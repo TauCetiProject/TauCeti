@@ -10,8 +10,8 @@ public import Mathlib.Probability.Independence.Basic
 public import TauCeti.MeasureTheory.Function.ConvergenceInMeasure.InProbability
 public import TauCeti.Probability.IndependentSeries.PartialSum
 import Mathlib.Topology.Metrizable.Basic
-import TauCeti.MeasureTheory.Function.StronglyMeasurable.SeparableAddSubgroup
-import TauCeti.Probability.IndependentSeries.LevyEquivalence
+import TauCeti.MeasureTheory.Function.AEStronglyMeasurable
+import TauCeti.Probability.IndependentSeries.LevyOttaviani
 
 /-!
 # Boundedness of independent partial sums in probability and almost surely
@@ -19,7 +19,7 @@ import TauCeti.Probability.IndependentSeries.LevyEquivalence
 For the partial sums `S n = ∑ i < n, X i` of independent random variables with values in a
 seminormed group, boundedness in probability is equivalent to almost sure boundedness of the
 whole path `n ↦ S n ω`. Almost sure boundedness implies boundedness in probability for any
-family of almost everywhere strongly measurable maps. The converse needs
+family of maps with almost everywhere measurable norms. The converse needs
 independence: for a general sequence, the moving indicators `n • 1_{I n}` of intervals `I n` of
 lengths tending to zero that sweep the unit interval infinitely often are bounded in
 probability, but almost surely unbounded.
@@ -122,7 +122,8 @@ theorem ae_exists_forall_norm_partialSum_le_of_isBoundedInProbabilityAlong [Meas
     (hl : atTop ≤ l) (hb : IsBoundedInProbabilityAlong (fun _ ↦ μ) (partialSum X) l) :
     ∀ᵐ ω ∂μ, ∃ M, ∀ n, ‖partialSum X n ω‖ ≤ M := by
   -- Move the summands into a closed separable subgroup `V`, where addition is measurable.
-  obtain ⟨V, hV, hsep, hmem⟩ := exists_isClosed_isSeparable_addSubgroup_ae_mem hX
+  obtain ⟨V₀, hV, hsep, hmem⟩ := exists_isClosed_isSeparable_submodule_ae_mem (R := ℤ) hX
+  let V : AddSubgroup E := V₀.toAddSubgroup
   have : SecondCountableTopology V := hsep.secondCountableTopology
   obtain ⟨r, hr, hfix⟩ : ∃ r : E → V, Measurable r ∧ ∀ x : V, r x = x :=
     hV.measurableSet.exists_measurable_proj ⟨0, V.zero_mem⟩
@@ -155,6 +156,6 @@ theorem isBoundedInProbabilityAlong_partialSum_iff [MeasurableSpace E] [BorelSpa
   have := hind.isProbabilityMeasure
   exact ⟨hind.ae_exists_forall_norm_partialSum_le_of_isBoundedInProbabilityAlong hX hl,
     TauCeti.isBoundedInProbabilityAlong_of_ae_exists_forall_norm_le
-      fun n ↦ aestronglyMeasurable_partialSum fun i _ ↦ hX i⟩
+      fun n ↦ (aestronglyMeasurable_partialSum fun i _ ↦ hX i).norm.aemeasurable⟩
 
 end ProbabilityTheory.iIndepFun

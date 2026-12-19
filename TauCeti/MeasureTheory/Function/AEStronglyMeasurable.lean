@@ -73,8 +73,9 @@ of translations, and star-scalar-product lemmas show that replacing a scalar mul
   `t ↦ f t • u t` is, with no measurability hypothesis on `f`.
 - `MeasureTheory.AEStronglyMeasurable.of_id_mul`: a real function `f` is a.e. strongly
   measurable whenever `x ↦ x * f x` is, including for measures with an atom at zero.
-- `MeasureTheory.AEStronglyMeasurable.exists_isSeparable_submodule_ae_mem`: two a.e. strongly
-  measurable functions take values almost everywhere in a common closed separable submodule.
+- `MeasureTheory.exists_isClosed_isSeparable_submodule_ae_mem`: a countable family of a.e.
+  strongly measurable functions takes values almost everywhere in a common closed separable
+  submodule.
 - `TauCeti.not_aestronglyMeasurable_restrict_of_pairwise_le_dist`: under a null-singleton measure, a
   map sending a set of nonzero measure to pairwise `ε`-separated points (`ε > 0`) is not a.e.
   strongly measurable on that set.
@@ -393,24 +394,23 @@ theorem AEStronglyMeasurable.of_id_mul {μ : Measure ℝ} {f : ℝ → ℝ}
     (ae_of_all _ fun x ↦ ?_)
   by_cases hx : x = 0 <;> simp [Set.piecewise, hx]
 
-/-- Two almost everywhere strongly measurable functions take values almost everywhere in a common
-closed separable submodule, over a separable ring of scalars: the closure of the span of separable
-sets carrying their values. -/
-theorem AEStronglyMeasurable.exists_isSeparable_submodule_ae_mem {α R E : Type*}
+/-- A countable family of almost everywhere strongly measurable functions takes values almost
+everywhere in a common closed separable submodule, over a separable ring of scalars: the closure
+of the span of separable sets carrying their values. Over `ℤ` this gives a closed separable
+additive subgroup of a topological additive group. -/
+theorem exists_isClosed_isSeparable_submodule_ae_mem {ι α R E : Type*} [Countable ι]
     {m : MeasurableSpace α} {μ : Measure α} [Semiring R] [TopologicalSpace R]
     [TopologicalSpace.SeparableSpace R] [AddCommMonoid E] [Module R E] [TopologicalSpace E]
-    [ContinuousAdd E] [ContinuousSMul R E] {f g : α → E} (hf : AEStronglyMeasurable f μ)
-    (hg : AEStronglyMeasurable g μ) :
+    [ContinuousAdd E] [ContinuousSMul R E] {f : ι → α → E}
+    (hf : ∀ i, AEStronglyMeasurable (f i) μ) :
     ∃ E₀ : Submodule R E, IsClosed (E₀ : Set E) ∧ TopologicalSpace.IsSeparable (E₀ : Set E) ∧
-      (∀ᵐ x ∂μ, f x ∈ E₀) ∧ ∀ᵐ x ∂μ, g x ∈ E₀ := by
-  obtain ⟨t₁, ht₁, hft₁⟩ := hf.isSeparable_ae_range
-  obtain ⟨t₂, ht₂, hgt₂⟩ := hg.isSeparable_ae_range
-  refine ⟨(Submodule.span R (t₁ ∪ t₂)).topologicalClosure,
-    Submodule.isClosed_topologicalClosure _, ?_,
-    hft₁.mono fun x hx ↦ Submodule.le_topologicalClosure _ (Submodule.subset_span (Or.inl hx)),
-    hgt₂.mono fun x hx ↦ Submodule.le_topologicalClosure _ (Submodule.subset_span (Or.inr hx))⟩
+      ∀ i, ∀ᵐ x ∂μ, f i x ∈ E₀ := by
+  choose t ht hft using fun i ↦ (hf i).isSeparable_ae_range
+  refine ⟨(Submodule.span R (⋃ i, t i)).topologicalClosure,
+    Submodule.isClosed_topologicalClosure _, ?_, fun i ↦ (hft i).mono fun x hx ↦
+      Submodule.le_topologicalClosure _ (Submodule.subset_span (Set.mem_iUnion.2 ⟨i, hx⟩))⟩
   rw [Submodule.topologicalClosure_coe]
-  exact (ht₁.union ht₂).span.closure
+  exact (TopologicalSpace.IsSeparable.iUnion ht).span.closure
 
 section StarSMul
 

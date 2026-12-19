@@ -32,8 +32,8 @@ measurability of the maps `X i` is assumed: all sets are measured by the outer m
   `TauCeti.TendstoInProbability.isBoundedInProbabilityAlong`: families with one bound on their
   norms, and families that converge in probability, are bounded in probability.
 * `TauCeti.isBoundedInProbabilityAlong_of_ae_exists_forall_norm_le`: an almost surely bounded
-  family of almost everywhere strongly measurable maps on one finite measure space is bounded in
-  probability.
+  family of maps with almost everywhere measurable norms on one finite measure space is bounded
+  in probability.
 * `TauCeti.IsBoundedInProbabilityAlong.add`, `TauCeti.IsBoundedInProbabilityAlong.const_smul`:
   for finite measures, sums and constant scalar multiples preserve boundedness in probability.
 * `TauCeti.IsBoundedInProbabilityAlong.smul_tendstoInProbability_zero`: for finite measures, a
@@ -193,12 +193,12 @@ theorem isBoundedInProbabilityAlong_of_norm_le {E : Type*} [SeminormedAddCommGro
   rw [measureReal_def, hzero, ENNReal.toReal_zero]
   exact hε.le
 
-/-- A family of almost everywhere strongly measurable maps on one finite measure space that is
+/-- A family of maps with almost everywhere measurable norms on one finite measure space that is
 almost surely bounded, with a random bound, is bounded in probability along every filter. The
 index set may be uncountable. -/
 theorem isBoundedInProbabilityAlong_of_ae_exists_forall_norm_le {α E : Type*} [MeasurableSpace α]
     {ν : Measure α} [IsFiniteMeasure ν] [SeminormedAddCommGroup E] {X : ι → α → E}
-    (hX : ∀ i, AEStronglyMeasurable (X i) ν) (h : ∀ᵐ ω ∂ν, ∃ M, ∀ i, ‖X i ω‖ ≤ M) :
+    (hX : ∀ i, AEMeasurable (fun ω ↦ ‖X i ω‖) ν) (h : ∀ᵐ ω ∂ν, ∃ M, ∀ i, ‖X i ω‖ ≤ M) :
     IsBoundedInProbabilityAlong (fun _ ↦ ν) X l := by
   -- It suffices to find one bound for every index.
   refine IsBoundedInProbabilityAlong.mono_left (fun ε hε ↦ ?_) le_top
@@ -217,7 +217,7 @@ theorem isBoundedInProbabilityAlong_of_ae_exists_forall_norm_le {α E : Type*} [
     obtain ⟨i, hi⟩ := Set.mem_iUnion.1 (Set.mem_iInter.1 hω n)
     exact (hM _).not_gt (hn.trans (Set.mem_ofPred.1 hi))
   have hlim := tendsto_measure_iInter_atTop (fun n ↦ .iUnion fun m ↦
-    nullMeasurableSet_lt aemeasurable_const (hX (t m)).norm.aemeasurable) hB ⟨0, measure_ne_top ν _⟩
+    nullMeasurableSet_lt aemeasurable_const (hX (t m))) hB ⟨0, measure_ne_top ν _⟩
   rw [hnull] at hlim
   obtain ⟨n, hn⟩ := (hlim.eventually_lt_const (ENNReal.ofReal_pos.2 hε)).exists
   refine (ht n).not_ge (ENNReal.toReal_le_of_le_ofReal hε.le ?_)
