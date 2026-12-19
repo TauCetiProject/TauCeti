@@ -524,8 +524,9 @@ theorem exists_lipschitzOnWith_one_comp_variationOnFromTo_eq_unitInterval
   have hgL : g (eVariationOn p univ).toReal = p 1 := by simpa [hone] using hgEq h1mem
   refine ⟨g, hgLip', hg0, hgL, ?_⟩
   intro t
-  have h := hgEq (by simp : t ∈ Icc (0 : I) 1)
-  simpa only [unitInterval.univ_eq_Icc] using h
+  have h := hgEq ⟨unitInterval.nonneg t, unitInterval.le_one t⟩
+  rw [← unitInterval.univ_eq_Icc] at h
+  exact h
 
 end UnitIntervalFactorization
 
