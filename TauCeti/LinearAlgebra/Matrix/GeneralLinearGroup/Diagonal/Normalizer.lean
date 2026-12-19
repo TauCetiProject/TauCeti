@@ -188,6 +188,14 @@ theorem permutationGL_mul_diagGL {ι : Type*} [Fintype ι] [DecidableEq ι] (σ 
         GeneralLinearGroup.diagonal (fun i ↦ d (σ⁻¹ i)) * permutationGL (k := k) σ :=
   mul_diagGL_of_coe_eq_permMatrix _ σ⁻¹ (permutationGL_coe σ) d
 
+/-- Conjugating a permuted diagonal matrix restores the original diagonal. -/
+theorem permutationGL_conj_diagonal {ι : Type*} [Fintype ι] [DecidableEq ι]
+    (σ : Equiv.Perm ι) (d : ι → kˣ) :
+    permutationGL (k := k) σ * GeneralLinearGroup.diagonal (d ∘ σ) *
+      (permutationGL (k := k) σ)⁻¹ = GeneralLinearGroup.diagonal d := by
+  rw [permutationGL_mul_diagGL, mul_inv_cancel_right]
+  simp
+
 /-- Moving a single-coordinate diagonal matrix past a permutation matrix shifts its active index
 from `i` to `σ i`. -/
 theorem permutationGL_mul_diagGL_mulSingle {ι : Type*} [Fintype ι] [DecidableEq ι]

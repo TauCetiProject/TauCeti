@@ -1,0 +1,364 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.FieldTheory.FunctionField.Divisor.RatFunc
+public import TauCeti.FieldTheory.FunctionField.Place.Cartan
+public import TauCeti.LinearAlgebra.Matrix.Polynomial.GaugeShift
+import Mathlib.Algebra.BigOperators.Associated
+import Mathlib.FieldTheory.RatFunc.AsPolynomial
+import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
+import TauCeti.Algebra.Polynomial.LinearFactor.Basic
+import TauCeti.LinearAlgebra.Matrix.Charpoly.Basic
+import TauCeti.LinearAlgebra.Matrix.Charpoly.Roots
+import TauCeti.LinearAlgebra.Matrix.Nonsingular.Inverse
+import TauCeti.RingTheory.Polynomial.Roots
+
+/-!
+# Divisor and local Smith types of the right-factor gauge
+
+The rational matrix `I - X⁻¹ B` evaluates to the identity at infinity. If the
+characteristic polynomial of `B` splits
+with roots `aⱼ` counted with multiplicity, its determinant divisor is
+`(∑ j, [aⱼ]) - n [0]`, and its local Cartan/Smith exponents are `(-1, …, -1)` at `0` (when `B` is
+invertible), `(0, …, 0, 1)` at each simple nonzero characteristic root of `B`, and `(0, …, 0)` at
+`∞` and at finite places away from zero that do not divide the characteristic polynomial.
+
+## References
+
+* A. Borodin, *Isomonodromy transformations of linear systems of difference equations*,
+  Ann. of Math. **160** (2004), Introduction (3q)–(7q) and Remark 4.14.
+-/
+
+public noncomputable section
+
+open Polynomial TauCeti
+
+namespace Matrix
+
+section DegreeAndEndpoints
+
+variable {K n : Type*} [Field K] [DecidableEq n]
+
+private theorem one_apply_mem_integers (P : Place K (RatFunc K)) (i j : n) :
+    (1 : Matrix n n (RatFunc K)) i j ∈ P.integers := by
+  by_cases hij : i = j
+  · subst hij; rw [Matrix.one_apply_eq]; exact one_mem _
+  · rw [Matrix.one_apply_ne hij]; exact zero_mem _
+
+private theorem rightFactorGaugeRat_mem_integers_of_inv_X_mem (P : Place K (RatFunc K))
+    (hinv : (RatFunc.X : RatFunc K)⁻¹ ∈ P.integers) (B : Matrix n n K) (i j : n) :
+    rightFactorGaugeRat B i j ∈ P.integers := by
+  rw [rightFactorGaugeRat_def, Matrix.sub_apply, Matrix.smul_apply, smul_eq_mul, Matrix.map_apply]
+  exact sub_mem (one_apply_mem_integers P i j) (mul_mem hinv (P.algebraMap_mem_integers _))
+
+/-- Every entry of `rightFactorGaugeRat B` is regular at `∞`. -/
+theorem rightFactorGaugeRat_mem_integers_infty (B : Matrix n n K) (i j : n) :
+    rightFactorGaugeRat B i j ∈ (Place.infty K).integers :=
+  rightFactorGaugeRat_mem_integers_of_inv_X_mem (Place.infty K)
+    ((Place.infty K).mem_integers_iff_ord_nonneg.mpr
+      (by rw [Place.ord_infty_inv_X]; exact zero_le_one))
+    B i j
+
+/-- At `z = ∞`, every entry of `rightFactorGaugeRat B` evaluates to the identity matrix in the
+residue field. -/
+theorem eval_infty_rightFactorGaugeRat (B : Matrix n n K) (i j : n) :
+    (Place.infty K).eval ⟨rightFactorGaugeRat B i j, rightFactorGaugeRat_mem_integers_infty B i j⟩ =
+      (1 : Matrix n n (Place.infty K).ResidueField) i j := by
+  have h1 := (Place.infty K).mem_integers_iff_ord_nonneg.mpr
+    (by rw [Place.ord_infty_inv_X]; exact zero_le_one)
+  have hinv_eval : (Place.infty K).eval ⟨(RatFunc.X : RatFunc K)⁻¹, h1⟩ = 0 := by
+    rw [Place.eval_apply, IsLocalRing.residue_eq_zero_iff,
+      (Place.infty K).mem_maximalIdeal_iff_ord_pos (inv_ne_zero RatFunc.X_ne_zero),
+      Place.ord_infty_inv_X]; exact one_pos
+  have hsub : (⟨rightFactorGaugeRat B i j, rightFactorGaugeRat_mem_integers_infty B i j⟩ :
+      (Place.infty K).integers) =
+      ⟨(1 : Matrix n n (RatFunc K)) i j, one_apply_mem_integers _ i j⟩ -
+        ⟨(RatFunc.X : RatFunc K)⁻¹, h1⟩ *
+          ⟨RatFunc.C (B i j), (Place.infty K).algebraMap_mem_integers _⟩ :=
+    Subtype.ext (by simp)
+  rw [hsub, map_sub, map_mul, hinv_eval, zero_mul, sub_zero]
+  by_cases hij : i = j
+  · subst hij
+    have hone : (⟨(1 : Matrix n n (RatFunc K)) i i, one_apply_mem_integers _ i i⟩ :
+        (Place.infty K).integers) = 1 := Subtype.ext (Matrix.one_apply_eq i)
+    rw [hone, map_one, Matrix.one_apply_eq]
+  · have hzero : (⟨(1 : Matrix n n (RatFunc K)) i j, one_apply_mem_integers _ i j⟩ :
+        (Place.infty K).integers) = 0 := Subtype.ext (Matrix.one_apply_ne hij)
+    rw [hzero, map_zero, Matrix.one_apply_ne hij]
+
+/-- Under the canonical identification of the residue field at `∞` with `K`, `rightFactorGaugeRat B`
+evaluates to the identity matrix. -/
+theorem inftyResidue_rightFactorGaugeRat (B : Matrix n n K) (i j : n) :
+    (Place.inftyResidueFieldEquiv K).symm
+      ((Place.infty K).eval
+        ⟨rightFactorGaugeRat B i j, rightFactorGaugeRat_mem_integers_infty B i j⟩) =
+      (1 : Matrix n n K) i j := by
+  rw [eval_infty_rightFactorGaugeRat]
+  by_cases hij : i = j
+  · subst hij; rw [Matrix.one_apply_eq, Matrix.one_apply_eq, map_one]
+  · rw [Matrix.one_apply_ne hij, Matrix.one_apply_ne hij, map_zero]
+
+end DegreeAndEndpoints
+
+section Divisor
+
+variable {K n : Type*} [Field K] [Fintype n] [DecidableEq n]
+
+/-- The determinant of `I - X⁻¹ B` has order `0` at `∞`. -/
+theorem ord_infty_det_rightFactorGaugeRat (B : Matrix n n K) :
+    (Place.infty K).ord (rightFactorGaugeRat B).det = 0 := by
+  rw [det_rightFactorGaugeRat,
+    (Place.infty K).ord_mul (pow_ne_zero _ (inv_ne_zero RatFunc.X_ne_zero))
+      (RatFunc.algebraMap_ne_zero B.charpoly_monic.ne_zero),
+    (Place.infty K).ord_pow, Place.ord_infty_inv_X, mul_one, Place.ord_infty,
+    RatFunc.intDegree_polynomial, B.charpoly_natDegree_eq_dim]
+  simp
+
+/-- When `B` is invertible, `det (I - X⁻¹ B)` has order `-n` at `0`. -/
+theorem ord_zero_det_rightFactorGaugeRat {B : Matrix n n K} (hB : IsUnit B) :
+    (Place.adicOfIrreducible (irreducible_X (R := K))).ord (rightFactorGaugeRat B).det =
+      -(Fintype.card n : ℤ) := by
+  let P₀ := Place.adicOfIrreducible (irreducible_X (R := K))
+  rw [det_rightFactorGaugeRat, P₀.ord_mul (pow_ne_zero _ (inv_ne_zero RatFunc.X_ne_zero))
+      (RatFunc.algebraMap_ne_zero B.charpoly_monic.ne_zero),
+    P₀.ord_pow, P₀.ord_inv, Place.ord_adicOfIrreducible_X_self,
+    Place.ord_adicOfIrreducible_algebraMap_eq_zero_of_not_dvd _ (not_X_dvd_charpoly_of_isUnit hB)]
+  omega
+
+/-- At a finite place other than `0`, the order of `det (I - X⁻¹ B)` is the multiplicity of its
+irreducible polynomial in `B.charpoly`. -/
+theorem ord_adicOfIrreducible_det_rightFactorGaugeRat (B : Matrix n n K) {p : K[X]}
+    (hp : Irreducible p) (hX : ¬ Associated p X) :
+    (Place.adicOfIrreducible hp).ord (rightFactorGaugeRat B).det =
+      multiplicity p B.charpoly := by
+  let P := Place.adicOfIrreducible hp
+  rw [det_rightFactorGaugeRat, P.ord_mul (pow_ne_zero _ (inv_ne_zero RatFunc.X_ne_zero))
+      (RatFunc.algebraMap_ne_zero B.charpoly_monic.ne_zero),
+    P.ord_pow, P.ord_inv, Place.ord_adicOfIrreducible_X_of_not_associated hp hX,
+    Place.ord_adicOfIrreducible_algebraMap hp]; simp
+
+/-- At a nonzero rational point `c`, the order of `det (I - X⁻¹ B)` is
+`B.charpoly.rootMultiplicity c`. -/
+theorem ord_adicOfIrreducible_X_sub_C_det_rightFactorGaugeRat (B : Matrix n n K) {c : K}
+    (hc : c ≠ 0) :
+    (Place.adicOfIrreducible (irreducible_X_sub_C c)).ord (rightFactorGaugeRat B).det =
+      (B.charpoly.rootMultiplicity c : ℤ) := by
+  classical
+  rw [ord_adicOfIrreducible_det_rightFactorGaugeRat B (irreducible_X_sub_C c)
+      (not_associated_X_sub_C_X hc),
+    Polynomial.rootMultiplicity_eq_multiplicity, ite_eq_right B.charpoly_monic.ne_zero]
+
+/-- The principal divisor of `det (I - X⁻¹ B)` when `B.charpoly = ∏ j, (X - C (a j))`. -/
+theorem principal_det_rightFactorGaugeRat (B : Matrix n n K) {a : n → K}
+    (hB : B.charpoly = ∏ j, (X - C (a j))) :
+    Divisor.principal (IsFunctionField.ratFunc K)
+        (Units.mk0 (rightFactorGaugeRat B).det (det_rightFactorGaugeRat_ne_zero B)) =
+      (∑ j : n, AlgebraicGeometry.WeilDivisor.ofPoint
+          (Place.adicOfIrreducible (irreducible_X_sub_C (a j)))) -
+        (Fintype.card n : ℤ) • AlgebraicGeometry.WeilDivisor.ofPoint
+          (Place.adicOfIrreducible (irreducible_X (R := K))) := by
+  let f (j : n) : (RatFunc K)ˣ := Units.mk0 (algebraMap K[X] (RatFunc K) (X - C (a j)))
+    (RatFunc.algebraMap_ne_zero (irreducible_X_sub_C (a j)).ne_zero)
+  have hunit : Units.mk0 (rightFactorGaugeRat B).det (det_rightFactorGaugeRat_ne_zero B) =
+      (Units.mk0 (RatFunc.X : RatFunc K) RatFunc.X_ne_zero) ^ (-(Fintype.card n : ℤ)) *
+        ∏ j : n, f j := by
+    apply Units.ext
+    rw [Units.val_mk0, Units.val_mul, Units.val_zpow_eq_zpow_val, Units.val_mk0, _root_.zpow_neg,
+      zpow_natCast, det_rightFactorGaugeRat, hB, map_prod, inv_pow]
+    congr 1; simp [f, Units.val_mk0]
+  have hprod : Divisor.principal (IsFunctionField.ratFunc K) (∏ j : n, f j) =
+      ∑ j : n, Divisor.principal (IsFunctionField.ratFunc K) (f j) := by
+    rw [← Divisor.principalHom_ofMul, ofMul_prod, map_sum]
+    simp_rw [Divisor.principalHom_ofMul]
+  have hsum : ∑ j : n, Divisor.principal (IsFunctionField.ratFunc K) (f j) =
+      (∑ j : n, AlgebraicGeometry.WeilDivisor.ofPoint
+          (Place.adicOfIrreducible (irreducible_X_sub_C (a j)))) -
+        (Fintype.card n : ℤ) • AlgebraicGeometry.WeilDivisor.ofPoint (Place.infty K) := by
+    simp_rw [f, Divisor.principal_irreducible (irreducible_X_sub_C _), natDegree_X_sub_C,
+      one_nsmul, Finset.sum_sub_distrib, Finset.sum_const, Finset.card_univ, ← natCast_zsmul]
+  rw [hunit, Divisor.principal_mul, Divisor.principal_zpow, hprod, hsum,
+    Divisor.principal_X, neg_smul, smul_sub]
+  abel
+
+/-- Left multiplication by a characteristic matrix preserves a nonzero determinant over K(X). -/
+theorem det_map_charmatrix_mul_ne_zero (B : Matrix n n K) {M : Matrix n n K[X]}
+    (hM : M.det ≠ 0) :
+    ((charmatrix B * M).map (algebraMap K[X] (RatFunc K))).det ≠ 0 := by
+  rw [← RingHom.mapMatrix_apply, ← RingHom.map_det, det_mul, ← Matrix.charpoly]
+  exact RatFunc.algebraMap_ne_zero (mul_ne_zero B.charpoly_monic.ne_zero hM)
+
+/-- Right multiplication by a characteristic matrix preserves a nonzero determinant over K(X). -/
+theorem det_map_mul_charmatrix_ne_zero (B : Matrix n n K) {M : Matrix n n K[X]}
+    (hM : M.det ≠ 0) :
+    ((M * charmatrix B).map (algebraMap K[X] (RatFunc K))).det ≠ 0 := by
+  rw [← RingHom.mapMatrix_apply, ← RingHom.map_det, det_mul, ← Matrix.charpoly]
+  exact RatFunc.algebraMap_ne_zero (mul_ne_zero hM B.charpoly_monic.ne_zero)
+
+/-- The principal divisor of `det (A' / A)` under a right-factor gauge shift is
+`∑ j, ([q⁻¹ aⱼ] - [aⱼ])`. -/
+theorem principal_det_gauge_shift_div (q : Kˣ) (M : Matrix n n K[X]) (B : Matrix n n K)
+    {a : n → K} (hB : B.charpoly = ∏ j, (X - C (a j))) (hM : M.det ≠ 0) :
+    Divisor.principal (IsFunctionField.ratFunc K)
+      (Units.mk0 _ (det_map_charmatrix_mul_ne_zero ((q : K)⁻¹ • B) hM) /
+        Units.mk0 _ (det_map_mul_charmatrix_ne_zero B hM)) =
+      ∑ j : n, (AlgebraicGeometry.WeilDivisor.ofPoint
+          (Place.adicOfIrreducible (irreducible_X_sub_C ((q : K)⁻¹ * a j))) -
+        AlgebraicGeometry.WeilDivisor.ofPoint
+          (Place.adicOfIrreducible (irreducible_X_sub_C (a j)))) := by
+  have hratio : Units.mk0 _ (det_map_charmatrix_mul_ne_zero ((q : K)⁻¹ • B) hM) /
+      Units.mk0 _ (det_map_mul_charmatrix_ne_zero B hM) =
+      Units.mk0 (rightFactorGaugeRat ((q : K)⁻¹ • B)).det (det_rightFactorGaugeRat_ne_zero _) /
+        Units.mk0 (rightFactorGaugeRat B).det (det_rightFactorGaugeRat_ne_zero B) := by
+    apply Units.ext
+    simp only [Units.val_div_eq_div_val, Units.val_mk0, ← RingHom.mapMatrix_apply,
+      ← RingHom.map_det, det_mul, map_mul, det_rightFactorGaugeRat]
+    rw [mul_comm (algebraMap K[X] (RatFunc K) M.det),
+      mul_div_mul_right _ _ (RatFunc.algebraMap_ne_zero hM),
+      mul_div_mul_left _ _ (pow_ne_zero _ (inv_ne_zero RatFunc.X_ne_zero))]
+    rfl
+  rw [hratio, div_eq_mul_inv, Divisor.principal_mul, Divisor.principal_inv,
+    principal_det_rightFactorGaugeRat _ (charpoly_smul_eq_prod_X_sub_C hB (q : K)⁻¹),
+    principal_det_rightFactorGaugeRat B hB, Finset.sum_sub_distrib]
+  abel
+
+end Divisor
+
+section SmithTypes
+
+variable {K : Type*} [Field K] {n : ℕ}
+
+/-- At `z = ∞`, the Smith exponents of `rightFactorGaugeGL B` are all `0`. -/
+theorem cartanExponents_infty_rightFactorGaugeGL (B : Matrix (Fin n) (Fin n) K) :
+    (rightFactorGaugeGL B).cartanExponents (Place.infty K).integers = 0 :=
+  cartanExponents_eq_zero_of_mem_integers_of_ord_det_eq_zero (Place.infty K)
+    (rightFactorGaugeGL B) (by
+      rw [coe_rightFactorGaugeGL]
+      exact rightFactorGaugeRat_mem_integers_infty B)
+    (by rw [coe_rightFactorGaugeGL, ord_infty_det_rightFactorGaugeRat])
+
+/-- At `z = 0`, when `B` is invertible, the Smith exponents of `rightFactorGaugeGL B` are all
+`-1`. -/
+theorem cartanExponents_zero_rightFactorGaugeGL {B : Matrix (Fin n) (Fin n) K} (hB : IsUnit B) :
+    (rightFactorGaugeGL B).cartanExponents
+        (Place.adicOfIrreducible (irreducible_X (R := K))).integers = fun _ ↦ -1 := by
+  let P₀ : Place K (RatFunc K) := Place.adicOfIrreducible (irreducible_X (R := K))
+  have hX_unif : P₀.valuation.IsUniformizer (RatFunc.X : RatFunc K) :=
+    P₀.isUniformizer_iff_ord_eq_one.mpr Place.ord_adicOfIrreducible_X_self
+  have hX_mem : (RatFunc.X : RatFunc K) ∈ P₀.integers :=
+    P₀.mem_integers_iff_ord_nonneg.mpr
+      (by rw [Place.ord_adicOfIrreducible_X_self]; exact zero_le_one)
+  let ϖ : P₀.integers := ⟨RatFunc.X, hX_mem⟩
+  let π : (RatFunc K)ˣ := Units.mk0 (RatFunc.X : RatFunc K) RatFunc.X_ne_zero
+  have hπ : algebraMap P₀.integers (RatFunc K) ϖ = π := (Units.val_mk0 RatFunc.X_ne_zero).symm
+  let C : GL (Fin n) (RatFunc K) := (isUnit_charmatrix_map_ratFunc B).unit
+  have hC_zero : C.cartanExponents P₀.integers = 0 := by
+    refine cartanExponents_eq_zero_of_mem_integers_of_ord_det_eq_zero P₀ C (fun i j ↦ ?_) ?_
+    · rw [IsUnit.unit_spec, Matrix.map_apply]
+      by_cases hij : i = j
+      · subst hij; rw [charmatrix_apply_eq, map_sub, RatFunc.algebraMap_X, RatFunc.algebraMap_C]
+        exact sub_mem hX_mem (P₀.algebraMap_mem_integers _)
+      · rw [charmatrix_apply_ne B i j hij, map_neg, RatFunc.algebraMap_C]
+        exact neg_mem (P₀.algebraMap_mem_integers _)
+    · rw [IsUnit.unit_spec, ← RingHom.mapMatrix_apply, ← RingHom.map_det, ← Matrix.charpoly]
+      exact Place.ord_adicOfIrreducible_algebraMap_eq_zero_of_not_dvd _
+        (not_X_dvd_charpoly_of_isUnit hB)
+  have hfac : rightFactorGaugeGL B =
+      Matrix.GeneralLinearGroup.scalar (Fin n) (π ^ (-1 : ℤ)) * C := by
+    ext i j
+    rw [coe_rightFactorGaugeGL, rightFactorGaugeRat_eq_inv_X_smul_charmatrix, Units.val_mul,
+      Matrix.GeneralLinearGroup.coe_scalar, Matrix.scalar_apply, Matrix.diagonal_mul,
+      Units.val_zpow_eq_zpow_val, _root_.zpow_neg_one, Units.val_mk0, Matrix.smul_apply,
+      smul_eq_mul, IsUnit.unit_spec]
+  funext i
+  rw [hfac, Matrix.GeneralLinearGroup.cartanExponents_scalar_zpow_mul (R := P₀.integers)
+    (P₀.irreducible_of_isUniformizer hX_unif) hπ (-1) C i, hC_zero]
+  simp
+
+private theorem rightFactorGaugeRat_mem_integers_of_ne_zero (B : Matrix (Fin n) (Fin n) K)
+    {p : K[X]} (hp : Irreducible p) (hX : ¬ Associated p X) (i j : Fin n) :
+    rightFactorGaugeRat B i j ∈ (Place.adicOfIrreducible hp).integers :=
+  rightFactorGaugeRat_mem_integers_of_inv_X_mem (Place.adicOfIrreducible hp)
+    ((Place.adicOfIrreducible hp).mem_integers_iff_ord_nonneg.mpr (by
+      rw [(Place.adicOfIrreducible hp).ord_inv,
+        Place.ord_adicOfIrreducible_X_of_not_associated hp hX, neg_zero])) B i j
+
+/-- At a simple nonzero characteristic root `c` of `B`, the Smith exponents of
+`rightFactorGaugeGL B` are `(0, …, 0, 1)`. -/
+theorem cartanExponents_adicOfIrreducible_X_sub_C_rightFactorGaugeGL_of_rootMultiplicity_eq_one
+    (B : Matrix (Fin n) (Fin n) K) {c : K} (hc : c ≠ 0)
+    (hmult : B.charpoly.rootMultiplicity c = 1) :
+    (rightFactorGaugeGL B).cartanExponents
+        (Place.adicOfIrreducible (irreducible_X_sub_C c)).integers =
+      fun i ↦ if i.val + 1 = n then 1 else 0 := by
+  let P := Place.adicOfIrreducible (irreducible_X_sub_C c)
+  have hnn : ∀ i, 0 ≤ (rightFactorGaugeGL B).cartanExponents P.integers i :=
+    (Matrix.GeneralLinearGroup.cartanExponents_nonneg_iff (R := P.integers) _).mpr
+      fun i j ↦ ⟨⟨rightFactorGaugeRat B i j,
+        rightFactorGaugeRat_mem_integers_of_ne_zero B (irreducible_X_sub_C c)
+          (not_associated_X_sub_C_X hc) i j⟩, by rw [coe_rightFactorGaugeGL]; rfl⟩
+  have hsum : ∑ i, (rightFactorGaugeGL B).cartanExponents P.integers i = 1 := by
+    rw [sum_cartanExponents_place P, coe_rightFactorGaugeGL,
+      ord_adicOfIrreducible_X_sub_C_det_rightFactorGaugeRat B hc, hmult]
+    simp
+  exact Matrix.GeneralLinearGroup.cartanExponents_eq_single_last_of_nonneg_of_sum_eq_one hnn hsum
+
+/-- At any finite place other than `0` whose irreducible polynomial does not divide `B.charpoly`,
+the Smith exponents of `rightFactorGaugeGL B` are all `0`. -/
+theorem cartanExponents_adicOfIrreducible_rightFactorGaugeGL_of_not_dvd
+    (B : Matrix (Fin n) (Fin n) K) {p : K[X]} (hp : Irreducible p) (hX : ¬ Associated p X)
+    (hdvd : ¬ p ∣ B.charpoly) :
+    (rightFactorGaugeGL B).cartanExponents (Place.adicOfIrreducible hp).integers = 0 :=
+  cartanExponents_eq_zero_of_mem_integers_of_ord_det_eq_zero (Place.adicOfIrreducible hp)
+    (rightFactorGaugeGL B) (by
+      rw [coe_rightFactorGaugeGL]
+      exact rightFactorGaugeRat_mem_integers_of_ne_zero B hp hX) (by
+      rw [coe_rightFactorGaugeGL, ord_adicOfIrreducible_det_rightFactorGaugeRat B hp hX,
+        multiplicity_eq_zero_of_not_dvd hdvd, Nat.cast_zero])
+
+open scoped Classical in
+/-- Complete classification of the local Smith exponents of `rightFactorGaugeGL B` across all
+places of `K(X)` when `B` has distinct nonzero eigenvalues `a : Fin n → K`. -/
+theorem cartanExponents_rightFactorGaugeGL_of_charpoly_eq_prod {B : Matrix (Fin n) (Fin n) K}
+    {a : Fin n → K} (hB : B.charpoly = ∏ j, (X - C (a j)))
+    (hinj : Function.Injective a) (ha : ∀ j, a j ≠ 0) (P : Place K (RatFunc K)) :
+    (rightFactorGaugeGL B).cartanExponents P.integers =
+      if P = Place.adicOfIrreducible (irreducible_X (R := K)) then fun _ ↦ -1
+      else if ∃ j, P = Place.adicOfIrreducible (irreducible_X_sub_C (a j)) then
+        fun i : Fin n ↦ if i.val + 1 = n then 1 else 0
+      else 0 := by
+  have hBunit : IsUnit B := by
+    rw [isUnit_iff_isUnit_det]
+    have hdet := Matrix.det_eq_sign_charpoly_coeff B
+    rw [coeff_zero_eq_eval_zero, hB, eval_prod] at hdet; rw [hdet]
+    exact (mul_ne_zero (pow_ne_zero _ (neg_ne_zero.mpr one_ne_zero))
+      (Finset.prod_ne_zero_iff.mpr fun j _ ↦ by simpa using ha j)).isUnit
+  by_cases hP0 : P = Place.adicOfIrreducible (irreducible_X (R := K))
+  · subst hP0; simpa using cartanExponents_zero_rightFactorGaugeGL hBunit
+  · rw [ite_eq_right hP0]
+    by_cases hPa : ∃ j, P = Place.adicOfIrreducible (irreducible_X_sub_C (a j))
+    · obtain ⟨j, rfl⟩ := hPa
+      rw [ite_eq_left ⟨j, rfl⟩]
+      have hfilt : ({i ∈ Finset.univ | a i = a j} : Finset (Fin n)) = {j} := by
+        ext k; simp [hinj.eq_iff]
+      have hmult : B.charpoly.rootMultiplicity (a j) = 1 := by
+        rw [hB, Polynomial.rootMultiplicity_prod_X_sub_C_map, hfilt, Finset.card_singleton]
+      exact cartanExponents_adicOfIrreducible_X_sub_C_rightFactorGaugeGL_of_rootMultiplicity_eq_one
+        B (ha j) hmult
+    · rw [ite_eq_right hPa]
+      rcases Place.eq_infty_or_exists_eq_adicOfIrreducible P with rfl | ⟨p, hp, rfl⟩
+      · exact cartanExponents_infty_rightFactorGaugeGL B
+      · have hX : ¬ Associated p X := fun h ↦
+          hP0 ((Place.adicOfIrreducible_eq_adicOfIrreducible_iff hp irreducible_X).mpr h)
+        have hndvd : ¬ p ∣ B.charpoly := fun hdvd ↦ by
+          obtain ⟨j, -, hj⟩ := (irreducible_iff_prime.mp hp).exists_mem_finset_dvd (hB ▸ hdvd)
+          exact hPa ⟨j, (Place.adicOfIrreducible_eq_adicOfIrreducible_iff hp
+            (irreducible_X_sub_C (a j))).mpr (hp.associated_of_dvd (irreducible_X_sub_C _) hj)⟩
+        exact cartanExponents_adicOfIrreducible_rightFactorGaugeGL_of_not_dvd B hp hX hndvd
+
+end SmithTypes
+
+end Matrix

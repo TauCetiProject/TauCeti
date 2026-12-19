@@ -7,7 +7,6 @@ module
 
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Cartan.DiscreteValuationRing
 import TauCeti.Algebra.BigOperators.ZPow
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.FractionRing
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Normalizer
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.DoubleCoset
 
@@ -223,21 +222,6 @@ theorem cartanExponents_nonneg_iff (g : GL (Fin n) K) :
   rw [← Matrix.map_apply (f := algebraMap R K), Matrix.map_mul, Matrix.map_mul, hD, hg]
   simp [val_map_apply]
 
-omit [IsDomain R] [IsDiscreteValuationRing R] [IsFractionRing R K] in
-private theorem map_revPerm_conj_diagonal (d : Fin n → Kˣ) :
-    map (algebraMap R K) (TauCeti.permutationGL (k := R) (Fin.revPerm (n := n))) *
-        GeneralLinearGroup.diagonal (fun j ↦ d (Fin.rev j)) *
-      map (algebraMap R K) (TauCeti.permutationGL (k := R) (Fin.revPerm (n := n)))⁻¹ =
-      GeneralLinearGroup.diagonal d := by
-  let P := TauCeti.permutationGL (k := R) (Fin.revPerm (n := n))
-  have hP : (map (algebraMap R K) P : Matrix (Fin n) (Fin n) K) = Fin.revPerm.permMatrix K := by
-    unfold P
-    rw [val_map_apply, TauCeti.permutationGL_coe]
-    ext i j
-    simp [Equiv.Perm.permMatrix, PEquiv.toMatrix_apply, Fin.revPerm]
-  rw [map_inv, TauCeti.mul_diagGL_of_coe_eq_permMatrix _ _ hP, mul_inv_cancel_right]
-  simp [Function.comp_def]
-
 /-- Inversion negates and reverses the Cartan exponents. -/
 theorem cartanExponents_inv (g : GL (Fin n) K) (i : Fin n) :
     g⁻¹.cartanExponents R i = -g.cartanExponents R (Fin.rev i) := by
@@ -262,9 +246,11 @@ theorem cartanExponents_inv (g : GL (Fin n) K) (i : Fin n) :
             map (algebraMap R K) x⁻¹ := by
               rw [hg, _root_.mul_inv_rev, _root_.mul_inv_rev, map_inv, map_inv, mul_assoc]
       _ = _ := by
-            rw [hdinv, ← map_revPerm_conj_diagonal (R := R) (d := fun j ↦ π ^ (-a j)),
+            rw [hdinv, ← permutationGL_conj_diagonal Fin.revPerm (fun j ↦ π ^ (-a j)),
               map_mul, map_mul]
-            simp only [P, mul_assoc]
+            simp only [P, map_inv, map_permutationGL, Function.comp_def, mul_assoc]
+            -- Fin.revPerm acts on each index by Fin.rev by definition.
+            rfl
   exact congrFun hvec i
 
 /-- The determinant of `g` is a unit of `R` times `π^(∑ i, g.cartanExponents R i)`. -/
