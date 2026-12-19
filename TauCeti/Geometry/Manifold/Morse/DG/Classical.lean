@@ -274,49 +274,6 @@ variable {Y : Type u} [TopologicalSpace Y] {θ : C(M, Y)} {y₀ : Y}
   {R : Type u} [CommRing R] [Fintype (criticalPoints 𝓘(ℝ, E) f)]
   {ind : criticalPoints 𝓘(ℝ, E) f → ℤ}
 
-/-- **Between consecutive indices the Barraud–Cornea cocycle acts on a classical local system by
-transport along the trajectories.** Under the Morse–Smale condition, let `ind x = ind y + 1`, and
-let `L` be a local system on `Y`, read at `y₀` as a DG local system in degree zero
-(`TauCeti.classicalDGLocalSystem`). The entry at `(x, y)` of the Barraud–Cornea cocycle of a
-twisting chain system `S` acts on the fibre `L(y₀)` as the sum, over the trajectories from `x` to
-`y` read on the middle-level slice, of the transports along their images under `θ`, weighted by
-the coefficients of the trajectories in the `0`-chain of `S`. -/
-theorem classicalAction_barraudCorneaCocycle_m (h : hX.IsMorseSmale) (hf : IsMorse 𝓘(ℝ, E) f)
-    (hdense : ∀ x y : criticalPoints 𝓘(ℝ, E) f, Ioo (f y) (f x) ⊆ closure (range c))
-    (hθ : ∀ x : criticalPoints 𝓘(ℝ, E) f, θ x = y₀)
-    (hc : ∀ i (x : criticalPoints 𝓘(ℝ, E) f), c i ≠ f x)
-    (S : TwistingChainSystem ind (hX.morseBrokenTrajectorySpaceComp hc) R)
-    (L : LocalCoefficientSystem.{u, u, w} R (TopCat.of Y)) {x y : criticalPoints 𝓘(ℝ, E) f}
-    (hind : manifoldMorseIndex 𝓘(ℝ, E) f x = manifoldMorseIndex 𝓘(ℝ, E) f y + 1) :
-    classicalAction (x := y₀) L (op ((hX.barraudCorneaCocycle hf hdense hθ hc S).m x y)) =
-      ∑ᶠ z : hX.morseTrajectorySlice x y,
-        NormalizedCubicalChain.zeroEquiv _ R (S.chain x y 0)
-            ((h.morseBrokenTrajectorySpaceEquivSlice hf (hdense x y) hind).symm z) •
-          (LocalCoefficientSystem.transport L
-            (((hX.trajectoryPathClass z).map θ).cast (hθ x).symm (hθ y).symm)).toLinearMap := by
-  set e := h.morseBrokenTrajectorySpaceEquivSlice hf (hdense x y) hind
-  -- A Moore loop acts on the fibre by the transport along its class.
-  have hF (w : hX.morseBrokenTrajectorySpace c x y) :
-      (L.fiberRightAction (MooreLoopSpace.fundamentalGroupHom y₀ (hX.morseLoopEvaluation hf hdense
-        hθ x y (ContinuousMap.inclusion (morseBrokenTrajectorySpace_subset _ _) w)))).unop =
-      (LocalCoefficientSystem.transport L
-        (((hX.trajectoryPathClass (e w)).map θ).cast (hθ x).symm (hθ y).symm)).toLinearMap := by
-    rw [← h.mk_toPath_morseLoopEvaluation_eq_trajectoryPathClass hf hind hdense hθ w]
-    ext v
-    rw [MooreLoopSpace.fundamentalGroupHom_apply, LocalCoefficientSystem.fiberRightAction_apply,
-      unop_op, inv_inv, LocalCoefficientSystem.monodromyRepresentation_apply,
-      LinearEquiv.coe_toLinearMap,
-      LocalCoefficientSystem.transport_apply]
-  rw [classicalAction_op_apply, loopChainToGroupAlgebra_barraudCorneaCocycle_m, map_finsuppSum]
-  simp only [MonoidAlgebra.lift_single]
-  rw [MulOpposite.unop_finsuppSum]
-  simp only [MulOpposite.unop_smul, hF, Finsupp.sum]
-  rw [← finsum_eq_sum_of_support_subset _
-    (s := (NormalizedCubicalChain.zeroEquiv _ R (S.chain x y 0)).support) fun w hw ↦ ?_,
-    ← finsum_comp_equiv e.symm]
-  · simp only [Equiv.apply_symm_apply]
-  · simpa using left_ne_zero_of_smul hw
-
 /-- **Between consecutive indices the truncated Barraud–Cornea cocycle counts the classes of the
 trajectories.** Under the Morse–Smale condition, let `ind x = ind y + 1`. The image in the group
 ring `R[π₁(Y, y₀)]` of the entry at `(x, y)` of the Barraud–Cornea cocycle of a twisting chain
@@ -349,6 +306,39 @@ theorem loopChainToGroupAlgebra_barraudCorneaCocycle_m_eq_finsum (h : hX.IsMorse
       Equiv.apply_symm_apply]
   · -- Outside the support of the `0`-chain the term is a monomial with coefficient zero.
     exact Finsupp.mem_support_iff.2 fun h0 ↦ hw (by simp [h0])
+
+/-- **Between consecutive indices the Barraud–Cornea cocycle acts on a classical local system by
+transport along the trajectories.** Under the Morse–Smale condition, let `ind x = ind y + 1`, and
+let `L` be a local system on `Y`, read at `y₀` as a DG local system in degree zero
+(`TauCeti.classicalDGLocalSystem`). The entry at `(x, y)` of the Barraud–Cornea cocycle of a
+twisting chain system `S` acts on the fibre `L(y₀)` as the sum, over the trajectories from `x` to
+`y` read on the middle-level slice, of the transports along their images under `θ`, weighted by
+the coefficients of the trajectories in the `0`-chain of `S`. -/
+theorem classicalAction_barraudCorneaCocycle_m (h : hX.IsMorseSmale) (hf : IsMorse 𝓘(ℝ, E) f)
+    (hdense : ∀ x y : criticalPoints 𝓘(ℝ, E) f, Ioo (f y) (f x) ⊆ closure (range c))
+    (hθ : ∀ x : criticalPoints 𝓘(ℝ, E) f, θ x = y₀)
+    (hc : ∀ i (x : criticalPoints 𝓘(ℝ, E) f), c i ≠ f x)
+    (S : TwistingChainSystem ind (hX.morseBrokenTrajectorySpaceComp hc) R)
+    (L : LocalCoefficientSystem.{u, u, w} R (TopCat.of Y)) {x y : criticalPoints 𝓘(ℝ, E) f}
+    (hind : manifoldMorseIndex 𝓘(ℝ, E) f x = manifoldMorseIndex 𝓘(ℝ, E) f y + 1) :
+    classicalAction (x := y₀) L (op ((hX.barraudCorneaCocycle hf hdense hθ hc S).m x y)) =
+      ∑ᶠ z : hX.morseTrajectorySlice x y,
+        NormalizedCubicalChain.zeroEquiv _ R (S.chain x y 0)
+            ((h.morseBrokenTrajectorySpaceEquivSlice hf (hdense x y) hind).symm z) •
+          (LocalCoefficientSystem.transport L
+            (((hX.trajectoryPathClass z).map θ).cast (hθ x).symm (hθ y).symm)).toLinearMap := by
+  have := (h.finite_morseTrajectorySlice hf hind).to_subtype
+  have := Fintype.ofFinite (hX.morseTrajectorySlice x y)
+  rw [classicalAction_op_apply,
+    h.loopChainToGroupAlgebra_barraudCorneaCocycle_m_eq_finsum hf hdense hθ hc S hind,
+    finsum_eq_sum_of_fintype, finsum_eq_sum_of_fintype, map_sum, Finset.unop_sum]
+  refine Finset.sum_congr rfl fun z _ ↦ ?_
+  -- A loop class acts on the fibre by the transport along the inverse class.
+  ext v
+  rw [MonoidAlgebra.lift_single, unop_smul, LocalCoefficientSystem.fiberRightAction_apply, unop_op,
+    inv_inv, LinearMap.smul_apply, LinearMap.smul_apply,
+    LocalCoefficientSystem.monodromyRepresentation_apply, LinearEquiv.coe_toLinearMap,
+    LocalCoefficientSystem.transport_apply]
 
 /-- **Classical recovery.** Under the Morse–Smale condition, let the index of the twisting chain
 system `S` be the Morse index, and let `S` give each trajectory between critical points of

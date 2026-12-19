@@ -439,8 +439,7 @@ theorem twistedMorseBoundaryMap_prod_right (hXs : hX.IsMorseSmale)
   -- The trajectories of the product from `(p, q)` to `(p', q)` are those of `X` from `p` to `p'`.
   let φ : hX.morseTrajectorySlice p p' ≃
       (hX.prod hY).morseTrajectorySlice (e.symm (p, q) : M × N) (e.symm (p', q) : M × N) :=
-    (Equiv.Set.image _ _ (Prod.mk_left_injective _)).trans
-      (Set.equivOfEq (hX.morseTrajectorySlice_prod_right hY q.property p p').symm)
+    hX.morseTrajectorySliceProdRightEquiv hY q.property p p'
   have := (hXs.finite_morseTrajectorySlice hf hpp').to_subtype
   have := Fintype.ofFinite (hX.morseTrajectorySlice p p')
   rw [twistedMorseBoundaryMap_apply_eq_sum_of_equiv hpp' (Equiv.refl _), TensorProduct.sum_tmul]
@@ -492,8 +491,7 @@ theorem twistedMorseBoundaryMap_prod_left (hYs : hY.IsMorseSmale)
   -- The trajectories of the product from `(p, q)` to `(p, q')` are those of `Y` from `q` to `q'`.
   let φ : hY.morseTrajectorySlice q q' ≃
       (hX.prod hY).morseTrajectorySlice (e.symm (p, q) : M × N) (e.symm (p, q') : M × N) :=
-    (Equiv.Set.image _ _ (Prod.mk_right_injective _)).trans
-      (Set.equivOfEq (hX.morseTrajectorySlice_prod_left hY p.property q q').symm)
+    hX.morseTrajectorySliceProdLeftEquiv hY p.property q q'
   have := (hYs.finite_morseTrajectorySlice hg hqq').to_subtype
   have := Fintype.ofFinite (hY.morseTrajectorySlice q q')
   rw [twistedMorseBoundaryMap_apply_eq_sum_of_equiv hqq' (Equiv.refl _), TensorProduct.tmul_sum,

@@ -92,13 +92,6 @@ theorem prodMulEquiv_fromPath_cast_map_prodMap {a a' : M} {b b' : N}
   rw [prodMulEquiv_apply]
   exact Prod.ext rfl rfl
 
-omit [TopologicalSpace M] in
-/-- The image of a constant path class, read as a loop at the image of its point, is trivial. -/
-theorem fromPath_cast_map_refl {b : N} (h : y = θ₂ b) :
-    fromPath (((Path.Homotopic.Quotient.refl b).map θ₂).cast h h) = 1 := by
-  subst h
-  rfl
-
 end Image
 
 variable {ι : Type*} {X : ι → Type*} [∀ i, TopologicalSpace (X i)]

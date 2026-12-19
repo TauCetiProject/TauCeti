@@ -74,6 +74,9 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient.IsMorseSmale`:
 
 ## References
 
+* M. Hutchings, *Lecture notes on Morse homology (with an eye towards Floer theory and
+  pseudoholomorphic curves)*, 2002, §3, Exercise 2 (the Morse complex of a product is the tensor
+  product of the Morse complexes).
 * J.-F. Barraud, M. Damian, V. Humilière, A. Oancea, *Morse homology with differential graded
   coefficients*, Progress in Mathematics 360, Birkhäuser, 2025, Chapters 5 and 7.
 -/
@@ -186,6 +189,50 @@ variable {f : M → ℝ} {g : N → ℝ} {X : (z : M) → TangentSpace 𝓘(ℝ,
   (S₂ : TwistingChainSystem ind₂ (hY.morseBrokenTrajectorySpaceComp hc₂) R)
   (S : TwistingChainSystem ind ((hX.prod hY).morseBrokenTrajectorySpaceComp hc) R)
 
+variable (hX hY) in
+omit [CompactSpace M] [T2Space M] [CompactSpace N] [T2Space N]
+  [Fintype (criticalPoints 𝓘(ℝ, E) f)] [Fintype (criticalPoints 𝓘(ℝ, E') g)]
+  [Fintype (criticalPoints 𝓘(ℝ, E × E') (f ∘ Prod.fst + g ∘ Prod.snd))] in
+include hf hg in
+/-- The Morse index of the separated sum drops by one from `(p, q)` to `(p', q')` exactly when
+`ind p + ind q = ind p' + ind q' + 1`. -/
+private theorem manifoldMorseIndex_prod_eq_add_one_iff (p p' : criticalPoints 𝓘(ℝ, E) f)
+    (q q' : criticalPoints 𝓘(ℝ, E') g) :
+    manifoldMorseIndex 𝓘(ℝ, E × E') (f ∘ Prod.fst + g ∘ Prod.snd)
+        ((criticalPointsCompFstAddCompSndEquiv f g hX.mdifferentiable hY.mdifferentiable).symm
+          (p, q) : M × N) =
+      manifoldMorseIndex 𝓘(ℝ, E × E') (f ∘ Prod.fst + g ∘ Prod.snd)
+        ((criticalPointsCompFstAddCompSndEquiv f g hX.mdifferentiable hY.mdifferentiable).symm
+          (p', q') : M × N) + 1 ↔
+      manifoldMorseIndex 𝓘(ℝ, E) f p + manifoldMorseIndex 𝓘(ℝ, E') g q =
+        manifoldMorseIndex 𝓘(ℝ, E) f p' + manifoldMorseIndex 𝓘(ℝ, E') g q' + 1 := by
+  rw [manifoldMorseIndex_criticalPointsCompFstAddCompSndEquiv_symm
+      (hf.contMDiff.of_le (by norm_num)) (hg.contMDiff.of_le (by norm_num)),
+    manifoldMorseIndex_criticalPointsCompFstAddCompSndEquiv_symm
+      (hf.contMDiff.of_le (by norm_num)) (hg.contMDiff.of_le (by norm_num))]
+
+variable (hX hY) in
+omit [Fintype (criticalPoints 𝓘(ℝ, E) f)] [Fintype (criticalPoints 𝓘(ℝ, E') g)] in
+include hind in
+/-- The image in `R[π₁(Y₁ × Y₂)]` of the entry from `(p, q)` to `(p', q')` of the Barraud–Cornea
+cocycle of the product vanishes unless `ind p + ind q = ind p' + ind q' + 1`: otherwise the entry
+has nonzero degree, which the truncation kills. -/
+private theorem loopChainToGroupAlgebra_barraudCorneaCocycle_m_prod_eq_zero_of_not
+    {p p' : criticalPoints 𝓘(ℝ, E) f} {q q' : criticalPoints 𝓘(ℝ, E') g}
+    (hPQ : ¬manifoldMorseIndex 𝓘(ℝ, E) f p + manifoldMorseIndex 𝓘(ℝ, E') g q =
+      manifoldMorseIndex 𝓘(ℝ, E) f p' + manifoldMorseIndex 𝓘(ℝ, E') g q' + 1) :
+    loopChainToGroupAlgebra (Y₁ × Y₂) (y₁, y₂) R
+        (((hX.prod hY).barraudCorneaCocycle (hf.comp_fst_add_comp_snd_chartedSpaceProd hg) hdense
+          hθ hc S).m
+          ((criticalPointsCompFstAddCompSndEquiv f g hX.mdifferentiable hY.mdifferentiable).symm
+            (p, q))
+          ((criticalPointsCompFstAddCompSndEquiv f g hX.mdifferentiable hY.mdifferentiable).symm
+            (p', q'))) = 0 := by
+  refine loopChainToGroupAlgebra_eq_zero_of_mem ?_ (((hX.prod hY).barraudCorneaCocycle
+    (hf.comp_fst_add_comp_snd_chartedSpaceProd hg) hdense hθ hc S).mem_graded _ _)
+  rw [hind, hind]
+  exact fun h ↦ hPQ ((manifoldMorseIndex_prod_eq_add_one_iff hX hY hf hg p p' q q').1 (by omega))
+
 omit [Fintype (criticalPoints 𝓘(ℝ, E') g)] in
 include hXs hYs hf hg hind₁ hind in
 /-- **The truncated cocycle of a product along the first factor.** Let the chain systems `S₁` of `f`
@@ -223,34 +270,20 @@ theorem loopChainToGroupAlgebra_barraudCorneaCocycle_m_prod_right
         (loopChainToGroupAlgebra Y₁ y₁ R
           ((hX.barraudCorneaCocycle hf hdense₁ hθ₁ hc₁ S₁).m p p')) := by
   set e := criticalPointsCompFstAddCompSndEquiv f g hX.mdifferentiable hY.mdifferentiable
-  have hindP := manifoldMorseIndex_criticalPointsCompFstAddCompSndEquiv_symm
-    (hf := hX.mdifferentiable) (hg := hY.mdifferentiable)
-    (hf.contMDiff.of_le (by norm_num)) (hg.contMDiff.of_le (by norm_num)) p q
-  have hindQ := manifoldMorseIndex_criticalPointsCompFstAddCompSndEquiv_symm
-    (hf := hX.mdifferentiable) (hg := hY.mdifferentiable)
-    (hf.contMDiff.of_le (by norm_num)) (hg.contMDiff.of_le (by norm_num)) p' q
   by_cases hpp' : manifoldMorseIndex 𝓘(ℝ, E) f p = manifoldMorseIndex 𝓘(ℝ, E) f p' + 1
   swap
   · -- Both entries have nonzero degree, which the truncation kills.
     rw [loopChainToGroupAlgebra_eq_zero_of_mem ?_
-      ((hX.barraudCorneaCocycle hf hdense₁ hθ₁ hc₁ S₁).mem_graded p p'), map_zero]
-    · refine loopChainToGroupAlgebra_eq_zero_of_mem ?_ (((hX.prod hY).barraudCorneaCocycle
-        (hf.comp_fst_add_comp_snd_chartedSpaceProd hg) hdense hθ hc S).mem_graded _ _)
-      rw [hind, hind, hindP, hindQ]
-      omega
-    · rw [hind₁, hind₁]
-      omega
-  have hPQ :
-      manifoldMorseIndex 𝓘(ℝ, E × E') (f ∘ Prod.fst + g ∘ Prod.snd) (e.symm (p, q) : M × N) =
-        manifoldMorseIndex 𝓘(ℝ, E × E') (f ∘ Prod.fst + g ∘ Prod.snd) (e.symm (p', q) : M × N) +
-          1 := by
-    rw [hindP, hindQ, hpp']
-    ring
+      ((hX.barraudCorneaCocycle hf hdense₁ hθ₁ hc₁ S₁).mem_graded p p'), map_zero,
+      loopChainToGroupAlgebra_barraudCorneaCocycle_m_prod_eq_zero_of_not hX hY hf hg hdense hθ hc
+        hind S (by omega)]
+    rw [hind₁, hind₁]
+    omega
+  have hPQ := (manifoldMorseIndex_prod_eq_add_one_iff hX hY hf hg p p' q q).2 (by omega)
   -- The trajectories of the product from `(p, q)` to `(p', q)` are those of `X` from `p` to `p'`.
   let φ : hX.morseTrajectorySlice p p' ≃
       (hX.prod hY).morseTrajectorySlice (e.symm (p, q) : M × N) (e.symm (p', q) : M × N) :=
-    (Equiv.Set.image _ _ (Prod.mk_left_injective _)).trans
-      (Set.equivOfEq (hX.morseTrajectorySlice_prod_right hY q.property p p').symm)
+    hX.morseTrajectorySliceProdRightEquiv hY q.property p p'
   have := (hXs.finite_morseTrajectorySlice hf hpp').to_subtype
   rw [(hXs.prod hYs).loopChainToGroupAlgebra_barraudCorneaCocycle_m_eq_finsum
       (hf.comp_fst_add_comp_snd_chartedSpaceProd hg) hdense hθ hc S hPQ,
@@ -264,8 +297,8 @@ theorem loopChainToGroupAlgebra_barraudCorneaCocycle_m_prod_right
   · -- The class of the image of the trajectory has coordinates its class in `Y₁` and `1`.
     refine (congrArg (·⁻¹) (hX.fromPath_cast_map_trajectoryPathClass_prod_right hY u
       (φ u).property (hθ (e.symm (p, q))) (hθ (e.symm (p', q))))).trans ?_
-    rw [← map_inv, Prod.inv_mk, inv_one]
-    rfl
+    rw [← map_inv, Prod.inv_mk, inv_one, MonoidHom.comp_apply, MonoidHom.inl_apply,
+      MulEquiv.coe_toMonoidHom]
   · exact congrArg _ (trajectorySign_prod_right (hX := hX) (hY := hY)
       (𝔬.coord_mfderiv_chart p) (𝔬.coord_mfderiv_chart p') (𝔬'.coord_mfderiv_chart q) hf hg
       q.property ⟨hu, hs⟩ (bijective_trajectoryComparison (𝔬.coord_mfderiv_chart p)
@@ -310,33 +343,20 @@ theorem loopChainToGroupAlgebra_barraudCorneaCocycle_m_prod_left
         (loopChainToGroupAlgebra Y₂ y₂ R
           ((hY.barraudCorneaCocycle hg hdense₂ hθ₂ hc₂ S₂).m q q')) := by
   set e := criticalPointsCompFstAddCompSndEquiv f g hX.mdifferentiable hY.mdifferentiable
-  have hindP := manifoldMorseIndex_criticalPointsCompFstAddCompSndEquiv_symm
-    (hf := hX.mdifferentiable) (hg := hY.mdifferentiable)
-    (hf.contMDiff.of_le (by norm_num)) (hg.contMDiff.of_le (by norm_num)) p q
-  have hindQ := manifoldMorseIndex_criticalPointsCompFstAddCompSndEquiv_symm
-    (hf := hX.mdifferentiable) (hg := hY.mdifferentiable)
-    (hf.contMDiff.of_le (by norm_num)) (hg.contMDiff.of_le (by norm_num)) p q'
   by_cases hqq' : manifoldMorseIndex 𝓘(ℝ, E') g q = manifoldMorseIndex 𝓘(ℝ, E') g q' + 1
   swap
   · -- Both entries have nonzero degree, which the truncation kills.
     rw [loopChainToGroupAlgebra_eq_zero_of_mem ?_
-      ((hY.barraudCorneaCocycle hg hdense₂ hθ₂ hc₂ S₂).mem_graded q q'), map_zero, smul_zero]
-    · refine loopChainToGroupAlgebra_eq_zero_of_mem ?_ (((hX.prod hY).barraudCorneaCocycle
-        (hf.comp_fst_add_comp_snd_chartedSpaceProd hg) hdense hθ hc S).mem_graded _ _)
-      rw [hind, hind, hindP, hindQ]
-      omega
-    · rw [hind₂, hind₂]
-      omega
-  have hPQ :
-      manifoldMorseIndex 𝓘(ℝ, E × E') (f ∘ Prod.fst + g ∘ Prod.snd) (e.symm (p, q) : M × N) =
-        manifoldMorseIndex 𝓘(ℝ, E × E') (f ∘ Prod.fst + g ∘ Prod.snd) (e.symm (p, q') : M × N) +
-          1 := by
-    rw [hindP, hindQ, hqq', add_assoc]
+      ((hY.barraudCorneaCocycle hg hdense₂ hθ₂ hc₂ S₂).mem_graded q q'), map_zero, smul_zero,
+      loopChainToGroupAlgebra_barraudCorneaCocycle_m_prod_eq_zero_of_not hX hY hf hg hdense hθ hc
+        hind S (by omega)]
+    rw [hind₂, hind₂]
+    omega
+  have hPQ := (manifoldMorseIndex_prod_eq_add_one_iff hX hY hf hg p p q q').2 (by omega)
   -- The trajectories of the product from `(p, q)` to `(p, q')` are those of `Y` from `q` to `q'`.
   let φ : hY.morseTrajectorySlice q q' ≃
       (hX.prod hY).morseTrajectorySlice (e.symm (p, q) : M × N) (e.symm (p, q') : M × N) :=
-    (Equiv.Set.image _ _ (Prod.mk_right_injective _)).trans
-      (Set.equivOfEq (hX.morseTrajectorySlice_prod_left hY p.property q q').symm)
+    hX.morseTrajectorySliceProdLeftEquiv hY p.property q q'
   have := (hYs.finite_morseTrajectorySlice hg hqq').to_subtype
   rw [(hXs.prod hYs).loopChainToGroupAlgebra_barraudCorneaCocycle_m_eq_finsum
       (hf.comp_fst_add_comp_snd_chartedSpaceProd hg) hdense hθ hc S hPQ,
@@ -350,14 +370,16 @@ theorem loopChainToGroupAlgebra_barraudCorneaCocycle_m_prod_left
   · -- The class of the image of the trajectory has coordinates `1` and its class in `Y₂`.
     refine (congrArg (·⁻¹) (hX.fromPath_cast_map_trajectoryPathClass_prod_left hY w
       (φ w).property (hθ (e.symm (p, q))) (hθ (e.symm (p, q'))))).trans ?_
-    rw [← map_inv, Prod.inv_mk, inv_one]
-    rfl
+    rw [← map_inv, Prod.inv_mk, inv_one, MonoidHom.comp_apply, MonoidHom.inr_apply,
+      MulEquiv.coe_toMonoidHom]
   · refine (congrArg (Int.cast : ℤ → R) (trajectorySign_prod_left (hX := hX) (hY := hY)
       (𝔬.coord_mfderiv_chart p) (𝔬'.coord_mfderiv_chart q) (𝔬'.coord_mfderiv_chart q') hf hg
       p.property ⟨hu, hs⟩ (bijective_trajectoryComparison (𝔬'.coord_mfderiv_chart q)
         (𝔬'.coord_mfderiv_chart q') hYs hg hqq' ⟨hu, hs⟩) hqq' hPQ)).trans ?_
-    rw [zsmul_eq_mul]
-    push_cast
+    rw [zsmul_eq_mul, Int.cast_mul]
+    -- The orientations differ only by `e (e.symm (p, q))` against `(p, q)`, which agree by
+    -- unfolding the exposed `criticalPointsCompFstAddCompSndEquiv`; `Equiv.apply_symm_apply`
+    -- cannot rewrite them, since the types of the orientations depend on these points.
     rfl
 
 omit [Fintype (criticalPoints 𝓘(ℝ, E) f)] [Fintype (criticalPoints 𝓘(ℝ, E') g)] in
@@ -376,12 +398,6 @@ theorem loopChainToGroupAlgebra_barraudCorneaCocycle_m_prod_eq_zero_of_ne
             (p, q))
           ((criticalPointsCompFstAddCompSndEquiv f g hX.mdifferentiable hY.mdifferentiable).symm
             (p', q'))) = 0 := by
-  have hindP := manifoldMorseIndex_criticalPointsCompFstAddCompSndEquiv_symm
-    (hf := hX.mdifferentiable) (hg := hY.mdifferentiable)
-    (hf.contMDiff.of_le (by norm_num)) (hg.contMDiff.of_le (by norm_num)) p q
-  have hindQ := manifoldMorseIndex_criticalPointsCompFstAddCompSndEquiv_symm
-    (hf := hX.mdifferentiable) (hg := hY.mdifferentiable)
-    (hf.contMDiff.of_le (by norm_num)) (hg.contMDiff.of_le (by norm_num)) p' q'
   by_cases hPQ : manifoldMorseIndex 𝓘(ℝ, E) f p + manifoldMorseIndex 𝓘(ℝ, E') g q =
     manifoldMorseIndex 𝓘(ℝ, E) f p' + manifoldMorseIndex 𝓘(ℝ, E') g q' + 1
   · -- There are no trajectories of the product between these pairs.
@@ -395,12 +411,10 @@ theorem loopChainToGroupAlgebra_barraudCorneaCocycle_m_prod_eq_zero_of_ne
       Set.isEmpty_coe_sort.2 hempty
     rw [(hXs.prod hYs).loopChainToGroupAlgebra_barraudCorneaCocycle_m_eq_finsum
       (hf.comp_fst_add_comp_snd_chartedSpaceProd hg) hdense hθ hc S
-      (by rw [hindP, hindQ]; exact hPQ)]
+      ((manifoldMorseIndex_prod_eq_add_one_iff hX hY hf hg p p' q q').2 hPQ)]
     exact finsum_of_isEmpty _
-  · refine loopChainToGroupAlgebra_eq_zero_of_mem ?_ (((hX.prod hY).barraudCorneaCocycle
-      (hf.comp_fst_add_comp_snd_chartedSpaceProd hg) hdense hθ hc S).mem_graded _ _)
-    rw [hind, hind, hindP, hindQ]
-    omega
+  · exact loopChainToGroupAlgebra_barraudCorneaCocycle_m_prod_eq_zero_of_not hX hY hf hg hdense hθ
+      hc hind S hPQ
 
 end IsMorseSmale
 
