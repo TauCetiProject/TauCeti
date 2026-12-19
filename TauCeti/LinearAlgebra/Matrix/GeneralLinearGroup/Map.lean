@@ -79,12 +79,6 @@ lemma stated with `Units.map`, such as `map_inverseTranspose`, be applied to `ma
 theorem map_eq_unitsMap (f : R →+* S) :
     map (n := n) f = Units.map (MonoidHom.ofClass (f.mapMatrix (m := n))) := rfl
 
-/-- The action of a ring equivalence on invertible matrices agrees with its ring homomorphism. -/
-theorem unitsMap_mapMatrix_eq_mapEquiv {A B : Type*} [Semiring A] [Semiring B]
-    (σ : A ≃+* B) (G : GL n A) :
-    Units.map (RingHom.mapMatrix (m := n) (σ : A →+* B) : Matrix _ _ A →* Matrix _ _ B) G =
-      Units.mapEquiv (σ.mapMatrix (m := n)).toMulEquiv G := (rfl)
-
 /-- Entrywise transport of an invertible matrix cancels with the inverse transport. -/
 theorem unitsMap_mapMatrix_symm_apply_apply {A B : Type*} [Semiring A] [Semiring B]
     (σ : A ≃+* B) (G : GL n A) :
