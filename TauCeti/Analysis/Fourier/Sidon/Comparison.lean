@@ -12,6 +12,7 @@ import Mathlib.Analysis.Normed.Module.HahnBanach
 import Mathlib.Analysis.Normed.Operator.Mul
 import TauCeti.Analysis.Fourier.Monomial
 import TauCeti.MeasureTheory.Function.Lp.Iterated
+import TauCeti.MeasureTheory.Function.Lp.Translation
 import TauCeti.MeasureTheory.Integral.MinkowskiIntegral
 import TauCeti.Probability.Distributions.Steinhaus.Product
 
@@ -147,10 +148,8 @@ theorem FamilySidonBound.eLpNorm_sum_mul_smul_le [T2Space G] [MeasurableAdd G]
     fun_prop
   have htrans : ∀ᵐ s ∂μ.variation, eLpNorm (fun t ↦ ‖P (t + s)‖ₑ) p ν ≤ eLpNorm P p ν :=
     .of_forall fun s ↦ le_of_eq <| by
-      rw [eLpNorm_eNorm (fun t ↦ P (t + s))
-          (hPm.comp_measurable (measurable_add_const s)).aestronglyMeasurable,
-        ← eLpNorm_comp_measurePreserving hPm.aestronglyMeasurable
-          (measurePreserving_add_right ν s), Function.comp_def]
+      rw [eLpNorm_comp_add_right (fun t ↦ ‖P t‖ₑ) s,
+        eLpNorm_eNorm P hPm.aestronglyMeasurable]
   calc eLpNorm (fun t ↦ ∑ i, (c i * φ (k i) t) • x i) p ν
       ≤ eLpNorm (fun t ↦ ∫⁻ s, 1 * ‖P (t + s)‖ₑ ∂μ.variation) p ν :=
         eLpNorm_mono_eNorm (by fun_prop) fun t ↦ by
@@ -181,8 +180,8 @@ private theorem eLpNorm_sum_phase_smul_eq {φ : ι → C(G, ℂ)} {Λ : Set ι} 
   rw [← eLpNorm_comp_measurePreserving (by fun_prop) (measurePreserving_snd (μ := ν) (ν := μ)),
     ← eLpNorm_prod_eq_eLpNorm_eLpNorm_left
       (f := fun z : G × Ω ↦ ∑ i, (φ (k i) z.1 * r i z.2) • x i) (by fun_prop)]
-  exact (hr.eLpNorm_sum_mul_smul_prod_eq (fun i ↦ (φ (k i)).continuous.measurable)
-    (fun i ↦ h.norm_apply_eq_one (hΛ i) (hφ i)) (fun i _ ↦ x i)
+  exact (hr.eLpNorm_sum_mul_smul_prod_eq (fun i ↦ (φ (k i)).continuous.measurable.aemeasurable)
+    (.of_forall fun s i ↦ h.norm_apply_eq_one (hΛ i) (hφ i) s) (fun i _ ↦ x i)
     (fun _ ↦ aestronglyMeasurable_const) p).symm
 
 omit [AddGroup G] [CompactSpace G] in
