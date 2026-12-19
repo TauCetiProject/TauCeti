@@ -10,7 +10,7 @@ public import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.MulByInt.WeilPairi
 public import TauCeti.RingTheory.RootsOfUnity.ZMod
 import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.MulByInt.WeilPairing.Bilinear
 import TauCeti.LinearAlgebra.BilinearForm.Basic
-import TauCeti.GroupTheory.SpecificGroups.Cyclic.Range
+import TauCeti.RingTheory.RootsOfUnity.Basic
 import Mathlib.RingTheory.RootsOfUnity.AlgebraicallyClosed
 
 /-!
@@ -26,10 +26,9 @@ a primitive `N`-th root of unity, and `e_N(P, ·)` maps `E[N]` onto `μ_N`.
 More generally, the injective homomorphism `S ↦ e_N(S, ·)` preserves order. The image of each
 character is cyclic since it lies in `μ_N`, so its size equals the order of the character.
 Since `μ_N` has `N` elements, the image is all of `μ_N` exactly when `S` has order `N`.
-This adapts the image count in `TauCeti.Isogeny.card_range_kerWeilPairing` and the surjectivity
-argument in `TauCeti.Isogeny.kerWeilPairing_apply_bijective_iff` from the dual kernel to `E[N]`.
+This is the criterion `AddMonoidHom.apply_surjective_iff_addOrderOf_eq` applied to the Weil pairing.
 
-Combined with Galois equivariance, `e_N(σ S, σ T) = σ (e_N(S, T))`, this shows that over any field
+Surjectivity and Galois equivariance, `e_N(σ S, σ T) = σ (e_N(S, T))`, show that over any field
 `F`, with `K` a separably closed extension, an `F`-automorphism of `K` acting trivially on `E[N]`
 fixes every `N`-th root of unity in `K`. When `K` is Galois over `F`, for instance a separable
 closure, and the Galois action on `E[N]` is trivial, `F` itself contains a primitive `N`-th root of
@@ -101,10 +100,7 @@ theorem _root_.WeierstrassCurve.weilPairing_apply_surjective_iff
     (S : Submodule.torsionBy ℤ W.toAffine.Point (N : ℤ)) :
     Function.Surjective (weilPairing W N hN S) ↔ addOrderOf S = N := by
   have : NeZero (N : F) := ⟨hN⟩
-  rw [← AddMonoidHom.range_eq_top, ← AddSubgroup.card_eq_iff_eq_top,
-    AddMonoidHom.card_range_eq_addOrderOf,
-    addOrderOf_injective _ (W.weilPairing_injective N hN),
-    Nat.card_congr Additive.toMul, HasEnoughRootsOfUnity.natCard_rootsOfUnity]
+  exact (weilPairing W N hN).apply_surjective_iff_addOrderOf_eq (W.weilPairing_injective N hN) S
 
 end TauCeti.Isogeny
 

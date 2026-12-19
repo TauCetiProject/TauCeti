@@ -41,8 +41,7 @@ translations, hence a pullback `[N]^* h`, and `div h = (T) - (O)` forces `T = O`
 
 It is alternating: `e_N(T, T) = 1`. Together with bilinearity, this gives skew-symmetry and,
 using nondegeneracy in `T`, nondegeneracy in `S`. Thus distinct points `S ∈ E[N]` give
-distinct characters `T ↦ e_N(S, T)`. The proof follows the injectivity argument in
-`TauCeti.Isogeny.kerWeilPairing_bijective` for the pairing on isogeny kernels.
+distinct characters `T ↦ e_N(S, T)`.
 In `TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.MulByInt.WeilPairing.RootsOfUnity`,
 `WeierstrassCurve.weilPairing_apply_surjective_iff` shows that the character `e_N(S, ·)` is onto
 `μ_N` exactly when `S` has order `N`.
