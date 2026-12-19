@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Homology.QuasiIso
 public import TauCeti.AlgebraicTopology.Cohomology.Twisted.Direct.Basic
 public import TauCeti.Logic.Function.Extend
+import TauCeti.AlgebraicTopology.SimplicialSet.TopAdj
 
 /-!
 # Pullback of singular cochains with local coefficients
@@ -20,7 +21,11 @@ and coefficient maps, using the canonical identifications of pullback systems.
 
 For subsets `A ⊆ B` of a space, pullback along the inclusion followed by the identification of
 the two restrictions of `L` to `A` restricts cochains from `B` to `A`
-(`TauCeti.LocalCoefficientSystem.subsetCochainComplexPullback`), surjectively in every degree.
+(`TauCeti.LocalCoefficientSystem.subsetCochainComplexPullback`), surjectively in every degree. A
+cochain restricting to zero on `A` pulls back to zero along every map with range in `A`
+(`TauCeti.LocalCoefficientSystem.cochainComplexPullback_f_eq_zero_of_range_subset`), so it
+restricts to zero on `A` exactly when its restriction to `B` does so on the trace of `A` in `B`
+(`TauCeti.LocalCoefficientSystem.cochainComplexPullback_f_eq_zero_iff_of_subset`).
 
 These are cochains valued in `L` itself, not in its dual. In particular, pullback to a covering
 space can be followed by a trivialization of the pulled-back system to compare local cochains
@@ -247,6 +252,54 @@ instance epi_subsetCochainComplexPullback (h : A ⊆ B) : Epi (subsetCochainComp
     (@IsIso.epi_of_iso _ _ _ _ _ ((cochainComplexFunctor R (TopCat.of ↥A)).mapIso
       ((pullbackCompIso (TopCat.ofHom (ContinuousMap.inclusion h)).hom
         (TopCat.ofHom (ContinuousMap.subtypeVal B)).hom).app L).symm).isIso_hom)
+
+/-- **A cochain vanishing on `A` vanishes along every map into `A`**: if a cochain of `X` with
+values in `L` restricts to zero on `A`, then it pulls back to zero along every map `g : Y ⟶ X`
+whose range lies in `A`, since `g` sends every singular simplex of `Y` to a simplex of `A`. -/
+theorem cochainComplexPullback_f_eq_zero_of_range_subset {Y : TopCat.{v}} {g : Y ⟶ X}
+    (hg : Set.range g ⊆ A) {n : ℕ} {c : L.cochainComplex.X n}
+    (hc : (cochainComplexPullback (TopCat.ofHom (ContinuousMap.subtypeVal A)) L).f n c = 0) :
+    (cochainComplexPullback g L).f n c = 0 := by
+  ext τ
+  have hind : Topology.IsInducing (TopCat.ofHom (ContinuousMap.subtypeVal A)) :=
+    Topology.IsInducing.subtypeVal
+  obtain ⟨ρ, hρ⟩ := (hind.mem_range_toSSet_map_app_iff _ ((TopCat.toSSet.map g).app _ τ)).2 (by
+    rw [TauCeti.TopCat.toSSetObjEquiv_toSSet_map_app, ContinuousMap.coe_comp, Set.range_comp]
+    exact (Set.image_subset_range _ _).trans (hg.trans Subtype.range_coe.symm.subset))
+  have h₀ : cochainComplexEval L n ((TopCat.toSSet.map g).app _ τ) c = 0 := by
+    rw [← hρ, ← cochainComplexPullback_eval, hc, map_zero]
+    -- The two zeros lie in the fibres of the pulled-back and of the original system over the same
+    -- point, which agree by definition.
+    rfl
+  rw [cochainComplexPullback_eval, h₀, map_zero]
+  rfl
+
+/-- **Vanishing on `A` seen from a subset containing it**: for `A ⊆ B`, a cochain of `X` with
+values in `L` restricts to zero on `A` exactly when its restriction to `B` restricts to zero on the
+trace `B ∩ A` of `A` in `B`. -/
+theorem cochainComplexPullback_f_eq_zero_iff_of_subset (h : A ⊆ B) {n : ℕ}
+    (c : L.cochainComplex.X n) :
+    (cochainComplexPullback (TopCat.ofHom (ContinuousMap.subtypeVal A)) L).f n c = 0 ↔
+      (cochainComplexPullback (TopCat.ofHom (ContinuousMap.subtypeVal ((↑) ⁻¹' A : Set ↥B)))
+        ((pullback (X := TopCat.of ↥B) (ContinuousMap.subtypeVal B)).obj L)).f n
+          ((cochainComplexPullback (TopCat.ofHom (ContinuousMap.subtypeVal B)) L).f n c) = 0 := by
+  constructor
+  · intro hc
+    -- Restricting to `B` and then to the trace of `A` is restricting along a map into `A`.
+    have e := congrArg (fun φ ↦ φ.f n c) (cochainComplexPullback_comp
+      (TopCat.ofHom (ContinuousMap.subtypeVal ((↑) ⁻¹' A : Set ↥B)))
+      (TopCat.ofHom (ContinuousMap.subtypeVal B)) L)
+    simp only [HomologicalComplex.comp_f, ConcreteCategory.comp_apply] at e
+    refine e.symm.trans ?_
+    rw [cochainComplexPullback_f_eq_zero_of_range_subset L
+      (by rintro _ ⟨x, rfl⟩; exact x.property) hc, map_zero]
+  · intro hc
+    -- Restricting to `A` is restricting to `B` and then along the inclusion of `A`, which lands in
+    -- the trace of `A`.
+    rw [← cochainComplexPullback_comp_subsetCochainComplexPullback L h, HomologicalComplex.comp_f,
+      ConcreteCategory.comp_apply, subsetCochainComplexPullback, HomologicalComplex.comp_f,
+      ConcreteCategory.comp_apply, cochainComplexPullback_f_eq_zero_of_range_subset _
+        (by rintro _ ⟨x, rfl⟩; exact x.property) hc, map_zero]
 
 end Subset
 
