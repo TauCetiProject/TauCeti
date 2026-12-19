@@ -228,32 +228,23 @@ theorem abs_sum_apply_curvatureTensor_le (F : SmoothForm I M ℝ 2) (x : M) {ι 
       have h := hF (b i) (b i)
       rwa [(F.val x).map_eq_zero_of_eq ![b i, b i] (i := 0) (j := 1) rfl (by decide), abs_zero,
         hb, mul_one, mul_one] at h
-    have hRb (p q : TangentSpace I x) : ‖R (b i) p q‖ ≤ C_R * ‖p‖ * ‖q‖ := by
-      simpa only [hb, mul_one] using hR (b i) p q
-    have hRb' (p : TangentSpace I x) : ‖R (b i) p (b i)‖ ≤ C_R * ‖p‖ := by
-      simpa only [hb, mul_one] using hR (b i) p (b i)
-    have h₁ : |F.val x ![R (b i) u (b i), v]| ≤ C_R * C_F * ‖u‖ * ‖v‖ :=
-      calc _ ≤ C_F * ‖R (b i) u (b i)‖ * ‖v‖ := hF _ _
-        _ ≤ C_F * (C_R * ‖u‖) * ‖v‖ := by gcongr; exact hRb' u
+    -- The terms `F(R(eᵢ, p) eᵢ, q)` and `F(eᵢ, R(eᵢ, p) q)` are at most `C_R C_F |p| |q|`.
+    have h₁ (p q : TangentSpace I x) :
+        |F.val x ![R (b i) p (b i), q]| ≤ C_R * C_F * ‖p‖ * ‖q‖ :=
+      calc _ ≤ C_F * ‖R (b i) p (b i)‖ * ‖q‖ := hF _ _
+        _ ≤ C_F * (C_R * ‖p‖) * ‖q‖ := by
+          gcongr; simpa only [hb, mul_one] using hR (b i) p (b i)
         _ = _ := by ring
-    have h₂ : |F.val x ![b i, R (b i) u v]| ≤ C_R * C_F * ‖u‖ * ‖v‖ :=
-      calc _ ≤ C_F * ‖b i‖ * ‖R (b i) u v‖ := hF _ _
-        _ ≤ C_F * 1 * (C_R * ‖u‖ * ‖v‖) := by rw [hb]; gcongr; exact hRb u v
+    have h₂ (p q : TangentSpace I x) : |F.val x ![b i, R (b i) p q]| ≤ C_R * C_F * ‖p‖ * ‖q‖ :=
+      calc _ ≤ C_F * ‖b i‖ * ‖R (b i) p q‖ := hF _ _
+        _ ≤ C_F * 1 * (C_R * ‖p‖ * ‖q‖) := by
+          rw [hb]; gcongr; simpa only [hb, mul_one] using hR (b i) p q
         _ = _ := by ring
-    have h₃ : |F.val x ![R (b i) v (b i), u]| ≤ C_R * C_F * ‖u‖ * ‖v‖ :=
-      calc _ ≤ C_F * ‖R (b i) v (b i)‖ * ‖u‖ := hF _ _
-        _ ≤ C_F * (C_R * ‖v‖) * ‖u‖ := by gcongr; exact hRb' v
-        _ = _ := by ring
-    have h₄ : |F.val x ![b i, R (b i) v u]| ≤ C_R * C_F * ‖u‖ * ‖v‖ :=
-      calc _ ≤ C_F * ‖b i‖ * ‖R (b i) v u‖ := hF _ _
-        _ ≤ C_F * 1 * (C_R * ‖v‖ * ‖u‖) := by rw [hb]; gcongr; exact hRb v u
-        _ = _ := by ring
-    have h₅ := abs_sub (F.val x ![R (b i) u (b i), v] + F.val x ![b i, R (b i) u v] -
-      F.val x ![R (b i) v (b i), u]) (F.val x ![b i, R (b i) v u])
-    have h₆ := abs_sub (F.val x ![R (b i) u (b i), v] + F.val x ![b i, R (b i) u v])
-      (F.val x ![R (b i) v (b i), u])
-    have h₇ := abs_add_le (F.val x ![R (b i) u (b i), v]) (F.val x ![b i, R (b i) u v])
-    linarith
+    calc _ ≤ |F.val x ![R (b i) u (b i), v]| + |F.val x ![b i, R (b i) u v]| +
+          |F.val x ![R (b i) v (b i), u]| + |F.val x ![b i, R (b i) v u]| :=
+        (abs_sub _ _).trans <| add_le_add
+          ((abs_sub _ _).trans <| add_le_add (abs_add_le _ _) le_rfl) le_rfl
+      _ ≤ _ := by linarith [h₁ u v, h₂ u v, h₁ v u, h₂ v u]
   calc _ ≤ ∑ i, |F.val x ![R (b i) u (b i), v] + F.val x ![b i, R (b i) u v] -
         F.val x ![R (b i) v (b i), u] - F.val x ![b i, R (b i) v u]| :=
         Finset.abs_sum_le_sum_abs _ Finset.univ

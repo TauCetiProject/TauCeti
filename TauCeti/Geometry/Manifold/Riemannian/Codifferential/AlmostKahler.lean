@@ -403,8 +403,8 @@ theorem roughLaplacian_apply_self_eq_of_add_hodgeStar_eq [T2Space M]
         SmoothForm.codifferential o (show 1 + 1 + 2 = 2 + 2 from rfl) η := by
     rw [hJo.codifferential_eq_of_add_hodgeStar_eq_funSMulₗ_kahlerTwoForm_add hω f hF hFη,
       hJo.codifferential_funSMulₗ_kahlerTwoForm hω]
-  rw [hd, _root_.map_add, Submodule.coe_add, Pi.add_apply, _root_.add_apply,
-    hJo.mextDerivₗ_codifferential_funSMulₗ_kahlerTwoForm_apply_self hω f x v] at hW
+  simp only [hd, map_add, Submodule.coe_add, Pi.add_apply, _root_.add_apply] at hW
+  rw [hJo.mextDerivₗ_codifferential_funSMulₗ_kahlerTwoForm_apply_self hω f x v] at hW
   linarith
 
 /-- **The rough Laplacian of the curvature along `J`, up to bounded terms**: under the hypotheses of
@@ -415,8 +415,9 @@ theorem roughLaplacian_apply_self_eq_of_add_hodgeStar_eq [T2Space M]
 the rough Laplacian `(∇*∇F)(v, J v)` differs from `-(∇²f(v, v) + ∇²f(J v, J v)) + (d d*η)(v, J v)`
 by at most `(2 C_J |grad f| + 16 C_R C_F) |v|²`. The first term bounds the derivatives of `J`,
 which vanish on a Kähler surface; the second bounds the Weitzenböck curvature term, four terms for
-each of the four vectors of an orthonormal basis. On a compact set such constants exist
-(`CovariantDerivative.exists_norm_curvatureTensor_le_of_isCompact`). -/
+each of the four vectors of an orthonormal basis. On a compact set the constant `C_R` exists
+(`CovariantDerivative.exists_norm_curvatureTensor_le_of_isCompact`), and `C_J` and `C_F` exist
+because `∇J` and `F` are continuous. -/
 theorem abs_roughLaplacian_apply_self_sub_le_of_add_hodgeStar_eq [T2Space M]
     (hJo : J.IsCompatibleOrientation o)
     (hω : mextDerivₗ I 2 (J.kahlerTwoForm hJo.inner_apply_apply) = 0) (f : C^∞⟮I, M; ℝ⟯)
@@ -468,13 +469,12 @@ theorem abs_roughLaplacian_apply_self_sub_le_of_add_hodgeStar_eq [T2Space M]
     F.val x ![(leviCivitaConnection I M).curvatureTensor x (b i) (J x v) (b i), v] -
     F.val x ![b i, (leviCivitaConnection I M).curvatureTensor x (b i) (J x v) v])
   -- What remains after cancelling the Hessian and forcing terms is `-A + B + S`.
-  have h₁ := abs_add_le (-A + B) S
-  have h₂ := abs_add_le (-A) B
-  rw [abs_neg] at h₂
-  have key : ∀ H Q : ℝ, H - A + B + Q + S - (H + Q) = -A + B + S := fun _ _ ↦ by ring
-  rw [key]
   push_cast at hS
-  nlinarith [norm_nonneg v]
+  calc _ = |-A + B + S| := by congr 1; ring
+    _ ≤ |A| + |B| + |S| := by
+      rw [← abs_neg A]
+      exact (abs_add_le _ _).trans (add_le_add (abs_add_le _ _) le_rfl)
+    _ ≤ _ := by rw [sq] at hA hB ⊢; linarith
 
 end IsCompatibleOrientation
 
