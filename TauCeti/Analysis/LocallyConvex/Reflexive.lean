@@ -39,8 +39,8 @@ open mapping theorem `ContinuousLinearMap.equivOfBijectiveStrongDual` for Fréch
 
 ## Main declarations
 
-* `IsCompact.exists_mem_applyₗ_eq`: functionals on the strong dual bounded on the polar of a
-  compact absolutely convex set are evaluations at its points.
+* `IsCompact.exists_mem_applyₗ_eq`: functionals on the strong dual bounded by one on the polar of
+  a nonempty compact absolutely convex set are evaluations at its points.
 * `MontelSpace.surjective_applyₗ`: canonical evaluation of a locally convex Montel space into its
   strong bidual is surjective.
 * `MontelSpace.strongBidualEquiv`: a barrelled `T₁` locally convex Montel space is isomorphic to
