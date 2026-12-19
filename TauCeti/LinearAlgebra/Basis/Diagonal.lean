@@ -78,6 +78,20 @@ theorem mem_range_iff_of_apply_eq_smul (hg : ∀ i, g (b i) = w i • b' i) (y :
     obtain ⟨a, ha⟩ := h i
     exact ⟨a • b i, by rw [map_smul, hg, smul_smul, ha, mul_comm]⟩
 
+/-- Inclusion of the ranges of two diagonal maps is reverse divisibility of their
+weights, coordinate by coordinate. No regularity of the weights is needed. -/
+theorem range_le_range_iff_of_apply_eq_smul {f : M →ₗ[R] N} {v : ι → R}
+    (hf : ∀ i, f (b i) = v i • b' i) (hg : ∀ i, g (b i) = w i • b' i) :
+    LinearMap.range f ≤ LinearMap.range g ↔ ∀ i, w i ∣ v i := by
+  constructor
+  · intro h i
+    have hi := (b.mem_range_iff_of_apply_eq_smul b' hg (f (b i))).mp
+      (h (LinearMap.mem_range_self f (b i))) i
+    simpa [b.repr_apply_eq_mul_of_apply_eq_smul b' hf] using hi
+  · intro h y hy
+    exact (b.mem_range_iff_of_apply_eq_smul b' hg y).mpr fun i ↦
+      (h i).trans ((b.mem_range_iff_of_apply_eq_smul b' hf y).mp hy i)
+
 /-- A linear map sending each basis vector `b i` to `w i • b' i` is surjective if and only if
 every weight `w i` is a unit. -/
 theorem surjective_iff_forall_isUnit_of_apply_eq_smul (hg : ∀ i, g (b i) = w i • b' i) :
