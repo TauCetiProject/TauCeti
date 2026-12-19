@@ -22,16 +22,17 @@ is a Gaussian integer which depends only on `m` modulo `4`: it is `-2`, `i`, `0`
 `m ≡ 0, 1, 2, 3`. Equivalently `2 a'_m = -(1 + (-i)^m)²`.
 
 For an odd number `p`, the value `a'_(pm)` is `a'_m` if `p ≡ 1 (mod 4)`, and the conjugate of `a'_m`
-if `p ≡ 3 (mod 4)`. So the constant power series `a'_m` at the roots of unity satisfy the gluing
-equations of the Habiro ring at every odd prime, with the Frobenius of `ℤ[i]` on the coefficients.
+if `p ≡ 3 (mod 4)`. For an odd prime `p`, these are the scalar identities to which the gluing
+equations of the Habiro ring over `ℤ[i, 1/2]` reduce for a family of constant power series. This
+file proves only the identities in `ℤ[i]`. It does not treat the Habiro ring.
 
 The source prints the value `½ (1 + i^m)²`. It agrees with `a'_m` if `4 ∤ m`, but it is `2` and not
 `-2` if `4 ∣ m`.
 
 ## Main definitions
 
-* `TauCeti.squareGaussTaylor m`: the Gaussian integer `a'_m`, which is the constant Taylor series
-  of the family at `exp (2πi/m)`.
+* `TauCeti.squareGaussTaylor m`: the Gaussian integer `a'_m`. In the source it is the value of the
+  family at `exp (2πi/m)`.
 
 ## Main results
 
@@ -63,20 +64,24 @@ def squareGaussTaylor (m : ℕ) : GaussianInt :=
   if m % 4 = 0 then -2 else if m % 4 = 1 then ⟨0, 1⟩ else if m % 4 = 2 then 0 else ⟨0, -1⟩
 
 /-- The value is `a'_m = -2` if `4 ∣ m`. -/
+@[simp]
 theorem squareGaussTaylor_of_four_dvd {m : ℕ} (h : 4 ∣ m) : squareGaussTaylor m = -2 := by
   simp [squareGaussTaylor, Nat.mod_eq_zero_of_dvd h]
 
 /-- The value is `a'_m = i` if `m ≡ 1 (mod 4)`. -/
+@[simp]
 theorem squareGaussTaylor_of_mod_four_eq_one {m : ℕ} (h : m % 4 = 1) :
     squareGaussTaylor m = ⟨0, 1⟩ := by
   simp [squareGaussTaylor, h]
 
 /-- The value is `a'_m = 0` if `m ≡ 2 (mod 4)`. -/
+@[simp]
 theorem squareGaussTaylor_of_mod_four_eq_two {m : ℕ} (h : m % 4 = 2) :
     squareGaussTaylor m = 0 := by
   simp [squareGaussTaylor, h]
 
 /-- The value is `a'_m = -i` if `m ≡ 3 (mod 4)`. -/
+@[simp]
 theorem squareGaussTaylor_of_mod_four_eq_three {m : ℕ} (h : m % 4 = 3) :
     squareGaussTaylor m = ⟨0, -1⟩ := by
   simp [squareGaussTaylor, h]
@@ -85,18 +90,19 @@ theorem squareGaussTaylor_of_mod_four_eq_three {m : ℕ} (h : m % 4 = 3) :
 theorem two_mul_squareGaussTaylor (m : ℕ) :
     2 * squareGaussTaylor m = -(1 + (⟨0, -1⟩ : GaussianInt) ^ m) ^ 2 := by
   have h4 : (⟨0, -1⟩ : GaussianInt) ^ 4 = 1 := by ext <;> simp [pow_succ]
-  have hm : (⟨0, -1⟩ : GaussianInt) ^ m = ⟨0, -1⟩ ^ (m % 4) := by
-    conv_lhs => rw [← Nat.div_add_mod m 4, pow_add, pow_mul, h4, one_pow, one_mul]
+  have hm : (⟨0, -1⟩ : GaussianInt) ^ m = ⟨0, -1⟩ ^ (m % 4) := pow_eq_pow_mod m h4
   have hlt : m % 4 < 4 := Nat.mod_lt m (by norm_num)
   rw [hm, squareGaussTaylor]
   interval_cases m % 4 <;> ext <;> simp [pow_succ]
 
 /-- If `p ≡ 1 (mod 4)`, then `a'_(pm) = a'_m`. -/
+@[simp]
 theorem squareGaussTaylor_mul_of_mod_four_eq_one {p : ℕ} (hp : p % 4 = 1) (m : ℕ) :
     squareGaussTaylor (p * m) = squareGaussTaylor m := by
   simp [squareGaussTaylor, Nat.mul_mod, hp]
 
 /-- If `p ≡ 3 (mod 4)`, then `a'_(pm)` is the conjugate of `a'_m`. -/
+@[simp]
 theorem squareGaussTaylor_mul_of_mod_four_eq_three {p : ℕ} (hp : p % 4 = 3) (m : ℕ) :
     squareGaussTaylor (p * m) = star (squareGaussTaylor m) := by
   have hlt : m % 4 < 4 := Nat.mod_lt m (by norm_num)
