@@ -175,43 +175,43 @@ def modularOrdinaryZeroCoeff (k : ℂ) (B₁ B₀ : ℍ → ℂ) (q : ℂ) : ℂ
     ((UpperHalfPlane.cuspFunction 1) B₁) ((UpperHalfPlane.cuspFunction 1) B₀) q / q ^ 2
 
 /-- The second-order Serre operator evaluated at an upper-half-plane point. -/
-@[simp] theorem secondOrderSerreOperator_apply (k : ℂ) (B₁ B₀ F : ℍ → ℂ) (τ : ℍ) :
+theorem secondOrderSerreOperator_apply (k : ℂ) (B₁ B₀ F : ℍ → ℂ) (τ : ℍ) :
     secondOrderSerreOperator k B₁ B₀ F τ =
       serreDerivative (k + 2) (serreDerivative k F) τ +
-        B₁ τ * serreDerivative k F τ + B₀ τ * F τ := by rfl
+        B₁ τ * serreDerivative k F τ + B₀ τ * F τ := (rfl)
 
 /-- The second-order Euler-coordinate operator evaluated at a point. -/
-@[simp] theorem secondOrderSerreEuler_apply (k : ℂ) (e b₁ b₀ y : ℂ → ℂ) (q : ℂ) :
+theorem secondOrderSerreEuler_apply (k : ℂ) (e b₁ b₀ y : ℂ → ℂ) (q : ℂ) :
     secondOrderSerreEuler k e b₁ b₀ y q =
       serreEuler (k + 2) e (serreEuler k e y) q +
-        b₁ q * serreEuler k e y q + b₀ q * y q := by rfl
+        b₁ q * serreEuler k e y q + b₀ q * y q := (rfl)
 
 /-- The first coefficient of the expanded Euler equation. -/
-@[simp] theorem secondOrderFirstCoeff_apply (k : ℂ) (e b₁ : ℂ → ℂ) (q : ℂ) :
-    secondOrderFirstCoeff k e b₁ q = b₁ q - (k + 1) / 6 * e q := by rfl
+theorem secondOrderFirstCoeff_apply (k : ℂ) (e b₁ : ℂ → ℂ) (q : ℂ) :
+    secondOrderFirstCoeff k e b₁ q = b₁ q - (k + 1) / 6 * e q := (rfl)
 
 /-- The zeroth coefficient of the expanded Euler equation. -/
-@[simp] theorem secondOrderZeroCoeff_apply (k : ℂ) (e b₁ b₀ : ℂ → ℂ) (q : ℂ) :
+theorem secondOrderZeroCoeff_apply (k : ℂ) (e b₁ b₀ : ℂ → ℂ) (q : ℂ) :
     secondOrderZeroCoeff k e b₁ b₀ q =
       b₀ q - k / 12 * b₁ q * e q + k * (k + 2) / 144 * e q ^ 2 -
-        k / 12 * TauCeti.eulerDeriv e q := by rfl
+        k / 12 * TauCeti.eulerDeriv e q := (rfl)
 
 /-- The modular indicial polynomial in its cusp product form. -/
-@[simp] theorem modularIndicialPolynomial_def (k b₁₀ b₀₀ ρ : ℂ) :
+theorem modularIndicialPolynomial_def (k b₁₀ b₀₀ ρ : ℂ) :
     modularIndicialPolynomial k b₁₀ b₀₀ ρ =
-      (ρ - k / 12) * (ρ - (k + 2) / 12) + b₁₀ * (ρ - k / 12) + b₀₀ := by rfl
+      (ρ - k / 12) * (ρ - (k + 2) / 12) + b₁₀ * (ρ - k / 12) + b₀₀ := (rfl)
 
 /-- The ordinary first coefficient in terms of the expanded Euler coefficient. -/
-@[simp] theorem modularOrdinaryFirstCoeff_apply (k : ℂ) (B₁ : ℍ → ℂ) (q : ℂ) :
+theorem modularOrdinaryFirstCoeff_apply (k : ℂ) (B₁ : ℍ → ℂ) (q : ℂ) :
     modularOrdinaryFirstCoeff k B₁ q =
       (1 + secondOrderFirstCoeff k (UpperHalfPlane.cuspFunction 1 EisensteinSeries.E2)
-        (UpperHalfPlane.cuspFunction 1 B₁) q) / q := by rfl
+        (UpperHalfPlane.cuspFunction 1 B₁) q) / q := (rfl)
 
 /-- The ordinary zeroth coefficient in terms of the expanded Euler coefficient. -/
-@[simp] theorem modularOrdinaryZeroCoeff_apply (k : ℂ) (B₁ B₀ : ℍ → ℂ) (q : ℂ) :
+theorem modularOrdinaryZeroCoeff_apply (k : ℂ) (B₁ B₀ : ℍ → ℂ) (q : ℂ) :
     modularOrdinaryZeroCoeff k B₁ B₀ q =
       secondOrderZeroCoeff k (UpperHalfPlane.cuspFunction 1 EisensteinSeries.E2)
-        (UpperHalfPlane.cuspFunction 1 B₁) (UpperHalfPlane.cuspFunction 1 B₀) q / q ^ 2 := by rfl
+        (UpperHalfPlane.cuspFunction 1 B₁) (UpperHalfPlane.cuspFunction 1 B₀) q / q ^ 2 := (rfl)
 
 /-- The first ordinary coefficient scaled by q has the canonical cusp-function formula. -/
 theorem mul_modularOrdinaryFirstCoeff {q : ℂ} (hq : q ≠ 0) (k : ℂ) (B₁ : ℍ → ℂ) :

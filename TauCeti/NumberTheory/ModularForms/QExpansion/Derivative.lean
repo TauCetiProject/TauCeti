@@ -72,8 +72,8 @@ def serreEuler (k : ℂ) (e y : ℂ → ℂ) (q : ℂ) : ℂ :=
 
 
 /-- The Serre derivative in the Euler coordinate evaluated at a point. -/
-@[simp] theorem serreEuler_apply (k : ℂ) (e y : ℂ → ℂ) (q : ℂ) :
-    serreEuler k e y q = TauCeti.eulerDeriv y q - k / 12 * e q * y q := by rfl
+theorem serreEuler_apply (k : ℂ) (e y : ℂ → ℂ) (q : ℂ) :
+    serreEuler k e y q = TauCeti.eulerDeriv y q - k / 12 * e q * y q := (rfl)
 
 
 namespace UpperHalfPlane
