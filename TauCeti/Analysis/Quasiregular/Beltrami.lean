@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Complex.Wirtinger.LinearDistortion
 public import TauCeti.Analysis.Quasiregular.Euclidean
+import TauCeti.Algebra.Order.Field.CayleyTransform
 
 /-!
 # Planar quasiregularity and the Beltrami coefficient
@@ -87,15 +88,6 @@ theorem isQuasiregularOn_of_forall_norm_conjWirtingerDeriv_le {f : ℂ → ℂ} 
 
 variable {f : ℂ → ℂ} {Ω : Opens ℂ} {Du : ℂ → ℂ →L[ℝ] ℂ} {K : ℝ}
 
-/-- `k = (K - 1) / (K + 1)` lies in `[0, 1)` for `K ≥ 1`, and `K = (1 + k) / (1 - k)`. -/
-private theorem beltrami_bound_of_one_le (hK : 1 ≤ K) :
-    0 ≤ (K - 1) / (K + 1) ∧ (K - 1) / (K + 1) < 1 ∧
-      (1 + (K - 1) / (K + 1)) / (1 - (K - 1) / (K + 1)) = K := by
-  have hK1 : 0 < K + 1 := by linarith
-  refine ⟨div_nonneg (by linarith) hK1.le, (div_lt_one hK1).2 (by linarith), ?_⟩
-  field_simp
-  ring
-
 /-- **The Beltrami criterion for weakly differentiable maps.** Let `f` be continuous on `Ω` with
 weak derivative `Du` on `Ω` and `‖Du‖²` locally integrable on `Ω`, and write
 `f_z = (Du 1 - i Du i) / 2` and `f_{\bar z} = (Du 1 + i Du i) / 2` for the coefficients of `Du`
@@ -106,7 +98,8 @@ theorem isQuasiregularOn_iff_ae_norm_conjCoeff_le (hK : 1 ≤ K) (hf : Continuou
     (hint : LocallyIntegrableOn (fun x ↦ ‖Du x‖ ^ 2) Ω volume) :
     IsQuasiregularOn K Ω f ↔ ∀ᵐ x ∂volume.restrict (Ω : Set ℂ),
       ‖(Du x : ℂ →ₗ[ℝ] ℂ).conjCoeff‖ ≤ (K - 1) / (K + 1) * ‖(Du x : ℂ →ₗ[ℝ] ℂ).complexCoeff‖ := by
-  obtain ⟨-, hk, hKk⟩ := beltrami_bound_of_one_le hK
+  have hk := sub_one_div_add_one_lt_one (by linarith : -1 < K)
+  have hKk := (one_add_div_one_sub_eq_iff hk.ne (by linarith : (0 : ℝ) < K + 1).ne').2 rfl
   rw [isQuasiregularOn_iff hDu, Complex.finrank_real_complex]
   simp only [hK, hf, hint, true_and]
   refine Filter.eventually_congr (.of_forall fun x ↦ ?_)
@@ -131,7 +124,7 @@ theorem IsQuasiregularOn.eLpNormEssSup_conjCoeff_div_complexCoeff_le
     (hf : IsQuasiregularOn K Ω f) (hDu : HasWeakFDerivOn volume Ω f Du) :
     eLpNormEssSup (fun x ↦ (Du x : ℂ →ₗ[ℝ] ℂ).conjCoeff / (Du x : ℂ →ₗ[ℝ] ℂ).complexCoeff)
       (volume.restrict (Ω : Set ℂ)) ≤ ENNReal.ofReal ((K - 1) / (K + 1)) := by
-  obtain ⟨hk₀, -, -⟩ := beltrami_bound_of_one_le hf.one_le
+  have hk₀ := sub_one_div_add_one_nonneg hf.one_le
   refine eLpNormEssSup_le_of_ae_bound ((hf.ae_norm_conjCoeff_le hDu).mono fun x hx ↦ ?_)
   rw [norm_div]
   exact div_le_of_le_mul₀ (norm_nonneg _) hk₀ hx
@@ -154,9 +147,9 @@ theorem IsQuasiregularOn.isLeast_setOf_isQuasiregularOn (hf : IsQuasiregularOn K
   set k₀ := (eLpNormEssSup μ (volume.restrict (Ω : Set ℂ))).toReal
   -- Every admissible `K'` has `k₀ ≤ k' = (K' - 1) / (K' + 1) < 1`.
   have hk₀_le {K' : ℝ} (hf' : IsQuasiregularOn K' Ω f) : k₀ ≤ (K' - 1) / (K' + 1) :=
-    ENNReal.toReal_le_of_le_ofReal (beltrami_bound_of_one_le hf'.one_le).1
+    ENNReal.toReal_le_of_le_ofReal (sub_one_div_add_one_nonneg hf'.one_le)
       (hf'.eLpNormEssSup_conjCoeff_div_complexCoeff_le hDu)
-  have hk1 := (beltrami_bound_of_one_le hf.one_le).2.1
+  have hk1 := sub_one_div_add_one_lt_one (by linarith [hf.one_le] : -1 < K)
   have hk₀1 : k₀ < 1 := (hk₀_le hf).trans_lt hk1
   have hk₀ : 0 ≤ k₀ := ENNReal.toReal_nonneg
   have h1k₀ : 0 < 1 - k₀ := sub_pos.2 hk₀1
@@ -167,9 +160,8 @@ theorem IsQuasiregularOn.isLeast_setOf_isQuasiregularOn (hf : IsQuasiregularOn K
   refine ⟨?_, fun K' hf' ↦ ?_⟩
   · -- `K₀ = (1 + k₀) / (1 - k₀) ≥ 1` has `(K₀ - 1) / (K₀ + 1) = k₀`.
     have hK₀ : 1 ≤ (1 + k₀) / (1 - k₀) := by rw [le_div_iff₀ h1k₀]; linarith
-    have hk₀K₀ : ((1 + k₀) / (1 - k₀) - 1) / ((1 + k₀) / (1 - k₀) + 1) = k₀ := by
-      field_simp
-      ring
+    have hk₀K₀ : ((1 + k₀) / (1 - k₀) - 1) / ((1 + k₀) / (1 - k₀) + 1) = k₀ :=
+      ((one_add_div_one_sub_eq_iff hk₀1.ne (by linarith)).1 rfl).symm
     have hint := hf.locallyIntegrableOn_norm_pow hDu
     rw [Complex.finrank_real_complex] at hint
     refine (isQuasiregularOn_iff_ae_norm_conjCoeff_le hK₀ hf.continuousOn hDu hint).2 ?_
@@ -186,10 +178,12 @@ theorem IsQuasiregularOn.isLeast_setOf_isQuasiregularOn (hf : IsQuasiregularOn K
         rw [← ofReal_norm, ← ENNReal.ofReal_toReal hfin] at hμx
         exact (ENNReal.ofReal_le_ofReal_iff ENNReal.toReal_nonneg).1 hμx
       rwa [norm_div, div_le_iff₀ (norm_pos_iff.2 ha)] at hμ
-  · calc (1 + k₀) / (1 - k₀)
-        ≤ (1 + (K' - 1) / (K' + 1)) / (1 - (K' - 1) / (K' + 1)) :=
-          hmono (hk₀_le hf') (beltrami_bound_of_one_le hf'.one_le).2.1
-      _ = K' := (beltrami_bound_of_one_le hf'.one_le).2.2
+  · have hk' := sub_one_div_add_one_lt_one (by linarith [hf'.one_le] : -1 < K')
+    calc (1 + k₀) / (1 - k₀)
+        ≤ (1 + (K' - 1) / (K' + 1)) / (1 - (K' - 1) / (K' + 1)) := hmono (hk₀_le hf') hk'
+      _ = K' :=
+          (one_add_div_one_sub_eq_iff hk'.ne (by linarith [hf'.one_le] : (0 : ℝ) < K' + 1).ne').2
+            rfl
 
 /-! ### Checks -/
 
