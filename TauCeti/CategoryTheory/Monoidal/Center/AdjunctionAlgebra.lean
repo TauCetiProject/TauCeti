@@ -20,7 +20,9 @@ supplied by the adjunction makes `R.obj (𝟙_ C)` a commutative monoid object.
 The construction requires only a monoidal category and the given adjunction.
 `Functor.toRightModOfUnit` lifts every morphism to right modules, encoded as left modules
 in the monoidal opposite of the centre. With the adjunction’s lax structure in scope,
-this same generic lift has target `Mod (Center C)ᴹᵒᵖ
+the exposed bundled carrier and its `rightAdjointCommMon_mon` instance identify
+the scalar of this same generic lift with the bundled algebra. The lift has target
+`Mod (Center C)ᴹᵒᵖ
 (MonoidalOpposite.mop (rightAdjointCommMon adj).X)`; no separate centre-specific lift is needed.
 
 ## References
@@ -46,7 +48,7 @@ namespace Center
 
 /-- Multiplication on the right adjoint's value at the unit is the transpose of
 its two counits followed by the left unitor. -/
-theorem rightAdjoint_unit_mul_eq {R : C ⥤ Center C} (adj : forget C ⊣ R) :
+theorem rightAdjoint_tensorUnit_mul_eq {R : C ⥤ Center C} (adj : forget C ⊣ R) :
     letI := adj.rightAdjointLaxMonoidal
     letI := Functor.monObjObj (F := R) (𝟙_ C)
     MonObj.mul (X := R.obj (𝟙_ C)) =
@@ -66,7 +68,7 @@ theorem rightAdjoint_unit_mul_eq {R : C ⥤ Center C} (adj : forget C ⊣ R) :
       (λ_ (𝟙_ C)).hom).symm
 
 /-- The right adjoint's value at the tensor unit is a commutative monoid object. -/
-theorem rightAdjoint_unit_isCommMonObj {R : C ⥤ Center C} (adj : forget C ⊣ R) :
+theorem rightAdjoint_tensorUnit_isCommMonObj {R : C ⥤ Center C} (adj : forget C ⊣ R) :
     let := adj.rightAdjointLaxMonoidal
     let := Functor.monObjObj (F := R) (𝟙_ C)
     IsCommMonObj (R.obj (𝟙_ C)) := by
@@ -75,7 +77,7 @@ theorem rightAdjoint_unit_isCommMonObj {R : C ⥤ Center C} (adj : forget C ⊣ 
   constructor
   apply (adj.homEquiv _ _).symm.injective
   rw [Adjunction.homEquiv_naturality_left_symm]
-  simp only [rightAdjoint_unit_mul_eq adj, Equiv.symm_apply_apply, forget_δ, forget_map,
+  simp only [rightAdjoint_tensorUnit_mul_eq adj, Equiv.symm_apply_apply, forget_δ, forget_map,
     braiding_hom_f']
   -- The centre forgetful tensor comparison is the identity on the underlying tensor.
   erw [Category.id_comp]
@@ -83,15 +85,23 @@ theorem rightAdjoint_unit_isCommMonObj {R : C ⥤ Center C} (adj : forget C ⊣ 
     (R.obj (𝟙_ C)).2 (adj.counit.app (𝟙_ C))
 
 /-- The canonical commutative algebra carried by the right adjoint's value at the unit. -/
+@[expose]
 def rightAdjointCommMon {R : C ⥤ Center C} (adj : forget C ⊣ R) : CommMon (Center C) := by
   letI := adj.rightAdjointLaxMonoidal
   letI := Functor.monObjObj (F := R) (𝟙_ C)
-  exact { X := R.obj (𝟙_ C), comm := rightAdjoint_unit_isCommMonObj adj }
+  exact { X := R.obj (𝟙_ C), comm := rightAdjoint_tensorUnit_isCommMonObj adj }
 
 /-- The underlying object of the canonical commutative algebra is the right adjoint's unit value. -/
 @[simp]
 theorem rightAdjointCommMon_X {R : C ⥤ Center C} (adj : forget C ⊣ R) :
     (rightAdjointCommMon adj).X = R.obj (𝟙_ C) := by
+  rfl
+
+/-- The bundled algebra uses the image monoid structure of the adjunction's lax functor.
+Together with its exposed carrier, this identifies the scalar for the generic right-module lift. -/
+theorem rightAdjointCommMon_mon {R : C ⥤ Center C} (adj : forget C ⊣ R) :
+    letI := adj.rightAdjointLaxMonoidal
+    (rightAdjointCommMon adj).mon = Functor.monObjObj (F := R) (𝟙_ C) := by
   rfl
 
 /-- The unit of the bundled canonical algebra is the right adjoint's lax unit. -/
