@@ -16,8 +16,9 @@ public import Mathlib.LinearAlgebra.Span.Defs
 
 Let `𝕜` be a normed field and `V` a normed space over `𝕜`. A bounded subset of `V` that a scalar
 `p` with `‖p‖ ≠ 1` maps onto itself consists of zero only. Hence a bounded submodule on which
-multiplication by `p` is bijective is trivial, and so no bounded lattice spans a nontrivial space
-over `𝕜`. The statements need no scalar tower, so they hold for any module structure on `V`.
+multiplication by `p` is bijective is trivial. So no bounded lattice on which multiplication by `p`
+is bijective spans a nontrivial space over `𝕜`. The statements need no scalar tower, so they hold
+for any module structure on `V`.
 
 ## Main results
 
@@ -27,13 +28,13 @@ over `𝕜`. The statements need no scalar tower, so they hold for any module st
   `‖p‖ ≠ 1` is contained in `{0}`.
 * `Submodule.eq_bot_of_isBounded_of_smul_set_eq`: a bounded submodule `N` with `p • N = N` and
   `‖p‖ ≠ 1` is `⊥`.
-* `Submodule.subsingleton_of_span_eq_top_of_isBounded`: if such an `N` spans `V` over `𝕜`, then
-  `V` has at most one element.
+* `Submodule.subsingleton_of_isBounded_of_smul_set_eq_of_span_eq_top`: if such an `N` spans `V`
+  over `𝕜`, then `V` has at most one element.
 
 ## References
 
-* L. Fargues and P. Scholze, *Geometrization of the local Langlands correspondence*,
-  arXiv:2102.13459 (2021), Section 7.3.
+* K. S. Kedlaya and R. Liu, *Relative p-adic Hodge theory: Foundations*, arXiv:1301.0792,
+  Examples 8.5.17 and 8.5.18.
 -/
 
 public section
@@ -103,23 +104,12 @@ theorem eq_bot_of_isBounded_of_smul_set_eq (N : Submodule R V)
 
 /-- If a bounded submodule `N` that a scalar `p` of norm not one maps onto itself spans `V`
 over `𝕜`, then `V` has at most one element. -/
-theorem subsingleton_of_span_eq_top_of_isBounded (N : Submodule R V)
+theorem subsingleton_of_isBounded_of_smul_set_eq_of_span_eq_top (N : Submodule R V)
     (hN : Bornology.IsBounded (N : Set V)) {p : 𝕜} (hp : ‖p‖ ≠ 1) (h : p • (N : Set V) = N)
     (hspan : Submodule.span 𝕜 (N : Set V) = ⊤) : Subsingleton V := by
-  have hN0 : N = ⊥ := N.eq_bot_of_isBounded_of_smul_set_eq hN hp h
   have hbot : Submodule.span 𝕜 (N : Set V) = ⊥ := by
-    rw [Submodule.span_eq_bot]
-    intro x hx
-    have hx' : x ∈ N := hx
-    rw [hN0] at hx'
-    exact (Submodule.mem_bot R).1 hx'
-  have key : ∀ z : V, z = 0 := by
-    intro z
-    have hz : z ∈ Submodule.span 𝕜 (N : Set V) := by
-      rw [hspan]
-      exact Submodule.mem_top
-    rw [hbot] at hz
-    exact (Submodule.mem_bot 𝕜).1 hz
-  exact ⟨fun x y => by rw [key x, key y]⟩
+    rw [N.eq_bot_of_isBounded_of_smul_set_eq hN hp h, Submodule.bot_coe,
+      Submodule.span_zero_singleton]
+  exact (Submodule.subsingleton_iff 𝕜).1 (subsingleton_iff_bot_eq_top.1 (hbot.symm.trans hspan))
 
 end Submodule
