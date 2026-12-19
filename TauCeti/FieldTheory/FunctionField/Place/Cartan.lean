@@ -20,7 +20,7 @@ public noncomputable section
 
 open TauCeti
 
-namespace Matrix
+namespace Matrix.GeneralLinearGroup
 
 variable {K F : Type*} [Field K] [Field F] [Algebra K F] {n : ℕ}
 
@@ -57,4 +57,4 @@ theorem cartanExponents_eq_zero_of_mem_integers_of_ord_det_eq_zero
   let d : P.integers := ⟨g.val.det, P.mem_integers_iff_ord_nonneg.mpr hord.ge⟩
   exact (P.integers.valuation_eq_one_iff d).mp ((P.isUnit_iff_ord_eq_zero hne).mpr hord)
 
-end Matrix
+end Matrix.GeneralLinearGroup

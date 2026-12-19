@@ -141,6 +141,20 @@ theorem det_rightFactorGaugeRat_ne_zero [Fintype n] (B : Matrix n n K) :
   exact mul_ne_zero (pow_ne_zero _ (inv_ne_zero RatFunc.X_ne_zero))
     (RatFunc.algebraMap_ne_zero B.charpoly_monic.ne_zero)
 
+/-- Left multiplication by a characteristic matrix preserves a nonzero determinant over K(X). -/
+theorem det_map_charmatrix_mul_ne_zero [Fintype n] (B : Matrix n n K) {M : Matrix n n K[X]}
+    (hM : M.det ≠ 0) :
+    ((charmatrix B * M).map (algebraMap K[X] (RatFunc K))).det ≠ 0 := by
+  rw [← RingHom.mapMatrix_apply, ← RingHom.map_det, det_mul, ← Matrix.charpoly]
+  exact RatFunc.algebraMap_ne_zero (mul_ne_zero B.charpoly_monic.ne_zero hM)
+
+/-- Right multiplication by a characteristic matrix preserves a nonzero determinant over K(X). -/
+theorem det_map_mul_charmatrix_ne_zero [Fintype n] (B : Matrix n n K) {M : Matrix n n K[X]}
+    (hM : M.det ≠ 0) :
+    ((M * charmatrix B).map (algebraMap K[X] (RatFunc K))).det ≠ 0 := by
+  rw [← RingHom.mapMatrix_apply, ← RingHom.map_det, det_mul, ← Matrix.charpoly]
+  exact RatFunc.algebraMap_ne_zero (mul_ne_zero hM B.charpoly_monic.ne_zero)
+
 /-- The rational characteristic matrix `X I - B` is invertible over `K(X)`. -/
 theorem isUnit_charmatrix_map_ratFunc [Fintype n] (B : Matrix n n K) :
     IsUnit ((charmatrix B).map (algebraMap K[X] (RatFunc K))) := by

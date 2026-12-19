@@ -14,7 +14,6 @@ import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
 import TauCeti.Algebra.Polynomial.LinearFactor.Basic
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Basic
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Roots
-import TauCeti.LinearAlgebra.Matrix.Nonsingular.Inverse
 import TauCeti.RingTheory.Polynomial.Roots
 
 /-!
@@ -184,20 +183,6 @@ theorem principal_det_rightFactorGaugeRat (B : Matrix n n K) {a : n → K}
     Divisor.principal_X, neg_smul, smul_sub]
   abel
 
-/-- Left multiplication by a characteristic matrix preserves a nonzero determinant over K(X). -/
-theorem det_map_charmatrix_mul_ne_zero (B : Matrix n n K) {M : Matrix n n K[X]}
-    (hM : M.det ≠ 0) :
-    ((charmatrix B * M).map (algebraMap K[X] (RatFunc K))).det ≠ 0 := by
-  rw [← RingHom.mapMatrix_apply, ← RingHom.map_det, det_mul, ← Matrix.charpoly]
-  exact RatFunc.algebraMap_ne_zero (mul_ne_zero B.charpoly_monic.ne_zero hM)
-
-/-- Right multiplication by a characteristic matrix preserves a nonzero determinant over K(X). -/
-theorem det_map_mul_charmatrix_ne_zero (B : Matrix n n K) {M : Matrix n n K[X]}
-    (hM : M.det ≠ 0) :
-    ((M * charmatrix B).map (algebraMap K[X] (RatFunc K))).det ≠ 0 := by
-  rw [← RingHom.mapMatrix_apply, ← RingHom.map_det, det_mul, ← Matrix.charpoly]
-  exact RatFunc.algebraMap_ne_zero (mul_ne_zero hM B.charpoly_monic.ne_zero)
-
 /-- The principal divisor of `det (A' / A)` under a right-factor gauge shift is
 `∑ j, ([q⁻¹ aⱼ] - [aⱼ])`. -/
 theorem principal_det_gauge_shift_div (q : Kˣ) (M : Matrix n n K[X]) (B : Matrix n n K)
@@ -228,6 +213,8 @@ theorem principal_det_gauge_shift_div (q : Kˣ) (M : Matrix n n K[X]) (B : Matri
 end Divisor
 
 section SmithTypes
+
+open Matrix.GeneralLinearGroup
 
 variable {K : Type*} [Field K] {n : ℕ}
 
@@ -278,7 +265,8 @@ theorem cartanExponents_zero_rightFactorGaugeGL {B : Matrix (Fin n) (Fin n) K} (
     (P₀.irreducible_of_isUniformizer hX_unif) hπ (-1) C i, hC_zero]
   simp
 
-private theorem rightFactorGaugeRat_mem_integers_of_ne_zero (B : Matrix (Fin n) (Fin n) K)
+/-- The right factor is integral at finite places away from zero. -/
+theorem rightFactorGaugeRat_mem_integers_adicOfIrreducible (B : Matrix (Fin n) (Fin n) K)
     {p : K[X]} (hp : Irreducible p) (hX : ¬ Associated p X) (i j : Fin n) :
     rightFactorGaugeRat B i j ∈ (Place.adicOfIrreducible hp).integers :=
   rightFactorGaugeRat_mem_integers_of_inv_X_mem (Place.adicOfIrreducible hp)
@@ -298,7 +286,7 @@ theorem cartanExponents_adicOfIrreducible_X_sub_C_rightFactorGaugeGL_of_rootMult
   have hnn : ∀ i, 0 ≤ (rightFactorGaugeGL B).cartanExponents P.integers i :=
     (Matrix.GeneralLinearGroup.cartanExponents_nonneg_iff (R := P.integers) _).mpr
       fun i j ↦ ⟨⟨rightFactorGaugeRat B i j,
-        rightFactorGaugeRat_mem_integers_of_ne_zero B (irreducible_X_sub_C c)
+        rightFactorGaugeRat_mem_integers_adicOfIrreducible B (irreducible_X_sub_C c)
           (not_associated_X_sub_C_X hc) i j⟩, by rw [coe_rightFactorGaugeGL]; rfl⟩
   have hsum : ∑ i, (rightFactorGaugeGL B).cartanExponents P.integers i = 1 := by
     rw [sum_cartanExponents_place P, coe_rightFactorGaugeGL,
@@ -315,7 +303,7 @@ theorem cartanExponents_adicOfIrreducible_rightFactorGaugeGL_of_not_dvd
   cartanExponents_eq_zero_of_mem_integers_of_ord_det_eq_zero (Place.adicOfIrreducible hp)
     (rightFactorGaugeGL B) (by
       rw [coe_rightFactorGaugeGL]
-      exact rightFactorGaugeRat_mem_integers_of_ne_zero B hp hX) (by
+      exact rightFactorGaugeRat_mem_integers_adicOfIrreducible B hp hX) (by
       rw [coe_rightFactorGaugeGL, ord_adicOfIrreducible_det_rightFactorGaugeRat B hp hX,
         multiplicity_eq_zero_of_not_dvd hdvd, Nat.cast_zero])
 
