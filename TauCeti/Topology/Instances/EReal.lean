@@ -41,6 +41,8 @@ semicontinuity lemmas for `EReal`-valued families:
   semicontinuous.
 * `LowerSemicontinuousOn.ereal_sub_coe`: subtracting an upper semicontinuous real function from a
   lower semicontinuous extended-real function preserves lower semicontinuity on a set.
+* `UpperSemicontinuousOn.ereal_neg`: the negative of an upper semicontinuous extended-real function
+  is lower semicontinuous.
 -/
 
 public section
@@ -246,3 +248,8 @@ theorem LowerSemicontinuousOn.ereal_sub_coe {X : Type*} [TopologicalSpace X] {f 
   exact hf.add'
     (continuous_coe_real_ereal.comp_lowerSemicontinuousOn hg.neg EReal.coe_strictMono.monotone)
     (fun _ _ ↦ EReal.continuousAt_add (.inr (EReal.coe_ne_bot _)) (.inr (EReal.coe_ne_top _)))
+
+/-- The negative of an upper semicontinuous extended-real function is lower semicontinuous. -/
+theorem UpperSemicontinuousOn.ereal_neg {X : Type*} [TopologicalSpace X] {f : X → EReal}
+    {s : Set X} (hf : UpperSemicontinuousOn f s) : LowerSemicontinuousOn (-f) s :=
+  continuous_neg.comp_upperSemicontinuousOn_antitone hf fun _ _ h ↦ EReal.neg_le_neg_iff.2 h
