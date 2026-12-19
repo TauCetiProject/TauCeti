@@ -179,8 +179,8 @@ theorem eq_glue_iff {o : Orientation I X ι} :
   · exact (hr y).orientationAt_eq (isOrientationPreservingAt_glue_right hf hg hf' hg' hfg h y)
 
 omit [IsManifold I 1 X] in
-/-- **Agreement through a common source.** Let `ρ₁ : P → M` and `ρ₂ : P → N` be differentiable at
-`w` and preserve orientation there from an orientation `oP` of `P` to `o₁` and `o₂`. If
+/-- **Agreement through a common source.** Let `ρ₁ : P → M` and `ρ₂ : P → N` preserve orientation
+at `w` from an orientation `oP` of `P` to `o₁` and `o₂`; `P` may have its own model. If
 `f ∘ ρ₁ = g ∘ ρ₂` near `w`, then the derivatives of `f` and `g` carry `o₁` and `o₂` to the same
 tangent orientation at `f (ρ₁ w) = g (ρ₂ w)`. This is how the hypothesis of
 `TauCeti.Manifold.Orientation.glue` is checked on an overlap read off a common source. -/
