@@ -81,7 +81,7 @@ variable {Ω E : Type*} [MeasurableSpace Ω] [NormedAddCommGroup E] [NormedSpace
 /-- A real-sign series converging in one positive finite moment converges in every
 positive finite moment, with its specified limit in the corresponding `Lᵖ` space.
 This includes quasi-norm exponents below one and incomplete target spaces. -/
-theorem memLp_and_tendsto_eLpNorm_partialSum_rademacherMeasure
+theorem memLp_and_tendsto_eLpNorm_partialSum_sub_of_hasLaw_rademacherMeasure
     (hi : iIndepFun a μ) (ha : ∀ i, HasLaw (a i) TauCeti.Probability.rademacherMeasure μ)
     (x : ℕ → E) (hp : 0 < p) (hq : 0 < q)
     (h : Tendsto (fun n ↦ eLpNorm
@@ -110,7 +110,7 @@ theorem memLp_and_tendsto_eLpNorm_partialSum_rademacherMeasure
 /-- A standard real Gaussian series converging in one positive finite moment converges
 in every positive finite moment, and its limit has all those moments. The vector space
 may be incomplete, and real coefficients may act on a complex normed space. -/
-theorem memLp_and_tendsto_eLpNorm_partialSum_gaussianReal
+theorem memLp_and_tendsto_eLpNorm_partialSum_sub_of_hasLaw_gaussianReal
     (hi : iIndepFun a μ) (ha : ∀ i, HasLaw (a i) (gaussianReal 0 1) μ)
     (x : ℕ → E) (hp : 0 < p) (hq : 0 < q)
     (h : Tendsto (fun n ↦ eLpNorm
