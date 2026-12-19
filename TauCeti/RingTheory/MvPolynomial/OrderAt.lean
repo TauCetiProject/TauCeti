@@ -63,10 +63,10 @@ translation by `-a` of the affine group of `σ → R` (`MvPolynomial.constVAdd_s
   derivative lowers the order at a point by at most one, over any commutative semiring.
 * `MvPolynomial.eval_iterate_pderiv_eq_zero_of_lt_orderAt`: an iterated partial derivative of
   length less than the order of `p` at `a` vanishes at `a`.
-* `MvPolynomial.orderAt_eq_of_eval_iterate_pderiv_ne_zero`: if `p` has order at least `k + 1` at
-  `a` and `∂ᵏ⁺¹p/∂Xᵢᵏ⁺¹` does not vanish there, then `p` has order exactly `k + 1`.
-* `MvPolynomial.orderAt_iterate_pderiv_eq_one`: under the same hypotheses, `∂ᵏp/∂Xᵢᵏ` has order
-  exactly one at `a`.
+* `MvPolynomial.orderAt_eq_of_eval_iterate_pderiv_ne_zero`: if `p` has order at least `k` at
+  `a` and `∂ᵏp/∂Xᵢᵏ` does not vanish there, then `p` has order exactly `k`.
+* `MvPolynomial.orderAt_iterate_pderiv_eq_one`: if `p` has order at least `k + 1` at `a` and
+  `∂ᵏ⁺¹p/∂Xᵢᵏ⁺¹` does not vanish there, then `∂ᵏp/∂Xᵢᵏ` has order exactly one at `a`.
 * `MvPolynomial.succ_le_orderAt_iff`: `p` has order at least `n + 1` at `a` if and only if
   `p` vanishes at `a` and every partial derivative of `p` has order at least `n` there.
 * `MvPolynomial.le_orderAt_iff_eval_foldl_pderiv`: the order is at least `n` if and only if
@@ -762,11 +762,11 @@ theorem eval_iterate_pderiv_eq_zero_of_lt_orderAt (i : σ) {k : ℕ} (h : (k : �
   rw [add_comm]
   exact Order.add_one_le_of_lt h
 
-/-- If `p` has order at least `k + 1` at `a` and its `(k + 1)`-st partial derivative along `Xᵢ`
-does not vanish there, then `p` has order exactly `k + 1` at `a`. -/
+/-- If `p` has order at least `k` at `a` and its `k`-th partial derivative along `Xᵢ` does not
+vanish there, then `p` has order exactly `k` at `a`. -/
 theorem orderAt_eq_of_eval_iterate_pderiv_ne_zero {i : σ} {k : ℕ}
-    (h : ((k + 1 : ℕ) : ℕ∞) ≤ p.orderAt a) (hi : eval a ((pderiv i)^[k + 1] p) ≠ 0) :
-    p.orderAt a = (k + 1 : ℕ) :=
+    (h : (k : ℕ∞) ≤ p.orderAt a) (hi : eval a ((pderiv i)^[k] p) ≠ 0) :
+    p.orderAt a = k :=
   le_antisymm (not_lt.mp fun hlt ↦ hi (eval_iterate_pderiv_eq_zero_of_lt_orderAt i hlt)) h
 
 /-- **Order one of the contact derivative.** If `p` has order at least `k + 1` at `a` and its
