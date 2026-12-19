@@ -40,6 +40,8 @@ unit vector `w` orthogonal to `v` and its negative `-w`.
   orthogonal to `v` and `P : E → W` with `P ∘ L = id` and `P v = 0`.
 * `TauCeti.exists_ne_zero_mem_orthogonal_singleton`: a nonzero vector orthogonal to `v` when
   `2 ≤ finrank 𝕜 E`.
+* `TauCeti.exists_ne_zero_mem_orthogonal_pair`: a nonzero vector orthogonal to `v` and `w` when
+  `3 ≤ finrank 𝕜 E`.
 * `TauCeti.exists_norm_eq_one_inner_eq_zero_of_one_lt_rank`,
   `TauCeti.exists_norm_eq_one_mem_orthogonal_singleton`: in rank at least two, possibly infinite,
   every vector has an orthogonal unit vector.
@@ -117,6 +119,20 @@ theorem exists_ne_zero_mem_orthogonal_singleton (hE : 2 ≤ finrank 𝕜 E) (v :
   have := Submodule.finrank_add_finrank_orthogonal (𝕜 ∙ v)
   rw [h, finrank_bot] at this
   have : finrank 𝕜 (𝕜 ∙ v) ≤ 1 := (finrank_span_le_card ({v} : Set E)).trans (by simp)
+  omega
+
+/-- In dimension at least three, any two vectors `v` and `w` have a common nonzero orthogonal
+vector. -/
+theorem exists_ne_zero_mem_orthogonal_pair (hE : 3 ≤ finrank 𝕜 E) (v w : E) :
+    ∃ u ∈ (Submodule.span 𝕜 {v, w})ᗮ, u ≠ 0 := by
+  classical
+  have : FiniteDimensional 𝕜 E := Module.finite_of_finrank_pos (by omega)
+  refine Submodule.exists_mem_ne_zero_of_ne_bot fun h ↦ ?_
+  have := Submodule.finrank_add_finrank_orthogonal (Submodule.span 𝕜 {v, w})
+  rw [h, finrank_bot] at this
+  have : finrank 𝕜 (Submodule.span 𝕜 {v, w}) ≤ 2 :=
+    (finrank_span_le_card ({v, w} : Set E)).trans (by
+      simpa using Finset.card_le_two (a := v) (b := w))
   omega
 
 /-- In rank at least two, possibly infinite, every vector has an orthogonal unit vector: the
