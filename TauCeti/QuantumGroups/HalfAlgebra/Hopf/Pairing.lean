@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LinearAlgebra.BilinearForm.TensorProduct.BilinMap
 public import TauCeti.QuantumGroups.HalfAlgebra.Hopf
 public import TauCeti.QuantumGroups.HalfAlgebra.Normalization
 
@@ -34,28 +33,6 @@ noncomputable section
 namespace TauCeti
 
 open BraidedTensorProduct FreeAlgebra
-
-section Free
-
-variable {R I G : Type*} [CommSemiring R] [DecidableEq I] [AddCommMonoid G] [DecidableEq G]
-variable (𝒯 : G → Submodule R (FreeAlgebra R I)) [GradedAlgebra 𝒯]
-variable {deg : I → G} (hι : ∀ i, ι R i ∈ 𝒯 (deg i))
-variable (ψ : AddChar G (AddChar G R)) (c : I → R)
-
-/-- On the free algebra, graded so that each generator `θᵢ` is homogeneous of degree `deg i`, the
-form with generator norms `c` is adjoint to the free braided coproduct:
-`B(x y, z) = (B ⊗ B)(x ⊗ y, Δ(z))`. -/
-theorem freePairingWithNorms_mul_left_eq_tmul_freeBraidedComul
-    (hψ : ∀ i j, ψ (deg i) (deg j) = ψ (deg j) (deg i)) (x y z : FreeAlgebra R I) :
-    freePairingWithNorms (fun i j => ψ (deg i) (deg j)) c (x * y) z =
-      LinearMap.BilinForm.tmul (freePairingWithNorms (fun i j => ψ (deg i) (deg j)) c)
-        (freePairingWithNorms (fun i j => ψ (deg i) (deg j)) c)
-        (x ⊗ₜ[R] y) (freeBraidedComul 𝒯 hι ψ z).toTensorProduct := by
-  rw [LinearMap.BilinForm.tmul_eq_compr₂_mul']
-  exact mul_left_eq_tmul_freeBraidedComul_of_freeRemove 𝒯 hι ψ hψ c
-    (freePairingWithNorms_one_left _ c) (freePairingWithNorms_ι_mul_left _ c) x y z
-
-end Free
 
 variable {R I : Type*} [CommRing R] [DecidableEq I]
 variable (χ : I → I → R) (hχ : ∀ i j, χ i j = χ j i) (c : I → R)
