@@ -1,16 +1,19 @@
 /-
 Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: The Tau Ceti contributors
+Authors: The Tau Ceti contributors, Axel Delaval, Zhiyuan Zhang, Leheng Chen
 -/
 module
 
 public import Mathlib.Analysis.Calculus.ContDiff.Comp
+public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.MeasureTheory.Function.L1Space.Integrable
+public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
+import Mathlib.Analysis.Calculus.ContDiff.Deriv
 import Mathlib.MeasureTheory.Integral.IntegrableOn
 
 /-!
-# Integrability of dominated iterated derivatives
+# Integrability of derivatives of smooth functions
 
 If the iterated derivatives of a smooth function have integrable envelopes, uniformly on unit
 translates, each derivative below the available differentiability order is continuously
@@ -20,6 +23,14 @@ repeated differentiation under the integral sign.
 
 The iterated derivatives of a function that is `Cᵐ` on an open set are almost everywhere strongly
 measurable there, up to order `m` (`ContDiffOn.aestronglyMeasurable_iteratedFDeriv`).
+
+The squared speed of a `C¹` curve that is constant near its right endpoint is integrable
+on closed subintervals away from the left endpoint.
+
+## References
+
+* https://github.com/frenzymath/lean-eval-submissions
+* https://github.com/frenzymath/PoincareConjecture
 -/
 
 public section
@@ -58,3 +69,22 @@ theorem ContDiffOn.aestronglyMeasurable_iteratedFDeriv {s : Set E} {m l : ℕ}
     AEStronglyMeasurable (iteratedFDeriv 𝕜 l f) (μ.restrict s) :=
   (ContinuousOn.continuousOn_iteratedFDeriv hf hs (by exact_mod_cast hl)).aestronglyMeasurable
     hs.measurableSet
+
+open Set in
+/-- If a curve is `C¹` on `(a, b)` and constant on a tail starting before `b`, its squared
+speed is interval integrable up to `b` from any point in `(a, b]`. -/
+theorem TauCeti.intervalIntegrable_sq_norm_deriv_of_eqOn_Ici {V : Type*} [NormedAddCommGroup V]
+    [NormedSpace ℝ V] {k : ℝ → V} {p : V} {a l r b : ℝ} (hal : a < l) (hlb : l ≤ b)
+    (hrb : r < b) (hkd : ∀ s ∈ Ioo a b, ContDiffAt ℝ 1 k s) (hright : EqOn k (fun _ ↦ p) (Ici r))
+    {ν : Measure ℝ} [IsLocallyFiniteMeasure ν] :
+    IntervalIntegrable (fun s ↦ ‖deriv k s‖ ^ 2) ν l b := by
+  have hd : ContDiffOn ℝ 1 k (Ioi a ∩ (Iio b ∪ Ioi r)) := by
+    intro s hs
+    refine ContDiffAt.contDiffWithinAt ?_
+    rcases hs.2 with hs' | hs'
+    · exact hkd s ⟨hs.1, hs'⟩
+    · exact contDiffAt_const.congr_of_eventuallyEq (hright.eventuallyEq_of_mem (Ici_mem_nhds hs'))
+  have hc := hd.continuousOn_deriv_of_isOpen (isOpen_Ioi.inter (isOpen_Iio.union isOpen_Ioi)) le_rfl
+  have hsub : Icc l b ⊆ Ioi a ∩ (Iio b ∪ Ioi r) :=
+    fun s hs ↦ ⟨hal.trans_le hs.1, (lt_or_ge s b).imp_right (fun h ↦ hrb.trans_le h)⟩
+  exact ((hc.mono hsub).norm.pow 2).intervalIntegrable_of_Icc hlb

@@ -1,16 +1,22 @@
 /-
 Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: The Tau Ceti contributors
+Authors: The Tau Ceti contributors, Axel Delaval, Zhiyuan Zhang, Leheng Chen
 -/
 module
 
 public import Mathlib.Topology.Instances.Real.Lemmas
 public import Mathlib.Topology.Order.LeftRightNhds
+import Mathlib.Topology.Order.DenselyOrdered
 import TauCeti.Topology.Closure
 
 /-!
-# Right-continuous functions on dense subsets
+# One-sided continuity and dense subsets
+
+For a function from a densely ordered linear order with its order topology into a linear
+order with closed upper rays, continuity within a nondegenerate closed interval at its right
+endpoint gives an interior point where the function is below any given strict upper bound
+on its value at that endpoint.
 
 A function `g` that is right-continuous at every point before `T` exceeds a level `a` at some
 time `t ≤ T` only if it already exceeds `a` at `T`, at some point of a given dense set `D` below
@@ -29,6 +35,8 @@ visits `U` at some point of `D ∩ [a, t]`.
 
 ## Main declarations
 
+* `ContinuousWithinAt.exists_mem_Ioo_lt_of_Icc_right`: given continuity within `[a, b]`
+  at `b`, a strict upper bound on `f b` also holds at some point of `(a, b)`.
 * `Dense.exists_mem_insert_inter_Iic_lt`: a value of `g` above `a` at a time `t ≤ T` is matched
   by a value above `a` at `T` or at a point of `(D ∪ C) ∩ (-∞, T]`.
 * `TopologicalSpace.exists_countable_subset_Iic_exists_mem_lt`: in a second countable space,
@@ -51,11 +59,35 @@ visits `U` at some point of `D ∩ [a, t]`.
   lower rays admits a sequence with dense, cofinal range.
 * `TauCeti.le_of_forall_rat_add_le`: a function right-continuous at `t + h` that does not
   increase along rational increments from `t` does not increase along the real increment `h`.
+
+## References
+
+* https://github.com/frenzymath/lean-eval-submissions
+* https://github.com/frenzymath/PoincareConjecture
 -/
 
 public section
 
 open Set
+
+section Endpoint
+
+open Filter
+open scoped Topology
+
+variable {α β : Type*} [LinearOrder α] [TopologicalSpace α] [OrderTopology α]
+  [DenselyOrdered α] [LinearOrder β] [TopologicalSpace β] [ClosedIciTopology β]
+  {f : α → β} {a b : α} {y : β}
+
+/-- Continuity from the left at `b` preserves a strict upper bound on the value at an
+interior point of `(a, b)`. -/
+theorem ContinuousWithinAt.exists_mem_Ioo_lt_of_Icc_right (hf : ContinuousWithinAt f (Icc a b) b)
+    (hab : a < b) (hy : f b < y) : ∃ x ∈ Ioo a b, f x < y := by
+  have := right_nhdsWithin_Ioo_neBot hab
+  have hx : ∀ᶠ x in 𝓝[Ioo a b] b, x ∈ Ioo a b := self_mem_nhdsWithin
+  exact (hx.and ((hf.mono Ioo_subset_Icc_self) (Iio_mem_nhds hy))).exists
+
+end Endpoint
 
 section OrderTopology
 
