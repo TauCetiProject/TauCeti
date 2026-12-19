@@ -106,6 +106,13 @@ theorem IsFourierSymbol.comp_quasiMeasurePreserving {W : Type*} [MeasurableSpace
   exact isFourierSymbol_iff.mpr ⟨⟨B, hf.ae hB⟩, fun x ↦
     ((isFourierSymbol_iff.mp hm).2 x).comp_quasiMeasurePreserving hf⟩
 
+/-- Every fixed-vector orbit of a Fourier symbol is essentially bounded. -/
+theorem IsFourierSymbol.memLp_top_apply (hm : IsFourierSymbol μ m) (x : X) :
+    MemLp (fun ξ ↦ m ξ x) ∞ μ := by
+  obtain ⟨⟨B, hB⟩, hmeas⟩ := isFourierSymbol_iff.mp hm
+  exact memLp_top_of_bound (hmeas x) (B * ‖x‖)
+    (hB.mono fun ξ hξ ↦ (m ξ).le_of_opNorm_le hξ x)
+
 /-- Multiplication by a symbol preserves Bochner integrability of frequency data. -/
 theorem IsFourierSymbol.integrable_apply (hm : IsFourierSymbol μ m) {a : V → X}
     (ha : Integrable a μ) : Integrable (fun ξ ↦ m ξ (a ξ)) μ := by
