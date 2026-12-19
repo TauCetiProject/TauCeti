@@ -28,6 +28,13 @@ estimate by Taylor's formula and the second one because normalisation is Lipschi
 norm at least `1`. A finite cover of the compact boundary by such charts and a Lebesgue number of
 the cover glue the local constants; boundary points far apart are handled by `‖ν‖ = 1`.
 
+The first estimate gives the **interior and exterior ball conditions**: at every boundary point
+`x` there is `R > 0` such that the ball of radius `R` about `x - R ν(x)` lies in `Ω` and the ball
+of radius `R` about `x + R ν(x)` lies outside the closure of `Ω`. A point `z` of either ball with
+`z` on the boundary would satisfy `‖x - z‖² < 2 R |⟪ν(x), x - z⟫| ≤ 2 R L ‖x - z‖²`, which is
+impossible once `2 R L ≤ 1`; each ball is connected and contains points of `Ω`, respectively of
+the complement of its closure, close to `x` along the normal.
+
 ## Main results
 
 * `Set.IsC2Domain.exists_forall_mem_ball_abs_inner_outerUnitNormal_le`: the two estimates near
@@ -36,6 +43,10 @@ the cover glue the local constants; boundary points far apart are handled by `�
   on the whole boundary of a `C²` domain with compact boundary.
 * `Set.IsC2Domain.exists_abs_inner_outerUnitNormal_le`: the two estimates on the whole boundary of
   a `C²` domain with bounded boundary, `E` finite-dimensional.
+* `Set.IsOuterUnitNormalAt.exists_ball_subset_of_abs_inner_le`: interior and exterior balls at a
+  boundary point of any set where the first estimate holds near that point.
+* `Set.IsC2Domain.exists_ball_subset`: interior and exterior balls at every boundary point of a
+  `C²` domain.
 
 ## References
 
@@ -171,5 +182,110 @@ theorem exists_abs_inner_outerUnitNormal_le [FiniteDimensional ℝ E]
         ‖Ω.outerUnitNormal x - Ω.outerUnitNormal y‖ ≤ L * ‖x - y‖ :=
   hΩ.exists_abs_inner_outerUnitNormal_le_of_isCompact_frontier
     (Metric.isCompact_of_isClosed_isBounded isClosed_frontier hb)
+
+end Set.IsC2Domain
+
+/-! ### Interior and exterior balls -/
+
+namespace Set.IsOuterUnitNormalAt
+
+variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F] {Ω : Set F} {x n : F}
+
+/-- For a unit vector `n` and `|σ| = 1`, the ball of radius `R` about `x + (σ R) • n` misses the
+frontier of `Ω` if `|⟪n, x - y⟫| ≤ L ‖x - y‖²` at the frontier points `y` of `Ω` in `ball x r`,
+`2 R ≤ r` and `2 R L ≤ 1`. -/
+private theorem notMem_frontier_of_mem_ball (hn : ‖n‖ = 1) {r L R σ : ℝ}
+    (hL : ∀ y ∈ frontier Ω ∩ ball x r, |⟪n, x - y⟫| ≤ L * ‖x - y‖ ^ 2) (hRr : 2 * R ≤ r)
+    (hRL : 2 * R * L ≤ 1) (hσ : |σ| = 1) {z : F} (hz : z ∈ ball (x + (σ * R) • n) R) :
+    z ∉ frontier Ω := by
+  intro hzf
+  have hR : 0 < R := pos_of_mem_ball hz
+  have hnR : ‖(σ * R) • n‖ = R := by
+    rw [norm_smul, hn, Real.norm_eq_abs, abs_mul, hσ, abs_of_pos hR, one_mul, mul_one]
+  have hlt : ‖x - z + (σ * R) • n‖ < R := by
+    rw [mem_ball, dist_eq_norm] at hz
+    rwa [← norm_neg, show -(x - z + (σ * R) • n) = z - (x + (σ * R) • n) by abel]
+  have hzx : ‖x - z‖ < r := by
+    have h := norm_sub_le (x - z + (σ * R) • n) ((σ * R) • n)
+    rw [add_sub_cancel_right, hnR] at h
+    linarith
+  have hb := hL z ⟨hzf, by rwa [mem_ball, dist_eq_norm, norm_sub_rev]⟩
+  -- Expanding `‖(x - z) + σ R n‖² < R²` gives `‖x - z‖² < -2 σ R ⟪n, x - z⟫ ≤ 2 R L ‖x - z‖²`.
+  have hexp : ‖x - z + (σ * R) • n‖ ^ 2 = ‖x - z‖ ^ 2 + 2 * (σ * R) * ⟪n, x - z⟫ + R ^ 2 := by
+    rw [norm_add_sq_real, hnR, inner_smul_right, real_inner_comm]
+    ring
+  have hsq : ‖x - z + (σ * R) • n‖ ^ 2 < R ^ 2 := pow_lt_pow_left₀ hlt (norm_nonneg _) two_ne_zero
+  have hσa : -(σ * ⟪n, x - z⟫) ≤ |⟪n, x - z⟫| := by
+    simpa only [abs_mul, hσ, one_mul] using neg_le_abs (σ * ⟪n, x - z⟫)
+  nlinarith [mul_le_mul_of_nonneg_left hb (by positivity : (0 : ℝ) ≤ 2 * R)]
+
+/-- **Interior and exterior balls at a boundary point.** Let `n` be an outer unit normal of a set
+`Ω` at `x`, and suppose that `|⟪n, x - y⟫| ≤ L ‖x - y‖²` for the frontier points `y` of `Ω` in a
+ball `ball x r` with `r > 0`. Then for some `R > 0` the ball of radius `R` about `x - R • n` lies
+in the interior of `Ω` and the ball of radius `R` about `x + R • n` lies outside the closure of
+`Ω`. Both balls have `x` on their bounding spheres. -/
+theorem exists_ball_subset_of_abs_inner_le (hn : Ω.IsOuterUnitNormalAt x n) {r L : ℝ}
+    (hr : 0 < r) (hL : ∀ y ∈ frontier Ω ∩ ball x r, |⟪n, x - y⟫| ≤ L * ‖x - y‖ ^ 2) :
+    ∃ R > 0, ball (x - R • n) R ⊆ interior Ω ∧ ball (x + R • n) R ⊆ (closure Ω)ᶜ := by
+  set R := min (r / 2) (2 * (|L| + 1))⁻¹
+  have hR : 0 < R := by positivity
+  have hRr : 2 * R ≤ r := by linarith [min_le_left (r / 2) (2 * (|L| + 1))⁻¹]
+  have hRL : 2 * R * L ≤ 1 := by
+    have h1 : 2 * R * (|L| + 1) ≤ 1 := by
+      calc 2 * R * (|L| + 1) ≤ 2 * (2 * (|L| + 1))⁻¹ * (|L| + 1) := by
+            gcongr
+            exact min_le_right _ _
+        _ = 1 := by field_simp
+    nlinarith [le_abs_self L]
+  -- Each ball misses the frontier, so it lies in `interior Ω ∪ (closure Ω)ᶜ`.
+  have hcover (σ : ℝ) (hσ : |σ| = 1) :
+      ball (x + (σ * R) • n) R ⊆ interior Ω ∪ (closure Ω)ᶜ := fun z hz ↦ by
+    have hzf := notMem_frontier_of_mem_ball hn.norm_eq_one hL hRr hRL hσ hz
+    by_cases hzc : z ∈ closure Ω
+    · exact Or.inl (not_not.1 fun h ↦ hzf ⟨hzc, h⟩)
+    · exact Or.inr hzc
+  have hdisj : Disjoint (interior Ω) (closure Ω)ᶜ :=
+    disjoint_compl_right_iff_subset.2 interior_subset_closure
+  -- The points `x ∓ t • n` with `0 < t < 2 R` lie in the respective balls.
+  have h2R : (0 : ℝ) < 2 * R := by positivity
+  obtain ⟨t, htin, htout, htR⟩ := (hn.eventually_sub_smul_mem.and
+    (hn.eventually_add_smul_notMem_closure.and (Ioo_mem_nhdsGT h2R))).exists
+  have hdist (σ : ℝ) (hσ : |σ| = 1) : x + (σ * t) • n ∈ ball (x + (σ * R) • n) R := by
+    rw [mem_ball, dist_eq_norm, add_sub_add_left_eq_sub, ← sub_smul, ← mul_sub, norm_smul,
+      hn.norm_eq_one, mul_one, Real.norm_eq_abs, abs_mul, hσ, one_mul, abs_lt]
+    constructor <;> linarith [htR.1, htR.2]
+  have hneg : ∀ s : ℝ, x - s • n = x + (-1 * s) • n := fun s ↦ by
+    rw [neg_one_mul, neg_smul, sub_eq_add_neg]
+  have hσneg : |(-1 : ℝ)| = 1 := by norm_num
+  refine ⟨R, hR, ?_, ?_⟩
+  · rw [hneg]
+    refine (convex_ball _ R).isPreconnected.subset_left_of_subset_union isOpen_interior
+      isClosed_closure.isOpen_compl hdisj (hcover (-1) hσneg) ⟨x + (-1 * t) • n, hdist _ hσneg, ?_⟩
+    have hmem : x + (-1 * t) • n ∈ Ω := hneg t ▸ htin
+    have h := hcover (-1) hσneg (hdist _ hσneg)
+    exact h.resolve_right (not_not.2 (subset_closure hmem))
+  · have h1 := hcover 1 abs_one
+    have h2 := hdist 1 abs_one
+    simp only [one_mul] at h1 h2
+    exact (convex_ball _ R).isPreconnected.subset_right_of_subset_union isOpen_interior
+      isClosed_closure.isOpen_compl hdisj h1 ⟨x + t • n, h2, htout⟩
+
+end Set.IsOuterUnitNormalAt
+
+namespace Set.IsC2Domain
+
+/-- **Interior and exterior balls of a `C²` domain.** At every boundary point `x` of a `C²` domain
+`Ω ⊆ ℝ × E` with outer unit normal `ν`, there is `R > 0` such that the ball of radius `R` about
+`x - R • ν(x)` lies in `Ω` and the ball of radius `R` about `x + R • ν(x)` lies outside the closure
+of `Ω`. -/
+theorem exists_ball_subset [CompleteSpace E] {Ω : Set (WithLp 2 (ℝ × E))} (hΩ : Ω.IsC2Domain)
+    {x : WithLp 2 (ℝ × E)} (hx : x ∈ frontier Ω) :
+    ∃ R > 0, ball (x - R • Ω.outerUnitNormal x) R ⊆ Ω ∧
+      ball (x + R • Ω.outerUnitNormal x) R ⊆ (closure Ω)ᶜ := by
+  obtain ⟨r, hr, L, -, hL⟩ := hΩ.exists_forall_mem_ball_abs_inner_outerUnitNormal_le x
+  obtain ⟨R, hR, hin, hout⟩ :=
+    (hΩ.isOuterUnitNormalAt_outerUnitNormal hx).exists_ball_subset_of_abs_inner_le hr
+      fun y hy ↦ (hL x ⟨hx, mem_ball_self hr⟩ y hy).1
+  exact ⟨R, hR, hin.trans interior_subset, hout⟩
 
 end Set.IsC2Domain
