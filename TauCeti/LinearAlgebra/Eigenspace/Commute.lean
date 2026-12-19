@@ -23,7 +23,7 @@ respects multiplication, and also the unit, of the family it is attached to.
 
 ## Main declarations
 
-* `Module.End.maxGenEigenspace_mul_of_commute`: multiplying by a commuting endomorphism `g`
+* `Commute.maxGenEigenspace_mul`: multiplying by a commuting endomorphism `g`
   with `g.maxGenEigenspace 1 = ⊤` preserves every maximal generalized eigenspace.
 * `Module.End.mapsTo_genEigenspace_aeval_of_comm`: an endomorphism commuting with `f`
   preserves the generalized eigenspaces of `p(f)`.
@@ -53,7 +53,7 @@ theorem mapsTo_genEigenspace_aeval_of_comm {f g : End R M} (h : Commute f g) (p 
 
 /-- Multiplying a shifted endomorphism by a commuting factor preserves the bound on the
 power killing each generalized eigenvector. -/
-theorem genEigenspace_le_sub_smul_mul_of_commute {f g : End R M} (h : Commute f g)
+theorem _root_.Commute.genEigenspace_le_sub_smul_mul {f g : End R M} (h : Commute f g)
     (μ : R) (k : ℕ∞) :
     f.genEigenspace μ k ≤ ((f - μ • 1) * g).genEigenspace 0 k := by
   have hfμ := h.sub_left ((Commute.one_left g).smul_left μ)
@@ -70,7 +70,7 @@ theorem genEigenspace_inf_le_mul (f g : End R M) (μ ν : R) (k l : ℕ∞) (h :
   -- Write `f * g = (f - μ • 1) * g + μ • g`, a sum of commuting endomorphisms for which the
   -- vector is a generalized eigenvector with eigenvalues `0` and `μ * ν` respectively.
   have hfμ : Commute (f - μ • 1) g := h.sub_left ((Commute.one_left g).smul_left μ)
-  have hP := genEigenspace_le_sub_smul_mul_of_commute h μ k
+  have hP := h.genEigenspace_le_sub_smul_mul μ k
   have hfg : f * g = (f - μ • 1) * g + μ • g := by
     rw [sub_mul, smul_mul_assoc, one_mul, sub_add_cancel]
   have hcomm : Commute ((f - μ • 1) * g) (μ • g) :=
@@ -81,7 +81,7 @@ theorem genEigenspace_inf_le_mul (f g : End R M) (μ ν : R) (k l : ℕ∞) (h :
 
 /-- Multiplication by a commuting, locally unipotent endomorphism preserves all maximal
 generalized eigenspaces. -/
-theorem maxGenEigenspace_mul_of_commute {f g : End R M} (h : Commute f g)
+theorem _root_.Commute.maxGenEigenspace_mul {f g : End R M} (h : Commute f g)
     (hg : g.maxGenEigenspace 1 = ⊤) (μ : R) :
     (f * g).maxGenEigenspace μ = f.maxGenEigenspace μ := by
   rw [maxGenEigenspace] at hg
@@ -94,7 +94,7 @@ theorem maxGenEigenspace_mul_of_commute {f g : End R M} (h : Commute f g)
     have hsub : (g - 1) * (-f) = f - f * g := by
       rw [mul_neg, sub_mul, one_mul, neg_sub, h.eq]
     simpa only [hg, one_smul, hsub, top_le_iff] using
-      genEigenspace_le_sub_smul_mul_of_commute h.symm.neg_right 1 ⊤
+      h.symm.neg_right.genEigenspace_le_sub_smul_mul 1 ⊤
   simpa [maxGenEigenspace, hz] using genEigenspace_inf_le_add _ _ μ 0 ⊤ ⊤ hc
 
 variable [IsDomain R] [IsTorsionFree R M]

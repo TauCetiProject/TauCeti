@@ -229,8 +229,8 @@ theorem semisimplePart_mul_unipotentPart (g : GeneralLinearGroup K V) :
 theorem maxGenEigenspace_semisimplePart (g : GeneralLinearGroup K V) (μ : K) :
     Module.End.maxGenEigenspace (semisimplePart g : Module.End K V) μ =
       Module.End.maxGenEigenspace (g : Module.End K V) μ := by
-  have h := Module.End.maxGenEigenspace_mul_of_commute
-    ((commute_semisimplePart_unipotentPart g).map (Units.coeHom _))
+  have hc := (commute_semisimplePart_unipotentPart g).map (Units.coeHom _)
+  have h := hc.maxGenEigenspace_mul
     (isUnipotent_unipotentPart g).maxGenEigenspace_one_eq_top μ
   rw [← map_mul, semisimplePart_mul_unipotentPart] at h
   exact h.symm
