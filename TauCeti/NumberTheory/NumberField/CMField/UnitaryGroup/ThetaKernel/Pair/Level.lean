@@ -161,7 +161,7 @@ theorem pairWeilRep_ofFinite_modDatum {k : finiteAdelicUnitaryGroup E n}
       simpa only [OpenAddSubgroup.coe_toAddSubgroup] using isSchwartzBruhatAbove_integralBox S))
       (funext hbox), schrodingerOp_indicator, projOn_dataVacuum,
     ← ofFinite_finitePart_onHom_ofFinite,
-    W.dataWeilRep_ofFinite_dataVacuum_of_mem_integralAdelicUnitaryGroup h₄ h₇
+    W.dataWeilRep_ofFinite_dataVacuum_eq_self_of_mem_integralAdelicUnitaryGroup h₄ h₇
       (finitePart_onHom_ofFinite_mem_integralAdelicUnitaryGroup hk hk'),
     hname _ (W.mem_range_schrodingerCombination hc
       (isSchwartzBruhatAbove_integralBoxResidueLift _ 𝔪.finitePart_ne_bot _)) (funext hlift)]

@@ -43,8 +43,8 @@ multiple of `ω_V(g) vac`.
 * `TauCeti.WeilData.projOn_dataWeilRep_ofFinite`: if `g ∈ G_f` is `1` outside `S ∪ conj S` and
   `P^S f = f`, then `P^S ω_V(g) f = (conj Δ_f(g))⁻¹ · f`.
 * `TauCeti.WeilData.dataWeilRep_ofFinite_eq_self`: if moreover `g ∈ K₀`, then `ω_V(g) f = f`.
-* `TauCeti.WeilData.dataWeilRep_ofFinite_dataVacuum_of_mem_integralAdelicUnitaryGroup`: `K₀` fixes
-  the vacuum.
+* `TauCeti.WeilData.dataWeilRep_ofFinite_dataVacuum_eq_self_of_mem_integralAdelicUnitaryGroup`:
+  `K₀` fixes the vacuum.
 * `TauCeti.WeilData.dataWeilRep_ofFinite_dataVacuum_eq_finsum`: `ω_V(g) vac` as a sum over
   `Ôⁿ / (Ôⁿ ∩ g⁻¹Ôⁿ)`.
 * `TauCeti.WeilData.dataWeilRep_ofFinite_finHeisenbergOp_smul_dataVacuum_eq_finsum`:
@@ -215,7 +215,7 @@ theorem dataWeilRep_ofFinite_eq_self {S : Set (HeightOneSpectrum (𝓞 E))}
           inv_one, one_smul]
 
 /-- **`K₀` fixes the vacuum**: `ω_V(g) vac = vac` for `g ∈ K₀`. -/
-theorem dataWeilRep_ofFinite_dataVacuum_of_mem_integralAdelicUnitaryGroup
+theorem dataWeilRep_ofFinite_dataVacuum_eq_self_of_mem_integralAdelicUnitaryGroup
     {g : finiteAdelicUnitaryGroup E n} (hg : g ∈ integralAdelicUnitaryGroup E n) :
     W.dataWeilRep s h₄ h₇ (adelicUnitaryGroup.ofFinite E s g) (W.dataVacuum s) = W.dataVacuum s :=
   W.dataWeilRep_ofFinite_eq_self h₄ h₇ (S := Set.univ)
