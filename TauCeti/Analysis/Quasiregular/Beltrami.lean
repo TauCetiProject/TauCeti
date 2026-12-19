@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Complex.Wirtinger.LinearDistortion
 public import TauCeti.Analysis.Quasiregular.Euclidean
+import TauCeti.Algebra.Field.LinearFractional
 import TauCeti.Algebra.Order.Field.CayleyTransform
 
 /-!
