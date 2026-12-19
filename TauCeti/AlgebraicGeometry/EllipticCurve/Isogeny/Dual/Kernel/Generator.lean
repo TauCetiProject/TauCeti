@@ -26,9 +26,20 @@ geometric points of the dual kernel without choosing a primitive root of unity.
 Replacing `P` by `aP` for a unit modulo `n` precomposes the marking with the inverse
 power map.
 
+`kerGeneratorEquivOfDegreeEq` takes a proof of `φ.degree = n` and measures order in the
+ambient point group. For a generator in the kernel,
+`kerGeneratorEquivOfDegreeEq_eq_subgroupCongr_trans` identifies this marking with the
+degree marking after transport of roots of unity.
+`kerGeneratorEquivOfDegreeEq_eq_iff` characterizes the marking at level `n` by
+`β(e_n(P, T)) = φ(T)` for every `T ∈ W₁[n]`.
+Precomposing `β` with the power map for a unit `a` modulo `n` scales the recovered
+generator by `a⁻¹`.
+
 ## References
 
 * [Silverman, *The Arithmetic of Elliptic Curves*][silverman2009], III.8.
+* M. Fütterer, *Motivic p-adic L-functions for families of modular forms*, doctoral thesis,
+  Heidelberg, 2018, Chapter II §3.4, pp. 95–96, for the quotient interpretation.
 * The statement and the sign under duality follow the unpublished note
   *The quotient isogeny between point and multiplicative level structures* (2026).
 * The formal construction rests on `TauCeti.Isogeny.kerWeilPairing`.
@@ -128,6 +139,123 @@ theorem kerGeneratorEquiv_units_nsmul (a : (ZMod φ.degree)ˣ)
   simp only [map_nsmul, AddMonoidHom.nsmul_apply, ← kerGeneratorEquiv_apply_symm_apply,
     AddEquiv.symm_apply_apply, ZMod.val_nsmul_val_nsmul (nsmul_additive_rootsOfUnity_eq_zero _),
     Units.inv_mul, ZMod.val_one_nsmul (nsmul_additive_rootsOfUnity_eq_zero _)]
+
+/-- Precomposing a marking with a unit modulo the degree scales the recovered point
+by the inverse unit. -/
+theorem kerGeneratorEquiv_symm_units_nsmul (a : (ZMod φ.degree)ˣ)
+    (β γ : Additive (rootsOfUnity φ.degree F) ≃+ (Hom.ofIsogeny φ.dual).pointMapHom.ker)
+    (hγ : ∀ ξ, γ ξ = β (a.val.val • ξ)) :
+    ((φ.kerGeneratorEquiv hd).symm γ).val.val =
+      (a⁻¹).val.val • ((φ.kerGeneratorEquiv hd).symm β).val.val := by
+  have h := φ.kerGeneratorEquiv_units_nsmul hd ((φ.kerGeneratorEquiv hd).symm β) a⁻¹
+  simp only [Equiv.apply_symm_apply, inv_inv, ← hγ] at h
+  have he := (φ.kerGeneratorEquiv hd).symm_apply_eq.mpr (AddEquiv.ext h).symm
+  simpa only [AddSubgroup.coe_nsmul] using congrArg (fun P ↦ P.val.val) he
+
+/-! ### Markings at a prescribed level -/
+
+section
+
+variable {n : ℕ} (hd : φ.degree = n) (hn : (n : F) ≠ 0)
+
+/-- The kernel generator equivalence at a prescribed level, with order measured in the
+ambient point group. -/
+def kerGeneratorEquivOfDegreeEq :
+    {P : W₁.Point // P ∈ (Hom.ofIsogeny φ).pointMapHom.ker ∧ addOrderOf P = n} ≃
+      (Additive (rootsOfUnity n F) ≃+ (Hom.ofIsogeny φ.dual).pointMapHom.ker) :=
+  match n, hd with
+  | _, rfl =>
+    (Equiv.subtypeSubtypeEquivSubtypeInter
+      (· ∈ (Hom.ofIsogeny φ).pointMapHom.ker)
+      (fun P ↦ addOrderOf P = φ.degree)).symm.trans <|
+      (Equiv.subtypeEquivRight fun P ↦ by rw [AddSubgroup.addOrderOf_coe]).trans
+        (φ.kerGeneratorEquiv hn)
+
+variable (P : {P : W₁.Point // P ∈ (Hom.ofIsogeny φ).pointMapHom.ker ∧ addOrderOf P = n})
+
+/-- At the degree itself this is the original kernel marking. -/
+@[simp]
+theorem kerGeneratorEquivOfDegreeEq_rfl (h : (φ.degree : F) ≠ 0)
+    (R : {R : W₁.Point // R ∈ (Hom.ofIsogeny φ).pointMapHom.ker ∧ addOrderOf R = φ.degree}) :
+    φ.kerGeneratorEquivOfDegreeEq rfl h R = φ.kerGeneratorEquiv h
+      ⟨⟨R, R.property.1⟩, by simpa only [← AddSubgroup.addOrderOf_coe] using R.property.2⟩ := by
+  simp only [kerGeneratorEquivOfDegreeEq, Equiv.trans_apply, Equiv.subtypeEquivRight_apply]
+  refine congrArg (φ.kerGeneratorEquiv h) (Subtype.ext (Subtype.ext ?_))
+  exact Equiv.subtypeSubtypeEquivSubtypeInter_symm_apply_coe_coe _ _ R
+
+/-- For a generator given in the kernel, the level-`n` marking is the degree marking
+precomposed with the identification of the two groups of roots of unity. -/
+theorem kerGeneratorEquivOfDegreeEq_eq_subgroupCongr_trans
+    (R : {R : (Hom.ofIsogeny φ).pointMapHom.ker // addOrderOf R = φ.degree}) :
+    φ.kerGeneratorEquivOfDegreeEq hd hn
+        ⟨R.val, R.val.property, by rw [AddSubgroup.addOrderOf_coe, R.property, hd]⟩ =
+      (MulEquiv.subgroupCongr (congrArg (fun m ↦ rootsOfUnity m F) hd.symm)).toAdditive.trans
+        (φ.kerGeneratorEquiv (by rwa [hd]) R) := by
+  subst n
+  rw [kerGeneratorEquivOfDegreeEq_rfl]
+  refine AddEquiv.ext fun ξ ↦ ?_
+  rw [AddEquiv.trans_apply]
+  apply congrArg (φ.kerGeneratorEquiv hn R)
+  refine Additive.toMul.injective (Subtype.ext ?_)
+  simp only [MulEquiv.toAdditive_apply_apply, toMul_ofMul, MulEquiv.subgroupCongr_apply]
+
+/-- At the degree itself the inverse recovers the original kernel generator. -/
+@[simp]
+theorem kerGeneratorEquivOfDegreeEq_symm_rfl (h : (φ.degree : F) ≠ 0)
+    (β : Additive (rootsOfUnity φ.degree F) ≃+ (Hom.ofIsogeny φ.dual).pointMapHom.ker) :
+    ((φ.kerGeneratorEquivOfDegreeEq rfl h).symm β).val =
+      ((φ.kerGeneratorEquiv h).symm β).val.val := by
+  obtain ⟨R, rfl⟩ := (φ.kerGeneratorEquivOfDegreeEq rfl h).surjective β
+  rw [Equiv.symm_apply_apply, kerGeneratorEquivOfDegreeEq_rfl, Equiv.symm_apply_apply]
+
+/-- If `S` represents the generator `P` in `n`-torsion, its marking equals `β` exactly when
+`β(e_n(S, T)) = φ(T)` for every `n`-torsion point `T`. -/
+theorem kerGeneratorEquivOfDegreeEq_eq_iff
+    (β : Additive (rootsOfUnity n F) ≃+ (Hom.ofIsogeny φ.dual).pointMapHom.ker)
+    {S : Submodule.torsionBy ℤ W₁.Point (n : ℤ)} (hS : S.val = P.val) :
+    φ.kerGeneratorEquivOfDegreeEq hd hn P = β ↔
+      ∀ T, (β (@weilPairing _ _ _ W₁ _ _ n (NeZero.of_neZero_natCast F (h := ⟨hn⟩)) hn S T)).val =
+        (Hom.ofIsogeny φ).pointMap T := by
+  subst n
+  rw [kerGeneratorEquivOfDegreeEq_rfl, kerGeneratorEquiv_eq_iff]
+  have h : S = φ.kerToTorsion ⟨P, P.property.1⟩ :=
+    Subtype.ext (by simpa only [coe_kerToTorsion] using hS)
+  simp only [h, Subtype.ext_iff, coe_torsionToDualKer]
+
+/-- If `S` represents the generator `P` in `n`-torsion, its marking sends `e_n(S, T)`
+to `φ(T)` for every `n`-torsion point `T`. -/
+@[simp↓]
+theorem kerGeneratorEquivOfDegreeEq_weilPairing
+    {S : Submodule.torsionBy ℤ W₁.Point (n : ℤ)} (hS : S.val = P.val)
+    (T : Submodule.torsionBy ℤ W₁.Point (n : ℤ)) :
+    (φ.kerGeneratorEquivOfDegreeEq hd hn P
+      (@weilPairing _ _ _ W₁ _ _ n (NeZero.of_neZero_natCast F (h := ⟨hn⟩)) hn S T)).val =
+      (Hom.ofIsogeny φ).pointMap T :=
+  (φ.kerGeneratorEquivOfDegreeEq_eq_iff hd hn P _ hS).mp rfl T
+
+/-- Scaling the generator at a fixed level precomposes the marking with the inverse power. -/
+theorem kerGeneratorEquivOfDegreeEq_units_nsmul (a : (ZMod n)ˣ)
+    (Q : {Q : W₁.Point // Q ∈ (Hom.ofIsogeny φ).pointMapHom.ker ∧ addOrderOf Q = n})
+    (hQ : Q.val = a.val.val • P.val) (ξ : Additive (rootsOfUnity n F)) :
+    φ.kerGeneratorEquivOfDegreeEq hd hn Q ξ =
+      φ.kerGeneratorEquivOfDegreeEq hd hn P ((a⁻¹).val.val • ξ) := by
+  subst n
+  rw [kerGeneratorEquivOfDegreeEq_rfl, kerGeneratorEquivOfDegreeEq_rfl,
+    ← kerGeneratorEquiv_units_nsmul]
+  refine congrArg (fun R ↦ φ.kerGeneratorEquiv hn R ξ) (Subtype.ext (Subtype.ext ?_))
+  simpa only [AddSubgroup.coe_nsmul] using hQ
+
+/-- Precomposing a dual-kernel marking with a unit scales its generator by the inverse. -/
+theorem kerGeneratorEquivOfDegreeEq_symm_units_nsmul (a : (ZMod n)ˣ)
+    (β γ : Additive (rootsOfUnity n F) ≃+ (Hom.ofIsogeny φ.dual).pointMapHom.ker)
+    (hγ : ∀ ξ, γ ξ = β (a.val.val • ξ)) :
+    ((φ.kerGeneratorEquivOfDegreeEq hd hn).symm γ).val =
+      (a⁻¹).val.val • ((φ.kerGeneratorEquivOfDegreeEq hd hn).symm β).val := by
+  subst n
+  rw [kerGeneratorEquivOfDegreeEq_symm_rfl, kerGeneratorEquivOfDegreeEq_symm_rfl]
+  exact φ.kerGeneratorEquiv_symm_units_nsmul hn a β γ hγ
+
+end
 
 /-! ### Recovering the generator from the dual pairing -/
 
