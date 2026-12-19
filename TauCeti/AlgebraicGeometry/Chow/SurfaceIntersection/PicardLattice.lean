@@ -287,7 +287,8 @@ noncomputable def picardLatticeTowerIsometry
       (hT.picardEquiv.symm.toIntLinearEquiv.trans
         (((picardLatticeCarrierEquiv k hdimX).prodCongr
           (IntegralLattice.unitLatticeCarrierEquiv _)).trans
-          (IntegralLattice.orthogonalSumCarrierEquiv _ _).symm))
+          (IntegralLattice.orthogonalSumCarrierEquiv (picardLattice k hdimX)
+            (-IntegralLattice.unitLattice (Fin n))).symm))
   IntegralLattice.Isometry.ofCarrierEquiv (L := picardLatticeTower k hT hdimY) eL fun x y ↦ by
     obtain ⟨u, rfl⟩ := (picardLatticeTowerCarrierEquiv k hT hdimY).surjective x
     obtain ⟨v, rfl⟩ := (picardLatticeTowerCarrierEquiv k hT hdimY).surjective y
