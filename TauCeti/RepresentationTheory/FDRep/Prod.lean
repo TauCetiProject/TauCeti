@@ -153,6 +153,19 @@ theorem ofShrinkProdIso_inr_inv_apply (v : ofShrink ρ) :
       ← comp_hom_hom_hom_apply, Iso.inv_hom_id_assoc, biprod.inr_snd]
     simp
 
+/-- An object of `FDRep R G` is isomorphic to the shrinking of its own representation, by
+the inverse of `FDRep.ofShrinkEquiv`. -/
+noncomputable def isoOfShrink (X : FDRep R G) : X ≅ ofShrink X.ρ :=
+  (ofShrinkEquiv X.ρ).symm.toLinearEquiv.toFDRepIso fun g x ↦
+    Representation.IntertwiningMap.isIntertwining _ _
+      (ofShrinkEquiv X.ρ).symm.toIntertwiningMap g x
+
+/-- `FDRep.isoOfShrink` evaluates as the inverse of `FDRep.ofShrinkEquiv`. -/
+@[simp]
+theorem isoOfShrink_hom_hom_hom_apply (X : FDRep R G) (x : X) :
+    (isoOfShrink X).hom.hom.hom x = (ofShrinkEquiv X.ρ).symm x := by
+  simp [isoOfShrink]
+
 /-- The representation carried by a biproduct in `FDRep` is the product of the
 representations carried by the factors. The biproduct hypotheses are explicit: at this
 generality (`R` a commutative ring, `G` a monoid) `HasBinaryBiproduct` for `FDRep` objects
@@ -160,15 +173,9 @@ and for their shrinkings is not found by typeclass synthesis. -/
 noncomputable def biprodEquivProd (X Y : FDRep R G) [HasBinaryBiproduct X Y]
     [HasBinaryBiproduct (ofShrink X.ρ) (ofShrink Y.ρ)] :
     Representation.Equiv (X ⊞ Y).ρ (Representation.prod X.ρ Y.ρ) :=
-  let iX : X ≅ ofShrink X.ρ := by
-    change FDRep.of X.ρ ≅ FDRep.of (ofShrink X.ρ).ρ
-    exact (ofShrinkEquiv X.ρ).symm.toFDRepIso
-  let iY : Y ≅ ofShrink Y.ρ := by
-    change FDRep.of Y.ρ ≅ FDRep.of (ofShrink Y.ρ).ρ
-    exact (ofShrinkEquiv Y.ρ).symm.toFDRepIso
   (FDRep.isoToEquiv
     (biprod.mapIso
-      iX iY ≪≫
+      (isoOfShrink X) (isoOfShrink Y) ≪≫
       (FDRep.ofShrinkProdIso X.ρ Y.ρ).symm)).trans
     (FDRep.ofShrinkEquiv (Representation.prod X.ρ Y.ρ))
 
@@ -186,11 +193,7 @@ theorem biprodEquivProd_fst_apply (X Y : FDRep R G) [HasBinaryBiproduct X Y]
   simp only [Category.assoc, biprod.mapIso_hom]
   simp only [Iso.symm_hom, Iso.inv_hom_id_assoc]
   simp only [biprod.map_fst]
-  change (ofShrinkEquiv X.ρ)
-      ((ofShrinkEquiv X.ρ).symm.toFDRepIso.hom.hom.hom
-        ((biprod.fst : (X ⊞ Y : FDRep R G) ⟶ X).hom v)) =
-    (biprod.fst : (X ⊞ Y : FDRep R G) ⟶ X).hom v
-  rw [Representation.Equiv.toFDRepIso_hom_hom_hom]
+  rw [comp_hom_hom_hom_apply, isoOfShrink_hom_hom_hom_apply]
   exact (ofShrinkEquiv X.ρ).toLinearEquiv.apply_symm_apply _
 
 /-- The second component of the identification of a biproduct with the product of the
@@ -207,11 +210,7 @@ theorem biprodEquivProd_snd_apply (X Y : FDRep R G) [HasBinaryBiproduct X Y]
   simp only [Category.assoc, biprod.mapIso_hom]
   simp only [Iso.symm_hom, Iso.inv_hom_id_assoc]
   simp only [biprod.map_snd]
-  change (ofShrinkEquiv Y.ρ)
-      ((ofShrinkEquiv Y.ρ).symm.toFDRepIso.hom.hom.hom
-        ((biprod.snd : (X ⊞ Y : FDRep R G) ⟶ Y).hom v)) =
-    (biprod.snd : (X ⊞ Y : FDRep R G) ⟶ Y).hom v
-  rw [Representation.Equiv.toFDRepIso_hom_hom_hom]
+  rw [comp_hom_hom_hom_apply, isoOfShrink_hom_hom_hom_apply]
   exact (ofShrinkEquiv Y.ρ).toLinearEquiv.apply_symm_apply _
 
 end FDRep
