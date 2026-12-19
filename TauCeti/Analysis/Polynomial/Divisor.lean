@@ -30,8 +30,8 @@ theorem hasFiniteSupport_divisor_eval (p : 𝕜[X]) (s : Set 𝕜) :
   classical
   by_cases hp : p = 0
   · simp [hp, HasFiniteSupport]
-  refine p.roots.toFinset.finite_toSet.subset (((AnalyticOnNhd.eval_polynomial (𝕜 := 𝕜) p).mono
-    (Set.subset_univ s)).support_divisor_subset fun z _ hz ↦ ?_)
+  have h : AnalyticOnNhd 𝕜 (fun z ↦ p.eval z) s := analyticOnNhd_id.aeval_polynomial p
+  refine p.roots.toFinset.finite_toSet.subset (h.support_divisor_subset fun z _ hz ↦ ?_)
   exact Multiset.mem_toFinset.mpr ((mem_roots hp).mpr hz)
 
 /-- The sum of the polynomial divisor counts roots in the domain with multiplicity. -/
@@ -43,7 +43,7 @@ theorem finsum_divisor_eval (p : 𝕜[X]) (s : Set 𝕜) [DecidablePred (· ∈ 
   refine finsum_congr fun z ↦ ?_
   by_cases hz : z ∈ s
   · have h : AnalyticOnNhd 𝕜 (fun t ↦ p.eval t) s :=
-      (AnalyticOnNhd.eval_polynomial p).mono (Set.subset_univ s)
+      analyticOnNhd_id.aeval_polynomial p
     rw [Set.indicator_of_mem hz, h.meromorphicOn.divisor_eq_analyticOrderNatAt (h z hz) hz]
     rw [Nat.coe_castAddMonoidHom]
   · rw [Set.indicator_of_notMem hz, locallyFinsuppWithin.apply_eq_zero_of_notMem _ hz, map_zero]
