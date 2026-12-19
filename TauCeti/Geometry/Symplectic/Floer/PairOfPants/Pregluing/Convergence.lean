@@ -398,16 +398,11 @@ private theorem tendsto_eLpNorm_indicator_truncation_orthonormalJet {ι : Type*}
     (hR.eventually (eventually_gt_atTop (T₀ + 1))).mono fun k hk z hz ↦
       (EventuallyEq.refl _ (w k)).sub (preglueEnd_eventuallyEq_of_lt (ne_endCenter (hKS hz) q)
         (by have := (mem_truncation.1 hz).2.2 q; rw [fst_positiveEndCoord]; linarith))
-  refine ConformalSobolev.tendsto_eLpNorm_indicator_orthonormalJet_of_tendstoUniformlyOn
+  exact ConformalSobolev.tendsto_eLpNorm_indicator_orthonormalJet_of_eventuallyEq_sub
     isWeight_cylindricalWeight hK hKS p hm
-    (Metric.tendstoUniformlyOn_iff.2 fun ε hε ↦ ?_) (Metric.tendstoUniformlyOn_iff.2 fun ε hε ↦ ?_)
-  · filter_upwards [hwu.eventually_forall_dist_lt hK hKS hε, hev] with k hk hk' z hz
-    rw [Pi.zero_apply, (hk' z hz).eq_of_nhds, dist_zero_left, Pi.sub_apply, ← dist_eq_norm]
-    exact hk z hz
-  · filter_upwards [hdwu.eventually_forall_dist_lt hK hKS hε, hev] with k hk hk' z hz
-    rw [Pi.zero_apply, (hk' z hz).fderiv_eq, fderiv_sub (hd (hw k) hz) (hd hu hz),
-      dist_zero_left, ← dist_eq_norm]
-    exact hk z hz
+    ((tendstoLocallyUniformlyOn_iff_tendstoUniformlyOn_of_compact hK).1 (hwu.mono hKS))
+    ((tendstoLocallyUniformlyOn_iff_tendstoUniformlyOn_of_compact hK).1 (hdwu.mono hKS))
+    (.of_forall fun k _ hz ↦ hd (hw k) hz) (fun _ hz ↦ hd hu hz) hev
 
 end Core
 

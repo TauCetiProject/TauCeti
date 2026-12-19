@@ -92,7 +92,7 @@ variable {c : ℝ}
 /-! ### The ends of the capped surface -/
 
 /-- The capped surface `ℂ ∖ {1}`, in real coordinates. -/
-def cappedDomain : Set (ℝ × ℝ) := {z | Complex.equivRealProdCLM.symm z ≠ 1}
+@[expose] def cappedDomain : Set (ℝ × ℝ) := {z | Complex.equivRealProdCLM.symm z ≠ 1}
 
 @[simp]
 theorem mem_cappedDomain {z : ℝ × ℝ} :

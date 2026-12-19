@@ -49,7 +49,10 @@ the quasilinear section `TauCeti.quasilinearSection` of the nonlinear Floer oper
   continuous on `U` with compact support in `U` lies in every `Lᵖ` of the area measure
   (`TauCeti.ConformalSobolev.memLp_areaMeasure_of_continuousOn`). On a compact subset of `U`,
   orthonormal jets of maps converging to zero in `C¹` uniformly converge to zero in `Lᵖ`
-  (`TauCeti.ConformalSobolev.tendsto_eLpNorm_indicator_orthonormalJet_of_tendstoUniformlyOn`).
+  (`TauCeti.ConformalSobolev.tendsto_eLpNorm_indicator_orthonormalJet_of_tendstoUniformlyOn`), and
+  so do those of maps locally equal near `K` to differences `w_k - u` with `w_k → u` in `C¹`
+  uniformly on `K`
+  (`TauCeti.ConformalSobolev.tendsto_eLpNorm_indicator_orthonormalJet_of_eventuallyEq_sub`).
 * **Comparing two surfaces.** On a set where two weights agree, their area measures agree, even
   for different open sets `U` and `U'` containing it almost everywhere
   (`TauCeti.ConformalSobolev.restrict_areaMeasure_congr`): so `Lᵖ` norms over that set may be
@@ -300,6 +303,32 @@ theorem tendsto_eLpNorm_indicator_orthonormalJet_of_tendstoUniformlyOn (hρ : Is
     · rw [indicator_of_notMem hz, indicator_of_notMem hz, norm_zero, norm_zero]
   · rw [Real.eNorm_of_nonneg hδ.le, ENNReal.ofReal_toReal hc1]
     exact (mul_le_mul_left (min_le_left _ _) _).trans hcε.le
+
+/-- **On a compact subset of `U`, jets of maps locally equal to `w_k - u` tend to zero in `Lᵖ`.**
+Let `K` be a compact subset of `U`, let `w_k → u` and `∂w_k → ∂u` uniformly on `K`, with `w_k` and
+`u` differentiable at the points of `K`, and let `g_k` eventually agree near every point of `K`
+with `w_k - u`. Then the `Lᵖ(ρ ds dt)` norms over `K` of the orthonormal jets of `g_k` tend to
+zero. -/
+theorem tendsto_eLpNorm_indicator_orthonormalJet_of_eventuallyEq_sub (hρ : IsWeight U ρ)
+    {K : Set (ℝ × ℝ)} (hK : IsCompact K) (hKU : K ⊆ U) (p : ℝ≥0∞) {ι : Type*} {l : Filter ι}
+    {g w : ι → ℝ × ℝ → V} {u : ℝ × ℝ → V}
+    (hm : ∀ᶠ k in l, AEStronglyMeasurable (orthonormalJet ρ (g k)) (areaMeasure U ρ))
+    (hwu : TendstoUniformlyOn w u l K)
+    (hdwu : TendstoUniformlyOn (fun k ↦ fderiv ℝ (w k)) (fderiv ℝ u) l K)
+    (hw : ∀ᶠ k in l, ∀ z ∈ K, DifferentiableAt ℝ (w k) z) (hu : ∀ z ∈ K, DifferentiableAt ℝ u z)
+    (hev : ∀ᶠ k in l, ∀ z ∈ K, g k =ᶠ[𝓝 z] w k - u) :
+    Tendsto (fun k ↦ eLpNorm (K.indicator (orthonormalJet ρ (g k))) p (areaMeasure U ρ)) l
+      (𝓝 0) := by
+  refine tendsto_eLpNorm_indicator_orthonormalJet_of_tendstoUniformlyOn hρ hK hKU p hm
+    (Metric.tendstoUniformlyOn_iff.2 fun ε hε ↦ ?_) (Metric.tendstoUniformlyOn_iff.2 fun ε hε ↦ ?_)
+  · filter_upwards [Metric.tendstoUniformlyOn_iff.1 hwu ε hε, hev] with k hk hk' z hz
+    rw [Pi.zero_apply, (hk' z hz).eq_of_nhds, dist_zero_left, Pi.sub_apply, ← dist_eq_norm,
+      dist_comm]
+    exact hk z hz
+  · filter_upwards [Metric.tendstoUniformlyOn_iff.1 hdwu ε hε, hev, hw] with k hk hk' hwk z hz
+    rw [Pi.zero_apply, (hk' z hz).fderiv_eq, fderiv_sub (hwk z hz) (hu z hz), dist_zero_left,
+      ← dist_eq_norm, dist_comm]
+    exact hk z hz
 
 /-- The orthonormal jet of a test section lies in `Lᵖ` of the area measure. -/
 theorem memLp_orthonormalJet (hρ : IsWeight U ρ) (hξ : ξ ∈ testSection V U) (p : ℝ≥0∞) :
