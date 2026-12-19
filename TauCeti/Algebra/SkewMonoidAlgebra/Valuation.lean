@@ -61,8 +61,9 @@ theorem exists_valuation_coeff_ne_top_of_isUnit [Monoid G] [MulSemiringAction G 
     {P : SkewMonoidAlgebra R G} (hP : IsUnit P) : ∃ i, v (P.coeff i) ≠ ⊤ := by
   obtain ⟨u, rfl⟩ := hP
   by_contra! hall
-  simp only [← Units.val_mul, mul_inv_cancel, Units.val_one, coeff_one_one, v.map_one] at h1
-    v.map_one] at h1
+  have h1 : (0 : Γ) = ⊤ := by
+    simpa [← Units.val_mul] using
+      forall_valuation_coeff_eq_top_mul_right (Q := (u⁻¹ : _ˣ).val) hall 1
   obtain ⟨x, hx⟩ := exists_ne (⊤ : Γ)
   exact hx (by rw [← zero_add x, h1, top_add])
 
