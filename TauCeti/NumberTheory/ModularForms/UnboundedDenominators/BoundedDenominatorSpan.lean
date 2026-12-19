@@ -9,6 +9,7 @@ public import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.GeometricLev
 public import TauCeti.NumberTheory.ModularForms.UnboundedDenominators.LambdaField
 public import TauCeti.NumberTheory.ModularForms.WeakForm.Basic
 import TauCeti.NumberTheory.ModularForms.ModularLambda.WeakForm
+import TauCeti.RingTheory.LaurentSeries.Multiplication
 
 /-!
 # The bounded-denominator span `R₂N`
@@ -99,7 +100,7 @@ theorem boundedDenominatorSpan_le_iff {N : ℕ} {p : Submodule (lambdaField N) (
     boundedDenominatorSpan N ≤ p ↔ ∀ f, IsBoundedDenominatorGenerator N f →
       TauCeti.UpperHalfPlane.laurentQExpansion (2 * N) f ∈ p := by
   rw [boundedDenominatorSpan, Submodule.span_le, Set.image_subset_iff]
-  rfl
+  simp only [Set.subset_def, Set.mem_ofPred_eq, Set.mem_preimage, SetLike.mem_coe]
 
 /-- The constant function `1` is a generator of `R₂N`, on `SL₂(ℤ)`. -/
 theorem isBoundedDenominatorGenerator_one (N : ℕ) : IsBoundedDenominatorGenerator N 1 :=
@@ -112,30 +113,35 @@ namespace IsBoundedDenominatorGenerator
 
 variable {N : ℕ} {f g : ℍ → ℂ}
 
+/-- A generator of `R₂N` has a period `w` dividing `2 N`, the geometric level of its subgroup,
+at which its cusp function is meromorphic at `0`. -/
+private theorem exists_periodic_meromorphicAt (hf : IsBoundedDenominatorGenerator N f) :
+    ∃ w k : ℕ, 0 < w ∧ k * w = 2 * N ∧ Function.Periodic (f ∘ ofComplex) (w : ℝ) ∧
+      MeromorphicAt (cuspFunction (w : ℝ) f) 0 := by
+  obtain ⟨H, _, hH, ⟨k, hk⟩, hfH, -⟩ := hf
+  have hm := hfH.meromorphicAt_cuspFunction_slash 1
+  have hper := periodic_slash_comp_ofComplex hfH.slash_eq 1
+  rw [SlashAction.slash_one, ← Subgroup.geometricLevel_eq_strictLevel_of_neg_one_mem hH] at hm hper
+  exact ⟨H.geometricLevel, k, H.geometricLevel_pos, (hk.trans (mul_comm _ _)).symm, hper, hm⟩
+
 /-- A generator of `R₂N` is `2 N`-periodic. -/
 theorem periodic (hf : IsBoundedDenominatorGenerator N f) :
     Function.Periodic (f ∘ ofComplex) (2 * N : ℝ) := by
-  obtain ⟨H, _, hH, ⟨k, hk⟩, hfH, -⟩ := hf
-  have hper := periodic_slash_comp_ofComplex hfH.slash_eq 1
-  rw [SlashAction.slash_one, ← Subgroup.geometricLevel_eq_strictLevel_of_neg_one_mem hH] at hper
-  rw [show ((2 * N : ℝ) : ℂ) = k * H.geometricLevel by exact_mod_cast hk.trans (mul_comm _ _)]
+  obtain ⟨w, k, -, hk, hper, -⟩ := hf.exists_periodic_meromorphicAt
+  rw [show ((2 * N : ℝ) : ℂ) = k * w by exact_mod_cast hk.symm]
   exact hper.nat_mul k
 
 /-- The cusp function of a generator of `R₂N` at period `2 N` is meromorphic at `0`. -/
 theorem meromorphicAt_cuspFunction {N : ℕ+} (hf : IsBoundedDenominatorGenerator N f) :
     MeromorphicAt (cuspFunction (2 * (N : ℝ)) f) 0 := by
-  obtain ⟨H, _, hH, ⟨k, hk⟩, hfH, -⟩ := hf
-  have hm := hfH.meromorphicAt_cuspFunction_slash 1
-  have hper := periodic_slash_comp_ofComplex hfH.slash_eq 1
-  rw [SlashAction.slash_one, ← Subgroup.geometricLevel_eq_strictLevel_of_neg_one_mem hH] at hm hper
+  obtain ⟨w, k, hw, hk, hper, hm⟩ := hf.exists_periodic_meromorphicAt
   have hk₀ : 0 < k := Nat.pos_of_ne_zero <| by
     rintro rfl
-    rw [mul_zero] at hk
+    rw [zero_mul] at hk
     exact N.ne_zero (by omega)
   have := TauCeti.UpperHalfPlane.meromorphicAt_cuspFunction_pnat_mul
-    (by exact_mod_cast H.geometricLevel_pos) hper hm ⟨k, hk₀⟩
-  rwa [PNat.mk_coe, show ((k : ℕ) : ℝ) * H.geometricLevel = 2 * (N : ℝ) by
-    exact_mod_cast (hk.trans (mul_comm _ _)).symm] at this
+    (by exact_mod_cast hw) hper hm ⟨k, hk₀⟩
+  rwa [PNat.mk_coe, show ((k : ℕ) : ℝ) * w = 2 * (N : ℝ) by exact_mod_cast hk] at this
 
 /-- **Products of generators are generators**, on the intersection of the two subgroups, whose
 geometric level is the least common multiple of theirs. -/
@@ -161,7 +167,7 @@ theorem pow {N : ℕ+} (hf : IsBoundedDenominatorGenerator N f) (m : ℕ) :
 
 /-- The substitution `t ↦ t ^ d`: the expansion of a generator of `R₂N` at period `2 d N` is its
 expansion at period `2 N` in the variable `t ^ d`. -/
-theorem laurentQExpansion_mul_eq_expand {N : ℕ+} (hf : IsBoundedDenominatorGenerator N f)
+theorem laurentQExpansion_pnat_mul {N : ℕ+} (hf : IsBoundedDenominatorGenerator N f)
     (d : ℕ+) :
     TauCeti.UpperHalfPlane.laurentQExpansion (2 * ((d : ℕ) * N : ℕ)) f =
       LaurentSeries.expand ℂ d (TauCeti.UpperHalfPlane.laurentQExpansion (2 * (N : ℝ)) f) := by
@@ -172,7 +178,7 @@ theorem laurentQExpansion_mul_eq_expand {N : ℕ+} (hf : IsBoundedDenominatorGen
 /-- A generator of `R₂N` is a generator of `R₂dN`. -/
 theorem pnat_mul {N : ℕ+} (hf : IsBoundedDenominatorGenerator N f) (d : ℕ+) :
     IsBoundedDenominatorGenerator ((d : ℕ) * N) f := by
-  have hexp := hf.laurentQExpansion_mul_eq_expand d
+  have hexp := hf.laurentQExpansion_pnat_mul d
   obtain ⟨H, hfin, hH, hHN, hfH, hfd⟩ := hf
   refine ⟨H, hfin, hH, hHN.trans ⟨d, by ring⟩, hfH, ?_⟩
   rw [Nat.cast_mul] at hexp
@@ -204,11 +210,13 @@ theorem isBoundedDenominatorGenerator_modularLambda (N : ℕ+) :
       · exact ⟨PowerSeries.coeff n.natAbs modularLambdaCoordinate.toPowerSeries, by simp⟩
 
 /-- `1 ∈ R₂N`. -/
+@[simp]
 theorem one_mem_boundedDenominatorSpan (N : ℕ) : 1 ∈ boundedDenominatorSpan N := by
   have := laurentQExpansion_mem_boundedDenominatorSpan (isBoundedDenominatorGenerator_one N)
   rwa [TauCeti.UpperHalfPlane.laurentQExpansion_one] at this
 
 /-- **`ℚ(λ) ⊆ R₂N`**: every element of `ℚ(λ)` at level `2 N` lies in `R₂N`. -/
+@[simp]
 theorem coe_mem_boundedDenominatorSpan (N : ℕ) (x : lambdaField N) :
     (x : LaurentSeries ℂ) ∈ boundedDenominatorSpan N := by
   have := (boundedDenominatorSpan N).smul_mem x (one_mem_boundedDenominatorSpan N)
@@ -235,7 +243,7 @@ theorem expand_mem_boundedDenominatorSpan {N : ℕ+} (d : ℕ+) {x : LaurentSeri
   induction hx using Submodule.span_induction with
   | mem _ hx =>
     obtain ⟨f, hf, rfl⟩ := hx
-    rw [← IsBoundedDenominatorGenerator.laurentQExpansion_mul_eq_expand hf d]
+    rw [← IsBoundedDenominatorGenerator.laurentQExpansion_pnat_mul hf d]
     exact laurentQExpansion_mem_boundedDenominatorSpan (IsBoundedDenominatorGenerator.pnat_mul hf d)
   | zero => simp
   | add _ _ _ _ hx hy => simpa using add_mem hx hy
@@ -303,14 +311,7 @@ theorem exists_modularLambda_pow_mul (hf : IsBoundedDenominatorGenerator N f) :
   have hL : L ≠ 0 := hLdef ▸ (transcendental_laurentQExpansion_modularLambda N).ne_zero
   have hLo : L.order = ((N : ℕ) : ℤ) := hLdef ▸ order_laurentQExpansion_modularLambda N
   have hLm (m : ℕ) : (L ^ m).orderTop = ((m * N : ℤ) : WithTop ℤ) := by
-    induction m with
-    | zero => simp
-    | succ m ih =>
-      rw [pow_succ, HahnSeries.orderTop_mul, ih, ← HahnSeries.order_eq_orderTop_of_ne_zero hL, hLo,
-        ← WithTop.coe_add]
-      congr 1
-      push_cast
-      ring
+    rw [TauCeti.laurentSeries_orderTop_pow_of_ne_zero m hL, hLo]
   refine ⟨(-F.order).toNat, hgen _, ?_⟩
   rw [hexp, HahnSeries.orderTop_mul, hLm, ← HahnSeries.order_eq_orderTop_of_ne_zero hF,
     ← WithTop.coe_add, WithTop.coe_nonneg]

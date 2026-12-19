@@ -48,10 +48,7 @@ private theorem isBigO_modularLambda_smul_of_odd {g : SL(2, ℤ)} (ha : Odd (g 0
     CongruenceSubgroup.exists_mem_Gamma_two_eq_mul_T_mul_S_mul_T_zpow ha hc
   set σ : ℍ → ℂ := fun τ ↦ ((T ^ m • τ : ℍ) : ℂ)
   have hσim (τ : ℍ) : (σ τ).im = τ.im := by rw [UpperHalfPlane.coe_im, im_T_zpow_smul]
-  have hσ : Tendsto σ UpperHalfPlane.atImInfty (comap im atTop) := by
-    refine tendsto_comap_iff.2 ?_
-    rw [show im ∘ σ = UpperHalfPlane.im from funext hσim]
-    exact tendsto_comap
+  have hσ : Tendsto σ UpperHalfPlane.atImInfty (comap im atTop) := tendsto_coe_T_zpow_smul m
   set e : ℍ → ℂ := fun τ ↦ cexp (π * I * σ τ)
   have he (τ : ℍ) : ‖(e τ)⁻¹‖ = Real.exp (π * τ.im) := by
     rw [norm_inv, Complex.norm_exp, ← Real.exp_neg]
@@ -62,16 +59,12 @@ private theorem isBigO_modularLambda_smul_of_odd {g : SL(2, ℤ)} (ha : Odd (g 0
   have hx₀ := tendsto_modularLambda.comp hσ
   have heq (τ : ℍ) : modularLambda ↑((γ * T * S * T ^ m) • τ) =
       (modularLambda (σ τ) - 1) * (e τ / modularLambda (σ τ)) * (e τ)⁻¹ := by
-    have hne : modularLambda (σ τ) ≠ 0 := modularLambda_ne_zero (T ^ m • τ).im_pos
     have he₀ : e τ ≠ 0 := Complex.exp_ne_zero _
     have hστ : modularLambda ↑(T ^ m • τ) = modularLambda (σ τ) := rfl
-    rw [mul_smul, mul_smul, mul_smul, modularLambda_smul hγ, coe_T_smul,
-      modularLambda_add_one (S • T ^ m • τ).im_pos, coe_S_smul,
-      modularLambda_neg_one_div (T ^ m • τ).im_pos, hστ]
-    generalize modularLambda (σ τ) = x at hne ⊢
+    rw [show γ * T * S * T ^ m = γ * (T * S * T ^ m) by simp only [mul_assoc], mul_smul,
+      modularLambda_smul hγ, modularLambda_T_mul_S_mul_T_zpow_smul, hστ]
     generalize e τ = y at he₀ ⊢
-    rw [show (1 : ℂ) - x - 1 = -x by ring, div_neg, mul_assoc, div_mul_eq_mul_div,
-      mul_inv_cancel₀ he₀]
+    rw [mul_assoc, div_mul_eq_mul_div, mul_inv_cancel₀ he₀]
     ring
   have hb : (fun τ ↦ (modularLambda (σ τ) - 1) * (e τ / modularLambda (σ τ)))
       =O[UpperHalfPlane.atImInfty] fun _ ↦ (1 : ℝ) := by
