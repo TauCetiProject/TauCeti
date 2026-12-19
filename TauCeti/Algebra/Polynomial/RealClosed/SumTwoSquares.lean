@@ -32,6 +32,9 @@ closed under multiplication, so the decomposition follows by induction on the de
 
 * `Polynomial.exists_sq_add_C_sq_dvd_of_forall_not_isRoot`: over a real closed field, a polynomial
   of positive degree without roots is divisible by `(X - C u) ^ 2 + C v ^ 2` for some `v ≠ 0`.
+* `Polynomial.induction_of_even_rootMultiplicity`, `Polynomial.induction_of_forall_eval_nonneg`:
+  induction principles for nonnegative polynomials, from nonnegative constants and the quadratics
+  `(X - C u) ^ 2 + C v ^ 2` under multiplication.
 * `Polynomial.forall_nonneg_iff_even_rootMultiplicity`: nonnegativity in terms of the leading
   coefficient and the multiplicities of the roots.
 * `Polynomial.forall_nonneg_iff_exists_eq_sq_add_sq`: a polynomial is nonnegative exactly when it
@@ -90,18 +93,20 @@ theorem exists_sq_add_C_sq_dvd_of_forall_not_isRoot {p : R[X]} (hp : ∀ x, ¬p.
 
 variable [LinearOrder R] [IsStrictOrderedRing R]
 
-/-- Over a real closed field, a polynomial with positive leading coefficient all of whose roots
-have even multiplicity is a sum of two squares. -/
-private theorem exists_eq_sq_add_sq_of_even_rootMultiplicity {f : R[X]} (hlc : 0 < f.leadingCoeff)
-    (hev : ∀ a, Even (f.rootMultiplicity a)) : ∃ g h : R[X], f = g ^ 2 + h ^ 2 := by
+/-- **Induction principle for polynomials with roots of even multiplicity.** Over an ordered real
+closed field, a property of polynomials that holds for positive constants and for the quadratics
+`(X - C u) ^ 2 + C v ^ 2`, and is closed under multiplication, holds for every polynomial with
+positive leading coefficient all of whose roots have even multiplicity. -/
+theorem induction_of_even_rootMultiplicity {P : R[X] → Prop} (hC : ∀ c, 0 < c → P (C c))
+    (hmul : ∀ p q, P p → P q → P (p * q)) (hquad : ∀ u v : R, P ((X - C u) ^ 2 + C v ^ 2))
+    {f : R[X]} (hlc : 0 < f.leadingCoeff) (hev : ∀ a, Even (f.rootMultiplicity a)) : P f := by
   induction hn : f.natDegree using Nat.strong_induction_on generalizing f with
   | _ n ih =>
   have hf0 : f ≠ 0 := leadingCoeff_ne_zero.1 hlc.ne'
   rcases Nat.eq_zero_or_pos n with rfl | hpos
-  · -- A positive constant is a square.
-    rw [eq_C_of_natDegree_eq_zero hn, leadingCoeff_C] at hlc
-    obtain ⟨s, hs⟩ := IsSquare.of_nonneg hlc.le
-    exact ⟨C s, 0, by rw [eq_C_of_natDegree_eq_zero hn, hs, C_mul]; ring⟩
+  · rw [eq_C_of_natDegree_eq_zero hn, leadingCoeff_C] at hlc
+    rw [eq_C_of_natDegree_eq_zero hn]
+    exact hC _ hlc
   -- Otherwise `f` has a factor `(X - C u) ^ 2 + C v ^ 2`, with `v = 0` at a root `u`.
   obtain ⟨u, v, s, rfl⟩ : ∃ u v : R, (X - C u) ^ 2 + C v ^ 2 ∣ f := by
     by_cases hroot : ∃ a, f.IsRoot a
@@ -122,11 +127,10 @@ private theorem exists_eq_sq_add_sq_of_even_rootMultiplicity {f : R[X]} (hlc : 0
   have hqev := even_rootMultiplicity_of_forall_eval_nonneg (p := q) fun x ↦ by
     simp only [hq, eval_add, eval_pow, eval_sub, eval_X, eval_C]
     positivity
-  obtain ⟨g, h, rfl⟩ := ih s.natDegree
+  exact hmul _ _ (hquad u v) (ih s.natDegree
     (by rw [← hn, hmonic.natDegree_mul' (right_ne_zero_of_mul hf0), hdeg]; omega)
     (by rwa [leadingCoeff_mul, hmonic.leadingCoeff, one_mul] at hlc)
-    (fun a ↦ (Nat.even_add.1 (rootMultiplicity_mul (x := a) hf0 ▸ hev a)).1 (hqev a)) rfl
-  exact ⟨_, _, sq_add_sq_mul_sq_add_sq⟩
+    (fun a ↦ (Nat.even_add.1 (rootMultiplicity_mul (x := a) hf0 ▸ hev a)).1 (hqev a)) rfl)
 
 /-- **Nonnegativity and roots.** A polynomial in one variable over an ordered real closed field is
 nonnegative exactly when it is zero, or its leading coefficient is positive and each of its roots
@@ -137,21 +141,37 @@ theorem forall_nonneg_iff_even_rootMultiplicity (f : R[X]) :
   refine ⟨fun h ↦ or_iff_not_imp_left.2 fun hf0 ↦ ?_, ?_⟩
   · exact ⟨(leadingCoeff_nonneg_of_forall_eval_nonneg h).lt_of_ne' (leadingCoeff_ne_zero.2 hf0),
       even_rootMultiplicity_of_forall_eval_nonneg h⟩
-  · rintro (rfl | ⟨hlc, hev⟩) a
-    · rw [eval_zero]
-    · obtain ⟨g, h, rfl⟩ := exists_eq_sq_add_sq_of_even_rootMultiplicity hlc hev
-      rw [eval_add, eval_pow, eval_pow]
-      positivity
+  · rintro (rfl | ⟨hlc, hev⟩)
+    · simp
+    · refine induction_of_even_rootMultiplicity (P := fun f ↦ ∀ a : R, 0 ≤ f.eval a)
+        (fun c hc a ↦ by simpa using hc.le) (fun p q hp hq a ↦ ?_) (fun u v a ↦ ?_) hlc hev
+      · rw [eval_mul]
+        exact mul_nonneg (hp a) (hq a)
+      · simp only [eval_add, eval_pow, eval_sub, eval_X, eval_C]
+        positivity
+
+/-- **Induction principle for nonnegative polynomials.** Over an ordered real closed field, a
+property of polynomials that holds for nonnegative constants and for the quadratics
+`(X - C u) ^ 2 + C v ^ 2`, and is closed under multiplication, holds for every polynomial that is
+nonnegative on `R`. -/
+theorem induction_of_forall_eval_nonneg {P : R[X] → Prop} (hC : ∀ c, 0 ≤ c → P (C c))
+    (hmul : ∀ p q, P p → P q → P (p * q)) (hquad : ∀ u v : R, P ((X - C u) ^ 2 + C v ^ 2))
+    {f : R[X]} (hf : ∀ a, 0 ≤ f.eval a) : P f := by
+  rcases (forall_nonneg_iff_even_rootMultiplicity f).1 hf with rfl | ⟨hlc, hev⟩
+  · simpa using hC 0 le_rfl
+  · exact induction_of_even_rootMultiplicity (fun c hc ↦ hC c hc.le) hmul hquad hlc hev
 
 /-- **Nonnegative polynomials in one variable are sums of two squares.** A polynomial over an
 ordered real closed field is nonnegative exactly when it is a sum of two squares of polynomials
 (Bochnak–Coste–Roy, Example 6.4.2, p. 114). -/
 theorem forall_nonneg_iff_exists_eq_sq_add_sq (f : R[X]) :
     (∀ a : R, 0 ≤ f.eval a) ↔ ∃ g h : R[X], f = g ^ 2 + h ^ 2 := by
-  refine ⟨fun hf ↦ ?_, ?_⟩
-  · rcases (forall_nonneg_iff_even_rootMultiplicity f).1 hf with rfl | ⟨hlc, hev⟩
-    · exact ⟨0, 0, by simp⟩
-    · exact exists_eq_sq_add_sq_of_even_rootMultiplicity hlc hev
+  refine ⟨induction_of_forall_eval_nonneg (P := fun f ↦ ∃ g h : R[X], f = g ^ 2 + h ^ 2)
+    (fun c hc ↦ ?_) (fun p q ↦ ?_) fun u v ↦ ⟨_, _, rfl⟩, ?_⟩
+  · obtain ⟨s, hs⟩ := IsSquare.of_nonneg hc
+    exact ⟨C s, 0, by rw [hs, C_mul]; ring⟩
+  · rintro ⟨a, b, rfl⟩ ⟨c, d, rfl⟩
+    exact ⟨_, _, sq_add_sq_mul_sq_add_sq⟩
   · rintro ⟨g, h, rfl⟩ a
     rw [eval_add, eval_pow, eval_pow]
     positivity
