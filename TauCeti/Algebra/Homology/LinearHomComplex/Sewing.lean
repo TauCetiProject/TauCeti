@@ -211,7 +211,6 @@ theorem linearHomComplexTensorDualHomEquiv_symm_apply_eq_whiskerRight_comp (T : 
     (𝟙_ (ModuleCat.{v} R))).hom.hom (((linearHomComplexRightEvaluation R B).f 0).hom x)) hw.symm)
 
 /-- The operator of the functional `T ▷ B∨ ≫ ε'`, for the right evaluation `ε'` of `B`, is `T`. -/
-@[simp]
 theorem linearHomComplexTensorDualHomEquiv_whiskerRight_comp_linearHomComplexRightEvaluation
     (T : A ⟶ B) :
     linearHomComplexTensorDualHomEquiv R A B
@@ -221,6 +220,7 @@ theorem linearHomComplexTensorDualHomEquiv_whiskerRight_comp_linearHomComplexRig
 
 /-- **Naturality in the source.** Precomposing a functional `F` on `A ⊗ B∨` with `f ▷ B∨`, for a
 chain map `f : A' ⟶ A`, precomposes its operator with `f`. -/
+@[simp]
 theorem linearHomComplexTensorDualHomEquiv_whiskerRight_comp
     {A' : CochainComplex (ModuleCat.{v} R) ℤ} (f : A' ⟶ A) (F : A ⊗ linearDual R B ⟶ 𝟙_ _) :
     linearHomComplexTensorDualHomEquiv R A' B (f ▷ linearDual R B ≫ F) =
