@@ -13,7 +13,8 @@ import TauCeti.Topology.Algebra.Group.Profinite.ProP.PadicInt.Basic
 /-!
 # First continuous cohomology through a split coefficient projection
 
-For the additive p-adic integers and trivial coefficients on the retained summand, first
+For the additive p-adic integers and trivial coefficients on the retained summand, suppose every
+element of the projection kernel lies in the image of the generator minus the identity. Then first
 cohomology is that summand by evaluating the projected cocycle at one. This specializes
 `TauCeti.ContCohomology.H1.equivOfSplitProjectionOfDenseZpowers`.
 This is the split-coefficient calculation used with normalized trace projections in the

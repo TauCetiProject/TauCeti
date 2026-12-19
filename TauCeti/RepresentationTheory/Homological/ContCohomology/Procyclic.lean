@@ -17,7 +17,7 @@ so `H¹` vanishes. Surjectivity, rather than bijectivity, is useful for divisibl
 coefficients, like `ℚ_p/ℤ_p` with a nontrivial scalar action. For finite cyclic groups, see
 `TauCeti.RepresentationTheory.Homological.ContCohomology.FiniteCyclic`.
 
-For a split projection of coefficients, if the generator minus the identity maps onto the
+For a split projection of coefficients, if the image of the generator minus the identity contains the
 kernel of the projection, first cohomology of the coefficients and of the retained summand agree.
 
 ## References
@@ -88,7 +88,7 @@ private theorem explicitCoeff1_injective_of_splitProjection {g : G}
     exact H1_mk_eq_zero_of_dense_zpowers hg c (s n + m) hvalue
 
 /-- A split coefficient projection induces an isomorphism on first continuous cohomology
-when the generator minus the identity maps onto the kernel of the projection. -/
+when the image of the generator minus the identity contains the kernel of the projection. -/
 noncomputable def H1.equivOfSplitProjectionOfDenseZpowers {g : G}
     (hg : Dense (Subgroup.zpowers g : Set G))
     (f : M →+[G] N) (s : N →+[G] M) (hf : Continuous f) (hs : Continuous s)
