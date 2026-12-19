@@ -50,11 +50,13 @@ variable {R : Type*} [CommRing R] [IsDedekindDomain R] {K : Type*} [Field K] [Al
   [ContinuousMul C]
 
 /-- **Idele class characters agreeing with a character on `U^T`.** If the ideles that are units
-off `T` and `Kˣ` generate the finite ideles, a continuous character `ψ` trivial on the principal
-ideles in `U^T` agrees on `U^T` with a continuous character `θ` that is trivial on `Kˣ`. -/
+off `T` and `Kˣ` generate the finite ideles, a character `ψ` that is continuous on `U^T` and
+trivial on the principal ideles in `U^T` agrees on `U^T` with a continuous character `θ` that is
+trivial on `Kˣ`. -/
 theorem exists_continuous_ideleClassCharacter_eqOn_sIntegralUnits
     (hT : sIntegralUnits R K T ⊔ (unitEmbedding R K).range = ⊤)
-    {ψ : (FiniteAdeleRing R K)ˣ →* C} (hψ : Continuous ψ)
+    {ψ : (FiniteAdeleRing R K)ˣ →* C}
+    (hψ : ContinuousOn ψ (sIntegralUnits R K T : Set (FiniteAdeleRing R K)ˣ))
     (hψT : ∀ x : Kˣ, unitEmbedding R K x ∈ sIntegralUnits R K T → ψ (unitEmbedding R K x) = 1) :
     ∃ θ : (FiniteAdeleRing R K)ˣ →* C, Continuous θ ∧
       (∀ x : Kˣ, θ (unitEmbedding R K x) = 1) ∧ ∀ a ∈ sIntegralUnits R K T, θ a = ψ a := by
@@ -64,7 +66,7 @@ theorem exists_continuous_ideleClassCharacter_eqOn_sIntegralUnits
     DFunLike.congr_fun hθ ⟨a, ha⟩
   -- `θ = ψ` on the open subgroup `U^T`, so `θ` is continuous at `1`
   have hcont : ContinuousOn θ (sIntegralUnits R K T : Set (FiniteAdeleRing R K)ˣ) :=
-    hψ.continuousOn.congr fun a ha ↦ hθT a ha
+    hψ.congr fun a ha ↦ hθT a ha
   refine ⟨θ, continuous_of_continuousAt_one θ (hcont.continuousAt
     ((TauCeti.isOpen_sIntegralUnits R K T).mem_nhds (one_mem _))), fun x ↦ hθK ⟨x, rfl⟩, hθT⟩
 
@@ -81,6 +83,6 @@ theorem exists_continuous_ideleClassCharacter_of_local
       (∀ x : Kˣ, θ (unitEmbedding R K x) = 1) ∧
       ∀ a ∈ sIntegralUnits R K T, θ a = χ (unitsProj K v a) :=
   exists_continuous_ideleClassCharacter_eqOn_sIntegralUnits (ψ := χ.comp (unitsProj K v)) hT
-    (hχ.comp (continuous_unitsProj (K := K) v)) hχT
+    (hχ.comp (continuous_unitsProj (K := K) v)).continuousOn hχT
 
 end TauCeti

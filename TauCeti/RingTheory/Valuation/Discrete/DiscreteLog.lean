@@ -8,7 +8,6 @@ module
 public import Mathlib.Topology.Algebra.Valued.ValuationTopology
 public import Mathlib.Topology.Instances.ZMod
 public import TauCeti.RingTheory.Valuation.Discrete.UnitPart
-import Mathlib.GroupTheory.SpecificGroups.Cyclic
 import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
 import TauCeti.Topology.Algebra.Valued.Integer
 
