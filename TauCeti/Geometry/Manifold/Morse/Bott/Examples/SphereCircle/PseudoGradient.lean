@@ -10,7 +10,6 @@ public import TauCeti.Geometry.Manifold.Morse.Bott.PseudoGradient.Descent
 public import TauCeti.Geometry.Manifold.Morse.Bott.PseudoGradient.Prod
 public import TauCeti.Geometry.Manifold.Morse.Bott.PseudoGradient.Smul
 public import TauCeti.Geometry.Manifold.Morse.Bott.Transversality
-import TauCeti.Geometry.Manifold.Morse.Bott.Lemma
 public import TauCeti.Geometry.Manifold.IsManifold.Prod
 import TauCeti.Dynamics.Flow.Lyapunov
 import TauCeti.Geometry.Manifold.IntegralCurve.Monotone
@@ -335,82 +334,6 @@ theorem exists_mk_neg_one_eq_of_mem_unstableSet_sphereCircleTorusHeight
 
 /-! ### Transversality of the unstable and stable manifolds -/
 
-/-- The function `f` is constant on each critical circle `t ↦ [t, x]`, with the value of
-`(p, w) ↦ ⟪p, u⟫ + ε Re w` at `x`. -/
-private theorem sphereCircleTorusHeight_eq_of_mem_range (huv : ⟪v, (u : E)⟫ = 0) (hε : ε ≠ 0)
-    (x : criticalPoints ((𝓡 2).prod (𝓡 1)) (sphereCircleHeight u ε))
-    {p : SmoothMappingTorus (sphereCircleReflection v)}
-    (hp : p ∈ range (sphereCircleCriticalCircle huv hε x)) :
-    sphereCircleTorusHeight huv ε p = sphereCircleHeight u ε x := by
-  obtain ⟨s, rfl⟩ := hp
-  induction s using QuotientAddGroup.induction_on with | H t => ?_
-  rw [sphereCircleCriticalCircle_coe, sphereCircleTorusHeight_mk]
-
-/-- Every critical point of `f` close enough to a critical circle lies on it. -/
-private theorem eventually_mem_range_sphereCircleCriticalCircle (huv : ⟪v, (u : E)⟫ = 0)
-    (hε : ε ≠ 0) (x : criticalPoints ((𝓡 2).prod (𝓡 1)) (sphereCircleHeight u ε))
-    {p : SmoothMappingTorus (sphereCircleReflection v)}
-    (hp : p ∈ range (sphereCircleCriticalCircle huv hε x)) :
-    ∀ᶠ q in 𝓝 p, mfderiv 𝓘(ℝ, ℝ × (E₂ × E₁)) 𝓘(ℝ) (sphereCircleTorusHeight huv ε) q = 0 →
-      q ∈ range (sphereCircleCriticalCircle huv hε x) := by
-  obtain ⟨s, rfl⟩ := hp
-  have hi := (isMorseBottFamily_sphereCircleTorusHeight huv hε).isNondegenerateCriticalSubmanifold x
-  filter_upwards [hi.eventually_mem_range_of_mem_criticalPoints (by simp) s] with q hq hd
-  rw [modelWithCornersSelf_real_prod_euclideanSpace_prod] at hd
-  exact hq (mem_criticalPoints_iff_mfderiv_eq_zero.2 hd)
-
-/-- The Morse index of `-f` along the maximum circle `(N, 0)` is `0`: the index `3` of `f` there,
-the index of `-f` and the dimension `1` of the circle add up to the dimension `4` of the mapping
-torus. -/
-private theorem manifoldMorseIndex_neg_sphereCircleTorusHeight_eq_zero (huv : ⟪v, (u : E)⟫ = 0)
-    (hε : 0 < ε) {x : criticalPoints ((𝓡 2).prod (𝓡 1)) (sphereCircleHeight u ε)}
-    (hx : (x : sphere (0 : E) 1 × sphere (0 : ℂ) 1) = (u, 1)) (s : AddCircle ((1 : ℕ) : ℝ)) :
-    manifoldMorseIndex 𝓘(ℝ, ℝ × (E₂ × E₁)) (-sphereCircleTorusHeight huv ε)
-      (sphereCircleCriticalCircle huv hε.ne' x s) = 0 := by
-  have hi :=
-    (isMorseBottFamily_sphereCircleTorusHeight huv hε.ne').isNondegenerateCriticalSubmanifold x
-  have hsum := hi.manifoldMorseIndex_add_manifoldMorseIndex_neg_add_finrank (by simp) s
-  have hidx : manifoldMorseIndex 𝓜 (sphereCircleTorusHeight huv ε)
-      (sphereCircleCriticalCircle huv hε.ne' x s) = 3 := by
-    induction s using QuotientAddGroup.induction_on with | H t => ?_
-    rw [sphereCircleCriticalCircle_coe, hx]
-    exact manifoldMorseIndex_sphereCircleTorusHeight_self_one huv hε t
-  rw [hidx, Module.finrank_self, Module.finrank_prod, Module.finrank_prod,
-    finrank_euclideanSpace_fin, finrank_euclideanSpace_fin, Module.finrank_self] at hsum
-  rw [modelWithCornersSelf_real_prod_euclideanSpace_prod]
-  omega
-
-/-- The Morse index of `f` along the minimum circle `(S, π)` is `0`. -/
-private theorem manifoldMorseIndex_sphereCircleTorusHeight_eq_zero (huv : ⟪v, (u : E)⟫ = 0)
-    (hε : 0 < ε) {x : criticalPoints ((𝓡 2).prod (𝓡 1)) (sphereCircleHeight u ε)}
-    (hx : (x : sphere (0 : E) 1 × sphere (0 : ℂ) 1) = (-u, -1)) (s : AddCircle ((1 : ℕ) : ℝ)) :
-    manifoldMorseIndex 𝓘(ℝ, ℝ × (E₂ × E₁)) (sphereCircleTorusHeight huv ε)
-      (sphereCircleCriticalCircle huv hε.ne' x s) = 0 := by
-  induction s using QuotientAddGroup.induction_on with | H t => ?_
-  rw [sphereCircleCriticalCircle_coe, hx, modelWithCornersSelf_real_prod_euclideanSpace_prod]
-  exact manifoldMorseIndex_sphereCircleTorusHeight_neg_self_neg_one huv hε t
-
-omit [Fact (finrank ℝ E = 2 + 1)] in
-/-- Among the four critical points `(±u, ±1)` of `(p, w) ↦ ⟪p, u⟫ + ε Re w`, if `b` lies below `a`
-in both heights, then `a = b`, or `a` is the maximum `(u, 1)`, or `b` is the minimum `(-u, -1)`. -/
-private theorem eq_or_eq_or_eq_of_sphereHeight_le {a b : sphere (0 : E) 1 × sphere (0 : ℂ) 1}
-    (ha : (a.1 = u ∨ a.1 = -u) ∧ (a.2 = 1 ∨ a.2 = -1))
-    (hb : (b.1 = u ∨ b.1 = -u) ∧ (b.2 = 1 ∨ b.2 = -1))
-    (h₁ : sphereHeight u b.1 ≤ sphereHeight u a.1)
-    (h₂ : sphereHeight (1 : sphere (0 : ℂ) 1) b.2 ≤ sphereHeight 1 a.2) :
-    a = b ∨ a = (u, 1) ∨ b = (-u, -1) := by
-  obtain ⟨p, w⟩ := a
-  obtain ⟨q, w'⟩ := b
-  obtain ⟨hp | hp, hw | hw⟩ := ha <;> obtain ⟨hq | hq, hw' | hw'⟩ := hb <;>
-    simp only at hp hw hq hw' h₁ h₂ <;>
-    first
-    | (left; rw [hp, hw, hq, hw']; done)
-    | (right; left; rw [hp, hw]; done)
-    | (right; right; rw [hq, hw']; done)
-    | (exfalso
-       simp only [hp, hw, hq, hw', sphereHeight_self, sphereHeight_neg_self] at h₁ h₂
-       linarith)
-
 /-- **The critical circles meet transversally.** Let `X` be a pseudo-gradient on the mapping torus
 of `τ`, adapted to `f [t, p, w] = ⟪p, u⟫ + ε Re w` in the Morse–Bott sense, which is related to
 `(0, X₂, X₁)` for pseudo-gradients `X₂` on `S²` adapted to `⟪·, u⟫` and `X₁` on `S¹` adapted to
@@ -438,18 +361,22 @@ theorem span_mtangentConeAt_sup_eq_top_sphereCircleTorusHeight (huv : ⟪v, (u :
   -- The unstable manifold of the maximum circle has the full dimension `4`.
   by_cases ha : (x : sphere (0 : E) 1 × sphere (0 : ℂ) 1) = (u, 1)
   · have hdim := hXb.finrank_span_mtangentConeAt_biUnion_unstableSet_add_manifoldMorseIndex_neg
-      (fun _ ↦ sphereCircleTorusHeight_eq_of_mem_range huv hε.ne' x)
+      (fun _ ↦
+        sphereCircleTorusHeight_eq_of_mem_range_sphereCircleCriticalCircle huv hε.ne' x)
       (fun _ ↦ eventually_mem_range_sphereCircleCriticalCircle huv hε.ne' x) (mem_range_self s)
       hzp
-    rw [manifoldMorseIndex_neg_sphereCircleTorusHeight_eq_zero huv hε ha, add_zero] at hdim
+    rw [manifoldMorseIndex_neg_sphereCircleCriticalCircle_of_eq_self_one huv hε ha, add_zero]
+      at hdim
     rw [Submodule.eq_top_of_finrank_eq hdim, top_sup_eq]
   -- The stable manifold of the minimum circle has the full dimension `4`.
   by_cases hb : (y : sphere (0 : E) 1 × sphere (0 : ℂ) 1) = (-u, -1)
   · have hdim := hXb.finrank_span_mtangentConeAt_biUnion_stableSet_add_manifoldMorseIndex
-      (fun _ ↦ sphereCircleTorusHeight_eq_of_mem_range huv hε.ne' y)
+      (fun _ ↦
+        sphereCircleTorusHeight_eq_of_mem_range_sphereCircleCriticalCircle huv hε.ne' y)
       (fun _ ↦ eventually_mem_range_sphereCircleCriticalCircle huv hε.ne' y) (mem_range_self s')
       hzq
-    rw [manifoldMorseIndex_sphereCircleTorusHeight_eq_zero huv hε hb, add_zero] at hdim
+    rw [manifoldMorseIndex_sphereCircleCriticalCircle_of_eq_neg_self_neg_one huv hε hb, add_zero]
+      at hdim
     rw [Submodule.eq_top_of_finrank_eq hdim, sup_top_eq]
   -- Otherwise there is no trajectory from `x` to `y`.
   exfalso
