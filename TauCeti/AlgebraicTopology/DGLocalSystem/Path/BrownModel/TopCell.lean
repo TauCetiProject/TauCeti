@@ -120,7 +120,8 @@ private theorem forall_mem_range_iff_exists_sub_brownModel_fibrationComparison_m
         exact h j
     _ ↔ _ := (RowFiniteTwistingCocycle.exists_sub_coefficientDifferential_mem_iff
         (cubicalChainModule_isDGRightModule (Fiber p b) (MooreLoopSpace B b) R)
-        (fun _ _ ↦ (brownModel _ _ τ hC).cocycle_m_eq_zero_of_le) (htop u)).symm
+        (fun _ _ hx hy ↦ (brownModel _ _ τ hC).cocycle_m_eq_zero_of_le (hx.trans hy))
+        (htop u)).symm
     _ ↔ _ := ⟨fun ⟨v, _, hv⟩ ↦ ⟨v, hv⟩, fun ⟨v, hv⟩ ↦ ⟨v, htop v, hv⟩⟩
 
 /-! ### Every Brown model -/

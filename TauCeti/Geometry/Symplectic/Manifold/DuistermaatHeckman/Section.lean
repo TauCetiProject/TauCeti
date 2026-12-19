@@ -13,6 +13,7 @@ import TauCeti.Data.Fin.Tuple.Basic
 import TauCeti.Geometry.Lie.Exponential.CommutativeGroup.TangentLattice
 import TauCeti.Geometry.Manifold.Measure.Differentiable
 import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.LocallyFree
+import TauCeti.GroupTheory.GroupAction.Free
 import TauCeti.Geometry.Manifold.DifferentialForm.Pullback.Smooth
 import TauCeti.Topology.Algebra.Module.Alternating.Wedge.Pow.Basic
 import Mathlib.LinearAlgebra.Finsupp.VectorSpace
@@ -402,13 +403,11 @@ theorem injOn_sectionAngleMap (hfree : ∀ p ∈ U, MulAction.stabilizer G (s p)
   obtain ⟨ha, rfl⟩ := Prod.ext_iff.1 hpp
   obtain rfl : a = a' := funext fun j ↦ by
     simpa [hRD] using congrArg (fun L : StrongDual ℝ E ↦ L (R j)) ha
-  -- So `g'⁻¹ g` fixes a point of a free orbit, and the exponentials of the angles agree.
-  have hgg : g'⁻¹ * g ∈ MulAction.stabilizer G (s (∑ j, a j • D j, b)) := by
-    rw [MulAction.mem_stabilizer_iff, mul_smul, heq, inv_smul_smul]
-  rw [hfree _ hp, Subgroup.mem_bot, inv_mul_eq_one] at hgg
+  -- So `g` and `g'` agree on a point of a free orbit, and the exponentials of the angles agree.
+  have hgg : g = g' := MulAction.smul_left_injective_of_stabilizer_eq_bot (hfree _ hp) heq
   have hstab : mulInvariantExp (I := I) (G := G) (A - A' : E) = 1 :=
     mul_eq_right.1 (((GroupLieAlgebra.mulInvariantExp_add _ _).symm.trans
-      (congrArg mulInvariantExp (sub_add_cancel A A'))).trans hgg.symm)
+      (congrArg mulInvariantExp (sub_add_cancel A A'))).trans hgg)
   refine Prod.ext (funext fun i ↦ ?_) rfl
   obtain ⟨k, hk⟩ := hlat ((2 * Real.pi)⁻¹ • (A - A')) (by
     rwa [smul_smul, mul_inv_cancel₀ Real.two_pi_pos.ne', one_smul]) i
