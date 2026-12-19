@@ -37,7 +37,7 @@ value (`IsCompact.eventually_forall_not_isFixedPt_iterate_comp`). Likewise, if a
 maps `K` into an open set `O`, so does `(g ∘ Φ)^[j]` for `ψ` close enough to the identity in value
 (`IsCompact.eventually_forall_mapsTo_iterate_comp`). These conditions generate the compact-open
 topology, so `(g ∘ Φ)^[j]` tends to `g^[j]` in `C(M, M)` as `ψ` tends to the identity in value,
-uniformly in the perturbations (`TauCeti.eventually_forall_mk_iterate_comp_mem`). Finally, a
+uniformly in the perturbations (`Continuous.eventually_forall_mk_iterate_comp_mem`). Finally, a
 perturbation keeping the points of `K` of period `k` periodic creates no other such points in `K`
 (`IsCompact.eventually_forall_fixedPoints_iterate_comp_inter_eq`): near each of them the
 nondegeneracy makes it the only fixed point of the perturbed iterate, uniformly, by the mean value
@@ -94,7 +94,7 @@ nondegeneracy of `x`. Nondegeneracy is read in a chart by determinants, by
   continuous.
 * `IsCompact.eventually_forall_mapsTo_iterate_comp`: so does the condition that `g^[j]` maps `K`
   into an open set, under every perturbation small enough in value.
-* `TauCeti.eventually_forall_mk_iterate_comp_mem`: hence the perturbed iterates converge in the
+* `Continuous.eventually_forall_mk_iterate_comp_mem`: hence the perturbed iterates converge in the
   compact-open topology, uniformly in the perturbations small enough in value.
 * `IsCompact.eventually_forall_fixedPoints_iterate_comp_inter_eq`: a perturbation small enough in
   `C¹` that keeps the nondegenerate points of period `k` in `K` periodic adds no new ones.
@@ -675,8 +675,8 @@ a closed subset of its source. Every neighbourhood of `g^[k]` in the compact-ope
 for all small enough `ε > 0`, the iterate `(g ∘ Φ)^[k]` of every perturbation by a continuous
 `Φ : M → M` equal to the identity outside `L` and read through `κ` as a map `ψ` of `V` with
 `‖ψ z - z‖ ≤ ε` for all `z`. -/
-theorem eventually_forall_mk_iterate_comp_mem {g : M → M} (hg : Continuous g) (k : ℕ)
-    {N : Set C(M, M)} (hN : N ∈ 𝓝 (⟨g^[k], hg.iterate k⟩ : C(M, M)))
+theorem _root_.Continuous.eventually_forall_mk_iterate_comp_mem {g : M → M} (hg : Continuous g)
+    (k : ℕ) {N : Set C(M, M)} (hN : N ∈ 𝓝 (⟨g^[k], hg.iterate k⟩ : C(M, M)))
     (κ : PartialDiffeomorph I 𝓘(ℝ, V) M V n) {L : Set M} (hL : IsClosed L)
     (hLκ : L ⊆ κ.source) :
     ∀ᶠ ε in 𝓝[>] (0 : ℝ), ∀ (Φ : M → M) (ψ : V → V) (hΦ : Continuous Φ), (∀ x ∉ L, Φ x = x) →

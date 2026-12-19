@@ -25,7 +25,7 @@ with compact closure. That `g^[k]` has no fixed point on the frontier of `U` and
 index `m` on `U` is a property of `g` stable under perturbations in charts
 (`TauCeti.isStableUnderChartPerturbation_retractFixedPointIndex_iterate`). As `ε → 0`, the
 iterates `(g ∘ Φ)^[k]` tend to `g^[k]` in the compact-open topology of `C(M, M)`, uniformly in the
-perturbations of size `ε` (`TauCeti.eventually_forall_mk_iterate_comp_mem`); the index is locally
+perturbations of size `ε` (`Continuous.eventually_forall_mk_iterate_comp_mem`); the index is locally
 constant in the compact-open topology
 (`ContinuousMap.eventually_retractFixedPointIndex_comp_subtypeVal_eq`), and so is the absence of
 fixed points on the compact frontier (`ContinuousMap.eventually_forall_apply_ne`).
@@ -75,7 +75,7 @@ theorem isStableUnderChartPerturbation_retractFixedPointIndex_iterate
   have hN := (ContinuousMap.eventually_forall_apply_ne (F₀ := ⟨g^[k], hg.iterate k⟩)
     (hU.of_isClosed_subset isClosed_frontier frontier_subset_closure) hfr).and
       (ContinuousMap.eventually_retractFixedPointIndex_comp_subtypeVal_eq hU hfr)
-  filter_upwards [eventually_forall_mk_iterate_comp_mem hg k hN κ hL hLκ] with ε h Φ ψ hΦ hΦL
+  filter_upwards [hg.eventually_forall_mk_iterate_comp_mem k hN κ hL hLκ] with ε h Φ ψ hΦ hΦL
     hΦκ h₀ _
   obtain ⟨hfr', hm'⟩ := h Φ ψ hΦ hΦL hΦκ h₀
   exact ⟨hg.comp hΦ, hfr', hm'.trans hm⟩
