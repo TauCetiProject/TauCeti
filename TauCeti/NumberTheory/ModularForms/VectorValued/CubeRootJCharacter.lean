@@ -294,7 +294,7 @@ private theorem formalEuler_coeff_norm_le (n : ℕ) :
       exact_mod_cast card_le_univ (Nat.Partition.distincts n)
 
 /-- The formal Euler factor converges absolutely whenever `‖q‖ < 1/2`. -/
-theorem summable_norm_formalEuler {q : ℂ} (hq : ‖q‖ < 1 / 2) :
+theorem summable_norm_formalQPochhammerTail_one {q : ℂ} (hq : ‖q‖ < 1 / 2) :
     Summable fun n : ℕ ↦ ‖coeff n (TauCeti.formalQPochhammerTail (1 : ℂ)) • q ^ n‖ := by
   have hgeom : Summable fun n : ℕ ↦ (2 * ‖q‖) ^ n :=
     summable_geometric_of_lt_one (mul_nonneg (by norm_num) (norm_nonneg q)) (by linarith)
@@ -304,7 +304,7 @@ theorem summable_norm_formalEuler {q : ℂ} (hq : ‖q‖ < 1 / 2) :
   exact (formalEuler_coeff_norm_le n).trans (by exact_mod_cast partition_card_le_two_pow n)
 
 /-- Evaluating the formal Euler factor on the open unit disc gives Euler's infinite product. -/
-theorem evalAt_formalEuler_eq_tprod {q : ℂ} (hq : ‖q‖ < 1) :
+theorem evalAt_formalQPochhammerTail_one_eq_tprod {q : ℂ} (hq : ‖q‖ < 1) :
     (TauCeti.formalQPochhammerTail (1 : ℂ)).evalAt q =
       ∏' n : ℕ, (1 - q ^ (n + 1)) := by
   rw [TauCeti.formalQPochhammerTail_one, PowerSeries.evalAt_def]
@@ -313,11 +313,11 @@ theorem evalAt_formalEuler_eq_tprod {q : ℂ} (hq : ‖q‖ < 1) :
 
 /-- On the cusp disc, the analytic partition series is inverse to the evaluated formal
 Euler factor. -/
-theorem partitionSeriesAt_mul_formalEuler {q : ℂ} (hq : ‖q‖ < 1 / 2) :
+theorem partitionSeriesAt_mul_evalAt_formalQPochhammerTail_one {q : ℂ} (hq : ‖q‖ < 1 / 2) :
     partitionSeriesAt q *
       (TauCeti.formalQPochhammerTail (1 : ℂ)).evalAt q = 1 := by
   have hp := summable_norm_partCountGenFun_map hq
-  have he := summable_norm_formalEuler hq
+  have he := summable_norm_formalQPochhammerTail_one hq
   have hmap :
       (Nat.Partition.partCountGenFun (1 : ℕ)).map (Nat.castRingHom ℂ) =
         Nat.Partition.partCountGenFun (1 : ℂ) := by
@@ -329,10 +329,10 @@ theorem partitionSeriesAt_mul_formalEuler {q : ℂ} (hq : ‖q‖ < 1 / 2) :
 
 /-- On the cusp disc, the analytic partition-number series is inverse to Euler's actual
 infinite product. -/
-theorem partitionSeriesAt_mul_eulerProduct {q : ℂ} (hq : ‖q‖ < 1 / 2) :
+theorem partitionSeriesAt_mul_eulerFunction {q : ℂ} (hq : ‖q‖ < 1 / 2) :
     partitionSeriesAt q * (∏' n : ℕ, (1 - q ^ (n + 1))) = 1 := by
-  rw [← evalAt_formalEuler_eq_tprod (hq.trans (by norm_num))]
-  exact partitionSeriesAt_mul_formalEuler hq
+  rw [← evalAt_formalQPochhammerTail_one_eq_tprod (hq.trans (by norm_num))]
+  exact partitionSeriesAt_mul_evalAt_formalQPochhammerTail_one hq
 
 /-- At the actual cusp parameter, the analytic value of the integral series is the native
 `E₄` value times the eighth power of the partition series. -/
@@ -370,7 +370,7 @@ theorem cubeRootJ_eq_exp_mul_partitionSeriesAt (τ : ℍ)
       (E₄ τ * partitionSeriesAt (cexp (2 * (Real.pi : ℂ) * I * (τ : ℂ))) ^ 8) := by
   let q := cexp (2 * (Real.pi : ℂ) * I * (τ : ℂ))
   let P := ∏' n : ℕ, (1 - q ^ (n + 1))
-  have hBP : partitionSeriesAt q * P = 1 := partitionSeriesAt_mul_eulerProduct hq
+  have hBP : partitionSeriesAt q * P = 1 := partitionSeriesAt_mul_eulerFunction hq
   have hP : P ≠ 0 := by
     intro h
     rw [h, mul_zero] at hBP
@@ -424,7 +424,7 @@ theorem cubeRootJ_eq_tsum_qParam_three (τ : ℍ)
   ring
 
 /-- Multiplication by the inverse cubic pole gives the integral power-series branch. -/
-theorem cubeRootJ_normalized_eq_seriesAt (τ : ℍ)
+theorem cubeRootJ_mul_cexp_eq_cubeRootJSeriesAt (τ : ℍ)
     (hq : ‖cexp (2 * (Real.pi : ℂ) * I * (τ : ℂ))‖ < 1 / 2) :
     cubeRootJ τ * cexp (2 * (Real.pi : ℂ) * I * (τ : ℂ) / 3) =
       cubeRootJSeriesAt (cexp (2 * (Real.pi : ℂ) * I * (τ : ℂ))) := by
@@ -712,7 +712,7 @@ theorem cubeRootJCharacter_T_ne_one : cubeRootJCharacter T ≠ 1 := by
   omega
 
 /-- The cubic character has exact order three. -/
-theorem cubeRootJCharacter_order : orderOf cubeRootJCharacter = 3 := by
+theorem orderOf_cubeRootJCharacter : orderOf cubeRootJCharacter = 3 := by
   apply orderOf_eq_prime
   · apply DFunLike.ext _ _
     intro γ
