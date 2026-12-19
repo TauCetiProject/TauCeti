@@ -15,7 +15,8 @@ public import TauCeti.RingTheory.PiTensorProduct.Map
 
 Let `B` be a commutative Hopf algebra over `R`, so that `B` represents an affine group `H`.
 A word in the free group on `I` evaluates on a tuple of points of `H` indexed by `I`. The
-universal tuple lives on the tensor power `⨂[R] _ : I, B`, whose algebra maps to `A` are the
+universal tuple lives on the tensor power `⨂[R] _ : I, B`: its `i`-th point is the inclusion of
+`B` in the `i`-th factor. For finite `I`, the algebra maps from this tensor power to `A` are the
 `I`-indexed families of `A`-points of `H`. Evaluating a family of words `w : J → FreeGroup I`
 on the universal tuple gives one `⨂[R] _ : I, B`-point of `H` for each `j : J`, hence an
 algebra map `⨂[R] _ : J, B → ⨂[R] _ : I, B`. On points it sends a tuple `(g_i)` to the tuple
@@ -35,9 +36,9 @@ of values `(w_j (g))`. In general it is not a map of Hopf algebras.
   of the tensor power, the `j`-th factor of the result is the `j`-th word evaluated on the
   tuple of points given by `g`.
 * `TauCeti.HopfAlgebra.universalWordPoint_lift`: evaluation of a substituted word.
-* `TauCeti.HopfAlgebra.wordEvalAlgHom_of`: the family of generators gives the identity.
-* `TauCeti.HopfAlgebra.wordEvalAlgHom_comp`: composition of word maps is the word map of the
-  substituted words.
+* `TauCeti.HopfAlgebra.wordEvalAlgHom_of_eq_id`: the family of generators gives the identity.
+* `TauCeti.HopfAlgebra.wordEvalAlgHom_comp_wordEvalAlgHom`: composition of word maps is the word
+  map of the substituted words.
 * `TauCeti.HopfAlgebra.wordEvalAlgHom_of_isEmpty`: the empty family gives the unit map.
 
 ## References
@@ -68,6 +69,7 @@ noncomputable def universalWordPoint :
 variable {R B}
 
 /-- The universal word point of a generator is the inclusion of the corresponding factor. -/
+@[simp]
 theorem universalWordPoint_of (i : I) :
     universalWordPoint R B (FreeGroup.of i) =
       toConv (singleAlgHom (R := R) (A := fun _ : I ↦ B) i) :=
@@ -75,6 +77,7 @@ theorem universalWordPoint_of (i : I) :
 
 /-- Evaluating a substituted word on the universal tuple is evaluating the original word on the
 tuple of the evaluated substituents. -/
+@[simp]
 theorem universalWordPoint_lift (w : J → FreeGroup I) (x : FreeGroup J) :
     universalWordPoint R B (FreeGroup.lift w x) =
       FreeGroup.lift (fun j ↦ universalWordPoint R B (w j)) x := by
@@ -83,6 +86,7 @@ theorem universalWordPoint_lift (w : J → FreeGroup I) (x : FreeGroup J) :
 
 /-- Change of the value algebra along `g` sends the evaluation of a word on the universal tuple
 to the evaluation of the word on the tuple of points given by `g`. -/
+@[simp↓]
 theorem mapValue_universalWordPoint {A : Type*} [CommSemiring A] [Algebra R A]
     (g : (⨂[R] _i : I, B) →ₐ[R] A) (x : FreeGroup I) :
     AlgHom.mapValue (H := B) g (universalWordPoint R B x) =
@@ -107,6 +111,7 @@ variable [DecidableEq J] [Fintype J]
 
 /-- The restriction of `wordEvalAlgHom` to the `j`-th factor is the evaluation of the `j`-th
 word on the universal tuple. -/
+@[simp]
 theorem wordEvalAlgHom_comp_singleAlgHom (w : J → FreeGroup I) (j : J) :
     (wordEvalAlgHom R B w).comp (singleAlgHom (R := R) (A := fun _ : J ↦ B) j) =
       (universalWordPoint R B (w j)).ofConv :=
@@ -114,6 +119,7 @@ theorem wordEvalAlgHom_comp_singleAlgHom (w : J → FreeGroup I) (j : J) :
 
 /-- The value of `wordEvalAlgHom` on the `j`-th factor is the evaluation of the `j`-th word on
 the universal tuple. -/
+@[simp↓]
 theorem wordEvalAlgHom_apply_singleAlgHom (w : J → FreeGroup I) (j : J) (b : B) :
     wordEvalAlgHom R B w (singleAlgHom (R := R) (A := fun _ : J ↦ B) j b) =
       (universalWordPoint R B (w j)).ofConv b := by
@@ -134,15 +140,16 @@ theorem comp_wordEvalAlgHom_comp_singleAlgHom {A : Type*} [CommSemiring A] [Alge
   rw [AlgHom.comp_assoc, wordEvalAlgHom_comp_singleAlgHom, ← h, WithConv.ofConv_toConv]
 
 /-- The family of generators gives the identity algebra map. -/
-theorem wordEvalAlgHom_of :
-    wordEvalAlgHom R B (fun i : J ↦ FreeGroup.of i) = AlgHom.id R (⨂[R] _j : J, B) :=
+@[simp]
+theorem wordEvalAlgHom_of_eq_id :
+    wordEvalAlgHom R B (FreeGroup.of (α := J)) = AlgHom.id R (⨂[R] _j : J, B) :=
   algHom_ext fun i ↦ by
     rw [wordEvalAlgHom_comp_singleAlgHom, universalWordPoint_of, WithConv.ofConv_toConv,
       AlgHom.id_comp]
 
 /-- Composition of word maps is the word map of the substituted words: the words `v k` in the
 free group on `J` are rewritten by substituting `w j` for each letter `j`. -/
-theorem wordEvalAlgHom_comp [Fintype K] (v : K → FreeGroup J)
+theorem wordEvalAlgHom_comp_wordEvalAlgHom [Fintype K] (v : K → FreeGroup J)
     (w : J → FreeGroup I) :
     (wordEvalAlgHom R B w).comp (wordEvalAlgHom R B v) =
       wordEvalAlgHom R B (fun k ↦ FreeGroup.lift w (v k)) := by
