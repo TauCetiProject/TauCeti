@@ -33,15 +33,11 @@ theorem IsometryEquiv.eq_refl_of_homotopic_id_of_three_le_encard_limitSet
       MulAction.orbitRel.Quotient (Γ.map toPGL) ℍ)
     (he : (ContinuousMap.ofClass e).Homotopic (ContinuousMap.id _))
     (hΓ : 3 ≤ Γ.limitSet.encard) : e = IsometryEquiv.refl _ := by
-  have : DiscreteTopology (Γ.map toPGL) :=
-    (isOpenEmbedding_toPGL.isEmbedding.homeomorphImage (Γ : Set PSL(2, ℝ))).discreteTopology
-  have : IsMulTorsionFree (Γ.map toPGL) :=
-    let m := (Γ.equivMapOfInjective toPGL toPGL_injective).symm
-    m.injective.isMulTorsionFree m.toMonoidHom
   obtain ⟨a, ha, hLift⟩ := e.exists_pgl_lift_mem_centralizer_of_homotopic_id he
   have ha1 : a = 1 := by
     rwa [Γ.centralizer_map_toPGL_eq_bot_of_three_le_encard_limitSet hΓ, Subgroup.mem_bot] at ha
   ext q
   obtain ⟨z, rfl⟩ := Quotient.exists_rep q
-  change e ⟦z⟧ = ⟦z⟧
-  simpa only [ha1, one_smul] using (hLift z).symm
+  rw [IsometryEquiv.coe_eq_toEquiv (IsometryEquiv.refl _)]
+  simpa only [ha1, one_smul, IsometryEquiv.refl, Equiv.refl_apply]
+    using (hLift z).symm

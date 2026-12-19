@@ -52,6 +52,8 @@ of the full isometry group `PGL(2, ℝ)`.
   continuous.
 * `Matrix.ProjectiveSpecialLinearGroup.isOpenEmbedding_toPGL`: over `ℝ`, the map
   `PSL(n, ℝ) → PGL(n, ℝ)` is an open embedding.
+* The image of a subgroup under `toPGL` is discrete over `ℝ` when the subgroup is discrete,
+  and is torsion-free over a commutative ring when the subgroup is torsion-free.
 
 ## References
 
@@ -167,6 +169,19 @@ theorem isOpenEmbedding_toPGL :
     IsOpenEmbedding (toPGL : ProjectiveSpecialLinearGroup n ℝ → PGL(n, ℝ)) :=
   .of_continuous_injective_isOpenMap continuous_toPGL toPGL_injective isOpenMap_toPGL
 
+/-- A discrete subgroup of `PSL(n, ℝ)` has discrete image in `PGL(n, ℝ)`. -/
+instance discreteTopology_map_toPGL (Γ : Subgroup (ProjectiveSpecialLinearGroup n ℝ))
+    [DiscreteTopology Γ] : DiscreteTopology (Γ.map toPGL) :=
+  (isOpenEmbedding_toPGL.isEmbedding.homeomorphImage
+    (Γ : Set (ProjectiveSpecialLinearGroup n ℝ))).discreteTopology
+
 end Real
+
+/-- A torsion-free subgroup of `PSL(n, R)` has torsion-free image in `PGL(n, R)`. -/
+instance isMulTorsionFree_map_toPGL {n R : Type*} [Fintype n] [DecidableEq n] [CommRing R]
+    (Γ : Subgroup (ProjectiveSpecialLinearGroup n R))
+    [IsMulTorsionFree Γ] : IsMulTorsionFree (Γ.map toPGL) :=
+  let e := (Γ.equivMapOfInjective toPGL toPGL_injective).symm
+  e.injective.isMulTorsionFree e.toMonoidHom
 
 end Matrix.ProjectiveSpecialLinearGroup

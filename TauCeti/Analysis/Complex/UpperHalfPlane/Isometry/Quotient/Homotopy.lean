@@ -43,12 +43,14 @@ theorem IsometryEquiv.exists_pgl_lift_mem_centralizer_of_homotopic_id
   obtain ⟨a, ha, _, _⟩ := e.exists_pgl_lift
   obtain ⟨d, hd⟩ := hq.apply_eq_iff_mem_orbit.mp
     ((hF UpperHalfPlane.I).trans (ha UpperHalfPlane.I).symm)
-  let b := (d : PGL(2, ℝ)) * a
+  set b := (d : PGL(2, ℝ)) * a with hb_def
+  have hb_smul (z : ℍ) : b • z = d • (a • z) := by
+    rw [hb_def, mul_smul, Subgroup.smul_def]
   have hb (z : ℍ) : ⟦b • z⟧ = e ⟦z⟧ := by
-    rw [show b • z = d • (a • z) from mul_smul .., hq.map_smul, ha]
+    rw [hb_smul, hq.map_smul, ha]
   have hLift : (fun z : ℍ ↦ b • z) = F :=
     hq.isCoveringMap.eq_of_comp_eq (continuous_const_smul b) F.continuous
-      (funext fun z ↦ (hb z).trans (hF z).symm) UpperHalfPlane.I ((mul_smul ..).trans hd)
+      (funext fun z ↦ (hb z).trans (hF z).symm) UpperHalfPlane.I ((hb_smul _).trans hd)
   refine ⟨b, Subgroup.mem_centralizer_iff.mpr fun g hg ↦ ?_, hb⟩
   apply eq_of_smul_eq_smul (α := ℍ)
   intro z
