@@ -32,6 +32,11 @@ smaller set, passing to the limit in the scalar, and comparing measures on a fin
   absolutely continuous with respect to `μ`.
 * `MeasureTheory.Measure.AbsolutelyContinuous.exists_le_smul`: on a finite space, a finite measure
   is at most a multiple of any measure with respect to which it is absolutely continuous.
+
+The limiting scalar bound is used to extend the open-set mass estimates in Riccardo Brasca's
+`VariableComassMeasureConvergence.lean` to arbitrary sets. The open-set estimates are in
+ColdingMinicozziTheory at commit `ba6f65bfe13f`.
+https://github.com/riccardobrasca/ColdingMinicozziTheory/commit/ba6f65bfe13f
 -/
 
 public section
