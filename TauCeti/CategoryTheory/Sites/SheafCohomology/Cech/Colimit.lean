@@ -33,7 +33,9 @@ the degree `0` Čech cohomology of `P` for a connected system is `P(T)`
 
 For presheaves of modules, the file also records the structure maps and the induced maps on
 elements: over a nonempty directed order every class comes from some family of the system
-(`TauCeti.CategoryTheory.exists_cechCohomologyι_app_eq`).
+(`TauCeti.CategoryTheory.exists_cechCohomologyι_app_eq`), and a class with zero image is killed
+by passing to some later family
+(`TauCeti.CategoryTheory.exists_homologyMap_cechComplexMap_apply_eq_zero`).
 
 ## Main definitions
 
@@ -65,8 +67,13 @@ elements: over a nonempty directed order every class comes from some family of t
   in positive degrees if every family of the system is acyclic.
 * `TauCeti.CategoryTheory.cechCohomologyZeroIso_hom_naturality`: the identification in degree `0`
   is natural in the presheaf.
+* `TauCeti.CategoryTheory.cechCohomologyι_app_homologyπ_cyclesMap`: for a presheaf of modules,
+  a cycle of a family of the system and its image in a later family define the same class.
 * `TauCeti.CategoryTheory.exists_cechCohomologyι_app_eq`: over a nonempty directed order, every
   Čech cohomology class of a presheaf of modules comes from some family of the system.
+* `TauCeti.CategoryTheory.exists_homologyMap_cechComplexMap_apply_eq_zero`: over a nonempty
+  directed order, a class of a family of the system with zero image in the Čech cohomology of a
+  presheaf of modules is killed by passing to some later family.
 * `TauCeti.CategoryTheory.cechCohomologyZeroIso_hom_apply`: for a presheaf of modules, the
   identification in degree `0` on elements, through any family of the system.
 
@@ -372,6 +379,21 @@ theorem cechCohomologyι_app_homologyMap (P : Cᵒᵖ ⥤ ModuleCat.{w} R) {i j 
   exact (ConcreteCategory.comp_apply _ _ a).symm.trans (ConcreteCategory.congr_hom
     (homologyMap_cechComplexMap_comp_cechCohomologyι_app E hE n h φ P) a)
 
+/-- **The class of a cycle is the class of its refinement.** For `i ≤ j` and a morphism of families
+`φ : E j ⟶ E i`, a cycle `z` of `E i` and its image under `φ` define the same Čech cohomology class
+for the system. -/
+theorem cechCohomologyι_app_homologyπ_cyclesMap (P : Cᵒᵖ ⥤ ModuleCat.{w} R) {i j : J} (h : i ≤ j)
+    (φ : E j ⟶ E i) (z : ((cechComplexFunctor (E i).obj).obj P).cycles n) :
+    ((cechCohomologyι E hE n j).app P).hom
+        ((((cechComplexFunctor (E j).obj).obj P).homologyπ n).hom
+          ((HomologicalComplex.cyclesMap (cechComplexMap P φ) n).hom z)) =
+      ((cechCohomologyι E hE n i).app P).hom
+        ((((cechComplexFunctor (E i).obj).obj P).homologyπ n).hom z) := by
+  rw [← cechCohomologyι_app_homologyMap E hE P h φ]
+  congr 1
+  rw [← ConcreteCategory.comp_apply, ← ConcreteCategory.comp_apply,
+    HomologicalComplex.homologyπ_naturality]
+
 /-- The map on Čech cohomology for the system induced by a morphism of presheaves of modules
 `α : P ⟶ Q` sends the image of a class `a` of the family `E j` to the image of the class induced
 by `α`. -/
@@ -394,6 +416,22 @@ theorem exists_cechCohomologyι_app_eq [IsDirectedOrder J] [Nonempty J]
       ((cechCohomologyι E hE n j).app P).hom a = x := by
   simp only [cechCohomologyι_app]
   exact TauCeti.ModuleCat.colimit_exists_rep x
+
+/-- **A Čech class vanishing in the colimit vanishes on a later family.** Over a nonempty directed
+order, if the class `a` of the family `E i` has zero image in the Čech cohomology for the system,
+then it is killed by the map induced by some morphism of families `E j ⟶ E i`, for some `j ≥ i`. -/
+theorem exists_homologyMap_cechComplexMap_apply_eq_zero [IsDirectedOrder J] [Nonempty J]
+    [PreservesColimitsOfShape J (forget (ModuleCat.{w} R))] {P : Cᵒᵖ ⥤ ModuleCat.{w} R} {i : J}
+    (a : ((cechComplexFunctor (E i).obj).obj P).homology n)
+    (ha : ((cechCohomologyι E hE n i).app P).hom a = 0) :
+    ∃ (j : J) (_ : i ≤ j) (φ : E j ⟶ E i),
+      (HomologicalComplex.homologyMap (cechComplexMap P φ) n).hom a = 0 := by
+  rw [cechCohomologyι_app] at ha
+  obtain ⟨j, f, hf⟩ :=
+    TauCeti.ModuleCat.colimit_rep_eq_zero (F := (cechCohomologyDiagram _ E hE n).flip.obj P) a ha
+  refine ⟨j, leOfHom f, (hE (leOfHom f)).some, ?_⟩
+  rw [← cechCohomologyDiagram_flip_obj_map E hE n P f]
+  exact hf
 
 /-- The identification of degree `0` Čech cohomology with `P(T)`, on elements: the augmentation of
 the Čech complex of any family of the system, followed by its structure map. -/
