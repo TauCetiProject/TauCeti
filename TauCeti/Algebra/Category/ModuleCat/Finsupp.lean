@@ -6,19 +6,20 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Category.ModuleCat.Basic
-public import Mathlib.CategoryTheory.Limits.Preserves.Basic
+public import Mathlib.CategoryTheory.Adjunction.Limits
 public import Mathlib.LinearAlgebra.Finsupp.LSum
 
 /-!
 # Finitely supported functions as a functor on modules
 
 For a type `α`, the functor `TauCeti.ModuleCat.finsuppFunctor R α` sends an `R`-module `M` to the
-module `α →₀ M` of finitely supported functions from `α` to `M`. It is a direct sum of copies of
-the identity functor, so it preserves all colimits.
+module `α →₀ M` of finitely supported functions from `α` to `M`. It is left adjoint to the functor
+that sends `N` to the module `α → N` of all functions, so it preserves all colimits.
 
 ## Main definitions and results
 
 * `TauCeti.ModuleCat.finsuppFunctor`: the functor `M ↦ (α →₀ M)`.
+* `TauCeti.ModuleCat.isLeftAdjoint_finsuppFunctor`: this functor is a left adjoint.
 * `TauCeti.ModuleCat.finsuppFunctor_preservesColimitsOfSize`: this functor preserves colimits of
   every size.
 -/
@@ -46,41 +47,26 @@ def finsuppFunctor : ModuleCat.{v} R ⥤ ModuleCat.{v} R where
   map_id _ := hom_ext Finsupp.mapRange.linearMap_id
   map_comp f g := hom_ext (Finsupp.mapRange.linearMap_comp g.hom f.hom)
 
+/-- The functor `M ↦ (α →₀ M)` is left adjoint to `N ↦ (α → N)`: a linear map `(α →₀ M) → N` is a
+family of linear maps `M → N`, indexed by `α`. -/
+instance isLeftAdjoint_finsuppFunctor : (finsuppFunctor.{v} R α).IsLeftAdjoint :=
+  -- The module `(finsuppFunctor R α).obj M` is `α →₀ M` by definition. The three proofs below are
+  -- statements about `Finsupp.single a x`, and they use this.
+  (Adjunction.adjunctionOfEquivRight (F := finsuppFunctor.{v} R α) (G_obj := fun N ↦ of R (α → N))
+    (fun _ N ↦
+      { toFun g := ofHom (LinearMap.pi fun a ↦ g.hom ∘ₗ Finsupp.lsingle a)
+        invFun h := ofHom (Finsupp.lsum ℕ fun a ↦ LinearMap.proj (φ := fun _ : α ↦ N) a ∘ₗ h.hom)
+        left_inv g := hom_ext <| Finsupp.lhom_ext fun a x ↦
+          Finsupp.lsum_single ℕ (fun a ↦ g.hom ∘ₗ Finsupp.lsingle a) a x
+        right_inv h := hom_ext <| LinearMap.ext fun x ↦ funext fun a ↦
+          Finsupp.lsum_single ℕ (fun a ↦ LinearMap.proj (φ := fun _ : α ↦ N) a ∘ₗ h.hom) a x })
+    (fun _ _ _ f g ↦ hom_ext <| LinearMap.ext fun _ ↦ funext fun _ ↦
+      congrArg g.hom (Finsupp.mapRange_single (hf := map_zero f.hom)))).isLeftAdjoint
+
 /-- Finitely supported functions with values in a colimit of modules are the colimit of the finitely
 supported functions. -/
 instance finsuppFunctor_preservesColimitsOfSize :
-    PreservesColimitsOfSize.{t₁, t₂} (finsuppFunctor.{v} R α) where
-  preservesColimitsOfShape {J} _ := ⟨fun {K} ↦ ⟨fun {c} hc ↦ by
-    -- The objects `(finsuppFunctor R α).obj M` are the modules `α →₀ M` by definition. The
-    -- steps with `exact` use this.
-    let d (s : Cocone (K ⋙ finsuppFunctor R α)) (a : α) : Cocone K :=
-      { pt := s.pt
-        ι :=
-          { app j := ofHom ((s.ι.app j).hom ∘ₗ Finsupp.lsingle a)
-            naturality i j f := by
-              refine hom_ext (LinearMap.ext fun x ↦ ?_)
-              have h := congr(($(s.w f)).hom (Finsupp.single a x))
-              exact (congrArg (s.ι.app j).hom
-                (Finsupp.mapRange_single (hf := map_zero (K.map f).hom)).symm).trans h } }
-    let e (s : Cocone (K ⋙ finsuppFunctor R α)) : (α →₀ c.pt) →ₗ[R] s.pt :=
-      Finsupp.lsum ℕ fun a ↦ (hc.desc (d s a)).hom
-    have he (s : Cocone (K ⋙ finsuppFunctor R α)) (a : α) (y : c.pt) :
-        e s (Finsupp.single a y) = (hc.desc (d s a)).hom y :=
-      Finsupp.lsum_single ℕ _ a y
-    exact ⟨{
-      desc s := ofHom (e s)
-      fac s j := by
-        refine hom_ext (Finsupp.lhom_ext' fun a ↦ LinearMap.ext fun x ↦ ?_)
-        exact (congrArg (e s)
-          (Finsupp.mapRange_single (hf := map_zero (c.ι.app j).hom))).trans
-            ((he s a _).trans congr(($(hc.fac (d s a) j)).hom x))
-      uniq s m hm := by
-        refine hom_ext (Finsupp.lhom_ext' fun a ↦ LinearMap.ext fun x ↦ ?_)
-        let m' : (α →₀ c.pt) →ₗ[R] s.pt := m.hom
-        have h : ofHom (m' ∘ₗ Finsupp.lsingle a) = hc.desc (d s a) :=
-          hc.uniq (d s a) _ fun j ↦ hom_ext (LinearMap.ext fun y ↦
-            (congrArg m' (Finsupp.mapRange_single (hf := map_zero (c.ι.app j).hom)).symm).trans
-              congr(($(hm j)).hom (Finsupp.single a y)))
-        exact congr(($h).hom x).trans (he s a x).symm }⟩⟩⟩
+    PreservesColimitsOfSize.{t₁, t₂} (finsuppFunctor.{v} R α) :=
+  (Adjunction.ofIsLeftAdjoint (finsuppFunctor.{v} R α)).leftAdjoint_preservesColimits
 
 end TauCeti.ModuleCat

@@ -6,9 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Category.ModuleCat.Products
-public import Mathlib.RepresentationTheory.Homological.GroupHomology.Functoriality
-public import TauCeti.Algebra.Category.ModuleCat.Finsupp
 public import TauCeti.Algebra.Homology.HomologicalComplex.Colimits
+public import TauCeti.RepresentationTheory.Homological.GroupHomology.Functoriality
 import Mathlib.Algebra.Category.ModuleCat.AB
 
 /-!
@@ -48,27 +47,10 @@ open _root_.groupHomology
 
 variable (k G : Type u) [CommRing k] [Group G]
 
-/-- The degree `n` inhomogeneous chains are the finitely supported functions from `Gⁿ` to the
-representation, naturally in the representation. -/
-private def chainsFunctorCompEvalIso (n : ℕ) :
-    chainsFunctor k G ⋙ HomologicalComplex.eval _ _ n ≅
-      forget₂ (Rep k G) (ModuleCat k) ⋙ ModuleCat.finsuppFunctor k (Fin n → G) :=
-  -- The degree `n` chains of `A` are the module `(Fin n → G) →₀ A` by definition.
-  NatIso.ofComponents (fun _ ↦ Iso.refl _) fun f ↦
-    ModuleCat.hom_ext (chainsMap_id_f_hom_eq_mapRange n f)
-
 /-- Inhomogeneous chains preserve colimits of representations. -/
 instance chainsFunctor_preservesColimits : PreservesColimits (chainsFunctor k G) where
   preservesColimitsOfShape := HomologicalComplex.preservesColimitsOfShape_of_eval _ fun n ↦
     preservesColimitsOfShape_of_natIso (chainsFunctorCompEvalIso k G n).symm
-
-/-- `Hₙ(G, -)` is the functor of inhomogeneous chains followed by the homology in degree `n`. -/
-private def functorIsoChainsFunctorComp (n : ℕ) :
-    functor k G n ≅
-      chainsFunctor k G ⋙ HomologicalComplex.homologyFunctor (ModuleCat k) _ n :=
-  -- `groupHomology A n` is the homology of the chain complex of `A`, and `groupHomology.map` is the
-  -- map on homology of the chain map, both by definition.
-  NatIso.ofComponents (fun _ ↦ Iso.refl _) fun _ ↦ rfl
 
 /-- `Hₙ(G, -)` preserves colimits of every shape whose colimits of modules are exact. In particular,
 it preserves direct sums. -/
@@ -105,6 +87,14 @@ theorem groupHomologyDirectSumEquiv_lof (hP : IsColimit (Cofan.mk P s)) (n : ℕ
     ((ModuleCat.coproductCoconeIsColimit.{u, u, u} _).comp_coconePointUniqueUpToIso_hom
       (isColimitCofanMkObjOfIsColimit (functor k G n) _ s hP) ⟨i⟩) x
 
+/-- The form of `groupHomologyDirectSumEquiv_lof` for `DirectSum.of`. -/
+@[simp]
+theorem groupHomologyDirectSumEquiv_of (hP : IsColimit (Cofan.mk P s)) (n : ℕ) (i : ι)
+    (x : groupHomology (A i) n) :
+    hP.groupHomologyDirectSumEquiv n (DirectSum.of (fun i ↦ groupHomology (A i) n) i x) =
+      groupHomology.map (MonoidHom.id G) (s i) n x :=
+  hP.groupHomologyDirectSumEquiv_lof n i x
+
 /-- The inverse of `CategoryTheory.Limits.IsColimit.groupHomologyDirectSumEquiv` sends the image of
 a class of `A i` to this class in the summand `i`. -/
 @[simp]
@@ -127,9 +117,7 @@ theorem groupHomologyDirectSumEquiv_lmap {B : ι → Rep k G} {Q : Rep k G} {t :
   induction x using DirectSum.induction_on with
   | zero => simp
   | of i x =>
-    rw [← DirectSum.lof_eq_of k, DirectSum.lmap_lof, groupHomologyDirectSumEquiv_lof,
-      groupHomologyDirectSumEquiv_lof, ← ModuleCat.comp_apply, ← ModuleCat.comp_apply,
-      ← map_id_comp, ← map_id_comp, h]
+    simp [← DirectSum.lof_eq_of k, ← ModuleCat.comp_apply, ← map_id_comp, h]
   | add x y hx hy => simp only [map_add, hx, hy]
 
 end CategoryTheory.Limits.IsColimit
