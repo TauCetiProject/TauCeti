@@ -31,7 +31,7 @@ This file complements the `RingHom.mapMatrix`, `Matrix.prodEquiv`, `Matrix.piEqu
   components.
 * `Matrix.map_evalRingHom_piEquiv_symm`: the image in a factor of the matrix over `Π j, A j`
   assembled by `Matrix.piEquiv` is the member of the family.
-* `Matrix.map_map_comm` lifts a commuting square of functions to entrywise maps.
+* `Matrix.map_comm` lifts a commuting square of functions to entrywise maps.
 * `Matrix.map_mul_mul_eq_mul_mul_of_map_mul_eq` composes solutions of the matrix equations
   `σ(X) A = B X` and `σ(Y) B = C Y` to obtain `σ(Y X) A = C (Y X)`.
 -/
@@ -144,7 +144,7 @@ theorem map_evalRingHom_piEquiv_symm {J : Type*} {A : J → Type*} [∀ j, NonAs
 end Pi
 
 /-- Entrywise maps preserve a commuting square of functions. -/
-theorem map_map_comm {ι κ R S : Type*} (H : Matrix κ ι R)
+theorem map_comm {ι κ R S : Type*} (H : Matrix κ ι R)
     {φ : R → S} {σ : R → R} {τ : S → S} (hc : ∀ x, φ (σ x) = τ (φ x)) :
     (H.map σ).map φ = (H.map φ).map τ :=
   Matrix.ext fun i j ↦ hc (H i j)

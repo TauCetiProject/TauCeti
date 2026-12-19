@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.Complex.RiemannSurface.FunctionField.EndpointCharts
 public import TauCeti.LinearAlgebra.Matrix.Nonsingular.Inverse
-import TauCeti.Analysis.Meromorphic.Basic
 public import TauCeti.Data.Matrix.Basic
 public import TauCeti.Analysis.Meromorphic.DifferenceEquation.Dilation
 import TauCeti.Order.Filter.Germ.Matrix
@@ -113,7 +112,7 @@ theorem existsUnique_of_germ_zero_eq_mul_map_mul {ι κ : Type*} [Fintype ι] [F
     exact (hf.filter_mono nhdsWithin_le_nhds).mono fun _ hw ↦ congrArg (fun M ↦ M i j) hw
   have hH_eq : H = L * H.map (rescalePlane q) * R := by
     rw [← (Matrix.map_injective (f := germAtZero) germAtZero.toRingHom.injective).eq_iff,
-      Matrix.map_mul, Matrix.map_mul, Matrix.map_map_comm H (germAtZero_rescalePlane q),
+      Matrix.map_mul, Matrix.map_mul, Matrix.map_comm H (germAtZero_rescalePlane q),
       hH_germ, ← hH₀]
   exact ⟨H, ⟨hH_germ, hH_eq⟩, fun H' ⟨hH'₀, _⟩ ↦
     Matrix.map_injective germAtZero.toRingHom.injective (hH'₀.trans hH_germ.symm)⟩
@@ -311,7 +310,7 @@ theorem existsUnique_horizontalOnComplZero_of_germ_infty :
   have hH_germ' : H.map germAtInfty = HInfty := by ext i j; simp [H, germAtInfty_eq, ← h1]
   have hH_eq : H.map (rescaleComplZero q) * A = B * H := by
     rw [← (Matrix.map_injective (f := germAtInfty) germAtInfty.toRingHom.injective).eq_iff,
-      Matrix.map_mul, Matrix.map_mul, Matrix.map_map_comm H (germAtInfty_rescaleComplZero q),
+      Matrix.map_mul, Matrix.map_mul, Matrix.map_comm H (germAtInfty_rescaleComplZero q),
       hH_germ', hH]
   exact ⟨H, ⟨hH_germ', hH_eq⟩, fun H' ⟨h'1, _⟩ ↦
     Matrix.map_injective germAtInfty.toRingHom.injective (h'1.trans hH_germ'.symm)⟩
