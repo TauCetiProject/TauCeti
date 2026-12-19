@@ -9,7 +9,6 @@ public import TauCeti.Algebra.Module.DiscreteValuationRing.SmithNormalForm
 public import TauCeti.NumberTheory.Padics.RingHoms
 public import TauCeti.NumberTheory.Padics.Module
 import TauCeti.Topology.Algebra.Module.AutomaticContinuity
-import Mathlib.Topology.Algebra.Module.Equiv.Pi
 import Mathlib.Topology.Algebra.Module.Compact
 import Mathlib.NumberTheory.Padics.ProperSpace
 import TauCeti.Topology.Algebra.Module.ModuleTopology
