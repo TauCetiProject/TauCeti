@@ -18,6 +18,9 @@ isomorphism uniquely. Forward components satisfy scalar and unitor forms of the 
 for any simple-object double-dual comparison. The inverse trace equation extends to every
 object by finite semisimple decomposition. Its unit component is the fourth-dual unit comparison;
 monoidality is not asserted.
+The trace equations on all objects characterize each inverse component among arbitrary
+comparison morphisms, and the whole inverse among natural transformations, without assuming
+that the candidate maps are invertible.
 
 ## References
 
@@ -318,5 +321,52 @@ theorem traceBalancedFourthDualNatIso_hom_app_unit :
       ε (doubleRightDualFunctor C ⋙ doubleRightDualFunctor C) := by
   rw [traceBalancedFourthDualNatIso_hom_app_simple, traceBalancedFourthDualIso_unit]
   rfl
+
+/-- The inverse trace equation determines the fourth-dual inverse component on every
+object, even among comparison morphisms that are not assumed to be isomorphisms. -/
+theorem eq_traceBalancedFourthDualNatIso_inv_app_of_forall_trace
+    (X : C) (a : (((Xᘁ : C)ᘁ : C)ᘁ : C)ᘁ ⟶ X)
+    (ha : ∀ f : X ⟶ (Xᘁ : C)ᘁ, doubleDualTrace ((fᘁᘁ ≫ a)ᘁ) = doubleDualTrace f) :
+    a = (traceBalancedFourthDualNatIso k (C := C)).inv.app X := by
+  -- The natural inverse uses composite functor objects; the pairing uses iterated duals.
+  let c : (((Xᘁ : C)ᘁ : C)ᘁ : C)ᘁ ⟶ X :=
+    (traceBalancedFourthDualNatIso k (C := C)).inv.app X
+  change a = c
+  apply rightAdjointMate_injective
+  apply eq_of_forall_doubleDualTrace_comp_eq_left k
+  intro b
+  let u : (Xᘁ : C)ᘁ ⟶ (((Xᘁ : C)ᘁ : C)ᘁ : C)ᘁ :=
+    (rightDualFunctor C).preimage (X := (Xᘁ : C)ᘁ)
+      (Y := (((Xᘁ : C)ᘁ : C)ᘁ : C)ᘁ) b.op.mop
+  have hu : uᘁ = b := by
+    have hh := (rightDualFunctor C).map_preimage (X := (Xᘁ : C)ᘁ)
+      (Y := (((Xᘁ : C)ᘁ : C)ᘁ : C)ᘁ) b.op.mop
+    -- The right-dual functor expresses mates in the opposite monoidal-opposite category.
+    change uᘁ.op.mop = b.op.mop at hh
+    exact congrArg (fun z ↦ z.unmop.unop) hh
+  let f : X ⟶ (Xᘁ : C)ᘁ :=
+    (doubleRightDualFunctor C).preimage (X := X) (Y := (Xᘁ : C)ᘁ) u
+  have hf : fᘁᘁ = u := by
+    have hh := (doubleRightDualFunctor C).map_preimage (X := X) (Y := (Xᘁ : C)ᘁ) u
+    rw [doubleRightDualFunctor_map] at hh
+    -- Its composite-functor objects are written as iterated right duals in the trace.
+    change fᘁᘁ = u at hh
+    exact hh
+  rw [← hu, ← hf, ← comp_rightAdjointMate, ← comp_rightAdjointMate]
+  have hc :=
+    doubleDualTrace_rightAdjointMate_rightAdjointMate_comp_traceBalancedFourthDualNatIso_inv_app
+      k X f
+  change doubleDualTrace ((fᘁᘁ ≫ c)ᘁ) = doubleDualTrace f at hc
+  exact (ha f).trans hc.symm
+
+/-- A natural transformation from the fourth right dual to the identity is determined
+by the inverse trace equation on all objects; invertibility need not be assumed. -/
+theorem eq_traceBalancedFourthDualNatIso_inv_of_forall_trace
+    (b : doubleRightDualFunctor C ⋙ doubleRightDualFunctor C ⟶ 𝟭 C)
+    (hb : ∀ (X : C) (f : X ⟶ (Xᘁ : C)ᘁ),
+      doubleDualTrace ((fᘁᘁ ≫ b.app X)ᘁ) = doubleDualTrace f) :
+    b = (traceBalancedFourthDualNatIso k (C := C)).inv := by
+  ext X
+  exact eq_traceBalancedFourthDualNatIso_inv_app_of_forall_trace k X (b.app X) (hb X)
 
 end TauCeti

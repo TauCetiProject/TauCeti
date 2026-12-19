@@ -78,6 +78,9 @@ is the global dimension `TauCeti.globalDim C` of every pivotal structure on `C`.
 * `TauCeti.normGlobalDim`: the global dimension as a sum of squared norms, independent of the
   isomorphisms by `TauCeti.normGlobalDim_congr` and equal to the pivotal global dimension by
   `TauCeti.normGlobalDim_eq_globalDim`.
+* `TauCeti.eq_zero_of_forall_doubleDualTrace_comp_eq_zero` and its left-argument analogue:
+  the double-dual trace pairing is nondegenerate on arbitrary objects in the finite semisimple
+  setting with simple unit and finite-dimensional simple endomorphisms.
 
 ## References
 
@@ -525,5 +528,75 @@ theorem squaredNorm_rightAdjointMate_symm
     ← whisker_exchange_assoc, ExactPairing.rightDualIso_inv_whiskerRight_evaluation,
     ← Category.assoc, ExactPairing.coevaluation_comp_whiskerLeft_rightDualIso_hom,
     ExactPairing.unit_coevaluation, ExactPairing.unit_evaluation, Iso.inv_hom_id]
+
+section TracePairing
+
+variable (k : Type w) [Field k] [IsAlgClosed k]
+variable [Abelian C] [MonoidalPreadditive C] [Linear k C] [MonoidalLinear k C]
+  [RigidCategory C] [IsFiniteSemisimpleCategory C] [Simple (𝟙_ C)]
+  [∀ S : SimpleClasses C, FiniteDimensional k (S.repr ⟶ S.repr)]
+
+include k
+
+/-- The double-dual trace pairing is nondegenerate in its second argument, on arbitrary
+objects of a finite semisimple rigid category with simple unit. -/
+theorem eq_zero_of_forall_doubleDualTrace_comp_eq_zero {X Y : C}
+    (b : Y ⟶ (Xᘁ : C)ᘁ) (hb : ∀ f : X ⟶ Y, doubleDualTrace (f ≫ b) = 0) : b = 0 := by
+  classical
+  by_contra h
+  obtain ⟨S, _, s, _, hsm⟩ := exists_simple_isSplitMono_comp_of_ne_zero h
+  have := hsm
+  let r : (Xᘁ : C)ᘁ ⟶ S := retraction (s ≫ b)
+  obtain ⟨a⟩ := nonempty_iso_rightDual_rightDual S
+  let t : X ⟶ S := (doubleRightDualFunctor C).preimage (X := X) (Y := S) (r ≫ a.hom)
+  have ht : tᘁᘁ = r ≫ a.hom := by
+    have hh :=
+      (doubleRightDualFunctor C).map_preimage (X := X) (Y := S) (r ≫ a.hom)
+    rw [doubleRightDualFunctor_map] at hh
+    -- The full functor uses opaque object aliases; the trace uses iterated right duals.
+    change tᘁᘁ = r ≫ a.hom at hh
+    exact hh
+  have hz : doubleDualTrace a.hom = 0 := by
+    have hh := hb (t ≫ s)
+    rw [Category.assoc, doubleDualTrace_comm, ht, ← Category.assoc,
+      IsSplitMono.id, Category.id_comp] at hh
+    exact hh
+  exact (isIso_iff_ne_zero _).mp (isIso_doubleDualTrace k a.hom) hz
+
+/-- The double-dual trace pairing is nondegenerate in its first argument, on arbitrary
+objects of a finite semisimple rigid category with simple unit. -/
+theorem eq_zero_of_forall_doubleDualTrace_comp_eq_zero_left {X Y : C}
+    (f : X ⟶ Y) (hf : ∀ b : Y ⟶ (Xᘁ : C)ᘁ, doubleDualTrace (f ≫ b) = 0) : f = 0 := by
+  classical
+  by_contra h
+  obtain ⟨S, _, s, _, hsm⟩ := exists_simple_isSplitMono_comp_of_ne_zero h
+  have := hsm
+  let r : Y ⟶ S := retraction (s ≫ f)
+  obtain ⟨a⟩ := nonempty_iso_rightDual_rightDual S
+  have hz : doubleDualTrace a.hom = 0 := by
+    calc
+      _ = doubleDualTrace (s ≫ f ≫ r ≫ a.hom) := by
+        rw [← Category.assoc, ← Category.assoc, IsSplitMono.id, Category.id_comp]
+      _ = doubleDualTrace ((f ≫ r ≫ a.hom) ≫ sᘁᘁ) := doubleDualTrace_comm s _
+      _ = 0 := by simpa only [Category.assoc] using hf (r ≫ a.hom ≫ sᘁᘁ)
+  exact (isIso_iff_ne_zero _).mp (isIso_doubleDualTrace k a.hom) hz
+
+/-- All double-dual trace pairings determine a morphism into a double right dual. -/
+theorem eq_of_forall_doubleDualTrace_comp_eq {X Y : C} (b c : Y ⟶ (Xᘁ : C)ᘁ)
+    (h : ∀ f : X ⟶ Y, doubleDualTrace (f ≫ b) = doubleDualTrace (f ≫ c)) : b = c := by
+  apply sub_eq_zero.mp
+  apply eq_zero_of_forall_doubleDualTrace_comp_eq_zero k
+  intro f
+  rw [Preadditive.comp_sub, doubleDualTrace_sub, h, sub_self]
+
+/-- All double-dual trace pairings determine a morphism between arbitrary objects. -/
+theorem eq_of_forall_doubleDualTrace_comp_eq_left {X Y : C} (f g : X ⟶ Y)
+    (h : ∀ b : Y ⟶ (Xᘁ : C)ᘁ, doubleDualTrace (f ≫ b) = doubleDualTrace (g ≫ b)) : f = g := by
+  apply sub_eq_zero.mp
+  apply eq_zero_of_forall_doubleDualTrace_comp_eq_zero_left k
+  intro b
+  rw [Preadditive.sub_comp, doubleDualTrace_sub, h, sub_self]
+
+end TracePairing
 
 end TauCeti
