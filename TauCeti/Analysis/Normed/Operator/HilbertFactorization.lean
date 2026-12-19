@@ -11,6 +11,7 @@ import Mathlib.Analysis.InnerProductSpace.Completion
 import Mathlib.Analysis.Normed.Operator.Extend
 import TauCeti.Analysis.Convex.Cone.Extension
 import TauCeti.Analysis.InnerProductSpace.Parseval
+import TauCeti.Analysis.Normed.Group.Basic
 import TauCeti.Analysis.RCLike.Finsupp
 import TauCeti.Analysis.RCLike.SesquilinearForm
 
@@ -102,13 +103,6 @@ theorem FactorsThroughHilbert.mono {T : X →L[𝕜] Y} {C C' : ℝ≥0∞}
   obtain ⟨H, _, _, _, R, S, hSR, hcost⟩ := hT
   exact .intro R S hSR (hcost.trans hC)
 
-/-- A product of extended norms is at most a finite cost `C` exactly when the product of the
-real norms is. -/
-private lemma enorm_mul_enorm_le_coe_iff {E F : Type*} [SeminormedAddGroup E]
-    [SeminormedAddGroup F] {a : E} {b : F} {C : ℝ≥0} : ‖a‖ₑ * ‖b‖ₑ ≤ C ↔ ‖a‖ * ‖b‖ ≤ C := by
-  simp only [eNorm_eq_nnNorm, ← ENNReal.coe_mul, ENNReal.coe_le_coe]
-  norm_cast
-
 /-- The quadratic test for an explicit factorization `S ∘ R` through a Hilbert space `H` in any
 universe. -/
 private lemma sum_norm_sq_comp_le {H : Type*} [NormedAddCommGroup H] [InnerProductSpace 𝕜 H]
@@ -116,7 +110,7 @@ private lemma sum_norm_sq_comp_le {H : Type*} [NormedAddCommGroup H] [InnerProdu
     [Fintype ι] [Fintype κ] (x : ι → X) (y : κ → X)
     (hxy : ∀ f : StrongDual 𝕜 X, ∑ j, ‖f (y j)‖ ^ 2 ≤ ∑ i, ‖f (x i)‖ ^ 2) :
     ∑ j, ‖S (R (y j))‖ ^ 2 ≤ (C : ℝ) ^ 2 * ∑ i, ‖x i‖ ^ 2 := by
-  have hSR' : ‖S‖ * ‖R‖ ≤ C := enorm_mul_enorm_le_coe_iff.1 hSR
+  have hSR' : ‖S‖ * ‖R‖ ≤ C := TauCeti.enorm_mul_enorm_le_coe_iff.1 hSR
   have key := TauCeti.sum_norm_sq_le_of_forall_sum_norm_inner_sq_le (𝕜 := 𝕜) (R ∘ x) (R ∘ y)
     fun z ↦ by simpa using hxy ((innerSL 𝕜 z).comp R)
   calc ∑ j, ‖S (R (y j))‖ ^ 2 ≤ ∑ j, ‖S‖ ^ 2 * ‖R (y j)‖ ^ 2 :=
@@ -148,10 +142,6 @@ theorem FactorsThroughHilbert.sum_norm_sq_le {T : X →L[𝕜] Y} {C : ℝ≥0}
 Hilbert seminorm of the interpolating form. -/
 private def Carrier (X : Type v) : Type v := X
 
-private lemma norm_map_ofReal_smul_sq {Z : Type*} [SeminormedAddCommGroup Z] [NormedSpace 𝕜 Z]
-    (g : X →L[𝕜] Z) (t : ℝ) (z : X) : ‖g ((t : 𝕜) • z)‖ ^ 2 = t ^ 2 * ‖g z‖ ^ 2 := by
-  rw [map_smul, norm_smul, norm_ofReal, mul_pow, sq_abs]
-
 /-- The quadratic test for finite tuples gives the same inequality for nonnegative combinations
 of the squared moduli. -/
 private lemma sum_le_of_test {T : X →L[𝕜] Y} {C : ℝ≥0}
@@ -165,14 +155,14 @@ private lemma sum_le_of_test {T : X →L[𝕜] Y} {C : ℝ≥0}
   obtain ⟨k, x, hx⟩ := Finsupp.exists_fin_sum_eq_sum_mul 𝕜 b
   have := htest k l x y fun f ↦ by
     have h₁ : ∑ m, ‖f (y m)‖ ^ 2 = a.sum fun z r ↦ (r : ℝ) * ‖f z‖ ^ 2 :=
-      hy (fun z ↦ ‖f z‖ ^ 2) (norm_map_ofReal_smul_sq f)
+      hy (fun z ↦ ‖f z‖ ^ 2) (TauCeti.norm_map_ofReal_smul_sq f)
     have h₂ : ∑ m, ‖f (x m)‖ ^ 2 = b.sum fun z r ↦ (r : ℝ) * ‖f z‖ ^ 2 :=
-      hx (fun z ↦ ‖f z‖ ^ 2) (norm_map_ofReal_smul_sq f)
+      hx (fun z ↦ ‖f z‖ ^ 2) (TauCeti.norm_map_ofReal_smul_sq f)
     rw [h₁, h₂, hab f]
   have h₁ : ∑ m, ‖T (y m)‖ ^ 2 = a.sum fun z r ↦ (r : ℝ) * ‖T z‖ ^ 2 :=
-    hy (fun z ↦ ‖T z‖ ^ 2) (norm_map_ofReal_smul_sq T)
+    hy (fun z ↦ ‖T z‖ ^ 2) (TauCeti.norm_map_ofReal_smul_sq T)
   have h₂ : ∑ m, ‖x m‖ ^ 2 = b.sum fun z r ↦ (r : ℝ) * ‖z‖ ^ 2 :=
-    hx (fun z ↦ ‖z‖ ^ 2) (norm_map_ofReal_smul_sq (ContinuousLinearMap.id 𝕜 X))
+    hx (fun z ↦ ‖z‖ ^ 2) (TauCeti.norm_map_ofReal_smul_sq (ContinuousLinearMap.id 𝕜 X))
   rw [h₁, h₂] at this
   refine this.trans_eq ?_
   rw [Finsupp.mul_sum]
@@ -249,7 +239,7 @@ private lemma factorsThroughHilbert_of_isSymm [CompleteSpace Y] (T : X →L[𝕜
     exact LinearMap.extendOfNorm_eq hdense ⟨1, hbound⟩ x
   · have hS : ‖S‖ ≤ 1 := LinearMap.opNorm_extendOfNorm_le hdense zero_le_one hbound
     have hR : ‖R‖ ≤ C := LinearMap.mkContinuous_norm_le _ C.coe_nonneg _
-    exact enorm_mul_enorm_le_coe_iff.2 <| by
+    exact TauCeti.enorm_mul_enorm_le_coe_iff.2 <| by
       simpa using mul_le_mul hS hR (norm_nonneg _) zero_le_one
 
 /-- **Hilbert factorization by a quadratic test.** A bounded operator into a Banach space factors

@@ -22,6 +22,8 @@ of several such functions into inequalities between sums along finite families.
 
 * `Finsupp.exists_fin_sum_eq_sum_mul`: a nonnegative combination of the values of any function
   quadratic under real scalars is its sum along one finite family.
+* `TauCeti.norm_map_ofReal_smul_sq`: the squared norm `z ↦ ‖g z‖ ^ 2` of a scalar-equivariant
+  map is such a function.
 -/
 
 public section
@@ -44,3 +46,14 @@ theorem exists_fin_sum_eq_sum_mul (𝕜 : Type*) {X : Type*} [RCLike 𝕜] [SMul
   exact e.sum_comp fun z : a.support ↦ (a z : ℝ) * N z
 
 end Finsupp
+
+namespace TauCeti
+
+/-- The squared norm of a scalar-equivariant map is quadratic under real scalars: this is the side
+condition of `Finsupp.exists_fin_sum_eq_sum_mul` for `N z = ‖g z‖ ^ 2`. -/
+theorem norm_map_ofReal_smul_sq {𝕜 X Z F : Type*} [RCLike 𝕜] [SMul 𝕜 X] [Norm Z] [SMul 𝕜 Z]
+    [NormSMulClass 𝕜 Z] [FunLike F X Z] [MulActionHomClass F 𝕜 X Z] (g : F) (t : ℝ) (z : X) :
+    ‖g ((t : 𝕜) • z)‖ ^ 2 = t ^ 2 * ‖g z‖ ^ 2 := by
+  rw [map_smul, norm_smul, RCLike.norm_ofReal, mul_pow, sq_abs]
+
+end TauCeti
