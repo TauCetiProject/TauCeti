@@ -20,8 +20,8 @@ For a nontrivial measure `μ` on the unit circle, every zero of the monic orthog
 
 ## Main statements
 
-* `TauCeti.norm_lt_one_of_isRoot_monicOP`: for a nontrivial measure `μ` on the circle, every zero
-  of `monicOP μ n` lies in the open unit disc.
+* `MeasureTheory.Measure.norm_lt_one_of_isRoot_monicOP`: for a nontrivial measure `μ` on the
+  circle, every zero of `monicOP μ n` lies in the open unit disc.
 
 ## References
 
@@ -43,8 +43,8 @@ namespace TauCeti
 /-- **Zeros in the disc** (Simon, Theorem 4.1; Golinskii, p. 200): for a nontrivial measure `μ`
 on the unit circle, every zero of the monic orthogonal polynomial `monicOP μ n` lies in the open
 unit disc. -/
-theorem norm_lt_one_of_isRoot_monicOP (μ : Measure Circle) (hμ : IsNontrivial μ) {n : ℕ}
-    {z : ℂ} (hz : (monicOP μ n).IsRoot z) : ‖z‖ < 1 := by
+theorem _root_.MeasureTheory.Measure.norm_lt_one_of_isRoot_monicOP (μ : Measure Circle)
+    (hμ : IsNontrivial μ) {n : ℕ} {z : ℂ} (hz : (monicOP μ n).IsRoot z) : ‖z‖ < 1 := by
   by_cases hfin : IsFiniteMeasure μ
   swap
   · -- For a measure of infinite mass `monicOP μ n = Xⁿ`, whose only root is `0`.
@@ -60,10 +60,14 @@ theorem norm_lt_one_of_isRoot_monicOP (μ : Measure Circle) (hμ : IsNontrivial 
   have horth : polyInner μ P Φ = 0 := polyInner_monicOP_eq_zero_of_degree_lt hP
   have horth' : polyInner μ Φ P = 0 := by rw [← polyInner_conj_symm, horth, map_zero]
   have hXP : X * P = Φ + C z * P := by rw [← hΦ]; ring
-  have key := polyInner_X_mul_X_mul μ P P
-  rw [hXP, polyInner_add_left, polyInner_add_right, polyInner_add_right, polyInner_C_mul_left,
-    polyInner_C_mul_left, polyInner_C_mul_right, polyInner_C_mul_right, horth, horth',
-    mul_zero, mul_zero, add_zero, zero_add, ← mul_assoc, Complex.conj_mul'] at key
+  -- `‖X P‖² = ‖Φ + z P‖² = ‖Φ‖² + |z|² ‖P‖²`: the cross terms vanish by orthogonality.
+  have hexp : polyInner μ (X * P) (X * P) =
+      polyInner μ Φ Φ + (‖z‖ : ℂ) ^ 2 * polyInner μ P P := by
+    simp only [hXP, polyInner_add_left, polyInner_add_right, polyInner_C_mul_left,
+      polyInner_C_mul_right, horth, horth', mul_zero, add_zero, zero_add]
+    rw [← Complex.conj_mul']
+    ring
+  have key := hexp.symm.trans (polyInner_X_mul_X_mul μ P P)
   -- Taking real parts: `‖P‖² = ‖Φ‖² + |z|² ‖P‖²` with `‖Φ‖² > 0`.
   have hre := congrArg Complex.re key
   rw [Complex.add_re, ← Complex.ofReal_pow, Complex.re_ofReal_mul] at hre
