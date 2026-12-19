@@ -541,7 +541,7 @@ theorem _root_.TopRep.explicitH1AddEquivContinuousCohomologyOfDiscrete_map
       TauCeti.ContinuousCohomology.map_π_apply, ofDiscreteModuleRestrictScalarsIntEquiv_π,
       ofDiscreteModuleRestrictScalarsIntEquiv_π]
     -- Applied as a term: the cocycle sits in `restrictScalarsInt.obj (cocycles X 1)`, which `rw`
-    -- does not identify with the source `cocycles X 1` of `map φ F 1`.
+    -- does not identify with the source `cocycles X 1` of `resMap φ F 1`.
     refine (TauCeti.ContinuousCohomology.map_π_apply φ F 1 _).trans ?_
     congr 1
     apply (TopRep.homogeneousCochains Y).iCycles_injective 1
@@ -608,7 +608,7 @@ theorem _root_.TopRep.explicitH2AddEquivContinuousCohomologyOfDiscrete_map
       TauCeti.ContinuousCohomology.map_π_apply, ofDiscreteModuleRestrictScalarsIntEquiv_π,
       ofDiscreteModuleRestrictScalarsIntEquiv_π]
     -- Applied as a term: the cocycle sits in `restrictScalarsInt.obj (cocycles X 2)`, which `rw`
-    -- does not identify with the source `cocycles X 2` of `map φ F 2`.
+    -- does not identify with the source `cocycles X 2` of `resMap φ F 2`.
     refine (TauCeti.ContinuousCohomology.map_π_apply φ F 2 _).trans ?_
     congr 1
     apply (TopRep.homogeneousCochains Y).iCycles_injective 2

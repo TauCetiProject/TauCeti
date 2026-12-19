@@ -67,8 +67,9 @@ variable {R : Type u} {G H : Type v} [Ring R] [TopologicalSpace R]
   [Group H] [TopologicalSpace H] [IsTopologicalGroup H]
   {X : TopRep R G} {Y : TopRep R H}
 
+/-- Mathlib's coefficient map on the coinduced resolutions sends the zero morphism to zero. -/
 @[simp]
-private theorem resolutionMap_zero_coeff {Y' : TopRep R H} (i : ℕ) :
+theorem resolutionMap_zero_coeff {Y' : TopRep R H} (i : ℕ) :
     resolutionMap (0 : Y' ⟶ Y) i = 0 := by
   induction i with
   | zero => rfl
@@ -77,8 +78,9 @@ private theorem resolutionMap_zero_coeff {Y' : TopRep R H} (i : ℕ) :
     ext F x
     rfl
 
+/-- Mathlib's coefficient map on the coinduced resolutions is additive. -/
 @[simp]
-private theorem resolutionMap_add {Y' : TopRep R H} (f g : Y' ⟶ Y) (i : ℕ) :
+theorem resolutionMap_add {Y' : TopRep R H} (f g : Y' ⟶ Y) (i : ℕ) :
     resolutionMap (f + g) i = resolutionMap f i + resolutionMap g i := by
   induction i with
   | zero => rfl
@@ -151,8 +153,9 @@ section Linear
 variable {R : Type u} [CommRing R] [TopologicalSpace R]
   {X : TopRep R G} {Y : TopRep R H}
 
+/-- Mathlib's coefficient map on the coinduced resolutions commutes with scalar multiplication. -/
 @[simp]
-private theorem resolutionMap_smul {Y' : TopRep R H} (r : R) (f : Y' ⟶ Y) (i : ℕ) :
+theorem resolutionMap_smul {Y' : TopRep R H} (r : R) (f : Y' ⟶ Y) (i : ℕ) :
     resolutionMap (r • f) i = r • resolutionMap f i := by
   induction i with
   | zero => rfl

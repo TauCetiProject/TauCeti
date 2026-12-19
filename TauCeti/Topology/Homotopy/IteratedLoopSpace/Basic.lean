@@ -55,8 +55,9 @@ namespace BasedTopologicalSpace
 theorem iteratedLoopSpace_zero (X : BasedTopologicalSpace.{u}) : X.iteratedLoopSpace 0 = X :=
   rfl
 
-/-- The `(k + 1)`-fold iterated loop space is the `k`-fold iterated loop space of the loop space,
-the form in which the iterate unfolds. -/
+/-- The `(k + 1)`-fold iterated loop space is the `k`-fold iterated loop space of the loop space:
+the defining recursion of `iteratedLoopSpace`. For the iterate form see
+`iteratedLoopSpace_eq_iterate` and `iteratedLoopSpace_succ'`. -/
 @[simp]
 theorem iteratedLoopSpace_succ (X : BasedTopologicalSpace.{u}) (k : ℕ) :
     X.iteratedLoopSpace (k + 1) = X.loopSpace.iteratedLoopSpace k :=

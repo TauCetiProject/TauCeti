@@ -101,6 +101,8 @@ theorem leftDualIterate_refl (X : Arrow) (k : ℕ) :
   | zero => rfl
   | succ k ih =>
     rw [leftDualIterate_succ, ih, leftDual_refl]
+    -- `Arrow.leftDual^[k + 1] X` is `Arrow.leftDual (Arrow.leftDual^[k] X)` by definition of
+    -- `Nat.iterate`, so the two sides have the same type and agree by definition.
     rfl
 
 @[simp]
@@ -110,6 +112,8 @@ theorem leftDualIterate_trans (e : X.Iso Y) (f : Y.Iso Z) (k : ℕ) :
   | zero => rfl
   | succ k ih =>
     rw [leftDualIterate_succ, ih, leftDual_trans]
+    -- `Arrow.leftDual^[k + 1] X` is `Arrow.leftDual (Arrow.leftDual^[k] X)` by definition of
+    -- `Nat.iterate`, so the two sides have the same type and agree by definition.
     rfl
 
 @[simp]
@@ -119,6 +123,8 @@ theorem leftDualIterate_symm (e : X.Iso Y) (k : ℕ) :
   | zero => rfl
   | succ k ih =>
     rw [leftDualIterate_succ, ih, leftDual_symm]
+    -- `Arrow.leftDual^[k + 1] X` is `Arrow.leftDual (Arrow.leftDual^[k] X)` by definition of
+    -- `Nat.iterate`, so the two sides have the same type and agree by definition.
     rfl
 
 /-- Transport a semilinear isomorphism through repeated right dualization. -/
@@ -141,6 +147,8 @@ theorem rightDualIterate_refl (X : Arrow) (k : ℕ) :
   | zero => rfl
   | succ k ih =>
     rw [rightDualIterate_succ, ih, rightDual_refl]
+    -- `Arrow.rightDual^[k + 1] X` is `Arrow.rightDual (Arrow.rightDual^[k] X)` by definition of
+    -- `Nat.iterate`, so the two sides have the same type and agree by definition.
     rfl
 
 @[simp]
@@ -150,6 +158,8 @@ theorem rightDualIterate_trans (e : X.Iso Y) (f : Y.Iso Z) (k : ℕ) :
   | zero => rfl
   | succ k ih =>
     rw [rightDualIterate_succ, ih, rightDual_trans]
+    -- `Arrow.rightDual^[k + 1] X` is `Arrow.rightDual (Arrow.rightDual^[k] X)` by definition of
+    -- `Nat.iterate`, so the two sides have the same type and agree by definition.
     rfl
 
 @[simp]
@@ -159,6 +169,8 @@ theorem rightDualIterate_symm (e : X.Iso Y) (k : ℕ) :
   | zero => rfl
   | succ k ih =>
     rw [rightDualIterate_succ, ih, rightDual_symm]
+    -- `Arrow.rightDual^[k + 1] X` is `Arrow.rightDual (Arrow.rightDual^[k] X)` by definition of
+    -- `Nat.iterate`, so the two sides have the same type and agree by definition.
     rfl
 
 /-- Finite dualization is invariant under semilinear isomorphisms. -/

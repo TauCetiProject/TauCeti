@@ -556,7 +556,7 @@ theorem coe_positiveCone (B : NonUnitalStarSubalgebra ℂ A) [IsClosed (B : Set 
     (B.positiveCone : Set A) = (B : Set A) ∩ Set.Ici 0 :=
   (rfl)
 
-theorem positiveCone_le_positive (B : NonUnitalStarSubalgebra ℂ A) [IsClosed (B : Set A)] :
+theorem positiveCone_le_nonneg (B : NonUnitalStarSubalgebra ℂ A) [IsClosed (B : Set A)] :
     B.positiveCone ≤ ProperCone.nonneg ℝ A :=
   fun _ hx => hx.2
 
@@ -749,7 +749,7 @@ noncomputable def hereditarySubalgebraOrderIsoProperCone :
       {P : ProperCone ℝ A // P ≤ ProperCone.nonneg ℝ A ∧ IsHereditary P} :=
   OrderIso.ofHomInv
     { toFun := fun B => ⟨@NonUnitalStarSubalgebra.positiveCone A _ _ _ B.val B.property.1,
-        @NonUnitalStarSubalgebra.positiveCone_le_positive A _ _ _ B.val B.property.1,
+        @NonUnitalStarSubalgebra.positiveCone_le_nonneg A _ _ _ B.val B.property.1,
         @NonUnitalStarSubalgebra.isHereditary_positiveCone A _ _ _ B.val B.property.1 B.property.2⟩
       monotone' := fun B₁ B₂ h => by
         have := B₁.property.1

@@ -239,7 +239,7 @@ private theorem coindShapiroInvComponent_apply_val (n : ℕ)
     ((coindShapiroInvComponent φ w hw X n) G).val = coindInvMapV φ w hw X n G :=
   rfl
 
-/-- The homotopy inverse to the Shapiro cochain map `cochainsMap φ (TopRep.coindEvalOne φ X)`,
+/-- The homotopy inverse to the Shapiro cochain map `cochainsResMap φ (TopRep.coindEvalOne φ X)`,
 constructed from a continuous `J`-equivariant map `w : C(H, J)` with `w (φ j * h) = j * w h`. -/
 noncomputable def coindShapiroInvCochainMap :
     homogeneousCochains X ⟶ homogeneousCochains (TopRep.coind φ X) where
@@ -268,7 +268,7 @@ theorem resolutionEval_coindShapiroInvCochainMap_apply_val (n : ℕ)
   resolutionEval_coindInvMapV_apply_val φ w hw X n G a x
 
 omit [LocallyCompactSpace J] in
-/-- Evaluating the Shapiro cochain map `cochainsMap φ (TopRep.coindEvalOne φ X)` at a tuple `j`
+/-- Evaluating the Shapiro cochain map `cochainsResMap φ (TopRep.coindEvalOne φ X)` at a tuple `j`
 recovers `F` at `φ ∘ j`, evaluated at `1`. -/
 theorem resolutionEval_cochainsMap_coindEvalOne_apply (n : ℕ)
     (F : (homogeneousCochains (TopRep.coind φ X)).X n) (j : Fin (n + 1) → J) :
@@ -560,7 +560,7 @@ theorem coindShapiroHomotopyEquivOfEquivariantMap_inv [LocallyCompactSpace J] (h
   (rfl)
 
 include w hw in
-/-- The Shapiro cochain map `cochainsMap φ (TopRep.coindEvalOne φ X)` is a quasi-isomorphism when
+/-- The Shapiro cochain map `cochainsResMap φ (TopRep.coindEvalOne φ X)` is a quasi-isomorphism when
 `φ` admits a continuous `J`-equivariant map `w : C(H, J)`. -/
 theorem quasiIso_cochainsMap_coindEvalOne_of_equivariant_map :
     QuasiIso (_root_.ContinuousCohomology.cochainsResMap φ (TopRep.coindEvalOne φ X)) :=
@@ -608,7 +608,7 @@ variable {k : Type u} {H : Type v} [Ring k] [TopologicalSpace k]
 
 /-- **Shapiro's lemma on homogeneous cochain complexes**: for a subgroup `J ≤ H` of a locally
 compact group `H` such that `H → H ⧸ J` admits a continuous section, the Shapiro cochain map
-`cochainsMap (subgroupSubtype J) (TopRep.coindEvalOne (subgroupSubtype J) X)` is a
+`cochainsResMap (subgroupSubtype J) (TopRep.coindEvalOne (subgroupSubtype J) X)` is a
 quasi-isomorphism. -/
 theorem quasiIso_cochainsMap_coindEvalOne
     (s : H ⧸ J → H) (hs : Continuous s)

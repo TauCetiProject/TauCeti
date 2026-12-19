@@ -31,6 +31,20 @@ open CategoryTheory Limits
 
 universe v u
 
+namespace HomologicalComplex
+
+variable {C : Type u} [Category.{v} C] [HasZeroMorphisms C] {ι : Type*} {c : ComplexShape ι}
+
+/-- A component of a morphism of homological complexes, conjugated by `eqToHom`s, can be moved
+along an equality of degrees `a = b`. -/
+theorem eqToHom_comp_f_comp_eqToHom {K L : HomologicalComplex C c} (g : K ⟶ L) {a b : ι}
+    (h : a = b) {A B : C} (p : A = K.X a) (q : L.X a = B) :
+    eqToHom p ≫ g.f a ≫ eqToHom q =
+      eqToHom (p.trans (congrArg K.X h)) ≫ g.f b ≫ eqToHom ((congrArg L.X h).symm.trans q) := by
+  subst h; rfl
+
+end HomologicalComplex
+
 namespace ChainComplex
 
 variable {C : Type u} [Category.{v} C]
@@ -66,14 +80,6 @@ theorem truncateIterateMapIso_succ (m : ℕ) :
     truncateIterateMapIso e (m + 1) = truncate.mapIso (truncateIterateMapIso e m) := by
   rw [truncateIterateMapIso]
 
-/-- Moving a conjugation by `eqToHom`s of a component of a chain map along an equality of
-degrees `a = b`. -/
-private theorem eqToHom_comp_f_comp_eqToHom {K' L' : ChainComplex C ℕ} (g : K' ⟶ L') {a b : ℕ}
-    (h : a = b) {A B : C} (p : A = K'.X a) (q : L'.X a = B) :
-    eqToHom p ≫ g.f a ≫ eqToHom q =
-      eqToHom (p.trans (congrArg K'.X h)) ≫ g.f b ≫ eqToHom ((congrArg L'.X h).symm.trans q) := by
-  subst h; rfl
-
 /-- The component in degree `k` of `ChainComplex.truncateIterateMapIso e m` is the component of
 `e` in degree `k + m`. -/
 theorem truncateIterateMapIso_hom_f (m k : ℕ) :
@@ -90,7 +96,7 @@ theorem truncateIterateMapIso_hom_f (m k : ℕ) :
     -- both sides are the component of `e.hom` in degree `k + 1 + m = k + (m + 1)`, conjugated by
     -- `eqToHom`s
     rw [truncateIterateMapIso_succ]
-    exact (ih (k + 1)).trans (eqToHom_comp_f_comp_eqToHom e.hom (by omega) _ _)
+    exact (ih (k + 1)).trans (HomologicalComplex.eqToHom_comp_f_comp_eqToHom e.hom (by omega) _ _)
 
 /-- The component in degree `k` of the inverse of `ChainComplex.truncateIterateMapIso e m` is
 the component of the inverse of `e` in degree `k + m`. -/
@@ -108,7 +114,7 @@ theorem truncateIterateMapIso_inv_f (m k : ℕ) :
     -- both sides are the component of `e.inv` in degree `k + 1 + m = k + (m + 1)`, conjugated by
     -- `eqToHom`s
     rw [truncateIterateMapIso_succ]
-    exact (ih (k + 1)).trans (eqToHom_comp_f_comp_eqToHom e.inv (by omega) _ _)
+    exact (ih (k + 1)).trans (HomologicalComplex.eqToHom_comp_f_comp_eqToHom e.inv (by omega) _ _)
 
 end Truncate
 

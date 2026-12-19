@@ -284,6 +284,8 @@ theorem coindIdEquiv_toContIntertwiningMap (π : ContRepresentation R J V)
     (hπ : Continuous fun p : J × V ↦ π p.1 p.2) :
     (coindIdEquiv π hπ).toContIntertwiningMap =
       coindEvalOne (ContinuousMonoidHom.id J) π := by
+  -- `coindIdEquiv` is built from `(coindEvalOne _ π).toContinuousLinearMap`, so both sides send
+  -- `f` to `f.val 1` by definition.
   ext f
   rfl
 

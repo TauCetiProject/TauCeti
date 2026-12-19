@@ -19,7 +19,7 @@ the maps `ContinuousCohomology.resMap φ f` of the three compatible pairs multip
 products of `TauCeti.TopPairing.cup`:
 
 ```text
-map φ fZ (a ⌣ b) = map φ fX a ⌣ map φ fY b.
+resMap φ fZ (a ⌣ b) = resMap φ fX a ⌣ resMap φ fY b.
 ```
 
 The identity is available at every level of the construction, not only on cohomology classes:
@@ -149,7 +149,7 @@ theorem cupCocycles_cocyclesMap (m n : ℕ) (a : cocycles X m) (b : cocycles Y n
 /-- **Naturality of the cup product in compatible pairs** (NSW (1.4.2)): for a continuous
 homomorphism `φ : H →ₜ* G` and morphisms `fX`, `fY`, `fZ` of the coefficients intertwining the
 pairings `P` and `P'`, the induced maps on continuous cohomology satisfy
-`map φ fZ (a ⌣ b) = map φ fX a ⌣ map φ fY b`. -/
+`resMap φ fZ (a ⌣ b) = resMap φ fX a ⌣ resMap φ fY b`. -/
 theorem cup_map (m n : ℕ) (a : continuousCohomology m X) (b : continuousCohomology n Y) :
     _root_.ContinuousCohomology.resMap φ fZ (m + n) (P.cup m n a b) =
       P'.cup m n (_root_.ContinuousCohomology.resMap φ fX m a)

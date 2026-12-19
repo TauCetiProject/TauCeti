@@ -35,7 +35,7 @@ theorem isHereditary_bot [T1Space E] : IsHereditary (⊥ : ProperCone R E) := by
 
 /-- The nonnegative cone `ProperCone.nonneg R E` is hereditary. -/
 @[simp]
-theorem isHereditary_positive [IsOrderedAddMonoid E] [PosSMulMono R E] [OrderClosedTopology E] :
+theorem isHereditary_nonneg [IsOrderedAddMonoid E] [PosSMulMono R E] [OrderClosedTopology E] :
     IsHereditary (ProperCone.nonneg R E) :=
   isHereditary_def.mpr fun _ _ ha _ _ => ha
 

@@ -151,14 +151,8 @@ theorem resolutionResMap_id_eq {X' Y' : TopRep.{max v w} R G} (a : X' ⟶ Y') (n
 /-- At the identity of `G` and of the coefficients, the map of a compatible pair on the coinduced
 resolutions is the identity. -/
 theorem resolutionResMap_id {X' : TopRep.{max v w} R G} (n : ℕ) :
-    resolutionResMap (ContinuousMonoidHom.id G) (𝟙 X') n = 𝟙 (resolutionX X' n) := by
-  induction n with
-  | zero => rfl
-  | succ n ih =>
-    refine (resolutionResMap_succ (ContinuousMonoidHom.id G) (𝟙 X') n).trans ?_
-    rw [ih]
-    ext
-    rfl
+    resolutionResMap (ContinuousMonoidHom.id G) (𝟙 X') n = 𝟙 (resolutionX X' n) :=
+  (resolutionResMap_id_eq (𝟙 X') n).trans (_root_.ContinuousCohomology.resolutionMap_id n)
 
 /-- The maps of compatible pairs on the coinduced resolutions compose. -/
 theorem resolutionResMap_comp {K : Type v} [Group K] [TopologicalSpace K] [IsTopologicalGroup K]
@@ -167,10 +161,15 @@ theorem resolutionResMap_comp {K : Type v} [Group K] [TopologicalSpace K] [IsTop
     resolutionResMap (φ.comp ψ) ((TopRep.resFunctor (ψ : K →* H)).map f ≫ g) n =
       (TopRep.resFunctor (ψ : K →* H)).map (resolutionResMap φ f n) ≫
         resolutionResMap ψ g n := by
+  -- Mathlib's `resolutionXRes_comp` and `resolutionXRes_naturality` live over `res (φ.comp ψ) X`
+  -- and `res ψ (res φ X)`, which agree only definitionally, so `rw` cannot chain them here.
+  -- Instead induct, as Mathlib does for `resolutionXRes_comp`.
   induction n with
   | zero => rfl
   | succ n ih =>
     rw [resolutionResMap_succ, resolutionResMap_succ, resolutionResMap_succ, ih]
+    -- Both sides are `F ↦ g ∘ (f ∘ F ∘ φ) ∘ ψ` one degree down: `coind₁ResMap` composes by
+    -- definition.
     ext
     rfl
 
@@ -244,6 +243,9 @@ theorem mapHomologicalComplex_map_shiftedResolutionMap (f : X ⟶ Y) :
     ((invariantsFunctor R G).mapHomologicalComplex _).map (shiftedResolutionMap f) =
       cochainsResMap (ContinuousMonoidHom.id G) f := by
   rw [cochainsResMap_id_eq]
+  -- In each degree both sides are the map on invariants induced by
+  -- `_root_.ContinuousCohomology.resolutionMap f (n + 1)`: `homogeneousCochainsFunctor` is by
+  -- definition `resolution'Functor` followed by taking invariants degreewise.
   rfl
 
 end ResolutionMaps
@@ -332,8 +334,8 @@ theorem cochainsMap_id_apply_of_comp_eq {X Y Z : TopRep.{v} k G} (a : X ⟶ Y)
         ((cochainsResMap (ContinuousMonoidHom.id G) a).f n x) =
       (cochainsResMap (ContinuousMonoidHom.id G) e).f n x := by
   subst h
-  rw [cochainsResMap_id_eq, cochainsResMap_id_eq, cochainsResMap_id_eq, Functor.map_comp]
-  rfl
+  rw [cochainsResMap_id_eq, cochainsResMap_id_eq, cochainsResMap_id_eq, Functor.map_comp,
+    HomologicalComplex.comp_f, ConcreteCategory.comp_apply]
 
 end Composition
 
@@ -386,6 +388,8 @@ theorem homologyMap_shiftedResolutionMap {X Y : TopRep.{max v w} R G} (f : X ⟶
         (((TopRep.invariantsFunctor R G).mapHomologicalComplex _).map
           (shiftedResolutionMap f)) n = coeffMap f n := by
   rw [mapHomologicalComplex_map_shiftedResolutionMap, coeffMap_def]
+  -- `resMap φ f n` is by definition `homologyMap (cochainsResMap φ f) n` (Mathlib's `resMap_eq`,
+  -- which `rw` cannot apply here: the source `res (.id G) X` is `X` only definitionally).
   rfl
 
 /-- Coefficient maps preserve identities. -/
@@ -402,7 +406,8 @@ theorem coeffMap_comp {X Y Z : TopRep R G} (f : X ⟶ Y) (g : Y ⟶ Z) (n : ℕ)
 
 /-- **Naturality of compatible-pair maps in the coefficients**: for compatible pairs `(φ, f)` and
 `(φ, f')` and coefficient morphisms `a`, `b` forming a commutative square
-`res φ a ≫ f' = f ≫ b`, the induced maps satisfy `map φ f ≫ coeffMap b = coeffMap a ≫ map φ f'`. -/
+`res φ a ≫ f' = f ≫ b`, the induced maps satisfy
+`resMap φ f ≫ coeffMap b = coeffMap a ≫ resMap φ f'`. -/
 @[reassoc]
 theorem map_comp_coeffMap {H : Type v} [Group H] [TopologicalSpace H] [IsTopologicalGroup H]
     {X X' : TopRep R G} {Y Y' : TopRep R H} (φ : H →ₜ* G) (f : TopRep.res (φ : H →* G) X ⟶ Y)
