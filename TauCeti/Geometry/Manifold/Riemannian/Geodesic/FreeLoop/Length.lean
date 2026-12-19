@@ -102,15 +102,9 @@ theorem freeLoopLength_eq_pathELength_of_contMDiff {γ : C(Circle, M)}
 representative is finite. -/
 theorem freeLoopLength_lt_top_of_contMDiff {γ : C(Circle, M)}
     (hγ : ContMDiff 𝓘(ℝ) I 1 (γ ∘ Circle.exp)) : freeLoopLength γ < ⊤ := by
-  rw [freeLoopLength_eq_pathELength_of_contMDiff (I := I) hγ]
-  have hfin : Manifold.pathELength I (γ ∘ Circle.exp) 0 (2 * Real.pi) =
-      ENNReal.ofReal
-        (∫ t in (0 : ℝ)..(2 * Real.pi),
-          ‖TauCeti.Manifold.curveVelocityWithin I (γ ∘ Circle.exp)
-            (Icc 0 (2 * Real.pi)) t‖) :=
+  rw [freeLoopLength_eq_pathELength_of_contMDiff (I := I) hγ,
     ((hγ.contMDiffOn).mono (subset_univ _)).pathELength_eq_ofReal_integral_norm_curveVelocityWithin
-      subset_rfl
-  rw [hfin]
+      subset_rfl]
   exact ENNReal.ofReal_lt_top
 
 end TauCeti.Manifold
