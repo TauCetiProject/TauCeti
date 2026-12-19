@@ -169,7 +169,8 @@ private theorem comp_integral_chartSobolevExpansionResolventParametrix
           (fun x ↦ ψ₁ i x • ContinuousLinearMap.id ℂ ℂ) ((ψ₁ i).contDiff.smul contDiff_const))).comp
             (expansionRightNormalizedResolventParametrix (p i) (hp i) (b i) N)).eval
               (-(t : ℂ)⁻¹)))
-        (fun i ↦ hasCompactSpatialSupport_inclusion_eval_ofSpatial_comp (by norm_num) (ψ₁ i) _ _)
+        (fun i ↦ hasCompactSpatialSupport_inclusion_eval_ofSpatial_comp (by norm_num)
+          (ψ₁ i).contDiff (ψ₁ i).hasCompactSupport _ _)
           0 ∘L
         ((chartSobolevSpaceZeroEquivLp μ he φ hμ hφ).symm : Lp ℂ 2 μ →L[ℂ] _)) := by
   -- The embedding commutes with the integral, which converges in operator norm.
@@ -183,7 +184,8 @@ private theorem comp_integral_chartSobolevExpansionResolventParametrix
   have hG := chartSobolevInclusion_comp_chartSobolevExpansionResolventParametrix_neg he hp b hφ
     (θ := θ) (ψ₁ := ψ₁) hd N
       (neg_ofReal_ne_zero_and_inv_mem (R := fun i ↦ (R i : Set ℂ)) hRneg ht).2
-      fun i ↦ hasCompactSpatialSupport_inclusion_eval_ofSpatial_comp (by norm_num) (ψ₁ i) _ _
+      fun i ↦ hasCompactSpatialSupport_inclusion_eval_ofSpatial_comp (by norm_num)
+        (ψ₁ i).contDiff (ψ₁ i).hasCompactSupport _ _
   refine ContinuousLinearMap.ext fun f ↦ ?_
   have hGf := congrArg (fun L ↦ L ((chartSobolevSpaceZeroEquivLp μ he φ hμ hφ).symm f)) hG
   simp only [ContinuousLinearMap.comp_apply, smul_apply] at hGf
