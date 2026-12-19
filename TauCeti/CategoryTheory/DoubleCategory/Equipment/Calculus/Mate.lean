@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Adjunction.Mates
-public import TauCeti.CategoryTheory.DoubleCategory.Equipment.Calculus.BeckChevalley
+public import TauCeti.CategoryTheory.DoubleCategory.Equipment.Calculus.BeckChevalley.Basic
 public import TauCeti.CategoryTheory.DoubleCategory.Equipment.Calculus.Functor
 
 /-!
