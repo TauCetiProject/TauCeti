@@ -248,12 +248,8 @@ private theorem memLp_correctionCoeff
     by_cases hzK : z ∈ K
     · rw [indicator_of_mem hzK]
     · rw [indicator_of_notMem hzK, h0 z ⟨hz, hzK⟩]
-  refine (memLp_top_of_bound ((aestronglyMeasurable_indicator_iff hK.measurableSet).2
-    (hE.aestronglyMeasurable hK.measurableSet)) (max C 0) (ae_of_all _ fun z ↦ ?_)).ae_eq hEK.symm
-  by_cases hzK : z ∈ K
-  · rw [indicator_of_mem hzK]
-    exact (hC z hzK).trans (le_max_left _ _)
-  · simp [indicator_of_notMem hzK]
+  exact (memLp_indicator_of_continuousOn_of_norm_le hK.measurableSet hK.measure_lt_top.ne hE
+    hC).ae_eq hEK.symm
 
 /-- **The corrected coefficient field is essentially bounded.** -/
 private theorem memLp_floerConformalJetCoeff_corrected
