@@ -28,6 +28,9 @@ basis (`TauCeti.UqSl2.fundamentalRep_one_eq_toMatrixAlgEquiv_basis`), and for re
 representation are the values of the Hopf pairing of `U_q(sl₂)` with the quantum coordinate algebra
 `O_q(SL₂)` on its fundamental matrix, see `TauCeti.QuantumGroups.OqSL2.Pairing`.
 
+At `β = 1`, coordinates in `LadderModule.basis q 1 1` give a `UqSl2 q`-linear equivalence from
+`LadderModule q 1 1` to `Fin 2 → ℂ`, with the action through `fundamentalRep q hq 1`.
+
 The antipode acts on the fundamental representation by the quantum adjugate,
 `ρ(S x) = [[ρ(x)₁₁, -q⁻¹ ρ(x)₀₁], [-q ρ(x)₁₀, ρ(x)₀₀]]`
 (`TauCeti.UqSl2.fundamentalRep_antipode`), matching the antipode of `O_q(SL₂)` on its
@@ -37,6 +40,8 @@ generators.
 
 * `TauCeti.UqSl2.fundamentalRep`: the fundamental representation as an algebra map to `2 × 2`
   matrices.
+* `TauCeti.UqSl2.fundamentalLadderEquiv`: the `UqSl2 q`-linear equivalence from the positive
+  ladder module at `β = 1` to its two coordinates.
 
 ## Main results
 
@@ -50,6 +55,8 @@ generators.
   unitary normalization.
 * `TauCeti.UqSl2.fundamentalRep_antipode`: the antipode acts by the quantum adjugate.
 * `TauCeti.UqSl2.fundamentalRep_surjective`: the image is the full `2 × 2` matrix algebra.
+* `TauCeti.UqSl2.LadderModule.basis_equivFun_smul_one`: ladder coordinates intertwine the action
+  with `fundamentalRep q hq 1`.
 
 ## References
 
@@ -220,7 +227,8 @@ theorem LadderModule.basis_equivFun_smul_one (q : ℂ) (hq : q - q⁻¹ ≠ 0) :
     (LinearMap.toMatrix_mulVec_repr (LadderModule.basis q 1 1)
       (LadderModule.basis q 1 1) (LadderModule.rep q 1 1 x) v).symm
 
-/-- The native positive ladder module L₁⁺ is equivalent to the fundamental column module. -/
+/-- The `UqSl2 q`-linear equivalence from `LadderModule q 1 1` to `Fin 2 → ℂ`, with the action
+through `fundamentalRep q hq 1`, given by coordinates in `LadderModule.basis q 1 1`. -/
 def fundamentalLadderEquiv (q : ℂ) (hq : q - q⁻¹ ≠ 0) :
     letI : Fact (q ≠ 0) := ⟨ne_zero_of_sub_inv_ne_zero hq⟩
     letI : Module (UqSl2 q) (Fin 2 → ℂ) :=
