@@ -8,7 +8,7 @@ module
 public import Mathlib.LinearAlgebra.GeneralLinearGroup.Basic
 public import TauCeti.Analysis.Complex.UpperHalfPlane.Manifold
 public import TauCeti.NumberTheory.ModularForms.Cusps.Basic
-public import TauCeti.NumberTheory.ModularForms.WeakForm
+public import TauCeti.NumberTheory.ModularForms.WeakForm.Basic
 public import TauCeti.NumberTheory.ModularForms.QExpansion.Laurent
 
 /-!
@@ -219,7 +219,7 @@ theorem IsCovariant.coordinate_slash_eq {ι : Type*} (b : Module.Basis ι ℂ V)
   change b.repr (F (γ • τ)) i * _ = b.repr (F τ) i
   rw [hF γ τ]
   have hργ : ρ γ = 1 := hγ
-  simp only [hργ, map_smul, Finsupp.smul_apply, smul_eq_mul, zpow_neg]
+  simp only [hργ, map_smul, smul_apply, smul_eq_mul, zpow_neg]
   change denom (Matrix.SpecialLinearGroup.mapGL ℝ γ) τ ^ k * b.repr (F τ) i *
       (denom (Matrix.SpecialLinearGroup.mapGL ℝ γ) τ ^ k)⁻¹ = b.repr (F τ) i
   have hd : denom (Matrix.SpecialLinearGroup.mapGL ℝ γ) τ ^ k ≠ 0 :=
@@ -240,7 +240,7 @@ theorem IsCovariant.coordinate_slash_eq_sum {ι : Type*} [Fintype ι]
   rw [hF γ τ]
   have hd : denom (Matrix.SpecialLinearGroup.mapGL ℝ γ) τ ^ k ≠ 0 :=
     zpow_ne_zero k (denom_ne_zero _ _)
-  simp only [coordinate, map_smul, Finsupp.smul_apply, Pi.smul_apply, smul_eq_mul,
+  simp only [coordinate, map_smul, smul_apply, Pi.smul_apply, smul_eq_mul,
     Finset.sum_apply, zpow_neg]
   rw [mul_comm (denom (Matrix.SpecialLinearGroup.mapGL ℝ γ) τ ^ k)]
   change b.repr ((ρ γ : V →ₗ[ℂ] V) (F τ)) i *
@@ -248,10 +248,10 @@ theorem IsCovariant.coordinate_slash_eq_sum {ι : Type*} [Fintype ι]
       (denom (Matrix.SpecialLinearGroup.mapGL ℝ γ) τ ^ k)⁻¹ = _
   rw [mul_assoc, mul_inv_cancel₀ hd, mul_one]
   conv_lhs => rw [← b.sum_repr (F τ)]
-  rw [map_sum, map_sum, Finsupp.finsetSum_apply]
+  rw [map_sum, map_sum, _root_.sum_apply]
   apply Finset.sum_congr rfl
   intro j _
-  rw [map_smul, LinearEquiv.map_smul, Finsupp.smul_apply, smul_eq_mul]
+  rw [map_smul, LinearEquiv.map_smul, smul_apply, smul_eq_mul]
   exact mul_comm _ _
 
 /-- Holomorphy of a finite-dimensional vector-valued function passes to every basis
@@ -436,8 +436,8 @@ theorem coordinate_eq_sum_coordinates {ι κ : Type*} [Fintype ι]
       congrArg (fun v : V ↦ c.repr v j) (b.sum_repr (F τ)).symm
     _ = ∑ i, b.repr (F τ) i * c.repr (b i) j := by
       rw [map_sum]
-      rw [Finsupp.finsetSum_apply]
-      simp only [LinearEquiv.map_smul, Finsupp.smul_apply, smul_eq_mul]
+      rw [_root_.sum_apply]
+      simp only [LinearEquiv.map_smul, smul_apply, smul_eq_mul]
     _ = ∑ i, c.repr (b i) j * b.repr (F τ) i := by
       exact Finset.sum_congr rfl fun i _ ↦ mul_comm _ _
 

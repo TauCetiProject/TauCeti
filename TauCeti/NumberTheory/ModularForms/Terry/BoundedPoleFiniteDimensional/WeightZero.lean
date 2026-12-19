@@ -37,7 +37,7 @@ omit [Finite ι] in
 /-- A holomorphic weight-zero vector-valued form with no cusp poles is constant. -/
 theorem boundedPoleSubmodule_eq_const_of_weight_zero (b : Module.Basis ι ℂ V)
     (ρ : Representation V) [Finite ρ.range]
-    (F : boundedPoleSubmodule b ρ 0 0) : F.1 = fun _ ↦ F.1 UpperHalfPlane.I := by
+    (F : boundedPoleSubmodule b ρ 0 0) : F.val = fun _ ↦ F.val UpperHalfPlane.I := by
   funext τ
   apply b.repr.injective
   ext i
@@ -46,11 +46,11 @@ theorem boundedPoleSubmodule_eq_const_of_weight_zero (b : Module.Basis ι ℂ V)
   have hτ := congrFun hc τ
   have hI := congrFun hc UpperHalfPlane.I
   calc
-    b.repr (F.1 τ) i = clearedCoordinateAt b ρ 0 0 0 le_rfl F i τ := by
+    b.repr (F.val τ) i = clearedCoordinateAt b ρ 0 0 0 le_rfl F i τ := by
       rw [congrFun (clearedCoordinateAt_coe b ρ 0 0 0 le_rfl F i) τ]
       simp [coordinate]
     _ = clearedCoordinateAt b ρ 0 0 0 le_rfl F i UpperHalfPlane.I := hτ.trans hI.symm
-    _ = b.repr (F.1 UpperHalfPlane.I) i := by
+    _ = b.repr (F.val UpperHalfPlane.I) i := by
       rw [congrFun (clearedCoordinateAt_coe b ρ 0 0 0 le_rfl F i) UpperHalfPlane.I]
       simp [coordinate]
 
@@ -58,7 +58,7 @@ omit [Finite ι] in
 /-- The value of a holomorphic weight-zero form lies in the invariant subspace. -/
 theorem boundedPoleSubmodule_value_mem_invariant (b : Module.Basis ι ℂ V)
     (ρ : Representation V) [Finite ρ.range]
-    (F : boundedPoleSubmodule b ρ 0 0) (τ : ℍ) : F.1 τ ∈ invariantSubmodule ρ := by
+    (F : boundedPoleSubmodule b ρ 0 0) (τ : ℍ) : F.val τ ∈ invariantSubmodule ρ := by
   intro γ
   have hconst := boundedPoleSubmodule_eq_const_of_weight_zero b ρ F
   have hcov := (mem_boundedPoleSubmodule.mp F.property).1.2
@@ -71,7 +71,7 @@ theorem boundedPoleSubmodule_value_mem_invariant (b : Module.Basis ι ℂ V)
 /-- Evaluation of a weight-zero, pole-free form in the invariant subspace. -/
 def weightZeroEvaluation (b : Module.Basis ι ℂ V) (ρ : Representation V) [Finite ρ.range] :
     boundedPoleSubmodule b ρ 0 0 →ₗ[ℂ] invariantSubmodule ρ where
-  toFun F := ⟨F.1 UpperHalfPlane.I,
+  toFun F := ⟨F.val UpperHalfPlane.I,
     boundedPoleSubmodule_value_mem_invariant b ρ F UpperHalfPlane.I⟩
   map_add' F G := by ext; rfl
   map_smul' c F := by ext; rfl

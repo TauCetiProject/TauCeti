@@ -37,7 +37,7 @@ def invDiscriminantCarrier :
     simp only [coordinate, Pi.inv_apply, Pi.smul_apply, smul_eq_mul]
     rw [show (ModularForm.discriminant τ)⁻¹ =
       (ModularForm.discriminant τ)⁻¹ • (1 : ℂ) by simp, map_smul,
-      Finsupp.smul_apply, smul_eq_mul, mul_comm]
+      smul_apply, smul_eq_mul, mul_comm]
     simp
   rw [hcoord, ModularForm.SL_smul_slash,
     TauCeti.isWeakForm_inv_discriminant.slash_eq δ (Subgroup.mem_top δ)]

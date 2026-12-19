@@ -40,7 +40,7 @@ theorem clearedCoordinateAt_coe (b : Module.Basis ι ℂ V) (ρ : Representation
     [Finite ρ.range] (k : ℤ) (P m : ℕ) (hm : P ≤ m)
     (F : boundedPoleSubmodule b ρ k P) (i : ι) :
     ⇑(clearedCoordinateAt b ρ k P m hm F i) =
-      coordinate b i F.1 * ModularForm.discriminant ^ m :=
+      coordinate b i F.val * ModularForm.discriminant ^ m :=
   Classical.choose_spec <| by
     have hF := mem_boundedPoleSubmodule.mp F.property
     exact exists_modularForm_coordinate_mul_discriminant_pow b i hF.1.1 hF.1.2 hF.2 hm
@@ -84,8 +84,8 @@ theorem clearingMapAt_injective (b : Module.Basis ι ℂ V) (ρ : Representation
   change clearedCoordinateAt b ρ k P m hm F i τ =
     clearedCoordinateAt b ρ k P m hm G i τ at hiτ
   rw [clearedCoordinateAt_coe, clearedCoordinateAt_coe] at hiτ
-  change b.repr (F.1 τ) i * ModularForm.discriminant τ ^ m =
-    b.repr (G.1 τ) i * ModularForm.discriminant τ ^ m at hiτ
+  change b.repr (F.val τ) i * ModularForm.discriminant τ ^ m =
+    b.repr (G.val τ) i * ModularForm.discriminant τ ^ m at hiτ
   exact mul_right_cancel₀ (pow_ne_zero m (ModularForm.discriminant_ne_zero τ)) hiτ
 
 omit [Finite ι] in
@@ -142,16 +142,16 @@ theorem coordinate_unclearedTupleFunction (b : Module.Basis ι ℂ V)
 theorem unclearedTupleFunction_clearingMapAt (b : Module.Basis ι ℂ V)
     (ρ : Representation V) [Finite ρ.range] (k : ℤ) (P m : ℕ) (hm : P ≤ m)
     (F : boundedPoleSubmodule b ρ k P) :
-    unclearedTupleFunction b ρ k m (clearingMapAt b ρ k P m hm F) = F.1 := by
+    unclearedTupleFunction b ρ k m (clearingMapAt b ρ k P m hm F) = F.val := by
   funext τ
   apply b.equivFun.injective
   funext i
   change coordinate b i (unclearedTupleFunction b ρ k m
-    (clearingMapAt b ρ k P m hm F)) τ = coordinate b i F.1 τ
+    (clearingMapAt b ρ k P m hm F)) τ = coordinate b i F.val τ
   rw [congrFun (coordinate_unclearedTupleFunction b ρ k m
     (clearingMapAt b ρ k P m hm F) i) τ]
   change clearedCoordinateAt b ρ k P m hm F i τ /
-      ModularForm.discriminant τ ^ m = b.repr (F.1 τ) i
+      ModularForm.discriminant τ ^ m = b.repr (F.val τ) i
   rw [congrFun (clearedCoordinateAt_coe b ρ k P m hm F i) τ]
   exact mul_div_cancel_right₀ _ (pow_ne_zero m (ModularForm.discriminant_ne_zero τ))
 
