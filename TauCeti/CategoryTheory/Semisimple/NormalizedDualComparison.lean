@@ -111,6 +111,29 @@ theorem doubleDualTrace_rightAdjointMate_rightAdjointMate
     doubleDualTrace (bᘁᘁ) = doubleDualTrace b := by
   simpa using (doubleDualTrace_comm b (𝟙 ((Xᘁ : C)ᘁ))).symm
 
+/-- Taking inverse mates gives the double-dual comparison on the right dual. -/
+@[expose] noncomputable def doubleDualIsoOnRightDual
+    {C : Type u} [Category.{v} C] [MonoidalCategory C] [RightRigidCategory C]
+    {X : C} (a : X ≅ (Xᘁ : C)ᘁ) : (Xᘁ : C) ≅ ((Xᘁ : C)ᘁ : C)ᘁ :=
+  ((rightDualFunctor C).mapIso a).unmop.unop.symm
+
+/-- The forward comparison on the right dual is the mate of the inverse comparison. -/
+@[simp] theorem doubleDualIsoOnRightDual_hom
+    {C : Type u} [Category.{v} C] [MonoidalCategory C] [RightRigidCategory C]
+    {X : C} (a : X ≅ (Xᘁ : C)ᘁ) : (doubleDualIsoOnRightDual a).hom = a.invᘁ := rfl
+
+/-- The inverse comparison on the right dual is the mate of the forward comparison. -/
+@[simp] theorem doubleDualIsoOnRightDual_inv
+    {C : Type u} [Category.{v} C] [MonoidalCategory C] [RightRigidCategory C]
+    {X : C} (a : X ≅ (Xᘁ : C)ᘁ) : (doubleDualIsoOnRightDual a).inv = a.homᘁ := rfl
+
+/-- The comparison induced on the right dual has the same squared norm. -/
+theorem squaredNorm_doubleDualIsoOnRightDual
+    {C : Type u} [Category.{v} C] [MonoidalCategory C] [RightRigidCategory C]
+    {X : C} (a : X ≅ (Xᘁ : C)ᘁ) : squaredNorm (doubleDualIsoOnRightDual a) = squaredNorm a := by
+  rw [squaredNorm_def, doubleDualIsoOnRightDual_hom, doubleDualIsoOnRightDual_inv,
+    doubleDualTrace_rightAdjointMate_rightAdjointMate, squaredNorm_def, scalar_comm]
+
 variable {C : Type u} [Category.{v} C] [MonoidalCategory C] [Abelian C]
   [MonoidalPreadditive C] [RigidCategory C] [IsFiniteSemisimpleCategory C]
   [Simple (𝟙_ C)] (k : Type w) [Field k] [IsAlgClosed k]
@@ -120,6 +143,51 @@ variable {C : Type u} [Category.{v} C] [MonoidalCategory C] [Abelian C]
 local instance normalizedDualTraceSimpleEndFiniteDimensional (X : C) [Simple X] : FiniteDimensional k (X ⟶ X) :=
   (CategoryTheory.Linear.homCongr k (SimpleClasses.classOfReprIso X)
     (SimpleClasses.classOfReprIso X)).finiteDimensional
+
+include k in
+omit [IsFiniteSemisimpleCategory C] [Simple (𝟙_ C)] in
+/-- Every double-dual comparison on a simple right dual has the same squared norm as
+any comparison on the original simple object. -/
+theorem squaredNorm_rightDual_comparison (X : C) [Simple X]
+    (a : X ≅ (Xᘁ : C)ᘁ) (b : (Xᘁ : C) ≅ ((Xᘁ : C)ᘁ : C)ᘁ) :
+    squaredNorm b = squaredNorm a := by
+  calc
+    squaredNorm b = squaredNorm (doubleDualIsoOnRightDual a) :=
+      squaredNorm_congr k (bijective_algebraMap_end_of_simple k (Xᘁ : C)).2 _ _
+    _ = squaredNorm a := squaredNorm_doubleDualIsoOnRightDual a
+
+/-- Normalized comparisons on a simple object and its right dual have the same squared norm. -/
+@[simp] theorem squaredNorm_normalizedDoubleDualIso_rightDual (X : C) [Simple X] :
+    squaredNorm (normalizedDoubleDualIso k (Xᘁ : C)) =
+      squaredNorm (normalizedDoubleDualIso k X) :=
+  squaredNorm_rightDual_comparison k X _ _
+
+/-- The natural normalized comparison has the same squared norm on simple right duals. -/
+@[simp] theorem squaredNorm_normalizedDoubleDualNatIso_rightDual (X : C) [Simple X] :
+    squaredNorm ((normalizedDoubleDualNatIso k (C := C)).app (Xᘁ : C)) =
+      squaredNorm ((normalizedDoubleDualNatIso k (C := C)).app X) :=
+  squaredNorm_rightDual_comparison k X _ _
+
+/-- The forward traces of normalized comparisons agree on a simple object and its right dual. -/
+@[simp] theorem doubleDualTrace_normalizedDoubleDualIso_rightDual (X : C) [Simple X] :
+    doubleDualTrace (normalizedDoubleDualIso k (Xᘁ : C)).hom =
+      doubleDualTrace (normalizedDoubleDualIso k X).hom := by
+  have h := squaredNorm_normalizedDoubleDualIso_rightDual k X
+  rw [squaredNorm_def, squaredNorm_def,
+    doubleDualTrace_rightAdjointMate_normalizedDoubleDualIso_inv,
+    doubleDualTrace_rightAdjointMate_normalizedDoubleDualIso_inv,
+    Category.comp_id, Category.comp_id] at h
+  exact h
+
+/-- The forward traces of the natural normalized comparison agree on a simple object and
+its right dual. -/
+@[simp] theorem doubleDualTrace_normalizedDoubleDualNatIso_rightDual (X : C) [Simple X] :
+    doubleDualTrace ((normalizedDoubleDualNatIso k (C := C)).hom.app (Xᘁ : C)) =
+      doubleDualTrace ((normalizedDoubleDualNatIso k (C := C)).hom.app X) := by
+  change doubleDualTrace (((normalizedDoubleDualNatIso k (C := C)).app (Xᘁ : C)).hom) =
+    doubleDualTrace (((normalizedDoubleDualNatIso k (C := C)).app X).hom)
+  rw [normalizedDoubleDualNatIso_app_simple, normalizedDoubleDualNatIso_app_simple]
+  exact doubleDualTrace_normalizedDoubleDualIso_rightDual k X
 
 /-- The trace scalar of an isomorphism out of a simple object is nonzero. -/
 theorem doubleDualTrace_scalar_ne_zero (X : C) [Simple X]
