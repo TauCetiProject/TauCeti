@@ -12,9 +12,12 @@ import Mathlib.Algebra.Ring.GeomSum
 import Mathlib.RingTheory.MvPolynomial.Tower
 import Mathlib.Tactic.ComputeDegree
 import Mathlib.Tactic.LinearCombination
-import TauCeti.LinearAlgebra.Lagrange
+import TauCeti.Algebra.Regular.Basic
 import TauCeti.Data.Nat.Triangle
+import TauCeti.LinearAlgebra.Lagrange
+import TauCeti.RingTheory.GradedAlgebra.Basic
 import TauCeti.RingTheory.MvPolynomial.Homogeneous.Basic
+import TauCeti.RingTheory.MvPolynomial.WeightedHomogeneous
 
 /-!
 # Macdonald's difference operators: symmetry, the alternant form and the kernel identity
@@ -366,15 +369,6 @@ private theorem algEquivOfAlgEquiv_renameEquiv_sum (σ : Equiv.Perm (Fin N)) (q 
 /-! ### Clearing the denominators -/
 
 omit [IsDomain R] in
-/-- The denominator product `∏_{(j, i) ∈ (univ \ I) ×ˢ I} (xᵢ - xⱼ)` is left regular. -/
-private theorem isLeftRegular_clearing_denominator (I : Finset (Fin N)) :
-    IsLeftRegular (∏ x ∈ (univ \ I) ×ˢ I,
-      (X x.2 - X x.1 : MvPolynomial (Fin N) R)) :=
-  (IsRegular.prod fun _ hx ↦ TauCeti.isRegular_X_sub_X fun h ↦
-    (Finset.mem_sdiff.mp (Finset.mem_product.mp hx).1).2
-      (h ▸ (Finset.mem_product.mp hx).2)).left
-
-omit [IsDomain R] in
 /-- If `V` is the denominator product times `W`, then the clearing polynomial of `I` times `W`
 is divisible by every difference of two variables on the same side of `I`. -/
 private theorem X_sub_X_dvd_clearing_mul {t : R} {I : Finset (Fin N)}
@@ -397,19 +391,22 @@ private theorem X_sub_X_dvd_clearing_mul {t : R} {I : Finset (Fin N)}
     · simp only [mem_insert, mem_product, mem_sdiff, mem_univ, true_and, Prod.ext_iff] at hx
       grind
   -- The denominator product is regular, so it can be cancelled from divisibility.
-  have hDreg := isLeftRegular_clearing_denominator (R := R) (N := N) I
+  have hDreg : IsLeftRegular (∏ x ∈ (univ \ I) ×ˢ I,
+      (X x.2 - X x.1 : MvPolynomial (Fin N) R)) :=
+    (isRegular_vandermonde (R := R) (n := N)).left.of_dvd ⟨W, hW⟩
   rw [prod_insert (by simp only [mem_product, mem_sdiff, mem_univ, true_and]; tauto), hW] at hab'
   rw [mul_comm (X b - X a)] at hab'
-  obtain ⟨Q, hQ⟩ := hab'
-  have hQ' : (∏ x ∈ (univ \ I) ×ˢ I,
-      (X x.2 - X x.1 : MvPolynomial (Fin N) R)) * W =
-      (∏ x ∈ (univ \ I) ×ˢ I, (X x.2 - X x.1 : MvPolynomial (Fin N) R)) *
-        ((X b - X a) * Q) := by
-    rw [hQ]
-    ring
-  have hdvd : X b - X a ∣ W := ⟨Q, hDreg hQ'⟩
+  have hdvd : X b - X a ∣ W := hDreg.dvd_cancel_left.mp hab'
   rw [← neg_sub, neg_dvd]
   exact dvd_mul_of_dvd_right hdvd _
+
+/-- A product of degree-one homogeneous polynomials is homogeneous of degree the number of
+factors. -/
+private theorem isHomogeneous_prod_one {S : Type*} [CommSemiring S] {n : ℕ} {ι : Type*}
+    (s : Finset ι) (f : ι → MvPolynomial (Fin n) S)
+    (h : ∀ i ∈ s, (f i).IsHomogeneous 1) :
+    (∏ i ∈ s, f i).IsHomogeneous s.card := by
+  simpa using IsHomogeneous.prod s f (fun _ => 1) h
 
 omit [IsDomain R] in
 /-- The clearing product `∏_{i ∈ I, j ∉ I} (t xᵢ - xⱼ)` is homogeneous of degree
@@ -420,12 +417,9 @@ private theorem isHomogeneous_clearing_prod (t : R) (I : Finset (Fin N)) :
         (I.card * (univ \ I).card) := by
   have hfac : ∀ i ∈ I,
       (∏ j ∈ univ \ I, (C t * X i - X j : MvPolynomial (Fin N) R)).IsHomogeneous
-        (univ \ I).card := by
-    intro i _
-    have h : ∀ j ∈ univ \ I, (C t * X i - X j : MvPolynomial (Fin N) R).IsHomogeneous 1 :=
-      fun j _ => (isHomogeneous_C_mul_X t i).sub (isHomogeneous_X _ _)
-    simpa using IsHomogeneous.prod (univ \ I)
-      (fun j => (C t * X i - X j : MvPolynomial (Fin N) R)) (fun _ => 1) h
+        (univ \ I).card :=
+    fun i _ => isHomogeneous_prod_one _ _ fun j _ =>
+      (isHomogeneous_C_mul_X t i).sub (isHomogeneous_X _ _)
   have hprod := IsHomogeneous.prod I
     (fun i => ∏ j ∈ univ \ I, (C t * X i - X j : MvPolynomial (Fin N) R))
     (fun _ => (univ \ I).card) hfac
@@ -443,10 +437,9 @@ private theorem isHomogeneous_clearing_mul {t : R} {I : Finset (Fin N)}
     ((∏ i ∈ I, ∏ j ∈ univ \ I,
       (C t * X i - X j : MvPolynomial (Fin N) R)) * W).IsHomogeneous
         (N * (N - 1) / 2) := by
+  let _ := MvPolynomial.gradedAlgebra (σ := Fin N) (R := R)
   set D : MvPolynomial (Fin N) R :=
     ∏ x ∈ (univ \ I) ×ˢ I, (X x.2 - X x.1 : MvPolynomial (Fin N) R)
-  have hW' : (∏ i : Fin N, ∏ j ∈ Ioi i, (X j - X i : MvPolynomial (Fin N) R)) =
-      D * W := hW
   have hIcard : (univ \ I).card = N - I.card := by
     rw [Finset.card_sdiff_of_subset (Finset.subset_univ I), Finset.card_univ, Fintype.card_fin]
   have hscard : ((univ \ I) ×ˢ I).card = I.card * (N - I.card) := by
@@ -454,26 +447,21 @@ private theorem isHomogeneous_clearing_mul {t : R} {I : Finset (Fin N)}
   have hsle : ((univ \ I) ×ˢ I).card ≤ N * (N - 1) / 2 := by
     rw [hscard]
     simpa [Nat.choose_two_right] using Nat.mul_sub_le_choose_two I.card N
-  have hDhom : D.IsHomogeneous ((univ \ I) ×ˢ I).card := by
-    have hfac : ∀ x ∈ (univ \ I) ×ˢ I,
-        (X x.2 - X x.1 : MvPolynomial (Fin N) R).IsHomogeneous 1 :=
-      fun _ _ => (isHomogeneous_X _ _).sub (isHomogeneous_X _ _)
-    simpa using IsHomogeneous.prod ((univ \ I) ×ˢ I)
-      (fun x => (X x.2 - X x.1 : MvPolynomial (Fin N) R)) (fun _ => 1) hfac
-  have hDreg : IsLeftRegular D := isLeftRegular_clearing_denominator (R := R) (N := N) I
-  have hDW : (D * W).IsHomogeneous (N * (N - 1) / 2) := by
-    rw [← hW']
-    exact isHomogeneous_vandermonde
-  have hWhom : W.IsHomogeneous (N * (N - 1) / 2 - ((univ \ I) ×ˢ I).card) := by
-    have hWcomp : homogeneousComponent (N * (N - 1) / 2 - ((univ \ I) ×ˢ I).card) W = W := by
-      apply hDreg
-      calc
-        D * homogeneousComponent (N * (N - 1) / 2 - ((univ \ I) ×ˢ I).card) W
-            = homogeneousComponent (N * (N - 1) / 2) (D * W) := by
-              rw [mul_comm D W, hDhom.homogeneousComponent_mul_right W, ite_eq_left hsle, mul_comm]
-        _ = D * W := homogeneousComponent_eq_self hDW
-    rw [← hWcomp]
-    exact homogeneousComponent_isHomogeneous _ W
+  have hDhom : D.IsHomogeneous ((univ \ I) ×ˢ I).card :=
+    isHomogeneous_prod_one _ _ fun _ _ => (isHomogeneous_X _ _).sub (isHomogeneous_X _ _)
+  have hDreg : IsLeftRegular D :=
+    (isRegular_vandermonde (R := R) (n := N)).left.of_dvd ⟨W, hW⟩
+  have hDW : D * W ∈ homogeneousSubmodule (Fin N) R
+      (((univ \ I) ×ˢ I).card +
+        (N * (N - 1) / 2 - ((univ \ I) ×ˢ I).card)) := by
+    rw [Nat.add_sub_cancel' hsle]
+    exact (mem_homogeneousSubmodule _ _).mpr (by rw [← hW]; exact isHomogeneous_vandermonde)
+  have hWhom : W.IsHomogeneous (N * (N - 1) / 2 - ((univ \ I) ×ˢ I).card) :=
+    (mem_homogeneousSubmodule _ _).mp <|
+      TauCeti.GradedAlgebra.mem_of_mul_mem_add_of_mem_nonZeroDivisorsLeft
+        (homogeneousSubmodule (Fin N) R) (i := ((univ \ I) ×ˢ I).card)
+        (j := N * (N - 1) / 2 - ((univ \ I) ×ˢ I).card)
+        ((mem_homogeneousSubmodule _ _).mpr hDhom) hDreg.mem_nonZeroDivisorsLeft hDW
   have hNumHom : (∏ i ∈ I, ∏ j ∈ univ \ I,
       (C t * X i - X j : MvPolynomial (Fin N) R)).IsHomogeneous
         ((univ \ I) ×ˢ I).card := by
@@ -500,7 +488,9 @@ private theorem exists_algebraMap_eq_vandermonde_mul (t : R) (I : Finset (Fin N)
       ∏ i : Fin N, ∏ j ∈ Ioi i, (X j - X i : MvPolynomial (Fin N) R) :=
     prod_X_sub_X_dvd_of_forall_dvd _ (fun x hx hx' ↦ by simp_all)
       fun x hx ↦ X_sub_X_dvd_vandermonde fun h ↦ by simp_all
-  have hDreg := isLeftRegular_clearing_denominator (R := R) (N := N) I
+  have hDreg : IsLeftRegular (∏ x ∈ (univ \ I) ×ˢ I,
+      (X x.2 - X x.1 : MvPolynomial (Fin N) R)) :=
+    (isRegular_vandermonde (R := R) (n := N)).left.of_dvd ⟨W, hW⟩
   have hD : ∏ x ∈ (univ \ I) ×ˢ I, (X x.2 - X x.1 : MvPolynomial (Fin N) R) ≠ 0 :=
     hDreg.ne_zero
   refine ⟨(∏ i ∈ I, ∏ j ∈ univ \ I,
@@ -598,13 +588,22 @@ private theorem difference_exists (q t : R) (r : ℕ) (f : MvPolynomial (Fin N) 
   refine ⟨C (t ^ (r * (r - 1) / 2)) * g, hsym, ?_, ?_⟩
   · rw [map_mul, hgS, difference_def, ← algebraMap_eq, ← IsScalarTower.algebraMap_apply]
   · intro d hdeg
+    let _ := MvPolynomial.gradedAlgebra (σ := Fin N) (R := R)
     have hsumhom : (∑ I ∈ (univ : Finset (Fin N)).powersetCard r,
         P I * rescale (fun i ↦ if i ∈ I then q else 1) f).IsHomogeneous
           (N * (N - 1) / 2 + d) :=
-      IsHomogeneous.sum _ _ _ fun I _ ↦ (hPhom I).mul (isHomogeneous_rescale _ hdeg)
-    have hghom : g.IsHomogeneous d :=
-      (isHomogeneous_vandermonde (R := R) (n := N)).of_mul_right_of_isHomogeneous
-        vandermonde_ne_zero (by rw [hg.symm]; exact hsumhom)
+      IsHomogeneous.sum _ _ _ fun I _ ↦ (hPhom I).mul
+        (IsWeightedHomogeneous.rescale (w := (1 : Fin N → ℕ)) hdeg
+          (fun i ↦ if i ∈ I then q else 1))
+    have hVg : (∏ i : Fin N, ∏ j ∈ Ioi i, (X j - X i : MvPolynomial (Fin N) R)) * g ∈
+        homogeneousSubmodule (Fin N) R (N * (N - 1) / 2 + d) := by
+      rw [hg.symm]
+      exact (mem_homogeneousSubmodule _ _).mpr hsumhom
+    have hgmem := TauCeti.GradedAlgebra.mem_of_mul_mem_add_of_mem_nonZeroDivisorsLeft
+        (homogeneousSubmodule (Fin N) R) (i := N * (N - 1) / 2) (j := d)
+        ((mem_homogeneousSubmodule _ _).mpr (isHomogeneous_vandermonde (R := R) (n := N)))
+        (isRegular_vandermonde (R := R) (n := N)).left.mem_nonZeroDivisorsLeft hVg
+    have hghom : g.IsHomogeneous d := (mem_homogeneousSubmodule _ _).mp hgmem
     simpa using (isHomogeneous_C (Fin N) (t ^ (r * (r - 1) / 2))).mul hghom
 
 /-- **Macdonald's difference operators preserve symmetric polynomials**: for a symmetric
