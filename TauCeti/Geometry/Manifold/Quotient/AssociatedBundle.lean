@@ -270,7 +270,7 @@ theorem contMDiffAt_section_associatedCore_iff {y : E}
   rw [hp.associatedCore_eq_automorphyCore ρ] at hcore
   rw [hp.associatedSectionEquiv_coe ρ σ]
   refine Iff.trans ?_ (hp.contMDiffAt_section_automorphyCore_iff (AutomorphyFactor.ofMonoidHom ρ)
-    (AutomorphyFactor.continuous_ofMonoidHom ρ) hpd hm (σ := σ))
+    (AutomorphyFactor.continuous_val_ofMonoidHom ρ) hpd hm (σ := σ))
   exact iff_of_eq (congrArg (fun c : VectorBundleCore 𝕜 X F E ↦
     ContMDiffAt IB (IB.prod 𝓘(𝕜, F)) m (fun x ↦ (⟨x, σ x⟩ : c.TotalSpace)) (p y))
       (hp.associatedCore_eq_automorphyCore ρ))

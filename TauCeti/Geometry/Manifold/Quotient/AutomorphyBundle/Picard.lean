@@ -11,7 +11,7 @@ public import TauCeti.Geometry.Manifold.Quotient.Covering
 public import TauCeti.Geometry.Manifold.VectorBundle.FiniteRank.Picard
 import TauCeti.Geometry.Manifold.Instances.UnitsOfNormedAlgebra
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Constructions
-import TauCeti.Geometry.Manifold.LocalDiffeomorph.OpenSubset
+import TauCeti.Geometry.Manifold.LocalDiffeomorph.Covering
 
 /-!
 # Smooth automorphy bundles on quotient coverings
@@ -112,24 +112,16 @@ noncomputable def automorphyFiniteRankCoreDiffeomorph
       (fun p₀ ↦ congrArg TotalSpace.proj (hp.automorphyFiniteRankCoreHomeomorph_apply J hJ p₀))
       (ContinuousLinearMap.id 𝕜 (Fin r → 𝕜))
       fun b ⟨x, v⟩ ↦ by
-        simp only [hp.automorphyFiniteRankCoreHomeomorph_apply J hJ ⟨x, v⟩,
-          VectorBundleCore.trivializationAt, ← VectorBundleCore.localTrivAt_def,
-          VectorBundleCore.localTriv_apply,
-          (hp.automorphyFiniteRankCore J hJ).indexAt_eq, automorphyCore_indexAt,
-          automorphyCore_coordChange, automorphyFiniteRankCore_coordChange]
-        exact (ContinuousLinearMap.id_apply _).symm
+        rw [hp.automorphyFiniteRankCoreHomeomorph_apply J hJ ⟨x, v⟩]
+        exact (hp.automorphyFiniteRankCore_trivializationAt_snd J hJ b x v).symm
   contMDiff_invFun :=
     (hp.automorphyFiniteRankCore J hJ).contMDiff_of_trivializationAt_snd
       (hp.automorphyFiniteRankCoreHomeomorph J hJ).symm
       (fun q ↦ congrArg TotalSpace.proj (hp.automorphyFiniteRankCoreHomeomorph_symm_apply J hJ q))
       (ContinuousLinearMap.id 𝕜 (Fin r → 𝕜))
       fun b ⟨x, v⟩ ↦ by
-        simp only [hp.automorphyFiniteRankCoreHomeomorph_symm_apply J hJ ⟨x, v⟩,
-          VectorBundleCore.trivializationAt, ← VectorBundleCore.localTrivAt_def,
-          VectorBundleCore.localTriv_apply,
-          (hp.automorphyFiniteRankCore J hJ).indexAt_eq, automorphyCore_indexAt,
-          automorphyCore_coordChange, automorphyFiniteRankCore_coordChange,
-          ContinuousLinearMap.id_apply]
+        rw [hp.automorphyFiniteRankCoreHomeomorph_symm_apply J hJ ⟨x, v⟩]
+        exact (hp.automorphyFiniteRankCore_trivializationAt_snd J hJ b x v)
 
 @[simp] theorem automorphyFiniteRankCoreDiffeomorph_apply
     {r : ℕ} (J : AutomorphyFactor G E ((Fin r → 𝕜) →L[𝕜] Fin r → 𝕜)ˣ)
@@ -282,11 +274,9 @@ noncomputable def automorphyContMDiffHomEquiv {r s : ℕ}
   left_inv a := ContMDiffFiniteRankBundleCore.hom_ext
     ((hp.automorphyHomEquiv J (fun g ↦ (hJ g).continuous)
       K (fun g ↦ (hK g).continuous)).left_inv a.toHom)
-  right_inv H := Subtype.ext <| by
-    let e := hp.automorphyHomEquiv J (fun g ↦ (hJ g).continuous) K (fun g ↦ (hK g).continuous)
-    have hv := congrArg Subtype.val
-      (e.apply_symm_apply ⟨H.val, H.property.1.continuous, H.property.2⟩)
-    exact hv
+  right_inv H := Subtype.ext <| congrArg Subtype.val
+    ((hp.automorphyHomEquiv J (fun g ↦ (hJ g).continuous) K (fun g ↦ (hK g).continuous))
+      .apply_symm_apply ⟨H.val, H.property.1.continuous, H.property.2⟩)
 
 /-- The smooth and continuous morphism correspondences give the same upstairs operator. -/
 @[simp] theorem automorphyContMDiffHomEquiv_apply_coe {r s : ℕ}

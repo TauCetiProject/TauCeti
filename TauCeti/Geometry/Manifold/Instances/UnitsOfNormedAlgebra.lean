@@ -134,6 +134,16 @@ variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
   {I : ModelWithCorners 𝕜 E H} {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
   {n : ℕ∞ω} {ι : Type*} [Fintype ι]
 
+/-- The matrix of the inverse operator is the inverse matrix. -/
+theorem ContinuousLinearMap.toMatrix'_units_inv [DecidableEq ι]
+    (u : ((ι → 𝕜) →L[𝕜] ι → 𝕜)ˣ) :
+    LinearMap.toMatrix' u⁻¹.val.toLinearMap = (LinearMap.toMatrix' u.val.toLinearMap)⁻¹ := by
+  let T : ((ι → 𝕜) →L[𝕜] ι → 𝕜) →+* Matrix ι ι 𝕜 :=
+    LinearMap.toMatrixAlgEquiv'.toRingHom.comp ContinuousLinearMap.toLinearMapRingHom
+  change T u⁻¹.val = (Units.map T.toMonoidHom u).val⁻¹
+  rw [← Matrix.coe_units_inv]
+  exact congrArg Units.val (map_inv (Units.map T.toMonoidHom) u)
+
 /-- A `C^n` family of invertible endomorphisms of a finite coordinate space has `C^n` inverses.
 No completeness assumption on the nontrivially normed field is needed. -/
 theorem ContMDiff.units_inv_pi {u : M → ((ι → 𝕜) →L[𝕜] ι → 𝕜)ˣ}
@@ -163,17 +173,14 @@ theorem ContMDiff.units_inv_pi {u : M → ((ι → 𝕜) →L[𝕜] ι → 𝕜)
   let hmul := Matrix.isBoundedBilinearMap_mulVec (𝕜 := 𝕜) (α := 𝕜) (m := ι) (n := ι)
   let L := hmul.toContinuousLinearMap
   refine ((L.comp C.toContinuousLinearMap).contMDiff.comp hinv).congr fun x ↦ ?_
-  -- Coercion from matrix units identifies matrix inversion with inversion of operators.
-  have hU : ((A x)⁻¹ : Matrix ι ι 𝕜) = T (u x)⁻¹.val := by
-    rw [← Matrix.coe_units_inv (U x)]
-    exact (congrArg Units.val (map_inv (Units.map T.toMonoidHom) (u x))).symm
   ext v : 1
   symm
   simp only [Function.comp_apply, ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe,
     L, IsBoundedBilinearMap.toContinuousLinearMap_apply, C, Matrix.coe_ofContinuousLinearEquiv]
   -- The bounded bilinear map is matrix-vector multiplication on the underlying functions.
   change (A x)⁻¹ *ᵥ v = (u x)⁻¹.val v
-  rw [hU]
+  rw [show (A x)⁻¹ = LinearMap.toMatrix' (u x)⁻¹.val.toLinearMap from
+    (ContinuousLinearMap.toMatrix'_units_inv (u x)).symm]
   exact LinearMap.toMatrix'_mulVec _ _
 
 end FiniteCoordinates
