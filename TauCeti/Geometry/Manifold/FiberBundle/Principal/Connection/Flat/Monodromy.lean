@@ -416,10 +416,8 @@ theorem isQuotientCoveringMap_proj (hβ : ∀ a b : GroupLieAlgebra IG G, β a b
     (hA : IsConnectionForm A) (hF : gaugeCurvature β A = 0) :
     IsQuotientCoveringMap (proj : WithHorizontalLeafTopology A → B) Gᵐᵒᵖ := by
   have hcancel : IsCancelSMul Gᵐᵒᵖ (WithHorizontalLeafTopology A) :=
-    { right_cancel' g h x hgh := by
-        have := congrArg WithHorizontalLeafTopology.val hgh
-        rw [val_smul, val_smul, ← op_unop g, ← op_unop h] at this
-        rw [← op_unop g, ← op_unop h, op_smul_eq_op_smul_iff.1 this] }
+    isCancelSMul_iff_eq_one_of_smul_eq.2 fun g x h ↦
+      unop_injective (eq_one_of_op_smul_eq (g := unop g) (by simpa using h))
   refine (isQuotientCoveringMap_iff_isCoveringMap_and _ _).2
     ⟨isCoveringMap_proj hβ hA hF, proj_surjective, ⟨continuous_const_smul hA⟩, hcancel,
       fun {x y} ↦ ⟨fun h ↦ ?_, ?_⟩⟩
