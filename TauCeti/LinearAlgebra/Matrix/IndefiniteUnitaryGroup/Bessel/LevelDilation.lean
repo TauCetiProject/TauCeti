@@ -118,10 +118,11 @@ theorem levelDilation_mem_unitaryGroupOf {t : Rˣ} (ht : star (t : R) = t)
       Units.val_one]
   rw [mem_unitaryGroupOf_iff, levelDilation_coe, star_eq_conjTranspose, diagonal_conjTranspose]
   ext (a | i | a) (b | j | b)
-  all_goals simp only [mul_diagonal, diagonal_mul, Pi.star_apply, hstar, splitGram_inl_inl,
-    splitGram_inl_middle, splitGram_middle_inl, splitGram_middle_middle, splitGram_inl_eStar,
-    splitGram_eStar_inl, splitGram_middle_eStar, splitGram_eStar_middle, splitGram_eStar_eStar,
-    splitLevel_inl, splitLevel_middle, splitLevel_eStar, mul_zero, zero_mul]
+  all_goals simp only [mul_diagonal, diagonal_mul, Pi.star_apply, hstar, hyperbolicGram_inl_inl,
+    hyperbolicGram_inl_middle, hyperbolicGram_middle_inl, hyperbolicGram_middle_middle,
+    hyperbolicGram_inl_eStar, hyperbolicGram_eStar_inl, hyperbolicGram_middle_eStar,
+    hyperbolicGram_eStar_middle, hyperbolicGram_eStar_eStar, splitLevel_inl, splitLevel_middle,
+    splitLevel_eStar, mul_zero, zero_mul]
   · -- the pairing of `e_a` with `e*_b`
     rcases eq_or_ne a b with rfl | hab
     · rw [one_apply_eq, mul_one, hpair]
