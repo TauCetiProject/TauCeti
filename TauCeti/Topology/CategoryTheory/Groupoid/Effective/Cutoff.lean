@@ -185,7 +185,7 @@ theorem of_effectiveQuotient [T2Space C]
       IsCompact (Quiver.Total.left ⁻¹' K ∩ Quiver.Total.right ⁻¹' tsupport c) := by
     have hsub : tsupport c ⊆ F.obj ⁻¹' tsupport d := by
       refine (closure_mono fun x hx ↦ ?_).trans (tsupport_comp_subset_preimage d hFc)
-      exact left_ne_zero_of_mul (mem_support.1 hx)
+      exact (div_ne_zero_iff.1 (mem_support.1 hx)).1
     -- The targets of the arrows of the effective quotient with source over `K` and target in the
     -- support of `d`.
     set L := Quiver.Total.right '' (Quiver.Total.left ⁻¹' (F.obj '' K) ∩
