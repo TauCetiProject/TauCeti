@@ -5,62 +5,34 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.LinearAlgebra.TensorProduct.Map
 public import Mathlib.RingTheory.Flat.Basic
 
 /-!
-# Colinearity after an injective pushforward
+# Linear maps that commute with coactions after an injective change of coefficients
 
-Let `k` be a commutative ring and let `g : B →ₗ[k] B'` be an injective `k`-linear map.
-Let `N` be a flat `k`-module.
-Let `ρM : M → M ⊗ B` and `ρN : N → N ⊗ B` be `k`-linear maps.
-A `k`-linear map `u : M → N` that is colinear after the pushforward along `g` is colinear.
-
-The file uses only the linear data of the maps `ρM` and `ρN`.
-It does not use the counit, the coassociativity law or any coalgebra structure.
-
-## Main definitions
-
-None.
+Let `ρM : M → M ⊗ B` and `ρN : N → N ⊗ B` be linear maps, and let `g : B → B'` be an injective
+linear map. If `N` is flat, then a linear map `u : M → N` commutes with `ρM` and `ρN` exactly when
+it commutes with their composites with `g`. For comodules, this says that corestriction along an
+injective morphism of coalgebras is full; see `CoalgHom.full_corestrict_of_injective`.
 
 ## Main results
 
-* `LinearMap.colinear_of_colinear_lTensor`: colinearity after the pushforward along `g`
-  implies colinearity.
-
-## References
-
-* M. F. Atiyah and I. G. Macdonald, *Introduction to Commutative Algebra* (1969),
-  Proposition 2.19.
+* `LinearMap.lTensor_comp_comp_eq_rTensor_comp_iff`: the equivalence of the two conditions.
 -/
 
 public section
 
 open scoped TensorProduct
 
-variable {k : Type*} [CommRing k] {B B' : Type*}
-  [AddCommGroup B] [Module k B] [AddCommGroup B'] [Module k B']
-
-/-- Colinearity after the pushforward along an injective map implies colinearity.
-Let `g : B → B'` be injective and let `N` be flat over `k`.
-Let `ρM : M → M ⊗ B` and `ρN : N → N ⊗ B` be `k`-linear.
-If `u : M → N` satisfies `(id ⊗ g) ∘ ρN ∘ u = (u ⊗ id) ∘ (id ⊗ g) ∘ ρM`,
-then `ρN ∘ u = (u ⊗ id) ∘ ρM`. -/
-theorem LinearMap.colinear_of_colinear_lTensor {M N : Type*} [AddCommGroup M] [Module k M]
-    [AddCommGroup N] [Module k N] [Module.Flat k N]
-    (g : B →ₗ[k] B') (hg : Function.Injective g)
-    (ρM : M →ₗ[k] M ⊗[k] B) (ρN : N →ₗ[k] N ⊗[k] B) (u : M →ₗ[k] N)
-    (h : TensorProduct.map (LinearMap.id : N →ₗ[k] N) g ∘ₗ ρN ∘ₗ u =
-      TensorProduct.map u (LinearMap.id : B' →ₗ[k] B') ∘ₗ
-        TensorProduct.map (LinearMap.id : M →ₗ[k] M) g ∘ₗ ρM) :
-    ρN ∘ₗ u = TensorProduct.map u (LinearMap.id : B →ₗ[k] B) ∘ₗ ρM := by
-  have hinj : Function.Injective (TensorProduct.map (LinearMap.id : N →ₗ[k] N) g) :=
-    Module.Flat.lTensor_preserves_injective_linearMap (M := N) g hg
-  apply LinearMap.ext
-  intro x
-  apply hinj
-  have hx := congrArg (fun φ : M →ₗ[k] N ⊗[k] B' => φ x) h
-  simpa only [LinearMap.comp_apply, TensorProduct.map_map, LinearMap.id_comp,
-    LinearMap.comp_id] using hx
-
-end
+/-- Let `g : B → B'` be an injective linear map and let `N` be flat. A linear map `u : M → N`
+commutes with `ρM : M → M ⊗ B` and `ρN : N → N ⊗ B` exactly when it commutes with their composites
+with `g`. -/
+theorem LinearMap.lTensor_comp_comp_eq_rTensor_comp_iff {k B B' M N : Type*} [CommSemiring k]
+    [AddCommMonoid B] [Module k B] [AddCommMonoid B'] [Module k B'] [AddCommMonoid M] [Module k M]
+    [AddCommMonoid N] [Module k N] [Module.Flat k N] {g : B →ₗ[k] B'} (hg : Function.Injective g)
+    {ρM : M →ₗ[k] M ⊗[k] B} {ρN : N →ₗ[k] N ⊗[k] B} {u : M →ₗ[k] N} :
+    (g.lTensor N ∘ₗ ρN) ∘ₗ u = u.rTensor B' ∘ₗ g.lTensor M ∘ₗ ρM ↔
+      ρN ∘ₗ u = u.rTensor B ∘ₗ ρM := by
+  rw [← LinearMap.comp_assoc ρM, LinearMap.rTensor_comp_lTensor, ← LinearMap.lTensor_comp_rTensor,
+    LinearMap.comp_assoc, LinearMap.comp_assoc,
+    LinearMap.cancel_left (Module.Flat.lTensor_preserves_injective_linearMap (M := N) g hg)]

@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Coalgebra.Comodule.Corestrict
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Corestrict
+import TauCeti.Algebra.Coalgebra.Comodule.Finite.Corestrict.Colinear
 
 /-!
 # Corestriction of finitely generated comodules
@@ -226,14 +227,9 @@ theorem full_corestrict_of_injective (f : C →ₗc[k] D) (hf : Function.Injecti
     let l : M →ₗ[k] N := g.hom.toLinearMap
     have hl : TensorProduct.map l LinearMap.id ∘ₗ Comodule.coact (R := k) (C := C) =
         Comodule.coact (R := k) (C := C) ∘ₗ l := by
-      ext m
-      apply Module.Flat.lTensor_preserves_injective_linearMap (M := N) f.toLinearMap hf
-      -- Read colinearity on the original carriers so the tensor maps compose.
-      have h : TensorProduct.map l LinearMap.id (Comodule.corestrictCoact f m) =
-          Comodule.corestrictCoact f (l m) := g.hom.map_coact_apply m
-      simp only [Comodule.corestrictCoact_apply, LinearMap.comp_apply, LinearMap.lTensor_def,
-        TensorProduct.map_map, LinearMap.id_comp, LinearMap.comp_id] at h ⊢
-      exact h
+      refine ((LinearMap.lTensor_comp_comp_eq_rTensor_comp_iff (g := f.toLinearMap) hf).1 ?_).symm
+      rw [← Comodule.corestrictCoact_eq_lTensor, ← Comodule.corestrictCoact_eq_lTensor]
+      exact LinearMap.ext fun m ↦ (g.hom.map_coact_apply m).symm
     let g' : Comodule.Hom k C M N := ⟨l, hl⟩
     exact ⟨ObjectProperty.homMk g', hom_ext_toLinearMap (corestrict_map_toLinearMap f _)⟩
 
