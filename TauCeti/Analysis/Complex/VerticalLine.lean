@@ -10,16 +10,14 @@ public import Mathlib.Analysis.Complex.Basic
 /-!
 # Vertical lines off the imaginary axis
 
-The vertical line `t ↦ w + it` (`t : ℝ`) through a point `w` with `Re w ≠ 0` misses `0`
-(`Complex.add_I_mul_ne_zero`, `Complex.sub_I_mul_ne_zero`). Two such lines traversed in opposite
-directions stay at comparable distance from `0`: since `(w + it) + (z − it) = w + z`, for
+Two vertical lines `t ↦ w + it` and `t ↦ z − it` (`t : ℝ`), traversed in opposite directions,
+stay at comparable distance from `0`: since `(w + it) + (z − it) = w + z`, for
 `Re z > 0` one has `‖w + it‖ ≤ (1 + ‖w + z‖ / Re z) ‖z − it‖` for every real `t`
 (`Complex.norm_add_I_mul_le_mul_norm_sub_I_mul`). These comparisons control integrands along
 vertical lines such as Cauchy's Beta integrand `(w + it)^{−a} (z − it)^{−b}`.
 
 ## Main results
 
-* `Complex.add_I_mul_ne_zero`, `Complex.sub_I_mul_ne_zero`: `w ± it ≠ 0` when `Re w ≠ 0`.
 * `Complex.norm_add_I_mul_le_mul_norm_sub_I_mul`: `‖w + it‖ ≤ (1 + ‖w + z‖ / Re z) ‖z − it‖`
   for `Re z > 0`.
 -/
@@ -28,15 +26,7 @@ public section
 
 namespace Complex
 
-variable {w z : ℂ}
-
-/-- A point `w + it` of the vertical line through `w` is nonzero when `Re w ≠ 0`. -/
-theorem add_I_mul_ne_zero (hw : w.re ≠ 0) (t : ℝ) : w + I * t ≠ 0 := fun h => by
-  simpa [hw] using congrArg re h
-
-/-- A point `w − it` of the vertical line through `w` is nonzero when `Re w ≠ 0`. -/
-theorem sub_I_mul_ne_zero (hw : w.re ≠ 0) (t : ℝ) : w - I * t ≠ 0 := fun h => by
-  simpa [hw] using congrArg re h
+variable {z : ℂ}
 
 /-- For `Re z > 0` and real `t`, `‖w + it‖ ≤ (1 + ‖w + z‖ / Re z) ‖z − it‖`: the two points add up
 to `w + z`, and `‖z − it‖ ≥ Re z`. -/
