@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Geometry.Manifold.ContMDiffMap
 public import Mathlib.Geometry.Manifold.SmoothEmbedding
+import TauCeti.Data.Set.Image
 import TauCeti.Geometry.Manifold.Immersion.Basic
 
 /-!
@@ -122,29 +123,26 @@ theorem contMDiff_iff_comp {f : M → N} {φ : N → N'}
   rw [ContMDiff.iff_comp_isImmersion hφ.isImmersion]
   exact ⟨And.right, fun h ↦ ⟨hφ.isEmbedding.continuous_iff.2 h.continuous, h⟩⟩
 
+/-- Differentiability at a point can be tested after composing with a smooth embedding of
+positive order. -/
+theorem mdifferentiableAt_iff_comp {f : M → N} {φ : N → N'} {x : M}
+    (hφ : Manifold.IsSmoothEmbedding J J' n φ) (hn : n ≠ 0) :
+    MDifferentiableAt I J f x ↔ MDifferentiableAt I J' (φ ∘ f) x := by
+  rw [(hφ.isImmersion.isDiffImmersionAt hn (f x)).mdifferentiableAt_iff_comp]
+  exact ⟨And.right, fun h ↦ ⟨hφ.isEmbedding.continuousAt_iff.2 h.continuousAt, h⟩⟩
+
 /-- Differentiability into a positive-order smooth embedding can be tested after composition. -/
 theorem mdifferentiable_iff_comp {f : M → N} {φ : N → N'}
     (hφ : Manifold.IsSmoothEmbedding J J' n φ) (hn : n ≠ 0) :
-    MDifferentiable I J f ↔ MDifferentiable I J' (φ ∘ f) := by
-  refine ⟨fun hf ↦ (hφ.contMDiff.mdifferentiable hn).comp hf, fun h ↦ ?_⟩
-  have hf : Continuous f := hφ.isEmbedding.continuous_iff.2 h.continuous
-  exact fun x ↦ (hφ.isImmersion.isDiffImmersionAt hn (f x)).mdifferentiableAt_iff_comp.2
-    ⟨hf.continuousAt, h x⟩
-
-/-- A function with image in the range of an injection factors uniquely through it. -/
-private theorem existsUnique_factorization_of_range_subset {X Y Z : Type*} {φ : Y → Z} {h : X → Z}
-    (hφ : Function.Injective φ) (hrange : Set.range h ⊆ Set.range φ) :
-    ∃! f : X → Y, φ ∘ f = h := by
-  obtain ⟨f, hf⟩ := Set.range_subset_range_iff_exists_comp.mp hrange
-  exact ⟨f, hf.symm, fun g hg ↦ hφ.comp_left (hg.trans hf)⟩
+    MDifferentiable I J f ↔ MDifferentiable I J' (φ ∘ f) :=
+  forall_congr' fun _ ↦ hφ.mdifferentiableAt_iff_comp hn
 
 /-- A smooth map with image in a smoothly embedded manifold factors uniquely through it. -/
 theorem existsUnique_contMDiff_comp_eq {φ : N → N'} {h : M → N'}
     (hφ : Manifold.IsSmoothEmbedding J J' n φ) (hh : ContMDiff I J' n h)
     (hrange : Set.range h ⊆ Set.range φ) :
     ∃! f : M → N, ContMDiff I J n f ∧ φ ∘ f = h := by
-  obtain ⟨f, hφf, huniq⟩ := existsUnique_factorization_of_range_subset
-    hφ.isEmbedding.injective hrange
+  obtain ⟨f, hφf, huniq⟩ := hφ.isEmbedding.injective.existsUnique_comp_eq_of_range_subset hrange
   refine ⟨f, ⟨?_, hφf⟩, fun g hg ↦ huniq g hg.2⟩
   rwa [hφ.contMDiff_iff_comp, hφf]
 
@@ -154,8 +152,7 @@ theorem existsUnique_mdifferentiable_comp_eq {φ : N → N'} {h : M → N'}
     (hφ : Manifold.IsSmoothEmbedding J J' n φ) (hn : n ≠ 0) (hh : MDifferentiable I J' h)
     (hrange : Set.range h ⊆ Set.range φ) :
     ∃! f : M → N, MDifferentiable I J f ∧ φ ∘ f = h := by
-  obtain ⟨f, hφf, huniq⟩ := existsUnique_factorization_of_range_subset
-    hφ.isEmbedding.injective hrange
+  obtain ⟨f, hφf, huniq⟩ := hφ.isEmbedding.injective.existsUnique_comp_eq_of_range_subset hrange
   refine ⟨f, ⟨?_, hφf⟩, fun g hg ↦ huniq g hg.2⟩
   rwa [hφ.mdifferentiable_iff_comp hn, hφf]
 

@@ -9,7 +9,7 @@ public import TauCeti.Geometry.Symplectic.Hamiltonian.Reduction
 public import TauCeti.Geometry.Symplectic.Hamiltonian.Reduction.ReducedSpace
 
 import TauCeti.Geometry.Manifold.GroupAction.InvariantExtension
-import TauCeti.Geometry.Manifold.Immersion.Basic
+import TauCeti.Geometry.Manifold.SmoothEmbedding.Basic
 import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.RegularLevel
 import TauCeti.Geometry.Symplectic.Hamiltonian.Reduction.OrbitFiberProduct.Projection
 import TauCeti.Geometry.Symplectic.Hamiltonian.Reduction.OrbitFiberProduct.ReducedForm
@@ -409,11 +409,9 @@ theorem exists_isMIntegralCurve_quotientMk_comp {f : M → ℝ} (hf : ContMDiff 
       (hγ.isMIntegralCurveOn _) (fun u _ ↦ (hf (γ u)).mdifferentiableAt one_ne_zero)
       (Set.mem_univ t₀) (Set.mem_univ t)).trans hγt₀
   let γ' : ℝ → h.levelSubMulAction c := fun t ↦ ⟨γ t, h.mem_levelSubMulAction.2 (hμ t)⟩
-  have hγ'cont : Continuous γ' := hγ.continuous.subtype_mk _
-  -- The curve `γ'` in the level is differentiable, since the inclusion is an immersion.
+  -- The inclusion of the level is a smooth embedding.
   have hγ'diff (t : ℝ) : MDifferentiableAt 𝓘(ℝ) 𝓘(ℝ, Fin n → ℝ) γ' t :=
-    ((hemb.isImmersion.isDiffImmersionAt (by simp) (γ' t)).mdifferentiableAt_iff_comp).2
-      ⟨hγ'cont.continuousAt, (hγ t).mdifferentiableAt⟩
+    (hemb.mdifferentiableAt_iff_comp (by simp)).2 (hγ t).mdifferentiableAt
   refine ⟨γ', rfl, ?_⟩
   exact hη.isMIntegralCurve_comp_of_mpullback_eq _ _ hpi hX hff' hγ'diff hγ
     (fun t ↦ hsub.surjective_mfderiv (by simp) (γ' t))
