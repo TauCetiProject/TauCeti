@@ -11,7 +11,7 @@ import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Ring
 import TauCeti.Algebra.Order.BigOperators.Ring.Finset
-import TauCeti.Data.Fin.Basic
+import TauCeti.Data.Fin.PartialProd
 
 /-!
 # Backward error of a residual evaluated in any order

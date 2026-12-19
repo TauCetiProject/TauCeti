@@ -11,6 +11,7 @@ public import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
 import TauCeti.Analysis.Real.Sqrt
 import Mathlib.Analysis.Convex.SpecificFunctions.Basic
 import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
+import Mathlib.Data.Nat.Choose.Cast
 import Mathlib.Basic.Real.ConjExponents
 
 /-!
@@ -54,6 +55,9 @@ which the volume factor `V ^ (1 - 1/n)` of an isoperimetric inequality is raised
 power.
 For `n ≠ 0` and nonnegative `x`, a bound `n * x ^ (1 / n) ≤ t` on an `n`-th root gives
 `x ≤ (t / n) ^ n`, the power form of an arithmetic-geometric mean inequality.
+Conversely, for `0 < b`, `0 ≤ a`, `0 ≤ D` and `n ≠ 0`, a bound
+`b ^ (n choose 2) m ^ n ≤ a ^ (n choose 2) D` gives `m ≤ (a / b) ^ ((n - 1) / 2) D ^ (1 / n)`, the
+root form of Hermite's inequality for the minimum of a form.
 
 Rescaling a power law: if `X ≤ N` and `C = C₀ N / R ^ α / 2`, then `C₀ (r / R) ^ α X ≤ 2 (C r ^ α)`
 for `r ≥ 0`, `R > 0` and `C₀ ≥ 0`.
@@ -172,6 +176,9 @@ with the corresponding integral of `q`-th powers.
   `n ≠ 0`.
 * `Real.le_div_pow_of_mul_rpow_inv_le`: `n * x ^ (1 / n) ≤ t → x ≤ (t / n) ^ n` for `0 ≤ x`
   and `n ≠ 0`.
+* `Real.le_div_rpow_mul_rpow_of_pow_choose_two_mul_pow_le`:
+  `b ^ (n choose 2) m ^ n ≤ a ^ (n choose 2) D → m ≤ (a / b) ^ ((n - 1) / 2) D ^ (1 / n)` for
+  `0 < b`, `0 ≤ a`, `0 ≤ D` and `n ≠ 0`.
 * `Real.pow_le_rpow_pow_of_le_mul`: `b ^ n ≤ (b ^ δ) ^ r` when `1 ≤ b` and `n ≤ δ r`.
 * `Real.pow_succ_rpow_mul_pow_rpow`: `(a ^ (n + 1)) ^ B * (a ^ n) ^ C = a ^ B * (a ^ (B + C)) ^ n`
   for `0 < a`.
@@ -190,6 +197,8 @@ with the corresponding integral of `q`-th powers.
 * `Real.le_mul_rpow_neg_pow_of_rpow_mul_le`: `x ≤ K (b ^ (-s)) ^ j` when `b ^ (s j) x ≤ K` and
   `0 < b`.
 * `Real.rpow_le_rpow_abs`: `x ^ a ≤ R ^ |a|` for `0 ≤ x`, `x ≤ R` and `x⁻¹ ≤ R`.
+* `Real.rpow_le_rpow_abs_mul_rpow`: `a ^ p ≤ L ^ |p| b ^ p` for positive `a`, `b` with
+  `a ≤ L b` and `b ≤ L a`, and every real `p`.
 * `Real.rpow_le_one_add`: `x ^ y ≤ 1 + x` for `0 ≤ x` and `0 ≤ y ≤ 1`.
 * `Real.image_rpow_Ioo_zero_one`: a positive power maps the open unit interval onto itself.
 * `Real.tendsto_pow_div_mul_sub_pow_atTop`: `D ^ n / (n ω (D ^ n - ρ ^ n)) → (n ω)⁻¹` as `D → ∞`.
@@ -430,6 +439,22 @@ theorem le_div_pow_of_mul_rpow_inv_le {x t : ℝ} {k : ℕ} (hk : k ≠ 0) (hx :
   rw [← rpow_inv_natCast_pow hx hk]
   exact pow_le_pow_left₀ (rpow_nonneg hx _) ((le_div_iff₀' (by positivity)).2 h) _
 
+/-- Taking `n`-th roots in an inequality of Hermite's shape: if `0 < b`, `0 ≤ a`, `0 ≤ D`,
+`n ≠ 0` and `b ^ (n choose 2) * m ^ n ≤ a ^ (n choose 2) * D`, then
+`m ≤ (a / b) ^ ((n - 1) / 2) * D ^ (1 / n)`. With `a = 4` and `b = 3` this turns
+`3 ^ (n choose 2) (min A) ^ n ≤ 4 ^ (n choose 2) det A` into Hermite's bound on the minimum. -/
+theorem le_div_rpow_mul_rpow_of_pow_choose_two_mul_pow_le {a b m D : ℝ} {n : ℕ} (hb : 0 < b)
+    (ha : 0 ≤ a) (hD : 0 ≤ D) (hn : n ≠ 0) (h : b ^ n.choose 2 * m ^ n ≤ a ^ n.choose 2 * D) :
+    m ≤ (a / b) ^ (((n : ℝ) - 1) / 2) * D ^ (1 / (n : ℝ)) := by
+  refine le_of_pow_le_pow_left₀ hn (by positivity) ?_
+  have hexp : ((n : ℝ) - 1) / 2 * n = (n.choose 2 : ℕ) := by
+    rw [Nat.cast_choose_two]
+    ring
+  rw [mul_pow, ← rpow_mul_natCast (div_nonneg ha hb.le), ← rpow_mul_natCast hD, hexp,
+    one_div_mul_cancel (Nat.cast_ne_zero.mpr hn), rpow_one, rpow_natCast, div_pow,
+    div_mul_eq_mul_div, le_div_iff₀ (by positivity), mul_comm]
+  exact h
+
 /-- A natural power `b ^ n` with `1 ≤ b` and `n ≤ δ r` is at most `(b ^ δ) ^ r`. This converts a
 degree bound `n ≤ δ r` with a real factor `δ` into a bound by an `r`-th power. -/
 theorem pow_le_rpow_pow_of_le_mul {b δ : ℝ} (hb : 1 ≤ b) {n r : ℕ} (hn : (n : ℝ) ≤ δ * r) :
@@ -525,6 +550,14 @@ theorem rpow_le_rpow_abs {x R : ℝ} (hx : 0 ≤ x) (hxR : x ≤ R) (hinvR : x�
   · calc x ^ a = x⁻¹ ^ (-a) := by rw [← rpow_neg_eq_inv_rpow, neg_neg]
          _ ≤ R ^ (-a) := rpow_le_rpow (inv_nonneg.mpr hx) hinvR (neg_nonneg.mpr ha.le)
          _ = R ^ |a| := by rw [abs_of_neg ha]
+
+/-- Comparable positive numbers have comparable real powers: if `a ≤ L b` and `b ≤ L a` for
+positive `a` and `b`, then `a ^ p ≤ L ^ |p| b ^ p` for every real exponent `p`. -/
+theorem rpow_le_rpow_abs_mul_rpow {a b L : ℝ} (ha : 0 < a) (hb : 0 < b) (hab : a ≤ L * b)
+    (hba : b ≤ L * a) (p : ℝ) : a ^ p ≤ L ^ |p| * b ^ p := by
+  have h := Real.rpow_le_rpow_abs (div_pos ha hb).le ((div_le_iff₀ hb).2 hab)
+    (by rwa [inv_div, div_le_iff₀ ha]) p
+  rwa [Real.div_rpow ha.le hb.le, div_le_iff₀ (Real.rpow_pos_of_pos hb p)] at h
 
 /-- A power of a nonnegative real with exponent in `[0, 1]` is at most `1 + x`: `x ^ y ≤ 1` for
 `x ≤ 1` and `x ^ y ≤ x` for `1 ≤ x`. -/
