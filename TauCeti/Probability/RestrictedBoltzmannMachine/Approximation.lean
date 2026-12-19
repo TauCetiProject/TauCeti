@@ -79,9 +79,9 @@ theorem visibleLaw_eq_pi_of_forall_weight_eq_zero {θ : Params ι κ}
     Measure.snd_compProd, hker, Measure.const_comp, measure_univ, one_smul]
 
 /-- **Products of Bernoulli laws are limits of visible laws.** For all success probabilities
-`t j ∈ [0, 1]`, including the degenerate values `0` and `1`, some sequence of machines (with zero
-weights) has visible laws whose point masses converge to those of the product of the Bernoulli
-laws with parameters `t j`. -/
+`t j ∈ [0, 1]`, including the degenerate values `0` and `1`, some sequence of machines has
+visible laws whose point masses converge to those of the product of the Bernoulli laws with
+parameters `t j`. -/
 theorem exists_tendsto_visibleLaw_real_singleton_pi (t : ι → unitInterval) :
     ∃ θ : ℕ → Params ι κ, ∀ v, Tendsto (fun n ↦ (visibleLaw (θ n)).real {v}) atTop
       (𝓝 ((Measure.pi fun j ↦ bernoulliMeasure true false (t j)).real {v})) := by
@@ -119,8 +119,7 @@ theorem exists_tendsto_visibleLaw_real_singleton_pi (t : ι → unitInterval) :
 /-- **Laws on one edge are limits of visible laws.** If a probability measure `q` on the visible
 configurations is concentrated on the edge `{v | ∀ j ≠ l, v j = y j}` of the cube, some sequence of
 machines, with any hidden units, has visible laws whose point masses converge to those of `q`.
-The machines have zero weights, so they have the visible laws of machines without hidden units;
-this is the first step of Montúfar and Ay's proof. -/
+This is the first step of Montúfar and Ay's proof. -/
 theorem exists_tendsto_visibleLaw_real_singleton_of_ae_forall_ne_eq {q : Measure (ι → Bool)}
     [IsProbabilityMeasure q] {y : ι → Bool} {l : ι} (hq : ∀ᵐ v ∂q, ∀ j, j ≠ l → v j = y j) :
     ∃ θ : ℕ → Params ι κ, ∀ v, Tendsto (fun n ↦ (visibleLaw (θ n)).real {v}) atTop
