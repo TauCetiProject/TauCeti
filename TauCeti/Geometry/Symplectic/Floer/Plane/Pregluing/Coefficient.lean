@@ -597,27 +597,14 @@ private theorem memLp_and_ae_floerConformalJetCoeff_preglueEnd_of_chart (ω : Sy
         N (ζ.1 - 2 * R, ζ.2)‖ ≤ δ) := by
   have hpt (z : ℝ × ℝ) := norm_floerConformalJetCoeff_preglueEnd_le_of_chart ω hR1
     (by positivity : 0 ≤ min δ 1 / 2) hK' hRn hNb z
-  -- The coefficient field along `w_R` is continuous, and bounded.
-  have hM'B : ∀ᵐ z ∂(volume.restrict (univ : Set (ℝ × ℝ))),
-      ‖ω.floerConformalJetCoeff cylindricalWeight
-        (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks' Kt' (preglueEnd x u v R) z‖ ≤
-        max (BM + 1) (2 * (BN + 1)) := by
-    filter_upwards [hMae] with z hMz
-    rcases lt_or_ge (endLiftCoord z).1 R with h | h
-    · refine le_max_of_le_left ?_
-      linarith [norm_le_norm_add_norm_sub' (ω.floerConformalJetCoeff cylindricalWeight
-        (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks' Kt' (preglueEnd x u v R) z)
-        (ω.floerConformalJetCoeff cylindricalWeight
-          (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt u z),
-        (hpt z).1 h, min_le_right δ 1]
-    · exact le_max_of_le_right (((hpt z).2 h).trans (by linarith [min_le_right δ 1]))
-  have hM'c : Continuous (ω.floerConformalJetCoeff cylindricalWeight
-      (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks' Kt' (preglueEnd x u v R)) :=
-    continuousOn_univ.1 (ω.continuousOn_floerConformalJetCoeff isWeight_cylindricalWeight
-      (fun _ _ ↦ hJ.contDiffAt) (fun _ _ ↦ hKs'.contDiffAt) (fun _ _ ↦ hKt'.contDiffAt)
-      (contDiff_preglueEnd (n := 1) hx1 hxp hu hv hvp hR1.le).contDiffOn)
-  refine ⟨memLp_top_of_bound hM'c.aestronglyMeasurable _ hM'B, hM'B,
-    .of_forall fun z hzR ↦ ((hpt z).1 hzR).trans (by linarith [min_le_left δ 1]),
+  obtain ⟨hL, hB, hM⟩ := ω.memLp_and_ae_floerConformalJetCoeff_of_ae_norm_le
+    isWeight_cylindricalWeight (fun _ _ _ ↦ hJ.contDiffAt) (fun _ _ _ ↦ hKs'.contDiffAt)
+    (fun _ _ _ ↦ hKt'.contDiffAt)
+    (contDiff_preglueEnd (n := 1) hx1 hxp hu hv hvp hR1.le).contDiffOn hMae
+    (S := fun z ↦ (endLiftCoord z).1) (ε := 2 * (min δ 1 / 2)) (B := 2 * (BN + min δ 1 / 2))
+    (by linarith [min_le_right δ 1]) (.of_forall hpt)
+  exact ⟨hL, hB.mono fun z hz ↦ hz.trans (max_le_max le_rfl (by linarith [min_le_right δ 1])),
+    hM.mono fun z hz hzR ↦ (hz hzR).trans (by linarith [min_le_left δ 1]),
     (ae_restrict_mem (MeasurableSet.univ.prod measurableSet_Icc)).mono fun ζ hζ hζR ↦
       ((hRn ζ (by linarith) hζ.2).2 hζR).trans (by linarith [min_le_left δ 1])⟩
 
