@@ -243,7 +243,7 @@ theorem diagonalizableBaseChangeMap_diagonalizableFst :
   have h : (diagonalizableBaseChangeIso M f).inv.hom.hom =
       (Over.pullbackCompIsoOfEq (specULiftZIsTerminal.hom_ext (f ≫ specULiftZIsTerminal.from S)
         (specULiftZIsTerminal.from S'))).inv.app _ :=
-    Over.mapGrpPullbackCompOfEq_inv_app_hom_hom_eq _ _ _
+    Over.mapGrpPullbackCompOfEq_inv_app_hom_hom_eq_pullbackCompIsoOfEq_inv_app _ _ _
   have h' : diagonalizableToPullback M f = _ := congrArg (fun φ ↦ φ.left) h
   rw [← diagonalizableToPullback_fst, Category.assoc, h']
   exact Over.pullbackCompIsoOfEq_inv_app_left_fst_fst _ _

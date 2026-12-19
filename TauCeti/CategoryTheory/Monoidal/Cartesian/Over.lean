@@ -396,16 +396,16 @@ theorem mapGrpPullbackCompOfEq_inv_app_hom_hom {X Y Z : C} (f : X ⟶ Y) {a : Y 
 
 /-- The morphism in `Over X` underlying a component of `mapGrpPullbackCompOfEq` is the
 corresponding component of `Over.pullbackCompIsoOfEq`. -/
-theorem mapGrpPullbackCompOfEq_hom_app_hom_hom_eq {X Y Z : C} (f : X ⟶ Y) {a : Y ⟶ Z}
-    {b : X ⟶ Z} (h : f ≫ a = b) (G : Grp (Over Z)) :
+theorem mapGrpPullbackCompOfEq_hom_app_hom_hom_eq_pullbackCompIsoOfEq_hom_app
+    {X Y Z : C} (f : X ⟶ Y) {a : Y ⟶ Z} {b : X ⟶ Z} (h : f ≫ a = b) (G : Grp (Over Z)) :
     ((mapGrpPullbackCompOfEq f h).hom.app G).hom.hom =
       (Over.pullbackCompIsoOfEq h).hom.app G.X := by
   rw [mapGrpPullbackCompOfEq_hom_app_hom_hom, Over.pullbackCompIsoOfEq_hom_app]
 
 /-- The morphism in `Over X` underlying a component of the inverse of `mapGrpPullbackCompOfEq` is
 the corresponding component of the inverse of `Over.pullbackCompIsoOfEq`. -/
-theorem mapGrpPullbackCompOfEq_inv_app_hom_hom_eq {X Y Z : C} (f : X ⟶ Y) {a : Y ⟶ Z}
-    {b : X ⟶ Z} (h : f ≫ a = b) (G : Grp (Over Z)) :
+theorem mapGrpPullbackCompOfEq_inv_app_hom_hom_eq_pullbackCompIsoOfEq_inv_app
+    {X Y Z : C} (f : X ⟶ Y) {a : Y ⟶ Z} {b : X ⟶ Z} (h : f ≫ a = b) (G : Grp (Over Z)) :
     ((mapGrpPullbackCompOfEq f h).inv.app G).hom.hom =
       (Over.pullbackCompIsoOfEq h).inv.app G.X := by
   rw [mapGrpPullbackCompOfEq_inv_app_hom_hom, Over.pullbackCompIsoOfEq_inv_app]

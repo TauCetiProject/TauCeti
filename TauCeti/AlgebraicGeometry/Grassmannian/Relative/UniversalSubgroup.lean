@@ -24,9 +24,7 @@ universal subgroup `Module.Grassmannian.universalSubgroup R H k`, a closed subgr
 `Spec H ×_{Spec R} L`, finite locally free of rank `k` over `L`. Over `X`, the relative Grassmannian
 `G(k, f^* H~)` of the pullback of `H~` has its closed subscheme of Hopf ideals `L_X`
 (`AlgebraicGeometry.Scheme.Hom.pullbackTildeGrassmannianHopfIdealLocus`), glued from the Hopf-ideal
-loci of the Hopf algebras `Γ(X, U) ⊗[R] H` over the affine opens `U` of `X`; these are the
-parameter spaces for the finite locally free subgroup schemes of rank `k` of the group scheme
-`Spec H ×_{Spec R} X` over `X`.
+loci of the Hopf algebras `Γ(X, U) ⊗[R] H` over the affine opens `U` of `X`.
 
 This file proves that `L_X` is the base change of `L` along `f`, and transports the universal
 subgroup to it. The relative Grassmannian `G(k, f^* H~)` is the base change of `G(k, H)` along
@@ -210,8 +208,8 @@ theorem pullbackTildeGrassmannianHopfIdealLocusGrpIso_hom_hom_hom_left_fst_fst :
       ((Over.mapGrpPullbackCompOfEq _ w).hom.app G).hom.hom.left ≫
         ((Over.mapGrpPullbackCompOfEq _ (rfl : _ ≫ f = _)).inv.app G).hom.hom.left :=
     (rfl)
-  rw [h, Over.mapGrpPullbackCompOfEq_hom_app_hom_hom_eq,
-    Over.mapGrpPullbackCompOfEq_inv_app_hom_hom_eq]
+  rw [h, Over.mapGrpPullbackCompOfEq_hom_app_hom_hom_eq_pullbackCompIsoOfEq_hom_app,
+    Over.mapGrpPullbackCompOfEq_inv_app_hom_hom_eq_pullbackCompIsoOfEq_inv_app]
   -- For the same reason the intermediate objects of this composite match those of the
   -- projection lemmas only up to unfolding, so we compose the lemmas rather than rewrite.
   exact (Category.assoc _ _ _).trans ((congrArg (_ ≫ ·)
@@ -266,9 +264,10 @@ theorem pullbackTildeUniversalSubgroupIso_inv_arrow :
         (f.pullbackTildeGrassmannianHopfIdealLocusGrpIso H k).hom :=
   ClosedSubgroupScheme.mkIso_inv_comp_arrow _
 
-/-- **The universal subgroup commutes with base change to `X`.** The underlying scheme of the
-universal subgroup over the Hopf-ideal locus `L_X` of `f^* H~` is the fibre product over the
-Hopf-ideal locus `L` of `H` of the universal subgroup over `L` and `L_X ⟶ L`. -/
+/-- **The universal subgroup over `L_X` is the base change of the one over `L`.**
+The underlying scheme of the universal subgroup over the Hopf-ideal locus `L_X` of `f^* H~` is
+the fibre product over the Hopf-ideal locus `L` of `H` of the universal subgroup over `L` and
+`L_X ⟶ L`. -/
 theorem isPullback_pullbackTildeUniversalSubgroup :
     IsPullback
       ((f.pullbackTildeUniversalSubgroupIso H k).hom.hom.hom.left ≫ pullback.fst _ _)
