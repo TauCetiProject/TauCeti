@@ -11,37 +11,59 @@ public import TauCeti.LinearAlgebra.Orientation.Basis
 # Moving the last basis vector to the front with a sign flip
 
 For a basis `B` indexed by `Fin (n + 1)`, the basis `(-B last, B 0, …, B (n - 1))` obtained by
-moving the last vector to the front and negating it has orientation `-(-1) ^ n` times that of
-`B` (`Module.Basis.exists_coe_eq_cons_neg_last`). This is the comparison between a product
-basis `(tangential directions, inward normal)` and the outward-normal-first convention for
-boundary orientations. `Orientation.neg_neg_one_pow_smul_eq_iff` unfolds the sign `-(-1) ^ n`
-by the parity of `n`.
+moving the last vector to the front and negating it, `Module.Basis.consNegLast`, has orientation
+`-(-1) ^ n` times that of `B` (`Module.Basis.orientation_consNegLast`). This is the comparison
+between a product basis `(tangential directions, inward normal)` and the outward-normal-first
+convention for boundary orientations. `Orientation.neg_neg_one_pow_smul_eq_iff` unfolds the sign
+`-(-1) ^ n` by the parity of `n`.
 -/
 
 public section
 
 noncomputable section
 
-variable {R E : Type*} [CommRing R] [LinearOrder R] [IsStrictOrderedRing R]
-  [AddCommGroup E] [Module R E] {n : ℕ}
+variable {R E : Type*} [CommRing R] [AddCommGroup E] [Module R E] {n : ℕ}
+
+namespace Module.Basis
+
+/-- The basis `(-B last, B 0, …, B (n - 1))`: the last vector of `B` moved to the front and
+negated. -/
+def consNegLast (B : Module.Basis (Fin (n + 1)) R E) : Module.Basis (Fin (n + 1)) R E :=
+  (B.reindex (Fin.last n).cycleRange).unitsSMul (Function.update 1 0 (-1))
+
+@[simp]
+theorem consNegLast_zero (B : Module.Basis (Fin (n + 1)) R E) :
+    B.consNegLast 0 = -B (Fin.last n) := by
+  classical
+  simp only [consNegLast, unitsSMul_apply, reindex_apply, Fin.cycleRange_symm_zero,
+    Function.update_self, Units.neg_smul, one_smul]
+
+@[simp]
+theorem consNegLast_succ (B : Module.Basis (Fin (n + 1)) R E) (i : Fin n) :
+    B.consNegLast i.succ = B i.castSucc := by
+  classical
+  simp only [consNegLast, unitsSMul_apply, reindex_apply, Fin.cycleRange_symm_succ,
+    Fin.succAbove_last, Function.update_of_ne (Fin.succ_ne_zero i), Pi.one_apply, one_smul]
+
+theorem coe_consNegLast (B : Module.Basis (Fin (n + 1)) R E) :
+    ⇑B.consNegLast = Fin.cons (-B (Fin.last n)) (B ∘ Fin.castSucc) := by
+  funext j
+  refine Fin.cases ?_ (fun i ↦ ?_) j
+  · rw [consNegLast_zero, Fin.cons_zero]
+  · rw [consNegLast_succ, Fin.cons_succ, Function.comp_apply]
+
+variable [LinearOrder R] [IsStrictOrderedRing R]
 
 /-- Moving the last vector of a basis to the front and negating it multiplies the orientation by
 `-(-1) ^ n`. -/
-theorem Module.Basis.exists_coe_eq_cons_neg_last (B : Module.Basis (Fin (n + 1)) R E) :
-    ∃ B' : Module.Basis (Fin (n + 1)) R E,
-      ⇑B' = Fin.cons (-B (Fin.last n)) (B ∘ Fin.castSucc) ∧
-        B'.orientation = -((-1 : Rˣ) ^ n • B.orientation) := by
+theorem orientation_consNegLast (B : Module.Basis (Fin (n + 1)) R E) :
+    B.consNegLast.orientation = -((-1 : Rˣ) ^ n • B.orientation) := by
   classical
-  refine ⟨(B.reindex (Fin.last n).cycleRange).unitsSMul (Function.update 1 0 (-1)), ?_, ?_⟩
-  · funext j
-    refine Fin.cases ?_ (fun i ↦ ?_) j
-    · simp only [Module.Basis.unitsSMul_apply, Module.Basis.reindex_apply,
-        Fin.cycleRange_symm_zero, Function.update_self, Units.neg_smul, one_smul, Fin.cons_zero]
-    · simp only [Module.Basis.unitsSMul_apply, Module.Basis.reindex_apply,
-        Fin.cycleRange_symm_succ, Fin.succAbove_last, Function.update_of_ne (Fin.succ_ne_zero i),
-        Pi.one_apply, one_smul, Fin.cons_succ, Function.comp_apply]
-  · rw [Module.Basis.orientation_neg_single, Module.Basis.orientation_reindex_cycleRange,
-      Fin.val_last]
+  rw [consNegLast, orientation_neg_single, orientation_reindex_cycleRange, Fin.val_last]
+
+end Module.Basis
+
+variable [LinearOrder R] [IsStrictOrderedRing R]
 
 /-- The sign `-(-1) ^ n` relating two orientations, unfolded by the parity of `n`. -/
 theorem Orientation.neg_neg_one_pow_smul_eq_iff {ι : Type*} (X Y : Orientation R E ι) :

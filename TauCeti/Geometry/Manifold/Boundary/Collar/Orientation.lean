@@ -93,22 +93,6 @@ private theorem mfderiv_apply_inl (hk : 1 ≤ k) (x : ↥((𝓡∂ (n + 1)).boun
   rw [hc, mfderiv_prod_left] at h
   exact h.symm
 
-/-- A continuous linear functional on `E × ℝ¹` vanishing on `E × 0` and on the unit vector of
-`ℝ¹` vanishes. -/
-private theorem continuousLinearMap_eq_zero_of_apply_inl {E : Type*} [NormedAddCommGroup E]
-    [NormedSpace ℝ E] (L : E × EuclideanSpace ℝ (Fin 1) →L[ℝ] ℝ) (hl : ∀ v, L (v, 0) = 0)
-    (hr : L (0, EuclideanSpace.single 0 1) = 0) : L = 0 := by
-  refine ContinuousLinearMap.ext fun ⟨v, t⟩ ↦ ?_
-  have ht : ((v, t) : E × EuclideanSpace ℝ (Fin 1)) =
-      (v, 0) + t 0 • (0, EuclideanSpace.single 0 1) := by
-    ext i
-    · simp
-    · simp [Subsingleton.elim i 0]
-  -- The pattern `⟨v, t⟩` leaves the goal as `L ⟨v, t⟩ = 0 ⟨v, t⟩`; restate it so `rw [ht]`
-  -- only rewrites the argument of `L`.
-  change L (v, t) = 0
-  rw [ht, map_add, map_smul, hl, hr, smul_zero, add_zero]
-
 omit [IsManifold (𝓡∂ (n + 1)) 1 M] in
 /-- **Fermat's theorem along the depth direction.** If `f : M → ℝ` attains its minimum at a
 boundary point `x`, then the derivative of `f ∘ c` at `(x, 0)` is nonnegative on the unit depth
@@ -194,9 +178,21 @@ private theorem isOutwardPointing_neg_mfderiv_apply_inr (hk : 1 ≤ k)
   rw [hcx] at hcomp
   refine (hcomp ▸ c.mvfderiv_comp_apply_inr_nonneg hk x (mdifferentiableAt_chartAt_normal _)
     hle).lt_of_ne fun h0 ↦ hne ?_
-  have hL := continuousLinearMap_eq_zero_of_apply_inl
-    ((mvfderiv (𝓡∂ (n + 1)) x₀ (x : M)).comp (mfderiv I₂ (𝓡∂ (n + 1)) c p₀))
-    (c.mvfderiv_normal_mfderiv_apply_inl hk x) h0.symm
+  have hL : (mvfderiv (𝓡∂ (n + 1)) x₀ (x : M)).comp (mfderiv I₂ (𝓡∂ (n + 1)) c p₀) = 0 := by
+    refine ContinuousLinearMap.ext fun ⟨v, t⟩ ↦ ?_
+    have ht : ((v, t) : TangentSpace I₂ p₀) = (v, 0) + t 0 • (0, EuclideanSpace.single 0 1) := by
+      ext i
+      · simp
+      · simp [Subsingleton.elim i 0]
+    -- Name the composite: `rw` cannot match `map_add` through the `TangentSpace` types.
+    let L : TangentSpace I₂ p₀ →L[ℝ] ℝ :=
+      (mvfderiv (𝓡∂ (n + 1)) x₀ (x : M)).comp (mfderiv I₂ (𝓡∂ (n + 1)) c p₀)
+    have h1 : L (v, 0) = 0 := c.mvfderiv_normal_mfderiv_apply_inl hk x v
+    have h2 : L (0, EuclideanSpace.single 0 1) = 0 := h0.symm
+    change L (v, t) = 0
+    rw [ht]
+    exact ((L.map_add _ _).trans (congrArg (L (v, 0) + ·) (L.map_smul _ _))).trans
+      (by rw [h1, h2, smul_zero, add_zero])
   ext w
   obtain ⟨u, rfl⟩ := ((c.isLocalDiffeomorph p₀).isInvertible_mfderiv hk0).surjective w
   exact DFunLike.congr_fun hL u
@@ -230,11 +226,10 @@ private theorem isOrientationPreservingAt_zero (hk : 1 ≤ k) (x : ↥((𝓡∂ 
   have hw : IsOutwardPointing (x : M) (-w) := by
     have h := c.isOutwardPointing_neg_mfderiv_apply_inr hk x
     rwa [← hD] at h
-  obtain ⟨B₀, hB₀, hor⟩ := B'.exists_coe_eq_cons_neg_last
-  let B'' : Module.Basis (Fin (n + 1)) ℝ (TangentSpace (𝓡∂ (n + 1)) (x : M)) := B₀
+  let B'' : Module.Basis (Fin (n + 1)) ℝ (TangentSpace (𝓡∂ (n + 1)) (x : M)) := B'.consNegLast
   have hB'' : ⇑B'' = Fin.cons (-w) fun i ↦ mfderiv (𝓡 n) (𝓡∂ (n + 1))
       (Subtype.val : (𝓡∂ (n + 1)).boundary M → M) x (b i) := by
-    refine hB₀.trans (congrArg₂ Fin.cons ?_ ?_)
+    refine B'.coe_consNegLast.trans (congrArg₂ Fin.cons ?_ ?_)
     · -- The bases below live on `TangentSpace` types while their vectors are stated in the
       -- model spaces; `simp` does not see through this, so the basis lemmas use `erw`.
       have h : (b.prod e) (Sum.inr 0) = (0, EuclideanSpace.single 0 1) :=
@@ -250,11 +245,11 @@ private theorem isOrientationPreservingAt_zero (hk : 1 ≤ k) (x : ↥((𝓡∂ 
       erw [Function.comp_apply, Module.Basis.map_apply, Module.Basis.reindex_apply,
         finSumFinEquiv_symm_apply_castSucc, h]
       rfl
-  -- `B''` is `B₀` read at `x = c p₀`; `orientationAt` has point-dependent type, hence `eq_of_heq`.
+  -- `B''` lives at `x = c p₀`; `orientationAt` has point-dependent type, hence `eq_of_heq`.
   have hO (o' : Manifold.Orientation (𝓡∂ (n + 1)) M (Fin (n + 1))) :
       o'.orientationAt (c p₀) = o'.orientationAt (x : M) := eq_of_heq (by rw [hcx])
   rw [boundaryOrientation_spec o x hw b B'' hB'',
-    show B''.orientation = -((-1 : ℝˣ) ^ n • B'.orientation) from hor]
+    show B''.orientation = -((-1 : ℝˣ) ^ n • B'.orientation) from B'.orientation_consNegLast]
   refine (neg_neg_one_pow_smul_eq_iff (E := TangentSpace (𝓡∂ (n + 1)) (x : M)) _ _).trans ?_
   split_ifs with hn <;> simp only [orientationAt_neg, hO, hn, ↓reduceIte] <;> exact Iff.rfl
 
