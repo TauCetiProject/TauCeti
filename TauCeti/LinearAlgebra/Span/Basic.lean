@@ -16,7 +16,6 @@ import Mathlib.Algebra.Algebra.Basic
 import Mathlib.Algebra.Field.Basic
 import Mathlib.Algebra.Module.Torsion.Field
 import Mathlib.Data.Fintype.BigOperators
-import Mathlib.LinearAlgebra.Dimension.Finrank
 import Mathlib.Order.UpperLower.Basic
 import TauCeti.Algebra.Module.Equiv.Basic
 
