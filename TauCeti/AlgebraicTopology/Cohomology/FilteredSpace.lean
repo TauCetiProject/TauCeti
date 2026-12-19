@@ -88,9 +88,14 @@ on `X (p - 1)`.
   it is an isomorphism from the first page on as soon as `φ` induces isomorphisms on the
   cohomology of the steps
   (`TauCeti.isIso_filteredSpaceCohomologySpectralSequenceCoefficientMap_hom_f`).
-  On the abutments it is the change of coefficients `Hⁿ(Y; M) ⟶ Hⁿ(Y; M')`
-  (`TauCeti.filteredSpaceCohomologyAbutmentIso_hom_coefficient_naturality`), and it commutes with
-  the morphisms induced by maps of filtered spaces
+  Postcomposition with `φ` also induces a morphism of the spectral objects
+  (`TauCeti.filteredSpaceCohomologySpectralObjectCoefficientMap`), compatible with the morphism of
+  spectral sequences page by page
+  (`TauCeti.filteredSpaceCohomologySpectralSequenceCoefficientMap_hom_f_comp_pageXIso_hom`). On
+  the abutments this morphism of spectral objects is the change of coefficients
+  `Hⁿ(Y; M) ⟶ Hⁿ(Y; M')`
+  (`TauCeti.filteredSpaceCohomologyAbutmentIso_hom_coefficient_naturality`). The morphism of
+  spectral sequences commutes with the morphisms induced by maps of filtered spaces
   (`TauCeti.filteredSpaceCohomologySpectralSequenceMap_comp_coefficientMap`). For the filtration
   of a total space by the preimages of the skeleta of the base, this is the naturality of the
   cohomological Serre spectral sequence in its coefficients.
@@ -1050,10 +1055,9 @@ lemma singularCochainFiltrationι_comp_extendMap_linearYonedaObjMap (q : ℤ) :
   rw [singularCochainFiltrationι_def, singularCochainFiltrationι_def]
   -- Postcomposing with `φ` commutes with precomposing with the quotient map to relative chains.
   -- The cochains of `Y` and of the ambient space of `(Y, X q)` agree only by unfolding, so the
-  -- equations are composed as terms.
-  exact (extendMap_comp _ _ _).symm.trans <| (congrArg (extendMap · ComplexShape.embeddingUpNat)
-    (ChainComplex.linearYonedaObjMap_comp_linearYonedaFunctor_map k
-      ((TopPair.ofSubset (X q)).singularChainComplexπ R) φ).symm).trans (extendMap_comp _ _ _)
+  -- equation is applied as a term.
+  exact (ChainComplex.extendMap_linearYonedaObjMap_comp_extendMap_linearYonedaFunctor_map k
+    ((TopPair.ofSubset (X q)).singularChainComplexπ R) φ _).symm
 
 /-- **Changing the values respects the filtrations.** A cochain of `Y` with values in `M` vanishing
 on `X q`, postcomposed with `φ : M ⟶ M'`, is a cochain with values in `M'` vanishing on `X q`. -/
@@ -1154,11 +1158,9 @@ private lemma decreasingFiltrationGradedMap_comp_gradedIso_hom_coefficient (p : 
           ComplexShape.embeddingUpNat ≫
         extendMap (((TopPair.ofInclusion (hX (by lia : p - 1 ≤ p))).singularChainComplex
           R).linearYonedaObjMap k φ) ComplexShape.embeddingUpNat :=
-    (extendMap_comp _ _ _).symm.trans <| (congrArg (extendMap · ComplexShape.embeddingUpNat)
-      (ChainComplex.linearYonedaObjMap_comp_linearYonedaFunctor_map k
-        (TopPair.singularChainComplexMap
-          (TopTriple.innerToTotal.app (TopTriple.ofSubset (hX (by lia : p - 1 ≤ p)))) R)
-        φ)).trans <| extendMap_comp _ _ _
+    ChainComplex.extendMap_linearYonedaObjMap_comp_extendMap_linearYonedaFunctor_map k
+      (TopPair.singularChainComplexMap
+        (TopTriple.innerToTotal.app (TopTriple.ofSubset (hX (by lia : p - 1 ≤ p)))) R) φ _
   -- After the quotient map from `F^p`, both sides restrict the stage `F^p` with values in `M` to
   -- the pair `(X p, X (p - 1))` and change the values along `φ`.
   refine (cancel_epi (cokernel.π _)).1 ?_
@@ -1340,9 +1342,8 @@ lemma filteredSpaceCohomologySpectralSequenceMap_comp_coefficientMap :
     ← CochainComplex.decreasingFiltrationSpectralSequenceMap_comp _ _ _ _ h₂]
   -- Precomposing with the chain map of `g` commutes with postcomposing with `φ`.
   exact CochainComplex.decreasingFiltrationSpectralSequenceMap_congr
-    ((extendMap_comp _ _ _).symm.trans <| (congrArg (extendMap · ComplexShape.embeddingUpNat)
-      (ChainComplex.linearYonedaObjMap_comp_linearYonedaFunctor_map k
-        (SSet.chainComplexMap (TopCat.toSSet.map g) R) φ).symm).trans <| extendMap_comp _ _ _) _
+    (ChainComplex.extendMap_linearYonedaObjMap_comp_extendMap_linearYonedaFunctor_map k
+      (SSet.chainComplexMap (TopCat.toSSet.map g) R) φ _).symm _
 
 end Space
 
