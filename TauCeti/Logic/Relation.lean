@@ -51,7 +51,8 @@ The `n`-fold relational power `Relation.relPow r n` relates the points joined by
 `n` edges. `Relation.relPow_succ_iff` and `Relation.relPow_succ_iff'` split off the first and the
 last edge, and `Relation.relPow_add` splits a chain at any point. Finally, the equivalence
 relations are exactly the reflexive euclidean relations
-(`Relation.equivalence_iff_refl_and_euclidean`).
+(`Relation.equivalence_iff_refl_and_euclidean`), and an element accessible for `r` is not related
+to itself (`Acc.not_rel_self`).
 
 ## Main results
 
@@ -365,6 +366,11 @@ theorem equivalence_iff_refl_and_euclidean :
 end Pow
 
 end Relation
+
+/-- An element accessible for `r` is not related to itself. -/
+theorem Acc.not_rel_self {α : Type*} {r : α → α → Prop} {a : α} (h : Acc r a) : ¬ r a a := by
+  induction h with
+  | intro a _ ih => exact fun hr ↦ ih a hr hr
 
 /-- **Words of partial maps are chains of single steps.** Folding a word of partial maps
 `g i : α → Option α` from `a` reaches `b` for some word exactly when `b` is joined to `a` by a
