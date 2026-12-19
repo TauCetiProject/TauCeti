@@ -6,12 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Matrix.ConjTranspose
+public import Mathlib.LinearAlgebra.Matrix.Hermitian
 public import Mathlib.LinearAlgebra.Matrix.Trace
 public import Mathlib.Algebra.Group.Subgroup.ZPowers.Basic
 public import Mathlib.Dynamics.PeriodicPts.Defs
 public import Mathlib.GroupTheory.GroupAction.Defs
 public import Mathlib.Logic.Equiv.Fin.Rotate
 import TauCeti.Data.Fin.Basic
+import TauCeti.Data.List.OfFn
 import TauCeti.GroupTheory.Perm.Cycle.Enumeration
 
 /-!
@@ -37,8 +39,12 @@ indexed by closed walks, which are then analysed combinatorially.
 * `Matrix.trace_mul_pow_eq_sum_prod`: the analogous expansion for a rectangular product.
 * `Matrix.trace_mul_conjTranspose_pow_eq_sum_prod`: the trace of `(X * Xᴴ) ^ k` for a rectangular
   matrix `X`, `k ≠ 0`, as a sum over closed walks alternating between row and column indices.
+* `Matrix.star_trace_list_ofFn_prod_of_isHermitian`: the conjugate of the trace of a product of
+  Hermitian matrices is the trace of the reversed product.
 * `Matrix.list_ofFn_prod_apply`, `Matrix.trace_list_ofFn_prod`: entries and trace of a product of
   indexed matrices along `List.ofFn` as sums over walks and closed cyclic walks.
+* `Matrix.trace_list_ofFn_prod_mul_trace_list_ofFn_prod`: the product of the traces of two such
+  products as a sum over pairs of closed cyclic walks.
 * `Matrix.sum_prod_apply_perm_eq_prod_trace_list_ofFn_orbit`: splits the cyclic coordinate sum of
   matrices over the orbits of a permutation into a product, over the orbits, of traces of the
   ordered matrix products along each orbit.
@@ -145,6 +151,25 @@ theorem trace_list_ofFn_prod {κ R : Type*} [Fintype κ] [DecidableEq κ] [CommS
   rw [Fin.consEquiv_apply]
   refine congrArg (A t (@Fin.cons m (fun _ ↦ κ) i d t)) ?_
   refine Fin.lastCases ?_ (fun s ↦ ?_) t <;> simp
+
+/-- The product of the traces of two products of matrices (`k₁ ≠ 0`, `k₂ ≠ 0`) as a sum over
+pairs of closed cyclic walks. -/
+theorem trace_list_ofFn_prod_mul_trace_list_ofFn_prod {κ R : Type*} [Fintype κ] [DecidableEq κ]
+    [CommSemiring R] {k₁ k₂ : ℕ} [NeZero k₁] [NeZero k₂] (A : Fin k₁ → Matrix κ κ R)
+    (B : Fin k₂ → Matrix κ κ R) :
+    (List.ofFn A).prod.trace * (List.ofFn B).prod.trace =
+      ∑ p : (Fin k₁ → κ) × (Fin k₂ → κ),
+        (∏ i, A i (p.1 i) (p.1 (finRotate k₁ i))) * ∏ j, B j (p.2 j) (p.2 (finRotate k₂ j)) := by
+  rw [trace_list_ofFn_prod, trace_list_ofFn_prod, Fintype.sum_prod_type, Fintype.sum_mul_sum]
+
+/-- The conjugate of the trace of a product of Hermitian matrices is the trace of their product in
+the reverse order. -/
+theorem star_trace_list_ofFn_prod_of_isHermitian {κ R : Type*} [Fintype κ] [DecidableEq κ]
+    [Semiring R] [StarRing R] {k : ℕ} {A : Fin k → Matrix κ κ R}
+    (hA : ∀ t, IsHermitian (A t)) :
+    star (List.ofFn A).prod.trace = (List.ofFn fun t ↦ A (Fin.rev t)).prod.trace := by
+  simp only [← trace_conjTranspose, conjTranspose_list_prod, List.map_ofFn, List.reverse_ofFn,
+    Function.comp_def, (hA _).eq]
 
 open scoped Classical in
 /-- Splits a cyclic coordinate sum of matrix products over the orbits of a permutation into a
