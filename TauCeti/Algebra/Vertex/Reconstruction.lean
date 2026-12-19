@@ -214,37 +214,6 @@ private theorem span_iteratedProduct_le_admissible [HasUniqueDiv V] (hT : T vac 
     Submodule.span R (Set.range (nthProductWord F)) ≤ admissible vac T F :=
   Submodule.span_le.2 <| Set.range_subset_iff.2 (iteratedProduct_mem_admissible hT hcov hloc)
 
-/-- Iterated products of the generating fields are local with every generating field, by Dong's
-lemma. -/
-private theorem exists_isLocalOfOrder_iteratedProduct_left
-    (hloc : ∀ i j, ∃ N, (F i).IsLocalOfOrder (F j) N) (l : List (ι × ℤ)) (j : ι) :
-    ∃ N, (nthProductWord F l).IsLocalOfOrder (F j) N := by
-  induction l generalizing j with
-  | nil =>
-      rw [nthProductWord_nil]
-      exact ⟨0, isLocalOfOrder_idField _⟩
-  | cons p l ih =>
-    rw [nthProductWord_cons]
-    obtain ⟨r₀, h₀⟩ := ih p.1
-    obtain ⟨r₁, h₁⟩ := hloc p.1 j
-    obtain ⟨r₂, h₂⟩ := ih j
-    exact ⟨_, h₀.symm.nthProduct_left h₁ h₂ p.2⟩
-
-/-- Iterated products of the generating fields are mutually local, by Dong's lemma. -/
-private theorem exists_isLocalOfOrder_iteratedProduct
-    (hloc : ∀ i j, ∃ N, (F i).IsLocalOfOrder (F j) N) (l l' : List (ι × ℤ)) :
-    ∃ N, (nthProductWord F l).IsLocalOfOrder (nthProductWord F l') N := by
-  induction l with
-  | nil =>
-      rw [nthProductWord_nil]
-      exact ⟨0, isLocalOfOrder_idField _⟩
-  | cons p l ih =>
-    rw [nthProductWord_cons]
-    obtain ⟨r₀, h₀⟩ := exists_isLocalOfOrder_iteratedProduct_left hloc l p.1
-    obtain ⟨r₁, h₁⟩ := exists_isLocalOfOrder_iteratedProduct_left hloc l' p.1
-    obtain ⟨r₂, h₂⟩ := ih
-    exact ⟨_, h₀.symm.nthProduct_left h₁.symm h₂ p.2⟩
-
 /-- The `(-1)`-st modes on the vacuum of the iterated products exhaust `V`. -/
 private theorem map_vacuumCoeff_span_iteratedProduct [HasUniqueDiv V] (hT : T vac = 0)
     (hcov : ∀ i (n : ℤ), ⁅T, (F i)[[n]]⁆ = (derivative (F i))[[n]])
@@ -337,7 +306,7 @@ def ofGeneratingFields : FormalVertexAxioms R V where
   exists_isLocalOfOrder a b := exists_isLocalOfOrder_of_mem_span
     (by
       rintro _ ⟨l, rfl⟩ _ ⟨l', rfl⟩
-      exact exists_isLocalOfOrder_iteratedProduct hloc l l')
+      exact exists_isLocalOfOrder_nthProductWord F hloc l l')
     (reconstructField_mem_span hT hcov hloc hgen a) (reconstructField_mem_span hT hcov hloc hgen b)
 
 /-- The vacuum of the reconstructed formal vertex algebra is `vac`. -/
