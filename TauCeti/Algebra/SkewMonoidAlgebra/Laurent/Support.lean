@@ -58,7 +58,7 @@ def laurentGrade (i : ℤ) : AddSubmonoid (SkewMonoidAlgebra R (Multiplicative �
     rintro _ _ ⟨a, rfl⟩ ⟨b, rfl⟩
     exact ⟨a + b, single_add _ _ _⟩
 
-theorem mem_laurentGrade_iff {i : ℤ} {P : SkewMonoidAlgebra R (Multiplicative ℤ)} :
+@[simp] theorem mem_laurentGrade_iff {i : ℤ} {P : SkewMonoidAlgebra R (Multiplicative ℤ)} :
     P ∈ laurentGrade R i ↔ ∃ c, single (ofAdd i) c = P := Iff.rfl
 
 /-- Splitting a Laurent operator into its monomials gives a direct sum decomposition. -/
@@ -82,7 +82,7 @@ instance : Decomposition (laurentGrade R) := by
     rw [AddMonoidHom.comp_apply, coeAddMonoidHom_of, AddMonoidHom.id_apply]
     exact hd (ofAdd i) c
 
-theorem coe_decompose_laurentGrade (P : SkewMonoidAlgebra R (Multiplicative ℤ)) (i : ℤ) :
+@[simp] theorem coe_decompose_laurentGrade (P : SkewMonoidAlgebra R (Multiplicative ℤ)) (i : ℤ) :
     (decompose (laurentGrade R) P i : SkewMonoidAlgebra R (Multiplicative ℤ)) =
       single (ofAdd i) (P.coeff (ofAdd i)) := by
   induction P using induction_on with
