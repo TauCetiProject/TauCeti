@@ -140,9 +140,7 @@ private theorem difference (x : (T p).Product) (hx : (T p).shift x = diagonal p)
       ZMod.castHom (pow_dvd_pow p (Nat.le_succ n)) (ZMod (p ^ n))
         (character p (n + 1) (x (n + 1)) a) = a n := by
   have h := congrArg (fun y ↦ character p n y a) (congrFun hx n)
-  rw [ModuleTower.shift_apply, map_sub] at h
-  -- Evaluation of pointwise subtraction has no rewrite lemma on continuous additive maps.
-  change character p n (x n) a - character p n ((T p).transition n (x (n + 1))) a = _ at h
+  rw [ModuleTower.shift_apply, map_sub, sub_apply] at h
   rw [character_transition, diagonal, AddEquiv.apply_symm_apply] at h
   exact h
 
@@ -153,19 +151,17 @@ private theorem diagonal_value [NeZero p] (x : (T p).Product) (hx : (T p).shift 
   induction hnj using Nat.decreasingInduction with
   | self =>
     have hz : p ^ j • (Pi.single j 1 : A p) = 0 := by
-      rw [← Pi.single_smul, nsmul_eq_mul, ZMod.natCast_self, zero_mul, Pi.single_zero]
+      simp [← Pi.single_smul, nsmul_eq_mul]
     have ht := congrArg (character p (j + 1) (x (j + 1))) hz
-    rw [map_nsmul, _root_.map_zero, nsmul_eq_mul,
-      ZMod.natCast_mul_eq_zero_iff p (pow_succ p j).symm (NeZero.ne _)] at ht
+    simp only [↓map_nsmul, _root_.map_zero, nsmul_eq_mul] at ht
+    rw [ZMod.natCast_mul_eq_zero_iff p (pow_succ p j).symm (NeZero.ne _)] at ht
     have h := difference p x hx j (Pi.single j 1)
-    rw [Pi.single_eq_same] at h
     apply_fun ZMod.castHom (dvd_pow_self p hn.ne') (ZMod p) at h
-    rw [_root_.map_sub, ← RingHom.comp_apply, ZMod.castHom_comp, ht, sub_zero, map_one] at h
-    exact h
+    simpa [-ZMod.castHom_apply, ← RingHom.comp_apply, ht] using h
   | of_succ n h ih =>
     have he := difference p x hx n (Pi.single j 1)
-    rw [Pi.single_eq_of_ne (Nat.ne_of_lt h), sub_eq_zero] at he
-    rw [he, ← RingHom.comp_apply, ZMod.castHom_comp]
+    simp only [Pi.single_eq_of_ne h.ne, sub_eq_zero] at he
+    simp only [he, ← RingHom.comp_apply, ZMod.castHom_comp]
     exact ih (by omega)
 
 /-- The first cohomology tower has nonzero derived limit, even though the coefficient
