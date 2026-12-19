@@ -101,10 +101,6 @@ namespace SubordinatePartition
 
 variable {μ ν : Measure X} {V : Subgroup G}
 
-/-- The label after applying `T` refines the original label at almost every point. -/
-@[expose] def Increasing (η : SubordinatePartition G μ V Y) (T : X → X) : Prop :=
-  ∀ᵐ x ∂μ, (η.label ∘ T) ⁻¹' {η.label (T x)} ⊆ η.label ⁻¹' {η.label x}
-
 /-- Almost every atom of a subordinate partition lies in a single `V`-orbit. -/
 theorem ae_atom_subset_orbit (η : SubordinatePartition G μ V Y) :
     ∀ᵐ x ∂μ, η.label ⁻¹' {η.label x} ⊆ MulAction.orbit V x :=
