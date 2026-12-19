@@ -27,16 +27,22 @@ loops along the ends of `S` converge in `C¹` through charts to the constant loo
 (`TauCeti.Floer.exists_partialDiffeomorph_eventually_forall_mem_and_norm_le` at the input poles,
 `TauCeti.Floer.exists_partialDiffeomorph_eventually_forall_mem_and_norm_le_inf` at `∞`), so the
 area of cap classes glued along `u` is computed by
-`TauCeti.Floer.SphericalCapClass.area_pantsGlue_pairOfPantsHom_eq_add_setIntegral`. The trivial
-caps have area `0` (`TauCeti.Floer.RawCap.area_id`), and so:
+`TauCeti.Floer.SphericalCapClass.area_pantsGlue_pairOfPantsHom_eq_add_setIntegral`. That
+computation assumes that the input loops of `u` at height `0`, and their collared concatenation,
+have smooth based caps; the class itself is glued from the trivial caps only. The trivial caps have
+area `0` (`TauCeti.Floer.RawCap.area_id`), and so:
 
 * **The area of the class.** For a closed `C¹` two-form `σ` and a homomorphism `a` on `H₂(M; ℤ)`
-  which is the integral of `σ` on spherical classes, the area `a(A)` of the class of `u` is the
-  symplectic area `∫ u^* σ` of `u` (`TauCeti.Floer.area_threePoleSphereClass`).
+  which is the integral of `σ` on spherical classes, if the input loops of `u` at height `0` and
+  their collared concatenation have smooth based caps, then the area `a(A)` of the class of `u` is
+  the symplectic area `∫ u^* σ` of `u` (`TauCeti.Floer.area_threePoleSphereClass`, and
+  `TauCeti.SmoothTwoForm.area_threePoleSphereClass_eq_integral_eval₂` with the integrand written
+  through `TauCeti.SmoothBundleForm.eval₂`).
 
 Combined with the energy identity on the capped three-pole sphere
 (`SmoothTwoForm.IsNondegenerate.integral_floerEnergyDensity_cappedComparisonPerturbation`), for a
-closed nondegenerate two-form `ω` on a compact manifold and every `R`:
+closed nondegenerate two-form `ω` on a compact manifold, under the same smooth-based-cap hypothesis
+on the input loops, and every `R`:
 
 * **The energy identity at the class.** `E(u) = a(A) - ∫ R_{K_R}(u)`
   (`integral_floerEnergyDensity_cappedComparisonPerturbation_eq_area_sub`, in the namespace
@@ -53,8 +59,8 @@ For a Floer solution `u` of the comparison family with almost complex structures
   (`setIntegral_floerEnergyDensity_cappedComparisonPerturbation_le_area_add`): bounding the area of
   the class bounds the energy, uniformly along the family.
 
-These are the support and compactness bounds that the counts of the comparison family need, at
-the classes indexing those counts.
+These are the uniform-in-`R` area lower bound and energy bound at the class `A`, which the
+compactness arguments for the comparison family use, at the classes indexing its counts.
 
 ## References
 
@@ -93,8 +99,11 @@ closed `C¹` two-form on a compact manifold `M`, and `ω` a homomorphism on `H�
 integral of `σ` on spherical classes based at the three poles' values `u(0)`, `u(1)` and `y`. Let
 `u` be a smooth map of the plane which, read in the chart `w ↦ w⁻¹` at `∞` and given the value `y`
 there, is `C¹` at `0`, and whose symplectic area density `σ(∂ₛu, ∂ₜu)` is integrable. Then the
-area of the class of `u` relative to the trivial caps at its poles is `∫ u^* σ`. The smooth based
-caps `h₀₁`, `h₀`, `h₁` of the input loops of `u` at height `0` enter the gluing. -/
+area of the class of `u` relative to the trivial caps at its poles is `∫ u^* σ`, provided that the
+input loops of `u` at height `0` and their collared concatenation have smooth based caps
+(`h₀`, `h₁`, `h₀₁`). The class itself is glued from the trivial caps only; these hypotheses are
+needed by the area computation of
+`TauCeti.Floer.SphericalCapClass.area_pantsGlue_pairOfPantsHom_eq_add_setIntegral`. -/
 theorem area_threePoleSphereClass (hu : ContMDiff 𝓘(ℝ, ℝ × ℝ) I ((⊤ : ℕ∞) : WithTop ℕ∞) u)
     (hy : ContMDiffAt 𝓘(ℝ, ℝ × ℝ) I 1 (update (fun w ↦ u (realChart (·⁻¹) w)) 0 y) 0)
     (hA : Integrable fun z ↦ σ (u z)
@@ -144,7 +153,7 @@ theorem area_threePoleSphereClass (hu : ContMDiff 𝓘(ℝ, ℝ × ℝ) I ((⊤ 
 
 end TauCeti.Floer
 
-namespace TauCeti.SmoothTwoForm.IsNondegenerate
+namespace TauCeti.SmoothTwoForm
 
 open Floer TauCeti.ThricePuncturedSphere TauCeti.ThricePuncturedSphere.Puncture TauCeti.Complex
 
@@ -161,11 +170,46 @@ variable {E G : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSp
   {c : ((singularHomologyFunctor (ModuleCat.{0} ℤ) 2).obj (ModuleCat.of ℤ ℤ)).obj
     (TopCat.of M) →+ ℤ}
 
+/-- `TauCeti.Floer.area_threePoleSphereClass` for a two-form `ω` with its integrand written as
+`ω(∂ₛu, ∂ₜu)` through `TauCeti.SmoothBundleForm.eval₂` and the standard basis
+`TauCeti.stdComplexLineReal`, `TauCeti.stdComplexLineImag`: the area of the class of `u` relative to
+the trivial caps at its poles is `∫ ω(∂ₛu, ∂ₜu)`, provided that the input loops of `u` at height
+`0` and their collared concatenation have smooth based caps. -/
+theorem area_threePoleSphereClass_eq_integral_eval₂
+    (hu : ContMDiff 𝓘(ℝ, ℝ × ℝ) I ((⊤ : ℕ∞) : WithTop ℕ∞) u)
+    (hy : ContMDiffAt 𝓘(ℝ, ℝ × ℝ) I 1 (update (fun w ↦ u (realChart (·⁻¹) w)) 0 y) 0)
+    (hA : Integrable fun z ↦ (SmoothBundleForm.eval₂ ω (u z)
+      (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal)
+      (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ))
+    (ha₀ : ∀ b, a (hurewiczIntHom M (u (Complex.equivRealProdCLM zero.endCenter)) 1 b) =
+      sphereIntegralHom (u (Complex.equivRealProdCLM zero.endCenter)) hσ hdσ b)
+    (ha₁ : ∀ b, a (hurewiczIntHom M (u (Complex.equivRealProdCLM one.endCenter)) 1 b) =
+      sphereIntegralHom (u (Complex.equivRealProdCLM one.endCenter)) hσ hdσ b)
+    (ha : ∀ b, a (hurewiczIntHom M y 1 b) = sphereIntegralHom y hσ hdσ b)
+    (h₀₁ : ∃ v, IsSmoothBasedCap I ((pairOfPantsInputLoop hu.continuous.continuousOn (q := .zero)
+      (by decide)).collaredTrans
+        (pairOfPantsInputLoop hu.continuous.continuousOn (q := .one) (by decide))) v)
+    (h₀ : ∃ v, IsSmoothBasedCap I
+      (pairOfPantsInputLoop hu.continuous.continuousOn (q := .zero) (by decide)) v)
+    (h₁ : ∃ v, IsSmoothBasedCap I
+      (pairOfPantsInputLoop hu.continuous.continuousOn (q := .one) (by decide)) v) :
+    PeriodGroup.area _ _ (threePoleSphereClass a c hu.continuous
+        (tendsto_cocompact_of_continuousAt_update_realChart_inv hy.continuousAt)) =
+      ∫ z, (SmoothBundleForm.eval₂ ω (u z) (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal)
+        (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ) := by
+  rw [area_threePoleSphereClass hu hy
+    (hA.congr (.of_forall fun z ↦ eval₂_mfderiv_stdComplexLine ω z)) ha₀ ha₁ ha h₀₁ h₀ h₁]
+  exact integral_congr_ae (.of_forall fun z ↦ (eval₂_mfderiv_stdComplexLine ω z).symm)
+
+namespace IsNondegenerate
+
 /-- **The energy identity of the comparison family at the class of its members.** Let `ω` be a
 closed nondegenerate two-form on a compact manifold `M`, `a` a homomorphism on `H₂(M; ℤ)` which is
 the integral of `ω` on spherical classes based at the values of `u` at the three poles, and `H_q`
 period-one `C¹` Hamiltonians. Let `u` be a smooth map of the plane, `C¹` at the pole `∞` in the
-chart `w ↦ w⁻¹` with the value `y` there, whose symplectic area density is integrable. Then for
+chart `w ↦ w⁻¹` with the value `y` there, whose symplectic area density is integrable, and whose
+input loops at height `0` and their collared concatenation have smooth based caps
+(`h₀`, `h₁`, `h₀₁`). Then for
 every `R` the energy of `u` for the datum `K_R` of the comparison family is the area of the class
 `A` of `u` relative to the trivial caps at its poles minus the integrated curvature:
 `E(u) = a(A) - ∫ R_{K_R}(u)`. -/
@@ -203,9 +247,7 @@ theorem integral_floerEnergyDensity_cappedComparisonPerturbation_eq_area_sub
   rw [hω.integral_floerEnergyDensity_cappedComparisonPerturbation hH hHs R hu₁
       ((hω.integrable_floerEnergyDensity_cappedComparisonPerturbation_iff hH hHs R hu₁).2 hA)
       (hω.integrable_hamiltonianCurvature_cappedComparisonPerturbation hH hHs R hu.continuous),
-    area_threePoleSphereClass hu hy (by simpa only [eval₂_mfderiv_stdComplexLine ω] using hA)
-      ha₀ ha₁ ha h₀₁ h₀ h₁]
-  simp only [eval₂_mfderiv_stdComplexLine ω]
+    area_threePoleSphereClass_eq_integral_eval₂ hu hy hA ha₀ ha₁ ha h₀₁ h₀ h₁]
 
 /-- **The classes of solutions of the comparison family are bounded below.** Under the hypotheses of
 `integral_floerEnergyDensity_cappedComparisonPerturbation_eq_area_sub`, with `|H_q| ≤ B_q` and
@@ -243,10 +285,8 @@ theorem neg_two_mul_sum_le_area_threePoleSphereClass_of_cappedComparisonPerturba
     -(2 * ∑ q, B q) ≤ PeriodGroup.area _ _ (threePoleSphereClass a c hu.continuous
       (tendsto_cocompact_of_continuousAt_update_realChart_inv hy.continuousAt)) := by
   have hu₁ : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 1 u := hu.of_le (by exact_mod_cast le_top)
-  rw [area_threePoleSphereClass hu hy (by simpa only [eval₂_mfderiv_stdComplexLine ω] using hA)
-    ha₀ ha₁ ha h₀₁ h₀ h₁]
-  simpa only [eval₂_mfderiv_stdComplexLine ω] using
-    hω.neg_two_mul_sum_le_integral_eval₂_of_cappedComparisonPerturbation hH hHs hB hR₀ hu₁ hJ
+  rw [area_threePoleSphereClass_eq_integral_eval₂ hu hy hA ha₀ ha₁ ha h₀₁ h₀ h₁]
+  exact hω.neg_two_mul_sum_le_integral_eval₂_of_cappedComparisonPerturbation hH hHs hB hR₀ hu₁ hJ
       hfloer ((hω.integrable_floerEnergyDensity_cappedComparisonPerturbation_iff hH hHs R hu₁).2 hA)
       (hω.integrable_hamiltonianCurvature_cappedComparisonPerturbation hH hHs R hu.continuous)
 
@@ -294,9 +334,8 @@ theorem setIntegral_floerEnergyDensity_cappedComparisonPerturbation_le_area_add
         2 * ∑ q, B q :=
   hω.setIntegral_floerEnergyDensity_cappedComparisonPerturbation_le hH hHs hB hR₀
     (hu.of_le (by exact_mod_cast le_top)) hJ hfloer hA
-    (le_of_eq (by
-      rw [area_threePoleSphereClass hu hy
-        (by simpa only [eval₂_mfderiv_stdComplexLine ω] using hA) ha₀ ha₁ ha h₀₁ h₀ h₁]
-      simp only [eval₂_mfderiv_stdComplexLine ω])) D
+    (area_threePoleSphereClass_eq_integral_eval₂ hu hy hA ha₀ ha₁ ha h₀₁ h₀ h₁).ge D
 
-end TauCeti.SmoothTwoForm.IsNondegenerate
+end IsNondegenerate
+
+end TauCeti.SmoothTwoForm

@@ -276,6 +276,7 @@ theorem exists_partialDiffeomorph_eventually_forall_mem_and_norm_le [I.Boundaryl
 /-- **The inversion carries the end chart at `0` to the end chart at `∞`.** The chart `y ↦ y⁻¹` at
 the pole `∞` sends the end chart `φ_0(z) = exp (-2πz) / 2` of the input end `0` to the end chart
 `φ_∞(-z) = 2 exp (2πz)` of the output end, read with both coordinates reversed. -/
+@[simp]
 theorem realChart_inv_endChart_zero (z : ℝ × ℝ) :
     TauCeti.Complex.realChart (·⁻¹) (endChart .zero z) = endChart .inf (-z) := by
   rw [TauCeti.Complex.realChart_apply, endChart_apply, endChart_apply,
@@ -285,18 +286,29 @@ theorem realChart_inv_endChart_zero (z : ℝ × ℝ) :
   rw [inv_div, div_eq_mul_inv, ← Complex.exp_neg]
   ring_nf
 
-/-- The end chart at `0` avoids the pole `0`. -/
-theorem endChart_zero_ne_zero (z : ℝ × ℝ) : endChart .zero z ≠ 0 := by
-  rw [endChart_apply, Ne, map_eq_zero_iff _ Complex.equivRealProdCLM.injective]
-  simp [Complex.exp_ne_zero]
-
 /-- **The output end read in the chart at `∞`.** For a map `u` of the plane, read in the chart
 `y ↦ y⁻¹` at the pole `∞` and given the value `y` there, the end chart at `0` reads `u` along the
 output end with both coordinates reversed. -/
+@[simp]
 theorem update_realChart_inv_endChart_zero {X : Type*} (u : ℝ × ℝ → X) (y : X) (z : ℝ × ℝ) :
     update (fun w ↦ u (TauCeti.Complex.realChart (·⁻¹) w)) 0 y (endChart .zero z) =
       u (endChart .inf (-z)) := by
-  rw [update_of_ne (endChart_zero_ne_zero z), realChart_inv_endChart_zero]
+  rw [update_of_ne fun h ↦ equivRealProdCLM_symm_endChart_zero_ne_zero z (by rw [h, map_zero]),
+    realChart_inv_endChart_zero]
+
+/-- The map read in the chart `y ↦ y⁻¹` at the pole `∞` takes its given value `y` at the centre of
+the end at `0`. -/
+theorem update_realChart_inv_apply_endCenter_zero {X : Type*} (u : ℝ × ℝ → X) (y : X) :
+    update (fun w ↦ u (TauCeti.Complex.realChart (·⁻¹) w)) 0 y
+      (Complex.equivRealProdCLM Puncture.zero.endCenter) = y := by
+  rw [Puncture.endCenter_zero, map_zero, update_self]
+
+/-- `TauCeti.Floer.update_realChart_inv_endChart_zero` in coordinates: the circle at height `s` and
+angle `-t` of the end at `0` reads `u` at height `-s` and angle `t` of the output end. -/
+theorem update_realChart_inv_endChart_zero_neg {X : Type*} (u : ℝ × ℝ → X) (y : X) (s t : ℝ) :
+    update (fun w ↦ u (TauCeti.Complex.realChart (·⁻¹) w)) 0 y (endChart .zero (s, -t)) =
+      u (endChart .inf (-s, t)) := by
+  simp
 
 open TauCeti.Complex in
 /-- **The loops of a map `C¹` at the pole `∞` converge in `C¹` to a constant loop.** Let `u` be a
@@ -313,25 +325,21 @@ theorem eventually_forall_norm_sub_add_norm_fderiv_comp_endChart_inf_le {n : Wit
     ∀ᶠ s in atTop, ∀ t, ‖Φ (u (endChart .inf (-s, t))) - Φ y‖ +
       ‖fderiv ℝ (fun z : ℝ × ℝ ↦ Φ (u (endChart .inf (-z.1, z.2)))) (s, t)‖ ≤ ε := by
   set g := update (fun w ↦ u (realChart (·⁻¹) w)) 0 y
-  have hc : Complex.equivRealProdCLM Puncture.zero.endCenter = 0 := by simp
-  have hgy : g (Complex.equivRealProdCLM Puncture.zero.endCenter) = y := by
-    rw [hc]
-    exact update_self _ _ _
+  have hgy : g (Complex.equivRealProdCLM Puncture.zero.endCenter) = y :=
+    update_realChart_inv_apply_endCenter_zero u y
   -- The output end of `u` is the end at `0` of `g`, read with the angle reversed by `e`.
   let e : (ℝ × ℝ) ≃L[ℝ] ℝ × ℝ :=
     (ContinuousLinearEquiv.refl ℝ ℝ).prodCongr (ContinuousLinearEquiv.neg ℝ)
   have hF : (fun z : ℝ × ℝ ↦ Φ (u (endChart .inf (-z.1, z.2)))) = (Φ ∘ g ∘ endChart .zero) ∘ e :=
     funext fun z ↦ by
-      simp [e, g, update_realChart_inv_endChart_zero]
+      simp [e, g]
   have he : ‖(e : ℝ × ℝ →L[ℝ] ℝ × ℝ)‖ ≤ 1 :=
     ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun z ↦ by simp [e, Prod.norm_def]
-  filter_upwards [eventually_forall_norm_sub_add_norm_fderiv_comp_endChart_le hn (hc ▸ hu)
-    (hgy ▸ hΦ) hε] with s hs t
+  filter_upwards [eventually_forall_norm_sub_add_norm_fderiv_comp_endChart_le hn
+    (by rwa [Puncture.endCenter_zero, map_zero]) (hgy ▸ hΦ) hε] with s hs t
   have hst := hs (-t)
-  rw [hgy] at hst
-  have hval : g (endChart .zero (s, -t)) = u (endChart .inf (-s, t)) := by
-    simp [g, update_realChart_inv_endChart_zero]
-  rw [hval] at hst
+  rw [hgy, show g (endChart .zero (s, -t)) = _ from update_realChart_inv_endChart_zero_neg u y s t]
+    at hst
   rw [hF, ContinuousLinearEquiv.comp_right_fderiv]
   refine le_trans (add_le_add_right ?_ _) hst
   calc ‖(fderiv ℝ (Φ ∘ g ∘ endChart .zero) (e (s, t))).comp (e : ℝ × ℝ →L[ℝ] ℝ × ℝ)‖
@@ -359,10 +367,8 @@ theorem exists_partialDiffeomorph_eventually_forall_mem_and_norm_le_inf [I.Bound
         ‖fderiv ℝ (fun z : ℝ × ℝ ↦ Φ (u (endChart .inf (-z.1, z.2)))) (s, t) -
           (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight (deriv (fun _ : ℝ ↦ Φ y) t)‖ ≤ ε := by
   set g := update (fun w ↦ u (realChart (·⁻¹) w)) 0 y
-  have hc : Complex.equivRealProdCLM Puncture.zero.endCenter = 0 := by simp
-  have hgy : g (Complex.equivRealProdCLM Puncture.zero.endCenter) = y := by
-    rw [hc]
-    exact update_self _ _ _
+  have hgy : g (Complex.equivRealProdCLM Puncture.zero.endCenter) = y :=
+    update_realChart_inv_apply_endCenter_zero u y
   have hΦ : y ∈ (extChartPartialDiffeomorph I ((⊤ : ℕ∞) : WithTop ℕ∞) y).source :=
     (mem_extChartPartialDiffeomorph_source _ _ _).2 BoundarylessManifold.isInteriorPoint
   refine ⟨_, hΦ, ?_, fun ε hε ↦ ?_⟩
@@ -371,11 +377,9 @@ theorem exists_partialDiffeomorph_eventually_forall_mem_and_norm_le_inf [I.Bound
         𝓝 (g (Complex.equivRealProdCLM Puncture.zero.endCenter)) := by
       rw [hgy]
       exact (PartialDiffeomorph.open_source _).mem_nhds hΦ
-    filter_upwards [eventually_forall_mem_of_continuousAt_endCenter (hc ▸ hu.continuousAt) hU]
-      with s hs t
-    have hval : g (endChart .zero (s, -t)) = u (endChart .inf (-s, t)) := by
-      simp [g, update_realChart_inv_endChart_zero]
-    exact hval ▸ hs (-t)
+    filter_upwards [eventually_forall_mem_of_continuousAt_endCenter
+      (by rw [Puncture.endCenter_zero, map_zero]; exact hu.continuousAt) hU] with s hs t
+    exact update_realChart_inv_endChart_zero_neg u y s t ▸ hs (-t)
   · simpa only [deriv_const, ContinuousLinearMap.smulRight_zero, sub_zero] using
       eventually_forall_norm_sub_add_norm_fderiv_comp_endChart_inf_le (by exact_mod_cast le_top)
         hu hΦ hε

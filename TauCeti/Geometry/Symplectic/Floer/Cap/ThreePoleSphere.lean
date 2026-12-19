@@ -27,8 +27,10 @@ classes of the inputs, glued along the seamed pair of pants of `u`
 cap class of the output, in the period group `Γ = TauCeti.Floer.SphericalPeriodGroup ω c`. In the
 orientation of `TauCeti.Floer.SphericalCapClass`, which orients caps from the loop to their centre,
 this is the class `A = D_∞ + u - D₀ - D₁` of a pair of pants for caps oriented from their centre
-to the loop, with all three caps constant. For smooth `u` its area is the symplectic area
-`∫ u^* ω` (`TauCeti.Floer.area_threePoleSphereClass`).
+to the loop, with all three caps constant. For smooth `u` which is `C¹` at `∞`, and whose input
+loops at height `0` and their collared concatenation have smooth based caps, its area is the
+symplectic area `∫ u^* σ` for a closed two-form `σ` whose integral on spherical classes is `ω`
+(`TauCeti.Floer.area_threePoleSphereClass`).
 
 At the long-neck end of the comparison family the positive plane at the output separates from the
 pair of pants. The class can be read there: for every cut height `h ≤ -1` of the output end it is
