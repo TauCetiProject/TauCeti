@@ -102,6 +102,29 @@ omit [TopologicalSpace M] in
 theorem productBackwardCurve_snd (T : ℝ) (γ : ℝ → M) (s : ℝ) :
     (productBackwardCurve T γ s).2 = γ s := (rfl)
 
+/-- The horizontal representative of a backward lift is the original spatial velocity
+at every parameter. If the spatial curve is not differentiable, both velocities
+use the zero value of the totalized derivative. -/
+theorem productHorizontalEquiv_productHorizontalVelocity_productBackwardCurve
+    (T : ℝ) (γ : ℝ → M) (s : ℝ) :
+    productHorizontalEquiv I (productBackwardCurve T γ s)
+        (productHorizontalVelocity I (productBackwardCurve T γ) s) =
+      curveVelocity I γ s := by
+  by_cases hγ : MDifferentiableAt 𝓘(ℝ) I γ s
+  · have hclock : MDifferentiableAt 𝓘(ℝ) 𝓘(ℝ) (fun t ↦ T - t) s :=
+      (contMDiff_const.sub contMDiff_id).mdifferentiable (n := 1) one_ne_zero s
+    exact productHorizontalEquiv_productHorizontalVelocity_of_mdifferentiableAt
+      (hclock.prodMk hγ)
+  · have hq : ¬ MDifferentiableAt 𝓘(ℝ) (𝓘(ℝ).prod I) (productBackwardCurve T γ) s :=
+      fun h ↦ hγ h.snd
+    rw [productHorizontalEquiv_productHorizontalVelocity, curveVelocity_apply, curveVelocity_apply,
+      mfderiv_zero_of_not_mdifferentiableAt hq, mfderiv_zero_of_not_mdifferentiableAt hγ]
+    calc
+      _ = (tangentSpaceProdEquiv (I := 𝓘(ℝ)) (J := I) (productBackwardCurve T γ s) 0).2 := rfl
+      _ = 0 := congrArg Prod.snd
+        (map_zero (tangentSpaceProdEquiv (I := 𝓘(ℝ)) (J := I) (productBackwardCurve T γ s)))
+      _ = _ := rfl
+
 omit [TopologicalSpace M] in
 /-- The backward lift of the spatial projection agrees with the path wherever the clock agrees. -/
 theorem productBackwardCurve_snd_comp_eqOn {q : ℝ → ℝ × M} {T : ℝ} {S : Set ℝ}
