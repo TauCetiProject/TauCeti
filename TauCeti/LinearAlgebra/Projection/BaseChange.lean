@@ -9,6 +9,7 @@ public import Mathlib.Basic.Finite.Sum
 public import Mathlib.LinearAlgebra.Basis.Prod
 public import Mathlib.LinearAlgebra.Projection
 public import Mathlib.LinearAlgebra.TensorProduct.Basis
+public import TauCeti.LinearAlgebra.TensorProduct.Tower
 
 /-!
 # Scalar extension of a decomposition into complementary submodules
@@ -32,6 +33,8 @@ generation.
 
 ## Main results
 
+* `IsIdempotentElem.rangeRestrict_comp_subtype`: the corestriction of an idempotent endomorphism to
+  its range is a retraction of the inclusion of the range.
 * `LinearMap.idempotentRangeBaseChangeEquiv_apply` and
   `LinearMap.idempotentRangeBaseChangeEquiv_symm_apply`: the two maps of that equivalence are the
   scalar extensions of the inclusion of `range e` and of `e.rangeRestrict`.
@@ -54,28 +57,24 @@ open scoped TensorProduct
 variable {A M : Type*} [CommSemiring A] [AddCommMonoid M] [Module A M]
   (e : M →ₗ[A] M) (B : Type*) [Semiring B] [Algebra A B]
 
+variable {e} in
+/-- For an idempotent endomorphism `e`, the corestriction of `e` to its range is a retraction of the
+inclusion of the range. -/
+theorem _root_.IsIdempotentElem.rangeRestrict_comp_subtype (he : IsIdempotentElem e) :
+    e.rangeRestrict ∘ₗ (range e).subtype = id :=
+  ext fun y ↦ Subtype.ext ((LinearMap.IsIdempotentElem.isProj_range e he).map_id y y.property)
+
 /-- For an idempotent endomorphism `e`, scalar extension to an `A`-algebra `B` gives the
 `B`-linear equivalence `B ⊗[A] range e ≃ₗ[B] range (e.baseChange B)`. The forward map is
 induced by the inclusion of `range e`. The inverse map is induced by `e.rangeRestrict`. -/
 def idempotentRangeBaseChangeEquiv (he : IsIdempotentElem e) :
-    B ⊗[A] range e ≃ₗ[B] range (e.baseChange B) := by
-  have hid : e.rangeRestrict ∘ₗ (range e).subtype = id :=
-    ext fun y ↦ Subtype.ext (((isProj_range_iff_isIdempotentElem e).2 he).map_id y y.property)
-  have hincl (x : B ⊗[A] M) :
-      (range e).subtype.baseChange B (e.rangeRestrict.baseChange B x) = e.baseChange B x := by
-    rw [← comp_apply, ← baseChange_comp, subtype_comp_rangeRestrict]
-  have hproj (x : B ⊗[A] range e) :
-      e.rangeRestrict.baseChange B ((range e).subtype.baseChange B x) = x := by
-    rw [← comp_apply, ← baseChange_comp, hid, baseChange_id, id_apply]
-  have hbase : IsIdempotentElem (e.baseChange B) := by
-    rw [IsIdempotentElem, ← baseChange_mul, he.eq]
-  refine LinearEquiv.ofLinearMap
-    (((range e).subtype.baseChange B).codRestrict (range (e.baseChange B)) fun x ↦
-      ⟨(range e).subtype.baseChange B x, by rw [← hincl, hproj]⟩)
-    (e.rangeRestrict.baseChange B ∘ₗ (range (e.baseChange B)).subtype) ?_ ?_
-  · refine ext fun y ↦ Subtype.ext ?_
-    exact (hincl y).trans (((isProj_range_iff_isIdempotentElem _).2 hbase).map_id y y.property)
-  · exact ext hproj
+    B ⊗[A] range e ≃ₗ[B] range (e.baseChange B) :=
+  (LinearEquiv.ofLeftInverse (f := (range e).subtype.baseChange B)
+    (baseChange_leftInverse (A := B) he.rangeRestrict_comp_subtype)).trans <|
+    LinearEquiv.ofEq _ _ <| by
+      conv_rhs => rw [← subtype_comp_rangeRestrict e, baseChange_comp]
+      exact (range_comp_of_range_eq_top _ <| range_eq_top.2
+        (baseChange_leftInverse (A := B) he.rangeRestrict_comp_subtype).surjective).symm
 
 /-- The forward map of `LinearMap.idempotentRangeBaseChangeEquiv` is the scalar extension of the
 inclusion of `range e`. -/
