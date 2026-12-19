@@ -12,6 +12,7 @@ public import TauCeti.Geometry.Manifold.MFDeriv.IsInvertible
 public import Mathlib.Analysis.Calculus.InverseFunctionTheorem.ApproximatesLinearOn
 public import Mathlib.Analysis.RCLike.Lemmas
 import TauCeti.Data.Set.InjOnUnion
+import TauCeti.Topology.Compactness.Injectivity
 
 /-!
 # Diffeomorphisms form an open set of maps
