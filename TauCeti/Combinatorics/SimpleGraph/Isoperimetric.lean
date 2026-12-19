@@ -488,7 +488,6 @@ variable {G}
 omit [Fintype V] [DecidableEq V] [DecidableRel G.Adj] in
 /-- A vertex lies in the image of a finset `S` under a graph isomorphism `e` iff its preimage
 lies in `S`. -/
-@[simp]
 theorem Iso.mem_image_iff {W : Type*} [DecidableEq W] {H : SimpleGraph W} (e : G ≃g H)
     {S : Finset V} {x : W} : x ∈ S.image e ↔ e.symm x ∈ S :=
   ⟨fun hx ↦ by obtain ⟨y, hy, rfl⟩ := Finset.mem_image.1 hx; simpa using hy,
@@ -502,7 +501,7 @@ theorem Iso.card_edgeBoundary_image {W : Type*} [Fintype W] [DecidableEq W] {H :
     #(H.edgeBoundary (S.image e)) = #(G.edgeBoundary S) := by
   refine card_nbij' (fun p ↦ (e.symm p.1, e.symm p.2)) (fun p ↦ (e p.1, e p.2)) ?_ ?_ ?_ ?_ <;>
     rintro ⟨a, b⟩ h <;>
-    simp_all [mem_edgeBoundary, ← e.symm.map_adj_iff]
+    simp_all [-Finset.mem_image, mem_edgeBoundary, Iso.mem_image_iff, ← e.symm.map_adj_iff]
 
 /-- In a finite graph, a nonempty vertex set `A` whose vertices all have degree at least `k` and
 each have a neighbour outside `A` has at least `k` pairs in its edge boundary. -/
