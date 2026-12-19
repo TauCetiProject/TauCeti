@@ -9,6 +9,7 @@ public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.Geometry.Manifold.LocalDiffeomorph
 public import Mathlib.Geometry.Manifold.Submersion
 public import TauCeti.Geometry.Manifold.Morse.Hessian
+import TauCeti.Analysis.InnerProductSpace.Euclidean.Kernel
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 import TauCeti.Geometry.Manifold.Morse.Submersion
 import TauCeti.Geometry.Manifold.RegularValue.Open
@@ -166,24 +167,27 @@ theorem IsMinimallyDegenerateAt.comp (h : IsMinimallyDegenerateAt I f (π n₀))
       mvfderiv J (Ψ ∘ π) y = (mvfderiv I Ψ (π y)).comp (mfderiv J I π y) :=
     mvfderiv_comp y (hΨy.mdifferentiableAt one_ne_zero)
       (hy.contMDiffAt.mdifferentiableAt (by simp))
-  refine ⟨(hπ.mvfderiv_comp_eq_zero_iff (by simp) (hf.mdifferentiableAt two_ne_zero)).2 hcrit, m,
-    Ψ ∘ π, S, hΨ.comp n₀ hπ.contMDiffAt, ?_, hT.eventually hmin, ?_, ?_⟩
+  refine ⟨mem_criticalPoints.1 <| (hπ.mem_criticalPoints_comp_iff (by simp)
+      (hf.mdifferentiableAt two_ne_zero)).2 (mem_criticalPoints.2 hcrit), m, Ψ ∘ π, S,
+    hΨ.comp n₀ hπ.contMDiffAt, ?_, hT.eventually hmin, ?_, ?_⟩
   · filter_upwards [hsub, hΨ1, hT.eventually hsurj] with y hy hΨy hsy
     rw [hdΨ y hy hΨy, ContinuousLinearMap.coe_comp]
     exact hsy.comp (hy.surjective_mfderiv (by simp))
   · filter_upwards [hsub, hf2, hT.eventually hiff] with y hy hfy hiffy
-    rw [hy.mvfderiv_comp_eq_zero_iff (by simp) (hfy.mdifferentiableAt two_ne_zero), hiffy]
-    rfl
+    rw [← mem_criticalPoints, hy.mem_criticalPoints_comp_iff (by simp)
+      (hfy.mdifferentiableAt two_ne_zero), mem_criticalPoints, hiffy]
+    simp only [Function.comp_apply]
   · filter_upwards [hsub, hf2, hΨ1, hT.eventually hhess] with y hy hfy hΨy hhy hcy
-    have hcy' := (hy.mvfderiv_comp_eq_zero_iff (by simp) (hfy.mdifferentiableAt two_ne_zero)).1 hcy
-    obtain ⟨hpsd, hdim⟩ := hhy hcy'
+    have hcy' := (hy.mem_criticalPoints_comp_iff (by simp) (hfy.mdifferentiableAt two_ne_zero)).1
+      (mem_criticalPoints.2 hcy)
+    obtain ⟨hpsd, hdim⟩ := hhy (mem_criticalPoints.1 hcy')
     have hπ2 : ContMDiffAt J I 2 π y := hy.contMDiffAt.of_le (by simp)
     have hreg : IsRegularPoint J I π y := isRegularPoint_iff.2 (hy.surjective_mfderiv (by simp))
     refine ⟨fun v hv ↦ ?_, ?_⟩
-    · rw [criticalHessian_comp_apply rfl hfy hπ2 (mem_criticalPoints.2 hcy')]
+    · rw [criticalHessian_comp_apply rfl hfy hπ2 hcy']
       refine hpsd _ ?_
       rwa [hdΨ y hy hΨy] at hv
-    · rw [hreg.manifoldMorseIndex_comp hfy hπ2 (mem_criticalPoints.2 hcy'), hdΨ y hy hΨy,
+    · rw [hreg.manifoldMorseIndex_comp hfy hπ2 hcy', hdΨ y hy hΨy,
         ContinuousLinearMap.toLinearMap_comp, Submodule.comap_comp]
       have := finrank_comap_mfderiv_add_finrank (hy.surjective_mfderiv (by simp))
         (S.comap (mvfderiv I Ψ (π y) : TangentSpace I (π y) →ₗ[ℝ] EuclideanSpace ℝ (Fin m)))
@@ -297,15 +301,14 @@ private theorem of_comp_aux {m k : ℕ} {σ : M → N} {Ψ : N → EuclideanSpac
     exact congr($h1 v)
   have hcπ : π (σ x) ∈ criticalPoints I f := by rw [hσx]; exact mem_criticalPoints.2 hcx
   have hcF : σ x ∈ criticalPoints J (f ∘ π) :=
-    ((isRegularPoint_iff.2 (hs.surjective_mfderiv (by simp))).mem_criticalPoints_comp_iff
-      (hs.contMDiffAt.mdifferentiableAt (by simp)) (hfπ.mdifferentiableAt two_ne_zero)).2 hcπ
+    (hs.mem_criticalPoints_comp_iff (by simp) (hfπ.mdifferentiableAt two_ne_zero)).2 hcπ
   have hK := ker_mfderiv_le_of_finrank_add_manifoldMorseIndex_eq hπ2 hfπ hcπ hpsd hdim
   -- The differential of `L ∘ Ψ ∘ σ` vanishes on `v` exactly when `dσ v ∈ K`.
   have hmem (v : TangentSpace I x) : mvfderiv I (L ∘ Ψ ∘ σ) x v = 0 ↔
       mfderiv I J σ x v ∈ S.comap (mvfderiv J Ψ (σ x) : _ →ₗ[ℝ] EuclideanSpace ℝ (Fin m)) := by
     rw [L.mvfderiv_comp_apply (hΨ.comp x hσd), mvfderiv_comp_apply x hΨ hσd, Submodule.mem_comap,
       ← hLker, LinearMap.mem_ker]
-    rfl
+    simp only [ContinuousLinearMap.coe_coe]
   refine ⟨surjective_mvfderiv_comp_comp hLs hLker hdσ hσd hΨ hsurj hK, fun v hv ↦ ?_, ?_⟩
   · rw [Submodule.mem_bot, hmem] at hv
     rw [criticalHessian_congr_of_eventuallyEq
@@ -320,19 +323,6 @@ private theorem of_comp_aux {m k : ℕ} {σ : M → N} {Ψ : N → EuclideanSpac
     rw [hcomap]
     exact finrank_comap_add_manifoldMorseIndex_eq hσx hdσ hs hfx hcx hK hdim
 
-/-- A step of `TauCeti.IsMinimallyDegenerateAt.of_comp`: a subspace `S` of a Euclidean space is
-the kernel of a continuous linear surjection `L` onto a Euclidean space, `V → V ⧸ S ≅ ℝᵏ`. -/
-private theorem exists_surjective_ker_eq {m : ℕ} (S : Submodule ℝ (EuclideanSpace ℝ (Fin m))) :
-    ∃ (k : ℕ) (L : EuclideanSpace ℝ (Fin m) →L[ℝ] EuclideanSpace ℝ (Fin k)), Surjective L ∧
-      LinearMap.ker (L : EuclideanSpace ℝ (Fin m) →ₗ[ℝ] EuclideanSpace ℝ (Fin k)) = S := by
-  let e := LinearEquiv.ofFinrankEq (EuclideanSpace ℝ (Fin m) ⧸ S)
-    (EuclideanSpace ℝ (Fin (finrank ℝ (EuclideanSpace ℝ (Fin m) ⧸ S))))
-    finrank_euclideanSpace_fin.symm
-  refine ⟨_, LinearMap.toContinuousLinearMap (e.toLinearMap ∘ₗ S.mkQ),
-    e.surjective.comp S.mkQ_surjective, ?_⟩
-  rw [LinearMap.coe_toContinuousLinearMap, LinearMap.ker_comp, LinearEquiv.ker,
-    Submodule.comap_bot, Submodule.ker_mkQ]
-
 /-- **Minimal degeneracy descends along a submersion.** If `π` is a smooth submersion at `n₀`, `f`
 is `C²` at `π n₀` and `f ∘ π` is minimally degenerate at `n₀`, then `f` is minimally degenerate at
 `π n₀`. For a local section `σ` of `π` through `n₀` and a surjection `L` with kernel `S`, the map
@@ -342,7 +332,7 @@ theorem IsMinimallyDegenerateAt.of_comp (h : IsMinimallyDegenerateAt J (f ∘ π
     IsMinimallyDegenerateAt I f (π n₀) := by
   obtain ⟨hcrit, m, Ψ, S, hΨ, hsurj, hmin, hiff, hhess⟩ := h
   obtain ⟨U, hU, hn₀U, σ, hσn₀, hσ, hπσ⟩ := hπ.exists_contMDiffOn_section
-  obtain ⟨k, L, hLs, hLker⟩ := exists_surjective_ker_eq S
+  obtain ⟨k, L, hLs, hLker⟩ := S.exists_continuousLinearMap_surjective_ker_eq
   have hUx : U ∈ 𝓝 (π n₀) := hU.mem_nhds hn₀U
   have hσc : Tendsto σ (𝓝 (π n₀)) (𝓝 n₀) := by
     simpa [hσn₀] using (hσ.continuousOn.continuousAt hUx).tendsto
@@ -360,13 +350,15 @@ theorem IsMinimallyDegenerateAt.of_comp (h : IsMinimallyDegenerateAt J (f ∘ π
         manifoldMorseIndex I f x = finrank ℝ E := by
     filter_upwards [hUx, hsub, hf2, hΨ1, hσc.eventually hsurj, hσc.eventually hhess] with
       x hx hs hfx hΨx hsx hhx hcx
-    have hcF := (hs.mvfderiv_comp_eq_zero_iff (by simp)
-      (by rw [hπσ x hx]; exact hfx.mdifferentiableAt two_ne_zero)).2 (by rwa [hπσ x hx])
+    have hcF := mem_criticalPoints.1 <| (hs.mem_criticalPoints_comp_iff (by simp)
+      (by rw [hπσ x hx]; exact hfx.mdifferentiableAt two_ne_zero)).2
+        (by rwa [hπσ x hx, mem_criticalPoints])
     exact of_comp_aux hLs hLker (eventually_of_mem (hU.mem_nhds hx) hπσ) hs
       (hσ.contMDiffAt (hU.mem_nhds hx)) hfx (hΨx.mdifferentiableAt one_ne_zero) hsx hcx
       (hhx hcF).1 (hhx hcF).2
   have hcrit₀ : mvfderiv I f (π n₀) = 0 :=
-    (hπ.mvfderiv_comp_eq_zero_iff (by simp) (hf.mdifferentiableAt two_ne_zero)).1 hcrit
+    mem_criticalPoints.1 <| (hπ.mem_criticalPoints_comp_iff (by simp)
+      (hf.mdifferentiableAt two_ne_zero)).1 (mem_criticalPoints.2 hcrit)
   have hΨM : ContMDiffAt I 𝓘(ℝ, EuclideanSpace ℝ (Fin k)) ∞ (L ∘ Ψ ∘ σ) (π n₀) :=
     L.contMDiff.contMDiffAt.comp _ ((hσn₀ ▸ hΨ).comp _ (hσ.contMDiffAt hUx))
   refine ⟨hcrit₀, k, L ∘ Ψ ∘ σ, ⊥, hΨM, ?_, ?_, ?_, hcritpt.mono fun x hx hcx ↦ (hx hcx).2⟩
@@ -381,8 +373,8 @@ theorem IsMinimallyDegenerateAt.of_comp (h : IsMinimallyDegenerateAt J (f ∘ π
     simpa [hπσ x hx] using hmx hS
   · filter_upwards [hUx, hsub, hf2, hσc.eventually hiff] with x hx hs hfx hix
     have hcx : mvfderiv J (f ∘ π) (σ x) = 0 ↔ mvfderiv I f x = 0 := by
-      rw [hs.mvfderiv_comp_eq_zero_iff (by simp)
-        (by rw [hπσ x hx]; exact hfx.mdifferentiableAt two_ne_zero), hπσ x hx]
+      rw [← mem_criticalPoints, hs.mem_criticalPoints_comp_iff (by simp)
+        (by rw [hπσ x hx]; exact hfx.mdifferentiableAt two_ne_zero), hπσ x hx, mem_criticalPoints]
     rw [← hcx, hix, ← hLker]
     simp [hπσ x hx]
 

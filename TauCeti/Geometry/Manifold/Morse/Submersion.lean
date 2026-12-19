@@ -29,8 +29,7 @@ facts behind the Morse–Bott property of the pullback of a Morse function along
 
 * `TauCeti.IsRegularPoint.mem_criticalPoints_comp_iff`: at a point where `dπ` is onto, `z` is a
   critical point of `f ∘ π` exactly when `π z` is a critical point of `f`
-  (`TauCeti.IsRegularPoint.mvfderiv_comp_eq_zero_iff` states this with differentials, and
-  `Manifold.IsSubmersionAt.mvfderiv_comp_eq_zero_iff` for a submersion).
+  (`Manifold.IsSubmersionAt.mem_criticalPoints_comp_iff` for a submersion).
 * `TauCeti.IsRegularPoint.ker_criticalHessian_comp`: there the kernel of the Hessian of `f ∘ π` is
   the preimage under `dπ` of the kernel of the Hessian of `f`.
 * `TauCeti.IsRegularPoint.manifoldMorseIndex_comp`: the Morse index of `f ∘ π` at `z` is that of
@@ -73,14 +72,6 @@ theorem mem_criticalPoints_comp_iff (hπ : IsRegularPoint I' I π z)
   obtain ⟨u, rfl⟩ := isRegularPoint_iff.1 hπ v
   exact congr($h u)
 
-/-- **Critical points along a submersion**, stated with differentials: at a point `z` where the
-derivative of `π` is onto, the differential of `f ∘ π` vanishes at `z` exactly when that of `f`
-vanishes at `π z`. -/
-theorem mvfderiv_comp_eq_zero_iff (hπ : IsRegularPoint I' I π z)
-    (hπd : MDifferentiableAt I' I π z) (hf : MDifferentiableAt I 𝓘(ℝ) f (π z)) :
-    mvfderiv I' (f ∘ π) z = 0 ↔ mvfderiv I f (π z) = 0 := by
-  simpa only [mem_criticalPoints] using hπ.mem_criticalPoints_comp_iff hπd hf
-
 variable [I.Boundaryless] [I'.Boundaryless]
 
 /-- **The kernel of the Hessian along a submersion.** If `π z` is a critical point of a function
@@ -116,14 +107,14 @@ theorem manifoldMorseIndex_comp [FiniteDimensional ℝ E'] (hπ : IsRegularPoint
 
 end IsRegularPoint
 
-/-- **Critical points along a submersion**, stated with differentials: if `π` is a `C^n` submersion
-at `z` with `n ≠ 0` and `f` is differentiable at `π z`, the differential of `f ∘ π` vanishes at `z`
-exactly when that of `f` vanishes at `π z`. -/
-theorem _root_.Manifold.IsSubmersionAt.mvfderiv_comp_eq_zero_iff {n : ℕ∞ω}
+/-- **Critical points along a submersion**: if `π` is a `C^n` submersion at `z` with `n ≠ 0` and
+`f` is differentiable at `π z`, then `z` is a critical point of `f ∘ π` exactly when `π z` is a
+critical point of `f`. -/
+theorem _root_.Manifold.IsSubmersionAt.mem_criticalPoints_comp_iff {n : ℕ∞ω}
     (hπ : Manifold.IsSubmersionAt I' I n π z) (hn : n ≠ 0)
     (hf : MDifferentiableAt I 𝓘(ℝ) f (π z)) :
-    mvfderiv I' (f ∘ π) z = 0 ↔ mvfderiv I f (π z) = 0 :=
-  (isRegularPoint_iff.2 (hπ.surjective_mfderiv hn)).mvfderiv_comp_eq_zero_iff
+    z ∈ criticalPoints I' (f ∘ π) ↔ π z ∈ criticalPoints I f :=
+  (isRegularPoint_iff.2 (hπ.surjective_mfderiv hn)).mem_criticalPoints_comp_iff
     (hπ.contMDiffAt.mdifferentiableAt hn) hf
 
 open Module in
@@ -142,7 +133,7 @@ theorem ker_mfderiv_le_of_finrank_add_manifoldMorseIndex_eq [I.Boundaryless] [I'
   have : FiniteDimensional ℝ (TangentSpace I' z) := inferInstanceAs (FiniteDimensional ℝ E')
   have hrad : LinearMap.ker (mfderiv I' I π z : TangentSpace I' z →ₗ[ℝ] TangentSpace I (π z)) ≤
       (criticalHessian I' (f ∘ π) z).toBilinForm.toQuadraticMap.radical := fun v hv ↦ by
-    have hv' : mfderiv I' I π z v = 0 := hv
+    have hv' : mfderiv I' I π z v = 0 := by simpa using LinearMap.mem_ker.1 hv
     rw [toQuadraticMap_toBilinForm_criticalHessian_comp hf hπ hcrit]
     simp [QuadraticMap.mem_radical_iff', hv']
   refine hrad.trans <| QuadraticForm.radical_le_of_finrank_add_sigNeg_eq _ (fun v hv ↦ ?_) ?_
