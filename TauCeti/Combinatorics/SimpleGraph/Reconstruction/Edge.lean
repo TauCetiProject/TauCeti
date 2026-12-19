@@ -284,9 +284,15 @@ private theorem exists_edgeSet_deleteEdges_eq_pair {G : SimpleGraph V} {e₁ e�
     exact ⟨v, y, z, fun h => hfg (h ▸ rfl), hdel⟩
   rw [hG] at he
   rcases he with rfl | rfl | rfl
-  · exact key h₂₃ s₂₃ (by rw [edgeSet_deleteEdges, hG]; ext; simp; grind)
-  · exact key h₁₃ s₁₃ (by rw [edgeSet_deleteEdges, hG]; ext; simp; grind)
-  · exact key h₁₂ s₁₂ (by rw [edgeSet_deleteEdges, hG]; ext; simp; grind)
+  · exact key h₂₃ s₂₃ (by
+      rw [edgeSet_deleteEdges, hG]; ext
+      simp only [Set.mem_sdiff, Set.mem_insert_iff, Set.mem_singleton_iff]; grind)
+  · exact key h₁₃ s₁₃ (by
+      rw [edgeSet_deleteEdges, hG]; ext
+      simp only [Set.mem_sdiff, Set.mem_insert_iff, Set.mem_singleton_iff]; grind)
+  · exact key h₁₂ s₁₂ (by
+      rw [edgeSet_deleteEdges, hG]; ext
+      simp only [Set.mem_sdiff, Set.mem_insert_iff, Set.mem_singleton_iff]; grind)
 
 /-- The star with centre `a` and leaves `b, c, d` and the triangle on `b, c, d`, both on the same
 vertex type, are edge-hypomorphic: deleting any edge from either leaves two edges at a common
@@ -307,8 +313,8 @@ theorem isEdgeHypomorphic_fromEdgeSet_star_triangle (hab : a ≠ b) (hac : a ≠
   have hS₁₃ : s(a, b) ≠ s(a, d) := mt Sym2.congr_right.1 hbd
   have hS₂₃ : s(a, c) ≠ s(a, d) := mt Sym2.congr_right.1 hcd
   have hT₁₂ : s(b, c) ≠ s(b, d) := mt Sym2.congr_right.1 hcd
-  have hT₁₃ : s(b, c) ≠ s(c, d) := by simp; grind
-  have hT₂₃ : s(b, d) ≠ s(c, d) := by simp; grind
+  have hT₁₃ : s(b, c) ≠ s(c, d) := by rw [ne_eq, Sym2.eq_iff]; grind
+  have hT₂₃ : s(b, d) ≠ s(c, d) := by rw [ne_eq, Sym2.eq_iff]; grind
   refine isEdgeHypomorphic_of_forall_nonempty_iso (by rw [hS]; exact Set.toFinite _) ?_
     fun e he f hf => ?_
   · -- Both graphs have three edges.

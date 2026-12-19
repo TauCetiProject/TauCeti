@@ -488,9 +488,9 @@ theorem nonempty_iso_of_edgeSet_eq_pair {a b c a' b' c' : V} (hbc : b ≠ c) (hb
     have hxz : x ≠ z := (K.mem_edgeSet.1 (by simp [hK])).ne
     simp [Function.Injective, Fin.forall_fin_succ, hxy, hxz, hyz, hxy.symm, hxz.symm, hyz.symm]
   obtain ⟨σ, hσ⟩ := Equiv.Perm.exists_extending_pair _ _ (hinj hbc hG) (hinj hbc' hH)
-  obtain rfl : σ a = a' := hσ 0
-  obtain rfl : σ b = b' := hσ 1
-  obtain rfl : σ c = c' := hσ 2
+  obtain rfl : σ a = a' := by simpa using hσ 0
+  obtain rfl : σ b = b' := by simpa using hσ 1
+  obtain rfl : σ c = c' := by simpa using hσ 2
   -- `Sym2.map σ` is injective, so `σ` carries the edges of `G` exactly onto those of `H`.
   refine ⟨⟨σ, fun {x y} => ?_⟩⟩
   simp [← mem_edgeSet, hG, hH, ← Sym2.map_mk, (Sym2.map.injective σ.injective).eq_iff]
