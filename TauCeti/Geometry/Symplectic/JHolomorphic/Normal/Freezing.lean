@@ -274,11 +274,6 @@ theorem exists_eventually_norm_sub_le_mul_add_of_normalDilation
         gcongr
     _ = _ := by ring
 
-/-- On a nonempty space, a bound `σ i` on the norms of a family of vectors is nonnegative. -/
-private theorem eventually_nonneg_of_forall_norm_le {F : Type*} [SeminormedAddCommGroup F]
-    [Nonempty X] {f : ι → X → F} (hf : ∀ᶠ i in l, ∀ x, ‖f i x‖ ≤ σ i) : ∀ᶠ i in l, 0 ≤ σ i :=
-  hf.mono fun _ h ↦ (norm_nonneg _).trans (h (Classical.arbitrary X))
-
 variable [FiniteDimensional ℝ V] [MeasurableSpace X] {μ : Measure X}
 
 open AlmostComplexStructure in
@@ -311,7 +306,7 @@ theorem exists_eventually_integral_infDist_complexLineCone_le_of_normalLineariza
   simpa only [mul_assoc] using
     eventually_integral_infDist_complexLineCone_le_add_mul_integral_norm (μ := μ) hc₀ hB₀ hΩ hB
       (by simpa using hσ.const_mul C)
-      ((eventually_nonneg_of_forall_norm_le hz₀).mono fun i hi ↦ by positivity) hC
+      ((hz₀.mono fun _ h ↦ (norm_nonneg _).trans (h hX.some)).mono fun i hi ↦ by positivity) hC
 
 end Identification
 

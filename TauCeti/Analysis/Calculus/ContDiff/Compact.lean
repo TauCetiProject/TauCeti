@@ -18,7 +18,10 @@ import TauCeti.Topology.MetricSpace.Thickening
 Local eventual `C^n` regularity admits a common eventual threshold on a compact set
 (`IsCompact.eventually_forall_contDiffAt_of_eventually_contDiffOn`). A map that is `C^n`,
 `1 ≤ n`, at every point of a compact set has bounded derivative on it
-(`IsCompact.exists_norm_fderiv_le`).
+(`IsCompact.exists_norm_fderiv_le`). A map that is `C^n`, `2 ≤ n`, on an open set containing a
+compact set has its first two derivatives uniformly bounded on some thickening of the compact set
+inside the open set
+(`IsCompact.exists_thickening_subset_and_norm_fderiv_le_and_norm_iteratedFDeriv_le`).
 
 ## References
 
