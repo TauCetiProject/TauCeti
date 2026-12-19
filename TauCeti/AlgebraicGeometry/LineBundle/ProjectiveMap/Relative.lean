@@ -47,47 +47,94 @@ section Generated
 variable {X S : Scheme.{u}} (L : InvertibleSheaf X) (f : X ⟶ S)
   [((pushforward f).obj L.obj).IsQuasicoherent]
 
+/-- Relative evaluation with source given by quasi-coherent pullback of the direct image. -/
+noncomputable def relativeEvaluation :
+    ((QuasicoherentSheaf.pullback f).obj
+      ⟨(pushforward f).obj L.obj, inferInstance⟩).obj ⟶ L.obj :=
+  (QuasicoherentSheaf.pullbackCompιIso f).hom.app
+    ⟨(pushforward f).obj L.obj, inferInstance⟩ ≫
+      (pullbackPushforwardAdjunction f).counit.app L.obj
+
+/-- Relative evaluation is the adjunction counit after the pullback comparison. -/
+theorem relativeEvaluation_def :
+    L.relativeEvaluation f =
+      (QuasicoherentSheaf.pullbackCompιIso f).hom.app
+        ⟨(pushforward f).obj L.obj, inferInstance⟩ ≫
+          (pullbackPushforwardAdjunction f).counit.app L.obj :=
+  (rfl)
+
+/-- The inverse pullback comparison identifies relative evaluation with the adjunction counit. -/
+@[simp]
+theorem eqToHom_relativeEvaluation :
+    eqToHom (QuasicoherentSheaf.pullback_obj_obj f
+        ⟨(pushforward f).obj L.obj, inferInstance⟩).symm ≫ L.relativeEvaluation f =
+      (pullbackPushforwardAdjunction f).counit.app L.obj := by
+  rw [← QuasicoherentSheaf.pullbackCompιIso_inv_app, relativeEvaluation_def]
+  exact Iso.inv_hom_id_app_assoc (QuasicoherentSheaf.pullbackCompιIso f)
+    ⟨(pushforward f).obj L.obj, inferInstance⟩ _
+
+/-- Relative global generation makes the quasi-coherent evaluation quotient an epimorphism. -/
+theorem epi_relativeEvaluation
+    (hL : (LineBundleClass.mk L).IsRelativelyGloballyGenerated f) :
+    Epi (L.relativeEvaluation f) := by
+  have hc : Epi (C := X.Modules) ((pullbackPushforwardAdjunction f).counit.app L.obj) :=
+    hL.epi_counit
+  have hi : IsIso (C := X.Modules) ((QuasicoherentSheaf.pullbackCompιIso f).hom.app
+      ⟨(pushforward f).obj L.obj, inferInstance⟩) :=
+    ((QuasicoherentSheaf.pullbackCompιIso f).app
+      ⟨(pushforward f).obj L.obj, inferInstance⟩).isIso_hom
+  have he := IsIso.epi_of_iso (C := X.Modules)
+    ((QuasicoherentSheaf.pullbackCompιIso f).hom.app
+      ⟨(pushforward f).obj L.obj, inferInstance⟩)
+  rw [relativeEvaluation_def]
+  exact epi_comp (C := X.Modules) _ _
+
 /-- The morphism over `S` defined by the complete relative linear system of `L`, using the
 invertible evaluation quotient `f^* f_* L ⟶ L`. -/
 noncomputable def relativeProjectiveMap
     (hL : (LineBundleClass.mk L).IsRelativelyGloballyGenerated f) :
-    X ⟶ projectiveBundle S ((pushforward f).obj L.obj) :=
-  @projectiveBundle.classifyingMap S X f ⟨(pushforward f).obj L.obj, inferInstance⟩ L
-    ((QuasicoherentSheaf.pullbackCompιIso f).hom.app
-      ⟨(pushforward f).obj L.obj, inferInstance⟩ ≫
-        (pullbackPushforwardAdjunction f).counit.app L.obj) (by
-      exact @epi_comp X.Modules _ _ _ _ _
-        (@IsIso.epi_of_iso X.Modules _ _ _ _
-          ((QuasicoherentSheaf.pullbackCompιIso f).app
-            ⟨(pushforward f).obj L.obj, inferInstance⟩).isIso_hom) _ hL.epi_counit)
+    X ⟶ projectiveBundle S ((pushforward f).obj L.obj) := by
+  letI := L.epi_relativeEvaluation f hL
+  exact projectiveBundle.classifyingMap f ⟨(pushforward f).obj L.obj, inferInstance⟩ L
+    (L.relativeEvaluation f)
 
 variable (hL : (LineBundleClass.mk L).IsRelativelyGloballyGenerated f)
+
+/-- The relative linear-system map classifies the relative evaluation quotient. -/
+theorem relativeProjectiveMap_def :
+    letI := L.epi_relativeEvaluation f hL
+    L.relativeProjectiveMap f hL =
+      projectiveBundle.classifyingMap f ⟨(pushforward f).obj L.obj, inferInstance⟩ L
+        (L.relativeEvaluation f) :=
+  (rfl)
 
 /-- The morphism defined by a relative linear system lies over its original base. -/
 @[reassoc (attr := simp)]
 theorem relativeProjectiveMap_projection :
-    L.relativeProjectiveMap f hL ≫ projectiveBundle.projection S ((pushforward f).obj L.obj) = f :=
-  @projectiveBundle.classifyingMap_projection S X f ⟨(pushforward f).obj L.obj, inferInstance⟩ L
-    ((QuasicoherentSheaf.pullbackCompιIso f).hom.app
-      ⟨(pushforward f).obj L.obj, inferInstance⟩ ≫
-        (pullbackPushforwardAdjunction f).counit.app L.obj) (by
-      exact @epi_comp X.Modules _ _ _ _ _
-        (@IsIso.epi_of_iso X.Modules _ _ _ _
-          ((QuasicoherentSheaf.pullbackCompιIso f).app
-            ⟨(pushforward f).obj L.obj, inferInstance⟩).isIso_hom) _ hL.epi_counit)
+    L.relativeProjectiveMap f hL ≫
+      projectiveBundle.projection S ((pushforward f).obj L.obj) = f := by
+  have := L.epi_relativeEvaluation f hL
+  exact projectiveBundle.classifyingMap_projection f ⟨(pushforward f).obj L.obj, inferInstance⟩ L
+    (L.relativeEvaluation f)
 
 /-- Pulling `𝒪(1)` back along the morphism of the relative linear system recovers `L`. -/
 noncomputable def relativeProjectiveMapTwistIso :
     (Scheme.Modules.pullback (L.relativeProjectiveMap f hL)).obj
-      (projectiveBundle.twistingSheaf S ((pushforward f).obj L.obj) 1).obj ≅ L.obj :=
-  @projectiveBundle.classifyingMapTwistIso S X f ⟨(pushforward f).obj L.obj, inferInstance⟩ L
-    ((QuasicoherentSheaf.pullbackCompιIso f).hom.app
-      ⟨(pushforward f).obj L.obj, inferInstance⟩ ≫
-        (pullbackPushforwardAdjunction f).counit.app L.obj) (by
-      exact @epi_comp X.Modules _ _ _ _ _
-        (@IsIso.epi_of_iso X.Modules _ _ _ _
-          ((QuasicoherentSheaf.pullbackCompιIso f).app
-            ⟨(pushforward f).obj L.obj, inferInstance⟩).isIso_hom) _ hL.epi_counit)
+      (projectiveBundle.twistingSheaf S ((pushforward f).obj L.obj) 1).obj ≅ L.obj := by
+  letI := L.epi_relativeEvaluation f hL
+  exact projectiveBundle.classifyingMapTwistIso f ⟨(pushforward f).obj L.obj, inferInstance⟩ L
+    (L.relativeEvaluation f)
+
+/-- The relative twist comparison is the comparison for the classifying map of evaluation,
+after identifying the morphisms by `relativeProjectiveMap_def`. -/
+theorem relativeProjectiveMapTwistIso_def :
+    letI := L.epi_relativeEvaluation f hL
+    L.relativeProjectiveMapTwistIso f hL =
+      (by
+        rw [relativeProjectiveMap_def]
+        exact projectiveBundle.classifyingMapTwistIso f
+          ⟨(pushforward f).obj L.obj, inferInstance⟩ L (L.relativeEvaluation f)) :=
+  (rfl)
 
 /-- The morphism of the relative linear system pulls the tautological quotient back to evaluation,
 under the canonical identification of its quotient line with `L`. -/
@@ -97,19 +144,11 @@ theorem quotientOfMap_relativeProjectiveMap :
         (L.relativeProjectiveMap_projection f hL) ≫
       (L.relativeProjectiveMapTwistIso f hL).hom =
         (pullbackPushforwardAdjunction f).counit.app L.obj := by
-  -- The named source comparison cancels with its inverse in the quotient formula.
-  have h := @projectiveBundle.quotientOfMap_classifyingMap S X f
-      ⟨(pushforward f).obj L.obj, inferInstance⟩ L
-      ((QuasicoherentSheaf.pullbackCompιIso f).hom.app
-      ⟨(pushforward f).obj L.obj, inferInstance⟩ ≫
-        (pullbackPushforwardAdjunction f).counit.app L.obj) (by
-      exact @epi_comp X.Modules _ _ _ _ _
-        (@IsIso.epi_of_iso X.Modules _ _ _ _
-          ((QuasicoherentSheaf.pullbackCompιIso f).app
-            ⟨(pushforward f).obj L.obj, inferInstance⟩).isIso_hom) _ hL.epi_counit)
-  exact h.trans (Iso.inv_hom_id_app_assoc (QuasicoherentSheaf.pullbackCompιIso f)
-    ⟨(pushforward f).obj L.obj, inferInstance⟩
-    ((pullbackPushforwardAdjunction f).counit.app L.obj))
+  have := L.epi_relativeEvaluation f hL
+  simpa only [relativeProjectiveMapTwistIso, relativeProjectiveMap,
+    QuasicoherentSheaf.pullbackCompιIso_inv_app, eqToHom_relativeEvaluation] using
+    projectiveBundle.quotientOfMap_classifyingMap f
+      ⟨(pushforward f).obj L.obj, inferInstance⟩ L (L.relativeEvaluation f)
 
 /-- A morphism over `S` equals the morphism of the relative linear system exactly when its
 invertible quotient identifies with the evaluation quotient of `L`. -/
@@ -121,21 +160,11 @@ theorem eq_relativeProjectiveMap_iff
         ⟨(pushforward f).obj L.obj, inferInstance⟩ a).obj ≅ L.obj,
         projectiveBundle.quotientOfMap ⟨(pushforward f).obj L.obj, inferInstance⟩ ha ≫ e.hom =
           (pullbackPushforwardAdjunction f).counit.app L.obj := by
-  have h := @projectiveBundle.eq_classifyingMap_iff S X f
-      ⟨(pushforward f).obj L.obj, inferInstance⟩ a ha L
-      ((QuasicoherentSheaf.pullbackCompιIso f).hom.app
-      ⟨(pushforward f).obj L.obj, inferInstance⟩ ≫
-        (pullbackPushforwardAdjunction f).counit.app L.obj) (by
-      exact @epi_comp X.Modules _ _ _ _ _
-        (@IsIso.epi_of_iso X.Modules _ _ _ _
-          ((QuasicoherentSheaf.pullbackCompιIso f).app
-            ⟨(pushforward f).obj L.obj, inferInstance⟩).isIso_hom) _ hL.epi_counit)
-  have hcomp := Iso.inv_hom_id_app_assoc (QuasicoherentSheaf.pullbackCompιIso f)
-    ⟨(pushforward f).obj L.obj, inferInstance⟩
-    ((pullbackPushforwardAdjunction f).counit.app L.obj)
-  exact h.trans (exists_congr fun e ↦ (congrArg
-    (fun q ↦ projectiveBundle.quotientOfMap
-      ⟨(pushforward f).obj L.obj, inferInstance⟩ ha ≫ e.hom = q) hcomp).to_iff)
+  have := L.epi_relativeEvaluation f hL
+  simpa only [relativeProjectiveMap_def,
+    QuasicoherentSheaf.pullbackCompιIso_inv_app, eqToHom_relativeEvaluation] using
+    projectiveBundle.eq_classifyingMap_iff
+      ⟨(pushforward f).obj L.obj, inferInstance⟩ ha L (L.relativeEvaluation f)
 
 end Generated
 
