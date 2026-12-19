@@ -140,11 +140,8 @@ the index of the second iterates, when they also undergo a saddle-node bifurcati
 theorem eventually_det_one_add_pos_of_det_one_sub_eq_zero
     {P : Matrix (Fin 2) (Fin 2) ℝ} (hdet : P.det = 1) (hP : (1 - P).det = 0) :
     ∀ᶠ Q in 𝓝 P, 0 < (1 + Q).det := by
-  have htr : P.trace = 2 := by
-    rw [det_one_sub_eq_two_sub_trace_of_det_eq_one hdet] at hP
-    linarith
   have hpos : 0 < (1 + P).det := by
-    rw [det_one_add_eq_two_add_trace_of_det_eq_one hdet, htr]
+    rw [det_one_add_eq_four_of_det_one_sub_eq_zero hdet hP]
     norm_num
   exact (continuous_const.add continuous_id).matrix_det.continuousAt.eventually (lt_mem_nhds hpos)
 
