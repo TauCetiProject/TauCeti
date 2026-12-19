@@ -26,10 +26,13 @@ locally integrable, and superharmonic functions have it after a change of sign. 
 that such functions, if bounded in `L¹_loc(U)`, form a relatively compact family in `L¹_loc(U)`:
 their restrictions to each compact `K ⊆ U` are totally bounded in `L¹(K)`, and a sequence of them
 has a subsequence converging in `L¹_loc(U)`. This is the compactness step of Hartogs' lemma on
-sequences of subharmonic functions (Hörmander, Theorem 4.1.9): a sequence that is locally
-uniformly bounded above and does not tend to `-∞` locally uniformly has a subsequence bounded in
-`L¹_loc(U)` (`TauCeti.forall_eventually_lt_or_exists_strictMono_ballMean_le`, in the superharmonic
-sign), and the results here extract from it a subsequence converging in `L¹_loc(U)`.
+sequences of subharmonic functions (Hörmander, Theorem 4.1.9). On a connected `U`, a sequence
+that is locally uniformly bounded above and does not tend to `-∞` locally uniformly has a
+subsequence with locally bounded ball means
+(`TauCeti.forall_eventually_lt_or_exists_strictMono_ballMean_le`, in the superharmonic sign).
+Together with the upper bound, these ball means bound the subsequence in `L¹_loc(U)`; that step
+is not yet formalized here. The results here then extract a subsequence converging in
+`L¹_loc(U)`.
 
 ## Main declarations
 
@@ -99,8 +102,7 @@ theorem setLIntegral_enorm_ballAverage_sub_le_of_ae_le_ballAverage {f : E → �
   -- A Lipschitz cutoff `ψ`, equal to one on `W` and vanishing off `thickening δ W`.
   set ψ : E → ℝ := fun x ↦ (thickenedIndicator hδ W x : ℝ)
   have hψlip := lipschitzWith_coe_thickenedIndicator hδ W
-  have hψout {x : E} (hx : x ∉ thickening δ W) : ψ x = 0 := by
-    simp only [ψ, thickenedIndicator_zero hδ W hx, NNReal.coe_zero]
+  have hψout {x : E} (hx : x ∉ thickening δ W) : ψ x = 0 := coe_thickenedIndicator_eq_zero hδ W hx
   have hψint : Integrable ψ μ := by
     refine Integrable.mono' ((integrableOn_const (C := (1 : ℝ))
       (hW.thickening (δ := δ)).measure_lt_top.ne).integrable_indicator
@@ -112,8 +114,7 @@ theorem setLIntegral_enorm_ballAverage_sub_le_of_ae_le_ballAverage {f : E → �
     · simp [indicator_of_notMem hx, hψout hx]
   -- The integrand `ψ (A f - f)` is integrable and almost everywhere nonnegative.
   have hint : Integrable (fun x ↦ ψ x * (A x - f x)) μ :=
-    ((memLp_one_iff_integrable.1 (memLp_ballAverage (memLp_one_iff_integrable.2 hf) le_rfl
-      ENNReal.one_ne_top)).sub hf).bdd_mul hψlip.continuous.aestronglyMeasurable
+    ((integrable_ballAverage hf r).sub hf).bdd_mul hψlip.continuous.aestronglyMeasurable
       (Eventually.of_forall (norm_coe_thickenedIndicator_le hδ W))
   have hnonneg : 0 ≤ᵐ[μ] fun x ↦ ψ x * (A x - f x) := by
     filter_upwards [hsub] with x hx
@@ -124,7 +125,7 @@ theorem setLIntegral_enorm_ballAverage_sub_le_of_ae_le_ballAverage {f : E → �
   have hW_le : ∫⁻ x in W, ‖A x - f x‖ₑ ∂μ ≤ ∫⁻ x, ENNReal.ofReal (ψ x * (A x - f x)) ∂μ := by
     refine (lintegral_mono_ae ?_).trans (setLIntegral_le_lintegral W _)
     filter_upwards [ae_restrict_mem hWm, ae_restrict_of_ae hsub] with x hxW hx
-    have hψx : ψ x = 1 := by simp only [ψ, thickenedIndicator_one hδ W hxW, NNReal.coe_one]
+    have hψx : ψ x = 1 := coe_thickenedIndicator_eq_one hδ W hxW
     rw [hψx, one_mul, Real.eNorm_eq_ofReal (sub_nonneg.2 (hx (self_subset_thickening hδ W hxW)))]
   have hK : ((δ.toNNReal⁻¹ : ℝ≥0) : ℝ) * r = r / δ := by
     rw [NNReal.coe_inv, Real.coe_toNNReal _ hδ.le, div_eq_inv_mul]
@@ -153,8 +154,7 @@ private theorem setLIntegral_enorm_comp_add_sub_le {f : E → ℝ} (hf : Integra
   set A := ballAverage μ r f
   set I := ∫⁻ x, ‖f x‖ₑ ∂μ
   have hS := setLIntegral_enorm_ballAverage_sub_le_of_ae_le_ballAverage hf hW' hW'm hr hδ hsub
-  have hAc : Continuous A :=
-    continuous_ballAverage le_rfl ENNReal.one_ne_top (memLp_one_iff_integrable.2 hf)
+  have hAc : Continuous A := continuous_ballAverage_of_integrable hf r
   have m₂ : AEMeasurable (fun x ↦ ‖A (x + h) - A x‖ₑ) (μ.restrict W) :=
     ((hAc.comp (continuous_id.add continuous_const)).sub hAc).measurable.eNorm.aemeasurable
   have m₃ : AEMeasurable (fun x ↦ ‖A x - f x‖ₑ) (μ.restrict W) :=
@@ -212,21 +212,18 @@ private theorem enorm_mul_comp_add_sub_le {K : Set E} {δ : ℝ} (hδ : 0 < δ) 
     · rw [indicator_of_mem hx, eNorm_mul]
       calc ‖χ (x + h)‖ₑ * ‖f (x + h) - f x‖ₑ ≤ 1 * ‖f (x + h) - f x‖ₑ := by
             gcongr
-            rw [← ofReal_norm, ENNReal.ofReal_le_one]
-            exact norm_coe_thickenedIndicator_le hδ K _
+            exact enorm_coe_thickenedIndicator_le hδ K _
         _ = ‖f (x + h) - f x‖ₑ := one_mul _
     · -- `χ (x + h) ≠ 0` would put `x + h` in `thickening δ K`, hence `x` in `W`.
       have hxh : x + h ∉ thickening δ K := fun hxh ↦ hx <| two_mul δ ▸
         thickening_thickening_subset δ δ K (ball_subset_thickening hxh δ (by
           rwa [mem_ball, dist_eq_norm, sub_add_cancel_left, norm_neg]))
-      have hχ : χ (x + h) = 0 := by
-        simp only [χ, thickenedIndicator_zero hδ K hxh, NNReal.coe_zero]
+      have hχ : χ (x + h) = 0 := coe_thickenedIndicator_eq_zero hδ K hxh
       simp [hχ]
   · rw [eNorm_mul, ← ofReal_norm]
     gcongr
-    have := (lipschitzWith_coe_thickenedIndicator hδ K).dist_le_mul (x + h) x
-    rwa [dist_eq_norm, dist_eq_norm, add_sub_cancel_left, NNReal.coe_inv,
-      Real.coe_toNNReal _ hδ.le, ← div_eq_inv_mul] at this
+    have := dist_coe_thickenedIndicator_le hδ K (x + h) x
+    rwa [dist_eq_norm, dist_eq_norm, add_sub_cancel_left] at this
 
 /-- The cut-off function `χ f`, for the Lipschitz cutoff `χ` of radius `δ` about a bounded `K`, has
 small translation increments when `f` has the sub-mean-value property at a scale `r` on the
@@ -314,15 +311,14 @@ private theorem totallyBounded_setOf_ae_eq_mul {K : Set E} (hK : Bornology.IsBou
     (s := thickening δ K) hK.thickening ?_ (M := M) ENNReal.coe_ne_top ?_ ?_
   · rintro F ⟨f, -, hF⟩
     filter_upwards [hF] with x hx hxs
-    simp only [hx, thickenedIndicator_zero hδ K hxs, NNReal.coe_zero, zero_mul]
+    simp only [hx, coe_thickenedIndicator_eq_zero hδ K hxs, zero_mul]
   · rintro F ⟨f, hf, hF⟩
     rw [eLpNorm_congr_ae hF, eLpNorm_one_eq_lintegral_eNorm (hint hf).aestronglyMeasurable]
     refine le_trans (lintegral_mono fun x ↦ ?_) (hTM f hf)
     rw [eNorm_mul]
     calc ‖χ x‖ₑ * ‖f x‖ₑ ≤ 1 * ‖f x‖ₑ := by
           gcongr
-          rw [← ofReal_norm, ENNReal.ofReal_le_one]
-          exact norm_coe_thickenedIndicator_le hδ K x
+          exact enorm_coe_thickenedIndicator_le hδ K x
       _ = ‖f x‖ₑ := one_mul _
   · intro ε hε
     obtain ⟨r, hr, hrδ, η, hη, hηε⟩ := exists_forall_norm_lt_le (μ := μ) hδ ENNReal.coe_ne_top hε
@@ -386,7 +382,7 @@ theorem totallyBounded_of_ae_le_setAverage_ball {U K : Set E} (hU : IsOpen U) (h
       (lipschitzWith_coe_thickenedIndicator hδ K).continuous.aestronglyMeasurable
       (Eventually.of_forall (norm_coe_thickenedIndicator_le hδ K))))
     (fun u _ x hx ↦ by
-      rw [thickenedIndicator_one hδ K hx, NNReal.coe_one, one_mul,
+      rw [coe_thickenedIndicator_eq_one hδ K hx, one_mul,
         indicator_of_mem (self_subset_cthickening K hx)])
     ((totallyBounded_setOf_ae_eq_mul (μ := μ) hK.isBounded hδ (T := (C.indicator ·) '' S)
       (M := M) (by rintro _ ⟨u, hu, rfl⟩; exact hint hu) (by rintro _ ⟨u, hu, rfl⟩; exact hnorm hu)

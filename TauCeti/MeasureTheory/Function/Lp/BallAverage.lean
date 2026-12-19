@@ -26,9 +26,6 @@ import Mathlib.MeasureTheory.Measure.Tight
 -- Averages of Lipschitz functions are used only in the proof of
 -- `TauCeti.norm_integral_mul_ballAverage_sub_le`.
 import TauCeti.MeasureTheory.Integral.Average.Lipschitz
--- Convergence in measure of translated sets is used only in the proof of
--- `TauCeti.tendsto_measure_ball_neg_symmDiff_ball`.
-import Mathlib.MeasureTheory.Measure.ContinuousPreimage
 import TauCeti.Topology.MetricSpace.Bounded
 
 /-!
@@ -117,6 +114,8 @@ the maximal inequality, so the two developments are kept apart.
   on a finite-dimensional real normed space tends to zero as the radius tends to infinity.
 * `TauCeti.ballAverage_sub_self`, `TauCeti.eLpNorm_ballAverage_sub_le`: the deviation of `f` from
   its ball average as an average of increments, and the `Lᵖ` approximation estimate.
+* `TauCeti.integrable_ballAverage`, `TauCeti.continuous_ballAverage_of_integrable`: the ball
+  average of an integrable function is integrable and continuous.
 * `TauCeti.integral_mul_ballAverage_comm`: the ball average is symmetric.
 * `TauCeti.norm_integral_mul_ballAverage_sub_le`: tested against a bounded `K`-Lipschitz weight,
   `A_r f - f` integrates to at most `K r ‖f‖₁`.
@@ -553,6 +552,18 @@ private theorem ballAverage_eq_smul_integral_indicator {F : Type*} [NormedAddCom
   rw [ballAverage_apply, setAverage_eq, Measure.addHaar_real_ball_center,
     integral_indicator measurableSet_ball]
 
+/-- The ball average of an integrable function is integrable. -/
+theorem integrable_ballAverage {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] {f : E → F}
+    (hf : Integrable f mu) (r : ℝ) : Integrable (ballAverage mu r f) mu :=
+  memLp_one_iff_integrable.1
+    (memLp_ballAverage (memLp_one_iff_integrable.2 hf) le_rfl ENNReal.one_ne_top)
+
+/-- The ball average of an integrable function is continuous. -/
+theorem continuous_ballAverage_of_integrable {F : Type*} [NormedAddCommGroup F]
+    [NormedSpace ℝ F] {f : E → F} (hf : Integrable f mu) (r : ℝ) :
+    Continuous (ballAverage mu r f) :=
+  continuous_ballAverage le_rfl ENNReal.one_ne_top (memLp_one_iff_integrable.2 hf)
+
 /-- **The ball average is symmetric.** For integrable real functions `f` and `g`,
 `∫ g · A_r f = ∫ f · A_r g`: both sides integrate `g x f y` over the pairs at distance less than
 `r`, and all balls of radius `r` have the same measure. -/
@@ -590,15 +601,13 @@ theorem norm_integral_mul_ballAverage_sub_le {f ψ : E → ℝ} (hf : Integrable
     (hψC : ∀ x, ‖ψ x‖ ≤ C) (hr : 0 < r) :
     ‖∫ x, ψ x * (ballAverage mu r f x - f x) ∂mu‖ ≤ K * r * ∫ x, ‖f x‖ ∂mu := by
   set A := ballAverage mu r f
-  have hA : Integrable A mu := memLp_one_iff_integrable.1
-    (memLp_ballAverage (memLp_one_iff_integrable.2 hf) le_rfl ENNReal.one_ne_top)
+  have hA : Integrable A mu := integrable_ballAverage hf r
   have hψm : AEStronglyMeasurable ψ mu := hψlip.continuous.aestronglyMeasurable
   have hAψC (y : E) : ‖ballAverage mu r ψ y‖ ≤ C := by
     rw [ballAverage_apply]
     exact norm_setAverage_le_of_norm_le_const ((norm_nonneg _).trans (hψC y)) fun z _ ↦ hψC z
   have hAψm : AEStronglyMeasurable (ballAverage mu r ψ) mu :=
-    (continuous_ballAverage le_rfl ENNReal.one_ne_top
-      (memLp_one_iff_integrable.2 hψ)).aestronglyMeasurable
+    (continuous_ballAverage_of_integrable hψ r).aestronglyMeasurable
   have h₁ : Integrable (fun x ↦ ψ x * A x) mu := hA.bdd_mul hψm (Filter.Eventually.of_forall hψC)
   have h₂ : Integrable (fun x ↦ ψ x * f x) mu := hf.bdd_mul hψm (Filter.Eventually.of_forall hψC)
   have h₃ : Integrable (fun x ↦ ballAverage mu r ψ x * f x) mu :=
@@ -634,22 +643,14 @@ private theorem measure_preimage_prodMk_symmDiff_ball (h y : E) :
   have hpre : (fun x ↦ (x, y)) ⁻¹' ({p : E × E | p.2 ∈ ball (p.1 + h) r} ∆
       {p | p.2 ∈ ball p.1 r}) = (fun x ↦ x + -y) ⁻¹' (ball (-h) r ∆ ball 0 r) := by
     ext x
-    have e₁ : y ∈ ball (x + h) r ↔ x + -y ∈ ball (-h) r := by
+    have e (k : E) : y ∈ ball (x + k) r ↔ x + -y ∈ ball (-k) r := by
       simp only [mem_ball, dist_eq_norm]
       rw [← norm_neg]
       congr! 2
       abel
-    have e₂ : y ∈ ball x r ↔ x + -y ∈ ball 0 r := by
-      simp only [mem_ball, dist_eq_norm]
-      rw [← norm_neg]
-      congr! 2
-      abel
-    -- Membership in a preimage and in a set-builder set is membership of the image point.
-    change (x, y) ∈ {p : E × E | p.2 ∈ ball (p.1 + h) r} ∆ {p | p.2 ∈ ball p.1 r} ↔
-      x + -y ∈ ball (-h) r ∆ ball 0 r
-    rw [Set.mem_symmDiff, Set.mem_symmDiff, ← e₁, ← e₂]
-    -- `(x, y) ∈ {p | p.2 ∈ s p}` is `y ∈ s (x, y)` by definition of set-builder membership.
-    rfl
+    have e₀ := e 0
+    rw [add_zero, neg_zero] at e₀
+    simp only [Set.mem_preimage, Set.mem_symmDiff, Set.mem_ofPred_eq, e h, e₀]
   rw [hpre, measure_preimage_add_right]
 
 /-- **Translating a ball average.** For integrable `f`, translating `A_r f` by `h`
@@ -684,8 +685,11 @@ theorem lintegral_enorm_ballAverage_add_sub_le {F : Type*} [NormedAddCommGroup F
     refine mul_le_mul' le_rfl ((eNorm_integral_le_lintegral_eNorm _).trans
       (le_of_eq (lintegral_congr fun y ↦ ?_)))
     rw [← Set.apply_indicator_symmDiff eNorm_neg, eNorm_indicator_eq_indicator_eNorm]
-    -- `(x, y) ∈ D` is `y ∈ ball (x + h) r ∆ ball x r` by definition of set-builder membership.
-    rfl
+    have hmem : (x, y) ∈ D ↔ y ∈ ball (x + h) r ∆ ball x r := by
+      simp only [D, Set.mem_symmDiff, Set.mem_ofPred_eq]
+    by_cases hy : y ∈ ball (x + h) r ∆ ball x r
+    · rw [indicator_of_mem hy, indicator_of_mem (hmem.2 hy)]
+    · rw [indicator_of_notMem hy, indicator_of_notMem (mt hmem.1 hy)]
   calc ∫⁻ x, ‖ballAverage mu r f (x + h) - ballAverage mu r f x‖ₑ ∂mu
       ≤ ∫⁻ x, V⁻¹ * ∫⁻ y, D.indicator (fun p ↦ ‖f p.2‖ₑ) (x, y) ∂mu ∂mu := lintegral_mono hpt
     _ = V⁻¹ * ∫⁻ y, ∫⁻ x, D.indicator (fun p ↦ ‖f p.2‖ₑ) (x, y) ∂mu ∂mu := by
@@ -709,18 +713,11 @@ theorem lintegral_enorm_ballAverage_add_sub_le {F : Type*} [NormedAddCommGroup F
 the measure-theoretic counterpart of the continuity of translation. -/
 theorem tendsto_measure_ball_neg_symmDiff_ball (r : ℝ) :
     Filter.Tendsto (fun h : E ↦ mu (ball (-h) r ∆ ball 0 r)) (nhds 0) (nhds 0) := by
-  let T : E → C(E, E) := fun h ↦ ⟨(· + h), by fun_prop⟩
-  have hT : Continuous T := ContinuousMap.continuous_of_continuous_uncurry T <| by
-    dsimp only [T, Function.uncurry_apply_pair, ContinuousMap.coe_mk]
-    fun_prop
-  have hlim := tendsto_measure_symmDiff_preimage_nhds_zero (hT.tendsto 0)
-    (Filter.Eventually.of_forall fun h ↦ measurePreserving_add_right mu h)
-    (measurePreserving_add_right mu 0) measurableSet_ball.nullMeasurableSet
-    (measure_ball_lt_top (x := (0 : E)) (r := r)).ne
   have hpre (h : E) : (fun x ↦ x + h) ⁻¹' ball (0 : E) r = ball (-h) r := by
     ext x
     simp [dist_eq_norm]
-  simpa [T, hpre] using hlim
+  simpa [hpre] using tendsto_measure_preimage_add_right_symmDiff_nhds_zero (mu := mu)
+    measurableSet_ball.nullMeasurableSet (measure_ball_lt_top (x := (0 : E)) (r := r)).ne
 
 end Kernel
 

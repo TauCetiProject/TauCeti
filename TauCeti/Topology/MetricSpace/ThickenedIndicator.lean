@@ -12,7 +12,8 @@ public import Mathlib.Analysis.Normed.MulAction
 # Real thickened indicators
 
 A thickened indicator, read as a real function, is `δ⁻¹`-Lipschitz with values in `[0, 1]`, so it
-serves as a Lipschitz cutoff equal to one on a set and vanishing off its `δ`-neighbourhood.
+serves as a Lipschitz cutoff equal to one on a set and vanishing off its `δ`-neighbourhood; in a
+pseudometric space it moves by at most `dist x y / δ`.
 Multiplying it by its radius gives a `1`-Lipschitz real function whose norm is bounded by that
 radius. These functions let bounded Lipschitz test functions determine finite Borel measures by
 approximation of closed-set indicators.
@@ -37,21 +38,43 @@ theorem norm_coe_thickenedIndicator_le (hδ : 0 < δ) (F : Set X) (x : X) :
   rw [Real.norm_of_nonneg (NNReal.coe_nonneg _)]
   exact_mod_cast thickenedIndicator_le_one hδ F x
 
+/-- A thickened indicator has extended norm at most one as a real function. -/
+theorem enorm_coe_thickenedIndicator_le (hδ : 0 < δ) (F : Set X) (x : X) :
+    ‖(thickenedIndicator hδ F x : ℝ)‖ₑ ≤ 1 := by
+  rw [← ofReal_norm, ENNReal.ofReal_le_one]
+  exact norm_coe_thickenedIndicator_le hδ F x
+
+/-- A thickened indicator is one on its set, as a real function. -/
+theorem coe_thickenedIndicator_eq_one (hδ : 0 < δ) (F : Set X) {x : X} (hx : x ∈ F) :
+    (thickenedIndicator hδ F x : ℝ) = 1 := by
+  rw [thickenedIndicator_one hδ F hx, NNReal.coe_one]
+
+/-- A thickened indicator vanishes off the `δ`-thickening of its set, as a real function. -/
+theorem coe_thickenedIndicator_eq_zero (hδ : 0 < δ) (F : Set X) {x : X}
+    (hx : x ∉ Metric.thickening δ F) : (thickenedIndicator hδ F x : ℝ) = 0 := by
+  rw [thickenedIndicator_zero hδ F hx, NNReal.coe_zero]
+
 /-- A thickened indicator multiplied by its radius is `1`-Lipschitz as a real function. -/
 theorem lipschitzWith_one_mul_thickenedIndicator (hδ : 0 < δ) (F : Set X) :
     LipschitzWith 1 fun x ↦ δ * (thickenedIndicator hδ F x : ℝ) := by
-  have h := (lipschitzWith_smul (β := ℝ) δ).comp
-    (NNReal.isometry_coe.lipschitzWith.comp (lipschitzWith_thickenedIndicator hδ F))
+  have h := (lipschitzWith_smul (β := ℝ) δ).comp (lipschitzWith_coe_thickenedIndicator hδ F)
   have hnorm : ‖δ‖₊ = δ.toNNReal := by
     apply NNReal.coe_injective
     simp [Real.norm_of_nonneg hδ.le, hδ.le]
   refine h.weaken (le_of_eq ?_)
-  simp only [hnorm, one_mul, mul_inv_cancel₀ (Real.toNNReal_pos.mpr hδ).ne']
+  simp only [hnorm, mul_inv_cancel₀ (Real.toNNReal_pos.mpr hδ).ne']
 
 /-- The norm of a thickened indicator multiplied by its radius is bounded by that radius. -/
 theorem norm_mul_thickenedIndicator_le (hδ : 0 < δ) (F : Set X) (x : X) :
     ‖δ * (thickenedIndicator hδ F x : ℝ)‖ ≤ δ := by
-  rw [norm_mul, Real.norm_of_nonneg hδ.le, Real.norm_of_nonneg (NNReal.coe_nonneg _)]
-  exact mul_le_of_le_one_right hδ.le (by exact_mod_cast thickenedIndicator_le_one hδ F x)
+  rw [norm_mul, Real.norm_of_nonneg hδ.le]
+  exact mul_le_of_le_one_right hδ.le (norm_coe_thickenedIndicator_le hδ F x)
+
+/-- A thickened indicator of radius `δ` moves by at most `dist x y / δ` as a real function. -/
+theorem dist_coe_thickenedIndicator_le {Y : Type*} [PseudoMetricSpace Y] (hδ : 0 < δ)
+    (F : Set Y) (x y : Y) :
+    dist (thickenedIndicator hδ F x : ℝ) (thickenedIndicator hδ F y) ≤ dist x y / δ := by
+  have h := (lipschitzWith_coe_thickenedIndicator hδ F).dist_le_mul x y
+  rwa [NNReal.coe_inv, Real.coe_toNNReal _ hδ.le, ← div_eq_inv_mul] at h
 
 end TauCeti
