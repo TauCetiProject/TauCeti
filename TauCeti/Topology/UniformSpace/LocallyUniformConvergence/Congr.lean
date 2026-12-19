@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Topology.MetricSpace.Pseudo.Lemmas
 public import Mathlib.Topology.UniformSpace.LocallyUniformConvergence
 
 /-!
@@ -19,7 +20,10 @@ neighbourhood of `x` within `s` for all indices eventually
 (`TendstoLocallyUniformlyOn.congr_eventually_eqOn`). The families need not agree at any single
 index on the whole of `s`: for instance when `G i` is `F i` precomposed with a truncation that is
 the identity beyond a height tending to `-∞` with `i`, or for the translates `uₙ(· + Rₙ)` of maps
-`uₙ` modified far out, with `Rₙ → ∞`, whose germs at a given point eventually agree.
+`uₙ` modified far out, with `Rₙ → ∞`, whose germs at a given point eventually agree. In
+particular, locally uniform convergence on the whole space survives changing the family where a
+continuous real function `g` satisfies `g ≤ -cᵢ`, for offsets `cᵢ → ∞`
+(`TendstoLocallyUniformly.congr_of_tendsto_atTop`).
 -/
 
 public section
@@ -53,3 +57,17 @@ theorem TendstoLocallyUniformlyOn.congr_eventually_eqOn {ι α β : Type*} [Topo
   filter_upwards [hF, hFG'] with i hi hi' y hy
   rw [← hi' hy.2]
   exact hi y hy.1
+
+/-- **Locally uniform convergence survives changes on receding sublevel sets.** If `F` converges
+to `f` locally uniformly along `p`, and `G i` agrees with `F i` wherever `-cᵢ < g`, for a
+continuous real function `g` and offsets `cᵢ → ∞`, then `G` converges to `f` locally uniformly. -/
+theorem TendstoLocallyUniformly.congr_of_tendsto_atTop {ι α β : Type*} [TopologicalSpace α]
+    [UniformSpace β] {F G : ι → α → β} {f : α → β} {p : Filter ι} {g : α → ℝ} {c : ι → ℝ}
+    (h : TendstoLocallyUniformly F f p) (hg : Continuous g) (hc : Tendsto c p atTop)
+    (hFG : ∀ i x, -c i < g x → F i x = G i x) : TendstoLocallyUniformly G f p := by
+  rw [← tendstoLocallyUniformlyOn_univ] at h ⊢
+  refine h.congr_eventually_eqOn fun x _ ↦ ⟨{y | g x - 1 < g y}, ?_, ?_⟩
+  · rw [nhdsWithin_univ]
+    exact (isOpen_lt continuous_const hg).mem_nhds (sub_one_lt _)
+  · filter_upwards [hc.eventually (eventually_gt_atTop (1 - g x))] with i hi y hy
+    exact hFG i y (by linarith [show g x - 1 < g y from hy])
