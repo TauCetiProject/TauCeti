@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Associativity
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.MovingEnds.Pregluing.Linearization
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.MovingEnds.Pregluing.W1p
+import TauCeti.Algebra.Ring.Periodic
 
 /-!
 # Uniformly bounded right inverses along the associativity family pre-glued at its output end
@@ -68,6 +69,39 @@ open scoped ENNReal NNReal
 namespace TauCeti.SymplecticForm
 
 open Floer ContinuousLinearMap
+
+section Helpers
+
+variable {M : Type*} {H : Fin 3 → ℝ → M → ℝ} {Hout G G' : ℝ → M → ℝ} {L : ℝ}
+
+/-- In the positive end chart the end Hamiltonian of the datum with output Hamiltonian `Hout` is
+`H'(t, y) = -Hout(-t, y)`. -/
+private theorem positiveEndHamiltonian_single_inf (t : ℝ) :
+    positiveEndHamiltonian (Pi.single inf Hout) inf t = fun y ↦ -Hout (-t) y := by
+  funext y
+  simp [positiveEndHamiltonian_apply, endSign_inf]
+
+/-- Beyond the height `2` of the output end the associativity family is the pair-of-pants datum of
+`Hout`. -/
+private theorem associativityPerturbation_positiveEndChart_inf (hL : 2 < L) (τ : ℝ)
+    (hHout : Periodic Hout 1) {ζ : ℝ × ℝ} (hζ : 2 ≤ ζ.1) :
+    associativityPerturbation H Hout G G' L τ
+        (Complex.equivRealProdCLM.symm (positiveEndChart inf ζ)) =
+      pairOfPantsPerturbation (Pi.single inf Hout)
+        (Complex.equivRealProdCLM.symm (positiveEndChart inf ζ)) := by
+  refine associativityPerturbation_eq_pairOfPantsPerturbation_single_inf hL τ hHout ?_
+  rwa [← fst_positiveEndCoord, fst_positiveEndCoord_positiveEndChart]
+
+/-- A family on the output end that is read off a structure `J` beyond some height of `φ'_∞` has
+period one, as the end chart does. -/
+private theorem periodic_of_forall_le_eq_positiveEndChart_inf {α β : Type*} {J : ℝ × ℝ → α → β}
+    {Jout : ℝ → α → β} {R₁ : ℝ}
+    (h : ∀ ζ : ℝ × ℝ, R₁ ≤ ζ.1 → J (positiveEndChart inf ζ) = Jout ζ.2) :
+    Periodic Jout 1 := fun t ↦ funext fun y ↦
+  periodic_apply_of_forall_positiveEndChart_add_eq inf 0 (by simpa only [add_zero] using h)
+    (x := fun _ ↦ y) (fun _ ↦ rfl) t
+
+end Helpers
 
 variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
   {H : Fin 3 → ℝ → V → ℝ} {Hout G G' : ℝ → V → ℝ} {L : ℝ}
@@ -168,40 +202,24 @@ theorem
   obtain ⟨ha, hsep, hout⟩ :=
     associativityScale_ne_zero_and_pairwise_add_le_norm_sub_and_norm_add_le (L := L)
       (by linarith) τ
-  -- In the positive end chart the end Hamiltonian of the datum with output Hamiltonian `Hout` is
-  -- `H'(t, y) = -Hout(-t, y)`.
-  have hE (t : ℝ) : positiveEndHamiltonian (Pi.single inf Hout) inf t = fun y ↦ -Hout (-t) y := by
-    funext y
-    simp [positiveEndHamiltonian_apply, endSign_inf]
-  -- Beyond the height `2` of the output end the family is the pair-of-pants datum of `Hout`.
-  have hK (ζ : ℝ × ℝ) (hζ : 3 ≤ ζ.1) :
-      associativityPerturbation H Hout G G' L τ
-          (Complex.equivRealProdCLM.symm (positiveEndChart inf ζ)) =
-        pairOfPantsPerturbation (Pi.single inf Hout)
-          (Complex.equivRealProdCLM.symm (positiveEndChart inf ζ)) := by
-    refine associativityPerturbation_eq_pairOfPantsPerturbation_single_inf (by linarith) τ hHout ?_
-    rw [← fst_positiveEndCoord, fst_positiveEndCoord_positiveEndChart]
-    linarith
-  -- The structures on the output end have period one, as the end chart does.
-  have hJoutp : Periodic Jout 1 := fun t ↦ by
-    rw [← hJoutq (3, t + 1) (by norm_num), ← hJoutq (3, t) (by norm_num), positiveEndChart_add_one]
+  have hE := positiveEndHamiltonian_single_inf (Hout := Hout)
   refine
     exists_eventually_exists_rightInverse_floerConformalSobolevOperator_preglueEnd_of_movingEnds ω
-    (H := Pi.single inf Hout) (fun q ↦ ?_) (by simpa using hHouts) hJout hJoutp ha hsep hout
+    (H := Pi.single inf Hout) (Periodic.piSingle_apply hHout inf) (by simpa using hHouts) hJout
+    (periodic_of_forall_le_eq_positiveEndChart_inf (R₁ := 3) fun ζ hζ ↦ hJoutq ζ (by linarith))
+    ha hsep hout
     (fun z hz ↦ hJ z hz) (T₀ := 3) (by norm_num) (fun ζ hζ ↦ hJoutq ζ (by linarith))
     (fun z hz y ↦ contDiffAt_uncurry_associativityPerturbation hH hHs hHout hHouts hG hGs hG' hG's
       hL hz y 1)
     (fun z hz y ↦ contDiffAt_uncurry_associativityPerturbation hH hHs hHout hHouts hG hGs hG' hG's
       hL hz y Complex.I)
-    (fun ζ hζ ↦ by simp only [hK ζ hζ, and_self]) (by simpa only [hE] using hx) hxp hu
+    (fun ζ hζ ↦ by
+      simp only [associativityPerturbation_positiveEndChart_inf (by linarith : (2 : ℝ) < L) τ hHout
+        (show 2 ≤ ζ.1 by linarith), and_self])
+    (by simpa only [hE] using hx) hxp hu
     (fun ζ hζ ↦ hFout ζ (by linarith)) hv hvp (by simpa only [hE] using hvF)
     (by simpa only [hE] using hvB) hκ hux' (by simpa only [hE] using hdux') hvx'
     (by simpa only [hE] using hdvx') hM hQu (by simpa only [hE] using hQv)
-  -- The Hamiltonians of the datum with output Hamiltonian `Hout` have period one.
-  rcases eq_or_ne q inf with rfl | hq
-  · simpa using hHout
-  · rw [Pi.single_eq_of_ne hq]
-    exact fun _ ↦ rfl
 
 /-- **Uniformly bounded right inverses on `W^{1,p}` along the associativity family pre-glued at its
 output end.** Let `2 ≤ p < ∞`, let the Hamiltonians `H i`, `Hout`, `G` and `G'` be jointly `C²` of
@@ -305,26 +323,10 @@ theorem
   obtain ⟨-, -, hout⟩ :=
     associativityScale_ne_zero_and_pairwise_add_le_norm_sub_and_norm_add_le (L := L)
       (by linarith) τ
-  -- In the positive end chart the end Hamiltonian of the datum with output Hamiltonian `Hout` is
-  -- `H'(t, y) = -Hout(-t, y)`.
-  have hE (t : ℝ) : positiveEndHamiltonian (Pi.single inf Hout) inf t = fun y ↦ -Hout (-t) y := by
-    funext y
-    simp [positiveEndHamiltonian_apply, endSign_inf]
-  -- Beyond the height `2` of the output end the family is the pair-of-pants datum of `Hout`.
-  have hK (ζ : ℝ × ℝ) (hζ : 3 ≤ ζ.1) :
-      associativityPerturbation H Hout G G' L τ
-          (Complex.equivRealProdCLM.symm (positiveEndChart inf ζ)) =
-        pairOfPantsPerturbation (Pi.single inf Hout)
-          (Complex.equivRealProdCLM.symm (positiveEndChart inf ζ)) := by
-    refine associativityPerturbation_eq_pairOfPantsPerturbation_single_inf (by linarith) τ hHout ?_
-    rw [← fst_positiveEndCoord, fst_positiveEndCoord_positiveEndChart]
-    linarith
-  -- The structures on the output end have period one, as the end chart does.
-  have hJoutp : Periodic Jout 1 := fun t ↦ by
-    rw [← hJoutq (max R₁ 3, t + 1) (le_max_left _ _), ← hJoutq (max R₁ 3, t) (le_max_left _ _),
-      positiveEndChart_add_one]
+  have hE := positiveEndHamiltonian_single_inf (Hout := Hout)
   refine exists_eventually_exists_rightInverse_floerConformalW1pOperator_preglueEnd_of_movingEnds
-    ω (H := Pi.single inf Hout) (fun q ↦ ?_) (by simpa using hHouts) hJout hJoutp
+    ω (H := Pi.single inf Hout) (Periodic.piSingle_apply hHout inf) (by simpa using hHouts) hJout
+    (periodic_of_forall_le_eq_positiveEndChart_inf hJoutq)
     (fun i ↦ by linarith [hout i,
       norm_nonneg (associativityScale (Real.exp (-(2 * π * L)) / 4) τ i)])
     (fun z hz ↦ hJ z hz) (T₀ := max R₁ 3) ((by norm_num : (2 : ℝ) ≤ 3).trans (le_max_right _ _))
@@ -333,15 +335,12 @@ theorem
       hL hz y 1)
     (fun z hz y ↦ contDiffAt_uncurry_associativityPerturbation hH hHs hHout hHouts hG hGs hG' hG's
       hL hz y Complex.I)
-    (fun ζ hζ ↦ by simp only [hK ζ ((le_max_right _ _).trans hζ), and_self])
+    (fun ζ hζ ↦ by
+      simp only [associativityPerturbation_positiveEndChart_inf (by linarith : (2 : ℝ) < L) τ hHout
+        ((by norm_num : (2 : ℝ) ≤ 3).trans ((le_max_right _ _).trans hζ)), and_self])
     (by simpa only [hE] using hx) hxp hu (fun ζ hζ ↦ hFout ζ ((le_max_left _ _).trans hζ)) hv hvp
     (by simpa only [hE] using hvF) (by simpa only [hE] using hvB) hκ hux'
     (by simpa only [hE] using hdux') hvx' (by simpa only [hE] using hdvx') hM hp hpt hQu
     (by simpa only [hE] using hQv)
-  -- The Hamiltonians of the datum with output Hamiltonian `Hout` have period one.
-  rcases eq_or_ne q inf with rfl | hq
-  · simpa using hHout
-  · rw [Pi.single_eq_of_ne hq]
-    exact fun _ ↦ rfl
 
 end TauCeti.SymplecticForm
