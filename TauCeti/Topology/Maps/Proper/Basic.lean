@@ -5,8 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Topology.Maps.Proper.Basic
+public import Mathlib.Order.Filter.Extr
 public import Mathlib.Topology.Connected.Basic
+public import Mathlib.Topology.Maps.Proper.Basic
+public import Mathlib.Topology.Order.OrderClosed
+public import Mathlib.Topology.SeparatedMap
 import Mathlib.Topology.LocalAtTarget
 import Mathlib.Topology.Sequences
 
@@ -92,6 +95,52 @@ theorem comp_isProperMap_iff' (h : X ≃ₜ Y) {f : Y → Z} : IsProperMap (f �
 end Homeomorph
 
 variable {f : X → Y} {g : Z → W}
+
+section FiberMaximum
+
+open Set
+
+variable {H : Type*} [LinearOrder H] [TopologicalSpace H] [OrderClosedTopology H]
+  {h : X → H}
+
+/-- For a proper, locally injective map and a continuous height that separates points in
+each fiber, the points highest in their fiber form an open set. -/
+theorem IsProperMap.isOpen_setOf_isMaxOn_fiber (hproper : IsProperMap f)
+    (hinj : IsLocallyInjective f) (hh : Continuous h)
+    (hfh : Function.Injective (fun x ↦ (f x, h x))) :
+    IsOpen {x | IsMaxOn h (f ⁻¹' {f x}) x} := by
+  refine isOpen_iff_mem_nhds.2 fun x hx ↦ ?_
+  obtain ⟨N, hNo, hxN, hNinj⟩ := hinj x
+  -- Universal closedness excludes competing points outside the injectivity neighborhood.
+  let F : Set (X × X) := {p | p.1 ∉ N ∧ h p.2 ≤ h p.1}
+  have hF : IsClosed F := (hNo.isClosed_compl.preimage continuous_fst).inter
+    (isClosed_le (hh.comp continuous_snd) (hh.comp continuous_fst))
+  let W := (fun z ↦ (f z, z)) ⁻¹' kernImage (Prod.map f id) Fᶜ
+  have hWo : IsOpen W :=
+    (isClosedMap_iff_kernImage.mp (hproper.universally_closed X) hF.isOpen_compl).preimage
+      (hproper.continuous.prodMk continuous_id)
+  have memW (z : X) : z ∈ W ↔ ∀ y, f y = f z → y ∉ N → ¬ h z ≤ h y := by
+    simp only [W, mem_preimage, kernImage, mem_ofPred_eq, mem_compl_iff, F]
+    constructor
+    · intro hz y hy hyN hle
+      exact @hz (y, z) (Prod.ext hy rfl) ⟨hyN, hle⟩
+    · rintro hz ⟨y, z'⟩ hp hbad
+      have hy : f y = f z := congrArg Prod.fst hp
+      have hz' : z' = z := congrArg Prod.snd hp
+      exact hz y hy hbad.1 (hz' ▸ hbad.2)
+  have hxW : x ∈ W := (memW x).mpr fun y hy hyN hxy ↦ by
+    have hyx : h y ≤ h x := isMaxOn_iff.mp hx y (mem_preimage.mpr (mem_singleton_iff.mpr hy))
+    have heq : y = x := hfh (Prod.ext hy (le_antisymm hyx hxy))
+    exact hyN (heq ▸ hxN)
+  refine mem_of_superset ((hNo.inter hWo).mem_nhds ⟨hxN, hxW⟩) ?_
+  rintro z ⟨hzN, hzW⟩
+  refine isMaxOn_iff.mpr fun y hy ↦ ?_
+  have hfy : f y = f z := mem_singleton_iff.mp (mem_preimage.mp hy)
+  by_cases hyN : y ∈ N
+  · exact (congrArg h (hNinj hyN hzN hfy)).le
+  · exact le_of_not_ge ((memW z).mp hzW y hfy hyN)
+
+end FiberMaximum
 
 /-- A sequence whose image under a proper map converges admits a convergent subsequence whose
 limit maps to the image limit, when the source is first-countable. -/
