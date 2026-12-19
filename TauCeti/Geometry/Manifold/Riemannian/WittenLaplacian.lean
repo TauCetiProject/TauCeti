@@ -485,8 +485,8 @@ is the coefficient of `t` in `Δ_t = Δ + t K_f + t² |df|²`
 smooth functions (`TauCeti.wittenHessianTerm_funSMulₗ`): the derivatives of `α` in `K_f α` cancel.
 On functions it is multiplication by the Hodge Laplacian `Δf` of `f`
 (`TauCeti.wittenHessianTerm_ofFunction`). Classically, in an orthonormal frame `(eᵢ)`,
-`K_f = ∑_{i,j} Hess f(eᵢ, eⱼ) [eⁱ ∧ ·, ι_(eⱼ)]`; this frame formula is
-`TauCeti.wittenHessianEnd_apply` (in `WittenLaplacian/Frame.lean`). -/
+`K_f = ∑_{i,j} Hess f(eᵢ, eⱼ) [eⁱ ∧ ·, ι_(eⱼ)]` (`TauCeti.wittenHessianTerm_apply`,
+`TauCeti.wittenHessianEnd_apply`). -/
 def wittenHessianTerm (o : Manifold.Orientation I M (Fin m)) (f : C^∞⟮I, M; ℝ⟯) :
     ∀ {k l : ℕ}, k + l = m → SmoothForm I M ℝ k →ₗ[ℝ] SmoothForm I M ℝ k :=
   fun hkl ↦

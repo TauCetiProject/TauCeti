@@ -37,8 +37,8 @@ The operators `∑_{i,j} cᵢⱼ [ε_{eᵢ}, ι_{eⱼ}]`, where `ε_{eᵢ} = ⟪
 matrix `c` and any family of vectors `e` anticommute with `⋆` as well
 (`Orientation.formHodgeStar_sum_sum_smul_wedgeCovector_curryLeft_sub`). Hence Witten's frame
 formula `K_f(x) = ∑_{i,j} Hess f(eᵢ, eⱼ) [ε_{eᵢ}, ι_{eⱼ}]` holds in degree `m - j` as soon as it
-holds in degree `j`, for `0 < j < m` (`TauCeti.wittenHessianEnd_apply_of_forall`). The frame
-formula itself, in every degree `0 < j < m`, is `TauCeti.wittenHessianEnd_apply`.
+holds in degree `j`, for `0 < j < m` (`TauCeti.wittenHessianEnd_apply_of_forall`). The formula
+itself holds in every positive degree (`TauCeti.wittenHessianEnd_apply`).
 
 ## Main results
 
