@@ -99,6 +99,15 @@ The factor `r` disappears because the truncated parametrices decay in the parame
 a weakly parametric symbol of frequency order `-d`, which absorbs the factor `r` in front of `P`
 in the terms away from the support of `ψᵢ`.
 
+When the principal symbol of `P` is positive, the chart symbols are such expansions for every `K`:
+near the support of `ψ`, the chart symbol is `p + b₀ + ⋯ + b_{K-2} + q` with `p` a positive model
+of its principal symbol, parameter-elliptic on every sector `Re r ≤ c ‖r‖`, `c < 1`, the `bₗ` its
+cut-off homogeneous terms of degree `d - (l + 1)`, and `q` of order `d - K`
+(`TauCeti.exists_isHomogeneousAbove_isParameterElliptic_eq_add_sum_add_of_complexChartCompression`).
+So for every `K` the patched parametrix of the expansions truncated to `K` terms gains `K` orders
+uniformly on any open subset of such a sector, such as the open left half-plane
+(`TauCeti.exists_patchedExpansionRightNormalizedResolventParametrix_sub_smul_sub_le_of_pos`).
+
 ## Main results
 
 * `TauCeti.exists_isParameterElliptic_rightNormalizedResolventParametrix_sub_smul_eq_add`: the
@@ -118,6 +127,12 @@ in the terms away from the support of `ψᵢ`.
 * `exists_norm_chartReading_patchedExpansionRightNormalizedResolventParametrix_sub_smul_sub_le` in
   the namespace `TauCeti`: it is a right parametrix of `1 - r P` whose remainder gains `min N K`
   orders uniformly on the whole parameter sets.
+* `exists_isHomogeneousAbove_isParameterElliptic_eq_add_sum_add_of_complexChartCompression` in the
+  namespace `TauCeti`: for a positive principal symbol, the chart symbol is a positive model,
+  parameter-elliptic on every sector, plus its lower homogeneous terms up to any order.
+* `TauCeti.exists_patchedExpansionRightNormalizedResolventParametrix_sub_smul_sub_le_of_pos`: for a
+  positive principal symbol, right parametrices of `1 - r P` gaining any number of orders uniformly
+  on a sector.
 
 ## References
 
@@ -165,6 +180,51 @@ private theorem coefficient_principal_pos_of_classicalPrincipalSymbol_pos
   simpa using hpos _ fun h0 ↦ hη <|
     (innerSL_comp_mvfderiv_eq_zero_iff (IsManifold.maximalAtlas_subset_of_le (by simp) he) hx).1 h0
 
+/-- **The chart symbol as an expansion around a positive model.** If the principal symbol of `P` is
+positive over the support of `ψ₁`, with `ψ₁ = 1` near the support of `ψ` and `θ = 1` on the support
+of `ψ₁`, let `a` be the symbol of the chart compression of `P` by `θ`. Then there are a symbol `p`
+of order `d`, homogeneous of degree `d` above the radius `2`, parameter-elliptic on every sector
+`Re r ≤ c ‖r‖` with `c < 1`, and equal to the principal symbol of `a` near the support of `ψ` at the
+frequencies of norm at least `2`, and symbols `bₗ` of orders `d - (l + 1)`, homogeneous of these
+degrees above the radius `2`, where they are the homogeneous terms `a_{d - (l + 1)}` of `a`, such
+that for every `k ≥ 1`
+
+`a = p + b₀ + ⋯ + b_{k-2} + q`
+
+near the support of `ψ`, for a symbol `q` of order `d - k` with compact spatial support. -/
+theorem exists_isHomogeneousAbove_isParameterElliptic_eq_add_sum_add_of_complexChartCompression
+    (hP : P ∈ classicalPseudodifferentialOperators d)
+    (he : e ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
+    {ψ ψ₁ θ : 𝓓(⟨e.target, e.open_target⟩, ℝ)} (hψψ₁ : ∀ᶠ y in 𝓝ˢ (tsupport ψ), ψ₁ y = 1)
+    (hψ₁θ : ∀ y ∈ tsupport ψ₁, θ y = 1)
+    (hpos : ∀ y ∈ tsupport ψ₁, ∀ ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) (e.symm y) →L[ℝ] ℝ,
+      ξ ≠ 0 → 0 < classicalPrincipalSymbol d P (e.symm y) ξ)
+    {a : ClassicalSymbol n ℂ ℂ d}
+    (ha : ∀ (u : 𝓢(CoordinateSpace n, ℂ)) (y : CoordinateSpace n),
+      quantizeSchwartzValue a.toSymbol.coefficient u y =
+        e.complexChartCompression he θ θ P (ContMDiffMap.ofContDiff u (u.smooth ⊤)) y) :
+    ∃ p : Symbol n ℂ ℂ d, p.IsHomogeneousAbove d 2 ∧
+      (∀ {c : ℝ} {R : Set ℂ}, c < 1 → (∀ r ∈ R, r.re ≤ c * ‖r‖) → p.IsParameterElliptic R) ∧
+      (∀ᶠ y in 𝓝ˢ (tsupport ψ), ∀ ξ, 2 ≤ ‖ξ‖ →
+        p.coefficient (y, ξ) = a.principal.coefficient (y, ξ)) ∧
+      ∃ b : (l : ℕ) → Symbol n ℂ ℂ (d - ((l + 1 : ℕ) : ℝ)),
+        (∀ l, (b l).IsHomogeneousAbove (d - ((l + 1 : ℕ) : ℝ)) 2) ∧
+        (∀ l y ξ, 2 ≤ ‖ξ‖ → (b l).coefficient (y, ξ) = (a.term (l + 1)).coefficient (y, ξ)) ∧
+        ∀ k : ℕ, k ≠ 0 → ∃ q : Symbol n ℂ ℂ (d - k), q.HasCompactSpatialSupport ∧
+          ∀ᶠ y in 𝓝ˢ (tsupport ψ), ∀ ξ, a.toSymbol.coefficient (y, ξ) =
+            p.coefficient (y, ξ) + ∑ l ∈ Finset.range (k - 1), (b l).coefficient (y, ξ) +
+              q.coefficient (y, ξ) := by
+  -- The open set `U` where `ψ₁ = 1` contains the support of `ψ`.
+  set U := interior {y | ψ₁ y = 1}
+  have hKU : tsupport ψ ⊆ U := fun y hy ↦
+    mem_interior_iff_mem_nhds.2 (hψψ₁.filter_mono (nhds_le_nhdsSet hy))
+  have hUψ₁ : ∀ y ∈ U, y ∈ tsupport ψ₁ := fun y hy ↦
+    subset_tsupport _ (by rw [Function.mem_support, interior_subset hy]; exact one_ne_zero)
+  exact a.exists_isHomogeneousAbove_isParameterElliptic_eq_add_sum_add_of_pos
+    ψ.hasCompactSupport.isCompact isOpen_interior hKU fun y hy η hη ↦
+      coefficient_principal_pos_of_classicalPrincipalSymbol_pos hP he ha
+        (ψ₁.tsupport_subset (hUψ₁ y hy)) (hψ₁θ y (hUψ₁ y hy)) (hpos y (hUψ₁ y hy)) hη
+
 /-- **A parameter-elliptic symbol agreeing with the chart symbol.** If the principal symbol of `P`
 is positive over the support of `ψ₁`, with `ψ₁ = 1` near the support of `ψ` and `θ = 1` on the
 support of `ψ₁`, then the symbol `a` of the chart compression of `P` by `θ` agrees near the support
@@ -183,15 +243,14 @@ private theorem exists_isParameterElliptic_eq_chartSymbol
     {c : ℝ} (hc : c < 1) {R : Set ℂ} (hR : ∀ r ∈ R, r.re ≤ c * ‖r‖) :
     ∃ r₀ : ℝ, 0 < r₀ ∧ ∃ p : Symbol n ℂ ℂ d, p.IsParameterElliptic (R ∩ Metric.ball 0 r₀) ∧
       ∀ᶠ y in 𝓝ˢ (tsupport ψ), ∀ ξ, p.coefficient (y, ξ) = a.toSymbol.coefficient (y, ξ) := by
-  -- The open set `U` where `ψ₁ = 1` contains the support of `ψ`.
-  set U := interior {y | ψ₁ y = 1}
-  have hKU : tsupport ψ ⊆ U := fun y hy ↦
-    mem_interior_iff_mem_nhds.2 (hψψ₁.filter_mono (nhds_le_nhdsSet hy))
-  have hUψ₁ : ∀ y ∈ U, y ∈ tsupport ψ₁ := fun y hy ↦
-    subset_tsupport _ (by rw [Function.mem_support, interior_subset hy]; exact one_ne_zero)
-  exact a.exists_isParameterElliptic_inter_ball_eq_of_pos ψ.hasCompactSupport.isCompact
-    isOpen_interior hKU (fun y hy η hη ↦ coefficient_principal_pos_of_classicalPrincipalSymbol_pos
-      hP he ha (ψ₁.tsupport_subset (hUψ₁ y hy)) (hψ₁θ y (hUψ₁ y hy)) (hpos y (hUψ₁ y hy)) hη) hc hR
+  obtain ⟨p, -, hp, -, b, -, -, hexp⟩ :=
+    exists_isHomogeneousAbove_isParameterElliptic_eq_add_sum_add_of_complexChartCompression hP he
+      hψψ₁ hψ₁θ hpos ha
+  -- The expansion with `k = 1` is `a = p + q` with `q` of order `d - 1`.
+  obtain ⟨q, hq, hapq⟩ := hexp 1 one_ne_zero
+  obtain ⟨r₀, hr₀, h⟩ := (hp hc hR).exists_pos_add_inclusion
+    (by simp : d - ((1 : ℕ) : ℝ) < d) hq
+  exact ⟨r₀, hr₀, _, h, hapq.mono fun x hx ξ ↦ by simp [hx ξ]⟩
 
 omit [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] in
 /-- **A local parametrix identity, read on `M`.** Let `p` agree with the chart symbol `a` of `P`
@@ -1169,6 +1228,84 @@ theorem exists_norm_chartReading_patchedExpansionRightNormalizedResolventParamet
   refine Finset.sum_le_sum fun i _ ↦ ?_
   have h := hC i ⟨r, hr i⟩ u
   rwa [sub_neg_eq_add] at h
+
+/-- **A resolvent parametrix of a positive elliptic operator, uniformly on a sector and to any
+order.** Let `P` be a classical pseudodifferential operator of order `d` on `M` whose principal
+symbol is positive at every nonzero covector. Let `φᵢ` be finitely many cutoffs in charts `eᵢ` whose
+readings `φᵢ ∘ eᵢ` on `M` add up to `1`, and `ψᵢ`, `ψ₁ᵢ`, `θᵢ` cutoffs in the same charts with
+`ψᵢ = 1` near the support of `φᵢ`, `ψ₁ᵢ = 1` near that of `ψᵢ` and `θᵢ = 1` on that of `ψ₁ᵢ`. Let
+`R` be an open set of reciprocal parameters in a sector `Re r ≤ c ‖r‖` with `c < 1`.
+
+Then there are symbols `pᵢ` of order `d`, homogeneous of degree `d` above the radius `2` and
+parameter-elliptic on `R`, and symbols `bᵢₗ` of orders `d - (l + 1)`, homogeneous of these degrees
+above the radius `2`, with the following properties. Near the support of `ψᵢ`, the symbol `aᵢ` of
+the chart compression of `P` by `θᵢ` is, for every `K ≥ 1`, the expansion
+`pᵢ + bᵢ₀ + ⋯ + bᵢ,K-2` plus a symbol of order `d - K`, where `pᵢ` is the principal symbol of `aᵢ`
+and `bᵢₗ` its homogeneous term of degree `d - (l + 1)` at the frequencies of norm at least `2`. For
+every `K ≥ 1`, the patched parametrix `G_K(r)` of these expansions truncated to `K` terms
+(`TauCeti.patchedExpansionRightNormalizedResolventParametrix`) is a right parametrix of `1 - r P`
+gaining `K` orders uniformly on all of `R`: for every real `s` there is `C` with
+
+`‖G_K(r) u - r P (G_K(r) u) - u‖_{H^{s + K}(M)} ≤ C ‖u‖_{H^s(M)}`
+
+for every smooth `u` and every `r ∈ R`, in the chart Sobolev norms defined by the `φᵢ`. Unlike
+`TauCeti.exists_isParameterElliptic_patchedRightNormalizedResolventParametrix_sub_smul_sub_le`, the
+set `R` need not be bounded, so the spectral parameters `λ = 1 / r` may approach `0`; for instance
+`R` may be the open left half-plane, whose reciprocals are the spectral parameters off the closed
+positive real axis. -/
+theorem exists_patchedExpansionRightNormalizedResolventParametrix_sub_smul_sub_le_of_pos
+    (hP : P ∈ classicalPseudodifferentialOperators d)
+    (hpos : ∀ (x : M) (ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ), ξ ≠ 0 →
+      0 < classicalPrincipalSymbol d P x ξ)
+    {ι : Type*} [Fintype ι] {e : ι → OpenPartialHomeomorph M (CoordinateSpace n)}
+    (he : ∀ i, e i ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
+    {φ ψ ψ₁ θ : ∀ i, 𝓓(⟨(e i).target, (e i).open_target⟩, ℝ)}
+    (hφ : ∀ x, ∑ i, (e i).cutoffPullback (he i) (φ i) 1 x = 1)
+    (hφψ : ∀ i, ∀ᶠ y in 𝓝ˢ (tsupport (φ i)), ψ i y = 1)
+    (hψψ₁ : ∀ i, ∀ᶠ y in 𝓝ˢ (tsupport (ψ i)), ψ₁ i y = 1)
+    (hψ₁θ : ∀ i, ∀ y ∈ tsupport (ψ₁ i), θ i y = 1)
+    {c : ℝ} (hc : c < 1) {R : Opens ℂ} (hR : ∀ r ∈ R, r.re ≤ c * ‖r‖) :
+    ∃ (p : ι → Symbol n ℂ ℂ d) (hp : ∀ i, (p i).IsParameterElliptic R)
+      (b : ι → (l : ℕ) → Symbol n ℂ ℂ (d - ((l + 1 : ℕ) : ℝ))),
+      (∀ i, (p i).IsHomogeneousAbove d 2) ∧
+      (∀ i l, (b i l).IsHomogeneousAbove (d - ((l + 1 : ℕ) : ℝ)) 2) ∧
+      (∀ i, ∃ a : ClassicalSymbol n ℂ ℂ d,
+        (∀ (u : 𝓢(CoordinateSpace n, ℂ)) (y : CoordinateSpace n),
+          quantizeSchwartzValue a.toSymbol.coefficient u y = (e i).complexChartCompression (he i)
+            (θ i) (θ i) P (ContMDiffMap.ofContDiff u (u.smooth ⊤)) y) ∧
+        (∀ᶠ y in 𝓝ˢ (tsupport (ψ i)), ∀ ξ, 2 ≤ ‖ξ‖ →
+          (p i).coefficient (y, ξ) = a.principal.coefficient (y, ξ)) ∧
+        (∀ l y ξ, 2 ≤ ‖ξ‖ → (b i l).coefficient (y, ξ) = (a.term (l + 1)).coefficient (y, ξ)) ∧
+        ∀ K : ℕ, K ≠ 0 → ∃ q : Symbol n ℂ ℂ (d - K), q.HasCompactSpatialSupport ∧
+          ∀ᶠ y in 𝓝ˢ (tsupport (ψ i)), ∀ ξ, a.toSymbol.coefficient (y, ξ) =
+            (p i).coefficient (y, ξ) + ∑ l ∈ Finset.range (K - 1), (b i l).coefficient (y, ξ) +
+              q.coefficient (y, ξ)) ∧
+      ∀ K : ℕ, K ≠ 0 → ∀ s : ℝ, ∃ C, ∀ (r : ℂ) (hr : r ∈ R)
+        (u : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯),
+        ‖chartReading he φ (s + K)
+          (patchedExpansionRightNormalizedResolventParametrix he φ ψ₁ θ hp b K r (fun _ ↦ hr) u -
+            r • P (patchedExpansionRightNormalizedResolventParametrix he φ ψ₁ θ hp b K r
+              (fun _ ↦ hr) u) - u)‖ ≤
+          C * ‖chartReading he φ s u‖ := by
+  -- In each chart, the chart symbol is an expansion around a positive model `pᵢ`.
+  choose a ha using fun i ↦ (mem_classicalPseudodifferentialOperators_iff.1 hP).2 (e i) (he i)
+    (θ i) (θ i)
+  choose p hph hp hpσ b hbh hba hexp using fun i ↦
+    exists_isHomogeneousAbove_isParameterElliptic_eq_add_sum_add_of_complexChartCompression hP
+      (he i) (hψψ₁ i) (hψ₁θ i) (fun y _ ξ hξ ↦ hpos _ ξ hξ) (ha i)
+  have hpR (i : ι) : (p i).IsParameterElliptic R := hp i hc hR
+  refine ⟨p, hpR, b, hph, hbh, fun i ↦ ⟨a i, ha i, hpσ i, hba i, hexp i⟩, fun K hK s ↦ ?_⟩
+  -- The expansions with `K` terms and `N = K`, so that the remainder gains `min K K = K` orders.
+  choose q _ hapq using fun i ↦ hexp i K hK
+  have hord : d - (K : ℝ) ≤ d - ((min K K : ℕ) : ℝ) := by simp
+  obtain ⟨C, hC⟩ :=
+    exists_norm_chartReading_patchedExpansionRightNormalizedResolventParametrix_sub_smul_sub_le hP
+      he hφ hφψ hψψ₁ hψ₁θ (a := fun i ↦ (a i).toSymbol) ha hpR b hK hK
+      (q := fun i ↦ Symbol.inclusion hord (q i))
+      (fun i y hy ξ ↦ by simp [Symbol.coefficient_inclusion, (hapq i).self_of_nhdsSet y hy ξ]) s
+  refine ⟨C, fun r hr u ↦ ?_⟩
+  have h := hC r (fun _ ↦ hr) u
+  rwa [min_self] at h
 
 end Expansion
 
