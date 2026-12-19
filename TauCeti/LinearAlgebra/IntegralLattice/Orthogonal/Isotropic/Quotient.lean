@@ -187,13 +187,6 @@ private theorem sub_smul_mem_orthogonal_pair (L : IntegralLattice V) {δ e : L}
   exact ⟨by simp [hxδ, h0],
     by simp [L.isSymm_integralForm.eq e δ, he]⟩
 
-private theorem isotropicQuotientMap_sub_smul (L : IntegralLattice V) {δ e : L}
-    (h0 : L.integralForm δ δ = 0) (x : L.integralForm.orthogonal (ℤ ∙ δ)) :
-    L.isotropicQuotientMap δ
-        (x - L.integralForm e x • ⟨δ, L.integralForm.self_mem_orthogonal_span_singleton h0⟩) =
-      L.isotropicQuotientMap δ x := by
-  rw [map_sub, map_zsmul, L.isotropicQuotientMap_self h0, smul_zero, sub_zero]
-
 private theorem injective_isotropicQuotientMap_perp (L : IntegralLattice V) [L.IsNondegenerate]
     {δ e : L} (he : L.integralForm δ e = 1) :
     Function.Injective
@@ -229,7 +222,10 @@ noncomputable def orthogonalSpanPairEquivIsotropicQuotient (L : IntegralLattice 
       obtain ⟨⟨x, hx⟩, rfl⟩ := L.restrictRadicalQuotientMap_surjective _ q
       refine ⟨⟨_, L.sub_smul_mem_orthogonal_pair h0 he hx⟩, ?_⟩
       rw [LinearMap.comp_apply, Submodule.inclusion_apply]
-      exact L.isotropicQuotientMap_sub_smul h0 ⟨x, hx⟩⟩
+      change L.isotropicQuotientMap δ (⟨x, hx⟩ - L.integralForm e x •
+        ⟨δ, L.integralForm.self_mem_orthogonal_span_singleton h0⟩) =
+          L.isotropicQuotientMap δ ⟨x, hx⟩
+      simp only [map_sub, map_zsmul, L.isotropicQuotientMap_self h0, smul_zero, sub_zero]⟩
 
 /-- The equivalence on `⟨δ, e⟩^⊥` applies the quotient map to the included vector. -/
 @[simp]
