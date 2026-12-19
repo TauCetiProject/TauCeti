@@ -9,6 +9,7 @@ public import Mathlib.Basic.Real.Basic
 public import Mathlib.Combinatorics.SimpleGraph.AdjMatrix
 import Mathlib.Tactic.Linarith
 import Mathlib.Algebra.Order.Chebyshev
+import Mathlib.Combinatorics.SimpleGraph.DegreeSum
 import TauCeti.Combinatorics.SimpleGraph.Finite
 
 /-!
