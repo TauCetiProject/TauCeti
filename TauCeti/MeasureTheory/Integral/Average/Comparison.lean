@@ -74,8 +74,9 @@ theorem setAverage_le_mul_add_of_ae_le {X : Type*} [MeasurableSpace X] {μ : Mea
 
 /-- On a set of positive finite measure, adding a constant to an integrable function adds it to
 the average. -/
-theorem setAverage_const_add {X : Type*} [MeasurableSpace X] {μ : Measure X} {s : Set X}
-    {g : X → ℝ} (c : ℝ) (hg : IntegrableOn g s μ) (h₀ : μ s ≠ 0) (hfin : μ s ≠ ∞) :
+theorem setAverage_const_add {X E : Type*} [MeasurableSpace X] [NormedAddCommGroup E]
+    [NormedSpace ℝ E] [CompleteSpace E] {μ : Measure X} {s : Set X} {g : X → E} (c : E)
+    (hg : IntegrableOn g s μ) (h₀ : μ s ≠ 0) (hfin : μ s ≠ ∞) :
     ⨍ x in s, (c + g x) ∂μ = c + ⨍ x in s, g x ∂μ := by
   rw [setAverage_fun_add (integrableOn_const hfin) hg, setAverage_const h₀ hfin]
 
