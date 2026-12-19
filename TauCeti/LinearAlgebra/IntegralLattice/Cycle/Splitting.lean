@@ -353,15 +353,14 @@ theorem spanPerpIsometry_carrierEquiv_toSpanQuot (u : C.span) :
       L.restrictCarrierEquiv (S.spanPerp.map S.perp.subtype)
         ⟨(S.projPerp u : L), S.projPerp u, S.projPerp_mem_spanPerp u.property, rfl⟩ := by
   have hu_span : (S.projPerp u : L) ∈ C.span := S.projPerp_mem_spanPerp u.property
-  apply S.spanPerpIsometry.carrierEquiv.symm.injective
-  rw [LinearEquiv.symm_apply_apply]
-  have hsymm := S.spanPerpIsometry_carrierEquiv_symm_apply
-    ⟨S.projPerp u, hu_span⟩
-  rw [hsymm]
   have huv : (⟨(S.projPerp u : L), hu_span⟩ : C.span) =
       u - L.integralForm S.e u • ⟨C.delta, C.delta_mem_span⟩ :=
     Subtype.ext (S.projPerp_of_mem_deltaOrth ⟨u, C.span_le_deltaOrth u.property⟩)
-  rw [huv, map_sub, map_zsmul, C.toSpanQuot_delta, smul_zero, sub_zero]
+  have hclass : C.toSpanQuot u = C.toSpanQuot ⟨(S.projPerp u : L), hu_span⟩ := by
+    rw [huv, map_sub, map_zsmul, C.toSpanQuot_delta, smul_zero, sub_zero]
+  rw [hclass, spanPerpIsometry, toSpanQuot_def]
+  exact restrictRadicalQuotientIsometry_carrierEquiv_apply _ _
+    ⟨(S.projPerp u : L), S.projPerp u, S.projPerp_mem_spanPerp u.property, rfl⟩
 
 end Splitting
 
@@ -442,9 +441,8 @@ noncomputable def hyperbolicPlaneNullCycleOne : NullCycle hyperbolicPlane 1 wher
   integralForm_toFun i j := by
     have h0 := congrFun (congrFun gramMatrix_hyperbolicPlaneBasis 0) 0
     simp only [gramMatrix_apply, Matrix.of_apply, Matrix.cons_val_zero] at h0
-    obtain rfl : i = 0 := Subsingleton.elim i 0
-    obtain rfl : j = 0 := Subsingleton.elim j 0
-    rw [Subsingleton.elim (0 + 1 : ZMod 1) 0, Subsingleton.elim (0 - 1 : ZMod 1) 0]; simp [h0]
+    rw [NullCycle.cyclePairing_one]
+    exact h0
   isPrimitive_sum := by simpa using hyperbolicPlaneBasis.isPrimitive 0
 
 /-- The single component of the hyperbolic plane cycle is its first basis vector. -/

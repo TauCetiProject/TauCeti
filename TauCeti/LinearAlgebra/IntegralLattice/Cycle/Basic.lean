@@ -449,12 +449,12 @@ private theorem neg_cartanMatrix_A_eq_cycleForm {n : ℕ} [NeZero n] (hn : 3 ≤
   have hi_eq : (affineRelabel n i = affineRelabel n j) ↔ i = j :=
     (affineRelabel n).injective.eq_iff
   have hadj := graph_A_adj_iff_affineRelabel (by omega) i j
-  have h10 : (1 : ZMod n) ≠ 0 := fun h ↦ by
+  have hcast (k : ℕ) (hk : 0 < k) (hkn : k < n) : (k : ZMod n) ≠ 0 := fun h ↦ by
     have h' := congrArg ZMod.val h
-    rw [← Nat.cast_one, ZMod.val_natCast_of_lt (by omega : 1 < n), ZMod.val_zero] at h'; omega
-  have h20 : (2 : ZMod n) ≠ 0 := fun h ↦ by
-    have h' := congrArg ZMod.val h
-    rw [← Nat.cast_two, ZMod.val_natCast_of_lt (by omega : 2 < n), ZMod.val_zero] at h'; omega
+    rw [ZMod.val_natCast_of_lt hkn, ZMod.val_zero] at h'
+    omega
+  have h10 : (1 : ZMod n) ≠ 0 := by simpa using hcast 1 (by decide) (by omega)
+  have h20 : (2 : ZMod n) ≠ 0 := by simpa using hcast 2 (by decide) (by omega)
   by_cases hij : i = j
   · subst hij
     have hp : affineRelabel n i ≠ affineRelabel n i + 1 := fun h ↦ h10 (left_eq_add.mp h)
@@ -482,6 +482,11 @@ private noncomputable def negSimpleRootBasis (m : ℕ) :=
   t.simpleRootBasis.map (LinearEquiv.ofEq t.rootLattice.carrier (-t.rootLattice).carrier
     (neg_carrier t.rootLattice).symm)
 
+@[simp] private theorem negSimpleRootBasis_apply (m : ℕ) (i : Fin (AffineDynkinType.A m).nodes) :
+    (negSimpleRootBasis m i : Fin (AffineDynkinType.A m).nodes → ℚ) = Pi.single i 1 := by
+  simp only [negSimpleRootBasis, Basis.map_apply, LinearEquiv.coe_ofEq_apply,
+    AffineDynkinType.coe_simpleRootBasis]
+
 private theorem gramMatrix_affineRelabel (hn : 2 ≤ n) :
     let m := n - 1
     let t := AffineDynkinType.A m
@@ -505,6 +510,12 @@ private theorem gramMatrix_affineRelabel (hn : 2 ≤ n) :
     fin_cases i <;> fin_cases j <;> decide
   · exact neg_cartanMatrix_A_eq_cycleForm (by omega) i j
 
+/-- The two neighbours of the unique component cancel its diagonal term. -/
+theorem cyclePairing_one (i j : ZMod 1) :
+    -2 * (if i = j then 1 else 0) + (if j = i + 1 then 1 else 0) +
+      (if j = i - 1 then 1 else 0) = (0 : ℤ) := by
+  simp [Subsingleton.elim i j, Subsingleton.elim (j + 1) j, Subsingleton.elim (j - 1) j]
+
 private theorem subsingleton_spanQuot_of_eq_one (hn : n = 1) :
     Subsingleton ((ℚ ⊗[ℤ] C.span) ⧸ (L.restrict C.span).radical) := by
   subst hn
@@ -516,8 +527,7 @@ private theorem subsingleton_spanQuot_of_eq_one (hn : n = 1) :
     rw [← ha, ← hb]
     simp only [map_zsmul, LinearMap.smul_apply, smul_eq_mul,
       C.integralForm_apply, Fintype.sum_subsingleton _ (0 : ZMod 1)]
-    rw [Subsingleton.elim (0 + 1 : ZMod 1) 0, Subsingleton.elim (0 - 1 : ZMod 1) 0]
-    simp
+    simp [cyclePairing_one]
   have hzero : (L.restrict C.span).form = 0 := by
     have hres : L.integralForm.restrict C.span = 0 := by ext u v; exact hform u v
     simp [restrict_form, hres]
@@ -570,6 +580,19 @@ private theorem spanQuotIsometryNegTypeA_apply (hn : 2 ≤ n) (x : C.span) :
   refine (ofEq_neg_rootLattice_A_apply (n - 1) _).trans ?_
   rw [Isometry.trans_apply, Isometry.radicalQuotient_mk]
 
+private theorem cycleGramIsometry_apply_cycle (hn : 2 ≤ n) (k : Fin (n - 1)) :
+    C.cycleGramIsometry hn (1 ⊗ₜ[ℤ] (⟨C (k : ZMod n), C.mem_span_cycle _⟩ : C.span)) =
+      Pi.single ((AffineDynkinType.A (n - 1)).bourbakiNode k) 1 := by
+  let t := AffineDynkinType.A (n - 1)
+  have harg : C.spanCycleBasis (t.bourbakiNode k) =
+      L.restrictCarrierEquiv C.span ⟨C (k : ZMod n), C.mem_span_cycle _⟩ := by
+    rw [C.spanCycleBasis_apply]
+    exact congrArg (L.restrictCarrierEquiv C.span)
+      (Subtype.ext (congrArg C (affineRelabel_bourbakiNode k)))
+  have hbas := Isometry.ofGramMatrixEq_apply_basis C.spanCycleBasis (negSimpleRootBasis (n - 1))
+    (C.gramMatrix_affineRelabel hn) (t.bourbakiNode k)
+  rwa [harg, L.coe_restrictCarrierEquiv_apply, negSimpleRootBasis_apply] at hbas
+
 /-- Evaluation of `spanQuotIsometryNegTypeA` on the quotient class of a cycle component `C k`
 for `k : Fin (n - 1)`. -/
 @[simp]
@@ -585,27 +608,11 @@ theorem spanQuotIsometryNegTypeA_carrierEquiv_toSpanQuot (k : Fin (n - 1)) :
       C.spanQuotIsometryNegTypeA
         (Submodule.Quotient.mk (1 ⊗ₜ[ℤ] ⟨C (k : ZMod n), C.mem_span_cycle _⟩)) := by
     rw [Isometry.coe_carrierEquiv_apply, C.coe_toSpanQuot]
-  let t := AffineDynkinType.A (n - 1)
-  let b' := negSimpleRootBasis (n - 1)
-  let e := C.cycleGramIsometry hn
-  have harg : C.spanCycleBasis (t.bourbakiNode k) =
-      L.restrictCarrierEquiv C.span ⟨C (k : ZMod n), C.mem_span_cycle _⟩ := by
-    rw [C.spanCycleBasis_apply]
-    exact congrArg (L.restrictCarrierEquiv C.span)
-      (Subtype.ext (congrArg C (affineRelabel_bourbakiNode k)))
-  have he : e (1 ⊗ₜ[ℤ] (⟨C (k : ZMod n), C.mem_span_cycle _⟩ : C.span)) =
-      Pi.single (t.bourbakiNode k) 1 := by
-    have hbas := Isometry.ofGramMatrixEq_apply_basis C.spanCycleBasis b'
-      (C.gramMatrix_affineRelabel hn) (t.bourbakiNode k)
-    dsimp only [b', negSimpleRootBasis] at hbas
-    rwa [harg, L.coe_restrictCarrierEquiv_apply, Basis.map_apply,
-      LinearEquiv.coe_ofEq_apply, AffineDynkinType.coe_simpleRootBasis] at hbas
-  rw [hcoe, C.spanQuotIsometryNegTypeA_apply hn, he,
+  rw [hcoe, C.spanQuotIsometryNegTypeA_apply hn, C.cycleGramIsometry_apply_cycle hn k,
     AffineDynkinType.negRadicalQuotientIsometry_mk]
   refine funext fun (j : Fin (n - 1)) ↦ ?_
   have hvalid : (AffineDynkinType.A (n - 1)).Valid := AffineDynkinType.valid_A.mpr (by omega)
   have hne := (AffineDynkinType.bourbakiNode_ne_affineNode hvalid k).symm
-  dsimp only [t]
   rw [Pi.single_apply, Pi.single_apply]
   simp only [LinearEquiv.coe_ofEq_apply, coe_typeASimpleRootBasis_apply, hne, ↓reduceIte,
     zero_mul, sub_zero, Fin.ext_iff, AffineDynkinType.bourbakiNode_A_val (n - 1) j,

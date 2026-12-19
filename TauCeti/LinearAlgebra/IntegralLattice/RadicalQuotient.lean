@@ -311,6 +311,13 @@ theorem signature_radicalQuotient :
     exact L.radical_radicalQuotient_eq_bot
   simp only [signature, L.sigPos_radicalQuotient, L.sigNeg_radicalQuotient, hnull]
 
+/-- The restricted pairing on a lattice vector and a pure tensor. -/
+@[simp] theorem form_restrictCarrierEquiv_tmul (L : IntegralLattice V) (S : Submodule ℤ L)
+    (x y : S) (q : ℚ) :
+    (L.restrict S).form (L.restrictCarrierEquiv S x) (q ⊗ₜ[ℤ] y) = q * L.integralForm x y := by
+  rw [coe_restrictCarrierEquiv_apply, ← L.form_restrictMap, restrictMap_tmul,
+    restrictMap_tmul, one_smul, map_smul, ← L.integralForm_cast, smul_eq_mul]
+
 /-- A vector of a restricted integral lattice belongs to the radical if and only if it is
 orthogonal to every vector of the submodule. -/
 theorem coe_restrictCarrierEquiv_mem_radical_iff (L : IntegralLattice V) (S : Submodule ℤ L)
@@ -321,15 +328,12 @@ theorem coe_restrictCarrierEquiv_mem_radical_iff (L : IntegralLattice V) (S : Su
   constructor
   · intro hx y
     have h := hx (1 ⊗ₜ[ℤ] y)
-    rw [coe_restrictCarrierEquiv_apply, ← L.form_restrictMap, restrictMap_tmul,
-      restrictMap_tmul, one_smul, one_smul, ← L.integralForm_cast] at h
+    rw [form_restrictCarrierEquiv_tmul, one_mul] at h
     exact Int.cast_injective (α := ℚ) h
   · intro hx z
     induction z using TensorProduct.inductionOn with
     | tmul q y =>
-      rw [coe_restrictCarrierEquiv_apply, ← L.form_restrictMap, restrictMap_tmul,
-        restrictMap_tmul, one_smul, map_smul, ← L.integralForm_cast, hx y]
-      simp
+      simp only [form_restrictCarrierEquiv_tmul, hx y, Int.cast_zero, mul_zero]
     | add a b ha hb => rw [map_add, ha, hb, add_zero]
 
 /-! ### The radical quotient of a restriction -/
@@ -440,6 +444,15 @@ theorem restrictRadicalQuotientIsometry_carrierEquiv_symm_apply (y : P) :
     (restrictRadicalQuotientIsometry hle hP).carrierEquiv.symm (L.restrictCarrierEquiv P y) =
       L.restrictRadicalQuotientMap S (Submodule.inclusion hle y) := by
   simp [restrictRadicalQuotientIsometry, Isometry.carrierEquiv_symm]
+
+/-- The quotient isometry sends a class represented in the complement to that representative. -/
+@[simp]
+theorem restrictRadicalQuotientIsometry_carrierEquiv_apply (y : P) :
+    (restrictRadicalQuotientIsometry hle hP).carrierEquiv
+        (L.restrictRadicalQuotientMap S (Submodule.inclusion hle y)) =
+      L.restrictCarrierEquiv P y := by
+  rw [← restrictRadicalQuotientIsometry_carrierEquiv_symm_apply hle hP,
+    LinearEquiv.apply_symm_apply]
 
 /-- A functional normalized at a generator of the radical splits the quotient projection
 when its associated projection takes values in the given submodule. -/

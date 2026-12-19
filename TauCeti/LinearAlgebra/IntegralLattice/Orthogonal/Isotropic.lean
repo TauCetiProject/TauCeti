@@ -305,9 +305,9 @@ theorem isotropicRadicalQuotientIsometry_carrierEquiv_apply [L.IsNondegenerate]
       L.restrictCarrierEquiv _
         ((L.integralForm.orthogonal (span ℤ {v, w})).projectionOnto (span ℤ {v, w})
           (L.isCompl_span_pair_orthogonal hv hvw).symm x) := by
-  apply (L.isotropicRadicalQuotientIsometry hv hvw).carrierEquiv.symm.injective
-  rw [LinearEquiv.symm_apply_apply, isotropicRadicalQuotientIsometry_carrierEquiv_symm_apply]
-  exact (L.restrictRadicalQuotientMap_projectionOnto_orthogonal_span_pair hv hvw x).symm
+  rw [isotropicRadicalQuotientIsometry,
+    ← L.restrictRadicalQuotientMap_projectionOnto_orthogonal_span_pair hv hvw x,
+    restrictRadicalQuotientIsometry_carrierEquiv_apply]
 
 /-- If `L` is unimodular and `v ∈ L` is primitive and isotropic, then the radical quotient of
 `v^⊥` is unimodular. -/
