@@ -117,6 +117,7 @@ theorem finiteHankelTransform_neg (ν : ℂ) (a : ℝ) (f : ℝ → ℂ) (k : �
   simp only [finiteHankelTransform_def, Pi.neg_apply, neg_mul, intervalIntegral.integral_neg]
 
 /-- At frequency `0` and nonzero order the finite Hankel transform vanishes, since `J_ν(0) = 0`. -/
+@[simp]
 theorem finiteHankelTransform_apply_zero {ν : ℂ} (hν : ν ≠ 0) (a : ℝ) (f : ℝ → ℂ) :
     finiteHankelTransform ν a f 0 = 0 := by
   simp [finiteHankelTransform_def, besselJ_zero, hν]
