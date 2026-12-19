@@ -9,7 +9,6 @@ public import TauCeti.Combinatorics.Expanders.RotationMap.Spectral
 public import TauCeti.Combinatorics.SimpleGraph.AdjMatrix.Eigenvalues
 
 import Mathlib.Algebra.Order.Star.Real
-import TauCeti.Analysis.Matrix.Eigenvalues.Basic
 import TauCeti.Combinatorics.SimpleGraph.AdjMatrix.Basic
 import TauCeti.Combinatorics.SimpleGraph.AdjMatrix.ExpanderMixing
 
@@ -81,47 +80,6 @@ private theorem adjMatrix_eq_card_smul_normAdj (h : adjCount R = G.adjMatrix ℕ
   · rw [normAdj_eq_inv_card_smul_map_adjCount, hmap, smul_smul,
       mul_inv_cancel₀ (by positivity), one_smul]
 
-/-- In a `d`-regular graph, every adjacency eigenvalue after the first entry of the sorted list has
-an eigenvector of coordinate sum zero. Take an orthonormal eigenbasis `u₁, …, uₙ` ordered as the
-sorted eigenvalues. Either `uᵢ` has coordinate sum zero, or its eigenvalue is the degree `d = θ₁`,
-and then the combination `s(uᵢ) u₁ - s(u₁) uᵢ` of coordinate sums `s` is such an eigenvector. -/
-private theorem exists_sum_eq_zero_mulVec_eq_adjEigenvalues_smul {d : ℕ}
-    (hd : G.IsRegularOfDegree d) {i : Fin (Fintype.card V)} (hi : (i : ℕ) ≠ 0) :
-    ∃ y : V → ℝ, y ≠ 0 ∧ ∑ v, y v = 0 ∧ G.adjMatrix ℝ *ᵥ y = G.adjEigenvalues i • y := by
-  have : Nonempty V := Fintype.card_pos_iff.1 i.pos
-  obtain ⟨u, hu'⟩ :=
-    (G.isHermitian_adjMatrix ℝ).exists_orthonormalBasis_mulVec_eq_eigenvalues₀_smul
-  have hu (j : Fin (Fintype.card V)) :
-      G.adjMatrix ℝ *ᵥ (u j).ofLp = G.adjEigenvalues j • (u j).ofLp := by
-    simpa [adjEigenvalues_def] using hu' j
-  have hinner (j k : Fin (Fintype.card V)) :
-      (u j).ofLp ⬝ᵥ (u k).ofLp = if j = k then 1 else 0 := by
-    rw [← orthonormal_iff_ite.1 u.orthonormal j k, EuclideanSpace.inner_eq_star_dotProduct,
-      star_trivial, dotProduct_comm]
-  by_cases hs : ∑ v, (u i).ofLp v = 0
-  · refine ⟨(u i).ofLp, fun h0 ↦ ?_, hs, hu i⟩
-    simpa [h0] using hinner i i
-  -- Otherwise `uᵢ` is not orthogonal to the constants, so its eigenvalue is the degree.
-  have hθ : G.adjEigenvalues i = d := by
-    have h₁ : 1 ⬝ᵥ (G.adjMatrix ℝ *ᵥ (u i).ofLp) = G.adjEigenvalues i * ∑ v, (u i).ofLp v := by
-      rw [hu i, dotProduct_smul, smul_eq_mul, one_dotProduct]
-    rw [(G.isSymm_adjMatrix (α := ℝ)).dotProduct_mulVec_comm, hd.adjMatrix_mulVec_one,
-      dotProduct_smul, smul_eq_mul, dotProduct_one] at h₁
-    exact (mul_right_cancel₀ hs h₁).symm
-  set i₀ : Fin (Fintype.card V) := ⟨0, Fintype.card_pos⟩
-  have hθ₀ : G.adjEigenvalues i₀ = d := by
-    rw [← largestEigenvalue_def, hd.largestEigenvalue_eq]
-  have hi₀ : i ≠ i₀ := fun h ↦ hi (by rw [h])
-  set y := (∑ v, (u i).ofLp v) • (u i₀).ofLp - (∑ v, (u i₀).ofLp v) • (u i).ofLp
-  have hy : y ⬝ᵥ (u i₀).ofLp = ∑ v, (u i).ofLp v := by
-    simp [y, sub_dotProduct, smul_dotProduct, hinner, hi₀]
-  refine ⟨y, fun h0 ↦ hs (by rw [← hy, h0, zero_dotProduct]), ?_, ?_⟩
-  · simp only [y, Pi.sub_apply, Pi.smul_apply, smul_eq_mul, Finset.sum_sub_distrib,
-      ← Finset.mul_sum]
-    ring
-  · rw [mulVec_sub, mulVec_smul, mulVec_smul, hu i, hu i₀, hθ, hθ₀, smul_sub,
-      smul_comm _ _ (u i₀).ofLp, smul_comm _ _ (u i).ofLp]
-
 /-- If the adjacency counts of `R` are the adjacency matrix of `G`, then an adjacency eigenvalue
 of `G` with an eigenvector of coordinate sum zero is at most the number of ports times the
 spectral parameter of `R` in absolute value. -/
@@ -164,7 +122,7 @@ theorem card_mul_secondEigenvalue_eq_nontrivialSpectralRadius (h : adjCount R = 
     exact hb.trans (mul_le_of_le_one_right G.nontrivialSpectralRadius_nonneg hxx)
   · refine (G.nontrivialSpectralRadius_le_iff
       (mul_nonneg hd0 (secondEigenvalue_nonneg R))).2 fun i hi ↦ ?_
-    obtain ⟨y, hy0, hy, hθ⟩ := exists_sum_eq_zero_mulVec_eq_adjEigenvalues_smul hd hi
+    obtain ⟨y, hy0, hy, hθ⟩ := hd.exists_sum_eq_zero_mulVec_eq_adjEigenvalues_smul hi
     exact abs_le_card_mul_secondEigenvalue_of_mulVec_eq_smul h hy0 hy hθ
 
 /-- **Rotation maps of simple graphs** (Hoory–Linial–Wigderson, §2.4). If the adjacency counts of
@@ -185,17 +143,11 @@ theorem secondEigenvalue_eq_inv_of_adjCount_eq_adjMatrix_top [Nontrivial V]
     secondEigenvalue R = ((Fintype.card V : ℝ) - 1)⁻¹ := by
   have h2 : 2 ≤ Fintype.card V := Fintype.one_lt_card
   have hdeg : Fintype.card P = Fintype.card V - 1 := by
-    have hk : (⊤ : SimpleGraph V).IsRegularOfDegree (Fintype.card V - 1) := fun v ↦ by simp
     obtain ⟨v⟩ := ‹Nontrivial V›.to_nonempty
-    rw [← (isRegularOfDegree_of_adjCount_eq_adjMatrix h) v, hk v]
-  have hρ : (⊤ : SimpleGraph V).nontrivialSpectralRadius = 1 := by
-    refine le_antisymm (((⊤ : SimpleGraph V).nontrivialSpectralRadius_le_iff zero_le_one).2
-      fun i hi ↦ by rw [adjEigenvalues_top_of_ne_zero hi, abs_neg, abs_one]) ?_
-    have := (⊤ : SimpleGraph V).abs_adjEigenvalues_le_nontrivialSpectralRadius
-      (i := ⟨1, h2⟩) one_ne_zero
-    rwa [adjEigenvalues_top_of_ne_zero one_ne_zero, abs_neg, abs_one] at this
+    rw [← (isRegularOfDegree_of_adjCount_eq_adjMatrix h) v]
+    convert IsRegularOfDegree.top v
   have key := card_mul_secondEigenvalue_eq_nontrivialSpectralRadius h
-  rw [hρ, hdeg, Nat.cast_sub (by omega), Nat.cast_one] at key
+  rw [nontrivialSpectralRadius_top, hdeg, Nat.cast_sub (by omega), Nat.cast_one] at key
   exact eq_inv_of_mul_eq_one_left (by rw [mul_comm, key])
 
 end TauCeti
