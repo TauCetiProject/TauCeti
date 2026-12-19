@@ -126,6 +126,22 @@ private theorem hasMFDerivAt_circleParam (ε : ℝ) (θ : AddCircle (2 * π)) :
   exact hA.hasFDerivAt.hasMFDerivAt.comp θ
     ((contMDiff_circleCos (n := 1)).mdifferentiableAt one_ne_zero).hasMFDerivAt
 
+/-- Where the differential of the cosine is nonzero, the differential `u ↦ d cos (u) * ε / 2` of the
+parameter is onto for `ε ≠ 0`. -/
+private theorem surjective_mfderiv_circleParam {ε : ℝ} (hε : ε ≠ 0) {θ : AddCircle (2 * π)}
+    (hcrit : mfderiv 𝓘(ℝ) 𝓘(ℝ) circleCos θ ≠ 0) :
+    Function.Surjective
+      (((1 : ℝ →L[ℝ] ℝ).smulRight (ε / 2)).comp (mfderiv 𝓘(ℝ) 𝓘(ℝ) circleCos θ)) := by
+  set dh : ℝ →L[ℝ] ℝ := mfderiv 𝓘(ℝ) 𝓘(ℝ) circleCos θ
+  have hd1 : dh 1 ≠ 0 := fun h1 ↦
+    hcrit (ContinuousLinearMap.ext_ring (h1.trans (zero_apply (F := ℝ →L[ℝ] ℝ) 1).symm))
+  refine LinearMap.surjective_of_ne_zero
+    (f := (((1 : ℝ →L[ℝ] ℝ).smulRight (ε / 2)).comp dh).toLinearMap) fun h0 ↦ ?_
+  have h01 := LinearMap.congr_fun h0 (1 : ℝ)
+  -- The tangent line of the circle is `ℝ`, on which the differential is `u ↦ dh u * (ε / 2)`.
+  change dh 1 * (ε / 2) = 0 at h01
+  exact mul_ne_zero hd1 (div_ne_zero hε two_ne_zero) h01
+
 /-- Away from `0` and `π`, the parameter lies in `(0, 1)`. -/
 private theorem circleParam_mem_Ioo {ε : ℝ} (hε : ε = 1 ∨ ε = -1) {θ : AddCircle (2 * π)}
     (h0 : θ ≠ 0) (hπ : θ ≠ (π : ℝ)) : circleParam ε θ ∈ Ioo 0 1 := by
@@ -198,16 +214,14 @@ private theorem isMorseSmaleMap_circleParam (h : IsParametrizedMorseSmaleMap hX�
           (hY.flow.unstableSet c ×ˢ hX₀.flow.unstableSet a) (θ, y)) := by
     rw [modelWithCornersSelf_prod]
     exact prod_span_mtangentConeAt_le (p := (θ, y)) (subset_closure hθ) (subset_closure hy)
-  -- It suffices to bound below the image of the tangent space by a subspace complementing the
-  -- tangent space of `W^s_{X₁}(b)`.
+  -- It suffices for the image of the tangent space to contain a complement of `T W^s_{X₁}(b)`.
   suffices ∃ Q : Submodule ℝ E', Q ⊔ Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E')
         (hX₁.flow.stableSet b) (Ψ (circleParam ε θ) y)) = ⊤ ∧
       ∀ w ∈ Q, ∃ u ∈ Submodule.span ℝ (mtangentConeAt 𝓘(ℝ) (hY.flow.unstableSet c) θ),
         ∃ v ∈ Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) (hX₀.flow.unstableSet a) y),
           D (dg u, v) = w by
     obtain ⟨Q, hQ, hQle⟩ := this
-    refine eq_top_iff.2 (hQ.ge.trans (sup_le_sup_right ?_ _))
-    intro w hw
+    refine eq_top_iff.2 (hQ.ge.trans (sup_le_sup_right (fun w hw ↦ ?_) _))
     obtain ⟨u, hu, v, hv, rfl⟩ := hQle w hw
     exact ⟨(u, v), hP (Submodule.mem_prod.2 ⟨hu, hv⟩), mfderiv_circleParam_apply hΨ ε θ y u v⟩
   by_cases hcrit : mfderiv 𝓘(ℝ) 𝓘(ℝ) circleCos θ = 0
@@ -217,32 +231,19 @@ private theorem isMorseSmaleMap_circleParam (h : IsParametrizedMorseSmaleMap hX�
         rcases hε with rfl | rfl <;> norm_num [circleParam, circleCos_pi] <;> assumption
     refine ⟨_, isMorseSmaleMap_iff.1 hend ⟨hy, hs⟩, ?_⟩
     rintro _ ⟨v, hv, rfl⟩
-    refine ⟨0, zero_mem _, v, hv, ?_⟩
-    exact (congrArg (fun t ↦ D (t, v)) (map_zero dg)).trans
-      ((hΨ.mdifferentiableAt (by simp)).mfderiv_uncurry_apply_zero_mk v)
+    exact ⟨0, zero_mem _, v, hv, (congrArg (fun t ↦ D (t, v)) (map_zero dg)).trans
+      ((hΨ.mdifferentiableAt (by simp)).mfderiv_uncurry_apply_zero_mk v)⟩
   · -- Elsewhere the parameter lies in `(0, 1)`, and the derivative of the parameter is onto.
-    have hθ0 : θ ≠ 0 := by rintro rfl; exact hcrit mfderiv_circleCos_zero
-    have hθπ : θ ≠ (π : ℝ) := by rintro rfl; exact hcrit mfderiv_circleCos_pi
+    obtain ⟨hθ0, hθπ⟩ := not_or.1 (mfderiv_circleCos_eq_zero_iff.not.1 hcrit)
     have hεne : ε ≠ 0 := by rcases hε with rfl | rfl <;> norm_num
     have hpar := isParametrizedMorseSmaleMap_iff.1 h
       (show (circleParam ε θ, y) ∈ Ioo 0 1 ×ˢ hX₀.flow.unstableSet a ∩
         uncurry Ψ ⁻¹' hX₁.flow.stableSet b from ⟨⟨circleParam_mem_Ioo hε hθ0 hθπ, hy⟩, hs⟩)
     refine ⟨_, hpar, ?_⟩
     rintro _ ⟨⟨r, v⟩, hrv, rfl⟩
-    -- The differential `u ↦ d cos (u) * ε / 2` of the parameter is nonzero, hence onto.
-    have hdg : dg.toLinearMap ≠ 0 := by
-      set dh : ℝ →L[ℝ] ℝ := mfderiv 𝓘(ℝ) 𝓘(ℝ) circleCos θ
-      have hd1 : dh 1 ≠ 0 := fun h1 ↦
-        hcrit (ContinuousLinearMap.ext_ring (h1.trans (zero_apply (F := ℝ →L[ℝ] ℝ) 1).symm))
-      intro h0
-      have h01 := LinearMap.congr_fun h0 (1 : ℝ)
-      -- The tangent line of the circle is `ℝ`, on which `dg` is `u ↦ dh u * (ε / 2)`.
-      change dh 1 * (ε / 2) = 0 at h01
-      exact mul_ne_zero hd1 (div_ne_zero hεne two_ne_zero) h01
-    obtain ⟨u, hu⟩ := LinearMap.surjective_of_ne_zero hdg r
-    refine ⟨u, hY.span_mtangentConeAt_unstableSet_circleCos_eq_top hθ hcrit ▸ Submodule.mem_top, v,
-      (Submodule.mem_prod.1 hrv).2, ?_⟩
-    exact congrArg (fun t ↦ D (t, v)) hu
+    obtain ⟨u, hu⟩ := surjective_mfderiv_circleParam hεne hcrit r
+    exact ⟨u, hY.span_mtangentConeAt_unstableSet_circleCos_eq_top hθ hcrit ▸ Submodule.mem_top, v,
+      (Submodule.mem_prod.1 hrv).2, congrArg (fun t ↦ D (t, v)) hu⟩
 
 /-- A configuration read over the circle, with its point of the circle on the unstable manifold of
 the maximum and off it, has a parameter in `(0, 1)`. -/
