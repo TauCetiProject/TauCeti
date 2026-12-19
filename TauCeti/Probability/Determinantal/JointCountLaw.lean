@@ -29,10 +29,11 @@ Fredholm determinant `det(I + K M_g)`, `g = ∑ⱼ (z j - 1) 1_{B j}`, written a
 the kernel `-K(x, y) g(y)` with respect to `μ` restricted to `W` (`TauCeti.IsJointCountLaw`). The
 joint law of the counts of a determinantal point process on pairwise disjoint bounded windows is one
 (`TauCeti.IsDeterminantal.isJointCountLaw_map`). For a rank-one kernel `r φ(x) conj(φ(y))` with
-`‖φ‖²` integrable on the measurable windows, the law of at most one point is one when `0 ≤ r` and
-`r ∫_W ‖φ‖² dμ ≤ 1` (`TauCeti.isJointCountLaw_mul_mul_conj`), and when `1 < r ∫_W ‖φ‖² dμ` there
-is none (`TauCeti.not_isJointCountLaw_mul_mul_conj`). Both rest on the Fredholm determinant of
-such a kernel on windows (`TauCeti.fredholmDet_neg_mul_mul_conj_mul_sum_indicator`).
+`‖φ‖²` integrable on the measurable windows, the law of at most one point is one when the windows
+are pairwise disjoint, `0 ≤ r` and `∑ⱼ r ∫_{B j} ‖φ‖² dμ ≤ 1`
+(`TauCeti.isJointCountLaw_mul_mul_conj`), and when `1 < ∑ⱼ r ∫_{B j} ‖φ‖² dμ` there is none
+(`TauCeti.not_isJointCountLaw_mul_mul_conj`). Both rest on the Fredholm determinant of such a
+kernel on windows (`TauCeti.fredholmDet_neg_mul_mul_conj_mul_sum_indicator`).
 
 The Fredholm determinant `det(I + K M_g)` is a power series in `z`. For an assignment `c` of `k`
 points to the windows, with `n j` points assigned to `B j`, the factor `∏ₚ (z (c p) - 1)` of the
