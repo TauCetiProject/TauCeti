@@ -16,6 +16,11 @@ in quadratic mean from the right and locally in the model. The closed span of th
 is the tangent space used to define pathwise derivatives and efficiency bounds. The choice of
 paths is part of the data, so different families in the same model can give different bounds.
 
+The bounded tilts `TauCeti.PathFamily.boundedTilts` in given mean-zero directions form such a
+family in the model of all probability measures; when the directions include every essentially
+bounded element of `L²₀(P)`, its tangent space is all of `L²₀(P)`
+(`TauCeti.PathFamily.toSubmodule_tangentSpace_boundedTilts`).
+
 See A. W. van der Vaart, *Asymptotic Statistics*, Cambridge University Press, 1998, §25.3,
 pp. 362–365, for tangent sets of chosen submodels.
 -/
@@ -132,6 +137,21 @@ theorem boundedTilts_score (P : Measure X) [IsProbabilityMeasure P] (g : ι → 
     (i : ι) :
     (boundedTilts P g C hC hmean).score i = g i :=
   (rfl)
+
+/-- **The nonparametric tangent space.** If the directions of the bounded tilts include every
+essentially bounded element of `L²₀(P)`, the tangent space of the bounded tilts is all of
+`L²₀(P)`, since the bounded mean-zero elements are dense in it. -/
+theorem toSubmodule_tangentSpace_boundedTilts (P : Measure X) [IsProbabilityMeasure P]
+    (g : ι → Lp ℝ 2 P) (C : ι → ℝ) (hC : ∀ i, ∀ᵐ x ∂P, |g i x| ≤ C i)
+    (hmean : ∀ i, ∫ x, g i x ∂P = 0)
+    (hg : ∀ u ∈ P.meanZeroL2 ℝ, (∃ c, ∀ᵐ x ∂P, |u x| ≤ c) → u ∈ range g) :
+    (boundedTilts P g C hC hmean).tangentSpace.toSubmodule = P.meanZeroL2 ℝ := by
+  refine le_antisymm (tangentSpace_le_meanZeroL2 _) fun u hu ↦ ?_
+  refine closure_minimal ?_ (ClosedSubmodule.isClosed _)
+    (P.meanZeroL2_subset_closure_bounded ℝ (E := ℝ) hu)
+  rintro v ⟨hv, c, hc⟩
+  obtain ⟨i, rfl⟩ := hg v hv ⟨c, by simpa using hc⟩
+  exact score_mem_tangentSpace _ i
 
 end PathFamily
 
