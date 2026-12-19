@@ -43,8 +43,10 @@ leaves by that of its root, and the indices add up to
 * **Bounded length.** When `ind p < ind q + ind r + ind s`, the lengths of these trees are bounded
   (`IsMorseSmaleTriple.exists_forall_le_of_manifoldMorseIndex_lt`), and so are the signed lengths
   of the trees of a tree slice (`exists_forall_mem_morseTreeSlice_abs_fst_le`).
-* **Finite rigid counts.** Hence for data that are Morse–Smale for trees, every rigid tree slice,
-  with `ind p + 1 = ind q + ind r + ind s`, is finite (`IsMorseSmaleTree.finite_morseTreeSlice`):
+* **Finite rigid counts.** Hence for data that are Morse–Smale for trees
+  (`IsMorseSmaleTree`), with the triples `(X₀; Y, X₃)`, `(Y; X₁, X₂)`, `(X₀; X₁, Y')` and
+  `(Y'; X₂, X₃)` of both bracketings Morse–Smale, every rigid tree slice, with
+  `ind p + 1 = ind q + ind r + ind s`, is finite (`IsMorseSmaleTree.finite_morseTreeSlice`):
   its trees have bounded length, and those of bounded length are finitely many
   (`IsMorseSmaleTree.finite_morseTreeSlice_inter_of_isCompact`). This is the finiteness hypothesis
   of the signed counts in `TauCeti.Geometry.Manifold.Morse.Boundary.Diagonal.Associativity.Sign`.

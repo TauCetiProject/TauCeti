@@ -72,9 +72,11 @@ the moving length, and for `t = 0` the four-valent vertex
 A limit in `ℝ × M` has bounded length, so these statements see the trees broken at the root and at
 the leaves, but not those broken along their internal edge, which arise as the length tends to
 `±∞`. Those are treated in
-`TauCeti.Geometry.Manifold.Morse.Boundary.Diagonal.Associativity.LongEdge`: they do not occur among
-the rigid trees, which makes the rigid tree slices finite, and the limits at infinite length of the
-one-dimensional tree slices are trees broken along their internal edge. That every broken tree of
+`TauCeti.Geometry.Manifold.Morse.Boundary.Diagonal.Associativity.LongEdge`: for Morse–Smale
+pseudo-gradients adapted to Morse functions, with the triples of both bracketings Morse–Smale
+(`TauCeti.IsAdaptedPseudoGradient.IsMorseSmaleTriple`), they do not occur among the rigid trees,
+which makes the rigid tree slices finite, and the limits at infinite length of the one-dimensional
+tree slices are trees broken along their internal edge. That every broken tree of
 `TauCeti.Geometry.Manifold.Morse.Boundary.Diagonal.Associativity.Basic` is the limit of exactly one
 end of a one-dimensional tree slice needs the gluing of trees with long internal edges, and is not
 treated here.
