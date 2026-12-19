@@ -16,11 +16,15 @@ import Mathlib.Tactic.NormNum
 /-!
 # Koszul-signed differential graded Lie algebras
 
-A signed bracket is a bilinear map on an internally integer-graded module. Its
-antisymmetry has the Koszul sign, so an odd element can have a nonzero self-bracket.
-The graded Jacobi identity says that bracketing with a homogeneous element is a
-signed derivation. A differential graded Lie algebra has a differential of
-homological degree `-1`, with the signed Leibniz rule for the bracket.
+A signed bracket is a bilinear map on a module equipped with a family of submodules
+`ℒ : ℤ → Submodule R L`. That family is *not* required to be a direct-sum decomposition:
+the axioms here constrain only elements lying in some `ℒ p`, so for the degenerate family
+`ℒ = ⊥` every bilinear map satisfies them. A reader who wants a graded Lie algebra in the
+usual sense supplies `DirectSum.Decomposition ℒ` separately, and only the two cycle lemmas
+below need it. Antisymmetry has the Koszul sign, so an odd element can have a nonzero
+self-bracket. The graded Jacobi identity says that bracketing with a homogeneous element is
+a signed derivation. A differential graded Lie algebra has a differential of homological
+degree `-1`, with the signed Leibniz rule for the bracket.
 
 Mathlib's ordinary Lie algebra, with the trivial grading and zero differential,
 is an example. We retain its bilinear bracket rather than asserting an ordinary
@@ -42,7 +46,10 @@ namespace TauCeti
 
 variable {R L : Type*} [CommRing R] [AddCommGroup L] [Module R L]
 
-/-- A bilinear Koszul-signed Lie bracket on a family of integer-graded pieces. -/
+/-- A bilinear Koszul-signed Lie bracket relative to a family of submodules `ℒ`. The family
+need not be a direct-sum decomposition, and every axiom quantifies over elements of some
+`ℒ p`, so this is a graded Lie algebra in the usual sense only when `ℒ` is an internal
+grading, that is when `DirectSum.Decomposition ℒ` holds. -/
 structure IsSignedGradedLieAlgebra (ℒ : ℤ → Submodule R L) (b : L →ₗ[R] L →ₗ[R] L) : Prop where
   /-- The bracket adds degrees. -/
   bracket_mem : ∀ {p q : ℤ} {x y : L}, x ∈ ℒ p → y ∈ ℒ q → b x y ∈ ℒ (p + q)
@@ -120,7 +127,12 @@ theorem zero (ℒ : ℤ → Submodule R L) : IsSignedGradedLieAlgebra ℒ 0 wher
 
 end IsSignedGradedLieAlgebra
 
-/-- A homological differential graded Lie algebra on an internally graded module. -/
+/-- A Koszul-signed bracket together with a square-zero differential of homological degree
+`-1` satisfying the signed Leibniz rule, relative to a family of submodules `ℒ`. As for
+`IsSignedGradedLieAlgebra`, `ℒ` need not be a direct-sum decomposition and the fields
+constrain only homogeneous elements; with `ℒ = ⊥` any bilinear `b` and any `d` with
+`d ∘ d = 0` qualify. It is a differential graded Lie algebra in the usual sense when `ℒ` is
+an internal grading, that is when `DirectSum.Decomposition ℒ` holds. -/
 structure IsSignedDGLieAlgebra (ℒ : ℤ → Submodule R L)
     (b : L →ₗ[R] L →ₗ[R] L) (d : L →ₗ[R] L) : Prop extends IsSignedGradedLieAlgebra ℒ b where
   /-- The differential lowers degree by one. -/
@@ -225,12 +237,12 @@ theorem coe_mk (f : L →ₗ[R] M) (hmem) (hb) (hd) :
 theorem ext {f g : SignedDGLieHom hL hM} (h : ∀ x, f x = g x) : f = g :=
   toLinearMap_injective <| LinearMap.ext h
 
-/-- Public evaluation of bracket preservation. -/
+/-- A DG Lie morphism preserves the signed bracket: `f (b x y) = b (f x) (f y)`. -/
 @[simp]
 theorem map_bracket (f : SignedDGLieHom hL hM) (x y : L) : f (bL x y) = bM (f x) (f y) :=
   f.map_bracket' x y
 
-/-- Public evaluation of compatibility with the differential. -/
+/-- A DG Lie morphism commutes with the differentials: `f (d x) = d (f x)`. -/
 @[simp]
 theorem map_d (f : SignedDGLieHom hL hM) (x : L) : f (dL x) = dM (f x) := f.map_d' x
 
