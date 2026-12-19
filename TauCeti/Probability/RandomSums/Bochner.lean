@@ -44,7 +44,7 @@ variable {Ω T ι 𝕜 E : Type*} [MeasurableSpace Ω] [MeasurableSpace T] [Fint
 /-- A moment comparison for finite sums in a normed space passes to its Bochner `Lˢ` space
 with the same constant when `p ≤ s ≤ q < ∞`. The coefficients need not be independent,
 and the spatial measure need not be σ-finite. -/
-theorem eLpNorm_sum_smul_lp_le_of_forall (ha : ∀ i, StronglyMeasurable (a i))
+theorem eLpNorm_sum_smul_Lp_le_of_forall (ha : ∀ i, StronglyMeasurable (a i))
     (hps : p ≤ s) (hsq : s ≤ q) (hq : q ≠ ∞)
     (h : ∀ x : ι → E, eLpNorm (fun ω ↦ ∑ i, a i ω • x i) q P ≤
       C * eLpNorm (fun ω ↦ ∑ i, a i ω • x i) p P) (f : ι → Lp E s μ) :
@@ -53,7 +53,6 @@ theorem eLpNorm_sum_smul_lp_le_of_forall (ha : ∀ i, StronglyMeasurable (a i))
   classical
   have hs : s ≠ ∞ := ne_top_of_le_ne_top hq hsq
   choose A _ hzero hσ using fun i ↦ (Lp.finStronglyMeasurable (f i) hs).exists_set_sigmaFinite
-  let := hσ
   let B := ⋃ i, A i
   have : SigmaFinite (μ.restrict B) := Measure.sigmaFinite_restrict_iUnion_of_sigmaFinite
   let F : T × Ω → E := fun z ↦ ∑ i, a i z.2 • f i z.1
@@ -92,7 +91,7 @@ theorem eLpNorm_sum_smul_lp_le_of_forall (ha : ∀ i, StronglyMeasurable (a i))
 /-- If scalar `Lˢ(μ)` is nonzero, passage from a normed space to `Lˢ(μ; E)` preserves
 exactly the admissible moment comparison constants for every finite coefficient family,
 provided `p ≤ s ≤ q < ∞`. -/
-theorem eLpNorm_sum_smul_lp_le_iff [Nontrivial (Lp 𝕜 s μ)]
+theorem eLpNorm_sum_smul_Lp_le_iff [Nontrivial (Lp 𝕜 s μ)]
     (ha : ∀ i, StronglyMeasurable (a i))
     (hps : p ≤ s) (hsq : s ≤ q) (hq : q ≠ ∞) :
     (∀ f : ι → Lp E s μ, eLpNorm (fun ω ↦ ∑ i, a i ω • f i) q P ≤
@@ -100,7 +99,7 @@ theorem eLpNorm_sum_smul_lp_le_iff [Nontrivial (Lp 𝕜 s μ)]
     (∀ x : ι → E, eLpNorm (fun ω ↦ ∑ i, a i ω • x i) q P ≤
       C * eLpNorm (fun ω ↦ ∑ i, a i ω • x i) p P) := by
   classical
-  refine ⟨?_, fun h f ↦ eLpNorm_sum_smul_lp_le_of_forall ha hps hsq hq h f⟩
+  refine ⟨?_, fun h f ↦ eLpNorm_sum_smul_Lp_le_of_forall ha hps hsq hq h f⟩
   intro h x
   obtain ⟨φ, hφ⟩ := exists_ne (0 : Lp 𝕜 s μ)
   let f : ι → Lp E s μ := fun i ↦ (ContinuousLinearMap.toSpanSingleton 𝕜 (x i)).compLp φ
