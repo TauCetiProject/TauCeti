@@ -14,6 +14,11 @@ public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvatu
 The derivative of the Ricci tensor is the covariant derivative of its bilinear field.
 This file records the direction-last convention, evaluation on differentiable sections,
 and the relation to the induced bilinear connection.
+
+## References
+
+* [Poincaré Conjecture](https://github.com/frenzymath/PoincareConjecture).
+* [Lean evaluation submissions](https://github.com/frenzymath/lean-eval-submissions).
 -/
 
 public noncomputable section
@@ -60,5 +65,14 @@ theorem derivRicciTensor_apply {σ τ : Π y : M, TangentSpace I y} {x : M}
   rw [derivRicciTensor_def]
   exact cov.derivBilinearTensor_apply
     (fun _ _ h₁ h₂ ↦ cov.mdifferentiableAt_ricciTensor_apply h₁ h₂) hσ hτ v
+
+/-- Evaluation of the first Ricci derivative on sections differentiable at `x` is
+differentiable at `x`. -/
+theorem mdifferentiableAt_derivRicciTensor_apply
+    {U V W : ∀ y : M, TangentSpace I y} {x : M}
+    (hW : MDiffAt (T% W) x) (hU : MDiffAt (T% U) x) (hV : MDiffAt (T% V) x) :
+    MDiffAt (fun y ↦ cov.derivRicciTensor y (U y) (V y) (W y)) x := by
+  simpa only [bilinear_ricciTensor_apply] using
+    cov.mdifferentiableAt_bilinear_apply cov.contMDiff_ricciTensor hW hU hV
 
 end CovariantDerivative

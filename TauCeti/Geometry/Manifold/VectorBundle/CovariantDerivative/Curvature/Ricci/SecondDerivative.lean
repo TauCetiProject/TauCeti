@@ -19,6 +19,7 @@ import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Metr
 
 `secondCovariantDerivativeRicciTensor` evaluates the second covariant derivative of Ricci
 on two derivative directions and two Ricci inputs.
+The pointwise Ricci identity gives the derivative commutator for a torsion-free connection.
 Its Ricci slots are symmetric for a metric-compatible torsion-free connection. The two Hessian
 contractions come from the metric trace of Ricci and the twice contracted Bianchi identity.
 `sum_secondCovariantDerivativeRicciTensor_commutator_eq_sum_sub_sum` gives the contracted
@@ -79,6 +80,40 @@ theorem IsMetricCompatible.secondCovariantDerivativeRicciTensor_tensor_slots_com
   intro y p q
   simpa only [LinearMap.toContinuousBilinearMap_apply] using
     IsMetricCompatible.ricciTensor_comm (cov := cov) hcov ht y p q
+
+omit [RiemannianBundle (fun x : M ↦ TangentSpace I x)] in
+/-- Differentiating the first Ricci derivative on sections gives the second Ricci
+derivative and one term for each differentiated input. -/
+theorem mvfderiv_derivRicciTensor_apply
+    (cov : CovariantDerivative I E (TangentSpace I : M → Type _))
+    [ContMDiffCovariantDerivative cov ∞]
+    {U V W : ∀ y : M, TangentSpace I y} {x : M}
+    (hW : MDiffAt (T% W) x) (hU : MDiffAt (T% U) x) (hV : MDiffAt (T% V) x)
+    (a : TangentSpace I x) :
+    mvfderiv I (fun y ↦ cov.derivRicciTensor y (U y) (V y) (W y)) x a =
+      cov.secondCovariantDerivativeRicciTensor x a (W x) (U x) (V x) +
+        cov.derivRicciTensor x (cov U x a) (V x) (W x) +
+        cov.derivRicciTensor x (U x) (cov V x a) (W x) +
+        cov.derivRicciTensor x (U x) (V x) (cov W x a) := by
+  have h := cov.secondCovariantDerivative_bilinear_apply cov
+    cov.contMDiff_ricciTensor x hW hU hV a
+  simp only [← secondCovariantDerivativeRicciTensor_def, bilinear_ricciTensor_apply] at h
+  linarith only [h]
+
+omit [RiemannianBundle (fun x : M ↦ TangentSpace I x)] in
+/-- Where torsion vanishes, commuting the second Ricci derivatives gives the negative of
+the curvature action on both Ricci inputs. -/
+theorem secondCovariantDerivativeRicciTensor_sub_swap
+    (x : M) (ht : cov.torsion x = 0) (u v w z : TangentSpace I x) :
+    cov.secondCovariantDerivativeRicciTensor x u v w z -
+      cov.secondCovariantDerivativeRicciTensor x v u w z =
+      -(cov.ricciTensor x (cov.curvatureTensor x u v w) z +
+        cov.ricciTensor x w (cov.curvatureTensor x u v z)) := by
+  have h := cov.bilinear.secondCovariantDerivative_sub_swap_of_torsion_eq_zero cov ht
+    cov.contMDiff_ricciTensor u v
+  have h' := congrArg (fun B : TangentSpace I x →L[ℝ] TangentSpace I x →L[ℝ] ℝ ↦ B w z) h
+  simpa only [secondCovariantDerivativeRicciTensor_def, sub_apply,
+    curvatureTensor_bilinear_apply, LinearMap.toContinuousBilinearMap_apply] using h'
 
 section Hessian
 
@@ -150,7 +185,8 @@ theorem IsMetricCompatible.two_mul_sum_secondCovariantDerivativeRicciTensor_eq_h
   let D := cov.bilinearDerivativeApplyRight B W
   have hpair ⦃σ τ : Π y : M, TangentSpace I y⦄ (hσ : MDiffAt (T% σ) x)
       (hτ : MDiffAt (T% τ) x) : MDiffAt (fun y ↦ D y (σ y) (τ y)) x :=
-    cov.mdifferentiableAt_bilinearDerivativeApplyRight_apply hRic hW hσ hτ
+    cov.mdifferentiableAt_bilinearDerivativeApplyRight_apply hRic
+      (hW.mdifferentiableAt (by simp)) hσ hτ
   have htrace (y : M) : LinearMap.BilinMap.metricTrace (D y).toLinearMap₁₂ =
       (1 / 2 : ℝ) * mvfderiv I cov.scalarCurvature y (W y) := by
     rw [LinearMap.BilinMap.metricTrace_eq_sum _ (stdOrthonormalBasis ℝ (TangentSpace I y))]
@@ -170,7 +206,8 @@ theorem IsMetricCompatible.two_mul_sum_secondCovariantDerivativeRicciTensor_eq_h
   simp only [mvfderiv_const, smul_zero, add_zero, smul_apply, smul_eq_mul] at hd
   have hh := hessian_apply_eq_mvfderiv_sub_of_isLeviCivitaConnection ⟨hcov, ht⟩
     ((hR x).of_le (by simp)) a W (hW.mdifferentiableAt (by simp))
-  have hterm := cov.derivBilinearTensor_bilinearDerivativeApplyRight_apply hRic hW x a
+  have hterm := cov.derivBilinearTensor_bilinearDerivativeApplyRight_apply hRic x
+    (hW.mdifferentiableAt (by simp)) a
   simp_rw [D, B, hterm] at hd
   rw [Finset.sum_add_distrib] at hd
   have hdiv : 2 * ∑ i, cov.bilinear B x (b i) (b i) (cov W x a) =
@@ -198,18 +235,13 @@ theorem IsLeviCivitaConnection.sum_secondCovariantDerivativeRicciTensor_commutat
   have hpoint (i : ι) : H (b i) a c (b i) - H a (b i) c (b i) =
       cov.ricciTensor x (cov.curvatureTensor x a (b i) c) (b i) +
         cov.ricciTensor x (cov.curvatureTensor x a (b i) (b i)) c := by
-    have h := congrArg (fun D : TangentSpace I x →L[ℝ] TangentSpace I x →L[ℝ] ℝ ↦ D c (b i))
-      (cov.bilinear.secondCovariantDerivative_sub_swap_of_isTorsionFree cov
-        ((cov.isTorsionFree_iff_torsion_eq_zero).2 hLC.torsion)
-        cov.contMDiff_ricciTensor x (b i) a)
-    simp only [sub_apply, curvatureTensor_bilinear_apply,
-      LinearMap.toContinuousBilinearMap_apply] at h
+    have h := cov.secondCovariantDerivativeRicciTensor_sub_swap
+      x (congrFun hLC.torsion x) (b i) a c (b i)
     rw [cov.curvatureTensor_antisymm x (b i) a] at h
     simp only [LinearMap.neg_apply, map_neg] at h
     rw [IsMetricCompatible.ricciTensor_comm (cov := cov) hLC.isMetricCompatible hLC.torsion x c
       (cov.curvatureTensor x a (b i) (b i))] at h
-    simp only [H, secondCovariantDerivativeRicciTensor_def]
-    linarith only [h]
+    simpa only [H, neg_add_rev, neg_neg, add_comm] using h
   have hsum : (∑ i, (H (b i) a c (b i) - H a (b i) c (b i))) =
       ∑ i, (cov.ricciTensor x (cov.curvatureTensor x a (b i) c) (b i) +
         cov.ricciTensor x (cov.curvatureTensor x a (b i) (b i)) c) :=
