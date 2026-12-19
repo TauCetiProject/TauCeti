@@ -326,7 +326,7 @@ theorem regularizedReducedMetricEulerPairing_smul (T : ℝ) (γ : ℝ → M) (s 
 
 /-- The contracted forward Ricci derivative pulls back under square time with coefficient
 `4s`, at the fixed point and tangent vectors. -/
-private theorem hasDerivAt_inner_comp_squareTime {T s : ℝ} {x : M}
+theorem hasDerivAt_inner_comp_squareTime {T s : ℝ} {x : M}
     (V W : TangentSpace I x)
     (hflow : HasDerivAt (fun r ↦ (g r).inner x V W)
       (-2 * (letI : RiemannianBundle (fun x : M ↦ TangentSpace I x) :=
