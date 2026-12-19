@@ -32,15 +32,20 @@ identifies that kernel, in the namespace `TauCeti.SymplecticForm`, at both ends.
   to `L^q(ℝ × S¹, V)`, for a finite exponent `1 ≤ q`, have bounded right inverses and
   finite-dimensional kernels, then for every large `R` the kernel along `w_R` is
   finite-dimensional, with `dim ker D_{w_R} = dim ker D_u + dim ker D_v`
-  (`eventually_finiteDimensional_and_finrank_ker_preglue_cappedCylinderComponent`
-  at the output end and its `_comp_add` counterpart at the input end).
+  (`eventually_finiteDimensional_and_finrank_ker_floerSobolevOperator_preglue_cappedCylinderComponent`
+  at the output end and
+  `eventually_finiteDimensional_and_finrank_ker_preglue_cappedCylinderComponent_comp_add` at the
+  input end).
 * **The kernel at a boundary point of a one-dimensional moduli space.** If the capped solution is
   rigid and regular, its operator onto with zero kernel, and the Floer cylinder is a regular,
   nonstationary trajectory of index one, then for every large `R` the kernel along `w_R` is the
   line spanned by the glued infinitesimal translation of the cylinder
-  (`exists_eventually_ker_preglue_cappedCylinderComponent_eq_span_singleton`
-  at the output end and its `_comp_add` counterpart at the input end). This is the tangent line
-  of the one-dimensional moduli space of the capping family near its broken end.
+  (`exists_eventually_ker_floerSobolevOperator_preglue_cappedCylinderComponent_eq_span_singleton`
+  at the output end and
+  `exists_eventually_ker_preglue_cappedCylinderComponent_eq_span_singleton_comp_add` at the input
+  end). This is the line expected to be tangent to the one-dimensional moduli space of the capping
+  family near its broken end, once the nonlinear gluing map is shown to sweep it out; that is not
+  treated here.
 
 All four are instances of the corresponding statements for a Floer cylinder glued to an end of
 domain-dependent data that are cylindrical there, in the namespace `TauCeti.SymplecticForm`:
@@ -84,7 +89,8 @@ the linearized operators are essentially bounded. If the realizations `D_u` and 
 inverses and finite-dimensional kernels, then for every large `R` the kernel of the realization
 along the pre-glued map `w_R`, for the capped data translated by `-R`, is finite-dimensional, and
 `dim ker D_{w_R} = dim ker D_u + dim ker D_v`. -/
-theorem eventually_finiteDimensional_and_finrank_ker_preglue_cappedCylinderComponent
+theorem
+  eventually_finiteDimensional_and_finrank_ker_floerSobolevOperator_preglue_cappedCylinderComponent
     (ω : SymplecticForm V) (hq : q ≠ ∞) (hHb : Periodic (Hb inf) 1)
     (hHs : ContDiff ℝ 2 (uncurry (Hb inf))) (hL : 2 ≤ L) (hJs : ContDiff ℝ 1 (uncurry Jm))
     (hJp : Periodic Jm 1) (hJm : ∀ᶠ s in atBot, ∀ t, J (s, t) = Jm t)
@@ -127,7 +133,7 @@ theorem eventually_finiteDimensional_and_finrank_ker_preglue_cappedCylinderCompo
 
 /-- **The kernel along an index-one Floer trajectory glued to the output end of the capped pair of
 pants.** Under the hypotheses of
-`eventually_finiteDimensional_and_finrank_ker_preglue_cappedCylinderComponent`,
+`eventually_finiteDimensional_and_finrank_ker_floerSobolevOperator_preglue_cappedCylinderComponent`,
 let `u` be a `C³` Floer trajectory of the datum `H_∞(t) dt`, of period one in `t` and not
 stationary, whose infinitesimal translation `∂s u` has its jet in `L^q` on the strip, with `D_u`
 onto of index one, and let the solution `v` of the capped datum be rigid and regular: `D_v` is onto
@@ -139,7 +145,7 @@ kernel of the realization `D_{w_R}` along the pre-glued map, for the capped data
 `-R`, is the line spanned by the glued translation of `u`: the vector obtained from `(k_u, 0)` by
 the gluing map `TauCeti.StripSobolev.gluingKerMap` of `Q`, followed by the projection
 `ξ ↦ ξ - Q' (A'_R ξ)` onto the kernel along `w_R`. -/
-theorem exists_eventually_ker_preglue_cappedCylinderComponent_eq_span_singleton
+theorem exists_eventually_ker_floerSobolevOperator_preglue_cappedCylinderComponent_eq_span_singleton
     (ω : SymplecticForm V) (hq : q ≠ ∞) (hHb : Periodic (Hb inf) 1)
     (hHs : ContDiff ℝ 2 (uncurry (Hb inf))) (hL : 2 ≤ L) (hJs : ContDiff ℝ 1 (uncurry Jm))
     (hJp : Periodic Jm 1) (hJm : ∀ᶠ s in atBot, ∀ t, J (s, t) = Jm t)
