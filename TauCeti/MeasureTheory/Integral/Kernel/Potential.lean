@@ -374,6 +374,23 @@ theorem exists_eLpNorm_setIntegral_mul_le_of_abs_le {K : E → ℝ} (hK : Locall
 
 /-! ### Continuity of potentials of bounded weights -/
 
+omit [NormedAddCommGroup E] [BorelSpace E] [ProperSpace E] [μ.IsAddRightInvariant]
+  [IsFiniteMeasureOnCompacts μ] [NullSingletonClass μ] in
+/-- The clamped kernel `max (min (G x y) N) (-N)` against a weight bounded by `B` on `s` is
+a.e.-strongly measurable on `s` and bounded there by `N * B`. -/
+private theorem aestronglyMeasurable_max_min_mul_and_norm_le {s : Set E} (hs : MeasurableSet s)
+    {B : ℝ} {G : E → E → ℝ} {y : E} (hGm : AEStronglyMeasurable (fun x ↦ G x y) (μ.restrict s))
+    {g : E → ℝ} (hgm : AEStronglyMeasurable g (μ.restrict s)) (hgB : ∀ x ∈ s, ‖g x‖ ≤ B)
+    (N : ℕ) :
+    AEStronglyMeasurable (fun x ↦ max (min (G x y) N) (-N) * g x) (μ.restrict s) ∧
+      ∀ᵐ x ∂μ.restrict s, ‖max (min (G x y) N) (-N) * g x‖ ≤ N * B := by
+  refine ⟨((hGm.inf aestronglyMeasurable_const).sup aestronglyMeasurable_const).mul hgm, ?_⟩
+  have hN : (0 : ℝ) ≤ N := Nat.cast_nonneg N
+  filter_upwards [ae_restrict_mem hs] with x hx
+  rw [norm_mul, Real.norm_eq_abs]
+  exact mul_le_mul (abs_le.2 ⟨le_max_right _ _, max_le (min_le_right _ _) (by linarith)⟩)
+    (hgB x hx) (norm_nonneg _) hN
+
 omit [BorelSpace E] [ProperSpace E] [μ.IsAddRightInvariant] [IsFiniteMeasureOnCompacts μ] in
 /-- The clamped kernels `max (min (G x y) N) (-N)` against a bounded weight give potentials that are
 continuous on `t`: the clamped kernel is bounded by `N`, and continuous in `y` away from `y = x`. -/
@@ -386,18 +403,14 @@ private theorem continuousOn_setIntegral_max_min_mul {s t : Set E} (hs : Measura
   intro y hy
   refine continuousWithinAt_of_dominated (bound := fun _ ↦ N * B)
     (eventually_mem_nhdsWithin.mono fun y' hy' ↦
-      (((hGm y' hy').inf aestronglyMeasurable_const).sup aestronglyMeasurable_const).mul hgm)
-    ?_ (integrable_const _) ?_
-  · filter_upwards [eventually_mem_nhdsWithin] with y' _
-    filter_upwards [ae_restrict_mem hs] with x hx
-    rw [norm_mul, Real.norm_eq_abs]
-    exact mul_le_mul (abs_le.2 ⟨le_max_right _ _, max_le (min_le_right _ _)
-      (by linarith [(Nat.cast_nonneg N : (0 : ℝ) ≤ N)])⟩) (hgB x hx) (norm_nonneg _)
-      (Nat.cast_nonneg N)
-  · filter_upwards [ae_restrict_mem hs, ae_restrict_of_ae (ae_iff.2 (by simp) : ∀ᵐ x ∂μ, x ≠ y)]
-      with x hx hxy
-    exact (((hGc x hx y hy hxy).min continuousWithinAt_const).max
-      continuousWithinAt_const).mul continuousWithinAt_const
+      (aestronglyMeasurable_max_min_mul_and_norm_le hs (hGm y' hy') hgm hgB N).1)
+    (eventually_mem_nhdsWithin.mono fun y' hy' ↦
+      (aestronglyMeasurable_max_min_mul_and_norm_le hs (hGm y' hy') hgm hgB N).2)
+    (integrable_const _) ?_
+  filter_upwards [ae_restrict_mem hs, ae_restrict_of_ae (ae_iff.2 (by simp) : ∀ᵐ x ∂μ, x ≠ y)]
+    with x hx hxy
+  exact (((hGc x hx y hy hxy).min continuousWithinAt_const).max
+    continuousWithinAt_const).mul continuousWithinAt_const
 
 omit [ProperSpace E] [IsFiniteMeasureOnCompacts μ] [NullSingletonClass μ] in
 /-- Clamping the kernel to `[-N, N]` changes its potential against a weight bounded by `B` by at
@@ -411,7 +424,6 @@ private theorem dist_setIntegral_mul_setIntegral_max_min_mul_le {s : Set E}
     (hgm : AEStronglyMeasurable g (μ.restrict s)) (hgB : ∀ x ∈ s, ‖g x‖ ≤ B) :
     dist (∫ x in s, G x y * g x ∂μ) (∫ x in s, max (min (G x y) N) (-N) * g x ∂μ) ≤
       B * ∫ z, max (F z - N) 0 ∂μ := by
-  have hN : (0 : ℝ) ≤ N := Nat.cast_nonneg N
   -- Clamping a real number `a` to `[-N, N]` moves it by at most `max (|a| - N) 0`.
   have hclamp (a : ℝ) : |a - max (min a N) (-N)| ≤ max (|a| - N) 0 := by
     have h₁ := le_max_left (|a| - N) 0
@@ -428,13 +440,10 @@ private theorem dist_setIntegral_mul_setIntegral_max_min_mul_le {s : Set E}
     filter_upwards [hGF, ae_restrict_mem hs] with x h hx
     rw [norm_mul, Real.norm_eq_abs]
     exact mul_le_mul h (hgB x hx) (norm_nonneg _) ((abs_nonneg _).trans h)
-  have hTi : Integrable (fun x ↦ max (min (G x y) N) (-N) * g x) (μ.restrict s) := by
-    refine (integrable_const ((N : ℝ) * B)).mono'
-      (((hGm.inf aestronglyMeasurable_const).sup aestronglyMeasurable_const).mul hgm) ?_
-    filter_upwards [ae_restrict_mem hs] with x hx
-    rw [norm_mul, Real.norm_eq_abs]
-    exact mul_le_mul (abs_le.2 ⟨le_max_right _ _, max_le (min_le_right _ _) (by linarith)⟩)
-      (hgB x hx) (norm_nonneg _) hN
+  have hTi : Integrable (fun x ↦ max (min (G x y) N) (-N) * g x) (μ.restrict s) :=
+    (integrable_const ((N : ℝ) * B)).mono'
+      (aestronglyMeasurable_max_min_mul_and_norm_le hs hGm hgm hgB N).1
+      (aestronglyMeasurable_max_min_mul_and_norm_le hs hGm hgm hgB N).2
   rw [dist_eq_norm, ← integral_sub hGi hTi]
   calc _ ≤ ∫ x in s, B * max (F (x - y) - N) 0 ∂μ := by
         refine norm_integral_le_of_norm_le ((hψ.comp_sub_right y).const_mul B).integrableOn ?_

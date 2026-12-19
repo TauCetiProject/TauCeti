@@ -17,6 +17,7 @@ import TauCeti.Analysis.InnerProductSpace.Laplacian.Comparison
 import TauCeti.Analysis.InnerProductSpace.Laplacian.Integral
 import TauCeti.Analysis.PDE.FundamentalSolution.Euclidean.Distribution
 import TauCeti.Analysis.PDE.GreenFunction.DistributionalLaplacian
+import TauCeti.Analysis.PDE.GreenFunction.Representation.Ball.Basic
 import TauCeti.Analysis.Sobolev.WeakDeriv.Laplacian
 import TauCeti.MeasureTheory.Integral.Kernel.Potential
 
@@ -144,13 +145,9 @@ theorem integral_laplacian_mul_setIntegral_ballGreenKernel_mul (hn : n ≠ 2) (h
     (subset_tsupport _).trans φ.tsupport_subset
   obtain ⟨C, hC⟩ :=
     hφ.continuous_laplacian.bounded_above_of_compact_support φ.hasCompactSupport.laplacian
-  obtain ⟨C', hC'⟩ := exists_abs_ballGreenKernel_le n
-  have hGg : Integrable (Function.uncurry fun x y ↦ ballGreenKernel n x y * g y)
-      ((volume.restrict (ball 0 1)).prod (volume.restrict (ball 0 1))) :=
-    (locallyIntegrable_newtonianKernel n).integrable_uncurry_mul_of_abs_le measurableSet_ball
-      isBounded_ball (measurable_ballGreenKernel n).aestronglyMeasurable hC' hg
-  have key := Integrable.setIntegral_mul_integral_mul_comm hGg measurableSet_ball
-    (fun x y ↦ ballGreenKernel_comm x y) hφ.continuous_laplacian.aestronglyMeasurable hC hΔsupp
+  have key := Integrable.setIntegral_mul_integral_mul_comm (integrable_ballGreenKernel_mul hg)
+    measurableSet_ball (fun x y ↦ ballGreenKernel_comm x y)
+    hφ.continuous_laplacian.aestronglyMeasurable hC hΔsupp
   calc ∫ x, Δ (φ : EuclideanSpace ℝ (Fin n) → ℝ) x * ∫ y in ball 0 1, ballGreenKernel n x y * g y
       = ∫ x in ball 0 1, Δ (φ : EuclideanSpace ℝ (Fin n) → ℝ) x *
           ∫ y in ball 0 1, ballGreenKernel n x y * g y :=
