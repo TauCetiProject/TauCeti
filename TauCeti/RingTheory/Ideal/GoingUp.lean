@@ -231,10 +231,8 @@ theorem Prime.dvd_of_algebraMap_dvd_algebraMap_pow {B A : Type*} [CommRing B] [C
     (h : algebraMap B A p ∣ algebraMap B A d ^ n) : p ∣ d := by
   -- A prime ideal of `A` above the prime ideal `(p)` of `B` contains `d`.
   have hP : (Ideal.span {p}).IsPrime := (Ideal.span_singleton_prime hp.ne_zero).2 hp
-  have hker : (⊥ : Ideal A).comap (algebraMap B A) ≤ Ideal.span {p} := by
-    rw [← RingHom.ker_eq_comap_bot, (RingHom.injective_iff_ker_eq_bot _).1
-      (FaithfulSMul.algebraMap_injective B A)]
-    exact bot_le
+  have hker := Ideal.comap_bot_le_of_injective (I := Ideal.span {p}) (algebraMap B A)
+    (FaithfulSMul.algebraMap_injective B A)
   obtain ⟨Q, -, hQ, hQp⟩ := Ideal.exists_ideal_over_prime_of_isIntegral (Ideal.span {p}) ⊥ hker
   have hpQ : p ∈ Q.under B := hQp ▸ Ideal.mem_span_singleton_self p
   rw [← Ideal.mem_span_singleton, ← hQp]
