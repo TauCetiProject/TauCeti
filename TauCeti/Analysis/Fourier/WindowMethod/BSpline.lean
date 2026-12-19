@@ -130,8 +130,8 @@ private theorem fourier_bsplineWindow {n' m : ℕ} (hn' : n' ≠ 0) (hm : 1 ≤ 
       (2 * π / n' : ℝ) • (Real.sinc (k * π / n') : ℂ) ^ (2 * m) := by
   have ha : (n' / (2 * π) : ℝ) ≠ 0 := div_ne_zero (Nat.cast_ne_zero.2 hn') (by positivity)
   -- the Fourier transform on `ℝ` is the one of `Fourier.fourierIntegral` for the character `𝐞`
-  have he (f : ℝ → ℂ) (w : ℝ) : 𝓕 f w = Fourier.fourierIntegral 𝐞 volume f w := by
-    simp [Real.fourier_real_eq, Fourier.fourierIntegral, VectorFourier.fourierIntegral, mul_comm]
+  have he (f : ℝ → ℂ) (w : ℝ) : 𝓕 f w = Fourier.fourierIntegral 𝐞 volume f w :=
+    Real.fourier_real_eq f w
   have h := Fourier.fourierIntegral_comp_mul_right 𝐞 volume
     (fun y ↦ (centeredBSpline (2 * m - 1) y : ℂ)) (Units.mk0 _ ha) (k / (2 * π))
   simp only [← he, Units.val_mk0, Units.val_inv_eq_inv_val, distribHaarChar_real_eq,
