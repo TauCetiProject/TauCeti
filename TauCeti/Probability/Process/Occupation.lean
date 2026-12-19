@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Combinatorics.Enumerative.SuccessorArray
 public import TauCeti.Probability.Process.PathLaw.Shift
-public import Mathlib.Dynamics.BirkhoffSum.NormedSpace
+public import TauCeti.Dynamics.BirkhoffSum.NormedSpace
 public import Mathlib.MeasureTheory.Integral.Bochner.Set
 
 /-!
@@ -34,36 +34,22 @@ theorem tendsto_visitCount_shift_iterate_div_iff (x : ℕ → α) (y : α) (k : 
     Tendsto (fun n => (visitCount ((shift α)^[k] x) y n : ℝ) / n) atTop (𝓝 r) ↔
       Tendsto (fun n => (visitCount x y n : ℝ) / n) atTop (𝓝 r) := by
   classical
-  have hone (z : ℕ → α) :
-      Tendsto (fun n => (visitCount (shift α z) y n : ℝ) / n) atTop (𝓝 r) ↔
-        Tendsto (fun n => (visitCount z y n : ℝ) / n) atTop (𝓝 r) := by
-    have hd : Tendsto (fun n =>
-        (visitCount (shift α z) y n : ℝ) / n - (visitCount z y n : ℝ) / n)
-        atTop (𝓝 0) := by
-      have hb : Bornology.IsBounded (Set.range (fun w : ℕ → α =>
-          if w 0 = y then (1 : ℝ) else 0)) := by
-        refine (Metric.isBounded_Icc (0 : ℝ) 1).subset ?_
-        rintro _ ⟨w, rfl⟩
-        dsimp only
-        split_ifs <;> norm_num
-      have havg (w : ℕ → α) (n : ℕ) :
-          birkhoffAverage ℝ (shift α) (fun v => if v 0 = y then (1 : ℝ) else 0) n w =
-            (visitCount w y n : ℝ) / n := by
-        rw [visitCount_eq_count, Nat.count_eq_card_filter_range, Finset.card_filter]
-        simp only [birkhoffAverage, birkhoffSum, shift_iterate_apply, zero_add,
-          Nat.cast_sum, Nat.cast_ite, Nat.cast_one, Nat.cast_zero, smul_eq_mul,
-          div_eq_inv_mul]
-      simpa only [havg] using
-        tendsto_birkhoffAverage_apply_sub_birkhoffAverage' ℝ hb (shift α) z
-    constructor
-    · intro h
-      simpa only [sub_zero, sub_sub_cancel] using h.sub hd
-    · intro h
-      simpa only [zero_add, sub_add_cancel] using hd.add h
-  induction k with
-  | zero => rfl
-  | succ k ih =>
-    simpa only [Function.iterate_succ_apply'] using (hone ((shift α)^[k] x)).trans ih
+  have hb : Bornology.IsBounded (Set.range (fun w : ℕ → α =>
+      if w 0 = y then (1 : ℝ) else 0)) := by
+    refine (Metric.isBounded_Icc (0 : ℝ) 1).subset ?_
+    rintro _ ⟨w, rfl⟩
+    dsimp only
+    split_ifs <;> norm_num
+  have havg (w : ℕ → α) (n : ℕ) :
+      birkhoffAverage ℝ (shift α) (fun v => if v 0 = y then (1 : ℝ) else 0) n w =
+        (visitCount w y n : ℝ) / n := by
+    rw [visitCount_eq_count, Nat.count_eq_card_filter_range, Finset.card_filter]
+    simp only [birkhoffAverage, birkhoffSum, shift_iterate_apply, zero_add,
+      Nat.cast_sum, Nat.cast_ite, Nat.cast_one, Nat.cast_zero, smul_eq_mul,
+      div_eq_inv_mul]
+  simpa only [havg, id_eq] using
+    (TauCeti.tendsto_birkhoffAverage_iterate_iff ℝ hb (shift α) x k
+      (show Tendsto (fun n : ℕ ↦ n) atTop atTop from tendsto_id) (y := r))
 
 /-- The expected number of visits in the first `n` observations is the sum of their
 probabilities. The initial observation is included. A finite measure suffices. -/
