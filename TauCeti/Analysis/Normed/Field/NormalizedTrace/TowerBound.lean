@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Normed.Field.NormalizedTrace.Basic
+public import Mathlib.FieldTheory.NormalizedTrace
+public import Mathlib.Analysis.Normed.Module.Basic
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
+import TauCeti.Analysis.Normed.Field.NormalizedTrace.Bound
 
 /-!
 # Normalized trace bounds along cofinal towers
@@ -48,13 +50,9 @@ theorem norm_normalizedTrace_le_prod_of_step (E : ℕ → IntermediateField K L)
       ‖Algebra.normalizedTrace (E n) L x‖ ≤ C n * ‖x‖) :
     ∀ n (x : L), x ∈ E n →
       ‖Algebra.normalizedTrace K L x‖ ≤ (∏ i ∈ Finset.range n, C i) * ‖x‖ := by
-  have hC (n : ℕ) : 0 ≤ C n := by
-    have h := hstep n 1 (E (n + 1)).one_mem
-    have htrace : Algebra.normalizedTrace (E n) L 1 = 1 := by
-      simpa only [map_one] using
-        Algebra.normalizedTrace_algebraMap_apply_eq_self (E n) L 1
-    simp only [htrace, norm_one, mul_one] at h
-    exact zero_le_one.trans h
+  have hC (n : ℕ) : 0 ≤ C n :=
+    zero_le_one.trans (Algebra.one_le_of_norm_normalizedTrace_one_le (E n) L
+      (hstep n 1 (E (n + 1)).one_mem))
   intro n
   induction n with
   | zero =>
@@ -88,9 +86,9 @@ theorem norm_normalizedTrace_le_of_bounded_step_products (E : ℕ → Intermedia
   exact (norm_normalizedTrace_le_prod_of_step K L E h0 C hstep n x hn).trans
     (mul_le_mul_of_nonneg_right (hB n) (norm_nonneg x))
 
-/-- If the losses in the one-step norm bounds are summable, the whole algebraic
-normalized trace has the bound given by the sum of those losses. -/
-theorem norm_normalizedTrace_le_of_summable_step_losses (E : ℕ → IntermediateField K L)
+/-- If the partial sums of the losses in the one-step bounds `q ^ (-δ n)` are bounded above
+by `B`, then the normalized trace on the whole extension is bounded by `q ^ (-B)`. -/
+theorem norm_normalizedTrace_le_of_bounded_step_loss_sums (E : ℕ → IntermediateField K L)
     (h0 : E 0 = ⊥) (hcover : ∀ x : L, ∃ n, x ∈ E n)
     {q : ℝ} (hq : 0 < q) (hq1 : q ≤ 1) (δ : ℕ → ℝ) (B : ℝ)
     (hB : ∀ n, (∑ i ∈ Finset.range n, δ i) ≤ B)
@@ -105,7 +103,7 @@ theorem norm_normalizedTrace_le_of_summable_step_losses (E : ℕ → Intermediat
 
 /-- The normalized trace bound obtained by summing nonnegative step losses on a cofinal
 tower. The step estimate is stated intrinsically on the successive subextension. -/
-theorem norm_normalizedTrace_le_tsum_of_finite_step_losses (E : ℕ → IntermediateField K L)
+theorem norm_normalizedTrace_le_of_summable_step_losses (E : ℕ → IntermediateField K L)
     (hmono : Monotone E) (h0 : E 0 = ⊥) (hcover : ∀ x : L, ∃ n, x ∈ E n)
     {q : ℝ} (hq : 0 < q) (hq1 : q ≤ 1) (δ : ℕ → ℝ)
     (hδ : Summable δ) (hδ0 : ∀ n, 0 ≤ δ n)
@@ -113,17 +111,18 @@ theorem norm_normalizedTrace_le_tsum_of_finite_step_losses (E : ℕ → Intermed
       ‖Algebra.normalizedTrace (E n) (IntermediateField.extendScalars (hmono (Nat.le_succ n))) x‖ ≤
         q ^ (-δ n) * ‖x‖)
     (x : L) : ‖Algebra.normalizedTrace K L x‖ ≤ q ^ (-(∑' n, δ n)) * ‖x‖ := by
-  apply norm_normalizedTrace_le_of_summable_step_losses K L E h0 hcover hq hq1 δ
+  apply norm_normalizedTrace_le_of_bounded_step_loss_sums K L E h0 hcover hq hq1 δ
     (∑' n, δ n) (fun n ↦ hδ.sum_le_tsum _ (fun i _ ↦ hδ0 i)) _ x
   intro n y hy
-  let z : IntermediateField.extendScalars (hmono (Nat.le_succ n)) := ⟨y, hy⟩
+  let z : IntermediateField.extendScalars (hmono (Nat.le_succ n)) :=
+    ⟨y, (IntermediateField.mem_extendScalars (hmono (Nat.le_succ n))).mpr hy⟩
   have hh := hstep n z
   rw [← Algebra.normalizedTrace_intermediateField (E n) L z] at hh
   exact hh
 
 /-- Geometrically decreasing losses give a uniform bound on the normalized trace, with
 exponent equal to the negative sum of the geometric series. -/
-theorem norm_normalizedTrace_le_of_geometric_finite_step_losses (E : ℕ → IntermediateField K L)
+theorem norm_normalizedTrace_le_of_geometric_step_losses (E : ℕ → IntermediateField K L)
     (hmono : Monotone E) (h0 : E 0 = ⊥) (hcover : ∀ x : L, ∃ n, x ∈ E n)
     {q r C : ℝ} (hq : 0 < q) (hq1 : q ≤ 1) (hr0 : 0 ≤ r) (hr1 : r < 1) (hC : 0 ≤ C)
     (hstep : ∀ n (x : IntermediateField.extendScalars (hmono (Nat.le_succ n))),
@@ -134,7 +133,7 @@ theorem norm_normalizedTrace_le_of_geometric_finite_step_losses (E : ℕ → Int
   have htotal : (∑' n : ℕ, C * r ^ n) = C / (1 - r) := by
     rw [tsum_mul_left, tsum_geometric_of_lt_one hr0 hr1, div_eq_mul_inv]
   rw [← htotal]
-  exact norm_normalizedTrace_le_tsum_of_finite_step_losses K L E hmono h0 hcover hq hq1
+  exact norm_normalizedTrace_le_of_summable_step_losses K L E hmono h0 hcover hq hq1
     (fun n ↦ C * r ^ n) hsum (fun n ↦ mul_nonneg hC (pow_nonneg hr0 n)) hstep x
 
 end TauCeti
