@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Combinatorics.SimpleGraph.DistanceRegular.AssociationScheme
 public import TauCeti.Combinatorics.SimpleGraph.DistanceGraph
+import TauCeti.Combinatorics.SimpleGraph.Connectivity.Connected
 
 /-!
 # Smith's theorem on imprimitive distance-regular graphs
@@ -248,10 +249,8 @@ private theorem colorable_two_or_isAntipodal {i : ℕ} (hk : 3 ≤ G.intersectio
     (hG.reachable_distanceGraph_congr i h.symm).1 hr
   -- no edge of `G` is joined, otherwise the distance-`i` graph would be connected
   have h1 (x y : V) (hxy : G.Adj x y) : ¬(G.distanceGraph i).Reachable x y := fun hr ↦
-    hi ⟨fun u v ↦ Relation.reflTransGen_le_of_equivalence_of_le
-      (reachable_is_equivalence _)
-      (fun a b hab ↦ hP hr a b (by rw [dist_eq_one_iff_adj.2 hab, dist_eq_one_iff_adj.2 hxy]))
-      u v ((reachable_iff_reflTransGen u v).1 (hG.connected.preconnected u v))⟩
+    hi ⟨fun u v ↦ (hG.connected.preconnected u v).of_forall_adj_reachable fun a b hab ↦
+      hP hr a b (by rw [dist_eq_one_iff_adj.2 hab, dist_eq_one_iff_adj.2 hxy])⟩
   -- if only the diameter occurs as a distance of distinct joined vertices, `G` is antipodal
   have hanti (hR : ∀ x y, x ≠ y → (G.distanceGraph i).Reachable x y → G.dist x y = G.diam) :
       G.IsAntipodal := by

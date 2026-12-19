@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Combinatorics.SimpleGraph.Coloring.Constructions
 public import TauCeti.Combinatorics.SimpleGraph.Diam
+import TauCeti.Combinatorics.SimpleGraph.Connectivity.Connected
 
 /-!
 # Distance graphs and antipodal graphs
@@ -93,9 +94,7 @@ distance-`2` graph: vertices at distance `2` have the same colour. -/
 theorem Colorable.not_reachable_distanceGraph_two (h : G.Colorable 2) {x y : V}
     (hxy : G.Adj x y) : ¬(G.distanceGraph 2).Reachable x y := by
   obtain ⟨c⟩ := h
-  refine fun hr ↦ c.valid hxy (Relation.reflTransGen_le_of_equivalence_of_le
-    (r := fun u v ↦ c u = c v) ⟨fun _ ↦ rfl, Eq.symm, Eq.trans⟩ (fun u v huv ↦ ?_) x y
-    ((reachable_iff_reflTransGen x y).1 hr))
+  refine fun hr ↦ c.valid hxy (hr.apply_eq_apply (f := c) fun u v huv ↦ ?_)
   let c' : G.Coloring Bool := G.recolorOfEquiv finTwoEquiv c
   obtain ⟨p, hp⟩ :=
     exists_walk_of_dist_ne_zero (u := u) (v := v) (by rw [(distanceGraph_adj.1 huv).2]; decide)
