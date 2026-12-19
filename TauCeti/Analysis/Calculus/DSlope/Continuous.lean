@@ -182,8 +182,8 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] [CompleteSpace E
 /-- **Holomorphy of divided differences.** For `f` complex differentiable on an open set `U`, the
 divided difference `dslope f c` is complex differentiable on `U` for every `c : ℂ`: by the
 removable singularity theorem when `c ∈ U`, and as a difference quotient when `c ∉ U`. -/
-theorem _root_.DifferentiableOn.dslope {U : Set ℂ} (hU : IsOpen U) (hf : DifferentiableOn ℂ f U)
-    (c : ℂ) : DifferentiableOn ℂ (dslope f c) U := by
+protected theorem _root_.DifferentiableOn.dslope {U : Set ℂ} (hU : IsOpen U)
+    (hf : DifferentiableOn ℂ f U) (c : ℂ) : DifferentiableOn ℂ (dslope f c) U := by
   by_cases hc : c ∈ U
   · exact (Complex.differentiableOn_dslope (hU.mem_nhds hc)).2 hf
   · exact (differentiableOn_dslope_of_notMem hc).2 hf
