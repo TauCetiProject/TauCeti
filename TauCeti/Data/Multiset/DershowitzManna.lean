@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Data.Multiset.DershowitzManna
 public import Mathlib.Logic.Hydra
+public import TauCeti.Logic.Relation
 
 /-!
 # The Dershowitz–Manna extension of an arbitrary relation
@@ -35,10 +36,10 @@ whose well-foundedness is proved by an accessibility argument that does not use 
   well-founded.
 
 The proofs reduce to Mathlib's accessibility results for `Relation.CutExpand`
-(`Acc.cutExpand`, `Relation.acc_of_singleton`), the multiset form of the hydra game, through two
-general facts proved here: `Relation.reflTransGen_cutExpand_add`, which replaces the members of a
-multiset one at a time by members below them, and `Acc.not_rel_self`, that an accessible element
-is not related to itself.
+(`Acc.cutExpand`, `Relation.acc_of_singleton`), the multiset form of the hydra game, through the
+general fact `Relation.reflTransGen_cutExpand_add` proved here, which replaces the members of a
+multiset one at a time by members below them, and `Acc.not_rel_self` from
+`TauCeti.Logic.Relation`, that an accessible element is not related to itself.
 -/
 
 public section
@@ -48,11 +49,6 @@ open Relation
 namespace Multiset
 
 variable {α : Type*} {r s : α → α → Prop} {M N : Multiset α}
-
-/-- An element accessible for `r` is not related to itself. -/
-theorem _root_.Acc.not_rel_self {a : α} (h : Acc r a) : ¬ r a a := by
-  induction h with
-  | intro a _ ih => exact fun hr ↦ ih a hr hr
 
 /-- The Dershowitz–Manna extension of a relation `r` on `α` to multisets over `α`: `M` lies below
 `N` when `M = X + Y` and `N = X + Z` for multisets `X`, `Y`, `Z` with `Z ≠ 0` and every member of
