@@ -220,7 +220,7 @@ variable {push : V →ₗ[K] W} {transfer : W →ₗ[K] V} {w : W}
 
 /-- The pushforward of the displacement has only one direction. Each local
 degree cancels its reciprocal in the multiplicity, leaving an unweighted sum. -/
-theorem push_multitwist_sub_one (hd : ∀ i, d i ≠ 0) (hp : ∀ i, push (u i) = d i • w)
+theorem map_multitwist_sub_one_apply (hd : ∀ i, d i ≠ 0) (hp : ∀ i, push (u i) = d i • w)
     (ht : transfer w = ∑ i, u i) (n : K) (x : V) :
     push (((hB.multitwist u hu (fun i ↦ n / d i)).val.toLinearMap - 1 :
       Module.End K V) x) = (n * B x (transfer w)) • w := by
@@ -231,7 +231,7 @@ theorem push_multitwist_sub_one (hd : ∀ i, d i ≠ 0) (hp : ∀ i, push (u i) 
   rw [map_smul, hp, smul_smul, mul_right_comm, div_mul_cancel₀ _ (hd i)]
 
 /-- The multitwist displacement commutes with the transfer of the pushforward. -/
-theorem multitwist_sub_one_comp_transfer_push
+theorem multitwist_sub_one_comp_comm
     (hd : ∀ i, d i ≠ 0) (hp : ∀ i, push (u i) = d i • w)
     (ht : transfer w = ∑ i, u i)
     (ha : B.IsSelfAdjoint (transfer ∘ₗ push))
@@ -241,7 +241,7 @@ theorem multitwist_sub_one_comp_transfer_push
         ((hB.multitwist u hu (fun i ↦ n / d i)).val.toLinearMap - 1 : Module.End K V) := by
   ext x
   simp only [LinearMap.comp_apply]
-  rw [hB.push_multitwist_sub_one u hu hd hp ht]
+  rw [hB.map_multitwist_sub_one_apply u hu hd hp ht]
   simp only [hB.multitwist_sub_one_apply, map_smul]
   have he (i : ι) : B (transfer (push x)) (u i) = d i * B x (transfer w) := by
     have h := ha x (u i)
@@ -265,7 +265,7 @@ theorem map_ker_multitwist_sub_one (hli : LinearIndependent K (B ∘ u))
       ((hB.multitwist u hu (fun i ↦ n / d i)).val.toLinearMap - 1 : Module.End K V) =
         Submodule.span K (Set.range u) ⊓ LinearMap.ker push := by
   rw [LinearMap.map_ker_eq_range_inf_ker_of_transfer _ hq hdeg
-    (LinearMap.congr_fun (hB.multitwist_sub_one_comp_transfer_push u hu hd hp ht ha n)),
+    (LinearMap.congr_fun (hB.multitwist_sub_one_comp_comm u hu hd hp ht ha n)),
     hB.range_multitwist_sub_one u hu hli (fun i ↦ div_ne_zero hn (hd i))]
 
 /-- The rank of the displacement of an integral power on the kernel of pushforward.

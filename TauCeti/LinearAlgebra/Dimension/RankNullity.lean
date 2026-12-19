@@ -22,8 +22,8 @@ generated.
 ## Main results
 
 * `LinearMap.finrank_map_add_finrank_inf_ker`: `dim f(p) + dim (p ⊓ ker f) = dim p`.
-* `LinearMap.finrank_span_inf_ker`: the span of a finite independent family mapping onto a
-  nonzero line loses one dimension on intersecting the kernel.
+* `LinearMap.finrank_span_inf_ker_of_map_eq_span_singleton`: the span of a finite independent
+  family mapping onto a nonzero line loses one dimension on intersecting the kernel.
 * `LinearMap.finrank_inf_ker_add_one_of_apply_ne_zero`: a linear form that does not vanish on `p`
   cuts it by one dimension, `dim (p ⊓ ker φ) + 1 = dim p`.
 * `LinearMap.ker_eq_span_singleton_of_finrank_eq_add_one`: a surjective linear map whose domain
@@ -50,8 +50,8 @@ theorem finrank_map_add_finrank_inf_ker {K : Type*} {M : Type v} {N : Type*} [Ri
 
 /-- An independent family whose span maps onto a line loses one dimension on
 intersecting its span with the kernel. Neither ambient space need be finite-dimensional. -/
-theorem finrank_span_inf_ker {K V W ι : Type*} [DivisionRing K] [AddCommGroup V] [Module K V]
-    [AddCommGroup W] [Module K W] [Fintype ι] (f : V →ₗ[K] W) {u : ι → V}
+theorem finrank_span_inf_ker_of_map_eq_span_singleton {K V W ι : Type*} [DivisionRing K]
+    [AddCommGroup V] [Module K V] [AddCommGroup W] [Module K W] [Fintype ι] (f : V →ₗ[K] W) {u : ι → V}
     (hli : LinearIndependent K u) {w : W} (hw : w ≠ 0)
     (hmap : (Submodule.span K (Set.range u)).map f = K ∙ w) :
     Module.finrank K ↥(Submodule.span K (Set.range u) ⊓ ker f) = Fintype.card ι - 1 := by
