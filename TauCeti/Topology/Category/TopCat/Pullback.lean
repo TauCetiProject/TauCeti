@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.Category.TopCat.Limits.Pullbacks
+public import Mathlib.CategoryTheory.Functor.OfSequence
 public import Mathlib.CategoryTheory.Limits.Shapes.Pullback.IsPullback.Defs
+public import Mathlib.Topology.Connected.PathConnected
 public import Mathlib.Topology.Homotopy.TopCat.Basic
 public import Mathlib.Topology.Path
 public import TauCeti.Topology.Category.TopCat.Fiber
@@ -39,7 +41,11 @@ the parameter space and of the base it is `TopCat.pullbackMapOfCompEq`
 The maps of a diagram of spaces `F` are maps over the apex of any cocone `c` over it. So for a map
 `p : E ⟶ c.pt` the base changes `F j ×_{c.pt} E` of `p` along the legs form a diagram
 (`CategoryTheory.Limits.Cocone.pullbackFunctor`), and their projections to `E` form a cocone with
-apex `E` (`CategoryTheory.Limits.Cocone.pullback`), the base change of `c` along `p`.
+apex `E` (`CategoryTheory.Limits.Cocone.pullback`), the base change of `c` along `p`. For a
+sequence `F` with points `bₙ` of the stages compatible with its maps, these maps restrict to the
+parts of the base changes over the path components of the `bₙ`
+(`CategoryTheory.Limits.Cocone.pathComponentPullbackFunctor`), whose projections to `E` again form
+a cocone (`CategoryTheory.Limits.Cocone.pathComponentPullbackCocone`).
 -/
 
 public section
@@ -410,6 +416,111 @@ def pullback : Cocone (c.pullbackFunctor p) where
 
 @[simp]
 lemma pullback_ι_app (j : J) : (c.pullback p).ι.app j = TopCat.pullbackSnd (c.ι.app j) p :=
+  (rfl)
+
+end CategoryTheory.Limits.Cocone
+
+namespace CategoryTheory.Limits.Cocone
+
+universe u
+
+variable {F : ℕ ⥤ TopCat.{u}} (d : Cocone F) {E : TopCat.{u}} (p : E ⟶ d.pt) {b : ∀ k, F.obj k}
+  (hb : ∀ k, F.map (homOfLE (k.le_add_right 1)) (b k) = b (k + 1))
+
+include hb in
+/-- The maps of the base changes `Fₖ ×_X E` send the part over the path component of `bₖ` to the
+part over the path component of `bₖ₊₁`. -/
+lemma mapsTo_pullbackFunctor_map_preimage_pathComponent (k : ℕ) :
+    Set.MapsTo ((d.pullbackFunctor p).map (homOfLE (k.le_add_right 1)))
+      ((TopCat.pullbackFst (d.ι.app k) p).hom ⁻¹' pathComponent (b k))
+      ((TopCat.pullbackFst (d.ι.app (k + 1)) p).hom ⁻¹' pathComponent (b (k + 1))) := by
+  intro z hz
+  have key : (TopCat.pullbackFst (d.ι.app (k + 1)) p).hom
+      ((d.pullbackFunctor p).map (homOfLE (k.le_add_right 1)) z) =
+        F.map (homOfLE (k.le_add_right 1)) ((TopCat.pullbackFst (d.ι.app k) p).hom z) :=
+    congrArg _root_.Prod.fst (coe_pullbackFunctor_map_apply d p _ z)
+  refine Set.mem_preimage.2 ?_
+  rw [key, mem_pathComponent_iff, ← hb k]
+  exact (mem_pathComponent_iff.1 hz).map (F.map (homOfLE (k.le_add_right 1))).hom.continuous
+
+/-- **The parts of the base changes over the path components of the base points.** For a cocone
+`d` over a sequence `F` of spaces with apex `X`, base points `bₖ ∈ Fₖ` compatible with the maps of
+the sequence and a map `p : E ⟶ X`, the part of the base change `Fₖ ×_X E` of `p` along the leg
+`dₖ` lying over the path component of `bₖ`. The maps of the base changes
+(`CategoryTheory.Limits.Cocone.pullbackFunctor`) restrict to these parts. -/
+@[expose] def pathComponentPullbackFunctor : ℕ ⥤ TopCat.{u} :=
+  Functor.ofSequence (X := fun k ↦
+      TopCat.of ((TopCat.pullbackFst (d.ι.app k) p).hom ⁻¹' pathComponent (b k)))
+    fun k ↦ TopCat.ofHom
+      ⟨(mapsTo_pullbackFunctor_map_preimage_pathComponent d p hb k).restrict _ _ _,
+        ((d.pullbackFunctor p).map _).hom.continuous.restrict
+          (mapsTo_pullbackFunctor_map_preimage_pathComponent d p hb k)⟩
+
+/-- The objects of `CategoryTheory.Limits.Cocone.pathComponentPullbackFunctor` are the parts of the
+base changes over the path components of the base points. -/
+@[simp]
+lemma pathComponentPullbackFunctor_obj (k : ℕ) :
+    (d.pathComponentPullbackFunctor p hb).obj k =
+      TopCat.of ((TopCat.pullbackFst (d.ι.app k) p).hom ⁻¹' pathComponent (b k)) :=
+  (rfl)
+
+/-- The successor maps of `CategoryTheory.Limits.Cocone.pathComponentPullbackFunctor` are the
+restrictions of the maps of the base changes. -/
+lemma coe_pathComponentPullbackFunctor_map_homOfLE_succ_apply (k : ℕ)
+    (z : (d.pathComponentPullbackFunctor p hb).obj k) :
+    ((d.pathComponentPullbackFunctor p hb).map (homOfLE (k.le_add_right 1)) z).val =
+      (d.pullbackFunctor p).map (homOfLE (k.le_add_right 1)) z.val := by
+  unfold pathComponentPullbackFunctor
+  rw [Functor.ofSequence_map_homOfLE_succ]
+  exact Set.MapsTo.val_restrict_apply (mapsTo_pullbackFunctor_map_preimage_pathComponent d p hb k) z
+
+/-- The successor maps of `CategoryTheory.Limits.Cocone.pathComponentPullbackFunctor` act on the
+points of the stages by the maps of the sequence. -/
+lemma pathComponentPullbackFunctor_map_homOfLE_succ_apply_fst (k : ℕ)
+    (z : (d.pathComponentPullbackFunctor p hb).obj k) :
+    ((d.pathComponentPullbackFunctor p hb).map (homOfLE (k.le_add_right 1)) z).val.val.fst =
+      F.map (homOfLE (k.le_add_right 1)) z.val.val.fst := by
+  rw [coe_pathComponentPullbackFunctor_map_homOfLE_succ_apply, coe_pullbackFunctor_map_apply]
+
+/-- The successor maps of `CategoryTheory.Limits.Cocone.pathComponentPullbackFunctor` fix the
+points of the total space. -/
+lemma pathComponentPullbackFunctor_map_homOfLE_succ_apply_snd (k : ℕ)
+    (z : (d.pathComponentPullbackFunctor p hb).obj k) :
+    ((d.pathComponentPullbackFunctor p hb).map (homOfLE (k.le_add_right 1)) z).val.val.snd =
+      z.val.val.snd := by
+  rw [coe_pathComponentPullbackFunctor_map_homOfLE_succ_apply, coe_pullbackFunctor_map_apply]
+
+/-- **The restriction of `p` to the parts over the path components of the base points.** The
+projections `(y, e) ↦ e` of the parts of the base changes `Fₖ ×_X E` over the path components of
+the base points form a cocone with apex `E` over
+`CategoryTheory.Limits.Cocone.pathComponentPullbackFunctor`. Its legs are read off by
+`CategoryTheory.Limits.Cocone.pathComponentPullbackCocone_ι_app`. -/
+@[expose] def pathComponentPullbackCocone : Cocone (d.pathComponentPullbackFunctor p hb) where
+  pt := E
+  ι := NatTrans.ofSequence (fun k ↦ TopCat.ofHom ⟨fun z ↦ z.val.val.snd, by fun_prop⟩) fun k ↦ by
+    ext z
+    exact pathComponentPullbackFunctor_map_homOfLE_succ_apply_snd d p hb k z
+
+/-- The apex of `CategoryTheory.Limits.Cocone.pathComponentPullbackCocone` is the total space
+`E`. -/
+@[simp]
+lemma pathComponentPullbackCocone_pt : (d.pathComponentPullbackCocone p hb).pt = E :=
+  (rfl)
+
+/-- The legs of `CategoryTheory.Limits.Cocone.pathComponentPullbackCocone` are the projections
+`(y, e) ↦ e` to `E`. -/
+lemma pathComponentPullbackCocone_ι_app (k : ℕ) :
+    (d.pathComponentPullbackCocone p hb).ι.app k =
+      TopCat.ofHom ⟨fun z : (d.pathComponentPullbackFunctor p hb).obj k ↦ z.val.val.snd,
+        by fun_prop⟩ :=
+  (rfl)
+
+/-- The legs of `CategoryTheory.Limits.Cocone.pathComponentPullbackCocone` send a point to its
+component in `E`. Not `@[simp]`: the type of the leg's codomain is rewritten by
+`CategoryTheory.Functor.const_obj_obj` first. -/
+lemma pathComponentPullbackCocone_ι_app_apply (k : ℕ)
+    (z : (d.pathComponentPullbackFunctor p hb).obj k) :
+    (d.pathComponentPullbackCocone p hb).ι.app k z = z.val.val.snd :=
   (rfl)
 
 end CategoryTheory.Limits.Cocone

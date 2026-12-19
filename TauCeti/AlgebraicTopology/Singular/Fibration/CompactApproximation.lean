@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.CategoryTheory.Functor.OfSequence
 public import TauCeti.AlgebraicTopology.Singular.DirectedUnion
 public import TauCeti.AlgebraicTopology.Singular.Homotopy.WeakHomotopyEquivalence
 public import TauCeti.Topology.Category.TopCat.ClosedEmbedding
@@ -56,6 +57,18 @@ Morse homology of `𝓛M` with coefficients in the chains on the fibre of `p` is
 over the finite-dimensional approximations, and the fibration theorem on each approximation
 identifies its term with the homology of the restriction of `p` to that stage.
 
+**Path components of the stages.** A model of the homology of a stage with local coefficients at a
+base point `bₙ`, such as a Brown model, sees only the path component of `bₙ`, and the stages
+approximating the contractible free loops need not be path connected. So the same holds with each
+restriction `Fₙ ×_X E` replaced by its part over the path component of `bₙ`
+(`CategoryTheory.Limits.Cocone.pathComponentPullbackFunctor`), for base points compatible with
+the maps of the sequence, as soon as `X` is path connected
+(`TauCeti.isColimitMapCoconeSingularHomologyPathComponentPullbackCocone`). These parts need not
+absorb every compact subset of `E_∞`, but they absorb every compact path-connected one, which
+suffices since the images of singular simplices are path connected
+(`TauCeti.isColimitMapCoconeSingularHomologyOfIsPathConnected`): the colimit is path connected, so
+a path in it from a point of a stage to the base point lies in a later stage.
+
 ## Main results
 
 * `TauCeti.isColimitMapCoconeSingularHomologyPullbackOfIsColimit`: the singular homology of the
@@ -64,6 +77,9 @@ identifies its term with the homology of the restriction of `p` to that stage.
 * `TauCeti.isColimitMapCoconeSingularHomologyPullbackOfIsCoherentCompactApprox`: the same for a
   sequence of closed embeddings of `T1` spaces with a cocone approximating its apex coherently on
   compact sets.
+* `TauCeti.isColimitMapCoconeSingularHomologyPathComponentPullbackCocone`: over a path-connected
+  apex, the same with the parts of the restrictions over the path components of compatible base
+  points.
 
 ## References
 
@@ -159,6 +175,97 @@ def isColimitMapCoconeSingularHomologyPullbackOfIsColimit
             (d.pullback p).ι.app k)))
 
 end Sequential
+
+section PathComponent
+
+variable {F : ℕ ⥤ TopCat.{u}} (d : Cocone F) {E : TopCat.{u}} (p : E ⟶ d.pt) {b : ∀ k, F.obj k}
+  (hb : ∀ k, F.map (homOfLE (k.le_add_right 1)) (b k) = b (k + 1))
+
+variable {c : Cocone F} (hc : IsColimit c)
+
+/-- The parts over the path components of the base points of the base changes along the legs of
+the colimit, as a cocone with apex the base change `colim Fₙ ×_X E` of `p`, with the legs
+`(y, e) ↦ (c.ι.app k y, e)`. -/
+private def pathComponentPullbackDescCocone : Cocone (d.pathComponentPullbackFunctor p hb) where
+  pt := TopCat.of {x : c.pt × E // hc.desc d x.fst = p x.snd}
+  ι := NatTrans.ofSequence (fun k ↦ TopCat.ofHom ⟨fun z ↦ ⟨(c.ι.app k z.val.val.fst, z.val.val.snd),
+      (ConcreteCategory.congr_hom (hc.fac d k) z.val.val.fst).trans z.val.property⟩,
+      by fun_prop⟩) fun k ↦ by
+    ext z
+    refine Subtype.ext (Prod.ext ?_ ?_)
+    · exact (congrArg (c.ι.app (k + 1)) (d.pathComponentPullbackFunctor_map_homOfLE_succ_apply_fst
+        p hb k z)).trans (ConcreteCategory.congr_hom (c.w _) z.val.val.fst)
+    · exact d.pathComponentPullbackFunctor_map_homOfLE_succ_apply_snd p hb k z
+
+private lemma coe_pathComponentPullbackDescCocone_ι_app_apply (k : ℕ)
+    (z : (d.pathComponentPullbackFunctor p hb).obj k) :
+    ((pathComponentPullbackDescCocone d p hb hc).ι.app k z).val =
+      (c.ι.app k z.val.val.fst, z.val.val.snd) :=
+  (rfl)
+
+variable [∀ k, T1Space (F.obj k)] (hι : ∀ k, IsEmbedding (c.ι.app k))
+
+include hι in
+/-- Every compact path-connected subset of the base change `colim Fₙ ×_X E` lies in the part of a
+single stage `Fₖ ×_X E` over the path component of `bₖ`, when the colimit is path connected. -/
+private lemma exists_subset_range_pathComponentPullbackDescCocone_ι_app [PathConnectedSpace c.pt]
+    (K : Set (pathComponentPullbackDescCocone d p hb hc).pt) (hK : IsCompact K)
+    (hK' : IsPathConnected K) :
+    ∃ k, K ⊆ Set.range ((pathComponentPullbackDescCocone d p hb hc).ι.app k) := by
+  have := isCompact_iff_compactSpace.1 hK
+  obtain ⟨x₀, hx₀⟩ := hK'.nonempty
+  -- The projection of `K` to the colimit lifts to a stage `j`.
+  obtain ⟨j, g, hg⟩ := TopCat.exists_lift_of_compactSpace hc hι
+    (⟨fun x : K ↦ x.val.val.fst, by fun_prop⟩ : C(K, c.pt))
+  -- The lift of `x₀` is joined to the base point in a later stage `k`, hence so is all of `K`.
+  obtain ⟨k, hjk, hk⟩ := TopCat.exists_map_mem_pathComponent hc hι hb (g ⟨x₀, hx₀⟩)
+  let g' := (F.map (homOfLE hjk)).hom.comp g
+  have hg' (x : K) : c.ι.app k (g' x) = x.val.val.fst :=
+    (ConcreteCategory.congr_hom (c.w (homOfLE hjk)) (g x)).trans (ContinuousMap.congr_fun hg x)
+  have hmem (x : K) : g' x ∈ pathComponent (b k) :=
+    mem_pathComponent_iff.2 ((mem_pathComponent_iff.1 hk).trans
+      (((hK'.joinedIn x₀ hx₀ x x.property).joined_subtype).map g'.continuous))
+  refine ⟨k, fun x hx ↦ ⟨⟨⟨(g' ⟨x, hx⟩, x.val.snd), ?_⟩, hmem ⟨x, hx⟩⟩, ?_⟩⟩
+  · -- The point `g' x` of `Fₖ` lies over the same point of `X` as the point of `E`.
+    exact (ConcreteCategory.congr_hom (hc.fac d k) (g' ⟨x, hx⟩)).symm.trans
+      ((congrArg (hc.desc d) (hg' ⟨x, hx⟩)).trans x.property)
+  · exact Subtype.ext ((coe_pathComponentPullbackDescCocone_ι_app_apply d p hb hc k _).trans
+      (Prod.ext (hg' ⟨x, hx⟩) rfl))
+
+variable {p} in
+/-- **Singular homology of a fibration from the parts over path components.** Let `F` be a
+sequence of `T1` spaces with a colimit `c` whose maps from the stages are embeddings, `d` a cocone
+over `F` with path-connected apex `X` such that the induced map `colim Fₙ → X` is a weak homotopy
+equivalence, and `bₖ ∈ Fₖ` base points compatible with the maps of the sequence. Then for every
+Serre fibration `p : E ⟶ X`, the singular homology of `E`, with coefficients in a module, is the
+colimit of the singular homologies of the parts of the restrictions `Fₖ ×_X E` of `p` over the path
+components of the base points. The stages need not be path connected. -/
+def isColimitMapCoconeSingularHomologyPathComponentPullbackCocone
+    (hd : (hc.desc d).hom.IsWeakHomotopyEquivalence) [PathConnectedSpace d.pt]
+    (hp : TopCat.serreFibrations p) :
+    IsColimit (((singularHomologyFunctor (ModuleCat.{u} A) n).obj M).mapCocone
+      (d.pathComponentPullbackCocone p hb)) :=
+  have : PathConnectedSpace c.pt := hd.pathConnectedSpace_iff.2 inferInstance
+  -- The projection `colim Fₙ ×_X E → E` is a weak homotopy equivalence, as the base change of a
+  -- weak homotopy equivalence along a Serre fibration.
+  have hq : IsIso (((singularHomologyFunctor (ModuleCat.{u} A) n).obj M).map
+      (TopCat.pullbackSnd (hc.desc d) p)) :=
+    (TopCat.isWeakHomotopyEquivalence_pullbackSnd hp hd).isIso_singularHomologyMap M n
+  -- The legs `(y, e) ↦ (c.ι.app k y, e)` are restrictions of the embeddings `c.ι.app k × id`.
+  have hemb (k : ℕ) : IsEmbedding ((pathComponentPullbackDescCocone d p hb hc).ι.app k) :=
+    IsEmbedding.subtypeVal.of_comp_iff.1 <| by
+      have : Subtype.val ∘ (pathComponentPullbackDescCocone d p hb hc).ι.app k =
+          Prod.map (c.ι.app k) id ∘ Subtype.val ∘ Subtype.val :=
+        funext (coe_pathComponentPullbackDescCocone_ι_app_apply d p hb hc k)
+      exact this ▸ ((hι k).prodMap .id).comp (IsEmbedding.subtypeVal.comp .subtypeVal)
+  IsColimit.ofIsoColimit (isColimitMapCoconeSingularHomologyOfIsPathConnected M n _ hemb
+      (exists_subset_range_pathComponentPullbackDescCocone_ι_app d p hb hc hι))
+    (Cocone.ext (@asIso _ _ _ _ _ hq) fun k ↦
+      (((singularHomologyFunctor (ModuleCat.{u} A) n).obj M).map_comp _ _).symm.trans
+        (congrArg _ (TopCat.hom_ext (ContinuousMap.ext fun z ↦
+          congrArg Prod.snd (coe_pathComponentPullbackDescCocone_ι_app_apply d p hb hc k z)))))
+
+end PathComponent
 
 /-- **Singular homology of a fibration over a coherently approximated space.** Let `F` be a
 sequence of `T1` spaces whose maps are closed embeddings, and `d` a cocone over `F` which
