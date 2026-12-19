@@ -267,6 +267,17 @@ theorem iIndepFun.iIndepSet_preimage {Ω ι : Type*} {β : ι → Type*} [Measur
   exact iIndep_of_iIndep_of_le h.iIndep fun i ↦ MeasurableSpace.generateFrom_singleton_le <|
     MeasurableSpace.measurableSet_comap.2 ⟨s i, hs i, rfl⟩
 
+/-- The first variable of an independent sequence is independent of the sequence of the
+remaining ones. -/
+theorem _root_.ProbabilityTheory.iIndepFun.indepFun_zero_succ {Ω : Type*} {β : ℕ → Type*}
+    [MeasurableSpace Ω] [∀ n, MeasurableSpace (β n)] {P : Measure Ω} {f : ∀ n, Ω → β n}
+    (h : iIndepFun f P) (hf : ∀ n, Measurable (f n)) :
+    IndepFun (f 0) (fun ω n ↦ f (n + 1) ω) P :=
+  (h.indepFun_set {0} (Ici 1) (by simp) hf).comp
+    (by fun_prop : Measurable fun z : (i : ({0} : Set ℕ)) → β i ↦ z ⟨0, rfl⟩)
+    (by fun_prop : Measurable fun z : (i : Ici (1 : ℕ)) → β i ↦
+      fun n ↦ z ⟨n + 1, Nat.le_add_left 1 n⟩)
+
 /-- Two independent functions under a finite measure force the measure to be zero or a
 probability measure, since `μ univ = μ univ * μ univ`. -/
 theorem IndepFun.isZeroOrProbabilityMeasure {Ω γ : Type*} {mΩ : MeasurableSpace Ω}
