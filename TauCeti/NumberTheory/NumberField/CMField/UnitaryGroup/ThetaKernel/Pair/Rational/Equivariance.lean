@@ -6,8 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ThetaKernel.Pair
-public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ThetaKernel.Pair.Rational
+public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ThetaKernel.Pair.Rational.Basic
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Weil.Pair.Laws
+import TauCeti.LinearAlgebra.Matrix.Block
 
 /-!
 # Rational equivariance of the kernel modulo an ideal
@@ -28,19 +29,15 @@ alone, by the real Weil action `ω_∞` of weights `e`, `e′`:
 If the signs of `S` and `T` are all one sign `ε`, then `ω_∞(γ_∞⁻¹, γ′_∞⁻¹) v_P` is `c · v_{P′}`
 with `c = ∏_τ det τ(γ′⁻¹)^{e(τ)} · det τ(γ⁻¹)^{−e′(τ)}`. Here `τ` runs over the components at the
 infinite places read through `Φ` (`TauCeti.fockUnitaryAt`), and `P′` is `P` with the variables
-`x_τ` (an `n′ × n` matrix at each infinite place) replaced by `τ(γ′⁻¹)ᵀ x_τ τ(γ)ᵀ`. This
-gives ThetaLiftChainsAndTheSeesawIdentity §1.7 (a)
-(`TauCeti.WeilData.modKernel_ofFinite_finitePart_mul_of_mem_rationalPoints_of_forall_eq`):
-as `det τ(γ′⁻¹)^{e(τ)} = (det τ(γ′))^{−e(τ)}` and `det τ(γ⁻¹)^{−e′(τ)} = (det τ(γ))^{e′(τ)}`, the
-scalar of the theorem is the roadmap's `∏_τ τ(det γ′)^{−e(τ)} τ(det γ)^{e′(τ)}` once
-`det τ(γ)` is read as `τ(det γ)`. For a general frame `τ(γ)` is the component of the adelic point
-`γ`, that is, the rational element conjugated by the frame; identifying `det τ(γ)` with
-`Φ_w(det γ)` for a rational point is left to the consumer.
+`x_τ` (an `n′ × n` matrix at each infinite place) replaced by `τ(γ′⁻¹)ᵀ x_τ τ(γ)ᵀ`
+(`TauCeti.WeilData.modKernel_ofFinite_finitePart_mul_of_mem_rationalPoints_of_forall_eq`). As
+`det τ(γ′⁻¹)^{e(τ)} = (det τ(γ′))^{−e(τ)}` and `det τ(γ⁻¹)^{−e′(τ)} = (det τ(γ))^{e′(τ)}`, the
+scalar is `∏_τ (det τ(γ′))^{−e(τ)} (det τ(γ))^{e′(τ)}`. For a general frame `τ(γ)` is the
+component of the adelic point `γ`, that is, the rational element conjugated by the frame;
+identifying `det τ(γ)` with `Φ_w(det γ)` for a rational point is not proved here.
 
 ## Main results
 
-* `TauCeti.adelicUnitaryGroup.ofFinite_finitePart_mul`: `(1, g_f k) = g (1, k) (g_∞⁻¹, 1)`.
-* `TauCeti.det_toSquareBlock_of_forall_eq`: the blocks of a matrix for one sign.
 * `TauCeti.WeilData.pairWeilRep_ofInfinite_modDatum`: real points act on the datum modulo `𝔪`
   through its Fock vector.
 * `TauCeti.WeilData.modKernel_ofFinite_finitePart_mul_of_mem_rationalPoints`: the law above.
@@ -67,33 +64,6 @@ open TauCeti.GlobalNumberFields TauCeti.GlobalNumberFields.HeckeCharacter
 namespace TauCeti
 
 open ReproducingModel adelicUnitaryGroup
-
-section Points
-
-variable {E : Type*} [Field E] [NumberField E] [IsCMField E] {n : Type*} [Fintype n]
-  [DecidableEq n] {s : n → ℤˣ}
-
-/-- Moving the finite part of `(1, k)` by `g_f` factors through `g` and the inverse of its
-archimedean part: `(1, g_f k) = g (1, k) (g_∞⁻¹, 1)`. -/
-theorem adelicUnitaryGroup.ofFinite_finitePart_mul (g : adelicUnitaryGroup E s)
-    (k : finiteAdelicUnitaryGroup E n) :
-    ofFinite E s (adelicUnitaryGroup.finitePart E s g * k) =
-      g * ofFinite E s k * ofInfinite E s (infinitePart E s g)⁻¹ :=
-  Subtype.ext <| Prod.ext (by simp) (by simp)
-
-/-- If all the signs are `ε`, the block of `M` for the sign `σ` has determinant `det M` if
-`σ = ε`, and is empty otherwise. -/
-theorem det_toSquareBlock_of_forall_eq {R : Type*} [CommRing R] (M : Matrix n n R) {ε : ℤˣ}
-    (hs : ∀ i, s i = ε) (σ : ℤˣ) :
-    (M.toSquareBlock s σ).det = if σ = ε then M.det else 1 := by
-  split_ifs with h
-  · subst h
-    rw [← det_reindex_self (Equiv.subtypeUnivEquiv hs)]
-    exact congrArg det (ext fun i j ↦ by simp [toSquareBlock_def])
-  · have : IsEmpty {i // s i = σ} := ⟨fun i ↦ h (i.property.symm.trans (hs i))⟩
-    exact det_isEmpty
-
-end Points
 
 namespace WeilData
 
@@ -149,8 +119,8 @@ theorem modKernel_ofFinite_finitePart_mul_of_mem_rationalPoints
     W.apply_pairWeilRep_mul_of_mem_rationalPoints hθ hγ hγ',
     ← Prod.mk_mul_mk, map_mul, mul_apply_eq_comp, W.pairWeilRep_ofInfinite_modDatum h𝔪 ha hb]
 
-/-- **Rational equivariance of definite kernels modulo `𝔪`** (ThetaLiftChainsAndTheSeesawIdentity
-§1.7 (a)): if moreover all the signs of `S` and `T` are one sign `ε`, then
+/-- **Rational equivariance of definite kernels modulo `𝔪`**: if moreover all the signs of `S`
+and `T` are one sign `ε`, then
 `θ^{a,b}[Ψ, P]((1, γ_f k), (1, γ′_f k′)) = c · θ^{a,b}[Ψ, P′]((1, k), (1, k′))` with
 `c = ∏_τ det τ(γ′⁻¹)^{e(τ)} · det τ(γ⁻¹)^{−e′(τ)}`, where `τ` reads the components through `Φ`
 and `P′` is `P` with `x_τ` replaced by `τ(γ′⁻¹)ᵀ x_τ τ(γ)ᵀ`. -/
