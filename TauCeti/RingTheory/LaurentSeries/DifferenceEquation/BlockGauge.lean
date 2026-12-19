@@ -8,7 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Matrix.Bilinear
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.Triangular
 public import TauCeti.RingTheory.LaurentSeries.DifferenceEquation.Formal
-import Mathlib.Data.Fintype.Order
+public import TauCeti.RingTheory.LaurentSeries.Matrix
 import TauCeti.LinearAlgebra.Matrix.DegreeComponent.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Equivalence
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Block.Basic
@@ -548,36 +548,47 @@ private theorem blockUnitriangular_conj_levi {μ : ι → ℤ} {D : GL ι K}
   simpa only [← map_inv, Matrix.GeneralLinearGroup.val_map_apply, RingHom.mapMatrix_apply]
     using blockUnitriangular_conj hd hF
 
-omit [Fintype ι] [DecidableEq ι] in
-/-- Mapping a constant matrix into Laurent series is entrywise constant inclusion. -/
-theorem map_algebraMap_eq_map_C (M : Matrix ι ι K) :
-    M.map (algebraMap K K⸨X⸩) = M.map HahnSeries.C :=
-  Matrix.ext fun i j ↦ _root_.LaurentSeries.algebraMap_apply K (M i j)
+/-- Conjugation by a constant Levi element preserves block triangularity over Laurent series. -/
+theorem blockTriangular_conj_of_mem_leviSubgroup {μ : ι → ℤ} {D : GL ι K}
+    (hD : D ∈ leviSubgroup μ K) {A : Matrix ι ι K⸨X⸩} (hA : A.BlockTriangular μ) :
+    (D.val.map (algebraMap K K⸨X⸩) * A * D⁻¹.val.map (algebraMap K K⸨X⸩)).BlockTriangular μ :=
+  (((blockTriangular_of_mem_leviSubgroup hD).map _).mul hA).mul
+    ((blockTriangular_of_mem_leviSubgroup ((leviSubgroup μ K).inv_mem hD)).map _)
 
-omit [Fintype ι] [DecidableEq ι] in
-/-- Rescaling fixes constant matrices. -/
-@[simp↓] theorem map_rescale_map_algebraMap (q : Kˣ) (M : Matrix ι ι K) :
-    (M.map (algebraMap K K⸨X⸩)).map (rescale q) = M.map (algebraMap K K⸨X⸩) :=
-  Matrix.ext fun i j ↦ by
-    -- The Hahn series scalar action differs definitionally from the algebra action.
-    simp only [Matrix.map_apply, _root_.LaurentSeries.algebraMap_apply, HahnSeries.C_apply,
-      rescale_single, zpow_zero, Units.val_one, one_mul]
+/-- Conjugation by a Levi element transports the prescribed graded diagonal blocks. -/
+theorem conj_apply_of_mem_leviSubgroup {μ : ι → ℤ} {C : Matrix ι ι K} {D : GL ι K}
+    (hD : D ∈ leviSubgroup μ K) {A : Matrix ι ι K⸨X⸩}
+    (hA : ∀ i j, μ i = μ j → A i j = scaleRowsBySlope μ C i j)
+    (i j : ι) (h : μ i = μ j) :
+    (D.val.map (algebraMap K K⸨X⸩) * A * D⁻¹.val.map (algebraMap K K⸨X⸩)) i j =
+      scaleRowsBySlope μ (D.val * C * D⁻¹.val) i j := by
+  rw [map_algebraMap_eq_map_C, map_algebraMap_eq_map_C,
+    ← conj_scaleRowsBySlope_of_mem_leviSubgroup C hD]
+  have hoff {E : GL ι K} (hE : E ∈ leviSubgroup μ K) (a b : ι) (hab : μ a ≠ μ b) :
+      E.val.map (HahnSeries.C (Γ := ℤ)) a b = 0 := by
+    rw [Matrix.map_apply, (mem_leviSubgroup μ).mp hE a b hab, map_zero]
+  have step (M : Matrix ι ι K⸨X⸩) := Matrix.toSquareBlock_mul_mul_of_blockDiagonal
+    (μ i) _ M _ (hoff hD) (hoff ((leviSubgroup μ K).inv_mem hD))
+  have he := step A
+  rw [toSquareBlock_eq_smul_of_apply_eq _ hA, ← toSquareBlock_scaleRowsBySlope,
+    ← step (scaleRowsBySlope μ C)] at he
+  exact congrFun (congrFun he ⟨i, rfl⟩) ⟨j, h.symm⟩
 
 /-- Conjugating a system by a constant Levi element `D ∈ leviSubgroup μ K` conjugates its
 `formalGauge` by `D`. -/
 theorem formalGauge_conj_of_mem_leviSubgroup (q : Kˣ) {μ : ι → ℤ} {C D : GL ι K}
     (hC : C.val.BlockTriangular μ) (hD : D ∈ leviSubgroup μ K) {A : Matrix ι ι K⸨X⸩}
     (hA_tri : A.BlockTriangular μ)
-    (hA_diag : ∀ i j, μ i = μ j → A i j = scaleRowsBySlope μ C.val i j)
-    (hC' : (D * C * D⁻¹).val.BlockTriangular μ)
-    (hA'_tri : (D.val.map (algebraMap K K⸨X⸩) * A *
-      D⁻¹.val.map (algebraMap K K⸨X⸩)).BlockTriangular μ)
-    (hA'_diag : ∀ i j, μ i = μ j →
-      (D.val.map (algebraMap K K⸨X⸩) * A * D⁻¹.val.map (algebraMap K K⸨X⸩)) i j =
-        scaleRowsBySlope μ (D * C * D⁻¹).val i j) :
+    (hA_diag : ∀ i j, μ i = μ j → A i j = scaleRowsBySlope μ C.val i j) :
+    let hC' : (D * C * D⁻¹).val.BlockTriangular μ :=
+      ((blockTriangular_of_mem_leviSubgroup hD).mul hC).mul
+        (blockTriangular_of_mem_leviSubgroup ((leviSubgroup μ K).inv_mem hD))
+    let hA'_tri := blockTriangular_conj_of_mem_leviSubgroup hD hA_tri
+    let hA'_diag := conj_apply_of_mem_leviSubgroup hD hA_diag
     formalGauge q hC' hA'_tri hA'_diag =
       D.val.map (algebraMap K K⸨X⸩) * formalGauge q hC hA_tri hA_diag *
         D⁻¹.val.map (algebraMap K K⸨X⸩) := by
+  intro hC' hA'_tri hA'_diag
   let D' : Matrix ι ι K⸨X⸩ := D.val.map (algebraMap K K⸨X⸩)
   let Di' : Matrix ι ι K⸨X⸩ := D⁻¹.val.map (algebraMap K K⸨X⸩)
   let F := formalGauge q hC hA_tri hA_diag

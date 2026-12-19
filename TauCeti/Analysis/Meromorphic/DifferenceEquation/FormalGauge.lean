@@ -148,10 +148,10 @@ private theorem target_triangular_and_diagonal_of_gauge (q : 𝕜ˣ) {μ : ι �
     hGmap.blockTriangular.toSquareBlock_mul hA, hGmap.toSquareBlock_eq_one,
     hG.inv.toSquareBlock_eq_one, Matrix.one_mul, Matrix.mul_one]
 
-/-- From a block upper triangular source with the graded diagonal blocks of a Levi element,
+/-- From a block upper triangular source with the graded diagonal blocks of a triangular unit,
 there is at most one block upper unitriangular gauge to a fixed target for any unit dilation. -/
 theorem eq_of_blockUnitriangular_of_map_rescale_mul_eq (q : 𝕜ˣ) {μ : ι → ℤ} {C : GL ι 𝕜}
-    (hC : C ∈ leviSubgroup μ 𝕜) {A₁ A₂ G₁ G₂ : Matrix ι ι K} (hA₁_tri : A₁.BlockTriangular μ)
+    (hC : C.val.BlockTriangular μ) {A₁ A₂ G₁ G₂ : Matrix ι ι K} (hA₁_tri : A₁.BlockTriangular μ)
     (hA₁_diag : ∀ i j, μ i = μ j → A₁ i j = scaleRowsBySlope μ C.val i j)
     (hG₁ : G₁.BlockUnitriangular μ) (heq₁ : G₁.map (rescale q) * A₁ = A₂ * G₁)
     (hG₂ : G₂.BlockUnitriangular μ) (heq₂ : G₂.map (rescale q) * A₁ = A₂ * G₂) :
@@ -159,10 +159,9 @@ theorem eq_of_blockUnitriangular_of_map_rescale_mul_eq (q : 𝕜ˣ) {μ : ι →
   obtain ⟨hA₂_tri, hblocks⟩ := target_triangular_and_diagonal_of_gauge q hA₁_tri hG₁ heq₁
   have hA₂_diag (i j : ι) (h : μ i = μ j) : A₂ i j = scaleRowsBySlope μ C.val i j :=
     (congrFun (congrFun (hblocks (μ i)) ⟨i, rfl⟩) ⟨j, h.symm⟩).trans (hA₁_diag i j h)
-  have ht := blockTriangular_of_mem_leviSubgroup hC
-  have he := (map_laurentSeries_eq_formalGauge_mul_inv q ht hA₁_tri hA₁_diag hA₂_tri
+  have he := (map_laurentSeries_eq_formalGauge_mul_inv q hC hA₁_tri hA₁_diag hA₂_tri
     hA₂_diag hG₁ heq₁).trans
-    (map_laurentSeries_eq_formalGauge_mul_inv q ht hA₁_tri hA₁_diag hA₂_tri hA₂_diag hG₂ heq₂).symm
+    (map_laurentSeries_eq_formalGauge_mul_inv q hC hA₁_tri hA₁_diag hA₂_tri hA₂_diag hG₂ heq₂).symm
   exact Matrix.ext fun i j ↦ laurentSeries_injective (a := 0) (congrFun (congrFun he i) j)
 
 /-- The formal trivialization of the Birkhoff–Guenther normal form of `A` factors as the
