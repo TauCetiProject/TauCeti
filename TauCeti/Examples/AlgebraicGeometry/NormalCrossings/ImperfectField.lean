@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.AlgebraicGeometry.AlgebraicSpace.EtaleEquivRel.Examples
 public import Mathlib.FieldTheory.Finite.Basic
 public import Mathlib.FieldTheory.RatFunc.Degree
 public import Mathlib.RingTheory.AdjoinRoot
@@ -42,10 +43,7 @@ namespace TauCeti.Examples.NormalCrossings
 universe u
 variable {k : Type u} [Field k]
 
-/-- The structure morphism `𝔸¹_k = Spec k[X] ⟶ Spec k`. -/
-noncomputable abbrev affineLineToSpec (k : Type u) [Field k] :
-    Spec (.of (Polynomial k)) ⟶ Spec (.of k) :=
-  Spec.map (CommRingCat.ofHom (Polynomial.C : k →+* Polynomial k))
+open TauCeti.AlgebraicGeometry.Spaces (affineLineToSpec)
 
 /-- The closed subscheme `V(X^p - a) ⊂ 𝔸¹_k`. -/
 noncomputable abbrev powSubCDivisor (p : ℕ) (a : k) : (Spec (.of (Polynomial k))).IdealSheafData :=
