@@ -79,7 +79,7 @@ theorem isIntegral_subscheme_weightedEvalImageIdeal :
 include hU hs in
 /-- The homogeneous quotient over the ground field has the analytic image
 closure as its scheme-theoretic inverse image. -/
-theorem comap_ker_projι_homogeneousRelations [PerfectField K] :
+theorem comap_projectiveCoeffMap_ker_projι_homogeneousRelations [PerfectField K] :
     (homogeneousRelations K B).projι.ker.comap (projectiveCoeffMap σ K F) =
       weightedEvalImageIdeal B hn := by
   rw [HomogeneousIdeal.ker_projι, comap_projectiveCoeffMap_projectiveVanishingIdeal,
@@ -123,7 +123,8 @@ theorem isPullback_weightedEvalImageMap [PerfectField K] :
       ((homogeneousRelations K B).projι.ker.subschemeι ≫
         Proj.toSpecCoeff (homogeneousSubmodule σ K))
       (Spec.map (CommRingCat.ofHom (algebraMap K F))) :=
-  isPullback_subschemeMap_of_eq (comap_ker_projι_homogeneousRelations hU B hs hn).symm
+  isPullback_subschemeMap_of_eq
+    (comap_projectiveCoeffMap_ker_projι_homogeneousRelations hU B hs hn).symm
     (isPullback_projectiveCoeffMap σ K F)
 
 end TauCeti.Huber
