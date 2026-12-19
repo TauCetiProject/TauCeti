@@ -62,16 +62,16 @@ example : (disjunction [φ.inst ![Term.var 0], φ.inst ![f.apply₁ (Term.var 0)
     (disjunction [φ.inst ![Term.var 0], φ.inst ![f.apply₁ (Term.var 0)] ]).IsValid ∧
     φ.exs.IsValid ∧
     ∀ l : List (Fin 1 → L.Term ℕ), l.length ≤ 1 → ¬(disjunction (l.map φ.inst)).IsValid := by
-  -- The instance of `P(x) → P(f(x))` at a term `t` is `P(t) → P(f(t))`.
-  have inst_eq (t : L.Term ℕ) :
-      φ.inst ![t] = (P.formula₁ t).imp (P.formula₁ (f.apply₁ t)) := by
+  -- The instance of `P(x) → P(f(x))` at a tuple `ts` is `P(t) → P(f(t))`, where `t = ts 0`.
+  have inst_eq (ts : Fin 1 → L.Term ℕ) :
+      φ.inst ts = (P.formula₁ (ts 0)).imp (P.formula₁ (f.apply₁ (ts 0))) := by
     subst hφ
     simp [Relations.boundedFormula₁, Relations.formula₁, Functions.apply₁, Term.subst,
       Matrix.vec_single_eq_const]
   have h : (disjunction [φ.inst ![Term.var 0], φ.inst ![f.apply₁ (Term.var 0)] ]).IsTautology :=
     isTautology_iff.2 fun τ => by
       simp only [propRealize_disjunction, List.mem_cons, List.not_mem_nil, or_false,
-        exists_eq_or_imp, exists_eq_left, inst_eq, propRealize_imp]
+        exists_eq_or_imp, exists_eq_left, inst_eq, Matrix.cons_val_zero, propRealize_imp]
       tauto
   have hqf : φ.IsQF := hφ ▸ (IsAtomic.rel _ _).isQF.imp (IsAtomic.rel _ _).isQF
   have he : φ.IsEqualityFree := hφ ▸ (isEqualityFree_boundedFormula _ _).imp
@@ -92,8 +92,7 @@ example : (disjunction [φ.inst ![Term.var 0], φ.inst ![f.apply₁ (Term.var 0)
     have := isValid_iff.1 hval (ULift.{v} (L.Term ℕ)) fun n => ULift.up (Term.var n)
     obtain ⟨_, hψ, hψv⟩ := Formula.realize_disjunction.1 this
     obtain ⟨us, hus, rfl⟩ := List.mem_map.1 hψ
-    rw [List.mem_singleton.1 hus, show ts = ![ts 0] from funext fun i => by
-      rw [Subsingleton.elim i 0]; rfl, inst_eq] at hψv
+    rw [List.mem_singleton.1 hus, inst_eq] at hψv
     simp only [Formula.realize_imp, Formula.realize_rel₁, Term.realize_freeStructure,
       Term.relMap_freeStructure] at hψv
     exact hne (by simpa using hψv (fun i => by simp))
