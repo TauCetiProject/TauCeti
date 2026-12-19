@@ -358,6 +358,8 @@ theorem opEquiv_edgeMk_map_opIso_hom_ofEq {X Y : C} (f : dgCycles R X Y) :
         (opIso_hom_app_dgNerveEquiv_symm R X) =
       edgeMk R Cᵒᵖ (opDGCycle f) := by
   apply SSet.Edge.ext
+  -- `SSet.Edge.ofEq_edge` and `SSet.Edge.map_edge` make no progress on this goal (checked with
+  -- `simp only`), so the projections of `ofEq` and `map` are unfolded definitionally here.
   change (opIso R C).hom.app _ (SSet.Edge.opEquiv (edgeMk R C f)).edge =
     (edgeMk R Cᵒᵖ (opDGCycle f)).edge
   rw [SSet.Edge.opEquiv_edge, opIso_hom_app,
