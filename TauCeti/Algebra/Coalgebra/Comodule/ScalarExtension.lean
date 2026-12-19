@@ -172,9 +172,12 @@ instance faithful_baseChange (R : Type u) [CommRing R] (C : Type v) [AddCommMono
     -- The lemma on faithfully flat algebras below needs an additive group.
     let : AddCommGroup N := Module.addCommMonoidToAddCommGroup R
     have hfg : f.toLinearMap = g.toLinearMap := LinearMap.ext fun m ↦ by
-      have hm := LinearMap.congr_fun (congrArg (·.toLinearMap) h) ((1 : A) ⊗ₜ[R] m)
-      simp only [baseChange_map_toLinearMap] at hm
-      exact Module.FaithfullyFlat.tensorProduct_mk_injective (A := R) (B := A) N hm
+      have hb : f.toLinearMap.baseChange A = g.toLinearMap.baseChange A := by
+        rw [← baseChange_map_toLinearMap, h, baseChange_map_toLinearMap]
+      have hm := LinearMap.congr_fun hb (1 ⊗ₜ[R] m)
+      rw [LinearMap.baseChange_tmul, LinearMap.baseChange_tmul] at hm
+      exact Module.FaithfullyFlat.tensorProduct_mk_injective (A := R) (B := A) N
+        (by simpa only [TensorProduct.mk_apply] using hm)
     exact Comodule.Hom.toLinearMap_injective hfg
 
 end CommRing

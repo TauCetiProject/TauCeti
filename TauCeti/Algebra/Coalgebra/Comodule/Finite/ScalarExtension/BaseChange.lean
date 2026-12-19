@@ -77,12 +77,18 @@ theorem baseChange_obj_obj (M : FGComoduleCat.{u, v, w} R C) :
     ((baseChange R C A).obj M).obj = (ComoduleCat.baseChange R C A).obj M.obj :=
   (rfl)
 
-/-- The underlying linear map of the base change of a finite comodule morphism is the base change
-of the underlying linear map of the morphism. -/
+/-- The comodule morphism underlying the scalar extension of a morphism of finite comodules. -/
 @[simp]
+theorem baseChange_map_hom {M N : FGComoduleCat.{u, v, w} R C} (f : M ⟶ N) :
+    ((baseChange R C A).map f).hom = (ComoduleCat.baseChange R C A).map f.hom :=
+  (rfl)
+
+/-- The underlying linear map of the base change of a finite comodule morphism is the base change
+of the underlying linear map of the morphism. Not `@[simp]`: `simp` proves it through
+`baseChange_map_hom`. -/
 theorem baseChange_map_toLinearMap {M N : FGComoduleCat.{u, v, w} R C} (f : M ⟶ N) :
-    ((baseChange R C A).map f).hom.toLinearMap = f.hom.toLinearMap.baseChange A :=
-  ComoduleCat.baseChange_map_toLinearMap R C A f.hom
+    ((baseChange R C A).map f).hom.toLinearMap = f.hom.toLinearMap.baseChange A := by
+  rw [baseChange_map_hom, ComoduleCat.baseChange_map_toLinearMap]
 
 /-- On pure tensors, scalar extension applies the original morphism to the module factor. -/
 theorem baseChange_map_tmul {M N : FGComoduleCat.{u, v, w} R C} (f : M ⟶ N) (a : A) (m : M.obj) :
