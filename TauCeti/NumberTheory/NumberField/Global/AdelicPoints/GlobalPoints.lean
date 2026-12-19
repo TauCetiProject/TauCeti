@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.IntegralModel
-public import TauCeti.RingTheory.DedekindDomain.SInteger.Subalgebra
+public import TauCeti.RingTheory.DedekindDomain.SInteger.Basic
 
 /-!
 # Global integral points of a specified model
