@@ -46,8 +46,12 @@ parameters.
   `≥ 2` gives a smooth operator. The derivative of the operator of `G` is the operator of `DG`
   followed by a continuous linear map, which gives the induction on `n`.
 
-All constants are explicit and global. Coefficients known only near a bounded set are first
-multiplied by a cutoff, which makes every derivative bounded.
+All constants are explicit and global. The theorem
+`IsCompact.exists_contDiff_hasCompactSupport_eqOn_thickening` gives a compactly supported
+`C^n` representative that agrees with the coefficient on a positive thickening of a compact
+set. Its derivatives through order `n` are bounded. The lemmas `TauCeti.HolderSpace.coe_compLeft`
+and `Set.EqOn.comp_right` identify postcomposition by this representative with postcomposition
+by the coefficient on fields valued in the thickening.
 
 The estimates are mean value inequalities for maps with Lipschitz derivatives
 (`LipschitzWith.norm_add_sub_sub_fderiv_le` and its companions, the second-difference estimate

@@ -8,6 +8,7 @@ module
 public import Mathlib.FieldTheory.NormalizedTrace
 public import TauCeti.Analysis.Normed.Operator.Completion
 public import TauCeti.Topology.Algebra.UniformRing
+import TauCeti.Analysis.Normed.Field.NormalizedTrace.Bound
 
 /-!
 # Bounded normalized traces on completions
@@ -155,10 +156,7 @@ variable (K L : Type*) [NontriviallyNormedField K] [CompleteSpace K] [CharZero K
 theorem norm_normalizedTraceCompletion_le :
     ‖normalizedTraceCompletion K L C h‖ ≤ C := by
   rw [normalizedTraceCompletion, ContinuousLinearMap.norm_fromCompletion]
-  have hC : (1 : ℝ) ≤ C := by
-    have h1 := h (algebraMap K L 1)
-    rw [normalizedTrace_algebraMap_apply_eq_self] at h1
-    simpa using h1
+  have hC := one_le_of_norm_normalizedTrace_one_le K L (h 1)
   exact (normalizedTrace K L).mkContinuous_norm_le (zero_le_one.trans hC) h
 
 end Algebra

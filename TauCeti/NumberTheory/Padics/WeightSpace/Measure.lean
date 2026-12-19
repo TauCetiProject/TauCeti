@@ -10,6 +10,7 @@ public import TauCeti.NumberTheory.Padics.Measure.CharacterIntegral
 public import TauCeti.NumberTheory.Padics.Measure.MahlerDuality
 public import TauCeti.NumberTheory.Padics.Measure.Weight
 public import TauCeti.NumberTheory.Padics.WeightSpace.Basic
+public import TauCeti.Topology.Algebra.ContinuousMonoidHom.Units
 
 /-!
 # Amice expansions of measure functions on weight discs
@@ -92,10 +93,10 @@ theorem hasSum_weightDiscMeasure_amiceTransform (μ : D(ℤ_[p]ˣ, K))
     (η : (ZMod (p ^ padicUnitsDepth p))ˣ →* Kˣ) {t : K}
     (ht : Tendsto (t ^ ·) atTop (𝓝 0)) :
     HasSum (fun n ↦ (weightDiscMeasure η μ).amiceTransform.coeff n * t ^ n)
-      ((ofCoord η t ht).weightTest.characterIntegralAlgHom μ) := by
+      ((ofCoord η t ht).unitsVal.characterIntegralAlgHom μ) := by
   let ν := weightDiscMeasure η μ
   have heval : ν (PadicInt.mahlerSeries (t ^ ·)) =
-      (ofCoord η t ht).weightTest.characterIntegralAlgHom μ := by
+      (ofCoord η t ht).unitsVal.characterIntegralAlgHom μ := by
     rw [weightDiscMeasure_apply, characterIntegralAlgHom_apply]
     apply congrArg μ
     ext u
@@ -115,7 +116,7 @@ theorem exists_analyticOnNhd_weightDisc (μ : D(ℤ_[p]ˣ, K))
     ∃ f : K → K, AnalyticOnNhd K f (Metric.ball 0 1) ∧
       ∀ (t : K) (ht : ‖t‖ < 1),
         f t = characterIntegralAlgHom
-          (ofCoord η t (tendsto_pow_atTop_nhds_zero_of_norm_lt_one ht)).weightTest μ := by
+          (ofCoord η t (tendsto_pow_atTop_nhds_zero_of_norm_lt_one ht)).unitsVal μ := by
   let ν := weightDiscMeasure η μ
   let c := fun n ↦ ν.amiceTransform.coeff n
   let P := FormalMultilinearSeries.ofScalars K c

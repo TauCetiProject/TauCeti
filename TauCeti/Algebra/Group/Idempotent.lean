@@ -6,11 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Group.Idempotent
+public import Mathlib.Algebra.Group.Opposite
 public import Mathlib.Algebra.Group.Prod
 public import Mathlib.Data.Set.Finite.Basic
 
 /-!
 # Idempotents
+
+Passing to or from the multiplicative opposite preserves idempotents.
 
 An injective multiplicative map reflects idempotents (`IsIdempotentElem.map_iff`), and a pair of
 idempotents is an idempotent of the product (`IsIdempotentElem.prodMk`).
@@ -36,6 +39,16 @@ their product `f * g` (`Set.Finite.mul_ne_of_isIdempotentElem`).
 public section
 
 namespace IsIdempotentElem
+
+/-- An idempotent remains idempotent in the multiplicative opposite. -/
+protected theorem op {M : Type*} [Mul M] {e : M} (he : IsIdempotentElem e) :
+    IsIdempotentElem (MulOpposite.op e) := by
+  rw [IsIdempotentElem, ← MulOpposite.op_mul, he.eq]
+
+/-- An idempotent of the multiplicative opposite gives an idempotent of the original type. -/
+protected theorem unop {M : Type*} [Mul M] {e : Mᵐᵒᵖ} (he : IsIdempotentElem e) :
+    IsIdempotentElem (MulOpposite.unop e) := by
+  rw [IsIdempotentElem, ← MulOpposite.unop_mul, he.eq]
 
 section Semigroup
 

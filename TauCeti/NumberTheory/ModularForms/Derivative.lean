@@ -14,9 +14,8 @@ public import TauCeti.NumberTheory.ModularForms.QExpansion.Basic
 
 At any positive width, the Euler derivative of the canonical cusp function is the width
 times the normalized complex derivative. The file also shows that the normalized and Serre
-derivatives preserve local analyticity and neighborhood holomorphy, and gives the chain-rule
-derivative of the
-canonical cusp function.
+derivatives preserve analytic germs at positive lifts, and gives the chain-rule derivative
+of the canonical cusp function.
 -/
 
 public section
@@ -48,24 +47,6 @@ theorem analyticAt_serreDerivative_comp_ofComplex (k : ℂ) {F : ℍ → ℂ} {z
   convert hA using 1
   ext w
   simp only [Function.comp_apply, serreDerivative_apply]
-
-/-- Holomorphy on a neighborhood propagates to the actual normalized derivative there. -/
-theorem eventually_differentiableAt_normalizedDerivOfComplex_comp_ofComplex
-    (F : ℍ → ℂ) {z : ℂ} (hz : 0 < z.im)
-    (hF : ∀ᶠ w in 𝓝 z, DifferentiableAt ℂ (F ∘ ofComplex) w) :
-    ∀ᶠ w in 𝓝 z, DifferentiableAt ℂ (normalizedDerivOfComplex F ∘ ofComplex) w := by
-  exact Complex.analyticAt_iff_eventually_differentiableAt.mp
-    (analyticAt_normalizedDerivOfComplex_comp_ofComplex hz
-      (Complex.analyticAt_iff_eventually_differentiableAt.mpr hF))
-
-/-- A Serre step preserves holomorphy on the same neighborhood, with no global hypothesis. -/
-theorem eventually_differentiableAt_serreDerivative_comp_ofComplex (k : ℂ) (F : ℍ → ℂ)
-    {z : ℂ} (hz : 0 < z.im)
-    (hF : ∀ᶠ w in 𝓝 z, DifferentiableAt ℂ (F ∘ ofComplex) w) :
-    ∀ᶠ w in 𝓝 z, DifferentiableAt ℂ (serreDerivative k F ∘ ofComplex) w := by
-  exact Complex.analyticAt_iff_eventually_differentiableAt.mp
-    (analyticAt_serreDerivative_comp_ofComplex k hz
-      (Complex.analyticAt_iff_eventually_differentiableAt.mpr hF))
 
 end TauCeti.SerreDerivative
 

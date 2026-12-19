@@ -104,15 +104,19 @@ theorem holderOnWith_sum_sum_mul_apply_single {α L M J B : ℝ≥0} {s : Set X}
         H x ![EuclideanSpace.single i 1, EuclideanSpace.single j 1]) s := by
   have hterm (i j : ι) : HolderOnWith (M * J + B * L) α (fun x => a x i j *
       H x ![EuclideanSpace.single i 1, EuclideanSpace.single j 1]) s := by
+    have hv : (fun k => EuclideanSpace.basisFun ι ℝ (![i, j] k)) =
+        ![EuclideanSpace.single i 1, EuclideanSpace.single j 1] := by
+      ext k : 1
+      fin_cases k <;> simp
     have hh : HolderOnWith J α (fun x => H x
         ![EuclideanSpace.single i 1, EuclideanSpace.single j 1]) s := by
-      simpa using hJ.apply_orthonormalBasis (EuclideanSpace.basisFun _ ℝ) i j
+      simpa only [hv] using hJ.apply_orthonormalBasis (fun _ => EuclideanSpace.basisFun _ ℝ) ![i, j]
     have hp := (ContinuousLinearMap.mul ℝ ℝ).holderOnWith_comp₂ (hL i j) hh
       (Mf := M) (Mg := B)
       (fun x hx => by simpa [Real.norm_eq_abs] using hM x hx i j)
       (fun x hx => by
-        simpa using ((H x).norm_apply_orthonormalBasis_le (EuclideanSpace.basisFun _ ℝ) i j).trans
-          (hB x hx))
+        simpa only [hv] using ((H x).norm_apply_orthonormalBasis_le_opNorm
+          (fun _ => EuclideanSpace.basisFun _ ℝ) ![i, j]).trans (hB x hx))
     simpa only [ContinuousLinearMap.opNNNorm_mul, one_mul,
       ContinuousLinearMap.mul_apply'] using hp
   -- Sum the entries as Hölder functions on the subtype `s`.

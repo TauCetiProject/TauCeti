@@ -6,6 +6,7 @@ Authors: Codex
 module
 
 public import Mathlib.LinearAlgebra.TensorProduct.Decomposition
+public import Mathlib.RingTheory.Flat.FaithfullyFlat.Basic
 public import TauCeti.Algebra.DirectSum.Internal
 
 /-!
@@ -15,6 +16,11 @@ Mathlib's `DirectSum.Decomposition.baseChange` extends an internal decomposition
 without flatness assumptions. Homogeneous projection of a pure tensor is the
 tensor of its homogeneous projection. This formula computes homogeneous components
 after scalar extension from the original components.
+
+Conversely, along a faithfully flat extension a family of submodules is an internal direct sum
+decomposition as soon as its scalar extensions are (`DirectSum.IsInternal.of_baseChange`). Without
+flatness, an independent family containing the scalar extensions of a family with supremum `⊤`
+consists of these scalar extensions (`iSupIndep.baseChange_eq_of_le`).
 
 Adapted from `Mei/Algebra/DirectSum/BaseChange.lean` in
 [yuma-mizuno-lean/Mei](https://github.com/yuma-mizuno-lean/Mei),
@@ -41,3 +47,34 @@ theorem coe_decompose_baseChange_tmul (s : S) (x : M) (i : ι) :
     (fun _ _ h => Submodule.tmul_mem_baseChange_of_mem s h) i x).symm
 
 end DirectSum
+
+section Ring
+
+variable {R S M ι : Type*} [CommRing R] [CommRing S] [Algebra R S] [AddCommGroup M] [Module R M]
+
+/-- If the scalar extensions of a family `A` of submodules with supremum `⊤` lie in an independent
+family `W`, then `W` is the family of scalar extensions of `A`. No flatness is needed. -/
+theorem iSupIndep.baseChange_eq_of_le {A : ι → Submodule R M} {W : ι → Submodule S (S ⊗[R] M)}
+    (hW : iSupIndep W) (hA : ⨆ i, A i = ⊤) (hle : ∀ i, (A i).baseChange S ≤ W i) (i : ι) :
+    (A i).baseChange S = W i := by
+  have htop : ⨆ i, (A i).baseChange S = ⊤ := by
+    rw [← Submodule.baseChange_iSup, hA, Submodule.baseChange_top]
+  exact congrFun ((hW.le_iff_eq_of_iSup_eq_top htop).mp hle) i
+
+variable [Module.FaithfullyFlat R S]
+
+/-- Along a faithfully flat extension, for instance a field extension, a family of submodules is
+an internal direct sum decomposition as soon as its scalar extensions are. This is the converse
+of `DirectSum.IsInternal.baseChange`. -/
+theorem DirectSum.IsInternal.of_baseChange [DecidableEq ι] {U : ι → Submodule R M}
+    (hU : DirectSum.IsInternal fun i ↦ (U i).baseChange S) : DirectSum.IsInternal U := by
+  rw [DirectSum.isInternal_submodule_iff_iSupIndep_and_iSup_eq_top] at hU ⊢
+  refine ⟨fun i ↦ ?_, Submodule.baseChange_injective (A := S) ?_⟩
+  · rw [disjoint_iff, ← le_bot_iff, ← Submodule.baseChange_le_iff (A := S),
+      Submodule.baseChange_bot]
+    refine (le_inf (Submodule.baseChange_mono S inf_le_left)
+      ((Submodule.baseChange_mono S inf_le_right).trans ?_)).trans (disjoint_iff.mp (hU.1 i)).le
+    simp only [Submodule.baseChange_iSup, le_rfl]
+  · rw [Submodule.baseChange_iSup, hU.2, Submodule.baseChange_top]
+
+end Ring

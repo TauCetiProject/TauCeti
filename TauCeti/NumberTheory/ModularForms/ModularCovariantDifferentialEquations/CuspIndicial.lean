@@ -48,7 +48,8 @@ theorem IsSerreJet.mdifferentiable {k : ℤ} {J : ℕ → ℍ → ℂ}
       rw [(isSerreJet_iff k J).mp hJ n]
       exact _root_.Derivative.serreDerivative_mdifferentiable _ ih
 
-/-- The supplied Serre recurrence propagates holomorphy on the same complex neighborhood. -/
+/-- Holomorphy of the initial entry near a point propagates to holomorphy of every jet entry
+near that point. Each entry may use a smaller neighborhood. -/
 theorem IsSerreJet.eventually_differentiableAt_comp_ofComplex {k : ℤ} {J : ℕ → ℍ → ℂ}
     (hJ : IsSerreJet k J) {z : ℂ} (hz : 0 < z.im)
     (h0 : ∀ᶠ w in 𝓝 z, DifferentiableAt ℂ (J 0 ∘ ofComplex) w) :
@@ -58,8 +59,9 @@ theorem IsSerreJet.eventually_differentiableAt_comp_ofComplex {k : ℤ} {J : ℕ
   | zero => exact h0
   | succ j ih =>
       rw [(isSerreJet_iff k J).mp hJ j]
-      exact TauCeti.SerreDerivative.eventually_differentiableAt_serreDerivative_comp_ofComplex
-        _ _ hz ih
+      exact Complex.analyticAt_iff_eventually_differentiableAt.mp
+        (TauCeti.SerreDerivative.analyticAt_serreDerivative_comp_ofComplex _ hz
+          (Complex.analyticAt_iff_eventually_differentiableAt.mpr ih))
 
 /-- Eventual initial holomorphy on canonical lifts suffices for every supplied Serre entry. -/
 theorem IsSerreJet.eventually_mdifferentiableAt_lift {k : ℤ} {J : ℕ → ℍ → ℂ}
@@ -279,6 +281,11 @@ theorem hasShiftedInitialSerreCuspGerm_iff
     HasShiftedInitialSerreCuspGerm k n r J v₀ ↔
       IsSerreJet k J ∧ HasShiftedCuspGerm n r (J 0) v₀ := by rfl
 
+/-- The initial cusp datum supplies the changing-weight Serre recurrence. -/
+theorem HasShiftedInitialSerreCuspGerm.isSerreJet
+    {k n : ℤ} {r : ℂ} {J : ℕ → ℍ → ℂ} {v₀ : ℂ → ℂ}
+    (hJ : HasShiftedInitialSerreCuspGerm k n r J v₀) : IsSerreJet k J := hJ.1
+
 /-- The initial Serre datum directly supplies the existing shifted cusp-germ interface. -/
 theorem HasShiftedInitialSerreCuspGerm.hasShiftedCuspGerm
     {k n : ℤ} {r : ℂ} {J : ℕ → ℍ → ℂ} {v₀ : ℂ → ℂ}
@@ -339,7 +346,7 @@ theorem HasShiftedInitialSerreCuspGerm.eventually_isCuspRep_shiftedSerreCuspGerm
       intro _
       simpa using hq
   | succ j ih =>
-      have hmd := hJ.1.eventually_mdifferentiableAt_lift
+      have hmd := hJ.isSerreJet.eventually_mdifferentiableAt_lift
         hJ.2.eventually_mdifferentiableAt_lift j
       have hnear := eventually_nhdsNE_eventually_nhds_iff.mpr ih
       have han : ∀ᶠ q in 𝓝[≠] (0 : ℂ),
@@ -357,7 +364,7 @@ theorem HasShiftedInitialSerreCuspGerm.eventually_isCuspRep_shiftedSerreCuspGerm
           with z hz hzslit
         exact hz hzslit
       simpa only [IsCuspRep, shiftedSerreCuspGerm_succ] using
-        shifted_serre_next_on_slit hJ.1 j hqslit hq₁ (hqmd hqslit)
+        shifted_serre_next_on_slit hJ.isSerreJet j hqslit hq₁ (hqmd hqslit)
           hrep hqan.differentiableAt
 
 /-- The polynomial contributed by the first `j` changing-weight Serre steps. -/
@@ -495,7 +502,9 @@ private theorem actual_cusp_monic_eq_zero_at_cusp
     have hbcont (j : Fin s) : ContinuousAt (β j) 0 := (hb.1 j).continuousAt
     dsimp only [E]
     fun_prop
-  have hq := Complex.tendsto_ofReal_nhdsGT_zero
+  have hq : Filter.Tendsto (fun x : ℝ ↦ (x : ℂ))
+      (nhdsWithin 0 (Set.Ioi 0)) (nhds 0) := by
+    simpa using (Complex.tendsto_ofReal_nhdsGT_nhdsNE 0).mono_right nhdsWithin_le_nhds
   have hEpos : (fun x : ℝ => E x) =ᶠ[nhdsWithin 0 (Set.Ioi 0)] 0 := by
     simpa only [E] using actual_cusp_monic_eventually_zero_on_pos hJ hb heq
   have hleft := hEcont.tendsto.comp hq

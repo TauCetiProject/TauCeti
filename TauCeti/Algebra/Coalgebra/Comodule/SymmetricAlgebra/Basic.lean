@@ -5,7 +5,7 @@ Authors: Codex
 -/
 module
 
-public import TauCeti.Algebra.Coalgebra.Comodule.PointsAction
+public import TauCeti.Algebra.Coalgebra.Comodule.Algebra.PointsAction
 public import TauCeti.Algebra.Coalgebra.Subcomodule.Basic
 public import TauCeti.LinearAlgebra.SymmetricAlgebra.Functoriality
 public import TauCeti.LinearAlgebra.SymmetricAlgebra.Homogeneous
@@ -287,41 +287,13 @@ end SymmetricPower
 
 section Points
 
-variable {A : Type*} [CommSemiring A] [Algebra R A]
-
-/-- The action of an `A`-point `g` of `H` on the scalar extension `A ⊗[R] SymmetricAlgebra R M`,
-as an `A`-algebra homomorphism. Its underlying linear map is `endOfPoint`
-(`symmetricAlgebraEndOfPoint_toLinearMap`), so points act on the symmetric algebra
-multiplicatively. -/
-noncomputable def symmetricAlgebraEndOfPoint (g : H →ₐ[R] A) :
-    A ⊗[R] SymmetricAlgebra R M →ₐ[A] A ⊗[R] SymmetricAlgebra R M :=
-  Algebra.TensorProduct.lift (Algebra.ofId A _)
-    ((Algebra.TensorProduct.comm R (SymmetricAlgebra R M) A).toAlgHom.comp
-      ((Algebra.TensorProduct.map (AlgHom.id R (SymmetricAlgebra R M)) g).comp
-        (symmetricAlgebraCoact R H M)))
-    fun a _ ↦ by rw [Algebra.ofId_apply]; exact Algebra.commute_algebraMap_left a _
-
-/-- The algebra homomorphism `symmetricAlgebraEndOfPoint g` is the action `endOfPoint` of the
-point `g` on the symmetric-algebra comodule. -/
-theorem symmetricAlgebraEndOfPoint_toLinearMap (g : H →ₐ[R] A) :
-    (symmetricAlgebraEndOfPoint (M := M) g).toLinearMap = endOfPoint (SymmetricAlgebra R M) g := by
-  apply LinearMap.restrictScalars_injective R
-  refine TensorProduct.ext' fun a x ↦ ?_
-  have hcomm (z : SymmetricAlgebra R M ⊗[R] H) :
-      Algebra.TensorProduct.comm R (SymmetricAlgebra R M) A
-          (Algebra.TensorProduct.map (AlgHom.id R (SymmetricAlgebra R M)) g z) =
-        TensorProduct.comm R (SymmetricAlgebra R M) A (g.toLinearMap.lTensor _ z) := by
-    induction z using TensorProduct.inductionOn with
-    | tmul y h => simp
-    | add z w hz hw => simp only [map_add, hz, hw]
-  simp only [LinearMap.restrictScalars_apply, AlgHom.toLinearMap_apply, symmetricAlgebraEndOfPoint,
-    Algebra.TensorProduct.lift_tmul, endOfPoint_tmul, symmetricAlgebra_coact, Algebra.ofId_apply,
-    ← Algebra.smul_def, AlgHom.comp_apply, AlgEquiv.coe_toAlgHom, hcomm]
-
-@[simp]
-theorem symmetricAlgebraEndOfPoint_apply (g : H →ₐ[R] A) (x : A ⊗[R] SymmetricAlgebra R M) :
-    symmetricAlgebraEndOfPoint g x = endOfPoint (SymmetricAlgebra R M) g x := by
-  rw [← AlgHom.toLinearMap_apply, symmetricAlgebraEndOfPoint_toLinearMap]
+variable (R H M) in
+/-- The coaction of the symmetric-algebra comodule is unital and multiplicative, so the points of
+`H` act on the scalar extension of the symmetric algebra by algebra homomorphisms
+(`IsRightComoduleAlgebra.endOfPointAlgHom`). -/
+theorem isRightComoduleAlgebra_symmetricAlgebra :
+    IsRightComoduleAlgebra (symmetricAlgebra R H M) :=
+  .of_toLinearMap_eq_coact symmetricAlgebra_coact.symm
 
 end Points
 

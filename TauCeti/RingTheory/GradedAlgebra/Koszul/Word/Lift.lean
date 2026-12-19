@@ -166,7 +166,7 @@ def IsRightKoszul.quadraticWordLift (h : G.IsRightKoszul)
     h.quadraticWordLift 0 = G.quadraticCoverBase.toLinearMap := by
   simp only [quadraticWordLift, adjacent, adjacentZero]
 
--- Omit the bundled linear-map type from the simp key, as for firstLetterInclusion_tmul.
+-- Omit the bundled linear-map type from the simp key.
 /-- Lifting a homogeneous product removes its first letter in the displayed multiplication order. -/
 @[simp] theorem IsRightKoszul.quadraticWordLift_mul (h : G.IsRightKoszul)
     (n : ℕ) (v : V₁) (a : G.piece (n : ℤ)) :

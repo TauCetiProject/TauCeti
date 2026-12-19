@@ -25,8 +25,9 @@ rank `r² - 1`.
 * **The metric.** `Ad_U` preserves the real trace form `⟪X, Y⟫ = Re tr(X Yᴴ)`
   (`LieSubalgebra.reTraceForm`), which is positive definite and on skew-Hermitian matrices equals
   `-Re tr(X Y)` (`TauCeti.isIsometry_reTraceForm_unitaryAdjointRepresentation`,
-  `TauCeti.isIsometry_reTraceForm_specialUnitaryAdjointRepresentation`). Its positive multiples,
-  such as `-tr(X Y) / (4π²)`, are invariant as well.
+  `TauCeti.isIsometry_reTraceForm_specialUnitaryAdjointRepresentation`, and for `SU(n)`
+  `TauCeti.isIsometry_reTraceForm_specialUnitaryGroupAdjointRepresentation`). Its positive
+  multiples, such as `-tr(X Y) / (4π²)`, are invariant as well.
 * **The orientation.** `det Ad_U = 1` on `𝔲(n)` and on `𝔰𝔲(n)`
   (`TauCeti.det_unitaryAdjointRepresentation`, `TauCeti.det_specialUnitaryAdjointRepresentation`),
   so by `Orientation.map_eq_iff_det_pos` the adjoint action preserves every orientation. The
@@ -83,6 +84,15 @@ theorem isIsometry_reTraceForm_specialUnitaryAdjointRepresentation (U : unitaryG
     simp only [LieSubalgebra.reTraceForm_apply, coe_specialUnitaryAdjointRepresentation_apply,
       reTraceForm_eq_frobenius_real_inner, star_eq_conjTranspose,
       UnitaryGroup.frobenius_real_inner_conj]
+
+/-- **The adjoint action of `SU(n)` on `𝔰𝔲(n)` is by isometries** of the invariant metric
+`⟪X, Y⟫ = Re tr(X Yᴴ) = -Re tr(X Y)`. -/
+theorem isIsometry_reTraceForm_specialUnitaryGroupAdjointRepresentation
+    (U : specialUnitaryGroup ι ℂ) :
+    BilinForm.IsIsometry (specialUnitaryLieAlgebra ι).reTraceForm
+      (specialUnitaryGroupAdjointRepresentation ι U) := by
+  rw [specialUnitaryGroupAdjointRepresentation_apply]
+  exact isIsometry_reTraceForm_specialUnitaryAdjointRepresentation _
 
 /-! ### The orientation -/
 

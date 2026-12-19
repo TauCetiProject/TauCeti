@@ -7,12 +7,16 @@ module
 
 public import Mathlib.Algebra.Module.Torsion.Basic
 public import Mathlib.LinearAlgebra.Basis.Basic
+public import Mathlib.LinearAlgebra.Dimension.Basic
+public import Mathlib.LinearAlgebra.TensorProduct.Basic
 public import Mathlib.RingTheory.Artinian.Module
 public import Mathlib.RingTheory.Flat.Basic
 public import Mathlib.RingTheory.LocalRing.MaximalIdeal.Basic
+public import Mathlib.RingTheory.LocalRing.ResidueField.Basic
 public import TauCeti.RingTheory.Jacobson.TNilpotent
 
 import Mathlib.LinearAlgebra.Basis.VectorSpace
+import Mathlib.RingTheory.LocalRing.Module
 import Mathlib.RingTheory.Artinian.Ring
 import Mathlib.RingTheory.Smooth.Quotient
 import TauCeti.LinearAlgebra.Basis.ExtendedIdeal
@@ -49,6 +53,9 @@ finite étale Galois cover with group `Δ` are free over `(O ⧸ ϖⁿ)[Δ]`.
 * `Module.free_of_flat_of_isLeftTNilpotent_maximalIdeal`: a flat module over a local ring with left
   T-nilpotent maximal ideal is free; `Module.free_of_flat_of_isNilpotent_maximalIdeal` and
   `Module.free_of_flat_of_isArtinianRing` are the nilpotent and Artinian cases.
+* `Module.Flat.rank_baseChange_residueField_le`: over any local ring, the residue dimension
+  `dim_k (k ⊗ M)` of a flat module is at most its rank, since lifts of linearly independent residues
+  are linearly independent.
 
 ## References
 
@@ -183,3 +190,26 @@ theorem free_of_flat_of_isArtinianRing [IsArtinianRing R] : Free R M :=
     ringJacobson_eq_maximalIdeal R ▸ IsArtinianRing.isNilpotent_jacobson R
 
 end Module
+
+section Rank
+
+universe u v
+
+open IsLocalRing TensorProduct
+
+variable {R : Type u} {M : Type v} [CommRing R] [IsLocalRing R] [AddCommGroup M] [Module R M]
+  [Module.Flat R M]
+
+/-- **The residue dimension of a flat module over a local ring is at most its rank.** Lifts to `M`
+of linearly independent vectors of `k ⊗ M` are linearly independent
+(`IsLocalRing.linearIndependent_of_flat`). Nothing is assumed finite. -/
+theorem Module.Flat.rank_baseChange_residueField_le :
+    Module.rank (ResidueField R) (ResidueField R ⊗[R] M) ≤ Cardinal.lift.{u} (Module.rank R M) := by
+  let b := Module.Free.chooseBasis (ResidueField R) (ResidueField R ⊗[R] M)
+  obtain ⟨v, hv⟩ := (TensorProduct.mk_surjective R M (ResidueField R)
+    residue_surjective).comp_left b
+  have hli := IsLocalRing.linearIndependent_of_flat v (hv ▸ b.linearIndependent)
+  have h := hli.cardinal_lift_le_rank
+  rwa [Cardinal.lift_id'.{v, u}, Cardinal.lift_umax.{v, u}, b.mk_eq_rank''] at h
+
+end Rank

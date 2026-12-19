@@ -5,11 +5,16 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.InnerProductSpace.Basic
 public import Mathlib.Analysis.SpecialFunctions.Exponential
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import Mathlib.Analysis.CStarAlgebra.Matrix
 import Mathlib.Analysis.Calculus.Deriv.Mul
+import Mathlib.Analysis.Calculus.FDeriv.CompCLM
+import Mathlib.Analysis.Calculus.FDeriv.Symmetric
+import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Analysis.Complex.Polynomial.Basic
+import Mathlib.Analysis.InnerProductSpace.Calculus
 import Mathlib.Analysis.Normed.Operator.Banach
 import Mathlib.Analysis.ODE.ExistUnique
 import Mathlib.LinearAlgebra.Eigenspace.Minpoly
@@ -54,11 +59,17 @@ space. The norm bounds for exponentials in a general normed algebra live in
   with right derivative `A (z t)` is the linear flow `t ↦ exp (t • A) (z 0)` of its initial value.
 * `ContinuousLinearMap.eq_exp_smul_apply_of_hasDerivWithinAt_Iic`: the same for a continuous
   function on `(-∞, 0]` with left derivative `A (z t)`.
+* `ContinuousLinearMap.apply_eq_zero_of_comp_exp_smul_eq`: at a critical point `φ` of a functional
+  invariant under `exp (s • J)`, the second derivative vanishes in the direction `J φ`.
+* `ContinuousLinearMap.norm_apply_exp_smul_apply`: if `J` is skew for the form `⟪ι ·, ι ·⟫`, then
+  `exp (s • J)` preserves `‖ι ·‖`.
+* `ContinuousLinearMap.norm_exp_smul_apply`: the exponential of a skew operator on a real inner
+  product space is an isometry.
 -/
 
 public section
 
-open NormedSpace
+open NormedSpace Topology
 
 namespace ContinuousLinearMap
 
@@ -305,6 +316,59 @@ theorem eq_exp_smul_apply_of_hasDerivWithinAt_Iic {A : X →L[ℝ] X}
         (hasDerivWithinAt_neg s (Set.Ici s)) fun _ hu ↦ neg_le_neg hu)
     (neg_nonneg.2 ht)
   simpa using h
+
+/-- **Invariance kills the second variation in the symmetry direction.** Let `𝓢` be invariant
+under `exp (s • J)`, have derivative `𝓢' u` at every `u` near `φ`, and let `𝓢'` have derivative
+`S` at `φ`. If `φ` is a critical point, `𝓢' φ = 0`, then `S (J φ) = 0`. -/
+theorem apply_eq_zero_of_comp_exp_smul_eq (J : X →L[ℝ] X) {𝓢 : X → ℝ}
+    {𝓢' : X → X →L[ℝ] ℝ} {S : X →L[ℝ] X →L[ℝ] ℝ} {φ : X}
+    (hinv : ∀ (s : ℝ) u, 𝓢 (exp (s • J) u) = 𝓢 u)
+    (h𝓢 : ∀ᶠ u in 𝓝 φ, HasFDerivAt 𝓢 (𝓢' u) u) (h𝓢' : HasFDerivAt 𝓢' S φ)
+    (hcrit : 𝓢' φ = 0) (p : X) :
+    S (J φ) p = 0 := by
+  -- Differentiating `𝓢 (exp (s • J) u) = 𝓢 u` at `s = 0` gives `𝓢' u (J u) = 0` near `φ`.
+  have h0 : (fun u ↦ 𝓢' u (J u)) =ᶠ[𝓝 φ] fun _ ↦ (0 : ℝ) := by
+    filter_upwards [h𝓢] with u hu
+    have h1 : HasDerivAt (fun s : ℝ ↦ 𝓢 (exp (s • J) u)) (𝓢' u (J u)) 0 := by
+      have hu' : HasFDerivAt 𝓢 (𝓢' u) (exp ((0 : ℝ) • J) u) := by
+        simpa using hu
+      have h := J.hasDerivAt_exp_smul_apply 0 u
+      rw [zero_smul, exp_zero, one_apply_eq_self] at h
+      exact hu'.comp_hasDerivAt (0 : ℝ) h
+    simp only [hinv] at h1
+    exact h1.unique (hasDerivAt_const 0 (𝓢 u))
+  -- Differentiating `𝓢' u (J u) = 0` at `φ` gives `S p (J φ) = 0`.
+  have h := ((h𝓢'.clm_apply J.hasFDerivAt).congr_of_eventuallyEq h0.symm).unique
+    (hasFDerivAt_const (0 : ℝ) φ)
+  have hp := congr($h p)
+  rw [second_derivative_symmetric_of_eventually h𝓢 h𝓢']
+  simpa [hcrit] using hp
+
+section Skew
+
+open scoped RealInnerProductSpace
+
+variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H]
+
+/-- If `J` is skew for the form `⟪ι ·, ι ·⟫`, then `exp (s • J)` preserves `‖ι ·‖`. -/
+theorem norm_apply_exp_smul_apply (J : X →L[ℝ] X) {ι : X →L[ℝ] H}
+    (hJ : ∀ x, ⟪ι (J x), ι x⟫ = 0) (s : ℝ) (u : X) : ‖ι (exp (s • J) u)‖ = ‖ι u‖ := by
+  have hd (t : ℝ) : HasDerivAt (fun t : ℝ ↦ ‖ι (exp (t • J) u)‖ ^ 2) 0 t := by
+    have h := (ι.hasFDerivAt.comp_hasDerivAt t (J.hasDerivAt_exp_smul_apply t u)).norm_sq
+    simp only [Function.comp_def] at h
+    rwa [← J.apply_exp_smul_apply, real_inner_comm (ι (J _)) (ι _), hJ, mul_zero] at h
+  have h := is_const_of_deriv_eq_zero (fun t ↦ (hd t).differentiableAt) (fun t ↦ (hd t).deriv) s 0
+  simp only [zero_smul, exp_zero, one_apply_eq_self] at h
+  exact (sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _)).1 h
+
+/-- The exponential of a skew operator on a real inner product space is an isometry:
+if `⟪J x, x⟫ = 0` for every `x`, then `‖exp (s • J) u‖ = ‖u‖`. -/
+theorem norm_exp_smul_apply [CompleteSpace H] (J : H →L[ℝ] H) (hJ : ∀ x, ⟪J x, x⟫ = 0) (s : ℝ)
+    (u : H) : ‖exp (s • J) u‖ = ‖u‖ := by
+  simpa using J.norm_apply_exp_smul_apply (ι := ContinuousLinearMap.id ℝ H)
+    (fun x ↦ by simpa using hJ x) s u
+
+end Skew
 
 end Real
 

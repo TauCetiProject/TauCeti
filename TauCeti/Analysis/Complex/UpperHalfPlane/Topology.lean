@@ -84,6 +84,7 @@ many points, such as the vertices of a tessellation, therefore keeps `ℍ` conne
 * `TauCeti.continuousOn_update_div_sub_neg_inv`, `TauCeti.injOn_update_div_sub_neg_inv`: the
   reciprocal `b / (f (-w⁻¹) - c)`, extended by `0` at the origin.
 * `TauCeti.upperHalfPlaneOpens`: the upper half-plane as an open subset of `ℂ`.
+* `TauCeti.homeomorphUpperHalfPlaneOpens`: `ℍ` is homeomorphic to this open subset.
 * `TauCeti.UpperHalfPlane.periodic_comp_ofComplex_iff`.
 * `TauCeti.UpperHalfPlane.closure_preimage_re`, `closure_setOfPred_lt_re`,
   `closure_setOfPred_re_lt`.
@@ -465,6 +466,27 @@ theorem coe_upperHalfPlaneOpens : (upperHalfPlaneOpens : Set ℂ) = upperHalfPla
 @[simp]
 theorem mem_upperHalfPlaneOpens {z : ℂ} : z ∈ upperHalfPlaneOpens ↔ 0 < z.im :=
   Iff.rfl
+
+/-- The upper half-plane `ℍ` is homeomorphic to the open subset `TauCeti.upperHalfPlaneOpens` of
+`ℂ`, sending each point to the same complex number. -/
+def homeomorphUpperHalfPlaneOpens : ℍ ≃ₜ upperHalfPlaneOpens where
+  toFun z := ⟨z, mem_upperHalfPlaneOpens.2 z.im_pos⟩
+  invFun τ := ⟨τ, mem_upperHalfPlaneOpens.1 τ.property⟩
+  left_inv _ := rfl
+  right_inv _ := rfl
+  continuous_toFun := UpperHalfPlane.continuous_coe.subtype_mk _
+  continuous_invFun :=
+    UpperHalfPlane.isOpenEmbedding_coe.isInducing.continuous_iff.2 continuous_subtypeVal
+
+@[simp]
+theorem coe_homeomorphUpperHalfPlaneOpens_apply (z : ℍ) :
+    (homeomorphUpperHalfPlaneOpens z : ℂ) = z :=
+  (rfl)
+
+@[simp]
+theorem coe_homeomorphUpperHalfPlaneOpens_symm_apply (τ : upperHalfPlaneOpens) :
+    (homeomorphUpperHalfPlaneOpens.symm τ : ℂ) = τ :=
+  (rfl)
 
 end TauCeti
 

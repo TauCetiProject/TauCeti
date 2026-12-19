@@ -39,6 +39,8 @@ We also record injectivity and zero-character characterizations for
   iff the (quasi)spectrum lies in `{0}`.
 * `TauCeti.spectralRadius_lt_iff_of_isCompact`: a positive strict upper bound on the norms of
   all points of a compact spectrum is a strict upper bound on the spectral radius, and conversely.
+* `TauCeti.spectralRadius_lt_of_isCompact_of_isUnit`: a compact spectrum has spectral radius less
+  than `r > 0` when `μ - a` is invertible for every `μ` with `r ≤ ‖μ‖ₑ`.
 * `NonUnitalAlgHom.spectralRadius_apply_le`: nonunital algebra homomorphisms do not increase
   spectral radii.
 * `spectrum.eventually_disjoint_of_isClosed`: upper hemicontinuity for closed sets avoiding the
@@ -96,6 +98,16 @@ theorem spectralRadius_lt_iff_of_isCompact [Ring A] [Algebra 𝕜 A] {a : A} {r 
     (hs.union isCompact_singleton).sSup_lt_iff_of_continuous (by simp)
       continuous_eNorm.continuousOn]
   simp [hr]
+
+open scoped ENNReal in
+/-- For a compact spectrum and a positive bound `r`, the spectral radius is less than `r` when
+`μ - a` is invertible for every scalar `μ` with `r ≤ ‖μ‖ₑ`. -/
+theorem spectralRadius_lt_of_isCompact_of_isUnit [Ring A] [Algebra 𝕜 A] {a : A} {r : ℝ≥0∞}
+    (hr : 0 < r) (hs : IsCompact (spectrum 𝕜 a))
+    (h : ∀ μ : 𝕜, r ≤ ‖μ‖ₑ → IsUnit (algebraMap 𝕜 A μ - a)) :
+    spectralRadius 𝕜 a < r :=
+  (spectralRadius_lt_iff_of_isCompact hr hs).mpr fun μ hμ ↦
+    lt_of_not_ge fun hle ↦ spectrum.mem_iff.mp hμ (h μ hle)
 
 end TauCeti
 
