@@ -131,7 +131,7 @@ theorem sylvesterDet_eq_linearMap_det_sylvesterMap (Y X : Matrix n n R) :
     sylvesterOpMatrix_def]
 
 /-- Independent conjugations of the two arguments preserve the Sylvester determinant. -/
-theorem sylvesterDet_conj (P Q : (Matrix n n R)ˣ) (Y X : Matrix n n R) :
+theorem sylvesterDet_units_conj (P Q : (Matrix n n R)ˣ) (Y X : Matrix n n R) :
     sylvesterDet ((P : Matrix n n R) * Y * (↑P⁻¹ : Matrix n n R))
       ((Q : Matrix n n R) * X * (↑Q⁻¹ : Matrix n n R)) = sylvesterDet Y X := by
   let L := (P.mulLeftLinearEquiv R (Matrix n n R)).trans (Q⁻¹.mulRightLinearEquiv R)
@@ -232,14 +232,14 @@ theorem inv_sylvesterSol (Y X : Matrix n n K) :
   rw [sylvesterSol, nonsing_inv_smul, inv_inv, Matrix.inv_def, Ring.inverse_eq_inv, smul_smul]
 
 /-- The normalized solution commutes with simultaneous conjugation. -/
-theorem sylvesterSol_conj (G : (Matrix n n K)ˣ) (Y X : Matrix n n K) :
+theorem sylvesterSol_units_conj (G : (Matrix n n K)ˣ) (Y X : Matrix n n K) :
     sylvesterSol ((G : Matrix n n K) * Y * (↑G⁻¹ : Matrix n n K))
       ((G : Matrix n n K) * X * (↑G⁻¹ : Matrix n n K)) =
       (G : Matrix n n K) * sylvesterSol Y X * (↑G⁻¹ : Matrix n n K) := by
   by_cases h : sylvesterDet Y X = 0
-  · rw [sylvesterSol_eq_zero_of_sylvesterDet_eq_zero ((sylvesterDet_conj G G Y X).trans h),
+  · rw [sylvesterSol_eq_zero_of_sylvesterDet_eq_zero ((sylvesterDet_units_conj G G Y X).trans h),
       sylvesterSol_eq_zero_of_sylvesterDet_eq_zero h, mul_zero, zero_mul]
-  refine (eq_sylvesterSol_of_mul_sub_mul_eq (by rwa [sylvesterDet_conj]) ?_).symm
+  refine (eq_sylvesterSol_of_mul_sub_mul_eq (by rwa [sylvesterDet_units_conj]) ?_).symm
   calc ((G : Matrix n n K) * Y * (↑G⁻¹ : Matrix n n K)) *
         ((G : Matrix n n K) * sylvesterSol Y X * (↑G⁻¹ : Matrix n n K)) -
       ((G : Matrix n n K) * sylvesterSol Y X * (↑G⁻¹ : Matrix n n K)) *
