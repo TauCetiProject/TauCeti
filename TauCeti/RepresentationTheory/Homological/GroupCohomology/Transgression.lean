@@ -87,13 +87,9 @@ namespace IsMulCocycle₃
 
 variable {f : G × G × G → M}
 
-section MulAction
-
-variable [MulAction G M]
-
 /-- **The transgression is a twisted `2`-cocycle**: for a `3`-cocycle with trivial action on the
 coefficients, `b_a(g, h) * b_a(gh, l) = b_a(g, hl) * b_{g⁻¹ag}(h, l)`. -/
-theorem conjTransgression_mul_conjTransgression (hf : IsMulCocycle₃ f)
+theorem conjTransgression_mul_conjTransgression [SMul G M] (hf : IsMulCocycle₃ f)
     (htriv : ∀ (g : G) (x : M), g • x = x) (a g h l : G) :
     conjTransgression f a g h * conjTransgression f a (g * h) l =
       conjTransgression f a g (h * l) * conjTransgression f (g⁻¹ * a * g) h l := by
@@ -119,11 +115,9 @@ theorem conjTransgression_mul_conjTransgression (hf : IsMulCocycle₃ f)
   linear_combination (norm := abel) e₂ + e₄ - e₁ - e₃
 
 /-- The transgression of a normalized `3`-cocycle is `1` when its first group variable is `1`. -/
-theorem conjTransgression_one_left (hf : IsMulCocycle₃ f) (h1 : ∀ g j : G, f (g, 1, j) = 1)
-    (a g : G) : conjTransgression f a 1 g = 1 := by
+theorem conjTransgression_one_left [MulAction G M] (hf : IsMulCocycle₃ f)
+    (h1 : ∀ g j : G, f (g, 1, j) = 1) (a g : G) : conjTransgression f a 1 g = 1 := by
   simp [conjTransgression_apply, h1, map_one_fst_of_isMulCocycle₃ hf]
-
-end MulAction
 
 section MulDistribMulAction
 
