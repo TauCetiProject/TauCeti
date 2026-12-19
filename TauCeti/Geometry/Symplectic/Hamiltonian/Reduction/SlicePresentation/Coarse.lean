@@ -14,8 +14,8 @@ public import TauCeti.Topology.CategoryTheory.ActionGroupoid.Slice
 Let a Lie group `G` act smoothly on a manifold `M` with a coadjoint-equivariant momentum map
 `μ : M → 𝔤*`, fix `c ∈ 𝔤*` with coadjoint stabilizer `G_c` and coadjoint orbit `O`, and let `G_c`
 act on the level `Z = μ⁻¹(c)` (`TauCeti.SmoothTwoForm.IsEquivariantMomentMap.levelSubMulAction`).
-When `G_c` acts on `Z` only locally freely, the reduced space `Z / G_c` is an orbifold, which need
-not be a manifold. It is presented by slices: for a map `s : X → Z` whose slice map
+When `G_c` acts properly and locally freely on `Z`, the reduced space `Z / G_c` is an orbifold,
+which need not be a manifold. It is presented by slices: for a map `s : X → Z` whose slice map
 `(g, x) ↦ g • s x` is a local homeomorphism `G_c × X → Z`, the pullback of the action groupoid
 `G_c ⋉ Z` along `s` has the points of `X` as objects and all the elements `g ∈ G_c` with
 `g • s x = s y` as arrows from `x` to `y`, including those acting trivially on the slices.
