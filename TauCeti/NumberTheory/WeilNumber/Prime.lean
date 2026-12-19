@@ -13,6 +13,7 @@ import Mathlib.Analysis.Complex.Polynomial.Basic
 import Mathlib.FieldTheory.IntermediateField.Adjoin.Basic
 import Mathlib.RingTheory.IntegralClosure.IntegrallyClosed
 import TauCeti.RingTheory.DedekindDomain.SInteger.Localization
+import TauCeti.RingTheory.IntegralClosure.IsIntegral.Basic
 
 /-!
 # `l`-Weil numbers
@@ -42,7 +43,6 @@ characteristic `p` are `p`-Weil numbers.
 ## Main results
 
 * `TauCeti.IsPrimeWeilNumber.unique`: the weight is unique.
-* `TauCeti.isIntegral_int_map_iff`: field homomorphisms preserve and reflect algebraic integers.
 * `TauCeti.isPrimeWeilNumber_map_iff`: field homomorphisms preserve and reflect `l`-Weil
   numbers.
 * `TauCeti.IsPrimeWeilNumber.of_aeval_minpoly_eq_zero`: Galois conjugates of an `l`-Weil number
@@ -111,11 +111,6 @@ end IsPrimeWeilNumber
 theorem not_isPrimeWeilNumber_zero : ¬IsPrimeWeilNumber l w (0 : K) :=
   fun h ↦ h.ne_zero rfl
 
-/-- Field homomorphisms preserve and reflect algebraic integers. -/
-theorem isIntegral_int_map_iff {E E' F : Type*} [Field E] [Field E'] [FunLike F E E']
-    [RingHomClass F E E'] (f : F) {x : E} : IsIntegral ℤ (f x) ↔ IsIntegral ℤ x :=
-  isIntegral_algHom_iff (f : E →+* E').toIntAlgHom (f : E →+* E').injective
-
 /-- Field homomorphisms preserve and reflect `l`-Weil numbers. In particular the predicate does
 not depend on the field containing `α`. -/
 @[simp]
@@ -124,7 +119,7 @@ theorem isPrimeWeilNumber_map_iff {F : Type*} [FunLike F K L] [RingHomClass F K 
   have hmul (n : ℕ) (x : K) : (l : L) ^ n * f x = f ((l : K) ^ n * x) := by
     rw [map_mul, map_pow, map_natCast]
   simp only [isPrimeWeilNumber_iff, isWeilNumber_map_iff, ← map_inv₀, hmul,
-    isIntegral_int_map_iff f]
+    isIntegral_int_map_iff f (f : K →+* L).injective]
 
 namespace IsPrimeWeilNumber
 
@@ -176,7 +171,7 @@ theorem IsWeilNumber.isPrimeWeilNumber (h : IsWeilNumber l w α) (hα : IsIntegr
   rw [← ha, isWeilNumber_map_iff] at h
   rw [← ha, isPrimeWeilNumber_map_iff]
   have haℤ : IsIntegral ℤ a :=
-    (isIntegral_int_map_iff (IntermediateField.val ℚ⟮α⟯)).1 (ha.symm ▸ hα)
+    (isIntegral_int_map_iff (IntermediateField.val ℚ⟮α⟯) Subtype.val_injective).1 (ha.symm ▸ hα)
   have : FiniteDimensional ℚ ℚ⟮α⟯ := IntermediateField.adjoin.finiteDimensional hαℚ
   -- `convert` identifies the two `ℚ`-algebra structures on `ℚ⟮α⟯`.
   have : Algebra.IsAlgebraic ℚ ℚ⟮α⟯ := by
@@ -186,13 +181,13 @@ theorem IsWeilNumber.isPrimeWeilNumber (h : IsWeilNumber l w α) (hα : IsIntegr
   have hl : (l : ℚ⟮α⟯) ≠ 0 := Nat.cast_ne_zero.2 (by have := h.one_lt; norm_cast at this; omega)
   -- The element `l ^ w / a` is integral, because its image is the conjugate of `σ a`.
   have hinv : IsIntegral ℤ ((l : ℚ⟮α⟯) ^ w * a⁻¹) := by
-    rw [← isIntegral_int_map_iff σ]
+    rw [← isIntegral_int_map_iff σ σ.injective]
     simp only [map_mul, map_zpow₀, map_natCast, map_inv₀]
     rw [← div_eq_mul_inv]
     have hconj := h.conj_apply σ
     push_cast at hconj
     rw [← hconj]
-    exact ((isIntegral_int_map_iff σ).2 haℤ).map (starRingEnd ℂ).toIntAlgHom
+    exact ((isIntegral_int_map_iff σ σ.injective).2 haℤ).map (starRingEnd ℂ).toIntAlgHom
   refine ⟨h, w.toNat, ((isIntegral_natCast l).pow _).mul haℤ, ?_⟩
   have hpow : (l : ℚ⟮α⟯) ^ w.toNat * a⁻¹ = (l : ℚ⟮α⟯) ^ (-w).toNat * ((l : ℚ⟮α⟯) ^ w * a⁻¹) := by
     rw [← mul_assoc, ← zpow_natCast, ← zpow_natCast, ← zpow_add₀ hl]
