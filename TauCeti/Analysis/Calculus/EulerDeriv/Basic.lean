@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
 public import Mathlib.Analysis.Calculus.FDeriv.Analytic
+import Mathlib.Analysis.Analytic.Constructions
 import Mathlib.Analysis.Calculus.Deriv.Add
 import Mathlib.Analysis.Calculus.Deriv.Mul
 import Mathlib.Analysis.Calculus.Deriv.Pow
@@ -18,6 +18,15 @@ import Mathlib.Tactic.Ring
 The Euler derivative sends a function `f` to `q ↦ q • deriv f q`. Its scalar action formulation
 also applies to vector valued functions. The characteristic rules preserve the operator in
 normal forms and allow local identities to pass through Euler differentiation.
+
+## Provenance
+
+This construction generalizes the original formalization in
+[PR #58967](https://github.com/TauCetiProject/TauCeti/pull/58967), specifically its
+`TauCeti/Analysis/ODE/Complex/EulerOperator.lean` and
+`TauCeti/Combinatorics/Enumerative/Stirling.lean` modules. The Euler operator and Stirling expansion
+are extracted here into reusable calculus and combinatorics APIs.
+
 -/
 
 public noncomputable section
@@ -38,13 +47,6 @@ theorem eulerDeriv_def (f : 𝕜 → F) : eulerDeriv f = fun q => q • deriv f 
 /-- Evaluation of Euler differentiation. -/
 theorem eulerDeriv_apply (f : 𝕜 → F) (q : 𝕜) :
     eulerDeriv f q = q • deriv f q := (rfl)
-
-/-- A local identity determines the Euler derivative at its center. -/
-theorem eulerDeriv_eq {f g : 𝕜 → F} {q : 𝕜} (h : f =ᶠ[nhds q] g) :
-    eulerDeriv f q = eulerDeriv g q := by
-  have hd : fderiv 𝕜 f q = fderiv 𝕜 g q := h.fderiv_eq
-  simpa only [eulerDeriv_apply, deriv] using
-    congrArg (fun L : 𝕜 →L[𝕜] F => q • L 1) hd
 
 /-- Every Euler derivative vanishes at the origin. -/
 @[simp] theorem eulerDeriv_apply_zero (f : 𝕜 → F) : eulerDeriv f 0 = 0 := by
@@ -85,7 +87,7 @@ theorem eulerDeriv_sub {f g : 𝕜 → F} {q : 𝕜}
   simp only [eulerDeriv_apply, deriv_sub hf hg, smul_sub]
 
 /-- Constant scalar multiplication commutes with Euler differentiation. -/
-@[simp] theorem eulerDeriv_smul (c : 𝕜) (f : 𝕜 → F) :
+@[simp] theorem eulerDeriv_const_smul (c : 𝕜) (f : 𝕜 → F) :
     eulerDeriv (c • f) = c • eulerDeriv f := by
   funext q
   simp only [eulerDeriv, Pi.smul_apply, deriv_const_smul_field]
@@ -129,17 +131,16 @@ namespace TauCeti
 
 variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
 
-/-- Euler differentiation obeys the scalar Leibniz rule at differentiable points. -/
-theorem eulerDeriv_mul {f g : 𝕜 → 𝕜} {q : 𝕜}
+/-- Euler differentiation obeys the Leibniz rule for functions into a normed algebra. -/
+theorem eulerDeriv_mul {𝔸 : Type*} [NormedRing 𝔸] [NormedAlgebra 𝕜 𝔸]
+    {f g : 𝕜 → 𝔸} {q : 𝕜}
     (hf : DifferentiableAt 𝕜 f q) (hg : DifferentiableAt 𝕜 g q) :
-    TauCeti.eulerDeriv (f * g) q = TauCeti.eulerDeriv f q * g q +
-      f q * TauCeti.eulerDeriv g q := by
-  rw [TauCeti.eulerDeriv_apply, deriv_mul hf hg]
-  simp only [TauCeti.eulerDeriv_apply, smul_eq_mul]
-  ring
+    eulerDeriv (f * g) q = eulerDeriv f q * g q + f q * eulerDeriv g q := by
+  rw [eulerDeriv_apply, deriv_mul hf hg]
+  simp only [eulerDeriv_apply, smul_add, smul_mul_assoc, mul_smul_comm]
 
 /-- Every monomial is an eigenfunction of every Euler iterate, including order zero. -/
-theorem eulerDeriv_iterate_pow (n j : ℕ) (q : 𝕜) :
+@[simp] theorem eulerDeriv_iterate_pow (n j : ℕ) (q : 𝕜) :
     (TauCeti.eulerDeriv^[j]) (fun z : 𝕜 ↦ z ^ n) q = (n : 𝕜) ^ j * q ^ n := by
   induction j generalizing q with
   | zero => simp
@@ -149,7 +150,7 @@ theorem eulerDeriv_iterate_pow (n j : ℕ) (q : 𝕜) :
           (n : 𝕜) ^ j • (fun z : 𝕜 ↦ z ^ n) := by
         funext z
         exact ih z
-      rw [he, TauCeti.eulerDeriv_smul]
+      rw [he, TauCeti.eulerDeriv_const_smul]
       simp only [Pi.smul_apply, smul_eq_mul, TauCeti.eulerDeriv_pow, pow_succ]
       ring
 
@@ -169,6 +170,11 @@ theorem Filter.EventuallyEq.eulerDeriv {f g : 𝕜 → F} {q : 𝕜}
   simpa only [TauCeti.eulerDeriv_apply, deriv] using
     congrArg (fun L : 𝕜 →L[𝕜] F => z • L 1) hz
 
+/-- A germ identity determines the Euler derivative at its center. -/
+theorem Filter.EventuallyEq.eulerDeriv_eq {f g : 𝕜 → F} {q : 𝕜}
+    (h : f =ᶠ[nhds q] g) : TauCeti.eulerDeriv f q = TauCeti.eulerDeriv g q :=
+  h.eulerDeriv.eq_of_nhds
+
 /-- All Euler iterates preserve a germ identity. -/
 theorem Filter.EventuallyEq.eulerDeriv_iterate {f g : 𝕜 → F} {q : 𝕜}
     (h : f =ᶠ[nhds q] g) (n : ℕ) :
@@ -178,15 +184,11 @@ theorem Filter.EventuallyEq.eulerDeriv_iterate {f g : 𝕜 → F} {q : 𝕜}
   | succ n ih =>
       simpa only [Function.iterate_succ_apply'] using ih.eulerDeriv
 
-namespace TauCeti
-
 /-- A germ identity determines every Euler iterate at its center. -/
-theorem eulerDeriv_iterate_eq {f g : 𝕜 → F} {q : 𝕜}
+theorem Filter.EventuallyEq.eulerDeriv_iterate_eq {f g : 𝕜 → F} {q : 𝕜}
     (h : f =ᶠ[nhds q] g) (n : ℕ) :
-    (eulerDeriv^[n]) f q = (eulerDeriv^[n]) g q :=
+    (TauCeti.eulerDeriv^[n]) f q = (TauCeti.eulerDeriv^[n]) g q :=
   (h.eulerDeriv_iterate n).eq_of_nhds
-
-end TauCeti
 
 end Germ
 
@@ -196,7 +198,7 @@ variable {𝕜 F : Type*} [NontriviallyNormedField 𝕜]
   [NormedAddCommGroup F] [NormedSpace 𝕜 F]
 
 /-- Euler differentiation commutes with finite sums at differentiable points. -/
-theorem eulerDeriv_sum {ι : Type*} (s : Finset ι) (f : ι → 𝕜 → F) {q : 𝕜}
+theorem eulerDeriv_fun_sum {ι : Type*} (s : Finset ι) (f : ι → 𝕜 → F) {q : 𝕜}
     (hf : ∀ i ∈ s, DifferentiableAt 𝕜 (f i) q) :
     eulerDeriv (fun z => ∑ i ∈ s, f i z) q = ∑ i ∈ s, eulerDeriv (f i) q := by
   simp only [eulerDeriv_apply]

@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Calculus.EulerDeriv.Basic
+public import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
+import TauCeti.Analysis.Calculus.IteratedDeriv.Within
 public import Mathlib.Combinatorics.Enumerative.Stirling
 import TauCeti.Combinatorics.Enumerative.Stirling.Sum
 import Mathlib.Analysis.Calculus.Deriv.Pow
@@ -20,6 +22,15 @@ weighted by the second-kind Stirling number S(j,l) and the scalar power q^l.
 Only j continuous derivatives at the evaluation point are required. The formula
 holds for functions into any normed vector space over a nontrivially normed field.
 It converts Euler operators in differential equations and q-series into ordinary derivatives.
+
+## Provenance
+
+This construction generalizes the original formalization in
+[PR #58967](https://github.com/TauCetiProject/TauCeti/pull/58967), specifically its
+`TauCeti/Analysis/ODE/Complex/EulerOperator.lean` and
+`TauCeti/Combinatorics/Enumerative/Stirling.lean` modules. The Euler operator and Stirling expansion
+are extracted here into reusable calculus and combinatorics APIs.
+
 -/
 
 public noncomputable section
@@ -29,24 +40,17 @@ namespace TauCeti
 variable {𝕜 F : Type*} [NontriviallyNormedField 𝕜]
   [NormedAddCommGroup F] [NormedSpace 𝕜 F]
 
-private lemma hasDerivAt_iteratedDeriv_of_contDiffAt {f : 𝕜 → F} {q : 𝕜} {j l : ℕ}
-    (hf : ContDiffAt 𝕜 (j + 1 : ℕ) f q) (hl : l ≤ j) :
-    HasDerivAt (iteratedDeriv l f) (iteratedDeriv (l + 1) f q) q := by
-  have hd : DifferentiableAt 𝕜 (iteratedDeriv l f) q := by
-    rw [iteratedDeriv_eq_equiv_comp]
-    exact (ContinuousMultilinearMap.piFieldEquiv 𝕜 (Fin l) F).symm.differentiableAt.comp q
-      (hf.differentiableAt_iteratedFDeriv (by exact_mod_cast Nat.lt_succ_of_le hl))
-  simpa only [iteratedDeriv_succ] using hd.hasDerivAt
-
 private lemma hasDerivAt_stirling_term {f : 𝕜 → F} {q : 𝕜} {j l : ℕ}
     (hf : ContDiffAt 𝕜 (j + 1 : ℕ) f q) (hl : l ≤ j) :
     HasDerivAt (fun z ↦ Nat.stirlingSecond j l • (z ^ l • iteratedDeriv l f z))
       (Nat.stirlingSecond j l • (q ^ l • iteratedDeriv (l + 1) f q +
         ((l : 𝕜) * q ^ (l - 1)) • iteratedDeriv l f q)) q := by
+  have hd : HasDerivAt (iteratedDeriv l f) (iteratedDeriv (l + 1) f q) q := by
+    simpa only [iteratedDerivWithin_univ] using
+      (contDiffWithinAt_univ.mpr hf).hasDerivAt_iteratedDerivWithin
+        (by exact_mod_cast Nat.lt_succ_of_le hl) Filter.univ_mem
   simpa only [Nat.cast_smul_eq_nsmul] using
-    ((hasDerivAt_pow l q).fun_smul
-      (hasDerivAt_iteratedDeriv_of_contDiffAt hf hl )).fun_const_smul
-        (Nat.stirlingSecond j l : 𝕜)
+    ((hasDerivAt_pow l q).fun_smul hd).fun_const_smul (Nat.stirlingSecond j l : 𝕜)
 
 /-- If `ContDiffAt 𝕜 j f q`, the j-th Euler iterate equals
 `∑ l ∈ Finset.range (j + 1), Nat.stirlingSecond j l • (q ^ l • iteratedDeriv l f q)`.
