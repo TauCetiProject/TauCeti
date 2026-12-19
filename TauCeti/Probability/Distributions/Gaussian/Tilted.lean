@@ -52,8 +52,8 @@ theorem hasLaw_tilted (hXY : HasGaussianLaw (fun ω ↦ (X ω, Y ω)) P) :
   refine ⟨hXm, (TauCeti.Measure.ext_of_mgf (by simp) <| .of_forall fun t ↦ ?_).symm⟩
   -- The moment-generating function of `X` under the tilted measure is a ratio of exponential
   -- moments of Gaussian variables under `P`.
-  have ht : HasGaussianLaw (fun ω ↦ Y ω + t * X ω) P :=
-    hXY.map_fun (ContinuousLinearMap.snd ℝ ℝ ℝ + t • ContinuousLinearMap.fst ℝ ℝ ℝ)
+  have ht : HasGaussianLaw (fun ω ↦ Y ω + t * X ω) P := by
+    simpa using hXY.map_fun (ContinuousLinearMap.snd ℝ ℝ ℝ + t • ContinuousLinearMap.fst ℝ ℝ ℝ)
   have hmean : ∫ ω, Y ω + t * X ω ∂P = P[Y] + t * P[X] := by
     rw [integral_add hXY.snd.integrable (hXY.fst.integrable.const_mul t), integral_const_mul]
   have hvar : Var[fun ω ↦ Y ω + t * X ω; P] =

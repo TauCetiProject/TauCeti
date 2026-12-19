@@ -490,12 +490,12 @@ theorem Finsupp.exists_linearCombination_mapRange_algebraMap_eq {α R A M : Type
 /-- A linear combination is additive in the family of vectors. -/
 theorem Finsupp.linearCombination_add {ι R M : Type*} [Semiring R] [AddCommMonoid M] [Module R M]
     (v w : ι → M) :
-    linearCombination R (v + w) = linearCombination R v + linearCombination R w :=
-  map_add (bilinearCombination R ℕ) v w
+    linearCombination R (v + w) = linearCombination R v + linearCombination R w := by
+  simpa only [bilinearCombination_apply] using map_add (bilinearCombination R ℕ) v w
 
 /-- A linear combination of a difference of families is the difference of the linear
 combinations. -/
 theorem Finsupp.linearCombination_sub {ι R M : Type*} [Semiring R] [AddCommGroup M] [Module R M]
     (v w : ι → M) :
-    linearCombination R (v - w) = linearCombination R v - linearCombination R w :=
-  map_sub (bilinearCombination R ℤ) v w
+    linearCombination R (v - w) = linearCombination R v - linearCombination R w := by
+  simpa only [bilinearCombination_apply] using map_sub (bilinearCombination R ℤ) v w
