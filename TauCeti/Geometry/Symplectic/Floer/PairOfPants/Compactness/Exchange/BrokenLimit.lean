@@ -46,7 +46,8 @@ The chain theorem says that its first orbit is the end orbit of every limit of t
 the end. On an input end, `v` is such a limit, since the solutions converge to `v` pointwise on
 `S \ Z` and the end leaves the finite set `Z`. On the output end the chart moves with the parameter:
 the points `φ_∞(-s, 0) + (cₖ, 0)` converge to `φ_∞(-s, 0) + (c₀, 0)`, so the locally uniform
-convergence on `S \ Z` and the continuity of `v` give the limit there. The end orbits of `v` come
+convergence on `S \ Z` and the continuity of `v` give the limit there
+(`TauCeti.Floer.eventually_tendsto_endChart_inf_add`). The end orbits of `v` come
 from the whole-end convergence of the limit
 (`exists_mem_periodicSolutions_tendstoUniformly_endChart_atTop_exchangePerturbation`,
 `exists_mem_periodicSolutions_tendstoUniformly_endChart_inf_add_atTop_exchangePerturbation`).
@@ -178,17 +179,14 @@ private theorem tendsto_cylindricalEndLift_and_lintegral_le_exchange
       (equivRealProdCLM (q.cylindricalEndLift (↑R + ↑t * Complex.I)))) atTop (𝓝 (x q t)) := by
     simpa only [endChart_mk] using hx q hq t
   -- The recentred output end is the end lift moved by `c`.
-  have hxinf' (t : ℝ) : Tendsto (fun R : ℝ ↦ u (equivRealProdCLM
-      (↑c + inf.cylindricalEndLift (↑(-R) + ↑t * Complex.I)))) atTop (𝓝 (x inf t)) := by
-    refine (hxinf t).congr fun R ↦ congrArg u ?_
-    rw [endChart_mk, map_add, add_comm (equivRealProdCLM _), equivRealProdCLM_apply (c : ℂ),
-      Complex.ofReal_re, Complex.ofReal_im]
+  have hxinf' := tendsto_ofReal_add_cylindricalEndLift_inf hxinf
   -- The energy density is integrable, and the energy identity bounds the energy.
   have hint := hω.integrableOn_floerEnergyDensity_exchangePerturbation_of_tendsto_endLoop hH hHs
     hB hc₀ hc₁ hu hx' hxinf' harea (J := fun z ↦ J z (u z)) (fun z hz ↦ hJt z hz _) hfl
   have hE := hω.setIntegral_floerEnergyDensity_exchangePerturbation_le hH hHs hB hc₀ hc₁ hu hx'
     hxinf' hint harea (J := fun z ↦ J z (u z)) (fun z hz ↦ hJt z hz _) hfl htop subset_rfl
   obtain ⟨-, hE0, hEl⟩ := floerEnergyDensity_nonneg_and_nonneg_and_lintegral_le hω
+    isOpen_thricePuncturedSphereReal.measurableSet
     (K := fun _ ↦ exchangePerturbation H c) (J := fun _ ↦ J) (u := fun _ ↦ u) (fun _ ↦ hJt)
     (fun _ ↦ hfl) (fun _ ↦ hint) fun _ ↦ hE
   exact ⟨hx', hxinf', hE0, hEl 0⟩
@@ -346,46 +344,17 @@ private theorem tendstoUniformly_and_tendsto_endChart_inf_of_forall_eq (hω : ω
     isOpen_thricePuncturedSphereReal.sdiff Z.finite_toSet.isClosed
   have hγ₀ : γ₀ = fun t ↦ y (-t) := by
     refine hbase (g := fun ζ ↦ v (endChart inf (-ζ) + (c₀, 0))) ?_ hx ?_
-    · filter_upwards [eventually_gt_atTop T₁] with s hs
-      have hp : endChart inf (-(s, 0)) + (c₀, 0) ∈ thricePuncturedSphereReal \ ↑Z := by
-        simpa only [positiveEndChart_apply, endSign_inf, neg_one_smul] using hT₁ (s, 0) hs
-      -- The recentred points converge to a point of `S \ Z`, where the convergence is locally
+    · -- The recentred points converge to a point of `S \ Z`, where the convergence is locally
       -- uniform and the limit is continuous.
-      refine hconv.tendsto_comp ((he.continuous.comp_continuousOn hv.continuousOn) _ hp) hp ?_
-      rw [hSZ.nhdsWithin_eq hp]
-      exact tendsto_const_nhds.add (hc.prodMk_nhds tendsto_const_nhds)
+      refine eventually_tendsto_endChart_inf_add hSZ hconv
+        (he.continuous.comp_continuousOn hv.continuousOn) hc ?_
+      filter_upwards [eventually_gt_atTop T₁] with s hs
+      simpa only [positiveEndChart_apply, endSign_inf, neg_one_smul] using hT₁ (s, 0) hs
     · simpa only [Prod.neg_mk, neg_zero, Function.comp_def] using
         (he.continuous.tendsto _).comp (hyp 0)
   subst hγ₀
   refine ⟨?_, fun t ↦ by simpa only [Prod.neg_mk] using hyp (-t)⟩
   simpa only [Prod.neg_mk, Function.comp_def] using hyu.comp fun t : ℝ ↦ -t
-
-omit [FiniteDimensional ℝ E] [I.Boundaryless] [CompactSpace M] in
-/-- **At most `A / δ` bubbling points.** Let `v` solve the Floer equation of `K_c` on `S \ Z`, for
-a finite set `Z`, for structures tamed by `ω`, and let the points of `Z` carry masses `m z ≥ δ`
-whose sum with the energy of `v` on `S \ Z` is at most `A`. Then `#Z * δ ≤ A`, since the energy
-of `v` is nonnegative. -/
-private theorem card_mul_le_of_setIntegral_floerEnergyDensity_add_sum_le (hω : ω.IsNondegenerate)
-    {c : ℝ} {J : ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
-    (hJt : ∀ z ∈ thricePuncturedSphereReal, ∀ x, (hω.symplecticFormAt x).Tames (J z x))
-    {Z : Finset (ℝ × ℝ)} {v : ℝ × ℝ → M}
-    (hvfl : ∀ y ∈ thricePuncturedSphereReal \ ↑Z,
-      IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J y (v y))
-        (ω.perturbedMFDeriv (fun z x ↦ exchangePerturbation H c (equivRealProdCLM.symm z) x 1)
-          (fun z x ↦ exchangePerturbation H c (equivRealProdCLM.symm z) x Complex.I)
-          v y).toLinearMap)
-    {m : ℝ × ℝ → ℝ} {δ A : ℝ} (hδm : ∀ z ∈ Z, δ ≤ m z)
-    (hmE : (∫ y in thricePuncturedSphereReal \ ↑Z, ω.floerEnergyDensity
-      (fun z x ↦ exchangePerturbation H c (equivRealProdCLM.symm z) x 1)
-      (fun z x ↦ exchangePerturbation H c (equivRealProdCLM.symm z) x Complex.I) v y) +
-        ∑ z ∈ Z, m z ≤ A) :
-    Z.card * δ ≤ A := by
-  have h0 := setIntegral_nonneg (μ := volume) (isOpen_thricePuncturedSphereReal.sdiff
-    Z.finite_toSet.isClosed).measurableSet fun y hy ↦
-      floerEnergyDensity_nonneg hω (hJt y hy.1 _) (hvfl y hy)
-  have hsum := Finset.card_nsmul_le_sum Z m δ hδm
-  rw [nsmul_eq_mul] at hsum
-  linarith
 
 /-- **Solutions of the input-exchange family converge to a broken configuration.** Let `ω` be a
 nondegenerate two-form on a closed smooth manifold `M`, let the Hamiltonians `H_q` be `C⁴`, of
@@ -596,7 +565,9 @@ theorem exists_pos_forall_exists_strictMono_levels_and_tendsto_endChart_exchange
     (hJc D hD hDS).imp fun _ h ↦ And.intro h.1 fun z hz ↦ h.2 c₀ hc₀ z hz
   -- Each chain starts at the end orbit of the limit `v`.
   refine ⟨φ ∘ ψ, hφ.comp hψ, c₀, hc₀, hcψ, Z, v, hZ,
-    card_mul_le_of_setIntegral_floerEnergyDensity_add_sum_le hω (hJt c₀ hc₀) hvfl hδm hmE, hconc,
+    card_mul_le_of_setIntegral_floerEnergyDensity_add_sum_le hω
+      isOpen_thricePuncturedSphereReal.measurableSet (fun z hz ↦ hJt c₀ hc₀ z hz.1 _) hvfl hδm
+      hmE, hconc,
     hv, hconv, hpt, hvfl, hint_v, fun q hq ↦ ?_, ?_⟩
   · obtain ⟨m, σ, hσ, htop, hb, hheavy, hlight, γ, Zq, w, hγm, hγ, hw, hbase⟩ := hin q hq hψ
     rw [update_of_ne hq] at hγm
