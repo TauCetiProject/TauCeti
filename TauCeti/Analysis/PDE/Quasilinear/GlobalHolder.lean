@@ -104,63 +104,6 @@ open TauCeti TauCeti.PDE
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
-/-- **Hölder continuity up to the boundary of weak solutions of quasilinear Dirichlet problems.**
-Let `Ω ⊆ ℝⁿ`, `n ≥ 1`, be a bounded Lipschitz domain. There is an exponent `α₀ > 0`, a boundary De
-Giorgi exponent depending only on `Ω`, `λ`, `Λ` and the normalization of the additive Haar measure
-`mu`, with the following property. Let `r > 1` with `r > n/2`, let `q > 2` with `q > n`, and let `α`
-be any exponent with `0 < α < min α₀ (2 - n/r) (1 - n/q)`. There is `C > 0`, depending only on these
-quantities, such that the following holds. Let `A` be a
-Carathéodory coefficient on `Ω` with every `A(·, s)` uniformly elliptic with constants `λ, Λ`, let
-`f ∈ Lʳ(Ω)` and `F ∈ L^q(Ω; ℝⁿ)`, and let `G` be bounded by `K₀` and `K₁`-Lipschitz on `Ω`. Let
-`u ∈ H¹(Ω)` be a weak solution of `-div (A(x, u) ∇u) = f + div F` with boundary values `G`:
-`∫_Ω ⟨A(x, u) ∇u, ∇φ⟩ = ∫_Ω f φ - ∫_Ω F · ∇φ` for every `φ ∈ H¹₀(Ω)`, and `u - g ∈ H¹₀(Ω)` for some
-`g ∈ H¹(Ω)` whose value is `G` almost everywhere on `Ω`. Then `u` agrees almost everywhere on `Ω`
-with a function that is `α`-Hölder on `Ω` with constant
-
-`C (‖f‖_{Lʳ(Ω)} / λ + ‖F‖_{L^q(Ω)} / λ + K₀ + K₁)`.
-
-The exponents are those of the linear estimate
-`Set.IsLipschitzDomain.exists_ae_eq_and_holderOnWith_add_divergence`, and `α₀` does not depend on
-the data exponents `r` and `q`. -/
-theorem exists_ae_eq_and_holderOnWith_quasilinear {ι : Type*} [Fintype ι] [DecidableEq ι]
-    [Nonempty ι] {mu : Measure (EuclideanSpace ℝ ι)} [mu.IsAddHaarMeasure]
-    {Omega : Opens (EuclideanSpace ℝ ι)}
-    (hΩ : (Omega : Set (EuclideanSpace ℝ ι)).IsLipschitzDomain E)
-    (hb : Bornology.IsBounded (Omega : Set (EuclideanSpace ℝ ι))) {lam Lam : ℝ} :
-    ∃ α₀ : ℝ, 0 < α₀ ∧ ∀ {r q : ℝ≥0}, 1 < r → (Fintype.card ι : ℝ) < 2 * r → 2 < (q : ℝ) →
-    (Fintype.card ι : ℝ) < q → ∀ {α : ℝ≥0}, 0 < α → (α : ℝ) < α₀ →
-    (α : ℝ) < 2 - (Fintype.card ι : ℝ) / r → (α : ℝ) < 1 - (Fintype.card ι : ℝ) / q →
-    ∃ C : ℝ, 0 < C ∧
-      ∀ {A : EuclideanSpace ℝ ι → ℝ → Matrix ι ι ℝ} {f : EuclideanSpace ℝ ι → ℝ}
-        {F : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι} {u g : W1p mu Omega 2}
-        {G : EuclideanSpace ℝ ι → ℝ} {K₀ K₁ : ℝ≥0},
-        (∀ s, UniformlyEllipticOn (Omega : Set (EuclideanSpace ℝ ι)) (fun x => A x s) lam Lam) →
-        (∀ s, AEStronglyMeasurable (fun x => A x s) (mu.restrict Omega)) →
-        (∀ᵐ x ∂mu.restrict Omega, Continuous (A x)) →
-        MemLp f r (mu.restrict Omega) →
-        MemLp F q (mu.restrict Omega) →
-        u - g ∈ w1p0Submodule mu Omega 2 →
-        (∀ φ : W1p0 mu Omega 2,
-          energyFormH1 (fun x => A x (W1p.value u x)) 0 0 u (φ : W1p mu Omega 2) =
-            ∫ x in Omega, f x * W1p.value (φ : W1p mu Omega 2) x ∂mu -
-              ∫ x in Omega, ⟪F x, W1p.gradient (φ : W1p mu Omega 2) x⟫ ∂mu) →
-        W1p.value g =ᵐ[mu.restrict Omega] G →
-        LipschitzOnWith K₁ G (Omega : Set (EuclideanSpace ℝ ι)) →
-        (∀ x ∈ (Omega : Set (EuclideanSpace ℝ ι)), |G x| ≤ K₀) →
-        ∃ v : EuclideanSpace ℝ ι → ℝ, W1p.value u =ᵐ[mu.restrict Omega] v ∧
-          HolderOnWith (C * ((eLpNorm f r (mu.restrict Omega)).toReal / lam +
-              (eLpNorm F q (mu.restrict Omega)).toReal / lam + K₀ + K₁)).toNNReal
-            α v Omega := by
-  obtain ⟨α₀, hα₀, hlin⟩ :=
-    hΩ.exists_ae_eq_and_holderOnWith_add_divergence (mu := mu) hb (lam := lam) (Lam := Lam)
-  refine ⟨α₀, hα₀, fun {r q} hr hrn hq hqn {α} hα hαα₀ hαr hαq => ?_⟩
-  obtain ⟨C, hC, hlin⟩ := hlin hr hrn hq hqn hα hαα₀ hαr hαq
-  refine ⟨C, hC, fun hA hAm hAc hf hF hug hu hgG hG hG0 => ?_⟩
-  -- The coefficient frozen at `u` is measurable and uniformly elliptic with the constants `λ, Λ`.
-  exact hlin (UniformlyEllipticOn.apply_of_forall hA _)
-    ((Lp.aestronglyMeasurable _).apply_of_forall_of_continuousAt hAm
-      (hAc.mono fun _ hx => hx.continuousAt)) hf hF hug hu hgG hG hG0
-
 /-- **Hölder continuity up to the boundary of weak solutions of quasilinear Dirichlet problems,
 normalized by the ellipticity constant.** Let `Ω ⊆ ℝⁿ`, `n ≥ 1`, be a bounded Lipschitz domain,
 and fix a bound `ratio` for the ellipticity ratio. There is an exponent `α₀ > 0`, depending only
@@ -219,6 +162,60 @@ theorem exists_ae_eq_and_holderOnWith_quasilinear_of_le_mul {ι : Type*} [Fintyp
   exact hlin (UniformlyEllipticOn.apply_of_forall hA _) hratio
     ((Lp.aestronglyMeasurable _).apply_of_forall_of_continuousAt hAm
       (hAc.mono fun _ hx => hx.continuousAt)) hf hF hug hu hgG hG hG0
+
+/-- **Hölder continuity up to the boundary of weak solutions of quasilinear Dirichlet problems.**
+Let `Ω ⊆ ℝⁿ`, `n ≥ 1`, be a bounded Lipschitz domain. There is an exponent `α₀ > 0`, a boundary De
+Giorgi exponent depending only on `Ω`, `λ`, `Λ` and the normalization of the additive Haar measure
+`mu`, with the following property. Let `r > 1` with `r > n/2`, let `q > 2` with `q > n`, and let `α`
+be any exponent with `0 < α < min α₀ (2 - n/r) (1 - n/q)`. There is `C > 0`, depending only on these
+quantities, such that the following holds. Let `A` be a
+Carathéodory coefficient on `Ω` with every `A(·, s)` uniformly elliptic with constants `λ, Λ`, let
+`f ∈ Lʳ(Ω)` and `F ∈ L^q(Ω; ℝⁿ)`, and let `G` be bounded by `K₀` and `K₁`-Lipschitz on `Ω`. Let
+`u ∈ H¹(Ω)` be a weak solution of `-div (A(x, u) ∇u) = f + div F` with boundary values `G`:
+`∫_Ω ⟨A(x, u) ∇u, ∇φ⟩ = ∫_Ω f φ - ∫_Ω F · ∇φ` for every `φ ∈ H¹₀(Ω)`, and `u - g ∈ H¹₀(Ω)` for some
+`g ∈ H¹(Ω)` whose value is `G` almost everywhere on `Ω`. Then `u` agrees almost everywhere on `Ω`
+with a function that is `α`-Hölder on `Ω` with constant
+
+`C (‖f‖_{Lʳ(Ω)} / λ + ‖F‖_{L^q(Ω)} / λ + K₀ + K₁)`.
+
+The exponents are those of the linear estimate
+`Set.IsLipschitzDomain.exists_ae_eq_and_holderOnWith_add_divergence`, and `α₀` does not depend on
+the data exponents `r` and `q`. -/
+theorem exists_ae_eq_and_holderOnWith_quasilinear {ι : Type*} [Fintype ι] [DecidableEq ι]
+    [Nonempty ι] {mu : Measure (EuclideanSpace ℝ ι)} [mu.IsAddHaarMeasure]
+    {Omega : Opens (EuclideanSpace ℝ ι)}
+    (hΩ : (Omega : Set (EuclideanSpace ℝ ι)).IsLipschitzDomain E)
+    (hb : Bornology.IsBounded (Omega : Set (EuclideanSpace ℝ ι))) {lam Lam : ℝ} :
+    ∃ α₀ : ℝ, 0 < α₀ ∧ ∀ {r q : ℝ≥0}, 1 < r → (Fintype.card ι : ℝ) < 2 * r → 2 < (q : ℝ) →
+    (Fintype.card ι : ℝ) < q → ∀ {α : ℝ≥0}, 0 < α → (α : ℝ) < α₀ →
+    (α : ℝ) < 2 - (Fintype.card ι : ℝ) / r → (α : ℝ) < 1 - (Fintype.card ι : ℝ) / q →
+    ∃ C : ℝ, 0 < C ∧
+      ∀ {A : EuclideanSpace ℝ ι → ℝ → Matrix ι ι ℝ} {f : EuclideanSpace ℝ ι → ℝ}
+        {F : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι} {u g : W1p mu Omega 2}
+        {G : EuclideanSpace ℝ ι → ℝ} {K₀ K₁ : ℝ≥0},
+        (∀ s, UniformlyEllipticOn (Omega : Set (EuclideanSpace ℝ ι)) (fun x => A x s) lam Lam) →
+        (∀ s, AEStronglyMeasurable (fun x => A x s) (mu.restrict Omega)) →
+        (∀ᵐ x ∂mu.restrict Omega, Continuous (A x)) →
+        MemLp f r (mu.restrict Omega) →
+        MemLp F q (mu.restrict Omega) →
+        u - g ∈ w1p0Submodule mu Omega 2 →
+        (∀ φ : W1p0 mu Omega 2,
+          energyFormH1 (fun x => A x (W1p.value u x)) 0 0 u (φ : W1p mu Omega 2) =
+            ∫ x in Omega, f x * W1p.value (φ : W1p mu Omega 2) x ∂mu -
+              ∫ x in Omega, ⟪F x, W1p.gradient (φ : W1p mu Omega 2) x⟫ ∂mu) →
+        W1p.value g =ᵐ[mu.restrict Omega] G →
+        LipschitzOnWith K₁ G (Omega : Set (EuclideanSpace ℝ ι)) →
+        (∀ x ∈ (Omega : Set (EuclideanSpace ℝ ι)), |G x| ≤ K₀) →
+        ∃ v : EuclideanSpace ℝ ι → ℝ, W1p.value u =ᵐ[mu.restrict Omega] v ∧
+          HolderOnWith (C * ((eLpNorm f r (mu.restrict Omega)).toReal / lam +
+              (eLpNorm F q (mu.restrict Omega)).toReal / lam + K₀ + K₁)).toNNReal
+            α v Omega := by
+  -- Uniform ellipticity forces `0 < λ`, so `Λ ≤ (Λ / λ) λ`.
+  obtain ⟨α₀, hα₀, H⟩ :=
+    hΩ.exists_ae_eq_and_holderOnWith_quasilinear_of_le_mul (mu := mu) hb (Lam / lam)
+  refine ⟨α₀, hα₀, fun {r q} hr hrn hq hqn {α} hα hαα₀ hαr hαq => ?_⟩
+  obtain ⟨C, hC, H⟩ := H hr hrn hq hqn hα hαα₀ hαr hαq
+  exact ⟨C, hC, fun hA => H hA (div_mul_cancel₀ Lam (hA 0).pos.ne').ge⟩
 
 /-- **The global Hölder estimate for `f ∈ L^q(Ω)` with `q > n`, normalized by the ellipticity
 constant.** Let `Ω ⊆ ℝⁿ`, `n ≥ 1`, be a bounded Lipschitz domain, `n < q ≤ ∞`, and fix a bound
@@ -307,59 +304,6 @@ theorem exists_le_and_ae_eq_and_holderOnWith_quasilinear {ι : Type*} [Fintype �
     hΩ.exists_le_and_ae_eq_and_holderOnWith_quasilinear_of_le_mul (mu := mu) hb (Lam / lam) hqn
   exact ⟨r, α, C, hrq, hα, hα1, hC, fun hA => H hA (div_mul_cancel₀ Lam (hA 0).pos.ne').ge⟩
 
-/-- **The global `C^{0,α}` estimate for weak solutions of quasilinear Dirichlet problems.** Let
-`Ω ⊆ ℝⁿ`, `n ≥ 1`, be a bounded Lipschitz domain. There is an exponent `α₀ > 0`, depending only on
-`Ω`, `λ`, `Λ` and the normalization of the additive Haar measure `mu`, with the following property.
-Let `r > 1` with `r > n/2`, let `q > 2` with `q > n`, and let `α` be any exponent with
-`0 < α < min α₀ (2 - n/r) (1 - n/q)`. There is `C > 0`, depending only on these quantities, such
-that the following holds. Let `A`, `f`, `F`, `u`, `g` and `G` be as in
-`Set.IsLipschitzDomain.exists_ae_eq_and_holderOnWith_quasilinear`, so that `u ∈ H¹(Ω)` is a weak
-solution of `-div (A(x, u) ∇u) = f + div F` with `u - g ∈ H¹₀(Ω)`, and the value `G` of `g` is
-bounded by `K₀` and `K₁`-Lipschitz on `Ω`. Then `u` agrees almost everywhere on `Ω` with an
-element `v` of the Hölder space `C^{0,α}(Ω)` with
-
-`‖v‖_{C^{0,α}(Ω)} ≤ C (‖f‖_{Lʳ(Ω)} / λ + ‖F‖_{L^q(Ω)} / λ + K₀ + K₁)`,
-
-a bound on the supremum of `|v|` as well as on its `α`-Hölder seminorm. It does not depend on `A`
-beyond its ellipticity constants, and it holds for every weak solution. -/
-theorem exists_ae_eq_extend_and_norm_le_quasilinear {ι : Type*} [Fintype ι] [DecidableEq ι]
-    [Nonempty ι] {mu : Measure (EuclideanSpace ℝ ι)} [mu.IsAddHaarMeasure]
-    {Omega : Opens (EuclideanSpace ℝ ι)}
-    (hΩ : (Omega : Set (EuclideanSpace ℝ ι)).IsLipschitzDomain E)
-    (hb : Bornology.IsBounded (Omega : Set (EuclideanSpace ℝ ι))) {lam Lam : ℝ} :
-    ∃ α₀ : ℝ, 0 < α₀ ∧ ∀ {r q : ℝ≥0}, 1 < r → (Fintype.card ι : ℝ) < 2 * r → 2 < (q : ℝ) →
-    (Fintype.card ι : ℝ) < q → ∀ {α : ℝ≥0}, 0 < α → (α : ℝ) < α₀ →
-    (α : ℝ) < 2 - (Fintype.card ι : ℝ) / r → (α : ℝ) < 1 - (Fintype.card ι : ℝ) / q →
-    ∃ C : ℝ, 0 < C ∧
-      ∀ {A : EuclideanSpace ℝ ι → ℝ → Matrix ι ι ℝ} {f : EuclideanSpace ℝ ι → ℝ}
-        {F : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι} {u g : W1p mu Omega 2}
-        {G : EuclideanSpace ℝ ι → ℝ} {K₀ K₁ : ℝ≥0},
-        (∀ s, UniformlyEllipticOn (Omega : Set (EuclideanSpace ℝ ι)) (fun x => A x s) lam Lam) →
-        (∀ s, AEStronglyMeasurable (fun x => A x s) (mu.restrict Omega)) →
-        (∀ᵐ x ∂mu.restrict Omega, Continuous (A x)) →
-        MemLp f r (mu.restrict Omega) →
-        MemLp F q (mu.restrict Omega) →
-        u - g ∈ w1p0Submodule mu Omega 2 →
-        (∀ φ : W1p0 mu Omega 2,
-          energyFormH1 (fun x => A x (W1p.value u x)) 0 0 u (φ : W1p mu Omega 2) =
-            ∫ x in Omega, f x * W1p.value (φ : W1p mu Omega 2) x ∂mu -
-              ∫ x in Omega, ⟪F x, W1p.gradient (φ : W1p mu Omega 2) x⟫ ∂mu) →
-        W1p.value g =ᵐ[mu.restrict Omega] G →
-        LipschitzOnWith K₁ G (Omega : Set (EuclideanSpace ℝ ι)) →
-        (∀ x ∈ (Omega : Set (EuclideanSpace ℝ ι)), |G x| ≤ K₀) →
-        ∃ v : CkHolderSpaceOn 0 α Omega ℝ, W1p.value u =ᵐ[mu.restrict Omega] v.extend ∧
-          ‖v‖ ≤ C * ((eLpNorm f r (mu.restrict Omega)).toReal / lam +
-            (eLpNorm F q (mu.restrict Omega)).toReal / lam + K₀ + K₁) := by
-  obtain ⟨α₀, hα₀, hlin⟩ :=
-    hΩ.exists_ae_eq_extend_and_norm_le_add_divergence (mu := mu) hb (lam := lam) (Lam := Lam)
-  refine ⟨α₀, hα₀, fun {r q} hr hrn hq hqn {α} hα hαα₀ hαr hαq => ?_⟩
-  obtain ⟨C, hC, hlin⟩ := hlin hr hrn hq hqn hα hαα₀ hαr hαq
-  refine ⟨C, hC, fun hA hAm hAc hf hF hug hu hgG hG hG0 => ?_⟩
-  -- The coefficient frozen at `u` is measurable and uniformly elliptic with the constants `λ, Λ`.
-  exact hlin (UniformlyEllipticOn.apply_of_forall hA _)
-    ((Lp.aestronglyMeasurable _).apply_of_forall_of_continuousAt hAm
-      (hAc.mono fun _ hx => hx.continuousAt)) hf hF hug hu hgG hG hG0
-
 /-- **The global `C^{0,α}` estimate for weak solutions of quasilinear Dirichlet problems,
 normalized by the ellipticity constant.** Let `Ω ⊆ ℝⁿ`, `n ≥ 1`, be a bounded Lipschitz domain,
 and fix a bound `ratio` for the ellipticity ratio. There is an exponent `α₀ > 0`, depending only
@@ -413,6 +357,56 @@ theorem exists_ae_eq_extend_and_norm_le_quasilinear_of_le_mul {ι : Type*} [Fint
   exact hlin (UniformlyEllipticOn.apply_of_forall hA _) hratio
     ((Lp.aestronglyMeasurable _).apply_of_forall_of_continuousAt hAm
       (hAc.mono fun _ hx => hx.continuousAt)) hf hF hug hu hgG hG hG0
+
+/-- **The global `C^{0,α}` estimate for weak solutions of quasilinear Dirichlet problems.** Let
+`Ω ⊆ ℝⁿ`, `n ≥ 1`, be a bounded Lipschitz domain. There is an exponent `α₀ > 0`, depending only on
+`Ω`, `λ`, `Λ` and the normalization of the additive Haar measure `mu`, with the following property.
+Let `r > 1` with `r > n/2`, let `q > 2` with `q > n`, and let `α` be any exponent with
+`0 < α < min α₀ (2 - n/r) (1 - n/q)`. There is `C > 0`, depending only on these quantities, such
+that the following holds. Let `A`, `f`, `F`, `u`, `g` and `G` be as in
+`Set.IsLipschitzDomain.exists_ae_eq_and_holderOnWith_quasilinear`, so that `u ∈ H¹(Ω)` is a weak
+solution of `-div (A(x, u) ∇u) = f + div F` with `u - g ∈ H¹₀(Ω)`, and the value `G` of `g` is
+bounded by `K₀` and `K₁`-Lipschitz on `Ω`. Then `u` agrees almost everywhere on `Ω` with an
+element `v` of the Hölder space `C^{0,α}(Ω)` with
+
+`‖v‖_{C^{0,α}(Ω)} ≤ C (‖f‖_{Lʳ(Ω)} / λ + ‖F‖_{L^q(Ω)} / λ + K₀ + K₁)`,
+
+a bound on the supremum of `|v|` as well as on its `α`-Hölder seminorm. It does not depend on `A`
+beyond its ellipticity constants, and it holds for every weak solution. -/
+theorem exists_ae_eq_extend_and_norm_le_quasilinear {ι : Type*} [Fintype ι] [DecidableEq ι]
+    [Nonempty ι] {mu : Measure (EuclideanSpace ℝ ι)} [mu.IsAddHaarMeasure]
+    {Omega : Opens (EuclideanSpace ℝ ι)}
+    (hΩ : (Omega : Set (EuclideanSpace ℝ ι)).IsLipschitzDomain E)
+    (hb : Bornology.IsBounded (Omega : Set (EuclideanSpace ℝ ι))) {lam Lam : ℝ} :
+    ∃ α₀ : ℝ, 0 < α₀ ∧ ∀ {r q : ℝ≥0}, 1 < r → (Fintype.card ι : ℝ) < 2 * r → 2 < (q : ℝ) →
+    (Fintype.card ι : ℝ) < q → ∀ {α : ℝ≥0}, 0 < α → (α : ℝ) < α₀ →
+    (α : ℝ) < 2 - (Fintype.card ι : ℝ) / r → (α : ℝ) < 1 - (Fintype.card ι : ℝ) / q →
+    ∃ C : ℝ, 0 < C ∧
+      ∀ {A : EuclideanSpace ℝ ι → ℝ → Matrix ι ι ℝ} {f : EuclideanSpace ℝ ι → ℝ}
+        {F : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι} {u g : W1p mu Omega 2}
+        {G : EuclideanSpace ℝ ι → ℝ} {K₀ K₁ : ℝ≥0},
+        (∀ s, UniformlyEllipticOn (Omega : Set (EuclideanSpace ℝ ι)) (fun x => A x s) lam Lam) →
+        (∀ s, AEStronglyMeasurable (fun x => A x s) (mu.restrict Omega)) →
+        (∀ᵐ x ∂mu.restrict Omega, Continuous (A x)) →
+        MemLp f r (mu.restrict Omega) →
+        MemLp F q (mu.restrict Omega) →
+        u - g ∈ w1p0Submodule mu Omega 2 →
+        (∀ φ : W1p0 mu Omega 2,
+          energyFormH1 (fun x => A x (W1p.value u x)) 0 0 u (φ : W1p mu Omega 2) =
+            ∫ x in Omega, f x * W1p.value (φ : W1p mu Omega 2) x ∂mu -
+              ∫ x in Omega, ⟪F x, W1p.gradient (φ : W1p mu Omega 2) x⟫ ∂mu) →
+        W1p.value g =ᵐ[mu.restrict Omega] G →
+        LipschitzOnWith K₁ G (Omega : Set (EuclideanSpace ℝ ι)) →
+        (∀ x ∈ (Omega : Set (EuclideanSpace ℝ ι)), |G x| ≤ K₀) →
+        ∃ v : CkHolderSpaceOn 0 α Omega ℝ, W1p.value u =ᵐ[mu.restrict Omega] v.extend ∧
+          ‖v‖ ≤ C * ((eLpNorm f r (mu.restrict Omega)).toReal / lam +
+            (eLpNorm F q (mu.restrict Omega)).toReal / lam + K₀ + K₁) := by
+  -- Uniform ellipticity forces `0 < λ`, so `Λ ≤ (Λ / λ) λ`.
+  obtain ⟨α₀, hα₀, H⟩ :=
+    hΩ.exists_ae_eq_extend_and_norm_le_quasilinear_of_le_mul (mu := mu) hb (Lam / lam)
+  refine ⟨α₀, hα₀, fun {r q} hr hrn hq hqn {α} hα hαα₀ hαr hαq => ?_⟩
+  obtain ⟨C, hC, H⟩ := H hr hrn hq hqn hα hαα₀ hαr hαq
+  exact ⟨C, hC, fun hA => H hA (div_mul_cancel₀ Lam (hA 0).pos.ne').ge⟩
 
 /-- **Existence of Hölder continuous weak solutions of quasilinear Dirichlet problems, with the
 estimate normalized by the ellipticity constant.** Let `Ω ⊆ ℝⁿ⁺¹` be a bounded Lipschitz domain,
