@@ -8,7 +8,6 @@ module
 public import TauCeti.RepresentationTheory.Homological.GroupCohomology.DegreeThree
 import Mathlib.Tactic.Abel
 import Mathlib.Tactic.LinearCombination
-import TauCeti.Algebra.GroupAction.Trivial
 
 /-!
 # The transgression of a 3-cocycle along conjugation
@@ -117,28 +116,24 @@ theorem conjTransgression_mul_conjTransgression [SMul G M] (hf : IsMulCocycle₃
 
 /-- If the `3`-cocycle `f` is normalized, then its transgression satisfies `b_a(1, g) = 1`. -/
 @[simp]
-theorem conjTransgression_one_left [SMul G M] (hf : IsMulCocycle₃ f)
-    (htriv : ∀ (g : G) (x : M), g • x = x) (h1 : ∀ g j : G, f (g, 1, j) = 1) (a g : G) :
+theorem conjTransgression_one_left [MulDistribMulAction G M] (hf : IsMulCocycle₃ f)
+    (h1 : ∀ g j : G, f (g, 1, j) = 1) (a g : G) :
     conjTransgression f a 1 g = 1 := by
-  let _ := mulDistribMulActionOfSMulEqSelf htriv
-  simp [conjTransgression_apply, h1, map_one_fst_of_isMulCocycle₃ hf]
+  simp [conjTransgression_apply, map_eq_one_of_isMulCocycle₃ hf h1]
 
 /-- If the `3`-cocycle `f` is normalized, then its transgression satisfies `b_a(h, 1) = 1`. -/
 @[simp]
-theorem conjTransgression_one_right [SMul G M] (hf : IsMulCocycle₃ f)
-    (htriv : ∀ (g : G) (x : M), g • x = x) (h1 : ∀ g j : G, f (g, 1, j) = 1) (a h : G) :
+theorem conjTransgression_one_right [MulDistribMulAction G M] (hf : IsMulCocycle₃ f)
+    (h1 : ∀ g j : G, f (g, 1, j) = 1) (a h : G) :
     conjTransgression f a h 1 = 1 := by
-  let _ := mulDistribMulActionOfSMulEqSelf htriv
-  simp [conjTransgression_apply, h1, map_one_thd_of_isMulCocycle₃ hf]
+  simp [conjTransgression_apply, map_eq_one_of_isMulCocycle₃ hf h1]
 
 /-- If the `3`-cocycle `f` is normalized, then its transgression satisfies `b_1(h, g) = 1`. -/
 @[simp]
-theorem conjTransgression_one_conj [SMul G M] (hf : IsMulCocycle₃ f)
-    (htriv : ∀ (g : G) (x : M), g • x = x) (h1 : ∀ g j : G, f (g, 1, j) = 1) (h g : G) :
+theorem conjTransgression_one_conj [MulDistribMulAction G M] (hf : IsMulCocycle₃ f)
+    (h1 : ∀ g j : G, f (g, 1, j) = 1) (h g : G) :
     conjTransgression f 1 h g = 1 := by
-  let _ := mulDistribMulActionOfSMulEqSelf htriv
-  simp [conjTransgression_apply, h1, map_one_fst_of_isMulCocycle₃ hf,
-    map_one_thd_of_isMulCocycle₃ hf]
+  simp [conjTransgression_apply, map_eq_one_of_isMulCocycle₃ hf h1]
 
 end IsMulCocycle₃
 
