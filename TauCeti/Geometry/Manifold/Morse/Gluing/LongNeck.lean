@@ -31,8 +31,9 @@ by the composite of the two pair counts through the critical points `q` of `f₁
 (`IsMorseSmalePair.eventually_ncard_unstableSet_inter_preimage_flow_stableSet`, in the namespace
 `TauCeti.IsAdaptedPseudoGradient`).
 
-The left side counts the points of `W^u_{X₀}(p) ∩ W^s_{φ_T^* X₂}(r)`, the intersections of the
-pair `(X₀, φ_T^* X₂)`, that is, the rigid continuation trajectories from `X₀` to `X₂` along the
+Since `φ_T⁻¹ W^s_{X₂}(r)` is the stable manifold `W^s_{φ_T^* X₂}(φ_T⁻¹ r)` of the pullback
+`φ_T^* X₂`, the left side counts the intersections of the pair `(X₀, φ_T^* X₂)` at `p` and
+`φ_T⁻¹ r`, that is, the rigid continuation trajectories from `X₀` to `X₂` along the
 diffeomorphism `φ_T`. So, for every large `T` at which this continuation is transverse, the integral
 continuation map along `φ_T` with coefficients in `ZMod 2`
 (`TauCeti.IsAdaptedPseudoGradient.signedContinuationMap`) is the signed pair map of `(X₀, X₁)`
