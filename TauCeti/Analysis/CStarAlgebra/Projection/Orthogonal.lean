@@ -21,18 +21,19 @@ on the orthogonal complement of both.
 
 More generally, in a C⋆-algebra a combination `∑ᵢ cᵢ • pᵢ` of pairwise star-orthogonal star
 projections has norm at most `M` whenever `‖cᵢ‖ ≤ M` for every `i`
-(`norm_sum_smul_le_of_isStarProjection`): the summands are pairwise star-orthogonal, so the norm of
-the sum is the largest norm of a summand (`IsStarOrtho.nnNorm_sum`). On a Hilbert space the
-combination acts as multiplication by `cᵢ` on the range of `pᵢ`; with unimodular coefficients it
-is a partial isometry, such as the restriction of a unitary group `t ↦ ∑ᵢ e^{2πi λᵢ t} pᵢ` to the
-range of `∑ᵢ pᵢ`.
+(`TauCeti.norm_sum_smul_le_of_isStarProjection`): the summands are pairwise star-orthogonal, so
+the norm of the sum is the largest norm of a summand (`IsStarOrtho.nnNorm_sum`). On a Hilbert space
+the combination acts as multiplication by `cᵢ` on the range of `pᵢ`; with unimodular coefficients
+it is a partial isometry, such as the restriction of a unitary group `t ↦ ∑ᵢ e^{2πi λᵢ t} pᵢ` to
+the range of `∑ᵢ pᵢ`.
 
 ## Main results
 
 * `IsStarProjection.norm_sub_le_one`: `‖p - q‖ ≤ 1` for star-orthogonal star projections.
-* `norm_sum_smul_le_of_isStarProjection`: `‖∑ᵢ cᵢ • pᵢ‖ ≤ M` when `‖cᵢ‖ ≤ M`, for pairwise
+* `TauCeti.norm_sum_smul_le_of_isStarProjection`: `‖∑ᵢ cᵢ • pᵢ‖ ≤ M` when `‖cᵢ‖ ≤ M`, for pairwise
   star-orthogonal star projections.
-* `sum_smul_mul_eq_smul_of_isStarProjection`, `mul_sum_smul_eq_smul_of_isStarProjection`:
+* `TauCeti.sum_smul_mul_eq_smul_of_isStarProjection`,
+  `TauCeti.mul_sum_smul_eq_smul_of_isStarProjection`:
   `(∑ₖ cₖ • pₖ) pᵢ = cᵢ • pᵢ = pᵢ (∑ₖ cₖ • pₖ)`, so these combinations act on the range of `pᵢ`
   by the scalar `cᵢ`.
 -/
@@ -55,6 +56,8 @@ theorem IsStarProjection.norm_sub_le_one {E : Type*} [NonUnitalNormedRing E] [St
   have h1 := (h.isStarProjection_add hp hq).norm_le
   rw [← hsq, CStarRing.norm_star_mul_self] at h1
   nlinarith [norm_nonneg (p - q)]
+
+namespace TauCeti
 
 /-- **Combinations of orthogonal projections.** If the `p i`, `i ∈ s`, are pairwise star-orthogonal
 star projections of a C⋆-algebra and every coefficient satisfies `‖c i‖ ≤ M`, then
@@ -95,3 +98,5 @@ theorem mul_sum_smul_eq_smul_of_isStarProjection [SMulCommClass S R R]
     mul_smul_comm, (hp i hi).isIdempotentElem.eq]
 
 end Absorption
+
+end TauCeti

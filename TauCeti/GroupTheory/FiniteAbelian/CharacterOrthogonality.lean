@@ -39,6 +39,8 @@ commutative monoid separate elements only in a commutative group, is
   finite non-commutative group** whenever the number of characters is nonzero in `M`, as in
   characteristic zero: at the tag `1` and a nontrivial commutator the tagged sum is the number
   of characters, not `0`.
+* `TauCeti.sum_sign_mul_sign_eq_ite`: orthogonality of the sign characters `σ ↦ σ v` of the
+  group of sign functions `σ : α → ℤˣ` on a finite type, `∑ σ, σ v σ w = [v = w] · #(α → ℤˣ)`.
 
 The file also registers `Fintype (G →* Mˣ)`, which Mathlib leaves at `Finite`; without it a
 consumer's own character sum does not elaborate, and two ad-hoc `Fintype.ofFinite` introductions
@@ -210,5 +212,26 @@ theorem exists_sum_inv_mul_monoidHom_apply_ne_ite [DecidableEq G] (hG : ¬ IsMul
   rw [sum_monoidHom_apply_eq_card_of_mem_commutator
     (Subgroup.commutator_mem_commutator (Subgroup.mem_top a) (Subgroup.mem_top b))]
   exact hcard
+
+/-- **Orthogonality of sign characters.** Summed over all sign functions `σ : α → ℤˣ` on a finite
+type, the product `σ v * σ w` is the number of sign functions when `v = w` and vanishes otherwise:
+`σ ↦ σ v σ w` is a character of the finite group `α → ℤˣ`, trivial exactly when `v = w`. -/
+theorem sum_sign_mul_sign_eq_ite {α : Type*} [Fintype α] [DecidableEq α] (v w : α) :
+    ∑ σ : α → ℤˣ, (σ v : ℤ) * σ w = if v = w then (Fintype.card (α → ℤˣ) : ℤ) else 0 := by
+  classical
+  let f : (α → ℤˣ) →* ℤ :=
+    (Units.coeHom ℤ).comp (Pi.evalMonoidHom (fun _ ↦ ℤˣ) v * Pi.evalMonoidHom (fun _ ↦ ℤˣ) w)
+  have hf (σ : α → ℤˣ) : f σ = (σ v : ℤ) * σ w := by simp [f]
+  have hf1 : f = 1 ↔ v = w := by
+    refine ⟨fun h1 ↦ by_contra fun hvw ↦ ?_, fun hvw ↦ ?_⟩
+    · have := DFunLike.congr_fun h1 (Pi.mulSingle v (-1))
+      norm_num [hf, Pi.mulSingle_eq_of_ne (Ne.symm hvw)] at this
+    · subst hvw
+      ext σ
+      simp [hf, ← Units.val_mul, Int.units_mul_self]
+  simp_rw [← hf]
+  rw [sum_hom_units f]
+  simp only [hf1]
+  split_ifs <;> simp
 
 end TauCeti

@@ -150,18 +150,8 @@ theorem FourierMultiplierBound.of_prod_fst
   have hm := isFourierSymbol_prod_fst_iff.mp h.isFourierSymbol
   apply FourierMultiplierBound.of_eLpNorm_le hp hm
   intro a ha hap
-  let b : ContDiffBump (0 : D) := ⟨1, 2, one_pos, one_lt_two⟩
-  let φ : 𝓢(D, ℂ) := b.lowPassSchwartz one_ne_zero
-  have hφ : (φ : D → ℂ) = fun ξ ↦ (b ξ : ℂ) := by
-    ext ξ
-    simp [φ, ContDiffBump.lowPassSchwartz_apply]
-  have hφ0 : eLpNorm (𝓕⁻ (φ : D → ℂ)) p volume ≠ 0 := by
-    intro hz
-    have hae := (eLpNorm_eq_zero_iff hp).1 hz
-    have hint : ∫ z, 𝓕⁻ (φ : D → ℂ) z = 0 := by
-      simpa using integral_congr_ae hae
-    rw [hφ, b.integral_fourierInv] at hint
-    exact one_ne_zero hint
+  obtain ⟨φ, -, hφ0⟩ :=
+    SchwartzMap.exists_hasCompactSupport_and_eLpNorm_fourierInv_ne_zero (E := D) hp
   exact prod_fst_tensor_bound h hm hp φ hφ0 ha hap
 
 /-- Adjoining unused Euclidean frequencies preserves exactly the finite multiplier bounds. -/

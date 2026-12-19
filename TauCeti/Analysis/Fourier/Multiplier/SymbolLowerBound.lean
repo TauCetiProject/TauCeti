@@ -156,22 +156,8 @@ theorem norm_symbol_le_of_fourierInv_bound_of_tendsto_average_norm_sub
       eLpNorm (𝓕⁻ fun ξ ↦ m ξ (g ξ)) p volume ≤ C * eLpNorm (𝓕⁻ g) p volume)
     {a : V} (ha : Tendsto (fun r ↦ ⨍ ξ in ball a r, ‖m ξ - m a‖)
       (𝓝[>] 0) (𝓝 0)) : ‖m a‖ ≤ C := by
-  let b : ContDiffBump (0 : V) := ⟨1, 2, one_pos, one_lt_two⟩
-  let φ : 𝓢(V, ℂ) := b.lowPassSchwartz one_ne_zero
-  have hφ : (φ : V → ℂ) = fun ξ ↦ (b ξ : ℂ) := by
-    ext ξ
-    simp [φ, ContDiffBump.lowPassSchwartz_apply]
-  have hφc : HasCompactSupport (φ : V → ℂ) := by
-    rw [hφ]
-    exact b.hasCompactSupport.comp_left Complex.ofReal_zero
-  have hφnorm : eLpNorm (𝓕⁻ (φ : V → ℂ)) p volume ≠ 0 := by
-    intro hz
-    have hae := (eLpNorm_eq_zero_iff hp).1 hz
-    have hint : ∫ z, 𝓕⁻ (φ : V → ℂ) z = 0 := by
-      simpa using integral_congr_ae hae
-    rw [← SchwartzMap.fourierInv_coe, SchwartzMap.integral_fourierInv_eq_apply_zero] at hint
-    have hb0 : b 0 = 1 := b.one_of_mem_closedBall (Metric.mem_closedBall_self b.rIn_pos.le)
-    simp [hφ, hb0] at hint
+  obtain ⟨φ, hφc, hφnorm⟩ :=
+    SchwartzMap.exists_hasCompactSupport_and_eLpNorm_fourierInv_ne_zero (E := V) hp
   refine (m a).opNorm_le_bound C.coe_nonneg fun x ↦ ?_
   have hb := packet_limit_bound h hp hm φ hφc ha x
   rw [eLpNorm_smul_const] at hb

@@ -22,19 +22,20 @@ labelled by `bⱼ`. A scalar function `m : ℝ → ℂ` defines the spectral Sch
 on operators `A : K → H`. If `m` is continuous off zero and its Fourier multiplier has bound `C`
 on the Bochner space `L^q(ℝ; S_p(K, H))` for some exponent `q ≠ 0`, then this Schur multiplier has
 norm at most `2C` on the Schatten class `S_p(K, H)`
-(`TauCeti.FourierMultiplierBound.schattenGauge_sum_sum_ite_smul_comp_comp_le`).
+(`TauCeti.FourierMultiplierBound.schattenGauge_sum_sum_ite_ne_smul_comp_comp_le`).
 The bound is uniform in the projections and in the finite sets `s` and `t`.
 
 ## The argument
 
 Write `λᵢⱼ = aᵢ - bⱼ` and `A'` for the off-diagonal part `∑_{aᵢ ≠ bⱼ} Pᵢ A Qⱼ` of `A`. The orbit
-`y ↦ ∑_{aᵢ ≠ bⱼ} e(λᵢⱼ y) Pᵢ A Qⱼ = U(y) A' V(y)*` of `A'` under the unitary groups
-`U(y) = ∑ᵢ e(aᵢ y) Pᵢ` and `V(y) = ∑ⱼ e(bⱼ y) Qⱼ` has constant Schatten norm, and so does the orbit
-of the Schur image of `A` (`TauCeti.schattenGauge_sum_sum_fourierChar_mul_smul_comp_comp`). Every
-nonzero frequency `λᵢⱼ` is a point of continuity of `m`, so deterministic transference
+`y ↦ ∑_{aᵢ ≠ bⱼ} e(λᵢⱼ y) Pᵢ A Qⱼ = U(y) A' V(y)*` of `A'` under the partial isometries
+`U(y) = ∑ᵢ e(aᵢ y) Pᵢ` and `V(y) = ∑ⱼ e(bⱼ y) Qⱼ`, the restrictions of unitary groups to the ranges
+of `∑ᵢ Pᵢ` and `∑ⱼ Qⱼ`, has constant Schatten norm, and so does the orbit of the Schur image of
+`A` (`TauCeti.schattenGauge_sum_sum_fourierChar_mul_smul_comp_comp`). Every nonzero frequency
+`λᵢⱼ` is a point of continuity of `m`, so deterministic transference
 (`TauCeti.FourierMultiplierBound.le_mul_of_forall_enorm_sum_fourierChar_smul_le`) bounds the Schur
 image of `A` by `C ‖A'‖_p`. Deleting the blocks with `aᵢ = bⱼ` costs one pinching, so
-`‖A'‖_p ≤ 2 ‖A‖_p` (`TauCeti.schattenGauge_sum_sum_ite_zero_comp_comp_le`). No Hilbert structure of
+`‖A'‖_p ≤ 2 ‖A‖_p` (`TauCeti.schattenGauge_sum_sum_ite_ne_comp_comp_le`). No Hilbert structure of
 the Schatten class is used, so `p` and `q` are arbitrary.
 
 ## References
@@ -68,7 +69,7 @@ private theorem enorm_sum_smul_compCompₗ {A : SchattenClass ℂ p K H} (a : ι
     ‖∑ ij ∈ (s ×ˢ t).filter (fun ij ↦ a ij.1 ≠ b ij.2),
         g ij • SchattenClass.compCompₗ (P ij.1) (Q ij.2) A‖ₑ =
       schattenGauge p (∑ i ∈ s, ∑ j ∈ t,
-        (if a i = b j then 0 else g (i, j)) • P i ∘L A.toContinuousLinearMap ∘L Q j) := by
+        (if a i ≠ b j then g (i, j) else 0) • P i ∘L A.toContinuousLinearMap ∘L Q j) := by
   rw [SchattenClass.enorm_eq_schattenGauge, ← OperatorGauge.Carrier.toContinuousLinearMapL_apply,
     map_sum, Finset.sum_filter, Finset.sum_product]
   congr 1
@@ -80,10 +81,11 @@ variable (hP : ∀ i ∈ s, IsStarProjection (P i)) (hPo : (s : Set ι).Pairwise
 include hP hPo hQ hQo
 
 variable (p) in
-/-- **Two-sided unitary orbits preserve the Schatten gauge.** Modulating each block `Pᵢ A Qⱼ` by
-the phase `e((aᵢ - bⱼ) y)` does not change the extended Schatten gauge: the modulated operator is
-`U(y) A V(y)*` for the unitary groups `U(y) = ∑ᵢ e(aᵢ y) Pᵢ` and `V(y) = ∑ⱼ e(bⱼ y) Qⱼ` with
-spectral values `aᵢ` and `bⱼ`. -/
+/-- **Two-sided unitary orbits preserve the Schatten gauge.** Modulating each block `wᵢⱼ Pᵢ A Qⱼ`
+by the phase `e((aᵢ - bⱼ) y)` does not change the extended Schatten gauge: the modulated operator
+is `U(y) (∑ᵢ ∑ⱼ wᵢⱼ Pᵢ A Qⱼ) V(y)*` for the partial isometries `U(y) = ∑ᵢ e(aᵢ y) Pᵢ` and
+`V(y) = ∑ⱼ e(bⱼ y) Qⱼ`, the restrictions of the unitary groups with spectral values `aᵢ` and `bⱼ`
+to the ranges of `∑ᵢ Pᵢ` and `∑ⱼ Qⱼ`. -/
 theorem schattenGauge_sum_sum_fourierChar_mul_smul_comp_comp (a : ι → ℝ) (b : κ → ℝ) (y : ℝ)
     (w : ι → κ → ℂ) (A : K →L[ℂ] H) :
     schattenGauge p (∑ i ∈ s, ∑ j ∈ t, ((𝐞 ((a i - b j) * y) : ℂ) * w i j) • P i ∘L A ∘L Q j) =
@@ -113,17 +115,17 @@ private theorem enorm_sum_fourierChar_mul_smul_compCompₗ (a : ι → ℝ) (b :
         ((𝐞 ⟪a ij.1 - b ij.2, y⟫ : ℂ) * g (a ij.1 - b ij.2)) •
           SchattenClass.compCompₗ (P ij.1) (Q ij.2) A‖ₑ =
       schattenGauge p (∑ i ∈ s, ∑ j ∈ t,
-        if a i = b j then 0 else g (a i - b j) • P i ∘L A.toContinuousLinearMap ∘L Q j) := by
+        if a i ≠ b j then g (a i - b j) • P i ∘L A.toContinuousLinearMap ∘L Q j else 0) := by
   rw [enorm_sum_smul_compCompₗ]
   calc _ = schattenGauge p (∑ i ∈ s, ∑ j ∈ t, ((𝐞 ((a i - b j) * y) : ℂ) *
-        (if a i = b j then 0 else g (a i - b j))) • P i ∘L A.toContinuousLinearMap ∘L Q j) := by
+        (if a i ≠ b j then g (a i - b j) else 0)) • P i ∘L A.toContinuousLinearMap ∘L Q j) := by
         congr 1
         refine Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ ?_
         split_ifs
-        · simp
         · rw [Real.inner_apply]
+        · simp
     _ = schattenGauge p (∑ i ∈ s, ∑ j ∈ t,
-        (if a i = b j then 0 else g (a i - b j)) • P i ∘L A.toContinuousLinearMap ∘L Q j) :=
+        (if a i ≠ b j then g (a i - b j) else 0) • P i ∘L A.toContinuousLinearMap ∘L Q j) :=
       schattenGauge_sum_sum_fourierChar_mul_smul_comp_comp p hP hPo hQ hQo a b y _ _
     _ = _ := by
         congr 1
@@ -132,16 +134,16 @@ private theorem enorm_sum_fourierChar_mul_smul_compCompₗ (a : ι → ℝ) (b :
 
 /-- The transference step: the spectral Schur image of `A ∈ S_p(K, H)` is bounded by `C` times
 the off-diagonal part of `A`. -/
-private theorem schattenGauge_sum_sum_ite_smul_comp_comp_le_mul {q : ℝ≥0∞} {m : ℝ → ℂ}
+private theorem schattenGauge_sum_sum_ite_ne_smul_comp_comp_le_mul {q : ℝ≥0∞} {m : ℝ → ℂ}
     {C : ℝ≥0}
     (h : FourierMultiplierBound q
       (fun ξ ↦ m ξ • ContinuousLinearMap.id ℂ (SchattenClass ℂ p K H)) C)
     (hq : q ≠ 0) (hm : ContinuousOn m {0}ᶜ) (a : ι → ℝ) (b : κ → ℝ)
     (A : SchattenClass ℂ p K H) :
     schattenGauge p (∑ i ∈ s, ∑ j ∈ t,
-        if a i = b j then 0 else m (a i - b j) • P i ∘L A.toContinuousLinearMap ∘L Q j) ≤
+        if a i ≠ b j then m (a i - b j) • P i ∘L A.toContinuousLinearMap ∘L Q j else 0) ≤
       C * schattenGauge p (∑ i ∈ s, ∑ j ∈ t,
-        if a i = b j then 0 else P i ∘L A.toContinuousLinearMap ∘L Q j) := by
+        if a i ≠ b j then P i ∘L A.toContinuousLinearMap ∘L Q j else 0) := by
   let x : ι × κ → SchattenClass ℂ p K H := fun ij ↦ SchattenClass.compCompₗ (P ij.1) (Q ij.2) A
   -- Every nonzero frequency is a point of continuity of the symbol.
   have hcont (ij : ι × κ) (hij : ij ∈ (s ×ˢ t).filter (fun ij ↦ a ij.1 ≠ b ij.2)) :
@@ -156,12 +158,12 @@ private theorem schattenGauge_sum_sum_ite_smul_comp_comp_le_mul {q : ℝ≥0∞}
     exact hc.tendsto_setAverage_ball_norm_sub volume
   have hα (y : ℝ) : ‖∑ ij ∈ (s ×ˢ t).filter (fun ij ↦ a ij.1 ≠ b ij.2),
       (𝐞 ⟪a ij.1 - b ij.2, y⟫ : ℂ) • x ij‖ₑ ≤ schattenGauge p (∑ i ∈ s, ∑ j ∈ t,
-        if a i = b j then 0 else P i ∘L A.toContinuousLinearMap ∘L Q j) := by
+        if a i ≠ b j then P i ∘L A.toContinuousLinearMap ∘L Q j else 0) := by
     have := enorm_sum_fourierChar_mul_smul_compCompₗ hP hPo hQ hQo a b A (fun _ ↦ 1) y
     simp only [mul_one, one_smul] at this
     exact this.le
   have hβ (y : ℝ) : schattenGauge p (∑ i ∈ s, ∑ j ∈ t,
-      if a i = b j then 0 else m (a i - b j) • P i ∘L A.toContinuousLinearMap ∘L Q j) ≤
+      if a i ≠ b j then m (a i - b j) • P i ∘L A.toContinuousLinearMap ∘L Q j else 0) ≤
       ‖∑ ij ∈ (s ×ˢ t).filter (fun ij ↦ a ij.1 ≠ b ij.2), (𝐞 ⟪a ij.1 - b ij.2, y⟫ : ℂ) •
         (m (a ij.1 - b ij.2) • ContinuousLinearMap.id ℂ (SchattenClass ℂ p K H)) (x ij)‖ₑ := by
     have := enorm_sum_fourierChar_mul_smul_compCompₗ hP hPo hQ hQo a b A m y
@@ -175,20 +177,20 @@ zero, with Fourier multiplier bound `C` on `L^q(ℝ; S_p(K, H))` for an exponent
 pairwise orthogonal projections `Pᵢ` on `H` and `Qⱼ` on `K`, labelled by real numbers `aᵢ` and
 `bⱼ`, and every `A` in the Schatten class `S_p(K, H)`,
 `‖∑_{aᵢ ≠ bⱼ} m(aᵢ - bⱼ) Pᵢ A Qⱼ‖_p ≤ 2 C ‖A‖_p`. -/
-theorem FourierMultiplierBound.schattenGauge_sum_sum_ite_smul_comp_comp_le {q : ℝ≥0∞}
+theorem FourierMultiplierBound.schattenGauge_sum_sum_ite_ne_smul_comp_comp_le {q : ℝ≥0∞}
     {m : ℝ → ℂ} {C : ℝ≥0}
     (h : FourierMultiplierBound q
       (fun ξ ↦ m ξ • ContinuousLinearMap.id ℂ (SchattenClass ℂ p K H)) C)
     (hq : q ≠ 0) (hm : ContinuousOn m {0}ᶜ) (a : ι → ℝ) (b : κ → ℝ)
     {A : K →L[ℂ] H} (hA : schattenGauge p A < ∞) :
     schattenGauge p (∑ i ∈ s, ∑ j ∈ t,
-        if a i = b j then 0 else m (a i - b j) • P i ∘L A ∘L Q j) ≤
+        if a i ≠ b j then m (a i - b j) • P i ∘L A ∘L Q j else 0) ≤
       2 * C * schattenGauge p A := by
-  calc _ ≤ _ := schattenGauge_sum_sum_ite_smul_comp_comp_le_mul hP hPo hQ hQo h hq hm a b
+  calc _ ≤ _ := schattenGauge_sum_sum_ite_ne_smul_comp_comp_le_mul hP hPo hQ hQo h hq hm a b
         ⟨A, by rw [OperatorGauge.mem_finiteSubmodule, schattenOperatorGauge_apply]; exact hA⟩
     _ ≤ C * (2 * schattenGauge p A) := by
         gcongr
-        exact schattenGauge_sum_sum_ite_zero_comp_comp_le p hP hPo hQ hQo a b A
+        exact schattenGauge_sum_sum_ite_ne_comp_comp_le p hP hPo hQ hQo a b A
     _ = 2 * C * schattenGauge p A := by ring
 
 end TauCeti

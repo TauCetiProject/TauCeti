@@ -78,6 +78,8 @@ automorphism `A` multiplies the transform by `|det A|⁻¹`.
   Fourier transform by `-c`.
 * `TauCeti.fourier_smul_const`: the Fourier transform of `f · • v` is `𝓕 f · • v`, and
   `TauCeti.fourier_sum_smul_const` its form for finite sums of integrable functions.
+* `TauCeti.fourierInv_comp_sub_smul_const`: the inverse Fourier transform of a translated scalar
+  window times a constant vector is the modulated inverse transform of the window times it.
 * `Real.conj_fourier_apply`: conjugating the Fourier transform of a scalar function reflects
   and conjugates its input. `Real.star_fourierInv_apply` gives the inverse-transform identity
   for values in any complex normed space with a continuous conjugate-linear involution.
@@ -421,6 +423,15 @@ theorem fourier_smul_const [CompleteSpace F] (f : E → ℂ) (v : F) (w : E) :
     𝓕 (fun z ↦ f z • v) w = 𝓕 f w • v := by
   simp only [Real.fourier_eq, ← smul_assoc]
   exact integral_smul_const _ v
+
+/-- The inverse Fourier transform of a translated scalar window times a constant vector is the
+modulated inverse transform of the window times that vector:
+`𝓕⁻ (φ (· - c) • x) z = 𝐞 ⟪c, z⟫ • 𝓕⁻ φ z • x`. -/
+theorem fourierInv_comp_sub_smul_const [CompleteSpace F] (φ : E → ℂ) (c : E) (x : F) (z : E) :
+    𝓕⁻ (fun ξ ↦ φ (ξ - c) • x) z = (𝐞 ⟪c, z⟫ : ℂ) • 𝓕⁻ φ z • x := by
+  rw [fourierInv_comp_sub_const (fun ξ ↦ φ ξ • x), Circle.smul_def]
+  congr 1
+  simpa only [Real.fourierInv_eq_fourier_neg] using fourier_smul_const φ x (-z)
 
 /-- The Fourier transform of a finite sum `∑ i ∈ s, f i · • v i` of integrable scalar functions
 times constant vectors: `𝓕 (∑ i ∈ s, f i · • v i) w = ∑ i ∈ s, 𝓕 (f i) w • v i`. -/

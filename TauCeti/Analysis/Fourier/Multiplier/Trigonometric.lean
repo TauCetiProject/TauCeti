@@ -36,12 +36,14 @@ at most `sup ‖f‖ ‖ψ‖ₚ`. The output is `∑ᵢ e(⟪aᵢ, ε⁻¹ z⟫
 Lebesgue points the packets `𝓕⁻(φ · m(aᵢ + ε ·) xᵢ)` tend to `ψ · m(aᵢ) xᵢ` pointwise
 (`TauCeti.tendsto_fourierInv_smul_comp_add_smul_of_tendsto_average_norm_sub`). So the output is
 pointwise at least `|ψ(z)| inf ‖g‖` minus an error tending to zero, and Fatou's lemma gives
-`inf ‖g‖ ‖ψ‖ₚ ≤ C sup ‖f‖ ‖ψ‖ₚ`.
+`inf ‖g‖ ‖ψ‖ₚ ≤ C sup ‖f‖ ‖ψ‖ₚ`. This follows de Leeuw's restriction argument for multipliers.
 
 ## References
 
 * E. Berkson, T. A. Gillespie and P. S. Muhly, *Generalized analyticity in UMD spaces*,
   Ark. Mat. 27 (1989), 1–14 (transference from Fourier multipliers to unitary group actions).
+* K. de Leeuw, *On L_p multipliers*, Ann. of Math. 81 (1965), 364–379 (restriction of multipliers
+  by dilated symbols on concentrating windows, the argument used here).
 * T. Hytönen, J. van Neerven, M. Veraar and L. Weis, *Analysis in Banach Spaces I*,
   Springer, 2016, Sections 5.4 and 5.7 (transference of multipliers).
 -/
@@ -59,14 +61,6 @@ variable {ι V X Y : Type*}
   [NormedAddCommGroup X] [NormedSpace ℂ X] [CompleteSpace X]
   [NormedAddCommGroup Y] [NormedSpace ℂ Y] [CompleteSpace Y]
   {p : ℝ≥0∞} {m : V → X →L[ℂ] Y} {C : ℝ≥0}
-
-/-- The inverse Fourier transform of a translated window times a vector is the modulated inverse
-transform of the window times that vector. -/
-private theorem fourierInv_comp_sub_smul_const (φ : V → ℂ) (c : V) (x : X) (z : V) :
-    𝓕⁻ (fun ξ ↦ φ (ξ - c) • x) z = (𝐞 ⟪c, z⟫ : ℂ) • 𝓕⁻ φ z • x := by
-  rw [fourierInv_comp_sub_const (fun ξ ↦ φ ξ • x), Circle.smul_def]
-  congr 1
-  simpa only [Real.fourierInv_eq_fourier_neg] using fourier_smul_const φ x (-z)
 
 /-- At a fixed dilation `ε > 0`, the dilated multiplier `ξ ↦ m(ε ξ)` applied to translated windows
 bounds the modulated frequency packets of `m` by the trigonometric sum of the vectors. -/
