@@ -20,7 +20,7 @@ These estimates apply to the orthogonal-range pieces in projection averaging arg
 Neither the source nor the target needs to be complete.
 
 On a Hilbert space, star-orthogonal operators `S ⋆⟂ T` have orthogonal ranges
-(`ContinuousLinearMap.inner_apply_apply_eq_zero_of_isStarOrtho`). For pairwise star-orthogonal
+(`IsStarOrtho.inner_apply_apply_eq_zero`). For pairwise star-orthogonal
 star projections `Pᵢ` this gives Bessel's inequality `∑ᵢ ‖Pᵢ x‖² ≤ ‖x‖²`
 (`ContinuousLinearMap.sum_norm_apply_sq_le_of_isStarProjection`). Hence a combination
 `∑ᵢ cᵢ • Pᵢ` with `‖cᵢ‖ ≤ M` has norm at most `M`
@@ -81,7 +81,7 @@ variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace 𝕜 H] [Complete
 
 /-- Star-orthogonal operators on a Hilbert space have orthogonal ranges: if `S ⋆⟂ T`, then
 `⟪S x, T y⟫ = 0`. -/
-theorem inner_apply_apply_eq_zero_of_isStarOrtho {S T : H →L[𝕜] H} (h : S ⋆⟂ T) (x y : H) :
+theorem _root_.IsStarOrtho.inner_apply_apply_eq_zero {S T : H →L[𝕜] H} (h : S ⋆⟂ T) (x y : H) :
     ⟪S x, T y⟫_𝕜 = 0 := by
   have h0 : (star S) (T y) = 0 := by simpa using congr($(h.symm.star_mul_eq_zero) y)
   rw [← adjoint_inner_right, ← star_eq_adjoint, h0, inner_zero_right]
@@ -93,7 +93,7 @@ theorem sum_norm_apply_sq_le_of_isStarProjection {s : Finset ι} {P : ι → H �
     (x : H) : ∑ i ∈ s, ‖P i x‖ ^ 2 ≤ ‖x‖ ^ 2 := by
   rw [← TauCeti.norm_sum_sq_eq_sum_norm_sq_of_pairwise_inner_eq_zero (𝕜 := 𝕜)
     (v := fun i ↦ P i x) fun i hi j hj hij ↦
-      inner_apply_apply_eq_zero_of_isStarOrtho (hPo hi hj hij) x x, ← sum_apply]
+      (hPo hi hj hij).inner_apply_apply_eq_zero x x, ← sum_apply]
   have hle := (le_opNorm (∑ i ∈ s, P i) x).trans
     (mul_le_of_le_one_left (norm_nonneg x) (IsStarProjection.sum hP hPo).norm_le)
   exact pow_le_pow_left₀ (norm_nonneg _) hle 2
@@ -109,7 +109,7 @@ theorem norm_sum_smul_le_of_isStarProjection {s : Finset ι} {P : ι → H →L[
   have horth : (s : Set ι).Pairwise fun i j ↦ ⟪(c i • P i) x, (c j • P j) x⟫_𝕜 = 0 :=
     fun i hi j hj hij ↦ by
       simp [inner_smul_left, inner_smul_right,
-        inner_apply_apply_eq_zero_of_isStarOrtho (hPo hi hj hij)]
+        (hPo hi hj hij).inner_apply_apply_eq_zero]
   have hsq : ‖(∑ i ∈ s, c i • P i) x‖ ^ 2 ≤ (M * ‖x‖) ^ 2 := by
     rw [sum_apply, TauCeti.norm_sum_sq_eq_sum_norm_sq_of_pairwise_inner_eq_zero horth, mul_pow]
     calc ∑ i ∈ s, ‖(c i • P i) x‖ ^ 2 ≤ ∑ i ∈ s, M ^ 2 * ‖P i x‖ ^ 2 :=
@@ -139,7 +139,7 @@ theorem summable_apply_of_isStarProjection {P : ι → H →L[𝕜] H}
     (hP : ∀ i, IsStarProjection (P i)) (hPo : Pairwise ((· ⋆⟂ ·) on P)) (x : H) :
     Summable fun i ↦ P i x :=
   (TauCeti.summable_iff_summable_norm_sq_of_pairwise_inner_eq_zero (𝕜 := 𝕜)
-    fun _ _ hij ↦ inner_apply_apply_eq_zero_of_isStarOrtho (hPo hij) x x).2 <|
+    fun _ _ hij ↦ (hPo hij).inner_apply_apply_eq_zero x x).2 <|
       summable_of_sum_le (fun _ ↦ sq_nonneg _) fun s ↦
         sum_norm_apply_sq_le_of_isStarProjection (fun i _ ↦ hP i) (hPo.set_pairwise s) x
 
