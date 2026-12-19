@@ -52,12 +52,18 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
 
 /-! ### Geometric bounds on the Borel series -/
 
+omit [NormedSpace ℂ E] in
+/-- A bound `‖cₙ‖ ≤ C Bⁿ` forces `C ≥ 0` (take `n = 0`). -/
+private theorem nonneg_of_norm_le_mul_pow {C B : ℝ} {c : ℕ → E} (hc : ∀ n, ‖c n‖ ≤ C * B ^ n) :
+    0 ≤ C := by
+  simpa using (norm_nonneg _).trans (hc 0)
+
 /-- If `‖cₙ‖ ≤ C Bⁿ` with `B ≥ 0`, `σ ≥ 0` and `2Bσ ≤ 1`, the tail of `∑ σⁿ cₙ` after `N` terms
 is at most `2C (2Bσ)ᴺ`. -/
 private theorem norm_tsum_sub_sum_le {C B σ : ℝ} {c : ℕ → E} [CompleteSpace E] (hB : 0 ≤ B)
     (hc : ∀ n, ‖c n‖ ≤ C * B ^ n) (hσ₀ : 0 ≤ σ) (hσ : 2 * B * σ ≤ 1) (N : ℕ) :
     ‖∑' n, σ ^ n • c n - ∑ n ∈ Finset.range N, σ ^ n • c n‖ ≤ 2 * C * (2 * B * σ) ^ N := by
-  have hC : 0 ≤ C := by simpa using (norm_nonneg _).trans (hc 0)
+  have hC := nonneg_of_norm_le_mul_pow hc
   have hx₀ : 0 ≤ B * σ := by positivity
   have hx : B * σ ≤ 1 / 2 := by linarith
   have hterm (n : ℕ) : ‖σ ^ n • c n‖ ≤ C * (B * σ) ^ n := by
@@ -69,17 +75,16 @@ private theorem norm_tsum_sub_sum_le {C B σ : ℝ} {c : ℕ → E} [CompleteSpa
   rw [← hsum.sum_add_tsum_nat_add N, add_sub_cancel_left]
   refine (tsum_of_norm_bounded (hasSum_geometric_two.mul_left (C * (B * σ) ^ N))
     fun n ↦ (hterm _).trans ?_).trans ?_
-  · rw [pow_add, ← mul_assoc, mul_right_comm]
-    gcongr
-  · rw [mul_comm 2 C, mul_assoc, mul_assoc, mul_comm _ 2]
-    gcongr
-    linarith
+  · calc C * (B * σ) ^ (n + N) = C * (B * σ) ^ N * (B * σ) ^ n := by ring
+      _ ≤ C * (B * σ) ^ N * (1 / 2) ^ n := by gcongr
+  · calc C * (B * σ) ^ N * 2 = 2 * C * (B * σ) ^ N := by ring
+      _ ≤ 2 * C * (2 * B * σ) ^ N := by gcongr; linarith
 
 /-- If `‖cₙ‖ ≤ C Bⁿ` and `2Bσ ≥ 1`, the partial sum `∑_{n < N} σⁿ cₙ` is at most `2C (2Bσ)ᴺ`. -/
 private theorem norm_sum_le_of_le {C B σ : ℝ} {c : ℕ → E} (hc : ∀ n, ‖c n‖ ≤ C * B ^ n)
     (hx : 1 ≤ 2 * B * σ) (N : ℕ) :
     ‖∑ n ∈ Finset.range N, σ ^ n • c n‖ ≤ 2 * C * (2 * B * σ) ^ N := by
-  have hC : 0 ≤ C := by simpa using (norm_nonneg _).trans (hc 0)
+  have hC := nonneg_of_norm_le_mul_pow hc
   refine (norm_sum_le _ _).trans ?_
   calc ∑ n ∈ Finset.range N, ‖σ ^ n • c n‖
       ≤ ∑ n ∈ Finset.range N, C * (2 * B * σ) ^ N * (1 / 2) ^ n := by
@@ -130,6 +135,11 @@ private theorem integral_rpow_inv_pow_mul_exp {k r : ℝ} (hk : 0 ≤ k) (hr : 0
   rw [← Real.integral_rpow_mul_exp_neg_mul_Ioi (by positivity) hr]
   exact setIntegral_congr_fun measurableSet_Ioi fun s hs ↦ by rw [rpow_inv_pow_eq (le_of_lt hs)]
 
+/-- For `|im u| < π / 2`, `w = exp u` lies in the right half-plane. -/
+private theorem re_cexp_pos {u : ℂ} (hu : |u.im| < π / 2) : 0 < (cexp u).re := by
+  rw [exp_re]
+  exact mul_pos (Real.exp_pos _) (Real.cos_pos_of_mem_Ioo (abs_lt.1 hu))
+
 /-- The Laplace integral of level `k` of a monomial: for `|im u| < π / 2` and `w = exp u`,
 `∫₀^∞ w exp (-w s) (s ^ (1 / k))ⁿ ds = Γ(1 + n / k) exp (-u n / k)`. -/
 private theorem integral_cexp_mul_rpow_pow {k : ℝ} (hk : 0 ≤ k) {u : ℂ} (hu : |u.im| < π / 2)
@@ -139,9 +149,7 @@ private theorem integral_cexp_mul_rpow_pow {k : ℝ} (hk : 0 ≤ k) {u : ℂ} (h
       ∫ s in Ioi (0 : ℝ), cexp u * cexp (-(cexp u * s)) * (((s ^ k⁻¹) ^ n : ℝ) : ℂ) =
         Real.Gamma (1 + n / k) * cexp (-(u * n / k)) := by
   obtain ⟨hu₁, hu₂⟩ := abs_lt.1 hu
-  have hre : 0 < (cexp u).re := by
-    rw [exp_re]
-    exact mul_pos (Real.exp_pos _) (Real.cos_pos_of_mem_Ioo ⟨hu₁, hu₂⟩)
+  have hre := re_cexp_pos hu
   have hs : 0 < ((1 : ℂ) + n / k).re := by
     have : 0 ≤ (n : ℝ) / k := by positivity
     simpa [div_re] using by positivity
@@ -155,13 +163,22 @@ private theorem integral_cexp_mul_rpow_pow {k : ℝ} (hk : 0 ≤ k) {u : ℂ} (h
   refine ⟨IntegrableOn.congr_fun
     (Integrable.const_mul (integrableOn_cpow_mul_exp_neg_mul_Ioi hs hre) _) heq.symm
     measurableSet_Ioi, ?_⟩
-  have hΓ : (1 + n / k : ℂ) = ((1 + n / k : ℝ) : ℂ) := by push_cast; ring
+  -- `w ^ (-(1 + n / k)) = exp (-u (1 + n / k))`, since `log (exp u) = u` for `|im u| < π / 2`
+  have hpow : cexp u ^ (-(1 + n / k : ℂ)) = cexp (-(u * (1 + n / k))) := by
+    rw [cpow_def_of_ne_zero (exp_ne_zero u),
+      log_exp (by linarith [Real.pi_pos]) (by linarith [Real.pi_pos])]
+    congr 1
+    ring
+  have hΓ : Gamma (1 + n / k : ℂ) = Real.Gamma (1 + n / k) := by
+    rw [← Gamma_ofReal]
+    congr 1
+    push_cast
+    ring
   rw [setIntegral_congr_fun measurableSet_Ioi heq, integral_const_mul,
-    integral_cpow_mul_exp_neg_mul_Ioi_of_re_pos hs hre, cpow_def_of_ne_zero (exp_ne_zero u),
-    log_exp (by linarith [Real.pi_pos]) (by linarith [Real.pi_pos]), hΓ, Gamma_ofReal,
-    mul_left_comm, ← exp_add]
+    integral_cpow_mul_exp_neg_mul_Ioi_of_re_pos hs hre, hpow, hΓ]
+  -- `w Γ(1 + n / k) exp (-u (1 + n / k)) = Γ(1 + n / k) exp (-u n / k)` with `w = exp u`
+  rw [mul_left_comm, ← exp_add]
   congr 2
-  push_cast
   ring
 
 /-- The norm of the Laplace kernel `w exp (-w s)` for real `s`. -/
@@ -170,6 +187,12 @@ private theorem norm_mul_cexp_neg_mul (w : ℂ) (s : ℝ) :
   simp [Complex.norm_exp]
 
 /-! ### The sector condition -/
+
+/-- For `k ≤ 0`, an opening `β - α ≤ π / k` forces `β ≤ α`: the sector is empty. -/
+private theorem le_of_sub_le_pi_div_of_nonpos {k α β : ℝ} (hopen : β - α ≤ π / k) (hk : k ≤ 0) :
+    β ≤ α := by
+  have : π / k ≤ 0 := div_nonpos_of_nonneg_of_nonpos Real.pi_pos.le hk
+  linarith
 
 /-- On a proper subsector `α' ≤ y ≤ β'` of a sector `α < y < β` of opening at most `π / k`, the
 angle `k (θ - y)` to the bisector `θ` stays in `(-π / 2, π / 2)` and its cosine is bounded below
@@ -180,8 +203,8 @@ private theorem exists_cos_ge {k α β α' β' : ℝ} (hopen : β - α ≤ π / 
       |k * ((α + β) / 2 - y)| < π / 2 ∧ c ≤ Real.cos (k * ((α + β) / 2 - y)) := by
   rcases le_or_gt k 0 with hk | hk
   · -- For `k ≤ 0` the opening is `β - α ≤ π / k ≤ 0`, so `Icc α' β'` is empty.
-    have : π / k ≤ 0 := div_nonpos_of_nonneg_of_nonpos Real.pi_pos.le hk
-    exact ⟨1, one_pos, fun y hy ↦ absurd ((hα.trans_le (hy.1.trans hy.2)).trans hβ) (by linarith)⟩
+    exact ⟨1, one_pos, fun y hy ↦ absurd ((hα.trans_le (hy.1.trans hy.2)).trans hβ)
+      (le_of_sub_le_pi_div_of_nonpos hopen hk).not_gt⟩
   set δ := min (α' - α) (β - β')
   set η := min (k * δ) (π / 2)
   have hδ : 0 < δ := lt_min (sub_pos.2 hα) (sub_pos.2 hβ)
@@ -223,8 +246,9 @@ private theorem exists_continuous_eqOn_tsum [CompleteSpace E] {k C B : ℝ} {c :
     calc ((min |s| R) ^ k⁻¹) ^ n * ‖c n‖ ≤ (2 * B)⁻¹ ^ n * (C * B ^ n) := by
           gcongr
           exact hc n
+      _ = C * ((2 * B)⁻¹ * B) ^ n := by ring
       _ = C * (1 / 2) ^ n := by
-          rw [← mul_assoc, mul_comm _ C, mul_assoc, ← mul_pow]
+          congr 2
           field_simp
   · simp only [abs_of_pos hs.1, min_eq_left hs.2]
 
@@ -243,9 +267,7 @@ private theorem norm_laplace_sub_sum_le [CompleteSpace E] {k C B : ℝ} {c : ℕ
   have hRk : R ^ k⁻¹ = (2 * B)⁻¹ := Real.rpow_rpow_inv (by positivity) hk.ne'
   have hterm := integral_cexp_mul_rpow_pow hk.le hu
   set w := cexp u
-  have hre : 0 < w.re := by
-    rw [exp_re]
-    exact mul_pos (Real.exp_pos _) (Real.cos_pos_of_mem_Ioo (abs_lt.1 hu))
+  have hre : 0 < w.re := re_cexp_pos hu
   set K : ℝ → ℂ := fun s ↦ w * cexp (-(w * s))
   obtain ⟨G, hG, hGeq⟩ := exists_continuous_eqOn_tsum hk hB hc
   have hF : IntegrableOn (fun s ↦ K s • ∑' n, (s ^ k⁻¹) ^ n • c n) (Ioc 0 R) :=
@@ -273,23 +295,22 @@ private theorem norm_laplace_sub_sum_le [CompleteSpace E] {k C B : ℝ} {c : ℕ
     (by rw [integral_const_mul, integral_rpow_inv_pow_mul_exp hk.le hre N])
   have hs₀ : 0 < s := hs
   have h2B : 0 < 2 * B := by positivity
-  rw [← Finset.smul_sum]
-  by_cases hsR : s ≤ R
-  · rw [indicator_of_mem (show s ∈ Ioc 0 R from ⟨hs₀, hsR⟩), ← smul_sub, norm_smul,
-      norm_mul_cexp_neg_mul]
-    have hσ : s ^ k⁻¹ ≤ (2 * B)⁻¹ := hRk ▸ Real.rpow_le_rpow hs₀.le hsR (by positivity)
-    have h := norm_tsum_sub_sum_le hB.le hc (by positivity)
-      ((mul_le_mul_of_nonneg_left hσ (by positivity)).trans_eq (mul_inv_cancel₀ h2B.ne')) N
-    calc _ ≤ ‖w‖ * Real.exp (-(w.re * s)) * (2 * C * (2 * B * s ^ k⁻¹) ^ N) := by gcongr
-      _ = _ := by rw [mul_pow]; ring
-  · rw [indicator_of_notMem (show s ∉ Ioc 0 R from fun h ↦ hsR h.2), zero_sub, norm_neg,
-      norm_smul, norm_mul_cexp_neg_mul]
-    have hσ : (2 * B)⁻¹ ≤ s ^ k⁻¹ :=
-      hRk ▸ Real.rpow_le_rpow (by positivity) (not_le.1 hsR).le (by positivity)
-    have h := norm_sum_le_of_le hc
-      ((mul_inv_cancel₀ h2B.ne').symm.trans_le (mul_le_mul_of_nonneg_left hσ h2B.le)) N
-    calc _ ≤ ‖w‖ * Real.exp (-(w.re * s)) * (2 * C * (2 * B * s ^ k⁻¹) ^ N) := by gcongr
-      _ = _ := by rw [mul_pow]; ring
+  -- the Borel series cut off at `R`, minus its partial sum, is at most `2C (2B s ^ (1 / k))ᴺ`
+  have hX : ‖(Ioc 0 R).indicator (fun s ↦ ∑' n, (s ^ k⁻¹) ^ n • c n) s -
+      ∑ n ∈ Finset.range N, (s ^ k⁻¹) ^ n • c n‖ ≤ 2 * C * (2 * B * s ^ k⁻¹) ^ N := by
+    by_cases hsR : s ≤ R
+    · rw [indicator_of_mem (show s ∈ Ioc 0 R from ⟨hs₀, hsR⟩)]
+      have hσ : s ^ k⁻¹ ≤ (2 * B)⁻¹ := hRk ▸ Real.rpow_le_rpow hs₀.le hsR (by positivity)
+      exact norm_tsum_sub_sum_le hB.le hc (by positivity)
+        ((mul_le_mul_of_nonneg_left hσ (by positivity)).trans_eq (mul_inv_cancel₀ h2B.ne')) N
+    · rw [indicator_of_notMem (show s ∉ Ioc 0 R from fun h ↦ hsR h.2), zero_sub, norm_neg]
+      have hσ : (2 * B)⁻¹ ≤ s ^ k⁻¹ :=
+        hRk ▸ Real.rpow_le_rpow (by positivity) (not_le.1 hsR).le (by positivity)
+      exact norm_sum_le_of_le hc
+        ((mul_inv_cancel₀ h2B.ne').symm.trans_le (mul_le_mul_of_nonneg_left hσ h2B.le)) N
+  rw [← Finset.smul_sum, indicator_smul_apply, ← smul_sub, norm_smul, norm_mul_cexp_neg_mul]
+  calc _ ≤ ‖w‖ * Real.exp (-(w.re * s)) * (2 * C * (2 * B * s ^ k⁻¹) ^ N) := by gcongr
+    _ = _ := by rw [mul_pow]; ring
 
 /-- The final Gevrey estimate: if `c exp (-k X) ≤ r` with `c, k > 0`, then
 `2C (2B)ᴺ exp (-k X) (1 / r) ^ (1 + N / k) Γ(1 + N / k) ≤ 4C c⁻¹ Aᴺ (N!) ^ (1 / k) exp (N X)` with
@@ -309,10 +330,16 @@ private theorem laplace_bound_le {k c C B X r : ℝ} (hk : 0 < k) (hc : 0 < c) (
   have h₂ : (1 / q) ^ (1 + N / k) = 1 / q * (c⁻¹ ^ k⁻¹ * Real.exp X) ^ N := by
     have hq' : 1 / q = c⁻¹ * Real.exp (k * X) := by
       rw [one_div, mul_inv, ← Real.exp_neg, neg_neg]
-    rw [Real.rpow_add (by positivity), Real.rpow_one, show (N : ℝ) / k = 1 + N / k - 1 by ring,
-      ← rpow_inv_pow_eq (s := 1 / q) (by positivity), hq',
-      Real.mul_rpow (by positivity) (by positivity), ← Real.exp_mul, mul_comm k X,
-      mul_inv_cancel_right₀ hk.ne']
+    -- `(1 / q) ^ (N / k) = ((1 / q) ^ (1 / k)) ^ N`
+    have h₃ : (1 / q) ^ ((N : ℝ) / k) = ((1 / q) ^ k⁻¹) ^ N := by
+      rw [rpow_inv_pow_eq (by positivity)]
+      congr 1
+      ring
+    -- `(1 / q) ^ (1 / k) = c ^ (-1 / k) exp X`
+    have h₄ : (1 / q) ^ k⁻¹ = c⁻¹ ^ k⁻¹ * Real.exp X := by
+      rw [hq', Real.mul_rpow (by positivity) (by positivity), ← Real.exp_mul, mul_comm k X,
+        mul_inv_cancel_right₀ hk.ne']
+    rw [Real.rpow_add (by positivity), Real.rpow_one, h₃, h₄]
   have hΓ := Real.Gamma_one_add_natCast_div_le hk.le N
   calc 2 * C * (2 * B) ^ N * Real.exp (-(k * X)) *
         ((1 / r) ^ (1 + N / k) * Real.Gamma (1 + N / k))
@@ -350,15 +377,12 @@ private theorem cexp_natCast_mul_smul_eq {k : ℝ} (hk : 0 < k) (θ : ℝ) (ζ :
 
 /-- **The Gevrey Borel–Ritt theorem.** On a sector `logSector α β ρ` of opening `β - α ≤ π / k`,
 every Gevrey series of order `1 / k` with coefficients in a complete space is the Gevrey
-asymptotic series of order `1 / k` of some function (Loday-Richaud, Theorem 1.3.1 (ii)). For
-`k > 0` the function constructed is entire in the coordinate `ζ`; for `k ≤ 0` the sector is empty
-and the statement is vacuous. -/
+asymptotic series of order `1 / k` of some function holomorphic on the sector (Loday-Richaud,
+Theorem 1.3.1 (ii)). For `k ≤ 0` the sector is empty and the statement is vacuous. -/
 theorem exists_isGevreyAsymp {k α β ρ : ℝ} [CompleteSpace E] (hopen : β - α ≤ π / k)
     {a : ℕ → E} (ha : IsGevrey (1 / k) a) : ∃ f : ℂ → E, IsGevreyAsymp (1 / k) a f α β ρ := by
   rcases le_or_gt k 0 with hk | hk
-  · have hβα : β ≤ α := by
-      have : π / k ≤ 0 := div_nonpos_of_nonneg_of_nonpos Real.pi_pos.le hk
-      linarith
+  · have hβα := le_of_sub_le_pi_div_of_nonpos hopen hk
     refine ⟨0, isGevreyAsymp_iff.2 ⟨by simp [logSector_eq_empty hβα], fun α' β' _ hα hβ _ _ ↦
       ⟨0, 0, fun N ζ _ hζ ↦ ?_⟩⟩⟩
     exact absurd ((hα.trans_le (hζ.1.trans hζ.2)).trans hβ) hβα.not_gt
