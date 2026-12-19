@@ -56,8 +56,7 @@ theorem isPerfect_spec_iff_exists_isPerfect_of_isLocalRing [IsLocalRing A]
   refine ⟨fun h ↦ ?_, fun ⟨M, hM, ⟨e⟩⟩ ↦
     (isPerfect _).prop_of_iso e (isPerfect_mapDerivedCategory_tilde_obj hM)⟩
   obtain ⟨P, hP, ⟨e⟩⟩ := (isPerfect_iff_exists_isStrictlyPerfect_of_forall_eq_top
-    (x := IsLocalRing.closedPoint A) (fun U hU ↦ eq_top_iff.2 fun y _ ↦
-      (IsLocalRing.specializes_closedPoint y).mem_open U.isOpen hU) E).1 h
+    (x := IsLocalRing.closedPoint A) (fun U ↦ (IsLocalRing.closedPoint_mem_iff U).1) E).1 h
   exact exists_isPerfect_mapDerivedCategory_tilde_obj_iso hP e
 
 /-- On `Spec A` for a local ring `A`, the derived tilde `M~` of an object `M` of `D(A)` is perfect
