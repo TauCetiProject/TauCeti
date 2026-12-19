@@ -12,6 +12,7 @@ import Mathlib.RingTheory.RootsOfUnity.AlgebraicallyClosed
 import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Cyclotomic.FiniteExtension
 import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Cyclotomic.Rational
 import TauCeti.NumberTheory.Cyclotomic.CyclotomicCharacter
+import TauCeti.RingTheory.RootsOfUnity.AlgebraicallyClosed
 
 /-!
 # The full `p`-power cyclotomic extension `K(μ_{p^∞})`
@@ -58,8 +59,6 @@ Galois cohomology of `ℂ_p`, whose Galois group `Γ_K` is identified with an op
   pointwise form.
 * `TauCeti.range_cyclotomicTowerCharacter`: the image of `cyclotomicTowerCharacter` is that of the
   cyclotomic character of the absolute Galois group of `K`.
-* `TauCeti.neZero_natCast_of_hasEnoughRootsOfUnity`: `n` is nonzero in every subfield of a field
-  with a primitive `n`-th root of unity.
 * `TauCeti.isOpen_range_cyclotomicTowerCharacter`: for `K` finite over `ℚ_p` the image is open.
 * `TauCeti.isOpen_range_cyclotomicTowerCharacter_of_numberField`: the same holds for number fields.
 
@@ -225,14 +224,6 @@ instance isAbelianGalois_cyclotomicTower : IsAbelianGalois K (cyclotomicTower p 
 
 end Cyclotomic
 
-/-- If `L` contains a primitive `n`-th root of unity, then `n` is nonzero in every subfield `K`
-of `L`. -/
-theorem neZero_natCast_of_hasEnoughRootsOfUnity (n : ℕ) [NeZero n] [HasEnoughRootsOfUnity L n] :
-    NeZero (n : K) := by
-  obtain ⟨ζ, hζ⟩ := HasEnoughRootsOfUnity.exists_isPrimitiveRoot L n
-  have := hζ.neZero'
-  exact .of_map (algebraMap K L) (neZero := by rwa [map_natCast])
-
 section Character
 
 variable [Fact p.Prime]
@@ -339,7 +330,8 @@ absolute Galois group of `K`**, for every `L` containing all roots of unity of `
 theorem range_cyclotomicTowerCharacter [∀ i, HasEnoughRootsOfUnity L (p ^ i)] :
     (cyclotomicTowerCharacter p K L).range = (localCyclotomicCharacter p K).range := by
   have : NeZero p := ⟨(Fact.out : p.Prime).ne_zero⟩
-  have : NeZero (p : K) := pow_one p ▸ neZero_natCast_of_hasEnoughRootsOfUnity K L (p ^ 1)
+  obtain ⟨ζ, hζ⟩ := HasEnoughRootsOfUnity.exists_isPrimitiveRoot L (p ^ 1)
+  have : NeZero (p : K) := pow_one p ▸ hζ.neZero_natCast_of_algebra K
   -- The towers in `L` and in `AlgebraicClosure K` are isomorphic over `K`, so their characters
   -- have equal images.
   obtain ⟨e⟩ := IsCyclotomicExtension.nonempty_algEquiv_adjoin_of_isSepClosed

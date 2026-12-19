@@ -10,6 +10,7 @@ public import TauCeti.FieldTheory.Galois.ZpExtension
 public import TauCeti.NumberTheory.Padics.UnitsDecomposition.Quotient
 import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Cyclotomic.Range
 import TauCeti.FieldTheory.Galois.Quotient
+import TauCeti.RingTheory.RootsOfUnity.AlgebraicallyClosed
 import TauCeti.Topology.Algebra.ContinuousMonoidHom.QuotientKerEquiv
 import TauCeti.Topology.Algebra.Group.Profinite.Hopfian
 import TauCeti.Topology.Algebra.Group.Profinite.ProP.PadicUnits
@@ -362,7 +363,8 @@ exactly when `K` contains a primitive `p ^ n`-th root of unity.** -/
 theorem range_cyclotomicTowerCharacter_le_unitsPrincipal_iff (n : ℕ) :
     (cyclotomicTowerCharacter p K L).range ≤ unitsPrincipal p n ↔
       ∃ ζ : K, IsPrimitiveRoot ζ (p ^ n) := by
-  have : NeZero (p : K) := pow_one p ▸ neZero_natCast_of_hasEnoughRootsOfUnity K L (p ^ 1)
+  obtain ⟨ζ, hζ⟩ := HasEnoughRootsOfUnity.exists_isPrimitiveRoot L (p ^ 1)
+  have : NeZero (p : K) := pow_one p ▸ hζ.neZero_natCast_of_algebra K
   rw [range_cyclotomicTowerCharacter, range_localCyclotomicCharacter_le_unitsPrincipal_iff]
 
 omit [∀ i, HasEnoughRootsOfUnity L (p ^ i)] in
