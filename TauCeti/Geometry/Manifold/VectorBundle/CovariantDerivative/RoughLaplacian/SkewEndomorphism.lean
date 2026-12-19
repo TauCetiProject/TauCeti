@@ -8,9 +8,8 @@ module
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.ContinuousAlternatingMap
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.RoughLaplacian.HermitianPart
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Trivial
-import TauCeti.Data.Fin.VecNotation
+import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Metric.EndomorphismForm
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Regularity
-import TauCeti.Geometry.Manifold.VectorBundle.Section.Extension
 
 /-!
 # The rough Laplacian of a two-form and of its skew endomorphism
@@ -28,7 +27,8 @@ differentiation. For the connections induced on two-forms
 (`CovariantDerivative.continuousAlternatingMap`) and on endomorphisms (`CovariantDerivative.hom`):
 
 * `(∇_a φ)(u, w) = ⟪(∇_a K) u, w⟫`
-  (`CovariantDerivative.IsMetricCompatible.continuousAlternatingMap_apply_eq_inner`);
+  (`CovariantDerivative.IsMetricCompatible.continuousAlternatingMap_apply_eq_inner_hom_apply`,
+  in `TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Metric.EndomorphismForm`);
 * `∇²φ(a, v)(u, w) = ⟪∇²K(a, v) u, w⟫` for any connection on the tangent bundle
   (`CovariantDerivative.IsMetricCompatible.`
   `secondCovariantDerivative_continuousAlternatingMap_apply_eq_inner`);
@@ -88,40 +88,6 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   {cov : _root_.CovariantDerivative I F V}
   {φ : Π x : M, V x [⋀^Fin 2]→L[ℝ] ℝ} {K : Π x : M, V x →L[ℝ] V x}
 
-/-- **The covariant derivative of a two-form is that of its skew endomorphism.** For a metric
-connection `∇` on a Riemannian bundle `V`, a field of two-forms `φ` and a field of endomorphisms `K`
-with `φ(u, w) = ⟪K u, w⟫`, both differentiable at `x`, the connections induced on two-forms and on
-endomorphisms satisfy `(∇_a φ)(u, w) = ⟪(∇_a K) u, w⟫`. -/
-theorem continuousAlternatingMap_apply_eq_inner (hcov : cov.IsMetricCompatible)
-    (hrel : ∀ y (u w : V y), φ y ![u, w] = ⟪K y u, w⟫) {x : M}
-    (hφ : MDifferentiableAt I (I.prod 𝓘(ℝ, F [⋀^Fin 2]→L[ℝ] ℝ))
-      (fun y ↦ TotalSpace.mk' (F [⋀^Fin 2]→L[ℝ] ℝ)
-        (E := fun z ↦ V z [⋀^Fin 2]→L[ℝ] Trivial M ℝ z) y (φ y)) x)
-    (hK : MDiffAt
-      (fun y ↦ TotalSpace.mk' (F →L[ℝ] F) (E := fun z ↦ V z →L[ℝ] V z) y (K y)) x)
-    (a : TangentSpace I x) (u w : V x) :
-    cov.continuousAlternatingMap (Fin 2) (trivial ℝ) φ x a ![u, w] =
-      ⟪cov.hom cov K x a u, w⟫ := by
-  obtain ⟨U, hU, rfl⟩ := FiberBundle.exists_contMDiff_section_eq I F ∞ u
-  obtain ⟨W, hW, rfl⟩ := FiberBundle.exists_contMDiff_section_eq I F ∞ w
-  obtain ⟨X, -, rfl⟩ := FiberBundle.exists_contMDiff_section_eq I E ∞ a
-  have hUx : MDiffAt (T% U) x := (hU x).mdifferentiableAt (by simp)
-  have hWx : MDiffAt (T% W) x := (hW x).mdifferentiableAt (by simp)
-  have hs : ∀ i, MDiffAt (T% (![U, W] i)) x := by
-    intro i
-    fin_cases i
-    exacts [hUx, hWx]
-  have h₁ := covariantDerivative_continuousAlternatingMap_apply cov (trivial ℝ) hφ hs (X x)
-  simp only [Matrix.vec2_apply_apply, trivial_apply, Fin.sum_univ_two, Fin.isValue,
-    Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_fin_one,
-    Matrix.update_vec2_zero, Matrix.update_vec2_one] at h₁
-  have hfun : (fun y ↦ φ y ![U y, W y]) = fun y ↦ ⟪K y (U y), W y⟫ := funext fun y ↦ hrel y _ _
-  have h₂ := hcov.mvfderiv_inner_eq X (σ := fun y ↦ K y (U y)) (hK.clm_bundle_apply hUx) hWx
-  have h₃ := covariantDerivative_clm_apply cov cov hK hUx (X x)
-  simp only at h₂
-  rw [hfun, h₂, h₃, hrel, hrel, inner_add_left] at h₁
-  linarith
-
 /-- **The second covariant derivative of a two-form is that of its skew endomorphism.** For a
 smooth metric connection `∇` on a Riemannian bundle `V`, any connection `∇ᵀ` on the tangent
 bundle, and smooth fields of two-forms `φ` and endomorphisms `K` with `φ(u, w) = ⟪K u, w⟫`, the
@@ -145,15 +111,15 @@ theorem secondCovariantDerivative_continuousAlternatingMap_apply_eq_inner
   have hrelY (y : M) (u w : V y) :
       cov.continuousAlternatingMap (Fin 2) (trivial ℝ) φ y (Y y) ![u, w] =
         ⟪cov.hom cov K y (Y y) u, w⟫ :=
-    continuousAlternatingMap_apply_eq_inner hcov hrel ((hφ y).mdifferentiableAt (by simp))
-      ((hK y).mdifferentiableAt (by simp)) (Y y) u w
+    hcov.continuousAlternatingMap_apply_eq_inner_hom_apply ((hK y).mdifferentiableAt (by simp))
+      ((hφ y).mdifferentiableAt (by simp)) (.of_forall hrel) (Y y) u w
   rw [secondCovariantDerivative_apply _ covT hφ x hY a,
     secondCovariantDerivative_apply _ covT hK x hY a]
   simp only [sub_apply, inner_sub_left]
-  rw [continuousAlternatingMap_apply_eq_inner hcov hrelY ((hφY x).mdifferentiableAt (by simp))
-      ((hKY x).mdifferentiableAt (by simp)) a u w,
-    continuousAlternatingMap_apply_eq_inner hcov hrel ((hφ x).mdifferentiableAt (by simp))
-      ((hK x).mdifferentiableAt (by simp)) (covT Y x a) u w]
+  rw [hcov.continuousAlternatingMap_apply_eq_inner_hom_apply ((hKY x).mdifferentiableAt (by simp))
+      ((hφY x).mdifferentiableAt (by simp)) (.of_forall hrelY) a u w,
+    hcov.continuousAlternatingMap_apply_eq_inner_hom_apply ((hK x).mdifferentiableAt (by simp))
+      ((hφ x).mdifferentiableAt (by simp)) (.of_forall hrel) (covT Y x a) u w]
 
 /-- **The rough Laplacian of a two-form is that of its skew endomorphism.** For a smooth metric
 connection `∇` on a Riemannian bundle `V` over a Riemannian manifold, any connection `∇ᵀ` on the
