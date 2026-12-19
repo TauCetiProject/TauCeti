@@ -167,33 +167,23 @@ variable {Ω E : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
 
 omit [NormedSpace ℝ E] in
 /-- Uniformly tight partial-sum laws give uniformly tight laws of the differences of two partial
-sums: if a compact set `K` carries most of each partial-sum law, the compact difference set
-`K - K` carries most of each difference law. -/
+sums: the joint laws of two partial sums are tight since their marginals are, and subtraction is
+continuous. -/
 private theorem isTightMeasureSet_range_map_partialSum_sub [SecondCountableTopology E]
     (hS : ∀ n, AEMeasurable (partialSum X n) μ)
     (ht : IsTightMeasureSet (Set.range fun n ↦ μ.map (partialSum X n))) :
     IsTightMeasureSet (Set.range fun p : ℕ × ℕ ↦
       μ.map (fun ω ↦ partialSum X p.1 ω - partialSum X p.2 ω)) := by
-  rw [isTightMeasureSet_iff_exists_isCompact_measure_compl_le] at ht ⊢
-  intro ε hε
-  obtain ⟨K, hK, hKε⟩ := ht (ε / 2) (ENNReal.half_pos hε.ne')
-  have hK' : IsCompact ((fun q : E × E ↦ q.1 - q.2) '' K ×ˢ K) :=
-    (hK.prod hK).image continuous_sub
-  refine ⟨_, hK', ?_⟩
-  rintro _ ⟨p, rfl⟩
-  have hle (n : ℕ) : μ (partialSum X n ⁻¹' Kᶜ) ≤ ε / 2 := by
-    rw [← Measure.map_apply_of_aemeasurable (hS n) hK.measurableSet.compl]
-    exact hKε _ ⟨n, rfl⟩
-  have hD : AEMeasurable (fun ω ↦ partialSum X p.1 ω - partialSum X p.2 ω) μ :=
-    (hS _).sub (hS _)
-  rw [Measure.map_apply_of_aemeasurable hD hK'.measurableSet.compl]
-  calc _ ≤ μ (partialSum X p.1 ⁻¹' Kᶜ ∪ partialSum X p.2 ⁻¹' Kᶜ) := by
-        refine measure_mono fun ω hω ↦ ?_
-        by_contra hc
-        simp only [Set.mem_union, Set.mem_preimage, Set.mem_compl_iff, not_or, not_not] at hc
-        exact hω ⟨(partialSum X p.1 ω, partialSum X p.2 ω), ⟨hc.1, hc.2⟩, by simp⟩
-    _ ≤ ε / 2 + ε / 2 := (measure_union_le _ _).trans (add_le_add (hle _) (hle _))
-    _ = ε := ENNReal.add_halves ε
+  have hP : IsTightMeasureSet (Set.range fun p : ℕ × ℕ ↦
+      μ.map fun ω ↦ (partialSum X p.1 ω, partialSum X p.2 ω)) := by
+    refine .prodMk (ht.subset ?_) (ht.subset ?_) <;> rintro _ ⟨_, ⟨p, rfl⟩, rfl⟩
+    · exact ⟨p.1, (Measure.fst_map_prodMk₀ (hS _) (hS _)).symm⟩
+    · exact ⟨p.2, (Measure.snd_map_prodMk₀ (hS _) (hS _)).symm⟩
+  have hD := hP.map continuous_sub
+  rw [← Set.range_comp] at hD
+  convert hD using 2
+  funext p
+  exact (continuous_sub.aemeasurable.map_map_of_aemeasurable ((hS _).prodMk (hS _))).symm
 
 /-- If the partial sums converge in law, the differences of two partial sums tested against a
 continuous linear functional tend to zero in probability: the tested real series converges almost
@@ -254,15 +244,9 @@ private theorem ae_exists_tendsto_partialSum_of_tendstoInDistribution_of_aestron
     (h : TendstoInDistribution (partialSum X) atTop Y (fun _ ↦ μ) μ') :
     ∀ᵐ ω ∂μ, ∃ l, Tendsto (fun n ↦ partialSum X n ω) atTop (𝓝 l) := by
   classical
-  -- The closure of the span of separable sets carrying the summands.
-  obtain ⟨F, hFc, hFs, hXF⟩ : ∃ F : Submodule ℝ E, IsClosed (F : Set E) ∧
-      TopologicalSpace.IsSeparable (F : Set E) ∧ ∀ i, ∀ᵐ ω ∂μ, X i ω ∈ F := by
-    choose t ht hXt using fun i ↦ (hX i).isSeparable_ae_range
-    refine ⟨(Submodule.span ℝ (⋃ i, t i)).topologicalClosure,
-      Submodule.isClosed_topologicalClosure _, ?_, fun i ↦ (hXt i).mono fun ω hω ↦
-        Submodule.le_topologicalClosure _ (Submodule.subset_span (Set.mem_iUnion.2 ⟨i, hω⟩))⟩
-    rw [Submodule.topologicalClosure_coe]
-    exact (TopologicalSpace.IsSeparable.iUnion ht).span.closure
+  -- A closed separable subspace `F` carrying the summands.
+  obtain ⟨F, hFc, hFs, hXF⟩ :=
+    AEStronglyMeasurable.exists_isSeparable_submodule_forall_ae_mem (R := ℝ) hX
   have : CompleteSpace F := hFc.completeSpace_coe
   have : SecondCountableTopology F :=
     @UniformSpace.secondCountable_of_separable F _ _ hFs.separableSpace
