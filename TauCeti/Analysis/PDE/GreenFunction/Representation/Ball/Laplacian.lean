@@ -113,12 +113,8 @@ theorem continuousOn_setIntegral_ballGreenKernel_mul
       setIntegral_congr_fun measurableSet_ball fun y _ ↦ by rw [ballGreenKernel_comm]
   have hxy : ‖y‖ * ‖x‖ ≠ 1 := ((mul_le_of_le_one_right (norm_nonneg y)
     (mem_closedBall_zero_iff.1 hx)).trans_lt (mem_ball_zero_iff.1 hy)).ne
-  have hG : ballGreenKernel n y = fun z ↦ newtonianKernel n (z - y) - ballGreenCorrector n y z :=
-    funext (ballGreenKernel_def y)
-  rw [hG]
-  exact ((contDiffAt_newtonianKernel_sub n (Ne.symm hyx)).continuousAt.sub
-    ((continuousAt_ballGreenCorrector hxy).comp
-      (continuousAt_const.prodMk continuousAt_id))).continuousWithinAt
+  exact (harmonicAt_ballGreenKernel (Ne.symm hyx)
+    (norm_sq_mul_norm_sq_sub_two_mul_inner_add_one_pos hxy)).1.continuousAt.continuousWithinAt
 
 end Potential
 
