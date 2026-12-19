@@ -54,10 +54,10 @@ theorem single_lie_single_eq_zero_of_flip_add_eq_zero {a b : Γ}
 
 /-- Homogeneous elements whose degrees add up to a radical degree commute. -/
 theorem lie_eq_zero_of_flip_add_eq_zero {a b : Γ} (hab : β.flip (a + b) = 0)
-    {x y : SkewLieAlgebra β hβ} (hx : x ∈ grade β hβ a) (hy : y ∈ grade β hβ b) :
+    {x y : SkewLieAlgebra β hβ} (hx : x ∈ grading β hβ a) (hy : y ∈ grading β hβ b) :
     ⁅x, y⁆ = 0 := by
-  obtain ⟨r, rfl⟩ := (mem_grade_iff β hβ a x).mp hx
-  obtain ⟨s, rfl⟩ := (mem_grade_iff β hβ b y).mp hy
+  obtain ⟨r, rfl⟩ := (mem_grading_iff β hβ a x).mp hx
+  obtain ⟨s, rfl⟩ := (mem_grading_iff β hβ b y).mp hy
   exact single_lie_single_eq_zero_of_flip_add_eq_zero β hβ hab r s
 
 /-- In the positive skew Lie algebra, homogeneous elements whose degrees add up to a radical

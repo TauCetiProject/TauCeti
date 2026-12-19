@@ -111,6 +111,22 @@ theorem induction_on {P : SkewLieAlgebra β hβ → Prop} (x : SkewLieAlgebra β
   | single n r => exact hs n r
   | add x y hx hy => exact ha x y hx hy
 
+/-- Induction on pairs of skew Lie elements by additivity in each variable. -/
+@[elab_as_elim]
+theorem induction_on₂ {P : SkewLieAlgebra β hβ → SkewLieAlgebra β hβ → Prop}
+    (x y : SkewLieAlgebra β hβ) (hzl : ∀ y, P 0 y) (hzr : ∀ x, P x 0)
+    (hs : ∀ n r m s, P (single β hβ n r) (single β hβ m s))
+    (hal : ∀ x y z, P x z → P y z → P (x + y) z)
+    (har : ∀ x y z, P x y → P x z → P x (y + z)) : P x y := by
+  induction x using induction_on β hβ with
+  | h0 => exact hzl _
+  | ha x z hx hz => exact hal _ _ _ hx hz
+  | hs n r =>
+    induction y using induction_on β hβ with
+    | h0 => exact hzr _
+    | hs m s => exact hs n r m s
+    | ha y z hy hz => exact har _ _ _ hy hz
+
 instance : Bracket (SkewLieAlgebra β hβ) (SkewLieAlgebra β hβ) :=
   ⟨fun x y => (Finsupp.lsum R fun n =>
       (Finsupp.lsum R fun m =>
@@ -141,18 +157,16 @@ private theorem bracket_add_right (x y z : SkewLieAlgebra β hβ) :
   simp only [bracket_def, map_add]
 
 private theorem bracket_swap (x y : SkewLieAlgebra β hβ) : ⁅x, y⁆ = -⁅y, x⁆ := by
-  induction x using induction_on β hβ with
-  | h0 => simp [bracket_def]
-  | hs n r =>
-    induction y using induction_on β hβ with
-    | h0 => simp [bracket_def]
-    | hs m s =>
-      simp only [single_lie_single, ← hβ.neg n m, add_comm m n]
-      rw [← (single β hβ (n + m)).map_neg]
-      congr 1
-      ring
-    | ha y z hy hz => simp [bracket_add_left, bracket_add_right, hy, hz, add_comm]
-  | ha x z hx hz => simp [bracket_add_left, bracket_add_right, hx, hz, add_comm]
+  induction x, y using induction_on₂ β hβ with
+  | hzl y => simp [bracket_def]
+  | hzr x => simp [bracket_def]
+  | hs n r m s =>
+    simp only [single_lie_single, ← hβ.neg n m, add_comm m n]
+    rw [← (single β hβ (n + m)).map_neg]
+    congr 1
+    ring
+  | har x y z hy hz => simp [bracket_add_left, bracket_add_right, hy, hz, add_comm]
+  | hal x z y hx hz => simp [bracket_add_left, bracket_add_right, hx, hz, add_comm]
 
 instance : LieRing (SkewLieAlgebra β hβ) where
   add_lie := by exact bracket_add_left β hβ
@@ -165,27 +179,25 @@ instance : LieRing (SkewLieAlgebra β hβ) where
       simp only [bracket_add_left, bracket_add_right, hx, hy, zero_add, add_zero]
       rw [bracket_swap β hβ x y, add_neg_cancel]
   leibniz_lie x y z := by
-    induction x using induction_on β hβ with
-    | h0 => simp [bracket_def]
-    | hs n r =>
-      induction y using induction_on β hβ with
+    induction x, y using induction_on₂ β hβ with
+    | hzl y => simp [bracket_def]
+    | hzr x => simp [bracket_def]
+    | hs n r m s =>
+      induction z using induction_on β hβ with
       | h0 => simp [bracket_def]
-      | hs m s =>
-        induction z using induction_on β hβ with
-        | h0 => simp [bracket_def]
-        | hs p t =>
-          simp only [single_lie_single, add_assoc, add_left_comm m n p]
-          rw [← (single β hβ (n + (m + p))).map_add]
-          congr 1
-          simp only [map_add, LinearMap.add_apply, ← hβ.neg n m]
-          ring
-        | ha z w hz hw =>
-          simp only [bracket_add_right, hz, hw]
-          abel
-      | ha y w hy hw =>
-        simp only [bracket_add_left, bracket_add_right, hy, hw]
+      | hs p t =>
+        simp only [single_lie_single, add_assoc, add_left_comm m n p]
+        rw [← (single β hβ (n + (m + p))).map_add]
+        congr 1
+        simp only [map_add, LinearMap.add_apply, ← hβ.neg n m]
+        ring
+      | ha z w hz hw =>
+        simp only [bracket_add_right, hz, hw]
         abel
-    | ha x w hx hw =>
+    | har x y w hy hw =>
+      simp only [bracket_add_left, bracket_add_right, hy, hw]
+      abel
+    | hal x w y hx hw =>
       simp only [bracket_add_left, bracket_add_right, hx, hw]
       abel
 
@@ -198,14 +210,12 @@ instance {S : Type*} [CommRing S] [Module S R] [IsScalarTower S R R] :
 
 /-- The zero form gives an abelian skew Lie algebra: every bracket vanishes. -/
 theorem lie_eq_zero_of_eq_zero (hβ0 : β = 0) (x y : SkewLieAlgebra β hβ) : ⁅x, y⁆ = 0 := by
-  induction x using induction_on β hβ with
-  | h0 => exact zero_lie y
-  | hs n r =>
-    induction y using induction_on β hβ with
-    | h0 => exact lie_zero _
-    | hs m s => simp [hβ0]
-    | ha y z hy hz => rw [lie_add, hy, hz, add_zero]
-  | ha x z hx hz => rw [add_lie, hx, hz, add_zero]
+  induction x, y using induction_on₂ β hβ with
+  | hzl y => exact zero_lie y
+  | hzr x => exact lie_zero _
+  | hs n r m s => simp [hβ0]
+  | har x y z hy hz => rw [lie_add, hy, hz, add_zero]
+  | hal x z y hx hz => rw [add_lie, hx, hz, add_zero]
 
 /-- The skew Lie algebra of the zero form is abelian. -/
 theorem isLieAbelian_of_eq_zero (hβ0 : β = 0) : IsLieAbelian (SkewLieAlgebra β hβ) :=
@@ -228,6 +238,16 @@ private theorem actionLinear_single (n : Γ) (r : R) :
   simp only [actionLinear, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
     toFinsupp_single, Finsupp.lsum_single, LinearMap.toSpanSingleton_apply]
 
+include hβ in
+private theorem bracketCharacter_smul_flip (n m : Γ) (r s : R) :
+    bracketCharacter (AddMonoidHom.id Γ) n m (r • (β.flip n).toAddMonoidHom)
+      (s • (β.flip m).toAddMonoidHom) = (r * s * β m n) • (β.flip (n + m)).toAddMonoidHom := by
+  ext p
+  simp only [bracketCharacter_apply, AddMonoidHom.id_apply, AddMonoidHom.smul_apply,
+    LinearMap.toAddMonoidHom_coe, LinearMap.flip_apply, smul_eq_mul, map_add, LinearMap.add_apply]
+  rw [← hβ.neg n m]
+  ring
+
 /-- The Poisson action of skew generators on monoid coefficients. It need not be
 faithful: generators in the radical act by zero. -/
 def action : SkewLieAlgebra β hβ →ₗ⁅R⁆
@@ -236,27 +256,19 @@ def action : SkewLieAlgebra β hβ →ₗ⁅R⁆
     map_lie' := by
       intro x y
       simp only [LinearMap.toFun_eq_coe]
-      induction x using induction_on β hβ with
-      | h0 => simp
-      | hs n r =>
-        induction y using induction_on β hβ with
-        | h0 => simp
-        | hs m s =>
-          rw [single_lie_single, actionLinear_single, actionLinear_single,
-            actionLinear_single]
-          rw [← (monomialDerivation (R := R) n).map_smul,
-            ← (monomialDerivation (R := R) m).map_smul,
-            lie_monomialDerivation,
-            ← (monomialDerivation (R := R) (n + m)).map_smul]
-          congr 1
-          ext p
-          simp only [bracketCharacter_apply, AddMonoidHom.id_apply, AddMonoidHom.smul_apply,
-            LinearMap.toAddMonoidHom_coe, LinearMap.flip_apply, smul_eq_mul,
-            map_add, LinearMap.add_apply]
-          rw [← hβ.neg n m]
-          ring
-        | ha y z hy hz => simp_all
-      | ha x z hx hz => simp_all }
+      induction x, y using induction_on₂ β hβ with
+      | hzl y => simp
+      | hzr x => simp
+      | hs n r m s =>
+        rw [single_lie_single, actionLinear_single, actionLinear_single,
+          actionLinear_single]
+        rw [← (monomialDerivation (R := R) n).map_smul,
+          ← (monomialDerivation (R := R) m).map_smul,
+          lie_monomialDerivation,
+          ← (monomialDerivation (R := R) (n + m)).map_smul]
+        rw [bracketCharacter_smul_flip β hβ]
+      | har x y z hy hz => simp_all
+      | hal x z y hx hz => simp_all }
 
 /-- The action of one generator is its monomial logarithmic derivation. -/
 @[simp]
