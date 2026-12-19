@@ -51,7 +51,7 @@ weight model (`TauCeti.weightMomentMap`).
   (`TauCeti.CotangentBundle.exists_isConvexChart_balancedProductInducedMomentMap`), and at every
   point `[g, a, z]` of `Y`, `μ_Y` maps its neighbourhood filter onto that of its value within the
   local cone `ν + A + cone{-βⱼ ∘ R}`
-  (`TauCeti.CotangentBundle.map_nhds_balancedProductInducedMomentMap`).
+  (`TauCeti.CotangentBundle.map_nhds_eq_nhdsWithin_vadd_balancedProductInducedMomentMap`).
 * **Transport to a Hamiltonian space.** Through an equivariant chart `Φ` from a `G`-space `M` onto
   an open subset of `Y` carrying the moment map `μ` of `M` to `μ_Y`, as provided by the local
   normal form
@@ -62,10 +62,10 @@ weight model (`TauCeti.weightMomentMap`).
   `TauCeti.CotangentBundle.mem_stabilizer_iff_of_eq_balancedProduct_mk`), and the germ of the
   image of `μ` is that of the local cone
   (`TauCeti.CotangentBundle.map_nhds_eq_nhdsWithin_vadd_of_balancedProductInducedMomentMap_eq`).
-  The points sent to the zero section, among them the orbit of `p`, lie in convexity charts of `μ`,
-  and there the local cone has vertex `μ x`
-  (`TauCeti.CotangentBundle.exists_isConvexChart_of_balancedProductInducedMomentMap_eq`,
-  `TauCeti.CotangentBundle.map_nhds_eq_nhdsWithin_of_balancedProductInducedMomentMap_eq`).
+  The points sent to the zero section, among them the orbit of `p`, lie in convexity charts of `μ`
+  (`TauCeti.CotangentBundle.exists_isConvexChart_of_balancedProductInducedMomentMap_eq`), and
+  there the local cone has vertex `μ x`:
+  `TauCeti.CotangentBundle.map_nhds_eq_nhdsWithin_apply_vadd_of_balancedProductInducedMomentMap_eq`.
   These need neither compactness of `G` nor of `M`, only the chart.
 
 ## Main results
@@ -74,13 +74,13 @@ weight model (`TauCeti.weightMomentMap`).
   coordinates.
 * `TauCeti.CotangentBundle.mem_stabilizer_mk_iff_of_isMulCommutative`: stabilizers of the model.
 * `TauCeti.CotangentBundle.exists_isConvexChart_balancedProductInducedMomentMap`,
-  `TauCeti.CotangentBundle.map_nhds_balancedProductInducedMomentMap`: convexity charts of the
-  model along its zero section, and its local cones.
+  `TauCeti.CotangentBundle.map_nhds_eq_nhdsWithin_vadd_balancedProductInducedMomentMap`:
+  convexity charts of the model along its zero section, and its local cones.
 * `TauCeti.CotangentBundle.apply_eq_add_weightMomentMap_of_balancedProductInducedMomentMap_eq`,
   `TauCeti.CotangentBundle.mem_stabilizer_iff_of_eq_balancedProduct_mk`,
   `TauCeti.CotangentBundle.exists_isConvexChart_of_balancedProductInducedMomentMap_eq`,
   `TauCeti.CotangentBundle.map_nhds_eq_nhdsWithin_vadd_of_balancedProductInducedMomentMap_eq`,
-  `TauCeti.CotangentBundle.map_nhds_eq_nhdsWithin_of_balancedProductInducedMomentMap_eq`:
+  `TauCeti.CotangentBundle.map_nhds_eq_nhdsWithin_apply_vadd_of_balancedProductInducedMomentMap_eq`:
   the same on a Hamiltonian space, through an equivariant chart onto the model.
 
 ## References
@@ -109,39 +109,8 @@ namespace TauCeti.CotangentBundle
 
 section Coordinates
 
-variable {E 𝔪 𝔨 : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedAddCommGroup 𝔪]
-  [NormedSpace ℝ 𝔪] [NormedAddCommGroup 𝔨] [NormedSpace ℝ 𝔨] {ι : Type*} {P : E →L[ℝ] 𝔪}
-  {j : 𝔪 → E}
-
-private theorem coe_range_precomp :
-    ((ContinuousLinearMap.precomp ℝ P : StrongDual ℝ 𝔪 →L[ℝ] StrongDual ℝ E).range :
-      Set (StrongDual ℝ E)) = range fun b : StrongDual ℝ 𝔪 ↦ b.comp P :=
-  (rfl)
-
-/-- The subspace `{a ∘ P}` of `𝔤*` meets the span of the functionals `βₖ ∘ R` trivially when some
-`j : 𝔪 → 𝔤` has `P ∘ j = id` and `R ∘ j = 0`: every element of the span vanishes on the image of
-`j`, and `a ∘ P` vanishes there only for `a = 0`. -/
-private theorem disjoint_range_precomp_span {R : E →L[ℝ] 𝔨} {β : ι → StrongDual ℝ 𝔨}
-    (hj : ∀ m, P (j m) = m) (hRj : ∀ m, R (j m) = 0) :
-    Disjoint
-      (ContinuousLinearMap.precomp ℝ P : StrongDual ℝ 𝔪 →L[ℝ] StrongDual ℝ E).range
-      (Submodule.span ℝ (range fun i ↦ (β i).comp R)) := by
-  rw [Submodule.disjoint_def]
-  rintro _ ⟨a, rfl⟩ ha
-  have hv (m : 𝔪) : ∀ ψ ∈ Submodule.span ℝ (range fun i ↦ (β i).comp R), ψ (j m) = 0 := by
-    intro ψ hψ
-    induction hψ using Submodule.span_induction with
-    | mem x hx =>
-      obtain ⟨i, rfl⟩ := hx
-      simp [hRj]
-    | zero => simp
-    | add x y _ _ hx hy => simp [hx, hy]
-    | smul c x _ hx => simp [hx]
-  have ha0 : a = 0 := ContinuousLinearMap.ext fun m ↦ by
-    simpa [hj] using hv m _ ha
-  simp [ha0]
-
-variable [FiniteDimensional ℝ 𝔪]
+variable {E 𝔪 : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedAddCommGroup 𝔪]
+  [NormedSpace ℝ 𝔪] [FiniteDimensional ℝ 𝔪] {ι : Type*} {P : E →L[ℝ] 𝔪} {j : 𝔪 → E}
 
 /-- The coordinates `(g, a, z) ↦ (g, a ∘ P, z)` of the space of representatives `G × (𝔪* × ℂ^ι)`
 of the local model, in which its moment map is the slice model. -/
@@ -298,7 +267,7 @@ characters with real weights `βⱼ`, and let `j : 𝔪 → 𝔤` satisfy `P ∘
 Then the moment map of `G ×_K (𝔪* × ℂ^ι)`, read in `𝔤*`, maps the neighbourhood filter of every
 point `[g, a, z]` onto the neighbourhood filter of its value `ν + a ∘ P - ½ Σⱼ |zⱼ|² (βⱼ ∘ R)`
 within the local cone `ν + {b ∘ P} + cone{-βⱼ ∘ R}`. -/
-theorem map_nhds_balancedProductInducedMomentMap
+theorem map_nhds_eq_nhdsWithin_vadd_balancedProductInducedMomentMap
     (hχ : ∀ (k : K) z, k • z = weightRotation (fun i ↦ Complex.arg (χ i k : ℂ)) z)
     (hβ : ∀ i (ξ : GroupLieAlgebra 𝓘(ℝ, F) K),
       χ i (mulInvariantExp (I := 𝓘(ℝ, F)) ξ) = Circle.exp (β i ξ))
@@ -318,10 +287,11 @@ theorem map_nhds_balancedProductInducedMomentMap
   have hf := fun x (_ : x ∈ (representativeChart G hj).toOpenPartialHomeomorph.source) ↦
     toContinuousLinearMap_balancedProductInducedMomentMap_mk (hfK := hfK) hχ hβ hj x
   have h := map_nhds_eq_nhdsWithin_vadd_add_range_weightMomentMap
-    (disjoint_range_precomp_span (𝔨 := F) hj hRj) hf (x := (g, (a, z))) (mem_univ _)
+    (ContinuousLinearMap.disjoint_range_precomp_span hj (s := range fun i ↦ (β i).comp R)
+      (by rintro _ ⟨i, rfl⟩ m; simp [hRj])) hf (x := (g, (a, z))) (mem_univ _)
   obtain ⟨-, h₁, h₂⟩ := representativeChart_apply (G := G) hj (g, (a, z))
   beta_reduce at h
-  rw [coe_range_precomp, hf _ (mem_univ _), h₁, h₂, ← add_assoc] at h
+  rw [ContinuousLinearMap.coe_range_precomp, hf _ (mem_univ _), h₁, h₂, ← add_assoc] at h
   rw [← hπ.map_nhds_eq (g, (a, z)), map_map]
   exact h
 
@@ -358,7 +328,8 @@ theorem exists_isConvexChart_balancedProductInducedMomentMap
   obtain ⟨U, hUe, hxU, hU⟩ := exists_isConvexChart_of_eqOn_add_weightMomentMap (P := G) (e := e)
     (f := (fun y ↦ (LinearMap.toContinuousLinearMap (balancedProductInducedMomentMap G hfK y) :
       StrongDual ℝ E)) ∘ fun x ↦ BalancedProduct.mk K (K.toRightTranslation x.1) x.2)
-    (disjoint_range_precomp_span (𝔨 := F) hj hRj)
+    (ContinuousLinearMap.disjoint_range_precomp_span hj (s := range fun i ↦ (β i).comp R)
+      (by rintro _ ⟨i, rfl⟩ m; simp [hRj]))
     (fun x _ ↦ toContinuousLinearMap_balancedProductInducedMomentMap_mk hχ hβ hj x)
     (x := (g, (a, 0))) ⟨mem_univ _, hO'⟩ rfl
   refine ⟨_ '' U, ?_, mem_image_of_mem _ hxU, hU.image_of_isOpenMap hπ.continuous hπ.isOpenMap⟩
@@ -424,7 +395,7 @@ theorem map_nhds_eq_nhdsWithin_vadd_of_balancedProductInducedMomentMap_eq
         StrongDual ℝ E)) ∘ Φ :=
     eventually_of_mem (Φ.open_source.mem_nhds hx) fun y hy ↦ by rw [comp_apply, hΦμ y hy]
   rw [map_congr heq, ← map_map, Φ.map_nhds_eq hx, hΦx, hμx,
-    map_nhds_balancedProductInducedMomentMap hχ hβ hj hRj]
+    map_nhds_eq_nhdsWithin_vadd_balancedProductInducedMomentMap hχ hβ hj hRj]
 
 omit [I.Boundaryless] in
 /-- **The local cone at a point of the orbit.** Let `Φ` carry the moment map `μ` of a `G`-space to
@@ -433,7 +404,7 @@ the moment map of the local model `G ×_K (𝔪* × ℂ^ι)` of a commutative gr
 `R ∘ j = 0`. Then at every point `x` of the source of `Φ` sent to the zero section, `μ`, read in
 `𝔤*`, maps the neighbourhood filter of `x` onto the neighbourhood filter of `μ x` within the local
 cone `μ x + {b ∘ P} + cone{-βⱼ ∘ R}` with vertex `μ x`. -/
-theorem map_nhds_eq_nhdsWithin_of_balancedProductInducedMomentMap_eq
+theorem map_nhds_eq_nhdsWithin_apply_vadd_of_balancedProductInducedMomentMap_eq
     (hχ : ∀ (k : K) z, k • z = weightRotation (fun i ↦ Complex.arg (χ i k : ℂ)) z)
     (hβ : ∀ i (ξ : GroupLieAlgebra 𝓘(ℝ, F) K),
       χ i (mulInvariantExp (I := 𝓘(ℝ, F)) ξ) = Circle.exp (β i ξ))
@@ -451,7 +422,7 @@ theorem map_nhds_eq_nhdsWithin_of_balancedProductInducedMomentMap_eq
       weightMomentMap_zero, add_zero, LinearMap.toContinuousLinearMap_coe]
   -- Translating by `a ∘ P ∈ {b ∘ P}` does not move `{b ∘ P} + cone{-βⱼ ∘ R}`.
   rw [map_nhds_eq_nhdsWithin_vadd_of_balancedProductInducedMomentMap_eq hχ hβ hj hRj hΦμ hx, hμx,
-    add_vadd, ← vadd_add_assoc (a.comp P), ← coe_range_precomp,
+    add_vadd, ← vadd_add_assoc (a.comp P), ← ContinuousLinearMap.coe_range_precomp,
     vadd_coe_set (⟨a, rfl⟩ : a.comp P ∈
       (ContinuousLinearMap.precomp ℝ P : StrongDual ℝ 𝔪 →L[ℝ] StrongDual ℝ E).range)]
 
