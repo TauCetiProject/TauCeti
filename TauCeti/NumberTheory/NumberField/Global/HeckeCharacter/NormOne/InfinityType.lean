@@ -66,6 +66,35 @@ theorem normOneInfinityType_add_conjugate (e : InfinitePlace E → ℤ) (τ : E 
   · rw [ComplexEmbedding.involutive_conjugate E w.embedding, normOneInfinityType_conjugate,
       normOneInfinityType_embedding, neg_add_cancel]
 
+/-- For `γ ∈ Eˣ` and a weight `e` supported at one infinite place `v₀`, the value
+`∏_τ τ(γ)^{-n_τ}` of the base change of a character of weight `e` at `γ` (with
+`n = normOneInfinityType e`) is the power `e(v₀)` of `σ(conj γ / γ)` for `σ = v₀.embedding`. -/
+theorem prod_zpow_neg_normOneInfinityType_of_support {e : InfinitePlace E → ℤ}
+    {v₀ : InfinitePlace E} (he : ∀ v, v ≠ v₀ → e v = 0) (γ : Eˣ) :
+    ∏ τ : E →+* ℂ, τ (γ : E) ^ (-normOneInfinityType e τ) =
+      v₀.embedding ((complexConj E (γ : E)) / γ) ^ e v₀ := by
+  have hne : ComplexEmbedding.conjugate v₀.embedding ≠ v₀.embedding := fun hc ↦
+    (isComplex_iff.mp (IsTotallyComplex.isComplex v₀)) (ComplexEmbedding.isReal_iff.2 hc)
+  rw [Fintype.prod_eq_mul v₀.embedding (ComplexEmbedding.conjugate v₀.embedding) hne.symm
+    fun τ hτ ↦ ?_]
+  · rw [normOneInfinityType_embedding, normOneInfinityType_conjugate, neg_neg,
+      ComplexEmbedding.conjugate_coe_eq, ← complexEmbedding_complexConj, map_div₀, div_zpow,
+      zpow_neg, div_eq_mul_inv, mul_comm]
+  · have hmk : mk τ ≠ v₀ := by
+      rintro rfl
+      rcases embedding_mk_eq τ with h | h
+      · exact hτ.1 h.symm
+      · exact hτ.2 (by rw [h, ComplexEmbedding.conjugate, ComplexEmbedding.conjugate, star_star])
+    obtain ⟨v, hv⟩ : ∃ v, mk τ = v := ⟨_, rfl⟩
+    have hv₀ : v ≠ v₀ := hv ▸ hmk
+    have h0 : normOneInfinityType e τ = 0 := by
+      rcases hv ▸ embedding_mk_eq τ with h | h
+      · rw [← h, normOneInfinityType_embedding, he v hv₀]
+      · rw [show τ = ComplexEmbedding.conjugate v.embedding by
+          rw [h, ComplexEmbedding.conjugate, ComplexEmbedding.conjugate, star_star],
+          normOneInfinityType_conjugate, he v hv₀, neg_zero]
+    simp [h0]
+
 variable {χ : normOneIdeles (maximalRealSubfield E) E →ₜ* ℂˣ}
 variable (hχ : ∀ x : normOneIdeles (maximalRealSubfield E) E,
   x.val ∈ IdeleGroup.principalSubgroup (𝓞 E) E → χ x = 1)

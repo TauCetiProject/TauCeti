@@ -28,6 +28,7 @@ real line onto the circle with kernel `2πℤ`, and a quotient map. So a continu
   continuous homomorphism `Multiplicative ℝ →ₜ* G` that is trivial at `2π`.
 * `ContinuousMonoidHom.circleLift_circleExp`: its value at `Circle.exp t` is `f t`.
 * `ContinuousMonoidHom.circleLift_unique`: it is the only such continuous homomorphism.
+* `Circle.toUnitsHom`: the circle as a subgroup of `ℂˣ`, as a continuous homomorphism.
 -/
 
 public section
@@ -45,6 +46,22 @@ theorem isQuotientMap_expContinuousMonoidHom :
     funext expContinuousMonoidHom_apply]
   exact isAddQuotientCoveringMap_exp.toIsQuotientMap.comp
     (isOpenMap_toAdd.isQuotientMap continuous_toAdd Multiplicative.toAdd.surjective)
+
+/-- The circle as a subgroup of `ℂˣ`, as a continuous homomorphism (`Circle.toUnits`). -/
+def toUnitsHom : Circle →ₜ* ℂˣ where
+  toMonoidHom := Circle.toUnits
+  continuous_toFun := Units.continuous_iff.mpr
+    ⟨continuous_subtypeVal, (Complex.continuous_conj.comp continuous_subtypeVal).congr fun z ↦ by
+      -- `congr` leaves the goal as an equality of composites applied to `z`; the `Circle`
+      -- inverse lemmas below only match its pointwise form.
+      change (starRingEnd ℂ) (z : ℂ) = ((Circle.toUnits z)⁻¹ : ℂˣ) -- pointwise form
+      exact ((Circle.coe_inv_eq_conj z).symm.trans (Circle.coe_inv z)).trans
+        (Units.val_inv_eq_inv_val (Circle.toUnits z)).symm⟩
+
+/-- `toUnitsHom` does not change the underlying complex number. -/
+@[simp]
+theorem coe_toUnitsHom_apply (z : Circle) : (toUnitsHom z : ℂ) = z :=
+  (rfl)
 
 end Circle
 
