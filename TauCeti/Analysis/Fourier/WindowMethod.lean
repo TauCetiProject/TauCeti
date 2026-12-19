@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Fourier.AddCircle
-public import TauCeti.Analysis.Fourier.BandTrigPoly
+public import TauCeti.Analysis.Fourier.BandTrig.Poly
 import TauCeti.Analysis.Fourier.Aliasing
 import TauCeti.Analysis.Fourier.FourierCoeffOn
 import TauCeti.RingTheory.RootsOfUnity.Complex.Exp
@@ -24,7 +24,7 @@ Expanding `w` in its Fourier series, the sum over the grid keeps exactly the fre
 this bound.
 
 The band `TauCeti.band` and its trigonometric polynomials `TauCeti.bandTrigPoly` are defined in
-`TauCeti.Analysis.Fourier.BandTrigPoly`.
+`TauCeti.Analysis.Fourier.BandTrig.Poly`.
 
 ## Main definitions
 
