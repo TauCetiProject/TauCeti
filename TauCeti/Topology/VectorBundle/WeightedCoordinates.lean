@@ -180,7 +180,7 @@ theorem _root_.TauCeti.exists_countable_weightedFrameCoordinates [TauCeti.Contin
     (fun x ↦ (trivializationAt F E x).open_baseSet)
     (fun x _ ↦ mem_iUnion.2 ⟨x, mem_baseSet_trivializationAt F E x⟩)
   obtain ⟨j, _, hj⟩ := ρ.exists_gap_weightedFrameCoordinates (trivializationAt F E) c b
-    fun i _ hi ↦ hρ i (subset_tsupport _ hi.ne')
+    hρ.setOf_pos_subset
   exact ⟨j, hj⟩
 
 end PartitionOfUnity
