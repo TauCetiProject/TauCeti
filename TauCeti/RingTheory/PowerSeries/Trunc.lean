@@ -520,22 +520,22 @@ theorem coeff_mul_eq_of_coeff_eq {R : Type*} [CommSemiring R]
     (Nat.lt_succ_self n)
 
 /-- A unit denominator may be cancelled from equality of coefficients through a finite degree. -/
-theorem coeff_eq_of_coeff_mul_eq_of_isUnit {R : Type*} [CommRing R]
+theorem coeff_eq_of_coeff_mul_eq_of_isUnit {R : Type*} [CommSemiring R]
     {C I D : PowerSeries R} (n : ℕ) (hD : IsUnit D)
     (h : ∀ k ≤ n, coeff k (C * D) = coeff k (I * D)) : coeff n C = coeff n I := by
-  have hzero : ∀ k < n + 1, coeff k ((C - I) * D) = 0 := by
-    intro k hk
-    rw [sub_mul, map_sub, h k (Nat.lt_succ_iff.mp hk), sub_self]
-  have hdvd : (X : PowerSeries R) ^ (n + 1) ∣ (C - I) * D :=
-    PowerSeries.X_pow_dvd_iff.mpr hzero
-  have hcancel : (X : PowerSeries R) ^ (n + 1) ∣ C - I :=
-    (IsUnit.dvd_mul_right hD).mp hdvd
-  have hz := PowerSeries.X_pow_dvd_iff.mp hcancel n (Nat.lt_succ_self n)
-  exact sub_eq_zero.mp hz
+  rcases hD with ⟨u, rfl⟩
+  have hc := coeff_mul_eq_of_coeff_eq (D := (↑u⁻¹ : PowerSeries R)) n h
+  have hi : (u : PowerSeries R) * ↑u⁻¹ = 1 := by
+    simpa only [Units.val_mul, Units.val_one] using
+      congrArg (fun v : (PowerSeries R)ˣ ↦ (v : PowerSeries R)) (mul_inv_cancel u)
+  simpa only [mul_assoc, hi, mul_one] using hc
+
+
+
 
 
 /-- Multiplication by a unit preserves and reflects equality of every coefficient in a prefix. -/
-theorem coeff_prefix_mul_eq_iff_of_isUnit {R : Type*} [CommRing R]
+theorem coeff_prefix_mul_eq_iff_of_isUnit {R : Type*} [CommSemiring R]
     {C I D : PowerSeries R} (n : ℕ) (hD : IsUnit D) :
     (∀ k ≤ n, coeff k (C * D) = coeff k (I * D)) ↔
       ∀ k ≤ n, coeff k C = coeff k I := by

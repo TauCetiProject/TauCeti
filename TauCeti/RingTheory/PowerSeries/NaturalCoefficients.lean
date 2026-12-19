@@ -152,7 +152,7 @@ end
 
 end PowerSeries
 
-namespace PowerSeries
+namespace TauCeti
 
 noncomputable section
 
@@ -173,6 +173,15 @@ theorem hasProd_coloredEulerSeries (b : ℕ → ℕ) :
 def coloredEulerFactor (R : Type*) [CommRing R] (d m : ℕ) (hm : m ≠ 0) : PowerSeries R :=
   PowerSeries.expand m hm (PowerSeries.invOneSubPow R d).val
 
+/-- The coefficient of a colored Euler factor is a multichoose coefficient at multiples
+of its positive weight, and zero at every other degree. -/
+theorem coeff_coloredEulerFactor (R : Type*) [CommRing R] (d m : ℕ) (hm : m ≠ 0) (n : ℕ) :
+    PowerSeries.coeff n (coloredEulerFactor R d m hm) =
+      if m ∣ n then (Nat.multichoose d (n / m) : R) else 0 := by
+  rw [coloredEulerFactor, PowerSeries.coeff_expand,
+    ← PowerSeries.mk_multichoose_eq_invOneSubPow R d]
+  simp only [PowerSeries.coeff_mk]
+
 /-- The positive-weight multichoose series is the corresponding colored Euler factor. -/
 theorem one_add_tsum_eq_coloredEulerFactor (R : Type*) [CommRing R] [TopologicalSpace R]
     [T2Space R]
@@ -185,24 +194,23 @@ theorem one_add_tsum_eq_coloredEulerFactor (R : Type*) [CommRing R] [Topological
     Nat.Partition.summable_genFun_term'
       (fun _ l => (Nat.multichoose d l : R)) hm
   ext n
-  rw [coloredEulerFactor, map_add,
+  rw [map_add,
     hs.map_tsum _ (PowerSeries.WithPiTopology.continuous_coeff R n),
-    PowerSeries.coeff_expand]
+    coeff_coloredEulerFactor]
   split_ifs with hmn
   · rcases hmn with ⟨k, rfl⟩
     cases k with
     | zero =>
-        simp [hm, PowerSeries.coeff_zero_eq_constantCoeff_apply,
-          PowerSeries.constantCoeff_invOneSubPow]
+        simp [hm]
     | succ k =>
         rw [tsum_eq_single k]
-        · rw [← PowerSeries.mk_multichoose_eq_invOneSubPow R d]
-          simp [hm]
+        · simp [hm]
         · intro j hj
           have hne : m * (k + 1) ≠ m * (j + 1) := by
             intro h
             apply hj
-            exact Nat.add_right_cancel (Nat.mul_left_cancel (Nat.pos_of_ne_zero hm) h.symm)
+            have hkj := Nat.mul_left_cancel (Nat.pos_of_ne_zero hm) h.symm
+            omega
           simp [hne]
   · have hn : n ≠ 0 := by
       intro h
@@ -233,15 +241,6 @@ theorem hasProd_map_coloredEulerSeries (b : ℕ → ℕ) :
   funext i
   exact (one_add_tsum_eq_coloredEulerFactor ℤ
     (b (i + 1)) (i + 1) (Nat.succ_ne_zero i)).symm
-
-/-- The coefficient of a colored Euler factor is a multichoose coefficient at multiples
-of its positive weight, and zero at every other degree. -/
-theorem coeff_coloredEulerFactor (R : Type*) [CommRing R] (d m : ℕ) (hm : m ≠ 0) (n : ℕ) :
-    PowerSeries.coeff n (coloredEulerFactor R d m hm) =
-      if m ∣ n then (Nat.multichoose d (n / m) : R) else 0 := by
-  rw [coloredEulerFactor, PowerSeries.coeff_expand,
-    ← PowerSeries.mk_multichoose_eq_invOneSubPow R d]
-  simp only [PowerSeries.coeff_mk]
 
 /-- A colored Euler factor over a commutative ring has natural coefficients. -/
 theorem hasNaturalCoefficients_coloredEulerFactor (R : Type*) [CommRing R]
@@ -376,9 +375,9 @@ theorem constantCoeff_eq_one_and_hasNaturalCoefficients_of_coeff_mul_finiteEuler
 
 end
 
-end PowerSeries
+end TauCeti
 
-namespace PowerSeries
+namespace TauCeti
 
 noncomputable section
 
@@ -399,7 +398,7 @@ theorem constantCoeff_map_coloredEulerSeries {R : Type*} [CommSemiring R]
 
 end
 
-end PowerSeries
+end TauCeti
 
 namespace PowerSeries
 
