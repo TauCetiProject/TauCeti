@@ -41,6 +41,12 @@ particular over an algebraically closed field. So the hypothesis `g ≥ 2` in th
 automorphism group over an algebraically closed field (`TauCeti.finite_algEquiv_of_two_le_genus`)
 cannot be weakened to `g ≥ 1`. The genus-zero counterpart is `TauCeti.RatFunc.infinite_algEquiv`.
 
+Although the full automorphism group can be infinite, the stabilizer of a rational place is
+finite over a perfect constant field. More generally, an elliptic Weierstrass model suffices,
+with no perfectness assumption: translations act freely on rational places, so a stabilizer
+meets the finite-index translation subgroup trivially. Consequently a subgroup is finite exactly
+when a rational place has finite orbit (Rosenlicht, §3, p. 5).
+
 ## Main definitions
 
 * `TauCeti.Place.IsWeierstrassCoordinates.translationHom`: the translations
@@ -57,6 +63,12 @@ cannot be weakened to `g ≥ 1`. The genus-zero counterpart is `TauCeti.RatFunc.
   `[Q - σ_c(Q)] = c`.
 * `TauCeti.Place.IsWeierstrassCoordinates.translationHom_smul_eq_self_iff`: only the identity
   translation fixes a place of degree one.
+* `TauCeti.Place.IsWeierstrassCoordinates.finite_stabilizer`: an elliptic Weierstrass model
+  implies finiteness of every rational-place stabilizer, even over imperfect constants.
+* `TauCeti.Place.finite_stabilizer_of_genus_eq_one`: over a perfect field, a rational-place
+  stabilizer in a genus-one function field is finite.
+* `TauCeti.Place.finite_iff_finite_orbit_of_genus_eq_one`: a subgroup is finite exactly when a
+  rational place has finite orbit, over a perfect field in genus one.
 * `TauCeti.IsEllipticFunctionField.exists_injective_monoidHom_degreeClass_ker`: over a perfect
   field, `Cl⁰(F)` embeds into `Aut(F / k)` as a normal subgroup of finite index.
 * `TauCeti.IsEllipticFunctionField.infinite_algEquiv`: over a perfect field, an elliptic function
@@ -66,6 +78,8 @@ cannot be weakened to `g ≥ 1`. The genus-zero counterpart is `TauCeti.RatFunc.
 
 ## References
 
+* M. Rosenlicht, *Automorphisms of function fields*, Trans. Amer. Math. Soc. 79 (1955), 1–11,
+  §3, p. 5: the genus-one place-stabilizer argument.
 * H. Stichtenoth, *Algebraic Function Fields and Codes*, 2nd ed., GTM 254, Springer, 2009,
   Proposition 6.1.7 and Exercise 6.14.
 * [J. Silverman, *The Arithmetic of Elliptic Curves*][silverman2009], III.3 and III.10.
@@ -75,7 +89,7 @@ public section
 
 namespace TauCeti
 
-open AlgebraicGeometry WeierstrassCurve
+open AlgebraicGeometry WeierstrassCurve MulAction
 
 variable {k F : Type*} [Field k] [Field F] [Algebra k F]
 
@@ -210,6 +224,31 @@ theorem translationHom_smul_eq_self_iff {Q : Place k F} (hQ : Q.degree = 1)
   · rintro rfl
     simp
 
+omit [DecidableEq k] in
+/-- For a function field with an elliptic Weierstrass model, the stabilizer of every rational
+place is finite, even over an imperfect constant field. -/
+theorem finite_stabilizer (h : P.IsWeierstrassCoordinates W x y)
+    (hF : IsFunctionField k F) (hP : P.degree = 1)
+    {Q : Place k F} (hQ : Q.degree = 1) : Finite (stabilizer (F ≃ₐ[k] F) Q) := by
+  classical
+  let S := stabilizer (F ≃ₐ[k] F) Q
+  let T := (h.translationHom hF hP).range
+  have : T.FiniteIndex := h.finiteIndex_range_translationHom hF hP
+  have hbot : T.comap S.subtype = ⊥ := by
+    apply eq_bot_iff.mpr
+    intro σ hσ
+    obtain ⟨c, hc⟩ := MonoidHom.mem_range.mp (Subgroup.mem_comap.mp hσ)
+    have hfix : h.translationHom hF hP c • Q = Q := by
+      rw [hc]
+      exact mem_stabilizer_iff.mp σ.property
+    have hc1 := (h.translationHom_smul_eq_self_iff hF hP hQ c).mp hfix
+    rw [Subgroup.mem_bot]
+    apply Subtype.ext
+    simpa [hc1] using hc.symm
+  have : (T.comap S.subtype).FiniteIndex := inferInstance
+  rw [hbot] at this
+  exact Subgroup.finiteIndex_bot_iff.mp this
+
 end Place.IsWeierstrassCoordinates
 
 /-- **The translations of an elliptic function field** (Stichtenoth, Exercise 6.14): over a
@@ -244,5 +283,34 @@ theorem infinite_algEquiv_of_genus_eq_one [IsAlgClosed k] (hF : IsFunctionField 
     (hg : genus k F = 1) : Infinite (F ≃ₐ[k] F) :=
   (isEllipticFunctionField_of_genus_eq_one hF hg).infinite_algEquiv hF
     isIntegrallyClosedIn_of_isAlgClosed (Place.infinite_setOf_degree_eq_one hF)
+
+namespace Place
+
+/-- The subgroup fixing a rational place of a genus-one function field over a perfect field is
+finite. The rational place already implies exactness of the constants. -/
+theorem finite_stabilizer_of_genus_eq_one [PerfectField k] (P : Place k F)
+    (hF : IsFunctionField k F) (hg : genus k F = 1) (hP : P.degree = 1) :
+    Finite (stabilizer (F ≃ₐ[k] F) P) := by
+  obtain ⟨W, x, y, hW, h⟩ := P.exists_isWeierstrassCoordinates_isElliptic_of_genus_eq_one
+    hF (P.isIntegrallyClosedIn_of_degree_eq_one hP) hg hP
+  exact h.finite_stabilizer hF hP hP
+
+/-- A subgroup of automorphisms of a genus-one function field over a perfect field is finite
+exactly when the orbit of a rational place is finite. -/
+theorem finite_iff_finite_orbit_of_genus_eq_one [PerfectField k] (P : Place k F)
+    (hF : IsFunctionField k F) (hg : genus k F = 1) (hP : P.degree = 1)
+    (H : Subgroup (F ≃ₐ[k] F)) : Finite H ↔ (orbit H P).Finite := by
+  constructor
+  · intro hH
+    exact Finite.finite_mulAction_orbit P
+  · intro hOrbit
+    have := P.finite_stabilizer_of_genus_eq_one hF hg hP
+    have : Finite (stabilizer H P) := by
+      rw [← stabilizer_subgroupOf, ← Subgroup.comap_subtype]
+      exact Finite.of_injective _ (H.subtype.subgroupComap_injective _ Subtype.val_injective)
+    have := hOrbit.to_subtype
+    exact Finite.of_equiv _ (orbitProdStabilizerEquivGroup H P)
+
+end Place
 
 end TauCeti
