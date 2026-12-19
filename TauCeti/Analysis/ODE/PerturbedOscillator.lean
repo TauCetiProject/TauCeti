@@ -8,7 +8,7 @@ module
 import Mathlib.Analysis.Calculus.Deriv.Prod
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
 import TauCeti.Analysis.ODE.Gronwall.TwoSided
-import TauCeti.Analysis.SpecialFunctions.Trigonometric.CosSinCombination
+import TauCeti.Analysis.SpecialFunctions.Trigonometric.Bounds
 
 /-!
 # Perturbations of the harmonic oscillator

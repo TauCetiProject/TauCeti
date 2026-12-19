@@ -9,6 +9,7 @@ public import TauCeti.Probability.Determinantal.Kernel.Fredholm
 public import TauCeti.Probability.Determinantal.SineKernel
 public import TauCeti.Probability.RandomMatrices.GaussianEnsemble.LocalScaling
 import TauCeti.Analysis.SpecialFunctions.Hermite.Function.Centre
+import TauCeti.Analysis.SpecialFunctions.Trigonometric.Bounds
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.CosSinCombination
 
 /-!
