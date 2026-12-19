@@ -7,7 +7,6 @@ module
 
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.SourceForms
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.LevelPrime.SourceFixedSpace
-public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AlgebraicModularForm.Centralizer
 
 /-!
 # The ramified source forms of an admissible datum
@@ -17,6 +16,11 @@ For each place `w` of the selected level factor `πN` of an admissible datum, fi
 return to the source level exactly at the multiples of `N - 1`. Right translation by it acts on
 the source forms with order dividing `N - 1`. The *ramified source forms* are the source forms
 whose `N - 1` translates by the powers of the scaling at `w` sum to `0`, for every such `w`.
+
+They are the source space of the spanning setup of the datum, carried to the target forms by the
+normalised Poincaré translates. A scaling translation has order dividing `N - 1`, so the source
+forms split into its fixed forms and the kernel of the sum of its powers: the share `1 / (N - 1)`
+of fixed forms at each `w` bounds the codimension of the ramified source forms.
 
 ## Main definitions
 
@@ -28,6 +32,8 @@ whose `N - 1` translates by the powers of the scaling at `w` sum to `0`, for eve
 
 ## Main results
 
+* `TauCeti.OneSidedBound.AdmissibleData.integralScalar_scalingGenerator_mem_centralizer`: the
+  scalar matrix of the chosen scaling centralizes the source level.
 * `TauCeti.OneSidedBound.AdmissibleData.scalingGenerator_apply_of_ne`: the chosen scaling is `1`
   away from its place and the conjugate place.
 * `TauCeti.OneSidedBound.AdmissibleData.integralScalar_scalingGenerator_pow_mem_sourceLevel_iff`:
@@ -68,9 +74,10 @@ variable [DecidableEq (InfinitePlace (P.hostField (22 * D.e)))]
   [∀ τ : InfinitePlace (P.hostField (22 * D.e)),
     DecidableEq (BoundedSSYT ((3 : ℕ) ^ D.e' + 1 - 2 ^ D.e) (D.sourceWeightDiagram τ))]
 
-/-- The source forms are an additive group, as a submodule of a module over `ℂ`. This is the
-instance under which the period theorem of the source level is stated. -/
-local instance : AddCommGroup D.sourceForms := Submodule.addCommGroup _
+/-- The source forms are an additive group, as a submodule: the instance under which the period
+theorem of the source level is stated. Without it, instance search for the subtraction in
+`1 - D.scalingAction w` times out. -/
+instance instAddCommGroupSourceForms : AddCommGroup D.sourceForms := Submodule.addCommGroup _
 
 /-! ### The chosen scalings -/
 
@@ -84,7 +91,7 @@ def scalingGenerator (w : D.levelPrimePlaces) : unitary (integralAdeles (𝓞 E)
 /-- The defining properties of the chosen scaling at `w`: its scalar matrix centralizes the
 source level, it is `1` away from `w` and its conjugate, and its powers lie in the source level
 exactly at the multiples of `N - 1`. -/
-theorem scalingGenerator_spec (w : D.levelPrimePlaces) :
+private theorem scalingGenerator_spec (w : D.levelPrimePlaces) :
     ∃ _ : integralScalar E (Fin n₀) (D.scalingGenerator w) ∈
         Subgroup.centralizer (D.sourceLevel : Set (finiteAdelicUnitaryGroup E (Fin n₀))),
       (∀ v, v ≠ w.val → v ≠ w.val.conjPlace →
@@ -95,6 +102,12 @@ theorem scalingGenerator_spec (w : D.levelPrimePlaces) :
     D.sourceWeightRep w.property).choose_spec
   rw [D.sourceLevel_def]
   exact ⟨hz, hsupp, hpow⟩
+
+/-- The scalar matrix of the chosen scaling at `w` centralizes the source level. -/
+theorem integralScalar_scalingGenerator_mem_centralizer (w : D.levelPrimePlaces) :
+    integralScalar E (Fin n₀) (D.scalingGenerator w) ∈
+      Subgroup.centralizer (D.sourceLevel : Set (finiteAdelicUnitaryGroup E (Fin n₀))) :=
+  (D.scalingGenerator_spec w).choose
 
 /-- The chosen scaling at `w` is `1` away from `w` and its conjugate. -/
 theorem scalingGenerator_apply_of_ne (w : D.levelPrimePlaces) {v : HeightOneSpectrum (𝓞 E)}
@@ -113,7 +126,8 @@ theorem integralScalar_scalingGenerator_pow_mem_sourceLevel_iff (w : D.levelPrim
 source level. -/
 def sourceScaling (w : D.levelPrimePlaces) :
     Subgroup.centralizer (D.sourceLevel : Set (finiteAdelicUnitaryGroup E (Fin n₀))) :=
-  ⟨integralScalar E (Fin n₀) (D.scalingGenerator w), (D.scalingGenerator_spec w).choose⟩
+  ⟨integralScalar E (Fin n₀) (D.scalingGenerator w),
+    D.integralScalar_scalingGenerator_mem_centralizer w⟩
 
 @[simp]
 theorem coe_sourceScaling (w : D.levelPrimePlaces) :
@@ -124,6 +138,12 @@ theorem coe_sourceScaling (w : D.levelPrimePlaces) :
 /-- **Right translation by the chosen scaling** at `w` on the source forms. -/
 def scalingAction (w : D.levelPrimePlaces) : Module.End ℂ D.sourceForms :=
   (X₀).algebraicModularFormsOfLevelCentralizerAction D.sourceWeightRep 1 (D.sourceScaling w)
+
+/-- The translation by the chosen scaling at `w` is the centralizer action of its scalar matrix
+on the forms of the source level with trivial character. -/
+theorem scalingAction_def (w : D.levelPrimePlaces) : D.scalingAction w =
+    (X₀).algebraicModularFormsOfLevelCentralizerAction D.sourceWeightRep 1 (D.sourceScaling w) :=
+  (rfl)
 
 /-- On values, the chosen scaling acts by right translation by its scalar matrix. -/
 @[simp]
@@ -148,14 +168,13 @@ source level. -/
 private theorem finrank_ker_one_sub_of_eq (z : unitary (integralAdeles (𝓞 E) E))
     {K : Subgroup (finiteAdelicUnitaryGroup E (Fin n₀))} (hK : K = D.sourceLevel)
     (hz : integralScalar E (Fin n₀) z ∈ Subgroup.centralizer (K : Set _))
-    (hz' : integralScalar E (Fin n₀) z ∈ Subgroup.centralizer (D.sourceLevel : Set _))
     (h : let F := (X₀).algebraicModularFormsOfLevel D.sourceWeightRep K 1
       let _ : AddCommGroup F := F.addCommGroup
       (D.N - 1) * finrank ℂ (LinearMap.ker ((1 : Module.End ℂ F) -
         (X₀).algebraicModularFormsOfLevelCentralizerAction D.sourceWeightRep 1 ⟨_, hz⟩)) =
         finrank ℂ F) :
     (D.N - 1) * finrank ℂ (LinearMap.ker ((1 : Module.End ℂ D.sourceForms) -
-      (X₀).algebraicModularFormsOfLevelCentralizerAction D.sourceWeightRep 1 ⟨_, hz'⟩)) =
+      (X₀).algebraicModularFormsOfLevelCentralizerAction D.sourceWeightRep 1 ⟨_, hK ▸ hz⟩)) =
       finrank ℂ D.sourceForms := by
   subst hK
   exact h
@@ -166,8 +185,7 @@ theorem finrank_ker_one_sub_scalingAction (w : D.levelPrimePlaces) :
     (D.N - 1) * finrank ℂ (LinearMap.ker (1 - D.scalingAction w)) = finrank ℂ D.sourceForms := by
   obtain ⟨hz, -, -, h⟩ := (D.exists_integralScalar_finrank_ker_one_sub_eq D.sourceRow X₀
     D.sourceWeightRep w.property).choose_spec
-  exact D.finrank_ker_one_sub_of_eq (D.scalingGenerator w) D.sourceLevel_def.symm hz
-    (D.scalingGenerator_spec w).choose h
+  exact D.finrank_ker_one_sub_of_eq (D.scalingGenerator w) D.sourceLevel_def.symm hz h
 
 /-! ### The ramified source forms -/
 
@@ -177,9 +195,16 @@ def ramifiedSourceForms : Submodule ℂ D.sourceForms :=
   ⨅ w : D.levelPrimePlaces,
     LinearMap.ker (∑ k ∈ Finset.range (D.N - 1), D.scalingAction w ^ k)
 
+/-- The ramified source forms are the intersection over `w` of the kernels of the sums of the
+first `N - 1` powers of the translation by the chosen scaling at `w`. -/
+theorem ramifiedSourceForms_def :
+    D.ramifiedSourceForms =
+      ⨅ w : D.levelPrimePlaces,
+        LinearMap.ker (∑ k ∈ Finset.range (D.N - 1), D.scalingAction w ^ k) :=
+  (rfl)
+
 /-- A source form is ramified exactly when, at every place `w` of the selected level factor, its
-translates by the powers `z_w ^ k`, `0 ≤ k < N - 1`, of the chosen scaling sum to `0`. This is
-`Submodule.mem_iInf` and `LinearMap.mem_ker`, which hold by definition. -/
+translates by the powers `z_w ^ k`, `0 ≤ k < N - 1`, of the chosen scaling sum to `0`. -/
 theorem mem_ramifiedSourceForms_iff {f : D.sourceForms} :
     f ∈ D.ramifiedSourceForms ↔
       ∀ w : D.levelPrimePlaces, (∑ k ∈ Finset.range (D.N - 1), D.scalingAction w ^ k) f = 0 :=
