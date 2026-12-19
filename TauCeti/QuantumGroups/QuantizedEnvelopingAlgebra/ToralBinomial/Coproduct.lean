@@ -10,9 +10,8 @@ public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.ToralBinomial
 /-!
 # The coproduct of toral binomials
 
-For a parameter `u` in a field `K` with `u^s ≠ u^(-s)` for `1 ≤ s ≤ m`, and a parameter `q` whose
-Serre quantum factorials are nonzero so that the coproduct `comulAlgHom D q hserre` is defined,
-this file proves the coproduct formula
+For a parameter `u` in a field `K` with `u^s ≠ u^(-s)` for `1 ≤ s ≤ m`, this file proves the
+coproduct formula
 
 `Δ([K_y; c choose m]_u) =
   ∑_{a+b=m} u^(cb) [K_y; c choose a]_u K_y^b ⊗ K_y^(-a) [K_y; 0 choose b]_u`
@@ -49,16 +48,15 @@ namespace QuantizedEnvelopingAlgebra
 
 section Coproduct
 
-variable {ι X Y K : Type*} [AddCommGroup X] [AddCommGroup Y] [Field K]
+variable {ι X Y K : Type*} [AddCommGroup X] [AddCommGroup Y] [Field K] [DecidableEq ι]
   (D : CartanDatum ι X Y) (q : K)
-  (hserre : ∀ i j, i ≠ j → quantumFactorial (q ^ D.symmetrizer i) (D.serreLength i j) ≠ 0)
 
 /-- **Coproduct of toral binomials**: when `u^s ≠ u^(-s)` for `1 ≤ s ≤ m`,
 `Δ([K_y; c choose m]_u) = ∑_{a=0}^m u^(c(m-a)) • ([K_y; c choose a]_u K_y^(m-a) ⊗
 K_y^(-a) [K_y; 0 choose m-a]_u)`. -/
 theorem comulAlgHom_toralBinomial {u : K} {m : ℕ}
     (hm : ∀ s < m, u ^ ((s : ℤ) + 1) - u ^ (-((s : ℤ) + 1)) ≠ 0) (y : Y) (c : ℤ) :
-    comulAlgHom D q hserre (toralBinomial D q u y c m) =
+    comulAlgHom D q (toralBinomial D q u y c m) =
       ∑ a ∈ range (m + 1), u ^ (c * (m - a : ℕ)) •
         ((toralBinomial D q u y c a * k D q ((m - a) • y)) ⊗ₜ[K]
           (k D q (-(a • y)) * toralBinomial D q u y 0 (m - a))) := by
@@ -77,7 +75,7 @@ theorem comulAlgHom_toralBinomial {u : K} {m : ℕ}
   have h₂ : φ ↑x'⁻¹ = 1 ⊗ₜ k D q (-y) := by
     rw [laurentEvalEquiv_symm_apply_inv, Algebra.TensorProduct.includeRight_apply]
     simp [φ]
-  have hΔ : (comulAlgHom D q hserre).comp (laurentEval (R := K) (kUnitsHom D q (.ofAdd y))) =
+  have hΔ : (comulAlgHom D q).comp (laurentEval (R := K) (kUnitsHom D q (.ofAdd y))) =
       φ.comp (laurentEval (x * x')) := by
     rw [comp_laurentEval, comp_laurentEval]
     congr 1

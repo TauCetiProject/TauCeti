@@ -256,7 +256,7 @@ theorem exists_eventually_sum_smul_mvfderiv_eq (x : M) :
       hFy.mvfderiv_eq, mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply,
       NormedSpace.fromTangentSpace_apply, ← e.localFrame_apply_of_mem_baseSet b hy,
       mfderiv_extChartAt_localFrame_trivializationAt b x (he ▸ hy) l]
-    simp [φ, b.coord_apply, Finsupp.single_apply]
+    simp [φ, b.coord_apply, Finsupp.single_apply, eq_comm]
   refine ContinuousLinearMap.coe_injective (B.ext fun l ↦ ?_)
   simp only [ContinuousLinearMap.toLinearMap_sum, ContinuousLinearMap.toLinearMap_smul,
     LinearMap.sum_apply, LinearMap.smul_apply, ContinuousLinearMap.coe_coe, ContMDiffMap.coeFn_mk,

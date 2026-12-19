@@ -33,6 +33,7 @@ the abstract construction recovers `expUnit`; see
 * `TauCeti.continuous_expUnit`: the units-valued exponential is continuous.
 * `TauCeti.expUnit_add_of_commute`: the exponential addition law as an equality of units.
 * `TauCeti.expUnit_zero`, `TauCeti.expUnit_neg`: the identity and inverse laws.
+* `TauCeti.expUnit_conj_eq` expresses conjugation by an exponential unit in the algebra.
 * `TauCeti.expUnit_units_conj`, `TauCeti.expUnit_star`: compatibility with conjugation by a unit
   and with a continuous star.
 * `TauCeti.expUnit_natCast_smul`: the exponential of `n • x` is the `n`-th power.
@@ -105,6 +106,12 @@ theorem val_list_prod_map_expUnit (l : List R) :
     ((l.map expUnit).prod : R) = (l.map exp).prod := by
   rw [← Units.coeHom_apply, map_list_prod, List.map_map]
   simp [Function.comp_def]
+
+/-- Conjugation by an exponential unit acts by left and right multiplication
+by the exponentials of `x` and `-x`. -/
+theorem expUnit_conj_eq (x y : R) :
+    (expUnit x).val * y * ↑((expUnit x)⁻¹) = exp x * y * exp (-x) := by
+  rw [← expUnit_neg, expUnit_coe, expUnit_coe]
 
 end Rat
 

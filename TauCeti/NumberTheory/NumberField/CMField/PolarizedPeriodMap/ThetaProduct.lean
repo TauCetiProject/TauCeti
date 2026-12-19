@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Complex.AppellHumbert.RiemannRelation
 public import TauCeti.NumberTheory.NumberField.CMField.PolarizedPeriodMap.AnalyticFamily
 public import TauCeti.NumberTheory.NumberField.CMField.PolarizedPeriodMap.PaddedDatum
 import TauCeti.Analysis.Complex.Circle.BigOperators
+import TauCeti.NumberTheory.NumberField.CMField.Basic
 
 /-!
 # Products of theta coordinates along a Riemann tuple

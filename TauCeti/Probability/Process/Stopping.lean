@@ -401,7 +401,7 @@ theorem integrable_untopA_const_min {Ω : Type*} {_ : MeasurableSpace Ω} {P : M
     [IsFiniteMeasure P] {τ : Ω → WithTop ℝ≥0} (hτ : AEMeasurable τ P) (T : ℝ≥0) :
     Integrable (fun ω ↦ ((min (T : WithTop ℝ≥0) (τ ω)).untopA : ℝ)) P :=
   Integrable.of_bound
-    ((measurable_subtypeVal.comp
+    ((measurable_coe_nnreal_real.comp
       (measurable_const.min hτ.measurable_mk).untopA).aestronglyMeasurable.congr
       (hτ.ae_eq_mk.symm.fun_comp fun x : WithTop ℝ≥0 ↦ ((min (T : WithTop ℝ≥0) x).untopA : ℝ))) T
     (.of_forall fun ω ↦ by

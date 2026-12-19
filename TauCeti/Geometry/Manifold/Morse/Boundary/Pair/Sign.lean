@@ -593,7 +593,7 @@ theorem IsMorseSmale.signedPairMap_self {𝔬 : MorseOrientation f X} (h : hX.Is
   refine Finsupp.lhom_ext fun p a ↦ Finsupp.ext fun q ↦ ?_
   rw [signedPairMap_single_apply, h.signedPairCoeff_self hf, LinearMap.id_apply,
     Finsupp.single_apply]
-  split_ifs <;> simp
+  split_ifs <;> simp_all [eq_comm]
 
 end Map
 

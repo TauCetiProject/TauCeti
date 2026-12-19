@@ -71,7 +71,7 @@ theorem denominatorVector_apply {p : LaurentRing R K} (hp : p ≠ 0) (i : K) :
       -p.coeff.support.inf' (Finsupp.support_nonempty_iff.mpr (mt coeff_eq_zero.mp hp))
         fun a ↦ a i := by
   classical
-  rw [denominatorVector, dite_eq_right hp, Finsupp.neg_apply,
+  rw [denominatorVector, dite_eq_right hp, neg_apply,
     Finset.apply_inf'_eq_inf'_comp _ (fun v : K →₀ ℤ ↦ v i) fun _ _ ↦ Finsupp.inf_apply _ _ _]
   rfl
 
@@ -134,14 +134,14 @@ theorem denominatorVector_mul_single {p : LaurentRing R K} (hp : p ≠ 0) (m : K
     simp only [mul_assoc, single_mul_single, add_neg_cancel, mul_one, ← one_def, zero_mul] at this
     exact hp this
   ext i
-  rw [denominatorVector_apply hpm, Finsupp.sub_apply, denominatorVector_apply hp]
+  rw [denominatorVector_apply hpm, sub_apply, denominatorVector_apply hp]
   have hsupp : (p * single m (1 : R)).coeff.support = p.coeff.support.map (addRightEmbedding m) :=
     support_coeff_mul_single p (1 : R) (fun _ ↦ by simp) m
   rw [Finset.inf'_congr (coeff_support_nonempty_iff.mpr hpm) hsupp fun _ _ ↦ rfl,
     Finset.inf'_map]
   have hshift := Finset.apply_inf'_eq_inf'_comp (coeff_support_nonempty_iff.mpr hp)
     (f := fun a ↦ a i) (· + m i) fun _ _ ↦ (min_add_add_right _ _ _).symm
-  simp only [Function.comp_def, addRightEmbedding_apply, Finsupp.add_apply] at hshift ⊢
+  simp only [Function.comp_def, addRightEmbedding_apply, add_apply] at hshift ⊢
   rw [← hshift]
   omega
 
@@ -157,7 +157,7 @@ theorem denominatorVector_toLaurent_eq_zero_iff {q : MvPolynomial K R} (hq : q �
       (coeff_support_nonempty_iff.mpr hne) fun a ↦ a i
     have hmi : m i = 0 := by
       have hi := congrArg (fun v : K →₀ ℤ ↦ v i) h
-      rw [denominatorVector_apply hne, Finsupp.zero_apply, neg_eq_zero, hm_eq] at hi
+      rw [denominatorVector_apply hne, zero_apply, neg_eq_zero, hm_eq] at hi
       exact hi
     rw [MvPolynomial.support_toLaurent, Finset.mem_image] at hm_supp
     obtain ⟨s, hs, rfl⟩ := hm_supp
@@ -165,7 +165,7 @@ theorem denominatorVector_toLaurent_eq_zero_iff {q : MvPolynomial K R} (hq : q �
     exact hsi (by simpa using hmi)
   · intro hnot
     ext i
-    rw [denominatorVector_apply hne, Finsupp.zero_apply, neg_eq_zero]
+    rw [denominatorVector_apply hne, zero_apply, neg_eq_zero]
     refine le_antisymm ?_ ?_
     · by_contra! hpos
       have hdvd : MvPolynomial.X i ∣ q := MvPolynomial.X_dvd_iff.mpr fun s hs ↦ by
@@ -193,7 +193,7 @@ private theorem mul_single_denominatorVector_mem_range_toLaurent (p : LaurentRin
   · rw [support_coeff_mul_single p (1 : R) (fun _ ↦ by simp), Finset.mem_map] at hm
     obtain ⟨a, ha, rfl⟩ := hm
     have hle := neg_denominatorVector_le_of_mem_support ha i
-    simp only [addRightEmbedding_apply, Finsupp.add_apply]
+    simp only [addRightEmbedding_apply, add_apply]
     omega
 
 /-- The reduced polynomial numerator `N : MvPolynomial K R` of `p : LaurentRing R K`, satisfying

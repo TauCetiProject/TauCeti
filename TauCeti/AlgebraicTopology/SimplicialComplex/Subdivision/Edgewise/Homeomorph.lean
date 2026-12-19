@@ -326,7 +326,7 @@ theorem edgewiseSubdivisionRealizationMap_surjective (hk : k ≠ 0) :
     simpa only [coe_image] using hmem
   refine ⟨⟨preimageCoord y, hx⟩, Subtype.ext (Finsupp.ext fun i => ?_)⟩
   simp only [edgewiseSubdivisionRealizationMap_val, Finsupp.linearCombination_apply, Finsupp.sum,
-    Finset.sum_apply', Finsupp.smul_apply, smul_eq_mul, edgewisePoint_apply]
+    sum_apply, smul_apply, smul_eq_mul, edgewisePoint_apply]
   -- The number of entries equal to `i` is the number at most `i` minus the number below `i`.
   have hcount (u : K.EdgewiseVertex k) :
       (#{l | u.val l = i} : ℝ) = #{l | u.val l ≤ i} - #{l | u.val l < i} := by

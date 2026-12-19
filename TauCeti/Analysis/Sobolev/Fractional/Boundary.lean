@@ -85,6 +85,18 @@ theorem boundaryMeasure_def (Ω : Set F) :
     boundaryMeasure Ω = (μHE[finrank ℝ F - 1] : Measure F).restrict (frontier Ω) :=
   (rfl)
 
+/-- For nonzero radius the surface measure of a ball is Euclidean Hausdorff measure
+restricted to its sphere. -/
+theorem boundaryMeasure_ball (c : F) {r : ℝ} (hr : r ≠ 0) :
+    boundaryMeasure (Metric.ball c r) =
+      (μHE[finrank ℝ F - 1] : Measure F).restrict (Metric.sphere c r) := by
+  rw [boundaryMeasure_def, frontier_ball c hr]
+
+/-- A ball of nonpositive radius is empty, so its surface measure vanishes. -/
+@[simp] theorem boundaryMeasure_ball_of_nonpos (c : F) {r : ℝ} (hr : r ≤ 0) :
+    boundaryMeasure (Metric.ball c r) = 0 := by
+  simp [boundaryMeasure_def, Metric.ball_eq_empty.2 hr]
+
 /-- The surface measure of `Ω` is carried by the frontier. -/
 @[simp]
 theorem boundaryMeasure_compl_frontier (Ω : Set F) :

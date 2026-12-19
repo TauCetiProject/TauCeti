@@ -63,6 +63,8 @@ and `LinearPMap.topologicalClosure_range_adjoint_eq_orthogonal_ker`, in
   which the compactness property is stated, is dense.
 * `LinearPMap.compactProperty_iff_tendsto_subseq`: the compactness property in terms of
   sequences, which have convergent subsequences when bounded in the graph norm.
+* `LinearPMap.CompactProperty.exists_tendsto_subseq`: under the compactness property, sequences
+  bounded in the graph norm, by any constant, have convergent subsequences.
 * `LinearPMap.CompactProperty.isClosed_range_left` and
   `LinearPMap.CompactProperty.isClosed_range_right`: the compactness property at `ε = id` closes
   the ranges of `d₀` and `d₁`.
@@ -341,6 +343,39 @@ theorem compactProperty_iff_tendsto_subseq : CompactProperty d₀ d₁ ε ↔
       tendsto_one_div_add_atTop_nhds_zero_nat).comp hφ.tendsto_atTop
   exact ⟨a, isClosed_closure.mem_of_tendsto hxlim (Eventually.of_forall fun n ↦ hx (φ n)), φ, hφ,
     hxlim⟩
+
+/-- **The compactness property for sequences bounded in the graph norm.** If `d₀`, `d₁` have the
+compactness property with weight `ε`, every sequence `u` in `dom d₁` with `ε u ∈ dom d₀†` along
+which `‖u‖`, `‖d₁ u‖` and `‖d₀† (ε u)‖` are bounded by some `M` has a convergent subsequence. -/
+theorem CompactProperty.exists_tendsto_subseq (h : CompactProperty d₀ d₁ ε) {M : ℝ} {u : ℕ → F}
+    (hu : ∀ i, u i ∈ d₁.domain) (hε : ∀ i, ε (u i) ∈ d₀†.domain) (hM₀ : ∀ i, ‖u i‖ ≤ M)
+    (hM₁ : ∀ i, ‖d₁ ⟨u i, hu i⟩‖ ≤ M) (hM₂ : ∀ i, ‖d₀† ⟨ε (u i), hε i⟩‖ ≤ M) :
+    ∃ a, ∃ φ : ℕ → ℕ, StrictMono φ ∧ Tendsto (u ∘ φ) atTop (𝓝 a) := by
+  -- Rescale by `s = r⁻¹`, with `r = max M 1`, into the unit ball of the graph norm.
+  set r : ℝ := max M 1
+  have hr : 0 < r := zero_lt_one.trans_le (le_max_right M 1)
+  set s : 𝕜 := ((r⁻¹ : ℝ) : 𝕜)
+  have hs : ∀ y : ℝ, y ≤ M → ‖s‖ * y ≤ 1 := fun y hy ↦ by
+    rw [RCLike.norm_ofReal, abs_of_pos (inv_pos.2 hr), inv_mul_le_iff₀ hr, mul_one]
+    exact hy.trans (le_max_left M 1)
+  have hsu : ∀ i, s • u i ∈ d₁.domain := fun i ↦ d₁.domain.smul_mem s (hu i)
+  have hsε : ∀ i, ε (s • u i) ∈ d₀†.domain := fun i ↦ by
+    rw [_root_.map_smul]
+    exact d₀†.domain.smul_mem s (hε i)
+  have hb : ∀ i, ‖s • u i‖ ≤ 1 ∧ ‖d₁ ⟨s • u i, hsu i⟩‖ ≤ 1 ∧
+      ‖d₀† ⟨ε (s • u i), hsε i⟩‖ ≤ 1 := fun i ↦ by
+    have h₀ : d₀† ⟨ε (s • u i), hsε i⟩ = s • d₀† ⟨ε (u i), hε i⟩ := by
+      rw [← d₀†.map_smul]
+      congr 1
+      exact Subtype.ext (_root_.map_smul ε s (u i))
+    have h₁ : d₁ ⟨s • u i, hsu i⟩ = s • d₁ ⟨u i, hu i⟩ := d₁.map_smul s ⟨u i, hu i⟩
+    rw [norm_smul, h₁, norm_smul, h₀, norm_smul]
+    exact ⟨hs _ (hM₀ i), hs _ (hM₁ i), hs _ (hM₂ i)⟩
+  obtain ⟨a, φ, hφ, hlim⟩ :=
+    (compactProperty_iff_tendsto_subseq d₀ d₁ ε).1 h (fun i ↦ s • u i) hsu hsε hb
+  have hrs : (r : 𝕜) * s = 1 := by simp [s, hr.ne']
+  exact ⟨(r : 𝕜) • a, φ, hφ, (hlim.const_smul (r : 𝕜)).congr fun i ↦ by
+    simp [smul_smul, hrs]⟩
 
 variable (d₀ d₁) in
 /-- **The compactness property at `ε = id`** is the relative compactness of the vectors `u` of

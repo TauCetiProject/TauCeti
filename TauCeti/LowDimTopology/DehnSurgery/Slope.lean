@@ -210,19 +210,6 @@ For the standard lattice `ℤ × ℤ`, primitivity is coprimality of the coordin
 fraction `p / q` supplies the `ℚ ∪ {∞}` parametrisation. Every framing produces its own copy of this
 bijection through its coordinate isomorphism. -/
 
-/-- Over `ℤ × ℤ`, a class is primitive exactly when its two coordinates are coprime. -/
-theorem isPrimitive_prod_iff {v : ℤ × ℤ} : IsPrimitive v ↔ IsCoprime v.1 v.2 := by
-  rw [isPrimitive_def]
-  constructor
-  · rintro ⟨f, hf⟩
-    have hv : v = v.1 • ((1 : ℤ), (0 : ℤ)) + v.2 • ((0 : ℤ), (1 : ℤ)) := by
-      simp
-    rw [hv, map_add, map_smul, map_smul, smul_eq_mul, smul_eq_mul] at hf
-    exact ⟨f (1, 0), f (0, 1), by rw [mul_comm (f (1, 0)), mul_comm (f (0, 1))]; exact hf⟩
-  · rintro ⟨a, b, hab⟩
-    refine ⟨a • LinearMap.fst ℤ ℤ ℤ + b • LinearMap.snd ℤ ℤ ℤ, ?_⟩
-    simpa [smul_eq_mul] using hab
-
 /-- The first standard basis vector of `ℤ × ℤ` is primitive. -/
 theorem isPrimitive_prod_one_zero : IsPrimitive ((1, 0) : ℤ × ℤ) :=
   isPrimitive_prod_iff.mpr isCoprime_one_left

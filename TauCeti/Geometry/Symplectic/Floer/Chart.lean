@@ -66,7 +66,9 @@ In the chart at a point `α`, the equation becomes a coordinate Floer equation o
   `TauCeti.SmoothTwoForm.contDiffOn_hamiltonianVectorFieldInChartAt_of_uncurry`), and a single
   datum, as a constant family, is as regular as the datum
   (`TauCeti.Floer.contDiffOn_almostComplexInChartAt_uncurry_const`,
-  `TauCeti.SmoothTwoForm.contDiffOn_hamiltonianVectorFieldInChartAt_uncurry_const`). A smooth
+  `TauCeti.SmoothTwoForm.contDiffOn_hamiltonianVectorFieldInChartAt_uncurry_const`). The end
+  structures `J(a, t)` of a family over the strip, read along the line, are as regular as on the
+  strip (`TauCeti.Floer.contDiffOn_almostComplexInChartAt_of_snd`). A smooth
   structure, as a constant family, is `Cⁿ` in every chart
   (`TauCeti.Floer.contDiffOn_almostComplexInChartAt_const`) and does not depend on the parameter
   there (`TauCeti.Floer.almostComplexInChartAt_const`), and the Hamiltonian vector field of
@@ -269,6 +271,21 @@ theorem contDiffOn_almostComplexInChartAt_comp {Q : Type*} [NormedAddCommGroup P
     ContDiffOn ℝ n (almostComplexInChartAt I α fun q ↦ J (f q)) S :=
   (hJ.comp ((hf.comp contDiff_fst).prodMk contDiff_snd).contDiffOn hS).congr
     fun p _ ↦ almostComplexInChartAt_comp f p
+
+/-- **The end structures read along a line are as regular as on the strip.** If the end structures
+`J(a, t)` of a family over the strip, read as the family `z ↦ J(a, z.2)` over the strip, are `Cⁿ`
+in the charts of `M`, then so are the structures `t ↦ J(a, t)` over the line. These are the data at
+a positive end of a cylinder; for a negative end, read through the reflection, see
+`TauCeti.Floer.contMDiff_and_periodic_and_contDiffOn_almostComplexInChartAt_neg`. -/
+theorem contDiffOn_almostComplexInChartAt_of_snd {n : WithTop ℕ∞}
+    {J : ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)} {a : ℝ}
+    (hJ : ∀ α, ContDiffOn ℝ n (almostComplexInChartAt I α fun z : ℝ × ℝ ↦ J (a, z.2))
+      (univ ×ˢ (extChartAt I α).target)) :
+    ∀ α, ContDiffOn ℝ n (almostComplexInChartAt I α fun t ↦ J (a, t))
+      (univ ×ˢ (extChartAt I α).target) :=
+  fun α ↦ contDiffOn_almostComplexInChartAt_comp (J := fun z : ℝ × ℝ ↦ J (a, z.2))
+    (f := fun t ↦ ((0 : ℝ), t)) (hJ α) (contDiff_const.prodMk contDiff_id)
+    fun _ hp ↦ ⟨mem_univ _, hp.2⟩
 
 /-- The family read in the chart of the constant family `(r, q) ↦ J q` over a further parameter
 `r` is continuous wherever the family `J` read in the chart is, after forgetting `r`. -/

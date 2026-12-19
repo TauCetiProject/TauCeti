@@ -207,7 +207,7 @@ private theorem specializeOneChart_monomial_of_nonneg
   | single_add i b f hi _ ih =>
     have hb : 0 ≤ b := by
       have hbi := ha i
-      simp only [Finsupp.add_apply, Finsupp.notMem_support_iff.mp hi, add_zero,
+      simp only [add_apply, Finsupp.notMem_support_iff.mp hi, add_zero,
         Finsupp.single_eq_same] at hbi
       exact hbi
     have hf : ∀ j, 0 ≤ f j := by
@@ -216,7 +216,7 @@ private theorem specializeOneChart_monomial_of_nonneg
       · exact (Finsupp.notMem_support_iff.mp hi).symm.le
       · have hbj := ha j
         have hsing : Finsupp.single i b j = 0 := Finsupp.single_eq_of_ne hj
-        rw [Finsupp.add_apply, hsing, zero_add] at hbj
+        rw [add_apply, hsing, zero_add] at hbj
         exact hbj
     have hb' : (b.toNat : ℤ) = b := Int.toNat_of_nonneg hb
     exact specializeOneChart_monomial_add
@@ -388,7 +388,7 @@ theorem IsMutationWord.specializeOne_eval_monomial
   have ha₂ : ∀ k, a₂ (row k) = 0 := fun k ↦ by simp [a₂]
   have hadd : a₁ + a₂ = a := by
     ext i
-    simp only [a₁, a₂, Finsupp.add_apply, Finsupp.coe_equivFunOnFinite_symm]
+    simp only [a₁, a₂, add_apply, Finsupp.coe_equivFunOnFinite_symm]
     split_ifs <;> simp
   obtain ⟨hm₁, he₁⟩ := specializeOneChart_monomial_of_nonneg
     (specializeOneChart_isMutationWord_coords hs ht hstate) ha₁

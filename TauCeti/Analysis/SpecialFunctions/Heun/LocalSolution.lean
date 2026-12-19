@@ -336,7 +336,7 @@ theorem le_radius_heunLocalSeries :
     rwa [← ENNReal.ofReal_coe_nnreal, ENNReal.ofReal_lt_ofReal_iff (by positivity)] at ht
   simpa [ofScalars_norm] using
     (summable_norm_heunLocalCoeff_mul_pow (q := q) (α := α) (β := β) (γ := γ) (δ := δ)
-      t.property ht')
+      t.val_nonneg ht')
 
 /-- For `a ≠ 0`, `Hl` is the sum of its Maclaurin series on the disc `‖z‖ < min 1 ‖a‖`. -/
 theorem hasFPowerSeriesOnBall_heunLocal (ha : a ≠ 0) :

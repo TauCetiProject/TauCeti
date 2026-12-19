@@ -26,10 +26,12 @@ unit, so its zeros count negatively. This is what an element `η` of the kernel 
 adjoint `D*` of a real Cauchy–Riemann operator `D` on a complex line bundle looks like: in a chart,
 the values `r = η(1)` of the `(0,1)`-form `η` satisfy `‖∂r‖ ≤ C ‖r‖`
 (`TauCeti.FiniteBundleAtlas.`
-`norm_complexLinearPartL_fderiv_coord_apply_one_le_of_mem_kerFormalAdjoint`).
-For a metric connection these elements represent the cokernel of `D`, so bounding their zeros is
-the zero-count input to the cokernel half of the vanishing theorem for real Cauchy–Riemann
-operators on line bundles (McDuff–Salamon, Theorem C.1.10 (iii)). That half also needs the
+`norm_complexLinearPartL_fderiv_coord_apply_one_le_of_formalAdjoint_eq_zero`).
+On a closed Riemann surface, suppose `D` is smooth and uses the complex structure of the atlas,
+the metrics are smooth and compatible and the connection preserves the fibre metric. Then the
+smooth kernel of `D*` represents the cokernel of `D`. Bounding its elements' zeros is the
+zero-count input to the cokernel half of the vanishing theorem for real Cauchy–Riemann operators
+on line bundles (McDuff–Salamon, Theorem C.1.10 (iii)). That half also needs the
 `E`-valued `(0,1)`-forms realised as an oriented plane bundle with Euler number
 `c₁(E)[Σ] + χ(Σ)`, which this file does not construct.
 
@@ -44,6 +46,10 @@ reversed (`OpenPartialHomeomorph.localHomologyMap_localOrientationEquiv_symm_neg
 `OpenPartialHomeomorph.localHomologyMap_transHomeomorph_continuousLinearEquiv`). The zero count
 there bounds the number of zeros by the Euler number for `-[M]`, which is `-⟨e(E), [M]⟩`
 (`TauCeti.HomologicalOrientation.evalFundamentalClass_neg`). Hence:
+
+* **Antiholomorphic zeros count negatively.** A section reading as `v y * conj (y - φ z) ^ k` near
+  `φ z`, for `v` continuous and nonzero at `φ z`, has local index `-k` at `z`
+  (`TauCeti.VectorBundleOrientation.sectionIndex_eq_neg_of_eventually_eq_mul_conj_pow`).
 
 * **The zero count.** On a compact surface, a section with finitely many zeros, satisfying the
   inequality in oriented coordinates at each of them, has at most `-⟨e(E), [M]⟩` zeros
@@ -180,6 +186,53 @@ variable {E : M → Type}
   (o : VectorBundleOrientation ℂ E (Fin (1 + 1))) (hF : finrank ℝ ℂ = 1 + 1)
   (oM : HomologicalOrientation M ℂ (1 + 1)) {s : ∀ x, E x}
   (hs : Continuous fun x ↦ TotalSpace.mk' ℂ x (s x))
+
+/-- **The local index of a section at an antiholomorphic zero of order `k` is `-k`.** Let `e` be a
+linear trivialization of a real plane bundle `E` with fibre `ℂ` and `φ` a chart of `M` with values
+in `ℂ`, both defined at `z`, oriented compatibly with `E` and `M` near `z` as in
+`TauCeti.VectorBundleOrientation.sectionIndex_eq_analyticOrderNatAt_of_eventually_eq_mul`. If the
+section, read in these coordinates, agrees near `φ z` with `v y * conj (y - φ z) ^ k`, for a
+function `v` continuous and nonzero at `φ z`, then the local index of `s` at `z` is `-k`. -/
+theorem sectionIndex_eq_neg_of_eventually_eq_mul_conj_pow (e : Trivialization ℂ (π ℂ E))
+    [e.IsLinear ℝ] (φ : OpenPartialHomeomorph M ℂ) {z : M} (hze : z ∈ e.baseSet)
+    (hzφ : z ∈ φ.source) {ω : Orientation ℝ ℂ (Fin (1 + 1))}
+    (ho : ∀ᶠ x in 𝓝 z, ∀ hx : x ∈ e.baseSet, e.mapOrientation (Fin (1 + 1)) hx (o x) = ω)
+    (hφ : localHomologyMap (ModuleCat.of ℤ (ULift.{0} ℤ))
+        (⟨fun x : φ.source ↦ φ x - φ z, φ.continuousOn.domRestrict.sub continuous_const⟩ :
+          C(φ.source, ℂ)) (S := {⟨z, hzφ⟩}) (T := {0})
+        (by
+          rintro x hx
+          exact Subtype.ext (φ.injOn x.property hzφ (sub_eq_zero.1 hx))) (1 + 1)
+        ((φ.open_source.isOpenEmbedding_subtypeVal.localOrientationEquiv ⟨z, hzφ⟩
+          (1 + 1)).symm (oM z)).val =
+      (ω.localOrientation hF).val)
+    {v : ℂ → ℂ} (hv : ContinuousAt v (φ z)) (hv₀ : v (φ z) ≠ 0) (k : ℕ)
+    (hfac : ∀ᶠ y in 𝓝 (φ z),
+      (e (TotalSpace.mk' ℂ (φ.symm y) (s (φ.symm y)))).2 = v y * conj (y - φ z) ^ k) :
+    o.sectionIndex hF oM hs z = -(k : ℤ) := by
+  -- In the chart `ψ = conj ∘ φ`, compatible with the opposite orientation of `M`, the reading is
+  -- `v (conj y) * (y - conj (φ z)) ^ k`, a holomorphic zero of order `k`.
+  set ψ := φ.transHomeomorph (conjCLE : ℂ ≃L[ℝ] ℂ).toHomeomorph
+  have hzψ : z ∈ ψ.source := hzφ
+  have hψz : ψ z = conj (φ z) := rfl
+  have hA : AnalyticAt ℂ (fun y : ℂ ↦ y - ψ z) (ψ z) := by fun_prop
+  have hOrd : analyticOrderNatAt ((fun y : ℂ ↦ y - ψ z) ^ k) (ψ z) = k := by
+    rw [analyticOrderNatAt_pow hA k]
+    simp [analyticOrderNatAt]
+  have hconj : Tendsto (fun y : ℂ ↦ conj y) (𝓝 (ψ z)) (𝓝 (φ z)) := by
+    simpa [hψz] using continuous_conj.tendsto (ψ z)
+  have h := o.sectionIndex_eq_analyticOrderNatAt_of_eventually_eq_mul hF (-oM) hs e ψ hze hzψ ho
+    (localHomologyMap_transHomeomorph_conjCLE_neg φ hzφ _ _ hF hφ)
+    (v := fun y ↦ v (conj y))
+    (hv.comp_of_eq continuous_conj.continuousAt (by rw [hψz, conj_conj]))
+    (by rwa [hψz, conj_conj]) (hA.pow k)
+    ((hconj.eventually hfac).mono fun y hy ↦ by
+      -- The inverse of `ψ = conj ∘ φ` is `φ⁻¹ ∘ conj` by definition of `transHomeomorph`, as
+      -- `conjCLE` is its own inverse.
+      change (e ⟨φ.symm (conj y), s (φ.symm (conj y))⟩).2 = _
+      rw [hy, Pi.pow_apply, hψz, map_sub, conj_conj])
+  rw [o.sectionIndex_neg_manifold, hOrd] at h
+  omega
 
 section CompactSpace
 

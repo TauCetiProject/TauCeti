@@ -114,8 +114,8 @@ theorem faceBarycenter_apply (K : AbstractSimplicialComplex ι) (σ : Face K) (v
     Finset.sum_centroidWeights_eq_one_of_nonempty ℝ _ hne
   rw [faceBarycenter, Finset.centroid_eq_centerMass _ hne,
     (σ.val.image fun w => Finsupp.single w (1 : ℝ)).centerMass_eq_of_sum_1 _ hweights,
-    Finset.sum_apply']
-  simp only [Finset.centroidWeights_apply, id_eq, Finsupp.smul_apply, smul_eq_mul]
+    sum_apply]
+  simp only [Finset.centroidWeights_apply, id_eq, smul_apply, smul_eq_mul]
   rw [Finset.card_image_of_injOn hinj.injOn, Finset.sum_image hinj.injOn]
   simp [Finsupp.single_apply]
 
@@ -314,7 +314,7 @@ theorem StandardSimplex.nonneg {σ : Finset ι} (x : StandardSimplex σ) (v : ι
       by_cases h : w = v <;> simp [h])
     (by
       intro y hy z hz a b ha hb _
-      simp only [Set.mem_ofPred_eq, Finsupp.add_apply, Finsupp.smul_apply] at hy hz ⊢
+      simp only [Set.mem_ofPred_eq, add_apply, smul_apply] at hy hz ⊢
       exact add_nonneg (mul_nonneg ha hy) (mul_nonneg hb hz))
     x.property
 

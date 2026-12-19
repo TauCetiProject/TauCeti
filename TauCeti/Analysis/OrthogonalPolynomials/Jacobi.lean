@@ -31,6 +31,8 @@ Christoffel–Darboux identity `TauCeti.OrthogonalPolynomials.cdKernel_eq` appli
 * `TauCeti.OrthogonalPolynomials.normSq_monic_jacobiMeasure`: their squared norms are
   `hₙ / kₙ²`, with `hₙ = Polynomial.jacobiNormSq α β n` and `kₙ` the leading coefficient of
   `Pₙ^{(α,β)}`.
+* `TauCeti.OrthogonalPolynomials.pairing_jacobiMeasure_zero_zero`: for `α = β = 0` the pairing is
+  `∫ p q` over `[-1, 1]`.
 * `TauCeti.OrthogonalPolynomials.derivative_monic_jacobiMeasure`:
   `(pₙ₊₁^{α,β})' = (n + 1) pₙ^{α+1,β+1}`.
 * `TauCeti.OrthogonalPolynomials.pairing_derivative_monic_jacobiMeasure`: the norms of the
@@ -163,5 +165,12 @@ theorem pairing_derivative_monic_jacobiMeasure (hα : -1 < α) (hβ : -1 < β) (
   push_cast
   field_simp
   linear_combination ((m : ℝ) + α + β + 2) * hN
+
+/-- The pairing of the Jacobi measure with `α = β = 0`, the Legendre case, is the integral of the
+product over `[-1, 1]`. -/
+theorem pairing_jacobiMeasure_zero_zero (p q : ℝ[X]) :
+    pairing (jacobiMeasure 0 0) p q = ∫ x in (-1 : ℝ)..1, p.eval x * q.eval x := by
+  rw [pairing_def, jacobiMeasure_zero_zero, intervalIntegral.integral_of_le (by norm_num),
+    integral_Ioc_eq_integral_Ioo]
 
 end TauCeti.OrthogonalPolynomials

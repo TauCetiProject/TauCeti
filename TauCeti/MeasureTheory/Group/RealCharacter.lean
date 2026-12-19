@@ -157,7 +157,7 @@ theorem finite_of_forall_continuous_eq_one [ConnectedSpace G] (hΓ : Γ ≤ cent
   refine CommGroup.finite_of_fg_isMulTorsion _ fun γ ↦ ?_
   by_contra hγ
   -- The homomorphism `γ ↦ 1` on `⟨γ⟩ ≅ ℤ` extends to `Γ`, since `ℝ` is divisible.
-  obtain ⟨χ, hχ⟩ := (Module.Baer.of_divisible ℝ).extension_property_addMonoidHom
+  obtain ⟨χ, hχ⟩ := (Module.Baer.of_isDivisibleBy ℝ).extension_property_addMonoidHom
     (zmultiplesHom (Additive Γ) (Additive.ofMul γ))
     (fun m n hmn ↦ injective_zpow_iff_not_isOfFinOrder.mpr hγ <| Additive.ofMul.injective <| by
       rw [ofMul_zpow, ofMul_zpow]

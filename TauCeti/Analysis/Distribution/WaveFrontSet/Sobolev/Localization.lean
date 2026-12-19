@@ -383,13 +383,13 @@ variable {g : E → ℝ}
 `H^s` there. -/
 theorem IsMicrolocallySobolevAt.smulLeftCLM {s : ℝ} {T : 𝓓'(Ω, ℂ)} {x ξ : E}
     (h : T.IsMicrolocallySobolevAt s x ξ) (hg : ContDiff ℝ ∞ g) :
-    (smulLeftCLM hg T).IsMicrolocallySobolevAt s x ξ := by
+    (smulLeftCLM Ω ℂ ⊤ g T).IsMicrolocallySobolevAt s x ξ := by
   obtain ⟨φ, hφx, Γ, hΓ, hξ, hcone, hL⟩ := isMicrolocallySobolevAt_iff.1 h
   obtain ⟨Γ', hΓ'o, hξ', hcone', c, hc, hΓ'⟩ := hΓ.exists_cone_closedBall_subset hcone hξ
   -- The same cutoff `φ` works for `g T` on the smaller cone `Γ'`, since `g T` with cutoff `φ`
   -- is `T` with cutoff `g φ`.
   refine isMicrolocallySobolevAt_iff.2 ⟨φ, hφx, Γ', hΓ'o, hξ', hcone', ?_⟩
-  simp only [localFourier_smulLeftCLM]
+  simp only [localFourier_smulLeftCLM T hg]
   exact memLp_one_add_norm_sq_rpow_smul_localFourier_of_eq_mul
     (ofRealCLM.contDiff.comp hg).contDiffOn (fun y ↦ by simp [hg, mul_comm]) hΓ.measurableSet
     hΓ'o.measurableSet hc hΓ' hL
@@ -398,18 +398,18 @@ theorem IsMicrolocallySobolevAt.smulLeftCLM {s : ℝ} {T : 𝓓'(Ω, ℂ)} {x ξ
 is. -/
 theorem isMicrolocallySobolevAt_smulLeftCLM_iff {s : ℝ} {T : 𝓓'(Ω, ℂ)} {x ξ : E}
     (hg : ContDiff ℝ ∞ g) (hx : g x ≠ 0) :
-    (smulLeftCLM hg T).IsMicrolocallySobolevAt s x ξ ↔ T.IsMicrolocallySobolevAt s x ξ := by
+    (smulLeftCLM Ω ℂ ⊤ g T).IsMicrolocallySobolevAt s x ξ ↔ T.IsMicrolocallySobolevAt s x ξ := by
   refine ⟨fun h ↦ ?_, fun h ↦ h.smulLeftCLM hg⟩
   -- A cutoff `φ` for `g T` gives the cutoff `g φ` for `T`, which does not vanish at `x`.
   obtain ⟨φ, hφx, Γ, hΓ, hξ, hcone, hL⟩ := isMicrolocallySobolevAt_iff.1 h
   refine isMicrolocallySobolevAt_iff.2
     ⟨TestFunction.smulLeftCLM _ _ _ g φ, by simp [hg, hx, hφx], Γ, hΓ, hξ, hcone, ?_⟩
-  simpa using hL
+  simpa [localFourier_smulLeftCLM T hg] using hL
 
 /-- **Smooth multiplication.** The `H^s` wave front set of a smooth multiple `g T` lies in the
 `H^s` wave front set of `T`, over the support of `g`. -/
 theorem sobolevWaveFrontSet_smulLeftCLM_subset (s : ℝ) (T : 𝓓'(Ω, ℂ)) (hg : ContDiff ℝ ∞ g) :
-    (smulLeftCLM hg T).sobolevWaveFrontSet s ⊆
+    (smulLeftCLM Ω ℂ ⊤ g T).sobolevWaveFrontSet s ⊆
       T.sobolevWaveFrontSet s ∩ tsupport g ×ˢ univ := by
   rintro ⟨x, ξ⟩ hp
   obtain ⟨hx, hξ, hT⟩ := mem_sobolevWaveFrontSet_iff.1 hp
@@ -420,14 +420,14 @@ theorem sobolevWaveFrontSet_smulLeftCLM_subset (s : ℝ) (T : 𝓓'(Ω, ℂ)) (h
 front set as `T`. -/
 theorem mem_sobolevWaveFrontSet_smulLeftCLM_iff {s : ℝ} {T : 𝓓'(Ω, ℂ)} {x ξ : E}
     (hg : ContDiff ℝ ∞ g) (hx : g x ≠ 0) :
-    (x, ξ) ∈ (smulLeftCLM hg T).sobolevWaveFrontSet s ↔ (x, ξ) ∈ T.sobolevWaveFrontSet s := by
+    (x, ξ) ∈ (smulLeftCLM Ω ℂ ⊤ g T).sobolevWaveFrontSet s ↔ (x, ξ) ∈ T.sobolevWaveFrontSet s := by
   simp [isMicrolocallySobolevAt_smulLeftCLM_iff hg hx]
 
 /-- Multiplying by a smooth function that vanishes nowhere on `Ω` does not change the `H^s` wave
 front set. -/
 theorem sobolevWaveFrontSet_smulLeftCLM_of_ne_zero (s : ℝ) (T : 𝓓'(Ω, ℂ))
     (hg : ContDiff ℝ ∞ g) (hg0 : ∀ x ∈ Ω, g x ≠ 0) :
-    (smulLeftCLM hg T).sobolevWaveFrontSet s = T.sobolevWaveFrontSet s := by
+    (smulLeftCLM Ω ℂ ⊤ g T).sobolevWaveFrontSet s = T.sobolevWaveFrontSet s := by
   ext ⟨x, ξ⟩
   by_cases hx : x ∈ Ω
   · exact mem_sobolevWaveFrontSet_smulLeftCLM_iff hg (hg0 x hx)

@@ -154,7 +154,7 @@ theorem linearIndependent_reduction (D : ModuleDeformation ρbar A) {ι : Type*}
   have h0 : D.reduction (∑ j ∈ s, a (c j) • b j) = 0 := by
     simpa [map_sum, ha] using hc
   have hmem : a (c i) ∈ maximalIdeal A.obj.left := by
-    simpa [Finset.sum_apply', Finsupp.single_apply, hi] using
+    simpa [sum_apply, Finsupp.single_apply, hi] using
       b.mem_smul_top_iff.mp ((reduction_eq_zero_iff D).mp h0) i
   rw [← ha (c i)]
   exact augmentation_eq_zero_iff.mpr hmem

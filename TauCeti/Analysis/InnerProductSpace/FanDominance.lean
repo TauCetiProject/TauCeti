@@ -161,7 +161,7 @@ theorem map_le_mul_of_norm_apply_le (N : UnitarilyInvariantSeminorm 𝕜 E F) {A
     simp [hA, hB]
   calc N B ≤ N ((c : 𝕜) • A) := N.map_le_of_kyFanSum_le fun k ↦ by
         simp only [LinearMap.kyFanSum_def, LinearMap.singularValues_smul, RCLike.norm_ofReal,
-          abs_of_nonneg hc, Finsupp.smul_apply, smul_eq_mul]
+          abs_of_nonneg hc, smul_apply, smul_eq_mul]
         exact Finset.sum_le_sum fun i _ ↦ LinearMap.singularValues_le_mul_of_norm_apply_le h i
     _ = c * N A := by rw [map_smul_eq_mul, RCLike.norm_ofReal, abs_of_nonneg hc]
 

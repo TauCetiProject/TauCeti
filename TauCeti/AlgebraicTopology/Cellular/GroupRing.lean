@@ -119,12 +119,6 @@ lemma cellularChainComplexGroupRing_d (i j : ℕ) :
 variable (s : ∀ n, cell C n → letI := cwComplexPreimage C hG.isCoveringMap; cell (p ⁻¹' C) n)
   (hs : ∀ n i, (cellPreimageEquiv C hG.isCoveringMap n (s n i)).1 = i)
 
-/-- The term of degree `n` of the equivariant cellular chain complex, as the free representation
-on the `n`-cells of `C`, the generator at `i` corresponding to the lifted cell `s n i`. -/
-private def cellularChainComplexRepXIsoFree (n : ℕ) :
-    (cellularChainComplexRep C hG R).X n ≅ Rep.free R G (cell C n) :=
-  eqToIso (cellularChainComplexRep_X C hG R n) ≪≫ cellularChainRepIsoFree C hG R (s n) (hs n)
-
 variable {k : ℕ → ℕ} (e : ∀ n, cell C n ≃ Fin (k n))
 
 /-- The basis of `TauCeti.cellularChainComplexGroupRing` given by lifts `s n i` of the cells of
@@ -159,7 +153,7 @@ theorem cellularChainComplexGroupRingBasis_natCast_apply (n : ℕ)
   have hinv : (cellularChainComplexRepXIsoFree C hG R s hs n).inv ≫
       eqToHom (cellularChainComplexRep_X C hG R n) =
         (cellularChainRepIsoFree C hG R (s n) (hs n)).inv := by
-    simp [cellularChainComplexRepXIsoFree]
+    simp
   have h := congrArg (fun f ↦ f.hom (Finsupp.single ((e n).symm j) (MonoidAlgebra.single 1 1)))
     hinv
   simp only [Rep.hom_comp, Representation.IntertwiningMap.comp_apply] at h
@@ -191,7 +185,7 @@ theorem coeff_cellularChainComplexGroupRingBasis_repr (n : ℕ)
         (e n)).repr ((cellularChainComplexGroupRingXIso C hG R n).hom.hom x) :=
     ChainComplex.extendBasis_natCast_repr _ _ n x
   rw [hx, Basis.repr_reindex_apply, Rep.asModuleBasisOfIsoFree_repr]
-  simp only [cellularChainComplexRepXIsoFree, Iso.trans_hom, Rep.hom_comp,
+  simp only [cellularChainComplexRepXIsoFree_hom, Rep.hom_comp,
     Representation.IntertwiningMap.comp_apply]
   exact coeff_cellularChainRepIsoFree_hom_hom_apply C hG R (s n) (hs n) _ _ g
 
@@ -223,7 +217,7 @@ theorem cellularChainComplexGroupRingBasis_repr_d (n : ℕ)
         (cellularChainComplexRepXIsoFree C hG R s hs n).hom =
       (cellularChainRepIsoFree C hG R (s (n + 1)) (hs (n + 1))).inv ≫
         cellularDifferentialRep C hG R n ≫ (cellularChainRepIsoFree C hG R (s n) (hs n)).hom := by
-    simp [cellularChainComplexRepXIsoFree, cellularChainComplexRep_d]
+    simp [cellularChainComplexRep_d]
   have h := congrArg (fun f ↦ ((f.hom (Finsupp.single ((e (n + 1)).symm i)
     (MonoidAlgebra.single 1 1))) ((e n).symm j)).coeff g) hd
   simp only [Rep.hom_comp] at h
@@ -259,7 +253,7 @@ theorem cellularChainComplexGroupRingBasis_natCast_apply_of_eq_smul
     Finsupp.ext fun j' ↦ MonoidAlgebra.coeff_injective <| Finsupp.ext fun h ↦ ?_
   rw [coeff_cellularChainComplexGroupRingBasis_repr,
     cellularChainComplexGroupRingBasis_natCast_apply]
-  simp only [Basis.repr_self, map_smul, Finsupp.smul_apply, Finsupp.single_apply, smul_eq_mul,
+  simp only [Basis.repr_self, map_smul, _root_.smul_apply, Finsupp.single_apply, smul_eq_mul,
     MonoidAlgebra.of_apply]
   -- The lifted cell `s' n i` is `h • s n i'` exactly when `i' = i` and `h = g n i`.
   have hcell : ∀ i i' : cell C n, s' n i = h • s n i' ↔ i = i' ∧ g n i = h := by
@@ -271,9 +265,10 @@ theorem cellularChainComplexGroupRingBasis_natCast_apply_of_eq_smul
   · subst hj
     simp only [Equiv.symm_apply_apply, ite_true]
     rw [mul_one, MonoidAlgebra.coeff_single, Finsupp.single_apply]
-    exact if_congr ((hcell _ _).trans (and_iff_right rfl)) rfl rfl
-  · rw [ite_eq_right hj, mul_zero, MonoidAlgebra.coeff_zero, Finsupp.zero_apply, ite_eq_right]
-    rw [hcell]
+    exact if_congr (eq_comm.trans ((hcell _ _).trans ((and_iff_right rfl).trans eq_comm))) rfl rfl
+  · rw [ite_eq_right (Ne.symm hj), mul_zero, MonoidAlgebra.coeff_zero, _root_.zero_apply,
+      ite_eq_right]
+    rw [eq_comm, hcell]
     rintro ⟨hii', -⟩
     exact hj (by rw [hii', Equiv.apply_symm_apply])
 

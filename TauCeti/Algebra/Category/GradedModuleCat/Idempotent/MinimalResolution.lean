@@ -8,7 +8,7 @@ module
 public import TauCeti.Algebra.Category.GradedModuleCat.Ideal
 public import TauCeti.Algebra.Category.GradedModuleCat.LinearResolution.Converse
 public import TauCeti.Algebra.Category.GradedModuleCat.LinearResolution.Simple
-public import TauCeti.Algebra.Module.GradedModule.Nakayama
+public import TauCeti.Algebra.Module.GradedModule.Nakayama.Basic
 public import TauCeti.RingTheory.SimpleModule.Basic
 
 /-!
@@ -492,7 +492,7 @@ theorem exists_minimal_projective_surjection_of_finite [Module.Finite k A]
       rw [← Finsupp.linearCombination_apply, hc]
     have h := hind _ (hc' ▸ zero_mem _) j
     rw [Finsupp.mapRange_apply, Subalgebra.coe_algebraMap, ← Algebra.smul_def] at h
-    rw [Finsupp.coe_zero, Pi.zero_apply]
+    rw [FunLike.coe_zero, Pi.zero_apply]
     by_contra hcj
     exact hm0 j (by rw [← hme j, (smul_eq_zero.mp h).resolve_left hcj, zero_smul])
   have : Finite J := hli.finite_of_isNoetherian

@@ -107,26 +107,10 @@ theorem extClass_eq_zero_iff (hδ : Continuous (δ : Module.End R A))
     (M : (discreteModules.{max u w} A).FullSubcategory) :
     extClass hδ M = 0 ↔ ∃ s : M.obj →ₗ[A] DerivationExtension δ M.obj,
       sndHom δ M.obj ∘ₗ s = LinearMap.id := by
-  have hS := shortExact_discreteShortComplex hδ M
-  constructor
-  · intro h
-    have hx₀ : (Ext.mk₀ (𝟙 M)).comp (extClass hδ M) (zero_add 1) = 0 := by
-      simpa only [Ext.mk₀_id_comp] using h
-    obtain ⟨x, hx⟩ := Ext.covariant_sequence_exact₃ M hS (Ext.mk₀ (𝟙 M)) (zero_add 1) hx₀
-    obtain ⟨s, rfl⟩ := (Ext.mk₀_bijective _ _).surjective x
-    have hs : s ≫ (discreteShortComplex hδ M).g = 𝟙 M :=
-      (Ext.mk₀_bijective _ _).injective (by simpa only [Ext.mk₀_comp_mk₀] using hx)
-    exact ⟨s.hom.hom, congrArg (fun f => f.hom.hom) hs⟩
-  · rintro ⟨s, hs⟩
-    let σ : M ⟶ (discreteShortComplex hδ M).X₂ := ObjectProperty.homMk (ModuleCat.ofHom s)
-    have hσ : σ ≫ (discreteShortComplex hδ M).g = 𝟙 M :=
-      InducedCategory.hom_ext (ModuleCat.hom_ext hs)
-    have hzero := congrArg (fun c => (Ext.mk₀ σ).comp c (zero_add 1)) hS.comp_extClass
-    rw [Ext.mk₀_comp_mk₀_assoc, hσ] at hzero
-    simp only [Ext.comp_zero] at hzero
-    -- Normalize the endpoints of the short complex before simplifying the identity.
-    dsimp only [discreteShortComplex] at hzero
-    simpa only [Ext.mk₀_id_comp, Ext.comp_zero, extClass, hS] using! hzero
+  rw [← Ext.mk₀_id_comp (extClass hδ M)]
+  refine ((shortExact_discreteShortComplex hδ M).mk₀_comp_extClass_eq_zero_iff (𝟙 M)).trans
+    ⟨fun ⟨s, hs⟩ ↦ ⟨s.hom.hom, congrArg (fun f => f.hom.hom) hs⟩, fun ⟨s, hs⟩ ↦
+      ⟨ObjectProperty.homMk (ModuleCat.ofHom s), InducedCategory.hom_ext (ModuleCat.hom_ext hs)⟩⟩
 
 /-- The zero derivation gives the split self-extension and hence the zero class. -/
 @[simp]

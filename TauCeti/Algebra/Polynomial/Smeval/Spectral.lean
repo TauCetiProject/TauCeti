@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.Lagrange
 public import TauCeti.Algebra.Polynomial.Smeval.Minpoly
+public import TauCeti.LinearAlgebra.Lagrange
 public import TauCeti.RingTheory.AdjoinRoot.FormallyReal
 import TauCeti.FieldTheory.Minpoly.Squarefree
 import TauCeti.FieldTheory.Separable.Splits
@@ -20,6 +21,21 @@ a nonzero minimal polynomial is squarefree. Over a real closed field it splits, 
 two polynomials at the element gives the same value exactly when they agree at each root.
 For any split squarefree minimal polynomial, `smevalRingHom_eq_sum_lagrangeBasis` expresses
 evaluation as a linear combination of the values at the roots.
+
+The distinct roots of the minimal polynomial are the *eigenvalues* of the element
+(`TauCeti.NatPowAssoc.eigenvalues`). The *spectral idempotent* at `μ` is the value at the
+element of the Lagrange basis polynomial `∏_{ν ≠ μ} (X - ν) / (μ - ν)` on the eigenvalues
+(`TauCeti.NatPowAssoc.spectralIdempotent`). For a split squarefree minimal polynomial:
+
+* `TauCeti.NatPowAssoc.smevalRingHom_eq_sum`: `f(x) = ∑ μ, f(μ) • p μ` for every polynomial `f`;
+* `TauCeti.NatPowAssoc.sum_smul_spectralIdempotent`: `∑ μ, μ • p μ = x`;
+* `TauCeti.NatPowAssoc.spectralIdempotent_eq_zero_iff`: `p μ` vanishes exactly off the
+  eigenvalues.
+
+A unital multiplicative linear map `f`, such as a unital Jordan homomorphism, sends the spectral
+idempotents of `x` to those of `f x` (`TauCeti.NatPowAssoc.map_spectralIdempotent`), and the
+eigenvalues of `f x` are those of `x` whose spectral idempotents `f` does not kill
+(`TauCeti.NatPowAssoc.mem_eigenvalues_map_iff`).
 
 ## References
 
@@ -95,5 +111,115 @@ theorem smevalRingHom_eq_sum_lagrangeBasis [DecidableEq K]
     exact (Lagrange.eval_interpolate_at_node (fun z ↦ g.eval z) (Set.injOn_id _) ht').symm
   rw [h, Lagrange.interpolate_apply, map_sum]
   simp only [C_mul', smevalRingHom_smul, s]
+
+section Eigenvalues
+
+variable [DecidableEq K]
+
+variable (K) in
+/-- The eigenvalues of `x`: the distinct roots in `K` of its minimal polynomial. -/
+noncomputable def eigenvalues : Finset K :=
+  (minpoly K x).roots.toFinset
+
+/-- The eigenvalues of `x` are the distinct roots of its minimal polynomial. -/
+theorem eigenvalues_def : eigenvalues K x = (minpoly K x).roots.toFinset :=
+  (rfl)
+
+/-- The eigenvalues of `x` are the roots of its minimal polynomial. -/
+@[simp]
+theorem mem_eigenvalues {μ : K} : μ ∈ eigenvalues K x ↔ μ ∈ (minpoly K x).roots :=
+  Multiset.mem_toFinset
+
+variable (K) in
+/-- The spectral idempotent of `x` at `μ`: the value at `x` of the Lagrange basis polynomial
+`∏_{ν ≠ μ} (X - ν) / (μ - ν)`, the product over the eigenvalues `ν` of `x` other than `μ`. When
+the minimal polynomial of `x` splits and is squarefree, the spectral idempotents at the
+eigenvalues form a complete system (`TauCeti.Jordan.isCompleteSystem_spectralIdempotent`),
+`x = ∑ μ, μ • spectralIdempotent K x μ`, and the spectral idempotent vanishes exactly at the scalars
+that are not eigenvalues (`TauCeti.NatPowAssoc.spectralIdempotent_eq_zero_iff`). -/
+noncomputable def spectralIdempotent (μ : K) : S :=
+  smevalRingHom K x (Lagrange.basis (eigenvalues K x) id μ)
+
+/-- The spectral idempotent of `x` at `μ` is the value at `x` of a Lagrange basis polynomial. -/
+theorem spectralIdempotent_def (μ : K) :
+    spectralIdempotent K x μ = smevalRingHom K x (Lagrange.basis (eigenvalues K x) id μ) :=
+  (rfl)
+
+variable {x}
+
+/-- **Polynomial functional calculus**: when the minimal polynomial of `x` splits and is
+squarefree, `f(x) = ∑ μ, f(μ) • p μ`, the sum over the eigenvalues `μ` of `x` with spectral
+idempotents `p μ`. -/
+theorem smevalRingHom_eq_sum (hs : (minpoly K x).Splits) (hq : Squarefree (minpoly K x))
+    (f : K[X]) :
+    smevalRingHom K x f = ∑ μ ∈ eigenvalues K x, f.eval μ • spectralIdempotent K x μ := by
+  simpa only [spectralIdempotent_def, eigenvalues_def] using
+    smevalRingHom_eq_sum_lagrangeBasis x hs hq f
+
+/-- When the minimal polynomial of `x` splits and is squarefree, `x` is the combination of its
+spectral idempotents with its eigenvalues as coefficients. -/
+theorem sum_smul_spectralIdempotent (hs : (minpoly K x).Splits) (hq : Squarefree (minpoly K x)) :
+    ∑ μ ∈ eigenvalues K x, μ • spectralIdempotent K x μ = x := by
+  simpa using (smevalRingHom_eq_sum hs hq X).symm
+
+/-- When the minimal polynomial of `x` splits and is squarefree, a Lagrange basis polynomial on
+the eigenvalues vanishes at `x` exactly when its node is not an eigenvalue. -/
+private theorem smevalRingHom_basis_eq_zero_iff (hs : (minpoly K x).Splits)
+    (hq : Squarefree (minpoly K x)) {s : Finset K} (hsub : eigenvalues K x ⊆ s) {μ : K} :
+    smevalRingHom K x (Lagrange.basis s id μ) = 0 ↔ μ ∉ eigenvalues K x := by
+  rw [← map_zero (smevalRingHom K x), smevalRingHom_eq_iff x hs hq]
+  simp only [eval_zero, ← mem_eigenvalues]
+  refine ⟨fun h hμ ↦ ?_, fun hμ ν hν ↦ ?_⟩
+  · simpa [Lagrange.eval_basis_id_of_mem (hsub hμ)] using h μ hμ
+  · rw [Lagrange.eval_basis_id_of_mem (hsub hν), ite_eq_right_iff]
+    rintro rfl
+    exact absurd hν hμ
+
+/-- When the minimal polynomial of `x` splits and is squarefree, the spectral idempotent of `x`
+at `μ` vanishes exactly when `μ` is not an eigenvalue of `x`. -/
+theorem spectralIdempotent_eq_zero_iff (hs : (minpoly K x).Splits)
+    (hq : Squarefree (minpoly K x)) {μ : K} :
+    spectralIdempotent K x μ = 0 ↔ μ ∉ eigenvalues K x := by
+  rw [spectralIdempotent_def]
+  exact smevalRingHom_basis_eq_zero_iff hs hq subset_rfl
+
+section Map
+
+variable {S' F : Type*} [NonAssocSemiring S'] [Pow S' ℕ] [NatPowAssoc S'] [Module K S']
+  [SMulCommClass K S' S'] [IsScalarTower K S' S'] [FunLike F S S'] [RingHomClass F S S']
+  [MulActionHomClass F K S S'] (f : F)
+
+/-- The eigenvalues of the image of `x` under a unital multiplicative `K`-linear map are
+eigenvalues of `x`. -/
+theorem eigenvalues_map_subset (h : minpoly K x ≠ 0) : eigenvalues K (f x) ⊆ eigenvalues K x := by
+  rw [eigenvalues_def, eigenvalues_def]
+  exact Multiset.toFinset_subset.mpr
+    (Multiset.subset_of_le (roots.le_of_dvd h (minpoly_map_dvd x f)))
+
+/-- A unital multiplicative `K`-linear map sends the spectral idempotents of `x` to those of its
+image. At a scalar `μ` that is not an eigenvalue of the image, both sides vanish. -/
+theorem map_spectralIdempotent (hs : (minpoly K x).Splits) (hq : Squarefree (minpoly K x))
+    (μ : K) : f (spectralIdempotent K x μ) = spectralIdempotent K (f x) μ := by
+  have hd := minpoly_map_dvd x f
+  have hts := eigenvalues_map_subset f hq.ne_zero
+  rw [spectralIdempotent_def, map_smevalRingHom, spectralIdempotent_def,
+    smevalRingHom_eq_iff (f x) (hs.of_dvd hq.ne_zero hd) (hq.squarefree_of_dvd hd)]
+  intro ν hν
+  rw [← mem_eigenvalues] at hν
+  rw [Lagrange.eval_basis_id_of_mem (hts hν), Lagrange.eval_basis_id_of_mem hν]
+
+/-- The eigenvalues of the image of `x` under a unital multiplicative `K`-linear map are the
+eigenvalues of `x` whose spectral idempotents have nonzero image: the map sends the spectral
+resolution of `x` to that of its image, dropping the idempotents it kills. -/
+theorem mem_eigenvalues_map_iff (hs : (minpoly K x).Splits) (hq : Squarefree (minpoly K x))
+    {μ : K} : μ ∈ eigenvalues K (f x) ↔ f (spectralIdempotent K x μ) ≠ 0 := by
+  have hd := minpoly_map_dvd x f
+  rw [spectralIdempotent_def, map_smevalRingHom, ne_eq,
+    smevalRingHom_basis_eq_zero_iff (hs.of_dvd hq.ne_zero hd) (hq.squarefree_of_dvd hd)
+      (eigenvalues_map_subset f hq.ne_zero), not_not]
+
+end Map
+
+end Eigenvalues
 
 end TauCeti.NatPowAssoc

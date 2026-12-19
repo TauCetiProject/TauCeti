@@ -44,7 +44,7 @@ private theorem characterPairing_spechtCharacter_sum_filter {N : ℕ} (μ : N.Pa
         (∑ μ' : N.Partition with p μ', ofCharacter (spechtModuleℂ μ').ρ) =
       if p μ then 1 else 0 := by
   rw [← spechtCharacterBasis_repr]
-  simp only [← spechtCharacterBasis_apply, map_sum, Module.Basis.repr_self, Finset.sum_apply',
+  simp only [← spechtCharacterBasis_apply, map_sum, Module.Basis.repr_self, sum_apply,
     Finsupp.single_apply]
   simp
 

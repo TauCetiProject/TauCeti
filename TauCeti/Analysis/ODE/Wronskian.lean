@@ -19,11 +19,13 @@ For two solutions `φ`, `ψ` of the equation `f'' = q f` on a preconnected open 
 global solutions with `φ(a) = 0`, `φ'(a) = 1` and `ψ(a) = 1` it is identically one.
 
 For an equation in Sturm–Liouville form `(p f')' + q f = 0`, written out as
-`p f'' + p' f' + q f = 0`, the product `p (f g' - f' g)` of `p` with the Wronskian of two
-solutions has derivative `(q₁ - q₂) f g` when `f` solves the equation with `q₁` and `g` with
-`q₂` (Lagrange's identity). For a common `q` this is Abel's identity: `p (f g' - f' g)` is
-constant on every open preconnected set where both solve the equation. Only the values of `p'` and
-`q` at the points of the set enter, so no regularity of `q` is needed, and `p` may vanish.
+`p f'' + p' f' + q f = 0`, again with values in a normed commutative algebra (for instance
+complex-valued functions of a real variable), the product `p (f g' - f' g)` of `p` with the
+Wronskian of two solutions has derivative `(q₁ - q₂) f g` when `f` solves the equation with `q₁`
+and `g` with `q₂` (Lagrange's identity). For a common `q` this is Abel's identity:
+`p (f g' - f' g)` is constant on every open preconnected set where both solve the equation. Only
+the values of `p'` and `q` at the points of the set enter, so no regularity of `q` is needed, and
+`p` may vanish.
 
 With a first-order term, Abel's identity holds pointwise over any nontrivially normed field: if
 `f` and `g` satisfy `y'' + p y' + q y = 0` at a point `t`, the Wronskian `f g' - f' g` has
@@ -33,6 +35,8 @@ scalars `P`, `Q`, `R` are the coefficients evaluated at `t` and `P ≠ 0`, this 
 
 ## Main results
 
+* `DifferentiableAt.wronskian_mul_left`: multiplying both functions by the same differentiable
+  factor multiplies their Wronskian by its square.
 * `DifferentiableAt.eq_and_eq_of_wronskian_ne_zero`: coefficient uniqueness for constant
   linear combinations agreeing near a point with nonzero Wronskian.
 * `TauCeti.wronskian_eq_of_hasDerivAt`: the Wronskian of two solutions of `f'' = q f` on a
@@ -63,6 +67,16 @@ public section
 open Set Topology
 
 namespace TauCeti
+
+/-- Multiplying both functions by a common differentiable factor multiplies their Wronskian
+by the square of that factor. -/
+theorem _root_.DifferentiableAt.wronskian_mul_left {𝕜 𝔸 : Type*} [NontriviallyNormedField 𝕜]
+    [NormedCommRing 𝔸] [NormedAlgebra 𝕜 𝔸] {h f g : 𝕜 → 𝔸} {z : 𝕜}
+    (hh : DifferentiableAt 𝕜 h z) (hf : DifferentiableAt 𝕜 f z) (hg : DifferentiableAt 𝕜 g z) :
+    h z * f z * deriv (fun w => h w * g w) z - deriv (fun w => h w * f w) z * (h z * g z) =
+      h z ^ 2 * (f z * deriv g z - deriv f z * g z) := by
+  rw [deriv_fun_mul hh hg, deriv_fun_mul hh hf]
+  ring
 
 /-- Two constant linear combinations of functions differentiable at a point with nonzero
 Wronskian have the same coefficients if they agree near that point. -/
@@ -173,12 +187,14 @@ end RCLike
 
 section SturmLiouville
 
-variable {p f g : 𝕜 → 𝕜}
+variable {𝔸 : Type*} {p f g : 𝕜 → 𝔸}
 
 /-- **Lagrange's identity** for the Sturm–Liouville equation `(p f')' + q f = 0`, written out as
-`p f'' + p' f' + q f = 0`. If `f` solves it at `z` with `q = q₁` and `g` with `q = q₂`, then
-`p (f g' - f' g)` has derivative `(q₁ - q₂) f g` at `z`. -/
-theorem hasDerivAt_mul_wronskian_of_sturmLiouville [NontriviallyNormedField 𝕜] {p' q₁ q₂ z : 𝕜}
+`p f'' + p' f' + q f = 0`, for functions with values in a normed commutative algebra. If `f`
+solves it at `z` with `q = q₁` and `g` with `q = q₂`, then `p (f g' - f' g)` has derivative
+`(q₁ - q₂) f g` at `z`. -/
+theorem hasDerivAt_mul_wronskian_of_sturmLiouville [NontriviallyNormedField 𝕜]
+    [NormedCommRing 𝔸] [NormedAlgebra 𝕜 𝔸] {p' q₁ q₂ : 𝔸} {z : 𝕜}
     (hp : HasDerivAt p p' z)
     (hf : DifferentiableAt 𝕜 f z) (hf' : DifferentiableAt 𝕜 (deriv f) z)
     (hg : DifferentiableAt 𝕜 g z) (hg' : DifferentiableAt 𝕜 (deriv g) z)
@@ -190,11 +206,12 @@ theorem hasDerivAt_mul_wronskian_of_sturmLiouville [NontriviallyNormedField 𝕜
   simp only [Pi.sub_apply, Pi.mul_apply]
   linear_combination g z * hfq - f z * hgq
 
-variable [RCLike 𝕜] {p' q : 𝕜 → 𝕜} {V : Set 𝕜}
+variable [RCLike 𝕜] [NormedCommRing 𝔸] [NormedAlgebra 𝕜 𝔸] {p' q : 𝕜 → 𝔸} {V : Set 𝕜}
 
-/-- **Abel's identity** for the Sturm–Liouville equation `p f'' + p' f' + q f = 0`: the product
-`p (f g' - f' g)` of `p` with the Wronskian of two solutions is constant on every open
-preconnected set on which both solve the equation. -/
+/-- **Abel's identity** for the Sturm–Liouville equation `p f'' + p' f' + q f = 0`, for functions
+with values in a normed commutative algebra: the product `p (f g' - f' g)` of `p` with the
+Wronskian of two solutions is constant on every open preconnected set on which both solve the
+equation. -/
 theorem mul_wronskian_eq_of_sturmLiouville (hV : IsOpen V) (hVc : IsPreconnected V)
     (hp : ∀ z ∈ V, HasDerivAt p (p' z) z)
     (hf : DifferentiableOn 𝕜 f V) (hf' : DifferentiableOn 𝕜 (deriv f) V)

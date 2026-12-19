@@ -45,6 +45,9 @@ absorbed by the Gaussian at a slightly faster rate `c' > c`. Mathlib's
 
 * `TauCeti.gaussWeierstrass`: the Gauss–Weierstrass integral `∫ K_t(x - y) dν(y)`.
 * `TauCeti.heatKernel_sub_le_mul_exp`: the Gaussian-growth bound on the kernel.
+* `TauCeti.exp_neg_mul_sq_le_mul_heatKernel`: conversely, the Gaussian weight `exp(-c ‖y‖²)` is at
+  most a multiple of `K_t(y)` when `4ct ≥ 1`; `TauCeti.exp_neg_mul_sq_le_mul_heatKernel_real` is
+  its form on the line.
 * `TauCeti.integrable_heatKernel_sub`: the integral converges absolutely for `0 < t`, `4ct < 1`.
 * `TauCeti.gaussWeierstrass_nonneg`, `TauCeti.gaussWeierstrass_le`: positivity and the growth
   bound.
@@ -108,6 +111,20 @@ theorem heatKernel_sub_le_mul_exp {t c : ℝ} (ht : 0 < t) (hct : 4 * c * t < 1)
   rw [heatKernel_apply, mul_assoc ((4 * π * t) ^ _) (exp _) (exp _), ← exp_add]
   exact mul_le_mul_of_nonneg_left (exp_le_exp.2 hexp) (by positivity)
 
+/-- **A Gaussian weight below the heat kernel.** For `t > 0` and `4ct ≥ 1`, the weight
+`exp(-c ‖y‖²)` is at most `(4πt)^(n/2) K_t(y)`, since then `c ‖y‖² ≥ ‖y‖² / (4t)`. -/
+theorem exp_neg_mul_sq_le_mul_heatKernel {t c : ℝ} (ht : 0 < t) (hct : 1 ≤ 4 * c * t) (y : E) :
+    exp (-c * ‖y‖ ^ 2) ≤ (4 * π * t) ^ ((Module.finrank ℝ E : ℝ) / 2) * heatKernel t y := by
+  -- The normalising factors cancel, leaving a comparison of exponents.
+  have hcancel : (4 * π * t) ^ ((Module.finrank ℝ E : ℝ) / 2) *
+      (4 * π * t) ^ (-(Module.finrank ℝ E : ℝ) / 2) = 1 := by
+    rw [neg_div, rpow_neg (by positivity), mul_inv_cancel₀ (by positivity)]
+  have hexp : ‖y‖ ^ 2 / (4 * t) ≤ c * ‖y‖ ^ 2 := by
+    rw [div_le_iff₀ (by positivity)]
+    nlinarith [mul_le_mul_of_nonneg_right hct (sq_nonneg ‖y‖)]
+  calc exp (-c * ‖y‖ ^ 2) ≤ exp (-‖y‖ ^ 2 / (4 * t)) := exp_le_exp.2 (by rw [neg_div]; linarith)
+    _ = _ := by rw [heatKernel_apply, ← mul_assoc, hcancel, one_mul]
+
 variable [MeasurableSpace E]
 
 /-- The **Gauss–Weierstrass integral** `u(t, x) = ∫ K_t(x - y) dν(y)` of a measure `ν`, where `K_t`
@@ -159,6 +176,13 @@ end General
 section Line
 
 variable {ν : Measure ℝ} {c : ℝ}
+
+/-- **A Gaussian weight below the heat kernel on the line.** For `t > 0` and `4ct ≥ 1`, the
+weight `exp(-c y²)` is at most `(4πt)^(1/2) K_t(y)`. -/
+theorem exp_neg_mul_sq_le_mul_heatKernel_real {t : ℝ} (ht : 0 < t) (hct : 1 ≤ 4 * c * t)
+    (y : ℝ) : exp (-c * y ^ 2) ≤ (4 * π * t) ^ ((1 : ℝ) / 2) * heatKernel t y := by
+  simpa only [Real.norm_eq_abs, sq_abs, Module.finrank_self, Nat.cast_one] using
+    exp_neg_mul_sq_le_mul_heatKernel ht hct y
 
 /-- Below an admissible rate `c` at time `t₂` there is room for a faster nonnegative rate
 `c' > c` that is still admissible at time `t₂`. -/

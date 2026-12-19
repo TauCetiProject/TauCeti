@@ -207,7 +207,7 @@ theorem leafDistribution_apply (b n j : ℕ) (x : Fin (b ^ n)) (i : ℕ) :
     leafDistribution b n j x i =
       if i / b ^ (n - j) = (x : ℕ) / b ^ (n - j) then ((b : ℝ) ^ (n - j))⁻¹ else 0 := by
   classical
-  rw [leafDistribution, blockAverage, lp.coeFn_sum, Finset.sum_apply]
+  rw [leafDistribution, blockAverage, FunLike.coe_sum, Finset.sum_apply]
   simp only [lp.coeFn_single, Finset.sum_pi_single, mem_range, blockWeight, Nat.cast_pow]
   by_cases hi : i < b ^ n
   · simp [hi]

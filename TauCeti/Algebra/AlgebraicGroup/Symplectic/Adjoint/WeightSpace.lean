@@ -68,7 +68,7 @@ private theorem forall_tangentMatrix_entry_iff
       ∀ i j : Fin m ⊕ Fin m,
         Multiplicative.ofAdd (diagonalTorusWeight i - diagonalTorusWeight j) ≠ α →
           (tangentMatrix m d : Matrix (Fin m ⊕ Fin m) (Fin m ⊕ Fin m) R) i j = 0 := by
-  simp only [← Finsupp.coe_sub, SplitTorus.weightCharacter_coe]
+  simp only [← FunLike.coe_sub, SplitTorus.weightCharacter_coe]
   constructor
   · intro h i j hij
     rw [tangentMatrix_apply_coe, Matrix.submatrix_apply]

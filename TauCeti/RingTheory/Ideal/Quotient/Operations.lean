@@ -317,8 +317,10 @@ theorem isAtom_map_mk_iff_covBy {I J : Ideal R} (h : J ≤ I) :
     IsAtom (I.map (Quotient.mk J)) ↔ J ⋖ I := by
   have hJ : comap (Quotient.mk J) ⊥ = J := by rw [← RingHom.ker_eq_comap_bot, mk_ker]
   -- Transport atoms along the correspondence between ideals of `R ⧸ J` and ideals above `J`.
-  have key := ((relIsoOfSurjective (Quotient.mk J) Quotient.mk_surjective).symm.isAtom_iff
-    ⟨I, hJ.le.trans h⟩).trans (Set.Ici.isAtom_iff (a := comap (Quotient.mk J) ⊥))
+  let e : Ideal (R ⧸ J) ≃o Set.Ici (comap (Quotient.mk J) ⊥) :=
+    relIsoOfSurjective (Quotient.mk J) Quotient.mk_surjective
+  have key := (e.symm.isAtom_iff ⟨I, hJ.le.trans h⟩).trans
+    (Set.Ici.isAtom_iff (a := comap (Quotient.mk J) ⊥))
   simp only [hJ] at key
   -- The inverse of the correspondence sends `I` to `I.map (Quotient.mk J)` by definition.
   exact key
@@ -382,6 +384,13 @@ end CommRing
 theorem Quotient.smul_mk {R : Type*} [Ring R] (I : Ideal R) [I.IsTwoSided] (r s : R) :
     r • Quotient.mk I s = Quotient.mk I (r * s) := by
   rw [← Quotient.mk_eq_mk, ← Submodule.Quotient.mk_smul, smul_eq_mul, Quotient.mk_eq_mk]
+
+/-- Reduction modulo a two-sided ideal commutes with scalar multiplication. -/
+@[simp]
+theorem Quotient.mk_smul {R A : Type*} [CommSemiring R] [Ring A] [Algebra R A]
+    (I : Ideal A) [I.IsTwoSided] (c : R) (x : A) :
+    Ideal.Quotient.mk I (c • x) = c • Ideal.Quotient.mk I x := by
+  simpa only [Ideal.Quotient.mkₐ_eq_mk] using map_smul (Ideal.Quotient.mkₐ R I) c x
 
 /-- **An element of the base ring whose image lies in `I` kills `A ⧸ I`**: for an `R`-algebra `A`
 and a two-sided ideal `I` of `A` with `algebraMap R A r ∈ I`, `r • x = 0` for all `x ∈ A ⧸ I`. For

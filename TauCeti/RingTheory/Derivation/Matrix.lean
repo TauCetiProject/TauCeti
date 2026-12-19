@@ -45,7 +45,9 @@ The matrices `Derivation.iteratedConnectionMatrix`, defined by `Γ_0 = 1` and
 `Γ_{k + 1} = Γ_k.map D + Γ * Γ_k`, record the powers of the connection operator `D + Γ` on the
 standard basis vectors: the `j`-th column of `Γ_k` is the image of the `j`-th standard basis vector
 under `(D + Γ) ^ k` (`Derivation.iterate_apply_single_one_eq_col`). In general `Γ_k` is not the
-matrix of `(D + Γ) ^ k`, since `D + Γ` need not be `A`-linear.
+matrix of `(D + Γ) ^ k`, since `D + Γ` need not be `A`-linear. For a single off-diagonal entry
+`a`, `Γ_{k + 1}` is the single entry `D^[k] a`
+(`Derivation.iteratedConnectionMatrix_single_succ`).
 
 Finally, let `S` be an `A`-algebra with a basis `b`, and let `D'` be a derivation of `S` extending
 `D`, in the sense that `D' (algebraMap A S a) = algebraMap A S (D a)`. Then `D'` acts on
@@ -185,6 +187,25 @@ theorem iteratedConnectionMatrix_succ (Γ : Matrix n n A) (k : ℕ) :
 @[simp]
 theorem iteratedConnectionMatrix_one (Γ : Matrix n n A) : D.iteratedConnectionMatrix Γ 1 = Γ := by
   simp [iteratedConnectionMatrix_succ]
+
+/-- Without connection matrix, the iterates of `D` kill the standard basis vectors. -/
+@[simp]
+theorem iteratedConnectionMatrix_zero_succ (k : ℕ) :
+    D.iteratedConnectionMatrix (0 : Matrix n n A) (k + 1) = 0 := by
+  induction k with
+  | zero => simp
+  | succ k ih => rw [iteratedConnectionMatrix_succ, ih]; simp
+
+/-- For a connection matrix with a single off-diagonal entry `a` at `(i, j)`, the iterate
+`Γ_{k + 1}` has the single entry `D^[k] a` there. For instance, for `D = d/dx` on `𝔽_p[x]` and
+`a = x ^ (p - 1)`, Wilson's theorem `(p - 1)! = -1` gives `Γ_p = Matrix.single i j (-1)`. -/
+theorem iteratedConnectionMatrix_single_succ {i j : n} (hij : i ≠ j) (a : A) (k : ℕ) :
+    D.iteratedConnectionMatrix (Matrix.single i j a) (k + 1) = Matrix.single i j (D^[k] a) := by
+  induction k with
+  | zero => simp
+  | succ k ih =>
+    rw [iteratedConnectionMatrix_succ, ih]
+    simp [hij.symm, Function.iterate_succ_apply']
 
 /-- If `f` acts on column vectors as the connection operator `D + Γ`, then the `k`-th iterate of
 `f` sends the `j`-th standard basis vector to the `j`-th column of
@@ -370,10 +391,10 @@ theorem basis_repr_apply {ι : Type*} [Fintype ι] (b : Module.Basis ι A S) (x 
     rw [Algebra.smul_def, leibniz, hD, smul_eq_mul, smul_eq_mul, mul_comm y, ← Algebra.smul_def,
       ← Algebra.smul_def]
   conv_lhs => rw [← b.sum_repr x]
-  rw [map_sum, map_sum, Finset.sum_apply']
-  simp only [hsmul, map_add, LinearEquiv.map_smul, Module.Basis.repr_self, Finsupp.add_apply,
-    Finsupp.smul_apply, smul_eq_mul, Finsupp.single_apply, mul_ite, mul_one, mul_zero,
-    Finset.sum_add_distrib, Finset.sum_ite_eq', Finset.mem_univ, ite_true]
+  rw [map_sum, map_sum, sum_apply]
+  simp only [hsmul, map_add, LinearEquiv.map_smul, Module.Basis.repr_self, add_apply,
+    smul_apply, smul_eq_mul, Finsupp.single_apply, mul_ite, mul_one, mul_zero,
+    Finset.sum_add_distrib, Finset.sum_ite_eq, Finset.mem_univ, ite_true]
   rw [add_comm]
 
 /-- In a basis `b`, the entrywise derivative of the matrix of multiplication by `s` is the matrix
@@ -386,7 +407,7 @@ theorem map_leftMulMatrix {ι : Type*} [Fintype ι] [DecidableEq ι]
         (Matrix.of fun p q => b.repr (D' (b q)) p) * Algebra.leftMulMatrix b s) := by
   ext p q
   have h := basis_repr_apply D D' hD b (s * b q) p
-  rw [leibniz, smul_eq_mul, smul_eq_mul, mul_comm (b q), map_add, Finsupp.add_apply,
+  rw [leibniz, smul_eq_mul, smul_eq_mul, mul_comm (b q), map_add, add_apply,
     ← Algebra.leftMulMatrix_mulVec_repr] at h
   simp only [← Algebra.leftMulMatrix_eq_repr_mul, Matrix.mulVec, dotProduct] at h
   simp only [Matrix.map_apply, Matrix.add_apply, Matrix.sub_apply, Matrix.mul_apply,

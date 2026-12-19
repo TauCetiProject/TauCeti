@@ -184,8 +184,8 @@ private theorem coeff_sum_single_weightCharacter (S : Finset ℕ) (i : ℕ) :
     (∑ j ∈ S, MonoidAlgebra.single
         (SplitTorus.weightCharacter fun _ : ULift.{u} (Fin 1) ↦ (d : ℤ) - 2 * j) (1 : ℤ)).coeff
       (SplitTorus.weightCharacter fun _ ↦ (d : ℤ) - 2 * i) = if i ∈ S then 1 else 0 := by
-  have h (j : ℕ) : SplitTorus.weightCharacter (fun _ : ULift.{u} (Fin 1) ↦ (d : ℤ) - 2 * j) =
-      SplitTorus.weightCharacter (fun _ ↦ (d : ℤ) - 2 * i) ↔ j = i := by
+  have h (j : ℕ) : SplitTorus.weightCharacter (fun _ : ULift.{u} (Fin 1) ↦ (d : ℤ) - 2 * i) =
+      SplitTorus.weightCharacter (fun _ ↦ (d : ℤ) - 2 * j) ↔ i = j := by
     rw [SplitTorus.weightCharacter_injective.eq_iff]
     refine ⟨fun h ↦ ?_, fun h ↦ h ▸ rfl⟩
     have := congrFun h ⟨0⟩

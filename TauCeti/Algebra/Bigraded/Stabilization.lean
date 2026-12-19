@@ -113,7 +113,7 @@ theorem coeff_mul_W (P : Series) (g : ℤ × ℤ) :
     (P * W).coeff g = P.coeff g + P.coeff (g + (1, 1)) := by
   have h : (P * single ((-1 : ℤ), (-1 : ℤ)) 1).coeff g = P.coeff (g + (1, 1)) := by
     simp
-  rw [W, mul_add, mul_one, AddMonoidAlgebra.coeff_add, Finsupp.add_apply, h]
+  rw [W, mul_add, mul_one, AddMonoidAlgebra.coeff_add, add_apply, h]
 
 /-- The bigraded dimensions of a `k`-fold stabilization. The summand of `P ⊗ W^{⊗k}` in bidegree
 `(m, a)` collects the summands of `P` in the bidegrees `(m + i, a + i)` on the diagonal above it,

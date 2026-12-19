@@ -36,7 +36,7 @@ theorem prod_factorial_add_single {σ R : Type*} [CommSemiring R]
           ((d + Finsupp.single i 1).erase i).prod weight :=
       (Finsupp.mul_prod_erase' _ i _ hzero).symm
     _ = ((d i : R) + 1) * (weight i (d i) * (d.erase i).prod weight) := by
-      simp [weight, Finsupp.add_apply, Finsupp.erase_add, Nat.factorial_succ, mul_assoc]
+      simp [weight, add_apply, Finsupp.erase_add, Nat.factorial_succ, mul_assoc]
     _ = ((d i : R) + 1) * d.prod weight := by
       rw [Finsupp.mul_prod_erase' d i weight hzero]
 

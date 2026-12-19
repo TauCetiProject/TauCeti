@@ -271,7 +271,7 @@ theorem coordinateRoot_reflectionPerm_self (γ : Fin t.numRoots) :
       -⟨_, D.root_mem_weightLattice γ⟩ :=
     Subtype.ext (by simp only [RootPairing.root_reflectionPerm,
       RootPairing.reflection_apply_self, Submodule.coe_neg])
-  simpa only [coordinateRoot_def, map_neg, Finsupp.coe_neg] using congrArg
+  simpa only [coordinateRoot_def, map_neg, FunLike.coe_neg] using congrArg
     (fun μ : D.weightLattice => (D.weightLatticeBasis.repr μ : Fin t.rank → ℤ)) hneg
 
 /-- **The coordinate roots are the coordinates of the roots**: recombining the chosen basis of the

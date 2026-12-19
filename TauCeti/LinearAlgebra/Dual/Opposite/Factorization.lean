@@ -35,8 +35,9 @@ theorem range_lcomp_le_range_lcomp_iff
   refine ⟨fun h ↦ ?_, ?_⟩
   · obtain ⟨n, t, ht⟩ := Module.Finite.exists_fin (R := R) (M := T)
     obtain ⟨s, hs⟩ := Module.projective_def'.mp (inferInstance : Module.Projective R P)
-    have lift (y : P) : ∃ ψ : Module.Dual R Q, ψ ∘ₗ g = (Finsupp.lapply y ∘ₗ s) ∘ₗ f :=
-      h ⟨Finsupp.lapply y ∘ₗ s, lcomp_apply' ..⟩
+    have lift (y : P) :
+        ∃ ψ : Module.Dual R Q, ψ ∘ₗ g = (FunLike.evalLinearMap R (P →₀ R) y ∘ₗ s) ∘ₗ f :=
+      h ⟨FunLike.evalLinearMap R (P →₀ R) y ∘ₗ s, lcomp_apply' ..⟩
     choose ψ hψ using lift
     let S := Finset.univ.biUnion fun k ↦ (s (f (t k))).support
     have reconstruct (x : P) (hx : (s x).support ⊆ S) : ∑ y ∈ S, s x y • y = x := by

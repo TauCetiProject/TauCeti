@@ -133,7 +133,7 @@ private theorem IsFinitaryOn.symm {g : (ℕ →₀ A) ≃ₗ[Aᵐᵒᵖ] (ℕ �
     · exact (mem_supported' _ _).1 hy₂ i fun hi' ↦ hi' hi
     · have hgy₁ : g y₁ i = 0 := (mem_supported' _ _).1 (hg.map_mem_supported hy₁) i hi
       have := congr($hgy i)
-      rwa [Finsupp.add_apply, hgy₁, zero_add,
+      rwa [add_apply, hgy₁, zero_add,
         single_eq_of_ne fun (hik : i = k) ↦ hi (hik ▸ hk)] at this
   subst hy₂0
   simpa [← hy] using hy₁
@@ -189,7 +189,7 @@ private theorem coordMatrix_mul (f : (ℕ →₀ A) →ₗ[Aᵐᵒᵖ] (ℕ →�
 private theorem coordMatrix_id (n : ℕ) :
     coordMatrix (LinearMap.id : Module.End Aᵐᵒᵖ (ℕ →₀ A)) n = 1 := by
   ext i j
-  simp [coordMatrix, Matrix.one_apply, Finsupp.single_apply, Fin.ext_iff, eq_comm]
+  simp [coordMatrix, Matrix.one_apply, Finsupp.single_apply, Fin.ext_iff]
 
 end Coordinates
 
@@ -238,7 +238,7 @@ private theorem cornerEnd_apply_apply (n : ℕ) (M : Matrix (Fin n) (Fin n) A) (
     (i : ℕ) :
     cornerEnd n M v i = if h : i < n then ∑ j : Fin n, M ⟨i, h⟩ j * v j else v i := by
   simp only [cornerEnd, MonoidHom.coe_mk, OneHom.coe_mk, LinearMap.add_apply, one_apply_eq_self,
-    LinearMap.comp_apply, mulVecBilin_apply, Finsupp.add_apply, coordinateInclusion_apply]
+    LinearMap.comp_apply, mulVecBilin_apply, add_apply, coordinateInclusion_apply]
   split_ifs with h
   · rw [sub_mulVec, one_mulVec, Pi.sub_apply, coordinateRestriction_apply]
     simp only [mulVec, dotProduct, coordinateRestriction_apply]
@@ -358,7 +358,7 @@ private theorem exists_toFreeModuleAut_of_eq {g : (ℕ →₀ A) ≃ₗ[Aᵐᵒ�
   · have hgk := hg.map_mem_supported (single_mem_supported Aᵐᵒᵖ a (hmem hk))
     rw [← coordinateInclusion_coordinateRestriction hgk, coordinateInclusion_eq_sum]
     refine Finset.sum_congr rfl fun i _ ↦ ?_
-    rw [coordinateRestriction_apply, map_single_eq_op_smul, Finsupp.smul_apply, op_smul_eq_mul,
+    rw [coordinateRestriction_apply, map_single_eq_op_smul, smul_apply, op_smul_eq_mul,
       coordMatrix, Matrix.of_apply]
   · rw [map_single_eq_op_smul, hg.1 k (by simpa using hk), op_smul_single_one]
 

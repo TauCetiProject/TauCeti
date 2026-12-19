@@ -363,6 +363,13 @@ theorem lookup_union_of_notMem (h : i ∉ p.keys) : (p.union q).lookup i = q.loo
   rw [lookup, toFinmap_union]
   exact Finmap.lookup_union_right h
 
+/-- At a coordinate the right condition leaves undecided, the union takes the left value. -/
+@[simp, grind =]
+theorem lookup_union_of_notMem_right (h : i ∉ q.keys) : (p.union q).lookup i = p.lookup i := by
+  rw [keys, Finmap.mem_keys] at h
+  rw [lookup, toFinmap_union]
+  exact Finmap.lookup_union_left_of_not_in h
+
 /-- The union strengthens its left argument. -/
 theorem union_le_left (p q : FinitePartialFunction β) : p.union q ≤ p :=
   le_def.2 fun _ _ h => lookup_union_eq_some_iff.2 (Or.inl h)
@@ -490,6 +497,13 @@ theorem lookup_map_apply [DecidableEq ι] [DecidableEq ι'] (p : FinitePartialFu
   obtain ⟨hj, hc⟩ := Sigma.mk.inj he
   obtain rfl := f.injective hj
   exact ⟨b, hb, eq_of_heq hc⟩
+
+/-- Transport leaves undecided every coordinate outside the range of the map of coordinates. -/
+@[simp]
+theorem lookup_map_eq_none_of_notMem_range [DecidableEq ι'] (p : FinitePartialFunction β) {j : ι'}
+    (hj : j ∉ Set.range f) : (p.map f g).lookup j = none := by
+  rw [lookup_eq_none_iff, keys_map]
+  exact fun h => hj (Finset.coe_map_subset_range f p.keys h)
 
 /-- Transport is monotone: it maps strengthenings to strengthenings. -/
 theorem map_mono : Monotone (map f g) := fun _ _ h =>

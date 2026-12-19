@@ -10,6 +10,8 @@ public import TauCeti.Algebra.FreeAlgebra.BraidedCoproduct
 public import TauCeti.QuantumGroups.HalfAlgebra.Basic
 
 import Mathlib.LinearAlgebra.TensorProduct.RightExactness
+import TauCeti.Algebra.FreeAlgebra.Grading
+import TauCeti.Algebra.Group.FreeCommMonoidCharacter
 import TauCeti.Algebra.Star.Free
 import TauCeti.Algebra.Coalgebra.Contraction
 import TauCeti.LinearAlgebra.BilinearForm.TensorProduct
@@ -288,5 +290,73 @@ theorem freeBraidedComul_mem_halfRadical_tensor_sup {x : FreeAlgebra K I} (hx : 
   exact map_halfMk_freeBraidedComul_eq_zero 𝒯 hι χ hχ hx
 
 end Radical
+
+section Families
+
+variable {K B : Type*} [CommRing K] [DecidableEq I] [Semiring B] [Algebra K B]
+
+omit [DecidableEq G] in
+/-- **The sum of two braided commuting families.** If `a` and `b` satisfy the relations of
+Lusztig's radical for the bicharacter `ψ`, symmetric on generator degrees, the half algebra
+is projective over the base ring, and `bⱼ aᵢ = ψ(αⱼ, αᵢ) aᵢ bⱼ`, then the family `aᵢ + bᵢ`
+satisfies the relations of Lusztig's radical, as the radical is a coideal for the braided
+coproduct. -/
+theorem _root_.AddChar.lift_add_eq_zero_of_mem_halfRadical (ψ : AddChar G (AddChar G K))
+    (hψ : ∀ i j, ψ (deg i) (deg j) = ψ (deg j) (deg i))
+    [Module.Projective K (Half (fun i j => ψ (deg i) (deg j)) hψ)] {a b : I → B}
+    (hab : ∀ i j, b j * a i = ψ (deg j) (deg i) • (a i * b j))
+    (ha : ∀ x ∈ halfRadical (fun i j => ψ (deg i) (deg j)), FreeAlgebra.lift K a x = 0)
+    (hb : ∀ x ∈ halfRadical (fun i j => ψ (deg i) (deg j)), FreeAlgebra.lift K b x = 0)
+    {x : FreeAlgebra K I} (hx : x ∈ halfRadical (fun i j => ψ (deg i) (deg j))) :
+    FreeAlgebra.lift K (a + b) x = 0 := by
+  classical
+  let 𝒰 := GradedAlgebra.wordSpan K (ι K) deg
+  have hgen : ∀ i, ι K i ∈ 𝒰 (deg i) := GradedAlgebra.mem_wordSpan_self (ι K) deg
+  let Φ := BraidedTensorProduct.lift 𝒰 𝒰 ψ (FreeAlgebra.lift K a) (FreeAlgebra.lift K b)
+    fun _ _ _ hx _ hy => FreeAlgebra.lift_mul_lift_of_mem_grade 𝒰 hgen ψ hab hx hy
+  have hΦ : FreeAlgebra.lift K (a + b) = Φ.comp (freeBraidedComul 𝒰 hgen ψ).toAlgHom :=
+    FreeAlgebra.hom_ext (funext fun i => by simp [Φ, freeBraidedComul_toAlgHom])
+  -- Both evaluations factor through the half algebra, hence so does the map on the tensor square.
+  have hfactor (z : BraidedTensorProduct K 𝒰 𝒰 ψ) : Φ z =
+      (LinearMap.mul' K B ∘ₗ TensorProduct.map (halfLift _ hψ (FreeAlgebra.lift K a) ha).toLinearMap
+        (halfLift _ hψ (FreeAlgebra.lift K b) hb).toLinearMap)
+        (TensorProduct.map (halfMk _ hψ).toLinearMap (halfMk _ hψ).toLinearMap
+          z.toTensorProduct) := by
+    induction z using BraidedTensorProduct.inductionOn with
+    | tmul x y => simp [Φ]
+    | add x y hx hy => rw [map_add, hx, hy, BraidedTensorProduct.toTensorProduct_add, map_add,
+        map_add]
+  rw [hΦ, AlgHom.comp_apply, hfactor, GradedAlgHom.coe_toAlgHom,
+    map_halfMk_freeBraidedComul_eq_zero 𝒰 hgen ψ hψ hx, map_zero]
+
+/-- The pointwise sum of two families satisfying Lusztig's radical relations satisfies the same
+relations if the families commute across one another with the given symmetric braiding and
+the half algebra is projective over the base ring. -/
+theorem lift_add_eq_zero_of_mem_halfRadical (χ : I → I → K) (hχ : ∀ i j, χ i j = χ j i)
+    [Module.Projective K (Half χ hχ)] {a b : I → B}
+    (hab : ∀ i j, b j * a i = χ j i • (a i * b j))
+    (ha : ∀ x ∈ halfRadical χ, FreeAlgebra.lift K a x = 0)
+    (hb : ∀ x ∈ halfRadical χ, FreeAlgebra.lift K b x = 0)
+    {x : FreeAlgebra K I} (hx : x ∈ halfRadical χ) :
+    FreeAlgebra.lift K (a + b) x = 0 := by
+  let row (i : I) : AddChar (I →₀ ℕ) K :=
+    AddChar.toMonoidHomEquiv.symm (freeCommMonoidCharEquiv.symm (χ i))
+  let ψ : AddChar (I →₀ ℕ) (AddChar (I →₀ ℕ) K) :=
+    AddChar.toMonoidHomEquiv.symm (freeCommMonoidCharEquiv.symm row)
+  let d (i : I) := Finsupp.single i (1 : ℕ)
+  have hψ (i j : I) : ψ (d i) (d j) = χ i j := by
+    simp only [ψ, row, d, AddChar.toMonoidHomEquiv_symm_apply,
+      ← freeCommMonoidCharEquiv_apply, MulEquiv.apply_symm_apply]
+  have h : (fun i j => ψ (d i) (d j)) = χ := funext fun i => funext (hψ i)
+  have hsymm (i j : I) : ψ (d i) (d j) = ψ (d j) (d i) := by simpa only [hψ] using hχ i j
+  have projective (c : I → I → K) (hc : ∀ i j, c i j = c j i) (hc_eq : c = χ) :
+      Module.Projective K (Half c hc) := by
+    subst c
+    infer_instance
+  have := projective _ hsymm h
+  exact ψ.lift_add_eq_zero_of_mem_halfRadical hsymm
+    (fun i j => by simpa only [hψ] using hab i j) (by rwa [h]) (by rwa [h]) (by rwa [h])
+
+end Families
 
 end TauCeti

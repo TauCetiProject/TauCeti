@@ -78,6 +78,10 @@ In the namespace `TauCeti.Manifold.ContMDiffNondegenerateMetric`:
   strong metric of class `C^(l+1)` is of class `C^l`, for `l ≤ ∞`.
 * `exists_leviCivitaConnection`: a strong metric of class `C^(l+1)` on a manifold modelled on a
   Banach space has a torsion-free compatible connection of class `C^l`.
+* `exists_holderOnWith_christoffelSecondKindWithin_chartMetric` and
+  `locallyLipschitzOn_christoffelSecondKindWithin_chartMetric`: in a chart, the Christoffel symbols
+  of a strong metric of class `C^{1,α}` are `α`-Hölder, and those of a strong metric of class
+  `C^{1,1}` are locally Lipschitz.
 * `chartLeviCivitaConnection_apply_eq_leviCivitaConnection`: on a finite-dimensional model it
   agrees with the Levi-Civita connection constructed from the Koszul formula.
 
@@ -93,7 +97,7 @@ In the namespace `TauCeti.Manifold.ContMDiffNondegenerateMetric`:
 public section
 
 open Bundle Filter Set VectorField
-open scoped ContDiff Manifold Topology
+open scoped ContDiff Manifold NNReal Topology
 
 noncomputable section
 
@@ -476,6 +480,57 @@ theorem exists_leviCivitaConnection [CompleteSpace E] {l : ℕ∞ω} (hl : l ≤
   ⟨g.chartLeviCivitaConnection, contMDiffCovariantDerivative_chartLeviCivitaConnection hl hlk hg,
     isMetricCompatible_chartLeviCivitaConnection (le_add_self.trans hlk) hg,
     g.isTorsionFree_chartLeviCivitaConnection⟩
+
+/-! ### Hölder and Lipschitz Christoffel symbols in a chart -/
+
+section Holder
+
+-- Use the canonical bilinear-space instances cached for jet regularity: synthesizing the metric on
+-- the operator space where the derivative of the chart metric lives fails otherwise.
+attribute [local instance] christoffelBilinearNormedAddCommGroup christoffelBilinearNormedSpace
+
+/-- **The Christoffel symbols of a strong `C^{1,α}` metric in a chart are `α`-Hölder.** Let `g` be
+a strong metric of class `C^k`, `k ≥ 1`, on a manifold modelled on a Banach space, and let `z` lie
+in the target of the extended chart at `a`. If the derivative within `range I` of the chart metric
+at `a` is `α`-Hölder on a neighbourhood of `z` within `range I`, for `0 < α ≤ 1`, then so are the
+Christoffel symbols within `range I` of the chart metric. These are the coefficients of the
+Levi-Civita connection of `g` in the chart at `a`
+(`continuousLinearMapAt_chartLeviCivitaConnection`). -/
+theorem exists_holderOnWith_christoffelSecondKindWithin_chartMetric [CompleteSpace E]
+    (hk : 1 ≤ k) (hg : g.IsStrong) {z : E} (hz : z ∈ (extChartAt I a).target) {t : Set E}
+    {C α : ℝ≥0} (hα₀ : 0 < α) (hα₁ : α ≤ 1) (ht : t ∈ 𝓝[range I] z)
+    (hDg : HolderOnWith C α (fderivWithin ℝ (g.chartMetric a) (range I)) t) :
+    ∃ C' : ℝ≥0, ∃ u ∈ 𝓝[range I] z,
+      HolderOnWith C' α (christoffelSecondKindWithin (g.chartMetric a) (range I)) u := by
+  have hG : ContDiffWithinAt ℝ 1 (g.chartMetric a) (range I) z := by
+    simpa only [(extChartAt I a).right_inv hz] using
+      g.contDiffWithinAt_chartMetric (n := 1) hk ((extChartAt I a).map_target hz)
+  exact exists_holderOnWith_christoffelSecondKindWithin I.convex_range
+    (extChartAt_target_subset_range a hz) hG (g.isInvertible_chartMetric hz (hg.isInvertible _))
+    hα₀ hα₁ ht hDg
+
+/-- **The Christoffel symbols of a strong `C^{1,1}` metric in a chart are locally Lipschitz.** Let
+`g` be a strong metric of class `C^k`, `k ≥ 1`, on a manifold modelled on a Banach space. If the
+derivative within `range I` of the chart metric at `a` is locally Lipschitz on the target of the
+extended chart at `a`, then so are the Christoffel symbols within `range I` of the chart metric,
+the coefficients of the Levi-Civita connection of `g` in the chart at `a`
+(`continuousLinearMapAt_chartLeviCivitaConnection`). -/
+theorem locallyLipschitzOn_christoffelSecondKindWithin_chartMetric [CompleteSpace E]
+    (hk : 1 ≤ k) (hg : g.IsStrong)
+    (hDg : LocallyLipschitzOn (extChartAt I a).target
+      (fderivWithin ℝ (g.chartMetric a) (range I))) :
+    LocallyLipschitzOn (extChartAt I a).target
+      (christoffelSecondKindWithin (g.chartMetric a) (range I)) := fun z hz ↦ by
+  -- Near a point of the chart target, neighbourhoods within the target and within `range I`
+  -- agree.
+  have hT := nhdsWithin_le_of_mem (extChartAt_target_mem_nhdsWithin_of_mem hz)
+  have hT' := nhdsWithin_mono z (extChartAt_target_subset_range (I := I) a)
+  obtain ⟨C, t, ht, hC⟩ := hDg hz
+  obtain ⟨K, u, hu, hK⟩ := exists_holderOnWith_christoffelSecondKindWithin_chartMetric hk hg hz
+    one_pos le_rfl (hT ht) (holderOnWith_one.2 hC)
+  exact ⟨K, u, hT' hu, holderOnWith_one.1 hK⟩
+
+end Holder
 
 end Regularity
 

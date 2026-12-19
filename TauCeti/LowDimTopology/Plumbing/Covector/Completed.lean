@@ -125,7 +125,7 @@ private theorem mem_covectorCofaces_of_apply_ne_zero {C D : P.CovectorCube}
     (h : P.covectorDifferentialOnGenerator C D ≠ 0) : C ∈ P.covectorCofaces D := by
   classical
   obtain ⟨K, E⟩ := C
-  rw [covectorDifferentialOnGenerator_mk, Finsupp.finsetSum_apply] at h
+  rw [covectorDifferentialOnGenerator_mk, sum_apply] at h
   obtain ⟨⟨v, hv⟩, -, hne⟩ := Finset.exists_ne_zero_of_sum_ne_zero h
   simp only [covectorCofaces, Finset.mem_biUnion, Finset.mem_filter, Finset.mem_univ, true_and,
     Finset.mem_insert, Finset.mem_singleton]

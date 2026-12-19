@@ -779,7 +779,7 @@ theorem injective_signedMorseBoundaryAt_one_projectiveMomentFunction_real :
   intro c hc0
   have h0 := DFunLike.congr_fun hc0 q
   have hc : c = Finsupp.single p (c p) := Finsupp.unique_single c
-  rw [hc, signedMorseBoundaryAt_single_apply, Int.cast_id, Finsupp.zero_apply] at h0
+  rw [hc, signedMorseBoundaryAt_single_apply, Int.cast_id, zero_apply] at h0
   rw [hc, mul_eq_zero.1 h0 |>.resolve_right ?_, Finsupp.single_zero]
   rcases signedMorseBoundaryCoeff_eq_two_or_eq_neg_two_projectiveMomentFunction_real hX hXσ hf 𝔬
     p.property q.property with h | h <;> simp [h]
@@ -807,7 +807,7 @@ theorem nonempty_linearEquiv_homology_one_signedMorseComplex_projectiveMomentFun
   let ψ : ({q : criticalPoints 𝓘(ℝ, Fin 2 → ℝ) (projectiveMomentFunction ℝ w) //
       manifoldMorseIndex 𝓘(ℝ, Fin 2 → ℝ) (projectiveMomentFunction ℝ w) q = 1} →₀ ℤ) →ₗ[ℤ]
       ZMod 2 :=
-    (Int.castAddHom (ZMod 2)).toIntLinearMap ∘ₗ Finsupp.lapply q
+    (Int.castAddHom (ZMod 2)).toIntLinearMap ∘ₗ FunLike.evalLinearMap ℤ (_ →₀ ℤ) q
   have hψ_apply (c) : ψ c = (c q : ZMod 2) := by simp [ψ]
   have hψ : Surjective ψ := fun a ↦ ⟨Finsupp.single q (a.cast : ℤ), by
     rw [hψ_apply, Finsupp.single_eq_same, ZMod.intCast_zmod_cast]⟩
@@ -942,11 +942,13 @@ theorem mem_range_lcomp_signedMorseBoundaryAt_one_iff_projectiveMomentFunction_r
   · -- A value `2k` at the maximum is the coboundary of `±k` times the value at the saddle.
     rintro ⟨k, hk⟩
     rcases hcoeff with h | h <;>
-      [refine ⟨k • Finsupp.lapply q, Finsupp.lhom_ext_of_forall_eq hp ?_⟩;
-        refine ⟨(-k) • Finsupp.lapply q, Finsupp.lhom_ext_of_forall_eq hp ?_⟩] <;>
+      [refine ⟨k • FunLike.evalLinearMap ℤ (_ →₀ ℤ) q,
+          Finsupp.lhom_ext_of_forall_eq hp ?_⟩;
+        refine ⟨(-k) • FunLike.evalLinearMap ℤ (_ →₀ ℤ) q,
+          Finsupp.lhom_ext_of_forall_eq hp ?_⟩] <;>
     · rw [LinearMap.lcomp_apply',
         signedMorseBoundaryAt_one_comp_projectiveMomentFunction_real hX hf 𝔬 _ p q, h, hk]
-      simp only [LinearMap.smul_apply, Finsupp.lapply_apply, Finsupp.single_eq_same]
+      simp only [LinearMap.smul_apply, FunLike.evalLinearMap_apply, Finsupp.single_eq_same]
       ring
 
 /-- **`H²(ℝℙ²; ℤ) = ℤ/2`.** For an adapted pseudo-gradient of the moment function on the real
@@ -974,9 +976,10 @@ theorem nonempty_linearEquiv_homology_two_signedMorseCochainComplex_projectiveMo
       →ₗ[ℤ] ZMod 2 :=
     (Int.castAddHom (ZMod 2)).toIntLinearMap ∘ₗ LinearMap.applyₗ (Finsupp.single p 1)
   have hψ_apply (a) : ψ a = (a (Finsupp.single p 1) : ZMod 2) := rfl
-  have hψ : Function.Surjective ψ := fun x ↦ ⟨(x.cast : ℤ) • Finsupp.lapply p, by
-    rw [hψ_apply, LinearMap.smul_apply, Finsupp.lapply_apply, Finsupp.single_eq_same, smul_eq_mul,
-      mul_one, ZMod.intCast_zmod_cast]⟩
+  have hψ : Function.Surjective ψ := fun x ↦
+    ⟨(x.cast : ℤ) • FunLike.evalLinearMap ℤ (_ →₀ ℤ) p, by
+      rw [hψ_apply, LinearMap.smul_apply, FunLike.evalLinearMap_apply, Finsupp.single_eq_same,
+        smul_eq_mul, mul_one, ZMod.intCast_zmod_cast]⟩
   have hexact : Function.Exact (LinearMap.lcomp ℤ ℤ (hX.signedMorseBoundaryAt 𝔬 hf ℤ 1)) ψ :=
     fun a ↦ by
       rw [hψ_apply, ZMod.intCast_zmod_eq_zero_iff_dvd, Nat.cast_ofNat,

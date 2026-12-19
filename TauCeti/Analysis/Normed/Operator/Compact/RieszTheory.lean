@@ -270,17 +270,18 @@ theorem _root_.IsCompactOperator.exists_range_pow_succ_eq_one_sub
   -- powers of `A = 1 - K`.
   let A : X →ₗ[𝕜] X := ((1 - K : X →L[𝕜] X) : X →ₗ[𝕜] X)
   -- `iterateRange` is monotone into the order dual, that is, `V` is antitone.
-  let V (n : ℕ) : Submodule 𝕜 X := A.iterateRange n
+  let V (n : ℕ) : Submodule 𝕜 X := (A.iterateRange n).ofDual
   have hstep (n : ℕ) (x : X) (hx : x ∈ V n) : x - K x ∈ V (n + 1) := by
     have hV : V (n + 1) = (V n).map A := LinearMap.iterateRange_succ
     have hAx : A x ∈ V (n + 1) := hV ▸ Submodule.mem_map_of_mem hx
     simpa only [A, ContinuousLinearMap.coe_coe, sub_apply, one_apply_eq_self] using hAx
   have hclosed (n : ℕ) : IsClosed (V n : Set X) := by
-    simpa only [V, A, LinearMap.iterateRange_coe] using hK.isClosed_range_pow_one_sub n
+    simpa only [V, A, LinearMap.iterateRange_coe, OrderDual.ofDual_toDual] using
+      hK.isClosed_range_pow_one_sub n
   obtain ⟨p, hp⟩ := hK.exists_succ_eq_of_descending_chain (V := V)
     (fun n ↦ A.iterateRange.monotone (Nat.le_succ n))
     (fun n ↦ (hclosed (n + 1)).preimage continuous_subtypeVal) hstep
-  exact ⟨p, by simpa only [V, A, LinearMap.iterateRange_coe] using hp⟩
+  exact ⟨p, by simpa only [V, A, LinearMap.iterateRange_coe, OrderDual.ofDual_toDual] using hp⟩
 
 /-- The cokernel of a compact perturbation of the identity is finite dimensional. -/
 theorem _root_.IsCompactOperator.finiteDimensional_quotient_range_one_sub [CompleteSpace 𝕜]

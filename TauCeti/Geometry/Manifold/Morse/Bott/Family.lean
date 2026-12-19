@@ -153,6 +153,14 @@ namespace IsMorseBottFamily
 variable (h : IsMorseBottFamily i f)
 include h
 
+/-- Each piece of a Morse–Bott family in a finite-dimensional manifold has finite-dimensional
+model space. An immersion chart at any point exhibits it as a summand of the ambient model. -/
+theorem finiteDimensional_pieceModel [FiniteDimensional ℝ E] (a : ι) :
+    FiniteDimensional ℝ (E' a) := by
+  have hi := (i a).isImmersion.isImmersionAt (h.nonempty a).some
+  have := hi.equiv.symm.toLinearEquiv.finiteDimensional
+  exact Module.Finite.of_surjective (LinearMap.fst ℝ (E' a) hi.complement) LinearMap.fst_surjective
+
 /-- Every point of a piece is a critical point. -/
 theorem range_subset_criticalPoints (a : ι) : range (i a) ⊆ criticalPoints I f := by
   rintro _ ⟨s, rfl⟩

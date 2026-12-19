@@ -17,6 +17,7 @@ import Mathlib.MeasureTheory.Measure.Haar.Unique
 import Mathlib.RingTheory.Complex
 import Mathlib.RingTheory.Norm.Transitivity
 import Mathlib.Topology.Algebra.Module.FiniteDimension
+import TauCeti.LinearAlgebra.Matrix.Block
 import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
 
 /-!
@@ -52,7 +53,14 @@ on `κ → ℂ` by `mulVec` and on `ι → κ → ℂ` by two-sided and by affin
   unitary group `Matrix.unitaryGroupOf A` of an invertible form, preserves Lebesgue measure on
   `Matrix ι κ ℂ`.
 
+* `MeasureTheory.measurePreserving_mul_add_mul`: assembling two blocks of coordinates in
+  complementary orthonormal frames preserves volume.
+
 ## Provenance
+
+The orthonormal block formula follows `New.measurePreserving_mul_add_mul` in [ShortProof],
+grh-lean (https://github.com/lsernau/grh-lean, commit 72fead1),
+`grh/src/Lib/DiscreteSeries/Haar/GramFibre.lean`. Here we use the determinant of a unitary matrix.
 
 The two-sided multiplication formula is adapted from `New.lintegral_eq_det_mul_comp_mul_mul` in
 `src/Lib/DiscreteSeries/Haar/GramCoordinates.lean` of grh-lean
@@ -224,5 +232,32 @@ theorem measurePreserving_mul_left_of_norm_det_eq_one {ι κ : Type*} [Fintype �
     lintegral_eq_enorm_det_pow_mul_enorm_det_pow_mul_lintegral_comp_matrix_mul_mul
       (norm_ne_zero_iff.1 (hP ▸ one_ne_zero)) (Q := (1 : Matrix κ κ ℂ)) (by simp) g]
   simp [← ofReal_norm, hP]
+
+/-- If the columns of `D` and `R` form an orthonormal basis together, assembling the two blocks
+of coordinates in this basis preserves Lebesgue measure. -/
+theorem measurePreserving_mul_add_mul {ι a b n : Type*} [Fintype ι] [Fintype a] [Fintype b]
+    [Fintype n] [DecidableEq a] [DecidableEq b] {D : Matrix ι a ℂ} {R : Matrix ι b ℂ}
+    (hD : Dᴴ * D = 1) (hR : Rᴴ * R = 1) (hDR : Dᴴ * R = 0)
+    (hc : card a + card b = card ι) :
+    MeasurePreserving (fun p : Matrix a n ℂ × Matrix b n ℂ ↦ D * p.1 + R * p.2) := by
+  let e : a ⊕ b ≃ ι := Fintype.equivOfCardEq (by rw [card_sum, hc])
+  let U := (fromCols D R).submatrix e id
+  have hU : U ∈ Matrix.unitaryGroup (a ⊕ b) ℂ := by
+    rw [mem_unitaryGroup_iff', star_eq_conjTranspose]
+    unfold U
+    rw [conjTranspose_submatrix, submatrix_mul_equiv, submatrix_id_id]
+    classical
+    -- The identity form gives the ordinary Gram matrix of the concatenated columns.
+    simpa only [Matrix.mul_one, hD, hR, hDR, conjTranspose_zero, fromBlocks_one] using
+      Matrix.isHermitian_one.conjTranspose_fromCols_mul_mul_fromCols D R
+  have hmul := measurePreserving_mul_left_of_norm_det_eq_one (κ := n)
+    (CStarRing.norm_of_mem_unitary (det_of_mem_unitary hU))
+  convert (volume_preserving_submatrix e.symm (Equiv.refl n)).comp
+    (hmul.comp volume_preserving_fromRows) using 1
+  funext p
+  simp only [Function.comp_apply, Equiv.coe_refl]
+  rw [submatrix_mul U _ e.symm id id Function.bijective_id]
+  simp only [U, submatrix_submatrix, Equiv.self_comp_symm, Function.id_comp, submatrix_id_id,
+    fromCols_mul_fromRows]
 
 end MeasureTheory

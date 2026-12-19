@@ -334,7 +334,7 @@ theorem IsModular.ranks_isJordanSplitting [Nontrivial R] [Module.Finite R M] {π
   rw [IsJordanSplitting.ranks_apply]
   by_cases hj : j = i
   · rw [ite_eq_left hj, finrank_top, hj, Finsupp.single_eq_same]
-  · rw [ite_eq_right hj, finrank_bot, Finsupp.single_apply, ite_eq_right (Ne.symm hj)]
+  · rw [ite_eq_right hj, finrank_bot, Finsupp.single_apply, ite_eq_right hj]
 
 /-- **Reversing a Jordan splitting.** Let `N` be an internal direct sum decomposition of `M` with
 `N i = ⊥` for `i > m`, and let `D` be a form for which the `N i` are orthogonal and `N (m - k)` is
@@ -571,6 +571,27 @@ theorem IsJordanSplitting.finrank_biSup_Iic [IsLocalRing R] [Module.Flat R M] [M
   rw [iSup_subtype', Finset.sum_subtype (Finset.Iic j) (p := (· ∈ Set.Iic j)) (by simp)]
   exact TauCeti.finrank_iSup_eq_sum_finrank_of_iSupIndep (V := fun i : Set.Iic j ↦ N i)
     (h.isInternal.submodule_iSupIndep.comp Subtype.val_injective)
+
+/-- **A modular form has only one Jordan splitting.** Over a local domain, every Jordan splitting
+of a `π ^ i`-modular form on a finite flat module, with respect to a nonzero non-unit `π`, is the
+single constituent `LinearMap.BilinForm.IsModular.isJordanSplitting`: its constituent of index `i`
+is the whole module and the others are zero. -/
+theorem IsModular.eq_ite_of_isJordanSplitting [IsDomain R] [IsLocalRing R] [Module.Flat R M]
+    [Module.Finite R M] {i : ℕ} (hmod : B.IsModular (π ^ i)) (h : B.IsJordanSplitting π N)
+    (hπ : π ≠ 0) (hπ' : ¬IsUnit π) : N = fun j ↦ if j = i then ⊤ else ⊥ := by
+  have hbot (j : ℕ) (hj : j ≠ i) : N j = ⊥ := by
+    have := h.free j; have := h.finite j
+    have : Subsingleton (N j) := (Module.finrank_eq_zero_iff_of_free R (N j)).mp <| by
+      rw [h.finrank_eq hmod.isJordanSplitting hπ hπ' j, ite_eq_right hj, finrank_bot]
+    exact Submodule.eq_bot_of_subsingleton
+  funext j
+  split_ifs with hj
+  · subst hj
+    refine eq_top_iff.mpr (h.isInternal.submodule_iSup_eq_top ▸ iSup_le fun k ↦ ?_)
+    rcases eq_or_ne k j with rfl | hk
+    · exact le_rfl
+    · exact (hbot k hk).symm ▸ bot_le
+  · exact hbot j hj
 
 /-- The constituent `N k` of a Jordan splitting is orthogonal, on both sides, to the constituents of
 index in any set `s` not containing `k`. -/
@@ -841,10 +862,9 @@ theorem IsJordanSplitting.equivalent_restrict_of_forall_unimodular [IsDomain R] 
 are complementary. -/
 theorem IsJordanSplitting.isCompl_biSup_Iic_biSup_Ici (h : B.IsJordanSplitting π N)
     (j : ℕ) : IsCompl (⨆ i ∈ Set.Iic j, N i) (⨆ i ∈ Set.Ici (j + 1), N i) := by
-  refine ⟨h.isInternal.submodule_iSupIndep.disjoint_biSup_biSup
-    (Set.disjoint_left.mpr fun i hi hi' ↦ by simp_all; omega), codisjoint_iff.mpr ?_⟩
-  rw [← iSup_union, show Set.Iic j ∪ Set.Ici (j + 1) = Set.univ by ext; simp; omega]
-  simpa using h.isInternal.submodule_iSup_eq_top
+  rw [show Set.Ici (j + 1) = (Set.Iic j)ᶜ by ext; simp]
+  exact h.isInternal.submodule_iSupIndep.isCompl_biSup_biSup_compl
+    h.isInternal.submodule_iSup_eq_top _
 
 /-- Projecting to the constituents of index at most `j`, along those of index above `j`, changes
 the form by its values on the components above `j`. -/

@@ -85,8 +85,8 @@ theorem abs_coeff_quadratic_le {c : ℝ} (hc : |c| ≤ 2) (α : Fin 2 →₀ ℕ
   classical
   have hm : (1 : ℝ) ≤ Nat.multinomial Finset.univ α := mod_cast Nat.multinomial_pos _ _
   rw [one_mul, quadratic_eq_monomial_add]
-  simp only [AddMonoidAlgebra.coeff_add, Finsupp.add_apply, coeff_monomial]
-  by_cases h1 : single 0 1 + single 1 1 = α
+  simp only [AddMonoidAlgebra.coeff_add, _root_.add_apply, coeff_monomial]
+  by_cases h1 : α = single 0 1 + single 1 1
   · subst h1
     simp [Finsupp.ext_iff, Fin.forall_fin_two, Nat.multinomial, Fin.sum_univ_two,
       Fin.prod_univ_two, hc]
@@ -147,8 +147,8 @@ theorem coeff_sum_X_pow_mul_quadratic_mul_factorial (c : ℝ) {N a b : ℕ} (h :
   simp only [pow_zero, mul_one, one_mul, pow_one, Nat.descFactorial_zero, Nat.cast_one,
     Nat.descFactorial_one, Nat.cast_descFactorial_two] at h₁ h₂ h₃
   rw [quadratic, mul_add, mul_sub, mul_left_comm _ (C c)]
-  simp only [AddMonoidAlgebra.coeff_add, AddMonoidAlgebra.coeff_sub, Finsupp.add_apply,
-    Finsupp.sub_apply, coeff_C_mul]
+  simp only [AddMonoidAlgebra.coeff_add, AddMonoidAlgebra.coeff_sub, _root_.add_apply,
+    _root_.sub_apply, coeff_C_mul]
   rw [add_mul, sub_mul, mul_assoc, h₁, h₂, h₃]
   ring
 

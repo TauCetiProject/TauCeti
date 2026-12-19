@@ -21,6 +21,9 @@ multiplication is bilinear over `K`. The formulas for multiplication by `a ⊗�
 
 ## Main results
 
+* `Algebra.TensorProduct.isSMulRegular_one_tmul_iff_lTensor_mulLeft_injective`: regularity of
+  `1 ⊗ g` is injectivity of tensored multiplication by `g`.
+
 * `Algebra.TensorProduct.tmul_one_mul_eq_smul`: multiplying on the left by `a ⊗ₜ 1` is the left
   `A`-module action on `A ⊗[K] B`.
 * `Algebra.TensorProduct.basis_repr_mul_tmul_one`: multiplying on the right by `a ⊗ₜ 1` multiplies
@@ -38,6 +41,17 @@ public section
 open scoped TensorProduct
 
 namespace Algebra.TensorProduct
+
+/-- Multiplication by `1 ⊗ g` is injective exactly when the tensor of multiplication by `g`
+with the identity on the coefficient algebra is injective. -/
+theorem isSMulRegular_one_tmul_iff_lTensor_mulLeft_injective
+    {R B : Type*} [CommRing R] [CommRing B] [Algebra R B]
+    (S : Type*) [Semiring S] [Algebra R S] (g : B) :
+    IsSMulRegular (S ⊗[R] B) ((1 : S) ⊗ₜ[R] g) ↔
+      Function.Injective (LinearMap.lTensor S (LinearMap.mulLeft R g)) := by
+  simp only [IsSMulRegular, smul_eq_mul, ← LinearMap.mulLeft_apply (R := R),
+    LinearMap.mulLeft_tmul, LinearMap.mulLeft_one, ← LinearMap.lTensor_def]
+
 
 variable {K A B ι : Type*} [CommSemiring K]
 

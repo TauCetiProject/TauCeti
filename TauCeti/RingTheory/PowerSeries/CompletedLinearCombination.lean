@@ -205,7 +205,7 @@ theorem completedLinearCombination_comp_self
     intro B
     have hB := congr_arg (fun x : σ →₀ R[X] => x D) (LinearMap.congr_fun h (Finsupp.single B 1))
     simp only [LinearMap.comp_apply, Finsupp.linearCombination_single, one_smul,
-      LinearMap.zero_apply, Finsupp.zero_apply] at hB
+      LinearMap.zero_apply, _root_.zero_apply] at hB
     rw [Finsupp.linearCombination_apply_eq_sum_of_forall_ne_zero _ D hs] at hB
     simpa only [smul_eq_mul] using hB
   rw [LinearMap.comp_apply, completedLinearCombination_apply_eq_sum hg _ D hs,

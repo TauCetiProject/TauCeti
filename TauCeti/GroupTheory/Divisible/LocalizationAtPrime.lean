@@ -68,7 +68,7 @@ theorem nonempty_ratModule_of_bijective_smul_prime (hp : p.Prime)
     (hM : Bijective fun x : M ↦ (p : R) • x) :
     Nonempty (Module ℚ M) := by
   have h := fun {n : ℕ} (hn : n ≠ 0) ↦ bijective_nsmul_of_bijective_smul_prime hp hR hM hn
-  let : DivisibleBy M ℕ := divisibleByOfSMulRightSurj M ℕ fun hn ↦ (h hn).surjective
+  have : IsDivisibleBy M ℕ := (isDivisibleBy_iff_smul_surjective M ℕ).mpr fun hn ↦ (h hn).surjective
   have : HasUniqueDiv M := hasUniqueDiv_iff_isSMulRegular.mpr fun _ hn ↦ (h hn).injective
   exact nonempty_ratModule M
 

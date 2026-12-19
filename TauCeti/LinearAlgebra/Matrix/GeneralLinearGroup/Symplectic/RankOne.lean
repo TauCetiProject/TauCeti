@@ -7,7 +7,10 @@ module
 
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Symplectic.Basic
 
+import TauCeti.LinearAlgebra.Matrix.Determinant.Reindex
 import TauCeti.LinearAlgebra.Matrix.SymplecticMultiplier
+import TauCeti.LinearAlgebra.Matrix.Trace.Basic
+import TauCeti.LinearAlgebra.Matrix.Trace.FinTwo
 
 /-!
 # The rank-one symplectic group `Sp(2, R) = SL(2, R)`
@@ -30,6 +33,8 @@ inside `GL(2, R)`.
 * `TauCeti.GLSymplecticFin.one_eq_ker_det`: `Sp(2, R)` is the kernel of the determinant.
 * `TauCeti.GLSymplecticFin.mulEquivSpecialLinearGroup`: the multiplicative equivalence with
   `SL(2, R)`, via `Matrix.SpecialLinearGroup.toGLKerEquiv`.
+* `TauCeti.GLSymplectic.det_one_sub_eq_two_sub_trace`: a symplectic `2 × 2` matrix `A`, indexed by
+  `ι ⊕ ι` for a one-element type `ι`, satisfies `det (1 - A) = 2 - trace A`.
 -/
 
 public section
@@ -143,5 +148,18 @@ theorem _root_.Matrix.SpecialLinearGroup.coe_GLSymplecticFin_mulEquivSpecialLine
     SpecialLinearGroup.toGLKerEquiv_apply_coe]
 
 end GLSymplecticFin
+
+variable {R} in
+/-- For a symplectic `2 × 2` matrix `A`, read in the coordinates `ι ⊕ ι` for a one-element type
+`ι`, `det (1 - A) = 2 - trace A`. -/
+theorem GLSymplectic.det_one_sub_eq_two_sub_trace {ι : Type*} [Fintype ι] [DecidableEq ι]
+    [Unique ι] (A : GLSymplectic ι R) :
+    (1 - ((A : GL (ι ⊕ ι) R) : Matrix (ι ⊕ ι) (ι ⊕ ι) R)).det =
+      2 - ((A : GL (ι ⊕ ι) R) : Matrix (ι ⊕ ι) (ι ⊕ ι) R).trace := by
+  let e : ι ⊕ ι ≃ Fin 2 :=
+    ((Equiv.ofUnique ι (Fin 1)).sumCongr (Equiv.ofUnique ι (Fin 1))).trans finSumFinEquiv
+  rw [← det_one_sub_reindex e, det_one_sub_eq_two_sub_trace_of_det_eq_one
+    (by rw [det_reindex_self, SymplecticGroup.det_eq_one
+      (GLSymplectic.mem_iff_mem_symplecticGroup.1 A.property)]), trace_reindex_self]
 
 end TauCeti

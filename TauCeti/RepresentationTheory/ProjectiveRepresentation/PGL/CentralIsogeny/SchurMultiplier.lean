@@ -49,7 +49,7 @@ section Obstruction
 
 variable (ι : Type*) [Fintype ι] {R : Type} [CommRing R] (D : Subgroup Rˣ) (G : Type) [Group G]
 
-variable {ι D G} [DecidableEq ι] [Nonempty ι] [RootableBy Rˣ ℕ]
+variable {ι D G} [DecidableEq ι] [Nonempty ι] [IsRootableBy Rˣ ℕ]
 
 /-- **The image of `o_D(q)` in the Schur multiplier.** For a projective representation `ρ` on a
 module with basis `b` whose image in `PGL_ι(R)` is `q`, the inclusion `μ_D → Rˣ` carries the

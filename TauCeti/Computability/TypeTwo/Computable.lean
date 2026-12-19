@@ -94,10 +94,8 @@ theorem exists_forall_computesIn_id : ∃ e : Code, ∀ p, ComputesIn p e fun x 
   obtain ⟨c, hc⟩ := Code.exists_code_of_computable (g := fun n => 2 * n + 1)
     (Primrec.nat_add.comp (Primrec.nat_mul.comp (Primrec.const 2) Primrec.id)
       (Primrec.const 1)).to_comp
-  refine ⟨Code.comp Code.oracle c, fun p => computesIn_iff.2 fun x n => ?_⟩
-  rw [Code.eval_comp, hc]
-  -- `>>=` on `Part` is `Part.bind`
-  exact (Part.bind_some _ _).trans (by rw [Code.eval_oracle, PFun.coe_val, join_two_mul_add_one])
+  exact ⟨Code.comp Code.oracle c, fun p => computesIn_iff.2 fun x n => by
+    rw [Code.eval_comp_oracle (hc _ n), PFun.coe_val, join_two_mul_add_one]⟩
 
 /-- **Relativization.** A Type-2 computable map is computable relative to every advice stream. -/
 theorem Type2Computable.type2ComputableIn {F : (ℕ → ℕ) → ℕ → ℕ} (hF : Type2Computable F)

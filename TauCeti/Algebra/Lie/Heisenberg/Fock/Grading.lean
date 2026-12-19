@@ -386,7 +386,7 @@ theorem annihilation_mem_signedWeightPiece
       convert MvPolynomial.isWeightedHomogeneous_C
         (w := fun i : Σ _ : ℕ, ι ↦ (i.1 : ℤ) + 1) _ using 1
       ring
-    · simp only [Finsupp.single_apply, ite_eq_right hij, map_zero, mul_zero]
+    · simp only [Finsupp.single_apply, ite_eq_right (Ne.symm hij), map_zero, mul_zero]
       exact MvPolynomial.isWeightedHomogeneous_zero _ _ _
   have hc := (mem_signedWeightPiece b).mp hp
   have hd := hc.derivation (-(j : ℤ) - 1) D hD

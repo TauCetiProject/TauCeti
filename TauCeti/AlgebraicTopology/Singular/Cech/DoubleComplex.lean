@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Homology.TotalComplex
 public import Mathlib.AlgebraicTopology.AlternatingFaceMapComplex
 public import TauCeti.Topology.Category.TopCat.Cech.Nerve
 public import TauCeti.AlgebraicTopology.Singular.Basic
+public import TauCeti.CategoryTheory.Preadditive.Projective.Basic
 
 /-!
 # The Čech double complex of a family of open sets
@@ -204,6 +205,15 @@ def openCoverSingularTotalMap {Y : TopCat.{u}} {κ : Type u} (V : κ → Opens Y
   HomologicalComplex₂.total.map (openCoverSingularBicomplexMap U R V f r hf)
     (ComplexShape.down ℕ)
 
+/-- The map of total complexes induced by a map of covered spaces is the map of total complexes
+of the induced bicomplex map. -/
+theorem openCoverSingularTotalMap_def {Y : TopCat.{u}} {κ : Type u} (V : κ → Opens Y)
+    (f : X ⟶ Y) (r : ι → κ) (hf : ∀ i, Set.MapsTo f (U i) (V (r i))) :
+    openCoverSingularTotalMap U R V f r hf =
+      HomologicalComplex₂.total.map (openCoverSingularBicomplexMap U R V f r hf)
+        (ComplexShape.down ℕ) :=
+  (rfl)
+
 /-- The total map on a summand is induced by the bicomplex map in that bidegree. -/
 @[reassoc (attr := simp)]
 theorem openCoverSingularTotalMap_inclusion {Y : TopCat.{u}} {κ : Type u}
@@ -239,6 +249,24 @@ theorem openCoverSingularTotalMap_comp {Y Z : TopCat.{u}} {κ τ : Type u}
         openCoverSingularTotalMap V R W g s hg := by
   dsimp only [openCoverSingularTotalMap, openCoverSingularTotal]
   rw [openCoverSingularBicomplexMap_comp, HomologicalComplex₂.total.map_comp]
+
+/-- The total Čech--singular complex with projective coefficients consists of projective objects:
+each of its terms is a finite coproduct of singular chain groups. -/
+instance projective_openCoverSingularTotal_X [Projective R] (n : ℕ) :
+    Projective ((openCoverSingularTotal U R).X n) := by
+  -- The terms of the columns are the singular chain groups of the terms of the Čech nerve, by
+  -- unfolding `openCoverSingularBicomplex` and `singularChainComplexFunctor`, and these are
+  -- coproducts of copies of `R`.
+  have (p q : ℕ) : Projective (((openCoverSingularBicomplex U R).X p).X q) :=
+    Projective.of_isColimit_cofan
+      ((TopCat.toSSet.obj ((openCoverArrow U).cechNerve _⦋p⦌)).isColimitChainComplexXCofan R q)
+  have (b : (ComplexShape.π (ComplexShape.down ℕ) (ComplexShape.down ℕ) (ComplexShape.down ℕ)) ⁻¹'
+      {n}) : Projective ((openCoverSingularBicomplex U R).toGradedObject.mapObjFun
+        (ComplexShape.π (ComplexShape.down ℕ) (ComplexShape.down ℕ) (ComplexShape.down ℕ)) n b) :=
+    this b.val.1 b.val.2
+  exact Projective.of_isColimit_cofan (coproductIsCoproduct
+    ((openCoverSingularBicomplex U R).toGradedObject.mapObjFun
+      (ComplexShape.π (ComplexShape.down ℕ) (ComplexShape.down ℕ) (ComplexShape.down ℕ)) n))
 
 end Total
 

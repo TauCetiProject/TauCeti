@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Antipode
+public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Serre.Basic
 
 /-!
 # Kashiwara's generators and anti-involutions
@@ -34,7 +35,7 @@ open MulOpposite
 
 namespace TauCeti.QuantizedEnvelopingAlgebra
 
-variable {ι X Y K : Type*} [AddCommGroup X] [AddCommGroup Y] [Field K]
+variable {ι X Y K : Type*} [AddCommGroup X] [AddCommGroup Y] [Field K] [DecidableEq ι]
   (D : CartanDatum ι X Y) (q : K)
 
 local notation "U" => QuantizedEnvelopingAlgebra D q
@@ -139,10 +140,19 @@ theorem commute_normalizedE_normalizedF {i j : ι} (hij : i ≠ j) :
     Commute (normalizedE D q i) (normalizedF D q j) := by
   simpa using (commute_e_f D q hij).map (kashiwaraEquiv D q)
 
-/-- The negative quantum Serre relation, complementary to `serreNormalizedE_eq_zero`. -/
-theorem serreNormalizedF_eq_zero {i j : ι} (hij : i ≠ j) :
+/-- The positive quantum Serre relation for Kashiwara's raising operators when the relevant
+quantum factorial is nonzero. -/
+theorem serreNormalizedE_eq_zero {i j : ι} (hij : i ≠ j)
+    (hfac : quantumFactorial (q ^ D.symmetrizer i) (D.serreLength i j) ≠ 0) :
+    serreSum D q (normalizedE D q) i j = 0 := by
+  simpa using congrArg (kashiwaraEquiv D q) (serreE_eq_zero D q hij hfac)
+
+/-- The negative quantum Serre relation for Kashiwara's lowering operators when the relevant
+quantum factorial is nonzero. -/
+theorem serreNormalizedF_eq_zero {i j : ι} (hij : i ≠ j)
+    (hfac : quantumFactorial (q ^ D.symmetrizer i) (D.serreLength i j) ≠ 0) :
     serreSum D q (normalizedF D q) i j = 0 := by
-  simpa using congrArg (kashiwaraEquiv D q) (serreF_eq_zero D q hij)
+  simpa using congrArg (kashiwaraEquiv D q) (serreF_eq_zero D q hij hfac)
 
 /-! ### Kashiwara's commuting anti-involutions -/
 

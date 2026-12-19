@@ -181,7 +181,7 @@ theorem coeff_formalCharacter_one_tensor_one_prod_zero_mul_weylDenominator (p : 
   rw [coeff_formalCharacter_mul_weylDenominator_slTwoWeight,
     ← formalCharacter_coeff_slTwoWeight, ← formalCharacter_coeff_slTwoWeight,
     hch, ← Int.cast_natCast, ← Int.cast_ofNat (R := K) 2, ← Int.cast_add]
-  simp only [AddMonoidAlgebra.coeff_add, AddMonoidAlgebra.coeff_single, Finsupp.add_apply,
+  simp only [AddMonoidAlgebra.coeff_add, AddMonoidAlgebra.coeff_single, _root_.add_apply,
     Finsupp.single_apply, slTwoWeight_inj, Int.cast_inj]
   grind
 
@@ -246,7 +246,7 @@ theorem not_nonempty_lieModuleEquiv_one_tensor_one_one_prod_one :
     (slTwoWeight (0 : K)))
   rw [formalCharacter_one_tensor_one, formalCharacter_prod, formalCharacter_eq_sum] at h
   simp only [Fin.sum_univ_succ, Fin.sum_univ_zero, add_zero, AddMonoidAlgebra.coeff_add,
-    AddMonoidAlgebra.coeff_single, Finsupp.add_apply] at h
+    AddMonoidAlgebra.coeff_single, _root_.add_apply] at h
   norm_num at h
 
 end Equivalence

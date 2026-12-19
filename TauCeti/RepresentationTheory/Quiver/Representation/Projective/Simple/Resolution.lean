@@ -138,7 +138,7 @@ private theorem eq_zero_of_sum_indecProjRepArrowHom_app_eq_zero {i : Q}
   let R : (indecProjRep k Q i).obj ((Paths.of Q).obj b) →ₗ[k] (Quiver.Path i b →₀ k) :=
     (indecProjRepBasis k i b).repr.toLinearMap
   have h0 := congrArg (fun x ↦ R x (e.toPath.comp q)) hy
-  simp only [map_sum, Finsupp.finsetSum_apply, map_zero, Finsupp.coe_zero, Pi.zero_apply] at h0
+  simp only [map_sum, sum_apply, map_zero, FunLike.coe_zero, Pi.zero_apply] at h0
   rw [Finset.sum_eq_single ⟨j, e⟩ ?_ (by simp)] at h0
   · exact (indecProjRepBasis_repr_indecProjRepArrowHom_app_comp k e _ q).symm.trans h0
   · exact fun a _ ha ↦ indecProjRepBasis_repr_indecProjRepArrowHom_app_comp_of_ne k _ _ ha _ _

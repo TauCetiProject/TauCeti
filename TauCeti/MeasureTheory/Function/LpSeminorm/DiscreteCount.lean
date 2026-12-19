@@ -119,7 +119,7 @@ theorem exists_memℓp_infty_not_memLp_count [Uncountable α]
   have hnorm (i : α) : ‖f i‖ = ‖x‖ := lp.norm_single (E := fun _ : α ↦ F) ENNReal.zero_lt_top i x
   have hdist {i j : α} (hij : i ≠ j) : ‖x‖ ≤ dist (f i) (f j) := by
     have h := lp.norm_apply_le_norm ENNReal.top_ne_zero (f i - f j) i
-    rwa [lp.coeFn_sub, Pi.sub_apply, lp.single_apply_self,
+    rwa [FunLike.coe_sub, Pi.sub_apply, lp.single_apply_self,
       lp.single_apply_ne (E := fun _ : α ↦ F) ∞ j x hij, sub_zero, ← dist_eq_norm] at h
   refine ⟨f, memℓp_infty_iff.2 ⟨‖x‖, ?_⟩, fun h ↦ ?_⟩
   · rintro _ ⟨i, rfl⟩

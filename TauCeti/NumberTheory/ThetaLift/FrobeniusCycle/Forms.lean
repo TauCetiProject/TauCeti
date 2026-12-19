@@ -409,7 +409,7 @@ private theorem twistedAction_formToMvPolynomial_aux (g : GL (Fin k) W)
   by_cases hα : ∀ s, ∑ b, α (b, s) = n
   · symm
     rw [Finset.sum_eq_single_of_mem (⟨α, hα⟩ : Exponent N k n) (Finset.mem_univ _)
-      fun γ _ hγ ↦ ite_eq_right fun h ↦ hγ (Subtype.ext h), ite_eq_left rfl]
+      fun γ _ hγ ↦ ite_eq_right fun h ↦ hγ (Subtype.ext h).symm, ite_eq_left rfl]
     simp only [actionMatrix, Matrix.mulVec, dotProduct, Matrix.of_apply, mul_comm]
   · -- `x ^ α` occurs neither in the image (wrong degree) nor in the form
     refine (Finset.sum_eq_zero fun β _ ↦ ?_).trans (Finset.sum_eq_zero fun γ _ ↦ ?_).symm
@@ -429,7 +429,7 @@ noncomputable def letterRep (n : ℕ) :
   map_one' := by
     classical
     ext α β
-    simp [actionMatrix, coeff_monomial, Matrix.one_apply, Subtype.val_inj, eq_comm]
+    simp [actionMatrix, coeff_monomial, Matrix.one_apply, Subtype.val_inj]
   map_mul' g h := by
     refine Matrix.mulVec_injective (funext fun F ↦ formToMvPolynomial_injective ?_)
     rw [← mulVec_mulVec, ← T.twistedAction_formToMvPolynomial_aux g,

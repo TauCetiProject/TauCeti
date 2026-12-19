@@ -10,7 +10,7 @@ public import TauCeti.RingTheory.Iwasawa.Char.Divisor
 
 import Mathlib.RingTheory.Ideal.IsPrincipal
 import Mathlib.RingTheory.Ideal.UFD
-import TauCeti.NumberTheory.Padics.PowerSeriesIdeal
+import TauCeti.NumberTheory.Padics.PowerSeries.Ideal
 import TauCeti.RingTheory.FittingIdeal.Basic
 import TauCeti.RingTheory.RegularLocalRing.PowerSeries
 import TauCeti.RingTheory.RegularLocalRing.UniqueFactorization

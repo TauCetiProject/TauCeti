@@ -52,14 +52,20 @@ rather than restricting scalars, so that no algebra diamond arises.
 * `Matrix.norm_trace_le_card_mul_l2_opNorm` and `Matrix.norm_normalized_trace_le_l2_opNorm`:
   trace and normalized trace bounds.
 * `Matrix.l2_opNorm_mul_conjTranspose_self`: the operator norm of `A * Aᴴ` is `‖A‖ * ‖A‖`.
+* `Matrix.l2_opNorm_eq_of_mul_eq_mul`: if `A * V = W * B`, where `V * Vᴴ = c • 1` and
+  `Wᴴ * W = c • 1` with `c ≠ 0`, then `‖A‖ = ‖B‖`. So
+  `Matrix.l2_opNorm_mul_of_conjTranspose_mul_self_eq_one` and
+  `Matrix.l2_opNorm_mul_of_mul_conjTranspose_self_eq_one`: multiplication by a matrix with
+  orthonormal columns on the left, or orthonormal rows on the right, preserves the operator norm.
 * `Matrix.l2_opNorm_add_sq_le_of_mul_conjTranspose_eq_zero`: for matrices with orthogonal rows,
   `‖X + Y‖² ≤ ‖X‖² + ‖Y‖²`.
 * `IsStarProjection.l2_opNorm_mul_le_left` and `IsStarProjection.l2_opNorm_mul_le_right`:
   multiplication by a star projection does not increase the operator norm.
 * `Matrix.l2_opNorm_diagonal_le` and `Matrix.l2_opNorm_pow_le`: bounds for diagonal matrices and
   for powers, also for empty index types.
-* `Matrix.l2_opNorm_submatrix_le`: restricting rows and columns along injective maps does not
-  increase the operator norm.
+* `Matrix.l2_opNorm_submatrix_le` and `Matrix.l2_opNorm_submatrix_one_le`: restricting rows and
+  columns along injective maps does not increase the operator norm; in particular, a submatrix of
+  the identity along injective maps has operator norm at most one.
 * `Matrix.l2_opNorm_fromBlocks_zero₁₁_zero₂₂_le`: a block matrix with zero diagonal blocks has
   operator norm at most the sum of the norms of its off-diagonal blocks;
   `Matrix.l2_opNorm_fromBlocks_zero₁₂_zero₂₁_zero₂₂`: zero-padding into the top-left block keeps
@@ -83,6 +89,8 @@ rather than restricting scalars, so that no algebra diamond arises.
   constant `c` with `∑ᵢ |(A a)ᵢ|² ≤ c² ∑ⱼ |aⱼ|²` for all `a`.
   `Matrix.mulVec_dotProduct_mulVec_self_le` is the dot-product form of the first for real
   matrices.
+* `Matrix.l2_opNorm_blockDiagonal`: a block-diagonal matrix with rectangular blocks has operator
+  norm the largest operator norm of its blocks.
 * `Matrix.IsHermitian.l2_opNorm_le_of_forall_abs_re_inner_le`: a uniform absolute bound on the
   Hermitian quadratic form bounds the operator norm.
 * `Matrix.l2_opNNNorm_le_iff_lipschitzWith_mulVec_add` and
@@ -171,6 +179,73 @@ theorem l2_opNorm_mul_conjTranspose_self {m : Type*} [Fintype m] [DecidableEq m]
   simpa only [conjTranspose_conjTranspose, l2_opNorm_conjTranspose] using
     l2_opNorm_conjTranspose_mul_self Aᴴ
 
+/-- **Intertwined matrices have the same operator norm.** Let `V` have orthogonal rows and `W`
+orthogonal columns, all of the same squared length `c ≠ 0`: `V * Vᴴ = c • 1` and
+`Wᴴ * W = c • 1`. If `A * V = W * B`, then `A` and `B` have the same Euclidean operator norm.
+
+For square `V` and `W` these are `√c` times unitary matrices, and `A = c⁻¹ • W * B * Vᴴ` is
+`B` multiplied by a unitary matrix on each side. In general the four matrices may be rectangular,
+and `A` and `B` need not have the same size. A typical instance is a matrix block-diagonalized by
+a Fourier basis, with `V` and `W` Kronecker products of an identity with an unnormalized Fourier
+matrix. -/
+theorem l2_opNorm_eq_of_mul_eq_mul {m m' n' : Type*} [Fintype m] [Fintype m'] [DecidableEq m']
+    [Fintype n'] [DecidableEq n'] {A : Matrix m n 𝕜} {B : Matrix m' n' 𝕜} {V : Matrix n n' 𝕜}
+    {W : Matrix m m' 𝕜} {c : 𝕜} (hc : c ≠ 0) (hV : V * Vᴴ = c • 1) (hW : Wᴴ * W = c • 1)
+    (h : A * V = W * B) : ‖A‖ = ‖B‖ := by
+  classical
+  have hc' : 0 < ‖c‖ := norm_pos_iff.2 hc
+  have hV' : ‖V‖ * ‖V‖ ≤ ‖c‖ := by
+    rw [← l2_opNorm_mul_conjTranspose_self, hV, norm_smul]
+    exact mul_le_of_le_one_right (norm_nonneg c) l2_opNorm_one_le
+  have hW' : ‖W‖ * ‖W‖ ≤ ‖c‖ := by
+    rw [← l2_opNorm_conjTranspose_mul_self, hW, norm_smul]
+    exact mul_le_of_le_one_right (norm_nonneg c) l2_opNorm_one_le
+  -- `‖W‖ * ‖V‖ ≤ ‖c‖`, the factor by which the norm can grow through `W` and `V`.
+  have hWV : ‖W‖ * ‖V‖ ≤ ‖c‖ := by
+    rw [mul_self_le_mul_self_iff (by positivity) hc'.le]
+    calc ‖W‖ * ‖V‖ * (‖W‖ * ‖V‖) = ‖W‖ * ‖W‖ * (‖V‖ * ‖V‖) := by ring
+      _ ≤ ‖c‖ * ‖c‖ := mul_le_mul hW' hV' (by positivity) hc'.le
+  apply le_antisymm
+  · -- `c • A = W * B * Vᴴ`.
+    refine le_of_mul_le_mul_left ?_ hc'
+    calc ‖c‖ * ‖A‖ = ‖W * B * Vᴴ‖ := by
+          rw [← norm_smul, ← h, Matrix.mul_assoc, hV, Matrix.mul_smul, Matrix.mul_one]
+      _ ≤ ‖W‖ * ‖B‖ * ‖V‖ := by
+          rw [← l2_opNorm_conjTranspose V]
+          exact (l2_opNorm_mul _ _).trans <|
+            mul_le_mul_of_nonneg_right (l2_opNorm_mul _ _) (norm_nonneg _)
+      _ = ‖W‖ * ‖V‖ * ‖B‖ := by ring
+      _ ≤ ‖c‖ * ‖B‖ := mul_le_mul_of_nonneg_right hWV (norm_nonneg _)
+  · -- `c • B = Wᴴ * A * V`.
+    refine le_of_mul_le_mul_left ?_ hc'
+    calc ‖c‖ * ‖B‖ = ‖Wᴴ * A * V‖ := by
+          rw [← norm_smul, Matrix.mul_assoc, h, ← Matrix.mul_assoc, hW, Matrix.smul_mul,
+            Matrix.one_mul]
+      _ ≤ ‖W‖ * ‖A‖ * ‖V‖ := by
+          rw [← l2_opNorm_conjTranspose W]
+          exact (l2_opNorm_mul _ _).trans <|
+            mul_le_mul_of_nonneg_right (l2_opNorm_mul _ _) (norm_nonneg _)
+      _ = ‖W‖ * ‖V‖ * ‖A‖ := by ring
+      _ ≤ ‖c‖ * ‖A‖ := mul_le_mul_of_nonneg_right hWV (norm_nonneg _)
+
+/-- Left multiplication by a matrix `U` with orthonormal columns, `Uᴴ * U = 1`, preserves the
+Euclidean operator norm of a possibly rectangular matrix. For unitary `U` and square `A` this is
+`CStarRing.norm_coe_unitary_mul`. -/
+theorem l2_opNorm_mul_of_conjTranspose_mul_self_eq_one {l m : Type*} [Fintype l] [Fintype m]
+    [DecidableEq m] {U : Matrix l m 𝕜} (hU : Uᴴ * U = 1) (A : Matrix m n 𝕜) :
+    ‖U * A‖ = ‖A‖ :=
+  l2_opNorm_eq_of_mul_eq_mul one_ne_zero (by simp) (by rw [hU, one_smul]) (Matrix.mul_one _)
+
+/-- Right multiplication by a matrix `V` with orthonormal rows, `V * Vᴴ = 1`, preserves the
+Euclidean operator norm of a possibly rectangular matrix. For unitary `V` and square `A` this is
+`CStarRing.norm_mul_coe_unitary`. -/
+theorem l2_opNorm_mul_of_mul_conjTranspose_self_eq_one {m p : Type*} [Fintype m] [Fintype p]
+    [DecidableEq p] {V : Matrix n p 𝕜} (hV : V * Vᴴ = 1) (A : Matrix m n 𝕜) :
+    ‖A * V‖ = ‖A‖ := by
+  classical
+  exact (l2_opNorm_eq_of_mul_eq_mul one_ne_zero (by rw [hV, one_smul]) (by simp)
+    (Matrix.one_mul _).symm).symm
+
 /-- **Matrices with orthogonal rows.** If every row of `X` is orthogonal to every row of `Y`, that
 is `X * Yᴴ = 0`, then `‖X + Y‖² ≤ ‖X‖² + ‖Y‖²` in the Euclidean operator norm. -/
 theorem l2_opNorm_add_sq_le_of_mul_conjTranspose_eq_zero {m : Type*} [Fintype m]
@@ -195,17 +270,38 @@ theorem _root_.IsStarProjection.l2_opNorm_mul_le_right {m : Type*} [Fintype m] {
   (l2_opNorm_mul X P).trans <|
     mul_le_of_le_one_right (norm_nonneg X) (hP.norm_le (E := Matrix n n 𝕜))
 
-/-- Selecting the rows of the identity along an injective map gives a matrix of `ℓ²` operator norm
-at most one: its rows are orthonormal. -/
-private theorem l2_opNorm_one_submatrix_id_le {m : Type*} [Fintype m]
-    {e : m → n} (he : Function.Injective e) : ‖(1 : Matrix n n 𝕜).submatrix e id‖ ≤ 1 := by
+omit [Fintype n] in
+/-- Selecting rows and columns of the identity along injective maps gives a matrix of `ℓ²` operator
+norm at most one. -/
+theorem l2_opNorm_submatrix_one_le {l o : Type*} [Fintype l] [Fintype o] [DecidableEq o]
+    {e : l → n} {f : o → n} (he : Function.Injective e) (hf : Function.Injective f) :
+    ‖(1 : Matrix n n 𝕜).submatrix e f‖ ≤ 1 := by
   classical
-  have h1 : (1 : Matrix n n 𝕜).submatrix e id * ((1 : Matrix n n 𝕜).submatrix e id)ᴴ = 1 := by
-    rw [conjTranspose_submatrix, conjTranspose_one,
-      ← submatrix_mul _ _ _ _ _ Function.bijective_id, Matrix.mul_one, submatrix_one _ he]
-  have h := l2_opNorm_mul_conjTranspose_self ((1 : Matrix n n 𝕜).submatrix e id)
-  rw [h1] at h
-  nlinarith [l2_opNorm_one_le (n := m) (𝕜 := 𝕜), norm_nonneg ((1 : Matrix n n 𝕜).submatrix e id)]
+  set A : Matrix l o 𝕜 := (1 : Matrix n n 𝕜).submatrix e f
+  have hAA : A * Aᴴ = diagonal fun i ↦ if ∃ j, e i = f j then (1 : 𝕜) else 0 := by
+    ext i i'
+    by_cases hii' : i = i'
+    · subst hii'
+      by_cases hex : ∃ j, e i = f j
+      · obtain ⟨j₀, hj₀⟩ := hex
+        simp [A, Matrix.mul_apply, Matrix.one_apply, hj₀, hf.eq_iff]
+      · simp only [A, Matrix.mul_apply, submatrix_apply, conjTranspose_apply, Matrix.one_apply,
+          diagonal_apply_eq, hex, ↓reduceIte]
+        exact Finset.sum_eq_zero fun j _ ↦ by
+          have hne : e i ≠ f j := fun h ↦ hex ⟨j, h⟩
+          simp [hne]
+    · simp only [A, Matrix.mul_apply, submatrix_apply, conjTranspose_apply, Matrix.one_apply,
+        diagonal_apply_ne _ hii']
+      exact Finset.sum_eq_zero fun j _ ↦ by
+        by_cases h1 : e i = f j
+        · have h2 : e i' ≠ f j := fun h2 ↦ hii' (he (h1.trans h2.symm))
+          simp [h1, h2]
+        · simp [h1]
+  have hle : ‖A * Aᴴ‖ ≤ 1 := by
+    rw [hAA]
+    exact l2_opNorm_diagonal_le zero_le_one fun i ↦ by split_ifs <;> simp
+  rw [l2_opNorm_mul_conjTranspose_self] at hle
+  nlinarith [norm_nonneg A]
 
 /-- Restricting the rows and columns of a matrix along injective maps does not increase its `ℓ²`
 operator norm. In particular every block of a block matrix has norm at most that of the whole
@@ -226,7 +322,8 @@ theorem l2_opNorm_submatrix_le {l m o : Type*} [Fintype l] [Fintype m] [Fintype 
     _ ≤ 1 * ‖A‖ * 1 := by
       rw [l2_opNorm_conjTranspose]
       gcongr
-      exacts [l2_opNorm_one_submatrix_id_le he, l2_opNorm_one_submatrix_id_le hf]
+      exacts [l2_opNorm_submatrix_one_le he Function.injective_id,
+        l2_opNorm_submatrix_one_le hf Function.injective_id]
     _ = ‖A‖ := by ring
 
 /-- A square block matrix with zero diagonal blocks has operator norm at most the sum of the
@@ -462,6 +559,40 @@ theorem l2_opNorm_sq_le_sum_sum_norm_sq {m : Type*} [Fintype m] (A : Matrix m n 
       simpa only [mulVec, dotProduct, norm_mul] using norm_sum_le Finset.univ fun j ↦ A i j * a j
     _ ≤ (∑ j, ‖A i j‖ ^ 2) * ∑ j, ‖a j‖ ^ 2 := Finset.sum_mul_sq_le_sq_mul_sq _ _ _
 
+/-- A block-diagonal matrix with rectangular blocks `M k` has `ℓ²` operator norm the largest
+`ℓ²` operator norm of its blocks, that is the sup norm of the family `M` (`0` when there are no
+blocks). This is the `ℓ²` counterpart of Mathlib's `Matrix.linfty_opNorm_blockDiagonal`. -/
+@[simp]
+theorem l2_opNorm_blockDiagonal {m o : Type*} [Fintype m] [Fintype o] [DecidableEq o]
+    (M : o → Matrix m n 𝕜) : ‖blockDiagonal M‖ = ‖M‖ := by
+  refine le_antisymm ?_ ((pi_norm_le_iff_of_nonneg (norm_nonneg _)).2 fun k ↦ ?_)
+  · -- The blocks act on disjoint sets of coordinates, so the square sums split block by block.
+    refine (pow_le_pow_iff_left₀ (norm_nonneg _) (norm_nonneg M) two_ne_zero).1 <|
+      (l2_opNorm_sq_le_iff (sq_nonneg _)).2 fun a ↦ ?_
+    have hblock (i : m) (k : o) :
+        (blockDiagonal M *ᵥ a) (i, k) = (M k *ᵥ fun j ↦ a (j, k)) i := by
+      simp [mulVec, dotProduct, blockDiagonal_apply, Fintype.sum_prod_type_right, ite_mul]
+    rw [Fintype.sum_prod_type_right, Fintype.sum_prod_type_right, Finset.mul_sum]
+    refine Finset.sum_le_sum fun k _ ↦ ?_
+    simp only [hblock]
+    calc ∑ i, ‖(M k *ᵥ fun j ↦ a (j, k)) i‖ ^ 2 ≤ ‖M k‖ ^ 2 * ∑ j, ‖a (j, k)‖ ^ 2 :=
+          sum_norm_sq_mulVec_le _ _
+      _ ≤ ‖M‖ ^ 2 * ∑ j, ‖a (j, k)‖ ^ 2 := by
+          gcongr
+          exact norm_le_pi_norm M k
+  · -- Each block is the submatrix of the block-diagonal matrix on its own rows and columns.
+    have hk : (blockDiagonal M).submatrix (fun i ↦ (i, k)) (fun j ↦ (j, k)) = M k :=
+      congrFun (blockDiag_blockDiagonal M) k
+    rw [← hk]
+    exact l2_opNorm_submatrix_le _ (Prod.mk_left_injective k) (Prod.mk_left_injective k)
+
+/-- The `ℓ²` operator norm of a block-diagonal matrix is the sup norm of its family of blocks,
+as nonnegative reals. -/
+@[simp]
+theorem l2_opNNNorm_blockDiagonal {m o : Type*} [Fintype m] [Fintype o] [DecidableEq o]
+    (M : o → Matrix m n 𝕜) : ‖blockDiagonal M‖₊ = ‖M‖₊ :=
+  NNReal.eq <| l2_opNorm_blockDiagonal M
+
 /-! The next lemmas are the `ℓ²` operator norm counterparts of Mathlib's
 `Matrix.frobenius_norm_replicateRow`, `Matrix.frobenius_norm_replicateCol`,
 `Matrix.linfty_opNorm_replicateRow` and `Matrix.linfty_opNorm_replicateCol`, and follow their
@@ -485,7 +616,7 @@ theorem l2_opNorm_vecMulVec {m : Type*} [Fintype m] (u : m → 𝕜) (v : n → 
 @[simp]
 theorem l2_opNNNorm_vecMulVec {m : Type*} [Fintype m] (u : m → 𝕜) (v : n → 𝕜) :
     ‖vecMulVec u v‖₊ = ‖WithLp.toLp 2 u‖₊ * ‖WithLp.toLp 2 v‖₊ :=
-  Subtype.ext <| l2_opNorm_vecMulVec u v
+  NNReal.eq <| l2_opNorm_vecMulVec u v
 
 /-- The `ℓ²` operator norm of a matrix with a single row `v` is the Euclidean norm of `v`: the
 functional `x ↦ v ⬝ᵥ x` on Euclidean space has dual norm `‖v‖₂`. -/
@@ -499,7 +630,7 @@ theorem l2_opNorm_replicateRow {ι : Type*} [Fintype ι] [Unique ι] (v : n → 
 @[simp]
 theorem l2_opNNNorm_replicateRow {ι : Type*} [Fintype ι] [Unique ι] (v : n → 𝕜) :
     ‖replicateRow ι v‖₊ = ‖WithLp.toLp 2 v‖₊ :=
-  Subtype.ext <| l2_opNorm_replicateRow v
+  NNReal.eq <| l2_opNorm_replicateRow v
 
 /-- The `ℓ²` operator norm of a matrix with a single column `v` is the Euclidean norm of `v`. -/
 @[simp]
@@ -512,7 +643,7 @@ theorem l2_opNorm_replicateCol {m ι : Type*} [Fintype m] [Fintype ι] [Decidabl
 @[simp]
 theorem l2_opNNNorm_replicateCol {m ι : Type*} [Fintype m] [Fintype ι] [DecidableEq ι]
     [Unique ι] (v : m → 𝕜) : ‖replicateCol ι v‖₊ = ‖WithLp.toLp 2 v‖₊ :=
-  Subtype.ext <| l2_opNorm_replicateCol v
+  NNReal.eq <| l2_opNorm_replicateCol v
 
 /-- Entrywise conjugation preserves the Euclidean operator norm. -/
 @[simp]

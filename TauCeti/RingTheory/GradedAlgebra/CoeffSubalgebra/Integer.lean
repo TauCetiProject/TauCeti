@@ -62,7 +62,7 @@ def laurentCoeffSubalgebra : Subalgebra R (AddMonoidAlgebra B ℤ) where
     · exact h ▸ SetLike.mul_mem_graded (hx a) (hy b)
     · exact zero_mem _
   add_mem' {x y} hx hy p := by
-    rw [AddMonoidAlgebra.coeff_add, Finsupp.add_apply]
+    rw [AddMonoidAlgebra.coeff_add, add_apply]
     exact add_mem (hx p) (hy p)
   algebraMap_mem' r p := by
     classical

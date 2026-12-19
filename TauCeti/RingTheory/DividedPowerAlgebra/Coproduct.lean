@@ -107,7 +107,7 @@ theorem homogeneousCoproduct_prod_dp (a b : ℕ) {ι : Type*} [Fintype ι] [Deci
     sum_tmul, tmul_sum, map_sum,
     distribBaseChange_symm_tmul, hX, monomial_mul_monomial, mul_one, LinearMap.rTensor_tmul,
     TensorProduct.lid_tmul, lcoeff_apply, coeff_monomial, ite_smul, one_smul, zero_smul,
-    Finset.sum_filter, Finset.sum_product]
+    Finset.sum_filter, Finset.sum_product, @eq_comm _ k]
   exact Finset.sum_comm
 
 section BaseChange

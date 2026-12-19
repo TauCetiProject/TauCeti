@@ -147,13 +147,13 @@ theorem coeff_crankGenFun (n : ℕ) :
 rank `m`.** -/
 theorem coeff_coeff_rankGenFun (n : ℕ) (m : ℤ) :
     (PowerSeries.coeff n (rankGenFun R)).coeff m = #{p : n.Partition | p.rank = m} := by
-  simp [AddMonoidAlgebra.coeff_sum, Finset.sum_boole]
+  simp [AddMonoidAlgebra.coeff_sum, Finset.sum_boole, @eq_comm _ m]
 
 /-- **The coefficient of `z^m Xⁿ` in the crank generating series counts the partitions of `n`
 with crank `m`.** -/
 theorem coeff_coeff_crankGenFun (n : ℕ) (m : ℤ) :
     (PowerSeries.coeff n (crankGenFun R)).coeff m = #{p : n.Partition | p.crank = m} := by
-  simp [AddMonoidAlgebra.coeff_sum, Finset.sum_boole]
+  simp [AddMonoidAlgebra.coeff_sum, Finset.sum_boole, @eq_comm _ m]
 
 /-- The rank generating series has constant coefficient `1`, from the empty partition. -/
 theorem coeff_zero_rankGenFun : PowerSeries.coeff 0 (rankGenFun R) = 1 := by

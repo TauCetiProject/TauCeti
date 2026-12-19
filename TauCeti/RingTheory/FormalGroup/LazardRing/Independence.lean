@@ -88,7 +88,7 @@ private theorem toLex_le_single_of_weight_eq {n : ℕ+} {d : ℕ+ᵒᵈ →₀ �
       have h2 := weight_sub_single_add (w := weight) hn
       simp only [weight, ofDual_toDual] at h1 h2
       have := (ofDual j).pos
-      simp only [coe_zero, Pi.zero_apply] at hj
+      simp only [FunLike.coe_zero, Pi.zero_apply] at hj
       omega
     rw [← sub_add_single_one_cancel hn, hsub, zero_add]
 

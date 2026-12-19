@@ -268,9 +268,9 @@ theorem incidenceBoundary_eq_neg_mulVec [Fintype O.carrier] {R : Type*} [Ring R]
       -(G.orientedIncMatrix O R *ᵥ c) := by
   ext x
   simp only [Finsupp.equivFunOnFinite_symm_eq_sum, map_sum, SerreGraph.incidenceBoundary_single,
-    Finsupp.coe_finsetSum, Finset.sum_apply, Finsupp.coe_smul, Pi.smul_apply, Finsupp.coe_sub,
+    FunLike.coe_sum, Finset.sum_apply, FunLike.coe_smul, Pi.smul_apply, FunLike.coe_sub,
     Pi.sub_apply, Finsupp.single_apply, toSerreGraph_src, toSerreGraph_tgt, Pi.neg_apply, mulVec,
-    dotProduct, orientedIncMatrix_apply, ← sum_neg_distrib]
+    dotProduct, orientedIncMatrix_apply, ← sum_neg_distrib, @eq_comm _ _ x]
   refine sum_congr rfl fun d _ => ?_
   split_ifs <;> simp
 
@@ -283,7 +283,7 @@ theorem ker_incidenceBoundary_eq_comap [Fintype O.carrier] (R : Type*) [CommRing
   ext c
   have hb := incidenceBoundary_eq_neg_mulVec (G := G) (O := O) (R := R) c
   simp only [Finsupp.equivFunOnFinite_symm_coe] at hb
-  simp only [LinearMap.mem_ker, ← DFunLike.coe_fn_eq, hb, Finsupp.coe_zero, neg_eq_zero,
+  simp only [LinearMap.mem_ker, ← DFunLike.coe_fn_eq, hb, FunLike.coe_zero, neg_eq_zero,
     Submodule.mem_comap, LinearEquiv.coe_toLinearMap, Matrix.mulVecLin_apply]
   -- The goal is now `B *ᵥ ⇑c = 0 ↔ B *ᵥ linearEquivFunOnFinite c = 0`, closed by
   -- `Finsupp.linearEquivFunOnFinite_apply`. That lemma cannot fire here: `c` is indexed by

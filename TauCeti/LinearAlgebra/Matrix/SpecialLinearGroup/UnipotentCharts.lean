@@ -6,6 +6,7 @@ Authors: Codex
 module
 
 public import Mathlib.LinearAlgebra.Matrix.SpecialLinearGroup
+public import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Diagonal.Basic
 import Mathlib.Tactic.FinCases
 import Mathlib.Tactic.LinearCombination
 
@@ -24,6 +25,11 @@ with addition in the fiber coordinate. These are the algebra-valued chart formul
 first-column additive torsor. This file does not construct the scheme chart isomorphisms.
 Over a general ring a unimodular pair need not have either coordinate a unit, so these two
 charts are used locally on the base rather than as a cover of its set of ring-valued points.
+
+Written in root-subgroup coordinates, the upper-left chart is the big cell `U⁻TU⁺` of `SL₂`:
+an element `g` with `g₀₀ = a` a unit is `x₁₀(g₁₀a⁻¹) h(a) x₀₁(a⁻¹g₀₁)`, where `x₁₀` and `x₀₁`
+are the lower and upper transvections and `h(a) = diag(a, a⁻¹)`, and these three coordinates are
+unique.
 
 ## References
 
@@ -217,6 +223,64 @@ theorem inv_mul_apply_one_one_eq_inv_mul_apply_zero_one_add (g : SL(2, R)) (a c 
   rw [Matrix.det_fin_two, ha, hc] at hdet
   linear_combination (↑(a⁻¹) : R) * (↑(c⁻¹) : R) * hdet -
     (↑(c⁻¹) : R) * g 1 1 * a.inv_mul + (↑(a⁻¹) : R) * g 0 1 * c.inv_mul
+
+/-- The upper-left section is a lower transvection times the diagonal matrix of its unit:
+`[[a, 0], [c, a⁻¹]] = x₁₀(ca⁻¹) h(a)`. -/
+theorem upperLeftSection_eq_transvection_mul_diag2nUnit (a : Rˣ) (c : R) :
+    upperLeftSection a c = transvection (one_ne_zero : (1 : Fin 2) ≠ 0) (c * (a⁻¹ : Rˣ)) *
+      diag2nUnit (zero_ne_one : (0 : Fin 2) ≠ 1) a := by
+  ext i j
+  fin_cases i <;> fin_cases j <;>
+    simp [coe_mul, transvection_coe, Matrix.mul_apply, Fin.sum_univ_two, mul_assoc]
+
+/-- **The big cell of `SL₂`.** An element whose upper-left entry is the unit `a` is
+`x₁₀(g₁₀a⁻¹) h(a) x₀₁(a⁻¹g₀₁)`. -/
+theorem transvection_mul_diag2nUnit_mul_transvection_eq (g : SL(2, R)) (a : Rˣ)
+    (ha : g 0 0 = a) :
+    transvection (one_ne_zero : (1 : Fin 2) ≠ 0) (g 1 0 * (a⁻¹ : Rˣ)) *
+        diag2nUnit (zero_ne_one : (0 : Fin 2) ≠ 1) a *
+        transvection (zero_ne_one : (0 : Fin 2) ≠ 1) ((a⁻¹ : Rˣ) * g 0 1) = g := by
+  rw [← upperLeftSection_eq_transvection_mul_diag2nUnit]
+  exact (upperLeftSection_mul_transvection_eq_iff g a).2 ha
+
+/-- The big-cell coordinates `(c, a, b)` of `x₁₀(c) h(a) x₀₁(b)` are determined by the
+product. -/
+theorem transvection_mul_diag2nUnit_mul_transvection_inj {c c' : R} {a a' : Rˣ} {b b' : R} :
+    transvection (one_ne_zero : (1 : Fin 2) ≠ 0) c *
+          diag2nUnit (zero_ne_one : (0 : Fin 2) ≠ 1) a *
+          transvection (zero_ne_one : (0 : Fin 2) ≠ 1) b =
+        transvection (one_ne_zero : (1 : Fin 2) ≠ 0) c' *
+          diag2nUnit (zero_ne_one : (0 : Fin 2) ≠ 1) a' *
+          transvection (zero_ne_one : (0 : Fin 2) ≠ 1) b' ↔
+      c = c' ∧ a = a' ∧ b = b' := by
+  refine ⟨fun h ↦ ?_, by rintro ⟨rfl, rfl, rfl⟩; rfl⟩
+  -- In upper-left chart coordinates, `x₁₀(c) h(a) x₀₁(b)` is the point `(a, ca, b)`.
+  have hchart (c : R) (a : Rˣ) (b : R) :
+      transvection (one_ne_zero : (1 : Fin 2) ≠ 0) c *
+          diag2nUnit (zero_ne_one : (0 : Fin 2) ≠ 1) a *
+          transvection (zero_ne_one : (0 : Fin 2) ≠ 1) b =
+        ((upperLeftChartEquiv (R := R)).symm (a, c * a, b)).val := by
+    rw [coe_upperLeftChartEquiv_symm_apply, upperLeftSection_eq_transvection_mul_diag2nUnit,
+      Units.mul_inv_cancel_right]
+  rw [hchart, hchart] at h
+  have hp := upperLeftChartEquiv.symm.injective (Subtype.ext h)
+  simp only [Prod.mk.injEq] at hp
+  obtain ⟨rfl, hc, rfl⟩ := hp
+  exact ⟨(Units.mul_left_inj a).1 hc, rfl, rfl⟩
+
+/-- **Unique big-cell coordinates.** An element of `SL₂(R)` with invertible upper-left entry is
+`x₁₀(c) h(a) x₀₁(b)` for exactly one `(c, a, b)`. -/
+theorem existsUnique_transvection_mul_diag2nUnit_mul_transvection_eq (g : SL(2, R))
+    (hg : IsUnit (g 0 0)) :
+    ∃! p : R × Rˣ × R, transvection (one_ne_zero : (1 : Fin 2) ≠ 0) p.1 *
+        diag2nUnit (zero_ne_one : (0 : Fin 2) ≠ 1) p.2.1 *
+        transvection (zero_ne_one : (0 : Fin 2) ≠ 1) p.2.2 = g := by
+  refine ⟨(g 1 0 * (hg.unit⁻¹ : Rˣ), hg.unit, (hg.unit⁻¹ : Rˣ) * g 0 1),
+    transvection_mul_diag2nUnit_mul_transvection_eq g hg.unit hg.unit_spec.symm,
+    fun p hp ↦ ?_⟩
+  obtain ⟨h₁, h₂, h₃⟩ := transvection_mul_diag2nUnit_mul_transvection_inj.1
+    (hp.trans (transvection_mul_diag2nUnit_mul_transvection_eq g hg.unit hg.unit_spec.symm).symm)
+  exact Prod.ext h₁ (Prod.ext h₂ h₃)
 
 variable {S : Type v} [CommRing S]
 

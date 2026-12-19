@@ -21,6 +21,7 @@ import Mathlib.RingTheory.PowerSeries.Inverse
 -- Proof-only: Krull's principal ideal theorem, and noetherianity of `R⟦X⟧` for noetherian `R`.
 import Mathlib.RingTheory.Ideal.KrullsHeightTheorem
 import Mathlib.RingTheory.PowerSeries.Ideal
+import TauCeti.Algebra.Regular.SMul
 import TauCeti.RingTheory.Perfect.Basic
 import TauCeti.RingTheory.QuotSMulTop
 -- Proof-only: `prime_C_iff` is the one-variable case of the multivariate statement.
@@ -63,6 +64,8 @@ truncated rings `R⟦X⟧ ⧸ (X ^ n)`.
 * `PowerSeries.quotientSpanXAlgEquiv_comp_mk`, `Polynomial.map_mk_span_X_eq_X_pow_iff`: the
   constant coefficient is reduction modulo `(X)` followed by this isomorphism, so a polynomial over
   `S⟦X⟧` is congruent to `X ^ n` modulo `(X)` exactly when its constant coefficients form `X ^ n`.
+* `PowerSeries.isLeftRegular_natCast_quotient_span_X_iff`: a natural number is left-regular in
+  `S⟦X⟧ ⧸ (X)` exactly when it is left-regular in `S`.
 * `PowerSeries.rank_quotSMulTop_X_eq_rank_quotient`: through this isomorphism, the `S`-rank of
   `M ⧸ X M` for an `S⟦X⟧`-module `M` is its rank over `S⟦X⟧ ⧸ (X)`.
 * `PowerSeries.height_span_X`: over a nontrivial noetherian ring, `(X)` has height one.
@@ -143,6 +146,12 @@ theorem quotientSpanXAlgEquiv_comp_mk :
     ((quotientSpanXAlgEquiv A S : (S⟦X⟧ ⧸ Ideal.span {(X : S⟦X⟧)}) →+* S).comp
       (Ideal.Quotient.mk _)) = constantCoeff :=
   RingHom.ext quotientSpanXAlgEquiv_mk
+
+/-- A natural number is left-regular in `S⟦X⟧ ⧸ (X) ≃ S` exactly when it is left-regular in `S`;
+for instance `p` is a nonzerodivisor on `ℤ_p⟦X⟧ ⧸ (X)`. -/
+theorem isLeftRegular_natCast_quotient_span_X_iff (n : ℕ) :
+    IsLeftRegular (n : S⟦X⟧ ⧸ Ideal.span {(X : S⟦X⟧)}) ↔ IsLeftRegular (n : S) := by
+  rw [← TauCeti.isLeftRegular_map_iff (quotientSpanXAlgEquiv ℕ S), map_natCast]
 
 end Ring
 

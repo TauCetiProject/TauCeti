@@ -92,7 +92,7 @@ theorem condExp_sub_sq (hB : IsFilteredPreBrownianReal ℱ B P) (hst : s ≤ t) 
 /-- A real Brownian motion relative to a filtration is a martingale on that filtration. -/
 theorem martingale (hB : IsFilteredPreBrownianReal ℱ B P) : Martingale B ℱ P := by
   have := hB.isGaussianProcess.isProbabilityMeasure
-  refine ⟨hB.adapted.stronglyAdapted, fun s t hst => ?_⟩
+  refine ⟨hB.adapted.stronglyAdapted, fun {s t} hst => ?_⟩
   have hsub := condExp_sub (s := s) (t := t) hB hst
   have hlin := MeasureTheory.condExp_sub (m := ℱ s) (hB.integrable_eval t) (hB.integrable_eval s)
   filter_upwards [hsub, hlin] with ω hzero hdiff
@@ -114,7 +114,7 @@ theorem martingale_sq_sub (hB : IsFilteredPreBrownianReal ℱ B P) :
     Martingale (fun t ω => B t ω ^ 2 - (t : ℝ)) ℱ P := by
   have := hB.isGaussianProcess.isProbabilityMeasure
   refine ⟨fun t => ((hB.adapted t).pow_const 2 |>.sub measurable_const).stronglyMeasurable,
-    fun s t hst => ?_⟩
+    fun {s t} hst => ?_⟩
   have hi := (hB.memLp_eval t (p := 2) (by simp)).integrable_sq
   have hlin := MeasureTheory.condExp_sub (m := ℱ s) hi (integrable_const (t : ℝ))
   simp only [Pi.sub_def] at hlin

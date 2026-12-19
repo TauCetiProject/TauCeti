@@ -187,7 +187,7 @@ theorem sub_mapDomain_comapDomain_mem_rowFiniteIndexFiltration {Q : Type*} {ι :
       rowFiniteIndexFiltration (R := R) ind (p - 1) := by
   rw [mem_rowFiniteIndexFiltration_iff] at hf ⊢
   intro x hx
-  rw [Finsupp.sub_apply, sub_eq_zero]
+  rw [_root_.sub_apply, sub_eq_zero]
   by_cases hx' : x ∈ Set.range ι
   · obtain ⟨j, rfl⟩ := hx'
     rw [Finsupp.mapDomain_apply_of_injective hι, Finsupp.comapDomain_apply]
@@ -350,7 +350,7 @@ theorem rowFiniteTwistedDifferential_sub_mem_indexFiltration {p : ℤ} {f : P �
     intro y hy
     exact hm x y (by simp only [Set.mem_ofPred_eq, not_le] at hy; omega)
   exact (Finsupp.mem_supported' R _).mpr fun y hy ↦ by
-    simp only [Finsupp.smul_apply, smul_eq_mul]
+    simp only [smul_apply, smul_eq_mul]
     rw [(Finsupp.mem_supported' A _).mp hrow y hy, mul_zero]
 
 /-- The full differential preserves every cell-filtration stage. -/
@@ -378,7 +378,7 @@ theorem rowFiniteIndexProjection_differential (p : ℤ)
   have h := (mem_rowFiniteIndexFiltration_iff ind).mp
     (rowFiniteTwistedDifferential_sub_mem_indexFiltration (𝒜 := 𝒜) (d := d) m hm f.property)
     x.val (by omega)
-  simpa only [rowFiniteIndexProjection_apply, Finsupp.sub_apply, Finsupp.mapRange.linearMap_apply,
+  simpa only [rowFiniteIndexProjection_apply, sub_apply, Finsupp.mapRange.linearMap_apply,
     Finsupp.mapRange_apply, sub_eq_zero] using h
 
 /-- On every representative the quotient differential is induced by the actual twisted

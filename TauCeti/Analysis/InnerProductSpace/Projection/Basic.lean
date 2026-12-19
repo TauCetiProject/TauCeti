@@ -10,41 +10,18 @@ public import Mathlib.Analysis.InnerProductSpace.Positive
 public import Mathlib.Analysis.InnerProductSpace.Projection.Basic
 public import Mathlib.Analysis.InnerProductSpace.Projection.FiniteDimensional
 import TauCeti.Algebra.Group.Semiconj
-import TauCeti.LinearAlgebra.Projection
 
 /-!
 # Products and norms of orthogonal projections
 
-For submodules `U` and `V` of an inner product space admitting orthogonal projections `P_U` and
-`P_V`, the two products `P_U P_V` and `P_V P_U` have the same operator norm. Since
-`P_V P_U = (P_U P_V)†`, this is the identity `‖T‖ = ‖T†‖`, stated here without any completeness
-hypothesis on the ambient space, where the adjoint of a bounded operator need not exist.
+Orthogonal projections onto submodules `U`, `V` satisfy `‖P_U P_V‖ = ‖P_V P_U‖` by the adjoint
+identity `‖T†‖ = ‖T‖`, without assuming completeness of the ambient inner product space.
 
-A linear map `T P_U` that factors through the projection onto `U` has rank at most `rank U`, hence
-at most `dim U` when `U` is finite-dimensional. For subspaces `U` and `V` of the same finite
-dimension, `U ⊓ Vᗮ` and `V ⊓ Uᗮ` have the same dimension. The orthogonal complement of a nonzero
-vector has codimension one, that of the
-span of a finite linearly independent family has codimension its cardinality, and fewer than
-`dim E` vectors have a common nonzero orthogonal vector, which may be taken of norm one. In rank at
-least two, possibly infinite, every vector has an orthogonal unit vector, so two vectors of a real
-space make nonacute angles with a common vector orthogonal to their difference; the segment between
-two vectors of norm `r` making a nonacute angle stays outside the ball of radius `r / 2`. A nonzero
-vector followed by a linearly independent family in its orthogonal complement is linearly
-independent.
-
-In a seminormed inner product space, the explicit projection `z - (⟪ν, z⟫ / ‖ν‖²) ν` is orthogonal
-to `ν` and does not increase norms, and neither does the projection `(⟪ν, z⟫ / ‖ν‖²) ν` onto the
-line spanned by `ν`. In a normed space they are `z - (𝕜 ∙ ν).starProjection z` and
-`(𝕜 ∙ ν).starProjection z`, and a linear map `ℓ` takes the projection of `a` onto the line
-`𝕜 ∙ ν` to `⟪ν, a⟫ • ℓ (ν / ‖ν‖²)`.
+Composing a linear map with `P_U` bounds its rank by `rank U`. Equal-dimensional finite subspaces
+satisfy `dim (U ⊓ Vᗮ) = dim (V ⊓ Uᗮ)`. The orthogonal complement of a nonzero vector has
+codimension one.
 
 The orthogonal projection onto `𝕜 ∙ v` is `(‖v‖ ^ 2 : 𝕜)⁻¹ • rankOne 𝕜 v v`.
-
-For a family of subspaces `K x` of a finite-dimensional real inner product space whose orthogonal
-projections are continuous at `x₀`, projecting linearly independent vectors of `K x₀` onto `K x`
-keeps them linearly independent near `x₀`. If moreover a second such family `L x` has
-`dim K x + dim L x = dim E` near `x₀`, the projections of a basis of `K x₀` form a basis of `K x`
-near `x₀`.
 
 For finite-dimensional `U` and `V` with `dim V ≤ dim U`, a lower bound `k ‖u‖² ≤ ‖P_V u‖²` for
 `u ∈ U` transfers to the same lower bound `k ‖v‖² ≤ ‖P_U v‖²` for `v ∈ V`.
@@ -72,9 +49,6 @@ Compressing the square of the difference `P_U - P_V` to `U`, from either side, g
 The complementary projection `1 - P_U` has range `Uᗮ`, and more generally `1 - P` has range
 `(range P)ᗮ` for every star projection `P` of a complete space.
 
-A linear map agrees with its composition with the orthogonal projection onto the orthogonal
-complement of its kernel whenever the kernel admits an orthogonal projection.
-
 For `s ⊆ U`, the preimage of `s` under the orthogonal projection onto `U` is the cylinder
 `{y + z | y ∈ s, z ∈ Uᗮ}`.
 
@@ -93,9 +67,6 @@ AIQ-Kitware DKPS formalization (Apache-2.0; Jon Crall and GPT-6).
   instances provide them.
 * `Submodule.starProjection_eq_iff_mem_orthogonal_inf`: nested projections of a vector agree
   exactly when the vector is orthogonal to the complement of the smaller subspace in the larger.
-* `LinearMap.map_starProjection_eq_of_le_comap`: a semilinear map preserving the subspace and
-  its orthogonal complement commutes with the projections, by
-  `Submodule.projection_map_apply_of_mem`.
 * `Submodule.starProjection_starProjection_apply`: `P_U (P_U x) = P_U x`.
 * `Submodule.orthogonalProjectionOnto_comp_subtypeL`: restricting the orthogonal projection
   onto `U` to `U` itself gives the identity map.
@@ -130,45 +101,6 @@ AIQ-Kitware DKPS formalization (Apache-2.0; Jon Crall and GPT-6).
   of a sum of two star projections lies in the kernel of each summand.
 * `Submodule.isCompl_orthogonal_span_of_finite`: the span of finitely many vectors is
   complemented by its orthogonal complement.
-* `TauCeti.exists_ne_zero_forall_inner_eq_zero_of_card_lt_finrank`,
-  `TauCeti.exists_norm_eq_one_forall_inner_eq_zero_of_card_lt_finrank`: fewer than `dim E` vectors
-  have a common nonzero, and hence a common unit, orthogonal vector.
-* `TauCeti.exists_norm_eq_one_eq_norm_smul_forall_inner_eq_zero_of_card_lt_finrank`: a vector
-  orthogonal to fewer than `dim E` vectors is a nonnegative multiple of a unit vector orthogonal
-  to them.
-* `TauCeti.exists_norm_eq_one_inner_eq_zero_of_one_lt_rank`: in rank at least two, possibly
-  infinite, every vector has an orthogonal unit vector.
-* `TauCeti.exists_norm_eq_inner_nonneg`: in a real space of rank at least two, two vectors make
-  nonacute angles with a common vector of any prescribed norm, orthogonal to their difference.
-* `TauCeti.half_le_norm_of_mem_segment`: the segment between two vectors of norm `r` making a
-  nonacute angle stays outside the ball of radius `r / 2`.
-* `TauCeti.ne_neg_of_inner_eq_zero`: a vector orthogonal to a nonzero vector `b` is not `-b`.
-* `TauCeti.norm_inner_le_norm_mul_infDist`: a vector `w` orthogonal to a subspace `P` satisfies
-  `‖⟪w, z⟫‖ ≤ ‖w‖ * infDist z P`.
-* `TauCeti.exists_mem_orthogonal_inner_ne_zero_of_not_le`: if `S` is not contained in `P`, some
-  vector orthogonal to `P` is not orthogonal to `S`.
-* `TauCeti.tendsto_starProjection_span_finset_atTop`: the projections onto the spans of finite
-  sets of vectors, directed by inclusion, converge strongly to the identity.
-* `TauCeti.inner_sub_div_norm_sq_smul_self_eq_zero`, `TauCeti.norm_sub_div_norm_sq_smul_self_le`:
-  the explicit projection `z - (⟪ν, z⟫ / ‖ν‖²) ν` is orthogonal to `ν` and does not increase
-  norms, in a seminormed inner product space.
-* `TauCeti.norm_inner_div_norm_sq_smul_self_le`: the explicit projection `(⟪ν, z⟫ / ‖ν‖²) ν`
-  onto the line spanned by `ν` does not increase norms, in a seminormed inner product space.
-* `TauCeti.apply_starProjection_singleton`: a linear map `ℓ` at the projection onto the line
-  `𝕜 ∙ ν` is `⟪ν, a⟫ • ℓ (ν / ‖ν‖²)`.
-* `TauCeti.inner_mul_inner_eq_inner_self_mul_inner_starProjection`: the pairing of two
-  projections onto a line, multiplied by the squared norm of its spanning vector, equals the
-  product of the two pairings with that vector.
-* `TauCeti.eventually_linearIndependent_starProjection_apply`,
-  `TauCeti.eventually_linearIndependent_and_span_starProjection`: projected bases of a
-  continuously varying family of subspaces stay linearly independent, and stay bases under a
-  complementary dimension count.
-* `LinearIndependent.finrank_orthogonal_span`: `dim (span v)ᗮ = dim E - card ι` for a finite
-  linearly independent family `v`.
-* `LinearIndependent.finCons_orthogonal_span_singleton`: a nonzero vector `p` followed by a
-  linearly independent family in `(𝕜 ∙ p)ᗮ` is linearly independent.
-* `LinearIsometry.exists_mem_sphere_inner_eq_zero`: a linear isometry into a space of larger
-  finite dimension has a unit vector orthogonal to its range.
 * `Submodule.mul_norm_sq_le_norm_starProjection_sq_of_finrank_le`: for a finite-dimensional
   subspace `V` and a subspace `U` with `dim V ≤ dim U`, a lower bound on `‖P_V u‖²` over `U`
   transfers to the same bound on `‖P_U v‖²` over `V`.
@@ -223,20 +155,6 @@ AIQ-Kitware DKPS formalization (Apache-2.0; Jon Crall and GPT-6).
   `id = P_U + P_{Uᗮ}` as linear maps.
 * `Submodule.starProjection_comp_comp_starProjection_idem`: two-sided projection compression
   `Δ ↦ P_W Δ P_K` is idempotent.
-* `LinearMap.apply_sub_starProjection_ker`,
-  `LinearMap.comp_starProjection_ker_eq_zero`,
-  `LinearMap.adjoint_comp_starProjection_orthogonal_range_eq_zero`,
-  `LinearMap.sub_starProjection_comp_eq_add`,
-  `LinearMap.normalPart`, `LinearMap.normalPart_def`,
-  `LinearMap.normalPart_normalPart`, `LinearMap.normalPart_self`,
-  `LinearMap.adjoint_comp_normalPart_eq_zero`, `LinearMap.comp_adjoint_normalPart_eq_zero`,
-  `LinearMap.finrank_range_sub_starProjection_comp_le`,
-  `LinearMap.finrank_range_sub_normalPart_le`,
-  `ContinuousLinearMap.comp_starProjection_orthogonal_ker`,
-  `ContinuousLinearMap.comp_starProjection_orthogonal_ker_of_ker_le`: kernel, range, and
-  tangent–normal projection identities and rank bounds.
-* `LinearMap.exists_infDist_inf_ker_le`: distance to `P ⊓ ker D` is controlled by distance to `P`
-  plus a multiple of `‖D (P.starProjection w)‖`.
 * `LinearIsometryEquiv.conjStarAlgEquiv_starProjection`: conjugating `P_V` by a linear isometry
   equivalence `e` gives the orthogonal projection onto `e(V)`.
 * `Submodule.ker_one_sub_starProjection_comp`: the kernel of `(1 - P_W) ∘L T` is
@@ -271,8 +189,7 @@ theorem starProjection_congr {K₁ K₂ : Submodule 𝕜 E} [K₁.HasOrthogonalP
 to the complement of `Z` inside `V`. -/
 theorem starProjection_eq_iff_mem_orthogonal_inf {𝕜 E : Type*} [RCLike 𝕜]
     [NormedAddCommGroup E] [InnerProductSpace 𝕜 E] {Z V : Submodule 𝕜 E}
-    [Z.HasOrthogonalProjection] [V.HasOrthogonalProjection]
-    (hZ : Z ≤ V) {x : E} :
+    [Z.HasOrthogonalProjection] [V.HasOrthogonalProjection] (hZ : Z ≤ V) {x : E} :
     Z.starProjection x = V.starProjection x ↔ x ∈ (V ⊓ Zᗮ)ᗮ := by
   constructor
   · intro h
@@ -688,7 +605,7 @@ theorem span_range_starProjection_orthogonal_basis_succ
   set t := b.repr w 0 / b.repr v 0
   -- `w - t • v` has zeroth coordinate zero, so it is a combination of the other basis vectors.
   have h0 : b.repr (w - t • v) 0 = 0 := by
-    simp only [map_sub, map_smul, Finsupp.coe_sub, Finsupp.coe_smul, Pi.sub_apply,
+    simp only [map_sub, map_smul, FunLike.coe_sub, FunLike.coe_smul, Pi.sub_apply,
       Pi.smul_apply, smul_eq_mul, t]
     field_simp
     ring
@@ -818,8 +735,7 @@ section Commute
 theorem apply_starProjection_eq_of_forall_mem_orthogonal
     {F : Type*} [AddZeroClass F] {G : Type*} [FunLike G E F] [AddHomClass G E F]
     {U : Submodule 𝕜 E} [U.HasOrthogonalProjection] {T : G}
-    (hker : ∀ x ∈ Uᗮ, T x = 0) (x : E) :
-    T (U.starProjection x) = T x := by
+    (hker : ∀ x ∈ Uᗮ, T x = 0) (x : E) : T (U.starProjection x) = T x := by
   have h := congrArg T (sub_add_cancel x (U.starProjection x))
   rwa [map_add, hker _ (U.sub_starProjection_mem_orthogonal x), zero_add] at h
 
@@ -841,6 +757,12 @@ theorem mul_starProjection_eq_self {U : Submodule 𝕜 E} [U.HasOrthogonalProjec
   ext x
   simpa only [_root_.mul_apply_eq_comp] using
     U.apply_starProjection_eq_of_forall_mem_orthogonal hker x
+
+/-- `T * U.starProjection` vanishes exactly when the bounded operator `T` vanishes on `U`. -/
+theorem mul_starProjection_eq_zero_iff {U : Submodule 𝕜 E} [U.HasOrthogonalProjection]
+    {T : E →L[𝕜] E} : T * U.starProjection = 0 ↔ ∀ u ∈ U, T u = 0 :=
+  ⟨fun h u hu ↦ by simpa [U.starProjection_eq_self_iff.2 hu] using congr($h u),
+    fun h ↦ ContinuousLinearMap.ext fun x ↦ h _ (U.starProjection_apply_mem x)⟩
 
 /-- An operator into `E` is fixed by left composition with `U.starProjection` exactly when its
 range lies in `U`. -/
@@ -920,8 +842,8 @@ theorem rank_comp_starProjection_le {F : Type*} [TopologicalSpace F] [AddCommMon
     [V.HasOrthogonalProjection] (hV : Module.rank 𝕜 V ≤ n) :
     (T ∘L V.starProjection).rank ≤ n := by
   rw [toLinearMap_comp]
-  exact Cardinal.lift_le_nat_iff.mp <| (V.lift_rank_comp_starProjection_le (T : E →ₗ[𝕜] F)).trans
-    (by simpa using hV)
+  exact Cardinal.lift_le_natCast_iff.mp <|
+    (V.lift_rank_comp_starProjection_le (T : E →ₗ[𝕜] F)).trans (by simpa using hV)
 
 /-- The orthogonal projection onto the closure of the range of `a` lies under a star projection
 `r` exactly when `r` fixes `a`: `r * a = a`. -/
@@ -934,502 +856,6 @@ theorem starProjection_topologicalClosure_range_le_iff [CompleteSpace E] {r : E 
     Submodule.starProjection_comp_eq_self_iff]
   exact ⟨(Submodule.le_topologicalClosure _).trans,
     fun h => Submodule.topologicalClosure_minimal _ h hclosed⟩
-
-end ContinuousLinearMap
-
-namespace TauCeti
-
-open scoped InnerProductSpace
-
-section Seminormed
-
-variable {𝕜 E : Type*} [RCLike 𝕜] [SeminormedAddCommGroup E] [InnerProductSpace 𝕜 E]
-
-/-- The projection `z - (⟪ν, z⟫ / ‖ν‖²) ν` onto the subspace orthogonal to `ν` is orthogonal to
-`ν`. In a normed space it is `z - (𝕜 ∙ ν).starProjection z`, by
-`Submodule.starProjection_singleton`. -/
-@[simp]
-theorem inner_sub_div_norm_sq_smul_self_eq_zero (z ν : E) :
-    ⟪z - (⟪ν, z⟫_𝕜 / (‖ν‖ : 𝕜) ^ 2) • ν, ν⟫_𝕜 = 0 := by
-  rcases eq_or_ne ‖ν‖ 0 with hν | hν
-  · exact inner_eq_zero_of_right _ hν
-  rw [inner_eq_zero_symm]
-  simp [inner_sub_right, inner_smul_right, hν]
-
-/-- The projection `z - (⟪ν, z⟫ / ‖ν‖²) ν` onto the subspace orthogonal to `ν` does not increase
-norms. -/
-theorem norm_sub_div_norm_sq_smul_self_le (z ν : E) :
-    ‖z - (⟪ν, z⟫_𝕜 / (‖ν‖ : 𝕜) ^ 2) • ν‖ ≤ ‖z‖ := by
-  set a := ⟪ν, z⟫_𝕜 / (‖ν‖ : 𝕜) ^ 2
-  -- Pythagoras for `z = (z - a • ν) + a • ν`, whose two summands are orthogonal.
-  have h := norm_add_sq_eq_norm_sq_add_norm_sq_of_inner_eq_zero (𝕜 := 𝕜) (z - a • ν) (a • ν)
-    (by simp only [inner_smul_right, a, inner_sub_div_norm_sq_smul_self_eq_zero, mul_zero])
-  rw [sub_add_cancel] at h
-  rw [mul_self_le_mul_self_iff (norm_nonneg _) (norm_nonneg _), h]
-  exact le_add_of_nonneg_right (mul_self_nonneg _)
-
-/-- The projection `(⟪ν, z⟫ / ‖ν‖²) ν` onto the line spanned by `ν` does not increase norms. In a
-normed space it is `(𝕜 ∙ ν).starProjection z`, by `Submodule.starProjection_singleton`. -/
-theorem norm_inner_div_norm_sq_smul_self_le (z ν : E) : ‖(⟪ν, z⟫_𝕜 / (‖ν‖ : 𝕜) ^ 2) • ν‖ ≤ ‖z‖ := by
-  rcases eq_or_ne ‖ν‖ 0 with hν | hν
-  · simp [hν]
-  -- `‖(⟪ν, z⟫ / ‖ν‖²) ν‖ = ‖⟪ν, z⟫‖ / ‖ν‖`, and Cauchy–Schwarz bounds `‖⟪ν, z⟫‖` by `‖ν‖ ‖z‖`.
-  rw [norm_smul, norm_div, norm_pow, RCLike.norm_ofReal, abs_norm, pow_two, div_mul_eq_mul_div,
-    mul_div_mul_right _ _ hν, div_le_iff₀ (lt_of_le_of_ne (norm_nonneg ν) hν.symm), mul_comm]
-  exact norm_inner_le_norm ν z
-
-end Seminormed
-
-variable {𝕜 E : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [InnerProductSpace 𝕜 E]
-
-/-- A linear map at the projection of `a` onto the line `𝕜 ∙ ν` is
-`⟪ν, a⟫ • ℓ (ν / ‖ν‖²)`. -/
-theorem apply_starProjection_singleton {M F : Type*} [AddCommMonoid M] [Module 𝕜 M]
-    [FunLike F E M] [LinearMapClass F 𝕜 E M] (ℓ : F) (ν a : E) :
-    ℓ ((𝕜 ∙ ν).starProjection a) = ⟪ν, a⟫_𝕜 • ℓ (((‖ν‖ : 𝕜) ^ 2)⁻¹ • ν) := by
-  rw [Submodule.starProjection_singleton, RCLike.ofReal_pow, div_eq_mul_inv, ← smul_smul, map_smul]
-
-/-- The pairing of two projections onto the span of `v`, multiplied by `⟪v, v⟫`, is the
-product of the corresponding pairings with `v`. -/
-theorem inner_mul_inner_eq_inner_self_mul_inner_starProjection (v x y : E) :
-    ⟪x, v⟫_𝕜 * ⟪v, y⟫_𝕜 =
-      ⟪v, v⟫_𝕜 * ⟪(𝕜 ∙ v).starProjection x, (𝕜 ∙ v).starProjection y⟫_𝕜 := by
-  by_cases hv : v = 0
-  · simp [hv]
-  have hn : (↑‖v‖ : 𝕜) ≠ 0 := by
-    exact_mod_cast norm_ne_zero_iff.mpr hv
-  simp only [Submodule.starProjection_singleton, inner_smul_left, inner_smul_right,
-    map_div₀, RCLike.conj_ofReal, inner_conj_symm, inner_self_eq_norm_sq_to_K]
-  push_cast
-  field_simp
-
-/-- Fewer than `dim E` vectors have a common nonzero orthogonal vector: the orthogonal complement
-of their span is nontrivial. -/
-theorem exists_ne_zero_forall_inner_eq_zero_of_card_lt_finrank (s : Finset E)
-    (hs : s.card < Module.finrank 𝕜 E) : ∃ e : E, e ≠ 0 ∧ ∀ u ∈ s, ⟪u, e⟫_𝕜 = 0 := by
-  have : FiniteDimensional 𝕜 E := Module.finite_of_finrank_pos (by omega)
-  set K := Submodule.span 𝕜 (s : Set E)
-  have hK : Module.finrank 𝕜 K < Module.finrank 𝕜 E := (finrank_span_finset_le_card s).trans_lt hs
-  obtain ⟨e, he, he₀⟩ := Submodule.exists_mem_ne_zero_of_ne_bot (p := Kᗮ) fun h ↦ by
-    have := K.finrank_add_finrank_orthogonal
-    rw [h, finrank_bot] at this
-    omega
-  exact ⟨e, he₀, fun u hu ↦ Submodule.inner_right_of_mem_orthogonal (Submodule.subset_span hu) he⟩
-
-/-- Fewer than `dim E` vectors have a common orthogonal unit vector. -/
-theorem exists_norm_eq_one_forall_inner_eq_zero_of_card_lt_finrank (s : Finset E)
-    (hs : s.card < Module.finrank 𝕜 E) : ∃ e : E, ‖e‖ = 1 ∧ ∀ u ∈ s, ⟪u, e⟫_𝕜 = 0 := by
-  obtain ⟨e, he₀, he⟩ := exists_ne_zero_forall_inner_eq_zero_of_card_lt_finrank s hs
-  exact ⟨(‖e‖⁻¹ : 𝕜) • e, norm_smul_inv_norm he₀, fun u hu ↦ by
-    rw [inner_smul_right, he u hu, mul_zero]⟩
-
-/-- A vector `y` orthogonal to fewer than `dim E` vectors is `‖y‖ • e` for a unit vector `e`
-orthogonal to them. For `y = 0` any common orthogonal unit vector works. -/
-theorem exists_norm_eq_one_eq_norm_smul_forall_inner_eq_zero_of_card_lt_finrank (s : Finset E)
-    (hs : s.card < Module.finrank 𝕜 E) {y : E} (hy : ∀ u ∈ s, ⟪u, y⟫_𝕜 = 0) :
-    ∃ e : E, ‖e‖ = 1 ∧ y = (‖y‖ : 𝕜) • e ∧ ∀ u ∈ s, ⟪u, e⟫_𝕜 = 0 := by
-  rcases eq_or_ne y 0 with rfl | hy₀
-  · obtain ⟨e, he, horth⟩ := exists_norm_eq_one_forall_inner_eq_zero_of_card_lt_finrank s hs
-    exact ⟨e, he, by simp, horth⟩
-  refine ⟨(‖y‖⁻¹ : 𝕜) • y, norm_smul_inv_norm hy₀, ?_, fun u hu ↦ by
-    rw [inner_smul_right, hy u hu, mul_zero]⟩
-  rw [smul_smul, mul_inv_cancel₀ (RCLike.ofReal_ne_zero.2 (norm_ne_zero_iff.2 hy₀)), one_smul]
-
-/-- In rank at least two, possibly infinite, every vector has an orthogonal unit vector: the
-orthogonal complement of the line `𝕜 ∙ v` is not trivial, since the line is not the whole space. -/
-theorem exists_norm_eq_one_inner_eq_zero_of_one_lt_rank (hE : 1 < Module.rank 𝕜 E) (v : E) :
-    ∃ e : E, ‖e‖ = 1 ∧ ⟪v, e⟫_𝕜 = 0 := by
-  obtain ⟨e, he, he₀⟩ := Submodule.exists_mem_ne_zero_of_ne_bot (p := (𝕜 ∙ v)ᗮ) fun h ↦ by
-    rw [Submodule.orthogonal_eq_bot_iff] at h
-    have := rank_span_le (R := 𝕜) ({v} : Set E)
-    rw [h, rank_top, Cardinal.mk_singleton] at this
-    exact hE.not_ge this
-  exact ⟨(‖e‖⁻¹ : 𝕜) • e, norm_smul_inv_norm he₀, by
-    rw [inner_smul_right, Submodule.mem_orthogonal_singleton_iff_inner_right.1 he, mul_zero]⟩
-
-/-- In dimension at least two, the orthogonal complement of any vector contains a unit vector. -/
-theorem exists_norm_eq_one_mem_orthogonal_singleton (e : E) (hE : 2 ≤ Module.finrank 𝕜 E) :
-    ∃ w : (𝕜 ∙ e)ᗮ, ‖(w : E)‖ = 1 := by
-  obtain ⟨w, hw, horth⟩ :=
-    exists_norm_eq_one_inner_eq_zero_of_one_lt_rank (Module.one_lt_rank_of_one_lt_finrank hE) e
-  exact ⟨⟨w, Submodule.mem_orthogonal_singleton_iff_inner_right.2 horth⟩, hw⟩
-
-section Real
-
-variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F]
-
-/-- The segment between two vectors of norm `r` making a nonacute angle stays outside the ball of
-radius `r / 2`. -/
-theorem half_le_norm_of_mem_segment {a w z : F} {r : ℝ} (ha : ‖a‖ = r) (hw : ‖w‖ = r)
-    (haw : 0 ≤ ⟪a, w⟫_ℝ) (hz : z ∈ segment ℝ a w) : r / 2 ≤ ‖z‖ := by
-  obtain ⟨s, u, hs, hu, hsu, rfl⟩ := hz
-  have hr : 0 ≤ r := ha ▸ norm_nonneg a
-  -- `‖s a + u w‖² ≥ (s² + u²) r² ≥ r² / 2`.
-  have hsq : (r / 2) ^ 2 ≤ ‖s • a + u • w‖ ^ 2 := by
-    rw [← real_inner_self_eq_norm_sq]
-    simp only [inner_add_left, inner_add_right, inner_smul_left, inner_smul_right,
-      real_inner_self_eq_norm_sq, ha, hw, real_inner_comm a w, RCLike.conj_to_real]
-    have hu' : u = 1 - s := by linarith
-    subst hu'
-    nlinarith [mul_nonneg (mul_nonneg hs hu) haw, sq_nonneg (s - 1 / 2), sq_nonneg r]
-  exact (pow_le_pow_iff_left₀ (by positivity) (norm_nonneg _) two_ne_zero).1 hsq
-
-/-- In rank at least two, any two vectors `x` and `y` make nonacute angles with a common vector of
-any prescribed norm `r ≥ 0`, orthogonal to their difference. -/
-theorem exists_norm_eq_inner_nonneg (hF : 1 < Module.rank ℝ F) (x y : F) {r : ℝ} (hr : 0 ≤ r) :
-    ∃ w : F, ‖w‖ = r ∧ 0 ≤ ⟪x, w⟫_ℝ ∧ 0 ≤ ⟪y, w⟫_ℝ ∧ ⟪x - y, w⟫_ℝ = 0 := by
-  obtain ⟨e, he, he'⟩ := exists_norm_eq_one_inner_eq_zero_of_one_lt_rank hF (x - y)
-  have hw₀ : ‖r • e‖ = r := by rw [norm_smul, he, mul_one, Real.norm_of_nonneg hr]
-  have horth : ⟪x - y, r • e⟫_ℝ = 0 := by rw [inner_smul_right, he', mul_zero]
-  have heq : ⟪x, r • e⟫_ℝ = ⟪y, r • e⟫_ℝ := by rw [← sub_eq_zero, ← inner_sub_left, horth]
-  rcases le_total 0 ⟪x, r • e⟫_ℝ with h | h
-  · exact ⟨r • e, hw₀, h, heq ▸ h, horth⟩
-  · refine ⟨-(r • e), by rw [norm_neg, hw₀], ?_, ?_, ?_⟩ <;> rw [inner_neg_right] <;> linarith
-
-end Real
-
-/-- A vector orthogonal to a nonzero vector `b` is not `-b`. -/
-theorem ne_neg_of_inner_eq_zero {a b : E} (hb : b ≠ 0) (hab : ⟪a, b⟫_𝕜 = 0) : a ≠ -b := by
-  rintro rfl
-  rw [inner_neg_left, neg_eq_zero, inner_self_eq_zero] at hab
-  exact hb hab
-
-/-- A vector `w` orthogonal to a subspace `P` pairs with any vector `z` to at most `‖w‖` times the
-distance from `z` to `P`. -/
-theorem norm_inner_le_norm_mul_infDist {P : Submodule 𝕜 E} {w : E} (hw : w ∈ Pᗮ) (z : E) :
-    ‖⟪w, z⟫_𝕜‖ ≤ ‖w‖ * Metric.infDist z (P : Set E) := by
-  rcases eq_or_ne w 0 with rfl | hw0
-  · simp
-  have hpos : 0 < ‖w‖ := norm_pos_iff.mpr hw0
-  rw [← div_le_iff₀' hpos]
-  refine (Metric.le_infDist ⟨0, P.zero_mem⟩).mpr fun p hp ↦ ?_
-  rw [div_le_iff₀' hpos, dist_eq_norm]
-  calc ‖⟪w, z⟫_𝕜‖ = ‖⟪w, z - p⟫_𝕜‖ := by
-        rw [inner_sub_right, Submodule.inner_left_of_mem_orthogonal hp hw, sub_zero]
-    _ ≤ ‖w‖ * ‖z - p‖ := norm_inner_le_norm w (z - p)
-
-/-- If a subspace `S` is not contained in a subspace `P` admitting an orthogonal projection, some
-vector orthogonal to `P` has nonzero inner product with some vector of `S`. -/
-theorem exists_mem_orthogonal_inner_ne_zero_of_not_le {S P : Submodule 𝕜 E}
-    [P.HasOrthogonalProjection] (h : ¬ S ≤ P) : ∃ w ∈ Pᗮ, ∃ s ∈ S, ⟪w, s⟫_𝕜 ≠ 0 := by
-  rw [← P.orthogonal_orthogonal] at h
-  obtain ⟨s, hs, hsP⟩ := not_le_iff_exists_mem_notMem.mp h
-  rw [Submodule.mem_orthogonal] at hsP
-  push Not at hsP
-  obtain ⟨w, hw, hne⟩ := hsP
-  exact ⟨w, hw, s, hs, hne⟩
-
-open Filter Topology in
-/-- The orthogonal projections onto the spans of finite sets of vectors, directed by inclusion,
-converge strongly to the identity. -/
-theorem tendsto_starProjection_span_finset_atTop (x : E) :
-    Tendsto (fun s : Finset E ↦ (Submodule.span 𝕜 (s : Set E)).starProjection x) atTop (𝓝 x) := by
-  refine tendsto_const_nhds.congr' ?_
-  filter_upwards [eventually_ge_atTop {x}] with s hs
-  exact (Submodule.starProjection_eq_self_iff.2
-    (Submodule.subset_span (Finset.singleton_subset_iff.1 hs))).symm
-
-section ProjectedBasis
-
-open Filter Module
-open scoped Topology
-
-variable {X : Type*} [TopologicalSpace X]
-  {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F] [FiniteDimensional ℝ F]
-  {K L : X → Submodule ℝ F} {x₀ : X}
-
-/-- Projecting linearly independent vectors of `K x₀` onto `K x` keeps them linearly independent
-for `x` near `x₀`, when the orthogonal projections onto the subspaces `K x` are continuous at
-`x₀`. -/
-theorem eventually_linearIndependent_starProjection_apply
-    (hK : ContinuousAt (fun x ↦ (K x).starProjection) x₀)
-    {ι : Type*} [Finite ι] {b : ι → F} (hb : LinearIndependent ℝ b) (hbK : ∀ i, b i ∈ K x₀) :
-    ∀ᶠ x in 𝓝 x₀, LinearIndependent ℝ fun i ↦ (K x).starProjection (b i) := by
-  have h₀ : (fun i ↦ (K x₀).starProjection (b i)) = b :=
-    funext fun i ↦ Submodule.starProjection_eq_self_iff.mpr (hbK i)
-  have hb' := hb.eventually
-  rw [← h₀] at hb'
-  exact (continuousAt_pi.2 fun i ↦ hK.clm_apply continuousAt_const).eventually hb'
-
-/-- Let `K x` and `L x` be subspaces whose orthogonal projections are continuous at `x₀` and whose
-dimensions add up to `finrank ℝ F` near `x₀`. Then projecting a basis of `K x₀` onto `K x` gives,
-for every `x` near `x₀`, a basis of `K x`. -/
-theorem eventually_linearIndependent_and_span_starProjection
-    (hK : ContinuousAt (fun x ↦ (K x).starProjection) x₀)
-    (hL : ContinuousAt (fun x ↦ (L x).starProjection) x₀)
-    (hdim : ∀ᶠ x in 𝓝 x₀, finrank ℝ (K x) + finrank ℝ (L x) = finrank ℝ F)
-    {k : ℕ} (b : Basis (Fin k) ℝ (K x₀)) :
-    ∀ᶠ x in 𝓝 x₀, LinearIndependent ℝ (fun i ↦ (K x).starProjection (b i)) ∧
-      Submodule.span ℝ (Set.range fun i ↦ (K x).starProjection (b i)) = K x := by
-  have hk := finrank_eq_card_basis b
-  obtain ⟨bL⟩ : Nonempty (Basis (Fin (finrank ℝ (L x₀))) ℝ (L x₀)) := ⟨finBasis ℝ _⟩
-  have hK' := eventually_linearIndependent_starProjection_apply (b := fun i ↦ (b i : F)) hK
-    (b.linearIndependent.map' (K x₀).subtype (Submodule.ker_subtype _)) fun i ↦ (b i).property
-  have hL' := eventually_linearIndependent_starProjection_apply (b := fun i ↦ (bL i : F)) hL
-    (bL.linearIndependent.map' (L x₀).subtype (Submodule.ker_subtype _)) fun i ↦ (bL i).property
-  have h₀ := hdim.self_of_nhds
-  filter_upwards [hK', hL', hdim] with x hliK hliL hx
-  have hle (M : Submodule ℝ F) {κ : Type} (c : κ → F) :
-      Submodule.span ℝ (Set.range fun i ↦ M.starProjection (c i)) ≤ M :=
-    Submodule.span_le.mpr <| Set.range_subset_iff.mpr fun i ↦ Submodule.starProjection_apply_mem _ _
-  -- Both projected families are linearly independent, so they fill `K x` and `L x`, whose
-  -- dimensions add up to `finrank ℝ F`.
-  have hleK := hle (K x) fun i ↦ (b i : F)
-  have h₁ := (finrank_span_eq_card hliK).symm.trans_le (Submodule.finrank_mono hleK)
-  have h₂ := (finrank_span_eq_card hliL).symm.trans_le
-    (Submodule.finrank_mono (hle (L x) fun i ↦ (bL i : F)))
-  rw [Fintype.card_fin] at h₁ h₂ hk
-  refine ⟨hliK, Submodule.eq_of_le_of_finrank_eq hleK ?_⟩
-  rw [finrank_span_eq_card hliK, Fintype.card_fin]
-  omega
-
-end ProjectedBasis
-
-end TauCeti
-
-namespace LinearIndependent
-
-variable {𝕜 E : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [InnerProductSpace 𝕜 E] {m : ℕ}
-
-/-- The orthogonal complement of the span of a finite linearly independent family `v` has
-dimension `dim E - card ι`. -/
-theorem finrank_orthogonal_span [FiniteDimensional 𝕜 E] {ι : Type*} [Fintype ι] {v : ι → E}
-    (hv : LinearIndependent 𝕜 v) :
-    Module.finrank 𝕜 (Submodule.span 𝕜 (Set.range v))ᗮ =
-      Module.finrank 𝕜 E - Fintype.card ι := by
-  have h := (Submodule.span 𝕜 (Set.range v)).finrank_add_finrank_orthogonal
-  rw [finrank_span_eq_card hv] at h
-  omega
-
-/-- A nonzero vector followed by a linearly independent family in its orthogonal complement is
-linearly independent. -/
-theorem finCons_orthogonal_span_singleton {p : E} (hp : p ≠ 0) {w : Fin m → E}
-    (hw : LinearIndependent 𝕜 w) (hwp : ∀ i, w i ∈ (𝕜 ∙ p)ᗮ) :
-    LinearIndependent 𝕜 (Fin.cons p w) := by
-  refine linearIndependent_finCons.2 ⟨hw, fun h ↦ hp ?_⟩
-  have hle : Submodule.span 𝕜 (Set.range w) ≤ (𝕜 ∙ p)ᗮ :=
-    Submodule.span_le.2 (Set.range_subset_iff.2 hwp)
-  exact inner_self_eq_zero.1 (Submodule.mem_orthogonal_singleton_iff_inner_right.1 (hle h))
-
-end LinearIndependent
-
-namespace LinearIsometry
-
-open scoped InnerProductSpace
-
-variable {E F : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [NormedAddCommGroup F]
-  [InnerProductSpace ℝ F]
-
-/-- A linear isometry into a space of larger finite dimension has a unit vector orthogonal to its
-range. The hypothesis on the dimensions forces the target to be finite-dimensional. -/
-theorem exists_mem_sphere_inner_eq_zero (ι : F →ₗᵢ[ℝ] E)
-    (h : Module.finrank ℝ F < Module.finrank ℝ E) :
-    ∃ v : Metric.sphere (0 : E) 1, ∀ x, ⟪(v : E), ι x⟫_ℝ = 0 := by
-  have : FiniteDimensional ℝ E := Module.finite_of_finrank_pos (by omega)
-  have hW : LinearMap.range ι.toLinearMap ≠ ⊤ := fun hW ↦ by
-    have := LinearMap.finrank_range_of_inj ι.injective
-    rw [hW, finrank_top] at this
-    omega
-  obtain ⟨w, hw, hw0⟩ :=
-    Submodule.exists_mem_ne_zero_of_ne_bot (Submodule.orthogonal_eq_bot_iff.not.2 hW)
-  refine ⟨⟨‖w‖⁻¹ • w, by simp [norm_smul, norm_ne_zero_iff.2 hw0]⟩, fun x ↦ ?_⟩
-  rw [inner_smul_left, (Submodule.mem_orthogonal' _ w).1 hw (ι x) ⟨x, rfl⟩, mul_zero]
-
-end LinearIsometry
-
-namespace LinearMap
-
-open scoped InnerProductSpace
-
-/-- A semilinear map taking `V` into `W` and `Vᗮ` into `Wᗮ` commutes with their orthogonal
-projections. -/
-theorem map_starProjection_eq_of_le_comap {𝕜 𝕝 E F : Type*} [RCLike 𝕜] [RCLike 𝕝]
-    [NormedAddCommGroup E] [InnerProductSpace 𝕜 E] [NormedAddCommGroup F] [InnerProductSpace 𝕝 F]
-    {σ : 𝕜 →+* 𝕝} (f : E →ₛₗ[σ] F) {V : Submodule 𝕜 E} {W : Submodule 𝕝 F}
-    [V.HasOrthogonalProjection] [W.HasOrthogonalProjection]
-    (hV : V ≤ W.comap f) (hV' : Vᗮ ≤ Wᗮ.comap f) (x : E) :
-    f (V.starProjection x) = W.starProjection (f x) := by
-  rw [V.starProjection_apply_eq_isComplProjection, W.starProjection_apply_eq_isComplProjection]
-  exact (Submodule.projection_map_apply_of_mem V.isCompl_orthogonal W.isCompl_orthogonal
-    f.toAddMonoidHom (fun _ hx ↦ hV hx) (fun _ hx ↦ hV' hx) x).symm
-
-variable {𝕜 E F : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [InnerProductSpace 𝕜 E]
-  [AddCommMonoid F] [Module 𝕜 F]
-
-/-- A linear map does not see the component of a vector in its kernel. -/
-@[simp]
-theorem apply_sub_starProjection_ker (u : E →ₗ[𝕜] F) [u.ker.HasOrthogonalProjection]
-    (x : E) : u (x - u.ker.starProjection x) = u x := by
-  have hx := Submodule.starProjection_apply_mem u.ker x
-  rw [mem_ker] at hx
-  simpa only [map_add, hx, add_zero] using
-    congrArg u (sub_add_cancel x (u.ker.starProjection x))
-
-/-- Composing `Θ` on the right with the orthogonal projection onto `ker Θ` vanishes. -/
-@[simp]
-theorem comp_starProjection_ker_eq_zero (Θ : E →ₗ[𝕜] F) [Θ.ker.HasOrthogonalProjection] :
-    Θ ∘ₗ (ker Θ).starProjection.toLinearMap = 0 := by
-  ext x
-  exact mem_ker.mp ((ker Θ).starProjection_apply_mem x)
-
-section NormalPart
-
-variable {F' : Type*} [NormedAddCommGroup F'] [InnerProductSpace 𝕜 F']
-
-/-- The tangent part `Δ - P_W Δ P_K` decomposes as `P_{Wᗮ} Δ + P_W Δ P_{Kᗮ}`. -/
-theorem sub_starProjection_comp_eq_add (Δ : E →ₗ[𝕜] F') (W : Submodule 𝕜 F')
-    (K : Submodule 𝕜 E) [W.HasOrthogonalProjection] [K.HasOrthogonalProjection] :
-    Δ - W.starProjection.toLinearMap ∘ₗ Δ ∘ₗ K.starProjection.toLinearMap =
-      Wᗮ.starProjection.toLinearMap ∘ₗ Δ +
-        W.starProjection.toLinearMap ∘ₗ Δ ∘ₗ Kᗮ.starProjection.toLinearMap := by
-  have hΔ : Δ = W.starProjection.toLinearMap ∘ₗ Δ + Wᗮ.starProjection.toLinearMap ∘ₗ Δ := by
-    conv_lhs =>
-      rw [← id_comp Δ, W.id_eq_sum_starProjection_toLinearMap_self_orthogonalComplement, add_comp]
-  have hWΔ : W.starProjection.toLinearMap ∘ₗ Δ =
-      W.starProjection.toLinearMap ∘ₗ Δ ∘ₗ K.starProjection.toLinearMap +
-        W.starProjection.toLinearMap ∘ₗ Δ ∘ₗ Kᗮ.starProjection.toLinearMap := by
-    conv_lhs =>
-      rw [← comp_id (W.starProjection.toLinearMap ∘ₗ Δ),
-        K.id_eq_sum_starProjection_toLinearMap_self_orthogonalComplement, comp_add]
-      simp only [comp_assoc]
-  conv_lhs =>
-    arg 1
-    rw [hΔ, hWΔ]
-  rw [add_assoc, add_sub_cancel_left]
-  exact add_comm _ _
-
-/-- The tangent part `Δ - P_W Δ P_K` of a linear map with respect to orthogonal projections onto
-`W ≤ F'` and `K ≤ E` has rank at most `dim Wᗮ + dim Kᗮ`. -/
-theorem finrank_range_sub_starProjection_comp_le [FiniteDimensional 𝕜 E]
-    [FiniteDimensional 𝕜 F'] (Δ : E →ₗ[𝕜] F') (W : Submodule 𝕜 F') (K : Submodule 𝕜 E) :
-    Module.finrank 𝕜
-        (range (Δ - W.starProjection.toLinearMap ∘ₗ Δ ∘ₗ K.starProjection.toLinearMap)) ≤
-      Module.finrank 𝕜 Wᗮ + Module.finrank 𝕜 Kᗮ := by
-  rw [Δ.sub_starProjection_comp_eq_add W K]
-  set T₁ : E →ₗ[𝕜] F' := Wᗮ.starProjection.toLinearMap ∘ₗ Δ
-  set T₂ : E →ₗ[𝕜] F' := W.starProjection.toLinearMap ∘ₗ Δ ∘ₗ Kᗮ.starProjection.toLinearMap
-  have h1 : Module.finrank 𝕜 (range T₁) ≤ Module.finrank 𝕜 Wᗮ := by
-    calc Module.finrank 𝕜 (range T₁)
-        ≤ Module.finrank 𝕜 (range Wᗮ.starProjection.toLinearMap) :=
-          Submodule.finrank_mono (range_comp_le_range _ _)
-      _ = Module.finrank 𝕜 Wᗮ := by rw [Wᗮ.range_starProjection]
-  have h2 : Module.finrank 𝕜 (range T₂) ≤ Module.finrank 𝕜 Kᗮ :=
-    Kᗮ.finrank_range_comp_starProjection_le (W.starProjection.toLinearMap ∘ₗ Δ)
-  exact ((Submodule.finrank_mono (range_add_le T₁ T₂)).trans
-    (Submodule.finrank_add_le_finrank_add_finrank _ _)).trans (Nat.add_le_add h1 h2)
-
-/-- The canonical normal-part operator `Δ ↦ P_{(range Θ)ᗮ} Δ P_{ker Θ}` with respect to `Θ`. -/
-def normalPart (Θ : E →ₗ[𝕜] F') [(range Θ)ᗮ.HasOrthogonalProjection]
-    [(ker Θ).HasOrthogonalProjection] : (E →ₗ[𝕜] F') →ₗ[𝕜] (E →ₗ[𝕜] F') :=
-  compRight 𝕜 (range Θ)ᗮ.starProjection.toLinearMap ∘ₗ
-    lcomp 𝕜 F' (ker Θ).starProjection.toLinearMap
-
-/-- Unfolding theorem for `LinearMap.normalPart`:
-`Θ.normalPart Δ = P_{(range Θ)ᗮ} ∘ₗ Δ ∘ₗ P_{ker Θ}`. -/
-theorem normalPart_def (Θ Δ : E →ₗ[𝕜] F') [(range Θ)ᗮ.HasOrthogonalProjection]
-    [(ker Θ).HasOrthogonalProjection] :
-    Θ.normalPart Δ =
-      (range Θ)ᗮ.starProjection.toLinearMap ∘ₗ Δ ∘ₗ (ker Θ).starProjection.toLinearMap :=
-  (rfl)
-
-/-- The canonical normal part operation `Δ ↦ Θ.normalPart Δ` is idempotent. -/
-@[simp]
-theorem normalPart_normalPart (Θ Δ : E →ₗ[𝕜] F') [(range Θ)ᗮ.HasOrthogonalProjection]
-    [(ker Θ).HasOrthogonalProjection] :
-    Θ.normalPart (Θ.normalPart Δ) = Θ.normalPart Δ := by
-  simp only [normalPart_def]
-  exact (range Θ)ᗮ.starProjection_comp_comp_starProjection_idem (ker Θ) Δ
-
-/-- The canonical normal part of `Θ` with respect to itself is `0`. -/
-@[simp]
-theorem normalPart_self (Θ : E →ₗ[𝕜] F') [(range Θ)ᗮ.HasOrthogonalProjection]
-    [(ker Θ).HasOrthogonalProjection] : Θ.normalPart Θ = 0 := by
-  simp only [normalPart_def, comp_starProjection_ker_eq_zero, comp_zero]
-
-/-- For a target map `Θ`, the canonical tangent part `Δ - Θ.normalPart Δ` has rank at most
-`2 * rank Θ`. -/
-theorem finrank_range_sub_normalPart_le [FiniteDimensional 𝕜 E] [FiniteDimensional 𝕜 F']
-    (Θ Δ : E →ₗ[𝕜] F') :
-    Module.finrank 𝕜 (range (Δ - Θ.normalPart Δ)) ≤ 2 * Module.finrank 𝕜 (range Θ) := by
-  rw [normalPart_def]
-  have h := Δ.finrank_range_sub_starProjection_comp_le (range Θ)ᗮ (ker Θ)
-  rwa [Submodule.orthogonal_orthogonal, orthogonal_ker, finrank_range_adjoint, ← two_mul] at h
-
-section Adjoint
-
-variable [FiniteDimensional 𝕜 E] [FiniteDimensional 𝕜 F']
-
-/-- Composing `Θ†` on the right with the orthogonal projection onto `(range Θ)ᗮ` vanishes. -/
-@[simp]
-theorem adjoint_comp_starProjection_orthogonal_range_eq_zero (Θ : E →ₗ[𝕜] F') :
-    adjoint Θ ∘ₗ (range Θ)ᗮ.starProjection.toLinearMap = 0 := by
-  convert (adjoint Θ).comp_starProjection_ker_eq_zero
-  exact orthogonal_range Θ
-
-/-- The canonical normal part `Θ.normalPart Δ` satisfies `Θ† (Θ.normalPart Δ) = 0`. -/
-@[simp]
-theorem adjoint_comp_normalPart_eq_zero (Θ Δ : E →ₗ[𝕜] F') : adjoint Θ ∘ₗ Θ.normalPart Δ = 0 := by
-  rw [normalPart_def, ← comp_assoc, adjoint_comp_starProjection_orthogonal_range_eq_zero, zero_comp]
-
-/-- The canonical normal part `Θ.normalPart Δ` satisfies `Θ (Θ.normalPart Δ)† = 0`. -/
-@[simp]
-theorem comp_adjoint_normalPart_eq_zero (Θ Δ : E →ₗ[𝕜] F') : Θ ∘ₗ adjoint (Θ.normalPart Δ) = 0 := by
-  rw [normalPart_def]
-  simp only [adjoint_comp, (ker Θ).starProjection_isSymmetric.adjoint_eq,
-    ← comp_assoc, comp_starProjection_ker_eq_zero, zero_comp]
-
-end Adjoint
-
-end NormalPart
-
-/-- **Subspace-kernel distance bound.** For `D : E →ₗ[𝕜] F` on a finite-dimensional inner product
-space and `P ≤ E`, `infDist w (P ⊓ ker D)` is bounded by
-`infDist w P + c * ‖D (P.starProjection w)‖`. -/
-theorem exists_infDist_inf_ker_le {F : Type*} [FiniteDimensional 𝕜 E]
-    [NormedAddCommGroup F] [NormedSpace 𝕜 F] (D : E →ₗ[𝕜] F) (P : Submodule 𝕜 E) :
-    ∃ c : NNReal, 0 < c ∧ ∀ w : E,
-      Metric.infDist w ((P ⊓ LinearMap.ker D : Submodule 𝕜 E) : Set E) ≤
-        Metric.infDist w (P : Set E) + c * ‖D (P.starProjection w)‖ := by
-  set K₀ : Submodule 𝕜 E := P ⊓ LinearMap.ker D; set M : Submodule 𝕜 E := P ⊓ K₀ᗮ
-  have hM_inj : LinearMap.ker (D.comp M.subtype) = ⊥ := by
-    rw [LinearMap.ker_eq_bot]; rintro ⟨m, hmP, hmK⟩ ⟨n, hnP, hnK⟩ hmn; ext
-    have hsub : m - n ∈ K₀ ⊓ K₀ᗮ := ⟨⟨P.sub_mem hmP hnP, LinearMap.mem_ker.mpr (by
-      simpa [map_sub, sub_eq_zero] using hmn)⟩, K₀ᗮ.sub_mem hmK hnK⟩
-    exact sub_eq_zero.mp ((Submodule.mem_bot 𝕜).mp (Submodule.inf_orthogonal_eq_bot K₀ ▸ hsub))
-  obtain ⟨c, hc0, hc_anti⟩ := (D.comp M.subtype).exists_antilipschitzWith hM_inj
-  refine ⟨c, hc0, fun w => ?_⟩
-  let p := P.starProjection w; let q := K₀.starProjection p
-  have hqK : q ∈ K₀ := K₀.starProjection_apply_mem p
-  have hnorm_m : ‖p - q‖ ≤ c * ‖D p‖ := by
-    simpa [Subtype.dist_eq, map_sub, LinearMap.mem_ker.mp hqK.2] using hc_anti.le_mul_dist
-      ⟨p - q, P.sub_mem (P.starProjection_apply_mem w) hqK.1,
-        K₀.sub_starProjection_mem_orthogonal p⟩ 0
-  exact ((Metric.infDist_le_dist_of_mem hqK).trans (dist_triangle w p q)).trans <| by
-    rw [P.dist_starProjection_eq_infDist w, dist_eq_norm]; gcongr
-
-end LinearMap
-
-namespace ContinuousLinearMap
-
-variable {𝕜 E F : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [InnerProductSpace 𝕜 E]
-  [AddCommMonoid F] [Module 𝕜 F] [TopologicalSpace F]
-
-/-- If `ker y ≤ ker u`, then composing `u` with the orthogonal projection onto `(ker y)ᗮ` does
-not change it. -/
-theorem comp_starProjection_orthogonal_ker_of_ker_le {G : Type*} [AddCommMonoid G] [Module 𝕜 G]
-    [TopologicalSpace G] (u : E →L[𝕜] F) (y : E →L[𝕜] G) [y.ker.HasOrthogonalProjection]
-    (h : y.ker ≤ u.ker) : u ∘L y.kerᗮ.starProjection = u := by
-  ext x
-  have h0 : u (y.ker.starProjection x) = 0 := h (y.ker.starProjection_apply_mem x)
-  rw [comp_apply]
-  conv_rhs => rw [← y.ker.starProjection_add_starProjection_orthogonal x, map_add, h0, zero_add]
-
-/-- Composing a continuous linear map with the orthogonal projection onto the orthogonal
-complement of its kernel does not change it. -/
-@[simp]
-theorem comp_starProjection_orthogonal_ker (u : E →L[𝕜] F) [u.ker.HasOrthogonalProjection] :
-    u ∘L u.kerᗮ.starProjection = u :=
-  u.comp_starProjection_orthogonal_ker_of_ker_le u le_rfl
 
 end ContinuousLinearMap
 

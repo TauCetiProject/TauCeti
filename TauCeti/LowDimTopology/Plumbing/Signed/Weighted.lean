@@ -398,7 +398,7 @@ theorem signedWeightedBoundary_comp_dimensionSign (w : PlumbingCube V → ℤ) :
   rw [hdim', hdim]
   classical
   refine Finsupp.ext fun D => ?_
-  simp only [Finsupp.smul_apply, Finsupp.sub_apply, Finsupp.neg_apply, Finsupp.single_apply,
+  simp only [smul_apply, sub_apply, neg_apply, Finsupp.single_apply,
     smul_eq_mul]
   split_ifs <;> ring
 
@@ -422,7 +422,7 @@ private theorem mem_cofaces_of_apply_ne_zero {w : PlumbingCube V → ℤ} {C D :
     (h : signedWeightedBoundaryOnGenerator R w C D ≠ 0) : C ∈ cofaces D := by
   classical
   have := Fintype.ofFinite V
-  rw [signedWeightedBoundaryOnGenerator_def, Finsupp.finsetSum_apply] at h
+  rw [signedWeightedBoundaryOnGenerator_def, _root_.sum_apply] at h
   obtain ⟨⟨v, hv⟩, -, hne⟩ := Finset.exists_ne_zero_of_sum_ne_zero h
   simp only [cofaces, Finset.mem_biUnion, Finset.mem_filter, Finset.mem_univ, true_and,
     Finset.mem_insert, Finset.mem_singleton]
@@ -465,7 +465,7 @@ theorem mapRange_signedWeightedBoundaryOnGenerator (w : PlumbingCube V → ℤ) 
   classical
   refine Finsupp.ext fun D => ?_
   simp only [Finsupp.mapRange_apply, signedWeightedBoundaryOnGenerator_def,
-    Finsupp.finsetSum_apply, Polynomial.map_sum, Finsupp.smul_apply, Finsupp.sub_apply,
+    sum_apply, Polynomial.map_sum, smul_apply, sub_apply,
     smul_eq_mul, Polynomial.map_mul, Polynomial.map_sub, Polynomial.map_pow, Polynomial.map_neg,
     Polynomial.map_one, Finsupp.single_apply, apply_ite (Polynomial.map f), Polynomial.map_X,
     Polynomial.map_zero]

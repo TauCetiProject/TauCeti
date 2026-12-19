@@ -519,7 +519,7 @@ theorem isCycloAdjConnected_divisors_iff {n : ℕ} (hn : n ≠ 0) :
     have hc := h.reflTransGen (a := 1) (b := n) (by simp [hn]) (by simp [hn])
     refine isHausdorff_of_reflTransGen_cycloAdjacent
       (ReflTransGen.mono (fun _ _ h ↦ h.2.2) _ _ hc) ?_
-    rw [Nat.factorization_one, Finsupp.zero_apply]
+    rw [Nat.factorization_one, zero_apply]
     exact (Nat.Prime.factorization_pos_of_dvd (Nat.prime_of_mem_primeFactors hp) hn
       (Nat.dvd_of_mem_primeFactors hp)).ne
   · intro h

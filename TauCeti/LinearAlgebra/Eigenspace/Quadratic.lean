@@ -24,6 +24,8 @@ and `ρ₂`.
 ## Main results
 
 * `TauCeti.sub_smul_one_mul_sub_smul_one`: the expansion of `(a - ρ₁ • 1) * (a - ρ₂ • 1)`.
+* `TauCeti.sub_smul_one_mul_sub_smul_one_eq_smul_add`: changing the first root,
+  `(a - t • 1) * (a - d • 1) = (c - t) • (a - d • 1) + (a - c • 1) * (a - d • 1)`.
 * `TauCeti.sub_smul_one_mul_sub_smul_one_eq_zero_iff`: `(a - ρ₁ • 1) * (a - ρ₂ • 1) = 0` exactly
   when `a * a = (ρ₁ + ρ₂) • a - (ρ₁ * ρ₂) • 1`.
 * `Module.End.hasEigenvalue_of_sub_smul_one_mul_eq_zero`: `ρ₁` is an eigenvalue of `f` when
@@ -44,6 +46,13 @@ variable {R A : Type*} [CommRing R] [Ring A] [Algebra R A]
 theorem sub_smul_one_mul_sub_smul_one (a : A) (ρ₁ ρ₂ : R) :
     (a - ρ₁ • 1) * (a - ρ₂ • 1) = a * a - (ρ₁ + ρ₂) • a + (ρ₁ * ρ₂) • 1 := by
   simp only [sub_mul, mul_sub, smul_mul_assoc, mul_smul_comm, one_mul, mul_one]
+  module
+
+/-- Changing the first root of `(a - t • 1) * (a - d • 1)` to `c` in an `R`-algebra costs the
+multiple `(c - t) • (a - d • 1)`. -/
+theorem sub_smul_one_mul_sub_smul_one_eq_smul_add (a : A) (c d t : R) :
+    (a - t • 1) * (a - d • 1) = (c - t) • (a - d • 1) + (a - c • 1) * (a - d • 1) := by
+  simp only [sub_mul, smul_mul_assoc, one_mul]
   module
 
 /-- An element `a` of an `R`-algebra is annihilated by `(a - ρ₁ • 1) * (a - ρ₂ • 1)` exactly when

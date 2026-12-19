@@ -92,7 +92,8 @@ theorem endOfPoint_genericPoint_tmul_of_mem_weightSpace (l : H →ₐc[R] Lauren
 `j - k`. -/
 theorem rTensor_coeff_endOfPoint_genericPoint_tmul (l : H →ₐc[R] LaurentPolynomial R)
     {A : Type*} [CommRing A] [Algebra R A] (a : A) (k j : ℤ) (v : V) :
-    (Finsupp.lapply j ∘ₗ (AddMonoidAlgebra.coeffLinearEquiv R).toLinearMap).rTensor V
+    (FunLike.evalLinearMap R (ℤ →₀ A) j ∘ₗ
+      (AddMonoidAlgebra.coeffLinearEquiv R).toLinearMap).rTensor V
         (Comodule.endOfPoint V (genericPoint A l).ofConv
           ((LaurentPolynomial.C a * LaurentPolynomial.T k) ⊗ₜ[R] v)) =
       a ⊗ₜ[R] Comodule.convolutionAction
@@ -115,7 +116,7 @@ theorem rTensor_coeff_endOfPoint_genericPoint_tmul (l : H →ₐc[R] LaurentPoly
       simp
     · rw [convolutionAction_convPrecomp_monoidCoeff_of_mem_of_ne
         (fun h ↦ hm (Multiplicative.ofAdd.injective h)) hv, TensorProduct.tmul_zero]
-      have hkm : k + m ≠ j := fun h ↦ hm (by omega)
+      have hkm : j ≠ k + m := fun h ↦ hm (by omega)
       simp [hkm]
   | zero => simp
   | add v w _ _ hv hw => simp only [TensorProduct.tmul_add, map_add, hv, hw]
@@ -159,7 +160,7 @@ theorem lTensor_conjugationCoeff_coact_of_mem_weightSpace (l : H →ₐc[R] Laur
           l).toCoalgHom.convPrecomp (toConv (Comodule.monoidCoeff R (Multiplicative ℤ)
             (Multiplicative.ofAdd (n + j)))))) (Comodule.coact v) := by
   set c : LaurentPolynomial H →ₗ[R] H :=
-    Finsupp.lapply j ∘ₗ (AddMonoidAlgebra.coeffLinearEquiv R).toLinearMap
+    FunLike.evalLinearMap R (ℤ →₀ H) j ∘ₗ (AddMonoidAlgebra.coeffLinearEquiv R).toLinearMap
   have hc (p : LaurentPolynomial H) : c p = p.coeff j := by simp [c]
   -- The universal point `g`; its image among the points over `H[T, T⁻¹]` is `h ↦ C h`.
   set g : WithConv (H →ₐ[R] H) := toConv (AlgHom.id R H) with hg

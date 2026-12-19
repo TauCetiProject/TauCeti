@@ -9,7 +9,11 @@ public import TauCeti.Analysis.Calculus.Bifurcation.Pitchfork
 import Mathlib.Analysis.Calculus.Deriv.Add
 import Mathlib.Analysis.Calculus.Deriv.Prod
 import Mathlib.Analysis.Normed.Operator.Prod
+import Mathlib.Topology.Instances.Sign
 import TauCeti.Analysis.Calculus.ContDiff.Prod
+import TauCeti.Analysis.Fredholm.DeterminantLine.Endomorphism
+import TauCeti.LinearAlgebra.Matrix.Trace.FinTwo
+import TauCeti.Topology.Algebra.Module.Determinant.LinearMap
 
 /-!
 # The period doubling of a fixed point, from the derivatives of the family
@@ -54,10 +58,39 @@ orbit `{(u, w), (w, u)}` of the exchange born at the pitchfork is the orbit of p
 convergence of the zeros of the pitchfork to `0` lets them be read back as points of a fixed
 neighbourhood of `p t`.
 
+**The signs.** When `E` is finite-dimensional, the nondegenerate fixed points of `φ s ∘ φ s` near
+the flip have determined signs (`TauCeti.exists_sign_det_one_sub_fderiv_comp_periodDoubling`):
+there is a sign `ε ≠ 0` with
+
+* `sign det (1 - P s ∘ P s) = ε · sign (κ (s - t))` for `s ≠ t`, where `P s = D(φ s)_{p s}`;
+* `sign det (1 - D(φ s)_{φ s q} ∘ D(φ s)_q) = ε` at the born orbit `{q, φ s q}`.
+
+So the orbit of period two carries, as a fixed point of `φ s ∘ φ s`, the sign that `p s` has on the
+other side of `t`. The derivative of the doubled displacement at a zero `(u, w)` is
+`(u', w') ↦ (A u' - w', B w' - u')` with `A = D(φ s)_{p s + u}` and `B = D(φ s)_{p s + w}`, whose
+determinant is `det (1 - B A)` times that of the exchange of factors, and `B A` is the derivative
+of `φ s ∘ φ s` at `p s + u`. The equivariant pitchfork theorem for oriented determinant lines
+(`TauCeti.exists_mem_nhds_setOf_apply_eq_zero_pitchfork_of_isDetLineCoherentOn`), applied to the
+coherent orientation by the normalized generators of the determinant lines of endomorphisms
+(`TauCeti.isDetLineCoherentOn_detLineEndGenerator`), gives the signs of these determinants.
+
+**Plane maps.** For a family of maps of the plane, the return map `Q = D(φ s)_{φ s q} ∘ D(φ s)_q`
+of the born orbit also has `det (1 + Q) > 0` close to the flip
+(`TauCeti.eventually_det_one_add_fderiv_comp_fderiv_pos`): `Q` is close to `P²` for the derivative
+`P = D(φ t)_{p t}` with eigenvalue `-1`, and `det (1 + P²) = 2 + 2 (det P)² > 0`
+(`Matrix.det_one_add_sq_of_det_one_add_eq_zero`).
+
 ## Main results
 
 * `TauCeti.exists_mem_nhds_setOf_apply_apply_eq_self_periodDoubling`: the points of period at
   most two near a flip point.
+* `TauCeti.exists_sign_det_one_sub_fderiv_comp_periodDoubling`: in finite dimensions, the signs
+  of `det (1 - D(φ s ∘ φ s))` at these points.
+* `TauCeti.exists_mem_nhds_eventually_sign_det_periodDoubling`: the resulting signs of
+  `det (1 ∓ D(φ s))` at the fixed point and of `det (1 - D(φ s ∘ φ s))` at the born orbit, on the
+  two sides of the flip.
+* `TauCeti.eventually_det_one_add_fderiv_comp_fderiv_pos`: `det (1 + Q) > 0` for the derivatives
+  `Q` of the second iterates of a family of plane maps near a fixed point with eigenvalue `-1`.
 
 ## References
 
@@ -251,15 +284,27 @@ private theorem eventually_contDiffAt_translate (hφ : ContDiffAt ℝ 3 (uncurry
   filter_upwards [htr.eventually (hφ.uncurry_left.eventually (by simp))] with x hx
   exact (hx.comp x (contDiffAt_id.add contDiffAt_const)).sub contDiffAt_const
 
+/-- Where `φ r` is differentiable at `z.1 + p r` and at `z.2 + p r`, the derivative of the
+doubled displacement at `z` is `(u, w) ↦ (A u - w, B w - u)` with `A = D(φ r)_{z.1 + p r}` and
+`B = D(φ r)_{z.2 + p r}`. -/
+private theorem fderiv_periodDoublingFamily_of_differentiableAt {r : ℝ} {z : E × E}
+    (h₁ : DifferentiableAt ℝ (φ r) (z.1 + p r)) (h₂ : DifferentiableAt ℝ (φ r) (z.2 + p r)) :
+    fderiv ℝ (periodDoublingFamily φ p r) z =
+      (fderiv ℝ (φ r) (z.1 + p r)).prodMap (fderiv ℝ (φ r) (z.2 + p r)) -
+        (ContinuousLinearEquiv.prodComm ℝ E E : E × E →L[ℝ] E × E) := by
+  have hd {x : E} (hx : DifferentiableAt ℝ (φ r) (x + p r)) :
+      DifferentiableAt ℝ (translate φ p r) x :=
+    (hx.comp x (differentiableAt_id.add_const (p r))).sub_const (p r)
+  rw [periodDoublingFamily, (hasFDerivAt_doubled (hd h₁) (hd h₂)).fderiv]
+  simp only [fderiv_translate]
+
 /-- At a parameter where `φ r` is differentiable at `p r`, the derivative of the doubled
 displacement at `0` is `(u, w) ↦ (P u - w, P w - u)` with `P = D(φ r)_{p r}`. -/
 private theorem fderiv_periodDoublingFamily {r : ℝ} (hr : DifferentiableAt ℝ (φ r) (p r)) :
     fderiv ℝ (periodDoublingFamily φ p r) 0 = doubledLin (fderiv ℝ (φ r) (p r)) := by
-  have hdr : DifferentiableAt ℝ (translate φ p r) 0 := by
-    have hr' : DifferentiableAt ℝ (φ r) (0 + p r) := by rwa [zero_add]
-    exact (hr'.comp (0 : E) (differentiableAt_id.add_const (p r))).sub_const (p r)
-  rw [periodDoublingFamily, (hasFDerivAt_doubled (z := 0) hdr hdr).fderiv, doubledLin]
-  simp only [Prod.fst_zero, Prod.snd_zero, fderiv_translate, zero_add]
+  have hr' : DifferentiableAt ℝ (φ r) ((0 : E × E).1 + p r) := by rwa [Prod.fst_zero, zero_add]
+  rw [fderiv_periodDoublingFamily_of_differentiableAt hr' (by rwa [Prod.snd_zero]), doubledLin]
+  simp only [Prod.fst_zero, Prod.snd_zero, zero_add]
 
 private theorem fderiv_fderiv_periodDoublingFamily_apply
     (hφ : ContDiffAt ℝ 3 (uncurry φ) (t, p t)) (k l : E × E) :
@@ -367,16 +412,101 @@ private theorem dist_add_lt {s : ℝ} {r : ℝ} (hps : dist (p s) (p t) < r / 2)
   exact ⟨by linarith [dist_triangle (z.1 + p s) (p s) (p t)],
     by linarith [dist_triangle (z.2 + p s) (p s) (p t)]⟩
 
+/-- Near `(t, 0)`, `φ s` is differentiable at both points `z.1 + p s` and `z.2 + p s` of a pair
+`z`. -/
+private theorem exists_mem_nhds_eventually_forall_differentiableAt
+    (hφ : ContDiffAt ℝ 3 (uncurry φ) (t, p t)) (hp : ContinuousAt p t) :
+    ∃ V ∈ 𝓝 (0 : E × E), ∀ᶠ s in 𝓝 t, ∀ z ∈ V,
+      DifferentiableAt ℝ (φ s) (z.1 + p s) ∧ DifferentiableAt ℝ (φ s) (z.2 + p s) := by
+  have hD : ∀ᶠ y : ℝ × E in 𝓝 (t, p t), DifferentiableAt ℝ (φ y.1) y.2 :=
+    (hφ.eventually (by simp)).mono fun y hy ↦ hy.uncurry_left.differentiableAt (by norm_num)
+  have hpath {i : E × E → E} (hi : Continuous i) (hi0 : i 0 = 0) :
+      Tendsto (fun q : ℝ × (E × E) ↦ (q.1, i q.2 + p q.1)) (𝓝 (t, 0)) (𝓝 (t, p t)) := by
+    have h : ContinuousAt (fun q : ℝ × (E × E) ↦ (q.1, i q.2 + p q.1)) (t, 0) :=
+      continuousAt_fst.prodMk
+        ((hi.continuousAt.comp continuousAt_snd).add (hp.comp continuousAt_fst))
+    simpa [hi0] using h.tendsto
+  have hD₂ := ((hpath continuous_fst rfl).eventually hD).and
+    ((hpath continuous_snd rfl).eventually hD)
+  rw [nhds_prod_eq] at hD₂
+  obtain ⟨Pa, hPa, Pb, hPb, hP⟩ := eventually_prod_iff.1 hD₂
+  exact ⟨{z | Pb z}, hPb, hPa.mono fun s hs z hz ↦ hP hs hz⟩
+
 end Family
 
 /-! ### The pitchfork of the doubled displacement -/
 
 variable [CompleteSpace E] {φ : ℝ → E → E} {p : ℝ → E} {t : ℝ}
 
+omit [CompleteSpace E] in
+/-- **The pitchfork data of the doubled displacement.** Under the hypotheses of
+`TauCeti.exists_mem_nhds_setOf_apply_apply_eq_self_periodDoubling`, the doubled displacement
+satisfies the hypotheses of the equivariant pitchfork theorem for the exchange of the two factors
+and the functional `(x, y) ↦ ψ x - ψ y`: it vanishes at `0`, commutes with the exchange, its
+derivative at `0` has kernel the line through `(v, -v)` and range the kernel of the functional and
+sends `(a, a)` to its second derivative at `(v, -v)` twice, and its pitchfork coefficient is
+`4 κ`. -/
+private theorem pitchfork_data_periodDoublingFamily
+    (hφ : ContDiffAt ℝ 3 (uncurry φ) (t, p t)) (hp : ContDiffAt ℝ 3 p t)
+    (hfix : ∀ᶠ s in 𝓝 t, φ s (p s) = p s)
+    (h1 : Bijective ((fderiv ℝ (φ t) (p t) - 1 : E →L[ℝ] E) : E → E)) {v : E}
+    (hker : LinearMap.ker ((fderiv ℝ (φ t) (p t) + 1 : E →L[ℝ] E) : E →ₗ[ℝ] E) = ℝ ∙ v)
+    {ψ : StrongDual ℝ E}
+    (hrange : LinearMap.range ((fderiv ℝ (φ t) (p t) + 1 : E →L[ℝ] E) : E →ₗ[ℝ] E) =
+      LinearMap.ker (ψ : E →ₗ[ℝ] ℝ))
+    {a : E} (ha : fderiv ℝ (φ t) (p t) a - a = fderiv ℝ (fderiv ℝ (φ t)) (p t) v v)
+    {κ : ℝ} (hκ : (ψ (fderiv ℝ (fderiv ℝ (fderiv ℝ (φ t))) (p t) v v v) -
+      3 * ψ (fderiv ℝ (fderiv ℝ (φ t)) (p t) a v)) *
+        ψ (deriv (fun r ↦ fderiv ℝ (φ r) (p r) v) t) = κ) :
+    (∀ᶠ s in 𝓝 t, periodDoublingFamily φ p s 0 = 0) ∧
+    (∀ᶠ q in 𝓝 (t, (0 : E × E)), periodDoublingFamily φ p q.1
+        ((ContinuousLinearEquiv.prodComm ℝ E E : E × E →L[ℝ] E × E) q.2) =
+      (ContinuousLinearEquiv.prodComm ℝ E E : E × E →L[ℝ] E × E)
+        (periodDoublingFamily φ p q.1 q.2)) ∧
+    LinearMap.ker (fderiv ℝ (periodDoublingFamily φ p t) 0 : E × E →ₗ[ℝ] E × E) =
+      ℝ ∙ ((v, -v) : E × E) ∧
+    LinearMap.range (fderiv ℝ (periodDoublingFamily φ p t) 0 : E × E →ₗ[ℝ] E × E) =
+      LinearMap.ker ((ψ.comp (ContinuousLinearMap.fst ℝ E E) -
+        ψ.comp (ContinuousLinearMap.snd ℝ E E) : StrongDual ℝ (E × E)) : E × E →ₗ[ℝ] ℝ) ∧
+    fderiv ℝ (periodDoublingFamily φ p t) 0 (a, a) =
+      fderiv ℝ (fderiv ℝ (periodDoublingFamily φ p t)) 0 (v, -v) (v, -v) ∧
+    ((ψ.comp (ContinuousLinearMap.fst ℝ E E) - ψ.comp (ContinuousLinearMap.snd ℝ E E))
+        (fderiv ℝ (fderiv ℝ (fderiv ℝ (periodDoublingFamily φ p t))) 0 (v, -v) (v, -v) (v, -v)) -
+      3 * (ψ.comp (ContinuousLinearMap.fst ℝ E E) - ψ.comp (ContinuousLinearMap.snd ℝ E E))
+        (fderiv ℝ (fderiv ℝ (periodDoublingFamily φ p t)) 0 (a, a) (v, -v))) *
+      (ψ.comp (ContinuousLinearMap.fst ℝ E E) - ψ.comp (ContinuousLinearMap.snd ℝ E E))
+        (deriv (fun r ↦ fderiv ℝ (periodDoublingFamily φ p r) 0 (v, -v)) t) = 4 * κ := by
+  have hF₁ : fderiv ℝ (periodDoublingFamily φ p t) 0 = doubledLin (fderiv ℝ (φ t) (p t)) :=
+    fderiv_periodDoublingFamily (hφ.uncurry_left.differentiableAt (by norm_num))
+  refine ⟨hfix.mono fun s hs ↦ by simp [periodDoublingFamily_apply, hs],
+    Eventually.of_forall fun q ↦ by
+      simpa only [periodDoublingFamily, ContinuousLinearEquiv.coe_coe,
+        ContinuousLinearEquiv.prodComm_apply] using doubled_swap _ q.2,
+    hF₁ ▸ ker_doubledLin h1.1 hker, hF₁ ▸ range_doubledLin h1.2 hrange, ?_, ?_⟩
+  · rw [fderiv_periodDoublingFamily (hφ.uncurry_left.differentiableAt (by norm_num)),
+      doubledLin_apply, fderiv_fderiv_periodDoublingFamily_apply hφ]
+    simp [ha]
+  · rw [fderiv_fderiv_fderiv_periodDoublingFamily_apply hφ,
+      fderiv_fderiv_periodDoublingFamily_apply hφ, deriv_fderiv_periodDoublingFamily_apply hφ hp,
+      ← hκ]
+    simp only [map_neg, neg_apply, neg_neg, sub_apply, ContinuousLinearMap.comp_apply,
+      ContinuousLinearMap.coe_fst', ContinuousLinearMap.coe_snd', sub_neg_eq_add]
+    ring
+
+/-- The side conditions and the sign of `4 κ x` are those of `κ x`: the pitchfork coefficient of
+the doubled displacement is `4 κ`. -/
+private theorem four_mul_mul_iff (κ x : ℝ) :
+    (0 ≤ 4 * κ * x ↔ 0 ≤ κ * x) ∧ (4 * κ * x < 0 ↔ κ * x < 0) ∧
+      SignType.sign (4 * κ * x) = SignType.sign (κ * x) := by
+  have h4 : (0 : ℝ) < 4 := four_pos
+  rw [mul_assoc]
+  exact ⟨mul_nonneg_iff_of_pos_left h4, ⟨(neg_of_mul_neg_right · h4.le), mul_neg_of_pos_of_neg h4⟩,
+    by rw [sign_mul, sign_pos h4, one_mul]⟩
+
 /-- **The pitchfork of the doubled displacement.** Under the hypotheses of
 `TauCeti.exists_mem_nhds_setOf_apply_apply_eq_self_periodDoubling`, the doubled displacement
 satisfies the hypotheses of the equivariant pitchfork theorem for the exchange of the two factors,
-with coefficient `4 κ`. -/
+with coefficient `4 κ`, whose side conditions are those of `κ`. -/
 private theorem exists_mem_nhds_setOf_periodDoublingFamily_eq_zero
     (hφ : ContDiffAt ℝ 3 (uncurry φ) (t, p t)) (hp : ContDiffAt ℝ 3 p t)
     (hfix : ∀ᶠ s in 𝓝 t, φ s (p s) = p s)
@@ -391,43 +521,65 @@ private theorem exists_mem_nhds_setOf_periodDoublingFamily_eq_zero
         ψ (deriv (fun r ↦ fderiv ℝ (φ r) (p r) v) t) = κ) (hκ0 : κ ≠ 0) :
     ∃ UF ∈ 𝓝 (0 : E × E),
       (∀ V ∈ 𝓝 (0 : E × E), ∀ᶠ s in 𝓝 t, {z ∈ UF | periodDoublingFamily φ p s z = 0} ⊆ V) ∧
-      ∀ᶠ s in 𝓝 t, (0 ≤ 4 * κ * (s - t) → {z ∈ UF | periodDoublingFamily φ p s z = 0} = {0}) ∧
-        (4 * κ * (s - t) < 0 → ∃ z₀, z₀.swap ≠ z₀ ∧
+      ∀ᶠ s in 𝓝 t, (0 ≤ κ * (s - t) → {z ∈ UF | periodDoublingFamily φ p s z = 0} = {0}) ∧
+        (κ * (s - t) < 0 → ∃ z₀, z₀.swap ≠ z₀ ∧
           {z ∈ UF | periodDoublingFamily φ p s z = 0} = {0, z₀, z₀.swap}) := by
-  have hF₁ : fderiv ℝ (periodDoublingFamily φ p t) 0 = doubledLin (fderiv ℝ (φ t) (p t)) :=
-    fderiv_periodDoublingFamily (hφ.uncurry_left.differentiableAt (by norm_num))
-  have hw : fderiv ℝ (periodDoublingFamily φ p t) 0 (a, a) =
-      fderiv ℝ (fderiv ℝ (periodDoublingFamily φ p t)) 0 (v, -v) (v, -v) := by
-    rw [hF₁, doubledLin_apply, fderiv_fderiv_periodDoublingFamily_apply hφ]
-    simp [ha]
-  -- The pitchfork coefficient of the doubled displacement is `4 κ`.
-  have hκF : ((ψ.comp (ContinuousLinearMap.fst ℝ E E) - ψ.comp (ContinuousLinearMap.snd ℝ E E))
-        (fderiv ℝ (fderiv ℝ (fderiv ℝ (periodDoublingFamily φ p t))) 0 (v, -v) (v, -v) (v, -v)) -
-      3 * (ψ.comp (ContinuousLinearMap.fst ℝ E E) - ψ.comp (ContinuousLinearMap.snd ℝ E E))
-        (fderiv ℝ (fderiv ℝ (periodDoublingFamily φ p t)) 0 (a, a) (v, -v))) *
-      (ψ.comp (ContinuousLinearMap.fst ℝ E E) - ψ.comp (ContinuousLinearMap.snd ℝ E E))
-        (deriv (fun r ↦ fderiv ℝ (periodDoublingFamily φ p r) 0 (v, -v)) t) = 4 * κ := by
-    rw [fderiv_fderiv_fderiv_periodDoublingFamily_apply hφ,
-      fderiv_fderiv_periodDoublingFamily_apply hφ, deriv_fderiv_periodDoublingFamily_apply hφ hp,
-      ← hκ]
-    simp only [map_neg, neg_apply, neg_neg, sub_apply, ContinuousLinearMap.comp_apply,
-      ContinuousLinearMap.coe_fst', ContinuousLinearMap.coe_snd', sub_neg_eq_add]
-    ring
+  obtain ⟨h0, hfσ, hker', hrange', hw, hκF⟩ :=
+    pitchfork_data_periodDoublingFamily hφ hp hfix h1 hker hrange ha hκ
   have h := exists_mem_nhds_setOf_apply_eq_zero_pitchfork_of_equivariant
-    (contDiffAt_uncurry_periodDoublingFamily hφ hp)
-    (hfix.mono fun s hs ↦ by simp [periodDoublingFamily_apply, hs])
-    (σ := ContinuousLinearEquiv.prodComm ℝ E E) (τ := ContinuousLinearEquiv.prodComm ℝ E E)
-    (fun _ ↦ by simp) (fun _ ↦ by simp) (Eventually.of_forall fun q ↦ by
-      simpa only [periodDoublingFamily, ContinuousLinearEquiv.coe_coe,
-        ContinuousLinearEquiv.prodComm_apply] using doubled_swap _ q.2)
-    (hF₁ ▸ ker_doubledLin h1.1 hker) (by simp) (hF₁ ▸ range_doubledLin h1.2 hrange)
-    (fun y ↦ by simp) hw (by rw [hκF]; exact mul_ne_zero four_ne_zero hκ0)
+    (contDiffAt_uncurry_periodDoublingFamily hφ hp) h0 (fun _ ↦ by simp) (fun _ ↦ by simp) hfσ
+    hker' (by simp) hrange' (fun y ↦ by simp) hw (by rw [hκF]; exact mul_ne_zero four_ne_zero hκ0)
   rw [hκF] at h
-  simpa only [ContinuousLinearEquiv.coe_coe, ContinuousLinearEquiv.prodComm_apply] using h
+  simpa only [ContinuousLinearEquiv.coe_coe, ContinuousLinearEquiv.prodComm_apply,
+    (four_mul_mul_iff κ _).1, (four_mul_mul_iff κ _).2.1] using h
+
+/-- **The Jacobian signs of the zeros of the doubled displacement.** Under the hypotheses of
+`TauCeti.exists_mem_nhds_setOf_apply_apply_eq_self_periodDoubling`, with `E` finite-dimensional,
+there are a sign `ε ≠ 0` and a neighbourhood `UF` of `0` such that, for `s` near `t`, the trivial
+zero has Jacobian sign `ε · sign (κ (s - t))` when `s ≠ t`, and, when `κ (s - t) < 0`, every other
+zero in `UF` has Jacobian sign `ε`. This is the equivariant pitchfork theorem for the coherent
+orientation of the determinant lines by their normalized generators
+(`TauCeti.isDetLineCoherentOn_detLineEndGenerator`). -/
+private theorem exists_sign_det_fderiv_periodDoublingFamily [FiniteDimensional ℝ E]
+    (hφ : ContDiffAt ℝ 3 (uncurry φ) (t, p t)) (hp : ContDiffAt ℝ 3 p t)
+    (hfix : ∀ᶠ s in 𝓝 t, φ s (p s) = p s)
+    (h1 : Bijective ((fderiv ℝ (φ t) (p t) - 1 : E →L[ℝ] E) : E → E)) {v : E}
+    (hker : LinearMap.ker ((fderiv ℝ (φ t) (p t) + 1 : E →L[ℝ] E) : E →ₗ[ℝ] E) = ℝ ∙ v)
+    {ψ : StrongDual ℝ E}
+    (hrange : LinearMap.range ((fderiv ℝ (φ t) (p t) + 1 : E →L[ℝ] E) : E →ₗ[ℝ] E) =
+      LinearMap.ker (ψ : E →ₗ[ℝ] ℝ))
+    {a : E} (ha : fderiv ℝ (φ t) (p t) a - a = fderiv ℝ (fderiv ℝ (φ t)) (p t) v v)
+    {κ : ℝ} (hκ : (ψ (fderiv ℝ (fderiv ℝ (fderiv ℝ (φ t))) (p t) v v v) -
+      3 * ψ (fderiv ℝ (fderiv ℝ (φ t)) (p t) a v)) *
+        ψ (deriv (fun r ↦ fderiv ℝ (φ r) (p r) v) t) = κ) (hκ0 : κ ≠ 0) :
+    ∃ ε : SignType, ε ≠ 0 ∧ ∃ UF ∈ 𝓝 (0 : E × E), ∀ᶠ s in 𝓝 t,
+      (s ≠ t → SignType.sign (fderiv ℝ (periodDoublingFamily φ p s) 0).det =
+        ε * SignType.sign (κ * (s - t))) ∧
+      (κ * (s - t) < 0 → ∀ z ∈ UF, periodDoublingFamily φ p s z = 0 → z ≠ 0 →
+        SignType.sign (fderiv ℝ (periodDoublingFamily φ p s) z).det = ε) := by
+  obtain ⟨h0, hfσ, hker', hrange', hw, hκF⟩ :=
+    pitchfork_data_periodDoublingFamily hφ hp hfix h1 hker hrange ha hκ
+  have h := exists_mem_nhds_setOf_apply_eq_zero_pitchfork_of_isDetLineCoherentOn
+    (contDiffAt_uncurry_periodDoublingFamily hφ hp) h0 (fun _ ↦ by simp) (fun _ ↦ by simp) hfσ
+    hker' (by simp) hrange' (fun y ↦ by simp) hw (by rw [hκF]; exact mul_ne_zero four_ne_zero hκ0)
+    univ_mem (isDetLineCoherentOn_detLineEndGenerator
+      (fun q : ℝ × (E × E) ↦ fderiv ℝ (periodDoublingFamily φ p q.1) q.2) univ)
+  rw [hκF] at h
+  simp only [LinearMap.detLineEquivOfBijective_detLineEndGenerator,
+    (four_mul_mul_iff κ _).2.1, (four_mul_mul_iff κ _).2.2] at h
+  obtain ⟨ε, hε, UF, hUF, h⟩ := h
+  refine ⟨ε, hε, UF, hUF, h.mono fun s hs ↦ ⟨fun hst ↦ (hs.1 hst).2, fun hneg z hz hFz hz0 ↦ ?_⟩⟩
+  · obtain ⟨x₀, -, hset, ⟨hb₁, h₁⟩, hb₂, h₂⟩ := hs.2.2 hneg
+    have hzmem : z ∈ ({0, x₀, (ContinuousLinearEquiv.prodComm ℝ E E) x₀} : Set (E × E)) :=
+      hset ▸ ⟨hz, hFz⟩
+    rcases hzmem with rfl | rfl | rfl
+    · exact absurd rfl hz0
+    · exact h₁
+    · exact h₂
 
 omit [NormedSpace ℝ E] [CompleteSpace E] in
 /-- The zeros of the doubled displacement, read as points of period two of `φ s` in a fixed
-neighbourhood of `p t`. -/
+neighbourhood of `p t`. The born orbit `{q, φ s q}` is the zero `(q - p s, φ s q - p s)`. -/
 private theorem exists_mem_nhds_setOf_apply_apply_eq_self_of_periodDoublingFamily
     (hφ : ContinuousAt (uncurry φ) (t, p t)) (hp : ContinuousAt p t)
     (hfix : ∀ᶠ s in 𝓝 t, φ s (p s) = p s) {c : ℝ} {UF : Set (E × E)} (hUF : UF ∈ 𝓝 0)
@@ -437,7 +589,8 @@ private theorem exists_mem_nhds_setOf_apply_apply_eq_self_of_periodDoublingFamil
         {z ∈ UF | periodDoublingFamily φ p s z = 0} = {0, z₀, z₀.swap})) :
     ∃ U ∈ 𝓝 (p t), (∀ V ∈ 𝓝 (p t), ∀ᶠ s in 𝓝 t, {x ∈ U | φ s (φ s x) = x} ⊆ V) ∧
       ∀ᶠ s in 𝓝 t, (0 ≤ c * (s - t) → {x ∈ U | φ s (φ s x) = x} = {p s}) ∧
-        (c * (s - t) < 0 → ∃ q, φ s q ≠ q ∧ {x ∈ U | φ s (φ s x) = x} = {p s, q, φ s q}) := by
+        (c * (s - t) < 0 → ∃ q, φ s q ≠ q ∧ {x ∈ U | φ s (φ s x) = x} = {p s, q, φ s q} ∧
+          (q - p s, φ s q - p s) ∈ {z ∈ UF | periodDoublingFamily φ p s z = 0}) := by
   obtain ⟨ρ, hρ, hA⟩ :=
     exists_pos_forall_mem_setOf_periodDoublingFamily_eq_zero hφ hp hfix.self_of_nhds hUF
   have hpnear {r : ℝ} (hr : 0 < r) : ∀ᶠ s in 𝓝 t, dist (p s) (p t) < r / 2 :=
@@ -471,7 +624,7 @@ private theorem exists_mem_nhds_setOf_apply_apply_eq_self_of_periodDoublingFamil
       exact Or.inr (Or.inl rfl)
     obtain ⟨hq₁, hq₂⟩ := apply_eq_of_periodDoublingFamily_eq_zero hz₀mem.2
     obtain ⟨hqU, hφqU⟩ := dist_add_lt hps (mem_ball_zero_iff.1 (hsc hz₀mem))
-    refine ⟨z₀.1 + p s, fun heq ↦ hz₀ ?_, ?_⟩
+    refine ⟨z₀.1 + p s, fun heq ↦ hz₀ ?_, ?_, by simpa [hq₁] using hz₀mem⟩
     · rw [hq₁] at heq
       have h₂₁ : z₀.2 = z₀.1 := add_right_cancel heq
       exact Prod.ext h₂₁ h₂₁.symm
@@ -534,10 +687,216 @@ theorem exists_mem_nhds_setOf_apply_apply_eq_self_periodDoubling
     exists_mem_nhds_setOf_periodDoublingFamily_eq_zero hφ hp hfix h1 hker hrange ha rfl hκ
   obtain ⟨U, hU, hUconv, hUs⟩ := exists_mem_nhds_setOf_apply_apply_eq_self_of_periodDoublingFamily
     hφ.continuousAt hp.continuousAt hfix hUF hconv hev
-  refine ⟨U, hU, hUconv, hUs.mono fun s hs ↦ ⟨fun hle ↦ hs.1 ?_, fun hlt ↦ hs.2 ?_⟩⟩
-  · rw [mul_assoc]
-    exact mul_nonneg (by norm_num) hle
-  · rw [mul_assoc]
-    exact mul_neg_of_pos_of_neg (by norm_num) hlt
+  refine ⟨U, hU, hUconv, hUs.mono fun s hs ↦ ⟨hs.1, fun hlt ↦ ?_⟩⟩
+  obtain ⟨q, hq, hset, -⟩ := hs.2 hlt
+  exact ⟨q, hq, hset⟩
+
+/-- **The signs of the fixed points at a flip bifurcation.** Let `E` be finite-dimensional, and let
+`φ`, `p`, `v`, `ψ`, `a` satisfy the hypotheses of
+`TauCeti.exists_mem_nhds_setOf_apply_apply_eq_self_periodDoubling`, with
+`κ = (ψ (D³(φ t)_{p t} (v, v, v)) - 3 ψ (D²(φ t)_{p t} (a, v))) · ψ (∂ₛ D(φ s)_{p s} v) ≠ 0`.
+Write `P s = D(φ s)_{p s}`. There are a sign `ε ≠ 0` and a neighbourhood `U` of `p t` such that the
+points of `U` fixed by `φ s ∘ φ s` converge to `p t` as `s` tends to `t`, and, for every `s` near
+`t`:
+
+* if `s ≠ t`, then `sign det (1 - P s ∘ P s) = ε · sign (κ (s - t))`;
+* if `κ (s - t) ≥ 0`, then `p s` is the only point of `U` with `φ s (φ s x) = x`;
+* if `κ (s - t) < 0`, then the points of `U` with `φ s (φ s x) = x` are exactly `p s`, `q` and
+  `φ s q`, for some `q` with `φ s q ≠ q`, and the derivative `D(φ s)_{φ s q} ∘ D(φ s)_q` of
+  `φ s ∘ φ s` at `q` has `sign det (1 - D(φ s)_{φ s q} ∘ D(φ s)_q) = ε`.
+
+So the orbit of period two born on one side of `t` is a nondegenerate fixed point of `φ s ∘ φ s`,
+with the sign that the fixed point `p s` has as a fixed point of `φ s ∘ φ s` on the other side. -/
+theorem exists_sign_det_one_sub_fderiv_comp_periodDoubling [FiniteDimensional ℝ E]
+    (hφ : ContDiffAt ℝ 3 (uncurry φ) (t, p t)) (hp : ContDiffAt ℝ 3 p t)
+    (hfix : ∀ᶠ s in 𝓝 t, φ s (p s) = p s)
+    (h1 : Bijective ((fderiv ℝ (φ t) (p t) - 1 : E →L[ℝ] E) : E → E)) {v : E}
+    (hker : LinearMap.ker ((fderiv ℝ (φ t) (p t) + 1 : E →L[ℝ] E) : E →ₗ[ℝ] E) = ℝ ∙ v)
+    {ψ : StrongDual ℝ E}
+    (hrange : LinearMap.range ((fderiv ℝ (φ t) (p t) + 1 : E →L[ℝ] E) : E →ₗ[ℝ] E) =
+      LinearMap.ker (ψ : E →ₗ[ℝ] ℝ))
+    {a : E} (ha : fderiv ℝ (φ t) (p t) a - a = fderiv ℝ (fderiv ℝ (φ t)) (p t) v v)
+    (hκ : (ψ (fderiv ℝ (fderiv ℝ (fderiv ℝ (φ t))) (p t) v v v) -
+      3 * ψ (fderiv ℝ (fderiv ℝ (φ t)) (p t) a v)) *
+        ψ (deriv (fun r ↦ fderiv ℝ (φ r) (p r) v) t) ≠ 0) :
+    ∃ ε : SignType, ε ≠ 0 ∧ ∃ U ∈ 𝓝 (p t),
+      (∀ V ∈ 𝓝 (p t), ∀ᶠ s in 𝓝 t, {x ∈ U | φ s (φ s x) = x} ⊆ V) ∧
+      ∀ᶠ s in 𝓝 t,
+      (s ≠ t → SignType.sign (1 - fderiv ℝ (φ s) (p s) ∘L fderiv ℝ (φ s) (p s)).det =
+        ε * SignType.sign ((ψ (fderiv ℝ (fderiv ℝ (fderiv ℝ (φ t))) (p t) v v v) -
+          3 * ψ (fderiv ℝ (fderiv ℝ (φ t)) (p t) a v)) *
+          ψ (deriv (fun r ↦ fderiv ℝ (φ r) (p r) v) t) * (s - t))) ∧
+      (0 ≤ (ψ (fderiv ℝ (fderiv ℝ (fderiv ℝ (φ t))) (p t) v v v) -
+          3 * ψ (fderiv ℝ (fderiv ℝ (φ t)) (p t) a v)) *
+          ψ (deriv (fun r ↦ fderiv ℝ (φ r) (p r) v) t) * (s - t) →
+        {x ∈ U | φ s (φ s x) = x} = {p s}) ∧
+      ((ψ (fderiv ℝ (fderiv ℝ (fderiv ℝ (φ t))) (p t) v v v) -
+          3 * ψ (fderiv ℝ (fderiv ℝ (φ t)) (p t) a v)) *
+          ψ (deriv (fun r ↦ fderiv ℝ (φ r) (p r) v) t) * (s - t) < 0 →
+        ∃ q, φ s q ≠ q ∧ {x ∈ U | φ s (φ s x) = x} = {p s, q, φ s q} ∧
+          SignType.sign (1 - fderiv ℝ (φ s) (φ s q) ∘L fderiv ℝ (φ s) q).det = ε) := by
+  set κ := (ψ (fderiv ℝ (fderiv ℝ (fderiv ℝ (φ t))) (p t) v v v) -
+    3 * ψ (fderiv ℝ (fderiv ℝ (φ t)) (p t) a v)) *
+      ψ (deriv (fun r ↦ fderiv ℝ (φ r) (p r) v) t)
+  obtain ⟨UF, hUF, hconv, hev⟩ :=
+    exists_mem_nhds_setOf_periodDoublingFamily_eq_zero hφ hp hfix h1 hker hrange ha rfl hκ
+  obtain ⟨ε, hε, UF₂, hUF₂, hsign⟩ :=
+    exists_sign_det_fderiv_periodDoublingFamily hφ hp hfix h1 hker hrange ha rfl hκ
+  obtain ⟨U, hU, hUconv, hUs⟩ := exists_mem_nhds_setOf_apply_apply_eq_self_of_periodDoublingFamily
+    hφ.continuousAt hp.continuousAt hfix hUF hconv hev
+  -- The exchange of factors has determinant of sign `σ = ±1`.
+  set σ := SignType.sign
+    (ContinuousLinearEquiv.prodComm ℝ E E : E × E →L[ℝ] E × E).det
+  have hσ : σ * σ = 1 := by
+    -- Swapping the factors twice is the identity, so `det c * det c = det (c ∘ₗ c) = 1`.
+    have hcc : ((ContinuousLinearEquiv.prodComm ℝ E E : E × E →L[ℝ] E × E) : E × E →ₗ[ℝ] E × E) ∘ₗ
+        (ContinuousLinearEquiv.prodComm ℝ E E : E × E →L[ℝ] E × E) = LinearMap.id :=
+      LinearMap.ext fun z ↦ by simp
+    rw [← sign_mul, ContinuousLinearMap.det, ← LinearMap.det_comp, hcc, LinearMap.det_id, sign_one]
+  have hσx {x y : SignType} (h : σ * x = y) : x = σ * y := by
+    rw [← h, ← mul_assoc, hσ, one_mul]
+  obtain ⟨V, hV, hdV⟩ := exists_mem_nhds_eventually_forall_differentiableAt hφ hp.continuousAt
+  refine ⟨σ * ε, mul_ne_zero (by rintro h; simp [h] at hσ) hε, U, hU, hUconv, ?_⟩
+  filter_upwards [hUs, hsign, hconv _ (inter_mem hUF₂ hV), hdV] with s hs hsg hsub hds
+  refine ⟨fun hst ↦ ?_, hs.1, fun hlt ↦ ?_⟩
+  · -- The trivial zero is the fixed point `p s`.
+    have h := hsg.1 hst
+    obtain ⟨hd₁, hd₂⟩ := hds 0 (mem_of_mem_nhds hV)
+    rw [fderiv_periodDoublingFamily_of_differentiableAt hd₁ hd₂,
+      ContinuousLinearMap.det_prodMap_sub_prodComm, sign_mul] at h
+    simp only [Prod.fst_zero, Prod.snd_zero, zero_add] at h
+    exact (hσx h).trans (mul_assoc _ _ _).symm
+  · -- The born orbit is the zero `(q - p s, φ s q - p s)`.
+    obtain ⟨q, hq, hset, hz⟩ := hs.2 hlt
+    refine ⟨q, hq, hset, ?_⟩
+    have hz0 : (q - p s, φ s q - p s) ≠ 0 := fun h ↦ hq (by
+      rw [Prod.mk_eq_zero, sub_eq_zero, sub_eq_zero] at h
+      rw [h.2, h.1])
+    have h := hsg.2 hlt _ (hsub hz).1 hz.2 hz0
+    obtain ⟨hd₁, hd₂⟩ := hds _ (hsub hz).2
+    rw [fderiv_periodDoublingFamily_of_differentiableAt hd₁ hd₂,
+      ContinuousLinearMap.det_prodMap_sub_prodComm, sign_mul] at h
+    simp only [sub_add_cancel] at h
+    exact hσx h
+
+
+/-- **The signs of the fixed points on the two sides of a flip.** Let `E` be finite-dimensional,
+and let `φ`, `p`, `v`, `ψ`, `a` satisfy the hypotheses of
+`TauCeti.exists_mem_nhds_setOf_apply_apply_eq_self_periodDoubling`, with
+`κ = (ψ (D³(φ t)_{p t} (v, v, v)) - 3 ψ (D²(φ t)_{p t} (a, v))) · ψ (∂ₛ D(φ s)_{p s} v) ≠ 0`.
+Write `P s = D(φ s)_{p s}`. There is a neighbourhood `U` of `p t` such that the points of `U` fixed
+by `φ s ∘ φ s` converge to `p t` as `s` tends to `t`, and such that for `s₀` and `s₁` near `t` on
+the two sides of the flip, `κ (s₀ - t) > 0 > κ (s₁ - t)`:
+
+* the only point of `U` fixed by `φ s₀ ∘ φ s₀` is `p s₀`, and the points of `U` fixed by
+  `φ s₁ ∘ φ s₁` are `p s₁` and an orbit `{q, φ s₁ q}` of period two;
+* `p s₀` is nondegenerate: `det (1 - P s₀) ≠ 0` and `det (1 + P s₀) ≠ 0`;
+* `sign det (1 - P s₁) = sign det (1 - P s₀)` and `sign det (1 + P s₁) = -sign det (1 + P s₀)`;
+* the derivative `Q = D(φ s₁)_{φ s₁ q} ∘ D(φ s₁)_q` of `φ s₁ ∘ φ s₁` at `q` has
+  `sign det (1 - Q) = sign det (1 - P s₀ ∘ P s₀)`.
+
+These are the signs of a topological period doubling
+(`ContinuousMap.Homotopy.IsPeriodDoubling.sign_det_one_sub_eq`,
+`ContinuousMap.Homotopy.IsPeriodDoubling.sign_det_one_add_eq_neg`,
+`ContinuousMap.Homotopy.IsPeriodDoubling.sign_det_one_sub_comp_eq`), here derived from the
+derivatives of the family. -/
+theorem exists_mem_nhds_eventually_sign_det_periodDoubling [FiniteDimensional ℝ E]
+    (hφ : ContDiffAt ℝ 3 (uncurry φ) (t, p t)) (hp : ContDiffAt ℝ 3 p t)
+    (hfix : ∀ᶠ s in 𝓝 t, φ s (p s) = p s)
+    (h1 : Bijective ((fderiv ℝ (φ t) (p t) - 1 : E →L[ℝ] E) : E → E)) {v : E}
+    (hker : LinearMap.ker ((fderiv ℝ (φ t) (p t) + 1 : E →L[ℝ] E) : E →ₗ[ℝ] E) = ℝ ∙ v)
+    {ψ : StrongDual ℝ E}
+    (hrange : LinearMap.range ((fderiv ℝ (φ t) (p t) + 1 : E →L[ℝ] E) : E →ₗ[ℝ] E) =
+      LinearMap.ker (ψ : E →ₗ[ℝ] ℝ))
+    {a : E} (ha : fderiv ℝ (φ t) (p t) a - a = fderiv ℝ (fderiv ℝ (φ t)) (p t) v v)
+    (hκ : (ψ (fderiv ℝ (fderiv ℝ (fderiv ℝ (φ t))) (p t) v v v) -
+      3 * ψ (fderiv ℝ (fderiv ℝ (φ t)) (p t) a v)) *
+        ψ (deriv (fun r ↦ fderiv ℝ (φ r) (p r) v) t) ≠ 0) :
+    ∃ U ∈ 𝓝 (p t), (∀ V ∈ 𝓝 (p t), ∀ᶠ s in 𝓝 t, {x ∈ U | φ s (φ s x) = x} ⊆ V) ∧
+      ∀ᶠ s₀ in 𝓝 t, ∀ᶠ s₁ in 𝓝 t,
+      0 < (ψ (fderiv ℝ (fderiv ℝ (fderiv ℝ (φ t))) (p t) v v v) -
+          3 * ψ (fderiv ℝ (fderiv ℝ (φ t)) (p t) a v)) *
+          ψ (deriv (fun r ↦ fderiv ℝ (φ r) (p r) v) t) * (s₀ - t) →
+      (ψ (fderiv ℝ (fderiv ℝ (fderiv ℝ (φ t))) (p t) v v v) -
+          3 * ψ (fderiv ℝ (fderiv ℝ (φ t)) (p t) a v)) *
+          ψ (deriv (fun r ↦ fderiv ℝ (φ r) (p r) v) t) * (s₁ - t) < 0 →
+      {x ∈ U | φ s₀ (φ s₀ x) = x} = {p s₀} ∧
+      ∃ q, φ s₁ q ≠ q ∧ {x ∈ U | φ s₁ (φ s₁ x) = x} = {p s₁, q, φ s₁ q} ∧
+        (1 - fderiv ℝ (φ s₀) (p s₀)).det ≠ 0 ∧ (1 + fderiv ℝ (φ s₀) (p s₀)).det ≠ 0 ∧
+        SignType.sign (1 - fderiv ℝ (φ s₁) (p s₁)).det =
+          SignType.sign (1 - fderiv ℝ (φ s₀) (p s₀)).det ∧
+        SignType.sign (1 + fderiv ℝ (φ s₁) (p s₁)).det =
+          -SignType.sign (1 + fderiv ℝ (φ s₀) (p s₀)).det ∧
+        SignType.sign (1 - fderiv ℝ (φ s₁) (φ s₁ q) ∘L fderiv ℝ (φ s₁) q).det =
+          SignType.sign (1 - fderiv ℝ (φ s₀) (p s₀) ∘L fderiv ℝ (φ s₀) (p s₀)).det := by
+  obtain ⟨ε, hε, U, hU, hconv, hev⟩ :=
+    exists_sign_det_one_sub_fderiv_comp_periodDoubling hφ hp hfix h1 hker hrange ha hκ
+  set P := fderiv ℝ (φ t) (p t)
+  -- The fixed point is nondegenerate at `t`: `det (1 - P) ≠ 0`, since `P - 1` is injective.
+  have hsubt : (1 - P).det ≠ 0 := by
+    have hPx (z : E) : (P - 1) z = -((1 - P) z) := by simp
+    rw [ContinuousLinearMap.det]
+    exact fun h0 ↦ LinearMap.det_eq_zero_iff_ker_ne_bot.1 h0
+      (LinearMap.ker_eq_bot.2 fun x y hxy ↦ h1.1 (by rw [hPx, hPx]; exact congrArg _ hxy))
+  -- So `sign det (1 - P s)` is constant near `t`.
+  have hsub : ∀ᶠ s in 𝓝 t,
+      SignType.sign (1 - fderiv ℝ (φ s) (p s)).det = SignType.sign (1 - P).det := by
+    have hP : ContDiffAt ℝ 2 (fun r ↦ fderiv ℝ (φ r) (p r)) t :=
+      (hφ.fderiv_slice (m := 2) (by norm_num)).comp t
+        ((contDiffAt_id.prodMk hp).of_le (by norm_num))
+    have hc : ContinuousAt (fun s ↦ (1 - fderiv ℝ (φ s) (p s)).det) t :=
+      ContinuousLinearMap.continuous_det.continuousAt.comp
+        (continuousAt_const.sub hP.continuousAt)
+    exact (ContinuousAt.comp (f := fun s ↦ (1 - fderiv ℝ (φ s) (p s)).det)
+      (continuousAt_sign_of_ne_zero hsubt) hc).eventually_mem
+      ((isOpen_discrete {SignType.sign (1 - P).det}).mem_nhds rfl)
+  refine ⟨U, hU, hconv, ?_⟩
+  filter_upwards [hev, hsub] with s₀ hev₀ hsub₀
+  filter_upwards [hev, hsub] with s₁ hev₁ hsub₁ h₀ hlt
+  obtain ⟨q, hq, hset, hQ⟩ := hev₁.2.2 hlt
+  -- With `det (1 - X ∘ X) = det (1 - X) det (1 + X)`, the signs of the second iterates at `s₀`
+  -- and `s₁` are `ε` and `-ε`, while `sign det (1 - P s)` is the nonzero `sign det (1 - P)`.
+  have h₀' := hev₀.1 fun h ↦ by simp [h] at h₀
+  have h₁' := hev₁.1 fun h ↦ by simp [h] at hlt
+  rw [sign_pos h₀, mul_one, ContinuousLinearMap.det_one_sub_comp_self, sign_mul, hsub₀] at h₀'
+  rw [sign_neg hlt, ContinuousLinearMap.det_one_sub_comp_self, sign_mul, hsub₁] at h₁'
+  have hσ : SignType.sign (1 - P).det ≠ 0 := sign_ne_zero.2 hsubt
+  have hadd : SignType.sign (1 + fderiv ℝ (φ s₀) (p s₀)).det ≠ 0 := fun h ↦ hε (by
+    rw [← h₀', h, mul_zero])
+  refine ⟨hev₀.2.1 h₀.le, q, hq, hset, sign_ne_zero.1 (hsub₀ ▸ hσ), sign_ne_zero.1 hadd,
+    hsub₁.trans hsub₀.symm, ?_, ?_⟩
+  · exact (by decide : ∀ σ x y e : SignType, σ ≠ 0 → σ * x = e → σ * y = e * -1 → y = -x) _ _ _ _
+      hσ h₀' h₁'
+  · rw [hQ, ContinuousLinearMap.det_one_sub_comp_self, sign_mul, hsub₀, h₀']
+
+/-! ### The return maps of the born orbit of a family of plane maps -/
+
+section Plane
+
+/-- **The return maps of the orbits of period two near a period doubling of a family** have
+`det (1 + Q) > 0`. Let `φ s` be a family of maps of the plane, jointly `C¹` near `(t, x₀)`, such
+that `φ t` fixes `x₀` and `D(φ t)_{x₀}` has eigenvalue `-1`. Then
+`det (1 + D(φ s)_{φ s x} ∘ D(φ s)_x) > 0` for `(s, x)` near `(t, x₀)`: the map
+`D(φ s)_{φ s x} ∘ D(φ s)_x` is close to `P²` for `P = D(φ t)_{x₀}`, and
+`det (1 + P²) = 2 + 2 (det P)² > 0` (`Matrix.det_one_add_sq_of_det_one_add_eq_zero`). -/
+theorem eventually_det_one_add_fderiv_comp_fderiv_pos {φ : ℝ → (Fin 2 → ℝ) → Fin 2 → ℝ}
+    {t : ℝ} {x₀ : Fin 2 → ℝ} (hφ : ContDiffAt ℝ 1 (Function.uncurry φ) (t, x₀))
+    (hx₀ : φ t x₀ = x₀) (hP : (1 + fderiv ℝ (φ t) x₀).det = 0) :
+    ∀ᶠ y in 𝓝 (t, x₀), 0 < (1 + fderiv ℝ (φ y.1) (φ y.1 y.2) ∘L fderiv ℝ (φ y.1) y.2).det := by
+  have hD : ContinuousAt (fun y : ℝ × (Fin 2 → ℝ) ↦ fderiv ℝ (φ y.1) y.2) (t, x₀) :=
+    (hφ.fderiv_slice (m := 0) (by norm_num)).continuousAt
+  have hc : ContinuousAt (fun y : ℝ × (Fin 2 → ℝ) ↦
+      (1 + fderiv ℝ (φ y.1) (φ y.1 y.2) ∘L fderiv ℝ (φ y.1) y.2).det) (t, x₀) :=
+    ContinuousLinearMap.continuous_det.continuousAt.comp (continuousAt_const.add
+      ((hD.comp_of_eq (continuousAt_fst.prodMk hφ.continuousAt) (by simp [hx₀])).clm_comp hD))
+  rw [ContinuousLinearMap.det_one_add_eq_det_one_add_toMatrix'] at hP
+  have hpos : 0 < (1 + fderiv ℝ (φ t) (φ t x₀) ∘L fderiv ℝ (φ t) x₀).det := by
+    rw [hx₀, ContinuousLinearMap.det_one_add_eq_det_one_add_toMatrix',
+      ContinuousLinearMap.toLinearMap_comp, LinearMap.toMatrix'_comp, ← sq,
+      Matrix.det_one_add_sq_of_det_one_add_eq_zero hP]
+    positivity
+  exact hc.eventually (lt_mem_nhds hpos)
+
+end Plane
 
 end TauCeti

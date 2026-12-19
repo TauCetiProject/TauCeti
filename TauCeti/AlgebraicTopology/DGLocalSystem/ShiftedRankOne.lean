@@ -292,8 +292,8 @@ theorem not_exists_hom_eq_shiftedTensorEquiv_regular {n : ℤ} (hn : Odd n) (h2 
   -- At the constant loop of length `1`, `w` has coefficient `-1`.
   have hz := congrArg (fun y ↦ NormalizedCubicalChain.zeroEquiv (MooreLoopSpace B b) R y
     (MooreLoopSpace.constOfLength b 1)) hw
-  simp only [map_neg, w, c, zeroEquiv_boundary_ofCube_constLoopCube, Finsupp.coe_neg,
-    Pi.neg_apply, Finsupp.coe_sub, Pi.sub_apply, Finsupp.single_eq_same,
+  simp only [map_neg, w, c, zeroEquiv_boundary_ofCube_constLoopCube, FunLike.coe_neg,
+    Pi.neg_apply, FunLike.coe_sub, Pi.sub_apply, Finsupp.single_eq_same,
     Finsupp.single_eq_of_ne' h1.symm, zero_sub, neg_neg] at hz
   exact h2 (by linear_combination hz)
 

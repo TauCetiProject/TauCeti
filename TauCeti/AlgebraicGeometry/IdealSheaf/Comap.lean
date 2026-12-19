@@ -24,8 +24,9 @@ divisor sums with pullback.
 ## Main results
 
 * `AlgebraicGeometry.Scheme.IdealSheafData.comap_mul`: `(I * J).comap f = I.comap f * J.comap f`.
-* `AlgebraicGeometry.Scheme.IdealSheafData.comap_inf_of_isOpenImmersion`: inverse image along an
-  open immersion preserves meets.
+* `AlgebraicGeometry.Scheme.IdealSheafData.comap_inf_of_isOpenImmersion`,
+  `AlgebraicGeometry.Scheme.IdealSheafData.comap_iInf_of_isOpenImmersion`: inverse image along an
+  open immersion preserves finite meets.
 * `AlgebraicGeometry.Scheme.IdealSheafData.comap_pow`: `(I ^ n).comap f = I.comap f ^ n`.
 * `AlgebraicGeometry.Scheme.IdealSheafData.pow_le_map_pow`: if `J.comap f ≤ I`, then
   `J ^ n ≤ (I ^ n).map f`.
@@ -56,6 +57,15 @@ theorem comap_inf_of_isOpenImmersion (I J : Y.IdealSheafData) (f : X ⟶ Y)
     [IsOpenImmersion f] : (I ⊓ J).comap f = I.comap f ⊓ J.comap f := by
   ext U : 2
   simp only [ideal_comap_of_isOpenImmersion, ideal_inf, Pi.inf_apply, Ideal.comap_inf]
+
+/-- Pullback along an open immersion preserves finite indexed intersections of ideal sheaves. -/
+@[simp]
+theorem comap_iInf_of_isOpenImmersion {ι : Sort*} [Finite ι] (I : ι → Y.IdealSheafData)
+    (f : X ⟶ Y) [IsOpenImmersion f] : (⨅ i, I i).comap f = ⨅ i, (I i).comap f := by
+  have : Finite (PLift ι) := Finite.of_equiv ι Equiv.plift.symm
+  rw [← iInf_plift_down I, ← iInf_plift_down (fun i ↦ (I i).comap f)]
+  ext U : 2
+  simp only [ideal_comap_of_isOpenImmersion, ideal_iInf, iInf_apply, Ideal.comap_iInf]
 
 /-- Along an open immersion, the inverse image of a product of ideal sheaves is the product of the
 inverse images: on each affine open, both are pulled back along the same ring isomorphism. -/

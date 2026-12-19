@@ -315,7 +315,7 @@ theorem isZeroAt_iff_le_order_ofCusp (hk : Odd k)
     ⟨F * F, mem_automorphySections_iff.mpr (isAutomorphySection_coe F).mul_self⟩ D).trans ?_
   rw [hr.automorphySectionsToMeromorphic_mul_self ω hΓ hω hω₀ F, sq, AddValuation.map_mul,
     AddValuation.map_mul, ← hr.coe_referenceFunctionDivisor_apply ω hΓ hω hω₀,
-    Finsupp.sub_apply, hr.referenceDivisor_apply]
+    sub_apply, hr.referenceDivisor_apply]
   generalize MeromorphicFunction.order (ofCusp D.cuspOrbit)
     (hr.automorphySectionsToMeromorphic ω hΓ hω hω₀ F) = m
   induction m with
@@ -367,8 +367,8 @@ theorem isCanonicalDivisor_two_nsmul_sub (hr : IsMeromorphicReference Γ' 1 V r)
         rw [floor_mul_orbifoldDefect_ofQuotient, h1, Int.zero_ediv]
       | ofCusp C => rw [floor_mul_orbifoldDefect_ofCusp]; rfl
     rw [h0] at h
-    rw [WeilDivisor.coeff_eq_apply, WeilDivisor.coeff_eq_apply, Finsupp.sub_apply,
-      Finsupp.add_apply, Finsupp.smul_apply, nsmul_eq_mul]
+    rw [WeilDivisor.coeff_eq_apply, WeilDivisor.coeff_eq_apply, sub_apply,
+      add_apply, smul_apply, nsmul_eq_mul]
     push_cast at h ⊢
     omega
   rw [h]

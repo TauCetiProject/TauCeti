@@ -39,6 +39,8 @@ for any finite-dimensional Hopf algebra `H` over a field `k`:
 * `TauCeti.exists_isFrobeniusFunctional_of_hopfAlgebra`: `H` admits a Frobenius functional;
 * `TauCeti.finrank_leftIntegral` and `TauCeti.finrank_rightIntegral`: the spaces of left and right
   integrals in `H` are one-dimensional;
+* `TauCeti.exists_isLeftCointegral_apply_eq_one`: every nonzero left integral is normalized by a
+  left cointegral;
 * `TauCeti.antipode_bijective`: the antipode of `H` is bijective;
 * `TauCeti.moduleInjective_self_of_hopfAlgebra` and
   `TauCeti.moduleInjective_op_self_of_hopfAlgebra`: `H` is left and right self-injective.
@@ -296,6 +298,19 @@ theorem finrank_leftCointegrals : Module.finrank k (leftCointegrals k H) = 1 :=
 cointegrals. -/
 theorem leftCointegrals_ne_bot : leftCointegrals k H ≠ ⊥ :=
   Submodule.one_le_finrank_iff.mp (finrank_leftCointegrals k H).ge
+
+variable {k H} in
+/-- On a finite-dimensional Hopf algebra, every nonzero left integral `Λ` is normalized by some
+left cointegral: there is a left cointegral `φ` with `φ Λ = 1`. -/
+theorem exists_isLeftCointegral_apply_eq_one {Λ : H} (hΛ : Λ ∈ leftIntegral k H) (hΛ0 : Λ ≠ 0) :
+    ∃ φ : Module.Dual k H, IsLeftCointegral φ ∧ φ Λ = 1 := by
+  obtain ⟨φ, hφ, hφ0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot (leftCointegrals_ne_bot k H)
+  -- `φ (a * Λ) = ε(a) φ Λ` for every `a`, so `φ Λ = 0` would make `Λ` pair to zero against the
+  -- Frobenius functional `φ`.
+  have hφΛ : φ Λ ≠ 0 := fun h ↦ hΛ0 <|
+    ((mem_leftCointegrals φ).1 hφ |>.isFrobeniusFunctional hφ0).eq_zero_of_forall_right
+      fun a ↦ by simp [(mem_leftIntegral_iff.mp hΛ) a, h]
+  exact ⟨(φ Λ)⁻¹ • φ, (mem_leftCointegrals _).1 (Submodule.smul_mem _ _ hφ), by simp [hφΛ]⟩
 
 /-- **Larson–Sweedler Antipode Bijectivity Theorem**: the antipode of any finite-dimensional Hopf
 algebra over a field is bijective. -/

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.Manifold
 public import TauCeti.Geometry.Symplectic.Floer.Pullback
+import TauCeti.Geometry.Manifold.VectorBundle.Scalar
 
 /-!
 # Pulling back Hamiltonian perturbation data for manifold targets
@@ -38,6 +39,8 @@ versions of the identities in `TauCeti.Geometry.Symplectic.Floer.Pullback`.
 * `TauCeti.Floer.differentiableAt_domain_of_contMDiffAt`,
   `TauCeti.Floer.mdifferentiableAt_target_of_contMDiffAt`: a datum on `ℂ` with manifold target
   that is `Cⁿ`, `n ≠ 0`, jointly in the domain and target points is differentiable in each of them.
+* `SmoothTwoForm.mdifferentiableAt_hamiltonianVectorField_perturbationPullback`: the Hamiltonian
+  vector fields of the components of `φ^*K` are differentiable sections where those of `K` are.
 * `SmoothTwoForm.perturbedMFDeriv_perturbationPullback`,
   `SmoothTwoForm.floerEnergyDensity_perturbationPullback`,
   `SmoothTwoForm.eval₂_mfderiv_comp_stdComplexLine`,
@@ -62,8 +65,8 @@ versions of the identities in `TauCeti.Geometry.Symplectic.Floer.Pullback`.
 
 public noncomputable section
 
-open Function
-open scoped Manifold
+open Filter Function
+open scoped Manifold Topology
 
 namespace TauCeti.Floer
 
@@ -126,6 +129,23 @@ theorem hamiltonianVectorField_perturbationPullback (ω : SmoothTwoForm I M)
     simp [perturbationPullback_apply]
   rw [h, hamiltonianVectorField_add (hKs.const_smul _) (hKt.const_smul _),
     hamiltonianVectorField_const_smul, hamiltonianVectorField_const_smul]
+
+/-- **The Hamiltonian vector fields of a pulled-back datum are differentiable sections.** If the
+Hamiltonians `K_s` and `K_t` at `φ w` are differentiable near `x` and their Hamiltonian vector
+fields are differentiable sections at `x`, then so is the Hamiltonian vector field of the component
+of `φ^*K` on any tangent vector `v` at `w`, which is `(dφ_w v)₁ X_{K_s} + (dφ_w v)₂ X_{K_t}` near
+`x`. -/
+theorem mdifferentiableAt_hamiltonianVectorField_perturbationPullback (ω : SmoothTwoForm I M)
+    (hKs : ∀ᶠ y in 𝓝 x, MDifferentiableAt I 𝓘(ℝ) (Ks (φ w)) y)
+    (hKt : ∀ᶠ y in 𝓝 x, MDifferentiableAt I 𝓘(ℝ) (Kt (φ w)) y)
+    (hXs : MDiffAt (T% (ω.hamiltonianVectorField (Ks (φ w)))) x)
+    (hXt : MDiffAt (T% (ω.hamiltonianVectorField (Kt (φ w)))) x) (v : ℝ × ℝ) :
+    MDiffAt (T% (ω.hamiltonianVectorField (perturbationPullback φ Ks Kt v w))) x := by
+  refine (mdifferentiableAt_add_section (hXs.const_smul_section (fderiv ℝ φ w v).1)
+    (hXt.const_smul_section (fderiv ℝ φ w v).2)).congr_of_eventuallyEq ?_
+  filter_upwards [hKs, hKt] with y hys hyt
+  rw [ω.hamiltonianVectorField_perturbationPullback hys hyt v]
+  simp only [Pi.add_apply, Pi.smul_apply]
 
 /-- **Naturality of the perturbed derivative.** The perturbed derivative of the reparametrized
 map `u ∘ φ` for the pulled-back datum `φ^*K` is `(du - X_K) ∘ dφ`, in the tangent space

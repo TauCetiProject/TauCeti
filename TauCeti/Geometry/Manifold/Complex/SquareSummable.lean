@@ -56,6 +56,7 @@ theorem exists_mdifferentiable_lp_apply_eq (hh : ∀ k, MDifferentiable 𝓘(ℂ
   have hG (y : M) : G y = ∑' k, h k y • lp.single (E := fun _ : κ ↦ ℂ) 2 k 1 := by
     refine ((lp.hasSum_single (by norm_num) (G y)).tsum_eq.symm.trans (tsum_congr fun k ↦ ?_))
     rw [← lp.single_smul, smul_eq_mul, mul_one]
+    rfl
   refine ⟨G, fun x ↦ ?_, fun _ _ ↦ rfl⟩
   obtain ⟨U, hU, u, hu, hhu⟩ := hdom x
   -- In the preferred chart at `x`, `G` is a dominated series of holomorphic functions on the open
