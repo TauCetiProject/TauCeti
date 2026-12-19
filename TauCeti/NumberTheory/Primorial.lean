@@ -32,6 +32,20 @@ theorem coprime_primorial_iff {n m : ℕ} :
   rintro h ⟨p, hp, hpn, hpm⟩
   exact h p hp (hp.dvd_primorial_iff.1 hpm) hpn
 
+/-- A single least-prime-factor test for surviving the primorial sieve.
+The unit always survives, even though its least factor is one. -/
+theorem coprime_primorial_iff_lt_minFac {n m : ℕ} :
+    n.Coprime (primorial m) ↔ n = 1 ∨ m < n.minFac := by
+  rw [coprime_primorial_iff]
+  constructor
+  · intro h
+    by_cases hn : n = 1
+    · exact .inl hn
+    exact .inr (lt_of_not_ge fun hm ↦ h _ (minFac_prime hn) hm (minFac_dvd n))
+  · rintro (rfl | hm) p hp hpm hpn
+    · exact hp.not_dvd_one hpn
+    · exact hm.not_ge ((minFac_le_of_dvd hp.two_le hpn).trans hpm)
+
 /-- `35 = 5 * 7` is coprime to `4# = 6` and not to `5# = 30`. -/
 example : Nat.Coprime 35 (primorial 4) ∧ ¬Nat.Coprime 35 (primorial 5) := by decide
 
