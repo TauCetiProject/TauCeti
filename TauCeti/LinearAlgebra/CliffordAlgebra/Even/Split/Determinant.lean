@@ -346,9 +346,7 @@ private theorem str_equivOfIsometry [NeZero n]
     (g : QuadraticMap.orthogonalGroup (splitEvenForm R n)) (x : CliffordAlgebra q) :
     str (equivOfIsometry (QuadraticMap.orthogonalGroupEquivIsometryEquiv _ g) x) =
       (1 - 2 * splitEvenDickson g) * str x := by
-  have hz := congrArg Subtype.val (evenEquivOfIsometry_splitEvenCentralIdempotent g)
-  rw [coe_evenEquivOfIsometry_apply, Subalgebra.coe_add, Subalgebra.coe_smul, Subalgebra.coe_smul,
-    Subalgebra.coe_sub, Subalgebra.coe_one] at hz
+  have hz := equivOfIsometry_splitEvenCentralIdempotent g
   set σ := equivOfIsometry (QuadraticMap.orthogonalGroupEquivIsometryEquiv _ g)
   set d := splitEvenDickson g
   have hγ : σ grading = (1 - 2 * d) • grading := by

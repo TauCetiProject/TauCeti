@@ -44,6 +44,7 @@ Dickson invariant `ε`. So every idempotent is a Dickson invariant.
 
 * `TauCeti.evenEquivOfIsometry_splitEvenCentralIdempotent`: `g(z) = d (1 - z) + (1 - d) z` in
   `C₀(q)`, and `TauCeti.splitEvenDickson_eq_of_evenEquivOfIsometry`: this determines `d`.
+  `TauCeti.equivOfIsometry_splitEvenCentralIdempotent` is the same identity in `C(q)`.
 * `TauCeti.isIdempotentElem_splitEvenDickson`: the Dickson invariant is an idempotent.
 * `TauCeti.splitEvenDickson_mul` and `TauCeti.splitEvenDickson_one`: it is a homomorphism to
   `ℤ/2ℤ`, written additively on idempotents.
@@ -165,6 +166,17 @@ theorem evenEquivOfIsometry_splitEvenCentralIdempotent
     exact eq_zero_of_smul_ι_single_eq_zero (by rw [sub_smul, one_smul, hflip, sub_self])
   rw [hp, h2]
 
+/-- `TauCeti.evenEquivOfIsometry_splitEvenCentralIdempotent` in the full Clifford algebra:
+`g(z) = d (1 - z) + (1 - d) z` in `C(q)`, where `d` is the Dickson invariant of `g`. -/
+theorem equivOfIsometry_splitEvenCentralIdempotent
+    (g : QuadraticMap.orthogonalGroup (splitEvenForm R n)) :
+    equivOfIsometry (QuadraticMap.orthogonalGroupEquivIsometryEquiv _ g)
+        (splitEvenCentralIdempotent R n : CliffordAlgebra (splitEvenForm R n)) =
+      splitEvenDickson g • (1 - (splitEvenCentralIdempotent R n : CliffordAlgebra _)) +
+        (1 - splitEvenDickson g) • (splitEvenCentralIdempotent R n : CliffordAlgebra _) := by
+  rw [← coe_evenEquivOfIsometry_apply, evenEquivOfIsometry_splitEvenCentralIdempotent]
+  simp only [Subalgebra.coe_add, Subalgebra.coe_smul, Subalgebra.coe_sub, Subalgebra.coe_one]
+
 /-- The Dickson invariant is an idempotent. -/
 theorem isIdempotentElem_splitEvenDickson
     (g : QuadraticMap.orthogonalGroup (splitEvenForm R n)) :
@@ -272,8 +284,8 @@ theorem splitEvenDickson_splitEvenMixedSwap (j : Fin n) {ε : R} (hε : IsIdempo
     | add x y hx hy => rw [map_add, map_add, hx, hy]; module
   apply splitEvenDickson_eq_of_evenEquivOfIsometry (b := 1 - ε)
   apply Subtype.ext
-  rw [coe_evenEquivOfIsometry_apply, hmix, ← coe_evenEquivOfIsometry_apply,
-    evenEquivOfIsometry_splitEvenCentralIdempotent, splitEvenDickson_splitEvenSwap]
+  rw [coe_evenEquivOfIsometry_apply, hmix, equivOfIsometry_splitEvenCentralIdempotent,
+    splitEvenDickson_splitEvenSwap]
   simp only [Subalgebra.coe_add, Subalgebra.coe_smul, Subalgebra.coe_sub, Subalgebra.coe_one]
   module
 
