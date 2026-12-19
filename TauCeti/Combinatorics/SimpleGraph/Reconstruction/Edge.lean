@@ -196,6 +196,7 @@ theorem isEdgeHypomorphic_of_forall_nonempty_iso (hG : G.edgeSet.Finite)
     (hcard : G.edgeSet.encard = H.edgeSet.encard)
     (h : ∀ e ∈ G.edgeSet, ∀ f ∈ H.edgeSet, Nonempty (G.deleteEdges {e} ≃g H.deleteEdges {f})) :
     G.IsEdgeHypomorphic H := by
+  -- The empty case only supplies the `Nonempty (Sym2 V)` argument of `exists_bijOn_of_encard_eq`.
   cases isEmpty_or_nonempty (Sym2 V)
   · exact ⟨id, by simp [Set.eq_empty_of_isEmpty], fun e => isEmptyElim e⟩
   obtain ⟨θ, hθ⟩ := hG.exists_bijOn_of_encard_eq hcard
@@ -231,6 +232,12 @@ theorem isEdgeHypomorphic_of_ncard_edgeSet_eq_two (hG : G.edgeSet.ncard = 2)
       (ncard_edgeSet_deleteEdges_singleton_of_ncard_eq_two hH hf)
   rw [← hGfin.cast_ncard_eq, ← hHfin.cast_ncard_eq, hG, hH]
 
+/-- A set of pairs containing no loop is the edge set of the graph it generates. -/
+private theorem edgeSet_fromEdgeSet_of_forall_not_isDiag {s : Set (Sym2 V)}
+    (hs : ∀ e ∈ s, ¬e.IsDiag) : (fromEdgeSet s).edgeSet = s := by
+  rw [edgeSet_fromEdgeSet, _root_.sdiff_eq_self_iff_disjoint]
+  exact Set.disjoint_right.2 fun e he => hs e he
+
 /-- The path `0 - 1 - 2` together with the isolated vertex `3` is not edge-reconstructible: it is
 edge-hypomorphic to the two disjoint edges `01` and `23`, which has no vertex of degree two. -/
 theorem not_isEdgeReconstructible_fromEdgeSet_fin_four :
@@ -239,8 +246,7 @@ theorem not_isEdgeReconstructible_fromEdgeSet_fin_four :
   -- A graph built from two distinct non-diagonal pairs has exactly two edges.
   have hcard {e f : Sym2 (Fin 4)} (he : ¬e.IsDiag) (hf : ¬f.IsDiag) (hef : e ≠ f) :
       (fromEdgeSet {e, f}).edgeSet.ncard = 2 := by
-    rw [edgeSet_fromEdgeSet, _root_.sdiff_eq_self_iff_disjoint.2
-      (Set.disjoint_right.2 fun x hx hx' => by rcases hx with rfl | rfl; exacts [he hx', hf hx']),
+    rw [edgeSet_fromEdgeSet_of_forall_not_isDiag (by rintro x (rfl | rfl); exacts [he, hf]),
       Set.ncard_pair hef]
   set K : SimpleGraph (Fin 4) := fromEdgeSet {s(0, 1), s(2, 3)} with hK
   obtain ⟨σ⟩ := h K <| isEdgeHypomorphic_of_ncard_edgeSet_eq_two
@@ -261,6 +267,27 @@ section ThreeEdges
 
 variable {a b c d : V}
 
+/-- Deleting any edge from a graph with three distinct edges, any two of which share a vertex,
+leaves two edges `xy` and `xz` with `y ≠ z`. -/
+private theorem exists_edgeSet_deleteEdges_eq_pair {G : SimpleGraph V} {e₁ e₂ e₃ : Sym2 V}
+    (hG : G.edgeSet = {e₁, e₂, e₃}) (h₁₂ : e₁ ≠ e₂) (h₁₃ : e₁ ≠ e₃) (h₂₃ : e₂ ≠ e₃)
+    (s₁₂ : ∃ v, v ∈ e₁ ∧ v ∈ e₂) (s₁₃ : ∃ v, v ∈ e₁ ∧ v ∈ e₃) (s₂₃ : ∃ v, v ∈ e₂ ∧ v ∈ e₃)
+    {e : Sym2 V} (he : e ∈ G.edgeSet) :
+    ∃ x y z, y ≠ z ∧ (G.deleteEdges {e}).edgeSet = {s(x, y), s(x, z)} := by
+  -- Two distinct edges at a common vertex `v` are `vy` and `vz` with `y ≠ z`.
+  have key {f g : Sym2 V} (hfg : f ≠ g) (hs : ∃ v, v ∈ f ∧ v ∈ g)
+      (hdel : (G.deleteEdges {e}).edgeSet = {f, g}) :
+      ∃ x y z, y ≠ z ∧ (G.deleteEdges {e}).edgeSet = {s(x, y), s(x, z)} := by
+    obtain ⟨v, hf, hg⟩ := hs
+    obtain ⟨y, rfl⟩ := Sym2.mem_iff_exists.1 hf
+    obtain ⟨z, rfl⟩ := Sym2.mem_iff_exists.1 hg
+    exact ⟨v, y, z, fun h => hfg (h ▸ rfl), hdel⟩
+  rw [hG] at he
+  rcases he with rfl | rfl | rfl
+  · exact key h₂₃ s₂₃ (by rw [edgeSet_deleteEdges, hG]; ext; simp; grind)
+  · exact key h₁₃ s₁₃ (by rw [edgeSet_deleteEdges, hG]; ext; simp; grind)
+  · exact key h₁₂ s₁₂ (by rw [edgeSet_deleteEdges, hG]; ext; simp; grind)
+
 /-- The star with centre `a` and leaves `b, c, d` and the triangle on `b, c, d`, both on the same
 vertex type, are edge-hypomorphic: deleting any edge from either leaves two edges at a common
 vertex, and any two such graphs are isomorphic. -/
@@ -271,35 +298,26 @@ theorem isEdgeHypomorphic_fromEdgeSet_star_triangle (hab : a ≠ b) (hac : a ≠
   -- Neither set of pairs contains a loop, so each is the edge set of its graph.
   have hS : (fromEdgeSet {s(a, b), s(a, c), s(a, d)} : SimpleGraph V).edgeSet =
       {s(a, b), s(a, c), s(a, d)} :=
-    (edgeSet_eq_iff _ _).2 ⟨rfl, Set.disjoint_left.2 <| by rintro e (rfl | rfl | rfl) <;> simpa⟩
+    edgeSet_fromEdgeSet_of_forall_not_isDiag <| by rintro e (rfl | rfl | rfl) <;> simpa
   have hT : (fromEdgeSet {s(b, c), s(b, d), s(c, d)} : SimpleGraph V).edgeSet =
       {s(b, c), s(b, d), s(c, d)} :=
-    (edgeSet_eq_iff _ _).2 ⟨rfl, Set.disjoint_left.2 <| by rintro e (rfl | rfl | rfl) <;> simpa⟩
-  -- Every edge-deleted subgraph of either graph consists of two edges `xy`, `xz` with `y ≠ z`.
-  have hS' : ∀ e ∈ (fromEdgeSet {s(a, b), s(a, c), s(a, d)} : SimpleGraph V).edgeSet,
-      ∃ x y z, y ≠ z ∧ ((fromEdgeSet {s(a, b), s(a, c), s(a, d)}).deleteEdges {e}).edgeSet =
-        {s(x, y), s(x, z)} := by
-    rw [hS]
-    rintro e (rfl | rfl | rfl)
-    · exact ⟨a, c, d, hcd, by rw [edgeSet_deleteEdges, hS]; ext; simp; grind⟩
-    · exact ⟨a, b, d, hbd, by rw [edgeSet_deleteEdges, hS]; ext; simp; grind⟩
-    · exact ⟨a, b, c, hbc, by rw [edgeSet_deleteEdges, hS]; ext; simp; grind⟩
-  have hT' : ∀ e ∈ (fromEdgeSet {s(b, c), s(b, d), s(c, d)} : SimpleGraph V).edgeSet,
-      ∃ x y z, y ≠ z ∧ ((fromEdgeSet {s(b, c), s(b, d), s(c, d)}).deleteEdges {e}).edgeSet =
-        {s(x, y), s(x, z)} := by
-    rw [hT]
-    rintro e (rfl | rfl | rfl)
-    · exact ⟨d, b, c, hbc, by rw [edgeSet_deleteEdges, hT]; ext; simp; grind⟩
-    · exact ⟨c, b, d, hbd, by rw [edgeSet_deleteEdges, hT]; ext; simp; grind⟩
-    · exact ⟨b, c, d, hcd, by rw [edgeSet_deleteEdges, hT]; ext; simp; grind⟩
+    edgeSet_fromEdgeSet_of_forall_not_isDiag <| by rintro e (rfl | rfl | rfl) <;> simpa
+  -- The three edges of either graph are distinct, and any two of them share a vertex.
+  have hS₁₂ : s(a, b) ≠ s(a, c) := mt Sym2.congr_right.1 hbc
+  have hS₁₃ : s(a, b) ≠ s(a, d) := mt Sym2.congr_right.1 hbd
+  have hS₂₃ : s(a, c) ≠ s(a, d) := mt Sym2.congr_right.1 hcd
+  have hT₁₂ : s(b, c) ≠ s(b, d) := mt Sym2.congr_right.1 hcd
+  have hT₁₃ : s(b, c) ≠ s(c, d) := by simp; grind
+  have hT₂₃ : s(b, d) ≠ s(c, d) := by simp; grind
   refine isEdgeHypomorphic_of_forall_nonempty_iso (by rw [hS]; exact Set.toFinite _) ?_
     fun e he f hf => ?_
   · -- Both graphs have three edges.
-    rw [hS, hT,
-      Set.encard_eq_three.2 ⟨_, _, _, by simp; grind, by simp; grind, by simp; grind, rfl⟩,
-      Set.encard_eq_three.2 ⟨_, _, _, by simp; grind, by simp; grind, by simp; grind, rfl⟩]
-  · obtain ⟨x, y, z, hyz, hxyz⟩ := hS' e he
-    obtain ⟨x', y', z', hyz', hxyz'⟩ := hT' f hf
+    rw [hS, hT, Set.encard_eq_three.2 ⟨_, _, _, hS₁₂, hS₁₃, hS₂₃, rfl⟩,
+      Set.encard_eq_three.2 ⟨_, _, _, hT₁₂, hT₁₃, hT₂₃, rfl⟩]
+  · obtain ⟨x, y, z, hyz, hxyz⟩ := exists_edgeSet_deleteEdges_eq_pair hS hS₁₂ hS₁₃ hS₂₃
+      ⟨a, by simp, by simp⟩ ⟨a, by simp, by simp⟩ ⟨a, by simp, by simp⟩ he
+    obtain ⟨x', y', z', hyz', hxyz'⟩ := exists_edgeSet_deleteEdges_eq_pair hT hT₁₂ hT₁₃ hT₂₃
+      ⟨b, by simp, by simp⟩ ⟨c, by simp, by simp⟩ ⟨d, by simp, by simp⟩ hf
     exact nonempty_iso_of_edgeSet_eq_pair hyz hyz' hxyz hxyz'
 
 /-- The star with centre `a` and leaves `b, c, d` is not isomorphic to the triangle on `b, c, d`:
