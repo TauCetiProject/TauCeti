@@ -59,6 +59,14 @@ form a basis of the quotient by any submodule.
 * `Submodule.commute_mapQ`, `Submodule.mapQ_sub_algebraMap`: commuting endomorphisms preserving
   `p` induce commuting endomorphisms of `M ⧸ p`, and `T - c` induces the endomorphism induced by
   `T`, minus `c`.
+* `Submodule.finrank_sub_card_le_finrank_quotient_span_range`: the span of a finite family
+  `v : ι → V` has codimension at least `finrank K V - card ι`.
+
+## References
+
+* `Submodule.finrank_sub_card_le_finrank_quotient_span_range` is adapted from B. Braams,
+  `lean-POLY`, file `POLY/FiniteField/ChevalleyWarning.lean`,
+  <https://github.com/bjbraams/lean-POLY>.
 -/
 
 public section
@@ -257,5 +265,21 @@ theorem mapQ_sub_algebraMap {R M : Type*} [CommRing R] [AddCommGroup M] [Module 
       p.mapQ p T hT - algebraMap R (Module.End R (M ⧸ p)) c :=
   linearMap_qext _ <| LinearMap.ext fun x ↦ by
     simp [Module.algebraMap_end_apply, Quotient.mk_smul]
+
+end Submodule
+
+namespace Submodule
+
+/-- The span of a finite family `v : ι → V` has codimension at least `finrank K V - card ι`. If
+`V` is infinite-dimensional, then `finrank K V = 0` and the bound is trivial. -/
+theorem finrank_sub_card_le_finrank_quotient_span_range {K V ι : Type*} [DivisionRing K]
+    [AddCommGroup V] [Module K V] [Fintype ι] (v : ι → V) :
+    Module.finrank K V - Fintype.card ι ≤ Module.finrank K (V ⧸ span K (Set.range v)) := by
+  by_cases hV : Module.Finite K V
+  · have h := finrank_quotient_add_finrank (span K (Set.range v))
+    have hr : Module.finrank K (span K (Set.range v)) ≤ Fintype.card ι := finrank_range_le_card v
+    omega
+  · rw [Module.finrank_of_not_finite hV, zero_tsub]
+    exact Nat.zero_le _
 
 end Submodule
