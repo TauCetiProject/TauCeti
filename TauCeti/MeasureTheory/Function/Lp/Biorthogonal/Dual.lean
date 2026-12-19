@@ -79,6 +79,11 @@ theorem jointSumNorm_def (x : ι → X) :
     jointSumNorm a p μ x = eLpNorm (fun ω ↦ ∑ i, a i ω • x i) p μ :=
   (rfl)
 
+/-- A coefficient sum `∑ i, a i • x i` with coordinates `a i ∈ Lᵖ(μ)` lies in `Lᵖ(μ; X)`. -/
+theorem memLp_sum_smul_const (ha : ∀ i, MemLp (a i) p μ) (x : ι → X) :
+    MemLp (fun ω ↦ ∑ i, a i ω • x i) p μ :=
+  memLp_finsetSum _ fun i _ ↦ (ha i).smul (memLp_top_const (x i))
+
 /-- The coefficient functional is bounded by its dual norm on the closed unit ball. -/
 theorem enorm_sum_apply_le_jointDualNorm {x : ι → X} (hx : jointSumNorm a p μ x ≤ 1) :
     ‖∑ i, f i (x i)‖ₑ ≤ jointDualNorm a p μ f :=
@@ -162,8 +167,7 @@ private local instance : p.conjExponent.HolderConjugate p :=
 /-- The synthesis map of the coordinates: the coefficient sums `x ↦ ∑ i, a i • x i` as a linear
 map into `Lᵖ(μ; X)`. -/
 def synthesisLp (ha : ∀ i, MemLp (a i) p μ) : (ι → X) →ₗ[𝕜] Lp X p μ where
-  toFun x := MemLp.toLp (fun ω ↦ ∑ i, a i ω • x i)
-    (memLp_finsetSum _ fun i _ ↦ (ha i).smul (memLp_top_const (x i)))
+  toFun x := (memLp_sum_smul_const ha x).toLp
   map_add' x y := by
     rw [← MemLp.toLp_add]
     exact MemLp.toLp_congr _ _ (ae_of_all _ fun ω ↦ by simp [smul_add, Finset.sum_add_distrib])
@@ -175,7 +179,7 @@ omit [Fact (1 ≤ p)] in
 /-- The synthesis map sends a tuple to (the class of) its coefficient sum. -/
 theorem coeFn_synthesisLp (ha : ∀ i, MemLp (a i) p μ) (x : ι → X) :
     synthesisLp ha x =ᵐ[μ] fun ω ↦ ∑ i, a i ω • x i :=
-  MemLp.coeFn_toLp (memLp_finsetSum _ fun i _ ↦ (ha i).smul (memLp_top_const (x i)))
+  (memLp_sum_smul_const ha x).coeFn_toLp
 
 /-- The `Lᵖ` norm of a coefficient sum is its joint sum norm. -/
 @[simp]
@@ -205,7 +209,8 @@ private theorem BiorthogonalAt.exists_extension {b : ι → Ω → 𝕜} (hab : 
     refine ContinuousLinearMap.opNorm_le_of_unit_norm ENNReal.toReal_nonneg fun F hF ↦ ?_
     obtain ⟨x, hx⟩ := F.property
     have hxD : jointSumNorm a p μ x ≤ 1 := by
-      rw [← enorm_synthesisLp ha, hx, ← ofReal_norm, Submodule.norm_coe, hF, ENNReal.ofReal_one]
+      rw [← enorm_synthesisLp ha, hx, ← ofReal_norm, Submodule.norm_coe]
+      exact ENNReal.ofReal_le_one.2 hF.le
     rw [ContinuousLinearMap.comp_apply, Submodule.subtypeL_apply, ← hx, hψ]
     exact (ENNReal.toReal_mono hD (enorm_sum_apply_le_jointDualNorm hxD)).trans_eq'
       (toReal_eNorm _).symm
@@ -218,9 +223,8 @@ private theorem BiorthogonalAt.exists_extension {b : ι → Ω → 𝕜} (hab : 
     filter_upwards [coeFn_synthesisLp ha (Pi.single i x),
       ((ha i).smul (r := p) (memLp_top_const x)).coeFn_toLp] with ω h₁ h₂
     simp [h₁, h₂, Pi.single_apply]
-  rw [← hS, hΦV ⟨_, LinearMap.mem_range_self _ _⟩, ContinuousLinearMap.comp_apply,
-    Submodule.subtypeL_apply, hψ, Finset.sum_eq_single i (fun j _ hj ↦ by simp [hj]) (by simp)]
-  simp
+  rw [← hS, hΦV ⟨_, LinearMap.mem_range_self _ _⟩]
+  simp [hψ, Pi.single_apply, apply_ite]
 
 variable [IsFiniteMeasure μ]
 
@@ -314,11 +318,8 @@ private theorem BiorthogonalAt.exists_representative_le {b : ι → Ω → 𝕜}
         · rw [hsum]
           refine (eLpNorm_sum_le (ε' := StrongDual 𝕜 X) Fact.out).trans
             (Finset.sum_le_sum fun j _ ↦ ?_)
-          refine (eLpNorm_smul_const (fun ω ↦ conj (b j ω)) (e j) _ μ).trans_le ?_
-          rw [eLpNorm_congr_norm_ae (f := fun ω ↦ conj (b j ω))
-            (hab.memLp_right j).aestronglyMeasurable.star
-            (hab.memLp_right j).aestronglyMeasurable
-            (ae_of_all _ fun ω ↦ RCLike.norm_conj (b j ω))]
+          refine (eLpNorm_smul_const (star (b j)) (e j) _ μ).trans_le ?_
+          rw [eLpNorm_star]
           exact mul_le_mul_right (he j) _
     _ = jointDualNorm a p μ f + δ * (2 * ‖Φ‖ₑ * ∑ j, eLpNorm (b j) p.conjExponent μ) := by
         rw [← Finset.sum_mul]

@@ -462,8 +462,7 @@ theorem exists_density_comp_of_finite (Φ : StrongDual 𝕜 (Lp X p μ)) {t : S 
     refine Finset.sum_congr rfl fun k _ ↦ ?_
     rw [map_measureReal_apply ht (.of_discrete)]
     by_cases h0 : μ (t ⁻¹' {k}) = 0
-    · rw [measureReal_def, h0, ENNReal.toReal_zero, zero_smul,
-        TauCeti.indicatorConstLp_eq_zero_iff.2 (Or.inl h0), map_zero]
+    · simp [measureReal_def, h0, TauCeti.indicatorConstLp_eq_zero_iff.2 (Or.inl h0)]
     · have h0' : μ.real (t ⁻¹' {k}) ≠ 0 :=
         ENNReal.toReal_ne_zero.2 ⟨h0, measure_ne_top μ _⟩
       simp [c, smul_smul, mul_inv_cancel₀ h0']
