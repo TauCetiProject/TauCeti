@@ -61,18 +61,18 @@ theorem Scheme.Hom.exists_isPullback_over_localizationAway_of_finitePresentation
       (Opposite.op ∅) (X := X)
   dsimp only [M.localizationAwaySpecCone_pt K, M.localizationAwaySpecDiagram_obj] at desc
   obtain ⟨s, _, Y, q, hfp, hqc, hqs, a, h⟩ := desc p
-  let f := ∏ x ∈ s.unop, (x : R)
-  refine ⟨⟨f, M.prod_mem fun x _ ↦ x.property⟩, Y, ?_⟩
+  refine ⟨⟨∏ x ∈ s.unop, (x : R), M.prod_mem fun x _ ↦ x.property⟩, Y, ?_⟩
   -- Identify the stage as an R-algebra so that both legs and the map to Spec R move together.
   let model (A : CommAlgCat.{u} R) :=
     ∃ (q : Y ⟶ Spec (.of A)) (k : Spec (.of K) ⟶ Spec (.of A)) (a : X ⟶ Y),
       k ≫ Spec.algebraMap R A = Spec.algebraMap R K ∧
       LocallyOfFinitePresentation q ∧ QuasiCompact q ∧ QuasiSeparated q ∧ IsPullback a p q k
-  suffices model (.of R (Localization.Away f)) from this
-  rw [← M.localizationAwayDiagram_obj s.unop]
-  refine ⟨q, (M.localizationAwaySpecCone K).π.app s, a, ?_, hfp, hqc, hqs, h⟩
-  simpa only [Submonoid.localizationAwaySpecToSpec, Spec.algebraMap] using
-    M.localizationAwaySpecCone_π_app_localizationAwaySpecToSpec K s
+  have hs : model (M.localizationAwayDiagram.obj s.unop) :=
+    ⟨q, (M.localizationAwaySpecCone K).π.app s, a,
+      M.localizationAwaySpecCone_π_app_localizationAwaySpecToSpec K s, hfp, hqc, hqs, h⟩
+  rw [M.localizationAwayDiagram_obj] at hs
+  -- CommAlgCat.of bundles the localization with its given ring and R-algebra structures.
+  simpa only [model, CommAlgCat.coe_of, Subtype.coe_mk] using hs
 
 /-- A scheme of finite type over a Noetherian localization `K` of `R` at `M` has a model of
 finite presentation over some `R[1/f]` with `f ∈ M`. -/

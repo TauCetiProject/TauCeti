@@ -130,11 +130,12 @@ def localizationAwaySpecConeIsLimit : IsLimit (M.localizationAwaySpecCone S) :=
 `Spec R`, are the map `Spec S ⟶ Spec R`. -/
 @[reassoc]
 lemma localizationAwaySpecCone_π_app_localizationAwaySpecToSpec (s : (Finset M)ᵒᵖ) :
-    (M.localizationAwaySpecCone S).π.app s ≫ M.localizationAwaySpecToSpec s =
-      Spec.map (CommRingCat.ofHom (algebraMap R S)) := by
-  rw [localizationAwaySpecCone_π_app, localizationAwaySpecToSpec]
+    (M.localizationAwaySpecCone S).π.app s ≫
+        Spec.algebraMap R (M.localizationAwayDiagram.obj s.unop) = Spec.algebraMap R S := by
+  dsimp only [localizationAwaySpecCone_π_app, Spec.algebraMap]
   refine (Spec.map_comp _ _).symm.trans (congrArg Spec.map ?_)
   ext1
+  dsimp only [CommRingCat.hom_comp, CommRingCat.hom_ofHom]
   exact M.localizationAwayRingCocone_ι_app_comp_algebraMap S s.unop
 
 end Submonoid
@@ -203,8 +204,9 @@ into `X`, are `AlgebraicGeometry.Scheme.fromSpecStalk`. -/
 lemma specStalkCone_π_app_specStalkDiagramι
     (t : (Finset (hU.primeIdealOf ⟨x, hx⟩).asIdeal.primeCompl)ᵒᵖ) :
     (hU.specStalkCone hx).π.app t ≫ hU.specStalkDiagramι hx t = X.fromSpecStalk x := by
+  -- The stage inclusion localizationAwaySpecToSpec is Spec.algebraMap for the stage algebra.
   rw [specStalkDiagramι_def,
-    Submonoid.localizationAwaySpecCone_π_app_localizationAwaySpecToSpec_assoc,
+    Submonoid.localizationAwaySpecCone_π_app_localizationAwaySpecToSpec_assoc, Spec.algebraMap,
     ← hU.fromSpecStalk_eq_fromSpecStalk hx, IsAffineOpen.fromSpecStalk,
     TopCat.Presheaf.stalk_open_algebraMap X.presheaf ⟨x, hx⟩, CommRingCat.ofHom_hom]
 
