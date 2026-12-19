@@ -144,6 +144,10 @@ complete nontrivially normed field `𝕜` is by continuous maps:
 from the action. It is one for the action of the linear automorphisms themselves, where the type
 `E ≃ₗ[𝕜] E` names the field (`LinearEquiv.continuousConstSMul`), and so, through
 `TauCeti.Subgroup.continuousConstSMul`, for any of their subgroups.
+
+A Hausdorff topological vector space over a complete nontrivially normed field that contains a
+compact set with nonempty interior is finite-dimensional, by Riesz's theorem:
+`FiniteDimensional.of_isCompact_of_nonempty_interior`.
 -/
 
 public section
@@ -909,3 +913,13 @@ theorem Ideal.quotientMapₐ_bijective_of_denseRange {K A B : Type*} [Nontrivial
       ((Ideal.Quotient.mk_surjective (I := J)).denseRange.comp hf continuous_quotient_mk'))⟩
   rintro _ ⟨a, rfl⟩
   exact ⟨Ideal.Quotient.mk _ a, rfl⟩
+
+/-- **Riesz's theorem**: a Hausdorff topological vector space over a complete nontrivially normed
+field that contains a compact set with nonempty interior is finite-dimensional. -/
+theorem FiniteDimensional.of_isCompact_of_nonempty_interior (𝕜 : Type*) {E : Type*}
+    [NontriviallyNormedField 𝕜] [CompleteSpace 𝕜] [AddCommGroup E] [Module 𝕜 E]
+    [TopologicalSpace E] [T2Space E] [IsTopologicalAddGroup E] [ContinuousSMul 𝕜 E] {s : Set E}
+    (hs : IsCompact s) (h : (interior s).Nonempty) : FiniteDimensional 𝕜 E := by
+  obtain ⟨x, hx⟩ := h
+  have := hs.locallyCompactSpace_of_mem_nhds_of_addGroup (mem_interior_iff_mem_nhds.1 hx)
+  exact .of_locallyCompactSpace 𝕜

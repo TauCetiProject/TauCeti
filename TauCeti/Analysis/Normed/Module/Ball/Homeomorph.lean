@@ -11,6 +11,8 @@ public import Mathlib.Analysis.Normed.Module.Convex
 public import Mathlib.Topology.Algebra.Module.FiniteDimension
 public import Mathlib.Topology.UnitInterval
 
+import TauCeti.Topology.Algebra.Module.FiniteDimension
+
 /-!
 # Homeomorphisms onto the unit balls of normed spaces
 
@@ -334,9 +336,8 @@ theorem nonempty_homeomorph_closedBall_of_convex {s : Set E} (hc : Convex ℝ s)
     (hEF : Module.finrank ℝ E = Module.finrank ℝ F) :
     Nonempty (s ≃ₜ closedBall (0 : F) 1) := by
   -- a compact set with an interior point forces `E` to be finite-dimensional (Riesz)
+  have := FiniteDimensional.of_isCompact_of_nonempty_interior ℝ hs hn
   obtain ⟨x, hx⟩ := hn
-  have : FiniteDimensional ℝ E :=
-    .of_totallyBounded_nhds ℝ (mem_interior_iff_mem_nhds.mp hx) hs.totallyBounded
   obtain ⟨h, -, hcl, -⟩ :=
     exists_homeomorph_image_interior_closure_frontier_eq_unitBall hc ⟨x, hx⟩ hs.isBounded
   rw [hs.isClosed.closure_eq] at hcl
