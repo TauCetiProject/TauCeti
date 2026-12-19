@@ -17,7 +17,8 @@ import TauCeti.Data.ENat.Lattice
 
 A **branch complex** `TauCeti.BranchComplex` is a contravariant functor from the category of finite
 sets and injections (`Fin m ↪ Fin n`) to types. In the geometric example, the rank-`n` cells
-index connected components of the space of ordered `n`-tuples of branches. An injection induces
+index connected components of the space of ordered `n`-tuples of pairwise distinct branches
+through a common point. An injection induces
 restriction by forgetting branches. In particular, `Equiv.Perm (Fin n)` acts on rank-`n`
 cells, with stabilizer `MulAction.stabilizer (Equiv.Perm (Fin n)) c`.
 
