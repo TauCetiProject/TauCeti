@@ -31,6 +31,9 @@ Every real-linear map of the plane is `z ↦ a z + b conj z`
 * `LinearMap.complexCoeff_id`, `LinearMap.conjCoeff_id`: the identity has coefficients `1`, `0`.
 * `LinearMap.complexCoeff_comp`, `LinearMap.conjCoeff_comp`: the two coefficients of a
   composition of arbitrary real-linear maps of the plane.
+* `Complex.sq_norm_add_mul_conj`: the squared norm of `z + μ * conj z` in real coordinates.
+* `LinearMap.conjCoeff_mul_comp_comp_mul`: the Beltrami equation under complex multiplication
+  on the source and target, including at the zero derivative.
 * `LinearMap.mul_mul_wirtingerPartsCLM_one`, `LinearMap.complexCoeff_mul_mul_wirtingerPartsCLM_one`,
   `LinearMap.conjCoeff_mul_mul_wirtingerPartsCLM_one`: `z ↦ a (z + μ conj z)` is
   `z ↦ a z + a μ conj z`, so its coefficients are `a` and `a μ`.
@@ -42,6 +45,14 @@ noncomputable section
 
 open Complex
 open scoped ComplexConjugate
+
+/-- Expand the squared norm of `z + μ * conj z` in real coordinates. -/
+theorem Complex.sq_norm_add_mul_conj (μ z : ℂ) :
+    ‖z + μ * conj z‖ ^ 2 =
+      (1 + ‖μ‖ ^ 2 + 2 * μ.re) * z.re ^ 2 + 4 * μ.im * z.re * z.im +
+        (1 + ‖μ‖ ^ 2 - 2 * μ.re) * z.im ^ 2 := by
+  simp only [Complex.sq_norm, normSq_apply, add_re, add_im, mul_re, mul_im, conj_re, conj_im]
+  ring
 
 namespace LinearMap
 
@@ -159,5 +170,23 @@ theorem complexCoeff_mul_mul_wirtingerPartsCLM_one (a μ : ℂ) :
 theorem conjCoeff_mul_mul_wirtingerPartsCLM_one (a μ : ℂ) :
     (mul ℝ ℂ a * wirtingerPartsCLM 1 μ).conjCoeff = a * μ := by
   rw [mul_mul_wirtingerPartsCLM_one, conjCoeff_wirtingerPartsCLM]
+
+/-- A Beltrami equation for a real-linear planar map transforms under complex
+multiplication of its source and target by the source phase `conj a / a`. This
+form of the equation also applies to the zero map. -/
+theorem conjCoeff_mul_comp_comp_mul {F : ℂ →ₗ[ℝ] ℂ} {μ : ℂ}
+    (hF : F.conjCoeff = μ * F.complexCoeff) (a b : ℂ) :
+    ((mul ℝ ℂ b).comp (F.comp (mul ℝ ℂ a))).conjCoeff =
+      (conj a / a * μ) * ((mul ℝ ℂ b).comp (F.comp (mul ℝ ℂ a))).complexCoeff := by
+  have hmul (c : ℂ) : mul ℝ ℂ c = (TauCeti.wirtingerPartsCLM c 0 : ℂ →ₗ[ℝ] ℂ) := by
+    ext z
+    simp [TauCeti.wirtingerPartsCLM_apply, mul_comm]
+  have hphase : conj a / a * a = conj a := by
+    by_cases ha : a = 0
+    · simp [ha]
+    · exact div_mul_cancel₀ _ ha
+  simp only [hmul, conjCoeff_comp, complexCoeff_comp, conjCoeff_wirtingerPartsCLM,
+    complexCoeff_wirtingerPartsCLM, map_zero, zero_mul, mul_zero, add_zero, zero_add, hF]
+  linear_combination -b * μ * F.complexCoeff * hphase
 
 end LinearMap
