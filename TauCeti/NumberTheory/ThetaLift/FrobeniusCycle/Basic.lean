@@ -57,6 +57,11 @@ of the letter matrices with the Levi and parahoric subgroups of `GL_k(W)` is in
 * `TauCeti.FrobeniusCycle.even`: a Frobenius cycle has an even number of letters.
 * `TauCeti.FrobeniusCycle.dvd_ι_of_mem_maximalIdeal`: the letter maps send the maximal ideal
   into `p R`.
+* `TauCeti.FrobeniusCycle.letterMatrix_mul_diagonal_mul_letterMatrix_of_isEven`,
+  `TauCeti.FrobeniusCycle.letterMatrix_mul_diagonal_mul_letterMatrix_of_not_isEven`: the letter
+  matrices of `g` and `β` with `diag(p ^ [deep])` between them are the letter map of
+  `g · diag(p ^ [deep]) · β` at an even letter, and its transpose for `β⁻¹ · diag(p ^ [deep]) · g⁻¹`
+  at an odd letter.
 * `TauCeti.FrobeniusCycle.defectWeight_sub_mem_Icc`,
   `TauCeti.FrobeniusCycle.abs_defect_le`: at each letter, the weight at `posIndex` minus the
   weight at `negIndex` lies in `[0, 3 / 2]` (it is `0` when the two indices coincide), and an
@@ -71,7 +76,9 @@ of the letter matrices with the Levi and parahoric subgroups of `GL_k(W)` is in
   which are `letterMatrix` here,
   `New.FrobeniusCycle.depth`, `New.FrobeniusCycle.defectWeight`,
   `New.FrobeniusCycle.defectWeight_sub_mem_Icc`,
-  `New.FrobeniusCycle.abs_weight_defectWeight_le`).
+  `New.FrobeniusCycle.abs_weight_defectWeight_le`), and file
+  `New/UpperBound/Divisibility/HeckeEdges.lean` (`New.Columns.smul_transpose_map_eq_letterMatrix`,
+  whose letter-map half is the depth scaling between letter matrices here).
 -/
 
 public section

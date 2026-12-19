@@ -52,11 +52,16 @@ accordingly). If `J` and the representative `c(origin(x, b))` are integral at `w
   over the parahoric cosets, with the points obtained by replacing the component at `w`.
 * `TauCeti.FramedHermitianSpace.proj_splitEdgeRationalPart_inv_mul_mem`: the rational part of an
   edge differs from the component at `w` of its point by a matrix integral at `w`.
+* `TauCeti.FramedHermitianSpace.map_splitEdgeOriginChange_mul_minusculeDiagLiftCompl_mul`,
+  `TauCeti.FramedHermitianSpace.map_mul_minusculeDiagLift_mul_splitEdgeOriginChange_inv`: if the
+  point of an edge is `g η_j` at `w`, then `π γ_{x,b}⁻¹ = h · diag(1_j, ϖ 1_{n-j}) · g⁻¹` and
+  `γ_{x,b} = g · diag(ϖ 1_j, 1_{n-j}) · h⁻¹` at `w`, with `h` the change of basis at the origin.
 
 ## Attribution
 
 The statements follow `New.Columns.HeckeEdges.heckeSplit_apply_rep` and the structure
-`New.Columns.HeckeEdges` (with its fields `originBasisChange` and `rationalPart_inv`) in
+`New.Columns.HeckeEdges` (with its fields `originBasisChange` and `rationalPart_inv`), and the
+factorisation `hγ` of the rational part used in `New.Columns.smul_transpose_map_eq_letterMatrix`, in
 `grh/src/New/UpperBound/Divisibility/HeckeEdges.lean` of grh-lean (revision `72fead1`,
 Copyright 2026 Anthropic, PBC, released under the Apache 2.0 license). The proofs here are
 independent. There the representatives are integral at every place above a prime and the level is
