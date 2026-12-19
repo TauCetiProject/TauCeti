@@ -63,6 +63,9 @@ this is the completeness input for the ring of integers `𝒪_F` required to mak
   is not a unit of `𝒪[K]`; if `p` is not a unit of `𝒪[K]`, then `‖p‖ < 1`, and `𝒪[K]` is
   `p`-adically complete when `K` is complete. These make Mathlib's tilt `PreTilt 𝒪[K] p` and its
   untilt available.
+* `NormedField.fact_valuation_natCast_ne_one`: if `p` is not a unit of `𝒪[K]`, then
+  `NormedField.valuation p ≠ 1`, the hypothesis of Mathlib's tilt
+  `Tilt K NormedField.valuation 𝒪[K] _ p`.
 
 ## Absolute values
 
@@ -240,6 +243,14 @@ instance fact_not_isUnit_natCast [hp : Fact (IsTopologicallyNilpotent (p : K))] 
 theorem norm_natCast_lt_one [h : Fact ¬IsUnit (p : 𝒪[K])] : ‖(p : K)‖ < 1 := by
   simpa using
     (Valuation.integer.integers (NormedField.valuation (K := K))).norm_algebraMap_lt_one_iff.2 h.out
+
+/-- If `p` is not a unit of the valuation ring `𝒪[K]` of the nonarchimedean field `K`, then
+`‖p‖ < 1`, so `p` does not have valuation one; this is the hypothesis of Mathlib's
+`Tilt K NormedField.valuation 𝒪[K] _ p`. -/
+instance _root_.NormedField.fact_valuation_natCast_ne_one [Fact ¬IsUnit (p : 𝒪[K])] :
+    Fact (NormedField.valuation (p : K) ≠ 1) :=
+  ⟨fun h ↦ (norm_natCast_lt_one (p := p) (K := K)).ne <| by
+    simpa using congrArg ((↑) : NNReal → ℝ) h⟩
 
 /-- If `K` is complete and `p` is not a unit of `𝒪[K]`, then `𝒪[K]` is `p`-adically complete, as
 `‖p‖ < 1`; so for a prime `p` the untilt `PreTilt 𝒪[K] p → 𝒪[K]` is defined. -/
