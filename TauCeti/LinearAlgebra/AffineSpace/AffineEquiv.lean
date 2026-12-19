@@ -69,6 +69,9 @@ module `V` itself and `a = 0`, the stabilizer consists of the maps `e.toAffineEq
   `(P₁ ≃ᵃ[k] P₁) ≃* (P₂ ≃ᵃ[k] P₂)`. It carries the translation by `v` to the translation by
   `e.linear v` (`AffineEquiv.autCongr_constVAdd`), and the group of translations of `P₁` onto that
   of `P₂` (`AffineEquiv.map_autCongr_range_constVAddHom`).
+* `AffineEquiv.dotAction`: the dot action `f ⬝ x = f (x + ρ) - ρ` on affine automorphisms of a
+  module, the conjugation by the translation by `-ρ`; it keeps linear parts
+  (`AffineEquiv.linear_dotAction`) and fixes translations (`AffineEquiv.dotAction_constVAdd`).
 * `TauCeti.coe_stabilizer_affineEquiv`, `TauCeti.coe_stabilizer_affineEquiv_zero`: the stabilizer
   of `a` in `P ≃ᵃ[k] P` is the range of `e ↦ AffineEquiv.ofLinearEquiv e a a`, and the stabilizer
   of `0` in `V ≃ᵃ[k] V` is the range of `LinearEquiv.toAffineEquiv`.
@@ -347,6 +350,33 @@ theorem map_autCongr_range_constVAddHom (e : P₁ ≃ᵃ[k] P₂) :
     fun ⟨v, h⟩ ↦ ⟨.ofAdd (e.linear.symm v.toAdd), by simpa using h⟩⟩
 
 end AutCongr
+
+section DotAction
+
+variable {V : Type*} [AddCommGroup V] [Module k V]
+
+/-- **The dot action** `f ⬝ x = f (x + ρ) - ρ` of an affine automorphism of a module: `f`
+conjugated by the translation by `-ρ`, as a group homomorphism. -/
+def dotAction (ρ : V) : (V ≃ᵃ[k] V) →* (V ≃ᵃ[k] V) :=
+  (autCongr (constVAdd k V (-ρ))).toMonoidHom
+
+@[simp]
+theorem dotAction_apply (ρ : V) (f : V ≃ᵃ[k] V) (x : V) :
+    dotAction ρ f x = f (x + ρ) - ρ := by
+  simp [dotAction, vadd_eq_add, add_comm, sub_eq_neg_add]
+
+/-- The dot action keeps the linear part. -/
+@[simp]
+theorem linear_dotAction (ρ : V) (f : V ≃ᵃ[k] V) : (dotAction ρ f).linear = f.linear := by
+  ext v
+  simp [dotAction]
+
+/-- The dot action fixes the translations. -/
+@[simp]
+theorem dotAction_constVAdd (ρ v : V) : dotAction ρ (constVAdd k V v) = constVAdd k V v := by
+  simp [dotAction]
+
+end DotAction
 
 section Ring
 
