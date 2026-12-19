@@ -218,132 +218,125 @@ theorem hoffmannJorgensen {N : ℕ} (hX : ∀ i < N, AEMeasurable (X i) μ)
   have hS := ae_forall_le_partialSum_eq (n := N) hXY
   have hT : ∀ᵐ ω ∂μ, ∀ i < N, X i ω = Y i ω :=
     (ae_ball_iff (Set.to_countable {i | i < N})).2 hXY
-  have hM (u : ℝ≥0) :
-      μ {ω | u < (Finset.range (N + 1)).sup fun k ↦ ‖∑ i ∈ Finset.range k, X i ω‖₊} =
-        μ {ω | u < (Finset.range (N + 1)).sup fun k ↦ ‖∑ i ∈ Finset.range k, Y i ω‖₊} :=
-    measure_congr <| Filter.Eventually.set_eq <| hS.mono fun ω hω ↦ by
-      have hsup : ((Finset.range (N + 1)).sup fun k ↦ ‖∑ i ∈ Finset.range k, X i ω‖₊) =
-          (Finset.range (N + 1)).sup fun k ↦ ‖∑ i ∈ Finset.range k, Y i ω‖₊ :=
-        Finset.sup_congr rfl fun k hk ↦ by
-          have := hω k (Nat.lt_succ_iff.1 (Finset.mem_range.1 hk))
-          rw [partialSum_apply, partialSum_apply] at this
-          rw [this]
-      rw [Set.mem_ofPred_eq, Set.mem_ofPred_eq, hsup]
-  have hY : μ {ω | s < (Finset.range N).sup fun i ↦ ‖X i ω‖₊} =
-      μ {ω | s < (Finset.range N).sup fun i ↦ ‖Y i ω‖₊} :=
-    measure_congr <| Filter.Eventually.set_eq <| hT.mono fun ω hω ↦ by
-      have hsup : ((Finset.range N).sup fun i ↦ ‖X i ω‖₊) = (Finset.range N).sup fun i ↦ ‖Y i ω‖₊ :=
-        Finset.sup_congr rfl fun i hi ↦ by rw [hω i (Finset.mem_range.1 hi)]
-      rw [Set.mem_ofPred_eq, Set.mem_ofPred_eq, hsup]
-  rw [hM, hM, hY]
+  -- Superlevel sets of almost everywhere equal functions have the same outer measure.
+  have hcongr {f g : Ω → ℝ≥0} (hfg : f =ᵐ[μ] g) (u : ℝ≥0) :
+      μ {ω | u < f ω} = μ {ω | u < g ω} :=
+    measure_congr <| Filter.Eventually.set_eq <| hfg.mono fun ω hω ↦ by
+      rw [Set.mem_ofPred_eq, Set.mem_ofPred_eq, hω]
+  have hM : (fun ω ↦ (Finset.range (N + 1)).sup fun k ↦ ‖∑ i ∈ Finset.range k, X i ω‖₊) =ᵐ[μ]
+      fun ω ↦ (Finset.range (N + 1)).sup fun k ↦ ‖∑ i ∈ Finset.range k, Y i ω‖₊ :=
+    hS.mono fun ω hω ↦ Finset.sup_congr rfl fun k hk ↦ by
+      have := hω k (Nat.lt_succ_iff.1 (Finset.mem_range.1 hk))
+      rw [partialSum_apply, partialSum_apply] at this
+      rw [this]
+  have hY : (fun ω ↦ (Finset.range N).sup fun i ↦ ‖X i ω‖₊) =ᵐ[μ]
+      fun ω ↦ (Finset.range N).sup fun i ↦ ‖Y i ω‖₊ :=
+    hT.mono fun ω hω ↦ Finset.sup_congr rfl fun i hi ↦ by rw [hω i (Finset.mem_range.1 hi)]
+  rw [hcongr hM, hcongr hM, hcongr hY]
   exact hoffmannJorgensen_of_measurable hYm hindY N s t
 
 end Tail
 
 section Moment
 
-/-- The pointwise step of the moment form: under the tail inequality for `A`, `Y`, at every level
-`v > 0` other than a bound `T` of `t₀ = inf {t > 0 | μ {t < A} ≤ δ}`, the distribution function of
-`A / 4` is at most `δ μ {v < A} + μ {v < Y} + μ {v < T}` (the last term is `μ(Ω)` for `v < T` and
-`0` for `v > T`). -/
-private theorem measure_lt_div_four_le {A Y : Ω → ℝ≥0∞} {δ : ℝ≥0∞}
-    (htail : ∀ v : ℝ≥0∞, μ {ω | 4 * v < A ω} ≤ μ {ω | v < A ω} ^ 2 + μ {ω | v < Y ω})
-    {T : ℝ≥0} (hT : sInf {t : ℝ≥0∞ | 0 < t ∧ μ {ω | t < A ω} ≤ δ} ≤ T) {v : ℝ} (hv : 0 < v)
-    (hvT : v ≠ T) :
-    μ {ω | ENNReal.ofReal v < A ω / 4} ≤ δ * μ {ω | ENNReal.ofReal v < A ω} +
-      μ {ω | ENNReal.ofReal v < Y ω} + μ {_ω : Ω | ENNReal.ofReal v < (T : ℝ≥0∞)} := by
-  rcases hvT.lt_or_gt with hvT | hvT
-  · have hlt : ENNReal.ofReal v < T := by
-      rw [← ENNReal.ofReal_coe_nnreal]
-      exact (ENNReal.ofReal_lt_ofReal_iff (hv.trans hvT)).2 hvT
-    simp only [hlt, Set.ofPred_true]
-    exact (measure_mono (Set.subset_univ _)).trans le_add_self
-  · have hlt : (T : ℝ≥0∞) < ENNReal.ofReal v := by
-      rw [← ENNReal.ofReal_coe_nnreal]
-      exact (ENNReal.ofReal_lt_ofReal_iff hv).2 hvT
-    obtain ⟨t, ⟨-, ht⟩, htv⟩ := sInf_lt_iff.1 (hT.trans_lt hlt)
-    have hδ : μ {ω | ENNReal.ofReal v < A ω} ≤ δ :=
-      (measure_mono fun ω hω ↦ htv.trans hω).trans ht
-    have h4 : {ω | ENNReal.ofReal v < A ω / 4} = {ω | 4 * ENNReal.ofReal v < A ω} := by
-      ext ω
-      simp only [Set.mem_ofPred_eq, mul_comm (4 : ℝ≥0∞)]
-      exact ENNReal.lt_div_iff_mul_lt (Or.inl four_ne_zero) (Or.inl ENNReal.ofNat_ne_top)
-    rw [h4]
-    refine (htail _).trans (le_add_right (add_le_add_left ?_ _))
-    rw [sq]
-    exact mul_le_mul_left hδ _
+/-- If `T` bounds `inf {t > 0 | μ {t < A} ≤ δ}`, then `μ {T < A} ≤ δ`: the outer measure of
+`{t < A}` is continuous from the right in `t`. -/
+private theorem measure_lt_le_of_sInf_le {A : Ω → ℝ≥0∞} {δ : ℝ≥0∞} {T : ℝ≥0}
+    (hT : sInf {t : ℝ≥0∞ | 0 < t ∧ μ {ω | t < A ω} ≤ δ} ≤ T) :
+    μ {ω | (T : ℝ≥0∞) < A ω} ≤ δ := by
+  have hU : {ω | (T : ℝ≥0∞) < A ω} = ⋃ n : ℕ, {ω | (T : ℝ≥0∞) + (n : ℝ≥0∞)⁻¹ < A ω} := by
+    ext ω
+    simp only [Set.mem_ofPred_eq, Set.mem_iUnion]
+    refine ⟨fun h ↦ ?_, fun ⟨n, hn⟩ ↦ le_self_add.trans_lt hn⟩
+    obtain ⟨n, hn⟩ := ENNReal.exists_inv_nat_lt (tsub_pos_of_lt h).ne'
+    exact ⟨n, lt_tsub_iff_left.1 hn⟩
+  have hmono : Monotone fun n : ℕ ↦ {ω | (T : ℝ≥0∞) + (n : ℝ≥0∞)⁻¹ < A ω} :=
+    fun m n hmn ω hω ↦
+      Set.mem_ofPred.2 ((add_le_add le_rfl (ENNReal.inv_le_inv.2 (Nat.cast_le.2 hmn))).trans_lt
+        (Set.mem_ofPred.1 hω))
+  rw [hU, hmono.measure_iUnion]
+  refine iSup_le fun n ↦ ?_
+  obtain ⟨t, ⟨-, ht⟩, htn⟩ := sInf_lt_iff.1 (hT.trans_lt (ENNReal.lt_add_right
+    ENNReal.coe_ne_top (ENNReal.inv_ne_zero.2 (ENNReal.natCast_ne_top n))))
+  exact (measure_mono fun ω hω ↦ htn.trans hω).trans ht
 
 /-- The integration step of the moment form. Let `A`, `Y` be almost everywhere measurable with
-`μ {4 v < A} ≤ μ {v < A} ^ 2 + μ {v < Y}` for every level `v`, let `p > 0`, and let `T` bound
+`μ {4 v < A} ≤ μ {v < A} ^ 2 + μ {v < Y}` for every level `v`, let `p ≥ 0`, and let `T` bound
 `inf {t > 0 | μ {t < A} ≤ (2 · 4 ^ p)⁻¹}`. Then
 `E A ^ p / 4 ^ p ≤ (2 · 4 ^ p)⁻¹ E A ^ p + E Y ^ p + T ^ p μ(Ω)`. -/
 private theorem lintegral_rpow_div_le_of_measure_four_mul_lt_le {A Y : Ω → ℝ≥0∞}
-    (hA : AEMeasurable A μ) (hY : AEMeasurable Y μ) {p : ℝ} (hp : 0 < p)
-    (htail : ∀ v : ℝ≥0∞, μ {ω | 4 * v < A ω} ≤ μ {ω | v < A ω} ^ 2 + μ {ω | v < Y ω})
+    (hA : AEMeasurable A μ) (hY : AEMeasurable Y μ) {p : ℝ} (hp : 0 ≤ p)
+    (htail : ∀ v : ℝ≥0, μ {ω | 4 * (v : ℝ≥0∞) < A ω} ≤
+      μ {ω | (v : ℝ≥0∞) < A ω} ^ 2 + μ {ω | (v : ℝ≥0∞) < Y ω})
     {T : ℝ≥0} (hT : sInf {t : ℝ≥0∞ | 0 < t ∧ μ {ω | t < A ω} ≤ (2 * 4 ^ p)⁻¹} ≤ T) :
     (∫⁻ ω, A ω ^ p ∂μ) / 4 ^ p ≤
       (2 * 4 ^ p)⁻¹ * ∫⁻ ω, A ω ^ p ∂μ + ∫⁻ ω, Y ω ^ p ∂μ + (T : ℝ≥0∞) ^ p * μ Set.univ := by
   set δ : ℝ≥0∞ := (2 * 4 ^ p)⁻¹
-  set φ : ℝ → ℝ≥0∞ := fun v ↦ ENNReal.ofReal (v ^ (p - 1))
-  have hφ : Measurable φ := (measurable_id.pow_const _).ennreal_ofReal
-  have hLC (u : Ω → ℝ≥0∞) (hu : AEMeasurable u μ) := lintegral_rpow_eq_lintegral_meas_ofReal_lt_mul
-    μ hu hp
+  -- The tail inequality with `B = max Y T`: below `T` the event `{v < B}` is everything, and
+  -- from `T` on `μ {v < A} ≤ δ`.
+  have hdom (v : ℝ≥0) (_ : 0 < v) : μ {ω | 4 * (v : ℝ≥0∞) < A ω} ≤
+      δ * μ {ω | (v : ℝ≥0∞) < A ω} + μ {ω | 1 * (v : ℝ≥0∞) < max (Y ω) T} := by
+    simp only [one_mul]
+    by_cases hvT : (v : ℝ≥0∞) < T
+    · refine le_add_left (measure_mono fun ω _ ↦ ?_)
+      exact Set.mem_ofPred.2 (lt_max_of_lt_right hvT)
+    have hδ : μ {ω | (v : ℝ≥0∞) < A ω} ≤ δ :=
+      (measure_mono fun ω hω ↦ (not_lt.1 hvT).trans_lt hω).trans (measure_lt_le_of_sInf_le hT)
+    refine (htail v).trans (add_le_add ?_ (measure_mono fun ω hω ↦
+      Set.mem_ofPred.2 (lt_max_of_lt_left (Set.mem_ofPred.1 hω))))
+    rw [sq]
+    exact mul_le_mul_left hδ _
+  have hB : ∫⁻ ω, (max (Y ω) T / 1) ^ p ∂μ ≤ ∫⁻ ω, Y ω ^ p ∂μ + (T : ℝ≥0∞) ^ p * μ Set.univ := by
+    rw [← lintegral_const, ← lintegral_add_right _ measurable_const]
+    refine lintegral_mono fun ω ↦ ?_
+    rw [div_one]
+    rcases le_total (Y ω) T with h | h
+    · rw [max_eq_right h]
+      exact le_add_self
+    · rw [max_eq_left h]
+      exact le_self_add
   have hdiv : (∫⁻ ω, A ω ^ p ∂μ) / 4 ^ p = ∫⁻ ω, (A ω / 4) ^ p ∂μ := by
-    simp_rw [ENNReal.div_rpow_of_nonneg _ _ hp.le, div_eq_mul_inv]
+    simp_rw [ENNReal.div_rpow_of_nonneg _ _ hp, div_eq_mul_inv]
     exact (lintegral_mul_const' _ _ (ENNReal.inv_ne_top.2 (by positivity))).symm
-  have hpt (v : ℝ) (hv : 0 < v) (hvT : v ≠ T) := measure_lt_div_four_le htail hT hv hvT
-  have hm (u : Ω → ℝ≥0∞) : Measurable fun v ↦ μ {ω | ENNReal.ofReal v < u ω} * φ v :=
-    (Measure.measurable_measure_ofReal_lt μ u).mul hφ
-  have hne : ∀ᵐ v : ℝ ∂volume.restrict (Set.Ioi 0), v ∈ Set.Ioi 0 ∧ v ≠ T := by
-    filter_upwards [ae_restrict_mem measurableSet_Ioi,
-      ae_restrict_of_ae (Measure.ae_ne volume (T : ℝ))]
-      with v hv hvT using ⟨hv, hvT⟩
-  have hA4 := hLC (fun ω ↦ A ω / 4) (hA.div_const 4)
-  have hT' := hLC (fun _ ↦ (T : ℝ≥0∞)) aemeasurable_const
-  beta_reduce at hA4 hT'
-  rw [lintegral_const] at hT'
-  rw [hdiv, hA4, hLC A hA, hLC Y hY, hT']
-  calc ENNReal.ofReal p * ∫⁻ v in Set.Ioi 0, μ {ω | ENNReal.ofReal v < A ω / 4} * φ v
-      ≤ ENNReal.ofReal p * ∫⁻ v in Set.Ioi 0, (δ * (μ {ω | ENNReal.ofReal v < A ω} * φ v) +
-          μ {ω | ENNReal.ofReal v < Y ω} * φ v +
-          μ {_ω : Ω | ENNReal.ofReal v < (T : ℝ≥0∞)} * φ v) := by
-        refine mul_le_mul_right (lintegral_mono_ae (hne.mono fun v hv ↦ ?_)) _
-        rw [← mul_assoc, ← add_mul, ← add_mul]
-        exact mul_le_mul_left (hpt v hv.1 hv.2) _
-    _ = _ := by
-        have hmA : Measurable fun v ↦ δ * (μ {ω | ENNReal.ofReal v < A ω} * φ v) :=
-          (hm A).const_mul δ
-        have hmAY : Measurable fun v ↦ δ * (μ {ω | ENNReal.ofReal v < A ω} * φ v) +
-            μ {ω | ENNReal.ofReal v < Y ω} * φ v := hmA.add (hm Y)
-        rw [lintegral_add_left hmAY, lintegral_add_left hmA, lintegral_const_mul δ (hm A)]
-        ring
+  rw [hdiv, add_assoc]
+  exact (lintegral_div_rpow_le_of_measure_lt_le hA (hY.max aemeasurable_const) hp hdom).trans
+    (add_le_add le_rfl hB)
 
 /-- The moment form for a pair of functions satisfying the tail form with `s = t`, under a
 probability measure. The term `E A ^ p / 2` is absorbed, so `E A ^ p` is assumed finite as soon
 as `E Y ^ p` is. -/
 private theorem lintegral_rpow_le_of_measure_four_mul_lt_le [IsProbabilityMeasure μ]
     {A Y : Ω → ℝ≥0∞} (hA : AEMeasurable A μ) (hY : AEMeasurable Y μ) {p : ℝ} (hp : 0 < p)
-    (htail : ∀ v : ℝ≥0∞, μ {ω | 4 * v < A ω} ≤ μ {ω | v < A ω} ^ 2 + μ {ω | v < Y ω})
+    (htail : ∀ v : ℝ≥0, μ {ω | 4 * (v : ℝ≥0∞) < A ω} ≤
+      μ {ω | (v : ℝ≥0∞) < A ω} ^ 2 + μ {ω | (v : ℝ≥0∞) < Y ω})
     (hfin : ∫⁻ ω, Y ω ^ p ∂μ ≠ ∞ → ∫⁻ ω, A ω ^ p ∂μ ≠ ∞) :
     ∫⁻ ω, A ω ^ p ∂μ ≤ 2 * 4 ^ p * ∫⁻ ω, Y ω ^ p ∂μ +
       2 * (4 * sInf {t : ℝ≥0∞ | 0 < t ∧ μ {ω | t < A ω} ≤ (2 * 4 ^ p)⁻¹}) ^ p := by
   set t₀ := sInf {t : ℝ≥0∞ | 0 < t ∧ μ {ω | t < A ω} ≤ (2 * 4 ^ p)⁻¹} with ht₀
-  have hc0 : (4 : ℝ≥0∞) ^ p ≠ 0 := (ENNReal.rpow_pos (by norm_num) (by norm_num)).ne'
-  have hct : (4 : ℝ≥0∞) ^ p ≠ ∞ := ENNReal.rpow_ne_top_of_nonneg hp.le (by norm_num)
+  set c : ℝ≥0∞ := 4 ^ p
+  have hc0 : c ≠ 0 := (ENNReal.rpow_pos (by norm_num) (by norm_num)).ne'
+  have hct : c ≠ ∞ := ENNReal.rpow_ne_top_of_nonneg hp.le (by norm_num)
   rcases eq_or_ne t₀ ∞ with h0 | h0
   · simp [h0, ENNReal.top_rpow_of_pos hp]
   rcases eq_or_ne (∫⁻ ω, Y ω ^ p ∂μ) ∞ with hy | hy
   · simp [hy, hc0]
   lift t₀ to ℝ≥0 using h0 with T hT
-  have key := lintegral_rpow_div_le_of_measure_four_mul_lt_le hA hY hp htail hT.symm.le
-  rw [measure_univ, mul_one, ENNReal.div_le_iff hc0 hct, add_mul, add_mul, ENNReal.mul_inv
-    (Or.inl two_ne_zero) (Or.inl ENNReal.ofNat_ne_top), mul_comm _ (∫⁻ ω, A ω ^ p ∂μ),
-    mul_assoc, mul_assoc, ENNReal.inv_mul_cancel hc0 hct, mul_one, ← div_eq_mul_inv] at key
-  have ha := hfin hy
-  have half : (∫⁻ ω, A ω ^ p ∂μ) / 2 ≤
-      (∫⁻ ω, Y ω ^ p ∂μ) * 4 ^ p + (T : ℝ≥0∞) ^ p * 4 ^ p := by
-    refine (ENNReal.add_le_add_iff_left (ENNReal.div_ne_top ha two_ne_zero)).1 ?_
-    rwa [ENNReal.add_halves, ← add_assoc]
+  set a := ∫⁻ ω, A ω ^ p ∂μ
+  set R := (∫⁻ ω, Y ω ^ p ∂μ) * c + (T : ℝ≥0∞) ^ p * c
+  have key := lintegral_rpow_div_le_of_measure_four_mul_lt_le hA hY hp.le htail hT.symm.le
+  rw [measure_univ, mul_one, ENNReal.div_le_iff hc0 hct] at key
+  -- Multiplying by `c = 4 ^ p` turns the coefficient `(2 c)⁻¹` of `a` into `1 / 2`.
+  have hδc : (2 * c)⁻¹ * c = 2⁻¹ := by
+    rw [ENNReal.mul_inv (.inl two_ne_zero) (.inl ENNReal.ofNat_ne_top), mul_assoc,
+      ENNReal.inv_mul_cancel hc0 hct, mul_one]
+  have hR : ((2 * c)⁻¹ * a + ∫⁻ ω, Y ω ^ p ∂μ + (T : ℝ≥0∞) ^ p) * c = a / 2 + R := by
+    rw [add_mul, add_mul, mul_right_comm (2 * c)⁻¹ a c, hδc, add_assoc, mul_comm (2⁻¹ : ℝ≥0∞) a,
+      ← div_eq_mul_inv]
+  have key' : a ≤ a / 2 + R := key.trans_eq hR
+  -- Absorb `a / 2`, which is finite.
+  have half : a / 2 ≤ R :=
+    (ENNReal.add_le_add_iff_left (ENNReal.div_ne_top (hfin hy) two_ne_zero)).1
+      (by rwa [ENNReal.add_halves])
   rw [ENNReal.div_le_iff two_ne_zero ENNReal.ofNat_ne_top] at half
   refine half.trans_eq ?_
   rw [ENNReal.mul_rpow_of_nonneg _ _ hp.le]
@@ -375,12 +368,9 @@ theorem hoffmannJorgensen_lintegral_rpow_le {N : ℕ} (hX : ∀ i < N, AEMeasura
     (Finset.aemeasurable_sup_apply _ hS).coe_nnreal_ennreal
     (Finset.aemeasurable_sup_apply _ fun i hi ↦ continuous_nnNorm.measurable.comp_aemeasurable
       (hX i (Finset.mem_range.1 hi))).coe_nnreal_ennreal hp (fun v ↦ ?_) fun hy ↦ ?_
-  · induction v using ENNReal.recTopCoe with
-    | top => simp
-    | coe v =>
-      have h4 : (4 : ℝ≥0∞) * v = ↑(3 * v + v) := by push_cast; ring
-      simp only [h4, ENNReal.coe_lt_coe]
-      exact hoffmannJorgensen hX h_indep v v
+  · have h4 : (4 : ℝ≥0∞) * v = ↑(3 * v + v) := by push_cast; ring
+    simp only [h4, ENNReal.coe_lt_coe]
+    exact hoffmannJorgensen hX h_indep v v
   · -- `M ≤ N Y`, so `E M ^ p ≤ N ^ p E Y ^ p` is finite.
     have hN : (N : ℝ≥0∞) ^ p ≠ ∞ := ENNReal.rpow_ne_top_of_nonneg hp.le (ENNReal.natCast_ne_top N)
     have hAY (ω : Ω) : (((Finset.range (N + 1)).sup fun k ↦ ‖∑ i ∈ Finset.range k, X i ω‖₊ :
