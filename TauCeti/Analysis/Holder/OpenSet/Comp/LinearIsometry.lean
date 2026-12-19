@@ -19,7 +19,7 @@ the isometry and preserves the Hölder seminorm of the top derivative.
 public noncomputable section
 
 open Set TopologicalSpace
-open scoped NNReal Topology
+open scoped NNReal Topology BoundedContinuousFunction
 
 namespace TauCeti.CkHolderSpaceOn
 
@@ -119,6 +119,31 @@ isometry to each argument of the original derivative. -/
   rw [compLinearLIE_apply e hmap hinv, compLinearLIE_apply e.symm hinv hmap]
   congr 1
   exact Subtype.ext (e.symm_apply_apply (x : E')).symm
+
+private theorem nnHolderNorm_iteratedFDeriv_compLinearLIE_le
+    (hinv : MapsTo e.symm Ω Ω') (f : CkHolderSpaceOn k α Ω F) :
+    nnHolderNorm α ((compLinearLIE e hmap hinv f).iteratedFDeriv (Fin.last k) :
+      Ω' → E' [×k]→L[ℝ] F) ≤
+        nnHolderNorm α (f.iteratedFDeriv (Fin.last k) : Ω → E [×k]→L[ℝ] F) := by
+  have he (y : Ω') : (f.extend ∘ e) y = compLinearLIE e hmap hinv f y := by
+    rw [Function.comp_apply, compLinearLIE_apply, f.extend_apply_of_mem (hmap y.property)]
+  apply HolderWith.nnholderNorm_le
+  intro x y
+  rw [← (compLinearLIE e hmap hinv f).iteratedFDeriv_eq he _ x,
+    ← (compLinearLIE e hmap hinv f).iteratedFDeriv_eq he _ y]
+  exact (holderOnWith_iteratedFDeriv_extend_comp e hmap f).holderWith x y
+
+-- Fix the bounded function space explicitly to keep dependent coercions in simp normal form.
+/-- Precomposition by an isometry preserves the Hölder seminorm of the top derivative. -/
+@[simp] theorem nnHolderNorm_iteratedFDeriv_compLinearLIE
+    (hinv : MapsTo e.symm Ω Ω') (f : CkHolderSpaceOn k α Ω F) :
+    nnHolderNorm α (DFunLike.coe (F := Ω' →ᵇ E' [×k]→L[ℝ] F)
+      ((compLinearLIE e hmap hinv f).iteratedFDeriv (Fin.last k))) =
+        nnHolderNorm α (DFunLike.coe (F := Ω →ᵇ E [×k]→L[ℝ] F)
+          (f.iteratedFDeriv (Fin.last k))) := by
+  refine le_antisymm (nnHolderNorm_iteratedFDeriv_compLinearLIE_le e hmap hinv f) ?_
+  simpa only [← compLinearLIE_symm, LinearIsometryEquiv.symm_apply_apply] using
+    nnHolderNorm_iteratedFDeriv_compLinearLIE_le e.symm hinv hmap (compLinearLIE e hmap hinv f)
 
 /-- The continuous extensions to the closures transform by the same change of variables. -/
 theorem closureExtend_compLinearLIE [CompleteSpace F] (hinv : MapsTo e.symm Ω Ω')
