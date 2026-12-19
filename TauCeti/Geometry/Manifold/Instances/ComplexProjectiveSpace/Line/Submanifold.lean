@@ -152,6 +152,18 @@ private noncomputable def shearBy (s : ℂ) (w : (Fin 2 → Fin q → ℂ) × (L
     (s • graphCorrection σ w.1 (Fin.insertNth (α := fun _ ↦ ℂ) (σ (Fin.castAdd q (k l))) 1
       (w.2 l))))
 
+@[simp]
+private theorem shearBy_fst (s : ℂ) (w : (Fin 2 → Fin q → ℂ) × (L → Fin (n + 1) → ℂ)) :
+    (shearBy σ k s w).1 = w.1 :=
+  rfl
+
+private theorem shearBy_snd_apply (s : ℂ) (w : (Fin 2 → Fin q → ℂ) × (L → Fin (n + 1) → ℂ))
+    (l : L) :
+    (shearBy σ k s w).2 l = w.2 l + Fin.removeNth (σ (Fin.castAdd q (k l)))
+      (s • graphCorrection σ w.1 (Fin.insertNth (α := fun _ ↦ ℂ) (σ (Fin.castAdd q (k l))) 1
+        (w.2 l))) :=
+  rfl
+
 private theorem insertNth_shearBy (s : ℂ) (w : (Fin 2 → Fin q → ℂ) × (L → Fin (n + 1) → ℂ))
     (l : L) :
     Fin.insertNth (α := fun _ ↦ ℂ) (σ (Fin.castAdd q (k l))) 1 ((shearBy σ k s w).2 l) =
@@ -161,19 +173,17 @@ private theorem insertNth_shearBy (s : ℂ) (w : (Fin 2 → Fin q → ℂ) × (L
   have hd : (s • graphCorrection σ w.1 (Fin.insertNth (α := fun _ ↦ ℂ)
       (σ (Fin.castAdd q (k l))) 1 (w.2 l))) (σ (Fin.castAdd q (k l))) = 0 := by
     simp [graphCorrection_castAdd]
-  dsimp only [shearBy]
+  rw [shearBy_snd_apply]
   conv_rhs => rw [← Fin.insertNth_self_removeNth (σ (Fin.castAdd q (k l))) (s • _), hd,
     ← Fin.insertNth_add, add_zero]
 
 private theorem shearBy_shearBy_neg (s : ℂ) (w : (Fin 2 → Fin q → ℂ) × (L → Fin (n + 1) → ℂ)) :
     shearBy σ k s (shearBy σ k (-s) w) = w := by
-  refine Prod.ext rfl (funext fun l ↦ ?_)
-  rw [shearBy.eq_1 σ k s]
-  dsimp only
-  rw [show (shearBy σ k (-s) w).1 = w.1 from rfl, insertNth_shearBy,
-    graphCorrection_add_smul_graphCorrection]
+  refine Prod.ext (by simp) (funext fun l ↦ ?_)
+  rw [shearBy_snd_apply, shearBy_fst, insertNth_shearBy, graphCorrection_add_smul_graphCorrection,
+    shearBy_snd_apply]
   ext i
-  simp [shearBy, Fin.removeNth]
+  simp [Fin.removeNth]
 
 private theorem contDiff_shearBy [Fintype L] (s : ℂ) :
     ContDiff ℂ ω (shearBy (L := L) σ k s) := by
