@@ -67,7 +67,7 @@ local instance : IsManifold (𝓡 (m + n)) 1 (M × N) :=
 omit [IsManifold (𝓡 m) 1 M] [IsManifold (𝓡 n) 1 N] in
 /-- The derivative of the identity diffeomorphism between the Euclidean and the native product
 charts is invertible. -/
-theorem isInvertible_mfderiv_prodEuclideanDiffeomorph (x : M × N) :
+private theorem isInvertible_mfderiv_prodEuclideanDiffeomorph (x : M × N) :
     (mfderiv (𝓡 (m + n)) ((𝓡 m).prod (𝓡 n))
       (prodEuclideanDiffeomorph (𝕜 := ℝ) (n := m) (m := n) (M := M) (N := N) 1) x).IsInvertible :=
   Diffeomorph.isInvertible_mfderiv _ one_ne_zero
@@ -105,6 +105,16 @@ theorem isOrientationPreservingAt_prodEuclideanDiffeomorph_symm (o : Orientation
       (prodEuclideanDiffeomorph (𝕜 := ℝ) (n := m) (m := n) (M := M) (N := N) 1).symm x :=
   (isOrientationPreservingAt_prodEuclideanDiffeomorph o o' _).diffeomorph_symm one_ne_zero
 
+omit [IsManifold (𝓡 m) 1 M] [IsManifold (𝓡 n) 1 N] in
+/-- The block permutation of the Euclidean product charts is `Prod.swap`, read through the identity
+diffeomorphisms to the native product charts. -/
+private theorem coe_prodEuclideanComm_eq_comp :
+    ⇑(prodEuclideanComm (𝕜 := ℝ) (n := m) (m := n) (M := M) (N := N) 1) =
+      ⇑(prodEuclideanDiffeomorph (𝕜 := ℝ) (n := n) (m := m) (M := N) (N := M) 1).symm ∘
+        Prod.swap ∘ ⇑(prodEuclideanDiffeomorph (𝕜 := ℝ) (n := m) (m := n) (M := M) (N := N) 1) := by
+  rw [coe_prodEuclideanComm, coe_prodEuclideanDiffeomorph, coe_prodEuclideanDiffeomorph_symm]
+  rfl
+
 /-- The block permutation `Prod.swap : M × N → N × M` of the Euclidean product charts preserves the
 product orientations if `m * n` is even. -/
 theorem isOrientationPreservingAt_prodEuclideanComm (o : Orientation (𝓡 m) M (Fin m))
@@ -112,12 +122,7 @@ theorem isOrientationPreservingAt_prodEuclideanComm (o : Orientation (𝓡 m) M 
     IsOrientationPreservingAt (prodEuclidean o o')
       ((prodEuclidean o' o).reindex (finCongr (add_comm n m)))
       (prodEuclideanComm (𝕜 := ℝ) (n := m) (m := n) (M := M) (N := N) 1) x := by
-  have hc : ⇑(prodEuclideanComm (𝕜 := ℝ) (n := m) (m := n) (M := M) (N := N) 1) =
-      ⇑(prodEuclideanDiffeomorph (𝕜 := ℝ) (n := n) (m := m) (M := N) (N := M) 1).symm ∘
-        Prod.swap ∘ ⇑(prodEuclideanDiffeomorph (𝕜 := ℝ) (n := m) (m := n) (M := M) (N := N) 1) := by
-    rw [coe_prodEuclideanComm, coe_prodEuclideanDiffeomorph, coe_prodEuclideanDiffeomorph_symm]
-    rfl
-  rw [hc]
+  rw [coe_prodEuclideanComm_eq_comp]
   exact ((isOrientationPreservingAt_prodEuclideanDiffeomorph_symm o' o _).reindex
     (finCongr (add_comm n m))).comp ((isOrientationPreservingAt_swap_prod o o' h _).comp
       (isOrientationPreservingAt_prodEuclideanDiffeomorph o o' x))
@@ -129,15 +134,25 @@ theorem isOrientationReversingAt_prodEuclideanComm (o : Orientation (𝓡 m) M (
     IsOrientationReversingAt (prodEuclidean o o')
       ((prodEuclidean o' o).reindex (finCongr (add_comm n m)))
       (prodEuclideanComm (𝕜 := ℝ) (n := m) (m := n) (M := M) (N := N) 1) x := by
-  have hc : ⇑(prodEuclideanComm (𝕜 := ℝ) (n := m) (m := n) (M := M) (N := N) 1) =
-      ⇑(prodEuclideanDiffeomorph (𝕜 := ℝ) (n := n) (m := m) (M := N) (N := M) 1).symm ∘
-        Prod.swap ∘ ⇑(prodEuclideanDiffeomorph (𝕜 := ℝ) (n := m) (m := n) (M := M) (N := N) 1) := by
-    rw [coe_prodEuclideanComm, coe_prodEuclideanDiffeomorph, coe_prodEuclideanDiffeomorph_symm]
-    rfl
-  rw [hc]
+  rw [coe_prodEuclideanComm_eq_comp]
   exact ((isOrientationPreservingAt_prodEuclideanDiffeomorph_symm o' o _).reindex
     (finCongr (add_comm n m))).comp_reversing ((isOrientationReversingAt_swap_prod o o' h _
       ).comp_preserving (isOrientationPreservingAt_prodEuclideanDiffeomorph o o' x))
+
+omit [IsManifold (𝓡 m) 1 M] [IsManifold (𝓡 n) 1 N] [IsManifold (𝓡 p) 1 P] in
+/-- The reassociation of the Euclidean product charts is `Equiv.prodAssoc`, read through the
+identity diffeomorphisms to the native product charts. -/
+private theorem coe_prodEuclideanAssoc_eq_comp :
+    ⇑(prodEuclideanAssoc (𝕜 := ℝ) (n := m) (m := n) (k := p) (M := M) (N := N)
+      (P := P) 1) =
+    ⇑(prodEuclideanDiffeomorph (𝕜 := ℝ) (n := m) (m := n + p) (M := M) (N := N × P) 1).symm ∘
+      Prod.map id ⇑(prodEuclideanDiffeomorph (𝕜 := ℝ) (n := n) (m := p) (M := N) (N := P)
+        1).symm ∘ ⇑(Equiv.prodAssoc M N P) ∘
+      Prod.map ⇑(prodEuclideanDiffeomorph (𝕜 := ℝ) (n := m) (m := n) (M := M) (N := N) 1) id ∘
+      ⇑(prodEuclideanDiffeomorph (𝕜 := ℝ) (n := m + n) (m := p) (M := M × N) (N := P) 1) := by
+  rw [coe_prodEuclideanAssoc]
+  simp only [coe_prodEuclideanDiffeomorph, coe_prodEuclideanDiffeomorph_symm, Prod.map_id,
+    Function.comp_id, Function.id_comp]
 
 /-- **Associativity of the Euclidean product orientation.** The reassociation
 `(M × N) × P → M × (N × P)` of the Euclidean product charts preserves the product orientations at
@@ -149,17 +164,7 @@ theorem isOrientationPreservingAt_prodEuclideanAssoc (o : Orientation (𝓡 m) M
       ((prodEuclidean o (prodEuclidean o' o'')).reindex (finCongr (add_assoc m n p).symm))
       (prodEuclideanAssoc (𝕜 := ℝ) (n := m) (m := n) (k := p) (M := M) (N := N) (P := P) 1)
       x := by
-  have hc : ⇑(prodEuclideanAssoc (𝕜 := ℝ) (n := m) (m := n) (k := p) (M := M) (N := N)
-        (P := P) 1) =
-      ⇑(prodEuclideanDiffeomorph (𝕜 := ℝ) (n := m) (m := n + p) (M := M) (N := N × P) 1).symm ∘
-        Prod.map id ⇑(prodEuclideanDiffeomorph (𝕜 := ℝ) (n := n) (m := p) (M := N) (N := P)
-          1).symm ∘ ⇑(Equiv.prodAssoc M N P) ∘
-        Prod.map ⇑(prodEuclideanDiffeomorph (𝕜 := ℝ) (n := m) (m := n) (M := M) (N := N) 1) id ∘
-        ⇑(prodEuclideanDiffeomorph (𝕜 := ℝ) (n := m + n) (m := p) (M := M × N) (N := P) 1) := by
-    rw [coe_prodEuclideanAssoc]
-    simp only [coe_prodEuclideanDiffeomorph, coe_prodEuclideanDiffeomorph_symm]
-    rfl
-  rw [hc]
+  rw [coe_prodEuclideanAssoc_eq_comp]
   have h1 := isOrientationPreservingAt_prodEuclideanDiffeomorph (prodEuclidean o o') o'' x
   have h2 : ∀ y : (M × N) × P, IsOrientationPreservingAt ((prodEuclidean o o').prod o'')
       ((o.prod o').prod o'')
