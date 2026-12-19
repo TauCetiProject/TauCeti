@@ -63,9 +63,9 @@ centre, when localization and confinement hold on a ball of fixed radius.
   threshold `c₀`, as far as any blown-up radius `R n` with `h n R n → 0`
   (`TauCeti.SeibergWitten.eventually_forall_lt_norm_sq_add_smul_add_of_tendsto`). So the Newton
   variance of the slices of the solutions on the normal discs of radius `h n R / ε n` tends to zero
-  whenever these radii tend to zero, with no vacuum hypothesis
-  (`exists_strictMono_vortex_tendsto_integral_norm_eval_newtonPolynomial_sq_of_ball`, in the
-  namespace `TauCeti.SeibergWitten`).
+  whenever these radii tend to zero, with no vacuum hypothesis: see
+  `exists_strictMono_vortex_tendsto_integral_norm_eval_newtonPolynomial_sq_posSliceMeasure_of_ball`
+  in the namespace `TauCeti.SeibergWitten`.
 
 ## Main results
 
@@ -78,9 +78,9 @@ centre, when localization and confinement hold on a ball of fixed radius.
   the namespace `TauCeti.SeibergWitten`: the same for the slices of confined large-parameter
   solutions on their dilated normal discs, on normal discs where the solutions are eventually in the
   vacuum outside a fixed blown-up radius.
-* `exists_strictMono_vortex_tendsto_integral_norm_eval_newtonPolynomial_sq_of_ball`, in the
-  namespace `TauCeti.SeibergWitten`: the same on every shrinking normal disc, when localization and
-  confinement hold on a ball of fixed radius.
+* `exists_strictMono_vortex_tendsto_integral_norm_eval_newtonPolynomial_sq_posSliceMeasure_of_ball`,
+  in the namespace `TauCeti.SeibergWitten`: the same on every shrinking normal disc, when
+  localization and confinement hold on a ball of fixed radius.
 
 ## References
 
@@ -425,7 +425,8 @@ multiplicities, such that, for every normal disc `w ↦ c + L w` (`z(c) = 0`, `z
 `card s` of the slices of `(b (φ n), α (φ n))` along the discs
 `W ↦ x (φ n) + h (φ n) • (c + L (ε n⁻¹ • W))` on the closed disc of radius `R` tends to zero. The
 last condition says that these discs, of radius `h (φ n) R / ε n`, shrink to their centres. -/
-theorem exists_strictMono_vortex_tendsto_integral_norm_eval_newtonPolynomial_sq_of_ball
+theorem
+    exists_strictMono_vortex_tendsto_integral_norm_eval_newtonPolynomial_sq_posSliceMeasure_of_ball
     (v₀ : positiveHalfSpinors o ρ) {h r : ℕ → ℝ} {x : ℕ → V}
     {b : ℕ → V → V [⋀^Fin 1]→L[ℝ] ℝ} {α β : ℕ → V → ℂ} {η : ℕ → V → ⋀[ℝ]^2 V} {K C K₀ δ : ℝ}
     (hh : ∀ n, 0 < h n) (hrh : ∀ n, h n ^ 2 * r n = 1 / 2) (hr : Tendsto r atTop atTop)

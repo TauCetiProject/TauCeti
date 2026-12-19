@@ -122,6 +122,17 @@ theorem lt_norm_sq_of_mul_lt_norm_normalCoord_sub {α : V → ℂ} {x y : V} {σ
             ((norm_normalCoord_le _).trans (by rw [← dist_eq_norm]; exact hdist))
   linarith
 
+/-- **Localization and confinement keep a section away from zero at a blown-up point.** The
+special case of `TauCeti.SeibergWitten.lt_norm_sq_of_mul_lt_norm_normalCoord_sub` at the point
+`x + h • z` blown up by `h > 0` about `x`: if the normal coordinate of `z` exceeds `K₀ + L`, then
+`σ < |α (x + h • z)|²`. -/
+theorem lt_norm_sq_add_smul_of_add_lt_norm_normalCoord {α : V → ℂ} {x z : V} {σ L K₀ h : ℝ}
+    (hh : 0 < h) (hloc : ‖α (x + h • z)‖ ^ 2 ≤ σ → ∃ w, α w = 0 ∧ dist (x + h • z) w ≤ L * h)
+    (hconf : ∀ w, α w = 0 → dist (x + h • z) w ≤ L * h → ‖normalCoord e (w - x)‖ ≤ K₀ * h)
+    (hz : K₀ + L < ‖normalCoord e z‖) : σ < ‖α (x + h • z)‖ ^ 2 :=
+  lt_norm_sq_of_mul_lt_norm_normalCoord_sub hloc hconf <| by
+    simpa [norm_smul, abs_of_pos hh, mul_comm] using mul_lt_mul_of_pos_left hz hh
+
 /-- **Localization and confinement keep blown-up sections away from zero transversally.**
 Suppose that, on each ball of radius `R h n` about `x n` and for all large `n`, every point at
 which `|α n|² ≤ σ` lies within distance `L h n` of a zero of `α n`, and every zero of `α n` lies
@@ -139,14 +150,12 @@ private theorem eventually_lt_norm_sq_of_add_lt_norm_normalCoord {h : ℕ → �
   have hhn := hh n
   have hdz : dist (x n + h n • z) (x n) = h n * ‖z‖ := by
     rw [dist_self_add_left, norm_smul, Real.norm_of_nonneg hhn.le]
-  refine lt_norm_sq_of_mul_lt_norm_normalCoord_sub (hl _ (by rw [mem_ball, hdz]; nlinarith))
-    (fun w hw hdist ↦ hc w ?_ hw) ?_
-  · -- A zero near the blown-up point lies in the ball on which confinement holds.
-    rw [mem_ball]
-    calc dist w (x n) ≤ dist w (x n + h n • z) + dist (x n + h n • z) (x n) := dist_triangle _ _ _
-      _ < (‖z‖ + L + 1) * h n := by rw [dist_comm, hdz]; nlinarith
-  · rw [add_sub_cancel_left, map_smul, norm_smul, Real.norm_of_nonneg hhn.le, mul_comm]
-    exact mul_lt_mul_of_pos_left hz hhn
+  refine lt_norm_sq_add_smul_of_add_lt_norm_normalCoord hhn
+    (hl _ (by rw [mem_ball, hdz]; nlinarith)) (fun w hw hdist ↦ hc w ?_ hw) hz
+  -- A zero near the blown-up point lies in the ball on which confinement holds.
+  rw [mem_ball]
+  calc dist w (x n) ≤ dist w (x n + h n • z) + dist (x n + h n • z) (x n) := dist_triangle _ _ _
+    _ < (‖z‖ + L + 1) * h n := by rw [dist_comm, hdz]; nlinarith
 
 /-- **Localization and confinement give the vacuum on blown-up normal discs.** Let `x i` be
 centres, `h i > 0` scales tending to zero and `R i` radii with `h i * R i → 0`. Suppose that,
@@ -180,17 +189,13 @@ theorem eventually_forall_lt_norm_sq_add_smul_add_of_tendsto {ι : Type*} {l : F
       _ ≤ h i * ‖c‖ + ‖L‖ * (h i * R i) := by
           nlinarith [mul_le_mul_of_nonneg_left hwR (mul_nonneg (norm_nonneg L) hhi.le)]
   have hM : 0 ≤ |M| * h i := by positivity
-  refine lt_norm_sq_of_mul_lt_norm_normalCoord_sub (hl y (by rw [mem_ball]; linarith))
-    (fun w' hw' hd ↦ hc' w' ?_ hw') ?_
-  · -- A zero near `y` stays in the ball on which confinement holds.
-    rw [mem_ball]
-    calc dist w' (x i) ≤ dist y w' + dist y (x i) := by
-          rw [dist_comm y w']; exact dist_triangle _ _ _
-      _ < δ := by nlinarith [le_abs_self M]
-  · -- The normal coordinate of `y - x i` is `h i • w`.
-    rw [show y - x i = h i • (c + L w) from add_sub_cancel_left _ _, map_smul, map_add, hc, hL,
-      zero_add, norm_smul, Real.norm_of_nonneg hhi.le, mul_comm]
-    exact mul_lt_mul_of_pos_left hw hhi
+  refine lt_norm_sq_add_smul_of_add_lt_norm_normalCoord hhi (hl y (by rw [mem_ball]; linarith))
+    (fun w' hw' hd ↦ hc' w' ?_ hw') (by simpa [hc, hL] using hw)
+  -- A zero near `y` stays in the ball on which confinement holds.
+  rw [mem_ball]
+  calc dist w' (x i) ≤ dist y w' + dist y (x i) := by
+        rw [dist_comm y w']; exact dist_triangle _ _ _
+    _ < δ := by nlinarith [le_abs_self M]
 
 /-- **The limit coefficients of localized and confined blow-ups.** Let unit gauges `u n` times the
 coefficients `(α (φ n), β (φ n))`, blown up by `h (φ n)` about `x (φ n)`, converge locally

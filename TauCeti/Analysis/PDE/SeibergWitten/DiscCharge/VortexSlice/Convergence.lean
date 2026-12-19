@@ -185,10 +185,8 @@ theorem tendsto_integral_norm_eval_newtonPolynomial_sq_posSliceMeasure_sliceDens
     (tendsto_setIntegral_abs_sliceDensity_comp_inv_smul_sub_vortexCutoffSliceDensity hα
       (fun i ↦ (hb i).differentiable one_ne_zero) hα₀ hb₀ hχ hχ₀ hαl hdαl hbl hdbl c L hvortex hε
       (fun _ ↦ measurableSet_closedBall) (hK.mono fun i hi w hw hwK ↦ hi w
-        (by simpa using hwK) (by
-          rw [mem_inv_smul_set_iff₀ (hε i).ne', mem_closedBall_zero_iff, norm_smul,
-            Real.norm_of_nonneg (hε i).le] at hw
-          exact hw)))
+        (by simpa using hwK)
+        (by simpa [mem_inv_smul_set_iff₀ (hε i).ne', norm_smul, abs_of_pos (hε i)] using hw)))
     (tendsto_integral_norm_eval_newtonPolynomial_sq_posSliceMeasure_vortexCutoffSliceDensity m hR
       hx hsol hframe hD hχ hχ₀ hχm hc₀ hχ₁ hε hε₀)
 
