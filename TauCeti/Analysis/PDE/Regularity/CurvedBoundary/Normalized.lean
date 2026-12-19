@@ -129,11 +129,8 @@ theorem exists_lowerOrder_eq_and_norm_le_norm_value_of_locallyLipschitz_fderiv_g
     (hcγ.mono fun x hx => by
       rw [Pi.smul_apply, ← Real.norm_eq_abs, norm_inv_smul_le_iff hlam, Real.norm_eq_abs, mul_comm]
       exact hx)
-    hu0 fun v => by
-      rw [energyFormH1_smul_coefficients, hu v, ← integral_const_mul]
-      refine integral_congr_ae ?_
-      filter_upwards [Lp.coeFn_smul lam⁻¹ f] with x hx
-      rw [hx, Pi.smul_apply, smul_eq_mul, mul_assoc]
+    hu0 fun v =>
+      energyFormH1_smul_coefficients_eq_integral_mul_of_eq lam⁻¹ (Lp.coeFn_smul lam⁻¹ f) (hu v)
   refine ⟨w, hw, hle.trans_eq ?_⟩
   rw [norm_smul, Real.norm_of_nonneg (inv_nonneg.2 hlam.le), inv_mul_eq_div]
 
@@ -198,11 +195,9 @@ theorem exists_value_eq_value_and_norm_le_norm_value_of_contDiff_graph_of_le_mul
       exact (hbB l hl x hx).trans_eq (mul_comm _ _))
     (fun l hl x hx => by
       rw [Pi.smul_def, iteratedFDeriv_fun_const_smul_apply, norm_inv_smul_le_iff hlam]
-      exact (hcB l hl x hx).trans_eq (mul_comm _ _)) hu0 fun v => by
-      rw [energyFormH1_smul_coefficients, hu v, ← integral_const_mul]
-      refine integral_congr_ae ?_
-      filter_upwards [Wkp.value_smul_ae m lam⁻¹ F] with x hx
-      rw [hx, Pi.smul_apply, smul_eq_mul, mul_assoc]
+      exact (hcB l hl x hx).trans_eq (mul_comm _ _)) hu0 fun v =>
+      energyFormH1_smul_coefficients_eq_integral_mul_of_eq lam⁻¹ (Wkp.value_smul_ae m lam⁻¹ F)
+        (hu v)
   refine ⟨w, hw, hle.trans_eq ?_⟩
   rw [norm_smul, Real.norm_of_nonneg (inv_nonneg.2 hlam.le), inv_mul_eq_div]
 
@@ -261,11 +256,8 @@ theorem exists_lowerOrder_eq_restrictL_and_norm_le_of_locallyLipschitz_fderiv_gr
   obtain ⟨w, hw, hle⟩ := hest (a := lam⁻¹ • a) (f := lam⁻¹ • f) (ha.inv_smul_of_le_mul hratio)
     (hK.matrixBilinearForm_inv_smul_of_le_mul hlam hKM)
     (fun v => by
-      simpa only [smul_zero] using (energyFormH1_smul_coefficients a 0 0 lam⁻¹ u v).trans <| by
-        rw [hu v, ← integral_const_mul]
-        refine integral_congr_ae ?_
-        filter_upwards [Lp.coeFn_smul lam⁻¹ f] with x hx
-        rw [hx, Pi.smul_apply, smul_eq_mul, mul_assoc]) hu0
+      simpa only [smul_zero] using energyFormH1_smul_coefficients_eq_integral_mul_of_eq lam⁻¹
+        (Lp.coeFn_smul lam⁻¹ f) (hu v)) hu0
   refine ⟨w, hw, hle.trans_eq ?_⟩
   rw [norm_smul, Real.norm_of_nonneg (inv_nonneg.2 hlam.le), inv_mul_eq_div]
 
@@ -324,11 +316,8 @@ theorem exists_value_eq_value_restrictL_and_norm_le_of_contDiff_graph_of_le_mul 
       rw [iteratedFDeriv_fun_const_smul_apply, norm_inv_smul_le_iff hlam]
       exact (hA i j l hl x hx).trans_eq (mul_comm _ _))
     (fun v => by
-      simpa only [smul_zero] using (energyFormH1_smul_coefficients a 0 0 lam⁻¹ u v).trans <| by
-        rw [hu v, ← integral_const_mul]
-        refine integral_congr_ae ?_
-        filter_upwards [Wkp.value_smul_ae m lam⁻¹ F] with x hx
-        rw [hx, Pi.smul_apply, smul_eq_mul, mul_assoc]) hu0
+      simpa only [smul_zero] using energyFormH1_smul_coefficients_eq_integral_mul_of_eq lam⁻¹
+        (Wkp.value_smul_ae m lam⁻¹ F) (hu v)) hu0
   refine ⟨w, hw, hle.trans_eq ?_⟩
   rw [norm_smul, Real.norm_of_nonneg (inv_nonneg.2 hlam.le), inv_mul_eq_div]
 

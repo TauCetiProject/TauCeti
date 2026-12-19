@@ -273,11 +273,8 @@ theorem exists_lowerOrder_eq_restrictL_and_norm_le_of_mapsTo_of_le_mul
     ((ha.inv_smul_of_le_mul hratio).mono_constants one_pos le_rfl (le_max_right 1 ratio))
     (hK.matrixBilinearForm_inv_smul_of_le_mul hlam hKM)
     (fun v => by
-      simpa only [smul_zero] using (energyFormH1_smul_coefficients a 0 0 lam⁻¹ u v).trans <| by
-        rw [hu v, ← integral_const_mul]
-        refine integral_congr_ae ?_
-        filter_upwards [Lp.coeFn_smul lam⁻¹ f] with x hx
-        rw [hx, Pi.smul_apply, smul_eq_mul, mul_assoc]) hu0
+      simpa only [smul_zero] using energyFormH1_smul_coefficients_eq_integral_mul_of_eq lam⁻¹
+        (Lp.coeFn_smul lam⁻¹ f) (hu v)) hu0
   refine ⟨W, hW, hle.trans_eq ?_⟩
   rw [norm_smul, Real.norm_of_nonneg (inv_nonneg.2 hlam.le), inv_mul_eq_div]
 
