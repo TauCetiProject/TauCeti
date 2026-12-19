@@ -40,8 +40,8 @@ multiplication, such as the quaternionic structure of the spinors, and `ε' = co
 * **Changing the determinant connection.** Translating `A` by the central lift `ã` of a real
   one-form `a`, which changes the connection on the determinant line of `P` by `i a` and the
   connection on `W^ε` by `i a / 2`
-  (`Orientation.covariantDerivative_add_mpullback_proj_realDetLiftForm_apply`), changes the
-  connection on the charge-conjugate spinors by `-i a / 2`
+  (`TauCeti.AssociatedBundle.covariantDerivative_add_mpullback_proj_realDetLiftForm_apply`), changes
+  the connection on the charge-conjugate spinors by `-i a / 2`
   (`Orientation.SpinCConjHalfSpinor.covariantDerivative_add_mpullback_proj_realDetLiftForm_apply`),
   as the conjugate of a connection must.
 * **Gauge transformations.** The central gauge transformation of a smooth `u : B → U(1)` acts on

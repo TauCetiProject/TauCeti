@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Cliffor
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Dirac.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Metric.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.ScalarOneForm
+import TauCeti.Analysis.InnerProductSpace.Complex.Basic
 import TauCeti.Analysis.InnerProductSpace.SkewSymmetric.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Dual
@@ -24,8 +25,10 @@ component along `u` vanishes, and the component along `J u` is the real one-form
 
 `θ(v) = ⟪J u, ∇_v u⟫`
 
-(`CovariantDerivative.phaseForm`), the phase of `∇u` along the line. Twisting `∇` by
-`-θ ⊗ J` gives the **connection adapted to `u`**
+(`CovariantDerivative.phaseForm`), the phase of `∇u` along the line. When `J` is the multiplication
+by `i` of complex fibres, it is the imaginary part `Im ⟪u, ∇_v u⟫` of the Hermitian pairing
+(`CovariantDerivative.phaseForm_apply_eq_im_inner`). Twisting `∇` by `-θ ⊗ J` gives the
+**connection adapted to `u`**
 
 `∇'_v σ = ∇_v σ - θ(v) J σ`
 
@@ -119,6 +122,14 @@ def phaseForm (x : M) : TangentSpace I x →L[ℝ] ℝ :=
 theorem phaseForm_apply (x : M) (v : TangentSpace I x) :
     cov.phaseForm J u x v = inner ℝ (J x (u x)) (cov u x v) := by
   simp [phaseForm]
+
+/-- **The phase form is the imaginary part of the Hermitian pairing.** If the fibres are also
+complex inner product spaces for the same norm and `J` is the multiplication by `i`, then
+`θ(v) = ⟪i u, ∇_v u⟫ = Im ⟪u, ∇_v u⟫`. -/
+theorem phaseForm_apply_eq_im_inner [∀ x, InnerProductSpace ℂ (V x)]
+    (hJ : ∀ x ψ, J x ψ = Complex.I • ψ) (x : M) (v : TangentSpace I x) :
+    cov.phaseForm J u x v = (inner ℂ (u x) (cov u x v)).im := by
+  rw [phaseForm_apply, hJ, im_inner_eq_real_inner_I_smul]
 
 /-- **The phase form of a rescaled section.** If `J` is skew-adjoint at `x`, multiplying `u` by a
 function `g` differentiable at `x` multiplies the phase form there by `g x ^ 2`. -/

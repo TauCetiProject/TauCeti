@@ -125,7 +125,8 @@ theorem spinorCovariantDerivative_add_mpullback_proj_realDetLiftForm_apply
       spinorCovariantDerivative o hQ b ρ A ψ x v + ((a.val x ![v] : ℂ) / 2 * Complex.I) • ψ x := by
   refine Prod.ext ?_ ?_ <;>
     simp only [spinorCovariantDerivative_apply,
-      covariantDerivative_add_mpullback_proj_realDetLiftForm_apply, Prod.fst_add, Prod.snd_add,
+      AssociatedBundle.covariantDerivative_add_mpullback_proj_realDetLiftForm_apply
+        (SpinCHalfSpinor.ofCircle_smul o hQ b ρ _), Prod.fst_add, Prod.snd_add,
       Prod.smul_fst, Prod.smul_snd]
 
 /-- **Active gauge covariance of the `Spinᶜ` connection on `W`.** For a smooth map
