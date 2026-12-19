@@ -263,7 +263,6 @@ theorem stronglyMeasurable_comp_cellIndex_fst {β : Type*} [TopologicalSpace β]
     StronglyMeasurable[resampleFiltration A hy s k₀ n]
       fun w : Ω × T ↦ c (A.cellIndex (k₀ + n) w.1) := by
   let : MeasurableSpace ι := ⊤
-  have : DiscreteMeasurableSpace ι := ⟨fun _ ↦ MeasurableSpace.measurableSet_top⟩
   exact ((StronglyMeasurable.of_discrete (f := c)).comp_measurable ((comap_measurable
     (A.cellIndex (k₀ + n))).comp (comap_measurable Prod.fst))).mono
       (comap_fst_le_resampleFiltration A hy s k₀ le_rfl)
@@ -373,8 +372,7 @@ theorem sum_range_resampledLevelSum {k₀ : ℤ} {N : ℕ}
 omit [NormedSpace ℝ E] in
 /-- The level sum is determined by the cells of the next level. -/
 theorem stronglyMeasurable_levelSum (hsupp : ∀ i ∈ s, Function.support (ψ i) ⊆ A.cell i)
-    (hconst : ∀ i ∈ s, ∀ j, A.level j = A.level i + 1 → A.cell j ⊆ A.cell i →
-      ∀ x ∈ A.cell j, ∀ z ∈ A.cell j, ψ i x = ψ i z) (k : ℤ) :
+    (hconst : ∀ i ∈ s, A.ConstOnChildren i (ψ i)) (k : ℤ) :
     StronglyMeasurable[MeasurableSpace.comap (A.cellIndex (k + 1)) ⊤] (levelSum A s ψ k) := by
   unfold levelSum
   refine Finset.stronglyMeasurable_fun_sum _ fun i hi ↦ ?_
@@ -390,7 +388,6 @@ include hy hind hlaw in
 theorem ae_resample_mem (k : ℤ) :
     ∀ᵐ w ∂μ.prod ν, y (A.cellIndex k w.1) w.2 ∈ A.cell (A.cellIndex k w.1) := by
   let : MeasurableSpace ι := ⊤
-  have : DiscreteMeasurableSpace ι := ⟨fun _ ↦ MeasurableSpace.measurableSet_top⟩
   have h := identDistrib_resample A hy hind hlaw k ∅ (by simp)
   set B : Set ((Ω × Ω) × (ι × ((∅ : Finset ι) → Ω))) := {z | z.1.1 ∈ A.cell z.2.1}
   have hB : MeasurableSet B := by
@@ -416,7 +413,6 @@ include hy hind hlaw in
 theorem measurePreserving_resample (k : ℤ) :
     MeasurePreserving (fun w : Ω × T ↦ y (A.cellIndex k w.1) w.2) (μ.prod ν) μ := by
   let : MeasurableSpace ι := ⊤
-  have : DiscreteMeasurableSpace ι := ⟨fun _ ↦ MeasurableSpace.measurableSet_top⟩
   have h := (identDistrib_resample A hy hind hlaw k ∅ (by simp)).comp
     (measurable_fst.comp measurable_fst)
   exact ⟨measurable_resample A hy k, h.map_eq.symm.trans (Measure.map_fst_prod.trans (by simp))⟩
@@ -446,8 +442,7 @@ omit [NormedSpace ℝ E] in
 /-- The resampled level sum of level `k₀ + n` is revealed at time `n + 1`. -/
 theorem stronglyMeasurable_resampledLevelSum
     (hsupp : ∀ i ∈ s, Function.support (ψ i) ⊆ A.cell i)
-    (hconst : ∀ i ∈ s, ∀ j, A.level j = A.level i + 1 → A.cell j ⊆ A.cell i →
-      ∀ x ∈ A.cell j, ∀ z ∈ A.cell j, ψ i x = ψ i z) (n : ℕ) :
+    (hconst : ∀ i ∈ s, A.ConstOnChildren i (ψ i)) (n : ℕ) :
     StronglyMeasurable[resampleFiltration A hy s k₀ (n + 1)]
       (resampledLevelSum A y s ψ (k₀ + n)) := by
   let : MeasurableSpace ι := ⊤
@@ -475,8 +470,7 @@ omit [NormedSpace ℝ E] in
 /-- The level sum of level `k₀ + n`, read on the first coordinate, is revealed at time `n + 1`. -/
 theorem stronglyMeasurable_levelSum_fst
     (hsupp : ∀ i ∈ s, Function.support (ψ i) ⊆ A.cell i)
-    (hconst : ∀ i ∈ s, ∀ j, A.level j = A.level i + 1 → A.cell j ⊆ A.cell i →
-      ∀ x ∈ A.cell j, ∀ z ∈ A.cell j, ψ i x = ψ i z) (n : ℕ) :
+    (hconst : ∀ i ∈ s, A.ConstOnChildren i (ψ i)) (n : ℕ) :
     StronglyMeasurable[resampleFiltration A hy s k₀ (n + 1)]
       (fun w : Ω × T ↦ levelSum A s ψ (k₀ + n) w.1) :=
   ((stronglyMeasurable_levelSum A hsupp hconst (k₀ + n)).comp_measurable
@@ -490,7 +484,6 @@ theorem isRelativeCondExp_levelSum (hsupp : ∀ i ∈ s, Function.support (ψ i)
     IsRelativeCondExp ((resampleFiltration A hy s k₀).le n) (μ.prod ν)
       (fun w ↦ levelSum A s ψ (k₀ + n) w.1) 0 := by
   let : MeasurableSpace ι := ⊤
-  have : DiscreteMeasurableSpace ι := ⟨fun _ ↦ MeasurableSpace.measurableSet_top⟩
   have := A.sigmaFinite
   refine ⟨⟨0, finStronglyMeasurable_zero, .rfl⟩, fun S hS hSint _ ↦ ?_⟩
   simp only [Pi.zero_apply, integral_zero]
@@ -536,14 +529,12 @@ omit [NormedSpace ℝ E] in
 include hind hlaw in
 /-- The level sum and the resampled level sum are conditionally exchangeable given the past. -/
 theorem condIdentDistrib_levelSum (hsupp : ∀ i ∈ s, Function.support (ψ i) ⊆ A.cell i)
-    (hconst : ∀ i ∈ s, ∀ j, A.level j = A.level i + 1 → A.cell j ⊆ A.cell i →
-      ∀ x ∈ A.cell j, ∀ z ∈ A.cell j, ψ i x = ψ i z) (n : ℕ) :
+    (hconst : ∀ i ∈ s, A.ConstOnChildren i (ψ i)) (n : ℕ) :
     CondIdentDistrib (resampleFiltration A hy s k₀ n)
       (fun w ↦ (levelSum A s ψ (k₀ + n) w.1, resampledLevelSum A y s ψ (k₀ + n) w))
       (fun w ↦ (resampledLevelSum A y s ψ (k₀ + n) w, levelSum A s ψ (k₀ + n) w.1))
       (μ.prod ν) := by
   let : MeasurableSpace ι := ⊤
-  have : DiscreteMeasurableSpace ι := ⟨fun _ ↦ MeasurableSpace.measurableSet_top⟩
   have hpts := ((identDistrib_resample A hy hind hlaw (k₀ + n) {j ∈ s | A.level j < k₀ + n}
     fun j hj ↦ (Finset.mem_filter.1 hj).2.ne).condIdentDistrib_comap).mono
       (resampleFiltration_le_comap A hy s k₀ n)
@@ -558,8 +549,7 @@ include hind hlaw in
 /-- The resampled level sum has relative conditional mean zero given the past. -/
 theorem isRelativeCondExp_resampledLevelSum
     (hsupp : ∀ i ∈ s, Function.support (ψ i) ⊆ A.cell i)
-    (hconst : ∀ i ∈ s, ∀ j, A.level j = A.level i + 1 → A.cell j ⊆ A.cell i →
-      ∀ x ∈ A.cell j, ∀ z ∈ A.cell j, ψ i x = ψ i z) (hmean : ∀ i ∈ s, ∫ x, ψ i x ∂μ = 0)
+    (hconst : ∀ i ∈ s, A.ConstOnChildren i (ψ i)) (hmean : ∀ i ∈ s, ∫ x, ψ i x ∂μ = 0)
     (n : ℕ) :
     IsRelativeCondExp ((resampleFiltration A hy s k₀).le n) (μ.prod ν)
       (resampledLevelSum A y s ψ (k₀ + n)) 0 := by
@@ -574,8 +564,7 @@ variable [CompleteSpace E] in
 /-- The partial sums of the level sums form a martingale on a cover. -/
 theorem martingaleOnCover_levelSum {p : ℝ≥0∞} (hp : 1 ≤ p)
     (hmem : ∀ i ∈ s, MemLp (ψ i) p μ) (hsupp : ∀ i ∈ s, Function.support (ψ i) ⊆ A.cell i)
-    (hconst : ∀ i ∈ s, ∀ j, A.level j = A.level i + 1 → A.cell j ⊆ A.cell i →
-      ∀ x ∈ A.cell j, ∀ z ∈ A.cell j, ψ i x = ψ i z) (hmean : ∀ i ∈ s, ∫ x, ψ i x ∂μ = 0) :
+    (hconst : ∀ i ∈ s, A.ConstOnChildren i (ψ i)) (hmean : ∀ i ∈ s, ∫ x, ψ i x ∂μ = 0) :
     MartingaleOnCover (fun n w ↦ ∑ m ∈ Finset.range n, levelSum A s ψ (k₀ + m) w.1)
       (resampleFiltration A hy s k₀) (μ.prod ν) := by
   have hL (k : ℤ) : MemLp (fun w : Ω × T ↦ levelSum A s ψ k w.1) p (μ.prod ν) :=
@@ -592,8 +581,7 @@ include hind hlaw in
 /-- The partial sums of the resampled level sums form a martingale on a cover. -/
 theorem martingaleOnCover_resampledLevelSum {p : ℝ≥0∞} (hp : 1 ≤ p)
     (hmem : ∀ i ∈ s, MemLp (ψ i) p μ) (hsupp : ∀ i ∈ s, Function.support (ψ i) ⊆ A.cell i)
-    (hconst : ∀ i ∈ s, ∀ j, A.level j = A.level i + 1 → A.cell j ⊆ A.cell i →
-      ∀ x ∈ A.cell j, ∀ z ∈ A.cell j, ψ i x = ψ i z) (hmean : ∀ i ∈ s, ∫ x, ψ i x ∂μ = 0) :
+    (hconst : ∀ i ∈ s, A.ConstOnChildren i (ψ i)) (hmean : ∀ i ∈ s, ∫ x, ψ i x ∂μ = 0) :
     MartingaleOnCover (fun n w ↦ ∑ m ∈ Finset.range n, resampledLevelSum A y s ψ (k₀ + m) w)
       (resampleFiltration A hy s k₀) (μ.prod ν) := by
   have hL (k : ℤ) : MemLp (resampledLevelSum A y s ψ k) p (μ.prod ν) :=

@@ -72,7 +72,6 @@ variable [Countable ι] {𝕜 E : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [N
 private theorem eLpNorm_coeff_le_one {ρ : Measure (Ω × T)} {c : ι → 𝕜} (hc : ∀ i, ‖c i‖ ≤ 1)
     (k : ℤ) : eLpNorm (fun w : Ω × T ↦ c (A.cellIndex k w.1)) ∞ ρ ≤ 1 := by
   let : MeasurableSpace ι := ⊤
-  have : DiscreteMeasurableSpace ι := ⟨fun _ ↦ MeasurableSpace.measurableSet_top⟩
   have hm : AEStronglyMeasurable (fun w : Ω × T ↦ c (A.cellIndex k w.1)) ρ :=
     ((StronglyMeasurable.of_discrete (f := c)).comp_measurable
       ((A.measurable_cellIndex k).comp measurable_fst)).aestronglyMeasurable
@@ -95,8 +94,7 @@ theorem CubeBound.eLpNorm_sum_indicator_resample_le (hC : CubeBound 𝕜 E p C) 
     (hlaw : ∀ i, ν.map (y i) = (μ (A.cell i))⁻¹ • μ.restrict (A.cell i)) (s : Finset ι)
     (hφ : ∀ i ∈ s, MemLp (φ i) p μ) (hsupp : ∀ i ∈ s, Function.support (φ i) ⊆ A.cell i)
     (hmean : ∀ i ∈ s, ∫ x, φ i x ∂μ = 0)
-    (hconst : ∀ i ∈ s, ∀ j, A.level j = A.level i + 1 → A.cell j ⊆ A.cell i →
-      ∀ x ∈ A.cell j, ∀ z ∈ A.cell j, φ i x = φ i z)
+    (hconst : ∀ i ∈ s, A.ConstOnChildren i (φ i))
     {c : ι → 𝕜} (hc : ∀ i ∈ s, ‖c i‖ ≤ 1) :
     eLpNorm (fun w : Ω × T ↦ ∑ i ∈ s, (A.cell i).indicator (fun _ ↦ c i • φ i (y i w.2)) w.1)
         p (μ.prod ν) ≤
@@ -146,8 +144,7 @@ theorem CubeBound.eLpNorm_sum_le_indicator_resample (hC : CubeBound 𝕜 E p C) 
     (hlaw : ∀ i, ν.map (y i) = (μ (A.cell i))⁻¹ • μ.restrict (A.cell i)) (s : Finset ι)
     (hφ : ∀ i ∈ s, MemLp (φ i) p μ) (hsupp : ∀ i ∈ s, Function.support (φ i) ⊆ A.cell i)
     (hmean : ∀ i ∈ s, ∫ x, φ i x ∂μ = 0)
-    (hconst : ∀ i ∈ s, ∀ j, A.level j = A.level i + 1 → A.cell j ⊆ A.cell i →
-      ∀ x ∈ A.cell j, ∀ z ∈ A.cell j, φ i x = φ i z)
+    (hconst : ∀ i ∈ s, A.ConstOnChildren i (φ i))
     {c : ι → 𝕜} (hc : ∀ i ∈ s, ‖c i‖ = 1) :
     eLpNorm (fun x ↦ ∑ i ∈ s, φ i x) p μ ≤
       C * eLpNorm (fun w : Ω × T ↦
@@ -166,9 +163,7 @@ theorem CubeBound.eLpNorm_sum_le_indicator_resample (hC : CubeBound 𝕜 E p C) 
     (Function.support_const_smul_subset (c' i) (φ i)).trans (hsupp i hi)
   have hmeanψ (i : ι) (hi : i ∈ s) : ∫ x, ψ i x ∂μ = 0 := by
     simp [ψ, integral_smul, hmean i hi]
-  have hconstψ : ∀ i ∈ s, ∀ j, A.level j = A.level i + 1 → A.cell j ⊆ A.cell i →
-      ∀ x ∈ A.cell j, ∀ z ∈ A.cell j, ψ i x = ψ i z := fun i hi j h₁ h₂ x hx z hz ↦
-    congrArg (c' i • ·) (hconst i hi j h₁ h₂ x hx z hz)
+  have hconstψ (i : ι) (hi : i ∈ s) : A.ConstOnChildren i (ψ i) := (hconst i hi).const_smul (c' i)
   have key := hC.eLpNorm_scalarTransform_predictable_le_of_exchangeable_martingaleOnCover
     (A.martingaleOnCover_resampledLevelSum s hy hind hlaw k₀ hp hψ hsuppψ hconstψ hmeanψ)
     (A.martingaleOnCover_levelSum s hy k₀ hp hψ hsuppψ hconstψ hmeanψ) N
