@@ -108,8 +108,10 @@ def stabilizer (B : BranchComplex.{u}) {n : ℕ} (c : B.cell n) : Subgroup (Equi
 /-- Membership in the stabilizer of a cell means fixing that cell under restriction. -/
 theorem mem_stabilizer_iff {n : ℕ} (c : B.cell n) (σ : Equiv.Perm (Fin n)) :
     σ ∈ B.stabilizer c ↔ B.restrict σ.toEmbedding c = c := by
-  letI := B.permAction n
-  rw [← inv_mem_iff, stabilizer, MulAction.mem_stabilizer_iff, permAction_smul, inv_inv]
+  let _ := B.permAction n
+  rw [← inv_mem_iff, stabilizer, MulAction.mem_stabilizer_iff]
+  change (B.permAction n).smul σ⁻¹ c = c ↔ _
+  rw [permAction_smul, inv_inv]
 
 /-- A natural transformation commutes with restriction along injections. -/
 -- Apply the restriction rule before NatTrans.naturality_apply expands it to functor maps.
