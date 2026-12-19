@@ -16,7 +16,7 @@ bounds to the exact system and, under a contraction hypothesis, bounds the coeff
 
 public section
 
-namespace TauCetiRoadmap.CertifiedFourierApproximation
+namespace Matrix
 
 open scoped BigOperators Matrix Matrix.Norms.Operator
 
@@ -90,4 +90,4 @@ theorem coefficient_enclosure_of_approximate_system
 
 end
 
-end TauCetiRoadmap.CertifiedFourierApproximation
+end Matrix

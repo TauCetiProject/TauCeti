@@ -21,7 +21,7 @@ alias tail. `norm_normalizedDFT_sub_taylorCoeff_le` gives the error bound for `k
 
 public section
 
-namespace TauCetiRoadmap.CertifiedFourierApproximation
+namespace TauCeti
 
 open Complex Metric Real
 open scoped BigOperators
@@ -240,4 +240,4 @@ theorem norm_normalizedDFT_sub_taylorCoeff_le
 
 end
 
-end TauCetiRoadmap.CertifiedFourierApproximation
+end TauCeti

@@ -17,7 +17,7 @@ partial sum uniformly on a smaller disk. The main result is `norm_sub_taylor_par
 
 public section
 
-namespace TauCetiRoadmap.CertifiedFourierApproximation
+namespace TauCeti
 
 open scoped BigOperators
 
@@ -74,4 +74,4 @@ theorem norm_sub_taylor_partialSum_le (H : ℂ → ℂ) (ρ M r : ℝ)
 
 end
 
-end TauCetiRoadmap.CertifiedFourierApproximation
+end TauCeti
