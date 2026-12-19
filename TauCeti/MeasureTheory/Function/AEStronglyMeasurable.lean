@@ -579,4 +579,15 @@ theorem aestronglyMeasurable_sum_smul_prod
     AEStronglyMeasurable (fun z : α × β ↦ ∑ i, k i z.1 • v i z.2) (μ.prod ν) := by
   exact Finset.aestronglyMeasurable_fun_sum _ fun i _ ↦ (hk i).comp_fst.smul (hv i).comp_snd
 
+/-- A countable family of a.e. strongly measurable functions is jointly a.e. strongly
+measurable on a product whose first factor is the index space, for arbitrary measures. -/
+theorem aestronglyMeasurable_uncurry_of_countable {α ι X : Type*} [MeasurableSpace α]
+    [MeasurableSpace ι] [Countable ι] [MeasurableSingletonClass ι] [TopologicalSpace X]
+    {ν : Measure ι} {μ : Measure α} {f : ι → α → X} (hf : ∀ i, AEStronglyMeasurable (f i) μ) :
+    AEStronglyMeasurable (Function.uncurry f) (ν.prod μ) := by
+  refine ⟨Function.uncurry fun i ↦ (hf i).mk (f i), stronglyMeasurable_uncurry_of_countable
+    fun i ↦ (hf i).stronglyMeasurable_mk, ?_⟩
+  have h : ∀ᵐ t ∂μ, ∀ i, f i t = (hf i).mk (f i) t := ae_all_iff.mpr fun i ↦ (hf i).ae_eq_mk
+  filter_upwards [Measure.quasiMeasurePreserving_snd.ae h] with z hz using hz z.1
+
 end TauCeti
