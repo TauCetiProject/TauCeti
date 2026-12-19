@@ -55,12 +55,12 @@ and the reversed Hamiltonian `-H_∞(-t)` on the output end.
   product, one subsequence carries the limit `v` on `S \ Z`, the masses `m z ≥ δ` lost at the
   bubbling points, with `∫_{S \ Z} ρ(v) + ∑ m z ≤ E`, a bubble tree of mass `m z` at every
   `z ∈ Z` for the structure frozen at `z` (`TauCeti.SmoothTwoForm.IsBubbleTree`), and the chains
-  of levels along the three ends, starting at the end orbits of `v`. The limit with its masses and
-  end orbits is cut out of the subsequence of the chains
-  (`exists_pos_forall_tendsto_tendstoUniformly_endChart_atTop_subseq_off_finset_of_cylindrical`),
-  the trees out of a further subsequence
-  (`TauCeti.SmoothTwoForm.IsNondegenerate.exists_strictMono_forall_mem_exists_isBubbleTree`), and
-  the chains pass to it.
+  of levels along the three ends, starting at the end orbits of `v`. All the components of the
+  limiting configuration, the principal component `v`, the sphere bubbles that capture the energy
+  lost at `Z`, and the Floer cylinders that break off along the ends, are thus read off one
+  subsequence, which is the form in which the compactification of the pair-of-pants moduli spaces
+  uses them: the energy `E` bounds the energy of `v` and of the bubbles together, and the chain of
+  levels along every end `q` runs from the end orbit of `v` to the asymptotic orbit `x_q`.
 
 The constants of the levels, the energy `δ_q` that every level carries and the length `ℓ_q` of the
 windows that detect it, depend only on the end data of `q`. Nondegeneracy enters in two forms: the
@@ -492,11 +492,10 @@ end TauCeti.SmoothTwoForm.IsNondegenerate
 
 /-! ### A bubble tree at every bubbling point of the broken limit
 
-For fixed data whose frozen structures are smooth almost complex structures, the bubbling points of
-the limit on `S` carry bubble trees along a further subsequence
-(`exists_strictMono_forall_mem_exists_isBubbleTree`, in the namespace
-`TauCeti.SmoothTwoForm.IsNondegenerate`), and the chains of levels along the ends pass to every
-further subsequence. -/
+For fixed data whose frozen structures are smooth almost complex structures, the broken limit is
+completed by the sphere bubbles at the bubbling points of `S`: every bubbling point carries a
+bubble tree (`TauCeti.SmoothTwoForm.IsBubbleTree`) that accounts for the mass lost there, along the
+same subsequence as the limit on `S` and the chains of levels along the ends. -/
 
 namespace TauCeti.SmoothTwoForm.IsNondegenerate
 
@@ -695,7 +694,9 @@ theorem exists_pos_forall_exists_strictMono_levels_and_isBubbleTree_of_cylindric
   obtain ⟨ψ, hψ, -, -, -, Z, v, m, hZ, hcard, -, -, hv, hconv, hpt, -, hvfl, hint_v, hδm, hm, hmE,
     hend⟩ := hlim (p := fun _ ↦ 0) (u := fun k ↦ u (φ k)) (fun _ ↦ rfl) (fun _ ↦ hu _)
       (fun _ ↦ hfl _) (fun _ ↦ hint _) fun _ ↦ hE _
-  -- One further subsequence `χ` carries a bubble tree at every bubbling point.
+  -- One further subsequence `χ` carries a bubble tree at every bubbling point
+  -- (`exists_strictMono_forall_mem_exists_isBubbleTree`); the limit, its masses and end orbits,
+  -- and the chains of levels all pass to it.
   obtain ⟨χ, hχ, htree⟩ := exists_strictMono_forall_mem_exists_isBubbleTree hω
     (fun x ↦ he.mdifferentiableAt one_ne_zero) he_inj hS (fun α ↦ (hJ α).of_le (by norm_num))
     (fun α ↦ (hXs α).of_le (by norm_num)) (fun α ↦ (hXt α).of_le (by norm_num)) hJt hJc hB
