@@ -9,6 +9,7 @@ public import Mathlib.Algebra.DirectSum.Module
 public import Mathlib.LinearAlgebra.Eigenspace.Pi
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Basic
 public import TauCeti.QuantumGroups.QuantumInteger.Basic
+import TauCeti.Algebra.Group.Action.Pow
 
 /-!
 # Type-1 weight modules and integrable modules
@@ -216,13 +217,6 @@ theorem map_mem_weightSpace (g : M →ₗ[QuantizedEnvelopingAlgebra D q] N) {la
   rw [← map_smul, hm y, g.map_smul_of_tower]
 
 omit [Module K M] [IsScalarTower K (QuantizedEnvelopingAlgebra D q) M] in
-/-- If `uⁿ` kills `m`, so does every higher power. -/
-theorem pow_smul_eq_zero_of_le {u : QuantizedEnvelopingAlgebra D q} {m : M} {n n' : ℕ}
-    (h : u ^ n • m = 0) (hle : n ≤ n') : u ^ n' • m = 0 := by
-  obtain ⟨d, rfl⟩ := Nat.exists_eq_add_of_le hle
-  rw [add_comm, pow_add, mul_smul, h, smul_zero]
-
-omit [Module K M] [IsScalarTower K (QuantizedEnvelopingAlgebra D q) M] in
 /-- If every word of length `l` in the `Eᵢ` kills `m`, so does every longer word. -/
 theorem list_prod_map_e_smul_eq_zero_of_le {m : M} {l : ℕ}
     (h : ∀ w : List ι, w.length = l → (w.map (e D q)).prod • m = 0) {w : List ι}
@@ -264,8 +258,8 @@ theorem exists_pow_smul_eq_zero_of_iSup_range (hg : ⨆ a, LinearMap.range (g a)
   · obtain ⟨x, rfl⟩ := hx
     obtain ⟨n, hn⟩ := hP a x
     exact ⟨n, by rw [← map_smul, hn, map_zero]⟩
-  · exact ⟨n + n', by rw [smul_add, pow_smul_eq_zero_of_le hn (by omega),
-      pow_smul_eq_zero_of_le hn' (by omega), add_zero]⟩
+  · exact ⟨n + n', by rw [smul_add, TauCeti.pow_smul_eq_zero_of_le (by omega) hn,
+      TauCeti.pow_smul_eq_zero_of_le (by omega) hn', add_zero]⟩
 
 /-- A module spanned by the images of `U`-linear maps out of integrable modules is integrable. -/
 theorem IsIntegrable.of_iSup_range (hg : ⨆ a, LinearMap.range (g a) = ⊤)
@@ -312,30 +306,23 @@ theorem InOint.of_surjective (g : N →ₗ[QuantizedEnvelopingAlgebra D q] M)
   .of_iSup_range (P := fun _ : Unit => N) (fun _ => g)
     (by rw [iSup_const, LinearMap.range_eq_top.mpr hg]) fun _ => h
 
-omit [∀ a, Module K (P a)] [∀ a, IsScalarTower K (QuantizedEnvelopingAlgebra D q) (P a)] in
-/-- The summands span a direct sum. -/
-theorem iSup_range_lof [DecidableEq α] :
-    ⨆ a, LinearMap.range (DirectSum.lof (QuantizedEnvelopingAlgebra D q) α P a) = ⊤ := by
-  refine eq_top_iff.mpr fun x _ => ?_
-  induction x using DirectSum.induction_on with
-  | zero => exact zero_mem _
-  | of a x => exact Submodule.mem_iSup_of_mem a ⟨x, rfl⟩
-  | add x y hx hy => exact add_mem (hx trivial) (hy trivial)
-
 /-- A direct sum of type-1 weight modules is a type-1 weight module. -/
 theorem IsTypeOneWeightModule.directSum
     (h : ∀ a, IsTypeOneWeightModule D q (P a)) : IsTypeOneWeightModule D q (⨁ a, P a) :=
-  open scoped Classical in .of_iSup_range _ iSup_range_lof h
+  open scoped Classical in
+  .of_iSup_range _ (DFinsupp.iSup_range_lsingle (R := QuantizedEnvelopingAlgebra D q)) h
 
 /-- A direct sum of integrable modules is integrable. -/
 theorem IsIntegrable.directSum (h : ∀ a, IsIntegrable D q (P a)) :
     IsIntegrable D q (⨁ a, P a) :=
-  open scoped Classical in .of_iSup_range _ iSup_range_lof h
+  open scoped Classical in
+  .of_iSup_range _ (DFinsupp.iSup_range_lsingle (R := QuantizedEnvelopingAlgebra D q)) h
 
 /-- A direct sum of modules in `O_int` lies in `O_int`. -/
 theorem InOint.directSum (h : ∀ a, InOint D q (P a)) :
     InOint D q (⨁ a, P a) :=
-  open scoped Classical in .of_iSup_range _ iSup_range_lof h
+  open scoped Classical in
+  .of_iSup_range _ (DFinsupp.iSup_range_lsingle (R := QuantizedEnvelopingAlgebra D q)) h
 
 /-- A `U`-submodule of a type-1 weight module is a type-1 weight module: the parts of a vector of
 the submodule along the characters `y ↦ q^⟨λ, y⟩` are images of it under elements of `U`. -/
