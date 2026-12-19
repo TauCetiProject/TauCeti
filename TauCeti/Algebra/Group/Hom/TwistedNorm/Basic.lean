@@ -37,6 +37,7 @@ norm** `MonoidHom.twistedNorm τ p δ` is the ordered product
 * `MonoidHom.twistedNorm_eq_list_prod_iterate`: the ordered product of iterates.
 * `MonoidHom.twistedNorm_succ'`: the recurrence `N_{p+1}(δ) = N_p(δ) * τ^p δ` at the last factor.
 * `MonoidHom.twistedNorm_add`: `N_{m+n}(δ) = N_m(δ) * τ^m (N_n(δ))`.
+* `MonoidHom.twistedNorm_mul`: `N_{m * n}` for `τ` is `N_n` for `τ ^ m` after `N_m` for `τ`.
 * `MonoidHom.iterate_twistedNorm`: the iterates of `τ` commute with its twisted norms.
 * `MonoidHom.twistedNorm_mul_eq_pow`: `N_{m * r}(δ) = N_m(δ) ^ r` when `τ^m` fixes `δ`.
 * `MonoidHom.twistedNorm_mul_mul_inv_apply`: covariance under twisted conjugation.
@@ -133,6 +134,18 @@ theorem twistedNorm_add (τ : M →* M) (m n : ℕ) (δ : M) :
   | succ m ih =>
     rw [Nat.succ_add, twistedNorm_succ, ih, map_mul, twistedNorm_succ, mul_assoc,
       Function.iterate_succ_apply']
+
+/-- **The twisted norm of a twisted norm.** The twisted norm of length `m * n` under `τ` is the
+twisted norm of length `n`, under the iterate `τ ^ m`, of the twisted norm of length `m` under `τ`.
+So the multiplier of an iterated twisted endomorphism can be computed in two stages. -/
+theorem twistedNorm_mul (τ : Monoid.End M) (m n : ℕ) (δ : M) :
+    twistedNorm τ (m * n) δ = twistedNorm (τ ^ m : Monoid.End M) n (twistedNorm τ m δ) := by
+  induction n with
+  | zero => exact (twistedNorm_zero τ δ).trans (twistedNorm_zero _ _).symm
+  | succ n ih =>
+    rw [Nat.mul_succ, Nat.add_comm]
+    refine (twistedNorm_add τ m (m * n) δ).trans (.trans ?_ (twistedNorm_succ _ n _).symm)
+    exact congrArg _ <| (congrArg _ ih).trans (congrFun (Monoid.End.coe_pow M τ m) _).symm
 
 /-- The iterates of `τ` commute with the twisted norms of `τ`. -/
 theorem iterate_twistedNorm (τ : M →* M) (m n : ℕ) (δ : M) :
