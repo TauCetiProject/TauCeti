@@ -396,7 +396,7 @@ section Complex
 `M`: the alternating coface map complex of the Hochschild cosimplicial module. In degree `n` it is
 the module of `R`-multilinear maps `Aⁿ → M` (`hochschildBimoduleCochainComplexXIso`), and its
 differential is the Hochschild coboundary (`hochschildBimoduleCochainComplex_d`). -/
-def hochschildBimoduleCochainComplex : CochainComplex (ModuleCat R) ℕ :=
+@[expose] def hochschildBimoduleCochainComplex : CochainComplex (ModuleCat R) ℕ :=
   (AlgebraicTopology.alternatingCofaceMapComplex _).obj (hochschildBimoduleCosimplicial R A M)
 
 /-- The degree-`n` term of the Hochschild cochain complex is the module of `n`-cochains. -/
