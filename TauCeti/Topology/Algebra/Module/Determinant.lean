@@ -10,19 +10,16 @@ public import Mathlib.Analysis.RCLike.Basic
 public import Mathlib.Basic.Sign.Defs
 public import Mathlib.LinearAlgebra.Eigenspace.Basic
 public import Mathlib.LinearAlgebra.Trace
-public import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Invertible
 public import Mathlib.Topology.Algebra.Module.Determinant
 public import TauCeti.Topology.Algebra.Module.Equiv.Pi
 
 import Mathlib.Analysis.Normed.Module.FiniteDimension
-import Mathlib.Analysis.Normed.Operator.Banach
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
 import Mathlib.Topology.Algebra.Polynomial
 import Mathlib.Topology.Order.IntermediateValue
 import TauCeti.LinearAlgebra.Determinant.Basic
 import TauCeti.LinearAlgebra.Matrix.Charpoly.DetSign
 import TauCeti.LinearAlgebra.Pi
-import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Invertible
 
 /-!
 # Determinants of continuous linear maps: relative determinants and the cofactor contraction
@@ -59,8 +56,6 @@ the affine cofactor pullback, `ContinuousLinearEquiv.sum_fderiv_affineFluxPullba
   rank, read from `LinearMap.det_one_sub_comp_comm`.
 * `ContinuousLinearEquiv.det_coe_ne_zero`: a continuous linear automorphism has nonzero
   determinant.
-* `ContinuousLinearMap.isInvertible_iff_det_ne_zero`: in finite dimension over a complete field,
-  a continuous linear endomorphism is invertible exactly when its determinant is nonzero.
 * `ContinuousLinearMap.sign_det_one_sub_prodMap_of_not_hasEigenvalue`,
   `ContinuousLinearMap.det_one_sub_prodMap_ne_zero_of_not_hasEigenvalue`: for `S` with no real
   eigenvalue in `[0, 1]` and `N` with no real eigenvalue `μ ≥ 1`,
@@ -367,19 +362,6 @@ theorem det_negCoord_ring [Finite ι] [DecidableEq ι] [TopologicalSpace R] [Con
 end PiDet
 
 end ContinuousLinearEquiv
-
-namespace ContinuousLinearMap
-
-/-- In finite dimension over a complete field, a continuous linear endomorphism is invertible
-exactly when its determinant is nonzero. -/
-theorem isInvertible_iff_det_ne_zero {𝕜 E : Type*} [NontriviallyNormedField 𝕜] [CompleteSpace 𝕜]
-    [NormedAddCommGroup E] [NormedSpace 𝕜 E] [FiniteDimensional 𝕜 E] {A : E →L[𝕜] E} :
-    A.IsInvertible ↔ A.det ≠ 0 :=
-  have := FiniteDimensional.completeSpace 𝕜 E
-  isInvertible_iff_isUnit.trans <| isUnit_iff_isUnit_toLinearMap.trans <|
-    (LinearMap.isUnit_iff_isUnit_det _).trans isUnit_iff_ne_zero
-
-end ContinuousLinearMap
 
 namespace TauCeti
 

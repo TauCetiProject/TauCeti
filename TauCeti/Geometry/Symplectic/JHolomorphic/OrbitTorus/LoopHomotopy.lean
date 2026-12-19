@@ -9,17 +9,16 @@ public import Mathlib.Analysis.InnerProductSpace.Basic
 public import Mathlib.LinearAlgebra.Trace
 public import Mathlib.Topology.UnitInterval
 public import TauCeti.Analysis.ODE.DysonSeries
-import Mathlib.Analysis.SpecialFunctions.Sqrt
 import Mathlib.Analysis.SpecialFunctions.SmoothTransition
 import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 import Mathlib.Topology.MetricSpace.Thickening
 import TauCeti.Analysis.Calculus.ContDiff.Periodization
 import TauCeti.Analysis.Calculus.ContinuousLinearMapInverse
-import TauCeti.Analysis.Calculus.FDeriv.Det.Basic
 import TauCeti.Analysis.InnerProductSpace.Complex.SymmetricTrace
 import TauCeti.Analysis.InnerProductSpace.Trace.Free
 import TauCeti.Analysis.Normed.Module.ContinuousInverse
-import TauCeti.Topology.Algebra.Module.Determinant
+import TauCeti.Analysis.Normed.Operator.FiniteDimensional
+import TauCeti.Analysis.ODE.DysonSeries.NormalizeDet
 
 /-!
 # Loops realizing a homotopy of symplectic paths
@@ -53,10 +52,10 @@ The construction, for a fine mesh `t_r = r d / N` of `[0, d]`:
   from `F(s, r / N)` to `F(s, (r + 1) / N)`, so it stays close to the compact set of values of `F`
   by uniform continuity.
 * **Normalization.** Near the values of `F` the determinant is positive, and
-  `G_s = (det Γ_s)^(-1/2) Γ_s` has determinant one and stays close to `Γ_s`. By Jacobi's formula
-  (`ContinuousLinearMap.hasFDerivAt_det_of_comp_eq_one`) it solves `G' = Y G` for the trace-free
-  part `Y = Γ' Γ⁻¹ - (1 / 2) tr(Γ' Γ⁻¹) 1` of the logarithmic derivative (`TauCeti.traceFreePart`),
-  so `G_s` is the left Dyson series of `Y_s` (`TauCeti.eq_dysonSeriesLeft_mul`).
+  `G_s = (det Γ_s)^(-1/2) Γ_s` (`ContinuousLinearMap.normalizeDet`) has determinant one and stays
+  close to `Γ_s`. By Jacobi's formula it solves `G' = Y G` for the trace-free part
+  `Y = Γ' Γ⁻¹ - (1 / 2) tr(Γ' Γ⁻¹) 1` of the logarithmic derivative (`TauCeti.traceFreePart`),
+  so `G_s` is the left Dyson series of `Y_s` (`TauCeti.dysonSeriesLeft_traceFreePart`).
 * **Periodization.** `Y_s` vanishes near `t ≤ 0` and `t ≥ d`, so its periodization by `round`
   (`TauCeti.periodizeRound`, `TauCeti.contDiff_periodizeRound`) is a smooth `d`-periodic loop
   agreeing with `Y_s` on `[0, d]`. The loop `S_s = -i Y_s` has `i S_s = Y_s`, and it is symmetric
@@ -309,65 +308,6 @@ private theorem continuous_meshPathDeriv (hF : Continuous F) :
 
 end Mesh
 
-/-! ### Normalization to determinant one and the trace-free logarithmic derivative -/
-
-section Normalize
-
-/-- The rescaling `(det A)^(-1/2) A` of `A`, of determinant one when `det A > 0`. -/
-private def normalizeDet (A : ℂ →L[ℝ] ℂ) : ℂ →L[ℝ] ℂ :=
-  (√A.det)⁻¹ • A
-
-private theorem normalizeDet_of_det_eq_one {A : ℂ →L[ℝ] ℂ} (h : A.det = 1) :
-    normalizeDet A = A := by
-  rw [normalizeDet, h, Real.sqrt_one, inv_one]
-  exact one_smul ℝ A
-
-private theorem continuousOn_normalizeDet : ContinuousOn normalizeDet {A | 0 < A.det} :=
-  ((ContinuousLinearMap.continuous_det.continuousOn.sqrt).inv₀ fun _ hA ↦
-    (Real.sqrt_pos.2 hA).ne').smul continuousOn_id
-
-/-- **Normalizing a path to determinant one.** Along a path `Γ` of positive determinant, the
-normalized path `(det Γ)^(-1/2) Γ` solves the linear equation `G' = X G` for the trace-free part
-`X` of the logarithmic derivative `Γ' Γ⁻¹` of `Γ`, by Jacobi's formula. -/
-private theorem hasDerivAt_normalizeDet {Γ : ℝ → ℂ →L[ℝ] ℂ} {Γ' : ℂ →L[ℝ] ℂ} {t : ℝ}
-    (hΓ : HasDerivAt Γ Γ' t) (hpos : 0 < (Γ t).det) :
-    HasDerivAt (fun t ↦ normalizeDet (Γ t))
-      (traceFreePart ℝ ℂ (Γ' ∘L (Γ t).inverse) * normalizeDet (Γ t)) t := by
-  have hinv := ContinuousLinearMap.isInvertible_iff_det_ne_zero.2 hpos.ne'
-  have hAB : Γ t ∘L (Γ t).inverse = 1 := hinv.self_comp_inverse
-  have htr := LinearMap.trace_comp_comm' ((Γ t).inverse : ℂ →ₗ[ℝ] ℂ) (Γ' : ℂ →ₗ[ℝ] ℂ)
-  have hD : HasDerivAt (fun t ↦ (Γ t).det) ((Γ t).det * traceCLM ℝ ℂ ((Γ t).inverse ∘L Γ')) t := by
-    refine ((ContinuousLinearMap.hasFDerivAt_det_of_comp_eq_one hAB).comp_hasDerivAt t
-      hΓ).congr_deriv ?_
-    simp
-  have h := ((hD.sqrt hpos.ne').inv (Real.sqrt_pos.2 hpos).ne').smul hΓ
-  refine h.congr_deriv ?_
-  have hs : √(Γ t).det ≠ 0 := (Real.sqrt_pos.2 hpos).ne'
-  have hsq : √(Γ t).det ^ 2 = (Γ t).det := Real.sq_sqrt hpos.le
-  simp only [normalizeDet, traceFreePart_apply, traceCLM_apply, htr, finrank_real_complex,
-    Nat.cast_ofNat, Pi.inv_apply, Algebra.mul_smul_comm, ContinuousLinearMap.mul_def,
-    ContinuousLinearMap.toLinearMap_comp, ContinuousLinearMap.sub_comp,
-    ContinuousLinearMap.comp_assoc, hinv.inverse_comp_self, ContinuousLinearMap.comp_id,
-    ContinuousLinearMap.smul_comp, ContinuousLinearMap.id_comp]
-  match_scalars
-  · ring
-  · field_simp
-    rw [hsq]
-    ring
-
-/-- The normalization of a path `Γ` from `1` of positive determinant is the propagator of the
-trace-free part of its logarithmic derivative. -/
-private theorem dysonSeriesLeft_traceFreePart {Γ Γ' : ℝ → ℂ →L[ℝ] ℂ}
-    (hΓ : ∀ t, HasDerivAt Γ (Γ' t) t) (hpos : ∀ t, 0 < (Γ t).det)
-    (hc : Continuous fun t ↦ traceFreePart ℝ ℂ (Γ' t ∘L (Γ t).inverse)) (h₀ : Γ 0 = 1) (t : ℝ) :
-    dysonSeriesLeft (fun t ↦ traceFreePart ℝ ℂ (Γ' t ∘L (Γ t).inverse)) t =
-      normalizeDet (Γ t) := by
-  rw [eq_dysonSeriesLeft_mul hc (fun u ↦ hasDerivAt_normalizeDet (hΓ u) (hpos u)) t, h₀,
-    normalizeDet_of_det_eq_one (by rw [ContinuousLinearMap.one_def, ContinuousLinearMap.det_id]),
-    mul_one]
-
-end Normalize
-
 /-! ### The family of loops -/
 
 section Loops
@@ -383,13 +323,13 @@ variable {X : Type*} [PseudoMetricSpace X] [CompactSpace X]
 normalization to determinant one moves by less than any prescribed `ε`. -/
 private theorem exists_pos_forall_dist_lt {K : Set (ℂ →L[ℝ] ℂ)} (hK : IsCompact K)
     (hdet : ∀ A ∈ K, A.det = 1) {ε : ℝ} (hε : 0 < ε) :
-    ∃ δ > 0, ∀ A, ∀ B ∈ K, dist A B < δ → 0 < A.det ∧ ‖normalizeDet A - A‖ < ε := by
-  set U : Set (ℂ →L[ℝ] ℂ) := {A | 0 < A.det} ∩ (fun A ↦ ‖normalizeDet A - A‖) ⁻¹' Iio ε
+    ∃ δ > 0, ∀ A, ∀ B ∈ K, dist A B < δ → 0 < A.det ∧ ‖A.normalizeDet - A‖ < ε := by
+  set U : Set (ℂ →L[ℝ] ℂ) := {A | 0 < A.det} ∩ (fun A ↦ ‖A.normalizeDet - A‖) ⁻¹' Iio ε
   have hUo : IsOpen U :=
-    (continuousOn_normalizeDet.sub continuousOn_id).norm.isOpen_inter_preimage
+    (ContinuousLinearMap.continuousOn_normalizeDet.sub continuousOn_id).norm.isOpen_inter_preimage
       (isOpen_lt continuous_const ContinuousLinearMap.continuous_det) isOpen_Iio
   have hKU : K ⊆ U := fun A hA ↦
-    ⟨by simp [hdet A hA], by simp [normalizeDet_of_det_eq_one (hdet A hA), hε]⟩
+    ⟨by simp [hdet A hA], by simp [ContinuousLinearMap.normalizeDet_of_det_eq_one (hdet A hA), hε]⟩
   obtain ⟨δ, hδ, hthick⟩ := hK.exists_thickening_subset_open hUo hKU
   exact ⟨δ, hδ, fun A B hB hAB ↦ hthick (Metric.mem_thickening_iff.2 ⟨B, hB, hAB⟩)⟩
 
@@ -399,7 +339,7 @@ normalization to determinant one stays within `ε` of the reparametrized path `F
 private theorem exists_meshPath_approx {F : X × unitInterval → ℂ →L[ℝ] ℂ} (hF : Continuous F)
     (hdet : ∀ z, (F z).det = 1) {d : ℝ} (hd : 0 < d) {ε : ℝ} (hε : 0 < ε) :
     ∃ M : ℕ, 0 < M ∧ ∀ s t, 0 < (meshPath F M d s t).det ∧ (t ∈ Icc 0 d →
-      ‖normalizeDet (meshPath F M d s t) - F (s, projIcc 0 1 zero_le_one (t / d))‖ < ε) := by
+      ‖(meshPath F M d s t).normalizeDet - F (s, projIcc 0 1 zero_le_one (t / d))‖ < ε) := by
   -- Near the compact set of values of `F` the determinant is positive and the normalization
   -- moves by less than `ε / 3`.
   obtain ⟨δ₁, hδ₁, hU⟩ := exists_pos_forall_dist_lt (isCompact_range hF)
@@ -429,12 +369,12 @@ private theorem exists_meshPath_approx {F : X × unitInterval → ℂ →L[ℝ] 
   have h₃ : ‖F (s, meshPoint (N + 1) j) - F (s, projIcc 0 1 zero_le_one (t / d))‖ < δ :=
     hdistF (((LipschitzWith.projIcc zero_le_one).dist_le_mul _ _).trans (by
       rw [NNReal.coe_one, one_mul, Real.dist_eq, abs_sub_comm]; exact hjt ht))
-  calc ‖normalizeDet (meshPath F (N + 1) d s t) - F (s, projIcc 0 1 zero_le_one (t / d))‖
-      = ‖(normalizeDet (meshPath F (N + 1) d s t) - meshPath F (N + 1) d s t) +
+  calc ‖(meshPath F (N + 1) d s t).normalizeDet - F (s, projIcc 0 1 zero_le_one (t / d))‖
+      = ‖((meshPath F (N + 1) d s t).normalizeDet - meshPath F (N + 1) d s t) +
           (meshPath F (N + 1) d s t - F (s, meshPoint (N + 1) j)) +
           (F (s, meshPoint (N + 1) j) - F (s, projIcc 0 1 zero_le_one (t / d)))‖ := by
         congr 1; abel
-    _ ≤ ‖normalizeDet (meshPath F (N + 1) d s t) - meshPath F (N + 1) d s t‖ +
+    _ ≤ ‖(meshPath F (N + 1) d s t).normalizeDet - meshPath F (N + 1) d s t‖ +
           ‖meshPath F (N + 1) d s t - F (s, meshPoint (N + 1) j)‖ +
           ‖F (s, meshPoint (N + 1) j) - F (s, projIcc 0 1 zero_le_one (t / d))‖ :=
         norm_add₃_le
@@ -485,7 +425,7 @@ theorem exists_continuous_loops_dysonSeriesLeft_eq_of_continuous
   have hprop (s : X) {t : ℝ} (ht : t ∈ Icc 0 d) :
       dysonSeriesLeft (fun t ↦ (I • ContinuousLinearMap.id ℝ ℂ) ∘L
         (-((I • ContinuousLinearMap.id ℝ ℂ) ∘L periodizeRound d (Y s) t))) t =
-        normalizeDet (meshPath F M d s t) := by
+        (meshPath F M d s t).normalizeDet := by
     simp only [I_smul_id_comp_neg]
     rw [← dysonSeriesLeft_traceFreePart (hasDerivAt_meshPath F M d s) (fun t ↦ (hMF s t).1)
       (hYs s).continuous (by rw [meshPath_of_le F M d (by simp), h0])]
@@ -503,7 +443,8 @@ theorem exists_continuous_loops_dysonSeriesLeft_eq_of_continuous
   · rw [I_smul_id_comp_neg, periodizeRound_apply]
     exact trace_traceFreePart _
   · rw [hprop s ⟨hd.le, le_rfl⟩, meshPath_of_ge F M d hM (by
-      rw [mul_div_assoc, div_self hd.ne', mul_one]; linarith), normalizeDet_of_det_eq_one (hdet _)]
+      rw [mul_div_assoc, div_self hd.ne', mul_one]; linarith),
+      ContinuousLinearMap.normalizeDet_of_det_eq_one (hdet _)]
 
 end Loops
 
