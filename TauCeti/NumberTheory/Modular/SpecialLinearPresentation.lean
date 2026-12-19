@@ -300,28 +300,21 @@ theorem existsUnique_map_S_eq_and_map_T_eq
   intro σ hσ
   exact hom_ext_S_T (hσ.1.trans hS.symm) (hσ.2.trans hT.symm)
 
-private lemma corrected_scalar_data
+/-- The corrected generators `lam • A` and `mu • B` satisfy the relations of
+`existsUnique_map_S_eq_and_map_T_eq`. -/
+private lemma corrected_scalar_relations
     {V : Type*} [AddCommMonoid V] [Module ℂ V]
     (A B : Module.End ℂ V) (a b lam mu : ℂ)
     (h4 : A ^ 4 = a • (1 : Module.End ℂ V))
     (h3 : (A * B) ^ 3 = b • A ^ 2)
     (hc4 : lam ^ 4 * a = 1) (hc3 : lam * mu ^ 3 * b = 1) :
-    IsUnit (lam • A) ∧ IsUnit (mu • B) ∧
-      (lam • A) ^ 4 = 1 ∧ ((lam • A) * (mu • B)) ^ 3 = (lam • A) ^ 2 := by
-  have h4' : (lam • A) ^ 4 = (1 : Module.End ℂ V) := by
-    rw [smul_pow, h4, smul_smul, hc4, one_smul]
-  have hA : IsUnit (lam • A) := IsUnit.of_pow_eq_one h4' (by norm_num)
+    (lam • A) ^ 4 = 1 ∧ ((lam • A) * (mu • B)) ^ 3 = (lam • A) ^ 2 := by
   have hc3' : (lam * mu) ^ 3 * b = lam ^ 2 := by
     calc
       (lam * mu) ^ 3 * b = lam ^ 2 * (lam * mu ^ 3 * b) := by ring
       _ = lam ^ 2 := by rw [hc3, mul_one]
-  have h3' : ((lam • A) * (mu • B)) ^ 3 = (lam • A) ^ 2 := by
-    rw [smul_mul_smul_comm, smul_pow, h3, smul_smul, smul_pow, hc3']
-  have hAB : IsUnit ((lam • A) * (mu • B)) :=
-    (isUnit_pow_iff (by norm_num : (3 : ℕ) ≠ 0)).mp (h3' ▸ hA.pow 2)
-  have hAB' : IsUnit ((hA.unit : Module.End ℂ V) * (mu • B)) := by
-    rwa [hA.unit_spec]
-  exact ⟨hA, (Units.isUnit_units_mul hA.unit (mu • B)).mp hAB', h4', h3'⟩
+  exact ⟨by rw [smul_pow, h4, smul_smul, hc4, one_smul],
+    by rw [smul_mul_smul_comm, smul_pow, h3, smul_smul, smul_pow, hc3']⟩
 
 /-- Suppose `A ^ 4 = a • 1` and `(A * B) ^ 3 = b • A ^ 2`. If the scalars `lam` and `mu`
 satisfy `lam ^ 4 * a = 1` and `lam * mu ^ 3 * b = 1`, there is a unique representation of
@@ -333,41 +326,9 @@ theorem existsUnique_representation_map_S_eq_smul_and_map_T_eq_smul
     (h3 : (A * B) ^ 3 = b • A ^ 2)
     (hc4 : lam ^ 4 * a = 1) (hc3 : lam * mu ^ 3 * b = 1) :
     ∃! ρ : Representation ℂ SL(2, ℤ) V,
-      ρ S = lam • A ∧ ρ T = mu • B := by
-  obtain ⟨hA', hB', h4_end, h3_end⟩ :=
-    corrected_scalar_data A B a b lam mu h4 h3 hc4 hc3
-  let A' : V ≃ₗ[ℂ] V := LinearMap.GeneralLinearGroup.generalLinearEquiv ℂ V hA'.unit
-  let B' : V ≃ₗ[ℂ] V := LinearMap.GeneralLinearGroup.generalLinearEquiv ℂ V hB'.unit
-  have hA'_coe : A'.toLinearMap = lam • A := by
-    simpa only [A', LinearMap.GeneralLinearGroup.generalLinearEquiv_to_linearMap] using
-      hA'.unit_spec
-  have hB'_coe : B'.toLinearMap = mu • B := by
-    simpa only [B', LinearMap.GeneralLinearGroup.generalLinearEquiv_to_linearMap] using
-      hB'.unit_spec
-  have h4' : A' ^ 4 = 1 := by
-    apply LinearEquiv.toLinearMap_injective
-    change LinearEquiv.automorphismGroup.toLinearMapMonoidHom (A' ^ 4) =
-      LinearEquiv.automorphismGroup.toLinearMapMonoidHom 1
-    simpa only [map_pow, map_one,
-      LinearEquiv.automorphismGroup.toLinearMapMonoidHom_apply, hA'_coe] using h4_end
-  have h3' : (A' * B') ^ 3 = A' ^ 2 := by
-    apply LinearEquiv.toLinearMap_injective
-    change LinearEquiv.automorphismGroup.toLinearMapMonoidHom ((A' * B') ^ 3) =
-      LinearEquiv.automorphismGroup.toLinearMapMonoidHom (A' ^ 2)
-    simpa only [map_pow, map_mul,
-      LinearEquiv.automorphismGroup.toLinearMapMonoidHom_apply, hA'_coe, hB'_coe] using h3_end
-  let lift : SL(2, ℤ) →* (V ≃ₗ[ℂ] V) :=
-    slLift A' (A' * B') h4' h3'.symm
-  let ρ : Representation ℂ SL(2, ℤ) V :=
-    LinearEquiv.automorphismGroup.toLinearMapMonoidHom.comp lift
-  have hρS : ρ S = lam • A := by
-    simp [ρ, lift, hA'_coe]
-  have hρT : ρ T = mu • B := by
-    rw [show T = S⁻¹ * R from S_inv_mul_R.symm]
-    simp [ρ, lift, hB'_coe]
-  refine ⟨ρ, ⟨hρS, hρT⟩, ?_⟩
-  intro σ hσ
-  exact hom_ext_S_T (hσ.1.trans hρS.symm) (hσ.2.trans hρT.symm)
+      ρ S = lam • A ∧ ρ T = mu • B :=
+  have h := corrected_scalar_relations A B a b lam mu h4 h3 hc4 hc3
+  existsUnique_map_S_eq_and_map_T_eq (lam • A) (mu • B) h.1 h.2
 
 /-! ### The abelianization -/
 
