@@ -87,11 +87,10 @@ theorem norm_det_jetMatrix_submatrix_le_factorial_prod_sup'
     ‖((jetMatrix (T : Set (σ →₀ ℕ)) a d).submatrix id c).det‖ ≤
       (Fintype.card ι).factorial * ∏ i, T.sup' hT
         (fun μ ↦ ∏ s, ((μ s).choose (d i s) : ℝ) * A i s ^ (μ s - d i s)) := by
-  apply norm_det_jetMatrix_submatrix_le_factorial_prod ha c
+  apply Matrix.norm_det_le_factorial_prod
   intro i j
-  exact Finset.le_sup'
-    (fun μ : σ →₀ ℕ ↦ ∏ s, ((μ s).choose (d i s) : ℝ) * A i s ^ (μ s - d i s))
-    (c j).property
+  rw [Matrix.submatrix_apply, id_eq, jetMatrix_apply_eq_eval]
+  exact norm_eval_hasseDeriv_monomial_one_le_sup' (ha i) (d i) (c j).property
 
 end SeminormedCommRing
 
