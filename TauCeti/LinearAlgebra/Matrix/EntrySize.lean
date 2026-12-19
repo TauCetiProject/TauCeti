@@ -133,7 +133,8 @@ theorem add_mem [Nonempty ι] (hx : x ∈ S.ofSize i) (hy : y ∈ S.ofSize i) :
   simpa using S.multisetSum_mem hcard hmem
 
 /-- The difference of two numbers of size `i` has size `i + 1`, when the rank is positive. -/
-theorem sub_mem [Nonempty ι] (hx : x ∈ S.ofSize i) (hy : y ∈ S.ofSize i) : x - y ∈ S.ofSize (i + 1) := by
+theorem sub_mem [Nonempty ι] (hx : x ∈ S.ofSize i) (hy : y ∈ S.ofSize i) :
+    x - y ∈ S.ofSize (i + 1) := by
   simpa [sub_eq_add_neg] using add_mem hx (neg_mem hy)
 
 /-- If `v` has size `j` and the entries of `w` on the support of `v` have size `i`, the dot
