@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Matrix.EckartYoung
-public import TauCeti.LinearAlgebra.Tensor.TensorTrain
+public import TauCeti.LinearAlgebra.Tensor.TensorTrain.Basic
 import TauCeti.LinearAlgebra.Matrix.StarProjection.Basic
 
 /-!

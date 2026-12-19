@@ -243,8 +243,9 @@ theorem cutApply_cutApply [NonUnitalSemiring F] (T : (∀ i, Fin (n i)) → F) (
   cutUnfold_injective k <| by simp only [cutUnfold_cutApply, Matrix.mul_assoc]
 
 /-- Acting by a matrix on the row side of a cut `j ≤ k` acts on the unfolding at the cut `k` by
-left multiplication with some matrix: the modes `j, …, k - 1` are row modes of both cuts and are
-left untouched. -/
+left multiplication with some matrix: the modes `0, …, j - 1` are row modes of both cuts, and the
+modes `j, …, k - 1`, row modes of the cut `k` but column modes of the cut `j`, are left
+untouched. -/
 theorem exists_cutUnfold_cutApply_eq_mul [NonUnitalNonAssocSemiring F]
     (T : (∀ i, Fin (n i)) → F) {j k : ℕ} (hjk : j ≤ k)
     (M : Matrix (∀ i : {i : Fin d // i.val < j}, Fin (n i.val))
