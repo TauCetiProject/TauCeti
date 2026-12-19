@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.PDE.Ellipticity.Basic
 public import TauCeti.Analysis.Sobolev.Wkp.Basic
+import TauCeti.Analysis.Matrix.Contraction.LpNorm
 import TauCeti.Analysis.PDE.Ellipticity.Contraction
 import TauCeti.Analysis.PDE.Ellipticity.Perturbation
 import TauCeti.Analysis.PDE.Regularity.Hessian.OneBall
@@ -186,7 +187,7 @@ ellipticity constant.** Let `1 < p < ∞`, `1 < s` and fix `ratio`. There are co
 measurable coefficient matrix on `ℝ^{n+1}` bounded by `Λ`, with `Λ ≤ ratio · λ`, such that on
 every ball `B` some constant matrix `A`, uniformly elliptic with constants `λ, Λ`, has mean
 deviation `⨍_B ‖a - A‖ ≤ δ λ` from `a`. Let `u ∈ W^{2,s}(ℝ^{n+1})` solve `∑ᵢⱼ aᵢⱼ ∂ᵢ∂ⱼu = f`
-almost everywhere, with `f ∈ Lᵖ`, and let the weak Hessian `D²u` lie in `Lᵖ`. Then
+almost everywhere, with the weak Hessian `D²u` in `Lᵖ` (so `f ∈ Lᵖ`, as `a` is bounded). Then
 
 `‖D²u‖_{Lᵖ} ≤ C ‖f‖_{Lᵖ} / λ`.
 
@@ -210,16 +211,23 @@ theorem exists_eLpNorm_iteratedGradient_le_of_sum_mul_inner_eq_of_setAverage_le_
               f x) →
           MemLp (Wkp.iteratedGradient 1 u : EuclideanSpace ℝ (Fin (n + 1)) →
             EuclideanSpace ℝ (Fin (n + 1)) →L[ℝ] EuclideanSpace ℝ (Fin (n + 1))) p volume →
-          MemLp f p volume →
           eLpNorm (Wkp.iteratedGradient 1 u : EuclideanSpace ℝ (Fin (n + 1)) →
             EuclideanSpace ℝ (Fin (n + 1)) →L[ℝ] EuclideanSpace ℝ (Fin (n + 1))) p volume ≤
             C * (ENNReal.ofReal lam⁻¹ * eLpNorm f p volume) := by
   obtain ⟨C, δ, hδ, h⟩ :=
     exists_eLpNorm_iteratedGradient_le_of_sum_mul_inner_eq_of_setAverage_le (n := n) hp hp_top hs
       1 ratio
-  refine ⟨C, δ, hδ, fun {a lam Lam} ham hbd hratio hosc u f hu hgp hfp => ?_⟩
+  refine ⟨C, δ, hδ, fun {a lam Lam} ham hbd hratio hosc u f hu hgp => ?_⟩
   obtain ⟨A, hA, -⟩ := hosc 0 1 one_pos
   have hlam := hA.pos
+  -- `f ∈ Lᵖ`, since `|∑ᵢⱼ aᵢⱼ ∂ᵢ∂ⱼu| ≤ (n + 1) Λ ‖D²u‖`.
+  have hfp : MemLp f p volume :=
+    (hgp.of_le_mul (ham.matrix_contraction hgp.aestronglyMeasurable) (.of_forall fun x => by
+      rw [Real.norm_eq_abs]
+      exact (Matrix.abs_contraction_le_mul_norm_matrixBilinearForm_mul_norm _ _).trans
+        (mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left (hbd x) (Nat.cast_nonneg _))
+          (norm_nonneg _)))).ae_eq
+      (by filter_upwards [hu] with x hx; rw [Matrix.contraction_apply, hx])
   -- The estimate at the constants `1, ratio`, applied to `λ⁻¹ a` and `λ⁻¹ f`.
   have key := h (ham.const_smul lam⁻¹) (norm_matrixBilinearForm_inv_smul_le hlam hratio hbd)
     (fun c r hr => (hosc c r hr).imp' (lam⁻¹ • ·) fun _ =>
