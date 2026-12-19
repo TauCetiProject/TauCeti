@@ -20,6 +20,10 @@ against the transported measure is the change of variables `∫ f d(P.map κ) = 
 bounded Borel symbols `f` (`integral_map`); this is how a spectral integral over one parameter
 space is rewritten as one over another, for instance from a compact spectrum to the real line.
 
+Measurable maps that agree PVM-almost everywhere transport the same PVM (`map_congr_ae`); for a
+countably separated target this characterizes equality of transported PVMs (`map_eq_map_iff`,
+`map_eq_self_iff`).
+
 The underlying projection-valued measure and its diagonal-measure representation come from
 `TauCeti.Analysis.InnerProductSpace.ProjValMeasure.Basic`, adapted from the Kitware DKPS
 formalization and the Spectra formalization; see that module for source references.
@@ -82,30 +86,22 @@ theorem map_id (P : ProjValMeasure X H) :
   intro B hB
   simp only [map_proj, Set.preimage_id]
 
-/-- Two measurable maps into a countably separated space transport a PVM to the same measure
-exactly when they agree PVM-almost everywhere. -/
+/-- Two measurable maps into a countably separated space transport a PVM to the same
+projection-valued measure exactly when they agree PVM-almost everywhere. -/
 theorem map_eq_map_iff [MeasurableSpace.CountablySeparated Y] (P : ProjValMeasure X H)
     {f g : X → Y} (hf : Measurable f) (hg : Measurable g) :
     P.map f hf = P.map g hg ↔ f =ᶠ[P.ae] g := by
   refine ⟨fun h => ?_, P.map_congr_ae hf hg⟩
-  -- Equal projections of two measurable sets make each of their set differences PVM-null.
-  have hdiff : ∀ {A B : Set X} (hA : MeasurableSet A) (hB : MeasurableSet B),
-      P.proj A hA = P.proj B hB → (A \ B)ᶜ ∈ P.ae := by
-    intro A B hA hB hAB
-    refine (P.proj_eq_zero_iff_compl_mem_ae _ (hA.diff hB)).mp ?_
-    rw [P.proj_congr (Set.sdiff_eq A B) (hA.diff hB) (hA.inter hB.compl),
-      ← P.proj_inter A Bᶜ hA hB.compl, hAB,
-      P.proj_mul_eq_zero_of_disjoint hB hB.compl disjoint_compl_right]
   -- Each diagonal measure has the countable intersection property, so the separating family
   -- argument applies to it; PVM-almost everywhere is exactly diagonal-almost everywhere for all.
   rw [Filter.EventuallyEq, P.eventually_ae_iff fun x => f x = g x]
   intro ξ
   refine Filter.EventuallyEq.of_forall_separating_preimage MeasurableSet fun U hU => ?_
-  have hAB : P.proj (f ⁻¹' U) (hf hU) = P.proj (g ⁻¹' U) (hg hU) :=
-    congrArg (fun Q : ProjValMeasure Y H => Q.proj U hU) h
+  have hAB : P.proj (f ⁻¹' U) (hf hU) = P.proj (g ⁻¹' U) (hg hU) := by
+    simpa only [map_proj] using congrArg (fun Q : ProjValMeasure Y H => Q.proj U hU) h
   rw [Filter.eventuallyEqSet_iff]
-  filter_upwards [P.ae_diag_le_ae ξ (hdiff (hf hU) (hg hU) hAB),
-    P.ae_diag_le_ae ξ (hdiff (hg hU) (hf hU) hAB.symm)] with x hx hx'
+  filter_upwards [P.ae_diag_le_ae ξ (P.compl_diff_mem_ae_of_proj_eq (hf hU) (hg hU) hAB),
+    P.ae_diag_le_ae ξ (P.compl_diff_mem_ae_of_proj_eq (hg hU) (hf hU) hAB.symm)] with x hx hx'
   simp only [Set.mem_compl_iff, Set.mem_sdiff, not_and, not_not] at hx hx'
   exact ⟨hx, hx'⟩
 

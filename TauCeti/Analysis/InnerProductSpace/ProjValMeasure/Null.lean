@@ -100,6 +100,16 @@ theorem proj_eq_zero_iff_compl_mem_ae (P : ProjValMeasure X H)
     P.proj s hs = 0 ↔ sᶜ ∈ P.ae := by
   rw [P.proj_eq_zero_iff_forall_diag_apply_eq_zero s hs, P.compl_mem_ae_iff]
 
+/-- Two measurable sets with the same spectral projection differ only on a PVM-null set:
+everything in the first and not the second is PVM-null. -/
+theorem compl_diff_mem_ae_of_proj_eq (P : ProjValMeasure X H) {A B : Set X}
+    (hA : MeasurableSet A) (hB : MeasurableSet B) (h : P.proj A hA = P.proj B hB) :
+    (A \ B)ᶜ ∈ P.ae := by
+  refine (P.proj_eq_zero_iff_compl_mem_ae _ (hA.diff hB)).mp ?_
+  rw [P.proj_congr (Set.sdiff_eq A B) (hA.diff hB) (hA.inter hB.compl),
+    ← P.proj_inter A Bᶜ hA hB.compl, h,
+    P.proj_mul_eq_zero_of_disjoint hB hB.compl disjoint_compl_right]
+
 /-- PVM-null measurable sets are downward closed. -/
 theorem proj_eq_zero_of_subset (P : ProjValMeasure X H)
     {s t : Set X} (hst : s ⊆ t) (hs : MeasurableSet s)
