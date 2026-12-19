@@ -86,7 +86,7 @@ theorem restrict_equiv_restrict_equiv_symm {m n : ℕ} (e : Fin m ≃ Fin n) (c 
   restrict_equiv_symm_restrict_equiv e.symm c
 
 /-- Permutations act on cells by restriction along the inverse permutation. -/
-def permAction (B : BranchComplex.{u}) (n : ℕ) :
+@[instance_reducible] def permAction (B : BranchComplex.{u}) (n : ℕ) :
     MulAction (Equiv.Perm (Fin n)) (B.cell n) where
   smul σ c := B.restrict (σ⁻¹).toEmbedding c
   one_smul c := B.restrict_id c
