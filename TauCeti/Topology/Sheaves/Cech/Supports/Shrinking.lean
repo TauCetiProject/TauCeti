@@ -381,11 +381,41 @@ The supports of a class and of its vanishings only matter near the supports: by 
 any space where the supports lie in a paracompact open subset `W`. On a locally compact Hausdorff
 space every compact set has such a neighborhood. -/
 
+/-- For a closed set `S` inside an open set `W`, an open neighborhood `N` in `W` of the points of
+`Z` in `W` gives the open neighborhood `j N ∪ (X ∖ S)` of `Z`, where `j : W → X` is the
+inclusion. -/
+private theorem subset_functor_obj_sup_compl {Z : Set X} {W : Opens X} {S : Closeds X}
+    (hSW : (S : Set X) ⊆ W) {N : Opens ((Opens.toTopCat X).obj W)}
+    (hZN : W.inclusion' ⁻¹' Z ⊆ N) :
+    Z ⊆ (W.isOpenEmbedding.isOpenMap.functor.obj N ⊔ S.compl : Opens X) := fun z hz ↦ by
+  by_cases hzS : z ∈ S
+  · exact Or.inl ⟨⟨z, hSW hzS⟩, hZN hz, rfl⟩
+  · exact Or.inr hzS
+
+/-- If a closed set `S'` contains `S ∖ (j N ∪ (X ∖ S))`, where `j : W → X` is the inclusion of an
+open set, then its trace on `W` contains the trace of `S` outside `N`. -/
+private theorem preimage_inf_compl_le {W : Opens X} {S S' : Closeds X}
+    {N : Opens ((Opens.toTopCat X).obj W)}
+    (hS : S ⊓ (W.isOpenEmbedding.isOpenMap.functor.obj N ⊔ S.compl).compl ≤ S') :
+    S.preimage W.inclusion'.hom.continuous ⊓ N.compl ≤
+      S'.preimage W.inclusion'.hom.continuous := fun _ ⟨hwS, hwN⟩ ↦
+  hS ⟨hwS, fun h ↦ h.elim (fun ⟨_, hv, hvw⟩ ↦ hwN (Subtype.ext hvw ▸ hv)) (· hwS)⟩
+
 variable [T2Space X] (P : (Opens X)ᵒᵖ ⥤ ModuleCat.{u} R)
   (hP : Presheaf.IsSheaf (Opens.grothendieckTopology X) P) (Z : Set X)
   (hZ : ∀ x ∈ Z, IsZero (TopCat.Presheaf.stalk P x)) (W : Opens X) [ParacompactSpace W]
 
 include hP hZ
+
+omit [T2Space X] [ParacompactSpace W] in
+/-- The restriction of `P` to an open set `W` is a sheaf whose stalks vanish at the points of
+`Z` in `W`. -/
+private theorem isSheaf_restrict_and_isZero_stalk :
+    TopCat.Presheaf.IsSheaf (W.isOpenEmbedding.isOpenMap.functor.op ⋙ P) ∧
+      ∀ x ∈ W.inclusion' ⁻¹' Z,
+        IsZero (TopCat.Presheaf.stalk (W.isOpenEmbedding.isOpenMap.functor.op ⋙ P) x) :=
+  ⟨TopCat.Presheaf.isSheaf_of_isOpenEmbedding W.isOpenEmbedding hP, fun x hx ↦ (hZ _ hx).of_iso
+    (AlgebraicGeometry.PresheafedSpace.restrictStalkIso ⟨X, P⟩ W.isOpenEmbedding x)⟩
 
 /-- **Shrinking the support of a Čech class, near the support.** Let `P` be a sheaf of modules on
 a Hausdorff space whose stalks vanish at the points of a set `Z`, and let `x` be a Čech class with
@@ -398,31 +428,27 @@ theorem exists_supportedCechCohomology_map_app_apply_eq_of_subset (S : Closeds X
     ∃ N : Opens X, Z ⊆ N ∧ ∀ (S' : Closeds X) (hS' : S' ≤ S), S ⊓ N.compl ≤ S' →
       ∃ x' : ((supportedCechCohomology X (ModuleCat.{u} R) n).obj S').obj P,
         ((supportedCechCohomology X (ModuleCat.{u} R) n).map (homOfLE hS')).app P x' = x := by
-  let tr (S : Closeds X) : Closeds ((Opens.toTopCat X).obj W) :=
-    ⟨W.inclusion' ⁻¹' S, S.isClosed.preimage (map_continuous _)⟩
+  -- the space `(Opens.toTopCat X).obj W` is the subtype `W` by definition
   have : ParacompactSpace ((Opens.toTopCat X).obj W) := ‹ParacompactSpace W›
-  -- the restriction of `P` to `W` is a sheaf whose stalks vanish at the points of `Z ∩ W`
-  have hPW := TopCat.Presheaf.isSheaf_of_isOpenEmbedding W.isOpenEmbedding hP
-  have hZW (x) (hx : x ∈ W.inclusion' ⁻¹' Z) := (hZ _ hx).of_iso
-    (AlgebraicGeometry.PresheafedSpace.restrictStalkIso ⟨X, P⟩ W.isOpenEmbedding x)
+  obtain ⟨hPW, hZW⟩ := isSheaf_restrict_and_isZero_stalk P hP Z hZ W
   -- shrink the restricted class on `W`
-  obtain ⟨N, hZN, hN⟩ := exists_supportedCechCohomology_map_app_apply_eq _ hPW _ hZW (tr S) n
-    (W.supportedCechCohomologyRestrict n S (tr S) rfl P x)
-  refine ⟨W.isOpenEmbedding.isOpenMap.functor.obj N ⊔ S.compl, fun z hz ↦ ?_, fun S' hS' hS ↦ ?_⟩
-  · by_cases hzS : z ∈ S
-    · exact Or.inl ⟨⟨z, hSW hzS⟩, hZN hz, rfl⟩
-    · exact Or.inr hzS
-  obtain ⟨y, hy⟩ := hN (tr S') (fun w hw ↦ hS' hw) fun w ⟨hwS, hwN⟩ ↦
-    hS ⟨hwS, fun h ↦ h.elim (fun ⟨v, hv, hvw⟩ ↦ hwN (Subtype.ext hvw ▸ hv)) (· hwS)⟩
+  obtain ⟨N, hZN, hN⟩ := exists_supportedCechCohomology_map_app_apply_eq _ hPW _ hZW
+    (S.preimage W.inclusion'.hom.continuous) n
+    (W.supportedCechCohomologyRestrict n S _ rfl P x)
+  refine ⟨_, subset_functor_obj_sup_compl hSW hZN, fun S' hS' hS ↦ ?_⟩
+  obtain ⟨y, hy⟩ := hN (S'.preimage W.inclusion'.hom.continuous) (fun w hw ↦ hS' hw)
+    (preimage_inf_compl_le hS)
   -- by excision, restriction to `W` is bijective
   obtain ⟨x', he⟩ := ((ConcreteCategory.isIso_iff_bijective _).1
-    (W.isIso_supportedCechCohomologyRestrict n S' (tr S') rfl P fun _ hz ↦ hSW (hS' hz))).2 y
+    (W.isIso_supportedCechCohomologyRestrict n S' _ rfl P fun _ hz ↦ hSW (hS' hz))).2 y
   refine ⟨x', ?_⟩
   apply ((ConcreteCategory.isIso_iff_bijective _).1
-    (W.isIso_supportedCechCohomologyRestrict n S (tr S) rfl P hSW)).1
+    (W.isIso_supportedCechCohomologyRestrict n S (S.preimage W.inclusion'.hom.continuous) rfl P
+      hSW)).1
   rw [← ConcreteCategory.comp_apply,
-    W.supportedCechCohomology_map_app_comp_supportedCechCohomologyRestrict n S' (tr S') rfl P rfl
-      (homOfLE hS') (homOfLE fun w hw ↦ hS' hw), ConcreteCategory.comp_apply, he, hy]
+    W.supportedCechCohomology_map_app_comp_supportedCechCohomologyRestrict n S'
+      (S'.preimage W.inclusion'.hom.continuous) rfl P rfl (homOfLE hS') (homOfLE fun w hw ↦ hS' hw),
+    ConcreteCategory.comp_apply, he, hy]
 
 /-- **Shrinking the support of a vanishing, near the supports.** Let `P` be a sheaf of modules on
 a Hausdorff space whose stalks vanish at the points of a set `Z`. If a Čech class with supports in
@@ -435,36 +461,30 @@ theorem exists_supportedCechCohomology_map_app_apply_eq_zero_of_subset {S S₂ :
     (hx : ((supportedCechCohomology X (ModuleCat.{u} R) n).map (homOfLE h)).app P x = 0) :
     ∃ N : Opens X, Z ⊆ N ∧ ∀ (S₃ : Closeds X) (hS₃ : S ≤ S₃), S₂ ⊓ N.compl ≤ S₃ →
       ((supportedCechCohomology X (ModuleCat.{u} R) n).map (homOfLE hS₃)).app P x = 0 := by
-  let tr (S : Closeds X) : Closeds ((Opens.toTopCat X).obj W) :=
-    ⟨W.inclusion' ⁻¹' S, S.isClosed.preimage (map_continuous _)⟩
-  have htr {S S' : Closeds X} (h : S ≤ S') : tr S ≤ tr S' := fun w hw ↦ h hw
+  have htr {S S' : Closeds X} (h : S ≤ S') :
+      S.preimage W.inclusion'.hom.continuous ≤ S'.preimage W.inclusion'.hom.continuous :=
+    fun w hw ↦ h hw
+  -- the space `(Opens.toTopCat X).obj W` is the subtype `W` by definition
   have : ParacompactSpace ((Opens.toTopCat X).obj W) := ‹ParacompactSpace W›
-  -- the restriction of `P` to `W` is a sheaf whose stalks vanish at the points of `Z ∩ W`
-  have hPW := TopCat.Presheaf.isSheaf_of_isOpenEmbedding W.isOpenEmbedding hP
-  have hZW (x) (hx : x ∈ W.inclusion' ⁻¹' Z) := (hZ _ hx).of_iso
-    (AlgebraicGeometry.PresheafedSpace.restrictStalkIso ⟨X, P⟩ W.isOpenEmbedding x)
+  obtain ⟨hPW, hZW⟩ := isSheaf_restrict_and_isZero_stalk P hP Z hZ W
   -- restricted to `W`, the class still vanishes with supports in `S₂`
   have hxW : ((supportedCechCohomology _ (ModuleCat.{u} R) n).map (homOfLE (htr h))).app _
-      (W.supportedCechCohomologyRestrict n S (tr S) rfl P x) = 0 := by
+      (W.supportedCechCohomologyRestrict n S _ rfl P x) = 0 := by
     rw [← ConcreteCategory.comp_apply,
-      ← W.supportedCechCohomology_map_app_comp_supportedCechCohomologyRestrict n S (tr S) rfl P rfl
+      ← W.supportedCechCohomology_map_app_comp_supportedCechCohomologyRestrict n S _ rfl P rfl
         (homOfLE h), ConcreteCategory.comp_apply, hx, map_zero]
   obtain ⟨N, hZN, hN⟩ := exists_supportedCechCohomology_map_app_apply_eq_zero _ hPW _ hZW
     (htr h) n _ hxW
-  refine ⟨W.isOpenEmbedding.isOpenMap.functor.obj N ⊔ S₂.compl, fun z hz ↦ ?_, fun S₃ hS₃ hS ↦ ?_⟩
-  · by_cases hzS : z ∈ S₂
-    · exact Or.inl ⟨⟨z, hSW hzS⟩, hZN hz, rfl⟩
-    · exact Or.inr hzS
+  refine ⟨_, subset_functor_obj_sup_compl hSW hZN, fun S₃ hS₃ hS ↦ ?_⟩
   -- the class vanishes with supports in `S₄ = S₃ ∩ S₂ ⊆ W`, hence in `S₃`
   have h₄ : S ≤ S₃ ⊓ S₂ := le_inf hS₃ h
   have hx₄ : ((supportedCechCohomology X (ModuleCat.{u} R) n).map (homOfLE h₄)).app P x = 0 := by
     apply ((ConcreteCategory.isIso_iff_bijective _).1 (W.isIso_supportedCechCohomologyRestrict n
-      (S₃ ⊓ S₂) (tr (S₃ ⊓ S₂)) rfl P fun _ hz ↦ hSW hz.2)).1
+      (S₃ ⊓ S₂) ((S₃ ⊓ S₂).preimage W.inclusion'.hom.continuous) rfl P fun _ hz ↦ hSW hz.2)).1
     rw [← ConcreteCategory.comp_apply,
-      W.supportedCechCohomology_map_app_comp_supportedCechCohomologyRestrict n S (tr S) rfl P rfl
+      W.supportedCechCohomology_map_app_comp_supportedCechCohomologyRestrict n S _ rfl P rfl
         (homOfLE h₄) (homOfLE (htr h₄)), ConcreteCategory.comp_apply, map_zero]
-    exact hN (tr (S₃ ⊓ S₂)) (htr h₄) fun w ⟨hwS, hwN⟩ ↦ ⟨hS ⟨hwS, fun h ↦ h.elim
-      (fun ⟨v, hv, hvw⟩ ↦ hwN (Subtype.ext hvw ▸ hv)) (· hwS)⟩, hwS⟩
+    exact hN _ (htr h₄) fun w hw ↦ ⟨preimage_inf_compl_le hS hw, hw.1⟩
   have hcomp : homOfLE hS₃ = homOfLE h₄ ≫ homOfLE (inf_le_left : S₃ ⊓ S₂ ≤ S₃) := rfl
   rw [hcomp, Functor.map_comp, NatTrans.comp_app, ConcreteCategory.comp_apply, hx₄, map_zero]
 
