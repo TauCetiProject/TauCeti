@@ -6,8 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Pseudodifferential.Manifold.Elliptic.Basic
+public import TauCeti.Analysis.Pseudodifferential.Manifold.L2
 public import TauCeti.Geometry.Manifold.Measure.PositiveDensity
 import TauCeti.Analysis.Distribution.TestFunction.PartitionOfUnity
+import TauCeti.Analysis.InnerProductSpace.LinearPMap.SelfAdjoint
+import TauCeti.Geometry.Manifold.ContMDiffMap.L2
 import TauCeti.Analysis.Pseudodifferential.Positivity
 import TauCeti.Geometry.Manifold.Measure.Chart.Basic
 
@@ -28,7 +31,10 @@ nonzero covector (`TauCeti.IsClassicalEllipticAt.classicalPrincipalSymbol_pos`).
 elliptic operator, such as a strictly positive self-adjoint elliptic operator on a compact manifold,
 has a principal symbol that is positive off the zero section
 (`TauCeti.IsClassicalElliptic.classicalPrincipalSymbol_pos`); this is what makes its real powers
-`σ_m(P) ^ z` well defined.
+`σ_m(P) ^ z` well defined. On a compact manifold the positivity can be read off the realization `A`
+of `P` in `L²(M, μ)`: if `A` is symmetric and `0 ≤ re ⟪A u, u⟫` on its domain, then `σ_m(P)` is
+positive off the zero section
+(`TauCeti.IsClassicalElliptic.classicalPrincipalSymbol_pos_of_chartSobolevRealization`).
 
 The proof reads `P` in the preferred chart `e` at `x`, with both cutoffs equal to `1` on a closed
 ball `K` around `e x` inside the image of `U`. For a Schwartz function `u` supported in the interior
@@ -51,6 +57,9 @@ principal symbol of `a` at `e x` is `σ_m(P)` read at the corresponding covector
   principal symbol is positive at nonzero covectors.
 * `TauCeti.IsClassicalElliptic.classicalPrincipalSymbol_pos`: a positive elliptic operator has a
   positive principal symbol at every nonzero covector.
+* `TauCeti.IsClassicalElliptic.classicalPrincipalSymbol_pos_of_chartSobolevRealization`: the same
+  for an elliptic operator on a compact manifold whose realization in `L²(M, μ)` is symmetric and
+  nonnegative.
 
 ## References
 
@@ -209,5 +218,39 @@ theorem IsClassicalElliptic.classicalPrincipalSymbol_pos (hPe : IsClassicalEllip
     0 < classicalPrincipalSymbol m P x ξ :=
   (isClassicalElliptic_iff.1 hPe x).classicalPrincipalSymbol_pos hμ isOpen_univ
     (fun f hf _ ↦ hpos f hf) (mem_univ x) hξ
+
+/-- **A positive realization has a positive principal symbol.** On a compact manifold with a
+measure `μ` of smooth positive density, let `P` be an elliptic classical operator of order `m ≥ 0`
+whose realization `A` in `L²(M, μ)` with domain `H^m(M)` (`TauCeti.chartSobolevRealization`) is
+symmetric and satisfies `0 ≤ re ⟪A u, u⟫` on its domain; for instance `A` self-adjoint and
+nonnegative. Then `σ_m(P)(x, ξ)` is real and positive at every nonzero covector `ξ ∈ T*ₓM`. -/
+theorem IsClassicalElliptic.classicalPrincipalSymbol_pos_of_chartSobolevRealization
+    [CompactSpace M] [IsFiniteMeasure μ] (hμ : HasSmoothPositiveDensity (CoordinateSpace n) μ)
+    {ι : Type*} [Fintype ι] {e : ι → OpenPartialHomeomorph M (CoordinateSpace n)}
+    {he : ∀ i, e i ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M}
+    {φ : ∀ i, 𝓓(⟨(e i).target, (e i).open_target⟩, ℝ)}
+    {hφ : ∀ x, ∑ i, (e i).cutoffPullback (he i) (φ i) 1 x = 1}
+    (hPe : IsClassicalElliptic m P) {hm : 0 ≤ m}
+    (hA : (chartSobolevRealization hμ he φ hφ P hm).IsFormalAdjoint
+      (chartSobolevRealization hμ he φ hφ P hm))
+    (hpos : ∀ u : (chartSobolevRealization hμ he φ hφ P hm).domain,
+      0 ≤ RCLike.re ⟪chartSobolevRealization hμ he φ hφ P hm u, (u : Lp ℂ 2 μ)⟫_ℂ)
+    (x : M) {ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ} (hξ : ξ ≠ 0) :
+    0 < classicalPrincipalSymbol m P x ξ := by
+  refine hPe.classicalPrincipalSymbol_pos hμ.isPositiveDensityMeasure (fun f _ ↦ ?_) x hξ
+  -- The pairing `∫ ⟪P f, f⟫ dμ` is the quadratic form of `A` at the class `u` of `f`.
+  set u : (chartSobolevRealization hμ he φ hφ P hm).domain :=
+    ⟨_, toLp_mem_domain_chartSobolevRealization hμ he φ hφ P hm f⟩
+  have hu : ∫ x, ⟪P f x, f x⟫_ℂ ∂μ =
+      ⟪chartSobolevRealization hμ he φ hφ P hm u, (u : Lp ℂ 2 μ)⟫_ℂ := by
+    rw [chartSobolevRealization_toLp hμ he φ hφ P hm
+      (hPe.mem_of_isProperlySupported (isProperlySupported_of_compactSpace P)) f]
+    have h := ContMDiffMap.inner_toL2 μ (P f) f
+    rw [ContMDiffMap.toL2_apply, ContMDiffMap.toL2_apply] at h
+    exact h.symm
+  -- It has nonnegative real part, and it is real since `A` is symmetric.
+  rw [hu, RCLike.nonneg_iff]
+  refine ⟨hpos u, ?_⟩
+  rw [← inner_conj_symm, RCLike.conj_im, hA.im_inner_self_apply u, neg_zero]
 
 end TauCeti

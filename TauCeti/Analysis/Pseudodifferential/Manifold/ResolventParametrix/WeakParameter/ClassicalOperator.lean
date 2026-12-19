@@ -9,9 +9,11 @@ public import TauCeti.Analysis.Pseudodifferential.Manifold.Power.Classical
 public import TauCeti.Analysis.Pseudodifferential.Manifold.Power.Remainder
 public import TauCeti.Analysis.Pseudodifferential.Manifold.ResolventParametrix.WeakParameter.ClassicalPower
 public import TauCeti.Analysis.Pseudodifferential.Manifold.ResolventParametrix.WeakParameter.NegativePower
+import TauCeti.Analysis.Distribution.TestFunction.PartitionOfUnity
+import TauCeti.Analysis.Pseudodifferential.Manifold.Positivity
 
 /-!
-# The powers of a positive elliptic operator with chart expansions are classical
+# The powers of a positive elliptic operator are classical
 
 Let `P` be an elliptic classical pseudodifferential operator of order `d` on a compact manifold
 `M` modelled on `ℝⁿ`, `μ` a finite measure on `M` with a smooth positive density, and `A` the
@@ -64,6 +66,17 @@ Every negative and every positive real power of `A` is then classical, by compos
   for every real `σ ≥ 0`, every smooth function lies in the domain of `A^σ`, and `A^σ` is classical
   of order `d σ` on smooth functions.
 
+**Positive elliptic operators.** The expansions exist for every such `P`. Its principal symbol is
+positive off the zero section
+(`TauCeti.IsClassicalElliptic.classicalPrincipalSymbol_pos_of_chartSobolevRealization`), so in
+every chart its symbol expands around a positive model, homogeneous above the radius `2` and
+parameter-elliptic on the open left half-plane of reciprocal parameters
+(`TauCeti.exists_isHomogeneousAbove_isParameterElliptic_eq_add_sum_add_of_complexChartCompression`).
+Hence every real power of `A` is classical, with no hypothesis on the chart symbols:
+
+* `TauCeti.IsClassicalElliptic.exists_mem_classicalPseudodifferentialOperators_negPow`,
+  `TauCeti.IsClassicalElliptic.exists_mem_classicalPseudodifferentialOperators_posPow`.
+
 This is the weakly parametric counterpart, for operators of any positive order, of the same
 results for operators of Laplace type
 (`TauCeti.exists_mem_classicalPseudodifferentialOperators_negPow_chartSobolevRealization`,
@@ -77,6 +90,9 @@ results for operators of Laplace type
 * `TauCeti.IsClassicalElliptic.exists_mem_classicalPseudodifferentialOperators_negPow_of_expansion`,
   `TauCeti.IsClassicalElliptic.exists_mem_classicalPseudodifferentialOperators_posPow_of_expansion`:
   the real powers are classical pseudodifferential operators.
+* `TauCeti.IsClassicalElliptic.exists_mem_classicalPseudodifferentialOperators_negPow`,
+  `TauCeti.IsClassicalElliptic.exists_mem_classicalPseudodifferentialOperators_posPow`: the real
+  powers of every positive elliptic operator of positive order are classical.
 
 ## References
 
@@ -93,7 +109,7 @@ public section
 noncomputable section
 
 open Set Filter TopologicalSpace MeasureTheory OpenPartialHomeomorph
-open scoped ContDiff Manifold Topology Distributions SchwartzMap NNReal
+open scoped ContDiff Manifold Topology Distributions SchwartzMap NNReal ComplexOrder
 
 namespace TauCeti
 
@@ -426,5 +442,126 @@ theorem IsClassicalElliptic.exists_mem_classicalPseudodifferentialOperators_posP
     (hPe.mem_of_isProperlySupported (isProperlySupported_of_compactSpace P))
     (fun _ hτ hτ1 ↦ hPe.exists_mem_classicalPseudodifferentialOperators_negPow_of_lt_one hμ he hφ
       hφψ hψψ₁ hψ₁θ ha hRneg hp hpd hbd hpa hm hA h hpos hker hτ hτ1) σ
+
+/-! ### Positive elliptic operators -/
+
+omit [ChartedSpace (CoordinateSpace n) M] [T2Space M] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M]
+  [CompactSpace M] [MeasurableSpace M] [BorelSpace M] [Fintype ι] in
+/-- Cutoffs `ψᵢ` equal to `1` near the support of `φᵢ`, `ψ₁ᵢ` equal to `1` near the support of
+`ψᵢ`, and `θᵢ` equal to `1` on the support of `ψ₁ᵢ`: the cutoffs of the chart expansions. -/
+private theorem exists_nested_cutoffs :
+    ∃ ψ' ψ₁' θ' : ∀ i, 𝓓(⟨(e i).target, (e i).open_target⟩, ℝ),
+      (∀ i, ∀ᶠ y in 𝓝ˢ (tsupport (φ i)), ψ' i y = 1) ∧
+      (∀ i, ∀ᶠ y in 𝓝ˢ (tsupport (ψ' i)), ψ₁' i y = 1) ∧
+      ∀ i, ∀ y ∈ tsupport (ψ₁' i), θ' i y = 1 := by
+  choose ψ' hψ' using fun i ↦ TestFunction.exists_eventually_eq_one (n := ⊤)
+    (φ i).hasCompactSupport.isCompact (φ i).tsupport_subset
+  choose ψ₁' hψ₁' using fun i ↦ TestFunction.exists_eventually_eq_one (n := ⊤)
+    (ψ' i).hasCompactSupport.isCompact (ψ' i).tsupport_subset
+  obtain ⟨θ', hθ'⟩ := TestFunction.exists_forall_eq_one_of_mem_tsupport (n := ⊤) ψ₁'
+  exact ⟨ψ', ψ₁', θ', fun i ↦ (hψ' i).1, fun i ↦ (hψ₁' i).1, hθ'⟩
+
+omit [CompactSpace M] [MeasurableSpace M] [BorelSpace M] [Fintype ι] in
+/-- **Chart expansions of an operator with positive principal symbol.** If the principal symbol of
+`P` is positive at every nonzero covector, then in every chart `eᵢ` its chart symbol `aᵢ` (by
+`θᵢ`) is, over the support of `ψᵢ` and for every `K ≥ 1`, an expansion
+`pᵢ + bᵢ₀ + ⋯ + bᵢ,K-2 + qᵢ,K` as in
+`TauCeti.exists_negPow_eq_chartSobolevQuantization_classicalSymbol_sub`, with `pᵢ`
+parameter-elliptic on the open left half-plane `R` of reciprocal parameters, which contains the
+negative real axis, and `pᵢ`, `bᵢₗ` homogeneous above the radius `2`. -/
+private theorem exists_expansion_of_classicalPrincipalSymbol_pos
+    (hP : P ∈ classicalPseudodifferentialOperators d)
+    (hσ : ∀ (x : M) (ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ), ξ ≠ 0 →
+      0 < classicalPrincipalSymbol d P x ξ)
+    (hψψ₁ : ∀ i, ∀ᶠ y in 𝓝ˢ (tsupport (ψ i)), ψ₁ i y = 1)
+    (hψ₁θ : ∀ i, ∀ y ∈ tsupport (ψ₁ i), θ i y = 1) :
+    ∃ (a : ι → Symbol n ℂ ℂ d) (R : Opens ℂ) (p : ι → Symbol n ℂ ℂ d)
+      (b : ι → (l : ℕ) → Symbol n ℂ ℂ (d - ((l + 1 : ℕ) : ℝ))),
+      (∀ i (u : 𝓢(CoordinateSpace n, ℂ)) (y : CoordinateSpace n),
+        quantizeSchwartzValue (a i).coefficient u y = (e i).complexChartCompression (he i)
+          (θ i) (θ i) P (ContMDiffMap.ofContDiff u (u.smooth ⊤)) y) ∧
+      (∀ t : ℝ, t < 0 → (t : ℂ) ∈ R) ∧ (∀ i, (p i).IsParameterElliptic R) ∧
+      (∀ i, (p i).IsHomogeneousAbove d 2) ∧
+      (∀ i l, (b i l).IsHomogeneousAbove (d - ((l + 1 : ℕ) : ℝ)) 2) ∧
+      ∀ K : ℕ, K ≠ 0 → ∃ q : ι → Symbol n ℂ ℂ (d - K), ∀ i, ∀ y ∈ tsupport (ψ i), ∀ ξ,
+        (p i).coefficient (y, ξ) + ∑ l ∈ Finset.range (K - 1), (b i l).coefficient (y, ξ) +
+          (q i).coefficient (y, ξ) = (a i).coefficient (y, ξ) := by
+  choose a ha using fun i ↦ (mem_classicalPseudodifferentialOperators_iff.1 hP).2 (e i) (he i)
+    (θ i) (θ i)
+  choose p hph hp _ b hbh _ hexp using fun i ↦
+    exists_isHomogeneousAbove_isParameterElliptic_eq_add_sum_add_of_complexChartCompression hP
+      (he i) (hψψ₁ i) (hψ₁θ i) (fun y _ ξ hξ ↦ hσ _ ξ hξ) (ha i)
+  -- The open left half-plane lies in the sector `Re r ≤ 0 * ‖r‖`.
+  let R : Opens ℂ := ⟨{r | r.re < 0}, isOpen_lt Complex.continuous_re continuous_const⟩
+  have hR : ∀ r ∈ R, r.re ≤ 0 * ‖r‖ := fun r hr ↦ by
+    rw [zero_mul]
+    exact (show r.re < 0 from hr).le
+  refine ⟨fun i ↦ (a i).toSymbol, R, p, b, ha, fun t ht ↦ by simpa [R] using ht,
+    fun i ↦ hp i zero_lt_one hR, hph, hbh, fun K hK ↦ ?_⟩
+  choose q _ hq using fun i ↦ hexp i K hK
+  exact ⟨q, fun i y hy ξ ↦ ((hq i).self_of_nhdsSet y hy ξ).symm⟩
+
+/-- **The negative powers of a positive elliptic operator are classical.** Let `P` be an elliptic
+classical pseudodifferential operator of order `d > 0` on a compact manifold of positive dimension,
+whose realization `A` in `L²(M, μ)` with domain `H^d(M)` is self-adjoint, strictly positive and has
+compact resolvent. Then for every real `σ ≥ 0` there is a classical pseudodifferential operator `T`
+of order `-d σ` which is `A^{-σ}` on smooth functions: `A^{-σ} u = T u` for every smooth `u`. -/
+theorem IsClassicalElliptic.exists_mem_classicalPseudodifferentialOperators_negPow
+    [NeZero n] (hPe : IsClassicalElliptic d P) (hm : 0 < d)
+    (hA : IsSelfAdjoint (chartSobolevRealization hμ he φ hφ P hm.le))
+    (h : (chartSobolevRealization hμ he φ hφ P hm.le).HasCompactResolvent)
+    (hpos : ∀ u : (chartSobolevRealization hμ he φ hφ P hm.le).domain,
+      0 ≤ RCLike.re (inner ℂ (chartSobolevRealization hμ he φ hφ P hm.le u) (u : Lp ℂ 2 μ)))
+    (hker : (chartSobolevRealization hμ he φ hφ P hm.le).ker = ⊥) (σ : ℝ≥0) :
+    ∃ T : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯ →ₗ[ℂ]
+        C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯,
+      T ∈ classicalPseudodifferentialOperators (-(d * σ)) ∧
+      ∀ u, (chartSobolevRealization hμ he φ hφ P hm.le).negPow hA h σ (ContMDiffMap.toL2 μ u) =
+        ContMDiffMap.toL2 μ (T u) := by
+  -- The principal symbol of `P` is positive off the zero section, so in charts around the
+  -- partition `φᵢ` its chart symbols expand around parameter-elliptic positive models, which is
+  -- the input of Seeley's construction.
+  obtain ⟨ψ', ψ₁', θ', hφψ', hψψ₁', hψ₁θ'⟩ := exists_nested_cutoffs (e := e) (φ := φ)
+  obtain ⟨a', R', p', b', ha', hRneg', hp', hpd', hbd', hpa'⟩ :=
+    exists_expansion_of_classicalPrincipalSymbol_pos he
+      (hPe.mem_of_isProperlySupported (isProperlySupported_of_compactSpace P))
+      (fun x _ hξ ↦ hPe.classicalPrincipalSymbol_pos_of_chartSobolevRealization hμ
+        hA.isFormalAdjoint hpos x hξ) hψψ₁' hψ₁θ'
+  exact hPe.exists_mem_classicalPseudodifferentialOperators_negPow_of_expansion hμ he hφ hφψ'
+    hψψ₁' hψ₁θ' ha' (R := fun _ ↦ R') (fun _ ↦ hRneg') hp' (ρ := fun _ ↦ 2) hpd' hbd' hpa' hm hA
+    h hpos hker σ
+
+/-- **The positive powers of a positive elliptic operator are classical.** Let `P` be an elliptic
+classical pseudodifferential operator of order `d > 0` on a compact manifold of positive dimension,
+whose realization `A` in `L²(M, μ)` with domain `H^d(M)` is self-adjoint, strictly positive and has
+compact resolvent. Then for every real `σ ≥ 0` there is a classical pseudodifferential operator `T`
+of order `d σ` which is `A^σ` on smooth functions: every smooth `u` lies in the domain of `A^σ`,
+and `A^σ u = T u`. -/
+theorem IsClassicalElliptic.exists_mem_classicalPseudodifferentialOperators_posPow
+    [NeZero n] (hPe : IsClassicalElliptic d P) (hm : 0 < d)
+    (hA : IsSelfAdjoint (chartSobolevRealization hμ he φ hφ P hm.le))
+    (h : (chartSobolevRealization hμ he φ hφ P hm.le).HasCompactResolvent)
+    (hpos : ∀ u : (chartSobolevRealization hμ he φ hφ P hm.le).domain,
+      0 ≤ RCLike.re (inner ℂ (chartSobolevRealization hμ he φ hφ P hm.le u) (u : Lp ℂ 2 μ)))
+    (hker : (chartSobolevRealization hμ he φ hφ P hm.le).ker = ⊥) (σ : ℝ≥0) :
+    ∃ T : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯ →ₗ[ℂ]
+        C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯,
+      T ∈ classicalPseudodifferentialOperators (d * σ) ∧
+      ∀ u, ∃ hu : ContMDiffMap.toL2 (I := 𝓘(ℝ, CoordinateSpace n)) μ u ∈
+          ((chartSobolevRealization hμ he φ hφ P hm.le).posPow hA h σ).domain,
+        (chartSobolevRealization hμ he φ hφ P hm.le).posPow hA h σ ⟨_, hu⟩ =
+          ContMDiffMap.toL2 μ (T u) := by
+  -- The principal symbol of `P` is positive off the zero section, so in charts around the
+  -- partition `φᵢ` its chart symbols expand around parameter-elliptic positive models, which is
+  -- the input of Seeley's construction.
+  obtain ⟨ψ', ψ₁', θ', hφψ', hψψ₁', hψ₁θ'⟩ := exists_nested_cutoffs (e := e) (φ := φ)
+  obtain ⟨a', R', p', b', ha', hRneg', hp', hpd', hbd', hpa'⟩ :=
+    exists_expansion_of_classicalPrincipalSymbol_pos he
+      (hPe.mem_of_isProperlySupported (isProperlySupported_of_compactSpace P))
+      (fun x _ hξ ↦ hPe.classicalPrincipalSymbol_pos_of_chartSobolevRealization hμ
+        hA.isFormalAdjoint hpos x hξ) hψψ₁' hψ₁θ'
+  exact hPe.exists_mem_classicalPseudodifferentialOperators_posPow_of_expansion hμ he hφ hφψ'
+    hψψ₁' hψ₁θ' ha' (R := fun _ ↦ R') (fun _ ↦ hRneg') hp' (ρ := fun _ ↦ 2) hpd' hbd' hpa' hm hA
+    h hpos hker σ
 
 end TauCeti
