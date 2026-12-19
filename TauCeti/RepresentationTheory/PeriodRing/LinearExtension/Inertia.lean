@@ -8,7 +8,7 @@ module
 public import Mathlib.GroupTheory.GroupAction.FixingSubgroup
 public import Mathlib.GroupTheory.Index
 public import TauCeti.RepresentationTheory.PeriodRing.Filter.Basic
-import Mathlib.RingTheory.Finiteness.Basic
+import TauCeti.LinearAlgebra.TensorProduct.Eventual
 import TauCeti.RepresentationTheory.PeriodRing.Descent
 
 /-!
@@ -64,16 +64,10 @@ theorem eventually_forall_apply_eq_of_periodComparisonFilter_surjective (ρ : Re
     ∀ᶠ g in l, ∀ β : Module.End B (B ⊗[F] V),
       (∀ x ∈ ρ.periodInvariantsFilter B E l, β x = ρ.periodAction B g x) →
         ∀ t ∈ T, β t = t := by
-  have hspan := (ρ.periodComparisonFilter_surjective_iff_span_eq_top l).mp hsurj
-  obtain ⟨U, hUsub, hTU⟩ := Submodule.subset_span_finite_of_subset_span
-    (s := (ρ.periodInvariantsFilter B E l : Set (B ⊗[F] V))) (t := T)
-    (by rw [hspan]; exact fun _ _ ↦ Submodule.mem_top)
-  have hfix : ∀ᶠ g in l, ∀ d ∈ U, ρ.periodAction B g d = d :=
-    (Filter.eventually_all_finset U).mpr fun d hd ↦
-      (mem_periodInvariantsFilter_iff ρ l).mp (hUsub hd)
-  filter_upwards [hfix] with g hg β hβ t ht
-  exact LinearMap.eqOn_span (f := β) (g := LinearMap.id)
-    (fun d hd ↦ by rw [hβ d (hUsub hd), hg d hd, LinearMap.id_apply]) (hTU ht)
+  exact Filter.eventually_forall_apply_eq_of_subset_span (B := B) (fun g ↦ ρ.periodAction B g)
+    (fun _ hd ↦ (mem_periodInvariantsFilter_iff ρ l).mp hd) T
+    (by rw [(ρ.periodComparisonFilter_surjective_iff_span_eq_top l).mp hsurj]
+        exact fun _ _ ↦ Submodule.mem_top)
 
 /-- If `ρ` is `B`-admissible along `l` and `B ⊗[F] V` is finitely generated over `B`, then for
 `l`-almost all `g`, every `B`-linear endomorphism of `B ⊗[F] V` agreeing with `ρ.periodAction B g`
@@ -97,24 +91,9 @@ theorem eventually_eq_one_of_periodComparisonFilter_surjective_of_commute {R : T
     ∀ᶠ g in l, ∀ β : Module.End B (B ⊗[F] V),
       (∀ r : R, Commute ((DistribSMul.toLinearMap F V r).baseChange B) β) →
       (∀ x ∈ ρ.periodInvariantsFilter B E l, β x = ρ.periodAction B g x) → β = 1 := by
-  classical
-  obtain ⟨S, hS⟩ := Module.Finite.fg_top (R := R) (M := V)
-  filter_upwards [ρ.eventually_forall_apply_eq_of_periodComparisonFilter_surjective l hsurj
-    (S.image ((1 : B) ⊗ₜ[F] ·))] with g hg β hcomm hβ
-  refine LinearMap.ext fun y ↦ ?_
-  induction y using TensorProduct.inductionOn with
-  | tmul b x =>
-    have hx : x ∈ Submodule.span R (S : Set V) := hS.symm ▸ Submodule.mem_top
-    have h1 : β ((1 : B) ⊗ₜ[F] x) = (1 : B) ⊗ₜ[F] x :=
-      Submodule.span_induction
-        (fun v hv ↦ hg β hβ _ (Finset.mem_image_of_mem _ hv)) (by simp)
-        (fun _ _ _ _ hx₁ hx₂ ↦ by rw [tmul_add, map_add, hx₁, hx₂])
-        (fun r x₁ _ hx₁ ↦ by
-          have hc := LinearMap.congr_fun (hcomm r).eq ((1 : B) ⊗ₜ[F] x₁)
-          simpa only [mul_apply_eq_comp, LinearMap.baseChange_tmul,
-            DistribSMul.toLinearMap_apply, hx₁] using hc.symm) hx
-    rw [← mul_one b, ← smul_eq_mul, ← smul_tmul', map_smul, h1, one_apply_eq_self]
-  | add _ _ hx hy => rw [map_add, hx, hy, one_apply_eq_self, one_apply_eq_self, one_apply_eq_self]
+  exact Filter.eventually_eq_one_of_span_eq_top_of_commute (A := F) (R := R)
+    ((ρ.periodComparisonFilter_surjective_iff_span_eq_top l).mp hsurj) (fun g ↦ ρ.periodAction B g)
+    (fun _ hd ↦ (mem_periodInvariantsFilter_iff ρ l).mp hd)
 
 end Monoid
 

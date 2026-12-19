@@ -8,6 +8,7 @@ module
 public import Mathlib.CategoryTheory.Monoidal.Cartesian.Grp
 public import Mathlib.CategoryTheory.Monoidal.Cartesian.Mod
 public import Mathlib.CategoryTheory.Monoidal.Cartesian.Over
+public import TauCeti.CategoryTheory.Comma.Over.Pullback
 public import TauCeti.CategoryTheory.Monoidal.Mod.Basic
 import TauCeti.CategoryTheory.Comma.Over
 
@@ -400,6 +401,22 @@ theorem mapGrpPullbackCompOfEq_inv_app_hom_hom {X Y Z : C} (f : X ⟶ Y) {a : Y 
   -- Both sides are now `𝟙 _ ≫ (Over.pullbackComp f a).hom.app G.X`, up to the unfolding of
   -- `((Over.pullback (f ≫ a)).mapGrp.obj G).X` to `(Over.pullback (f ≫ a)).obj G.X`.
   rfl
+
+/-- The morphism in `Over X` underlying a component of `mapGrpPullbackCompOfEq` is the
+corresponding component of `Over.pullbackCompIsoOfEq`. -/
+theorem mapGrpPullbackCompOfEq_hom_app_hom_hom_eq_pullbackCompIsoOfEq_hom_app
+    {X Y Z : C} (f : X ⟶ Y) {a : Y ⟶ Z} {b : X ⟶ Z} (h : f ≫ a = b) (G : Grp (Over Z)) :
+    ((mapGrpPullbackCompOfEq f h).hom.app G).hom.hom =
+      (Over.pullbackCompIsoOfEq h).hom.app G.X := by
+  rw [mapGrpPullbackCompOfEq_hom_app_hom_hom, Over.pullbackCompIsoOfEq_hom_app]
+
+/-- The morphism in `Over X` underlying a component of the inverse of `mapGrpPullbackCompOfEq` is
+the corresponding component of the inverse of `Over.pullbackCompIsoOfEq`. -/
+theorem mapGrpPullbackCompOfEq_inv_app_hom_hom_eq_pullbackCompIsoOfEq_inv_app
+    {X Y Z : C} (f : X ⟶ Y) {a : Y ⟶ Z} {b : X ⟶ Z} (h : f ≫ a = b) (G : Grp (Over Z)) :
+    ((mapGrpPullbackCompOfEq f h).inv.app G).hom.hom =
+      (Over.pullbackCompIsoOfEq h).inv.app G.X := by
+  rw [mapGrpPullbackCompOfEq_inv_app_hom_hom, Over.pullbackCompIsoOfEq_inv_app]
 
 namespace Hom
 

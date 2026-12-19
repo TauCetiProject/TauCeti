@@ -38,6 +38,8 @@ make completeness available without choosing a global flow or assuming finite di
   through every point makes a vector field complete, with no regularity assumption.
 * `TauCeti.isCompleteVectorField_iff_exists_isMIntegralCurve`: completeness in terms of global
   integral curves through every point.
+* `TauCeti.IsCompleteVectorField.isMIntegralCurve_flowOf`: for a complete `C¹` field, the
+  trajectories of the maximal flow are global integral curves.
 * `TauCeti.flowOf_flowOf_neg`: for a complete field the time-`(-t)` map of the maximal flow inverts
   the time-`t` map, so (`TauCeti.flowOf_surjective`) the time-`t` map is surjective.
 * `TauCeti.flowOf_flowOf_eq_flowOf_iff`: for a complete field, the points of a trajectory share
@@ -162,6 +164,15 @@ theorem exists_isMIntegralCurve {v : (x : M) → TangentSpace I x}
     (hv : ContMDiff I I.tangent 1 (fun x ↦ (⟨x, v x⟩ : TangentBundle I M))) (x : M) :
     ∃ γ : ℝ → M, γ 0 = x ∧ IsMIntegralCurve γ v :=
   (isCompleteVectorField_iff_exists_isMIntegralCurve hv).mp hcomplete x
+
+/-- The trajectories of the maximal flow of a complete `C¹` vector field are global integral
+curves. -/
+theorem isMIntegralCurve_flowOf {v : (x : M) → TangentSpace I x}
+    (hcomplete : IsCompleteVectorField v)
+    (hv : ContMDiff I I.tangent 1 (fun x ↦ (⟨x, v x⟩ : TangentBundle I M))) (x : M) :
+    IsMIntegralCurve (fun t ↦ flowOf v t x) v := by
+  rw [isMIntegralCurve_iff_isMIntegralCurveOn]
+  simpa [hcomplete.mem_flowDomain] using isMIntegralCurveOn_flowOf hv x
 
 end IsCompleteVectorField
 

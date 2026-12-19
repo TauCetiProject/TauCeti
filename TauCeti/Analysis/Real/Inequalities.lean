@@ -7,11 +7,13 @@ module
 
 public import Mathlib.Algebra.BigOperators.Group.Finset.Defs
 public import Mathlib.Basic.Real.Basic
+public import Mathlib.Analysis.Real.Sqrt
 public import Mathlib.Data.Nat.Choose.Basic
 import Mathlib.Algebra.Order.BigOperators.Ring.Finset
 import Mathlib.Algebra.Order.Field.Basic
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.GCongr
+import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Ring
 
@@ -26,6 +28,8 @@ import Mathlib.Tactic.Ring
   `0 < ∏_{i < r} (q ^ (i + 1) - 1)`.
 * `Real.sub_mul_pow_mul_pow_choose_le_mul_prod_pow_sub_one`: for `1 ≤ q` and `r : ℕ`,
   `(q - r) * q ^ r * q ^ r.choose 2 ≤ q * ∏_{i < r} (q ^ (i + 1) - 1)`.
+* `Real.le_add_sqrt_sq_add_one_mul_of_sq_le`: for `a ≥ 0`, `x ^ 2 ≤ a ^ 2 + 2 h a x` implies
+  `x ≤ (h + √(h ^ 2 + 1)) a`, the larger root of `x ^ 2 - 2 h a x - a ^ 2`.
 -/
 
 public section
@@ -74,5 +78,15 @@ theorem sub_mul_pow_mul_pow_choose_le_mul_prod_pow_sub_one {q : ℝ} (hq : 1 ≤
       _ = (q - (m : ℝ)) * q ^ m * q ^ m.choose 2 * (q ^ (m + 1) - 1) := by ring
       _ ≤ q * (∏ i ∈ Finset.range m, (q ^ (i + 1) - 1)) * (q ^ (m + 1) - 1) := by gcongr
       _ = q * ((∏ i ∈ Finset.range m, (q ^ (i + 1) - 1)) * (q ^ (m + 1) - 1)) := by ring
+
+/-- **The larger root of a quadratic inequality.** If `a ≥ 0` and `x ^ 2 ≤ a ^ 2 + 2 h a x`, then
+`x ≤ (h + √(h ^ 2 + 1)) a`, the larger root of `x ^ 2 - 2 h a x - a ^ 2`: completing the square
+gives `(x - h a) ^ 2 ≤ a ^ 2 (h ^ 2 + 1)`. -/
+theorem le_add_sqrt_sq_add_one_mul_of_sq_le {x a h : ℝ} (ha : 0 ≤ a)
+    (hx : x ^ 2 ≤ a ^ 2 + 2 * h * a * x) : x ≤ (h + √(h ^ 2 + 1)) * a := by
+  have hsq : (x - h * a) ^ 2 ≤ a ^ 2 * (h ^ 2 + 1) := by linear_combination hx
+  have hle := le_sqrt_of_sq_le hsq
+  rw [sqrt_mul (sq_nonneg a), sqrt_sq ha] at hle
+  linarith
 
 end Real

@@ -206,7 +206,8 @@ theorem exists_forall_norm_fderiv_le_of_setLIntegral_floerEnergyDensity_le (ω :
       exact bot_le
   have h := hM (u := fun w ↦ u (w + (z.1, 0)))
     ((hu.comp (contDiff_id.add contDiff_const)).contDiffOn)
-    (fun w _ ↦ huK _) (fun w _ ↦ isComplexLinearMap_perturbedFDeriv_comp_add_right hfl z.1 w) hE3
+    (fun w _ ↦ huK _)
+    (fun w _ ↦ isComplexLinearMap_perturbedFDeriv_comp_add_right z.1 w (hfl _)) hE3
     ((0 : ℝ), t) (by
       simp only [mem_closedBall, Prod.dist_eq, Real.dist_eq, sub_self, abs_zero, max_le_iff,
         abs_le]

@@ -16,11 +16,13 @@ For every nonempty finite set of indices, restrict the chart of a chosen index t
 corresponding stratum. Gluing these restrictions by cardinality gives a locally finite family
 of charts `PartitionOfUnity.gapTrivialization`.
 
-When the partition is subordinate to the charts, the domain of the `n`-th glued chart is
-exactly the positive set of `PartitionOfUnity.gapPartition` at `n`. These domains cover the set
-on which the partition sums to one. This is the countabilization argument of Milnor and
-Stasheff, *Characteristic Classes*, Lemma 5.9. It needs no metric, rank or countability
-assumption on the original family.
+Suppose each chart is defined wherever its weight is positive. The domain of the `n`-th
+glued chart is then exactly the positive set of `PartitionOfUnity.gapPartition` at `n`.
+These domains cover the set on which the partition sums to one. The hypothesis holds
+for subordinate partitions and also allows charts that exclude zero-weight boundary points.
+
+This is the countabilization argument of Milnor and Stasheff, *Characteristic Classes*,
+Lemma 5.9. It needs no metric, rank or countability assumption on the original family.
 -/
 
 public noncomputable section
@@ -112,22 +114,24 @@ theorem locallyFinite_gapTrivialization_baseSet :
   ρ.gapPartition.locallyFinite.subset fun n _ hb ↦
     (ρ.gapTrivialization_baseSet_subset e n hb).ne'
 
-section Subordinate
+section Cover
 
-variable (he : ρ.IsSubordinate fun i ↦ (e i).baseSet)
+variable (he : ∀ i, {b | 0 < ρ i b} ⊆ (e i).baseSet)
 
 include he
 
-/-- For a subordinate partition the `n`-th chart domain is the positive set of its weight. -/
+/-- If each chart contains the positive set of its weight, the `n`-th glued chart has domain
+exactly the positive set of the `n`-th gap weight. -/
 @[simp]
 theorem gapTrivialization_baseSet (n : ℕ) :
     (ρ.gapTrivialization e n).baseSet = {b | 0 < ρ.gapPartition n b} := by
   refine (ρ.gapTrivialization_baseSet_subset e n).antisymm fun b hb ↦ ?_
   obtain ⟨S, hcard, hpos⟩ := ρ.exists_gap_pos_of_gapPartition_pos hb
   exact (ρ.mem_gapTrivialization_baseSet e).mpr
-    ⟨S, hcard, hpos, he.mem_of_gap_pos hpos (ρ.gap_pos_iff.mp hpos).1.choose_spec⟩
+    ⟨S, hcard, hpos, he _ (ρ.pos_of_gap_pos hpos (ρ.gap_pos_iff.mp hpos).1.choose_spec)⟩
 
-/-- The glued charts of a subordinate partition cover the set on which it sums to one. -/
+/-- If each chart contains the positive set of its weight, the glued charts cover the set
+on which the partition sums to one. -/
 theorem subset_iUnion_gapTrivialization_baseSet :
     s ⊆ ⋃ n, (ρ.gapTrivialization e n).baseSet := by
   intro b hb
@@ -136,6 +140,6 @@ theorem subset_iUnion_gapTrivialization_baseSet :
   rw [ρ.gapTrivialization_baseSet e he]
   exact hn
 
-end Subordinate
+end Cover
 
 end PartitionOfUnity

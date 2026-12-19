@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.InnerProductSpace.Harmonic.WeaklySubharmonic
 public import TauCeti.Analysis.PDE.FundamentalSolution.Euclidean.Basic
 public import TauCeti.Analysis.Sobolev.WeakDeriv.Basic
 import TauCeti.Analysis.InnerProductSpace.NormPow
@@ -14,6 +15,7 @@ import TauCeti.Analysis.PDE.FundamentalSolution.Euclidean.Distribution
 import TauCeti.MeasureTheory.Constructions.HaarToSphere
 import Mathlib.Analysis.Calculus.Rademacher
 import TauCeti.Analysis.Sobolev.WeakDeriv.Laplacian
+import TauCeti.MeasureTheory.Function.LocallyIntegrable
 
 /-!
 # The Newtonian kernel is a fundamental solution of `-Δ`
@@ -53,6 +55,10 @@ the two steps above.
   derivative.
 * `TauCeti.integral_laplacian_mul_newtonianKernel`: `-Δ Gₙ = δ₀`.
 * `TauCeti.integral_laplacian_mul_newtonianKernel_sub`: the same identity with the pole at `a`.
+* `TauCeti.weaklySubharmonicOn_neg_newtonianKernel_sub`: `-Gₙ(· - a)` is weakly subharmonic.
+* `TauCeti.integral_laplacian_mul_neg_newtonianKernel_sub`: for `n = 1` or `n ≥ 3` the Riesz
+  measure of `-Gₙ(· - a)` is the Dirac mass at `a`. In dimension one `-G₁ = |·| / 2`, so the
+  Riesz measure of `|·|` is twice the Dirac mass at the origin.
 -/
 
 public section
@@ -63,7 +69,7 @@ namespace TauCeti
 
 open Filter InnerProductSpace Laplacian MeasureTheory Metric Set Topology TopologicalSpace
 
-open scoped RealInnerProductSpace
+open scoped Distributions RealInnerProductSpace
 
 variable {n : ℕ}
 
@@ -215,5 +221,50 @@ theorem integral_laplacian_mul_newtonianKernel_sub (hn : n ≠ 2) (hn0 : n ≠ 0
   rw [laplacian_comp_add_right, zero_add] at h
   rw [← h, ← integral_add_right_eq_self _ a]
   simp
+
+/-- **The Riesz measure of the negated Newtonian kernel is a Dirac mass.** For `n = 1` or
+`n ≥ 3`, the distributional Laplacian of `x ↦ -Gₙ(x - a)` on `ℝⁿ` is the Dirac mass at `a`:
+`∫ Δφ * (-Gₙ(· - a)) = ∫ φ dδₐ` for every test function `φ`. -/
+theorem integral_laplacian_mul_neg_newtonianKernel_sub (hn : n ≠ 2) (hn0 : n ≠ 0)
+    (a : EuclideanSpace ℝ (Fin n)) (φ : 𝓓(⊤, ℝ)) :
+    ∫ x, Δ (φ : EuclideanSpace ℝ (Fin n) → ℝ) x * -newtonianKernel n (x - a) =
+      ∫ x, φ x ∂Measure.dirac (⟨a, by simp⟩ : (⊤ : Opens (EuclideanSpace ℝ (Fin n)))) := by
+  rw [integral_dirac, Subtype.coe_mk]
+  simp only [mul_neg, integral_neg, neg_eq_iff_eq_neg]
+  exact integral_laplacian_mul_newtonianKernel_sub hn hn0 (φ.contDiff.of_le (by simp))
+    φ.hasCompactSupport a
+
+/-- **The negated Newtonian kernel is weakly subharmonic.** For every `n` and every `a ∈ ℝⁿ`,
+`x ↦ -Gₙ(x - a)` is weakly subharmonic on `ℝⁿ`. For `n = 1` or `n ≥ 3` its Riesz measure is the
+Dirac mass at `a` (`TauCeti.integral_laplacian_mul_neg_newtonianKernel_sub`); in dimensions zero
+and two the kernel vanishes identically. -/
+theorem weaklySubharmonicOn_neg_newtonianKernel_sub (a : EuclideanSpace ℝ (Fin n)) :
+    WeaklySubharmonicOn volume ⊤ fun x ↦ -newtonianKernel n (x - a) := by
+  by_cases h : n = 0 ∨ n = 2
+  · have h0 : newtonianKernel n = 0 := by
+      rcases h with rfl | rfl
+      exacts [newtonianKernel_dim_zero, newtonianKernel_two]
+    simp only [h0, Pi.zero_apply, neg_zero]
+    exact weaklySubharmonicOn_zero
+  push Not at h
+  refine weaklySubharmonicOn_iff.2 ⟨?_, fun φ hφ ↦ ?_⟩
+  · have hi := (((locallyIntegrable_newtonianKernel n).locallyIntegrableOn
+      univ).comp_add_right_of_mapsTo (h := -a) (V := univ) (mapsTo_univ _ _)).neg
+    simp only [Opens.coe_top, sub_eq_add_neg]
+    -- `hi` is stated for the measurable structure of `WithLp`, which `volume` unfolds to.
+    exact hi
+  · rw [integral_laplacian_mul_neg_newtonianKernel_sub h.2 h.1]
+    exact integral_nonneg fun x ↦ hφ x
+
+/-- **The distributional Laplacian of `|x - a|` on the line is `2δₐ`.** For every `C²` function
+`f` with compact support on `ℝ`, `∫ f''(x) |x - a| dx = 2 f(a)`; this is the case `n = 1` of
+`TauCeti.integral_laplacian_mul_newtonianKernel_sub`, where `G₁(x) = -|x| / 2`. -/
+theorem integral_laplacian_mul_norm_sub {f : EuclideanSpace ℝ (Fin 1) → ℝ} (hf : ContDiff ℝ 2 f)
+    (hc : HasCompactSupport f) (a : EuclideanSpace ℝ (Fin 1)) :
+    ∫ x, Δ f x * ‖x - a‖ = 2 * f a := by
+  have h := integral_laplacian_mul_newtonianKernel_sub (by norm_num) (by norm_num) hf hc a
+  simp_rw [newtonianKernel_one, mul_div_assoc', mul_neg, neg_div, integral_neg,
+    integral_div] at h
+  linarith
 
 end TauCeti

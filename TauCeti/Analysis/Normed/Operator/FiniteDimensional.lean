@@ -8,8 +8,10 @@ module
 public import Mathlib.Analysis.Normed.Module.FiniteDimension
 public import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Invertible
 public import Mathlib.Topology.Algebra.Module.FiniteDimension
+import Mathlib.Analysis.Normed.Operator.Banach
 import Mathlib.Analysis.Normed.Operator.BoundedLinearMaps
 import Mathlib.Analysis.Normed.Ring.Units
+import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Invertible
 
 /-!
 # Bounded operators on a finite-dimensional space
@@ -33,6 +35,9 @@ dense range. On a finite-dimensional domain over a locally compact field, such a
   operator-norm topology, and `ContinuousLinearMap.tendsto_comp_of_tendsto_apply`: pointwise
   convergence becomes operator-norm convergence after composing with an operator of
   finite-dimensional range.
+* `ContinuousLinearMap.IsInvertible.det_ne_zero`,
+  `ContinuousLinearMap.isInvertible_iff_det_ne_zero`: an invertible endomorphism of a
+  finite-dimensional space has nonzero determinant, and over a complete field the converse holds.
 * `ContinuousLinearMap.opNorm_eq_norm_apply_of_finrank_eq_one`: on a space of dimension one, the
   operator norm is the norm of the value at a unit vector.
 * `ContinuousLinearMap.opNorm_lt_iff`: a strict norm bound can be checked on
@@ -190,6 +195,14 @@ omit [CompleteSpace 𝕜] in
 theorem IsInvertible.det_ne_zero {A : V →L[𝕜] V} (hA : A.IsInvertible) :
     A.toLinearMap.det ≠ 0 := fun hz ↦
   (LinearMap.det_eq_zero_iff_ker_ne_bot.mp hz) (LinearMap.ker_eq_bot.mpr hA.injective)
+
+/-- In finite dimension over a complete field, a continuous linear endomorphism is invertible
+exactly when its determinant is nonzero. -/
+theorem isInvertible_iff_det_ne_zero {A : V →L[𝕜] V} : A.IsInvertible ↔ A.det ≠ 0 := by
+  refine ⟨IsInvertible.det_ne_zero, fun h ↦ ?_⟩
+  have := FiniteDimensional.completeSpace 𝕜 V
+  exact isInvertible_iff_isUnit.2 <| isUnit_iff_isUnit_toLinearMap.2 <|
+    (LinearMap.isUnit_iff_isUnit_det _).2 (isUnit_iff_ne_zero.2 h)
 
 /-- On continuous linear maps out of a finite-dimensional space, postcomposition with a
 continuous linear map of dense range has dense range: each `T : V →L[𝕜] E` is approximated in

@@ -51,6 +51,8 @@ the Bessel potential to the Laplacian, with the factor `2π` from Mathlib's Four
 * `TemperedDistribution.besselPotential_eq_id_of_subsingleton`: on a zero-dimensional space every
   Bessel potential is the identity.
 * `TemperedDistribution.besselPotential_injective`: every Bessel potential is injective.
+* `TemperedDistribution.lineDerivOp_lineDerivOp_eq_smul_sub_besselPotential_two`: on the line,
+  `∂_m ∂_w = 4π² m w (1 - J²)`.
 * `TemperedDistribution.MemSobolev.sum`: `H^{s,p}` is closed under finite sums.
 * `TemperedDistribution.MemSobolev.smul_of_tower`: `H^{s,p}` is closed under scalar
   multiplication by scalars acting through `ℂ`, such as real numbers.
@@ -234,6 +236,41 @@ theorem besselPotential_fourierMultiplierCLM {g : E → ℂ} (hg : g.HasTemperat
 theorem lineDerivOp_besselPotential (s : ℝ) (m : E) (f : 𝓢'(E, F)) :
     ∂_{m} (besselPotential E F s f) = besselPotential E F s (∂_{m} f) :=
   lineDerivOp_fourierMultiplierCLM (by fun_prop) m f
+
+/-- **Two derivatives on the line are a combination of `1` and `J²`.** On the line the symbol of
+`∂_m ∂_w` is `(2πi)² m w ξ² = -4π² m w ((1 + ξ²) - 1)`, so
+`∂_m ∂_w f = 4π² m w (f - J² f)`. -/
+theorem lineDerivOp_lineDerivOp_eq_smul_sub_besselPotential_two (m w : ℝ) (f : 𝓢'(ℝ, F)) :
+    ∂_{m} (∂_{w} f) = ((4 * π ^ 2 * m * w : ℝ) : ℂ) • (f - besselPotential ℝ F 2 f) := by
+  -- The multiplier with symbol `ξ²` is `J² - 1`.
+  have hsq : fourierMultiplierCLM F (fun x : ℝ ↦ ((‖x‖ ^ 2 : ℝ) : ℂ)) f =
+      besselPotential ℝ F 2 f - f := by
+    have h := besselPotential_two_eq_sub_laplacian f
+    rw [laplacian_eq_fourierMultiplierCLM, smul_smul, mul_neg,
+      inv_mul_cancel₀ (by positivity), neg_one_smul, sub_neg_eq_add] at h
+    rw [h, add_sub_cancel_left]
+  have hsymb : ((fun x : ℝ ↦ ((inner ℝ x w : ℝ) : ℂ)) * fun x : ℝ ↦ ((inner ℝ x m : ℝ) : ℂ)) =
+      ((m * w : ℝ) : ℂ) • fun x : ℝ ↦ ((‖x‖ ^ 2 : ℝ) : ℂ) := by
+    funext x
+    simp only [Pi.mul_apply, Pi.smul_apply, smul_eq_mul, RCLike.inner_apply, conj_trivial,
+      Real.norm_eq_abs, sq_abs]
+    push_cast
+    ring
+  calc ∂_{m} (∂_{w} f)
+      = ((2 * π * Complex.I) * ((2 * π * Complex.I) * ((m * w : ℝ) : ℂ))) •
+          fourierMultiplierCLM F (fun x : ℝ ↦ ((‖x‖ ^ 2 : ℝ) : ℂ)) f := by
+        -- Compose the two derivative multipliers into the multiple of the symbol `ξ²`.
+        rw [lineDeriv_eq_fourierMultiplierCLM w, LineDeriv.lineDerivOp_smul,
+          lineDeriv_eq_fourierMultiplierCLM m,
+          fourierMultiplierCLM_fourierMultiplierCLM_apply (by fun_prop) (by fun_prop), hsymb,
+          fourierMultiplierCLM_smul (by fun_prop), smul_apply]
+        simp only [smul_smul]
+    _ = ((4 * π ^ 2 * m * w : ℝ) : ℂ) • (f - besselPotential ℝ F 2 f) := by
+        -- Substitute `J² - 1` for the symbol `ξ²` and normalize the scalar.
+        rw [hsq, ← neg_sub, smul_neg, ← neg_smul]
+        congr 1
+        push_cast
+        linear_combination (-(4 : ℂ) * π ^ 2 * m * w) * Complex.I_sq
 
 variable [CompleteSpace F]
 
