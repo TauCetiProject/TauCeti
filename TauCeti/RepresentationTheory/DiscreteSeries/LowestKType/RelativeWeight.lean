@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Field.Defs
 public import TauCeti.RepresentationTheory.DiscreteSeries.LowestKType.Basic
 import TauCeti.Algebra.Ring.Int.Units
+import TauCeti.RepresentationTheory.DiscreteSeries.LowestKType.Order
 import Mathlib.Algebra.BigOperators.Ring.Finset
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
 import Mathlib.Data.Fintype.BigOperators
@@ -29,7 +31,10 @@ columns as first space), matched rows and columns have equal relative weights. W
 least `n - n'`, a row whose shifted entry `L` satisfies `n' - n < s L` for a sign `s` has relative
 weight of sign `s` or zero.
 These weight counts are used for the uniqueness of joint harmonics
-(`TauCeti/RepresentationTheory/DiscreteSeries/JointHarmonic/Uniqueness.lean`).
+(`TauCeti/RepresentationTheory/DiscreteSeries/JointHarmonic/Uniqueness.lean`), and they also give
+the existence of joint harmonics
+(`TauCeti.DiscreteSeries.IsMatching.exists_isJointHarmonic_of_gap_bounds`,
+`TauCeti/RepresentationTheory/DiscreteSeries/JointHarmonic/Exists.lean`).
 
 The signs are units of `ℤ`, as in `TauCeti.DiscreteSeries.IsMatching`, while the Fock module
 records them as Booleans. The vacuum weight above is meant for the signs `true ↦ 1`,
@@ -42,8 +47,13 @@ and `ε r = ε' c` (see `TauCeti.lowestKType_def`), which this relabelling prese
 
 ## Main results
 
+* `TauCeti.lowestKType_cast_eq_add_fockRelWeight`: the lowest `K`-type weight for the
+  Boolean signs of the Fock module is the vacuum weight plus the relative weight.
 * `TauCeti.two_mul_fockRelWeight`, `TauCeti.DiscreteSeries.HasGap.two_mul_fockRelWeight`: twice
   the relative weight as the shifted entry plus sums of signs.
+* `TauCeti.fockRelWeight_le_of_sign_eq`,
+  `TauCeti.DiscreteSeries.HasGap.fockRelWeight_le_of_sign_eq`: on rows of one sign, the
+  relative weight is monotone in `l`.
 * `TauCeti.DiscreteSeries.IsMatching.fockRelWeight_eq`: matched rows and columns have equal
   relative weights.
 * `TauCeti.DiscreteSeries.IsMatching.units_mul_fockRelWeight_nonneg`: when the gap is at least
@@ -84,6 +94,32 @@ theorem fockRelWeight_def (ε : I → ℤˣ) (ε' : I' → ℤˣ) (γ : ℤ) (l 
     fockRelWeight ε ε' γ l r = lowestKType ε l r - γ + #{c | ε r ≠ ε' c} :=
   (rfl)
 
+/-- **The lowest `K`-type weight is the vacuum weight plus the relative weight.** For
+the Boolean signs `decide (s a = 1)`, `decide (t c = 1)` recorded by the Fock module,
+the weight of the lowest `K`-type at the row `a`, shifted by `-γ + card I' / 2`, is the
+vacuum weight `(#{c | decide (s a = 1) = decide (t c = 1)} - #{c | decide (s a = 1) ≠
+decide (t c = 1)}) / 2` plus the relative weight `fockRelWeight s t γ l a`. -/
+theorem lowestKType_cast_eq_add_fockRelWeight {K : Type*} [Field K] [NeZero (2 : K)]
+    (s : I → ℤˣ) (t : I' → ℤˣ) (γ : ℤ) (l : I → ℤ) (a : I) :
+    (lowestKType (fun a ↦ decide (s a = 1)) l a : K) - γ + card I' / 2 =
+      ((#{c | decide (s a = 1) = decide (t c = 1)} : K) -
+        #{c | decide (s a = 1) ≠ decide (t c = 1)}) / 2 +
+        (fockRelWeight s t γ l a : K) := by
+  have hcard : (#{c | s a = t c} : K) + (#{c | s a ≠ t c} : K) = (card I' : K) := by
+    have h := Finset.card_filter_add_card_filter_not (s := (Finset.univ : Finset I'))
+      (p := fun c ↦ s a = t c)
+    rw [Finset.card_univ] at h
+    have h2 : ((#{c | s a = t c} + #{c | s a ≠ t c} : ℕ) : K) = (card I' : K) :=
+      congrArg (Nat.cast (R := K)) h
+    push_cast at h2
+    exact h2
+  simp only [lowestKType_def, fockRelWeight_def, ne_eq, decide_eq_decide,
+    Int.units_eq_one_iff_eq_one_iff_eq] at hcard ⊢
+  push_cast
+  rw [← hcard]
+  field_simp
+  ring
+
 variable {gap : ℕ} {ε : I → ℤˣ} {ε' : I' → ℤˣ} {γ γ' : ℤ} {l : I → ℤ} {m : I' → ℤ}
 
 /-- **Twice the relative weight** is the shifted entry `l r - 2γ + n'` plus
@@ -115,6 +151,31 @@ theorem DiscreteSeries.HasGap.two_mul_fockRelWeight (hg : HasGap gap ε l) (r : 
     2 * fockRelWeight ε ε' γ l r = shiftedEntry γ (card I') l r +
       ∑ j, (ε r : ℤ) * ε j * (l j - l r).sign - ∑ c, (ε r : ℤ) * ε' c :=
   TauCeti.two_mul_fockRelWeight hg.injective r (hg.parity r)
+
+/-- **The relative weight is monotone in `l` on rows of one sign.** If the rows `a` and
+`b` carry the same sign and `l b < l a`, then the relative weight at `b` is at most the
+relative weight at `a`: the lowest `K`-type is dominant. Only the injectivity of `l` and
+the parity of the differences `l x - l y` are needed, as for
+`TauCeti.isKDominant_lowestKType`. -/
+theorem fockRelWeight_le_of_sign_eq (hl : Function.Injective l)
+    (hpar : ∀ x y, Even (l x - l y)) {a b : I} (hab : ε a = ε b) (hlt : l b < l a) :
+    fockRelWeight ε ε' γ l b ≤ fockRelWeight ε ε' γ l a := by
+  have h := isKDominant_iff.1 (isKDominant_lowestKType ε hl hpar) a b hab
+    (by simpa using hlt)
+  have hcard : #{c : I' | ε b ≠ ε' c} = #{c : I' | ε a ≠ ε' c} := by rw [hab]
+  simp only [fockRelWeight_def]
+  omega
+
+/-- **The relative weight is monotone in `l` on rows of one sign**, for a `HasGap`
+parameter, as in `TauCeti.fockRelWeight_le_of_sign_eq`. -/
+theorem DiscreteSeries.HasGap.fockRelWeight_le_of_sign_eq (hg : HasGap gap ε l)
+    {a b : I} (hab : ε a = ε b) (hlt : l b < l a) :
+    fockRelWeight ε ε' γ l b ≤ fockRelWeight ε ε' γ l a := by
+  refine TauCeti.fockRelWeight_le_of_sign_eq hg.injective ?_ hab hlt
+  intro x y
+  obtain ⟨k, hk⟩ := hg.parity x
+  obtain ⟨k', hk'⟩ := hg.parity y
+  exact ⟨k - k', by omega⟩
 
 namespace DiscreteSeries.IsMatching
 

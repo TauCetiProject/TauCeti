@@ -51,6 +51,10 @@ counts; they are the summand bounds behind the weight counts of matchings in `Di
   matches the sign of `y`.
 * `Int.units_coe_mul_eq_ite`: the product of two signs, read in `ℤ`, is `1` when they agree and
   `-1` otherwise.
+* `Int.sign_eq_of_units_mul_pos`: a nonzero integer whose product with a sign is positive has
+  that sign.
+* `Int.natAbs_le_of_sign_mul_le`: an integer grows in absolute value together with its
+  value signed by its own sign.
 * `Int.units_mul_sign_add_eq_of_pos`, `Int.units_mul_sign_add_eq_zero_of_abs_lt`: identities
   between products of signs and the sign of a difference `b - a` of integers.
 * `Int.units_mul_le_units_mul_sign_add_ite`, `Int.one_le_units_mul_sign_add_ite`: inequalities
@@ -238,6 +242,29 @@ theorem one_le_units_mul_sign_add_ite (s e₁ e₂ : ℤˣ) {k a b : ℤ} (ha : 
     obtain rfl | rfl := units_eq_one_or s <;> obtain rfl | rfl := units_eq_one_or e₁ <;>
     obtain rfl | rfl := units_eq_one_or e₂ <;>
     simp [Units.ext_iff] at ha hgap ⊢ <;> split_ifs <;> omega
+
+/-- An integer `w ≠ 0` with `0 < u * w` for a unit `u = ±1` has sign `u`. -/
+theorem sign_eq_of_units_mul_pos {u : ℤˣ} {w : ℤ}
+    (h : 0 < (u : ℤ) * w) : w.sign = (u : ℤ) := by
+  rcases Int.units_eq_one_or u with h1 | h1
+  · have hu : (u : ℤ) = 1 := by simp [h1]
+    rw [hu] at h ⊢
+    exact Int.sign_eq_one_of_pos (by simpa using h)
+  · have hu : (u : ℤ) = -1 := by simp [h1]
+    rw [hu] at h ⊢
+    exact Int.sign_eq_neg_one_of_neg (by simpa using h)
+
+/-- If `w` has sign `u` and `u * w ≤ u * w'`, then `w.natAbs ≤ w'.natAbs`. -/
+theorem natAbs_le_of_sign_mul_le {u w w' : ℤ} (hw : w.sign = u)
+    (h : u * w ≤ u * w') : w.natAbs ≤ w'.natAbs := by
+  rw [← hw] at h
+  rcases lt_trichotomy w 0 with hw0 | hw0 | hw0
+  · rw [Int.sign_eq_neg_one_of_neg hw0] at h
+    omega
+  · rw [hw0, Int.sign_zero] at h
+    omega
+  · rw [Int.sign_eq_one_of_pos hw0] at h
+    omega
 
 end Int
 
