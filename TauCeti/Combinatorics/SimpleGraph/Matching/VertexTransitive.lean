@@ -28,8 +28,8 @@ instead some maximum matching misses a vertex, the graph is factor-critical: for
 maximum matching misses exactly `u`, and trading the edge at `v` for `uv`
 (`SimpleGraph.Subgraph.IsMaximumMatching.exists_exchange`) gives a maximum matching through `uv`.
 
-Equivalently, the set `D(G)` of vertices missed by some maximum matching is empty or the whole vertex
-set of a vertex-transitive graph. If it is the whole vertex set of a finite connected graph, the
+Equivalently, the set `D(G)` of vertices missed by some maximum matching is empty or the whole
+vertex set of a vertex-transitive graph. If it is the whole vertex set of a finite connected graph, the
 graph is factor-critical and so has odd order. Hence a finite connected vertex-transitive graph of
 even order has a perfect matching.
 
