@@ -70,30 +70,6 @@ theorem isComputedRotation_iff {u : ℝ} {p q : ι} {c s : ℝ} {x y : ι → �
           HasRelativeError u (α + β) (y q)) ∧
         ∀ i, i ≠ p → i ≠ q → y i = x i := Iff.rfl
 
-/-- One rotated entry: the rounded sum `r` of rounded products `a' w` and `b' z`, with `a'`, `b'`
-within `η |a|`, `η |b|` of `a`, `b`, is within `((1 + η)(1 + γ₂) - 1) (|a| |w| + |b| |z|)` of
-`a w + b z`. -/
-private theorem abs_sub_add_le {u η a a' b b' w z α β r : ℝ} (h2 : 2 * u < 1)
-    (ha : |a' - a| ≤ η * |a|) (hb : |b' - b| ≤ η * |b|) (hα : HasRelativeError u (a' * w) α)
-    (hβ : HasRelativeError u (b' * z) β) (hr : HasRelativeError u (α + β) r) :
-    |r - (a * w + b * z)| ≤ ((1 + η) * (1 + roundingGamma u 2) - 1) * (|a| * |w| + |b| * |z|) := by
-  obtain ⟨δ₁, hδ₁, rfl⟩ := hα
-  obtain ⟨δ₂, hδ₂, rfl⟩ := hβ
-  obtain ⟨δ₃, hδ₃, rfl⟩ := hr
-  have hu1 : u ≤ roundingGamma u 1 := le_roundingGamma_one (by linarith [abs_nonneg δ₁])
-  have hγ {δ : ℝ} (hδ : |δ| ≤ u) : |(1 + δ) * (1 + δ₃) - 1| ≤ roundingGamma u 2 :=
-    abs_one_add_mul_one_add_sub_one_le (k := 1) (j := 1) (by norm_num; linarith)
-      (hδ.trans hu1) (hδ₃.trans hu1)
-  have h₁ := abs_mul_one_add_sub_le_of_abs_sub_le ha le_rfl (hγ hδ₁)
-  have h₂ := abs_mul_one_add_sub_le_of_abs_sub_le hb le_rfl (hγ hδ₂)
-  rw [show (a' * w * (1 + δ₁) + b' * z * (1 + δ₂)) * (1 + δ₃) - (a * w + b * z) =
-      (a' * (1 + ((1 + δ₁) * (1 + δ₃) - 1)) - a) * w +
-        (b' * (1 + ((1 + δ₂) * (1 + δ₃) - 1)) - b) * z by ring]
-  refine (abs_add_le _ _).trans ?_
-  rw [abs_mul, abs_mul]
-  exact (add_le_add (mul_le_mul_of_nonneg_right h₁ (abs_nonneg w))
-    (mul_le_mul_of_nonneg_right h₂ (abs_nonneg z))).trans_eq (by ring)
-
 /-- **A rotation applied with computed `c` and `s`.** Let `c² + s² = 1` and let `c'`, `s'` satisfy
 `|c' - c| ≤ η |c|` and `|s' - s| ≤ η |s|`. If `y` is a computed rotation of `x` in the plane
 `(p, q)` with `c'`, `s'` and `2 u < 1`, then `‖y - G x‖₂ ≤ √2 ((1 + η)(1 + γ₂) - 1) ‖x‖₂` for the
@@ -120,11 +96,11 @@ theorem IsComputedRotation.norm_sub_givens_mulVec_le [Fintype ι] [DecidableEq �
   -- The two changed entries, each against `c² + s² = 1` by Cauchy–Schwarz in the plane.
   have hep : |y p - (givens p q c s *ᵥ x) p| ≤ κ * (|c| * |x p| + |s| * |x q|) := by
     rw [givens_mulVec_apply_left _ _ _ hpq]
-    exact abs_sub_add_le h2 hc hs hα hβ hp
+    exact abs_sub_mul_add_mul_le_of_hasRelativeError h2 hc hs hα hβ hp
   have heq : |y q - (givens p q c s *ᵥ x) q| ≤ κ * (|s| * |x p| + |c| * |x q|) := by
     rw [givens_mulVec_apply_right _ _ _ hpq, ← neg_mul]
     have hs' : |-s' - -s| ≤ η * |-s| := by rwa [neg_sub_neg, abs_neg, abs_sub_comm]
-    simpa using abs_sub_add_le h2 hs' hc (by rwa [neg_mul]) hβ' hq
+    simpa using abs_sub_mul_add_mul_le_of_hasRelativeError h2 hs' hc (by rwa [neg_mul]) hβ' hq
   have hcs' (a b : ℝ) (hab : a ^ 2 + b ^ 2 = 1) :
       (|a| * |x p| + |b| * |x q|) ^ 2 ≤ x p ^ 2 + x q ^ 2 := by
     nlinarith [sq_nonneg (|a| * |x q| - |b| * |x p|), sq_abs a, sq_abs b, sq_abs (x p),
