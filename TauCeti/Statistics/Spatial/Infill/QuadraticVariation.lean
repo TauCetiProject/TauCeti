@@ -35,13 +35,16 @@ slopes are microergodic.
   measure, `E U_n = n (K(0) - K(1 / n))`.
 * `TauCeti.variance_halfQuadraticVariation`: for a stationary Gaussian process,
   `Var U_n = 2 n (K(0) - K(1/n))² + ∑_{j=1}^{n-1} (n - j) (2 K(j/n) - K((j+1)/n) - K((j-1)/n))²`.
-* `TauCeti.exists_sq_bounds_of_isLittleO_of_contDiffOn`: if `K(t) = C - D |t| + o(|t|)` and `K`
-  has a bounded second derivative on `(0, 1]`, then `K 0 = C`, `K(t) = C - D t + O(t²)` on
-  `[0, 1]`, and the second differences of `K` on `[0, 1]` with step `h` are `O(h²)`.
-* `TauCeti.isBigO_integral_halfQuadraticVariation_sub`: under these hypotheses on the stationary
-  covariance, `E U_n = D + O(1 / n)`.
+* `TauCeti.isBigO_integral_halfQuadraticVariation_sub`: if the stationary covariance satisfies
+  `K(t) = C - D |t| + o(|t|)` and has a bounded second derivative on `(0, 1]`, then
+  `E U_n = D + O(1 / n)`.
 * `TauCeti.halfQuadraticVariation_rates`: for a stationary Gaussian process under the same
   hypotheses, `E U_n = D + O(1 / n)` and `Var U_n = 2 D² / n + O(1 / n²)`.
+
+The rates rely on `TauCeti.exists_sq_bounds_of_isLittleO_of_contDiffOn` from
+`TauCeti.Analysis.Calculus.Deriv.QuadraticRemainder`: under these hypotheses `K 0 = C`,
+`K(t) = C - D t + O(t²)` on `[0, 1]`, and the second differences of `K` on `[0, 1]` with step `h`
+are `O(h²)`.
 
 ## References
 
@@ -74,9 +77,8 @@ theorem halfQuadraticVariation_zero : halfQuadraticVariation Z 0 = 0 := by
   ext ω
   simp [halfQuadraticVariation_def]
 
-/-- `U_n` is integrable when the increments of `Z` are square integrable, for instance for an
-intrinsically stationary process (which includes second-order stationary processes over a finite
-measure). -/
+/-- `U_n` is integrable for an intrinsically stationary process (which includes second-order
+stationary processes over a finite measure). -/
 theorem integrable_halfQuadraticVariation (hZ : IsIntrinsicallyStationary Z P) (n : ℕ) :
     Integrable (halfQuadraticVariation Z n) P := by
   exact ((integrable_finsetSum _ fun j _ ↦ (hZ.memLp_sub' _ _).integrable_sq).const_mul _).congr
