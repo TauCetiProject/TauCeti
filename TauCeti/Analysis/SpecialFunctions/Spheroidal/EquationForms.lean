@@ -44,9 +44,11 @@ The equations are written out explicitly with Mathlib's `deriv`; no predicate is
 * *NIST Digital Library of Mathematical Functions*, equations 30.2.1–30.2.4 and §30.2(iii).
 * G. Kristensson, *Second Order Differential Equations*, Springer, 2010, §8.6.3, p. 161.
 
-The computation follows lean-DLMF, `DLMF/Spheroidal/Basic/Equation.lean`
+The computation is adapted from the prior formalization lean-DLMF of B. Braams
+(<https://github.com/bjbraams/lean-DLMF>), file `DLMF/Spheroidal/Basic/Equation.lean`
 (`isSpheroidalLiouvilleSolution_of_isSpheroidalSolutionOn`,
-`isSpheroidalZetaSolution_of_isSpheroidalSolutionOn`, `spheroidalLiouville_coeff_mathieu`).
+`isSpheroidalZetaSolution_of_isSpheroidalSolutionOn`, `spheroidalLiouville_coeff_mathieu`),
+restated here as pointwise identities without the source's solution predicates.
 -/
 
 public section
