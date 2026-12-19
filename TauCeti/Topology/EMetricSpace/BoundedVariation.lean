@@ -203,7 +203,6 @@ theorem eVariationOn_Icc_unitInterval_eq_of_lipschitzOnWith {X : Type*} [PseudoE
     (htotal : eVariationOn f univ = C) :
     ∀ s t : I, s ≤ t → eVariationOn f (Icc s t) = C * ENNReal.ofReal ((t : ℝ) - (s : ℝ)) := by
   intro s t hst
-  have hC : 0 ≤ (C : ℝ) := C.coe_nonneg
   have hsum : eVariationOn f (Icc (0 : I) s) + eVariationOn f (Icc s t) +
       eVariationOn f (Icc t 1) = (C : ℝ≥0∞) := by
     rw [eVariationOn_unitInterval_Icc_add_Icc_add_Icc hst, htotal]
@@ -213,18 +212,14 @@ theorem eVariationOn_Icc_unitInterval_eq_of_lipschitzOnWith {X : Type*} [PseudoE
     (a := s) (b := t)
   have hle2 := LipschitzOnWith.eVariationOn_Icc_unitInterval_le (hf.mono (subset_univ _))
     (a := t) (b := (1 : I))
-  have h0s : 0 ≤ (s : ℝ) - 0 := by simpa using unitInterval.nonneg s
-  have hst' : 0 ≤ (t : ℝ) - (s : ℝ) := sub_nonneg.mpr (by exact_mod_cast hst)
-  have h1t : 0 ≤ (1 : ℝ) - (t : ℝ) := by linarith [unitInterval.le_one t]
+  have hsplit : ENNReal.ofReal ((s : ℝ) - 0) + ENNReal.ofReal ((t : ℝ) - (s : ℝ)) +
+      ENNReal.ofReal ((1 : ℝ) - (t : ℝ)) = 1 := by
+    simpa only [eVariationOn_id_Icc_unitInterval, eVariationOn_id_unitInterval] using
+      eVariationOn_unitInterval_Icc_add_Icc_add_Icc (f := id) hst
   have hring : (C : ℝ≥0∞) * ENNReal.ofReal ((s : ℝ) - 0) +
       (C : ℝ≥0∞) * ENNReal.ofReal ((t : ℝ) - (s : ℝ)) +
       (C : ℝ≥0∞) * ENNReal.ofReal ((1 : ℝ) - (t : ℝ)) = (C : ℝ≥0∞) := by
-    rw [← mul_add, ← mul_add, ← ENNReal.ofReal_add h0s hst',
-      ← ENNReal.ofReal_add (add_nonneg h0s hst') h1t, ENNReal.coe_nnreal_eq,
-      ← ENNReal.ofReal_mul hC]
-    have h1 : (C : ℝ) * (((s : ℝ) - 0) + ((t : ℝ) - (s : ℝ)) + ((1 : ℝ) - (t : ℝ))) =
-        (C : ℝ) := by ring
-    rw [h1]
+    rw [← mul_add, ← mul_add, hsplit, mul_one]
   have hsum' : eVariationOn f (Icc (0 : I) s) + eVariationOn f (Icc s t) +
       eVariationOn f (Icc t 1) =
       (C : ℝ≥0∞) * ENNReal.ofReal ((s : ℝ) - 0) +

@@ -78,27 +78,23 @@ private noncomputable def loopLengths (γ₀ : C(Circle, M)) : Set ℝ≥0∞ :=
 sequence of closed paths in the same class that are `l n`-Lipschitz and joined to the originals in
 the free loop space. -/
 private lemma exists_lipschitzOnWith_mkLoop_mem_pathComponent_sequence
-    {γ₀ : C(Circle, M)} {l : ℕ → ℝ≥0}
+    {γ₀ : C(Circle, M)} {v : ℕ → ℝ≥0∞}
     (p : ℕ → C(I, M)) (hp : ∀ n, p n 0 = p n 1)
-    (hplen : ∀ n, eVariationOn (p n) univ = (l n : ℝ≥0∞))
+    (hv_ne_top : ∀ n, v n ≠ ⊤)
+    (hplen : ∀ n, eVariationOn (p n) univ = v n)
     (hpmem : ∀ n, mkLoop (p n) (hp n) ∈ pathComponent γ₀) :
     ∃ (q : ℕ → C(I, M)) (hq_closed : ∀ n, q n 0 = q n 1),
-      (∀ n, LipschitzOnWith (l n) (q n) univ) ∧
+      (∀ n, LipschitzOnWith (v n).toNNReal (q n) univ) ∧
       (∀ n, mkLoop (q n) (hq_closed n) ∈ pathComponent γ₀) := by
-  have hpfin : ∀ n, eVariationOn (p n) univ < ⊤ := by
-    intro n
-    rw [hplen n]
-    exact ENNReal.coe_lt_top
   have hq_exists : ∀ n : ℕ, ∃ q : C(I, M), ∃ hq : q 0 = q 1,
-      LipschitzOnWith (l n) q univ ∧
+      LipschitzOnWith (v n).toNNReal q univ ∧
       Joined (mkLoop q hq) (mkLoop (p n) (hp n)) := by
     intro n
     obtain ⟨q, hq, -, hlip, hj⟩ :=
-      exists_lipschitzOnWith_joined_mkLoop_of_eVariationOn_lt_top (p := p n) (hp n) (hpfin n)
+      exists_lipschitzOnWith_joined_mkLoop_of_eVariationOn_lt_top (p := p n) (hp n)
+        (by rw [hplen n]; exact lt_top_iff_ne_top.mpr (hv_ne_top n))
     refine ⟨q, hq, ?_, hj⟩
-    have hto : (eVariationOn (p n) univ).toNNReal = l n := by
-      rw [hplen n, ENNReal.toNNReal_coe]
-    simpa [hto] using hlip
+    simpa only [hplen n] using hlip
   choose q hq_closed hq_lip hq_joined using hq_exists
   have hq_mem : ∀ n, mkLoop (q n) (hq_closed n) ∈ pathComponent γ₀ := by
     intro n
@@ -250,11 +246,8 @@ private lemma exists_lipschitz_sequence
     · rw [mkLoop_self_comp_unitToCircle]
       exact hδmem
   choose p hp hplen hpmem using hrep
-  have hlen_nn : ∀ n, eVariationOn (p n) univ = ((v n).toNNReal : ℝ≥0∞) := by
-    intro n
-    rw [hplen n, ENNReal.coe_toNNReal (hv_ne_top n)]
   obtain ⟨q, hq_closed, hq_lip, hq_mem⟩ :=
-    exists_lipschitzOnWith_mkLoop_mem_pathComponent_sequence p hp hlen_nn hpmem
+    exists_lipschitzOnWith_mkLoop_mem_pathComponent_sequence p hp hv_ne_top hplen hpmem
   refine ⟨L, fun n => (v n).toNNReal, q, hq_closed, hl_tendsto, hq_lip, hq_mem, ?_⟩
   intro δ hδmem
   have hmem : freeLoopLength δ ∈ loopLengths γ₀ := ⟨δ, hδmem, rfl⟩

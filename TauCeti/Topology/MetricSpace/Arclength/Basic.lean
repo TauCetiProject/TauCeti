@@ -501,7 +501,8 @@ private lemma boundedVariationOn_Icc_unitInterval {M : Type*} [PseudoEMetricSpac
 /-- The cumulative variation of a finite-length unit-interval path is continuous. -/
 theorem continuous_variationOnFromTo_unitInterval {M : Type*} [PseudoEMetricSpace M]
     {p : C(I, M)} (hfin : eVariationOn p univ < ⊤) : Continuous (variationOnFromTo p univ 0) := by
-  have hbv : BoundedVariationOn p univ := ne_of_lt hfin
+  have hbv : BoundedVariationOn p univ := by
+    simpa only [unitInterval.univ_eq_Icc] using boundedVariationOn_Icc_unitInterval hfin
   have hcont : ContinuousOn (variationOnFromTo p univ 0) (Icc (0 : I) 1) :=
     hbv.locallyBoundedVariationOn.continuousOn_variationOnFromTo_Icc (mem_univ 0) (subset_univ _)
       p.continuous.continuousOn
@@ -517,9 +518,7 @@ theorem exists_lipschitzOnWith_one_comp_variationOnFromTo_eq_unitInterval {M : T
       LipschitzOnWith 1 g (Icc 0 (eVariationOn p univ).toReal) ∧
       g 0 = p 0 ∧ g (eVariationOn p univ).toReal = p 1 ∧
       ∀ t : I, g (variationOnFromTo p univ 0 t) = p t := by
-  have hbv : BoundedVariationOn p (Icc (0 : I) 1) := by
-    rw [← unitInterval.univ_eq_Icc]
-    exact ne_of_lt hfin
+  have hbv : BoundedVariationOn p (Icc (0 : I) 1) := boundedVariationOn_Icc_unitInterval hfin
   obtain ⟨g, hgLip, hgEq, -⟩ :=
     BoundedVariationOn.exists_arclength_factorization hbv p.continuous.continuousOn (by simp)
   have hE : (eVariationOn p (Icc (0 : I) 1)).toReal = (eVariationOn p univ).toReal := by
