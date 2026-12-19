@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Module.Submodule.Ker
-public import TauCeti.RepresentationTheory.Coinduced.Semilinear
+public import TauCeti.RepresentationTheory.Coinduced.Semilinear.Basic
 
 /-!
 # Frobenius reciprocity for semilinear representations
