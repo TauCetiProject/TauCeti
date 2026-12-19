@@ -148,23 +148,41 @@ theorem harmonicOnNhd_rescaledBallGreenCorrector {c : EuclideanSpace ℝ (Fin n)
   funext y
   simp [rescaledBallGreenCorrector_def]
 
-/-- The corrector of the Green kernel of `B(c, R)` is jointly smooth wherever the normalized
-coordinates satisfy `‖σ(x)‖ ‖σ(y)‖ ≠ 1`, `σ = R⁻¹ • (· - c)`; this holds when one point lies in
-the open ball and the other in the closed one. -/
+/-- For `x` in the closed ball `closedBall c R` and `y` in the open ball `B(c, R)`,
+`‖x - c‖ ‖y - c‖ < R ^ 2`: the condition under which the corrector of the Green kernel of
+`B(c, R)` is smooth and continuous. -/
+theorem norm_sub_mul_norm_sub_lt_sq {c x y : EuclideanSpace ℝ (Fin n)} {R : ℝ}
+    (hx : x ∈ closedBall c R) (hy : y ∈ ball c R) : ‖x - c‖ * ‖y - c‖ < R ^ 2 := by
+  rw [mem_closedBall, dist_eq_norm] at hx
+  rw [mem_ball, dist_eq_norm] at hy
+  rw [sq]
+  exact mul_lt_mul' hx hy (norm_nonneg _) ((norm_nonneg _).trans_lt hy)
+
+/-- The corrector of the Green kernel of `B(c, R)` is jointly smooth wherever
+`‖x - c‖ ‖y - c‖ ≠ R ^ 2`; this holds when one point lies in the open ball and the other in the
+closed one (`TauCeti.norm_sub_mul_norm_sub_lt_sq`). -/
 theorem contDiffOn_rescaledBallGreenCorrector (c : EuclideanSpace ℝ (Fin n)) (R : ℝ)
     {k : WithTop ℕ∞} :
     ContDiffOn ℝ k (fun p : EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n) =>
       rescaledBallGreenCorrector n c R p.1 p.2)
-      {p | ‖R⁻¹ • (p.1 - c)‖ * ‖R⁻¹ • (p.2 - c)‖ ≠ 1} := by
+      {p | ‖p.1 - c‖ * ‖p.2 - c‖ ≠ R ^ 2} := by
   simp_rw [rescaledBallGreenCorrector_def]
+  rcases eq_or_ne R 0 with rfl | hR
+  · -- For `R = 0` the corrector is constant.
+    simpa using contDiffOn_const
   refine contDiffOn_const.mul (contDiffOn_ballGreenCorrector.comp
     (by fun_prop : ContDiff ℝ k (fun p : EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n) =>
-      (R⁻¹ • (p.1 - c), R⁻¹ • (p.2 - c)))).contDiffOn fun _ hp => hp)
+      (R⁻¹ • (p.1 - c), R⁻¹ • (p.2 - c)))).contDiffOn fun p hp => ?_)
+  simp only [Set.mem_ofPred_eq, norm_smul, norm_inv, Real.norm_eq_abs] at hp ⊢
+  have hR2 : |R| * |R| ≠ 0 := mul_ne_zero (abs_ne_zero.2 hR) (abs_ne_zero.2 hR)
+  rw [show |R|⁻¹ * ‖p.1 - c‖ * (|R|⁻¹ * ‖p.2 - c‖) = ‖p.1 - c‖ * ‖p.2 - c‖ / (|R| * |R|) by
+    field_simp, Ne, div_eq_one_iff_eq hR2, abs_mul_abs_self, ← sq]
+  exact hp
 
-/-- The corrector of the Green kernel of `B(c, R)` is jointly continuous wherever the normalized
-coordinates satisfy `‖σ(x)‖ ‖σ(y)‖ ≠ 1`. -/
+/-- The corrector of the Green kernel of `B(c, R)` is jointly continuous wherever
+`‖x - c‖ ‖y - c‖ ≠ R ^ 2`. -/
 theorem continuousAt_rescaledBallGreenCorrector {c : EuclideanSpace ℝ (Fin n)} {R : ℝ}
-    {x y : EuclideanSpace ℝ (Fin n)} (h : ‖R⁻¹ • (x - c)‖ * ‖R⁻¹ • (y - c)‖ ≠ 1) :
+    {x y : EuclideanSpace ℝ (Fin n)} (h : ‖x - c‖ * ‖y - c‖ ≠ R ^ 2) :
     ContinuousAt (fun p : EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n) =>
       rescaledBallGreenCorrector n c R p.1 p.2) (x, y) :=
   ((contDiffOn_rescaledBallGreenCorrector c R (k := 0)).continuousOn.continuousAt

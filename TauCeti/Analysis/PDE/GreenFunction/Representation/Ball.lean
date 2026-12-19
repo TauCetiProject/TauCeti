@@ -137,7 +137,7 @@ theorem continuousOn_integral_ballGreenCorrector_mul (hf : Continuous f)
     (hsupp : tsupport f ⊆ ball 0 1) :
     ContinuousOn (fun x => ∫ y, ballGreenCorrector n x y * f y) (closedBall 0 1) := by
   simpa only [rescaledBallGreenCorrector_zero_one] using
-    continuousOn_integral_rescaledBallGreenCorrector_mul (c := 0) one_pos hf hsupp
+    continuousOn_integral_rescaledBallGreenCorrector_mul (c := 0) hf hsupp
 
 /-- **The harmonic correction is harmonic.** For `f` continuous with `tsupport f` inside the unit
 ball, `x ↦ ∫ φ(x, y) f(y) dy` is harmonic in the open unit ball. -/
@@ -165,7 +165,7 @@ theorem integral_ballGreenKernel_mul_eq_sub (hf : Continuous f) (hsupp : tsuppor
     ∫ y, ballGreenKernel n x y * f y =
       (newtonianKernel n ⋆ f) x - ∫ y, ballGreenCorrector n x y * f y := by
   simpa only [rescaledBallGreenKernel_zero_one, rescaledBallGreenCorrector_zero_one] using
-    integral_rescaledBallGreenKernel_mul_eq_sub (c := 0) one_pos hf hsupp (by rwa [sub_zero])
+    integral_rescaledBallGreenKernel_mul_eq_sub (c := 0) hf hsupp (by rwa [sub_zero])
 
 /-- **The Green potential is smooth in the ball.** For `f` of class `C^k` with `tsupport f` inside
 the unit ball, `x ↦ ∫ G(x, y) f(y) dy` is of class `C^k` in the ball: it is the Newtonian
@@ -183,7 +183,7 @@ theorem continuousOn_integral_ballGreenKernel_mul (hf : Continuous f)
     (hsupp : tsupport f ⊆ ball 0 1) :
     ContinuousOn (fun x => ∫ y, ballGreenKernel n x y * f y) (closedBall 0 1) := by
   simpa only [rescaledBallGreenKernel_zero_one] using
-    continuousOn_integral_rescaledBallGreenKernel_mul (c := 0) one_pos hf hsupp
+    continuousOn_integral_rescaledBallGreenKernel_mul (c := 0) hf hsupp
 
 /-- **The Green potential vanishes on the boundary.** For every `f`, the Green potential
 `x ↦ ∫ G(x, y) f(y) dy` is zero on the unit sphere, since `G(x, ·) = 0` there. -/
