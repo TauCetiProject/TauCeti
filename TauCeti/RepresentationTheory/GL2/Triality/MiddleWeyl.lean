@@ -11,8 +11,7 @@ public import TauCeti.NumberTheory.LocalField.AddChar.PartialFourier
 public import TauCeti.NumberTheory.LocalField.NormalizedValuation
 public import TauCeti.NumberTheory.LocalField.Topology
 public import TauCeti.RepresentationTheory.GL2.Triality.Kernel
-import TauCeti.LinearAlgebra.Matrix.Kronecker.MulLeftMulRight
-import TauCeti.NumberTheory.LocalField.Haar.Module
+import TauCeti.NumberTheory.LocalField.Haar.Matrix
 import TauCeti.NumberTheory.LocalField.Units.Decomposition
 import TauCeti.Topology.Algebra.Group.Shear
 
@@ -237,25 +236,11 @@ theorem middleWeyl_outerRep_apply [μ.IsAddHaarMeasure] (g : GL (Fin 2) K × GL 
       (Ψ : LocallyConstant _ ℂ)
         (((g.1⁻¹ : GL (Fin 2) K) : Matrix (Fin 2) (Fin 2) K) * n *
           ((g.2⁻¹ : GL (Fin 2) K) : Matrix (Fin 2) (Fin 2) K)ᵀ, y * d) with hf
-  -- The change of variables `n = g₁ n' g₃ᵀ`, of determinant `det (g₁ g₃) ^ 2`.
-  set T : Matrix (Fin 2) (Fin 2) K ≃ₗ[K] Matrix (Fin 2) (Fin 2) K :=
-    ((GeneralLinearGroup.transposeMulEquiv (Fin 2) g.2).unop.mulRightLinearEquiv K).trans
-      (g.1.mulLeftLinearEquiv K _) with hT
-  have hTapply (n : Matrix (Fin 2) (Fin 2) K) :
-      T n = (g.1 : Matrix (Fin 2) (Fin 2) K) * n * (g.2 : Matrix (Fin 2) (Fin 2) K)ᵀ := by
-    simp [hT, Matrix.mul_assoc]
-  have hdetT : LinearMap.det (T : Matrix (Fin 2) (Fin 2) K →ₗ[K] _) = (d : K) ^ 2 := by
-    have hR : ((GeneralLinearGroup.transposeMulEquiv (Fin 2) g.2).unop.mulRightLinearEquiv K :
-        Matrix (Fin 2) (Fin 2) K →ₗ[K] _) =
-        LinearMap.mulRight K (g.2 : Matrix (Fin 2) (Fin 2) K)ᵀ :=
-      LinearMap.ext fun n ↦ by simp
-    rw [hT, LinearEquiv.coe_trans, Units.toLinearMap_mulLeftLinearEquiv, hR,
-      det_mulLeft_comp_mulRight, det_transpose, Fintype.card_fin, ← mul_pow]
-    simp [hd]
-  have hcov := Measure.integral_comp_linearEquiv_addHaar_of_isNonarchimedeanLocalField μ T f
-  -- In the new variable the pairing becomes `det (g₁ g₃) B(g₁⁻¹ m g₃⁻ᵀ, n')`.
-  have hfT : (fun n ↦ f (T n)) = fun n ↦
-      ψ (-(((y * d : Kˣ) : K) * Matrix.detFinTwoBilin K A n)) •
+  -- After the change of variables `n = g₁ n' g₃ᵀ`, the pairing becomes
+  -- `det (g₁ g₃) B(g₁⁻¹ m g₃⁻ᵀ, n')`.
+  have hfT : (fun n ↦ f ((g.1 : Matrix (Fin 2) (Fin 2) K) * n *
+      ((GeneralLinearGroup.transposeMulEquiv (Fin 2) g.2).unop : Matrix (Fin 2) (Fin 2) K))) =
+      fun n ↦ ψ (-(((y * d : Kˣ) : K) * Matrix.detFinTwoBilin K A n)) •
         (Ψ : LocallyConstant _ ℂ) (n, y * d) := by
     funext n
     have hm : m = (g.1 : Matrix (Fin 2) (Fin 2) K) * A * (g.2 : Matrix (Fin 2) (Fin 2) K)ᵀ := by
@@ -264,13 +249,18 @@ theorem middleWeyl_outerRep_apply [μ.IsAddHaarMeasure] (g : GL (Fin 2) K × GL 
         ((g.1 : Matrix (Fin 2) (Fin 2) K) * n * (g.2 : Matrix (Fin 2) (Fin 2) K)ᵀ) *
         ((g.2⁻¹ : GL (Fin 2) K) : Matrix (Fin 2) (Fin 2) K)ᵀ = n := by
       simp [Matrix.mul_assoc, ← Matrix.transpose_mul]
-    simp only [hf, hTapply]
+    simp only [hf, GeneralLinearGroup.coe_unop_transposeMulEquiv]
     rw [hm, detFinTwoBilin_mul_mul, det_transpose, hn]
     simp only [hd, Units.val_mul, GeneralLinearGroup.val_det_apply, mul_assoc]
   -- The Jacobian `|det (g₁ g₃)|²` cancels the factor `|det (g₁ g₃)|²` in `|y det (g₁ g₃)|²`.
+  have hdK : (g.1 : Matrix (Fin 2) (Fin 2) K).det * (g.2 : Matrix (Fin 2) (Fin 2) K).det = d := by
+    simp [hd]
   have hd0 : ((normalizedAbsoluteValue K (d : K) : ℚ≥0) : ℂ) ≠ 0 := by
     exact_mod_cast (coe_normalizedAbsoluteValue_pos d).ne'
-  rw [← hfT, hcov, hdetT, Complex.real_smul, Units.val_mul y d, map_mul, map_pow]
+  rw [← hfT, Measure.integral_comp_mul_mul_addHaar_of_isNonarchimedeanLocalField,
+    GeneralLinearGroup.coe_unop_transposeMulEquiv, det_transpose, ← mul_pow, ← NNRat.cast_mul,
+    ← map_mul (normalizedAbsoluteValue K), Fintype.card_fin, hdK, Complex.real_smul,
+    Units.val_mul y d, map_mul]
   push_cast
   field_simp
 
@@ -287,22 +277,12 @@ theorem kernelTranspose_middleWeyl_apply [μ.IsAddHaarMeasure] (Ψ : KernelSpace
   refine compactlySupported.ext fun ⟨m, y⟩ ↦ ?_
   rw [kernelTranspose_apply_apply, middleWeyl_apply, middleWeyl_apply]
   simp only [kernelTranspose_apply_apply]
-  set T := Matrix.transposeLinearEquiv (Fin 2) (Fin 2) K K
-  -- Transposition is an involution, so its determinant has absolute value one.
-  have hdetT :
-      normalizedAbsoluteValue K (LinearMap.det (T : Matrix (Fin 2) (Fin 2) K →ₗ[K] _)) = 1 := by
-    have h : LinearMap.det (T : Matrix (Fin 2) (Fin 2) K →ₗ[K] _) ^ 2 = 1 := by
-      rw [sq, ← LinearMap.det_comp]
-      convert LinearMap.det_id using 2
-      exact LinearMap.ext fun n ↦ by simp [T]
-    exact sq_eq_one.mp (by rw [← map_pow, h, map_one])
   set f : Matrix (Fin 2) (Fin 2) K → ℂ :=
     fun n ↦ ψ (-((y : K) * Matrix.detFinTwoBilin K mᵀ n)) • (Ψ : LocallyConstant _ ℂ) (n, y)
-  have hfT : (fun n ↦ f (T n)) =
+  have hfT : (fun n ↦ f nᵀ) =
       fun n ↦ ψ (-((y : K) * Matrix.detFinTwoBilin K m n)) • (Ψ : LocallyConstant _ ℂ) (nᵀ, y) :=
-    funext fun n ↦ by simp [f, T]
-  rw [← hfT, Measure.integral_comp_linearEquiv_addHaar_of_isNonarchimedeanLocalField μ T f, hdetT]
-  simp
+    funext fun n ↦ by simp [f]
+  rw [← hfT, Measure.integral_comp_transpose_addHaar_of_isNonarchimedeanLocalField μ f]
 
 end Commute
 
