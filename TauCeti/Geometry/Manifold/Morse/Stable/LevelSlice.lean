@@ -86,6 +86,9 @@ vector space.
   namespace `TauCeti.IsAdaptedPseudoGradient`): the slice has dimension `ind a - ind b - 1`.
 * `TauCeti.IsAdaptedPseudoGradient.isDiscrete_unstableSet_inter_stableSet_level`: if the Morse
   indices differ by one, the transverse slice is discrete.
+* `IsMorseSmale.exists_linearSliceCharts_level` (in the namespace
+  `TauCeti.IsAdaptedPseudoGradient`): under the Morse–Smale condition, smooth charts of `M` flatten
+  the slice onto a fixed subspace of dimension `ind a - ind b - 1`.
 * `IsMorseSmale.exists_unstableSet_inter_stableSet_level_isManifold` (in the namespace
   `TauCeti.IsAdaptedPseudoGradient`): under the Morse–Smale condition, the slice is a smooth
   manifold of dimension `ind a - ind b - 1`.
@@ -618,6 +621,45 @@ theorem isDiscrete_unstableSet_inter_stableSet_level (hf : IsMorse 𝓘(ℝ, E) 
   exact ⟨q, hyq, hq⟩
 
 omit hX in
+/-- **Linear-slice charts of a level slice.** Under the Morse–Smale condition, a nonempty level
+slice `W^u(a) ∩ W^s(b) ∩ {f = c}` of trajectories between distinct critical points is flattened
+near each of its points, by smooth charts of `M` with values in `L × N`, onto `L × {0}`, for a
+subspace `L` of `E` of dimension `ind a - ind b - 1` and a closed complement `N`. -/
+theorem IsMorseSmale.exists_linearSliceCharts_level
+    {hX : IsAdaptedPseudoGradient f X} (h : hX.IsMorseSmale) (hf : IsMorse 𝓘(ℝ, E) f)
+    (hab : a ≠ b) (hne : (hX.flow.unstableSet a ∩ hX.flow.stableSet b ∩ {x | f x = c}).Nonempty) :
+    ∃ L N : Submodule ℝ E, Module.finrank ℝ L + manifoldMorseIndex 𝓘(ℝ, E) f b + 1 =
+        manifoldMorseIndex 𝓘(ℝ, E) f a ∧
+      ∃ e : ↥(hX.flow.unstableSet a ∩ hX.flow.stableSet b ∩ {x | f x = c}) →
+          OpenPartialHomeomorph M (L × N),
+        (∀ y, IsSliceChart (e y) ((univ : Set L) ×ˢ ({0} : Set N))
+          (hX.flow.unstableSet a ∩ hX.flow.stableSet b ∩ {x | f x = c})) ∧
+        (∀ y, (y : M) ∈ (e y).source) ∧
+        (∀ y, ∀ z ∈ (e y).source, ContMDiffAt 𝓘(ℝ, E) 𝓘(ℝ, L × N) ∞ (e y) z) ∧
+        ∀ y, ∀ z ∈ (e y).target, ContMDiffAt 𝓘(ℝ, L × N) 𝓘(ℝ, E) ∞ (e y).symm z := by
+  obtain ⟨y₀, hy₀, hy₀c⟩ := hne
+  have hdim₀ :=
+    hX.finrank_span_mtangentConeAt_unstableSet_inter_stableSet_level_add_manifoldMorseIndex hf
+      hab hy₀ (h.span_mtangentConeAt_sup_eq_top hy₀) hy₀c
+  -- Every tangent space of the slice has dimension `ind a - ind b - 1`; model it on one of them.
+  obtain ⟨N, hcompl, hcharts⟩ := exists_linearSubspaceCharts_of_finrankSubspaceCharts
+    (L := Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E)
+      (hX.flow.unstableSet a ∩ hX.flow.stableSet b ∩ {x | f x = c}) y₀))
+    (s := hX.flow.unstableSet a ∩ hX.flow.stableSet b ∩ {x | f x = c})
+    (I := 𝓘(ℝ, E)) (n := ∞) fun y hy ↦ by
+      obtain ⟨hyab, hyc⟩ := hy
+      have htry := h.span_mtangentConeAt_sup_eq_top hyab
+      obtain ⟨q, hyq, hq, hs⟩ :=
+        hX.exists_unstableSet_inter_stableSet_level_chart hf hab hyab htry hyc
+      have hdim :=
+        hX.finrank_span_mtangentConeAt_unstableSet_inter_stableSet_level_add_manifoldMorseIndex hf
+          hab hyab htry hyc
+      rw [hX.span_mtangentConeAt_unstableSet_inter_stableSet_level hf hab hyab htry hyc] at hdim
+      exact ⟨q, _, hyq, fun z hz ↦ contMDiffAt_of_mem_maximalAtlas hq hz,
+        fun z hz ↦ contMDiffAt_symm_of_mem_maximalAtlas hq hz, isSliceChart_iff.1 hs, by omega⟩
+  exact ⟨_, N, hdim₀, exists_linearSliceCharts_of_linearSubspaceCharts hcompl hcharts⟩
+
+omit hX in
 /-- **Spaces of unparametrized trajectories are manifolds.** Under the Morse–Smale condition, if
 some trajectory from a critical point `a` to a different critical point `b` crosses the level
 `{f = c}`, then the level slice `W^u(a) ∩ W^s(b) ∩ {f = c}` carries a smooth manifold structure,
@@ -634,26 +676,10 @@ theorem IsMorseSmale.exists_unstableSet_inter_stableSet_level_isManifold
         IsManifold 𝓘(ℝ, L) ∞ ↥(hX.flow.unstableSet a ∩ hX.flow.stableSet b ∩ {x | f x = c}) ∧
         ContMDiff 𝓘(ℝ, L) 𝓘(ℝ, E) ∞
           (Subtype.val : ↥(hX.flow.unstableSet a ∩ hX.flow.stableSet b ∩ {x | f x = c}) → M) := by
-  obtain ⟨y₀, hy₀, hy₀c⟩ := hne
-  have htr₀ := h.span_mtangentConeAt_sup_eq_top hy₀
-  have hdim₀ :=
-    hX.finrank_span_mtangentConeAt_unstableSet_inter_stableSet_level_add_manifoldMorseIndex hf
-      hab hy₀ htr₀ hy₀c
-  -- Every tangent space of the slice has dimension `ind a - ind b - 1`; model it on one of them.
-  refine ⟨Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E)
-      (hX.flow.unstableSet a ∩ hX.flow.stableSet b ∩ {x | f x = c}) y₀), hdim₀,
-    exists_isManifold_of_finrankSubspaceCharts fun y hy ↦ ?_⟩
-  obtain ⟨hyab, hyc⟩ := hy
-  have htry := h.span_mtangentConeAt_sup_eq_top hyab
-  obtain ⟨q, hyq, hq, hs⟩ :=
-    hX.exists_unstableSet_inter_stableSet_level_chart hf hab hyab htry hyc
-  have hdim :=
-    hX.finrank_span_mtangentConeAt_unstableSet_inter_stableSet_level_add_manifoldMorseIndex hf
-      hab hyab htry hyc
-  rw [hX.span_mtangentConeAt_unstableSet_inter_stableSet_level hf hab hyab htry
-    hyc] at hdim
-  exact ⟨q, _, hyq, fun z hz ↦ contMDiffAt_of_mem_maximalAtlas hq hz,
-    fun z hz ↦ contMDiffAt_symm_of_mem_maximalAtlas hq hz, isSliceChart_iff.1 hs, by omega⟩
+  obtain ⟨L, N, hL, e, he, hcover, hs, hi⟩ := h.exists_linearSliceCharts_level hf hab hne
+  exact ⟨L, hL, linearSliceChartedSpace e he hcover,
+    isManifold_linearSliceChartedSpace e he hs hi hcover,
+    contMDiff_subtypeVal_linearSliceChartedSpace e he hi hcover⟩
 
 /-! ### Points of an orbit on a level -/
 
