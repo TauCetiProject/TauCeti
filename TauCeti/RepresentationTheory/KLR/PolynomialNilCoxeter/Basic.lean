@@ -87,6 +87,11 @@ def sequenceLabelAction (I : Type*) : Equiv.Perm (Fin n) →* Equiv.Perm (Fin n 
 theorem sequenceLabelAction_apply (I : Type*) (w : Equiv.Perm (Fin n)) (i : Fin n → I) :
     sequenceLabelAction n I w i = i ∘ (w⁻¹ : Equiv.Perm (Fin n)) := (rfl)
 
+/-- The inverse label action precomposes a sequence with the strand permutation. -/
+@[simp]
+theorem sequenceLabelAction_symm_apply (I : Type*) (w : Equiv.Perm (Fin n)) (i : Fin n → I) :
+    (sequenceLabelAction n I w).symm i = i ∘ w := (rfl)
+
 /-- Permutations act simultaneously on polynomial variables and colour-sequence labels.
 The value on the target sequence `i` is obtained from the source sequence `i ∘ w`. -/
 abbrev sequencePolynomialAction (R I : Type*) [CommSemiring R] (n : ℕ) :=

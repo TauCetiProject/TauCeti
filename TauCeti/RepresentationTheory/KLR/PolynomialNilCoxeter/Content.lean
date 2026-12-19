@@ -124,14 +124,32 @@ theorem restrictPolynomialNilCoxeter_polynomialNilCoxeterTerm (i : Seq ν)
       polynomialNilCoxeterTerm k (Seq ν) ν.degree (MulAction.toPermHom _ _) i w p := by
   classical
   rw [polynomialNilCoxeterTerm_apply, polynomialNilCoxeterTerm_apply,
-    restrictPolynomialNilCoxeter, CoxeterSystem.skewNilCoxeterLift_smul_skewNilCoxeterT,
-    restrictedNilCoxeterCoeff, AlgHom.comp_apply, CoxeterSystem.skewNilCoxeterCoeff_mul]
+    ← CoxeterSystem.skewNilCoxeterCoeff_mul, map_mul,
+    restrictPolynomialNilCoxeter_skewNilCoxeterCoeff,
+    restrictPolynomialNilCoxeter_skewNilCoxeterT, CoxeterSystem.skewNilCoxeterCoeff_mul]
   congr 1
-  apply funext
-  intro j
-  simp only [AlgHom.pi_apply, Pi.evalAlgHom_apply, Pi.single_apply]
-  congr 1
-  exact propext ⟨fun h => Seq.ext (congrFun h), congrArg (fun j : Seq ν => (j : Fin ν.degree → I))⟩
+  funext j
+  simp only [Pi.single_apply, funext_iff, Seq.ext_iff]
+
+/-- Restriction kills a term whose label has a different multiset of colours. -/
+@[simp]
+theorem restrictPolynomialNilCoxeter_polynomialNilCoxeterTerm_of_content_ne
+    (i : Fin ν.degree → I) (w : Equiv.Perm (Fin ν.degree))
+    (p : MvPolynomial (Fin ν.degree) k)
+    (hi : (List.ofFn i : Multiset I) ≠ ν.toMultiset) :
+    restrictPolynomialNilCoxeter ν k
+        (polynomialNilCoxeterTerm k (Fin ν.degree → I) ν.degree
+          (sequenceLabelAction ν.degree I) i w p) = 0 := by
+  classical
+  have hzero : (fun j : Seq ν =>
+      (Pi.single i p : (Fin ν.degree → I) → MvPolynomial (Fin ν.degree) k) j) = 0 := by
+    funext j
+    have hji : (j : Fin ν.degree → I) ≠ i := by
+      intro h
+      exact hi (h ▸ j.ofFn_eq)
+    simp [hji]
+  rw [polynomialNilCoxeterTerm_apply, ← CoxeterSystem.skewNilCoxeterCoeff_mul, map_mul,
+    restrictPolynomialNilCoxeter_skewNilCoxeterCoeff, hzero, map_zero, zero_mul]
 
 /-- Every fixed-content term, hence every element of the model, lifts to the all-sequence model. -/
 theorem restrictPolynomialNilCoxeter_surjective :
