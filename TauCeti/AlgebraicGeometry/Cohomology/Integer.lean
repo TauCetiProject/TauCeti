@@ -69,7 +69,8 @@ theorem integerCoherentCohomologyFunctor_map_hom_natCast (f : M ⟶ N) (n : ℕ)
     ((integerCoherentCohomologyFunctor R X n).map f).hom = cohomologyMapBaseLinear R X f n :=
   rfl
 
--- Keep the target index of the dependent connecting map in the form ↑n + 1.
+-- The connecting map fixes the dependent target at ↑n + 1. This reduces to ↑(n + 1)
+-- by Int.ofNat addition, so the natural-degree equation applies without a transport.
 private theorem integerCoherentCohomologyFunctor_map_hom_natCast_add_one
     (f : M ⟶ N) (n : ℕ) :
     ((integerCoherentCohomologyFunctor R X ((n : ℤ) + 1)).map f).hom =
@@ -80,7 +81,9 @@ private theorem integerCoherentCohomologyFunctor_map_hom_natCast_add_one
 theorem integerCoherentCohomologyFunctor_eq_zero {i : ℤ} (hi : i < 0) :
     integerCoherentCohomologyFunctor R X i = 0 := by
   cases i with
-  | ofNat n => exact (Int.not_lt.mpr (Int.natCast_nonneg n) hi).elim
+  | ofNat n =>
+    rw [Int.ofNat_eq_natCast] at hi
+    omega
   | negSucc => rfl
 
 /-- All negative-degree classes vanish, including for nonzero coefficients. -/
@@ -120,7 +123,9 @@ theorem integerCoherentCohomologyδ_natCast (hS : S.ShortExact) (n : ℕ) :
 theorem integerCoherentCohomologyδ_of_neg (hS : S.ShortExact) {i : ℤ} (hi : i < 0) :
     integerCoherentCohomologyδ R X hS i = 0 := by
   cases i with
-  | ofNat n => exact (Int.not_lt.mpr (Int.natCast_nonneg n) hi).elim
+  | ofNat n =>
+    rw [Int.ofNat_eq_natCast] at hi
+    omega
   | negSucc => rfl
 
 /-- Naturality of the integer-degree connecting maps under maps of short exact sequences. -/
@@ -186,7 +191,7 @@ theorem exact_integerCoherentCohomologyδ_integerCoherentCohomologyFunctor_map
     cases n with
     | zero =>
       have := hS.mono_f
-      rw [show Int.negSucc 0 + 1 = ((0 : ℕ) : ℤ) from rfl,
+      rw [show Int.negSucc 0 + 1 = ((0 : ℕ) : ℤ) by omega,
         integerCoherentCohomologyFunctor_map_hom_natCast]
       have hinj : Function.Injective (cohomologyMapBaseLinear R X S.f 0) := by
         rw [coe_cohomologyMapBaseLinear]
