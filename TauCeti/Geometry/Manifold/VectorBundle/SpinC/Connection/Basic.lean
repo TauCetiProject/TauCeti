@@ -363,6 +363,9 @@ theorem covariantDerivative_add_mpullback_proj_realDetLiftForm_apply
     mul_div_cancel_left₀ _ two_ne_zero]
 
 open CovariantDerivative in
+open TauCeti.AssociatedBundle renaming
+  covariantDerivative_add_mpullback_proj_realDetLiftForm_eq_addOneForm_smulRightOneForm →
+    twist_of_weight in
 /-- **The connection on the determinant line is twisted by `a ⊗ J`.** Translating a connection
 form `A` on a principal `Spinᶜ(n)`-bundle by the central lift of a real one-form `a` twists the
 connection induced on the determinant line `L` by the scalar one-form `a`, acting through the
@@ -378,9 +381,7 @@ theorem covariantDerivative_add_mpullback_proj_realDetLiftForm_eq_addOneForm_smu
         (ManifoldTotalSpace.proj (spinCGroup (realCliffordForm n 0) hQ) P)
         (ManifoldTotalSpace.contMDiff_proj ∞ _ P IB _) (realDetLiftForm n hQ a)) =
       (AssociatedBundle.covariantDerivative A).addOneForm (smulRightOneForm a J) := by
-  ext σ x v
-  rw [covariantDerivative_add_mpullback_proj_realDetLiftForm_apply,
-    addOneForm_smulRightOneForm_apply]
-  simp [hJ, RCLike.real_smul_eq_coe_smul (K := ℂ), smul_smul]
+  rw [twist_of_weight 2 (fun z w ↦ by rw [DetFiber.ofCircle_smul, zpow_ofNat]) A a hJ]
+  norm_num
 
 end CliffordAlgebra.spinCGroup

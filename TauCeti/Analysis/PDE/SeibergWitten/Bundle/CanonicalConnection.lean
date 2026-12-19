@@ -23,9 +23,10 @@ of `W⁺ = ℂ ⊕ K⁻¹`, is Hermitian orthogonal to `u₀`:
 
 This file constructs `A₀` as a connection form on the principal bundle of the canonical `Spinᶜ`
 structure, induced by any reference connection form `A` and translated by a central one-form, and
-proves that this property characterizes it among the central translates of `A`
+proves that it has this property
 (`TauCeti.OrthonormalFrameBundle.`
-`exists_isConnectionForm_covariantDerivative_eq_unitSectionConnection_canonicalSpinor`).
+`exists_isConnectionForm_covariantDerivative_eq_unitSectionConnection_canonicalSpinor`); by the
+uniqueness result recalled below, it is the only central translate of `A` with this property.
 
 The half-spinor bundles are associated to `P` through the model `Orientation.HalfSpinModel`, on
 which the central circle of `Spinᶜ(4)` acts with weight one
