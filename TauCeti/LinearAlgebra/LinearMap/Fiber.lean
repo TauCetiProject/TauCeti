@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Module.Submodule.Ker
-public import Mathlib.Algebra.Module.Submodule.Range
 
 import TauCeti.GroupTheory.Coset.Fiber
 
@@ -34,15 +33,13 @@ trivial. The range hypothesis supplies existence; no surjectivity assumption is 
 Only the domain needs additive inverses. -/
 theorem existsUnique_preimage_iff_ker_eq_bot (f : M →ₛₗ[σ] N) {y : N}
     (hy : y ∈ Set.range f) : (∃! x, f x = y) ↔ LinearMap.ker f = ⊥ := by
-  refine (f.toAddMonoidHom.existsUnique_preimage_iff_ker_eq_bot hy).trans ?_
-  constructor
-  · intro hker
-    exact LinearMap.ker_eq_bot_of_injective (f.toAddMonoidHom.ker_eq_bot_iff.mp hker)
-  · intro hker
-    apply bot_unique
-    intro x hx
-    exact AddSubgroup.mem_bot.mpr (LinearMap.ker_eq_bot'.mp hker x
-      (AddMonoidHom.mem_ker.mp hx))
+  have hker : LinearMap.ker f = ⊥ ↔ Function.Injective f := by
+    rw [← LinearMap.toAddMonoidHom_coe, ← AddMonoidHom.ker_eq_bot_iff]
+    simp only [LinearMap.ker_eq_bot', AddSubgroup.eq_bot_iff_forall,
+      AddMonoidHom.mem_ker, LinearMap.toAddMonoidHom_coe]
+  simpa only [AddMonoidHom.ker_eq_bot_iff, LinearMap.toAddMonoidHom_coe, ← hker] using
+    f.toAddMonoidHom.existsUnique_preimage_iff_ker_eq_bot
+      (by simpa only [LinearMap.toAddMonoidHom_coe] using hy)
 
 end LinearMap
 
