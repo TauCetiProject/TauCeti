@@ -29,19 +29,22 @@ fundamental solutions of `-Δ`.
   `-Φₙ(x) = P[-Φₙ](x) - G(0, x)`
   (`TauCeti.Examples.RieszRepresentation.neg_newtonianKernel_eq_ballPoissonIntegral_sub`).
 * **The line.** On `(-1, 1)`, `u = |x|` has `Δu = 2δ₀`
-  (`TauCeti.Examples.RieszRepresentation.integral_laplacian_mul_norm_sub`), Poisson integral
+  (`TauCeti.integral_laplacian_mul_norm_sub`), Poisson integral
   `P[u] = 1` and Green kernel `G(0, x) = (1 - |x|) / 2`, and
   `|x| = 1 - 2 G(0, x)`
   (`TauCeti.Examples.RieszRepresentation.norm_eq_ballPoissonIntegral_sub`). The factor `1 / 2` in
   the Green kernel is forced: the kernel `1 - |x|` would give `2|x| - 1`.
 * **The plane.** On a disc `B(c, R)` of `ℂ`, `u = log ‖z - c‖` has `Δu = 2π δ_c`
-  (`TauCeti.Examples.RieszRepresentation.integral_laplacian_mul_log_norm_sub`), Poisson integral
+  (`TauCeti.integral_laplacian_mul_log_norm_sub`), Poisson integral
   `log R` and Green kernel `G_{c,R}(c, z) = (2π)⁻¹ log (R / ‖z - c‖)`, and
   `log ‖z - c‖ = log R - 2π G_{c,R}(c, z)`
   (`TauCeti.Examples.RieszRepresentation.log_norm_sub_eq_planarPoissonIntegral_sub`).
 
-In each case the distributional identity identifies the Riesz measure as a point mass, and the
-representation is stated at every point of the ball other than the pole, where `u` is finite.
+In each case the distributional identity identifies the Riesz measure as a point mass. The
+planar representation is stated away from the pole, where `u = -∞`. The line and
+`n`-dimensional representations are stated on the whole open ball: `|x|` is finite at the pole,
+while for `n ≥ 3` the pole case only relates the convention value `Φₙ(0) = 0`
+(`TauCeti.newtonianKernel_zero`) of the Newtonian kernel, which is mathematically `+∞` there.
 
 ## References
 
@@ -61,7 +64,8 @@ open InnerProductSpace Laplacian MeasureTheory Metric
 `ℝⁿ`, `-Φₙ` is the Poisson integral of its boundary values minus the Green potential
 `G(0, ·)` of its Riesz measure `δ₀`. In dimensions one and at least three, `Δ(-Φₙ) = δ₀` is
 `TauCeti.integral_laplacian_mul_newtonianKernel`; in dimensions zero and two both kernels vanish
-identically. -/
+identically. For `n ≥ 3` the case `x = 0` only relates the convention value `Φₙ(0) = 0`
+(`TauCeti.newtonianKernel_zero`). -/
 theorem neg_newtonianKernel_eq_ballPoissonIntegral_sub {n : ℕ} {x : EuclideanSpace ℝ (Fin n)}
     (hx : ‖x‖ < 1) :
     -newtonianKernel n x =
@@ -70,29 +74,19 @@ theorem neg_newtonianKernel_eq_ballPoissonIntegral_sub {n : ℕ} {x : EuclideanS
   rcases eq_or_ne n 0 with rfl | hn
   · simp [newtonianKernel_def, ballGreenKernel_def, ballPoissonIntegral_def]
   have hdata : (fun y : sphere (0 : EuclideanSpace ℝ (Fin n)) 1 ↦
-      -newtonianKernel n (y : EuclideanSpace ℝ (Fin n))) = fun _ ↦
-        -((n : ℝ) * ((n : ℝ) - 2) * volume.real (ball (0 : EuclideanSpace ℝ (Fin n)) 1))⁻¹ := by
+      -newtonianKernel n (y : EuclideanSpace ℝ (Fin n))) = fun _ ↦ -ballGreenCorrector n 0 x := by
     funext y
-    simp [newtonianKernel_def, norm_eq_of_mem_sphere y]
-  rw [hdata, ballPoissonIntegral_const hn hx, ballGreenKernel_def, sub_zero,
-    ballGreenCorrector_zero_left]
+    rw [← sub_zero (y : EuclideanSpace ℝ (Fin n)),
+      ← ballGreenCorrector_eq_newtonianKernel_sub_of_norm_eq_one_right 0 (norm_eq_of_mem_sphere y),
+      ballGreenCorrector_zero_left, ballGreenCorrector_zero_left]
+  rw [hdata, ballPoissonIntegral_const hn hx, ballGreenKernel_def, sub_zero]
   ring
 
 /-! ### The line -/
 
-/-- **The Riesz measure of `|x - a|` on the line is `2δₐ`.** For every `C²` function `f` with
-compact support on `ℝ`, `∫ f''(x) |x - a| dx = 2 f(a)`. -/
-theorem integral_laplacian_mul_norm_sub {f : EuclideanSpace ℝ (Fin 1) → ℝ} (hf : ContDiff ℝ 2 f)
-    (hc : HasCompactSupport f) (a : EuclideanSpace ℝ (Fin 1)) :
-    ∫ x, Δ f x * ‖x - a‖ = 2 * f a := by
-  have h := integral_laplacian_mul_newtonianKernel_sub (by norm_num) (by norm_num) hf hc a
-  simp_rw [newtonianKernel_one, mul_div_assoc', mul_neg, neg_div, integral_neg,
-    integral_div] at h
-  linarith
-
 /-- **The Riesz representation of `|x|` on `(-1, 1)`.** The Poisson integral of the boundary
 values of `|x|` is `1`, the Riesz measure is `2δ₀`
-(`TauCeti.Examples.RieszRepresentation.integral_laplacian_mul_norm_sub`), and the Green kernel of
+(`TauCeti.integral_laplacian_mul_norm_sub`), and the Green kernel of
 the unit interval with pole `0` is `(1 - |x|) / 2`, so `|x| = 1 - 2 G(0, x)`. -/
 theorem norm_eq_ballPoissonIntegral_sub {x : EuclideanSpace ℝ (Fin 1)} (hx : ‖x‖ < 1) :
     ‖x‖ = ballPoissonIntegral (fun y ↦ ‖(y : EuclideanSpace ℝ (Fin 1))‖) x -
@@ -101,27 +95,16 @@ theorem norm_eq_ballPoissonIntegral_sub {x : EuclideanSpace ℝ (Fin 1)} (hx : �
       ‖(y : EuclideanSpace ℝ (Fin 1))‖) = fun _ ↦ 1 := by
     funext y
     exact norm_eq_of_mem_sphere y
-  rw [hdata, ballPoissonIntegral_const one_ne_zero hx, ballGreenKernel_one]
-  simp
+  rw [hdata, ballPoissonIntegral_const one_ne_zero hx, ballGreenKernel_one, inner_zero_left,
+    sub_zero, abs_one, sub_zero]
   ring
 
 /-! ### The plane -/
 
-/-- **The Riesz measure of `log ‖z - c‖` is `2π δ_c`.** For every `C²` function `f` with compact
-support on `ℂ`, `∫ Δf(z) log ‖z - c‖ dz = 2π f(c)`. -/
-theorem integral_laplacian_mul_log_norm_sub {f : ℂ → ℝ} (hf : ContDiff ℝ 2 f)
-    (hc : HasCompactSupport f) (c : ℂ) :
-    ∫ z, Δ f z * Real.log ‖z - c‖ = 2 * Real.pi * f c := by
-  have h := integral_laplacian_mul_planarNewtonianKernel_sub hf hc c
-  simp_rw [planarNewtonianKernel_def, mul_left_comm _ (-(2 * Real.pi)⁻¹),
-    integral_const_mul] at h
-  field_simp at h
-  linarith
-
 /-- **The Riesz representation of `log ‖z - c‖` on a disc.** On `B(c, R)` away from the centre,
 `log ‖z - c‖` is the Poisson integral `log R` of its boundary values minus `2π` times the Green
 kernel `G_{c,R}(c, z)`, the Green potential of its Riesz measure `2π δ_c`
-(`TauCeti.Examples.RieszRepresentation.integral_laplacian_mul_log_norm_sub`). -/
+(`TauCeti.integral_laplacian_mul_log_norm_sub`). -/
 theorem log_norm_sub_eq_planarPoissonIntegral_sub {c z : ℂ} {R : ℝ} (hz : z ∈ ball c R)
     (hzc : z ≠ c) :
     Real.log ‖z - c‖ = planarPoissonIntegral (fun w ↦ Real.log ‖w - c‖) c R z -

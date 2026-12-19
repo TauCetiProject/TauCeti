@@ -216,4 +216,15 @@ theorem integral_laplacian_mul_newtonianKernel_sub (hn : n ≠ 2) (hn0 : n ≠ 0
   rw [← h, ← integral_add_right_eq_self _ a]
   simp
 
+/-- **The distributional Laplacian of `|x - a|` on the line is `2δₐ`.** For every `C²` function
+`f` with compact support on `ℝ`, `∫ f''(x) |x - a| dx = 2 f(a)`; this is the case `n = 1` of
+`TauCeti.integral_laplacian_mul_newtonianKernel_sub`, where `G₁(x) = -|x| / 2`. -/
+theorem integral_laplacian_mul_norm_sub {f : EuclideanSpace ℝ (Fin 1) → ℝ} (hf : ContDiff ℝ 2 f)
+    (hc : HasCompactSupport f) (a : EuclideanSpace ℝ (Fin 1)) :
+    ∫ x, Δ f x * ‖x - a‖ = 2 * f a := by
+  have h := integral_laplacian_mul_newtonianKernel_sub (by norm_num) (by norm_num) hf hc a
+  simp_rw [newtonianKernel_one, mul_div_assoc', mul_neg, neg_div, integral_neg,
+    integral_div] at h
+  linarith
+
 end TauCeti
