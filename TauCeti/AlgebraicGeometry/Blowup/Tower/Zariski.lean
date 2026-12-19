@@ -298,8 +298,8 @@ theorem isModification_blowupToBase (hV : V ≠ ⊤) (S : ZariskiStage X V n) :
     (I := S.centerIdeal) (S.centerIdeal_support_ne_top hV)
 
 private theorem exists_next_lift (hV : V ≠ ⊤) (S : ZariskiStage X V n) :
-    letI := S.isIntegral_blowup hV
-    letI := S.isModification_blowupToBase hV
+    let := S.isIntegral_blowup hV
+    let := S.isModification_blowupToBase hV
     ∃ m : Spec (.of V) ⟶ S.centerIdeal.blowup,
       m ≫ S.centerIdeal.blowupToBase = S.lift ∧
       Spec.map (CommRingCat.ofHom (algebraMap V X.functionField)) ≫ m =
@@ -310,6 +310,7 @@ private theorem exists_next_lift (hV : V ≠ ⊤) (S : ZariskiStage X V n) :
           ¬ IsUnit (⟨b, S.stalkSubringOver_le hb⟩ : V) →
             b / t ∈ stalkSubringOver (S.centerIdeal.blowupToBase ≫ S.tower.toBase)
               (m (closedPoint (CommRingCat.of V))) := by
+  intro hIntegral hModification
   let hI := S.centerIdeal_support_ne_top hV
   obtain ⟨U, hU, hyU, φ, hspec, hcoe, hfg, hnonzero, hiff⟩ :=
     exists_affineOpen_mem_and_fg_ideal hV S
