@@ -238,6 +238,11 @@ theorem occupied_solidTorus (x : solidTorus.Generator) : solidTorus.occupied x =
   ext a
   simp [eq_comm]
 
+/-- The generator leaves the arc `1` unoccupied. -/
+theorem compl_occupied_solidTorus (x : solidTorus.Generator) : (solidTorus.occupied x)ᶜ = {1} := by
+  rw [occupied_solidTorus]
+  decide
+
 /-! ### Domains -/
 
 /-- **Every domain of the solid-torus diagram connects the generator to itself**: both regions
@@ -304,13 +309,11 @@ theorem embeddedIndex_solidTorus_single_one (x y : solidTorus.Generator) :
     decide
   have hpoint (z : solidTorus.Generator) :
       solidTorus.generatorPointMeasure z (Pi.single 1 1) = 1 / 2 := by
-    simp [solidTorus_alphaNext, solidTorus_alphaLeft, solidTorus_alphaRight, Pi.single_apply]
-    norm_num
+    norm_num [solidTorus_alphaNext, solidTorus_alphaLeft, solidTorus_alphaRight, Pi.single_apply]
   rw [embeddedIndex_def, hpoint, hpoint, eulerMeasure_apply, Fin.sum_univ_two, hcorner]
   simp only [List.map_cons, List.map_nil, List.prod_cons, List.prod_nil, mul_one,
     List.length_singleton]
   rw [grading_single (by decide : (1 : Fin 4) < 3)]
-  simp
   norm_num
 
 /-! ### The type `D` coefficients -/
@@ -318,87 +321,6 @@ theorem embeddedIndex_solidTorus_single_one (x y : solidTorus.Generator) :
 section TypeD
 
 variable (R : Type*) [CommSemiring R]
-
-/-- The product of chord elements in a type `D` coefficient of the solid-torus diagram lies in the
-summand with one strand of the algebra of the reversed matched circle. -/
-private theorem typeDChordProduct_solidTorus_mem_matchedSummand (x y : solidTorus.Generator)
-    (ρ : List (StrandDiagram (Fin 4))) :
-    solidTorus.typeDChordProduct R x y ρ ∈ matchedSummand R (solidTorus.matching ∘ Fin.rev) 1 := by
-  set M := solidTorus.matching ∘ Fin.rev
-  have hI (z : solidTorus.Generator) :
-      matchedIdem R M (solidTorus.occupied z)ᶜ ∈ matchedSummand R M 1 := by
-    have h : (solidTorus.occupied z)ᶜ = {1} := by
-      rw [occupied_solidTorus]
-      decide
-    simpa [h] using matchedIdem_mem_matchedSummand (R := R) M (solidTorus.occupied z)ᶜ
-  -- Multiplying an element of the matched subalgebra by the chord elements keeps it there.
-  have hprod : ∀ (l : List (StrandDiagram (Fin 4))) (a : StrandsAlgebra R (Fin 4)),
-      a ∈ matchedSubalgebra R M → a * (l.map fun φ ↦
-        chordElement R M (φ.reverse.map Fin.revOrderIso)).prod ∈ matchedSubalgebra R M := by
-    intro l
-    induction l with
-    | nil => simp
-    | cons φ l ih =>
-      intro a ha
-      rw [List.map_cons, List.prod_cons, ← mul_assoc]
-      exact ih _ (mul_mem ha
-        (matchedAlgebra_le_matchedSubalgebra (chordElement_mem_matchedAlgebra _)))
-  rw [typeDChordProduct_def]
-  have hx := mem_matchedSummand.1 (hI x)
-  exact mem_matchedSummand.2 ⟨mul_mem (hprod ρ _ hx.1) (mem_matchedSummand.1 (hI y)).1,
-    mul_mem_strandSummand_left (mul_mem_strandSummand_left hx.2 _) _⟩
-
-/-- The unrefined grading of a product of chord elements cut down by matched idempotents: the
-product of the gradings of the rotated chords. -/
-private theorem typeDChordProduct_solidTorus_mem_gradedPart (x y : solidTorus.Generator)
-    (ρ : List (StrandDiagram (Fin 4))) :
-    solidTorus.typeDChordProduct R x y ρ ∈
-      gradedPart R (ρ.map fun φ : StrandDiagram (Fin 4) ↦
-        (φ.reverse.map Fin.revOrderIso).grading).prod := by
-  have hI (s : Finset (Fin 2)) :=
-    matchedIdem_mem_gradedPart (R := R) (M := solidTorus.matching ∘ Fin.rev) s
-  rw [typeDChordProduct_def]
-  simpa only [one_mul, mul_one] using mul_mem_gradedPart (mul_mem_gradedPart
-    (hI (solidTorus.occupied x)ᶜ) (list_prod_map_mem_gradedPart ρ fun φ _ ↦
-      chordElement_mem_gradedPart (R := R) (M := solidTorus.matching ∘ Fin.rev)
-        (φ.reverse.map Fin.revOrderIso))) (hI (solidTorus.occupied y)ᶜ)
-
-/-- The boundary of the product of the gradings of the rotated chords is the reversal of minus the
-sum of the boundaries of the chords. -/
-private theorem boundary_prod_grading_reverse_map (ρ : List (StrandDiagram (Fin 4)))
-    (i : Fin 4) :
-    (ρ.map fun φ : StrandDiagram (Fin 4) ↦
-        (φ.reverse.map Fin.revOrderIso).grading).prod.boundary i =
-      -(ρ.map StrandDiagram.boundary).sum (Fin.rev i) := by
-  induction ρ with
-  | nil => simp
-  | cons φ ρ ih =>
-    simp only [List.map_cons, List.prod_cons, StrandGradingGroup.mul_boundary, Pi.add_apply, ih,
-      List.sum_cons, grading_boundary, boundary_map, Fin.revOrderIso_symm_apply, boundary_reverse,
-      OrderDual.ofDual_toDual]
-    ring
-
-/-- A chord sequence of nonhorizontal diagrams has positive total length. -/
-private theorem sum_length_pos {ρ : List (StrandDiagram (Fin 4))}
-    (hρ : ∀ φ ∈ ρ, φ.grading.maslov = -1 / 2) (hne : ρ ≠ []) :
-    0 < (ρ.map StrandDiagram.length).sum := by
-  refine List.sum_pos _ (fun ℓ hℓ ↦ ?_) (by simpa using hne)
-  obtain ⟨φ, hφ, rfl⟩ := List.mem_map.1 hℓ
-  refine length_pos fun h ↦ ?_
-  have := hρ φ hφ
-  rw [h, grading_idOn, StrandGradingGroup.one_maslov] at this
-  norm_num at this
-
-/-- The total length of a chord sequence is the length functional applied to the sum of the
-boundaries of its chords. -/
-private theorem sum_length_eq (ρ : List (StrandDiagram (Fin 4))) :
-    (ρ.map StrandDiagram.length).sum =
-      ∑ i, (#{j | j < i} : ℤ) * (ρ.map StrandDiagram.boundary).sum i := by
-  induction ρ with
-  | nil => simp
-  | cons φ ρ ih =>
-    simp only [List.map_cons, List.sum_cons, ih, length_def, Pi.add_apply, mul_add,
-      sum_add_distrib]
 
 /-- **Every possible type `D` coefficient of index one of the solid-torus diagram is a multiple
 of the chord from `0` to `2`.** A domain with basepoint multiplicity zero is `c` times the region
@@ -420,9 +342,8 @@ private theorem typeDChordProduct_solidTorus_mem_span {x y : solidTorus.Generato
   have hlen : (ρ.map StrandDiagram.length).sum = 2 * B 1 := by
     have h0 : #{j : Fin 4 | j = 0} = 1 := by decide
     have h3 : #{j : Fin 4 | j < 3} = 3 := by decide
-    rw [sum_length_eq, ← hρ]
-    simp [Fin.sum_univ_four, h0, h3]
-    ring
+    rw [sum_map_length, ← hρ]
+    simp [Fin.sum_univ_four, h0, h3, neg_add_eq_sub, sub_eq_iff_eq_add, ← add_one_mul]
   rcases eq_or_ne ρ [] with rfl | hne
   · -- With no chords the domain is zero and has index zero.
     have hB : B = 0 := by
@@ -433,7 +354,9 @@ private theorem typeDChordProduct_solidTorus_mem_span {x y : solidTorus.Generato
     rw [hB, embeddedIndex_nil, map_zero, map_zero, map_zero] at hk
     norm_num at hk
   have hpos : 0 < B 1 := by
-    have := sum_length_pos hρ₁ hne
+    have := sum_map_length_pos (fun φ hφ h ↦ absurd (hρ₁ φ hφ) (by
+      rw [h, grading_idOn, StrandGradingGroup.one_maslov]
+      norm_num)) hne
     omega
   -- The product of the rotated chords has a grading with boundary `B(1) ([2] - [0])`.
   set g := (ρ.map fun φ : StrandDiagram (Fin 4) ↦ (φ.reverse.map Fin.revOrderIso).grading).prod
@@ -444,8 +367,7 @@ private theorem typeDChordProduct_solidTorus_mem_span {x y : solidTorus.Generato
   have hg1 : g ≠ 1 := fun h ↦ by
     have := hg 2
     rw [h, StrandGradingGroup.one_boundary] at this
-    simp at this
-    omega
+    exact hpos.ne (by simpa using this)
   have hchord (u v : Fin 4) (huv : u < v) (h : (single u v huv.le).grading = g) :
       u = 0 ∧ v = 2 := by
     have hu := hg u
@@ -454,9 +376,11 @@ private theorem typeDChordProduct_solidTorus_mem_span {x y : solidTorus.Generato
     fin_cases u <;> fin_cases v <;> simp at hu hv huv ⊢
   obtain ⟨r, hr⟩ := Submodule.mem_span_singleton.1
     (mem_span_singleton_oneStrandChord_of_mem_matchedSummandGradedPart
-      (x := ⟨_, typeDChordProduct_solidTorus_mem_matchedSummand R x y ρ⟩)
-      (mem_matchedSummandGradedPart.2 (typeDChordProduct_solidTorus_mem_gradedPart R x y ρ)) hg1
-      (by decide : (0 : Fin 4) < 2) hchord)
+      (x := ⟨_, solidTorus.typeDChordProduct_mem_matchedSummand R (k := 1) (by simp) (by simp)
+        x y ρ⟩)
+      (mem_matchedSummandGradedPart.2
+        (solidTorus.typeDChordProduct_mem_gradedPart_prod_grading R x y ρ))
+      hg1 (by decide : (0 : Fin 4) < 2) hchord)
   refine Submodule.mem_span_singleton.2 ⟨r, ?_⟩
   simpa using congrArg Subtype.val hr
 
@@ -473,18 +397,18 @@ theorem typeDChordProduct_solidTorus_single (x y : solidTorus.Generator) :
     simp only [← Option.mem_def, StrandDiagram.mem_map, mem_reverse, mem_single,
       Fin.revOrderIso_symm_apply, OrderDual.ofDual_toDual]
     fin_cases i <;> fin_cases j <;> decide
-  have hocc (z : solidTorus.Generator) : (solidTorus.occupied z)ᶜ = {1} := by
-    rw [occupied_solidTorus]
-    decide
-  have hM0 : (solidTorus.matching ∘ Fin.rev) 0 = 1 := by simp [solidTorus_matching]
-  have hM2 : (solidTorus.matching ∘ Fin.rev) 2 = 1 := by simp [solidTorus_matching]
+  have hM1 : solidTorus.matching 1 = 1 := by simp [solidTorus_matching]
+  have hM3 : solidTorus.matching 3 = 1 := by simp [solidTorus_matching]
   have hgen := isMatchedGenerator_single_empty (solidTorus.matching ∘ Fin.rev)
     (by decide : (0 : Fin 4) < 2)
-  rw [typeDChordProduct_def, hocc, hocc, List.map_singleton, List.prod_singleton, hrev,
-    matchedIdem_mul_chordElement hgen, source_single, target_single, image_singleton,
-    image_singleton, hM0, hM2, Finset.sdiff_self,
-    ite_eq_left ⟨subset_refl _, disjoint_empty_right _⟩, horizontalCompletion_mul_matchedIdem hgen,
-    target_single, image_singleton, hM2, union_empty, ite_eq_left rfl, horizontalCompletion_empty]
+  have hs : {1} \ (single 0 2 (by decide : (0 : Fin 4) < 2).le).source.image
+      (solidTorus.matching ∘ Fin.rev) = ∅ := by
+    simp [hM3]
+  -- The chord starts and ends at the pair `1` of the idempotent, so both cut-downs keep it.
+  rw [typeDChordProduct_def, compl_occupied_solidTorus, compl_occupied_solidTorus,
+    List.map_singleton, List.prod_singleton, hrev, matchedIdem_mul_chordElement hgen,
+    ite_eq_left (by simp [hM1, hM3]), hs, horizontalCompletion_mul_matchedIdem hgen,
+    ite_eq_left (by simp [hM1]), horizontalCompletion_empty]
 
 /-- **The type `D` coefficients of index one of the solid-torus diagram** are the multiples of
 the chord `ρ₁₂` from `0` to `2` of the torus algebra, the coefficient of
