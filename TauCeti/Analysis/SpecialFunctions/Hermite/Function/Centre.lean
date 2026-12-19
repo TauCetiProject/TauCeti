@@ -37,7 +37,8 @@ centre of the bulk of the oscillation region `|x| < √(2n + 1)`.
   `TauCeti.sqrt_mul_hermiteFunction_succ_apply_zero`: values at the origin.
 * `TauCeti.pi_mul_wallisW_mul_hermiteFunction_apply_zero_pow_four`: the Wallis identity.
 * `TauCeti.tendsto_sqrt_mul_hermiteFunction_apply_zero_sq_add_sq`: the normalization limit.
-* `TauCeti.hasDerivAt_hermiteFunction_div`: the derivative of a rescaled Hermite function.
+* `TauCeti.hasDerivAt_hermiteFunction_div`, `TauCeti.hasDerivAt_deriv_hermiteFunction_div`: the
+  derivative of a rescaled Hermite function and the rescaled Hermite equation it satisfies.
 * `TauCeti.abs_hermiteFunction_div_sub_le`, `TauCeti.abs_deriv_hermiteFunction_div_sub_le`:
   the comparison bounds near the centre.
 
@@ -183,9 +184,11 @@ theorem hasDerivAt_hermiteFunction_div (k : ℕ) (s t : ℝ) :
   convert hc1 using 1
   ring
 
-/-- The derivative `t ↦ ψₖ'(t / s) / s` of the rescaled Hermite function has derivative
-`-(1 + ε(t)) ψₖ(t / s)` with `ε(t) = (2k + 1) / s² - 1 - t² / s⁴`. -/
-private theorem hasDerivAt_deriv_hermiteFunction_div (k : ℕ) (s t : ℝ) :
+/-- The **rescaled Hermite equation**: the derivative `t ↦ ψₖ'(t / s) / s` of the rescaled
+Hermite function has derivative `-(1 + ε(t)) ψₖ(t / s)` with
+`ε(t) = (2k + 1) / s² - 1 - t² / s⁴`. No `s ≠ 0` is needed: for `s = 0` (with `x / 0 = 0`)
+the function is `0` and so is the claimed derivative. -/
+theorem hasDerivAt_deriv_hermiteFunction_div (k : ℕ) (s t : ℝ) :
     HasDerivAt (fun t ↦ deriv (hermiteFunction k) (t / s) / s)
       (-(1 + ((2 * k + 1) / s ^ 2 - 1 - t ^ 2 / s ^ 4)) * hermiteFunction k (t / s)) t := by
   -- for `s = 0` both sides vanish: the function is `0` and the coefficient is `-(1 - 1)`
