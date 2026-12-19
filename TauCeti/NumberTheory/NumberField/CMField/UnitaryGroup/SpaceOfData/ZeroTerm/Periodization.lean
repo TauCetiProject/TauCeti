@@ -12,8 +12,8 @@ import TauCeti.Topology.Algebra.InfiniteSum.Automorphize
 # Theta expansion on the adelic quotient
 
 Periodizing the core theta values of the slices gives the theta function of the translated
-datum. This expresses the expansion of §5.5(c) as an identity on the quotient, including the
-translations in the mixed model of §10.8(a).
+datum. Continuity on the quotient makes these periodized values measurable. This allows
+integration over a fundamental domain in the formula for the exchanged zero term.
 -/
 
 public section
