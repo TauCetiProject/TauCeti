@@ -21,21 +21,20 @@ on the sections of `E` integrates parametrices of the normalized resolvent `(1 -
 axis, the symbol of `A` in each chart `cᵢ` and frame is expanded as `pᵢ + aᵢ₀ + aᵢ₁ + ⋯` around a
 leading part `pᵢ` with values in the operators on `V`, parameter-elliptic on a set `Rᵢ` of
 reciprocal parameters containing the open negative real axis, with `pᵢ` homogeneous of degree `d`
-and `aᵢₗ` homogeneous of degree `d - (l + 1)` above a radius `ϱᵢ`. On smooth sections the
-parametrix is then `G(r) u = ∑ᵢ s'ᵢ⁻¹ ((θᵢ · Op(ψ₁ᵢ Bₙ,ᵢ(r)) (ψ₀ᵢ · sᵢ(u ∘ cᵢ⁻¹))) ∘ cᵢ)`,
-where `Bₙ,ᵢ` is the truncation to `N` terms of the formal right parametrix of
-`1 - r (pᵢ + aᵢ₀ + aᵢ₁ + ⋯)`
-(`TauCeti.WeakParameterSymbol.expansionRightNormalizedResolventParametrix`) and `ψ₁ᵢ` a cutoff
-in the chart, as in the patched parametrix of an expansion on a bundle
-(`TauCeti.sectionPatchedExpansionRightNormalizedResolventParametrix`). On the Sobolev scale this
-file reads it as the chart quantization between the bundles
-(`TauCeti.sectionChartSobolevQuantization`) of the symbols `ψ₁ᵢ Bₙ,ᵢ(r)`.
+and `aᵢₗ` homogeneous of degree `d - (l + 1)` above a radius `ϱᵢ`. Let `Bₙ,ᵢ` be the truncation to
+`N` terms of the formal right parametrix of `1 - r (pᵢ + aᵢ₀ + aᵢ₁ + ⋯)`
+(`TauCeti.WeakParameterSymbol.expansionRightNormalizedResolventParametrix`) and `ψ₁ᵢ` a cutoff in
+the chart. This file treats the chart quantization between the bundles
+(`TauCeti.sectionChartSobolevQuantization`) of the symbols `ψ₁ᵢ Bₙ,ᵢ(r)`, written `Op(ψ₁ Bₙ(r))`,
+on the Sobolev scale. These are the symbols of the patched parametrix of an expansion on a bundle
+(`TauCeti.sectionPatchedExpansionRightNormalizedResolventParametrix`); identifying that patched
+parametrix with `Op(ψ₁ Bₙ(r))` on smooth sections is not done here.
 
 This file shows that the Balakrishnan integral of these chart quantizations is, for every `N`, the
 chart quantization between the bundles of classical symbols `qᵢ` of order `-d σ` that do not
 depend on `N`, up to the chart quantization of symbols `gₙ,ᵢ` of order `-N - d σ`:
 
-`(sin (π σ) / π) ∫₀^∞ t ^ (-σ - 1) P G(-t⁻¹) Q dt = P (Op(q) - Op(gₙ)) Q`
+`(sin (π σ) / π) ∫₀^∞ t ^ (-σ - 1) P Op(ψ₁ Bₙ(-t⁻¹)) Q dt = P (Op(q) - Op(gₙ)) Q`
 
 as a Bochner integral of operators, for fixed bounded operators `P` and `Q` on both sides
 (`TauCeti.exists_classicalSymbol_forall_integral_comp_sectionChartSobolevQuantization_comp_eq_sub`).
@@ -53,10 +52,12 @@ parametrices cut off in the position, for symbols with values in the operators o
 namespace `TauCeti.WeakParameterSymbol`), moved through the chart quantization between the
 bundles as in
 `TauCeti.WeakParameterSymbol.comp_sectionChartSobolevQuantization_balakrishnanIntegral_comp`; the
-parameter sets `Rᵢ` may differ from chart to chart. It is the bundle form of the same
-statement for operators on functions, and the counterpart for the weakly parametric calculus,
-suited to operators of any order `d`, of the description of the negative powers of operators of
-Laplace type on bundles by the strongly parametric calculus
+parameter sets `Rᵢ` may differ from chart to chart. It is the bundle form of the same statement
+for operators on functions
+(`TauCeti.exists_classicalSymbol_forall_integral_comp_chartSobolevQuantization_comp_eq_sub`), and
+the counterpart for the weakly parametric calculus, suited to operators of any order `d`, of the
+description of the negative powers of operators of Laplace type on bundles by the strongly
+parametric calculus
 (`TauCeti.exists_negPow_sectionChartSobolevRealization_eq_quantization_classicalSymbol_sub`).
 
 ## Main results
@@ -166,10 +167,8 @@ theorem exists_classicalSymbol_forall_integral_comp_sectionChartSobolevQuantizat
                     (expansionRightNormalizedResolventParametrix (p i) (hp i) (a i) N)).eval
                       (-(τ : ℂ)⁻¹)))
               (fun i ↦ (hasCompactSpatialSupport_eval _ (ψ₁ i).hasCompactSupport.isCompact
-                (fun _ hx ξ r ↦ by
-                  by_cases hr : r ∈ R i
-                  · simp [hr, image_eq_zero_of_notMem_tsupport hx]
-                  · exact coefficient_of_notMem _ _ _ hr) _).inclusion (by linarith)) r ∘L Q) =
+                (fun _ hx ξ r ↦ coefficient_ofSymbol_ofSpatial_comp_eq_zero_of_notMem_tsupport
+                  (ψ₁ i).contDiff _ hx ξ r) _).inclusion (by linarith)) r ∘L Q) =
           P ∘L (sectionChartSobolevInclusion he' φ t' χ hχ b'
                 (by nlinarith : r - m' ≤ r - (0 - d * σ)) ∘L
               sectionChartSobolevQuantization he ψ t ρ hρ b he' φ t' χ hχ b' hc θ ψ₀ s ρ₀ hρ₀ s'
@@ -213,10 +212,8 @@ theorem exists_classicalSymbol_forall_integral_comp_sectionChartSobolevQuantizat
   have hBK (i : γ) : ∀ x ∉ K i, ∀ ξ r, ((ofSymbol (Symbol.ofSpatial
       (fun x ↦ ψ₁ i x • ContinuousLinearMap.id ℂ V) ((ψ₁ i).contDiff.smul contDiff_const))).comp
         (expansionRightNormalizedResolventParametrix (p i) (hp i) (a i) N)).coefficient
-          (x, ξ) r = 0 := fun x hx ξ r ↦ by
-    by_cases hr : r ∈ R i
-    · simp [hr, image_eq_zero_of_notMem_tsupport hx]
-    · exact coefficient_of_notMem _ _ _ hr
+          (x, ξ) r = 0 := fun _ hx ξ r ↦
+    coefficient_ofSymbol_ofSpatial_comp_eq_zero_of_notMem_tsupport (ψ₁ i).contDiff _ hx ξ r
   have hdecay (i : γ) := HasParameterDecay.comp_right (ofSymbol (Symbol.ofSpatial
       (fun x ↦ ψ₁ i x • ContinuousLinearMap.id ℂ V) ((ψ₁ i).contDiff.smul contDiff_const)))
     (hasParameterDecay_expansionRightNormalizedResolventParametrix (hp := hp i) (a := a i) N)
