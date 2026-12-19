@@ -23,7 +23,7 @@ with an s-finite measure `Q` gives a rectangle `(s, t] × A` the mass `(t - s) Q
 
 Translation by `s` maps `TauCeti.nnvolume` to its restriction to `[s, ∞)`
 (`TauCeti.map_const_add_nnvolume`), so `∫ f (u - s) du` over `(s, t]` is `∫ f r dr` over
-`(0, t - s]` (`TauCeti.setLIntegral_Ioc_sub_nnvolume`).
+`(0, t - s]` (`TauCeti.setLIntegral_Ioc_comp_sub_right_nnvolume`).
 -/
 
 public section
@@ -136,7 +136,7 @@ theorem map_const_add_nnvolume (s : ℝ≥0) :
 
 /-- Translating the variable: the integral of `u ↦ f (u - s)` over `(s, t]` is that of `f` over
 `(0, t - s]`. For `t ≤ s` both integrals are `0`. -/
-theorem setLIntegral_Ioc_sub_nnvolume (f : ℝ≥0 → ℝ≥0∞) (s t : ℝ≥0) :
+theorem setLIntegral_Ioc_comp_sub_right_nnvolume (f : ℝ≥0 → ℝ≥0∞) (s t : ℝ≥0) :
     ∫⁻ u in Ioc s t, f (u - s) ∂nnvolume = ∫⁻ r in Ioc 0 (t - s), f r ∂nnvolume := by
   have he : MeasurableEmbedding (s + ·) :=
     (Isometry.of_dist_eq fun a b ↦ by simp [NNReal.dist_eq]).isClosedEmbedding.measurableEmbedding

@@ -122,7 +122,7 @@ theorem lintegral_temporalHawkesIntensity (ν : ℝ≥0) {h : ℝ≥0 → ℝ≥
     ext t
     exact ⟨fun ht ↦ ⟨ht.1, ht.2.2⟩, fun ht ↦ ⟨ht.1, zero_le.trans_lt ht.1, ht.2⟩⟩
   simp only [lintegral_indicator measurableSet_Ioi, Measure.restrict_restrict measurableSet_Ioi,
-    hinter, setLIntegral_Ioc_sub_nnvolume (fun s ↦ (h s : ℝ≥0∞))]
+    hinter, setLIntegral_Ioc_comp_sub_right_nnvolume (fun s ↦ (h s : ℝ≥0∞))]
   by_cases hT : q.1 ≤ T
   · rw [indicator_of_mem (by simp [hT, pos_iff_ne_zero, hq])]
   · rw [indicator_of_notMem (by simp [hT]), tsub_eq_zero_of_le (not_le.1 hT).le]
