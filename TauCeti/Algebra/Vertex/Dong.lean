@@ -39,6 +39,9 @@ We prove Dong's lemma over an arbitrary commutative ring `R`, without dividing b
   `VertexOperator.IsLocalOfOrder.normalOrder_right`: locality of normal-ordered products.
 * `VertexOperator.IsLocalOfOrder.nthProduct_left`,
   `VertexOperator.IsLocalOfOrder.nthProduct_right`: **Dong's lemma** for all integer products.
+* `VertexOperator.nthProductWord`, `VertexOperator.exists_isLocalOfOrder_nthProductWord`:
+  finite integer residue words in pairwise local generating fields are mutually local;
+  reconstruction uniqueness uses this public word-locality API.
 
 ## References
 
@@ -526,7 +529,7 @@ end IsLocalOfOrder
 
 end VertexOperator
 
-/-! ### Quantitative locality for finite integer residue words -/
+/-! ### Finite integer residue words -/
 
 namespace VertexOperator
 
@@ -546,190 +549,29 @@ theorem nthProductWord_nil (F : ι → VertexOperator R V) : nthProductWord F []
 theorem nthProductWord_cons (F : ι → VertexOperator R V) (p : ι × ℤ) (w : List (ι × ℤ)) :
     nthProductWord F (p :: w) = nthProduct p.2 (F p.1) (nthProductWord F w) := by rfl
 
-/-- The locality bound of a residue word against one generating field. -/
-@[expose] def nthProductAtomBound (N : ℕ) : List ℤ → ℕ
-  | [] => 0
-  | n :: w => 2 * nthProductAtomBound N w + 2 * N + 3 * (-n - 1).toNat
-
-/-- The locality bound of two residue words, including every negative residue index. -/
-@[expose] def nthProductWordBound (N : ℕ) : List ℤ → List ℤ → ℕ
-  | [], _ => 0
-  | n :: w, v => nthProductAtomBound N w + 2 * nthProductAtomBound N v +
-      nthProductWordBound N w v + 3 * (-n - 1).toNat
-
-/-- Every finite residue word has a computable locality bound with a generating field. -/
-theorem isLocalOfOrder_nthProductWord_atom (F : ι → VertexOperator R V) {N : ℕ}
-    (hF : ∀ i j, (F i).IsLocalOfOrder (F j) N) (w : List (ι × ℤ)) (j : ι) :
-    (nthProductWord F w).IsLocalOfOrder (F j) (nthProductAtomBound N (w.map Prod.snd)) := by
+/-- Every finite residue word is local with every generating field. -/
+private theorem exists_isLocalOfOrder_nthProductWord_atom (F : ι → VertexOperator R V)
+    (hF : ∀ i j, ∃ N, (F i).IsLocalOfOrder (F j) N) (w : List (ι × ℤ)) (j : ι) :
+    ∃ N, (nthProductWord F w).IsLocalOfOrder (F j) N := by
   induction w generalizing j with
-  | nil => exact isLocalOfOrder_idField _
+  | nil => exact ⟨0, isLocalOfOrder_idField _⟩
   | cons p w ih =>
-      change (nthProduct p.2 (F p.1) (nthProductWord F w)).IsLocalOfOrder (F j)
-        (2 * nthProductAtomBound N (w.map Prod.snd) + 2 * N + 3 * (-p.2 - 1).toNat)
-      exact ((ih p.1).symm.nthProduct_left (hF p.1 j) (ih j) p.2).mono (by omega)
+    obtain ⟨r₀, h₀⟩ := ih p.1
+    obtain ⟨r₁, h₁⟩ := hF p.1 j
+    obtain ⟨r₂, h₂⟩ := ih j
+    exact ⟨_, h₀.symm.nthProduct_left h₁ h₂ p.2⟩
 
-/-- Every pair of finite integer residue words has a computable locality bound. -/
-theorem isLocalOfOrder_nthProductWord (F : ι → VertexOperator R V) {N : ℕ}
-    (hF : ∀ i j, (F i).IsLocalOfOrder (F j) N) (w v : List (ι × ℤ)) :
-    (nthProductWord F w).IsLocalOfOrder (nthProductWord F v)
-      (nthProductWordBound N (w.map Prod.snd) (v.map Prod.snd)) := by
-  induction w with
-  | nil => exact isLocalOfOrder_idField _
-  | cons p w ih =>
-      simpa only [nthProductWord_cons, List.map_cons, nthProductWordBound] using
-        (isLocalOfOrder_nthProductWord_atom F hF w p.1).symm.nthProduct_left
-          (isLocalOfOrder_nthProductWord_atom F hF v p.1).symm ih p.2
-
-private theorem hasseDeriv_left_zero {A B : VertexOperator R V}
-    (h : A.IsLocalOfOrder B 0) (k : ℕ) : (hasseDeriv k A).IsLocalOfOrder B 0 := by
-  apply isLocalOfOrder_zero_iff.2
-  intro m n
-  rw [commute_iff_eq, ncoeff_hasseDeriv]
-  have hc := (isLocalOfOrder_zero_iff.1 h (m - k) n).eq
-  simp only [smul_mul_assoc, mul_smul_comm, hc]
-
-/-- Pairwise commuting fields stay commuting after every integer residue product. -/
-theorem IsLocalOfOrder.nthProduct_left_zero {A B C : VertexOperator R V}
-    (hAB : A.IsLocalOfOrder B 0) (hAC : A.IsLocalOfOrder C 0) (hBC : B.IsLocalOfOrder C 0)
-    (n : ℤ) : (nthProduct n A B).IsLocalOfOrder C 0 := by
-  by_cases hn : 0 ≤ n
-  · rw [hAB.nthProduct_eq_zero hn]
-    exact isLocalOfOrder_zero_iff.2 fun _ _ ↦ by simp
-  · obtain ⟨k, rfl⟩ : ∃ k : ℕ, n = -(k : ℤ) - 1 := ⟨(-n - 1).toNat, by omega⟩
-    rw [nthProduct_neg_natCast_sub_one]
-    simpa only [Nat.zero_add, Nat.mul_zero] using
-      (hasseDeriv_left_zero hAB k).normalOrder_left (hasseDeriv_left_zero hAC k) hBC
-
-private theorem isLocalOfOrder_nthProductWord_atom_zero (F : ι → VertexOperator R V)
-    (hF : ∀ i j, (F i).IsLocalOfOrder (F j) 0) (w : List (ι × ℤ)) (j : ι) :
-    (nthProductWord F w).IsLocalOfOrder (F j) 0 := by
-  induction w generalizing j with
-  | nil => exact isLocalOfOrder_idField _
-  | cons p w ih =>
-      simpa only [nthProductWord_cons] using
-        (ih p.1).symm.nthProduct_left_zero (hF p.1 j) (ih j) p.2
-
-/-- All finite integer residue words in commuting generating fields commute. -/
-theorem isLocalOfOrder_nthProductWord_zero (F : ι → VertexOperator R V)
-    (hF : ∀ i j, (F i).IsLocalOfOrder (F j) 0) (w v : List (ι × ℤ)) :
-    (nthProductWord F w).IsLocalOfOrder (nthProductWord F v) 0 := by
-  induction w with
-  | nil => exact isLocalOfOrder_idField _
-  | cons p w ih =>
-      simpa only [nthProductWord_cons] using
-        (isLocalOfOrder_nthProductWord_atom_zero F hF w p.1).symm.nthProduct_left_zero
-          (isLocalOfOrder_nthProductWord_atom_zero F hF v p.1).symm ih p.2
-
-end VertexOperator
-
-/-! ### Locality on the finite support of residue words -/
-
-namespace VertexOperator
-
-variable {R V ι : Type*} [CommRing R] [AddCommGroup V] [Module R V]
-
-/-- A residue word depends only on its generating fields at the indices in that word. -/
-theorem nthProductWord_congr (F G : ι → VertexOperator R V) (w : List (ι × ℤ))
-    (h : ∀ p ∈ w, F p.1 = G p.1) : nthProductWord F w = nthProductWord G w := by
-  induction w with
-  | nil => simp
-  | cons p w ih =>
-      rw [nthProductWord_cons, nthProductWord_cons, h p (by simp),
-        ih (fun q hq ↦ h q (by simp [hq]))]
-
-/-- Locality on a finite set of generators bounds words supported in that set. -/
-theorem isLocalOfOrder_nthProductWord_of_mem (F : ι → VertexOperator R V)
-    (s : Finset ι) {N : ℕ}
-    (hF : ∀ i ∈ s, ∀ j ∈ s, (F i).IsLocalOfOrder (F j) N)
-    (w v : List (ι × ℤ)) (hw : ∀ p ∈ w, p.1 ∈ s) (hv : ∀ p ∈ v, p.1 ∈ s) :
-    (nthProductWord F w).IsLocalOfOrder (nthProductWord F v)
-      (nthProductWordBound N (w.map Prod.snd) (v.map Prod.snd)) := by
-  classical
-  let G (i : ι) : VertexOperator R V := if i ∈ s then F i else 0
-  have hG : ∀ i j, (G i).IsLocalOfOrder (G j) N := by
-    intro i j
-    by_cases hi : i ∈ s <;> by_cases hj : j ∈ s
-    · simpa only [G, ite_eq_left hi, ite_eq_left hj] using hF i hi j hj
-    all_goals
-      simp only [G, hi, hj, ite_true, ite_false]
-      exact (isLocalOfOrder_zero_iff.2 (fun _ _ ↦ by simp)).mono (Nat.zero_le N)
-  have heq (l : List (ι × ℤ)) (hl : ∀ p ∈ l, p.1 ∈ s) :
-      nthProductWord G l = nthProductWord F l :=
-    nthProductWord_congr G F l (fun p hp ↦ by simp [G, hl p hp])
-  rw [← heq w hw, ← heq v hv]
-  exact isLocalOfOrder_nthProductWord G hG w v
-
-/-- The largest supplied pair bound among the generators appearing in two residue words. -/
-@[expose] def nthProductSupportBound [DecidableEq ι] (order : ι → ι → ℕ)
-    (w v : List (ι × ℤ)) : ℕ :=
-  let s := ((w ++ v).map Prod.fst).toFinset
-  (s ×ˢ s).sup (fun p ↦ order p.1 p.2)
-
-/-- Individual pair bounds suffice for every finite integer residue word. -/
-theorem isLocalOfOrder_nthProductWord_pairwise [DecidableEq ι]
-    (F : ι → VertexOperator R V) (order : ι → ι → ℕ)
-    (hF : ∀ i j, (F i).IsLocalOfOrder (F j) (order i j)) (w v : List (ι × ℤ)) :
-    (nthProductWord F w).IsLocalOfOrder (nthProductWord F v)
-      (nthProductWordBound (nthProductSupportBound order w v)
-        (w.map Prod.snd) (v.map Prod.snd)) := by
-  let s := ((w ++ v).map Prod.fst).toFinset
-  apply isLocalOfOrder_nthProductWord_of_mem F s
-  · intro i hi j hj
-    apply (hF i j).mono
-    change order i j ≤ (s ×ˢ s).sup (fun p ↦ order p.1 p.2)
-    exact Finset.le_sup (f := fun p ↦ order p.1 p.2)
-      (show (i, j) ∈ s ×ˢ s from Finset.mem_product.2 ⟨hi, hj⟩)
-  · intro p hp
-    exact List.mem_toFinset.2 (List.mem_map.2 ⟨p, List.mem_append_left v hp, rfl⟩)
-  · intro p hp
-    exact List.mem_toFinset.2 (List.mem_map.2 ⟨p, List.mem_append_right w hp, rfl⟩)
-
-/-- Pairwise local generating fields have mutually local finite integer residue words. -/
+/-- Pairwise local generating fields have mutually local finite integer residue words.
+This supplies the locality input used by reconstruction uniqueness. -/
 theorem exists_isLocalOfOrder_nthProductWord (F : ι → VertexOperator R V)
     (hF : ∀ i j, ∃ N, (F i).IsLocalOfOrder (F j) N) (w v : List (ι × ℤ)) :
     ∃ N, (nthProductWord F w).IsLocalOfOrder (nthProductWord F v) N := by
-  classical
-  exact ⟨_, isLocalOfOrder_nthProductWord_pairwise F
-    (fun i j ↦ (hF i j).choose) (fun i j ↦ (hF i j).choose_spec) w v⟩
-
-end VertexOperator
-
-namespace VertexOperator
-
-variable {R V ι : Type*} [CommRing R] [AddCommGroup V] [Module R V]
-
-/-- A common locality bound for the spans of two finite sets of residue words. -/
-@[expose] def nthProductSpanBound [DecidableEq ι] (order : ι → ι → ℕ)
-    (s t : Finset (List (ι × ℤ))) : ℕ :=
-  (s ×ˢ t).sup (fun p ↦ nthProductWordBound (nthProductSupportBound order p.1 p.2)
-    (p.1.map Prod.snd) (p.2.map Prod.snd))
-
-/-- Finite linear combinations of residue words have a computable common locality order. -/
-theorem isLocalOfOrder_nthProductWord_span [DecidableEq ι]
-    (F : ι → VertexOperator R V) (order : ι → ι → ℕ)
-    (hF : ∀ i j, (F i).IsLocalOfOrder (F j) (order i j))
-    (s t : Finset (List (ι × ℤ))) {A B : VertexOperator R V}
-    (hA : A ∈ Submodule.span R (nthProductWord F '' (s : Set (List (ι × ℤ)))))
-    (hB : B ∈ Submodule.span R (nthProductWord F '' (t : Set (List (ι × ℤ))))) :
-    A.IsLocalOfOrder B (nthProductSpanBound order s t) := by
-  induction hA, hB using Submodule.span_induction₂ with
-  | mem_mem A B hA hB =>
-    obtain ⟨w, hw, rfl⟩ := hA
-    obtain ⟨v, hv, rfl⟩ := hB
-    apply (isLocalOfOrder_nthProductWord_pairwise F order hF w v).mono
-    change nthProductWordBound (nthProductSupportBound order w v)
-      (w.map Prod.snd) (v.map Prod.snd) ≤ (s ×ˢ t).sup (fun p ↦
-        nthProductWordBound (nthProductSupportBound order p.1 p.2)
-          (p.1.map Prod.snd) (p.2.map Prod.snd))
-    exact Finset.le_sup (s := s ×ˢ t) (b := (w, v))
-      (f := fun p : List (ι × ℤ) × List (ι × ℤ) ↦ nthProductWordBound
-      (nthProductSupportBound order p.1 p.2) (p.1.map Prod.snd) (p.2.map Prod.snd))
-      (show (w, v) ∈ s ×ˢ t from Finset.mem_product.2 ⟨hw, hv⟩)
-  | zero_left B _ => exact .zero_left B _
-  | zero_right A _ => exact .zero_right A _
-  | add_left _ _ _ _ _ _ h h' => exact h.add_left h'
-  | add_right _ _ _ _ _ _ h h' => exact h.add_right h'
-  | smul_left r _ _ _ _ h => exact h.smul_left r
-  | smul_right r _ _ _ _ h => exact h.smul_right r
+  induction w with
+  | nil => exact ⟨0, isLocalOfOrder_idField _⟩
+  | cons p w ih =>
+    obtain ⟨r₀, h₀⟩ := exists_isLocalOfOrder_nthProductWord_atom F hF w p.1
+    obtain ⟨r₁, h₁⟩ := exists_isLocalOfOrder_nthProductWord_atom F hF v p.1
+    obtain ⟨r₂, h₂⟩ := ih
+    exact ⟨_, h₀.symm.nthProduct_left h₁.symm h₂ p.2⟩
 
 end VertexOperator
