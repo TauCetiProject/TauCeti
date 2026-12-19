@@ -22,7 +22,8 @@ Let `J` be a subcanonical Grothendieck topology on a category `C` with binary pr
 natural map `(U × U')/(R × R') ⟶ U/R × U'/R'` from the quotient sheaf of the product pair
 `(t × t', s × s')` to the product of the two quotient sheaves is an isomorphism. This is the
 binary product formula for quotients by equivalence relations, used to form products of
-quotients from products of their presentations (Scholze, *Étale cohomology of diamonds*, §11).
+quotients from products of their presentations (Scholze, *Étale cohomology of diamonds*, proof of
+Proposition 11.4).
 
 The proof applies `TauCeti.CategoryTheory.quotientSheaf.isIso_desc_of_isKernelPair` to the
 product `π × π'` of the two quotient projections. It uses two general facts: a product of
@@ -49,7 +50,8 @@ pullback squares is a pullback square (`CategoryTheory.IsPullback.prodMap`).
 
 ## References
 
-* P. Scholze, *Étale cohomology of diamonds*, arXiv:1709.07343 (2017), §11, Proposition 11.4.
+* P. Scholze, *Étale cohomology of diamonds*, arXiv:1709.07343 (2017), §11, proof of
+  Proposition 11.4.
 -/
 
 public section
@@ -97,6 +99,7 @@ theorem quotientSheaf.prodπ_snd :
   simp [quotientSheaf.prodπ_def]
 
 /-- The map `prodπ` is invariant under the product pair `(t × t', s × s')`. -/
+@[reassoc]
 theorem quotientSheaf.prodπ_condition :
     J.uliftYoneda.{w}.map (prod.map t t') ≫ quotientSheaf.prodπ.{w} J s t s' t' =
       J.uliftYoneda.{w}.map (prod.map s s') ≫ quotientSheaf.prodπ.{w} J s t s' t' := by
@@ -178,8 +181,14 @@ noncomputable def quotientSheaf.prodIso [IsEquivalenceRelation t s] [IsEquivalen
       quotientSheaf.{w} J s t ⨯ quotientSheaf.{w} J s' t' :=
   asIso (quotientSheaf.toProd.{w} J s t s' t')
 
+/-- The isomorphism `quotientSheaf.prodIso` is the comparison map `quotientSheaf.toProd`. -/
+@[simp]
+theorem quotientSheaf.prodIso_hom [IsEquivalenceRelation t s] [IsEquivalenceRelation t' s'] :
+    (quotientSheaf.prodIso.{w} J s t s' t').hom = quotientSheaf.toProd.{w} J s t s' t' :=
+  (rfl)
+
 /-- The projection onto `(U × U')/(R × R')`, followed by `quotientSheaf.prodIso`, is `prodπ`. -/
-@[reassoc (attr := simp)]
+@[reassoc]
 theorem quotientSheaf.π_prodIso_hom [IsEquivalenceRelation t s] [IsEquivalenceRelation t' s'] :
     quotientSheaf.π.{w} J (prod.map s s') (prod.map t t') ≫
         (quotientSheaf.prodIso.{w} J s t s' t').hom =

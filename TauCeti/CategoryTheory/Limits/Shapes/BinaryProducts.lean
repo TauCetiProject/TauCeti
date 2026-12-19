@@ -131,8 +131,12 @@ of two epimorphisms is an epimorphism. -/
 instance Limits.prod.map_epi_of_isStableUnderBaseChange [HasBinaryProducts C]
     [(MorphismProperty.epimorphisms C).IsStableUnderBaseChange] {A B A' B' : C} (f : A ⟶ B)
     (g : A' ⟶ B') [Epi f] [Epi g] : Epi (prod.map f g) := by
-  have h₁ : Epi (prod.map f (𝟙 A')) := (prod.functor.flip.obj A').map_epi f
-  have h₂ : Epi (prod.map (𝟙 B) g) := (prod.functor.obj B).map_epi g
+  have h₁ : Epi (prod.map f (𝟙 A')) :=
+    MorphismProperty.of_isPullback (P := MorphismProperty.epimorphisms C)
+      (IsPullback.of_prod_fst_with_id f A') ‹_›
+  have h₂ : Epi (prod.map (𝟙 B) g) :=
+    MorphismProperty.of_isPullback (P := MorphismProperty.epimorphisms C)
+      (IsPullback.of_prod_snd_with_id B g) ‹_›
   simpa using epi_comp (prod.map f (𝟙 A')) (prod.map (𝟙 B) g)
 
 /-- The product of two pullback squares is a pullback square. In particular the product of two
