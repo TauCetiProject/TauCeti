@@ -5,11 +5,16 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Polynomial.Lifts
+public import Mathlib.FieldTheory.IntermediateField.Adjoin.Basic
 public import Mathlib.FieldTheory.NormalizedTrace
 public import Mathlib.NumberTheory.NumberField.Basic
 public import Mathlib.RingTheory.Discriminant
 public import Mathlib.RingTheory.Trace.Basic
 import TauCeti.FieldTheory.Minpoly
+import TauCeti.FieldTheory.IntermediateField.Adjoin.BaseChange
+import TauCeti.RingTheory.NormTrace.BaseChange
+import TauCeti.LinearAlgebra.Trace.RestrictScalars
 import TauCeti.LinearAlgebra.Dimension.IsQuadraticExtension
 
 /-!
@@ -32,6 +37,8 @@ This file collects reusable trace facts for field extensions.
   `x ∉ F`.
 * `TauCeti.Algebra.exists_trace_mul_ne_zero`: in a finite separable extension, a nonzero `x`
   has some `y` with `Tr (x * y) ≠ 0`.
+* `TauCeti.trace_adjoin_simple_of_minpoly_mem_lifts`: field trace commutes with the descent of a
+  simple extension when the minimal polynomial lifts to the smaller field.
 * `TauCeti.Algebra.normalizedTrace_normalizedTrace_of_le`: for intermediate fields `E ≤ F` of an
   algebraic extension, the normalized trace to `E` factors through the normalized trace to `F`.
 * `TauCeti.Algebra.normalizedTrace_eq_self_of_mem`: the normalized trace to an intermediate field
@@ -39,7 +46,7 @@ This file collects reusable trace facts for field extensions.
 
 ## Provenance
 
-The results on the trace `Algebra.trace` were migrated from
+The trace and discriminant results used in quadratic basis computations were migrated from
 [kim-em/erdos-unit-distance](https://github.com/kim-em/erdos-unit-distance), the
 formalization of L. Alpöge's disproof of the uniform-constant Erdős unit-distance
 conjecture, where these trace facts supported square-root basis computations over number fields.
@@ -160,6 +167,36 @@ theorem normalizedTrace_eq_self_of_mem {k Ω : Type*} [Field k] [Field Ω] [Alge
     IntermediateField.algebraMap_apply]
 
 end Algebra
+
+section SimpleBaseChange
+
+open _root_.IntermediateField
+open scoped IntermediateField TensorProduct
+
+variable {k F E : Type*} [Field k] [Field F] [Field E]
+  [Algebra k F] [Algebra F E] [Algebra k E] [IsScalarTower k F E]
+
+/-- Field trace commutes with the finite-stage descent of a primitive element. -/
+theorem trace_adjoin_simple_of_minpoly_mem_lifts {x : E}
+    (hgen : F⟮x⟯ = ⊤) (h : minpoly F x ∈ lifts (algebraMap k F)) (b : k⟮x⟯) :
+    Algebra.trace F E (b : E) = algebraMap k F (Algebra.trace k k⟮x⟯ b) := by
+  by_cases hx : IsIntegral F x
+  · let e : F ⊗[k] k⟮x⟯ ≃ₐ[F] E := adjoinSimpleBaseChangeEquiv hx hgen h
+    calc
+      _ = Algebra.trace F E (e ((1 : F) ⊗ₜ[k] b)) := by
+        simp [e, adjoinSimpleBaseChangeEquiv_tmul]
+      _ = Algebra.trace F (F ⊗[k] k⟮x⟯) ((1 : F) ⊗ₜ[k] b) :=
+        Algebra.trace_eq_of_algEquiv (A := F) (B := F ⊗[k] k⟮x⟯) (C := E) e _
+      _ = _ := TauCeti.Algebra.trace_baseChange_tmul b
+  · have hxk : ¬ IsIntegral k x := fun h ↦ hx h.tower_top
+    have hnF : ¬ Module.Finite F E := fun _ ↦ hx (IsIntegral.of_finite F x)
+    have hnk : ¬ Module.Finite k k⟮x⟯ := fun _ ↦
+      hxk (by simpa using (IsIntegral.of_finite k (AdjoinSimple.gen k x)).map k⟮x⟯.val)
+    rw [TauCeti.Algebra.trace_eq_zero_of_not_finite hnF,
+      TauCeti.Algebra.trace_eq_zero_of_not_finite hnk]
+    simp
+
+end SimpleBaseChange
 
 end TauCeti
 
