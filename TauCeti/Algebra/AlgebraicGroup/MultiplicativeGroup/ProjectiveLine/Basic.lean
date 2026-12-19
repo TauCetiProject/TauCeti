@@ -15,7 +15,7 @@ public import TauCeti.LinearAlgebra.SymmetricAlgebra.Functoriality
 public import TauCeti.LinearAlgebra.SymmetricAlgebra.Semilinear
 import TauCeti.Algebra.AlgebraicGroup.Representation.ProjectiveOrbit.ClosedPoints
 import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ChartEquality
-import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.CoordinateMap
+import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.Coordinate.Map
 import TauCeti.RingTheory.Spectrum.Prime.Polynomial
 
 /-!

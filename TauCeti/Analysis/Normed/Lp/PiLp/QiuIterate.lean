@@ -135,6 +135,8 @@ theorem norm_diagonalEquiv_le (n : ℕ) (x : QiuIterate p q E n) :
     intro i
     let y := WithLp.toLp q fun j : Fin 2 ↦ diagonalEquiv (p := p) (q := q) 𝕜 E n (x i j)
     have h₁ := PiLp.norm_toLp_ofLp_le_card_rpow_max (p := p) y
+      (zero_lt_one.trans_le (Fact.out : 1 ≤ p)).ne'
+      (zero_lt_one.trans_le (Fact.out : 1 ≤ q)).ne'
     have h₂ : ‖y‖ ≤ (2 ^ max (1 / p.toReal - 1 / q.toReal) 0) ^ n * ‖x i‖ :=
       PiLp.norm_le_mul_of_forall_norm_le_mul fun j ↦ ih (x i j)
     rw [diagonalEquiv_succ_apply_eq]
@@ -159,6 +161,8 @@ theorem norm_le_mul_norm_diagonalEquiv (n : ℕ) (x : QiuIterate p q E n) :
       PiLp.norm_le_mul_of_forall_norm_le_mul fun j ↦ ih (x i j)
     have h₂ := PiLp.norm_toLp_ofLp_le_card_rpow_max (p := q)
       (WithLp.toLp p (WithLp.ofLp y))
+      (zero_lt_one.trans_le (Fact.out : 1 ≤ q)).ne'
+      (zero_lt_one.trans_le (Fact.out : 1 ≤ p)).ne'
     rw [diagonalEquiv_succ_apply_eq]
     calc
       _ ≤ (2 ^ max (1 / q.toReal - 1 / p.toReal) 0) ^ n * ‖y‖ := h₁

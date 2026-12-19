@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.SimpleGraph.Matching.FactorCritical
+public import TauCeti.Combinatorics.SimpleGraph.Matching.GallaiEdmonds.Basic
 public import TauCeti.Combinatorics.SimpleGraph.Transitive
 
 /-!
@@ -17,6 +18,11 @@ such a matching to a maximum matching missing any prescribed vertex. If the grap
 connected, Gallai's lemma (`SimpleGraph.isFactorCriticalOn_univ_iff`) implies that it is
 factor-critical. Thus for each vertex there is a matching covering exactly the other vertices.
 
+Consequently the set `D(G)` of vertices missed by some maximum matching is empty or the whole vertex
+set of a vertex-transitive graph. If it is the whole vertex set of a finite connected graph, the
+graph is factor-critical and so has odd order. Hence a finite connected vertex-transitive graph of
+even order has a perfect matching.
+
 ## Main results
 
 * `SimpleGraph.IsVertexTransitive.exists_isMaximumMatching_notMem_verts`: in a vertex-transitive
@@ -27,11 +33,18 @@ factor-critical. Thus for each vertex there is a matching covering exactly the o
 * `SimpleGraph.exists_isMatching_verts_eq_compl_singleton`: in a finite connected
   vertex-transitive graph with an odd number of vertices, every vertex is missed by a matching
   covering all the other vertices.
+* `SimpleGraph.IsVertexTransitive.gallaiEdmondsD_eq_empty_or_eq_univ`: in a vertex-transitive
+  graph, `D(G)` is empty or the whole vertex set.
+* `SimpleGraph.IsVertexTransitive.isFactorCriticalOn_univ_or_exists_isPerfectMatching`: a finite
+  connected vertex-transitive graph is factor-critical or has a perfect matching.
+* `SimpleGraph.exists_isPerfectMatching_of_isVertexTransitive`: a finite connected
+  vertex-transitive graph with an even number of vertices has a perfect matching.
 
 ## References
 
 * C. Godsil and G. Royle, *Algebraic Graph Theory*, Graduate Texts in Mathematics 207, Springer,
   2001, §3.5, p. 43 (the remark before Theorem 3.5.1).
+* R. Diestel, *Graph Theory*, sixth edition (2025), Chapter 2, Exercise 19, p. 58.
 
 The proofs were written with AI assistance (Claude).
 -/
@@ -79,5 +92,33 @@ theorem exists_isMatching_verts_eq_compl_singleton (hG : G.Connected)
     exact Nat.not_even_iff_odd.2 hodd hp.even_card
   obtain ⟨N, hN, hNv⟩ := (hvt.isFactorCriticalOn_univ hG hM hu).exists_isMatching (mem_univ v)
   exact ⟨N, hN, hNv.trans (compl_eq_univ_sdiff _).symm⟩
+
+/-- In a vertex-transitive graph, the set `D(G)` of vertices missed by some maximum matching is
+either empty or the whole vertex set. -/
+theorem IsVertexTransitive.gallaiEdmondsD_eq_empty_or_eq_univ (hvt : G.IsVertexTransitive) :
+    G.gallaiEdmondsD = ∅ ∨ G.gallaiEdmondsD = univ := by
+  refine G.gallaiEdmondsD.eq_empty_or_nonempty.imp_right fun ⟨u, hu⟩ ↦
+    eq_univ_of_forall fun v ↦ ?_
+  obtain ⟨M, hM, hu⟩ := mem_gallaiEdmondsD_iff.mp hu
+  exact mem_gallaiEdmondsD_iff.mpr (hvt.exists_isMaximumMatching_notMem_verts hM hu v)
+
+/-- A finite connected vertex-transitive graph is factor-critical or has a perfect matching. -/
+theorem IsVertexTransitive.isFactorCriticalOn_univ_or_exists_isPerfectMatching [Finite V]
+    (hvt : G.IsVertexTransitive) (hconn : G.Connected) :
+    G.IsFactorCriticalOn univ ∨ ∃ M : G.Subgraph, M.IsPerfectMatching := by
+  rcases G.gallaiEdmondsD.eq_empty_or_nonempty with hD | ⟨u, hu⟩
+  · exact .inr (gallaiEdmondsD_eq_empty_iff.mp hD)
+  · -- Some maximum matching misses a vertex, so the graph is factor-critical.
+    obtain ⟨M, hM, hu⟩ := mem_gallaiEdmondsD_iff.mp hu
+    exact .inl (hvt.isFactorCriticalOn_univ hconn hM hu)
+
+/-- A finite connected vertex-transitive graph with an even number of vertices has a perfect
+matching. -/
+theorem exists_isPerfectMatching_of_isVertexTransitive [Finite V] (hvt : G.IsVertexTransitive)
+    (hconn : G.Connected) (heven : Even (Nat.card V)) :
+    ∃ M : G.Subgraph, M.IsPerfectMatching := by
+  refine (hvt.isFactorCriticalOn_univ_or_exists_isPerfectMatching hconn).resolve_left fun h ↦ ?_
+  rw [← Nat.not_odd_iff_even, ← ncard_univ] at heven
+  exact heven (h.odd_ncard (toFinite _))
 
 end SimpleGraph

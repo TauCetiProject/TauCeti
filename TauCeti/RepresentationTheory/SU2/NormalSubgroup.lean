@@ -8,7 +8,7 @@ module
 public import Mathlib.Geometry.Manifold.MFDeriv.SpecificFunctions
 public import TauCeti.RepresentationTheory.SU2.Adjoint
 public import TauCeti.RepresentationTheory.SU2.ConjugacyClasses
-import TauCeti.RepresentationTheory.SU2.Euler
+import TauCeti.RepresentationTheory.SU2.Euler.Basic
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
 
 /-!
