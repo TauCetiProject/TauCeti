@@ -190,13 +190,19 @@ variable {d : ℕ}
 
 namespace Matrix.SpecialLinearGroup
 
+/-- The special linear action on column vectors commutes with a change of coefficients. -/
+theorem map_mulVec {n R S : Type*} [Fintype n] [DecidableEq n] [CommRing R] [CommRing S]
+    (f : R →+* S) (M : SpecialLinearGroup n R) (v : n → R) :
+    ((map f M : SpecialLinearGroup n S) : Matrix n n S) *ᵥ (f ∘ v) =
+      f ∘ ((M : Matrix n n R) *ᵥ v) :=
+  (funext (f.map_mulVec (M : Matrix n n R) v)).symm
+
 /-- Extending scalars from ℤ commutes with the action on column vectors. -/
 theorem cast_mulVec {n R : Type*} [Fintype n] [DecidableEq n] [CommRing R]
     (M : SpecialLinearGroup n ℤ) (v : n → ℤ) :
     (fun t ↦ (((M : Matrix n n ℤ) *ᵥ v) t : R)) =
-      ((M : SpecialLinearGroup n R) : Matrix n n R) *ᵥ (fun t ↦ (v t : R)) := by
-  simpa only [coe_matrix_coe, Function.comp_def, Int.coe_castRingHom] using
-    funext ((Int.castRingHom R).map_mulVec (M : Matrix n n ℤ) v)
+      ((M : SpecialLinearGroup n R) : Matrix n n R) *ᵥ (fun t ↦ (v t : R)) :=
+  (map_mulVec (Int.castRingHom R) M v).symm
 
 /-- **`SL(n, R)` is countable when the coefficient ring is**, the index type being finite. -/
 instance {R : Type*} [CommRing R] [Countable R] {n : Type*} [Fintype n] [DecidableEq n] :

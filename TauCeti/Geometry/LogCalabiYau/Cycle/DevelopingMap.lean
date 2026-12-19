@@ -239,38 +239,45 @@ theorem developingMap_interior {n : ℕ} {R : Type*} [CommRing R] [LT R]
       a.val • (fun t => (devRayInt d z t : R)) +
         b.val • (fun t => (devRayInt d (z + 1) t : R)) := (rfl)
 
+private theorem cast_vec₂ {R : Type*} [CommRing R] (a b : ℤ) :
+    (fun t ↦ ((![a, b] t : ℤ) : R)) = ![(a : R), (b : R)] := by
+  ext t
+  fin_cases t <;> simp
+
 theorem cast_devRayInt {R : Type*} [CommRing R] {n : ℕ} (d : ZMod n → ℤ) (z : ℤ) :
     (fun t ↦ (devRayInt d z t : R)) =
       ((devMatrixInt d z : SL(2, R)) : Matrix (Fin 2) (Fin 2) R) *ᵥ ![0, 1] := by
-  rw [devRayInt, cast_mulVec]
-  congr 1; ext t; fin_cases t <;> simp
+  rw [devRayInt, cast_mulVec, cast_vec₂, Int.cast_zero, Int.cast_one]
 
-/-- For `1 < n`, on each lifted open star `openStar z`, `developingMap d` agrees with the lifted
-chart
-`chart d (z : ZMod n)` via `devMatrixInt d z`. -/
+theorem cast_devRayInt_sub_one {R : Type*} [CommRing R] {n : ℕ} (d : ZMod n → ℤ) (z : ℤ) :
+    (fun t ↦ (devRayInt d (z - 1) t : R)) =
+      ((devMatrixInt d z : SL(2, R)) : Matrix (Fin 2) (Fin 2) R) *ᵥ ![1, 0] := by
+  rw [devRayInt_sub_one_eq, cast_mulVec, cast_vec₂, Int.cast_one, Int.cast_zero]
+
+theorem cast_devRayInt_add_one {R : Type*} [CommRing R] {n : ℕ} (hn : 1 < n)
+    (d : ZMod n → ℤ) (z : ℤ) :
+    (fun t ↦ (devRayInt d (z + 1) t : R)) =
+      ((devMatrixInt d z : SL(2, R)) : Matrix (Fin 2) (Fin 2) R) *ᵥ
+        ![-1, -(d (z : ZMod n) : R)] := by
+  rw [devRayInt_add_one_eq, affineWeight_of_ne_one (by omega), cast_mulVec, cast_vec₂]
+  simp
+
+/-- For `1 < n` and `p ∈ openStar z`, the developing map applies `devMatrixInt d z` to the
+chart coordinates of the projected point `p.proj n` at the ray `(z : ZMod n)`. -/
 theorem developingMap_eq_devMatrixInt_mulVec_chart {n : ℕ} {R : Type*} [CommRing R] [LT R]
     (hn : 1 < n) (d : ZMod n → ℤ) (z : ℤ) {p : LiftedConePoint R}
     (hp : p ∈ LiftedConePoint.openStar z) :
     developingMap d p =
       ((devMatrixInt d z : SL(2, R)) : Matrix (Fin 2) (Fin 2) R) *ᵥ
         chart d (z : ZMod n) (p.proj n) := by
-  have hray_pred : (fun t => (devRayInt d (z - 1) t : R)) =
-      ((devMatrixInt d z : SL(2, R)) : Matrix (Fin 2) (Fin 2) R) *ᵥ ![1, 0] := by
-    rw [devRayInt_sub_one_eq, cast_mulVec]
-    congr 1; ext t; fin_cases t <;> simp
   have hray_self := cast_devRayInt (R := R) d z
-  have hray_succ : (fun t => (devRayInt d (z + 1) t : R)) =
-      ((devMatrixInt d z : SL(2, R)) : Matrix (Fin 2) (Fin 2) R) *ᵥ
-        ![-1, -(d (z : ZMod n) : R)] := by
-    have hw : affineWeight d (z : ZMod n) = d (z : ZMod n) :=
-      affineWeight_of_ne_one (by omega) d _
-    rw [devRayInt_add_one_eq, hw, cast_mulVec]
-    congr 1; ext t; fin_cases t <;> simp
+  have hray_pred := cast_devRayInt_sub_one (R := R) d z
+  have hray_succ := cast_devRayInt_add_one (R := R) hn d z
   rcases hp with ⟨r, rfl⟩ | ⟨a, b, rfl⟩ | ⟨a, b, rfl⟩
   · simp [chart_ray_self hn, hray_self, mul_comm]
   · simp [hray_pred, hray_self, mul_comm]
-  · simp [chart_interior_self hn, hray_self, hray_succ]
-    constructor <;> ring
+  · ext t
+    fin_cases t <;> simp [chart_interior_self hn, hray_self, hray_succ] <;> ring
 
 /-- Deck translation by `n` acts equivariantly on `developingMap d` via `monodromy d`. -/
 theorem developingMap_deck {n : ℕ} {R : Type*} [CommRing R] [LT R]
