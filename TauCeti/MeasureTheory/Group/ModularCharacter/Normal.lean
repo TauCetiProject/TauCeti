@@ -40,7 +40,7 @@ private theorem lintegral_smul_mul_right [LocallyCompactSpace N] (ν : Measure N
       (Measure.modularCharacter b : ℝ≥0∞) * ∫⁻ n : N, f (n • x) ∂ν := by
   let g : Subgroup.normalizer (N : Set G) := ⟨x, by simp [Subgroup.normalizer_eq_top]⟩
   let e := N.normalizerConj g
-  rw [← Measure.modularCharacter_apply_equiv e b,
+  rw [← e.modularCharacter_apply b,
     ← TauCeti.lintegral_mul_right_eq_modularCharacter_mul_of_regular (fun n : N ↦ f (n • x))]
   refine lintegral_congr fun n ↦ ?_
   simp only [Subgroup.smul_def, smul_eq_mul, Subgroup.coe_mul, e,

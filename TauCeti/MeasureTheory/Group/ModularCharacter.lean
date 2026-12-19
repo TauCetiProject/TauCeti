@@ -53,9 +53,7 @@ none of this assumes σ-finiteness.
 
 ## Main statements
 
-* `MeasureTheory.Measure.isMulRightInvariant_withDensity_of_map` constructs a right invariant
-  measure from a continuous character that describes right translation.
-* `MeasureTheory.Measure.modularCharacter_apply_equiv` gives invariance under isomorphisms.
+* `ContinuousMulEquiv.modularCharacter_apply` gives invariance under isomorphisms.
 * `MeasureTheory.Measure.map_left_mul_eq_modularCharacter_inv_smul` describes left translation
   of a right invariant measure.
 * `TauCeti.le_ker_modularCharacter_of_isCompact` and `TauCeti.center_le_ker_modularCharacter`:
@@ -326,17 +324,6 @@ variable {G : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
   [LocallyCompactSpace G]
 variable [MeasurableSpace G] [BorelSpace G] (μ : Measure G)
 
-/-- The character evaluated at the inverse cancels the original density. -/
-theorem withDensity_withDensity_inv_of_monoidHom {H : Type*} [Group H] [MeasurableSpace H]
-    [MeasurableInv H] (ν : Measure H) {c : H →* ℝ≥0} (hc : Measurable c) :
-    (ν.withDensity fun x ↦ (c x : ℝ≥0∞)).withDensity (fun x ↦ (c x⁻¹ : ℝ≥0∞)) = ν := by
-  have hm : Measurable (fun x ↦ (c x : ℝ≥0∞)) := measurable_coe_nnreal_ennreal.comp hc
-  rw [← withDensity_mul (g := fun x ↦ (c x⁻¹ : ℝ≥0∞)) ν hm (hm.comp measurable_inv)]
-  convert withDensity_one (μ := ν)
-  ext x
-  simp only [Pi.mul_apply, Pi.one_apply, ← ENNReal.coe_mul, ← map_mul,
-    mul_inv_cancel, map_one, ENNReal.coe_one]
-
 /-- Inverting `μ.withDensity c` and weighting the result by `c` gives back `μ.inv`, for any
 measure `μ`, since `c(y⁻¹) c(y) = 1`. -/
 private theorem inv_withDensity_modularCharacter_withDensity :
@@ -353,25 +340,7 @@ private theorem inv_withDensity_modularCharacter_withDensity :
   have hd' (x : G) : d x = modularCharacter x⁻¹ := rfl
   have hd : Measurable d := continuous_modularCharacter.measurable.comp measurable_inv
   simpa only [c, hd', inv_inv] using
-    withDensity_withDensity_inv_of_monoidHom μ.inv hd
-
-omit [LocallyCompactSpace G] in
-/-- If right translations scale the measure by a continuous character, weighting
-the measure by this character makes it right invariant. -/
-theorem isMulRightInvariant_withDensity_of_map {c : G →* ℝ≥0} (hc : Continuous c)
-    (hμ : ∀ g : G, map (· * g) μ = c g • μ) :
-    (μ.withDensity fun x => (c x : ℝ≥0∞)).IsMulRightInvariant := by
-  refine ⟨fun g => ?_⟩
-  have h := MeasurableEquiv.map_withDensity (MeasurableEquiv.mulRight g) μ
-    fun x => (c x : ℝ≥0∞)
-  simp only [MeasurableEquiv.coe_mulRight, MeasurableEquiv.symm_mulRight] at h
-  have hm : Measurable fun y : G => (c (y * g⁻¹) : ℝ≥0∞) :=
-    measurable_coe_nnreal_ennreal.comp
-      ((hc.comp (continuous_id.mul continuous_const)).measurable)
-  rw [h, hμ g, ENNReal.smul_def, withDensity_smul_measure, ← withDensity_smul _ hm]
-  congr with x
-  simp only [Pi.smul_apply, smul_eq_mul, ← ENNReal.coe_mul]
-  rw [map_mul, mul_left_comm, ← map_mul, mul_inv_cancel, map_one, mul_one]
+    withDensity_withDensity_inv_of_monoidHom μ.inv hd.aemeasurable
 
 /-- Right translation preserves null sets of an inner regular locally finite left-invariant
 measure on a locally compact group, without requiring `[μ.IsOpenPosMeasure]` or
@@ -409,7 +378,7 @@ theorem measurePreserving_mul_right_of_isConj_mul_self [μ.InnerRegular] {m : G}
 measure. -/
 theorem isMulRightInvariant_withDensity_modularCharacter [μ.InnerRegular] :
     (μ.withDensity fun x => (modularCharacter x : ℝ≥0∞)).IsMulRightInvariant :=
-  isMulRightInvariant_withDensity_of_map μ continuous_modularCharacter
+  isMulRightInvariant_withDensity_of_map μ (c := modularCharacter)
     (map_right_mul_eq_modularCharacterFun_smul μ)
 
 /-- If `μ.withDensity c` is right invariant, then its inverse is a left invariant measure with
@@ -514,7 +483,7 @@ theorem quasiMeasurePreserving_mul_right_of_regular (g : G) :
 measure. -/
 theorem isMulRightInvariant_withDensity_modularCharacter_of_regular :
     (μ.withDensity fun x => (modularCharacter x : ℝ≥0∞)).IsMulRightInvariant :=
-  isMulRightInvariant_withDensity_of_map μ continuous_modularCharacter
+  isMulRightInvariant_withDensity_of_map μ (c := modularCharacter)
     (map_right_mul_eq_modularCharacter_smul_of_regular μ)
 
 /-- **The inversion formula** for a regular Haar measure: the inverse measure `μ.inv`, that is
@@ -662,7 +631,8 @@ variable {G : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
 
 omit [MeasurableSpace G] [BorelSpace G] [SecondCountableTopology G] [T2Space G] in
 /-- Topological group isomorphisms preserve the modular character. -/
-@[simp] theorem Measure.modularCharacter_apply_equiv {H : Type*} [Group H] [TopologicalSpace H]
+@[simp]
+theorem _root_.ContinuousMulEquiv.modularCharacter_apply {H : Type*} [Group H] [TopologicalSpace H]
     [IsTopologicalGroup H] [LocallyCompactSpace H] (e : G ≃ₜ* H) (b : G) :
     Measure.modularCharacter (e b) = Measure.modularCharacter b := by
   borelize G
@@ -674,12 +644,12 @@ omit [MeasurableSpace G] [BorelSpace G] [SecondCountableTopology G] [T2Space G] 
   have he : Continuous (e : G → H) := e.continuous
   have hg : ∫ x, f (e x) ∂ν ≠ 0 := by
     rwa [integral_map he.aemeasurable f.continuous.aestronglyMeasurable] at hf
+  have ht : Continuous (fun x : H ↦ f (x * e b)) := by fun_prop
   apply NNReal.eq
   rw [TauCeti.modularCharacter_eq_integral_div f.continuous hs hf,
     TauCeti.modularCharacter_eq_integral_div (f.continuous.comp e.continuous)
       (hs.comp_isClosedEmbedding (Homeomorph.ofClass e).isClosedEmbedding) hg,
-    integral_map he.aemeasurable
-      (show Continuous (fun x : H ↦ f (x * e b)) by fun_prop).aestronglyMeasurable,
+    integral_map he.aemeasurable ht.aestronglyMeasurable,
     integral_map he.aemeasurable f.continuous.aestronglyMeasurable]
   simp only [Function.comp_apply, ContinuousMulEquiv.toHomeomorph_eq_ofClass,
     Homeomorph.coe_ofClass, map_mul]

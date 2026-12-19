@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Module.Injective
 public import Mathlib.LinearAlgebra.Isomorphisms
+import Mathlib.Algebra.Module.Shrink
 
 /-!
 # Exactness of Hom into an injective module
@@ -19,6 +20,8 @@ as occur in projective presentations over non-hereditary algebras. As a further 
 annihilator inclusion characterizes the existence of a linear map with one prescribed value.
 The identification is natural in commutative squares of kernels
 (`LinearMap.cokernelEquivDualKer_symm_arrowCongr_comp`).
+A nonzero map from a submodule into an injective module also yields a nonzero map from
+the ambient module (`TauCeti.exists_ne_zero_of_submodule`).
 -/
 
 public section
@@ -134,5 +137,25 @@ theorem exists_linearMap_apply_eq_iff_forall_smul_eq_zero {S : Type u} [Ring S]
     LinearMap.mem_ker, LinearMap.toSpanSingleton_apply] using
     (LinearMap.exists_comp_eq_iff_ker_le
       (LinearMap.toSpanSingleton S M a) (LinearMap.toSpanSingleton S Q x))
+
+variable {R : Type*} [Ring R] {I : Type w} [AddCommGroup I] [Module R I]
+
+/-- A nonzero map from a submodule into an injective module gives a nonzero map
+from the ambient module. -/
+theorem exists_ne_zero_of_submodule [Module.Injective R I]
+    {M : Type*} [AddCommMonoid M] [Module R M] [Small.{w} M]
+    {N : Submodule R M} {g : N →ₗ[R] I} (hg : g ≠ 0) :
+    ∃ f : M →ₗ[R] I, f ≠ 0 := by
+  let : AddCommGroup M := Module.addCommMonoidToAddCommGroup R
+  -- Transport the inclusion along equivalences into the universe of `I`.
+  let a := Shrink.linearEquiv.{w} R M
+  let b := Shrink.linearEquiv.{w} R N
+  obtain ⟨f, hf⟩ := Module.Injective.out (a.symm.toLinearMap ∘ₗ N.subtype ∘ₗ b.toLinearMap)
+    (a.symm.injective.comp (N.injective_subtype.comp b.injective))
+    (g ∘ₗ b.toLinearMap)
+  refine ⟨f ∘ₗ a.symm.toLinearMap, fun h ↦ hg ?_⟩
+  ext x
+  obtain ⟨y, rfl⟩ := b.surjective x
+  exact (hf y).symm.trans (LinearMap.congr_fun h (b y))
 
 end TauCeti

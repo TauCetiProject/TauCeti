@@ -7,14 +7,15 @@ module
 
 public import TauCeti.Analysis.NeuralNetwork.Conv2d.SamePadding
 public import TauCeti.Analysis.NeuralNetwork.Conv2d.SupNorm
+public import TauCeti.Analysis.NeuralNetwork.Conv2d.Torus
 import Mathlib.Algebra.BigOperators.Fin
 
 /-!
 # Worked examples: convolution layers and transposed convolutions
 
 Small single-channel layers test `TauCeti.conv2d`, `TauCeti.convTranspose2d`,
-`TauCeti.conv2d_adjoint`, `TauCeti.conv2d_same_adjoint_iff_odd` and
-`TauCeti.norm_conv2d_le_and_attained`.
+`TauCeti.conv2d_adjoint`, `TauCeti.conv2d_same_adjoint_iff_odd`,
+`TauCeti.norm_conv2d_le_and_attained` and `TauCeti.sum_sq_conv2d_le_l2_opNorm_sq_mul_sum_sq`.
 
 * A `2 × 1` kernel with stride `2` and no padding on a `3 × 1` image with one output entry: the
   layer is `x ↦ W₀ x₀ + W₁ x₁`, and its transposed convolution sends `y` to `(W₀ y, W₁ y, 0)`.
@@ -38,6 +39,12 @@ Small single-channel layers test `TauCeti.conv2d`, `TauCeti.convTranspose2d`,
 * The `2 × 2` layer with stride `2` and no padding on a `2h × 2w` image: the windows tile the
   image, and the transposed convolution places `W o c a b * y o i j` at `(2i + a, 2j + b)`
   (`TauCeti.convTranspose2d_apply_of_le_stride`).
+* Both hypotheses of the `ℓ²` bound `TauCeti.sum_sq_conv2d_le_l2_opNorm_sq_mul_sum_sq` by the
+  circular convolution are needed. With stride `0`, the `1 × 1` kernel `1` on a `2 × 2` image
+  repeats `x 0 0 0` in all nine output entries, while its circular convolution on
+  `ZMod 2 × ZMod 2` is the identity. On the one-point torus, too small for a `2 × 1` kernel on a
+  `1 × 1` image, the kernel `(1, -1)` wraps to `0`, while the layer with padding `1` is not `0`;
+  on `ZMod 2 × ZMod 1` the bound holds.
 -/
 
 public section
@@ -240,5 +247,71 @@ example (c : Fin C) (i : Fin h) (j : Fin w) (a b : Fin 2) :
   convTranspose2d_apply_of_le_stride 2 0 W le_rfl le_rfl y c (by simp) (by simp)
 
 end NonOverlapping
+
+/-! ### The hypotheses of the `ℓ²` bound by a circular convolution -/
+
+section L2Bound
+
+open scoped Matrix.Norms.L2Operator
+
+/-- The `1 × 1` kernel `1`. -/
+def unitTap : Fin 1 → Fin 1 → Fin 1 → Fin 1 → ℝ :=
+  fun _ _ _ _ => 1
+
+/-- Wrapped onto the torus `ZMod 2 × ZMod 2`, the kernel `1` gives the identity matrix. -/
+theorem circularConvMatrix_embedKernel_unitTap :
+    circularConvMatrix (embedKernel 2 2 unitTap) = 1 := by
+  ext ⟨o, r, t⟩ ⟨c, r', t'⟩
+  simp [embedKernel_apply, unitTap, Matrix.one_apply, Fin.fin_one_eq_zero, sub_eq_zero, eq_comm]
+
+/-- The positive stride is needed in `sum_sq_conv2d_le_l2_opNorm_sq_mul_sum_sq`: with stride `0`,
+all nine entries of the `3 × 3` output of the kernel `1` on a `2 × 2` image read `x 0 0 0`, so the
+left side is `9` at the image with the single entry `x 0 0 0 = 1`, while the circular convolution
+on `ZMod 2 × ZMod 2` is the identity, of norm `1`. The size conditions `h + kh ≤ n + 1` and
+`w + kw ≤ n' + 1` hold, both reading `3 ≤ 3`. -/
+example : ¬∀ x : Fin 1 → Fin 2 → Fin 2 → ℝ,
+    ∑ o, ∑ i : Fin 3, ∑ j : Fin 3, conv2d 0 0 unitTap x o i j ^ 2 ≤
+      ‖circularConvMatrix (embedKernel 2 2 unitTap)‖ ^ 2 *
+        ∑ c, ∑ u : Fin 2, ∑ v : Fin 2, x c u v ^ 2 := by
+  intro hle
+  have h := hle fun _ u v => if u = 0 ∧ v = 0 then 1 else 0
+  rw [circularConvMatrix_embedKernel_unitTap] at h
+  simp [conv2d_apply, padRead_eq_sum, unitTap, Fin.sum_univ_succ, filter_eq'] at h
+  norm_num at h
+
+/-- The `2 × 1` kernel `(1, -1)`. -/
+def diffKernel : Fin 1 → Fin 1 → Fin 2 → Fin 1 → ℝ :=
+  fun _ _ a _ => if a = 0 then 1 else -1
+
+/-- Wrapped onto the one-point torus, the kernel `(1, -1)` is `0`. -/
+theorem circularConvMatrix_embedKernel_diffKernel :
+    circularConvMatrix (embedKernel 1 1 diffKernel) = 0 := by
+  ext ⟨o, r, t⟩ ⟨c, r', t'⟩
+  simp [embedKernel_apply, diffKernel, Fin.sum_univ_two, Subsingleton.elim _ r]
+
+/-- The size condition is needed in `sum_sq_conv2d_le_l2_opNorm_sq_mul_sum_sq`: the kernel
+`(1, -1)` with stride `1` and padding `1` sends a `1 × 1` image `x` to the `2 × 2` array with
+`-x` and `x` in its second column, of square sum `2 x ^ 2`, while on the one-point torus, where
+`h + kh = 3 > 2`, the wrapped kernel and its circular convolution are `0`. -/
+example : ¬∀ x : Fin 1 → Fin 1 → Fin 1 → ℝ,
+    ∑ o, ∑ i : Fin 2, ∑ j : Fin 2, conv2d 1 1 diffKernel x o i j ^ 2 ≤
+      ‖circularConvMatrix (embedKernel 1 1 diffKernel)‖ ^ 2 *
+        ∑ c, ∑ u : Fin 1, ∑ v : Fin 1, x c u v ^ 2 := by
+  intro hle
+  have h := hle fun _ _ _ => 1
+  rw [circularConvMatrix_embedKernel_diffKernel] at h
+  simp [conv2d_apply, padRead_eq_sum, diffKernel, Fin.sum_univ_succ] at h
+  norm_num at h
+
+/-- On the torus `ZMod 2 × ZMod 1`, which satisfies the size conditions, the same layer obeys the
+bound. -/
+example (x : Fin 1 → Fin 1 → Fin 1 → ℝ) :
+    ∑ o, ∑ i : Fin 2, ∑ j : Fin 2, conv2d 1 1 diffKernel x o i j ^ 2 ≤
+      ‖circularConvMatrix (embedKernel 2 1 diffKernel)‖ ^ 2 *
+        ∑ c, ∑ u : Fin 1, ∑ v : Fin 1, x c u v ^ 2 :=
+  sum_sq_conv2d_le_l2_opNorm_sq_mul_sum_sq (n := 2) (n' := 1) one_ne_zero (by norm_num)
+    (by norm_num) 1 diffKernel x
+
+end L2Bound
 
 end TauCeti.Conv2dExamples

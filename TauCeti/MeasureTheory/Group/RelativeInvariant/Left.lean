@@ -12,8 +12,9 @@ public import TauCeti.MeasureTheory.Group.ModularCharacter
 # Left translations of a measure that scales under right translations
 
 Weight the measure by its right translation character to obtain a right
-invariant measure. Inversion turns this measure into left Haar measure.
-Undoing the weight gives the scale factor for left translations.
+invariant measure. Inversion gives a left invariant measure. This is
+a Haar measure when the original measure is nonzero. Removing the weight
+gives the scale factor for left translations.
 -/
 
 public section
@@ -38,9 +39,9 @@ theorem Measure.map_left_mul_eq_modularCharacter_inv_mul_smul [IsLocallyFiniteMe
     measurable_coe_nnreal_ennreal.comp hc.measurable
   have hi : Measurable (fun x ↦ (c x⁻¹ : ℝ≥0∞)) := hm.comp measurable_inv
   have hη : η.withDensity (fun x ↦ (c x⁻¹ : ℝ≥0∞)) = μ :=
-    Measure.withDensity_withDensity_inv_of_monoidHom μ hc.measurable
+    Measure.withDensity_withDensity_inv_of_monoidHom μ hc.measurable.aemeasurable
   have : IsLocallyFiniteMeasure η := IsLocallyFiniteMeasure.withDensity_coe hc
-  have : η.IsMulRightInvariant := Measure.isMulRightInvariant_withDensity_of_map μ hc h
+  have : η.IsMulRightInvariant := Measure.isMulRightInvariant_withDensity_of_map μ h
   have hf : (fun x ↦ (c (a⁻¹ * x)⁻¹ : ℝ≥0∞)) =
       (c a : ℝ≥0∞) • (fun x ↦ (c x⁻¹ : ℝ≥0∞)) := by
     ext x

@@ -53,6 +53,8 @@ the orbit. -/
 
 namespace OrbitLift
 
+attribute [simp] sectionOn_smul
+
 variable (a : OrbitLift G y μ)
 
 /-- Use the identity outside the orbit to integrate on the ambient space. -/
@@ -60,17 +62,17 @@ noncomputable def repr (x : X) : G := by
   classical
   exact if h : x ∈ orbit G y then a.sectionOn ⟨x, h⟩ else 1
 
-theorem repr_of_mem {x : X} (hx : x ∈ orbit G y) :
+@[simp] theorem repr_of_mem {x : X} (hx : x ∈ orbit G y) :
     a.repr x = a.sectionOn ⟨x, hx⟩ := by simp [repr, hx]
 
-theorem repr_of_notMem {x : X} (hx : x ∉ orbit G y) : a.repr x = 1 := by simp [repr, hx]
+@[simp] theorem repr_of_notMem {x : X} (hx : x ∉ orbit G y) : a.repr x = 1 := by simp [repr, hx]
 
 theorem measurable_repr : Measurable a.repr := by
   classical
   exact a.measurable_sectionOn.dite (g := fun _ ↦ 1) measurable_const a.measurableSet_orbit
 
 theorem repr_smul (x : X) (hx : x ∈ orbit G y) : a.repr x • y = x := by
-  rw [a.repr_of_mem hx, a.sectionOn_smul]
+  simp [hx]
 
 include a in
 theorem ae_mem_orbit : ∀ᵐ x ∂μ, x ∈ orbit G y :=

@@ -16,6 +16,9 @@ import TauCeti.MeasureTheory.Group.Measure
 Suppose right translations by a dense set of elements scale a nonzero
 locally finite measure. A test function with nonzero integral determines
 a continuous scale factor. The formula then holds for every translation.
+The character gives a right invariant measure by
+`MeasureTheory.Measure.isMulRightInvariant_withDensity_of_map` in
+`TauCeti.MeasureTheory.Measure.WithDensity`.
 
 ## References
 
@@ -57,8 +60,8 @@ theorem exists_continuous_character_of_dense_right_scales
   have hscale (g : G) (r : ℝ≥0) (hr : μ.map (· * g) = r • μ)
       (φ : CompactlySupportedContinuousMap G ℝ) :
       ∫ x, φ (x * g) ∂μ = (r : ℝ) * ∫ x, φ x ∂μ := by
-    rw [← integral_map (measurable_mul_const g).aemeasurable
-        (show Continuous (φ : G → ℝ) from φ.continuous).aestronglyMeasurable,
+    have hφc : Continuous (φ : G → ℝ) := φ.continuous
+    rw [← integral_map (measurable_mul_const g).aemeasurable hφc.aestronglyMeasurable,
       hr, integral_smul_nnreal_measure, NNReal.smul_def, smul_eq_mul]
   have hc_eq (g : G) (r : ℝ≥0) (hr : μ.map (· * g) = r • μ) : c g = r := by
     unfold c

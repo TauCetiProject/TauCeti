@@ -176,6 +176,21 @@ private theorem comul_commutator_ne {i j : ι} (hij : i ≠ j) :
       ← zpow_add₀ (pow_ne_zero _ hq), add_neg_cancel, zpow_zero, one_smul]
   rw [hcross, (commute_e_f D q hij).eq]; abel
 
+/-- The family `Kᵢ ⊗ Eᵢ` satisfies the relations of Lusztig's radical: it is the family `1 ⊗ Eᵢ`
+twisted by the commuting elements `Kᵢ ⊗ 1`. -/
+theorem lift_simpleK_tmul_e_eq_zero_of_mem_halfRadical {x : FreeAlgebra K ι}
+    (hx : x ∈ halfRadical (cartanBraiding D q)) :
+    FreeAlgebra.lift K (fun i => simpleK D q i ⊗ₜ[K] e D q i) x = 0 := by
+  let U := QuantizedEnvelopingAlgebra D q
+  simpa using lift_mul_eq_zero_of_mem_halfRadical (χ := cartanBraiding D q)
+    (κ := fun i => simpleK D q i ⊗ₜ[K] (1 : U)) (a := fun i => (1 : U) ⊗ₜ[K] e D q i)
+    (c := 1) (fun _ _ => rfl)
+    (fun i j => by simp [commute_iff_eq, (commute_simpleK_simpleK D q i j).eq])
+    (fun i j => by simp) (fun x hx => by
+      simpa [FreeAlgebra.hom_map_lift, Function.comp_def] using
+        congrArg (Algebra.TensorProduct.includeRight : U →ₐ[K] U ⊗[K] U)
+          (freeAlgebraLift_e_eq_zero_of_mem_halfRadical hx)) hx
+
 private theorem comul_radical_e {x : FreeAlgebra K ι}
     (hx : x ∈ halfRadical (cartanBraiding D q)) :
     FreeAlgebra.lift K (comulElemE D q) x = 0 := by
@@ -187,14 +202,7 @@ private theorem comul_radical_e {x : FreeAlgebra K ι}
   · simpa [FreeAlgebra.hom_map_lift, Function.comp_def] using
       congrArg (Algebra.TensorProduct.includeLeft : U →ₐ[K] U ⊗[K] U)
         (freeAlgebraLift_e_eq_zero_of_mem_halfRadical hx)
-  · simpa using lift_mul_eq_zero_of_mem_halfRadical (χ := cartanBraiding D q)
-      (κ := fun i => simpleK D q i ⊗ₜ[K] (1 : U)) (a := fun i => (1 : U) ⊗ₜ[K] e D q i)
-      (c := 1) (fun _ _ => rfl)
-      (fun i j => by simp [commute_iff_eq, (commute_simpleK_simpleK D q i j).eq])
-      (fun i j => by simp) (fun x hx => by
-        simpa [FreeAlgebra.hom_map_lift, Function.comp_def] using
-          congrArg (Algebra.TensorProduct.includeRight : U →ₐ[K] U ⊗[K] U)
-            (freeAlgebraLift_e_eq_zero_of_mem_halfRadical hx)) hx
+  · exact lift_simpleK_tmul_e_eq_zero_of_mem_halfRadical D q hx
 
 private theorem comul_radical_f {x : FreeAlgebra K ι}
     (hx : x ∈ halfRadical (cartanBraiding D q)) :
