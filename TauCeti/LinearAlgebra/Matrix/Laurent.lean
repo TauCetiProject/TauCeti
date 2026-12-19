@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Data.Matrix.Mul
+public import TauCeti.LinearAlgebra.Matrix.Bilinear
 public import TauCeti.Data.Finsupp.Laurent
 
 /-!
@@ -20,42 +20,35 @@ namespace Finsupp
 
 variable {R m n l : Type*}
 
-private def laurentMulPairing [NonUnitalNonAssocSemiring R] [Fintype n] :
-    Matrix m n R →+ Matrix n l R →+ Matrix m l R where
-  toFun A := { toFun := fun B ↦ A * B
-               map_zero' := Matrix.mul_zero A
-               map_add' := Matrix.mul_add A }
-  map_zero' := AddMonoidHom.ext fun B ↦ Matrix.zero_mul B
-  map_add' A B := AddMonoidHom.ext fun C ↦ Matrix.add_mul A B C
-
-@[simp] private theorem laurentMulPairing_apply [NonUnitalNonAssocSemiring R] [Fintype n]
-    (A : Matrix m n R) (B : Matrix n l R) : laurentMulPairing A B = A * B := (rfl)
-
 /-- Convolution of finitely supported Laurent families of matrices: the coefficient family of the
 product of the corresponding Laurent polynomial matrices. -/
 def laurentMatrixMul [NonUnitalNonAssocSemiring R] [Fintype n]
     (F : ℤ →₀ Matrix m n R) (G : ℤ →₀ Matrix n l R) : ℤ →₀ Matrix m l R :=
-  laurentConv laurentMulPairing F G
+  laurentConv Matrix.mulAddMonoidHom F G
+
+theorem laurentMatrixMul_eq_laurentConv [NonUnitalNonAssocSemiring R] [Fintype n]
+    (F :
+    F.laurentMatrixMul G = laurentConv Matrix.mulAddMonoidHom F G := (rfl)
 
 theorem laurentMatrixMul_def [NonUnitalNonAssocSemiring R] [Fintype n]
     (F : ℤ →₀ Matrix m n R) (G : ℤ →₀ Matrix n l R) :
     F.laurentMatrixMul G =
       F.sum fun i A ↦ G.sum fun j B ↦ single (i + j) (A * B) := by
-  simp only [laurentMatrixMul, laurentConv_def, laurentMulPairing_apply]
+  simp only [laurentMatrixMul, laurentConv_def, Matrix.mulAddMonoidHom_apply]
 
 /-- Formula for the degree-`k` coefficient of the convolution `F.laurentMatrixMul G`. -/
 theorem laurentMatrixMul_apply [NonUnitalNonAssocSemiring R] [Fintype n]
     (F : ℤ →₀ Matrix m n R) (G : ℤ →₀ Matrix n l R) (k : ℤ) :
     F.laurentMatrixMul G k = ∑ i ∈ F.support, F i * G (k - i) := by
-  simpa only [laurentMatrixMul, laurentMulPairing_apply] using
-    laurentConv_apply laurentMulPairing F G k
+  simpa only [laurentMatrixMul, Matrix.mulAddMonoidHom_apply] using
+    laurentConv_apply Matrix.mulAddMonoidHom F G k
 
 /-- The Laurent convolution of two Laurent monomials is a Laurent monomial. -/
 @[simp] theorem laurentMatrixMul_single_single [NonUnitalNonAssocSemiring R] [Fintype n]
     (i j : ℤ) (A : Matrix m n R) (B : Matrix n l R) :
     (single i A).laurentMatrixMul (single j B) = single (i + j) (A * B) := by
-  simpa only [laurentMatrixMul, laurentMulPairing_apply] using
-    laurentConv_single_single laurentMulPairing i j A B
+  simpa only [laurentMatrixMul, Matrix.mulAddMonoidHom_apply] using
+    laurentConv_single_single Matrix.mulAddMonoidHom i j A B
 
 /-- Laurent convolution with `0` on the left vanishes. -/
 @[simp] theorem zero_laurentMatrixMul [NonUnitalNonAssocSemiring R] [Fintype n]
@@ -88,7 +81,7 @@ theorem laurentMatrixMul_assoc {p : Type*} [NonUnitalSemiring R] [Fintype n] [Fi
   unfold laurentMatrixMul
   apply laurentConv_assoc
   intros
-  simp only [laurentMulPairing_apply, Matrix.mul_assoc]
+  simp only [Matrix.mulAddMonoidHom_apply, Matrix.mul_assoc]
 
 /-- The family `single 0 1` is a right unit for Laurent convolution. -/
 @[simp] theorem laurentMatrixMul_single_zero_one [NonAssocSemiring R] [Fintype n] [DecidableEq n]
