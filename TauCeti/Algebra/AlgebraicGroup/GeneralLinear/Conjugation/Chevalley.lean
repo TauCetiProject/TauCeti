@@ -428,20 +428,6 @@ instance isIso_charpolyQuotientMap : IsIso (charpolyQuotientMap R n) := by
 
 end Domain
 
-section Zero
-
-variable (R : Type u) [CommRing R]
-
-/-- `O(GL₀)` is the base ring: the generic matrix of `GL₀` is empty, so the algebra map from the
-scalars is surjective. -/
-theorem algebraMap_coordinateHopfAlgebra_zero_surjective :
-    Function.Surjective (algebraMap R (coordinateHopfAlgebra R 0)) := fun f ↦ by
-  have hf : f ∈ (⊤ : Subalgebra R (coordinateHopfAlgebra R 0)) := Algebra.mem_top
-  rwa [← adjoin_coordinateHopfAlgebra_X_union_antipode_X R 0, Set.range_eq_empty,
-    Set.range_eq_empty, Set.union_empty, Algebra.adjoin_empty, Algebra.mem_bot] at hf
-
-end Zero
-
 section Noetherian
 
 variable {R : Type u} [CommRing R] [IsDomain R] [IsNoetherianRing R] {n : ℕ}
