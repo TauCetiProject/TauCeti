@@ -458,7 +458,7 @@ theorem IsSectionClassicalElliptic.sectionChartRealSobolevDetLineEquiv_eq_trans
           (j := (sectionChartRealSobolevInclusion he' φ t' χ hχ b' hb'
             (by linarith : s - m ≤ u - m)).toLinearMap)
           (sectionChartRealSobolevExtension_sectionChartRealSobolevInclusion he ψ t ρ hρ b hb he' φ
-            t' χ hχ b' hb' hD hψ hρψ hsu)
+            t' χ hχ b' hb' hD hψ hρψ hsu (by linarith) le_rfl le_rfl)
           (sectionChartRealSobolevInclusion_injective he ψ t ρ hρ b hb hsu)
           (sectionChartRealSobolevInclusion_injective he' φ t' χ hχ b' hb' _)
           (denseRange_sectionChartRealSobolevInclusion he' φ t' χ hχ b' hb' _)
