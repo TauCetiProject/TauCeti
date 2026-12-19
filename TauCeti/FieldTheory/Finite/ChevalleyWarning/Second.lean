@@ -18,7 +18,7 @@ import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 import Mathlib.LinearAlgebra.LinearIndependent.Lemmas
 import TauCeti.Algebra.MvPolynomial.AffineMap
 import TauCeti.FieldTheory.Finite.PowCardSubOne
-import TauCeti.LinearAlgebra.Quotient.SpanRange
+import TauCeti.LinearAlgebra.Quotient.Basic
 
 /-!
 # Warning's second theorem
@@ -141,7 +141,9 @@ omit [DecidableEq K] in
 private theorem totalDegree_sliceIndicator_le (m : ℕ) :
     (sliceIndicator K m).totalDegree ≤ Fintype.card K - 2 := by
   set k := Fintype.card K - 2
-  have hk : Fintype.card K - 1 = k + 1 := Fintype.card_sub_one_eq_card_sub_two_add_one K
+  have hk : Fintype.card K - 1 = k + 1 := by
+    have := Fintype.one_lt_card (α := K)
+    omega
   have h := add_pow (X 0 : MvPolynomial (Fin (m + 1)) K) (-1) (k + 1)
   -- split off the top term `X 0 ^ (k + 1)` of the binomial expansion
   rw [sum_range_succ] at h
@@ -185,7 +187,7 @@ private theorem cast_affineZeroCount_add {s : Finset ι} {f : ι → MvPolynomia
     refine (totalDegree_mul _ _).trans_lt ?_
     have hH : H.totalDegree ≤ q - 2 := totalDegree_sliceIndicator_le m
     rw [Fintype.card_fin, mul_add, mul_one]
-    have : q - 1 = q - 2 + 1 := Fintype.card_sub_one_eq_card_sub_two_add_one K
+    have : 1 < q := Fintype.one_lt_card
     omega
   have hsum := sum_eval_eq_zero (P * H) hdeg
   have key (c : K) : ∑ y : Fin m → K, eval (Fin.cons c y : Fin (m + 1) → K) P =
@@ -217,8 +219,9 @@ private theorem pow_le_card_of_forall_affineZeroCount_ne_zero [Fintype σ]
     obtain ⟨u, rfl⟩ := W.mkQ_surjective x
     obtain ⟨y, hy⟩ := exists_eval_eq_zero_of_affineZeroCount_ne_zero (h u)
     exact ⟨⟨a + u + ∑ j, y j • v j, hy⟩, mkQ_add_add_sum_sub a u v y⟩
-  refine (Nat.pow_le_pow_right Fintype.card_pos
-    (Submodule.card_sub_le_finrank_quotient_span_range v)).trans ?_
+  have hW := Submodule.finrank_sub_card_le_finrank_quotient_span_range (K := K) v
+  rw [Module.finrank_fintype_fun_eq_card, Fintype.card_fin] at hW
+  refine (Nat.pow_le_pow_right Fintype.card_pos hW).trans ?_
   rw [← Nat.card_eq_fintype_card (α := K), ← Module.natCard_eq_pow_finrank]
   exact Nat.card_le_card_of_surjective F hF
 
@@ -244,8 +247,9 @@ private theorem pow_le_card_of_forall_cast_affineZeroCount_cons_eq_zero [Fintype
     exact Nat.card_pos
   obtain ⟨k, hk, hW⟩ : ∃ k, Fintype.card σ - (m + 1) ≤ k ∧
       Module.finrank K ((σ → K) ⧸ W) = k + 1 := by
-    have hW : Fintype.card σ - m ≤ Module.finrank K ((σ → K) ⧸ W) :=
-      Submodule.card_sub_le_finrank_quotient_span_range v
+    have hW : Fintype.card σ - m ≤ Module.finrank K ((σ → K) ⧸ W) := by
+      have h := Submodule.finrank_sub_card_le_finrank_quotient_span_range (K := K) v
+      rwa [Module.finrank_fintype_fun_eq_card, Fintype.card_fin] at h
     exact ⟨Module.finrank K ((σ → K) ⧸ W) - 1, by omega, by omega⟩
   let F : {z : Z // W.mkQ (z.val - a) ≠ 0} → Projectivization K ((σ → K) ⧸ W) :=
     fun z ↦ Projectivization.mk K _ z.property
