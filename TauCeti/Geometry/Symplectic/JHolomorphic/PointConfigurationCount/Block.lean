@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Symplectic.JHolomorphic.Bifurcation.Basic
+public import TauCeti.Data.Finsupp.Filter
 public import TauCeti.Geometry.Symplectic.JHolomorphic.PointConfigurationCount
 
 /-!
@@ -71,12 +71,6 @@ section Union
 variable [AddCommGroup H] {r : ι → ι → Prop} {cls : ι → H} {pts : ι → Finset P} {s t : Set ι}
   {A B : H}
 
-/-- A candidate lies in the support of the restriction of `l` to `p` when it lies in the support of
-`l` and satisfies `p`. -/
-private theorem mem_support_filter {M : Type*} [Zero M] {p : ι → Prop} [DecidablePred p]
-    {l : ι →₀ M} {c : ι} : c ∈ (l.filter p).support ↔ c ∈ l.support ∧ p c := by
-  rw [Finsupp.support_filter, Finset.mem_filter]
-
 /-- A point configuration `m` of `s` in class `B` together with a configuration `n` of `t` in
 class `A - B` is a point configuration of `s ∪ t` in class `A`, and splitting it along `s`
 recovers `m` and `n`. -/
@@ -91,7 +85,7 @@ private theorem add_mem_pointConfigurations_union [DecidablePred (· ∈ s)] (hs
   refine ⟨mem_pointConfigurations.2 ⟨hmn, fun p ↦ ?_⟩, hs, hns⟩
   -- The components of `m` through the points are components of `m + n`.
   obtain ⟨c, hc, hpc⟩ := (mem_pointConfigurations.1 hm).2 p
-  rw [← hs, mem_support_filter] at hc
+  rw [← hs, Finsupp.mem_support_filter] at hc
   exact ⟨c, hc.1, hpc⟩
 
 /-- A point configuration of `s ∪ t`, where the candidates of `t` carry no points, splits into a
@@ -105,16 +99,16 @@ private theorem filter_mem_pointConfigurations [DecidablePred (· ∈ s)]
   obtain ⟨hl, hcov⟩ := mem_pointConfigurations.1 hl
   rw [mem_compatibleConfigurations] at hl
   have hsub (p : ι → Prop) [DecidablePred p] : ↑(l.filter p).support ⊆ (↑l.support : Set ι) :=
-    fun d hd ↦ (mem_support_filter.1 hd).1
+    fun d hd ↦ (Finsupp.mem_support_filter.1 hd).1
   refine ⟨mem_pointConfigurations.2
     ⟨mem_compatibleConfigurations.2 ⟨fun d hd ↦ ?_, hl.2.1.mono (hsub _), rfl⟩, fun p ↦ ?_⟩,
     mem_compatibleConfigurations.2 ⟨fun d hd ↦ ?_, hl.2.1.mono (hsub _), ?_⟩⟩
-  · exact (mem_support_filter.1 hd).2
+  · exact (Finsupp.mem_support_filter.1 hd).2
   · -- The component through `p` lies in `s`, since the candidates of `t` carry no points.
     obtain ⟨c, hc, hpc⟩ := hcov p
     have hcs : c ∈ s := (hl.1 hc).resolve_right fun hct ↦ by simp [hpts c hct] at hpc
-    exact ⟨c, mem_support_filter.2 ⟨hc, hcs⟩, hpc⟩
-  · obtain ⟨hdl, hds⟩ := mem_support_filter.1 hd
+    exact ⟨c, Finsupp.mem_support_filter.2 ⟨hc, hcs⟩, hpc⟩
+  · obtain ⟨hdl, hds⟩ := Finsupp.mem_support_filter.1 hd
     exact (hl.1 hdl).resolve_left hds
   · rw [eq_sub_iff_add_eq', ← map_add, Finsupp.filter_add_filter_not, hl.2.2]
 
