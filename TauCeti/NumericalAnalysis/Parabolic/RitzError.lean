@@ -8,7 +8,6 @@ module
 public import TauCeti.NumericalAnalysis.Galerkin.DirichletProblem
 public import TauCeti.NumericalAnalysis.Parabolic.Projection
 import TauCeti.Analysis.Normed.Operator.Coercive
-import TauCeti.Analysis.PDE.MaximumPrinciple.Drift
 
 /-!
 # The Ritz projection error for the Dirichlet form
@@ -192,6 +191,7 @@ theorem exists_ritz_error_le {r : ℕ} (hr : 2 ≤ r) {C Creg : ℝ}
   -- The `L²` bound: duality with the dual solution approximated at order `2`.
   have hL2 : ‖W1p.value e‖ ≤ 1 * (Cp * h * K) * ‖W1p.gradient e‖ := by
     rw [dirichletForm_def] at hR
+    simp only [e, ← Submodule.coe_sub]
     refine (hreg.mono (le_max_left Creg 0)).norm_value_le (Vh := S h) (e := Rw - w) zero_le_one
       (memLp_energyIntegrand_const_zero_zero 1) (fun x hx ↦
         (uniformlyEllipticOn_const_one_one (Ω : Set (EuclideanSpace ℝ (Fin d)))).upper_bound hx)

@@ -297,19 +297,6 @@ section Duality
 
 variable {Lam delta : ℝ}
 
-omit [mu.IsAddHaarMeasure] in
-/-- The coefficients of `-div(a ∇·)` for a measurable bounded `a` give a bounded energy form: the
-case of `memLp_energyIntegrand_of_bounds` without lower-order terms. -/
-private theorem memLp_energyIntegrand_zero_zero_of_bound (hLam : 0 ≤ Lam)
-    (ha : AEStronglyMeasurable a (mu.restrict Omega))
-    (ha_bound : ∀ x ∈ (Omega : Set (EuclideanSpace ℝ ι)), ∀ eta xi : EuclideanSpace ℝ ι,
-      |eta ⬝ᵥ (a x *ᵥ xi)| ≤ Lam * ‖eta‖ * ‖xi‖) :
-    MemLp (fun x => energyIntegrand (a x)
-      ((0 : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι) x) ((0 : EuclideanSpace ℝ ι → ℝ) x)) ⊤
-      (mu.restrict Omega) :=
-  memLp_energyIntegrand_of_bounds (beta := 0) (gamma := 0) hLam ha aestronglyMeasurable_const
-    aestronglyMeasurable_const ha_bound (fun _ _ => by simp) (fun _ _ => by simp)
-
 /-- **The duality step for an energy-orthogonal error.** Let the principal coefficient `a` satisfy
 `|ηᵀ a(x) ξ| ≤ Λ ‖η‖ ‖ξ‖` on `Ω`, let `e ∈ H¹₀(Ω)`, and let `z ∈ H¹₀(Ω)` be a weak solution of the
 adjoint problem `-div(aᵀ ∇z) = e`. Then for every `w ∈ H¹₀(Ω)` with `a(e, w) = 0`,
@@ -358,7 +345,7 @@ theorem IsGalerkinSolution.norm_value_sub_sq_le (hLam : 0 ≤ Lam)
     ‖W1p.value ((u : W1p mu Omega 2) - (uh : W1p mu Omega 2))‖ ^ 2 ≤
       Lam * (‖W1p.gradient ((u : W1p mu Omega 2) - (uh : W1p mu Omega 2))‖ *
         ‖W1p.gradient ((z : W1p mu Omega 2) - (w : W1p mu Omega 2))‖) := by
-  have hcoeff := memLp_energyIntegrand_zero_zero_of_bound hLam ha ha_bound
+  have hcoeff := memLp_energyIntegrand_zero_zero_of_abs_le hLam ha ha_bound
   simp only [← Submodule.coe_sub] at hz ⊢
   refine hz.norm_value_sq_le_of_energyFormH1_eq_zero hLam hcoeff ha_bound ?_
   rw [Submodule.coe_sub]
@@ -424,7 +411,7 @@ theorem IsGalerkinSolution.norm_value_sub_le_of_dualApproximation (hLam : 0 ≤ 
         ∃ w ∈ Vh, ‖W1p.gradient ((z : W1p mu Omega 2) - (w : W1p mu Omega 2))‖ ≤ delta * ‖g‖) :
     ‖W1p.value ((u : W1p mu Omega 2) - (uh : W1p mu Omega 2))‖ ≤
       Lam * delta * ‖W1p.gradient ((u : W1p mu Omega 2) - (uh : W1p mu Omega 2))‖ := by
-  have hcoeff := memLp_energyIntegrand_zero_zero_of_bound hLam ha ha_bound
+  have hcoeff := memLp_energyIntegrand_zero_zero_of_abs_le hLam ha ha_bound
   simp only [← Submodule.coe_sub]
   refine norm_value_le_of_dualApproximation hLam hcoeff ha_bound (fun w hw => ?_) hdelta (hdual _)
   rw [Submodule.coe_sub]
@@ -514,7 +501,7 @@ theorem IsGalerkinSolution.norm_value_sub_le_of_hasAdjointH2Regularity (hLam : 0
           eps * Wkp.seminorm 2 2 le_rfl w) :
     ‖W1p.value ((u : W1p mu Omega 2) - (uh : W1p mu Omega 2))‖ ≤
       Lam * (eps * Creg) * ‖W1p.gradient ((u : W1p mu Omega 2) - (uh : W1p mu Omega 2))‖ := by
-  have hcoeff := memLp_energyIntegrand_zero_zero_of_bound hLam ha ha_bound
+  have hcoeff := memLp_energyIntegrand_zero_zero_of_abs_le hLam ha ha_bound
   simp only [← Submodule.coe_sub]
   refine hreg.norm_value_le hLam hcoeff ha_bound (fun w hw => ?_) hCreg heps happrox
   rw [Submodule.coe_sub]
