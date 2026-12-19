@@ -558,28 +558,35 @@ theorem commute_baseChangeExpHom {x y : A} (M : S) (hxy : Commute x y)
     simp only [LinearEquiv.coe_toLinearMap_mul, baseChangeExpHom_toLinearMap]
     exact commute_baseChangeExp M hxy hMx hMy (Multiplicative.toAdd t) (Multiplicative.toAdd u)
 
-/-- Rescaling an element by an integer `c` rescales the parameter of its integral exponential by
-`c`. This is how an integer Chevalley structure constant is absorbed into the parameter of a root
-subgroup. -/
+/-- Integer rescaling of the operator rescales the parameter of its integral exponential.
+Only the zero multiplier requires nilpotence. A nonzero multiplier preserves non-nilpotence,
+in which case both exponentials vanish. -/
 theorem baseChangeExp_zsmul (c : ℤ) {x : A} (M : S)
     (hM : ∀ n, ∀ v ∈ M, Associative.dividedPower n x • v ∈ M)
-    (hcM : ∀ n, ∀ v ∈ M, Associative.dividedPower n (c • x) • v ∈ M)
-    (hx : IsNilpotent x) (t : R) :
-    baseChangeExp (c • x) M hcM t = baseChangeExp x M hM ((c : R) * t) := by
-  obtain ⟨k, hk⟩ := hx
+    (hx : c = 0 → IsNilpotent x) (t : R) :
+    baseChangeExp (c • x) M (fun n => Associative.dividedPower_zsmul_smul_mem c x M (hM n)) t =
+      baseChangeExp x M hM ((c : R) * t) := by
+  by_cases h : IsNilpotent x
+  case neg =>
+    have hc : (c : ℚ) ≠ 0 := Int.cast_ne_zero.mpr (mt hx h)
+    have hu := (isUnit_iff_ne_zero.mpr hc).map (algebraMap ℚ A)
+    have hcx : ¬ IsNilpotent (c • x) := by
+      rw [← Int.cast_smul_eq_zsmul ℚ, Algebra.smul_def,
+        hu.isNilpotent_unit_mul_of_commute_iff (Algebra.commutes _ _).symm]
+      exact h
+    rw [baseChangeExp_eq_zero_of_not_isNilpotent hcx, baseChangeExp_eq_zero_of_not_isNilpotent h]
+  obtain ⟨k, hk⟩ := h
   have hck : (c • x) ^ k = 0 := by
     rw [smul_pow, hk, smul_zero]
-  rw [baseChangeExp_of_pow_eq_zero (c • x) M hcM hck,
+  rw [baseChangeExp_of_pow_eq_zero (c • x) M _ hck,
     baseChangeExp_of_pow_eq_zero x M hM hk]
   refine Finset.sum_congr rfl fun n _ => ?_
   have hb : ((c ^ n • integralDividedPower x M n (hM n)).baseChange R :
       Module.End R (R ⊗[ℤ] M)) = c ^ n • (integralDividedPower x M n (hM n)).baseChange R :=
     map_zsmul (Module.End.baseChangeHom ℤ R M) _ _
-  rw [integralDividedPower_zsmul c M n (hM n) (hcM n), hb,
+  rw [integralDividedPower_zsmul c M n (hM n) _, hb,
     ← Int.cast_smul_eq_zsmul R (c ^ n) ((integralDividedPower x M n (hM n)).baseChange R),
-    smul_smul, Int.cast_pow]
-  congr 1
-  ring
+    smul_smul, Int.cast_pow, mul_pow, mul_comm (t ^ n)]
 
 /-- Rescaling a nilpotent operator by an integer `c` rescales the additive parameter of its
 divided-power one-parameter subgroup `baseChangeExpHom` by `c`. -/
@@ -591,7 +598,7 @@ theorem baseChangeExpHom_zsmul (c : ℤ) {x : A} (M : S)
       baseChangeExpHom x M hM hx (Multiplicative.ofAdd ((c : R) * Multiplicative.toAdd t)) :=
   LinearEquiv.toLinearMap_inj.mp <| by
     rw [baseChangeExpHom_toLinearMap, baseChangeExpHom_toLinearMap, toAdd_ofAdd]
-    exact baseChangeExp_zsmul c M hM hcM hx (Multiplicative.toAdd t)
+    exact baseChangeExp_zsmul c M hM (fun _ => hx) (Multiplicative.toAdd t)
 
 /-! ## Conjugating the exponential by an integral unit -/
 
