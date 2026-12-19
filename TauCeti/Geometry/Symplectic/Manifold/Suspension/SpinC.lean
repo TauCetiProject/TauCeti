@@ -332,7 +332,27 @@ structure of `J`, for the model complex structure `J₀` with `J₀ e₀ = e₁`
 equivalent to the pullback along `pr₂ : X_φ → Y_φ` of the `Spinᶜ` structure of the oriented plane
 field `T^⊥` of `Y_φ`, oriented by `dt` followed by the symplectic orientation of `σ`, stabilized by
 the line `ℝ ∂_s` with `pr₂^* T Y_φ` included as the vectors `(0, w)`. -/
-def suspensionStabilizedPullbackPlaneFieldSpinCStructureEquiv :=
+def suspensionStabilizedPullbackPlaneFieldSpinCStructureEquiv :
+    (SpinCStructure.stabilize (norm_tangentSpaceProdEquiv_symm_one_zero_of_inner_eq hg)
+        (inner_tangentSpaceProdEquiv_symm_one_zero_tangentSpaceProdInrOfInner hg hY)
+        (by rw [finrank_prod, finrank_prod, finrank_self, hE])
+        (AddCircle.contMDiff_totalSpaceMk_tangentSpaceProdEquiv_symm_one_zero 1
+          (n := 0)).continuous
+        (Manifold.continuous_totalSpaceMk_tangentSpaceProdInrOfInner hY)
+        ((OrthonormalFrameBundle.planeFieldSpinCStructure
+          (Manifold.Orientation.toVectorBundleOrientation (orientation φ (hσn.orientation hE)
+            (hσn.isOrientationPreservingAt_orientation hE hσn hE φ.contMDiff hσ)))
+          (EuclideanSpace.basisFun (Fin 3) ℝ).toBasis.orientation
+          (contMDiff_timeVectorField φ (n := 0)).continuous
+          (norm_timeVectorField_of_inner_eq hg hY)
+          (by rw [finrank_prod, finrank_self, hE])).pullback ContinuousMap.snd)).Equiv
+      (OrthonormalFrameBundle.canonicalSpinCStructure
+        (SmoothAlmostComplexStructure.continuous_totalSpaceMk_tangentLinearIsometryEquiv
+          (suspensionAlmostComplexStructure φ hK hs ht)
+          (SmoothAlmostComplexStructure.inner_apply_apply_of_inner_eq hg))
+        ((suspensionAlmostComplexStructure φ hK hs ht).tangentLinearIsometryEquiv_apply_apply _)
+        hJ₀ (by rw [finrank_prod, finrank_prod, finrank_self, hE])
+        (EuclideanSpace.basisFun (Fin 4) ℝ) h₀ h₂) :=
   OrthonormalFrameBundle.stabilizedPullbackPlaneFieldSpinCStructureEquiv
     (Manifold.Orientation.toVectorBundleOrientation (orientation φ (hσn.orientation hE)
       (hσn.isOrientationPreservingAt_orientation hE hσn hE φ.contMDiff hσ)))
