@@ -52,11 +52,21 @@ private theorem quadraticCoverLengthGrading_piece :
       coarsenGrading (lengthPiece G.degreeTwoRelations) (Nat.castAddMonoidHom ℤ) := by
   rw [quadraticCoverLengthGrading, coarsen_piece, ofDecomposition_piece]
 
-/-- Tensor length is additive under multiplication and the unit has length zero. -/
-@[no_expose] instance quadraticCoverLengthGradedAlgebra :
-    GradedAlgebra G.quadraticCoverLengthGrading.piece := by
-  rw [G.quadraticCoverLengthGrading_piece]
-  infer_instance
+/-- The unit has length zero and multiplication adds lengths. -/
+instance quadraticCoverLengthGradedMonoid :
+    SetLike.GradedMonoid G.quadraticCoverLengthGrading.piece where
+  one_mem := by
+    rw [G.quadraticCoverLengthGrading_piece]
+    exact SetLike.one_mem_graded _
+  mul_mem := by
+    intro p q x y hx hy
+    rw [G.quadraticCoverLengthGrading_piece] at hx hy ⊢
+    exact SetLike.mul_mem_graded hx hy
+
+/-- The graded algebra uses the decomposition of the integer length grading. -/
+instance quadraticCoverLengthGradedAlgebra :
+    GradedAlgebra G.quadraticCoverLengthGrading.piece :=
+  G.quadraticCoverLengthGrading.isInternal.gradedAlgebra
 
 /-- The degree of each word in the cover is its length. -/
 @[simp] theorem quadraticCoverLengthGrading_piece_natCast (n : ℕ) :
@@ -167,18 +177,14 @@ variable (h : Function.Bijective G.quadraticCoverEval)
     (x : lengthPiece G.degreeTwoRelations n) :
     (DFunLike.coe (F := no_index _) (G.quadraticCoverLengthEquiv h n) x).val =
       G.quadraticCoverEval x.val := by
-  rw [quadraticCoverLengthEquiv, LinearEquiv.trans_apply,
-    LinearMap.IsHomogeneous.coe_pieceEquiv_apply, LinearEquiv.coe_ofEq_apply,
-    AlgEquiv.coe_toLinearEquiv, G.quadraticCoverEquiv_apply]
+  simp [quadraticCoverLengthEquiv]
 
 /-- The inverse on each piece is the restriction of the inverse algebra equivalence. -/
 @[simp] theorem coe_quadraticCoverLengthEquiv_symm_apply (n : ℕ) (a : G.piece (n : ℤ)) :
     (DFunLike.coe (α := no_index _)
       (LinearEquiv.symm (M₂ := no_index _) (G.quadraticCoverLengthEquiv h n)) a).val =
       (G.quadraticCoverEquiv h).symm a.val := by
-  rw [quadraticCoverLengthEquiv, LinearEquiv.symm_trans_apply, LinearEquiv.ofEq_symm,
-    LinearEquiv.coe_ofEq_apply, LinearMap.IsHomogeneous.coe_pieceEquiv_symm_apply,
-    AlgEquiv.coe_symm_toLinearEquiv]
+  simp [quadraticCoverLengthEquiv]
 
 end Length
 
@@ -213,21 +219,13 @@ variable (h : Function.Bijective G.quadraticCoverEval)
 /-- Evaluation composed with its graded inverse is the graded identity on the algebra. -/
 @[simp] theorem gradedQuadraticCoverEval_comp_gradedQuadraticCoverEvalInv :
     G.gradedQuadraticCoverEval.comp (G.gradedQuadraticCoverEvalInv h) =
-      GradedAlgHom.id k G.piece := by
-  apply GradedAlgHom.ext
-  intro a
-  rw [GradedAlgHom.comp_apply, gradedQuadraticCoverEval_apply,
-    gradedQuadraticCoverEvalInv_apply, quadraticCoverEval_quadraticCoverEquiv_symm,
-    GradedAlgHom.coe_id, id_eq]
+      GradedAlgHom.id k G.piece :=
+  GradedAlgHom.ext fun _ ↦ by simp
 
 /-- The graded inverse composed with evaluation is the graded identity on the cover. -/
 @[simp] theorem gradedQuadraticCoverEvalInv_comp_gradedQuadraticCoverEval :
     (G.gradedQuadraticCoverEvalInv h).comp G.gradedQuadraticCoverEval =
-      GradedAlgHom.id k G.quadraticCoverLengthGrading.piece := by
-  apply GradedAlgHom.ext
-  intro x
-  rw [GradedAlgHom.comp_apply, gradedQuadraticCoverEval_apply,
-    gradedQuadraticCoverEvalInv_apply, quadraticCoverEquiv_symm_quadraticCoverEval,
-    GradedAlgHom.coe_id, id_eq]
+      GradedAlgHom.id k G.quadraticCoverLengthGrading.piece :=
+  GradedAlgHom.ext fun _ ↦ by simp
 
 end TauCeti.InternalGrading

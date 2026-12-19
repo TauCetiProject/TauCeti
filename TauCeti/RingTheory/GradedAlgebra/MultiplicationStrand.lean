@@ -10,11 +10,13 @@ public import TauCeti.LinearAlgebra.TensorProduct.Balanced.Unit
 import Mathlib.LinearAlgebra.TensorProduct.Submodule
 
 /-!
-# The multiplication strands of the right positive-ideal presentation
+# Multiplication strands of an internally graded algebra
 
 Multiplying the first letter of a word by its remaining letters gives a map from
 the degree-one bimodule tensored over degree zero with each homogeneous component.
-The strand in suffix degree zero identifies with the degree-one piece by the tensor unit.
+The image of strand `p` in the algebra is the product `G.piece 1 * G.piece p`. The quadratic
+cover uses this description in length two. The strand in suffix degree zero identifies with
+the degree-one piece by the tensor unit.
 
 This module is adapted from an earlier unpublished formalization by The Tau Ceti contributors.
 -/
@@ -75,8 +77,7 @@ theorem range_subtype_comp_firstLetterMul (p : ℤ) :
   congr 1
   apply TensorProduct.ext'
   intro x y
-  rw [LinearMap.comp_apply, BalancedTensorProduct.mkQ_tmul, LinearMap.comp_apply,
-    Submodule.subtype_apply, G.firstLetterMul_tmul, Submodule.mulMap_tmul]
+  simp
 
 /-- Every balanced product belongs to the product of the two homogeneous components. -/
 theorem firstLetterMul_mem_mul {p : ℤ} (z : G.firstLetterStrand p) :
