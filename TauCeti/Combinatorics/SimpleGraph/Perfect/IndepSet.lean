@@ -31,11 +31,11 @@ minimal imperfect graphs.
 
 ## Main results
 
-* `SimpleGraph.Colorable.exists_isIndepSet_forall_isNClique_not_disjoint`: if `G` can be coloured
-  with `ω(G)` colours, then every vertex lies in an independent set meeting every clique with
-  `ω(G)` vertices.
-* `SimpleGraph.Colorable.exists_isIndepSet_subset_forall_isNClique_not_disjoint`: the same for the
-  subgraph induced on a set of vertices, stated with sets of vertices of `G`.
+* `SimpleGraph.Colorable.exists_isIndepSet_forall_isNClique_cliqueNum_not_disjoint`: if `G` can be
+  coloured with `ω(G)` colours, then every vertex lies in an independent set meeting every clique
+  with `ω(G)` vertices.
+* `SimpleGraph.Colorable.exists_isIndepSet_subset_forall_isNClique_cliqueNum_not_disjoint`: the
+  same for the subgraph induced on a set of vertices, stated with sets of vertices of `G`.
 * `SimpleGraph.isPerfect_of_forall_exists_isIndepSet`: if for every nonempty finite set `s` of
   vertices some independent set meets every maximum clique of `G[s]`, then `G` is perfect.
 * `SimpleGraph.isPerfect_tfae_exists_isIndepSet`: for a finite graph, perfection, the existence of
@@ -56,8 +56,8 @@ variable {V : Type*} {G : SimpleGraph V}
 /-- If a graph can be coloured with as many colours as its clique number `ω(G)`, then every vertex
 lies in an independent set that meets every clique with `ω(G)` vertices: its colour class in such
 a colouring. -/
-theorem Colorable.exists_isIndepSet_forall_isNClique_not_disjoint (h : G.Colorable G.cliqueNum)
-    (v : V) : ∃ S : Set V, v ∈ S ∧ G.IsIndepSet S ∧
+theorem Colorable.exists_isIndepSet_forall_isNClique_cliqueNum_not_disjoint
+    (h : G.Colorable G.cliqueNum) (v : V) : ∃ S : Set V, v ∈ S ∧ G.IsIndepSet S ∧
       ∀ K : Finset V, G.IsNClique G.cliqueNum K → ¬Disjoint (K : Set V) S := by
   obtain ⟨C⟩ := h
   refine ⟨C.colorClass (C v), C.mem_colorClass v, C.isIndepSet_colorClass _, fun K hK ↦ ?_⟩
@@ -69,14 +69,16 @@ theorem Colorable.exists_isIndepSet_forall_isNClique_not_disjoint (h : G.Colorab
 /-- If the subgraph `G[s]` induced on a set `s` can be coloured with as many colours as its clique
 number, then every vertex `v ∈ s` lies in an independent set `S ⊆ s` that meets every clique
 `K ⊆ s` with `ω(G[s])` vertices. -/
-theorem Colorable.exists_isIndepSet_subset_forall_isNClique_not_disjoint {s : Set V}
+theorem Colorable.exists_isIndepSet_subset_forall_isNClique_cliqueNum_not_disjoint {s : Set V}
     (h : (G.induce s).Colorable (G.induce s).cliqueNum) {v : V} (hv : v ∈ s) :
     ∃ S ⊆ s, v ∈ S ∧ G.IsIndepSet S ∧ ∀ K : Finset V, (K : Set V) ⊆ s →
       G.IsNClique (G.induce s).cliqueNum K → ¬Disjoint (K : Set V) S := by
   classical
-  obtain ⟨S, hvS, hS, hK⟩ := h.exists_isIndepSet_forall_isNClique_not_disjoint ⟨v, hv⟩
+  obtain ⟨S, hvS, hS, hK⟩ :=
+    h.exists_isIndepSet_forall_isNClique_cliqueNum_not_disjoint ⟨v, hv⟩
   refine ⟨Subtype.val '' S, Subtype.coe_image_subset s S, ⟨_, hvS, rfl⟩,
-    Set.Pairwise.image fun a ha b hb hab ↦ hS ha hb hab, fun K hKs hKn ↦ ?_⟩
+    Set.Pairwise.image fun a ha b hb hab ↦ induce_adj.not.1 (hS ha hb hab),
+    fun K hKs hKn ↦ ?_⟩
   -- `K` is a clique with `ω(G[s])` vertices of `G[s]`, so it meets `S`
   have hKn' : (G.induce s).IsNClique (G.induce s).cliqueNum (K.subtype (· ∈ s)) := by
     rwa [isNClique_induce_iff, Finset.subtype_map_of_mem fun x hx ↦ hKs hx]
@@ -121,10 +123,10 @@ private theorem colorable_induce_of_forall_exists_isIndepSet
     -- colour `G[t]` with `n` colours by induction, and give `S` one more colour
     have hct := ih htf (Nat.le_of_lt_succ (hlt.trans_le hn))
     have hS' : (G.induce s).IsIndepSet {x | ↑x ∈ S} := fun a ha b hb hab ↦
-      hS ha hb (Subtype.coe_injective.ne hab)
+      induce_adj.not.2 (hS ha hb (Subtype.coe_injective.ne hab))
     let g : (G.induce s).induce {x | ↑x ∈ S}ᶜ →g G.induce t :=
       { toFun x := ⟨x.val.val, x.val.property, x.property⟩
-        map_rel' h := h }
+        map_rel' h := induce_adj.2 (induce_adj.1 (induce_adj.1 h)) }
     exact hS'.colorable_succ (hct.of_hom g)
 
 /-- If for every nonempty finite set `s` of vertices some independent set meets every clique
@@ -153,7 +155,8 @@ theorem isPerfect_tfae_exists_isIndepSet [Finite V] : List.TFAE
       ∀ s : Set V, s.Nonempty → ∃ S ⊆ s, G.IsIndepSet S ∧ ∀ K : Finset V,
         (K : Set V) ⊆ s → G.IsNClique (G.induce s).cliqueNum K → ¬Disjoint (K : Set V) S] := by
   tfae_have 1 → 2 := fun hG s _ hv ↦
-    (hG.induce s).colorable_cliqueNum.exists_isIndepSet_subset_forall_isNClique_not_disjoint hv
+    (hG.induce s).colorable_cliqueNum
+      |>.exists_isIndepSet_subset_forall_isNClique_cliqueNum_not_disjoint hv
   tfae_have 2 → 3 := fun h s ⟨v, hv⟩ ↦ by
     obtain ⟨S, hSs, -, hS, hK⟩ := h s v hv
     exact ⟨S, hSs, hS, hK⟩
