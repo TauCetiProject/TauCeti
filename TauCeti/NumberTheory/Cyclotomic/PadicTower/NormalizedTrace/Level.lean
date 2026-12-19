@@ -303,6 +303,7 @@ theorem sum_pow_apply_eq_mul_normalizedTrace (m : ℕ) {τ : Ω ≃ₐ[ℚ_[p]] 
     rw [normalizedTrace_eq_normalizedTrace_succ p m hx,
       normalizedTrace_eq_of_finiteDimensional_apply, finrank_succ, smul_eq_mul]
     field_simp [Nat.cast_ne_zero.mpr (Fact.out : p.Prime).ne_zero]
+    simp only [y]
   calc
     ∑ i ∈ Finset.range p, (τ ^ i) x =
         algebraMap (K (m + 1)) Ω (∑ i ∈ Finset.range p, (ρ ^ i) y) := by
