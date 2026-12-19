@@ -273,7 +273,7 @@ theorem abs_mul_one_add_sub_le_of_abs_sub_le {a b δ p q w : ℝ} (hab : |a - b|
 
 /-- The growth of the first accumulator `s` and of the sum `A` of the magnitudes of the rounding
 errors in one step, relative to the sum `T` of the magnitudes of the terms. -/
-theorem abs_add_le_and_sum_abs_error_le {u a s s' x e A T : ℝ} (hu : 0 ≤ u) (ha : 1 ≤ a)
+theorem abs_le_mul_one_add_and_add_abs_le {u a s s' x e A T : ℝ} (hu : 0 ≤ u) (ha : 1 ≤ a)
     (hs : |s| ≤ a * T) (hA : A ≤ (a - 1) * T) (hs' : |s'| ≤ (1 + u) * |s + x|)
     (he : |e| ≤ u * |s + x|) :
     |s'| ≤ a * (1 + u) * (T + |x|) ∧ A + |e| ≤ (a * (1 + u) - 1) * (T + |x|) := by

@@ -199,7 +199,7 @@ private theorem StateBounds.step (h : F.IsRoundToNearest rnd) {p : ℝ × ℝ} {
   have hd : |d| ≤ u * |p.1 + x| := by rwa [hdeq, abs_sub_comm]
   have hs : |rnd (p.1 + x)| ≤ (1 + u) * |p.1 + x| := by
     linarith [abs_sub_abs_le_abs_sub (rnd (p.1 + x)) (p.1 + x)]
-  have hgrow := abs_add_le_and_sum_abs_error_le hu (one_le_pow₀ (le_add_of_nonneg_right hu))
+  have hgrow := abs_le_mul_one_add_and_add_abs_le hu (one_le_pow₀ (le_add_of_nonneg_right hu))
     hp.abs_fst_le hp.le_mul hs hd
   have hrange := abs_rnd_add_le h
     (by exact_mod_cast natCast_lt_radix_pow_of_mul_unitRoundoff_lt_one hk) hp.abs_snd_le
