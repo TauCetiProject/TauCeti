@@ -241,7 +241,8 @@ open _root_.EisensteinSeries
 /-- If `q * modularOrdinaryFirstCoeff k B₁ q` has the power series `∑ fs n qⁿ` on the punctured
 disc of radius `r`, then `fs 0 = 1 + cuspFunction 1 B₁ 0 - (k+1)/6`, and `cuspFunction 1 B₁`
 tends to its value at zero along the punctured cusp. -/
-theorem modularOrdinaryFirstCoeff_constant {r : ℝ} (hr : 0 < r) (k : ℂ) (B₁ : ℍ → ℂ) (fs : ℕ → ℂ)
+theorem coeff_zero_eq_and_tendsto_cuspFunction_of_hasSum_mul_modularOrdinaryFirstCoeff
+    {r : ℝ} (hr : 0 < r) (k : ℂ) (B₁ : ℍ → ℂ) (fs : ℕ → ℂ)
     (hf : ∀ q : ℂ, 0 < ‖q‖ → ‖q‖ < r →
       HasSum (fun n ↦ fs n * q ^ n) (q * modularOrdinaryFirstCoeff k B₁ q)) :
     fs 0 = 1 + cuspFunction 1 B₁ 0 - (k + 1) / 6 ∧
@@ -272,7 +273,8 @@ theorem modularOrdinaryFirstCoeff_constant {r : ℝ} (hr : 0 < r) (k : ℂ) (B�
 
 /-- Power series for `q * modularOrdinaryFirstCoeff` and `q² * modularOrdinaryZeroCoeff`
 determine `gs 0 = cuspFunction 1 B₀ 0 - (k/12) * cuspFunction 1 B₁ 0 + k*(k+2)/144`. -/
-theorem modularOrdinaryZeroCoeff_constant {r : ℝ} (hr : 0 < r) (k : ℂ) (B₁ B₀ : ℍ → ℂ)
+theorem coeff_zero_eq_of_hasSum_sq_mul_modularOrdinaryZeroCoeff
+    {r : ℝ} (hr : 0 < r) (k : ℂ) (B₁ B₀ : ℍ → ℂ)
     (fs gs : ℕ → ℂ)
     (hf : ∀ q : ℂ, 0 < ‖q‖ → ‖q‖ < r →
       HasSum (fun n ↦ fs n * q ^ n) (q * modularOrdinaryFirstCoeff k B₁ q))
@@ -285,7 +287,8 @@ theorem modularOrdinaryZeroCoeff_constant {r : ℝ} (hr : 0 < r) (k : ℂ) (B₁
   have hA := analyticAt_cuspFunction_zero one_pos E2_periodic E2_mdifferentiable
     isBoundedAtImInfty_E2
   have hE := TauCeti.EisensteinSeries.tendsto_cuspFunction_E2_nhdsNE
-  have hB₁ := (modularOrdinaryFirstCoeff_constant hr k B₁ fs hf).2
+  have hB₁ :=
+    (coeff_zero_eq_and_tendsto_cuspFunction_of_hasSum_mul_modularOrdinaryFirstCoeff hr k B₁ fs hf).2
   have hball : Metric.ball (0 : ℂ) r ∈ 𝓝[≠] (0 : ℂ) :=
     mem_nhdsWithin_of_mem_nhds (Metric.ball_mem_nhds (0 : ℂ) hr)
   have heq : (fun q : ℂ ↦ (∑' n, gs n * q ^ n) +
@@ -324,8 +327,10 @@ theorem regularSingular_indicial_eq_modular_of_coefficients {r : ℝ} (hr : 0 < 
       HasSum (fun n ↦ gs n * q ^ n) (q ^ 2 * modularOrdinaryZeroCoeff k B₁ B₀ q)) :
     ρ * (ρ - 1) + fs 0 * ρ + gs 0 =
       modularIndicialPolynomial k (cuspFunction 1 B₁ 0) (cuspFunction 1 B₀ 0) ρ := by
-  rw [(modularOrdinaryFirstCoeff_constant hr k B₁ fs hf).1,
-    modularOrdinaryZeroCoeff_constant hr k B₁ B₀ fs gs hf hg]
+  rw [
+    (coeff_zero_eq_and_tendsto_cuspFunction_of_hasSum_mul_modularOrdinaryFirstCoeff
+      hr k B₁ fs hf).1,
+    coeff_zero_eq_of_hasSum_sq_mul_modularOrdinaryZeroCoeff hr k B₁ B₀ fs gs hf hg]
   exact regularSingular_indicial_eq_modular k (cuspFunction 1 B₁ 0)
     (cuspFunction 1 B₀ 0) ρ
 
@@ -518,16 +523,17 @@ theorem regularSingular_modular_solution (k ρ : ℂ) {B₁ B₀ F : ℍ → ℂ
   · have hroot : ρ * (ρ - 1) + fs 0 * ρ + gs 0 = 0 := by
       rw [regularSingular_indicial_eq_modular_of_coefficients hr k ρ B₁ B₀ fs gs hf hg]
       exact hρ hr
-    have hreg := TauCeti.regularSingular_solution (z₀ := 0) (r := r) (fs := fs)
-      (gs := gs) (a := a) (ρ := ρ) (f := modularOrdinaryFirstCoeff k B₁)
-      (g := modularOrdinaryZeroCoeff k B₁ B₀)
-      (fun q hq hqr ↦ by simpa using hf q (by simpa using hq) (by simpa using hqr))
-      (fun q hq hqr ↦ by simpa using hg q (by simpa using hq) (by simpa using hqr))
-      hroot ha (w := fun q ↦ q ^ ρ * ∑' s, a s * q ^ s) (by simp)
-    apply modular_solution_of_ordinary_series k (by simpa using hreg.1)
-      (by simpa using hreg.2.1) (by simpa using hreg.2.2)
-    intro q hq
-    exact hseries q hq.1 hq.2.1 hq.2.2
+    have hb' : ∀ s : ℕ,
+        ((ρ + s) * (ρ + s - 1) + fs 0 * (ρ + s) + gs 0) * a s =
+          -∑ j ∈ Finset.range s, ((ρ + j) * fs (s - j) + gs (s - j)) * a j := by
+      intro s
+      by_cases hs : s = 0
+      · subst s
+        simp [hroot]
+      · exact ha s (Nat.one_le_iff_ne_zero.mpr hs)
+    simpa using regularSingular_log_modular_solution k ρ ρ 0 0 hf hg hρ (by simp)
+      ha (by intro s hs; omega) (by simpa using hb')
+      (by intro q hq hqr hq1; simpa using hseries q hq hqr hq1)
   · exact modular_solution_of_nonpositive_radius k hr a
 
 end TauCeti.ModularCovariantDifferentialEquations

@@ -28,6 +28,8 @@ function of nonzero width `h` factors through its cusp function along the parame
 * `TauCeti.Periodic.analyticAt_invQParam`, `invQParam_qParam_eventuallyEq`, and
   `analyticAt_of_comp_invQParam`: the logarithmic cusp coordinate is an analytic local
   inverse of the exponential cusp coordinate on the slit plane.
+* `TauCeti.Periodic.analyticAt_cuspFunction_iff`: a raw complex function is analytic at its
+  logarithmic lift exactly when its cusp function is analytic at the slit-plane point.
 
 * `TauCeti.Periodic.qParam_zpow`: `𝕢 h z ^ n = exp (2 π I n z / h)`.
 * `TauCeti.Periodic.qParam_sub`: `𝕢 h (z - j) = 𝕢 h z * exp (-2 π I j / h)`.
@@ -266,6 +268,20 @@ theorem analyticAt_of_comp_invQParam {h : ℝ} (hh : h ≠ 0) {f : ℂ → ℂ} 
   apply hcomp.congr
   filter_upwards [invQParam_qParam_eventuallyEq hh hq] with z hz
   simp only [Function.comp_apply, hz, id_eq]
+
+/-- Off the logarithmic branch cut, cusp analyticity is exactly analyticity of the lift. -/
+theorem analyticAt_cuspFunction_iff {h : ℝ} (hh : h ≠ 0) {g : ℂ → ℂ} {q : ℂ}
+    (hq : q ∈ slitPlane) :
+    AnalyticAt ℂ (Function.Periodic.cuspFunction h g) q ↔
+      AnalyticAt ℂ g (invQParam h q) := by
+  have heq : Function.Periodic.cuspFunction h g =ᶠ[𝓝 q] g ∘ invQParam h := by
+    filter_upwards [eventually_ne_nhds (slitPlane_ne_zero hq)] with z hz
+    exact Function.Periodic.cuspFunction_eq_of_ne_zero h g hz
+  constructor
+  · intro hg
+    exact analyticAt_of_comp_invQParam hh hq (hg.congr heq)
+  · intro hg
+    exact (hg.comp (analyticAt_invQParam hq)).congr heq.symm
 
 end TauCeti.Periodic
 

@@ -568,15 +568,7 @@ theorem analyticAt_cuspFunction_iff {h : ℝ} (hh : h ≠ 0) {f : ℍ → ℂ} {
     (hq : q ∈ slitPlane) :
     AnalyticAt ℂ (_root_.UpperHalfPlane.cuspFunction h f) q ↔
       AnalyticAt ℂ (f ∘ ofComplex) (Function.Periodic.invQParam h q) := by
-  have heq : _root_.UpperHalfPlane.cuspFunction h f =ᶠ[𝓝 q]
-      (f ∘ ofComplex) ∘ Function.Periodic.invQParam h := by
-    filter_upwards [eventually_ne_nhds (slitPlane_ne_zero hq)] with z hz
-    exact Function.Periodic.cuspFunction_eq_of_ne_zero h (f ∘ ofComplex) hz
-  constructor
-  · intro hf
-    exact TauCeti.Periodic.analyticAt_of_comp_invQParam hh hq (hf.congr heq)
-  · intro hf
-    exact (hf.comp (TauCeti.Periodic.analyticAt_invQParam hq)).congr heq.symm
+  exact TauCeti.Periodic.analyticAt_cuspFunction_iff (g := f ∘ ofComplex) hh hq
 
 /-- A positive-width cusp germ detects holomorphy on a neighbourhood in the upper half plane. -/
 theorem analyticAt_cuspFunction_iff_eventually_mdifferentiableAt {h : ℝ} (hh : 0 < h)
