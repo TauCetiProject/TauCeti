@@ -8,10 +8,9 @@ module
 public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import TauCeti.Analysis.SpecialFunctions.JapaneseBracket.Cpow
+public import TauCeti.Analysis.SpecialFunctions.Pow.Norm
 import Mathlib.Analysis.Calculus.Deriv.Shift
 import Mathlib.Analysis.Complex.RealDeriv
-import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
-import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 import TauCeti.Analysis.Calculus.FDeriv.RadialField
 
 /-!
@@ -99,12 +98,10 @@ theorem addNormSqCpowMixedDeriv_empty (a : ℝ) (z : ℂ) (ξ : EuclideanSpace �
     addNormSqCpowMixedDeriv a z ∅ ξ = ((a + ‖ξ‖ ^ 2 : ℝ) : ℂ) ^ (z / 2) := by
   simp [addNormSqCpowMixedDeriv_def]
 
-/-- For `a = 0` the symbol is the homogeneous power `‖ξ‖ ^ z`. -/
+/-- For `a = 0` the symbol is the homogeneous power `‖ξ‖ ^ z` (`TauCeti.normCpow`). -/
 theorem addNormSqCpowMixedDeriv_zero_empty (z : ℂ) (ξ : EuclideanSpace ℝ ι) :
-    addNormSqCpowMixedDeriv 0 z ∅ ξ = (‖ξ‖ : ℂ) ^ z := by
-  have h := cpow_mul_ofReal_nonneg (norm_nonneg ξ) 2 (z / 2)
-  push_cast at h
-  simpa [mul_div_cancel₀ z two_ne_zero] using h.symm
+    addNormSqCpowMixedDeriv 0 z ∅ ξ = normCpow z ξ := by
+  simpa using (normCpow_eq_norm_sq_cpow z ξ).symm
 
 /-- For `a = 1` the symbol is the complex power `⟨ξ⟩ ^ z` of the Japanese bracket. -/
 theorem addNormSqCpowMixedDeriv_one_empty (z : ℂ) (ξ : EuclideanSpace ℝ ι) :
