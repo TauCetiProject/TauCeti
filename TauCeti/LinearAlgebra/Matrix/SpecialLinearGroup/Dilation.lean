@@ -30,7 +30,7 @@ by hyperbolic distance `|s|`, upward for `s > 0` and downward for `s < 0`.
 * `Matrix.SpecialLinearGroup.dilation_add`, `dilation_inv`, `dilation_zpow`: the family is a
   one-parameter subgroup.
 * `Matrix.SpecialLinearGroup.commute_dilation`: any two dilations commute.
-* `Matrix.ProjectiveSpecialLinearGroup.conj_dilation_mul_dilation`: shifting the frame by a
+* `Matrix.ProjectiveSpecialLinearGroup.conj_mul_dilation_dilation`: shifting the frame by a
   dilation preserves the conjugate of a dilation.
 * `Matrix.SpecialLinearGroup.eq_dilation_two_mul_log`: every diagonal matrix of `SL(2, ℝ)` with
   positive entries is a dilation.
@@ -322,7 +322,7 @@ open Matrix.SpecialLinearGroup (commute_dilation dilation)
 
 /-- Right multiplication of the frame by a dilation leaves the conjugate of any dilation
 unchanged. -/
-theorem conj_dilation_mul_dilation (p : PSL(2, ℝ)) (s t : ℝ) :
+theorem conj_mul_dilation_dilation (p : PSL(2, ℝ)) (s t : ℝ) :
     (p * ↑(dilation t)) * ↑(dilation s) * (p * ↑(dilation t))⁻¹ =
       p * ↑(dilation s) * p⁻¹ := by
   have h : Commute (↑(dilation t) : PSL(2, ℝ)) ↑(dilation s) := by

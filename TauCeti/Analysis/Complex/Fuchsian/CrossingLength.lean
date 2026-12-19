@@ -93,9 +93,9 @@ theorem one_le_sinh_half_translationLength_mul_sinh_half_translationLength_mul_s
   set q₁ : PSL(2, ℝ) := p₁ * ↑(dilation t₁)
   set q₂ : PSL(2, ℝ) := p₂ * ↑(dilation t₂)
   have hq₁ : q₁ * ↑(dilation s₁) * q₁⁻¹ = g₁ :=
-    (conj_dilation_mul_dilation p₁ s₁ t₁).trans h₁.symm
+    (conj_mul_dilation_dilation p₁ s₁ t₁).trans h₁.symm
   have hq₂ : q₂ * ↑(dilation s₂) * q₂⁻¹ = g₂ :=
-    (conj_dilation_mul_dilation p₂ s₂ t₂).trans h₂.symm
+    (conj_mul_dilation_dilation p₂ s₂ t₂).trans h₂.symm
   have hcross₀ : geodesicLine q₁ 0 = geodesicLine q₂ 0 := by
     simpa [q₁, q₂, geodesicLine_mul_dilation] using hcross
   have hfix : (q₁⁻¹ * q₂) • UpperHalfPlane.I = UpperHalfPlane.I := by
