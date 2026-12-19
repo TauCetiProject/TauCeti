@@ -217,6 +217,7 @@ theorem bggCharacter_one (ν : M) : bggCharacter P b w₀ w 1 ν = ν := by
 
 /-- The BGG characters turn multiplication into composition: `ν_{v v'}` is the BGG character of
 `v` at `ν_{v'}`. -/
+@[simp]
 theorem bggCharacter_mul (v v' : P.weylGroup) (ν : M) :
     bggCharacter P b w₀ w (v * v') ν = bggCharacter P b w₀ w v (bggCharacter P b w₀ w v' ν) := by
   rw [bggCharacter_def, bggCharacter_def, bggCharacter_def, ← dotAction_mul]

@@ -28,10 +28,10 @@ the identity stratum.
 
 ## Main results
 
-* `TauCeti.SiegelThreefold.siegelSlope_shortReflection_smul_dotAction_shortReflection`: the value
-  `-m - k₁ - k₂` of `a_1(s₀ · κ)` on `t₂`.
 * `TauCeti.SiegelThreefold.mem_plusBGGSafeRegion_kostantRep_zero_of_siegelSlope_lt`: the
-  `t₂`-slope test for the `+` BGG exclusion region on the stratum of length `0`.
+  `t₂`-slope test for the `+` BGG exclusion region on the stratum of length `0`, using the value
+  `-m - k₁ - k₂` of `a_1(s₀ · κ)` on `t₂`
+  (`TauCeti.SiegelThreefold.siegelSlope_shortReflection_smul_dotAction_shortReflection`).
 
 ## References
 
@@ -45,18 +45,6 @@ open TensorProduct
 namespace TauCeti.SiegelThreefold
 
 open GLSymplecticFin SymplecticSimilitude RootPairing
-
-/-- **The threshold `a_1(s₀ · κ)` on `t₂`**: for `κ = (m, (k₁, k₂))`, the weight `s₀ (s₀ · κ)`,
-the algebraic bound at the dot translate `s₀ · κ` on the stratum of length `0`, takes the value
-`-m - k₁ - k₂` on `t₂`, the same as `κ`: it differs from `κ` by the root `e₁ - e₂` of the Siegel
-Levi, which pairs trivially with `t₂`. -/
-theorem siegelSlope_shortReflection_smul_dotAction_shortReflection (m k₁ k₂ : ℤ) :
-    siegelSlope (shortReflection • dotAction rootPairing base shortReflection
-        ((1 : ℚ) ⊗ₜ[ℤ] toGspCharacterLattice 2 (m, ![k₁, k₂]))) = (-m - k₁ - k₂ : ℤ) := by
-  rw [dotAction_def, smul_sub, smul_smul, shortReflection_mul_self, one_smul, map_sub, map_add,
-    weylVector_base, shortReflection_smul_tmul, siegelSlope_tmul, siegelSlope_tmul,
-    siegelSlope_tmul]
-  simp
 
 /-- **The `t₂`-slope test for the BGG exclusion region** on the stratum of length `0`: for
 `κ = (m, (k₁, k₂))`, every slope `λ` whose value on `t₂` is less than `3 - m - k₁ - k₂` lies in
