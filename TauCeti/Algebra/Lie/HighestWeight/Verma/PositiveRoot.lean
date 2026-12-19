@@ -159,9 +159,7 @@ private theorem exists_pow_toEnd_mem_range_simpleRootVermaHom {i : H.root} (hi :
     (χ := ⇑(-(i : Weight K H L))) (H.isNonZero_coe_root i).neg hf
   have hgen :
       LieSubmodule.lieSpan K L {LieSubmodule.Quotient.mk' N (vermaGenerator b lam)} = ⊤ := by
-    rw [← Set.image_singleton, ← LieSubmodule.map_lieSpan,
-      show LieSubmodule.lieSpan K L {vermaGenerator b lam} = ⊤ from
-        UniversalEnvelopingAlgebra.lieSpan_cyclicGenerator_eq_top _,
+    rw [← Set.image_singleton, ← LieSubmodule.map_lieSpan, lieSpan_vermaGenerator_eq_top b lam,
       LieModuleHom.map_top, LieSubmodule.Quotient.range_mk']
   have hk₀ :
       ((toEnd K L _ f) ^ (n + 1)) (LieSubmodule.Quotient.mk' N (vermaGenerator b lam)) = 0 := by
@@ -228,7 +226,7 @@ theorem IsHighestWeightVector.exists_isHighestWeightVector_dotAction_ofIdx
     obtain ⟨m, hm⟩ := exists_intCast_eq_coroot'_of_mem_posRootCone _ b
       (sub_mem_posRootCone_of_genWeightSpace_ne_bot_of_isHighestWeightVector_of_lieSpan_eq_top
         (isHighestWeightVector_vermaGenerator b lam)
-        (UniversalEnvelopingAlgebra.lieSpan_cyclicGenerator_eq_top _) hw.genWeightSpace_ne_bot) i
+        (lieSpan_vermaGenerator_eq_top b lam) hw.genWeightSpace_ne_bot) i
     refine ⟨m + s, ?_⟩
     rw [map_add] at hs ⊢
     rw [map_sub] at hm

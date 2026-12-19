@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.Normed.Lp.Summation
 public import TauCeti.Analysis.Normed.Operator.SNumbers.Kolmogorov
-public import TauCeti.Analysis.Normed.Lp.PiLp.Matrix
+public import TauCeti.Analysis.Normed.Lp.PiLp.MatrixCLM
 import Mathlib.Analysis.Normed.Lp.LpEquiv
 import Mathlib.Topology.Algebra.SeparationQuotient.FiniteDimensional
 import Mathlib.Topology.Algebra.SeparationQuotient.Section
@@ -26,7 +26,7 @@ Hausdorffness of `F` is required, and `ι` and `F` may live in arbitrary univers
 carries over to operators out of any space linearly isometric to scalar `ℓ¹`
 (`ContinuousLinearMap.singularValue_eq_kolmogorovNumber_of_linearIsometryEquiv_lpOne`), in
 particular to a matrix `A` acting from `PiLp 1` to `PiLp q`, `1 ≤ q`, through Mathlib's `lpPiLpₗᵢ`
-(`ContinuousLinearMap.singularValue_matrixCLM_one_eq_kolmogorovNumber`; Pinkus 1985, Chapter VI,
+(`TauCeti.singularValue_matrixCLM_one_eq_kolmogorovNumber`; Pinkus 1985, Chapter VI,
 Proposition 1.1 (e), for square matrices).
 
 Combining this equality on scalar `ℓ¹` with quotient invariance of Kolmogorov numbers
@@ -47,7 +47,7 @@ summation surjection (**Pietsch's lifting identity**):
   out of `lp (fun _ : ι ↦ 𝕜) 1` over complete scalar fields.
 * `ContinuousLinearMap.singularValue_eq_kolmogorovNumber_of_linearIsometryEquiv_lpOne`:
   `aₙ(T) = dₙ(T)` for operators out of a space linearly isometric to scalar `ℓ¹`.
-* `ContinuousLinearMap.singularValue_matrixCLM_one_eq_kolmogorovNumber`: `aₙ(A) = dₙ(A)` for a
+* `TauCeti.singularValue_matrixCLM_one_eq_kolmogorovNumber`: `aₙ(A) = dₙ(A)` for a
   matrix `A` acting from `PiLp 1` to `PiLp q`.
 * `ContinuousLinearMap.singularValue_comp_lpOne_of_isQuotient`: `aₙ(T ∘ Q) = dₙ(T)` for every
   normed quotient map `Q` from scalar `ℓ¹`.
@@ -183,7 +183,9 @@ theorem singularValue_comp_unitBallSummation (T : E →L[𝕜] F) (n : ℕ) :
 
 end UnitBallLifting
 
-section Matrix
+end ContinuousLinearMap
+
+namespace TauCeti
 
 variable {𝕜 m n : Type*} [NontriviallyNormedField 𝕜] [CompleteSpace 𝕜]
   [Fintype m] [Fintype n] [DecidableEq n]
@@ -194,8 +196,7 @@ Kolmogorov numbers of a matrix acting from `PiLp 1 (fun _ : n ↦ 𝕜)` to
 theorem singularValue_matrixCLM_one_eq_kolmogorovNumber (q : ℝ≥0∞) [Fact (1 ≤ q)]
     (A : Matrix m n 𝕜) (k : ℕ) :
     (TauCeti.matrixCLM 1 q A).singularValue k = (TauCeti.matrixCLM 1 q A).kolmogorovNumber k :=
-  singularValue_eq_kolmogorovNumber_of_linearIsometryEquiv_lpOne (lpPiLpₗᵢ (fun _ : n ↦ 𝕜) 𝕜) _ k
+  ContinuousLinearMap.singularValue_eq_kolmogorovNumber_of_linearIsometryEquiv_lpOne
+    (lpPiLpₗᵢ (fun _ : n ↦ 𝕜) 𝕜) _ k
 
-end Matrix
-
-end ContinuousLinearMap
+end TauCeti

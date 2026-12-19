@@ -69,6 +69,48 @@ inductive Generator
   | d
   deriving DecidableEq
 
+/-- The row of a generator in the fundamental matrix. -/
+def Generator.row : Generator → Fin 2
+  | .a | .b => 0
+  | .c | .d => 1
+
+/-- The column of a generator in the fundamental matrix. -/
+def Generator.col : Generator → Fin 2
+  | .a | .c => 0
+  | .b | .d => 1
+
+/-- The row of generator `a` in the fundamental matrix. -/
+@[simp]
+theorem Generator.row_a : Generator.a.row = 0 := (rfl)
+
+/-- The row of generator `b` in the fundamental matrix. -/
+@[simp]
+theorem Generator.row_b : Generator.b.row = 0 := (rfl)
+
+/-- The row of generator `c` in the fundamental matrix. -/
+@[simp]
+theorem Generator.row_c : Generator.c.row = 1 := (rfl)
+
+/-- The row of generator `d` in the fundamental matrix. -/
+@[simp]
+theorem Generator.row_d : Generator.d.row = 1 := (rfl)
+
+/-- The column of generator `a` in the fundamental matrix. -/
+@[simp]
+theorem Generator.col_a : Generator.a.col = 0 := (rfl)
+
+/-- The column of generator `b` in the fundamental matrix. -/
+@[simp]
+theorem Generator.col_b : Generator.b.col = 1 := (rfl)
+
+/-- The column of generator `c` in the fundamental matrix. -/
+@[simp]
+theorem Generator.col_c : Generator.c.col = 0 := (rfl)
+
+/-- The column of generator `d` in the fundamental matrix. -/
+@[simp]
+theorem Generator.col_d : Generator.d.col = 1 := (rfl)
+
 /-- The defining relations of `O_q(SL₂)`, as a relation on the free complex algebra on the four
 matrix entries. -/
 inductive Rel (q : ℂ) : FreeAlgebra ℂ Generator → FreeAlgebra ℂ Generator → Prop
@@ -239,6 +281,11 @@ theorem fundamentalMatrix_def : fundamentalMatrix q = !![a q, b q; c q, d q] := 
 @[simp] theorem fundamentalMatrix_one_zero : fundamentalMatrix q 1 0 = c q := (rfl)
 
 @[simp] theorem fundamentalMatrix_one_one : fundamentalMatrix q 1 1 = d q := (rfl)
+
+/-- Each generator is the corresponding entry of the fundamental matrix. -/
+@[simp] theorem fundamentalMatrix_row_col (g : Generator) :
+    fundamentalMatrix q g.row g.col = generator q g := by
+  cases g <;> rfl
 
 /-- A tuple in a complex algebra satisfying the defining relations of `OqSL2 q`. -/
 @[ext]

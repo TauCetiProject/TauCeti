@@ -13,7 +13,9 @@ public import TauCeti.Algebra.AlgebraicGroup.FiniteType.CommHopfAlgCat
 public import TauCeti.Algebra.Bialgebra.Quotient
 public import TauCeti.Algebra.HopfAlgebra.HopfIdeal.Basic
 public import TauCeti.Algebra.HopfAlgebra.HopfIdeal.Map
+public import Mathlib.RingTheory.RingHomProperties
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
+import TauCeti.RingTheory.RingHom.Quotient
 
 /-!
 # Hopf-ideal quotients of commutative Hopf algebras
@@ -82,6 +84,8 @@ The same quotient of a finite-type commutative Hopf algebra is again an object o
   inverse of an isomorphism is pushing it forward along the isomorphism.
 * `CommHopfAlgCat.Hom.quotientKerOfSurjectiveIso`: the quotient by the kernel of a surjective
   morphism is its target.
+* `CommHopfAlgCat.Hom.comp_mkQuotient_eq_quotientKerOfSurjectiveIso_inv`: a morphism with a
+  retraction is identified with the quotient by the kernel of the retraction.
 * `CommHopfAlgCat.Hom.quotientIsoOfKerOfSurjectiveEq`: the quotient by a Hopf ideal equal to
   the kernel of a surjective morphism is its target.
 * `TauCeti.CommHopfAlgCat.quotientIsoOfComapEq`: an ambient isomorphism pulling one Hopf ideal
@@ -605,6 +609,15 @@ lemma Hom.comp_quotientKerOfSurjectiveIso_inv
       mkQuotient H (HopfIdeal.kerOfSurjective f.hom hf) :=
   (Iso.comp_inv_eq _).mpr (mkQuotient_comp_quotientKerOfSurjectiveIso_hom f hf).symm
 
+/-- If `p ≫ q = 𝟙`, then `p` followed by the quotient by the kernel of `q` is the inverse of the
+identification of that quotient with the target of `q`. Geometrically, a homomorphism with a
+retraction maps isomorphically onto the closed subgroup cut out by the kernel of the retraction. -/
+lemma Hom.comp_mkQuotient_eq_quotientKerOfSurjectiveIso_inv {p : K ⟶ H} {q : H ⟶ K}
+    (hq : p ≫ q = 𝟙 K) :
+    p ≫ mkQuotient H (HopfIdeal.kerOfSurjective q.hom (surjective_of_comp_eq_id hq)) =
+      (quotientKerOfSurjectiveIso q (surjective_of_comp_eq_id hq)).inv := by
+  rw [← comp_quotientKerOfSurjectiveIso_inv q (surjective_of_comp_eq_id hq), reassoc_of% hq]
+
 /-- A surjective morphism of commutative Hopf algebras identifies the quotient by any Hopf ideal
 equal to its Hopf-ideal kernel with its target. -/
 noncomputable def Hom.quotientIsoOfKerOfSurjectiveEq
@@ -824,6 +837,23 @@ lemma mkQuotient_comp_quotientMap (I : HopfIdeal R H) (J : HopfIdeal R K) (f : H
     (h : I.map f.hom ≤ J) :
     mkQuotient H I ≫ quotientMap I J f h = f ≫ mkQuotient K J :=
   mkQuotient_comp_liftQuotient _ _ _
+
+/-- A ring-homomorphism property stable under base change passes to the quotient morphism
+induced by `f` when the target Hopf ideal is the extension of the source ideal. -/
+theorem quotientMap_property_of_eq_map
+    {P : ∀ {A B : Type v} [CommRing A] [CommRing B], (A →+* B) → Prop}
+    (hP : RingHom.IsStableUnderBaseChange P) (I : HopfIdeal R H) (J : HopfIdeal R K)
+    (f : H ⟶ K) (hJ : J = I.map f.hom) (hf : P f.hom.toAlgHom.toRingHom) :
+    P (quotientMap I J f hJ.ge).hom.toAlgHom.toRingHom := by
+  have hmap : J.toIdeal = I.toIdeal.map f.hom.toAlgHom.toRingHom :=
+    (congrArg HopfIdeal.toIdeal hJ).trans (HopfIdeal.map_toIdeal _ _)
+  have hle : I.toIdeal ≤ J.toIdeal.comap f.hom.toAlgHom.toRingHom := by
+    rw [hmap]
+    exact Ideal.le_comap_map
+  convert hP.quotientMap_of_eq_map f.hom.toAlgHom.toRingHom hmap hle hf using 1
+  apply Ideal.Quotient.ringHom_ext
+  ext x
+  exact quotientMap_mk I J f hJ.ge x
 
 /-- Along the identity morphism, the induced quotient morphism is the quotient-to-quotient
 morphism of the inclusion `I ≤ J`. -/

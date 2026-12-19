@@ -230,6 +230,14 @@ theorem monomialBasis_repr_eq_coeff_specialization {d : ℕ} (x : Quasisymmetric
     ← homogeneousComponent_specialization, coeff_homogeneousComponent,
     ite_eq_left (α.2.degree_sum_single_blocksFun φ)]
 
+/-- **The monomial coordinates of a monomial quasisymmetric function**: `M_α` is the vector of
+index `⟨n, α⟩` of the monomial basis of `QSym_R`. -/
+@[simp]
+theorem monomialBasis_repr_of_stableMonomialQuasisymmetric (α : Composition n) :
+    (monomialBasis R).repr (DirectSum.of _ n (stableMonomialQuasisymmetric R α)) =
+      Finsupp.single ⟨n, α⟩ 1 := by
+  rw [← monomialBasis_apply ⟨n, α⟩, Module.Basis.repr_self]
+
 end QuasisymmetricFunction
 
 end TauCeti

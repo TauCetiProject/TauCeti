@@ -42,6 +42,15 @@ The target is a symplectic vector space. The finiteness of the cokernel, and so 
 property, is `TauCeti.Geometry.Symplectic.Floer.PairOfPants.Associativity.Fredholm`; the Fredholm
 index is not treated here.
 
+## Main definitions
+
+* `TauCeti.Floer.associativityDomain` and `TauCeti.Floer.associativityWeight`: the domain of the
+  member `τ` of the associativity family, the plane minus the centers `c_τ`
+  (`TauCeti.Floer.movingEndsDomain c_τ`), and its cylindrical weight
+  (`TauCeti.Floer.movingEndsWeight c_τ`). Both are reducible, so statements written with them
+  agree with statements written out in terms of the centers
+  (`TauCeti.Floer.mem_associativityDomain`, `TauCeti.Floer.associativityWeight_def`).
+
 ## References
 
 * M. Schwarz, *Cohomology operations from S¹-cobordisms in Floer homology*, PhD thesis,
@@ -57,6 +66,39 @@ open Filter Function Set MeasureTheory TauCeti.ThricePuncturedSphere
   TauCeti.ThricePuncturedSphere.Puncture
 open scoped NNReal Manifold Real
 open TauCeti.Complex (realChart)
+
+namespace TauCeti.Floer
+
+/-- The domain `U = {z | ∀ i, z ≠ c_i}` of the member `τ` of the associativity family
+`TauCeti.Floer.associativityPerturbation H Hout G G' L τ`: the plane minus the centers
+`c_i = associativityCenter f τ i` of its three input ends, for the plumbing factor
+`f = e^{-2πL} / 4`. -/
+noncomputable abbrev associativityDomain (L τ : ℝ) : Set (ℝ × ℝ) :=
+  movingEndsDomain (associativityCenter (Real.exp (-(2 * π * L)) / 4) τ)
+
+/-- The cylindrical weight `ρ = TauCeti.Floer.movingEndsWeight c` of the member `τ` of the
+associativity family on its domain `TauCeti.Floer.associativityDomain L τ`, for the centers
+`c_i = associativityCenter f τ i` and the plumbing factor `f = e^{-2πL} / 4`. -/
+noncomputable abbrev associativityWeight (L τ : ℝ) : ℝ × ℝ → ℝ :=
+  movingEndsWeight (associativityCenter (Real.exp (-(2 * π * L)) / 4) τ)
+
+/-- A point lies in the domain of the member `τ` of the associativity family exactly when it is
+none of the centers of its input ends. -/
+@[simp]
+theorem mem_associativityDomain {L τ : ℝ} {z : ℝ × ℝ} :
+    z ∈ associativityDomain L τ ↔
+      ∀ i, Complex.equivRealProdCLM.symm z ≠
+        associativityCenter (Real.exp (-(2 * π * L)) / 4) τ i :=
+  Iff.rfl
+
+/-- The weight of the member `τ` of the associativity family is the cylindrical weight of the
+sphere with moving input ends at its centers. -/
+theorem associativityWeight_def (L τ : ℝ) :
+    associativityWeight L τ =
+      movingEndsWeight (associativityCenter (Real.exp (-(2 * π * L)) / 4) τ) :=
+  rfl
+
+end TauCeti.Floer
 
 namespace TauCeti.SymplecticForm
 

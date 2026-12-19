@@ -13,7 +13,7 @@ public import TauCeti.Geometry.Diffeomorphism.Sphere.LocalIsotopy
 public import TauCeti.Geometry.Manifold.Instances.ClosedBall.Basic
 public import TauCeti.Geometry.Manifold.Instances.Icc
 import TauCeti.Geometry.Manifold.Diffeomorph.NormedSpace
-import TauCeti.Geometry.Manifold.Instances.Sphere
+import TauCeti.Geometry.Manifold.Instances.Sphere.Basic
 import TauCeti.Analysis.Normed.MulAction
 
 /-!

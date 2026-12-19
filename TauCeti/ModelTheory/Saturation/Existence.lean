@@ -22,6 +22,11 @@ This is the step of the construction of saturated elementary extensions by an el
 (Tent–Ziegler, *A Course in Model Theory*, Corollary 2.2.9). The proof gives each type its own
 variable and realizes all the types together by compactness: finitely many formulas of finitely
 many types are realized in `M` itself, one type at a time.
+
+The same extension realizes every set of formulas with parameters from `M` that is finitely
+satisfiable in `M` (`FirstOrder.Language.exists_elementaryEmbedding_forall_realize`): such a set
+extends to a complete type over `M`, which is realized. For empty `M` no such set exists. With
+parameters from a small part of `M`, this is the form each step of the chain uses.
 -/
 
 public section
@@ -69,5 +74,51 @@ theorem exists_modelType_elementaryDiagram_forall_typeOf_eq {L : Language.{u, v}
   exact ⟨N, fun p => ⟨x p, (Theory.CompleteType.eq_of_subset fun σ hσ =>
     Theory.CompleteType.mem_typeOf.2
       (Formula.realize_relabel.1 (hx _ ⟨p, σ, hσ, rfl⟩))).symm⟩⟩
+
+/-- Every structure `M` has an elementary extension `f : M ↪ₑ[L] N` in which every set of formulas
+in one variable with parameters from `M` that is finitely satisfiable in `M` is realized. -/
+theorem exists_elementaryEmbedding_forall_realize {L : Language.{u, v}} (M : Type w)
+    [L.Structure M] :
+    ∃ (N : Type (max u v w)) (_ : L.Structure N) (f : M ↪ₑ[L] N),
+      ∀ Φ : Set (L.Formula (M ⊕ Unit)),
+        (∀ s : Finset (L.Formula (M ⊕ Unit)), ↑s ⊆ Φ →
+          ∃ x : M, ∀ φ ∈ s, φ.Realize (Sum.elim id fun _ => x)) →
+        ∃ y : N, ∀ φ ∈ Φ, φ.Realize (Sum.elim f fun _ => y) := by
+  classical
+  rcases isEmpty_or_nonempty M with hM | hM
+  · -- An empty `M` satisfies no finite set of formulas in one variable, not even the empty one.
+    let e : M ≃ ULift.{max u v} M := Equiv.ulift.symm
+    let := e.inducedStructure (L := L)
+    exact ⟨ULift.{max u v} M, inferInstance,
+      (e.inducedStructureEquiv (L := L)).toElementaryEmbedding,
+      fun Φ hΦ => (IsEmpty.false (hΦ ∅ (by simp)).choose).elim⟩
+  let T := L.elementaryDiagram M
+  obtain ⟨N, hN⟩ := exists_modelType_elementaryDiagram_forall_typeOf_eq (L := L) M
+  let := (L.lhomWithConstants M).reduct N
+  refine ⟨N, inferInstance, ElementaryEmbedding.ofModelsElementaryDiagram L M N, fun Φ hΦ => ?_⟩
+  -- The formulas of `Φ`, with the parameters named by constants.
+  let Ψ : Set (L[[M]].Formula Unit) := BoundedFormula.constantsVarsEquiv.symm '' Φ
+  obtain ⟨K, z, hz⟩ := T.exists_modelType_forall_realize_of_finset Ψ fun s hs => by
+    obtain ⟨x, hx⟩ := hΦ (s.image BoundedFormula.constantsVarsEquiv) fun φ' hφ' => by
+      obtain ⟨ψ, hψ, rfl⟩ := Finset.mem_image.1 hφ'
+      obtain ⟨φ, hφ, rfl⟩ := hs hψ
+      simpa using hφ
+    refine ⟨Theory.ModelType.of T M, fun _ => x, fun ψ hψ => ?_⟩
+    -- The carrier of `Theory.ModelType.of T M` is `M`, where each constant names itself.
+    have : Formula.Realize (M := M) ψ fun _ => x :=
+      BoundedFormula.realize_constantsVarsEquiv.1 (hx _ (Finset.mem_image_of_mem _ hψ))
+    exact this
+  obtain ⟨y, hy⟩ := hN (T.typeOf z)
+  refine ⟨y, fun φ hφ => ?_⟩
+  have hzφ := hz _ ⟨φ, hφ, rfl⟩
+  have hyφ : Formula.Realize (BoundedFormula.constantsVarsEquiv.symm φ : L[[M]].Formula Unit)
+      fun _ => y := by
+    rw [← Theory.CompleteType.formula_mem_typeOf (T := T), hy,
+      Theory.CompleteType.formula_mem_typeOf]
+    exact hzφ
+  have := BoundedFormula.realize_constantsVarsEquiv.2 hyφ
+  rw [BoundedFormula.constantsVarsEquiv.apply_symm_apply φ] at this
+  -- `f` sends `m` to the interpretation of the constant `m` in `N`.
+  exact this
 
 end FirstOrder.Language

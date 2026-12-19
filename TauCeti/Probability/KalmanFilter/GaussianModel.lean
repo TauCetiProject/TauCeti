@@ -45,6 +45,8 @@ pairwise uncorrelated. So the orthogonality principle proved there holds in the 
 
 ## Main results
 
+* `TauCeti.StateSpaceModel.exists_affineMap_filtMean_obsWindow`: along random observations, the
+  filtered mean is an affine function of the observation window.
 * `TauCeti.StateSpaceModel.IsLinearGaussianModel.hasGaussianLaw_states_obsWindow`: the states and
   the observations up to time `n` are jointly Gaussian.
 * `TauCeti.StateSpaceModel.IsLinearGaussianModel.hasGaussianLaw_state_state_succ_obsWindow`: the
@@ -93,6 +95,16 @@ variable [MeasurableSpace Ω]
 namespace StateSpaceModel
 
 variable {ι κ : Type*} [Fintype ι] [Fintype κ] [DecidableEq ι] [DecidableEq κ]
+
+omit [MeasurableSpace Ω] in
+/-- The filtered mean `x̂(k|k)` along a random observation sequence is an affine function of the
+observation window `(y 0, …, y k)`. -/
+theorem exists_affineMap_filtMean_obsWindow (M : StateSpaceModel ι κ)
+    (y : ℕ → Ω → EuclideanSpace ℝ κ) (k : ℕ) :
+    ∃ g : (Fin (k + 1) → EuclideanSpace ℝ κ) →ᵃ[ℝ] EuclideanSpace ℝ ι,
+      ∀ ω, M.filtMean (fun j ↦ y j ω) k = g (obsWindow y k ω) := by
+  obtain ⟨g, hg⟩ := M.exists_affineMap_filtMean k
+  exact ⟨g, fun ω ↦ (hg _).trans (congrArg g (funext fun j ↦ (obsWindow_apply y k ω j).symm))⟩
 
 /-- The random sequences `x`, `y`, `w`, `v` on `(Ω, P)` form the linear Gaussian state-space model
 with the coefficients of `M`: `x (k + 1) = A k (x k) + w k` and `y k = C k (x k) + v k`

@@ -207,12 +207,9 @@ theorem localMass_union_le [T2Space M] (hU : IsOpen U) (hV : IsOpen V) :
   have hform (f : C^∞⟮I, M; ℝ⟯) :
       TestForm.formEquiv (piece f) = BundleTest.smulLeftCLM f α :=
     TestForm.formEquiv.apply_symm_apply _
-  have hclosedSupport (t : TestForm I M k) :
-      closure {x | TestForm.formEquiv t x ≠ 0} = closure {x | t x ≠ 0} :=
-    congrArg closure (Set.ext fun _ ↦ not_congr TestForm.formEquiv_apply_eq_zero_iff)
-  have hαK : closure {x | α x ≠ 0} = K := hclosedSupport s
+  have hαK : closure {x | α x ≠ 0} = K := TestForm.closure_support_formEquiv s
   have hsupport (f : C^∞⟮I, M; ℝ⟯) : closure {x | piece f x ≠ 0} ⊆ tsupport f ∩ K := by
-    rw [← hclosedSupport (piece f), hform, ← hαK]
+    rw [← TestForm.closure_support_formEquiv (piece f), hform, ← hαK]
     exact BundleTest.tsupport_smulLeftCLM_subset f α
   have hcompl_apply (x : M) : (1 - χ) x = 1 - χ x := by
     rw [ContMDiffMap.coe_sub, Pi.sub_apply, ContMDiffMap.coe_one, Pi.one_apply]

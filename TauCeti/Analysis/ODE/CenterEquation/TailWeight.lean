@@ -31,7 +31,7 @@ linearization has a one-dimensional kernel and a nonzero fold coefficient. Its v
 `γ = u_s` decays exponentially at `-∞` but only polynomially at `+∞`: the fold estimates are
 `‖γ(s)‖ ≍ s⁻²` and `‖γ'(s)‖ = O(s⁻³)`, as for the model `β(s) = (κ s)⁻¹` of the scalar center
 equation (`TauCeti.IsCenterEquationSolution.isTheta_deriv`,
-`TauCeti.IsCenterEquationSolution.isTheta_comp_mul_comp`). The weighted Sobolev spaces of such an
+`TauCeti.IsCenterEquationSolution.isTheta_comp_mul`). The weighted Sobolev spaces of such an
 end measure a section `ξ` through `σ^{1/2} ξ` and the longitudinal derivative `σ ∇_s (Π_L ξ)`,
 for a weight `σ` equal to `‖u_s‖⁻¹` on the degenerate tail.
 

@@ -23,8 +23,9 @@ A graph homomorphism maps the support of a component into the support of its ima
 injective one takes components with infinite support to components with infinite support.
 For a graph on a subset `s` of the vertices, the supports of distinct components have disjoint
 images in `V`, and for the subgraph induced on `s` a neighbour in `s` of a vertex of a component
-lies in the same component. In a preconnected graph, every set of vertices other than the empty
-set and the whole vertex set has an edge leaving it.
+lies in the same component. On a finite vertex type these images are also given as finsets.
+In a preconnected graph, every set of vertices other than the empty set and the whole vertex set
+has an edge leaving it.
 Deleting any vertex leaves each connected component not containing it as a single component.
 Removing finitely many edges from a graph with an infinite connected component leaves an infinite
 component: a vertex of the old component is still joined to one of the finitely many endpoints of
@@ -66,6 +67,10 @@ components.
   with infinite support to a component with infinite support.
 * `SimpleGraph.ConnectedComponent.mem_image_val_supp_of_adj`: a neighbour in `s` of a vertex of
   a component of the subgraph induced on `s` lies in that component.
+* `SimpleGraph.ConnectedComponent.vertsFinset`: the vertices of a component of a graph on a
+  subset `s` of a finite vertex type, as a finset of vertices of the ambient type, and
+  `SimpleGraph.ConnectedComponent.not_adj_of_mem_vertsFinset`: for the subgraph induced on `s`,
+  no vertex of `s` outside the component is adjacent to one inside it.
 * `SimpleGraph.ConnectedComponent.natCard_fiber_map_induce_compl_singleton_eq_one`: deleting a
   vertex leaves each other connected component intact.
 * `SimpleGraph.connected_iff_forall_transGen_adj`: on at least two vertices, a graph is connected
@@ -166,6 +171,49 @@ theorem ConnectedComponent.mem_image_val_supp_of_adj {V : Type*} {G : SimpleGrap
   obtain ⟨hus, rfl⟩ := mem_image_val_supp_iff.mp hu
   exact mem_image_val_supp_iff.mpr ⟨hv, ConnectedComponent.eq.mpr
     (Adj.reachable (G := G.induce s) (u := ⟨v, hv⟩) (v := ⟨u, hus⟩) huv.symm)⟩
+
+/-- The vertices of a component `c` of a graph on a subset `s` of a finite vertex type, as a finset
+of vertices of `V`: the image in `V` of the support of `c`. -/
+noncomputable def ConnectedComponent.vertsFinset {V : Type*} [Finite V] {s : Set V}
+    {H : SimpleGraph s} (c : H.ConnectedComponent) : Finset V :=
+  (Subtype.val '' c.supp).toFinite.toFinset
+
+/-- A vertex lies in `c.vertsFinset` exactly when it lies in the image of the support of `c`. -/
+@[simp]
+theorem ConnectedComponent.mem_vertsFinset {V : Type*} [Finite V] {s : Set V} {H : SimpleGraph s}
+    {c : H.ConnectedComponent} {v : V} : v ∈ c.vertsFinset ↔ v ∈ Subtype.val '' c.supp :=
+  Set.Finite.mem_toFinset _
+
+/-- As a set, `c.vertsFinset` is the image in `V` of the support of `c`. -/
+@[simp]
+theorem ConnectedComponent.coe_vertsFinset {V : Type*} [Finite V] {s : Set V} {H : SimpleGraph s}
+    (c : H.ConnectedComponent) : (c.vertsFinset : Set V) = Subtype.val '' c.supp :=
+  Set.Finite.coe_toFinset _
+
+/-- The vertices of a component of a graph on `s` lie in `s`. -/
+theorem ConnectedComponent.coe_vertsFinset_subset {V : Type*} [Finite V] {s : Set V}
+    {H : SimpleGraph s} (c : H.ConnectedComponent) : (c.vertsFinset : Set V) ⊆ s := by
+  rw [coe_vertsFinset]
+  exact Subtype.coe_image_subset _ _
+
+/-- The vertices of a component of a graph on a finset `s` lie in `s`, as an inclusion of
+finsets. -/
+theorem ConnectedComponent.vertsFinset_subset {V : Type*} [Finite V] {s : Finset V}
+    {H : SimpleGraph (s : Set V)} (c : H.ConnectedComponent) : c.vertsFinset ⊆ s :=
+  Finset.coe_subset.mp c.coe_vertsFinset_subset
+
+/-- The number of vertices in `c.vertsFinset` is the size of the support of `c`. -/
+theorem ConnectedComponent.card_vertsFinset {V : Type*} [Finite V] {s : Set V}
+    {H : SimpleGraph s} (c : H.ConnectedComponent) : c.vertsFinset.card = c.supp.ncard := by
+  rw [← Set.ncard_coe_finset, coe_vertsFinset,
+    Set.ncard_image_of_injective _ Subtype.val_injective]
+
+/-- A vertex of `s` outside a component `c` of the subgraph induced on `s` has no `G`-neighbour
+in `c`. -/
+theorem ConnectedComponent.not_adj_of_mem_vertsFinset {V : Type*} [Finite V] {G : SimpleGraph V}
+    {s : Set V} {c : (G.induce s).ConnectedComponent} {v w : V} (hv : v ∈ s)
+    (hvc : v ∉ c.vertsFinset) (hw : w ∈ c.vertsFinset) : ¬G.Adj v w := fun hvw ↦
+  hvc (mem_vertsFinset.mpr (mem_image_val_supp_of_adj (mem_vertsFinset.mp hw) hvw.symm hv))
 
 /-! ### Components after deleting a vertex -/
 

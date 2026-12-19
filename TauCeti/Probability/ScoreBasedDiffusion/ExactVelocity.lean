@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Probability.ScoreBasedDiffusion.Denoiser
+public import TauCeti.Probability.ScoreBasedDiffusion.Denoiser.Basic
 
 import TauCeti.Analysis.InnerProductSpace.QuadraticForm.OpNorm
 
