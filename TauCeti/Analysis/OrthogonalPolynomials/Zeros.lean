@@ -236,6 +236,56 @@ theorem zeros_mem_Ioo {a b : ℝ} (hab : ∀ᵐ x ∂μ, x ∈ Set.Icc a b) (n :
 
 end IsOrthogonalityMeasure
 
+/-- If `μ` has finite moments, its support has strictly more than `n` points, and `μ` is
+concentrated on one side of `y`, then `monic μ n` does not vanish at `y`. -/
+theorem eval_monic_ne_zero_of_ae_le (hint : ∀ k : ℕ, Integrable (fun x : ℝ => x ^ k) μ)
+    {n : ℕ} (hn : (n : ℕ∞) < μ.support.encard) {y : ℝ}
+    (hy : (∀ᵐ x ∂μ, x ≤ y) ∨ ∀ᵐ x ∂μ, y ≤ x) : (monic μ n).eval y ≠ 0 := by
+  intro hroot
+  obtain ⟨q, hq⟩ := dvd_iff_isRoot.2 hroot
+  have hq0 : q ≠ 0 := right_ne_zero_of_mul (hq ▸ monic_ne_zero μ n)
+  have hX : (X - C y : ℝ[X]).Monic := monic_X_sub_C y
+  have hqdeg : q.natDegree + 1 = n := by
+    have := congrArg natDegree hq
+    rw [natDegree_monic, natDegree_mul hX.ne_zero hq0, natDegree_X_sub_C, add_comm] at this
+    exact this.symm
+  have horth : pairing μ (monic μ n) q = 0 := pairing_monic_eq_zero hint (by omega)
+  have hint_prod : Integrable (fun x : ℝ => (x - y) * (q.eval x) ^ 2) μ := by
+    have := integrable_eval_mul_eval hint (monic μ n) q
+    simpa [hq, eval_mul, eval_sub, eval_X, eval_C, sq, mul_assoc] using this
+  have hzero : ∫ x, (x - y) * (q.eval x) ^ 2 ∂μ = 0 := by
+    simpa [pairing_def, hq, eval_mul, eval_sub, eval_X, eval_C, sq, mul_assoc] using horth
+  have hae : (fun x : ℝ => (x - y) * (q.eval x) ^ 2) =ᵐ[μ] 0 := by
+    rcases hy with hy | hy
+    · have h := (integral_eq_zero_iff_of_nonneg_ae
+        (hy.mono fun x hx => mul_nonneg (sub_nonneg.2 hx) (sq_nonneg _))
+        (by simpa [neg_mul, neg_sub] using hint_prod.neg)).1
+        (by simpa [neg_mul, neg_sub] using congrArg Neg.neg hzero)
+      exact h.mono fun x hx => by
+        simp only [Pi.zero_apply] at hx ⊢
+        linarith
+    · exact (integral_eq_zero_iff_of_nonneg_ae
+        (hy.mono fun x hx => mul_nonneg (sub_nonneg.2 hx) (sq_nonneg _)) hint_prod).1 hzero
+  have heqOn := (Measure.ae_eq_iff_eqOn_support μ
+    (f := fun x : ℝ => (x - y) * (q.eval x) ^ 2) (by fun_prop) continuous_zero).1 hae
+  have hsub : μ.support ⊆ insert y (q.roots.toFinset : Set ℝ) := by
+    intro x hx
+    by_cases hxy : x = y
+    · exact hxy ▸ Set.mem_insert y _
+    · refine Set.mem_insert_of_mem _ ?_
+      have h0 : (x - y) * (q.eval x) ^ 2 = 0 := heqOn hx
+      have hqx : q.eval x = 0 :=
+        pow_eq_zero ((mul_eq_zero.1 h0).resolve_left (sub_ne_zero.2 hxy))
+      simpa [Multiset.mem_toFinset, mem_roots hq0] using hqx
+  exact hn.not_ge <| calc
+    μ.support.encard ≤ (insert y (q.roots.toFinset : Set ℝ)).encard := Set.encard_le_encard hsub
+    _ ≤ (q.roots.toFinset : Set ℝ).encard + 1 := Set.encard_insert_le _ _
+    _ = (q.roots.toFinset.card : ℕ∞) + 1 := by rw [Set.encard_coe_eq_coe_finsetCard]
+    _ ≤ (q.natDegree : ℕ∞) + 1 := by
+      gcongr
+      exact_mod_cast (Multiset.toFinset_card_le q.roots).trans (card_roots' q)
+    _ = (n : ℕ∞) := by exact_mod_cast hqdeg
+
 /-- If an orthogonality measure is concentrated on one side of `y`, then no member of an orthogonal
 system vanishes at `y`. -/
 theorem IsOrthogonal.eval_ne_zero_of_ae_le {p : ℕ → ℝ[X]} (hp : IsOrthogonal μ p)
