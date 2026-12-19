@@ -36,10 +36,10 @@ outcome of a vote: it vanishes exactly when `q` times the number of zeros exceed
 
 This vote defines `QuadraticMap.finiteArfInvariant`, a `ZMod 2`-valued invariant of any quadratic
 form over any field, which needs no symplectic basis and no trace. It is an isometry invariant, and
-for a nonsingular form over a finite field of characteristic two it is the absolute-trace Arf
-invariant. In those terms, a nonsingular form has a quadratic Lagrangian exactly when its
-invariant vanishes, and nonsingular forms of equal dimension are isometric exactly when their
-invariants agree.
+for a nonsingular form on a finite-dimensional space over a finite field of characteristic two it
+is the absolute-trace Arf invariant. In those terms, a nonsingular form on a finite-dimensional
+space has a quadratic Lagrangian exactly when its invariant vanishes, and nonsingular forms on
+spaces of equal finite dimension are isometric exactly when their invariants agree.
 
 ## Main definitions
 
@@ -204,9 +204,9 @@ variable {K V W : Type*} [Field K] [AddCommGroup V] [Module K V] [AddCommGroup W
 /-- The **Arf invariant by majority vote** of a quadratic form `Q` over a field `K`, in `ZMod 2`:
 `0` when `Nat.card K` times the number of zeros of `Q` exceeds `Nat.card V`, and `1` otherwise.
 
-For a nonsingular form over a finite field of characteristic two it is the absolute-trace Arf
-invariant (`QuadraticMap.finiteArfInvariant_eq_traceArf`). Over an infinite field it is `1`,
-since `Nat.card K = 0`. -/
+For a nonsingular form on a finite-dimensional space over a finite field of characteristic two it
+is the absolute-trace Arf invariant (`QuadraticMap.finiteArfInvariant_eq_traceArf`). Over an
+infinite field it is `1`, since `Nat.card K = 0`. -/
 noncomputable def finiteArfInvariant (Q : QuadraticForm K V) : ZMod 2 :=
   if Nat.card V < Nat.card K * Nat.card {v : V // Q v = 0} then 0 else 1
 
@@ -262,8 +262,8 @@ theorem finiteArfInvariant_eq_arf {U : Type*} [AddCommGroup U] [Module (ZMod 2) 
     Q.finiteArfInvariant = Q.arf := by
   rw [finiteArfInvariant_eq_traceArf hQ, traceArf_eq_arf]
 
-/-- Additivity of the Arf invariant by majority vote on orthogonal products of nonsingular forms
-over a finite field of characteristic two. -/
+/-- Additivity of the Arf invariant by majority vote on orthogonal products of nonsingular forms,
+each on a finite-dimensional space, over a finite field of characteristic two. -/
 @[simp]
 theorem finiteArfInvariant_prod [Finite K] [CharP K 2] [FiniteDimensional K V]
     [FiniteDimensional K W] {Q₁ : QuadraticForm K V} {Q₂ : QuadraticForm K W}
