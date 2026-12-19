@@ -58,7 +58,7 @@ Hochschild chains in `TauCeti.RingTheory.HochschildHomology.Functoriality`.
 ## Main results
 
 * `NonUnitalAlgHom.hochschildBimoduleCoface_comp_mapLinearMap`,
-  `TauCeti.hochschildBimoduleCodegeneracy_comp_mapLinearMap`: the maps commute
+  `AlgHom.hochschildBimoduleCodegeneracy_comp_mapLinearMap`: the maps commute
   with the cofaces and codegeneracies.
 * `NonUnitalAlgHom.hochschildBimoduleCoboundary_comp_mapLinearMap`: the maps commute with
   the Hochschild coboundary and hence preserve cocycles and coboundaries.
@@ -96,7 +96,7 @@ variable {R A B M N : Type*} [CommSemiring R] [Semiring A] [Algebra R A]
 
 /-- The maps of cochains commute with the codegeneracies, which insert the unit, since
 `φ 1 = 1`. -/
-theorem hochschildBimoduleCodegeneracy_comp_mapLinearMap (φ : A →ₐ[R] B)
+theorem _root_.AlgHom.hochschildBimoduleCodegeneracy_comp_mapLinearMap (φ : A →ₐ[R] B)
     (f : N →ₗ[R] M) (n : ℕ) (j : Fin (n + 1)) :
     hochschildBimoduleCodegeneracy R A M n j ∘ₗ
         MultilinearMap.mapLinearMap (fun _ ↦ φ.toLinearMap) f =
@@ -257,7 +257,7 @@ def hochschildBimoduleCosimplicialMap (φ : A →ₐ[R] B) (f : N →ₗ[R] M)
           (hochschildBimoduleCosimplicial R A M).σ i
       rw [hochschildBimoduleCosimplicial_σ, hochschildBimoduleCosimplicial_σ]
       exact ModuleCat.hom_ext
-        (hochschildBimoduleCodegeneracy_comp_mapLinearMap φ f n i).symm
+        (AlgHom.hochschildBimoduleCodegeneracy_comp_mapLinearMap φ f n i).symm
 
 /-- In degree `n`, the morphism of cosimplicial modules is the map of cochains. -/
 @[simp]
@@ -354,7 +354,7 @@ theorem hochschildBimoduleCochainComplexMap_f (φ : A →ₙₐ[R] B) (f : N →
 
 /-- For a unital algebra homomorphism, the cochain map constructed directly from the Hochschild
 coboundary is the map obtained from the corresponding morphism of cosimplicial modules. -/
-theorem alternatingCofaceMapComplex_map_hochschildBimoduleCosimplicialMap
+theorem _root_.AlgHom.alternatingCofaceMapComplex_map_hochschildBimoduleCosimplicialMap
     (φ : A →ₐ[R] B) (f : N →ₗ[R] M)
     (hl : ∀ (a : A) (x : N), f (φ a • x) = a • f x)
     (hr : ∀ (a : A) (x : N), f (op (φ a) • x) = op a • f x) :
