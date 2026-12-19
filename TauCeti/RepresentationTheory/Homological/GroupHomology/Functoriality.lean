@@ -22,6 +22,10 @@ vanishing
 of group homology is also transported along isomorphisms of groups, and in degree two the maps of
 inhomogeneous chains induced by a group homomorphism are `mapDomain` and commute with `d₂₁`.
 
+With trivial coefficients in a fixed `k`-module `V`, Mathlib's change-of-group maps
+`groupHomology.map φ (𝟙 _)` make `G ↦ Hₙ(G, V)` a functor on `GrpCat`
+(`TauCeti.groupHomology.trivialFunctor`).
+
 ## Main results
 
 * `TauCeti.groupHomology.chainsFunctorAdditive`: the chains functor is additive.
@@ -34,6 +38,8 @@ inhomogeneous chains induced by a group homomorphism are `mapDomain` and commute
   by `f : H →* G` and `φ : A ⟶ Res(f)(B)` sends the class of `x ⊗ a` to that of `f x ⊗ φ a`.
 * `TauCeti.groupHomology.H1AddEquivOfIsTrivial_map`: with trivial coefficients, change of group
   and a coefficient map act as `Group.Abelianization.map f ⊗ φ`.
+* `TauCeti.groupHomology.trivialFunctor`: group homology `Hₙ(G, V)` with trivial coefficients, as
+  a functor of the group `G`.
 * `TauCeti.groupHomology.d₂₁_trivial_mapDomain`: for trivial coefficients, `d₂₁` commutes with the
   maps of chains induced by a group homomorphism.
 * `TauCeti.groupHomology.chainsMap₂_trivial_hom_apply`: a map of trivial coefficients fixing `1`
@@ -140,6 +146,21 @@ theorem _root_.MulEquiv.subsingleton_groupHomology (e : G ≃* H) {n : ℕ}
     (fun _ ↦ by ext; simp) n).toLinearEquiv.toEquiv.subsingleton
 
 end IsTrivial
+
+/-- **Group homology with trivial coefficients is a functor of the group.** For a fixed `k`-module
+`V`, a group `G` goes to `Hₙ(G, V)` with `G` acting trivially on `V`, and a homomorphism `φ` to
+Mathlib's change-of-group map `groupHomology.map φ (𝟙 _)`, which is the identity on the
+coefficients. -/
+@[expose, simps]
+def trivialFunctor (k : Type u) [CommRing k] (V : Type u) [AddCommGroup V] [Module k V] (n : ℕ) :
+    GrpCat.{u} ⥤ ModuleCat.{u} k where
+  obj G := groupHomology (Rep.trivial k G V) n
+  map φ := _root_.groupHomology.map φ.hom (A := Rep.trivial k _ V) (B := Rep.trivial k _ V) (𝟙 _) n
+  map_id _ := _root_.groupHomology.map_id ..
+  -- The restriction of the trivial representation is the trivial representation, and `map_comp`
+  -- composes the identities `𝟙 _` and `Res(φ)(𝟙 _)` in `Rep`, which is again `𝟙 _`.
+  map_comp φ ψ := _root_.groupHomology.map_comp φ.hom ψ.hom (A := Rep.trivial k _ V)
+    (B := Rep.trivial k _ V) (C := Rep.trivial k _ V) (𝟙 _) (𝟙 _) n
 
 section Chains
 
