@@ -245,7 +245,7 @@ private theorem jordanParts_inverseTranspose (C : GL n K) :
     (by rw [← map_mul, semisimplePart_mul_unipotentPart])
   rw [coe_inverseTranspose, ← Matrix.transpose_one, ← Matrix.transpose_sub,
     Matrix.isNilpotent_transpose_iff]
-  exact (isNilpotent_inv_sub_one_iff _).2 (isNilpotent_unipotentPart_sub_one C)
+  exact (Units.isNilpotent_inv_sub_one_iff _).2 (isNilpotent_unipotentPart_sub_one C)
 
 /-- The semisimple factor of an inverse transpose is the inverse transpose of the semisimple
 factor. -/
