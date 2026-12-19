@@ -5,10 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.MonoidAlgebra.AdicComplete
 public import TauCeti.RepresentationTheory.Intertwining.Adic
-public import TauCeti.RepresentationTheory.Intertwining.Ring
 public import TauCeti.RepresentationTheory.Smooth.Center.Level
-public import TauCeti.RingTheory.AdicCompletion.MonoidAlgebra
 public import TauCeti.RingTheory.AdicCompletion.Subalgebra
 
 /-!
