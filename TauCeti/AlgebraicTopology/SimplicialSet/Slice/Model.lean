@@ -40,6 +40,7 @@ models to `X`. For a quasicategory `X` the projections are right and left fibrat
 * `SSet.sliceModelIso y`: the isomorphism of the slice `X_{/y}` with `SSet.sliceModel X y`.
 * `SSet.sliceModelVertex y`: the vertex of `SSet.sliceModel X y` given by the identity edge of `y`.
 * `SSet.sliceModelContraction y`: the contraction of `SSet.sliceModel X y` onto that vertex.
+* `SSet.sliceModelMap y f`: the map `X_{/y} ⟶ Y_{/f y}` of slice models induced by `f : X ⟶ Y`.
 * `SSet.cosliceModel X x`, `SSet.cosliceModelπ X x`, `SSet.cosliceModelIso x`,
   `SSet.cosliceModelVertex x` and `SSet.cosliceModelContraction x`: the duals for the coslice
   `X_{x/}`, with `vertexJoin` in place of `joinVertex`.
@@ -306,6 +307,76 @@ lemma const_sliceModelVertex_sliceModelπ {Z : SSet.{u}} :
       (SSet.const y : Z ⟶ X) := by
   rw [const_comp, sliceModelπ_app, sliceModelVertex_val, map_map_const_zero,
     SimplexCategory.const_eq_id, op_id, CategoryTheory.Functor.map_id, types_id_apply]
+
+variable (y) in
+/-- The distinguished cone vertex lies over `y`. -/
+lemma sliceModelπ_app_sliceModelVertex : (sliceModelπ X y).app _ (sliceModelVertex y) = y := by
+  rw [sliceModelπ_app, sliceModelVertex_val, map_map_const_zero, SimplexCategory.const_eq_id,
+    op_id, CategoryTheory.Functor.map_id, types_id_apply]
+
+section map
+
+variable {Y : SSet.{u}} (f : X ⟶ Y)
+
+variable (y) in
+/-- The map of slice cone models `sliceModel X y ⟶ sliceModel Y (f y)` induced by a map
+`f : X ⟶ Y`: it sends a simplex of `X` with last vertex `y` to its image under `f`. -/
+noncomputable def sliceModelMap :
+    (sliceModel X y : SSet.{u}) ⟶ (sliceModel Y (f.app _ y) : SSet.{u}) :=
+  Subcomplex.lift ((sliceModel X y).ι ≫ Functor.whiskerLeft joinVertex.op f) (by
+    rintro m _ ⟨s, rfl⟩
+    rw [mem_sliceModel_obj_iff]
+    -- The last vertex of `f σ` is the image under `f` of the last vertex of `σ`.
+    exact (NatTrans.naturality_apply f _ s.val).symm.trans
+      (congrArg (f.app _) ((mem_sliceModel_obj_iff y _).1 s.property)))
+
+variable (y) in
+/-- The map of slice cone models is the restriction of the map induced by `f` on
+`joinVertex.op ⋙ X`. -/
+@[reassoc (attr := simp)]
+lemma sliceModelMap_ι :
+    sliceModelMap y f ≫ (sliceModel Y (f.app _ y)).ι =
+      (sliceModel X y).ι ≫ Functor.whiskerLeft joinVertex.op f :=
+  (rfl)
+
+/-- The map of slice cone models sends a simplex of `X` to its image under `f`. -/
+@[simp]
+lemma sliceModelMap_app_val {m : SimplexCategoryᵒᵖ} (s : (sliceModel X y : SSet.{u}).obj m) :
+    dsimp% ((sliceModelMap y f).app m s).val = f.app (op (joinVertex.obj m.unop)) s.val :=
+  (rfl)
+
+variable (y) in
+/-- The map of slice cone models lies over `f`. -/
+@[reassoc (attr := simp)]
+lemma sliceModelMap_sliceModelπ :
+    sliceModelMap y f ≫ sliceModelπ Y (f.app _ y) = sliceModelπ X y ≫ f := by
+  ext ⟨⟨n⟩⟩ s
+  dsimp only [TypeCat.Fun.toFun_apply]
+  rw [NatTrans.comp_app_apply, NatTrans.comp_app_apply, sliceModelπ_app, sliceModelπ_app,
+    sliceModelMap_app_val]
+  exact (NatTrans.naturality_apply f _ s.val).symm
+
+variable (y) in
+/-- The map of slice cone models sends the identity of `y` to the identity of `f y`. -/
+lemma sliceModelMap_app_sliceModelVertex :
+    (sliceModelMap y f).app _ (sliceModelVertex y) = sliceModelVertex (f.app _ y) :=
+  Subtype.ext ((sliceModelMap_app_val f (sliceModelVertex y)).trans
+    (NatTrans.naturality_apply f (SimplexCategory.const (joinVertex.obj ⦋0⦌) ⦋0⦌ 0).op y))
+
+variable (y) in
+/-- The identity induces the identity of slice cone models. -/
+@[simp]
+lemma sliceModelMap_id : sliceModelMap y (𝟙 X) = 𝟙 _ :=
+  (rfl)
+
+variable (y) in
+/-- The maps of slice cone models are compatible with composition. -/
+@[simp]
+lemma sliceModelMap_comp {Z : SSet.{u}} (g : Y ⟶ Z) :
+    sliceModelMap y (f ≫ g) = sliceModelMap y f ≫ sliceModelMap (f.app _ y) g :=
+  (rfl)
+
+end map
 
 end sliceModel
 
