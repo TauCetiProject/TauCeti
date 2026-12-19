@@ -219,8 +219,9 @@ noncomputable def homologyEquivOfExact (hd : d ∘ₗ d = 0) {N : Type*} [AddCom
 theorem homologyEquivOfExact_mk (hd : d ∘ₗ d = 0) {N : Type*} [AddCommGroup N] [Module S N]
     (φ : M →ₗ[S] N) (hφd : ∀ m, φ (d m) = 0) (hexact : ∀ z, d z = 0 → φ z = 0 → ∃ m, d m = z)
     (hsurj : ∀ n, ∃ z, d z = 0 ∧ φ z = n) (z : ker d) :
-    d.homologyEquivOfExact hd φ hφd hexact hsurj (Submodule.Quotient.mk z) = φ z :=
-  (rfl)
+    d.homologyEquivOfExact hd φ hφd hexact hsurj (Submodule.Quotient.mk z) = φ z := by
+  rw [homologyEquivOfExact, LinearEquiv.trans_apply, Submodule.quotEquivOfEq_mk]
+  exact LinearMap.quotKerEquivOfSurjective_apply_mk _ _ z
 
 /-- **The rank of the homology of a square-zero endomorphism.** Over a division ring, a square-zero
 endomorphism `d` of a finite-dimensional space `V` has homology of dimension

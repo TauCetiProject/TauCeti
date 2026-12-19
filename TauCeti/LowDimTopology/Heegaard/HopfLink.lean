@@ -328,10 +328,9 @@ private theorem mem_minusDomains_hopfLink_iff {a c : Fin 4} {D : Fin 6 → ℤ} 
           (![D 3 + D 0, D 0 + D 1, D 1 + D 2, D 2 + D 3] a + D 4 + D 5) +
           (![D 3 + D 0, D 0 + D 1, D 1 + D 2, D 2 + D 3] c + D 4 + D 5) = 4 := by
     rw [← mul_right_inj' (four_ne_zero (α := ℚ)), four_mul_maslovIndex_hopfLink, mul_one]
-    exact_mod_cast Iff.rfl
+    norm_cast
   rw [mem_minusDomains_iff, isDomainBetween_hopfLink_iff, hμ, Pi.le_def]
-  simp only [Fin.forall_fin_succ, Pi.zero_apply, IsEmpty.forall_iff, and_true]
-  rfl
+  simp only [Fin.forall_fin_succ, Pi.zero_apply, IsEmpty.forall_iff, and_true, Fin.reduceSucc]
 
 /-- The bigon `B₀` is the only nonnegative domain of Maslov index one from `x₀` to `x₁`. -/
 @[simp]
@@ -523,9 +522,17 @@ theorem finrank_homology_hatDifferential_hopfLink :
 def hopfLinkWs : Fin 2 → Finset (Fin 4) :=
   ![{0}, {3}]
 
+@[simp]
+theorem hopfLinkWs_apply (q : Fin 2) : hopfLinkWs q = ![{0}, {3}] q :=
+  (rfl)
+
 /-- The `z`'s of the two components of the Hopf link: `z₁ = 2` and `z₂ = 1`. -/
 def hopfLinkZs : Fin 2 → Finset (Fin 4) :=
   ![{2}, {1}]
+
+@[simp]
+theorem hopfLinkZs_apply (q : Fin 2) : hopfLinkZs q = ![{2}, {1}] q :=
+  (rfl)
 
 /-- The Alexander multigrading of the Hopf link diagram: the generators `x₀`, `x₁`, `x₂`, `x₃`
 have the Alexander gradings `(0, 0)`, `(1, 0)`, `(1, 1)` and `(0, 1)`. These are the symmetric
