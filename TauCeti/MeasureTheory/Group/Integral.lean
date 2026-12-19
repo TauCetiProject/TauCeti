@@ -12,6 +12,7 @@ public import Mathlib.MeasureTheory.Integral.Bochner.Set
 public import Mathlib.MeasureTheory.Integral.Prod
 import Mathlib.MeasureTheory.Group.Integral
 import Mathlib.MeasureTheory.Group.LIntegral
+import Mathlib.MeasureTheory.Measure.Haar.Unique
 import Mathlib.MeasureTheory.Group.Prod
 import Mathlib.MeasureTheory.Measure.Prod
 import TauCeti.MeasureTheory.Group.Measure
@@ -122,6 +123,16 @@ theorem integral_inv_measure {G E : Type*} [MeasurableSpace G] [InvolutiveInv G]
     ∫ x, f x ∂μ.inv = ∫ x, f x⁻¹ ∂μ := by
   rw [Measure.inv_def]
   exact integral_map_equiv (MeasurableEquiv.inv G) f
+
+/-- The integral of a compactly supported continuous function varies continuously
+under right translation of its argument. -/
+theorem continuous_integral_apply_mul {G E : Type*} [Group G] [TopologicalSpace G]
+    [IsTopologicalGroup G] [LocallyCompactSpace G] [MeasurableSpace G] [BorelSpace G]
+    [NormedAddCommGroup E] [NormedSpace ℝ E] {μ : Measure G} [IsFiniteMeasureOnCompacts μ]
+    {f : G → E} (hf : Continuous f) (hs : HasCompactSupport f) :
+    Continuous (fun a : G ↦ ∫ x, f (x * a) ∂μ) := by
+  have h := continuous_integral_apply_inv_mul (μ := μ.inv) hf hs
+  simpa only [integral_inv_measure, inv_inv] using h
 
 /-- For a measure invariant under right addition, integrating the translate `y ↦ f (y + a)` over
 `ball x₀ R` is integrating `f` over the translated ball `ball (x₀ + a) R`. No integrability

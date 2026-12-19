@@ -11,6 +11,8 @@ public import TauCeti.RingTheory.PolynomialIdentity.StandardPolynomial
 import TauCeti.Algebra.BigOperators.Group.List
 import TauCeti.Algebra.BigOperators.Ring.List
 import TauCeti.Data.Fintype.Sort
+import TauCeti.LinearAlgebra.ExteriorAlgebra.IotaMulti
+import TauCeti.LinearAlgebra.ExteriorPower.Basic
 import TauCeti.LinearAlgebra.Matrix.Trace.Basic
 
 /-!
@@ -32,12 +34,15 @@ injective, and an injective word is the increasing enumeration of a subset `s` r
 permutation `σ`, which changes `ε_s` by the sign of `σ`.
 
 Consequently `Gᵏ = 0` for `k > m` (`TauCeti.grassmannMatrix_pow_eq_zero_of_lt`),
-`Gᵐ = S_m(x) ε₀ ⋯ ε_{m-1}` (`TauCeti.grassmannMatrix_pow_self`), and, since the standard
+`Gᵐ = S_m(x) ε₀ ⋯ ε_{m-1}` (`TauCeti.grassmannMatrix_pow_self`), which vanishes exactly when
+`S_m(x)` does (`TauCeti.grassmannMatrix_pow_self_eq_zero_iff`), the entries of `Gᵏ` lie in the
+`k`-th exterior power (`TauCeti.grassmannMatrix_pow_apply_mem_exteriorPower`), hence in the center
+of `E` when `k` is even (`TauCeti.grassmannMatrix_pow_apply_mem_center`), and, since the standard
 polynomials of positive even degree are traceless, the even powers of `G` have trace zero
 (`TauCeti.trace_grassmannMatrix_pow_two_mul_eq_zero`). These are the ingredients of Rosset's
-proof of the Amitsur–Levitzki theorem: for `m = 2n` and `n × n` matrices, the entries of `G²`
-lie in the even part of `E`, which is commutative, and the vanishing of the traces of its powers
-forces `G^{2n} = S_{2n}(x) ε₀ ⋯ ε_{2n-1}` to vanish when `n!` is invertible.
+proof of the Amitsur–Levitzki theorem: for `m = 2n` and `n × n` matrices, `G²` is a matrix over
+the commutative center of `E` whose powers are traceless, and when `n!` is a non-zero-divisor
+this forces `G^{2n} = S_{2n}(x) ε₀ ⋯ ε_{2n-1}` to vanish.
 
 ## References
 
@@ -130,6 +135,21 @@ theorem grassmannMatrix_pow (x : Fin m → Matrix n n C) (k : ℕ) :
     obtain ⟨a, b, hab, hne⟩ := Function.not_injective_iff.1 hw
     rw [AlternatingMap.map_eq_zero_of_eq _ _ (by simp [hab]) hne, map_zero, mul_zero]
 
+/-- The entries of the `k`-th power of the Grassmann matrix lie in the `k`-th exterior power. -/
+theorem grassmannMatrix_pow_apply_mem_exteriorPower (x : Fin m → Matrix n n C) (k : ℕ)
+    (a b : n) : (grassmannMatrix x ^ k) a b ∈ ⋀[C]^k (Fin m → C) := by
+  rw [grassmannMatrix_pow, Matrix.sum_apply]
+  refine Submodule.sum_mem _ fun s _ => ?_
+  rw [Matrix.scalar_apply, Matrix.mul_diagonal, Matrix.map_apply, ← Algebra.smul_def]
+  exact Submodule.smul_mem _ _ (ExteriorAlgebra.ιMulti_range C k ⟨_, rfl⟩)
+
+/-- The entries of an even power of the Grassmann matrix are central in the exterior algebra. -/
+theorem grassmannMatrix_pow_apply_mem_center (x : Fin m → Matrix n n C) {k : ℕ} (hk : Even k)
+    (a b : n) :
+    (grassmannMatrix x ^ k) a b ∈ Subalgebra.center C (ExteriorAlgebra C (Fin m → C)) :=
+  ExteriorAlgebra.mem_center_of_mem_of_even
+    (grassmannMatrix_pow_apply_mem_exteriorPower x k a b) hk
+
 /-- The Grassmann matrix of `m` matrices is nilpotent: its `k`-th power vanishes for `k > m`. -/
 theorem grassmannMatrix_pow_eq_zero_of_lt (x : Fin m → Matrix n n C) {k : ℕ} (hk : m < k) :
     grassmannMatrix x ^ k = 0 := by
@@ -152,6 +172,22 @@ theorem grassmannMatrix_pow_self (x : Fin m → Matrix n n C) :
   · simp [hid]
   · intro s hs
     exact absurd (Subtype.ext (Finset.eq_univ_of_card _ (by simp [s.prop]))) hs
+
+/-- The `m`-th power of the Grassmann matrix of `m` matrices vanishes if and only if the standard
+polynomial `S_m` vanishes at them. -/
+theorem grassmannMatrix_pow_self_eq_zero_iff (x : Fin m → Matrix n n C) :
+    grassmannMatrix x ^ m = 0 ↔ lift C x (standardPolynomial C m) = 0 := by
+  rw [grassmannMatrix_pow_self]
+  constructor
+  · intro h
+    ext a b
+    -- `ε₀ ⋯ ε_{m-1}` is the wedge product of the standard basis, so its multiples determine
+    -- their coefficient.
+    refine (Pi.basisFun C (Fin m)).smul_ιMulti_injective ?_
+    simpa [Matrix.scalar_apply, Matrix.mul_diagonal, ← Algebra.smul_def,
+      funext (Pi.basisFun_apply C (Fin m))] using congrFun₂ h a b
+  · intro h
+    simp [h]
 
 /-- **The even powers of the Grassmann matrix are traceless.** For `k ≥ 1` the trace of
 `G^{2k}` vanishes, in every characteristic. -/

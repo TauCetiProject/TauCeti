@@ -51,7 +51,7 @@ theorem one_le_scalar_of_compact_powers_of_one_le_abs_det {P A s : Matrix ι ι 
   have ht : Tendsto (fun n ↦ (A * P + (1 - P)) ^ φ n) atTop (𝓝 (1 - P)) := by
     have hz := (tendsto_pow_atTop_nhds_zero_of_lt_one hr.le h).comp hφ.tendsto_atTop
     have hmul := (hz.smul (hx.mul_const P)).add_const (1 - P)
-    simpa only [hp.pow_mul_add_one_sub hA,
+    simpa only [hp.mul_add_one_sub_pow hA,
       TauCeti.pow_mul_eq_smul_pow_mul_of_commute ha hc hs, Function.comp_def, zero_smul,
       zero_add] using hmul
   have hdet : Continuous (fun B : Matrix ι ι ℝ ↦ |B.det|) :=
