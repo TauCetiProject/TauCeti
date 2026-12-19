@@ -8,7 +8,7 @@ module
 public import TauCeti.RingTheory.Discriminant.Regular
 public import TauCeti.RingTheory.SeparabilityIdempotent
 import Mathlib.LinearAlgebra.TensorProduct.Basis
-import TauCeti.LinearAlgebra.PerfectPairing.Basis
+import TauCeti.LinearAlgebra.PerfectPairing.Casimir
 import TauCeti.LinearAlgebra.TensorProduct.Basic
 
 /-!
@@ -76,7 +76,8 @@ variable {R S : Type*} [CommRing R] [Ring S] [Algebra R S] {ι : Type*} [Fintype
 
 /-- **The trace-form separability idempotent.** Let `b` be a finite basis of an `R`-algebra `S`
 and `G` the Gram matrix of the regular trace form in `b`. If the regular discriminant `det G` is
-a unit, then `∑ᵢⱼ (G⁻¹)ᵢⱼ bᵢ ⊗ bⱼ` is a separability idempotent of `S` over `R`. -/
+a unit, then `∑ᵢⱼ (G⁻¹)ᵢⱼ bᵢ ⊗ bⱼ`, the Casimir `LinearMap.casimir` of the regular trace form, is
+a separability idempotent of `S` over `R`. -/
 theorem isSeparabilityIdempotent_sum_inv_regularTraceForm_tmul (h : IsUnit (regularDiscr R b)) :
     TauCeti.IsSeparabilityIdempotent R S
       (∑ i, ∑ j, (BilinForm.toMatrix b (regularTraceForm R S))⁻¹ i j • (b i ⊗ₜ[R] b j)) := by
@@ -84,11 +85,13 @@ theorem isSeparabilityIdempotent_sum_inv_regularTraceForm_tmul (h : IsUnit (regu
   have : p.IsPerfPair := by
     rw [regularDiscr_eq_det_toMatrix_regularTraceForm] at h
     exact b.isPerfPair_of_isUnit_det b p h
+  have := Module.Free.of_basis b
+  have := Module.Finite.of_basis b
   set d := p.leftDualBasis b
-  -- the element is `∑ᵢ bᵢ ⊗ dᵢ` for the left dual basis `dᵢ = ∑ⱼ (G⁻¹)ᵢⱼ bⱼ` of `b`
-  have he : ∑ i, ∑ j, (BilinForm.toMatrix b p)⁻¹ i j • (b i ⊗ₜ[R] b j) = ∑ i, b i ⊗ₜ[R] d i := by
-    simp only [d, p.leftDualBasis_apply_eq_sum_inv_toMatrix₂_smul b b, tmul_sum, tmul_smul]
-    rfl
+  -- the element is the Casimir `∑ᵢ bᵢ ⊗ dᵢ` of `p`, for the left dual basis `d` of `b`
+  have he : ∑ i, ∑ j, (BilinForm.toMatrix b p)⁻¹ i j • (b i ⊗ₜ[R] b j) = ∑ i, b i ⊗ₜ[R] d i :=
+    (p.casimir_eq_sum_sum_inv_toMatrix₂_smul_tmul b b).symm.trans
+      (p.casimir_eq_sum_tmul_leftDualBasis b)
   -- `∑ᵢ bᵢ dᵢ = 1`: both have the same pairing `tr(L_y)` with every `y`
   have hsum : ∑ i, b i * d i = 1 := by
     refine b.ext_elem fun k ↦ ?_
