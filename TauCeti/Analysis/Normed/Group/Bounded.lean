@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Normed.Group.Bounded
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
+import Mathlib.Analysis.Normed.Group.Pointwise
 import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
 
 /-!
@@ -14,7 +15,8 @@ import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
 
 A function into a seminormed additive group with bounded image on a set has a uniform norm bound
 there, recorded with a constant in `ℝ≥0`, the form in which Lipschitz and Hölder estimates take
-their bounds (`Bornology.IsBounded.exists_nnreal_forall_norm_le`).
+their bounds (`Bornology.IsBounded.exists_nnreal_forall_norm_le`). A function has bounded range
+exactly when its norms are bounded above (`TauCeti.isBounded_range_iff_bddAbove_norm`).
 
 Along the filter `cobounded E` of complements of bounded sets, an eventual property is one that
 holds beyond some radius, `R ≤ ‖x‖` (`Filter.hasBasis_cobounded_norm`). This file records two
@@ -42,6 +44,16 @@ theorem Bornology.IsBounded.exists_nnreal_forall_norm_le {X E : Type*} [Seminorm
 namespace TauCeti
 
 open Bornology Filter Topology
+
+/-- A function into a seminormed group has bounded range exactly when its norms are bounded above.
+This is Mathlib's `bddAbove_image_norm_iff'` for the range of a function. -/
+@[to_additive isBounded_range_iff_bddAbove_norm
+  /-- A function into a seminormed additive group has bounded range exactly when its norms are
+  bounded above. This is Mathlib's `bddAbove_image_norm_iff` for the range of a function. -/]
+theorem isBounded_range_iff_bddAbove_norm' {X E : Type*} [SeminormedGroup E] {f : X → E} :
+    IsBounded (Set.range f) ↔ BddAbove (Set.range fun x ↦ ‖f x‖) := by
+  rw [← bddAbove_image_norm_iff', ← Set.range_comp]
+  rfl
 
 variable {E : Type*} [SeminormedAddGroup E] {g : E → ℝ}
 

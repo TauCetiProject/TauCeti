@@ -59,7 +59,8 @@ for `n = 1` and `M = ℤ`, by the instance `TopCat.isAddTorsionFree_singularCoho
 torsion labels of `H²((ℝ / pℤ) × Y; ℤ)` are those of `H²(Y; ℤ)`. If
 `Hⁿ⁺¹(Y; M)` and `Hⁿ(Y; M)` are generated modulo torsion by `v` and `a`, then `pr₂^* v` and
 `pr₁^* θ_p ⌣ pr₂^* a` generate `Hⁿ⁺¹((ℝ / pℤ) × Y; M)` modulo torsion
-(`TopCat.exists_isOfFinAddOrder_sub_smul_add_smul_addCircle`), and they are independent modulo
+(`TopCat.exists_isOfFinAddOrder_sub_smul_add_smul_addCircle`, and for finite generating families
+`TopCat.exists_isOfFinAddOrder_sub_sum_addCircle`), and they are independent modulo
 torsion when `v` and `a` are (`TopCat.isOfFinAddOrder_smul_add_smul_addCircle_iff`).
 
 These results are the decomposition of `Sᵈ⁺¹ × Y` in
@@ -121,7 +122,8 @@ cohomology.
 * `TopCat.isOfFinAddOrder_iff_exists_singularCohomologyMap_snd_addCircle`: when `Hⁿ(Y; M)` is
   torsion-free, as `H¹(Y; ℤ)` always is, the torsion of `Hⁿ⁺¹((ℝ / pℤ) × Y; M)` is pulled back
   from `Y`.
-* `TopCat.exists_isOfFinAddOrder_sub_smul_add_smul_addCircle`,
+* `TopCat.exists_isOfFinAddOrder_sub_sum_addCircle`,
+  `TopCat.exists_isOfFinAddOrder_sub_smul_add_smul_addCircle`,
   `TopCat.isOfFinAddOrder_smul_add_smul_addCircle_iff`: generators modulo torsion.
 * `AddCircle.singularCup_angularClass_self`: `θ_p ⌣ θ_p = 0`.
 * `TopCat.singularKronecker_singularCup_addCircle_singularHomologyCross`: the Kronecker pairing of
@@ -596,6 +598,39 @@ theorem isOfFinAddOrder_iff_exists_singularCohomologyMap_snd_addCircle {n : ℕ}
       (CartesianMonoidalCategory.snd (TopCat.of (AddCircle p)) Y) (n + 1)).hom.toAddMonoidHom
         |>.isOfFinAddOrder hb
 
+/-- **Generating families modulo torsion of `(ℝ / pℤ) × Y`**: if every class of `Hⁿ⁺¹(Y; M)`
+differs from a combination of the `v i` by an element of finite order, and every class of
+`Hⁿ(Y; M)` from a combination of the `a k`, then every class of `Hⁿ⁺¹((ℝ / pℤ) × Y; M)` differs
+from a combination of the `pr₂^* v i` and the `pr₁^* θ_p ⌣ pr₂^* a k` by an element of finite
+order, for the angular class `θ_p`. -/
+theorem exists_isOfFinAddOrder_sub_sum_addCircle {n : ℕ} {ι κ : Type*} [Fintype ι] [Fintype κ]
+    {v : ι → Y.singularCohomology (𝟙_ (ModuleCat.{0} ℤ)) ℤ M (n + 1)}
+    {a : κ → Y.singularCohomology (𝟙_ (ModuleCat.{0} ℤ)) ℤ M n}
+    (hv : ∀ b, ∃ m : ι → ℤ, IsOfFinAddOrder (b - ∑ i, m i • v i))
+    (ha : ∀ c, ∃ m : κ → ℤ, IsOfFinAddOrder (c - ∑ k, m k • a k))
+    (φ : (TopCat.of (AddCircle p) ⊗ Y).singularCohomology (𝟙_ (ModuleCat.{0} ℤ)) ℤ M (n + 1)) :
+    ∃ (m : ι → ℤ) (c : κ → ℤ), IsOfFinAddOrder (φ -
+      (∑ i, m i • TopCat.singularCohomologyMap (CartesianMonoidalCategory.snd _ Y) (n + 1) (v i) +
+        ∑ k, c k • (TopCat.of (AddCircle p) ⊗ Y).singularCup ℤ (λ_ (𝟙_ (ModuleCat.{0} ℤ))).inv
+          (λ_ M).hom 1 n (n + 1) (add_comm 1 n)
+          (TopCat.singularCohomologyMap (CartesianMonoidalCategory.fst _ Y) 1
+            (AddCircle.angularClass p))
+          (TopCat.singularCohomologyMap (CartesianMonoidalCategory.snd _ Y) n (a k)))) := by
+  obtain ⟨m, hm⟩ := hv (singularSlant ℤ M _ Y (λ_ (𝟙_ (ModuleCat.{0} ℤ))).hom 0 (n + 1) (n + 1)
+    (zero_add _) (TauCeti.singularHomology₀Section (𝟙_ (ModuleCat.{0} ℤ)) (0 : AddCircle p) (1 : ℤ))
+    φ)
+  obtain ⟨c, hc⟩ := ha (singularSlant ℤ M _ Y (λ_ (𝟙_ (ModuleCat.{0} ℤ))).hom 1 n (n + 1)
+    (add_comm 1 n) (AddCircle.fundamentalClass p) φ)
+  refine ⟨m, c, ?_⟩
+  -- The difference is the decomposed class with the two slant products replaced by their
+  -- differences with the two combinations.
+  have h := (isOfFinAddOrder_singularCohomologyMap_snd_add_singularCup_addCircle_iff (p := p) M Y
+    _ _).2 ⟨hm, hc⟩
+  rw [← singularCohomologyMap_snd_add_singularCup_addCircle M Y (0 : AddCircle p) φ]
+  convert h using 1
+  simp only [map_sub, map_sum, map_zsmul]
+  abel
+
 /-- **Generators modulo torsion of `(ℝ / pℤ) × Y`**: if every class of `Hⁿ⁺¹(Y; M)` differs from a
 multiple of `v` by an element of finite order, and every class of `Hⁿ(Y; M)` from a multiple of
 `a`, then every class of `Hⁿ⁺¹((ℝ / pℤ) × Y; M)` differs from a combination of `pr₂^* v` and
@@ -613,18 +648,11 @@ theorem exists_isOfFinAddOrder_sub_smul_add_smul_addCircle {n : ℕ}
           (TopCat.singularCohomologyMap (CartesianMonoidalCategory.fst _ Y) 1
             (AddCircle.angularClass p))
           (TopCat.singularCohomologyMap (CartesianMonoidalCategory.snd _ Y) n a))) := by
-  obtain ⟨m, hm⟩ := hv (singularSlant ℤ M _ Y (λ_ (𝟙_ (ModuleCat.{0} ℤ))).hom 0 (n + 1) (n + 1)
-    (zero_add _) (TauCeti.singularHomology₀Section (𝟙_ (ModuleCat.{0} ℤ)) (0 : AddCircle p) (1 : ℤ))
-    φ)
-  obtain ⟨c, hc⟩ := ha (singularSlant ℤ M _ Y (λ_ (𝟙_ (ModuleCat.{0} ℤ))).hom 1 n (n + 1)
-    (add_comm 1 n) (AddCircle.fundamentalClass p) φ)
-  refine ⟨m, c, ?_⟩
-  -- The difference is the decomposed class with the two slant products replaced by their
-  -- differences with `m • v` and `c • a`.
-  have h := (isOfFinAddOrder_singularCohomologyMap_snd_add_singularCup_addCircle_iff (p := p) M Y
-    _ _).2 ⟨hm, hc⟩
-  rw [← singularCohomologyMap_snd_add_singularCup_addCircle M Y (0 : AddCircle p) φ]
-  simpa only [map_sub, map_zsmul, sub_add_sub_comm] using h
+  obtain ⟨m, c, h⟩ := exists_isOfFinAddOrder_sub_sum_addCircle (ι := Unit) (κ := Unit) M Y
+    (v := fun _ ↦ v) (a := fun _ ↦ a)
+    (fun b ↦ let ⟨m, hm⟩ := hv b; ⟨fun _ ↦ m, by simpa using hm⟩)
+    (fun c ↦ let ⟨m, hm⟩ := ha c; ⟨fun _ ↦ m, by simpa using hm⟩) φ
+  exact ⟨m (), c (), by simpa using h⟩
 
 /-- **Independence modulo torsion in `(ℝ / pℤ) × Y`**: if no nonzero multiple of `v ∈ Hⁿ⁺¹(Y; M)`
 or of `a ∈ Hⁿ(Y; M)` has finite order, then `m • pr₂^* v + c • (pr₁^* θ_p ⌣ pr₂^* a)` has finite

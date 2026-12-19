@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors, Axel Delaval, Jie Xu, Shitan Xu
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.Curves.HighDegree
+public import TauCeti.AlgebraicGeometry.Curves.Cohomology.HighDegree.Basic
 public import TauCeti.AlgebraicGeometry.Curves.Smooth
 public import TauCeti.AlgebraicGeometry.LineBundle.GlobalGeneration.Basic
 public import TauCeti.AlgebraicGeometry.Modules.Differentials.Canonical

@@ -47,8 +47,10 @@ formula `det (1 - t P) / (1 - t)²` with `P = φ_*` on `H₁(M; k)`
 the same condition characterizes the equality of the univariate orbit zeta function with that
 rational function
 (`TauCeti.SmoothMappingTorus.mapRingHom_orbitZeta_eq_ofPowerSeries_reverse_charpoly_mul_inv_iff`).
-For a compact `M` and `φ` nondegenerate up to every period the Lefschetz fixed-point theorem gives
-the condition; that theorem is not proved here.
+For a compact `M` and `φ` nondegenerate up to every period the Lefschetz fixed-point formula
+(`TauCeti.intCast_finsum_sign_det_id_sub_fixedPointDerivative_eq_lefschetzNumber`) gives the
+condition, and the univariate orbit zeta function is the Lefschetz zeta function
+(`TauCeti.SmoothMappingTorus.mapRingHom_orbitZeta_eq_ofPowerSeries_lefschetzZeta`).
 
 **Below a period cutoff.** A perturbation that makes the iterates of a map nondegenerate up to a
 prescribed period `C` controls nothing beyond `C`, where the iterates may have infinitely many fixed

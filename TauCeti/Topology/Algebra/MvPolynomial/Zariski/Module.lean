@@ -77,6 +77,8 @@ subspace is homeomorphic to its direction.
 * `TauCeti.modulePolynomialTopology_pi`, `Module.Basis.modulePolynomialTopology_eq_induced`, and
   `Module.Basis.induced_polynomialTopology_eq_induced`: agreement with coordinate-space
   polynomial Zariski topology and independence of basis.
+* `Set.Infinite.dense_modulePolynomialTopology`: every infinite subset of the scalar line is
+  dense when the coefficient ring has no zero divisors.
 * `TauCeti.modulePolynomialTopology_self_eq_cofinite` and
   `TauCeti.noetherianSpace_modulePolynomialTopology`: cofinite characterization in rank one and
   Noetherianity for finitely generated modules over Noetherian commutative rings.
@@ -508,6 +510,19 @@ theorem modulePolynomialTopology_self_eq_cofinite [NoZeroDivisors R] :
   let e : R ≃ₗ[R] (Unit → R) := (LinearEquiv.funUnique Unit R R).symm
   rw [← e.induced_modulePolynomialTopology, modulePolynomialTopology_pi Unit,
     polynomialTopology_eq_cofinite, e.injective.induced_cofinite]
+
+/-- Every infinite set of scalars is dense in the polynomial Zariski topology. -/
+theorem _root_.Set.Infinite.dense_modulePolynomialTopology [NoZeroDivisors R]
+    {s : Set R} (hs : s.Infinite) : @Dense R (modulePolynomialTopology R R) s := by
+  rw [modulePolynomialTopology_self_eq_cofinite]
+  let := (TopologicalSpace.cofinite : TopologicalSpace R)
+  rw [dense_iff_closure_eq]
+  have isClosed_cofinite_iff {t : Set R} :
+      IsClosed[TopologicalSpace.cofinite] t ↔ t = univ ∨ t.Finite := by
+    simp only [← isOpen_compl_iff, isOpen_mk, compl_compl, ← ne_empty_iff_nonempty,
+      ne_eq, compl_empty_iff, or_iff_not_imp_left]
+  exact (isClosed_cofinite_iff.mp isClosed_closure).resolve_right
+    (fun hf ↦ hs (hf.subset subset_closure))
 
 /-- For any `x, y : M`, the affine line `t ↦ (1 - t) • x + t • y` is continuous for the polynomial
 Zariski topologies. -/

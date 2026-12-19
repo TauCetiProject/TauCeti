@@ -27,7 +27,9 @@ natural in morphisms of short exact sequences
 (`CategoryTheory.Functor.rightDerivedδ_naturality`). At its left end, `R⁰F` preserves
 monomorphisms (`CategoryTheory.Functor.preservesMonomorphisms_rightDerived_zero`), even when `F`
 does not: in the bounded below derived category, `RF⁺(X[0])` has no cohomology in negative degrees
-(`CategoryTheory.Functor.isGE_rightDerivedFunctorPlus_obj_singleFunctor_obj`).
+(`CategoryTheory.Functor.isGE_rightDerivedFunctorPlus_obj_singleFunctor_obj`). As a consequence of
+the long exact sequence, a left exact functor sends a short exact sequence with `R¹F(X₁) = 0` to a
+short exact sequence (`CategoryTheory.Functor.shortExact_map_of_isZero_rightDerived_one`).
 
 The construction goes through Mathlib's bounded below right derived functor
 `F.rightDerivedFunctorPlus : DerivedCategory.Plus C ⥤ DerivedCategory.Plus D`, which needs only
@@ -194,6 +196,24 @@ lemma rightDerived_exact₂ (n : ℕ) :
       ((F.rightDerivedFunctorPlusHomologyIso n).hom.naturality S.g).symm)
     ((Plus.homologyFunctor D 0).homologySequence_exact₂ _
       (F.mapTriangle_obj_plusSingleTriangle_distinguished hS) n)
+
+include hS in
+/-- A left exact functor sends a short exact sequence `0 ⟶ X₁ ⟶ X₂ ⟶ X₃ ⟶ 0` with
+`R¹F(X₁) = 0` to a short exact sequence: by the long exact sequence, `R⁰F(X₂) ⟶ R⁰F(X₃)` is an
+epimorphism, and `R⁰F` is `F`. -/
+lemma shortExact_map_of_isZero_rightDerived_one [Limits.PreservesFiniteLimits F]
+    (h : Limits.IsZero ((F.rightDerived 1).obj S.X₁)) : (S.map F).ShortExact := by
+  have := hS.mono_f
+  have : Epi ((F.rightDerived 0).map S.g) :=
+    (F.rightDerived_exact₃ hS 0 1 rfl).epi_f (h.eq_of_tgt _ _)
+  -- `F ⟶ R⁰F` is an isomorphism for left exact `F`, and natural in `S.g`
+  have : Epi (F.map S.g ≫ F.toRightDerivedZero.app S.X₃) := by
+    rw [F.toRightDerivedZero.naturality]
+    infer_instance
+  exact
+    { exact := hS.exact.map_of_mono_of_preservesKernel F hS.mono_f inferInstance
+      mono_f := inferInstanceAs (Mono (F.map S.f))
+      epi_g := (epi_comp_iff_of_isIso _ (F.toRightDerivedZero.app S.X₃)).1 this }
 
 include hS in
 /-- The map `R⁰F(X₁) ⟶ R⁰F(X₂)` of a short exact sequence `0 ⟶ X₁ ⟶ X₂ ⟶ X₃ ⟶ 0` is a

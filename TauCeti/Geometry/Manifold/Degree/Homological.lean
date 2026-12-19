@@ -1,7 +1,7 @@
 /-
 Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: The Tau Ceti contributors
+Authors: The Tau Ceti contributors, Axel Delaval, Zhiyuan Zhang, Leheng Chen
 -/
 module
 
@@ -13,6 +13,7 @@ public import TauCeti.Geometry.Manifold.Degree.Global
 public import TauCeti.Geometry.Manifold.RegularValue.Fibre
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.IsFundamentalClass
 import TauCeti.Analysis.Calculus.FDeriv.Equiv
+import TauCeti.Geometry.Diffeomorphism.OrientationPreserving
 import TauCeti.Geometry.Manifold.MFDeriv.LocalInjectivity
 import TauCeti.Geometry.Manifold.ModelTransport.RegularValue
 import TauCeti.Geometry.Manifold.ModelTransport.Boundaryless
@@ -313,6 +314,19 @@ theorem degree_toHomologicalOrientation [PreconnectedSpace N] {f : C(M, N)} (hf 
   exact Finset.sum_congr rfl fun x hx ↦ localIndex_toHomologicalOrientation hE hF o o' f
     ((isRegularPoint_iff_isInvertible_mfderiv hdim).1
       (hy.isRegularPoint (hfin.mem_toFinset.1 hx)))
+
+/-- The homological degree of a `C¹` self-diffeomorphism of a positive-dimensional preconnected
+boundaryless manifold equals its orientation sign at any point. -/
+theorem _root_.Diffeomorph.homologicalDegree_eq_orientationSign [PreconnectedSpace M]
+    (f : M ≃ₘ^1⟮I, I⟯ M) (x : M) :
+    (o.toHomologicalOrientation hE).degree (o.toHomologicalOrientation hE) hE
+      f.toHomeomorph.toContinuousMap = orientationSign o o f x := by
+  have hp : IsProperMap f.toHomeomorph.toContinuousMap := f.toHomeomorph.isProperMap
+  have hr : IsRegularValue I I f.toHomeomorph.toContinuousMap (f x) :=
+    f.isLocalDiffeomorph.isRegularValue one_ne_zero (f x)
+  rw [degree_toHomologicalOrientation hE hE o o hp hr, Homeomorph.coe_toContinuousMap,
+    Diffeomorph.coe_toHomeomorph, Diffeomorph.degreeAtRegularValue_eq_degreeHom one_ne_zero o,
+    Diffeomorph.degreeHom_eq_orientationSign]
 
 /-- **The signed count of preimages computes the image of the fundamental class.** For a continuous
 map `f : M → N` between compact manifolds, with `N` preconnected, and a regular value `y` of `f`,

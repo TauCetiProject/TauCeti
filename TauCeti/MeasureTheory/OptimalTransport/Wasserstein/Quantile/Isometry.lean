@@ -76,7 +76,6 @@ exactly when its quantile function lies in `Lᵖ(0, 1)`. At `p = ∞` both sides
 bounded support. -/
 theorem hasFiniteMoment_iff_memLp_quantile (μ : Measure ℝ) [IsProbabilityMeasure μ] :
     HasFiniteMoment p μ ↔ MemLp μ.quantile p (volume.restrict (Ioo (0 : ℝ) 1)) := by
-  have : IsProbabilityMeasure (volume.restrict (Ioo (0 : ℝ) 1)) := ⟨by simp⟩
   have hQ := Measure.measurable_quantile μ
   conv_lhs => rw [← Measure.map_quantile_volume_Ioo μ]
   rw [hasFiniteMoment_map_iff_memLp_edist hQ.aemeasurable 0]
@@ -108,8 +107,8 @@ theorem range_quantileLp :
   refine ⟨?_, fun ⟨g, hg, hfg⟩ ↦ ?_⟩
   · rintro ⟨μ, rfl⟩
     exact ⟨_, Measure.monotoneOn_quantile _, coeFn_quantileLp μ⟩
-  have hU : IsProbabilityMeasure (volume.restrict (Ioo (0 : ℝ) 1)) := ⟨by simp⟩
-  obtain ⟨ν, hν⟩ := exists_coe_eq_map_of_memLp (ν := ⟨_, hU⟩) ((Lp.memLp f).ae_eq hfg)
+  obtain ⟨ν, hν⟩ := exists_coe_eq_map_of_memLp
+    (ν := ⟨volume.restrict (Ioo (0 : ℝ) 1), inferInstance⟩) ((Lp.memLp f).ae_eq hfg)
   refine ⟨ν, Lp.ext ?_⟩
   filter_upwards [coeFn_quantileLp ν, Measure.quantile_map_volume_Ioo_ae hg, hfg] with t hν' hg' hf
   rw [hν', hν, hf]

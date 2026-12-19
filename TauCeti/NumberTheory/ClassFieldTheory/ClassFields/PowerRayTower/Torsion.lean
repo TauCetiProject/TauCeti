@@ -51,6 +51,8 @@ that `(𝓞 K)ˣ` is finite is used only to find `m`.
   torsion-free.
 * `TauCeti.ClassFieldTheory.eq_one_of_isOfFinOrder_of_restrictNormalHom_eq_one`: the same for the
   kernel of restriction from `K(p^∞ 𝔣)` to `K(pᵐ 𝔣)`.
+* `TauCeti.ClassFieldTheory.isMulTorsionFree_ker_restrictNormalHom_rayTowerField`: the same,
+  stated as torsion-freeness of that kernel.
 * `TauCeti.ClassFieldTheory.finite_setOf_isOfFinOrder_rayTowerClassGroupTower_lim` and
   `TauCeti.ClassFieldTheory.finite_setOf_isOfFinOrder_rayTowerField`: when `(𝓞 K)ˣ` is finite, the
   torsion elements of `lim_n Cl_{pⁿ 𝔣}` and of `Gal(K(p^∞ 𝔣)/K)` form finite sets.
@@ -249,6 +251,16 @@ theorem eq_one_of_isOfFinOrder_of_restrictNormalHom_eq_one {m : ℕ} (hm : 2 ≤
     (by rw [GroupTower.proj_apply, rayTowerArtinEquiv_symm_apply, hσm, map_one])
     ((rayTowerArtinEquiv p 𝔣).symm.toMonoidHom.isOfFinOrder hσ)
   rwa [MulEquiv.symm_apply_eq, map_one] at h
+
+/-- **The subgroups `Uₘ` are torsion-free** once `m ≥ 2` and no unit `u ≠ 1` of `𝓞 K` is congruent
+to one modulo `pᵐ 𝔣`. -/
+theorem isMulTorsionFree_ker_restrictNormalHom_rayTowerField {m : ℕ} (hm : 2 ≤ m)
+    (hU : unitsCongruenceSubgroup (rayTowerModulus p 𝔣 m) = ⊥) :
+    IsMulTorsionFree
+      (IntermediateField.inclusion (rayClassField_le_rayTowerField p 𝔣 m)).restrictNormalHom.ker :=
+  .of_not_isOfFinOrder fun σ hσ1 hσ ↦ hσ1 <| Subtype.ext <|
+    eq_one_of_isOfFinOrder_of_restrictNormalHom_eq_one hm hU σ.property
+      ((Subgroup.subtype _).isOfFinOrder hσ)
 
 variable (p 𝔣) in
 /-- **The torsion of `Gal(K(p^∞ 𝔣)/K)` is finite** when `𝓞 K` has finitely many units. -/

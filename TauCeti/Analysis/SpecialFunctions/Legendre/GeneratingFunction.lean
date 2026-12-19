@@ -14,7 +14,7 @@ import TauCeti.Analysis.Analytic.Binomial
 import TauCeti.Analysis.SpecialFunctions.Jacobi.Legendre
 import TauCeti.Analysis.SpecialFunctions.Pow.Complex
 import TauCeti.RingTheory.Polynomial.ShiftedLegendre.Rodrigues
-import TauCeti.RingTheory.PowerSeries.Binomial
+import TauCeti.RingTheory.PowerSeries.Binomial.Basic
 
 /-!
 # The generating function of the Legendre polynomials
@@ -35,7 +35,6 @@ is the principal power, because both factors have positive real part.
 
 ## Main results
 
-* `Complex.legP_succ_succ`: Bonnet's recurrence for `Pₙ(z) = P*ₙ((1 - z)/2)` at complex arguments.
 * `Complex.mk_legP_sq_mul_eq_one`: the formal identity `(1 - 2zX + X²) G² = 1` in `ℂ⟦X⟧`.
 * `Complex.hasSum_legP_mul_pow`: **the generating function** (DLMF 14.7.19 and its complex form
   of DLMF §14.21(iii)), `∑ₙ Pₙ(z) hⁿ = (1 - 2zh + h²)^{-1/2}` for `|h| < |z ± w|`.
@@ -81,16 +80,6 @@ theorem legP_zero (z : ℂ) :
     ((shiftedLegendre 0).map (Int.castRingHom ℂ)).eval ((1 - z) / 2) = 1 := by
   simp
 
-/-- Bonnet's recurrence for the Legendre polynomials at `z`:
-`(n + 2) Pₙ₊₂(z) = (2n + 3) z Pₙ₊₁(z) - (n + 1) Pₙ(z)`. -/
-theorem legP_succ_succ (n : ℕ) (z : ℂ) :
-    ((n : ℂ) + 2) * ((shiftedLegendre (n + 2)).map (Int.castRingHom ℂ)).eval ((1 - z) / 2) =
-      (2 * n + 3) * z * ((shiftedLegendre (n + 1)).map (Int.castRingHom ℂ)).eval ((1 - z) / 2) -
-        ((n : ℂ) + 1) * ((shiftedLegendre n).map (Int.castRingHom ℂ)).eval ((1 - z) / 2) := by
-  have h := TauCeti.shiftedLegendre_eval₂_succ_succ n ((1 - z) / 2)
-  simp only [eval₂_eq_eval_map] at h
-  linear_combination h
-
 /-- Bonnet's recurrence as a differential equation for the formal generating function
 `G = ∑ₙ Pₙ(z) Xⁿ`: `(1 - 2zX + X²) G' = (z - X) G`. -/
 private theorem mk_legP_ode (z : ℂ) :
@@ -101,7 +90,7 @@ private theorem mk_legP_ode (z : ℂ) :
           ((shiftedLegendre n).map (Int.castRingHom ℂ)).eval ((1 - z) / 2) := by
   have h0 : 2 * ((shiftedLegendre 2).map (Int.castRingHom ℂ)).eval ((1 - z) / 2) =
       3 * z ^ 2 - 1 := by
-    have h := legP_succ_succ 0 z
+    have h := TauCeti.legP_succ_succ 0 z
     simp only [Nat.cast_zero, zero_add, mul_zero, legP_zero, legP_one, mul_one] at h
     linear_combination h
   set P : ℕ → ℂ := fun n => ((shiftedLegendre n).map (Int.castRingHom ℂ)).eval ((1 - z) / 2)
@@ -125,7 +114,7 @@ private theorem mk_legP_ode (z : ℂ) :
     linear_combination h0
   · simp only [map_add, map_sub, PowerSeries.coeff_C_mul, PowerSeries.coeff_succ_X_mul,
       PowerSeries.coeff_derivative, PowerSeries.coeff_mk, PowerSeries.coeff_mul_C]
-    have := legP_succ_succ (n + 1) z
+    have := TauCeti.legP_succ_succ (n + 1) z
     push_cast at this ⊢
     linear_combination this
 

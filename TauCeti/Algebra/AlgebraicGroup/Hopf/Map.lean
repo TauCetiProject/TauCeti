@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.Bialgebra.Equiv
 public import Mathlib.RingTheory.TensorProduct.Maps
 public import TauCeti.Algebra.AlgebraicGroup.FunctorOfPoints
+public import TauCeti.Algebra.HopfAlgebra.Antipode
 
 /-!
 # Functoriality in the coordinate Hopf algebra
@@ -222,6 +223,26 @@ lemma _root_.BialgHom.mapDomain_inv_apply (φ : H₁ →ₐc[R] H₂) (f : WithC
   exact algHom_inv_apply f (φ h)
 
 end Hopf
+
+section Antipode
+
+variable [CommSemiring H₁] [_root_.HopfAlgebra R H₁] [Coalgebra.IsCocomm R H₁]
+variable [CommSemiring A] [Algebra R A]
+
+/-- Pre-composition with the antipode bialgebra morphism inverts a convolution point. -/
+-- Priority `high`: otherwise the general `@[simp]` lemma `BialgHom.mapDomain_apply` rewrites the
+-- left-hand side first, and the `simpNF` linter rejects this lemma.
+@[simp high]
+lemma _root_.BialgHom.mapDomain_antipodeBialgHom_apply (f : WithConv (H₁ →ₐ[R] A)) :
+    mapDomain (TauCeti.HopfAlgebra.antipodeBialgHom (R := R) (A := H₁)) f = f⁻¹ := by
+  apply WithConv.ofConv_injective
+  refine _root_.AlgHom.ext fun h ↦ ?_
+  rw [mapDomain_apply, ofConv_toConv, _root_.AlgHom.comp_apply,
+    TauCeti.HopfAlgebra.antipodeBialgHom_toAlgHom,
+    _root_.HopfAlgebra.antipodeAlgHom_apply]
+  exact (algHom_inv_apply f h).symm
+
+end Antipode
 
 section HopfMapValue
 

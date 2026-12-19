@@ -26,7 +26,9 @@ For natural-valued exponents and distinct indices `i ≠ j`, adding `Finsupp.sin
 the `i`-coordinate at least the `j`-coordinate (`Finsupp.apply_le_add_single_apply`), and
 subtracting `Finsupp.single i (e j)` on `{e | e j ≤ e i}` provides its inverse
 (`Finsupp.add_single_apply_tsub_single_apply`, `Finsupp.eq_tsub_single_apply_add_single_apply`),
-which the monomial chart substitution coefficient formula uses.
+which the monomial chart substitution coefficient formula uses. Marking a positive coordinate
+and removing one copy of it gives the reindexing equivalence `Finsupp.sigmaSupportEquiv`
+used to sum recurrences on multi-indices.
 -/
 
 public section
@@ -85,5 +87,32 @@ theorem eq_tsub_single_apply_add_single_apply {σ : Type*} {i j : σ} (hij : i �
     d = (d - single i (d j)) + single i ((d - single i (d j)) j) := by
   rw [tsub_apply, single_eq_of_ne hij.symm, tsub_zero,
     tsub_add_cancel_of_le (single_le_iff.mpr hji)]
+
+/-- Decreasing a positive exponent by one strictly decreases the multi-index. -/
+theorem sub_single_one_lt {ι : Type*} {ν : ι →₀ ℕ} {i : ι} (hi : i ∈ ν.support) :
+    ν - single i 1 < ν := by
+  calc
+    _ < ν - single i 1 + single i 1 := lt_add_of_pos_right _ (pos_iff_ne_zero.mpr (by simp))
+    _ = ν := sub_add_single_one_cancel (mem_support_iff.mp hi)
+
+/-- A multi-index with a marked positive coordinate corresponds to that coordinate and
+the predecessor obtained by lowering its exponent by one. -/
+noncomputable def sigmaSupportEquiv (ι : Type*) :
+    (Σ ν : ι →₀ ℕ, ↥ν.support) ≃ ι × (ι →₀ ℕ) where
+  toFun x := (x.2.val, x.1 - single x.2.val 1)
+  invFun y := ⟨y.2 + single y.1 1, y.1, mem_support_iff.mpr (by simp)⟩
+  left_inv := by
+    rintro ⟨ν, i, hi⟩
+    exact Sigma.subtype_ext (sub_add_single_one_cancel (mem_support_iff.mp hi)) rfl
+  right_inv := by rintro ⟨i, ν⟩; simp
+
+@[simp]
+theorem sigmaSupportEquiv_apply {ι : Type*} (x : Σ ν : ι →₀ ℕ, ↥ν.support) :
+    sigmaSupportEquiv ι x = (x.2.val, x.1 - single x.2.val 1) := (rfl)
+
+@[simp]
+theorem sigmaSupportEquiv_symm_apply {ι : Type*} (y : ι × (ι →₀ ℕ)) :
+    (sigmaSupportEquiv ι).symm y =
+      ⟨y.2 + single y.1 1, y.1, mem_support_iff.mpr (by simp)⟩ := (rfl)
 
 end Finsupp

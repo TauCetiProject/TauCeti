@@ -102,7 +102,7 @@ variable {n : ℕ}
 section Ball
 
 /-- The kernel `y ↦ Gₙ(x - y)` with pole `x` is integrable on every ball. -/
-private theorem integrableOn_ball_newtonianKernel_sub (x c : EuclideanSpace ℝ (Fin n)) (R : ℝ) :
+theorem integrableOn_ball_newtonianKernel_sub (x c : EuclideanSpace ℝ (Fin n)) (R : ℝ) :
     IntegrableOn (fun y ↦ newtonianKernel n (x - y)) (ball c R) :=
   ((locallyIntegrable_newtonianKernel n).comp_sub_left x).integrableOn_isCompact
     (isCompact_closedBall c R) |>.mono_set ball_subset_closedBall

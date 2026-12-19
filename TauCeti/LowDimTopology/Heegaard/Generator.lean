@@ -228,6 +228,11 @@ theorem generatorChain_eq_zero_or_eq_one (g : D.Generator) (q : Point) :
     D.generatorChain g q = 0 ∨ D.generatorChain g q = 1 :=
   Set.indicator_eq_zero_or_self _ _ _
 
+/-- The `0`-chain of a generator is `1` at each of its intersection points. -/
+theorem generatorChain_point (g : D.Generator) (i : Fin n) :
+    D.generatorChain g (D.point g i) = 1 :=
+  Set.indicator_of_mem (Set.mem_range_self i) _
+
 /-- The `0`-chain of a generator is the sum of the unit chains at its intersection points. -/
 theorem generatorChain_eq_sum_single [DecidableEq Point] (g : D.Generator) :
     D.generatorChain g = ∑ i, Pi.single (D.point g i) 1 := by

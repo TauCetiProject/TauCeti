@@ -126,15 +126,6 @@ theorem span_singleton_idempotent (i : ι) : Ideal.span {idempotent V i} = V i :
 
 end DirectSum
 
-namespace IsIdempotentElem
-
-/-- An idempotent stays idempotent in the opposite multiplication. -/
-theorem op {M : Type*} [Mul M] {e : M} (he : IsIdempotentElem e) :
-    IsIdempotentElem (MulOpposite.op e) :=
-  congrArg MulOpposite.op he.eq
-
-end IsIdempotentElem
-
 namespace OrthogonalIdempotents
 
 variable {A ι : Type*} [Semiring A] {e : ι → A}

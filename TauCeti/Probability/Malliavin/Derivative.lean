@@ -38,6 +38,13 @@ passes to the closure, so `E⟪DF, h⟫ = E[F W h]` on all of `𝔻^{1,2}`.
 The closability results and everything derived from them (uniqueness of the derivative, the
 derivative of a cylinder functional, linearity, measurability of `DF`) assume `[CompleteSpace H]`.
 
+* `TauCeti.exists_common_cylinder_of_mem_smoothGraph`: finitely many pairs of the smooth graph
+  share one family of coordinates.
+* `TauCeti.mk_mem_smoothGraph_comp`: the chain rule on the smooth graph, for `φ` smooth with
+  derivatives of polynomial growth.
+* `TauCeti.coe_malliavinGraph`: the smooth graph is a subspace
+  (`TauCeti.zero_mem_smoothGraph`, `TauCeti.add_mem_smoothGraph`, `TauCeti.smul_mem_smoothGraph`),
+  so the graph of the Malliavin derivative is its closure.
 * `TauCeti.IsIsonormal.malliavinGraph_closable`: if `(0, G)` lies in the closed graph then
   `G = 0`, so the closed graph is the graph of a function.
 * `TauCeti.IsIsonormal.mem_malliavinGraph_iff`: `(F, G)` lies in the closed graph exactly when
@@ -153,6 +160,131 @@ theorem mk_malliavinDeriv_mem_malliavinGraph {F : Lp ℝ 2 P} (hF : F ∈ sobole
 theorem malliavinDeriv_of_notMem {F : Lp ℝ 2 P} (hF : F ∉ sobolev12 W P) :
     malliavinDeriv W P F = 0 := by
   simp only [malliavinDeriv, mem_sobolev12_iff_exists_mem_malliavinGraph.not.1 hF, dite_false]
+
+/-! ### The smooth graph is a subspace -/
+
+/-- **Common coordinates.** Finitely many pairs of the smooth graph are cylinder functionals and
+their gradients in one common family of coordinates `K`. -/
+theorem exists_common_cylinder_of_mem_smoothGraph {ι : Type*} [Finite ι]
+    {x : ι → Lp ℝ 2 P × Lp H 2 P} (hx : ∀ i, x i ∈ smoothGraph W P) :
+    ∃ (N : ℕ) (K : Fin N → H) (g : ι → EuclideanSpace ℝ (Fin N) → ℝ),
+      (∀ i, (g i).HasTemperateGrowth) ∧ (∀ i, (x i).1 =ᵐ[P] fun ω ↦ g i (wVec W K ω)) ∧
+        ∀ i, (x i).2 =ᵐ[P] cylinderGrad W K (g i) := by
+  have := Fintype.ofFinite ι
+  choose n k f hf h₁ h₂ using fun i ↦ mem_smoothGraph_iff.1 (hx i)
+  let e := Fintype.equivFin (Σ i, Fin (n i))
+  let K : Fin (Fintype.card (Σ i, Fin (n i))) → H := fun j ↦ Sigma.uncurry k (e.symm j)
+  -- the coordinates of the `i`-th family among all coordinates
+  let A (i : ι) : EuclideanSpace ℝ (Fin (Fintype.card (Σ i, Fin (n i)))) →L[ℝ]
+      EuclideanSpace ℝ (Fin (n i)) :=
+    (EuclideanSpace.equiv (Fin (n i)) ℝ).symm.toContinuousLinearMap.comp
+      (ContinuousLinearMap.pi fun j ↦ EuclideanSpace.proj (e ⟨i, j⟩))
+  have hA (i : ι) (v : EuclideanSpace ℝ (Fin (Fintype.card (Σ i, Fin (n i))))) (j : Fin (n i)) :
+      A i v j = v (e ⟨i, j⟩) := by
+    simp [A]
+  have hK (i : ι) (j : Fin (n i)) : K (e ⟨i, j⟩) = k i j := by
+    simp only [K, Sigma.uncurry]
+    rw [Equiv.symm_apply_apply]
+  have hw (i : ι) (ω : Ω) : A i (wVec W K ω) = wVec W (k i) ω := by
+    ext j
+    rw [hA, wVec_apply, wVec_apply, hK]
+  refine ⟨_, K, fun i ↦ f i ∘ A i, fun i ↦ (hf i).comp (A i).hasTemperateGrowth,
+    fun i ↦ ?_, fun i ↦ ?_⟩
+  · filter_upwards [h₁ i] with ω hω
+    rw [hω, Function.comp_apply, hw]
+  · filter_upwards [h₂ i] with ω hω
+    rw [hω, cylinderGrad_comp_continuousLinearMap W (k i) K (A i)
+      (fun g ↦ by ext j; rw [hA]; simp [hK]) (hw i ω) (((hf i).1.differentiable (by simp)) _)]
+
+/-- **The chain rule on the smooth graph.** If `(Fᵢ, Dᵢ)`, `i < m`, lie in the smooth graph and
+`φ : ℝᵐ → ℝ` is smooth with derivatives of polynomial growth, then `(φ(F), ∑ᵢ ∂ᵢφ(F) Dᵢ)` lies in
+the smooth graph: in common coordinates it is the cylinder functional of the profile `φ ∘ (fᵢ)ᵢ`,
+and its gradient is computed by the chain rule. -/
+theorem mk_mem_smoothGraph_comp {m : ℕ} {x : Fin m → Lp ℝ 2 P × Lp H 2 P}
+    (hx : ∀ i, x i ∈ smoothGraph W P) {φ : EuclideanSpace ℝ (Fin m) → ℝ}
+    (hφ : φ.HasTemperateGrowth) {G : Lp ℝ 2 P} {D : Lp H 2 P}
+    (hG : G =ᵐ[P] fun ω ↦ φ (WithLp.toLp 2 fun i ↦ (x i).1 ω))
+    (hD : D =ᵐ[P] fun ω ↦ ∑ i, fderiv ℝ φ (WithLp.toLp 2 fun i ↦ (x i).1 ω)
+      (EuclideanSpace.single i 1) • (x i).2 ω) :
+    (G, D) ∈ smoothGraph W P := by
+  obtain ⟨N, K, g, hg, h₁, h₂⟩ := exists_common_cylinder_of_mem_smoothGraph hx
+  -- the vector of the profiles of the `x i` in the common coordinates
+  let V : EuclideanSpace ℝ (Fin N) → EuclideanSpace ℝ (Fin m) :=
+    fun y ↦ ∑ i, g i y • EuclideanSpace.single i 1
+  have hV (y : EuclideanSpace ℝ (Fin N)) : V y = WithLp.toLp 2 fun i ↦ g i y := by
+    ext i
+    simp [V, Pi.single_apply]
+  have hVt : V.HasTemperateGrowth :=
+    Function.HasTemperateGrowth.sum fun i _ ↦ (hg i).smul (.const _)
+  have hVd (y : EuclideanSpace ℝ (Fin N)) : HasFDerivAt V
+      (∑ i, (fderiv ℝ (g i) y).smulRight (EuclideanSpace.single i (1 : ℝ))) y :=
+    HasFDerivAt.fun_sum fun i _ ↦
+      (((hg i).1.differentiable (by simp)) y).hasFDerivAt.smul_const _
+  have hv : ∀ᵐ ω ∂P, (WithLp.toLp 2 fun i ↦ (x i).1 ω) = V (wVec W K ω) := by
+    filter_upwards [ae_all_iff.2 h₁] with ω hω
+    rw [hV]
+    exact congrArg _ (funext hω)
+  refine mem_smoothGraph_iff.2 ⟨N, K, φ ∘ V, hφ.comp hVt, ?_, ?_⟩
+  · filter_upwards [hG, hv] with ω hω h
+    rw [hω, h, Function.comp_apply]
+  · filter_upwards [hD, hv, ae_all_iff.2 h₂] with ω hω h h2
+    rw [hω, h]
+    refine ext_inner_right ℝ fun u ↦ ?_
+    rw [inner_cylinderGrad_eq_fderiv, fderiv_comp _ ((hφ.1.differentiable (by simp)) _)
+      (hVd _).differentiableAt, (hVd _).fderiv]
+    simp [sum_inner, real_inner_smul_left, h2, inner_cylinderGrad_eq_fderiv, map_sum, mul_comm]
+
+/-- The zero pair lies in the smooth graph. -/
+theorem zero_mem_smoothGraph : (0 : Lp ℝ 2 P × Lp H 2 P) ∈ smoothGraph W P :=
+  mem_smoothGraph_iff.2 ⟨0, Fin.elim0, fun _ ↦ 0, .const 0,
+    by rw [Prod.fst_zero]; exact Lp.coeFn_zero ℝ 2 P, by
+    rw [Prod.snd_zero]
+    filter_upwards [Lp.coeFn_zero H 2 P] with ω hω
+    rw [hω]
+    simp [cylinderGrad_def]⟩
+
+/-- The smooth graph is closed under addition. -/
+theorem add_mem_smoothGraph {x y : Lp ℝ 2 P × Lp H 2 P} (hx : x ∈ smoothGraph W P)
+    (hy : y ∈ smoothGraph W P) : x + y ∈ smoothGraph W P := by
+  let φ : EuclideanSpace ℝ (Fin 2) →L[ℝ] ℝ := EuclideanSpace.proj 0 + EuclideanSpace.proj 1
+  refine mk_mem_smoothGraph_comp (x := ![x, y]) (φ := φ) (Fin.forall_fin_two.2 ⟨hx, hy⟩)
+    φ.hasTemperateGrowth ?_ ?_
+  · filter_upwards [Lp.coeFn_add x.1 y.1] with ω hω
+    rw [hω]
+    simp [φ]
+  · filter_upwards [Lp.coeFn_add x.2 y.2] with ω hω
+    rw [hω]
+    simp only [ContinuousLinearMap.fderiv]
+    simp [φ, Fin.sum_univ_two]
+
+/-- The smooth graph is closed under scalar multiplication. -/
+theorem smul_mem_smoothGraph (c : ℝ) {x : Lp ℝ 2 P × Lp H 2 P} (hx : x ∈ smoothGraph W P) :
+    c • x ∈ smoothGraph W P := by
+  let φ : EuclideanSpace ℝ (Fin 1) →L[ℝ] ℝ := c • EuclideanSpace.proj 0
+  refine mk_mem_smoothGraph_comp (x := ![x]) (φ := φ) (Fin.forall_fin_one.2 hx)
+    φ.hasTemperateGrowth ?_ ?_
+  · filter_upwards [Lp.coeFn_smul c x.1] with ω hω
+    rw [hω]
+    simp [φ]
+  · filter_upwards [Lp.coeFn_smul c x.2] with ω hω
+    rw [hω]
+    simp only [ContinuousLinearMap.fderiv]
+    simp [φ]
+
+/-- The graph of the Malliavin derivative is the closure of the smooth graph: the span in its
+definition adds nothing, since the smooth graph is already a subspace. -/
+theorem coe_malliavinGraph :
+    (malliavinGraph W P : Set (Lp ℝ 2 P × Lp H 2 P)) = closure (smoothGraph W P) := by
+  let S : Submodule ℝ (Lp ℝ 2 P × Lp H 2 P) :=
+    { carrier := smoothGraph W P
+      add_mem' := add_mem_smoothGraph
+      zero_mem' := zero_mem_smoothGraph
+      smul_mem' := smul_mem_smoothGraph }
+  refine subset_antisymm ?_ (closure_minimal smoothGraph_subset_malliavinGraph
+    isClosed_malliavinGraph)
+  have hS : (S : Set (Lp ℝ 2 P × Lp H 2 P)) = smoothGraph W P := rfl
+  rw [← hS, ← S.topologicalClosure_coe]
+  exact malliavinGraph_le (S.le_topologicalClosure) S.isClosed_topologicalClosure
 
 namespace IsIsonormal
 

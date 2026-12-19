@@ -42,6 +42,11 @@ open Finset
 
 namespace Real
 
+/-- On the nonnegative reals, `negMulLog` vanishes exactly at zero and one. -/
+theorem negMulLog_eq_zero_iff {x : ℝ} (hx : 0 ≤ x) : negMulLog x = 0 ↔ x = 0 ∨ x = 1 := by
+  have h : x ≠ -1 := ne_of_gt (neg_one_lt_zero.trans_le hx)
+  simp [negMulLog, log_eq_zero, h]
+
 variable {ι : Type*}
 
 /-- The sum of `negMulLog` over a finset `s` of nonnegative weights `x` is at most

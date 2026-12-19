@@ -22,6 +22,9 @@ injective affine pullback preserves strict convexity (`StrictConvexOn.comp_affin
 this is used to restrict a strictly convex function to a line before applying the strict tangent
 inequality.
 
+The contact set of an affine minorant of a convex function is convex
+(`ConvexOn.convex_contact`).
+
 A strictly convex function of one variable takes each value at most twice
 (`StrictConvexOn.eq_or_eq_of_apply_eq`), since its slopes on adjacent intervals strictly increase.
 The increments of a convex function of one variable over a fixed width `c ≥ 0` increase
@@ -57,6 +60,18 @@ theorem AffineMap.concaveOn {𝕜 E β : Type*} [Ring 𝕜] [PartialOrder 𝕜] 
     [AddCommGroup β] [PartialOrder β] [Module 𝕜 E] [Module 𝕜 β] (f : E →ᵃ[𝕜] β) {s : Set E}
     (hs : Convex 𝕜 s) : ConcaveOn 𝕜 s f :=
   ⟨hs, fun _ _ _ _ _ _ _ _ hab => (Convex.combo_affine_apply hab).ge⟩
+
+/-- The contact set of an affine function below a convex function is convex. -/
+theorem ConvexOn.convex_contact {𝕜 E β : Type*} [Semiring 𝕜] [PartialOrder 𝕜]
+    [AddCommMonoid E] [Module 𝕜 E] [AddCommGroup β] [PartialOrder β] [IsOrderedAddMonoid β]
+    [Module 𝕜 β] [PosSMulMono 𝕜 β] {Ω : Set E} {u : E → β} {ℓ : E →ₗ[𝕜] β} {c : β}
+    (hu : ConvexOn 𝕜 Ω u) (hℓ : ∀ y ∈ Ω, ℓ y + c ≤ u y) : Convex 𝕜 {y ∈ Ω | u y = ℓ y + c} := by
+  have h : {y ∈ Ω | u y = ℓ y + c} = {y ∈ Ω | (u - ⇑ℓ) y ≤ c} := by
+    ext y
+    simp only [mem_ofPred_eq, Pi.sub_apply, sub_le_iff_le_add', and_congr_right_iff]
+    exact fun hy => ⟨Eq.le, fun h => h.antisymm (hℓ y hy)⟩
+  rw [h]
+  exact (hu.sub (ℓ.concaveOn hu.1)).convex_le c
 
 /-- An injective affine change of variables preserves strict convexity on the preimage. -/
 theorem StrictConvexOn.comp_affineMap_of_injective

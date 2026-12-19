@@ -19,6 +19,7 @@ import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Function.LpSeminorm.AddMeasure
 import TauCeti.MeasureTheory.Function.LpSeminorm.LpNorm
 import TauCeti.Topology.ContinuousMap.Bounded.ZeroAtInfty
+import TauCeti.Topology.ContinuousMap.ZeroAtInfty.Basic
 
 /-!
 # Schwartz functions in `Lᵖ`: extension of functionals, `L^∞`, uniform approximation, pairings
@@ -63,6 +64,7 @@ functions has derivatives bounded in `Lᵖ(Ω)` by `∑ⱼ ‖Lⱼ‖ ‖Dᵃ G�
   agree on Schwartz functions are equal.
 * `Continuous.exists_schwartzMap_norm_sub_le`: a continuous function vanishing at infinity can be
   uniformly approximated by Schwartz functions.
+* `SchwartzMap.denseRange_toZeroAtInftyCLM`: Schwartz functions are dense in `C₀`.
 * `BoundedContinuousFunction.toLpTop_mem_closure_range_schwartz_toLp_top_iff`: a bounded continuous
   function lies in the `L^∞(μ)` closure of the Schwartz functions iff it vanishes at infinity.
 * `SchwartzMap.integral_inner_eq_inner_toLp`: the pairing `∫ ⟪χ, h⟫` of a Schwartz function with
@@ -194,6 +196,23 @@ theorem Continuous.exists_schwartzMap_norm_sub_le {E F : Type*} [NormedAddCommGr
     _ = ‖f x - fcut x‖ + dist (g₀ x) (fcut x) := by rw [dist_comm, dist_eq_norm]
     _ ≤ ε / 2 + ε / 2 := add_le_add (hfcut_dist x) (hg₀_approx x).le
     _ = ε := add_halves ε
+
+/-- Schwartz functions are dense in the continuous functions vanishing at infinity,
+with respect to the uniform norm. -/
+theorem SchwartzMap.denseRange_toZeroAtInftyCLM (𝕜 E F : Type*) [RCLike 𝕜]
+    [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+    [NormedAddCommGroup F] [NormedSpace ℝ F] [NormedSpace 𝕜 F] :
+    DenseRange (SchwartzMap.toZeroAtInftyCLM 𝕜 E F) := by
+  apply Metric.denseRange_iff.mpr
+  intro f ε hε
+  obtain ⟨g, hg⟩ := (map_continuous f).exists_schwartzMap_norm_sub_le
+    f.zero_at_infty' (half_pos hε)
+  refine ⟨g, lt_of_le_of_lt ?_ (half_lt_self hε)⟩
+  rw [dist_eq_norm]
+  apply (ZeroAtInftyContinuousMap.norm_le (by positivity)).mpr
+  intro x
+  simpa only [FunLike.coe_sub, Pi.sub_apply,
+    SchwartzMap.toZeroAtInftyCLM_apply] using hg x
 
 namespace BoundedContinuousFunction
 

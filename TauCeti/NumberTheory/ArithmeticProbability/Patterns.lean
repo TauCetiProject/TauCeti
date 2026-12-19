@@ -23,7 +23,7 @@ This file compares `μ_N(E(S, T))` with `b(S, T)`.
 
 * The event that every `d ∈ s` divides the sample is the event that `lcm s` divides it, so its
   probability is `⌊N / lcm s⌋ / N`; for pairwise coprime moduli, in particular for distinct
-  primes, `lcm s` is the product `∏ d ∈ s, d`.
+  primes, `lcm s` is the product `∏ d ∈ s, d`, and the probability is at most `∏ d ∈ s, 1 / d`.
 * Inclusion–exclusion over the excluded moduli gives the exact signed formula
   `μ_N(E(S, T)) = ∑ U ⊆ T, (-1) ^ |U| ⌊N / lcm (S ∪ U)⌋ / N` for all finite `S` and `T`.
 * For disjoint `S` and `T` with `S ∪ T` pairwise coprime, `μ_N(E(S, T))` lies within `2 ^ |T| / N`
@@ -73,6 +73,19 @@ theorem empiricalMeasure_add_one_real_forall_dvd_of_pairwise_coprime {s : Finset
       ((m + 1) / ∏ d ∈ s, d : ℕ) / (m + 1 : ℝ) := by
   rw [empiricalMeasure_add_one_real_forall_dvd, Finset.lcm_eq_prod (f := id) hs,
     Function.id_def]
+
+/-- Under the uniform probability measure on `{1, …, N}`, the probability that every member of a
+finite pairwise coprime family `d i`, `i ∈ s`, divides the sample is at most `∏ i ∈ s, 1 / d i`,
+the value of the independent model. -/
+theorem empiricalMeasure_add_one_real_forall_dvd_le_prod_inv {ι : Type*} {s : Finset ι}
+    {d : ι → ℕ} (hd : (s : Set ι).Pairwise (Nat.Coprime.onFun d)) (m : ℕ) :
+    (empiricalMeasure (· + 1) m : Measure ℕ).real {n | ∀ i ∈ s, d i ∣ n} ≤
+      ∏ i ∈ s, (d i : ℝ)⁻¹ := by
+  have : {n | ∀ i ∈ s, d i ∣ n} = {n | s.lcm d ∣ n} := by
+    ext n
+    simp [Finset.lcm_dvd_iff]
+  rw [this, Finset.lcm_eq_prod hd, prod_inv_distrib, ← Nat.cast_prod]
+  exact empiricalMeasure_add_one_real_dvd_le_inv m _
 
 /-- The indicator of a divisibility pattern, expanded by inclusion–exclusion over the excluded
 moduli. -/

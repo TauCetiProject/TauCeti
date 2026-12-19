@@ -9,8 +9,7 @@ public import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.Section
 public import TauCeti.Geometry.Symplectic.Manifold.LiouvilleMeasure
 public import TauCeti.Geometry.Symplectic.Manifold.Volume
 import TauCeti.Topology.Algebra.Module.Alternating.Wedge.Pow.Basic
-import TauCeti.Geometry.Manifold.DifferentialForm.Integration.Measure
-import TauCeti.Geometry.Manifold.DifferentialForm.Opens
+import TauCeti.Geometry.Manifold.DifferentialForm.Integration.Measure.Parametrization
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.LocallyFree
 
@@ -348,53 +347,6 @@ theorem volumeForm_mfderiv_torusSliceFrame (h : σ.HamiltonianTorusData μ) (hU 
 
 /-! ### The Liouville and Duistermaat–Heckman measures in angle–slice coordinates -/
 
-/-- **The pulled-back volume form in angle–slice coordinates.** Let `s` be a family of sections of
-the moment map over an open set `U`, let `R` and `D` be dual bases of `𝔤` and `𝔤*`, and let `t`
-be a basis of `F` indexed by `n` pairs. On an open set `W` of coordinates over `U`, the angle–slice
-map pulls the symplectic volume form `σ ^ (n + m) / (n + m)!` back to the slice density times the
-determinant of the angle–slice basis. -/
-theorem mpullback_volumeForm_torusAngleMap {m n : ℕ} (h : σ.HamiltonianTorusData μ)
-    (hU : IsOpen U) (hs : ContMDiffOn 𝓘(ℝ, StrongDual ℝ E × F) I' ∞ s U)
-    (hμs : ∀ q ∈ U, (LinearMap.toContinuousLinearMap (μ (s q)) : StrongDual ℝ E) = q.1)
-    (R : Basis (Fin m) ℝ E) (D : Basis (Fin m) ℝ (StrongDual ℝ E))
-    (hRD : ∀ i j, D j (R i) = if i = j then 1 else 0) (t : Basis (Fin n × Fin 2) ℝ F)
-    (W : TopologicalSpace.Opens (E × (StrongDual ℝ E × F))) (hWU : ∀ p ∈ W, p.2 ∈ U) :
-    TauCeti.mpullback 𝓘(ℝ, E × (StrongDual ℝ E × F)) I' (fun w : W ↦ torusAngleMap I G s w)
-        (σ.volumeForm (n + m)).val =
-      TauCeti.mpullback 𝓘(ℝ, E × (StrongDual ℝ E × F)) 𝓘(ℝ, E × (StrongDual ℝ E × F))
-        (Subtype.val : W → E × (StrongDual ℝ E × F))
-        (fun p ↦ σ.sliceDensity s t p • (torusSliceBasis m n R D t).continuousDet :
-          RoughForm 𝓘(ℝ, E × (StrongDual ℝ E × F)) (E × (StrongDual ℝ E × F)) ℝ (2 * (n + m))) := by
-  set bP := torusSliceBasis m n R D t
-  funext w
-  -- Two top forms on the coordinate space agree when they agree on `bP`.
-  refine bP.ext_topForm ?_
-  calc TauCeti.mpullback 𝓘(ℝ, E × (StrongDual ℝ E × F)) I' (fun w : W ↦ torusAngleMap I G s w)
-        (σ.volumeForm (n + m)).val w bP
-      = (σ.volumeForm (n + m)).val (torusAngleMap I G s w) (fun r ↦
-          mfderiv 𝓘(ℝ, E × (StrongDual ℝ E × F)) I' (torusAngleMap I G s) w
-            (torusSliceFrame R D t
-              (finProdFinEquiv.symm (Fin.cast (Nat.mul_comm 2 (n + m)) r)))) := by
-        -- Restricting to `W` does not change the pullback, and the vectors of `bP` are those of
-        -- the angle–slice frame.
-        rw [TauCeti.mpullback_comp_subtype_val_apply]
-        exact (TauCeti.mpullback_apply _ _ _ _).trans
-          (congrArg _ (funext fun r ↦ congrArg _ (torusSliceBasis_apply R D t r)))
-    _ = σ.sliceDensity s t w :=
-        h.volumeForm_mfderiv_torusSliceFrame hU hs hμs R D hRD t (hWU w w.property) _
-    _ = (fun p ↦ σ.sliceDensity s t p • bP.continuousDet :
-          RoughForm 𝓘(ℝ, E × (StrongDual ℝ E × F)) (E × (StrongDual ℝ E × F)) ℝ (2 * (n + m)))
-          w bP :=
-        (RoughForm.smul_continuousDet_apply_self bP _ w).symm
-    _ = TauCeti.mpullback 𝓘(ℝ, E × (StrongDual ℝ E × F)) 𝓘(ℝ, E × (StrongDual ℝ E × F))
-          (Subtype.val : W → E × (StrongDual ℝ E × F))
-          (fun p ↦ σ.sliceDensity s t p • bP.continuousDet :
-            RoughForm 𝓘(ℝ, E × (StrongDual ℝ E × F)) (E × (StrongDual ℝ E × F)) ℝ
-              (2 * (n + m))) w bP :=
-        -- Restricting a form to `W` does not change its values.
-        (DFunLike.congr_fun (TauCeti.mpullback_subtype_val_apply
-          (fun p ↦ σ.sliceDensity s t p • bP.continuousDet) w) ⇑bP).symm
-
 variable [FiniteDimensional ℝ F] [MeasurableSpace M] [BorelSpace M] [T2Space M] [LindelofSpace M]
   [MeasurableSpace (E × (StrongDual ℝ E × F))] [BorelSpace (E × (StrongDual ℝ E × F))]
 
@@ -415,48 +367,15 @@ theorem map_withDensity_restrict_torusAngleMap {m n : ℕ} [Fact (finrank ℝ E'
     (((torusSliceBasis m n R D t).addHaar.withDensity fun p ↦
         ENNReal.ofReal |σ.sliceDensity s t p|).restrict W).map (torusAngleMap I G s) =
       (σ.liouvilleMeasure (n + m)).restrict (torusAngleMap I G s '' W) := by
-  set bP := torusSliceBasis m n R D t
-  have : Fact (finrank ℝ (E × (StrongDual ℝ E × F)) = 2 * (n + m)) :=
-    ⟨(finrank_eq_card_basis bP).trans (by simp)⟩
-  set WO : TopologicalSpace.Opens (E × (StrongDual ℝ E × F)) := ⟨W, hWo⟩
-  have : PolishSpace WO := hWo.polishSpace
-  have hΦ (p : E × (StrongDual ℝ E × F)) (hp : p ∈ W) :
-      MDifferentiableAt 𝓘(ℝ, E × (StrongDual ℝ E × F)) I' (torusAngleMap I G s) p :=
-    mdifferentiableAt_torusAngleMap (I := I) (G := G) hU hs (hWU p hp) p.1
-  set f : WO → M := fun w ↦ torusAngleMap I G s w
-  have hfd : MDifferentiable 𝓘(ℝ, E × (StrongDual ℝ E × F)) I' f := fun w ↦
-    (hΦ w w.property).comp w ((contMDiff_subtypeVal (n := 1)).mdifferentiableAt one_ne_zero)
-  have hf : MeasurableEmbedding f :=
-    hfd.continuous.measurableEmbedding fun a b hab ↦ Subtype.ext (hinj a.property b.property hab)
-  have hval : MeasurableEmbedding (Subtype.val : WO → E × (StrongDual ℝ E × F)) :=
-    MeasurableEmbedding.subtypeVal hWo.measurableSet
-  -- The slice density times the determinant of `bP` is a top form on the coordinate space whose
-  -- measure is the weighted Haar measure.
-  let ψ : RoughForm 𝓘(ℝ, E × (StrongDual ℝ E × F)) (E × (StrongDual ℝ E × F)) ℝ (2 * (n + m)) :=
-    fun p ↦ σ.sliceDensity s t p • bP.continuousDet
-  have hψ : ψ.measure = bP.addHaar.withDensity fun p ↦ ENNReal.ofReal |σ.sliceDensity s t p| :=
-    RoughForm.measure_smul_continuousDet bP _
-  -- On `W`, the angle–slice map pulls the symplectic volume form back to that top form.
-  have hform := h.mpullback_volumeForm_torusAngleMap hU hs hμs R D hRD t WO hWU
-  have hrange : range f = torusAngleMap I G s '' W := by
-    ext x
-    simp [f, WO]
-  have hrest : (bP.addHaar.withDensity fun p ↦ ENNReal.ofReal |σ.sliceDensity s t p|).restrict W =
-      ((bP.addHaar.withDensity fun p ↦ ENNReal.ofReal |σ.sliceDensity s t p|).comap
-        (Subtype.val : WO → E × (StrongDual ℝ E × F))).map Subtype.val := by
-    rw [hval.map_comap]
-    simp [WO]
-  have hcomap : (bP.addHaar.withDensity fun p ↦ ENNReal.ofReal |σ.sliceDensity s t p|).comap
-        (Subtype.val : WO → E × (StrongDual ℝ E × F)) =
-      (TauCeti.mpullback 𝓘(ℝ, E × (StrongDual ℝ E × F)) I' f
-        (σ.volumeForm (n + m)).val).measure := by
-    rw [← hψ, ← hval.measure_mpullback ((contMDiff_subtypeVal (n := 1)).mdifferentiable
-      one_ne_zero), hform]
-  have hcont : ContinuousOn (torusAngleMap I G s) W := continuousOn_torusAngleMap hs hWU
-  rw [hrest, AEMeasurable.map_map_of_aemeasurable
-      (by rw [← hrest]; exact hcont.aemeasurable hWo.measurableSet) hval.measurable.aemeasurable,
-    hcomap, SmoothTwoForm.liouvilleMeasure_def, ← hrange]
-  exact hf.map_measure_mpullback hfd _
+  -- The general change of variables in the angle–slice basis, with the coefficient of the volume
+  -- form computed by `volumeForm_mfderiv_torusSliceFrame`.
+  rw [SmoothTwoForm.liouvilleMeasure_def, ← RoughForm.map_withDensity_restrict_eq_restrict_image _
+    (torusSliceBasis m n R D t) hWo (fun p hp ↦ (mdifferentiableAt_torusAngleMap (I := I) (G := G)
+      hU hs (hWU p hp) p.1).mdifferentiableWithinAt) hinj, restrict_withDensity hWo.measurableSet]
+  refine congrArg _ (withDensity_congr_ae ((ae_restrict_iff' hWo.measurableSet).2
+    (Filter.Eventually.of_forall fun ⟨X, c, y⟩ hp ↦ ?_)))
+  simp_rw [torusSliceBasis_apply,
+    h.volumeForm_mfderiv_torusSliceFrame hU hs hμs R D hRD t (hWU _ hp)]
 
 /-- **The local Duistermaat–Heckman formula.** Under the hypotheses of
 `TauCeti.SmoothTwoForm.HamiltonianTorusData.map_withDensity_restrict_torusAngleMap`, the image

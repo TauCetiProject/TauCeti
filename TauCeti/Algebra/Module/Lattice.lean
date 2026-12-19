@@ -70,6 +70,8 @@ of `L`.
 * `Submodule.isFullLattice_comap`: the specialization to the total ring of fractions.
 * `Submodule.isFullLattice_comap_single`, `Submodule.isFullLattice_map_proj`: a full lattice in
   `ι → A` meets each coordinate line, and projects onto each coordinate, in a full lattice.
+* `Submodule.isFullLattice_map_mkQ`: a full lattice projects onto a full lattice in the quotient
+  by a subspace.
 * `Module.Finite.of_isFullLattice`: a module containing a full lattice is finite.
 * `Submodule.finrank_eq_finrank`: a full lattice and its ambient space have the
   same finrank.
@@ -640,6 +642,11 @@ theorem IsFullLattice.inf_of_fg [IsDomain R] (S T : Submodule R V) [S.IsFullLatt
 instance isFullLattice_map_proj {ι : Type*} (L : Submodule R (ι → A)) [L.IsFullLattice A]
     (i : ι) : (L.map ((LinearMap.proj i : (ι → A) →ₗ[A] A).restrictScalars R)).IsFullLattice A :=
   isFullLattice_map L _ (LinearMap.proj_surjective i)
+
+/-- A full lattice projects onto a full lattice in the quotient by a subspace. -/
+instance isFullLattice_map_mkQ (L : Submodule R V) [L.IsFullLattice A] (W : Submodule A V) :
+    (L.map (W.mkQ.restrictScalars R)).IsFullLattice A :=
+  isFullLattice_map L _ W.mkQ_surjective
 
 end Map
 

@@ -197,6 +197,16 @@ def chartCenter (z : 𝕔𝔻) : ℂ :=
 theorem chartCenter_def (z : 𝕔𝔻) : chartCenter z = if 0 ≤ (z : ℂ).re then 1 else -1 :=
   (rfl)
 
+/-- The preferred chart at the centre of the disc is centred at `1`. -/
+@[simp]
+theorem chartCenter_zero : chartCenter 0 = 1 := by
+  simp [chartCenter_def]
+
+/-- The preferred chart at the boundary point `-1` is centred at `-1`. -/
+@[simp]
+theorem chartCenter_neg_one : chartCenter (-1) = -1 := by
+  simp [chartCenter_def, coe_neg]
+
 /-- The center of the preferred chart lies on the unit circle. -/
 @[simp]
 theorem norm_chartCenter (z : 𝕔𝔻) : ‖chartCenter z‖ = 1 := by
@@ -292,6 +302,18 @@ circle. -/
 theorem notMem_borderedInterior_iff {z : 𝕔𝔻} : z ∉ borderedInterior 𝕔𝔻 ↔ ‖(z : ℂ)‖ = 1 := by
   rw [mem_borderedInterior_iff, not_lt]
   exact ⟨fun h ↦ le_antisymm z.norm_le_one h, fun h ↦ h.ge⟩
+
+/-- The centre of the closed unit disc lies in its interior. -/
+theorem zero_mem_borderedInterior : (0 : 𝕔𝔻) ∈ borderedInterior 𝕔𝔻 := by
+  simp
+
+/-- The point `-1` of the closed unit disc lies on its boundary. -/
+theorem neg_one_notMem_borderedInterior : (-1 : 𝕔𝔻) ∉ borderedInterior 𝕔𝔻 :=
+  notMem_borderedInterior_iff.2 (by simp [coe_neg])
+
+/-- The centre and the boundary point `-1` of the closed unit disc are distinct. -/
+theorem zero_ne_neg_one : (0 : 𝕔𝔻) ≠ -1 := fun h ↦
+  neg_one_notMem_borderedInterior (h ▸ zero_mem_borderedInterior)
 
 /-- The complement of the interior of the closed unit disc is the unit circle. -/
 theorem compl_borderedInterior :

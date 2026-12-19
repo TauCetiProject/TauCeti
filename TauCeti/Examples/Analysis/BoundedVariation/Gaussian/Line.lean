@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.BoundedVariation.OneDimensional.GaussianIsoperimetry
 public import TauCeti.Analysis.BoundedVariation.OneDimensional.Weighted
 import TauCeti.MeasureTheory.Covering.EssentialBoundary.Ball
 
@@ -16,6 +17,9 @@ import TauCeti.MeasureTheory.Covering.EssentialBoundary.Ball
   (`gaussianPerimeter_Ioo_zero_one_union_Ioo_one_two`).
 * `U = ℚ` is null: its essential boundary is empty and `P_γ(U) = 0`, although its frontier is all
   of `ℝ` (`essentialBoundary_rat`, `gaussianPerimeter_rat`).
+* `U = (-∞, 0) ∪ ℚ` attains equality `P_γ(U) = I(γ(U))` in the Gaussian isoperimetric inequality
+  on the line without being a half-line: it is one up to a null set, which is why the equality case
+  is stated up to null sets (`gaussianPerimeter_Iio_zero_union_rat`).
 -/
 
 public section
@@ -64,5 +68,15 @@ theorem essentialBoundary_rat : essentialBoundary volume (range ((↑) : ℚ →
 theorem gaussianPerimeter_rat : gaussianPerimeter (range ((↑) : ℚ → ℝ)) = 0 := by
   rw [gaussianPerimeter_congr_ae (ae_eq_empty.2 ((countable_range _).measure_zero volume)),
     gaussianPerimeter_empty]
+
+/-- **`P_γ((-∞, 0) ∪ ℚ) = I(γ((-∞, 0) ∪ ℚ))`.** The set is a half-line up to a null set. -/
+theorem gaussianPerimeter_Iio_zero_union_rat :
+    gaussianPerimeter (Iio (0 : ℝ) ∪ range ((↑) : ℚ → ℝ)) =
+      ENNReal.ofReal (Probability.gaussianIsoperimetricProfile
+        ((gaussianReal 0 1).real (Iio (0 : ℝ) ∪ range ((↑) : ℚ → ℝ)))) :=
+  (gaussianPerimeter_eq_ofReal_gaussianIsoperimetricProfile_iff
+    (measurableSet_Iio.union (countable_range _).measurableSet).nullMeasurableSet).2
+    (Or.inr (Or.inr ⟨0, Or.inl (union_ae_eq_left_of_ae_eq_empty
+      (ae_eq_empty.2 ((countable_range _).measure_zero volume)))⟩))
 
 end TauCeti.Examples.GaussianLine

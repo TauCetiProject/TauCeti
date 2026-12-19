@@ -28,6 +28,13 @@ Composing an open immersion with a further morphism gives an isomorphism exactly
 inclusion of its image gives an isomorphism with the same morphism
 (`AlgebraicGeometry.Scheme.Hom.isIso_opensRange_ι_comp_iff`).
 
+The range of a composite `g ≫ x` lies in the range of `x`
+(`AlgebraicGeometry.Scheme.Hom.range_comp_subset_range`).
+
+For an open immersion `f : Y ⟶ X` of schemes over `S`, the morphisms `T ⟶ Y` over `S` are the
+morphisms `T ⟶ X` over `S` landing in the range of `f`
+(`TauCeti.AlgebraicGeometry.overHomEquivOfIsOpenImmersion`).
+
 An open `W` of `X` maps to `Y` by an open immersion whenever it is covered by the preimages of
 opens of `Y` over which `g : X ⟶ Y` restricts to an open immersion
 (`AlgebraicGeometry.Scheme.Hom.isOpenImmersion_ι_comp_of_le_iSup`).
@@ -89,6 +96,12 @@ theorem Hom.isIso_opensRange_ι_comp_iff {U X S : Scheme.{u}} (s : U ⟶ X)
     [IsOpenImmersion s] (f : X ⟶ S) : IsIso (s.opensRange.ι ≫ f) ↔ IsIso (s ≫ f) := by
   rw [← s.isoOpensRange_inv_comp, Category.assoc, isIso_comp_left_iff]
 
+/-- The range of a composite of scheme morphisms lies in the range of the second morphism. -/
+theorem Hom.range_comp_subset_range {T Y X : Scheme.{u}} (g : T ⟶ Y) (x : Y ⟶ X) :
+    Set.range (g ≫ x) ⊆ Set.range x := by
+  rw [Scheme.Hom.comp_base, TopCat.coe_comp]
+  exact Set.range_comp_subset_range _ _
+
 /-- If an open `W` of `X` is covered by the preimages of opens `U k` of `Y` over which
 `g : X ⟶ Y` restricts to an open immersion, then `W → X → Y` is an open immersion. -/
 theorem Hom.isOpenImmersion_ι_comp_of_le_iSup {X Y : Scheme.{u}} (g : X ⟶ Y) {ι : Type*}
@@ -105,3 +118,36 @@ theorem Hom.isOpenImmersion_ι_comp_of_le_iSup {X Y : Scheme.{u}} (g : X ⟶ Y) 
     exact morphismRestrict_comp W.ι g (U k) ▸ this
 
 end AlgebraicGeometry.Scheme
+
+namespace TauCeti.AlgebraicGeometry
+
+open _root_.AlgebraicGeometry
+
+/-- Morphisms over `S` into the source of an open immersion `f : Y ⟶ X` are the morphisms into `X`
+landing in its image. -/
+noncomputable def overHomEquivOfIsOpenImmersion
+    {S : Scheme.{u}} {T Y X : Over S} (f : Y ⟶ X) [IsOpenImmersion f.left] :
+    (T ⟶ Y) ≃ { x : T ⟶ X // Set.range x.left ⊆ Set.range f.left } where
+  toFun y := ⟨y ≫ f, Scheme.Hom.range_comp_subset_range y.left f.left⟩
+  invFun x := Over.homMk (IsOpenImmersion.lift f.left x.val.left x.property) (by
+    rw [← Over.w f, IsOpenImmersion.lift_fac_assoc]
+    exact Over.w x.val)
+  left_inv y := by
+    ext1
+    exact (IsOpenImmersion.lift_uniq f.left _ _ y.left rfl).symm
+  right_inv x := Subtype.ext (Over.OverMorphism.ext (IsOpenImmersion.lift_fac _ _ _))
+
+@[simp]
+theorem overHomEquivOfIsOpenImmersion_apply_coe
+    {S : Scheme.{u}} {T Y X : Over S} (f : Y ⟶ X) [IsOpenImmersion f.left] (y : T ⟶ Y) :
+    (overHomEquivOfIsOpenImmersion f y).val = y ≫ f :=
+  (rfl)
+
+@[reassoc (attr := simp)]
+theorem overHomEquivOfIsOpenImmersion_symm_comp
+    {S : Scheme.{u}} {T Y X : Over S} (f : Y ⟶ X) [IsOpenImmersion f.left]
+    (x : { x : T ⟶ X // Set.range x.left ⊆ Set.range f.left }) :
+    (overHomEquivOfIsOpenImmersion f).symm x ≫ f = x.val :=
+  congrArg Subtype.val ((overHomEquivOfIsOpenImmersion f).apply_symm_apply x)
+
+end TauCeti.AlgebraicGeometry

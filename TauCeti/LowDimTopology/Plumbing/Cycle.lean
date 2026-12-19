@@ -9,7 +9,7 @@ public import Mathlib.Combinatorics.SimpleGraph.CycleGraph
 public import TauCeti.Algebra.ContinuedFractions.HirzebruchJung.Quadratic
 public import TauCeti.LowDimTopology.Plumbing.NegativeDefinite
 
-import TauCeti.Data.Fin.Basic
+import TauCeti.Logic.Equiv.Fin.Rotate
 import TauCeti.LinearAlgebra.Matrix.PosDef.Basic
 
 /-!

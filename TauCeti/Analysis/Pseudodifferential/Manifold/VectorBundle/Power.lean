@@ -539,7 +539,7 @@ theorem range_sectionChartSobolevToLpSection_subset_domain_posPow_sectionChartSo
       (((sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ P hm).posPow hA
         h s).domain : Set (LpSection ℂ V E 2 μ)) := by
   rintro _ ⟨x, rfl⟩
-  exact LinearPMap.posPow_domain_antitone hpos hsr
+  exact LinearPMap.posPow_domain_antitone hsr
     (hA.sectionChartSobolevToLpSection_mem_domain_posPow h hpos hP hker x)
 
 /-- For a strictly positive realization of a classical operator, `A^s` is bounded from

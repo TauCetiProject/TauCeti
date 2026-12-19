@@ -44,6 +44,8 @@ Grouping `∑' i, v i` along a map `f : I → Y` in this way bounds each fibre b
 `w y ≥ v i` times its cardinality, or by a cardinality bound `c y`; the same holds for a covering
 relation `R : I → Y → Prop` in place of `f`, and for an injective map into pairs `P × P` landing
 in squares `S y ×ˢ S y`, with fibre bound `(c y) ^ 2` when `(S y).encard ≤ c y`.
+Bounding each `c j` by a sum of `e B` over the finite sets `B` containing a fixed index `i` and
+`j` bounds `∑_j c j` by counting each set `B ∋ i` once for each of its other `|B| - 1` indices.
 
 For an infinite index type the same expansion holds over the families that differ from a base
 family `x₀` at finitely many indices, when every weight is `1` at `x₀`: the product of the sums
@@ -96,6 +98,8 @@ Pairing a sequence `u` with the tails of a sequence `a` is pairing `a` with the 
 * `ENNReal.tsum_le_tsum_mul_sq_of_inj_mem_prod`: when an injective map `ι : I → P × P` lands each
   index `i` in a product `S y ×ˢ S y` with `v i ≤ w y` and `(S y).encard ≤ c y`, then
   `∑' i, v i ≤ ∑' y, w y * (c y) ^ 2`.
+* `ENNReal.tsum_le_tsum_card_sub_one_mul`: if `c i = 0` and each `c j` is at most the sum of `e B`
+  over the finite sets `B ∋ i, j`, then `∑_j c j ≤ ∑_{B ∋ i} (|B| - 1) e B`.
 * `ENNReal.tsum_pow_mul_le_of_le_mul_add`: summing a decay `aₖ₊₁ ≤ q (aₖ + bₖ)` against the
   weights `Mᵏ`, with `q M < 1`.
 * `ENNReal.add_tsum_sub_eq_of_monotone`: the increments of a monotone sequence `a : ℤ → ℝ≥0∞`
@@ -107,7 +111,8 @@ Pairing a sequence `u` with the tails of a sequence `a` is pairing `a` with the 
 
 ## Provenance
 
-The four fibre-cardinality upper bounds above are adapted from `grh-lean`
+The four fibre-cardinality upper bounds above, `ENNReal.tsum_le_tsum_mul_encard` to
+`ENNReal.tsum_le_tsum_mul_sq_of_inj_mem_prod`, are adapted from `grh-lean`
 (https://github.com/lsernau/grh-lean, commit `72fead1`, Apache 2.0, Copyright 2026 Anthropic,
 PBC), `src/New/Spanning/RemainingTerms/Count.lean`: `New.Filling.tsum_le_tsum_mul_of_encard_le`
 and the pair-over-lattice counting step of `New.Filling.sum_pairDiscriminant_inv_le_tsum`,
@@ -473,6 +478,40 @@ theorem tsum_le_tsum_mul_sq_of_inj_mem_prod {P : Type*} {ι : I → P × P}
       rw [Set.encard_prod, ENat.toENNReal_mul]
     _ ≤ c y * c y := mul_le_mul' (h_card y) (h_card y)
     _ = (c y) ^ 2 := (sq (c y)).symm
+
+/-- **Row sums from bounds by the sets containing a pair of sites.** If `c i = 0` and, for every
+`j ≠ i`, `c j` is at most the sum of `e B` over the sets `B` containing both `i` and `j`, then
+`∑_j c j ≤ ∑_{B ∋ i} (|B| - 1) e B`: each set `B ∋ i` is counted once for each of its other
+`|B| - 1` sites. This is how Dobrushin's row sums are bounded by oscillations of a potential. -/
+theorem tsum_le_tsum_card_sub_one_mul {c : I → ℝ≥0∞} {e : Finset I → ℝ≥0∞} {i : I}
+    (hi : c i = 0) (hc : ∀ j, j ≠ i → c j ≤ ∑' B : {B : Finset I // i ∈ B ∧ j ∈ B}, e B) :
+    ∑' j, c j ≤ ∑' B : {B : Finset I // i ∈ B}, (((B : Finset I).card - 1 : ℕ) : ℝ≥0∞) * e B := by
+  classical
+  -- The bound on `c j` is the sum of `e B` over the sets `B ∋ i` with `j ∈ B \ {i}`.
+  have hj (j : I) :
+      c j ≤ ∑' B : {B : Finset I // i ∈ B}, if j ∈ (B : Finset I).erase i then e B else 0 := by
+    obtain rfl | hij := eq_or_ne j i
+    · rw [hi]
+      exact bot_le
+    refine (hc j hij).trans (le_of_eq ?_)
+    calc
+      _ = ∑' B, {B : Finset I | i ∈ B ∧ j ∈ B}.indicator e B :=
+        tsum_subtype {B : Finset I | i ∈ B ∧ j ∈ B} e
+      _ = ∑' B, {B : Finset I | i ∈ B}.indicator
+          (fun B ↦ if j ∈ B.erase i then e B else 0) B := by
+        refine tsum_congr fun B ↦ ?_
+        by_cases hi : i ∈ B <;> by_cases hjB : j ∈ B <;> simp [hi, hjB, hij]
+      _ = _ := (tsum_subtype {B : Finset I | i ∈ B}
+        (fun B ↦ if j ∈ B.erase i then e B else 0)).symm
+  calc ∑' j, c j
+      ≤ ∑' j, ∑' B : {B : Finset I // i ∈ B}, if j ∈ (B : Finset I).erase i then e B else 0 :=
+        tsum_le_tsum hj
+    _ = _ := by
+        rw [tsum_comm]
+        refine tsum_congr fun B ↦ ?_
+        rw [tsum_eq_sum (s := (B : Finset I).erase i) fun j hj ↦ ite_eq_right hj,
+          Finset.sum_ite_of_true fun j hj ↦ hj, Finset.sum_const, nsmul_eq_mul,
+          Finset.card_erase_of_mem B.property]
 
 end ENNReal
 

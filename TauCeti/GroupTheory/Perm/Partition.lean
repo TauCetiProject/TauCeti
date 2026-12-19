@@ -81,6 +81,8 @@ the API that a comparison with a multiset of factor degrees needs, on that multi
   minimal period `k`, the cycle type consists of `#σ.support / k` parts equal to `k`.
 * `Equiv.Perm.count_one_fullCycleType_eq_card_filter`: the parts equal to one in the full cycle
   type count the fixed points.
+* `Equiv.Perm.card_filter_inv_apply_eq_self`: a permutation and its inverse have the same number
+  of fixed points.
 
 ## Implementation notes
 
@@ -687,6 +689,10 @@ theorem count_one_fullCycleType_eq_card_filter :
     _ = #{x | σ x = x} := by
       rw [Fintype.card_subtype]
       simp only [Function.mem_fixedPoints_iff]
+
+/-- A permutation and its inverse have the same number of fixed points. -/
+theorem card_filter_inv_apply_eq_self : #{x | σ⁻¹ x = x} = #{x | σ x = x} := by
+  simp only [inv_eq_iff_eq.trans eq_comm]
 
 /-- The cycle factor of a moved point, or the point itself as a member of
 `Function.fixedPoints σ` when it is fixed: the point-level map underlying

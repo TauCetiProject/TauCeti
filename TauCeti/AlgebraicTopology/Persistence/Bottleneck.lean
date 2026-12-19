@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicTopology.Persistence.Diagram
 public import TauCeti.Data.EReal.Dist
 public import Mathlib.Basic.PEquiv
 public import Mathlib.Basic.ENNReal.Inv
+import Mathlib.Data.FunLike.Fintype
 
 /-!
 # Matchings of persistence diagrams and the bottleneck distance
@@ -46,7 +47,12 @@ here.
 
 * `TauCeti.pointDist_triangle`: the triangle inequality for the `ℓ^∞` distance.
 * `TauCeti.diagDist_le_pointDist_add`: the distance to the diagonal is `1`-Lipschitz.
+* `TauCeti.Matching.exists_eq_some_of_cost_lt_diagDist_left`,
+  `TauCeti.Matching.exists_eq_some_of_cost_lt_diagDist_right`: a matching matches every point
+  whose distance to the diagonal exceeds its cost.
 * `TauCeti.Matching.cost_trans_le`: composing matchings adds at most their costs.
+* `TauCeti.exists_cost_eq_bottleneckDist`: the bottleneck distance between diagrams with finitely
+  many points is the cost of some matching.
 * `TauCeti.bottleneckDist_triangle`, `TauCeti.bottleneckDist_comm`,
   `TauCeti.bottleneckDist_self`: the bottleneck distance is an extended pseudometric on diagrams.
 * `TauCeti.bottleneckDist_zero_right`: the bottleneck distance to the empty diagram is the
@@ -108,6 +114,13 @@ theorem diagDist_eq_ofReal {x : OffDiag} {b d : ℝ} (hb : x.val.1 = b) (hd : x.
   have hbd : b < d := by simpa [hb, hd] using x.property
   rw [diagDist_def, hb, hd]
   simp [abs_of_neg (sub_neg.2 hbd), ENNReal.ofReal_div_of_pos]
+
+/-- The `ℓ^∞` distance between two points of the extended plane with real coordinates `a` and
+`b` is `max |a.1 - b.1| |a.2 - b.2|`. -/
+theorem pointDist_eq_ofReal {x y : OffDiag} {a b : ℝ × ℝ}
+    (hx : x.val = ((a.1 : EReal), (a.2 : EReal))) (hy : y.val = ((b.1 : EReal), (b.2 : EReal))) :
+    pointDist x y = ENNReal.ofReal (max |a.1 - b.1| |a.2 - b.2|) := by
+  rw [pointDist_def, hx, hy, EReal.edist_coe_coe, EReal.edist_coe_coe, ENNReal.ofReal_max]
 
 /-- The distance to the diagonal is infinite exactly for the points with an infinite
 coordinate, the bars born at `-∞` or never dying. -/
@@ -182,6 +195,12 @@ theorem diagDist_le_cost_right {M : Matching D E} {y : E.Pt} (h : M.symm y = non
     diagDist y.point ≤ M.cost :=
   (cost_le_iff.1 le_rfl).2.2 y h
 
+/-- A matching matches every point of the first diagram whose distance to the diagonal exceeds the
+cost of the matching. -/
+theorem exists_eq_some_of_cost_lt_diagDist_left {M : Matching D E} {x : D.Pt}
+    (h : M.cost < diagDist x.point) : ∃ y, M x = some y :=
+  Option.ne_none_iff_exists'.1 fun hx ↦ (diagDist_le_cost_left hx).not_gt h
+
 /-- The inverse of a matching has the same cost. -/
 @[simp]
 theorem cost_symm (M : Matching D E) : cost M.symm = M.cost := by
@@ -190,6 +209,13 @@ theorem cost_symm (M : Matching D E) : cost M.symm = M.cost := by
       pointDist_le_cost ((PEquiv.eq_some_iff M).1 h), fun _ h ↦ diagDist_le_cost_right h,
       fun _ h ↦ diagDist_le_cost_left h⟩
   exact le_antisymm (h M) (by simpa using h M.symm)
+
+/-- A matching matches every point of the second diagram whose distance to the diagonal exceeds
+the cost of the matching. -/
+theorem exists_eq_some_of_cost_lt_diagDist_right {M : Matching D E} {y : E.Pt}
+    (h : M.cost < diagDist y.point) : ∃ x, M x = some y := by
+  obtain ⟨x, hx⟩ := exists_eq_some_of_cost_lt_diagDist_left (M := M.symm) (by rwa [cost_symm])
+  exact ⟨x, (PEquiv.eq_some_iff M).1 hx⟩
 
 /-- The identity matching of a diagram with itself has cost `0`. -/
 @[simp]
@@ -249,6 +275,15 @@ theorem le_bottleneckDist_iff {r : ℝ≥0∞} :
 theorem bottleneckDist_lt_iff {r : ℝ≥0∞} :
     bottleneckDist D E < r ↔ ∃ M : Matching D E, M.cost < r :=
   iInf_lt_iff
+
+/-- The bottleneck distance between two diagrams with finitely many points is attained: it is the
+cost of some matching. For infinite diagrams it need not be. -/
+theorem exists_cost_eq_bottleneckDist (D E : Diagram) [Finite D.Pt] [Finite E.Pt] :
+    ∃ M : Matching D E, M.cost = bottleneckDist D E := by
+  have : Finite (Matching D E) := FunLike.finite _
+  have : Nonempty (Matching D E) := ⟨⊥⟩
+  obtain ⟨M, hM⟩ := Finite.exists_min fun M : Matching D E ↦ M.cost
+  exact ⟨M, le_antisymm (le_bottleneckDist_iff.2 hM) (bottleneckDist_le_cost M)⟩
 
 /-- Every diagram is at bottleneck distance `0` from itself. -/
 @[simp]
