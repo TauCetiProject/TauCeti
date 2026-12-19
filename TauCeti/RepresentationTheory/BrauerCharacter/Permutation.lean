@@ -37,7 +37,7 @@ therefore that of `k[Ω]` less `1`, in every characteristic
 The scalar extension `K ⊗ k[Ω]` is `K[Ω]` (`TauCeti.baseChangeOfMulActionEquiv`), so its Brauer
 character is that of `K[Ω]` by `Representation.Equiv.brauerCharacter_eq`. The characteristic
 polynomial of the augmentation subrepresentation commutes with change of coefficients
-(`Representation.charpoly_augmentationSubrepresentation_map`), even for empty `Ω` and monoid
+(`TauCeti.charpoly_augmentationSubrepresentation_map`), even for empty `Ω` and monoid
 actions. Thus for every field extension `K` of `k`, the scalar extension `K ⊗ ker(sum)` has the
 same Brauer character over `K` as the augmentation subrepresentation of `K[Ω]`
 (`Representation.brauerCharacter_baseChange_augmentationSubrepresentation`). Only `K` needs a
@@ -152,6 +152,6 @@ theorem brauerCharacter_baseChange_augmentationSubrepresentation
     ((augmentationSubrepresentation k G Ω).toRepresentation.baseChange K).brauerCharacter p τ' g =
       (augmentationSubrepresentation K G Ω).toRepresentation.brauerCharacter p τ' g :=
   brauerCharacter_baseChange_eq_of_charpoly p _ K _ τ'
-    (charpoly_augmentationSubrepresentation_map (algebraMap k K) g).symm
+    (TauCeti.charpoly_augmentationSubrepresentation_map (algebraMap k K) g).symm
 
 end Representation
