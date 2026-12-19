@@ -63,11 +63,6 @@ universe u
 
 variable {V : Type u} [AddCommGroup V] [Module ℚ V]
 
-/-- An isotropic vector belongs to the orthogonal complement of its span. -/
-theorem self_mem_orthogonal_span_singleton (L : IntegralLattice V) {δ : L}
-    (h0 : L.integralForm δ δ = 0) : δ ∈ L.integralForm.orthogonal (ℤ ∙ δ) := by
-  simpa [LinearMap.BilinForm.orthogonal] using h0
-
 /-- The radical quotient of `L.restrict (L.integralForm.orthogonal (ℤ ∙ δ))`. When `L` is
 nondegenerate and `δ` is primitive and isotropic, this identifies with
 `δ^⊥ / ℤδ`. -/
@@ -85,15 +80,12 @@ noncomputable abbrev isotropicQuotientMap (L : IntegralLattice V) (δ : L) :
 theorem isotropicQuotientMap_eq_zero_iff_forall_integralForm (L : IntegralLattice V) (δ : L)
     (x : L.integralForm.orthogonal (ℤ ∙ δ)) :
     L.isotropicQuotientMap δ x = 0 ↔
-      ∀ y : L.integralForm.orthogonal (ℤ ∙ δ), L.integralForm x y = 0 := by
-  rw [isotropicQuotientMap, restrictRadicalQuotientMap_eq_zero_iff,
-    ← coe_restrictCarrierEquiv_apply, mem_radical_iff_forall_integralForm]
-  refine ((L.restrictCarrierEquiv _).toEquiv.forall_congr fun y ↦ ?_).symm
-  simp only [LinearEquiv.coe_toEquiv, integralForm_restrictCarrierEquiv]
+      ∀ y : L.integralForm.orthogonal (ℤ ∙ δ), L.integralForm x y = 0 :=
+  L.restrictRadicalQuotientMap_eq_zero_iff_forall _ x
 
 @[simp] theorem isotropicQuotientMap_self (L : IntegralLattice V) {δ : L}
     (h0 : L.integralForm δ δ = 0) :
-    L.isotropicQuotientMap δ ⟨δ, L.self_mem_orthogonal_span_singleton h0⟩ = 0 :=
+    L.isotropicQuotientMap δ ⟨δ, L.integralForm.self_mem_orthogonal_span_singleton h0⟩ = 0 :=
   (L.isotropicQuotientMap_eq_zero_iff_forall_integralForm δ _).mpr fun y ↦
     (LinearMap.BilinForm.mem_orthogonal_iff.mp y.property) δ (mem_span_singleton_self δ)
 
@@ -166,7 +158,7 @@ theorem map_restrictMap_radical_orthogonal_span_singleton (L : IntegralLattice V
       rwa [← horth, LinearMap.BilinForm.mem_orthogonal_iff]
     have hle : (ℚ ∙ (δ : V)) ≤ LinearMap.range f := by
       rw [Submodule.span_singleton_le_iff_mem]
-      exact ⟨1 ⊗ₜ[ℤ] ⟨δ, L.self_mem_orthogonal_span_singleton h0⟩, by simp [f]⟩
+      exact ⟨1 ⊗ₜ[ℤ] ⟨δ, L.integralForm.self_mem_orthogonal_span_singleton h0⟩, by simp [f]⟩
     obtain ⟨x, rfl⟩ := hle hvD
     exact ⟨x, ((L.restrict S).mem_radical_iff x).mpr fun y ↦ by
       rw [← L.form_restrictMap, L.isSymm.eq]
@@ -209,24 +201,18 @@ private theorem sub_smul_mem_orthogonal_pair (L : IntegralLattice V) {δ e : L}
 private theorem isotropicQuotientMap_sub_smul (L : IntegralLattice V) {δ e : L}
     (h0 : L.integralForm δ δ = 0) (x : L.integralForm.orthogonal (ℤ ∙ δ)) :
     L.isotropicQuotientMap δ
-        (x - L.integralForm e x • ⟨δ, L.self_mem_orthogonal_span_singleton h0⟩) =
+        (x - L.integralForm e x • ⟨δ, L.integralForm.self_mem_orthogonal_span_singleton h0⟩) =
       L.isotropicQuotientMap δ x := by
   rw [map_sub, map_zsmul, L.isotropicQuotientMap_self h0, smul_zero, sub_zero]
-
-/-- A vector orthogonal to the span of a pair is orthogonal to the first generator. -/
-theorem orthogonal_span_pair_le_orthogonal_span_singleton (L : IntegralLattice V) (δ e : L) :
-    L.integralForm.orthogonal (span ℤ (Set.range ![δ, e])) ≤ L.integralForm.orthogonal (ℤ ∙ δ) :=
-  L.integralForm.orthogonal_le ((Submodule.span_singleton_le_iff_mem δ _).mpr
-    (subset_span ⟨0, rfl⟩))
 
 private theorem injective_isotropicQuotientMap_perp (L : IntegralLattice V) [L.IsNondegenerate]
     {δ e : L} (he : L.integralForm δ e = 1) :
     Function.Injective
       ((L.isotropicQuotientMap δ).comp
-        (Submodule.inclusion (L.orthogonal_span_pair_le_orthogonal_span_singleton δ e))) := by
+        (Submodule.inclusion (L.integralForm.orthogonal_span_pair_le_orthogonal_span_singleton δ e))) := by
   refine (LinearMap.ker_eq_bot).mp (eq_bot_iff.mpr fun ⟨x, hxP⟩ hfx ↦ ?_)
   have hxδ : x ∈ L.integralForm.orthogonal (ℤ ∙ δ) :=
-    L.orthogonal_span_pair_le_orthogonal_span_singleton δ e hxP
+    L.integralForm.orthogonal_span_pair_le_orthogonal_span_singleton δ e hxP
   have hrad := (L.isotropicQuotientMap_eq_zero_iff_forall_integralForm δ
     ⟨x, hxδ⟩).mp hfx
   have hx_pair : L.integralForm x e = 0 := (L.isSymm_integralForm.eq _ _).trans
@@ -244,7 +230,7 @@ noncomputable def perpIsotropicQuotientEquiv (L : IntegralLattice V) [L.IsNondeg
     L.integralForm.orthogonal (span ℤ (Set.range ![δ, e])) ≃ₗ[ℤ] L.isotropicQuotient δ :=
   LinearEquiv.ofBijective
     ((L.isotropicQuotientMap δ).comp
-      (Submodule.inclusion (L.orthogonal_span_pair_le_orthogonal_span_singleton δ e)))
+      (Submodule.inclusion (L.integralForm.orthogonal_span_pair_le_orthogonal_span_singleton δ e)))
     ⟨L.injective_isotropicQuotientMap_perp he, fun q ↦ by
       obtain ⟨⟨x, hx⟩, rfl⟩ := L.restrictRadicalQuotientMap_surjective _ q
       refine ⟨⟨_, L.sub_smul_mem_orthogonal_pair h0 he hx⟩, ?_⟩
@@ -257,7 +243,7 @@ noncomputable def perpIsotropicQuotientEquiv (L : IntegralLattice V) [L.IsNondeg
     (x : L.integralForm.orthogonal (span ℤ (Set.range ![δ, e]))) :
     L.perpIsotropicQuotientEquiv h0 he x =
       L.isotropicQuotientMap δ
-        ⟨x, L.orthogonal_span_pair_le_orthogonal_span_singleton δ e x.property⟩ := by
+        ⟨x, L.integralForm.orthogonal_span_pair_le_orthogonal_span_singleton δ e x.property⟩ := by
   unfold perpIsotropicQuotientEquiv
   refine (LinearEquiv.ofBijective_apply _ x).trans ?_
   rw [LinearMap.comp_apply, Submodule.inclusion_apply]

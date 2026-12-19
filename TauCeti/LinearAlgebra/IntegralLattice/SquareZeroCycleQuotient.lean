@@ -112,11 +112,11 @@ private theorem quotientMap_eq_zero_of_self_pairing {x : C.nullOrthogonal}
   have hy : C.toCycleQuotient y = 0 := by
     by_contra hn
     have hlt := C.cycleQuotientLattice.isNegDef_iff.mp C.isNegDef_cycleQuotientLattice
-      _ (show (C.toCycleQuotient y : _) ≠ (0 : (ℚ ⊗[ℤ] C.spanSubmodule) ⧸
-        (L.restrict C.spanSubmodule).radical) from fun he ↦ hn (Subtype.ext he))
-    rw [← C.cycleQuotientLattice.integralForm_cast,
-      show C.cycleQuotientLattice.integralForm (C.toCycleQuotient y) (C.toCycleQuotient y) = 0 from
-        (L.integralForm_restrictRadicalQuotientMap _ y y).trans h, Int.cast_zero] at hlt
+      _ (Submodule.coe_eq_zero.not.mpr hn)
+    have hpair : C.cycleQuotientLattice.integralForm (C.toCycleQuotient y)
+        (C.toCycleQuotient y) = 0 :=
+      (L.integralForm_restrictRadicalQuotientMap _ y y).trans h
+    rw [← C.cycleQuotientLattice.integralForm_cast, hpair, Int.cast_zero] at hlt
     exact (lt_irrefl _ hlt)
   have hmem : y ∈ LinearMap.ker C.toCycleQuotient := hy
   rw [C.ker_toCycleQuotient, Submodule.mem_comap, Submodule.mem_span_singleton] at hmem

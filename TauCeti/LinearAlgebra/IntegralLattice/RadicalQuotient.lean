@@ -333,6 +333,15 @@ theorem restrictRadicalQuotientMap_eq_zero_iff (L : IntegralLattice V) (S : Subm
     L.restrictRadicalQuotientMap S x = 0 ↔ (1 : ℚ) ⊗ₜ[ℤ] x ∈ (L.restrict S).radical := by
   simp [restrictRadicalQuotientMap]
 
+/-- The restricted quotient kills precisely the vectors orthogonal to the submodule. -/
+theorem restrictRadicalQuotientMap_eq_zero_iff_forall (L : IntegralLattice V)
+    (S : Submodule ℤ L) (x : S) :
+    L.restrictRadicalQuotientMap S x = 0 ↔ ∀ y : S, L.integralForm x y = 0 := by
+  rw [restrictRadicalQuotientMap_eq_zero_iff,
+    ← coe_restrictCarrierEquiv_apply, mem_radical_iff_forall_integralForm]
+  refine ((L.restrictCarrierEquiv _).toEquiv.forall_congr fun y ↦ ?_).symm
+  simp only [LinearEquiv.coe_toEquiv, integralForm_restrictCarrierEquiv]
+
 /-- The canonical map from a submodule to its restricted radical quotient is surjective. -/
 theorem restrictRadicalQuotientMap_surjective (L : IntegralLattice V) (S : Submodule ℤ L) :
     Function.Surjective (L.restrictRadicalQuotientMap S) :=
