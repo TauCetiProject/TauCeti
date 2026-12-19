@@ -21,9 +21,12 @@ orientation of
 
 `det H¹(M) ⊗ (det (H⁰(M) × H⁺))^*`,
 
-in the target order `H¹`, then `H⁰ ⊕ H⁺`, where `H⁺` is the space of harmonic self-dual two-forms.
-This is Taubes's canonical homology orientation `h_can`
-(`TauCeti.SeibergWitten.canonicalHomologyOrientation`).
+in the target order `H¹`, then `H⁰ ⊕ H⁺`, where `H⁺` is the space of harmonic self-dual two-forms
+(`TauCeti.SeibergWitten.canonicalHomologyOrientation`, written `h_can` below). The orientation is
+built from a Sobolev index `s` and from the chart, trivialization, basis and cutoff data of the
+Sobolev spaces on which the canonical orientation lives. Its independence of these choices, on
+which its identification with Taubes's canonical homology orientation `h_can` rests, is not proved
+here.
 
 The reading is the composite of three identifications of determinant lines.
 
@@ -51,7 +54,8 @@ the normalization of the deformation operator does not affect `h_can`.
   smooth forms is that of `δ₀` on smooth sections.
 * `TauCeti.SeibergWitten.asdDeformationFormCanonicalOrientation`: the canonical orientation of the
   determinant line of `δ₀` on smooth forms.
-* `TauCeti.SeibergWitten.canonicalHomologyOrientation`: Taubes's canonical homology orientation.
+* `TauCeti.SeibergWitten.canonicalHomologyOrientation`: the canonical homology orientation, for
+  given Sobolev index and chart data.
 
 ## Main results
 
@@ -108,23 +112,52 @@ local notation "Γ⁰⁺" => Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n);
     (fun x ↦ selfDualSubspace o x)⟯
 
 omit [T2Space M] [CompactSpace M] in
+/-- **`δ₀` on smooth sections is `δ₀` on smooth forms**: the identifications of smooth forms with
+smooth sections of `Λ¹ T*M` and of `Λ⁰ T*M ⊕ Λ⁺` conjugate `δ₀` on forms to `δ_t` at `t = 0` on
+the section spaces of the model `ℝⁿ` (`TauCeti.SeibergWitten.deformationHomotopyCoordSection`). -/
+theorem deformationHomotopyCoordSection_zero_comp_toContMDiffSectionEquiv :
+    deformationHomotopyCoordSection o J hJo 0 ∘ₗ
+        (SmoothBundleForm.toContMDiffSectionEquiv 𝓘(ℝ, CoordinateSpace n) ℝ (Trivial M ℝ) 1 :
+          SmoothForm 𝓘(ℝ, CoordinateSpace n) M ℝ 1 ≃ₗ[ℝ] Γ¹).toLinearMap =
+      (deformationTargetSectionEquiv o :
+          (SmoothForm 𝓘(ℝ, CoordinateSpace n) M ℝ 0 × SmoothForm.selfDualForms o) ≃ₗ[ℝ]
+            Γ⁰⁺).toLinearMap ∘ₗ
+        asdDeformationOperator o :=
+  LinearMap.ext fun a ↦ by
+    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+      deformationHomotopyCoordSection_apply, deformationHomotopySection_zero,
+      asdDeformationSection_apply, SmoothBundleForm.toContMDiffSectionEquiv_apply,
+      SmoothBundleForm.ofContMDiffSection_toContMDiffSection]
+
+omit [T2Space M] [CompactSpace M] in
 /-- **The determinant line of `δ₀` on smooth forms is that of `δ₀` on smooth sections**: the
 identifications of smooth forms with smooth sections of `Λ¹ T*M` and of `Λ⁰ T*M ⊕ Λ⁺` conjugate
 `δ₀` on forms to `δ_t` at `t = 0` on the section spaces of the model `ℝⁿ`
-(`TauCeti.SeibergWitten.deformationHomotopyCoordSection`), so they identify the determinant lines
-(`LinearMap.detLineCongr`). -/
-@[expose] def asdDeformationCoordSectionDetLineEquiv :
+(`TauCeti.SeibergWitten.deformationHomotopyCoordSection_zero_comp_toContMDiffSectionEquiv`), so
+they identify the determinant lines (`LinearMap.detLineCongr`). -/
+def asdDeformationCoordSectionDetLineEquiv :
     (asdDeformationOperator o).detLine ≃ₗ[ℝ] (deformationHomotopyCoordSection o J hJo 0).detLine :=
   (asdDeformationOperator o).detLineCongr
     (SmoothBundleForm.toContMDiffSectionEquiv 𝓘(ℝ, CoordinateSpace n) ℝ (Trivial M ℝ) 1 :
       SmoothForm 𝓘(ℝ, CoordinateSpace n) M ℝ 1 ≃ₗ[ℝ] Γ¹)
     (deformationTargetSectionEquiv o :
       (SmoothForm 𝓘(ℝ, CoordinateSpace n) M ℝ 0 × SmoothForm.selfDualForms o) ≃ₗ[ℝ] Γ⁰⁺)
-    (LinearMap.ext fun a ↦ by
-      simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
-        deformationHomotopyCoordSection_apply, deformationHomotopySection_zero,
-        asdDeformationSection_apply, SmoothBundleForm.toContMDiffSectionEquiv_apply,
-        SmoothBundleForm.ofContMDiffSection_toContMDiffSection])
+    (deformationHomotopyCoordSection_zero_comp_toContMDiffSectionEquiv o J hJo)
+
+omit [T2Space M] [CompactSpace M] in
+/-- `TauCeti.SeibergWitten.asdDeformationCoordSectionDetLineEquiv` is the transport of determinant
+lines along the identifications of smooth forms with smooth sections. -/
+theorem asdDeformationCoordSectionDetLineEquiv_def :
+    @Eq ((asdDeformationOperator o).detLine ≃ₗ[ℝ]
+        (deformationHomotopyCoordSection o J hJo 0).detLine)
+      (asdDeformationCoordSectionDetLineEquiv o J hJo)
+      ((asdDeformationOperator o).detLineCongr
+        (SmoothBundleForm.toContMDiffSectionEquiv 𝓘(ℝ, CoordinateSpace n) ℝ (Trivial M ℝ) 1 :
+          SmoothForm 𝓘(ℝ, CoordinateSpace n) M ℝ 1 ≃ₗ[ℝ] Γ¹)
+        (deformationTargetSectionEquiv o :
+          (SmoothForm 𝓘(ℝ, CoordinateSpace n) M ℝ 0 × SmoothForm.selfDualForms o) ≃ₗ[ℝ] Γ⁰⁺)
+        (deformationHomotopyCoordSection_zero_comp_toContMDiffSectionEquiv o J hJo)) :=
+  (rfl)
 
 variable {ι κ ι' κ' : Type*} [Fintype ι] [Fintype κ] [Fintype ι'] [Fintype κ']
   {e : ι → OpenPartialHomeomorph M (CoordinateSpace n)}
@@ -153,12 +186,15 @@ variable {ι κ ι' κ' : Type*} [Fintype ι] [Fintype κ] [Fintype ι'] [Fintyp
   (hφ : ∀ x, ∑ j, (e' j).cutoffPullback (he' j) (φ j) 1 x = 1)
   (hχφ : ∀ j, ∀ y ∈ tsupport (φ j), χ j ((e' j).symm y) = 1)
 
-/-- **Taubes's canonical orientation of `δ₀` on smooth forms**: the canonical orientation of the
+/-- **The canonical orientation of `δ₀` on smooth forms**: the canonical orientation of the
 determinant line of the real Sobolev realization `H^s → H^(s - 1)` of `δ₀`
 (`TauCeti.SeibergWitten.asdDeformationCanonicalOrientation`), carried by elliptic regularity to
 the determinant line of `δ₀` on smooth sections
 (`TauCeti.SeibergWitten.asdDeformationRealSobolevDetLineEquiv`) and then to that of `δ₀` on smooth
-forms (`TauCeti.SeibergWitten.asdDeformationCoordSectionDetLineEquiv`). -/
+forms (`TauCeti.SeibergWitten.asdDeformationCoordSectionDetLineEquiv`). It is built from the
+Sobolev index `s` and the chart, trivialization, basis and cutoff data of the Sobolev spaces; its
+independence of these choices, which makes it Taubes's canonical orientation of `δ₀`, is not
+proved here. -/
 @[expose] def asdDeformationFormCanonicalOrientation (s : ℝ) :
     Module.Ray ℝ (asdDeformationOperator o).detLine := by
   -- The canonical orientation lives on the determinant line of the realization of `δ₀` with the
@@ -167,7 +203,8 @@ forms (`TauCeti.SeibergWitten.asdDeformationCoordSectionDetLineEquiv`). -/
   -- identity maps of the two Sobolev spaces carry one line to the other (`LinearMap.detLineCongr`).
   -- Elaborating these identity maps against the canonical orientation compares the two structures
   -- argument by argument; comparing the two determinant lines directly unfolds the abbreviation
-  -- `LinearMap.detLine` and exceeds the heartbeat limit.
+  -- `LinearMap.detLine` and exceeds the heartbeat limit. For the same reason a separately stated
+  -- unfolding lemma does not re-elaborate to this body within the limit, so the body is exposed.
   refine Module.Ray.map
     (?_ ≪≫ₗ (asdDeformationRealSobolevDetLineEquiv o J hJo he ψ τ ρ hρ b hb he' φ τ' χ hχ b' hb'
       hψ hρψ hφ hχφ s).symm ≪≫ₗ (asdDeformationCoordSectionDetLineEquiv o J hJo).symm)
@@ -175,11 +212,13 @@ forms (`TauCeti.SeibergWitten.asdDeformationCoordSectionDetLineEquiv`). -/
       hχφ s)
   exact LinearMap.detLineCongr _ (LinearEquiv.refl ℝ _) (LinearEquiv.refl ℝ _) rfl
 
-/-- **Taubes's canonical homology orientation `h_can`**: the canonical orientation of the
+/-- **The canonical homology orientation `h_can`**: the canonical orientation of the
 determinant line of `δ₀` (`TauCeti.SeibergWitten.asdDeformationFormCanonicalOrientation`), the
 complex orientation of the complex-linear part `δ_ω` transported along the straight path to `δ₀`,
 read as an orientation of `det H¹(M) ⊗ (det (H⁰(M) × H⁺))^*` through the Hodge decomposition
-(`TauCeti.SeibergWitten.asdDeformationDeRhamDetLineEquiv`). -/
+(`TauCeti.SeibergWitten.asdDeformationDeRhamDetLineEquiv`). It is built from the Sobolev index
+`s` and the chart, trivialization, basis and cutoff data of the Sobolev spaces; its independence
+of these choices, on which the identification with Taubes's `h_can` rests, is not proved here. -/
 def canonicalHomologyOrientation (s : ℝ) :
     Module.Ray ℝ (TauCeti.detLine ℝ (deRhamCohomology 𝓘(ℝ, CoordinateSpace n) M 1) ⊗[ℝ]
       Dual ℝ (TauCeti.detLine ℝ (deRhamCohomology 𝓘(ℝ, CoordinateSpace n) M 0 × H⁺))) :=

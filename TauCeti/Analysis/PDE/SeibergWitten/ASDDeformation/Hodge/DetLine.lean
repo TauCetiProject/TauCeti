@@ -90,7 +90,8 @@ given by the Hodge decomposition. -/
 local notation "H⁰⁺" => Submodule.prod (harmonicForms (k := 0) (l := 2 + 2) o rfl) H⁺
 
 -- Instance search for the additive groups of these subspaces of forms can time out, so they are
--- declared directly, as for the harmonic forms (`TauCeti.instAddCommGroupHarmonicForms`).
+-- declared directly, as for the harmonic forms (`TauCeti.instAddCommGroupHarmonicForms`) and the
+-- harmonic self-dual forms (`TauCeti.instAddCommGroupComapSubtypeSelfDualFormsHarmonicForms`).
 omit [T2Space M] [CompactSpace M] in
 /-- The additive group of the kernel of `δ₀`, as a submodule. -/
 instance instAddCommGroupKerAsdDeformationOperator :
@@ -98,8 +99,9 @@ instance instAddCommGroupKerAsdDeformationOperator :
   Submodule.addCommGroup _
 
 omit [T2Space M] [CompactSpace M] in
-/-- The additive group of the harmonic self-dual two-forms, as a submodule. -/
-instance instAddCommGroupComapSubtypeSelfDualFormsHarmonicForms : AddCommGroup H⁺ :=
+/-- The additive group of the kernel of `T`, as a submodule. -/
+instance instAddCommGroupKerAbelianDeformationOperator :
+    AddCommGroup (ker (abelianDeformationOperator o)) :=
   Submodule.addCommGroup _
 
 omit [T2Space M] [CompactSpace M] in
@@ -214,6 +216,24 @@ theorem abelianDeformationDeRhamDetLineEquiv_def :
           (LinearEquiv.detLineCongr (harmonicDeformationTargetEquiv o)).symm.dualMap) :=
   (rfl)
 
+/-- **`T` on a pure tensor of the harmonic model.** The element of the determinant line of `T`
+given by `x ∈ det (ker T)` and `ψ ∈ (det H⁰⁺)^*` through the harmonic complement `H⁰⁺` goes to
+the transport of `x` to `det H¹(M)`, through `ker T = ker δ₀`, tensored with the transport of `ψ`
+to `(det (H⁰(M) × H⁺))^*`. -/
+theorem abelianDeformationDeRhamDetLineEquiv_detLineEquivOfIsCompl_symm_tmul
+    (x : TauCeti.detLine ℝ (ker (abelianDeformationOperator o)))
+    (ψ : Dual ℝ (TauCeti.detLine ℝ H⁰⁺)) :
+    abelianDeformationDeRhamDetLineEquiv o
+        ((detLineEquivOfIsCompl ((isCompl_range_abelianDeformationOperator_iff o).2
+          (isCompl_range_asdDeformationOperator_prod_harmonicForms o))).symm (x ⊗ₜ ψ)) =
+      LinearEquiv.detLineCongr ((LinearEquiv.ofEq _ _
+          (ker_abelianDeformationOperator_eq_ker_asdDeformationOperator o)).trans
+            (asdDeformationKerEquiv o)) x ⊗ₜ
+        (ψ ∘ₗ (LinearEquiv.detLineCongr (harmonicDeformationTargetEquiv o)).symm.toLinearMap) := by
+  rw [abelianDeformationDeRhamDetLineEquiv_def, LinearEquiv.trans_apply,
+    LinearEquiv.apply_symm_apply, TensorProduct.congr_tmul]
+  rfl
+
 /-- **The rescaling from `δ₀` to `T` in de Rham cohomology.** Read on
 `det H¹(M) ⊗ (det (H⁰(M) × H⁺))^*`, the transport of determinant lines along the positive target
 rescaling `(g, η) ↦ (2 g, (√2 / 2) η)` that carries `δ₀` to `T` is multiplication by
@@ -239,8 +259,9 @@ theorem abelianDeformationDeRhamDetLineEquiv_asdDeformationDetLineEquiv
   induction w using TensorProduct.inductionOn with
   | tmul x φ =>
     rw [LinearEquiv.rTensor_tmul, TensorProduct.congr_tmul, TensorProduct.congr_tmul,
-      ← LinearEquiv.trans_apply, ← LinearEquiv.detLineCongr_trans]
-    rfl
+      ← LinearEquiv.trans_apply, ← LinearEquiv.detLineCongr_trans,
+      ← LinearEquiv.ofEq_symm (ker_abelianDeformationOperator_eq_ker_asdDeformationOperator o),
+      LinearEquiv.symm_trans_cancel_left]
   | add x y hx hy => rw [LinearEquiv.map_add, LinearEquiv.map_add, hx, hy, LinearEquiv.map_add]
 
 /-- **The rescaling from `δ₀` to `T` preserves orientations read in de Rham cohomology.** An
