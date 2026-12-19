@@ -118,7 +118,8 @@ local instance : HasFiniteBiproducts (C ⥤ C) :=
   HasFiniteBiproducts.of_hasFiniteProducts
 
 /-- The scalar-linear extension of two-sided tensoring to the Deligne product. -/
-noncomputable def twoSidedTensorFunctor : DeligneProduct k C Cᴹᵒᵖ ⥤ C ⥤ C :=
+-- Expose the carrier so downstream tensor comparisons can use the Deligne lift formulas.
+@[expose] noncomputable def twoSidedTensorFunctor : DeligneProduct k C Cᴹᵒᵖ ⥤ C ⥤ C :=
   lift k (twoSidedTensorBifunctor C)
 
 instance : (twoSidedTensorFunctor k C).Additive := by
