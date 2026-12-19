@@ -7,15 +7,10 @@ module
 
 public import TauCeti.AlgebraicGeometry.Curves.Basic
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveOver.Basic
-import Mathlib.Topology.JacobsonSpace
 import TauCeti.AlgebraicGeometry.CartierDivisor.Effective.CanonicalSection
 import TauCeti.AlgebraicGeometry.CartierDivisor.Picard
 import TauCeti.AlgebraicGeometry.Curves.AffineOrProper
 import TauCeti.AlgebraicGeometry.LineBundle.ProjectiveMap.Embedding
-import TauCeti.AlgebraicGeometry.Normalization.Finite
-import TauCeti.AlgebraicGeometry.Scheme.IntegrallyClosed
-import TauCeti.RingTheory.DiscreteValuationRing.IntegrallyClosed
-import TauCeti.RingTheory.Japanese
 
 /-!
 # Proper curves are projective
@@ -70,131 +65,6 @@ open TauCeti TauCeti.AlgebraicGeometry TauCeti.AlgebraicGeometry.Scheme
 universe u
 
 namespace AlgebraicGeometry.Scheme
-
-/-- In an irreducible Jacobson scheme with more than one point, every nonempty open subset contains
-a point other than the generic point: otherwise the generic point would be closed, hence the only
-point. -/
-private lemma exists_mem_ne_genericPoint {X : Scheme.{u}} [IrreducibleSpace X] [JacobsonSpace X]
-    [Nontrivial X] {V : X.Opens} (hV : (V : Set X).Nonempty) : ∃ x ∈ V, x ≠ genericPoint X := by
-  obtain ⟨x, hxV, hx⟩ := nonempty_inter_closedPoints hV V.isOpen.isLocallyClosed
-  refine ⟨x, hxV, fun hxη ↦ not_subsingleton X ⟨fun y z ↦ ?_⟩⟩
-  have hy := (genericPoint_spec X).specializes (Set.mem_univ y)
-  have hz := (genericPoint_spec X).specializes (Set.mem_univ z)
-  rw [← hxη] at hy hz
-  exact (hy.mem_closed hx rfl).trans (hz.mem_closed hx rfl).symm
-
-/-- An integral scheme of dimension one, locally of finite type over a field `k`, has a point other
-than the generic point whose local ring is a discrete valuation ring: the ring of sections of a
-nonempty affine open is N-1, so it becomes integrally closed after inverting a nonzero element. -/
-private lemma exists_ne_genericPoint_isDiscreteValuationRing (k : Type u) [Field k]
-    {X : Scheme.{u}} [X.Over (Spec (.of k))] [IsIntegral X] [LocallyOfFiniteType (X ↘ Spec (.of k))]
-    (hX : topologicalKrullDim X = 1) :
-    ∃ p : X, p ≠ genericPoint X ∧ IsDiscreteValuationRing (X.presheaf.stalk p) := by
-  have : IsLocallyNoetherian X := LocallyOfFiniteType.isLocallyNoetherian (X ↘ Spec (.of k))
-  have : JacobsonSpace X := LocallyOfFiniteType.jacobsonSpace (X ↘ Spec (.of k))
-  have : Nontrivial X := nontrivial_of_topologicalKrullDim_pos (by rw [hX]; decide)
-  obtain ⟨A, hA, hηA, -⟩ := exists_isAffineOpen_mem_and_subset (Opens.mem_top (genericPoint X))
-  have : Nonempty A := ⟨⟨_, hηA⟩⟩
-  have := isJapanese_sections_of_locallyOfFiniteType (X ↘ Spec (.of k)) hA
-  obtain ⟨s, hs, _⟩ := Ring.IsN1.exists_isIntegrallyClosed_localization_away (R := Γ(X, A))
-  have := hA.isLocalization_basicOpen s
-  have : IsIntegrallyClosed Γ(X, X.basicOpen s) := .of_equiv
-    (IsLocalization.algEquiv (Submonoid.powers s) (Localization.Away s) _).toRingEquiv
-  obtain ⟨p, hp, hpη⟩ := exists_mem_ne_genericPoint
-    ((Opens.ne_bot_iff_nonempty _).mp ((basicOpen_eq_bot_iff _).not.mpr hs))
-  have : Nonempty (X.basicOpen s) := ⟨⟨p, hp⟩⟩
-  have := (hA.basicOpen s).isIntegrallyClosed_iff_forall_stalk.mp ‹_› p hp
-  refine ⟨p, hpη, IsDiscreteValuationRing.of_ringKrullDim_eq_one ?_⟩
-  rw [ringKrullDim_stalk_eq_coheight, (coheight_eq_one_iff_ne_genericPoint hX.le).mpr hpη,
-    WithBot.coe_one]
-
-/-- A function `s` on `V` whose rational function is `g` does not vanish at a point `x` of `V`
-exactly when `g⁻¹` is regular at `x`. -/
-private lemma mem_basicOpen_iff_inv_mem_range {X : Scheme.{u}} [IsIntegral X] {V : X.Opens}
-    [Nonempty V] {s : Γ(X, V)} {g : X.functionFieldˣ} (hs : X.germToFunctionField V s = g)
-    {x : X} (hx : x ∈ V) :
-    x ∈ X.basicOpen s ↔ ((g⁻¹ : X.functionFieldˣ) : X.functionField) ∈
-      (algebraMap (X.presheaf.stalk x) X.functionField).range := by
-  have hgx : algebraMap _ X.functionField (X.presheaf.germ V x hx s) = g := by
-    rw [Scheme.algebraMap_germ_eq_germToFunctionField, hs]
-  rw [X.mem_basicOpen s x hx]
-  constructor
-  · rintro ⟨u, hu⟩
-    refine ⟨(u⁻¹ : (X.presheaf.stalk x)ˣ), ?_⟩
-    have h : algebraMap _ X.functionField ((u⁻¹ : (X.presheaf.stalk x)ˣ) : X.presheaf.stalk x) *
-        algebraMap _ X.functionField (u : X.presheaf.stalk x) = 1 := by
-      rw [← map_mul, Units.inv_mul, map_one]
-    rw [hu, hgx, mul_eq_one_iff_eq_inv₀ g.ne_zero] at h
-    rw [h, Units.val_inv_eq_inv_val]
-  · rintro ⟨c, hc⟩
-    refine IsUnit.of_mul_eq_one c (IsFractionRing.injective (X.presheaf.stalk x) X.functionField ?_)
-    rw [map_mul, hgx, hc, map_one, Units.mul_inv]
-
-/-- A Cartier divisor with a regular equation on `U` and trivial on `W`, where `U ⊔ W = ⊤`, is
-effective, and its canonical section vanishes exactly where the equation does. -/
-private lemma exists_isEffective_nonvanishingLocus_eq {X : Scheme.{u}} [IsIntegral X]
-    {U W : X.Opens} [Nonempty U] [Nonempty W] (hUW : U ⊔ W = ⊤) {D : CartierDivisor X}
-    {f : X.functionFieldˣ} {a : Γ(X, U)} (ha : X.germToFunctionField U a = f)
-    (hDU : D |_ U = rationalUnitClass X U (Additive.ofMul f)) (hDW : D |_ W = 0) :
-    ∃ hD : D.IsEffective, D.sheaf.nonvanishingLocus hD.canonicalSection = X.basicOpen a ⊔ W := by
-  have hDW' : rationalUnitClass X W (Additive.ofMul 1) = D |_ W := by
-    rw [hDW, ofMul_one, map_zero]
-  have hD : D.IsEffective := CartierDivisor.isEffective_iff_exists.mpr fun x ↦ by
-    by_cases hx : x ∈ U
-    · refine ⟨f, CartierDivisor.isLocalEquationAt_of_rationalUnitClass_eq hDU.symm hx, ?_⟩
-      rw [← ha, ← Scheme.algebraMap_germ_eq_germToFunctionField X hx]
-      exact RingHom.mem_range_self _ _
-    · have hxW : x ∈ W := (Opens.mem_sup.mp (hUW ▸ Opens.mem_top x)).resolve_left hx
-      exact ⟨1, CartierDivisor.isLocalEquationAt_of_rationalUnitClass_eq hDW' hxW,
-        Subring.one_mem _⟩
-  refine ⟨hD, ?_⟩
-  have hU := hD.inf_nonvanishingLocus_canonicalSection hDU.symm ha
-  have hW := hD.inf_nonvanishingLocus_canonicalSection hDW' (a := 1) (by simp)
-  rw [X.basicOpen_one] at hW
-  calc D.sheaf.nonvanishingLocus hD.canonicalSection
-      = (U ⊔ W) ⊓ D.sheaf.nonvanishingLocus hD.canonicalSection := by rw [hUW, top_inf_eq]
-    _ = X.basicOpen a ⊔ W := by rw [inf_sup_right, hU, hW]
-
-/-- **The divisors of zeros and of poles.** Let `U` and `W` be open subsets covering an integral
-scheme, and `f` a rational function regular on `U` whose inverse is regular on `W`. Then
-`div f = P - N` for effective Cartier divisors `P` and `N`, whose canonical sections vanish exactly
-at the zeros of `f` on `U` and at the zeros of `f⁻¹` on `W` respectively. -/
-private lemma exists_isEffective_eq_add_principalCartierDivisor {X : Scheme.{u}} [IsIntegral X]
-    {U W : X.Opens} [Nonempty U] [Nonempty W] (hUW : U ⊔ W = ⊤) {f : X.functionFieldˣ}
-    {a : Γ(X, U)} (ha : X.germToFunctionField U a = f) {b : Γ(X, W)}
-    (hb : X.germToFunctionField W b = ((f⁻¹ : X.functionFieldˣ) : X.functionField)) :
-    ∃ (P N : CartierDivisor X) (hP : P.IsEffective) (hN : N.IsEffective),
-      P = N + principalCartierDivisor X f ∧
-      P.sheaf.nonvanishingLocus hP.canonicalSection = X.basicOpen a ⊔ W ∧
-      N.sheaf.nonvanishingLocus hN.canonicalSection = X.basicOpen b ⊔ U := by
-  have : Nonempty (U ⊓ W : X.Opens) := ⟨⟨_, genericPoint_mem U, genericPoint_mem W⟩⟩
-  -- On `U ⊓ W` the function `f` is a unit, with inverse `b`.
-  have hfUW : rationalUnitClass X (U ⊓ W) (Additive.ofMul f) = 0 := by
-    let iU : U ⊓ W ⟶ U := homOfLE inf_le_left
-    let iW : U ⊓ W ⟶ W := homOfLE inf_le_right
-    have ha' : X.germToFunctionField (U ⊓ W) (X.presheaf.map iU.op a) = f :=
-      (X.presheaf.germ_res_apply _ _ _ a).trans ha
-    have hb' : X.germToFunctionField (U ⊓ W) (X.presheaf.map iW.op b) =
-        ((f⁻¹ : X.functionFieldˣ) : X.functionField) :=
-      (X.presheaf.germ_res_apply _ _ _ b).trans hb
-    have hab : X.presheaf.map iU.op a * X.presheaf.map iW.op b = 1 :=
-      X.germToFunctionField_injective (U ⊓ W) (by rw [map_mul, ha', hb', map_one, Units.mul_inv])
-    convert rationalUnitClass_germToFunctionField_eq_zero X (U ⊓ W)
-      ⟨_, _, hab, by rw [mul_comm, hab]⟩ using 2
-    exact congrArg Additive.ofMul (Units.ext ha'.symm)
-  obtain ⟨P, hPU, hPW⟩ := CartierDivisor.exists_restrict_eq_and_restrict_eq_zero hUW f hfUW
-  have hNU : (P - principalCartierDivisor X f) |_ U = 0 := by
-    have h := principalCartierDivisor_restrict X f U
-    simp only [TopCat.Presheaf.restrictOpen, TopCat.Presheaf.restrict, map_sub] at hPU h ⊢
-    rw [hPU, h, sub_self]
-  have hNW : (P - principalCartierDivisor X f) |_ W =
-      rationalUnitClass X W (Additive.ofMul f⁻¹) := by
-    have h := principalCartierDivisor_restrict X f W
-    simp only [TopCat.Presheaf.restrictOpen, TopCat.Presheaf.restrict, map_sub] at hPW h ⊢
-    rw [hPW, h, zero_sub, ofMul_inv, map_neg]
-  obtain ⟨hP, hXP⟩ := exists_isEffective_nonvanishingLocus_eq hUW ha hPU hPW
-  obtain ⟨hN, hXN⟩ := exists_isEffective_nonvanishingLocus_eq ((sup_comm W U).trans hUW) hb hNW hNU
-  exact ⟨P, _, hP, hN, (sub_add_cancel _ _).symm, hXP, hXN⟩
 
 variable (k : Type u) [Field k] (X : Scheme.{u}) [X.Over (Spec (.of k))] [X.IsCurveOver k]
 
@@ -303,7 +173,7 @@ instance isProjectiveOver_of_isCurveOver : X.IsProjectiveOver k := by
     · exact Or.inr (hx ▸ hpW)
     · exact Or.inl hx
   obtain ⟨P, N, hP, hN, hPN, hXP, hXN⟩ :=
-    exists_isEffective_eq_add_principalCartierDivisor hUW ha hb
+    CartierDivisor.exists_isEffective_eq_add_principalCartierDivisor hUW ha hb
   -- The canonical section of `𝒪_X(P)` vanishes at `q`, that of `𝒪_X(N)` at `p`.
   have hqP : q ∉ P.sheaf.nonvanishingLocus hP.canonicalSection := by
     rw [hXP]

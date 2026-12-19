@@ -13,6 +13,7 @@ public import TauCeti.AlgebraicGeometry.Scheme.GenericPoint.Defs
 public import TauCeti.AlgebraicGeometry.Scheme.LocalSpectrum
 public import TauCeti.Topology.NoetherianSpace.ClosedPoints
 
+import Mathlib.Topology.JacobsonSpace
 import TauCeti.AlgebraicGeometry.AffineScheme.Basic
 import TauCeti.RingTheory.Spectrum.Prime.Topology
 import TauCeti.Topology.KrullDimension.Basic
@@ -118,6 +119,18 @@ namespace Scheme
 universe u
 
 variable {X : Scheme.{u}} [IrreducibleSpace X]
+
+/-- In an irreducible Jacobson scheme with more than one point, every nonempty open subset contains
+a point other than the generic point: otherwise the generic point would be closed, hence the only
+point. -/
+theorem exists_mem_ne_genericPoint {X : Scheme.{u}} [IrreducibleSpace X] [JacobsonSpace X]
+    [Nontrivial X] {V : X.Opens} (hV : (V : Set X).Nonempty) : ∃ x ∈ V, x ≠ genericPoint X := by
+  obtain ⟨x, hxV, hx⟩ := nonempty_inter_closedPoints hV V.isOpen.isLocallyClosed
+  refine ⟨x, hxV, fun hxη ↦ not_subsingleton X ⟨fun y z ↦ ?_⟩⟩
+  have hy := (genericPoint_spec X).specializes (Set.mem_univ y)
+  have hz := (genericPoint_spec X).specializes (Set.mem_univ z)
+  rw [← hxη] at hy hz
+  exact (hy.mem_closed hx rfl).trans (hz.mem_closed hx rfl).symm
 
 /-- The generic point of an irreducible scheme is maximal for the specialization order: it
 generizes every point. -/
