@@ -19,7 +19,7 @@ import TauCeti.RingTheory.Perfect.Basic
 import TauCeti.RingTheory.Perfectoid.Away
 import TauCeti.RingTheory.Perfectoid.Integral.Map
 import TauCeti.RingTheory.Perfectoid.Integral.Untilt
-import TauCeti.RingTheory.WittVector.Quotient
+import TauCeti.RingTheory.WittVector.Quotient.Basic
 import TauCeti.RingTheory.WittVector.Units
 
 /-!
