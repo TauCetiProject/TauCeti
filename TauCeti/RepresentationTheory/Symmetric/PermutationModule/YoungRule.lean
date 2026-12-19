@@ -201,9 +201,13 @@ theorem char_permutationModule_eq_sum_kostkaNumber_mul_spechtChar (ν : n.Partit
     (σ : Perm (Fin n)) :
     (permutationModule (R := R) ν).ρ.character σ =
       ∑ l : n.Partition, (kostkaNumber l ν : R) * spechtChar l σ := by
-  have h := eq_sum_spechtChar (ClassFunction.ofCharacter (permutationModule (R := ℚ) ν).ρ) σ
-  simp only [ClassFunction.ofCharacter_apply,
-    inv_factorial_mul_sum_char_permutationModule_mul_spechtChar] at h
+  have h : (permutationModule (R := ℚ) ν).ρ.character σ =
+      ∑ l : n.Partition, (kostkaNumber l ν : ℚ) * spechtChar l σ := by
+    have hχ := eq_sum_spechtChar (ClassFunction.ofCharacter (permutationModule (R := ℚ) ν).ρ) σ
+    simp only [ClassFunction.ofCharacter_apply] at hχ
+    rw [hχ]
+    exact Finset.sum_congr rfl fun l _ => by
+      rw [inv_factorial_mul_sum_char_permutationModule_mul_spechtChar]
   rw [char_permutationModule] at h ⊢
   norm_cast at h
   simpa only [Int.cast_natCast, Int.cast_sum, Int.cast_mul] using congrArg (Int.cast : ℤ → R) h
@@ -216,8 +220,11 @@ theorem sum_spechtChar_mul_char_permutationModule (l ν : n.Partition) :
   have horth (μ : n.Partition) := congrArg (Int.cast : ℤ → R)
     (sum_perm_spechtChar_mul_spechtChar l μ)
   push_cast at horth
-  simp_rw [char_permutationModule_eq_sum_kostkaNumber_mul_spechtChar, Finset.mul_sum,
-    mul_left_comm _ (kostkaNumber _ ν : R)]
+  conv_lhs =>
+    enter [2, π]
+    rw [char_permutationModule_eq_sum_kostkaNumber_mul_spechtChar, Finset.mul_sum]
+    enter [2, μ]
+    rw [mul_left_comm]
   rw [Finset.sum_comm]
   simp_rw [← Finset.mul_sum, horth, mul_ite, mul_zero]
   simp [mul_comm]

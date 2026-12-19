@@ -206,8 +206,9 @@ theorem psumPart_eq_sum_character_smul_msymm (R : Type*) [CommRing R]
     (hπ : ConjClasses.mk π = partitionEquivConjClasses n ρ) :
     psumPart σ R ρ = ∑ ν : n.Partition,
       (permutationModule (R := R) ν).ρ.character π • msymm σ R ν := by
-  simpa only [char_permutationModule] using
-    psumPart_eq_sum_card_fixedPoints_smul_msymm (σ := σ) R hπ
+  refine (psumPart_eq_sum_card_fixedPoints_smul_msymm (σ := σ) R hπ).trans
+    (Finset.sum_congr rfl fun ν _ => ?_)
+  rw [char_permutationModule]
 
 /-- **The fixed-tabloid counts are merge counts**: the number of `ν`-tabloids fixed by a
 permutation `π` of cycle type `ρ` is the number of ways of merging the parts of `ρ` into those of

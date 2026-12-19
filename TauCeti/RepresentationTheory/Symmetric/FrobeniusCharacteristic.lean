@@ -156,9 +156,12 @@ theorem psumPart_eq_sum_spechtCharValue_smul_schurPoly (ρ : n.Partition) :
   have hχ (l : n.Partition) : spechtCharValue l ρ = spechtChar l π :=
     spechtCharValue_eq_spechtChar l ρ hπ
   classical
-  simp_rw [psumPart_eq_sum_character_smul_msymm R hπ,
-    char_permutationModule_eq_sum_kostkaNumber_mul_spechtChar, Finset.sum_smul, hχ,
-    schurPoly_eq_sum_kostkaNumber_smul_msymm, Finset.smul_sum, ← smul_assoc, zsmul_eq_mul]
+  rw [psumPart_eq_sum_character_smul_msymm R hπ]
+  conv_lhs =>
+    enter [2, ν]
+    rw [char_permutationModule_eq_sum_kostkaNumber_mul_spechtChar, Finset.sum_smul]
+  simp_rw [hχ, schurPoly_eq_sum_kostkaNumber_smul_msymm, Finset.smul_sum, ← smul_assoc,
+    zsmul_eq_mul]
   rw [Finset.sum_comm]
   simp only [mul_comm]
 
@@ -175,7 +178,10 @@ theorem sum_spechtChar_smul_psumPart (μ : n.Partition) :
     schurPoly_eq_sum_kostkaNumber_smul_msymm, Finset.smul_sum, ← smul_assoc, zsmul_eq_mul,
     nsmul_eq_mul]
   rw [Finset.sum_comm]
-  simp_rw [← Finset.sum_smul, sum_spechtChar_mul_char_permutationModule]
+  refine Finset.sum_congr rfl fun ν _ => ?_
+  rw [← Finset.sum_smul]
+  congr 1
+  exact sum_spechtChar_mul_char_permutationModule μ ν
 
 end Formula
 
