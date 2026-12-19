@@ -77,6 +77,8 @@ give the same conclusion.
   containing its pole off their centre.
 * `TauCeti.setAverage_ball_newtonianKernel_sub_eq_iff`: the mean-value property holds exactly on
   the balls not containing the pole.
+* `TauCeti.setAverage_ball_newtonianKernel_sub_le`: the kernel dominates its averages over the
+  balls not centred at the pole.
 * `TauCeti.setAverage_ball_newtonianKernel_sub_self`,
   `TauCeti.strictAntiOn_setAverage_ball_newtonianKernel_sub`: the averages over the balls centred
   at the pole.
@@ -409,6 +411,20 @@ theorem setAverage_ball_newtonianKernel_sub_eq_iff (hn : n ≠ 2) (hn0 : n ≠ 0
     · exact (setAverage_ball_newtonianKernel_sub_lt hn hxc hlt).ne h
   · rw [setAverage_eq, setIntegral_ball_newtonianKernel_sub_of_le_norm_sub h, smul_eq_mul,
       inv_mul_cancel_left₀ hpos.ne']
+
+/-- **The Newtonian kernel dominates its averages over balls not centred at the pole.** For
+`n = 1` or `n ≥ 3`, `x ≠ c` and `R > 0`, `⨍_{B(c, R)} Gₙ(x - y) dy ≤ Gₙ(x - c)`, with equality
+exactly when the ball does not contain the pole
+(`TauCeti.setAverage_ball_newtonianKernel_sub_eq_iff`). This is the super-mean-value inequality of
+`Gₙ` across its pole. -/
+theorem setAverage_ball_newtonianKernel_sub_le (hn : n ≠ 2) {x c : EuclideanSpace ℝ (Fin n)}
+    {R : ℝ} (hxc : x ≠ c) (hR : 0 < R) :
+    ⨍ y in ball c R, newtonianKernel n (x - y) ≤ newtonianKernel n (x - c) := by
+  rcases le_or_gt R ‖x - c‖ with h | h
+  · have hpos : 0 < volume.real (ball c R) := Metric.measureReal_ball_pos volume c hR
+    rw [setAverage_eq, setIntegral_ball_newtonianKernel_sub_of_le_norm_sub h, smul_eq_mul,
+      inv_mul_cancel_left₀ hpos.ne']
+  · exact (setAverage_ball_newtonianKernel_sub_lt hn hxc h).le
 
 end Average
 
