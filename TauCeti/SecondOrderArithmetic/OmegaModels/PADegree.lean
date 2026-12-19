@@ -101,6 +101,12 @@ private def evalnCheckTree (X : Set ℕ) (code : ℕ → Code) (ok : ℕ → Boo
     have hd' := Code.evaln_mono (by simp : σ.length ≤ (σ ++ [a]).length) hd
     simpa [List.getElem_append_left hx] using hmem x hx' d hd'
 
+private theorem mem_evalnCheckTree_iff {X : Set ℕ} {code : ℕ → Code} {ok : ℕ → Bool → Bool}
+    {σ : List Bool} :
+    σ ∈ evalnCheckTree X code ok ↔ ∀ (x : ℕ) (hx : x < σ.length) (d : Code.Halt),
+      Code.evaln (Code.setAnswers X) σ.length (code x) x = some d → ok d.output σ[x] = true :=
+  Iff.rfl
+
 private theorem isSigma_zero_mem_evalnCheckTree (X : Set ℕ) {code : ℕ → Code}
     (hcode : Primrec code) {ok : ℕ → Bool → Bool} (hok : Primrec₂ ok) :
     IsSigma X 0 (· ∈ (evalnCheckTree X code ok : Set (List Bool))) := by
@@ -118,8 +124,9 @@ private theorem isSigma_zero_mem_evalnCheckTree (X : Set ℕ) {code : ℕ → Co
       (hok.comp (Code.Halt.primrec_output.comp Primrec.snd)
         (hbit.comp Primrec.fst)).computableIn,
       fun _ => Iff.rfl⟩
-  refine ((hr.forall_eq_some hev).forall_lt Primrec.list_length.computableIn).of_eq fun σ => ?_
-  exact forall₂_congr fun x hx => by simp [List.getElem?_eq_getElem hx]
+  refine ((hr.forall_eq_some hev).forall_lt Primrec.list_length.computableIn).of_eq fun σ =>
+    (forall₂_congr fun x hx => by simp [List.getElem?_eq_getElem hx]).trans
+      mem_evalnCheckTree_iff.symm
 
 private theorem evalnCheckTree_branch_spec {X : Set ℕ} {code : ℕ → Code} {ok : ℕ → Bool → Bool}
     {f : ℕ → Bool} (hf : Descriptive.Tree.IsBranch (evalnCheckTree X code ok) f) {x y : ℕ}
@@ -134,7 +141,7 @@ private theorem evalnCheckTree_branch_spec {X : Set ℕ} {code : ℕ → Code} {
       (code x) x = some d := by
     rw [Descriptive.Tree.length_initialSegment]
     exact Code.evaln_mono (le_max_left _ _) hd
-  have hok := (Descriptive.Tree.isBranch_iff.1 hf n) x hlt d hd'
+  have hok := mem_evalnCheckTree_iff.1 (Descriptive.Tree.isBranch_iff.1 hf n) x hlt d hd'
   simpa [Descriptive.Tree.initialSegment_def] using hok
 
 /-- The **relativized Kleene tree** of 2-valued `X`-DNC prefixes: strings `σ : List Bool` not
@@ -147,7 +154,7 @@ theorem mem_dnc2Tree_iff {X : Set ℕ} {σ : List Bool} :
     σ ∈ dnc2Tree X ↔ ∀ (e : ℕ) (he : e < σ.length) (d : Code.Halt),
       Code.evaln (Code.setAnswers X) σ.length (ofNat Code e) e = some d →
         d.output ≠ σ[e].toNat := by
-  simp [dnc2Tree, evalnCheckTree]
+  simp [dnc2Tree, mem_evalnCheckTree_iff]
 
 /-- Infinite branches of `dnc2Tree X` are precisely the `DNC₂(X)` functions. -/
 @[simp]
@@ -161,13 +168,14 @@ theorem isBranch_dnc2Tree_iff {X : Set ℕ} {f : ℕ → Bool} :
     simp at hok
   · intro hf
     rw [Descriptive.Tree.isBranch_iff]
-    intro n e he d hd
+    intro n
+    rw [mem_dnc2Tree_iff]
+    intro e he d hd
     have heq : Code.eval X.oracle (ofNat Code e) e = Part.some d.output :=
       Part.eq_some_iff.2 (Code.evaln_sound hd (by simp))
     have hne := hf (ofNat Code e)
     rw [encode_ofNat] at hne
-    simp only [Descriptive.Tree.initialSegment_def, List.getElem_ofFn, Bool.not_eq_true',
-      beq_eq_false_iff_ne, ne_eq]
+    simp only [Descriptive.Tree.initialSegment_def, List.getElem_ofFn]
     intro hdeq
     exact hne (by simpa [hdeq] using heq)
 
@@ -238,42 +246,6 @@ theorem IsPAOver.not_turingReducible {P X : Set ℕ} (hP : IsPAOver P X) :
   exact (isBranch_dnc2Tree_iff.1 hfT).not_computableIn
     (computableIn_bool_iff_turingReducible.2 (hfP.trans hPX))
 
-private def firstWitness {α : Type*} (b₀ b₁ : α → ℕ → Bool) (a : α) : Part Bool :=
-  Nat.rfindOpt fun k => cond (b₀ a k) (some false) (cond (b₁ a k) (some true) none)
-
-private theorem recursiveIn_firstWitness {α : Type*} [Primcodable α] {X : Set ℕ}
-    {b₀ b₁ : α → ℕ → Bool} (hb₀ : ComputableIn₂ {X.oracle} b₀)
-    (hb₁ : ComputableIn₂ {X.oracle} b₁) :
-    RecursiveIn {X.oracle} (firstWitness b₀ b₁) :=
-  RecursiveIn.rfindOpt <|
-    hb₀.cond (ComputableIn.const (some false))
-      (hb₁.cond (ComputableIn.const (some true)) (ComputableIn.const none))
-
-private theorem firstWitness_dom {α : Type*} {b₀ b₁ : α → ℕ → Bool} {a : α}
-    (h : (∃ m, b₀ a m = true) ∨ (∃ m, b₁ a m = true)) : (firstWitness b₀ b₁ a).Dom :=
-  Nat.rfindOpt_dom.2 <| by
-    rcases h with ⟨m, hm⟩ | ⟨m, hm⟩
-    · exact ⟨m, false, by simp [hm]⟩
-    · cases h0 : b₀ a m
-      · exact ⟨m, true, by simp [h0, hm]⟩
-      · exact ⟨m, false, by simp [h0]⟩
-
-private theorem mem_firstWitness_false {α : Type*} {b₀ b₁ : α → ℕ → Bool} {a : α}
-    (h : false ∈ firstWitness b₀ b₁ a) : ∃ k, b₀ a k = true := by
-  obtain ⟨k, hk⟩ := Nat.rfindOpt_spec h
-  cases h0 : b₀ a k
-  · cases h1 : b₁ a k <;> simp [h0, h1] at hk
-  · exact ⟨k, h0⟩
-
-private theorem mem_firstWitness_true {α : Type*} {b₀ b₁ : α → ℕ → Bool} {a : α}
-    (h : true ∈ firstWitness b₀ b₁ a) : ∃ k, b₁ a k = true := by
-  obtain ⟨k, hk⟩ := Nat.rfindOpt_spec h
-  cases h0 : b₀ a k
-  · cases h1 : b₁ a k
-    · simp [h0, h1] at hk
-    · exact ⟨k, h1⟩
-  · simp [h0] at hk
-
 private theorem exists_dncBranchSearch_code {X : Set ℕ} {T : Descriptive.tree Bool}
     (hTX : TuringReducible (Encodable.encode '' (T : Set (List Bool))).oracle X.oracle) :
     ∃ c : Code, ∀ σ : List Bool, (Descriptive.Tree.subAt T σ : Set (List Bool)).Infinite →
@@ -296,8 +268,8 @@ private theorem exists_dncBranchSearch_code {X : Set ℕ} {T : Descriptive.tree 
     Primrec.not.computableIn.comp (hext_comp.comp
       (((Primrec.list_concat.comp Primrec.id (Primrec.const b)).computableIn.comp
         (hdec.computableIn.comp ComputableIn.fst)).pair ComputableIn.snd))
-  have hφ : RecursiveIn {X.oracle} (firstWitness (side false) (side true)) :=
-    recursiveIn_firstWitness (hside false) (hside true)
+  have hφ : RecursiveIn {X.oracle} fun n => firstWitness (side false n) (side true n) :=
+    RecursiveIn.firstWitness (hside false) (hside true)
   obtain ⟨c, hc⟩ := Code.exists_code.1 (RecursiveIn.iff_nat_map_encode.1 hφ)
   refine ⟨c, fun σ hσ b hb => ?_⟩
   rw [hc] at hb
@@ -310,7 +282,8 @@ private theorem exists_dncBranchSearch_code {X : Set ℕ} {T : Descriptive.tree 
   have hext_false : ext (σ ++ [b], m) = false := Bool.eq_false_iff.2 fun ht =>
     let ⟨τ, hlenτ, hmemτ⟩ := (hext (σ ++ [b], m)).1 ht
     hm τ ((Descriptive.Tree.mem_subAt T (σ ++ [b]) τ).2 hmemτ) hlenτ
-  have hdom : (firstWitness (side false) (side true) (encode σ)).Dom := firstWitness_dom <| by
+  have hdom : (firstWitness (side false (encode σ)) (side true (encode σ))).Dom :=
+    firstWitness_dom_iff.2 <| by
     cases b
     · exact Or.inl ⟨m, by simp [side, dec, hext_false]⟩
     · exact Or.inr ⟨m, by simp [side, dec, hext_false]⟩
@@ -320,10 +293,10 @@ private theorem exists_dncBranchSearch_code {X : Set ℕ} {T : Descriptive.tree 
     simpa [Descriptive.Tree.mem_subAt, and_comm] using this)
   cases b <;> cases hw_val : w
   · exact Bool.noConfusion (hb.1 ((Part.mem_map_iff _).2 ⟨false, hw_val ▸ hw, encode_false⟩))
-  · obtain ⟨k, hk⟩ := mem_firstWitness_true (hw_val ▸ hw)
+  · obtain ⟨k, -, hk, -⟩ := true_mem_firstWitness_iff.1 (hw_val ▸ hw)
     simp only [side, dec, encodek, Option.getD_some, Bool.not_eq_true'] at hk
     simpa [hk] using hinf_other k
-  · obtain ⟨k, hk⟩ := mem_firstWitness_false (hw_val ▸ hw)
+  · obtain ⟨k, hk, -⟩ := false_mem_firstWitness_iff.1 (hw_val ▸ hw)
     simp only [side, dec, encodek, Option.getD_some, Bool.not_eq_true'] at hk
     simpa [hk] using hinf_other k
   · exact Bool.noConfusion (hb.2 ((Part.mem_map_iff _).2 ⟨true, hw_val ▸ hw, encode_true⟩))
@@ -397,8 +370,8 @@ private theorem isPAOver_imp_forall_recursiveIn_exists_extension {P X : Set ℕ}
   have hTinf : (T : Set (List Bool)).Infinite := by
     let g₀ : ℕ → Bool := fun x => if h : (φ x).Dom then (φ x).get h else false
     refine Descriptive.Tree.infinite_iff_forall_exists_length.2 fun n =>
-      ⟨Descriptive.Tree.initialSegment g₀ n, ?_, Descriptive.Tree.length_initialSegment g₀ n⟩
-    intro x hx d hd
+      ⟨Descriptive.Tree.initialSegment g₀ n, mem_evalnCheckTree_iff.2 fun x hx d hd => ?_,
+        Descriptive.Tree.length_initialSegment g₀ n⟩
     have hmem : d.output ∈ Code.eval X.oracle c x := Code.evaln_sound hd (by simp)
     rw [hc] at hmem
     obtain ⟨b, hbφ, hbout⟩ := (Part.mem_map_iff _).1 hmem
@@ -449,26 +422,26 @@ private theorem isPAOver_imp_forall_isPi_one_select {P X : Set ℕ} (hP : IsPAOv
     ∃ h : ℕ → Bool, ComputableIn {P.oracle} h ∧ ∀ n, if h n then p₁ n else p₀ n := by
   obtain ⟨b₀, hb₀, heq₀⟩ := isSigma_one_iff.1 (isSigma_not_iff.2 hp₀)
   obtain ⟨b₁, hb₁, heq₁⟩ := isSigma_one_iff.1 (isSigma_not_iff.2 hp₁)
-  let φ : ℕ →. Bool := firstWitness (Function.curry b₁) (Function.curry b₀)
-  have hφ : RecursiveIn {X.oracle} φ := recursiveIn_firstWitness hb₁ hb₀
+  let φ : ℕ →. Bool := fun n => firstWitness (Function.curry b₁ n) (Function.curry b₀ n)
+  have hφ : RecursiveIn {X.oracle} φ := RecursiveIn.firstWitness hb₁ hb₀
   obtain ⟨h, hh_comp, hh_ext⟩ := isPAOver_imp_forall_recursiveIn_exists_extension hP hφ
   refine ⟨h, hh_comp, fun n => ?_⟩
   cases hn : h n
   · by_contra hnp0
     obtain ⟨m, hm⟩ := (heq₀ n).1 hnp0
-    obtain ⟨w, hw⟩ := Part.dom_iff_mem.1 (firstWitness_dom (b₀ := Function.curry b₁)
-      (b₁ := Function.curry b₀) (a := n) (Or.inr ⟨m, hm⟩))
+    obtain ⟨w, hw⟩ := Part.dom_iff_mem.1 ((firstWitness_dom_iff
+      (b₀ := Function.curry b₁ n) (b₁ := Function.curry b₀ n)).2 (Or.inr ⟨m, hm⟩))
     cases w
-    · obtain ⟨k, hk⟩ := mem_firstWitness_false hw
+    · obtain ⟨k, hk, -⟩ := false_mem_firstWitness_iff.1 hw
       exact (heq₁ n).2 ⟨k, hk⟩ ((hcov n).resolve_left hnp0)
     · exact Bool.noConfusion (hn.symm.trans (hh_ext n true hw))
   · by_contra hnp1
     obtain ⟨m, hm⟩ := (heq₁ n).1 hnp1
-    obtain ⟨w, hw⟩ := Part.dom_iff_mem.1 (firstWitness_dom (b₀ := Function.curry b₁)
-      (b₁ := Function.curry b₀) (a := n) (Or.inl ⟨m, hm⟩))
+    obtain ⟨w, hw⟩ := Part.dom_iff_mem.1 ((firstWitness_dom_iff
+      (b₀ := Function.curry b₁ n) (b₁ := Function.curry b₀ n)).2 (Or.inl ⟨m, hm⟩))
     cases w
     · exact Bool.noConfusion (hn.symm.trans (hh_ext n false hw))
-    · obtain ⟨k, hk⟩ := mem_firstWitness_true hw
+    · obtain ⟨k, -, hk, -⟩ := true_mem_firstWitness_iff.1 hw
       exact (heq₀ n).2 ⟨k, hk⟩ ((hcov n).resolve_right hnp1)
 
 /-- `P` has PA degree over `X` if and only if `P` uniformly selects a true disjunct from every

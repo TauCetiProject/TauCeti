@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Computability.RecursiveIn
+import TauCeti.Computability.Partrec.Search
 
 /-!
 # Closure properties of oracle-relative computability
@@ -33,8 +34,10 @@ composition, pairing, conditional branching (`ComputableIn.cond`, `ComputableIn.
 recursion, forming finite initial segments of a sequence, and total unbounded search
 (`ComputableIn.find`), derived from partial Boolean search
 (`RecursiveIn.rfind`); unbounded option search over a binary oracle-computable sequence
-(`RecursiveIn.rfindOpt`) is recursive in the same oracle, and partial oracle-recursive functions are
-closed under precomposition with total oracle-computable functions (`RecursiveIn.comp`). Empty and
+(`RecursiveIn.rfindOpt`) and two-sided least-witness search (`TauCeti.firstWitness`,
+`RecursiveIn.firstWitness`) are recursive in the same oracle, and partial oracle-recursive
+functions are closed under precomposition with total oracle-computable functions
+(`RecursiveIn.comp`). Empty and
 constant oracle sets reduce `RecursiveIn` and `ComputableIn` to `Partrec` and `Computable`.
 These closure proofs adapt Mathlib's `Computable.comp`, `Computable.pair`, `Computable.nat_rec`,
 `Partrec.comp`, `Partrec.rfind`, and `Partrec.rfindOpt` in `Mathlib.Computability.Partrec`, and
@@ -430,5 +433,67 @@ theorem rfindOpt {f : α → ℕ → Option σ} (hf : ComputableIn₂ O f) :
       exact ⟨b, ⟨k, hk, hb⟩, by simpa [hdec, hb] using hy⟩
     · rintro ⟨b, ⟨k, hk, hb⟩, rfl⟩
       exact ⟨Nat.pair n k, ⟨k, hk, rfl⟩, by simp [hdec, hb]⟩
+
+end RecursiveIn
+
+namespace TauCeti
+
+/-- Two-sided least-witness search over Boolean sequences `b₀` and `b₁`: returns `false` if a
+witness for `b₀` appears at or before the earliest witness for `b₁`, `true` if a witness for `b₁`
+appears strictly before any witness for `b₀`, and diverges if neither holds. -/
+def firstWitness (b₀ b₁ : ℕ → Bool) : Part Bool :=
+  Nat.rfindOpt fun k => cond (b₀ k) (some false) (cond (b₁ k) (some true) none)
+
+/-- `firstWitness b₀ b₁` halts if and only if at least one of `b₀` or `b₁` eventually holds. -/
+theorem firstWitness_dom_iff {b₀ b₁ : ℕ → Bool} :
+    (firstWitness b₀ b₁).Dom ↔ (∃ k, b₀ k = true) ∨ (∃ k, b₁ k = true) := by
+  rw [firstWitness, Nat.rfindOpt_dom]
+  constructor
+  · rintro ⟨k, b, hk⟩
+    cases h0 : b₀ k
+    · cases h1 : b₁ k
+      · simp [h0, h1] at hk
+      · exact Or.inr ⟨k, h1⟩
+    · exact Or.inl ⟨k, h0⟩
+  · rintro (⟨k, hk⟩ | ⟨k, hk⟩)
+    · exact ⟨k, false, by simp [hk]⟩
+    · cases h0 : b₀ k
+      · exact ⟨k, true, by simp [h0, hk]⟩
+      · exact ⟨k, false, by simp [h0]⟩
+
+/-- `firstWitness b₀ b₁` returns `false` if and only if `b₀` holds at the earliest index where
+either `b₀` or `b₁` holds. -/
+theorem false_mem_firstWitness_iff {b₀ b₁ : ℕ → Bool} :
+    false ∈ firstWitness b₀ b₁ ↔
+      ∃ k, b₀ k = true ∧ ∀ j < k, b₀ j = false ∧ b₁ j = false := by
+  rw [firstWitness, Nat.mem_rfindOpt_iff]
+  refine exists_congr fun k => and_congr ?_ (forall₂_congr fun j _ => ?_)
+  · cases b₀ k <;> cases b₁ k <;> simp
+  · cases b₀ j <;> cases b₁ j <;> simp
+
+/-- `firstWitness b₀ b₁` returns `true` if and only if `b₁` holds (while `b₀` does not) at the
+earliest index where either `b₀` or `b₁` holds. -/
+theorem true_mem_firstWitness_iff {b₀ b₁ : ℕ → Bool} :
+    true ∈ firstWitness b₀ b₁ ↔
+      ∃ k, b₀ k = false ∧ b₁ k = true ∧ ∀ j < k, b₀ j = false ∧ b₁ j = false := by
+  rw [firstWitness, Nat.mem_rfindOpt_iff]
+  refine exists_congr fun k => ?_
+  rw [← and_assoc]
+  refine and_congr ?_ (forall₂_congr fun j _ => ?_)
+  · cases b₀ k <;> cases b₁ k <;> simp
+  · cases b₀ j <;> cases b₁ j <;> simp
+
+end TauCeti
+
+namespace RecursiveIn
+
+/-- Two-sided least-witness search over two binary `O`-computable Boolean sequences is recursive
+in `O`. -/
+theorem firstWitness {α : Type*} [Primcodable α] {O : Set (ℕ →. ℕ)}
+    {b₀ b₁ : α → ℕ → Bool} (hb₀ : ComputableIn₂ O b₀) (hb₁ : ComputableIn₂ O b₁) :
+    RecursiveIn O fun a => TauCeti.firstWitness (b₀ a) (b₁ a) :=
+  RecursiveIn.rfindOpt <|
+    hb₀.cond (ComputableIn.const (some false))
+      (hb₁.cond (ComputableIn.const (some true)) (ComputableIn.const none))
 
 end RecursiveIn

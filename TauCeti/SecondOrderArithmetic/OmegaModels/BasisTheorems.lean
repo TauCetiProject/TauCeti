@@ -156,6 +156,17 @@ private def lowForcingTree (X : Set ℕ) (T : Descriptive.tree Bool) (L : List �
       have hrun' := evaln_joinPrefixAnswers_of_prefix (List.prefix_append σ [a]) hrun
       exact absurd (hnone e he k (hk.trans (by simp)) |>.symm.trans hrun') (by simp)
 
+private theorem mem_lowForcingTree_iff {X : Set ℕ} {T : Descriptive.tree Bool} {L : List ℕ}
+    {σ : List Bool} :
+    σ ∈ lowForcingTree X T L ↔ σ ∈ T ∧
+      ∀ e ∈ L, ∀ k ≤ σ.length, Code.evaln (joinPrefixAnswers X σ) k (ofNat Code e) e = none :=
+  Iff.rfl
+
+private theorem lowForcingTree_nil (X : Set ℕ) (T : Descriptive.tree Bool) :
+    lowForcingTree X T [] = T := by
+  ext σ
+  simp [mem_lowForcingTree_iff]
+
 private theorem isSigma_zero_mem_lowForcingTree {X : Set ℕ} {T : Descriptive.tree Bool}
     (hT : IsSigma X 0 (· ∈ (T : Set (List Bool)))) :
     IsSigma X 0 fun p : List ℕ × List Bool => p.2 ∈ lowForcingTree X T p.1 := by
@@ -187,7 +198,7 @@ private theorem isSigma_zero_mem_lowForcingTree {X : Set ℕ} {T : Descriptive.t
       ∀ i < p.1.length, ∀ k ≤ p.2.length, Code.evaln (joinPrefixAnswers X p.2) k
         (ofNat Code (p.1[i]?.getD 0)) (p.1[i]?.getD 0) = none :=
     hk.forall_lt (Primrec.list_length.comp Primrec.fst).computableIn
-  refine (hT'.and hi).of_eq fun p => and_congr_right fun _ => ?_
+  refine (hT'.and hi).of_eq fun p => (and_congr_right fun _ => ?_).trans mem_lowForcingTree_iff.symm
   refine ⟨fun h e he k hk => ?_, fun h i hi k hk => ?_⟩
   · obtain ⟨i, hi, rfl⟩ := List.mem_iff_getElem.1 he
     simpa [List.getElem?_eq_getElem hi] using h i hi k hk
@@ -218,8 +229,9 @@ private theorem lowForcingTree_jump_iff {X : Set ℕ} {T : Descriptive.tree Bool
     by_contra hfalse
     have htrue : decInf (e :: L e) = true := by simpa using hfalse
     have hemem : e ∈ L (e + 1) := by simp [hL_step e, htrue]
-    have hnode := (CompleteSublattice.mem_iInf.1
-      (Descriptive.Tree.isBranch_iff.1 hf k) (e + 1)).2 e hemem k (by simp)
+    have hnode := (mem_lowForcingTree_iff.1 <|
+      CompleteSublattice.mem_iInf.1 (Descriptive.Tree.isBranch_iff.1 hf k) (e + 1)).2
+      e hemem k (by simp)
     exact absurd (hnode.symm.trans hd) (by simp)
   · intro hnot
     have hfalse : decInf (e :: L e) = false := by simpa using hnot
@@ -230,8 +242,9 @@ private theorem lowForcingTree_jump_iff {X : Set ℕ} {T : Descriptive.tree Bool
     rw [Descriptive.Tree.infinite_iff_forall_exists_length]
     intro m
     refine ⟨Descriptive.Tree.initialSegment f m, ?_, Descriptive.Tree.length_initialSegment f m⟩
-    have hm := CompleteSublattice.mem_iInf.1 (Descriptive.Tree.isBranch_iff.1 hf m) e
-    refine ⟨hm.1, fun e' he' k hk => ?_⟩
+    have hm := mem_lowForcingTree_iff.1 <|
+      CompleteSublattice.mem_iInf.1 (Descriptive.Tree.isBranch_iff.1 hf m) e
+    refine mem_lowForcingTree_iff.2 ⟨hm.1, fun e' he' k hk => ?_⟩
     rcases List.mem_cons.1 he' with rfl | heL
     · cases hrun : Code.evaln (joinPrefixAnswers X (Descriptive.Tree.initialSegment f m)) k
           (ofNat Code e') e' with
@@ -255,6 +268,8 @@ theorem low_basis_theorem (X : Set ℕ) (T : Descriptive.tree Bool)
   obtain ⟨decInf, hdecInf_comp, hdecInf⟩ :=
     isSigma_zero_iff.1 (isSigma_zero_jump_infinite_lowForcingTree hTσ)
   let L : ℕ → List ℕ := Nat.rec [] fun e l => cond (decInf (e :: l)) (e :: l) l
+  have hL_zero : L 0 = [] := rfl
+  have hL_succ (e : ℕ) : L (e + 1) = cond (decInf (e :: L e)) (e :: L e) (L e) := rfl
   have hstep_comp : ComputableIn {X.jump.oracle}
       (fun q : ℕ × List ℕ => cond (decInf (q.1 :: q.2)) (q.1 :: q.2) q.2) :=
     (hdecInf_comp.comp (Primrec.list_cons.comp Primrec.fst Primrec.snd).computableIn).cond
@@ -264,29 +279,32 @@ theorem low_basis_theorem (X : Set ℕ) (T : Descriptive.tree Bool)
         cond (decInf (q.1 :: q.2)) (q.1 :: q.2) q.2)
       ComputableIn.id (ComputableIn.const []) (hstep_comp.comp ComputableIn.snd)
   have hL_sub : ∀ e, L e ⊆ L (e + 1) := fun e x hx => by
-    dsimp [L]
-    cases h : decInf (e :: L e)
-    · simpa [L, h] using hx
-    · exact List.mem_cons_of_mem _ (by simpa [L] using hx)
+    rw [hL_succ]
+    cases decInf (e :: L e)
+    · exact hx
+    · exact List.mem_cons_of_mem _ hx
   have hanti : Antitone fun e => lowForcingTree X T (L e) :=
-    antitone_nat_of_succ_le fun e σ hσ => ⟨hσ.1, fun e' he' => hσ.2 e' (hL_sub e he')⟩
+    antitone_nat_of_succ_le fun e σ hσ =>
+      let ⟨hTσ, hfor⟩ := mem_lowForcingTree_iff.1 hσ
+      mem_lowForcingTree_iff.2 ⟨hTσ, fun e' he' => hfor e' (hL_sub e he')⟩
   have hinf : ∀ e, (lowForcingTree X T (L e) : Set (List Bool)).Infinite := by
     intro e
     induction e with
-    | zero => simpa [L, lowForcingTree] using hT
+    | zero => rwa [hL_zero, lowForcingTree_nil]
     | succ e ih =>
-      dsimp [L]
+      rw [hL_succ]
       cases h : decInf (e :: L e)
       · exact ih
       · exact (hdecInf (e :: L e)).1 h
   obtain ⟨f, hf⟩ := Descriptive.Tree.body_nonempty_of_infinite
     (Descriptive.Tree.infinite_iInf_of_antitone hanti hinf)
   refine ⟨f, Descriptive.Tree.isBranch_iff.2 fun n =>
-    (CompleteSublattice.mem_iInf.1 (Descriptive.Tree.mem_body.1 hf n) 0).1, ?_⟩
+    (mem_lowForcingTree_iff.1 <|
+      CompleteSublattice.mem_iInf.1 (Descriptive.Tree.mem_body.1 hf n) 0).1, ?_⟩
   rw [← isSigma_zero_mem_iff_turingReducible, isSigma_zero_iff]
   refine ⟨fun e => !decInf (e :: L e), Primrec.not.computableIn.comp (hdecInf_comp.comp
       (Primrec.list_cons.computableIn.comp (ComputableIn.id.pair hL_comp))),
-    fun e => (lowForcingTree_jump_iff hdecInf L (fun _ => rfl)
+    fun e => (lowForcingTree_jump_iff hdecInf L hL_succ
       (Descriptive.Tree.isBranch_iff.2 (Descriptive.Tree.mem_body.1 hf)) e).symm⟩
 
 /-- **Unrelativized Low Basis Theorem**: every infinite computable binary tree has an infinite
@@ -336,7 +354,7 @@ private theorem isSigma_zero_mem_avoidOutputTree {X : Set ℕ} {U : Descriptive.
         (Primrec.cond hb (Primrec.const 1) (Primrec.const 0)))).computableIn,
       fun p => by cases h : p.1.1.1.2 <;> simp [h]⟩
   have hk := (hr.forall_eq_some hev).forall_le (Primrec.list_length.comp Primrec.snd).computableIn
-  exact (hU'.and hk).of_eq fun _ => Iff.rfl
+  exact (hU'.and hk).of_eq fun _ => by simp only [mem_avoidOutputTree_iff]
 
 private theorem isSigma_one_finite_avoidOutputTree {X : Set ℕ} {U : Descriptive.tree Bool}
     {c : Code} (hU : IsSigma X 0 (· ∈ (U : Set (List Bool)))) (b : Bool) :
@@ -397,14 +415,16 @@ private theorem exists_avoidance_subtree {X A : Set ℕ} (hAX : ¬ TuringReducib
   classical
   by_cases hcase : ∃ x : ℕ, (avoidOutputTree X U c x (decide (x ∈ A)) : Set (List Bool)).Infinite
   · obtain ⟨x, hx⟩ := hcase
-    refine ⟨avoidOutputTree X U c x (decide (x ∈ A)), fun _ h => h.1, hx, ?_, fun f hf hfun => ?_⟩
+    refine ⟨avoidOutputTree X U c x (decide (x ∈ A)), fun _ h => (mem_avoidOutputTree_iff.1 h).1,
+      hx, ?_, fun f hf hfun => ?_⟩
     · exact (isSigma_zero_mem_avoidOutputTree hUσ).preimage
         ((ComputableIn.const (x, decide (x ∈ A))).pair ComputableIn.id)
     · have hval : A.indicator 1 x ∈ Code.eval (({m | f m = true}).join X).oracle c x := by
         rw [hfun]
         simp
       obtain ⟨k, d, hd, hdout⟩ := exists_evaln_joinPrefixAnswers_of_mem_eval_join hval
-      have hmem := (Descriptive.Tree.isBranch_iff.1 hf k).2 k (by simp) d hd
+      have hmem := (mem_avoidOutputTree_iff.1 (Descriptive.Tree.isBranch_iff.1 hf k)).2
+        k (by simp) d hd
       by_cases hxA : x ∈ A
       · simp only [hxA, Set.indicator_of_mem, Pi.one_apply, decide_true, Bool.toNat_true,
           ne_eq] at hdout hmem
