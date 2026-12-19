@@ -51,6 +51,10 @@ Two logarithms of the same number differ by `2 π i k` for an integer `k`, so di
   `Complex.exp_neg_two_pi_mul_I_mul_intCast_add_ne_one_of_abs_re_lt_one`: pole-exclusion lemmas
   for `exp (-2 π i z) - 1` off the real axis, strictly between integers, and near an integer.
 * `Complex.exp_two_pi_mul_I_mul_pow`: `(exp (2π i a)) ^ n = exp (2π i n a)` for `a : ℂ` and `n : ℕ`.
+* `Complex.exists_int_eq_mul_of_exp_two_pi_mul_I_pow_eq_one`: if
+  `exp (2 π i r) ^ n = 1`, then `n * r` is an integer, including `n = 0`.
+* `Complex.exists_int_eq_mul_mem_Ico_of_exp_two_pi_mul_I_pow_eq_one`: for
+  `0 ≤ r < 1` and positive `t`, that integer lies in `[0, t)`.
 * `Complex.exp_two_pi_mul_I_mul_zpow_mul_exp`:
   `exp (2 π i τ) ^ k * exp (2 π i (x τ + y)) = exp (2 π i ((k + x) τ + y))` for an integer `k`
   and arbitrary complex `x`, `y` and `τ`.
