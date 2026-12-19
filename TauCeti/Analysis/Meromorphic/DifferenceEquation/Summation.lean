@@ -271,10 +271,6 @@ private theorem blockTriangular_thetaConjSystem (q : ℂˣ) (μ : m → ℤ) (c 
 
 variable [Fintype m] [DecidableEq m]
 
-private theorem zpow_cancel_of_ne_zero {z : ℂ} (hz : z ≠ 0) (a : ℤ) :
-    z ^ a * z ^ (-a) = 1 := by
-  rw [_root_.zpow_neg, mul_inv_cancel₀ (zpow_ne_zero _ hz)]
-
 private theorem toSquareBlock_thetaConjSystem (q : ℂˣ) {μ : m → ℤ} (c : ℂˣ) {C : GL m ℂ}
     (hC : C ∈ leviSubgroup μ ℂ) {A : ℂ → Matrix m m ℂ} {z : ℂ} (hz : z ≠ 0)
     (hA_diag : ∀ i j, μ i = μ j → A z i j = scaleRowsBySlopeEval μ C.val z i j) (a : ℤ) :
@@ -285,16 +281,15 @@ private theorem toSquareBlock_thetaConjSystem (q : ℂˣ) {μ : m → ℤ} (c : 
     ite_eq_left hij.le, hA_diag i.val j.val hij, scaleRowsBySlopeEval_apply, i.property, j.property,
     sub_self, Int.toNat_zero, pow_zero, mul_one, Matrix.smul_apply, smul_eq_mul,
     leviDiagBlock_val_apply]
-  have hzz := zpow_cancel_of_ne_zero hz a
+  have hzz : z ^ a * z ^ (-a) = 1 := by
+    simpa only [neg_neg] using _root_.zpow_neg_mul_zpow_self (-a) hz
   linear_combination (c : ℂ) ^ (-a) * C.val i.val j.val * hzz
 
 private theorem commute_diagonal_of_mem_leviSubgroup {μ : m → ℤ} {C : GL m ℂ}
     (hC : C ∈ leviSubgroup μ ℂ) (f : ℤ → ℂ) :
-    diagonal (fun i ↦ f (μ i)) * C.val = C.val * diagonal (fun i ↦ f (μ i)) := by
-  ext i j; simp only [Matrix.diagonal_mul, Matrix.mul_diagonal]
-  by_cases h : μ i = μ j
-  · rw [h, mul_comm]
-  · simp [(mem_leviSubgroup μ).mp hC i j h]
+    diagonal (fun i ↦ f (μ i)) * C.val = C.val * diagonal (fun i ↦ f (μ i)) :=
+  (commute_diagonal_of_apply_eq_zero (t := fun i ↦ f (μ i)) fun i j hij ↦
+    (mem_leviSubgroup μ).mp hC i j fun h ↦ hij (congrArg f h)).eq
 
 private theorem multTheta_shift_zpow {q : ℂˣ} {c : ℂˣ} {z : ℂ} (hz0 : z ≠ 0) (k : ℤ) :
     multTheta (q : ℂ) ((q : ℂ) * z / c) ^ (-k) =
@@ -328,7 +323,8 @@ private theorem diagonal_theta_inv_rescale_mul_zpow {q : ℂˣ} {μ : m → ℤ}
   ext i j; by_cases h : i = j
   · subst h
     simp only [Matrix.diagonal_mul_diagonal, Matrix.diagonal_apply_eq, multTheta_shift_zpow hz0]
-    have hzz := zpow_cancel_of_ne_zero hz0 (μ i)
+    have hzz : z ^ μ i * z ^ (-μ i) = 1 := by
+      simpa only [neg_neg] using _root_.zpow_neg_mul_zpow_self (-μ i) hz0
     linear_combination (c : ℂ) ^ (-μ i) * multTheta (q : ℂ) (z / c) ^ (-μ i) * hzz
   · simp [h]
 
