@@ -303,14 +303,6 @@ theorem update_realChart_inv_apply_endCenter_zero {X : Type*} (u : ℝ × ℝ �
       (Complex.equivRealProdCLM Puncture.zero.endCenter) = y := by
   rw [Puncture.endCenter_zero, map_zero, update_self]
 
-/-- `TauCeti.Floer.update_realChart_inv_endChart_zero` in coordinates: the circle at height `s` and
-angle `-t` of the end at `0` reads `u` at height `-s` and angle `t` of the output end. -/
-private theorem update_realChart_inv_endChart_zero_neg {X : Type*} (u : ℝ × ℝ → X) (y : X)
-    (s t : ℝ) :
-    update (fun w ↦ u (TauCeti.Complex.realChart (·⁻¹) w)) 0 y (endChart .zero (s, -t)) =
-      u (endChart .inf (-s, t)) := by
-  simp
-
 open TauCeti.Complex in
 /-- **The loops of a map `C¹` at the pole `∞` converge in `C¹` to a constant loop.** Let `u` be a
 map of the plane into a manifold which, read in the chart `y ↦ y⁻¹` at the pole `∞` and given the
@@ -339,8 +331,7 @@ theorem eventually_forall_norm_sub_add_norm_fderiv_comp_endChart_inf_le {n : Wit
   filter_upwards [eventually_forall_norm_sub_add_norm_fderiv_comp_endChart_le hn
     (by rwa [Puncture.endCenter_zero, map_zero]) (hgy ▸ hΦ) hε] with s hs t
   have hst := hs (-t)
-  rw [hgy, show g (endChart .zero (s, -t)) = _ from update_realChart_inv_endChart_zero_neg u y s t]
-    at hst
+  rw [hgy, show g (endChart .zero (s, -t)) = u (endChart .inf (-s, t)) by simp [g]] at hst
   rw [hF, ContinuousLinearEquiv.comp_right_fderiv]
   refine le_trans (add_le_add_right ?_ _) hst
   calc ‖(fderiv ℝ (Φ ∘ g ∘ endChart .zero) (e (s, t))).comp (e : ℝ × ℝ →L[ℝ] ℝ × ℝ)‖
@@ -380,7 +371,7 @@ theorem exists_partialDiffeomorph_eventually_forall_mem_and_norm_le_inf [I.Bound
       exact (PartialDiffeomorph.open_source _).mem_nhds hΦ
     filter_upwards [eventually_forall_mem_of_continuousAt_endCenter
       (by rw [Puncture.endCenter_zero, map_zero]; exact hu.continuousAt) hU] with s hs t
-    exact update_realChart_inv_endChart_zero_neg u y s t ▸ hs (-t)
+    simpa [g] using hs (-t)
   · simpa only [deriv_const, ContinuousLinearMap.smulRight_zero, sub_zero] using
       eventually_forall_norm_sub_add_norm_fderiv_comp_endChart_inf_le (by exact_mod_cast le_top)
         hu hΦ hε
