@@ -38,7 +38,7 @@ that the second records the parameter of its solutions: a readout `π₂` of con
 `π₂ (Ψ₂ q (x₂ q)) = q` at the zeros of `F₂`, as the zero divisor of a vortex records its centres.
 Then the change of parameters `φ = π₂ ∘ Ψ₁ (·, x₁ ·)` maps the zeros of `F₁` in `U₁` whose
 solutions the second chart sees bijectively onto the zeros of `F₂` in `U₂` whose solutions the
-first chart sees (`TauCeti.bijOn_of_mem_chartSolutions`), with no assumption on the solutions that
+first chart sees (`TauCeti.bijOn_sep_mem_chartSolutions`), with no assumption on the solutions that
 only one of the charts sees. When the two charts see the same solutions, `φ` maps all the zeros of
 `F₁` in `U₁` bijectively onto those of `F₂` in `U₂` (`TauCeti.bijOn_of_chartSolutions_eq`), and
 corresponding zeros describe the same solution
@@ -59,7 +59,7 @@ solution when they are equal in `Z`.
   configurations at the zeros of its reduced section.
 * `TauCeti.chartSolutions_eq_of_le`: inside the uniqueness ball the radius of a chart does not
   change the solutions it sees.
-* `TauCeti.bijOn_of_mem_chartSolutions`: two charts, the second with a readout, have
+* `TauCeti.bijOn_sep_mem_chartSolutions`: two charts, the second with a readout, have
   corresponding zeros over the solutions that both see.
 * `TauCeti.bijOn_of_chartSolutions_eq`: two charts that see the same solutions, the second with a
   readout, have corresponding zero sets.
@@ -213,7 +213,7 @@ configurations recovers the parameters of the solutions the second chart sees,
 `φ = π₂ ∘ Ψ₁ (·, x₁ ·)` maps the zeros of `F₁` in `U₁` whose solutions the second chart sees
 bijectively onto the zeros of `F₂` in `U₂` whose solutions the first chart sees. The two charts may
 each see solutions that the other does not. -/
-theorem bijOn_of_mem_chartSolutions {C₁ L₁ C₂ L₂ : ℝ≥0} {δ₁ δ₂ : ℝ}
+theorem bijOn_sep_mem_chartSolutions {C₁ L₁ C₂ L₂ : ℝ≥0} {δ₁ δ₂ : ℝ}
     (hDQ₁ : ∀ p y, D₁ p (Q₁ p y) = y) (hQ₁ : ∀ p y, ‖Q₁ p y‖ ≤ C₁ * ‖y‖)
     (hN₁ : ∀ p, ∀ x ∈ closedBall (0 : X₁) δ₁, ∀ y ∈ closedBall (0 : X₁) δ₁,
       ‖N₁ p x - N₁ p y‖ ≤ L₁ / 2 * (‖x‖ + ‖y‖) * ‖x - y‖)
@@ -272,7 +272,7 @@ theorem bijOn_of_chartSolutions_eq {C₁ L₁ C₂ L₂ : ℝ≥0} {δ₁ δ₂ 
     (hπ₂ : LeftInvOn π₂ (fun q ↦ Ψ₂ q (x₂ q)) (F₂ ⁻¹' {0} ∩ U₂))
     (hφ : EqOn φ (fun p ↦ π₂ (Ψ₁ p (x₁ p))) (F₁ ⁻¹' {0} ∩ U₁)) :
     BijOn φ (F₁ ⁻¹' {0} ∩ U₁) (F₂ ⁻¹' {0} ∩ U₂) := by
-  have h := bijOn_of_mem_chartSolutions hDQ₁ hQ₁ hN₁ hDQ₂ hQ₂ hN₂ hrδ₁ hr₁ hx₁ hF₁ hrδ₂ hr₂ hx₂
+  have h := bijOn_sep_mem_chartSolutions hDQ₁ hQ₁ hN₁ hDQ₂ hQ₂ hN₂ hrδ₁ hr₁ hx₁ hF₁ hrδ₂ hr₂ hx₂
     hF₂ hinj₁ hπ₂ hφ
   -- Since the two charts see the same solutions, every zero of either sees one of the other.
   rwa [sep_eq_self_iff_mem_true.2 fun p hp ↦ by

@@ -275,9 +275,11 @@ theorem sum_localDegree_restrict_eq_sum_ncard_mul {ι Z : Type*} [Fintype ι]
   simp_rw [hchart]
   rw [Finset.sum_comm]
   refine Finset.sum_congr rfl fun z _ ↦ ?_
-  rw [Finset.sum_ite, Finset.sum_const_zero, add_zero, Finset.sum_const, nsmul_eq_mul,
-    ncard_eq_toFinset_card', toFinset_ofPred]
-  simp [T]
+  -- The charts that see `z` are those whose `T i` contains it.
+  have hcard :
+      (Finset.univ.filter (z ∈ T ·)).card = {i | z ∈ s i '' (f i ⁻¹' {y} ∩ U i)}.ncard := by
+    simp [T, ncard_eq_toFinset_card']
+  simp [Finset.sum_ite, hcard]
 
 include hF in
 /-- **The total count of a finite family of charts.** Let finitely many charts `i` count the
@@ -335,15 +337,19 @@ theorem exists_le_sum_localDegree_restrict_eq_sum {ι Z : Type*} [Fintype ι]
   set B : ι → Set M := fun i ↦ {p ∈ A i | ∃ j, e j < e i ∧ s i p ∈ s j '' A j}
   set V : ι → Opens M := fun i ↦ ⟨U i \ B i,
     (U i).isOpen.sdiff ((hZ i).subset (sep_subset _ _)).isClosed⟩
-  have hVA (i : ι) : f i ⁻¹' {y} ∩ V i ⊆ A i := fun p hp ↦ ⟨hp.1, hp.2.1⟩
+  have hmemV (i : ι) (p : M) : p ∈ V i ↔ p ∈ U i ∧ p ∉ B i := by
+    simp only [V, Opens.mem_mk, mem_sdiff, SetLike.mem_coe]
+  have hVA (i : ι) : f i ⁻¹' {y} ∩ V i ⊆ A i := fun p hp ↦ ⟨hp.1, ((hmemV i p).1 hp.2).1⟩
   -- The chart `V i` sees exactly the points of `U i` that no earlier chart sees.
   have hmem (i : ι) (z : Z) :
       z ∈ s i '' (f i ⁻¹' {y} ∩ V i) ↔ z ∈ s i '' A i ∧ ∀ j, e j < e i → z ∉ s j '' A j := by
     constructor
     · rintro ⟨p, hp, rfl⟩
-      exact ⟨mem_image_of_mem _ (hVA i hp), fun j hj hpj ↦ hp.2.2 ⟨hVA i hp, j, hj, hpj⟩⟩
+      exact ⟨mem_image_of_mem _ (hVA i hp),
+        fun j hj hpj ↦ ((hmemV i p).1 hp.2).2 ⟨hVA i hp, j, hj, hpj⟩⟩
     · rintro ⟨⟨p, hp, rfl⟩, hz⟩
-      exact ⟨p, ⟨hp.1, hp.2, fun hpB ↦ (hpB.2.elim fun j hj ↦ hz j hj.1 hj.2)⟩, rfl⟩
+      exact ⟨p, ⟨hp.1, (hmemV i p).2 ⟨hp.2, fun hpB ↦ hpB.2.elim fun j hj ↦ hz j hj.1 hj.2⟩⟩,
+        rfl⟩
   have hdisj : Pairwise fun i j ↦
       Disjoint (s i '' (f i ⁻¹' {y} ∩ V i)) (s j '' (f j ⁻¹' {y} ∩ V j)) := by
     intro i j hij
@@ -359,7 +365,7 @@ theorem exists_le_sum_localDegree_restrict_eq_sum {ι Z : Type*} [Fintype ι]
     obtain ⟨i, hi, hmin⟩ := Set.exists_min_image {i | z ∈ s i '' A i} e (toFinite _)
       (mem_iUnion.1 hz)
     exact mem_iUnion.2 ⟨i, (hmem i z).2 ⟨hi, fun j hj hzj ↦ (hmin j hzj).not_gt hj⟩⟩
-  exact ⟨V, fun i ↦ sdiff_subset, hdisj, hcover,
+  exact ⟨V, fun i ↦ le_iff_mem_imp_mem.2 fun p hp ↦ ((hmemV i p).1 hp).1, hdisj, hcover,
     o.sum_localDegree_restrict_eq_sum o' hE hF (fun i ↦ (hinj i).mono (hVA i)) hdisj hcover
       fun i p hp ↦ hν i p (hVA i hp)⟩
 
