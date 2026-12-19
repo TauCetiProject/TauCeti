@@ -50,7 +50,7 @@ which is the Euler formula `dim H¹_A = (2g - 2) dim 𝔤 + 2 dim H⁰_A` of the
 (`finrank_adCohomologyTwo_eq_finrank_ker_adCovariantDeriv_of_isMulCommutative`, in the namespace
 `TauCeti.PrincipalBundle`), and the Euler characteristic of the deformation complex is
 `dim H⁰_A - dim H¹_A + dim H²_A = (2 - 2g) dim 𝔤 = χ(B) dim 𝔤`
-(`finrank_ker_adCovariantDeriv_sub_finrank_adCohomologyOne_add_finrank_adCohomologyTwo`, in the
+(`finrank_ker_sub_finrank_adCohomologyOne_add_finrank_adCohomologyTwo_of_isMulCommutative`, in the
 namespace `TauCeti.PrincipalBundle`). For `G = U(1)`, `H¹_A` is the `2g`-dimensional tangent
 space `H¹(Σ; ℝ)` of the moduli torus of flat `U(1)`-connections. None of this depends on the
 topology of `P`: it holds equally for the principal circle bundles of nonzero degree, which carry
@@ -435,7 +435,7 @@ theorem finrank_adCohomologyOne_eq_two_mul_genus_sub_two_mul_add_of_isMulCommuta
 /-- **The Euler characteristic of the deformation complex**: for a connection form `A` on a
 principal bundle with commutative structure group over a closed connected oriented surface `B` of
 genus `g`, `dim H⁰_A - dim H¹_A + dim H²_A = χ(B) dim 𝔤 = (2 - 2g) dim 𝔤`. -/
-theorem finrank_ker_adCovariantDeriv_sub_finrank_adCohomologyOne_add_finrank_adCohomologyTwo
+theorem finrank_ker_sub_finrank_adCohomologyOne_add_finrank_adCohomologyTwo_of_isMulCommutative
     (o : Manifold.Orientation 𝓘(ℝ, EB) B (Fin 2)) (hn : finrank ℝ EB = 2)
     (hA : IsConnectionForm A) :
     haveI := FiniteCWType.of_isManifold B 𝓘(ℝ, EB)
