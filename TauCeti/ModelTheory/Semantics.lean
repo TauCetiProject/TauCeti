@@ -153,6 +153,14 @@ theorem Formula.realize_all {L : Language} {α M : Type*} [L.Structure M]
   rw [Formula.Realize, BoundedFormula.realize_all, Subsingleton.elim default ![] ]
   simp
 
+/-- A formula with substituted terms holds at `v` exactly when the formula holds at the values of
+the terms. This is Mathlib's `BoundedFormula.realize_subst` stated for `Formula.Realize`. -/
+@[simp]
+theorem Formula.realize_subst {L : Language} {α β M : Type*} [L.Structure M] (φ : L.Formula α)
+    (tf : α → L.Term β) (v : β → M) :
+    Formula.Realize (φ.subst tf) v ↔ φ.Realize fun a => (tf a).realize v :=
+  BoundedFormula.realize_subst
+
 /-- A formula whose free variables are relabelled by `g : α → β ⊕ Fin n`, sending some of them to
 free variables of `β` and the others to bound variables of a context of `n` bound variables, holds
 exactly when the formula holds at the valuation `Sum.elim v xs ∘ g`. This generalizes Mathlib's
