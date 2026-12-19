@@ -74,6 +74,13 @@ theorem le_ballMean_of_forall_le {c : ℝ} (h₀ : μ (ball x r) ≠ 0) (hfin : 
   simpa only [ContinuousMap.const_apply, setAverage_const h₀ hfin] using
     (ContinuousMap.const E c).setAverage_le_ballMean (μ := μ) hc
 
+/-- A mean below a real constant is witnessed by a point of the closed ball where the
+function lies below that constant. -/
+theorem exists_lt_of_ballMean_lt {c : ℝ} (h₀ : μ (ball x r) ≠ 0) (hfin : μ (ball x r) ≠ ⊤)
+    (h : ballMean s x r μ < c) : ∃ y ∈ closedBall x r, s y < c := by
+  by_contra! hc
+  exact h.not_ge (le_ballMean_of_forall_le h₀ hfin hc)
+
 variable [OpensMeasurableSpace E] [ProperSpace E] [IsFiniteMeasureOnCompacts μ]
 
 /-- For a real function continuous on the closed ball the ball mean is its usual average. -/
@@ -200,6 +207,94 @@ theorem ballMean_iSup_of_directed {ι : Type*} [Nonempty ι] {F : ι → E → E
   exact hlt.not_ge ((φ.setAverage_le_ballMean (μ := μ) (s := F i)
     fun y hy ↦ le_of_lt (hi (mem_univ (⟨y, hy⟩ : closedBall x r)))).trans
       (le_iSup (fun j ↦ ballMean (F j) x r μ) i))
+
+/-- The cut-off step of `TauCeti.ballMean_le_of_ball_subset`: for a nonnegative function, the
+positive part of a minorant on `closedBall y ρ`, cut off just inside that ball, is a minorant
+on `closedBall x r`. Hence its integral over each smaller concentric ball is controlled by the
+mean over `ball x r`. -/
+private theorem setIntegral_max_le_of_ball_subset {y : E} {ρ ρ₁ C : ℝ} (hρ₁ : ρ₁ < ρ)
+    (hs : ∀ z ∈ closedBall x r, 0 ≤ s z) (hsub : ball y ρ ⊆ ball x r)
+    (hC : ballMean s x r μ ≤ C) (φ : C(E, ℝ)) (hφ : ∀ z ∈ closedBall y ρ, (φ z : EReal) ≤ s z) :
+    ∫ z in ball y ρ₁, max (φ z) 0 ∂μ ≤ μ.real (ball x r) * C := by
+  let χ : E → ℝ := fun z ↦ min 1 (max 0 ((ρ - dist z y) / (ρ - ρ₁)))
+  let ψ : C(E, ℝ) := ⟨fun z ↦ max (φ z) 0 * χ z, by fun_prop (disch := exact (sub_pos.2 hρ₁).ne')⟩
+  have hχ (z : E) : 0 ≤ χ z ∧ χ z ≤ 1 := ⟨le_min zero_le_one (le_max_left _ _), min_le_left _ _⟩
+  have hψ (z : E) : 0 ≤ ψ z := mul_nonneg (le_max_right _ _) (hχ z).1
+  have hψs : ∀ z ∈ closedBall x r, (ψ z : EReal) ≤ s z := by
+    intro z hz
+    by_cases hzy : z ∈ closedBall y ρ
+    · refine le_trans (EReal.coe_le_coe_iff.2 (mul_le_of_le_one_right (le_max_right _ _)
+        (hχ z).2)) ?_
+      rw [EReal.coe_strictMono.monotone.map_max]
+      exact max_le (hφ z hzy) (hs z hz)
+    · have hneg : (ρ - dist z y) / (ρ - ρ₁) ≤ 0 :=
+        div_nonpos_of_nonpos_of_nonneg (sub_nonpos.2 (not_le.1 hzy).le) (sub_pos.2 hρ₁).le
+      have hχ0 : χ z = 0 := by simp [χ, max_eq_left hneg]
+      simpa [ψ, hχ0] using hs z hz
+  have heq : ∀ z ∈ ball y ρ₁, ψ z = max (φ z) 0 := by
+    intro z hz
+    have hone : 1 ≤ (ρ - dist z y) / (ρ - ρ₁) := by
+      rw [one_le_div (sub_pos.2 hρ₁)]
+      linarith [mem_ball.1 hz]
+    simp [ψ, χ, max_eq_right (zero_le_one.trans hone), min_eq_left hone]
+  calc ∫ z in ball y ρ₁, max (φ z) 0 ∂μ = ∫ z in ball y ρ₁, ψ z ∂μ :=
+        setIntegral_congr_fun measurableSet_ball fun z hz ↦ (heq z hz).symm
+    _ ≤ ∫ z in ball x r, ψ z ∂μ :=
+        setIntegral_mono_set ψ.continuous.continuousOn.integrableOn_ball
+          (ae_of_all _ hψ) (ae_of_all _ ((ball_subset_ball hρ₁.le).trans hsub))
+    _ = μ.real (ball x r) * ⨍ z in ball x r, ψ z ∂μ := by
+        rw [← smul_eq_mul, measureReal_def]
+        exact (measure_smul_setAverage _ measure_ball_lt_top.ne).symm
+    _ ≤ μ.real (ball x r) * C := mul_le_mul_of_nonneg_left
+        (EReal.coe_le_coe_iff.1 ((ψ.setAverage_le_ballMean hψs).trans hC)) measureReal_nonneg
+
+/-- The nonnegative case of `TauCeti.ballMean_le_of_ball_subset`. -/
+private theorem ballMean_le_of_ball_subset_of_nonneg {y : E} {ρ C : ℝ}
+    (hs : ∀ z ∈ closedBall x r, 0 ≤ s z) (hsub : ball y ρ ⊆ ball x r)
+    (hC : ballMean s x r μ ≤ C) :
+    ballMean s y ρ μ ≤ ((μ.real (ball x r) / μ.real (ball y ρ) * C : ℝ) : EReal) := by
+  refine ballMean_le fun φ hφ ↦ EReal.coe_le_coe_iff.2 ?_
+  rcases eq_or_ne (μ.real (ball y ρ)) 0 with h₀ | h₀
+  · rw [h₀, div_zero, zero_mul, setAverage_eq, h₀, inv_zero, zero_smul]
+  have hρ : 0 < ρ := by
+    by_contra! h
+    simp [ball_eq_empty.2 h] at h₀
+  have hg : Continuous fun z ↦ max (φ z) 0 := by fun_prop
+  -- Exhaust the small ball by concentric balls.
+  obtain ⟨u, hu, hu0, hlim⟩ := exists_seq_strictMono_tendsto' hρ
+  have hU : ⋃ n, ball y (u n) = ball y ρ := by
+    refine Subset.antisymm (iUnion_subset fun n ↦ ball_subset_ball (hu0 n).2.le) fun z hz ↦ ?_
+    obtain ⟨n, hn⟩ := (hlim.eventually (lt_mem_nhds (mem_ball.1 hz))).exists
+    exact mem_iUnion.2 ⟨n, hn⟩
+  have ht := tendsto_setIntegral_of_monotone (μ := μ) (fun _ ↦ measurableSet_ball)
+    (fun _ _ h ↦ ball_subset_ball (hu.monotone h)) (hU ▸ hg.continuousOn.integrableOn_ball)
+  rw [hU] at ht
+  have hle : ∫ z in ball y ρ, φ z ∂μ ≤ μ.real (ball x r) * C :=
+    (setIntegral_mono φ.continuous.continuousOn.integrableOn_ball
+      hg.continuousOn.integrableOn_ball fun z ↦ le_max_left _ _).trans
+      (le_of_tendsto' ht fun n ↦ setIntegral_max_le_of_ball_subset (hu0 n).2 hs hsub hC φ hφ)
+  rw [setAverage_eq, smul_eq_mul, div_mul_eq_mul_div, div_eq_inv_mul]
+  exact mul_le_mul_of_nonneg_left hle (inv_nonneg.2 measureReal_nonneg)
+
+/-- **Means over a smaller ball.** If a function is bounded below by `c` on `closedBall x r`
+and its mean over that ball is at most `C`, then its mean over any ball `ball y ρ` contained
+in `ball x r` is at most `c + (μ (ball x r) / μ (ball y ρ)) (C - c)`. -/
+theorem ballMean_le_of_ball_subset [μ.IsOpenPosMeasure] {y : E} {ρ c C : ℝ} (hρ : 0 < ρ)
+    (hs : ∀ z ∈ closedBall x r, (c : EReal) ≤ s z) (hsub : ball y ρ ⊆ ball x r)
+    (hC : ballMean s x r μ ≤ C) :
+    ballMean s y ρ μ ≤ ((c + μ.real (ball x r) / μ.real (ball y ρ) * (C - c) : ℝ) : EReal) := by
+  have hy₀ : μ (ball y ρ) ≠ 0 := (measure_ball_pos μ y hρ).ne'
+  have hshift {z : E} {r' : ℝ} (h : μ (ball z r') ≠ 0) :
+      ballMean (fun w ↦ s w - c) z r' μ = ballMean s z r' μ - c := by
+    rw [continuousOn_const.ballMean_sub_coe, setAverage_const h measure_ball_lt_top.ne]
+  have h := ballMean_le_of_ball_subset_of_nonneg (s := fun w ↦ s w - c) (y := y) (ρ := ρ)
+    (C := C - c) (fun z hz ↦ (EReal.sub_nonneg (.inr (EReal.coe_ne_top _))
+      (.inr (EReal.coe_ne_bot _))).2 (hs z hz)) hsub (by
+        rw [hshift fun h ↦ hy₀ (measure_mono_null hsub h), EReal.coe_sub]
+        exact EReal.sub_le_sub hC le_rfl)
+  rw [hshift hy₀, EReal.sub_le_iff_le_add (.inl (EReal.coe_ne_bot _))
+    (.inl (EReal.coe_ne_top _))] at h
+  rwa [EReal.coe_add, add_comm]
 
 end Metric
 
