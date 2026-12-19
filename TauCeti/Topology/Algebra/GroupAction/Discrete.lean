@@ -10,9 +10,11 @@ public import Mathlib.GroupTheory.GroupAction.FixingSubgroup
 public import Mathlib.GroupTheory.GroupAction.OfQuotient
 public import Mathlib.Topology.Algebra.ClopenNhdofOne
 public import Mathlib.Topology.Algebra.MulAction
+public import Mathlib.Topology.Instances.ZMod
 public import Mathlib.Topology.LocallyConstant.Basic
 public import TauCeti.Algebra.GroupAction.DiagonalOrbits
 public import TauCeti.GroupTheory.GroupAction.Effective
+public import TauCeti.GroupTheory.SpecificGroups.Cyclic.ActionCharacter
 
 /-!
 # Continuous actions on discrete spaces
@@ -30,6 +32,10 @@ A function `k : G → M` that is equivariant for an open subgroup `U`, in the se
 it is constant on the open neighbourhood `Stab(k g) * g` of each `g`
 (`TauCeti.isLocallyConstant_of_apply_mul`). This is the local-constancy condition defining
 coinduced modules.
+
+The character `TauCeti.cyclicActionCharacter` of a continuous action on a finite discrete cyclic
+group is continuous (`TauCeti.continuous_cyclicActionCharacter`), its kernel being that of the
+action.
 
 For actions on discrete additive groups, the fixed-point subgroups over all open normal
 subgroups exhaust the group; the additive group need not be commutative. These results supply
@@ -253,6 +259,24 @@ theorem openActionKernel_smul_eq_self [Finite M] (g : openActionKernel G M) (m :
   Equiv.congr_fun (MonoidHom.mem_ker.mp g.property) m
 
 end Kernel
+
+section CyclicCharacter
+
+variable {G : Type u} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
+  {A : Type v} [AddGroup A] [TopologicalSpace A] [DiscreteTopology A] [DistribMulAction G A]
+  [ContinuousSMul G A] [IsAddCyclic A] {n : ℕ}
+
+/-- **The character of a continuous action on a finite cyclic group is continuous**: its kernel is
+the kernel of the action, which is open since `A` is finite and discrete. -/
+theorem continuous_cyclicActionCharacter [NeZero n] (hA : Nat.card A = n) :
+    Continuous (cyclicActionCharacter (G := G) hA) := by
+  have : Finite A := Nat.finite_of_card_ne_zero (hA ▸ NeZero.ne n)
+  refine continuous_of_continuousAt_one _ ?_
+  rw [ContinuousAt, map_one, nhds_discrete (ZMod n)ˣ, Filter.tendsto_pure]
+  filter_upwards [(isOpen_ker_toPermHom G A).mem_nhds (one_mem _)] with g hg
+  rwa [← MonoidHom.mem_ker, ker_cyclicActionCharacter]
+
+end CyclicCharacter
 
 section FiniteCoefficients
 
