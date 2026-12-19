@@ -175,6 +175,30 @@ theorem essentialLE_le_iff_isAdapted_and_nonempty_iso_costandard (s : PartialOrd
     exact supportedOn_standardQuotient_of_costandard (r := s.toPreorder) hι hs r
       fun i ↦ (D.supportedOn _).prop_of_iso (he i).some (supportedOn_costandard hι i)
 
+/-- The essential order of an adapted presentation is adapted. -/
+theorem isAdapted_essentialOrder :
+    (letI := (essentialOrder hι).toPreorder; IsAdapted D) :=
+  h.of_essentialLE_le hι (essentialOrder hι).toPreorder le_rfl
+
+/-- The essential order is the least adapted partial order preserving the labelled
+standard quotients up to isomorphism. -/
+theorem isLeast_essentialOrder :
+    IsLeast {t : I → I → Prop | ∃ s : PartialOrder I, t = s.le ∧
+      (letI := s.toPreorder; IsAdapted D) ∧ ∀ i, Nonempty (
+        (letI := r; standardQuotient D.P i) ≅
+        (letI := s.toPreorder.toLE; standardQuotient D.P i))} (essentialOrder hι).le := by
+  have he := h.essentialLE_le_iff_isAdapted_and_nonempty_iso_standardQuotient hι
+  refine ⟨⟨essentialOrder hι, rfl, (he (essentialOrder hι)).mp le_rfl⟩, ?_⟩
+  rintro t ⟨s, rfl, hs⟩
+  exact (he s).mpr hs
+
+/-- Passing to the essential order preserves each costandard inside its envelope. -/
+theorem exists_costandard_iso_essentialOrder (i : I) :
+    ∃ e : costandard E i ≅ (letI := (essentialOrder hι).toPreorder.toLE; costandard E i),
+      e.hom ≫ (letI := (essentialOrder hι).toPreorder.toLE; costandardι E i) =
+        costandardι E i :=
+  h.exists_costandard_iso_of_essentialLE_le hι (essentialOrder hι) le_rfl i
+
 /-- The support construction agrees with the projective construction when the
 standard kernel lattices are coatomic, in particular over an Artin algebra. -/
 theorem essentialOrder_eq_minimalOrder [∀ i, IsCoatomic (Submodule R (standardKernel D.P i))] :
