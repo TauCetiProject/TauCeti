@@ -71,15 +71,13 @@ theorem clebschGordanEquiv_one_one_single_one_zero
           ((δ : ℂ) * q) • tmul ℂ (UqSl2 q) (basis q 1 ε 1) (basis q 1 δ 0) := by
   rw [clebschGordanEquiv_single]
   have hone : clebschGordanInclusion (m := 1) (n := 1) (ε := ε) (δ := δ) hq 1
-      (vec q 0 (ε * δ) 0) = clebschGordanVector q 1 ε 1 δ 1 := by
-    have h := clebschGordanInclusion_vec_zero (m := 1) (n := 1)
-      (ε := ε) (δ := δ) hq (1 : Fin 2)
-    exact h
+      (vec q 0 (ε * δ) 0) = clebschGordanVector q 1 ε 1 δ 1 :=
+    clebschGordanInclusion_vec_zero (m := 1) (n := 1) (ε := ε) (δ := δ) hq (1 : Fin 2)
   simp only [vec_zero_basis] at hone
   rw [hone, clebschGordanVector_def]
   norm_num [Finset.sum_range_succ, clebschGordanCoeff_succ,
     quantumInteger_one hq.sub_inv_ne_zero, vec_zero_basis, vec_one_basis]
-  rw [sub_eq_add_neg]
+  simp [sub_eq_add_neg]
 
 end GenericImages
 
@@ -100,12 +98,9 @@ theorem clebschGordanEquiv_one_one_single_zero_one (hq : IsGenericQuantumParamet
   rw [f_smul_basis] at h
   norm_num at h
   simp only [quantumInteger_one hq.sub_inv_ne_zero, one_smul] at h
-  have hzero : clebschGordanInclusion (m := 1) (n := 1) (ε := ε) (δ := δ) hq 0
-      (vec q 2 (ε * δ) 0) = clebschGordanVector q 1 ε 1 δ 0 := by
-    simpa using clebschGordanInclusion_vec_zero (m := 1) (n := 1)
-      (ε := ε) (δ := δ) hq 0
-  simp only [vec_zero_basis] at hzero
-  rw [hzero, clebschGordanVector_zero] at h
+  have hzero := clebschGordanEquiv_one_one_single_zero_zero q ε δ hq
+  rw [clebschGordanEquiv_single] at hzero
+  rw [hzero] at h
   simpa [vec_zero_basis, vec_one_basis, smul_tmul', tmul_smul,
     quantumInteger_one hq.sub_inv_ne_zero, zpow_neg, add_comm] using h
 
@@ -159,6 +154,7 @@ private theorem forward_coordinates (hq : IsGenericQuantumParameter q)
     tensorCoord q ε δ 0 1 t = a 1 + b ∧
     tensorCoord q ε δ 1 0 t = (δ : ℂ) * (q⁻¹ * a 1 - q * b) ∧
     tensorCoord q ε δ 1 1 t = (δ : ℂ) * a 2 := by
+  -- Decompose the two channels and expand each vector in its ladder basis.
   dsimp only
   let f := (clebschGordanEquiv (m := 1) (n := 1) (ε := ε) (δ := δ) hq).toLinearMap.restrictScalars ℂ
   have hs : x = Pi.single 0 (x 0) + Pi.single 1 (x 1) := by
@@ -186,6 +182,7 @@ private theorem forward_coordinates (hq : IsGenericQuantumParameter q)
     fin_cases j
     · simp
     · simpa using ((basis q 0 (ε * δ)).sum_repr (x 1)).symm
+  -- Apply the four known basis images to the expanded channel vector.
   have he : f x =
       (basis q 2 (ε * δ)).repr (x 0) 0 • f ((Pi.single 0 (basis q 2 (ε * δ) 0) :
         OneOneChannels q ε δ)) +
@@ -202,6 +199,7 @@ private theorem forward_coordinates (hq : IsGenericQuantumParameter q)
     clebschGordanEquiv_one_one_single_zero_one,
     clebschGordanEquiv_one_one_single_zero_two,
     clebschGordanEquiv_one_one_single_one_zero] at he
+  -- Read the four coefficients in the tensor-product basis.
   simp only [he]
   simp [tensorCoord, Basis.coord, tensorEquiv_tmul, mul_comm, mul_assoc, sub_eq_add_neg]
   ring
