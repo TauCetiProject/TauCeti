@@ -143,8 +143,11 @@ theorem twoAdicOddity_rankOne_three : (rankOne 3).twoAdicOddity = 3 := by
 /-- The dyadic oddity of `⟨6⟩` is seven. Its negative sign at scale two contributes four. -/
 @[simp]
 theorem twoAdicOddity_rankOne_six : (rankOne 6).twoAdicOddity = 7 := by
+  have h3 : ZMod.χ₈ ((3 : ℤ) : ZMod 8) = -1 := by
+    rw [ZMod.χ₈_int_eq_if_mod_eight]; decide
   have h := twoAdicOddity_rankOne_pow_mul 1 (u := 3) (by norm_num)
-  norm_num [ZMod.χ₈] at h
+  rw [h3] at h
+  norm_num at h
   exact h
 
 /-- The even unimodular hyperbolic plane has dyadic oddity zero. -/
