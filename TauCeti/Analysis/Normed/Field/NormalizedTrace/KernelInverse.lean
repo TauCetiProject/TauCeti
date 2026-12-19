@@ -79,7 +79,10 @@ theorem norm_le_inv_norm_finrank_mul_norm_apply_sub_of_normalizedTrace_eq_zero
   let : CharZero L := Algebra.charZero_of_charZero K L
   refine AddMonoidHom.norm_le_inv_norm_natCast_mul_norm_apply_sub_of_sum_iterate_eq_zero
     σ.toAlgHom.toAddMonoidHom hnorm (Nat.cast_ne_zero.mpr hd) ?_
-  simpa only [AlgHom.coe_toAddMonoidHom, AlgEquiv.coe_toAlgHom, AlgEquiv.coe_pow] using hsum
+  have hcoe : (σ.toAlgHom.toAddMonoidHom : L → L) = (σ : L → L) :=
+    (AlgHom.coe_toAddMonoidHom σ.toAlgHom).trans (AlgEquiv.coe_toAlgHom σ)
+  rw [hcoe]
+  simpa only [AlgEquiv.coe_pow] using hsum
 
 end AlgEquiv
 
