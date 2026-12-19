@@ -65,13 +65,7 @@ instance (q : ℂˣ) : (isRegularSingular q).IsClosedUnderBinaryProducts :=
     IsRegularSingular.biprod hM hN
 
 instance (q : ℂˣ) : (isRegularSingular q).IsMonoidal where
-  prop_unit := by
-    refine hasInvariantLattice_of_systemMatrix_eq_map
-      (ρ := (holomorphicStructureSheaf.rescale q).toRingEquiv) (toMeromorphicGerms_rescale q)
-      (Module.Basis.singleton Unit (meromorphicGerms ℂ 0)) (1 : GL Unit _) ?_
-    rw [map_one]
-    exact systemMatrix_tensorUnit
-      (σ := (meromorphicGerms.rescale q).toRingEquiv.toRingHom)
+  prop_unit := IsRegularSingular.tensorUnit
   prop_tensor _ _ hM hN := IsRegularSingular.tensor hM hN
 
 instance (q : ℂˣ) : (isRegularSingular q).ContainsZero where
