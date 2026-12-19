@@ -310,20 +310,10 @@ theorem indecomposableCommaReflectionEquivalence_inverse_comp_ι_comp_ι :
       (Q).ι ⋙ adj.commaSourceReflection :=
   (rfl)
 
-/-- Reflection bijects indecomposable classes with epic structure map and
-indecomposable classes with monic transpose. For division rings this removes
-the old sink simple and the new source simple respectively. -/
-noncomputable def indecomposableCommaReflectionEquiv :
-    Skeleton (ObjectProperty.FullSubcategory
-      fun X : (P).FullSubcategory ↦ Indecomposable X.obj) ≃
-    Skeleton (ObjectProperty.FullSubcategory
-      fun Y : (Q).FullSubcategory ↦ Indecomposable Y.obj) :=
-  adj.indecomposableCommaReflectionEquivalence.skeletonIsoCat.objEquiv
-
 /-- On representatives the class bijection is induced by kernel reflection. -/
-@[simp] theorem indecomposableCommaReflectionEquiv_apply
+@[simp] theorem indecomposableCommaReflectionEquivalence_skeletonIsoCat_functor_obj_toSkeleton
     (X : ObjectProperty.FullSubcategory fun X : (P).FullSubcategory ↦ Indecomposable X.obj) :
-    adj.indecomposableCommaReflectionEquiv (toSkeleton X) =
+    adj.indecomposableCommaReflectionEquivalence.skeletonIsoCat.functor.obj (toSkeleton X) =
       toSkeleton ⟨⟨adj.commaSinkReflection.obj X.obj.obj,
         adj.mono_transpose_commaSinkReflection_obj X.obj.obj⟩,
         by
@@ -334,16 +324,16 @@ noncomputable def indecomposableCommaReflectionEquiv :
   adj.indecomposableCommaReflectionEquivalence.functor.mapSkeleton_obj_toSkeleton X
 
 /-- On representatives the inverse class bijection is induced by cokernel reflection. -/
-@[simp] theorem indecomposableCommaReflectionEquiv_symm_apply
+@[simp] theorem indecomposableCommaReflectionEquivalence_skeletonIsoCat_inverse_obj_toSkeleton
     (Y : ObjectProperty.FullSubcategory fun Y : (Q).FullSubcategory ↦ Indecomposable Y.obj) :
-    adj.indecomposableCommaReflectionEquiv.symm (toSkeleton Y) =
+    adj.indecomposableCommaReflectionEquivalence.skeletonIsoCat.inverse.obj (toSkeleton Y) =
       toSkeleton ⟨⟨adj.commaSourceReflection.obj Y.obj.obj,
         adj.epi_commaSourceReflection_obj Y.obj.obj⟩,
         by
           have : Mono (adj.commaEquivalence.inverse.obj Y.obj.obj).hom := Y.obj.property
           exact adj.indecomposable_commaSourceReflection_obj_of_mono Y.property⟩ := by
-  rw [Equiv.symm_apply_eq]
-  rw [indecomposableCommaReflectionEquiv_apply]
+  rw [← IsoCat.objEquiv_symm_apply, Equiv.symm_apply_eq, IsoCat.objEquiv_apply]
+  rw [indecomposableCommaReflectionEquivalence_skeletonIsoCat_functor_obj_toSkeleton]
   -- The restricted counit forgets to the counit on the underlying source
   -- reflection, since both full-subcategory lifts preserve the objects.
   exact congr_toSkeleton_of_iso (adj.indecomposableCommaReflectionEquivalence.counitIso.app Y).symm
