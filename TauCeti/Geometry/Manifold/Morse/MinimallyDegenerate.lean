@@ -15,7 +15,6 @@ import TauCeti.Geometry.Manifold.RegularValue.Open
 import TauCeti.Geometry.Manifold.Submersion.Basic
 import TauCeti.Geometry.Manifold.Submersion.Split
 import TauCeti.LinearAlgebra.Dimension.Submodule
-import TauCeti.LinearAlgebra.QuadraticForm.Signature.Radical
 
 /-!
 # Minimally degenerate critical points
@@ -131,17 +130,21 @@ variable [FiniteDimensional ℝ E] [I.Boundaryless] [IsManifold I ∞ M]
   [TopologicalSpace H'] {J : ModelWithCorners ℝ E' H'} [J.Boundaryless]
   [TopologicalSpace N] [ChartedSpace H' N] [IsManifold J ∞ N] {π : N → M} {n₀ : N}
 
-omit [FiniteDimensional ℝ E] [I.Boundaryless] [IsManifold I ∞ M] [FiniteDimensional ℝ E']
-  [J.Boundaryless] [IsManifold J ∞ N] in
-/-- At a point where `π` is a submersion and `f` is differentiable at the image, the differential
-of `f ∘ π` vanishes exactly when that of `f` does. -/
-private theorem mvfderiv_comp_eq_zero_iff {y : N} {x : M} (hy : π y = x)
-    (hπ : IsSubmersionAt J I ∞ π y) (hf : MDifferentiableAt I 𝓘(ℝ) f x) :
-    mvfderiv J (f ∘ π) y = 0 ↔ mvfderiv I f x = 0 := by
-  subst hy
-  have := (isRegularPoint_iff.2 (hπ.surjective_mfderiv (by simp))).mem_criticalPoints_comp_iff
-    (hπ.contMDiffAt.mdifferentiableAt (by simp)) hf
-  simpa only [mem_criticalPoints] using this
+omit [I.Boundaryless] [IsManifold I ∞ M] [J.Boundaryless] [IsManifold J ∞ N] in
+/-- Along a surjective differential `dπ_y`, the preimage of a subspace `K'` of `T_{π y} M` gains
+the dimension of `ker dπ_y`, which is `dim N - dim M`. -/
+private theorem finrank_comap_mfderiv_add_finrank {y : N} (hy : Surjective (mfderiv J I π y))
+    (K' : Submodule ℝ (TangentSpace I (π y))) :
+    finrank ℝ (K'.comap (mfderiv J I π y : TangentSpace J y →ₗ[ℝ] TangentSpace I (π y))) +
+      finrank ℝ E = finrank ℝ K' + finrank ℝ E' := by
+  -- Tangent spaces are their model spaces.
+  have : FiniteDimensional ℝ (TangentSpace I (π y)) := inferInstanceAs (FiniteDimensional ℝ E)
+  have : FiniteDimensional ℝ (TangentSpace J y) := inferInstanceAs (FiniteDimensional ℝ E')
+  have hE : finrank ℝ (TangentSpace I (π y)) = finrank ℝ E := rfl
+  have hE' : finrank ℝ (TangentSpace J y) = finrank ℝ E' := rfl
+  have hle := LinearMap.finrank_le_finrank_of_surjective hy
+  rw [LinearMap.finrank_comap_of_surjective hy, LinearMap.finrank_ker_eq_sub_of_surjective _ hy]
+  omega
 
 omit [IsManifold J ∞ N] in
 /-- **Minimal degeneracy pulls back along a submersion.** If `f` is `C²` at `π n₀` and minimally
@@ -163,16 +166,16 @@ theorem IsMinimallyDegenerateAt.comp (h : IsMinimallyDegenerateAt I f (π n₀))
       mvfderiv J (Ψ ∘ π) y = (mvfderiv I Ψ (π y)).comp (mfderiv J I π y) :=
     mvfderiv_comp y (hΨy.mdifferentiableAt one_ne_zero)
       (hy.contMDiffAt.mdifferentiableAt (by simp))
-  refine ⟨(mvfderiv_comp_eq_zero_iff rfl hπ (hf.mdifferentiableAt two_ne_zero)).2 hcrit, m,
+  refine ⟨(hπ.mvfderiv_comp_eq_zero_iff (by simp) (hf.mdifferentiableAt two_ne_zero)).2 hcrit, m,
     Ψ ∘ π, S, hΨ.comp n₀ hπ.contMDiffAt, ?_, hT.eventually hmin, ?_, ?_⟩
   · filter_upwards [hsub, hΨ1, hT.eventually hsurj] with y hy hΨy hsy
     rw [hdΨ y hy hΨy, ContinuousLinearMap.coe_comp]
     exact hsy.comp (hy.surjective_mfderiv (by simp))
   · filter_upwards [hsub, hf2, hT.eventually hiff] with y hy hfy hiffy
-    rw [mvfderiv_comp_eq_zero_iff rfl hy (hfy.mdifferentiableAt two_ne_zero), hiffy]
+    rw [hy.mvfderiv_comp_eq_zero_iff (by simp) (hfy.mdifferentiableAt two_ne_zero), hiffy]
     rfl
   · filter_upwards [hsub, hf2, hΨ1, hT.eventually hhess] with y hy hfy hΨy hhy hcy
-    have hcy' := (mvfderiv_comp_eq_zero_iff rfl hy (hfy.mdifferentiableAt two_ne_zero)).1 hcy
+    have hcy' := (hy.mvfderiv_comp_eq_zero_iff (by simp) (hfy.mdifferentiableAt two_ne_zero)).1 hcy
     obtain ⟨hpsd, hdim⟩ := hhy hcy'
     have hπ2 : ContMDiffAt J I 2 π y := hy.contMDiffAt.of_le (by simp)
     have hreg : IsRegularPoint J I π y := isRegularPoint_iff.2 (hy.surjective_mfderiv (by simp))
@@ -181,36 +184,23 @@ theorem IsMinimallyDegenerateAt.comp (h : IsMinimallyDegenerateAt I f (π n₀))
       refine hpsd _ ?_
       rwa [hdΨ y hy hΨy] at hv
     · rw [hreg.manifoldMorseIndex_comp hfy hπ2 (mem_criticalPoints.2 hcy'), hdΨ y hy hΨy,
-        ContinuousLinearMap.toLinearMap_comp, Submodule.comap_comp,
-        LinearMap.finrank_comap_of_surjective (hy.surjective_mfderiv (by simp)),
-        LinearMap.finrank_ker_eq_sub_of_surjective _ (hy.surjective_mfderiv (by simp))]
-      have hle : finrank ℝ E ≤ finrank ℝ E' :=
-        LinearMap.finrank_le_finrank_of_surjective (hy.surjective_mfderiv (by simp))
-      change _ + (finrank ℝ E' - finrank ℝ E) + _ = finrank ℝ E'
+        ContinuousLinearMap.toLinearMap_comp, Submodule.comap_comp]
+      have := finrank_comap_mfderiv_add_finrank (hy.surjective_mfderiv (by simp))
+        (S.comap (mvfderiv I Ψ (π y) : TangentSpace I (π y) →ₗ[ℝ] EuclideanSpace ℝ (Fin m)))
       omega
 
-omit [FiniteDimensional ℝ E] [IsManifold I ∞ M] [IsManifold J ∞ N] in
-/-- At a point `y` over a critical point of `f`, a subspace of `T_y N` on which the critical
-Hessian of `f ∘ π` is positive semidefinite, of the largest possible dimension, contains
-`ker dπ_y`. -/
-private theorem ker_mfderiv_le_of_finrank_add_manifoldMorseIndex_eq {y : N}
-    {K : Submodule ℝ (TangentSpace J y)} (hπ : ContMDiffAt J I 2 π y)
-    (hf : ContMDiffAt I 𝓘(ℝ) 2 f (π y)) (hcrit : mvfderiv I f (π y) = 0)
-    (hK : ∀ v ∈ K, 0 ≤ criticalHessian J (f ∘ π) y v v)
-    (hdim : finrank ℝ K + manifoldMorseIndex J (f ∘ π) y = finrank ℝ E') :
-    LinearMap.ker (mfderiv J I π y : TangentSpace J y →ₗ[ℝ] TangentSpace I (π y)) ≤ K := by
-  have : FiniteDimensional ℝ (TangentSpace J y) := inferInstanceAs (FiniteDimensional ℝ E')
-  -- The quadratic form of the Hessian of `f ∘ π` is that of `f` read through `dπ`, so `ker dπ`
-  -- lies in its radical, which a maximal positive semidefinite subspace contains.
-  have hrad : LinearMap.ker (mfderiv J I π y : TangentSpace J y →ₗ[ℝ] TangentSpace I (π y)) ≤
-      (criticalHessian J (f ∘ π) y).toBilinForm.toQuadraticMap.radical := fun v hv ↦ by
-    have hv' : mfderiv J I π y v = 0 := hv
-    rw [toQuadraticMap_toBilinForm_criticalHessian_comp hf hπ (mem_criticalPoints.2 hcrit)]
-    simp [QuadraticMap.mem_radical_iff', hv']
-  refine hrad.trans <| QuadraticForm.radical_le_of_finrank_add_sigNeg_eq _ (fun v hv ↦ ?_) ?_
-  · simpa using hK v hv
-  · rw [← manifoldMorseIndex_eq_sigNeg_criticalHessian]
-    exact hdim
+omit [FiniteDimensional ℝ E] [I.Boundaryless] [IsManifold I ∞ M] [FiniteDimensional ℝ E']
+  [J.Boundaryless] [IsManifold J ∞ N] in
+/-- If `dπ ∘ dσ = id` at `x`, then `w - dσ (dπ w)` lies in `ker dπ` for every tangent vector `w`
+at `σ x`. -/
+private theorem sub_mfderiv_comp_mem_ker {σ : M → N} {x : M}
+    (hdσ : ∀ v : TangentSpace I x, mfderiv J I π (σ x) (mfderiv I J σ x v) = v)
+    (w : TangentSpace J (σ x)) :
+    w - mfderiv I J σ x (mfderiv J I π (σ x) w) ∈
+      LinearMap.ker (mfderiv J I π (σ x) :
+        TangentSpace J (σ x) →ₗ[ℝ] TangentSpace I (π (σ x))) := by
+  rw [LinearMap.mem_ker, map_sub]
+  exact sub_eq_zero.2 (hdσ _).symm
 
 omit [FiniteDimensional ℝ E] [I.Boundaryless] [IsManifold I ∞ M] [FiniteDimensional ℝ E']
   [J.Boundaryless] [IsManifold J ∞ N] in
@@ -234,9 +224,7 @@ private theorem surjective_mvfderiv_comp_comp {m k : ℕ} {σ : M → N}
   let v : TangentSpace I x := mfderiv J I π (σ x) w
   refine ⟨v, ?_⟩
   -- `w - dσ (dπ w)` lies in `ker dπ ⊆ K`, so `L ∘ dΨ` does not distinguish it from `0`.
-  have h0 := Submodule.mem_comap.1 (hK (x := w - mfderiv I J σ x v) (by
-    rw [LinearMap.mem_ker, map_sub]
-    exact sub_eq_zero.2 (hdσ v).symm))
+  have h0 := Submodule.mem_comap.1 (hK (sub_mfderiv_comp_mem_ker hdσ w))
   rw [← hLker, LinearMap.mem_ker, ContinuousLinearMap.coe_coe, map_sub, map_sub,
     sub_eq_zero] at h0
   rw [L.mvfderiv_comp_apply (hΨ.comp x hσd), mvfderiv_comp_apply x hΨ hσd]
@@ -257,30 +245,19 @@ private theorem finrank_comap_add_manifoldMorseIndex_eq {σ : M → N} {x : M}
       manifoldMorseIndex I f x = finrank ℝ E := by
   -- `K` is the preimage of `dσ⁻¹ K` under `dπ`, since `w - dσ (dπ w) ∈ ker dπ ⊆ K`.
   have hsub (w : TangentSpace J (σ x)) : w - mfderiv I J σ x (mfderiv J I π (σ x) w) ∈ K :=
-    hK (by rw [LinearMap.mem_ker, map_sub]; exact sub_eq_zero.2 (hdσ _).symm)
+    hK (sub_mfderiv_comp_mem_ker hdσ w)
   have hiff (w : TangentSpace J (σ x)) :
       w ∈ K ↔ mfderiv I J σ x (mfderiv J I π (σ x) w) ∈ K :=
     ⟨fun hw ↦ by simpa using K.sub_mem hw (hsub w), fun hw ↦ by simpa using K.add_mem hw (hsub w)⟩
   have hKeq : K = (K.comap (mfderiv I J σ x : TangentSpace I x →ₗ[ℝ] TangentSpace J (σ x))).comap
       (mfderiv J I π (σ x) : TangentSpace J (σ x) →ₗ[ℝ] TangentSpace I (π (σ x))) :=
     Submodule.ext hiff
-  have : FiniteDimensional ℝ (TangentSpace I x) := inferInstanceAs (FiniteDimensional ℝ E)
-  have : FiniteDimensional ℝ (TangentSpace J (σ x)) := inferInstanceAs (FiniteDimensional ℝ E')
-  have hfd : FiniteDimensional ℝ
-      (K.comap (mfderiv I J σ x : TangentSpace I x →ₗ[ℝ] TangentSpace J (σ x))) :=
-    FiniteDimensional.finiteDimensional_submodule _
   have hsurjπ := hs.surjective_mfderiv (by simp)
-  have h1 : finrank ℝ K = finrank ℝ (K.comap (mfderiv I J σ x :
-        TangentSpace I x →ₗ[ℝ] TangentSpace J (σ x))) +
-      finrank ℝ (LinearMap.ker (mfderiv J I π (σ x) :
-        TangentSpace J (σ x) →ₗ[ℝ] TangentSpace I (π (σ x)))) := by
+  have h1 : finrank ℝ K + finrank ℝ E = finrank ℝ (K.comap (mfderiv I J σ x :
+      TangentSpace I x →ₗ[ℝ] TangentSpace J (σ x))) + finrank ℝ E' := by
     conv_lhs => rw [hKeq]
-    -- The subspace `dσ⁻¹ K` of `T_x M` is read in `T_{π (σ x)} M`, the same space.
-    exact @LinearMap.finrank_comap_of_surjective _ _ _ _ _ _ _ _ _ hsurjπ _ hfd inferInstance
-  have h2 : finrank ℝ (LinearMap.ker (mfderiv J I π (σ x) :
-      TangentSpace J (σ x) →ₗ[ℝ] TangentSpace I (π (σ x)))) = finrank ℝ E' - finrank ℝ E :=
-    LinearMap.finrank_ker_eq_sub_of_surjective _ hsurjπ
-  have h3 : finrank ℝ E ≤ finrank ℝ E' := LinearMap.finrank_le_finrank_of_surjective hsurjπ
+    -- `dσ⁻¹ K` is a subspace of `T_x M`, which is `T_{π (σ x)} M`: both tangent spaces are `E`.
+    exact finrank_comap_mfderiv_add_finrank hsurjπ _
   have h4 : manifoldMorseIndex J (f ∘ π) (σ x) = manifoldMorseIndex I f x := by
     rw [(isRegularPoint_iff.2 hsurjπ).manifoldMorseIndex_comp (by rw [hσx]; exact hfx)
       (hs.contMDiffAt.of_le (by simp)) (mem_criticalPoints.2 (by rw [hσx]; exact hcx)), hσx]
@@ -318,10 +295,11 @@ private theorem of_comp_aux {m k : ℕ} {σ : M → N} {Ψ : N → EuclideanSpac
     have h1 : mfderiv I I (π ∘ σ) x = mfderiv I I id x := Filter.EventuallyEq.mfderiv_eq hπσ
     rw [mfderiv_comp x (hs.contMDiffAt.mdifferentiableAt (by simp)) hσd, mfderiv_id] at h1
     exact congr($h1 v)
-  have hcF : σ x ∈ criticalPoints J (f ∘ π) := mem_criticalPoints.2 <|
-    (mvfderiv_comp_eq_zero_iff hσx hs (hfx.mdifferentiableAt two_ne_zero)).2 hcx
-  have hK := ker_mfderiv_le_of_finrank_add_manifoldMorseIndex_eq hπ2 hfπ (by rw [hσx]; exact hcx)
-    hpsd hdim
+  have hcπ : π (σ x) ∈ criticalPoints I f := by rw [hσx]; exact mem_criticalPoints.2 hcx
+  have hcF : σ x ∈ criticalPoints J (f ∘ π) :=
+    ((isRegularPoint_iff.2 (hs.surjective_mfderiv (by simp))).mem_criticalPoints_comp_iff
+      (hs.contMDiffAt.mdifferentiableAt (by simp)) (hfπ.mdifferentiableAt two_ne_zero)).2 hcπ
+  have hK := ker_mfderiv_le_of_finrank_add_manifoldMorseIndex_eq hπ2 hfπ hcπ hpsd hdim
   -- The differential of `L ∘ Ψ ∘ σ` vanishes on `v` exactly when `dσ v ∈ K`.
   have hmem (v : TangentSpace I x) : mvfderiv I (L ∘ Ψ ∘ σ) x v = 0 ↔
       mfderiv I J σ x v ∈ S.comap (mvfderiv J Ψ (σ x) : _ →ₗ[ℝ] EuclideanSpace ℝ (Fin m)) := by
@@ -342,6 +320,19 @@ private theorem of_comp_aux {m k : ℕ} {σ : M → N} {Ψ : N → EuclideanSpac
     rw [hcomap]
     exact finrank_comap_add_manifoldMorseIndex_eq hσx hdσ hs hfx hcx hK hdim
 
+/-- A step of `TauCeti.IsMinimallyDegenerateAt.of_comp`: a subspace `S` of a Euclidean space is
+the kernel of a continuous linear surjection `L` onto a Euclidean space, `V → V ⧸ S ≅ ℝᵏ`. -/
+private theorem exists_surjective_ker_eq {m : ℕ} (S : Submodule ℝ (EuclideanSpace ℝ (Fin m))) :
+    ∃ (k : ℕ) (L : EuclideanSpace ℝ (Fin m) →L[ℝ] EuclideanSpace ℝ (Fin k)), Surjective L ∧
+      LinearMap.ker (L : EuclideanSpace ℝ (Fin m) →ₗ[ℝ] EuclideanSpace ℝ (Fin k)) = S := by
+  let e := LinearEquiv.ofFinrankEq (EuclideanSpace ℝ (Fin m) ⧸ S)
+    (EuclideanSpace ℝ (Fin (finrank ℝ (EuclideanSpace ℝ (Fin m) ⧸ S))))
+    finrank_euclideanSpace_fin.symm
+  refine ⟨_, LinearMap.toContinuousLinearMap (e.toLinearMap ∘ₗ S.mkQ),
+    e.surjective.comp S.mkQ_surjective, ?_⟩
+  rw [LinearMap.coe_toContinuousLinearMap, LinearMap.ker_comp, LinearEquiv.ker,
+    Submodule.comap_bot, Submodule.ker_mkQ]
+
 /-- **Minimal degeneracy descends along a submersion.** If `π` is a smooth submersion at `n₀`, `f`
 is `C²` at `π n₀` and `f ∘ π` is minimally degenerate at `n₀`, then `f` is minimally degenerate at
 `π n₀`. For a local section `σ` of `π` through `n₀` and a surjection `L` with kernel `S`, the map
@@ -351,17 +342,7 @@ theorem IsMinimallyDegenerateAt.of_comp (h : IsMinimallyDegenerateAt J (f ∘ π
     IsMinimallyDegenerateAt I f (π n₀) := by
   obtain ⟨hcrit, m, Ψ, S, hΨ, hsurj, hmin, hiff, hhess⟩ := h
   obtain ⟨U, hU, hn₀U, σ, hσn₀, hσ, hπσ⟩ := hπ.exists_contMDiffOn_section
-  -- A continuous linear surjection `L` onto a Euclidean space with kernel `S`: `V → V ⧸ S ≅ ℝᵏ`.
-  obtain ⟨k, L, hLs, hLker⟩ : ∃ (k : ℕ)
-      (L : EuclideanSpace ℝ (Fin m) →L[ℝ] EuclideanSpace ℝ (Fin k)), Surjective L ∧
-        LinearMap.ker (L : EuclideanSpace ℝ (Fin m) →ₗ[ℝ] EuclideanSpace ℝ (Fin k)) = S := by
-    let e := LinearEquiv.ofFinrankEq (EuclideanSpace ℝ (Fin m) ⧸ S)
-      (EuclideanSpace ℝ (Fin (finrank ℝ (EuclideanSpace ℝ (Fin m) ⧸ S))))
-      finrank_euclideanSpace_fin.symm
-    refine ⟨_, LinearMap.toContinuousLinearMap (e.toLinearMap ∘ₗ S.mkQ),
-      e.surjective.comp S.mkQ_surjective, ?_⟩
-    rw [LinearMap.coe_toContinuousLinearMap, LinearMap.ker_comp, LinearEquiv.ker,
-      Submodule.comap_bot, Submodule.ker_mkQ]
+  obtain ⟨k, L, hLs, hLker⟩ := exists_surjective_ker_eq S
   have hUx : U ∈ 𝓝 (π n₀) := hU.mem_nhds hn₀U
   have hσc : Tendsto σ (𝓝 (π n₀)) (𝓝 n₀) := by
     simpa [hσn₀] using (hσ.continuousOn.continuousAt hUx).tendsto
@@ -379,12 +360,13 @@ theorem IsMinimallyDegenerateAt.of_comp (h : IsMinimallyDegenerateAt J (f ∘ π
         manifoldMorseIndex I f x = finrank ℝ E := by
     filter_upwards [hUx, hsub, hf2, hΨ1, hσc.eventually hsurj, hσc.eventually hhess] with
       x hx hs hfx hΨx hsx hhx hcx
-    have hcF := (mvfderiv_comp_eq_zero_iff (hπσ x hx) hs (hfx.mdifferentiableAt two_ne_zero)).2 hcx
+    have hcF := (hs.mvfderiv_comp_eq_zero_iff (by simp)
+      (by rw [hπσ x hx]; exact hfx.mdifferentiableAt two_ne_zero)).2 (by rwa [hπσ x hx])
     exact of_comp_aux hLs hLker (eventually_of_mem (hU.mem_nhds hx) hπσ) hs
       (hσ.contMDiffAt (hU.mem_nhds hx)) hfx (hΨx.mdifferentiableAt one_ne_zero) hsx hcx
       (hhx hcF).1 (hhx hcF).2
   have hcrit₀ : mvfderiv I f (π n₀) = 0 :=
-    (mvfderiv_comp_eq_zero_iff rfl hπ (hf.mdifferentiableAt two_ne_zero)).1 hcrit
+    (hπ.mvfderiv_comp_eq_zero_iff (by simp) (hf.mdifferentiableAt two_ne_zero)).1 hcrit
   have hΨM : ContMDiffAt I 𝓘(ℝ, EuclideanSpace ℝ (Fin k)) ∞ (L ∘ Ψ ∘ σ) (π n₀) :=
     L.contMDiff.contMDiffAt.comp _ ((hσn₀ ▸ hΨ).comp _ (hσ.contMDiffAt hUx))
   refine ⟨hcrit₀, k, L ∘ Ψ ∘ σ, ⊥, hΨM, ?_, ?_, ?_, hcritpt.mono fun x hx hcx ↦ (hx hcx).2⟩
@@ -398,8 +380,10 @@ theorem IsMinimallyDegenerateAt.of_comp (h : IsMinimallyDegenerateAt J (f ∘ π
       exact (Submodule.mem_bot ℝ).1 hΨx
     simpa [hπσ x hx] using hmx hS
   · filter_upwards [hUx, hsub, hf2, hσc.eventually hiff] with x hx hs hfx hix
-    rw [← mvfderiv_comp_eq_zero_iff (hπσ x hx) hs (hfx.mdifferentiableAt two_ne_zero), hix,
-      ← hLker]
+    have hcx : mvfderiv J (f ∘ π) (σ x) = 0 ↔ mvfderiv I f x = 0 := by
+      rw [hs.mvfderiv_comp_eq_zero_iff (by simp)
+        (by rw [hπσ x hx]; exact hfx.mdifferentiableAt two_ne_zero), hπσ x hx]
+    rw [← hcx, hix, ← hLker]
     simp [hπσ x hx]
 
 /-- **Minimal degeneracy along a submersion.** If `π` is a smooth submersion at `n₀` and `f` is
@@ -415,12 +399,8 @@ a function `f` which is `C²` at `Φ x`, the function `f ∘ Φ` is minimally de
 when `f` is minimally degenerate at `Φ x`. -/
 theorem _root_.Diffeomorph.isMinimallyDegenerateAt_comp_iff (Φ : N ≃ₘ⟮J, I⟯ M) {x : N}
     (hf : ContMDiffAt I 𝓘(ℝ) 2 f (Φ x)) :
-    IsMinimallyDegenerateAt J (f ∘ Φ) x ↔ IsMinimallyDegenerateAt I f (Φ x) := by
-  have hsurj : Surjective (mfderiv J I Φ x) := by
-    rw [← Φ.mfderivToContinuousLinearEquiv_coe (by simp)]
-    exact (Φ.mfderivToContinuousLinearEquiv _ x).surjective
-  exact TauCeti.isMinimallyDegenerateAt_comp_iff hf
-    (Φ.contMDiff.contMDiffOn.isSubmersionAtOfComplement_of_surjective_mfderiv isOpen_univ
-      (mem_univ x) (by simp) hsurj).isSubmersionAt
+    IsMinimallyDegenerateAt J (f ∘ Φ) x ↔ IsMinimallyDegenerateAt I f (Φ x) :=
+  TauCeti.isMinimallyDegenerateAt_comp_iff hf
+    ((Φ.isLocalDiffeomorph.isSubmersion (by simp)).isSubmersionAt x)
 
 end TauCeti

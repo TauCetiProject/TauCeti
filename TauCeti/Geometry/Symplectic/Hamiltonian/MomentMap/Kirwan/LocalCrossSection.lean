@@ -41,7 +41,7 @@ every `G`-invariant map `f` on `M`, such as `μ₊`:
   convexity chart around every point `z` of `Y_p` with `μ(z) = B p`, then `x` lies in a
   convexity chart of `f` (`exists_isConvexChart_of_forall_isConvexChart_coe_crossSection`, in the
   namespace `TauCeti.IsRootPlaneDecomposition`).
-* **Minimal degeneracy is read on the cross-section.** For `f` real-valued and `C²`, `f` is
+* **Minimal degeneracy is read on the cross-section.** For `f` real-valued and `C²` at `x`, `f` is
   minimally degenerate at `x` (`TauCeti.IsMinimallyDegenerateAt`) exactly when its restriction to
   `Y_p` is minimally degenerate at `z`
   (`exists_isMinimallyDegenerateAt_iff_coe_crossSection`, in the namespace
@@ -66,8 +66,8 @@ All in the namespace `TauCeti.IsRootPlaneDecomposition`.
   at `x` in `M` as at such a `z` in the cross-section.
 * `exists_isConvexChart_of_forall_isConvexChart_coe_crossSection`: convexity charts of the
   restriction of an invariant map to the cross-section give a convexity chart at `x`.
-* `exists_isMinimallyDegenerateAt_iff_coe_crossSection`: an invariant `C²` function is minimally
-  degenerate at `x` exactly when its restriction to the cross-section is at such a `z`.
+* `exists_isMinimallyDegenerateAt_iff_coe_crossSection`: an invariant function, `C²` at `x`, is
+  minimally degenerate at `x` exactly when its restriction to the cross-section is at such a `z`.
 
 ## References
 
@@ -181,12 +181,12 @@ theorem exists_isConvexChart_of_forall_isConvexChart_coe_crossSection
 omit [T2Space M] in
 include hD hT hB hsep hF ht hX hσ in
 /-- **Minimal degeneracy is read on the cross-section at the chamber value.** Let `f` be a
-`G`-invariant `C²` function on `M` and `x ∈ M`. There is a point `z` of the symplectic
-cross-section `Y_{μ₊ x}` along the image of `ad (μ₊ x)`, with `μ(z) = B (μ₊ x)`, such that `f` is
-minimally degenerate at `x` exactly when its restriction to `Y_{μ₊ x}` is minimally degenerate at
-`z`. -/
+`G`-invariant function on `M` and `x ∈ M` a point at which `f` is `C²`. There is a point `z` of
+the symplectic cross-section `Y_{μ₊ x}` along the image of `ad (μ₊ x)`, with `μ(z) = B (μ₊ x)`,
+such that `f` is minimally degenerate at `x` exactly when its restriction to `Y_{μ₊ x}` is
+minimally degenerate at `z`. -/
 theorem exists_isMinimallyDegenerateAt_iff_coe_crossSection {f : M → ℝ}
-    (hf : ContMDiff I' 𝓘(ℝ) 2 f) (hfG : ∀ (g : G) y, f (g • y) = f y) (x : M) {n : ℕ}
+    (x : M) (hf : ContMDiffAt I' 𝓘(ℝ) 2 f x) (hfG : ∀ (g : G) y, f (g • y) = f y) {n : ℕ}
     (hn : finrank ℝ E' - finrank ℝ (LinearMap.range (LieAlgebra.ad ℝ (GroupLieAlgebra I G)
       (hD.chamberMap hT hB hsep hF ht hX μ x : t))) = n) :
     letI := h.crossSectionChartedSpace
@@ -205,12 +205,19 @@ theorem exists_isMinimallyDegenerateAt_iff_coe_crossSection {f : M → ℝ}
     hD.exists_smul_mem_crossSection_range_ad_chamberMap hT hB hsep hF ht hX h x
   refine ⟨⟨g • x, hmem⟩, hg, ?_⟩
   -- Translating by `g` carries `x` to the point `g • x` of the cross-section and preserves `f`.
+  have : ContMDiffConstSMul I' ∞ G M := ⟨fun g ↦ ContMDiffSMul.contMDiff_const_smul (I := I) g⟩
+  -- Since `f` is invariant, `f = f ∘ (g⁻¹ • ·)` is `C²` at `g • x`.
+  have hfgx : ContMDiffAt I' 𝓘(ℝ) 2 f (g • x) := by
+    have := (inv_smul_smul g x ▸ hf).comp (g • x)
+      ((ContMDiffConstSMul.contMDiff_const_smul (I := I') (n := ∞) g⁻¹).of_le
+        (by simp)).contMDiffAt
+    simpa [Function.comp_def, hfG] using this
   have hx : IsMinimallyDegenerateAt I' f x ↔ IsMinimallyDegenerateAt I' f (g • x) := by
-    have : ContMDiffConstSMul I' ∞ G M := ⟨fun g ↦ ContMDiffSMul.contMDiff_const_smul (I := I) g⟩
     have hfg : f ∘ Diffeomorph.constSmul I' ∞ g = f := funext fun y ↦ by simp [hfG]
-    simpa [hfg] using
-      (Diffeomorph.constSmul I' ∞ g).isMinimallyDegenerateAt_comp_iff (x := x) (hf _)
+    have := (Diffeomorph.constSmul I' ∞ g).isMinimallyDegenerateAt_comp_iff (x := x)
+      (by simpa using hfgx)
+    rwa [hfg, Diffeomorph.constSmul_apply] at this
   exact hx.trans (h.isMinimallyDegenerateAt_coe_crossSection_iff hσ _ hn ⟨g • x, hmem⟩
-    ((SmoothTwoForm.IsMomentMap.mem_kirillovOpens _).1 hmem.1) hfG (hf _)).symm
+    ((SmoothTwoForm.IsMomentMap.mem_kirillovOpens _).1 hmem.1) hfG hfgx).symm
 
 end TauCeti.IsRootPlaneDecomposition
