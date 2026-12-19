@@ -10,6 +10,7 @@ import Mathlib.Data.List.GetD
 import Mathlib.FieldTheory.IsRealClosed.Real
 import TauCeti.Algebra.Polynomial.RealClosed.Sign
 import TauCeti.LinearAlgebra.Lagrange
+import TauCeti.MeasureTheory.Measure.Support
 
 /-!
 # The zeros of the monic orthogonal polynomials
