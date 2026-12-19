@@ -99,6 +99,12 @@ theorem coe_normalIioOpensScale_apply (t : normalIioOpens 1) :
       ε • (t : EuclideanHalfSpace 1).val :=
   coe_smulDiffeomorph_apply (k := ⊤) hε _
 
+/-- The depth rescaling multiplies the normal coordinate by `ε`. -/
+theorem normalCoord_normalIioOpensScale (t : normalIioOpens 1) :
+    (normalIioOpensScale hε hε1 t : EuclideanHalfSpace 1).val 0 =
+      ε * (t : EuclideanHalfSpace 1).val 0 := by
+  rw [coe_normalIioOpensScale_apply, PiLp.smul_apply, smul_eq_mul]
+
 variable (k) in
 /-- Read in the ambient half-space, the depth rescaling is the `C^k` scaling diffeomorphism, for
 every `k`. -/
@@ -282,7 +288,7 @@ private theorem shrinkFamily_of_one_le {s : ℝ} (hs : 1 ≤ s) {t : ℝ} (ht : 
 variable (hε : 0 < ε) (hε1 : ε ≤ 1)
 include hε hε1
 
-/-- Each slice of the shrinking profile has derivative at least `ε`. -/
+/-- Each slice of the shrinking profile has positive derivative. -/
 private theorem deriv_shrinkFamily_pos (s t : ℝ) :
     0 < deriv (fun t ↦ shrinkFamily ε (s, t)) t := by
   set w := (1 - ε) * Real.smoothTransition s
@@ -363,16 +369,6 @@ private theorem shrinkFamilyInv_mem {s y : ℝ} (hy0 : 0 ≤ y) (hy1 : y < 1) :
 
 end ShrinkFamily
 
-/-- The part `[0, t]` of the depth parameter `[0, 1)` is compact for `t < 1`. -/
-theorem isCompact_setOf_normalCoord_le {t : ℝ} (ht : t < 1) :
-    IsCompact {s : normalIioOpens 1 | (s : EuclideanHalfSpace 1).val 0 ≤ t} := by
-  have hI : IsCompact (((↑) : Ico (0 : ℝ) 1 → ℝ) ⁻¹' Icc 0 t) :=
-    IsInducing.subtypeVal.isCompact_preimage' isCompact_Icc fun s hs ↦
-      ⟨⟨s, hs.1, hs.2.trans_lt ht⟩, rfl⟩
-  convert (homeomorphNormalIioOpens 1).isCompact_preimage.2 hI using 1
-  ext s
-  simp [(s : EuclideanHalfSpace 1).property]
-
 section ShrinkDiffeotopy
 
 variable {E H B : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H]
@@ -392,6 +388,12 @@ omit [TopologicalSpace B] in
 private theorem depthMotion_fst (f : ℝ × ℝ → ℝ)
     (hf : ∀ s t : ℝ, 0 ≤ t → t < 1 → 0 ≤ f (s, t) ∧ f (s, t) < 1)
     (p : unitInterval × (B × normalIioOpens 1)) : (depthMotion f hf p).1 = p.1 :=
+  (rfl)
+
+omit [TopologicalSpace B] in
+private theorem depthMotion_snd_fst (f : ℝ × ℝ → ℝ)
+    (hf : ∀ s t : ℝ, 0 ≤ t → t < 1 → 0 ≤ f (s, t) ∧ f (s, t) < 1)
+    (p : unitInterval × (B × normalIioOpens 1)) : (depthMotion f hf p).2.1 = p.2.1 :=
   (rfl)
 
 omit [TopologicalSpace B] in
@@ -474,18 +476,18 @@ theorem exists_diffeotopy_final_apply_eq_normalIioOpensScale (hk : k ≤ ∞) :
     Prod.ext (rfl) (Subtype.ext (by
       rw [hΨ, val_depthMotion_snd_snd, hr, normalRay_normalCoord]))
   let Λ : Diffeotopy (I.prod (𝓡∂ 1)) k (B × normalIioOpens 1) :=
-    ⟨Ψ, fun _ ↦ (rfl), fun p ↦ hfix 0 p (shrinkFamily_of_nonpos le_rfl _)⟩
+    ⟨Ψ, fun q ↦ by rw [hΨ, depthMotion_fst],
+      fun p ↦ hfix 0 p (shrinkFamily_of_nonpos le_rfl _)⟩
   have hΛ (t : unitInterval) (p : B × normalIioOpens 1) : Λ (t, p) = (Ψ (t, p)).2 := (rfl)
-  refine ⟨Λ, fun t p ↦ (rfl), fun t x ↦ ?_, fun t p hp ↦ ?_, fun p hp ↦ ?_⟩
+  refine ⟨Λ, fun t p ↦ by rw [hΛ, hΨ, depthMotion_snd_fst], fun t x ↦ ?_, fun t p hp ↦ ?_,
+    fun p hp ↦ ?_⟩
   · rw [hΛ, hfix]
     simp [shrinkFamily_zero_right]
   · rw [hΛ, hfix t p (shrinkFamily_of_ge _ hp)]
   · rw [Diffeotopy.final_apply, hΛ]
-    refine Prod.ext (rfl) (Subtype.ext ?_)
-    rw [hΨ, val_depthMotion_snd_snd, Set.Icc.coe_one,
-      shrinkFamily_of_one_le le_rfl hp.le, ← normalRay_normalCoord
-      (normalIioOpensScale hε hε1 p.2 : EuclideanHalfSpace 1), coe_normalIioOpensScale_apply,
-      PiLp.smul_apply, smul_eq_mul]
+    refine Prod.ext (by rw [hΨ, depthMotion_snd_fst]) (Subtype.ext ?_)
+    rw [hΨ, val_depthMotion_snd_snd, Set.Icc.coe_one, shrinkFamily_of_one_le le_rfl hp.le,
+      ← normalCoord_normalIioOpensScale hε hε1, normalRay_normalCoord]
 
 end ShrinkDiffeotopy
 
