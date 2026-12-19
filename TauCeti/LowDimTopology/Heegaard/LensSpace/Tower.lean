@@ -100,10 +100,11 @@ theorem isLeast_shiftedTowerDegrees_lensSpace {gr : (lensSpace p q r).Generator 
   (isMaslovGrading_lensSpace gr).isLeast_shiftedTowerDegrees_of_minusDifferential_eq_zero
     minusDifferential_lensSpace hx₀
 
-/-- **`d(S³) = 0` on the genus-one diagram of `S³ = L(1, 1)`.** In the convention of Ozsváth and
-Szabó the least degree of the image of `HF^∞` in `HF⁺` is the degree `gr(x₀)` of the single
-generator `x₀`, which is `0` for the grading normalized by putting the generator of `HF̂(S³)` in
-degree `0`; shifting the grading by `c` moves it to `c`. -/
+/-- **The tower bottom of Ozsváth and Szabó for `S³ = L(1, 1)` is the degree of its generator.**
+On the genus-one diagram of `S³ = L(1, 1)`, in the convention of Ozsváth and Szabó, the least
+degree of the image of `HF^∞` in `HF⁺` is the degree `gr(x₀)` of the single generator `x₀`, for any
+grading `gr`. For the grading normalized by putting the generator of `HF̂(S³)` in degree `0` this
+is `0`, the value `d(S³) = 0`; shifting the grading by `c` moves it to `c`. -/
 theorem isLeast_shiftedTowerDegrees_lensSpace_one {q : (ZMod 1)ˣ} {r : ZMod 1}
     (gr : (lensSpace 1 q r).Generator → ℚ)
     {hd : (lensSpace 1 q r).minusDifferential 1 ∘ₗ (lensSpace 1 q r).minusDifferential 1 = 0} :

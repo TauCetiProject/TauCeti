@@ -261,6 +261,13 @@ noncomputable def shiftedPlusGrading :
   (H.infinityGrading R gr).quotient (H.shiftedMinusLattice R)
     (isHomogeneous_shiftedMinusLattice H R gr)
 
+/-- The degree-`q` piece of `CF^∞ ⧸ U • CF⁻` is the image of the degree-`q` piece of `CF^∞`. -/
+@[simp]
+theorem shiftedPlusGrading_piece (q : ℚ) :
+    (H.shiftedPlusGrading R gr).piece q =
+      (H.infinityGradedPiece R gr q).map ((H.shiftedMinusLattice R).mkQ.restrictScalars R) := by
+  rw [shiftedPlusGrading, InternalGrading.quotient_piece, infinityGrading_piece]
+
 /-- A class of `CF^∞ ⧸ U • CF⁻` has degree `q` exactly when it is the class of a chain of `CF^∞`
 of degree `q`. -/
 theorem mem_shiftedPlusGrading_piece_iff {q : ℚ}
@@ -277,7 +284,7 @@ theorem mk_mem_shiftedPlusGrading_piece {q : ℚ} {c : H.Generator →₀ R[T;T�
   mem_shiftedPlusGrading_piece_iff.mpr ⟨c, hc, rfl⟩
 
 /-- In the convention of Ozsváth and Szabó the class of a generator `x` has degree `gr(x)`. -/
-@[simp]
+-- Not `@[simp]`: the simp lemma `shiftedPlusGrading_piece` rewrites its left-hand side.
 theorem mk_single_one_mem_shiftedPlusGrading_piece (x : H.Generator) :
     (Submodule.Quotient.mk (Finsupp.single x 1) :
         (H.Generator →₀ R[T;T⁻¹]) ⧸ H.shiftedMinusLattice R) ∈
@@ -454,6 +461,14 @@ noncomputable def shiftedPlusHomologyGrading (h : H.IsMaslovGrading χ gr) :
   (H.shiftedPlusGrading (ZMod 2) gr).homology h.isHomogeneous_shiftedPlusDifferential
     (shiftedPlusDifferential_comp_self_eq_zero hd)
 
+/-- The grading of the `HF⁺` of Ozsváth and Szabó is the grading of the homology of
+`CF^∞ ⧸ U • CF⁻` with its grading by `gr`. -/
+theorem shiftedPlusHomologyGrading_def (h : H.IsMaslovGrading χ gr) :
+    h.shiftedPlusHomologyGrading hd =
+      (H.shiftedPlusGrading (ZMod 2) gr).homology h.isHomogeneous_shiftedPlusDifferential
+        (shiftedPlusDifferential_comp_self_eq_zero hd) :=
+  (rfl)
+
 /-- A class of `HF⁺` of Ozsváth and Szabó has degree `q` exactly when it is the class of a cycle of
 degree `q`. -/
 theorem mem_shiftedPlusHomologyGrading_piece_iff (h : H.IsMaslovGrading χ gr) {q : ℚ}
@@ -464,13 +479,13 @@ theorem mem_shiftedPlusHomologyGrading_piece_iff (h : H.IsMaslovGrading χ gr) {
             (H.shiftedPlusGrading (ZMod 2) gr).piece q ∧
           (H.shiftedPlusDifferential χ).homologyπ (shiftedPlusDifferential_comp_self_eq_zero hd)
             c = y := by
-  rw [shiftedPlusHomologyGrading, InternalGrading.mem_homology_piece_iff]
+  rw [shiftedPlusHomologyGrading_def, InternalGrading.mem_homology_piece_iff]
 
 /-- **The map `HF^∞ → HF⁺` of Ozsváth and Szabó has degree `0`.** -/
 theorem isHomogeneous_infinityToShiftedPlus (h : H.IsMaslovGrading χ gr) :
     LinearMap.IsHomogeneous (H.infinityToShiftedPlus hd) (h.infinityHomologyGrading hd).piece
       (h.shiftedPlusHomologyGrading hd).piece 0 := by
-  rw [infinityToShiftedPlus, infinityHomologyGrading_def, shiftedPlusHomologyGrading]
+  rw [infinityToShiftedPlus, infinityHomologyGrading_def, shiftedPlusHomologyGrading_def]
   exact InternalGrading.isHomogeneous_homologyMap _ _ _ _ _ _ _
     (InternalGrading.isHomogeneous_mkQ (H.infinityGrading (ZMod 2) gr) _ _)
 
@@ -478,7 +493,8 @@ theorem isHomogeneous_infinityToShiftedPlus (h : H.IsMaslovGrading χ gr) :
 theorem isHomogeneous_plusHomologyEquivShiftedPlusHomology (h : H.IsMaslovGrading χ gr) :
     LinearMap.IsHomogeneous (H.plusHomologyEquivShiftedPlusHomology hd).toLinearMap
       (h.plusHomologyGrading hd).piece (h.shiftedPlusHomologyGrading hd).piece (-2) := by
-  rw [plusHomologyEquivShiftedPlusHomology, plusHomologyGrading_def, shiftedPlusHomologyGrading]
+  rw [plusHomologyEquivShiftedPlusHomology, plusHomologyGrading_def,
+    shiftedPlusHomologyGrading_def]
   exact InternalGrading.isHomogeneous_homologyEquiv _ _ _ _ _ _ _
     isHomogeneous_plusEquivShiftedPlus
 
