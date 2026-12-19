@@ -10,6 +10,7 @@ public import TauCeti.Analysis.InnerProductSpace.Projection.Face
 public import TauCeti.RepresentationTheory.Automorphic.ArthurFamily
 public import TauCeti.RepresentationTheory.Automorphic.CorootDenominator
 import Mathlib.Analysis.Calculus.ContDiff.Operations
+import Mathlib.Data.Finset.Preimage
 import TauCeti.Analysis.Calculus.Hadamard.Faces
 import TauCeti.Topology.Algebra.Module.Baire
 
@@ -85,6 +86,66 @@ theorem eq_sum_powerset (h : IsChamberExpansion ℓ a π d q) {t : Finset ι} {x
   refine (sum_subset (subset_univ _) fun u _ hu ↦ ?_).symm
   obtain ⟨i, hi, hit⟩ := not_subset.mp (mt mem_powerset.mpr hu)
   rw [theta_def, prod_eq_zero hi (by simp [hx i hit]), mul_zero, zero_smul]
+
+section Projection
+
+open Submodule
+open scoped RealInnerProductSpace
+
+variable {G : Type*} [NormedAddCommGroup G] [InnerProductSpace ℝ G]
+  {I J : Type*} [Fintype I] [Fintype J] [DecidableEq I] [DecidableEq J]
+  {v : J → G} {w : I → G} {d : G → F}
+  {a : Finset J → ℂˣ} {q : Finset J → G → F}
+
+/-- Restrict a chamber expansion to the face with free coordinates indexed by
+`e`. The new coroots are the orthogonal projections of those free coroots.
+Changing the normalizations to `a'` rescales each surviving coefficient by the
+ratio of its old and new multipliers in the cleared expansion. -/
+theorem comp_faceProjection
+    (h : IsChamberExpansion (fun j ↦ innerSL ℝ (v j)) a (faceProjection ℝ v) d q)
+    (e : I ↪ J) (hw : ∀ i, w i = faceProjection ℝ v (univ.map e) (v (e i)))
+    (a' : Finset I → ℂˣ) :
+    IsChamberExpansion (fun i ↦ innerSL ℝ (w i)) a' (faceProjection ℝ w)
+      (d ∘ faceProjection ℝ v (univ.map e))
+      (fun s x ↦ (((a ∅ : ℂ) / a (s.map e)) / ((a' ∅ : ℂ) / a' s)) • q (s.map e) x) := by
+  let t := univ.map e
+  have hi (i : I) (x : G) : ⟪w i, x⟫ = ⟪v (e i), faceProjection ℝ v t x⟫ := by
+    rw [hw, faceProjection_def, inner_starProjection_left_eq_right]
+  have hfix (s : Finset I) (x : G) (hx : faceProjection ℝ v (s.map e) x = x) :
+      faceProjection ℝ v t x = x ∧ faceProjection ℝ w s x = x := by
+    rw [faceProjection_eq_self_iff] at hx
+    have ht : faceProjection ℝ v t x = x := (faceProjection_eq_self_iff _ _ _).mpr
+      (fun j hj ↦ hx j (fun hj' ↦ hj ((map_subset_map (f := e)).mpr (subset_univ s) hj')))
+    refine ⟨ht, (faceProjection_eq_self_iff _ _ _).mpr fun i his ↦ ?_⟩
+    rw [hi, ht]
+    exact hx _ (by simpa using his)
+  have hp (s : Finset I) :
+      faceProjection ℝ v (s.map e) ∘L faceProjection ℝ v t = faceProjection ℝ v (s.map e) ∧
+      faceProjection ℝ v (s.map e) ∘L faceProjection ℝ w s = faceProjection ℝ v (s.map e) := by
+    simp only [faceProjection_def]
+    simp only [faceProjection_def, starProjection_eq_self_iff] at hfix
+    constructor <;> apply starProjection_comp_starProjection_of_le <;> intro x hx
+    · exact (hfix s x hx).1
+    · exact (hfix s x hx).2
+  refine ⟨fun s ↦ (h.continuous _).const_smul _, fun s x ↦ ?_, fun x ↦ ?_⟩
+  · rw [← h.proj (s.map e) (faceProjection ℝ w s x), ← ContinuousLinearMap.comp_apply,
+      (hp s).2, h.proj]
+  · have hz : ∀ j ∉ t, ⟪v j, faceProjection ℝ v t x⟫ = 0 := by
+      rw [← faceProjection_eq_self_iff, faceProjection_def, starProjection_eq_self_iff]
+      simp
+    have hs : t.powerset = univ.map (mapEmbedding e).toEmbedding := by
+      ext s
+      simp [t, subset_map_iff, eq_comm]
+    rw [Function.comp_apply, h.eq_sum_powerset hz, hs, sum_map]
+    refine sum_congr rfl fun s _ ↦ ?_
+    have hq : q (s.map e) (faceProjection ℝ v t x) = q (s.map e) x := by
+      rw [← h.proj, ← ContinuousLinearMap.comp_apply, (hp s).1, h.proj]
+    simp only [RelEmbedding.coe_toEmbedding, mapEmbedding_apply, theta_def,
+      innerSL_apply_apply, prod_map, hi, hq, smul_smul]
+    congr 1
+    field_simp
+
+end Projection
 
 /-- The coefficient at the common kernel is the original member restricted there. -/
 theorem empty_apply (h : IsChamberExpansion ℓ a π d q) (x : E)
