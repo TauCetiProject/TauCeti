@@ -174,6 +174,15 @@ private lemma card_sub_one_div_two_eq_sum_one_half [Nonempty S] (κ : Kernel S S
     Nat.cast_sub Fintype.card_pos, Nat.cast_one]
   ring
 
+private lemma one_half_le_re_inv_one_sub_of_mem_erase_roots [Nonempty S] (κ : Kernel S S)
+    [IsMarkovKernel κ] [IsIrreducible Measure.count κ] {z : ℂ}
+    (hz : z ∈ (κ.transitionMatrix.charpoly.map (algebraMap ℝ ℂ)).roots.erase 1) :
+    (1 / 2 : ℝ) ≤ ((1 - z)⁻¹).re :=
+  Complex.one_half_le_re_inv_one_sub
+    (Matrix.norm_le_one_of_mem_roots_charpoly_of_mem_rowStochastic
+      κ.transitionMatrix_mem_rowStochastic (Multiset.mem_of_mem_erase hz))
+    (ne_of_mem_of_not_mem hz (one_notMem_erase_roots_charpoly_transitionMatrix κ))
+
 /-- **Hunter's lower bound on Kemeny's constant.** For an irreducible Markov kernel `κ` on a finite
 state space `S` and any probability measure `π`, `((Fintype.card S : ℝ) - 1) / 2 ≤ Z.trace`. -/
 theorem card_sub_one_div_two_le_trace_fundamentalMatrix (κ : Kernel S S) [IsMarkovKernel κ]
@@ -181,10 +190,8 @@ theorem card_sub_one_div_two_le_trace_fundamentalMatrix (κ : Kernel S S) [IsMar
     ((Fintype.card S : ℝ) - 1) / 2 ≤ (κ.fundamentalMatrix π).trace := by
   have : Nonempty S := nonempty_of_isProbabilityMeasure π
   rw [card_sub_one_div_two_eq_sum_one_half κ, trace_fundamentalMatrix_eq_sum_re_roots κ π]
-  exact Multiset.sum_map_le_sum_map _ _ fun z hz ↦ Complex.one_half_le_re_inv_one_sub
-    (Matrix.norm_le_one_of_mem_roots_charpoly_of_mem_rowStochastic
-      κ.transitionMatrix_mem_rowStochastic (Multiset.mem_of_mem_erase hz))
-    (fun h ↦ one_notMem_erase_roots_charpoly_transitionMatrix κ (h ▸ hz))
+  exact Multiset.sum_map_le_sum_map _ _ fun _ hz ↦
+    one_half_le_re_inv_one_sub_of_mem_erase_roots κ hz
 
 /-- **Equality case of Hunter's lower bound.** For an irreducible Markov kernel `κ` on a finite
 state space `S` and any probability measure `π`, `((Fintype.card S : ℝ) - 1) / 2 = Z.trace` if and
@@ -195,17 +202,11 @@ theorem card_sub_one_div_two_eq_trace_fundamentalMatrix_iff (κ : Kernel S S) [I
       ∃ σ : Equiv.Perm S, ∀ x, κ x {σ x} = 1 := by
   have : Nonempty S := nonempty_of_isProbabilityMeasure π
   have h1_notMem := one_notMem_erase_roots_charpoly_transitionMatrix κ
-  have hle (z : ℂ) (hz : z ∈ (κ.transitionMatrix.charpoly.map (algebraMap ℝ ℂ)).roots.erase 1) :
-      (1 / 2 : ℝ) ≤ ((1 - z)⁻¹).re :=
-    Complex.one_half_le_re_inv_one_sub
-      (Matrix.norm_le_one_of_mem_roots_charpoly_of_mem_rowStochastic
-        κ.transitionMatrix_mem_rowStochastic (Multiset.mem_of_mem_erase hz))
-      (fun h ↦ h1_notMem (h ▸ hz))
   rw [card_sub_one_div_two_eq_sum_one_half κ, trace_fundamentalMatrix_eq_sum_re_roots κ π,
     ← abs_det_transitionMatrix_eq_one_iff,
     Matrix.abs_det_eq_one_iff_forall_mem_roots_charpoly_norm_eq_one_of_mem_rowStochastic
       κ.transitionMatrix_mem_rowStochastic,
-    Multiset.sum_map_eq_iff_of_le hle]
+    Multiset.sum_map_eq_iff_of_le fun _ hz ↦ one_half_le_re_inv_one_sub_of_mem_erase_roots κ hz]
   refine ⟨fun heq z hz ↦ ?_, fun hall z hz ↦
     ((Complex.re_inv_one_sub_eq_one_half_iff (ne_of_mem_of_not_mem hz h1_notMem)).mpr
       (hall z (Multiset.mem_of_mem_erase hz))).symm⟩
