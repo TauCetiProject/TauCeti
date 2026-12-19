@@ -36,6 +36,8 @@ representations of affine algebraic groups.
   under inverses and integer powers.
 * `LinearMap.GeneralLinearGroup.IsSemisimple.mul_of_commute`: commuting semisimple automorphisms
   have semisimple product.
+* `LinearMap.GeneralLinearGroup.maxGenEigenspace_semisimplePart`: passing to the semisimple
+  factor preserves every maximal generalized eigenspace.
 * `LinearMap.GeneralLinearGroup.jordanDecomposition`: the canonical commuting semisimple and
   unipotent factors.
 * `LinearMap.GeneralLinearGroup.eq_jordanDecomposition_iff`: the existence and uniqueness
