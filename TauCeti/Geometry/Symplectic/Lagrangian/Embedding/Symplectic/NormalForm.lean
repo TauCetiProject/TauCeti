@@ -14,7 +14,6 @@ import TauCeti.Geometry.Manifold.SmoothEmbedding.LeftInverse
 import TauCeti.Geometry.Manifold.SmoothEmbedding.LocalDiffeomorph
 import TauCeti.Geometry.Manifold.SmoothEmbedding.NormalSpace.VectorBundle.Quotient
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.AlongMap.Connector
-import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.HaarAverage
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LinearBundleAction.Connector
 import TauCeti.Geometry.Manifold.VectorBundle.FirstJet.Connector
 import TauCeti.Geometry.Manifold.VectorBundle.LinearAction
@@ -70,8 +69,9 @@ preserving `θ` and fixing `i(Q)` pointwise, and act on `Q` so that `i` is equiv
 trivially. The differentials of the action form the isotropy action `Φ` of `Γ` on `TQ^θ`
 (`TauCeti.SmoothEmbedding.symplecticNormalAction`), under which `g⁻¹` acts on the total space by
 `a_g : v ↦ (Φ g (π v))⁻¹ v` (`TauCeti.LinearBundleAction.totalSpaceMulAction`). The Haar average
-of a smooth connection is a smooth connection invariant under `Φ`; the averaging integrals are
-taken in the fibres of `TQ^θ` normed as subspaces of the model space of `M`. Its minimal coupling
+of a smooth connection is a smooth connection invariant under `Φ`
+(`TauCeti.SmoothEmbedding.exists_contMDiffCovariantDerivative_symplecticNormalAction`). Its minimal
+coupling
 form is invariant under the action on the total space, since the connection, the fibre forms and
 `σ` are; and its connector `K` intertwines the differentials of the actions along the zero
 section, so that the identification `[ξ] ↦ [K ξ]` of normal spaces intertwines the isotropy
@@ -581,49 +581,6 @@ variable [I.Boundaryless] [T2Space Q] {EΓ HΓ Γ : Type*} [NormedAddCommGroup E
   {hθΓ : ∀ g : Γ, SmoothForm.mpullback (fun x : M ↦ g • x)
     (ContMDiffSMul.contMDiff_const_smul (I := IΓ) g) θ = θ}
 
-omit [I.Boundaryless] in
-include hf in
-/-- **Smooth invariant connections on the symplectic normal bundle.** For a compact Lie group
-`Γ` acting on `M` and on `Q`, preserving `θ`, with `i` equivariant, the symplectic normal bundle
-`TQ^θ` carries a smooth connection invariant under the isotropy action
-(`TauCeti.SmoothEmbedding.symplecticNormalAction`): the Haar average of any smooth connection. The
-averaging integrals are taken in the fibres normed as subspaces of the model space `V` of `M`. -/
-private theorem exists_invariant_contMDiffCovariantDerivative [CompactSpace Q] [CompactSpace Γ]
-    [T2Space Γ] (hi : hθ.HasSymplecticTangentImages I i) (hr : finrank ℝ V = finrank ℝ E + r) :
-    letI := i.symplecticNormalFiberBundle hi hn (m := ∞) ENat.coe_top_add_one.le
-      ENat.coe_top_add_one.le hr
-    letI := i.symplecticNormalVectorBundle hi hn (m := ∞) ENat.coe_top_add_one.le
-      ENat.coe_top_add_one.le hr
-    haveI := i.symplecticNormalContMDiffVectorBundle hi hn (m := ∞) ENat.coe_top_add_one.le
-      ENat.coe_top_add_one.le hr
-    ∃ cov : CovariantDerivative I (Fin r → ℝ) (fun q ↦ i.symplecticNormalSpace hθ q hn),
-      CovariantDerivative.ContMDiffCovariantDerivative cov ∞ ∧
-      ∀ (g : Γ) {s : ∀ q, i.symplecticNormalSpace hθ q hn} {y : Q},
-        MDifferentiableAt I (I.prod 𝓘(ℝ, Fin r → ℝ)) (fun z ↦ TotalSpace.mk' (Fin r → ℝ)
-          (E := fun q ↦ i.symplecticNormalSpace hθ q hn) z (s z)) (g⁻¹ • y) →
-        cov (fun z ↦ i.symplecticNormalAction IΓ (Fin r → ℝ) hθ hf hθΓ hn g z (s (g⁻¹ • z))) y =
-          (i.symplecticNormalAction IΓ (Fin r → ℝ) hθ hf hθΓ hn g y :
-            i.symplecticNormalSpace hθ (g⁻¹ • y) hn →L[ℝ] i.symplecticNormalSpace hθ y hn) ∘L
-            cov s (g⁻¹ • y) ∘L mfderiv I I (fun z : Q ↦ g⁻¹ • z) y := by
-  -- The fibres of `TQ^θ` are normed as subspaces of `V`, and the bundle structures are restated
-  -- for these norms, which induce the same topologies.
-  let _ : ∀ q, NormedAddCommGroup (i.symplecticNormalSpace hθ q hn) := fun q ↦
-    inferInstanceAs
-      (NormedAddCommGroup (@_root_.id (Submodule ℝ V) (i.symplecticNormalSpace hθ q hn)))
-  let _ : ∀ q, NormedSpace ℝ (i.symplecticNormalSpace hθ q hn) := fun q ↦
-    inferInstanceAs (NormedSpace ℝ (@_root_.id (Submodule ℝ V) (i.symplecticNormalSpace hθ q hn)))
-  let _ : FiberBundle (Fin r → ℝ) fun q ↦ i.symplecticNormalSpace hθ q hn :=
-    i.symplecticNormalFiberBundle hi hn (m := ∞) (by simp) (by simp) hr
-  let _ : VectorBundle ℝ (Fin r → ℝ) fun q ↦ i.symplecticNormalSpace hθ q hn :=
-    i.symplecticNormalVectorBundle hi hn (m := ∞) (by simp) (by simp) hr
-  have : ContMDiffVectorBundle ∞ (Fin r → ℝ) (fun q ↦ i.symplecticNormalSpace hθ q hn) I :=
-    i.symplecticNormalContMDiffVectorBundle hi hn (m := ∞) (by simp) (by simp) hr
-  let Φ : LinearBundleAction ℝ (Fin r → ℝ) (fun q ↦ i.symplecticNormalSpace hθ q hn) Γ :=
-    i.symplecticNormalAction IΓ (Fin r → ℝ) hθ hf hθΓ hn
-  exact Φ.exists_contMDiffCovariantDerivative_smul_section (IG := IΓ)
-    (i.contMDiff_symplecticNormalAction_symm (IΓ := IΓ) hi hf hθΓ hn (m := ∞) (by simp) (by simp)
-      hr)
-
 variable [FiberBundle (Fin r → ℝ) fun q ↦ i.symplecticNormalSpace hθ q hn]
   [VectorBundle ℝ (Fin r → ℝ) fun q ↦ i.symplecticNormalSpace hθ q hn]
   [ContMDiffVectorBundle ∞ (Fin r → ℝ) (fun q ↦ i.symplecticNormalSpace hθ q hn) I]
@@ -850,15 +807,16 @@ trivially). The differentials of the action form the isotropy action `Φ` of `Γ
 normal bundle `TQ^θ` (`TauCeti.SmoothEmbedding.symplecticNormalAction`), and `g⁻¹` acts on its
 total space by `a_g : v ↦ (Φ g (π v))⁻¹ v`.
 
-Then `TQ^θ` carries a smooth connection `∇`, and its zero section a neighbourhood `U` invariant
-under every `a_g`, on which the minimal coupling form `ω_∇` of `∇`, of the fibre forms
-`Ω = θ|TQ^θ` and of `σ = i^* θ` is symplectic, such that a neighbourhood `U₀ ⊆ U` of the zero
-section is symplectomorphic to a neighbourhood `U₁` of `i(Q)` by a diffeomorphism `φ : U₀ → U₁`
-sending the zero vector over `q` to `i q`, with differential `ξ ↦ di_q (dπ ξ) + K ξ` there, which is
-moreover equivariant: `U₀` is invariant under every `a_g`, and `φ (a_g x) = g⁻¹ • φ x`. So near a
-compact symplectic submanifold of fixed points, a symplectic action of a compact Lie group is
-equivariantly symplectomorphic to the linear isotropy action on a minimal coupling model built from
-the submanifold and its symplectic normal bundle. -/
+Then `TQ^θ` carries a smooth connection `∇` invariant under `Φ`, in the sense of
+`TauCeti.SmoothEmbedding.exists_contMDiffCovariantDerivative_symplecticNormalAction`, and its zero
+section a neighbourhood `U` invariant under every `a_g`, on which the minimal coupling form `ω_∇`
+of `∇`, of the fibre forms `Ω = θ|TQ^θ` and of `σ = i^* θ` is symplectic, such that a
+neighbourhood `U₀ ⊆ U` of the zero section is symplectomorphic to a neighbourhood `U₁` of `i(Q)`
+by a diffeomorphism `φ : U₀ → U₁` sending the zero vector over `q` to `i q`, with differential
+`ξ ↦ di_q (dπ ξ) + K ξ` there, which is moreover equivariant: `U₀` is invariant under every
+`a_g`, and `φ (a_g x) = g⁻¹ • φ x`. So near a compact symplectic submanifold of fixed points, a
+symplectic action of a compact Lie group is equivariantly symplectomorphic to the linear isotropy
+action on a minimal coupling model built from the submanifold and its symplectic normal bundle. -/
 theorem exists_equivariant_diffeomorph_opens_minimalCouplingForm [I.Boundaryless]
     [J.Boundaryless] [CompactSpace Q] [Nonempty Q] [T2Space M] [SecondCountableTopology M]
     (IΓ : ModelWithCorners ℝ EΓ HΓ) [LieGroup IΓ ∞ Γ] [CompactSpace Γ] [T2Space Γ]
@@ -874,6 +832,13 @@ theorem exists_equivariant_diffeomorph_opens_minimalCouplingForm [I.Boundaryless
     haveI := i.symplecticNormalContMDiffVectorBundle hi hn (m := ∞) (by simp) (by simp) hr
     ∃ (cov : CovariantDerivative I (Fin r → ℝ) fun q ↦ i.symplecticNormalSpace hθ q hn)
       (_ : CovariantDerivative.ContMDiffCovariantDerivative cov ∞)
+      (_ : ∀ (g : Γ) {s : Π q : Q, i.symplecticNormalSpace hθ q hn} {y : Q},
+        MDifferentiableAt I (I.prod 𝓘(ℝ, Fin r → ℝ)) (fun x ↦ TotalSpace.mk' (Fin r → ℝ)
+          (E := fun q ↦ i.symplecticNormalSpace hθ q hn) x (s x)) (g⁻¹ • y) →
+        cov (fun z ↦ i.symplecticNormalAction IΓ (Fin r → ℝ) hθ hf hθΓ hn g z (s (g⁻¹ • z))) y =
+          (i.symplecticNormalAction IΓ (Fin r → ℝ) hθ hf hθΓ hn g y :
+              i.symplecticNormalSpace hθ (g⁻¹ • y) hn →L[ℝ] i.symplecticNormalSpace hθ y hn) ∘L
+            cov s (g⁻¹ • y) ∘L mfderiv I I (fun z : Q ↦ g⁻¹ • z) y)
       (U : Opens (TotalSpace (Fin r → ℝ) fun q ↦ i.symplecticNormalSpace hθ q hn))
       (hζU : ∀ q, zeroSection (Fin r → ℝ) (fun q ↦ i.symplecticNormalSpace hθ q hn) q ∈ U),
       (∀ (g : Γ) v, v ∈ U →
@@ -916,7 +881,7 @@ theorem exists_equivariant_diffeomorph_opens_minimalCouplingForm [I.Boundaryless
   -- A smooth invariant connection, and the action of `Γ` on the total space, `g` acting by
   -- `a_(g⁻¹)`.
   obtain ⟨cov, hcov, hinv⟩ :=
-    exists_invariant_contMDiffCovariantDerivative (IΓ := IΓ) (hf := hf) (hθΓ := hθΓ) hi hr
+    i.exists_contMDiffCovariantDerivative_symplecticNormalAction (IΓ := IΓ) hi hf hθΓ hn hr
   let Φ := i.symplecticNormalAction IΓ (Fin r → ℝ) hθ hf hθΓ hn
   let _ := Φ.totalSpaceMulAction
   have := Φ.continuousSMul_totalSpaceMulAction
@@ -945,7 +910,8 @@ theorem exists_equivariant_diffeomorph_opens_minimalCouplingForm [I.Boundaryless
       (contMDiff_modelNormalMap hi hζU hU
         (i.contMDiff_symplecticNormalSpace_inclusion hi hn (m := ∞) (by simp) (by simp) hr)
         (by simp [Module.finrank_prod]) (by rw [Module.finrank_fin_fun]; omega))
-  refine ⟨cov, hcov, _, hζU, fun g v hv ↦ (hsmul g v).symm ▸ Opens.smul_mem_invariantCore hv g⁻¹,
+  refine ⟨cov, hcov, hinv, _, hζU,
+    fun g v hv ↦ (hsmul g v).symm ▸ Opens.smul_mem_invariantCore hv g⁻¹,
     ⟨(cov.isClosed_minimalCouplingForm _ (hθc.mpullback _ _)).mpullback _ _, hU⟩, U₀, U₁, φ,
     fun q ↦ ?_, fun g x ↦ ?_, hpull⟩
   · obtain ⟨h, hφq, hdφ⟩ := modelZeroSection_apply hζU q ▸ hφ q
