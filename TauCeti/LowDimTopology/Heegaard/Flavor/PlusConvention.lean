@@ -112,7 +112,7 @@ variable {n : ℕ} {Point : Type u} {Region : Type v} {Basepoint : Type w}
 
 section Lattice
 
-variable {R : Type*} [CommRing R]
+variable {R : Type*} [CommSemiring R]
 
 variable (H R) in
 /-- Multiplication by `U` on `CF^∞`, the free module on the generators over the Laurent polynomials
@@ -163,15 +163,6 @@ theorem mem_shiftedMinusLattice_iff {c : H.Generator →₀ R[T;T⁻¹]} :
     have := h _ hj'
     omega
 
-/-- A chain of `CF^∞` lies in `U • CF⁻` exactly when each of its coefficients lies in `U · R[U]`
-(`TauCeti.towerPlusSubmodule`), as a chain lies in `CF⁻` exactly when its coefficients lie in
-`R[U]` (`TauCeti.HeegaardRegionSystem.mem_minusLattice_iff`). -/
-theorem mem_shiftedMinusLattice_iff_forall_mem_towerPlusSubmodule
-    {c : H.Generator →₀ R[T;T⁻¹]} :
-    c ∈ H.shiftedMinusLattice R ↔ ∀ x, c x ∈ towerPlusSubmodule R := by
-  simp only [mem_shiftedMinusLattice_iff, mem_towerPlusSubmodule_iff]
-  exact forall_congr' fun x => forall_congr' fun k => by rw [← not_le, not_imp_not]
-
 /-- The chain `U ^ k x` lies in `U • CF⁻` exactly when `k ≥ 1`. -/
 @[simp]
 theorem single_T_mem_shiftedMinusLattice_iff [Nontrivial R] (x : H.Generator) (k : ℤ) :
@@ -188,6 +179,21 @@ theorem single_T_mem_shiftedMinusLattice_iff [Nontrivial R] (x : H.Generator) (k
 theorem map_infinityXSMulEquiv_minusLattice :
     (H.minusLattice R).map (H.infinityXSMulEquiv R).toLinearMap = H.shiftedMinusLattice R :=
   (rfl)
+
+end Lattice
+
+section Quotient
+
+variable {R : Type*} [CommRing R]
+
+/-- A chain of `CF^∞` lies in `U • CF⁻` exactly when each of its coefficients lies in `U · R[U]`
+(`TauCeti.towerPlusSubmodule`), as a chain lies in `CF⁻` exactly when its coefficients lie in
+`R[U]` (`TauCeti.HeegaardRegionSystem.mem_minusLattice_iff`). -/
+theorem mem_shiftedMinusLattice_iff_forall_mem_towerPlusSubmodule
+    {c : H.Generator →₀ R[T;T⁻¹]} :
+    c ∈ H.shiftedMinusLattice R ↔ ∀ x, c x ∈ towerPlusSubmodule R := by
+  simp only [mem_shiftedMinusLattice_iff, mem_towerPlusSubmodule_iff]
+  exact forall_congr' fun x => forall_congr' fun k => by rw [← not_le, not_imp_not]
 
 variable (H R) in
 /-- **Multiplication by `U` identifies the two versions of `CF⁺`.** It carries our `CF⁻` onto
@@ -216,7 +222,7 @@ theorem plusEquivShiftedPlus_symm_mk (c : H.Generator →₀ R[T;T⁻¹]) :
   rw [LinearEquiv.symm_apply_eq, plusEquivShiftedPlus_mk, ← infinityXSMulEquiv_apply,
     ← infinityXSMulEquiv_symm_apply, LinearEquiv.apply_symm_apply]
 
-end Lattice
+end Quotient
 
 section Grading
 
