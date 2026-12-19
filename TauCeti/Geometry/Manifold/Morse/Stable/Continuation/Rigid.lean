@@ -84,10 +84,13 @@ is the geometric input to the comparison of the components at the maximum of two
 with a unique maximum (`TauCeti.IsAdaptedPseudoGradient.dgMorseMaxComponent`) under continuation.
 Since the tangent space of the point `r` is zero, the Morse–Smale condition at a point of the fibre
 says that the derivative of `φ` is onto there, so `r` is a regular value of `φ`
-(`IsMorseSmaleMap.isRegularValue_of_manifoldMorseIndex_eq_finrank`). For `φ` of class `C¹` and
-`M'` connected, the number of points of `N(p, r)` is then the degree of `φ` modulo two
-(`IsMorseSmaleMap.singularHomologyMap_eq_augmentation_smul` in
-`TauCeti/Geometry/Manifold/Morse/DG/TopColumn/Degree.lean`).
+(`IsMorseSmaleMap.isRegularValue_of_manifoldMorseIndex_eq_finrank`). The number of points of
+`N(p, r)` is the number of points of the fibre `φ⁻¹ {r}`
+(`IsMorseSmaleMap.natCard_morseContinuationSpace_eq_natCard_preimage_singleton`). For `φ` of class
+`C¹` and `M'` connected, that count over the regular value `r` is the degree of `φ` modulo two: on
+fundamental classes over a ring whose only unit is `1`, such as `ZMod 2`, `φ_* μ = #φ⁻¹(r) • ν`
+(`TauCeti.IsRegularValue.singularHomologyMap_eq_ncard_smul` in
+`TauCeti/Geometry/Manifold/Degree/ModTwo.lean`).
 
 The emptiness and finiteness results hold one dimension up for the parametrized spaces along a
 homotopy `Φ : [0, 1] × M → M'` (`TauCeti.IsAdaptedPseudoGradient.morseParametrizedSpace`), when `Φ`
