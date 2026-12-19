@@ -9,6 +9,8 @@ public import TauCeti.Analysis.SpecialFunctions.Erf.Complex
 public import TauCeti.Analysis.SpecialFunctions.Gaussian.RepeatedIntegral
 import Mathlib.Analysis.SpecialFunctions.Gaussian.FourierTransform
 import TauCeti.Analysis.Complex.Sqrt
+import TauCeti.Analysis.SpecialFunctions.Pow.Complex
+import TauCeti.Basic.Complex.OfRealSub
 import TauCeti.Analysis.SpecialFunctions.IncompleteGamma.Erfc
 import TauCeti.Analysis.SpecialFunctions.IncompleteGamma.Integrals
 
@@ -96,40 +98,42 @@ theorem integral_Ioi_cexp_neg_sq_div_four_add_mul_eq_faddeeva (z : ℂ) :
   have hs2 := Complex.sq_ofReal_sqrt_two
   set w : ℂ := -I * √2 * z with hw
   have hL := repeatedGaussianIntegral_eq_cexp_div_factorial_mul_integral 0 w
-  rw [repeatedGaussianIntegral_zero_eq_erfc,
-    show w / √2 = -I * z by rw [hw]; field_simp,
-    show -w ^ 2 / 2 = z ^ 2 by
-      rw [hw]
-      linear_combination (-(√2 : ℂ) ^ 2 * z ^ 2 / 2) * I_sq + z ^ 2 / 2 * hs2] at hL
-  -- the substitution `s = √2 t`
-  have hsub := integral_comp_mul_left_Ioi (fun s : ℝ ↦ cexp (-(s : ℂ) ^ 2 / 4 + I * z * s)) 0
-    (Real.sqrt_pos.2 two_pos)
-  rw [mul_zero, Complex.real_smul] at hsub
-  have hJ : ∫ t in Ioi (0 : ℝ), cexp (-((√2 * t : ℝ) : ℂ) ^ 2 / 4 + I * z * ((√2 * t : ℝ) : ℂ)) =
-      ∫ t in Ioi (0 : ℝ), (t : ℂ) ^ 0 * cexp (-(1 / 2) * (t : ℂ) ^ 2 - w * t) := by
-    refine setIntegral_congr_fun measurableSet_Ioi fun t _ ↦ ?_
-    rw [pow_zero, one_mul, hw]
-    push_cast
-    congr 1
-    linear_combination (-(t : ℂ) ^ 2 / 4) * hs2
-  rw [hJ] at hsub
-  rw [Nat.factorial_zero, Nat.cast_one, div_one] at hL
-  have hJ' : ∫ t in Ioi (0 : ℝ), (t : ℂ) ^ 0 * cexp (-(1 / 2) * (t : ℂ) ^ 2 - w * t) =
-      cexp (-z ^ 2) * ((√(π / 2) : ℂ) * Complex.erfc (-I * z)) := by
-    rw [hL, ← mul_assoc, ← Complex.exp_add, neg_add_cancel, Complex.exp_zero, one_mul]
+  have hw2 : w / √2 = -I * z := by rw [hw]; field_simp
+  have hwsq : -w ^ 2 / 2 = z ^ 2 := by
+    rw [hw]
+    linear_combination (-(√2 : ℂ) ^ 2 * z ^ 2 / 2) * I_sq + z ^ 2 / 2 * hs2
+  rw [repeatedGaussianIntegral_zero_eq_erfc, hw2, hwsq, Nat.factorial_zero, Nat.cast_one,
+    div_one] at hL
   have hπ : (√2 : ℂ) * √(π / 2) = √π := by
     rw [← ofReal_mul, ← Real.sqrt_mul zero_le_two, mul_div_cancel₀ π two_ne_zero]
-  -- write the integral as `√2 · (√2⁻¹ ∫ …)` and use the substitution
-  rw [faddeeva_def, ← mul_inv_cancel_left₀ h2 (∫ s in Ioi (0 : ℝ), _), ← ofReal_inv, ← hsub, hJ']
-  linear_combination (cexp (-z ^ 2) * Complex.erfc (-I * z)) * hπ
+  have hE : cexp (-z ^ 2) * cexp (z ^ 2) = 1 := by rw [← Complex.exp_add, neg_add_cancel, exp_zero]
+  -- the substitution `s = √2 t`, in the form `√2 ∫₀^∞ f(√2 t) dt = ∫₀^∞ f(s) ds`
+  have hsub := (eq_inv_mul_iff_mul_eq₀ h2).1 <| by
+    simpa only [mul_zero, Complex.real_smul, ofReal_inv] using
+      integral_comp_mul_left_Ioi (fun s : ℝ ↦ cexp (-(s : ℂ) ^ 2 / 4 + I * z * s)) 0
+        (Real.sqrt_pos.2 two_pos)
+  calc ∫ s in Ioi (0 : ℝ), cexp (-(s : ℂ) ^ 2 / 4 + I * z * s)
+      = √2 * ∫ t in Ioi (0 : ℝ), (t : ℂ) ^ 0 * cexp (-(1 / 2) * (t : ℂ) ^ 2 - w * t) := by
+        rw [← hsub]
+        congr 1
+        refine setIntegral_congr_fun measurableSet_Ioi fun t _ ↦ ?_
+        rw [pow_zero, one_mul, hw]
+        push_cast
+        congr 1
+        linear_combination (-(t : ℂ) ^ 2 / 4) * hs2
+    _ = (√π : ℂ) * faddeeva z := by
+        rw [faddeeva_def]
+        linear_combination (-(√2 : ℂ) * cexp (-z ^ 2)) * hL +
+          (cexp (-z ^ 2) * Complex.erfc (-I * z)) * hπ -
+          ((√2 : ℂ) * ∫ t in Ioi (0 : ℝ), (t : ℂ) ^ 0 * cexp (-(1 / 2) * (t : ℂ) ^ 2 - w * t)) * hE
 
 /-- For `Im z ≠ 0`, the Cauchy kernel against the Gaussian, `t ↦ e^{−t²}/(t − z)`, is integrable
 on `ℝ`. -/
 theorem integrable_cexp_neg_sq_div_sub {z : ℂ} (hz : z.im ≠ 0) :
     Integrable fun t : ℝ ↦ cexp (-(t : ℂ) ^ 2) / (t - z) := by
-  have hne (t : ℝ) : (t : ℂ) - z ≠ 0 := fun h ↦ hz (by simpa using congrArg im h)
   refine ((integrable_exp_neg_mul_sq one_pos).div_const |z.im|).mono'
-    ((Continuous.div (by fun_prop) (by fun_prop) hne).aestronglyMeasurable)
+    ((Continuous.div (by fun_prop) (by fun_prop)
+      (ofReal_sub_ne_zero_of_im_ne_zero hz)).aestronglyMeasurable)
     (Eventually.of_forall fun t ↦ ?_)
   have hle : |z.im| ≤ ‖(t : ℂ) - z‖ := by simpa using abs_im_le_norm ((t : ℂ) - z)
   rw [norm_div, Complex.norm_exp, show (-(t : ℂ) ^ 2).re = -1 * t ^ 2 by simp [← ofReal_pow]]
@@ -149,8 +153,8 @@ theorem faddeeva_eq_integral {z : ℂ} (hz : 0 < z.im) :
     simp [Function.uncurry, hF, Complex.norm_exp, ← ofReal_pow]
   have hinner (t : ℝ) : cexp (-(t : ℂ) ^ 2) / (t - z) = I * ∫ s in Ioi (0 : ℝ), F t s := by
     have hre : (I * (z - t)).re < 0 := by simpa using hz
-    have hne : z - t ≠ 0 := fun h ↦ hz.ne' (by simpa using congrArg im h)
-    have hne' : (t : ℂ) - z ≠ 0 := sub_ne_zero.2 (sub_ne_zero.1 hne).symm
+    have hne := ofReal_sub_ne_zero_of_im_ne_zero hz.ne' t
+    have hne' : z - t ≠ 0 := sub_ne_zero.2 (sub_ne_zero.1 hne).symm
     rw [hF, integral_const_mul, integral_exp_mul_complex_Ioi hre 0, ofReal_zero, mul_zero,
       Complex.exp_zero]
     field_simp
@@ -178,7 +182,7 @@ theorem faddeeva_eq_integral {z : ℂ} (hz : 0 < z.im) :
 theorem faddeeva_eq_integral_Ioi {z : ℂ} (hz : 0 < z.im) :
     faddeeva z = 2 * I * z / π * ∫ t in Ioi (0 : ℝ), cexp (-(t : ℂ) ^ 2) / (z ^ 2 - t ^ 2) := by
   have hz0 : z ≠ 0 := fun h ↦ by simp [h] at hz
-  have hne (t : ℝ) : (t : ℂ) - z ≠ 0 := fun h ↦ hz.ne' (by simpa using (congrArg im h).symm)
+  have hne := ofReal_sub_ne_zero_of_im_ne_zero hz.ne'
   have hne' (t : ℝ) : (t : ℂ) + z ≠ 0 := fun h ↦ hz.ne' (by simpa using congrArg im h)
   set g : ℝ → ℂ := fun t ↦ cexp (-(t : ℂ) ^ 2) / (t - z) with hg
   have hgi : Integrable g := integrable_cexp_neg_sq_div_sub hz.ne'
@@ -213,6 +217,27 @@ theorem faddeeva_eq_integral_Ioi {z : ℂ} (hz : 0 < z.im) :
   field_simp
   linear_combination faddeeva z * I_sq
 
+/-- The denominator `t² + 1` of DLMF 7.7.1 does not vanish on the real line. -/
+private theorem ofReal_sq_add_one_ne_zero (t : ℝ) : (t : ℂ) ^ 2 + 1 ≠ 0 := by
+  exact_mod_cast (by positivity : (0 : ℝ) < t ^ 2 + 1).ne'
+
+/-- The substitution `t = s²` turns the Laplace integral of DLMF 8.6.4 at `a = ½` into the integral
+of DLMF 7.7.1. -/
+private theorem integral_cpow_neg_half_mul_cexp_div_one_add (w : ℂ) :
+    ∫ t in Ioi (0 : ℝ), (t : ℂ) ^ (-(1 / 2 : ℂ)) * cexp (-(w * t)) / (1 + t) =
+      2 * ∫ s in Ioi (0 : ℝ), cexp (-w * s ^ 2) / (s ^ 2 + 1) := by
+  rw [← integral_comp_rpow_Ioi_of_pos (g := fun t : ℝ ↦
+    (t : ℂ) ^ (-(1 / 2 : ℂ)) * cexp (-(w * t)) / (1 + t)) two_pos, ← integral_const_mul]
+  refine setIntegral_congr_fun measurableSet_Ioi fun s (hs : 0 < s) ↦ ?_
+  have hs0 : (s : ℂ) ≠ 0 := ofReal_ne_zero.2 hs.ne'
+  have h1 := ofReal_sq_add_one_ne_zero s
+  have h1' : 1 + (s : ℂ) ^ 2 ≠ 0 := by rwa [add_comm]
+  -- `(s²)^(-1/2) = s⁻¹` for `s > 0`, and the Jacobian `2 s^(2-1) = 2 s`
+  rw [Real.rpow_two, ← neg_div, ofReal_cpow_neg_one_half (sq_nonneg s), Real.sqrt_sq hs.le]
+  norm_num only [Real.rpow_one, Complex.real_smul, ofReal_mul, ofReal_ofNat, ofReal_pow]
+  field_simp
+  ring
+
 /-- DLMF 7.7.1 in the open sector `Re z > 0`, `Re z² > 0`, from the Laplace form DLMF 8.6.4 of
 `Γ(½, z²) = √π erfc z` and the substitution `t = s²`. -/
 private theorem Complex.erfc_eq_mul_integral_of_re_pos {z : ℂ} (hz : 0 < z.re)
@@ -224,27 +249,7 @@ private theorem Complex.erfc_eq_mul_integral_of_re_pos {z : ℂ} (hz : 0 < z.re)
   rw [_root_.Complex.upperIncompleteGamma_half_sq_eq_erfc hz,
     show (1 : ℂ) - 1 / 2 = 1 / 2 by norm_num, _root_.Complex.Gamma_one_half_eq,
     ← Complex.ofReal_sqrt_eq_cpow Real.pi_pos.le] at h
-  -- the substitution `t = s²`
-  have hsub := integral_comp_rpow_Ioi_of_pos (p := 2) (g := fun t : ℝ ↦
-    (t : ℂ) ^ (-(1 / 2 : ℂ)) * cexp (-(z ^ 2 * t)) / (1 + t)) two_pos
-  rw [← hsub] at h
-  have he : ∫ x in Ioi (0 : ℝ), ((2 : ℝ) * x ^ ((2 : ℝ) - 1)) •
-      ((((x ^ (2 : ℝ) : ℝ) : ℂ)) ^ (-(1 / 2 : ℂ)) * cexp (-(z ^ 2 * ((x ^ (2 : ℝ) : ℝ) : ℂ))) /
-        (1 + ((x ^ (2 : ℝ) : ℝ) : ℂ))) =
-      2 * ∫ t in Ioi (0 : ℝ), cexp (-z ^ 2 * t ^ 2) / (t ^ 2 + 1) := by
-    rw [← integral_const_mul]
-    refine setIntegral_congr_fun measurableSet_Ioi fun x hx ↦ ?_
-    have hx : (0 : ℝ) < x := hx
-    have hx0 : (x : ℂ) ≠ 0 := ofReal_ne_zero.2 hx.ne'
-    have h1 : 1 + (x : ℂ) ^ 2 ≠ 0 := by exact_mod_cast (by positivity : (0 : ℝ) < 1 + x ^ 2).ne'
-    have h1' : (x : ℂ) ^ 2 + 1 ≠ 0 := by rwa [add_comm]
-    rw [Real.rpow_two, show (2 : ℝ) - 1 = 1 by norm_num, Real.rpow_one, Complex.real_smul,
-      cpow_neg, show ((1 / 2 : ℂ)) = ((1 / 2 : ℝ) : ℂ) by norm_num,
-      ← ofReal_cpow (by positivity), ← Real.sqrt_eq_rpow, Real.sqrt_sq hx.le]
-    push_cast
-    field_simp
-    ring
-  rw [he] at h
+  rw [integral_cpow_neg_half_mul_cexp_div_one_add] at h
   have hπ : (√π : ℂ) ≠ 0 := Complex.ofReal_sqrt_ne_zero Real.pi_pos
   have hsq := Complex.sq_ofReal_sqrt Real.pi_pos.le
   apply mul_left_cancel₀ hπ
@@ -287,8 +292,7 @@ theorem Complex.erfc_eq_mul_integral {z : ℂ} (hz : |z.im| ≤ z.re) :
     simp only [ofReal_zero, add_zero] at h
     exact h.mono_left nhdsWithin_le_nhds
   -- dominated convergence for the integral, with the majorant `(1 + t²)⁻¹`
-  have hden (t : ℝ) : (t : ℂ) ^ 2 + 1 ≠ 0 := by
-    exact_mod_cast (by positivity : (0 : ℝ) < t ^ 2 + 1).ne'
+  have hden := ofReal_sq_add_one_ne_zero
   have hmeas (w : ℂ) : AEStronglyMeasurable (fun t : ℝ ↦ cexp (-w ^ 2 * t ^ 2) / (t ^ 2 + 1))
       (volume.restrict (Ioi 0)) :=
     (Continuous.div (by fun_prop) (by fun_prop) hden).aestronglyMeasurable
