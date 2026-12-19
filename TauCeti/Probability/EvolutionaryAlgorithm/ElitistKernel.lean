@@ -133,7 +133,7 @@ theorem apply_leadingOnes_eq_false {x : Fin n → Bool} (h : leadingOnes x < n) 
   push Not at hi
   obtain ⟨j, hj, hxj⟩ := hi
   rcases hj.lt_or_eq with hj | rfl
-  · simp [apply_eq_true_of_lt_leadingOnes hj] at hxj
+  · simp [apply_eq_true_of_lt_leadingOnes (Fin.lt_def.1 hj)] at hxj
   · simpa using hxj
 
 /-- LeadingOnes takes its largest value `n` exactly at the all-ones string. -/
