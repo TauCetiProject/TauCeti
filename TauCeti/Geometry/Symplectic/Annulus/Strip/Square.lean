@@ -11,7 +11,7 @@ public import Mathlib.Geometry.Manifold.Instances.Icc
 public import Mathlib.Algebra.Order.Floor.Ring
 import TauCeti.Geometry.Manifold.Instances.Icc.Boundary
 import TauCeti.Geometry.Manifold.Instances.Icc.Rectangle
-import Mathlib.Analysis.Calculus.InverseFunctionTheorem.ContDiff
+import TauCeti.Analysis.Calculus.InverseFunctionTheorem.DomRestrict
 import Mathlib.Geometry.Manifold.Algebra.LieGroup
 import Mathlib.Algebra.Order.Round
 import TauCeti.Analysis.Calculus.ContDiff.Prod
@@ -183,7 +183,8 @@ private theorem eqOn_stripExtension
   intro z hz
   have hw : (Int.fract z.1, z.2) ∈ Icc (0 : ℝ) 1 ×ˢ Icc (0 : ℝ) 1 :=
     ⟨⟨Int.fract_nonneg _, (Int.fract_lt_one _).le⟩, hz.2⟩
-  rw [eq_fract_add_floor z, hper, stripExtension_add_int, ← valIccProd_projIccProd hw]
+  rw [eq_fract_add_floor z, hper, stripExtension_add_int, ← valIccProd_projIccProd hw,
+    valIccProd_apply]
   exact congrArg (· + _) ((hsq _).trans (stripExtension_apply_coe hf _).symm)
 
 /-- **The periodic extension turns composition into composition**, for maps fixing the boundary
@@ -299,6 +300,18 @@ section Diffeomorph
 
 variable (n : WithTop ℕ∞)
 
+variable {n} in
+/-- A diffeomorphism of the unit square equal to the identity near its boundary fixes every
+boundary point. -/
+private theorem apply_eq_of_mem_nhdsFixingSubgroup_boundary
+    {f : (unitInterval × unitInterval) ≃ₘ^n⟮(𝓡∂ 1).prod (𝓡∂ 1), (𝓡∂ 1).prod (𝓡∂ 1)⟯
+      (unitInterval × unitInterval)}
+    (hf : f ∈ Diffeomorph.nhdsFixingSubgroup
+      (((𝓡∂ 1).prod (𝓡∂ 1)).boundary (unitInterval × unitInterval))) :
+    ∀ p ∈ ((𝓡∂ 1).prod (𝓡∂ 1)).boundary (unitInterval × unitInterval), f p = p :=
+  fun _ hp ↦ Diffeomorph.apply_eq_of_mem_fixingSubgroup
+    (Diffeomorph.nhdsFixingSubgroup_le_fixingSubgroup _ hf) hp
+
 /-- **The periodic extension as a homomorphism of diffeomorphism groups.** It sends a `C^n`
 diffeomorphism `f` of the unit square equal to the identity near the boundary to the `C^n`
 diffeomorphism `TauCeti.stripExtension f` of the plane, whose inverse is the periodic extension of
@@ -308,22 +321,21 @@ def stripExtensionHom :
         (((𝓡∂ 1).prod (𝓡∂ 1)).boundary (unitInterval × unitInterval)) →*
       ((ℝ × ℝ) ≃ₘ^n⟮𝓘(ℝ, ℝ × ℝ), 𝓘(ℝ, ℝ × ℝ)⟯ (ℝ × ℝ)) where
   toFun f :=
-    have hfix (f : Diffeomorph.nhdsFixingSubgroup (I := (𝓡∂ 1).prod (𝓡∂ 1)) (n := n)
-        (((𝓡∂ 1).prod (𝓡∂ 1)).boundary (unitInterval × unitInterval))) :
-        ∀ p ∈ ((𝓡∂ 1).prod (𝓡∂ 1)).boundary (unitInterval × unitInterval), f.val p = p :=
-      Diffeomorph.mem_fixingSubgroup_iff.1
-        (Diffeomorph.nhdsFixingSubgroup_le_fixingSubgroup _ f.property)
     { toFun := stripExtension f.val
       invFun := stripExtension (f⁻¹).val
       left_inv z := by
         have hid : ⇑(f⁻¹).val ∘ ⇑f.val = id := funext fun p ↦ by
           simp
-        rw [← comp_apply (f := stripExtension (f⁻¹).val), ← stripExtension_comp (hfix _) (hfix _),
+        rw [← comp_apply (f := stripExtension (f⁻¹).val), ← stripExtension_comp
+          (apply_eq_of_mem_nhdsFixingSubgroup_boundary (f⁻¹).property)
+          (apply_eq_of_mem_nhdsFixingSubgroup_boundary f.property),
           hid, stripExtension_id, id]
       right_inv z := by
         have hid : ⇑f.val ∘ ⇑(f⁻¹).val = id := funext fun p ↦ by
           simp
-        rw [← comp_apply (f := stripExtension f.val), ← stripExtension_comp (hfix _) (hfix _),
+        rw [← comp_apply (f := stripExtension f.val), ← stripExtension_comp
+          (apply_eq_of_mem_nhdsFixingSubgroup_boundary f.property)
+          (apply_eq_of_mem_nhdsFixingSubgroup_boundary (f⁻¹).property),
           hid, stripExtension_id, id]
       contMDiff_toFun := (contDiff_stripExtension f.val.contMDiff
         (Diffeomorph.mem_nhdsFixingSubgroup_iff.1 f.property)).contMDiff
@@ -331,10 +343,8 @@ def stripExtensionHom :
         (Diffeomorph.mem_nhdsFixingSubgroup_iff.1 (f⁻¹).property)).contMDiff }
   map_one' := Diffeomorph.ext fun z ↦ congrFun stripExtension_id z
   map_mul' f g := Diffeomorph.ext fun z ↦ congrFun (stripExtension_comp
-    (Diffeomorph.mem_fixingSubgroup_iff.1
-      (Diffeomorph.nhdsFixingSubgroup_le_fixingSubgroup _ f.property))
-    (Diffeomorph.mem_fixingSubgroup_iff.1
-      (Diffeomorph.nhdsFixingSubgroup_le_fixingSubgroup _ g.property))) z
+    (apply_eq_of_mem_nhdsFixingSubgroup_boundary f.property)
+    (apply_eq_of_mem_nhdsFixingSubgroup_boundary g.property)) z
 
 /-- The diffeomorphism `TauCeti.stripExtensionHom n f` of the plane is the periodic extension of
 `f`. -/
@@ -394,26 +404,17 @@ private theorem contDiffOn_invFunOn_unitSquare (hn : 1 ≤ n) {h : ℝ × ℝ �
     simp only [sqCollar, mem_ofPred_eq, not_or, not_lt] at hpU
     have hpI : g q ∈ Ioo (0 : ℝ) 1 ×ˢ Ioo (0 : ℝ) 1 :=
       ⟨⟨by linarith, by linarith⟩, ⟨by linarith, by linarith⟩⟩
-    obtain ⟨e, he⟩ := hinv _ hpI
     have hn0 : n ≠ 0 := (zero_lt_one.trans_le hn).ne'
-    have hd : HasFDerivAt h (e : ℝ × ℝ →L[ℝ] ℝ × ℝ) (g q) :=
-      he ▸ ((hh.differentiable hn0).differentiableAt).hasFDerivAt
-    have hs := hh.contDiffAt.hasStrictFDerivAt hd hn0
-    set φ := hs.toOpenPartialHomeomorph h
-    have hφ : ⇑φ = h := hs.toOpenPartialHomeomorph_coe
-    have htgt : q ∈ φ.target := hhg q hq ▸ hs.image_mem_toOpenPartialHomeomorph_target
-    have hφq : φ.symm q = g q := by
-      conv_lhs => rw [← hhg q hq, ← hφ]
-      exact φ.left_inv hs.mem_toOpenPartialHomeomorph_source
-    have hcd : ContDiffAt ℝ n φ.symm q :=
-      φ.contDiffAt_symm htgt (by rw [hφ, hφq]; exact hd) (by rw [hφ, hφq]; exact hh.contDiffAt)
-    have hev : g =ᶠ[𝓝 q] φ.symm := by
-      filter_upwards [φ.open_target.mem_nhds htgt, (φ.continuousAt_symm htgt).preimage_mem_nhds
-        ((isOpen_Ioo.prod isOpen_Ioo).mem_nhds (hφq ▸ hpI))] with w hw hwI
-      refine hg_eq w _ ⟨Ioo_subset_Icc_self hwI.1, Ioo_subset_Icc_self hwI.2⟩ ?_
-      rw [← hφ]
-      exact φ.right_inv hw
-    exact (hcd.congr_of_eventuallyEq hev).contDiffWithinAt
+    have hUS : Ioo (0 : ℝ) 1 ×ˢ Ioo (0 : ℝ) 1 ⊆ S :=
+      prod_mono Ioo_subset_Icc_self Ioo_subset_Icc_self
+    have hUo : IsOpen (Ioo (0 : ℝ) 1 ×ˢ Ioo (0 : ℝ) 1) := isOpen_Ioo.prod isOpen_Ioo
+    have himg := hh.contDiffOn.isOpen_image_of_isInvertible hn0 hUo hinv
+    have hqimg : q ∈ h '' (Ioo (0 : ℝ) 1 ×ˢ Ioo (0 : ℝ) 1) := ⟨g q, hpI, hhg q hq⟩
+    have hev : g =ᶠ[𝓝 q] invFunOn h (Ioo (0 : ℝ) 1 ×ˢ Ioo (0 : ℝ) 1) := by
+      filter_upwards [himg.mem_nhds hqimg] with w ⟨p, hp, hpw⟩
+      rw [hg_eq w p (hUS hp) hpw, ← hpw, (hbij.injOn.mono hUS).leftInvOn_invFunOn hp]
+    exact (((hh.contDiffOn.contDiffOn_invFunOn hn0 hUo (hbij.injOn.mono hUS) hinv).contDiffAt
+      (himg.mem_nhds hqimg)).congr_of_eventuallyEq hev).contDiffWithinAt
 
 /-- **Restriction of a map of the plane to a diffeomorphism of the unit square.** Let `h` be a
 `C^n` map of the plane, `1 ≤ n`, mapping the unit square `[0, 1] × [0, 1]` bijectively onto
@@ -448,7 +449,9 @@ theorem exists_mem_nhdsFixingSubgroup_coe_apply_eq (hn : 1 ≤ n) {h : ℝ × �
             contMDiff_invFun := contMDiffOn_projIccProd.comp_contMDiff
               (hg.contMDiffOn.comp_contMDiff contMDiff_valIccProd valIccProd_mem)
               fun q ↦ hbij.surjOn.mapsTo_invFunOn (valIccProd_mem q) }, ?_,
-    fun p ↦ valIccProd_projIccProd (hbij.mapsTo (valIccProd_mem p))⟩
+    fun p ↦ (valIccProd_apply _).symm.trans <|
+      (valIccProd_projIccProd (hbij.mapsTo (valIccProd_mem p))).trans
+        (congrArg h (valIccProd_apply p))⟩
   -- The points of the square near its boundary form an open set on which the restriction is the
   -- identity.
   rw [Diffeomorph.mem_nhdsFixingSubgroup_iff]
@@ -456,7 +459,7 @@ theorem exists_mem_nhdsFixingSubgroup_coe_apply_eq (hn : 1 ≤ n) {h : ℝ × �
     (isOpen_sqCollar δ).preimage (contMDiff_valIccProd (n := 0)).continuous
   refine mem_of_superset (hV.mem_nhdsSet.2 fun p hp ↦ ?_) fun p hp ↦ ?_
   · rcases (mem_boundary_Icc_prod_iff p).1 hp with h' | h' | h' | h' <;>
-      simp [valIccProd, sqCollar, h', hδ]
+      simp [sqCollar, h', hδ]
   · -- By construction the restriction is `p ↦ projIccProd (h (valIccProd p))`.
     change projIccProd (h (valIccProd p)) = p
     rw [hfix _ (valIccProd_mem p) hp, projIccProd_valIccProd]
@@ -492,8 +495,8 @@ theorem exists_mem_nhdsFixingSubgroup_eqOn_stripExtension (hn : 1 ≤ n) {h : �
         linarith
       · exact Or.inl hb.le
       · exact Or.inr (Or.inl hb.le)
-  exact ⟨f, hf, eqOn_stripExtension (Diffeomorph.mem_fixingSubgroup_iff.1
-    (Diffeomorph.nhdsFixingSubgroup_le_fixingSubgroup _ hf)) hper fun p ↦ (hfh p).symm⟩
+  exact ⟨f, hf, eqOn_stripExtension (apply_eq_of_mem_nhdsFixingSubgroup_boundary hf) hper
+    fun p ↦ (hfh p).symm⟩
 
 end Restriction
 

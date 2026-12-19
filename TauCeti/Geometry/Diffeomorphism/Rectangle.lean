@@ -189,11 +189,11 @@ private theorem add_hDisp_inv (hf : f ∈ horizontalRectangleDiff a b c d n) (z 
     have hfp :
         ((valIccProd p).1 + hDisp f (valIccProd p), (valIccProd p).2) = valIccProd (f p) := by
       rw [hDisp_valIccProd]
-      exact Prod.ext (by simp only [valIccProd]; ring)
-        (by simp only [valIccProd, Diffeomorph.mem_sndPreservingSubgroup_iff.mp hf.2 p])
+      exact Prod.ext (by simp only [fst_valIccProd]; ring)
+        (by simp only [snd_valIccProd, Diffeomorph.mem_sndPreservingSubgroup_iff.mp hf.2 p])
     rw [hfp, hDisp_valIccProd, hDisp_valIccProd, Diffeomorph.inv_apply,
       Diffeomorph.symm_apply_apply]
-    simp only [valIccProd]
+    simp only [fst_valIccProd]
     ring
   · have hz' : z ∉ Ioo a b ×ˢ Ioo c d := fun h ↦ hz ⟨Ioo_subset_Icc_self h.1,
       Ioo_subset_Icc_self h.2⟩
@@ -299,7 +299,7 @@ coordinate. -/
 private theorem coe_convexComb_eq_straightenLine (t : unitInterval) (p : Icc a b × Icc c d) :
     (Icc.convexComb (f p).1 p.1 t : ℝ) = straightenLine f t ((p.2 : ℝ), (p.1 : ℝ)) := by
   have h := hDisp_valIccProd f p
-  simp only [valIccProd] at h
+  rw [valIccProd_apply] at h
   rw [Icc.coe_convexComb, straightenLine, h]
   ring
 

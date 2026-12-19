@@ -33,12 +33,22 @@ namespace TauCeti
 variable {a b c d : ℝ}
 
 /-- The inclusion of the rectangle `[a, b] × [c, d]` into the plane. -/
-@[expose] def valIccProd (p : Icc a b × Icc c d) : ℝ × ℝ :=
+def valIccProd (p : Icc a b × Icc c d) : ℝ × ℝ :=
   ((p.1 : ℝ), (p.2 : ℝ))
 
 /-- The inclusion of the rectangle sends a point to the pair of its coordinates. -/
 theorem valIccProd_apply (p : Icc a b × Icc c d) : valIccProd p = ((p.1 : ℝ), (p.2 : ℝ)) :=
-  rfl
+  (rfl)
+
+/-- The first coordinate of the inclusion of the rectangle. -/
+@[simp]
+theorem fst_valIccProd (p : Icc a b × Icc c d) : (valIccProd p).1 = p.1 :=
+  (rfl)
+
+/-- The second coordinate of the inclusion of the rectangle. -/
+@[simp]
+theorem snd_valIccProd (p : Icc a b × Icc c d) : (valIccProd p).2 = p.2 :=
+  (rfl)
 
 /-- The inclusion of the rectangle lands in the rectangle `Icc a b ×ˢ Icc c d` of the plane. -/
 theorem valIccProd_mem (p : Icc a b × Icc c d) : valIccProd p ∈ Icc a b ×ˢ Icc c d :=
@@ -47,10 +57,25 @@ theorem valIccProd_mem (p : Icc a b × Icc c d) : valIccProd p ∈ Icc a b ×ˢ 
 variable [Fact (a < b)] [Fact (c < d)]
 
 /-- The nearest point projection of the plane onto the rectangle `[a, b] × [c, d]`. -/
-@[expose] def projIccProd (z : ℝ × ℝ) : Icc a b × Icc c d :=
+def projIccProd (z : ℝ × ℝ) : Icc a b × Icc c d :=
   (projIcc a b (Fact.out : a < b).le z.1, projIcc c d (Fact.out : c < d).le z.2)
 
+/-- The first coordinate of the nearest point projection onto the rectangle is the nearest point
+projection of the first coordinate onto `[a, b]`. -/
+@[simp]
+theorem fst_projIccProd (z : ℝ × ℝ) :
+    (projIccProd (a := a) (b := b) (c := c) (d := d) z).1 = projIcc a b (Fact.out : a < b).le z.1 :=
+  (rfl)
+
+/-- The second coordinate of the nearest point projection onto the rectangle is the nearest point
+projection of the second coordinate onto `[c, d]`. -/
+@[simp]
+theorem snd_projIccProd (z : ℝ × ℝ) :
+    (projIccProd (a := a) (b := b) (c := c) (d := d) z).2 = projIcc c d (Fact.out : c < d).le z.2 :=
+  (rfl)
+
 /-- The nearest point projection is a left inverse of the inclusion of the rectangle. -/
+@[simp]
 theorem projIccProd_valIccProd (p : Icc a b × Icc c d) : projIccProd (valIccProd p) = p :=
   Prod.ext (projIcc_val (Fact.out : a < b).le _) (projIcc_val (Fact.out : c < d).le _)
 
@@ -87,6 +112,6 @@ theorem projIccProd_mem_boundary {z : ℝ × ℝ} (hz : z ∉ Ioo a b ×ˢ Ioo c
   rw [mem_boundary_Icc_prod_iff]
   simp only [mem_prod, mem_Ioo, not_and_or, not_lt] at hz
   rcases hz with (h | h) | h | h <;>
-    simp [projIccProd, projIcc_of_le_left, projIcc_of_right_le, h]
+    simp [projIcc_of_le_left, projIcc_of_right_le, h]
 
 end TauCeti
