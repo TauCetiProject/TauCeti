@@ -73,6 +73,8 @@ periodic continued fraction attached to a digit cycle is
 * `TauCeti.HirzebruchJung.isReduced_hjStep_iff`, `TauCeti.HirzebruchJung.isReduced_hjStep`:
   the successor of `w` is reduced exactly when `v₂ w < ⌈v₁ w⌉ - 1`; in particular
   reducedness is preserved.
+* `TauCeti.HirzebruchJung.map_ceil_periodicOrbit_hjStep_eq_hjPeriod`: taking ceilings
+  at `v₁` along the periodic orbit gives the cycle of digits of the period.
 * `TauCeti.HirzebruchJung.hjPeriod_hjStream`: advancing a periodic point along its stream rotates
   its period.
 * `TauCeti.HirzebruchJung.IsReduced.mul`: a product of reduced elements is reduced.
@@ -166,6 +168,13 @@ theorem getElem_hjPeriod (v₁ : F →+* ℝ) (w : F) {j : ℕ} (hj : j < (hjPer
 theorem mem_hjPeriod {b : ℤ} :
     b ∈ hjPeriod v₁ w ↔ ∃ j < minimalPeriod (hjStep v₁) w, hjDigit v₁ w j = b := by
   simp [hjPeriod]
+
+/-- Taking ceilings at the real embedding along the periodic orbit gives the cyclic word
+of digits. Both cycles are empty when the stream never returns to `w`. -/
+theorem map_ceil_periodicOrbit_hjStep_eq_hjPeriod (v₁ : F →+* ℝ) (w : F) :
+    (periodicOrbit (hjStep v₁) w).map (fun x ↦ ⌈v₁ x⌉) = (hjPeriod v₁ w : Cycle ℤ) := by
+  simp only [periodicOrbit_def, Cycle.map_coe, List.map_map, Function.comp_def,
+    ← hjStream_eq_iterate, ← hjDigit_def, hjPeriod]
 
 theorem hjPeriod_eq_nil_iff : hjPeriod v₁ w = [] ↔ w ∉ periodicPts (hjStep v₁) := by
   rw [← List.length_eq_zero_iff, length_hjPeriod, minimalPeriod_eq_zero_iff_notMem_periodicPts]

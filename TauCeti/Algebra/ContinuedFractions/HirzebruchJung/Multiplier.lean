@@ -13,7 +13,7 @@ import Mathlib.Algebra.BigOperators.GroupWithZero.Finset
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Positivity
-import TauCeti.Algebra.CharZero.RatCast
+import TauCeti.Algebra.Module.Submodule.Pointwise
 import TauCeti.Algebra.Order.Archimedean.Basic
 import TauCeti.GroupTheory.GroupAction.Stabilizer.Basic
 
@@ -46,9 +46,13 @@ data of Hilbert modular surfaces.
 ## Main statements
 
 * `TauCeti.HirzebruchJung.hjStep_mul_mem_span_iff`,
-  `TauCeti.HirzebruchJung.hjQuotientProd_mul_mem_span_iff`: the step rescales the lattice,
-  `ℤ + ℤ w_n = (w₁ ⋯ w_n) (ℤ + ℤ w)`.
-* `TauCeti.HirzebruchJung.hjMultiplier_mul_mem_span_iff`: `ε (ℤ + ℤ w) = ℤ + ℤ w`.
+  `TauCeti.HirzebruchJung.hjQuotientProd_mul_mem_span_iff`: membership in the lattice after
+  one nonterminal step or a sequence of such steps.
+* `TauCeti.HirzebruchJung.hjQuotientProd_smul_span`: each nonzero partial product
+  rescales the lattice by `(w₁ ⋯ w_n) (ℤ + ℤ w) = ℤ + ℤ w_n`.
+* `RingHom.hjMultiplier_zero`: the fixed point `0` has multiplier `0`.
+* `TauCeti.HirzebruchJung.hjMultiplier_mul_mem_span_iff`: a nonzero multiplier satisfies
+  `ε (ℤ + ℤ w) = ℤ + ℤ w`.
 * `TauCeti.HirzebruchJung.IsReduced.isReduced_hjMultiplier`: `v₁ ε > 1` and `0 < v₂ ε < 1`.
 * `TauCeti.HirzebruchJung.IsReduced.one_le_add`: a positive element `p + q w` of the lattice of a
   reduced `w` has `p + q ≥ 1`.
@@ -128,6 +132,13 @@ noncomputable def hjMultiplier (v₁ : F →+* ℝ) (w : F) : F :=
 theorem hjMultiplier_def (v₁ : F →+* ℝ) (w : F) :
     hjMultiplier v₁ w = hjQuotientProd v₁ w (minimalPeriod (hjStep v₁) w) := (rfl)
 
+/-- Zero is a fixed point of the Hirzebruch–Jung step, so its multiplier is zero. -/
+@[simp]
+theorem _root_.RingHom.hjMultiplier_zero (v₁ : F →+* ℝ) : hjMultiplier v₁ 0 = 0 := by
+  have h : IsFixedPt (hjStep v₁) 0 := by simp [IsFixedPt, hjStep_def]
+  rw [hjMultiplier_def, minimalPeriod_eq_one_iff_isFixedPt.mpr h]
+  simp [hjQuotientProd_succ, h.eq]
+
 /-- Over one period the product of the complete quotients is the multiplier. -/
 theorem hjQuotientProd_length_hjPeriod (v₁ : F →+* ℝ) (w : F) :
     hjQuotientProd v₁ w (hjPeriod v₁ w).length = hjMultiplier v₁ w := by
@@ -162,22 +173,34 @@ theorem hjStep_mul_mem_span_iff (hw : w ∉ range ((↑) : ℤ → F)) {x : F} :
     push_cast
     linear_combination q * h
 
-/-- The partial products of the complete quotients rescale the lattice:
-`ℤ + ℤ w_n = (w₁ ⋯ w_n) (ℤ + ℤ w)` for irrational `w`. -/
-theorem hjQuotientProd_mul_mem_span_iff (hw : w ∉ range ((↑) : ℚ → F)) (n : ℕ) {x : F} :
+/-- Multiplication by a nonzero partial product carries membership in `ℤ + ℤ w` to
+membership in `ℤ + ℤ w_n` and reflects it. -/
+theorem hjQuotientProd_mul_mem_span_iff {n : ℕ} (hP : hjQuotientProd v₁ w n ≠ 0) {x : F} :
     hjQuotientProd v₁ w n * x ∈ span ℤ {1, hjStream v₁ w n} ↔ x ∈ span ℤ {1, w} := by
-  induction n generalizing x with
+  induction n with
   | zero => simp
   | succ n ih =>
-    rw [hjQuotientProd_succ, hjStream_succ v₁ w n, mul_comm _ (hjStep v₁ _), mul_assoc,
-      hjStep_mul_mem_span_iff
-        (notMem_range_intCast_of_notMem_range_ratCast (hjStream_notMem_range_ratCast hw n)), ih]
+    rw [hjQuotientProd_succ, hjStream_succ v₁ w n] at hP ⊢
+    rw [mul_comm _ (hjStep v₁ _), mul_assoc, hjStep_mul_mem_span_iff, ih (left_ne_zero_of_mul hP)]
+    rintro ⟨m, hm⟩
+    apply right_ne_zero_of_mul hP
+    rw [← hm]
+    simp [hjStep_def]
 
-/-- The multiplier `ε` of an irrational `w` preserves its lattice: `ε (ℤ + ℤ w) = ℤ + ℤ w`. -/
-theorem hjMultiplier_mul_mem_span_iff (hw : w ∉ range ((↑) : ℚ → F)) {x : F} :
+/-- If the product of the first `j` complete quotients after `w` is nonzero, it carries
+`ℤ + ℤw` to the lattice of the `j`-th complete quotient. -/
+theorem hjQuotientProd_smul_span {j : ℕ} (hP : hjQuotientProd v₁ w j ≠ 0) :
+    hjQuotientProd v₁ w j • span ℤ {1, w} = span ℤ {1, hjStream v₁ w j} := by
+  ext m
+  rw [← smul_inv_smul₀ hP m, smul_mem_pointwise_smul_iff₀ hP,
+    smul_eq_mul (hjQuotientProd _ _ _), hjQuotientProd_mul_mem_span_iff hP]
+
+/-- A nonzero multiplier `ε` preserves the lattice `ℤ + ℤ w`. -/
+theorem hjMultiplier_mul_mem_span_iff (hε : hjMultiplier v₁ w ≠ 0) {x : F} :
     hjMultiplier v₁ w * x ∈ span ℤ {1, w} ↔ x ∈ span ℤ {1, w} := by
-  have h := hjQuotientProd_mul_mem_span_iff (v₁ := v₁) hw (minimalPeriod (hjStep v₁) w) (x := x)
-  rwa [hjStream_eq_iterate, iterate_minimalPeriod] at h
+  rw [hjMultiplier_def] at hε ⊢
+  simpa only [hjStream_eq_iterate, iterate_minimalPeriod] using
+    hjQuotientProd_mul_mem_span_iff (x := x) hε
 
 /-! ### Positivity of the multiplier -/
 
@@ -376,7 +399,6 @@ private theorem IsReduced.prod_mul_eq_one_of_slope (h : IsReduced v₁ v₂ w) {
     {i : ℕ} (hle : v₁ (hjQuotientProd v₁ w i * u) ≤ v₂ (hjQuotientProd v₁ w i * u))
     (hlt : v₂ (hjQuotientProd v₁ w (i + 1) * u) < v₁ (hjQuotientProd v₁ w (i + 1) * u)) :
     hjQuotientProd v₁ w i * u = 1 := by
-  have hirr := h.notMem_range_ratCast
   set Y := hjQuotientProd v₁ w (i + 1) * u with hY
   have hPi := h.isReduced_hjQuotientProd i
   have hY₁ : 0 < v₁ Y := by rw [hY, map_mul]; exact mul_pos hPi.pos_left hu₁
@@ -385,9 +407,9 @@ private theorem IsReduced.prod_mul_eq_one_of_slope (h : IsReduced v₁ v₂ w) {
     rw [hY, hjQuotientProd_succ]; ring
   refine (isReduced_hjStream h (i + 1)).eq_one_of_mul_mem_span hle (hy ▸ hlt) ?_
     fun y hy' z hz' ↦ h.add_ne_of_inv_mul_mem (hy ▸ hY₁) (hy ▸ hY₂) (fun z hz ↦ ?_) hy' hz'
-  · rw [← hy, hY, hjQuotientProd_mul_mem_span_iff hirr]
+  · rw [← hy, hY, hjQuotientProd_mul_mem_span_iff hPi.ne_zero]
     simpa using (hu 1).1 (subset_span (by simp))
-  · rw [← hy, hu, ← hjQuotientProd_mul_mem_span_iff (v₁ := v₁) hirr (i + 1), ← mul_assoc,
+  · rw [← hy, hu, ← hjQuotientProd_mul_mem_span_iff hPi.ne_zero, ← mul_assoc,
       ← mul_assoc, ← hY, mul_inv_cancel₀ (ne_of_apply_ne v₁ (by rw [map_zero]; exact hY₁.ne')),
       one_mul]
     exact hz
@@ -400,7 +422,7 @@ private theorem IsReduced.eq_zero_of_prod_mul_eq_one (h : IsReduced v₁ v₂ w)
     (h1 : hjQuotientProd v₁ w i * u = 1) : i = 0 := by
   have hMi : span ℤ {1, w} = span ℤ {1, hjStream v₁ w i} := by
     ext x
-    rw [hu x, ← hjQuotientProd_mul_mem_span_iff (v₁ := v₁) h.notMem_range_ratCast i, ← mul_assoc,
+    rw [hu x, ← hjQuotientProd_mul_mem_span_iff (left_ne_zero_of_mul_eq_one h1), ← mul_assoc,
       h1, one_mul]
   have hwi : (hjStep v₁)^[i] w = w :=
     (hjStream_eq_iterate v₁ w i).symm.trans (h.eq_of_span_eq (isReduced_hjStream h i) hMi).symm
@@ -427,7 +449,7 @@ theorem IsReduced.exists_zpow_hjMultiplier_eq (h : IsReduced v₁ v₂ w)
   have hu'M : ∀ x, x ∈ span ℤ {1, w} ↔ u' * x ∈ span ℤ {1, w} := fun x ↦ by
     rw [hu', mul_assoc]
     exact (hu x).trans (mem_iff_zpow_mul_mem h.hjMultiplier_ne_zero
-      (fun x ↦ (hjMultiplier_mul_mem_span_iff h.notMem_range_ratCast).symm) k _)
+      (fun x ↦ (hjMultiplier_mul_mem_span_iff h.hjMultiplier_ne_zero).symm) k _)
   -- Step 2: as `P d = ε`, some first partial product `P (i + 1)` moves the slope below `1`.
   classical
   have hd :
@@ -465,6 +487,6 @@ theorem IsReduced.exists_zpow_hjMultiplier_eq_iff (h : IsReduced v₁ v₂ w)
   refine ⟨by rw [map_zpow₀]; exact zpow_pos hε.pos_left n,
     by rw [map_zpow₀]; exact zpow_pos hε.pos_right n,
     mem_iff_zpow_mul_mem h.hjMultiplier_ne_zero
-      (fun x ↦ (hjMultiplier_mul_mem_span_iff h.notMem_range_ratCast).symm) n⟩
+      (fun x ↦ (hjMultiplier_mul_mem_span_iff h.hjMultiplier_ne_zero).symm) n⟩
 
 end TauCeti.HirzebruchJung
