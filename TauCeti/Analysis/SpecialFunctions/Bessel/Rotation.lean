@@ -243,55 +243,57 @@ theorem besselY_intCast_mul_exp_int_mul_pi_mul_I (n : ℤ) {z : ℂ} {m : ℤ}
     (h : arg (z * exp (m * π * I)) = arg z + m * π) :
     besselY n (z * exp (m * π * I)) =
       (-1) ^ (m * n) * (besselY n z + 2 * I * m * besselJ n z) := by
-  have hc : cos (n * π) = (-1) ^ n := cos_int_mul_pi n
-  have he : exp (n * π * I) = (-1) ^ n := by
-    rw [neg_one_zpow_eq_exp_intCast_mul_pi_mul_I, mul_assoc]
-  have he' : exp (-(n * π * I)) = (-1) ^ n := by
-    rw [exp_neg, he, ← inv_zpow, inv_neg_one]
   rcases TauCeti.eq_zero_or_one_or_neg_one_of_arg_mul_exp_int_mul_pi_mul_I h with
     rfl | ⟨rfl, hz₀, hz, hneg⟩ | ⟨rfl, hz, hneg⟩
   · simp
-  · rw [hneg, besselY_neg_of_arg_nonpos _ hz₀ hz, he', hc]
+  · rw [hneg, besselY_neg_of_arg_nonpos _ hz₀ hz, exp_neg_intCast_mul_pi_mul_I,
+      cos_int_mul_pi]
     simp only [one_mul, Int.cast_one]
     ring
-  · rw [hneg, besselY_neg_of_arg_pos _ hz, he, hc, zpow_mul, zpow_neg_one, inv_neg_one]
+  · rw [hneg, besselY_neg_of_arg_pos _ hz, exp_intCast_mul_pi_mul_I, cos_int_mul_pi, zpow_mul,
+      zpow_neg_one, inv_neg_one]
     push_cast
     ring
+
+/-- `2 cos x = e^{xi} + e^{−xi}`, with the negation outside the product `x i`. -/
+private theorem two_cos_eq_exp_add_exp_neg (x : ℂ) :
+    2 * cos x = exp (x * I) + exp (-(x * I)) := by
+  rw [two_cos, neg_mul]
 
 /-- **DLMF 10.11.5**: `H⁽¹⁾_ν(−z) = −e^{−νπi} H⁽²⁾_ν(z)` for `z ≠ 0` with `arg z ≤ 0`, so that `−z`
 is `z e^{πi}` with the principal argument `arg z + π`, for every complex order. -/
 theorem hankelH1_neg_of_arg_nonpos (ν : ℂ) {z : ℂ} (hz₀ : z ≠ 0) (hz : arg z ≤ 0) :
     hankelH1 ν (-z) = -exp (-(ν * π * I)) * hankelH2 ν z := by
-  have hc : 2 * cos (ν * π) = exp (ν * π * I) + exp (-(ν * π * I)) := by rw [two_cos, neg_mul]
   rw [hankelH1_def, hankelH2_def, besselJ_neg_of_arg_nonpos ν hz,
     besselY_neg_of_arg_nonpos ν hz₀ hz]
-  linear_combination (2 * cos (ν * π) * besselJ ν z) * I_sq - besselJ ν z * hc
+  linear_combination (2 * cos (ν * π) * besselJ ν z) * I_sq -
+    besselJ ν z * two_cos_eq_exp_add_exp_neg (ν * π)
 
 /-- `H⁽²⁾_ν(−z) = e^{νπi} H⁽¹⁾_ν(z) + 2 cos(νπ) H⁽²⁾_ν(z)` for `z ≠ 0` with `arg z ≤ 0`
 (DLMF 10.11.4 with `m = 1`), for every complex order. -/
 theorem hankelH2_neg_of_arg_nonpos (ν : ℂ) {z : ℂ} (hz₀ : z ≠ 0) (hz : arg z ≤ 0) :
     hankelH2 ν (-z) = exp (ν * π * I) * hankelH1 ν z + 2 * cos (ν * π) * hankelH2 ν z := by
-  have hc : 2 * cos (ν * π) = exp (ν * π * I) + exp (-(ν * π * I)) := by rw [two_cos, neg_mul]
   rw [hankelH1_def, hankelH2_def, hankelH2_def, besselJ_neg_of_arg_nonpos ν hz,
     besselY_neg_of_arg_nonpos ν hz₀ hz]
-  linear_combination (-2 * cos (ν * π) * besselJ ν z) * I_sq + I * besselY ν z * hc
+  linear_combination (-2 * cos (ν * π) * besselJ ν z) * I_sq +
+    I * besselY ν z * two_cos_eq_exp_add_exp_neg (ν * π)
 
 /-- `H⁽¹⁾_ν(−z) = e^{−νπi} H⁽²⁾_ν(z) + 2 cos(νπ) H⁽¹⁾_ν(z)` for `0 < arg z` (DLMF 10.11.3 with
 `m = −1`), for every complex order. -/
 theorem hankelH1_neg_of_arg_pos (ν : ℂ) {z : ℂ} (hz : 0 < arg z) :
     hankelH1 ν (-z) = exp (-(ν * π * I)) * hankelH2 ν z + 2 * cos (ν * π) * hankelH1 ν z := by
-  have hc : 2 * cos (ν * π) = exp (ν * π * I) + exp (-(ν * π * I)) := by rw [two_cos, neg_mul]
   rw [hankelH1_def, hankelH1_def, hankelH2_def, besselJ_neg_of_arg_pos ν hz,
     besselY_neg_of_arg_pos ν hz]
-  linear_combination (-2 * cos (ν * π) * besselJ ν z) * I_sq - I * besselY ν z * hc
+  linear_combination (-2 * cos (ν * π) * besselJ ν z) * I_sq -
+    I * besselY ν z * two_cos_eq_exp_add_exp_neg (ν * π)
 
 /-- **DLMF 10.11.5**: `H⁽²⁾_ν(−z) = −e^{νπi} H⁽¹⁾_ν(z)` for `0 < arg z`, so that `−z` is
 `z e^{−πi}` with the principal argument `arg z − π`, for every complex order. -/
 theorem hankelH2_neg_of_arg_pos (ν : ℂ) {z : ℂ} (hz : 0 < arg z) :
     hankelH2 ν (-z) = -exp (ν * π * I) * hankelH1 ν z := by
-  have hc : 2 * cos (ν * π) = exp (ν * π * I) + exp (-(ν * π * I)) := by rw [two_cos, neg_mul]
   rw [hankelH1_def, hankelH2_def, besselJ_neg_of_arg_pos ν hz, besselY_neg_of_arg_pos ν hz]
-  linear_combination (2 * cos (ν * π) * besselJ ν z) * I_sq - besselJ ν z * hc
+  linear_combination (2 * cos (ν * π) * besselJ ν z) * I_sq -
+    besselJ ν z * two_cos_eq_exp_add_exp_neg (ν * π)
 
 /-- **DLMF 10.11.3**: `sin(νπ) H⁽¹⁾_ν(z e^{mπi}) = −sin((m − 1)νπ) H⁽¹⁾_ν(z) −
 e^{−νπi} sin(mνπ) H⁽²⁾_ν(z)` for an integer `m`, whenever `z e^{mπi}` has the principal argument
@@ -303,15 +305,12 @@ theorem sin_mul_hankelH1_mul_exp_int_mul_pi_mul_I (ν : ℂ) {z : ℂ} {m : ℤ}
         exp (-(ν * π * I)) * sin (m * ν * π) * hankelH2 ν z := by
   rcases TauCeti.eq_zero_or_one_or_neg_one_of_arg_mul_exp_int_mul_pi_mul_I h with
     rfl | ⟨rfl, hz₀, hz, hneg⟩ | ⟨rfl, hz, hneg⟩
-  · rw [show (((0 : ℤ) : ℂ) - 1) * ν * π = -(ν * π) by push_cast; ring, sin_neg]
+  · simp
+  · rw [hneg, hankelH1_neg_of_arg_nonpos ν hz₀ hz]
     simp
-  · rw [hneg, hankelH1_neg_of_arg_nonpos ν hz₀ hz,
-      show (((1 : ℤ) : ℂ) - 1) * ν * π = 0 by push_cast; ring,
-      show ((1 : ℤ) : ℂ) * ν * π = ν * π by push_cast; ring, sin_zero]
     ring
-  · rw [hneg, hankelH1_neg_of_arg_pos ν hz,
-      show (((-1 : ℤ) : ℂ) - 1) * ν * π = -(2 * (ν * π)) by push_cast; ring,
-      show ((-1 : ℤ) : ℂ) * ν * π = -(ν * π) by push_cast; ring, sin_neg, sin_neg, sin_two_mul]
+  · rw [hneg, hankelH1_neg_of_arg_pos ν hz]
+    norm_num [mul_assoc, sin_two_mul]
     ring
 
 /-- **DLMF 10.11.4**: `sin(νπ) H⁽²⁾_ν(z e^{mπi}) = e^{νπi} sin(mνπ) H⁽¹⁾_ν(z) +
@@ -324,15 +323,12 @@ theorem sin_mul_hankelH2_mul_exp_int_mul_pi_mul_I (ν : ℂ) {z : ℂ} {m : ℤ}
         sin ((m + 1) * ν * π) * hankelH2 ν z := by
   rcases TauCeti.eq_zero_or_one_or_neg_one_of_arg_mul_exp_int_mul_pi_mul_I h with
     rfl | ⟨rfl, hz₀, hz, hneg⟩ | ⟨rfl, hz, hneg⟩
-  · rw [show (((0 : ℤ) : ℂ) + 1) * ν * π = ν * π by push_cast; ring]
-    simp
-  · rw [hneg, hankelH2_neg_of_arg_nonpos ν hz₀ hz,
-      show (((1 : ℤ) : ℂ) + 1) * ν * π = 2 * (ν * π) by push_cast; ring,
-      show ((1 : ℤ) : ℂ) * ν * π = ν * π by push_cast; ring, sin_two_mul]
+  · simp
+  · rw [hneg, hankelH2_neg_of_arg_nonpos ν hz₀ hz]
+    norm_num [mul_assoc, sin_two_mul]
     ring
-  · rw [hneg, hankelH2_neg_of_arg_pos ν hz,
-      show (((-1 : ℤ) : ℂ) + 1) * ν * π = 0 by push_cast; ring,
-      show ((-1 : ℤ) : ℂ) * ν * π = -(ν * π) by push_cast; ring, sin_neg, sin_zero]
+  · rw [hneg, hankelH2_neg_of_arg_pos ν hz]
+    simp
     ring
 
 /-- `J_n(z e^{mπi}) = (−1)^{mn} J_n(z)` at an integer order, under the hypothesis of

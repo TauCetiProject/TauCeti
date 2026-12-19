@@ -126,18 +126,14 @@ theorem besselK_intCast_mul_exp_int_mul_pi_mul_I (n : ℤ) {z : ℂ} {m : ℤ}
     (h : arg (z * exp (m * π * I)) = arg z + m * π) :
     besselK n (z * exp (m * π * I)) =
       (-1) ^ (m * n) * besselK n z + (-1) ^ (n * (m - 1) - 1) * m * π * I * besselI n z := by
-  have he : exp (n * π * I) = (-1) ^ n := by
-    rw [neg_one_zpow_eq_exp_intCast_mul_pi_mul_I, mul_assoc]
-  have he' : exp (-(n * π * I)) = (-1) ^ n := by
-    rw [exp_neg, he, ← inv_zpow, inv_neg_one]
   rcases TauCeti.eq_zero_or_one_or_neg_one_of_arg_mul_exp_int_mul_pi_mul_I h with
     rfl | ⟨rfl, hz₀, hz, hneg⟩ | ⟨rfl, hz, hneg⟩
   · simp
-  · rw [hneg, besselK_neg_of_arg_nonpos _ hz₀ hz, he',
+  · rw [hneg, besselK_neg_of_arg_nonpos _ hz₀ hz, exp_neg_intCast_mul_pi_mul_I,
       show n * ((1 : ℤ) - 1) - 1 = -1 by ring, zpow_neg_one, inv_neg_one]
     simp only [one_mul, Int.cast_one]
     ring
-  · rw [hneg, besselK_neg_of_arg_pos _ hz, he,
+  · rw [hneg, besselK_neg_of_arg_pos _ hz, exp_intCast_mul_pi_mul_I,
       Odd.neg_one_zpow (n := n * ((-1 : ℤ) - 1) - 1) ⟨-n - 1, by ring⟩, zpow_mul, zpow_neg_one,
       inv_neg_one]
     push_cast
