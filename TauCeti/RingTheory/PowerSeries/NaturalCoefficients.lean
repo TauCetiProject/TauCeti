@@ -22,10 +22,10 @@ public import TauCeti.RingTheory.PowerSeries.Trunc
 
 This file develops natural-coefficient criteria for formal power series.  It constructs the
 colored-partition generating series over `ℕ`, relates its image in `ℤ⟦X⟧` to finite Euler
-denominators, proves a prefix-inverse criterion for arbitrary integer series, and proves that
-division by a geometric denominator with natural coefficients and zero constant term preserves
-natural coefficients.  All statements are formal; no analytic convergence or modularity is
-asserted.
+denominators and applies a prefix-inverse criterion over any commutative ring. If
+`C * (1 - B) = A`, with `A` and `B` having natural coefficients and `B` having zero constant
+term, then `C` has natural coefficients. All statements are formal; no analytic convergence
+or modularity is asserted.
 -/
 
 public section
@@ -63,14 +63,40 @@ theorem hasNaturalCoefficients_iff_coeff {R : Type*} [CommSemiring R] (F : Power
     simpa [a] using (Classical.choose_spec (hF n)).symm
 
 /-- Mapping a series over `ℕ` to a commutative semiring gives natural coefficients. -/
+@[simp]
 theorem hasNaturalCoefficients_map_nat {R : Type*} [CommSemiring R] (F : PowerSeries ℕ) :
     HasNaturalCoefficients (F.map (Nat.castRingHom R)) := by
   exact RingHom.mem_rangeS_self (PowerSeries.map (Nat.castRingHom R)) F
 
 /-- The constant series one has natural coefficients. -/
+@[simp]
 theorem hasNaturalCoefficients_one {R : Type*} [CommSemiring R] :
     HasNaturalCoefficients (1 : PowerSeries R) := by
   exact (PowerSeries.map (Nat.castRingHom R)).rangeS.one_mem
+
+/-- The zero series has natural coefficients. -/
+@[simp]
+theorem hasNaturalCoefficients_zero {R : Type*} [CommSemiring R] :
+    HasNaturalCoefficients (0 : PowerSeries R) := by
+  exact (PowerSeries.map (Nat.castRingHom R)).rangeS.zero_mem
+
+/-- The indeterminate has natural coefficients. -/
+@[simp]
+theorem hasNaturalCoefficients_X {R : Type*} [CommSemiring R] :
+    HasNaturalCoefficients (X : PowerSeries R) := by
+  simpa using hasNaturalCoefficients_map_nat (X : PowerSeries ℕ)
+
+/-- Every natural-number constant series has natural coefficients. -/
+@[simp]
+theorem hasNaturalCoefficients_natCast {R : Type*} [CommSemiring R] (n : ℕ) :
+    HasNaturalCoefficients (n : PowerSeries R) := by
+  simpa using hasNaturalCoefficients_map_nat (n : PowerSeries ℕ)
+
+/-- A finite sum of series with natural coefficients again has natural coefficients. -/
+theorem HasNaturalCoefficients.sum {R : Type*} [CommSemiring R] {ι : Type*}
+    {s : Finset ι} {F : ι → PowerSeries R} (hF : ∀ i ∈ s, HasNaturalCoefficients (F i)) :
+    HasNaturalCoefficients (∑ i ∈ s, F i) := by
+  exact (PowerSeries.map (Nat.castRingHom R)).rangeS.sum_mem hF
 
 /-- A sum of two series with natural coefficients again has natural coefficients. -/
 theorem HasNaturalCoefficients.add {R : Type*} [CommSemiring R] {F G : PowerSeries R}
@@ -120,40 +146,6 @@ theorem HasNaturalCoefficients.subst {R : Type*} [CommRing R]
   push_cast
   exact Finset.sum_congr rfl fun d _ ↦ by rw [smul_eq_mul, ha, hb]
 
-/-- Equal coefficients through degree `n` give equal coefficients of products in degree `n`. -/
-theorem coeff_mul_eq_of_coeff_eq {R : Type*} [CommSemiring R]
-    {C I D : PowerSeries R} (n : ℕ)
-    (h : ∀ k ≤ n, coeff k C = coeff k I) : coeff n (C * D) = coeff n (I * D) := by
-  exact coeff_eq_of_trunc_eq
-    (trunc_mul_eq_of_trunc_eq
-      (trunc_eq_trunc_iff.mpr fun k hk ↦ h k (Nat.lt_succ_iff.mp hk)) rfl)
-    (Nat.lt_succ_self n)
-
-/-- A unit denominator may be cancelled from equality of coefficients through a finite degree. -/
-theorem coeff_eq_of_coeff_mul_eq_of_isUnit {R : Type*} [CommRing R]
-    {C I D : PowerSeries R} (n : ℕ) (hD : IsUnit D)
-    (h : ∀ k ≤ n, coeff k (C * D) = coeff k (I * D)) : coeff n C = coeff n I := by
-  have hzero : ∀ k < n + 1, coeff k ((C - I) * D) = 0 := by
-    intro k hk
-    rw [sub_mul, map_sub, h k (Nat.lt_succ_iff.mp hk), sub_self]
-  have hdvd : (X : PowerSeries R) ^ (n + 1) ∣ (C - I) * D :=
-    PowerSeries.X_pow_dvd_iff.mpr hzero
-  have hcancel : (X : PowerSeries R) ^ (n + 1) ∣ C - I :=
-    (IsUnit.dvd_mul_right hD).mp hdvd
-  have hz := PowerSeries.X_pow_dvd_iff.mp hcancel n (Nat.lt_succ_self n)
-  exact sub_eq_zero.mp hz
-
-
-/-- Multiplication by a unit preserves and reflects equality of every coefficient in a prefix. -/
-theorem coeff_prefix_mul_eq_iff_of_isUnit {R : Type*} [CommRing R]
-    {C I D : PowerSeries R} (n : ℕ) (hD : IsUnit D) :
-    (∀ k ≤ n, coeff k (C * D) = coeff k (I * D)) ↔
-      ∀ k ≤ n, coeff k C = coeff k I := by
-  constructor
-  · intro h k hk
-    exact coeff_eq_of_coeff_mul_eq_of_isUnit k hD (fun l hl ↦ h l (hl.trans hk))
-  · intro h k hk
-    exact coeff_mul_eq_of_coeff_eq k (fun l hl ↦ h l (hl.trans hk))
 
 
 end
@@ -242,17 +234,24 @@ theorem hasProd_map_coloredEulerSeries (b : ℕ → ℕ) :
   exact (one_add_tsum_eq_coloredEulerFactor ℤ
     (b (i + 1)) (i + 1) (Nat.succ_ne_zero i)).symm
 
+/-- The coefficient of a colored Euler factor is a multichoose coefficient at multiples
+of its positive weight, and zero at every other degree. -/
+theorem coeff_coloredEulerFactor (R : Type*) [CommRing R] (d m : ℕ) (hm : m ≠ 0) (n : ℕ) :
+    PowerSeries.coeff n (coloredEulerFactor R d m hm) =
+      if m ∣ n then (Nat.multichoose d (n / m) : R) else 0 := by
+  rw [coloredEulerFactor, PowerSeries.coeff_expand,
+    ← PowerSeries.mk_multichoose_eq_invOneSubPow R d]
+  simp only [PowerSeries.coeff_mk]
+
 /-- A colored Euler factor over a commutative ring has natural coefficients. -/
 theorem hasNaturalCoefficients_coloredEulerFactor (R : Type*) [CommRing R]
     (d m : ℕ) (hm : m ≠ 0) :
     HasNaturalCoefficients (coloredEulerFactor R d m hm) := by
   apply (PowerSeries.hasNaturalCoefficients_iff_coeff _).2
   intro n
-  rw [coloredEulerFactor, PowerSeries.coeff_expand]
-  split_ifs with hmn
-  · refine ⟨Nat.multichoose d (n / m), ?_⟩
-    simpa using congrArg (PowerSeries.coeff (R := R) (n / m))
-      (PowerSeries.mk_multichoose_eq_invOneSubPow R d).symm
+  rw [coeff_coloredEulerFactor]
+  split_ifs
+  · exact ⟨Nat.multichoose d (n / m), rfl⟩
   · exact ⟨0, by simp⟩
 
 /-- A colored Euler factor is inverse to its finite denominator factor. -/
@@ -354,16 +353,6 @@ theorem coeff_map_coloredEulerSeries_mul_finiteEulerDenominator
   rw [hprefix n le_rfl, finiteEulerInverse_mul_finiteEulerDenominator]
   simp [PowerSeries.coeff_one]
 
-end
-
-end TauCeti.PowerSeries
-
-namespace PowerSeries
-
-open TauCeti.PowerSeries
-
-noncomputable section
-
 /-- A series inverse to every finite Euler denominator through that prefix has constant
 coefficient one and natural coefficients in every degree. -/
 theorem constantCoeff_eq_one_and_hasNaturalCoefficients_of_coeff_mul_finiteEulerDenominator
@@ -387,7 +376,7 @@ theorem constantCoeff_eq_one_and_hasNaturalCoefficients_of_coeff_mul_finiteEuler
 
 end
 
-end PowerSeries
+end TauCeti.PowerSeries
 
 namespace TauCeti.PowerSeries
 

@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Divisibility.Units
 public import Mathlib.RingTheory.PowerSeries.Derivative
 public import Mathlib.RingTheory.PowerSeries.Order
 public import Mathlib.RingTheory.PowerSeries.Trunc
@@ -507,6 +508,42 @@ theorem trunc_map_sum_mul_eq (Φ : S →+* K⟦X⟧) {x : A}
   · simp
 
 end Expansion
+
+
+/-- Equal coefficients through degree `n` give equal coefficients of products in degree `n`. -/
+theorem coeff_mul_eq_of_coeff_eq {R : Type*} [CommSemiring R]
+    {C I D : PowerSeries R} (n : ℕ)
+    (h : ∀ k ≤ n, coeff k C = coeff k I) : coeff n (C * D) = coeff n (I * D) := by
+  exact coeff_eq_of_trunc_eq
+    (trunc_mul_eq_of_trunc_eq
+      (trunc_eq_trunc_iff.mpr fun k hk ↦ h k (Nat.lt_succ_iff.mp hk)) rfl)
+    (Nat.lt_succ_self n)
+
+/-- A unit denominator may be cancelled from equality of coefficients through a finite degree. -/
+theorem coeff_eq_of_coeff_mul_eq_of_isUnit {R : Type*} [CommRing R]
+    {C I D : PowerSeries R} (n : ℕ) (hD : IsUnit D)
+    (h : ∀ k ≤ n, coeff k (C * D) = coeff k (I * D)) : coeff n C = coeff n I := by
+  have hzero : ∀ k < n + 1, coeff k ((C - I) * D) = 0 := by
+    intro k hk
+    rw [sub_mul, map_sub, h k (Nat.lt_succ_iff.mp hk), sub_self]
+  have hdvd : (X : PowerSeries R) ^ (n + 1) ∣ (C - I) * D :=
+    PowerSeries.X_pow_dvd_iff.mpr hzero
+  have hcancel : (X : PowerSeries R) ^ (n + 1) ∣ C - I :=
+    (IsUnit.dvd_mul_right hD).mp hdvd
+  have hz := PowerSeries.X_pow_dvd_iff.mp hcancel n (Nat.lt_succ_self n)
+  exact sub_eq_zero.mp hz
+
+
+/-- Multiplication by a unit preserves and reflects equality of every coefficient in a prefix. -/
+theorem coeff_prefix_mul_eq_iff_of_isUnit {R : Type*} [CommRing R]
+    {C I D : PowerSeries R} (n : ℕ) (hD : IsUnit D) :
+    (∀ k ≤ n, coeff k (C * D) = coeff k (I * D)) ↔
+      ∀ k ≤ n, coeff k C = coeff k I := by
+  constructor
+  · intro h k hk
+    exact coeff_eq_of_coeff_mul_eq_of_isUnit k hD (fun l hl ↦ h l (hl.trans hk))
+  · intro h k hk
+    exact coeff_mul_eq_of_coeff_eq k (fun l hl ↦ h l (hl.trans hk))
 
 end PowerSeries
 
