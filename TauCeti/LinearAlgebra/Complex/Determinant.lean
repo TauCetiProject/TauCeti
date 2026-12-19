@@ -24,8 +24,7 @@ of its complex determinant (`LinearMap.det_restrictScalars_eq_normSq`). In parti
 nonnegative, and positive for complex-linear automorphisms; this is why complex-linear maps
 preserve real orientations. On a finite-dimensional complex vector space it is positive exactly
 for the injective complex-linear endomorphisms
-(`LinearMap.det_restrictScalars_pos_iff_injective`). For multiplication by a complex number,
-the real determinant is the squared norm of that number (`LinearMap.det_mul_complex_eq_normSq`).
+(`LinearMap.det_restrictScalars_pos_iff_injective`).
 
 Two complex numbers `ω₁`, `ω₂` are linearly independent over `ℝ` exactly when their real
 determinant, the oriented area `Im (conj ω₁ ω₂)` of the parallelogram they span, is nonzero
@@ -94,15 +93,6 @@ theorem det_restrictScalars_pos_iff_injective [Module.Finite ℂ E] {f : E →�
     0 < (f.restrictScalars ℝ).det ↔ Function.Injective f := by
   rw [det_restrictScalars_eq_normSq, Complex.normSq_pos, ne_eq, det_eq_zero_iff_ker_ne_bot,
     not_not, ker_eq_bot]
-
-/-- The real determinant of complex multiplication by `c` is the squared norm of `c`. -/
-theorem det_mul_complex_eq_normSq (c : ℂ) : (mul ℝ ℂ c).det = Complex.normSq c := by
-  have hmul : mul ℂ ℂ c = c • (LinearMap.id : ℂ →ₗ[ℂ] ℂ) := by
-    apply LinearMap.ext
-    intro z
-    simp
-  rw [← restrictScalars_mul (S := ℂ), det_restrictScalars_eq_normSq, hmul,
-    det_smul, Module.finrank_self, pow_one, det_id, mul_one]
 
 /-- Negating a real-linear endomorphism of a complex module does not change its real
 determinant, because the real dimension is even. -/

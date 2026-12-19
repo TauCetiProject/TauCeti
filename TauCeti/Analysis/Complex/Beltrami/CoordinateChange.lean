@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Complex.Wirtinger.LinearDistortion
-import TauCeti.LinearAlgebra.Complex.Determinant
+import Mathlib.RingTheory.Complex
 
 /-!
 # Pointwise Beltrami coefficients under complex coordinate changes
@@ -51,7 +51,7 @@ theorem HasFDerivAt.det_fderiv_comp_hasDerivAt_pos
     0 < (fderiv ℝ (φ ∘ f ∘ ψ) z).toLinearMap.det := by
   rw [hf.toLinearMap_fderiv_comp_hasDerivAt hψ hφ]
   have hmul (c : ℂ) (hc : c ≠ 0) : 0 < (LinearMap.mul ℝ ℂ c).det := by
-    rw [LinearMap.det_mul_complex_eq_normSq]
+    rw [← Algebra.coe_lmul_eq_mul, ← Algebra.norm_apply, Algebra.norm_complex_apply]
     exact Complex.normSq_pos.2 hc
   exact (LinearMap.mul ℝ ℂ b).det_comp_pos _ (hmul b hb)
     (F.toLinearMap.det_comp_pos _ hF (hmul a ha))
