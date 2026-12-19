@@ -23,6 +23,11 @@ represents the unique `L²` Riesz derivative, and Plancherel identifies its norm
 weighted Fourier norm. The negative orders in this range are allowed by the local
 square integrability of the singular symbol at the origin.
 
+For `s ≥ 0` the symbol `(2π‖ξ‖) ^ s` is at most `(2π) ^ s (1 + ‖ξ‖ ^ 2) ^ (s / 2)`, so the `L²`
+Riesz derivative is bounded by the Bessel potential:
+`‖D^s f‖_{L²} ≤ (2π) ^ s ‖J^s f‖_{L²}`
+(`MeasureTheory.Lp.IsRieszDerivOf.eNorm_le_of_besselPotential_eq`).
+
 ## References
 
 * E. M. Stein, *Singular Integrals and Differentiability Properties of Functions*, Chapter V,
@@ -102,6 +107,17 @@ theorem IsRieszDerivOf.eNorm_eq {f g : Lp F 2 (volume : Measure E)} {s : ℝ}
   rw [← ofReal_norm, ← norm_fourier_eq g, ofReal_norm, Lp.eNorm_def,
     eHomogeneousSobolevNorm_def]
   exact eLpNorm_congr_ae h
+
+/-- **The Riesz derivative is bounded by the Bessel potential.** For `s ≥ 0`, if `g` is the
+order-`s` Riesz derivative of `f ∈ L²` and the Bessel potential `J^s f` is the `L²` function `h`,
+then `‖g‖_{L²} ≤ (2π) ^ s ‖h‖_{L²}`. Such a `g` exists exactly when `f ∈ H^{s,2}`
+(`MeasureTheory.Lp.exists_isRieszDerivOf_iff_memSobolev`). -/
+theorem IsRieszDerivOf.eNorm_le_of_besselPotential_eq {f g h : Lp F 2 (volume : Measure E)}
+    {s : ℝ} (hs : 0 ≤ s) (hg : IsRieszDerivOf f s g)
+    (hh : TemperedDistribution.besselPotential E F s (f : 𝓢'(E, F)) = (h : 𝓢'(E, F))) :
+    ‖g‖ₑ ≤ ENNReal.ofReal ((2 * Real.pi) ^ s) * ‖h‖ₑ := by
+  rw [hg.eNorm_eq]
+  exact eHomogeneousSobolevNorm_le_of_besselPotential_eq hs hh
 
 /-- At order zero the `L²` Riesz derivative is the input itself. -/
 @[simp] theorem isRieszDerivOf_zero_iff (f g : Lp F 2 (volume : Measure E)) :
