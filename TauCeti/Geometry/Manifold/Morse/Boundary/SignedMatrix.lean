@@ -48,6 +48,8 @@ The declarations cited without a prefix are in the namespace
 ## Main results
 
 * `signedMorseMatrix_mul_self`: the signed Morse matrix squares to zero.
+* `signedMorseComplex_d_basisSingleOne_repr`: the signed Morse matrix is the matrix of the
+  differential of the integral Morse complex on the bases of critical points.
 * `sum_finrank_homology_gradedMatrixComplex_signedMorseMatrix`: the total rank of the cohomology of
   the graded matrix complex is that of Morse homology.
 -/
@@ -128,6 +130,23 @@ section Complex
 
 variable {R : Type*} [CommRing R] (c : ℤ)
 
+omit [Fintype (criticalPoints 𝓘(ℝ, E) f)] in
+/-- **The signed Morse matrix is the matrix of the integral Morse differential.** On the bases of
+critical points, the coordinate at `q` of the differential of the integral Morse complex applied to
+`p` is the entry of the signed Morse matrix at `(p, q)`. -/
+theorem signedMorseComplex_d_basisSingleOne_repr (n : ℕ)
+    (p : {p : criticalPoints 𝓘(ℝ, E) f // manifoldMorseIndex 𝓘(ℝ, E) f p = n + 1})
+    (q : {q : criticalPoints 𝓘(ℝ, E) f // manifoldMorseIndex 𝓘(ℝ, E) f q = n}) :
+    Finsupp.basisSingleOne.repr (((h.signedMorseComplex 𝔬 hf R).d (n + 1) n).hom
+        (Finsupp.basisSingleOne p)) q =
+      hX.signedMorseMatrix 𝔬 R p q := by
+  rw [signedMorseMatrix_apply, ← one_mul (hX.signedMorseBoundaryCoeff 𝔬 p q : R),
+    ← signedMorseBoundaryAt_single_apply, ← signedMorseComplex_d_apply]
+  -- The basis vectors are the single functions, with coordinates their values, in the terms of the
+  -- Morse complex, which are the modules of finitely supported functions only after unfolding
+  -- `ModuleCat.of`.
+  rfl
+
 /-- **The integral Morse complex as a graded matrix complex.** With each critical point `p` placed
 in the cochain degree `c - ind p`, the complex of the signed Morse matrix is the integral Morse
 chain complex read along `j ↦ c - j`. The isomorphism sends each critical point to itself
@@ -140,13 +159,7 @@ noncomputable def gradedMatrixComplexIsoSignedMorseComplex :
       (h.signedMorseComplex 𝔬 hf R).extend (ComplexShape.embeddingUpIntLE c) :=
   gradedMatrixComplexIsoExtendOfBasis (ComplexShape.embeddingUpIntLE c)
     (fun p : criticalPoints 𝓘(ℝ, E) f ↦ manifoldMorseIndex 𝓘(ℝ, E) f p) _ _ _
-    (fun _ ↦ Finsupp.basisSingleOne) fun n p q ↦ by
-      rw [signedMorseMatrix_apply, ← one_mul (hX.signedMorseBoundaryCoeff 𝔬 p q : R),
-        ← signedMorseBoundaryAt_single_apply, ← signedMorseComplex_d_apply]
-      -- The basis vectors are the single functions, with coordinates their values, in the terms
-      -- of the Morse complex, which are the modules of finitely supported functions only after
-      -- unfolding `ModuleCat.of`.
-      rfl
+    (fun _ ↦ Finsupp.basisSingleOne) (h.signedMorseComplex_d_basisSingleOne_repr 𝔬 hf)
 
 /-- The isomorphism `gradedMatrixComplexIsoSignedMorseComplex` sends each critical point `p` of
 Morse index `n`, a generator in degree `a = c - n`, to the critical point `p` of the integral Morse
@@ -187,19 +200,9 @@ theorem sum_finrank_homology_gradedMatrixComplex_signedMorseMatrix :
           (h.signedMorseMatrix_mul_self 𝔬 hf R)).homology a) =
       ∑ j ∈ Finset.range (Module.finrank ℝ E + 1),
         Module.finrank R ((h.signedMorseComplex 𝔬 hf R).homology j) := by
-  -- Reindex along the reflection `a ↦ (c - a).toNat` of `[c - dim M, c]` onto `[0, dim M]`.
-  have reflect (F : ℤ → ℕ) (G : ℕ → ℕ) (hFG : ∀ a : ℤ, a ≤ c → F a = G (c - a).toNat) :
-      ∑ a ∈ Finset.Icc (c - Module.finrank ℝ E) c, F a =
-        ∑ j ∈ Finset.range (Module.finrank ℝ E + 1), G j := by
-    have hsum := Fintype.sum_equiv
-      (Finset.filterIccSubEquivFilterRange c (Module.finrank ℝ E) fun _ ↦ True) (fun a ↦ F a)
-      (fun j ↦ G j) fun a ↦ by
-        rw [Finset.coe_filterIccSubEquivFilterRange_apply]
-        exact hFG a (Finset.mem_Icc.1 (Finset.mem_filter.1 a.property).1).2
-    rwa [Finset.sum_coe_sort, Finset.sum_coe_sort, Finset.filter_true, Finset.filter_true] at hsum
-  refine reflect _ _ fun a ha ↦ ?_
-  rw [← (h.gradedMatrixHomologyIsoSignedMorseHomology 𝔬 hf c
-    (c - a).toNat).toLinearEquiv.finrank_eq, show c - ((c - a).toNat : ℕ) = a by omega]
+  rw [Finset.sum_Icc_sub_eq_sum_range]
+  exact Finset.sum_congr rfl fun j _ ↦
+    (h.gradedMatrixHomologyIsoSignedMorseHomology 𝔬 hf c j).toLinearEquiv.finrank_eq
 
 end Complex
 
