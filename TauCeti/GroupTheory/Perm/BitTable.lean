@@ -72,6 +72,7 @@ to `TauCeti.bitTableApply w n N` (and hence also a right inverse, since `Fin n` 
 
 /-- When `TauCeti.bitTableApply w n M` is a left inverse to `TauCeti.bitTableApply w n N`,
 `ofBitTables w n N M` acts as `TauCeti.bitTableApply w n N`. -/
+@[simp]
 theorem ofBitTables_apply {w n N M : ℕ}
     (h : Function.LeftInverse (TauCeti.bitTableApply w n M) (TauCeti.bitTableApply w n N))
     (i : Fin n) : ofBitTables w n N M i = TauCeti.bitTableApply w n N i := by
@@ -79,6 +80,7 @@ theorem ofBitTables_apply {w n N M : ℕ}
 
 /-- When `TauCeti.bitTableApply w n M` is a left inverse to `TauCeti.bitTableApply w n N`,
 `(ofBitTables w n N M).symm` acts as `TauCeti.bitTableApply w n M`. -/
+@[simp]
 theorem ofBitTables_symm_apply {w n N M : ℕ}
     (h : Function.LeftInverse (TauCeti.bitTableApply w n M) (TauCeti.bitTableApply w n N))
     (i : Fin n) : (ofBitTables w n N M).symm i = TauCeti.bitTableApply w n M i := by
@@ -86,6 +88,7 @@ theorem ofBitTables_symm_apply {w n N M : ℕ}
 
 /-- When `TauCeti.bitTableApply w n M` is not a left inverse to `TauCeti.bitTableApply w n N`,
 `ofBitTables w n N M` falls back to `1`. -/
+@[simp]
 theorem ofBitTables_eq_one_of_not_leftInverse {w n N M : ℕ}
     (h : ¬ Function.LeftInverse (TauCeti.bitTableApply w n M) (TauCeti.bitTableApply w n N)) :
     ofBitTables w n N M = 1 := by
