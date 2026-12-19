@@ -51,10 +51,8 @@ theorem setOf_iterate_eq_singleton {U : Set α} {m k : ℕ} (hk : 0 < k) (hkm : 
     {z | z ∈ U ∧ f^[k] z = z} = {p} := by
   refine Set.Subset.antisymm (fun z ⟨hz, hzk⟩ ↦ ?_)
     (Set.singleton_subset_iff.2 ⟨hpU, iterate_fixed hp k⟩)
-  refine (hU z hz (h z hz hzk)).resolve_right fun hzm ↦ ?_
-  have hdvd := IsPeriodicPt.minimalPeriod_dvd (f := f) (n := k) hzk
-  rw [hzm] at hdvd
-  exact absurd (Nat.le_of_dvd hk hdvd) (by omega)
+  exact (hU z hz (h z hz hzk)).resolve_right fun hzm ↦
+    not_isPeriodicPt_of_pos_of_lt_minimalPeriod hk.ne' (by omega) hzk
 
 /-- **The only point fixed by a smaller iterate, next to one orbit.** If the points of `U` fixed by
 `f^[m]` are a fixed point `p` and the orbit of a point `q` of least period `m`, and every point of
