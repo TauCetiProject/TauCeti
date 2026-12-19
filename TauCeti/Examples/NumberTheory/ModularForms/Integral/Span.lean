@@ -58,7 +58,7 @@ example (N : ℕ) [NeZero N] :
   -- `ℚ(ζ_N)` is finite over `ℚ`, so its ring of integers is a finitely generated `ℤ`-module
   have : FiniteDimensional ℚ (IntermediateField.adjoin ℚ {ZMod.stdAddChar (1 : ZMod N)}) :=
     IntermediateField.adjoin.finiteDimensional
-      (((ZMod.isPrimitiveRoot_stdAddChar_one N).isIntegral (NeZero.pos N)).tower_top)
+      ((ZMod.isPrimitiveRoot_stdAddChar_one N).isIntegral (NeZero.pos N))
   exact ⟨inferInstance, inferInstance,
     TauCeti.ModularForm.span_integralAtCusps_inter_cuspFormSubmodule (Gamma_le_Gamma1 N)
       (IntermediateField.subset_adjoin ℚ _ rfl),

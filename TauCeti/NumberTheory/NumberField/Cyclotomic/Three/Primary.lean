@@ -199,7 +199,7 @@ congruent to `2` modulo `3`. -/
 theorem isPrimaryEisenstein_intCast_iff {K : Type*} [Field K] [NumberField K] {a : ℤ} :
     IsPrimaryEisenstein (a : 𝓞 K) ↔ a ≡ 2 [ZMOD 3] := by
   rw [isPrimaryEisenstein_iff, Int.modEq_comm, Int.modEq_iff_dvd]
-  exact_mod_cast NumberField.RingOfIntegers.intCast_dvd_intCast (K := K) (m := 3) (n := a - 2)
+  exact_mod_cast Int.cast_dvd_cast_iff (S := 𝓞 K) (a := 3) (b := a - 2)
 
 /-- In the ring of integers of a number field, a natural number is primary exactly when it is
 congruent to `2` modulo `3`. -/
@@ -222,7 +222,7 @@ is so in `ℤ`. -/
 theorem isOneModThree_intCast_iff {K : Type*} [Field K] [NumberField K] {a : ℤ} :
     IsOneModThree (a : 𝓞 K) ↔ a ≡ 1 [ZMOD 3] := by
   rw [isOneModThree_iff, Int.modEq_comm, Int.modEq_iff_dvd]
-  exact_mod_cast NumberField.RingOfIntegers.intCast_dvd_intCast (K := K) (m := 3) (n := a - 1)
+  exact_mod_cast Int.cast_dvd_cast_iff (S := 𝓞 K) (a := 3) (b := a - 1)
 
 /-- In the ring of integers of a number field, a natural number is `≡ 1 (mod 3)` exactly when it is
 so in `ℕ`. -/

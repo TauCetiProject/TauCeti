@@ -306,14 +306,14 @@ cochain map `σ ↦ ev₁ ∘ σ ∘ ι` of the compatible pair of the inclusion
 coinduction counit `ev₁` (evaluation at `1`). -/
 noncomputable def shapiroCochainMapTopRep (A : SmoothDiscreteTopRep.{v, u, u} R U) :
     TopRep.homogeneousCochains (coindTopRep R G U A).obj ⟶ TopRep.homogeneousCochains A.obj :=
-  _root_.ContinuousCohomology.cochainsMap (ContinuousMonoidHom.subgroupSubtype U)
+  _root_.ContinuousCohomology.cochainsResMap (ContinuousMonoidHom.subgroupSubtype U)
     (TopRep.ofHom (coindCounit R G U A))
 
 /-- The defining equation of `shapiroCochainMapTopRep`: Mathlib's cochain map of the inclusion
 `U → G` and the coinduction counit. -/
 theorem shapiroCochainMapTopRep_def (A : SmoothDiscreteTopRep.{v, u, u} R U) :
     shapiroCochainMapTopRep U A =
-      _root_.ContinuousCohomology.cochainsMap (ContinuousMonoidHom.subgroupSubtype U)
+      _root_.ContinuousCohomology.cochainsResMap (ContinuousMonoidHom.subgroupSubtype U)
         (TopRep.ofHom (coindCounit R G U A)) := (rfl)
 
 /-- The canonical Shapiro map for a smooth discrete topological representation over any ring:
@@ -334,7 +334,7 @@ theorem homologyMap_shapiroCochainMapTopRep (A : SmoothDiscreteTopRep.{v, u, u} 
 `U → G` and the coinduction counit. -/
 theorem shapiroMapTopRep_def (A : SmoothDiscreteTopRep.{v, u, u} R U) (n : ℕ) :
     shapiroMapTopRep U A n =
-      _root_.ContinuousCohomology.map (ContinuousMonoidHom.subgroupSubtype U)
+      _root_.ContinuousCohomology.resMap (ContinuousMonoidHom.subgroupSubtype U)
         (TopRep.ofHom (coindCounit R G U A)) n := (rfl)
 
 /-- The coefficient square behind the comparison of the two Shapiro maps: transporting a
