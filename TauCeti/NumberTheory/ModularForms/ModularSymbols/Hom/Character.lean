@@ -6,10 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.ModularForms.ModularSymbols.Hom.Coefficients
-public import TauCeti.NumberTheory.ModularForms.ModularSymbols.Hom.Gamma1
 public import TauCeti.NumberTheory.ModularForms.ModularSymbols.Hom.Involution
 public import TauCeti.RepresentationTheory.LinearCharacter.Eigenspace
-import TauCeti.NumberTheory.ModularForms.Conjugate
 
 /-!
 # Modular symbols with character
@@ -59,21 +57,6 @@ theorem symb_charTwist_le_symb_gamma1 :
   simpa only [MonoidHom.comp_apply, charTwist_apply_apply, hg, map_one, Units.val_one,
     one_smul] using apply_degreeZeroRep h g D
 
-variable {ρ} {act : Representation R (Sigma0 N)ᵐᵒᵖ V}
-
-/-- The involution at infinity commutes with the diamond operators at level `Γ₁(N)`,
-since conjugation by the involution preserves the diamond label. -/
-theorem commute_diamondSymb_iotaSymb (hact : IsSlashExtension act ρ) (d : (ZMod N)ˣ) :
-    Commute (diamondSymb ρ d)
-      (iotaSymb (hact.comp_inclusion (Gamma1_le_Gamma0 N)) (Gamma1_le_Gamma0 N)
-        fun _ ↦ TauCeti.conjJ_mem_Gamma1) := by
-  obtain ⟨g, hg⟩ := Gamma0Map_toHomUnits_surjective d
-  refine LinearMap.ext fun φ ↦ Subtype.ext ?_
-  rw [mul_apply_eq_comp, mul_apply_eq_comp, coe_diamondSymb_eq_slash hact g hg,
-    coe_iotaSymb_apply, coe_iotaSymb_apply,
-    coe_diamondSymb_eq_slash hact _ ((Gamma0Map_conjJ g).trans hg),
-    slash_slash, slash_slash, Sigma0.iota_mul_gamma0ToSigma0]
-
 end CommSemiring
 
 variable {R V : Type*} [CommRing R] [AddCommGroup V] [Module R V] {N : ℕ}
@@ -104,6 +87,7 @@ theorem mem_symbCharSpace_iff_charTwist
     ρ.inv_apply_eq_iff, map_smul, charTwist_apply_apply, MonoidHom.comp_apply]
 
 /-- Trivial nebentypus recovers exactly the symbols of level `Γ₀(N)`. -/
+@[simp↓]
 theorem mem_symbCharSpace_one_iff
     {φ : symb (ρ.comp (Subgroup.inclusion (Gamma1_le_Gamma0 N)))} :
     φ ∈ symbCharSpace ρ 1 ↔ (φ : degreeZero ℤ →+ V) ∈ symb ρ := by
