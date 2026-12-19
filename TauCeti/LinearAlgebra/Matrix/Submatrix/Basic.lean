@@ -46,6 +46,8 @@ indices `e (β)` of a splitting `e : β ⊕ α ≃ ν` only sees the columns `e 
 
 * `Matrix.submatrix_one_mul_submatrix_one`:
   `(1 : Matrix n n α).submatrix f id * (1 : Matrix n n α).submatrix id f = 1`.
+* `Matrix.mulVec_submatrix_one_eq_extend`: multiplication by a selection matrix extends a vector
+  by zero along the index embedding.
 * `Matrix.mulVec_submatrix_one_injective`: left multiplication by
   `(1 : Matrix n n α).submatrix id f` is injective over any non-associative semiring `α`.
 * `Matrix.submatrix_mul_submatrix_eq_one`: a left inverse restricts to any injectively indexed
@@ -184,14 +186,28 @@ theorem submatrix_one_mul_submatrix_one {m n α : Type*} [Fintype n] [DecidableE
     (1 : Matrix n n α).submatrix f id * (1 : Matrix n n α).submatrix id f = 1 := by
   rw [← submatrix_mul _ _ _ _ _ Function.bijective_id, Matrix.one_mul, submatrix_one_embedding]
 
+/-- A selection matrix sends a vector to its zero extension along the chosen index embedding. -/
+theorem mulVec_submatrix_one_eq_extend {m n α : Type*} [Fintype m] [DecidableEq n]
+    [NonAssocSemiring α] (f : m ↪ n) (v : m → α) :
+    ((1 : Matrix n n α).submatrix id f) *ᵥ v = (f : m → n).extend v 0 := by
+  classical
+  funext i
+  by_cases hi : ∃ j, f j = i
+  · obtain ⟨j, rfl⟩ := hi
+    rw [f.injective.extend_apply]
+    simp [Matrix.mulVec, dotProduct, Matrix.one_apply, f.injective.eq_iff]
+  · rw [Function.extend_apply' _ _ _ hi]
+    have hne (j : m) : i ≠ f j := fun h ↦ hi ⟨j, h.symm⟩
+    simp [Matrix.mulVec, dotProduct, hne]
+
 /-- Over any non-associative semiring `α`, left multiplication by
 `(1 : Matrix n n α).submatrix id f` is injective for every embedding `f : m ↪ n`. -/
 theorem mulVec_submatrix_one_injective {m n : Type*} [Fintype m] [DecidableEq n]
     (α : Type*) [NonAssocSemiring α] (f : m ↪ n) :
-    Function.Injective ((1 : Matrix n n α).submatrix id f).mulVec := fun _ _ h ↦ by
-  classical
-  exact funext fun i ↦ by
-    simpa [Matrix.mulVec, dotProduct, Matrix.one_apply, f.injective.eq_iff] using congrFun h (f i)
+    Function.Injective ((1 : Matrix n n α).submatrix id f).mulVec := by
+  intro v w h
+  funext i
+  simpa only [mulVec_submatrix_one_eq_extend, f.injective.extend_apply] using congrFun h (f i)
 
 /-- A left inverse `T` of `v` restricts to a left inverse of the columns of `v` indexed by an
 injective `e`.
