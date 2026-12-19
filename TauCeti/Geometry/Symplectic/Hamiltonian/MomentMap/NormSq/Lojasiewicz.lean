@@ -10,14 +10,13 @@ public import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.NormSq.Nonabelia
 
 import TauCeti.Analysis.Calculus.Lojasiewicz.GroupAction
 import TauCeti.Analysis.InnerProductSpace.Positive.Definite
-import TauCeti.Geometry.Lie.Adjoint.Derivation
 import TauCeti.Geometry.Lie.Subgroup.Differential
-import TauCeti.Geometry.Lie.Subgroup.Torus.Conjugacy
 import TauCeti.Geometry.Manifold.Riemannian.Gradient.Isometry
 import TauCeti.Geometry.Manifold.Riemannian.Invariant
 import TauCeti.Geometry.Manifold.Riemannian.Isometry.Local
 import TauCeti.Geometry.Symplectic.Hamiltonian.EquivariantMomentMap.Restrict
 import TauCeti.LinearAlgebra.Dual.PosDef
+import TauCeti.Topology.Algebra.Module.DualContinuity
 
 /-!
 # Łojasiewicz's inequality for the norm square of a nonabelian moment map
@@ -53,7 +52,8 @@ The inequality for the moment map of a torus is
 (`LinearMap.exists_symm_posDef_apply_comp_eq`), so that `fT = ⟨μ_T, L μ_T⟩` is the norm square of
 the moment map `μ_T = μ ∘ dι` of `T`. Let `S` be the set of points `y` with `K (μ y) ∈ dι 𝔱`.
 
-* **`S` is closed** and **meets every orbit**: every adjoint orbit meets `𝔱`
+* **`S` is closed** (`Submodule.isClosed_preimage_of_forall_dual`) and **meets every orbit**
+  (`exists_smul_apply_mem_range`): every adjoint orbit meets `𝔱`
   (`TauCeti.Lie.IsMaximalTorus.exists_Ad_mem_lieSubalgebraOfSubgroup`), and
   `K (μ (g • x)) = Ad_g (K (μ x))`.
 * **On `S`, `f` and `fT` agree to first order.** If `K (μ y) = dι η`, then
@@ -70,8 +70,6 @@ the moment map `μ_T = μ ∘ dι` of `T`. Let `S` be the set of points `y` with
 
 All in the namespace `TauCeti.SmoothTwoForm.IsEquivariantMomentMap`.
 
-* `mvfderiv_momentNormSq_comp_subtype`: where `K (μ y)` lies in the Lie algebra of a subgroup,
-  `‖μ‖²` has the differential of the norm square of the restricted moment map.
 * `exists_mul_abs_sub_rpow_le_norm_mgradient_of_inner_mfderiv`: Łojasiewicz's inequality with
   exponent `3 / 4` for the gradient of `‖μ‖²` for a `G`-invariant metric.
 * `exists_mul_abs_sub_rpow_le_norm_fderiv_comp_extChartAt_symm`: the same inequality in the
@@ -106,21 +104,6 @@ namespace TauCeti.SmoothTwoForm.IsEquivariantMomentMap
 
 open Lie
 
-/-- The set of points `y` at which `K (μ y)` lies in a given subspace `W` of `𝔤` is closed when
-the components of `μ` are continuous: it is cut out by the components `μ (K ν)` of `μ` for the
-covectors `ν` annihilating `W`. -/
-private theorem isClosed_setOf_apply_mem {M 𝔤 : Type*} [TopologicalSpace M] [AddCommGroup 𝔤]
-    [Module ℝ 𝔤] {μ : M → Dual ℝ 𝔤} (hμ : ∀ ξ, Continuous fun y ↦ μ y ξ) {K : Dual ℝ 𝔤 →ₗ[ℝ] 𝔤}
-    (hK : ∀ ν ν' : Dual ℝ 𝔤, ν (K ν') = ν' (K ν)) (W : Submodule ℝ 𝔤) :
-    IsClosed {y | K (μ y) ∈ W} := by
-  have hSeq : {y | K (μ y) ∈ W} = ⋂ ν ∈ W.dualAnnihilator, {y | μ y (K ν) = 0} := by
-    ext y
-    simp only [mem_ofPred_eq, mem_iInter]
-    rw [← Subspace.forall_mem_dualAnnihilator_apply_eq_zero_iff]
-    exact forall₂_congr fun ν _ ↦ by rw [hK]
-  rw [hSeq]
-  exact isClosed_biInter fun ν _ ↦ isClosed_eq (hμ (K ν)) continuous_const
-
 variable {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [FiniteDimensional ℝ E']
   {H' : Type*} [TopologicalSpace H'] {I' : ModelWithCorners ℝ E' H'}
   {M : Type*} [TopologicalSpace M] [ChartedSpace H' M] [IsManifold I' ∞ M]
@@ -134,30 +117,6 @@ variable {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [FiniteDimens
 
 attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField
   ContMDiffMul.boundarylessManifold
-
-/-! ### Comparison with the norm square of a subgroup -/
-
-/-- **The norm square of a moment map agrees to first order with that of a subgroup.** Let `μ` be
-an equivariant moment map and `K : 𝔤* → 𝔤` symmetric. Let a subgroup `T` of `G` carry a Lie group
-structure whose inclusion `ι` is differentiable at `1`, and let `L : 𝔱* → 𝔱` be symmetric. At a
-point `y` with `K (μ y) = dι η` and `L (μ y ∘ dι) = η`, the norm square `⟨μ_T, L μ_T⟩` of the
-restricted moment map `μ_T = μ ∘ dι` has the same differential as `‖μ‖² = ⟨μ, K μ⟩`: both are
-twice the differential of the component of `μ` along `K (μ y) = dι η`. -/
-theorem mvfderiv_momentNormSq_comp_subtype (h : σ.IsEquivariantMomentMap μ)
-    (hK : ∀ ν ν' : Dual ℝ (GroupLieAlgebra I G), ν (K ν') = ν' (K ν))
-    {F HF : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
-    [TopologicalSpace HF]
-    {J : ModelWithCorners ℝ F HF} {T : Subgroup G} [ChartedSpace HF T] [LieGroup J ∞ T]
-    [ContMDiffSMul J I' ∞ T M] (hι : MDifferentiableAt J I (Subtype.val : T → G) 1)
-    {L : Dual ℝ (GroupLieAlgebra J T) →ₗ[ℝ] GroupLieAlgebra J T}
-    (hL : ∀ l l' : Dual ℝ (GroupLieAlgebra J T), l (L l') = l' (L l)) {y : M}
-    {η : GroupLieAlgebra J T} (hη : T.subtype.groupLieAlgebraMap J I η = K (μ y))
-    (hLη : L ((μ y) ∘ₗ (T.subtype.groupLieAlgebraMap J I).toLinearMap) = η) :
-    mvfderiv I' (momentNormSq (fun x ↦ (μ x) ∘ₗ (T.subtype.groupLieAlgebraMap J I).toLinearMap) L)
-      y = mvfderiv I' (momentNormSq μ K) y := by
-  rw [(h.comp_subtype hι).toIsMomentMap.mvfderiv_momentNormSq hL,
-    h.toIsMomentMap.mvfderiv_momentNormSq hK, hLη, ← hη]
-  simp
 
 /-- For a Riemannian metric preserved by `G`, the length of the gradient of the invariant function
 `‖μ‖²` is invariant. -/
@@ -175,33 +134,6 @@ private theorem norm_mgradient_momentNormSq_smul
   rw [← hiso.norm_mgradient_comp
     ((h.toIsMomentMap.contMDiff_momentNormSq (K := K)).mdifferentiableAt (by simp))]
   exact congrArg (fun f ↦ ‖mgradient I' f x‖) (funext fun y ↦ h.momentNormSq_smul hKG g y)
-
-/-- **Conjugation into a maximal torus.** For an equivariant moment map `μ` and an `Ad`-equivariant
-`K : 𝔤* → 𝔤`, every orbit of `G` contains a point `y` at which `K (μ y)` lies in the Lie algebra
-`dι 𝔱` of a given maximal torus `T`: every adjoint orbit meets `𝔱`, and
-`K (μ (g • x)) = Ad_g (K (μ x))`. -/
-private theorem exists_smul_apply_mem_range [CompactSpace G] [T2Space G]
-    (h : σ.IsEquivariantMomentMap μ)
-    (hKG : ∀ (g : G) (ν : Dual ℝ (GroupLieAlgebra I G)),
-      K (coadjointRepresentation ℝ I G g ν) = adjointRepresentation ℝ I G g (K ν))
-    {T : Subgroup G} (hT : IsMaximalTorus T)
-    (d : EmbeddedLieSubgroupData I T (lieSubalgebraOfSubgroup (I := I) T).toSubmodule) (x : M) :
-    let _ := d.chartedSpace
-    ∃ g : G, K (μ (g • x)) ∈ LinearMap.range (T.subtype.groupLieAlgebraMap
-      𝓘(ℝ, (lieSubalgebraOfSubgroup (I := I) T).toSubmodule) I).toLinearMap := by
-  intro _
-  let e := leftInvariantDerivationLieEquivGroupLieAlgebra (I := I) (G := G)
-    (ContMDiffMul.isInteriorPoint (I := I) (n := ∞) (by simp) (1 : G))
-  obtain ⟨g, hg⟩ := hT.exists_Ad_mem_lieSubalgebraOfSubgroup (I := I) (e.symm (K (μ x)))
-  have hKy : K (μ (g • x)) = e (Ad (I := I) g (e.symm (K (μ x)))) := by
-    rw [h.apply_smul, hKG, leftInvariantDerivationLieEquivGroupLieAlgebra_Ad,
-      LieEquiv.apply_symm_apply, adjointRepresentation_apply, tangentAd_apply]
-  have hr := d.range_groupLieAlgebraMap_subtype
-  dsimp only at hr
-  refine ⟨g, ?_⟩
-  rw [hKy, hr, LieSubalgebra.mem_toSubmodule]
-  -- `e` and the evaluation map in `hr` differ only in the proof that `1` is an interior point.
-  exact ⟨_, hg, rfl⟩
 
 variable [I'.Boundaryless] [T2Space M] [CompactSpace G]
 
@@ -248,9 +180,9 @@ private theorem exists_isClosed_forall_exists_smul_mem_and_lojasiewicz
     (E := EuclideanSpace ℝ (Fin (finrank ℝ (Dual ℝ (GroupLieAlgebra
       𝓘(ℝ, (lieSubalgebraOfSubgroup (I := I) T).toSubmodule) T))))) (by simp) hLs hLpos
   refine ⟨{y | K (μ y) ∈ LinearMap.range Φ.toLinearMap},
-    isClosed_setOf_apply_mem (fun ξ ↦ (h.contMDiff ξ).continuous) hK _, fun x ↦ ?_,
-    fun y hy ↦ ?_⟩
-  · exact exists_smul_apply_mem_range h hKG hT d x
+    (LinearMap.range Φ.toLinearMap).isClosed_preimage_of_forall_dual
+      fun ν ↦ (h.contMDiff (K ν)).continuous.congr fun y ↦ (hK ν (μ y)).symm,
+    fun x ↦ h.exists_smul_apply_mem_range hKG hT d x, fun y hy ↦ ?_⟩
   -- On `S`, `f` and the norm square `‖φ ∘ μ_T‖²` of the moment map of `T` agree to first order,
   -- so the inequality for `T` at `y` gives that for `f` along `S`.
   have hfT : (fun x ↦ ‖φ ((μ x) ∘ₗ Φ.toLinearMap)‖ ^ 2) =
