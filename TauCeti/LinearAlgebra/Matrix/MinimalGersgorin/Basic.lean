@@ -106,6 +106,18 @@ theorem mem_minimalGersgorinSet :
   simp only [minimalGersgorinSet_def, Set.mem_iInter, Set.mem_iUnion, mem_closedBall, dist_eq_norm]
   exact forall_congr' fun x ↦ forall_congr' fun hx ↦ exists_congr fun i ↦ le_div_iff₀ (hx i)
 
+/-- Decreasing the off-diagonal norms while keeping the diagonal fixed can only shrink
+the minimal Geršgorin set. -/
+theorem minimalGersgorinSet_mono {B : Matrix n n K} (hdiag : ∀ i, B i i = A i i)
+    (hle : ∀ i j, i ≠ j → ‖B i j‖ ≤ ‖A i j‖) :
+    B.minimalGersgorinSet ⊆ A.minimalGersgorinSet := by
+  intro z hz
+  refine mem_minimalGersgorinSet.mpr fun x hx ↦ ?_
+  obtain ⟨i, hi⟩ := mem_minimalGersgorinSet.mp hz x hx
+  rw [hdiag] at hi
+  exact ⟨i, hi.trans (sum_le_sum fun j hj ↦
+    mul_le_mul_of_nonneg_right (hle i j (ne_of_mem_erase hj).symm) (hx j).le)⟩
+
 /-- The minimal Geršgorin set is closed. -/
 theorem isClosed_minimalGersgorinSet (A : Matrix n n K) : IsClosed A.minimalGersgorinSet := by
   rw [minimalGersgorinSet_def]

@@ -37,19 +37,7 @@ variable {n K : Type*} [Fintype n] [DecidableEq n]
 
 section SeminormedAddCommGroup
 
-variable [SeminormedAddCommGroup K] {A B : Matrix n n K} {z : K}
-
-/-- Decreasing the off-diagonal norms while keeping the diagonal fixed can only shrink
-the minimal Geršgorin set. -/
-theorem minimalGersgorinSet_mono (hdiag : ∀ i, B i i = A i i)
-    (hle : ∀ i j, i ≠ j → ‖B i j‖ ≤ ‖A i j‖) :
-    B.minimalGersgorinSet ⊆ A.minimalGersgorinSet := by
-  intro z hz
-  refine mem_minimalGersgorinSet.mpr fun x hx ↦ ?_
-  obtain ⟨i, hi⟩ := mem_minimalGersgorinSet.mp hz x hx
-  rw [hdiag] at hi
-  exact ⟨i, hi.trans (sum_le_sum fun j hj ↦
-    mul_le_mul_of_nonneg_right (hle i j (ne_of_mem_erase hj).symm) (hx j).le)⟩
+variable [SeminormedAddCommGroup K] {A : Matrix n n K} {z : K}
 
 /-- At a frontier point of the minimal Geršgorin set there is a nonzero nonnegative
 vector for which all the weighted row inequalities are equalities. -/
@@ -122,7 +110,8 @@ private theorem exists_mem_spectrum_of_norm_sub_diag_mul_le {v : n → ℝ} (hv 
       refine sum_congr rfl fun j hj ↦ ?_
       simp only [B, of_apply, ite_eq_right (ne_of_mem_erase hj).symm, Function.comp_apply,
         map_mul, mul_assoc]
-    rw [hs, hu, Function.comp_apply, sub_mul, add_sub_cancel]
+    rw [hs, hu, Function.comp_apply]
+    ring
   · intro i j hij
     simp only [B, of_apply, ite_eq_right hij, f, norm_mul, norm_algebraMap', norm_norm]
     exact ⟨mul_le_of_le_one_left (norm_nonneg _) (hle i), fun hrow ↦ by rw [heq i hrow, one_mul]⟩
