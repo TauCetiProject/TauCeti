@@ -402,47 +402,41 @@ theorem _root_.InnerProductSpace.HarmonicOnNhd.lipschitzOnWith_ball_of_norm_le {
 omit [MeasurableSpace E] [BorelSpace E] in
 /-- **The interior Hölder estimates for bounded harmonic functions.** A harmonic function bounded
 by `M` on `ball x (2 * r)` is `α`-Hölder on `ball x r` with constant `2ⁿ⁺¹ n M r^(-α)` for every
-exponent `α ≤ 1`, where `n` is the dimension of `E`. The constant does not depend on `α`, and
-every term scales like `u` under `u ↦ u(x + r ·)`. At `α = 1` this is, up to a factor `2`, the
-Lipschitz bound `InnerProductSpace.HarmonicOnNhd.lipschitzOnWith_ball_of_norm_le`. -/
+exponent `α ≤ 1`, where `n` is the dimension of `E`. The prefactor `2ⁿ⁺¹ n` does not depend on
+`α`, and every term scales like `u` under `u ↦ u(x + r ·)`. At `α = 1` this is, up to a factor
+`2`, the Lipschitz bound `InnerProductSpace.HarmonicOnNhd.lipschitzOnWith_ball_of_norm_le`; for
+smaller `α` it follows from that bound by `HolderOnWith.of_le`, since `ball x r` has diameter at
+most `2 r`. -/
 theorem _root_.InnerProductSpace.HarmonicOnNhd.holderOnWith_ball_of_norm_le {x : E} {r M : ℝ}
     {α : ℝ≥0} (hu : HarmonicOnNhd u (ball x (2 * r))) (hM : ∀ y ∈ ball x (2 * r), ‖u y‖ ≤ M)
     (hα : α ≤ 1) :
     HolderOnWith (2 ^ (finrank ℝ E + 1) * finrank ℝ E * M * r ^ (-(α : ℝ))).toNNReal α u
       (ball x r) := by
-  have hL := hu.lipschitzOnWith_ball_of_norm_le hM
-  refine HolderOnWith.of_dist_le fun y hy z hz ↦ ?_
-  have hr : 0 < r := pos_of_mem_ball hy
+  rcases le_or_gt r 0 with hr | hr
+  · rw [ball_eq_empty.2 hr]
+    exact holderOnWith_empty _ _ _
   have hM0 : 0 ≤ M := (norm_nonneg _).trans (hM x (mem_ball_self (by positivity)))
-  have hα' : 0 ≤ 1 - (α : ℝ) := sub_nonneg.2 (by exact_mod_cast hα)
-  have hd : dist y z ≤ 2 * r := by
-    linarith [dist_triangle_right y z x, mem_ball.1 hy, mem_ball.1 hz]
-  -- On `ball x r` distances are below `2 r`, so `d = d^α d^(1-α) ≤ d^α (2 r)^(1-α)`.
-  have hdα : dist y z ≤ dist y z ^ (α : ℝ) * (2 * r) ^ (1 - (α : ℝ)) := by
-    calc dist y z = dist y z ^ (α : ℝ) * dist y z ^ (1 - (α : ℝ)) := by
-          rw [← Real.rpow_add' dist_nonneg (by simp), add_sub_cancel, Real.rpow_one]
-      _ ≤ _ := by gcongr
+  have hD (y : E) (hy : y ∈ ball x r) (z : E) (hz : z ∈ ball x r) :
+      edist y z ≤ (2 * r).toNNReal :=
+    (edist_le_ofReal (by positivity)).2
+      (by linarith [dist_triangle_right y z x, mem_ball.1 hy, mem_ball.1 hz])
+  refine ((hu.lipschitzOnWith_ball_of_norm_le hM).holderOnWith.of_le hD hα).mono_const ?_
+  rw [← NNReal.coe_le_coe, NNReal.coe_mul, NNReal.coe_rpow, NNReal.coe_one,
+    Real.coe_toNNReal _ (by positivity), Real.coe_toNNReal _ (by positivity),
+    Real.coe_toNNReal _ (by positivity)]
   -- `(2 r)^(1-α) / r = 2^(1-α) r^(-α)`, and `2^(1-α) ≤ 2`.
   have hpow : (2 * r) ^ (1 - (α : ℝ)) / r = 2 ^ (1 - (α : ℝ)) * r ^ (-(α : ℝ)) := by
     rw [Real.mul_rpow zero_le_two hr.le, sub_eq_add_neg, Real.rpow_add hr, Real.rpow_one]
     field_simp
-  have h2 : (2 : ℝ) ^ (1 - (α : ℝ)) ≤ 2 ^ (1 : ℝ) :=
-    Real.rpow_le_rpow_of_exponent_le one_le_two (by linarith [α.coe_nonneg])
-  rw [Real.rpow_one] at h2
-  rw [Real.coe_toNNReal _ (by positivity)]
-  calc dist (u y) (u z) ≤ 2 ^ finrank ℝ E * finrank ℝ E * M / r * dist y z := by
-        simpa [Real.coe_toNNReal _ (by positivity : 0 ≤ 2 ^ finrank ℝ E * finrank ℝ E * M / r)]
-          using hL.dist_le_mul y hy z hz
-    _ ≤ 2 ^ finrank ℝ E * finrank ℝ E * M / r *
-          (dist y z ^ (α : ℝ) * (2 * r) ^ (1 - (α : ℝ))) := by gcongr
-    _ = 2 ^ finrank ℝ E * finrank ℝ E * M * dist y z ^ (α : ℝ) *
-          ((2 * r) ^ (1 - (α : ℝ)) / r) := by ring
-    _ = 2 ^ finrank ℝ E * finrank ℝ E * M * r ^ (-(α : ℝ)) * dist y z ^ (α : ℝ) *
-          2 ^ (1 - (α : ℝ)) := by
+  have h2 : (2 : ℝ) ^ (1 - (α : ℝ)) ≤ 2 := by
+    simpa using Real.rpow_le_rpow_of_exponent_le one_le_two
+      (show 1 - (α : ℝ) ≤ 1 by linarith [α.coe_nonneg])
+  calc 2 ^ finrank ℝ E * finrank ℝ E * M / r * (2 * r) ^ (1 - (α : ℝ))
+      = 2 ^ finrank ℝ E * finrank ℝ E * M * ((2 * r) ^ (1 - (α : ℝ)) / r) := by ring
+    _ = 2 ^ finrank ℝ E * finrank ℝ E * M * r ^ (-(α : ℝ)) * 2 ^ (1 - (α : ℝ)) := by
         rw [hpow]
         ring
-    _ ≤ 2 ^ finrank ℝ E * finrank ℝ E * M * r ^ (-(α : ℝ)) * dist y z ^ (α : ℝ) * 2 := by
-        gcongr
+    _ ≤ 2 ^ finrank ℝ E * finrank ℝ E * M * r ^ (-(α : ℝ)) * 2 := by gcongr
     _ = _ := by ring
 
 omit [MeasurableSpace E] [BorelSpace E] in

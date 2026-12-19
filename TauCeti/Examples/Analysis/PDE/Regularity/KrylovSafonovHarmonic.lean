@@ -10,6 +10,7 @@ public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.Topology.MetricSpace.Holder
 import TauCeti.Analysis.Holder.MeanValue
 import TauCeti.Analysis.InnerProductSpace.Harmonic.Decay
+import TauCeti.Analysis.PDE.Ellipticity.ConstantCoefficient
 import TauCeti.Analysis.PDE.Regularity.Hessian.Schauder.Laplacian
 
 /-!
@@ -26,13 +27,13 @@ gives the same form of estimate with the exponent `1`.
 
 In the namespace `TauCeti.Examples.KrylovSafonovHarmonic`:
 
-* `harmonicOnNhd_of_sum_one_mul_fderiv_fderiv_eq_zero`: a `C²` solution of
-  `∑ᵢⱼ δⁱʲ ∂ᵢ∂ⱼu = 0` on an open set is harmonic there, since the operator with the identity
-  coefficient matrix is the Laplacian (`TauCeti.PDE.sum_one_smul_fderiv_fderiv_eq_laplacian`).
 * `holderOnWith_of_sum_one_mul_fderiv_fderiv_eq_zero`: **the estimate with exponent one.** For
-  `a = I` and `f = 0`, the solution is `α`-Hölder on `B(x₀, r)` with constant
-  `2ⁿ⁺² (n + 1) r^(-α) M` for *every* `α ≤ 1`, including `α = 1`, with a constant that does not
-  depend on `α`. This is the interior estimate for bounded harmonic functions
+  `a = I` and `f = 0`, the solution is `α`-Hölder on `B(x₀, r)` with constant `C r^(-α) M` for
+  *every* `α ≤ 1`, including `α = 1`, where the prefactor `C = 2ⁿ⁺² (n + 1)` does not depend on
+  `α`. The solution is harmonic, since the operator with the identity coefficient matrix is the
+  Laplacian (`TauCeti.PDE.sum_one_smul_fderiv_fderiv_eq_laplacian`), by
+  `TauCeti.PDE.harmonicOnNhd_comp_of_sum_smul_fderiv_fderiv_eq_zero` with the identity change of
+  variables. The estimate is then the interior estimate for bounded harmonic functions
   (`InnerProductSpace.HarmonicOnNhd.holderOnWith_ball_of_norm_le`), the Hölder form of the
   interior gradient bound. The Krylov–Safonov theorem, which covers arbitrary coefficients,
   provides only some exponent `α ≤ 1` depending on the dimension and the ellipticity ratio, so
@@ -62,32 +63,25 @@ variable {n : ℕ}
 
 local notation "E" => EuclideanSpace ℝ (Fin (n + 1))
 
-/-- A `C²` solution of `∑ᵢⱼ δⁱʲ ∂ᵢ∂ⱼu = 0`, the non-divergence-form equation with the identity
-coefficient matrix and no datum, on an open set `s` is harmonic on `s`. -/
-theorem harmonicOnNhd_of_sum_one_mul_fderiv_fderiv_eq_zero {u : E → ℝ} {s : Set E}
-    (hs : IsOpen s) (hu : ContDiffOn ℝ 2 u s)
-    (heq : ∀ x ∈ s, ∑ i, ∑ j, (1 : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ) i j *
-      fderiv ℝ (fderiv ℝ u) x (EuclideanSpace.single i 1) (EuclideanSpace.single j 1) = 0) :
-    HarmonicOnNhd u s := by
-  intro x hx
-  refine ⟨hu.contDiffAt (hs.mem_nhds hx), ?_⟩
-  filter_upwards [hs.mem_nhds hx] with y hy
-  rw [← TauCeti.PDE.sum_one_smul_fderiv_fderiv_eq_laplacian u]
-  simpa only [smul_eq_mul, Pi.zero_apply] using heq y hy
-
 /-- **The Krylov–Safonov estimate for the Laplacian, with exponent one.** Let `u` be `C²` on
 `B(x₀, 2 r) ⊆ ℝⁿ⁺¹` with `|u| ≤ M` and `∑ᵢⱼ δⁱʲ ∂ᵢ∂ⱼu = 0` there. Then for every `α ≤ 1`, `u` is
 `α`-Hölder on `B(x₀, r)` with constant `2ⁿ⁺² (n + 1) r^(-α) M`. This is the form of the
 Krylov–Safonov estimate `C r^(-α) (M + r ‖f‖ / λ)` with `f = 0` and `λ = 1`, holding with the
-exponent `1` and a constant independent of `α`. -/
+exponent `1` and a prefactor `C = 2ⁿ⁺² (n + 1)` independent of `α`. -/
 theorem holderOnWith_of_sum_one_mul_fderiv_fderiv_eq_zero {u : E → ℝ} {x₀ : E} {r M : ℝ}
     {α : ℝ≥0} (hα : α ≤ 1) (hu : ContDiffOn ℝ 2 u (ball x₀ (2 * r)))
     (hM : ∀ x ∈ ball x₀ (2 * r), |u x| ≤ M)
     (heq : ∀ x ∈ ball x₀ (2 * r), ∑ i, ∑ j, (1 : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ) i j *
       fderiv ℝ (fderiv ℝ u) x (EuclideanSpace.single i 1) (EuclideanSpace.single j 1) = 0) :
     HolderOnWith (2 ^ (n + 2) * (n + 1) * r ^ (-(α : ℝ)) * M).toNNReal α u (ball x₀ r) := by
-  have h := (harmonicOnNhd_of_sum_one_mul_fderiv_fderiv_eq_zero isOpen_ball hu heq)
-    |>.holderOnWith_ball_of_norm_le (fun x hx ↦ (Real.norm_eq_abs _).trans_le (hM x hx)) hα
+  -- With the identity coefficients the operator is the Laplacian, so `u` is harmonic.
+  have hharm : HarmonicOnNhd u (ball x₀ (2 * r)) :=
+    TauCeti.PDE.harmonicOnNhd_comp_of_sum_smul_fderiv_fderiv_eq_zero (A := 1)
+      (e := ContinuousLinearEquiv.refl ℝ E)
+      (fun v y _ ↦ (congrFun (TauCeti.PDE.sum_one_smul_fderiv_fderiv_eq_laplacian v) y).symm)
+      isOpen_ball hu fun x hx ↦ by simpa only [smul_eq_mul] using heq x hx
+  have h := hharm.holderOnWith_ball_of_norm_le
+    (fun x hx ↦ (Real.norm_eq_abs _).trans_le (hM x hx)) hα
   have hC : (2 : ℝ) ^ (n + 2) * (n + 1) * r ^ (-(α : ℝ)) * M =
       2 ^ (finrank ℝ E + 1) * finrank ℝ E * M * r ^ (-(α : ℝ)) := by
     rw [finrank_euclideanSpace_fin]
@@ -97,7 +91,7 @@ theorem holderOnWith_of_sum_one_mul_fderiv_fderiv_eq_zero {u : E → ℝ} {x₀ 
 
 /-- The first coordinate function `x ↦ x 0` on `ℝⁿ⁺¹` is linear, so its second derivative vanishes
 and it solves `∑ᵢⱼ δⁱʲ ∂ᵢ∂ⱼu = 0` everywhere. -/
-theorem sum_one_mul_fderiv_fderiv_proj_eq_zero (x : E) :
+private theorem sum_one_mul_fderiv_fderiv_proj_eq_zero (x : E) :
     ∑ i, ∑ j, (1 : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ) i j *
       fderiv ℝ (fderiv ℝ (EuclideanSpace.proj (0 : Fin (n + 1)) : E → ℝ)) x
         (EuclideanSpace.single i 1) (EuclideanSpace.single j 1) = 0 := by
