@@ -13,7 +13,7 @@ import TauCeti.LinearAlgebra.GeneralLinearGroup.Basic
 import TauCeti.LinearAlgebra.JordanChevalley.Functoriality
 import TauCeti.LinearAlgebra.JordanChevalley.TensorProduct
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Unipotent
-import TauCeti.LinearAlgebra.Matrix.Transpose
+import Mathlib.RingTheory.Finiteness.Nilpotent
 
 /-!
 # The multiplicative Jordan–Chevalley decomposition of invertible matrices
