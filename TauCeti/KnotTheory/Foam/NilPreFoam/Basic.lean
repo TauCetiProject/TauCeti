@@ -532,6 +532,15 @@ abbrev relabel {D : Type u} [Finite D] (e : C ≃ D) : NilPreFoam D where
   twist_eq_false_of_not_isOrientable _ _ h := F.twist_eq_false_of_not_isOrientable _ _ h
   twist_trans _ _ _ := F.twist_trans _ _ _
 
+@[simp] theorem surface_relabel {D : Type u} [Finite D] (e : C ≃ D) :
+    (F.relabel e).surface = F.surface := (rfl)
+
+@[simp] theorem component_relabel {D : Type u} [Finite D] (e : C ≃ D) :
+    (F.relabel e).component = F.component ∘ e.symm := (rfl)
+
+@[simp] theorem twist_relabel {D : Type u} [Finite D] (e : C ≃ D) (a b : D) :
+    (F.relabel e).twist a b = F.twist (e.symm a) (e.symm b) := (rfl)
+
 /-- Relabelling preserves the Euler characteristic of each component. -/
 @[simp] theorem eulerChar_relabel {D : Type u} [Finite D] (e : C ≃ D) (K : F.Component) :
     (F.relabel e).eulerChar K = F.eulerChar K := by
