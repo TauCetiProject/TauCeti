@@ -215,6 +215,13 @@ theorem eq_pullback_iff {o : Orientation I M ι} :
   apply (_root_.Orientation.map ι D.toLinearEquiv).injective
   rw [hx, map_orientationAt_pullback o' hf hdf hι x D hD]
 
+/-- Two orientations with the same pullback along `f` agree at every point of the range of `f`. -/
+theorem orientationAt_eq_of_pullback_eq {p' : Orientation I' M' ι}
+    (h : o'.pullback hf hdf hι = p'.pullback hf hdf hι) (x : M) :
+    o'.orientationAt (f x) = p'.orientationAt (f x) :=
+  (isOrientationPreservingAt_pullback o' hf hdf hι x).orientationAt_eq
+    (h ▸ isOrientationPreservingAt_pullback p' hf hdf hι x)
+
 /-- The opposite of the pullback orientation is the only orientation from which `f` reverses
 orientation at every point. -/
 theorem eq_neg_pullback_iff {o : Orientation I M ι} :
