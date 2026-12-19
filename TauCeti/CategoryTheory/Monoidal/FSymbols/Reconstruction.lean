@@ -1053,13 +1053,13 @@ theorem tensorator_simple_right_unitality (a : ι) :
   simp only [Category.assoc]
   rw [tensorator_simple_unitRight]
   simp only [tensorHom_def, Category.assoc]
-  have hex :
-      ((functor P S).obj (Model.simple P a) ◁ unitComparison P S φ) ≫
+  rw [← Category.assoc,
+    (show ((functor P S).obj (Model.simple P a) ◁ unitComparison P S φ) ≫
         ((simpleIso P S a).hom ▷ (functor P S).obj (Model.simple P N.unit)) =
-      ((simpleIso P S a).hom ▷ 𝟙_ C) ≫ (S a ◁ unitComparison P S φ) := by
-    exact whisker_exchange (simpleIso P S a).hom (unitComparison P S φ)
-  rw [← Category.assoc, hex, Category.assoc, ← whiskerLeft_comp_assoc,
-    unitComparison_comp_simpleIso, ← whiskerLeft_comp_assoc, Iso.hom_inv_id]
+      ((simpleIso P S a).hom ▷ 𝟙_ C) ≫ (S a ◁ unitComparison P S φ) from
+        whisker_exchange (simpleIso P S a).hom (unitComparison P S φ)),
+    Category.assoc, ← whiskerLeft_comp_assoc, unitComparison_comp_simpleIso,
+    ← whiskerLeft_comp_assoc, Iso.hom_inv_id]
   simpa only [whiskerLeft_id, Category.id_comp] using
     (rightUnitor_naturality (simpleIso P S a).hom)
 end TauCeti.FSymbols.Reconstruction
@@ -1129,22 +1129,15 @@ theorem tensorator_left_unitality (X : Model P) :
   apply (cancel_epi (λ_ ((functor P S).obj X)).inv).mp
   apply functor_incl_hom_ext P S
   intro p
-  have hn := tensorator_left_unit_naturality P S φ (Model.incl X p)
-  have hs : (unitComparison P S φ ▷ (functor P S).obj (Model.simple P p.1)) ≫
-      tensorator P S φ (𝟙_ (Model P)) (Model.simple P p.1) ≫
-        (functor P S).map (λ_ (Model.simple P p.1)).hom =
-          (λ_ ((functor P S).obj (Model.simple P p.1))).hom := by
-    exact tensorator_simple_left_unitality P S φ p.1
-  have hn' : (𝟙_ C ◁ (functor P S).map (Model.incl X p)) ≫
-      (unitComparison P S φ ▷ (functor P S).obj X) ≫
-        tensorator P S φ (𝟙_ (Model P)) X ≫ (functor P S).map (λ_ X).hom =
-      (λ_ ((functor P S).obj (Model.simple P p.1))).hom ≫
-        (functor P S).map (Model.incl X p) := by
-    calc
-      _ = _ := hn
-      _ = _ := by simpa only [Category.assoc] using
-          (congrArg (fun k ↦ k ≫ (functor P S).map (Model.incl X p)) hs)
-  rw [leftUnitor_inv_naturality_assoc, hn']
+  rw [leftUnitor_inv_naturality_assoc,
+    (tensorator_left_unit_naturality P S φ (Model.incl X p)).trans
+      (by simpa only [Category.assoc] using
+        (show (unitComparison P S φ ▷ (functor P S).obj (Model.simple P p.1)) ≫
+            tensorator P S φ (𝟙_ (Model P)) (Model.simple P p.1) ≫
+              (functor P S).map (λ_ (Model.simple P p.1)).hom =
+                (λ_ ((functor P S).obj (Model.simple P p.1))).hom from
+          tensorator_simple_left_unitality P S φ p.1) =≫
+            (functor P S).map (Model.incl X p))]
   simp
 /-- The right-unit composite is natural in every native model map. -/
 @[reassoc]
@@ -1181,22 +1174,15 @@ theorem tensorator_right_unitality (X : Model P) :
   apply (cancel_epi (ρ_ ((functor P S).obj X)).inv).mp
   apply functor_incl_hom_ext P S
   intro p
-  have hn := tensorator_right_unit_naturality P S φ (Model.incl X p)
-  have hs : ((functor P S).obj (Model.simple P p.1) ◁ unitComparison P S φ) ≫
-      tensorator P S φ (Model.simple P p.1) (𝟙_ (Model P)) ≫
-        (functor P S).map (ρ_ (Model.simple P p.1)).hom =
-          (ρ_ ((functor P S).obj (Model.simple P p.1))).hom := by
-    exact tensorator_simple_right_unitality P S φ p.1
-  have hn' : ((functor P S).map (Model.incl X p) ▷ 𝟙_ C) ≫
-      ((functor P S).obj X ◁ unitComparison P S φ) ≫
-        tensorator P S φ X (𝟙_ (Model P)) ≫ (functor P S).map (ρ_ X).hom =
-      (ρ_ ((functor P S).obj (Model.simple P p.1))).hom ≫
-        (functor P S).map (Model.incl X p) := by
-    calc
-      _ = _ := hn
-      _ = _ := by simpa only [Category.assoc] using
-          (congrArg (fun k ↦ k ≫ (functor P S).map (Model.incl X p)) hs)
-  rw [rightUnitor_inv_naturality_assoc, hn']
+  rw [rightUnitor_inv_naturality_assoc,
+    (tensorator_right_unit_naturality P S φ (Model.incl X p)).trans
+      (by simpa only [Category.assoc] using
+        (show ((functor P S).obj (Model.simple P p.1) ◁ unitComparison P S φ) ≫
+            tensorator P S φ (Model.simple P p.1) (𝟙_ (Model P)) ≫
+              (functor P S).map (ρ_ (Model.simple P p.1)).hom =
+                (ρ_ ((functor P S).obj (Model.simple P p.1))).hom from
+          tensorator_simple_right_unitality P S φ p.1) =≫
+            (functor P S).map (Model.incl X p))]
   simp
 end TauCeti.FSymbols.Reconstruction
 
@@ -1269,9 +1255,10 @@ variable {ι : Type u} [Fintype ι] [DecidableEq ι]
 /-- The actual reconstruction equivalence has the proved forward monoidal structure. -/
 @[instance_reducible]
 instance extractedEquivalenceMonoidal :
-    (equivalence (φ.fSymbols hS).toPreFSymbols S hS).functor.Monoidal := by
-  rw [equivalence_functor]
-  exact extractedMonoidal S φ hS
+    (equivalence (φ.fSymbols hS).toPreFSymbols S hS).functor.Monoidal :=
+  letI := extractedMonoidal S φ hS
+  CategoryTheory.Functor.Monoidal.transport
+    (eqToIso (equivalence_functor (φ.fSymbols hS).toPreFSymbols S hS).symm)
 
 /-- The reconstruction equivalence's unit map is the native unit comparison. -/
 @[simp]
@@ -1279,12 +1266,12 @@ theorem extractedEquivalenceMonoidal_ε :
     letI := extractedEquivalenceMonoidal S φ hS
     CategoryTheory.Functor.LaxMonoidal.ε
       (equivalence (φ.fSymbols hS).toPreFSymbols S hS).functor =
-        (by rw [equivalence_functor]; exact unitComparison (φ.fSymbols hS).toPreFSymbols S φ) := by
+        unitComparison (φ.fSymbols hS).toPreFSymbols S φ ≫
+          eqToHom (congrArg (fun F => F.obj (𝟙_ (Model (φ.fSymbols hS).toPreFSymbols)))
+            (equivalence_functor (φ.fSymbols hS).toPreFSymbols S hS)).symm := by
   let := extractedMonoidal S φ hS
-  -- The public functor equation fixes the carrier; the instance transports the original ε data.
-  change CategoryTheory.Functor.LaxMonoidal.ε
-    (functor (φ.fSymbols hS).toPreFSymbols S) = _
-  exact extractedMonoidal_ε S φ hS
+  rw [CategoryTheory.Functor.Monoidal.transport_ε, extractedMonoidal_ε]
+  simp only [eqToIso.hom, eqToHom_app]
 
 /-- The reconstruction equivalence's tensor map is the native general tensorator. -/
 @[simp]
@@ -1292,12 +1279,15 @@ theorem extractedEquivalenceMonoidal_μ (X Y : Model (φ.fSymbols hS).toPreFSymb
     letI := extractedEquivalenceMonoidal S φ hS
     CategoryTheory.Functor.LaxMonoidal.μ
       (equivalence (φ.fSymbols hS).toPreFSymbols S hS).functor X Y =
-        (by rw [equivalence_functor];
-            exact tensorator (φ.fSymbols hS).toPreFSymbols S φ X Y) := by
+        (eqToHom (congrArg (fun F => F.obj X)
+          (equivalence_functor (φ.fSymbols hS).toPreFSymbols S hS)) ⊗ₘ
+          eqToHom (congrArg (fun F => F.obj Y)
+            (equivalence_functor (φ.fSymbols hS).toPreFSymbols S hS))) ≫
+          tensorator (φ.fSymbols hS).toPreFSymbols S φ X Y ≫
+            eqToHom (congrArg (fun F => F.obj (X ⊗ Y))
+              (equivalence_functor (φ.fSymbols hS).toPreFSymbols S hS)).symm := by
   let := extractedMonoidal S φ hS
-  -- The public functor equation fixes the carriers; the instance transports the original μ data.
-  change CategoryTheory.Functor.LaxMonoidal.μ
-    (functor (φ.fSymbols hS).toPreFSymbols S) X Y = _
-  exact extractedMonoidal_μ S φ hS X Y
+  rw [CategoryTheory.Functor.Monoidal.transport_μ, extractedMonoidal_μ]
+  simp only [eqToIso.hom, eqToIso.inv, eqToHom_app]
 
 end TauCeti.FSymbols.Reconstruction
