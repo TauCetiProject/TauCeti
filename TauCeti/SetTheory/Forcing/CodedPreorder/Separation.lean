@@ -36,8 +36,9 @@ identifies the valuation with the elements of `σ[G]` satisfying `φ` in `M[G]`
   `TauCeti.Forcing.CodedPreorder.sepCode_mem`,
   `TauCeti.Forcing.CodedPreorder.mem_mk_val_decodeName_sepCode`: its elements, that it is a name
   code, that it belongs to the ground for a definable `Φ`, and its valuations.
-* `TauCeti.Forcing.CodedPreorder.mk_val_decodeName_sepCode_forces`: the valuation equation of the
-  separation name at a filter generic over the ground.
+* `TauCeti.Forcing.CodedPreorder.sepCode_forces_mem`,
+  `TauCeti.Forcing.CodedPreorder.mk_val_decodeName_sepCode_forces`: the separation name of forcing
+  lies in the ground, and its valuation equation at a filter generic over the ground.
 * `TauCeti.Forcing.CodedPreorder.realize_separation_extension`: the generic extension satisfies
   the Separation schema.
 
@@ -200,6 +201,16 @@ private theorem definable_forces_sepCode (φ : Language.set.Formula (α ⊕ Fin 
   rw [Fin.fin_one_eq_zero i]
   rfl
 
+/-- **The separation name of forcing lies in the ground.** Over a transitive model `M` of ZF, the
+separation name of an element `x` of `M` by forcing of a formula `φ`, with parameters assigned the
+ground names `v` and the further variable assigned the ground name coded by `π`, is an element of
+`M`. -/
+theorem sepCode_forces_mem (hxM : x ∈ M) (φ : Language.set.Formula (α ⊕ Fin 1))
+    (v : α → P.groundNames) :
+    P.sepCode x (fun π p ↦ ∃ τ : P.groundNames, (P.IsNameCode π ∧ P.decodeName π = τ) ∧
+      PName.Forces P.groundNames φ (Sum.elim v ![τ]) Fin.elim0 p) ∈ M :=
+  sepCode_mem hM hxM (definable_forces_sepCode hM φ v)
+
 /-- **The valuation equation of the separation name.** Let `M` be a transitive model of ZF, `P` a
 preorder coded in `M`, and `G` a filter generic over `M`. Let `x ∈ M` be a name code and `φ` a
 formula of set theory with one distinguished variable and parameters indexed by a finite type,
@@ -253,11 +264,11 @@ theorem realize_separation_extension {G : PFilter P.Cond} (hG : G.IsGeneric P.co
   refine ⟨PName.toExtension (G : Set P.Cond) ⟨P.decodeName (P.sepCode x fun π p ↦
     ∃ τ : P.groundNames, (P.IsNameCode π ∧ P.decodeName π = τ) ∧
       PName.Forces P.groundNames φ (Sum.elim v ![τ]) Fin.elim0 p),
-    decodeName_mem_groundNames (sepCode_mem hM hxM ?_) (isNameCode_sepCode hx)⟩, fun X ↦ ?_⟩
-  · exact definable_forces_sepCode hM φ v
-  · simp only [ZFSet.relMap_mem_substructure, Matrix.cons_val_zero, Matrix.cons_val_one,
-      PName.coe_toExtension, mk_val_decodeName_sepCode_forces hM hG hxM hx, mem_sep]
-    exact and_congr_right fun _ ↦ ⟨fun ⟨_, h⟩ ↦ h, fun h ↦ ⟨X.prop, h⟩⟩
+    decodeName_mem_groundNames (sepCode_forces_mem hM hxM φ v) (isNameCode_sepCode hx)⟩,
+    fun X ↦ ?_⟩
+  simp only [ZFSet.relMap_mem_substructure, Matrix.cons_val_zero, Matrix.cons_val_one,
+    PName.coe_toExtension, mk_val_decodeName_sepCode_forces hM hG hxM hx, mem_sep]
+  exact and_congr_right fun _ ↦ ⟨fun ⟨_, h⟩ ↦ h, fun h ↦ ⟨X.prop, h⟩⟩
 
 end Ground
 

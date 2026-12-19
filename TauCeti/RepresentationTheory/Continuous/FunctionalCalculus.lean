@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.InnerProductSpace.LinearPMap.Power
 public import TauCeti.Analysis.InnerProductSpace.LinearPMap.ProjValMeasure.Basic
 public import TauCeti.RepresentationTheory.Continuous.GraphSpace
+import TauCeti.Algebra.Group.Semiconj
 
 /-!
 # The functional calculus of an equivariant self-adjoint operator
@@ -27,12 +28,13 @@ built from `A` by its functional calculus commutes with `π` as well.
   spectral subspaces of `A` are invariant under `π`
   (`LinearPMap.IsEquivariant.apply_mem_range_spectralPVM_proj`), as are its eigenspaces
   (`LinearPMap.IsEquivariant.map_apply_of_apply_eq_smul`).
-* **Powers.** For self-adjoint `A` with compact resolvent and trivial kernel, the negative powers
-  `A^{-s}` (`LinearPMap.negPow`) commute with every `π g`
-  (`LinearPMap.IsEquivariant.commute_negPow`), and if `A` is moreover nonnegative, the positive
-  powers `A^s` (`LinearPMap.posPow`) are equivariant: `π g` preserves the domain of `A^s` and
-  commutes with `A^s` there (`LinearPMap.IsEquivariant.posPow`).
-* **Graph spaces of the powers.** Then `A^s` identifies the representation on its graph space with
+* **Powers.** For self-adjoint `A` with compact resolvent, the Green powers `A^{-s}`
+  (`LinearPMap.negPow`) commute with every `π g` (`LinearPMap.IsEquivariant.commute_negPow`).
+  Their graph inverses `A^s` (`LinearPMap.posPow`) are equivariant on their domains
+  (`LinearPMap.IsEquivariant.posPow`). This includes the zero action on the range of a
+  noninjective Green power. If the Green operator is not nonnegative, all its powers vanish.
+* **Graph spaces of the powers.** If `A` is also nonnegative with trivial kernel,
+  `A^s` identifies the representation on its graph space with
   `π` (`LinearPMap.posPowGraphSndEquiv`), and for a closed operator `R` commuting with `π` and `ρ`
   whose domain is that of `A^s`, the map `f ↦ (A^{-s} f, R A^{-s} f)` identifies `π` with the
   representation on the graph space of `R` (`LinearPMap.negPowGraphSpaceEquiv`). So the bounded
@@ -52,7 +54,7 @@ operator, are again invariant.
 * `LinearPMap.IsEquivariant.apply_mem_range_spectralPVM_proj`: spectral subspaces of an
   equivariant self-adjoint operator are invariant.
 * `LinearPMap.IsEquivariant.commute_negPow`, `LinearPMap.IsEquivariant.posPow`: the spectral
-  powers of an equivariant strictly positive operator with compact resolvent are equivariant.
+  powers of an equivariant self-adjoint operator with compact resolvent are equivariant.
 * `LinearPMap.posPowGraphSndEquiv`, `LinearPMap.negPowGraphSpaceEquiv`: the powers as
   equivalences of representations between graph spaces.
 
@@ -122,21 +124,19 @@ section Power
 variable {hA : IsSelfAdjoint A} {h : A.HasCompactResolvent}
 
 /-- **The negative powers of an equivariant operator are equivariant.** For a self-adjoint
-operator `A` with compact resolvent and trivial kernel which commutes with `π`, every negative
+operator `A` with compact resolvent which commutes with `π`, every negative
 power `A^{-s}` commutes with every `π g`. -/
-theorem IsEquivariant.commute_negPow (hπ : A.IsEquivariant π π) (hker : A.ker = ⊥) (s : ℝ≥0)
+theorem IsEquivariant.commute_negPow (hπ : A.IsEquivariant π π) (s : ℝ≥0)
     (g : G) : Commute (A.negPow hA h s) (π g) :=
-  A.commute_negPow (fun u hu ↦ hπ.apply_mem_domain g ⟨u, hu⟩) (fun u ↦ hπ.map_apply g u) hker s
+  ((isEquivariant_iff_forall_intertwines.mp hπ g).comp_negPow Iff.rfl s).symm
 
-/-- **The positive powers of an equivariant operator are equivariant.** For a nonnegative
-self-adjoint operator `A` with compact resolvent and trivial kernel which commutes with `π`, every
+/-- **The positive powers of an equivariant operator are equivariant.** For a
+self-adjoint operator `A` with compact resolvent which commutes with `π`, every
 `π g` preserves the domain of every positive power `A^s` and commutes with `A^s` there. -/
-theorem IsEquivariant.posPow (hπ : A.IsEquivariant π π)
-    (hpos : ∀ u : A.domain, 0 ≤ RCLike.re ⟪A u, (u : H)⟫_ℂ) (hker : A.ker = ⊥) (s : ℝ≥0) :
-    (A.posPow hA h s).IsEquivariant π π := by
-  have key (g : G) := posPow_apply_of_commute (hA := hA) (h := h)
-    (fun u hu ↦ hπ.apply_mem_domain g ⟨u, hu⟩) (fun u ↦ hπ.map_apply g u) hpos hker s
-  exact .of_map_apply (fun g u ↦ (key g u).1) fun g u ↦ (key g u).2
+theorem IsEquivariant.posPow (hπ : A.IsEquivariant π π) (s : ℝ≥0) :
+    (A.posPow hA h s).IsEquivariant π π :=
+  isEquivariant_iff_forall_intertwines.mpr fun g ↦
+    (isEquivariant_iff_forall_intertwines.mp hπ g).posPow Iff.rfl s Iff.rfl
 
 end Power
 
@@ -155,7 +155,7 @@ For an elliptic operator `A` of order `d` on a compact manifold, realized in `L�
 of `A^s` is the Sobolev space `H^{s d}`, so this identifies the representation on `H^{s d}` with
 the one on `L²`. -/
 noncomputable def posPowGraphSndEquiv (s : ℝ≥0) :
-    ((A.posPow hA h s).graphSpaceRepresentation π π (hπ.posPow hpos hker s)).Equiv π :=
+    ((A.posPow hA h s).graphSpaceRepresentation π π (hπ.posPow s)).Equiv π :=
   .mk (.ofContinuousLinearMap (A.posPow hA h s).graphSnd
       ((isSelfAdjoint_posPow hpos hker s).isClosed.graphSpaceLift (A.negPow hA h s)
         (negPow_mem_posPow_domain s))
@@ -169,7 +169,7 @@ noncomputable def posPowGraphSndEquiv (s : ℝ≥0) :
     fun g ↦ ContinuousLinearMap.ext fun z ↦ by
       simpa only [ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe,
         ContinuousLinearEquiv.coe_ofContinuousLinearMap, graphSndIntertwiningMap_apply,
-        graphSnd_apply] using (graphSndIntertwiningMap (hπ.posPow hpos hker s)).isIntertwining g z
+        graphSnd_apply] using (graphSndIntertwiningMap (hπ.posPow s)).isIntertwining g z
 
 @[simp]
 theorem posPowGraphSndEquiv_apply (s : ℝ≥0) (z : (A.posPow hA h s).graphSpace) :
@@ -216,8 +216,7 @@ noncomputable def negPowGraphSpaceEquiv :
       rw [ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply,
         ContinuousLinearEquiv.coe_coe, ContinuousLinearEquiv.coeFn_ofBijective,
         graphFst_graphSpaceRepresentation_apply, IsClosed.graphFst_graphSpaceLift,
-        IsClosed.graphFst_graphSpaceLift, ← mul_apply_eq_comp (A.negPow hA h s) (π g),
-        (hπ.commute_negPow hker s g).eq, mul_apply_eq_comp]
+        IsClosed.graphFst_graphSpaceLift, (hπ.commute_negPow s g).apply_apply]
 
 /-- The equivalence `LinearPMap.negPowGraphSpaceEquiv` is the lift of `A^{-s}` into the graph
 space of `R`. -/
