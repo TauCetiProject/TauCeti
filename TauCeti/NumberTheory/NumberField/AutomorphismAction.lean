@@ -45,6 +45,8 @@ recorded once here rather than reconstructed at each use site.
   isomorphisms `(eK, eL)`.
 * `AlgEquiv.mapAlgEquiv_symm_autCongr_smul`: its special case of conjugation along an algebra
   equivalence, where the base isomorphism is the identity.
+* `AlgEquiv.restrictScalars_smul_ringOfIntegers`: restricting scalars preserves the action
+  on the ring of integers.
 * `AlgEquiv.restrictScalars_smul_ideal`: `σ.restrictScalars R` acts on the ideals of `𝓞 L` as
   `σ` does.
 -/
@@ -159,14 +161,21 @@ namespace AlgEquiv
 variable {R K L : Type*} [CommSemiring R] [CommSemiring K] [Field L] [Algebra R K] [Algebra K L]
   [Algebra R L] [IsScalarTower R K L]
 
+/-- Restricting scalars preserves the action on the ring of integers of the top field. -/
+@[simp]
+theorem restrictScalars_smul_ringOfIntegers (σ : L ≃ₐ[K] L) (x : 𝓞 L) :
+    σ.restrictScalars R • x = σ • x := by
+  apply NumberField.RingOfIntegers.ext
+  simp only [NumberField.RingOfIntegers.coe_eq_algebraMap, NumberField.algebraMap_smul_eq_apply,
+    AlgEquiv.restrictScalars_apply]
+
 /-- **Restricting scalars does not change the action on ideals.** `σ.restrictScalars R` is `σ`
 with its base ring changed, so it induces the same action on the ideals of `𝓞 L`. -/
 @[simp]
 theorem restrictScalars_smul_ideal (σ : L ≃ₐ[K] L) (Q : Ideal (𝓞 L)) :
     σ.restrictScalars R • Q = σ • Q := by
   rw [Ideal.pointwise_smul_def, Ideal.pointwise_smul_def]
-  refine congrArg (Ideal.map · Q) (RingHom.ext fun x ↦ NumberField.RingOfIntegers.ext ?_)
-  simp only [MulSemiringAction.toRingHom_apply, NumberField.algebraMap_smul_eq_apply,
-    restrictScalars_apply]
+  refine congrArg (Ideal.map · Q) (RingHom.ext fun x ↦ ?_)
+  simpa only [MulSemiringAction.toRingHom_apply] using restrictScalars_smul_ringOfIntegers σ x
 
 end AlgEquiv
