@@ -5,17 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.PDE.GreenFunction.Ball
-public import TauCeti.Analysis.PDE.GreenFunction.Representation.Basic
-public import TauCeti.Analysis.PDE.FundamentalSolution.Euclidean.DirichletBall
+public import TauCeti.Analysis.PDE.GreenFunction.Representation.Rescaled
 public import TauCeti.Analysis.PDE.TorsionFunction.Ball
-import TauCeti.Analysis.InnerProductSpace.Harmonic.Analytic
 import TauCeti.Analysis.InnerProductSpace.Harmonic.MeanValue.Basic
-import TauCeti.Analysis.InnerProductSpace.Laplacian.ParametricIntegral
 import TauCeti.Analysis.PDE.FundamentalSolution.Euclidean.BallPotential
-import TauCeti.Analysis.PDE.FundamentalSolution.Euclidean.Distribution
-import TauCeti.MeasureTheory.Integral.Kernel.Potential
-import TauCeti.Topology.Algebra.Support
 
 /-!
 # Green's representation formula on the unit ball
@@ -30,6 +23,11 @@ inverts the Dirichlet Laplacian on `B`: the weak solution `u ∈ H¹₀(B)` of `
 
 for almost every `x ∈ B`, for every `f ∈ L²(B)`
 (`TauCeti.PDE.IsWeakSolutionDirichlet.value_ae_eq_setIntegral_ballGreenKernel_mul`).
+
+The harmonic correction, the decomposition of the Green potential and the representation
+formulas are the case `c = 0`, `R = 1` of their counterparts for a ball `B(c, R)` in
+`TauCeti.Analysis.PDE.GreenFunction.Representation.Rescaled`, read through
+`TauCeti.rescaledBallGreenKernel_zero_one` and `TauCeti.rescaledBallGreenCorrector_zero_one`.
 
 ## Smooth data
 
@@ -123,9 +121,8 @@ theorem integrable_ballGreenKernel_mul {g : EuclideanSpace ℝ (Fin (n + 1)) →
     (hg : IntegrableOn g (ball 0 1)) :
     Integrable (Function.uncurry fun x y => ballGreenKernel (n + 1) x y * g y)
       ((volume.restrict (ball 0 1)).prod (volume.restrict (ball 0 1))) := by
-  obtain ⟨C, hC⟩ := exists_abs_ballGreenKernel_le (n + 1)
-  exact (locallyIntegrable_newtonianKernel (n + 1)).integrable_uncurry_mul_of_abs_le
-    measurableSet_ball isBounded_ball (measurable_ballGreenKernel _).aestronglyMeasurable hC hg
+  simpa only [rescaledBallGreenKernel_zero_one] using
+    integrable_rescaledBallGreenKernel_mul (c := 0) (R := 1) hg
 
 /-- For a pole in the open unit ball, the corrector is integrable on the ball. -/
 private theorem integrableOn_ball_ballGreenCorrector {x : EuclideanSpace ℝ (Fin n)}
@@ -151,53 +148,30 @@ section Smooth
 
 variable {n : ℕ} {f : EuclideanSpace ℝ (Fin n) → ℝ}
 
-/-- The integrand `φ(x, y) f(y)` of the harmonic correction is continuous on
-`closedBall 0 1 × ℝⁿ`. -/
-private theorem continuousOn_ballGreenCorrector_mul (hf : Continuous f)
-    (hsupp : tsupport f ⊆ ball 0 1) :
-    ContinuousOn (fun p : EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n) =>
-      ballGreenCorrector n p.1 p.2 * f p.2) (closedBall 0 1 ×ˢ univ) := by
-  simpa only [smul_eq_mul] using hf.continuousOn_smul_comp_snd_of_continuousAt fun x hx y hy =>
-    continuousAt_ballGreenCorrector ((mul_le_of_le_one_left (norm_nonneg y)
-      (mem_closedBall_zero_iff.1 hx)).trans_lt (mem_ball_zero_iff.1 (hsupp hy))).ne
-
-/-- The integrand of the harmonic correction vanishes outside the support of `f`. -/
-private theorem ballGreenCorrector_mul_eq_zero {x y : EuclideanSpace ℝ (Fin n)}
-    (hy : y ∉ tsupport f) : ballGreenCorrector n x y * f y = 0 := by
-  rw [image_eq_zero_of_notMem_tsupport hy, mul_zero]
-
 /-- **The harmonic correction is continuous up to the boundary.** For `f` continuous with
 `tsupport f` inside the unit ball, `x ↦ ∫ φ(x, y) f(y) dy` is continuous on the closed ball. -/
 theorem continuousOn_integral_ballGreenCorrector_mul (hf : Continuous f)
     (hsupp : tsupport f ⊆ ball 0 1) :
-    ContinuousOn (fun x => ∫ y, ballGreenCorrector n x y * f y) (closedBall 0 1) :=
-  continuousOn_integral_of_compact_support (HasCompactSupport.of_tsupport_subset_ball hsupp)
-    (continuousOn_ballGreenCorrector_mul hf hsupp) fun _ _ _ hy =>
-      ballGreenCorrector_mul_eq_zero hy
+    ContinuousOn (fun x => ∫ y, ballGreenCorrector n x y * f y) (closedBall 0 1) := by
+  simpa only [rescaledBallGreenCorrector_zero_one] using
+    continuousOn_integral_rescaledBallGreenCorrector_mul (c := 0) hf hsupp
 
 /-- **The harmonic correction is harmonic.** For `f` continuous with `tsupport f` inside the unit
 ball, `x ↦ ∫ φ(x, y) f(y) dy` is harmonic in the open unit ball. -/
 theorem harmonicOnNhd_integral_ballGreenCorrector_mul (hf : Continuous f)
     (hsupp : tsupport f ⊆ ball 0 1) :
-    HarmonicOnNhd (fun x => ∫ y, ballGreenCorrector n x y * f y) (ball 0 1) :=
-  harmonicOnNhd_integral_mul_of_contDiffOn (F := fun p => ballGreenCorrector n p.1 p.2) hf
-    (HasCompactSupport.of_tsupport_subset_ball hsupp) (isOpen_ne_fun (by fun_prop)
-      continuous_const) contDiffOn_ballGreenCorrector isOpen_ball
-    (fun x hx y hy => ((mul_le_of_le_one_left (norm_nonneg _) (mem_ball_zero_iff.1 hx).le).trans_lt
-      (mem_ball_zero_iff.1 (hsupp hy))).ne)
-    fun y hy => by
-      simp_rw [ballGreenCorrector_comm _ y]
-      exact harmonicOnNhd_ballGreenCorrector (mem_ball_zero_iff.1 (hsupp hy)).le
+    HarmonicOnNhd (fun x => ∫ y, ballGreenCorrector n x y * f y) (ball 0 1) := by
+  simpa only [rescaledBallGreenCorrector_zero_one] using
+    harmonicOnNhd_integral_rescaledBallGreenCorrector_mul (c := 0) hf hsupp
 
 /-- **Boundary values of the harmonic correction.** On the unit sphere the corrector is the
 Newtonian kernel, so the harmonic correction equals the Newtonian potential `Φ ⋆ f` there. -/
 theorem integral_ballGreenCorrector_mul_eq_convolution {x : EuclideanSpace ℝ (Fin n)}
     (hx : ‖x‖ = 1) :
     ∫ y, ballGreenCorrector n x y * f y = (newtonianKernel n ⋆ f) x := by
-  rw [convolution_eq_swap]
-  refine integral_congr_ae (Eventually.of_forall fun y => ?_)
-  simp only [ballGreenCorrector_eq_newtonianKernel_sub_of_norm_eq_one_left hx,
-    newtonianKernel_sub_comm _ x y, ContinuousLinearMap.lsmul_apply, smul_eq_mul]
+  simpa only [rescaledBallGreenCorrector_zero_one] using
+    integral_rescaledBallGreenCorrector_mul_eq_convolution (c := 0) (f := f) one_pos
+      (by rwa [sub_zero])
 
 /-- **The Green potential is the corrected Newtonian potential.** For `f` continuous with
 `tsupport f` inside the unit ball and `x` in the closed ball,
@@ -207,42 +181,26 @@ theorem integral_ballGreenKernel_mul_eq_sub (hf : Continuous f) (hsupp : tsuppor
     {x : EuclideanSpace ℝ (Fin n)} (hx : ‖x‖ ≤ 1) :
     ∫ y, ballGreenKernel n x y * f y =
       (newtonianKernel n ⋆ f) x - ∫ y, ballGreenCorrector n x y * f y := by
-  have hc : HasCompactSupport f := HasCompactSupport.of_tsupport_subset_ball hsupp
-  have h1 : Integrable fun y => newtonianKernel n (x - y) * f y := by
-    simpa using (hc.convolutionExists_right (ContinuousLinearMap.lsmul ℝ ℝ)
-      (locallyIntegrable_newtonianKernel n) hf x).integrable_swap
-  have h2 : Integrable fun y => ballGreenCorrector n x y * f y := by
-    refine Continuous.integrable_of_hasCompactSupport ?_ hc.mul_left
-    exact (continuousOn_ballGreenCorrector_mul hf hsupp).comp_continuous
-      (continuous_const.prodMk continuous_id) fun _ => ⟨mem_closedBall_zero_iff.2 hx, mem_univ _⟩
-  rw [convolution_eq_swap]
-  simp only [ContinuousLinearMap.lsmul_apply, smul_eq_mul]
-  rw [← integral_sub h1 h2]
-  refine integral_congr_ae (Eventually.of_forall fun y => ?_)
-  simp only [ballGreenKernel_def, newtonianKernel_sub_comm _ x y, sub_mul]
+  simpa only [rescaledBallGreenKernel_zero_one, rescaledBallGreenCorrector_zero_one] using
+    integral_rescaledBallGreenKernel_mul_eq_sub (c := 0) hf hsupp (by rwa [sub_zero])
 
 /-- **The Green potential is smooth in the ball.** For `f` of class `C^k` with `tsupport f` inside
 the unit ball, `x ↦ ∫ G(x, y) f(y) dy` is of class `C^k` in the ball: it is the Newtonian
 potential `Φ ⋆ f`, of class `C^k`, minus a harmonic, hence analytic, correction. -/
 theorem contDiffOn_integral_ballGreenKernel_mul {k : ℕ∞} (hf : ContDiff ℝ k f)
     (hsupp : tsupport f ⊆ ball 0 1) :
-    ContDiffOn ℝ k (fun x => ∫ y, ballGreenKernel n x y * f y) (ball 0 1) :=
-  ((contDiff_newtonianKernel_convolution hf
-    (HasCompactSupport.of_tsupport_subset_ball hsupp)).contDiffOn.sub
-    ((harmonicOnNhd_integral_ballGreenCorrector_mul hf.continuous
-      hsupp).analyticOnNhd.contDiffOn isOpen_ball.uniqueDiffOn)).congr fun _ hx =>
-    integral_ballGreenKernel_mul_eq_sub hf.continuous hsupp (mem_ball_zero_iff.1 hx).le
+    ContDiffOn ℝ k (fun x => ∫ y, ballGreenKernel n x y * f y) (ball 0 1) := by
+  simpa only [rescaledBallGreenKernel_zero_one] using
+    contDiffOn_integral_rescaledBallGreenKernel_mul (c := 0) hf hsupp
 
 /-- **The Green potential is continuous up to the boundary.** For `f` continuous with
 `tsupport f` inside the unit ball, `x ↦ ∫ G(x, y) f(y) dy` is continuous on the closed ball. It
 vanishes on the unit sphere, by `TauCeti.integral_ballGreenKernel_mul_eq_zero_of_norm_eq_one`. -/
 theorem continuousOn_integral_ballGreenKernel_mul (hf : Continuous f)
     (hsupp : tsupport f ⊆ ball 0 1) :
-    ContinuousOn (fun x => ∫ y, ballGreenKernel n x y * f y) (closedBall 0 1) :=
-  (((HasCompactSupport.of_tsupport_subset_ball hsupp).continuous_convolution_right
-    (ContinuousLinearMap.lsmul ℝ ℝ) (locallyIntegrable_newtonianKernel n) hf).continuousOn.sub
-    (continuousOn_integral_ballGreenCorrector_mul hf hsupp)).congr fun _ hx =>
-    integral_ballGreenKernel_mul_eq_sub hf hsupp (mem_closedBall_zero_iff.1 hx)
+    ContinuousOn (fun x => ∫ y, ballGreenKernel n x y * f y) (closedBall 0 1) := by
+  simpa only [rescaledBallGreenKernel_zero_one] using
+    continuousOn_integral_rescaledBallGreenKernel_mul (c := 0) hf hsupp
 
 /-- **The Green potential vanishes on the boundary.** For every `f`, the Green potential
 `x ↦ ∫ G(x, y) f(y) dy` is zero on the unit sphere, since `G(x, ·) = 0` there. -/
@@ -260,16 +218,8 @@ Dirichlet problem `-Δv = f` in the ball, `v = 0` on the sphere. -/
 theorem laplacian_integral_ballGreenKernel_mul (hn : n ≠ 2) (hn0 : n ≠ 0) (hf : ContDiff ℝ 2 f)
     (hsupp : tsupport f ⊆ ball 0 1) {x : EuclideanSpace ℝ (Fin n)} (hx : x ∈ ball 0 1) :
     Δ (fun x => ∫ y, ballGreenKernel n x y * f y) x = -f x := by
-  have hc := HasCompactSupport.of_tsupport_subset_ball hsupp
-  have hh := harmonicOnNhd_integral_ballGreenCorrector_mul hf.continuous hsupp x hx
-  have heq : (fun x => ∫ y, ballGreenKernel n x y * f y) =ᶠ[𝓝 x]
-      newtonianKernel n ⋆ f - fun x => ∫ y, ballGreenCorrector n x y * f y := by
-    filter_upwards [isOpen_ball.mem_nhds hx] with z hz
-    exact integral_ballGreenKernel_mul_eq_sub hf.continuous hsupp (mem_ball_zero_iff.1 hz).le
-  rw [(laplacian_congr_nhds heq).self_of_nhds,
-    (contDiff_newtonianKernel_convolution hf hc).contDiffAt.laplacian_sub hh.1,
-    laplacian_newtonianKernel_convolution hn hn0 hf hc, hh.2.eq_of_nhds, Pi.zero_apply, sub_zero,
-    Pi.neg_apply]
+  simpa only [rescaledBallGreenKernel_zero_one] using
+    laplacian_integral_rescaledBallGreenKernel_mul (c := 0) hn hn0 hf hsupp hx
 
 end Smooth
 
@@ -297,15 +247,8 @@ theorem IsWeakSolutionDirichlet.value_ae_eq_integral_ballGreenKernel_mul (hn : n
     W1p.value (u : W1p volume Omega 2)
       =ᵐ[volume.restrict (Omega : Set (EuclideanSpace ℝ (Fin (n + 1))))]
         fun x => ∫ y, ballGreenKernel (n + 1) x y * f y := by
-  refine (hu.value_ae_eq_newtonianKernel_convolution_sub hn hf
-    (HasCompactSupport.of_tsupport_subset_ball hsupp)
-    (harmonicOnNhd_integral_ballGreenCorrector_mul hf.continuous hsupp)
-    (continuousOn_integral_ballGreenCorrector_mul hf.continuous hsupp)
-    (fun x hx => integral_ballGreenCorrector_mul_eq_convolution (mem_sphere_zero_iff_norm.1 hx))
-    hΩ hg).trans ?_
-  filter_upwards [ae_restrict_mem Omega.isOpen.measurableSet] with x hx
-  rw [hΩ, mem_ball_zero_iff] at hx
-  exact (integral_ballGreenKernel_mul_eq_sub hf.continuous hsupp hx.le).symm
+  simpa only [rescaledBallGreenKernel_zero_one] using
+    hu.value_ae_eq_integral_rescaledBallGreenKernel_mul hn hf hsupp hΩ hg
 
 /-- **Green's representation formula.** Let `n ≠ 1`, so that the dimension `n + 1` is `1` or at
 least `3`, and let `B` be the unit ball. For every `f ∈ L²(B)`, the weak solution `u ∈ H¹₀(B)`
@@ -319,16 +262,8 @@ theorem IsWeakSolutionDirichlet.value_ae_eq_setIntegral_ballGreenKernel_mul (hn 
     W1p.value (u : W1p volume Omega 2)
       =ᵐ[volume.restrict (Omega : Set (EuclideanSpace ℝ (Fin (n + 1))))]
         fun x => ∫ y in ball 0 1, ballGreenKernel (n + 1) x y * f y := by
-  have : IsFiniteMeasure (volume.restrict (Omega : Set (EuclideanSpace ℝ (Fin (n + 1))))) :=
-    isFiniteMeasure_restrict.2 (hΩ ▸ measure_ball_lt_top.ne)
-  have hf : IntegrableOn f (ball 0 1) := by
-    rw [← hΩ]
-    exact (Lp.memLp f).integrable one_le_two
-  have hGf := integrable_ballGreenKernel_mul hf
-  rw [← hΩ] at hGf ⊢
-  exact hu.value_ae_eq_setIntegral_mul_of_forall_contDiff hΩ.le ballGreenKernel_comm
-    (fun ψ hψ _ hψsupp g hg w hw => hw.value_ae_eq_integral_ballGreenKernel_mul hn
-      (hψ.of_le (by simp)) (hΩ ▸ hψsupp) hΩ hg) hGf
+  simpa only [rescaledBallGreenKernel_zero_one] using
+    hu.value_ae_eq_setIntegral_rescaledBallGreenKernel_mul hn hΩ
 
 end Weak
 
