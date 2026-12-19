@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Normed.Module.WeaklyUnconditionallyCauchy
 public import TauCeti.Probability.Distributions.Rademacher.Basic
 public import TauCeti.Probability.IndependentSeries.PartialSum
 import Mathlib.MeasureTheory.Function.L2Space
+import Mathlib.Probability.Independence.InfinitePi
 import TauCeti.Analysis.InnerProductSpace.Orthonormal.WeakSpace
 import TauCeti.Probability.RandomSums.Symmetry
 
@@ -164,105 +165,77 @@ private theorem norm_sum_signPattern_smul_le [IsFiniteMeasure ν]
   rw [norm_smul, RCLike.norm_ofNat] at hnorm
   linarith
 
-private theorem memLp_coord [IsFiniteMeasure ν] (hsign : ∀ j, ∀ᵐ σ ∂ν, σ j = 1 ∨ σ j = -1)
-    (j : ℕ) {p : ENNReal} : MemLp (fun σ : ℕ → ℝ ↦ σ j) p ν :=
-  MemLp.of_bound (measurable_pi_apply j).aestronglyMeasurable 1 <| by
-    filter_upwards [hsign j] with σ hσ
-    rcases hσ with h | h <;> simp [h]
-
-/-- The coordinates of a sign law invariant under finite reflections are orthonormal in `L²`,
-so by Bessel's inequality their integrals over a fixed event tend to zero. -/
-private theorem tendsto_setIntegral_coord [IsProbabilityMeasure ν]
-    (hsign : ∀ j, ∀ᵐ σ ∂ν, σ j = 1 ∨ σ j = -1) (hrefl : ∀ T : Finset ℕ, ν.map (reflect T) = ν)
+/-- The coordinates of a law of pairwise independent signs are orthonormal in `L²`, so by
+Bessel's inequality their integrals over a fixed event tend to zero. -/
+private theorem tendsto_setIntegral_coord (hν : HasKWiseIndepSigns ν (fun σ ↦ σ) 2)
     {D : Set (ℕ → ℝ)} (hD : MeasurableSet D) :
     Tendsto (fun j ↦ ∫ σ in D, σ j ∂ν) atTop (𝓝 0) := by
   classical
-  let v (j : ℕ) : Lp ℝ 2 ν := (memLp_coord hsign j).toLp _
-  have hinner (i j : ℕ) : ⟪v i, v j⟫_ℝ = ∫ σ, σ i * σ j ∂ν := by
-    rw [L2.inner_def]
-    refine integral_congr_ae ?_
-    filter_upwards [(memLp_coord hsign i (p := 2)).coeFn_toLp,
-      (memLp_coord hsign j (p := 2)).coeFn_toLp] with σ hi hj
-    simp [v, hi, hj, mul_comm]
+  have := (hν.hasLaw 0).isProbabilityMeasure
+  have hL (j : ℕ) := (hν.hasLaw j).memLp_rademacherMeasure 2
+  let v (j : ℕ) : Lp ℝ 2 ν := (hL j).toLp _
   have hv : Orthonormal ℝ v := by
-    rw [orthonormal_iff_ite]
-    intro i j
-    rw [hinner]
-    split_ifs with hij
-    · subst hij
-      rw [integral_congr_ae (g := fun _ ↦ (1 : ℝ)) ?_]
-      · simp
-      filter_upwards [hsign i] with σ hσ
-      rcases hσ with h | h <;> simp [h]
-    · -- Reflecting the coordinate `i` negates the integrand.
-      have hmap := integral_map (μ := ν) (measurable_reflect {i}).aemeasurable
-        (f := fun σ : ℕ → ℝ ↦ σ i * σ j) (by fun_prop)
-      rw [hrefl] at hmap
-      simp only [reflect, mem_singleton, Ne.symm hij, ite_true, ite_false, neg_mul] at hmap
-      rw [integral_neg] at hmap
-      linarith
+    refine orthonormal_iff_ite.2 fun i j ↦ ?_
+    rw [L2.inner_def, ← hν.integral_mul le_rfl i j]
+    refine integral_congr_ae ?_
+    filter_upwards [(hL i).coeFn_toLp, (hL j).coeFn_toLp] with σ hi hj
+    simp [v, hi, hj, mul_comm]
   have hlim := hv.tendsto_inner_cofinite (indicatorConstLp 2 hD (measure_ne_top ν D) (1 : ℝ))
   rw [Nat.cofinite_eq_atTop] at hlim
   refine hlim.congr fun j ↦ ?_
   rw [real_inner_comm, L2.inner_indicatorConstLp_one]
   refine setIntegral_congr_ae hD ?_
-  filter_upwards [(memLp_coord hsign j (p := 2)).coeFn_toLp] with σ h _
+  filter_upwards [(hL j).coeFn_toLp] with σ h _
   exact h
 
 /-- Splitting an event by the value of the sign `σ j`. -/
-private theorem two_mul_measureReal_inter_coord [IsFiniteMeasure ν] {j : ℕ}
-    (hsign : ∀ j, ∀ᵐ σ ∂ν, σ j = 1 ∨ σ j = -1) {D : Set (ℕ → ℝ)} (hD : MeasurableSet D)
-    {s : ℝ} (hs : s = 1 ∨ s = -1) :
+private theorem two_mul_measureReal_inter_coord (hν : HasKWiseIndepSigns ν (fun σ ↦ σ) 2)
+    {j : ℕ} {D : Set (ℕ → ℝ)} (hD : MeasurableSet D) {s : ℝ} (hs : s = 1 ∨ s = -1) :
     2 * ν.real (D ∩ {σ | σ j = s}) = ν.real D + s * ∫ σ in D, σ j ∂ν := by
-  have hm (t : ℝ) : MeasurableSet (D ∩ {σ : ℕ → ℝ | σ j = t}) :=
-    hD.inter (measurableSet_eq_fun (measurable_pi_apply j) measurable_const)
-  set P := D ∩ {σ : ℕ → ℝ | σ j = 1}
-  set Q := D ∩ {σ : ℕ → ℝ | σ j = -1}
-  have hdisj : Disjoint P Q := by
-    rw [Set.disjoint_left]
-    rintro σ ⟨-, h₁⟩ ⟨-, h₂⟩
-    simp only [Set.mem_ofPred_eq] at h₁ h₂
-    linarith
-  have hDPQ : D =ᵐ[ν] (P ∪ Q : Set (ℕ → ℝ)) := by
-    filter_upwards [hsign j] with σ hσ
-    simp only [P, Q, Set.mem_union, Set.mem_inter_iff, Set.mem_ofPred_eq]
-    tauto
-  have hmeas : ν.real D = ν.real P + ν.real Q := by
-    rw [measureReal_congr hDPQ, measureReal_union hdisj (hm _)]
-  have hint : ∫ σ in D, σ j ∂ν = ν.real P - ν.real Q := by
-    have hi := (memLp_coord hsign j (p := 1)).integrable le_rfl
-    rw [setIntegral_congr_set hDPQ, setIntegral_union hdisj (hm _) hi.integrableOn hi.integrableOn,
-      setIntegral_congr_fun (hm _) (g := fun _ ↦ (1 : ℝ)) fun σ hσ ↦ hσ.2,
-      setIntegral_congr_fun (hm _) (g := fun _ ↦ (-1 : ℝ)) fun σ hσ ↦ hσ.2]
-    simp [P, Q, sub_eq_add_neg]
+  have := (hν.hasLaw j).isProbabilityMeasure
+  set S := {σ : ℕ → ℝ | σ j = 1}
+  have hS : MeasurableSet S := measurableSet_eq_fun (measurable_pi_apply j) measurable_const
+  have hmeas : ν.real (D ∩ S) + ν.real (D ∩ {σ | σ j = -1}) = ν.real D := by
+    simp only [measureReal_def]
+    rw [← ENNReal.toReal_add (measure_ne_top _ _) (measure_ne_top _ _),
+      (hν.hasLaw j).measure_inter_add_measure_inter_neg_of_rademacherMeasure hD (Or.inl rfl)]
+  -- Almost surely `σ j = 2 · 𝟙_S(σ) - 1`.
+  have hint : ∫ σ in D, σ j ∂ν = 2 * ν.real (D ∩ S) - ν.real D := by
+    rw [setIntegral_congr_ae hD (g := fun σ ↦ S.indicator (fun _ ↦ (2 : ℝ)) σ - 1) ?_,
+      integral_sub ((integrable_const _).indicator hS) (integrable_const _),
+      setIntegral_indicator hS, setIntegral_const, setIntegral_const]
+    · simp [mul_comm]
+    filter_upwards [ae_eq_one_or_eq_neg_one_of_map_eq_rademacherMeasure (hν.hasLaw j).map_eq]
+      with σ hσ _
+    rcases hσ with h | h <;> norm_num [S, Set.indicator_apply, h]
   rcases hs with rfl | rfl <;> linarith
 
 /-- If `D'` occupies more than half of `D`, then for all large `j` it occupies more than half of
 both halves of `D` cut out by the sign `σ j`. -/
-private theorem eventually_lt_two_mul_measureReal_inter [IsProbabilityMeasure ν]
-    (hsign : ∀ j, ∀ᵐ σ ∂ν, σ j = 1 ∨ σ j = -1) (hrefl : ∀ T : Finset ℕ, ν.map (reflect T) = ν)
+private theorem eventually_lt_two_mul_measureReal_inter
+    (hν : HasKWiseIndepSigns ν (fun σ ↦ σ) 2)
     {D D' : Set (ℕ → ℝ)} (hD : MeasurableSet D) (hD' : MeasurableSet D')
     (h : ν.real D < 2 * ν.real D') :
     ∀ᶠ j in atTop, ∀ s : ℝ, (s = 1 ∨ s = -1) →
       ν.real (D ∩ {σ | σ j = s}) < 2 * ν.real (D' ∩ {σ | σ j = s}) := by
   have hlim : Tendsto (fun j ↦ 2 * ∫ σ in D', σ j ∂ν - ∫ σ in D, σ j ∂ν) atTop (𝓝 0) := by
-    simpa using ((tendsto_setIntegral_coord hsign hrefl hD').const_mul 2).sub
-      (tendsto_setIntegral_coord hsign hrefl hD)
+    simpa using ((tendsto_setIntegral_coord hν hD').const_mul 2).sub
+      (tendsto_setIntegral_coord hν hD)
   filter_upwards [(Metric.tendsto_nhds.1 hlim) _ (sub_pos.2 h)] with j hj s hs
   rw [Real.dist_0_eq_abs, abs_lt] at hj
-  have e₁ := two_mul_measureReal_inter_coord (j := j) hsign hD hs
-  have e₂ := two_mul_measureReal_inter_coord (j := j) hsign hD' hs
+  have e₁ := two_mul_measureReal_inter_coord (j := j) hν hD hs
+  have e₂ := two_mul_measureReal_inter_coord (j := j) hν hD' hs
   rcases hs with rfl | rfl <;> linarith
 
 /-- The defining property of the indices chosen so far: the event of bounded partial sums
 occupies more than half of every sign cylinder on `F`. -/
-private theorem eventually_forall_lt_two_mul_measureReal_cyl_insert [IsProbabilityMeasure ν]
-    (hsign : ∀ j, ∀ᵐ σ ∂ν, σ j = 1 ∨ σ j = -1) (hrefl : ∀ T : Finset ℕ, ν.map (reflect T) = ν)
+private theorem eventually_forall_lt_two_mul_measureReal_cyl_insert
+    (hν : HasKWiseIndepSigns ν (fun σ ↦ σ) 2)
     {A : Set (ℕ → ℝ)} (hA : MeasurableSet A) {F : Finset ℕ}
     (hF : ∀ S, ν.real (cyl F S) < 2 * ν.real (A ∩ cyl F S)) :
     ∀ᶠ j in atTop, ∀ S, ν.real (cyl (insert j F) S) < 2 * ν.real (A ∩ cyl (insert j F) S) := by
   have h := (eventually_all_finset F.powerset).2 fun S _ ↦
-    eventually_lt_two_mul_measureReal_inter hsign hrefl (measurableSet_cyl F S)
+    eventually_lt_two_mul_measureReal_inter hν (measurableSet_cyl F S)
       (hA.inter (measurableSet_cyl F S)) (hF S)
   filter_upwards [h] with j hj S
   have := hj (S ∩ F) (mem_powerset.2 inter_subset_right) (signPattern S j)
@@ -293,13 +266,14 @@ private theorem norm_sum_le_of_forall_lt_two_mul_measureReal_cyl [IsFiniteMeasur
 
 /-- **Kwapień's sign test on the law of the signs.** In a Banach space without a copy of `c₀`,
 if the partial sums of `∑ σⱼ xⱼ` are bounded by `M` with probability greater than `1/2` under a
-law of `±1` sequences invariant under finite reflections, then `xⱼ → 0`. -/
+law of pairwise independent signs invariant under finite reflections, then `xⱼ → 0`. -/
 private theorem tendsto_zero_of_lt_two_mul_measureReal_boundedEvent [CompleteSpace X]
-    (hX : ∀ (T : C₀(ℕ, 𝕜) →L[𝕜] X) (K : ℝ≥0), ¬AntilipschitzWith K T) [IsProbabilityMeasure ν]
-    (hsign : ∀ j, ∀ᵐ σ ∂ν, σ j = 1 ∨ σ j = -1) (hrefl : ∀ T : Finset ℕ, ν.map (reflect T) = ν)
+    (hX : ∀ (T : C₀(ℕ, 𝕜) →L[𝕜] X) (K : ℝ≥0), ¬AntilipschitzWith K T)
+    (hν : HasKWiseIndepSigns ν (fun σ ↦ σ) 2) (hrefl : ∀ T : Finset ℕ, ν.map (reflect T) = ν)
     {x : ℕ → X} {M : ℝ} (hM : 1 < 2 * ν.real (boundedEvent 𝕜 x M)) :
     Tendsto x atTop (𝓝 0) := by
   classical
+  have := (hν.hasLaw 0).isProbabilityMeasure
   set A := boundedEvent 𝕜 x M
   have hA : MeasurableSet A := measurableSet_boundedEvent x M
   set G : Finset ℕ → Prop := fun F ↦ ∀ S, ν.real (cyl F S) < 2 * ν.real (A ∩ cyl F S)
@@ -311,7 +285,7 @@ private theorem tendsto_zero_of_lt_two_mul_measureReal_boundedEvent [CompleteSpa
   have hstep (F : Finset ℕ) (hF : G F) :
       ∃ j, δ ≤ ‖x j‖ ∧ (∀ i ∈ F, i < j) ∧ G (insert j F) :=
     (hfreq.and_eventually (((eventually_all_finset F).2 fun i _ ↦ eventually_gt_atTop i).and
-      (eventually_forall_lt_two_mul_measureReal_cyl_insert hsign hrefl hA hF))).exists
+      (eventually_forall_lt_two_mul_measureReal_cyl_insert hν hA hF))).exists
   choose! next hnext using hstep
   set F : ℕ → Finset ℕ := fun k ↦ (fun F ↦ insert (next F) F)^[k] ∅
   have hF_succ (k : ℕ) : F (k + 1) = insert (next (F k)) (F k) :=
@@ -389,10 +363,15 @@ theorem tendsto_zero_of_ae_bounded_rademacher_partialSum [CompleteSpace X]
   -- Pass to the law of the sign sequence.
   set R : Ω → ℕ → ℝ := fun ω i ↦ r i ω
   have hR : AEMeasurable R μ := AEMeasurable.of_eval fun i ↦ (hr i).aemeasurable
-  have hsign (j : ℕ) : ∀ᵐ σ ∂μ.map R, σ j = 1 ∨ σ j = -1 :=
-    (ae_map_iff hR ((measurableSet_eq_fun (measurable_pi_apply j) measurable_const).union
-      (measurableSet_eq_fun (measurable_pi_apply j) measurable_const))).2
-      (ae_eq_one_or_eq_neg_one_of_map_eq_rademacherMeasure (hr j).map_eq)
+  -- Under the law, the coordinates are again independent Rademacher signs.
+  have hlaw (j : ℕ) : HasLaw (fun σ : ℕ → ℝ ↦ σ j) rademacherMeasure (μ.map R) :=
+    ⟨(measurable_pi_apply j).aemeasurable, by
+      rw [AEMeasurable.map_map_of_aemeasurable (measurable_pi_apply j).aemeasurable hR]
+      exact (hr j).map_eq⟩
+  have hind : iIndepFun (fun j (σ : ℕ → ℝ) ↦ σ j) (μ.map R) := by
+    rw [hi.map_fun_eq_infinitePi_map₀ hR, funext fun i ↦ (hr i).map_eq]
+    exact iIndepFun_infinitePi (X := fun _ ↦ id) fun _ ↦ measurable_id
+  have hν := HasKWiseIndepSigns.of_iIndepFun hind hlaw 2
   -- With probability greater than `1/2` all partial sums are bounded by one constant.
   have hU : ∀ᵐ σ ∂μ.map R, σ ∈ ⋃ M : ℕ, boundedEvent 𝕜 x M := by
     refine (ae_map_iff hR (MeasurableSet.iUnion fun M : ℕ ↦
@@ -401,7 +380,7 @@ theorem tendsto_zero_of_ae_bounded_rademacher_partialSum [CompleteSpace X]
     refine Set.mem_iUnion.2 ⟨⌈M⌉₊, fun n ↦ ?_⟩
     simpa [R, partialSum_apply] using (hM n).trans (Nat.le_ceil M)
   obtain ⟨M, hM⟩ := exists_one_lt_two_mul_measureReal_boundedEvent hU
-  exact tendsto_zero_of_lt_two_mul_measureReal_boundedEvent hX hsign
+  exact tendsto_zero_of_lt_two_mul_measureReal_boundedEvent hX hν
     (map_reflect_map_eq hi hr) hM
 
 /-- **Kwapień's sign test for copies of `c₀`.** On a probability space carrying an independent
