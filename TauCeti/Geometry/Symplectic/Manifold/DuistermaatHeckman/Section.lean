@@ -87,6 +87,9 @@ reduced volume.
 * `TauCeti.mfderiv_sectionAngleMap_angle`, `TauCeti.mfderiv_sectionAngleMap_section`: the
   differential of the angle map.
 * `TauCeti.SmoothTwoForm.continuousOn_fiberVolumeDensity`: the fibre volume density is continuous.
+* `TauCeti.SmoothTwoForm.aemeasurable_ofReal_abs_fiberVolumeDensity` and
+  `TauCeti.measurableSet_setOf_sum_smul_mem_and_mem`: in action coordinates, the fibre volume
+  density is measurable and so is the part of a section landing in a measurable set.
 * `TauCeti.injOn_sectionAngleMap`: the angle map is injective on the open box of angles.
 * `TauCeti.setOf_smul_subset_image_sectionAngleMap`: the angle map covers the saturation of the
   section.
@@ -289,6 +292,25 @@ theorem continuousOn_fiberVolumeDensity (σ : SmoothTwoForm 𝓘(ℝ, E') M)
   (((σ.volumeForm r).isSmoothForm.of_le (by simp)).continuousOn_mpullback_apply hU hs
     fun l ↦ (0, Pi.single l 1)).congr fun p _ ↦
     (mpullback_apply s (σ.volumeForm r).val p fun l ↦ (0, Pi.single l 1)).symm
+
+omit [FiniteDimensional ℝ E] [FiniteDimensional ℝ E'] in
+/-- **The fibre volume density is measurable in action coordinates.** For a `C¹` family of maps
+`s` over an open set `U`, the absolute fibre volume density of `s` at `(∑ⱼ aⱼ Bⱼ, b)` is almost
+everywhere measurable in `(a, b)` on every set of coordinates whose points `(∑ⱼ aⱼ Bⱼ, b)` lie in
+`U`. -/
+theorem aemeasurable_ofReal_abs_fiberVolumeDensity (σ : SmoothTwoForm 𝓘(ℝ, E') M)
+    (B : Fin n → StrongDual ℝ E) {s : StrongDual ℝ E × (Fin (2 * r) → ℝ) → M}
+    {U : Set (StrongDual ℝ E × (Fin (2 * r) → ℝ))} (hU : IsOpen U)
+    (hs : ContMDiffOn 𝓘(ℝ, StrongDual ℝ E × (Fin (2 * r) → ℝ)) 𝓘(ℝ, E') 1 s U)
+    {W : Set ((Fin n → ℝ) × (Fin (2 * r) → ℝ))} (hW : ∀ q ∈ W, (∑ j, q.1 j • B j, q.2) ∈ U) :
+    AEMeasurable (fun q : (Fin n → ℝ) × (Fin (2 * r) → ℝ) ↦
+      ENNReal.ofReal |σ.fiberVolumeDensity r s (∑ j, q.1 j • B j, q.2)|) (volume.restrict W) := by
+  have hK : Continuous fun q : (Fin n → ℝ) × (Fin (2 * r) → ℝ) ↦ (∑ j, q.1 j • B j, q.2) := by
+    fun_prop
+  exact (ENNReal.measurable_ofReal.comp continuous_abs.measurable).comp_aemeasurable
+    (((σ.continuousOn_fiberVolumeDensity hU hs).comp hK.continuousOn fun _ hq ↦ hq).aemeasurable
+      (hU.preimage hK).measurableSet |>.mono_measure
+        (Measure.restrict_mono (fun q (hq : q ∈ W) ↦ hW q hq) le_rfl))
 
 end SmoothTwoForm
 
@@ -751,6 +773,23 @@ theorem SmoothTwoForm.HamiltonianTorusData.liouvilleMeasure_restrict_inter_eq_ma
     Measure.restrict_map_of_aemeasurable hΦ hD, restrict_withDensity' _ _,
     Measure.restrict_restrict' hWo.measurableSet, hpre]
 
+omit [FiniteDimensional ℝ E] in
+/-- **The part of a family of sections in a measurable set is measurable in action
+coordinates.** For a family of maps `s` continuous on an open set `U` and a measurable set `D`, the
+coordinates `(a, b)` with `(∑ⱼ aⱼ Bⱼ, b) ∈ U` and `s (∑ⱼ aⱼ Bⱼ, b) ∈ D` form a measurable set. -/
+theorem measurableSet_setOf_sum_smul_mem_and_mem [MeasurableSpace M] [BorelSpace M]
+    (B : Fin n → StrongDual ℝ E) {s : StrongDual ℝ E × (Fin (2 * r) → ℝ) → M}
+    {U : Set (StrongDual ℝ E × (Fin (2 * r) → ℝ))} (hU : IsOpen U) (hs : ContinuousOn s U)
+    {D : Set M} (hD : MeasurableSet D) :
+    MeasurableSet {q : (Fin n → ℝ) × (Fin (2 * r) → ℝ) |
+      (∑ j, q.1 j • B j, q.2) ∈ U ∧ s (∑ j, q.1 j • B j, q.2) ∈ D} := by
+  have hK : Continuous fun q : (Fin n → ℝ) × (Fin (2 * r) → ℝ) ↦ (∑ j, q.1 j • B j, q.2) := by
+    fun_prop
+  convert (hs.comp hK.continuousOn fun _ hq ↦ hq).measurableSet_preimage_inter
+    (hU.preimage hK).measurableSet hD using 1
+  ext q
+  exact and_comm
+
 /-- **The Duistermaat–Heckman measure of an invariant part of the saturation of a section.** In
 the setting of
 `TauCeti.SmoothTwoForm.HamiltonianTorusData.liouvilleMeasure_restrict_eq_map_withDensity`, let `D`
@@ -786,22 +825,13 @@ theorem SmoothTwoForm.HamiltonianTorusData.map_liouvilleMeasure_restrict_inter_e
   set box : Set (Fin n → ℝ) := univ.pi fun _ ↦ Ioo 0 (2 * Real.pi)
   set K : (Fin n → ℝ) × (Fin (2 * r) → ℝ) → StrongDual ℝ E × (Fin (2 * r) → ℝ) :=
     fun q ↦ (∑ j, q.1 j • B j, q.2)
-  have hK : Continuous K := by fun_prop
   have hL : Continuous fun q : (Fin n → ℝ) × (Fin (2 * r) → ℝ) ↦ ∑ j, q.1 j • B j := by fun_prop
   set V' := {q : (Fin n → ℝ) × (Fin (2 * r) → ℝ) | K q ∈ U ∧ s (K q) ∈ D}
   set f : (Fin n → ℝ) × (Fin (2 * r) → ℝ) → ENNReal :=
     fun q ↦ ENNReal.ofReal |σ.fiberVolumeDensity r s (K q)|
-  -- `V'` is the part of the open set `K⁻¹(U)` where the continuous map `s ∘ K` lands in `D`.
-  have hV' : MeasurableSet V' := by
-    convert (hs.continuousOn.comp hK.continuousOn fun _ hq ↦ hq).measurableSet_preimage_inter
-      (hU.preimage hK).measurableSet hD using 1
-    ext q
-    exact and_comm
+  have hV' : MeasurableSet V' := measurableSet_setOf_sum_smul_mem_and_mem B hU hs.continuousOn hD
   have hf : AEMeasurable f (volume.restrict V') :=
-    (ENNReal.measurable_ofReal.comp continuous_abs.measurable).comp_aemeasurable
-      (((σ.continuousOn_fiberVolumeDensity hU (hs.of_le (by simp))).comp hK.continuousOn
-        fun _ hq ↦ hq).aemeasurable (hU.preimage hK).measurableSet |>.mono_measure
-          (Measure.restrict_mono (fun q (hq : q ∈ V') ↦ hq.1) le_rfl))
+    σ.aemeasurable_ofReal_abs_fiberVolumeDensity B hU (hs.of_le (by simp)) fun _ hq ↦ hq.1
   have hμ : Measurable fun x ↦ (LinearMap.toContinuousLinearMap (μ x) : StrongDual ℝ E) :=
     h.toIsMomentMap.contMDiff_toContinuousLinearMap.continuous.measurable
   have hW : {w : (Fin n → ℝ) × (Fin n → ℝ) × (Fin (2 * r) → ℝ) |
