@@ -1,7 +1,7 @@
 /-
 Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: The Tau Ceti contributors
+Authors: The Tau Ceti contributors, Richard Eager
 -/
 module
 
@@ -12,7 +12,8 @@ public import Mathlib.Order.PiLex
 /-!
 # Order properties on tuples
 
-This file complements `Mathlib.Order.Fin.Tuple` with results on `Fin.snoc`.
+This file complements `Mathlib.Order.Fin.Tuple` with results on `Fin.snoc` and on
+factorizations of monotone tuples through intermediate tuples.
 
 ## Main results
 
@@ -21,6 +22,12 @@ This file complements `Mathlib.Order.Fin.Tuple` with results on `Fin.snoc`.
   last entries when the prefixes are equal.
 * `OrderEmbedding.snoc`: an increasing tuple `s : Fin n ↪o α` extended by a point above all of its
   entries, the increasing-tuple form of `Fin.snoc`.
+* `TauCeti.IntermediateSteps e` records a monotone tuple and a monotone choice of positions in it
+  recovering `e`. For instance, forgetting steps of a flag in two stages selects the same ranks
+  as forgetting directly along `e` (`TauCeti.IntermediateSteps.entries_retain`).
+
+`TauCeti.IntermediateSteps` is adapted from Richard Eager's unpublished Lean formalization of
+Grassmannians (`Grassmannians.Refinement.GlobalProduct`).
 -/
 
 public section
@@ -69,3 +76,28 @@ theorem snoc_last (s : Fin n ↪o α) (a : α) (h : ∀ k, s k < a) : s.snoc a h
   simp
 
 end OrderEmbedding
+
+variable {α : Type*} {m : ℕ}
+
+/-- A list of intermediate steps through which the list `e` factors. The maps are monotone
+so that a position can be repeated, for instance when forgetting steps of a flag. -/
+structure TauCeti.IntermediateSteps [Preorder α] (e : Fin m → α) where
+  /-- Number of intermediate positions. -/
+  length : ℕ
+  /-- Entries of the intermediate list. -/
+  entries : Fin length → α
+  /-- Positions of the original entries in the intermediate list. -/
+  retain : Fin m → Fin length
+  /-- The intermediate list is nondecreasing. -/
+  entries_mono : Monotone entries
+  /-- The retained positions are nondecreasing. -/
+  retain_mono : Monotone retain
+  /-- Reading the retained positions recovers the original list. -/
+  entries_comp_retain : entries ∘ retain = e
+
+attribute [simp] TauCeti.IntermediateSteps.entries_comp_retain
+
+/-- The entry at the retained position of `i` is the original entry `e i`. -/
+@[simp] theorem TauCeti.IntermediateSteps.entries_retain [Preorder α] {e : Fin m → α}
+    (d : TauCeti.IntermediateSteps e) (i : Fin m) : d.entries (d.retain i) = e i := by
+  rw [← Function.comp_apply (f := d.entries) (g := d.retain), d.entries_comp_retain]
