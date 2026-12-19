@@ -9,6 +9,7 @@ public import Mathlib.Data.Matrix.ColumnRowPartitioned
 public import Mathlib.RingTheory.Spectrum.Maximal.Defs
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UnimodularFrame.Basic
 import TauCeti.Algebra.Module.StablyFree.Semilocal
+import TauCeti.LinearAlgebra.Matrix.Submatrix.Basic
 
 /-!
 # Transitivity on unimodular frames over semilocal rings
@@ -211,12 +212,7 @@ theorem exists_toRows₂_inv_eq_iff [Finite (MaximalSpectrum R)] (x : Matrix a (
   constructor
   · -- The last columns of `k` are a right inverse of the last rows of `k⁻¹`.
     rintro ⟨k, rfl⟩
-    refine ⟨k.val.toCols₂, ?_⟩
-    ext i j
-    have h : (k⁻¹.val * k.val) (Sum.inr i) (Sum.inr j) =
-        (1 : Matrix (b ⊕ a) (b ⊕ a) R) (Sum.inr i) (Sum.inr j) := by
-      rw [Units.inv_mul]
-    simpa [Matrix.mul_apply, Fintype.sum_sum_type, Matrix.one_apply] using h
+    exact ⟨k.val.toCols₂, submatrix_mul_submatrix_eq_one Sum.inr_injective (Units.inv_mul k)⟩
   · -- A right inverse `t` of `x` gives the left inverse `tᵀ` of `xᵀ`.
     rintro ⟨t, ht⟩
     exact x.exists_toRows₂_inv_eq_of_transpose_mem_unimodularFrames
