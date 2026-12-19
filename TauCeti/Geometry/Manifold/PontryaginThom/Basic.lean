@@ -96,6 +96,8 @@ composes it with the homeomorphism of `Sᵏ` induced by `A⁻¹`
   framed tube of `X × P` preserving the parameter, a framed tube of `X`.
 * `TauCeti.tubeBaseChange`, `TauCeti.IsFramedTube.tubeBaseChange`: the pullback of such a tube
   along a map `P' → P` of parameters, a framed tube of `X × P'`.
+* `TauCeti.tubeSlice_tubeBaseChange`: the slice at `p'` of the pullback along `r` is the slice at
+  `r p'`.
 
 ## References
 
@@ -700,6 +702,12 @@ variable {T : (S × P) × V → X × P} {r : P' → P}
 /-- The pullback of a tube along a map of parameters preserves the parameter. -/
 @[simp]
 theorem snd_tubeBaseChange (q : (S × P') × V) : (tubeBaseChange T r q).2 = q.1.2 :=
+  (rfl)
+
+/-- The slice at `p'` of the pullback of a tube along `r` is its slice at `r p'`. -/
+@[simp]
+theorem tubeSlice_tubeBaseChange (p' : P') :
+    tubeSlice (tubeBaseChange T r) p' = tubeSlice T (r p') :=
   (rfl)
 
 /-- The map `X × P' → X × P` induced by `r` carries the pullback of a tube preserving the parameter

@@ -523,18 +523,6 @@ theorem exists_isFundamentalClass_singularCap_lineFirstChernClass_eq_sum_nsmul {
     (fun i _ hb ↦ VectorBundleOrientation.mapOrientation_reindex_complex_eq_orientation _ (e i)
       (hWe i hb)) u g hu hg m hsug hgτ hn hz
 
-/-- **A Thom class of `ℂ⁺`.** There is a class `θ` of `(ℂ⁺, ℂ⁺ ∖ 0)` restricting to the generator
-of `H²(ℂ, ℂ ∖ {0}; ℤ)` selected by the complex orientation, by excision onto the finite part of
-`ℂ⁺` (`TauCeti.isIso_singularCohomologyMap_onePointThomPairIncl`). -/
-theorem exists_singularCohomologyMap_onePointThomPairIncl_eq_localCohomologyClass :
-    ∃ θ : (onePointThomPair ℂ).singularCohomology (ModuleCat.of ℤ (ULift.{0} ℤ)) ℤ
-        (ModuleCat.of ℤ (ULift.{0} ℤ)) 2,
-      TopPair.singularCohomologyMap (onePointThomPairIncl ℂ) 2 θ =
-        Complex.orientation.localCohomologyClass Complex.finrank_real_complex := by
-  have := isIso_singularCohomologyMap_onePointThomPairIncl
-    (R := ModuleCat.of ℤ (ULift.{0} ℤ)) (k := ℤ) (N := ModuleCat.of ℤ (ULift.{0} ℤ)) ℂ 2
-  exact (ConcreteCategory.bijective_of_isIso _).2 _
-
 variable (h : ∀ i, IsFramedTube (f i) (τ i)) (hd : Pairwise (Disjoint on fun i ↦ range (τ i)))
   (hZ : IsClosed (⋃ i, range (f i))) (m : ι → ℕ)
 
