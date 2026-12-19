@@ -18,8 +18,6 @@ carrying base edges to `SSet.Edge.IsCoCartesian` edges over `p`.
 
 ## Main declarations
 
-* `SSet.coherentSections.map_map_edge_obj₀Equiv`: a section of `p` carries each edge of the base
-  to an edge over it.
 * `SSet.coCartesianSections` constructs that subcategory using `SSet.fullEnhancedSubcategory`.
 * `SSet.mem_coCartesianSections_obj_iff` tests a family over the base at each parameter vertex,
   using `SSet.ihomOver.objEquiv` and Mathlib's `SSet.stdSimplex.map`.
@@ -45,13 +43,6 @@ namespace SSet
 universe u
 
 variable {E B : SSet.{u}} (p : E ⟶ B)
-
-variable {p} in
-/-- A section of `p` carries an edge `e` of `B` to an edge lying over `e`. -/
-lemma coherentSections.map_map_edge_obj₀Equiv (s : (coherentSections p : SSet) _⦋0⦌)
-    {x y : B _⦋0⦌} (e : Edge x y) :
-    ((e.map (ihomOver.obj₀Equiv s).val).map p).edge = e.edge :=
-  (e.map_map_edge_of_comp_eq (ihomOver.obj₀Equiv s).property).trans (Edge.map_edge _ _)
 
 /-- The full subcomplex of sections of `p` which send all edges of `B` to edges
 coCartesian over `p`, as in the coCartesian dual of *Higher Topos Theory*, Corollary 3.3.3.2. -/

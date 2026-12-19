@@ -39,8 +39,10 @@ along `q` of a symmetric monoidal quasicategory `D^⊗`, the `O`-algebras in `C`
 * `SSet.InfinityOperad.algebras q p'`: the `O`-algebras in `C`.
 * `SSet.InfinityOperad.algebras.isoOfIsPullback`: when `p'` is the pullback along `q` of a
   coCartesian fibration `r : D^⊗ ⟶ N(Fin_*)`, for instance a symmetric monoidal quasicategory,
-  the `O`-algebras in `p'` are the maps of `∞`-operads from `q` to `r`, with vertex formulas for
-  both directions.
+  the `O`-algebras in `p'` are the maps of `∞`-operads from `q` to `r`: the base change
+  `SSet.ihomOver.isoOfIsPullback` restricted to them
+  (`SSet.InfinityOperad.algebras.preimage_isoOfIsPullback_inv`), with vertex formulas for both
+  directions.
 
 ## Main results
 
@@ -295,38 +297,37 @@ lemma mem_obj₀_iff_of_isPullback (sq : IsPullback t p' r q) [CoCartesianFibrat
   exact ⟨fun h ↦ h.of_edge_eq (e.map_map_edge_of_comp_eq rfl),
     fun h ↦ h.of_edge_eq (e.map_map_edge_of_comp_eq rfl).symm⟩
 
+/-- The inverse base change of relative functor complexes carries the maps of `∞`-operads from `q`
+to `r` exactly onto the `O`-algebras in `p'`. -/
+lemma preimage_isoOfIsPullback_inv (sq : IsPullback t p' r q) [CoCartesianFibration r] :
+    (algebras q p').preimage (ihomOver.isoOfIsPullback sq (Category.id_comp q)).inv =
+      functorsOver (𝟙 _) q r := by
+  rw [algebras, functorsOver_eq_fullEnhancedSubcategory q (𝟙 O) p',
+    preimage_fullEnhancedSubcategory]
+  conv_rhs => rw [functorsOver_eq_fullEnhancedSubcategory]
+  congr 1
+  funext s
+  refine propext (((functorsOver.mem_obj₀_iff _).symm.trans
+    (mem_obj₀_iff_of_isPullback sq _)).trans (Iff.trans ?_ (functorsOver.mem_obj₀_iff s)))
+  rw [← ConcreteCategory.comp_apply, ← NatTrans.comp_app, Iso.inv_hom_id, NatTrans.id_app,
+    ConcreteCategory.id_apply]
+
 /-- **Algebras in a pulled-back coCartesian fibration.** When `p' : C^⊗ ⟶ O^⊗` is the pullback
 along the `∞`-operad `q` of a coCartesian fibration `r : D^⊗ ⟶ N(Fin_*)`, for instance of a
 symmetric monoidal quasicategory, the `O`-algebras in `p'` are the maps of `∞`-operads from `q` to
-`r` over `N(Fin_*)`, by the universal property of the pullback. -/
+`r` over `N(Fin_*)`, by the universal property of the pullback: the base change of relative
+functor complexes restricts to them. -/
 noncomputable def isoOfIsPullback (sq : IsPullback t p' r q) [CoCartesianFibration r] :
-    (algebras q p' : SSet) ≅ (functorsOver (𝟙 _) q r : SSet) where
-  hom := Subcomplex.lift
-    ((algebras q p').ι ≫ (ihomOver.isoOfIsPullback sq (Category.id_comp q)).hom) (by
-      rw [functorsOver_eq_fullEnhancedSubcategory, range_le_fullEnhancedSubcategory_iff]
-      exact fun s ↦
-        (functorsOver.mem_obj₀_iff _).1 ((mem_obj₀_iff_of_isPullback sq _).1 s.property))
-  inv := Subcomplex.lift
-    ((functorsOver (𝟙 _) q r).ι ≫ (ihomOver.isoOfIsPullback sq (Category.id_comp q)).inv) (by
-      rw [algebras, functorsOver_eq_fullEnhancedSubcategory q (𝟙 O) p',
-        range_le_fullEnhancedSubcategory_iff]
-      refine fun s ↦ (functorsOver.mem_obj₀_iff _).1 ((mem_obj₀_iff_of_isPullback sq _).2 ?_)
-      rw [← ConcreteCategory.comp_apply, ← NatTrans.comp_app, Category.assoc, Iso.inv_hom_id,
-        Category.comp_id]
-      exact s.property)
-  hom_inv_id := (cancel_mono (algebras q p').ι).1 (by
-    rw [Category.assoc, Subcomplex.lift_ι, Subcomplex.lift_ι_assoc, Category.assoc,
-      Iso.hom_inv_id, Category.comp_id, Category.id_comp])
-  inv_hom_id := (cancel_mono (functorsOver (𝟙 _) q r).ι).1 (by
-    rw [Category.assoc, Subcomplex.lift_ι, Subcomplex.lift_ι_assoc, Category.assoc,
-      Iso.inv_hom_id, Category.comp_id, Category.id_comp])
+    (algebras q p' : SSet) ≅ (functorsOver (𝟙 _) q r : SSet) :=
+  Subcomplex.isoOfPreimageEq (ihomOver.isoOfIsPullback sq (Category.id_comp q))
+    (preimage_isoOfIsPullback_inv sq)
 
 /-- The comparison of algebras is the base change of relative functor complexes. -/
 @[reassoc (attr := simp)]
 lemma isoOfIsPullback_hom_ι (sq : IsPullback t p' r q) [CoCartesianFibration r] :
     (isoOfIsPullback sq).hom ≫ (functorsOver (𝟙 _) q r).ι =
       (algebras q p').ι ≫ (ihomOver.isoOfIsPullback sq (Category.id_comp q)).hom :=
-  (rfl)
+  Subcomplex.isoOfPreimageEq_hom_ι _ _
 
 /-- The inverse comparison of algebras is the inverse base change of relative functor
 complexes. -/
@@ -334,7 +335,7 @@ complexes. -/
 lemma isoOfIsPullback_inv_ι (sq : IsPullback t p' r q) [CoCartesianFibration r] :
     (isoOfIsPullback sq).inv ≫ (algebras q p').ι =
       (functorsOver (𝟙 _) q r).ι ≫ (ihomOver.isoOfIsPullback sq (Category.id_comp q)).inv :=
-  (rfl)
+  Subcomplex.isoOfPreimageEq_inv_ι _ _
 
 /-- On vertices, the comparison of algebras composes a section of `p'` with the projection
 `C^⊗ ⟶ D^⊗`. -/
@@ -342,11 +343,12 @@ lemma obj₀Equiv_isoOfIsPullback_hom_app_hom (sq : IsPullback t p' r q) [CoCart
     (s : (algebras q p' : SSet) _⦋0⦌) :
     dsimp% (functorsOver.obj₀Equiv ((isoOfIsPullback sq).hom.app _ s)).hom =
       (functorsOver.obj₀Equiv s).hom ≫ t := by
-  rw [functorsOver.obj₀Equiv_apply_hom, functorsOver.obj₀Equiv_apply_hom, isoOfIsPullback,
-    Subcomplex.lift_app_coe, NatTrans.comp_app, ConcreteCategory.comp_apply,
+  -- The inclusions of the subcomplexes send a vertex to its underlying vertex.
+  have h : ((isoOfIsPullback sq).hom.app _ s).val =
+      (ihomOver.isoOfIsPullback sq (Category.id_comp q)).hom.app _ s.val :=
+    congrArg (fun φ ↦ φ.app _ s) (isoOfIsPullback_hom_ι sq)
+  rw [functorsOver.obj₀Equiv_apply_hom, functorsOver.obj₀Equiv_apply_hom, h,
     ihomOver.obj₀Equiv_isoOfIsPullback_hom_app_coe]
-  -- The inclusion of the algebras sends `s` to its underlying vertex.
-  rfl
 
 /-- On vertices, the inverse comparison of algebras lifts a map of `∞`-operads from `q` to `r` to
 the section of `p'` whose composite with the projection `C^⊗ ⟶ D^⊗` is that map. -/
@@ -354,11 +356,21 @@ lemma obj₀Equiv_isoOfIsPullback_inv_app_hom_comp (sq : IsPullback t p' r q)
     [CoCartesianFibration r] (s : (functorsOver (𝟙 _) q r : SSet) _⦋0⦌) :
     (functorsOver.obj₀Equiv ((isoOfIsPullback sq).inv.app _ s)).hom ≫ t =
       (functorsOver.obj₀Equiv s).hom := by
-  rw [functorsOver.obj₀Equiv_apply_hom, functorsOver.obj₀Equiv_apply_hom, isoOfIsPullback,
-    Subcomplex.lift_app_coe, NatTrans.comp_app, ConcreteCategory.comp_apply,
+  -- The inclusions of the subcomplexes send a vertex to its underlying vertex.
+  have h : ((isoOfIsPullback sq).inv.app _ s).val =
+      (ihomOver.isoOfIsPullback sq (Category.id_comp q)).inv.app _ s.val :=
+    congrArg (fun φ ↦ φ.app _ s) (isoOfIsPullback_inv_ι sq)
+  rw [functorsOver.obj₀Equiv_apply_hom, functorsOver.obj₀Equiv_apply_hom, h,
     ihomOver.obj₀Equiv_isoOfIsPullback_inv_app_coe_comp]
-  -- The inclusion of the maps of `∞`-operads sends `s` to its underlying vertex.
-  rfl
+
+/-- Under the universal property, the inverse comparison of algebras followed by the projection
+`C^⊗ ⟶ D^⊗` is the family of maps of `∞`-operads it starts from. -/
+lemma homEquiv_comp_isoOfIsPullback_inv_ι_coe_comp (sq : IsPullback t p' r q)
+    [CoCartesianFibration r] {Z : SSet.{u}} (φ : Z ⟶ functorsOver (𝟙 _) q r) :
+    (ihomOver.homEquiv (φ ≫ (isoOfIsPullback sq).inv ≫ (algebras q p').ι)).val ≫ t =
+      (ihomOver.homEquiv (φ ≫ (functorsOver (𝟙 _) q r).ι)).val := by
+  rw [isoOfIsPullback_inv_ι, ← Category.assoc, ihomOver.homEquiv_comp_isoOfIsPullback_inv_coe,
+    IsPullback.lift_fst]
 
 end algebras
 

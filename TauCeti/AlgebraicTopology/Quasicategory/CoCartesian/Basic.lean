@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicTopology.Quasicategory.Cartesian.Basic
 public import TauCeti.AlgebraicTopology.SimplicialSet.Fiber
 public import TauCeti.AlgebraicTopology.SimplicialSet.Op
 public import TauCeti.AlgebraicTopology.SimplicialSet.StdSimplex
+import TauCeti.AlgebraicTopology.SimplicialSet.CompStruct
 
 /-!
 # CoCartesian edges and coCartesian fibrations
@@ -164,30 +165,6 @@ theorem cartesianFibration_opFunctor_map_iff {X S : SSet.{u}} (p : X ⟶ S) :
     refine (Edge.opEquiv_map_edge f p).symm.trans ?_
     rw [Edge.opEquiv_edge, h]
     exact (Equiv.symm_apply_eq _).2 (Edge.opEquiv_symm_edge _)
-
-/-- In a pullback square with sides `t : X' ⟶ X`, `p' : X' ⟶ S'`, `p : X ⟶ S` and `b : S' ⟶ S`,
-an edge `g` of `X` and an edge `e` of `S'` with the same image in `S`, starting at the images of a
-vertex `x'` of `X'`, are the images of an edge of `X'` starting at `x'`. -/
-lemma Edge.exists_map_edge_eq_of_isPullback {X X' S S' : SSet.{u}} {t : X' ⟶ X} {p' : X' ⟶ S'}
-    {p : X ⟶ S} {b : S' ⟶ S} (sq : IsPullback t p' p b) {x' : X' _⦋0⦌} {y : X _⦋0⦌}
-    {s : S' _⦋0⦌} (g : Edge (t.app _ x') y) (e : Edge (p'.app _ x') s)
-    (h : p.app _ g.edge = b.app _ e.edge) :
-    ∃ (y' : X' _⦋0⦌) (f : Edge x' y'), (f.map t).edge = g.edge ∧ (f.map p').edge = e.edge := by
-  let φ : Δ[1] ⟶ X' := sq.lift (yonedaEquiv.symm g.edge) (yonedaEquiv.symm e.edge)
-    (by rw [yonedaEquiv_symm_comp, yonedaEquiv_symm_comp, h])
-  have hsrc : X'.δ 1 (yonedaEquiv φ) = x' := by
-    apply yonedaEquiv.symm.injective
-    rw [← stdSimplex.δ_comp_yonedaEquiv_symm, Equiv.symm_apply_apply]
-    refine sq.hom_ext ?_ ?_
-    · rw [Category.assoc, sq.lift_fst, stdSimplex.δ_comp_yonedaEquiv_symm, g.src_eq,
-        yonedaEquiv_symm_comp]
-    · rw [Category.assoc, sq.lift_snd, stdSimplex.δ_comp_yonedaEquiv_symm, e.src_eq,
-        yonedaEquiv_symm_comp]
-  refine ⟨_, Edge.mk (yonedaEquiv φ) hsrc rfl, ?_, ?_⟩
-  · simp only [Edge.map_edge, Edge.mk_edge]
-    rw [← yonedaEquiv_comp, sq.lift_fst, Equiv.apply_symm_apply]
-  · simp only [Edge.map_edge, Edge.mk_edge]
-    rw [← yonedaEquiv_comp, sq.lift_snd, Equiv.apply_symm_apply]
 
 namespace CoCartesianFibration
 

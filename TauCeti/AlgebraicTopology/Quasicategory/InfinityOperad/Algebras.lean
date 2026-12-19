@@ -50,8 +50,10 @@ isomorphism (`SSet.InfinityOperad.functors.eq_top_of_leftFibration`,
   quasicategory `p` of a symmetric monoidal quasicategory `q`, the base change of `q` along
   `N(Assoc^⊗) ⟶ N(Fin_*)` (`SSet.SymmetricMonoidal.monoidalQuasicategory_of_isPullback`), the map
   `CAlg(C) ⟶ Alg(C)`: `SSet.InfinityOperad.commAlgebras.restrict` along `N(Assoc^⊗) ⟶ N(Fin_*)`
-  followed by `SSet.InfinityOperad.algebras.isoOfIsPullback`. It commutes with the two forgetful
-  functors (`SSet.InfinityOperad.commAlgebras.toAssocAlgebras_comp_forget_ι`).
+  followed by `SSet.InfinityOperad.algebras.isoOfIsPullback`. On universal families it is
+  restriction along `N(Assoc^⊗) ⟶ N(Fin_*)`
+  (`SSet.InfinityOperad.commAlgebras.homEquiv_toAssocAlgebras_ι_coe_comp`), so it commutes with
+  the two forgetful functors (`SSet.InfinityOperad.commAlgebras.toAssocAlgebras_comp_forget_ι`).
 
 The commutative algebra object of a commutative monoid object of a symmetric monoidal category is
 in `TauCeti.CategoryTheory.CategoryOfOperators.CommMon.Quasicategory`.
@@ -157,6 +159,14 @@ noncomputable def restrict : (commAlgebras q : SSet) ⟶ functors g q :=
 @[reassoc (attr := simp)]
 lemma restrict_ι : restrict q g ≫ (functors g q).ι = (commAlgebras q).ι ≫ ihomOver.pre g :=
   Subcomplex.lift_ι _ _
+
+/-- Under the universal property, restriction along `g` precomposes the uncurried universal family
+of commutative algebra objects with `g`. -/
+lemma homEquiv_restrict_ι_coe :
+    (ihomOver.homEquiv (restrict q g ≫ (functors g q).ι)).val =
+      g ▷ _ ≫ (ihomOver.homEquiv (commAlgebras q).ι).val := by
+  rw [restrict_ι]
+  exact ihomOver.homEquiv_comp_pre_coe (f := 𝟙 _) _ g
 
 variable {q} in
 /-- On vertices, the restriction of a commutative algebra object `A` along `g` is the composite of
@@ -276,6 +286,15 @@ lemma obj₀Equiv_toAssocAlgebras_app_hom_comp [CoCartesianFibration q]
     algebras.obj₀Equiv_isoOfIsPullback_inv_app_hom_comp, functorsOver.obj₀Equiv_apply_hom,
     ← functors.obj₀Equiv_apply_hom, obj₀Equiv_restrict_app, Hom.comp_hom, Hom.toBase_hom]
 
+/-- Under the universal property, the associative algebra objects underlying the universal family
+of commutative algebra objects, followed by the projection `C^⊗ ×_{N(Fin_*)} N(Assoc^⊗) ⟶ C^⊗`,
+are its restriction along `N(Assoc^⊗) ⟶ N(Fin_*)`. -/
+lemma homEquiv_toAssocAlgebras_ι_coe_comp [CoCartesianFibration q] :
+    (ihomOver.homEquiv (toAssocAlgebras sq ≫ (assocAlgebras p).ι)).val ≫ t =
+      nerveMap Assoc.toFinPointed.{u} ▷ _ ≫ (ihomOver.homEquiv (commAlgebras q).ι).val := by
+  rw [toAssocAlgebras_def, Category.assoc, algebras.homEquiv_comp_isoOfIsPullback_inv_ι_coe_comp,
+    homEquiv_restrict_ι_coe]
+
 /-- **The restriction to associative algebra objects commutes with the forgetful functors**: the
 underlying object of the associative algebra object of `A` is the underlying object of `A`, through
 the projection `C^⊗ ×_{N(Fin_*)} N(Assoc^⊗) ⟶ C^⊗`. -/
@@ -289,17 +308,9 @@ lemma toAssocAlgebras_comp_forget_ι [CoCartesianFibration q] :
   have h : lift (const v) (toAssocAlgebras sq) =
       lift (const v) (𝟙 _) ≫ _ ◁ toAssocAlgebras sq := by
     rw [lift_whiskerLeft, Category.id_comp]
-  -- Restriction along `g` lands in the functors over `g ≫ 𝟙`, which are the functors over `g`.
-  have hpre : (ihomOver.homEquiv (p := q) (f := nerveMap Assoc.toFinPointed.{u})
-      ((commAlgebras q).ι ≫ ihomOver.pre (nerveMap Assoc.toFinPointed.{u}))).val =
-        nerveMap Assoc.toFinPointed.{u} ▷ _ ≫ (ihomOver.homEquiv (commAlgebras q).ι).val :=
-    ihomOver.homEquiv_comp_pre_coe (f := 𝟙 _) (commAlgebras q).ι (nerveMap Assoc.toFinPointed.{u})
   rw [assocAlgebras.forget_ι_assoc, ← hv, forget_ι, comp_lift_assoc, comp_const, Category.comp_id,
-    h, Category.assoc, ← Category.assoc (_ ◁ toAssocAlgebras sq), ← ihomOver.homEquiv_comp_coe,
-    toAssocAlgebras_def,
-    Category.assoc, algebras.isoOfIsPullback_inv_ι, ← Category.assoc (restrict q _),
-    ihomOver.homEquiv_comp_isoOfIsPullback_inv_coe, IsPullback.lift_fst, restrict_ι, hpre,
-    lift_whiskerRight_assoc, const_comp, hv,
+    h, Category.assoc, ← Category.assoc (_ ◁ _), ← ihomOver.homEquiv_comp_coe,
+    homEquiv_toAssocAlgebras_ι_coe_comp, lift_whiskerRight_assoc, const_comp, hv,
     nerveMap_app_nerveEquiv_symm]
   -- `Assoc.toFinPointed` sends the object `⟨1⟩` of `Assoc^⊗` to the object `⟨1⟩` of `Fin_*`.
   rfl
