@@ -6,9 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Fredholm.Constraint
+public import TauCeti.Analysis.Fredholm.Pi
+public import TauCeti.Analysis.Normed.Operator.Compact.Pi
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.CauchyRiemann.Evaluation
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.CauchyRiemann.Orientation
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Morrey
+public import TauCeti.Geometry.Symplectic.AlmostComplex.Pi
 public import TauCeti.LinearAlgebra.Determinant.Complex.Augmentation
 public import TauCeti.LinearAlgebra.Determinant.Complex.Orientation
 import TauCeti.Analysis.Fredholm.DeterminantLine.Augmentation
@@ -138,6 +141,11 @@ theory of operators extended by finitely many constraints
   operator of such a configuration is identified with the direct sum of the normal operators of
   its components, it says that the sign of the configuration is the product of the signs of the
   components. That identification is not made here.
+* **Configurations of finitely many components.** The same holds for a finite family of operators
+  `D j` on `V j → M j` with points `x j`: the complex sign of the canonical orientation of the
+  direct sum of the realizations, relative to the evaluation at all the points, is the product of
+  the incidence signs of the `D j` at the `x j`, and `1` for the empty family
+  (`TauCeti.IsRealCauchyRiemannOperator.complexAugmentationSign_canonicalDetLineOrientation_piMap`).
 
 ## Main definitions
 
@@ -161,6 +169,8 @@ theory of operators extended by finitely many constraints
 * `TauCeti.IsRealCauchyRiemannOperator.complexAugmentationSign_canonicalDetLineOrientation_prodMap`:
   the complex sign of the canonical orientation of a direct sum of two realizations, relative to
   the evaluation at all the points, is the product of the incidence signs.
+* `TauCeti.IsRealCauchyRiemannOperator.complexAugmentationSign_canonicalDetLineOrientation_piMap`:
+  the same for the direct sum of a finite family of realizations.
 * `TauCeti.IsRealCauchyRiemannOperator.incidenceSign_eq_of_exponent`,
   `TauCeti.IsRealCauchyRiemannOperator.incidenceSign_eq_of_atlas`: the incidence sign depends
   neither on the exponent nor on the bundle atlas.
@@ -962,6 +972,72 @@ theorem complexAugmentationSign_canonicalDetLineOrientation_prodMap (hp : 1 < p)
 end DirectSum
 
 end Sign
+
+/-! ### Configurations of finitely many components -/
+
+section Pi
+
+variable {κ : Type*} {M : κ → Type*} [∀ j, TopologicalSpace (M j)] [∀ j, ChartedSpace ℂ (M j)]
+  [∀ j, IsManifold 𝓘(ℂ) ∞ (M j)] [∀ j, T2Space (M j)] {F : κ → Type*}
+  [∀ j, NormedAddCommGroup (F j)] [∀ j, NormedSpace ℝ (F j)] [∀ j, NormedSpace ℂ (F j)]
+  [∀ j, IsScalarTower ℝ ℂ (F j)] [∀ j, FiniteDimensional ℝ (F j)] {V : ∀ j, M j → Type*}
+  [∀ j, TopologicalSpace (TotalSpace (F j) (V j))] [∀ j x, AddCommGroup (V j x)]
+  [∀ j x, Module ℝ (V j x)] [∀ j x, Module ℂ (V j x)] [∀ j x, IsScalarTower ℝ ℂ (V j x)]
+  [∀ j x, TopologicalSpace (V j x)] [∀ j x, IsTopologicalAddGroup (V j x)]
+  [∀ j x, ContinuousSMul ℝ (V j x)] [∀ j x, ContinuousSMul ℂ (V j x)]
+  [∀ j, FiberBundle (F j) (V j)] [∀ j, VectorBundle ℂ (F j) (V j)]
+
+local instance instVectorBundleRealCauchyRiemannIncidenceSignPi (j : κ) :
+    VectorBundle ℝ (F j) (V j) :=
+  VectorBundle.restrictScalars ℝ ℂ (F j) (V j)
+
+variable [∀ j, ContMDiffVectorBundle ∞ (F j) (V j) 𝓘(ℝ, ℂ)]
+  (A : ∀ j, FiniteBundleAtlas ℂ (M j) (F j) (V j))
+  {D : ∀ j, (Π x : M j, V j x) → Π x : M j, TangentSpace 𝓘(ℝ, ℂ) x →L[ℝ] V j x}
+  (hD : ∀ j, IsRealCauchyRiemannOperator (F j) (ofComplexManifold ℂ (M j)) (D j))
+  (hDs : ∀ j, ContMDiffCovariantDerivativeOn (F j) ∞ (D j) univ) {p : ℝ≥0∞} [Fact (1 ≤ p)]
+
+/-- The additive group of `Lᵖ(M j, Λ^{0,1} ⊗ V j)`, the instance `Submodule.addCommGroup`,
+declared for each `j` so that the direct sums below find the family
+`∀ j, AddCommGroup (zeroOneSobolevSections (A j) volume p 0)` directly: searched for through
+`Submodule.addCommGroup` under the binder `j`, that family exceeds the default instance budget. -/
+local instance instAddCommGroupZeroOneSobolevSectionsPi (j : κ) :
+    AddCommGroup (zeroOneSobolevSections (A j) volume p 0) :=
+  inferInstance
+
+/-- **Incidence signs multiply over finite direct sums.** Let `D j` be a finite family of smooth
+real Cauchy–Riemann operators on complex vector bundles `V j` over closed Riemann surfaces `M j`,
+each with finitely many points `x j` on `M j`, `1 < p < ∞`. Consider the direct sum of their
+realizations `⨁ⱼ D_p j : Πⱼ W^{1,p}(M j, V j) → Πⱼ Lᵖ`, which stands in for the operator of the
+disjoint union of the pieces of data, augmented by the evaluation at all the points. The complex
+sign of its canonical orientation, built from the direct sum of the realizations of the
+complex-linear parts, relative to that evaluation, is the product of the incidence signs of the
+`D j` at the `x j`. For the empty family both sides are `1`. If the normal operator of a
+configuration of disjoint embedded pseudoholomorphic curves through points is identified with the
+direct sum of the normal operators of its components, this splits the sign of the configuration as
+the product of the signs of its components; that identification is not made here. -/
+theorem complexAugmentationSign_canonicalDetLineOrientation_piMap [Fintype κ] (hp : 1 < p)
+    (hp_top : p ≠ ⊤) (hc : ∀ j, SobolevSection.HasContinuousRepresentatives (A j) volume p 1)
+    {ι : κ → Type*} [∀ j, Finite (ι j)] (x : ∀ j, ι j → M j)
+    [∀ j, FiniteDimensional ℝ (Π i, V j (x j i))] :
+    Module.Ray.complexAugmentationSign
+        (IsComplexLinearMap.canonicalDetLineOrientation
+          (AlmostComplexStructure.isComplexLinearMap_piMap fun j ↦
+            (hD j).isComplexLinearMap_complexLinearPartSobolevL (A j) (hDs j) p)
+          (A := ContinuousLinearMap.piMap fun j ↦ (hD j).complexLinearPartSobolevL (A j) (hDs j) p)
+          (B := ContinuousLinearMap.piMap fun j ↦ (hD j).sobolevL (A j) (hDs j) volume p)
+          (ContinuousLinearMap.IsFredholm.piMap fun j ↦
+            (hD j).isFredholm_complexLinearPartSobolevL (A j) (hDs j) hp hp_top)
+          (IsCompactOperator.piMap_sub_piMap fun j ↦
+            (hD j).isCompactOperator_sobolevL_sub_complexLinearPartSobolevL (A j) (hDs j) hp_top))
+        (LinearMap.piMap fun j ↦
+          (ContinuousLinearMap.pi fun i ↦ SobolevSection.evalL (hc j) (x j i) :
+            SobolevSection (A j) volume p 1 →ₗ[ℝ] Π i, V j (x j i))) =
+      ∏ j, (hD j).incidenceSign (A j) (hDs j) hp hp_top (hc j) (x j) := by
+  simp only [incidenceSign_def, canonicalDetLineOrientation_def]
+  exact IsComplexLinearMap.complexAugmentationSign_canonicalDetLineOrientation_piMap _ _ _ _
+
+end Pi
 
 section LineBundle
 
