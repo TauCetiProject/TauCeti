@@ -152,13 +152,6 @@ private theorem analyticAt_cuspPullback_of_lift {F : ℍ → ℂ} {q : ℂ}
   simpa only [Function.comp_apply] using
     (TauCeti.UpperHalfPlane.cuspFunction_of_ne_zero (h := 1) hz F).symm
 
-private theorem analyticAt_lift_of_mdifferentiable {F : ℍ → ℂ} (hF : MDiff F)
-    {q : ℂ} (hq : q ∈ slitPlane) (hq1 : ‖q‖ < 1) :
-    AnalyticAt ℂ (F ∘ UpperHalfPlane.ofComplex) (Function.Periodic.invQParam 1 q) :=
-  (UpperHalfPlane.mdifferentiable_iff.mp hF).analyticOnNhd
-    UpperHalfPlane.isOpen_upperHalfPlaneSet _
-    (Function.Periodic.im_invQParam_pos_of_norm_lt_one one_pos hq1 (slitPlane_ne_zero hq))
-
 /-- The inner Serre derivative agrees as a germ with the cusp pullback of the native inner
 operator. -/
 theorem serreEuler_eventuallyEq_cuspPullback (k : ℂ) {F : ℍ → ℂ} {q : ℂ}
