@@ -11,8 +11,6 @@ import TauCeti.Geometry.Manifold.Flow.KupkaSmale
 import TauCeti.Geometry.Manifold.Flow.LeastPeriod
 import TauCeti.Geometry.Manifold.VectorBundle.Section.CompletelyMetrizable
 import TauCeti.Geometry.Manifold.VectorBundle.Section.Smoothing
-import TauCeti.Geometry.Manifold.VectorBundle.Tangent.ZeroSectionCompl
-import TauCeti.Topology.FiberBundle.Separation
 import Mathlib.Topology.Algebra.Module.Cardinality
 
 /-!
@@ -617,11 +615,10 @@ The `C^k` vector fields all of whose nonstationary closed orbits are nondegenera
 return time in the flow domain, multiple covers included, form a residual set. On a compact
 manifold every return time lies in the flow domain.
 
-A closed orbit lies in a member `K n` of a compact exhaustion, and its velocity in a member `L m` of
-a countable cover of the nonzero tangent vectors by compact sets
-(`TauCeti.forall_ne_zero_flowOf_eq_iff_forall_mapsTo`). The set is therefore the intersection of
-countably many windows, each open
-(`TauCeti.isOpen_setOf_forall_mapsTo_velocity_mem_not_hasEigenvalue_returnDerivative`) and dense
+The set is residual as soon as every window of a compact set and a closed set of nonzero tangent
+vectors is dense
+(`TauCeti.setOf_forall_ne_zero_not_hasEigenvalue_returnDerivative_mem_residual_iff`), and these
+windows are dense
 (`TauCeti.dense_setOf_forall_mapsTo_velocity_mem_not_hasEigenvalue_returnDerivative`). -/
 theorem setOf_forall_ne_zero_not_hasEigenvalue_returnDerivative_mem_residual
     [SigmaCompactSpace M] (hk : 1 ≤ k) (hcover : ∀ y : M, ∃ j, y ∈ U j) :
@@ -629,33 +626,10 @@ theorem setOf_forall_ne_zero_not_hasEigenvalue_returnDerivative_mem_residual
     {X : Cₛ^k⟮I; E, TangentSpace (M := M) I⟯ | ∀ x, X x ≠ 0 → ∀ t > 0, (t, x) ∈ flowDomain X →
       flowOf X t x = x → ∃ g : M → ℝ, ContMDiffAt I 𝓘(ℝ) 1 g x ∧ mvfderiv I g x (X x) ≠ 0 ∧
         ¬(returnDerivative X g t x).HasEigenvalue 1} ∈
-        residual Cₛ^k⟮I; E, TangentSpace (M := M) I⟯ := by
-  let := frameTopology (I := I) (n := k) e U hU
-  have : LocallyCompactSpace H := I.locallyCompactSpace
-  have : LocallyCompactSpace M := ChartedSpace.locallyCompactSpace H M
-  -- The nonzero tangent vectors are σ-compact, and `M` has a compact exhaustion.
-  obtain ⟨L, hLc, hL⟩ := exists_isCompact_tangentBundle_ne_zero_iff_exists_mem (I := I) (M := M)
-  have hL0 (m : ℕ) : L m ⊆ zeroSectionCompl E (TangentSpace (M := M) I) := fun u hu ↦
-    (mem_zeroSectionCompl (F := E) (E := TangentSpace (M := M) I)).2 ((hL u.proj u.snd).2 ⟨m, hu⟩)
-  let K := CompactExhaustion.choice M
-  have hset : {X : Cₛ^k⟮I; E, TangentSpace (M := M) I⟯ | ∀ x, X x ≠ 0 → ∀ t > 0,
-      (t, x) ∈ flowDomain X → flowOf X t x = x → ∃ g : M → ℝ, ContMDiffAt I 𝓘(ℝ) 1 g x ∧
-        mvfderiv I g x (X x) ≠ 0 ∧ ¬(returnDerivative X g t x).HasEigenvalue 1} =
-      ⋂ p : ℕ × ℕ × ℕ, {X : Cₛ^k⟮I; E, TangentSpace (M := M) I⟯ | ∀ x,
-        ∀ t ∈ Ioc 0 (p.2.1 : ℝ), flowOf X t x = x →
-        MapsTo (fun s ↦ flowOf X s x) (Icc 0 t) (K p.1) →
-        (⟨x, X x⟩ : TangentBundle I M) ∈ L p.2.2 → ∃ g : M → ℝ, ContMDiffAt I 𝓘(ℝ) 1 g x ∧
-          mvfderiv I g x (X x) ≠ 0 ∧ ¬(returnDerivative X g t x).HasEigenvalue 1} := by
-    ext X
-    simp only [mem_ofPred_eq, mem_iInter, Prod.forall]
-    exact forall_ne_zero_flowOf_eq_iff_forall_mapsTo
-      (X.contMDiff.of_le (by exact_mod_cast hk)) K hL
-  rw [hset]
-  exact countable_iInter_mem.2 fun p ↦ residual_of_dense_open
-    (isOpen_setOf_forall_mapsTo_velocity_mem_not_hasEigenvalue_returnDerivative k e U hU hk hcover
-      (K.isCompact p.1) (hLc p.2.2).isClosed _)
-    (dense_setOf_forall_mapsTo_velocity_mem_not_hasEigenvalue_returnDerivative k e U hU
-      (K.isCompact p.1) (hLc p.2.2).isClosed (hL0 p.2.2) _)
+        residual Cₛ^k⟮I; E, TangentSpace (M := M) I⟯ :=
+  (setOf_forall_ne_zero_not_hasEigenvalue_returnDerivative_mem_residual_iff k e U hU hk hcover).2
+    fun _ hK _ hL hL0 A ↦
+      dense_setOf_forall_mapsTo_velocity_mem_not_hasEigenvalue_returnDerivative k e U hU hK hL hL0 A
 
 /-- **Generic vector fields have nondegenerate closed orbits.** Let `M` be a σ-compact Hausdorff
 boundaryless smooth manifold modelled on a finite-dimensional real space, which need not be

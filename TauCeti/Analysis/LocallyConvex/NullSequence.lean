@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Normed.Lp.lpSpace
 public import TauCeti.Analysis.LocallyConvex.DominatedSeries
+public import TauCeti.Analysis.Normed.Lp.Basic
 import Mathlib.Order.Filter.AtTopBot.CountablyGenerated
 import TauCeti.Analysis.Normed.Group.Seminorm
 
@@ -24,7 +25,10 @@ sequence of parameters.
 * **`ℓ¹` sums.** In a complete space defined by seminorms, a von Neumann bounded family `v`
   defines the continuous linear map `ℓ¹ → E`, `c ↦ ∑' m, c m • v m`
   (`WithSeminorms.lpOneTsumCLM`), which sends the unit vector `lp.single 1 m a` to `a • v m`
-  (`WithSeminorms.lpOneTsumCLM_single`).
+  (`WithSeminorms.lpOneTsumCLM_single`) and is the only continuous linear map doing so
+  (`ContinuousLinearMap.eq_lpOneTsumCLM_iff`). The series converges to it
+  (`WithSeminorms.hasSum_lpOneTsumCLM`), and each seminorm of `T c` is at most `‖c‖` times a bound
+  of that seminorm on `v` (`WithSeminorms.seminorm_lpOneTsumCLM_le`).
 
 Together: if `y n → 0`, then `y n = lpOneTsumCLM (lp.single 1 n (r n)⁻¹)` for the bounded family
 `v n = r n • y n`, and the parameters `lp.single 1 n (r n)⁻¹` tend to zero in `ℓ¹`. Results about
@@ -86,10 +90,6 @@ namespace WithSeminorms
 variable {𝕜 E κ ι : Type*} [NontriviallyNormedField 𝕜] [AddCommGroup E] [Module 𝕜 E]
   [UniformSpace E] {p : SeminormFamily 𝕜 E κ} {v : ι → E}
 
-/-- The terms of an element of `ℓ¹` have summable norms. -/
-private theorem summable_norm_lpOne (c : lp (fun _ : ι ↦ 𝕜) 1) : Summable fun m ↦ ‖c m‖ := by
-  simpa using (lp.memℓp c).summable (by norm_num)
-
 /-- A bounded family is bounded in each seminorm, by a nonnegative constant. -/
 private theorem exists_nonneg_forall_seminorm_le (hp : WithSeminorms p)
     (hv : Bornology.IsVonNBounded 𝕜 (range v)) (k : κ) :
@@ -104,7 +104,7 @@ private theorem summable_lpOne_smul [IsUniformAddGroup E] [CompleteSpace E] (hp 
     Summable fun m ↦ c m • v m := by
   choose B _ hB using exists_nonneg_forall_seminorm_le hp hv
   exact hp.summable_smul_of_le (b := fun k m ↦ ‖c m‖ * B k)
-    (fun k ↦ (summable_norm_lpOne c).mul_right _)
+    (fun k ↦ (lp.hasSum_norm_one c).summable.mul_right _)
     fun k m ↦ mul_le_mul_of_nonneg_left (hB k m) (norm_nonneg _)
 
 /-- Each seminorm of `∑' m, c m • v m` is at most the `ℓ¹` norm of `c` times a bound of that
@@ -116,15 +116,14 @@ private theorem seminorm_tsum_lpOne_smul_le (hp : WithSeminorms p) {k : κ} {B :
   have hterm (m : ι) : p k (c m • v m) ≤ ‖c m‖ * B := by
     rw [map_smul_eq_mul]
     exact mul_le_mul_of_nonneg_left (hB m) (norm_nonneg _)
-  have hsum : Summable fun m ↦ ‖c m‖ * B := (summable_norm_lpOne c).mul_right B
-  have hnorm : ‖c‖ = ∑' m, ‖c m‖ := by
-    simpa using lp.norm_eq_tsum_rpow (by norm_num : 0 < (1 : ENNReal).toReal) c
+  have hc := lp.hasSum_norm_one c
+  have hsum : Summable fun m ↦ ‖c m‖ * B := hc.summable.mul_right B
   calc p k (∑' m, c m • v m) ≤ ∑' m, p k (c m • v m) :=
         TauCeti.map_tsum_le ((hp.continuous_seminorm k).lowerSemicontinuous _)
           (hsum.of_nonneg_of_le (fun _ ↦ apply_nonneg _ _) hterm)
     _ ≤ ∑' m, ‖c m‖ * B :=
         (hsum.of_nonneg_of_le (fun _ ↦ apply_nonneg _ _) hterm).tsum_le_tsum hterm hsum
-    _ = B * ‖c‖ := by rw [tsum_mul_right, hnorm, mul_comm]
+    _ = B * ‖c‖ := by rw [tsum_mul_right, hc.tsum_eq, mul_comm]
 
 /-- **The `ℓ¹` sums of a bounded family.** In a complete space defined by a family of seminorms,
 a von Neumann bounded family `v` defines the continuous linear map `c ↦ ∑' m, c m • v m` on
@@ -153,6 +152,18 @@ theorem lpOneTsumCLM_apply (hp : WithSeminorms p) (hv : Bornology.IsVonNBounded 
     (c : lp (fun _ : ι ↦ 𝕜) 1) : lpOneTsumCLM hp hv c = ∑' m, c m • v m :=
   (rfl)
 
+/-- The series `∑ m, c m • v m` converges to the `ℓ¹` sum map of `v` at `c`. -/
+theorem hasSum_lpOneTsumCLM (hp : WithSeminorms p) (hv : Bornology.IsVonNBounded 𝕜 (range v))
+    (c : lp (fun _ : ι ↦ 𝕜) 1) : HasSum (fun m ↦ c m • v m) (lpOneTsumCLM hp hv c) :=
+  (summable_lpOne_smul hp hv c).hasSum
+
+/-- Each seminorm of the `ℓ¹` sum map of `v` at `c` is at most the `ℓ¹` norm of `c` times a bound
+of that seminorm on the family `v`. -/
+theorem seminorm_lpOneTsumCLM_le (hp : WithSeminorms p)
+    (hv : Bornology.IsVonNBounded 𝕜 (range v)) {k : κ} {B : ℝ} (hB : ∀ m, p k (v m) ≤ B)
+    (c : lp (fun _ : ι ↦ 𝕜) 1) : p k (lpOneTsumCLM hp hv c) ≤ B * ‖c‖ :=
+  seminorm_tsum_lpOne_smul_le hp hB c
+
 /-- The `ℓ¹` sum map of a bounded family `v` sends the unit vector `lp.single 1 m a` to
 `a • v m`. -/
 @[simp]
@@ -162,5 +173,14 @@ theorem lpOneTsumCLM_single [DecidableEq ι] (hp : WithSeminorms p)
   rw [lpOneTsumCLM_apply, tsum_eq_single m fun j hj ↦ by
     simp [lp.single_apply_ne (E := fun _ : ι ↦ 𝕜) 1 m a hj],
     lp.single_apply_self]
+
+/-- **Universal property of `WithSeminorms.lpOneTsumCLM`.** A continuous linear map out of scalar
+`ℓ¹` equals the `ℓ¹` sum map of `v` if and only if it maps each unit vector `lp.single 1 m 1` to
+`v m`. -/
+theorem _root_.ContinuousLinearMap.eq_lpOneTsumCLM_iff [DecidableEq ι] (hp : WithSeminorms p)
+    (hv : Bornology.IsVonNBounded 𝕜 (range v)) (U : lp (fun _ : ι ↦ 𝕜) 1 →L[𝕜] E) :
+    U = lpOneTsumCLM hp hv ↔ ∀ m, U (lp.single 1 m 1) = v m := by
+  refine ⟨fun h m ↦ by simp [h], fun h ↦ U.ext_lp_of_ne_top ENNReal.one_ne_top fun m ↦ ?_⟩
+  simp [h m]
 
 end WithSeminorms

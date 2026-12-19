@@ -222,7 +222,8 @@ theorem contDiffOn_frameCoordinates_extChartAt_symm_finiteAtlas
   -- The norm topology is the frame topology of the atlas, so the identity is continuous.
   exact contDiffOn_frameCoordinates_extChartAt_symm_of_continuous (N := Cₛ^k⟮I; F, V⟯) k e U hU
     (fun y ↦ (hK y).imp fun _ h ↦ h.1) (LinearMap.id : Cₛ^k⟮I; F, V⟯ →ₗ[𝕜] Cₛ^k⟮I; F, V⟯)
-    (continuous_id_iff_le.2 le_rfl) e' hU' x
+    (continuous_id_iff_le.2
+      (topologicalSpace_finiteAtlasNormedAddCommGroup (𝕜 := 𝕜) k e U hU hK).le) e' hU' x
 
 include hK in
 /-- **Evaluation is `C^k`.** Let `V` be a smooth vector bundle over a boundaryless manifold `M`
@@ -240,7 +241,8 @@ theorem contMDiff_totalSpace_eval_finiteAtlas :
   -- The norm topology is the frame topology of the atlas, so the identity is continuous.
   exact contMDiff_totalSpace_eval_of_continuous (N := Cₛ^k⟮I; F, V⟯) k e U hU
     (fun y ↦ (hK y).imp fun _ h ↦ h.1) (LinearMap.id : Cₛ^k⟮I; F, V⟯ →ₗ[𝕜] Cₛ^k⟮I; F, V⟯)
-    (continuous_id_iff_le.2 le_rfl)
+    (continuous_id_iff_le.2
+      (topologicalSpace_finiteAtlasNormedAddCommGroup (𝕜 := 𝕜) k e U hU hK).le)
 
 end FiniteAtlas
 
