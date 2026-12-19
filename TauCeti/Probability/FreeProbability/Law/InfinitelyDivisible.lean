@@ -8,6 +8,7 @@ module
 public import TauCeti.Probability.FreeProbability.Law.Cumulant
 public import TauCeti.LinearAlgebra.Matrix.Hankel.RepresentingMeasure
 public import TauCeti.Probability.Distributions.Rademacher.Basic
+import TauCeti.Probability.FreeProbability.Law.Arcsine
 import Mathlib.Topology.Instances.Matrix
 import TauCeti.LinearAlgebra.Matrix.OfReal
 import TauCeti.Order.Partition.Finpartition
@@ -205,7 +206,8 @@ theorem not_frequently_freeConvPow_eq_rademacherMeasure :
     ¬ ∃ᶠ N in atTop, ∃ ν : Measure ℝ, ν.freeConvPow N = rademacherMeasure := fun h => by
   have hκ := (Measure.posSemidef_hankel_freeCumulant_of_frequently_freeConvPow_eq h).diag_nonneg
     (i := 1)
-  rw [Matrix.of_apply, show 1 + 1 + 2 = 4 by rfl, Measure.freeCumulant_four] at hκ
-  norm_num [integral_pow_rademacherMeasure, Nat.even_iff] at hκ
+  rw [Matrix.of_apply, show 1 + 1 + 2 = 2 * 1 + 2 by rfl,
+    Measure.freeCumulant_rademacherMeasure_two_mul_add_two] at hκ
+  norm_num [catalan_one] at hκ
 
 end TauCeti.Probability

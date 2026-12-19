@@ -9,7 +9,6 @@ public import TauCeti.Probability.FreeProbability.Cumulant.Series
 public import TauCeti.Probability.FreeProbability.Law.AdditiveConvolution
 public import TauCeti.Probability.FreeProbability.Semicircular.Law
 import TauCeti.MeasureTheory.Measure.Dirac
-import TauCeti.Probability.FreeProbability.Cumulant.LowOrder
 import TauCeti.Probability.Moments.Basic
 import TauCeti.Probability.Moments.CompactDeterminacy
 
@@ -20,7 +19,7 @@ The free cumulants `κ_n(μ)` of a measure `μ` on `ℝ` are the free cumulants 
 for the moment functional `p ↦ ∫ p dμ` on real polynomials: they are computed from the moments
 `m_k(μ) = ∫ x ^ k dμ` by Möbius inversion on the lattice of noncrossing partitions, and conversely
 `m_n(μ) = ∑_{π ∈ NC(n)} ∏_{B ∈ π} κ_{|B|}(μ)`. In particular `κ₁(μ)` is the mean and `κ₂(μ)` the
-variance of `μ`, and `κ₃(μ)`, `κ₄(μ)` have closed forms in the first four moments.
+variance of `μ`.
 
 For a selfadjoint element `a` of a C⋆-algebra with a positive functional `φ`, the free cumulants
 of the law `μ_a` are those of `a`, so that they do not depend on the realization of a law. Since
@@ -39,8 +38,6 @@ variance, form a semigroup:
 
 * `MeasureTheory.Measure.integral_pow_card_eq_sum_prod_freeCumulant`: the moment–cumulant
   formula `m_n(μ) = ∑_{π ∈ NC(n)} ∏_{B ∈ π} κ_{|B|}(μ)`.
-* `MeasureTheory.Measure.freeCumulant_three`, `MeasureTheory.Measure.freeCumulant_four`: the
-  third and fourth free cumulants in terms of the moments.
 * `PositiveLinearMap.ofReal_freeCumulant_law`: `κ_n(μ_a) = κ_n(a, …, a)`.
 * `MeasureTheory.Measure.ext_of_forall_freeCumulant_eq`: compactly supported probability
   measures with the same free cumulants are equal.
@@ -121,21 +118,6 @@ theorem freeCumulant_one : μ.freeCumulant 1 = ∫ x, x ∂μ := by
 /-- The second free cumulant of `μ` is its variance `∫ x ^ 2 dμ - (∫ x dμ) ^ 2`. -/
 theorem freeCumulant_two : μ.freeCumulant 2 = ∫ x, x ^ 2 ∂μ - (∫ x, x ∂μ) ^ 2 := by
   rw [← coeff_freeCumulantSeries_eq_freeCumulant, coeff_two_freeCumulantSeries]
-  simp
-
-/-- The third free cumulant of `μ` in terms of its moments `m_k = ∫ x ^ k dμ`:
-`κ₃(μ) = m₃ - 3 m₂ m₁ + 2 m₁ ^ 3`. -/
-theorem freeCumulant_three : μ.freeCumulant 3 =
-    ∫ x, x ^ 3 ∂μ - 3 * (∫ x, x ^ 2 ∂μ) * ∫ x, x ∂μ + 2 * (∫ x, x ∂μ) ^ 3 := by
-  rw [← coeff_freeCumulantSeries_eq_freeCumulant, coeff_three_freeCumulantSeries]
-  simp
-
-/-- The fourth free cumulant of `μ` in terms of its moments `m_k = ∫ x ^ k dμ`:
-`κ₄(μ) = m₄ - 4 m₃ m₁ - 2 m₂ ^ 2 + 10 m₂ m₁ ^ 2 - 5 m₁ ^ 4`. -/
-theorem freeCumulant_four : μ.freeCumulant 4 =
-    ∫ x, x ^ 4 ∂μ - 4 * (∫ x, x ^ 3 ∂μ) * (∫ x, x ∂μ) - 2 * (∫ x, x ^ 2 ∂μ) ^ 2 +
-      10 * (∫ x, x ^ 2 ∂μ) * (∫ x, x ∂μ) ^ 2 - 5 * (∫ x, x ∂μ) ^ 4 := by
-  rw [← coeff_freeCumulantSeries_eq_freeCumulant, coeff_four_freeCumulantSeries]
   simp
 
 /-- **The moment–cumulant formula for a measure.** For a nonempty finite set `s` of positions,
