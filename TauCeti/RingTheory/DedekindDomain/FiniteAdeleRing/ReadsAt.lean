@@ -27,14 +27,15 @@ Let `ψ₀` be a character of `𝔸_f` for which `Ô` is self-dual, such as the 
 `ψ_F (t s) = 1` for all `s ∈ O` exactly when `t ∈ O`. Hence `∫_O ψ_F(t w) dμ(w)` is `1` for
 `t ∈ O` and `0` otherwise, for any left invariant measure `μ` on `F` with `μ O = 1`.
 
-Reading through `π` transports the analysis on `F` to the finite adeles. The subring `O` is open,
-`F` is a topological additive group, and `F` is second countable when `𝔸_f` is. A locally
-constant function `Φ` with compact support on `F^ι` gives the function `x ↦ Φ (π ∘ x)`,
-Schwartz–Bruhat above `A`. When the Dedekind domain has countably many maximal ideals, all with
-finite residue fields, and `p` is finite, applying `π` coordinatewise carries the Haar measure on
-`𝔸_f^p` giving `Ô^p` mass one, restricted to the vectors integral at every place outside `A`, to
-the product `μ^p` of any left invariant measure `μ` on `F` with `μ O = 1`. So integrals over that
-box of functions read through `π` are integrals over `F^p`.
+Reading through `π` transports the analysis on `F` to the finite adeles. The ring `F` is
+commutative, the subring `O` is open, and compact when every local integer ring is, `F` is a
+topological ring, and `F` is second
+countable when `𝔸_f` is. A locally constant function `Φ` with compact support on `F^ι` gives the
+function `x ↦ Φ (π ∘ x)`, Schwartz–Bruhat above `A`. When the Dedekind domain has countably many
+maximal ideals, all with finite residue fields, and `p` is finite, applying `π` coordinatewise
+carries the Haar measure on `𝔸_f^p` giving `Ô^p` mass one, restricted to the vectors integral at
+every place outside `A`, to the product `μ^p` of any left invariant measure `μ` on `F` with
+`μ O = 1`. So integrals over that box of functions read through `π` are integrals over `F^p`.
 
 ## Main definitions
 
@@ -48,7 +49,10 @@ box of functions read through `π` are integrals over `F^p`.
 * `TauCeti.ReadsAt.map_mem_of_mem`: `π` maps `Ô` into `O`.
 * `TauCeti.ReadsAt.forall_addChar_mul_eq_one_iff`: if `Ô` is self-dual for `ψ₀`, then `ψ_F` has
   conductor `O`.
+* `TauCeti.ReadsAt.commute`: `F` is commutative.
 * `TauCeti.ReadsAt.isOpen`: `O` is open in `F`.
+* `TauCeti.ReadsAt.isCompact`: `O` is compact if every local integer ring is.
+* `TauCeti.ReadsAt.isTopologicalRing`: `F` is a topological ring.
 * `TauCeti.ReadsAt.isEmbedding_lift`: the section `σ` embeds `F` into `𝔸_f`.
 * `TauCeti.ReadsAt.isTopologicalAddGroup`: `F` is a topological additive group.
 * `TauCeti.ReadsAt.secondCountableTopology`: if `𝔸_f` is second countable, so is `F`.
@@ -126,6 +130,13 @@ theorem lift_apply_map (x : FiniteAdeleRing R K) : h.lift (π x) = indicatorOne 
 include h in
 /-- A map reading a set of places is surjective, since it has a section. -/
 theorem surjective : Function.Surjective π := fun y ↦ ⟨h.lift y, h.apply_lift y⟩
+
+include h in
+/-- `F` is commutative, being the image of the commutative ring `𝔸_f` under `π`. -/
+theorem commute (a b : F) : Commute a b := by
+  obtain ⟨x, rfl⟩ := h.surjective a
+  obtain ⟨y, rfl⟩ := h.surjective b
+  exact (Commute.all x y).map π
 
 /-- The section `σ` of `π` with `σ (π x) = e_A x` is unique. -/
 theorem eq_lift (σ : F →+ FiniteAdeleRing R K) (hσ : ∀ x, σ (π x) = indicatorOne A * x) :
@@ -225,6 +236,31 @@ include h in
 topological additive group `𝔸_f`. -/
 theorem isTopologicalAddGroup : IsTopologicalAddGroup F :=
   h.isEmbedding_lift.isInducing.isTopologicalAddGroup h.lift
+
+include h in
+/-- `F` is a topological ring: `x y = π (σ x * σ y)` for the continuous section `σ`. -/
+theorem isTopologicalRing : IsTopologicalRing F :=
+  have := h.isTopologicalAddGroup
+  have : ContinuousMul F := ⟨by
+    have h_mul : (fun q : F × F ↦ q.1 * q.2) = fun q ↦ π (h.lift q.1 * h.lift q.2) := by
+      ext q
+      rw [map_mul, h.apply_lift, h.apply_lift]
+    rw [h_mul]
+    exact h.continuous.comp
+      ((h.continuous_lift.comp continuous_fst).mul (h.continuous_lift.comp continuous_snd))⟩
+  { }
+
+include h in
+/-- If every local integer ring is compact, then `O = π Ô` is compact. -/
+theorem isCompact [∀ v : HeightOneSpectrum R, CompactSpace (v.adicCompletionIntegers K)] :
+    IsCompact (O : Set F) := by
+  have h_image : π '' integralAdeles R K = O := by
+    refine Set.Subset.antisymm (Set.image_subset_iff.2 fun x hx ↦ h.map_mem_of_mem hx) ?_
+    intro y hy
+    obtain ⟨x, rfl⟩ := h.surjective y
+    exact ⟨indicatorOne A * x, (h.mem_iff x).1 hy, by rw [← h.lift_apply_map, h.apply_lift]⟩
+  rw [← h_image]
+  exact isCompact_integralAdeles.image h.continuous
 
 open MeasureTheory in
 include h in

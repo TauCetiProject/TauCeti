@@ -47,8 +47,8 @@ Ported from `New.Exchange.adaptedFrame`, `New.Exchange.ReadsAt.mem_Ô_iff` and
 `src/Lib/Weil/MixedModel/Slices.lean` of https://github.com/leanprover-community/riemann-hypothesis
 at commit `bc0e48a9c6` (Apache 2.0, descended from https://github.com/lsernau/grh-lean). The source
 states the result for the slices of the theta functional and the fixed volume on a semilocal
-field; here `T` is any family with the mixed law of the induced splitting, and `μ` any left
-invariant measure with `μ O = 1`.
+field; here `T` is any family with the mixed law of the induced splitting, and the integrals over
+`O` are taken against its Haar measure of mass one (`TauCeti.ReadsAt.isCompact`).
 -/
 
 public section
@@ -89,7 +89,7 @@ variable {E : Type} [Field E] [NumberField E] [IsCMField E] {n n₀ n' p : Type*
   [DecidableEq n] [Fintype n₀] [DecidableEq n₀] [Fintype n'] [DecidableEq n'] [Fintype p]
   [DecidableEq p] {s : n → ℤˣ} {s₀ : n₀ → ℤˣ} {s' : n' → ℤˣ} {V : FramedHermitianSpace E s}
   {V₀ : FramedHermitianSpace E s₀} {D : IsotropicSplitting V.gram V₀.gram p}
-  {F : Type*} [CommRing F] [TopologicalSpace F] {O : Subring F}
+  {F : Type*} [Ring F] [TopologicalSpace F] {O : Subring F}
   {A : Set (HeightOneSpectrum (𝓞 E))} {π : 𝔸ᶠ[E] →+* F}
 
 /-! ### The adapted frame -/
@@ -155,13 +155,12 @@ end AdaptedFrame
 
 /-! ### The frames of the induced splitting read through `π` -/
 
-omit [TopologicalSpace F] in
 variable (D) in
 /-- The finite frames of the induced splitting of `Hom(V, U)`, seen from `1`, scaled by
-`(x_U*)⁻¹ ⊗ 1` and read through `π`, take `(z, w, y)` to the `n′ × n` matrix
-`z kCoord + y ιCoord + w lCoord` of the coordinates of the finite frames of `D`. -/
-theorem adelicFramesAt_homSource_one_homScaling_snd_map_mulVec (U : FramedHermitianSpace E s')
-    (z w : n' × p → F) (y : n' × n₀ → F) :
+`(x_U*)⁻¹ ⊗ 1` and read through a ring map `π` to a commutative ring, take `(z, w, y)` to the
+`n′ × n` matrix `z kCoord + y ιCoord + w lCoord` of the coordinates of the finite frames of `D`. -/
+theorem adelicFramesAt_homSource_one_homScaling_snd_map_mulVec {R : Type*} [CommRing R]
+    {π : 𝔸ᶠ[E] →+* R} (U : FramedHermitianSpace E s') (z w : n' × p → R) (y : n' × n₀ → R) :
     ((D.homSource U).adelicFramesAt 1 (U.homScaling p)).2.map π *ᵥ Sum.elim (Sum.elim z w) y =
       fun q ↦ (of (fun i c ↦ z (i, c)) * D.finiteSplitting.kCoord.map π +
         of (fun i d ↦ y (i, d)) * D.finiteSplitting.ιCoord.map π +
@@ -175,10 +174,8 @@ theorem adelicFramesAt_homSource_one_homScaling_snd_map_mulVec (U : FramedHermit
 
 /-! ### The slice of a standard local datum -/
 
-variable {Φ : CMType E} (W : WeilData Φ) [IsTopologicalRing F] [MeasurableSpace F] [BorelSpace F]
-  (μ : Measure F) [μ.IsAddLeftInvariant]
-  {ζ₄ ζ₇ : E} (h₄ : IsPrimitiveRoot ζ₄ 4) (h₇ : IsPrimitiveRoot ζ₇ 7)
-  {U : FramedHermitianSpace E s'}
+variable {Φ : CMType E} (W : WeilData Φ) {ζ₄ ζ₇ : E} (h₄ : IsPrimitiveRoot ζ₄ 4)
+  (h₇ : IsPrimitiveRoot ζ₇ 7) {U : FramedHermitianSpace E s'}
   {T : ((n' × p → InfiniteAdeleRing E) × (n' × p → 𝔸ᶠ[E])) →
     W.spaceOfData (pairSigns s' s) →L[ℂ] W.spaceOfData (pairSigns s' s₀)}
 
@@ -186,8 +183,7 @@ include h₄ h₇ in
 open scoped Classical in
 /-- **The slice of a local datum standard in the adapted frame.** Let `D` be base-adapted, `T`
 have the mixed law of the induced splitting of `Hom(V, U)` over `Hom(V₀, U)`, `T_0 ≠ 0`, and
-`T_0 vac = c vac₀`. Let `π` read `A`, with `A` disjoint from its conjugate, and `μ` be a left
-invariant measure on `F` with `μ O = 1`. If `Ψ` agrees with the standard datum of `G` for the
+`T_0 vac = c vac₀`. Let `π` read `A`, with `A` disjoint from its conjugate. If `Ψ` agrees with the standard datum of `G` for the
 adapted frame on the matrices `X` with `X K = π z`, and `Ψ₀ y = G(π z | y)` on integral `y` and
 `0` elsewhere, then `T_{(t⁻¹)* κ(a, z)}(v ⊗ (Ψ ∘ π)·vac)` is `c` times the local datum
 `v[a] ⊗ (Ψ₀ ∘ π)·vac₀` if `z` is integral, and `0` otherwise; here `t = (x_U*)⁻¹ ⊗ 1` and `v[a]` is
@@ -195,7 +191,7 @@ the value of `v` at `a` in the real mixed model of the induced splitting. -/
 theorem IsBaseAdapted.apply_localDatum_homSource [DecidableEq (InfinitePlace E)]
     (hD : IsBaseAdapted V V₀ D) (hT : (D.homSource U).IsMixedLaw W T) (hT0 : T 0 ≠ 0)
     (hc : indicatorOne (K := E) A * star (indicatorOne (K := E) A) = 0) (h : ReadsAt O A π)
-    (hμ : μ O = 1) {c : ℂ} (hcD : T 0 (W.dataVacuum (pairSigns s' s)) = c • W.dataVacuum _)
+    {c : ℂ} (hcD : T 0 (W.dataVacuum (pairSigns s' s)) = c • W.dataVacuum _)
     (Ψ : LocallyConstant.compactlySupported ℂ (n' × n → F) ℂ)
     (Ψ₀ : LocallyConstant.compactlySupported ℂ (n' × n₀ → F) ℂ)
     (G : Matrix n' (p ⊕ n₀) F → ℂ) (a : InfinitePlace E × (n' × p) → ℂ) (z : n' × p → 𝔸ᶠ[E])
@@ -209,6 +205,13 @@ theorem IsBaseAdapted.apply_localDatum_homSource [DecidableEq (InfinitePlace E)]
       (if ∀ q, z q ∈ integralAdeles (𝓞 E) E then c else 0) •
         W.localDatum _ hc h Ψ₀
           (((isAdapted_homSource D U hD).mixedModel W h₄ h₇ hT hT0).slice a v) := by
+  have := h.isTopologicalRing
+  let : CommRing F := { ‹Ring F› with mul_comm := fun a b ↦ (h.commute a b).eq }
+  borelize F
+  -- `O` is a compact open subring; integrate against the Haar measure giving it mass one.
+  let O' : TopologicalSpace.PositiveCompacts F :=
+    ⟨⟨O, h.isCompact⟩, by rw [h.isOpen.interior_eq]; exact ⟨0, O.zero_mem⟩⟩
+  have hμ : Measure.addHaarMeasure O' O = 1 := Measure.addHaarMeasure_self
   set Z : Matrix n' p F := of fun i c ↦ π (z (i, c))
   set fr := adaptedFrame hD h
   let f : n' × p → F → ℂ := fun q _ ↦ if π (z q) ∈ O then 1 else 0
@@ -234,7 +237,7 @@ theorem IsBaseAdapted.apply_localDatum_homSource [DecidableEq (InfinitePlace E)]
     congr 1
     simp only [Z, Y, Wm, of_apply, Prod.forall, forall_and, eq_iff_iff]
     tauto
-  have h_slice := (isAdapted_homSource D U hD).apply_dataWeilRep_localDatum W μ h₄ h₇ hT hT0 hc h
+  have h_slice := (isAdapted_homSource D U hD).apply_dataWeilRep_localDatum W (Measure.addHaarMeasure O') h₄ h₇ hT hT0 hc h
     hμ (by rwa [map_one, ContinuousLinearMap.one_def,
       ContinuousLinearMap.id_apply]) Ψ Ψ₀ f a z h_prod v
   rw [map_one, ContinuousLinearMap.one_def,
@@ -243,10 +246,11 @@ theorem IsBaseAdapted.apply_localDatum_homSource [DecidableEq (InfinitePlace E)]
   congr 1
   -- Orthogonality of characters evaluates the integrals over the frame variable.
   have h_int (q : n' × p) :
-      ∫ w in (O : Set F), (h.addChar W.selfDualAddChar (π (star (z q)) * w) : ℂ) * f q w ∂μ =
+      ∫ w in (O : Set F), (h.addChar W.selfDualAddChar (π (star (z q)) * w) : ℂ) * f q w
+          ∂Measure.addHaarMeasure O' =
         if π (star (z q)) ∈ O ∧ π (z q) ∈ O then 1 else 0 := by
     rw [integral_mul_const,
-      h.setIntegral_addChar_mul _ W.forall_selfDualAddChar_mul_eq_one_iff μ hμ,
+      h.setIntegral_addChar_mul _ W.forall_selfDualAddChar_mul_eq_one_iff _ hμ,
       ite_zero_mul_ite_zero, mul_one]
   simp only [h_int, Fintype.prod_boole, ite_zero_mul_ite_zero, mul_one]
   congr 1
