@@ -55,6 +55,54 @@ lemma lastVertexOrderHom_apply (n : SimplexCategory)
     (s : NonemptyFiniteChains (ULift.{u} (Fin (n.len + 1)))) :
     lastVertexOrderHom n s = s.finset.max' s.nonempty := (rfl)
 
+/-- A face has last vertex at most `i` exactly when every vertex of the face is at most `i`. -/
+lemma lastVertexOrderHom_le_iff (n : SimplexCategory)
+    (s : NonemptyFiniteChains (ULift.{u} (Fin (n.len + 1)))) (i : ULift.{u} (Fin (n.len + 1))) :
+    lastVertexOrderHom n s ≤ i ↔ ∀ j ∈ s.finset, j ≤ i := by
+  rw [lastVertexOrderHom_apply, Finset.max'_le_iff]
+
+/-- The order map sending each vertex to the nonempty initial segment ending there. -/
+noncomputable def initialSegment (n : SimplexCategory) : ULift.{u} (Fin (n.len + 1)) →o
+    NonemptyFiniteChains (ULift.{u} (Fin (n.len + 1))) where
+  toFun i :=
+    { finset := Finset.univ.filter (· ≤ i)
+      nonempty := ⟨i, by simp⟩
+      comparable a b := le_total _ _ }
+  monotone' i j hij := by
+    intro k hk
+    exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, (Finset.mem_filter.mp hk).2.trans hij⟩
+
+/-- The vertices of the initial segment ending at `i` are exactly the vertices at most `i`. -/
+@[simp]
+lemma mem_initialSegment_iff (n : SimplexCategory) (i j : ULift.{u} (Fin (n.len + 1))) :
+    j ∈ (initialSegment n i).finset ↔ j ≤ i := by
+  -- The underlying finite set of this chain is the filter defining the order map.
+  change j ∈ Finset.univ.filter (fun k ↦ k ≤ i) ↔ j ≤ i
+  simp
+
+/-- Initial segments give a section of the last-vertex order map. -/
+@[simp↓]
+lemma lastVertexOrderHom_initialSegment (n : SimplexCategory)
+    (i : ULift.{u} (Fin (n.len + 1))) : lastVertexOrderHom n (initialSegment n i) = i := by
+  refine le_antisymm ((lastVertexOrderHom_le_iff n _ _).2 fun j hj ↦
+    (mem_initialSegment_iff n i j).1 hj) ?_
+  exact (lastVertexOrderHom_le_iff n (initialSegment n i) _).1 le_rfl i
+    ((mem_initialSegment_iff n i i).2 le_rfl)
+
+/-- Every nonempty face is contained in the initial segment ending at its maximum. -/
+noncomputable def enlargement (n : SimplexCategory) :
+    𝟭 _ ⟶ (lastVertexOrderHom.{u} n).monotone.functor ⋙
+      (initialSegment n).monotone.functor where
+  app s := homOfLE (show s ≤ initialSegment n (lastVertexOrderHom n s) from by
+    intro i hi
+    exact (mem_initialSegment_iff n _ i).2 ((lastVertexOrderHom_le_iff n s _).1 le_rfl i hi))
+
+/-- Subdivision acts on each vertex of a chain by taking the image of the face. -/
+@[simp]
+lemma sd_map_app_obj {n m : SimplexCategory} (f : n ⟶ m) {d : SimplexCategoryᵒᵖ}
+    (x : (sd.{u}.obj n).obj d) (k : Fin (d.unop.len + 1)) :
+    ((sd.map f).app d x).obj k = (x.obj k).map (toPartOrd.map f).hom := (rfl)
+
 /-- Taking the last vertex commutes with every simplex operator, including surjections. -/
 lemma Hom.lastVertexOrderHom_map {n m : SimplexCategory} (f : n ⟶ m)
     (s : NonemptyFiniteChains (ULift.{u} (Fin (n.len + 1)))) :
@@ -113,6 +161,28 @@ noncomputable def sdLastVertex : sd.{u} ⟶ SSet.stdSimplex.{u} where
     erw [sdLastVertexApp_apply ⦋m⦌, sdLastVertexApp_apply ⦋n⦌]
     exact congrArg (fun x : ULift.{u} (Fin (m + 1)) ↦ x.down)
       (f.lastVertexOrderHom_map (s.obj i))
+
+end TauCeti.SimplexCategory
+
+namespace SimplexCategory
+
+open TauCeti.SimplexCategory
+
+/-- In the nerve model of the standard simplex the comparison takes maxima of faces. -/
+@[reassoc (attr := simp)]
+lemma sdLastVertex_app_comp_isoNerve_hom (n : SimplexCategory) :
+    sdLastVertex.{u}.app n ≫ (SSet.stdSimplex.isoNerve n.len).hom =
+      nerveMap (lastVertexOrderHom n).monotone.functor := by
+  -- In the nerve model the component of the comparison ends with the inverse isomorphism.
+  change (nerveMap (lastVertexOrderHom.{u} n).monotone.functor ≫
+    (SSet.stdSimplex.isoNerve n.len).inv) ≫ (SSet.stdSimplex.isoNerve n.len).hom = _
+  rw [Category.assoc, Iso.inv_hom_id, Category.comp_id]
+
+end SimplexCategory
+
+namespace TauCeti.SimplexCategory
+
+open _root_.SimplexCategory
 
 /-- The i-th vertex of the image is the maximum of the i-th face in the input chain. -/
 @[simp]

@@ -173,6 +173,19 @@ lemma of_homotopy {g : Y ⟶ X} (H₁ : Homotopy (f ≫ g) (𝟙 X)) (H₂ : Hom
     obtain ⟨H⟩ := H.nonempty_trans (K.precomp g)
     exact H.nonempty_trans H'
 
+/-- A map with a section is a weak homotopy equivalence if the identity on the source
+is homotopic to the map followed by its section. -/
+lemma of_section_of_homotopy {g : Y ⟶ X} (hg : g ≫ f = 𝟙 Y)
+    (H : Homotopy (𝟙 X) (f ≫ g)) : IsWeakHomotopyEquivalence f := by
+  rw [isWeakHomotopyEquivalence_iff_homotopy]
+  refine fun Z _ ↦ ⟨fun φ ↦ ⟨g ≫ φ, ?_⟩, fun h h' ⟨K⟩ ↦ ?_⟩
+  · have L := H.postcomp φ
+    rw [Category.id_comp, Category.assoc] at L
+    exact L.nonempty_symm
+  · have L := K.precomp g
+    rw [← Category.assoc, ← Category.assoc, hg, Category.id_comp, Category.id_comp] at L
+    exact ⟨L⟩
+
 /-- A weak homotopy equivalence with nonempty target has nonempty source, as maps into the empty
 Kan complex detect. -/
 lemma nonempty [IsWeakHomotopyEquivalence f] [Y.Nonempty] : X.Nonempty := by
