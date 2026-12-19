@@ -581,12 +581,14 @@ theorem IsRegularOfDegree.largestEigenvalue_eq [Nonempty V] {k : ℕ} (hG : G.Is
 
 variable {G} in
 /-- In a `d`-regular graph, every adjacency eigenvalue after the first entry of the sorted list has
-an eigenvector of coordinate sum zero. Take an orthonormal eigenbasis `u₁, …, uₙ` ordered as the
-sorted eigenvalues. Either `uᵢ` has coordinate sum zero, or its eigenvalue is the degree `d = θ₁`,
-and then the combination `s(uᵢ) u₁ - s(u₁) uᵢ` of coordinate sums `s` is such an eigenvector. -/
+an eigenvector of coordinate sum zero. This lets the nontrivial spectral radius of a regular
+graph be computed from the adjacency form on vectors orthogonal to the constants. -/
 theorem IsRegularOfDegree.exists_sum_eq_zero_mulVec_eq_adjEigenvalues_smul {d : ℕ}
     (hd : G.IsRegularOfDegree d) {i : Fin (Fintype.card V)} (hi : (i : ℕ) ≠ 0) :
     ∃ y : V → ℝ, y ≠ 0 ∧ ∑ v, y v = 0 ∧ G.adjMatrix ℝ *ᵥ y = G.adjEigenvalues i • y := by
+  -- Take an orthonormal eigenbasis `u₀, …, uₙ₋₁` ordered as the sorted eigenvalues. Either `uᵢ`
+  -- has coordinate sum zero, or its eigenvalue is the degree `d = θ₁`, and then the combination
+  -- `s(uᵢ) u₀ - s(u₀) uᵢ` of coordinate sums `s` is such an eigenvector.
   have : Nonempty V := Fintype.card_pos_iff.1 i.pos
   obtain ⟨u, hu'⟩ :=
     (G.isHermitian_adjMatrix ℝ).exists_orthonormalBasis_mulVec_eq_eigenvalues₀_smul
