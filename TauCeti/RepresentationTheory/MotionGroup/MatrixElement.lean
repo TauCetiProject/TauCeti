@@ -29,7 +29,7 @@ it is `(iR/2)(e^{-iβ} D_{m,n+1}(g) + e^{iβ} D_{m,n-1}(g))`.
 
 * `TauCeti.MotionGroup.IsCircleRealization.matrixElement_eq_fourierCoeff`: `D_{mn}(g)` is the
   `m`-th Fourier coefficient of the pointwise action of `g` on the `n`-th character.
-* `TauCeti.MotionGroup.IsCircleRealization.matrixElement_polar`: the Bessel formula above.
+* `TauCeti.MotionGroup.IsCircleRealization.matrixElement_planePolar`: the Bessel formula above.
 * `TauCeti.MotionGroup.IsCircleRealization.matrixElement_neg`: the sign change `R ↦ -R`.
 * `TauCeti.MotionGroup.IsCircleRealization.hasDerivAt_matrixElement_mul_translation`: the
   derivative along right translations.
@@ -80,7 +80,7 @@ theorem matrixElement_eq_fourierCoeff (hU : IsCircleRealization R U) (m n : ℤ)
 
 /-- **Matrix elements of `T_R`.** For every realization,
 `D_{mn}(g(r, φ; α)) = i^{n-m} e^{i(n-m)φ} e^{-inα} J_{n-m}(R r)`. -/
-theorem matrixElement_polar (hU : IsCircleRealization R U) (m n : ℤ) (r φ α : ℝ) :
+theorem matrixElement_planePolar (hU : IsCircleRealization R U) (m n : ℤ) (r φ α : ℝ) :
     matrixElement U 𝔢 m n (planePolar r φ α) =
       I ^ (n - m) * exp ((n - m : ℤ) * φ * I) * exp (-(n * α * I)) *
         besselJ (n - m : ℤ) (R * r) := by
@@ -103,7 +103,7 @@ theorem matrixElement_neg {U' : ContRepresentation ℂ (MotionGroup 2) H}
     matrixElement U' 𝔢 m n g =
       (-1 : ℂ) ^ (m - n) * matrixElement U 𝔢 m n g := by
   obtain ⟨φ, α, hg⟩ := exists_planePolar g
-  rw [hg, hU.matrixElement_polar, hU'.matrixElement_polar, neg_mul, besselJ_int_neg,
+  rw [hg, hU.matrixElement_planePolar, hU'.matrixElement_planePolar, neg_mul, besselJ_int_neg,
     ← neg_sub n m, zpow_neg, ← inv_zpow, inv_neg, inv_one]
   ring
 
