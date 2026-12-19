@@ -5,11 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Normed.Module.Basic
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.Basic.Real.ConjExponents
 public import TauCeti.Analysis.Fourier.BooleanCube.Norm
 import Mathlib.Analysis.Convex.SpecificFunctions.Basic
 import Mathlib.Analysis.MeanInequalities
+import Mathlib.Analysis.Normed.Module.Convex
 import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
 import TauCeti.Algebra.Order.Ring.Abs
 import TauCeti.Analysis.Analytic.Binomial
@@ -39,8 +41,10 @@ hypercontractive inequality on the cube, and the base of its proof by induction 
   `a + b χ` for the Walsh character `χ` of one coordinate is `twoPointNorm p a b`.
 * `TauCeti.mul_add_mul_le_twoPointNorm_mul_twoPointNorm`: Hölder's inequality for two points.
 * `TauCeti.twoPointNorm_mul_le`: **Bonami's two-point inequality**.
+* `TauCeti.norm_add_smul_le_of_abs_le`: for `|ρ| ≤ 1`, the norm of `x + ρ • y` is at most the
+  convex combination `(1 + ρ) / 2 * ‖x + y‖ + (1 - ρ) / 2 * ‖x - y‖`.
 * `TauCeti.isLittleO_twoPointNorm_one_sub`: the second-order expansion
-  `twoPointNorm p 1 t = 1 + (p - 1) / 2 * t ^ 2 + o(t ^ 2)`.
+  `twoPointNorm p 1 t = 1 + (p - 1) / 2 * t ^ 2 + o(t ^ 2)` for `p ≠ 0`.
 * `TauCeti.twoPointNorm_mul_le_iff`: for `1 ≤ p ≤ q` and `0 ≤ ρ`, the two-point inequality holds
   for all `a`, `b` exactly when `ρ ≤ 1` and `ρ ^ 2 * (q - 1) ≤ p - 1`.
 
@@ -440,10 +444,24 @@ theorem twoPointNorm_mul_le {p q ρ : ℝ} (hpq : p ≤ q) (hq : 1 < q)
     _ ≤ twoPointNorm p a b :=
         twoPointNorm_mul_le_of_le_two hp₂ le_rfl one_lt_two (by rw [hτ]; linarith) a b
 
+/-- For `|ρ| ≤ 1` the vector `x + ρ • y` is the convex combination of `x + y` and `x - y` with
+weights `(1 + ρ) / 2` and `(1 - ρ) / 2`, so its norm is at most the same convex combination of
+their norms. Applied to `-ρ`, it bounds `‖x - ρ • y‖`. -/
+lemma norm_add_smul_le_of_abs_le {E : Type*} [SeminormedAddCommGroup E] [NormedSpace ℝ E]
+    {ρ : ℝ} (hρ : |ρ| ≤ 1) (x y : E) :
+    ‖x + ρ • y‖ ≤ (1 + ρ) / 2 * ‖x + y‖ + (1 - ρ) / 2 * ‖x - y‖ := by
+  obtain ⟨hρ₁, hρ₂⟩ := abs_le.1 hρ
+  have h : x + ρ • y = ((1 + ρ) / 2) • (x + y) + ((1 - ρ) / 2) • (x - y) := by module
+  rw [h]
+  exact convexOn_univ_norm.2 (Set.mem_univ _) (Set.mem_univ _) (by linarith) (by linarith)
+    (by ring)
+
 /-! ### Sharpness of the two-point inequality -/
 
-/-- **Second-order expansion of the two-point norm.** For `p ≠ 0` the `L^p` norm of `1 + t x`, for
-a uniform random sign `x`, is `1 + (p - 1) / 2 * t ^ 2 + o(t ^ 2)` as `t → 0`. -/
+/-- **Second-order expansion of the two-point norm.** For `p ≠ 0` the two-point formula
+`twoPointNorm p 1 t` is `1 + (p - 1) / 2 * t ^ 2 + o(t ^ 2)` as `t → 0`. For `1 ≤ p` this is the
+`L^p` norm of `1 + t x` for a uniform random sign `x`; for `0 < p < 1` it is the `L^p`
+quasinorm, and for other exponents it is only the formula. -/
 theorem isLittleO_twoPointNorm_one_sub {p : ℝ} (hp : p ≠ 0) :
     (fun t ↦ twoPointNorm p 1 t - (1 + (p - 1) / 2 * t ^ 2)) =o[𝓝 0] fun t ↦ t ^ 2 := by
   -- The binomial series of `(1 + u) ^ r` truncated after `K` terms has remainder `O(u ^ K)`.
@@ -464,10 +482,11 @@ theorem isLittleO_twoPointNorm_one_sub {p : ℝ} (hp : p ≠ 0) :
     refine (((hbin p 3).add hminus).const_mul_left (1 / 2)).congr' ?_ EventuallyEq.rfl
     filter_upwards [Metric.ball_mem_nhds 0 one_pos] with t ht
     rw [Metric.mem_ball, dist_zero_right, Real.norm_eq_abs, abs_lt] at ht
+    have ht₁ : 0 < 1 + t := by linarith
+    have ht₂ : 0 < 1 - t := by linarith
     simp only [Function.comp_apply, Finset.sum_range_succ, Finset.range_zero, Finset.sum_empty,
       Ring.choose_zero_right, Ring.choose_one_right, TauCeti.Ring.choose_two_right, hF_def,
-      abs_of_pos (show 0 < 1 + t by linarith), abs_of_pos (show 0 < 1 - t by linarith),
-      ← sub_eq_add_neg]
+      abs_of_pos ht₁, abs_of_pos ht₂, ← sub_eq_add_neg]
     ring
   -- Hence `w = F - 1` is `O(t ^ 2)`, and `F ^ p⁻¹ = (1 + w) ^ p⁻¹` is `1 + w / p + O(w ^ 2)`.
   have h32 : (fun t : ℝ ↦ t ^ 3) =o[𝓝 0] fun t ↦ t ^ 2 :=
@@ -519,19 +538,15 @@ theorem twoPointNorm_mul_le_iff {p q ρ : ℝ} (hp : 1 ≤ p) (hpq : p ≤ q) (h
     have := (abs_le.1 ht).1
     nlinarith
   · rintro ⟨hρ₁, hρq⟩ a b
-    rcases (show 1 ≤ q by linarith).eq_or_lt with rfl | hq₁
+    have hq₁ : 1 ≤ q := by linarith
+    rcases hq₁.eq_or_lt with rfl | hq₁
     · -- For `p = q = 1` the convex even function `c ↦ |a + c| + |a - c|` grows with `|c|`.
       obtain rfl : p = 1 := le_antisymm hpq hp
-      have hplus : |a + ρ * b| ≤ (1 + ρ) / 2 * |a + b| + (1 - ρ) / 2 * |a - b| := by
-        calc |a + ρ * b| = |(1 + ρ) / 2 * (a + b) + (1 - ρ) / 2 * (a - b)| := by ring_nf
-          _ ≤ _ := (abs_add_le _ _).trans_eq (by
-            rw [abs_mul, abs_mul, abs_of_nonneg (by linarith : 0 ≤ (1 + ρ) / 2),
-              abs_of_nonneg (by linarith : 0 ≤ (1 - ρ) / 2)])
-      have hminus : |a - ρ * b| ≤ (1 - ρ) / 2 * |a + b| + (1 + ρ) / 2 * |a - b| := by
-        calc |a - ρ * b| = |(1 - ρ) / 2 * (a + b) + (1 + ρ) / 2 * (a - b)| := by ring_nf
-          _ ≤ _ := (abs_add_le _ _).trans_eq (by
-            rw [abs_mul, abs_mul, abs_of_nonneg (by linarith : 0 ≤ (1 + ρ) / 2),
-              abs_of_nonneg (by linarith : 0 ≤ (1 - ρ) / 2)])
+      have hρ' : |ρ| ≤ 1 := abs_le.2 ⟨by linarith, hρ₁⟩
+      have hplus := norm_add_smul_le_of_abs_le hρ' a b
+      have hminus := norm_add_smul_le_of_abs_le ((abs_neg ρ).trans_le hρ') a b
+      simp only [Real.norm_eq_abs, smul_eq_mul, neg_mul, ← sub_eq_add_neg, sub_neg_eq_add]
+        at hplus hminus
       simp only [twoPointNorm_def, rpow_one, inv_one]
       linarith
     · exact twoPointNorm_mul_le hpq hq₁ hρq a b

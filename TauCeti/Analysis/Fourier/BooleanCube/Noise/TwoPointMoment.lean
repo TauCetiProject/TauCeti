@@ -12,10 +12,11 @@ import Mathlib.Analysis.Normed.Module.RCLike.Real
 /-!
 # The vector-valued two-point inequality
 
-For vectors `x` and `y` in a real normed space and a uniform random sign `r ∈ {1, -1}`, the `L^p`
-norm of the random vector `x + r y` is
-`twoPointMoment p x y = ((‖x + y‖ ^ p + ‖x - y‖ ^ p) / 2) ^ p⁻¹`. The noise operator with
-parameter `ρ` on the cube of dimension one sends `x + r y` to `x + ρ r y`.
+For vectors `x` and `y` in a real normed space and a uniform random sign `r ∈ {1, -1}`, the
+two-point moment `twoPointMoment p x y = ((‖x + y‖ ^ p + ‖x - y‖ ^ p) / 2) ^ p⁻¹` is, for `1 ≤ p`,
+the `L^p` norm of the random vector `x + r y`, and for `0 < p < 1` its `L^p` quasinorm; for other
+exponents it is only this formula. The noise operator with parameter `ρ` on the cube of dimension
+one sends `x + r y` to `x + ρ r y`.
 
 The norms of `x + ρ r y` are dominated by the scalar noise operator applied to the norms of
 `x ± y` (`twoPointMoment_smul_le_twoPointNorm`), so the scalar two-point inequality transfers to
@@ -25,7 +26,8 @@ one-coordinate case of hypercontractivity of vector-valued noise on the Boolean 
 
 ## Main definitions
 
-* `TauCeti.twoPointMoment p x y`: the `L^p` norm of `x + r y` for a uniform random sign `r`.
+* `TauCeti.twoPointMoment p x y`: the two-point moment of `x + r y` for a uniform random sign `r`,
+  its `L^p` norm when `1 ≤ p`.
 
 ## Main results
 
@@ -52,8 +54,9 @@ namespace TauCeti
 
 variable {E : Type*} [SeminormedAddCommGroup E]
 
-/-- The `L^p` norm `((‖x + y‖ ^ p + ‖x - y‖ ^ p) / 2) ^ p⁻¹` of the random vector `x + r y` for a
-uniform random sign `r ∈ {1, -1}`. -/
+/-- The two-point moment `((‖x + y‖ ^ p + ‖x - y‖ ^ p) / 2) ^ p⁻¹` of the random vector `x + r y`
+for a uniform random sign `r ∈ {1, -1}`. For `1 ≤ p` it is the `L^p` norm of `x + r y`, and for
+`0 < p < 1` its `L^p` quasinorm; for other exponents it is only this formula. -/
 noncomputable def twoPointMoment (p : ℝ) (x y : E) : ℝ :=
   ((‖x + y‖ ^ p + ‖x - y‖ ^ p) / 2) ^ p⁻¹
 
@@ -64,6 +67,29 @@ lemma twoPointMoment_nonneg (p : ℝ) (x y : E) : 0 ≤ twoPointMoment p x y := 
   rw [twoPointMoment_def]
   positivity
 
+/-- The two-point moment is symmetric in `x` and `y`. -/
+lemma twoPointMoment_comm (p : ℝ) (x y : E) : twoPointMoment p x y = twoPointMoment p y x := by
+  rw [twoPointMoment_def, twoPointMoment_def, add_comm y, norm_sub_rev y]
+
+@[simp] lemma twoPointMoment_neg_right (p : ℝ) (x y : E) :
+    twoPointMoment p x (-y) = twoPointMoment p x y := by
+  rw [twoPointMoment_def, twoPointMoment_def, ← sub_eq_add_neg, sub_neg_eq_add,
+    add_comm (‖x - y‖ ^ p)]
+
+@[simp] lemma twoPointMoment_neg_left (p : ℝ) (x y : E) :
+    twoPointMoment p (-x) y = twoPointMoment p x y := by
+  rw [twoPointMoment_comm, twoPointMoment_neg_right, twoPointMoment_comm]
+
+/-- The two-point moment of a constant is its norm. -/
+@[simp] lemma twoPointMoment_zero_right {p : ℝ} (hp : p ≠ 0) (x : E) :
+    twoPointMoment p x 0 = ‖x‖ := by
+  rw [twoPointMoment_def, add_zero, sub_zero, ← two_mul, mul_div_cancel_left₀ _ two_ne_zero,
+    rpow_rpow_inv (norm_nonneg _) hp]
+
+@[simp] lemma twoPointMoment_zero_left {p : ℝ} (hp : p ≠ 0) (y : E) :
+    twoPointMoment p 0 y = ‖y‖ := by
+  rw [twoPointMoment_comm, twoPointMoment_zero_right hp]
+
 /-- On the real line the two-point moment is the scalar two-point norm. -/
 @[simp] lemma twoPointMoment_real (p a b : ℝ) : twoPointMoment p a b = twoPointNorm p a b := by
   simp [twoPointMoment_def, twoPointNorm_def]
@@ -73,8 +99,15 @@ norm of the function taking these two values. -/
 lemma twoPointMoment_eq_twoPointNorm (p : ℝ) (x y : E) :
     twoPointMoment p x y =
       twoPointNorm p ((‖x + y‖ + ‖x - y‖) / 2) ((‖x + y‖ - ‖x - y‖) / 2) := by
-  rw [twoPointMoment_def, twoPointNorm_def]
-  congr 3 <;> ring_nf <;> simp [abs_of_nonneg (norm_nonneg _)]
+  have hadd : (‖x + y‖ + ‖x - y‖) / 2 + (‖x + y‖ - ‖x - y‖) / 2 = ‖x + y‖ := by ring
+  have hsub : (‖x + y‖ + ‖x - y‖) / 2 - (‖x + y‖ - ‖x - y‖) / 2 = ‖x - y‖ := by ring
+  rw [twoPointMoment_def, twoPointNorm_def, hadd, hsub, abs_norm, abs_norm]
+
+/-- The two-point moment is absolutely homogeneous. -/
+lemma twoPointMoment_smul {𝕜 : Type*} [NormedField 𝕜] [NormedSpace 𝕜 E] {p : ℝ} (hp : p ≠ 0)
+    (c : 𝕜) (x y : E) : twoPointMoment p (c • x) (c • y) = ‖c‖ * twoPointMoment p x y := by
+  simp only [twoPointMoment_eq_twoPointNorm, ← smul_add, ← smul_sub, norm_smul, ← mul_add,
+    ← mul_sub, mul_div_assoc, twoPointNorm_mul_mul hp, abs_norm]
 
 variable [NormedSpace ℝ E]
 
@@ -82,33 +115,20 @@ variable [NormedSpace ℝ E]
 scalar two-point norm of `a + r b`. -/
 lemma twoPointMoment_smul_smul {p : ℝ} (hp : p ≠ 0) (x : E) (a b : ℝ) :
     twoPointMoment p (a • x) (b • x) = ‖x‖ * twoPointNorm p a b := by
-  rw [twoPointMoment_def, ← add_smul, ← sub_smul, norm_smul, norm_smul,
-    mul_rpow (norm_nonneg _) (norm_nonneg _), mul_rpow (norm_nonneg _) (norm_nonneg _),
-    ← add_mul, mul_div_right_comm, mul_rpow (by positivity) (by positivity),
-    rpow_rpow_inv (norm_nonneg _) hp, mul_comm, twoPointNorm_def]
-  simp only [Real.norm_eq_abs]
+  rw [← abs_norm x, ← twoPointNorm_mul_mul hp]
+  simp only [twoPointMoment_def, twoPointNorm_def, ← add_smul, ← sub_smul, norm_smul,
+    Real.norm_eq_abs, mul_comm ‖x‖, ← add_mul, ← sub_mul, abs_mul, abs_norm]
 
-/-- **Domination by scalar noise.** For `|ρ| ≤ 1` and `0 ≤ p`, the `L^p` norm of `x + ρ r y` is at
-most the scalar two-point norm of `a + ρ b r`, where `a ± b` are the norms of `x ± y`. -/
+/-- **Domination by scalar noise.** For `|ρ| ≤ 1` and `0 ≤ p`, the two-point moment of
+`x + ρ r y` is at most the scalar two-point formula of `a + ρ b r`, where `a ± b` are the norms of
+`x ± y`. For `1 ≤ p` both sides are `L^p` norms. -/
 theorem twoPointMoment_smul_le_twoPointNorm {p ρ : ℝ} (hp : 0 ≤ p) (hρ : |ρ| ≤ 1) (x y : E) :
     twoPointMoment p x (ρ • y) ≤
       twoPointNorm p ((‖x + y‖ + ‖x - y‖) / 2) (ρ * ((‖x + y‖ - ‖x - y‖) / 2)) := by
-  obtain ⟨hρ₁, hρ₂⟩ := abs_le.1 hρ
-  have h₁ : 0 ≤ (1 + ρ) / 2 := by linarith
-  have h₂ : 0 ≤ (1 - ρ) / 2 := by linarith
   -- `x ± ρ y` are convex combinations of `x + y` and `x - y`.
-  have hplus : ‖x + ρ • y‖ ≤ (1 + ρ) / 2 * ‖x + y‖ + (1 - ρ) / 2 * ‖x - y‖ := by
-    calc ‖x + ρ • y‖ = ‖((1 + ρ) / 2) • (x + y) + ((1 - ρ) / 2) • (x - y)‖ := by
-          congr 1
-          module
-      _ ≤ _ := (norm_add_le _ _).trans_eq (by
-          rw [norm_smul, norm_smul, Real.norm_of_nonneg h₁, Real.norm_of_nonneg h₂])
-  have hminus : ‖x - ρ • y‖ ≤ (1 - ρ) / 2 * ‖x + y‖ + (1 + ρ) / 2 * ‖x - y‖ := by
-    calc ‖x - ρ • y‖ = ‖((1 - ρ) / 2) • (x + y) + ((1 + ρ) / 2) • (x - y)‖ := by
-          congr 1
-          module
-      _ ≤ _ := (norm_add_le _ _).trans_eq (by
-          rw [norm_smul, norm_smul, Real.norm_of_nonneg h₁, Real.norm_of_nonneg h₂])
+  have hplus := norm_add_smul_le_of_abs_le hρ x y
+  have hminus := norm_add_smul_le_of_abs_le ((abs_neg ρ).trans_le hρ) x y
+  rw [neg_smul, ← sub_eq_add_neg, ← sub_eq_add_neg, sub_neg_eq_add] at hminus
   rw [twoPointMoment_def, twoPointNorm_def]
   gcongr
   · exact hplus.trans (le_abs.2 (Or.inl (by linarith)))
@@ -127,8 +147,10 @@ theorem twoPointMoment_smul_le_iff [NontrivialTopology E] {p q ρ : ℝ} (hp : 1
   · -- Restrict to the line through a unit vector.
     intro h a b
     obtain ⟨e, he⟩ := exists_norm_eq E zero_le_one
-    simpa [smul_smul, twoPointMoment_smul_smul (show q ≠ 0 by linarith),
-      twoPointMoment_smul_smul (show p ≠ 0 by linarith), he] using h (a • e) (b • e)
+    have hp₀ : p ≠ 0 := by linarith
+    have hq₀ : q ≠ 0 := by linarith
+    simpa [smul_smul, twoPointMoment_smul_smul hq₀, twoPointMoment_smul_smul hp₀, he] using
+      h (a • e) (b • e)
   · intro h x y
     have hρ₁ : ρ ≤ 1 := ((twoPointNorm_mul_le_iff hp hpq hρ).1 h).1
     exact (twoPointMoment_smul_le_twoPointNorm (by linarith) (abs_le.2 ⟨by linarith, hρ₁⟩) x
