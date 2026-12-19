@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.Binomial
 public import TauCeti.RingTheory.Polynomial.GaussianBinomial.Basic
 import Mathlib.Algebra.BigOperators.Intervals
 import Mathlib.Tactic.LinearCombination
+import TauCeti.Data.Nat.Choose.Basic
 
 /-!
 # Gaussian binomial coefficients with integer indices
@@ -117,12 +118,6 @@ theorem signedGaussianBinomial_zero_right (t : Rˣ) (n : ℤ) : signedGaussianBi
     rw [Int.negSucc_eq, ← Nat.cast_zero, signedGaussianBinomial_neg_succ]
     simp
 
-/-- The recursion for the triangular numbers in the reflection formula, over the integers. -/
-private theorem choose_two_succ_cast (k : ℕ) : ((k + 1).choose 2 : ℤ) = k + k.choose 2 := by
-  rw [Nat.choose_succ_succ', Nat.choose_one_right]
-  push_cast
-  ring
-
 /-- The reflection formula at `n = -a` for every natural number `a`. For `a = 0` both sides are
 zero. -/
 private theorem signedGaussianBinomial_neg_natCast_succ (t : Rˣ) (a k : ℕ) :
@@ -161,7 +156,7 @@ theorem signedGaussianBinomial_succ (t : Rˣ) (n k : ℤ) :
     have h₁ : ((t ^ (-((a + 1) * k + k.choose 2 : ℤ)) : Rˣ) : R) =
         ↑(t ^ (-(a * (k + 1 : ℕ) + (k + 1).choose 2 : ℤ))) * (t : R) ^ a := by
       rw [← Units.val_pow_eq_pow_val, ← Units.val_mul, ← zpow_natCast, ← zpow_add,
-        choose_two_succ_cast]
+        Nat.succ_choose_two]
       congr 2
       push_cast
       ring
@@ -204,7 +199,7 @@ theorem signedGaussianBinomial_succ' (t : Rˣ) (n k : ℤ) :
     have h₁ : ((t ^ (-(a : ℤ) - (k + 1 : ℕ)) : Rˣ) : R) *
         ↑(t ^ (-((a + 1) * k + k.choose 2 : ℤ))) =
           ↑(t ^ (-((a + 1) * (k + 1 : ℕ) + (k + 1).choose 2 : ℤ))) := by
-      rw [← Units.val_mul, ← zpow_add, choose_two_succ_cast]
+      rw [← Units.val_mul, ← zpow_add, Nat.succ_choose_two]
       congr 2
       push_cast
       ring
@@ -280,7 +275,7 @@ private theorem prod_one_sub_zpow_neg (t : Rˣ) (a k : ℕ) :
   | succ k ih =>
     have hexp : (-((a + 1) * (k + 1 : ℕ) + (k + 1).choose 2 : ℤ)) =
         -((a + 1) * k + k.choose 2 : ℤ) + (-((a : ℤ) + 1) - k) := by
-      rw [choose_two_succ_cast]
+      rw [Nat.succ_choose_two]
       push_cast
       ring
     have hinv : ((t ^ (-((a : ℤ) + 1) - k) : Rˣ) : R) * (t : R) ^ (a + 1 + k) = 1 := by
