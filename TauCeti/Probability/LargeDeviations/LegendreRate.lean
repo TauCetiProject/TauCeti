@@ -9,7 +9,7 @@ public import Mathlib.Analysis.SpecialFunctions.Log.ENNRealLog
 public import Mathlib.MeasureTheory.Constructions.Pi
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.Probability.Moments.Basic
-public import TauCeti.Analysis.Convex.Conjugate
+public import TauCeti.Analysis.Convex.Conjugate.Basic
 public import TauCeti.Probability.LargeDeviations.Basic
 import TauCeti.Analysis.Convex.EffectiveDomain.Basic
 import TauCeti.Analysis.Convex.EffectiveDomain.Cover

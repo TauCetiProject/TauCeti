@@ -25,6 +25,16 @@ representatives of `W / J` cover `G`. Otherwise a product of separating equation
 would vanish on `W` and have a nonzero value at a point outside the cover.
 Every representative has a positive power in `J`. Thus each translate that contains
 the identity lies in the submonoid. The submonoid is open, so it equals `G`.
+
+## References
+
+The bounded volume argument and the family of subgroups in the following
+references motivate this finite index step.
+
+* S. G. Dani and G. A. Margulis, *Limit distributions of orbits of unipotent flows and
+  values of quadratic forms*, Advances in Soviet Mathematics 16, Part I (1993), Theorem 5.1.
+* N. A. Shah, *Unipotent flows on homogeneous spaces*, Ph.D. thesis,
+  Tata Institute of Fundamental Research (1994), Notation 2.15 and Proposition 2.16.
 -/
 
 public section

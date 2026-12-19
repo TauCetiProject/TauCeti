@@ -159,7 +159,7 @@ example {f : ℙ ℝ (Fin 3 → ℝ) → ℝ} (hf : ContMDiff 𝓘(ℝ, Fin 2 �
     lsCupLength (ℙ ℝ (Fin 3 → ℝ)) (ZMod 2) = 2 ∧ 3 ≤ totalCriticalCount 𝓘(ℝ, Fin 2 → ℝ) f ∧
       totalCriticalCount 𝓘(ℝ, Fin 2 → ℝ)
         (projectiveMomentFunction ℝ fun i : Fin 3 ↦ (i : ℝ)) = 3 := by
-  have hcup := lsCupLength_projectivization_real_fin_three_zmod_two
+  have hcup := lsCupLength_projectivization_real_zmod_two (N := 2)
   refine ⟨hcup, ?_, ?_⟩
   · have h := lsCupLength_add_one_le_totalCriticalCount (ZMod 2) hf
     rwa [hcup] at h
@@ -175,7 +175,7 @@ example :
     simpa [show ¬Odd 2 by decide] using
       lsCupLength_projectivization_real_of_isUnit_two (N := 2) (k := ℚ)
       (isUnit_iff_ne_zero.2 two_ne_zero)
-  rw [h, lsCupLength_projectivization_real_fin_three_zmod_two]
+  rw [h, lsCupLength_projectivization_real_zmod_two]
   exact ⟨rfl, by simp⟩
 
 /-! ### The empty manifold and a point -/
