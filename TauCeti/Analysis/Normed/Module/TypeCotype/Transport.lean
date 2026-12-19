@@ -118,12 +118,6 @@ theorem cot_le [Fact (1 ≤ q)] (f : E →ₗ[𝕜] F)
   exact iSup_le fun n ↦ (cotypeAt_le f hK hM).trans
     (by gcongr; exact cotypeAt_le_cot n)
 
-/-- Rescaling by the inverse lower scale `b⁻¹` and the upper scale `D * b` leaves the
-distortion `D`. -/
-private theorem coe_inv_mul_mul_coe_mul {b : ℝ≥0} (hb : b ≠ 0) (D : ℝ≥0) (X : ℝ≥0∞) :
-    (b⁻¹ : ℝ≥0) * X * (D * b : ℝ≥0) = D * X := by
-  rw [mul_right_comm, ← ENNReal.coe_mul, mul_comm D b, inv_mul_cancel_left₀ hb]
-
 /-- An embedding with a common positive lower scale and upper scale `D` times as large
 transports the uniform type constant with loss at most `D`. -/
 theorem tau_le_of_distortion [Fact (1 ≤ p)] (f : E →ₗ[𝕜] F)
@@ -133,7 +127,7 @@ theorem tau_le_of_distortion [Fact (1 ≤ p)] (f : E →ₗ[𝕜] F)
   have hK (v : E) : ‖v‖ ≤ (b⁻¹ : ℝ≥0) * ‖f v‖ := by
     rw [NNReal.coe_inv, le_inv_mul_iff₀ (NNReal.coe_pos.mpr hb)]
     exact hlo v
-  exact (f.tau_le hK hhi).trans_eq (coe_inv_mul_mul_coe_mul hb.ne' D _)
+  exact (f.tau_le hK hhi).trans_eq (ENNReal.coe_inv_mul_mul_coe_mul hb.ne' D _)
 
 /-- An embedding with a common positive lower scale and upper scale `D` times as large
 transports the uniform cotype constant with loss at most `D`. -/
@@ -144,7 +138,7 @@ theorem cot_le_of_distortion [Fact (1 ≤ q)] (f : E →ₗ[𝕜] F)
   have hK (v : E) : ‖v‖ ≤ (b⁻¹ : ℝ≥0) * ‖f v‖ := by
     rw [NNReal.coe_inv, le_inv_mul_iff₀ (NNReal.coe_pos.mpr hb)]
     exact hlo v
-  exact (f.cot_le hK hhi).trans_eq (coe_inv_mul_mul_coe_mul hb.ne' D _)
+  exact (f.cot_le hK hhi).trans_eq (ENNReal.coe_inv_mul_mul_coe_mul hb.ne' D _)
 
 end LinearMap
 
