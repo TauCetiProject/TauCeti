@@ -35,11 +35,18 @@ The polynomial factor has the normalization computed independently by
 `TauCeti.KnotTheory.alexander_trefoilSeifertMatrix`. This calculation does not identify the grid
 and Seifert-matrix presentations as knots.
 
+Cancelling the four factors `1 - t⁻¹` with
+`GridDiagram.IsKnot.gradedSimplyBlockedHomologyEulerChar_eq_of_gradedHomologyEulerChar_eq` then
+gives the Euler characteristic of simply blocked homology `G-hat`: it is `t - 1 + t⁻¹`, written
+`T 1 - 1 + T (-1)` because that Euler characteristic records the Alexander grading itself.
+
 ## Main results
 
 * `TauCeti.GridDiagram.stateSum_torusLink_one_two`: the factored state sum of the trefoil grid.
 * `TauCeti.OddComponentGridDiagram.gradedHomologyEulerChar_torusLink_one_two`: the same formula
   for the graded Euler characteristic of its fully blocked homology over `ZMod 2`.
+* `TauCeti.GridDiagram.gradedSimplyBlockedHomologyEulerChar_torusLink_one_two`: the Euler
+  characteristic of its simply blocked homology `G-hat` over `ZMod 2` is `t - 1 + t⁻¹`.
 
 ## References
 

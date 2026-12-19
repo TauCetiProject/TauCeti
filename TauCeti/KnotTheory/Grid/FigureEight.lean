@@ -38,6 +38,11 @@ contributions of the five copies of the stabilization space `W`, with bigradings
 trefoil grid of `TauCeti.KnotTheory.Grid.TorusLink.EulerCharacteristic`, this is a second worked
 example of the grid determinant formula, on a grid whose `O`-markings are not on the diagonal.
 
+Cancelling the five factors `1 - t⁻¹` with
+`GridDiagram.IsKnot.gradedSimplyBlockedHomologyEulerChar_eq_of_gradedHomologyEulerChar_eq` then
+gives the Euler characteristic of simply blocked homology `G-hat`: it is `-t + 3 - t⁻¹`, written
+`-T 1 + 3 - T (-1)` because that Euler characteristic records the Alexander grading itself.
+
 The name records the intended knot type; as for the torus link grids, that this diagram presents
 the figure-eight knot is not proved, since the comparison of grid diagrams with other
 presentations of knots is not formalized. The calculation does not compute homology ranks.
@@ -52,6 +57,8 @@ presentations of knots is not formalized. The calculation does not compute homol
 * `TauCeti.GridDiagram.stateSum_figureEight`: its factored alternating Alexander state sum.
 * `TauCeti.OddComponentGridDiagram.gradedHomologyEulerChar_figureEight`: the same formula for the
   graded Euler characteristic of its fully blocked homology over `ZMod 2`.
+* `TauCeti.GridDiagram.gradedSimplyBlockedHomologyEulerChar_figureEight`: the Euler
+  characteristic of its simply blocked homology `G-hat` over `ZMod 2` is `-t + 3 - t⁻¹`.
 
 ## References
 
