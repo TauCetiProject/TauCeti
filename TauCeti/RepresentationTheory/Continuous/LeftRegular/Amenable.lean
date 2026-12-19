@@ -9,6 +9,7 @@ public import TauCeti.GroupTheory.Amenable.DiscreteFoelner
 public import TauCeti.GroupTheory.Amenable.FreeGroup
 public import TauCeti.RepresentationTheory.Continuous.LeftRegular.Foelner
 public import TauCeti.RepresentationTheory.Continuous.SpectralGap
+import TauCeti.Topology.Algebra.InfiniteSum.Order
 
 /-!
 # Almost invariant vectors of the discrete regular representation
@@ -62,53 +63,7 @@ open scoped ENNReal Pointwise symmDiff
 
 namespace MeasureTheory.Measure
 
-variable {G 𝕜 : Type*}
-
-/-- If a finite set `S` carries all but `η` of the mass of a summable nonnegative function `q` of
-total mass one, then the tail of `q` off `S` has mass less than `η` on every finite set. -/
-private theorem sum_indicator_compl_lt {q : G → ℝ} (hq0 : 0 ≤ q) (hq : HasSum q 1) {S : Finset G}
-    {η : ℝ} (hS : 1 - η < ∑ x ∈ S, q x) (T : Finset G) :
-    ∑ x ∈ T, (↑S : Set G)ᶜ.indicator q x < η := by
-  classical
-  have hle := sum_le_hasSum (T.filter (· ∉ S) ∪ S) (fun x _ ↦ hq0 x) hq
-  rw [sum_union (disjoint_left.2 fun x hx ↦ (mem_filter.1 hx).2)] at hle
-  have hT : ∑ x ∈ T, (↑S : Set G)ᶜ.indicator q x = ∑ x ∈ T.filter (· ∉ S), q x := by
-    rw [sum_filter]
-    exact Finset.sum_congr rfl fun x _ ↦ by by_cases hx : x ∈ S <;> simp [hx]
-  linarith
-
-variable [MeasurableSpace G] [RCLike 𝕜]
-
-/-- On any finite set, the squared moduli of two vectors of norm at most one in `ℓ²(G)` differ in
-`ℓ¹` by at most twice the distance of the vectors. -/
-private theorem sum_abs_norm_sq_sub_norm_sq_le {u v : Lp 𝕜 2 (count : Measure G)}
-    (hu : ‖u‖ ≤ 1) (hv : ‖v‖ ≤ 1) (T : Finset G) :
-    ∑ x ∈ T, |‖u x‖ ^ 2 - ‖v x‖ ^ 2| ≤ 2 * ‖u - v‖ := by
-  have hsub (x : G) : (u - v) x = u x - v x := ae_count_iff.mp (Lp.coeFn_sub u v) x
-  have hsq (w : Lp 𝕜 2 (count : Measure G)) : ∑ x ∈ T, ‖w x‖ ^ 2 ≤ ‖w‖ ^ 2 :=
-    sum_le_hasSum T (fun _ _ ↦ by positivity) (L2.hasSum_norm_sq_apply w)
-  have hsum : ∑ x ∈ T, (‖u x‖ + ‖v x‖) ^ 2 ≤ 2 ^ 2 := by
-    calc ∑ x ∈ T, (‖u x‖ + ‖v x‖) ^ 2
-        ≤ ∑ x ∈ T, (2 * ‖u x‖ ^ 2 + 2 * ‖v x‖ ^ 2) :=
-          sum_le_sum fun x _ ↦ by nlinarith [sq_nonneg (‖u x‖ - ‖v x‖)]
-      _ = 2 * ∑ x ∈ T, ‖u x‖ ^ 2 + 2 * ∑ x ∈ T, ‖v x‖ ^ 2 := by
-          rw [sum_add_distrib, mul_sum, mul_sum]
-      _ ≤ 2 ^ 2 := by nlinarith [hsq u, hsq v, norm_nonneg u, norm_nonneg v]
-  calc ∑ x ∈ T, |‖u x‖ ^ 2 - ‖v x‖ ^ 2|
-      ≤ ∑ x ∈ T, ‖(u - v) x‖ * (‖u x‖ + ‖v x‖) := by
-        gcongr with x
-        rw [sq_sub_sq, abs_mul, abs_of_nonneg (by positivity), hsub, mul_comm]
-        gcongr
-        exact abs_norm_sub_norm_le _ _
-    _ ≤ √(∑ x ∈ T, ‖(u - v) x‖ ^ 2) * √(∑ x ∈ T, (‖u x‖ + ‖v x‖) ^ 2) :=
-        Real.sum_mul_le_sqrt_mul_sqrt _ _ _
-    _ ≤ ‖u - v‖ * 2 := by
-        gcongr
-        · exact (Real.sqrt_le_sqrt (hsq _)).trans_eq (Real.sqrt_sq (norm_nonneg _))
-        · exact (Real.sqrt_le_sqrt hsum).trans_eq (Real.sqrt_sq zero_le_two)
-    _ = 2 * ‖u - v‖ := mul_comm _ _
-
-variable [Group G] [MeasurableMul G]
+variable {G 𝕜 : Type*} [MeasurableSpace G] [RCLike 𝕜] [Group G] [MeasurableMul G]
 
 /-- Truncating the density `|f|²` of a unit vector `f ∈ ℓ²(G)` to a finite set `S` carrying all
 but `η` of its mass gives a function moved in `ℓ¹` by left translation by `g` by at most
@@ -120,7 +75,7 @@ private theorem tsum_abs_indicator_sub_le {f : Lp 𝕜 2 (count : Measure G)} (h
   classical
   set q : G → ℝ := (‖f ·‖ ^ 2)
   have hq : HasSum q 1 := by simpa [q, hf] using L2.hasSum_norm_sq_apply f
-  have hr := sum_indicator_compl_lt (fun x ↦ by positivity) hq hS
+  have hr := hq.sum_indicator_compl_lt (fun x _ ↦ by positivity) hS
   have hr0 (x : G) : 0 ≤ (↑S : Set G)ᶜ.indicator q x := Set.indicator_nonneg (by simp [q]) x
   have hpr (x : G) : (↑S : Set G).indicator q x = q x - (↑S : Set G)ᶜ.indicator q x := by
     rw [eq_sub_iff_add_eq, Set.indicator_self_add_compl_apply]
@@ -135,7 +90,7 @@ private theorem tsum_abs_indicator_sub_le {f : Lp 𝕜 2 (count : Measure G)} (h
       2 * ‖(count : Measure G).leftRegular 𝕜 𝕜 2 g f - f‖ := by
     have hlam (x : G) : (count : Measure G).leftRegular 𝕜 𝕜 2 g f x = f (g⁻¹ * x) :=
       ae_count_iff.mp (coeFn_leftRegular (𝕜 := 𝕜) count 2 g f) x
-    have := sum_abs_norm_sq_sub_norm_sq_le (u := (count : Measure G).leftRegular 𝕜 𝕜 2 g f)
+    have := L2.sum_abs_norm_sq_sub_norm_sq_le (u := (count : Measure G).leftRegular 𝕜 𝕜 2 g f)
       (v := f) (by simp [hf]) hf.le T
     simp only [hlam] at this
     exact this

@@ -31,7 +31,9 @@ On any measurable space `α` (without measurable singletons), every vector-value
 `f : Lp E 2 (Measure.count : Measure α)` satisfies the unconditional norm-square and polarized
 Parseval identities
 (`MeasureTheory.L2.hasSum_norm_sq_apply`, `MeasureTheory.L2.norm_sq_eq_tsum_apply`,
-`MeasureTheory.L2.hasSum_inner_apply`, `MeasureTheory.L2.hasSum_conj_mul_apply`).
+`MeasureTheory.L2.hasSum_inner_apply`, `MeasureTheory.L2.hasSum_conj_mul_apply`). On every
+finite set, the squared norms of the values of two such functions of norm at most one differ in
+`ℓ¹` by at most twice their distance (`MeasureTheory.L2.sum_abs_norm_sq_sub_norm_sq_le`).
 -/
 
 public section
@@ -173,6 +175,35 @@ measurable-singleton assumption. -/
 theorem norm_sq_eq_tsum_apply (f : Lp E 2 (Measure.count : Measure α)) :
     ‖f‖ ^ 2 = ∑' a : α, ‖f a‖ ^ 2 :=
   (hasSum_norm_sq_apply f).tsum_eq.symm
+
+/-- On any finite set, the squared norms of the values of two counting-measure `L²` functions of
+norm at most one differ in `ℓ¹` by at most twice the distance of the functions. -/
+theorem sum_abs_norm_sq_sub_norm_sq_le {u v : Lp E 2 (Measure.count : Measure α)}
+    (hu : ‖u‖ ≤ 1) (hv : ‖v‖ ≤ 1) (s : Finset α) :
+    ∑ a ∈ s, |‖u a‖ ^ 2 - ‖v a‖ ^ 2| ≤ 2 * ‖u - v‖ := by
+  have hsub (a : α) : (u - v) a = u a - v a := Measure.ae_count_iff.mp (Lp.coeFn_sub u v) a
+  have hsq (w : Lp E 2 (Measure.count : Measure α)) : ∑ a ∈ s, ‖w a‖ ^ 2 ≤ ‖w‖ ^ 2 :=
+    sum_le_hasSum s (fun _ _ ↦ by positivity) (hasSum_norm_sq_apply w)
+  have hsum : ∑ a ∈ s, (‖u a‖ + ‖v a‖) ^ 2 ≤ 2 ^ 2 := by
+    calc ∑ a ∈ s, (‖u a‖ + ‖v a‖) ^ 2
+        ≤ ∑ a ∈ s, (2 * ‖u a‖ ^ 2 + 2 * ‖v a‖ ^ 2) :=
+          Finset.sum_le_sum fun a _ ↦ by nlinarith [sq_nonneg (‖u a‖ - ‖v a‖)]
+      _ = 2 * ∑ a ∈ s, ‖u a‖ ^ 2 + 2 * ∑ a ∈ s, ‖v a‖ ^ 2 := by
+          rw [Finset.sum_add_distrib, Finset.mul_sum, Finset.mul_sum]
+      _ ≤ 2 ^ 2 := by nlinarith [hsq u, hsq v, norm_nonneg u, norm_nonneg v]
+  calc ∑ a ∈ s, |‖u a‖ ^ 2 - ‖v a‖ ^ 2|
+      ≤ ∑ a ∈ s, ‖(u - v) a‖ * (‖u a‖ + ‖v a‖) := by
+        gcongr with a
+        rw [sq_sub_sq, abs_mul, abs_of_nonneg (by positivity), hsub, mul_comm]
+        gcongr
+        exact abs_norm_sub_norm_le _ _
+    _ ≤ √(∑ a ∈ s, ‖(u - v) a‖ ^ 2) * √(∑ a ∈ s, (‖u a‖ + ‖v a‖) ^ 2) :=
+        Real.sum_mul_le_sqrt_mul_sqrt _ _ _
+    _ ≤ ‖u - v‖ * 2 := by
+        gcongr
+        · exact (Real.sqrt_le_sqrt (hsq _)).trans_eq (Real.sqrt_sq (norm_nonneg _))
+        · exact (Real.sqrt_le_sqrt hsum).trans_eq (Real.sqrt_sq zero_le_two)
+    _ = 2 * ‖u - v‖ := mul_comm _ _
 
 end NormSq
 
