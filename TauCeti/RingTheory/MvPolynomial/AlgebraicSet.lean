@@ -16,6 +16,10 @@ An algebraic set is the common zero set of polynomials in the given
 coordinates. The coordinate map need not be injective. The ideal
 `coordVanishingIdeal` consists of the polynomials that vanish on the set.
 Algebraic sets are closed under intersections and polynomial preimages.
+The predicate `AlgebraicTranslations c` says that each two-sided translation
+pulls back algebraic sets to algebraic sets in the coordinates `c`. This property
+allows the minimal algebraic support argument to translate a minimal set.
+
 Over a domain, a polynomial path that meets an algebraic set at infinitely
 many times lies in that set.
 

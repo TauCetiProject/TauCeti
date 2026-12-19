@@ -57,7 +57,7 @@ theorem isPolynomialPath_matrixCoordinates_of_unipotent_flow :
     rw [hm, map_mul, Units.val_mul]
 
 /-- The degree bound doubles for the conjugates of a fixed matrix. -/
-theorem isPolynomialPath_uncurry_mul_of_unipotent_flow (B : Matrix ι ι ℝ) :
+theorem isPolynomialPath_uncurry_conj_of_unipotent_flow (B : Matrix ι ι ℝ) :
     IsPolynomialPath (2 * (Fintype.card ι - 1))
       (fun t ↦ Function.uncurry ((ρ (u t)).val * B * (ρ (u (-t))).val)) := by
   have hp := isPolynomialPath_matrixCoordinates_of_unipotent_flow hc hm hn
@@ -83,18 +83,18 @@ theorem isPolynomialPath_matrixCoordinates_conj_of_unipotent_flow [Group G]
   have hinv (t : ℝ) : (u t)⁻¹ = u (-t) :=
     (eq_inv_of_mul_eq_one_left (by rw [← hm, neg_add_cancel, h0])).symm
   simp only [matrixCoordinates_def, hinv, map_mul, Units.val_mul]
-  exact isPolynomialPath_uncurry_mul_of_unipotent_flow hc hm hn (ρ g).val
+  exact isPolynomialPath_uncurry_conj_of_unipotent_flow hc hm hn (ρ g).val
 
 end Polynomial
 
 /-- All two-sided translates of a unipotent flow satisfy one degree bound. -/
-theorem polynomialTranslates_of_unipotent [MulOne G]
+theorem polynomialTranslations_of_unipotent_flow [MulOne G]
     {ρ : G →* Matrix.GeneralLinearGroup ι ℝ} {u : ℝ → G}
     (hc : Continuous (ρ ∘ u)) (hm : ∀ s t, u (s + t) = u s * u t)
     (hn : ∀ t, IsNilpotent ((ρ (u t)).val - 1)) :
-    PolynomialTranslates (matrixCoordinates ρ) u := by
+    PolynomialTranslations (matrixCoordinates ρ) u := by
   have hp := isPolynomialPath_matrixCoordinates_of_unipotent_flow hc hm hn
-  apply polynomialTranslates_iff.mpr
+  apply polynomialTranslations_iff.mpr
   refine ⟨Fintype.card ι - 1, fun a b ↦ ?_⟩
   have ha := IsPolynomialPath.const (matrixCoordinates ρ a)
   have hb := IsPolynomialPath.const (matrixCoordinates ρ b)

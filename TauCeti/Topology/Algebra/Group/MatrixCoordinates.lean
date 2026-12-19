@@ -6,15 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.MvPolynomial.MatrixCoordinates
-public import TauCeti.Topology.Algebra.MvPolynomial.AlgebraicSet
 public import Mathlib.Topology.Algebra.Group.Matrix
 
 /-!
 # Continuous matrix coordinates
 
 The entries of a continuous representation give continuous coordinates.
-They allow the closedness criterion for algebraic sets to apply to the source of
-the representation.
+The target has the product topology indexed by pairs of rows and columns.
 -/
 
 public section
