@@ -101,6 +101,19 @@ theorem fundamentalChannelAdjoinEquiv_omega (q : R) :
       Matrix (Fin 2 × Fin 2) (Fin 2 × Fin 2) R) = channelMatrix q := by
   simp
 
+/-- A unit eigenvalue splits the generated matrix channel algebra over a commutative ring. -/
+noncomputable def fundamentalChannelUnitProductEquiv (q : R) (hq : IsUnit (q ^ 2 + 1)) :
+    Algebra.adjoin R {channelMatrix q} ≃ₐ[R] R × R :=
+  (fundamentalChannelAdjoinEquiv q).symm.trans
+    (channelCoordinatesUnitEquiv (q ^ 2 + 1) hq)
+
+/-- Unit product coordinates evaluate every element of the generated matrix algebra. -/
+@[simp] theorem fundamentalChannelUnitProductEquiv_apply (q : R)
+    (hq : IsUnit (q ^ 2 + 1)) (z : QuadraticAlgebra R 0 (q ^ 2 + 1)) :
+    fundamentalChannelUnitProductEquiv q hq (fundamentalChannelAdjoinEquiv q z) =
+      (z.re, z.re + (q ^ 2 + 1) * z.im) := by
+  simp [fundamentalChannelUnitProductEquiv]
+
 /-- At the repeated root, the fundamental channel algebra is the dual-number algebra. -/
 noncomputable def fundamentalChannelDualNumberEquiv (q : R) (hq : q ^ 2 + 1 = 0) :
     Algebra.adjoin R {channelMatrix q} ≃ₐ[R] DualNumber R := by

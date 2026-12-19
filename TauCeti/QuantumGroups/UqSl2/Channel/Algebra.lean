@@ -13,8 +13,9 @@ import Mathlib.Tactic.Ring
 # The two-dimensional algebra of a quadratic channel operator
 
 The fundamental raw channel is modeled by a quadratic algebra. Its presentation
-records the product algebra over a field when
-`c ≠ 0` and the dual numbers when `c = 0`. In the fundamental tensor channel,
+records the product algebra over a commutative ring exactly when `c` is a unit,
+and the dual numbers when `c = 0`. Over a field, the unit condition is `c ≠ 0`.
+In the fundamental tensor channel,
 `c = q ^ 2 + 1`; thus this presentation retains the root-of-unity boundary.
 
 This is a prerequisite for the normalized fundamental tensor channel in QuantumGroups §8.5,
@@ -54,6 +55,45 @@ open scoped QuadraticAlgebra
   change (0, 0 + c * 1) = (0, c)
   simp
 
+
+/-- Spectral coordinates split over a commutative ring exactly at a unit parameter. -/
+theorem channelCoordinates_bijective_iff (c : R) :
+    Function.Bijective (channelCoordinates c) ↔ IsUnit c := by
+  constructor
+  · intro h
+    obtain ⟨z, hz⟩ := h.2 (0, 1)
+    have h₀ : z.re = 0 := congrArg Prod.fst hz
+    have h₁ : z.re + c * z.im = 1 := congrArg Prod.snd hz
+    rw [h₀, zero_add] at h₁
+    exact isUnit_iff_exists_inv.mpr ⟨z.im, h₁⟩
+  · rintro ⟨u, rfl⟩
+    constructor
+    · intro z w h
+      have h₀ : z.re = w.re := congrArg Prod.fst h
+      have h₁ : z.re + (u : R) * z.im = w.re + (u : R) * w.im :=
+        congrArg Prod.snd h
+      apply QuadraticAlgebra.ext h₀
+      rw [h₀] at h₁
+      have hmul := congrArg (fun a : R => (↑u⁻¹ : R) * a) (add_left_cancel h₁)
+      simpa only [← mul_assoc, Units.inv_mul, one_mul] using hmul
+    · rintro ⟨x, y⟩
+      refine ⟨⟨x, (↑u⁻¹ : R) * (y - x)⟩, ?_⟩
+      apply Prod.ext
+      · rfl
+      · change x + (u : R) * ((↑u⁻¹ : R) * (y - x)) = y
+        simp only [← mul_assoc, Units.mul_inv, one_mul]
+        ring
+
+/-- A unit channel parameter gives spectral product coordinates over a commutative ring. -/
+@[expose] noncomputable def channelCoordinatesUnitEquiv (c : R) (hc : IsUnit c) :
+    QuadraticAlgebra R 0 c ≃ₐ[R] R × R :=
+  AlgEquiv.ofBijective (channelCoordinates c) ((channelCoordinates_bijective_iff c).mpr hc)
+
+/-- The ring-level equivalence uses the same spectral coordinate formula. -/
+@[simp] theorem channelCoordinatesUnitEquiv_apply (c : R) (hc : IsUnit c)
+    (z : QuadraticAlgebra R 0 c) :
+    channelCoordinatesUnitEquiv c hc z = (z.re, z.re + c * z.im) := rfl
+
 end
 
 section
@@ -62,21 +102,7 @@ variable {K : Type*} [Field K]
 /-- Distinct channel eigenvalues split the generated algebra as a product. -/
 @[expose] noncomputable def channelCoordinatesEquiv (c : K) (hc : c ≠ 0) :
     QuadraticAlgebra K 0 c ≃ₐ[K] K × K :=
-  AlgEquiv.ofBijective (channelCoordinates c) (by
-    constructor
-    · intro z w h
-      have h₀ : z.re = w.re := congrArg Prod.fst h
-      have h₁ : z.re + c * z.im = w.re + c * w.im := congrArg Prod.snd h
-      apply QuadraticAlgebra.ext h₀
-      rw [h₀] at h₁
-      exact (mul_left_cancel₀ hc) (add_left_cancel h₁)
-    · rintro ⟨x, y⟩
-      refine ⟨⟨x, (y - x) / c⟩, ?_⟩
-      apply Prod.ext
-      · rfl
-      · change x + c * ((y - x) / c) = y
-        field_simp [hc]
-        ring)
+  channelCoordinatesUnitEquiv c (isUnit_iff_ne_zero.mpr hc)
 
 @[simp] theorem channelCoordinatesEquiv_apply (c : K) (hc : c ≠ 0)
     (z : QuadraticAlgebra K 0 c) :
