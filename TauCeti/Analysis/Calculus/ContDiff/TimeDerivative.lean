@@ -43,7 +43,9 @@ open scoped ContDiff
 
 namespace TauCeti
 
-variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+universe u v
+
+variable {E : Type u} {F : Type v} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [NormedAddCommGroup F] [NormedSpace ℝ F] {U : Set E}
 
 /-- A continuous linear map carries a derivative of a curve to a derivative of its image. This is
@@ -81,7 +83,7 @@ private noncomputable def derivativeOfPartialsL : F × (E →L[ℝ] F) →L[ℝ]
 
 /-- The finite-order statement, for a target in a universe that also contains the spaces of
 continuous linear maps out of `E`, so that the induction can pass to spatial derivatives. -/
-private theorem contDiffOn_uncurry_of_hasDerivAt_iteratedFDeriv_of_le_aux.{u, v}
+private theorem contDiffOn_uncurry_of_hasDerivAt_iteratedFDeriv_of_le_aux
     {E : Type u} [NormedAddCommGroup E] [NormedSpace ℝ E] {U : Set E} (hU : IsOpen U) (n : ℕ)
     {F : Type max u v} [NormedAddCommGroup F] [NormedSpace ℝ F]
     {f : ℕ → ℝ → E → F} (hf : ∀ j t, ContDiffOn ℝ n (f j t) U)
@@ -143,21 +145,21 @@ theorem contDiffOn_uncurry_of_hasDerivAt_iteratedFDeriv_of_le (hU : IsOpen U) (n
       (iteratedFDeriv ℝ m (f (j + 1) t) x) t) :
     ContDiffOn ℝ n (uncurry (f 0)) (univ ×ˢ U) := by
   -- Lift the target to a universe containing the spaces of linear maps out of `E`.
-  let L : F ≃L[ℝ] ULift.{u_1} F := (ContinuousLinearEquiv.ulift (R₁ := ℝ)).symm
+  let L : F ≃L[ℝ] ULift.{u} F := (ContinuousLinearEquiv.ulift (R₁ := ℝ)).symm
   let Λ (m : ℕ) := ContinuousLinearMap.compContinuousMultilinearMapL ℝ (fun _ : Fin m ↦ E) F
-    (ULift.{u_1} F) L.toContinuousLinearMap
+    (ULift.{u} F) L.toContinuousLinearMap
   have hjet (m : ℕ) (g : E → F) (x : E) :
       iteratedFDeriv ℝ m (L ∘ g) x = Λ m (iteratedFDeriv ℝ m g x) :=
     L.iteratedFDeriv_comp_left
-  have h := contDiffOn_uncurry_of_hasDerivAt_iteratedFDeriv_of_le_aux.{u_1, u_2} hU n
-    (F := ULift.{u_1} F) (f := fun j t ↦ L ∘ f j t)
+  have h := contDiffOn_uncurry_of_hasDerivAt_iteratedFDeriv_of_le_aux.{u, v} hU n
+    (F := ULift.{u} F) (f := fun j t ↦ L ∘ f j t)
     (fun j t ↦ L.comp_contDiffOn_iff.2 (hf j t))
     (fun j m hm ↦ by
       simp only [hjet]
       exact (Λ m).continuous.comp_continuousOn (hcont j m hm))
     (fun j m hm t x hx ↦ by
       simp only [hjet]
-      exact hasDerivAt_clm_apply (G := E [×m]→L[ℝ] F) (G' := E [×m]→L[ℝ] ULift.{u_1} F) (Λ m)
+      exact hasDerivAt_clm_apply (G := E [×m]→L[ℝ] F) (G' := E [×m]→L[ℝ] ULift.{u} F) (Λ m)
         (hderiv j m hm t x hx))
   exact L.comp_contDiffOn_iff.1 h
 

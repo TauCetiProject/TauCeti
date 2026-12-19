@@ -9,7 +9,7 @@ public import Mathlib.LinearAlgebra.AffineSpace.Slope
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.Topology
 import Mathlib.Analysis.Calculus.Deriv.Slope
 import TauCeti.Analysis.Calculus.ContDiff.TimeDerivative
-import TauCeti.Analysis.Calculus.Deriv.Slope.ContinuousAt
+import TauCeti.Analysis.Calculus.Deriv.Slope
 import TauCeti.Geometry.Manifold.ContMDiff.Prod
 import TauCeti.Geometry.Manifold.ExtChartAt
 
