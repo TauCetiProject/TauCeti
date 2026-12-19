@@ -61,6 +61,18 @@ cross product `[ℝ / ℤ] × [γ]`
 is the condition `κ · [C] = 0` under which Taubes's count admits the torus `C` with multiplicities
 above one.
 
+**Naturality.** A family `g t : M → N` with `ψ ∘ g (t + 1) = g t ∘ φ`, jointly `C¹` and
+orientation-preserving, induces `G : Y_φ → Y_ψ`, `[t, x] ↦ [t, g t x]`, which matches the vertical
+Euler classes
+(`TauCeti.SmoothMappingTorus.eulerClass_verticalOrientation_eq_singularCohomologyMap_mapFamily`).
+Since `κ = -pr₂^* e(V)` on both sides, `id × G` pulls the canonical class of `X_ψ` back to that of
+`X_φ`, torsion included, whatever families `K` and `K'` induce the orientations
+(`TauCeti.SmoothMappingTorus.singularCohomologyMap_prodMap_mapFamily_suspensionCanonicalClass`).
+In particular the diffeomorphism induced by a diffeotopy `Φ` with `ψ ∘ Φ₁ = φ`, which realizes a
+perturbation of the monodromy within its isotopy class, keeps the canonical class
+(`TauCeti.SmoothMappingTorus.`
+`singularCohomologyMap_prodMap_congrDiffeotopy_suspensionCanonicalClass`).
+
 ## Main definitions
 
 * `TauCeti.SmoothMappingTorus.suspensionCanonicalClass`: the canonical class
@@ -81,6 +93,11 @@ above one.
 * `TauCeti.SmoothMappingTorus.`
   `singularKronecker_suspensionCanonicalClass_embeddedCurveClass_range_orbitTorus_eq_zero`: `κ`
   evaluates to zero on the class of every orbit torus.
+* `TauCeti.SmoothMappingTorus.singularCohomologyMap_prodMap_mapFamily_suspensionCanonicalClass`,
+  `TauCeti.SmoothMappingTorus.`
+  `singularCohomologyMap_prodMap_congrDiffeotopy_suspensionCanonicalClass`: maps of mapping tori
+  induced by orientation-preserving families, for instance by diffeotopies, pull the canonical class
+  back to the canonical class.
 
 ## References
 
@@ -263,5 +280,90 @@ theorem singularKronecker_suspensionCanonicalClass_embeddedCurveClass_range_orbi
     hφ hE hKo (c := -closedOrbitHomologyClass hx)
     ((uliftIntHomologyIso_embeddedCurveClass_range_orbitTorus_suspensionAlmostComplexStructure
       hx hmin).trans (by rw [orbitTorusHomologyClass_def, map_neg]))
+
+/-- **Naturality of the canonical class.** Let `ψ` be an orientation-preserving diffeomorphism of a
+second oriented surface `N`, with a periodic, seam-compatible family `K'` of almost complex
+structures inducing its orientation, and let `g t : M → N` be a family with
+`ψ ∘ g (t + 1) = g t ∘ φ`, jointly `C¹` in `(t, x)`, each member preserving orientation. Then the
+map `id × G` of the suspensions, where `G : Y_φ → Y_ψ` is `[t, x] ↦ [t, g t x]`, pulls the canonical
+class of `X_ψ` back to the canonical class of `X_φ`, torsion included. Both are pulled back from
+the vertical Euler classes, which `G` matches
+(`TauCeti.SmoothMappingTorus.eulerClass_verticalOrientation_eq_singularCohomologyMap_mapFamily`).
+For the diffeomorphism induced by a diffeotopy (`TauCeti.SmoothMappingTorus.congrDiffeotopy`) this
+says that a perturbation of the monodromy within its isotopy class keeps the canonical label. -/
+theorem singularCohomologyMap_prodMap_mapFamily_suspensionCanonicalClass
+    {E' N : Type} [NormedAddCommGroup E'] [InnerProductSpace ℝ E'] [FiniteDimensional ℝ E']
+    [TopologicalSpace N] [ChartedSpace E' N] [T2Space N] [LocallyCompactSpace N]
+    [IsManifold 𝓘(ℝ, E') ∞ N] {ψ : N ≃ₘ⟮𝓘(ℝ, E'), 𝓘(ℝ, E')⟯ N}
+    {K' : ∀ p : (ℝ × ℝ) × N, AlmostComplexStructure (TangentSpace 𝓘(ℝ, E') p.2)}
+    (hK' : ContMDiff (𝓘(ℝ, ℝ × ℝ).prod 𝓘(ℝ, E')) (𝓘(ℝ, E').prod 𝓘(ℝ, E' →L[ℝ] E')) ∞
+      (fun p ↦ TotalSpace.mk' (E' →L[ℝ] E')
+        (E := fun y : N ↦ TangentSpace 𝓘(ℝ, E') y →L[ℝ] TangentSpace 𝓘(ℝ, E') y)
+        p.2 (K' p).toLinearMap.toContinuousLinearMap))
+    (hs' : ∀ p : (ℝ × ℝ) × N, K' (p.1 + (1, 0), p.2) = K' p)
+    (ht' : ∀ (p : (ℝ × ℝ) × N) (v : TangentSpace 𝓘(ℝ, E') p.2),
+      mfderiv 𝓘(ℝ, E') 𝓘(ℝ, E') ψ.symm p.2 (K' p v) =
+        K' (p.1 + (0, 1), ψ.symm p.2) (mfderiv 𝓘(ℝ, E') 𝓘(ℝ, E') ψ.symm p.2 v))
+    [Fact (finrank ℝ (ℝ × (ℝ × E')) = 2 * finrank ℂ G)]
+    {o : Manifold.Orientation 𝓘(ℝ, E) M (Fin 2)} {o' : Manifold.Orientation 𝓘(ℝ, E') N (Fin 2)}
+    (hφ : ∀ x, IsOrientationPreservingAt o o φ x) (hψ : ∀ y, IsOrientationPreservingAt o' o' ψ y)
+    (hE : finrank ℝ E = 2) (hE' : finrank ℝ E' = 2)
+    (hKo : ∀ p, (K p).orientation hE = o.orientationAt p.2)
+    (hKo' : ∀ p, (K' p).orientation hE' = o'.orientationAt p.2) {g : ℝ → M → N}
+    (h : ∀ t x, ψ (g (t + 1) x) = g t (φ x))
+    (hg : ContMDiff (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E') 1 fun p : ℝ × M ↦ g p.1 p.2)
+    (hgo : ∀ t x, IsOrientationPreservingAt o o' (g t) x) :
+    TopCat.singularCohomologyMap (TopCat.ofHom ((ContinuousMap.id UnitAddCircle).prodMap
+        ⟨mapFamily φ ψ g h, continuous_mapFamily φ ψ g h hg.continuous⟩)) 2
+        (suspensionCanonicalClass hK' hs' ht' G) =
+      suspensionCanonicalClass hK hs ht G := by
+  let Gc : C(SmoothMappingTorus φ, SmoothMappingTorus ψ) :=
+    ⟨mapFamily φ ψ g h, continuous_mapFamily φ ψ g h hg.continuous⟩
+  -- `id × G` followed by `pr₂` is `pr₂` followed by `G`.
+  have hsnd : TopCat.ofHom ((ContinuousMap.id UnitAddCircle).prodMap Gc) ≫
+      TopCat.ofHom (ContinuousMap.snd : C(UnitAddCircle × SmoothMappingTorus ψ,
+        SmoothMappingTorus ψ)) =
+      TopCat.ofHom (ContinuousMap.snd : C(UnitAddCircle × SmoothMappingTorus φ,
+        SmoothMappingTorus φ)) ≫ TopCat.ofHom Gc :=
+    -- Both composites are `(s, z) ↦ G z`, by the definition of `ContinuousMap.prodMap`.
+    rfl
+  rw [suspensionCanonicalClass_eq hK' hs' ht' G hψ hE' hKo',
+    suspensionCanonicalClass_eq hK hs ht G hφ hE hKo, ← ConcreteCategory.comp_apply,
+    ← TopCat.singularCohomologyMap_comp, hsnd, TopCat.singularCohomologyMap_comp,
+    ConcreteCategory.comp_apply, map_neg, map_neg,
+    ← TopCat.singularCohomologyValueMap_singularCohomologyMap_apply,
+    ← eulerClass_verticalOrientation_eq_singularCohomologyMap_mapFamily hg hφ hψ hgo, map_neg]
+
+/-- **Isotopic monodromies have the same canonical class.** For a diffeotopy `Φ` of `M` with
+`ψ ∘ Φ₁ = φ`, where `φ` and `ψ` preserve the orientation `o` of `M` and the periodic,
+seam-compatible families `K` and `K'` induce it, the diffeomorphism `id × G` of the suspensions,
+with `G : Y_φ ≃ Y_ψ` induced by `Φ` (`TauCeti.SmoothMappingTorus.congrDiffeotopy`), pulls the
+canonical class of `X_ψ` back to the canonical class of `X_φ`, torsion included. -/
+theorem singularCohomologyMap_prodMap_congrDiffeotopy_suspensionCanonicalClass
+    {ψ : M ≃ₘ⟮𝓘(ℝ, E), 𝓘(ℝ, E)⟯ M}
+    {K' : ∀ p : (ℝ × ℝ) × M, AlmostComplexStructure (TangentSpace 𝓘(ℝ, E) p.2)}
+    (hK' : ContMDiff (𝓘(ℝ, ℝ × ℝ).prod 𝓘(ℝ, E)) (𝓘(ℝ, E).prod 𝓘(ℝ, E →L[ℝ] E)) ∞
+      (fun p ↦ TotalSpace.mk' (E →L[ℝ] E)
+        (E := fun x : M ↦ TangentSpace 𝓘(ℝ, E) x →L[ℝ] TangentSpace 𝓘(ℝ, E) x)
+        p.2 (K' p).toLinearMap.toContinuousLinearMap))
+    (hs' : ∀ p : (ℝ × ℝ) × M, K' (p.1 + (1, 0), p.2) = K' p)
+    (ht' : ∀ (p : (ℝ × ℝ) × M) (v : TangentSpace 𝓘(ℝ, E) p.2),
+      mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) ψ.symm p.2 (K' p v) =
+        K' (p.1 + (0, 1), ψ.symm p.2) (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) ψ.symm p.2 v))
+    {Φ : Diffeotopy 𝓘(ℝ, E) ∞ M} (hΦ : ψ * Φ.final = φ)
+    {o : Manifold.Orientation 𝓘(ℝ, E) M (Fin 2)} (hφ : ∀ x, IsOrientationPreservingAt o o φ x)
+    (hψ : ∀ x, IsOrientationPreservingAt o o ψ x) (hE : finrank ℝ E = 2)
+    (hKo : ∀ p, (K p).orientation hE = o.orientationAt p.2)
+    (hKo' : ∀ p, (K' p).orientation hE = o.orientationAt p.2) :
+    TopCat.singularCohomologyMap (TopCat.ofHom ((ContinuousMap.id UnitAddCircle).prodMap
+        ⟨congrDiffeotopy Φ hΦ le_rfl, (congrDiffeotopy Φ hΦ le_rfl).continuous⟩)) 2
+        (suspensionCanonicalClass hK' hs' ht' G) =
+      suspensionCanonicalClass hK hs ht G := by
+  -- The diffeomorphism is the map induced by the family built from `Φ`.
+  rw [toContinuousMap_congrDiffeotopy hΦ le_rfl]
+  exact singularCohomologyMap_prodMap_mapFamily_suspensionCanonicalClass hK hs ht G hK' hs' ht'
+    hφ hψ hE hE hKo hKo' apply_diffeotopyFamily_add_one
+    ((contMDiff_diffeotopyFamily hΦ le_rfl).of_le (by simp))
+    (isOrientationPreservingAt_diffeotopyFamily (Φ := Φ) (o := o) (by simp) hφ hψ)
 
 end TauCeti.SmoothMappingTorus

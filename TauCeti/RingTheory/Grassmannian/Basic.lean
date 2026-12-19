@@ -75,11 +75,15 @@ of `M`, naturally in `A`. This is the functorial form of base change of the Gras
 * `Module.Grassmannian.map_toAlgHom_toSubmodule`: the base change of a point along the structure
   map of an `A`-algebra `B` is the kernel of `baseChangeMkQ B N`.
 * `Module.Grassmannian.map_toSubmodule_eq_span`: the base change of a point is spanned by its
-  image.
+  image; in particular base change is monotone (`Module.Grassmannian.map_toSubmodule_mono`).
 * `Module.Grassmannian.rTensor_mem_map`: a vector of a point maps into every base change of it.
 * `Module.Grassmannian.rTensor_mem_map_iff_of_injective` and
   `Module.Grassmannian.map_injective`: along an injective map, a point is recovered from its base
   change.
+* `LinearEquiv.toSubmodule_grassmannianCongr_le_iff` and
+  `Module.Grassmannian.toSubmodule_baseChangeEquiv_le_iff`: transport along a linear
+  equivalence, in particular `baseChangeEquiv`, preserves and reflects containment of kernels
+  of any two ranks.
 * `LinearEquiv.grassmannianCongr_refl` and `LinearEquiv.grassmannianCongr_trans`: functoriality
   of `grassmannianCongr` in the linear equivalence.
 * `Module.Grassmannian.map_grassmannianCongr_baseChange`: transport along the base change of a
@@ -95,6 +99,11 @@ of `M`, naturally in `A`. This is the functorial form of base change of the Gras
 
 * [The Stacks Project, Tag 089R](https://stacks.math.columbia.edu/tag/089R), for the Grassmannian
   functor.
+
+## Source
+
+`Module.Grassmannian.toSubmodule_baseChangeEquiv_le_iff` is adapted from `baseChangeEquiv_le_iff`
+in Richard Eager's unpublished Lean formalization of Grassmannians.
 -/
 
 public section
@@ -322,6 +331,14 @@ theorem map_toSubmodule_eq_span (f : A →ₐ[R] B) (N : G(k, A ⊗[R] M; A)) :
   have hf : IsScalarTower.toAlgHom R A B = f := AlgHom.ext fun _ ↦ rfl
   rw [← hf, map_toAlgHom_toSubmodule, ker_baseChangeMkQ]
 
+/-- **Base change is monotone.** For points `N ⊆ N'` of Grassmannians of `A ⊗[R] M`, of possibly
+different quotient ranks, the base changes along `f : A →ₐ[R] B` satisfy `map f N ⊆ map f N'`. -/
+theorem map_toSubmodule_mono (f : A →ₐ[R] B) {k' : ℕ} {N : G(k, A ⊗[R] M; A)}
+    {N' : G(k', A ⊗[R] M; A)} (h : N.toSubmodule ≤ N'.toSubmodule) :
+    (map f N).toSubmodule ≤ (map f N').toSubmodule := by
+  rw [map_toSubmodule_eq_span, map_toSubmodule_eq_span]
+  exact Submodule.span_mono (Set.image_mono h)
+
 /-- A vector of `A ⊗[R] M` lying in a point `N` of the Grassmannian maps into every base change
 of `N`. -/
 theorem rTensor_mem_map (f : A →ₐ[R] B) {N : G(k, A ⊗[R] M; A)} {x : A ⊗[R] M}
@@ -380,6 +397,16 @@ theorem _root_.LinearEquiv.toSubmodule_grassmannianCongr_apply (e : M ≃ₗ[R] 
     (N : G(k, M; R)) :
     (e.grassmannianCongr N).toSubmodule = N.toSubmodule.map e.toLinearMap := by
   simp [LinearEquiv.grassmannianCongr, LinearMap.ker_comp, Submodule.comap_equiv_eq_map_symm]
+
+/-- Transport along a linear equivalence preserves and reflects containment of kernels, also
+between points of different ranks. -/
+theorem _root_.LinearEquiv.toSubmodule_grassmannianCongr_le_iff {l : ℕ} (e : M ≃ₗ[R] M')
+    (N : G(k, M; R)) (P : G(l, M; R)) :
+    (e.grassmannianCongr N).toSubmodule ≤ (e.grassmannianCongr P).toSubmodule ↔
+      N.toSubmodule ≤ P.toSubmodule := by
+  rw [LinearEquiv.toSubmodule_grassmannianCongr_apply,
+    LinearEquiv.toSubmodule_grassmannianCongr_apply,
+    Submodule.map_le_map_iff_of_injective e.injective]
 
 @[simp]
 theorem _root_.LinearEquiv.grassmannianCongr_symm (e : M ≃ₗ[R] M') :
@@ -480,6 +507,14 @@ theorem toSubmodule_baseChangeEquiv (N : G(k, A ⊗[R'] (R' ⊗[R] M); A)) :
     (baseChangeEquiv R' N).toSubmodule =
       N.toSubmodule.map (AlgebraTensorModule.cancelBaseChange R R' A A M).toLinearMap :=
   LinearEquiv.toSubmodule_grassmannianCongr_apply _ N
+
+/-- `baseChangeEquiv` preserves and reflects containment of kernels, also between points of
+different ranks. -/
+theorem toSubmodule_baseChangeEquiv_le_iff {l : ℕ} (N : G(k, A ⊗[R'] (R' ⊗[R] M); A))
+    (P : G(l, A ⊗[R'] (R' ⊗[R] M); A)) :
+    (baseChangeEquiv R' N).toSubmodule ≤ (baseChangeEquiv R' P).toSubmodule ↔
+      N.toSubmodule ≤ P.toSubmodule :=
+  LinearEquiv.toSubmodule_grassmannianCongr_le_iff _ N P
 
 variable {R'} in
 /-- `baseChangeEquiv` is `IsBaseChange.grassmannianEquiv` for the base change `m ↦ 1 ⊗ m`. -/

@@ -55,6 +55,8 @@ vectors indexed by `ι`.
   `b.equiv b' e` are its coordinates in `b` reindexed along `e`.
 * `Module.Basis.coord_bijective_of_subsingleton`: for a basis indexed by a subsingleton type, the
   coordinate along any basis vector is bijective.
+* `Module.Basis.coord_singleton`: the coordinate functional of the singleton basis `1` of the
+  scalars is the identity.
 * `Module.Basis.reindex_reindex`: reindexing a basis twice is reindexing it along the composite
   bijection.
 * `Module.Basis.linearIndependent_of_repr_eq_single`: a family whose `k`-th member has the
@@ -150,7 +152,7 @@ theorem repr_apply_eq_sum {κ N F : Type*} [Fintype κ] [AddCommMonoid N] [Modul
     (b : Basis ι R M) (c : Basis κ R N) (g : F) (y : N) (k : ι) :
     b.repr (g y) k = ∑ j, c.repr y j * b.repr (g (c j)) k := by
   conv_lhs => rw [← c.sum_repr y]
-  simp only [map_sum, map_smul, Finsupp.finsetSum_apply, Finsupp.smul_apply, smul_eq_mul]
+  simp only [map_sum, map_smul, sum_apply, smul_apply, smul_eq_mul]
 
 /-- Expanding a vector `x` in a finite basis `b'` and reading its `i`-th coordinate in a basis `b`
 writes `b.repr x i` as `∑ j, b'.repr x j * b.repr (b' j) i`, in the multiplication order valid over
@@ -165,8 +167,8 @@ theorem sum_repr_mul_repr' {κ : Type*} [Fintype κ] (b : Basis ι R M) (b' : Ba
 theorem repr_finsetSum_smul_self_apply (b : Basis ι R M) (S : Finset ι) (f : ι → R) {i : ι}
     (hf : i ∉ S → f i = 0) : b.repr (∑ j ∈ S, f j • b j) i = f i := by
   classical
-  simp only [map_sum, map_smul, repr_self, Finsupp.finsetSum_apply, Finsupp.smul_apply,
-    Finsupp.single_apply, smul_eq_mul, mul_ite, mul_one, mul_zero, Finset.sum_ite_eq']
+  simp only [map_sum, map_smul, repr_self, sum_apply, smul_apply,
+    Finsupp.single_apply, smul_eq_mul, mul_ite, mul_one, mul_zero, Finset.sum_ite_eq]
   split_ifs with hi
   · rfl
   · exact (hf hi).symm
@@ -177,7 +179,7 @@ theorem sum_smul_eq_sum_repr {κ : Type*} [Fintype κ] (b : Basis κ R M) (s : F
     (c : ι → R) (u : ι → M) :
     ∑ j ∈ s, c j • u j = ∑ i, (∑ j ∈ s, c j * b.repr (u j) i) • b i := by
   rw [← b.sum_repr (∑ j ∈ s, c j • u j)]
-  simp only [map_sum, map_smul, Finsupp.finsetSum_apply, Finsupp.smul_apply, smul_eq_mul]
+  simp only [map_sum, map_smul, sum_apply, smul_apply, smul_eq_mul]
 
 /-- Two compositions of linear maps agree everywhere if they agree on every vector of a basis. -/
 theorem comp_apply_eq_of_apply {M' N N' F₁ F₂ G₁ G₂ : Type*}
@@ -215,6 +217,13 @@ bijective, since it is the only coordinate. -/
 theorem coord_bijective_of_subsingleton [Subsingleton ι] (b : Basis ι R M) (i : ι) :
     Function.Bijective (b.coord i) :=
   (b.repr.trans (Finsupp.uniqueLinearEquiv R R i)).bijective
+
+/-- The coordinate functional of the singleton basis `1` of `R`, indexed by a type with a unique
+element, is the identity. -/
+@[simp]
+theorem coord_singleton [Unique ι] (i : ι) : (Basis.singleton ι R).coord i = LinearMap.id := by
+  ext
+  simp
 
 /-- Reindexing a basis along `e` and then along `e'` is reindexing it along `e.trans e'`. -/
 @[simp]
@@ -479,7 +488,7 @@ theorem algebraMap_mul_constr_eq_algebraMap_sum
 theorem repr_mul_algebraMap {R A ι : Type*} [CommSemiring R] [Semiring A] [Algebra R A]
     (b : Basis ι R A) (i : ι) (x : A) (r : R) :
     b.repr (x * algebraMap R A r) i = r * b.repr x i := by
-  rw [← Algebra.commutes, ← Algebra.smul_def, map_smul, Finsupp.smul_apply, smul_eq_mul]
+  rw [← Algebra.commutes, ← Algebra.smul_def, map_smul, smul_apply, smul_eq_mul]
 
 end Algebra
 

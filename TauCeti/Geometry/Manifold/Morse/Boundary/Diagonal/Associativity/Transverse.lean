@@ -334,7 +334,7 @@ end IsMorseSmaleTree
 /-- The codimensions of the tangent spaces of an unstable manifold `W^u(a)` and of three stable
 manifolds `W^s(b₁)`, `W^s(b₂)` and `W^s(b₃)`, at points of them, are `n - ind a`, `ind b₁`,
 `ind b₂` and `ind b₃`. -/
-private theorem finrank_quotient_add_finrank_quotient_add_finrank_quotient_add
+theorem finrank_quotient_add_finrank_quotient_add_finrank_quotient_add
     {φ₀ φ₁ φ₂ φ₃ : M → ℝ} {Z₀ Z₁ Z₂ Z₃ : (x : M) → TangentSpace 𝓘(ℝ, E) x}
     (hZ₀ : IsAdaptedPseudoGradient φ₀ Z₀) (hZ₁ : IsAdaptedPseudoGradient φ₁ Z₁)
     (hZ₂ : IsAdaptedPseudoGradient φ₂ Z₂) (hZ₃ : IsAdaptedPseudoGradient φ₃ Z₃)

@@ -8,6 +8,7 @@ module
 public import Mathlib.RepresentationTheory.Character
 public import Mathlib.RepresentationTheory.Intertwining
 public import TauCeti.Algebra.MonoidAlgebra.CharacterTwist
+public import TauCeti.RepresentationTheory.Admissible
 public import TauCeti.RepresentationTheory.LinearCharacter.Basic
 import TauCeti.RepresentationTheory.AsAlgebraHom
 
@@ -67,6 +68,8 @@ representation need neither.
   representations exactly when it intertwines their twists by a common character.
 * `Representation.isIrreducible_charTwist_iff`: **the twist of an irreducible representation is
   irreducible**, and conversely.
+* `Representation.hasFiniteMultiplicities_charTwist_iff`: the twist has finite multiplicities
+  exactly when the representation does.
 * `Representation.char_charTwist`: the trace character of the twist is `χ` times the character
   of `ρ`.
 * `Representation.trace_nondegenerate_charTwist_iff`: twisting preserves and reflects
@@ -145,6 +148,18 @@ theorem charTwist_charTwist (χ ψ : G →* kˣ) (ρ : Representation k G V) :
     charTwist χ (charTwist ψ ρ) = charTwist (χ * ψ) ρ :=
   MonoidHom.ext fun g => LinearMap.ext fun v => by
     simp [mul_smul]
+
+/-- Twisting by `χ⁻¹` and then by `χ` gives back the representation. -/
+@[simp]
+theorem charTwist_charTwist_inv (χ : G →* kˣ) (ρ : Representation k G V) :
+    charTwist χ (charTwist χ⁻¹ ρ) = ρ := by
+  rw [charTwist_charTwist, (mul_inv_cancel χ : χ * χ⁻¹ = 1), charTwist_one]
+
+/-- Twisting by `χ` and then by `χ⁻¹` gives back the representation. -/
+@[simp]
+theorem charTwist_inv_charTwist (χ : G →* kˣ) (ρ : Representation k G V) :
+    charTwist χ⁻¹ (charTwist χ ρ) = ρ := by
+  rw [charTwist_charTwist, (inv_mul_cancel χ : χ⁻¹ * χ = 1), charTwist_one]
 
 /-- Restricting a twist along a monoid homomorphism `f` gives the twist of the restriction by
 `χ.comp f`. -/
@@ -455,9 +470,17 @@ theorem invariants_charTwist_trivial_eq_bot {g : G} (hg : IsSMulRegular V ((χ g
 
 end Invariants
 
-section NotEquiv
+section CommRing
 
 variable [CommRing k] [Monoid G] [AddCommGroup V] [Module k V] (χ : G →* kˣ)
+
+/-- **The character of a twist is the pointwise product** of the twisting character with the
+character of the representation. This uses only linearity of the trace, with no freeness or
+finiteness assumption on `V`. -/
+@[simp]
+theorem char_charTwist (ρ : Representation k G V) (g : G) :
+    (charTwist χ ρ).character g = (χ g : k) * ρ.character g := by
+  rw [character, character, charTwist_apply, map_smul, smul_eq_mul]
 
 /-- **A character moving every vector is not the trivial action.** If `χ g - 1` acts injectively
 on a nonzero module `V` for some `g`, then `G` acting on `V` through `χ` is not equivalent to the
@@ -474,7 +497,7 @@ theorem isEmpty_equiv_charTwist_trivial [Nontrivial V] {g : G}
   rw [smul_zero, sub_smul, one_smul, sub_eq_zero]
   exact φ.toLinearEquiv.injective (by simpa using h)
 
-end NotEquiv
+end CommRing
 
 section Field
 
@@ -492,12 +515,28 @@ representation is irreducible. -/
 instance isIrreducible_charTwist [ρ.IsIrreducible] : (charTwist χ ρ).IsIrreducible :=
   (isIrreducible_charTwist_iff χ ρ).mpr ‹_›
 
-/-- **The character of a twist is the pointwise product** of the twisting character with the
-character of the representation. -/
+variable {χ ρ} in
+/-- **A twist of a representation with finite multiplicities has finite multiplicities**: the
+intertwining maps from an irreducible `σ` to the twist of `ρ` by `χ` are those from the irreducible
+twist of `σ` by `χ⁻¹` to `ρ`. -/
+theorem HasFiniteMultiplicities.charTwist (hρ : ρ.HasFiniteMultiplicities) :
+    (charTwist χ ρ).HasFiniteMultiplicities := by
+  rw [hasFiniteMultiplicities_iff]
+  intro U hU
+  have : (Representation.charTwist χ⁻¹ U.toRepresentation).IsIrreducible :=
+    (isIrreducible_charTwist_iff _ _).2 hU
+  have := hρ.finiteDimensional (Representation.charTwist χ⁻¹ U.toRepresentation)
+  have := (IntertwiningMap.charTwistLinearEquiv χ
+    (ρ := Representation.charTwist χ⁻¹ U.toRepresentation) (σ := ρ)).finiteDimensional
+  rwa [charTwist_charTwist_inv] at this
+
+/-- **A twist has finite multiplicities exactly when the representation does.** -/
 @[simp]
-theorem char_charTwist (g : G) :
-    (charTwist χ ρ).character g = (χ g : k) * ρ.character g := by
-  rw [character, character, charTwist_apply, map_smul, smul_eq_mul]
+theorem hasFiniteMultiplicities_charTwist_iff :
+    (charTwist χ ρ).HasFiniteMultiplicities ↔ ρ.HasFiniteMultiplicities := by
+  refine ⟨fun h ↦ ?_, HasFiniteMultiplicities.charTwist⟩
+  have := h.charTwist (χ := χ⁻¹)
+  rwa [charTwist_inv_charTwist] at this
 
 end Field
 

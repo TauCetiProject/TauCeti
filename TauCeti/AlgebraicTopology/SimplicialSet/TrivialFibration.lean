@@ -7,8 +7,11 @@ module
 
 public import Mathlib.AlgebraicTopology.SimplicialSet.HornColimits
 public import Mathlib.AlgebraicTopology.SimplicialSet.SubcomplexColimits
+public import Mathlib.CategoryTheory.Limits.Shapes.Pullback.PullbackObjObj
+public import Mathlib.CategoryTheory.Monoidal.Closed.Basic
 public import TauCeti.AlgebraicTopology.SimplicialSet.AnodyneExtensions.Cylinder
-public import TauCeti.AlgebraicTopology.SimplicialSet.Homotopy
+public import TauCeti.AlgebraicTopology.SimplicialSet.BoundaryColimits
+public import TauCeti.AlgebraicTopology.SimplicialSet.Homotopy.Basic
 public import TauCeti.AlgebraicTopology.SimplicialSet.Op
 public import TauCeti.AlgebraicTopology.SimplicialSet.PiZero
 
@@ -44,10 +47,20 @@ structure.
   particular it is surjective on vertices (`SSet.exists_app_eq_of_rlp`).
 * `SSet.rlp_lift_of_isPullback`: trivial fibrations `E_k ⟶ C ×_T V_k` over a trivial fibration
   `C ⟶ T` induce a trivial fibration `E₁ ×_C E₂ ⟶ V₁ ×_T V₂`.
+* `SSet.app_surjective_of_rlp_monomorphisms`, `SSet.exists_edge_map_eq_of_rlp_monomorphisms`: a
+  trivial fibration is surjective on simplices of every dimension, and lifts edges with prescribed
+  endpoints.
 * `SSet.exists_homotopy_of_rlp_monomorphisms`: maps into the source of a trivial fibration which
   agree after composing with it are homotopic over its target.
+* `SSet.exists_homotopy_of_rlp_pullbackObjObjπ`: the same conclusion for maps that agree
+  along a morphism whose pullback-hom against the projection is a trivial fibration.
 * `SSet.Shrinking.ofRLP`: every section of a trivial fibration extends to a shrinking.
 * `SSet.Shrinking.rlp_monomorphisms`: a shrinkable left fibration is a trivial fibration.
+* `SSet.RightFibration.rlp_monomorphisms_of_homotopy`: the dual test with the homotopy
+  running from the identity to the section composed with the projection.
+* `SSet.RightFibration.rlp_monomorphisms_of_rightAnodyneExtensions_section` and
+  `SSet.LeftFibration.rlp_monomorphisms_of_leftAnodyneExtensions_section`: a right or left
+  fibration with an anodyne section of the same variance is a trivial fibration.
 * `SSet.Homotopy.exists_lift_horn₂₀`: filling a horn `Λ[2, 0]` of homotopies relative to a Kan
   fibration.
 * `SSet.Shrinking.ofHomotopy`: a section of a Kan fibration which is a homotopy inverse extends to
@@ -59,6 +72,9 @@ structure.
 
 ## References
 
+* D.-C. Cisinski, *Higher Categories and Homotopical Algebra*, Corollary 4.1.9 and
+  Proposition 2.5.3, for the section criteria.
+* J. Lurie, *Kerodon*, Proposition 4.2.5.4, for the pullback-hom lifting argument.
 * A. Dold, *Partitions of unity in the theory of fibrations*, Ann. of Math. 78 (1963).
 * P. G. Goerss and J. F. Jardine, *Simplicial homotopy theory*, Progress in Mathematics 174,
   Birkhäuser, 1999, Chapter I.
@@ -89,11 +105,17 @@ lemma isSplitEpi_of_rlp_monomorphisms {p : X ⟶ Y} (hp : (monomorphisms SSet.{u
   exact ⟨⟨sq.lift, sq.fac_right⟩⟩
 
 /-- A morphism with the right lifting property with respect to all monomorphisms is surjective on
+simplices. -/
+lemma app_surjective_of_rlp_monomorphisms {p : X ⟶ Y} (hp : (monomorphisms SSet.{u}).rlp p)
+    (n : SimplexCategoryᵒᵖ) : Function.Surjective (p.app n) := by
+  have := isSplitEpi_of_rlp_monomorphisms hp
+  exact (epi_iff_surjective _).1 inferInstance
+
+/-- A morphism with the right lifting property with respect to all monomorphisms is surjective on
 vertices. -/
 lemma exists_app_eq_of_rlp {f : X ⟶ Y} (hf : (monomorphisms SSet.{u}).rlp f) (y : Y _⦋0⦌) :
-    ∃ x, f.app _ x = y := by
-  have := isSplitEpi_of_rlp_monomorphisms hf
-  exact ⟨(section_ f).app _ y, congrArg (fun g ↦ g.app _ y) (IsSplitEpi.id f)⟩
+    ∃ x, f.app _ x = y :=
+  app_surjective_of_rlp_monomorphisms hf _ y
 
 /-- **Lifting through a fibre product.** Let `S = E₁ ×_C E₂`, let `C ⟶ T` be a trivial fibration
 and, for `k = 1, 2`, let `E_k ⟶ C ×_T V_k` be a trivial fibration. Then the induced map
@@ -138,6 +160,25 @@ lemma rlp_lift_of_isPullback {S E₁ E₂ C T V₁ V₂ : SSet.{u}} {σ₁ : S �
     · rw [Category.assoc, pullback.lift_fst, hP.lift_fst_assoc, e₁']
     · rw [Category.assoc, pullback.lift_snd, hP.lift_snd_assoc, e₂']
 
+/-- A morphism with the right lifting property with respect to all monomorphisms lifts edges with
+prescribed endpoints. -/
+lemma exists_edge_map_eq_of_rlp_monomorphisms {p : X ⟶ Y} (hp : (monomorphisms SSet.{u}).rlp p)
+    {x₀ x₁ : X _⦋0⦌} (e : Y.Edge (p.app _ x₀) (p.app _ x₁)) :
+    ∃ e' : X.Edge x₀ x₁, e'.map p = e := by
+  have := hp ∂Δ[1].ι (monomorphisms.infer_property _)
+  have sq : CommSq (boundary.descOne x₀ x₁) ∂Δ[1].ι p (yonedaEquiv.symm e.edge) := ⟨by
+    refine (boundary.eq_ι_comp_iff _ _).2 fun j ↦ ?_
+    rw [boundary.ι_descOne_assoc]
+    fin_cases j
+    · simpa [const_comp, e.tgt_eq] using yonedaEquiv_const _
+    · simpa [const_comp, e.src_eq] using yonedaEquiv_const _⟩
+  have h := (boundary.eq_ι_comp_iff _ _).1 sq.fac_left.symm
+  refine ⟨Edge.mk (yonedaEquiv sq.lift) ((h 1).symm.trans ?_) ((h 0).symm.trans ?_), ?_⟩
+  · simpa using yonedaEquiv_const _
+  · simpa using yonedaEquiv_const _
+  · apply Edge.ext
+    simp [← yonedaEquiv_comp]
+
 /-- Two morphisms `f g : Z ⟶ X` which agree after composing with a morphism `p : X ⟶ Y` having
 the right lifting property with respect to all monomorphisms are homotopic over `Y`. -/
 lemma exists_homotopy_of_rlp_monomorphisms {p : X ⟶ Y} (hp : (monomorphisms SSet.{u}).rlp p)
@@ -163,6 +204,52 @@ lemma exists_homotopy_of_rlp_monomorphisms {p : X ⟶ Y} (hp : (monomorphisms SS
     simp [φ, A₀, hsq.inl_desc]
   · rw [h₁, Category.assoc, Category.assoc, sq.fac_left]
     simp [φ, A₁, hsq.inr_desc]
+
+section PullbackHom
+
+open MonoidalClosed
+
+/-- If the pullback-hom is a trivial fibration, two maps agreeing on the source
+of `i` and over `Y` are homotopic over `Y`. -/
+theorem exists_homotopy_of_rlp_pullbackObjObjπ {A B : SSet.{u}} {i : A ⟶ B} {p : X ⟶ Y}
+    (P : internalHom.PullbackObjObj i p) (hP : (monomorphisms SSet.{u}).rlp P.π)
+    (f g : B ⟶ X) (hi : i ≫ f = i ≫ g) (hp : f ≫ p = g ≫ p) :
+    ∃ H : Homotopy f g, H.h ≫ p = fst B Δ[1] ≫ f ≫ p := by
+  let a := curry (fst B Δ[0] ≫ f)
+  let b := curry (fst B Δ[0] ≫ g)
+  -- Express the comparison in the curried hom so its source matches the codomain of curry.
+  let π : (ihom B).obj X ⟶ P.pt := P.π
+  let π₁ : P.pt ⟶ (ihom A).obj X := P.fst
+  let π₂ : P.pt ⟶ (ihom B).obj Y := P.snd
+  have hfst : π ≫ π₁ = (pre i).app X := P.π_fst
+  have hsnd : π ≫ π₂ = (ihom B).map p := P.π_snd
+  have he : a ≫ π = b ≫ π := by
+    refine P.hom_ext ?_ ?_
+    · change (a ≫ π) ≫ π₁ = (b ≫ π) ≫ π₁
+      simp only [Category.assoc, hfst]
+      simp only [a, b, curry_pre_app, whiskerRight_fst_assoc]
+      exact congrArg (fun h : A ⟶ X ↦ curry (fst A Δ[0] ≫ h)) hi
+    · change (a ≫ π) ≫ π₂ = (b ≫ π) ≫ π₂
+      simp only [Category.assoc, hsnd]
+      simp only [a, b, ← curry_natural_right, Category.assoc]
+      exact congrArg (fun h : B ⟶ Y ↦ curry (fst B Δ[0] ≫ h)) hp
+  -- Keep the codomain of the curried maps explicit for the homotopy uncurrying lemmas.
+  obtain ⟨H, hH⟩ := exists_homotopy_of_rlp_monomorphisms
+    (X := (ihom B).obj X) (p := π) hP a b he
+  let K := H.uncurry.precomp (lift (𝟙 B) (stdSimplex.isTerminalObj₀.from B))
+  refine ⟨.mk' K.h ?_ ?_, ?_⟩
+  · simp only [K.h₀, a, uncurry_curry, lift_fst_assoc, Category.id_comp]
+  · simp only [K.h₁, b, uncurry_curry, lift_fst_assoc, Category.id_comp]
+  · have e : H.h ≫ (ihom B).map p = fst _ _ ≫ a ≫ (ihom B).map p := by
+      have eq := congrArg (· ≫ π₂) hH
+      simpa only [Category.assoc, hsnd] using eq
+    have hu : uncurry H.h ≫ p = uncurry (fst _ _ ≫ a) ≫ p := by
+      rw [← uncurry_natural_right, e, ← Category.assoc, uncurry_natural_right]
+    simp only [K, Homotopy.mk'_h, Homotopy.precomp_h, Homotopy.uncurry_h, Category.assoc, hu]
+    rw [uncurry_natural_left]
+    simp [a]
+
+end PullbackHom
 
 /-- A *shrinking* of a morphism `p : X ⟶ Y` of simplicial sets: a section `s` of `p` together
 with a homotopy from `p ≫ s` to `𝟙 X` over `Y`. A morphism admitting a shrinking is shrinkable
@@ -300,6 +387,41 @@ theorem rlp_monomorphisms [LeftFibration p] (h : Shrinking p) : (monomorphisms S
             fac_right := by simp [hLp] }⟩⟩
 
 end Shrinking
+
+/-- Dual to `Shrinking.rlp_monomorphisms`. A right fibration with a section admitting a
+homotopy over the base from the identity to the section after projection is trivial. -/
+theorem RightFibration.rlp_monomorphisms_of_homotopy {p : X ⟶ Y} [RightFibration p]
+    (i : Y ⟶ X) (h : i ≫ p = 𝟙 Y) (H : Homotopy (𝟙 X) (p ≫ i))
+    (hH : H.h ≫ p = fst X Δ[1] ≫ p) : (monomorphisms SSet.{u}).rlp p := by
+  intro A B j (_ : Mono j)
+  refine ⟨fun {a b} sq ↦ ?_⟩
+  obtain ⟨L, -, hL, hLp⟩ := exists_lift_cylinder_ι₁_of_mono j p (fst _ _ ≫ b)
+    (b ≫ i) (a ▷ Δ[1] ≫ H.h) (by simp [h]) (by simp [hH, sq.w]) (by simp [sq.w_assoc])
+  exact ⟨⟨{ l := ι₀ ≫ L
+            fac_left := by rw [← ι₀_comp_assoc, hL]; simp
+            fac_right := by simp [hLp] }⟩⟩
+
+/-- A right fibration admitting a right anodyne section is a trivial fibration.
+Compare Cisinski, Corollary 4.1.9 (cancellation) and Proposition 2.5.3 (triviality). -/
+theorem RightFibration.rlp_monomorphisms_of_rightAnodyneExtensions_section
+    (p : X ⟶ Y) [RightFibration p] (i : Y ⟶ X) (hi : rightAnodyneExtensions i)
+    (h : i ≫ p = 𝟙 Y) : (monomorphisms SSet.{u}).rlp p := by
+  let P := Functor.PullbackObjObj.ofHasPullback MonoidalClosed.internalHom i p
+  obtain ⟨H, hH⟩ := exists_homotopy_of_rlp_pullbackObjObjπ P
+    (hi.rlp_monomorphisms_pullbackObjObjπ P) (𝟙 X) (p ≫ i)
+    (by rw [← Category.assoc, h, Category.id_comp, Category.comp_id]) (by simp [h])
+  exact rlp_monomorphisms_of_homotopy i h H (by simpa using hH)
+
+/-- A left fibration admitting a left anodyne section is a trivial fibration.
+Dual of the consequence of Cisinski, Corollary 4.1.9 and Proposition 2.5.3. -/
+theorem LeftFibration.rlp_monomorphisms_of_leftAnodyneExtensions_section
+    (p : X ⟶ Y) [LeftFibration p] (i : Y ⟶ X) (hi : leftAnodyneExtensions i)
+    (h : i ≫ p = 𝟙 Y) : (monomorphisms SSet.{u}).rlp p := by
+  let P := Functor.PullbackObjObj.ofHasPullback MonoidalClosed.internalHom i p
+  obtain ⟨H, hH⟩ := exists_homotopy_of_rlp_pullbackObjObjπ P
+    (hi.rlp_monomorphisms_pullbackObjObjπ P) (p ≫ i) (𝟙 X)
+    (by rw [← Category.assoc, h, Category.id_comp, Category.comp_id]) (by simp [h])
+  exact (Shrinking.mk i h H (by simpa [h] using hH)).rlp_monomorphisms
 
 /-- A morphism of simplicial sets has the right lifting property with respect to all monomorphisms
 (it is a trivial fibration for the Kan–Quillen model structure) if and only if it is a Kan

@@ -64,6 +64,8 @@ Koszul twist and its tuple operation work over any ring: their integer signs are
   `ofDecomposition 𝒜` inherit the graded-monoid structure of `𝒜`.
 * `TauCeti.InternalGrading.instGradedSMulOfDecompositionSelf`: left multiplication respects the
   grading of a graded algebra.
+* `TauCeti.InternalGrading.instGradedSMulOfDecompositionPiece`: the pieces of
+  `ofDecomposition ℳ` inherit any graded action on `ℳ`.
 * `TauCeti.InternalGrading.gradedSMul_ofDecomposition_of_algebraMap_mem`: `A` acts homogeneously
   on the regular grading of an `A`-algebra `B` when `A → B` preserves degrees.
 * `TauCeti.InternalGrading.linearMap_ext`: linear maps agree when they agree on homogeneous
@@ -221,6 +223,14 @@ instance instGradedSMulOfDecompositionSelf {A : Type*} [AddCommMonoid A] [Module
   smul_mem {_ _} _ _ ha hb := by
     rw [ofDecomposition_piece] at hb ⊢
     exact SetLike.GradedMul.mul_mem ha hb
+
+/-- The pieces of `ofDecomposition ℳ` are those of `ℳ`, so they inherit any graded action
+on `ℳ`. -/
+instance instGradedSMulOfDecompositionPiece {ιA S A : Type*} [SetLike S A] [SMul A M] [VAdd ιA ι]
+    (𝒜 : ιA → S) (ℳ : ι → Submodule R M) [DirectSum.Decomposition ℳ] [SetLike.GradedSMul 𝒜 ℳ] :
+    SetLike.GradedSMul 𝒜 (ofDecomposition ℳ).piece := by
+  rw [ofDecomposition_piece]
+  infer_instance
 
 /-- When an algebra map `A → B` sends each `𝒜ᵢ` into `ℬᵢ`, `𝒜` acts homogeneously on the regular
 grading of `B`. -/
@@ -874,6 +884,15 @@ theorem InternalGrading.finite_piece_ne_bot (G : InternalGrading R M ι) [Module
     {p | G.piece p ≠ ⊥}.Finite :=
   G.isInternal.submodule_iSupIndep.finite_ne_bot_of_fg
     (by rw [G.isInternal.submodule_iSup_eq_top]; exact Module.Finite.fg_top)
+
+/-- For a finitely generated internally graded module there is a degree strictly below
+which all pieces vanish. In a preorder a minimal support degree suffices. -/
+theorem InternalGrading.exists_piece_eq_bot_of_lt_of_finite [Preorder ι] [Nonempty ι]
+    (G : InternalGrading R M ι) [Module.Finite R M] :
+    ∃ b : ι, ∀ p < b, G.piece p = ⊥ := by
+  obtain ⟨b, _, hb⟩ := (G.finite_piece_ne_bot.insert (Classical.arbitrary ι)).exists_minimal
+    (Set.insert_nonempty _ _)
+  exact ⟨b, fun _ hp ↦ of_not_not fun h ↦ hp.not_ge (hb (Set.mem_insert_of_mem _ h) hp.le)⟩
 
 /-- Summing the homogeneous components over the finite set of nonzero pieces reconstructs the
 original element. -/

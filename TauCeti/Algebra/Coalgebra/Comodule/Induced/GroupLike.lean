@@ -7,11 +7,14 @@ module
 
 public import Mathlib.RingTheory.Bialgebra.GroupLike
 public import Mathlib.RingTheory.Bialgebra.Hom
+public import TauCeti.Algebra.Bialgebra.GroupLike.Map
 public import TauCeti.Algebra.Coalgebra.Comodule.Induced.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.Inverse
 public import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Comul
 public import TauCeti.Algebra.Coalgebra.Comodule.Trivial
+import TauCeti.Algebra.Bialgebra.Hom.Basic
 import TauCeti.Algebra.Coalgebra.Basic
+import TauCeti.RingTheory.TensorProduct.Maps
 
 /-!
 # Induction of a character
@@ -61,6 +64,8 @@ monoid of matrices. For Hopf algebras the antipode turns these functions into th
 * `TauCeti.Comodule.counit_inducedGroupLikeHom`: evaluation at the identity is the counit.
 * `GroupLike.mul_mem_leftWeightSubcomodule` and `GroupLike.pow_mem_leftWeightSubcomodule`: weights
   add under multiplication of functions.
+* `GroupLike.val_mem_leftWeightSubcomodule_mapGroupLike`: a character of `C`, as a function, has
+  left weight its restriction along `f`.
 
 ## References
 
@@ -153,20 +158,25 @@ theorem one_mem_leftWeightSubcomodule (f : C →ₐc[R] D) :
     LinearMap.rTensor_tmul]
   simp
 
+/-- An element `c` has left weight `χ` exactly when `(f ⊗ id) (Δ c) = χ ⊗ c`, where `f ⊗ id` is
+the tensor product of the algebra maps: this form is multiplicative in `c`. -/
+theorem mem_leftWeightSubcomodule_iff_map_comul {χ : GroupLike R D} {f : C →ₐc[R] D} {c : C} :
+    c ∈ χ.leftWeightSubcomodule f.toCoalgHom ↔
+      Algebra.TensorProduct.map (f : C →ₐ[R] D) (AlgHom.id R C) (Coalgebra.comul c) =
+        (χ : D) ⊗ₜ[R] c := by
+  -- The coalgebra map and the algebra map of `f` have the same underlying linear map.
+  rw [mem_leftWeightSubcomodule, BialgHom.toCoalgHom_toLinearMap,
+    ← BialgHom.toAlgHom_toLinearMap, ← AlgHom.toLinearMap_eq_coe,
+    AlgHom.rTensor_toLinearMap_apply]
+
 /-- **Weights add under multiplication.** The product of functions of left weights `χ` and `ψ`
 has left weight `χ * ψ`. -/
 theorem mul_mem_leftWeightSubcomodule {χ ψ : GroupLike R D} {f : C →ₐc[R] D} {a b : C}
     (ha : a ∈ χ.leftWeightSubcomodule f.toCoalgHom)
     (hb : b ∈ ψ.leftWeightSubcomodule f.toCoalgHom) :
     a * b ∈ (χ * ψ).leftWeightSubcomodule f.toCoalgHom := by
-  rw [mem_leftWeightSubcomodule] at ha hb ⊢
   -- `f ⊗ id` is multiplicative, and so is the comultiplication.
-  have hmap (t : C ⊗[R] C) : (f.toCoalgHom : C →ₗ[R] D).rTensor C t =
-      Algebra.TensorProduct.map (f : C →ₐ[R] D) (AlgHom.id R C) t := by
-    induction t using TensorProduct.inductionOn with
-    | tmul a b => simp
-    | add x y hx hy => simp only [map_add, hx, hy]
-  rw [hmap] at ha hb ⊢
+  rw [mem_leftWeightSubcomodule_iff_map_comul] at ha hb ⊢
   rw [Bialgebra.comul_mul, map_mul, ha, hb, Algebra.TensorProduct.tmul_mul_tmul, val_mul]
 
 /-- The `n`th power of a function of left weight `χ` has left weight `χ ^ n`. -/
@@ -180,6 +190,14 @@ theorem pow_mem_leftWeightSubcomodule {χ : GroupLike R D} {f : C →ₐc[R] D} 
   | succ n ih =>
     rw [pow_succ, pow_succ]
     exact mul_mem_leftWeightSubcomodule ih ha
+
+/-- **Characters are weight functions.** A character `g` of `C`, as a function, has left weight
+its restriction `f g` along `f`: it satisfies `g(b x) = g(b) g(x)`. -/
+theorem val_mem_leftWeightSubcomodule_mapGroupLike (g : GroupLike R C) (f : C →ₐc[R] D) :
+    (g : C) ∈ (f.mapGroupLike g).leftWeightSubcomodule f.toCoalgHom := by
+  rw [mem_leftWeightSubcomodule, g.isGroupLikeElem_val.comul_eq_tmul_self,
+    LinearMap.rTensor_tmul, BialgHom.val_mapGroupLike, BialgHom.toCoalgHom_toLinearMap,
+    LinearMap.coe_ofClass]
 
 end Bialgebra
 

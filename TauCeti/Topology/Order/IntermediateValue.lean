@@ -7,8 +7,10 @@ module
 
 public import Mathlib.Algebra.Order.Archimedean.Defs
 public import Mathlib.Algebra.Ring.Periodic
+public import Mathlib.Topology.Instances.Real.Lemmas
 public import Mathlib.Topology.Order.IntermediateValue
 import Mathlib.Algebra.AddConstMap.Basic
+import Mathlib.Topology.MetricSpace.Lipschitz
 import Mathlib.Topology.Order.Compact
 import Mathlib.Topology.Order.MonotoneConvergence
 import TauCeti.Algebra.Order.Archimedean.Basic
@@ -36,6 +38,9 @@ uniform order statements:
 * `ContinuousOn.nonneg_or_nonpos_of_monotoneOn_abs` and its antitone counterpart: a continuous
   function whose absolute value is monotone on a preconnected subset of a linearly ordered space
   has constant weak sign.
+* `ContinuousOn.forall_eq_mul_or_forall_eq_neg_mul_of_abs_eq_mul`: a continuous function with
+  `|g x| = k * x` on a preconnected set is `x ↦ k * x` on the whole set or `x ↦ -k * x` on the
+  whole set.
 * `IsPreconnected.subsingleton_of_interior_eq_empty`: a preconnected subset of a linearly ordered
   space with empty interior has at most one point.
 * `IsPreconnected.subsingleton_image_of_interior_eq_empty`: a continuous function on `s` with values
@@ -93,6 +98,10 @@ every `a`, `Function.Antiperiodic.exists_mem_uIcc_eq_zero`. A continuous functio
 A continuous map from a preconnected additive group to an Archimedean linearly ordered additive
 group that shifts by a nonzero constant over a fixed step is surjective,
 `Continuous.surjective_of_forall_add_eq_add`.
+
+A function `G : ℝ → ℝ` whose difference quotients lie between two positive constants `μ ≤ P`
+takes every integer value `n` at a point `s n`, and consecutive points are at least `1 / P` apart,
+`TauCeti.exists_eq_intCast_of_slope_mem_Icc`.
 -/
 
 public section
@@ -264,6 +273,23 @@ theorem ContinuousOn.nonneg_or_nonpos_of_antitoneOn_abs
     (hm : AntitoneOn (fun x ↦ |g x|) s) :
     (∀ x ∈ s, 0 ≤ g x) ∨ (∀ x ∈ s, g x ≤ 0) :=
   ContinuousOn.nonneg_or_nonpos_of_monotoneOn_abs (X := Xᵒᵈ) hg hs hm.dual_left
+
+/-- A continuous function `g` on a preconnected set `s` with `|g x| = k * x` for `x ∈ s` is the
+linear function `x ↦ k * x` on all of `s` or `x ↦ -k * x` on all of `s`. -/
+theorem ContinuousOn.forall_eq_mul_or_forall_eq_neg_mul_of_abs_eq_mul
+    {R : Type*} [Ring R] [LinearOrder R] [IsOrderedRing R] [TopologicalSpace R]
+    [OrderClosedTopology R] {s : Set R} {g : R → R} {k : R} (hg : ContinuousOn g s)
+    (hs : IsPreconnected s) (h : ∀ x ∈ s, |g x| = k * x) :
+    (∀ x ∈ s, g x = k * x) ∨ ∀ x ∈ s, g x = -k * x := by
+  have hsign : (∀ x ∈ s, 0 ≤ g x) ∨ ∀ x ∈ s, g x ≤ 0 := by
+    rcases le_total 0 k with hk | hk
+    · refine hg.nonneg_or_nonpos_of_monotoneOn_abs hs fun x hx y hy hxy ↦ ?_
+      simpa only [h x hx, h y hy] using mul_le_mul_of_nonneg_left hxy hk
+    · refine hg.nonneg_or_nonpos_of_antitoneOn_abs hs fun x hx y hy hxy ↦ ?_
+      simpa only [h x hx, h y hy] using mul_le_mul_of_nonpos_left hxy hk
+  refine hsign.imp (fun hg0 x hx ↦ ?_) fun hg0 x hx ↦ ?_
+  · rw [← h x hx, abs_of_nonneg (hg0 x hx)]
+  · rw [neg_mul, ← h x hx, abs_of_nonpos (hg0 x hx), neg_neg]
 
 /-- A preconnected subset with empty interior of a linearly ordered space has at most one
 point. -/
@@ -591,3 +617,56 @@ theorem Set.EqOn.image_uIcc_subset_image {α δ X : Type*} [ConditionallyComplet
     Γ '' uIcc (θ a) (θ b) ⊆ γ '' uIcc a b := by
   rw [h.image_eq, image_comp]
   exact image_mono (intermediate_value_uIcc hθ)
+
+namespace TauCeti
+
+/-- A function `G : ℝ → ℝ` whose difference quotients lie in `[μ, P]`, `0 < μ`, takes every
+integer value `n` at a point `s n`, and consecutive points are at least `1 / P` apart. Such a `G`
+is `P`-Lipschitz, hence continuous. -/
+theorem exists_eq_intCast_of_slope_mem_Icc {G : ℝ → ℝ} {μ P : ℝ} (hμ : 0 < μ)
+    (hslope : ∀ s s', s ≤ s' → μ * (s' - s) ≤ G s' - G s ∧ G s' - G s ≤ P * (s' - s)) :
+    ∃ s : ℤ → ℝ, (∀ n : ℤ, G (s n) = n) ∧ ∀ n : ℤ, s n + P⁻¹ ≤ s (n + 1) := by
+  have hμP : μ ≤ P := by
+    have := hslope 0 1 zero_le_one
+    simp only [sub_zero, mul_one] at this
+    linarith
+  have hG : Continuous G := by
+    refine (LipschitzWith.of_dist_le_mul (K := P.toNNReal) fun s s' ↦ ?_).continuous
+    rw [Real.dist_eq, Real.dist_eq, Real.coe_toNNReal _ (hμ.le.trans hμP)]
+    rcases le_total s s' with h | h
+    · have := hslope s s' h
+      rw [abs_sub_comm (G s), abs_sub_comm s, abs_of_nonneg (sub_nonneg.2 h),
+        abs_of_nonneg ((mul_nonneg hμ.le (sub_nonneg.2 h)).trans this.1)]
+      exact this.2
+    · have := hslope s' s h
+      rw [abs_of_nonneg (sub_nonneg.2 h),
+        abs_of_nonneg ((mul_nonneg hμ.le (sub_nonneg.2 h)).trans this.1)]
+      exact this.2
+  have htop : Tendsto G atTop atTop := by
+    refine tendsto_atTop_mono' atTop ((eventually_ge_atTop 0).mono fun s hs ↦ ?_)
+      (tendsto_atTop_add_const_left _ (G 0) (tendsto_id.const_mul_atTop hμ))
+    have := (hslope 0 s hs).1
+    simp only [id, sub_zero] at this ⊢
+    linarith
+  have hbot : Tendsto G atBot atBot := by
+    refine tendsto_atBot_mono' atBot ((eventually_le_atBot 0).mono fun s hs ↦ ?_)
+      (tendsto_atBot_add_const_left _ (G 0) (tendsto_id.const_mul_atBot hμ))
+    have := (hslope s 0 hs).1
+    simp only [id, zero_sub] at this ⊢
+    linarith
+  choose s hs using fun n : ℤ ↦ hG.surjective htop hbot n
+  refine ⟨s, hs, fun n ↦ ?_⟩
+  have h1 : G (s (n + 1)) - G (s n) = 1 := by
+    rw [hs, hs]
+    push_cast
+    ring
+  have hle : s n ≤ s (n + 1) := by
+    by_contra! hlt
+    have := (hslope _ _ hlt.le).1
+    nlinarith
+  have := (hslope _ _ hle).2
+  rw [h1] at this
+  rw [← le_sub_iff_add_le', inv_le_iff_one_le_mul₀ (hμ.trans_le hμP), mul_comm]
+  exact this
+
+end TauCeti
