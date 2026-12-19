@@ -38,9 +38,7 @@ theorem coeffBound_expPath (h1 : ‖(1 : R)‖ ≤ 1) {x : R} (hx : IsNilpotent 
     | zero => simpa only [pow_zero] using h1
     | succ i => exact norm_pow_le' x i.succ_pos
   have hf : (1 : ℝ) ≤ i.factorial := by exact_mod_cast Nat.factorial_pos i
-  rw [coeff_expPath hx, TauCeti.Associative.dividedPower_def, ← Rat.cast_smul_eq_qsmul ℝ,
-     Rat.cast_inv, Rat.cast_natCast,
-    norm_smul, Real.norm_of_nonneg (by positivity)]
+  rw [coeff_expPath_eq_smul ℝ hx, norm_smul, Real.norm_of_nonneg (by positivity)]
   exact (mul_le_of_le_one_left (norm_nonneg _) (inv_le_one_of_one_le₀ hf)).trans hp
 
 /-- For a bounded set of generators the norm bound at order `i` grows

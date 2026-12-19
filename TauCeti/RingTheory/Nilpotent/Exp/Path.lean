@@ -9,6 +9,7 @@ public import TauCeti.RingTheory.Nilpotent.Exp.Basic
 public import TauCeti.Algebra.Polynomial.Eval.AlgebraMap
 public import TauCeti.Algebra.Polynomial.Rescale
 public import TauCeti.RingTheory.Polynomial.Nilpotent
+import Mathlib.Algebra.Algebra.Rat
 
 /-!
 # Polynomial exponential paths of nilpotent elements
@@ -66,6 +67,14 @@ The algebra structure supplies the scalar map in `Associative.dividedPower`. -/
   rw [finsetSum_coeff, Finset.sum_eq_single_of_mem i (Finset.mem_range.mpr (by omega))]
   · exact coeff_monomial_same _ _
   · exact fun _ _ hj ↦ coeff_monomial_of_ne _ hj.symm
+
+/-- Express a coefficient of the exponential path using scalars in any division ring
+of characteristic zero that acts on the coefficient ring. -/
+theorem coeff_expPath_eq_smul (K : Type*) [DivisionRing K] [CharZero K]
+    {S : Type*} [Ring S] [Algebra ℚ S] [Module K S] {y : S} (hy : IsNilpotent y) (i : ℕ) :
+    (expPath y).coeff i = (i.factorial : K)⁻¹ • y ^ i := by
+  rw [hy.coeff_expPath, Associative.dividedPower_def, ← Rat.cast_smul_eq_qsmul K]
+  simp only [Rat.cast_inv, Rat.cast_natCast]
 
 variable {𝕜 : Type*} [CommSemiring 𝕜] [Algebra 𝕜 R]
 

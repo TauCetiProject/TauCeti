@@ -73,7 +73,7 @@ private theorem exists_word_of_sum {ι : Type*} (b : Basis ι ℝ (leadingSpace 
     let r := rescaleLeading j (b.repr v i) l
     have hr := hl.rescaleLeading hn (b.repr v i)
     refine ⟨r ++ m, ?_, (hbound.rescaleLeading hL hc j).append hm', ?_, ?_⟩
-    · rw [List.length_append, hm, rescaleLeading_length]
+    · rw [List.length_append, hm, length_rescaleLeading]
     · rw [word_append]
       exact hr.mul hq
     · rw [word_append, coeff_word_mul_of_vanishesBelow hn hj hr, coeff_rescaleLeading hn hj hl,

@@ -63,7 +63,7 @@ theorem rescaleLeading_def (j : ℕ) (c : ℝ) (l : List A) :
       (reverseNeg l).map (fun x ↦ (max (-c) 0) ^ (j : ℝ)⁻¹ • x) := (rfl)
 
 omit hn [Algebra ℚ R] in
-@[simp] theorem rescaleLeading_length (j : ℕ) (c : ℝ) (l : List A) :
+@[simp] theorem length_rescaleLeading (j : ℕ) (c : ℝ) (l : List A) :
     (rescaleLeading j c l).length = l.length + l.length := by
   simp [rescaleLeading_def]
 

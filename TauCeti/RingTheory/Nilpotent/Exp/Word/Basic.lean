@@ -38,6 +38,9 @@ theorem word_def (l : List A) :
 /-- Reverse the order of a list and negate every generator. -/
 def reverseNeg (l : List A) : List A := l.reverse.map Neg.neg
 
+omit [Algebra ℚ R] in
+theorem reverseNeg_def (l : List A) : reverseNeg l = l.reverse.map Neg.neg := (rfl)
+
 @[simp] theorem word_nil : word (A := A) [] = 1 := (rfl)
 
 @[simp] theorem word_cons (x : A) (l : List A) :
@@ -52,25 +55,25 @@ omit [Algebra ℚ R] in
 omit [Algebra ℚ R] in
 @[simp] theorem reverseNeg_cons (x : A) (l : List A) :
     reverseNeg (x :: l) = reverseNeg l ++ [-x] := by
-  simp [reverseNeg]
+  simp [reverseNeg_def]
 
 omit [Algebra ℚ R] in
 @[simp] theorem reverseNeg_append (l m : List A) :
     reverseNeg (l ++ m) = reverseNeg m ++ reverseNeg l := by
-  simp [reverseNeg]
+  simp [reverseNeg_def]
 
 omit [Algebra ℚ R] in
 @[simp] theorem mem_reverseNeg {x : A} {l : List A} :
     x ∈ reverseNeg l ↔ -x ∈ l := by
-  simp [reverseNeg, neg_eq_iff_eq_neg]
+  simp [reverseNeg_def, neg_eq_iff_eq_neg]
 
 omit [Algebra ℚ R] in
-@[simp] theorem reverseNeg_length (l : List A) : (reverseNeg l).length = l.length := by
-  simp [reverseNeg]
+@[simp] theorem length_reverseNeg (l : List A) : (reverseNeg l).length = l.length := by
+  simp [reverseNeg_def]
 
 omit [Algebra ℚ R] in
 @[simp] theorem reverseNeg_reverseNeg (l : List A) : reverseNeg (reverseNeg l) = l := by
-  simp [reverseNeg, List.map_reverse]
+  simp [reverseNeg_def, List.map_reverse]
 
 variable (hn : ∀ x ∈ A, IsNilpotent x)
 include hn
@@ -98,7 +101,7 @@ theorem coeff_zero_word (l : List A) : (word l).coeff 0 = 1 := by
   induction l with
   | nil => simp
   | cons x l ih =>
-    simp [coeff_mul, coeff_expPath (hn x.val x.property), TauCeti.Associative.dividedPower_def, ih]
+    simp [coeff_mul, coeff_expPath (hn x.val x.property), ih]
 
 /-- If every generator decreases a filtration, the coefficient of order
 `i` of the product lies in the corresponding subspace. -/
@@ -112,9 +115,7 @@ theorem coeff_word_mem_filtration {F : ℕ → Submodule ℝ R} (h0 : F 0 = ⊤)
     apply Submodule.sum_mem
     rintro ⟨j, k⟩ hjk
     have he : j + k = i := Finset.mem_antidiagonal.mp hjk
-    rw [coeff_expPath (hn x.val x.property), TauCeti.Associative.dividedPower_def,
-      smul_mul_assoc, ← he, add_comm j k]
-    rw [← Rat.cast_smul_eq_qsmul ℝ]
+    rw [coeff_expPath_eq_smul ℝ (hn x.val x.property), smul_mul_assoc, ← he, add_comm j k]
     exact Submodule.smul_mem _ _ (Submodule.pow_mul_mem_filtration (hm _ x.property) j (ih k))
 
 /-- A finite filtration gives a uniform degree bound on all words. -/

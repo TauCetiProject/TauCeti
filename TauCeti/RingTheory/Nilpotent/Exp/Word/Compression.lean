@@ -72,7 +72,7 @@ private theorem boundedLengthAt_step {j : ℕ} (hj : 0 < j)
     exact hL.mul (hm'.coeffBound h1 hn)
   obtain ⟨b, hb, hb', he'⟩ := hc _ hlow hbound
   refine ⟨b ++ reverseNeg m, ?_, hb'.append hm'.reverseNeg, ?_⟩
-  · rw [List.length_append, hb, reverseNeg_length, hm]
+  · rw [List.length_append, hb, length_reverseNeg, hm]
   rw [word_append, he', word_append, mul_assoc, word_mul_reverseNeg hn, mul_one]
 
 include h1 hn hd in

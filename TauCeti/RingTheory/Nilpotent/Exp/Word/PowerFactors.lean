@@ -83,6 +83,9 @@ theorem exp_natCast_smul (x : c.lie) (n : ℕ) : c.exp ((n : ℝ) • x) = (c.ex
 noncomputable def powerProduct (n : ℕ) (l : List c.lie) : U :=
   (l.map fun x ↦ c.exp x ^ n).prod
 
+theorem powerProduct_def (n : ℕ) (l : List c.lie) :
+    c.powerProduct n l = (l.map fun x ↦ c.exp x ^ n).prod := (rfl)
+
 @[simp] theorem powerProduct_nil (n : ℕ) : c.powerProduct n [] = 1 := (rfl)
 
 @[simp] theorem powerProduct_cons (n : ℕ) (x : c.lie) (l : List c.lie) :
@@ -105,7 +108,7 @@ theorem powerProduct_eq_of_word_eq {l m : List c.lie} (he : word l = word m) (n 
 
 @[simp] theorem powerProduct_append (n : ℕ) (l m : List c.lie) :
     c.powerProduct n (l ++ m) = c.powerProduct n l * c.powerProduct n m := by
-  simp [powerProduct]
+  simp [powerProduct_def]
 
 @[simp] theorem powerProduct_reverseNeg (n : ℕ) (l : List c.lie) :
     c.powerProduct n (reverseNeg l) = (c.powerProduct n l)⁻¹ := by
@@ -147,7 +150,7 @@ theorem exists_coeffBound_of_isCompact {B : Set U} (hB : IsCompact B) :
     rw [Nat.cast_mul, mul_assoc, mul_inv_cancel_left₀ (Nat.cast_ne_zero.mpr hn.ne')]
   refine ⟨l, he, ?_, ?_⟩
   · simpa only [hl, hs] using hb.coeffBound c.norm_one_le c.nil
-  · simpa only [reverseNeg_length, hl, hs] using hb.reverseNeg.coeffBound c.norm_one_le c.nil
+  · simpa only [length_reverseNeg, hl, hs] using hb.reverseNeg.coeffBound c.norm_one_le c.nil
 
 include c in
 /-- The number of powers required is uniform over all compact sets.
@@ -171,6 +174,6 @@ theorem exists_power_factors [FiniteDimensional ℝ R] :
   · rw [Metric.mem_closedBall, dist_zero_right]
     exact hb'.norm_le (List.get_mem b i)
   · rw [List.ofFn_comp' b.get (fun x ↦ c.exp x ^ n), List.ofFn_get]
-    simpa only [powerProduct] using (c.powerProduct_eq_of_word_eq hbl n).trans he
+    simpa only [powerProduct_def] using (c.powerProduct_eq_of_word_eq hbl n).trans he
 
 end TauCeti.ExpCoordinates

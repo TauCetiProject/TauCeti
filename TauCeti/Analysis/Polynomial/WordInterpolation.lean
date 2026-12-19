@@ -5,28 +5,21 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RingTheory.Nilpotent.Exp.Word.PowerFactors
 public import TauCeti.Analysis.Polynomial.Compactness
-public import TauCeti.Topology.Algebra.Group.WordLength
-import TauCeti.Algebra.Group.Pointwise.Set.ListOfFn
 
 /-!
 # Polynomial interpolation on word balls
 
-Join the identity to a word of length `n` by a polynomial path sampled
-at the natural numbers up to `n`. A bound on the samples on a large
-word ball gives a uniform oscillation estimate on a smaller word ball.
-
-In the additional invariance argument, the number of factors must stay
-fixed so that the degree bound on the paths also stays fixed. See
-Margulis and Tomanov, *Invariant measures for actions of unipotent groups
-over local fields on homogeneous spaces* (1994), Basic Lemma 7.5, pp. 372–376.
+`PolynomialWordPaths` bounds the degree of the coordinates of products of equal powers.
+`WordInterpolation` asks for a path to each word with a common degree bound and a linear
+bound on the lengths of its samples. Under this second condition, a bound on the coordinates
+on a large word ball gives a uniform oscillation estimate on a smaller word ball.
 -/
 
 public section
 
 open Set
-open scoped Topology Pointwise
+open scoped Pointwise
 
 open TauCeti.Polynomial
 
@@ -60,26 +53,6 @@ theorem wordInterpolation_iff {c d : ℕ} :
         IsPolynomialPath d P ∧ P 0 = q g ∧ P n = q (u.val * g) ∧
         ∀ j : ℕ, ∃ w ∈ B ^ (c * j), P j = q (w.val * g) :=
   Iff.rfl
-
-/-- A compact identity neighborhood in a connected group with exponential coordinates
-admits interpolation with bounds independent of the word length and right translate. -/
-theorem PolynomialWordPaths.exists_wordInterpolation
-    [TopologicalSpace G] [IsTopologicalGroup G] [ConnectedSpace U]
-    {R : Type*} [NormedRing R] [NormedAlgebra ℝ R] [Algebra ℚ R] [FiniteDimensional ℝ R]
-    (h : PolynomialWordPaths U q) (hB : B ∈ 𝓝 1) (hb : IsCompact B) (e : ExpCoordinates U R) :
-    ∃ c d : ℕ, 0 < c ∧ WordInterpolation B q c d := by
-  obtain ⟨k, hk, hfac⟩ := e.exists_power_factors
-  obtain ⟨C, hc, hf⟩ := hfac B hb
-  obtain ⟨p, hp, hs⟩ := hc.exists_subset_interior_pow_of_mem_nhds_one hB
-  obtain ⟨d, hd⟩ := polynomialWordPaths_iff.mp h k
-  refine ⟨k * p, d, Nat.mul_pos hk hp, wordInterpolation_iff.mpr fun n hn u hu g ↦ ?_⟩
-  obtain ⟨x, hx, he⟩ := hf n hn u hu
-  obtain ⟨P, hP, hval⟩ := hd x g
-  refine ⟨P, hP, ?_, by rw [hval, he], fun j ↦ ?_⟩
-  · have he' : (List.ofFn fun _ : Fin k ↦ (1 : U)).prod = 1 :=
-      List.prod_eq_one (by simp)
-    simpa [he'] using hval 0
-  · exact ⟨_, B.prod_ofFn_pow_mem_pow (x := x) (fun i ↦ interior_subset (hs (hx i))) j, hval j⟩
 
 variable [Fintype J] {c d : ℕ}
 
