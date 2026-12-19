@@ -27,6 +27,10 @@ For finitely many colours its coefficient algebra is the direct sum of the polyn
 summands on all length-`n` sequences. For infinite colour sets the same construction uses
 the full product instead, so no finite-sum-of-idempotents assertion is made there.
 
+The action, terms, product rule and basis are constructed for any label type with an
+explicit permutation action. This includes all colour sequences and the sequences of a
+fixed content, using their respective actions on labels.
+
 ## References
 
 * R. Rouquier, *Quiver Hecke algebras and 2-Lie algebras*, §3.2.2–3.2.3,
@@ -41,65 +45,84 @@ namespace TauCeti.KLR
 
 open MvPolynomial
 
-variable (R I : Type*) [CommSemiring R] (n : ℕ)
+variable (R X : Type*) [CommSemiring R] (n : ℕ)
+    (σ : Equiv.Perm (Fin n) →* Equiv.Perm X)
+
+/-- Permutations act on polynomial families by renaming variables and moving labels by `σ`. -/
+def labelPolynomialAction : Equiv.Perm (Fin n) →*
+    ((X → MvPolynomial (Fin n) R) ≃ₐ[R] (X → MvPolynomial (Fin n) R)) where
+  toFun w :=
+    (AlgEquiv.piCongrRight fun _ : X => MvPolynomial.renameEquiv R w).trans
+      (AlgEquiv.piCongrLeft' R (fun _ : X => MvPolynomial (Fin n) R) (σ w))
+  map_one' := by ext f i; simp [← Equiv.Perm.inv_def]
+  map_mul' w v := by
+    ext f i
+    simp [rename_rename, ← Equiv.Perm.inv_def, Equiv.Perm.coe_mul]
+
+/-- A polynomial family's value is taken at the inverse translate of its target label. -/
+@[simp]
+theorem labelPolynomialAction_apply (w : Equiv.Perm (Fin n))
+    (f : X → MvPolynomial (Fin n) R) (i : X) :
+    labelPolynomialAction R X n σ w f i = rename w (f ((σ w).symm i)) := (rfl)
+
+/-- The action carries a single summand to the translated label. -/
+@[simp]
+theorem labelPolynomialAction_single [DecidableEq X] (w : Equiv.Perm (Fin n))
+    (i : X) (p : MvPolynomial (Fin n) R) :
+    labelPolynomialAction R X n σ w (Pi.single i p) =
+      Pi.single (σ w i) (rename w p) := by
+  classical
+  ext j
+  simp only [labelPolynomialAction_apply, Pi.single_apply, Equiv.symm_apply_eq]
+  split_ifs <;> simp_all
+
+/-- Permutations move all colour sequences by precomposition with the inverse permutation. -/
+def sequenceLabelAction (I : Type*) : Equiv.Perm (Fin n) →* Equiv.Perm (Fin n → I) where
+  toFun w := Equiv.arrowCongr w (Equiv.refl I)
+  map_one' := by ext i r; rfl
+  map_mul' w v := by ext i r; rfl
+
+/-- The label action precomposes a sequence with the inverse strand permutation. -/
+@[simp]
+theorem sequenceLabelAction_apply (I : Type*) (w : Equiv.Perm (Fin n)) (i : Fin n → I) :
+    sequenceLabelAction n I w i = i ∘ (w⁻¹ : Equiv.Perm (Fin n)) := (rfl)
+
+/-- The inverse label action precomposes a sequence with the strand permutation. -/
+@[simp]
+theorem sequenceLabelAction_symm_apply (I : Type*) (w : Equiv.Perm (Fin n)) (i : Fin n → I) :
+    (sequenceLabelAction n I w).symm i = i ∘ w := (rfl)
 
 /-- Permutations act simultaneously on polynomial variables and colour-sequence labels.
 The value on the target sequence `i` is obtained from the source sequence `i ∘ w`. -/
-def sequencePolynomialAction : Equiv.Perm (Fin n) →*
-    (((Fin n → I) → MvPolynomial (Fin n) R) ≃ₐ[R]
-      ((Fin n → I) → MvPolynomial (Fin n) R)) where
-  toFun w :=
-    (AlgEquiv.piCongrRight fun _ : Fin n → I => MvPolynomial.renameEquiv R w).trans
-      (AlgEquiv.piCongrLeft' R (fun _ : Fin n → I => MvPolynomial (Fin n) R)
-        (Equiv.arrowCongr w (Equiv.refl I)))
-  map_one' := by ext p i; simp [Equiv.arrowCongr, Function.comp_def]
-  map_mul' w v := by
-    ext p i
-    simp [rename_rename, Equiv.arrowCongr, Function.comp_def, Equiv.Perm.coe_mul]
+abbrev sequencePolynomialAction (R I : Type*) [CommSemiring R] (n : ℕ) :=
+  labelPolynomialAction R (Fin n → I) n (sequenceLabelAction n I)
 
-/-- The simultaneous action on a polynomial family. -/
-@[simp]
-theorem sequencePolynomialAction_apply (w : Equiv.Perm (Fin n))
+/-- The simultaneous action on an all-sequence polynomial family, as precomposition. -/
+theorem sequencePolynomialAction_apply (R I : Type*) [CommSemiring R] (n : ℕ)
+    (w : Equiv.Perm (Fin n))
     (p : (Fin n → I) → MvPolynomial (Fin n) R) (i : Fin n → I) :
     sequencePolynomialAction R I n w p i = rename w (p (i ∘ w)) := (rfl)
 
-/-- Acting on a single colour summand permutes its label by the inverse permutation. -/
-@[simp]
-theorem sequencePolynomialAction_single [DecidableEq I] (w : Equiv.Perm (Fin n))
-    (i : Fin n → I) (p : MvPolynomial (Fin n) R) :
-    sequencePolynomialAction R I n w (Pi.single i p) =
-      Pi.single (i ∘ (w⁻¹ : Equiv.Perm (Fin n))) (rename w p) := by
-  classical
-  have he (j : Fin n → I) : j ∘ w = i ↔ j = i ∘ (w⁻¹ : Equiv.Perm (Fin n)) := by
-    constructor
-    · intro h
-      funext a
-      simpa using congrFun h (w⁻¹ a)
-    · rintro rfl
-      simp [Function.comp_def]
-  ext j
-  simp only [sequencePolynomialAction_apply, Pi.single_apply, he]
-  split_ifs <;> simp_all
-
 /-- The polynomial–nilCoxeter model on all colour sequences of length `n`.
 For finite colours, its coefficients are exactly the finite sum of polynomial summands. -/
-abbrev polynomialNilCoxeterAlgebra : Subalgebra R
+abbrev polynomialNilCoxeterAlgebra (R I : Type*) [CommSemiring R] (n : ℕ) : Subalgebra R
     (Module.End R (Equiv.Perm (Fin n) →₀ ((Fin n → I) → MvPolynomial (Fin n) R))) :=
   (permCoxeterSystem n).skewNilCoxeterAlgebra (sequencePolynomialAction R I n)
 
-/-- A polynomial supported on a single colour idempotent, followed by a nilCoxeter element. -/
-def polynomialNilCoxeterTerm (i : Fin n → I) (w : Equiv.Perm (Fin n)) :
-    MvPolynomial (Fin n) R →ₗ[R] polynomialNilCoxeterAlgebra R I n := by
+/-- A polynomial supported on a single label, followed by a nilCoxeter element. -/
+def polynomialNilCoxeterTerm (i : X) (w : Equiv.Perm (Fin n)) :
+    MvPolynomial (Fin n) R →ₗ[R]
+      (permCoxeterSystem n).skewNilCoxeterAlgebra (labelPolynomialAction R X n σ) := by
   classical
-  exact (LinearMap.single R (fun _ : Fin n → I => MvPolynomial (Fin n) R) i).smulRight
-    ((permCoxeterSystem n).skewNilCoxeterT (sequencePolynomialAction R I n) w)
+  exact (LinearMap.single R (fun _ : X => MvPolynomial (Fin n) R) i).smulRight
+    ((permCoxeterSystem n).skewNilCoxeterT (labelPolynomialAction R X n σ) w)
 
 /-- A term is its coefficient family times the standard nilCoxeter element. -/
-theorem polynomialNilCoxeterTerm_apply [DecidableEq I] (i : Fin n → I) (w : Equiv.Perm (Fin n))
+theorem polynomialNilCoxeterTerm_apply [DecidableEq X] (i : X) (w : Equiv.Perm (Fin n))
     (p : MvPolynomial (Fin n) R) :
-    polynomialNilCoxeterTerm R I n i w p =
-      (Pi.single i p : (Fin n → I) → MvPolynomial (Fin n) R) •
-        (permCoxeterSystem n).skewNilCoxeterT (sequencePolynomialAction R I n) w := by
+    polynomialNilCoxeterTerm R X n σ i w p =
+      (Pi.single i p : X → MvPolynomial (Fin n) R) •
+        (permCoxeterSystem n).skewNilCoxeterT (labelPolynomialAction R X n σ) w := by
   -- The definition chooses classical equality; Pi.single is independent of that choice.
   classical
   simp only [polynomialNilCoxeterTerm, LinearMap.smulRight_apply, LinearMap.single_apply]
@@ -107,36 +130,36 @@ theorem polynomialNilCoxeterTerm_apply [DecidableEq I] (i : Fin n → I) (w : Eq
   congr
   exact Subsingleton.elim _ _
 
-/-- The full product rule: intermediate colour labels must match and lengths must add. -/
-theorem polynomialNilCoxeterTerm_mul [DecidableEq I] (i j : Fin n → I) (u v : Equiv.Perm (Fin n))
+/-- The full product rule: intermediate labels must match and lengths must add. -/
+theorem polynomialNilCoxeterTerm_mul [DecidableEq X] (i j : X) (u v : Equiv.Perm (Fin n))
     (p q : MvPolynomial (Fin n) R) :
-    polynomialNilCoxeterTerm R I n i u p * polynomialNilCoxeterTerm R I n j v q =
+    polynomialNilCoxeterTerm R X n σ i u p * polynomialNilCoxeterTerm R X n σ j v q =
       if (permCoxeterSystem n).length (u * v) =
           (permCoxeterSystem n).length u + (permCoxeterSystem n).length v ∧
-          i = j ∘ (u⁻¹ : Equiv.Perm (Fin n)) then
-        polynomialNilCoxeterTerm R I n i (u * v) (p * rename u q) else 0 := by
+          i = σ u j then
+        polynomialNilCoxeterTerm R X n σ i (u * v) (p * rename u q) else 0 := by
   classical
   rw [polynomialNilCoxeterTerm_apply, polynomialNilCoxeterTerm_apply,
     CoxeterSystem.smul_skewNilCoxeterT_mul_smul_skewNilCoxeterT]
-  rw [sequencePolynomialAction_single]
+  rw [labelPolynomialAction_single]
   rw [← Pi.single_mul_left]
   split_ifs <;> simp_all [polynomialNilCoxeterTerm_apply]
 
-/-- For finitely many colours, colour idempotents, monomials and permutations give a basis
+/-- For finitely many labels, label idempotents, monomials and permutations give a basis
 of the polynomial–nilCoxeter algebra over the coefficient semiring. -/
-def polynomialNilCoxeterBasis [Finite I] :
-    Module.Basis ((Σ _ : Fin n → I, Fin n →₀ ℕ) × Equiv.Perm (Fin n)) R
-      (polynomialNilCoxeterAlgebra R I n) :=
-  letI := Fintype.ofFinite I
-  (Pi.basis fun _ : Fin n → I => MvPolynomial.basisMonomials (Fin n) R).smulTower
-    ((permCoxeterSystem n).skewNilCoxeterBasis (sequencePolynomialAction R I n))
+def polynomialNilCoxeterBasis [Finite X] :
+    Module.Basis ((Σ _ : X, Fin n →₀ ℕ) × Equiv.Perm (Fin n)) R
+      ((permCoxeterSystem n).skewNilCoxeterAlgebra (labelPolynomialAction R X n σ)) :=
+  letI := Fintype.ofFinite X
+  (Pi.basis fun _ : X => MvPolynomial.basisMonomials (Fin n) R).smulTower
+    ((permCoxeterSystem n).skewNilCoxeterBasis (labelPolynomialAction R X n σ))
 
-/-- The basis vectors are precisely monomials on single colour summands times `T_w`. -/
+/-- The basis vectors are precisely monomials on single label summands times `T_w`. -/
 @[simp]
-theorem polynomialNilCoxeterBasis_apply [Finite I] (i : Fin n → I)
+theorem polynomialNilCoxeterBasis_apply [Finite X] (i : X)
     (d : Fin n →₀ ℕ) (w : Equiv.Perm (Fin n)) :
-    polynomialNilCoxeterBasis R I n (⟨i, d⟩, w) =
-      polynomialNilCoxeterTerm R I n i w (monomial d 1) := by
+    polynomialNilCoxeterBasis R X n σ (⟨i, d⟩, w) =
+      polynomialNilCoxeterTerm R X n σ i w (monomial d 1) := by
   classical
   simp [polynomialNilCoxeterBasis, polynomialNilCoxeterTerm_apply]
 
