@@ -8,6 +8,7 @@ module
 public import Mathlib.Topology.Instances.NNReal.Lemmas
 import Mathlib.CategoryTheory.Limits.Types.Pushouts
 import Mathlib.Topology.CompactOpen
+import Mathlib.Topology.MetricSpace.ProperSpace.Real
 
 /-!
 # Open topological cone
@@ -249,9 +250,9 @@ theorem continuous_mk : Continuous (fun qr : X × NNReal ↦ mk qr.1 qr.2) :=
 instance : ContinuousSMul NNReal (OpenCone X) where
   continuous_smul := by
     apply (isQuotientMap_sumElim_apex_mk X).continuous_lift_prod_right
-    rw [← Homeomorph.prodSumDistrib.symm.isQuotientMap.continuous_iff, continuous_sum_dom]
+    rw [Homeomorph.prodSumDistrib.symm.isQuotientMap.continuous_iff, continuous_sum_dom]
     constructor
-    · change Continuous (fun p : NNReal × PUnit ↦ p.1 • apex X)
+    · change Continuous (fun p : NNReal × PUnit.{u + 1} ↦ p.1 • apex X)
       simp
     · change Continuous (fun p : NNReal × X × NNReal ↦ p.1 • mk p.2.1 p.2.2)
       simp only [smul_mk]
