@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Calculus.ContDiff.IntegrableSecondDeriv
 public import Mathlib.Analysis.InnerProductSpace.Calculus
 import Mathlib.Analysis.Calculus.Deriv.Linear
 import Mathlib.Analysis.Calculus.FDeriv.Measurable
+import TauCeti.Analysis.Calculus.Deriv.Norm.Sq
 
 /-!
 # Unit-speed planar arcs with integrable signed curvature
@@ -40,12 +41,9 @@ variable {a b t : ℝ} {γ : ℝ → ℂ}
 theorem DifferentiableAt.re_deriv_deriv_mul_conj_deriv_eq_zero
     (hd : DifferentiableAt ℝ (deriv γ) t) (hunit : ∀ᶠ s in 𝓝 t, ‖deriv γ s‖ = 1) :
     (deriv (deriv γ) t * conj (deriv γ t)).re = 0 := by
-  have h2 : HasDerivAt (fun s ↦ ‖deriv γ s‖ ^ 2) 0 t :=
-    (hasDerivAt_const t (1 : ℝ)).congr_of_eventuallyEq
-      (hunit.mono fun s hs ↦ by simp only [hs, one_pow])
-  have h3 := hd.hasDerivAt.norm_sq.unique h2
-  rw [Complex.inner] at h3
-  linarith
+  have h := hd.inner_deriv_deriv_deriv_eq_zero hunit
+  rw [real_inner_comm, Complex.inner] at h
+  exact h
 
 /-- The norm of the acceleration of a planar curve of unit speed is the absolute value of its
 signed curvature. -/
