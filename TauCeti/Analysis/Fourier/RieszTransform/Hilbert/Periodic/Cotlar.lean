@@ -108,16 +108,6 @@ private theorem cotlarCoeff_zero (B : X →SL[σ] Y →L[ℂ] Z) (φ : ℤ → �
   · rw [eq_neg_of_add_eq_zero_right h, Int.periodicHilbertSymbol_neg, add_neg_cancel, zero_smul]
   · rfl
 
-/-- Complex conjugation reverses the frequency of a Fourier monomial. -/
-private theorem conj_fourier (m : ℤ) (x : AddCircle T) :
-    starRingEnd ℂ (AddCircle.fourier m x) = AddCircle.fourier (-m) x :=
-  AddCircle.fourier_neg.symm
-
-/-- Complex conjugation reverses the frequency of the periodic Hilbert symbol. -/
-private theorem conj_periodicHilbertSymbol_eq_neg (m : ℤ) :
-    starRingEnd ℂ (periodicHilbertSymbol m) = periodicHilbertSymbol (-m) := by
-  simp
-
 /-- With the first frequency reversed, the frequencies of a sesquilinear product lie in the
 differences `t - s`. -/
 private theorem neg_add_mem_sub {s t : Finset ℤ} : ∀ m ∈ s, ∀ n ∈ t, -m + n ∈ t - s :=
@@ -209,8 +199,9 @@ theorem apply_periodicHilbertSum_eq_add_periodicHilbertSumₛₗ [Fact (0 < T)] 
         periodicHilbertSum (t - s) (AddCircle.fourierCoeff fun y : AddCircle T ↦
           B (periodicHilbertSum s a y) (∑ n ∈ t, AddCircle.fourier n y • b n) +
             B (∑ m ∈ s, AddCircle.fourier m y • a m) (periodicHilbertSum t b y)) x :=
-  apply_periodicHilbertSum_eq_add_periodicHilbertSum_of_mapsTo conj_fourier
-    conj_periodicHilbertSymbol_eq_neg (fun _ ↦ neg_ne_zero.2) B neg_add_mem_sub ha hb x
+  apply_periodicHilbertSum_eq_add_periodicHilbertSum_of_mapsTo (φ := Neg.neg)
+    (fun _ _ ↦ AddCircle.fourier_neg.symm) (fun _ ↦ by simp) (fun _ ↦ neg_ne_zero.2) B
+    neg_add_mem_sub ha hb x
 
 section Doubling
 
@@ -241,13 +232,14 @@ private theorem sq_eLpNorm_periodicHilbertSum_le_add (B : X →L⋆[ℂ] X →L[
   have hprod : (fun y : AddCircle T ↦
       ∑ k ∈ s - s, AddCircle.fourier k y • cotlarCoeff B Neg.neg s s c c k) =
       fun y ↦ B (G y) (F y) + B (F y) (G y) :=
-    funext fun y ↦ (apply_periodicHilbertSum_add_apply_periodicHilbertSum conj_fourier
-      conj_periodicHilbertSymbol_eq_neg B neg_add_mem_sub c c y).symm
+    funext fun y ↦ (apply_periodicHilbertSum_add_apply_periodicHilbertSum (φ := Neg.neg)
+      (fun _ _ ↦ AddCircle.fourier_neg.symm) (fun _ ↦ by simp) B neg_add_mem_sub c c y).symm
   rw [hprod] at hHg
   have hcot (y : AddCircle T) : B (G y) (G y) = B (F y) (F y) +
       periodicHilbertSum (s - s) (cotlarCoeff B Neg.neg s s c c) y :=
-    apply_periodicHilbertSum_eq_add_periodicHilbertSum_cotlarCoeff conj_fourier
-      conj_periodicHilbertSymbol_eq_neg (fun _ ↦ neg_ne_zero.2) B neg_add_mem_sub hc hc y
+    apply_periodicHilbertSum_eq_add_periodicHilbertSum_cotlarCoeff (φ := Neg.neg)
+      (fun _ _ ↦ AddCircle.fourier_neg.symm) (fun _ ↦ by simp) (fun _ ↦ neg_ne_zero.2) B
+      neg_add_mem_sub hc hc y
   calc eLpNorm G (2 * p) haarAddCircle ^ 2
       = eLpNorm (fun y ↦ ‖G y‖ ^ 2) p haarAddCircle := by
         have := eLpNorm_norm_rpow (p := p) (μ := haarAddCircle) G hG.aestronglyMeasurable two_pos

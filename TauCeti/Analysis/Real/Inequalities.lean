@@ -80,20 +80,13 @@ theorem sub_mul_pow_mul_pow_choose_le_mul_prod_pow_sub_one {q : ℝ} (hq : 1 ≤
       _ = q * ((∏ i ∈ Finset.range m, (q ^ (i + 1) - 1)) * (q ^ (m + 1) - 1)) := by ring
 
 /-- **The larger root of a quadratic inequality.** If `a ≥ 0` and `x ^ 2 ≤ a ^ 2 + 2 h a x`, then
-`x ≤ (h + √(h ^ 2 + 1)) a`: the quadratic `x ^ 2 - 2 h a x - a ^ 2` factors as
-`(x - (h + √(h ^ 2 + 1)) a) (x - (h - √(h ^ 2 + 1)) a)`, and is positive to the right of its larger
-root. -/
+`x ≤ (h + √(h ^ 2 + 1)) a`, the larger root of `x ^ 2 - 2 h a x - a ^ 2`: completing the square
+gives `(x - h a) ^ 2 ≤ a ^ 2 (h ^ 2 + 1)`. -/
 theorem le_add_sqrt_sq_add_one_mul_of_sq_le {x a h : ℝ} (ha : 0 ≤ a)
     (hx : x ^ 2 ≤ a ^ 2 + 2 * h * a * x) : x ≤ (h + √(h ^ 2 + 1)) * a := by
-  have hr : √(h ^ 2 + 1) ^ 2 = h ^ 2 + 1 := sq_sqrt (by positivity)
-  have hfactor : (x - (h + √(h ^ 2 + 1)) * a) * (x - (h - √(h ^ 2 + 1)) * a) =
-      x ^ 2 - 2 * h * a * x - a ^ 2 := by
-    linear_combination (-a ^ 2) * hr
-  by_contra! hlt
-  have hroot : (h - √(h ^ 2 + 1)) * a ≤ (h + √(h ^ 2 + 1)) * a := by
-    linarith [mul_nonneg (sqrt_nonneg (h ^ 2 + 1)) ha]
-  have hpos := mul_pos (sub_pos.2 hlt) (sub_pos.2 (hroot.trans_lt hlt))
-  rw [hfactor] at hpos
+  have hsq : (x - h * a) ^ 2 ≤ a ^ 2 * (h ^ 2 + 1) := by linear_combination hx
+  have hle := le_sqrt_of_sq_le hsq
+  rw [sqrt_mul (sq_nonneg a), sqrt_sq ha] at hle
   linarith
 
 end Real
