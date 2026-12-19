@@ -190,9 +190,11 @@ theorem mtangentConeAt_nonempty_of_properSpace [ProperSpace E] {s : Set M} {y : 
     by rw [mem_preimage, (extChartAt I y).left_inv hwsrc]; exact hws,
     extChartAt_target_subset_range y ((extChartAt I y).map_source hwsrc)⟩
 
-/-- **At an isolated point the tangent cone is zero.** If `y` is not an accumulation point of `s`,
-then the tangent cone of `s` at `y` contains no nonzero vector. This is the manifold form of
-`tangentConeAt_subset_zero`. -/
+/-- **At an isolated point the tangent cone contains no nonzero vector.** If `y` is not an
+accumulation point of `s`, then the tangent cone of `s` at `y` is contained in `{0}`, and it may
+be empty. This is the manifold form of `tangentConeAt_subset_zero`. For `s = {y}` the cone is
+exactly `{0}`: see `TauCeti.mtangentConeAt_singleton` in
+`TauCeti.Geometry.Manifold.TangentCone.Singleton`. -/
 theorem mtangentConeAt_subset_zero {s : Set M} {y : M} (hy : ¬AccPt y (𝓟 s)) :
     mtangentConeAt I s y ⊆ {0} := by
   rw [mtangentConeAt_def]
