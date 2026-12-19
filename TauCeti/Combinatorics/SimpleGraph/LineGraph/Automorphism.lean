@@ -102,14 +102,9 @@ theorem injective_lineGraphAutHom (hG : G.Connected)
     Function.Injective G.lineGraphAutHom := by
   refine (injective_iff_map_eq_one _).2 fun φ hφ ↦ RelIso.ext fun x ↦ ?_
   simp only [RelIso.coe_one, id_eq]
-  by_cases hV : ∀ y, y = x
-  · exact hV _
-  push Not at hV
-  obtain ⟨y, hyx⟩ := hV
-  -- `x` has a neighbour `u`, the second vertex of a walk from `x` to `y`.
-  obtain ⟨p⟩ := hG.preconnected x y
-  obtain ⟨d, -, hd, -⟩ := p.exists_boundary_dart {x} rfl hyx
-  obtain ⟨u, hxu⟩ : ∃ u, G.Adj x u := ⟨d.snd, Set.mem_singleton_iff.1 hd ▸ d.adj⟩
+  rcases subsingleton_or_nontrivial V with hV | hV
+  · exact Subsingleton.elim _ _
+  obtain ⟨u, hxu⟩ := hG.preconnected.exists_adj_of_nontrivial x
   by_cases hx : ∃ w, G.Adj x w ∧ w ≠ u
   · obtain ⟨w, hxw, hwu⟩ := hx
     exact apply_eq_self_of_lineGraphAutHom_eq_one hφ hxu hxw hwu.symm
