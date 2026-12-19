@@ -45,6 +45,8 @@ constant.
   `TauCeti.SmoothCollar.doubleOrientationInr_orientedDouble`: the oriented double of `o`
   restricts to `o` and to `-o`.
 * `TauCeti.SmoothCollar.eq_orientedDouble_iff`: these restrictions characterize it.
+* `TauCeti.SmoothCollar.isOrientationReversingAt_doubleReflection`: the reflection reverses the
+  oriented double.
 
 ## References
 
@@ -295,6 +297,36 @@ theorem eq_orientedDouble_iff {O : letI := c.doubleChartedSpace
     exact ⟨c.doubleOrientationInl_orientedDouble hk o, c.doubleOrientationInr_orientedDouble hk o⟩
   · rw [hl, doubleOrientationInl_orientedDouble]
   · rw [hr, doubleOrientationInr_orientedDouble]
+
+/-- **The reflection reverses the oriented double**: it exchanges the two copies of `M`, which
+carry `o` and `-o`. -/
+theorem isOrientationReversingAt_doubleReflection (y : BoundaryDouble n M) :
+    letI := c.doubleChartedSpace
+    haveI := c.isManifold_double.of_le hk
+    Manifold.Orientation.IsOrientationReversingAt (c.orientedDouble hk o) (c.orientedDouble hk o)
+      c.doubleReflection y := by
+  let := c.doubleChartedSpace
+  have := c.isManifold_double.of_le hk
+  have : IsManifold (𝓡∂ (n + 1)) 1 M := .of_le hk
+  have hρ : MDifferentiable (𝓡 (n + 1)) (𝓡 (n + 1)) c.doubleReflection :=
+    (c.doubleReflection.contMDiff.of_le hk).mdifferentiable one_ne_zero
+  rw [← Manifold.Orientation.isOrientationPreservingAt_neg_right]
+  obtain ⟨x, rfl⟩ | ⟨x, rfl⟩ :=
+    (BoundaryDouble.range_inl_union_range_inr (n := n) (M := M)).symm ▸ mem_univ y
+  · refine (Manifold.Orientation.IsOrientationPreservingAt.of_comp_right ?_
+      (c.isOrientationPreservingAt_orientedDouble_inl hk o x) (hρ _))
+    have hcomp : (c.doubleReflection ∘ BoundaryDouble.inl : M → BoundaryDouble n M) =
+        BoundaryDouble.inr := funext c.doubleReflection_inl
+    rw [hcomp, Manifold.Orientation.isOrientationPreservingAt_neg_right,
+      ← Manifold.Orientation.isOrientationPreservingAt_neg_left]
+    exact c.isOrientationPreservingAt_orientedDouble_inr hk o x
+  · refine (Manifold.Orientation.IsOrientationPreservingAt.of_comp_right ?_
+      (c.isOrientationPreservingAt_orientedDouble_inr hk o x) (hρ _))
+    have hcomp : (c.doubleReflection ∘ BoundaryDouble.inr : M → BoundaryDouble n M) =
+        BoundaryDouble.inl := funext c.doubleReflection_inr
+    rw [hcomp, Manifold.Orientation.isOrientationPreservingAt_neg_right,
+      Manifold.Orientation.isOrientationReversingAt_neg_left]
+    exact c.isOrientationPreservingAt_orientedDouble_inl hk o x
 
 end SmoothCollar
 
