@@ -316,10 +316,11 @@ theorem trefoilTorusPoint_injective : Function.Injective trefoilTorusPoint := by
 theorem trefoilBetaMap_trefoilCrossing (a : Fin 3) :
     trefoilBetaMap (trefoilCrossing a) = trefoilTorusPoint a := by
   ext i
-  fin_cases i
-  · rfl
-  · simp only [Fin.mk_one, trefoilBetaMap_apply_one, trefoilTorusPoint_apply_one]
-    rw [← AddCircle.coe_add, UnitAddCircle.coe_eq_zero_iff]
+  match i with
+  | 0 => rfl
+  | 1 =>
+    rw [trefoilBetaMap_apply_one, trefoilTorusPoint_apply_one, ← AddCircle.coe_add,
+      UnitAddCircle.coe_eq_zero_iff]
     exact (exists_add_circleTimesSphereHeight_neg_quarter_eq_int_iff
       (trefoilCrossing_mem_Ico a)).2 ⟨a, rfl⟩
 
@@ -476,15 +477,14 @@ private theorem trefoilCrossing_add_mem_Ico_and_ne {a : Fin 3} {t : ℝ}
     (ht : t ∈ Ioo (0 : ℝ) (trefoilArcLength a)) :
     trefoilCrossing a + t ∈ Ico (0 : ℝ) 1 ∧ ∀ c, trefoilCrossing a + t ≠ trefoilCrossing c := by
   obtain ⟨h₀, h₁⟩ := ht
-  fin_cases a <;>
-  · simp only [Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk, trefoilCrossing_zero, trefoilCrossing_one,
-      trefoilCrossing_two, trefoilArcLength_zero, trefoilArcLength_one, trefoilArcLength_two]
-      at h₁ ⊢
-    refine ⟨⟨by linarith, by linarith⟩, fun c ↦ ?_⟩
-    fin_cases c <;>
-    · simp only [Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk, trefoilCrossing_zero,
-        trefoilCrossing_one, trefoilCrossing_two]
-      intro h
+  match a with
+  | 0 | 1 | 2 =>
+    simp only [trefoilCrossing_zero, trefoilCrossing_one, trefoilCrossing_two,
+      trefoilArcLength_zero, trefoilArcLength_one, trefoilArcLength_two] at h₁ ⊢
+    refine ⟨⟨by linarith, by linarith⟩, fun c h ↦ ?_⟩
+    match c with
+    | 0 | 1 | 2 =>
+      simp only [trefoilCrossing_zero, trefoilCrossing_one, trefoilCrossing_two] at h
       linarith
 
 /-- **No intersection point inside the arcs of `β`.** For `0 < t < ℓ_a`, the point of `β` over the
@@ -505,9 +505,9 @@ theorem trefoilTorusPoint_add_notMem (a : Fin 3) {t : ℝ}
     trefoilTorusPoint a + ![(t : UnitAddCircle), 0] ∉ range trefoilBetaMap := by
   rintro ⟨θ, hθ⟩
   have h₀ : θ = ((trefoilCrossing a + t : ℝ) : UnitAddCircle) := by
-    simpa [trefoilTorusPoint] using congrFun hθ 0
+    simpa using congrFun hθ 0
   refine trefoilBetaMap_add_notMem a ht ?_
-  rw [← h₀, hθ, mem_straightCircle_one_zero_iff]
-  simp [trefoilTorusPoint]
+  rw [← h₀, hθ, mem_straightCircle_one_zero_iff, Pi.add_apply, trefoilTorusPoint_apply_one]
+  simp
 
 end TauCeti
