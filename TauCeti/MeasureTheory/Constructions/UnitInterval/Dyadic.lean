@@ -239,8 +239,7 @@ theorem dyadicCell_eq_preimage_cellIdx {n : ℕ} (hn : 0 < n) :
 half-open interval `[i / 2 ^ k, (i + 1) / 2 ^ k)`. -/
 theorem mem_dyadicCell_two_pow_add_iff {k i : ℕ} (hi : i < 2 ^ k) {x : I} (hx : (x : ℝ) < 1) :
     x ∈ dyadicCell (2 ^ k + i) ↔ (i : ℝ) ≤ 2 ^ k * x ∧ 2 ^ k * (x : ℝ) < i + 1 := by
-  have hlog : Nat.log 2 (2 ^ k + i) = k :=
-    Nat.log_eq_of_pow_le_of_lt_pow (Nat.le_add_right _ _) (by rw [pow_succ]; omega)
+  have hlog : Nat.log 2 (2 ^ k + i) = k := Nat.log_pow_add (by omega)
   have hpos : (0 : ℝ) < 2 ^ k := by positivity
   rw [mem_dyadicCell, hlog, dyadicNum_def, Nat.add_left_cancel_iff]
   rcases Nat.lt_or_ge (i + 1) (2 ^ k) with h | h

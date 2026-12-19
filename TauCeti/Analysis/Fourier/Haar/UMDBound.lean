@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Fourier.Haar.GridShift
+public import TauCeti.Analysis.Fourier.Haar.Grid.Shift
 public import TauCeti.Analysis.Fourier.Haar.HilbertBound
 
 /-!
@@ -22,7 +22,7 @@ complex Banach space `X` whose two one-sided randomized constants are finite.
 
 * `TauCeti.norm_sum_addConvolutionL_petermichlCorrelation_le`: the dyadic Petermichl
   convolution bound.
-* `TauCeti.fourierMultiplierBound_hilbert_of_randomBound`: the Hilbert transform has
+* `TauCeti.fourierMultiplierBound_hilbert_two_mul_of_randomBound`: the Hilbert transform has
   multiplier norm at most `2 βₓ⁻ βₓ⁺`.
 
 ## References
@@ -83,7 +83,7 @@ theorem norm_sum_addConvolutionL_petermichlCorrelation_le {A B : ℝ≥0}
 /-- **The Hilbert transform on UMD spaces.** On Bochner `Lᵖ(ℝ; X)` for a complex Banach space
 `X` and finite `p ≥ 1`, the Hilbert multiplier `-i sgn ξ` is bounded by twice the product of
 the lower and upper real-sign randomized martingale constants of `X`. -/
-theorem fourierMultiplierBound_hilbert_of_randomBound {X : Type*} [NormedAddCommGroup X]
+theorem fourierMultiplierBound_hilbert_two_mul_of_randomBound {X : Type*} [NormedAddCommGroup X]
     [NormedSpace ℂ X] [CompleteSpace X] {A B : ℝ≥0} (hA : UMD.RandomBound X false p A)
     (hB : UMD.RandomBound X true p B) (hp : p ≠ ∞) :
     FourierMultiplierBound p

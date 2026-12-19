@@ -5,11 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Fourier.Haar.GridAverage
+public import TauCeti.Analysis.Fourier.Haar.Grid.Average
 public import TauCeti.Analysis.Fourier.Haar.BlockShift
+import TauCeti.Data.Nat.Log
+import TauCeti.MeasureTheory.Constructions.UnitInterval.Affine
 import TauCeti.MeasureTheory.Function.LpSeminorm.AddMeasure
-import Mathlib.MeasureTheory.Measure.Haar.NormedSpace
-import Mathlib.Algebra.Order.Interval.Set.Group
+import TauCeti.MeasureTheory.Measure.Lebesgue.AffineLine
 
 /-!
 # Haar shifts on dyadic grids of the line
@@ -65,15 +66,10 @@ theorem haarFun_two_pow_add_eq_haarStep {ℓ i : ℕ} (hi : i < 2 ^ ℓ) {t : I}
     (by rw [pow_succ]; omega) ht
   rw [haarFun_of_ne_zero (by positivity), Pi.sub_apply, e0, add_assoc]
   simp only [Set.indicator, Pi.one_apply]
-  simp only [h0, h1, haarStep_apply, show (2 : ℝ) ^ (ℓ + 1) = 2 * 2 ^ ℓ by ring]
+  have hpow : (2 : ℝ) ^ (ℓ + 1) = 2 * 2 ^ ℓ := pow_succ' 2 ℓ
+  simp only [h0, h1, haarStep_apply, hpow]
   push_cast
   split_ifs <;> grind
-
-/-- Almost every point of the unit interval lies below its right endpoint. -/
-private theorem ae_coe_lt_one : ∀ᵐ s : I, (s : ℝ) < 1 := by
-  have hsub : {s : I | ¬ (s : ℝ) < 1} ⊆ {1} := fun s hs ↦
-    Subtype.ext (le_antisymm s.property.2 (not_lt.1 hs))
-  exact ae_iff.2 (measure_mono_null hsub (measure_singleton 1))
 
 end unitInterval
 
@@ -83,32 +79,6 @@ section Generator
 
 variable {d : ℕ} {c : ℕ → ℝ} {k : ℝ → ℝ}
 
-/-- A combination of the Haar steps of depth `d` is supported in `[0, 1)`. -/
-private theorem support_subset_Ico_of_eq_sum
-    (hk : ∀ u, k u = ∑ i ∈ Finset.range (2 ^ d), c i * haarStep (2 ^ d * u - i)) :
-    support k ⊆ Ico 0 1 := by
-  intro u hu
-  rw [mem_support, hk] at hu
-  obtain ⟨i, hi, hne⟩ := Finset.exists_ne_zero_of_sum_ne_zero hu
-  have hs : haarStep (2 ^ d * u - i) ≠ 0 := right_ne_zero_of_mul hne
-  have hmem : 2 ^ d * u - i ∈ Ico (0 : ℝ) 1 := by
-    by_contra h
-    apply hs
-    rw [haarStep_apply]
-    simp only [mem_Ico] at h
-    split_ifs <;> grind
-  have hi' : (i : ℝ) + 1 ≤ 2 ^ d := by exact_mod_cast Finset.mem_range.1 hi
-  constructor
-  · nlinarith [hmem.1, (Nat.cast_nonneg i : (0 : ℝ) ≤ i)]
-  · nlinarith [hmem.2]
-
-/-- A combination of the Haar steps of depth `d` is measurable. -/
-private theorem measurable_of_eq_sum
-    (hk : ∀ u, k u = ∑ i ∈ Finset.range (2 ^ d), c i * haarStep (2 ^ d * u - i)) :
-    Measurable k := by
-  rw [funext hk]
-  fun_prop
-
 /-- On the cell numbered `2 ^ ℓ + i` of the unit interval, a combination of the Haar steps of
 depth `d` rescaled to that cell is the corresponding Haar block generator, with the
 combination repeated periodically along the descendants. -/
@@ -117,8 +87,9 @@ private theorem eq_haarBlockGenerator
     {ℓ i : ℕ} (hi : i < 2 ^ ℓ) {t : I} (ht : (t : ℝ) < 1) :
     k (2 ^ ℓ * t - i) = haarBlockGenerator d (fun j ↦ c (j % 2 ^ d)) (2 ^ ℓ + i - 1) t := by
   have hpos := Nat.one_le_two_pow (n := ℓ)
-  rw [haarBlockGenerator_def, show 2 ^ ℓ + i - 1 + 1 = 2 ^ ℓ + i by omega,
-    show 2 ^ ℓ + i - 1 + 2 = 2 ^ ℓ + i + 1 by omega, mul_add_one, Finset.sum_Ico_eq_sum_range,
+  have h1 : 2 ^ ℓ + i - 1 + 1 = 2 ^ ℓ + i := by omega
+  have h2 : 2 ^ ℓ + i - 1 + 2 = 2 ^ ℓ + i + 1 := by omega
+  rw [haarBlockGenerator_def, h1, h2, mul_add_one, Finset.sum_Ico_eq_sum_range,
     Nat.add_sub_cancel_left, hk]
   refine Finset.sum_congr rfl fun j hj ↦ ?_
   have hj := Finset.mem_range.1 hj
@@ -128,8 +99,10 @@ private theorem eq_haarBlockGenerator
   have hmod : (2 ^ d * (2 ^ ℓ + i) + j) % 2 ^ d = j := by
     rw [mul_comm]
     exact Nat.mul_add_mod_of_lt hj
-  rw [hmod, show 2 ^ d * (2 ^ ℓ + i) + j = 2 ^ (d + ℓ) + (2 ^ d * i + j) by
-    rw [pow_add]; ring, haarFun_two_pow_add_eq_haarStep hlt ht]
+  have hidx : 2 ^ d * (2 ^ ℓ + i) + j = 2 ^ (d + ℓ) + (2 ^ d * i + j) := by
+    rw [pow_add]
+    ring
+  rw [hmod, hidx, haarFun_two_pow_add_eq_haarStep hlt ht]
   congr 2
   push_cast
   ring
@@ -140,12 +113,6 @@ section Line
 
 variable {X : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X]
 
-/-- Affine change of variables in a Bochner integral on the line. -/
-private theorem integral_eq_smul_integral_add_mul (F : ℝ → X) {L : ℝ} (hL : 0 < L) (b : ℝ) :
-    ∫ y, F y = L • ∫ u, F (b + L * u) := by
-  rw [Measure.integral_comp_mul_left (fun v ↦ F (b + v)) L, integral_add_left_eq_self,
-    abs_of_pos (inv_pos.2 hL), smul_smul, mul_inv_cancel₀ hL.ne', one_smul]
-
 /-- The integral of a translated dilate of the Haar step against a function on the line is the
 integral of the corresponding unit-interval Haar function against its restriction. -/
 private theorem integral_haarStep_smul_eq_integral_haarFun_smul {ℓ i : ℕ} (hi : i < 2 ^ ℓ)
@@ -153,14 +120,8 @@ private theorem integral_haarStep_smul_eq_integral_haarFun_smul {ℓ i : ℕ} (h
     ∫ u, haarStep (2 ^ ℓ * u - i) • G u = ∫ s : I, haarFun (2 ^ ℓ + i) s • G s := by
   have hzero (u : ℝ) (hu : u ∉ Icc (0 : ℝ) 1) : haarStep (2 ^ ℓ * u - i) • G u = 0 := by
     have hi' : (i : ℝ) + 1 ≤ 2 ^ ℓ := by exact_mod_cast hi
-    have hs : haarStep (2 ^ ℓ * u - i) = 0 := by
-      rw [haarStep_apply]
-      simp only [mem_Icc, not_and_or, not_le] at hu
-      rcases hu with hu | hu
-      · have : 2 ^ ℓ * u - i < 0 := by nlinarith [(Nat.cast_nonneg i : (0 : ℝ) ≤ i)]
-        split_ifs <;> grind
-      · have : 1 < 2 ^ ℓ * u - i := by nlinarith
-        split_ifs <;> grind
+    have hs : haarStep (2 ^ ℓ * u - i) = 0 := haarStep_eq_zero_of_notMem_Ico fun h ↦
+      hu ⟨by nlinarith [h.1, (Nat.cast_nonneg i : (0 : ℝ) ≤ i)], by nlinarith [h.2]⟩
     rw [hs, zero_smul]
   rw [← setIntegral_eq_integral_of_forall_compl_eq_zero hzero,
     ← integral_subtype measurableSet_Icc]
@@ -204,7 +165,7 @@ theorem haarShiftGeneration_eq_sum_haarBlockGenerator_smul_haarCoeff
         (Ne.symm hne)) hmem
     rw [haarBlockGenerator_eq_zero_of_notMem _ _ _ hnot, zero_smul]
   -- The left side is the single term on that cell.
-  rw [haarShiftGeneration_eq_haarShiftTerm_floor (support_subset_Ico_of_eq_sum hk),
+  rw [haarShiftGeneration_eq_haarShiftTerm_floor (support_subset_Ico_of_eq_sum_haarStep hk),
     haarShiftTerm_def, ← eq_haarBlockGenerator hk hi₀ ht]
   have harg : (b + L * t) / (L / 2 ^ ℓ) - b / (L / 2 ^ ℓ) = 2 ^ ℓ * t := by
     field_simp
@@ -218,11 +179,11 @@ theorem haarShiftGeneration_eq_sum_haarBlockGenerator_smul_haarCoeff
     push_cast
     ring
   -- The Haar coefficient, after the affine change of variables.
+  have hint : ∫ s : I, haarFun (2 ^ ℓ + i₀) s • f (b + L * s) =
+      ∫ u, haarStep (2 ^ ℓ * u - i₀) • f (b + L * u) :=
+    (integral_haarStep_smul_eq_integral_haarFun_smul hi₀ (fun u ↦ f (b + L * u))).symm
   rw [haarCoeff_eq_integral hg.integrableOn (by positivity), volume_real_dyadicCell (by positivity),
-    Nat.log_eq_of_pow_le_of_lt_pow (Nat.le_add_right _ _) (by rw [pow_succ]; omega), inv_inv,
-    show (∫ s : I, haarFun (2 ^ ℓ + i₀) s • f (b + L * s)) =
-        ∫ u, haarStep (2 ^ ℓ * u - i₀) • f (b + L * u) from
-      (integral_haarStep_smul_eq_integral_haarFun_smul hi₀ (fun u ↦ f (b + L * u))).symm,
+    Nat.log_pow_add (by omega), inv_inv, hint,
     integral_eq_smul_integral_add_mul _ hpow (b / (L / 2 ^ ℓ))]
   congr 1
   refine integral_congr_ae (.of_forall fun u ↦ ?_)
@@ -230,51 +191,6 @@ theorem haarShiftGeneration_eq_sum_haarBlockGenerator_smul_haarCoeff
   rw [add_sub_add_left_eq_sub, Int.cast_natCast]
   congr 2
   field_simp
-
-/-- Lebesgue measure on the line is the sum of its restrictions to the translates of a
-half-open cell of positive length. -/
-private theorem volume_eq_sum_restrict_Ico_add_zsmul (a : ℝ) {L : ℝ} (hL : 0 < L) :
-    (volume : Measure ℝ) =
-      Measure.sum fun q : ℤ ↦ volume.restrict (Ico (a + q • L) (a + q • L + L)) := by
-  have hcells (q : ℤ) : Ico (a + q • L) (a + q • L + L) = Ico (a + q • L) (a + (q + 1) • L) := by
-    rw [add_smul, one_smul, add_assoc]
-  simp_rw [hcells]
-  rw [← Measure.restrict_iUnion (pairwise_disjoint_Ico_add_zsmul a L) fun _ ↦ measurableSet_Ico,
-    iUnion_Ico_add_zsmul hL, Measure.restrict_univ]
-
-/-- The affine image of the unit interval with its Lebesgue measure is a rescaled Lebesgue
-measure on the image cell. -/
-private theorem map_volume_unitInterval_add_mul {b L : ℝ} (hL : 0 < L) :
-    (volume : Measure I).map (fun s : I ↦ b + L * (s : ℝ)) =
-      ENNReal.ofReal L⁻¹ • volume.restrict (Ico b (b + L)) := by
-  have hψ : Measurable (fun u : ℝ ↦ b + L * u) := by fun_prop
-  have hpre : (fun u : ℝ ↦ b + L * u) ⁻¹' Icc b (b + L) = I := by
-    ext u
-    simp only [mem_preimage, unitInterval, mem_Icc]
-    constructor <;> rintro ⟨h1, h2⟩ <;> constructor <;> nlinarith
-  have hmap : volume.map (fun u : ℝ ↦ b + L * u) = ENNReal.ofReal L⁻¹ • volume := by
-    rw [show (fun u : ℝ ↦ b + L * u) = (b + ·) ∘ (L * ·) from rfl,
-      ← Measure.map_map (measurable_const_add b) (measurable_const_mul L),
-      Real.map_volume_mul_left hL.ne', Measure.map_smul, map_add_left_eq_self,
-      abs_of_pos (inv_pos.2 hL)]
-    exact (measurable_const_add b).aemeasurable
-  rw [show (fun s : I ↦ b + L * (s : ℝ)) = (fun u ↦ b + L * u) ∘ Subtype.val from rfl,
-    ← Measure.map_map hψ measurable_subtypeVal, unitInterval.measurePreserving_subtypeVal.map_eq,
-    ← hpre, ← Measure.restrict_map hψ measurableSet_Icc, hmap, Measure.restrict_smul,
-    Measure.restrict_congr_set Ico_ae_eq_Icc]
-
-/-- The affine map from the unit interval onto a cell of the line is a measurable embedding. -/
-private theorem measurableEmbedding_unitInterval_add_mul (b : ℝ) {L : ℝ} (hL : 0 < L) :
-    MeasurableEmbedding (fun s : I ↦ b + L * (s : ℝ)) :=
-  ((measurableEmbedding_addLeft b).comp (measurableEmbedding_mulLeft₀ hL.ne')).comp
-    unitInterval.measurableEmbedding_subtypeVal
-
-omit [NormedSpace ℝ X] in
-/-- A dilated input is a.e. strongly measurable. -/
-private theorem aestronglyMeasurable_comp_mul {f : ℝ → X} (hf : AEStronglyMeasurable f volume)
-    {s : ℝ} (hs : s ≠ 0) : AEStronglyMeasurable (fun y ↦ f (s * y)) volume := by
-  simpa only [smul_eq_mul, Function.comp_def] using
-    hf.comp_quasiMeasurePreserving (Measure.quasiMeasurePreserving_smul volume hs)
 
 variable [CompleteSpace X] {p : ℝ≥0∞}
 
@@ -296,9 +212,8 @@ theorem eLpNorm_sum_haarShiftGeneration_le
     haarShiftGeneration k (fun y ↦ f (L / 2 ^ ℓ * y)) (a / (L / 2 ^ ℓ)) (x / (L / 2 ^ ℓ))
   have hSm : AEStronglyMeasurable S volume := by
     refine (Finset.stronglyMeasurable_fun_sum _ fun ℓ _ ↦ ?_).aestronglyMeasurable
-    have hs : L / 2 ^ ℓ ≠ 0 := by positivity
-    exact (stronglyMeasurable_haarShiftGeneration (measurable_of_eq_sum hk)
-      (aestronglyMeasurable_comp_mul hf.aestronglyMeasurable hs)).comp_measurable
+    exact (stronglyMeasurable_haarShiftGeneration (measurable_of_eq_sum_haarStep hk)
+      (hf.aestronglyMeasurable.comp_smul (by positivity : L / 2 ^ ℓ ≠ 0))).comp_measurable
         (measurable_const.prodMk (measurable_id.div_const _))
   -- The top cells partition the line.
   set b : ℤ → ℝ := fun q ↦ a + q • L with hb
@@ -309,10 +224,15 @@ theorem eLpNorm_sum_haarShiftGeneration_le
   have hφe : MeasurableEmbedding φ := measurableEmbedding_unitInterval_add_mul (b q) hL
   have hν := map_volume_unitInterval_add_mul (b := b q) hL
   set C : ℝ≥0∞ := ENNReal.ofReal L⁻¹
-  have hCtop : C ≠ ∞ := ENNReal.ofReal_ne_top
   have hg : MemLp (f ∘ φ) p volume := by
     rw [← hφe.memLp_map_measure_iff, hν]
-    exact (hf.restrict _).smul_measure hCtop
+    exact (hf.restrict _).smul_measure ENNReal.ofReal_ne_top
+  -- Norms on the cell are norms on the unit interval, up to the factor of the measure.
+  have htransport {g : ℝ → X} (hgm : AEStronglyMeasurable g volume) :
+      eLpNorm (g ∘ φ) p volume =
+        C ^ (1 / p).toReal * eLpNorm g p (volume.restrict (Ico (b q) (b q + L))) := by
+    rw [← hφe.eLpNorm_map_measure, hν, eLpNorm_smul_measure_of_ne_top hp_top _ _ hgm.restrict,
+      smul_eq_mul]
   -- The shift sum on the cell is the unit-interval block shift.
   have hshift : ∀ᵐ s : I ∂volume, (S ∘ φ) s = ∑ i : Fin N,
       ∑ J ∈ Finset.Ico (2 ^ i.val) (2 ^ (i.val + 1)), haarBlockGenerator d
@@ -333,10 +253,8 @@ theorem eLpNorm_sum_haarShiftGeneration_le
     (τ := fun i ↦ 2 ^ i) (pow_right_monotone one_le_two) (by positivity)
     (r := d) (a := fun j ↦ c (j % 2 ^ d)) (fun j _ ↦ hc _ (Nat.mod_lt _ (by positivity)))
     hA hB hp hp_top hg
-  rw [← eLpNorm_congr_ae hshift, ← hφe.eLpNorm_map_measure, ← hφe.eLpNorm_map_measure, hν,
-    eLpNorm_smul_measure_of_ne_top hp_top _ _ hSm.restrict,
-    eLpNorm_smul_measure_of_ne_top hp_top _ _ hf.aestronglyMeasurable.restrict, smul_eq_mul,
-    smul_eq_mul, mul_left_comm] at hblock
+  rw [← eLpNorm_congr_ae hshift, htransport hSm, htransport hf.aestronglyMeasurable,
+    mul_left_comm] at hblock
   exact (ENNReal.mul_le_mul_iff_right (by positivity) (by finiteness)).1 hblock
 
 omit [CompleteSpace X] in

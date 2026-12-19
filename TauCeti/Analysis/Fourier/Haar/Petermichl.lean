@@ -62,12 +62,15 @@ theorem measurable_petermichlGenerator : Measurable petermichlGenerator := by
   rw [funext petermichlGenerator_def]
   fun_prop
 
+/-- The Petermichl generator is the combination of the two Haar steps of depth one with
+coefficients `1` and `-1`. -/
+theorem petermichlGenerator_eq_sum (x : ℝ) : petermichlGenerator x =
+    ∑ i ∈ Finset.range (2 ^ 1), (-1 : ℝ) ^ i * haarStep (2 ^ 1 * x - i) := by
+  simp [Finset.sum_range_succ, petermichlGenerator_def, sub_eq_add_neg]
+
 /-- The Petermichl generator is supported in the half-open unit interval. -/
-theorem support_petermichlGenerator_subset : Function.support petermichlGenerator ⊆ Ico 0 1 := by
-  intro x hx
-  rw [Function.mem_support, petermichlGenerator_eq_indicator] at hx
-  simp only [indicator, mem_Ico] at hx ⊢
-  split_ifs at hx <;> grind
+theorem support_petermichlGenerator_subset : Function.support petermichlGenerator ⊆ Ico 0 1 :=
+  support_subset_Ico_of_eq_sum_haarStep petermichlGenerator_eq_sum
 
 /-- The Petermichl generator takes values of modulus at most one. -/
 theorem norm_petermichlGenerator_le (x : ℝ) : ‖petermichlGenerator x‖ ≤ 1 := by
@@ -76,12 +79,6 @@ theorem norm_petermichlGenerator_le (x : ℝ) : ‖petermichlGenerator x‖ ≤ 
   split_ifs <;> norm_num
   -- Only the impossible overlap of the first and last pieces is left.
   grind
-
-/-- The Petermichl generator is the combination of the two Haar steps of depth one with
-coefficients `1` and `-1`. -/
-theorem petermichlGenerator_eq_sum (x : ℝ) : petermichlGenerator x =
-    ∑ i ∈ Finset.range (2 ^ 1), (-1 : ℝ) ^ i * haarStep (2 ^ 1 * x - i) := by
-  simp [Finset.sum_range_succ, petermichlGenerator_def, sub_eq_add_neg]
 
 /-- A representation by half-line indicators, useful for integrating over finite intervals. -/
 private theorem petermichlGenerator_eq_Iio (x : ℝ) : petermichlGenerator x =
