@@ -13,6 +13,7 @@ public import Mathlib.CategoryTheory.NatIso
 This module provides `CategoryTheory.Functor.comp_square` for horizontally composing strictly
 commuting squares of functors, and `CategoryTheory.Functor.map_eq_map_iff_of_iso`: naturally
 isomorphic functors identify the same pairs of parallel morphisms.
+`CategoryTheory.Iso.homCongr_app_naturality_iff` transports a naturality square along isomorphisms.
 -/
 
 public section
@@ -41,3 +42,21 @@ lemma map_eq_map_iff_of_iso {C D : Type*} [Category* C] [Category* D] {F G : C �
   mpr h := by rw [← NatIso.naturality_2 e f, ← NatIso.naturality_2 e g, h]
 
 end CategoryTheory.Functor
+
+namespace CategoryTheory
+
+/-- Transporting two components along natural isomorphisms preserves their naturality square. -/
+lemma Iso.homCongr_app_naturality_iff {C D : Type*} [Category C] [Category D]
+    {K₁ K₂ L₁ L₂ : C ⥤ D} (α : K₁ ≅ L₁) (β : L₂ ≅ K₂) {E F : C}
+    (φE : L₁.obj E ⟶ L₂.obj E) (φF : L₁.obj F ⟶ L₂.obj F) (f : E ⟶ F) :
+    (α.hom.app E ≫ φE ≫ β.hom.app E) ≫ K₂.map f =
+        K₁.map f ≫ (α.hom.app F ≫ φF ≫ β.hom.app F) ↔
+      φE ≫ L₂.map f = L₁.map f ≫ φF := by
+  simp only [Category.assoc]
+  rw [← β.hom.naturality f, α.hom.naturality_assoc f]
+  simp only [← Category.assoc]
+  rw [cancel_mono (β.hom.app F)]
+  simp only [Category.assoc]
+  rw [cancel_epi (α.hom.app E)]
+
+end CategoryTheory

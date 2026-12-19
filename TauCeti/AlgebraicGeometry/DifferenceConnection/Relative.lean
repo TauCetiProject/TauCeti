@@ -14,7 +14,7 @@ import TauCeti.CategoryTheory.Inserter.Limits
 import TauCeti.AlgebraicGeometry.VectorBundle.DenseOpen
 import TauCeti.CategoryTheory.Limits.Preserves.Shapes.Biproducts
 import TauCeti.CategoryTheory.Limits.Shapes.ZeroMorphisms
-import TauCeti.CategoryTheory.NatTrans
+import TauCeti.CategoryTheory.Functor.Basic
 
 /-!
 # Relative difference connections on schemes
