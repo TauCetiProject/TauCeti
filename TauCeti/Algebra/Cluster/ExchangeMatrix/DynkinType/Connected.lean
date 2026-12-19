@@ -162,8 +162,8 @@ theorem dynkinTypeOfConnected_matrixMutationWord (h : B.IsSkewSymmetrizable)
       (matrixMutationWord (Function.Embedding.refl K) B w).cartanCompanion)
     (u : List K) :
     (h.of_matrixMutationWord u).dynkinTypeOfConnected
-        ((h.exists_symmetrizer.choose_spec
-          .connected_diagramGraph_cartanCompanion_matrixMutationWord_iff u).mpr hconn)
+        ((Matrix.IsSkewSymmetrizer.connected_diagramGraph_cartanCompanion_matrixMutationWord_iff
+          h.exists_symmetrizer.choose_spec u).mpr hconn)
         ((exists_isFiniteType_cartanCompanion_matrixMutationWord_matrixMutationWord_iff B u).mpr
           hft) =
       h.dynkinTypeOfConnected hconn hft := by
@@ -239,8 +239,8 @@ theorem exists_equiv_matrixMutationWord_eq_iff_dynkinTypeOfConnected_eq
   constructor
   · rintro ⟨e, w, rfl⟩
     exact ((h₂.of_matrixMutationWord w).dynkinTypeOfConnected_submatrix e
-      ((h₂.exists_symmetrizer.choose_spec
-        .connected_diagramGraph_cartanCompanion_matrixMutationWord_iff w).mpr hc₂)
+      ((Matrix.IsSkewSymmetrizer.connected_diagramGraph_cartanCompanion_matrixMutationWord_iff
+        h₂.exists_symmetrizer.choose_spec w).mpr hc₂)
       ((exists_isFiniteType_cartanCompanion_matrixMutationWord_matrixMutationWord_iff B₂ w).mpr
         hft₂)).trans (h₂.dynkinTypeOfConnected_matrixMutationWord hc₂ hft₂ w)
   · intro heq
