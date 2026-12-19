@@ -49,7 +49,8 @@ its lattice of flats.
 
 * `Matroid.Flat.instCompleteLattice`: the complete lattice of flats, with `Matroid.Flat.coe_inf`,
   `Matroid.Flat.coe_sup`, `Matroid.Flat.coe_bot`, `Matroid.Flat.coe_top`,
-  `Matroid.Flat.coe_sInf` and `Matroid.Flat.coe_sSup` describing its operations.
+  `Matroid.Flat.coe_sInf`, `Matroid.Flat.coe_sSup`, `Matroid.Flat.coe_iInf` and
+  `Matroid.Flat.coe_iSup` describing its operations.
 * `Matroid.Flat.covBy_iff`: `F ⋖ G` if and only if `G` is the closure of `insert e F` for some
   `e ∈ M.E \ F`.
 * `Matroid.Flat.instIsUpperModularLattice`: the lattice of flats is upper semimodular.
@@ -162,18 +163,14 @@ instance : Min M.Flat := ⟨fun F G ↦ ⟨F ∩ G, F.isFlat.inter G.isFlat⟩�
 /-- The join of two flats is the closure of their union. -/
 instance : Max M.Flat := ⟨fun F G ↦ Flat.closure M (F ∪ G)⟩
 
-/-- The intersection of the ground set with the flats in `S` is a flat. -/
-lemma isFlat_ground_inter_biInter (S : Set M.Flat) :
-    M.IsFlat (M.E ∩ ⋂ F ∈ S, (F : Set α)) := by
+/-- The infimum of a set of flats is the intersection of the ground set with its members. -/
+instance : InfSet M.Flat := ⟨fun S ↦ ⟨M.E ∩ ⋂ F ∈ S, (F : Set α), by
   obtain rfl | hS := S.eq_empty_or_nonempty
   · simp
   have := hS.coe_sort
   rw [inter_eq_right.2 ((biInter_subset_of_mem hS.some_mem).trans hS.some.coe_subset_ground),
     biInter_eq_iInter]
-  exact IsFlat.iInter fun F ↦ F.val.isFlat
-
-/-- The infimum of a set of flats is the intersection of the ground set with its members. -/
-instance : InfSet M.Flat := ⟨fun S ↦ ⟨M.E ∩ ⋂ F ∈ S, (F : Set α), isFlat_ground_inter_biInter S⟩⟩
+  exact IsFlat.iInter fun F ↦ F.val.isFlat⟩⟩
 
 /-- The supremum of a set of flats is the closure of the union of its members. -/
 instance : SupSet M.Flat := ⟨fun S ↦ Flat.closure M (⋃ F ∈ S, (F : Set α))⟩
@@ -235,6 +232,21 @@ instance instCompleteLattice : CompleteLattice M.Flat where
     fun G hG ↦ subset_inter G.coe_subset_ground (subset_iInter₂ fun _ hF ↦ hG hF)⟩
   le_top F := F.coe_subset_ground
   bot_le _ := closure_le_of_subset (empty_subset _)
+
+@[simp] lemma coe_iSup {ι : Sort*} (F : ι → M.Flat) :
+    ((⨆ i, F i : M.Flat) : Set α) = M.closure (⋃ i, (F i : Set α)) := by
+  rw [iSup, coe_sSup, biUnion_range]
+
+@[simp] lemma coe_iInf {ι : Sort*} (F : ι → M.Flat) :
+    ((⨅ i, F i : M.Flat) : Set α) = M.E ∩ ⋂ i, (F i : Set α) := by
+  rw [iInf, coe_sInf, biInter_range]
+
+@[simp] lemma mem_iSup {ι : Sort*} {F : ι → M.Flat} :
+    e ∈ ⨆ i, F i ↔ e ∈ M.closure (⋃ i, (F i : Set α)) := by
+  rw [← SetLike.mem_coe, coe_iSup]
+
+@[simp] lemma mem_iInf {ι : Sort*} {F : ι → M.Flat} : e ∈ ⨅ i, F i ↔ e ∈ M.E ∧ ∀ i, e ∈ F i := by
+  simp [← SetLike.mem_coe]
 
 /-! ### Covers -/
 
