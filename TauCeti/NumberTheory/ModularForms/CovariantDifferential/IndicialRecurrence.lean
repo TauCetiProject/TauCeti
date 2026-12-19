@@ -5,9 +5,8 @@ Authors: Joseph Tooby-Smith
 -/
 module
 
-public import TauCeti.NumberTheory.ModularForms.QExpansion.Eisenstein
+public import TauCeti.NumberTheory.ModularForms.EisensteinSeries.E2.QExpansion
 public import TauCeti.RingTheory.PowerSeries.Basic
-public import TauCeti.RingTheory.PowerSeries.CoeffProd
 public import TauCeti.RingTheory.PowerSeries.Derivative
 
 import Mathlib.Tactic
@@ -39,7 +38,7 @@ open PowerSeries
 def serreWeight (k : ℤ) (j : ℕ) : ℂ := ((k + 2 * (j : ℤ) : ℤ) : ℂ) / 12
 
 @[simp]
-theorem serreWeight_eq (k : ℤ) (j : ℕ) :
+theorem serreWeight_def (k : ℤ) (j : ℕ) :
     serreWeight k j = ((k + 2 * (j : ℤ) : ℤ) : ℂ) / 12 := by
   rw [serreWeight]
 
@@ -47,7 +46,7 @@ theorem serreWeight_eq (k : ℤ) (j : ℕ) :
 def serreDiagonal (k : ℤ) (α : ℂ) (j n : ℕ) : ℂ := α + n - serreWeight k j
 
 @[simp]
-theorem serreDiagonal_eq (k : ℤ) (α : ℂ) (j n : ℕ) :
+theorem serreDiagonal_def (k : ℤ) (α : ℂ) (j n : ℕ) :
     serreDiagonal k α j n = α + n - serreWeight k j := by
   rw [serreDiagonal]
 
@@ -55,18 +54,19 @@ theorem serreDiagonal_eq (k : ℤ) (α : ℂ) (j n : ℕ) :
 noncomputable def serreStep (w : ℤ) (α : ℂ) (e f : ℂ⟦X⟧) : ℂ⟦X⟧ :=
   C α * f + X * PowerSeries.derivative f - C ((w : ℂ) / 12) * (e * f)
 
+/-- The formal Serre step as an explicit series expression, without a premise on `e`. -/
+theorem serreStep_def (w : ℤ) (α : ℂ) (e f : ℂ⟦X⟧) :
+    serreStep w α e f =
+      C α * f + X * PowerSeries.derivative f - C ((w : ℂ) / 12) * (e * f) := by
+  rw [serreStep]
+
 /-- Coefficient formula for one formal Serre step. -/
 theorem coeff_serreStep (w : ℤ) (α : ℂ) (e f : ℂ⟦X⟧) (he : coeff 0 e = 1) (n : ℕ) :
     coeff n (serreStep w α e f) =
       (α + n - (w : ℂ) / 12) * coeff n f -
         (w : ℂ) / 12 * lowerConvolution e (fun m ↦ coeff m f) n := by
-  have hmul : coeff n (e * f) =
-      coeff 0 e * coeff n f + lowerConvolution e (fun m ↦ coeff m f) n := by
-    cases n with
-    | zero => simp [lowerConvolution_eq_sum]
-    | succ n => simpa [lowerConvolution_eq_sum] using coeff_succ_mul_eq_add_sum e f n
   rw [serreStep, map_sub, map_add, coeff_C_mul, coeff_C_mul, coeff_X_mul_derivative,
-    hmul, he]
+    coeff_mul_eq_coeff_zero_mul_add_lowerConvolution, he]
   simp only [one_mul]
   ring
 
@@ -171,11 +171,18 @@ noncomputable def operator (k : ℤ) (α : ℂ) (e : ℂ⟦X⟧) (s : ℕ)
     (b : Fin s → ℂ⟦X⟧) (f : ℂ⟦X⟧) : ℂ⟦X⟧ :=
   serreIterate k α e s f + ∑ j : Fin s, b j * serreIterate k α e j f
 
+/-- The formal operator as an explicit series expression, without a premise on `e`. -/
+theorem operator_def (k : ℤ) (α : ℂ) (e : ℂ⟦X⟧) (s : ℕ)
+    (b : Fin s → ℂ⟦X⟧) (f : ℂ⟦X⟧) :
+    operator k α e s b f =
+      serreIterate k α e s f + ∑ j : Fin s, b j * serreIterate k α e j f := by
+  rw [operator]
+
 /-- The indicial polynomial, evaluated at `z`. -/
 def indicialPolynomialEval (k : ℤ) (s : ℕ) (b : Fin s → ℂ⟦X⟧) (z : ℂ) : ℂ :=
   indicialFactor k s z + ∑ j : Fin s, coeff 0 (b j) * indicialFactor k j z
 
-theorem indicialPolynomialEval_eq (k : ℤ) (s : ℕ) (b : Fin s → ℂ⟦X⟧) (z : ℂ) :
+theorem indicialPolynomialEval_def (k : ℤ) (s : ℕ) (b : Fin s → ℂ⟦X⟧) (z : ℂ) :
     indicialPolynomialEval k s b z =
       indicialFactor k s z + ∑ j : Fin s, coeff 0 (b j) * indicialFactor k j z := by
   rw [indicialPolynomialEval]
@@ -188,7 +195,7 @@ def operatorResidual (k : ℤ) (α : ℂ) (e : ℂ⟦X⟧) (s : ℕ)
       lowerConvolution (b j) (fun m ↦
         indicialFactor k j (α + m) * c m + iterateResidual k α e j m c) n)
 
-theorem operatorResidual_eq (k : ℤ) (α : ℂ) (e : ℂ⟦X⟧) (s : ℕ)
+theorem operatorResidual_def (k : ℤ) (α : ℂ) (e : ℂ⟦X⟧) (s : ℕ)
     (b : Fin s → ℂ⟦X⟧) (n : ℕ) (c : ℕ → ℂ) :
     operatorResidual k α e s b n c =
       iterateResidual k α e s n c + ∑ j : Fin s,
@@ -229,15 +236,8 @@ theorem coeff_operator (k : ℤ) (α : ℂ) (e f : ℂ⟦X⟧) (he : coeff 0 e =
     coeff n (operator k α e s b f) =
       indicialPolynomialEval k s b (α + n) * coeff n f +
         operatorResidual k α e s b n (fun m ↦ coeff m f) := by
-  have hmul (j : Fin s) : coeff n (b j * serreIterate k α e j f) =
-      coeff 0 (b j) * coeff n (serreIterate k α e j f) +
-        lowerConvolution (b j) (fun m ↦ coeff m (serreIterate k α e j f)) n := by
-    cases n with
-    | zero => simp [lowerConvolution_eq_sum]
-    | succ n => simpa [lowerConvolution_eq_sum] using
-        coeff_succ_mul_eq_add_sum (b j) (serreIterate k α e j f) n
   rw [operator, map_add, map_sum, coeff_serreIterate k α e f he s n]
-  simp_rw [hmul, coeff_serreIterate k α e f he]
+  simp_rw [coeff_mul_eq_coeff_zero_mul_add_lowerConvolution, coeff_serreIterate k α e f he]
   have hsum : (∑ j : Fin s,
       (coeff 0 (b j) *
           (indicialFactor k j (α + n) * coeff n f +

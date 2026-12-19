@@ -27,6 +27,7 @@ coefficients `map f` acts on the constant coefficient.
 ## Main definitions
 
 * `PowerSeries.coeffZ f k`: the coefficient of `f` at an integer index, zero at negative indices.
+* `PowerSeries.lowerConvolution`: the strictly lower part of a Cauchy product coefficient.
 * `PowerSeries.constantCoeffAlgHom A`: the constant coefficient `S⟦X⟧ →ₐ[A] S`.
 
 ## Main results
@@ -52,6 +53,8 @@ coefficients `map f` acts on the constant coefficient.
   `f₀ * gₖ + fₖ * g₀ + Σ_{0 < i < k} fᵢ * g_{k - i}`.
 * `PowerSeries.coeff_succ_mul_eq_add_sum`: the `Xⁿ⁺¹`-coefficient of `f * g` is
   `f₀ * gₙ₊₁ + Σ_{j ≤ n} fₙ₊₁₋ⱼ * gⱼ`.
+* `PowerSeries.coeff_mul_eq_coeff_zero_mul_add_lowerConvolution`: every product coefficient is
+  its constant first-factor term plus the strictly lower convolution, over any semiring.
 * `PowerSeries.coeff_mul_mk_of_apply_zero`: the coefficients of `f * mk g` when `g 0 = 0`.
 * `PowerSeries.mk_add`, `PowerSeries.C_mul_mk`: `PowerSeries.mk` is additive and commutes with
   multiplication by constants.
@@ -272,6 +275,44 @@ theorem coeff_succ_mul_eq_add_sum (f g : R⟦X⟧) (n : ℕ) :
   simp only [Prod.fst_swap, Prod.snd_swap]
   rw [Finset.Nat.sum_antidiagonal_eq_sum_range_succ (fun i j ↦ coeff j f * coeff i g),
     Finset.sum_range_succ, Nat.sub_self, add_comm]
+
+noncomputable section LowerConvolution
+
+/-- The finite part of a Cauchy product whose second coefficient has index strictly below `n`. -/
+def lowerConvolution (a : R⟦X⟧) (c : ℕ → R) (n : ℕ) : R :=
+  ∑ m ∈ Finset.range n, coeff (n - m) a * c m
+
+/-- The range-sum formula defining the strictly lower convolution. -/
+theorem lowerConvolution_eq_sum (a : R⟦X⟧) (c : ℕ → R) (n : ℕ) :
+    lowerConvolution a c n = ∑ m ∈ Finset.range n, coeff (n - m) a * c m := by
+  rfl
+
+/-- The lower convolution depends only on entries of the coefficient sequence below `n`. -/
+theorem lowerConvolution_congr {a : R⟦X⟧} {c d : ℕ → R} {n : ℕ}
+    (h : ∀ m < n, c m = d m) : lowerConvolution a c n = lowerConvolution a d n := by
+  apply Finset.sum_congr rfl
+  intro m hm
+  rw [h m (Finset.mem_range.mp hm)]
+
+/-- The lower convolution at index zero is empty. -/
+@[simp]
+theorem lowerConvolution_zero (a : R⟦X⟧) (c : ℕ → R) : lowerConvolution a c 0 = 0 := by
+  simp [lowerConvolution]
+
+/-- At index one the lower convolution has its single possible term. -/
+@[simp]
+theorem lowerConvolution_one (a : R⟦X⟧) (c : ℕ → R) :
+    lowerConvolution a c 1 = coeff 1 a * c 0 := by
+  simp [lowerConvolution]
+
+/-- Split a product coefficient into its constant first-factor term and strictly lower terms. -/
+theorem coeff_mul_eq_coeff_zero_mul_add_lowerConvolution (a f : R⟦X⟧) (n : ℕ) :
+    coeff n (a * f) = coeff 0 a * coeff n f + lowerConvolution a (fun m ↦ coeff m f) n := by
+  cases n with
+  | zero => simp [lowerConvolution_eq_sum]
+  | succ n => simpa only [lowerConvolution_eq_sum] using coeff_succ_mul_eq_add_sum a f n
+
+end LowerConvolution
 
 /-- The coefficients of a product `f * mk g` with `g 0 = 0`, indexed by the exponent `j` of the
 factor `mk g`: the term `j = 0` of the convolution vanishes. -/

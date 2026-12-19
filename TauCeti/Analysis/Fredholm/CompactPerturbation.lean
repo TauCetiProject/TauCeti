@@ -64,7 +64,8 @@ then shows that a parametrix of `T` has index `-index T`.
 * `ContinuousLinearMap.IsFredholm.of_isCompactOperator_comp_sub_one`,
   `ContinuousLinearMap.IsFredholm.exists_isCompactOperator_comp_sub_one` and
   `TauCeti.isFredholm_iff_exists_isCompactOperator_comp_sub_one`: Atkinson's theorem.
-* `ContinuousLinearMap.IsFredholm.add_of_isCompactOperator`: a compact perturbation of a Fredholm
+* `ContinuousLinearMap.IsFredholm.add_of_isCompactOperator`,
+  `ContinuousLinearMap.IsFredholm.of_isCompactOperator_sub`: a compact perturbation of a Fredholm
   operator is Fredholm.
 * `ContinuousLinearMap.IsInvertible.isInvertible_add_of_isCompactOperator_of_injective`: an
   injective compact perturbation of an invertible operator between Banach spaces is invertible.
@@ -291,6 +292,13 @@ theorem _root_.ContinuousLinearMap.IsFredholm.add_of_isCompactOperator
       abel
     rw [hrw, FunLike.coe_add]
     exact hTS.add (hC.comp_clm S)
+
+/-- An operator differing by a compact operator from a Fredholm operator between Banach spaces is
+Fredholm: `C = T + (C - T)` (`ContinuousLinearMap.IsFredholm.add_of_isCompactOperator`). -/
+theorem _root_.ContinuousLinearMap.IsFredholm.of_isCompactOperator_sub
+    (hT : ContinuousLinearMap.IsFredholm T) (hC : IsCompactOperator ⇑(C - T)) :
+    ContinuousLinearMap.IsFredholm C := by
+  simpa using hT.add_of_isCompactOperator hC
 
 /-- A compact perturbation leaves the Fredholm index unchanged.
 
