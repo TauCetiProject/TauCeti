@@ -95,12 +95,6 @@ theorem continuous_logPoleKernel (q : ℂ) : Continuous (logPoleKernel q) := by
 theorem measurable_logPoleKernel (q : ℂ) : Measurable (logPoleKernel q) :=
   (continuous_logPoleKernel q).measurable
 
-/-- The logarithmic kernel `log ‖q - ·‖` is integrable on every disc. -/
-private theorem integrableOn_ball_log_norm_sub (q x : ℂ) (r : ℝ) :
-    IntegrableOn (fun y ↦ log ‖q - y‖) (ball x r) :=
-  (locallyIntegrable_log_norm_sub q).integrableOn_isCompact (isCompact_closedBall x r)
-    |>.mono_set ball_subset_closedBall
-
 /-- Off the pole and within distance `2` of it, the kernel is `log 2 - log ‖q - y‖`, written with
 `‖q - y‖` to match the logarithmic potential. -/
 private theorem logPoleKernel_eq_ofReal_log_two_sub {q y : ℂ} (h : y ≠ q) :

@@ -85,8 +85,7 @@ theorem integrable_log_norm_sub_uniformBallMeasure (c z : ℂ) (r : ℝ) :
   · simp [uniformBallMeasure_of_neg hr]
   · simpa using integrable_dirac (f := fun w ↦ log ‖z - w‖) (by simp)
   rw [uniformBallMeasure_of_ne_zero hr.ne', ProbabilityTheory.cond]
-  exact ((locallyIntegrable_log_norm_sub z).integrableOn_isCompact
-    (isCompact_closedBall c r) |>.mono_set ball_subset_closedBall).smul_measure
+  exact (integrableOn_ball_log_norm_sub z c r).smul_measure
     (ENNReal.inv_ne_top.2 (measure_ball_pos volume c hr).ne')
 
 /-- The integral of the logarithmic kernel `w ↦ log ‖z - w‖` over the disc `B(c, r)` is the area
@@ -112,7 +111,7 @@ private theorem logarithmicPotential_uniformBallMeasure_eq_integral (c z : ℂ) 
     ext w
     simp [dist_eq_norm]
   have hcl : IntegrableOn (fun w ↦ log ‖z - w‖) {w : ℂ | 0 ≤ ‖w - c‖ ∧ ‖w - c‖ ≤ r} :=
-    hset ▸ (locallyIntegrable_log_norm_sub z).integrableOn_isCompact (isCompact_closedBall c r)
+    hset ▸ integrableOn_closedBall_log_norm_sub z c r
   -- Integrate over the closed disc in polar coordinates about `c`.
   have hpolar : ∫ w in ball c r, log ‖z - w‖ =
       2 * π * ∫ ρ in 0..r, ρ * log (max ρ ‖z - c‖) := by
