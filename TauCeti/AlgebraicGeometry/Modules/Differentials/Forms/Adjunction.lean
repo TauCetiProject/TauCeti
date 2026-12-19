@@ -13,7 +13,7 @@ public import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Invertible
 public import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Regular
 import TauCeti.AlgebraicGeometry.Modules.Differentials.Conormal
 import TauCeti.AlgebraicGeometry.VectorBundle.Determinant.Pullback
-import TauCeti.AlgebraicGeometry.VectorBundle.Determinant.ShortExact
+import TauCeti.AlgebraicGeometry.VectorBundle.Determinant.ShortExact.Basic
 
 /-!
 # Adjunction for a regular immersion into a smooth scheme
