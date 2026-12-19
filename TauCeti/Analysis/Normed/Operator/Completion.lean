@@ -69,6 +69,7 @@ space `V` and `c < s`, then `ContinuousLinearMap.denseRange_comp` and rescaling 
 ## Main results
 
 * `ContinuousLinearMap.norm_completion`: `‖f.completion‖ = ‖f‖`.
+* `ContinuousLinearMap.norm_completion_apply_le`: pointwise norm bounds pass to the completions.
 * `ContinuousLinearMap.norm_fromCompletion`: `‖f.fromCompletion‖ = ‖f‖`.
 * `ContinuousLinearMap.pow_completion_apply_coe`, `ContinuousLinearMap.aeval_completion_apply_coe`:
   on `E`, powers of and polynomials in `f.completion` act as those of `f`.
@@ -111,6 +112,17 @@ open UniformSpace
 
 namespace ContinuousLinearMap
 
+/-- A pointwise norm bound for a bounded semilinear map persists on the completions of
+its domain and codomain, including over trivially normed scalar fields. -/
+theorem norm_completion_apply_le {𝕜 𝕜₂ E F : Type*} [NormedField 𝕜] [NormedField 𝕜₂]
+    {σ : 𝕜 →+* 𝕜₂} [SeminormedAddCommGroup E] [NormedSpace 𝕜 E]
+    [SeminormedAddCommGroup F] [NormedSpace 𝕜₂ F]
+    (f : E →SL[σ] F) {C : ℝ} (h : ∀ x, ‖f x‖ ≤ C * ‖x‖) (x : Completion E) :
+    ‖f.completion x‖ ≤ C * ‖x‖ := by
+  induction x using Completion.induction_on with
+  | hp => exact isClosed_le (by fun_prop) (by fun_prop)
+  | ih x => simpa only [completion_apply_coe, Completion.norm_coe] using h x
+
 section Semilinear
 
 variable {𝕜 𝕜₂ E F : Type*} [NontriviallyNormedField 𝕜] [NontriviallyNormedField 𝕜₂]
@@ -127,9 +139,7 @@ theorem norm_completion (f : E →SL[σ₁₂] F) : ‖f.completion‖ = ‖f‖
   ext c
   refine and_congr_right fun _ ↦ ⟨fun h x ↦ ?_, fun h x ↦ ?_⟩
   · simpa only [completion_apply_coe, Completion.norm_coe] using h x
-  · induction x using Completion.induction_on with
-    | hp => exact isClosed_le (by fun_prop) (by fun_prop)
-    | ih x => simpa only [completion_apply_coe, Completion.norm_coe] using h x
+  · exact f.norm_completion_apply_le h x
 
 omit [RingHomIsometric σ₁₂] in
 /-- Extending a bounded semilinear map into a complete Hausdorff space to the completion of its
@@ -674,10 +684,11 @@ variable {𝕜 E F : Type*} [NormedField 𝕜] [SeminormedAddCommGroup E] [Norme
 to the completions. -/
 theorem norm_completion_symm_apply_le (e : E ≃L[𝕜] F) {C : ℝ}
     (h : ∀ y, ‖e.symm y‖ ≤ C * ‖y‖) (y : Completion F) : ‖e.completion.symm y‖ ≤ C * ‖y‖ := by
-  rw [completion_symm]
-  induction y using Completion.induction_on with
-  | hp =>
-    exact isClosed_le (e.symm.completion.continuous.norm) (continuous_const.mul continuous_norm)
-  | ih y => simpa only [completion_apply_coe, Completion.norm_coe] using h y
+  have hcomp : (e.symm.completion : Completion F → Completion E) =
+      e.symm.toContinuousLinearMap.completion :=
+    Completion.ext e.symm.completion.continuous e.symm.toContinuousLinearMap.completion.continuous
+      fun x ↦ by simp
+  rw [completion_symm, congrFun hcomp y]
+  exact e.symm.toContinuousLinearMap.norm_completion_apply_le h y
 
 end ContinuousLinearEquiv
