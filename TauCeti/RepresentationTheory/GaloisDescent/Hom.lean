@@ -43,7 +43,7 @@ namespace TauCeti.GaloisDescent
 section Rep
 
 variable (G L M N : Type*) [Group G] [CommSemiring L] [MulAction G L]
-  [AddCommGroup M] [Module L M] [DistribMulAction G M] [SMulDistribClass G L M]
+  [AddCommMonoid M] [Module L M] [DistribMulAction G M] [SMulDistribClass G L M]
   [AddCommGroup N] [Module L N] [DistribMulAction G N] [SMulDistribClass G L N]
 
 /-- The action of `G` by semilinear conjugation on the `L`-linear maps from `M` to `N`, as a
@@ -76,7 +76,7 @@ semilinearly on `M` and `N`. The equivariant `L`-linear maps from `M` to `N` spa
 `L`-linear maps over `L`. -/
 theorem span_equivariant_eq_top {G L M N : Type*} [Group G] [Finite G] [Field L]
     [MulSemiringAction G L] [FaithfulSMul G L]
-    [AddCommGroup M] [Module L M] [DistribMulAction G M] [SMulDistribClass G L M]
+    [AddCommMonoid M] [Module L M] [DistribMulAction G M] [SMulDistribClass G L M]
     [AddCommGroup N] [Module L N] [DistribMulAction G N] [SMulDistribClass G L N] :
     Submodule.span L {f : M →ₗ[L] N | ∀ (g : G) (x : M), f (g • x) = g • f x} = ⊤ := by
   rw [← span_invariants_eq_top (ρ := semilinearHomRep G L M N) fun g a f ↦
