@@ -18,6 +18,12 @@ Lean_VOA project, `VOA/Modules/WeakModule.lean` at revision
 faedf8eb9e3fe275d3ac09e645aac694e496e965. We reuse the native `Submodule` and
 `VertexOperator.restrict` carriers.
 
+The generated all-mode stable subspace is the smallest stable subspace containing a
+given linear subspace. Its membership characterization, monotonicity and minimality
+support reasoning about generated relations. Stability, restriction and stable closure
+are compatible with pullback along a vertex-algebra morphism; a surjective state map
+reflects stability and preserves the generated stable subspace.
+
 -/
 
 public section
@@ -100,13 +106,26 @@ theorem le_stableClosure (B : A.WeakModule M) (p : Submodule R M) :
     p ≤ B.stableClosure p :=
   le_sInf fun _ hq ↦ hq.1
 
+/-- A vector belongs to the generated stable subspace exactly when it belongs to every
+stable subspace containing the initial subspace. -/
+theorem mem_stableClosure_iff (B : A.WeakModule M) (p : Submodule R M) (x : M) :
+    x ∈ B.stableClosure p ↔
+      ∀ q : Submodule R M, p ≤ q → B.IsStable q → x ∈ q := by
+  rw [stableClosure, Submodule.mem_sInf]
+  constructor
+  · intro hx q hp hq
+    exact hx q ⟨hp, hq⟩
+  · intro hx q hq
+    exact hx q hq.1 hq.2
+
 /-- Every state mode preserves the generated stable subspace. -/
 theorem isStable_stableClosure (B : A.WeakModule M) (p : Submodule R M) :
     B.IsStable (B.stableClosure p) := by
+  rw [B.isStable_iff]
   intro a n x hx
-  rw [stableClosure, Submodule.mem_sInf] at hx ⊢
-  intro q hq
-  exact hq.2 a n x (hx q hq)
+  rw [mem_stableClosure_iff] at hx ⊢
+  intro q hp hq
+  exact (B.isStable_iff q).1 hq a n x (hx q hp hq)
 
 /-- Minimality of the generated all-mode stable subspace. -/
 theorem stableClosure_le (B : A.WeakModule M) (p q : Submodule R M)
@@ -115,6 +134,12 @@ theorem stableClosure_le (B : A.WeakModule M) (p q : Submodule R M)
   · exact (B.le_stableClosure p).trans
   · intro hp
     exact sInf_le ⟨hp, hq⟩
+
+/-- Enlarging the initial subspace enlarges its generated stable subspace. -/
+theorem stableClosure_mono (B : A.WeakModule M) {p p' : Submodule R M} (h : p ≤ p') :
+    B.stableClosure p ≤ B.stableClosure p' :=
+  (B.stableClosure_le p _ (B.isStable_stableClosure p')).2
+    (h.trans (B.le_stableClosure p'))
 
 /-- Generating from an already stable subspace leaves it unchanged. -/
 theorem stableClosure_eq (B : A.WeakModule M) (p : Submodule R M)
@@ -128,32 +153,30 @@ variable {W : Type*} [AddCommGroup W] [Module R W] {C : FormalVertexAxioms R W}
 /-- Stable subspaces remain stable when the state fields are pulled back. -/
 theorem isStable_pullback (B : C.WeakModule M) (f : A.Hom C)
     (p : Submodule R M) (hB : B.IsStable p) : (B.pullback f).IsStable p := by
+  rw [(B.pullback f).isStable_iff]
   intro a n x hx
   simpa only [pullback_field, LinearMap.comp_apply, FormalVertexAxioms.Hom.coe_toLinearMap]
-    using hB (f a) n x hx
+    using (B.isStable_iff p).1 hB (f a) n x hx
 
 /-- A surjective state map reflects stability under every state mode. -/
 theorem isStable_pullback_iff (B : C.WeakModule M) (f : A.Hom C)
     (hf : Function.Surjective f) (p : Submodule R M) :
     (B.pullback f).IsStable p ↔ B.IsStable p := by
+  rw [(B.pullback f).isStable_iff p, B.isStable_iff p]
   constructor
   · intro h a n x hx
     obtain ⟨b, rfl⟩ := hf a
     simpa only [pullback_field, LinearMap.comp_apply, FormalVertexAxioms.Hom.coe_toLinearMap]
       using h b n x hx
-  · exact B.isStable_pullback f p
+  · intro h a n x hx
+    simpa only [pullback_field, LinearMap.comp_apply, FormalVertexAxioms.Hom.coe_toLinearMap]
+      using h (f a) n x hx
 
 /-- Stable-subspace restriction commutes with change of vertex algebra. -/
-theorem restrict_pullback (B : C.WeakModule M) (f : A.Hom C)
+theorem pullback_restrict (B : C.WeakModule M) (f : A.Hom C)
     (p : Submodule R M) (hB : B.IsStable p) :
     (B.restrict p hB).pullback f = (B.pullback f).restrict p (B.isStable_pullback f p hB) := by
-  apply WeakModule.ext
-  apply LinearMap.ext
-  intro a
-  apply VertexOperator.ext_ncoeff
-  intro n
-  apply LinearMap.ext
-  intro x
+  refine WeakModule.ext_ncoeff fun a n x ↦ ?_
   apply Subtype.val_injective
   simp only [pullback_field, LinearMap.comp_apply, FormalVertexAxioms.Hom.coe_toLinearMap,
     coe_ncoeff_restrict_apply]

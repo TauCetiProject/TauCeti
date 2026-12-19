@@ -16,12 +16,16 @@ import TauCeti.Algebra.BigOperators.Finprod
 A subspace stable under every state mode gives a weak module on its canonical linear
 quotient. Finite support, proved from field truncation, transports the full Jacobi identity
 along the quotient projection. The projection is a module morphism, and every morphism
-vanishing on the subspace factors uniquely through it.
+vanishing on the subspace factors uniquely through it. Morphism kernels are stable.
+A morphism vanishes on any initial subspace exactly when it factors uniquely through the
+quotient by that subspace's generated all-mode stable closure. Stable quotients commute
+with pullback along vertex-algebra morphisms.
 
 The quotient and projection follow Popov and Rastelli's Lean_VOA
 `VOA/Modules/ZhuVermaAnArchVModQuot.lean`, together with the stable weak-submodule
 theory in `VOA/Modules/WeakModule.lean`, at revision
-faedf8eb9e3fe275d3ac09e645aac694e496e965.
+faedf8eb9e3fe275d3ac09e645aac694e496e965. The kernel-stability argument follows the
+mode-stable kernel construction used in `AdmissibleGradedComplement` in the same source.
 
 -/
 
@@ -210,16 +214,10 @@ section Pullback
 variable {W : Type*} [AddCommGroup W] [Module R W] {C : FormalVertexAxioms R W}
 
 /-- Stable quotients commute with pulling back all state fields. -/
-theorem quotient_pullback (B : C.WeakModule M) (f : A.Hom C)
+theorem pullback_quotient (B : C.WeakModule M) (f : A.Hom C)
     (p : Submodule R M) (hB : B.IsStable p) :
     (B.quotient p hB).pullback f = (B.pullback f).quotient p (B.isStable_pullback f p hB) := by
-  apply WeakModule.ext
-  apply LinearMap.ext
-  intro a
-  apply VertexOperator.ext_ncoeff
-  intro n
-  apply LinearMap.ext
-  intro x
+  refine WeakModule.ext_ncoeff fun a n x ↦ ?_
   obtain ⟨y, rfl⟩ := p.mkQ_surjective x
   simp only [pullback_field, LinearMap.comp_apply, FormalVertexAxioms.Hom.coe_toLinearMap,
     quotient_field_apply]
