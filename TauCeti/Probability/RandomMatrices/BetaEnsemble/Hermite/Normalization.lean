@@ -160,7 +160,7 @@ theorem hermiteBetaPartition_two_particles_eq_hermiteBetaSelbergConst {β : ℝ}
   have hGamma : 0 < Real.Gamma (1 + β / 2) :=
     Real.Gamma_pos_of_pos (by linarith)
   have hpi : 0 < Real.sqrt Real.pi := Real.sqrt_pos.mpr Real.pi_pos
-  have hratio := Real.Gamma_add_one_div_Gamma_add_one_div_two hGamma.ne'
+  have hratio := Real.Gamma_one_add_div_Gamma_one_add_div_two hGamma.ne'
   have hselberg :
       hermiteBetaSelbergConst β β 2 =
         β ^ (-(1 + β / 2)) * (2 * Real.pi) *
