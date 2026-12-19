@@ -47,6 +47,9 @@ at `X` is multiplicative, and over a reduced ring every automorphism of `R[X]` s
   a two-sided compositional inverse of degree one.
 * `Polynomial.comp_right_cancel`: over a domain, `p.comp h = q.comp h` with `h` nonconstant
   implies `p = q`.
+* `Polynomial.exists_natDegree_eq_one_monic_comp`: over a field, a nonconstant polynomial becomes
+  monic with value `0` at `0` after composition on the left with a polynomial of degree one;
+  `Polynomial.Monic.comp_eq_self_of_natDegree_le_one` is the uniqueness of the result.
 -/
 
 public section
@@ -148,5 +151,29 @@ theorem _root_.AlgEquiv.exists_apply_X_eq_C_mul_X_add_C [IsReduced R] (e : R[X] 
   have hunit : (e.symm X).coeff 1 * (e X).coeff 1 = 1 := by
     simpa [mul_add, coeff_C] using congrArg (fun q ↦ q.coeff 1) h₁
   exact ⟨(IsUnit.of_mul_eq_one_right _ hunit).unit, (e X).coeff 0, he⟩
+
+/-- Every nonconstant polynomial over a field becomes monic with value `0` at `0` after
+composition on the left with a suitable polynomial of degree one. -/
+theorem exists_natDegree_eq_one_monic_comp {F : Type*} [Field F] {h : F[X]}
+    (hh : h.natDegree ≠ 0) :
+    ∃ l : F[X], l.natDegree = 1 ∧ (l.comp h).Monic ∧ (l.comp h).coeff 0 = 0 := by
+  have hlc : h.leadingCoeff ≠ 0 := leadingCoeff_ne_zero.mpr fun h0 ↦ hh (by simp [h0])
+  have hl : (C h.leadingCoeff⁻¹ * (X - C (h.coeff 0))).natDegree = 1 := by
+    rw [natDegree_C_mul (inv_ne_zero hlc), natDegree_X_sub_C]
+  refine ⟨_, hl, ?_, by simp [coeff_zero_eq_eval_zero]⟩
+  rw [Monic, leadingCoeff_comp hh, hl]
+  simp [hlc]
+
+/-- If a monic polynomial `h` with `h(0) = 0` and its composite `l.comp h` with a polynomial `l` of
+degree at most one are both monic and vanish at `0`, then `l.comp h = h`. -/
+theorem Monic.comp_eq_self_of_natDegree_le_one {S : Type*} [Semiring S] {h l : S[X]}
+    (hh : h.Monic) (hlh : (l.comp h).Monic) (h0 : h.coeff 0 = 0) (hlh0 : (l.comp h).coeff 0 = 0)
+    (hl : l.natDegree ≤ 1) : l.comp h = h := by
+  obtain ⟨a, b, rfl⟩ := exists_eq_X_add_C_of_natDegree_le_one hl
+  have hb : b = 0 := by simpa [h0] using hlh0
+  have hlh' : C a * h = (C a * X + C b).comp h := by simp [hb]
+  rw [← hlh'] at hlh ⊢
+  rw [Monic, leadingCoeff_mul_monic hh, leadingCoeff_C] at hlh
+  rw [hlh, C_1, one_mul]
 
 end Polynomial
