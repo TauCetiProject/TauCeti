@@ -23,7 +23,7 @@ inverse equations, and its component criterion determines equality by scalar ent
 
 * A. Kitaev, *Anyons in an exactly solved model and beyond*, Ann. Physics 321 (2006),
   Appendix E, §E.7.1, Definition E.17 and equation (257), for the graded model and multiplicity
-  spaces. See §E.7.3, Definition E.25, for the tensor functor.
+  spaces.
 -/
 public section
 
@@ -177,6 +177,16 @@ theorem sum_proj_comp_incl (X : Model P) :
       simp only [Preadditive.comp_sum, Preadditive.sum_comp, Category.assoc]
     _ = _ := by simp
 
+/-- An additive functor preserves the joint detection by realized native summands. -/
+theorem mapped_incl_hom_ext (F : C ⥤ C) [F.Additive]
+    {X : Model P} {Z : C} {f g : F.obj ((functor P S).obj X) ⟶ Z}
+    (h : ∀ a (x : X.basis a), F.map (incl P S X a x) ≫ f =
+      F.map (incl P S X a x) ≫ g) : f = g := by
+  have hh : F.map (∑ a, ∑ x : X.basis a, proj P S X a x ≫ incl P S X a x) ≫ f =
+      F.map (∑ a, ∑ x : X.basis a, proj P S X a x ≫ incl P S X a x) ≫ g := by
+    simp only [Functor.map_sum, Functor.map_comp, Preadditive.sum_comp, Category.assoc, h]
+  simpa only [sum_proj_comp_incl, F.map_id, Category.id_comp] using hh
+
 /-- Realization acts on a basis inclusion by the corresponding row of its matrix. -/
 @[reassoc]
 theorem incl_comp_functor_map {X Y : Model P} (f : X ⟶ Y) (a : ι) (x : X.basis a) :
@@ -234,6 +244,22 @@ theorem simpleIso_hom (a : ι) :
 @[simp]
 theorem simpleIso_inv (a : ι) :
     (simpleIso P S a).inv = incl P S (Model.simple P a) a default := (rfl)
+
+/-- Native simple summands jointly determine maps out of a realized object. -/
+theorem functor_incl_hom_ext {X : Model P} {Z : C}
+    {f g : (functor P S).obj X ⟶ Z}
+    (h : ∀ p : Σ a, X.basis a,
+      (functor P S).map (Model.incl X p) ≫ f =
+        (functor P S).map (Model.incl X p) ≫ g) : f = g := by
+  classical
+  apply mapped_incl_hom_ext P S (𝟭 C)
+  intro a x
+  have hi : (simpleIso P S a).inv ≫ (functor P S).map (Model.incl X ⟨a, x⟩) =
+      incl P S X a x := by
+    rw [simpleIso_inv, incl_comp_functor_map]
+    simp [Model.incl_apply]
+  have hh := congrArg (fun k => (simpleIso P S a).inv ≫ k) (h ⟨a, x⟩)
+  simpa only [← Category.assoc, hi, Functor.id_map] using hh
 
 variable (hEnd : ∀ a, Function.Bijective (algebraMap R (End (S a))))
 variable (hOrth : HomOrthogonal S)
