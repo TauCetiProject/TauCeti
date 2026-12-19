@@ -2,11 +2,6 @@
 Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: The Tau Ceti contributors
-
-For any vertex `v` of a finite graph, splitting the degree sum `∑ u, d(u) = 2m` along the
-closed neighbourhood of `v` yields the identity
-`∑ u ∈ G.neighborFinset v, d(u) + ∑ u ∈ (insert v (G.neighborFinset v))ᶜ, (d(u) - 1) = 2m - n + 1`
-over any commutative ring (`SimpleGraph.sum_neighborFinset_degree_add_sum_compl`).
 -/
 module
 
@@ -40,6 +35,11 @@ contains a vertex with fewer than `k` neighbours in it: the greedy step of colou
 
 The *conjugate degree sequence* is `d*ᵢ = #{x | i ≤ d(x)}`, the conjugate partition of the degree
 sequence. Its sum over `i = 1, …, n` is twice the number of edges of a graph on `n` vertices.
+
+For any vertex `v` of a finite graph, splitting the degree sum `∑ u, d(u) = 2m` along the
+closed neighbourhood of `v` yields the identity
+`∑ u ∈ G.neighborFinset v, d(u) + ∑ u ∈ (insert v (G.neighborFinset v))ᶜ, (d(u) - 1) = 2m - n + 1`
+over any commutative ring (`SimpleGraph.sum_neighborFinset_degree_add_sum_compl`).
 
 ## Main definitions
 
