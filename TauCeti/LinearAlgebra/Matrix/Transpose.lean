@@ -12,12 +12,13 @@ public import Mathlib.RingTheory.Nilpotent.Defs
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Minpoly
 
 /-!
-# Polynomials evaluated at a transpose
+# Transposes of square matrices
 
 Evaluating a polynomial at the transpose of a square matrix gives the transpose of its value
 (`Matrix.aeval_transpose`). This is the image of `Polynomial.aeval_algHom_apply` under Mathlib's
 `Matrix.transposeAlgEquiv` to the opposite ring. Consequently a square matrix over a field and its
 transpose have the same minimal polynomial (`Matrix.minpoly_transpose`).
+Transposition also preserves the nilpotency class (`Matrix.nilpotencyClass_transpose`).
 -/
 
 public section

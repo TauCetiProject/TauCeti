@@ -376,7 +376,7 @@ theorem semisimplePart_mul_unipotentPart (g : GeneralLinearGroup K V) :
     semisimplePart g * unipotentPart g = g :=
   (jordanDecomposition_spec g).2.2.2.symm
 
-/-- The semisimple factor preserves all maximal generalized eigenspaces. -/
+/-- An automorphism and its semisimple factor have the same maximal generalized eigenspaces. -/
 theorem maxGenEigenspace_semisimplePart (g : GeneralLinearGroup K V) (μ : K) :
     Module.End.maxGenEigenspace (semisimplePart g : Module.End K V) μ =
       Module.End.maxGenEigenspace (g : Module.End K V) μ := by
