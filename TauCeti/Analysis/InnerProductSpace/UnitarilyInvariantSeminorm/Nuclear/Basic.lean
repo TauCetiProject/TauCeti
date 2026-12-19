@@ -46,6 +46,8 @@ seminorm `‖·‖₁` in exact duality:
 * `TauCeti.UnitarilyInvariantSeminorm.norm_trace_adjoint_comp_le_opNorm_mul_nuclear`,
   `TauCeti.UnitarilyInvariantSeminorm.norm_trace_adjoint_comp_le_nuclear_mul_opNorm`:
   trace duality `‖tr (A† B)‖ ≤ ‖A‖ ‖B‖₁` and its symmetric form `‖tr (A† B)‖ ≤ ‖A‖₁ ‖B‖`.
+* `LinearMap.abs_traceInner_le_opNorm_mul_nuclear`: trace duality `|⟪D, A⟫| ≤ ‖D‖ ‖A‖₁` for the
+  real trace pairing.
 * `TauCeti.UnitarilyInvariantSeminorm.exists_opNorm_le_one_trace_adjoint_comp_eq_nuclear`,
   `TauCeti.UnitarilyInvariantSeminorm.nuclear_eq_iSup_norm_trace_adjoint_comp`:
   attainment and variational formula for the nuclear seminorm.
@@ -157,6 +159,12 @@ theorem _root_.LinearMap.traceInner_polarFactor (A : E →ₗ[𝕜] F) :
 theorem _root_.LinearMap.traceInner_polarFactor_left (A : E →ₗ[𝕜] F) :
     LinearMap.traceInner A.polarFactor A = nuclear 𝕜 E F A := by
   rw [LinearMap.traceInner_comm, A.traceInner_polarFactor]
+
+/-- **Trace duality for the real trace pairing**: `|⟪D, A⟫| ≤ ‖D‖ ‖A‖₁`. -/
+theorem _root_.LinearMap.abs_traceInner_le_opNorm_mul_nuclear (D A : E →ₗ[𝕜] F) :
+    |LinearMap.traceInner D A| ≤ opNorm 𝕜 E F D * nuclear 𝕜 E F A := by
+  rw [LinearMap.traceInner_def]
+  exact (RCLike.abs_re_le_norm _).trans (norm_trace_adjoint_comp_le_opNorm_mul_nuclear D A)
 
 /-- **Attainment of trace duality for the nuclear seminorm**: every map `B` admits a contraction
 `U` (`‖U‖ ≤ 1`) with `range U ≤ range B`, `range U† ≤ range B†`, and `tr (U† B) = ‖B‖₁`. -/

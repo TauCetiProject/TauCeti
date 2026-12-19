@@ -14,6 +14,7 @@ public import TauCeti.AlgebraicGeometry.Geometrically.Integral
 public import TauCeti.AlgebraicGeometry.Geometrically.Irreducible
 public import TauCeti.AlgebraicGeometry.Morphisms.OverTensorUnit
 import TauCeti.AlgebraicGeometry.Morphisms.FinitePresentation.Basic
+import TauCeti.AlgebraicGeometry.Morphisms.Proper
 
 /-!
 # Abelian schemes
@@ -250,10 +251,7 @@ instance locallyOfFinitePresentation_left {A B : AbelianScheme S} (f : A.toOver 
 
 /-- A morphism over `S` between abelian schemes, in particular a homomorphism, is proper. -/
 instance isProper_left {A B : AbelianScheme S} (f : A.toOver ⟶ B.toOver) : IsProper f.left := by
-  have : IsProper (f.left ≫ B.toOver.hom) := by
-    rw [Over.w]
-    exact A.isProper
-  exact IsProper.of_comp _ B.toOver.hom
+  exact f.isProper_left
 
 /-! The underlying scheme morphism of `toGrpFunctor.map f` is `(toOverHom f).left`
 (`toGrpFunctor_map_hom_hom`); the following instances transfer its properties, so that the

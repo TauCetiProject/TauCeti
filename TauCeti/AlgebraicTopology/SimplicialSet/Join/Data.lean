@@ -138,6 +138,38 @@ lemma yonedaEquiv_apply_of_mem_joinFiber {d r : ℕ} {q : Δ[d] ⟶ Δ[r]} {c : 
   rw [← stdSimplex.hom_app_apply]
   exact (mem_joinFiber_iff _ _ _).1 hy t
 
+/-- A simplex map that agrees with `p` on all vertices over `e` is constant with
+value `e` on that entire fibre. -/
+lemma joinFiber_ι_comp_eq_const_of_forall {d m : ℕ} (p b : Δ[d] ⟶ (Δ[m] : SSet.{u}))
+    (e : Fin (m + 1)) (h : ∀ j, yonedaEquiv p j = e → yonedaEquiv b j = e) :
+    (joinFiber p e).ι ≫ b = const (stdSimplex.const m e _) := by
+  apply stdSimplex.hom_ext
+  rintro ⟨y, hy⟩
+  refine stdSimplex.ext _ _ fun j ↦ ?_
+  rw [NatTrans.comp_app, ConcreteCategory.comp_apply, stdSimplex.hom_app_apply,
+    stdSimplex.const_app_apply]
+  exact h _ (yonedaEquiv_apply_of_mem_joinFiber hy j)
+
+/-- For two maps from a simplex to the interval, the second is one on the first map’s fibre
+over one or zero on its fibre over zero, by comparability of the two cuts. -/
+lemma joinFiber_comp_eq_const_one_or_zero {d : ℕ} (p b : Δ[d] ⟶ (Δ[1] : SSet.{u})) :
+    (joinFiber p 1).ι ≫ b = const (stdSimplex.const 1 1 _) ∨
+    (joinFiber p 0).ι ≫ b = const (stdSimplex.const 1 0 _) := by
+  by_cases h : ∀ j, yonedaEquiv p j = 1 → yonedaEquiv b j = 1
+  · exact Or.inl (joinFiber_ι_comp_eq_const_of_forall p b 1 h)
+  push Not at h
+  obtain ⟨j, hp, hb⟩ := h
+  refine Or.inr (joinFiber_ι_comp_eq_const_of_forall p b 0 fun k hk ↦ ?_)
+  have hkj : k ≤ j := le_of_not_gt fun hjk ↦ by
+    have : yonedaEquiv p j ≤ yonedaEquiv p k :=
+      (yonedaEquiv p).down.toOrderHom.monotone hjk.le
+    rw [hp, hk] at this
+    exact (by decide : ¬ (1 : Fin 2) ≤ 0) this
+  by_contra hf
+  have : yonedaEquiv b k ≤ yonedaEquiv b j := (yonedaEquiv b).down.toOrderHom.monotone hkj
+  rw [Fin.eq_one_of_ne_zero _ hf] at this
+  exact hb (le_antisymm (Fin.le_last _) this)
+
 /-- A map to `Δ[k]` from the part of `Δ[d]` over a vertex `c` of `Δ[r]` is monotone on the vertices
 over `c`. -/
 lemma joinFiber_hom_vertex_le {d k r : ℕ} {q : Δ[d] ⟶ Δ[r]} {c : Fin (r + 1)}

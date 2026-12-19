@@ -295,6 +295,20 @@ lemma tendsto_arrival_succ_atTop_iff {ω : Ω} :
   refine ⟨tendsto_atTop_mono fun _ ↦ le_add_self, fun h ↦ tendsto_atTop_atTop.2 fun b ↦ ?_⟩
   exact (tendsto_atTop_atTop.1 h (T 0 ω + b)).imp fun i hi n hn ↦ le_of_add_le_add_left (hi n hn)
 
+/-- If the arrival times tend to infinity, infinitely many increments are positive. The converse
+fails: the increments `2⁻ⁿ` are all positive while their arrival times stay below `2`. -/
+lemma frequently_pos_of_tendsto_arrival_atTop {ω : Ω}
+    (h : Tendsto (fun n ↦ arrival T n ω) atTop atTop) : ∃ᶠ n in atTop, 0 < T n ω := by
+  refine frequently_atTop.2 fun N ↦ ?_
+  by_contra! hN
+  obtain ⟨n, hlt, hNn⟩ :=
+    ((h.eventually_gt_atTop (arrival T N ω)).and (eventually_ge_atTop N)).exists
+  obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le hNn
+  have hk : arrival (fun i ↦ T (N + i)) k ω = 0 := by
+    rw [arrival_def]
+    exact Finset.sum_eq_zero fun i _ ↦ nonpos_iff_eq_zero.1 (hN _ (Nat.le_add_right N i))
+  simp [arrival_add, hk] at hlt
+
 /-! ### Nonexplosion for i.i.d. increments -/
 
 section Probability

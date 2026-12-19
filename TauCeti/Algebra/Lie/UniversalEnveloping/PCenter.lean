@@ -10,6 +10,7 @@ public import TauCeti.Algebra.Lie.UniversalEnveloping.Augmentation.Basic
 public import TauCeti.Algebra.Lie.UniversalEnveloping.BaseChange
 public import TauCeti.Algebra.Lie.UniversalEnveloping.Functoriality
 public import TauCeti.LinearAlgebra.Finsupp.LinearCombination
+import TauCeti.Algebra.Lie.Basic
 
 /-!
 # Central `p`-polynomials in a universal enveloping algebra
@@ -101,12 +102,7 @@ local notation "U" => _root_.UniversalEnvelopingAlgebra R L
 /-- **A monic linearized relation on `ad x` produces a central element of `U(L)`.**  If the
 Frobenius powers of `LieAlgebra.ad R L x` satisfy the monic relation with coefficients `a`, then
 the same linearized polynomial evaluated at the canonical Lie generator `ι x` is central in
-`U(L)`.
-
-The passage between the two is the Frobenius commutator identity: bracketing with the polynomial
-in `ι x` is the corresponding polynomial in the inner derivation attached to `ι x`, which on the
-Lie generators is the polynomial in `LieAlgebra.ad R L x`.  A derivation of `U(L)` vanishing on
-the Lie generators vanishes. -/
+`U(L)`. -/
 theorem mem_center_of_ad_pPolynomial_eq_zero (p : ℕ) [ExpChar R p] {e : ℕ} {a : Fin e → R} {x : L}
     (h : LieAlgebra.ad R L x ^ p ^ e +
         ∑ i : Fin e, a i • LieAlgebra.ad R L x ^ p ^ (i : ℕ) = 0) :
@@ -132,8 +128,8 @@ theorem mem_center_of_ad_pPolynomial_eq_zero (p : ℕ) [ExpChar R p] {e : ℕ} {
       _root_.UniversalEnvelopingAlgebra.ι R ((LieAlgebra.ad R L x ^ p ^ e +
         ∑ i : Fin e, a i • LieAlgebra.ad R L x ^ p ^ (i : ℕ)) y) := by
     rw [hlin]
-    simp only [LinearMap.add_apply, LinearMap.sum_apply, LinearMap.smul_apply, ad_ι_pow_apply_ι,
-      map_add, map_sum, map_smul]
+    simp only [LinearMap.add_apply, LinearMap.sum_apply, LinearMap.smul_apply, map_add,
+      map_sum, map_smul, LieHom.map_ad_pow]
   have hzero : _root_.UniversalEnvelopingAlgebra.ι R ((LieAlgebra.ad R L x ^ p ^ e +
       ∑ i : Fin e, a i • LieAlgebra.ad R L x ^ p ^ (i : ℕ)) y) = 0 := by
     rw [h, LinearMap.zero_apply, map_zero]

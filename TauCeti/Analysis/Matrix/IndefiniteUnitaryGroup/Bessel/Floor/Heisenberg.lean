@@ -815,7 +815,7 @@ theorem floorHeisenbergParam_inv (hT : T.IsHermitian) (a : Fin ϱ)
       splitGram ϱ T *ᵥ Function.extend Subtype.val p.1 0) =
       star (Function.extend Subtype.val p.1 0) ⬝ᵥ
         splitGram ϱ T *ᵥ Function.extend Subtype.val p.1 0 :=
-    (isHermitian_splitGram hT).star_dotProduct_mulVec_comm _ _
+    (isHermitian_hyperbolicGram hT).star_dotProduct_mulVec_comm _ _
   have hstar_half : star (2 : ℂ)⁻¹ = (2 : ℂ)⁻¹ := by norm_num
   simp only [AddSubgroup.coe_add, AddSubgroup.coe_neg, Prod.snd_neg,
     HermitianPlace.coe_imaginaryAxisEquiv, HermitianPlace.coe_floorSkewPairing,
