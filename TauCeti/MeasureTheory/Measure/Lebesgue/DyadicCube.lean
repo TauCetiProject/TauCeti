@@ -42,6 +42,9 @@ Mathlib's differentiation theorem along closed balls with moving centres.
 * `TauCeti.isPiSystem_dyadicCube`: the dyadic cubes form a π-system. They generate the Borel
   σ-algebra (`TauCeti.generateFrom_shiftedDyadicCube` with the zero shift).
 * `TauCeti.closure_dyadicCube`: the closure of a dyadic cube is a closed sup-norm ball.
+* `TauCeti.interior_dyadicCube`, `TauCeti.apply_ne_zero_of_mem_interior_dyadicCube`: the interior
+  of a dyadic cube is the open box with the same corners, so it misses the coordinate hyperplanes
+  through the origin.
 * `TauCeti.ball_subset_dyadicCube`: a dyadic cube contains the open sup-norm ball of half its side
   length around its centre.
 * `TauCeti.dist_lt_of_mem_dyadicCube`: two points of a cube of level `k` are at sup distance less
@@ -227,6 +230,27 @@ theorem exists_subset_pairwiseDisjoint_forall_dyadicCube_subset {T : Set (ℤ ×
       (P := fun j => ∃ p' ∈ T, p'.1 = j ∧ dyadicCube p.1 p.2 ⊆ dyadicCube p'.1 p'.2)
       ⟨N, fun j ⟨p', hp', hpj, _⟩ => hpj ▸ hT p' hp'⟩ ⟨p.1, p, hp, rfl, subset_rfl⟩
     exact ⟨p₀, ⟨hp₀T, fun p' hp' hsub => hmax _ ⟨p', hp', rfl, hp₀.trans hsub⟩⟩, hp₀⟩
+
+/-- The interior of a dyadic cube is the open box with the same corners. -/
+theorem interior_dyadicCube [Finite ι] (k : ℤ) (m : ι → ℤ) :
+    interior (dyadicCube k m) = univ.pi fun i => Ioo ((m i : ℝ) * 2 ^ k) ((m i + 1) * 2 ^ k) := by
+  rw [dyadicCube_eq_pi, interior_pi_set finite_univ]
+  simp only [interior_Ico]
+
+/-- No coordinate of an interior point of a dyadic cube vanishes: the coordinate hyperplanes
+through the origin lie on the boundaries of the dyadic cubes. -/
+theorem apply_ne_zero_of_mem_interior_dyadicCube [Finite ι] (hx : x ∈ interior (dyadicCube k m))
+    (i : ι) : x i ≠ 0 := by
+  rw [interior_dyadicCube] at hx
+  obtain ⟨hl, hr⟩ := hx i (mem_univ i)
+  have h2 : (0 : ℝ) < 2 ^ k := zpow_pos two_pos k
+  intro h0
+  rw [h0] at hl hr
+  have hl' : (m i : ℝ) < 0 := by nlinarith
+  have hr' : (0 : ℝ) < m i + 1 := by nlinarith
+  have : m i < 0 := by exact_mod_cast hl'
+  have : 0 < m i + 1 := by exact_mod_cast hr'
+  omega
 
 section Fintype
 

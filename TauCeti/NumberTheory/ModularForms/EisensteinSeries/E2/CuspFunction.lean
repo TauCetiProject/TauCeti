@@ -48,8 +48,7 @@ theorem cuspFunction_E2_eq_tsum (q : ℂ) (hq : ‖q‖ < 1) :
   by_cases hq0 : q = 0
   · subst q
     simp
-  ·
-    have him := Function.Periodic.im_invQParam_pos_of_norm_lt_one zero_lt_one hq hq0
+  · have him := Function.Periodic.im_invQParam_pos_of_norm_lt_one zero_lt_one hq hq0
     rw [_root_.UpperHalfPlane.cuspFunction,
       Function.Periodic.cuspFunction_eq_of_ne_zero 1 _ hq0, Function.comp_apply,
       _root_.EisensteinSeries.E2_eq_tsum_cexp]
