@@ -41,8 +41,6 @@ so `H¹(O(D))` is finite-dimensional for every divisor
 
 On a compact connected curve the degree-zero cohomology of `𝒪(D)` has the dimension of its global
 sections (`TauCeti.RiemannSurface.finrank_divisorCechCohomology_zero`).
-Isomorphic sheaves of complex vector spaces have Čech cohomology of the same dimension
-(`TauCeti.RiemannSurface.finrank_cechCohomology_eq_of_iso`).
 
 Where `D + [x]` vanishes at `x`, the new coefficient of a global section is its value at `x`
 (`TauCeti.RiemannSurface.pointTwistGlobalCoefficient_eq_apply`). For `𝒪(-[x]) → 𝒪` the constant
@@ -64,22 +62,6 @@ open scoped Manifold
 namespace TauCeti.RiemannSurface
 
 variable {X : Type} [TopologicalSpace X] [ChartedSpace ℂ X]
-
-section Iso
-
-omit [ChartedSpace ℂ X]
-
-variable {F G : TopCat.Sheaf (ModuleCat.{0} ℂ) (TopCat.of X)}
-
-/-- Isomorphic sheaves of complex vector spaces have Čech cohomology of the same dimension in
-every degree. -/
-theorem finrank_cechCohomology_eq_of_iso (e : F ≅ G) (n : ℕ) :
-    Module.finrank ℂ ((cechCohomology (TopCat.of X) (ModuleCat.{0} ℂ) n).obj F.obj) =
-      Module.finrank ℂ ((cechCohomology (TopCat.of X) (ModuleCat.{0} ℂ) n).obj G.obj) :=
-  ((cechCohomology (TopCat.of X) (ModuleCat.{0} ℂ) n).mapIso
-    ((sheafToPresheaf _ _).mapIso e)).toLinearEquiv.finrank_eq
-
-end Iso
 
 /-- Cover-colimit Čech cohomology of the divisor sheaf, with its complex vector space
 structure. In degree zero it identifies with the divisor's global sections. -/

@@ -138,12 +138,9 @@ holomorphic sections are the constant functions. -/
 theorem finrank_trivial_zero [I.Boundaryless] [IsManifold I 1 X] [CompactSpace X]
     [PreconnectedSpace X] [Nonempty X] :
     Module.finrank ℂ (holomorphicSectionCechCohomology I ℂ (Trivial X ℂ) 0) = 1 := by
-  have e : (holomorphicSectionSheaf I ℂ (Trivial X ℂ)).obj.obj (op ⊤) ≅
-      (holomorphicStructureSheafModules I X).obj.obj (op ⊤) :=
-    ((sheafToPresheaf _ _).mapIso (holomorphicSectionSheaf.trivialIso I X)).app (op ⊤)
   rw [← (Topology.cechCohomologyZeroIso
     (holomorphicSectionSheaf I ℂ (Trivial X ℂ))).toLinearEquiv.finrank_eq,
-    e.toLinearEquiv.finrank_eq]
+    Topology.finrank_obj_top_eq_of_iso (holomorphicSectionSheaf.trivialIso I X)]
   exact holomorphicStructureSheafModules.finrank_globalSections I X
 
 end Trivial

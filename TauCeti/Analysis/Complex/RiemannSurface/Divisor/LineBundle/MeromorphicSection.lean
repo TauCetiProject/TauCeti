@@ -206,7 +206,8 @@ theorem finrank_holomorphicSectionSheaf_euler_characteristic :
         finrank ℂ (holomorphicSectionCechCohomology 𝓘(ℂ) ℂ L 1) =
       lineBundleDegree L + 1 - analyticGenus X := by
   obtain ⟨D, ⟨e⟩⟩ := exists_divisorSheaf_iso (L := L)
-  rw [finrank_obj_top_eq_of_iso e, finrank_cechCohomology_eq_of_iso e, lineBundleDegree_eq e]
+  rw [Topology.finrank_obj_top_eq_of_iso e, Topology.finrank_cechCohomology_eq_of_iso e,
+    lineBundleDegree_eq e]
   exact finrank_divisorSheaf_euler_characteristic D
 
 local instance : IsManifold 𝓘(ℂ) ω X := IsManifold.of_ne_zero ω one_ne_zero inferInstance

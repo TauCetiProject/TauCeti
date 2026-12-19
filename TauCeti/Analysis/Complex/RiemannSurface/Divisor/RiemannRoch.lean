@@ -138,7 +138,7 @@ theorem degree_eq_of_divisorSheaf_iso {D E : WeilDivisor X} (e : divisorSheaf D 
     WeilDivisor.degree D = WeilDivisor.degree E := by
   have hD := finrank_divisorSheaf_euler_characteristic D
   have hE := finrank_divisorSheaf_euler_characteristic E
-  rw [finrank_obj_top_eq_of_iso e, finrank_cechCohomology_eq_of_iso e] at hD
+  rw [Topology.finrank_obj_top_eq_of_iso e, Topology.finrank_cechCohomology_eq_of_iso e] at hD
   linarith
 
 /-- For a divisor of negative degree, Riemann–Roch computes the first cohomology alone:

@@ -152,7 +152,7 @@ theorem IsCanonicalDivisor.finrank_differentialSections_eq {K : WeilDivisor X}
       Module.finrank ℂ ((divisorSheaf (D + K)).obj.obj (Opposite.op ⊤)) := by
   obtain ⟨ω, hω, hω₀, rfl⟩ := hK.exists_divisor_eq
   exact (differentialSheafSectionsEquiv D ⊤).finrank_eq.symm.trans
-    (finrank_obj_top_eq_of_iso (differentialSheafIsoDivisorSheafAdd ω hω hω₀ D))
+    (Topology.finrank_obj_top_eq_of_iso (differentialSheafIsoDivisorSheafAdd ω hω hω₀ D))
 
 end Canonical
 

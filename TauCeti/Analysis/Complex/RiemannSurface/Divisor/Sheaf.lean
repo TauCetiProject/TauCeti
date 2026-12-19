@@ -9,6 +9,7 @@ public import Mathlib.Topology.Sheaves.LocalPredicate
 public import TauCeti.AlgebraicGeometry.WeilDivisor.Basic
 public import TauCeti.Analysis.Complex.RiemannSurface.Meromorphic
 public import TauCeti.Geometry.Manifold.Complex.StructureSheaf.Basic
+public import TauCeti.Topology.Sheaves.Cech.Colimit
 import TauCeti.Geometry.Manifold.ChartedSpace
 import TauCeti.Geometry.Manifold.MFDeriv.Chart.Basic
 import TauCeti.Topology.ContinuousOn.PuncturedNhds
@@ -68,8 +69,6 @@ injective on sections, and functorial in the divisor.
   `divisorSheafMapOfLE_comp`: the inclusions are injective and functorial.
 * `TauCeti.RiemannSurface.divisorSheafMapOfLE_app_eventuallyEq`: away from isolated points, the
   inclusions do not change the values of sections.
-* `TauCeti.RiemannSurface.finrank_obj_top_eq_of_iso`: isomorphic sheaves of complex vector spaces
-  have global sections of the same dimension.
 * `TauCeti.RiemannSurface.finrank_divisorSheaf_zero`: `h⁰(0) = 1` on a compact connected
   Riemann surface.
 
@@ -473,19 +472,6 @@ instance divisorSheafMapOfLE_mono {E : WeilDivisor X} (h : D ≤ E) :
 
 end
 
-/-! ### Dimensions of sections of isomorphic sheaves -/
-
-section Iso
-
-variable {X : Type u} [TopologicalSpace X] {F G : TopCat.Sheaf (ModuleCat.{u} ℂ) (TopCat.of X)}
-
-/-- Isomorphic sheaves of complex vector spaces have global sections of the same dimension. -/
-theorem finrank_obj_top_eq_of_iso (e : F ≅ G) :
-    Module.finrank ℂ (F.obj.obj (op ⊤)) = Module.finrank ℂ (G.obj.obj (op ⊤)) :=
-  (((sheafToPresheaf _ _).mapIso e).app (op ⊤)).toLinearEquiv.finrank_eq
-
-end Iso
-
 /-! ### The sheaf of the zero divisor -/
 
 section Zero
@@ -549,7 +535,7 @@ one-dimensional complex vector space. -/
 @[simp]
 theorem finrank_divisorSheaf_zero [IsManifold 𝓘(ℂ) 1 X] [CompactSpace X] [ConnectedSpace X] :
     Module.finrank ℂ ((divisorSheaf (0 : WeilDivisor X)).obj.obj (op ⊤)) = 1 :=
-  (finrank_obj_top_eq_of_iso (divisorSheafZeroIso X)).trans
+  (Topology.finrank_obj_top_eq_of_iso (divisorSheafZeroIso X)).trans
     (holomorphicStructureSheafModules.finrank_globalSections 𝓘(ℂ) X)
 
 end Zero

@@ -64,8 +64,8 @@ theorem subsingleton_holomorphicSectionCechCohomology_one_of_analyticGenus_le
     ((e s).contMDiff.of_le (by simp)) hne
   have hcoh : finrank ℂ (holomorphicSectionCechCohomology 𝓘(ℂ) ℂ L 1) =
       finrank ℂ (divisorCechCohomology D 1) :=
-    finrank_cechCohomology_eq_of_iso i 1
-  rw [finrank_obj_top_eq_of_iso i, hcoh, finrank_divisorSheaf_euler_characteristic] at hχ
+    Topology.finrank_cechCohomology_eq_of_iso i 1
+  rw [Topology.finrank_obj_top_eq_of_iso i, hcoh, finrank_divisorSheaf_euler_characteristic] at hχ
   have hv : Subsingleton (divisorCechCohomology D 1) :=
     subsingleton_divisorCechCohomology_one_of_degree_gt (by omega)
   exact h₁ (hcoh.trans ((Module.finrank_zero_iff (R := ℂ)).mpr hv))
