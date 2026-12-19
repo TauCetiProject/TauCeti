@@ -138,7 +138,7 @@ end General
 
 section Cohomology
 
-variable {Y Λ E Γ : Type} [AddCommGroup Λ] [AddCommGroup E] [Group Γ] [MulAction Γ Y]
+variable {Y Γ : Type*} {Λ E : Type} [AddCommGroup Λ] [AddCommGroup E] [Group Γ] [MulAction Γ Y]
   (P : Y → Λ →ₗ[ℤ] E)
   (b : Γ → Y → letI := periodAddAction P; AddAction.orbitRel.Quotient Λ (Y × E))
   (hb : ∀ (g : Γ) (y : Y), torusFamilyProjection P (b g y) = g • y)
