@@ -116,8 +116,10 @@ abbrev homMk {E F : RelativeDifferenceConnection σ I} (f : E.sheaf ⟶ F.sheaf)
 @[ext] lemma hom_ext {E F : RelativeDifferenceConnection σ I} {f g : E ⟶ F}
     (h : f.hom.hom = g.hom.hom) : f = g := ObjectProperty.hom_ext _ (Inserter.hom_ext h)
 
+-- The functor body must reduce in the public forget_map statement to type its right side.
 variable (σ I) in
 /-- The forgetful functor from relative difference connections to finite locally free sheaves. -/
+@[expose]
 def forget : RelativeDifferenceConnection σ I ⥤ FiniteLocallyFreeSheaf X :=
   ObjectProperty.ι _ ⋙ Inserter.proj _ _
 
@@ -234,8 +236,11 @@ lemma enlarge_comm_iff {I' I : X.IdealSheafData} (h : I'.support.compl ≤ I.sup
     ((FiniteLocallyFreeSheaf.pullback _).mapIso E.iso)
     ((FiniteLocallyFreeSheaf.pullback _).mapIso F.iso) f
 
+-- enlarge_obj_iso and enlarge_map_hom compare dependent arrows on the original sheaves.
+-- Their public types require the object projection to reduce.
 /-- Enlarging the allowed pole divisor `D` to `D' ≥ D` restricts the connection
 isomorphism from `X ∖ D` to `X ∖ D'`. -/
+@[expose]
 def enlarge {I' I : X.IdealSheafData} (h : I'.support.compl ≤ I.support.compl) :
     RelativeDifferenceConnection σ I ⥤ RelativeDifferenceConnection σ I' where
   obj E := mk E.sheaf (enlargeIso σ h E)
@@ -352,8 +357,10 @@ lemma pullback_comm_iff {X X' : Scheme.{u}} {σ : X ⟶ X} {σ' : X' ⟶ X'} (h 
       ((FiniteLocallyFreeSheaf.pullback _).mapIso E.iso)
       ((FiniteLocallyFreeSheaf.pullback _).mapIso F.iso) f)
 
+-- pullback_obj_iso and pullback_map_hom require the object projection to reduce in their types.
 /-- Pullback of relative difference connections along an equivariant morphism `h : X' ⟶ X`
 satisfying `h ≫ σ = σ' ≫ h`. -/
+@[expose]
 def pullback {X X' : Scheme.{u}} {σ : X ⟶ X} {σ' : X' ⟶ X'} (h : X' ⟶ X)
     (hcomm : h ≫ σ = σ' ≫ h) (I : X.IdealSheafData) :
     RelativeDifferenceConnection σ I ⥤ RelativeDifferenceConnection σ' (I.comap h) where
