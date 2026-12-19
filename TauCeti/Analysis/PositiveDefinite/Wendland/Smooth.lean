@@ -32,6 +32,8 @@ function on `ℝ` is the radial function on the one-dimensional space `ℝ`.
 
 * `TauCeti.hasDerivAt_wendlandTruncatedPower`, `TauCeti.contDiff_wendlandTruncatedPower`: the
   derivative of `(1 - r)₊^ℓ` for `ℓ ≠ 1` is `-ℓ (1 - r)₊^{ℓ-1}`, and `(1 - r)₊^{n+1}` is `Cⁿ`.
+* `TauCeti.hasDerivAt_radialIntegral`: for continuous `φ` with `t φ(t)` integrable on `(0, ∞)`,
+  `I φ` has derivative `-r φ(r)` at every `r`.
 * `ContDiff.radialIntegral`: if `φ` is `Cⁿ`, then `I φ` is `C^{n+1}`.
 * `TauCeti.contDiff_iterate_radialIntegral_wendlandTruncatedPower`: `I^k (1 - r)₊^{n+1}` is
   `C^{n+k}`.
@@ -80,9 +82,25 @@ theorem contDiff_wendlandTruncatedPower (n : ℕ) :
     rw [funext fun r ↦ (hd r).deriv, Nat.add_sub_cancel]
     exact (contDiff_const.mul ih).neg
 
-end TauCeti
-
 /-! ### Wendland's operator on smooth profiles -/
+
+/-- **The derivative of Wendland's operator.** For continuous `φ` with `t ↦ t φ(t)` integrable on
+`(0, ∞)`, `TauCeti.radialIntegral φ`, `r ↦ ∫_r^∞ t φ(t) dt`, has derivative `-r φ(r)` at every
+real `r`. -/
+theorem hasDerivAt_radialIntegral {φ : ℝ → ℝ} (hφ : Continuous φ)
+    (hint : IntegrableOn (fun t ↦ t * φ t) (Ioi 0)) (r : ℝ) :
+    HasDerivAt (radialIntegral φ) (-(r * φ r)) r := by
+  have hg : Continuous fun t ↦ t * φ t := continuous_id.mul hφ
+  -- `∫_s^∞ = ∫_0^∞ - ∫_0^s`, a constant minus a primitive of `t φ(t)`
+  have heq : radialIntegral φ = fun s ↦ (∫ t in Ioi 0, t * φ t) - ∫ t in 0..s, t * φ t := by
+    funext s
+    rw [radialIntegral_def, ← intervalIntegral.integral_interval_add_Ioi'
+      (hg.intervalIntegrable s 0) hint, intervalIntegral.integral_symm]
+    ring
+  rw [heq, ← zero_sub]
+  exact (hasDerivAt_const r _).sub (hg.integral_hasStrictDerivAt 0 r).hasDerivAt
+
+end TauCeti
 
 /-- **Wendland's operator raises smoothness by one.** If `φ` is `Cⁿ` on `ℝ`, then
 `TauCeti.radialIntegral φ`, `r ↦ ∫_r^∞ t φ(t) dt`, is `C^{n+1}`: its derivative is `-r φ(r)`
@@ -91,15 +109,7 @@ theorem ContDiff.radialIntegral {φ : ℝ → ℝ} {n : ℕ∞} (hφ : ContDiff 
     ContDiff ℝ (n + 1) (TauCeti.radialIntegral φ) := by
   have hg : Continuous fun t ↦ t * φ t := continuous_id.mul hφ.continuous
   by_cases hint : IntegrableOn (fun t ↦ t * φ t) (Ioi 0)
-  · have hd (r : ℝ) : HasDerivAt (TauCeti.radialIntegral φ) (-(r * φ r)) r := by
-      have heq : TauCeti.radialIntegral φ =
-          fun s ↦ (∫ t in Ioi 0, t * φ t) - ∫ t in 0..s, t * φ t := by
-        funext s
-        rw [TauCeti.radialIntegral_def, ← intervalIntegral.integral_interval_add_Ioi'
-          (hg.intervalIntegrable s 0) hint, intervalIntegral.integral_symm]
-        ring
-      rw [heq, ← zero_sub]
-      exact (hasDerivAt_const r _).sub (hg.integral_hasStrictDerivAt 0 r).hasDerivAt
+  · have hd := TauCeti.hasDerivAt_radialIntegral hφ.continuous hint
     rw [contDiff_succ_iff_deriv]
     refine ⟨fun r ↦ (hd r).differentiableAt, by simp, ?_⟩
     rw [funext fun r ↦ (hd r).deriv]
