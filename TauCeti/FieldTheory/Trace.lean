@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.FieldTheory.Galois.Basic
 public import Mathlib.FieldTheory.NormalizedTrace
 public import Mathlib.NumberTheory.NumberField.Basic
 public import Mathlib.RingTheory.Discriminant
@@ -26,6 +25,10 @@ This file collects reusable trace facts for field extensions.
   trace-vanishing statement for any field extension.
 * `TauCeti.Algebra.discr_one_elem_eq_trace_sq_sub_four_mul_norm`: in a quadratic algebra, the
   trace-form discriminant of `{1, x}` is `tr(x)² - 4 N(x)`.
+* `RingEquiv.normalizedTrace_map_ringEquiv`: normalized trace equivariance for commuting field
+  isomorphisms.
+* `IntermediateField.normalizedTrace_apply_of_map_eq`: equivariance for automorphisms preserving
+  the target intermediate field.
 * `Module.Basis.discr_eq_trace_sq_sub_four_mul_norm`: the same formula for a basis `1, α`
   indexed by `Fin 2`.
 * `TauCeti.Algebra.discr_one_elem_eq_of_sq_algebraMap`: in a quadratic extension, the
@@ -49,6 +52,45 @@ conjecture, where these trace facts supported square-root basis computations ove
 public section
 
 open Module Polynomial
+
+namespace RingEquiv
+
+open Algebra
+
+variable {K K' L L' : Type*} [Field K] [Field K'] [Field L] [Field L']
+  [Algebra K L] [Algebra K' L'] [CharZero K] [CharZero K']
+  [Algebra.IsIntegral K L] [Algebra.IsIntegral K' L']
+
+/-- The normalized trace is compatible with a pair of commuting field isomorphisms. -/
+theorem normalizedTrace_map_ringEquiv (f : K ≃+* K') (g : L ≃+* L')
+    (hcomp : (algebraMap K' L').comp f = (g : L →+* L').comp (algebraMap K L)) (x : L) :
+    normalizedTrace K' L' (g x) = f (normalizedTrace K L x) := by
+  rw [normalizedTrace_minpoly, normalizedTrace_minpoly, ← minpoly.map_eq_of_equiv_equiv hcomp,
+    Polynomial.natDegree_map_eq_of_injective f.injective, Polynomial.nextCoeff_map_eq]
+  simp [smul_eq_mul]
+
+end RingEquiv
+
+namespace IntermediateField
+
+open Algebra
+
+variable {K L : Type*} [Field K] [Field L] [Algebra K L] [CharZero K] [Algebra.IsAlgebraic K L]
+
+/-- The normalized trace to an intermediate field commutes with any automorphism preserving
+that intermediate field. -/
+theorem normalizedTrace_apply_of_map_eq (E : IntermediateField K L) (σ : L ≃ₐ[K] L)
+    (hE : E.map σ.toAlgHom = E) (x : L) :
+    (normalizedTrace E L (σ x) : L) = σ (normalizedTrace E L x : L) := by
+  let f : E ≃ₐ[K] E := (E.equivMap σ.toAlgHom).trans (equivOfEq hE)
+  have hcomp : (algebraMap E L).comp f.toRingEquiv =
+      (σ.toRingEquiv : L →+* L).comp (algebraMap E L) := by
+    ext y
+    simp [f, coe_equivMap_apply, equivOfEq_apply]
+  have h := f.toRingEquiv.normalizedTrace_map_ringEquiv σ.toRingEquiv hcomp x
+  simpa [f, coe_equivMap_apply, equivOfEq_apply] using congrArg (fun y : E ↦ (y : L)) h
+
+end IntermediateField
 
 namespace TauCeti
 
@@ -161,70 +203,6 @@ theorem normalizedTrace_eq_self_of_mem {k Ω : Type*} [Field k] [Field Ω] [Alge
     IntermediateField.algebraMap_apply]
 
 end Algebra
-
-open IntermediateField _root_.Algebra
-
-section Fields
-
-variable {K K' L L' : Type*} [Field K] [Field K'] [Field L] [Field L']
-  [Algebra K L] [Algebra K' L'] [CharZero K] [CharZero K']
-  [Algebra.IsIntegral K L] [Algebra.IsIntegral K' L']
-
-/-- The normalized trace is compatible with a pair of commuting field isomorphisms. -/
-theorem normalizedTrace_map_ringEquiv (f : K ≃+* K') (g : L ≃+* L')
-    (hcomp : (algebraMap K' L').comp f = (g : L →+* L').comp (algebraMap K L)) (x : L) :
-    normalizedTrace K' L' (g x) = f (normalizedTrace K L x) := by
-  rw [normalizedTrace_minpoly, normalizedTrace_minpoly, ← minpoly.map_eq_of_equiv_equiv hcomp,
-    Polynomial.natDegree_map_eq_of_injective f.injective, Polynomial.nextCoeff_map_eq,
-    smul_eq_mul, smul_eq_mul, map_mul, map_inv₀, map_natCast, map_neg]
-  rfl
-
-end Fields
-
-section IntermediateField
-
-variable {K L : Type*} [Field K] [Field L] [Algebra K L] [CharZero K] [Algebra.IsAlgebraic K L]
-
-/-- The normalized trace to an intermediate field commutes with any automorphism preserving
-that intermediate field. -/
-theorem normalizedTrace_apply_of_map_eq (E : IntermediateField K L) (σ : L ≃ₐ[K] L)
-    (hE : E.map σ.toAlgHom = E) (x : L) :
-    (normalizedTrace E L (σ x) : L) = σ (normalizedTrace E L x : L) := by
-  let f : E ≃ₐ[K] E := (E.equivMap σ.toAlgHom).trans (equivOfEq hE)
-  have hcomp : (algebraMap E L).comp f.toRingEquiv =
-      (σ.toRingEquiv : L →+* L).comp (algebraMap E L) := by
-    ext y
-    simp [f, coe_equivMap_apply, equivOfEq_apply]
-  change (normalizedTrace E L (σ.toRingEquiv x) : L) = _
-  rw [normalizedTrace_map_ringEquiv f.toRingEquiv σ.toRingEquiv hcomp]
-  simp [f, coe_equivMap_apply, equivOfEq_apply]
-
-end IntermediateField
-
-section Cyclic
-
-variable {K L : Type*} [Field K] [Field L] [Algebra K L] [FiniteDimensional K L] [IsGalois K L]
-
-/-- The trace in a cyclic Galois extension is the sum of the powers of a generator. -/
-theorem sum_pow_apply_eq_trace_of_orderOf_eq_finrank (σ : L ≃ₐ[K] L)
-    (hσ : orderOf σ = Module.finrank K L) (x : L) :
-    ∑ i ∈ Finset.range (Module.finrank K L), (σ ^ i) x = algebraMap K L (Algebra.trace K L x) := by
-  classical
-  let d := Module.finrank K L
-  let f : Fin d → (L ≃ₐ[K] L) := fun i ↦ σ ^ (i : ℕ)
-  have hf : Function.Injective f := by
-    intro i j hij
-    have h := pow_eq_pow_iff_modEq.mp hij
-    rw [hσ] at h
-    apply Fin.ext
-    change (i : ℕ) % d = (j : ℕ) % d at h
-    simpa only [Nat.mod_eq_of_lt i.isLt, Nat.mod_eq_of_lt j.isLt] using h
-  have hb : Function.Bijective f := (Fintype.bijective_iff_injective_and_card f).mpr
-    ⟨hf, by rw [Fintype.card_fin, Fintype.card_eq_nat_card, IsGalois.card_aut_eq_finrank]⟩
-  rw [trace_eq_sum_automorphisms, Finset.sum_range]
-  exact Fintype.sum_bijective f hb _ _ (fun i ↦ rfl)
-
-end Cyclic
 
 end TauCeti
 

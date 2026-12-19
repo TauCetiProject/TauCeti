@@ -6,6 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Normed.Field.Ultra
+public import Mathlib.Analysis.Normed.Module.Basic
+public import Mathlib.Algebra.Algebra.Equiv
+
+import TauCeti.Analysis.Normed.Group.Ultra
 
 /-!
 # Ultrametric normed fields from algebra maps
@@ -17,6 +21,10 @@ of Mathlib's `IsUltrametricDist.isUltrametricDist_of_forall_norm_natCast_le_one`
 In an ultrametric normed field, relative closeness passes to quotients: if `a'` and `b'` are
 relatively `ε`-close to `a` and `b ≠ 0`, and `‖b'‖ = ‖b‖`, then `a' / b'` is relatively `ε`-close
 to `a / b` (`IsUltrametricDist.norm_div_sub_div_le`).
+
+A zero sum of iterates of a nonexpanding automorphism yields a bound on the norm of an
+element by its displacement
+(`AlgEquiv.norm_le_inv_norm_natCast_mul_norm_apply_sub_of_sum_pow_eq_zero`).
 -/
 
 public section
@@ -52,3 +60,28 @@ theorem norm_div_sub_div_le {M : Type*} [NormedField M] [IsUltrametricDist M] {a
     _ = ε * (‖a‖ / ‖b‖) * (‖b‖ * ‖b‖) := by field_simp
 
 end IsUltrametricDist
+
+namespace AlgEquiv
+
+variable {K L : Type*} [NormedField K] [NormedField L] [IsUltrametricDist L]
+  [NormedAlgebra K L] [CharZero K]
+
+/-- If the sum of the first d powers of a nonexpanding automorphism applied to x vanishes,
+then the norm of x is bounded by the inverse norm of d times the norm of its displacement. -/
+theorem norm_le_inv_norm_natCast_mul_norm_apply_sub_of_sum_pow_eq_zero
+    (σ : L ≃ₐ[K] L) (hσ : ∀ y, ‖σ y‖ ≤ ‖y‖) {d : ℕ} (hd : d ≠ 0) {x : L}
+    (hsum : ∑ i ∈ Finset.range d, (σ ^ i) x = 0) :
+    ‖x‖ ≤ ‖(d : K)‖⁻¹ * ‖σ x - x‖ := by
+  have h : (d : L) * x = -∑ i ∈ Finset.range d, ((σ ^ i) x - x) := by
+    rw [Finset.sum_sub_distrib, hsum, Finset.sum_const, Finset.card_range, nsmul_eq_mul]
+    ring
+  have hle : ‖(d : L) * x‖ ≤ ‖σ x - x‖ := by
+    rw [h, norm_neg]
+    refine IsUltrametricDist.norm_sum_le_of_forall_le_of_nonneg (norm_nonneg _) fun i _ ↦ ?_
+    rw [AlgEquiv.coe_pow]
+    exact IsUltrametricDist.norm_iterate_sub_le σ.toAddEquiv.toAddMonoidHom hσ i x
+  rw [norm_mul, ← map_natCast (algebraMap K L), norm_algebraMap'] at hle
+  have hd0 : 0 < ‖(d : K)‖ := norm_pos_iff.mpr (Nat.cast_ne_zero.mpr hd)
+  exact (le_inv_mul_iff₀ hd0).mpr hle
+
+end AlgEquiv

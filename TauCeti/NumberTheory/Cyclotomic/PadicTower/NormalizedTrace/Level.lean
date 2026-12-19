@@ -9,6 +9,8 @@ public import Mathlib.FieldTheory.NormalizedTrace
 public import Mathlib.NumberTheory.Padics.Complex
 public import TauCeti.NumberTheory.Cyclotomic.PadicTower.Basic
 
+import TauCeti.Analysis.Normed.Field.NormalizedTrace.KernelInverse
+import TauCeti.Analysis.Normed.Field.Ultra
 import TauCeti.Analysis.Normed.Group.Ultra
 import TauCeti.FieldTheory.Trace
 import TauCeti.NumberTheory.Padics.AlgebraicClosure.Basic
@@ -293,18 +295,9 @@ theorem norm_le_mul_norm_apply_sub_of_mem_succ (m : ℕ) {τ : Ω ≃ₐ[ℚ_[p]
     ‖x‖ ≤ p * ‖τ x - x‖ := by
   have hsum := sum_pow_apply_eq_mul_normalizedTrace p m hfix hmove hx
   rw [h0, ZeroMemClass.coe_zero, mul_zero] at hsum
-  -- `p x = -∑_{i < p} (τ ^ i x - x)`, and each `τ ^ i` moves `x` by at most `‖τ x - x‖`.
-  have h : (p : Ω) * x = -∑ i ∈ Finset.range p, ((τ ^ i) x - x) := by
-    rw [Finset.sum_sub_distrib, hsum, Finset.sum_const, Finset.card_range, nsmul_eq_mul]
-    ring
-  have hle : ‖(p : Ω) * x‖ ≤ ‖τ x - x‖ := by
-    rw [h, norm_neg]
-    exact IsUltrametricDist.norm_sum_le_of_forall_le_of_nonneg (norm_nonneg _) fun i _ ↦
-      norm_pow_apply_sub_le p τ i x
-  have hp : (0 : ℝ) < p := Nat.cast_pos.mpr (Fact.out : p.Prime).pos
-  rw [norm_mul, ← map_natCast (algebraMap ℚ_[p] Ω), PadicAlgCl.norm_extends, Padic.norm_p] at hle
-  calc ‖x‖ = p * ((p : ℝ)⁻¹ * ‖x‖) := by rw [← mul_assoc, mul_inv_cancel₀ hp.ne', one_mul]
-    _ ≤ p * ‖τ x - x‖ := by gcongr
+  have h := τ.norm_le_inv_norm_natCast_mul_norm_apply_sub_of_sum_pow_eq_zero
+    (fun y ↦ (AlgEquiv.norm_apply τ y).le) (Fact.out : p.Prime).ne_zero hsum
+  simpa only [Padic.norm_p, inv_inv] using h
 
 /-- For `x ∈ ℚ_p(ρ (m + 1))`, `‖x - R_m x‖ ≤ p ^ (1 / p ^ (m + 1)) ‖x‖`, where `R_m` is the
 normalized trace to `ℚ_p(ρ m)`. -/
@@ -314,22 +307,6 @@ theorem norm_sub_normalizedTrace_le_of_mem_succ (m : ℕ) {x : Ω} (hx : x ∈ K
     (le_mul_of_one_le_left (norm_nonneg _) (Real.one_le_rpow
       (by exact_mod_cast (Fact.out : p.Prime).one_lt.le) (by positivity)))
     (norm_normalizedTrace_le_of_mem_succ p m hx))
-
-/-- The normalized trace to `ℚ_p(ρ m)` on `ℚ_p(ρ (m + 1))` commutes with every
-`ℚ_p`-automorphism `σ` of `Ω` that commutes with a generator `τ` of
-`Gal(ℚ_p(ρ (m + 1)) / ℚ_p(ρ m))`. -/
-private theorem normalizedTrace_apply_of_commute (m : ℕ) {σ τ : Ω ≃ₐ[ℚ_[p]] Ω}
-    (hfix : τ (compatibleCyclotomicRoot p Ω m) = compatibleCyclotomicRoot p Ω m)
-    (hmove : τ (compatibleCyclotomicRoot p Ω (m + 1)) ≠ compatibleCyclotomicRoot p Ω (m + 1))
-    (hστ : Commute σ τ) {x : Ω} (hx : x ∈ K (m + 1)) :
-    (normalizedTrace (K m) Ω (σ x) : Ω) = σ (normalizedTrace (K m) Ω x) := by
-  have hp : (p : Ω) ≠ 0 := Nat.cast_ne_zero.mpr (Fact.out : p.Prime).ne_zero
-  refine mul_left_cancel₀ hp ?_
-  rw [← sum_pow_apply_eq_mul_normalizedTrace p m hfix hmove (apply_mem p Ω (m + 1) σ hx),
-    ← map_natCast σ, ← map_mul, ← sum_pow_apply_eq_mul_normalizedTrace p m hfix hmove hx,
-    map_sum]
-  refine Finset.sum_congr rfl fun i _ ↦ ?_
-  rw [← AlgEquiv.mul_apply, ← AlgEquiv.mul_apply, (hστ.pow_right i).eq]
 
 /-- The inductive step of Tate's estimate: a bound `‖w‖ ≤ c ‖σ w - w‖` on the trace-zero part
 of `ℚ_p(ρ m)` propagates, with the extra factor `p ^ (1 / p ^ (m + 1))`, to `ℚ_p(ρ (m + 1))`,
@@ -343,42 +320,22 @@ private theorem norm_le_of_mem_succ_of_forall_mem {n m : ℕ} (hnm : n ≤ m)
     (ih : ∀ w ∈ K m, normalizedTrace (K n) Ω w = 0 → ‖w‖ ≤ c * ‖σ w - w‖)
     {x : Ω} (hx : x ∈ K (m + 1)) (h0 : normalizedTrace (K n) Ω x = 0) :
     ‖x‖ ≤ (p : ℝ) ^ ((p : ℝ) ^ (m + 1))⁻¹ * c * ‖σ x - x‖ := by
-  set C : ℝ := (p : ℝ) ^ ((p : ℝ) ^ (m + 1))⁻¹
-  -- Split `x = y + w` with `w = R_m x ∈ ℚ_p(ρ m)` and `R_m y = 0`.
-  set w : Ω := ((normalizedTrace (K m) Ω x : K m) : Ω)
-  set y : Ω := x - w
-  set z : Ω := σ x - x with hzdef
-  have hz : z ∈ K (m + 1) := sub_mem (apply_mem p Ω (m + 1) σ hx) hx
-  have hRw : normalizedTrace (K m) Ω w = normalizedTrace (K m) Ω x :=
-    Subtype.ext (Algebra.normalizedTrace_eq_self_of_mem (SetLike.coe_mem _))
-  have hy : y ∈ K (m + 1) := sub_mem hx (le_succ p Ω m (SetLike.coe_mem _))
-  have hRy : normalizedTrace (K m) Ω y = 0 := by rw [map_sub, hRw, sub_self]
-  -- `R_m` commutes with `σ`, so `σ w - w = R_m z` and `σ y - y = z - R_m z`.
-  have hσw : σ w - w = normalizedTrace (K m) Ω z := by
-    rw [hzdef, map_sub, AddSubgroupClass.coe_sub, normalizedTrace_apply_of_commute p m hfix hmove
-      (Commute.self_pow σ N) hx]
-  have hσy : σ y - y = z - normalizedTrace (K m) Ω z := by
-    rw [← hσw, map_sub]
-    ring
-  have hy' : ‖y‖ ≤ p * (C * ‖z‖) := by
-    have h1 : ‖(σ ^ N) y - y‖ ≤ ‖σ y - y‖ := norm_pow_apply_sub_le p σ N y
-    have h2 : ‖σ y - y‖ ≤ C * ‖z‖ := by
-      rw [hσy]
-      exact norm_sub_normalizedTrace_le_of_mem_succ p m hz
-    exact (norm_le_mul_norm_apply_sub_of_mem_succ p m hfix hmove hy hRy).trans
-      (mul_le_mul_of_nonneg_left (h1.trans h2) (Nat.cast_nonneg p))
-  -- `R_n w = R_n x = 0`, so the bound on `ℚ_p(ρ m)` applies to `w`.
-  have hw' : ‖w‖ ≤ c * (C * ‖z‖) := by
-    have hRnw : normalizedTrace (K n) Ω w = 0 := by
-      rw [Algebra.normalizedTrace_normalizedTrace_of_le (monotone p Ω hnm), h0]
-    refine (ih w (SetLike.coe_mem _) hRnw).trans ?_
-    rw [hσw]
-    exact mul_le_mul_of_nonneg_left (norm_normalizedTrace_le_of_mem_succ p m hz)
-      ((Nat.cast_nonneg p).trans hc)
-  calc ‖x‖ = ‖y + w‖ := by rw [sub_add_cancel]
-    _ ≤ max ‖y‖ ‖w‖ := IsUltrametricDist.norm_add_le_max _ _
-    _ ≤ c * (C * ‖z‖) := max_le (hy'.trans (by gcongr)) hw'
-    _ = C * c * ‖z‖ := by ring
+  have hK (k : ℕ) : (K k).map σ.toAlgHom = K k := by
+    apply le_antisymm
+    · intro y hy
+      obtain ⟨z, hz, rfl⟩ := (IntermediateField.mem_map (S := K k)).mp hy
+      exact apply_mem p Ω k σ hz
+    · intro y hy
+      exact (IntermediateField.mem_map (S := K k)).mpr
+        ⟨σ.symm y, apply_mem p Ω k σ.symm hy, σ.apply_symm_apply y⟩
+  refine (K n).norm_le_mul_norm_apply_sub_of_trace_kernel_step (K m) (K (m + 1))
+    (monotone p Ω hnm) (le_succ p Ω m) σ (hK m) (hK (m + 1))
+    (Real.one_le_rpow (by exact_mod_cast (Fact.out : p.Prime).one_lt.le) (by positivity))
+    ((Nat.cast_nonneg p).trans hc) (fun _ hw ↦ norm_normalizedTrace_le_of_mem_succ p m hw)
+    ih (fun w hw hw0 ↦ ?_) hx h0
+  exact (norm_le_mul_norm_apply_sub_of_mem_succ p m hfix hmove hw hw0).trans
+    ((mul_le_mul_of_nonneg_left (norm_pow_apply_sub_le p σ N w) (Nat.cast_nonneg p)).trans
+      (mul_le_mul_of_nonneg_right hc (norm_nonneg _)))
 
 /-- **Tate's bounded inverse of `γ - 1` on the trace kernel.** Let `σ` be a `ℚ_p`-automorphism of
 `Ω` such that, for every `k`, the power `σ ^ p ^ k` fixes `ρ (n + k)` but not `ρ (n + k + 1)`, so
