@@ -212,6 +212,17 @@ theorem intersectionNumber_def (rel : X → X → Fin (d + 1)) (i j k : Fin (d +
         #{p : X × X | rel p.1 p.2 = k} :=
   (rfl)
 
+/-- The intersection matrix `L_i` of class `i`, with entries `(L_i)_(k,j) = p^k_(i,j)`. -/
+def intersectionMatrix (rel : X → X → Fin (d + 1)) (i : Fin (d + 1)) :
+    Matrix (Fin (d + 1)) (Fin (d + 1)) ℝ :=
+  Matrix.of fun k j => intersectionNumber rel i j k
+
+/-- The `(k, j)` entry of the intersection matrix `L_i` is the intersection number `p^k_ij`. -/
+@[simp]
+theorem intersectionMatrix_apply (rel : X → X → Fin (d + 1)) (i k j : Fin (d + 1)) :
+    intersectionMatrix rel i k j = intersectionNumber rel i j k :=
+  (rfl)
+
 section Counting
 
 variable (rel : X → X → Fin (d + 1))
@@ -338,6 +349,12 @@ theorem valency_eq_card (h : IsAssocScheme rel) (i : Fin (d + 1)) (x : X) :
     simpa only [h.rel_comm _ x', h.rel_comm _ x, and_self] using hc
   have : Nonempty X := ⟨x⟩
   exact valency_eq_of_forall_card_filter_eq rel hrow
+
+/-- On a scheme, every class has nonzero valency. -/
+theorem valency_ne_zero (h : IsAssocScheme rel) (i : Fin (d + 1)) : valency rel i ≠ 0 := by
+  obtain ⟨x, y, hxy⟩ := h.exists_rel_eq i
+  rw [h.valency_eq_card i x, Nat.cast_ne_zero]
+  exact Finset.card_ne_zero.2 ⟨y, by simp [hxy]⟩
 
 /-- On a scheme, the intersection number `p^k_ij` is the number of `z` with `rel x z = i` and
 `rel z y = j`, for every pair `(x, y)` in class `k`. -/
