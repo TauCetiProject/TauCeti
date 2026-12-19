@@ -41,6 +41,10 @@ splitting radical (`Matrix.GeneralLinearGroup.exists_splittingRadicalHom_conj`).
 
 ## Main results
 
+* `Matrix.GeneralLinearGroup.charpoly_dvd_splittingPoly_mul_sub`,
+  `Matrix.GeneralLinearGroup.not_isCoprime_splittingPoly`,
+  `Matrix.GeneralLinearGroup.splittingPoly_conj`: the defining properties of the chosen
+  polynomial, and its invariance under conjugation.
 * `Matrix.GeneralLinearGroup.splittingIdempotent_ne_zero`,
   `Matrix.GeneralLinearGroup.splittingIdempotent_ne_one`: the idempotent is proper when the
   characteristic polynomial is separable and reducible.
@@ -57,11 +61,13 @@ splitting radical (`Matrix.GeneralLinearGroup.exists_splittingRadicalHom_conj`).
 
 The section `Splitting` of `Lib/Shimura/TraceFormula/MarkedDefiniteSums.lean` in lsernau/grh-lean
 (https://github.com/lsernau/grh-lean, commit `72fead1`, Apache 2.0, Copyright 2026 Anthropic,
-PBC): `New.Variety.splittingIdempotent`,
-`New.Variety.splittingRadicalHom`, `New.Variety.exists_splittingRadicalHom_conj`,
-`New.Variety.range_splittingRadicalHom_conj_self` and
-`New.Variety.IsCuspidalType.exists_mem_range_splittingRadicalHom`. Here a cuspidal type lives on a
-subgroup of `GL n R` and is read in an `R`-algebra `F`, as in `TauCeti.IsCuspidalType`.
+PBC): `New.Variety.splittingIdempotent`, `New.Variety.splittingRadical`,
+`New.Variety.coe_splittingRadical`, `New.Variety.mem_range_splittingRadical_conj`,
+`New.Variety.exists_splittingRadical_conj`, `New.Variety.range_splittingRadical_conj_self` and
+`New.Variety.IsCuspidalType.exists_mem_range_splittingRadical`. Here `splittingRadical` is renamed
+`splittingRadicalHom`, since it is a homomorphism whose range is the radical, and the lemmas about
+it are renamed accordingly. A cuspidal type lives on a subgroup of `GL n R` and is read in an
+`R`-algebra `F`, as in `TauCeti.IsCuspidalType`.
 -/
 
 public section
@@ -82,14 +88,19 @@ characteristic polynomial of `g`. -/
 noncomputable def splittingIdempotent (g : GL n F) : Matrix n n F :=
   aeval (g : Matrix n n F) (splittingPoly g)
 
-/-- The matrix `p(g)` is idempotent, by the Cayley–Hamilton theorem. -/
-theorem isIdempotentElem_splittingIdempotent (g : GL n F) :
-    IsIdempotentElem (splittingIdempotent g) := by
-  have h_dvd := aeval_dvd (g : Matrix n n F)
-    (exists_idempotent_mod (g : Matrix n n F).charpoly).choose_spec.1
-  rwa [aeval_self_charpoly, zero_dvd_iff, map_sub, map_mul, sub_eq_zero] at h_dvd
+/-- The idempotent of `g` is its chosen polynomial evaluated at `g`. -/
+theorem splittingIdempotent_def (g : GL n F) :
+    splittingIdempotent g = aeval (g : Matrix n n F) (splittingPoly g) := by
+  rw [splittingIdempotent]
 
-private theorem not_isCoprime_splittingPoly [Nonempty n] {g : GL n F}
+/-- The polynomial `splittingPoly g` is idempotent modulo the characteristic polynomial of `g`. -/
+theorem charpoly_dvd_splittingPoly_mul_sub (g : GL n F) :
+    (g : Matrix n n F).charpoly ∣ splittingPoly g * splittingPoly g - splittingPoly g :=
+  (exists_idempotent_mod (g : Matrix n n F).charpoly).choose_spec.1
+
+/-- If the characteristic polynomial `P` of `g` is separable and not irreducible, neither
+`1 - splittingPoly g` nor `splittingPoly g` is coprime to `P`. -/
+theorem not_isCoprime_splittingPoly [Nonempty n] {g : GL n F}
     (h_sep : (g : Matrix n n F).charpoly.Separable)
     (h_red : ¬Irreducible (g : Matrix n n F).charpoly) :
     ¬IsCoprime (g : Matrix n n F).charpoly (1 - splittingPoly g) ∧
@@ -97,12 +108,23 @@ private theorem not_isCoprime_splittingPoly [Nonempty n] {g : GL n F}
   (exists_idempotent_mod (g : Matrix n n F).charpoly).choose_spec.2 h_sep h_red
     (not_isUnit_of_natDegree_pos _ (by simp [Fintype.card_pos]))
 
+/-- Conjugate elements have the same chosen polynomial, as they have the same characteristic
+polynomial. -/
+theorem splittingPoly_conj (b g : GL n F) : splittingPoly (b⁻¹ * g * b) = splittingPoly g := by
+  simp only [splittingPoly, Units.val_mul, Matrix.coe_units_inv, charpoly_units_conj']
+
+/-- The matrix `p(g)` is idempotent, by the Cayley–Hamilton theorem. -/
+theorem isIdempotentElem_splittingIdempotent (g : GL n F) :
+    IsIdempotentElem (splittingIdempotent g) := by
+  have h_dvd := aeval_dvd (g : Matrix n n F) (charpoly_dvd_splittingPoly_mul_sub g)
+  rwa [aeval_self_charpoly, zero_dvd_iff, map_sub, map_mul, sub_eq_zero] at h_dvd
+
 /-- If the characteristic polynomial of `g` is separable and not irreducible, the idempotent
 `splittingIdempotent g` is not `0`. -/
 theorem splittingIdempotent_ne_zero [Nonempty n] {g : GL n F}
     (h_sep : (g : Matrix n n F).charpoly.Separable)
     (h_red : ¬Irreducible (g : Matrix n n F).charpoly) : splittingIdempotent g ≠ 0 := fun h ↦ by
-  rw [splittingIdempotent] at h
+  rw [splittingIdempotent_def] at h
   refine (not_isCoprime_splittingPoly h_sep h_red).1 (isUnit_aeval_iff_isCoprime_charpoly.1 ?_)
   rw [map_sub, map_one, h, sub_zero]
   exact isUnit_one
@@ -112,7 +134,7 @@ theorem splittingIdempotent_ne_zero [Nonempty n] {g : GL n F}
 theorem splittingIdempotent_ne_one [Nonempty n] {g : GL n F}
     (h_sep : (g : Matrix n n F).charpoly.Separable)
     (h_red : ¬Irreducible (g : Matrix n n F).charpoly) : splittingIdempotent g ≠ 1 := fun h ↦ by
-  rw [splittingIdempotent] at h
+  rw [splittingIdempotent_def] at h
   refine (not_isCoprime_splittingPoly h_sep h_red).2 (isUnit_aeval_iff_isCoprime_charpoly.1 ?_)
   rw [h]
   exact isUnit_one
@@ -121,12 +143,11 @@ theorem splittingIdempotent_ne_one [Nonempty n] {g : GL n F}
 theorem splittingIdempotent_conj (b g : GL n F) :
     splittingIdempotent (b⁻¹ * g * b) =
       ((b⁻¹ : GL n F) : Matrix n n F) * splittingIdempotent g * (b : Matrix n n F) := by
-  have hpoly : splittingPoly (b⁻¹ * g * b) = splittingPoly g := by
-    simp only [splittingPoly, Units.val_mul, Matrix.coe_units_inv, charpoly_units_conj']
   -- evaluation of polynomials commutes with the inner automorphism by `b⁻¹`
   have h := aeval_algHom_apply (innerAut b⁻¹).toAlgHom (g : Matrix n n F) (splittingPoly g)
   simp only [AlgEquiv.toAlgHom_apply, innerAut_apply, inv_inv] at h
-  rw [splittingIdempotent, hpoly, splittingIdempotent, Units.val_mul, Units.val_mul]
+  rw [splittingIdempotent_def, splittingPoly_conj, splittingIdempotent_def, Units.val_mul,
+    Units.val_mul]
   exact h
 
 /-- The parametrisation `Y ↦ 1 + e * Y * (1 - e)` of the unipotent radical attached to the
@@ -147,14 +168,13 @@ theorem mem_range_splittingRadicalHom_conj {b g a : GL n F}
     (ha : a ∈ (splittingRadicalHom g).range) :
     b⁻¹ * a * b ∈ (splittingRadicalHom (b⁻¹ * g * b)).range := by
   obtain ⟨Y, rfl⟩ := ha
-  refine ⟨.ofAdd (((b⁻¹ : GL n F) : Matrix n n F) * Y.toAdd * (b : Matrix n n F)), Units.ext ?_⟩
-  have h_one_sub :
-      1 - ((b⁻¹ : GL n F) : Matrix n n F) * splittingIdempotent g * (b : Matrix n n F) =
-        ((b⁻¹ : GL n F) : Matrix n n F) * (1 - splittingIdempotent g) * (b : Matrix n n F) := by
-    rw [mul_sub, sub_mul, mul_one, Units.inv_mul]
-  rw [coe_splittingRadicalHom, splittingIdempotent_conj, h_one_sub, toAdd_ofAdd, Units.val_mul,
-    Units.val_mul, coe_splittingRadicalHom]
-  simp only [mul_assoc, Units.mul_inv_cancel_left, mul_add, add_mul, one_mul, Units.inv_mul]
+  -- naturality of `radicalHom` under the inner automorphism by `b⁻¹`
+  have h := (isIdempotentElem_splittingIdempotent g).units_map_radicalHom
+    (isIdempotentElem_splittingIdempotent (b⁻¹ * g * b)) (innerAut b⁻¹)
+    (by rw [innerAut_apply, inv_inv, splittingIdempotent_conj]) Y
+  refine ⟨.ofAdd (innerAut b⁻¹ Y.toAdd), Units.ext ?_⟩
+  rw [splittingRadicalHom, ← h, splittingRadicalHom, Units.coe_map, Units.val_mul, Units.val_mul,
+    MonoidHom.coe_ofClass, innerAut_apply, inv_inv]
 
 /-- A translate `j * g` of `g` by an element `j` of its splitting radical is conjugate to `g`
 under the splitting radical. -/
