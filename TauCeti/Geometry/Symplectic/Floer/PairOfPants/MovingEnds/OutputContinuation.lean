@@ -214,7 +214,8 @@ private theorem contDiffAt_uncurry_outputNeckPerturbation {n : ℕ∞} (hH : ∀
       (contDiffAt_uncurry_pairOfPantsContinuationPerturbation (fun q ↦ (hsingle G hG hGs q).1)
         (fun q ↦ (hsingle H' hH' hH's q).1) (fun q ↦ (hsingle G hG hGs q).2)
         (fun q ↦ (hsingle H' hH' hH's q).2) (fun _ ↦ L) hzS y v)
-    exact h.congr_of_eventuallyEq (.of_forall fun _ ↦ rfl)
+    exact h.congr_of_eventuallyEq (.of_forall fun _ ↦ by
+      simp only [uncurry_def, outputNeckPerturbation, add_apply])
   · -- Near `0` and `1` the height on the output end is below the neck.
     have hzS' := mem_thricePuncturedSphereReal_iff.not.1 hzS
     have hsmall : ‖Complex.equivRealProdCLM.symm z‖ < 2 * Real.exp (2 * Real.pi) := by
@@ -235,15 +236,6 @@ private theorem contDiffAt_uncurry_outputNeckPerturbation {n : ℕ∞} (hH : ∀
     rw [outputNeckPerturbation_of_le (by
       rw [endSign_inf, neg_one_mul]
       exact (neg_re_endCoord_inf_le zero_le_one (by rw [mul_one]; exact hp.le)).trans hL)]
-
-omit [NormedAddCommGroup V] [NormedSpace ℝ V] in
-/-- The end Hamiltonian of the output end of the pair-of-pants data with output Hamiltonian `G` is
-`t ↦ -G(-t)`. -/
-private theorem positiveEndHamiltonian_single_inf (G : ℝ → V → ℝ) :
-    positiveEndHamiltonian (Pi.single (M := fun _ : Puncture ↦ ℝ → V → ℝ) inf G) inf =
-      fun t y ↦ -G (-t) y := by
-  funext t y
-  simp [positiveEndHamiltonian_apply]
 
 omit [NormedAddCommGroup V] [NormedSpace ℝ V] in
 /-- On the disc `‖w‖ ≤ 2 exp (2π)` the datum of a sphere with moving input ends does not depend on
@@ -292,16 +284,6 @@ private theorem exists_isCompact_forall_outputNeckPerturbation_eq (ha : ∀ i, a
         (norm_pos_iff.1 (lt_of_le_of_lt (by positivity) h))).2 h
       rw [fst_positiveEndCoord] at hσ
       rw [outputNeckPerturbation_of_add_one_le (by linarith) (by linarith)]
-
-/-- The continuation homotopy between the end Hamiltonians `t ↦ -G(-t)` and `t ↦ -H'(-t)` of the
-output end is `Cⁿ` when `G` and `H'` are. -/
-private theorem contDiff_uncurry_continuationHomotopy_neg_comp_neg {n : ℕ∞}
-    (hGs : ContDiff ℝ n (uncurry G)) (hH's : ContDiff ℝ n (uncurry H')) :
-    ContDiff ℝ n (uncurry (continuationHomotopy (fun t y ↦ -G (-t) y) fun t y ↦ -H' (-t) y)) := by
-  rw [← positiveEndHamiltonian_single_inf G, ← positiveEndHamiltonian_single_inf H']
-  exact contDiff_uncurry_continuationHomotopy
-    (contDiff_uncurry_positiveEndHamiltonian (by simpa using hGs))
-    (contDiff_uncurry_positiveEndHamiltonian (by simpa using hH's))
 
 /-! ### Gluing the continuation cylinder into the output end -/
 
@@ -405,30 +387,27 @@ private theorem floerConformalJetCoeff_puncturedSpherePerturbation_comp_transfer
         (ω.floerJetCoeff (fun p _ ↦ (Jq p.2).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0)
           (continuationHomotopy (fun t y ↦ -G (-t) y) (fun t y ↦ -H' (-t) y)) v
           (ζ.1 - 2 * R, ζ.2)) := by
-  have hfar := le_norm_sub_of_one_lt hout (z := positiveEndChart inf ζ)
-    (by rw [fst_positiveEndCoord_positiveEndChart]; linarith)
-  -- Off the input ends the datum is the pair-of-pants datum of `G`, which below the neck is the
-  -- datum with a continuation neck, along the pre-glued map, which is `u` there.
-  rw [ω.floerConformalJetCoeff_movingEndsWeight_comp_transferCoeff,
-    ω.floerConformalJetCoeff_congr_data (Ks' := fun z y ↦ pairOfPantsPerturbation (Pi.single inf G)
+  -- Below the neck the datum with a continuation neck is that of `G`, and the pre-glued map is `u`
+  -- near `φ'_∞(ζ)`, so this is the field of the datum with a continuation neck along it.
+  have hS := positiveEndChart_mem_thricePuncturedSphereReal (q := inf) (z := ζ) (by linarith)
+  have hev : preglueEnd inf x u v R =ᶠ[𝓝 (positiveEndChart inf ζ)] u := by
+    filter_upwards [(continuousAt_fst_positiveEndCoord inf
+      (Puncture.ne_endCenter hS inf)).eventually_lt continuousAt_const
+      (by rwa [fst_positiveEndCoord_positiveEndChart])] with w hw
+    exact preglueEnd_eq_of_fst_positiveEndCoord_le (by linarith) hux hvx hR hw.le
+  have hσ : inf.endSign * (inf.endCoord
+      (Complex.equivRealProdCLM.symm (positiveEndChart inf ζ))).re ≤ 2 * R := by
+    rw [← fst_positiveEndCoord, fst_positiveEndCoord_positiveEndChart]
+    exact hζR.le
+  rw [← ω.floerConformalJetCoeff_congr_of_eventuallyEq _ _ _ _ hev,
+    ω.floerConformalJetCoeff_congr_data (Ks' := fun z y ↦ outputNeckPerturbation c a H G H' (2 * R)
         (Complex.equivRealProdCLM.symm z) y 1)
-      (Kt' := fun z y ↦ pairOfPantsPerturbation (Pi.single inf G)
+      (Kt' := fun z y ↦ outputNeckPerturbation c a H G H' (2 * R)
         (Complex.equivRealProdCLM.symm z) y Complex.I) _ _ rfl
-      (funext fun y ↦ by
-        rw [puncturedSpherePerturbation_eq_pairOfPantsPerturbation_single_inf hfar])
-      (funext fun y ↦ by
-        rw [puncturedSpherePerturbation_eq_pairOfPantsPerturbation_single_inf hfar]),
-    ← ω.floerConformalJetCoeff_pairOfPantsContinuationPerturbation_preglueEnd_eq
-      (G := Pi.single inf G) (H := Pi.single inf H') (q := inf) (v := v)
-      (fun _ hp ↦ single_inf_eq_single_inf hp) (by linarith) hux hvx hR
-      (positiveEndChart_mem_thricePuncturedSphereReal (by linarith))
-      (by rwa [fst_positiveEndCoord_positiveEndChart]),
-    ← positiveEndHamiltonian_single_inf G, ← positiveEndHamiltonian_single_inf H']
-  exact ω.floerConformalJetCoeff_pairOfPantsContinuationPerturbation_preglueEnd_comp_transferCoeff
-    (G := Pi.single inf G) (H := Pi.single inf H') (q := inf) (by simpa using hG)
-    (by simpa using hH') (by simpa using hGs) (by simpa using hH's) hT₀ hJeq hvp hux hvx hR hζ
-    (differentiableAt_preglueEnd_inf_positiveEndChart hout hu hv hvp hvx (by linarith)
-      (by linarith))
+      (funext fun y ↦ by rw [outputNeckPerturbation_of_le hσ])
+      (funext fun y ↦ by rw [outputNeckPerturbation_of_le hσ])]
+  exact floerConformalJetCoeff_outputNeckPerturbation_preglueEnd_comp_transferCoeff ω hout hG hH'
+    hGs hH's hT₀ hJeq hu hux hv hvp hvx hR hζ
 
 /-- **The ends of the two pieces match.** Let `N` be the coefficient field of the continuation
 cylinder from `t ↦ -G(-t)` to `t ↦ -H'(-t)` along `v`, followed by the rotation of the chart of the
@@ -471,7 +450,8 @@ private theorem memLp_and_tendstoUniformlyOn_outputNeck
   have hGt (t : ℝ) : ContDiff ℝ 2 (G t) := hGs.comp (contDiff_prodMk_right t)
   have hH't (t : ℝ) : ContDiff ℝ 2 (H' t) := hH's.comp (contDiff_prodMk_right t)
   obtain ⟨hRot, -, hFv⟩ := memLp_endModelRotation_and_floerJetCoeff_of_contDiff ω inf
-    (Jq := fun t _ ↦ Jq t) (contDiff_uncurry_continuationHomotopy_neg_comp_neg hGs hH's)
+    (Jq := fun t _ ↦ Jq t)
+    (contDiff_uncurry_continuationHomotopy hGs.uncurry_neg_comp_neg hH's.uncurry_neg_comp_neg)
     (hJq.comp contDiff_fst) hv hvB
   -- Between `T₀` and `2R` the field of `u` read in the chart is `N` translated by `2R`.
   exact ⟨hRot.clm_comp ∞ hFv, tendstoUniformlyOn_of_eq_translate (by linarith)
@@ -678,7 +658,7 @@ private theorem eventually_isFredholm_and_index_floerConformalSobolevOperator_ou
     hout hH hHs hG hGs hH' hH's hJ hT₀ hJeq hu hux hv hvp hvx hvB hM
   obtain ⟨hRot, hRot', hFv⟩ := memLp_endModelRotation_and_floerJetCoeff_of_contDiff ω inf
     (Jq := fun t _ ↦ Jq t)
-    (contDiff_uncurry_continuationHomotopy_neg_comp_neg hGs hH's)
+    (contDiff_uncurry_continuationHomotopy hGs.uncurry_neg_comp_neg hH's.uncurry_neg_comp_neg)
     (hJq.comp contDiff_fst) hv hvB
   rw [floerConformalSobolevOperator_def] at hDu
   rw [floerSobolevOperator_def] at hDv
@@ -856,17 +836,13 @@ theorem exists_isFredholm_and_index_floerConformalSobolevOperator_movingEnds_upd
           (fun z y ↦ puncturedSpherePerturbation c a H G (Complex.equivRealProdCLM.symm z) y
             Complex.I) u).index +
         ((imInnerSymplecticForm F).orbitConleyZehnderIndex (H := fun t y ↦ -H' (-t) y)
-            ((hH's.comp (contDiff_fst.neg.prodMk contDiff_snd)).neg.of_le (by norm_num))
+            (hH's.uncurry_neg_comp_neg.of_le (by norm_num))
             (continuous_iff_continuousAt.2 fun t ↦ (hy t).continuousAt) -
           (imInnerSymplecticForm F).orbitConleyZehnderIndex (H := fun t y ↦ -G (-t) y)
-            ((hGs.comp (contDiff_fst.neg.prodMk contDiff_snd)).neg.of_le (by norm_num))
+            (hGs.uncurry_neg_comp_neg.of_le (by norm_num))
             (continuous_iff_continuousAt.2 fun t ↦ (hx t).continuousAt))  := by
-  have hGr : ContDiff ℝ 3 (uncurry fun t y ↦ -G (-t) y) := by
-    simpa only [positiveEndHamiltonian_single_inf] using contDiff_uncurry_positiveEndHamiltonian
-      (H := Pi.single inf G) (q := inf) (n := 3) (by simpa using hGs)
-  have hH'r : ContDiff ℝ 3 (uncurry fun t y ↦ -H' (-t) y) := by
-    simpa only [positiveEndHamiltonian_single_inf] using contDiff_uncurry_positiveEndHamiltonian
-      (H := Pi.single inf H') (q := inf) (n := 3) (by simpa using hH's)
+  have hGr := hGs.uncurry_neg_comp_neg
+  have hH'r := hH's.uncurry_neg_comp_neg
   have hGrp : Periodic (fun t y ↦ -G (-t) y) 1 := fun t ↦ by
     simp only [neg_add, ← sub_eq_add_neg, hG.sub_eq]
   have hH'rp : Periodic (fun t y ↦ -H' (-t) y) 1 := fun t ↦ by

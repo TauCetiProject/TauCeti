@@ -166,9 +166,7 @@ theorem
       (by linarith) τ
   -- In the positive end chart the end Hamiltonian of the datum with output Hamiltonian `Hout` is
   -- `H'(t, y) = -Hout(-t, y)`.
-  have hE (t : ℝ) : positiveEndHamiltonian (Pi.single inf Hout) inf t = fun y ↦ -Hout (-t) y := by
-    funext y
-    simp [positiveEndHamiltonian_apply, endSign_inf]
+  have hE := positiveEndHamiltonian_single_inf Hout
   -- Beyond the height `2` of the output end the family is the pair-of-pants datum of `Hout`.
   have hK (ζ : ℝ × ℝ) (hζ : 3 ≤ ζ.1) :
       associativityPerturbation H Hout G G' L τ
