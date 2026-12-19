@@ -26,12 +26,14 @@ injective but not onto.
 **Cycles of `α ∪ β`.** Each of the four arcs of `α ∪ β` runs from one intersection point to the
 other and lifts to the displacement `(1/2, 0)` in `ℝ²`. A `1`-chain is a cycle exactly when its
 coefficients on the two arcs leaving `p₀` and on the two arcs leaving `p₁` have the same sum
-(`TauCeti.HeegaardRegionSystem.mem_arcCycles_circleTimesSphere_iff`), and then its total
+(`TauCeti.HeegaardRegionSystem.mem_arcCycles_circleTimesSphere_iff`, with the diagram in
+`TauCeti.LowDimTopology.Heegaard.CircleTimesSphere`), and then its total
 displacement is that sum times `(1, 0)`, its class in `H₁(T²) = ℤ²`
 (`TauCeti.HeegaardRegionSystem.circleTimesSphereArcClass`). Every cycle of `α ∪ β` is therefore
 homologous in the torus to a multiple of `α`
 (`TauCeti.HeegaardRegionSystem.circleTimesSphereArcClass_mem_span`). In fact every cycle is a
-boundary of a domain plus whole curves, so `CurveHomology` is trivial.
+boundary of a domain plus whole curves, so `CurveHomology` is trivial
+(`TauCeti.HeegaardRegionSystem.subsingleton_curveHomology_circleTimesSphere`).
 
 **The comparison.** The class of a cycle descends to a homomorphism
 `CurveHomology → ℤ² / ⟨(1, 0), (1, 0)⟩`
@@ -39,10 +41,13 @@ boundary of a domain plus whole curves, so `CurveHomology` is trivial.
 the Mayer–Vietoris identification of that quotient drawn on the Heegaard torus of `S¹ × S²`
 (`TauCeti.circleTimesSphereDiagramQuotientEquiv`), to a homomorphism
 `CurveHomology → H₁(S¹ × S²; ℤ)`
-(`TauCeti.HeegaardRegionSystem.circleTimesSphereCurveHomologySingularHom`). Both are injective.
-Neither is onto: the class of the straight loop of direction `(0, 1)`, dual to `α`, generates
-`ℤ² / ⟨(1, 0)⟩ ≅ ℤ` (`TauCeti.lensQuotientEquiv` for `p = 0`, `q = 1`), and it is not the class of
-any cycle of `α ∪ β` (`TauCeti.HeegaardRegionSystem.`
+(`TauCeti.HeegaardRegionSystem.circleTimesSphereCurveHomologySingularHom`). Since `CurveHomology`
+is trivial, both are zero
+(`TauCeti.HeegaardRegionSystem.circleTimesSphereCurveHomologyStraightHom_eq_zero`,
+`TauCeti.HeegaardRegionSystem.circleTimesSphereCurveHomologySingularHom_eq_zero`), hence
+injective. Neither is onto: the class of the straight loop of direction `(0, 1)`, dual to `α`,
+generates `ℤ² / ⟨(1, 0)⟩ ≅ ℤ` (`TauCeti.lensQuotientEquiv` for `p = 0`, `q = 1`), and it is not
+the class of any cycle of `α ∪ β` (`TauCeti.HeegaardRegionSystem.`
 `mk_zero_one_notMem_range_circleTimesSphereCurveHomologyStraightHom`,
 `TauCeti.HeegaardRegionSystem.not_surjective_circleTimesSphereCurveHomologySingularHom`). So the
 image of `CurveHomology` in the first homology of the represented manifold can be a proper
@@ -67,9 +72,8 @@ group.
 
 ## Main results
 
-* `TauCeti.HeegaardRegionSystem.mem_arcCycles_circleTimesSphere_iff`: the cycles of `α ∪ β`.
-* `TauCeti.HeegaardRegionSystem.subsingleton_curveHomology_circleTimesSphere`: the curve
-  homology of the diagram vanishes.
+* `TauCeti.HeegaardRegionSystem.circleTimesSphereArcClass_mem_span`: every cycle of `α ∪ β` is
+  homologous in the torus to a multiple of `α`.
 * `TauCeti.HeegaardRegionSystem.circleTimesSphereCurveHomologySingularHom_injective` and
   `TauCeti.HeegaardRegionSystem.not_surjective_circleTimesSphereCurveHomologySingularHom`: the map
   to `H₁(S¹ × S²; ℤ)` is injective and not onto.
@@ -96,34 +100,6 @@ namespace TauCeti
 namespace HeegaardRegionSystem
 
 variable {r : Fin 3}
-
-/-! ### Cycles of `α ∪ β` -/
-
-/-- **The cycles of `α ∪ β`.** In the diagram of `S¹ × S²` every arc runs from one intersection
-point to the other, so a `1`-chain is a cycle exactly when its coefficients on the two arcs
-leaving `p₀` and on the two arcs leaving `p₁` have the same sum. -/
-theorem mem_arcCycles_circleTimesSphere_iff {c : (Fin 2 → ℤ) × (Fin 2 → ℤ)} :
-    c ∈ (circleTimesSphere r).arcCycles ↔ c.1 0 + c.2 0 = c.1 1 + c.2 1 := by
-  rw [mem_arcCycles_iff, funext_iff, Fin.forall_fin_two]
-  simp only [Pi.add_apply, alphaArcBoundary_apply, betaArcBoundary_apply,
-    circleTimesSphere_alphaNext_symm, circleTimesSphere_betaNext_symm, Equiv.swap_apply_left,
-    Equiv.swap_apply_right, Pi.zero_apply]
-  omega
-
-/-- **The curve homology of the diagram of `S¹ × S²` vanishes.** Every cycle of `α ∪ β` differs
-from the boundary of the domain with multiplicity `c₀ - c₁` on the bigon `B₂`, for `c₀` and `c₁`
-its coefficients on the two `α`-arcs, by a combination of whole curves. -/
-instance subsingleton_curveHomology_circleTimesSphere :
-    Subsingleton (circleTimesSphere r).CurveHomology := by
-  refine subsingleton_of_forall_eq 0 fun x => ?_
-  obtain ⟨⟨c, hc⟩, rfl⟩ := CurveHomology.mk_surjective _ x
-  rw [CurveHomology.mk_eq_zero_iff, mem_arcRelations_iff]
-  have h := mem_arcCycles_circleTimesSphere_iff.mp hc
-  refine ⟨![0, 0, c.1 0 - c.1 1], mem_curveCycles_iff_exists.mpr
-    ⟨⟨fun _ => c.1 0, fun p => ?_⟩, ⟨fun _ => c.2 0, fun p => ?_⟩⟩⟩ <;>
-  fin_cases p <;> simp
-  -- only the second `β`-coefficient needs the cycle condition
-  omega
 
 /-! ### The class of a cycle in the torus -/
 
@@ -194,22 +170,27 @@ theorem circleTimesSphereArcClass_beta :
   ext i
   fin_cases i <;> simp
 
+/-- A vector of `ℤ²` lies in `⟨(1, 0)⟩` exactly when its second coordinate vanishes. -/
+private theorem mem_span_one_zero_iff {v : Fin 2 → ℤ} : v ∈ ℤ ∙ ![1, 0] ↔ v 1 = 0 := by
+  rw [Submodule.mem_span_singleton]
+  refine ⟨fun ⟨a, ha⟩ => by simp [← ha], fun h => ⟨v 0, ?_⟩⟩
+  ext i
+  fin_cases i <;> simp [h]
+
 /-- **Every cycle of `α ∪ β` is homologous in the torus to a multiple of `α`.** The class of every
 cycle lies in `⟨(1, 0)⟩ = ⟨[α], [β]⟩`. -/
 theorem circleTimesSphereArcClass_mem_span (c : (circleTimesSphere r).arcCycles) :
     circleTimesSphereArcClass r c ∈ Submodule.span ℤ {![1, 0], ![1, 0]} := by
-  rw [Set.pair_eq_singleton, Submodule.mem_span_singleton]
-  refine ⟨circleTimesSphereArcClass r c 0, ?_⟩
-  ext i
-  fin_cases i <;> simp
+  simp [mem_span_one_zero_iff]
 
 /-! ### `CurveHomology` and `H₁(T²) / ⟨[α], [β]⟩` -/
 
 variable (r) in
 /-- **The class map `CurveHomology → H₁(T²) / ⟨[α], [β]⟩`.** The class of a cycle of `α ∪ β` in
 `H₁(T²) = ℤ²` (`circleTimesSphereArcClass`) induces a homomorphism from the curve homology of the
-diagram of `S¹ × S²` to `H₁(T²) / ⟨[α], [β]⟩ = ℤ² / ⟨(1, 0), (1, 0)⟩`. It is injective
-(`circleTimesSphereCurveHomologyStraightHom_injective`) but not onto
+diagram of `S¹ × S²` to `H₁(T²) / ⟨[α], [β]⟩ = ℤ² / ⟨(1, 0), (1, 0)⟩`. Its domain is trivial, so
+it is zero (`circleTimesSphereCurveHomologyStraightHom_eq_zero`) and injective
+(`circleTimesSphereCurveHomologyStraightHom_injective`), but not onto
 (`not_surjective_circleTimesSphereCurveHomologyStraightHom`). -/
 def circleTimesSphereCurveHomologyStraightHom :
     (circleTimesSphere r).CurveHomology →+
@@ -218,11 +199,17 @@ def circleTimesSphereCurveHomologyStraightHom :
     (QuotientAddGroup.eq_zero_iff _).mpr (circleTimesSphereArcClass_mem_span c)
 
 /-- The class of a cycle of `α ∪ β` is the class of its displacement in `ℤ²`. -/
-@[simp]
 theorem circleTimesSphereCurveHomologyStraightHom_mk (c : (circleTimesSphere r).arcCycles) :
     circleTimesSphereCurveHomologyStraightHom r (CurveHomology.mk _ c) =
       QuotientAddGroup.mk (circleTimesSphereArcClass r c) :=
   CurveHomology.lift_mk _ _ _ c
+
+/-- The class map `CurveHomology → H₁(T²) / ⟨[α], [β]⟩` is zero, since its domain is trivial
+(`subsingleton_curveHomology_circleTimesSphere`). -/
+@[simp]
+theorem circleTimesSphereCurveHomologyStraightHom_eq_zero :
+    circleTimesSphereCurveHomologyStraightHom r = 0 :=
+  Subsingleton.elim _ _
 
 /-- The class map `CurveHomology → H₁(T²) / ⟨[α], [β]⟩` is injective. -/
 theorem circleTimesSphereCurveHomologyStraightHom_injective :
@@ -237,10 +224,7 @@ theorem mk_zero_one_notMem_range_circleTimesSphereCurveHomologyStraightHom :
         (Fin 2 → ℤ) ⧸ (Submodule.span ℤ {![1, 0], ![1, 0]}).toAddSubgroup) ∉
       (circleTimesSphereCurveHomologyStraightHom r).range := by
   rintro ⟨ξ, hξ⟩
-  rw [Subsingleton.elim ξ 0, map_zero, eq_comm, QuotientAddGroup.eq_zero_iff,
-    Submodule.mem_toAddSubgroup, Set.pair_eq_singleton, Submodule.mem_span_singleton] at hξ
-  obtain ⟨a, ha⟩ := hξ
-  simpa using congrFun ha 1
+  simpa [QuotientAddGroup.eq_zero_iff, mem_span_one_zero_iff] using hξ.symm
 
 /-- **The image of `CurveHomology` is proper.** The class map
 `CurveHomology → H₁(T²) / ⟨[α], [β]⟩ = ℤ² / ⟨(1, 0)⟩ ≅ ℤ` is not onto. -/
@@ -259,8 +243,8 @@ theorem circleTimesSphereCurveHomologyStraightHom_epsilon (ε : ℝ) :
       QuotientAddGroup.mk (torusFirstHomologyEquiv (fun _ : Fin 2 ↦ (1 : ℝ)) (fun _ ↦ one_ne_zero)
         (HurewiczOne.H₁AddEquivHomology ℤ _ (HurewiczOne.loopClass ℤ
           (X := TopCat.of (UnitAddTorus (Fin 2))) (circleTimesSphereLoop ε)))) := by
-  rw [torusFirstHomologyEquiv_circleTimesSphereLoop, QuotientAddGroup.mk_zero,
-    Subsingleton.elim (epsilon _ _ _) 0, map_zero]
+  rw [torusFirstHomologyEquiv_circleTimesSphereLoop]
+  simp
 
 /-! ### `CurveHomology` and `H₁(S¹ × S²)` -/
 
@@ -269,8 +253,9 @@ variable (r) in
 `CurveHomology → H₁(T²) / ⟨[α], [β]⟩` (`circleTimesSphereCurveHomologyStraightHom`), followed by
 the identification of `H₁(T²) / ⟨[α], [β]⟩` with the first singular homology of `S¹ × S²` by the
 drawing of the torus on the Heegaard torus of `S¹ × S²`, the `0`-surgery on the unknot
-(`TauCeti.circleTimesSphereDiagramQuotientEquiv`). It is injective
-(`circleTimesSphereCurveHomologySingularHom_injective`) but not onto
+(`TauCeti.circleTimesSphereDiagramQuotientEquiv`). Its domain is trivial, so it is zero
+(`circleTimesSphereCurveHomologySingularHom_eq_zero`) and injective
+(`circleTimesSphereCurveHomologySingularHom_injective`), but not onto
 (`not_surjective_circleTimesSphereCurveHomologySingularHom`). -/
 def circleTimesSphereCurveHomologySingularHom :
     (circleTimesSphere r).CurveHomology →+
@@ -279,19 +264,25 @@ def circleTimesSphereCurveHomologySingularHom :
   circleTimesSphereDiagramQuotientEquiv.toAddMonoidHom.comp
     (circleTimesSphereCurveHomologyStraightHom r)
 
-/-- **A cycle of `α ∪ β` goes to the class of the loop it draws.** The map
+/-- **The image of a cycle is the image of its lattice class.** The map
 `CurveHomology → H₁(S¹ × S²; ℤ)` sends the class of a cycle of `α ∪ β` to the image in `S¹ × S²`,
-along the drawing of the diagram on its Heegaard torus, of the class in `H₁(ℝ² / ℤ²; ℤ)` of the
-displacement of the cycle (`circleTimesSphereArcClass`). -/
-@[simp]
+along the drawing of the diagram on its Heegaard torus, of its lattice class
+`circleTimesSphereArcClass` in `H₁(ℝ² / ℤ²; ℤ) = ℤ²`. -/
 theorem circleTimesSphereCurveHomologySingularHom_mk (c : (circleTimesSphere r).arcCycles) :
     circleTimesSphereCurveHomologySingularHom r (CurveHomology.mk _ c) =
       singularHomologyMap ℤ 1 unknotZeroDehnFilling.unknotDiagramTorusMap
         ((torusFirstHomologyEquiv (fun _ : Fin 2 ↦ (1 : ℝ)) fun _ ↦ one_ne_zero).symm
-          (circleTimesSphereArcClass r c)) := by
-  rw [circleTimesSphereCurveHomologySingularHom, AddMonoidHom.comp_apply,
-    circleTimesSphereCurveHomologyStraightHom_mk, AddEquiv.coe_toAddMonoidHom,
-    circleTimesSphereDiagramQuotientEquiv_mk]
+          (circleTimesSphereArcClass r c)) :=
+  (congrArg circleTimesSphereDiagramQuotientEquiv
+    (circleTimesSphereCurveHomologyStraightHom_mk c)).trans
+      (circleTimesSphereDiagramQuotientEquiv_mk _)
+
+/-- The map `CurveHomology → H₁(S¹ × S²; ℤ)` is zero, since its domain is trivial
+(`subsingleton_curveHomology_circleTimesSphere`). -/
+@[simp]
+theorem circleTimesSphereCurveHomologySingularHom_eq_zero :
+    circleTimesSphereCurveHomologySingularHom r = 0 :=
+  Subsingleton.elim _ _
 
 /-- The map `CurveHomology → H₁(S¹ × S²; ℤ)` is injective. -/
 theorem circleTimesSphereCurveHomologySingularHom_injective :
@@ -307,14 +298,13 @@ theorem singularHomologyMap_zero_one_notMem_range_circleTimesSphereCurveHomology
         ((torusFirstHomologyEquiv (fun _ : Fin 2 ↦ (1 : ℝ)) fun _ ↦ one_ne_zero).symm ![0, 1]) ∉
       (circleTimesSphereCurveHomologySingularHom r).range := by
   rintro ⟨ξ, hξ⟩
-  rw [← circleTimesSphereDiagramQuotientEquiv_mk, circleTimesSphereCurveHomologySingularHom,
-    AddMonoidHom.comp_apply, AddEquiv.coe_toAddMonoidHom,
-    circleTimesSphereDiagramQuotientEquiv.apply_eq_iff_eq] at hξ
-  exact mk_zero_one_notMem_range_circleTimesSphereCurveHomologyStraightHom ⟨ξ, hξ⟩
+  refine mk_zero_one_notMem_range_circleTimesSphereCurveHomologyStraightHom (r := r)
+    ⟨ξ, circleTimesSphereDiagramQuotientEquiv.injective ?_⟩
+  simpa [circleTimesSphereCurveHomologySingularHom] using hξ
 
 /-- **The image of `CurveHomology` in `H₁(S¹ × S²; ℤ)` is proper.** The map
-`CurveHomology → H₁(S¹ × S²; ℤ) ≅ ℤ` is not onto: the curve homology of a diagram embeds in the
-first homology of the manifold it presents, but need not be all of it. -/
+`CurveHomology → H₁(S¹ × S²; ℤ) ≅ ℤ` is not onto: the curve homology of this diagram, which is
+trivial, does not exhaust `H₁(S¹ × S²; ℤ)`. -/
 theorem not_surjective_circleTimesSphereCurveHomologySingularHom :
     ¬Function.Surjective (circleTimesSphereCurveHomologySingularHom r) := fun h ↦
   singularHomologyMap_zero_one_notMem_range_circleTimesSphereCurveHomologySingularHom (h _)
@@ -329,10 +319,10 @@ theorem circleTimesSphereCurveHomologySingularHom_epsilon (ε : ℝ) :
           (circleTimesSphereGenerator r 1)) =
       singularHomologyMap ℤ 1 unknotZeroDehnFilling.unknotDiagramTorusMap
         (HurewiczOne.H₁AddEquivHomology ℤ _ (HurewiczOne.loopClass ℤ
-          (X := TopCat.of (UnitAddTorus (Fin 2))) (circleTimesSphereLoop ε))) := by
-  rw [circleTimesSphereCurveHomologySingularHom, AddMonoidHom.comp_apply,
-    circleTimesSphereCurveHomologyStraightHom_epsilon, AddEquiv.coe_toAddMonoidHom,
-    circleTimesSphereDiagramQuotientEquiv_mk, LinearEquiv.symm_apply_apply]
+          (X := TopCat.of (UnitAddTorus (Fin 2))) (circleTimesSphereLoop ε))) :=
+  (congrArg circleTimesSphereDiagramQuotientEquiv
+    (circleTimesSphereCurveHomologyStraightHom_epsilon ε)).trans <| by
+      rw [circleTimesSphereDiagramQuotientEquiv_mk, LinearEquiv.symm_apply_apply]
 
 end HeegaardRegionSystem
 
