@@ -130,8 +130,8 @@ private theorem not_disjoint_of_ball_growth_lt_two (S : Submodule ℝ V) (μ : M
     False := by
   let p := S.orthogonalProjectionOnto
   let q := Sᗮ.orthogonalProjectionOnto
-  obtain ⟨R, hR, hsmall⟩ := (volume : Measure S).exists_pos_mul_measure_ball_add_lt_mul_measure_ball
-    0 hm₀ hm hB
+  obtain ⟨R, hR, hsmall⟩ :=
+    (volume : Measure S).exists_pos_mul_addHaar_ball_add_lt_mul_addHaar_ball 0 hm₀ hm hB
   have hsmall' : ENNReal.ofReal m * volume (ball (0 : S) (R + B)) <
       2 * volume (ball (0 : S) R) := by simpa only [ENNReal.ofReal_ofNat] using hsmall
   apply not_le_of_gt hsmall'
@@ -149,7 +149,8 @@ private theorem not_disjoint_of_ball_growth_lt_two (S : Submodule ℝ V) (μ : M
     _ ≤ μ A + μ C := add_le_add hAvol hCvol
     _ = μ (A ∪ C) := (measure_union hAC hC).symm
     _ ≤ μ (ball (0 : V) (R + B)) := measure_mono <|
-      union_subset (S.normal_cylinder_subset_ball hDB) (S.normal_cylinder_subset_ball hEB)
+      union_subset (S.preimage_orthogonalProjectionOnto_ball_inter_preimage_subset_ball hDB)
+        (S.preimage_orthogonalProjectionOnto_ball_inter_preimage_subset_ball hEB)
     _ ≤ _ := hupper _ (add_pos_of_pos_of_nonneg hR hB)
 
 /-- If an invariant measure has mass at least the plane ball volume at every positive radius

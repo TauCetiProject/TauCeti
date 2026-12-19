@@ -248,7 +248,7 @@ open scoped ENNReal Topology in
 radius `R` has weighted mass `m` times the measure of `ball x (R + B)` strictly below
 `c` times the measure of `ball x R`. The fixed shift becomes negligible in the ratio of
 the two radii. -/
-theorem exists_pos_mul_measure_ball_add_lt_mul_measure_ball
+theorem exists_pos_mul_addHaar_ball_add_lt_mul_addHaar_ball
     {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
     [MeasurableSpace E] [BorelSpace E] (μ : Measure E) [μ.IsAddHaarMeasure]
     (x : E) {m c B : ℝ} (hm₀ : 0 ≤ m) (hm : m < c) (hB : 0 ≤ B) :
