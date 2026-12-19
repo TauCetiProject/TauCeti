@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.Homological.GroupCohomology.Evaluation
+import TauCeti.RepresentationTheory.Homological.GroupCohomology.Cocycle
+import TauCeti.RepresentationTheory.LinHom.Basic
 
 /-!
 # Evaluation of first cohomology classes by an invariant functional
@@ -30,26 +32,15 @@ this map is the **conjugacy-power evaluation** at a class `h` with `g[h] = [h ^ 
 
 * `groupCohomology.H1EvalInvariant_conj`: the evaluation depends only on the conjugacy class of the
   pair `(g, ℓ)`.
-* `Representation.linHom_apply_apply_eq_of_eq_smul`: evaluation at an eigenvector is invariant.
 
 ## References
 
-* D. Harari and O. Wittenberg, *The Grunwald problem for supersolvable groups*, Section 3.
+* Y. Harpaz and O. Wittenberg, *The Massey vanishing conjecture for number fields*, Section 3.
 -/
 
 public section
 
 universe u
-
-/-- If `g` multiplies `m` and all of `N` by the same scalar `x`, then evaluation at `m` is invariant
-under the action of `g` on the linear maps from `M` to `N`. -/
-theorem Representation.linHom_apply_apply_eq_of_eq_smul {k G M N : Type*} [CommSemiring k] [Group G]
-    [AddCommMonoid M] [Module k M] [AddCommMonoid N] [Module k N] {ρM : Representation k G M}
-    {ρN : Representation k G N} {g : G} {x : k} {m : M} (hm : ρM g m = x • m)
-    (hN : ∀ y, ρN g y = x • y) (f : M →ₗ[k] N) : linHom ρM ρN g f m = f m := by
-  -- `x • ρM g⁻¹ m = ρM g⁻¹ (ρM g m) = m`.
-  have h : x • ρM g⁻¹ m = m := by rw [← map_smul, ← hm, ρM.inv_self_apply]
-  rw [linHom_apply, LinearMap.comp_apply, LinearMap.comp_apply, hN, ← map_smul, h]
 
 namespace groupCohomology
 
@@ -77,13 +68,9 @@ theorem H1EvalInvariant_conj (σ g : G) (l : A →ₗ[k] N) (hl : ∀ a, l (A.ρ
       H1EvalInvariant g l hl := by
   refine LinearMap.ext fun x ↦ ?_
   induction x using H1_induction_on with | h c => ?_
-  -- `c (σ g σ⁻¹) = ρ σ (ρ g (c σ⁻¹) + c g) + c σ` and `ρ σ⁻¹ (c σ) + c σ⁻¹ = c 1 = 0`.
-  have h1 : c (σ * g * σ⁻¹) = A.ρ σ (A.ρ g (c σ⁻¹) + c g) + c σ := by
-    rw [mul_assoc, (mem_cocycles₁_iff c).1 c.property, (mem_cocycles₁_iff c).1 c.property]
-  have h2 : A.ρ σ⁻¹ (c σ) + c σ⁻¹ = 0 := by
-    rw [← (mem_cocycles₁_iff c).1 c.property, inv_mul_cancel, cocycles₁_map_one]
-  rw [H1EvalInvariant_H1π, H1EvalInvariant_H1π, h1, LinearMap.comp_apply, map_add (A.ρ σ⁻¹),
-    A.ρ.inv_self_apply, eq_neg_of_add_eq_zero_left h2]
+  have h := cocycles₁_map_inv_mul_mul c σ⁻¹ g
+  rw [inv_inv] at h
+  rw [H1EvalInvariant_H1π, H1EvalInvariant_H1π, LinearMap.comp_apply, h]
   simp [hl]
 
 end Invariant
