@@ -23,7 +23,7 @@ linear form whose two fixed directions are `F -ᵥ E` and `d`.
 
 public section
 
-namespace Polygon
+namespace TauCeti
 
 variable {R V P : Type*} [Ring R] [AddCommGroup V] [Module R V] [AddTorsor V P]
 
@@ -43,7 +43,7 @@ theorem projAlong_apply (p₀ : P) (d : V) (p : P) :
   rw [projAlong_apply, projAlong_apply, Submodule.Quotient.eq, vsub_sub_vsub_cancel_right,
     Submodule.mem_span_singleton]
 
-end Polygon
+end TauCeti
 
 namespace LinearMap
 
@@ -52,19 +52,19 @@ variable {R V W P : Type*} [Ring R] [AddCommGroup V] [Module R V] [AddTorsor V P
 
 /-- A linear map killing the projection direction vanishes on a difference within one fibre. -/
 theorem map_vsub_eq_zero_of_projAlong_eq (L : V →ₗ[R] W) {p₀ u v : P} {d : V}
-    (hd : L d = 0) (h : Polygon.projAlong R p₀ d u = Polygon.projAlong R p₀ d v) :
+    (hd : L d = 0) (h : TauCeti.projAlong R p₀ d u = TauCeti.projAlong R p₀ d v) :
     L (u -ᵥ v) = 0 := by
-  obtain ⟨a, ha⟩ := Polygon.projAlong_eq_projAlong_iff.mp h
+  obtain ⟨a, ha⟩ := TauCeti.projAlong_eq_projAlong_iff.mp h
   simp only [← ha, map_smul, hd, smul_zero]
 
 /-- If a linear map kills `d` and the direction of `EF`, it vanishes on `y -ᵥ X` whenever
 each point has the quotient image of some point on the supporting line `EF`. -/
 theorem map_vsub_eq_zero_of_projAlong_lineMap_eq (L : V →ₗ[R] W)
     {X E F p₀ y : P} {d : V} {s₀ s : R} (hd : L d = 0) (hEF : L (F -ᵥ E) = 0)
-    (hπX : Polygon.projAlong R p₀ d X =
-      Polygon.projAlong R p₀ d (AffineMap.lineMap E F s₀))
-    (hπy : Polygon.projAlong R p₀ d y =
-      Polygon.projAlong R p₀ d (AffineMap.lineMap E F s)) :
+    (hπX : TauCeti.projAlong R p₀ d X =
+      TauCeti.projAlong R p₀ d (AffineMap.lineMap E F s₀))
+    (hπy : TauCeti.projAlong R p₀ d y =
+      TauCeti.projAlong R p₀ d (AffineMap.lineMap E F s)) :
     L (y -ᵥ X) = 0 := by
   have hline : AffineMap.lineMap E F s -ᵥ AffineMap.lineMap E F s₀ =
       (s - s₀) • (F -ᵥ E) := by
