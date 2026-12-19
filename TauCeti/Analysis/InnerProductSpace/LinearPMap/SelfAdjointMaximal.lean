@@ -74,8 +74,8 @@ theorem _root_.IsSelfAdjoint.adjoint_eq_of_le_of_deficiencySubspace_eq_bot {A B 
   beta_reduce at hxx'
   have hmem : (x : H) - x' ∈ A.deficiencySubspace c := by
     refine (mem_deficiencySubspace_iff_adjoint hA).mpr ⟨sub_mem x.property x'.property, ?_⟩
-    rw [show (⟨(x : H) - x', sub_mem x.property x'.property⟩ : A†.domain) = x - x' from rfl,
-      map_sub]
+    rw [show (⟨(x : H) - x', sub_mem x.property x'.property⟩ : A†.domain) = x - x' from
+      Subtype.ext (Submodule.coe_sub _ x x').symm, map_sub]
     linear_combination (norm := module) -hxx'
   rwa [h, Submodule.mem_bot, sub_eq_zero] at hmem
 
