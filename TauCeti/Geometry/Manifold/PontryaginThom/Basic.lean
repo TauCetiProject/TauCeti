@@ -182,6 +182,13 @@ theorem pontryaginThomCollapse_eq_zero_iff (h : IsFramedTube f τ) {m : M} :
     pontryaginThomCollapse τ m = (0 : V) ↔ m ∈ range f := by
   simp [pontryaginThomCollapse_eq_coe_iff h.isOpenEmbedding.injective, h.apply_zero, mem_range]
 
+/-- A point `τ (x, v)` of a framed tube lies on the core exactly when `v = 0`. -/
+theorem apply_mem_range_iff (h : IsFramedTube f τ) {x : S} {v : V} :
+    τ (x, v) ∈ range f ↔ v = 0 := by
+  refine ⟨fun ⟨y, hy⟩ ↦ ?_, fun hv ↦ ⟨x, by rw [hv, h.apply_zero]⟩⟩
+  rw [← h.apply_zero] at hy
+  exact (congrArg Prod.snd (h.isOpenEmbedding.injective hy)).symm
+
 /-- The core `f = τ ∘ (·, 0)` of a framed tube is an embedding. -/
 theorem isEmbedding (h : IsFramedTube f τ) : IsEmbedding f := by
   have hf : f = τ ∘ fun x ↦ (x, (0 : V)) := funext fun x ↦ (h.apply_zero x).symm
