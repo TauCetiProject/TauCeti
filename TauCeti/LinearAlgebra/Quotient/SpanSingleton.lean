@@ -48,7 +48,7 @@ of `δ` on `V`.
   `A ⧸ A f → A ⧸ A (f * g) → A ⧸ A g` is exact.
 * `Submodule.quotSpanSingletonEquivOfMulEq_mk`: `quotSpanSingletonEquivOfMulEq` sends
   the class of `x` to the class of `x * q`.
-* `LinearEquiv.eq_zero_of_quotient_span_zero_equiv`: in a Dedekind-finite ring,
+* `LinearEquiv.eq_zero_of_quotient_span_singleton_zero_equiv`: in a Dedekind-finite ring,
   `A ⧸ A 0 ≃ A ⧸ A q` forces `q = 0`.
 -/
 
@@ -208,7 +208,7 @@ end Submodule
 
 /-- In a Dedekind-finite ring, the free cyclic module `A ⧸ A 0` is isomorphic to `A ⧸ A q`
 only when `q = 0`. -/
-theorem LinearEquiv.eq_zero_of_quotient_span_zero_equiv
+theorem LinearEquiv.eq_zero_of_quotient_span_singleton_zero_equiv
     {A : Type*} [Ring A] [IsDedekindFiniteMonoid A] {q : A}
     (e : (A ⧸ Ideal.span {(0 : A)}) ≃ₗ[A] (A ⧸ Ideal.span {q})) : q = 0 := by
   have hbot : Ideal.span {(0 : A)} = ⊥ := Ideal.span_singleton_eq_bot.mpr rfl

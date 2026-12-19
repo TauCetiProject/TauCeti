@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.Ideal.Quotient.Defs
 public import Mathlib.RingTheory.Ideal.Lattice
 import Mathlib.LinearAlgebra.Quotient.Basic
+import TauCeti.Algebra.Module.Equiv.SpanSingleton
 import TauCeti.RingTheory.Ideal.Quotient.Defs
 
 /-!
@@ -33,17 +34,18 @@ variable {R : Type*} [Ring R] [IsDedekindFiniteMonoid R] {I : Ideal R}
 to `R` as a left `R`-module exactly when `I = ⊥`. -/
 theorem nonempty_quotient_linearEquiv_self_iff : Nonempty ((R ⧸ I) ≃ₗ[R] R) ↔ I = ⊥ := by
   refine ⟨fun ⟨e⟩ ↦ ?_, fun hI ↦ ⟨Submodule.quotEquivOfEqBot I hI⟩⟩
-  obtain ⟨b, hb⟩ := Submodule.Quotient.mk_surjective I (e.symm 1)
-  have hmk (x : R) : e (Submodule.Quotient.mk x) = x * e (Submodule.Quotient.mk 1) := by
-    rw [TauCeti.map_quotient_mk_eq_smul_map_mk_one e x, smul_eq_mul]
-  have hba : b * e (Submodule.Quotient.mk 1) = 1 := by
-    have := congrArg e hb
-    rwa [hmk, e.apply_symm_apply] at this
-  have hu : IsUnit (e (Submodule.Quotient.mk 1)) := IsUnit.of_mul_eq_one_right b hba
+  have hu : IsUnit (e (Submodule.Quotient.mk 1)) := by
+    apply e.span_singleton_eq_top_iff_isUnit.mp
+    rw [eq_top_iff]
+    intro y _
+    obtain ⟨x, rfl⟩ := Submodule.Quotient.mk_surjective I y
+    exact Submodule.mem_span_singleton.mpr ⟨x, by rw [← Submodule.Quotient.mk_smul, smul_eq_mul,
+      mul_one]⟩
   rw [eq_bot_iff]
   intro x hx
   have hxa : x * e (Submodule.Quotient.mk 1) = 0 := by
-    rw [← hmk, (Submodule.Quotient.mk_eq_zero I).mpr hx, map_zero]
+    rw [← smul_eq_mul, ← TauCeti.map_quotient_mk_eq_smul_map_mk_one,
+       (Submodule.Quotient.mk_eq_zero I).mpr hx, map_zero]
   exact (Submodule.mem_bot R).mpr (hu.mul_left_eq_zero.mp hxa)
 
 end Ideal
