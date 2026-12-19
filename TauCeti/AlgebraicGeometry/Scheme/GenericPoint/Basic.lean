@@ -44,8 +44,6 @@ spectrum of the function field of `Spec R` over `Spec R`, so that generic fibres
 
 ## Main results
 
-* `TauCeti.AlgebraicGeometry.Scheme.genericPoint_mem`: the generic point of an irreducible scheme
-  lies in every nonempty open subset;
 * `TauCeti.AlgebraicGeometry.Scheme.isMax_genericPoint`: the generic point of an irreducible
   scheme is maximal for the specialization order;
 * `TauCeti.AlgebraicGeometry.Scheme.eq_genericPoint_of_isMax`: a point of an irreducible scheme
@@ -74,8 +72,6 @@ spectrum of the function field of `Spec R` over `Spec R`, so that generic fibres
 * `TauCeti.AlgebraicGeometry.Scheme.subsingleton_of_genericPoint_notMem` and
   `TauCeti.AlgebraicGeometry.Scheme.subsingleton_preimage_of_genericPoint_notMem`: the sections
   over such an open, or over its preimage under any morphism, form the zero ring.
-* `TauCeti.AlgebraicGeometry.Scheme.fromSpecStalk_preimage_eq_top`: the preimage under
-  `Spec 𝒪_{X,x} ⟶ X` of an open containing `x` is everything.
 * `TauCeti.AlgebraicGeometry.Scheme.quasiCompact_fromSpecStalk_genericPoint`: the generic point
   `Spec k(X) ⟶ X` of an integral scheme is quasi-compact.
 * `TauCeti.AlgebraicGeometry.Scheme.isFractionRing_app_fromSpecStalk_genericPoint`: on an integral

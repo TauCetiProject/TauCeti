@@ -44,6 +44,10 @@ the generic point, and a dominant one by its pullback of rational functions.
 
 ## Main results
 
+* `TauCeti.AlgebraicGeometry.Scheme.genericPoint_mem`: the generic point of an irreducible scheme
+  lies in every nonempty open subset;
+* `TauCeti.AlgebraicGeometry.Scheme.fromSpecStalk_preimage_eq_top`: the preimage under
+  `Spec 𝒪_{X,x} ⟶ X` of an open containing `x` is everything.
 * `Scheme.fromSpecFunctionField_app` computes the germ map on nonempty opens, and
   `Scheme.fromSpecFunctionField_preimage` identifies their preimage with the whole spectrum.
 
