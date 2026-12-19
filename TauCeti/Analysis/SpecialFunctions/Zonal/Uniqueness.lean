@@ -64,17 +64,6 @@ namespace TauCeti
 
 variable {n l : ℕ} {η ζ : EuclideanSpace ℝ (Fin n)} {p : MvPolynomial (Fin n) ℝ}
 
-/-- A `K_η`-invariant polynomial takes the same value at two points with the same inner
-product with `η` and the same norm, for `n ≥ 3`. -/
-private theorem eval_eq_of_inner_eq_of_norm_eq (hn : 3 ≤ n)
-    (hinv : ∀ k ∈ MulAction.stabilizer (Matrix.specialOrthogonalGroup (Fin n) ℝ) η,
-      ∀ x : EuclideanSpace ℝ (Fin n),
-        MvPolynomial.eval (fun i ↦ (k • x) i) p = MvPolynomial.eval (fun i ↦ x i) p)
-    {x y : EuclideanSpace ℝ (Fin n)} (hinner : ⟪η, x⟫_ℝ = ⟪η, y⟫_ℝ) (hnorm : ‖x‖ = ‖y‖) :
-    MvPolynomial.eval (fun i ↦ x i) p = MvPolynomial.eval (fun i ↦ y i) p := by
-  obtain ⟨k, hk, rfl⟩ := exists_mem_stabilizer_smul_eq (by simpa using hn) hinner hnorm
-  exact (hinv k hk x).symm
-
 /-- The restriction `u ↦ p(ζ + u η)` of `p` to the line through `ζ` in the direction `η`. -/
 private noncomputable def lineRestriction (p : MvPolynomial (Fin n) ℝ)
     (η ζ : EuclideanSpace ℝ (Fin n)) : ℝ[X] :=
@@ -111,7 +100,8 @@ private theorem coeff_lineRestriction_eq_zero_of_not_even (hn : 3 ≤ n) (hηζ 
         (-1 : ℝ) • fun i ↦ (-(ζ + (-1 * u) • η)) i := by
       ext i
       simp
-    rw [hsmul, hp.eval_smul, eval_eq_of_inner_eq_of_norm_eq hn hinv (y := ζ + u • η)]
+    rw [hsmul, hp.eval_smul, apply_eq_of_inner_eq_of_norm_eq (by simpa using hn) hinv
+      (f := fun x ↦ MvPolynomial.eval (fun i ↦ x i) p) (y := ζ + u • η)]
     · simp [inner_add_right, inner_neg_right, inner_smul_right, hηζ]
     · rw [norm_neg, neg_one_mul, neg_smul, ← sub_eq_add_neg]
       exact norm_sub_eq_norm_add (by rw [inner_smul_left, hηζ, mul_zero])
@@ -121,31 +111,6 @@ private theorem coeff_lineRestriction_eq_zero_of_not_even (hn : 3 ≤ n) (hηζ 
   apply hj
   rw [Nat.even_iff]
   omega
-
-/-- For unit vectors `η ⊥ ζ` and `x` off the axis `ℝ η`, the point `b (ζ + (a / b) η)` with
-`a = ⟪η, x⟫` and `b = √(|x|² - a²)` has the inner product with `η` and the norm of `x`. -/
-private theorem inner_eq_and_norm_eq_smul_add (hη : ‖η‖ = 1) (hζ : ‖ζ‖ = 1)
-    (hηζ : ⟪η, ζ⟫_ℝ = 0) {x : EuclideanSpace ℝ (Fin n)} (hx : ⟪η, x⟫_ℝ ^ 2 < ‖x‖ ^ 2) :
-    ⟪η, x⟫_ℝ = ⟪η, √(‖x‖ ^ 2 - ⟪η, x⟫_ℝ ^ 2) •
-        (ζ + (⟪η, x⟫_ℝ / √(‖x‖ ^ 2 - ⟪η, x⟫_ℝ ^ 2)) • η)⟫_ℝ ∧
-      ‖x‖ = ‖√(‖x‖ ^ 2 - ⟪η, x⟫_ℝ ^ 2) •
-        (ζ + (⟪η, x⟫_ℝ / √(‖x‖ ^ 2 - ⟪η, x⟫_ℝ ^ 2)) • η)‖ := by
-  set a := ⟪η, x⟫_ℝ
-  set b := √(‖x‖ ^ 2 - a ^ 2)
-  have hb2 : b ^ 2 = ‖x‖ ^ 2 - a ^ 2 := Real.sq_sqrt (by linarith)
-  have hb : b ≠ 0 := (Real.sqrt_pos.2 (by linarith)).ne'
-  have hζη : ⟪ζ, η⟫_ℝ = 0 := by rw [real_inner_comm, hηζ]
-  constructor
-  · rw [inner_smul_right, inner_add_right, inner_smul_right, hηζ, real_inner_self_eq_norm_sq, hη]
-    field_simp
-    ring
-  · have h2 : ‖ζ + (a / b) • η‖ ^ 2 = 1 + (a / b) ^ 2 := by
-      rw [norm_add_sq_real, inner_smul_right, hζη, mul_zero, mul_zero, add_zero, norm_smul, hζ,
-        hη, Real.norm_eq_abs, mul_one, sq_abs, one_pow]
-    refine (sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _)).1 ?_
-    rw [norm_smul, mul_pow, h2, Real.norm_eq_abs, sq_abs]
-    field_simp
-    linarith
 
 /-- Off the axis `ℝ η`, a `K_η`-invariant homogeneous polynomial of degree `l` is
 `|x|ˡ P(⟪η, x⟫ / |x|)` for its axial profile `P`. -/
@@ -157,12 +122,14 @@ private theorem eval_eq_norm_pow_mul_axialProfile (hn : 3 ≤ n) (hη : ‖η‖
     {x : EuclideanSpace ℝ (Fin n)} (hx : ⟪η, x⟫_ℝ ^ 2 < ‖x‖ ^ 2) :
     MvPolynomial.eval (fun i ↦ x i) p =
       ‖x‖ ^ l * (axialProfile p η ζ l).eval (⟪η, x⟫_ℝ / ‖x‖) := by
-  obtain ⟨hinner, hnorm⟩ := inner_eq_and_norm_eq_smul_add hη hζ hηζ hx
+  obtain ⟨hinner, hnorm⟩ := inner_eq_and_norm_eq_sqrt_smul_add_smul hη hζ hηζ x
   set a := ⟪η, x⟫_ℝ
   set r := ‖x‖
   set b := √(r ^ 2 - a ^ 2)
   have hb2 : b ^ 2 = r ^ 2 - a ^ 2 := Real.sq_sqrt (by linarith)
   have hb : b ≠ 0 := (Real.sqrt_pos.2 (by linarith)).ne'
+  rw [show b • ζ + a • η = b • (ζ + (a / b) • η) by
+    rw [smul_add, smul_smul, mul_div_cancel₀ _ hb]] at hinner hnorm
   have hr : r ≠ 0 := fun h ↦ by nlinarith [sq_nonneg a]
   have hdeg : (lineRestriction p η ζ).natDegree < l + 1 :=
     Nat.lt_succ_of_le (MvPolynomial.natDegree_aeval_C_add_C_mul_X_le_of_isHomogeneous hp _ _)
@@ -170,7 +137,8 @@ private theorem eval_eq_norm_pow_mul_axialProfile (hn : 3 ≤ n) (hη : ‖η‖
   have hsmul : (fun i ↦ (b • (ζ + (a / b) • η)) i) = b • fun i ↦ (ζ + (a / b) • η) i := by
     ext i
     simp [mul_add]
-  rw [eval_eq_of_inner_eq_of_norm_eq hn hinv hinner hnorm, hsmul, hp.eval_smul,
+  rw [apply_eq_of_inner_eq_of_norm_eq (f := fun x ↦ MvPolynomial.eval (fun i ↦ x i) p)
+    (by simpa using hn) hinv hinner hnorm, hsmul, hp.eval_smul,
     ← eval_lineRestriction, eval_eq_sum_range' hdeg, axialProfile, eval_finsetSum,
     Finset.mul_sum, Finset.mul_sum]
   refine Finset.sum_congr rfl fun j hj ↦ ?_
