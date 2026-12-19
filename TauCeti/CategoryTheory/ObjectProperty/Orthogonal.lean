@@ -11,7 +11,11 @@ public import Mathlib.CategoryTheory.ObjectProperty.Shift
 public import Mathlib.CategoryTheory.Preadditive.AdditiveFunctor
 
 /-!
-# Orthogonals of shift closures
+# Orthogonals of families and shift closures
+
+An object lies in the right orthogonal of a family if every map from each member of the
+family to that object vanishes. Dually, the left orthogonal is tested by maps to each
+member. For a subfamily indexed by the complement of a set, this gives a support test.
 
 In a preadditive category with a shift by `ℤ`, the condition that every map from `X` to every
 shift `Y⟦n⟧` vanishes describes the left orthogonal of the shifts of `Y`
@@ -28,6 +32,43 @@ vanishes if and only if every map `X ⟶ Y⟦b⟧` does, where `a + b = 0`.
 -/
 
 public section
+
+namespace TauCeti
+
+open CategoryTheory CategoryTheory.Limits
+
+/-- To test right orthogonality to a family it suffices to test maps from its members. -/
+theorem rightOrthogonal_ofObj_iff {C : Type*} [Category* C] [HasZeroMorphisms C]
+    {ι : Type*} (P : ι → C) (M : C) :
+    (ObjectProperty.ofObj P).rightOrthogonal M ↔ ∀ j (f : P j ⟶ M), f = 0 := by
+  refine ⟨fun h j f ↦ h f ⟨j⟩, ?_⟩
+  rintro h _ f ⟨j⟩
+  exact h j f
+
+variable {C : Type*} [Category* C] [HasZeroMorphisms C] {J : Type*} (E : J → C) (M : C)
+
+/-- Left orthogonality to a family can be checked on its members. -/
+theorem leftOrthogonal_ofObj_iff :
+    (ObjectProperty.ofObj E).leftOrthogonal M ↔ ∀ j (f : M ⟶ E j), f = 0 := by
+  refine ⟨fun h j f ↦ h f ⟨j⟩, ?_⟩
+  rintro h _ f ⟨j⟩
+  exact h j f
+
+/-- The left orthogonal of the excluded objects consists of objects whose nonzero
+maps to the family all have allowed labels. -/
+theorem leftOrthogonal_ofObj_compl_iff (s : Set J) :
+    (ObjectProperty.ofObj fun j : {j // j ∉ s} ↦ E j).leftOrthogonal M ↔
+      ∀ j, (∃ f : M ⟶ E j, f ≠ 0) → j ∈ s := by
+  rw [leftOrthogonal_ofObj_iff]
+  constructor
+  · rintro h j ⟨f, hf⟩
+    by_contra hj
+    exact hf (h ⟨j, hj⟩ f)
+  · intro h j f
+    by_contra hf
+    exact j.property (h j ⟨f, hf⟩)
+
+end TauCeti
 
 namespace CategoryTheory
 

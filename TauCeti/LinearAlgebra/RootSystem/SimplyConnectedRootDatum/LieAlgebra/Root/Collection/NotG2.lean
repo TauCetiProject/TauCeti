@@ -175,7 +175,7 @@ local notation "PositiveRoot" =>
 open scoped Classical in
 /-- Outside G₂, the positive root groups other than one simple root admit ordered collection
 over every commutative value ring, on any Kostant-stable lattice. -/
-theorem exists_prod_of_mem_iSup_punctured_posRoots_of_isNotG2
+theorem exists_prod_of_mem_iSup_punctured_posRoots_chevalleyRootSubgroup_of_isNotG2
     [(t.rationalRootSystem ht).IsNotG2] (A : CommAlgCat ℤ) (i : Fin t.rank)
     (l : List PositiveRoot) (hl : l.Nodup)
     (hall : ∀ γ, γ ∈ l ↔ γ ≠ ⟨t.simpleIndex ht i, simpleIndex_mem_posRoots i⟩)

@@ -10,6 +10,7 @@ public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Similitude
 public import TauCeti.NumberTheory.NumberField.CMType.PeriodMap
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.IntegralGL
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.TorsionClass
+import TauCeti.NumberTheory.NumberField.CMField.Basic
 
 /-!
 # Signed frames, moduli points and their isomorphisms at a level

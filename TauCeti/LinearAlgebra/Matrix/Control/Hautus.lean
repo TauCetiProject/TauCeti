@@ -6,8 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.Matrix.Control.Observability
+public import Mathlib.Algebra.Algebra.Spectrum.Basic
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import Mathlib.Data.Matrix.ColumnRowPartitioned
+import TauCeti.Algebra.Algebra.Spectrum
 import TauCeti.LinearAlgebra.Matrix.Rank
 import Mathlib.LinearAlgebra.Eigenspace.Triangularizable
 import Mathlib.LinearAlgebra.Matrix.Dual
@@ -27,12 +29,19 @@ Over an algebraically closed field the converses hold: a nonzero unobservable su
 (`Module.End.exists_eigenvalue`), and controllability follows by the duality
 `Matrix.isObservable_iff_isControllable_transpose`.
 
+Over a commutative ring, surjectivity of the Hautus matrix `[μI − A, B]` at a single scalar
+relates the spectrum of a closed loop to the spectrum of a quotient on which the inputs vanish.
+
 ## Main results
 
 * `Matrix.IsObservable.eq_zero_of_mulVec_eq_smul`: an observable pair has no eigenvector in the
   kernel of the output matrix.
 * `Matrix.IsControllable.eq_zero_of_vecMul_eq_smul`: a controllable pair has no left eigenvector
   annihilating the input matrix.
+* `Matrix.mulVec_fromCols_surjective_of_notMem_spectrum_add_mul` gives surjectivity outside
+  the spectrum of any closed loop `A + B * F`.
+* `Matrix.notMem_spectrum_of_mulVec_fromCols_surjective` excludes `μ` from the spectrum of
+  every such quotient when the Hautus matrix at `μ` is surjective.
 * `Matrix.isObservable_iff_forall_mulVec_eq_smul`,
   `Matrix.isControllable_iff_forall_vecMul_eq_smul`: over an algebraically closed field these
   eigenvector conditions characterize observability and controllability.
@@ -102,6 +111,39 @@ theorem IsControllable.eq_zero_of_vecMul_eq_smul [Fintype m] {B : Matrix n m R}
   simpa using hx (Pi.single i 1)
 
 end CommSemiring
+
+/-! ### The Hautus matrix at a single scalar -/
+
+section CommRing
+
+variable [CommRing R] [Fintype m] {A : Matrix n n R} {B : Matrix n m R} {μ : R}
+
+/-- If `μ` lies outside the closed-loop spectrum, the Hautus matrix at `μ` is surjective. -/
+theorem mulVec_fromCols_surjective_of_notMem_spectrum_add_mul {F : Matrix m n R}
+    (h : μ ∉ spectrum R (A + B * F)) :
+    Function.Surjective (fromCols (μ • 1 - A) B).mulVec := by
+  rw [spectrum.notMem_iff_isUnit_smul_one_sub, ← mulVec_surjective_iff_isUnit] at h
+  intro y
+  obtain ⟨x, rfl⟩ := h y
+  refine ⟨Sum.elim x (-(F *ᵥ x)), ?_⟩
+  rw [fromCols_mulVec_sumElim]
+  simp only [sub_mulVec, add_mulVec, mulVec_neg, mulVec_mulVec, ← sub_eq_add_neg, sub_sub]
+
+/-- If a surjection `Q` intertwines `A` with `D` and annihilates the inputs, every scalar at
+which the Hautus matrix is surjective lies outside the spectrum of `D`. -/
+theorem notMem_spectrum_of_mulVec_fromCols_surjective
+    {ι : Type*} [Fintype ι] [DecidableEq ι] {D : Matrix ι ι R} {Q : Matrix ι n R}
+    (hQ : Function.Surjective Q.mulVec) (hA : Q * A = D * Q) (hB : Q * B = 0)
+    (h : Function.Surjective (fromCols (μ • 1 - A) B).mulVec) :
+    μ ∉ spectrum R D := by
+  rw [spectrum.notMem_iff_isUnit_smul_one_sub, ← mulVec_surjective_iff_isUnit]
+  intro y
+  obtain ⟨z, rfl⟩ := hQ.comp h y
+  refine ⟨Q *ᵥ (z ∘ Sum.inl), ?_⟩
+  simp [mulVec_add, mulVec_mulVec, Matrix.mul_sub, Matrix.sub_mul, Matrix.mul_smul,
+    Matrix.smul_mul, hA, hB]
+
+end CommRing
 
 section IsAlgClosed
 

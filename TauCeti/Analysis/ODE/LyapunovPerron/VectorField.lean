@@ -175,16 +175,17 @@ variable {ι : Type*} {l : Filter ι} {Vs : ι → E → E} {xs : ι → E} {U :
 
 /-- **Remainders of a `C¹`-convergent family of vector fields.** Let `Vs i` be `C¹` near `x`, with
 zeros `xs i → x` and derivatives converging uniformly to the derivative of `V`, which vanishes at
-`x` with derivative `A`. Read against the fixed linear part `A`, one radius `r` and one Lipschitz
-constant `ε` serve the remainder of `V` at `x` and, eventually, the remainders of `Vs i` at
-`xs i`; these remainders and their derivatives converge uniformly on the closed ball of
-radius `r`. -/
+`x` with derivative `A`. Read against the fixed linear part `A`, one radius `r`, at most a given
+`R > 0`, and one Lipschitz constant `ε` serve the remainder of `V` at `x` and, eventually, the
+remainders of `Vs i` at `xs i`; these remainders and their derivatives converge uniformly on the
+closed ball of radius `r`. -/
 private theorem exists_vectorField_remainder_tendsto (hU : U ∈ 𝓝 x)
     (hVU : ContDiffOn ℝ 1 V U) (hx : V x = 0) (hA : HasFDerivAt V A x)
     (hVsU : ∀ᶠ i in l, ContDiffOn ℝ 1 (Vs i) U) (hxs : Tendsto xs l (𝓝 x))
     (hVsx : ∀ᶠ i in l, Vs i (xs i) = 0)
-    (hVs' : TendstoUniformlyOn (fun i ↦ fderiv ℝ (Vs i)) (fderiv ℝ V) l U) (hα : 0 < α) :
-    ∃ ε : ℝ≥0, ∃ r > 0, 2 * K * (ε * 2) < α ∧
+    (hVs' : TendstoUniformlyOn (fun i ↦ fderiv ℝ (Vs i)) (fderiv ℝ V) l U) (hα : 0 < α)
+    {R : ℝ} (hR : 0 < R) :
+    ∃ ε : ℝ≥0, ∃ r > 0, r ≤ R ∧ 2 * K * (ε * 2) < α ∧
       LipschitzOnWith ε (fun z ↦ V (x + z) - A z) (closedBall 0 r) ∧
       (∀ z ∈ closedBall (0 : E) r,
         HasFDerivAt (fun z ↦ V (x + z) - A z) (fderiv ℝ V (x + z) - A) z) ∧
@@ -199,25 +200,26 @@ private theorem exists_vectorField_remainder_tendsto (hU : U ∈ 𝓝 x)
       TendstoUniformlyOn (fun i z ↦ fderiv ℝ (Vs i) (xs i + z) - A)
         (fun z ↦ fderiv ℝ V (x + z) - A) l (closedBall 0 r) := by
   obtain ⟨ε, hε, hsmall⟩ := exists_pos_two_mul_mul_lt (K := K) hα
-  obtain ⟨R, hR, hRU⟩ := Metric.mem_nhds_iff.1 hU
-  have hVR : ContDiffOn ℝ 1 V (ball x R) := hVU.mono hRU
+  obtain ⟨S, hS, hSU⟩ := Metric.mem_nhds_iff.1 hU
+  have hVS : ContDiffOn ℝ 1 V (ball x S) := hVU.mono hSU
   obtain ⟨δ, hδ, hδA⟩ := Metric.continuousAt_iff.1
-    ((hVR.continuousOn_fderiv_of_isOpen isOpen_ball le_rfl).continuousAt (ball_mem_nhds x hR))
+    ((hVS.continuousOn_fderiv_of_isOpen isOpen_ball le_rfl).continuousAt (ball_mem_nhds x hS))
     (ε / 2) (by positivity)
   rw [hA.fderiv] at hδA
   -- Work on the compact ball of radius `2 r` around `x`, on which every field is `C¹` and
   -- `DV` is `ε / 2`-close to `A`; it contains the `r`-balls around the nearby zeros.
-  obtain ⟨r, hr, hrR, hrδ⟩ : ∃ r > 0, r ≤ R / 4 ∧ r ≤ δ / 4 :=
-    ⟨min (R / 4) (δ / 4), lt_min (by positivity) (by positivity), min_le_left _ _,
+  obtain ⟨r, hr, hrS, hrδ, hrR⟩ : ∃ r > 0, r ≤ S / 4 ∧ r ≤ δ / 4 ∧ r ≤ R :=
+    ⟨min (min (S / 4) (δ / 4)) R, lt_min (lt_min (by positivity) (by positivity)) hR,
+      (min_le_left _ _).trans (min_le_left _ _), (min_le_left _ _).trans (min_le_right _ _),
       min_le_right _ _⟩
-  have hbig : closedBall x (2 * r) ⊆ ball x R := closedBall_subset_ball (by linarith)
+  have hbig : closedBall x (2 * r) ⊆ ball x S := closedBall_subset_ball (by linarith)
   have hVA (y : E) (hy : y ∈ closedBall x (2 * r)) : ‖fderiv ℝ V y - A‖ < ε / 2 := by
     rw [← dist_eq_norm]
     exact hδA ((mem_closedBall.1 hy).trans_lt (by linarith))
   have hshift {c : E} (hc : dist c x ≤ r) : closedBall c r ⊆ closedBall x (2 * r) :=
     closedBall_subset_closedBall' (by linarith)
   have hxx : dist x x ≤ r := by simpa using hr.le
-  obtain ⟨hN, hNd, hN'⟩ := remainder_data_of_nnNorm_fderiv_sub_le isOpen_ball hVR
+  obtain ⟨hN, hNd, hN'⟩ := remainder_data_of_nnNorm_fderiv_sub_le isOpen_ball hVS
     ((hshift hxx).trans hbig) fun y hy ↦ by
       rw [← NNReal.coe_le_coe, coe_nnNorm]
       linarith [hVA y (hshift hxx hy), ε.coe_nonneg]
@@ -235,20 +237,20 @@ private theorem exists_vectorField_remainder_tendsto (hU : U ∈ 𝓝 x)
         HasFDerivAt (fun z ↦ Vs i (xs i + z) - A z) (fderiv ℝ (Vs i) (xs i + z) - A) z) ∧
       UniformContinuousOn (fun z ↦ fderiv ℝ (Vs i) (xs i + z) - A) (ball 0 r) :=
     hnear.mono fun i hi ↦ ⟨hi.2.1, remainder_data_of_nnNorm_fderiv_sub_le
-    isOpen_ball (hi.1.mono hRU) ((hshift hi.2.2.1).trans hbig) fun y hy ↦ by
+    isOpen_ball (hi.1.mono hSU) ((hshift hi.2.2.1).trans hbig) fun y hy ↦ by
       rw [← NNReal.coe_le_coe, coe_nnNorm]
-      linarith [hi.2.2.2 y (hRU (hbig (hshift hi.2.2.1 hy))), hVA y (hshift hi.2.2.1 hy),
+      linarith [hi.2.2.2 y (hSU (hbig (hshift hi.2.2.1 hy))), hVA y (hshift hi.2.2.1 hy),
         norm_sub_le_norm_sub_add_norm_sub (fderiv ℝ (Vs i) y) (fderiv ℝ V y) A]⟩
   -- Reading `D(Vs i)` at the moving base points `xs i` costs only the uniform continuity of `DV`.
   have hconv' : TendstoUniformlyOn (fun i z ↦ fderiv ℝ (Vs i) (xs i + z) - A)
       (fun z ↦ fderiv ℝ V (x + z) - A) l (closedBall 0 r) :=
-    ((hVs'.mono (hbig.trans hRU)).comp_tendstoUniformlyOn
+    ((hVs'.mono (hbig.trans hSU)).comp_tendstoUniformlyOn
       ((isCompact_closedBall x (2 * r)).uniformContinuousOn_of_continuous
-        ((hVR.continuousOn_fderiv_of_isOpen isOpen_ball le_rfl).mono hbig))
+        ((hVS.continuousOn_fderiv_of_isOpen isOpen_ball le_rfl).mono hbig))
       ((hxs.tendstoUniformlyOn_const _).add (tendstoUniformlyOn_const id l _)) hT
       fun z hz ↦ hshift hxx (by simpa [dist_eq_norm] using hz)).sub
       (tendstoUniformlyOn_const (fun _ ↦ A) l _)
-  refine ⟨ε, r, hr, hsmall, hN, hNd, hN', hgood, ?_, hconv'⟩
+  refine ⟨ε, r, hr, hrR, hsmall, hN, hNd, hN', hgood, ?_, hconv'⟩
   -- The remainders agree at `0`, so the mean value theorem converts uniform convergence of their
   -- derivatives on the convex ball into uniform convergence of their values.
   refine Metric.tendstoUniformlyOn_iff.2 fun e he ↦ ?_
@@ -273,8 +275,9 @@ private theorem exists_vectorField_remainder_tendsto_data (hU : U ∈ 𝓝 x)
     (hVU : ContDiffOn ℝ 1 V U) (hx : V x = 0) (hA : HasFDerivAt V A x)
     (hVsU : ∀ᶠ i in l, ContDiffOn ℝ 1 (Vs i) U) (hxs : Tendsto xs l (𝓝 x))
     (hVsx : ∀ᶠ i in l, Vs i (xs i) = 0)
-    (hVs' : TendstoUniformlyOn (fun i ↦ fderiv ℝ (Vs i)) (fderiv ℝ V) l U) (hα : 0 < α) :
-    ∃ ε : ℝ≥0, ∃ r > 0, ∃ ρ > 0, ∃ F : ι → E → E, ∃ F' : ι → E → E →L[ℝ] E,
+    (hVs' : TendstoUniformlyOn (fun i ↦ fderiv ℝ (Vs i)) (fderiv ℝ V) l U) (hα : 0 < α)
+    {R : ℝ} (hR : 0 < R) :
+    ∃ ε : ℝ≥0, ∃ r > 0, r ≤ R ∧ ∃ ρ > 0, ∃ F : ι → E → E, ∃ F' : ι → E → E →L[ℝ] E,
       2 * K * (ε * 2) < α ∧ (K : ℝ) / (1 - 2 * K * ((ε : ℝ) * 2) / α) * ρ < r ∧
       (∀ z ∈ closedBall (0 : E) ρ, (K : ℝ) / (1 - 2 * K * ((ε : ℝ) * 2) / α) * ‖z‖ < r) ∧
       LipschitzOnWith ε (fun z ↦ V (x + z) - A z) (closedBall 0 r) ∧
@@ -288,8 +291,8 @@ private theorem exists_vectorField_remainder_tendsto_data (hU : U ∈ 𝓝 x)
       TendstoUniformlyOn F' (fun z ↦ fderiv ℝ V (x + z) - A) l (ball 0 r) ∧
       ∀ᶠ i in l, ∀ z, A z + F i z = Vs i (xs i + z) := by
   classical
-  obtain ⟨ε, r, hr, hsmall, hN, hNd, hN', hgood, hconv, hconv'⟩ :=
-    exists_vectorField_remainder_tendsto (K := K) hU hVU hx hA hVsU hxs hVsx hVs' hα
+  obtain ⟨ε, r, hr, hrR, hsmall, hN, hNd, hN', hgood, hconv, hconv'⟩ :=
+    exists_vectorField_remainder_tendsto (K := K) hU hVU hx hA hVsU hxs hVsx hVs' hα hR
   -- The indices at which the remainder of `Vs i` satisfies the estimates of the construction.
   let good : ι → Prop := fun i ↦ Vs i (xs i) = 0 ∧
     LipschitzOnWith ε (fun z ↦ Vs i (xs i + z) - A z) (closedBall 0 r) ∧
@@ -306,7 +309,7 @@ private theorem exists_vectorField_remainder_tendsto_data (hU : U ∈ 𝓝 x)
       have hi : good i := hi
       simp [F, F', hi]
   obtain ⟨ρ, hρ, hρr, hball⟩ := exists_pos_lyapunovPerronBound_mul_lt (E := E) hsmall hr
-  refine ⟨ε, r, hr, ρ, hρ, F, F', hsmall, hρr, hball, hN,
+  refine ⟨ε, r, hr, hrR, ρ, hρ, F, F', hsmall, hρr, hball, hN,
     fun z hz ↦ hNd z (ball_subset_closedBall hz), hN', fun i ↦ ?_, fun i ↦ ?_, fun i ↦ ?_,
     fun i ↦ ?_, hconv.congr (hFgood.mono fun i hi ↦ by rw [hi.1]; exact fun _ _ ↦ rfl),
     (hconv'.mono ball_subset_closedBall).congr
@@ -438,14 +441,14 @@ include hs hu hα hP hAP hU hVU hx hA hVsU hxs hVsx hVs'
 vector field near a zero `x` whose derivative `A` has an exponential dichotomy with commuting
 stable projection `P`. Let `Vs i` be `C¹` vector fields whose derivatives converge to the derivative
 of `V` uniformly on a neighbourhood of `x`, and whose zeros `xs i` converge to `x`; this makes
-`Vs i` converge to `V` in `C¹` near `x`. Then for one confinement radius `r` and one
-parameter radius `ρ`, the local stable set of `V` at `x` and, eventually, the local stable set of
-`Vs i` at `xs i`, both read in displacement coordinates and truncated by `‖P z‖ ≤ ρ`, are the
-graphs over `range P ∩ closedBall 0 ρ` of maps `g` and `G i` that are `C¹` on the closed ball of
-radius `ρ`. The maps `G i` converge to `g` uniformly, and their derivatives converge uniformly on
-the closed ball of radius `ρ`. -/
-theorem exists_localStableGraph_tendstoUniformlyOn_fderiv :
-    ∃ r > 0, ∃ ρ > 0, ∃ g : E → E, ∃ G : ι → E → E,
+`Vs i` converge to `V` in `C¹` near `x`. Then for one confinement radius `r`, which can be taken
+below any given `R > 0`, and one parameter radius `ρ`, the local stable set of `V` at `x` and,
+eventually, the local stable set of `Vs i` at `xs i`, both read in displacement coordinates and
+truncated by `‖P z‖ ≤ ρ`, are the graphs over `range P ∩ closedBall 0 ρ` of maps `g` and `G i`
+that are `C¹` on the closed ball of radius `ρ`. The maps `G i` converge to `g` uniformly, and their
+derivatives converge uniformly on the closed ball of radius `ρ`. -/
+theorem exists_localStableGraph_tendstoUniformlyOn_fderiv {R : ℝ} (hR : 0 < R) :
+    ∃ r > 0, r ≤ R ∧ ∃ ρ > 0, ∃ g : E → E, ∃ G : ι → E → E,
       {z : E | (∃ y : ℝ → E, IsIntegralCurveOn y (fun _ w ↦ V (x + w)) (Ici 0) ∧
         y 0 = z ∧ MapsTo y (Ici 0) (closedBall 0 r)) ∧ ‖P z‖ ≤ ρ} =
         (fun z ↦ z + g z) '' (Set.range P ∩ closedBall 0 ρ) ∧
@@ -457,11 +460,12 @@ theorem exists_localStableGraph_tendstoUniformlyOn_fderiv :
         ∀ z ∈ closedBall (0 : E) ρ, ContDiffAt ℝ 1 (G i) z) ∧
       TendstoUniformly G g l ∧
       TendstoUniformlyOn (fun i ↦ fderiv ℝ (G i)) (fderiv ℝ g) l (closedBall 0 ρ) := by
-  obtain ⟨ε, r, hr, ρ, hρ, F, F', hsmall, hρr, hball, hN, hNd, hN', hF, hF0, hFd, hF', hFN,
+  obtain ⟨ε, r, hr, hrR, ρ, hρ, F, F', hsmall, hρr, hball, hN, hNd, hN', hF, hF0, hFd, hF', hFN,
     hFN', hfield⟩ :=
     TauCeti.exists_vectorField_remainder_tendsto_data (K := K) hU hVU hx hA hVsU hxs hVsx hVs' hα
+      hR
   have hN0 : V (x + 0) - A 0 = 0 := by simp [hx]
-  refine ⟨r, hr, ρ, hρ, localStableGraphMap A P _ r hs hu hr.le hN hsmall,
+  refine ⟨r, hr, hrR, ρ, hρ, localStableGraphMap A P _ r hs hu hr.le hN hsmall,
     fun i ↦ localStableGraphMap A P (F i) r hs hu hr.le (hF i) hsmall, ?_,
     fun z hz ↦ contDiffAt_localStableGraphMap hs hu hr.le hN hsmall hN0 hNd hN' (hball z hz),
     hfield.mono fun i hi ↦ ⟨?_, fun z hz ↦ contDiffAt_localStableGraphMap hs hu hr.le (hF i)
@@ -483,13 +487,14 @@ theorem exists_localStableGraph_tendstoUniformlyOn_fderiv :
     rwa [hfieldVs] at hset
 
 /-- **Local unstable graphs depend continuously in `C¹` on the vector field.** Under the
-hypotheses of `ContinuousLinearMap.exists_localStableGraph_tendstoUniformlyOn_fderiv`, the local
-unstable sets of `V` at `x` and, eventually, of `Vs i` at `xs i`, read in displacement coordinates
-and truncated by `‖z - P z‖ ≤ ρ`, are the graphs over `range (1 - P) ∩ closedBall 0 ρ` of maps `g`
-and `G i` that are `C¹` on the closed ball of radius `ρ`. The maps `G i` converge to `g` uniformly,
+hypotheses of `ContinuousLinearMap.exists_localStableGraph_tendstoUniformlyOn_fderiv`, for one
+confinement radius `r ≤ R` and one parameter radius `ρ`, the local unstable sets of `V` at `x`
+and, eventually, of `Vs i` at `xs i`, read in displacement coordinates and truncated by
+`‖z - P z‖ ≤ ρ`, are the graphs over `range (1 - P) ∩ closedBall 0 ρ` of maps `g` and `G i` that
+are `C¹` on the closed ball of radius `ρ`. The maps `G i` converge to `g` uniformly,
 and their derivatives converge uniformly on the closed ball of radius `ρ`. -/
-theorem exists_localUnstableGraph_tendstoUniformlyOn_fderiv :
-    ∃ r > 0, ∃ ρ > 0, ∃ g : E → E, ∃ G : ι → E → E,
+theorem exists_localUnstableGraph_tendstoUniformlyOn_fderiv {R : ℝ} (hR : 0 < R) :
+    ∃ r > 0, r ≤ R ∧ ∃ ρ > 0, ∃ g : E → E, ∃ G : ι → E → E,
       {z : E | (∃ y : ℝ → E, IsIntegralCurveOn y (fun _ w ↦ V (x + w)) (Iic 0) ∧
         y 0 = z ∧ MapsTo y (Iic 0) (closedBall 0 r)) ∧ ‖z - P z‖ ≤ ρ} =
         (fun z ↦ z + g z) '' (Set.range (ContinuousLinearMap.id ℝ E - P) ∩ closedBall 0 ρ) ∧
@@ -501,11 +506,12 @@ theorem exists_localUnstableGraph_tendstoUniformlyOn_fderiv :
         ∀ z ∈ closedBall (0 : E) ρ, ContDiffAt ℝ 1 (G i) z) ∧
       TendstoUniformly G g l ∧
       TendstoUniformlyOn (fun i ↦ fderiv ℝ (G i)) (fderiv ℝ g) l (closedBall 0 ρ) := by
-  obtain ⟨ε, r, hr, ρ, hρ, F, F', hsmall, hρr, hball, hN, hNd, hN', hF, hF0, hFd, hF', hFN,
+  obtain ⟨ε, r, hr, hrR, ρ, hρ, F, F', hsmall, hρr, hball, hN, hNd, hN', hF, hF0, hFd, hF', hFN,
     hFN', hfield⟩ :=
     TauCeti.exists_vectorField_remainder_tendsto_data (K := K) hU hVU hx hA hVsU hxs hVsx hVs' hα
+      hR
   have hN0 : V (x + 0) - A 0 = 0 := by simp [hx]
-  refine ⟨r, hr, ρ, hρ, localUnstableGraphMap A P _ r hs hu hr.le hN hsmall,
+  refine ⟨r, hr, hrR, ρ, hρ, localUnstableGraphMap A P _ r hs hu hr.le hN hsmall,
     fun i ↦ localUnstableGraphMap A P (F i) r hs hu hr.le (hF i) hsmall, ?_,
     fun z hz ↦ contDiffAt_localUnstableGraphMap hs hu hr.le hN hsmall hN0 hNd hN' (hball z hz),
     hfield.mono fun i hi ↦ ⟨?_, fun z hz ↦ contDiffAt_localUnstableGraphMap hs hu hr.le (hF i)
@@ -546,9 +552,10 @@ against the fixed linear part `A`, the remainders `z ↦ V c (x c + z) - A z` ar
 `ε`-Lipschitz on one ball of confinement of radius `r`, and jointly uniformly `C^n` on the product
 of balls.
 
-The remainders `M c` returned here agree with those of `V c` for `c` in the closed ball of radius
-`r` around `c₀` and with the remainder of `V c₀` elsewhere, so that every `M c` is `ε`-Lipschitz on
-the ball of confinement, as the parametric cut-off construction requires. For `c` in the open ball
+The ball of confinement can be taken of radius at most any given `R > 0`. The remainders `M c`
+returned here agree with those of `V c` for `c` in the closed ball of radius `r` around `c₀` and
+with the remainder of `V c₀` elsewhere, so that every `M c` is `ε`-Lipschitz on the ball of
+confinement, as the parametric cut-off construction requires. For `c` in the open ball
 they vanish at `0` and `A + M c` is the field `V c` in displacement coordinates around `x c`. The
 parameter radius `ρ` keeps every Lyapunov--Perron solution with a parameter in the closed ball of
 radius `ρ` strictly inside the ball of confinement. -/
@@ -559,8 +566,8 @@ private theorem exists_vectorFieldFamily_remainder_data (P : E →L[ℝ] E)
       ‖NormedSpace.exp (t • A) (z - P z)‖ ≤ K * Real.exp (α * t) * ‖z‖)
     (hα : 0 < α) (hAP : Commute A P) (hn : 1 ≤ n)
     (hV : ContDiffAt ℝ n (fun p : Λ × E ↦ V p.1 p.2) (c₀, x₀)) (hx₀ : V c₀ x₀ = 0)
-    (hA : HasFDerivAt (V c₀) A x₀) :
-    ∃ x : Λ → E, x c₀ = x₀ ∧ ∃ ε : ℝ≥0, ∃ r > 0, ∃ ρ > 0, ∃ M : Λ → E → E,
+    (hA : HasFDerivAt (V c₀) A x₀) {R : ℝ} (hR : 0 < R) :
+    ∃ x : Λ → E, x c₀ = x₀ ∧ ∃ ε : ℝ≥0, ∃ r > 0, r ≤ R ∧ ∃ ρ > 0, ∃ M : Λ → E → E,
       2 * K * (ε * 2) < α ∧ (K : ℝ) / (1 - 2 * K * ((ε : ℝ) * 2) / α) * ρ < r ∧
       (∀ z ∈ closedBall (0 : E) ρ, (K : ℝ) / (1 - 2 * K * ((ε : ℝ) * 2) / α) * ‖z‖ < r) ∧
       (∀ c, LipschitzOnWith ε (M c) (closedBall 0 r)) ∧
@@ -586,9 +593,9 @@ private theorem exists_vectorFieldFamily_remainder_data (P : E →L[ℝ] E)
   obtain ⟨r₂, hr₂, hGu⟩ := hG.exists_uniformContDiffOn_closedBall
   obtain ⟨r₃, hr₃, hr₃z⟩ := Metric.mem_nhds_iff.1 (((hxn.eventually (by simp)).and hzero).and hlip)
   obtain ⟨r₄, hr₄, hr₄u⟩ := Metric.mem_nhds_iff.1 huniq
-  obtain ⟨r, hr, hr1, hr2, hr3, hr4⟩ : ∃ r > 0, r < r₁ ∧ r ≤ r₂ ∧ r < r₃ ∧ r ≤ r₄ :=
-    ⟨min (min (r₁ / 2) r₂) (min (r₃ / 2) r₄), by positivity, by grind, by grind, by grind,
-      by grind⟩
+  obtain ⟨r, hr, hr1, hr2, hr3, hr4, hrR⟩ : ∃ r > 0, r < r₁ ∧ r ≤ r₂ ∧ r < r₃ ∧ r ≤ r₄ ∧ r ≤ R :=
+    ⟨min (min (r₁ / 2) r₂) (min (min (r₃ / 2) r₄) R), by positivity, by grind, by grind, by grind,
+      by grind, by grind⟩
   have hlipr (c : Λ) (hc : c ∈ closedBall c₀ r) :
       LipschitzOnWith ε (fun z ↦ V c (x c + z) - A z) (closedBall 0 r) :=
     (hr₃z (closedBall_subset_ball hr3 hc)).2.mono ((closedBall_subset_ball hr1).trans hr₁t)
@@ -598,7 +605,7 @@ private theorem exists_vectorFieldFamily_remainder_data (P : E →L[ℝ] E)
   have hMc {c : Λ} (hc : c ∈ closedBall c₀ r) : M c = fun z ↦ V c (x c + z) - A z :=
     ite_eq_left hc
   obtain ⟨ρ, hρ, hρr, hball⟩ := exists_pos_lyapunovPerronBound_mul_lt (E := E) hsmall hr
-  refine ⟨x, hxc₀, ε, r, hr, ρ, hρ, M, hsmall, hρr, hball, fun c ↦ ?_, ?_,
+  refine ⟨x, hxc₀, ε, r, hr, hrR, ρ, hρ, M, hsmall, hρr, hball, fun c ↦ ?_, ?_,
     by rw [hMc (mem_closedBall_self hr.le)]; exact hG0, fun c hc ↦ ?_,
     fun c hc ↦ funext fun _ ↦ funext fun z ↦ by simp [hMc (ball_subset_closedBall hc)],
     fun c hc ↦ ?_⟩
@@ -647,11 +654,11 @@ stable projection `P`. Then for `c` in a ball of radius `δ` around `c₀`:
   map `g c` with values in `ker P`, which vanishes at `0` and is Lipschitz with a constant
   independent of `c`; these solutions tend to `x c`.
 
-The radii `δ`, `r` and `ρ` do not depend on `c`, and `(z, c) ↦ g c z` is jointly `C^n` at every
-point with `‖z‖ ≤ ρ` and `c` in the ball of radius `δ`. At `c₀` the graph is tangent to
-`range P`. -/
-theorem exists_localStableGraph_contDiffAt_prod :
-    ∃ x : Λ → E, x c₀ = x₀ ∧ ∃ δ > 0, ∃ r > 0, ∃ ρ > 0, ∃ g : Λ → E → E, ∃ C : ℝ≥0,
+The radii `δ`, `r` and `ρ` do not depend on `c`, the confinement radius `r` can be taken below any
+given `R > 0`, and `(z, c) ↦ g c z` is jointly `C^n` at every point with `‖z‖ ≤ ρ` and `c` in the
+ball of radius `δ`. At `c₀` the graph is tangent to `range P`. -/
+theorem exists_localStableGraph_contDiffAt_prod {R : ℝ} (hR : 0 < R) :
+    ∃ x : Λ → E, x c₀ = x₀ ∧ ∃ δ > 0, ∃ r > 0, r ≤ R ∧ ∃ ρ > 0, ∃ g : Λ → E → E, ∃ C : ℝ≥0,
       HasFDerivAt (g c₀) (0 : E →L[ℝ] E) 0 ∧
       (∀ c ∈ ball c₀ δ, ContDiffAt ℝ n x c ∧ V c (x c) = 0 ∧
         (∀ z ∈ ball x₀ δ, V c z = 0 → z = x c) ∧
@@ -663,9 +670,9 @@ theorem exists_localStableGraph_contDiffAt_prod :
           MapsTo y (Ici 0) (closedBall 0 r) → Tendsto y atTop (𝓝 0)) ∧
       ∀ c ∈ ball c₀ δ, ∀ z ∈ closedBall (0 : E) ρ,
         ContDiffAt ℝ n (fun p : E × Λ ↦ g p.2 p.1) (z, c) := by
-  obtain ⟨x, hxc₀, ε, r, hr, ρ, hρ, M, hsmall, hρr, hball, hM, hMn, hM₀', hM0, hfield, hc⟩ :=
-    TauCeti.exists_vectorFieldFamily_remainder_data P hs hu hα hAP hn hV hx₀ hA
-  refine ⟨x, hxc₀, r, hr, r, hr, ρ, hρ,
+  obtain ⟨x, hxc₀, ε, r, hr, hrR, ρ, hρ, M, hsmall, hρr, hball, hM, hMn, hM₀', hM0, hfield, hc⟩ :=
+    TauCeti.exists_vectorFieldFamily_remainder_data P hs hu hα hAP hn hV hx₀ hA hR
+  refine ⟨x, hxc₀, r, hr, r, hr, hrR, ρ, hρ,
     fun c ↦ localStableGraphMap A P (M c) r hs hu hr.le (hM c) hsmall, _,
     hasFDerivAt_localStableGraphMap_zero hs hu hr.le (hM c₀) hsmall
       (hM0 c₀ (mem_ball_self hr)) hM₀', fun c hcr ↦ ⟨(hc c hcr).1, (hc c hcr).2.1, (hc c hcr).2.2,
@@ -690,9 +697,10 @@ that stay in the closed ball of radius `r`, truncated by `‖z - P z‖ ≤ ρ`,
 `range (1 - P) ∩ closedBall 0 ρ` of a map `g c` with values in `range P`, which vanishes at `0` and
 is Lipschitz with a constant independent of `c`; these solutions tend to `x c` in backward time.
 The map `(z, c) ↦ g c z` is jointly `C^n` at every point with `‖z‖ ≤ ρ` and `c` in the ball of
-radius `δ`, and at `c₀` the graph is tangent to `range (1 - P)`. -/
-theorem exists_localUnstableGraph_contDiffAt_prod :
-    ∃ x : Λ → E, x c₀ = x₀ ∧ ∃ δ > 0, ∃ r > 0, ∃ ρ > 0, ∃ g : Λ → E → E, ∃ C : ℝ≥0,
+radius `δ`, and at `c₀` the graph is tangent to `range (1 - P)`. The confinement radius `r` can be
+taken below any given `R > 0`. -/
+theorem exists_localUnstableGraph_contDiffAt_prod {R : ℝ} (hR : 0 < R) :
+    ∃ x : Λ → E, x c₀ = x₀ ∧ ∃ δ > 0, ∃ r > 0, r ≤ R ∧ ∃ ρ > 0, ∃ g : Λ → E → E, ∃ C : ℝ≥0,
       HasFDerivAt (g c₀) (0 : E →L[ℝ] E) 0 ∧
       (∀ c ∈ ball c₀ δ, ContDiffAt ℝ n x c ∧ V c (x c) = 0 ∧
         (∀ z ∈ ball x₀ δ, V c z = 0 → z = x c) ∧
@@ -706,9 +714,9 @@ theorem exists_localUnstableGraph_contDiffAt_prod :
           MapsTo y (Iic 0) (closedBall 0 r) → Tendsto y atBot (𝓝 0)) ∧
       ∀ c ∈ ball c₀ δ, ∀ z ∈ closedBall (0 : E) ρ,
         ContDiffAt ℝ n (fun p : E × Λ ↦ g p.2 p.1) (z, c) := by
-  obtain ⟨x, hxc₀, ε, r, hr, ρ, hρ, M, hsmall, hρr, hball, hM, hMn, hM₀', hM0, hfield, hc⟩ :=
-    TauCeti.exists_vectorFieldFamily_remainder_data P hs hu hα hAP hn hV hx₀ hA
-  refine ⟨x, hxc₀, r, hr, r, hr, ρ, hρ,
+  obtain ⟨x, hxc₀, ε, r, hr, hrR, ρ, hρ, M, hsmall, hρr, hball, hM, hMn, hM₀', hM0, hfield, hc⟩ :=
+    TauCeti.exists_vectorFieldFamily_remainder_data P hs hu hα hAP hn hV hx₀ hA hR
+  refine ⟨x, hxc₀, r, hr, r, hr, hrR, ρ, hρ,
     fun c ↦ localUnstableGraphMap A P (M c) r hs hu hr.le (hM c) hsmall, _,
     hasFDerivAt_localUnstableGraphMap_zero hs hu hr.le (hM c₀) hsmall
       (hM0 c₀ (mem_ball_self hr)) hM₀', fun c hcr ↦ ⟨(hc c hcr).1, (hc c hcr).2.1, (hc c hcr).2.2,

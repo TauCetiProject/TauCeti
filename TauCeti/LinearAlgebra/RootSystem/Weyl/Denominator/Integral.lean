@@ -280,7 +280,7 @@ private lemma coeff_dotAlternatization_one {y : M} (hy : y ∈ dominantChamber P
   have : Module.IsReflexive ℤ M := .of_isPerfPair P.toLinearMap
   have : Module.IsReflexive ℤ N := .of_isPerfPair P.flip.toLinearMap
   simp only [dotAlternatization_eq_sum, twistedWeylReindex_apply, smul_one, mul_one,
-    AddMonoidAlgebra.coeff_sum, Finsupp.finsetSum_apply, AddMonoidAlgebra.coeff_smul_apply]
+    AddMonoidAlgebra.coeff_sum, sum_apply, AddMonoidAlgebra.coeff_smul_apply]
   rw [Fintype.sum_eq_single 1 fun w hw ↦ ?_]
   · simp [rhoShift_one, one_def]
   rw [AddMonoidAlgebra.coeff_single, Finsupp.single_eq_of_ne, smul_zero]
@@ -305,7 +305,7 @@ theorem dotAlternatization_one : dotAlternatization P b 1 = weylDenominator P b 
   rw [← sub_eq_zero]
   refine eq_zero_of_coeff_dominantChamber P b (fun w ↦ ?_) fun y hy ↦ ?_
   · rw [map_sub, dotReindex_dotAlternatization, dotReindex_weylDenominator, smul_sub]
-  · rw [AddMonoidAlgebra.coeff_sub, Finsupp.sub_apply, coeff_dotAlternatization_one P b hy,
+  · rw [AddMonoidAlgebra.coeff_sub, sub_apply, coeff_dotAlternatization_one P b hy,
       coeff_weylDenominator_of_mem_dominantChamber P b hy, sub_self]
 
 end RootPairing

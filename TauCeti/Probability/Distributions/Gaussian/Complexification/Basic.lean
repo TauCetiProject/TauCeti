@@ -18,7 +18,9 @@ import Mathlib.Topology.MetricSpace.Antilipschitz
 import TauCeti.Analysis.Normed.Group.Submodule
 import TauCeti.MeasureTheory.Function.Lp.Basic
 import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
+import TauCeti.MeasureTheory.Function.LpSeminorm.Reflection
 import TauCeti.Probability.Distributions.Gaussian.LpSpan
+import TauCeti.Probability.Distributions.Gaussian.Symmetry
 
 /-!
 # The Gaussian norm on the complexification of a real normed space
@@ -170,29 +172,10 @@ private theorem eLpNorm_fst_smul_le (hp : 1 ≤ p) (x y : X) :
     eLpNorm (fun a : ℝ × ℝ ↦ a.1 • x) p ((gaussianReal 0 1).prod (gaussianReal 0 1)) ≤
       eLpNorm (fun a : ℝ × ℝ ↦ a.1 • x + a.2 • y) p
         ((gaussianReal 0 1).prod (gaussianReal 0 1)) := by
-  set μ := (gaussianReal 0 1).prod (gaussianReal 0 1)
-  set F := fun a : ℝ × ℝ ↦ a.1 • x + a.2 • y
-  have hneg : MeasurePreserving (fun t : ℝ ↦ -t) (gaussianReal 0 1) (gaussianReal 0 1) :=
-    ⟨by fun_prop, by simp [gaussianReal_map_neg]⟩
-  have hrefl : eLpNorm (F ∘ Prod.map id (fun t : ℝ ↦ -t)) p μ = eLpNorm F p μ :=
-    eLpNorm_comp_measurePreserving (aestronglyMeasurable_gaussianPair x y)
-      ((MeasurePreserving.id (gaussianReal 0 1)).prod hneg)
-  have hsum : (fun a : ℝ × ℝ ↦ a.1 • x) =
-      (2⁻¹ : ℝ) • (F + F ∘ Prod.map id (fun t : ℝ ↦ -t)) := by
-    funext a
-    simp only [Pi.smul_apply, Pi.add_apply, Function.comp_apply, Prod.map_fst, Prod.map_snd,
-      id, F]
-    module
-  rw [hsum, eLpNorm_const_smul]
-  calc ‖(2⁻¹ : ℝ)‖ₑ * eLpNorm (F + F ∘ Prod.map id (fun t : ℝ ↦ -t)) p μ
-      ≤ 2⁻¹ * (eLpNorm F p μ + eLpNorm (F ∘ Prod.map id (fun t : ℝ ↦ -t)) p μ) := by
-        gcongr
-        · rw [Real.eNorm_of_nonneg (by norm_num), ENNReal.ofReal_inv_of_pos (by norm_num)]
-          simp
-        · exact eLpNorm_add_le hp
-    _ = eLpNorm F p μ := by
-        rw [hrefl, ← two_mul, ← mul_assoc, ENNReal.inv_mul_cancel two_ne_zero ENNReal.ofNat_ne_top,
-          one_mul]
+  exact eLpNorm_le_eLpNorm_add_of_measurePreserving hp
+    ((MeasurePreserving.id (gaussianReal 0 1)).prod
+      (Measure.measurePreserving_neg (gaussianReal 0 1)))
+    (.of_forall fun _ ↦ rfl) (.of_forall fun a ↦ by simp)
 
 end Combination
 
@@ -225,10 +208,9 @@ theorem gaussianPairNorm_neg (p : ℝ≥0∞) (z : Complexification X) :
 /-- Conjugation preserves the Gaussian norm. -/
 @[simp] theorem gaussianPairNorm_conj (p : ℝ≥0∞) (z : Complexification X) :
     gaussianPairNorm p (conj X z) = gaussianPairNorm p z := by
-  have hneg : MeasurePreserving (fun t : ℝ ↦ -t) (gaussianReal 0 1) (gaussianReal 0 1) :=
-    ⟨by fun_prop, by simp [gaussianReal_map_neg]⟩
   have h := eLpNorm_comp_measurePreserving (aestronglyMeasurable_gaussianPair z.re z.im)
-    ((MeasurePreserving.id (gaussianReal 0 1)).prod hneg) (p := p)
+    ((MeasurePreserving.id (gaussianReal 0 1)).prod
+      (Measure.measurePreserving_neg (gaussianReal 0 1))) (p := p)
   simpa [gaussianPairNorm_def, Function.comp_def] using congrArg
       (fun a : ℝ≥0∞ ↦ a.toReal / (eLpNorm id p (gaussianReal 0 1)).toReal) h
 

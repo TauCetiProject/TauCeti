@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.InformationTheory.Coding.Binary.CodeLoop.DiagonalExtension
+public import TauCeti.InformationTheory.Coding.Binary.CodeLoop.DiagonalExtension.Basic
 public import TauCeti.InformationTheory.Coding.Binary.Golay.Basic
 
 /-!

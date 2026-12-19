@@ -5,367 +5,258 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Fourier.BooleanCube.Noise.Stability
+public import TauCeti.Analysis.Fourier.BooleanCube.Noise.Basic
+import TauCeti.Algebra.BigOperators.Expect
 import TauCeti.Analysis.Fourier.BooleanCube.TwoPoint
-import TauCeti.Analysis.SpecialFunctions.Pow.PowSign
-import TauCeti.Basic.Real.ConjExponents
+import TauCeti.Data.ZMod.Two
 
 /-!
-# Hypercontractivity on the Boolean cube
+# The hypercontractive inequality on the Boolean cube
 
-This file proves the Bonami–Beckner hypercontractive inequality for the noise operator on the
-Boolean cube `ι → ZMod 2`, together with its standard consequences: moment bounds for functions
-of bounded Walsh degree, small-set noise sensitivity, and the level-`k` Fourier weight inequalities.
+For `p ≤ q` with `1 < q` and a real `ρ` with `ρ ^ 2 * (q - 1) ≤ p - 1`, which forces `1 ≤ p`
+and `|ρ| ≤ 1`, the noise operator `noise ρ` does not increase norms from `L^p` to `L^q` of the
+cube: `cubeNorm q (noise ρ f) ≤ cubeNorm p f` for every real function `f` on `ι → ZMod 2`. As
+`q` may exceed `p`, this is much stronger than the contraction of every `L^p` norm by
+`noise ρ`: smoothing by the noise operator makes a function's large values rarer. Together with
+Hölder's inequality it gives the two-function form
+`𝔼 x, f x * noise ρ g x ≤ cubeNorm (1 + r) f * cubeNorm (1 + s) g` for `r, s ≥ 0` with
+`r * s ≤ 1` and `ρ ^ 2 ≤ r * s`.
+
+The inequality bounds the moments of functions of bounded degree, shows that small sets are
+noise sensitive, and through these yields the level inequalities and the theorems of Kahn, Kalai
+and Linial and of Friedgut on coordinates of large influence.
 
 ## Main results
 
-* `TauCeti.expect_mul_noise_le_cubeNorm_mul_cubeNorm`: the two-function hypercontractive
-  inequality `𝔼 x, f x * noise ρ g x ≤ cubeNorm (1 + r) f * cubeNorm (1 + s) g` for `0 ≤ r`,
-  `0 ≤ s`, `|ρ| ≤ 1`, and `ρ ^ 2 ≤ r * s`.
-* `TauCeti.cubeNorm_noise_le`: **Bonami–Beckner hypercontractivity** on the Boolean cube:
-  for `p ≤ q` with `1 < q` and `ρ ^ 2 * (q - 1) ≤ p - 1`, `cubeNorm q (noise ρ f) ≤ cubeNorm p f`.
-* `TauCeti.cubeNorm_le_of_degree_le`: for `2 ≤ q` and a function `f` of Walsh degree at most `k`,
-  `cubeNorm q f ≤ (q - 1) ^ ((k : ℝ) / 2) * cubeNorm 2 f`.
-* `TauCeti.cubeNorm_two_le_of_degree_le`: for `0 < p ≤ 2` and a function `f` of Walsh degree at
-  most `k`, `cubeNorm 2 f ≤ Real.exp ((2 / p - 1) * k) * cubeNorm p f`.
-* `TauCeti.noiseStability_le_rpow`: **small-set noise sensitivity**: for `0 ≤ ρ ≤ 1` and
-  `∀ x, |f x| ≤ 1` (in particular for functions taking values in `{-1, 0, 1}` or `{0, 1}`),
-  `noiseStability ρ f ≤ (𝔼 x, |f x|) ^ (2 / (1 + ρ))`.
-* `TauCeti.sum_filter_card_le_sq_walshCoeff_le`: **level-`k` inequality**: for `∀ x, |f x| ≤ 1`
-  and `(k : ℝ) ≤ 2 * Real.log (𝔼 x, |f x|)⁻¹`, the Fourier weight on sets of size at most `k` is
-  at most `(2 * Real.exp 1 / k * Real.log (𝔼 x, |f x|)⁻¹) ^ k * (𝔼 x, |f x|) ^ 2`.
+* `TauCeti.cubeNorm_noise_le`: **the hypercontractive inequality**
+  `cubeNorm q (noise ρ f) ≤ cubeNorm p f`.
+* `TauCeti.expect_mul_noise_le_cubeNorm_mul_cubeNorm`: its two-function form.
 
 ## Implementation notes
 
-The proof of `cubeNorm_noise_le` proceeds via the two-function form on `Fin n → ZMod 2` by
-induction on `n`, conditioning on the first coordinate (`TauCeti.expect_mul_noise_finSucc` and
-`TauCeti.cubeNorm_finSucc`) and invoking the two-function Bonami two-point inequality
-(`TauCeti.mul_add_mul_mul_le_twoPointNorm_mul_twoPointNorm`), then transporting to an arbitrary
-finite index type `ι` via `Fintype.equivFin ι` (`TauCeti.noise_comp_equiv` and
-`TauCeti.cubeNorm_comp_equiv`). Duality with the extremal dual function
-`x ↦ |noise ρ f x| ^ (q - 1) * Real.sign (noise ρ f x)` (via `Real.abs_rpow_sub_one_mul_sign_mul`
-and `Real.abs_abs_rpow_mul_sign`) recovers `cubeNorm_noise_le` directly for all `p ≤ q`, `1 < q`,
-and `ρ ^ 2 * (q - 1) ≤ p - 1`, without splitting the sign of `ρ` or `p = 1`.
+The proof is by induction on the number of coordinates, the case of one coordinate being
+Bonami's two-point inequality `TauCeti.twoPointNorm_mul_le`. Split the cube at a coordinate `i`
+into the two faces `x i = 0` and `x i = 1`, and let `U` and `V` be the noise operator on the
+remaining coordinates applied to the restrictions of `f` to these faces. At a point `y` of the
+smaller cube, the values of `noise ρ f` on the two faces above `y` are `a + ρ d` and `a - ρ d`
+with `a = (U y + V y) / 2` and `d = (U y - V y) / 2`, so the two-point inequality bounds their
+mean `q`-th power by `((|U y| ^ p + |V y| ^ p) / 2) ^ (q / p)`. Minkowski's inequality in
+`L^(q / p)` of the smaller cube, applied to the two functions `|U| ^ p` and `|V| ^ p`, followed by
+the inequality on the smaller cube, bounds the mean of this over `y` by `(cubeNorm p f) ^ q`.
+The sign of `ρ` plays no role, as the two-point inequality only involves `ρ ^ 2`.
 
 ## References
 
 * R. O'Donnell, *Analysis of Boolean Functions*, Cambridge University Press, 2014
-  (arXiv:2105.10386), Chapters 9 and 10: Theorems 9.21, 9.22, Section 9.4 (Two-Function
-  Hypercontractivity Induction), Section 9.5 (Small-Set Expansion and Level-k Inequalities),
-  Section 10.1 (Hypercontractivity and Two-Function Hypercontractivity, Proposition 10.4).
-* R. de Wolf, *A Brief Introduction to Fourier Analysis on the Boolean Cube*, Theory of Computing
-  Library, Graduate Surveys 1 (2008), Theorem 4.1 and Corollary 4.2.
+  (arXiv:2105.10386), Section 10.1, the Hypercontractivity Theorem and the Two-Function
+  Hypercontractivity Theorem.
+* R. de Wolf, *A Brief Introduction to Fourier Analysis on the Boolean Cube*, Theory of
+  Computing Library Graduate Surveys 1 (2008), Theorem 4.1.
 * A. Bonami, *Étude des coefficients de Fourier des fonctions de `L^p(G)`*, Annales de
   l'Institut Fourier 20 (1970).
 -/
 
 public section
 
-open Filter Finset Real Topology
+open Finset Real
 open scoped BigOperators
 
 namespace TauCeti
 
-/-! ### Two-function hypercontractivity -/
-
--- proof-specific: Fin n induction step for expect_mul_noise_le_cubeNorm_mul_cubeNorm
-/-- Two-function hypercontractivity on `Fin n → ZMod 2` for `0 ≤ r`, `0 ≤ s`, `|ρ| ≤ 1`,
-and `ρ ^ 2 ≤ r * s`. -/
-private lemma expect_mul_noise_le_fin {r s ρ : ℝ} (hr : 0 ≤ r) (hs : 0 ≤ s) (hρ₁ : |ρ| ≤ 1)
-    (hρ : ρ ^ 2 ≤ r * s) : ∀ (n : ℕ) (f g : (Fin n → ZMod 2) → ℝ),
-    𝔼 x, f x * noise ρ g x ≤ cubeNorm (1 + r) f * cubeNorm (1 + s) g
-  | 0, f, g => by
-    have hr0 : 0 < 1 + r := by linarith
-    have hs0 : 0 < 1 + s := by linarith
-    simp only [noise_of_isEmpty, cubeNorm_def, Fintype.expect_eq_sum_div_card,
-      Fintype.sum_unique, Fintype.card_unique, Nat.cast_one, div_one,
-      rpow_rpow_inv (abs_nonneg _) hr0.ne', rpow_rpow_inv (abs_nonneg _) hs0.ne']
-    exact (le_abs_self _).trans_eq (abs_mul _ _)
-  | n + 1, f, g => by
-    have h1 : 0 ≤ (1 + ρ) / 2 := by linarith [(abs_le.1 hρ₁).1]
-    have h2 : 0 ≤ (1 - ρ) / 2 := by linarith [(abs_le.1 hρ₁).2]
-    set f₀ : (Fin n → ZMod 2) → ℝ := fun y ↦ f (Fin.cons 0 y)
-    set f₁ : (Fin n → ZMod 2) → ℝ := fun y ↦ f (Fin.cons 1 y)
-    set g₀ : (Fin n → ZMod 2) → ℝ := fun y ↦ g (Fin.cons 0 y)
-    set g₁ : (Fin n → ZMod 2) → ℝ := fun y ↦ g (Fin.cons 1 y)
-    have ih00 := expect_mul_noise_le_fin hr hs hρ₁ hρ n f₀ g₀
-    have ih01 := expect_mul_noise_le_fin hr hs hρ₁ hρ n f₀ g₁
-    have ih10 := expect_mul_noise_le_fin hr hs hρ₁ hρ n f₁ g₀
-    have ih11 := expect_mul_noise_le_fin hr hs hρ₁ hρ n f₁ g₁
-    have hnorm (p : ℝ) (F : (Fin (n + 1) → ZMod 2) → ℝ) :
-        twoPointNorm p
-          ((cubeNorm p (fun y ↦ F (Fin.cons 0 y)) + cubeNorm p (fun y ↦ F (Fin.cons 1 y))) / 2)
-          ((cubeNorm p (fun y ↦ F (Fin.cons 0 y)) - cubeNorm p (fun y ↦ F (Fin.cons 1 y))) / 2) =
-          cubeNorm p F := by
-      rw [twoPointNorm_add_div_two_sub_div_two, abs_of_nonneg (cubeNorm_nonneg _ _),
-        abs_of_nonneg (cubeNorm_nonneg _ _), ← cubeNorm_finSucc]
-    set u₀ := cubeNorm (1 + r) f₀
-    set u₁ := cubeNorm (1 + r) f₁
-    set v₀ := cubeNorm (1 + s) g₀
-    set v₁ := cubeNorm (1 + s) g₁
-    have hquad : ((1 + ρ) / 2 * (u₀ * v₀) + (1 - ρ) / 2 * (u₀ * v₁) +
-        (1 - ρ) / 2 * (u₁ * v₀) + (1 + ρ) / 2 * (u₁ * v₁)) / 2 =
-        (u₀ + u₁) / 2 * ((v₀ + v₁) / 2) + ρ * ((u₀ - u₁) / 2) * ((v₀ - v₁) / 2) := by ring
-    calc 𝔼 x, f x * noise ρ g x
-        ≤ ((1 + ρ) / 2 * (u₀ * v₀) + (1 - ρ) / 2 * (u₀ * v₁) +
-            (1 - ρ) / 2 * (u₁ * v₀) + (1 + ρ) / 2 * (u₁ * v₁)) / 2 := by
-          rw [expect_mul_noise_finSucc]
-          gcongr
-      _ ≤ cubeNorm (1 + r) f * cubeNorm (1 + s) g := by
-          rw [hquad, ← hnorm (1 + r) f, ← hnorm (1 + s) g]
-          exact mul_add_mul_mul_le_twoPointNorm_mul_twoPointNorm hr hs hρ₁ hρ _ _ _ _
-
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
-/-- **The two-function hypercontractive inequality** on the Boolean cube. For `0 ≤ r`, `0 ≤ s`,
-`|ρ| ≤ 1`, and `ρ ^ 2 ≤ r * s`,
-`𝔼 x, f x * noise ρ g x ≤ cubeNorm (1 + r) f * cubeNorm (1 + s) g`. -/
-theorem expect_mul_noise_le_cubeNorm_mul_cubeNorm {r s ρ : ℝ} (hr : 0 ≤ r) (hs : 0 ≤ s)
-    (hρ₁ : |ρ| ≤ 1) (hρ : ρ ^ 2 ≤ r * s) (f g : (ι → ZMod 2) → ℝ) :
-    𝔼 x, f x * noise ρ g x ≤ cubeNorm (1 + r) f * cubeNorm (1 + s) g := by
-  let e : ι ≃ Fin (Fintype.card ι) := Fintype.equivFin ι
-  let eC : (ι → ZMod 2) ≃ (Fin (Fintype.card ι) → ZMod 2) := e.arrowCongr (Equiv.refl (ZMod 2))
-  let f' : (Fin (Fintype.card ι) → ZMod 2) → ℝ := fun y ↦ f (y ∘ e)
-  let g' : (Fin (Fintype.card ι) → ZMod 2) → ℝ := fun y ↦ g (y ∘ e)
-  have hL : 𝔼 x, f x * noise ρ g x = 𝔼 y, f' y * noise ρ g' y :=
-    Fintype.expect_equiv eC _ _ fun x ↦ by
-      have hx : eC x = x ∘ e.symm := funext fun _ ↦ by simp [eC, Equiv.arrowCongr_apply]
-      have hcomp : (x ∘ e.symm) ∘ e = x := funext fun i ↦ by simp
-      simp only [f', g', hx, hcomp, noise_comp_equiv]
-  rw [hL, ← cubeNorm_comp_equiv (1 + r) e f, ← cubeNorm_comp_equiv (1 + s) e g]
-  exact expect_mul_noise_le_fin hr hs hρ₁ hρ (Fintype.card ι) f' g'
+/-! ### Splitting the cube at a coordinate -/
 
-/-! ### Bonami–Beckner hypercontractivity -/
+/-- The restriction of `f` to the face `{x | x i = b}` of the cube, as a function on the cube of
+the remaining coordinates. -/
+private noncomputable def cubeSlice (i : ι) (f : (ι → ZMod 2) → ℝ) (b : ZMod 2) :
+    ({j // j ≠ i} → ZMod 2) → ℝ :=
+  fun y ↦ f ((Equiv.funSplitAt i (ZMod 2)).symm (b, y))
 
-/-- **Bonami–Beckner hypercontractivity** on the Boolean cube. For `p ≤ q` with `1 < q` and
-`ρ ^ 2 * (q - 1) ≤ p - 1` (which forces `1 ≤ p` and `|ρ| ≤ 1`), the noise operator `noise ρ` is a
-contraction from `L^p` to `L^q`: `cubeNorm q (noise ρ f) ≤ cubeNorm p f`. -/
+/-- The noise kernel is the product of its factor at the coordinate `i` and the noise kernel of
+the remaining coordinates. -/
+private lemma noiseKernel_eq_mul_noiseKernel_subtype_ne (ρ : ℝ) (i : ι) (x y : ι → ZMod 2) :
+    noiseKernel ρ x y = (1 + ρ * (-1) ^ (x i + y i).val) / 2 *
+      noiseKernel ρ (fun j : {j // j ≠ i} ↦ x j) (fun j ↦ y j) := by
+  rw [noiseKernel_def, noiseKernel_def, Fintype.prod_eq_mul_prod_subtype_ne _ i]
+
+/-- Above a point `y` of the cube of the coordinates other than `i`, the noise operator is a
+combination of the noise operator of the smaller cube applied to the two slices of `f`. -/
+private lemma noise_funSplitAt_symm (ρ : ℝ) (i : ι) (f : (ι → ZMod 2) → ℝ) (b : ZMod 2)
+    (y : {j // j ≠ i} → ZMod 2) :
+    noise ρ f ((Equiv.funSplitAt i (ZMod 2)).symm (b, y)) =
+      ∑ c : ZMod 2, (1 + ρ * (-1) ^ (b + c).val) / 2 * noise ρ (cubeSlice i f c) y := by
+  simp_rw [noise_def, mul_sum]
+  rw [← (Equiv.funSplitAt i (ZMod 2)).symm.sum_comp, Fintype.sum_prod_type]
+  refine sum_congr rfl fun c _ ↦ sum_congr rfl fun z _ ↦ ?_
+  have hy (c : ZMod 2) (z : {j // j ≠ i} → ZMod 2) :
+      (fun j : {j // j ≠ i} ↦ (Equiv.funSplitAt i (ZMod 2)).symm (c, z) j) = z := by
+    funext j
+    simp [j.property]
+  rw [noiseKernel_eq_mul_noiseKernel_subtype_ne ρ i, hy, hy, cubeSlice]
+  simp only [Equiv.funSplitAt_symm_apply, dite_true]
+  ring
+
+/-! ### The induction step -/
+
+/-- The step of one coordinate: above each point `y` of the cube of the other coordinates, the
+two-point inequality bounds the mean `q`-th power of `noise ρ f` over the coordinate `i` by a
+power of the mean `p`-th power of the two values of the noise operator of the smaller cube
+applied to the slices of `f`. -/
+private lemma expect_abs_noise_funSplitAt_symm_rpow_le {p q ρ : ℝ} (hpq : p ≤ q) (hq : 1 < q)
+    (hρ : ρ ^ 2 * (q - 1) ≤ p - 1) (i : ι) (f : (ι → ZMod 2) → ℝ)
+    (y : {j // j ≠ i} → ZMod 2) :
+    𝔼 b : ZMod 2, |noise ρ f ((Equiv.funSplitAt i (ZMod 2)).symm (b, y))| ^ q ≤
+      ((|noise ρ (cubeSlice i f 0) y| ^ p + |noise ρ (cubeSlice i f 1) y| ^ p) / 2) ^ (q / p) := by
+  have hq0 : 0 < q := by linarith
+  set U := noise ρ (cubeSlice i f 0) y
+  set V := noise ρ (cubeSlice i f 1) y
+  have h11 : ((1 : ZMod 2) + 1).val = 0 := by decide
+  have h0 : noise ρ f ((Equiv.funSplitAt i (ZMod 2)).symm (0, y)) =
+      (U + V) / 2 + ρ * ((U - V) / 2) := by
+    rw [noise_funSplitAt_symm, ZMod.sum_univ_two]
+    simp only [zero_add, ZMod.val_zero, ZMod.val_one, pow_zero, pow_one, U, V]
+    ring
+  have h1 : noise ρ f ((Equiv.funSplitAt i (ZMod 2)).symm (1, y)) =
+      (U + V) / 2 - ρ * ((U - V) / 2) := by
+    rw [noise_funSplitAt_symm, ZMod.sum_univ_two, h11]
+    simp only [add_zero, ZMod.val_one, pow_zero, pow_one, U, V]
+    ring
+  have hG : 0 ≤ (|U| ^ p + |V| ^ p) / 2 := by positivity
+  -- The mean `q`-th power over the coordinate `i` is the `q`-th power of a two-point norm.
+  have hE : 𝔼 b : ZMod 2, |noise ρ f ((Equiv.funSplitAt i (ZMod 2)).symm (b, y))| ^ q =
+      twoPointNorm q ((U + V) / 2) (ρ * ((U - V) / 2)) ^ q := by
+    rw [twoPointNorm_def, rpow_inv_rpow (by positivity) hq0.ne', Fintype.expect_eq_sum_div_card,
+      ZMod.sum_univ_two, h0, h1, ZMod.card, Nat.cast_ofNat]
+  have hp' : twoPointNorm p ((U + V) / 2) ((U - V) / 2) = ((|U| ^ p + |V| ^ p) / 2) ^ p⁻¹ := by
+    have hU : (U + V) / 2 + (U - V) / 2 = U := by ring
+    have hV : (U + V) / 2 - (U - V) / 2 = V := by ring
+    rw [twoPointNorm_def, hU, hV]
+  rw [hE]
+  calc twoPointNorm q ((U + V) / 2) (ρ * ((U - V) / 2)) ^ q
+      ≤ twoPointNorm p ((U + V) / 2) ((U - V) / 2) ^ q :=
+        rpow_le_rpow (twoPointNorm_nonneg _ _ _) (twoPointNorm_mul_le hpq hq hρ _ _) hq0.le
+    _ = ((|U| ^ p + |V| ^ p) / 2) ^ (q / p) := by
+        rw [hp', ← rpow_mul hG, inv_mul_eq_div]
+
+/-- The step over the remaining coordinates: Minkowski's inequality in `L^(q / p)` of the
+cube of the coordinates other than `i`, followed by the hypercontractive inequality there, bounds
+the `L^(q / p)` norm of the mean of `|U| ^ p` and `|V| ^ p` by the mean of `|f| ^ p`, where `U`
+and `V` are the noise operator of the smaller cube applied to the slices of `f`. -/
+private lemma cubeNorm_div_abs_noise_cubeSlice_rpow_le {p q ρ : ℝ} (hp : 0 < p) (hpq : p ≤ q)
+    (i : ι) (ih : ∀ g : ({j // j ≠ i} → ZMod 2) → ℝ, cubeNorm q (noise ρ g) ≤ cubeNorm p g)
+    (f : (ι → ZMod 2) → ℝ) :
+    cubeNorm (q / p) (fun y ↦
+        (|noise ρ (cubeSlice i f 0) y| ^ p + |noise ρ (cubeSlice i f 1) y| ^ p) / 2) ≤
+      𝔼 x, |f x| ^ p := by
+  set U := noise ρ (cubeSlice i f 0)
+  set V := noise ρ (cubeSlice i f 1)
+  have hG : (fun y ↦ (|U y| ^ p + |V y| ^ p) / 2) =
+      (1 / 2 : ℝ) • ((fun y ↦ |U y| ^ p) + fun y ↦ |V y| ^ p) := by
+    funext y
+    simp only [Pi.smul_apply, Pi.add_apply, smul_eq_mul]
+    ring
+  have hih (b : ZMod 2) := rpow_le_rpow (cubeNorm_nonneg _ _) (ih (cubeSlice i f b)) hp.le
+  calc cubeNorm (q / p) (fun y ↦ (|U y| ^ p + |V y| ^ p) / 2)
+      ≤ |1 / 2| * (cubeNorm (q / p) (fun y ↦ |U y| ^ p) +
+          cubeNorm (q / p) (fun y ↦ |V y| ^ p)) := by
+        rw [hG, cubeNorm_smul (div_pos (hp.trans_le hpq) hp).ne']
+        exact mul_le_mul_of_nonneg_left (cubeNorm_add_le ((one_le_div hp).2 hpq) _ _)
+          (abs_nonneg _)
+    _ = (cubeNorm q U ^ p + cubeNorm q V ^ p) / 2 := by
+        rw [cubeNorm_abs_rpow, cubeNorm_abs_rpow, mul_div_cancel₀ q hp.ne',
+          abs_of_pos one_half_pos]
+        ring
+    _ ≤ (cubeNorm p (cubeSlice i f 0) ^ p + cubeNorm p (cubeSlice i f 1) ^ p) / 2 := by
+        linarith [hih 0, hih 1]
+    _ = 𝔼 x, |f x| ^ p := by
+        simp_rw [cubeNorm_rpow,
+          expect_eq_expect_expect_funSplitAt i (fun x ↦ |f x| ^ p),
+          Fintype.expect_eq_sum_div_card (ι := ZMod 2), ZMod.sum_univ_two, ZMod.card,
+          Nat.cast_ofNat, ← expect_div, expect_add_distrib, cubeSlice]
+
+/-- The induction step: if the hypercontractive inequality holds on the cube of the coordinates
+other than `i`, it holds on the whole cube. -/
+private lemma cubeNorm_noise_le_of_subtype_ne {p q ρ : ℝ} (hpq : p ≤ q) (hq : 1 < q)
+    (hρ : ρ ^ 2 * (q - 1) ≤ p - 1) (i : ι)
+    (ih : ∀ g : ({j // j ≠ i} → ZMod 2) → ℝ, cubeNorm q (noise ρ g) ≤ cubeNorm p g)
+    (f : (ι → ZMod 2) → ℝ) : cubeNorm q (noise ρ f) ≤ cubeNorm p f := by
+  have hq0 : 0 < q := by linarith
+  have hp0 : 0 < p := by nlinarith [sq_nonneg ρ]
+  -- The mean of `|U| ^ p` and `|V| ^ p` for the two slices, a function on the smaller cube.
+  set G : ({j // j ≠ i} → ZMod 2) → ℝ := fun y ↦
+    (|noise ρ (cubeSlice i f 0) y| ^ p + |noise ρ (cubeSlice i f 1) y| ^ p) / 2
+  have hGnn (y) : 0 ≤ G y := by positivity
+  -- Above each point of the smaller cube, apply the two-point inequality.
+  have h₁ : 𝔼 x, |noise ρ f x| ^ q ≤ cubeNorm (q / p) G ^ (q / p) := by
+    rw [cubeNorm_rpow, expect_eq_expect_expect_funSplitAt i]
+    refine expect_le_expect fun y _ ↦ ?_
+    rw [abs_of_nonneg (hGnn y)]
+    exact expect_abs_noise_funSplitAt_symm_rpow_le hpq hq hρ i f y
+  have hA : 0 ≤ 𝔼 x, |noise ρ f x| ^ q := expect_nonneg fun _ _ ↦ rpow_nonneg (abs_nonneg _) _
+  calc cubeNorm q (noise ρ f) = (𝔼 x, |noise ρ f x| ^ q) ^ q⁻¹ := cubeNorm_def _ _
+    _ ≤ (cubeNorm (q / p) G ^ (q / p)) ^ q⁻¹ := rpow_le_rpow hA h₁ (inv_nonneg.2 hq0.le)
+    _ = cubeNorm (q / p) G ^ p⁻¹ := by
+        rw [← rpow_mul (cubeNorm_nonneg _ _)]
+        congr 1
+        field_simp
+    _ ≤ (𝔼 x, |f x| ^ p) ^ p⁻¹ := rpow_le_rpow (cubeNorm_nonneg _ _)
+        (cubeNorm_div_abs_noise_cubeSlice_rpow_le hp0 hpq i ih f) (inv_nonneg.2 hp0.le)
+    _ = cubeNorm p f := (cubeNorm_def _ _).symm
+
+/-! ### The hypercontractive inequality -/
+
+/-- **The hypercontractive inequality** on the Boolean cube, due to Bonami. For `p ≤ q` with
+`1 < q` and a real `ρ` with `ρ ^ 2 * (q - 1) ≤ p - 1` (which forces `1 ≤ p`), the noise operator
+does not increase norms from `L^p` to `L^q`: `cubeNorm q (noise ρ f) ≤ cubeNorm p f`. -/
 theorem cubeNorm_noise_le {p q ρ : ℝ} (hpq : p ≤ q) (hq : 1 < q)
     (hρ : ρ ^ 2 * (q - 1) ≤ p - 1) (f : (ι → ZMod 2) → ℝ) :
     cubeNorm q (noise ρ f) ≤ cubeNorm p f := by
-  have hp : 1 ≤ p := one_le_of_sq_mul_le hq.le hρ
-  have hρ₁ : |ρ| ≤ 1 := abs_le_one_of_sq_mul_le hpq hq hρ
-  set L := cubeNorm q (noise ρ f)
-  have hL0 : 0 ≤ L := cubeNorm_nonneg q (noise ρ f)
-  rcases hL0.eq_or_lt with hL | hL
-  · rw [← hL]
-    exact cubeNorm_nonneg p f
-  have hq1 : 0 < q - 1 := sub_pos.2 hq
-  set q' := Real.conjExponent q
-  have hqq' : q.HolderConjugate q' := Real.HolderConjugate.conjExponent hq
-  set h : (ι → ZMod 2) → ℝ := fun x ↦ |noise ρ f x| ^ (q - 1) * Real.sign (noise ρ f x)
-  have hLq : L ^ q = 𝔼 x, |noise ρ f x| ^ q := cubeNorm_rpow q _
-  have hinner : 𝔼 x, h x * noise ρ f x = L ^ (q - 1) * L := by
-    simp_rw [h, abs_rpow_sub_one_mul_sign_mul hqq'.ne_zero]
-    rw [← hLq, ← rpow_add_one hL.ne', sub_add_cancel]
-  have hnorm : cubeNorm q' h = L ^ (q - 1) := by
-    rw [cubeNorm_def]
-    simp_rw [h, abs_abs_rpow_mul_sign hqq'.sub_one_ne_zero, ← rpow_mul (abs_nonneg _),
-      hqq'.sub_one_mul_conj]
-    rw [← hLq, ← rpow_mul hL.le, ← div_eq_mul_inv, hqq'.div_conj_eq_sub_one]
-  have hr : 0 ≤ q' - 1 := sub_nonneg.2 hqq'.symm.lt.le
-  have hρrs : ρ ^ 2 ≤ (q' - 1) * (p - 1) := by
-    rw [Real.conjExponent_sub_one hq, le_inv_mul_iff₀' hq1]
-    exact hρ
-  have key : L ^ (q - 1) * L ≤ L ^ (q - 1) * cubeNorm p f := by
-    rw [← hinner, ← hnorm]
-    simpa only [add_sub_cancel] using
-      expect_mul_noise_le_cubeNorm_mul_cubeNorm hr (sub_nonneg.2 hp) hρ₁ hρrs h f
-  exact le_of_mul_le_mul_left key (rpow_pos_of_pos hL _)
+  have hp0 : 0 < p := by nlinarith [sq_nonneg ρ]
+  induction h : Fintype.card ι generalizing ι with
+  | zero =>
+    -- The cube of dimension `0` is a single point, where every norm is the absolute value.
+    have := Fintype.card_eq_zero_iff.1 h
+    have hpt (s : ℝ) (hs : s ≠ 0) : cubeNorm s f = |f 0| := by
+      rw [cubeNorm_def, Fintype.expect_eq_sum_div_card, Fintype.sum_subsingleton _ 0,
+        Fintype.card_unique, Nat.cast_one, div_one, rpow_rpow_inv (abs_nonneg _) hs]
+    rw [noise_of_isEmpty, hpt q (by linarith), hpt p hp0.ne']
+  | succ n ih =>
+    obtain ⟨i⟩ : Nonempty ι := Fintype.card_pos_iff.1 (by omega)
+    refine cubeNorm_noise_le_of_subtype_ne hpq hq hρ i (fun g ↦ ih g ?_) f
+    rw [Fintype.card_subtype_compl, Fintype.card_subtype_eq, h, Nat.add_sub_cancel]
 
-/-! ### Moments of functions of bounded degree -/
-
-/-- **Moment comparison for bounded-degree functions (`q ≥ 2`).** If every Walsh coefficient of `f`
-on sets of size greater than `k` vanishes, then `cubeNorm q f ≤ (q - 1) ^ (k / 2) * cubeNorm 2 f`
-for every `q ≥ 2`. -/
-theorem cubeNorm_le_of_degree_le {q : ℝ} (hq : 2 ≤ q) (k : ℕ)
-    {f : (ι → ZMod 2) → ℝ} (hf : ∀ S : Finset ι, k < #S → walshCoeff f S = 0) :
-    cubeNorm q f ≤ (q - 1) ^ ((k : ℝ) / 2) * cubeNorm 2 f := by
-  have hq1 : 1 ≤ q - 1 := by linarith
-  have hq1pos : 0 < q - 1 := by linarith
-  set r := √(q - 1)
-  have hrpos : 0 < r := sqrt_pos.2 hq1pos
-  have hr_sq : r ^ 2 = q - 1 := sq_sqrt hq1pos.le
-  set g : (ι → ZMod 2) → ℝ := noise r f
-  have hnoise : noise r⁻¹ g = f := by
-    rw [noise_noise, inv_mul_cancel₀ hrpos.ne', noise_one_left]
-  have hstep : cubeNorm q f ≤ cubeNorm 2 g := by
-    rw [← hnoise]
-    refine cubeNorm_noise_le hq (by linarith) ?_ g
-    rw [inv_pow, hr_sq, inv_mul_cancel₀ hq1pos.ne']
-    norm_num
-  have hsq : cubeNorm 2 g ^ 2 ≤ ((q - 1) ^ ((k : ℝ) / 2) * cubeNorm 2 f) ^ 2 := by
-    have hpow : ((q - 1) ^ ((k : ℝ) / 2)) ^ 2 = (q - 1) ^ k := by
-      rw [← rpow_mul_natCast hq1pos.le, Nat.cast_ofNat, div_mul_cancel₀ _ two_ne_zero, rpow_natCast]
-    rw [mul_pow, hpow, cubeNorm_two_sq, cubeNorm_two_sq, expect_sq_eq_sum_sq_walshCoeff,
-      expect_sq_eq_sum_sq_walshCoeff, mul_sum]
-    refine sum_le_sum fun S _ ↦ ?_
-    rw [walshCoeff_noise, mul_pow, pow_right_comm r #S 2, hr_sq]
-    by_cases hS : #S ≤ k
-    · exact mul_le_mul_of_nonneg_right (pow_le_pow_right₀ hq1 hS) (sq_nonneg _)
-    · rw [hf S (by omega)]
-      simp
-  exact hstep.trans
-    (le_of_sq_le_sq hsq (mul_nonneg (rpow_nonneg hq1pos.le _) (cubeNorm_nonneg _ _)))
-
--- proof-specific: finite-q interpolation step for the limit in cubeNorm_two_le_of_degree_le
-/-- Interpolation step for `cubeNorm_two_le_of_degree_le`: for `0 < p ≤ 2 < q` and `f` of degree
-at most `k`, `cubeNorm 2 f ≤ (q - 1) ^ ((2 - p) * q * k / (2 * (q - 2) * p)) * cubeNorm p f`. -/
-private lemma cubeNorm_two_le_rpow_mul {p q : ℝ} (hp : 0 < p) (hp₂ : p ≤ 2)
-    (hq : 2 < q) (k : ℕ) {f : (ι → ZMod 2) → ℝ}
-    (hf : ∀ S : Finset ι, k < #S → walshCoeff f S = 0) :
-    cubeNorm 2 f ≤ (q - 1) ^ ((2 - p) * q * k / (2 * (q - 2) * p)) * cubeNorm p f := by
-  rcases (cubeNorm_nonneg 2 f).eq_or_lt with h0 | hpos
-  · rw [← h0]
-    exact mul_nonneg (rpow_nonneg (by linarith) _) (cubeNorm_nonneg _ _)
-  set θ := (q - 2) / (q - p)
-  set η := (2 - p) / (q - p)
-  have hqp : 0 < q - p := by linarith
-  have hθ0 : 0 < θ := div_pos (by linarith) hqp
-  have hη0 : 0 ≤ η := div_nonneg (sub_nonneg.mpr hp₂) hqp.le
-  have h1θ : 1 - θ = η := by simp only [θ, η]; field_simp [hqp.ne']; ring
-  have hsum2 : θ * p + η * q = 2 := by simp only [θ, η]; field_simp [hqp.ne']; ring
-  have hH : cubeNorm 2 f ^ 2 ≤ cubeNorm p f ^ (θ * p) * cubeNorm q f ^ (η * q) := by
-    have hlyap := cubeNorm_rpow_le_rpow_mul_rpow hp.le (by linarith : 0 ≤ q) hθ0.le
-      (by linarith [h1θ, hη0] : θ ≤ 1) f
-    rw [h1θ, hsum2, rpow_two] at hlyap
-    exact hlyap
-  have hdeg := cubeNorm_le_of_degree_le hq.le k hf
-  have hexp : (2 - p) * q * (k : ℝ) / (2 * (q - 2) * p) * (θ * p) = η * q * (k : ℝ) / 2 := by
-    simp only [θ, η]
-    have hq2 : q - 2 ≠ 0 := by linarith
-    field_simp [hqp.ne', hq2, hp.ne']
-  have hstep : cubeNorm 2 f ^ (θ * p) * cubeNorm 2 f ^ (η * q) ≤
-      ((q - 1) ^ ((2 - p) * q * (k : ℝ) / (2 * (q - 2) * p)) * cubeNorm p f) ^ (θ * p) *
-        cubeNorm 2 f ^ (η * q) := by
-    rw [← rpow_add hpos, hsum2, rpow_two,
-      mul_rpow (rpow_nonneg (by linarith) _) (cubeNorm_nonneg _ _),
-      ← rpow_mul (by linarith), hexp]
-    have h1 : cubeNorm q f ^ (η * q) ≤
-        (q - 1) ^ (η * q * (k : ℝ) / 2) * cubeNorm 2 f ^ (η * q) := by
-      calc cubeNorm q f ^ (η * q)
-          ≤ ((q - 1) ^ ((k : ℝ) / 2) * cubeNorm 2 f) ^ (η * q) :=
-            rpow_le_rpow (cubeNorm_nonneg _ _) hdeg (by positivity)
-        _ = (q - 1) ^ (η * q * (k : ℝ) / 2) * cubeNorm 2 f ^ (η * q) := by
-            rw [mul_rpow (rpow_nonneg (by linarith) _) hpos.le, ← rpow_mul (by linarith),
-              mul_comm ((k : ℝ) / 2), mul_div_assoc]
-    exact (hH.trans (mul_le_mul_of_nonneg_left h1 (rpow_nonneg (cubeNorm_nonneg _ _) _))).trans_eq
-      (by ring)
-  exact (rpow_le_rpow_iff hpos.le (mul_nonneg (rpow_nonneg (by linarith) _) (cubeNorm_nonneg _ _))
-    (mul_pos hθ0 hp)).1 (le_of_mul_le_mul_right hstep (rpow_pos_of_pos hpos _))
-
-/-- **Reverse moment comparison for bounded-degree functions (`0 < p ≤ 2`).** If every Walsh
-coefficient of `f` on sets of size greater than `k` vanishes, then
-`cubeNorm 2 f ≤ Real.exp ((2 / p - 1) * k) * cubeNorm p f`. In particular, for `p = 1`,
-`cubeNorm 2 f ≤ Real.exp k * cubeNorm 1 f`. -/
-theorem cubeNorm_two_le_of_degree_le {p : ℝ} (hp₀ : 0 < p) (hp₂ : p ≤ 2) (k : ℕ)
-    {f : (ι → ZMod 2) → ℝ} (hf : ∀ S : Finset ι, k < #S → walshCoeff f S = 0) :
-    cubeNorm 2 f ≤ Real.exp ((2 / p - 1) * k) * cubeNorm p f := by
-  have htend : Tendsto (fun ε : ℝ ↦ Real.exp ((2 - p) * (2 + ε) * k / (2 * p)) * cubeNorm p f)
-      (𝓝[>] 0) (𝓝 (Real.exp ((2 / p - 1) * k) * cubeNorm p f)) := by
-    have heq : (2 - p) * (2 + 0) * (k : ℝ) / (2 * p) = (2 / p - 1) * k := by
-      field_simp [hp₀.ne']
-      ring
-    rw [← heq]
-    refine Continuous.tendsto ?_ 0 |>.mono_left nhdsWithin_le_nhds
-    fun_prop
-  refine ge_of_tendsto htend ?_
-  filter_upwards [self_mem_nhdsWithin] with ε hε
-  have hεpos : (0 : ℝ) < ε := hε
-  have hqsub : 2 + ε - 1 = 1 + ε := by ring
-  have hbase : cubeNorm 2 f ≤
-      (1 + ε) ^ ((2 - p) * (2 + ε) * k / (2 * ε * p)) * cubeNorm p f := by
-    simpa only [hqsub, add_sub_cancel_left] using
-      cubeNorm_two_le_rpow_mul hp₀ hp₂ (lt_add_of_pos_right 2 hεpos) k hf
-  have h1ε : (1 + ε) ^ ((2 - p) * (2 + ε) * (k : ℝ) / (2 * ε * p)) ≤
-      Real.exp ((2 - p) * (2 + ε) * k / (2 * p)) := by
-    have hexp_eq : ε * ((2 - p) * (2 + ε) * (k : ℝ) / (2 * ε * p)) =
-        (2 - p) * (2 + ε) * k / (2 * p) := by field_simp [hεpos.ne', hp₀.ne']
-    have hnonneg : 0 ≤ (2 - p) * (2 + ε) * (k : ℝ) / (2 * ε * p) := by
-      have : 0 ≤ 2 - p := sub_nonneg.mpr hp₂
-      positivity
-    calc (1 + ε) ^ ((2 - p) * (2 + ε) * (k : ℝ) / (2 * ε * p))
-        ≤ Real.exp ε ^ ((2 - p) * (2 + ε) * (k : ℝ) / (2 * ε * p)) :=
-          rpow_le_rpow (by linarith) (by linarith [add_one_le_exp ε]) hnonneg
-      _ = Real.exp ((2 - p) * (2 + ε) * k / (2 * p)) := by rw [← exp_mul, hexp_eq]
-  exact hbase.trans (mul_le_mul_of_nonneg_right h1ε (cubeNorm_nonneg _ _))
-
-/-! ### Small-set noise sensitivity and level-`k` inequalities -/
-
-/-- **Small sets are noise sensitive.** For `0 ≤ ρ ≤ 1` and a function `f` with `|f x| ≤ 1`
-everywhere (in particular, with values in `{-1, 0, 1}` or `{0, 1}`),
-`noiseStability ρ f ≤ (𝔼 x, |f x|) ^ (2 / (1 + ρ))`. -/
-theorem noiseStability_le_rpow {ρ : ℝ} (hρ₀ : 0 ≤ ρ) (hρ₁ : ρ ≤ 1)
-    {f : (ι → ZMod 2) → ℝ} (hf : ∀ x, |f x| ≤ 1) :
-    noiseStability ρ f ≤ (𝔼 x, |f x|) ^ (2 / (1 + ρ)) := by
-  have h1ρ : 1 ≤ 1 + ρ := by linarith
-  have hhc : cubeNorm 2 (noise √ρ f) ≤ cubeNorm (1 + ρ) f :=
-    cubeNorm_noise_le (by linarith) one_lt_two (by rw [sq_sqrt hρ₀]; linarith) f
-  have hpow : cubeNorm (1 + ρ) f ^ 2 = (𝔼 x, |f x| ^ (1 + ρ)) ^ (2 / (1 + ρ)) := by
-    rw [cubeNorm_def, ← rpow_mul_natCast (expect_nonneg fun _ _ ↦ rpow_nonneg (abs_nonneg _) _)]
-    congr 1
-    push_cast
-    ring
-  calc noiseStability ρ f = cubeNorm 2 (noise √ρ f) ^ 2 :=
-        noiseStability_eq_cubeNorm_sq (sq_sqrt hρ₀) f
-    _ ≤ cubeNorm (1 + ρ) f ^ 2 :=
-        pow_le_pow_left₀ (cubeNorm_nonneg _ _) hhc 2
-    _ = (𝔼 x, |f x| ^ (1 + ρ)) ^ (2 / (1 + ρ)) := hpow
-    _ ≤ (𝔼 x, |f x|) ^ (2 / (1 + ρ)) := by
-        refine rpow_le_rpow (expect_nonneg fun _ _ ↦ rpow_nonneg (abs_nonneg _) _)
-          (expect_le_expect fun x _ ↦ ?_) (by positivity)
-        exact rpow_le_self_of_le_one (abs_nonneg (f x)) (hf x) h1ρ
-
-/-- **Level-`k` inequality.** For `f` with `|f x| ≤ 1` everywhere (in particular, with values in
-`{0, 1}` or `{-1, 0, 1}`) and `(k : ℝ) ≤ 2 * Real.log (𝔼 x, |f x|)⁻¹`, the Fourier weight on sets
-of size at most `k` is at most
-`(2 * Real.exp 1 / k * Real.log (𝔼 x, |f x|)⁻¹) ^ k * (𝔼 x, |f x|) ^ 2`. -/
-theorem sum_filter_card_le_sq_walshCoeff_le {f : (ι → ZMod 2) → ℝ}
-    (hf : ∀ x, |f x| ≤ 1) (k : ℕ) (hkα : (k : ℝ) ≤ 2 * Real.log (𝔼 x, |f x|)⁻¹) :
-    ∑ S with #S ≤ k, walshCoeff f S ^ 2 ≤
-      (2 * Real.exp 1 / k * Real.log (𝔼 x, |f x|)⁻¹) ^ k * (𝔼 x, |f x|) ^ 2 := by
-  set α := 𝔼 x, |f x|
-  have hα0 : 0 ≤ α := expect_nonneg fun _ _ ↦ abs_nonneg _
-  have hα1 : α ≤ 1 := (expect_le_expect fun x _ ↦ hf x).trans_eq (by simp [expect_const])
-  rcases Nat.eq_zero_or_pos k with rfl | hk
-  · have hfilter : ({S : Finset ι | #S ≤ 0} : Finset (Finset ι)) = {∅} := by
-      ext S
-      simp
-    rw [hfilter, sum_singleton, walshCoeff_empty, pow_zero, one_mul]
-    exact sq_le_sq.2 (by rw [abs_of_nonneg hα0]; exact Finset.abs_expect_le univ f)
-  have hkpos : (0 : ℝ) < k := Nat.cast_pos.2 hk
-  have hlogpos : 0 < Real.log α⁻¹ := by linarith
-  have hαpos : 0 < α := by
-    rcases hα0.eq_or_lt with h | h
-    · simp [← h] at hlogpos
-    · exact h
-  set ρ := (k : ℝ) / (2 * Real.log α⁻¹)
-  have hρpos : 0 < ρ := div_pos hkpos (by linarith)
-  have hρle : ρ ≤ 1 := (div_le_one (by linarith)).2 hkα
-  have hstab : ρ ^ k * ∑ S with #S ≤ k, walshCoeff f S ^ 2 ≤ noiseStability ρ f := by
-    rw [mul_sum, noiseStability_eq_sum]
-    refine (sum_le_sum fun S hS ↦ mul_le_mul_of_nonneg_right
-      (pow_le_pow_of_le_one hρpos.le hρle (mem_filter.1 hS).2) (sq_nonneg _)).trans
-      (sum_le_univ_sum_of_nonneg fun S ↦ mul_nonneg (pow_nonneg hρpos.le _) (sq_nonneg _))
-  have hrpow : α ^ (2 / (1 + ρ)) ≤ Real.exp k * α ^ 2 := by
-    have hexp_le : 2 - 2 * ρ ≤ 2 / (1 + ρ) := by
-      rw [le_div_iff₀ (by linarith)]
-      nlinarith [sq_nonneg ρ]
-    have hρlog : 2 * ρ * Real.log α⁻¹ = k := by
-      simp only [ρ]
-      rw [mul_right_comm, mul_div_cancel₀ _ (by positivity)]
-    refine (rpow_le_rpow_of_exponent_ge hαpos hα1 hexp_le).trans_eq ?_
-    rw [rpow_def_of_pos hαpos, sub_eq_neg_add, mul_add, exp_add]
-    congr 1
-    · rw [mul_neg, ← neg_mul, ← log_inv, mul_comm, hρlog]
-    · rw [← rpow_def_of_pos hαpos, rpow_two]
-  have hdiv : ∑ S with #S ≤ k, walshCoeff f S ^ 2 ≤ (ρ⁻¹) ^ k * (Real.exp k * α ^ 2) := by
-    rw [inv_pow, le_inv_mul_iff₀ (pow_pos hρpos k)]
-    exact hstab.trans ((noiseStability_le_rpow hρpos.le hρle hf).trans hrpow)
-  refine hdiv.trans_eq ?_
-  rw [← mul_assoc, ← Real.exp_one_pow k, ← mul_pow]
-  congr 2
-  simp only [ρ]
-  field_simp
+/-- **The two-function form of the hypercontractive inequality.** For `r, s ≥ 0` with
+`r * s ≤ 1` and a real `ρ` with `ρ ^ 2 ≤ r * s`,
+`𝔼 x, f x * noise ρ g x ≤ cubeNorm (1 + r) f * cubeNorm (1 + s) g`. -/
+theorem expect_mul_noise_le_cubeNorm_mul_cubeNorm {r s ρ : ℝ} (hr : 0 ≤ r) (hs : 0 ≤ s)
+    (hrs : r * s ≤ 1) (hρ : ρ ^ 2 ≤ r * s) (f g : (ι → ZMod 2) → ℝ) :
+    𝔼 x, f x * noise ρ g x ≤ cubeNorm (1 + r) f * cubeNorm (1 + s) g := by
+  rcases hr.eq_or_lt with rfl | hr
+  · -- For `r = 0` the parameter `ρ` vanishes and `noise 0 g` is the constant mean of `g`.
+    obtain rfl : ρ = 0 := pow_eq_zero_iff two_ne_zero |>.1 <|
+      le_antisymm (by simpa using hρ) (sq_nonneg ρ)
+    have h₁ (h : (ι → ZMod 2) → ℝ) : |𝔼 x, h x| ≤ cubeNorm 1 h := by
+      simpa [cubeNorm_def] using abs_expect_le univ h
+    rw [noise_zero_left, ← expect_mul, add_zero]
+    calc (𝔼 x, f x) * 𝔼 x, g x ≤ |𝔼 x, f x| * |𝔼 x, g x| := by
+          rw [← abs_mul]
+          exact le_abs_self _
+      _ ≤ cubeNorm 1 f * cubeNorm (1 + s) g :=
+          mul_le_mul (h₁ f) ((h₁ g).trans (cubeNorm_le_cubeNorm one_pos (by linarith) g))
+            (abs_nonneg _) (cubeNorm_nonneg _ _)
+  -- Otherwise apply Hölder's inequality for the conjugate exponents `1 + r` and `1 + r⁻¹`.
+  have hH : (1 + r).HolderConjugate (1 + r⁻¹) := by
+    rw [holderConjugate_iff_eq_conjExponent (by linarith), add_sub_cancel_left, add_div,
+      div_self hr.ne', one_div, add_comm]
+  calc 𝔼 x, f x * noise ρ g x ≤ cubeNorm (1 + r) f * cubeNorm (1 + r⁻¹) (noise ρ g) :=
+        expect_mul_le_cubeNorm_mul_cubeNorm hH f _
+    _ ≤ cubeNorm (1 + r) f * cubeNorm (1 + s) g := by
+        refine mul_le_mul_of_nonneg_left (cubeNorm_noise_le ?_ ?_ ?_ g) (cubeNorm_nonneg _ _)
+        · rw [add_le_add_iff_left, ← one_div, le_div_iff₀ hr]
+          linarith
+        · exact lt_add_of_pos_right 1 (inv_pos.2 hr)
+        · rw [add_sub_cancel_left, add_sub_cancel_left, ← div_eq_mul_inv, div_le_iff₀ hr]
+          linarith
 
 end TauCeti

@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Complex.UpperHalfPlane.Quadratic
+public import TauCeti.NumberTheory.ModularForms.EisensteinSeries.WeightTwo.QuadraticPoint
 public import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.FunctionField.GeneralLinear
 public import TauCeti.NumberTheory.QuadraticOrder.LevelMatrix.Quotient
 import TauCeti.NumberTheory.BinaryQuadraticForm.Root
@@ -34,6 +34,14 @@ exactly when the discriminant `B² - 4C` of `τ` is `-3` or `-4`. At these discr
 on values at `τ` has a kernel that does not come from the kernel of the action on `F_N`, and it
 cannot be modelled by quotienting by `{±1}`.
 
+On the Fricke functions `f_a` that generate `F_N` over `ℚ(ζ_N)(j)`, the values `F^M(τ)` are
+explicit. If `M` is the reduction of the multiplication matrix of `t + s ω`, then `a M` is the row
+of coordinates of `(t + s τ)(a₀ τ + a₁)` in the basis `(τ, 1)`, so `f_a^M(τ) = f_{a M}(τ)` is the
+Fricke formula at the division point `(t + s τ)(a₀ τ + a₁) / N`. The matrix acts on these values
+by multiplying `N`-division points of `ℤ τ + ℤ` by `t + s τ`. Where `j(τ) ≠ 0, 1728` the Fricke
+values separate the nonzero residues up to sign, so only `± 1` fix all of them
+(`TauCeti.forall_unop_modularFunctionFieldGLAction_frickeModularFunction_apply_ofQuotient_eq_iff`).
+
 ## Main results
 
 * `TauCeti.modularFunctionFieldGLAction_apply_ofQuotient_of_mem_unitPeriodMatrixSubgroup`: the
@@ -43,6 +51,9 @@ cannot be modelled by quotienting by `{±1}`.
 * `TauCeti.exists_mem_unitPeriodMatrixSubgroup_modularFunctionFieldGLAction_ne_one_iff`: for
   `N ≠ 1` and negative discriminant, some unit acts nontrivially on `F_N` if and only if the
   discriminant is at least `-4`.
+* `TauCeti.unop_modularFunctionFieldGLAction_frickeModularFunction_apply_ofQuotient_of_quadratic`:
+  the multiplication matrix of `t + s ω` multiplies the division point of a Fricke value at `τ`
+  by `t + s τ`.
 
 ## References
 
@@ -138,5 +149,36 @@ theorem exists_mem_unitPeriodMatrixSubgroup_modularFunctionFieldGLAction_ne_one_
       exact one_mem _
     · rw [show M = -1 from Subtype.ext (by simpa using h)]
       exact Subgroup.mem_zpowers _
+
+/-! ### Fricke values under multiplication matrices -/
+
+section Fricke
+
+open PeriodPair
+open scoped Matrix Real
+
+/-- **Multiplication matrices on Fricke values at a quadratic point.** Let `τ ∈ ℍ` satisfy
+`τ² + B τ + C = 0`, and let `M ∈ GL(2, ℤ/Nℤ)` be the reduction modulo `N` of the multiplication
+matrix of `z ∈ QuadraticAlgebra ℤ (-C) (-B)`, that is of multiplication by `s = z.re + z.im τ` on
+`ℤ τ + ℤ` in the basis `(τ, 1)`. Then `f_a^M` takes at `τ` the value of the Fricke formula at the
+division point `s (a₀ τ + a₁) / N`: on the Fricke values at `τ`, the matrix `M` multiplies the
+`N`-division point by `s`. This is the value side of Shimura reciprocity on the Fricke functions. -/
+theorem unop_modularFunctionFieldGLAction_frickeModularFunction_apply_ofQuotient_of_quadratic
+    {τ : ℍ} {B C : ℤ} (hτ : (τ : ℂ) ^ 2 + B * τ + C = 0) (z : QuadraticAlgebra ℤ (-C) (-B))
+    {M : GL (Fin 2) (ZMod N)}
+    (hM : (M : Matrix (Fin 2) (Fin 2) (ZMod N)) = z.periodMulMatrix.map (Int.castRingHom (ZMod N)))
+    (a : Fin 2 → ZMod N) :
+    (unop (modularFunctionFieldGLAction N M) (frickeModularFunction a) :
+        MeromorphicFunction ((Gamma N).map sl2zToPSL2R).CompactifiedQuotient)
+        (ofQuotient (Quotient.mk _ τ)) =
+      ((ModularForm.E₄ τ * ModularForm.E₆ τ / _root_.ModularForm.discriminant τ *
+          (((N : ℂ) ^ 2)⁻¹ *
+            ℘[τ.periodPair] ((z.re + z.im * τ) * (((a 0).val * (τ : ℂ) + (a 1).val) / N))) /
+        (2 * π * Complex.I) ^ 2 : ℂ) : OnePoint ℂ) := by
+  rw [unop_modularFunctionFieldGLAction_frickeModularFunction, coe_frickeModularFunction,
+    frickeMeromorphicFunction_ofQuotient_mk, frickeFunction_def, hM,
+    EisensteinSeries.weightedG2_single_vecMul_map_periodMulMatrix_apply hτ]
+
+end Fricke
 
 end TauCeti

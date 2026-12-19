@@ -10,7 +10,7 @@ public import Mathlib.RingTheory.Binomial
 public import TauCeti.Analysis.SpecialFunctions.OrdinaryHypergeometric
 import Mathlib.Analysis.Normed.Ring.InfiniteSum
 import TauCeti.Analysis.Analytic.Binomial
-import TauCeti.RingTheory.PowerSeries.Binomial
+import TauCeti.RingTheory.PowerSeries.Binomial.Basic
 import TauCeti.RingTheory.PowerSeries.Derivative
 
 /-!
@@ -400,8 +400,8 @@ theorem hasSum_orrCoefficient_mul_pow (a b c : ℂ) {z : ℂ} (hz : ‖z‖ < 1)
   set g := fun n ↦ Ring.multichoose (c - a - b) n * z ^ n
   have hf : HasSum f (₂F₁ (2 * a) (2 * b) (2 * c - 1) z) := by
     simpa only [f, smul_eq_mul] using hasSum_ordinaryHypergeometric (2 * a) (2 * b) (2 * c - 1) hz
-  have hg : HasSum g (1 / (1 - z) ^ (c - a - b)) :=
-    hasSum_multichoose_mul_geometric_complex_of_norm_lt_one hz
+  have hg : HasSum g ((1 - z) ^ (-(c - a - b))) :=
+    hasSum_multichoose_mul_pow_cpow_neg_of_norm_lt_one hz
   have hfn : Summable fun n ↦ ‖f n‖ := by
     simpa only [f, smul_eq_mul] using
       summable_norm_ordinaryHypergeometricCoefficient_smul_pow (2 * a) (2 * b) (2 * c - 1) hz
@@ -416,7 +416,7 @@ theorem hasSum_orrCoefficient_mul_pow (a b c : ℂ) {z : ℂ} (hz : ‖z‖ < 1)
   rw [← tsum_mul_tsum_eq_tsum_sum_antidiagonal_of_summable_norm hfn hgn, hf.tsum_eq,
     hg.tsum_eq] at h
   simp only [hterm] at h
-  rwa [one_div, ← Complex.cpow_neg, show -(c - a - b) = a + b - c by ring, mul_comm] at h
+  rwa [show -(c - a - b) = a + b - c by ring, mul_comm] at h
 
 variable {𝕂 𝔸 : Type*} [RCLike 𝕂] [NormedDivisionRing 𝔸] [NormedAlgebra 𝕂 𝔸] [CompleteSpace 𝔸]
 
