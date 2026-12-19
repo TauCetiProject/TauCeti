@@ -47,7 +47,7 @@ pointwise.
 A real function `g`, `C¹` at `z`, whose derivative along a tangent vector of `s` at `z` is nonzero,
 parametrizes `s` near `z` by its values: near `z`, the points of `s` are the images of an open set
 `T` of values containing `g z` under a continuous map `c` with `g ∘ c = id` on `T`
-(`TauCeti.IsSliceChart.exists_image_eq_inter_of_mvfderiv_ne_zero`). Along the line
+(`TauCeti.IsSliceChart.exists_inter_eq_image_of_mvfderiv_ne_zero`). Along the line
 `t ↦ q z + t • u` the function has nonzero strict derivative at `t = 0`, so the inverse function
 theorem in dimension one inverts it near `0`.
 
@@ -60,7 +60,7 @@ theorem in dimension one inverts it near `0`.
   function `κ` ordering the curve as `G` does, with `ε G` increasing along the tangent vector.
 * `TauCeti.IsSliceChart.exists_injOn_comp_mvfderiv_pos`: a linear form read in a slice chart is a
   coordinate of the curve with positive derivative along a given nonzero tangent vector.
-* `TauCeti.IsSliceChart.exists_image_eq_inter_of_mvfderiv_ne_zero`: a function with nonzero
+* `TauCeti.IsSliceChart.exists_inter_eq_image_of_mvfderiv_ne_zero`: a function with nonzero
   derivative along the curve parametrizes it near the point by its values.
 * `TauCeti.isOrientingCoordinates_of_mvfderiv_pos`: functions with positive derivatives along a
   common tangent vector at each point of a curve orient it.
@@ -237,7 +237,7 @@ maximal atlas flatten `s` onto a line `L` near a point `z` of `s`, and let `g` b
 points of `s` are parametrized by their values under `g`: there are an open neighbourhood `U` of
 `z`, an open set `T` of reals containing `g z` and a map `c`, continuous on `T` with `g (c t) = t`
 for `t ∈ T`, such that `s ∩ U` is the image of `T` under `c`. -/
-theorem IsSliceChart.exists_image_eq_inter_of_mvfderiv_ne_zero [IsManifold 𝓘(ℝ, E) n M]
+theorem IsSliceChart.exists_inter_eq_image_of_mvfderiv_ne_zero [IsManifold 𝓘(ℝ, E) n M]
     (hn : n ≠ 0) (hq : q ∈ IsManifold.maximalAtlas 𝓘(ℝ, E) n M) {L : Submodule ℝ E} {s : Set M}
     (hs : IsSliceChart q (L : Set E) s) (hL : Module.finrank ℝ L = 1) (hz : z ∈ q.source)
     (hzs : z ∈ s) {g : M → ℝ} (hg : ContMDiffAt 𝓘(ℝ, E) 𝓘(ℝ) 1 g z)

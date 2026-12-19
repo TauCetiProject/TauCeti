@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.Morse.Boundary.Diagonal.Associativity.Manifold
 -- Private: used only inside proofs.
 import TauCeti.Geometry.Manifold.IsManifold.Prod
+import TauCeti.Geometry.Manifold.MFDeriv.Prod
 import TauCeti.Geometry.Manifold.TangentCone.Curve
 import TauCeti.LinearAlgebra.Quotient.Basic
 import TauCeti.LinearAlgebra.Quotient.Prod
@@ -34,13 +35,13 @@ one-dimensional tree slice.
 
 **Transversality at a four-valent vertex.** The Morse–Smale condition at a tree `x = (0, v)` of
 length zero is the transversality of the tree map of `Prod.snd` with a fixed length, which says
-that the four tangent spaces at `v` are in general position. This condition is symmetric in the
-four sets (`TauCeti.IsTreeTransverseAt.snd_bot_rotate`). For a map `Φ : ℝ × M → M` with
-`Φ (0, w) = w`, such as `(t, w) ↦ Φ_{Y'}^t(w)` and `(t, w) ↦ Φ_Y^{-t}(w)`, the derivative of `Φ` at
-`x` is the identity on `0 × T_v M`, so the tree map of `Φ` is transverse at `x` with a moving
-length (`TauCeti.IsTreeTransverseAt.of_snd_bot`). When the codimensions of the four tangent spaces
-add up to `n`, the tangent spaces meet in `0`, so no nonzero vector of the tree tangent space of
-`Φ` at `x` has length component `0`
+that the four tangent spaces at `v` are in general position. It is preserved by rotating the last
+three sets (`TauCeti.IsTreeTransverseAt.snd_bot_rotate`), which carries the first shape's order to
+the second's. For a map `Φ : ℝ × M → M` with `Φ (0, w) = w`, such as `(t, w) ↦ Φ_{Y'}^t(w)` and
+`(t, w) ↦ Φ_Y^{-t}(w)`, the derivative of `Φ` at `x` is the identity on `0 × T_v M`, so the tree
+map of `Φ` is transverse at `x` with a moving length (`TauCeti.IsTreeTransverseAt.of_snd_bot`).
+When the codimensions of the four tangent spaces add up to `n`, the tangent spaces meet in `0`, so
+no nonzero vector of the tree tangent space of `Φ` at `x` has length component `0`
 (`TauCeti.IsTreeTransverseAt.eq_zero_of_mk_zero_mem_treeTangent`).
 
 **The arc through a four-valent vertex.** Extend the trees of each shape to all lengths: the
@@ -49,7 +50,7 @@ and those with `w ∈ W^u_{X₀}(p) ∩ W^s_{X₁}(q)` and `Φ_{Y'}^t(w) ∈ W^s
 set is flattened near `(0, v)` by a slice chart onto its tree tangent space
 (`TauCeti.IsAdaptedPseudoGradient.exists_isSliceChart_morseTree`), a line not contained in
 `0 × T_v M`. So the length has nonzero derivative along each of these curves, and parametrizes it
-near `(0, v)` (`TauCeti.IsSliceChart.exists_image_eq_inter_of_mvfderiv_ne_zero`). The tree slice
+near `(0, v)` (`TauCeti.IsSliceChart.exists_inter_eq_image_of_mvfderiv_ne_zero`). The tree slice
 near `(0, v)` is the part of the first curve of length at most `0` together with the part of the
 second curve of length at least `0`.
 
@@ -58,9 +59,8 @@ are not treated here.
 
 ## Main declarations
 
-* `TauCeti.IsTreeTransverseAt.of_snd_bot`, `TauCeti.IsTreeTransverseAt.snd_bot_rotate` and
-  `TauCeti.IsTreeTransverseAt.eq_zero_of_mk_zero_mem_treeTangent`: transversality at a four-valent
-  vertex.
+* `TauCeti.IsTreeTransverseAt.eq_zero_of_mk_zero_mem_treeTangent`: at a four-valent vertex in
+  general position, tree tangent vectors change the length.
 
 In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 
@@ -91,68 +91,7 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
 section TreeTransverse
 
-variable {Φ : ℝ × M → M} {A B C C' : Set M} {x : ℝ × M}
-
-/-- The derivative of `Prod.snd` on `(0, w)`. -/
-private theorem mfderiv_snd_apply_zero (w : E) :
-    mfderiv (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E) (Prod.snd : ℝ × M → M) x ((0 : ℝ), w) = w := by
-  rw [mfderiv_snd]
-  rfl
-
-/-- The derivative of a tree map on `(0, w)`, when that of `Φ` is the identity there. -/
-private theorem treeMap_apply_mk_zero {Ψ : ℝ × M → M}
-    (hΨ : ∀ w : E, mfderiv (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E) Ψ x ((0 : ℝ), w) = w) (w : E) :
-    ((LinearMap.snd ℝ ℝ E).prod ((LinearMap.snd ℝ ℝ E).prod
-      ((mfderiv (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E) Ψ x).toLinearMap.prod
-        (mfderiv (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E) Ψ x).toLinearMap))) ((0 : ℝ), w) = (w, w, w, w) := by
-  -- By definition of `LinearMap.prod`, the left side is `(w, w, dΨ (0, w), dΨ (0, w))`. Its last
-  -- two components lie in the tangent space at `Ψ x`, which is `E` only by definition, so `hΨ`
-  -- can be rewritten only once the tuple is restated in `E × E × E × E`.
-  change ((w, w, mfderiv (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E) Ψ x ((0 : ℝ), w),
-    mfderiv (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E) Ψ x ((0 : ℝ), w)) : E × E × E × E) = (w, w, w, w)
-  rw [hΨ]
-
-/-- **Transversality at a four-valent vertex for a tree map extending it.** If the tree map of
-`Prod.snd` is transverse at `x` to `A × B × C × C'` with a fixed length, so that the tangent spaces
-of the four sets at `x.2` are in general position, then the tree map of any `Φ : ℝ × M → M` with
-`Φ x = x.2` whose derivative at `x` is the identity on `0 × E` is transverse at `x` with a moving
-length. -/
-theorem IsTreeTransverseAt.of_snd_bot (h : IsTreeTransverseAt E Prod.snd ⊥ A B C C' x)
-    (hΦx : Φ x = x.2)
-    (hdΦ : ∀ w : E, mfderiv (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E) Φ x ((0 : ℝ), w) = w) :
-    IsTreeTransverseAt E Φ ⊤ A B C C' x := by
-  rw [isTreeTransverseAt_iff] at h ⊢
-  have hT (S : Set M) : Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) S (Φ x)) =
-      Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) S x.2) := by
-    rw [hΦx]
-  rw [hT C, hT C']
-  refine eq_top_iff.2 (h.symm.le.trans (sup_le_sup_right ?_ _))
-  rintro _ ⟨v, hv, rfl⟩
-  obtain ⟨t, w⟩ := v
-  obtain rfl : t = 0 := by simpa using hv.1
-  refine ⟨((0 : ℝ), w), ⟨trivial, trivial⟩, ?_⟩
-  exact (treeMap_apply_mk_zero hdΦ w).trans (treeMap_apply_mk_zero mfderiv_snd_apply_zero w).symm
-
-/-- **General position of four tangent spaces does not depend on their order.** Transversality
-of the tree map of `Prod.snd` with a fixed length to `A × B × C × C'` gives it to
-`A × C' × B × C`. -/
-theorem IsTreeTransverseAt.snd_bot_rotate (h : IsTreeTransverseAt E Prod.snd ⊥ A B C C' x) :
-    IsTreeTransverseAt E Prod.snd ⊥ A C' B C x := by
-  rw [isTreeTransverseAt_iff, eq_top_iff] at h ⊢
-  rintro ⟨a, b, c, d⟩ -
-  obtain ⟨_, ⟨⟨t, w⟩, hv, rfl⟩, z, hz, hyz⟩ :=
-    Submodule.mem_sup.1 (h (Submodule.mem_top (x := (a, c, d, b))))
-  obtain rfl : t = 0 := by simpa using hv.1
-  replace hyz : ((w, w, w, w) : E × E × E × E) + z = (a, c, d, b) :=
-    (congrArg (· + z) (treeMap_apply_mk_zero mfderiv_snd_apply_zero w)).symm.trans hyz
-  obtain ⟨z₁, z₂, z₃, z₄⟩ := z
-  simp only [Prod.mk_add_mk, Prod.mk.injEq] at hyz
-  obtain ⟨rfl, rfl, rfl, rfl⟩ := hyz
-  refine Submodule.mem_sup.2 ⟨_, ⟨((0 : ℝ), w), hv, rfl⟩, (z₁, z₄, z₂, z₃),
-    ⟨hz.1, hz.2.2.2, hz.2.1, hz.2.2.1⟩, ?_⟩
-  exact congrArg (· + (z₁, z₄, z₂, z₃)) (treeMap_apply_mk_zero mfderiv_snd_apply_zero w)
-
-variable [FiniteDimensional ℝ E]
+variable [FiniteDimensional ℝ E] {Φ : ℝ × M → M} {A B C C' : Set M} {x : ℝ × M}
 
 /-- **At a four-valent vertex in general position, tree tangent vectors change the length.** Let
 the tree map of `Prod.snd` be transverse at `x` to `A × B × C × C'` with a fixed length, where the
@@ -177,84 +116,20 @@ theorem IsTreeTransverseAt.eq_zero_of_mk_zero_mem_treeTangent
   · simp only [Submodule.finrank_quotient_prod]
     rw [(Submodule.prodEquiv _ _).finrank_eq, Module.finrank_prod, finrank_bot, finrank_top]
     omega
-  · exact (treeMap_apply_mk_zero (mfderiv_snd_apply_zero (x := x)) w).symm ▸
-      ⟨hA, hB, hdΦ w ▸ hC, hdΦ w ▸ hC'⟩
+  · have hsnd : mfderiv (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E) Prod.snd x ((0 : ℝ), w) = w :=
+      mfderiv_snd_apply x ((0 : ℝ), w)
+    -- By definition of `LinearMap.prod`, the tree map of `Prod.snd` sends `(0, w)` to
+    -- `(w, w, d snd (0, w), d snd (0, w))`, restated in `E × E × E × E` so that `hsnd` rewrites.
+    change ((w, w, mfderiv (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E) Prod.snd x ((0 : ℝ), w),
+      mfderiv (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E) Prod.snd x ((0 : ℝ), w)) : E × E × E × E) ∈ _
+    rw [hsnd]
+    exact ⟨hA, hB, hdΦ w ▸ hC, hdΦ w ▸ hC'⟩
 
 end TreeTransverse
 
 /-! ### Trees near a four-valent vertex -/
 
 attribute [local instance low] chartedSpaceProd
-
-section Arc
-
-/-- A map `Φ : ℝ × M → M` with `Φ (0, v) = v` has derivative the identity on `(0, w)` at
-`(0, v)`. -/
-private theorem mfderiv_apply_mk_zero_of_forall {Φ : ℝ × M → M} (hΦ0 : ∀ v, Φ (0, v) = v) {v : M}
-    (hΦ : MDifferentiableAt (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E) Φ (0, v)) (w : E) :
-    mfderiv (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E) Φ (0, v) ((0 : ℝ), w) = w := by
-  have hcomp := hΦ.hasMFDerivAt.comp v
-    ((hasMFDerivAt_const (I := 𝓘(ℝ, E)) (I' := 𝓘(ℝ)) (0 : ℝ) v).prodMk (hasMFDerivAt_id v))
-  have hid : HasMFDerivAt 𝓘(ℝ, E) 𝓘(ℝ, E) (id : M → M) v _ :=
-    hcomp.congr_of_eventuallyEq (Eventually.of_forall fun y ↦ (hΦ0 y).symm)
-  exact DFunLike.congr_fun (hid.mfderiv.symm.trans mfderiv_id) w
-
-variable [FiniteDimensional ℝ E] [IsManifold 𝓘(ℝ, E) 1 M] {Φ : ℝ × M → M} {A B C C' : Set M}
-  {x : ℝ × M} {S : Set (ℝ × M)}
-
-/-- **Trees of one shape through a four-valent vertex form an arc parametrized by length.** Let
-`x = (0, v)` be a tree of length zero for a `C¹` map `Φ : ℝ × M → M` with `Φ (0, w) = w`, where
-the tangent spaces of `A`, `B`, `C` and `C'` at `v` are in general position with codimensions
-adding up to `dim E`. If a slice chart flattens a set `S` of trees onto the one-dimensional tree
-tangent space of `Φ` at `x`, which spans the tangent cone of `S`, then near `x` the set `S` is the
-image of an open set of lengths containing `0` under a continuous map `c` with `(c t).1 = t`. -/
-private theorem exists_image_eq_inter_of_fst_eq_zero (hΦ0 : ∀ v, Φ (0, v) = v)
-    (hΦ : ContMDiff (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E) 1 Φ) (hx0 : x.1 = 0)
-    (h : IsTreeTransverseAt E Prod.snd ⊥ A B C C' x)
-    (hdim : Module.finrank ℝ (E ⧸ Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) A x.2)) +
-        Module.finrank ℝ (E ⧸ Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) B x.2)) +
-        Module.finrank ℝ (E ⧸ Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) C x.2)) +
-        Module.finrank ℝ (E ⧸ Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) C' x.2)) =
-      Module.finrank ℝ E)
-    {q : OpenPartialHomeomorph (ℝ × M) (ℝ × E)} (hxq : x ∈ q.source)
-    (hq : q ∈ IsManifold.maximalAtlas (𝓘(ℝ).prod 𝓘(ℝ, E)) 1 (ℝ × M))
-    (hs : IsSliceChart q (treeTangent E Φ A B C C' x : Set (ℝ × E)) S) (hxS : x ∈ S)
-    (hT : Submodule.span ℝ (mtangentConeAt (𝓘(ℝ).prod 𝓘(ℝ, E)) S x) =
-      treeTangent E Φ A B C C' x)
-    (h1 : Module.finrank ℝ (treeTangent E Φ A B C C' x) = 1) :
-    ∃ (U : Set (ℝ × M)) (T : Set ℝ) (c : ℝ → ℝ × M), IsOpen U ∧ x ∈ U ∧ IsOpen T ∧
-      (0 : ℝ) ∈ T ∧ ContinuousOn c T ∧ (∀ t ∈ T, (c t).1 = t) ∧ S ∩ U = c '' T := by
-  obtain ⟨t, v⟩ := x
-  obtain rfl : t = 0 := hx0
-  have hdΦ := mfderiv_apply_mk_zero_of_forall hΦ0 (hΦ.mdifferentiableAt one_ne_zero (x := (0, v)))
-  -- A nonzero tangent vector of the trees at `(0, v)` has nonzero length component, since the
-  -- four tangent spaces at the four-valent vertex `v` meet in `0`.
-  obtain ⟨τ, hτ, hτ0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot
-    (Submodule.one_le_finrank_iff.1 h1.ge)
-  have hτ1 : τ.1 ≠ 0 := fun hτ1 ↦ hτ0 <| Prod.ext hτ1 <|
-    h.eq_zero_of_mk_zero_mem_treeTangent hdim (hΦ0 v) hdΦ
-      (by rw [show ((0 : ℝ), τ.2) = τ from Prod.ext hτ1.symm rfl]; exact hτ)
-  have : IsManifold 𝓘(ℝ, ℝ × E) 1 (ℝ × M) := isManifold_chartedSpaceProd
-  have hq' : q ∈ IsManifold.maximalAtlas 𝓘(ℝ, ℝ × E) 1 (ℝ × M) := by
-    rw [modelWithCornersSelf_prod]
-    exact hq
-  have hτ' : τ ∈ Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, ℝ × E) S (0, v)) := by
-    rw [modelWithCornersSelf_prod, hT]
-    exact hτ
-  have hg : ContMDiffAt 𝓘(ℝ, ℝ × E) 𝓘(ℝ) 1 Prod.fst ((0 : ℝ), v) := by
-    rw [modelWithCornersSelf_prod]
-    exact contMDiffAt_fst
-  have hgτ : mvfderiv 𝓘(ℝ, ℝ × E) Prod.fst ((0 : ℝ), v) τ ≠ 0 := by
-    rw [modelWithCornersSelf_prod]
-    -- `mvfderiv` of a real function is its `mfderiv` followed by the identity of `ℝ`. The vector
-    -- `τ` is stated in `ℝ × E` rather than in the tangent space, so the unfolding lemma
-    -- `mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply` does not rewrite here.
-    change mfderiv (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ) Prod.fst ((0 : ℝ), v) τ ≠ 0
-    rw [mfderiv_fst]
-    exact hτ1
-  exact hs.exists_image_eq_inter_of_mvfderiv_ne_zero one_ne_zero hq' h1 hxq hxS hg hτ' hgτ
-
-end Arc
 
 section Glue
 
@@ -326,13 +201,81 @@ private theorem exists_inter_eq_image_of_arcs {Z Sm Sp Um Up : Set (ℝ × X)} {
 
 end Glue
 
-namespace IsAdaptedPseudoGradient.IsMorseSmaleTree
+
+namespace IsAdaptedPseudoGradient
 
 variable [FiniteDimensional ℝ E] [IsManifold 𝓘(ℝ, E) ∞ M] [CompactSpace M] [T2Space M]
-  {f₀ f₁ f₂ f₃ g g' : M → ℝ} {X₀ X₁ X₂ X₃ Y Y' : (x : M) → TangentSpace 𝓘(ℝ, E) x}
+  {x : ℝ × M}
+
+/-- **Trees of one shape through a four-valent vertex form an arc parametrized by length.** Let
+`x = (0, v)` be a tree of length zero for a `C¹` map `Φ : ℝ × M → M` with `Φ (0, w) = w`, with
+`v ∈ W^u_{Z₀}(a) ∩ W^s_{Z₁}(b) ∩ W^s_{Z₂}(c) ∩ W^s_{Z₃}(d)`, `φ₀` Morse and
+`ind a = ind b + ind c + ind d`. If the four tangent spaces at `v` are in general position, then
+near `x` the trees `y` with `y.2 ∈ W^u(a) ∩ W^s(b)` and `Φ y ∈ W^s(c) ∩ W^s(d)` are the image of an
+open set of lengths containing `0` under a continuous map `γ` with `(γ t).1 = t`. -/
+private theorem exists_inter_eq_image_of_fst_eq_zero {φ₀ φ₁ φ₂ φ₃ : M → ℝ}
+    {Z₀ Z₁ Z₂ Z₃ : (x : M) → TangentSpace 𝓘(ℝ, E) x} (hZ₀ : IsAdaptedPseudoGradient φ₀ Z₀)
+    (hZ₁ : IsAdaptedPseudoGradient φ₁ Z₁) (hZ₂ : IsAdaptedPseudoGradient φ₂ Z₂)
+    (hZ₃ : IsAdaptedPseudoGradient φ₃ Z₃) (hφ₀ : IsMorse 𝓘(ℝ, E) φ₀) {a b c d : M}
+    (hind : manifoldMorseIndex 𝓘(ℝ, E) φ₀ a = manifoldMorseIndex 𝓘(ℝ, E) φ₁ b +
+      manifoldMorseIndex 𝓘(ℝ, E) φ₂ c + manifoldMorseIndex 𝓘(ℝ, E) φ₃ d)
+    {Φ : ℝ × M → M} (hΦ0 : ∀ v, Φ (0, v) = v) (hΦ : ContMDiff (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E) 1 Φ)
+    (hx0 : x.1 = 0) (hx : x.2 ∈ hZ₀.flow.unstableSet a ∧ x.2 ∈ hZ₁.flow.stableSet b ∧
+      Φ x ∈ hZ₂.flow.stableSet c ∧ Φ x ∈ hZ₃.flow.stableSet d)
+    (h : IsTreeTransverseAt E Prod.snd ⊥ (hZ₀.flow.unstableSet a) (hZ₁.flow.stableSet b)
+      (hZ₂.flow.stableSet c) (hZ₃.flow.stableSet d) x) :
+    ∃ (U : Set (ℝ × M)) (T : Set ℝ) (γ : ℝ → ℝ × M), IsOpen U ∧ x ∈ U ∧ IsOpen T ∧
+      (0 : ℝ) ∈ T ∧ ContinuousOn γ T ∧ (∀ t ∈ T, (γ t).1 = t) ∧
+      {y | y.2 ∈ hZ₀.flow.unstableSet a ∧ y.2 ∈ hZ₁.flow.stableSet b ∧
+        Φ y ∈ hZ₂.flow.stableSet c ∧ Φ y ∈ hZ₃.flow.stableSet d} ∩ U = γ '' T := by
+  obtain ⟨t, v⟩ := x
+  obtain rfl : t = 0 := hx0
+  -- The family `Φ (0, ·)` is the identity, so the derivative of `Φ` on `(0, w)` is `w`.
+  have hdΦ (w : E) : mfderiv (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E) Φ (0, v) ((0 : ℝ), w) = w := by
+    have hd := (hΦ.mdifferentiableAt one_ne_zero (x := (0, v))).mfderiv_uncurry_apply_zero_mk
+      (f := curry Φ) w
+    rw [show curry Φ 0 = id from funext hΦ0, mfderiv_id] at hd
+    -- `uncurry (curry Φ)` is `Φ`, and `ContinuousLinearMap.id` applied to `w` is `w`, both by
+    -- definition; `ContinuousLinearMap.id_apply` does not rewrite here, as `w` is stated in `E`
+    -- rather than in the tangent space at `v`.
+    exact hd
+  have hcodim := finrank_quotient_add_finrank_quotient_add_finrank_quotient_add hZ₀ hZ₁ hZ₂ hZ₃
+    hφ₀ hx.1 hx.2.1 (hΦ0 v ▸ hx.2.2.1) (hΦ0 v ▸ hx.2.2.2)
+  obtain ⟨q, hxq, hq, hs, hT, h1⟩ :=
+    exists_isSliceChart_morseTree hZ₀ hZ₁ hZ₂ hZ₃ hφ₀ hΦ hx (h.of_snd_bot (hΦ0 v) hdΦ)
+  replace h1 : Module.finrank ℝ (treeTangent E Φ (hZ₀.flow.unstableSet a) (hZ₁.flow.stableSet b)
+      (hZ₂.flow.stableSet c) (hZ₃.flow.stableSet d) ((0 : ℝ), v)) = 1 := by omega
+  -- A nonzero tangent vector of the trees at `(0, v)` has nonzero length component, since the
+  -- four tangent spaces at the four-valent vertex `v` meet in `0`.
+  obtain ⟨τ, hτ, hτ0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot
+    (Submodule.one_le_finrank_iff.1 h1.ge)
+  have hτ1 : τ.1 ≠ 0 := fun hτ1 ↦ hτ0 <| Prod.ext hτ1 <|
+    h.eq_zero_of_mk_zero_mem_treeTangent (by dsimp only at hcodim ⊢; omega) (hΦ0 v) hdΦ
+      (by rw [show ((0 : ℝ), τ.2) = τ from Prod.ext hτ1.symm rfl]; exact hτ)
+  have : IsManifold 𝓘(ℝ, ℝ × E) 1 (ℝ × M) := isManifold_chartedSpaceProd
+  have hq' : q ∈ IsManifold.maximalAtlas 𝓘(ℝ, ℝ × E) 1 (ℝ × M) := by
+    rw [modelWithCornersSelf_prod]
+    exact hq
+  have hg : ContMDiffAt 𝓘(ℝ, ℝ × E) 𝓘(ℝ) 1 Prod.fst ((0 : ℝ), v) := by
+    rw [modelWithCornersSelf_prod]
+    exact contMDiffAt_fst
+  have hgτ : mvfderiv 𝓘(ℝ, ℝ × E) Prod.fst ((0 : ℝ), v) τ ≠ 0 := by
+    rw [modelWithCornersSelf_prod]
+    -- `mvfderiv` of a real function is its `mfderiv` followed by the identity of `ℝ`. The vector
+    -- `τ` is stated in `ℝ × E` rather than in the tangent space, so the unfolding lemma
+    -- `mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply` does not rewrite here.
+    change mfderiv (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ) Prod.fst ((0 : ℝ), v) τ ≠ 0
+    rw [mfderiv_fst]
+    exact hτ1
+  exact hs.exists_inter_eq_image_of_mvfderiv_ne_zero one_ne_zero hq' h1 hxq hx hg
+    (by rw [modelWithCornersSelf_prod, hT]; exact hτ) hgτ
+
+namespace IsMorseSmaleTree
+
+variable {f₀ f₁ f₂ f₃ g g' : M → ℝ} {X₀ X₁ X₂ X₃ Y Y' : (x : M) → TangentSpace 𝓘(ℝ, E) x}
   {p q r s : M} {hX₀ : IsAdaptedPseudoGradient f₀ X₀} {hX₁ : IsAdaptedPseudoGradient f₁ X₁}
   {hX₂ : IsAdaptedPseudoGradient f₂ X₂} {hX₃ : IsAdaptedPseudoGradient f₃ X₃}
-  {hY : IsAdaptedPseudoGradient g Y} {hY' : IsAdaptedPseudoGradient g' Y'} {x : ℝ × M}
+  {hY : IsAdaptedPseudoGradient g Y} {hY' : IsAdaptedPseudoGradient g' Y'}
 
 /-- **Trees of length zero are interior points of a one-dimensional tree slice.** For Morse–Smale
 trees, with `f₀` Morse and `ind p = ind q + ind r + ind s`, let `x` be a tree of length zero from
@@ -352,45 +295,28 @@ theorem exists_morseTreeSlice_inter_eq_image_of_fst_eq_zero
   obtain rfl : t = 0 := hx0
   obtain ⟨hp, hq, hr, hs⟩ := (hX₀.mk_zero_mem_morseTreeSlice_iff hX₁ hX₂ hX₃ hY hY').1 hx
   have h0 := h.isTreeTransverseAt_of_fst_eq_zero hx rfl
-  have hcodim := finrank_quotient_add_finrank_quotient_add_finrank_quotient_add hX₀ hX₁ hX₂ hX₃
-    hf₀ hp hq hr hs
   -- The trees of the first shape, `Φ_Y^{-t}(w) ∈ W^s(q) ∩ W^s(r)` with `w ∈ W^u(p) ∩ W^s(s)`,
   -- extended to all lengths, form near `(0, v)` an arc parametrized by the length.
-  set Φm : ℝ × M → M := fun y ↦ hY.flow (-y.1) y.2
-  have hΦm0 (w : M) : Φm (0, w) = w := by simp [Φm]
-  have hΦm : ContMDiff (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E) 1 Φm :=
-    (hY.contMDiff_flow_uncurry.comp ((contMDiff_fst.neg).prodMk contMDiff_snd)).of_le (by simp)
-  have hxm : ((0 : ℝ), v) ∈ {y : ℝ × M | y.2 ∈ hX₀.flow.unstableSet p ∧
-      y.2 ∈ hX₃.flow.stableSet s ∧ Φm y ∈ hX₁.flow.stableSet q ∧ Φm y ∈ hX₂.flow.stableSet r} :=
-    ⟨hp, hs, (hΦm0 v).symm ▸ hq, (hΦm0 v).symm ▸ hr⟩
-  obtain ⟨Qm, hxQm, hQm, hsm, hTm, hdimm⟩ := exists_isSliceChart_morseTree hX₀ hX₃ hX₁ hX₂ hf₀ hΦm
-    hxm (h0.snd_bot_rotate.of_snd_bot (hΦm0 v)
-      (mfderiv_apply_mk_zero_of_forall hΦm0 (hΦm.mdifferentiableAt one_ne_zero)))
-  obtain ⟨Um, Tm, cm, hUm, hxUm, hTm', h0Tm, hcm, hfstm, heqm⟩ :=
-    exists_image_eq_inter_of_fst_eq_zero hΦm0 hΦm rfl h0.snd_bot_rotate (by dsimp only; omega)
-      hxQm hQm hsm hxm hTm (by omega)
+  obtain ⟨Um, Tm, cm, hUm, hxUm, hTm, h0Tm, hcm, hfstm, heqm⟩ :=
+    exists_inter_eq_image_of_fst_eq_zero hX₀ hX₃ hX₁ hX₂ hf₀ (by omega)
+      (Φ := fun y ↦ hY.flow (-y.1) y.2) (by simp)
+      ((hY.contMDiff_flow_uncurry.comp ((contMDiff_fst.neg).prodMk contMDiff_snd)).of_le (by simp))
+      rfl ⟨hp, hs, by simpa using hq, by simpa using hr⟩ h0.snd_bot_rotate
   -- The trees of the second shape, `Φ_{Y'}^t(w) ∈ W^s(r) ∩ W^s(s)` with
   -- `w ∈ W^u(p) ∩ W^s(q)`, likewise.
-  set Φp : ℝ × M → M := fun y ↦ hY'.flow y.1 y.2
-  have hΦp0 (w : M) : Φp (0, w) = w := by simp [Φp]
-  have hΦp : ContMDiff (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E) 1 Φp :=
-    hY'.contMDiff_flow_uncurry.of_le (by simp)
-  have hxp : ((0 : ℝ), v) ∈ {y : ℝ × M | y.2 ∈ hX₀.flow.unstableSet p ∧
-      y.2 ∈ hX₁.flow.stableSet q ∧ Φp y ∈ hX₂.flow.stableSet r ∧ Φp y ∈ hX₃.flow.stableSet s} :=
-    ⟨hp, hq, (hΦp0 v).symm ▸ hr, (hΦp0 v).symm ▸ hs⟩
-  obtain ⟨Qp, hxQp, hQp, hsp, hTp, hdimp⟩ := exists_isSliceChart_morseTree hX₀ hX₁ hX₂ hX₃ hf₀ hΦp
-    hxp (h0.of_snd_bot (hΦp0 v)
-      (mfderiv_apply_mk_zero_of_forall hΦp0 (hΦp.mdifferentiableAt one_ne_zero)))
-  obtain ⟨Up, Tp, cp, hUp, hxUp, hTp', h0Tp, hcp, hfstp, heqp⟩ :=
-    exists_image_eq_inter_of_fst_eq_zero hΦp0 hΦp rfl h0 (by dsimp only; omega)
-      hxQp hQp hsp hxp hTp (by omega)
+  obtain ⟨Up, Tp, cp, hUp, hxUp, hTp, h0Tp, hcp, hfstp, heqp⟩ :=
+    exists_inter_eq_image_of_fst_eq_zero hX₀ hX₁ hX₂ hX₃ hf₀ hind
+      (Φ := fun y ↦ hY'.flow y.1 y.2) (by simp) (hY'.contMDiff_flow_uncurry.of_le (by simp))
+      rfl ⟨hp, hq, by simpa using hr, by simpa using hs⟩ h0
   -- The tree slice consists of the trees of the first shape at nonpositive lengths and of those
   -- of the second shape at nonnegative lengths.
   exact exists_inter_eq_image_of_arcs
     (fun y hy ↦ hX₀.mk_mem_morseTreeSlice_iff_of_nonpos hX₁ hX₂ hX₃ hY hY' hy)
-    (fun y hy ↦ hX₀.mk_mem_morseTreeSlice_iff_of_nonneg hX₁ hX₂ hX₃ hY hY' hy) hUm hUp hTm' hTp'
+    (fun y hy ↦ hX₀.mk_mem_morseTreeSlice_iff_of_nonneg hX₁ hX₂ hX₃ hY hY' hy) hUm hUp hTm hTp
     h0Tm h0Tp hcm hcp hfstm hfstp heqm heqp hx hxUm hxUp
 
-end IsAdaptedPseudoGradient.IsMorseSmaleTree
+end IsMorseSmaleTree
+
+end IsAdaptedPseudoGradient
 
 end TauCeti
