@@ -85,7 +85,6 @@ theorem iicEquivPi_symm_apply_rel (π : Setoid α) (r : ∀ c : Quotient π,
   rfl
 
 /-- Assembling the top relations on the classes of `π` gives `π`. -/
-@[simp]
 theorem iicEquivPi_symm_top (π : Setoid α) : (iicEquivPi π).symm ⊤ = ⟨π, Set.mem_Iic.2 le_rfl⟩ := by
   refine Subtype.ext <| ext fun x y => ?_
   rw [iicEquivPi_symm_apply_rel]
