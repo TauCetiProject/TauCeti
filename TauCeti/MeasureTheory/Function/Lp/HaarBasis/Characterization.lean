@@ -53,7 +53,7 @@ theorem _root_.TauCeti.UMD.cubeBound_iff_haarProjectionFamily_phase_bound (hp : 
   · intro hC s f a ha
     have h := hC.eLpNorm_sum_haarFun_smul_le Fact.out hp s (haarCoeff f) a
       (fun k _ ↦ (ha k).le)
-    rw [← eLpNorm_congr_ae (haarProjection_phase_sum_ae_eq s f a),
+    rw [← eLpNorm_congr_ae (haarProjectionFamily_sum_smul_component_ae_eq s f a),
       ← eLpNorm_congr_ae (haarProjectionFamily_partialSum_ae_eq (𝕜 := 𝕜) s f)] at h
     simpa only [Lp.norm_def, ENNReal.toReal_mul, ENNReal.coe_toReal] using
       ENNReal.toReal_mono (by finiteness) h
@@ -66,10 +66,7 @@ theorem _root_.TauCeti.UMD.cubeBound_iff_haarProjectionFamily_phase_bound (hp : 
     let f := hf.toLp _
     have hfrep : f =ᵐ[volume] fun x ↦ ∑ k ∈ s, haarFun k x • v k := hf.coeFn_toLp
     have hcoeff (k : ℕ) (hk : k ∈ s) : haarCoeff f k = v k := by
-      rw [haarCoeff_congr_ae hf.coeFn_toLp,
-        haarCoeff_sum s _ (fun j _ ↦
-          ((memLp_haarFun 1 j).integrable le_rfl).smul_const _)]
-      simp [haarCoeff_haarFun_smul, hk]
+      rw [haarCoeff_congr_ae hf.coeFn_toLp, haarCoeff_finsetSum_haarFun_smul s v hk]
     let b : ℕ → 𝕜 := fun k ↦ if k ∈ s then a k else 1
     have hb (k : ℕ) : ‖b k‖ = 1 := by
       dsimp only [b]
@@ -82,7 +79,7 @@ theorem _root_.TauCeti.UMD.cubeBound_iff_haarProjectionFamily_phase_bound (hp : 
       exact Finset.sum_congr rfl fun k hk ↦ by rw [hcoeff k hk]
     have hphase : (∑ k ∈ s, b k • (haarProjectionFamily 𝕜 E p).component k f) =ᵐ[volume]
         fun x ↦ ∑ k ∈ s, haarFun k x • a k • v k :=
-      (haarProjection_phase_sum_ae_eq s f b).trans (.of_forall fun x ↦
+      (haarProjectionFamily_sum_smul_component_ae_eq s f b).trans (.of_forall fun x ↦
         Finset.sum_congr rfl fun k hk ↦ by simp only [b, ite_eq_left hk, hcoeff k hk])
     have h := hC s f b hb
     rw [hsum] at h
@@ -96,11 +93,7 @@ the unit interval form an unconditional decomposition of Bochner `Lᵖ`. -/
 theorem _root_.TauCeti.UMD.beta_ne_top_iff_haarProjectionFamily_unconditional (hp : p ≠ ∞) :
     UMD.beta 𝕜 E p ≠ ∞ ↔ (haarProjectionFamily 𝕜 E p).Unconditional := by
   constructor
-  · intro h
-    rw [ProjectionFamily.unconditional_iff]
-    intro f
-    simpa only [haarProjectionFamily_component] using
-      (UMD.cubeBound_beta_toNNReal h).hasSum_haarProjection hp f
+  · exact fun h ↦ (UMD.cubeBound_beta_toNNReal h).haarProjectionFamily_unconditional hp
   · intro h
     obtain ⟨_, C, hC⟩ :=
       (haarProjectionFamily 𝕜 E p).unconditional_iff_dense_and_phase_bound.mp h
