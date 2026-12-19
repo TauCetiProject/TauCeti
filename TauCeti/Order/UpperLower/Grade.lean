@@ -66,7 +66,7 @@ theorem coe_covBy_coe : (I : Set α) ⋖ J ↔ I ⋖ J := by
 element `a ∉ I`. -/
 theorem covBy_iff_exists_insert : I ⋖ J ↔ ∃ a ∉ I, insert a (I : Set α) = J := by
   rw [← coe_covBy_coe, Set.covBy_iff_exists_insert]
-  rfl
+  simp only [SetLike.mem_coe]
 
 variable [Finite α]
 

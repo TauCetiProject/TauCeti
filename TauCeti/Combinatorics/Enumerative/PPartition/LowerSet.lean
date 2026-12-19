@@ -68,15 +68,18 @@ theorem isPPartition_card_filter_le_iff {n : ℕ} {u : Fin n → L} {T : Finset 
     IsPPartition u (fun i : Fin n => #{a ∈ T | a ≤ (i : ℕ)}) ↔
       (descentSet u).image (· + 1) ⊆ T := by
   have hmono : Monotone fun i : Fin n => #{a ∈ T | a ≤ (i : ℕ)} := fun i j hij =>
-    card_le_card fun a ha => mem_filter.2 ⟨(mem_filter.1 ha).1, (mem_filter.1 ha).2.trans hij⟩
-  -- the count increases from `i` to `i + 1` exactly when `i + 1 ∈ T`
+    card_le_card (monotone_filter_right _ fun _ _ h => h.trans hij)
+  -- the count gains one exactly when `i + 1 ∈ T`
+  have hcard (i : ℕ) :
+      #{a ∈ T | a ≤ i + 1} = #{a ∈ T | a ≤ i} + if i + 1 ∈ T then 1 else 0 := by
+    have : {a ∈ T | a ≤ i + 1} = {a ∈ T | a ≤ i} ∪ {a ∈ T | a = i + 1} := by
+      rw [← filter_or]
+      exact filter_congr fun a _ => by omega
+    rw [this, card_union_of_disjoint (disjoint_filter.2 fun _ _ h => by omega), filter_eq']
+    split_ifs <;> simp
   have hlt (i : ℕ) : #{a ∈ T | a ≤ i} < #{a ∈ T | a ≤ i + 1} ↔ i + 1 ∈ T := by
-    refine ⟨fun h => by_contra fun hT => h.ne (congrArg card (filter_congr fun a ha => ?_)),
-      fun h => card_lt_card ((ssubset_iff_of_subset fun a ha => mem_filter.2
-        ⟨(mem_filter.1 ha).1, (mem_filter.1 ha).2.trans i.le_succ⟩).2
-          ⟨i + 1, mem_filter.2 ⟨h, le_rfl⟩, fun hm => by simp at hm⟩)⟩
-    have : a ≠ i + 1 := fun hai => hT (hai ▸ ha)
-    constructor <;> intro <;> omega
+    rw [hcard]
+    split_ifs <;> simp [*]
   rw [isPPartition_fin_iff_monotone_descentSet, subset_iff]
   simp only [hmono, true_and, mem_image]
   constructor
@@ -99,8 +102,7 @@ private theorem isPPartition_numNotMem {ω : Q → L} (hω : StrictMono ω)
   monotone x y hxy := by
     classical
     rw [numNotMem, numNotMem]
-    exact card_le_card fun I hI => mem_filter.2
-      ⟨(mem_filter.1 hI).1, fun hy => (mem_filter.1 hI).2 (I.lower hxy hy)⟩
+    exact card_le_card (monotone_filter_right _ fun I _ hx hy => hx (I.lower hxy hy))
   lt _ _ hst hγ := absurd hγ (hω hst).not_gt
 
 variable [Fintype Q]
@@ -169,10 +171,9 @@ private theorem mem_iff_lt_grade {C : Finset (LowerSet Q)}
   classical
   -- an element of `I` is avoided by fewer members of `C` than an element outside `I`
   have hnum {x y : Q} (hx : x ∈ I) (hy : y ∉ I) : numNotMem C x < numNotMem C y := by
-    refine card_lt_card ((ssubset_iff_of_subset fun J hJ => ?_).2
+    refine card_lt_card ((ssubset_iff_of_subset (monotone_filter_right _ ?_)).2
       ⟨I, mem_filter.2 ⟨hI, hy⟩, fun h => (mem_filter.1 h).2 hx⟩)
-    obtain ⟨hJC, hxJ⟩ := mem_filter.1 hJ
-    refine mem_filter.2 ⟨hJC, fun hyJ => ?_⟩
+    intro J hJC hxJ hyJ
     rcases hC.total hJC hI with hJI | hIJ
     · exact hy (hJI hyJ)
     · exact hxJ (hIJ hx)
@@ -182,13 +183,15 @@ private theorem mem_iff_lt_grade {C : Finset (LowerSet Q)}
   have hgrade (x : Q) : grade ℕ (initialLowerSet hw (w.symm x)) = w.symm x :=
     grade_initialLowerSet hw (w.symm x).is_lt.le
   refine ⟨fun hx => ?_, fun hx => ?_⟩
-  · refine hgrade x ▸ grade_strictMono (LowerSet.coe_ssubset_coe.1 ((Set.ssubset_iff_of_subset
-      fun y hy => ?_).2 ⟨x, hx, fun h => lt_irrefl _ ((mem_initialLowerSet hw).1 h)⟩))
+  · refine (hgrade x).symm.trans_lt (grade_strictMono (LowerSet.coe_ssubset_coe.1 ?_))
+    refine (Set.ssubset_iff_of_subset fun y hy => ?_).2
+      ⟨x, hx, fun h => lt_irrefl _ ((mem_initialLowerSet hw).1 h)⟩
     by_contra hyI
     exact (hpos hx hyI).not_gt ((mem_initialLowerSet hw).1 hy)
   · by_contra hxI
-    refine (hgrade x ▸ grade_mono fun y hy => ?_ : grade ℕ I ≤ w.symm x).not_gt hx
-    exact (mem_initialLowerSet hw).2 (hpos hy hxI)
+    have hle : I ≤ initialLowerSet hw (w.symm x) := fun y hy =>
+      (mem_initialLowerSet hw).2 (hpos hy hxI)
+    exact ((grade_mono hle).trans_eq (hgrade x)).not_gt hx
 
 /-- **Chains of lower sets and linear extensions with prescribed descents.** Let `Q` be a finite
 poset with `n` elements and `ω` a natural labelling of `Q` (injective, with `ω x < ω y` whenever
@@ -218,9 +221,11 @@ theorem natCard_lowerSet_chain_eq_natCard_linearExtension {ω : Q → L} (hωi :
   · -- the fundamental theorem of P-partitions recovers `w` from its chain of initial segments
     rintro ⟨w, hw, hwT⟩ ⟨w', hw', hw'T⟩ h
     have hC : initialChain hw' T = initialChain hw T := (congrArg Subtype.val h).symm
+    have hw'C := hpart hw' hw'T
+    rw [hC] at hw'C
     have := (existsUnique_isPPartition_comp hωi
       (isPPartition_numNotMem hω (initialChain hw T))).unique (y₁ := ⟨w, hw⟩) (y₂ := ⟨w', hw'⟩)
-      (hpart hw hwT) (hC ▸ hpart hw' hw'T)
+      (hpart hw hwT) hw'C
     exact Subtype.ext (by simpa using this)
   · -- a chain `C` is the chain of initial segments of the linear extension sorting `numNotMem C`
     rintro ⟨C, hC, hCT⟩
@@ -233,6 +238,7 @@ theorem natCard_lowerSet_chain_eq_natCard_linearExtension {ω : Q → L} (hωi :
     refine ⟨⟨w, hw, ?_⟩, Subtype.ext hTC⟩
     rw [← isPPartition_card_filter_le_iff]
     convert hwC using 1
-    exact funext fun i => hTC ▸ (numNotMem_initialChain hw hT i).symm
+    rw [← hTC]
+    exact funext fun i => (numNotMem_initialChain hw hT i).symm
 
 end TauCeti
