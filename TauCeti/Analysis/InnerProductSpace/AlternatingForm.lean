@@ -61,6 +61,9 @@ product, a form is represented by `∑ α(b_{i₁}, …, b_{iₖ}) b*_{i₁} ∧
   multiplication, with its degree-zero and top-degree forms
   `TauCeti.curryLeftFlipL_wedgeCovector_zero` and
   `TauCeti.wedgeCovector_curryLeftFlipL_of_eq_finrank`.
+* `TauCeti.sum_wedgeCovector_curryLeft_sub_sum_curryLeft_wedgeCovector`: for a symmetric `A`,
+  `∑ᵢ (ε_{eᵢ} ι_{A eᵢ} - ι_{eᵢ} ε_{A eᵢ}) = ∑_{i,j} ⟪A eᵢ, eⱼ⟫ [ε_{eᵢ}, ι_{eⱼ}]` in an orthonormal
+  frame.
 * `TauCeti.wedgeCovector_zero_apply`, `TauCeti.wedgeCovector_one_apply`: exterior multiplication
   by `⟪u, ·⟫` evaluated on functions and on one-forms.
 * `TauCeti.alternatingFormEquiv_symm_alternatizeUncurryFin`: the alternation of a linear map to
@@ -392,6 +395,31 @@ theorem wedgeCovector_curryLeftFlipL_of_eq_finrank (u w : V) {k : ℕ}
   rw [← curryLeftFlipL_wedgeCovector_add,
     (wedgeCovector w (k + 1) α).eq_zero_of_finrank_lt (by rw [Fintype.card_fin]; omega),
     map_zero, zero_add]
+
+/-- **A symmetric sum of interior and exterior products in an orthonormal frame**: for a map `A`
+with `⟪A u, w⟫ = ⟪A w, u⟫`, the operator `∑ᵢ (ε_{eᵢ} ι_{A eᵢ} - ι_{eᵢ} ε_{A eᵢ})` on
+`(k + 1)`-forms is `∑_{i,j} ⟪A eᵢ, eⱼ⟫ [ε_{eᵢ}, ι_{eⱼ}]`, where `ε_u` is exterior multiplication
+by `⟪u, ·⟫` and `[ε_{eᵢ}, ι_{eⱼ}] a = ε_{eᵢ} ι_{eⱼ} a - ι_{eⱼ} ε_{eᵢ} a`. -/
+theorem sum_wedgeCovector_curryLeft_sub_sum_curryLeft_wedgeCovector {ι : Type*} [Fintype ι]
+    (b : OrthonormalBasis ι ℝ V) (A : V → V) (hA : ∀ u w, ⟪A u, w⟫ = ⟪A w, u⟫) {k : ℕ}
+    (a : V [⋀^Fin (k + 1)]→L[ℝ] ℝ) :
+    ∑ i, wedgeCovector (b i) k (a.curryLeft (A (b i))) -
+        ∑ i, (wedgeCovector (A (b i)) (k + 1) a).curryLeft (b i) =
+      ∑ i, ∑ j, ⟪A (b i), b j⟫ •
+        (wedgeCovector (b i) k (a.curryLeft (b j)) -
+          (wedgeCovector (b i) (k + 1) a).curryLeft (b j)) := by
+  have h₁ (i : ι) : wedgeCovector (b i) k (a.curryLeft (A (b i))) =
+      ∑ j, ⟪A (b i), b j⟫ • wedgeCovector (b i) k (a.curryLeft (b j)) := by
+    conv_lhs => rw [← b.sum_repr' (A (b i))]
+    simp only [← curryLeftFlipL_apply_apply, map_sum, map_smul, real_inner_comm (A (b i))]
+  have h₂ (i : ι) : (wedgeCovector (A (b i)) (k + 1) a).curryLeft (b i) =
+      ∑ j, ⟪A (b j), b i⟫ • (wedgeCovector (b j) (k + 1) a).curryLeft (b i) := by
+    rw [wedgeCovector_eq_sum b (A (b i))]
+    simp only [← curryLeftFlipL_apply_apply, sum_apply, smul_apply, map_sum, map_smul]
+    exact Finset.sum_congr rfl fun j _ ↦ by rw [real_inner_comm, hA]
+  simp only [h₁, h₂, smul_sub, Finset.sum_sub_distrib]
+  rw [Finset.sum_comm
+    (f := fun i j ↦ ⟪A (b j), b i⟫ • (wedgeCovector (b j) (k + 1) a).curryLeft (b i))]
 
 /-- **Alternation in an orthonormal frame**: the alternation `f ↦ ∑ⱼ (-1)ʲ f(vⱼ)(v̂ⱼ)` of a
 linear map `f` from `V` to `k`-forms is `∑ᵢ eⁱ ∧ f(eᵢ)`, read on the elements of the exterior
