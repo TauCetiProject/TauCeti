@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.RealAlgebraic.SignDetermination.Adapted
+import Mathlib.Basic.Sign.Basic
 import Mathlib.Data.Fin.Tuple.Basic
 import TauCeti.LinearAlgebra.Matrix.Determinant.Rectangular
 import TauCeti.LinearAlgebra.Matrix.Rank
@@ -18,7 +19,7 @@ the distinct tail words are covered by columns `cols` which, together with rows 
 an invertible square restriction of `fullMatrix`. The candidate columns
 `Fin.cons σ (cols c)` and candidate rows `Fin.cons e (rows c)` give a candidate matrix which
 is the Kronecker product of `signMatrix` with the old square matrix
-(`fullMatrix_submatrix_cons`). Hence it has the explicit left inverse
+(`fullMatrix_submatrix_cons`, in `Moments.lean`). Hence it has the explicit left inverse
 `signInverse ⊗ₖ M⁻¹`, and applied to the candidate moments that left inverse recovers the new
 counts on all candidates (`signInverse_kronecker_inv_mulVec_moments`). Every other word has
 count zero, so the candidate moments determine the whole new count table
@@ -31,6 +32,11 @@ table of a family indexed by `r` points is determined by the moments on a set of
 `1 + 2sr` exponent words (`exists_finset_card_le_forall_occCount_eq`): one for the empty
 word, and at each step two nonzero extensions of each of at most `r` adapted rows, since the
 zero extension of a row repeats a moment of the tail.
+
+For a finite sample of monoid homomorphisms `ev : S → B →* R` into an ordered ring and `s`
+tests, the same bound determines the counts of the sign words from integer sums of signs
+(`exists_finset_card_le_forall_occCount_sign_eq`), by the moment identity
+`sum_sign_prod_pow`.
 
 ## References
 
@@ -50,19 +56,7 @@ open Function (occCount)
 
 namespace TauCeti.SignDetermination
 
-variable {s : ℕ} {E C : Type*}
-
-/-- **Kronecker form of the candidate matrix.** Restricting `fullMatrix` to the three
-extensions of some rows and of some columns, with the new coordinate first, gives the
-Kronecker product of `signMatrix` with the old restriction. -/
-theorem fullMatrix_submatrix_cons (rows : E → Fin s → Fin 3) (cols : C → Fin s → SignType) :
-    (fullMatrix (Fin (s + 1))).submatrix
-        (fun p : Fin 3 × E => Fin.cons (α := fun _ => Fin 3) p.1 (rows p.2))
-        (fun p : SignType × C => Fin.cons (α := fun _ => SignType) p.1 (cols p.2)) =
-      signMatrix ⊗ₖ (fullMatrix (Fin s)).submatrix rows cols := by
-  ext ⟨e, i⟩ ⟨σ, c⟩
-  simp [Matrix.kroneckerMap_apply, Fin.prod_univ_succ]
-
+variable {s : ℕ} {C : Type*}
 variable [Fintype C] [DecidableEq C]
 
 /-- If the old square restriction `M` is invertible, then `signInverse ⊗ₖ M⁻¹` is a left
@@ -118,16 +112,8 @@ theorem signInverse_kronecker_inv_mulVec_moments {X : Type*} [Fintype X]
   have hm := Function.mulVec_occCount obs _ hinj hcover
     (fun (p : Fin 3 × C) (σ : Fin (s + 1) → SignType) =>
       ∏ j, (σ j : ℚ) ^ (Fin.cons (α := fun _ => Fin 3) p.1 (rows p.2) j).val)
-  rw [← hm, show (Matrix.of fun (p : Fin 3 × C) (q : SignType × C) =>
-      ∏ j, ((Fin.cons (α := fun _ => SignType) q.1 (cols q.2) : Fin (s + 1) → SignType) j : ℚ) ^
-        (Fin.cons (α := fun _ => Fin 3) p.1 (rows p.2) j).val) =
-      (fullMatrix (Fin (s + 1))).submatrix
-        (fun p : Fin 3 × C => Fin.cons (α := fun _ => Fin 3) p.1 (rows p.2))
-        (fun p : SignType × C => Fin.cons (α := fun _ => SignType) p.1 (cols p.2)) by
-      ext p q
-      simp only [Matrix.of_apply, Matrix.submatrix_apply, fullMatrix_apply],
-    Matrix.mulVec_mulVec, signInverse_kronecker_inv_mul_fullMatrix_submatrix_cons rows cols hE,
-    Matrix.one_mulVec]
+  rw [← hm, of_prod_pow_eq_fullMatrix_submatrix, Matrix.mulVec_mulVec,
+    signInverse_kronecker_inv_mul_fullMatrix_submatrix_cons rows cols hE, Matrix.one_mulVec]
 
 /-- **The step of sparse sign determination.** Let the old square restriction be invertible,
 and let its columns cover the tails of two finite families of sign words. If the families
@@ -196,13 +182,6 @@ private theorem sum_prod_pow_cons_zero {X : Type*} [Fintype X]
       ∑ x, ∏ j, (Fin.tail (obs x) j : ℚ) ^ (e j).val := by
   simp [Fin.prod_univ_succ, Fin.tail]
 
-/-- With no coordinates, every point realizes the empty word. -/
-private theorem occCount_fin_zero {X : Type*} [Fintype X] (obs : X → Fin 0 → SignType)
-    (σ : Fin 0 → SignType) : occCount obs σ = Fintype.card X := by
-  rw [Function.occCount_def,
-    Nat.card_congr (Equiv.subtypeUnivEquiv fun _ => Subsingleton.elim _ _),
-    Nat.card_eq_fintype_card]
-
 universe u in
 open scoped Classical in
 /-- The inductive form of `exists_finset_card_le_forall_occCount_eq`, which also carries
@@ -226,7 +205,8 @@ private theorem exists_finset_card_le_adapted (X : Type*) [Fintype X] (s : ℕ)
     have hcard := h default (Finset.mem_univ _)
     simp only [Finset.univ_eq_empty, Finset.prod_empty, Finset.sum_const, Finset.card_univ,
       nsmul_eq_mul, mul_one, Nat.cast_inj] at hcard
-    exact funext fun σ => by rw [occCount_fin_zero, occCount_fin_zero, hcard]
+    funext σ
+    simp only [Function.occCount_of_subsingleton, Nat.card_eq_fintype_card, hcard]
   | succ s ih =>
     obtain ⟨T, hT, ⟨rows, hrowsT, hE⟩, hdet⟩ := ih fun x => Fin.tail (obs x)
     let cand : Fin 3 × {σ // 0 < occCount (fun x => Fin.tail (obs x)) σ} →
@@ -276,5 +256,30 @@ theorem exists_finset_card_le_forall_occCount_eq {X : Type*} [Fintype X]
           occCount obs' = occCount obs := by
   obtain ⟨T, hT, -, hdet⟩ := exists_finset_card_le_adapted X s obs
   exact ⟨T, hT, hdet⟩
+
+section Sample
+
+variable {S B R : Type*} [Fintype S] [CommMonoid B] [CommRing R] [LinearOrder R]
+  [IsStrictOrderedRing R]
+
+/-- **The `1 + 2sr` query bound for samples.** For `s` tests on `r` sample points, there is a
+set of at most `1 + 2sr` exponent words such that every finite sample of monoid homomorphisms
+and tests with the same sums of signs at these words has the same sign word counts. -/
+theorem exists_finset_card_le_forall_occCount_sign_eq (ev : S → B →* R) (q : Fin s → B) :
+    ∃ T : Finset (Fin s → Fin 3), T.card ≤ 1 + 2 * s * Fintype.card S ∧
+      ∀ {S' B' R' : Type*} [Fintype S'] [CommMonoid B'] [CommRing R'] [LinearOrder R']
+        [IsStrictOrderedRing R'] (ev' : S' → B' →* R') (q' : Fin s → B'),
+        (∀ e ∈ T, ∑ a, (SignType.sign (ev' a (∏ j, q' j ^ (e j).val)) : ℤ) =
+          ∑ a, (SignType.sign (ev a (∏ j, q j ^ (e j).val)) : ℤ)) →
+        occCount (fun a j => SignType.sign (ev' a (q' j))) =
+          occCount (fun a j => SignType.sign (ev a (q j))) := by
+  obtain ⟨T, hT, hdet⟩ :=
+    exists_finset_card_le_forall_occCount_eq fun a j => SignType.sign (ev a (q j))
+  refine ⟨T, hT, fun ev' q' h => hdet _ fun e he => ?_⟩
+  have h' := congrArg (Int.cast : ℤ → ℚ) (h e he)
+  simp only [Int.cast_sum, SignType.intCast_cast] at h'
+  rwa [sum_sign_prod_pow, sum_sign_prod_pow] at h'
+
+end Sample
 
 end TauCeti.SignDetermination

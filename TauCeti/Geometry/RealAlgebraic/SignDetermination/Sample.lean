@@ -5,7 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.RealAlgebraic.SignDetermination.Sparse
+public import TauCeti.Geometry.RealAlgebraic.SignDetermination.Moments
+public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 import Mathlib.Basic.Sign.Basic
 import TauCeti.LinearAlgebra.Matrix.Determinant.Rectangular
 
@@ -18,14 +19,12 @@ ring. For a tuple of tests `q : J → B`, the point `a` has the sign word
 the signs of a product `∏ j, q j ^ e j` is a moment of the occurrence counts of these sign
 words (`sum_sign_prod_pow`, `mulVec_occCount_sign`). An invertible square restriction of
 `fullMatrix` to covering columns therefore recovers the counts from the sign sums
-(`inv_fullMatrix_submatrix_mulVec_sign`), and the realized sign words always admit such a
-restriction (`exists_inv_fullMatrix_submatrix_mulVec_sign`).
+(`inv_fullMatrix_submatrix_mulVec_sign`).
 
-For a tuple of `s` tests on `r` sample points, the counts are determined by the sign sums at
-a set of at most `1 + 2sr` exponent words (`exists_finset_card_le_forall_occCount_sign_eq`).
-
-The points of a finite set of a real closed field evaluating polynomials, and the algebra maps
-from a finite-dimensional algebra to a real closed field, are both such samples.
+The points of a finite set of an ordered ring evaluating polynomials, and the algebra maps
+from a finite-dimensional algebra to a real closed field, are both such samples. The
+polynomial forms, such as `Finset.mulVec_signCount` and
+`Finset.inv_fullMatrix_submatrix_mulVec_signSum`, are specializations of these statements.
 
 ## References
 
@@ -81,48 +80,7 @@ theorem inv_fullMatrix_submatrix_mulVec_sign {C : Type*} [Fintype C] [DecidableE
   have hdet := (Matrix.isUnit_iff_isUnit_det _).mp hunit
   have hm := mulVec_occCount_sign (K := ℚ) ev q columns (fun c j => (rows c j).val)
     (Matrix.injective_col_indices_of_det_submatrix_ne_zero hdet.ne_zero) cover
-  have hM : (Matrix.of fun c c' => ∏ j, (columns c' j : ℚ) ^ (rows c j).val) =
-      (fullMatrix J).submatrix rows columns := by
-    ext c c'
-    simp
-  rw [hM] at hm
+  rw [of_prod_pow_eq_fullMatrix_submatrix] at hm
   rw [← hm, Matrix.mulVec_mulVec, Matrix.nonsing_inv_mul _ hdet, Matrix.one_mulVec]
-
-open scoped Classical in
-/-- The realized sign words admit an invertible square restriction of `fullMatrix`, with one
-row per realized word, whose inverse recovers their counts from the sums of signs. -/
-theorem exists_inv_fullMatrix_submatrix_mulVec_sign (ev : S → B →* R) (q : J → B) :
-    ∃ rows : {σ : J → SignType // 0 < occCount (fun a j => SignType.sign (ev a (q j))) σ} ↪
-        (J → Fin 3),
-      IsUnit ((fullMatrix J).submatrix rows (Subtype.val :
-          {σ : J → SignType // 0 < occCount (fun a j => SignType.sign (ev a (q j))) σ} →
-            J → SignType)) ∧
-        ((fullMatrix J).submatrix rows Subtype.val)⁻¹ *ᵥ
-            (fun σ => ∑ a, (SignType.sign (ev a (∏ j, q j ^ (rows σ j).val)) : ℚ)) =
-          fun σ => (occCount (fun a j => SignType.sign (ev a (q j))) σ.val : ℚ) := by
-  obtain ⟨rows, hunit⟩ := exists_isUnit_fullMatrix_submatrix
-    (Subtype.val : {σ : J → SignType // 0 < occCount (fun a j => SignType.sign (ev a (q j))) σ} →
-      J → SignType) Subtype.val_injective
-  refine ⟨rows, hunit, inv_fullMatrix_submatrix_mulVec_sign ev q Subtype.val rows
-    (fun a => ⟨⟨_, (Function.occCount_pos _ _).mpr ⟨a, rfl⟩⟩, rfl⟩) hunit⟩
-
-/-- **The `1 + 2sr` query bound for samples.** For `s` tests on `r` sample points, there is a
-set of at most `1 + 2sr` exponent words such that every finite sample of monoid homomorphisms
-and tests with the same sums of signs at these words has the same sign word counts. -/
-theorem exists_finset_card_le_forall_occCount_sign_eq {s : ℕ} (ev : S → B →* R)
-    (q : Fin s → B) :
-    ∃ T : Finset (Fin s → Fin 3), T.card ≤ 1 + 2 * s * Fintype.card S ∧
-      ∀ {S' B' R' : Type*} [Fintype S'] [CommMonoid B'] [CommRing R'] [LinearOrder R']
-        [IsStrictOrderedRing R'] (ev' : S' → B' →* R') (q' : Fin s → B'),
-        (∀ e ∈ T, ∑ a, (SignType.sign (ev' a (∏ j, q' j ^ (e j).val)) : ℤ) =
-          ∑ a, (SignType.sign (ev a (∏ j, q j ^ (e j).val)) : ℤ)) →
-        occCount (fun a j => SignType.sign (ev' a (q' j))) =
-          occCount (fun a j => SignType.sign (ev a (q j))) := by
-  obtain ⟨T, hT, hdet⟩ :=
-    exists_finset_card_le_forall_occCount_eq fun a j => SignType.sign (ev a (q j))
-  refine ⟨T, hT, fun ev' q' h => hdet _ fun e he => ?_⟩
-  have h' := congrArg (Int.cast : ℤ → ℚ) (h e he)
-  simp only [Int.cast_sum, SignType.intCast_cast] at h'
-  rwa [sum_sign_prod_pow, sum_sign_prod_pow] at h'
 
 end TauCeti.SignDetermination
