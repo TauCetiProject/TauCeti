@@ -681,7 +681,7 @@ public theorem sum_tensorHom_proj_comp_tensorHom_incl (X Y : Model P) :
       (Model.proj X p ⊗ₘ Model.proj Y q) ≫ (Model.incl X p ⊗ₘ Model.incl Y q)) =
     (∑ p : Σ a, X.basis a, Model.proj X p ≫ Model.incl X p) ⊗ₘ
       (∑ q : Σ b, Y.basis b, Model.proj Y q ≫ Model.incl Y q) := by
-    funext c t t'
+    ext c t t'
     rcases t with ⟨a, b, x, y, i⟩
     rcases t' with ⟨a', b', x', y', i'⟩
     simp only [Model.sum_apply, Matrix.sum_apply, Model.tensorHom_comp_tensorHom,

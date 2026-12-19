@@ -696,14 +696,9 @@ theorem tensorator_simple_right_unitality (a : ι) :
   simp only [Category.assoc]
   rw [tensorator_simple_unitRight]
   simp only [tensorHom_def, Category.assoc]
-  -- The monoidal instance defines 𝟙_ (Model P) as Model.simple P N.unit
-  -- (Model.tensorUnit_eq); the show makes this carrier conversion explicit.
-  rw [← Category.assoc,
-    (show ((functor P S).obj (Model.simple P a) ◁ (unitComparisonIso P S φ).hom) ≫
-        ((simpleIso P S a).hom ▷ (functor P S).obj (Model.simple P N.unit)) =
-      ((simpleIso P S a).hom ▷ 𝟙_ C) ≫ (S a ◁ (unitComparisonIso P S φ).hom) from
-        whisker_exchange (simpleIso P S a).hom ((unitComparisonIso P S φ).hom)),
-    Category.assoc, ← whiskerLeft_comp_assoc, unitComparisonIso_hom_comp_simpleIso_hom,
+  -- The normalized simple-unit endpoint is definitionally the model unit (Model.tensorUnit_eq).
+  erw [whisker_exchange_assoc (simpleIso P S a).hom (unitComparisonIso P S φ).hom,
+    ← whiskerLeft_comp_assoc, unitComparisonIso_hom_comp_simpleIso_hom,
     ← whiskerLeft_comp_assoc, Iso.hom_inv_id]
   simpa only [whiskerLeft_id, Category.id_comp] using
     (rightUnitor_naturality (simpleIso P S a).hom)
@@ -845,8 +840,8 @@ theorem extractedMonoidal_ε :
     letI := extractedMonoidal S φ hS
     CategoryTheory.Functor.LaxMonoidal.ε (functor (φ.fSymbols hS).toPreFSymbols S) =
       (unitComparisonIso (φ.fSymbols hS).toPreFSymbols S φ).hom := by
-  simp only [CategoryTheory.Functor.CoreMonoidal.toLaxMonoidal_ε]
-  rfl
+  simp only [extractedCoreMonoidal,
+    CategoryTheory.Functor.CoreMonoidal.toLaxMonoidal_ε]
 /-- The native monoidal tensor map is the proved general reconstruction tensorator. -/
 @[simp]
 theorem extractedMonoidal_μ (X Y : Model (φ.fSymbols hS).toPreFSymbols) :
@@ -861,8 +856,8 @@ theorem extractedMonoidal_η :
     letI := extractedMonoidal S φ hS
     CategoryTheory.Functor.OplaxMonoidal.η (functor (φ.fSymbols hS).toPreFSymbols S) =
       (unitComparisonIso (φ.fSymbols hS).toPreFSymbols S φ).inv := by
-  simp only [CategoryTheory.Functor.CoreMonoidal.toOplaxMonoidal_η]
-  rfl
+  simp only [extractedCoreMonoidal,
+    CategoryTheory.Functor.CoreMonoidal.toOplaxMonoidal_η]
 /-- The native oplax tensor map is the inverse general reconstruction tensorator. -/
 @[simp]
 theorem extractedMonoidal_δ (X Y : Model (φ.fSymbols hS).toPreFSymbols) :
