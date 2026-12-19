@@ -444,12 +444,22 @@ section SingleStage
 
 variable [T2Space M] [SigmaCompactSpace M] [WeaklyLocallyCompactSpace M]
 
+/-! The three corollaries below are the `ContMDiffSection` results read through definitional
+unfolding: `BundleTest I F V` is a `def` synonym of `compactlySupported I F ∞ V` whose topology is
+by definition `compactlySupportedTopology` for the frames `trivializationAt F V x`, and
+`ofCompactlySupported I F V` is `LinearEquiv.refl`. So boundedness, compactness and continuity for
+the bundle-test topology are those for `compactlySupportedTopology`, and composing with
+`ofCompactlySupported I F V` changes nothing. -/
+
 /-- **Bounded sets of bundle tests have a common compact support.** Over a Hausdorff σ-compact
 locally compact manifold, every von Neumann bounded set of bundle tests is supported in a single
 compact set. -/
 theorem exists_compacts_forall_tsupport_subset_of_isVonNBounded {B : Set (BundleTest I F V)}
     (hB : Bornology.IsVonNBounded ℝ B) :
     ∃ K : Compacts M, ∀ s ∈ B, closure {x | s x ≠ 0} ⊆ K := by
+  -- `hB` is boundedness for `compactlySupportedTopology` by unfolding `instTopologicalSpace`, and
+  -- `s x` unfolds to `s.val x` (`ofCompactlySupported` is the identity), so `tsupport_def`
+  -- identifies `closure {x | s x ≠ 0}` with the section's `tsupport`.
   obtain ⟨K, hK⟩ := ContMDiffSection.exists_compacts_forall_tsupport_subset_of_isVonNBounded
     _ _ _ (fun x ↦ ⟨x, mem_baseSet_trivializationAt F V x⟩) hB
   exact ⟨K, fun s hs ↦ (tsupport_def _).symm.trans_subset (hK _ hs)⟩
@@ -464,6 +474,8 @@ theorem exists_compacts_subset_range_and_isCompact_preimage {B : Set (BundleTest
     ∃ K : Compacts M,
       B ⊆ range (ofCompactlySupported I F V ∘ ofSupportedIn (I := I) (F := F) (V := V) K) ∧
       IsCompact (ofCompactlySupported I F V ∘ ofSupportedIn (I := I) (F := F) (V := V) K ⁻¹' B) :=
+  -- By definitional unfolding: `hB` is compactness for `compactlySupportedTopology`, and
+  -- `ofCompactlySupported I F V ∘ ofSupportedIn K` is `ofSupportedIn K`.
   ContMDiffSection.exists_compacts_subset_range_ofSupportedIn_and_isCompact_preimage
     _ _ _ (fun x ↦ ⟨x, mem_baseSet_trivializationAt F V x⟩) hB
 
@@ -477,6 +489,8 @@ theorem exists_compacts_continuous_comp_eq_of_continuous {P : Type*} [Topologica
       (fun x ↦ ⟨_, (trivializationAt F V x).open_baseSet⟩) fun _ ↦ subset_rfl
     ∃ (K : Compacts M) (g : P → supportedIn I F ∞ V K), Continuous g ∧
       ofCompactlySupported I F V ∘ ofSupportedIn (I := I) (F := F) (V := V) K ∘ g = f :=
+  -- By definitional unfolding: `hf` is continuity into `compactlySupportedTopology`, and
+  -- `ofCompactlySupported I F V ∘ ofSupportedIn K ∘ g` is `ofSupportedIn K ∘ g`.
   ContMDiffSection.exists_compacts_continuous_ofSupportedIn_comp_eq_of_continuous
     _ _ _ (fun x ↦ ⟨x, mem_baseSet_trivializationAt F V x⟩) hf
 
