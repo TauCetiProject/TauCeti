@@ -8,6 +8,7 @@ module
 public import TauCeti.Combinatorics.Enumerative.IncidenceAlgebra.RLabeling.Basic
 import TauCeti.Combinatorics.Enumerative.IncidenceAlgebra.MobiusChains
 import TauCeti.Combinatorics.Enumerative.IncidenceAlgebra.RLabeling.Refine
+import Mathlib.Tactic.Ring
 import TauCeti.Order.Chain
 
 /-!
@@ -41,24 +42,6 @@ open Finset IncidenceAlgebra
 section DescentChains
 
 variable {P : Type*} [PartialOrder P] [BoundedOrder P]
-
-private theorem grade_pos_of_ne_bot [GradeMinOrder ℕ P] {x : P} (hx : x ≠ ⊥) : 0 < grade ℕ x := by
-  simpa using grade_strictMono (𝕆 := ℕ) (bot_le.lt_of_ne (Ne.symm hx))
-
-private theorem grade_lt_grade_top_of_ne_top [GradeMinOrder ℕ P] {x : P} (hx : x ≠ ⊤) :
-    grade ℕ x < grade ℕ (⊤ : P) :=
-  grade_strictMono (𝕆 := ℕ) (lt_top_iff_ne_top.2 hx)
-
-private theorem bot_eq_top_iff_grade_top_eq_zero [GradeMinOrder ℕ P] :
-    (⊥ : P) = ⊤ ↔ grade ℕ (⊤ : P) = 0 := by
-  constructor
-  · intro h
-    rw [← h]
-    simp
-  · intro h
-    by_contra hne
-    have := grade_pos_of_ne_bot (Ne.symm hne)
-    omega
 
 variable [Fintype P] [DecidableEq P]
 

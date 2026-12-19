@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Algebra.Order.BigOperators.Group.Finset
 public import Mathlib.Combinatorics.Enumerative.IncidenceAlgebra
-public import Mathlib.Data.Nat.Choose.Sum
 public import Mathlib.SetTheory.Cardinal.Finite
 public import Mathlib.Order.Grade
 public import TauCeti.Combinatorics.Enumerative.Descent
@@ -30,7 +29,6 @@ refinement of a chain by an R-labeling and the R-labeling theorem itself are in
 
 ## Main definitions
 
-* `TauCeti.IsSatChain c`: consecutive entries of `c` are related by `⋖`.
 * `TauCeti.chainLabels lab c`: the word of labels of consecutive entries of `c`.
 * `TauCeti.flagF P S`, `TauCeti.flagH P S`: the flag f-vector and flag h-vector.
 * `TauCeti.IsRLabeling P lab`: `lab` is an R-labeling of `P`.
@@ -47,20 +45,15 @@ namespace TauCeti
 
 open Finset IncidenceAlgebra
 
-/-- A finite sequence `c` is a **saturated chain** when each entry is covered by the next. -/
-@[expose]
-def IsSatChain {α : Type*} [LT α] {m : ℕ} (c : Fin (m + 1) → α) : Prop :=
-  ∀ i : Fin m, c i.castSucc ⋖ c i.succ
-
 /-- The **label word** of a finite sequence `c`, for a labeling `lab` of pairs: its `i`-th letter
 is the label of the pair of consecutive entries `(c i, c (i + 1))`. -/
-@[expose]
 def chainLabels {α L : Type*} {m : ℕ} (lab : α → α → L) (c : Fin (m + 1) → α) : Fin m → L :=
   fun i => lab (c i.castSucc) (c i.succ)
 
 @[simp]
 theorem chainLabels_apply {α L : Type*} {m : ℕ} (lab : α → α → L) (c : Fin (m + 1) → α)
-    (i : Fin m) : chainLabels lab c i = lab (c i.castSucc) (c i.succ) := rfl
+    (i : Fin m) : chainLabels lab c i = lab (c i.castSucc) (c i.succ) := by
+  rw [chainLabels]
 
 section FlagVectors
 
@@ -83,10 +76,18 @@ theorem flagH_def (S : Finset ℕ) :
 /-- An **R-labeling** of `P`: a labeling `lab` of pairs of elements by integers such that every
 interval `[s, t]` has exactly one saturated chain `s = c₀ ⋖ c₁ ⋖ ⋯ ⋖ c_ℓ = t` whose labels
 `lab (c₀, c₁), …, lab (c_(ℓ-1), c_ℓ)` weakly increase. -/
-@[expose]
 def IsRLabeling (lab : P → P → ℤ) : Prop :=
   ∀ s t : P, s ≤ t → ∃! c : Fin (grade ℕ t - grade ℕ s + 1) → P,
     c 0 = s ∧ c (Fin.last _) = t ∧ IsSatChain c ∧ Monotone (chainLabels lab c)
+
+omit [Fintype P] [DecidableEq P] [LocallyFiniteOrder P] [BoundedOrder P] in
+/-- Characterization of an R-labeling: every interval `[s, t]` has a unique saturated chain
+with weakly increasing labels. -/
+theorem isRLabeling_iff (lab : P → P → ℤ) :
+    IsRLabeling P lab ↔
+      ∀ s t : P, s ≤ t → ∃! c : Fin (grade ℕ t - grade ℕ s + 1) → P,
+        c 0 = s ∧ c (Fin.last _) = t ∧ IsSatChain c ∧ Monotone (chainLabels lab c) := by
+  rw [IsRLabeling]
 
 /-- The number of maximal chains `⊥ = c₀ ⋖ c₁ ⋖ ⋯ ⋖ cₙ = ⊤` of `P` whose label word
 `lab (c₀, c₁), …, lab (c_(n-1), cₙ)` has descent set `S`, where descents are counted from `1`:
@@ -110,29 +111,6 @@ theorem flagF_eq_natCard (S : Finset ℕ) :
   rw [flagF]
 
 end FlagVectors
-
-/-! ### Saturated chains and grades -/
-
-/-- The grade strictly increases along a saturated chain. -/
-theorem IsSatChain.strictMono {α : Type*} [PartialOrder α] {m : ℕ} {c : Fin (m + 1) → α}
-    (hc : IsSatChain c) : StrictMono c :=
-  Fin.strictMono_iff_lt_succ.2 fun i => (hc i).lt
-
-/-- In an `ℕ`-graded order, the grade increases by one at each step of a saturated chain. -/
-theorem IsSatChain.grade_apply {α : Type*} [PartialOrder α] [GradeOrder ℕ α] {m : ℕ}
-    {c : Fin (m + 1) → α} (hc : IsSatChain c) (i : Fin (m + 1)) :
-    grade ℕ (c i) = grade ℕ (c 0) + i := by
-  induction i using Fin.induction with
-  | zero => simp
-  | succ i ih =>
-    have h : grade ℕ (c i.succ) = grade ℕ (c i.castSucc) + 1 := (hc i).grade_eq_add_one
-    rw [h, ih]
-    simp [Nat.add_assoc]
-
-/-- A saturated chain is monotone. -/
-theorem IsSatChain.monotone {α : Type*} [PartialOrder α] {m : ℕ} {c : Fin (m + 1) → α}
-    (hc : IsSatChain c) : Monotone c :=
-  hc.strictMono.monotone
 
 /-! ### The increasing chain of an interval -/
 
@@ -216,7 +194,7 @@ theorem rChainNat_covBy (hlab : IsRLabeling P lab) {s t : P} (hst : s ≤ t) {i 
     (hi : i < grade ℕ t - grade ℕ s) :
     rChainNat hlab hst i ⋖ rChainNat hlab hst (i + 1) := by
   rw [rChainNat_eq_rChain hlab hst (by omega), rChainNat_eq_rChain hlab hst (by omega)]
-  exact (isSatChain_rChain hlab hst) ⟨i, hi⟩
+  exact (isSatChain_rChain hlab hst).covBy ⟨i, hi⟩
 
 omit [Fintype P] [DecidableEq P] [LocallyFiniteOrder P] [BoundedOrder P] in
 /-- The increasing chain of `[s, t]` starts at `s`. -/
@@ -242,7 +220,8 @@ theorem rChainNat_label_le (hlab : IsRLabeling P lab) {s t : P} (hst : s ≤ t) 
       lab (rChainNat hlab hst j) (rChainNat hlab hst (j + 1)) := by
   rw [rChainNat_eq_rChain hlab hst (by omega), rChainNat_eq_rChain hlab hst (by omega),
     rChainNat_eq_rChain hlab hst (by omega), rChainNat_eq_rChain hlab hst (by omega)]
-  exact monotone_chainLabels_rChain hlab hst (a := ⟨i, by omega⟩) (b := ⟨j, hj⟩) hij
+  have h := monotone_chainLabels_rChain hlab hst (a := ⟨i, by omega⟩) (b := ⟨j, hj⟩) hij
+  rwa [chainLabels_apply, chainLabels_apply] at h
 
 omit [Fintype P] [DecidableEq P] [LocallyFiniteOrder P] [BoundedOrder P] in
 /-- `rChainNat` depends only on the endpoints and the index. -/
@@ -320,7 +299,7 @@ theorem hiAnchor_le {n : ℕ} {T : Finset ℕ} {k a : ℕ} (hk : k ≤ n) (ha : 
   rw [hiAnchor_eq n T hk]
   exact min'_le _ _ (mem_filter.2 ⟨ha, hka⟩)
 
-theorem hiAnchor_le_self (n : ℕ) (T : Finset ℕ) {k : ℕ} (hk : k ≤ n) : hiAnchor n T k ≤ n :=
+theorem hiAnchor_le_right (n : ℕ) (T : Finset ℕ) {k : ℕ} (hk : k ≤ n) : hiAnchor n T k ≤ n :=
   hiAnchor_le hk (right_mem_anchors n T) hk
 
 /-- An anchor is its own lower anchor. -/

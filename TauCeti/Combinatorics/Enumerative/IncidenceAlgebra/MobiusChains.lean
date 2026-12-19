@@ -66,15 +66,15 @@ theorem mem_chainsBetween {a b : P} {C : Finset P} :
   simp [chainsBetween]
 
 /-- When `¬a ≤ b`, there are no chains from `a` to `b`. -/
-theorem chainsBetween_of_not_le {a b : P} (h : ¬a ≤ b) : chainsBetween a b = ∅ := by
+theorem chainsBetween_eq_empty_of_not_le {a b : P} (h : ¬a ≤ b) : chainsBetween a b = ∅ := by
   ext C
   simp only [mem_chainsBetween, notMem_empty, iff_false, not_and]
   intro hsub _ ha _
   exact h (mem_Icc.1 (hsub ha)).2
 
 /-- When `¬a ≤ b`, the alternating chain sum vanishes. -/
-theorem altChains_of_not_le {a b : P} (h : ¬a ≤ b) : altChains a b = 0 := by
-  rw [altChains, chainsBetween_of_not_le h, sum_empty]
+theorem altChains_eq_zero_of_not_le {a b : P} (h : ¬a ≤ b) : altChains a b = 0 := by
+  rw [altChains, chainsBetween_eq_empty_of_not_le h, sum_empty]
 
 /-- The only chain from `a` to `a` is `{a}`. -/
 @[simp]

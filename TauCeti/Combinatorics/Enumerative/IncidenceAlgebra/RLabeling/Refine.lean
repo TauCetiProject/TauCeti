@@ -94,6 +94,12 @@ theorem chainNode_lo_le_hi {C : Finset P} (hC : IsChain (· ≤ ·) (C : Set P))
   chainNode_le_chainNode hC hT hCT (loAnchor_mem _ _ _) (hiAnchor_mem _ _ hk)
     ((loAnchor_le _ _ _).trans (le_hiAnchor _ _ hk))
 
+
+/-- If `k` is not an anchor then the anchor above `k` is at least `k + 1`. -/
+theorem lt_hiAnchor_of_notMem {n : ℕ} {T : Finset ℕ} {k : ℕ} (hk : k ≤ n)
+    (h : k ∉ anchors n T) : k < hiAnchor n T k :=
+  lt_of_le_of_ne (le_hiAnchor n T hk) fun he => h (he ▸ hiAnchor_mem n T hk)
+
 /-- The index of grade `k` inside the segment between its surrounding anchors is a valid
 position of the increasing chain of that segment. -/
 theorem sub_loAnchor_lt {C : Finset P} (hC : IsChain (· ≤ ·) (C : Set P)) {T : Finset ℕ}
@@ -106,6 +112,20 @@ theorem sub_loAnchor_lt {C : Finset P} (hC : IsChain (· ≤ ·) (C : Set P)) {T
   have h2 := grade_chainNode hC hT hCT (loAnchor_mem (grade ℕ (⊤ : P)) T k)
   have h3 := grade_chainNode hC hT hCT (hiAnchor_mem (grade ℕ (⊤ : P)) T hk)
   have h4 := le_hiAnchor (grade ℕ (⊤ : P)) T hk
+  omega
+
+/-- For a non-anchor grade `k`, its offset inside its anchor segment is strictly less than
+the length of that segment. -/
+theorem sub_loAnchor_lt_length {C : Finset P} (hC : IsChain (· ≤ ·) (C : Set P)) {T : Finset ℕ}
+    (hT : T ⊆ Ioo 0 (grade ℕ (⊤ : P))) (hCT : C.image (grade ℕ) = T) {k : ℕ}
+    (hk : k ≤ grade ℕ (⊤ : P)) (h : k ∉ anchors (grade ℕ (⊤ : P)) T) :
+    k - loAnchor (grade ℕ (⊤ : P)) T k <
+      grade ℕ (chainNode C (hiAnchor (grade ℕ (⊤ : P)) T k)) -
+        grade ℕ (chainNode C (loAnchor (grade ℕ (⊤ : P)) T k)) := by
+  have := loAnchor_le (grade ℕ (⊤ : P)) T k
+  have := grade_chainNode hC hT hCT (loAnchor_mem (grade ℕ (⊤ : P)) T k)
+  have := grade_chainNode hC hT hCT (hiAnchor_mem (grade ℕ (⊤ : P)) T hk)
+  have := lt_hiAnchor_of_notMem hk h
   omega
 
 /-- The maximal chain refining the chain `C` with grade set `T`: at grade `k` it takes the value
@@ -131,17 +151,37 @@ theorem grade_refineChain (hlab : IsRLabeling P lab) {C : Finset P}
   have := loAnchor_le (grade ℕ (⊤ : P)) T k
   omega
 
-/-- If `k` is not an anchor then the anchor above `k` is at least `k + 1`. -/
-theorem lt_hiAnchor_of_notMem {n : ℕ} {T : Finset ℕ} {k : ℕ} (hk : k ≤ n)
-    (h : k ∉ anchors n T) : k < hiAnchor n T k :=
-  lt_of_le_of_ne (le_hiAnchor n T hk) fun he => h (he ▸ hiAnchor_mem n T hk)
-
 /-- If `k` is an anchor then the anchor below `k + 1` is `k` or `k + 1`. -/
 theorem loAnchor_succ_of_anchor {n : ℕ} {T : Finset ℕ} {k : ℕ} (hk : k ∈ anchors n T) :
     loAnchor n T (k + 1) = k ∨ loAnchor n T (k + 1) = k + 1 := by
   have h1 : k ≤ loAnchor n T (k + 1) := le_loAnchor hk (Nat.le_succ k)
   have h2 := loAnchor_le n T (k + 1)
   omega
+
+/-- If `k` is an anchor and `k + 1` is not, then the lower anchor of `k + 1` is `k`. -/
+theorem loAnchor_succ_eq_of_mem_of_notMem {n : ℕ} {T : Finset ℕ} {k : ℕ}
+    (hk : k ∈ anchors n T) (h1 : k + 1 ∉ anchors n T) :
+    loAnchor n T (k + 1) = k := by
+  rcases loAnchor_succ_of_anchor hk with h' | h'
+  · exact h'
+  · exact absurd (h' ▸ loAnchor_mem n T (k + 1)) h1
+
+/-- If `k` is not an anchor, the lower anchor of `k` is strictly below `k`. -/
+theorem loAnchor_lt_of_notMem {n : ℕ} {T : Finset ℕ} {k : ℕ} (h : k ∉ anchors n T) :
+    loAnchor n T k < k :=
+  lt_of_le_of_ne (loAnchor_le n T k) fun he => h (he ▸ loAnchor_mem n T k)
+
+/-- If `k + 1` is not an anchor, `k` and `k + 1` have the same lower anchor. -/
+theorem loAnchor_eq_loAnchor_succ_of_notMem {n : ℕ} {T : Finset ℕ} {k : ℕ}
+    (h : k + 1 ∉ anchors n T) : loAnchor n T k = loAnchor n T (k + 1) := by
+  have hlt := loAnchor_lt_of_notMem h
+  exact loAnchor_eq_loAnchor_of_le (by omega) (Nat.le_succ k)
+
+/-- If `k < n` and `k` is not an anchor then `k` and `k + 1` have the same upper anchor. -/
+theorem hiAnchor_succ_eq_hiAnchor_of_notMem {n : ℕ} {T : Finset ℕ} {k : ℕ} (hk : k < n)
+    (h : k ∉ anchors n T) : hiAnchor n T (k + 1) = hiAnchor n T k := by
+  have := lt_hiAnchor_of_notMem (by omega) h
+  exact hiAnchor_eq_hiAnchor_of_le (Nat.le_succ k) (by omega) (by omega)
 
 /-- The refinement starts at `⊥`. -/
 theorem refineChain_zero (hlab : IsRLabeling P lab) {C : Finset P}
@@ -200,147 +240,6 @@ theorem mem_range_refineChain (hlab : IsRLabeling P lab) {C : Finset P}
   rw [refineChain_of_anchor hlab hC hT hCT (mem_anchors_of_mem hxT)]
   exact chainNode_of_mem hC hx hx0
 
-/-- Consecutive entries of the refinement are related by `≤`. -/
-theorem refineChain_castSucc_le_succ (hlab : IsRLabeling P lab) {C : Finset P}
-    (hC : IsChain (· ≤ ·) (C : Set P)) {T : Finset ℕ}
-    (hT : T ⊆ Ioo 0 (grade ℕ (⊤ : P))) (hCT : C.image (grade ℕ) = T)
-    (i : Fin (grade ℕ (⊤ : P))) :
-    refineChain hlab hC hT hCT i.castSucc ≤ refineChain hlab hC hT hCT i.succ := by
-  obtain ⟨m, hm⟩ := i
-  change refineChain hlab hC hT hCT ⟨m, by omega⟩ ≤ refineChain hlab hC hT hCT ⟨m + 1, by omega⟩
-  simp only [refineChain]
-  let n := grade ℕ (⊤ : P)
-  change rChainNat hlab (chainNode_lo_le_hi hC hT hCT (k := m) (by omega))
-      (m - loAnchor n T m) ≤
-    rChainNat hlab (chainNode_lo_le_hi hC hT hCT (k := m + 1) (by omega))
-      (m + 1 - loAnchor n T (m + 1))
-  have hmn : m + 1 ≤ n := by omega
-  have hmn' : m ≤ n := by omega
-  by_cases hcase : m + 1 ≤ hiAnchor n T m
-  · have hhi1 : hiAnchor n T (m + 1) = hiAnchor n T m :=
-      hiAnchor_eq_hiAnchor_of_le (Nat.le_succ _) hcase hmn
-    by_cases hlt : m + 1 < hiAnchor n T m
-    · -- same segment, consecutive indices
-      have hlo1 : loAnchor n T (m + 1) = loAnchor n T m := loAnchor_succ hmn hlt
-      have hlen : m - loAnchor n T m <
-          grade ℕ (chainNode C (hiAnchor n T m)) - grade ℕ (chainNode C (loAnchor n T m)) := by
-        have := loAnchor_le n T m
-        have := grade_chainNode hC hT hCT (loAnchor_mem n T m)
-        have := grade_chainNode hC hT hCT (hiAnchor_mem n T hmn')
-        omega
-      have step := (rChainNat_covBy hlab (chainNode_lo_le_hi hC hT hCT (k := m) hmn')
-        (i := m - loAnchor n T m) hlen).le
-      refine step.trans_eq (rChainNat_congr hlab _ _ ?_ ?_ ?_)
-      · exact congrArg (chainNode C) hlo1.symm
-      · exact congrArg (chainNode C) hhi1.symm
-      · have := loAnchor_le n T m; rw [hlo1]; omega
-    · -- `m + 1` is the upper anchor of the segment of `m`
-      have htop : m + 1 = hiAnchor n T m := by omega
-      have hlo1 : loAnchor n T (m + 1) = m + 1 :=
-        loAnchor_eq_self (htop ▸ hiAnchor_mem n T hmn')
-      have hlen : m - loAnchor n T m <
-          grade ℕ (chainNode C (hiAnchor n T m)) - grade ℕ (chainNode C (loAnchor n T m)) := by
-        have := loAnchor_le n T m
-        have := grade_chainNode hC hT hCT (loAnchor_mem n T m)
-        have := grade_chainNode hC hT hCT (hiAnchor_mem n T hmn')
-        omega
-      have step := (rChainNat_covBy hlab (chainNode_lo_le_hi hC hT hCT (k := m) hmn')
-        (i := m - loAnchor n T m) hlen).le
-      have hidx : m - loAnchor n T m + 1 =
-          grade ℕ (chainNode C (hiAnchor n T m)) - grade ℕ (chainNode C (loAnchor n T m)) := by
-        have := loAnchor_le n T m
-        have := grade_chainNode hC hT hCT (loAnchor_mem n T m)
-        have := grade_chainNode hC hT hCT (hiAnchor_mem n T hmn')
-        omega
-      rw [hidx, rChainNat_length] at step
-      refine step.trans_eq (Eq.symm ?_)
-      have e0 : m + 1 - loAnchor n T (m + 1) = 0 := by rw [hlo1]; omega
-      refine (rChainNat_congr hlab _ (chainNode_lo_le_hi hC hT hCT (k := m + 1) hmn)
-        rfl rfl e0).trans ?_
-      rw [rChainNat_zero, hlo1, ← htop]
-  · -- `m` is an anchor
-    have hia : hiAnchor n T m = m := by
-      have := le_hiAnchor n T hmn'; omega
-    have hian : m ∈ anchors n T := hia ▸ hiAnchor_mem n T hmn'
-    have hlo0 : loAnchor n T m = m := loAnchor_eq_self hian
-    have e0 : m - loAnchor n T m = 0 := by rw [hlo0]; omega
-    have left : rChainNat hlab (chainNode_lo_le_hi hC hT hCT (k := m) hmn')
-        (m - loAnchor n T m) = chainNode C m := by
-      refine (rChainNat_congr hlab _ (chainNode_lo_le_hi hC hT hCT (k := m) hmn')
-        rfl rfl e0).trans ?_
-      rw [rChainNat_zero, hlo0]
-    rw [left]
-    rcases loAnchor_succ_of_anchor hian with hlo1 | hlo1
-    · -- the segment of `m + 1` starts at `m`
-      have hlen : 0 < grade ℕ (chainNode C (hiAnchor n T (m + 1))) -
-          grade ℕ (chainNode C (loAnchor n T (m + 1))) := by
-        rw [grade_chainNode hC hT hCT (loAnchor_mem n T (m + 1)),
-          grade_chainNode hC hT hCT (hiAnchor_mem n T hmn), hlo1]
-        have := le_hiAnchor n T hmn
-        omega
-      have step := (rChainNat_covBy hlab (chainNode_lo_le_hi hC hT hCT (k := m + 1) hmn)
-        (i := 0) hlen).le
-      rw [rChainNat_zero] at step
-      have e1 : m + 1 - loAnchor n T (m + 1) = 0 + 1 := by rw [hlo1]; omega
-      have hnext : rChainNat hlab (chainNode_lo_le_hi hC hT hCT (k := m + 1) hmn)
-          (m + 1 - loAnchor n T (m + 1)) =
-          rChainNat hlab (chainNode_lo_le_hi hC hT hCT (k := m + 1) hmn) (0 + 1) :=
-        rChainNat_congr hlab _ _ rfl rfl e1
-      rw [← hnext] at step
-      have hstart : chainNode C (loAnchor n T (m + 1)) = chainNode C m :=
-        congrArg (chainNode C) hlo1
-      exact hstart ▸ step
-    · -- `m + 1` is an anchor
-      have e1 : m + 1 - loAnchor n T (m + 1) = 0 := by rw [hlo1]; omega
-      have right : rChainNat hlab (chainNode_lo_le_hi hC hT hCT (k := m + 1) hmn)
-          (m + 1 - loAnchor n T (m + 1)) = chainNode C (m + 1) := by
-        refine (rChainNat_congr hlab _ (chainNode_lo_le_hi hC hT hCT (k := m + 1) hmn)
-          rfl rfl e1).trans ?_
-        rw [rChainNat_zero, hlo1]
-      rw [right]
-      exact chainNode_le_chainNode hC hT hCT hian (hlo1 ▸ loAnchor_mem n T (m + 1)) (by omega)
-
-/-- The refinement is a saturated chain. -/
-theorem isSatChain_refineChain (hlab : IsRLabeling P lab) {C : Finset P}
-    (hC : IsChain (· ≤ ·) (C : Set P)) {T : Finset ℕ}
-    (hT : T ⊆ Ioo 0 (grade ℕ (⊤ : P))) (hCT : C.image (grade ℕ) = T) :
-    IsSatChain (refineChain hlab hC hT hCT) := by
-  intro i
-  have h1 : grade ℕ (refineChain hlab hC hT hCT i.castSucc) = i.val :=
-    grade_refineChain hlab hC hT hCT _
-  have h2 : grade ℕ (refineChain hlab hC hT hCT i.succ) = i.val + 1 :=
-    grade_refineChain hlab hC hT hCT _
-  have hle := refineChain_castSucc_le_succ hlab hC hT hCT i
-  rw [covBy_iff_lt_covBy_grade (𝕆 := ℕ)]
-  refine ⟨lt_of_le_of_ne hle ?_, ?_⟩
-  · intro he
-    rw [he] at h1
-    omega
-  · change grade ℕ (refineChain hlab hC hT hCT i.castSucc) ⋖
-      grade ℕ (refineChain hlab hC hT hCT i.succ)
-    rw [h1, h2]
-    exact Order.covBy_succ _
-
-/-! ### Labels along the refinement -/
-
-/-- If `k` is not an anchor and `k ≤ n`, then the anchor below `k` is below `k`, and if
-additionally `1 ≤ k` then... -/
-theorem loAnchor_lt_of_notMem {n : ℕ} {T : Finset ℕ} {k : ℕ} (h : k ∉ anchors n T) :
-    loAnchor n T k < k :=
-  lt_of_le_of_ne (loAnchor_le n T k) fun he => h (he ▸ loAnchor_mem n T k)
-
-/-- If `k + 1` is not an anchor then `k` and `k + 1` have the same lower anchor, when `k ∉ T` and
-`k < n`. -/
-theorem loAnchor_eq_loAnchor_succ_of_notMem {n : ℕ} {T : Finset ℕ} {k : ℕ}
-    (h : k + 1 ∉ anchors n T) : loAnchor n T k = loAnchor n T (k + 1) := by
-  have hlt := loAnchor_lt_of_notMem h
-  exact loAnchor_eq_loAnchor_of_le (by omega) (Nat.le_succ k)
-
-/-- If `k < n` and `k` is not an anchor then `k` and `k + 1` have the same upper anchor. -/
-theorem hiAnchor_succ_eq_hiAnchor_of_notMem {n : ℕ} {T : Finset ℕ} {k : ℕ} (hk : k < n)
-    (h : k ∉ anchors n T) : hiAnchor n T (k + 1) = hiAnchor n T k := by
-  have := lt_hiAnchor_of_notMem (by omega) h
-  exact hiAnchor_eq_hiAnchor_of_le (Nat.le_succ k) (by omega) (by omega)
 
 /-- The value of the refinement at grade `k`, for `k ≤ n`. -/
 theorem refineChain_eq (hlab : IsRLabeling P lab) {C : Finset P}
@@ -395,6 +294,59 @@ theorem refineChain_succ_of_notMem (hlab : IsRLabeling P lab) {C : Finset P}
     · exact congrArg (chainNode C) hhi.symm
     · rw [hlo]; omega
 
+
+/-- Consecutive entries of the refinement are related by `≤`. -/
+theorem refineChain_castSucc_le_succ (hlab : IsRLabeling P lab) {C : Finset P}
+    (hC : IsChain (· ≤ ·) (C : Set P)) {T : Finset ℕ}
+    (hT : T ⊆ Ioo 0 (grade ℕ (⊤ : P))) (hCT : C.image (grade ℕ) = T)
+    (i : Fin (grade ℕ (⊤ : P))) :
+    refineChain hlab hC hT hCT i.castSucc ≤ refineChain hlab hC hT hCT i.succ := by
+  obtain ⟨m, hm⟩ := i
+  have hms : (⟨m, hm⟩ : Fin (grade ℕ (⊤ : P))).castSucc = ⟨m, by omega⟩ := rfl
+  have hmu : (⟨m, hm⟩ : Fin (grade ℕ (⊤ : P))).succ = ⟨m + 1, by omega⟩ := rfl
+  rw [hms, hmu]
+  by_cases hm_anc : m ∈ anchors (grade ℕ (⊤ : P)) T
+  · rw [refineChain_of_anchor hlab hC hT hCT (k := ⟨m, by omega⟩) hm_anc]
+    by_cases hm1 : m + 1 ∈ anchors (grade ℕ (⊤ : P)) T
+    · rw [refineChain_of_anchor hlab hC hT hCT (k := ⟨m + 1, by omega⟩) hm1]
+      exact chainNode_le_chainNode hC hT hCT hm_anc hm1 (Nat.le_succ m)
+    · have hlo1 := loAnchor_succ_eq_of_mem_of_notMem hm_anc hm1
+      have hlen : 0 < grade ℕ (chainNode C (hiAnchor (grade ℕ (⊤ : P)) T (m + 1))) -
+          grade ℕ (chainNode C (loAnchor (grade ℕ (⊤ : P)) T (m + 1))) := by
+        have := sub_loAnchor_lt_length hC hT hCT (k := m + 1) (by omega) hm1
+        omega
+      have step := (rChainNat_covBy hlab
+        (chainNode_lo_le_hi hC hT hCT (k := m + 1) (by omega)) (i := 0) hlen).le
+      rw [rChainNat_zero] at step
+      rw [refineChain_eq hlab hC hT hCT (k := m + 1) (by omega)]
+      have hstart : chainNode C m = chainNode C (loAnchor (grade ℕ (⊤ : P)) T (m + 1)) :=
+        congrArg (chainNode C) hlo1.symm
+      rw [hstart]
+      exact step.trans_eq (rChainNat_congr hlab _ _ rfl rfl (by rw [hlo1]; omega))
+  · rw [refineChain_eq hlab hC hT hCT (k := m) (by omega),
+      refineChain_succ_of_notMem hlab hC hT hCT hm hm_anc]
+    exact (rChainNat_covBy hlab (chainNode_lo_le_hi hC hT hCT (k := m) (by omega))
+      (sub_loAnchor_lt_length hC hT hCT (by omega) hm_anc)).le
+
+/-- The refinement is a saturated chain. -/
+theorem isSatChain_refineChain (hlab : IsRLabeling P lab) {C : Finset P}
+    (hC : IsChain (· ≤ ·) (C : Set P)) {T : Finset ℕ}
+    (hT : T ⊆ Ioo 0 (grade ℕ (⊤ : P))) (hCT : C.image (grade ℕ) = T) :
+    IsSatChain (refineChain hlab hC hT hCT) := by
+  rw [isSatChain_iff]
+  intro i
+  have h1 : grade ℕ (refineChain hlab hC hT hCT i.castSucc) = i.val :=
+    grade_refineChain hlab hC hT hCT _
+  have h2 : grade ℕ (refineChain hlab hC hT hCT i.succ) = i.val + 1 :=
+    grade_refineChain hlab hC hT hCT _
+  have hle := refineChain_castSucc_le_succ hlab hC hT hCT i
+  rw [covBy_iff_lt_covBy_grade (𝕆 := ℕ)]
+  refine ⟨lt_of_le_of_ne hle fun he => by rw [he] at h1; omega, ?_⟩
+  rw [h1, h2]
+  exact Order.covBy_succ _
+
+/-! ### Labels along the refinement -/
+
 /-- The step of the refinement from grade `k` to grade `k + 1` lies in the segment of `k` when
 `k` is not an anchor, and otherwise in the segment of `k + 1`. In both cases the two entries are
 consecutive entries of one increasing chain. We record the label in the first case. -/
@@ -423,10 +375,7 @@ theorem label_refineChain_of_mem (hlab : IsRLabeling P lab) {C : Finset P}
       lab (rChainNat hlab (chainNode_lo_le_hi hC hT hCT (T := T) (k := k + 1) (by omega)) 0)
         (rChainNat hlab (chainNode_lo_le_hi hC hT hCT (T := T) (k := k + 1) (by omega)) 1) := by
   have hk1 : k + 1 ≤ grade ℕ (⊤ : P) := by omega
-  have hlo1 : loAnchor (grade ℕ (⊤ : P)) T (k + 1) = k := by
-    rcases loAnchor_succ_of_anchor h with h' | h'
-    · exact h'
-    · exact absurd (h' ▸ loAnchor_mem (grade ℕ (⊤ : P)) T (k + 1)) h1
+  have hlo1 := loAnchor_succ_eq_of_mem_of_notMem h h1
   have e1 : refineChain hlab hC hT hCT ⟨k + 1, by omega⟩ =
       rChainNat hlab (chainNode_lo_le_hi hC hT hCT (T := T) (k := k + 1) hk1) 1 := by
     rw [refineChain_eq hlab hC hT hCT (k := k + 1) hk1]
@@ -447,80 +396,34 @@ theorem label_refineChain_le_of_notMem (hlab : IsRLabeling P lab) {C : Finset P}
         (refineChain hlab hC hT hCT ⟨k + 1, by omega⟩) ≤
       lab (refineChain hlab hC hT hCT ⟨k + 1, by omega⟩)
         (refineChain hlab hC hT hCT ⟨k + 1 + 1, by omega⟩) := by
-  have hstep2 := label_refineChain_of_notMem hlab hC hT hCT (k := k + 1) hk h
-  rw [hstep2]
+  rw [label_refineChain_of_notMem hlab hC hT hCT (k := k + 1) hk h]
+  have hlen := sub_loAnchor_lt_length hC hT hCT (k := k + 1) (by omega) h
   by_cases hka : k ∈ anchors (grade ℕ (⊤ : P)) T
   · rw [label_refineChain_of_mem hlab hC hT hCT (k := k) (by omega) hka h]
-    have hlo1 : loAnchor (grade ℕ (⊤ : P)) T (k + 1) = k := by
-      rcases loAnchor_succ_of_anchor hka with h' | h'
-      · exact h'
-      · exact absurd (h' ▸ loAnchor_mem (grade ℕ (⊤ : P)) T (k + 1)) h
-    -- compare within the segment of `k + 1`
-    have hlen : k + 1 - loAnchor (grade ℕ (⊤ : P)) T (k + 1) <
-        grade ℕ (chainNode C (hiAnchor (grade ℕ (⊤ : P)) T (k + 1))) -
-          grade ℕ (chainNode C (loAnchor (grade ℕ (⊤ : P)) T (k + 1))) := by
-      have := loAnchor_le (grade ℕ (⊤ : P)) T (k + 1)
-      have := grade_chainNode hC hT hCT (loAnchor_mem (grade ℕ (⊤ : P)) T (k + 1))
-      have := grade_chainNode hC hT hCT (hiAnchor_mem (grade ℕ (⊤ : P)) T (k := k + 1) (by omega))
-      have := lt_hiAnchor_of_notMem (n := grade ℕ (⊤ : P)) (k := k + 1) (by omega) h
-      omega
+    have hlo1 := loAnchor_succ_eq_of_mem_of_notMem hka h
+    have hidx : k + 1 - loAnchor (grade ℕ (⊤ : P)) T (k + 1) = 1 := by rw [hlo1]; omega
     have key := rChainNat_label_le hlab
       (chainNode_lo_le_hi hC hT hCT (T := T) (k := k + 1) (by omega))
       (i := 0) (j := k + 1 - loAnchor (grade ℕ (⊤ : P)) T (k + 1)) (Nat.zero_le _) hlen
-    have hidx : k + 1 - loAnchor (grade ℕ (⊤ : P)) T (k + 1) = 1 := by rw [hlo1]; omega
-    have e2 : rChainNat hlab (chainNode_lo_le_hi hC hT hCT (T := T) (k := k + 1) (by omega))
-        (k + 1 - loAnchor (grade ℕ (⊤ : P)) T (k + 1)) =
-        rChainNat hlab (chainNode_lo_le_hi hC hT hCT (T := T) (k := k + 1) (by omega)) 1 :=
-      rChainNat_congr hlab _ _ rfl rfl hidx
-    have e3 : rChainNat hlab (chainNode_lo_le_hi hC hT hCT (T := T) (k := k + 1) (by omega))
-        (k + 1 - loAnchor (grade ℕ (⊤ : P)) T (k + 1) + 1) =
-        rChainNat hlab (chainNode_lo_le_hi hC hT hCT (T := T) (k := k + 1) (by omega)) (1 + 1) :=
-      rChainNat_congr hlab _ _ rfl rfl (by rw [hidx])
-    rw [hidx] at key
-    rw [e2, e3]
-    exact key
+    simpa only [hidx] using key
   · rw [label_refineChain_of_notMem hlab hC hT hCT (k := k) (by omega) hka]
-    -- same segment: `lo k = lo (k+1)` and `hi k = hi (k+1)`
     have hlo := loAnchor_eq_loAnchor_succ_of_notMem (n := grade ℕ (⊤ : P)) (T := T) h
     have hhi := hiAnchor_succ_eq_hiAnchor_of_notMem (n := grade ℕ (⊤ : P)) (T := T)
       (k := k) (by omega) hka
-    have hlen : k + 1 - loAnchor (grade ℕ (⊤ : P)) T (k + 1) <
-        grade ℕ (chainNode C (hiAnchor (grade ℕ (⊤ : P)) T (k + 1))) -
-          grade ℕ (chainNode C (loAnchor (grade ℕ (⊤ : P)) T (k + 1))) := by
-      have := loAnchor_le (grade ℕ (⊤ : P)) T (k + 1)
-      have := grade_chainNode hC hT hCT (loAnchor_mem (grade ℕ (⊤ : P)) T (k + 1))
-      have := grade_chainNode hC hT hCT (hiAnchor_mem (grade ℕ (⊤ : P)) T (k := k + 1) (by omega))
-      have := lt_hiAnchor_of_notMem (n := grade ℕ (⊤ : P)) (k := k + 1) (by omega) h
-      omega
-    have key := rChainNat_label_le hlab
-      (chainNode_lo_le_hi hC hT hCT (T := T) (k := k + 1) (by omega))
-      (i := k - loAnchor (grade ℕ (⊤ : P)) T k)
-      (j := k + 1 - loAnchor (grade ℕ (⊤ : P)) T (k + 1)) (by
-        have := loAnchor_le (grade ℕ (⊤ : P)) T k; omega) hlen
     have hj : k + 1 - loAnchor (grade ℕ (⊤ : P)) T (k + 1) =
         k - loAnchor (grade ℕ (⊤ : P)) T k + 1 := by
       have := loAnchor_le (grade ℕ (⊤ : P)) T k; rw [← hlo]; omega
-    -- transport the entries of the segment of `k` to the segment of `k + 1`
     have tr : ∀ a : ℕ,
         rChainNat hlab (chainNode_lo_le_hi hC hT hCT (T := T) (k := k) (by omega)) a =
         rChainNat hlab (chainNode_lo_le_hi hC hT hCT (T := T) (k := k + 1) (by omega)) a :=
       fun a => rChainNat_congr hlab _ _ (congrArg (chainNode C) hlo)
         (congrArg (chainNode C) hhi.symm) rfl
-    rw [tr (k - loAnchor (grade ℕ (⊤ : P)) T k),
-      tr (k - loAnchor (grade ℕ (⊤ : P)) T k + 1)]
-    have e3 : rChainNat hlab (chainNode_lo_le_hi hC hT hCT (T := T) (k := k + 1) (by omega))
-        (k + 1 - loAnchor (grade ℕ (⊤ : P)) T (k + 1) + 1) =
-        rChainNat hlab (chainNode_lo_le_hi hC hT hCT (T := T) (k := k + 1) (by omega))
-          (k - loAnchor (grade ℕ (⊤ : P)) T k + 1 + 1) :=
-      rChainNat_congr hlab _ _ rfl rfl (by rw [hj])
-    have e2 : rChainNat hlab (chainNode_lo_le_hi hC hT hCT (T := T) (k := k + 1) (by omega))
-        (k + 1 - loAnchor (grade ℕ (⊤ : P)) T (k + 1)) =
-        rChainNat hlab (chainNode_lo_le_hi hC hT hCT (T := T) (k := k + 1) (by omega))
-          (k - loAnchor (grade ℕ (⊤ : P)) T k + 1) :=
-      rChainNat_congr hlab _ _ rfl rfl hj
-    rw [e2, e3]
-    rw [hj] at key
-    exact key
+    rw [tr _, tr _]
+    have key := rChainNat_label_le hlab
+      (chainNode_lo_le_hi hC hT hCT (T := T) (k := k + 1) (by omega))
+      (i := k - loAnchor (grade ℕ (⊤ : P)) T k)
+      (j := k + 1 - loAnchor (grade ℕ (⊤ : P)) T (k + 1)) (by omega) hlen
+    simpa only [hj] using key
 
 /-- The descent set (counted from `1`) of the label word of the refinement of `C` is contained in
 the grade set `T` of `C`. -/
@@ -531,17 +434,10 @@ theorem image_descentSet_refineChain_subset (hlab : IsRLabeling P lab) {C : Fins
   intro a ha
   obtain ⟨i, hi, rfl⟩ := mem_image.1 ha
   obtain ⟨h1, hlt⟩ := mem_descentSet.1 hi
-  -- `hlt` : label at `i + 1` < label at `i`
   have hmid : i + 1 ∈ anchors (grade ℕ (⊤ : P)) T := by
     by_contra hnot
     have hle := label_refineChain_le_of_notMem hlab hC hT hCT (k := i) h1 hnot
-    have e1 : lab (refineChain hlab hC hT hCT ⟨i, by omega⟩)
-        (refineChain hlab hC hT hCT ⟨i + 1, by omega⟩) =
-        chainLabels lab (refineChain hlab hC hT hCT) ⟨i, by omega⟩ := rfl
-    have e2 : lab (refineChain hlab hC hT hCT ⟨i + 1, by omega⟩)
-        (refineChain hlab hC hT hCT ⟨i + 1 + 1, by omega⟩) =
-        chainLabels lab (refineChain hlab hC hT hCT) ⟨i + 1, h1⟩ := rfl
-    rw [e1, e2] at hle
+    simp only [chainLabels_apply, Fin.castSucc_mk, Fin.succ_mk] at hlt
     exact absurd hle (not_le.2 hlt)
   rcases mem_anchors.1 hmid with h0 | hn | hT'
   · omega
@@ -645,9 +541,9 @@ theorem label_mono_of_descent_subset {T : Finset ℕ} {c : Fin (grade ℕ (⊤ :
     (hlo : loAnchor (grade ℕ (⊤ : P)) T k ≤ i)
     (hj : j < hiAnchor (grade ℕ (⊤ : P)) T k) (hjn : j < grade ℕ (⊤ : P)) :
     chainLabels lab c ⟨i, by
-        have := hiAnchor_le_self (grade ℕ (⊤ : P)) T hk; omega⟩ ≤
+        have := hiAnchor_le_right (grade ℕ (⊤ : P)) T hk; omega⟩ ≤
       chainLabels lab c ⟨j, by
-        have := hiAnchor_le_self (grade ℕ (⊤ : P)) T hk; omega⟩ := by
+        have := hiAnchor_le_right (grade ℕ (⊤ : P)) T hk; omega⟩ := by
   induction j, hij using Nat.le_induction with
   | base => exact le_rfl
   | succ j hij ih =>
@@ -656,108 +552,77 @@ theorem label_mono_of_descent_subset {T : Finset ℕ} {c : Fin (grade ℕ (⊤ :
       notMem_anchors_of_between hk (by omega) (by omega)
     exact label_le_of_descent_subset (lab := lab) hD (k := j) (by omega) hna
 
+
+/-- Between two surrounding anchors of `k`, the corresponding segment of a maximal chain with
+shifted descent set contained in `T` agrees with the unique increasing chain of that interval. -/
+private theorem monotone_of_le_succ {m : ℕ} {f : Fin m → ℤ}
+    (hf : ∀ i : ℕ, (hi : i + 1 < m) → f ⟨i, by omega⟩ ≤ f ⟨i + 1, hi⟩) : Monotone f := by
+  cases m with
+  | zero => intro a; exact Fin.elim0 a
+  | succ m =>
+    exact Fin.monotone_iff_le_succ.2 fun i => hf i (Nat.succ_lt_succ i.isLt)
+
+private theorem segment_eq_rChain (hlab : IsRLabeling P lab) {T : Finset ℕ}
+    (hT : T ⊆ Ioo 0 (grade ℕ (⊤ : P))) {cc : Fin (grade ℕ (⊤ : P) + 1) → P}
+    (hc : IsMaxChainFun cc) (hD : (descentSet (chainLabels lab cc)).image (· + 1) ⊆ T)
+    {k : ℕ} (hk : k ≤ grade ℕ (⊤ : P)) :
+    (fun i : Fin (grade ℕ (chainNode (restrictChain T cc) (hiAnchor (grade ℕ (⊤ : P)) T k)) -
+        grade ℕ (chainNode (restrictChain T cc) (loAnchor (grade ℕ (⊤ : P)) T k)) + 1) =>
+      cc ⟨loAnchor (grade ℕ (⊤ : P)) T k + i, by
+        have hC := isChain_restrictChain (T := T) hc.2.2
+        have hCT := image_grade_restrictChain hT hc
+        have hlo := loAnchor_le (grade ℕ (⊤ : P)) T k
+        have hhi := le_hiAnchor (grade ℕ (⊤ : P)) T hk
+        have hgs := grade_chainNode hC hT hCT (loAnchor_mem (grade ℕ (⊤ : P)) T k)
+        have hgt := grade_chainNode hC hT hCT (hiAnchor_mem (grade ℕ (⊤ : P)) T hk)
+        have hhin := hiAnchor_le_right (grade ℕ (⊤ : P)) T hk
+        have := i.isLt; omega⟩) =
+      rChain hlab (chainNode_lo_le_hi (isChain_restrictChain (T := T) hc.2.2) hT
+        (image_grade_restrictChain hT hc) hk) := by
+  have hC := isChain_restrictChain (T := T) hc.2.2
+  have hCT := image_grade_restrictChain hT hc
+  have hlo := loAnchor_le (grade ℕ (⊤ : P)) T k
+  have hhi := le_hiAnchor (grade ℕ (⊤ : P)) T hk
+  have hhin := hiAnchor_le_right (grade ℕ (⊤ : P)) T hk
+  have hgs := grade_chainNode hC hT hCT (loAnchor_mem (grade ℕ (⊤ : P)) T k)
+  have hgt := grade_chainNode hC hT hCT (hiAnchor_mem (grade ℕ (⊤ : P)) T hk)
+  have hnode_lo := chainNode_restrictChain_anchor hT hc (loAnchor_mem (grade ℕ (⊤ : P)) T k)
+    (by omega)
+  have hnode_hi := chainNode_restrictChain_anchor hT hc (hiAnchor_mem (grade ℕ (⊤ : P)) T hk) hhin
+  refine eq_rChain hlab (chainNode_lo_le_hi hC hT hCT hk) ?_ ?_ ?_ ?_
+  · exact (congrArg cc (Fin.ext (Nat.add_zero _))).trans hnode_lo.symm
+  · exact (congrArg cc (Fin.ext (by simp only [Fin.val_last]; omega))).trans hnode_hi.symm
+  · rw [isSatChain_iff]
+    intro i
+    have h := hc.2.2.covBy ⟨loAnchor (grade ℕ (⊤ : P)) T k + i, by have := i.isLt; omega⟩
+    have e1 : cc ⟨loAnchor (grade ℕ (⊤ : P)) T k + i.castSucc, by have := i.isLt; omega⟩ =
+        cc ⟨loAnchor (grade ℕ (⊤ : P)) T k + i, by have := i.isLt; omega⟩ :=
+      congrArg cc (Fin.ext (by simp))
+    have e2 : cc ⟨loAnchor (grade ℕ (⊤ : P)) T k + i.succ, by have := i.isLt; omega⟩ =
+        cc ⟨loAnchor (grade ℕ (⊤ : P)) T k + i + 1, by have := i.isLt; omega⟩ :=
+      congrArg cc (Fin.ext (by simp; omega))
+    exact e1.symm ▸ e2.symm ▸ h
+  · refine monotone_of_le_succ fun i hi => ?_
+    have h1 := label_mono_of_descent_subset (lab := lab) hD hk
+      (i := loAnchor (grade ℕ (⊤ : P)) T k + i)
+      (j := loAnchor (grade ℕ (⊤ : P)) T k + i + 1) (Nat.le_add_right _ _) (Nat.le_add_right _ _)
+      (by omega) (by omega)
+    simp only [chainLabels_apply, Fin.castSucc_mk, Fin.succ_mk, Nat.add_assoc] at h1 ⊢
+    exact h1
+
 /-- A maximal chain whose shifted descent set lies in `T` agrees with the refinement of its
 restriction to the grades in `T`. -/
 theorem refineChain_restrictChain (hlab : IsRLabeling P lab) {T : Finset ℕ}
     (hT : T ⊆ Ioo 0 (grade ℕ (⊤ : P))) {cc : Fin (grade ℕ (⊤ : P) + 1) → P}
     (hc : IsMaxChainFun cc) (hD : (descentSet (chainLabels lab cc)).image (· + 1) ⊆ T)
     (k : Fin (grade ℕ (⊤ : P) + 1)) :
-    refineChain hlab (isChain_restrictChain (T := T) (And.right (And.right hc))) hT
+    refineChain hlab (isChain_restrictChain (T := T) hc.2.2) hT
       (image_grade_restrictChain hT hc) k = cc k := by
-  let n := grade ℕ (⊤ : P)
-  have hk : (k : ℕ) ≤ n := Nat.lt_succ_iff.1 k.isLt
-  let lo := loAnchor n T k
-  let hi := hiAnchor n T k
-  have hlo : lo ≤ k := loAnchor_le n T k
-  have hhi : k ≤ hi := le_hiAnchor n T hk
-  have hhin : hi ≤ n := hiAnchor_le_self n T hk
-  have hnode_lo : chainNode (restrictChain T cc) (loAnchor n T k) =
-      cc ⟨loAnchor n T k, by omega⟩ :=
-    chainNode_restrictChain_anchor hT hc (loAnchor_mem n T k) (by omega)
-  have hnode_hi := chainNode_restrictChain_anchor hT hc (hiAnchor_mem n T hk) hhin
-  let C := restrictChain T cc
-  have hC : IsChain (· ≤ ·) (C : Set P) := isChain_restrictChain (And.right (And.right hc))
-  have hCT : C.image (grade ℕ) = T := image_grade_restrictChain hT hc
-  have hgs : grade ℕ (chainNode C (loAnchor n T k)) = loAnchor n T k :=
-    grade_chainNode hC hT hCT (loAnchor_mem n T k)
-  have hgt : grade ℕ (chainNode C (hiAnchor n T k)) = hiAnchor n T k :=
-    grade_chainNode hC hT hCT (hiAnchor_mem n T hk)
-  have hst : chainNode C (loAnchor n T k) ≤ chainNode C (hiAnchor n T k) :=
-    chainNode_lo_le_hi hC hT hCT hk
-  have hlen : hiAnchor n T k - loAnchor n T k =
-      grade ℕ (chainNode C (hiAnchor n T k)) - grade ℕ (chainNode C (loAnchor n T k)) := by omega
-  -- the segment of `cc` between the surrounding anchors
-  let d : Fin (grade ℕ (chainNode C (hiAnchor n T k)) -
-      grade ℕ (chainNode C (loAnchor n T k)) + 1) → P :=
-    fun i => cc ⟨loAnchor n T k + i, by have := i.isLt; omega⟩
-  have hd0 : d 0 = chainNode C (loAnchor n T k) :=
-    (congrArg cc (Fin.ext (Nat.add_zero _))).trans hnode_lo.symm
-  have hdlast : d (Fin.last _) = chainNode C (hiAnchor n T k) := by
-    refine (congrArg cc (Fin.ext ?_)).trans hnode_hi.symm
-    simp only [Fin.val_last]
-    omega
-  have hdsat : IsSatChain d := by
-    intro i
-    have h := (And.right (And.right hc)) ⟨loAnchor n T k + i, by have := i.isLt; omega⟩
-    have e1 : d i.castSucc = cc ⟨loAnchor n T k + i, by have := i.isLt; omega⟩ :=
-      congrArg cc (Fin.ext (by simp))
-    have e2 : d i.succ = cc ⟨loAnchor n T k + i + 1, by have := i.isLt; omega⟩ :=
-      congrArg cc (Fin.ext (by simp; omega))
-    rw [e1, e2]
-    exact h
-  have hstep : ∀ (i : ℕ) (hi1 : i + 1 < grade ℕ (chainNode C (hiAnchor n T k)) -
-        grade ℕ (chainNode C (loAnchor n T k))),
-      chainLabels lab d ⟨i, by
-          have := hlen; have := hhin; have := hgt; have := hgs; omega⟩ ≤
-        chainLabels lab d ⟨i + 1, hi1⟩ := by
-    intro i hi1
-    have h1 := label_mono_of_descent_subset (lab := lab) hD hk (i := loAnchor n T k + i)
-      (j := loAnchor n T k + i + 1) (Nat.le_add_right _ _) (Nat.le_add_right _ _) (by
-        have := hlen; rw [hgt, hgs] at this; have := hi1; rw [hgt, hgs] at this
-        have := Nat.lt_sub_iff_add_lt.1 this
-        change loAnchor n T ↑k + i + 1 < hiAnchor n T ↑k
-        omega)
-      (by have := hhin; have := hhi; omega)
-    have e1 : chainLabels lab d ⟨i, by
-          have := hlen; have := hhin; have := hgt; have := hgs; omega⟩ =
-        chainLabels lab cc ⟨loAnchor n T k + i, by
-          have := hlen; have := hhin; have := hgt; have := hgs; omega⟩ := by
-      rfl
-    have e2 : chainLabels lab d ⟨i + 1, hi1⟩ =
-        chainLabels lab cc ⟨loAnchor n T k + i + 1, by
-          have := hlen; have := hhin; have := hgt; have := hgs; omega⟩ := by
-      rfl
-    rw [e1, e2]
-    exact h1
-  have hchain : ∀ (m a : ℕ) (ha : a + m < grade ℕ (chainNode C (hiAnchor n T k)) -
-        grade ℕ (chainNode C (loAnchor n T k))),
-      chainLabels lab d ⟨a, by
-          have := hlen; have := hhin; have := hgt; have := hgs; omega⟩ ≤
-        chainLabels lab d ⟨a + m, ha⟩ := by
-    intro m
-    induction m with
-    | zero => intro a ha; exact le_of_eq (congrArg _ (Fin.ext (by simp)))
-    | succ m ih =>
-      intro a ha
-      refine (ih a (by omega)).trans ?_
-      have := hstep (a + m) (by omega)
-      refine this.trans_eq (congrArg _ (Fin.ext ?_))
-      simp only
-      omega
-  have hdmono : Monotone (chainLabels lab d) := by
-    intro a b hab
-    have := hchain (b - a) a (by have := b.isLt; omega)
-    refine this.trans_eq (congrArg _ (Fin.ext ?_))
-    simp only
-    omega
-  have hdeq : d = rChain hlab hst := eq_rChain hlab hst hd0 hdlast hdsat hdmono
-  have hkl : k - loAnchor n T k < grade ℕ (chainNode C (hiAnchor n T k)) -
-      grade ℕ (chainNode C (loAnchor n T k)) + 1 := sub_loAnchor_lt hC hT hCT hk
-  rw [refineChain]
-  refine (rChainNat_eq_rChain hlab _ hkl).trans ?_
-  rw [← hdeq]
-  change cc ⟨loAnchor n T k + (k - loAnchor n T k), _⟩ = cc k
-  exact congrArg cc (Fin.ext (by simp only; omega))
+  have hk : (k : ℕ) ≤ grade ℕ (⊤ : P) := Nat.lt_succ_iff.1 k.isLt
+  have hkl := sub_loAnchor_lt (isChain_restrictChain (T := T) hc.2.2) hT
+    (image_grade_restrictChain hT hc) hk
+  rw [refineChain, rChainNat_eq_rChain hlab _ hkl, ← segment_eq_rChain hlab hT hc hD hk]
+  exact congrArg cc (Fin.ext (by simp only; have := loAnchor_le (grade ℕ (⊤ : P)) T k; omega))
 
 /-! ### The bijection between chains and maximal chains -/
 
@@ -820,7 +685,7 @@ theorem image_descentSet_subset_Ioo (lab : P → P → ℤ)
 open scoped Classical in
 /-- The flag f-vector `α(T)` counts the maximal chains whose shifted descent set is contained in
 `T`, for an R-labeling and `T ⊆ {1, …, n - 1}`. -/
-theorem flagF_eq_card_descSubset (hlab : IsRLabeling P lab) {T : Finset ℕ}
+private theorem flagF_eq_card_image_descentSet_subset (hlab : IsRLabeling P lab) {T : Finset ℕ}
     (hT : T ⊆ Ioo 0 (grade ℕ (⊤ : P))) :
     flagF P T = Nat.card {cc : Fin (grade ℕ (⊤ : P) + 1) → P // IsMaxChainFun cc ∧
       (descentSet (chainLabels lab cc)).image (· + 1) ⊆ T} := by
@@ -841,8 +706,8 @@ theorem flagF_eq_card_descSubset (hlab : IsRLabeling P lab) {T : Finset ℕ}
 open scoped Classical in
 /-- Grouping the maximal chains whose shifted descent set is contained in `T` by that descent
 set. -/
-theorem card_descSubset_eq_sum [Finite P] (lab : P → P → ℤ) {T : Finset ℕ}
-    :
+private theorem card_image_descentSet_subset_eq_sum_numChainsWithDescents [Finite P]
+    (lab : P → P → ℤ) {T : Finset ℕ} :
     Nat.card {cc : Fin (grade ℕ (⊤ : P) + 1) → P // IsMaxChainFun cc ∧
       (descentSet (chainLabels lab cc)).image (· + 1) ⊆ T} =
       ∑ U ∈ T.powerset, numChainsWithDescents P lab U := by
@@ -881,9 +746,9 @@ number of maximal chains with shifted descent set `U`. -/
 theorem flagF_eq_sum_numChainsWithDescents [Finite P] (hlab : IsRLabeling P lab) {T : Finset ℕ}
     (hT : T ⊆ Ioo 0 (grade ℕ (⊤ : P))) :
     (flagF P T : ℤ) = ∑ U ∈ T.powerset, (numChainsWithDescents P lab U : ℤ) := by
-  rw [flagF_eq_card_descSubset hlab hT, card_descSubset_eq_sum lab]
-  push_cast
-  rfl
+  rw [flagF_eq_card_image_descentSet_subset hlab hT,
+    card_image_descentSet_subset_eq_sum_numChainsWithDescents lab]
+  simp only [Nat.cast_sum]
 
 end RLabelingResults
 
