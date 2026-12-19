@@ -9,6 +9,7 @@ public import Mathlib.FieldTheory.AlgebraicClosure
 public import Mathlib.RingTheory.Henselian
 public import TauCeti.RingTheory.Valuation.PValuation.Basic
 import TauCeti.RingTheory.Henselian.Teichmuller.Basic
+import TauCeti.RingTheory.Valuation.Basic
 import TauCeti.RingTheory.Valuation.Henselian
 import TauCeti.RingTheory.Valuation.Orthogonality
 import TauCeti.RingTheory.Valuation.PValuation.Invariants
@@ -114,13 +115,15 @@ private theorem valuation_le_valuation_sub_sum (hW : IsPValuation p d W) {ϖ : L
     have hi0 : (i : ℕ) ≠ 0 := by rintro h; simp [T, h] at hi'
     have hb0 : algebraMap K L (b i) ≠ 0 := by rintro h; simp [T, h] at hi'
     obtain ⟨k, hk⟩ := (hb i).resolve_left hb0
-    have hk' := hW.valuation_natCast_eq_pow_factorization (K := L) hi0
+    have hk' := W.valuation.map_natCast_eq_pow_factorization hW.prime
+      hW.valuation_natCast_lt_one hi0
     rw [← hv] at hk'
     refine ⟨hi0, 1 + k + (i : ℕ).factorization p, ?_⟩
     simp only [T, map_mul, map_natCast, map_pow, hk, hk', hpe, ← pow_mul, ← pow_add]
     ring_nf
   -- The leading term has value `|ϖ| ^ (e k + (e - 1))`.
-  have hk := hW.valuation_natCast_eq_pow_factorization (K := L) he.ne'
+  have hk := W.valuation.map_natCast_eq_pow_factorization hW.prime
+    hW.valuation_natCast_lt_one he.ne'
   rw [← hv] at hk
   have hTe : v ((e : L) * ϖ ^ (e - 1)) = v ϖ ^ (e * e.factorization p + (e - 1)) := by
     rw [map_mul, hk, hpe, map_pow, ← pow_mul, ← pow_add]
@@ -288,7 +291,8 @@ theorem exists_span_eq_maximalIdeal_aeval_eq_zero [HenselianLocalRing W] (hW : I
   have hp0 : (p : L) ≠ 0 := Nat.cast_ne_zero.mpr hW.prime.ne_zero
   have he : 0 < e := Nat.pos_of_ne_zero fun h ↦ hp1.ne (by rw [hpe, h, pow_zero])
   -- Approximate the unit `ϖ ^ e / p` and apply Newton's lemma.
-  have hk := hW.valuation_natCast_eq_pow_factorization (K := L) he.ne'
+  have hk := W.valuation.map_natCast_eq_pow_factorization hW.prime
+    hW.valuation_natCast_lt_one he.ne'
   set k := e.factorization p
   have hw : W.valuation (ϖ ^ e / p) ≤ 1 := by
     rw [map_div₀, map_pow, ← hpe, div_self (W.valuation.ne_zero_iff.mpr hp0)]
