@@ -7,14 +7,13 @@ module
 
 public import TauCeti.Analysis.SpecialFunctions.Hypergeometric.PrincipalBranch
 public import Mathlib.RingTheory.Polynomial.ShiftedLegendre
-import Mathlib.Analysis.Analytic.Polynomial
 import Mathlib.Analysis.Analytic.Uniqueness
 import TauCeti.Analysis.Complex.SlitPlane
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
-import TauCeti.Analysis.SpecialFunctions.Hypergeometric.ChebyshevLegendre
 import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Elementary
+import TauCeti.Analysis.SpecialFunctions.Hypergeometric.PrincipalBranchValues
 import TauCeti.Analysis.SpecialFunctions.Legendre.Branch
-import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Elementary
+import TauCeti.Analysis.SpecialFunctions.Pow.Complex
 
 /-!
 # The Ferrers functions and the associated Legendre functions
@@ -36,9 +35,10 @@ the quotient by `sin (μ π)` (DLMF 14.3.2), which is `0 / 0` at integers `μ`. 
 are the values of all five functions off their domains.
 
 It is proved that the functions are jointly holomorphic in `(ν, μ, z)`, hence holomorphic in the
-argument and, for `ferrersP`, `P` and `𝑸`, entire in the degree and in the order; that they commute
-with complex conjugation, hence are real for real arguments (except `Q^μ_ν`, because of its factor
-`e^{μπi}`); and that `ferrersP` and `P` are symmetric under `ν ↦ -ν - 1`. The definitions are
+argument and, for `ferrersP`, `P` and `𝑸`, entire in the degree and in the order. The functions
+`ferrersP`, `ferrersQ`, `P` and `𝑸` commute with complex conjugation and are therefore real for
+real degree, order and argument in their domains. The factor `e^{μπi}` prevents both conclusions
+in general for `Q^μ_ν`. `ferrersP` and `P` are symmetric under `ν ↦ -ν - 1`. The definitions are
 checked against the Legendre polynomials and against elementary values of `ferrersQ` and `𝑸`.
 
 ## Main definitions
@@ -168,13 +168,6 @@ theorem associatedLegendreQ_def (ν μ z : ℂ) : associatedLegendreQ ν μ z =
     exp (μ * π * I) * Gamma (ν + μ + 1) * olverLegendreQ ν μ z := (rfl)
 
 /-! ### Joint holomorphy -/
-
-/-- `1 - (1 - z) / 2` lies in the slit plane when `z - 1` does: the argument of `𝐅` in `P^μ_ν(z)`
-lies in its cut plane. -/
-private theorem one_sub_one_sub_div_two_mem_slitPlane {z : ℂ} (hz : z - 1 ∈ slitPlane) :
-    1 - (1 - z) / 2 ∈ slitPlane :=
-  one_sub_one_sub_div_two_mem_slitPlane_iff.2
-    (add_comm z 1 ▸ add_one_mem_slitPlane_of_sub_one_mem_slitPlane hz)
 
 section Joint
 
@@ -379,58 +372,38 @@ end Holomorphy
 
 /-! ### Conjugation and reality -/
 
-/-- Conjugation of a principal power whose base is in the slit plane. -/
-private theorem cpow_conj_conj {w : ℂ} (hw : w ∈ slitPlane) (s : ℂ) :
-    conj w ^ conj s = conj (w ^ s) := by
-  rw [conj_cpow _ _ (slitPlane_arg_ne_pi hw), conj_conj]
-
 /-- **Conjugation** (DLMF §14.2(ii)): `ferrersP (conj ν) (conj μ) (conj z) = conj (ferrersP ν μ z)`.
 -/
 theorem ferrersP_conj (ν μ : ℂ) {z : ℂ} (hz₁ : 1 - z ∈ slitPlane) (hz₂ : 1 + z ∈ slitPlane) :
     ferrersP (conj ν) (conj μ) (conj z) = conj (ferrersP ν μ z) := by
   simp only [ferrersP_def, map_mul, ← regularizedGaussHypergeometric_conj,
-    ← cpow_conj_conj (one_add_div_one_sub_mem_slitPlane_iff.2 ⟨hz₁, hz₂⟩), map_div₀, map_add,
+    ← conj_cpow_conj (one_add_div_one_sub_mem_slitPlane_iff.2 ⟨hz₁, hz₂⟩), map_div₀, map_add,
     map_sub, map_neg, map_one, map_ofNat]
 
 /-- **Conjugation** (DLMF §14.21(i)): `P^{conj μ}_{conj ν}(conj z) = conj P^μ_ν(z)`. -/
 theorem associatedLegendreP_conj (ν μ : ℂ) {z : ℂ} (hz : z - 1 ∈ slitPlane) :
     associatedLegendreP (conj ν) (conj μ) (conj z) = conj (associatedLegendreP ν μ z) := by
   simp only [associatedLegendreP_def, map_mul, ← regularizedGaussHypergeometric_conj,
-    ← cpow_conj_conj (add_one_div_sub_one_mem_slitPlane hz), map_div₀, map_add, map_sub, map_neg,
+    ← conj_cpow_conj (add_one_div_sub_one_mem_slitPlane hz), map_div₀, map_add, map_sub, map_neg,
     map_one, map_ofNat]
 
 /-- **Conjugation** (DLMF §14.21(i)): `𝑸^{conj μ}_{conj ν}(conj z) = conj 𝑸^μ_ν(z)`. -/
 theorem olverLegendreQ_conj (ν μ : ℂ) {z : ℂ} (hz : z - 1 ∈ slitPlane) :
     olverLegendreQ (conj ν) (conj μ) (conj z) = conj (olverLegendreQ ν μ z) := by
-  have h₂ (s : ℂ) : (2 : ℂ) ^ conj s = conj ((2 : ℂ) ^ s) := by
-    rw [← cpow_conj_conj (by simp), map_ofNat]
   simp only [olverLegendreQ_def, map_mul, ← regularizedGaussHypergeometric_conj, map_inv₀,
-    ← cpow_conj_conj hz, ← cpow_conj_conj (add_one_mem_slitPlane_of_sub_one_mem_slitPlane hz),
-    ← cpow_conj_conj (mem_slitPlane_of_sub_one_mem_slitPlane hz), ← h₂, map_div₀, map_add,
-    map_sub, map_one, map_ofNat, map_pow, conj_ofReal]
+    ← conj_cpow_conj hz, ← conj_cpow_conj (add_one_mem_slitPlane_of_sub_one_mem_slitPlane hz),
+    ← conj_cpow_conj (mem_slitPlane_of_sub_one_mem_slitPlane hz),
+    ← conj_cpow_conj (w := 2) (by simp),
+    map_div₀, map_add, map_sub, map_one, map_ofNat, map_pow, conj_ofReal]
 
 /-- **Conjugation** (DLMF §14.2(ii)): `ferrersQ (conj ν) (conj μ) (conj z) = conj (ferrersQ ν μ z)`.
 -/
 theorem ferrersQ_conj (ν μ : ℂ) {z : ℂ} (hz₁ : 1 - z ∈ slitPlane) (hz₂ : 1 + z ∈ slitPlane) :
     ferrersQ (conj ν) (conj μ) (conj z) = conj (ferrersQ ν μ z) := by
-  have h₂ (s : ℂ) : (2 : ℂ) ^ conj s = conj ((2 : ℂ) ^ s) := by
-    rw [← cpow_conj_conj (by simp), map_ofNat]
   simp only [ferrersQ_def, ferrersW₁_def, ferrersW₂_def, map_mul, map_add, map_neg, map_inv₀,
-    ← regularizedGaussHypergeometric_conj, ← cpow_conj_conj (one_sub_sq_mem_slitPlane_iff.2
-      ⟨hz₁, hz₂⟩), ← h₂, ← Gamma_conj, ← sin_conj, ← cos_conj, map_div₀, map_sub, map_one,
-    map_ofNat, map_pow, conj_ofReal]
-
-/-- `1 - x` lies in the slit plane for real `x < 1`. -/
-private theorem one_sub_ofReal_mem_slitPlane {x : ℝ} (hx : x < 1) : 1 - (x : ℂ) ∈ slitPlane := by
-  exact_mod_cast ofReal_mem_slitPlane.2 (sub_pos.2 hx)
-
-/-- `1 + x` lies in the slit plane for real `x > -1`. -/
-private theorem one_add_ofReal_mem_slitPlane {x : ℝ} (hx : -1 < x) : 1 + (x : ℂ) ∈ slitPlane := by
-  exact_mod_cast ofReal_mem_slitPlane.2 (neg_lt_iff_pos_add'.1 hx)
-
-/-- `x - 1` lies in the slit plane for real `x > 1`. -/
-private theorem ofReal_sub_one_mem_slitPlane {x : ℝ} (hx : 1 < x) : (x : ℂ) - 1 ∈ slitPlane := by
-  exact_mod_cast ofReal_mem_slitPlane.2 (sub_pos.2 hx)
+    ← regularizedGaussHypergeometric_conj, ← conj_cpow_conj (one_sub_sq_mem_slitPlane_iff.2
+      ⟨hz₁, hz₂⟩), ← conj_cpow_conj (w := 2) (by simp), ← Gamma_conj, ← sin_conj,
+    ← cos_conj, map_div₀, map_sub, map_one, map_ofNat, map_pow, conj_ofReal]
 
 /-- `ferrersP ν μ x` is real for real `ν`, `μ` and `-1 < x < 1`. -/
 theorem im_ferrersP_ofReal (ν μ : ℝ) {x : ℝ} (hx : x ∈ Ioo (-1) 1) : (ferrersP ν μ x).im = 0 := by
@@ -460,14 +433,14 @@ theorem im_olverLegendreQ_ofReal (ν μ : ℝ) {x : ℝ} (hx : 1 < x) :
 
 /-- **Symmetry in the degree** (DLMF 14.9.5): `ferrersP (-ν - 1) μ z = ferrersP ν μ z`. -/
 theorem ferrersP_neg_sub_one (ν μ z : ℂ) : ferrersP (-ν - 1) μ z = ferrersP ν μ z := by
-  rw [ferrersP_def, ferrersP_def, regularizedGaussHypergeometric_comm, sub_add_cancel, neg_sub,
-    sub_neg_eq_add, add_comm 1 ν]
+  rw [ferrersP_def, ferrersP_def, regularizedGaussHypergeometric_comm]
+  congr 2 <;> ring
 
 /-- **Symmetry in the degree** (DLMF 14.9.11): `P^μ_{-ν-1}(z) = P^μ_ν(z)`. -/
 theorem associatedLegendreP_neg_sub_one (ν μ z : ℂ) :
     associatedLegendreP (-ν - 1) μ z = associatedLegendreP ν μ z := by
-  rw [associatedLegendreP_def, associatedLegendreP_def, regularizedGaussHypergeometric_comm,
-    sub_add_cancel, neg_sub, sub_neg_eq_add, add_comm 1 ν]
+  rw [associatedLegendreP_def, associatedLegendreP_def, regularizedGaussHypergeometric_comm]
+  congr 2 <;> ring
 
 /-- The conical function `ferrersP (-1/2 + i τ) μ x` is real for real `μ`, `τ` and `-1 < x < 1`. -/
 theorem im_ferrersP_neg_half_add_mul_I (τ μ : ℝ) {x : ℝ} (hx : x ∈ Ioo (-1) 1) :
@@ -478,18 +451,6 @@ theorem im_ferrersP_neg_half_add_mul_I (τ μ : ℝ) {x : ℝ} (hx : x ∈ Ioo (
   ring_nf
 
 /-! ### Elementary cases -/
-
-/-- `𝐅(n + 1, -n; 1; w)` is the shifted Legendre polynomial on the cut plane. -/
-theorem regularizedGaussHypergeometric_natCast_add_one_neg_natCast (n : ℕ) {w : ℂ}
-    (hw : 1 - w ∈ slitPlane) : regularizedGaussHypergeometric (n + 1) (-n) 1 w =
-      ((Polynomial.shiftedLegendre n).map (Int.castRingHom ℂ)).eval w := by
-  refine eqOn_setOf_one_sub_mem_slitPlane_of_eqOn_ball
-    (analyticOnNhd_regularizedGaussHypergeometric _ _ _)
-    (AnalyticOnNhd.eval_polynomial _ |>.mono (subset_univ _)) (fun v hv => ?_) hw
-  refine Eq.trans ?_ (TauCeti.shiftedLegendre_eval_eq_ordinaryHypergeometric n v).symm
-  rw [regularizedGaussHypergeometric_comm, ← gaussHypergeometric_eq_ordinaryHypergeometric _ _
-      (fun k h => (Nat.cast_add_one_ne_zero k) (by rw [h]; simp)) (mem_ball_zero_iff.1 hv),
-    gaussHypergeometric_def, Gamma_one, one_mul]
 
 /-- `ferrersP n 0 = P_n`, the Legendre polynomial, for `1 + z` in the slit plane (DLMF 14.7.1); here
 `P_n(z)` is the shifted Legendre polynomial at `(1 - z) / 2`. -/
@@ -533,17 +494,6 @@ theorem ferrersQ_zero_zero {z : ℂ} (hz₁ : 1 - z ∈ slitPlane) (hz₂ : 1 + 
     Gamma_one, neg_zero, sub_zero, one_mul, mul_one]
   field_simp
 
-/-- **DLMF 15.4.6** on the cut plane: `𝐅(a, b; b; w) = (1 - w)^{-a} / Γ(b)` for all complex `a` and
-`b`. -/
-theorem regularizedGaussHypergeometric_self (a b : ℂ) {w : ℂ} (hw : 1 - w ∈ slitPlane) :
-    regularizedGaussHypergeometric a b b w = (1 - w) ^ (-a) / Gamma b := by
-  refine eqOn_setOf_one_sub_mem_slitPlane_of_eqOn_ball
-    (g := fun v => (1 - v) ^ (-a) / Gamma b) (analyticOnNhd_regularizedGaussHypergeometric _ _ _)
-    (fun v hv => (AnalyticAt.cpow (by fun_prop) analyticAt_const hv).div_const) (fun v hv => ?_) hw
-  have hv' := mem_ball_zero_iff.1 hv
-  rw [regularizedGaussHypergeometric_eq_regularizedGaussHGFun _ _ _ hv',
-    regularizedGaussHGFun_eq_one_sub_cpow_neg_div_Gamma _ _ hv']
-
 /-- `𝑸^1_0(z) = ((z - 1)^{1/2} (z + 1)^{1/2})⁻¹` on the cut plane (DLMF 14.6.5). -/
 theorem olverLegendreQ_zero_one {z : ℂ} (hz : z - 1 ∈ slitPlane) :
     olverLegendreQ 0 1 z = ((z - 1) ^ (1 / 2 : ℂ) * (z + 1) ^ (1 / 2 : ℂ))⁻¹ := by
@@ -567,7 +517,8 @@ theorem olverLegendreQ_zero_one {z : ℂ} (hz : z - 1 ∈ slitPlane) :
     ring
   simp only [olverLegendreQ_def, zero_div, zero_add]
   rw [show (1 / 2 + 1 / 2 : ℂ) = 1 by norm_num, show (1 / 2 + 1 : ℂ) = 3 / 2 by norm_num,
-    regularizedGaussHypergeometric_comm, regularizedGaussHypergeometric_self _ _
+    regularizedGaussHypergeometric_comm,
+    regularizedGaussHypergeometric_eq_one_sub_cpow_neg_div_Gamma _ _
       (one_sub_inv_sq_mem_slitPlane hz), hΓ, cpow_neg_one, cpow_one, one_add_one_eq_two,
     cpow_ofNat, hF]
   field_simp

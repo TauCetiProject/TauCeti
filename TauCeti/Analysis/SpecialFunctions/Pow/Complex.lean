@@ -717,6 +717,11 @@ end TauCeti
 
 namespace Complex
 
+/-- Conjugation of a principal power whose base is in the slit plane. -/
+theorem conj_cpow_conj {w : ℂ} (hw : w ∈ slitPlane) (s : ℂ) :
+    conj w ^ conj s = conj (w ^ s) := by
+  rw [conj_cpow _ _ (slitPlane_arg_ne_pi hw), conj_conj]
+
 /-- Cancellation of a principal power against a shifted power scaled by a nonnegative real:
 `z^{−s} (z/r)^{s+t} = z^t/r^{s+t}`. At zero this holds when `t ≠ 0`. -/
 theorem cpow_neg_mul_div_ofReal_cpow_add (s t z : ℂ) {r : ℝ} (hr : 0 ≤ r)

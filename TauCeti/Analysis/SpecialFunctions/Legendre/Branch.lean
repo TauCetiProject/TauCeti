@@ -67,6 +67,13 @@ theorem one_sub_one_sub_div_two_mem_slitPlane_iff {z : ℂ} :
   rw [show 1 - (1 - z) / 2 = (1 + z) / 2 by ring]
   simp [mem_slitPlane_iff]
 
+/-- `1 - (1 - z) / 2` lies in the slit plane when `z - 1` does: the argument of `𝐅` in `P^μ_ν(z)`
+lies in its cut plane. -/
+theorem one_sub_one_sub_div_two_mem_slitPlane {z : ℂ} (hz : z - 1 ∈ slitPlane) :
+    1 - (1 - z) / 2 ∈ slitPlane :=
+  one_sub_one_sub_div_two_mem_slitPlane_iff.2
+    (add_comm z 1 ▸ add_one_mem_slitPlane_of_sub_one_mem_slitPlane hz)
+
 /-- On the doubly cut plane, the principal power of `1 - z²` splits:
 `(1 - z²)^s = (1 - z)^s (1 + z)^s`. -/
 theorem one_sub_sq_cpow {z : ℂ} (hz₁ : 1 - z ∈ slitPlane) (hz₂ : 1 + z ∈ slitPlane) (s : ℂ) :

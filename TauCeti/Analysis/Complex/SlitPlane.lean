@@ -881,6 +881,18 @@ theorem add_one_mem_slitPlane_of_sub_one_mem_slitPlane {z : ℂ} (hz : z - 1 ∈
   push_cast
   ring
 
+/-- `1 - x` lies in the slit plane for real `x < 1`. -/
+theorem one_sub_ofReal_mem_slitPlane {x : ℝ} (hx : x < 1) : 1 - (x : ℂ) ∈ slitPlane := by
+  exact_mod_cast ofReal_mem_slitPlane.2 (sub_pos.2 hx)
+
+/-- `1 + x` lies in the slit plane for real `x > -1`. -/
+theorem one_add_ofReal_mem_slitPlane {x : ℝ} (hx : -1 < x) : 1 + (x : ℂ) ∈ slitPlane := by
+  exact_mod_cast ofReal_mem_slitPlane.2 (neg_lt_iff_pos_add'.1 hx)
+
+/-- `x - 1` lies in the slit plane for real `x > 1`. -/
+theorem ofReal_sub_one_mem_slitPlane {x : ℝ} (hx : 1 < x) : (x : ℂ) - 1 ∈ slitPlane := by
+  exact_mod_cast ofReal_mem_slitPlane.2 (sub_pos.2 hx)
+
 /-- On the cut plane `ℂ \ (-∞, 1]`, `(z + 1) / (z - 1)` lies in the slit plane. -/
 theorem add_one_div_sub_one_mem_slitPlane {z : ℂ} (hz : z - 1 ∈ slitPlane) :
     (z + 1) / (z - 1) ∈ slitPlane := by
