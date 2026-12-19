@@ -14,6 +14,7 @@ import TauCeti.GroupTheory.GroupAction.Stabilizer.GroupWithZero
 import TauCeti.Topology.Algebra.ConstMulAction
 import TauCeti.Topology.Algebra.ProperAction.Basic
 import TauCeti.Topology.Compactness.Compact
+import TauCeti.Topology.Instances.RealVectorSpace
 
 /-!
 # A linear action of a compact Lie group has finitely many orbit types
@@ -43,7 +44,8 @@ conjugate in `L` to a subgroup of `L_s`
 of a translate, and by induction there are finitely many of those. Finitely many such
 neighbourhoods cover `S` (`IsCompact.exists_forall_of_forall_exists_eventually`).
 
-The action is only assumed to be by continuous additive maps; these are automatically `ℝ`-linear.
+The action is only assumed to be by continuous additive maps; these are automatically `ℝ`-linear
+(`ContinuousConstSMul.smulCommClass_real`).
 
 ## Main results
 
@@ -124,7 +126,9 @@ private theorem exists_finset_eventually (L : Subgroup K) (hL : IsCompact (L : S
   -- The stabilizer in `L` of `l' • l • y` is conjugate by `l'` to that of `l • y`, so it lies in
   -- `L_s`, since `l'` fixes `s`.
   have hle : stabilizer L ((⟨l', hl'L⟩ : L) • l • y) ≤ stabilizer L s := by
-    have hs : (⟨l', hl'L⟩ : L) • s = s := l'.property.2
+    have hs : (⟨l', hl'L⟩ : L) • s = s := by
+      rw [Subgroup.smul_def]
+      exact mem_stabilizer_iff.1 l'.property.2
     rw [stabilizer_smul_eq_stabilizer_map_conj, ← congrArg (stabilizer L) hs,
       stabilizer_smul_eq_stabilizer_map_conj (⟨l', hl'L⟩ : L) s]
     exact Subgroup.map_mono hl
@@ -146,8 +150,7 @@ private theorem exists_finite_inf_stabilizer (L : Subgroup K) (hL : IsCompact (L
   have : IsTopologicalGroup K := topologicalGroup_of_lieGroup I ∞
   have : ContinuousSMul K V := ContMDiffSMul.continuousSMul (I := I) (I' := 𝓘(ℝ, V)) ∞
   -- The action is by continuous additive maps, hence by linear maps.
-  have : SMulCommClass K ℝ V := ⟨fun k c v ↦
-    map_real_smul (DistribSMul.toAddMonoidHom V k) (continuous_const_smul k) c v⟩
+  have := ContinuousConstSMul.smulCommClass_real K V
   suffices h : ∀ L : {L : Subgroup K // IsCompact (L : Set K)}, ∃ t : Set (Subgroup K),
       t.Finite ∧ ∀ v : V, ∃ l : L.val, L.val ⊓ stabilizer K ((l : K) • v) ∈ t from h ⟨L, hL⟩
   intro L
@@ -158,7 +161,7 @@ private theorem exists_finite_inf_stabilizer (L : Subgroup K) (hL : IsCompact (L
   -- The fixed vectors `V^L` form a subspace; let `W` be a complement.
   obtain ⟨W, hW⟩ := Submodule.exists_isCompl (Representation.ofDistribMulAction ℝ L V).invariants
   have hfix {u : V} : u ∈ (Representation.ofDistribMulAction ℝ L V).invariants ↔
-      u ∈ fixedPoints L V := Iff.rfl
+      u ∈ fixedPoints L V := by simp [Representation.mem_invariants, mem_fixedPoints]
   have hsup (v : V) : ∃ u ∈ fixedPoints L V, ∃ w ∈ W, u + w = v := by
     obtain ⟨u, hu, w, hw, huw⟩ := Submodule.mem_sup.1 (hW.sup_eq_top ▸ Submodule.mem_top (x := v))
     exact ⟨u, hfix.1 hu, w, hw, huw⟩
@@ -176,7 +179,8 @@ private theorem exists_finite_inf_stabilizer (L : Subgroup K) (hL : IsCompact (L
         (continuous_id.smul continuous_const))⟩ : {L : Subgroup K // IsCompact (L : Set K)}) <
         ⟨L, hL⟩ := by
       refine Subtype.mk_lt_mk.2 (lt_of_le_of_ne inf_le_left fun h ↦ ?_)
-      have hs0 : s = 0 := hinf hs.1 fun l ↦ (inf_eq_left.1 h l.property : (l : K) • s = s)
+      have hs0 : s = 0 := hinf hs.1 fun l ↦
+        (Subgroup.smul_def l s).trans (mem_stabilizer_iff.1 (inf_eq_left.1 h l.property))
       simp [S, hs0] at hs
     exact (exists_finset_eventually (I := I) L hL s (ih _ hlt)).imp fun _ h ↦
       nhdsWithin_le_nhds h
