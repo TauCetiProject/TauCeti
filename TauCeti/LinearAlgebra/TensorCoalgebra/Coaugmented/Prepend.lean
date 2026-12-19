@@ -46,6 +46,7 @@ words.
 * `TauCeti.TensorWords.subword_tail`: blocks of the tail of a tuple.
 * `TauCeti.TensorWords.cons_induction`, `TauCeti.TensorWords.linearMap_ext_cons` and
   `TauCeti.TensorWords.linearMap_ext_cons'`: induction on the first letter.
+* `TauCeti.TensorWords.cons_mul`: prepending a letter commutes with concatenation.
 * `TauCeti.TensorWords.deconcatenation_cons` and `TauCeti.TensorWords.deconcatenation_cons_pow`:
   the cuts of a word starting with given letters.
 
@@ -191,6 +192,22 @@ theorem cons_pow_apply_one_eq_of (a : M) (n : ℕ) :
 theorem cons_one_eq_of (x : M) : cons R M x 1 = of R M 1 (PiTensorProduct.tprod R ![x]) := by
   rw [one_eq_of_zero, cons_of_tprod]
   exact of_tprod_congr R M fun i ↦ Fin.cases rfl (fun j ↦ j.elim0) i
+
+/-- Prepending a letter commutes with concatenation: `(x u) v = x (u v)`. -/
+theorem cons_mul (x : M) (u v : TensorWords R M) :
+    cons R M x u * v = cons R M x (u * v) := by
+  have hcast : ∀ {a b : ℕ} (h : a = b) (y : Fin b → M),
+      of R M a (PiTensorProduct.tprod R (y ∘ Fin.cast h)) =
+        of R M b (PiTensorProduct.tprod R y) := by
+    rintro a _ rfl y
+    rfl
+  have h : (LinearMap.mul R (TensorWords R M)).compl₁₂ (cons R M x) LinearMap.id =
+      (LinearMap.mul R (TensorWords R M)).compr₂ (cons R M x) := by
+    refine linearMap_ext R M fun n y ↦ linearMap_ext R M fun m z ↦ ?_
+    simp only [LinearMap.compl₁₂_apply, LinearMap.compr₂_apply, LinearMap.id_apply,
+      LinearMap.mul_apply', cons_of_tprod, of_tprod_mul_of_tprod, Fin.append_cons]
+    exact hcast _ _
+  exact LinearMap.congr_fun (LinearMap.congr_fun h u) v
 
 /-- A word starting with a letter has zero counit. -/
 @[simp]
