@@ -16,7 +16,10 @@ public import Mathlib.RingTheory.SimpleRing.Basic
 Mathlib's `Subsemiring.comap` and `Subsemiring.map` restrict and transport the
 underlying positive cones. This file proves that these operations preserve the
 preordering and ordering properties, under surjectivity and kernel containment for
-images. It also identifies the induced orders along field embeddings.
+images. It also identifies the induced orders along field embeddings, and shows that the
+nonnegative elements of an ordered field form an ordering (`Subsemiring.isOrdering_nonneg`),
+whose pullback along a ring homomorphism has the kernel as its support
+(`Subsemiring.mem_support_comap_nonneg`).
 
 ## References
 
@@ -77,6 +80,12 @@ theorem IsOrdering.map {P : Subsemiring A} (hP : P.IsOrdering) {f : A →+* B}
     simpa only [mem_map_iff_mem_of_ker_subset hker] using
       hP.isPreordering.isOrdering_iff.mp hP x y h
 
+/-- The support of the pullback of the nonnegative elements of an ordered ring is the kernel. -/
+theorem mem_support_comap_nonneg {R F : Type*} [Ring R] [Ring F] [PartialOrder F]
+    [IsOrderedRing F] (φ : R →+* F) {a : R} : a ∈ ((nonneg F).comap φ).support ↔ φ a = 0 := by
+  rw [mem_support, mem_comap, mem_comap, mem_nonneg, mem_nonneg, map_neg, neg_nonneg,
+    ← le_antisymm_iff, eq_comm]
+
 section Field
 
 variable {K L : Type*} [Field K] [Field L] {P : Subsemiring L}
@@ -116,6 +125,12 @@ theorem IsOrdering.strictMono_comap (hP : P.IsOrdering) (f : K →+* L) :
   -- The pulled-back order likewise defines nonnegativity by membership of `x - 0`.
   change x - 0 ∈ P.comap f ↔ x ∈ P.comap f
   rw [sub_zero]
+
+variable (K) in
+/-- The nonnegative elements of an ordered field form an ordering. -/
+theorem isOrdering_nonneg [LinearOrder K] [IsOrderedRing K] : (nonneg K).IsOrdering :=
+  (IsPreordering.of_isSpanning (.nonneg K) fun h ↦ (neg_one_lt_zero (R := K)).not_ge
+    (mem_nonneg.mp (h ▸ mem_top (-1)))).isOrdering_of_isSpanning (.nonneg K)
 
 end Field
 
