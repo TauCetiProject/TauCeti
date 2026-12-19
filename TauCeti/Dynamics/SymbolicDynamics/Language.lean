@@ -50,15 +50,25 @@ theorem languageCount_def (F : Set (ℕ → α)) (n : ℕ) :
     languageCount F n = (wordsOf F n).ncard :=
   (rfl)
 
+/-- Every shorter word arises by truncating a longer one from the same family. -/
+theorem wordsOf_eq_image_castLE (F : Set (ℕ → α)) {m n : ℕ} (h : m ≤ n) :
+    wordsOf F m = (fun w : Fin n → α ↦ fun i : Fin m ↦ w (Fin.castLE h i)) '' wordsOf F n := by
+  simp only [wordsOf, image_image, Fin.val_castLE]
+
+/-- Word counts agree precisely when each short word has a unique extension among these
+long words. Only the set of long words needs to be finite. -/
+theorem languageCount_eq_iff_injOn (F : Set (ℕ → α)) {m n : ℕ} (h : m ≤ n)
+    (hf : (wordsOf F n).Finite) :
+    languageCount F m = languageCount F n ↔
+      InjOn (fun w : Fin n → α ↦ fun i : Fin m ↦ w (Fin.castLE h i)) (wordsOf F n) := by
+  rw [languageCount_def, languageCount_def, wordsOf_eq_image_castLE F h, ncard_image_iff hf]
+
 variable [Finite α] (F : Set (ℕ → α))
 
 /-- The number of words read off `F` is monotone in their length. -/
 theorem languageCount_mono : Monotone (languageCount F) := by
   intro m n hmn
-  have h : wordsOf F m = (fun w : Fin n → α ↦ fun i : Fin m ↦ w (Fin.castLE hmn i)) ''
-      wordsOf F n := by
-    simp only [wordsOf, image_image, Fin.val_castLE]
-  rw [languageCount_def, languageCount_def, h]
+  rw [languageCount_def, languageCount_def, wordsOf_eq_image_castLE F hmn]
   exact ncard_image_le (toFinite _)
 
 end TauCeti
