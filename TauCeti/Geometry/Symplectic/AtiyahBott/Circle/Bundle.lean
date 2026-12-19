@@ -39,11 +39,11 @@ Write `ξ` for the generator of `t ↦ exp (i t)` in the Lie algebra of the circ
   `a ↦ a - λ_ū`, which is the gauge action `TauCeti.circleGaugeAction` on the trivial bundle.
 
 Hence the gauge orbits of flat connections on `P` are the classes of closed forms modulo the real
-logarithmic derivatives (`TauCeti.flatCircleModuliEquivClosedFormsQuotient`), that is
-`H¹_dR(B) / 2π H¹(B; ℤ)` (`TauCeti.flatCircleModuliEquivDeRhamQuotient`). On a compact connected
+logarithmic derivatives (`TauCeti.flatModuliCircleEquivClosedFormsQuotient`), that is
+`H¹_dR(B) / 2π H¹(B; ℤ)` (`TauCeti.flatModuliCircleEquivDeRhamQuotient`). On a compact connected
 base this is a torus `(ℝ / 2πℤ)^b` with `b = dim H¹_dR(B)`
-(`TauCeti.nonempty_flatCircleModuli_equiv_of_compactSpace`), and over a closed connected oriented
-surface of genus `g` it is `(ℝ / 2πℤ)^(2g)` (`TauCeti.surfaceFlatCircleModuliEquiv`), the
+(`TauCeti.nonempty_flatModuli_circle_equiv_of_compactSpace`), and over a closed connected oriented
+surface of genus `g` it is `(ℝ / 2πℤ)^(2g)` (`TauCeti.surfaceFlatModuliCircleEquiv`), the
 Atiyah–Bott torus of flat `U(1)`-connections. The identifications depend on the choice of `A₀`:
 changing it translates the closed forms. They are equivalences of sets; no topology on
 `flatModuli` is constructed here.
@@ -52,11 +52,11 @@ changing it translates the closed forms. They are equivalences of sets; no topol
 
 * `TauCeti.closedFormsEquivFlatCircleConnectionForms`: the flat connections on `P` are the
   translates `A₀ + π^* (a ξ)` by the closed real one-forms `a`.
-* `TauCeti.flatCircleModuliEquivClosedFormsQuotient`: flat connections on `P` modulo gauge are the
+* `TauCeti.flatModuliCircleEquivClosedFormsQuotient`: flat connections on `P` modulo gauge are the
   closed one-forms modulo the real logarithmic derivatives of circle-valued maps.
-* `TauCeti.flatCircleModuliEquivDeRhamQuotient`: flat connections on `P` modulo gauge are
+* `TauCeti.flatModuliCircleEquivDeRhamQuotient`: flat connections on `P` modulo gauge are
   `H¹_dR(B) / 2π H¹(B; ℤ)`.
-* `TauCeti.surfaceFlatCircleModuliEquiv`: over a closed oriented surface of genus `g`, flat
+* `TauCeti.surfaceFlatModuliCircleEquiv`: over a closed oriented surface of genus `g`, flat
   connections on `P` modulo gauge are the torus `(ℝ / 2πℤ)^(2g)`.
 
 ## References
@@ -241,7 +241,7 @@ identifies the moduli space of flat connections on `P`, the flat connection form
 group of `P`, with the closed real one-forms on `B` modulo the real logarithmic derivatives of the
 smooth circle-valued maps, which is the moduli space of flat connections on the trivial circle
 bundle. -/
-def flatCircleModuliEquivClosedFormsQuotient (hA₀ : A₀ ∈ flatConnectionForms Circle P IB (𝓡 1) hβ) :
+def flatModuliCircleEquivClosedFormsQuotient (hA₀ : A₀ ∈ flatConnectionForms Circle P IB (𝓡 1) hβ) :
     flatModuli Circle P IB (𝓡 1) hβ ≃ closedForms IB B 1 ⧸ circleLogDerivSubgroup IB B :=
   (Quotient.congr (closedFormsEquivFlatCircleConnectionForms hβ hA₀) fun a b ↦ by
     rw [QuotientAddGroup.leftRel_apply, MulAction.orbitRel_apply, MulAction.mem_orbit_iff,
@@ -251,22 +251,22 @@ def flatCircleModuliEquivClosedFormsQuotient (hA₀ : A₀ ∈ flatConnectionFor
 
 /-- The moduli class of the flat connection `A₀ + π^* (a ξ)` is the class of `a`. -/
 @[simp]
-theorem flatCircleModuliEquivClosedFormsQuotient_mk
+theorem flatModuliCircleEquivClosedFormsQuotient_mk
     (hA₀ : A₀ ∈ flatConnectionForms Circle P IB (𝓡 1) hβ) (a : closedForms IB B 1) :
-    flatCircleModuliEquivClosedFormsQuotient hβ hA₀
+    flatModuliCircleEquivClosedFormsQuotient hβ hA₀
         (Quotient.mk'' (closedFormsEquivFlatCircleConnectionForms hβ hA₀ a)) =
       (QuotientAddGroup.mk a : closedForms IB B 1 ⧸ circleLogDerivSubgroup IB B) := by
-  rw [flatCircleModuliEquivClosedFormsQuotient, Equiv.symm_apply_eq]
+  rw [flatModuliCircleEquivClosedFormsQuotient, Equiv.symm_apply_eq]
   exact (Quotient.congr_mk _ _ a).symm
 
 /-- The flat connections whose moduli class is the class of `a` are those gauge equivalent to
 `A₀ + π^* (a ξ)`. -/
 @[simp]
-theorem flatCircleModuliEquivClosedFormsQuotient_symm_mk
+theorem flatModuliCircleEquivClosedFormsQuotient_symm_mk
     (hA₀ : A₀ ∈ flatConnectionForms Circle P IB (𝓡 1) hβ) (a : closedForms IB B 1) :
-    (flatCircleModuliEquivClosedFormsQuotient hβ hA₀).symm (QuotientAddGroup.mk a) =
+    (flatModuliCircleEquivClosedFormsQuotient hβ hA₀).symm (QuotientAddGroup.mk a) =
       Quotient.mk'' (closedFormsEquivFlatCircleConnectionForms hβ hA₀ a) :=
-  (Equiv.symm_apply_eq _).2 (flatCircleModuliEquivClosedFormsQuotient_mk hβ hA₀ a).symm
+  (Equiv.symm_apply_eq _).2 (flatModuliCircleEquivClosedFormsQuotient_mk hβ hA₀ a).symm
 
 variable [FiniteDimensional ℝ EB] [T2Space B]
 
@@ -274,44 +274,44 @@ variable [FiniteDimensional ℝ EB] [T2Space B]
 If `P` carries a flat connection form `A₀`, then `A₀ + π^* (a ξ) ↦ [a]` identifies the moduli
 space of flat connections on `P` with the quotient of the first de Rham cohomology of the base by
 the classes with periods in `2πℤ`. -/
-def flatCircleModuliEquivDeRhamQuotient (hA₀ : A₀ ∈ flatConnectionForms Circle P IB (𝓡 1) hβ) :
+def flatModuliCircleEquivDeRhamQuotient (hA₀ : A₀ ∈ flatConnectionForms Circle P IB (𝓡 1) hβ) :
     flatModuli Circle P IB (𝓡 1) hβ ≃
       deRhamCohomology IB B 1 ⧸ deRhamCohomology.circlePeriodLattice IB B :=
-  (flatCircleModuliEquivClosedFormsQuotient hβ hA₀).trans (flatCircleModuliEquiv IB B).toEquiv
+  (flatModuliCircleEquivClosedFormsQuotient hβ hA₀).trans (flatCircleModuliEquiv IB B).toEquiv
 
 /-- The moduli class of the flat connection `A₀ + π^* (a ξ)` is the class of `[a]` in
 `H¹_dR(B) / 2π H¹(B; ℤ)`. -/
 @[simp]
-theorem flatCircleModuliEquivDeRhamQuotient_mk
+theorem flatModuliCircleEquivDeRhamQuotient_mk
     (hA₀ : A₀ ∈ flatConnectionForms Circle P IB (𝓡 1) hβ) (a : closedForms IB B 1) :
-    flatCircleModuliEquivDeRhamQuotient hβ hA₀
+    flatModuliCircleEquivDeRhamQuotient hβ hA₀
         (Quotient.mk'' (closedFormsEquivFlatCircleConnectionForms hβ hA₀ a)) =
       (QuotientAddGroup.mk (deRhamCohomology.mk IB 1 a) :
         deRhamCohomology IB B 1 ⧸ deRhamCohomology.circlePeriodLattice IB B) := by
-  rw [flatCircleModuliEquivDeRhamQuotient, Equiv.trans_apply,
-    flatCircleModuliEquivClosedFormsQuotient_mk, (flatCircleModuliEquiv IB B).toEquiv_eq_coe,
+  rw [flatModuliCircleEquivDeRhamQuotient, Equiv.trans_apply,
+    flatModuliCircleEquivClosedFormsQuotient_mk, (flatCircleModuliEquiv IB B).toEquiv_eq_coe,
     (flatCircleModuliEquiv IB B).coe_toEquiv]
   exact flatCircleModuliEquiv_mk a
 
 /-- The flat connections whose moduli class is the class of `[a]` in `H¹_dR(B) / 2π H¹(B; ℤ)` are
 those gauge equivalent to `A₀ + π^* (a ξ)`. -/
 @[simp]
-theorem flatCircleModuliEquivDeRhamQuotient_symm_mk
+theorem flatModuliCircleEquivDeRhamQuotient_symm_mk
     (hA₀ : A₀ ∈ flatConnectionForms Circle P IB (𝓡 1) hβ) (a : closedForms IB B 1) :
-    (flatCircleModuliEquivDeRhamQuotient hβ hA₀).symm
+    (flatModuliCircleEquivDeRhamQuotient hβ hA₀).symm
         (QuotientAddGroup.mk (deRhamCohomology.mk IB 1 a) :
           deRhamCohomology IB B 1 ⧸ deRhamCohomology.circlePeriodLattice IB B) =
       Quotient.mk'' (closedFormsEquivFlatCircleConnectionForms hβ hA₀ a) :=
-  (Equiv.symm_apply_eq _).2 (flatCircleModuliEquivDeRhamQuotient_mk hβ hA₀ a).symm
+  (Equiv.symm_apply_eq _).2 (flatModuliCircleEquivDeRhamQuotient_mk hβ hA₀ a).symm
 
 /-- **On a compact connected base, flat connections on a principal circle bundle modulo gauge form
 the torus `(ℝ / 2πℤ)^b`**, `b = dim H¹_dR(B)`, as soon as the bundle carries a flat connection. -/
-theorem nonempty_flatCircleModuli_equiv_of_compactSpace [CompactSpace B] [PathConnectedSpace B]
+theorem nonempty_flatModuli_circle_equiv_of_compactSpace [CompactSpace B] [PathConnectedSpace B]
     (hA₀ : A₀ ∈ flatConnectionForms Circle P IB (𝓡 1) hβ) :
     Nonempty (flatModuli Circle P IB (𝓡 1) hβ ≃
       (Fin (finrank ℝ (deRhamCohomology IB B 1)) → AddCircle (2 * π))) :=
   (nonempty_flatCircleModuli_addEquiv_of_compactSpace IB B).map fun e ↦
-    (flatCircleModuliEquivClosedFormsQuotient hβ hA₀).trans e.toEquiv
+    (flatModuliCircleEquivClosedFormsQuotient hβ hA₀).trans e.toEquiv
 
 section Surface
 
@@ -328,14 +328,14 @@ variable {B E : Type} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensio
 modulo gauge, form the torus `(ℝ / 2πℤ)^(2g)`**, as soon as the bundle carries a flat connection
 `A₀`, for instance when it has degree zero. The class of `A₀ + π^* (a ξ)` goes to the point of the
 flat connection `d + i a` on the trivial bundle
-(`TauCeti.surfaceFlatCircleModuliEquiv_mk_apply`), whose coordinates are the periods of `a` modulo
+(`TauCeti.surfaceFlatModuliCircleEquiv_mk_apply`), whose coordinates are the periods of `a` modulo
 `2π` on `2g` integral homology classes. -/
-def surfaceFlatCircleModuliEquiv (hA₀ : A₀ ∈ flatConnectionForms Circle P 𝓘(ℝ, E) (𝓡 1) hβ)
+def surfaceFlatModuliCircleEquiv (hA₀ : A₀ ∈ flatConnectionForms Circle P 𝓘(ℝ, E) (𝓡 1) hβ)
     (o : TauCeti.Manifold.Orientation 𝓘(ℝ, E) B (Fin 2)) (hn : finrank ℝ E = 2) :
     haveI := FiniteCWType.of_isManifold B 𝓘(ℝ, E)
     flatModuli Circle P 𝓘(ℝ, E) (𝓡 1) hβ ≃
       (Fin (2 * RiemannSurface.genus B) → AddCircle (2 * π)) :=
-  (flatCircleModuliEquivClosedFormsQuotient hβ hA₀).trans
+  (flatModuliCircleEquivClosedFormsQuotient hβ hA₀).trans
     (surfaceFlatCircleHolonomyEquiv o hn).toEquiv
 
 /-- The torus point of the class of the flat connection `A₀ + π^* (a ξ)` over a closed oriented
@@ -343,15 +343,15 @@ surface is that of the flat connection `d + i a` on the trivial bundle, whose co
 periods of `a` modulo `2π` on `2g` integral homology classes
 (`TauCeti.surfaceFlatCircleHolonomyEquiv_mk_apply`). -/
 @[simp]
-theorem surfaceFlatCircleModuliEquiv_mk_apply
+theorem surfaceFlatModuliCircleEquiv_mk_apply
     (hA₀ : A₀ ∈ flatConnectionForms Circle P 𝓘(ℝ, E) (𝓡 1) hβ)
     (o : TauCeti.Manifold.Orientation 𝓘(ℝ, E) B (Fin 2)) (hn : finrank ℝ E = 2)
     (a : closedForms 𝓘(ℝ, E) B 1) :
     haveI := FiniteCWType.of_isManifold B 𝓘(ℝ, E)
-    surfaceFlatCircleModuliEquiv hβ hA₀ o hn
+    surfaceFlatModuliCircleEquiv hβ hA₀ o hn
         (Quotient.mk'' (closedFormsEquivFlatCircleConnectionForms hβ hA₀ a)) =
       surfaceFlatCircleHolonomyEquiv o hn (QuotientAddGroup.mk a) := by
-  rw [surfaceFlatCircleModuliEquiv, Equiv.trans_apply, flatCircleModuliEquivClosedFormsQuotient_mk]
+  rw [surfaceFlatModuliCircleEquiv, Equiv.trans_apply, flatModuliCircleEquivClosedFormsQuotient_mk]
   -- `e.toEquiv x` and `e x` agree by definition of the coercion of an `AddEquiv`. Rewriting with
   -- `AddEquiv.toEquiv_eq_coe` instead times out in synthesizing the additive group structure of
   -- the closed forms, under the instance `FiniteCWType.of_isManifold` that the statement binds.
@@ -360,15 +360,15 @@ theorem surfaceFlatCircleModuliEquiv_mk_apply
 /-- Over a closed oriented surface, the flat connections whose torus point is that of the flat
 connection `d + i a` on the trivial bundle are those gauge equivalent to `A₀ + π^* (a ξ)`. -/
 @[simp]
-theorem surfaceFlatCircleModuliEquiv_symm_apply_mk
+theorem surfaceFlatModuliCircleEquiv_symm_apply_mk
     (hA₀ : A₀ ∈ flatConnectionForms Circle P 𝓘(ℝ, E) (𝓡 1) hβ)
     (o : TauCeti.Manifold.Orientation 𝓘(ℝ, E) B (Fin 2)) (hn : finrank ℝ E = 2)
     (a : closedForms 𝓘(ℝ, E) B 1) :
     haveI := FiniteCWType.of_isManifold B 𝓘(ℝ, E)
-    (surfaceFlatCircleModuliEquiv hβ hA₀ o hn).symm
+    (surfaceFlatModuliCircleEquiv hβ hA₀ o hn).symm
         (surfaceFlatCircleHolonomyEquiv o hn (QuotientAddGroup.mk a)) =
       Quotient.mk'' (closedFormsEquivFlatCircleConnectionForms hβ hA₀ a) :=
-  (Equiv.symm_apply_eq _).2 (surfaceFlatCircleModuliEquiv_mk_apply hβ hA₀ o hn a).symm
+  (Equiv.symm_apply_eq _).2 (surfaceFlatModuliCircleEquiv_mk_apply hβ hA₀ o hn a).symm
 
 end Surface
 
