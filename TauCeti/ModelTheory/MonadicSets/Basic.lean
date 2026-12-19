@@ -35,7 +35,8 @@ canonical bijection `L.monadicEquivSum : A ≃ TauCeti.MonadicSum (ElemSort L A)
   nonemptiness of both sorts, closure of `elem` under all `L`-functions, and extensionality of
   sets over elements.
 * `TauCeti.MonadicSum`: the disjoint sum `elem x | set X` carrying a canonical
-  `L.withMonadicSets`-structure and isomorphism builder `TauCeti.MonadicSum.equivCongr`.
+  `L.withMonadicSets`-structure, isomorphism builder `TauCeti.MonadicSum.equivCongr`, and
+  equivalence transport `TauCeti.MonadicSum.transport`.
 * `FirstOrder.Language.ElemSort`, `FirstOrder.Language.extractedSets`,
   `FirstOrder.Language.monadicEquivSum`: extraction of an `L`-structure and extensional set family
   from any model of `L.monadicSortTheory`.
@@ -49,7 +50,7 @@ canonical bijection `L.monadicEquivSum : A ≃ TauCeti.MonadicSum (ElemSort L A)
 
 public section
 
-universe u v u' w w'
+universe u v u' w w' w₁ w₂ w₃
 
 namespace TauCeti
 
@@ -266,25 +267,45 @@ def elemFormula {α : Type u'} {n : ℕ} (t : L.withMonadicSets.Term (α ⊕ Fin
     L.withMonadicSets.BoundedFormula α n :=
   L.monadicElemRel.boundedFormula₁ t
 
+theorem elemFormula_def {α : Type u'} {n : ℕ} (t : L.withMonadicSets.Term (α ⊕ Fin n)) :
+    L.elemFormula t = L.monadicElemRel.boundedFormula₁ t :=
+  (rfl)
+
 /-- Atomic formula asserting that `t` has sort `set`. -/
 def setFormula {α : Type u'} {n : ℕ} (t : L.withMonadicSets.Term (α ⊕ Fin n)) :
     L.withMonadicSets.BoundedFormula α n :=
   L.monadicSetRel.boundedFormula₁ t
+
+theorem setFormula_def {α : Type u'} {n : ℕ} (t : L.withMonadicSets.Term (α ⊕ Fin n)) :
+    L.setFormula t = L.monadicSetRel.boundedFormula₁ t :=
+  (rfl)
 
 /-- Atomic formula asserting membership `t₁ ∈ t₂`. -/
 def memFormula {α : Type u'} {n : ℕ} (t₁ t₂ : L.withMonadicSets.Term (α ⊕ Fin n)) :
     L.withMonadicSets.BoundedFormula α n :=
   L.monadicMemRel.boundedFormula₂ t₁ t₂
 
+theorem memFormula_def {α : Type u'} {n : ℕ} (t₁ t₂ : L.withMonadicSets.Term (α ⊕ Fin n)) :
+    L.memFormula t₁ t₂ = L.monadicMemRel.boundedFormula₂ t₁ t₂ :=
+  (rfl)
+
 /-- Universal quantification relativized to the element sort. -/
 def allElem {α : Type u'} {n : ℕ} (φ : L.withMonadicSets.BoundedFormula α (n + 1)) :
     L.withMonadicSets.BoundedFormula α n :=
   ∀' (L.elemFormula &(Fin.last n) ⟹ φ)
 
+theorem allElem_def {α : Type u'} {n : ℕ} (φ : L.withMonadicSets.BoundedFormula α (n + 1)) :
+    L.allElem φ = ∀' (L.elemFormula &(Fin.last n) ⟹ φ) :=
+  (rfl)
+
 /-- Universal quantification relativized to the set sort. -/
 def allSet {α : Type u'} {n : ℕ} (φ : L.withMonadicSets.BoundedFormula α (n + 1)) :
     L.withMonadicSets.BoundedFormula α n :=
   ∀' (L.setFormula &(Fin.last n) ⟹ φ)
+
+theorem allSet_def {α : Type u'} {n : ℕ} (φ : L.withMonadicSets.BoundedFormula α (n + 1)) :
+    L.allSet φ = ∀' (L.setFormula &(Fin.last n) ⟹ φ) :=
+  (rfl)
 
 /-- Existential quantification relativized to the element sort. -/
 def exElem {α : Type u'} {n : ℕ} (φ : L.withMonadicSets.BoundedFormula α (n + 1)) :
@@ -417,16 +438,12 @@ theorem realize_monadicPartitionSentence {A : Type w} [L.withMonadicSets.Structu
 @[simp]
 theorem realize_monadicElemNonemptySentence {A : Type w} [L.withMonadicSets.Structure A] :
     A ⊨ L.monadicElemNonemptySentence ↔ ∃ x : A, L.IsElem x := by
-  simp only [monadicElemNonemptySentence, Sentence.Realize, Formula.Realize, realize_ex,
-    realize_elemFormula, Function.comp_apply, Term.realize_var, Sum.elim_inr,
-    ← Fin.last_zero, Fin.snoc_last]
+  simp [monadicElemNonemptySentence, Sentence.Realize, Formula.Realize, Fin.snoc]
 
 @[simp]
 theorem realize_monadicSetNonemptySentence {A : Type w} [L.withMonadicSets.Structure A] :
     A ⊨ L.monadicSetNonemptySentence ↔ ∃ X : A, L.IsSet X := by
-  simp only [monadicSetNonemptySentence, Sentence.Realize, Formula.Realize, realize_ex,
-    realize_setFormula, Function.comp_apply, Term.realize_var, Sum.elim_inr,
-    ← Fin.last_zero, Fin.snoc_last]
+  simp [monadicSetNonemptySentence, Sentence.Realize, Formula.Realize, Fin.snoc]
 
 @[simp]
 theorem realize_monadicFunClosedSentence {A : Type w} [L.withMonadicSets.Structure A]
@@ -443,14 +460,11 @@ theorem realize_monadicExtensionalitySentence {A : Type w} [L.withMonadicSets.St
     A ⊨ L.monadicExtensionalitySentence ↔
       ∀ X Y : A, L.IsSet X → L.IsSet Y →
         (∀ x : A, L.IsElem x → (L.MonadicMem x X ↔ L.MonadicMem x Y)) → X = Y := by
-  simp only [monadicExtensionalitySentence, Sentence.Realize, Formula.Realize, realize_allSet,
-    realize_imp, realize_allElem, realize_iff, realize_memFormula, realize_bdEqual,
-    Function.comp_apply, Term.realize_var, Sum.elim_inr]
-  have h0 : (0 : Fin 1) = Fin.last 0 := rfl
-  have h1 : (1 : Fin 2) = Fin.last 1 := rfl
-  have h1' : (1 : Fin 3) = Fin.castSucc 1 := rfl
-  have h2 : (2 : Fin 3) = Fin.last 2 := rfl
-  simp only [Fin.snoc_apply_zero, h2, h1', Fin.snoc_castSucc, h1, h0, Fin.snoc_last]
+  suffices (∀ X : A, L.IsSet X → ∀ Y : A, L.IsSet Y →
+      (∀ x : A, L.IsElem x → (L.MonadicMem x X ↔ L.MonadicMem x Y)) → X = Y) ↔
+      ∀ X Y : A, L.IsSet X → L.IsSet Y →
+        (∀ x : A, L.IsElem x → (L.MonadicMem x X ↔ L.MonadicMem x Y)) → X = Y by
+    simpa [monadicExtensionalitySentence, Sentence.Realize, Formula.Realize, Fin.snoc] using this
   exact ⟨fun h X Y hX hY hmem => h X hX Y hY hmem, fun h X hX Y hY hmem => h X Y hX hY hmem⟩
 
 theorem mem_monadicSortTheory_iff (φ : L.withMonadicSets.Sentence) :
@@ -558,6 +572,25 @@ theorem map_set {N : Type w} {N' : Type w'} {S : Set (Set N)} {S' : Set (Set N')
     (f : N → N') (g : S → S') (X : S) :
     map f g (.set X) = .set (g X) :=
   (rfl)
+
+@[simp]
+theorem map_id {N : Type w} {S : Set (Set N)} :
+    map (id : N → N) (id : S → S) = id := by
+  funext a; cases a <;> rfl
+
+@[simp]
+theorem map_map {N₁ : Type w₁} {N₂ : Type w₂} {N₃ : Type w₃}
+    {S₁ : Set (Set N₁)} {S₂ : Set (Set N₂)} {S₃ : Set (Set N₃)}
+    (f₂ : N₂ → N₃) (g₂ : S₂ → S₃) (f₁ : N₁ → N₂) (g₁ : S₁ → S₂) (a : MonadicSum N₁ S₁) :
+    map f₂ g₂ (map f₁ g₁ a) = map (f₂ ∘ f₁) (g₂ ∘ g₁) a := by
+  cases a <;> rfl
+
+@[simp]
+theorem map_comp {N₁ : Type w₁} {N₂ : Type w₂} {N₃ : Type w₃}
+    {S₁ : Set (Set N₁)} {S₂ : Set (Set N₂)} {S₃ : Set (Set N₃)}
+    (f₂ : N₂ → N₃) (g₂ : S₂ → S₃) (f₁ : N₁ → N₂) (g₁ : S₁ → S₂) :
+    map f₂ g₂ ∘ map f₁ g₁ = map (f₂ ∘ f₁) (g₂ ∘ g₁) :=
+  funext (map_map f₂ g₂ f₁ g₁)
 
 /-- Inversion lemma characterizing when `map f g a = .elem y`. -/
 theorem map_eq_elem_iff {N : Type w} {N' : Type w'} {S : Set (Set N)} {S' : Set (Set N')}
@@ -813,6 +846,45 @@ theorem coe_equivCongr {L : Language.{u, v}} {N : Type w} {N' : Type w'}
     (equivCongr f g hg : MonadicSum N' S' → MonadicSum N S) = map f g :=
   -- Definitional: `equivCongr` sets `toFun := map f g`.
   (rfl)
+
+@[simp]
+theorem coe_equivCongr_symm {L : Language.{u, v}} {N : Type w} {N' : Type w'}
+    [L.Structure N] [L.Structure N'] {S : Set (Set N)} {S' : Set (Set N')}
+    (f : N' ≃[L] N) (g : S' ≃ S)
+    (hg : ∀ (x : N') (X : S'), x ∈ (X : Set N') ↔ f x ∈ (g X : Set N)) :
+    ((equivCongr f g hg).symm : MonadicSum N S → MonadicSum N' S') = map f.symm g.symm :=
+  -- Definitional: `equivCongr` sets `invFun := map f.symm g.symm`.
+  (rfl)
+
+/-- Transport a `MonadicSum N S` along an equivalence `e : N ≃ N'`, endowing `N'` with
+`e.inducedStructure` and `S` with its image `e.setCongr '' S`, yielding an
+`L.withMonadicSets`-isomorphism
+`MonadicSum N S ≃[L.withMonadicSets] MonadicSum N' (e.setCongr '' S)`. -/
+def transport {L : Language.{u, v}} {N : Type w} {N' : Type w'} [L.Structure N]
+    (S : Set (Set N)) (e : N ≃ N') :
+    @FirstOrder.Language.Equiv L.withMonadicSets (MonadicSum N S)
+      (MonadicSum N' (e.setCongr '' S)) _ (@instStructure L N' e.inducedStructure _) :=
+  letI : L.Structure N' := e.inducedStructure
+  equivCongr e.inducedStructureEquiv (e.setCongr.image S) fun x X => by
+    simp [_root_.Equiv.toFun_inducedStructureEquiv]
+
+@[simp]
+theorem coe_transport {L : Language.{u, v}} {N : Type w} {N' : Type w'} [L.Structure N]
+    (S : Set (Set N)) (e : N ≃ N') :
+    DFunLike.coe (transport (L := L) S e) = map e (e.setCongr.image S) := by
+  let : L.Structure N' := e.inducedStructure
+  exact (coe_equivCongr e.inducedStructureEquiv (e.setCongr.image S) _).trans (by
+    rw [_root_.Equiv.toFun_inducedStructureEquiv])
+
+@[simp]
+theorem coe_transport_symm {L : Language.{u, v}} {N : Type w} {N' : Type w'} [L.Structure N]
+    (S : Set (Set N)) (e : N ≃ N') :
+    DFunLike.coe (@FirstOrder.Language.Equiv.symm L.withMonadicSets _ _ _
+      (@instStructure L N' e.inducedStructure _) (transport (L := L) S e)) =
+      map e.symm (e.setCongr.image S).symm := by
+  let : L.Structure N' := e.inducedStructure
+  exact (coe_equivCongr_symm e.inducedStructureEquiv (e.setCongr.image S) _).trans (by
+    rw [_root_.Equiv.toFun_inducedStructureEquiv_Symm])
 
 end MonadicSum
 
