@@ -13,6 +13,7 @@ public import Mathlib.Topology.Algebra.Module.Equiv.Submodule
 public import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.IdempotentRange
 public import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Range
 
+import TauCeti.Algebra.Ring.Commutator
 import TauCeti.Analysis.Normed.Operator.Compact.Basic
 
 /-!
@@ -372,12 +373,6 @@ theorem index_compress_withLpProdMap (r : ℝ≥0∞) (h₁ : (compress p₁ q�
 
 end IndexProd
 
-/-- For a two-sided inverse `S` of `T` in a ring, the commutator `[S, p]` is `S [p, T] S`. -/
-private theorem mul_sub_mul_eq_of_mul_eq_one {R : Type*} [Ring R] {p S T : R} (hST : S * T = 1)
-    (hTS : T * S = 1) : S * p - p * S = S * (p * T - T * p) * S :=
-  calc S * p - p * S = S * p * (T * S) - S * T * p * S := by rw [hST, hTS, one_mul, mul_one]
-    _ = S * (p * T - T * p) * S := by noncomm_ring
-
 /-- For a left inverse `S` of `T` and an idempotent `p` of a ring, the defect `p S p T p - p` is
 `p S [p, T] p`. -/
 private theorem mul_inv_mul_compress_sub_eq {R : Type*} [Ring R] {p S T : R}
@@ -422,7 +417,7 @@ theorem isFredholm_compress_self (hp : IsIdempotentElem p) {S T : E →L[𝕜] E
     (compress p p T).IsFredholm := by
   -- `[S, p] = S [p, T] S` is compact as well.
   have hS : IsCompactOperator (p * S - S * p) := by
-    rw [isCompactOperator_sub_comm, mul_sub_mul_eq_of_mul_eq_one hST hTS]
+    rw [isCompactOperator_sub_comm, TauCeti.commutator_eq_mul_commutator_mul_of_mul_eq_one hST hTS]
     exact (hT.mul_left S).mul_right S
   refine isFredholm_compress hp hp (S := S) ?_ ?_
   · rw [mul_inv_mul_compress_sub_eq hp hST]
@@ -481,11 +476,15 @@ theorem norm_compress_le_of_isIdempotentElem (hp : IsIdempotentElem p) (q T : E 
   rw [← compress_mul_self hp, mul_assoc]
   exact norm_compress_le p q (T * p)
 
-/-- The compression of the defect `p S q T p - p` has norm at most that of the defect. -/
-private theorem norm_compress_defect_le (hp : IsIdempotentElem p) (S T : E →L[𝕜] E) :
-    ‖compress p p (p * S * q * T * p - p)‖ ≤ ‖p * S * q * T * p - p‖ := by
+/-- The compression of `S` inverts that of `T` on the left up to an operator of norm at most
+`‖p S q T p - p‖`. -/
+private theorem norm_one_sub_compress_comp_compress_le (hp : IsIdempotentElem p)
+    (S T : E →L[𝕜] E) :
+    ‖(1 : p.range →L[𝕜] p.range) - compress q p S ∘L compress p q T‖ ≤
+      ‖p * S * q * T * p - p‖ := by
   have h : p * (p * S * q * T * p - p) = p * S * q * T * p - p := by
     simp only [mul_sub, ← mul_assoc, hp.eq]
+  rw [norm_sub_rev, compress_comp_compress_sub_one hp]
   simpa only [h] using norm_compress_le p p (p * S * q * T * p - p)
 
 /-- **Invertibility of compressions from approximate inverses.** Let `p` and `q` be idempotents of
@@ -500,10 +499,8 @@ theorem isInvertible_compress [CompleteSpace E] (hp : IsIdempotentElem p)
   have := IsIdempotentElem.completeSpace_range hp
   have := IsIdempotentElem.completeSpace_range hq
   refine isInvertible_of_norm_one_sub_comp_lt_one (R := compress q p S) ?_ ?_
-  · rw [norm_sub_rev, compress_comp_compress_sub_one hp]
-    exact (norm_compress_defect_le hp S T).trans_lt hpq
-  · rw [norm_sub_rev, compress_comp_compress_sub_one hq]
-    exact (norm_compress_defect_le hq T S).trans_lt hqp
+  · exact (norm_one_sub_compress_comp_compress_le hp S T).trans_lt hpq
+  · exact (norm_one_sub_compress_comp_compress_le hq T S).trans_lt hqp
 
 /-- **The inverse of an invertible compression is bounded by an approximate inverse.** If the
 compression of `T` by an idempotent `p` and an idempotent `q` is invertible and
@@ -511,10 +508,7 @@ compression of `T` by an idempotent `p` and an idempotent `q` is invertible and
 theorem norm_inverse_compress_le (hp : IsIdempotentElem p) (hq : IsIdempotentElem q)
     {S T : E →L[𝕜] E} (hT : (compress p q T).IsInvertible) (hpq : ‖p * S * q * T * p - p‖ < 1) :
     ‖(compress p q T).inverse‖ ≤ ‖p * S * q‖ / (1 - ‖p * S * q * T * p - p‖) := by
-  have hd : ‖(1 : p.range →L[𝕜] p.range) - compress q p S ∘L compress p q T‖ ≤
-      ‖p * S * q * T * p - p‖ := by
-    rw [norm_sub_rev, compress_comp_compress_sub_one hp]
-    exact norm_compress_defect_le hp S T
+  have hd := norm_one_sub_compress_comp_compress_le (q := q) hp S T
   refine (norm_inverse_le_of_norm_one_sub_comp_lt_one hT _ (hd.trans_lt hpq)).trans ?_
   exact div_le_div₀ (norm_nonneg _) (norm_compress_le_of_isIdempotentElem hq p S)
     (sub_pos.2 hpq) (sub_le_sub_left hd 1)
@@ -527,14 +521,20 @@ theorem norm_inverse_compress_sub_compress_le (hp : IsIdempotentElem p) (hq : Is
     {S T : E →L[𝕜] E} (hT : (compress p q T).IsInvertible) (hpq : ‖p * S * q * T * p - p‖ < 1) :
     ‖(compress p q T).inverse - compress q p S‖ ≤
       ‖p * S * q * T * p - p‖ * ‖p * S * q‖ / (1 - ‖p * S * q * T * p - p‖) := by
-  have hd : ‖(1 : p.range →L[𝕜] p.range) - compress q p S ∘L compress p q T‖ ≤
-      ‖p * S * q * T * p - p‖ := by
-    rw [norm_sub_rev, compress_comp_compress_sub_one hp]
-    exact norm_compress_defect_le hp S T
+  have hd := norm_one_sub_compress_comp_compress_le (q := q) hp S T
   refine (norm_inverse_sub_le_of_norm_one_sub_comp_lt_one hT _ (hd.trans_lt hpq)).trans ?_
   exact div_le_div₀ (mul_nonneg (norm_nonneg _) (norm_nonneg _))
     (mul_le_mul hd (norm_compress_le_of_isIdempotentElem hq p S) (norm_nonneg _)
       (norm_nonneg _)) (sub_pos.2 hpq) (sub_le_sub_left hd 1)
+
+/-- For a left inverse `S` of `T` and an idempotent `p`, the defect `p S p T p - p` has norm at
+most `‖p‖² ‖S‖ ‖p T - T p‖`. -/
+private theorem norm_mul_inv_mul_compress_sub_le (hp : IsIdempotentElem p) {S T : E →L[𝕜] E}
+    (hST : S * T = 1) : ‖p * S * p * T * p - p‖ ≤ ‖p‖ ^ 2 * ‖S‖ * ‖p * T - T * p‖ := by
+  rw [mul_inv_mul_compress_sub_eq hp hST]
+  calc ‖p * S * (p * T - T * p) * p‖ ≤ ‖p‖ * ‖S‖ * ‖p * T - T * p‖ * ‖p‖ := by
+        grw [norm_mul_le, norm_mul_le, norm_mul_le]
+    _ = ‖p‖ ^ 2 * ‖S‖ * ‖p * T - T * p‖ := by ring
 
 variable [CompleteSpace E]
 
@@ -547,22 +547,18 @@ either factor is zero. -/
 theorem isInvertible_compress_self (hp : IsIdempotentElem p) {S T : E →L[𝕜] E} (hST : S * T = 1)
     (hTS : T * S = 1) (h : ‖p‖ ^ 2 * ‖S‖ * (1 + ‖T‖ * ‖S‖) * ‖p * T - T * p‖ < 1) :
     (compress p p T).IsInvertible := by
-  set δ := ‖p * T - T * p‖
   refine isInvertible_compress hp hp (S := S) (lt_of_le_of_lt ?_ h) (lt_of_le_of_lt ?_ h)
-  · -- `p S p T p - p = p S [p, T] p`.
-    rw [mul_inv_mul_compress_sub_eq hp hST]
-    calc ‖p * S * (p * T - T * p) * p‖ ≤ ‖p‖ * ‖S‖ * δ * ‖p‖ := by
-          grw [norm_mul_le, norm_mul_le, norm_mul_le]
-      _ ≤ ‖p‖ ^ 2 * ‖S‖ * (1 + ‖T‖ * ‖S‖) * δ := by
-          have : 0 ≤ ‖p‖ ^ 2 * ‖S‖ * δ * (‖T‖ * ‖S‖) := by positivity
-          nlinarith
-  · -- `p T p S p - p = p T [p, S] p` and `[p, S] = -S [p, T] S`.
-    rw [mul_inv_mul_compress_sub_eq hp hTS, ← neg_sub (S * p),
-      mul_sub_mul_eq_of_mul_eq_one hST hTS]
-    calc ‖p * T * -(S * (p * T - T * p) * S) * p‖ ≤ ‖p‖ * ‖T‖ * (‖S‖ * δ * ‖S‖) * ‖p‖ := by
-          grw [norm_mul_le, norm_mul_le, norm_mul_le, norm_neg, norm_mul_le, norm_mul_le]
-      _ ≤ ‖p‖ ^ 2 * ‖S‖ * (1 + ‖T‖ * ‖S‖) * δ := by
-          have : 0 ≤ ‖p‖ ^ 2 * ‖S‖ * δ := by positivity
+  · refine (norm_mul_inv_mul_compress_sub_le hp hST).trans ?_
+    have : 0 ≤ ‖p‖ ^ 2 * ‖S‖ * ‖p * T - T * p‖ * (‖T‖ * ‖S‖) := by positivity
+    nlinarith
+  · -- `‖[p, S]‖ = ‖S [p, T] S‖`.
+    refine (norm_mul_inv_mul_compress_sub_le hp hTS).trans ?_
+    rw [norm_sub_rev (p * S), TauCeti.commutator_eq_mul_commutator_mul_of_mul_eq_one hST hTS]
+    calc ‖p‖ ^ 2 * ‖T‖ * ‖S * (p * T - T * p) * S‖ ≤
+          ‖p‖ ^ 2 * ‖T‖ * (‖S‖ * ‖p * T - T * p‖ * ‖S‖) := by
+          grw [norm_mul_le, norm_mul_le]
+      _ ≤ ‖p‖ ^ 2 * ‖S‖ * (1 + ‖T‖ * ‖S‖) * ‖p * T - T * p‖ := by
+          have : 0 ≤ ‖p‖ ^ 2 * ‖S‖ * ‖p * T - T * p‖ := by positivity
           nlinarith
 
 omit [CompleteSpace E] in
@@ -574,11 +570,7 @@ theorem norm_inverse_compress_self_le (hp : IsIdempotentElem p) {S T : E →L[�
     (hST : S * T = 1) (hT : (compress p p T).IsInvertible)
     (h : ‖p‖ ^ 2 * ‖S‖ * ‖p * T - T * p‖ < 1) :
     ‖(compress p p T).inverse‖ ≤ ‖p‖ ^ 2 * ‖S‖ / (1 - ‖p‖ ^ 2 * ‖S‖ * ‖p * T - T * p‖) := by
-  have hd : ‖p * S * p * T * p - p‖ ≤ ‖p‖ ^ 2 * ‖S‖ * ‖p * T - T * p‖ := by
-    rw [mul_inv_mul_compress_sub_eq hp hST]
-    calc ‖p * S * (p * T - T * p) * p‖ ≤ ‖p‖ * ‖S‖ * ‖p * T - T * p‖ * ‖p‖ := by
-          grw [norm_mul_le, norm_mul_le, norm_mul_le]
-      _ = ‖p‖ ^ 2 * ‖S‖ * ‖p * T - T * p‖ := by ring
+  have hd := norm_mul_inv_mul_compress_sub_le hp hST
   refine (norm_inverse_compress_le hp hp hT (hd.trans_lt h)).trans ?_
   refine div_le_div₀ (by positivity) ?_ (sub_pos.2 h) (sub_le_sub_left hd 1)
   calc ‖p * S * p‖ ≤ ‖p‖ * ‖S‖ * ‖p‖ := by grw [norm_mul_le, norm_mul_le]
@@ -597,20 +589,15 @@ theorem eventually_isInvertible_compress_and_norm_inverse_le {R T : E →L[𝕜]
         (compress x.1 x.2.1 x.2.2).IsInvertible ∧
           ‖(compress x.1 x.2.1 x.2.2).inverse‖ ≤ 2 * (‖p * R * q‖ + 1) := by
   -- The two defects vanish at `(p, q, T)` and depend continuously on the data.
-  have h₁ : ∀ᶠ x : (E →L[𝕜] E) × (E →L[𝕜] E) × (E →L[𝕜] E) in 𝓝 (p, q, T),
-      ‖x.1 * R * x.2.1 * x.2.2 * x.1 - x.1‖ < 1 / 2 := by
-    have hc : Continuous fun x : (E →L[𝕜] E) × (E →L[𝕜] E) × (E →L[𝕜] E) ↦
-        x.1 * R * x.2.1 * x.2.2 * x.1 - x.1 := by fun_prop
-    have := (hc.tendsto (p, q, T)).norm
-    rw [hpq, sub_self, norm_zero] at this
+  have hsmall {f : (E →L[𝕜] E) × (E →L[𝕜] E) × (E →L[𝕜] E) → E →L[𝕜] E} (hf : Continuous f)
+      (h0 : f (p, q, T) = 0) : ∀ᶠ x in 𝓝 (p, q, T), ‖f x‖ < 1 / 2 := by
+    have := (hf.tendsto (p, q, T)).norm
+    rw [h0, norm_zero] at this
     exact this.eventually (gt_mem_nhds (by norm_num))
-  have h₂ : ∀ᶠ x : (E →L[𝕜] E) × (E →L[𝕜] E) × (E →L[𝕜] E) in 𝓝 (p, q, T),
-      ‖x.2.1 * x.2.2 * x.1 * R * x.2.1 - x.2.1‖ < 1 / 2 := by
-    have hc : Continuous fun x : (E →L[𝕜] E) × (E →L[𝕜] E) × (E →L[𝕜] E) ↦
-        x.2.1 * x.2.2 * x.1 * R * x.2.1 - x.2.1 := by fun_prop
-    have := (hc.tendsto (p, q, T)).norm
-    rw [hqp, sub_self, norm_zero] at this
-    exact this.eventually (gt_mem_nhds (by norm_num))
+  have h₁ := hsmall (f := fun x ↦ x.1 * R * x.2.1 * x.2.2 * x.1 - x.1) (by fun_prop)
+    (by simp [hpq])
+  have h₂ := hsmall (f := fun x ↦ x.2.1 * x.2.2 * x.1 * R * x.2.1 - x.2.1) (by fun_prop)
+    (by simp [hqp])
   have h₃ : ∀ᶠ x : (E →L[𝕜] E) × (E →L[𝕜] E) × (E →L[𝕜] E) in 𝓝 (p, q, T),
       ‖x.1 * R * x.2.1‖ < ‖p * R * q‖ + 1 := by
     have hc : Continuous fun x : (E →L[𝕜] E) × (E →L[𝕜] E) × (E →L[𝕜] E) ↦
