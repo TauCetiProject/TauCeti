@@ -285,6 +285,29 @@ theorem hasRelativeError_mul_of_roundingGamma {u θ₁ θ₂ : ℝ} {k j : ℕ}
     HasRelativeError (roundingGamma u (k + j)) 1 ((1 + θ₁) * (1 + θ₂)) :=
   hasRelativeError_one_left_iff.2 (abs_one_add_mul_one_add_sub_one_le h h₁ h₂)
 
+/-- A rounded sum `r` of the rounded products `a' w` and `b' z`, with `a'`, `b'` within `η |a|`,
+`η |b|` of `a`, `b`, is within `((1 + η)(1 + γ₂) - 1) (|a| |w| + |b| |z|)` of `a w + b z`. -/
+theorem abs_sub_mul_add_mul_le_of_hasRelativeError {u η a a' b b' w z α β r : ℝ} (h2 : 2 * u < 1)
+    (ha : |a' - a| ≤ η * |a|) (hb : |b' - b| ≤ η * |b|) (hα : HasRelativeError u (a' * w) α)
+    (hβ : HasRelativeError u (b' * z) β) (hr : HasRelativeError u (α + β) r) :
+    |r - (a * w + b * z)| ≤ ((1 + η) * (1 + roundingGamma u 2) - 1) * (|a| * |w| + |b| * |z|) := by
+  obtain ⟨δ₁, hδ₁, rfl⟩ := hα
+  obtain ⟨δ₂, hδ₂, rfl⟩ := hβ
+  obtain ⟨δ₃, hδ₃, rfl⟩ := hr
+  have hu1 : u ≤ roundingGamma u 1 := le_roundingGamma_one (by linarith [abs_nonneg δ₁])
+  have hγ {δ : ℝ} (hδ : |δ| ≤ u) : |(1 + δ) * (1 + δ₃) - 1| ≤ roundingGamma u 2 :=
+    abs_one_add_mul_one_add_sub_one_le (k := 1) (j := 1) (by norm_num; linarith)
+      (hδ.trans hu1) (hδ₃.trans hu1)
+  have h₁ := abs_mul_one_add_sub_le_of_abs_sub_le ha le_rfl (hγ hδ₁)
+  have h₂ := abs_mul_one_add_sub_le_of_abs_sub_le hb le_rfl (hγ hδ₂)
+  rw [show (a' * w * (1 + δ₁) + b' * z * (1 + δ₂)) * (1 + δ₃) - (a * w + b * z) =
+      (a' * (1 + ((1 + δ₁) * (1 + δ₃) - 1)) - a) * w +
+        (b' * (1 + ((1 + δ₂) * (1 + δ₃) - 1)) - b) * z by ring]
+  refine (abs_add_le _ _).trans ?_
+  rw [abs_mul, abs_mul]
+  exact (add_le_add (mul_le_mul_of_nonneg_right h₁ (abs_nonneg w))
+    (mul_le_mul_of_nonneg_right h₂ (abs_nonneg z))).trans_eq (by ring)
+
 /-- A single factor `(1 + δ) ^ (±1)` with `|δ| ≤ u < 1` is within `γ_1` of `1`. -/
 theorem abs_zpow_one_add_sub_one_le {u δ : ℝ} (h : u < 1) (hδ : |δ| ≤ u) {ρ : ℤ}
     (hρ : ρ = 1 ∨ ρ = -1) : |(1 + δ) ^ ρ - 1| ≤ roundingGamma u 1 := by
