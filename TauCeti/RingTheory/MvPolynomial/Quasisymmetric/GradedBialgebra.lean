@@ -227,28 +227,11 @@ theorem coeff_toQuasisymmetricPolynomial_eq_compositionFunctional {d n : ℕ} (b
     (t : Fin d →₀ ℕ) (ht : t.degree = n) :
     (ζ.toQuasisymmetricPolynomial 𝒜 d b).coeff t =
       ζ.compositionFunctional 𝒜 (.ofFinsupp t ht) b := by
-  classical
-  let F (i : Fin d) : WithConv (B →ₗ[R] R) := toConv (ζ.toLinearMap ∘ₗ GradedAlgebra.proj 𝒜 (t i))
-  have hF (i : Fin d) (hi : F i ≠ 1) : t i ≠ 0 := fun h => hi <| by
-    simp only [F, h, ζ.toConv_comp_proj_zero hΔ h₀]
-  -- The letters of `t` in increasing order are those of `Fin d` with a nonzero exponent.
-  have hsort : t.support.sort (· ≤ ·) = (List.finRange d).filter (t · ≠ 0) := by
-    rw [← (List.toFinset_sort (· ≤ ·) ((List.nodup_finRange d).filter _)).mpr
-      ((List.sortedLT_finRange d).sortedLE.pairwise.filter _)]
-    congr 1
-    ext i
-    simp
-  -- A letter with exponent `0` contributes the factor `ζ ∘ π₀ = 1`.
-  have hprod : ((t.support.sort (· ≤ ·)).map F).prod = ((List.finRange d).map F).prod := by
-    rw [hsort, ← List.prod_filter_bne_one, ← List.prod_filter_bne_one ((List.finRange d).map F),
-      List.filter_map, List.filter_map, List.filter_filter]
-    congr 2
-    refine List.filter_congr fun i _ => ?_
-    simpa using hF i
-  rw [coeff_toQuasisymmetricPolynomial, List.ofFn_eq_map, ← hprod, compositionFunctional,
-    Composition.ofFinsupp_blocks, List.map_map]
-  -- The two sides differ only by applying a functional directly or through `ofConv`.
-  rfl
+  -- A letter with exponent `0` contributes the factor `ζ ∘ π₀ = 1`. The two sides then differ
+  -- only by applying a functional directly or through `ofConv`, which the closing `rfl` of `rw`
+  -- identifies.
+  rw [coeff_toQuasisymmetricPolynomial, compositionFunctional,
+    Composition.prod_map_blocks_ofFinsupp _ (ζ.toConv_comp_proj_zero hΔ h₀)]
 
 /-- **The expansion of `Ψ_d` in the monomial quasisymmetric polynomials.** If the comultiplication
 of `B` preserves degree and every element of degree `0` is a scalar, then
@@ -259,7 +242,7 @@ theorem toQuasisymmetricPolynomial_of_mem (d : ℕ) {n : ℕ} {b : B} (hb : b �
   classical
   ext t
   rw [ζ.coeff_toQuasisymmetricPolynomial_eq_compositionFunctional hΔ h₀ b t rfl]
-  simp only [coeff_sum, AddMonoidAlgebra.coeff_smul, Finsupp.smul_apply, smul_eq_mul]
+  simp only [coeff_sum, AddMonoidAlgebra.coeff_smul, _root_.smul_apply, smul_eq_mul]
   by_cases ht : t.degree = n
   · subst ht
     simp [coeff_monomialQuasisymmetric_eq_ite_ofFinsupp _ t rfl]
@@ -353,7 +336,7 @@ theorem eq_toQuasisymmetricPolynomial (Φ : ∀ d, B →ₐ[R] MvPolynomial (Fin
         have h0 {p : MvPolynomial (Fin 0) R} (hp : p.IsHomogeneous n) : p = 0 := by
           ext t
           rw [Subsingleton.elim t 0, hp.coeff_eq_zero (by simpa using hn.symm),
-            AddMonoidAlgebra.coeff_zero, Finsupp.zero_apply]
+            AddMonoidAlgebra.coeff_zero, _root_.zero_apply]
         rw [h0 (hhom 0 n b b.property),
           h0 (ζ.isHomogeneous_toQuasisymmetricPolynomial hΔ h₀ 0 b.property)]
     | add b c hb hc => rw [map_add, map_add, hb, hc]

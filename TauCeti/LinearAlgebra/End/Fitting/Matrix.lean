@@ -10,6 +10,7 @@ public import Mathlib.LinearAlgebra.Matrix.ToLin
 import Mathlib.LinearAlgebra.Determinant
 import Mathlib.LinearAlgebra.Matrix.Basis
 import TauCeti.LinearAlgebra.End.Fitting.Basic
+import TauCeti.LinearAlgebra.End.Stable
 
 /-!
 # The Fitting decomposition in matrix form
@@ -52,7 +53,8 @@ theorem exists_basis_toMatrix_eq_fromBlocks (F : Module.End K E) :
   set V : Submodule K E := ⨆ n, LinearMap.ker (F ^ n)
   have hU : ∀ x ∈ U, F x ∈ U := LinearMap.mapsTo_iInf_range_pow F
   have hV : ∀ x ∈ V, F x ∈ V := LinearMap.mapsTo_iSup_ker_pow F
-  have hR := LinearMap.bijective_restrict_iInf_range_pow F hU
+  have hR :=
+    (Module.End.isStable_of_isArtinian_of_isNoetherian F).bijective_restrict_iInf_range_pow hU
   have hS := LinearMap.isNilpotent_restrict_iSup_ker_pow F hV
   let w := U.prodEquivOfIsCompl V (LinearMap.isCompl_iSup_ker_pow_iInf_range_pow F).symm
   let bu := Module.finBasis K U

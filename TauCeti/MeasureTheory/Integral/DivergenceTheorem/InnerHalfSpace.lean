@@ -8,6 +8,9 @@ module
 public import Mathlib.Geometry.Euclidean.Volume.Measure
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.LinearAlgebra.Trace
+public import Mathlib.Analysis.InnerProductSpace.Laplacian
+import TauCeti.Analysis.Calculus.Gradient
+import TauCeti.Analysis.InnerProductSpace.Laplacian.Trace
 import TauCeti.Analysis.Sobolev.Trace.IntegrationByParts
 import TauCeti.Geometry.Euclidean.Volume.Measure
 import Mathlib.Analysis.InnerProductSpace.Trace
@@ -37,6 +40,9 @@ product, `TauCeti.setIntegral_normalHalfSpace_fderiv_apply`.
   and a direction `v`, `∫_H ∂_v g = ⟪v, ν⟫ ∫_{⟪x, ν⟫ = c} g dμHE[n - 1]`.
 * `TauCeti.setIntegral_setOf_inner_lt_trace_fderiv`: the divergence theorem on `H` for compactly
   supported `C¹` vector fields.
+* `TauCeti.setIntegral_setOf_inner_lt_laplacian`: Green's identity on `H`, the divergence theorem
+  for the gradient of a compactly supported `C²` function `ψ`:
+  `∫_H Δψ = ∫_{⟪x, ν⟫ = c} ∂_ν ψ dμHE[n - 1]`.
 
 ## References
 
@@ -50,7 +56,7 @@ noncomputable section
 namespace TauCeti
 
 open MeasureTheory Set Module
-open scoped RealInnerProductSpace
+open scoped RealInnerProductSpace Gradient Laplacian
 
 variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F] {ν : F}
 
@@ -128,5 +134,18 @@ theorem setIntegral_setOf_inner_lt_trace_fderiv (hν : ‖ν‖ = 1) (c : ℝ) {
   beta_reduce
   rw [← real_inner_comm, ← b.sum_inner_mul_inner]
   exact Finset.sum_congr rfl fun i _ => by rw [real_inner_comm ν]
+
+/-- **Green's identity on a half-space.** For a unit vector `ν` and a compactly supported `C²`
+function `ψ`, the integral of the Laplacian `Δψ` over the half-space `{x | ⟪x, ν⟫ < c}` is the
+integral of the outward normal derivative `∂_ν ψ` over the boundary hyperplane `{x | ⟪x, ν⟫ = c}`
+against `(n - 1)`-dimensional Hausdorff measure. -/
+theorem setIntegral_setOf_inner_lt_laplacian (hν : ‖ν‖ = 1) (c : ℝ) {ψ : F → ℝ}
+    (hψ : ContDiff ℝ 2 ψ) (hψc : HasCompactSupport ψ) :
+    ∫ x in {x | ⟪x, ν⟫ < c}, Δ ψ x =
+      ∫ x in {x | ⟪x, ν⟫ = c}, fderiv ℝ ψ x ν ∂μHE[finrank ℝ F - 1] := by
+  simp_rw [laplacian_eq_trace_fderiv_gradient]
+  rw [setIntegral_setOf_inner_lt_trace_fderiv hν c (hψ.gradient_right (by norm_num))
+    hψc.gradient]
+  simp_rw [inner_gradient_left]
 
 end TauCeti

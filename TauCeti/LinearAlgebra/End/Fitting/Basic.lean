@@ -15,10 +15,14 @@ For an endomorphism `f` of a module of finite length, Mathlib's Fitting decompos
 (`LinearMap.isCompl_iSup_ker_pow_iInf_range_pow`) splits the module as the direct sum of the
 generalized kernel `⨆ n, ker (f ^ n)` and the stable range `⨅ n, range (f ^ n)`. Both summands are
 `f`-invariant (`LinearMap.mapsTo_iSup_ker_pow`, `LinearMap.mapsTo_iInf_range_pow`, for every
-module). On a Noetherian module, `f` restricts to a nilpotent endomorphism of the first
-(`LinearMap.isNilpotent_restrict_iSup_ker_pow`); if the module is also Artinian, `f` restricts to
-a bijection of the second (`LinearMap.bijective_restrict_iInf_range_pow`). Both apply to every
-finite-dimensional vector space.
+module), and more generally a linear map intertwining two endomorphisms maps each summand of the
+first into the corresponding summand of the second (`Module.End.map_iSup_ker_pow_le`,
+`Module.End.map_iInf_range_pow_le`). On a Noetherian module, `f` restricts to a nilpotent
+endomorphism of the first (`LinearMap.isNilpotent_restrict_iSup_ker_pow`), which applies to every
+finite-dimensional vector space. That `f` restricts to a bijection of the second holds more
+generally for every stable endomorphism, in particular on every module of finite length
+(`Module.End.IsStable.bijective_restrict_iInf_range_pow`,
+`Module.End.isStable_of_isArtinian_of_isNoetherian`, in `TauCeti.LinearAlgebra.End.Stable`).
 
 The same statements at a fixed power `n` at which both chains have stopped, without any finiteness
 assumption, are in `TauCeti.LinearAlgebra.End.RangePow`.
@@ -56,21 +60,28 @@ theorem isNilpotent_restrict_iSup_ker_pow [IsNoetherian R M]
 
 end Module
 
-variable {R M : Type*} [Ring R] [AddCommGroup M] [Module R M] [IsArtinian R M] [IsNoetherian R M]
-  (f : M →ₗ[R] M)
-
-/-- **An endomorphism is invertible on its stable range.** On an Artinian and Noetherian module,
-`f` restricts to a bijection of `⨅ n, range (f ^ n)`, the invertible part of the Fitting
-decomposition. -/
-theorem bijective_restrict_iInf_range_pow
-    (h : ∀ x ∈ ⨅ n, range (f ^ n), f x ∈ ⨅ n, range (f ^ n) := f.mapsTo_iInf_range_pow) :
-    Function.Bijective (f.restrict h) := by
-  have hinj : Function.Injective (f.restrict h) := by
-    refine (injective_iff_map_eq_zero _).2 fun x hx ↦ Subtype.ext ?_
-    have hker : (x : M) ∈ ⨆ n, ker (f ^ n) :=
-      Submodule.mem_iSup_of_mem 1 (mem_ker.2 (by rw [pow_one]; exact congrArg Subtype.val hx))
-    have := Submodule.mem_inf.2 ⟨hker, x.property⟩
-    rwa [(isCompl_iSup_ker_pow_iInf_range_pow f).inf_eq_bot, Submodule.mem_bot] at this
-  exact ⟨hinj, IsArtinian.surjective_of_injective_endomorphism _ hinj⟩
-
 end LinearMap
+
+namespace Module.End
+
+open LinearMap
+
+variable {R M N : Type*} [Semiring R] [AddCommMonoid M] [Module R M] [AddCommMonoid N] [Module R N]
+  {T : Module.End R M} {S : Module.End R N} {f : M →ₗ[R] N}
+
+/-- A linear map intertwining `T` and `S` maps the generalized kernel of `T` into that of `S`. -/
+theorem map_iSup_ker_pow_le (hf : S ∘ₗ f = f ∘ₗ T) :
+    (⨆ n, ker (T ^ n)).map f ≤ ⨆ n, ker (S ^ n) := by
+  rw [Submodule.map_iSup]
+  refine iSup_mono fun n x ⟨y, hy, hx⟩ ↦ ?_
+  rw [mem_ker, ← hx, ← comp_apply, commute_pow_left_of_commute hf, comp_apply, mem_ker.1 hy,
+    map_zero]
+
+/-- A linear map intertwining `T` and `S` maps the stable range of `T` into that of `S`. -/
+theorem map_iInf_range_pow_le (hf : S ∘ₗ f = f ∘ₗ T) :
+    (⨅ n, range (T ^ n)).map f ≤ ⨅ n, range (S ^ n) := by
+  refine le_iInf fun n ↦ (Submodule.map_mono (iInf_le _ n)).trans ?_
+  rw [← range_comp, ← commute_pow_left_of_commute hf, range_comp]
+  exact map_le_range
+
+end Module.End

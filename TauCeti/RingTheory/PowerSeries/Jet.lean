@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.AdjoinRoot
 public import Mathlib.RingTheory.PowerSeries.Trunc
 public import TauCeti.RingTheory.AdjoinRoot.Basic
+import TauCeti.Algebra.Algebra.Hom.Pi
 import TauCeti.RingTheory.Polynomial.Truncated.Basic
 public import TauCeti.RingTheory.PowerSeries.CoeffProd
 public import Mathlib.RingTheory.PowerSeries.Substitution
@@ -325,17 +326,10 @@ theorem exists_algHom_forall_jet_comp_eq {k A : Type*} [CommSemiring k] [Semirin
     [Algebra k A] [Algebra k R] (φ : ∀ N, A →ₐ[k] AdjoinRoot (Polynomial.X ^ N : R[X]))
     (hφ : ∀ N, ((AdjoinRoot.algHomOfDvd R (Polynomial.X ^ (N + 1) : R[X]) (Polynomial.X ^ N)
       (pow_dvd_pow Polynomial.X N.le_succ)).restrictScalars k).comp (φ (N + 1)) = φ N) :
-    ∃ ψ : A →ₐ[k] R⟦X⟧, ∀ N, ((jet R N).restrictScalars k).comp ψ = φ N := by
-  choose f hf using fun a ↦ exists_forall_jet_eq (fun N ↦ φ N a) fun N ↦ congr($(hφ N) a)
-  refine ⟨{ toFun := f
-            map_one' := eq_of_forall_jet_eq fun N ↦ by rw [hf, map_one, map_one]
-            map_mul' := fun a b ↦ eq_of_forall_jet_eq fun N ↦ by rw [hf, map_mul, map_mul, hf, hf]
-            map_zero' := eq_of_forall_jet_eq fun N ↦ by rw [hf, map_zero, map_zero]
-            map_add' := fun a b ↦ eq_of_forall_jet_eq fun N ↦ by rw [hf, map_add, map_add, hf, hf]
-            commutes' := fun c ↦ eq_of_forall_jet_eq fun N ↦ by
-              rw [hf, AlgHom.commutes]
-              exact (((jet R N).restrictScalars k).commutes c).symm },
-    fun N ↦ AlgHom.ext fun a ↦ hf a N⟩
+    ∃ ψ : A →ₐ[k] R⟦X⟧, ∀ N, ((jet R N).restrictScalars k).comp ψ = φ N :=
+  AlgHom.exists_forall_comp_eq_of_injective_pi (π := fun N ↦ (jet R N).restrictScalars k)
+    (fun _ _ h ↦ eq_of_forall_jet_eq fun N ↦ congrFun h N)
+    fun a ↦ exists_forall_jet_eq (fun N ↦ φ N a) fun N ↦ congr($(hφ N) a)
 
 /-- **Jets are natural in the coefficient ring.** For a ring homomorphism `φ : R →+* S`, the image
 in `S[X]/(X ^ N)` of the `N`-jet of `f` is the `N`-jet of the image of `f`. -/
@@ -366,7 +360,7 @@ theorem aevalOfPowEqZero_apply {x : A} {n : ℕ} (hx : x ^ n = 0) (f : R⟦X⟧)
 theorem aevalOfPowEqZero_X {x : A} {n : ℕ} (hx : x ^ n = 0) :
     aevalOfPowEqZero (R := R) x hx X = x := by
   rw [aevalOfPowEqZero_apply, aeval_trunc_eq_aeval_of_pow_eq_zero hx (p := Polynomial.X)
-    fun d _ ↦ by simp [coeff_X, Polynomial.coeff_X, eq_comm], Polynomial.aeval_X]
+    fun d _ ↦ by simp [coeff_X, Polynomial.coeff_X], Polynomial.aeval_X]
 
 /-- Evaluation at `x` does not depend on the chosen exponent `n` with `x ^ n = 0`. -/
 theorem aevalOfPowEqZero_congr {x : A} {m n : ℕ} (hm : x ^ m = 0) (hn : x ^ n = 0) :

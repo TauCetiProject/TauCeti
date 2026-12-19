@@ -30,7 +30,8 @@ form is behind the normalization of the transfer in group homology.
 ## Main results
 
 * `Subgroup.coindResAdjunction_counit_app_hom_apply`: the trace sums `g⁻¹ • f g` over the
-  chosen representatives `g` of the right cosets of `S`.
+  chosen representatives `g` of the right cosets of `S`; each summand depends only on the right
+  coset of `g` (`Subgroup.ρ_inv_coind_val_eq_of_rightRel`).
 * `TauCeti.Rep.resCoindAdjunction_unit_app_comp_coindResAdjunction_counit_app`: the composite of
   the unit and the trace is `[G : S] • 𝟙 A`.
 * `TauCeti.Rep.resIndAdjunction_unit_app_comp_indResAdjunction_counit_app`: the same identity
@@ -60,6 +61,19 @@ universe u v w
 variable {k : Type u} {G : Type v} [CommRing k] [Group G] (S : Subgroup G) [S.FiniteIndex]
 
 attribute [local instance] Subgroup.fintypeQuotientOfFiniteIndex
+
+omit [S.FiniteIndex] in
+/-- The summand `y ↦ y⁻¹ • F y` of the trace depends only on the right coset `S y`: for `F` in
+`Coind_S^G(Res_S A)` and `y, y'` in the same right coset of `S`, `y⁻¹ • F y = y'⁻¹ • F y'`. -/
+theorem ρ_inv_coind_val_eq_of_rightRel {A : Rep.{w} k G} (F : coind S.subtype (res S.subtype A))
+    {y y' : G} (h : QuotientGroup.rightRel S y y') :
+    A.ρ y⁻¹ (F.val y) = A.ρ y'⁻¹ (F.val y') := by
+  rw [QuotientGroup.rightRel_apply] at h
+  have hF := F.property ⟨y' * y⁻¹, h⟩ y
+  simp only [Subgroup.coe_subtype, res_obj_ρ, inv_mul_cancel_right] at hF
+  rw [hF, ← mul_apply_eq_comp, MonoidHom.comp_apply, Subgroup.coe_subtype, ← map_mul]
+  congr 2
+  group
 
 open Classical in
 /-- **The trace as a sum over right cosets.** For a finite-index subgroup `S ≤ G`, the counit

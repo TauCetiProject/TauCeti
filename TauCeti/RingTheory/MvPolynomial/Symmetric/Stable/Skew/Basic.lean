@@ -95,6 +95,8 @@ together with one part `k`, and `h_k^⊥ m_μ = 0` when `μ` has no part `k`.
 * `TauCeti.SymmetricFunction.skew_of_stableHsymm_apply_of_stableMsymm`,
   `TauCeti.SymmetricFunction.skew_of_stableHsymm_apply_of_stableMsymm_eq_zero`: `h_k^⊥ m_μ` is
   `m_ν` for `ν` the partition `μ` with one part `k` removed, and `0` when `μ` has no part `k`.
+* `TauCeti.SymmetricFunction.coeff_specialization_succ`: reading the last variable of a
+  specialization through `h_k^⊥`, `x(y₀, …, y_(d-1), t) = ∑_k (h_k^⊥ x)(y₀, …, y_(d-1)) tᵏ`.
 
 ## References
 
@@ -174,7 +176,7 @@ theorem skew_of_of_apply_eq_zero {n m k : ℕ} (f : stableSymmetricSubmodule R n
     (g : stableSymmetricSubmodule R m) (h : k + n ≠ m) :
     skew R (of _ n f) (of _ m g) k = 0 := by
   refine (stableSchurBasis R k).ext_elem fun μ => ?_
-  rw [map_zero, Finsupp.zero_apply, ← hallInner_of_stableSchur_right, hallInner_skew, of_mul_of,
+  rw [map_zero, _root_.zero_apply, ← hallInner_of_stableSchur_right, hallInner_skew, of_mul_of,
     hallInner_of_of_of_ne (by omega)]
 
 /-- **Skewing by a function of larger degree gives zero**: for `f` of degree `n` and `g` of degree
@@ -469,5 +471,21 @@ theorem skew_of_stableHsymm_apply_of_stableMsymm_eq_zero {n k : ℕ} (hk : k ≠
   rw [hallInner_skew_of_stableHsymm_of_stableMsymm_hsymmPartBasis hk, map_zero,
     LinearMap.zero_apply]
   exact ite_eq_right fun he => h (by rw [he]; exact Multiset.mem_cons_self k _)
+
+/-! ### Coefficients through skewing operators -/
+
+/-- **Reading off the last variable through `h_k^⊥`**: the coefficient of `x^a` in the
+specialization of `x` to `d + 1` variables is the coefficient of `x^a` with the last exponent `k`
+dropped in the specialization of `h_k^⊥ x` to `d` variables. Equivalently,
+`x(y₀, …, y_(d-1), t) = ∑_k (h_k^⊥ x)(y₀, …, y_(d-1)) tᵏ`. -/
+theorem coeff_specialization_succ {d : ℕ} (x : SymmetricFunction R) (a : Fin (d + 1) →₀ ℕ) :
+    (specialization R (d + 1) x).coeff a =
+      (specialization R d
+        (skew R (of _ (a (Fin.last d)) (stableHsymm R (a (Fin.last d)))) x)).coeff
+          (Finsupp.equivFunOnFinite.symm fun i => a i.castSucc) := by
+  rw [← hallInner_prod_of_stableHsymm, ← hallInner_prod_of_stableHsymm, Fin.prod_univ_castSucc,
+    hallInner_comm, hallInner_comm _ (skew R _ x), hallInner_skew, mul_comm]
+  refine congrArg (fun p => hallInner R x (_ * p)) (Finset.prod_congr rfl fun i _ => ?_)
+  rw [Finsupp.coe_equivFunOnFinite_symm]
 
 end TauCeti.SymmetricFunction

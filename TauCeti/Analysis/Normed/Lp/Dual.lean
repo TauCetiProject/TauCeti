@@ -180,9 +180,9 @@ theorem sum_norm_rpow_le_of_forall_norm_sum_mul_le (hp : p ≠ ∞) (s : Finset 
   -- The pairing is a continuous linear functional on `ℓ^q` of norm at most `B`.
   let f : lp (fun _ : ι ↦ 𝕜) q →ₗ[𝕜] 𝕜 :=
     { toFun c := ∑ i ∈ s, c i * z i
-      map_add' c d := by simp only [coeFn_add, Pi.add_apply, add_mul, Finset.sum_add_distrib]
+      map_add' c d := by simp only [FunLike.coe_add, Pi.add_apply, add_mul, Finset.sum_add_distrib]
       map_smul' a c := by
-        simp only [coeFn_smul, Pi.smul_apply, smul_eq_mul, RingHom.id_apply, Finset.mul_sum,
+        simp only [FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, RingHom.id_apply, Finset.mul_sum,
           mul_assoc] }
   have hf (i : ι) (hi : i ∈ s) : f.mkContinuous B h (lp.single q i 1) = z i := by
     simp [f, lp.single_apply, Pi.single_apply, hi]
@@ -248,7 +248,7 @@ def dualEquiv (hq : q ≠ ∞) :
   refine ⟨⟨fun i ↦ f (lp.single q i 1), f.memℓp_lp_single⟩, ContinuousLinearMap.ext fun x ↦ ?_⟩
   simp only [LinearIsometry.coe_mk, ContinuousLinearMap.coe_coe, P, dualPairing_apply,
     ContinuousLinearMap.mul_apply']
-  simpa only [smul_eq_mul, mul_comm] using (f.hasSum_smul_lp_single hq x).tsum_eq
+  simpa only [lp.coe_mk, smul_eq_mul, mul_comm] using (f.hasSum_smul_lp_single hq x).tsum_eq
 
 variable {𝕜 ι p q}
 

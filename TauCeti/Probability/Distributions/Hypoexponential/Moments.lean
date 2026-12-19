@@ -44,7 +44,7 @@ theorem integral_pow_hypoexponentialMeasure (hr : ∀ i, 0 < r i) (n : ℕ) :
     isProbabilityMeasure_expMeasure (hr i)
   rw [hypoexponentialMeasure_eq_map hr, integral_map (by fun_prop) (by fun_prop)]
   rw [integral_pow_sum_pi (fun (_ : ι) (x : ℝ) ↦ x) n
-    (fun i m _ ↦ integrable_pow_expMeasure (hr i) m)]
+    (fun _ m _ ↦ integrable_pow_expMeasure m)]
   simp_rw [integral_pow_expMeasure (hr _)]
   rw [Finset.mul_sum]
   apply Finset.sum_congr rfl

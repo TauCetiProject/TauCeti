@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Field.Opposite
 public import Mathlib.LinearAlgebra.Basis.VectorSpace
+public import TauCeti.LinearAlgebra.Dual.Opposite.Actions
 public import TauCeti.LinearAlgebra.Dual.Opposite.Finite
 import Mathlib.RingTheory.SimpleModule.Basic
 
@@ -266,44 +267,29 @@ end Iso
 
 /-- The left dual of `X` has left action by precomposition with the right
 action on `X`, and right action by multiplication on the values. -/
-abbrev leftDual (X : Arrow.{u}) : Arrow.{u} := by
-  letI : Module X.rightᵐᵒᵖᵐᵒᵖ (Module.Dual X.left X.carrier) :=
-    inferInstanceAs (Module (DomMulAct X.rightᵐᵒᵖ) (X.carrier →ₗ[X.left] X.left))
-  letI : Module X.right (Module.Dual X.left X.carrier) :=
-    Module.compHom _ (RingEquiv.opOp X.right).toRingHom
-  exact
-    { left := X.right
-      right := X.left
-      carrier := Module.Dual X.left X.carrier
-      commute := ⟨fun _ _ _ ↦ rfl⟩ }
+abbrev leftDual (X : Arrow.{u}) : Arrow.{u} where
+  left := X.right
+  right := X.left
+  carrier := Module.Dual X.left X.carrier
+  leftModule := OppositeDual.homModule X.right X.left X.carrier X.left
+  commute := OppositeDual.homModule_smulCommClass X.right X.left X.carrier X.left X.leftᵐᵒᵖ
 
 /-- The right dual of `X` has left action by multiplication on the values,
 and right action by precomposition with the left action on `X`. -/
-abbrev rightDual (X : Arrow.{u}) : Arrow.{u} := by
-  letI : SMulCommClass X.rightᵐᵒᵖ X.left X.carrier := SMulCommClass.symm ..
-  letI : Module X.leftᵐᵒᵖ (X.carrier →ₗ[X.rightᵐᵒᵖ] X.right) :=
-    inferInstanceAs (Module (DomMulAct X.left) (X.carrier →ₗ[X.rightᵐᵒᵖ] X.right))
-  exact
-    { left := X.right
-      right := X.left
-      carrier := X.carrier →ₗ[X.rightᵐᵒᵖ] X.right
-      commute := ⟨fun _ _ _ ↦ rfl⟩ }
+abbrev rightDual (X : Arrow.{u}) : Arrow.{u} where
+  left := X.right
+  right := X.left
+  carrier := X.carrier →ₗ[X.rightᵐᵒᵖ] X.right
+  rightModule := OppositeDual.rightDualModule X.left X.right X.carrier
+  commute := OppositeDual.rightDualModule_smulCommClass X.left X.right X.carrier
 
--- Use the bundled module only for precomposition. The other two actions are
--- pointwise and already simplify by Mathlib's linear map API.
-/-- Left scalars act on left-linear forms by precomposition with the right action. -/
-@[simp↓]
-theorem leftDual_smul_apply (X : Arrow) (b : X.right)
-    (φ : Module.Dual X.left X.carrier) (x : X.carrier) :
-    letI := X.leftDual.leftModule
-    (b • φ : Module.Dual X.left X.carrier) x = φ (op b • x) := (rfl)
-
-/-- Right scalars act on right-linear forms by precomposition with the left action. -/
-@[simp↓]
-theorem rightDual_op_smul_apply (X : Arrow) (a : X.left)
-    (ψ : X.carrier →ₗ[X.rightᵐᵒᵖ] X.right) (x : X.carrier) :
+/-- The bundled right action on the dual precomposes with the original left action.
+The general `OppositeDual.rightDualModule_op_smul_apply` already supplies the simp rule. -/
+theorem rightDual_op_smul_apply (X : Arrow) (a : X.left) (ψ : X.rightDual.carrier)
+    (x : X.carrier) :
     letI := X.rightDual.rightModule
-    (op a • ψ : X.carrier →ₗ[X.rightᵐᵒᵖ] X.right) x = ψ (a • x) := (rfl)
+    (op a • ψ) x = ψ (a • x) :=
+  OppositeDual.rightDualModule_op_smul_apply X.left X.right X.carrier a ψ x
 
 namespace Iso
 
@@ -425,7 +411,6 @@ noncomputable def rightLeftIso (h : X.FiniteRight) : X.Iso X.rightDual.leftDual 
         intro a x
         apply LinearMap.ext
         intro ψ
-        rw [X.rightDual.leftDual_smul_apply]
         simp
       map_right := fun b ↦ (unopDualEvalEquiv X.right X.carrier).map_smul (op b) }
 

@@ -34,10 +34,16 @@ the two (`TauCeti.comaj_descentSet_toDual_comp_rev`).
 ## Main results
 
 * `TauCeti.mem_descentSet`, `TauCeti.mem_descentSet_iff_lt`: membership in the descent set.
+* `StrictMono.descentSet_comp`: relabelling the letters along a strictly monotone map preserves the
+  descent set.
 * `TauCeti.lt_of_mem_descentSet`: a descent `i` satisfies `i + 1 < n`.
 * `TauCeti.maj_add_comaj`: `maj(D) + comaj(D) = n |D|` for positions below `n`.
+* `TauCeti.mem_descentSet_toDual_comp_rev`: reading a word backwards, with the order of the
+  letters reversed, sends the descent `j` to the descent `n - 2 - j`.
 * `TauCeti.comaj_descentSet_toDual_comp_rev`: the comajor index of the word read backwards, with
   the order of the letters reversed, is the major index of the word.
+* `TauCeti.descentSet_toDual_comp`: reversing the order of the letters of an injective word
+  replaces its descent set by the complementary set of positions.
 
 ## References
 
@@ -75,6 +81,14 @@ theorem mem_descentSet_iff_lt {n : ℕ} {u : Fin n → L} {i j : Fin n} (hij : (
   rw [mem_descentSet]
   exact ⟨fun ⟨_, h⟩ => by rwa [hj, Fin.eta] at h, fun h => ⟨hij ▸ j.isLt, by rwa [hj, Fin.eta]⟩⟩
 
+/-- Relabelling the letters along a strictly monotone map `f` preserves the descent set of a
+word. -/
+theorem _root_.StrictMono.descentSet_comp {L L' : Type*} [LinearOrder L] [Preorder L']
+    [DecidableLT L'] {n : ℕ} {f : L → L'} (hf : StrictMono f) (u : Fin n → L) :
+    descentSet (f ∘ u) = descentSet u := by
+  ext i
+  simp only [mem_descentSet, Function.comp_apply, hf.lt_iff_lt]
+
 /-- The **major index** of a set `D` of positions, counted from `0`: `maj(D) = ∑_(i ∈ D) (i + 1)`.
 The major index of a word `u` is `maj (descentSet u)`. -/
 def maj (D : Finset ℕ) : ℕ :=
@@ -100,26 +114,42 @@ theorem maj_add_comaj {D : Finset ℕ} {n : ℕ} (hD : ∀ i ∈ D, i < n) :
   rw [maj_def, comaj_def, ← Finset.sum_add_distrib, mul_comm]
   exact Finset.sum_const_nat fun i hi => by have := hD i hi; omega
 
+/-- **Reading a word backwards, with the order of the letters reversed, mirrors its descents**:
+for `i + j + 2 = n`, the position `i` is a descent of the word `u (n - 1), …, u 0`, compared in the
+reversed order of the letters, exactly when the position `j` is a descent of `u`. -/
+theorem mem_descentSet_toDual_comp_rev {n : ℕ} (u : Fin n → L) {i j : ℕ} (hij : i + j + 2 = n) :
+    i ∈ descentSet (OrderDual.toDual ∘ u ∘ Fin.rev) ↔ j ∈ descentSet u := by
+  have hi : Fin.rev (⟨i + 1, by omega⟩ : Fin n) = ⟨j, by omega⟩ :=
+    Fin.ext (by simp only [Fin.val_rev]; omega)
+  have hj : Fin.rev (⟨i, by omega⟩ : Fin n) = ⟨j + 1, by omega⟩ :=
+    Fin.ext (by simp only [Fin.val_rev]; omega)
+  simp only [mem_descentSet, Function.comp_apply, OrderDual.toDual_lt_toDual, hi, hj]
+  exact ⟨fun ⟨_, h⟩ => ⟨by omega, h⟩, fun ⟨_, h⟩ => ⟨by omega, h⟩⟩
+
 /-- **Reading a word backwards exchanges the major and comajor indices**: the comajor index of the
 word `u (n - 1), …, u 0`, compared in the reversed order of the letters, is the major index of
 `u`. -/
 theorem comaj_descentSet_toDual_comp_rev {n : ℕ} (u : Fin n → L) :
     comaj (descentSet (OrderDual.toDual ∘ u ∘ Fin.rev)) n = maj (descentSet u) := by
-  -- `i` is a descent of the reversed word exactly when `n - 2 - i` is a descent of `u`
-  have key {i j : ℕ} (hij : i + j + 2 = n) :
-      i ∈ descentSet (OrderDual.toDual ∘ u ∘ Fin.rev) ↔ j ∈ descentSet u := by
-    have hi : Fin.rev (⟨i + 1, by omega⟩ : Fin n) = ⟨j, by omega⟩ :=
-      Fin.ext (by simp only [Fin.val_rev]; omega)
-    have hj : Fin.rev (⟨i, by omega⟩ : Fin n) = ⟨j + 1, by omega⟩ :=
-      Fin.ext (by simp only [Fin.val_rev]; omega)
-    simp only [mem_descentSet, Function.comp_apply, OrderDual.toDual_lt_toDual, hi, hj]
-    exact ⟨fun ⟨_, h⟩ => ⟨by omega, h⟩, fun ⟨_, h⟩ => ⟨by omega, h⟩⟩
   rw [comaj_def, maj_def]
   refine Finset.sum_nbij' (n - 2 - ·) (n - 2 - ·)
-    (fun i hi => (key ?_).mp hi) (fun i hi => (key ?_).mpr hi) (fun i hi => ?_) (fun i hi => ?_)
+    (fun i hi => (mem_descentSet_toDual_comp_rev u ?_).mp hi)
+    (fun i hi => (mem_descentSet_toDual_comp_rev u ?_).mpr hi) (fun i hi => ?_) (fun i hi => ?_)
     fun i hi => ?_
   all_goals
     have := lt_of_mem_descentSet hi
     omega
+
+/-- **Reversing the order of the letters of an injective word exchanges its descents and its
+ascents**: the descent set of `u`, compared in the reversed order of the letters, is the
+complement of the descent set of `u` in the positions `{0, …, n - 2}`. -/
+theorem descentSet_toDual_comp {L' : Type*} [LinearOrder L'] {n : ℕ} {u : Fin n → L'}
+    (hu : Function.Injective u) :
+    descentSet (OrderDual.toDual ∘ u) = Finset.range (n - 1) \ descentSet u := by
+  ext i
+  simp only [mem_descentSet, Function.comp_apply, OrderDual.toDual_lt_toDual, Finset.mem_sdiff,
+    Finset.mem_range, not_exists, not_lt]
+  refine ⟨fun ⟨_, hlt⟩ => ⟨by omega, fun _ => hlt.le⟩, fun ⟨_, hle⟩ => ⟨by omega, ?_⟩⟩
+  exact (hle (by omega)).lt_of_ne (hu.ne (Fin.ne_of_val_ne (by simp)))
 
 end TauCeti
