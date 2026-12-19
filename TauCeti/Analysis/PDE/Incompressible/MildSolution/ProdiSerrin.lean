@@ -67,17 +67,14 @@ private theorem ne_top_of_two_div_add_div_eq_one (hq : 2 < q)
   rw [ENNReal.toReal_top, div_zero, add_zero, div_eq_one_iff_eq (by positivity)] at hqr
   exact hq'.ne hqr
 
-omit [Fact (1 ≤ p)] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
+omit [Fact (1 ≤ p)] [Fact (1 ≤ r)] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
 /-- In a Prodi–Serrin class, the operator `e^{tΔ} ℙ div` from `Lᵖ`, `p = r / 2`, to `Lʳ` has the
 singularity `t^(-(1 - 1/q))`. -/
 private theorem neg_half_sub_eq (hqr : 2 / (q : ℝ) + finrank ℝ E / r.toReal = 1) :
     -(1 / 2 : ℝ) - finrank ℝ E / 2 * (1 / p.toReal - 1 / r.toReal) = -(1 - (q : ℝ)⁻¹) := by
-  have hrinv : r⁻¹ ≠ ∞ := ENNReal.inv_ne_top.2 (zero_lt_one.trans_le (Fact.out : 1 ≤ r)).ne'
-  have hp : r.toReal⁻¹ + r.toReal⁻¹ = p.toReal⁻¹ := by
-    rw [← ENNReal.toReal_inv, ← ENNReal.toReal_inv, ← ENNReal.toReal_add hrinv hrinv,
-      ENNReal.HolderTriple.inv_add_inv_eq_inv r r p]
   rw [div_eq_mul_inv, div_eq_mul_inv] at hqr
-  rw [one_div, one_div p.toReal, one_div r.toReal, ← hp]
+  rw [one_div p.toReal, one_div r.toReal,
+    ENNReal.HolderTriple.inv_toReal_sub_inv_toReal_self (r := r) (p := p)]
   linarith
 
 variable (E p r) in

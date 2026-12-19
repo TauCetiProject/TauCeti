@@ -13,6 +13,7 @@ public import TauCeti.Analysis.PDE.HeatKernel.Semigroup
 public import TauCeti.Analysis.PDE.Incompressible.OseenKernel.Convolution
 public import TauCeti.Analysis.PDE.Incompressible.Tensor
 import TauCeti.Analysis.ODE.WeaklySingular.Lp
+import TauCeti.Data.ENNReal.Holder
 import TauCeti.MeasureTheory.Integral.Bochner.Lp
 
 /-!
@@ -57,6 +58,29 @@ namespace TauCeti
 
 open Filter InnerProductSpace MeasureTheory Set
 open scoped ENNReal
+
+section Exponents
+
+variable {E : Type*} [AddCommGroup E] [Module ℝ E] {p r : ℝ≥0∞}
+
+/-- An exponent equal to the real dimension is finite. -/
+theorem ne_top_of_finrank_eq (hd : (Module.finrank ℝ E : ℝ≥0∞) = p) : p ≠ ∞ :=
+  hd ▸ ENNReal.natCast_ne_top _
+
+/-- If the product of two `Lʳ` factors has exponent equal to the dimension `d ≥ 1`,
+then `d / r = 1 / 2`. -/
+theorem finrank_div_toReal_eq_half [Fact (1 ≤ p)] [ENNReal.HolderTriple r r p]
+    (hd : (Module.finrank ℝ E : ℝ≥0∞) = p) :
+    (Module.finrank ℝ E : ℝ) / r.toReal = 1 / 2 := by
+  have hp : p.toReal = Module.finrank ℝ E := by rw [← hd, ENNReal.toReal_natCast]
+  have hp₀ : p.toReal ≠ 0 :=
+    (ENNReal.toReal_pos (zero_lt_one.trans_le (Fact.out : 1 ≤ p)).ne' (ne_top_of_finrank_eq hd)).ne'
+  have he := ENNReal.HolderTriple.inv_toReal_sub_inv_toReal_self (r := r) (p := p)
+  have hgap : r.toReal⁻¹ = p.toReal⁻¹ / 2 := by linarith
+  rw [← hp, div_eq_mul_inv, hgap]
+  field_simp
+
+end Exponents
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E] {p q q' r : ℝ≥0∞} [Fact (1 ≤ p)] [Fact (1 ≤ q)]
@@ -146,6 +170,22 @@ theorem isNavierStokesMildSolution_iff (hp₀ : p₀ ≠ ∞) {ν T : ℝ}
       ⇑((heatSemigroup hp₀).realOperator (ν * t) u₀) -
         ⇑(oseenDuhamel (ENNReal.HolderTriple.le r r p) ν u u t) :=
   .rfl
+
+/-- The Duhamel equation in the solution space, given a representative of the free heat flow
+in that space. When the datum already belongs to the solution space, take the heat flow itself. -/
+theorem isNavierStokesMildSolution_iff_eq_add_integral (hp₀ : p₀ ≠ ∞) {ν T : ℝ}
+    {u₀ : Lp E p₀ (volume : Measure E)} {u U : ℝ → Lp E r (volume : Measure E)}
+    (hU : ∀ t ∈ Ioc 0 T, U t =ᵐ[volume] (heatSemigroup hp₀).realOperator (ν * t) u₀) :
+    IsNavierStokesMildSolution p hp₀ ν T u₀ u ↔ ∀ t ∈ Ioc 0 T,
+      u t = U t + ∫ s in 0..t, oseenConvolutionL (ENNReal.HolderTriple.le r r p) (ν * (t - s))
+        ((-tensorLpL p) (u s) (u s)) := by
+  rw [isNavierStokesMildSolution_iff]
+  refine forall₂_congr fun t ht ↦ ?_
+  simp only [neg_apply, map_neg, intervalIntegral.integral_neg, ← oseenDuhamel_def,
+    ← sub_eq_add_neg, Lp.ext_iff]
+  constructor <;> intro h
+  · exact h.trans (((hU t ht).symm.sub .rfl).trans (Lp.coeFn_sub _ _).symm)
+  · exact h.trans ((Lp.coeFn_sub _ _).trans ((hU t ht).sub .rfl))
 
 /-- For `ν, t > 0` and `p₀ ≤ r`, an element of `Lʳ` agrees almost everywhere with
 `e^{νtΔ} u₀ - D` if and only if it is equal to it in `Lʳ`. -/
