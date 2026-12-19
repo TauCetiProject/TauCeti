@@ -114,14 +114,4 @@ namespace Fin
   ext
   simp [finProdFinEquiv_apply_val]
 
-/-- Unflattening a triple commutes with regrouping the three index sets. -/
-theorem prodAssoc_symm_finProdFinEquiv_symm {m n l : ℕ} (i : Fin (m * (n * l))) :
-    (Equiv.prodAssoc _ _ _).symm
-        (Prod.map id finProdFinEquiv.symm (finProdFinEquiv.symm i)) =
-      Prod.map finProdFinEquiv.symm id
-        (finProdFinEquiv.symm ((finCongr (Nat.mul_assoc m n l)).symm i)) := by
-  obtain ⟨⟨a, bc⟩, rfl⟩ := finProdFinEquiv.surjective i
-  obtain ⟨⟨b, c⟩, rfl⟩ := finProdFinEquiv.surjective bc
-  simp [finCongr_symm]
-
 end Fin
