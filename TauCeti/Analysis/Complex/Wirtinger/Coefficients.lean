@@ -167,8 +167,8 @@ multiplication of its source and target by the source phase `conj a / a`. This
 form of the equation also applies to the zero map. -/
 theorem conjCoeff_mul_comp_comp_mul {F : ℂ →ₗ[ℝ] ℂ} {μ : ℂ}
     (hF : F.conjCoeff = μ * F.complexCoeff) (a b : ℂ) :
-    let D := (mul ℝ ℂ b).comp (F.comp (mul ℝ ℂ a))
-    D.conjCoeff = (conj a / a * μ) * D.complexCoeff := by
+    ((mul ℝ ℂ b).comp (F.comp (mul ℝ ℂ a))).conjCoeff =
+      (conj a / a * μ) * ((mul ℝ ℂ b).comp (F.comp (mul ℝ ℂ a))).complexCoeff := by
   have hmul (c : ℂ) : mul ℝ ℂ c = (TauCeti.wirtingerPartsCLM c 0 : ℂ →ₗ[ℝ] ℂ) := by
     ext z
     simp [TauCeti.wirtingerPartsCLM_apply, mul_comm]
