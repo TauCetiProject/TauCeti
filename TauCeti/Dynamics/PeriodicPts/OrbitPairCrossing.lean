@@ -23,13 +23,14 @@ stay in a compact subset of `[0, 1] × U`, such that at both ends the points of 
 `m`-th iterate are a fixed point and two distinct orbits of least period `m`: `p₀` and the orbits
 of `q₀` and `q₀'` under `φ₀`, and `p₁` and the orbits of `q₁` and `q₁'` under `φ₁`.
 
-For an area-preserving map of the plane this models one of the two generic bifurcations at a
-fixed point whose rotation passes through a quarter turn, the resonance `1 : 4` (Meyer): two orbits
-of period `4` shrink onto the fixed point from one side, cross it and re-emerge on the other side.
-The other generic case at a quarter turn, and every resonance of order at least five, is the
-one-sided birth of an island chain (`ContinuousMap.Homotopy.IsResonantBifurcation`); at a third of
-a turn a single orbit of period `3` crosses the fixed point
-(`ContinuousMap.Homotopy.IsTranscritical`).
+This is the two-orbit analogue of a transcritical resonance
+(`ContinuousMap.Homotopy.IsTranscritical`), in which a single orbit crosses the fixed point. It is
+not one of the generic bifurcations of a one-parameter family of area-preserving maps of the plane
+(Meyer): at a third of a turn, and in the unstable case at a quarter turn, a single orbit of period
+`3` or `4` crosses the fixed point, which `ContinuousMap.Homotopy.IsTranscritical` models with
+`m = 3` or `m = 4`; in the other case at a quarter turn, and at every resonance of order at least
+five, an island chain is born on one side (`ContinuousMap.Homotopy.IsResonantBifurcation`). The
+structure here applies to any homotopy in which two orbits pass through the fixed point.
 
 The fixed-point index of the homotopy does not depend on `τ`
 (`ContinuousMap.fixedPointIndex_eq_of_homotopy`), and at either end it is the signed count of the

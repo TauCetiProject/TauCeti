@@ -22,9 +22,10 @@ map `Q` gives an orbit torus `S¹ × γ` in `S¹ × Y_φ`, with the four-twist s
 `sgn det (1 - Q)` on the trivial character and `sgn det (1 + Q)` on the character nontrivial on
 `γ` only. Taubes's count of embedded tori is invariant under the bifurcations of a generic path.
 This file treats the *crossing of a pair of orbits* of period `m ≥ 2`
-(`ContinuousMap.Homotopy.IsOrbitPairCrossing`): two orbits of period `m` pass through a fixed point,
-as happens in one of the two generic cases of the resonance `1 : 4`, when the return map of an
-elliptic fixed point passes through a quarter turn. As in
+(`ContinuousMap.Homotopy.IsOrbitPairCrossing`): two orbits of period `m` pass through a fixed point.
+This is not a generic bifurcation: in the generic crossing at a third or a quarter turn of an
+elliptic fixed point a single orbit passes through it, which
+`TauCeti.Geometry.Symplectic.JHolomorphic.OrbitTorus.Transcritical` treats. As in
 `TauCeti.Geometry.Symplectic.JHolomorphic.OrbitTorus.Transcritical`, it assumes the
 finite-dimensional reduction that identifies the tori near the bifurcation with the fixed points of
 the plane return maps (not formalized here): the weights of the tori are hypotheses, required to be

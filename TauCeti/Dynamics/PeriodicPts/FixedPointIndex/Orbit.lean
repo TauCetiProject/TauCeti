@@ -197,8 +197,8 @@ theorem fixedPointIndex_iterate_eq_sign_det_add_mul_add (φ : C(E, E)) {m N : �
       fin_cases k <;> fin_cases l
       exacts [absurd rfl hkl, hqq', hq'q, absurd rfl hkl])
     (hU.trans (by congr 1; ext z; simp [Fin.exists_fin_two])) hP (Fin.forall_fin_two.2 ⟨hφ, hφ'⟩)
-    (Fin.forall_fin_two.2 ⟨hQ, hQ'⟩) hP' (Fin.forall_fin_two.2 ⟨hQd, hQd'⟩), Fin.sum_univ_two]
-  rfl
+    (Fin.forall_fin_two.2 ⟨hQ, hQ'⟩) hP' (Fin.forall_fin_two.2 ⟨hQd, hQd'⟩), Fin.sum_univ_two,
+    Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_fin_one]
 
 /-- **The fixed-point index of `φ^[m] ∘ φ^[m]` near a fixed point and a periodic orbit.** With the
 hypotheses of `ContinuousMap.fixedPointIndex_iterate_eq_sign_det_add_mul` for `N = m`, and when
