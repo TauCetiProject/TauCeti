@@ -494,7 +494,8 @@ Then there are symbols `pᵢ` of order `d`, homogeneous of degree `d` above the 
 parameter-elliptic on `R`, and symbols `bᵢₗ` of orders `d - (l + 1)`, homogeneous of these degrees
 above the radius `2`, with the following properties. Near the support of `ψᵢ`, `pᵢ` is the
 principal symbol of the symbol `aᵢ` of the compression `u ↦ θᵢ · tᵢ (P (tᵢ⁻¹ ((θᵢ u) ∘ eᵢ))) ∘ eᵢ⁻¹`
-of `P` at the frequencies of norm at least `2`, and for every `K ≥ 1`, `aᵢ` is
+of `P` at the frequencies of norm at least `2`, where `bᵢₗ` is its homogeneous term of degree
+`d - (l + 1)`, and for every `K ≥ 1`, `aᵢ` is
 `pᵢ + bᵢ₀ + ⋯ + bᵢ,K-2` plus a symbol of order `d - K`. For every `N ≥ 1`, the patched parametrix
 `G(r)` of these expansions with `N` terms
 (`TauCeti.sectionPatchedExpansionRightNormalizedResolventParametrix`) is a right parametrix of
@@ -542,6 +543,8 @@ theorem exists_sectionPatchedExpansionRightNormalizedResolventParametrix_sub_smu
                 (P ((t i).chartCutoffSection (he i) (hE i) (θ i) u) ((e i).symm y))) ∧
           (∀ᶠ y in 𝓝ˢ (tsupport (ψ i)), ∀ ξ, 2 ≤ ‖ξ‖ →
             (p i).coefficient (y, ξ) = a.principal.coefficient (y, ξ)) ∧
+          (∀ l y ξ, 2 ≤ ‖ξ‖ →
+            (b i l).coefficient (y, ξ) = (a.term (l + 1)).coefficient (y, ξ)) ∧
           ∀ K : ℕ, K ≠ 0 → ∃ q : Symbol n V V (d - K), q.HasCompactSpatialSupport ∧
             ∀ᶠ y in 𝓝ˢ (tsupport (ψ i)), ∀ ξ, a.toSymbol.coefficient (y, ξ) =
               (p i).coefficient (y, ξ) + ∑ l ∈ Finset.range (K - 1), (b i l).coefficient (y, ξ) +
@@ -559,11 +562,11 @@ theorem exists_sectionPatchedExpansionRightNormalizedResolventParametrix_sub_smu
   choose a ha using fun i ↦
     exists_quantizeSchwartzValue_eq_apply_chartCutoffSection (he i) (t i) (hE i) hP (t i) (hE i)
       (θ i) (θ i)
-  choose p hpd hp hpσ b hbd _ hq using fun i ↦
+  choose p hpd hp hpσ b hbd hba hq using fun i ↦
     exists_isHomogeneousAbove_isParameterElliptic_eq_add_sum_add_of_chartCutoffSection hI hP
       (he i) (hE i) (hψψ₁ i) (hψ₁θ i) (fun y _ ξ ↦ hsym _ ξ) (fun y _ ξ hξ ↦ hpos _ ξ hξ) (ha i)
   have hpR (i : ι) : (p i).IsParameterElliptic R := hp i hδ hR
-  refine ⟨p, hpR, b, fun i ↦ ⟨hpd i, hbd i, a i, ha i, hpσ i, hq i⟩, fun N hN s ↦ ?_⟩
+  refine ⟨p, hpR, b, fun i ↦ ⟨hpd i, hbd i, a i, ha i, hpσ i, hba i, hq i⟩, fun N hN s ↦ ?_⟩
   -- The expansions with `K = N` terms, so the remainder gains `min N N = N` orders.
   choose q _ hapq using fun i ↦ hq i N hN
   have hord : d - N ≤ d - ((min N N : ℕ) : ℝ) := by simp
