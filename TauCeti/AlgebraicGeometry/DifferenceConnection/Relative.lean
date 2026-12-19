@@ -118,7 +118,7 @@ abbrev homMk {E F : RelativeDifferenceConnection σ I} (f : E.sheaf ⟶ F.sheaf)
 
 variable (σ I) in
 /-- The forgetful functor from relative difference connections to finite locally free sheaves. -/
-def forget : RelativeDifferenceConnection σ I ⥤ FiniteLocallyFreeSheaf X :=
+@[expose] def forget : RelativeDifferenceConnection σ I ⥤ FiniteLocallyFreeSheaf X :=
   ObjectProperty.ι _ ⋙ Inserter.proj _ _
 
 @[simp] lemma forget_obj (E : RelativeDifferenceConnection σ I) :
@@ -226,7 +226,7 @@ private lemma enlarge_comm_iff {I' I : X.IdealSheafData} (h : I'.support.compl �
 
 /-- Enlarging the allowed pole divisor `D` to `D' ≥ D` restricts the connection
 isomorphism from `X ∖ D` to `X ∖ D'`. -/
-def enlarge {I' I : X.IdealSheafData} (h : I'.support.compl ≤ I.support.compl) :
+@[expose] def enlarge {I' I : X.IdealSheafData} (h : I'.support.compl ≤ I.support.compl) :
     RelativeDifferenceConnection σ I ⥤ RelativeDifferenceConnection σ I' where
   obj E := mk E.sheaf (enlargeIso σ h E)
   map {E F} f := homMk f.hom.hom
@@ -332,7 +332,7 @@ private lemma pullback_comm_iff {X X' : Scheme.{u}} {σ : X ⟶ X} {σ' : X' ⟶
 
 /-- Pullback of relative difference connections along an equivariant morphism `h : X' ⟶ X`
 satisfying `h ≫ σ = σ' ≫ h`. -/
-def pullback {X X' : Scheme.{u}} {σ : X ⟶ X} {σ' : X' ⟶ X'} (h : X' ⟶ X)
+@[expose] def pullback {X X' : Scheme.{u}} {σ : X ⟶ X} {σ' : X' ⟶ X'} (h : X' ⟶ X)
     (hcomm : h ≫ σ = σ' ≫ h) (I : X.IdealSheafData) :
     RelativeDifferenceConnection σ I ⥤ RelativeDifferenceConnection σ' (I.comap h) where
   obj E := mk ((FiniteLocallyFreeSheaf.pullback h).obj E.sheaf) (pullbackIso h hcomm I E)
