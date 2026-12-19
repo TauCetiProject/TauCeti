@@ -227,40 +227,6 @@ theorem IsSigma00.liftS {n s : ℕ} {φ : BoundedFormula L2 α β n s} (h : φ.I
     φ.liftS.IsSigma00 := by
   rw [liftS_def]; exact h.renameS Fin.castSucc
 
-private theorem exists_liftAt_var_inr_iff {n : ℕ} (i : Fin (n + 1)) :
-    (∃ t : L2.Term (α ⊕ Fin n), t.liftAt 1 n = .var (.inr i)) ↔ i.val < n := by
-  constructor
-  · rintro ⟨t, ht⟩
-    cases t with
-    | var x =>
-      rcases x with a | j
-      · simp [Term.liftAt_one_self] at ht
-      · have h : j.castSucc = i := by simpa [Term.liftAt_one_self] using ht
-        exact h ▸ j.isLt
-    | func _ _ => simp [Term.liftAt_one_self] at ht
-  · intro hlt
-    exact ⟨&⟨i.val, hlt⟩, by simp [Term.liftAt_one_self]⟩
-
-private theorem exists_liftAt_func_iff {n l : ℕ} (f : L2.Functions l)
-    (ts : Fin l → L2.Term (α ⊕ Fin (n + 1))) :
-    (∃ t : L2.Term (α ⊕ Fin n), t.liftAt 1 n = .func f ts) ↔
-      ∀ i : Fin l, ∃ t : L2.Term (α ⊕ Fin n), t.liftAt 1 n = ts i := by
-  constructor
-  · rintro ⟨t, ht⟩ i
-    cases t with
-    | var _ => simp [Term.liftAt_one_self] at ht
-    | func f' fs =>
-      simp only [Term.liftAt_one_self, Term.relabel] at ht
-      cases ht
-      exact ⟨fs i, by simp [Term.liftAt_one_self]⟩
-  · intro h
-    choose fs hfs using h
-    refine ⟨.func f fs, ?_⟩
-    simp only [Term.liftAt_one_self, Term.relabel]
-    congr 1
-    funext i
-    simpa [Term.liftAt_one_self] using hfs i
-
 private theorem isSigma00_allN_imp_lt_iff {n s : ℕ}
     (ts : Fin 2 → L2.Term (α ⊕ Fin (n + 1))) (χ : BoundedFormula L2 α β (n + 1) s) :
     (∀ⁿ (BoundedFormula.rel L2Rel.lt ts ⟹ χ)).IsSigma00 ↔
@@ -295,9 +261,9 @@ instance decidableIsSigma00 : {n s : ℕ} → (φ : BoundedFormula L2 α β n s)
           Decidable (∃ t : L2.Term (α ⊕ Fin n), t.liftAt 1 n = u)
         | .var (.inl a) => isTrue ⟨.var (.inl a), by simp [Term.liftAt_one_self]⟩
         | .var (.inr i) =>
-          decidable_of_iff (i.val < n) (by exact (exists_liftAt_var_inr_iff i).symm)
+          decidable_of_iff (i.val < n) (by exact (Term.exists_liftAt_self_var_inr_iff i).symm)
         | .func f ts =>
-          @decidable_of_iff' _ _ (by exact exists_liftAt_func_iff f ts)
+          @decidable_of_iff' _ _ (by exact Term.exists_liftAt_func_iff f ts)
             (@Fintype.decidableForallFintype _ _ (fun i => decTerm (ts i)) _)
       let d0 : Decidable (ts 0 = &(Fin.last n)) :=
         match ts 0 with
