@@ -44,26 +44,55 @@ namespace TauCeti.PDE
 variable {ι κ : Type*} [Fintype ι] {μ : Measure (EuclideanSpace ℝ ι)} [μ.IsAddHaarMeasure]
   {Ω : Opens (EuclideanSpace ℝ ι)}
 
+section Perturbation
+
+variable [Fintype κ]
+
+-- Apply the scalar identities to the two perturbations only. Their densities are
+-- integrable even when the background density is not.
+private theorem systemEnergyForm_add_eq_add_drift_of_block_eq
+    (A : EuclideanSpace ℝ ι → Matrix (κ × ι) (κ × ι) ℝ)
+    (b : EuclideanSpace ℝ ι → Matrix κ (κ × ι) ℝ) (c : EuclideanSpace ℝ ι → Matrix κ κ ℝ)
+    {K : EuclideanSpace ℝ ι → Matrix (κ × ι) (κ × ι) ℝ}
+    {d : EuclideanSpace ℝ ι → Matrix κ (κ × ι) ℝ}
+    (hK : ∀ r s, MemLp (fun x ↦ K x r s) ⊤ (μ.restrict Ω))
+    (hd : ∀ i s, MemLp (fun x ↦ d x i s) ⊤ (μ.restrict Ω))
+    (u v : κ → W1p μ Ω 2)
+    (hblock : ∀ i j, energyFormH1 (fun x ↦ (K x).submatrix (Prod.mk i) (Prod.mk j))
+      0 0 (u j) (v i) = energyFormH1 0 (fun x ↦ WithLp.toLp 2 fun β ↦ d x i (j, β))
+        0 (u j) (v i)) :
+    systemEnergyForm (fun x ↦ A x + K x) b c u v =
+      systemEnergyForm A (fun x ↦ b x + d x) c u v := by
+  have hA : ∀ r s, MemLp (fun _ ↦ (0 : Matrix (κ × ι) (κ × ι) ℝ) r s) ⊤ (μ.restrict Ω) := by
+    simp
+  have hb : ∀ i s, MemLp (fun _ ↦ (0 : Matrix κ (κ × ι) ℝ) i s) ⊤ (μ.restrict Ω) := by simp
+  have hc : ∀ i j, MemLp (fun _ ↦ (0 : Matrix κ κ ℝ) i j) ⊤ (μ.restrict Ω) := by simp
+  have heq : systemEnergyForm K 0 0 u v = systemEnergyForm 0 d 0 u v := by
+    rw [systemEnergyForm_eq_sum_energyFormH1 (b := 0) (c := 0) hK hb hc,
+      systemEnergyForm_eq_sum_energyFormH1 (A := 0) (c := 0) hA hd hc]
+    simp only [Pi.zero_apply, Matrix.zero_apply, Matrix.submatrix_zero, ← Pi.zero_def,
+      WithLp.toLp_zero, hblock]
+  have hg := integrable_systemEnergyForm_integrand (b := 0) (c := 0) hK hb hc u v
+  have hh := integrable_systemEnergyForm_integrand (A := 0) (c := 0) hA hd hc u v
+  rw [systemEnergyForm_def, systemEnergyForm_def] at heq ⊢
+  simp only [Pi.zero_apply, zero_mulVec, dotProduct_zero, add_zero, zero_add] at heq hg hh
+  let f := fun x ↦ gradMatrix v x ⬝ᵥ (A x *ᵥ gradMatrix u x) +
+    valueVec v x ⬝ᵥ (b x *ᵥ gradMatrix u x) + valueVec v x ⬝ᵥ (c x *ᵥ valueVec u x)
+  calc
+    _ = ∫ x in Ω, (f x + gradMatrix v x ⬝ᵥ (K x *ᵥ gradMatrix u x)) ∂μ := by
+      simp only [f, add_mulVec, dotProduct_add, add_assoc, add_comm, add_left_comm]
+    _ = ∫ x in Ω, (f x + valueVec v x ⬝ᵥ (d x *ᵥ gradMatrix u x)) ∂μ := by
+      by_cases hf : Integrable f (μ.restrict Ω)
+      · rw [integral_add hf hg, integral_add hf hh, heq]
+      · rw [integral_undef ((integrable_add_iff_integrable_left' hg).not.mpr hf),
+          integral_undef ((integrable_add_iff_integrable_left' hh).not.mpr hf)]
+    _ = _ := by simp only [f, add_mulVec, dotProduct_add, add_comm, add_left_comm]
+
+end Perturbation
+
 section Constant
 
 variable [Fintype κ] {T : Matrix (κ × ι) (κ × ι) ℝ}
-
-/-- A constant tensor antisymmetric in the spatial indices is a null Lagrangian
-on `H¹ × H¹₀`. -/
-theorem systemEnergyForm_const_eq_zero_of_antisymm
-    (hT : ∀ i j α β, T (i, α) (j, β) = -T (i, β) (j, α))
-    (u : κ → W1p μ Ω 2) (v : κ → W1p0 μ Ω 2) :
-    systemEnergyForm (fun _ ↦ T) 0 0 u (fun i ↦ v i) = 0 := by
-  rw [systemEnergyForm_eq_sum_energyFormH1 (A := fun _ ↦ T) (b := 0) (c := 0)
-    (fun r s ↦ memLp_top_const (T r s)) (fun _ _ ↦ memLp_top_const 0)
-    (fun _ _ ↦ memLp_top_const 0)]
-  refine Finset.sum_eq_zero fun i _ ↦ Finset.sum_eq_zero fun j _ ↦ ?_
-  have ht : (T.submatrix (Prod.mk i) (Prod.mk j))ᵀ = -T.submatrix (Prod.mk i) (Prod.mk j) :=
-    Matrix.ext fun α β ↦ hT i j β α
-  have h := energyFormH1_add_const_eq_of_transpose_eq_neg
-    (memLp_energyIntegrand_const_zero_zero 0) ht (u j) (v i)
-  simp only [Pi.zero_apply, Matrix.zero_apply, ← Pi.zero_def, WithLp.toLp_zero]
-  simpa [energyFormH1_zero_zero_eq_setIntegral] using h
 
 /-- Adding a constant tensor antisymmetric in the spatial indices leaves the system
 form unchanged against zero-boundary test maps, including in the presence of lower-order
@@ -76,27 +105,28 @@ theorem systemEnergyForm_add_const_eq_of_antisymm
     (u : κ → W1p μ Ω 2) (v : κ → W1p0 μ Ω 2) :
     systemEnergyForm (fun x ↦ A x + T) b c u (fun i ↦ v i) =
       systemEnergyForm A b c u (fun i ↦ v i) := by
-  let w : κ → W1p μ Ω 2 := fun i ↦ v i
-  let f := fun x ↦ gradMatrix w x ⬝ᵥ (A x *ᵥ gradMatrix u x) +
-    valueVec w x ⬝ᵥ (b x *ᵥ gradMatrix u x) + valueVec w x ⬝ᵥ (c x *ᵥ valueVec u x)
-  let g := fun x ↦ gradMatrix w x ⬝ᵥ (T *ᵥ gradMatrix u x)
-  have hg : Integrable g (μ.restrict Ω) := by
-    simpa [g] using integrable_systemEnergyForm_integrand (A := fun _ ↦ T) (b := 0) (c := 0)
-      (fun r s ↦ memLp_top_const (T r s)) (fun _ _ ↦ memLp_top_const 0)
-      (fun _ _ ↦ memLp_top_const 0) u w
-  have hz : ∫ x in Ω, g x ∂μ = 0 := by
-    simpa [systemEnergyForm_def, g, w] using systemEnergyForm_const_eq_zero_of_antisymm hT u v
-  rw [systemEnergyForm_def, systemEnergyForm_def]
-  calc
-    _ = ∫ x in Ω, (f x + g x) ∂μ := by
-      refine integral_congr_ae (ae_of_all _ fun x ↦ ?_)
-      simp only [f, g, w, add_mulVec, dotProduct_add]
-      abel
-    _ = ∫ x in Ω, f x ∂μ := by
-      by_cases hf : Integrable f (μ.restrict Ω)
-      · rw [integral_add hf hg, hz, add_zero]
-      · rw [integral_undef ((integrable_add_iff_integrable_left' hg).not.mpr hf),
-          integral_undef hf]
+  suffices h : systemEnergyForm (fun x ↦ A x + T) b c u (fun i ↦ v i) =
+      systemEnergyForm A (fun x ↦ b x + 0) c u (fun i ↦ v i) by
+    simpa only [add_zero] using h
+  refine systemEnergyForm_add_eq_add_drift_of_block_eq (K := fun _ ↦ T) (d := 0) A b c
+    (fun r s ↦ memLp_top_const (T r s)) (fun _ _ ↦ MemLp.zero') u (fun i ↦ v i) ?_
+  intro i j
+  have ht : (T.submatrix (Prod.mk i) (Prod.mk j))ᵀ = -T.submatrix (Prod.mk i) (Prod.mk j) :=
+    Matrix.ext fun α β ↦ hT i j β α
+  have h := energyFormH1_add_const_eq_of_transpose_eq_neg
+    (memLp_energyIntegrand_const_zero_zero 0) ht (u j) (v i)
+  simp only [Pi.zero_apply, Matrix.zero_apply, ← Pi.zero_def, WithLp.toLp_zero]
+  simpa only [zero_add, ← Pi.zero_def] using h
+
+/-- A constant tensor antisymmetric in the spatial indices is a null Lagrangian
+on `H¹ × H¹₀`. -/
+theorem systemEnergyForm_const_eq_zero_of_antisymm
+    (hT : ∀ i j α β, T (i, α) (j, β) = -T (i, β) (j, α))
+    (u : κ → W1p μ Ω 2) (v : κ → W1p0 μ Ω 2) :
+    systemEnergyForm (fun _ ↦ T) 0 0 u (fun i ↦ v i) = 0 := by
+  have h := systemEnergyForm_add_const_eq_of_antisymm 0 0 0 hT u v
+  simpa only [systemEnergyForm_def, Pi.zero_apply, zero_add, zero_mulVec, dotProduct_zero,
+    add_zero, integral_zero] using h
 
 end Constant
 
@@ -183,6 +213,29 @@ private theorem energyFormH1_block_eq_drift
     (energyFormH1_eq_of_transpose_eq_neg hK (transpose_block_preciseRepresentative hT i j)
       (neg_sum_gradient_eq_rowDivergence hT i j) hb (ae_le_lpNorm_exponent_top hg) u v)
 
+/-- Adding a spatially antisymmetric `W^{1,∞}` tensor to the principal coefficient adds
+its negative column divergence to the drift. No bounds on `A`, `b` or `c` are needed. -/
+theorem systemEnergyForm_add_eq_add_drift_of_antisymm [Fintype κ]
+    (A : EuclideanSpace ℝ ι → Matrix (κ × ι) (κ × ι) ℝ)
+    (b : EuclideanSpace ℝ ι → Matrix κ (κ × ι) ℝ) (c : EuclideanSpace ℝ ι → Matrix κ κ ℝ)
+    (hT : ∀ i j α β, T (i, α) (j, β) = -T (i, β) (j, α))
+    (u : κ → W1p μ Ω 2) (v : κ → W1p0 μ Ω 2) :
+    systemEnergyForm (fun x ↦ A x + T.map fun t ↦ W1p.value t x) b c u (fun i ↦ v i) =
+      systemEnergyForm A (fun x ↦ b x + Matrix.of fun i s ↦
+        -∑ α, W1p.gradient (T (i, α) s) x α) c u (fun i ↦ v i) := by
+  refine systemEnergyForm_add_eq_add_drift_of_block_eq A b c
+    (K := fun x ↦ T.map fun t ↦ W1p.value t x)
+    (d := fun x ↦ Matrix.of fun i s ↦ -∑ α, W1p.gradient (T (i, α) s) x α)
+    (fun r s ↦ Lp.memLp (W1p.value (T r s))) T.memLp_neg_sum_gradient_block u (fun i ↦ v i) ?_
+  intro i j
+  have hsub (x : EuclideanSpace ℝ ι) :
+      (T.map fun t ↦ W1p.value t x).submatrix (Prod.mk i) (Prod.mk j) =
+        Matrix.of fun α β ↦ W1p.value (T (i, α) (j, β)) x := by
+    ext α β
+    simp only [submatrix_apply, Matrix.map_apply, Matrix.of_apply]
+  simp only [hsub, Matrix.of_apply]
+  exact energyFormH1_block_eq_drift hT i j (u j) (v i)
+
 /-- A spatially antisymmetric `W^{1,∞}` tensor acts on `H¹ × H¹₀` as a pure drift.
 Its coefficient at `∂_β uʲ vⁱ` is `-∑_α ∂_α T^{αβ}_{ij}`. -/
 theorem systemEnergyForm_eq_drift_of_antisymm [Fintype κ]
@@ -191,16 +244,8 @@ theorem systemEnergyForm_eq_drift_of_antisymm [Fintype κ]
     systemEnergyForm (fun x ↦ T.map fun t ↦ W1p.value t x) 0 0 u (fun i ↦ v i) =
       systemEnergyForm 0 (fun x ↦ Matrix.of fun i s ↦ -∑ α, W1p.gradient (T (i, α) s) x α)
         0 u (fun i ↦ v i) := by
-  rw [systemEnergyForm_eq_sum_energyFormH1 (A := fun x ↦ T.map fun t ↦ W1p.value t x)
-    (b := 0) (c := 0) (fun r s ↦ Lp.memLp (W1p.value (T r s)))
-    (fun _ _ ↦ memLp_top_const 0) (fun _ _ ↦ memLp_top_const 0),
-    systemEnergyForm_eq_sum_energyFormH1 (A := 0)
-      (b := fun x ↦ Matrix.of fun i s ↦ -∑ α, W1p.gradient (T (i, α) s) x α) (c := 0)
-      (fun _ _ ↦ memLp_top_const 0) T.memLp_neg_sum_gradient_block (fun _ _ ↦ memLp_top_const 0)]
-  -- Restricting the entrywise value matrix to rows i and columns j gives the scalar
-  -- coefficient block, and the two zero coefficient fields restrict to zero.
-  exact Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦
-    energyFormH1_block_eq_drift hT i j (u j) (v i)
+  simpa only [Pi.zero_apply, zero_add] using
+    systemEnergyForm_add_eq_add_drift_of_antisymm 0 0 0 hT u v
 
 end Variable
 
@@ -214,35 +259,6 @@ is written using the pure trace term `isotropicTensor (lam + mu) 0`.
 section Isotropic
 
 variable [DecidableEq ι]
-
-omit [Fintype ι] in
-/-- The difference of the two tensors for the Lamé operator is antisymmetric in the
-spatial indices. -/
-theorem isotropicTensor_sub_antisymm {R : Type*} [CommRing R] (lam mu : R) (i j α β : ι) :
-    (isotropicTensor lam mu - (mu • 1 + isotropicTensor (lam + mu) 0) :
-      Matrix (ι × ι) (ι × ι) R) (i, α) (j, β) =
-      -(isotropicTensor lam mu - (mu • 1 + isotropicTensor (lam + mu) 0) :
-        Matrix (ι × ι) (ι × ι) R) (i, β) (j, α) := by
-  simp only [Matrix.sub_apply, Matrix.add_apply, Matrix.smul_apply, Matrix.one_apply,
-    Prod.mk.injEq, isotropicTensor_apply, smul_eq_mul, eq_comm (a := j)]
-  ring
-
-/-- The quadratic form of the second tensor is `μ |ξ|² + (λ + μ) (tr ξ)²`. -/
-theorem dotProduct_smul_one_add_isotropicTensor_mulVec {R : Type*} [CommSemiring R] (lam mu : R)
-    (ξ : ι × ι → R) :
-    ξ ⬝ᵥ ((mu • 1 + isotropicTensor (lam + mu) 0) *ᵥ ξ) =
-      mu * (ξ ⬝ᵥ ξ) + (lam + mu) * (∑ i, ξ (i, i)) ^ 2 := by
-  simp [add_mulVec, smul_mulVec, dotProduct_add, dotProduct_smul,
-    dotProduct_isotropicTensor_mulVec]
-
-/-- If `λ + μ ≥ 0`, the second tensor satisfies the Legendre bound with constant `μ`.
-For `μ > 0` and dimension at least two this distinguishes it from the isotropic tensor
-by `isotropicTensor_legendre_nonpos`. -/
-theorem smul_one_add_isotropicTensor_legendre {R : Type*} [CommRing R] [LinearOrder R]
-    [IsOrderedRing R] {lam mu : R} (h : 0 ≤ lam + mu) (ξ : ι × ι → R) :
-    mu * (ξ ⬝ᵥ ξ) ≤ ξ ⬝ᵥ ((mu • 1 + isotropicTensor (lam + mu) 0) *ᵥ ξ) := by
-  rw [dotProduct_smul_one_add_isotropicTensor_mulVec]
-  exact le_add_of_nonneg_right (mul_nonneg h (sq_nonneg _))
 
 /-- The weak form of the isotropic tensor against a zero-boundary test map agrees with
 that of `ξ ↦ μ ξ + (λ + μ) tr(ξ) I` on gradient matrices. -/
