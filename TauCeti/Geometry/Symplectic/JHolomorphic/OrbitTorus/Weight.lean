@@ -20,6 +20,7 @@ import Mathlib.Tactic.NoncommRing
 import Mathlib.Topology.Instances.Sign
 import TauCeti.GroupTheory.Index.IntProd
 import TauCeti.LinearAlgebra.Matrix.Charpoly.FinTwo
+import TauCeti.Topology.Algebra.Module.Determinant.LinearMap
 
 /-!
 # Four-twist weights of orbit tori and the signed iterates of the return map
@@ -429,9 +430,8 @@ theorem orbitTorusTwistSign_toMatrix'_eq_of_sign_det_eq {P P' : (Fin 2 → ℝ) 
     orbitTorusTwistSign (LinearMap.toMatrix' (P' : (Fin 2 → ℝ) →ₗ[ℝ] _)) =
       orbitTorusTwistSign (LinearMap.toMatrix' (P : (Fin 2 → ℝ) →ₗ[ℝ] _)) := by
   -- Read the determinants through the matrices of the maps.
-  simp only [← LinearMap.det_toMatrix', ContinuousLinearMap.toLinearMap_sub,
-    ContinuousLinearMap.toLinearMap_add, ContinuousLinearMap.toLinearMap_one, map_sub, map_add,
-    LinearMap.toMatrix'_one] at h₁ h₂
+  simp only [ContinuousLinearMap.det_one_sub_eq_det_one_sub_toMatrix',
+    ContinuousLinearMap.det_one_add_eq_det_one_add_toMatrix'] at h₁ h₂
   exact orbitTorusTwistSign_eq_of_sign_det_eq h₁ h₂
 
 omit [IsStrictOrderedRing R] in

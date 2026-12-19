@@ -162,9 +162,8 @@ theorem configurationCount_insert_eq_insert_insert_insert_of_isResonantBifurcati
   -- The torus of the fixed point keeps its label.
   rw [orbitTorusTwistSign_toMatrix'_eq_of_sign_det_eq hPs hP] at hwc'
   -- Read the determinants through the matrices of the maps.
-  simp only [← LinearMap.det_toMatrix', ContinuousLinearMap.toLinearMap_sub,
-    ContinuousLinearMap.toLinearMap_add, ContinuousLinearMap.toLinearMap_one, map_sub, map_add,
-    LinearMap.toMatrix'_one] at hQs hQQ hQd₁
+  simp only [ContinuousLinearMap.det_one_sub_eq_det_one_sub_toMatrix',
+    ContinuousLinearMap.det_one_add_eq_det_one_add_toMatrix'] at hQs hQQ hQd₁
   -- The tori of the two orbits have opposite untwisted signs and the same twist index.
   rw [torusWeight_orbitTorusTwistSign_eq_not hQd₁ hQs hQQ] at hwd'
   -- The class of `n` copies of `c` has `n ≥ 2` times its positive area, so `d` and `d'` differ from
