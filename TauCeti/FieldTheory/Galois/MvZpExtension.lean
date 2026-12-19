@@ -20,7 +20,7 @@ is identified with a product of copies of the additive group of the p-adic integ
 type can be empty or infinite. The rank-one case recovers `ZpExtension`.
 
 The uniform layer of index n is the fixed field of the closed subgroup of pⁿ-th powers.
-These subgroups and their fixed fields depend only on the extension and the prime. They
+These subgroups and their fixed fields depend only on the extension. They
 are carried to one another by isomorphisms of extensions. The uniform layers increase from
 the base field to the whole extension, strictly when there is at least one coordinate.
 In finite rank the defining subgroups are open.
@@ -28,6 +28,19 @@ In finite rank the defining subgroups are open.
 The construction follows the rank-one API in `TauCeti.FieldTheory.Galois.ZpExtension` and uses
 the uniform power subgroups of p-adic products from
 `TauCeti.Topology.Algebra.Group.Profinite.ProP.PadicInt.Product`.
+
+## References
+
+* K. Rubin, [*Euler systems*](https://swc-math.github.io/notes/files/99RubinES.pdf#page=31),
+  Definition II.1.1(ii), p. 21, for the Galois group in positive finite rank.
+* D. Wan, [*Class numbers and p-ranks in ℤₚᵈ-towers*](https://arxiv.org/pdf/1712.02906#page=1),
+  §1, for the uniform layers in finite rank.
+
+## Provenance
+
+Jz Pan's [lean-iwasawa implementation of multivariate towers and their layers](https://github.com/acmepjz/lean-iwasawa/blob/autoformalize.v1/Iwasawalib/FieldTheory/ZpExtension/Basic.lean#L35-L72)
+was consulted as an implementation guide. The structure and proofs here use the rank-one and
+product APIs cited above, with independently written Lean code.
 -/
 
 public section
@@ -131,8 +144,7 @@ theorem isEmpty_iff_surjective_algebraMap : IsEmpty ι ↔ Function.Surjective (
     have hsub : Subsingleton Gal(L/K) := E.galEquiv.injective.subsingleton
     intro x
     exact IntermediateField.mem_bot.mp <| (InfiniteGalois.mem_bot_iff_fixed x).mpr fun σ ↦ by
-      rw [Subsingleton.elim σ 1]
-      rfl
+      rw [Subsingleton.elim σ 1, AlgEquiv.one_apply]
   · intro h
     by_contra hι
     have : Nonempty ι := not_isEmpty_iff.mp hι
@@ -144,6 +156,17 @@ theorem isEmpty_iff_surjective_algebraMap : IsEmpty ι ↔ Function.Surjective (
     have : Subsingleton ℤ_[p] :=
       (ofAdd.injective.comp (Function.const_injective (α := ι) (β := ℤ_[p]))).subsingleton
     exact zero_ne_one (Subsingleton.elim (0 : ℤ_[p]) 1)
+
+include E in
+/-- The prime of a multivariate extension with at least one coordinate is intrinsic. -/
+theorem prime_eq [Nonempty ι] {q : ℕ} [Fact q.Prime] {ι' : Type*}
+    (E' : MvZpExtension q ι' K L) : p = q := by
+  have := E.isGalois
+  by_contra hpq
+  have hp := (isProP_multiplicative_pi_padicInt p ι).of_equiv E.galEquiv.symm
+  have hq := (isProP_multiplicative_pi_padicInt q ι').of_equiv E'.galEquiv.symm
+  have := hp.subsingleton_of_ne hq hpq
+  exact not_subsingleton (Multiplicative (ι → ℤ_[p])) E.galEquiv.surjective.subsingleton
 
 include E in
 /-- A multivariate p-adic extension with at least one coordinate has infinite degree. -/
@@ -211,11 +234,18 @@ theorem coe_layerSubgroup_eq_range (n : ℕ) :
     (E.layerSubgroup n : Set Gal(L/K)) = Set.range fun σ : Gal(L/K) ↦ σ ^ p ^ n :=
   Set.ext fun _ ↦ E.mem_layerSubgroup_iff_exists_pow_eq
 
-/-- The closed layer subgroup is independent of the coordinates and index type at fixed prime. -/
-theorem layerSubgroup_eq {ι' : Type*} (E' : MvZpExtension p ι' K L) (n : ℕ) :
-    E.layerSubgroup n = E'.layerSubgroup n :=
-  SetLike.ext fun _ ↦ by
-    rw [mem_layerSubgroup_iff_exists_pow_eq, mem_layerSubgroup_iff_exists_pow_eq]
+/-- The closed layer subgroup is independent of the realization of the multivariate extension. -/
+theorem layerSubgroup_eq {q : ℕ} [Fact q.Prime] {ι' : Type*}
+    (E' : MvZpExtension q ι' K L) (n : ℕ) : E.layerSubgroup n = E'.layerSubgroup n := by
+  by_cases hpq : p = q
+  · subst q
+    exact SetLike.ext fun _ ↦ by
+      rw [mem_layerSubgroup_iff_exists_pow_eq, mem_layerSubgroup_iff_exists_pow_eq]
+  · have hι : IsEmpty ι := not_nonempty_iff.mp fun h ↦ hpq (E.prime_eq E')
+    have : IsEmpty ι' :=
+      E'.isEmpty_iff_surjective_algebraMap.mpr (E.isEmpty_iff_surjective_algebraMap.mp hι)
+    exact SetLike.ext fun _ ↦ ⟨fun _ ↦ E'.mem_layerSubgroup_iff.mpr isEmptyElim,
+      fun _ ↦ E.mem_layerSubgroup_iff.mpr isEmptyElim⟩
 
 /-- The zeroth layer subgroup is the whole group. -/
 @[simp]
@@ -248,8 +278,8 @@ theorem mem_layer_iff {n : ℕ} {x : L} :
     obtain ⟨τ, rfl⟩ := E.mem_layerSubgroup_iff_exists_pow_eq.mp hσ
     exact h τ
 
-/-- Uniform layers at a fixed prime are independent of the choice of coordinates. -/
-theorem layer_eq {ι' : Type*} (E' : MvZpExtension p ι' K L) (n : ℕ) :
+/-- Uniform layers are independent of the realization of the multivariate extension. -/
+theorem layer_eq {q : ℕ} [Fact q.Prime] {ι' : Type*} (E' : MvZpExtension q ι' K L) (n : ℕ) :
     E.layer n = E'.layer n := by
   rw [layer, layer, E.layerSubgroup_eq E' n]
 
@@ -353,18 +383,17 @@ variable {p : ℕ} [Fact p.Prime] {ι : Type*} {K L K' L' : Type*}
 fields. The new coordinates are the old coordinates of the inverse conjugate automorphism. -/
 noncomputable def transport (e : K ≃+* K') (f : L ≃+* L')
     (h : ∀ c, f (algebraMap K L c) = algebraMap K' L' (e c)) :
-    MvZpExtension p ι K' L' := by
-  have := E.isGalois
-  have hg : IsGalois K' L' := IsGalois.of_equiv_equiv (RingHom.ext fun c ↦ (h c).symm)
-  let g' : Gal(L/K) ≃ₜ* Gal(L'/K') :=
-    { toMulEquiv := e.algAutCongr f h
-      continuous_toFun := e.continuous_algAutCongr f h
-      continuous_invFun := by
-        -- Use the bundled inverse so the conjugation lemma can rewrite it.
-        change Continuous (e.algAutCongr f h).symm
-        rw [RingEquiv.algAutCongr_symm]
-        exact e.symm.continuous_algAutCongr f.symm _ }
-  exact ⟨hg, g'.symm.trans E.galEquiv⟩
+    MvZpExtension p ι K' L' where
+  isGalois :=
+    have := E.isGalois
+    IsGalois.of_equiv_equiv (RingHom.ext fun c ↦ (h c).symm)
+  galEquiv := (ContinuousMulEquiv.mk (e.algAutCongr f h).symm
+    (by
+      rw [RingEquiv.algAutCongr_symm]
+      exact e.symm.continuous_algAutCongr f.symm _)
+    (by
+      rw [MulEquiv.invFun_eq_symm, MulEquiv.symm_symm]
+      exact e.continuous_algAutCongr f h)).trans E.galEquiv
 
 /-- The coordinates of a conjugated automorphism in the transported extension agree with those
 of the original automorphism. -/
@@ -372,10 +401,8 @@ of the original automorphism. -/
 theorem transport_galEquiv_apply (e : K ≃+* K') (f : L ≃+* L')
     (h : ∀ c, f (algebraMap K L c) = algebraMap K' L' (e c)) (σ : Gal(L/K)) :
     (E.transport e f h).galEquiv (e.algAutCongr f h σ) = E.galEquiv σ := by
-  simp only [transport, ContinuousMulEquiv.trans_apply]
-  congr 1
-  rw [ContinuousMulEquiv.symm_apply_eq]
-  rfl
+  simp only [transport, ContinuousMulEquiv.trans_apply, ContinuousMulEquiv.coe_mk,
+    MulEquiv.symm_apply_apply]
 
 /-- Transport carries the uniform layers onto the corresponding uniform layers, elementwise. -/
 @[simp]
