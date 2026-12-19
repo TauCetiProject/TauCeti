@@ -481,19 +481,16 @@ viewed as symbols of order `m'`. This is the form integrated by Balakrishnan's f
 `TauCeti.exists_classicalSymbol_forall_integral_comp_chartSobolevQuantization_comp_eq_sub`. -/
 theorem chartSobolevInclusion_comp_chartSobolevExpansionResolventParametrix
     (hφ : ∀ x, ∑ i, (e i).cutoffPullback (he i) (φ i) 1 x = 1) {z : ℂ} (hz : ∀ i, z⁻¹ ∈ R i)
-    {m' : ℝ} (hm' : 0 ≤ m') (hmd : -d ≤ m')
-    (hB : ∀ i, (Symbol.inclusion (by linarith : (0 + 0 : ℝ) ≤ m')
-      (((WeakParameterSymbol.ofSymbol (Symbol.ofSpatial
-        (fun x ↦ ψ₁ i x • ContinuousLinearMap.id ℂ ℂ) ((ψ₁ i).contDiff.smul contDiff_const))).comp
-          (WeakParameterSymbol.expansionRightNormalizedResolventParametrix (p i) (hp i) (b i)
-            N)).eval z⁻¹)).HasCompactSpatialSupport) :
+    {m' : ℝ} (hm' : 0 ≤ m') (hmd : -d ≤ m') :
     chartSobolevInclusion he φ (by linarith : (0 : ℝ) - m' ≤ d) ∘L
         chartSobolevExpansionResolventParametrix he φ ψ₁ θ hp b N z =
       (-z⁻¹) • chartSobolevQuantization he φ θ φ (fun i ↦ Symbol.inclusion
         (by linarith : (0 + 0 : ℝ) ≤ m') (((WeakParameterSymbol.ofSymbol (Symbol.ofSpatial
           (fun x ↦ ψ₁ i x • ContinuousLinearMap.id ℂ ℂ) ((ψ₁ i).contDiff.smul contDiff_const))).comp
             (WeakParameterSymbol.expansionRightNormalizedResolventParametrix (p i) (hp i) (b i)
-              N)).eval z⁻¹)) hB 0 := by
+              N)).eval z⁻¹))
+        (fun i ↦ (WeakParameterSymbol.hasCompactSpatialSupport_eval_ofSymbol_ofSpatial_comp
+          (ψ₁ i).contDiff (ψ₁ i).hasCompactSupport _ _).inclusion (by linarith)) 0 := by
   -- Both sides send a smooth function `u` to `-z⁻¹ G(z⁻¹) u`, read in `H^{-m'}(M)`.
   refine LinearMap.rangeClosure_ext _ fun u ↦ ?_
   rw [ContinuousLinearMap.comp_apply,

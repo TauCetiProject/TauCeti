@@ -61,7 +61,8 @@ and has compact resolvent, and suppose that the chart symbols of `P` expand to e
 above. Then `A^{-σ}`, `0 < σ < 1`, is Balakrishnan's integral of the resolvent parametrices of
 these expansions up to an operator gaining `s d` orders
 (`TauCeti.exists_negPow_eq_integral_chartSobolevExpansionResolventParametrix_sub`), and those
-parametrices are `t⁻¹` times the chart quantizations of the `ψᵢ Bₙ,ᵢ(-t⁻¹)`
+parametrices are `t⁻¹` times the chart quantizations of the `ψ₁ᵢ Bₙ,ᵢ(-t⁻¹)`, for cutoffs `ψ₁ᵢ`
+equal to `1` near the supports of the cutoffs `ψᵢ` on which the expansions hold
 (`TauCeti.chartSobolevInclusion_comp_chartSobolevExpansionResolventParametrix`). Comparing both
 descriptions as operators `H⁰(M) → H^{-1}(M)`, where the integral may be moved through the
 inclusion since its integrand is integrable
@@ -69,7 +70,9 @@ inclusion since its integrand is integrable
 
 `A^{-σ} = ∑ᵢ θᵢ Op(cᵢ) φᵢ - S`
 
-with the classical symbols `cᵢ` of order `-d σ` above, which do not depend on `s`, and
+with classical symbols `cᵢ` of order `-d σ` as above, but cut off by `ψ₁ᵢ` in place of `ψᵢ`:
+they vanish at the positions outside the support of `ψ₁ᵢ`, have principal symbol `ψ₁ᵢ(x)` times
+the Balakrishnan integral of `(1 - r pᵢ)⁻¹`, and do not depend on `s`; and
 `S : L²(M, μ) → H^{s d}(M)` for any prescribed `s ≥ 0`
 (`TauCeti.exists_negPow_eq_chartSobolevQuantization_classicalSymbol_sub`).
 
@@ -165,9 +168,8 @@ theorem exists_classicalSymbol_forall_integral_comp_chartSobolevQuantization_com
                   ((ψ i).contDiff.smul contDiff_const))).comp
                     (expansionRightNormalizedResolventParametrix (p i) (hp i) (a i) N)).eval
                       (-(t : ℂ)⁻¹)))
-              (fun i ↦ (hasCompactSpatialSupport_eval _ (ψ i).hasCompactSupport.isCompact
-                (fun _ hx ξ r ↦ coefficient_ofSymbol_ofSpatial_comp_eq_zero_of_notMem_tsupport
-                  (ψ i).contDiff _ hx ξ r) _).inclusion (by linarith)) s ∘L Q) =
+              (fun i ↦ (hasCompactSpatialSupport_eval_ofSymbol_ofSpatial_comp (ψ i).contDiff
+                (ψ i).hasCompactSupport _ _).inclusion (by linarith)) s ∘L Q) =
           P ∘L (chartSobolevInclusion he φ (by nlinarith : s - m' ≤ s - (0 - d * σ)) ∘L
               chartSobolevQuantization he φ θ φ' (fun i ↦ (c i).toSymbol) hc s -
             chartSobolevInclusion he φ
@@ -407,9 +409,6 @@ theorem exists_negPow_eq_chartSobolevQuantization_classicalSymbol_sub
     (fun t ht ↦ ?_) hcgK⟩
   have hG := chartSobolevInclusion_comp_chartSobolevExpansionResolventParametrix he φ ψ₁ θ hp b
     K hφ (neg_ofReal_ne_zero_and_forall_inv_mem hR ht).2 zero_le_one (by linarith)
-    (fun i ↦ (hasCompactSpatialSupport_eval _ (ψ₁ i).hasCompactSupport.isCompact
-      (fun _ hx ξ r ↦ coefficient_ofSymbol_ofSpatial_comp_eq_zero_of_notMem_tsupport
-        (ψ₁ i).contDiff _ hx ξ r) _).inclusion (by norm_num))
   simp only [inv_neg, neg_neg] at hG
   exact hG
 
