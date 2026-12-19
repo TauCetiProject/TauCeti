@@ -85,6 +85,14 @@ theorem unitsMap_mapMatrix_eq_mapEquiv {A B : Type*} [Semiring A] [Semiring B]
     Units.map (RingHom.mapMatrix (m := n) (σ : A →+* B) : Matrix _ _ A →* Matrix _ _ B) G =
       Units.mapEquiv (σ.mapMatrix (m := n)).toMulEquiv G := (rfl)
 
+/-- Entrywise transport of an invertible matrix cancels with the inverse transport. -/
+theorem unitsMap_mapMatrix_symm_apply_apply {A B : Type*} [Semiring A] [Semiring B]
+    (σ : A ≃+* B) (G : GL n A) :
+    Units.map (RingHom.mapMatrix (m := n) (σ.symm : B →+* A) : Matrix _ _ B →* Matrix _ _ A)
+      (Units.map (RingHom.mapMatrix (m := n) (σ : A →+* B) : Matrix _ _ A →* Matrix _ _ B) G) =
+        G :=
+  (Units.mapEquiv (σ.mapMatrix (m := n)).toMulEquiv).symm_apply_apply G
+
 /-- After change of scalars along `f`, the matrix of `g` factors as `F (F⁻¹ g)` for any `F`. -/
 theorem map_val_eq_mul_inv_mul (F : GL n S) (f : R →+* S) (g : GL n R) :
     (g : Matrix n n R).map f = (F : Matrix n n S) * ((F⁻¹ * map f g : GL n S) : Matrix n n S) := by

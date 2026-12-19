@@ -220,17 +220,8 @@ theorem reverseMatrix_gauge {ι : Type*} [Fintype ι] [DecidableEq ι] (G A : GL
       Matrix _ _ R →* Matrix _ _ R) G * A * G⁻¹) =
       Units.map (RingHom.mapMatrix (m := ι) (σ.symm : R →+* R) : Matrix _ _ R →* Matrix _ _ R) G *
         reverseMatrix σ A * G⁻¹ := by
-  rw [GeneralLinearGroup.unitsMap_mapMatrix_eq_mapEquiv,
-    reverseMatrix_eq_symm, reverseMatrix_eq_symm,
-    map_mul, map_mul,
-    MulEquiv.symm_apply_apply]
-  rw [map_inv, _root_.mul_inv_rev, _root_.mul_inv_rev, inv_inv, ← mul_assoc]
-  -- The inverse of the induced equivalence is induced by the inverse automorphism.
-  rw [GeneralLinearGroup.unitsMap_mapMatrix_eq_mapEquiv σ.symm,
-    Units.mapEquiv_symm, ← RingEquiv.mapMatrix_symm]
-  have h : (σ.mapMatrix (m := ι)).symm.toMulEquiv = (σ.mapMatrix (m := ι)).toMulEquiv.symm :=
-    RingEquiv.coe_toMulEquiv_symm (σ.mapMatrix (m := ι))
-  rw [h]
+  simp only [reverseMatrix_eq, map_mul, map_inv, _root_.mul_inv_rev, inv_inv, mul_assoc,
+    GeneralLinearGroup.unitsMap_mapMatrix_symm_apply_apply]
 
 /-- Reversal commutes with gauge transformations:
 `((A.gauge G) reversed) = (A reversed).gauge G`. -/

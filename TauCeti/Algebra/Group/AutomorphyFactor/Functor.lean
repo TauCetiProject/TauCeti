@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.CategoryTheory.Groupoid.ActionCategory.Curry
+public import Mathlib.CategoryTheory.Action
 public import TauCeti.Algebra.Group.AutomorphyFactor.Basic
 
 /-!
