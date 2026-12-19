@@ -241,6 +241,6 @@ theorem alongCurveWithin_four_mfderiv_riemannianExp_zero [I.Boundaryless]
   refine h.trans ?_
   exact congrArg (fun q : M ↦ ((-2 : ℝ) • (leviCivitaConnection I M).derivCurvatureTensor
     (leviCivitaConnection I M) q v w v v : E))
-    ((congrArg (riemannianExp I M p) (zero_smul ℝ v)).trans (riemannianExp_zero p))
+    (riemannianExp_zero_smul p v)
 
 end TauCeti.Manifold

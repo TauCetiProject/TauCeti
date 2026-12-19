@@ -104,8 +104,8 @@ namespace TauCeti.Manifold
 
 variable
   {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
-  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless]
-  {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [T2Space M] [IsManifold I ∞ M]
+  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
+  {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M]
   [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
   [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
   (γ : ℝ → M) (V : ∀ t, TangentSpace I (γ t))
@@ -116,7 +116,6 @@ field `V`. -/
 def exponentialVariation (s t : ℝ) : M :=
   riemannianExp I M (γ t) (s • V t)
 
-omit [I.Boundaryless] [T2Space M] in
 /-- The defining formula of the exponential variation. -/
 @[simp]
 theorem exponentialVariation_apply (s t : ℝ) :
@@ -128,6 +127,16 @@ theorem exponentialVariation_apply (s t : ℝ) :
 theorem exponentialVariation_zero : exponentialVariation I γ V 0 = γ := by
   funext t
   simp only [exponentialVariation_apply, zero_smul, riemannianExp_zero]
+
+/-- Replacing the field `V` by `-V` reverses the variation parameter of the exponential
+variation. -/
+@[simp]
+theorem exponentialVariation_neg (s : ℝ) :
+    exponentialVariation I γ (-V) s = exponentialVariation I γ V (-s) := by
+  funext t
+  simp only [exponentialVariation_apply, Pi.neg_apply, smul_neg, neg_smul]
+
+variable [I.Boundaryless] [T2Space M]
 
 /-- The variation field of the exponential variation is the given field. -/
 @[simp]
@@ -166,15 +175,6 @@ theorem contMDiffAt_exponentialVariation_zero {n : ℕ∞} {t : ℝ}
     ContMDiffAt 𝓘(ℝ, ℝ × ℝ) I n
       (fun z : ℝ × ℝ ↦ exponentialVariation I γ V z.1 z.2) (0, t) :=
   contMDiffAt_exponentialVariation γ V hV (by simp)
-
-omit [I.Boundaryless] [T2Space M] in
-/-- Replacing the field `V` by `-V` reverses the variation parameter of the exponential
-variation. -/
-@[simp]
-theorem exponentialVariation_neg (s : ℝ) :
-    exponentialVariation I γ (-V) s = exponentialVariation I γ V (-s) := by
-  funext t
-  simp only [exponentialVariation_apply, Pi.neg_apply, smul_neg, neg_smul]
 
 /-- For each `t`, the transverse curve `s ↦ exp_(γ t) (s • V t)` of the exponential variation is a
 geodesic on the maximal geodesic interval of `V t`, leaving `γ t` with velocity `V t`. -/

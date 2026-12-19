@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.IntegralCurve.Basic
 public import TauCeti.Geometry.Manifold.MFDeriv.Curve
+import TauCeti.Topology.Connected.Basic
 import Mathlib.Analysis.Calculus.ContDiff.RCLike
 import Mathlib.Analysis.ODE.ExistUnique
 import Mathlib.Geometry.Manifold.IntegralCurve.Transform
@@ -15,11 +16,15 @@ import Mathlib.Topology.Connected.Clopen
 /-!
 # Uniqueness of integral curves on intervals with endpoints
 
-Integral curves of a vector field on a preconnected real parameter set agree everywhere
+On a Hausdorff manifold, integral curves on a preconnected real parameter set agree everywhere
 if they agree once and the vector field is C¹ along the first curve, including when the
 initial time is an endpoint. The local comparison uses one-sided derivatives and Grönwall's
 inequality in a fixed chart. It does not require an extension of either curve beyond its
 parameter set, nor regularity of the vector field away from the first curve.
+
+If the field vanishes at one point and is C¹ there, a curve passing through that point
+is constant, even without a Hausdorff assumption (`IsMIntegralCurveOn.apply_eq_of_eq_zero`
+and `IsMIntegralCurve.apply_eq_of_eq_zero`).
 
 The curves may meet the boundary of the manifold. In a chart the coordinate field is C¹
 within the range of the model, which is convex, so it is Lipschitz on a neighbourhood relative
@@ -140,6 +145,32 @@ theorem eventuallyEq_of_isPreconnected
     (fun r hr ↦ (hgood (hsub hr)).1.1) (fun r hr ↦ (hgood (hsub hr)).2.1)
     (fun r hr ↦ (hgood (hsub hr)).1.2) (fun r hr ↦ (hgood (hsub hr)).2.2) hlip
     left_mem_uIcc heq right_mem_uIcc
+
+/-- An integral curve through a zero of the field is constant on any preconnected set of
+times, including its endpoints. The field need only be C¹ at the zero. -/
+theorem apply_eq_of_eq_zero (hγ : IsMIntegralCurveOn γ v s) (hs : IsPreconnected s)
+    (ht₀ : t₀ ∈ s)
+    (hv : CMDiffAt 1 (fun x ↦ (⟨x, v x⟩ : TangentBundle I M)) (γ t₀)) (h : v (γ t₀) = 0)
+    {t : ℝ} (ht : t ∈ s) : γ t = γ t₀ := by
+  let : PreconnectedSpace s := isPreconnected_iff_preconnectedSpace.mp hs
+  have : T1Space M := I.t1Space M
+  -- Restrict to the parameter set so that the local comparison includes endpoints.
+  refine isPreconnected_univ.eqOn_const_of_eventually_eq
+    (f := fun u : s ↦ γ u) (mem_univ ⟨t₀, ht₀⟩)
+    (fun _ _ ↦ hγ.continuousOn.domRestrict.continuousAt) ?_ (mem_univ ⟨t, ht⟩)
+  intro u _ hu
+  have he := ((isMIntegralCurve_const h).isMIntegralCurveOn s).eventuallyEq_of_isPreconnected
+    hγ hs u.property hv hu.symm
+  rw [nhds_subtype_eq_comap_nhdsWithin]
+  exact Filter.preimage_mem_comap he.symm
+
+/-- A global integral curve through a zero of the field is constant if the field is C¹
+at that zero. -/
+theorem _root_.IsMIntegralCurve.apply_eq_of_eq_zero
+    (hv : CMDiffAt 1 (fun x ↦ (⟨x, v x⟩ : TangentBundle I M)) (γ t₀))
+    (hγ : IsMIntegralCurve γ v) (h : v (γ t₀) = 0) (t : ℝ) : γ t = γ t₀ :=
+  (hγ.isMIntegralCurveOn univ).apply_eq_of_eq_zero isPreconnected_univ (mem_univ t₀)
+    hv h (mem_univ t)
 
 /-- Integral curves of a vector field on a preconnected real parameter set are determined
 by their value at any one parameter, including an endpoint, provided the vector field is C¹

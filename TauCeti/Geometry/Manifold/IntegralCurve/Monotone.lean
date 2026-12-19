@@ -52,10 +52,9 @@ only upwards: once `f (γ a) ≥ c`, it stays in `{f > c}` at every later time, 
 field pointing out of a domain `{f ≤ c}` along its boundary are shown never to re-enter it.
 
 Finally, an integral curve along which the vector field vanishes does not move at all: it is a
-constant curve. On a Hausdorff manifold it suffices that the field vanishes at one point of the
-curve and is `C¹` there, by uniqueness of integral curves. This holds for integral curves on any
-preconnected set of times, including those with an endpoint such as `[0, ∞)`: a forward trajectory
-starting at an equilibrium stays there.
+constant curve. By `IsMIntegralCurveOn.apply_eq_of_eq_zero`, it suffices that the field vanishes
+at one point of the curve and is `C¹` there. This holds for any preconnected set of times,
+including those with an endpoint such as `[0, ∞)`.
 
 Comparing with constant curves, a curve on a preconnected parameter set whose velocity vanishes
 whenever it lies in an open set `U` stays at the point where it first meets `U`
@@ -90,8 +89,6 @@ chord is shown to stay out of a region on which its Hamiltonian vector fields va
   a level of `f` only upwards when `df(v) > 0` along that level.
 * `IsMIntegralCurve.apply_eq_of_forall_eq_zero`: an integral curve along which the vector field
   vanishes is constant.
-* `IsMIntegralCurveOn.apply_eq_of_eq_zero` and `IsMIntegralCurve.apply_eq_of_eq_zero`: an integral
-  curve through a zero of the field, at which the field is `C¹`, is constant.
 * `IsPreconnected.apply_eq_of_hasMFDerivWithinAt_zero`: a curve whose velocity vanishes in an open
   set `U` stays at the point where it meets `U`.
 * `IsOpen.apply_notMem_of_hasMFDerivWithinAt_of_eq_zero`: a chord of vector fields vanishing on an
@@ -146,33 +143,12 @@ theorem apply_eq_of_forall_eq_zero [IsManifold I 1 M] (hγ : IsMIntegralCurve γ
       -- The two zeros live in the tangent-space and the model-space spelling of one type.
       rfl) t s
 
-/-- **An integral curve through a zero of the field is constant.** On a Hausdorff manifold, if an
-integral curve `γ` of `v` on a preconnected set of times `s`, possibly with endpoints such as
-`[0, ∞)`, passes through a zero of `v` at the time `t₀`, and `v` is `C¹` at that point, then `γ`
-stays at that point on `s`: by uniqueness of integral curves, which holds from an endpoint as well,
-it agrees with the constant curve, an integral curve because `v` vanishes. -/
-theorem _root_.IsMIntegralCurveOn.apply_eq_of_eq_zero [IsManifold I 1 M] [T2Space M] {s : Set ℝ}
-    (hγ : IsMIntegralCurveOn γ v s) (hs : IsPreconnected s) {t₀ : ℝ} (ht₀ : t₀ ∈ s)
-    (hv : CMDiffAt 1 (fun x ↦ (⟨x, v x⟩ : TangentBundle I M)) (γ t₀)) (h : v (γ t₀) = 0)
-    {t : ℝ} (ht : t ∈ s) : γ t = γ t₀ :=
-  ((((isMIntegralCurve_const h).isMIntegralCurveOn s).eqOn_of_isPreconnected hγ hs ht₀
-    (fun _ _ ↦ hv) rfl) ht).symm
-
-/-- **A global integral curve through a zero of the field is constant.** On a Hausdorff manifold,
-if the field `v` vanishes at the point `γ t₀` of a global integral curve `γ` and is `C¹` at that
-point, then `γ` is the constant curve at that point. -/
-theorem apply_eq_of_eq_zero [IsManifold I 1 M] [T2Space M] {t₀ : ℝ}
-    (hv : CMDiffAt 1 (fun x ↦ (⟨x, v x⟩ : TangentBundle I M)) (γ t₀))
-    (hγ : IsMIntegralCurve γ v) (h : v (γ t₀) = 0) (t : ℝ) : γ t = γ t₀ :=
-  (hγ.isMIntegralCurveOn univ).apply_eq_of_eq_zero isPreconnected_univ (mem_univ t₀)
-    hv h (mem_univ t)
-
 /-- **Monotonicity along an integral curve, away from the zeros of the field.** Let `v` be a `C¹`
-vector field on a Hausdorff manifold, and `f` a real function which is differentiable with
+vector field, and `f` a real function which is differentiable with
 `df(v) ≤ 0` at every point where `v` does not vanish. Then `f` is antitone along every integral
 curve of `v`: an integral curve through a zero of `v` is constant, and any other one stays where
 `v ≠ 0`. Nothing is assumed of `f` at the zeros of `v`. -/
-theorem antitone_comp_of_ne_zero [IsManifold I 1 M] [T2Space M]
+theorem antitone_comp_of_ne_zero [IsManifold I 1 M]
     (hv : CMDiff 1 (fun x ↦ (⟨x, v x⟩ : TangentBundle I M))) (hγ : IsMIntegralCurve γ v)
     (hf : ∀ x, v x ≠ 0 → MDifferentiableAt I 𝓘(ℝ) f x)
     (hvf : ∀ x, v x ≠ 0 → mvfderiv I f x (v x) ≤ 0) : Antitone (f ∘ γ) := by
@@ -185,10 +161,10 @@ theorem antitone_comp_of_ne_zero [IsManifold I 1 M] [T2Space M]
   · exact hγ.antitone_comp (fun u ↦ hf _ (not_exists.1 h u)) fun u ↦ hvf _ (not_exists.1 h u)
 
 /-- **Strict decrease along an integral curve, away from the zeros of the field.** Let `v` be a
-`C¹` vector field on a Hausdorff manifold, and `f` a real function which is differentiable with
+`C¹` vector field, and `f` a real function which is differentiable with
 `df(v) ≤ 0` at every point where `v` does not vanish. If `df(v) < 0` at `γ s` for an integral
 curve `γ` of `v`, then `f (γ t) < f (γ s)` for every `t > s`. -/
-theorem lt_of_mvfderiv_apply_lt_zero_of_ne_zero [IsManifold I 1 M] [T2Space M]
+theorem lt_of_mvfderiv_apply_lt_zero_of_ne_zero [IsManifold I 1 M]
     (hv : CMDiff 1 (fun x ↦ (⟨x, v x⟩ : TangentBundle I M))) (hγ : IsMIntegralCurve γ v)
     (hf : ∀ x, v x ≠ 0 → MDifferentiableAt I 𝓘(ℝ) f x)
     (hvf : ∀ x, v x ≠ 0 → mvfderiv I f x (v x) ≤ 0) {s t : ℝ}

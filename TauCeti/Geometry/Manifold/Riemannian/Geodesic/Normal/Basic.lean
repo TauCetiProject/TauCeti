@@ -292,14 +292,6 @@ theorem isInvertible_mfderiv_riemannianExp_comp_val (h : IsNormalDomain I M p U)
   exact ((h.isLocalDiffeomorphOn ⟨v, h.mem_opens.1 v.property⟩).isInvertible_mfderiv (by simp)).comp
     ContinuousLinearMap.isInvertible_equiv
 
-variable [I.Boundaryless] [T2Space M]
-
-/-- **The radial segment of a normal domain is a geodesic on `[0, 1]`.** -/
-theorem isGeodesicCurveOn_riemannianExp_smul_Icc (h : IsNormalDomain I M p U) (hv : v ∈ U) :
-    IsGeodesicCurveOn I (fun t : ℝ ↦ riemannianExp I M p (t • v)) (Icc 0 1) :=
-  Manifold.isGeodesicCurveOn_riemannianExp_smul_Icc zero_lt_one
-    (h.mem_geodesicInterval hv le_rfl zero_le_one) (h.mem_geodesicInterval hv zero_le_one le_rfl)
-
 /-- The base point belongs to every normal neighbourhood. -/
 theorem self_mem_image (h : IsNormalDomain I M p U) : p ∈ riemannianExp I M p '' U :=
   ⟨0, h.zero_mem, riemannianExp_zero p⟩
@@ -321,6 +313,14 @@ theorem riemannianExp_smul_ne (h : IsNormalDomain I M p U) (hU : Metric.ball 0 r
 theorem image_mem_nhds (h : IsNormalDomain I M p U) :
     riemannianExp I M p '' U ∈ 𝓝 p :=
   h.isOpen_image.mem_nhds h.self_mem_image
+
+variable [I.Boundaryless] [T2Space M]
+
+/-- **The radial segment of a normal domain is a geodesic on `[0, 1]`.** -/
+theorem isGeodesicCurveOn_riemannianExp_smul_Icc (h : IsNormalDomain I M p U) (hv : v ∈ U) :
+    IsGeodesicCurveOn I (fun t : ℝ ↦ riemannianExp I M p (t • v)) (Icc 0 1) :=
+  Manifold.isGeodesicCurveOn_riemannianExp_smul_Icc zero_lt_one
+    (h.mem_geodesicInterval hv le_rfl zero_le_one) (h.mem_geodesicInterval hv zero_le_one le_rfl)
 
 /-- The Riemannian length of the differential of the exponential map, applied to a fixed tangent
 vector `w`, is smooth on any normal domain, where that differential is injective. -/
@@ -552,9 +552,6 @@ theorem exists_partialDiffeomorph_riemannianExp_comp {F : Type*} [NormedAddCommG
     hlocal.partialDiffeomorphOfInjOn_source hs hinj,
     hlocal.coe_partialDiffeomorphOfInjOn hs hinj⟩
 
-variable [I.Boundaryless] [T2Space M]
-
-omit [I.Boundaryless] [T2Space M] in
 /-- The differential of the logarithm at `exp_p v` is a left inverse of the differential of the
 exponential map at a vector `v` of the normal domain. -/
 theorem mfderiv_riemannianLog_comp_mfderiv_riemannianExp (h : IsNormalDomain I M p U)
@@ -571,7 +568,6 @@ theorem mfderiv_riemannianLog_comp_mfderiv_riemannianExp (h : IsNormalDomain I M
         (by simp)).hasMFDerivAt)
     ((hasMFDerivAt_id v).congr_of_eventuallyEq_abuse heq)
 
-omit [I.Boundaryless] [T2Space M] in
 /-- The differential of the logarithm at `exp_p v` is a right inverse of the differential of the
 exponential map at a vector `v` of the normal domain. -/
 theorem mfderiv_riemannianExp_comp_mfderiv_riemannianLog (h : IsNormalDomain I M p U)
@@ -593,7 +589,6 @@ theorem mfderiv_riemannianExp_comp_mfderiv_riemannianLog (h : IsNormalDomain I M
     ((hasMFDerivAt_id (riemannianExp I M p v)).congr_of_eventuallyEq_abuse heq)
   rwa [h.riemannianLog_riemannianExp hv] at hcomp
 
-omit [I.Boundaryless] [T2Space M] in
 /-- The differential of the logarithm is invertible at every point of the normal
 neighbourhood. -/
 theorem isInvertible_mfderiv_riemannianLog (h : IsNormalDomain I M p U)
@@ -609,6 +604,8 @@ theorem isInvertible_mfderiv_riemannianLog (h : IsNormalDomain I M p U)
     riemannianLog I M p U p = 0 := by
   have h0 := h.riemannianLog_riemannianExp h.zero_mem
   rwa [riemannianExp_zero] at h0
+
+variable [I.Boundaryless] [T2Space M]
 
 /-- **The logarithm of the base point along a radial geodesic.** If `v` lies in the domain of
 `exp_p` and `-d(exp_p)_v v` lies in a normal domain `V` at `exp_p v`, then `log_{exp_p v} p` is
@@ -743,18 +740,20 @@ theorem IsNormalDomain.mapsTo_radialGeodesicHomotopy {q : M} {U : Set (TangentSp
   rintro ⟨s, x⟩ ⟨hs, hx⟩
   exact ⟨s • riemannianLog I M q U x, hq.smul_mem (riemannianLog_mem hx) hs.1 hs.2, rfl⟩
 
-variable [I.Boundaryless] [T2Space M]
-
+/-- The radial homotopy starts at its centre. -/
 @[simp]
 theorem radialGeodesicHomotopy_zero_left (q : M) (U : Set (TangentSpace I q)) (x : M) :
     radialGeodesicHomotopy I M q U (0, x) = q := by
   simp [radialGeodesicHomotopy]
 
+/-- The radial homotopy fixes the centre of a normal neighbourhood. -/
 @[simp]
 theorem IsNormalDomain.radialGeodesicHomotopy_self_right {q : M} {U : Set (TangentSpace I q)}
     (hq : IsNormalDomain I M q U) (s : ℝ) :
     radialGeodesicHomotopy I M q U (s, q) = q := by
   simp [radialGeodesicHomotopy, hq.riemannianLog_self]
+
+variable [I.Boundaryless] [T2Space M]
 
 /-- When `U` is a normal domain at `q`, the natural domain of `radialGeodesicHomotopy` is open in
 `ℝ × M`. -/

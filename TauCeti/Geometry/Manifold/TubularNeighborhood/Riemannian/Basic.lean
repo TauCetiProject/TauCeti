@@ -18,8 +18,9 @@ Its natural domain consists of the classes whose representatives lie in the doma
 ambient exponential map. This domain contains the zero section and is star-convex in each fibre.
 
 The definitions use only the individual normal spaces of a `C^n` embedding with `n ≠ 0`.
-The model fibre `P` of the total space is arbitrary. For a boundaryless Hausdorff ambient
-manifold the normal exponential restricts to the original embedding on the zero section.
+The model fibre `P` of the total space is arbitrary. The normal exponential restricts to
+the original embedding on the zero section, even when the ambient manifold has boundary
+or lacks the Hausdorff property.
 
 The Riemannian tubular neighbourhood theorem uses a restriction of the normal exponential
 that maps a neighbourhood of the zero section diffeomorphically onto a neighbourhood of
@@ -122,21 +123,19 @@ theorem normalExp_normalClass_orthogonal (x : M) (v : (f.isImmersion.tangentRang
       Manifold.riemannianExp J N (f x) v := by
   simp only [normalExp_normalClass, Submodule.starProjection_mem_subspace_eq_self]
 
-variable [J.Boundaryless]
+/-- The normal exponential sends the zero section to the original embedding. -/
+@[simp]
+theorem normalExp_zeroSection (x : M) :
+    f.normalExp hn (zeroSection P (fun x ↦ f.isImmersion.NormalSpace x hn) x) = f x := by
+  rw [normalExp_apply, zeroSection_snd, map_zero, Manifold.riemannianExp_zero, zeroSection_proj]
 
 /-- Outside its natural domain, the normal exponential takes the value of the embedding at
 the base point. -/
 @[simp]
-theorem normalExp_of_notMem_normalExpDomain
+theorem normalExp_of_notMem_normalExpDomain [J.Boundaryless]
     {p : TotalSpace P (fun x ↦ f.isImmersion.NormalSpace x hn)}
     (hp : p ∉ f.normalExpDomain hn) : f.normalExp hn p = f p.proj := by
   rw [normalExp_apply]
   exact Manifold.riemannianExp_of_notMem_expDomain (mt (f.mem_normalExpDomain hn p).2 hp)
-
-/-- The normal exponential sends the zero section to the original embedding. -/
-@[simp]
-theorem normalExp_zeroSection [T2Space N] (x : M) :
-    f.normalExp hn (zeroSection P (fun x ↦ f.isImmersion.NormalSpace x hn) x) = f x := by
-  rw [normalExp_apply, zeroSection_snd, map_zero, Manifold.riemannianExp_zero, zeroSection_proj]
 
 end TauCeti.SmoothEmbedding
