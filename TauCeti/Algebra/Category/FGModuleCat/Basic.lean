@@ -33,6 +33,10 @@ feeds the Grothendieck-group computation for finite-dimensional vector spaces.
   ring.
 * `FGModuleCat.finite_comp_forget₂_obj`: the values of a functor to `FGModuleCat R`, composed
   with the forgetful functor, are finitely generated modules.
+* `FGModuleCat.finite_forget₂_obj`: the values of the forgetful functor to `ModuleCat R` are
+  finitely generated modules.
+* `FGModuleCat.forget₂Braided`: over a commutative ring, the forgetful functor to `ModuleCat R`
+  is braided.
 * `FGModuleCat.hom_hom_add`, `FGModuleCat.hom_hom_smul`: morphisms of finitely generated modules
   add and scale pointwise, the companions of Mathlib's `FGModuleCat.hom_hom_comp` and
   `FGModuleCat.hom_hom_id`.
@@ -102,6 +106,19 @@ instance _root_.FGModuleCat.finite_comp_forget₂_obj {R : Type u} [Ring R] {D :
     [Category D] (F : D ⥤ FGModuleCat.{v} R) (X : D) :
     Module.Finite R ((F ⋙ forget₂ (FGModuleCat R) (ModuleCat R)).obj X) :=
   (F.obj X).property
+
+/-- The values of the forgetful functor from finitely generated modules are finitely generated
+modules. -/
+instance _root_.FGModuleCat.finite_forget₂_obj {R : Type u} [Ring R] (X : FGModuleCat.{v} R) :
+    Module.Finite R ((forget₂ (FGModuleCat.{v} R) (ModuleCat.{v} R)).obj X) :=
+  X.property
+
+/-- The forgetful functor from finitely generated modules is braided: it is the inclusion of a
+full braided monoidal subcategory. -/
+noncomputable instance _root_.FGModuleCat.forget₂Braided (R : Type u) [CommRing R] :
+    (forget₂ (FGModuleCat.{u} R) (ModuleCat.{u} R)).Braided :=
+  -- The full-subcategory `HasForget₂` instance defines `forget₂` as the inclusion `P.ι`.
+  inferInstanceAs (ModuleCat.isFG.{u} R).ι.Braided
 
 /-- The linear map underlying a sum of morphisms of finitely generated modules is the sum of the
 linear maps underlying them: addition of morphisms in a full subcategory of `ModuleCat R` is the

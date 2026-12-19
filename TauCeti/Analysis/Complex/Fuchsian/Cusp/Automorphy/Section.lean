@@ -27,6 +27,12 @@ order convention built into the frame:
 this is the local description at the cusp of the invertible sheaf on the compact quotient that the
 weight-`k` transformation data induces (Diamond–Shurman §§3.5–3.6).
 
+* In a product of frames or sections, each pair of factors of the width parameter
+  `sqrtCoordinate` contributes one power of the cusp coordinate to the coefficient
+  (`automorphyFrame_mul_automorphyFrame`, `automorphySection_mul_automorphySection`).
+  For exponents `r, t` and coefficients `F, G` analytic at zero, the product coefficient
+  thus has order `⌊(r + t) / 2⌋ + ord F + ord G` at zero
+  (`TauCeti.analyticOrderAt_sub_pow_smul` and `analyticOrderAt_mul`).
 * The section is additive and `ℂ`-linear in `G`
   (`TauCeti.Subgroup.CuspDatum.automorphySection_add`,
   `TauCeti.Subgroup.CuspDatum.automorphySection_const_smul`).
@@ -93,6 +99,26 @@ theorem automorphySection_const_smul (s : SL(2, ℝ)) (k : ℤ) (r : ℕ) (c : �
   ext τ
   simp only [automorphySection_def, Pi.smul_apply, smul_eq_mul]
   ring
+
+/-- Since the width parameter `sqrtCoordinate` squares to the cusp coordinate
+`coordinate`, each pair of powers contributes one power of the cusp coordinate. -/
+theorem automorphyFrame_mul_automorphyFrame (s : SL(2, ℝ)) (k l : ℤ) (r t : ℕ) (τ : ℍ) :
+    automorphyFrame D s k r τ * automorphyFrame D s l t τ =
+      automorphyFrame D s (k + l) ((r + t) % 2) τ * coordinate D τ ^ ((r + t) / 2) := by
+  have hq : sqrtCoordinate D τ ^ (r + t) =
+      sqrtCoordinate D τ ^ ((r + t) % 2) * coordinate D τ ^ ((r + t) / 2) := by
+    rw [← sqrtCoordinate_sq D, ← pow_mul, ← pow_add, Nat.mod_add_div]
+  simp only [automorphyFrame_def, neg_add, zpow_add₀ (denom_ne_zero _ _)]
+  rw [mul_mul_mul_comm, ← pow_add, hq, ← mul_assoc]
+
+/-- Multiplying local sections in reduced frames transfers a power of the cusp coordinate
+to the coefficient. In particular two exponents equal to one give a factor of `id`. -/
+theorem automorphySection_mul_automorphySection (s : SL(2, ℝ)) (k l : ℤ) (r t : ℕ)
+    (F G : ℂ → ℂ) (τ : ℍ) :
+    automorphySection D s k r F τ * automorphySection D s l t G τ =
+      automorphySection D s (k + l) ((r + t) % 2) (id ^ ((r + t) / 2) * (F * G)) τ := by
+  simp only [automorphySection_def, Pi.mul_apply, Pi.pow_apply, id_eq]
+  rw [mul_mul_mul_comm, automorphyFrame_mul_automorphyFrame, mul_assoc]
 
 variable {D} {s g : SL(2, ℝ)} {k : ℤ} {r : ℕ} {A : ℝ} {G : ℂ → ℂ}
 
