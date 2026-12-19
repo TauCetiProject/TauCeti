@@ -44,7 +44,6 @@ theorem exists_continuousMulEquiv_pi_padicInt_of_isClosed [Finite ι]
     (hH : IsClosed (H : Set (Multiplicative (ι → ℤ_[p])))) :
     ∃ κ : Type u, Cardinal.mk κ ≤ Cardinal.mk ι ∧
       Nonempty (H ≃ₜ* Multiplicative (κ → ℤ_[p])) := by
-  have : IsClosed (H : Set (Multiplicative (ι → ℤ_[p]))) := hH
   have hG := isProP_multiplicative_pi_padicInt p ι
   have hfg := isTopologicallyFinitelyGenerated_multiplicative_pi_padicInt p ι
   obtain ⟨r, ⟨e⟩⟩ := (hG.subgroup H).exists_continuousMulEquiv_pi_padicInt
@@ -62,7 +61,6 @@ theorem nonempty_continuousMulEquiv_pi_padicInt_of_isOpen [Finite ι]
     (hH : IsOpen (H : Set (Multiplicative (ι → ℤ_[p])))) :
     Nonempty (H ≃ₜ* Multiplicative (ι → ℤ_[p])) := by
   have hclosed := H.isClosed_of_isOpen hH
-  have : IsClosed (H : Set (Multiplicative (ι → ℤ_[p]))) := hclosed
   have hG := isProP_multiplicative_pi_padicInt p ι
   have hfg := hG.isTopologicallyFinitelyGenerated_of_isClosed
     (isTopologicallyFinitelyGenerated_multiplicative_pi_padicInt p ι) hclosed
