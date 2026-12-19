@@ -235,21 +235,10 @@ theorem hasCompactSupport_ballGreenKernelL1 (n : ℕ) : HasCompactSupport (ballG
 an integrable `L¹(B)`-valued function for `ν`. -/
 theorem integrable_smul_ballGreenKernelL1 {ν : Measure (EuclideanSpace ℝ (Fin n))}
     {f : EuclideanSpace ℝ (Fin n) → ℝ} (hf : IntegrableOn f (ball 0 1) ν) :
-    Integrable (fun x => f x • ballGreenKernelL1 n x) ν := by
-  have hind : (fun x => f x • ballGreenKernelL1 n x) =
-      (ball 0 1).indicator fun x => f x • ballGreenKernelL1 n x := by
-    ext1 x
-    by_cases hx : x ∈ ball (0 : EuclideanSpace ℝ (Fin n)) 1
-    · rw [indicator_of_mem hx]
-    · rw [indicator_of_notMem hx, ballGreenKernelL1_of_notMem_ball hx, smul_zero]
-  obtain ⟨C, hC⟩ := (continuous_ballGreenKernelL1 n).bounded_above_of_compact_support
-    (hasCompactSupport_ballGreenKernelL1 n)
-  rw [hind, integrable_indicator_iff measurableSet_ball]
-  refine Integrable.mono' (hf.norm.mul_const C)
-    (hf.aestronglyMeasurable.smul (continuous_ballGreenKernelL1 n).aestronglyMeasurable)
-    (Eventually.of_forall fun x => ?_)
-  rw [norm_smul]
-  exact mul_le_mul_of_nonneg_left (hC x) (norm_nonneg _)
+    Integrable (fun x => f x • ballGreenKernelL1 n x) ν :=
+  (hf.smul_continuousOn_of_subset (continuous_ballGreenKernelL1 n).continuousOn measurableSet_ball
+    (isCompact_closedBall 0 1) ball_subset_closedBall).integrable_of_forall_notMem_eq_zero
+    fun _ hx => by rw [ballGreenKernelL1_of_notMem_ball hx, smul_zero]
 
 /-- **Green potentials of weighted measures as `L¹` functions.** Let `ν` be an s-finite measure on
 `ℝⁿ` and `f` integrable on the unit ball `B` for `ν`. The `L¹(B)`-valued integral of
