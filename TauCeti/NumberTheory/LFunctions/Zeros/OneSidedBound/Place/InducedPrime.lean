@@ -7,8 +7,10 @@ module
 
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.Host
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.OfInt
+public import TauCeti.NumberTheory.NumberField.CMField.FinitePlace
 public import TauCeti.NumberTheory.NumberField.FinitePlace.Padic.Embedding
 public import TauCeti.RingTheory.DedekindDomain.HeightOneSpectrumAction
+import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.FrobeniusOrbit
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.Galois
 import TauCeti.NumberTheory.NumberField.AutomorphismAction
 import TauCeti.NumberTheory.NumberField.Cyclotomic.InertCongruence
@@ -105,5 +107,57 @@ theorem hostPadicPrime_mul_placeOfInt_neg_pow_of_odd (P : Parameters) (s : ℕ) 
   simp only [Q, mem_hostPadicPrime_iff, P.hostEmbedding_apply, map_mul, AlgEquiv.mul_apply,
     RingOfIntegers.coe_eq_algebraMap, NumberField.algebraMap_smul_eq_apply,
     AlgEquiv.restrictScalars_apply, σ, E]
+
+/-- At a prime inert in the quadratic base, two cyclotomic labels induce the same prime or
+conjugate primes if and only if they differ by a power of the signed label `u(-p)`.
+
+Provenance: adapted from `New.Data.inducedPlace_eq_or_star_iff` in
+`grh/src/New/UpperBound/Divisibility/MarkedPrimes.lean` of
+[lsernau/grh-lean](https://github.com/lsernau/grh-lean) at commit
+`72fead102f663d5c7a407964a13dc0cf9d977207` (Apache 2.0, Copyright 2026 Anthropic, PBC). -/
+theorem hostPadicPrime_eq_or_conjPlace_iff (P : Parameters) (s : ℕ) (ι : ℂ →+* F)
+    (hp : legendreSym P.d p = -1) (σ τ : (ZMod (P.q₁ s))ˣ) :
+    P.hostPadicPrime s p ι σ = P.hostPadicPrime s p ι τ ∨
+      P.hostPadicPrime s p ι σ = (P.hostPadicPrime s p ι τ).conjPlace ↔
+        ∃ i : ℕ, σ = P.placeOfInt s (-(p : ℤ)) ^ i * τ := by
+  let E := P.hostField s
+  let e := autEquivPow E (P.irreducible_cyclotomic_baseField s)
+  let Q := (P.hostPadicPrime s p ι τ).asIdeal
+  have : Q.LiesOver (Ideal.span {(p : ℤ)}) :=
+    (ι.comp (P.hostEmbedding s τ).toRingHom).liesOver_span_padicPrime p
+  let v := InfinitePlace.mk (P.hostField s).val.toRingHom
+  have hv : v.IsRamified ℚ :=
+    InfinitePlace.isRamified_iff.mpr ⟨IsTotallyComplex.isComplex _, IsTotallyReal.isReal _⟩
+  have hc : TauCeti.NumberField.complexConjugationAt ℚ v hv = (complexConj E).restrictScalars ℚ :=
+    (TauCeti.NumberField.eq_complexConjugationAt ℚ hv (isConj_complexConj E v.embedding)).symm
+  have hconj : TauCeti.NumberField.complexConjugationAt ℚ v hv • Q =
+      (P.hostPadicPrime s p ι τ).conjPlace.asIdeal := by
+    rw [hc, asIdeal_conjPlace]
+    -- `restrictScalars ℚ` acts on ideals via the same underlying ring automorphism
+    rfl
+  have hshift : (P.hostPadicPrime s p ι σ).asIdeal = e.symm (τ / σ) • Q := by
+    have hinv : e.symm (τ / σ) = (e.symm (σ / τ))⁻¹ := by rw [← map_inv, inv_div]
+    rw [hinv]
+    ext z
+    rw [Ideal.mem_inv_pointwise_smul_iff, mem_hostPadicPrime_iff]
+    simp only [Q, mem_hostPadicPrime_iff, P.hostEmbedding_apply, RingOfIntegers.coe_eq_algebraMap,
+      NumberField.algebraMap_smul_eq_apply, ← AlgEquiv.mul_apply, ← map_mul, mul_div_cancel, e, E]
+  have hiff := P.mem_zpowers_placeOfInt_neg_iff Q hp v hv (τ / σ)
+  constructor
+  · intro h
+    have hmem : σ / τ ∈ Subgroup.zpowers (P.placeOfInt s (-(p : ℤ))) := by
+      rw [← inv_div, Subgroup.inv_mem_iff]
+      exact hiff.mpr (h.imp (fun h' ↦ hshift.symm.trans (congrArg asIdeal h'))
+        (fun h' ↦ hshift.symm.trans ((congrArg asIdeal h').trans hconj.symm)))
+    obtain ⟨i, hi⟩ :=
+      (isOfFinOrder_of_finite (P.placeOfInt s (-(p : ℤ)))).mem_powers_iff_mem_zpowers.mpr hmem
+    exact ⟨i, div_eq_iff_eq_mul.mp hi.symm⟩
+  · rintro ⟨i, rfl⟩
+    have hmem : τ / (P.placeOfInt s (-(p : ℤ)) ^ i * τ) ∈
+        Subgroup.zpowers (P.placeOfInt s (-(p : ℤ))) := by
+      rw [← inv_div, Subgroup.inv_mem_iff, mul_div_cancel_right]
+      exact Subgroup.pow_mem _ (Subgroup.mem_zpowers _) i
+    exact (hiff.mp hmem).imp (fun hQ ↦ asIdeal_injective (hshift.trans hQ))
+      (fun hQ ↦ asIdeal_injective (hshift.trans (hQ.trans hconj)))
 
 end TauCeti.OneSidedBound.Parameters

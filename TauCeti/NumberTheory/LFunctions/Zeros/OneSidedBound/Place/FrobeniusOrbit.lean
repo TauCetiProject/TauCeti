@@ -7,6 +7,7 @@ module
 
 public import Mathlib.NumberTheory.Cyclotomic.Gal
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.MarkedPrimeOrder
+public import TauCeti.NumberTheory.NumberField.CMField.FinitePlace
 public import TauCeti.NumberTheory.NumberField.ComplexConjugation.Basic
 import TauCeti.NumberTheory.NumberField.Cyclotomic.PrimeDecomposition
 import TauCeti.GroupTheory.SpecificGroups.Cyclic.Kernel
@@ -139,5 +140,39 @@ theorem exists_signedFrobenius_fiber_cycle (P : Parameters) {s p : ℕ}
     · rintro ⟨j, hj⟩
       exact ⟨(j : ZMod (orderOf a)), by
         simpa only [pow_val_natCast ha, div_mul_cancel] using congrArg (· * τ) hj⟩
+
+/-- At an inert prime with even signed Frobenius order, no finite place of the host above `p`
+equals its complex conjugate.
+
+Provenance: adapted from `New.Data.IsExceptional.star_ne` in
+`grh/src/New/UpperBound/Divisibility/MarkedPrimes.lean` of
+[lsernau/grh-lean](https://github.com/lsernau/grh-lean) at commit
+`72fead102f663d5c7a407964a13dc0cf9d977207` (Apache 2.0, Copyright 2026 Anthropic, PBC). -/
+theorem conjPlace_ne_of_even_orderOf_placeOfInt (P : Parameters) {s p : ℕ}
+    (w : IsDedekindDomain.HeightOneSpectrum (𝓞 (P.hostField s)))
+    [w.asIdeal.LiesOver (Ideal.span {(p : ℤ)})]
+    (hinert : legendreSym P.d p = -1) (heven : Even (orderOf (P.placeOfInt s (-(p : ℤ))))) :
+    w.conjPlace ≠ w := by
+  intro heq
+  let v := InfinitePlace.mk (P.hostField s).val.toRingHom
+  have hv : v.IsRamified ℚ := InfinitePlace.isRamified_iff.mpr
+    ⟨IsTotallyComplex.isComplex _, IsTotallyReal.isReal _⟩
+  have hc : complexConjugationAt ℚ v hv =
+      (NumberField.IsCMField.complexConj (P.hostField s)).restrictScalars ℚ :=
+    (TauCeti.NumberField.eq_complexConjugationAt ℚ hv
+      (NumberField.IsCMField.isConj_complexConj (P.hostField s) v.embedding)).symm
+  have hsmul : (autEquivPow (P.hostField s)
+      (P.irreducible_cyclotomic_baseField s)).symm 1 • w.asIdeal =
+      (complexConjugationAt ℚ v hv) ^ 1 • w.asIdeal := by
+    rw [map_one, one_smul, pow_one, hc]
+    exact (congrArg IsDedekindDomain.HeightOneSpectrum.asIdeal heq).symm.trans
+      (by rw [w.asIdeal_conjPlace]; rfl)
+  obtain ⟨j, hj_odd, hj_eq⟩ :=
+    (P.smul_eq_complexConjugationAt_pow_smul_iff w.asIdeal hinert v hv 1 1).mp hsmul
+  have hdvd : 2 ∣ j :=
+    (even_iff_two_dvd.mp heven).trans (orderOf_dvd_of_pow_eq_one hj_eq.symm)
+  obtain ⟨k, rfl⟩ := hdvd
+  rw [Nat.ModEq] at hj_odd
+  omega
 
 end TauCeti.OneSidedBound.Parameters
