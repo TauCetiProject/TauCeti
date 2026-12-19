@@ -68,12 +68,10 @@ private theorem sum_norm_rpow_le_of_mixed_bound (T : C(K, 𝕜) →L[𝕜] E)
             ContinuousMap.norm_toLp_apply_le_weakLpNorm 1 f t
       _ = W := by simp
   have hpow (i : ι) : ‖T (f i)‖ ^ q ≤ C ^ q * (∫ t, ‖f i t‖ ∂μ) * W ^ (q - 1) := by
-    have h := Real.rpow_le_rpow (norm_nonneg _) (hT (f i)) hq0.le
-    rw [Real.mul_rpow (by positivity) (by positivity),
-      Real.mul_rpow hC (by positivity), ← Real.rpow_mul (by positivity),
-      ← Real.rpow_mul (norm_nonneg _), one_div_mul_cancel hq0.ne', Real.rpow_one] at h
     have he : (1 - 1 / q) * q = q - 1 := by field_simp
-    rw [he] at h
+    have h := Real.rpow_le_rpow (norm_nonneg _) (hT (f i)) hq0.le
+    simp (disch := positivity) only [Real.mul_rpow, ← Real.rpow_mul,
+      one_div_mul_cancel hq0.ne', Real.rpow_one, he] at h
     exact h.trans (by gcongr; exact hfi i)
   calc
     _ ≤ ∑ i, C ^ q * (∫ t, ‖f i t‖ ∂μ) * W ^ (q - 1) :=
@@ -82,9 +80,9 @@ private theorem sum_norm_rpow_le_of_mixed_bound (T : C(K, 𝕜) →L[𝕜] E)
       rw [← Finset.sum_mul, ← Finset.mul_sum]
     _ ≤ C ^ q * W * W ^ (q - 1) := by gcongr
     _ = (C * W) ^ q := by
-      rw [Real.mul_rpow hC hW, mul_assoc, mul_comm W,
-        ← Real.rpow_add_one' hW (by linarith : q - 1 + 1 ≠ 0)]
-      congr 2
+      have hWpow : W ^ q = W ^ (q - 1) * W := by
+        simpa using Real.rpow_add_one' hW (y := q - 1) (by simpa using hq0.ne')
+      rw [Real.mul_rpow hC hW, hWpow]
       ring
 
 /-- A mixed domination estimate on `C(K, 𝕜)` by a probability measure implies the
