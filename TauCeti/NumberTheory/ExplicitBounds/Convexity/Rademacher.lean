@@ -7,6 +7,7 @@ module
 
 public import Mathlib.NumberTheory.LSeries.DirichletContinuation
 public import TauCeti.Analysis.Complex.FiniteOrder
+import TauCeti.Analysis.Complex.Basic
 import TauCeti.Analysis.Complex.NormSq
 import TauCeti.Analysis.Complex.PhragmenLindelof.ProductEdge
 import TauCeti.Analysis.Complex.PhragmenLindelof.VerticalStrip
@@ -71,6 +72,19 @@ open scoped Real
 
 namespace TauCeti
 
+/-- The real part of `ζ(1 + η)` is at most its norm: the termwise comparison with `ζ` on the right
+edge bounds by `Re ζ(1 + η)`, and Rademacher's bounds are stated with `‖ζ(1 + η)‖`. -/
+private theorem riemannZeta_re_le_norm_one_add (η : ℝ) :
+    (riemannZeta ((1 + η : ℝ) : ℂ)).re ≤ ‖riemannZeta (1 + η)‖ := by
+  push_cast
+  exact re_le_norm _
+
+/-- For `η > 0`, `ζ(1 + η) ≠ 0`. -/
+private theorem norm_riemannZeta_one_add_pos {η : ℝ} (hη : 0 < η) : 0 < ‖riemannZeta (1 + η)‖ :=
+  norm_pos_iff.2 (riemannZeta_ne_zero_of_one_lt_re (by
+    rw [add_re, one_re, ofReal_re]
+    linarith))
+
 /-! ### The interpolation step -/
 
 /-- The factors of Rademacher's interpolation: the constants `B` and `Q`, and `(1 + z)/(2π)`. -/
@@ -80,10 +94,6 @@ private noncomputable def rademacherFactor (B Q : ℝ) : Fin 3 → ℂ → ℂ :
 /-- The exponents of Rademacher's factors: `1`, `e` and `n e`. -/
 private noncomputable def rademacherExponent (n : ℕ) (e : ℝ) : Fin 3 → ℝ :=
   ![1, e, n * e]
-
-/-- On the closed half-plane `Re z ≥ -η`, `‖1 + z‖ ≥ Re (1 + z) ≥ 1 - η`. -/
-private theorem one_sub_le_norm_one_add {η : ℝ} {z : ℂ} (hz : -η ≤ z.re) : 1 - η ≤ ‖1 + z‖ :=
-  (by simp only [add_re, one_re]; linarith : 1 - η ≤ (1 + z).re).trans (re_le_norm _)
 
 private theorem norm_rademacherFactor_zero {B Q : ℝ} (hB : 0 < B) (z : ℂ) :
     ‖rademacherFactor B Q 0 z‖ = B := by
@@ -245,7 +255,7 @@ private theorem norm_LFunction_le_of_re_eq_neg {χ : DirichletCharacter ℂ q} (
         ‖χ⁻¹.LFunction (1 - s)‖
       ≤ (q : ℝ) ^ (1 / 2 + η) * (‖1 + s‖ / (2 * π)) ^ (1 / 2 + η) * ‖riemannZeta (1 + η)‖ := by
         gcongr
-        exact hL.trans (by push_cast; exact re_le_norm _)
+        exact hL.trans (riemannZeta_re_le_norm_one_add η)
     _ = _ := by ring
 
 /-- **Rademacher's convexity bound for Dirichlet `L`-functions.** For a primitive Dirichlet
@@ -257,8 +267,7 @@ theorem IsPrimitive.norm_LFunction_le_rademacher {χ : DirichletCharacter ℂ q}
     ‖χ.LFunction s‖ ≤
       ((q : ℝ) * ‖1 + s‖ / (2 * π)) ^ ((1 + η - s.re) / 2) * ‖riemannZeta (1 + η)‖ := by
   have hne : χ ≠ 1 := fun h ↦ hq.ne' (hχ.eq_one_iff.mp h)
-  have hζ : 0 < ‖riemannZeta (1 + η)‖ :=
-    norm_pos_iff.2 (riemannZeta_ne_zero_of_one_lt_re (by simp; linarith))
+  have hζ := norm_riemannZeta_one_add_pos hη₀
   have h := norm_le_rademacher_of_edges (f := χ.LFunction) (n := 1) (by linarith) (by linarith) hζ
     (Nat.cast_pos.2 (NeZero.pos q)) (χ.differentiable_LFunction hne).diffContOnCl
     (by
@@ -267,7 +276,7 @@ theorem IsPrimitive.norm_LFunction_le_rademacher {χ : DirichletCharacter ℂ q}
     (fun z hz ↦ (norm_LFunction_le_of_re_eq_neg hχ hne hη₀ hη₁ hz).trans_eq (by
       rw [pow_one, mul_div_assoc]; ring))
     (fun z hz ↦ (χ.norm_LFunction_le_riemannZeta_re (by rw [hz]; linarith)).trans
-      (by rw [hz]; push_cast; exact re_le_norm _)) hσ₀ hσ₁
+      (by rw [hz]; exact riemannZeta_re_le_norm_one_add η)) hσ₀ hσ₁
   refine h.trans_eq ?_
   rw [pow_one, ← mul_div_assoc]
   ring
@@ -296,16 +305,12 @@ private theorem norm_riemannZeta_le_of_re_eq_neg {η : ℝ} (hη₀ : 0 < η) (h
   simp only [ofReal_zero, add_zero, hs, sub_neg_eq_add] at hΓ
   rw [riemannZeta_eq_riemannZeta_one_sub_mul_Gammaℝ_div hs₀ hΓ₀, norm_mul, mul_comm]
   gcongr
-  exact hζ.trans (by push_cast; exact re_le_norm _)
+  exact hζ.trans (riemannZeta_re_le_norm_one_add η)
 
 /-- `((z - 1)/(z + 1)) ζ(z)`, continued across the pole of `ζ` at `1`: the function to which
 Rademacher's interpolation is applied for `ζ`. -/
 private noncomputable def zetaRatio (z : ℂ) : ℂ :=
   riemannZetaData.poleClearedContinuedL (X - C 1) z / (1 + z)
-
-/-- On `Re z > -1`, `‖1 + z‖ > 0`. -/
-private theorem norm_one_add_pos {z : ℂ} (hz : -1 < z.re) : 0 < ‖1 + z‖ :=
-  (by simp only [add_re, one_re]; linarith : 0 < (1 + z).re).trans_le (re_le_norm _)
 
 private theorem norm_zetaRatio {z : ℂ} (hz : z ≠ 1) :
     ‖zetaRatio z‖ = ‖z - 1‖ / ‖1 + z‖ * ‖riemannZeta z‖ := by
@@ -320,7 +325,8 @@ private theorem diffContOnCl_zetaRatio {η : ℝ} (hη : η < 1) :
   have hz' := (closure_minimal Ioo_subset_Icc_self isClosed_Icc hz).1
   exact ((AnalyticLFunctionData.differentiable_poleClearedContinuedL
     riemannZetaData_continuedL_cleared_by_X_sub_one z).div (by fun_prop)
-      (norm_pos_iff.1 (norm_one_add_pos (by linarith)))).differentiableWithinAt
+      (norm_pos_iff.1 ((by linarith : (0 : ℝ) < 1 - η).trans_le
+        (one_sub_le_norm_one_add hz')))).differentiableWithinAt
 
 /-- Dividing the entire function `(z - 1) ζ(z)` of order one by `1 + z` keeps the order finite. -/
 private theorem isFiniteOrder_zetaRatio : IsFiniteOrder zetaRatio :=
@@ -348,8 +354,7 @@ private theorem norm_zetaRatio_le_of_re_eq_one_add {η : ℝ} (hη : 0 < η) {z 
         rw [one_mul]
         refine (norm_riemannZeta_le (by rw [hz]; linarith)).trans ?_
         rw [hz]
-        push_cast
-        exact re_le_norm _
+        exact riemannZeta_re_le_norm_one_add η
 
 /-- On the left edge `Re z = -η`, `0 < η ≤ 1/2`, `‖z - 1‖ ≤ 3 ‖1 + z‖`, so
 `‖zetaRatio z‖ ≤ 3 (‖1 + z‖/(2π)) ^ (1/2 + η) ζ(1 + η)`. -/
@@ -357,7 +362,8 @@ private theorem norm_zetaRatio_le_of_re_eq_neg {η : ℝ} (hη₀ : 0 < η) (hη
     (hz : z.re = -η) :
     ‖zetaRatio z‖ ≤ 3 * (‖1 + z‖ / (2 * π)) ^ (1 / 2 + η) * ‖riemannZeta (1 + η)‖ := by
   have hz1 : z ≠ 1 := fun h ↦ by rw [h, one_re] at hz; linarith
-  have h1z := norm_one_add_pos (z := z) (by linarith)
+  have h1z : 0 < ‖1 + z‖ := (by linarith : (0 : ℝ) < 1 - η).trans_le
+    (one_sub_le_norm_one_add hz.ge)
   have hle : ‖z - 1‖ ≤ 3 * ‖1 + z‖ := by
     rw [← sq_le_sq₀ (norm_nonneg _) (by positivity), mul_pow, Complex.sq_norm,
       Complex.sq_norm, normSq_apply, normSq_apply]
@@ -377,8 +383,7 @@ theorem norm_riemannZeta_le_rademacher {η : ℝ} (hη₀ : 0 < η) (hη₁ : η
     (hσ₀ : -η ≤ s.re) (hσ₁ : s.re ≤ 1 + η) (hs : s ≠ 1) :
     ‖riemannZeta s‖ ≤ 3 * ‖(1 + s) / (1 - s)‖ * (‖1 + s‖ / (2 * π)) ^ ((1 + η - s.re) / 2) *
       ‖riemannZeta (1 + η)‖ := by
-  have hζ : 0 < ‖riemannZeta (1 + η)‖ :=
-    norm_pos_iff.2 (riemannZeta_ne_zero_of_one_lt_re (by simp; linarith))
+  have hζ := norm_riemannZeta_one_add_pos hη₀
   have h := norm_le_rademacher_of_edges (f := zetaRatio) (B := 3 * ‖riemannZeta (1 + η)‖)
     (Q := 1) (n := 1) (by linarith) (by linarith) (by positivity) one_pos
     (diffContOnCl_zetaRatio (by linarith)) isFiniteOrder_zetaRatio
@@ -388,7 +393,8 @@ theorem norm_riemannZeta_le_rademacher {η : ℝ} (hη₀ : 0 < η) (hη₁ : η
       (le_mul_of_one_le_left hζ.le (by norm_num))) hσ₀ hσ₁
   -- Undo the factor `(s - 1)/(s + 1)`.
   have hs1 : 0 < ‖s - 1‖ := norm_pos_iff.2 (sub_ne_zero.2 hs)
-  have h1s := norm_one_add_pos (z := s) (by linarith)
+  have h1s : 0 < ‖1 + s‖ := (by linarith : (0 : ℝ) < 1 - η).trans_le
+    (one_sub_le_norm_one_add hσ₀)
   have hζs : ‖riemannZeta s‖ = ‖(1 + s) / (1 - s)‖ * ‖zetaRatio s‖ := by
     rw [norm_zetaRatio hs, norm_div, norm_sub_rev 1 s]
     field_simp
