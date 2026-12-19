@@ -30,9 +30,8 @@ sequences of subharmonic functions (Hörmander, Theorem 4.1.9). On a connected `
 that is locally uniformly bounded above and does not tend to `-∞` locally uniformly has a
 subsequence with locally bounded ball means
 (`TauCeti.forall_eventually_lt_or_exists_strictMono_ballMean_le`, in the superharmonic sign).
-Together with the upper bound, these ball means bound the subsequence in `L¹_loc(U)`; that step
-is not yet formalized here. The results here then extract a subsequence converging in
-`L¹_loc(U)`.
+Together with the upper bound, these ball means bound the subsequence in `L¹_loc(U)`, and the
+results here then extract a further subsequence converging in `L¹_loc(U)`.
 
 ## Main declarations
 
@@ -65,8 +64,8 @@ Fréchet–Kolmogorov criterion does the rest.
 
 After multiplying by a Lipschitz cutoff equal to one on `K`, the Fréchet–Kolmogorov criterion
 (`TauCeti.totallyBounded_of_comp_add_sub_of_isBounded_of_ae_eq_zero_compl`) applies, and the
-diagonal argument `TauCeti.exists_subseq_tendsto_eLpNorm_sub_of_isCompact_closure` turns total
-boundedness on each compact set into a subsequence converging in `L¹_loc(U)`.
+diagonal argument `TauCeti.exists_subseq_tendsto_setLIntegral_enorm_sub_of_isCompact_closure`
+turns total boundedness on each compact set into a subsequence converging in `L¹_loc(U)`.
 
 ## References
 
@@ -193,38 +192,6 @@ private theorem setLIntegral_enorm_comp_add_sub_le {f : E → ℝ} (hf : Integra
         add_le_add (add_le_add (h₁.trans hS) h₂) (h₃.trans hS)
     _ = _ := by ring
 
-omit [MeasurableSpace E] [BorelSpace E] [ProperSpace E] in
-/-- The pointwise bound behind `lintegral_enorm_mul_comp_add_sub_le`: the increment of `χ f`, for
-the cutoff `χ` of radius `δ` about `K`, is at most the increment of `f` on `thickening (2 δ) K`
-plus `‖h‖ / δ` times `|f|`. -/
-private theorem enorm_mul_comp_add_sub_le {K : Set E} {δ : ℝ} (hδ : 0 < δ) (f : E → ℝ) {h : E}
-    (hh : ‖h‖ < δ) (x : E) :
-    ‖(thickenedIndicator hδ K (x + h) : ℝ) * f (x + h) -
-        (thickenedIndicator hδ K x : ℝ) * f x‖ₑ ≤
-      (thickening (2 * δ) K).indicator (fun x ↦ ‖f (x + h) - f x‖ₑ) x +
-        ENNReal.ofReal (‖h‖ / δ) * ‖f x‖ₑ := by
-  set χ : E → ℝ := fun x ↦ (thickenedIndicator hδ K x : ℝ)
-  have hsplit : χ (x + h) * f (x + h) - χ x * f x =
-      χ (x + h) * (f (x + h) - f x) + (χ (x + h) - χ x) * f x := by ring
-  rw [hsplit]
-  refine (eNorm_add_le _ _).trans (add_le_add ?_ ?_)
-  · by_cases hx : x ∈ thickening (2 * δ) K
-    · rw [indicator_of_mem hx, eNorm_mul]
-      calc ‖χ (x + h)‖ₑ * ‖f (x + h) - f x‖ₑ ≤ 1 * ‖f (x + h) - f x‖ₑ := by
-            gcongr
-            exact enorm_coe_thickenedIndicator_le hδ K _
-        _ = ‖f (x + h) - f x‖ₑ := one_mul _
-    · -- `χ (x + h) ≠ 0` would put `x + h` in `thickening δ K`, hence `x` in `W`.
-      have hxh : x + h ∉ thickening δ K := fun hxh ↦ hx <| two_mul δ ▸
-        thickening_thickening_subset δ δ K (ball_subset_thickening hxh δ (by
-          rwa [mem_ball, dist_eq_norm, sub_add_cancel_left, norm_neg]))
-      have hχ : χ (x + h) = 0 := coe_thickenedIndicator_eq_zero hδ K hxh
-      simp [hχ]
-  · rw [eNorm_mul, ← ofReal_norm]
-    gcongr
-    have := dist_coe_thickenedIndicator_le hδ K (x + h) x
-    rwa [dist_eq_norm, dist_eq_norm, add_sub_cancel_left] at this
-
 /-- The cut-off function `χ f`, for the Lipschitz cutoff `χ` of radius `δ` about a bounded `K`, has
 small translation increments when `f` has the sub-mean-value property at a scale `r` on the
 `4 δ`-neighbourhood of `K`. -/
@@ -245,7 +212,7 @@ private theorem lintegral_enorm_mul_comp_add_sub_le {K : Set E} (hK : Bornology.
       (thickening_mono (by linarith) K) hxW')
   calc _ ≤ ∫⁻ x, ((thickening (2 * δ) K).indicator (fun x ↦ ‖f (x + h) - f x‖ₑ) x +
           ENNReal.ofReal (‖h‖ / δ) * ‖f x‖ₑ) ∂μ :=
-        lintegral_mono (enorm_mul_comp_add_sub_le hδ f hh)
+        lintegral_mono (enorm_coe_thickenedIndicator_mul_comp_add_sub_le hδ K f hh)
     _ = ∫⁻ x in thickening (2 * δ) K, ‖f (x + h) - f x‖ₑ ∂μ +
           ENNReal.ofReal (‖h‖ / δ) * ∫⁻ x, ‖f x‖ₑ ∂μ := by
         rw [lintegral_add_right' _ (hf.aestronglyMeasurable.aemeasurable.eNorm.const_mul _),
@@ -407,21 +374,11 @@ theorem exists_subseq_tendsto_setLIntegral_enorm_sub_of_ae_le_setAverage_ball {U
     ∃ v : E → ℝ, LocallyIntegrableOn v U μ ∧ ∃ φ : ℕ → ℕ, StrictMono φ ∧
       ∀ K, IsCompact K → K ⊆ U →
         Tendsto (fun j ↦ ∫⁻ x in K, ‖u (φ j) x - v x‖ₑ ∂μ) atTop (𝓝 0) := by
-  have hint (n : ℕ) (K : Set E) (hK : IsCompact K) (hKU : K ⊆ U) :
-      MemLp (u n) 1 (μ.restrict K) :=
-    memLp_one_iff_integrable.2 ((hu n).integrableOn_compact_subset hKU hK)
-  obtain ⟨v, hv, φ, hφ, hlim⟩ := exists_subseq_tendsto_eLpNorm_sub_of_isCompact_closure hU hint
-    fun K hK hKU ↦ by
-      simpa using (totallyBounded_of_ae_le_setAverage_ball (S := range u) hU hK hKU
-        (by rintro _ ⟨n, rfl⟩; exact hu n) (by rintro _ ⟨n, rfl⟩; exact hsub n)
-        (fun L hL hLU ↦ (hbdd L hL hLU).imp fun M hM ↦ by rintro _ ⟨n, rfl⟩; exact hM n)
-        ).closure.isCompact_of_isClosed isClosed_closure
-  refine ⟨v, (locallyIntegrableOn_iff hU.isLocallyClosed).2 fun K hKU hK ↦
-    memLp_one_iff_integrable.1 (hv K hK hKU), φ, hφ, fun K hK hKU ↦
-      (hlim K hK hKU).congr fun j ↦ ?_⟩
-  rw [eLpNorm_one_eq_lintegral_eNorm ((hint _ K hK hKU).aestronglyMeasurable.sub
-    (hv K hK hKU).aestronglyMeasurable)]
-  simp only [Pi.sub_apply]
-
+  refine exists_subseq_tendsto_setLIntegral_enorm_sub_of_isCompact_closure hU
+    (fun n K hK hKU ↦ (hu n).integrableOn_compact_subset hKU hK) fun K hK hKU ↦ ?_
+  simpa using (totallyBounded_of_ae_le_setAverage_ball (S := range u) hU hK hKU
+    (by rintro _ ⟨n, rfl⟩; exact hu n) (by rintro _ ⟨n, rfl⟩; exact hsub n)
+    (fun L hL hLU ↦ (hbdd L hL hLU).imp fun M hM ↦ by rintro _ ⟨n, rfl⟩; exact hM n)
+    ).closure.isCompact_of_isClosed isClosed_closure
 
 end TauCeti

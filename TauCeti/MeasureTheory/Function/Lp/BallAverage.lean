@@ -200,6 +200,13 @@ variable {E F : Type*} [NormedAddCommGroup E] [MeasurableSpace E] [BorelSpace E]
   [NormedAddCommGroup F] [NormedSpace ℝ F] {mu : Measure E} [mu.IsAddHaarMeasure] {f : E → F}
   {r : ℝ}
 
+/-- All balls of radius `r` have the measure of the ball about the origin, so the ball average is
+a fixed multiple of the integral of `f` over the ball. -/
+theorem ballAverage_eq_smul_integral_indicator (x : E) :
+    ballAverage mu r f x = (mu.real (ball (0 : E) r))⁻¹ • ∫ y, (ball x r).indicator f y ∂mu := by
+  rw [ballAverage_apply, setAverage_eq, Measure.addHaar_real_ball_center,
+    integral_indicator measurableSet_ball]
+
 /-- Recentring the ball at the origin: the ball average is the average of `f` over the
 translates of the point by the vectors of the ball of radius `r`. -/
 theorem ballAverage_eq_setAverage_ball_zero (x : E) :
@@ -210,8 +217,8 @@ theorem ballAverage_eq_setAverage_ball_zero (x : E) :
     by_cases he : e ∈ ball (0 : E) r
     · rw [indicator_of_mem he, indicator_of_mem (by simpa [dist_eq_norm] using he)]
     · rw [indicator_of_notMem he, indicator_of_notMem (by simpa [dist_eq_norm] using he)]
-  rw [ballAverage_apply, setAverage_eq, setAverage_eq, Measure.addHaar_real_ball_center,
-    ← integral_indicator measurableSet_ball, ← integral_indicator measurableSet_ball]
+  rw [ballAverage_eq_smul_integral_indicator, setAverage_eq,
+    ← integral_indicator measurableSet_ball]
   congr 1
   rw [integral_congr_ae (Filter.Eventually.of_forall hset), integral_add_left_eq_self]
 
@@ -542,15 +549,6 @@ open scoped NNReal symmDiff
 
 variable {E : Type*} [NormedAddCommGroup E] [MeasurableSpace E] [BorelSpace E] [ProperSpace E]
   {mu : Measure E} [mu.IsAddHaarMeasure] {r : ℝ}
-
-omit [ProperSpace E] in
-/-- All balls of radius `r` have the measure of the ball about the origin, so the ball average is
-a fixed multiple of the integral of `f` over the ball. -/
-private theorem ballAverage_eq_smul_integral_indicator {F : Type*} [NormedAddCommGroup F]
-    [NormedSpace ℝ F] (f : E → F) (x : E) :
-    ballAverage mu r f x = (mu.real (ball (0 : E) r))⁻¹ • ∫ y, (ball x r).indicator f y ∂mu := by
-  rw [ballAverage_apply, setAverage_eq, Measure.addHaar_real_ball_center,
-    integral_indicator measurableSet_ball]
 
 /-- The ball average of an integrable function is integrable. -/
 theorem integrable_ballAverage {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] {f : E → F}

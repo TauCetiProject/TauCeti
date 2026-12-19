@@ -13,7 +13,8 @@ public import Mathlib.Analysis.Normed.MulAction
 
 A thickened indicator, read as a real function, is `δ⁻¹`-Lipschitz with values in `[0, 1]`, so it
 serves as a Lipschitz cutoff equal to one on a set and vanishing off its `δ`-neighbourhood; in a
-pseudometric space it moves by at most `dist x y / δ`.
+pseudometric space it moves by at most `dist x y / δ`. In a seminormed group, multiplying a
+function by it keeps translation increments under control, up to `‖h‖ / δ` times the function.
 Multiplying it by its radius gives a `1`-Lipschitz real function whose norm is bounded by that
 radius. These functions let bounded Lipschitz test functions determine finite Borel measures by
 approximation of closed-set indicators.
@@ -76,5 +77,37 @@ theorem dist_coe_thickenedIndicator_le {Y : Type*} [PseudoMetricSpace Y] (hδ : 
     dist (thickenedIndicator hδ F x : ℝ) (thickenedIndicator hδ F y) ≤ dist x y / δ := by
   have h := (lipschitzWith_coe_thickenedIndicator hδ F).dist_le_mul x y
   rwa [NNReal.coe_inv, Real.coe_toNNReal _ hδ.le, ← div_eq_inv_mul] at h
+
+/-- **Translation increments of a cut-off function.** For the thickened indicator `χ` of radius
+`δ` about `K`, read as a real function, and a translation `h` with `‖h‖ < δ`, the increment
+`χ (x + h) f (x + h) - χ x f x` is at most the increment of `f`, counted only on the
+`2 δ`-thickening of `K`, plus `‖h‖ / δ` times `|f x|`. -/
+theorem enorm_coe_thickenedIndicator_mul_comp_add_sub_le {E : Type*} [SeminormedAddCommGroup E]
+    (hδ : 0 < δ) (K : Set E) (f : E → ℝ) {h : E} (hh : ‖h‖ < δ) (x : E) :
+    ‖(thickenedIndicator hδ K (x + h) : ℝ) * f (x + h) -
+        (thickenedIndicator hδ K x : ℝ) * f x‖ₑ ≤
+      (Metric.thickening (2 * δ) K).indicator (fun x ↦ ‖f (x + h) - f x‖ₑ) x +
+        ENNReal.ofReal (‖h‖ / δ) * ‖f x‖ₑ := by
+  set χ : E → ℝ := fun x ↦ (thickenedIndicator hδ K x : ℝ)
+  have hsplit : χ (x + h) * f (x + h) - χ x * f x =
+      χ (x + h) * (f (x + h) - f x) + (χ (x + h) - χ x) * f x := by ring
+  rw [hsplit]
+  refine (eNorm_add_le _ _).trans (add_le_add ?_ ?_)
+  · by_cases hx : x ∈ Metric.thickening (2 * δ) K
+    · rw [Set.indicator_of_mem hx, eNorm_mul]
+      calc ‖χ (x + h)‖ₑ * ‖f (x + h) - f x‖ₑ ≤ 1 * ‖f (x + h) - f x‖ₑ := by
+            gcongr
+            exact enorm_coe_thickenedIndicator_le hδ K _
+        _ = ‖f (x + h) - f x‖ₑ := one_mul _
+    · -- `χ (x + h) ≠ 0` would put `x + h` in `thickening δ K`, hence `x` in `thickening (2 δ) K`.
+      have hxh : x + h ∉ Metric.thickening δ K := fun hxh ↦ hx <| two_mul δ ▸
+        Metric.thickening_thickening_subset δ δ K (Metric.ball_subset_thickening hxh δ (by
+          rwa [Metric.mem_ball, dist_eq_norm, sub_add_cancel_left, norm_neg]))
+      have hχ : χ (x + h) = 0 := coe_thickenedIndicator_eq_zero hδ K hxh
+      simp [hχ]
+  · rw [eNorm_mul, ← ofReal_norm]
+    gcongr
+    have := dist_coe_thickenedIndicator_le hδ K (x + h) x
+    rwa [dist_eq_norm, dist_eq_norm, add_sub_cancel_left] at this
 
 end TauCeti
