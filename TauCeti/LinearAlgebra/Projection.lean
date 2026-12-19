@@ -64,6 +64,8 @@ remains injective.
   linear form `f` gives `c • r` with `f w = c * f r`.
 * `Submodule.comap_subtype_le_map_projectionOnto`: the part of a submodule `N` lying in `F₀` lies
   in the projection of `N` onto `F₀`.
+* `LinearMap.apply_linearProjOfIsCompl`: composed with the injection `i`, the projection
+  `LinearMap.linearProjOfIsCompl` onto the domain of `i` is the projection onto the range of `i`.
 * `TauCeti.injective_sub_smul`: `x ↦ f x - a x • d` is injective when no secant of `f` is a
   multiple of `d`.
 
@@ -331,3 +333,17 @@ theorem coe_fixedSubmoduleLcompEquiv_symm_apply (hp : IsProj N p) (l : N →ₗ[
   (rfl)
 
 end LinearMap.IsProj
+
+namespace LinearMap
+
+variable {R : Type u} {V : Type v} {F : Type w} [Ring R] [AddCommGroup V] [Module R V]
+  [AddCommGroup F] [Module R F]
+
+/-- Composed with the injection `i`, the projection `linearProjOfIsCompl q i` onto the domain of
+`i` along `q` is the projection onto the range of `i` along `q`. -/
+theorem apply_linearProjOfIsCompl {q : Submodule R V} (i : F →ₗ[R] V) (hi : Function.Injective i)
+    (h : IsCompl (range i) q) (x : V) :
+    i (linearProjOfIsCompl q i hi h x) = (range i).projection q h x :=
+  congrArg Subtype.val ((LinearEquiv.ofInjective i hi).apply_symm_apply _)
+
+end LinearMap
