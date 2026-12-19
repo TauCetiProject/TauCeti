@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Calculus.ContDiff.Operations
 import TauCeti.Analysis.Calculus.FDeriv.Uncurry
+import TauCeti.Analysis.Calculus.ContDiff.FTaylorSeries
 import Mathlib.Analysis.Normed.Operator.Mul
 
 /-!
@@ -44,13 +45,6 @@ namespace TauCeti
 
 variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [NormedAddCommGroup F] [NormedSpace ℝ F] {U : Set E}
-
-/-- The family of spatial derivatives of a family of maps: its jet of order `m` is the jet of order
-`m + 1` of the family, curried on the right. -/
-private theorem iteratedFDeriv_fderiv_eq (g : E → F) (m : ℕ) (x : E) :
-    iteratedFDeriv ℝ m (fderiv ℝ g) x =
-      continuousMultilinearCurryRightEquiv' ℝ m E F (iteratedFDeriv ℝ (m + 1) g x) := by
-  rw [iteratedFDeriv_succ_eq_comp_right, comp_apply, LinearIsometryEquiv.apply_symm_apply]
 
 /-- A continuous linear map carries a derivative of a curve to a derivative of its image. This is
 `HasFDerivAt.comp_hasDerivAt` with the two normed spaces given explicitly: spaces of continuous
@@ -106,10 +100,10 @@ private theorem contDiffOn_uncurry_of_hasDerivAt_iteratedFDeriv_of_le_aux.{u, v}
       refine ih (f := fun j t ↦ fderiv ℝ (f j t))
         (fun j t ↦ (hf j t).fderiv_of_isOpen hU (by push_cast; exact le_rfl))
         (fun j m hm ↦ ?_) (fun j m hm t x hx ↦ ?_)
-      · simp only [iteratedFDeriv_fderiv_eq]
+      · simp only [iteratedFDeriv_fderiv]
         exact (continuousMultilinearCurryRightEquiv' ℝ m E F).continuous.comp_continuousOn
           (hcont j (m + 1) (by omega))
-      · simp only [iteratedFDeriv_fderiv_eq]
+      · simp only [iteratedFDeriv_fderiv]
         exact hasDerivAt_clm_apply (G := E [×m + 1]→L[ℝ] F) (G' := E [×m]→L[ℝ] E →L[ℝ] F)
           ((continuousMultilinearCurryRightEquiv' ℝ m E F).toContinuousLinearEquiv : _ →L[ℝ] _)
           (hderiv j (m + 1) (by omega) t x hx)
