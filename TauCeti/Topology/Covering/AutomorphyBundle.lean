@@ -547,7 +547,7 @@ private theorem continuous_of_trivializationAt_snd_eq {ι κ F : Type*}
     (continuous_id.continuousAt (x := z))
   refine ⟨hc.1, ?_⟩
   refine hc.2.congr (Filter.Eventually.of_forall fun x ↦ ?_)
-  exact (h z.proj x.proj x.snd).symm
+  exact h z.proj x.proj x.snd
 
 /-- The general automorphy core and its finite-rank presentation have the same total space in
 preferred coordinates. -/
