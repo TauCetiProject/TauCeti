@@ -520,13 +520,6 @@ theorem normGlobalDim_eq_globalDim [RigidCategory C] [PivotalCategory C]
 
 end GlobalDim
 
-/-- Scalar coordinates of an endomorphism of the simple unit are unique. -/
-theorem smul_id_unit_injective
-    {C : Type u} [Category.{v} C] [MonoidalCategory C] [Preadditive C]
-    [Simple (𝟙_ C)] (k : Type w) [Field k] [Linear k C] {γ δ : k}
-    (h : γ • 𝟙 (𝟙_ C) = δ • 𝟙 (𝟙_ C)) : γ = δ :=
-  smul_left_injective k (id_ne_zero (𝟙_ C)) h
-
 /-- Compatible double-dual inverse maps have the same trace on isomorphic objects. -/
 theorem doubleDualTrace_rightAdjointMate_iso
     {C : Type u} [Category.{v} C] [MonoidalCategory C] [RightRigidCategory C]
@@ -603,7 +596,6 @@ theorem eq_zero_of_forall_doubleDualTrace_comp_eq_zero {X Y : C}
   classical
   by_contra h
   obtain ⟨S, _, s, _, hsm⟩ := exists_simple_isSplitMono_comp_of_ne_zero h
-  have := hsm
   let r : (Xᘁ : C)ᘁ ⟶ S := retraction (s ≫ b)
   obtain ⟨a⟩ := nonempty_iso_rightDual_rightDual S
   let t : X ⟶ S := (doubleRightDualFunctor C).preimage (X := X) (Y := S) (r ≫ a.hom)
@@ -623,7 +615,6 @@ theorem eq_zero_of_forall_doubleDualTrace_comp_eq_zero_left {X Y : C}
   classical
   by_contra h
   obtain ⟨S, _, s, _, hsm⟩ := exists_simple_isSplitMono_comp_of_ne_zero h
-  have := hsm
   let r : Y ⟶ S := retraction (s ≫ f)
   obtain ⟨a⟩ := nonempty_iso_rightDual_rightDual S
   have hz : doubleDualTrace a.hom = 0 := by

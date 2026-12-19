@@ -330,7 +330,7 @@ theorem fourthDualNatIsoOfDoubleDual_app
 
 /-- Naturality of a double-dual comparison makes its component at the double dual
 agree with the double right-adjoint mate of its original component. -/
-theorem doubleRightDualComparison_hom_app_doubleRightDual
+theorem _root_.CategoryTheory.Iso.hom_app_doubleRightDual
     {C : Type u} [Category.{v} C] [MonoidalCategory C] [RightRigidCategory C]
     (a : 𝟭 C ≅ doubleRightDualFunctor C) (X : C) :
     a.hom.app ((Xᘁ : C)ᘁ) = (a.hom.app X)ᘁᘁ := by
@@ -345,7 +345,7 @@ theorem doubleRightDualComparison_hom_app_doubleRightDual
   exact (cancel_epi x).1 h
 
 /-- The inverse comparison is compatible with taking the double right-adjoint mate. -/
-theorem doubleRightDualComparison_inv_app_doubleRightDual
+theorem _root_.CategoryTheory.Iso.inv_app_doubleRightDual
     {C : Type u} [Category.{v} C] [MonoidalCategory C] [RightRigidCategory C]
     (a : 𝟭 C ≅ doubleRightDualFunctor C) (X : C) :
     a.inv.app ((Xᘁ : C)ᘁ) = (a.inv.app X)ᘁᘁ := by
@@ -353,7 +353,7 @@ theorem doubleRightDualComparison_inv_app_doubleRightDual
   let z : (Xᘁ : C)ᘁ ⟶ X := a.inv.app X
   have hzx : z ≫ x = 𝟙 ((Xᘁ : C)ᘁ) := a.inv_hom_id_app X
   apply (cancel_mono (a.hom.app ((Xᘁ : C)ᘁ))).1
-  rw [Iso.inv_hom_id_app, doubleRightDualComparison_hom_app_doubleRightDual]
+  rw [Iso.inv_hom_id_app, Iso.hom_app_doubleRightDual]
   -- Unfold the functor-object aliases after rewriting its component.
   change 𝟙 _ = rightAdjointMate (rightAdjointMate z) ≫
     rightAdjointMate (rightAdjointMate x)
@@ -370,11 +370,11 @@ theorem fourthDualNatIsoOfDoubleDual_hom_app_rightDual
   let y : (Xᘁ : C) ⟶ (((Xᘁ : C)ᘁ : C)ᘁ) := a.hom.app (Xᘁ : C)
   let z : (Xᘁ : C)ᘁ ⟶ X := a.inv.app X
   have hy : a.hom.app ((((Xᘁ : C)ᘁ : C)ᘁ)) = yᘁᘁ :=
-    doubleRightDualComparison_hom_app_doubleRightDual a (Xᘁ : C)
+    Iso.hom_app_doubleRightDual a (Xᘁ : C)
   let w : (((Xᘁ : C)ᘁ : C)ᘁ : C)ᘁ ⟶ (Xᘁ : C)ᘁ :=
     a.inv.app ((Xᘁ : C)ᘁ)
   have hz : w = zᘁᘁ :=
-    doubleRightDualComparison_inv_app_doubleRightDual a X
+    Iso.inv_app_doubleRightDual a X
   have hn := a.hom.naturality (rightAdjointMate z)
   -- Naturality at the typed map z has these concrete triple-dual endpoints.
   change rightAdjointMate z ≫ a.hom.app ((((Xᘁ : C)ᘁ : C)ᘁ)) =
@@ -395,9 +395,9 @@ theorem fourthDualNatIsoOfDoubleDual_hom_app_doubleRightDual
   let x : X ⟶ (Xᘁ : C)ᘁ := a.hom.app X
   let y : (((Xᘁ : C)ᘁ : C)ᘁ) ⟶ (Xᘁ : C) := a.inv.app (Xᘁ : C)
   have hx : a.hom.app ((Xᘁ : C)ᘁ) = xᘁᘁ :=
-    doubleRightDualComparison_hom_app_doubleRightDual a X
+    Iso.hom_app_doubleRightDual a X
   have hy : a.inv.app ((((Xᘁ : C)ᘁ : C)ᘁ)) = yᘁᘁ :=
-    doubleRightDualComparison_inv_app_doubleRightDual a (Xᘁ : C)
+    Iso.inv_app_doubleRightDual a (Xᘁ : C)
   rw [fourthDualNatIsoOfDoubleDual_hom_app, fourthDualNatIsoOfDoubleDual_hom_app]
   -- Identify the iterated functor objects before rewriting the components.
   change a.hom.app ((Xᘁ : C)ᘁ) ≫ (a.inv.app ((((Xᘁ : C)ᘁ : C)ᘁ)))ᘁ = (x ≫ yᘁ)ᘁᘁ

@@ -130,11 +130,17 @@ noncomputable def traceBalancedFourthDualNatIso :
     𝟭 C ≅ doubleRightDualFunctor C ⋙ doubleRightDualFunctor C :=
   fourthDualNatIsoOfDoubleDual (normalizedDoubleDualNatIso k)
 
+/-- The natural comparison is the generic fourth-dual comparison of the normalized double dual. -/
+theorem traceBalancedFourthDualNatIso_eq :
+    traceBalancedFourthDualNatIso k (C := C) =
+      fourthDualNatIsoOfDoubleDual (normalizedDoubleDualNatIso k) := by
+  rw [traceBalancedFourthDualNatIso]
+
 /-- On every simple object the natural comparison is the trace-balanced comparison. -/
 theorem traceBalancedFourthDualNatIso_app_simple (X : C) [Simple X] :
     (traceBalancedFourthDualNatIso k (C := C)).app X = traceBalancedFourthDualIso k X := by
   apply Iso.ext
-  simp only [Iso.app_hom, traceBalancedFourthDualNatIso,
+  simp only [Iso.app_hom, traceBalancedFourthDualNatIso_eq,
     fourthDualNatIsoOfDoubleDual_hom_app,
     normalizedDoubleDualNatIso_hom_app_simple, normalizedDoubleDualNatIso_inv_app_simple,
     traceBalancedFourthDualIso_hom]
@@ -230,12 +236,24 @@ theorem eq_traceBalancedFourthDualNatIso
       doubleDualTrace ((fᘁᘁ ≫ a.inv.app S.repr)ᘁ) = doubleDualTrace f) :
     a = traceBalancedFourthDualNatIso k := by
   apply Iso.ext
-  apply natTrans_ext_of_representatives (SimpleClasses.repr (C := C))
-    SimpleClasses.classOf (fun S _ ↦ (SimpleClasses.classOfReprIso S).symm)
-  intro S
-  rw [traceBalancedFourthDualNatIso_hom_app_simple]
-  rw [← Iso.app_hom]
-  exact congrArg Iso.hom (eq_traceBalancedFourthDualIso k S.repr (a.app S.repr) (ha S))
+  let : Limits.HasFiniteBiproducts C := CategoryTheory.Abelian.hasFiniteBiproducts
+  let : (Pi.eval (fun _ : Unit ↦ C) ()).Multilinear k :=
+    { map_update_add := by intros; simp [Pi.eval]
+      map_update_smul := by intros; simp [Pi.eval] }
+  have h : Functor.whiskerLeft (Pi.eval (fun _ : Unit ↦ C) ()) a.hom =
+      Functor.whiskerLeft (Pi.eval (fun _ : Unit ↦ C) ())
+        (traceBalancedFourthDualNatIso k).hom := by
+    apply (IsSplitSimpleFamily.natTransEquiv _ _
+      (fun _ : Unit ↦ isSplitSimpleFamily_simpleClasses k)).injective
+    funext s
+    rw [IsSplitSimpleFamily.natTransEquiv_apply, IsSplitSimpleFamily.natTransEquiv_apply]
+    change a.hom.app (s ()).repr = (traceBalancedFourthDualNatIso k).hom.app (s ()).repr
+    rw [traceBalancedFourthDualNatIso_hom_app_simple, ← Iso.app_hom]
+    exact congrArg Iso.hom
+      (eq_traceBalancedFourthDualIso k (s ()).repr (a.app (s ()).repr) (ha (s ())))
+  apply NatTrans.ext
+  funext X
+  exact congrArg (fun t ↦ t.app (fun _ : Unit ↦ X)) h
 
 /-- For any simple-object comparison, its two trace scalars characterize the fourth-dual map. -/
 theorem traceBalancedFourthDualIso_hom_of_comparison_trace (X : C) [Simple X]
@@ -257,10 +275,12 @@ theorem traceBalancedFourthDualIso_hom_of_comparison_trace (X : C) [Simple X]
   obtain ⟨β, hβ⟩ := endomorphism_simple_eq_smul_id k (doubleDualTrace b.hom)
   have hβ0 : β ≠ 0 := doubleDualTrace_scalar_ne_zero k X b β hβ.symm
   have hγ' : γ = r * β := by
-    apply smul_id_unit_injective k (C := C)
+    apply smul_left_injective k (id_ne_zero (𝟙_ C))
+    change γ • 𝟙 (𝟙_ C) = (r * β) • 𝟙 (𝟙_ C)
     rw [← hγ, hhom, doubleDualTrace_smul, hβ.symm, smul_smul]
   have hδ' : δ = s := by
-    apply smul_id_unit_injective k (C := C)
+    apply smul_left_injective k (id_ne_zero (𝟙_ C))
+    change δ • 𝟙 (𝟙_ C) = s • 𝟙 (𝟙_ C)
     rw [← hδ, hinv, rightAdjointMate_smul, doubleDualTrace_smul]
     simp [b]
   rw [hγ', hδ', traceBalancedFourthDualIso_hom_of_trace k X β hβ.symm, hhom]
