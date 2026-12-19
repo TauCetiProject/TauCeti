@@ -532,10 +532,7 @@ theorem coeff_eq_of_coeff_mul_eq_of_isUnit {R : Type*} [CommSemiring R]
     (h : ∀ k ≤ n, coeff k (C * D) = coeff k (I * D)) : coeff n C = coeff n I := by
   rcases hD with ⟨u, rfl⟩
   have hc := coeff_mul_eq_of_coeff_eq (D := (↑u⁻¹ : PowerSeries R)) n h
-  have hi : (u : PowerSeries R) * ↑u⁻¹ = 1 := by
-    simpa only [Units.val_mul, Units.val_one] using
-      congrArg (fun v : (PowerSeries R)ˣ ↦ (v : PowerSeries R)) (mul_inv_cancel u)
-  simpa only [mul_assoc, hi, mul_one] using hc
+  simpa only [mul_assoc, u.mul_inv, mul_one] using hc
 
 
 
