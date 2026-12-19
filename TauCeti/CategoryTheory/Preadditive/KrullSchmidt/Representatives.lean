@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.CategoryTheory.Skeletal
 public import TauCeti.CategoryTheory.Preadditive.KrullSchmidt.AdditiveClosure
 import TauCeti.CategoryTheory.Preadditive.KrullSchmidt.Uniqueness
 
@@ -37,7 +36,7 @@ namespace TauCeti
 
 open CategoryTheory CategoryTheory.Limits
 
-universe w w' v u
+universe w v u
 
 variable {C : Type u} [Category.{v} C] {X Y : C}
 
@@ -64,36 +63,33 @@ theorem IsBasicObject.of_iso (hX : IsBasicObject X) (e : X ≅ Y) : IsBasicObjec
   obtain ⟨n, P, hP, h, ⟨φ⟩⟩ := hX
   exact ⟨n, P, hP, h, ⟨e.symm ≪≫ φ⟩⟩
 
+/-- A zero object is basic by the empty decomposition. -/
+theorem isBasicObject_of_isZero (hX : IsZero X) : IsBasicObject X := by
+  let P : Fin 0 → C := Fin.elim0
+  have hP : IsZero (⨁ P) :=
+    (IsZero.iff_id_eq_zero _).2 (biproduct.hom_ext _ _ fun i ↦ Fin.elim0 i)
+  exact ⟨0, P, fun i ↦ Fin.elim0 i, Function.injective_of_subsingleton _, ⟨hX.iso hP⟩⟩
+
+/-- An indecomposable object is basic by its one-term decomposition. -/
+theorem _root_.CategoryTheory.Indecomposable.isBasicObject (hX : Indecomposable X) :
+    IsBasicObject X :=
+  ⟨1, fun _ ↦ X, fun _ ↦ hX, Function.injective_of_subsingleton _,
+    ⟨(biproductUniqueIso (fun _ : Fin 1 ↦ X)).symm⟩⟩
+
+/-- Isomorphic objects are basic simultaneously. -/
+theorem _root_.CategoryTheory.Iso.isBasicObject_iff (e : X ≅ Y) :
+    IsBasicObject X ↔ IsBasicObject Y :=
+  ⟨fun h ↦ h.of_iso e, fun h ↦ h.of_iso e.symm⟩
+
 end
 
 variable [Preadditive C] [HasFiniteBiproducts C]
 
-variable {ι : Type w} {κ : Type w'} [Finite ι] [Finite κ]
-
-/-- For finite biproducts of objects with local endomorphism rings, inclusion of additive
-closures is inclusion of the sets of isomorphism classes of the summands. -/
-theorem additiveClosure_biproduct_le_iff_range_subset (P : ι → C) (Q : κ → C)
-    (hP : ∀ i, IsLocalRing (End (P i))) (hQ : ∀ j, IsLocalRing (End (Q j))) :
-    additiveClosure (⨁ P) ≤ additiveClosure (⨁ Q) ↔
-      Set.range (toSkeleton ∘ P) ⊆ Set.range (toSkeleton ∘ Q) := by
-  rw [Set.range_subset_iff]
-  constructor
-  · intro h i
-    have := hP i
-    obtain ⟨j, ⟨e⟩⟩ := (additiveClosure_biproduct_iff_exists_iso Q hQ).1
-      (h _ ((additiveClosure_biproduct_iff_exists_iso P hP).2 ⟨i, ⟨Iso.refl _⟩⟩))
-    exact ⟨j, congr_toSkeleton_of_iso e.symm⟩
-  · intro h
-    refine additiveClosure_le_iff.2 ((additiveClosure (⨁ Q)).prop_of_isLimit_fan
-      (biproduct.isLimit P) fun i ↦ ?_)
-    have := hP i
-    obtain ⟨j, hj⟩ := h i
-    exact (additiveClosure_biproduct_iff_exists_iso Q hQ).2 ⟨j, ⟨Skeleton.isoOfEq hj.symm⟩⟩
-
-variable [IsKrullSchmidt C]
+variable {ι : Type w} [Finite ι] [IsKrullSchmidt C]
 
 /-- A finite biproduct of indecomposables is basic exactly when no isomorphism class
 occurs twice in this decomposition. -/
+@[simp]
 theorem isBasicObject_biproduct_iff (P : ι → C) (hP : ∀ i, Indecomposable (P i)) :
     IsBasicObject (⨁ P) ↔ Function.Injective (toSkeleton ∘ P) := by
   constructor
@@ -135,8 +131,8 @@ theorem exists_isBasicObject (X : C) :
   obtain ⟨Y, hY, -, h⟩ := exists_isBasicObject_retract X
   exact ⟨Y, hY, h⟩
 
-/-- **Uniqueness of basic representatives.** Equal additive closures identify the sets of
-isomorphism classes, and each set indexes its basic representative without repetitions. -/
+/-- **Uniqueness of basic representatives.** In a Krull-Schmidt category, two basic objects
+generating the same additive closure are isomorphic. -/
 theorem IsBasicObject.nonempty_iso_of_additiveClosure_eq (hX : IsBasicObject X)
     (hY : IsBasicObject Y) (h : additiveClosure X = additiveClosure Y) : Nonempty (X ≅ Y) := by
   obtain ⟨m, P, hP, hp, ⟨e⟩⟩ := hX

@@ -56,8 +56,7 @@ theorem bijOn_positiveExtLeftOrthogonal_positiveExtRightOrthogonal_basic_tilting
     (fun T : FGModuleCat.{u} A ↦ T.IsClassicalTilting ∧ HasProjectiveDimensionLE T n)
     (by
       rintro T U ⟨hT, hd⟩ he
-      exact ⟨hT.of_additiveClosure_eq he,
-        hasProjectiveDimensionLE_of_additiveClosure hd U (he.symm ▸ additiveClosure_self U)⟩)
+      exact ⟨hT.of_additiveClosure_eq he, hasProjectiveDimensionLE_of_additiveClosure_eq hd he⟩)
   simp only [and_assoc] at hb
   exact (bijOn_positiveExtLeftOrthogonal_positiveExtRightOrthogonal_additiveClosure_tilting
     (A := A) R n).comp hb
@@ -86,8 +85,7 @@ theorem bijOn_positiveExtRightOrthogonal_positiveExtLeftOrthogonal_basic_cotilti
     (fun T : FGModuleCat.{u} A ↦ T.IsClassicalCotilting hf ∧ HasInjectiveDimensionLE T n)
     (by
       rintro T U ⟨hT, hd⟩ he
-      exact ⟨hT.of_additiveClosure_eq he,
-        hasInjectiveDimensionLE_of_additiveClosure hd U (he.symm ▸ additiveClosure_self U)⟩)
+      exact ⟨hT.of_additiveClosure_eq he, hasInjectiveDimensionLE_of_additiveClosure_eq hd he⟩)
   simp only [and_assoc] at hb
   exact (bijOn_positiveExtRightOrthogonal_positiveExtLeftOrthogonal_additiveClosure_cotilting
     (A := A) hf n).comp hb

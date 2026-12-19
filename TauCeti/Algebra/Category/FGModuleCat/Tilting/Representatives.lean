@@ -37,9 +37,8 @@ theorem IsClassicalTilting.exists_isBasicObject [IsNoetherianRing A]
       U.IsClassicalTilting ∧ additiveClosure T = additiveClosure U ∧
       projectiveDimension U = projectiveDimension T := by
   obtain ⟨U, hU, hret, he⟩ := exists_isBasicObject_retract T
-  refine ⟨U, hU, hret, hT.of_additiveClosure_eq he, he, le_antisymm ?_ ?_⟩
-  · exact projectiveDimension_le_of_additiveClosure (he.symm ▸ additiveClosure_self U)
-  · exact projectiveDimension_le_of_additiveClosure (he ▸ additiveClosure_self T)
+  exact ⟨U, hU, hret, hT.of_additiveClosure_eq he, he,
+    (projectiveDimension_eq_of_additiveClosure_eq he).symm⟩
 
 variable {R : Type v} [CommRing R] [IsArtinianRing R] [Small.{u} R]
   [Algebra R A] [Module.Finite R A] {E : Type u} [AddCommGroup E] [Module R E]
@@ -54,8 +53,7 @@ theorem IsClassicalCotilting.exists_isBasicObject (hT : T.IsClassicalCotilting h
       injectiveDimension U = injectiveDimension T := by
   have := IsArtinianRing.of_finite R A
   obtain ⟨U, hU, hret, he⟩ := exists_isBasicObject_retract T
-  refine ⟨U, hU, hret, hT.of_additiveClosure_eq he, he, le_antisymm ?_ ?_⟩
-  · exact injectiveDimension_le_of_additiveClosure (he.symm ▸ additiveClosure_self U)
-  · exact injectiveDimension_le_of_additiveClosure (he ▸ additiveClosure_self T)
+  exact ⟨U, hU, hret, hT.of_additiveClosure_eq he, he,
+    (injectiveDimension_eq_of_additiveClosure_eq he).symm⟩
 
 end FGModuleCat

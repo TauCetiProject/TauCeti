@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.CategoryTheory.Skeletal
 public import TauCeti.CategoryTheory.Preadditive.AdditiveClosure.Basic
 public import TauCeti.CategoryTheory.Preadditive.KrullSchmidt.Basic
 import TauCeti.CategoryTheory.Preadditive.KrullSchmidt.Uniqueness
@@ -40,7 +41,7 @@ namespace TauCeti
 
 open CategoryTheory CategoryTheory.Limits
 
-universe w v u
+universe w w' v u
 
 variable {C : Type u} [Category.{v} C] [Preadditive C] [HasFiniteBiproducts C]
 
@@ -65,6 +66,27 @@ theorem additiveClosure_biproduct_iff_exists_iso {κ : Type w} [Finite κ] (P : 
     ⟨(Retract.ofIso e).trans ⟨biproduct.ι P j, biproduct.π P j, by simp⟩⟩⟩
   obtain ⟨j, hj⟩ := exists_isIso_comp_π_of_retract P hP h
   exact ⟨j, ⟨asIso (h.i ≫ biproduct.π P j)⟩⟩
+
+/-- For finite biproducts of objects with local endomorphism rings, inclusion of additive
+closures is inclusion of the sets of isomorphism classes of the summands. -/
+theorem additiveClosure_biproduct_le_iff_range_subset {ι : Type w} {κ : Type w'} [Finite ι]
+    [Finite κ] (P : ι → C) (Q : κ → C)
+    (hP : ∀ i, IsLocalRing (End (P i))) (hQ : ∀ j, IsLocalRing (End (Q j))) :
+    additiveClosure (⨁ P) ≤ additiveClosure (⨁ Q) ↔
+      Set.range (toSkeleton ∘ P) ⊆ Set.range (toSkeleton ∘ Q) := by
+  rw [Set.range_subset_iff]
+  constructor
+  · intro h i
+    have := hP i
+    obtain ⟨j, ⟨e⟩⟩ := (additiveClosure_biproduct_iff_exists_iso Q hQ).1
+      (h _ ((additiveClosure_biproduct_iff_exists_iso P hP).2 ⟨i, ⟨Iso.refl _⟩⟩))
+    exact ⟨j, congr_toSkeleton_of_iso e.symm⟩
+  · intro h
+    refine additiveClosure_le_iff.2 ((additiveClosure (⨁ Q)).prop_of_isLimit_fan
+      (biproduct.isLimit P) fun i ↦ ?_)
+    have := hP i
+    obtain ⟨j, hj⟩ := h i
+    exact (additiveClosure_biproduct_iff_exists_iso Q hQ).2 ⟨j, ⟨Skeleton.isoOfEq hj.symm⟩⟩
 
 /-- **Additive closures through indecomposable summands**: in a Krull-Schmidt category, `X` lies in
 `add M` exactly when every indecomposable direct summand of `X` is a direct summand of `M`. -/
