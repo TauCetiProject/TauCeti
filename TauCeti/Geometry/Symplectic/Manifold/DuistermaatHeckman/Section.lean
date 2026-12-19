@@ -760,13 +760,8 @@ theorem SmoothTwoForm.HamiltonianTorusData.liouvilleMeasure_restrict_inter_eq_ma
   -- On `W`, the angle map is a group element applied to the section point, so it lands in `A`
   -- exactly when the section point does.
   have hset : sectionAngleMap I G R B s ⁻¹' A =ᵐ[volume.restrict W] W₁ := by
-    refine (ae_restrict_iff' hWo.measurableSet).2 (Eventually.of_forall fun w hw ↦ ?_)
-    have hΦw : sectionAngleMap I G R B s w =
-        mulInvariantExp (I := I) (G := G) (∑ i, w.1 i • R i) • s (K w.2) := rfl
-    have hmem : sectionAngleMap I G R B s w ∈ A ↔ s (K w.2) ∈ A := by
-      rw [hΦw]
-      exact hAG' _ _
-    simp only [mem_preimage, hmem]
+    refine (ae_restrict_iff' hWo.measurableSet).2 (Eventually.of_forall fun ⟨θ, a, b⟩ hw ↦ ?_)
+    simp only [mem_preimage, sectionAngleMap_apply, hAG']
     exact ⟨fun hx ↦ ⟨hw.1, hw.2, hx⟩, fun hx ↦ hx.2.2⟩
   rw [Measure.restrict_congr_set ((withDensity_absolutelyContinuous _ _).ae_le hset),
     restrict_withDensity hW₁, Measure.restrict_restrict hW₁,
@@ -827,11 +822,11 @@ theorem SmoothTwoForm.HamiltonianTorusData.map_liouvilleMeasure_restrict_inter_e
   have hprod : (volume.restrict (box ×ˢ V₁)).withDensity (fun w ↦ f w.2) =
       (volume.restrict box).prod ((volume.restrict V₁).withDensity f) := by
     rw [Measure.volume_eq_prod, ← Measure.prod_restrict, prod_withDensity_right₀ hf]
+  have hW₁eq : {w : (Fin n → ℝ) × (Fin n → ℝ) × (Fin (2 * r) → ℝ) |
+      w.1 ∈ box ∧ K w.2 ∈ U ∧ s (K w.2) ∈ A} = box ×ˢ V₁ :=
+    Set.ext fun _ ↦ by simp only [mem_ofPred_eq, mem_prod, V₁, K]
   rw [h.liouvilleMeasure_restrict_inter_eq_map_withDensity B hU hs hμs hfree hinj hexp hRB hper
-    hlat hN hA hAG]
-  -- The cut-down box is `box ×ˢ V₁` by definition.
-  change ((((volume.restrict (box ×ˢ V₁)).withDensity fun w ↦ f w.2).map _).map _) = _
-  rw [hprod]
+    hlat hN hA hAG, hW₁eq, hprod]
   have hΦ : AEMeasurable (sectionAngleMap I G R B s)
       ((volume.restrict box).prod ((volume.restrict V₁).withDensity f)) := by
     rw [← hprod]
