@@ -54,10 +54,10 @@ maps, the indices of `φ_τ` and `φ_τ^[2]` see the fixed point alone and give 
 (`TauCeti.orbitTorusTwistSign_eq_of_isTranscritical_iterate`). Then the weighted count is unchanged
 when both tori, of the fixed point and of the orbit, are replaced by those after the crossing
 (`TauCeti.configurationCount_insert_insert_eq_insert_insert_of_isTranscritical`). This needs no
-comparison of the torus of either one before the crossing with that of the other after it
-(`TauCeti.configurationCount_insert_insert_eq_insert_insert`). For `m ≥ 3` the fixed point is
-generically elliptic on both sides, of label `(+, 0)` and local series `1 / (1 - t)`, but only the
-equality of the labels is used.
+comparison of the compatibility of the torus of either one before the crossing with that of the
+other after it (`TauCeti.configurationCount_insert_insert_eq_insert_insert`). For `m ≥ 3` the
+fixed point is generically elliptic on both sides, of label `(+, 0)` and local series
+`1 / (1 - t)`, but only the equality of the labels is used.
 For instance, at `m = 3` a positive hyperbolic orbit, of label `(-, 0)` and local series `1 - t`,
 passes through an elliptic fixed point and remains positive hyperbolic.
 
