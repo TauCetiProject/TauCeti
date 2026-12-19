@@ -142,12 +142,15 @@ theorem abs_mul_le_of_abs_le_one {t c γ : R} (ht : |t| ≤ 1) (hc : |c| ≤ γ)
 theorem abs_mul_lt_of_abs_le_one {t c γ : R} (ht : |t| ≤ 1) (hc : |c| < γ) : |t * c| < γ :=
   (abs_mul t c).trans_lt ((mul_le_of_le_one_left (abs_nonneg c) ht).trans_lt hc)
 
+/-- If `t` is in `[0, 1]` then the absolute value of `1 - t` is at most `1`. -/
+theorem abs_one_sub_le_one_of_mem_Icc {t : R} (ht : t ∈ Set.Icc (0 : R) 1) :
+    |1 - t| ≤ 1 :=
+  (abs_of_nonneg (sub_nonneg.mpr ht.2)).trans_le (sub_le_self _ ht.1)
+
 /-- The weight `1 - t u` has absolute value at most `1` for `t, u ∈ [0, 1]`. -/
 theorem abs_one_sub_mul_le_one {t u : R} (ht : t ∈ Set.Icc (0 : R) 1)
-    (hu : u ∈ Set.Icc (0 : R) 1) : |1 - t * u| ≤ 1 := by
-  have h₁ : t * u ≤ 1 := (mul_le_of_le_one_left hu.1 ht.2).trans hu.2
-  exact abs_le.2 ⟨(neg_nonpos.2 zero_le_one).trans (sub_nonneg.2 h₁),
-    sub_le_self _ (mul_nonneg ht.1 hu.1)⟩
+    (hu : u ∈ Set.Icc (0 : R) 1) : |1 - t * u| ≤ 1 :=
+  abs_one_sub_le_one_of_mem_Icc ⟨mul_nonneg ht.1 hu.1, (mul_le_of_le_one_left hu.1 ht.2).trans hu.2⟩
 
 /-- Two integers whose casts into a strictly ordered ring are closer than `1` are equal. -/
 theorem eq_of_abs_intCast_sub_lt_one {R : Type*} [Ring R] [LinearOrder R] [IsStrictOrderedRing R]
