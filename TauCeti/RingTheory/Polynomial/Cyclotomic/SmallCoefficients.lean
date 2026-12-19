@@ -75,6 +75,9 @@ theorem coeff_cyclotomic_mem_of_card_odd_primeFactors_le_two {n : ℕ}
   rcases Nat.eq_zero_or_pos n with rfl | hn0
   · rw [cyclotomic_zero, coeff_one]
     split_ifs <;> simp
+  have bound {m : ℕ} (hd : m ∣ n) : {p ∈ m.primeFactors | Odd p}.card ≤ 2 :=
+    (Finset.card_le_card (Finset.filter_subset_filter _
+      (Nat.primeFactors_mono hd hn0.ne'))).trans hn
   by_cases hsq : Squarefree n
   · rcases Nat.even_or_odd n with ⟨m, rfl⟩ | hodd
     · have hm : Odd m := by
@@ -87,8 +90,7 @@ theorem coeff_cyclotomic_mem_of_card_odd_primeFactors_le_two {n : ℕ}
         split_ifs <;> simp_all
       -- `Φ_{2m}(x) = Φ_m(-x)` changes only the signs of the coefficients.
       rw [← two_mul, cyclotomic_two_mul_of_odd hm (by lia), coeff_comp_neg_X]
-      have h := ih m (by lia) (le_trans (Finset.card_le_card (Finset.filter_subset_filter _
-        (Nat.primeFactors_mono ⟨2, by ring⟩ (by lia)))) hn) i
+      have h := ih m (by lia) (bound ⟨2, by ring⟩) i
       simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at h ⊢
       rcases neg_one_pow_eq_or ℤ i with h' | h' <;> rw [h'] <;> lia
     · have hall : {p ∈ n.primeFactors | Odd p} = n.primeFactors :=
@@ -98,20 +100,12 @@ theorem coeff_cyclotomic_mem_of_card_odd_primeFactors_le_two {n : ℕ}
   · rw [Nat.squarefree_iff_prime_squarefree] at hsq
     push Not at hsq
     obtain ⟨p, hp, m, hm⟩ := hsq
-    have hpm : p ∣ p * m := dvd_mul_right p m
-    have hm0 : 0 < p * m := by
-      rcases Nat.eq_zero_or_pos m with rfl | h
-      · rw [mul_zero] at hm
-        lia
-      · exact Nat.mul_pos hp.pos h
     -- `Φ_{p²m}(x) = Φ_{pm}(x^p)` spreads out the coefficients of `Φ_{pm}`.
-    rw [hm, show p * p * m = p * m * p by ring, ← cyclotomic_expand_eq_cyclotomic hp hpm,
-      coeff_expand hp.pos]
+    rw [hm, show p * p * m = p * m * p by ring, ← cyclotomic_expand_eq_cyclotomic hp
+      (dvd_mul_right p m), coeff_expand hp.pos]
     split_ifs
-    · refine ih (p * m) (by rw [hm]; nlinarith [hp.two_le]) ?_ _
-      rwa [hm, show p * p * m = p * (p * m) by ring, Nat.primeFactors_mul hp.ne_zero hm0.ne',
-        hp.primeFactors, Finset.union_eq_right.mpr] at hn
-      exact Finset.singleton_subset_iff.mpr (Nat.mem_primeFactors.mpr ⟨hp, hpm, hm0.ne'⟩)
+    · exact ih (p * m) (by rw [hm] at hn0 ⊢; nlinarith [hp.two_le])
+        (bound ⟨p, by rw [hm]; ring⟩) _
     · simp
 
 /-- For `n < 105` every coefficient of `Φₙ` lies in `{-1, 0, 1}`. -/
