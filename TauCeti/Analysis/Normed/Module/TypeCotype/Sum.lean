@@ -139,6 +139,16 @@ theorem steinhausMoment_piLp_one_single {p : ℝ} (hp : 0 < p) (N : ℕ) :
   rw [steinhausMoment_def, heq, eLpNorm_const' _ (by positivity) ENNReal.ofReal_ne_top]
   simp
 
+/-- The family of coordinate vectors of scalar `ℓ^q`, measured in `ℓᵖ` over the index,
+has norm `(card κ) ^ (1 / p)` for every positive real exponent `p`. -/
+theorem norm_toLp_piLp_single_one [DecidableEq κ] {p : ℝ} (hp : 0 < p) (q : ℝ≥0∞)
+    [Fact (1 ≤ q)] :
+    ‖WithLp.toLp (.ofReal p)
+      (fun i : κ ↦ (PiLp.single q i (1 : 𝕜) : PiLp q (fun _ : κ ↦ 𝕜)))‖ =
+      (Fintype.card κ : ℝ) ^ (1 / p) := by
+  simp [PiLp.norm_eq_sum (p := .ofReal p)
+    (by simpa only [ENNReal.toReal_ofReal hp.le] using hp), ENNReal.toReal_ofReal hp.le]
+
 /-- For nonzero dimension, a real-sign type multiplier at matching moment
 `1 ≤ p ≤ 2` works at every length exactly when it is at least `N ^ (1 - 1 / p)`. -/
 theorem forall_rademacherMoment_piLp_one_le_iff {p C : ℝ} (hp : 1 ≤ p) (hp₂ : p ≤ 2)
@@ -152,13 +162,7 @@ theorem forall_rademacherMoment_piLp_one_le_iff {p C : ℝ} (hp : 1 ≤ p) (hp�
   constructor
   · intro h
     have hb := h N (fun i ↦ (PiLp.single 1 i (1 : 𝕜) : PiLp 1 (fun _ : Fin N ↦ 𝕜)))
-    rw [rademacherMoment_piLp_one_single hp₀.ne'] at hb
-    have hnorm : ‖WithLp.toLp (.ofReal p)
-        (fun i : Fin N ↦ (PiLp.single 1 i (1 : 𝕜) : PiLp 1 (fun _ : Fin N ↦ 𝕜)))‖ =
-          (N : ℝ) ^ (1 / p) := by
-      simp [PiLp.norm_eq_sum (p := .ofReal p)
-        (by simpa only [ENNReal.toReal_ofReal hp₀.le] using hp₀), ENNReal.toReal_ofReal hp₀.le]
-    rw [hnorm] at hb
+    rw [rademacherMoment_piLp_one_single hp₀.ne', norm_toLp_piLp_single_one hp₀] at hb
     rw [Real.rpow_sub hN₀, Real.rpow_one, div_le_iff₀ (Real.rpow_pos_of_pos hN₀ _)]
     simpa only [Fintype.card_fin] using hb
   · intro h n x
@@ -178,13 +182,7 @@ theorem forall_steinhausMoment_piLp_one_le_iff {p C : ℝ} (hp : 1 ≤ p) (hp₂
   constructor
   · intro h
     have hb := h N (fun i ↦ (PiLp.single 1 i (1 : ℂ) : PiLp 1 (fun _ : Fin N ↦ ℂ)))
-    rw [steinhausMoment_piLp_one_single hp₀] at hb
-    have hnorm : ‖WithLp.toLp (.ofReal p)
-        (fun i : Fin N ↦ (PiLp.single 1 i (1 : ℂ) : PiLp 1 (fun _ : Fin N ↦ ℂ)))‖ =
-          (N : ℝ) ^ (1 / p) := by
-      simp [PiLp.norm_eq_sum (p := .ofReal p)
-        (by simpa only [ENNReal.toReal_ofReal hp₀.le] using hp₀), ENNReal.toReal_ofReal hp₀.le]
-    rw [hnorm] at hb
+    rw [steinhausMoment_piLp_one_single hp₀, norm_toLp_piLp_single_one hp₀] at hb
     rw [Real.rpow_sub hN₀, Real.rpow_one, div_le_iff₀ (Real.rpow_pos_of_pos hN₀ _)]
     simpa only [Fintype.card_fin] using hb
   · intro h n x
