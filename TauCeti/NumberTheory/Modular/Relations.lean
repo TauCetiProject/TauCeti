@@ -233,8 +233,7 @@ theorem existsUnique_comp_eq_iff_exists_map_S_T {H G : Type*} [Monoid H] [Monoid
     {π : SL(2, ℤ) →* H} (hπ : Function.Surjective π) (f : SL(2, ℤ) →* G) :
     (∃! φ : H →* G, φ.comp π = f) ↔ ∃ φ : H →* G, φ (π S) = f S ∧ φ (π T) = f T := by
   refine ⟨fun ⟨φ, hφ, _⟩ ↦ ⟨φ, by simp [← hφ]⟩, fun ⟨φ, hS, hT⟩ ↦ ?_⟩
-  have hφ : φ.comp π = f := MonoidHom.eq_of_eqOn_dense SpecialLinearGroup.SL2Z_generators
-    (by rintro x (rfl | rfl) <;> assumption)
+  have hφ : φ.comp π = f := monoidHom_ext hS hT
   exact ⟨φ, hφ, fun ψ hψ ↦ (MonoidHom.cancel_right hπ).mp (hψ.trans hφ.symm)⟩
 
 /-- In `PSL(2, ℤ)`, `U² * S = T′` for `U = T * S`; in `SL(2, ℤ)` the product is `-T′`. -/
