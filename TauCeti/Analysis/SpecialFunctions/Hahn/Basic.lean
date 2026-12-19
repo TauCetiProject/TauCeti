@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Basic.Real.Basic
-public import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Terminating
+public import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Terminating.Basic
 import Mathlib.Tactic.Ring
 
 /-!
