@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.Morse.Stable.Continuation.Orientation
 public import TauCeti.Geometry.Manifold.Morse.Stable.Continuation.Representing
-import TauCeti.Data.Set.Subtype
+import TauCeti.Data.Set.Image
 import TauCeti.Geometry.Manifold.Morse.Stable.Broken.Representing
 
 /-!
@@ -175,7 +175,7 @@ private theorem face_eq_boundary_aux {x z : criticalPoints 𝓘(ℝ, E) f₀}
     (localHomologyIsoOfIsOpenEmbedding (ModuleCat.of ℤ (ULift.{0} ℤ)) hφ r (a + b)).hom
         (localHomologyRestriction (ModuleCat.of ℤ (ULift.{0} ℤ)) singleton_prod_singleton.ge _
           (localHomologyCross {r.1} {r.2} _ _ ((o₁ r.1).val ⊗ₜ (o₂ r.2).val))) =
-      (o₃.boundary hF₃' hj (by rw [Subtype.range_coe (s := (range _)ᶜ), compl_compl]) hcol
+      (o₃.boundary hF₃' hj compl_range_subtypeVal_compl.symm hcol
           (m := a + b) hab (F := F)
           ((hX₀.morseContinuationSpaceSourceComp (.id M) hX₁ hf₁ hc₀ x z y).codRestrict _ hA
             (r.1.val, r.2.val))).val := by
@@ -273,7 +273,7 @@ private theorem face_eq_negOnePow_smul_boundary_aux {x : criticalPoints 𝓘(ℝ
         (localHomologyRestriction (ModuleCat.of ℤ (ULift.{0} ℤ)) singleton_prod_singleton.ge _
           (localHomologyCross {r.1} {r.2} _ _ ((o₁ r.1).val ⊗ₜ (o₂ r.2).val))) =
       ((manifoldMorseIndex 𝓘(ℝ, E) f₀ x : ℤ) - manifoldMorseIndex 𝓘(ℝ, E) f₁ w - 1).negOnePow •
-        (o₃.boundary hF₃' hj (by rw [Subtype.range_coe (s := (range _)ᶜ), compl_compl]) hcol
+        (o₃.boundary hF₃' hj compl_range_subtypeVal_compl.symm hcol
           (m := a + b) hab (F := F)
           ((hX₀.morseContinuationSpaceTargetComp (.id M) hX₁ hf₁ hc₁ x w y).codRestrict _ hA
             (r.1.val, r.2.val))).val := by

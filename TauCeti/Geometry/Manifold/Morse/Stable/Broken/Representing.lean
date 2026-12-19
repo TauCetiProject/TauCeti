@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicTopology.Singular.Cubical.MonoidAlgebra.FundamentalChainSystem
 public import TauCeti.AlgebraicTopology.Singular.Cubical.MonoidAlgebra.OrientedChainSystem
+public import TauCeti.Data.Set.Image
 public import TauCeti.Geometry.Manifold.Morse.Stable.Broken.Boundary.Orientation
 public import TauCeti.Geometry.Manifold.Morse.Stable.Broken.Face.Basic
 public import TauCeti.Geometry.Manifold.Morse.Stable.Broken.RigidOrientation
@@ -14,7 +15,6 @@ import TauCeti.AlgebraicTopology.Singular.Cubical.MonoidAlgebra.ChainSystem.Coef
 import TauCeti.AlgebraicTopology.Singular.Cubical.MonoidAlgebra.Relative.TotallyDisconnected
 import TauCeti.AlgebraicTopology.Singular.LocalHomology.Cubical.Coefficients
 import TauCeti.Data.Set.Prod
-import TauCeti.Data.Set.Subtype
 import TauCeti.Geometry.Manifold.Morse.Stable.Broken.Collar
 import TauCeti.Geometry.Manifold.Morse.Stable.Broken.Face.Basic
 import TauCeti.Geometry.Manifold.Morse.Stable.Broken.Face.Corner
@@ -1142,7 +1142,7 @@ theorem exists_isRepresenting_rigidTrajectoryOrientation [Fintype (criticalPoint
         (fun x y ↦ if hyx : (manifoldMorseIndex 𝓘(ℝ, E) f y : ℤ) <
             manifoldMorseIndex 𝓘(ℝ, E) f x then
           (σ x y hyx).cubicalFundamentalClassRel (hF x y) (hj x y)
-            (by rw [Subtype.range_coe (s := (range _)ᶜ), compl_compl]) (hcol x y hyx) else 0) := by
+            compl_range_subtypeVal_compl.symm (hcol x y hyx) else 0) := by
   -- In index difference one, the orientation of the rigid trajectories by their signs, in the
   -- degree `ind x - ind y - 1 = 0`.
   have hσ (x y : criticalPoints 𝓘(ℝ, E) f)

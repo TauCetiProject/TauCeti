@@ -9,7 +9,7 @@ public import TauCeti.AlgebraicTopology.Singular.Cubical.MonoidAlgebra.FaceGluin
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Boundary.Orientation
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Cubical
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Prod
-import TauCeti.Data.Set.Subtype
+import TauCeti.Data.Set.Image
 
 /-!
 # Representing chain systems of oriented fundamental classes
