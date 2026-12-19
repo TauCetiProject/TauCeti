@@ -168,8 +168,9 @@ theorem surjective_liftEquiv_residueFieldMap (t : ↑(pullback f g))
   rw [closure_range_residueFieldMap_eq_top t h] at hle
   exact fun z ↦ (AlgHom.mem_range _).mp (hle (Subring.mem_top z))
 
-/-- Two points in the base change coincide over the new base exactly when their projections
-lie on the original relative diagonal. -/
+/-- For two `T`-points `a` and `b` over the same map to `X'`, the pair lies at `t` in the
+range of the diagonal of `pullback.snd f g` iff its projection lies in the range of the
+diagonal of `f`. -/
 theorem mem_range_diagonal_baseChange_iff {Y X X' T : Scheme.{u}} (f : Y ⟶ X) (g : X' ⟶ X)
     {g₀ : T ⟶ X'}
     (a b : T ⟶ pullback f g) (ha : a ≫ pullback.snd f g = g₀) (hb : b ≫ pullback.snd f g = g₀)

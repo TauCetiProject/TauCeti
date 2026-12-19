@@ -213,10 +213,10 @@ noncomputable def lift {T : Scheme.{u}} (m : ℕ) (g₀ : T ⟶ X) (g : Fin m �
       apply pullback.hom_ext
       · simpa only [Category.assoc, fiberPowerPairProj_fst, pullback.lift_fst, h, g',
           Over.comp_left, Over.homMk_left] using
-          congrArg CommaMorphism.left (tensorPow.lift_comp_π m g' i)
+          tensorPow.lift_left_comp_π_left m g' i
       · simpa only [Category.assoc, fiberPowerPairProj_snd, pullback.lift_snd, h, g',
           Over.comp_left, Over.homMk_left] using
-          congrArg CommaMorphism.left (tensorPow.lift_comp_π m g' j)
+          tensorPow.lift_left_comp_π_left m g' j
     rw [← Scheme.Hom.comp_apply, hp]; exact hdisj t i j hij
 
 /-- The lift to `distinctFiberPower f m` followed by `ι` recovers the tuple lift. -/
@@ -237,8 +237,8 @@ noncomputable def lift {T : Scheme.{u}} (m : ℕ) (g₀ : T ⟶ X) (g : Fin m �
     (g : Fin m → (T ⟶ Y)) (hg : ∀ i, g i ≫ f = g₀) (hdisj) (i : Fin m) :
     lift f m g₀ g hg hdisj ≫ proj f m i = g i := by
   rw [proj, lift_ι_assoc]
-  simpa only [Over.comp_left, Over.homMk_left] using congrArg CommaMorphism.left
-    (tensorPow.lift_comp_π m (X := Over.mk f) (T := Over.mk g₀)
+  simpa only [Over.homMk_left] using
+    (tensorPow.lift_left_comp_π_left m (X := Over.mk f) (T := Over.mk g₀)
       (fun i ↦ Over.homMk (g i) (hg i)) i)
 
 /-- The `0`-th distinct fibre power is canonically isomorphic to the base `X`. -/
@@ -290,8 +290,8 @@ theorem mapEmb_ι {k m : ℕ} (a : Fin k ↪ Fin m) :
   · intro i
     have hr : reindex.left ≫ (tensorPow.π (Over.mk f) k i).left =
         (tensorPow.π (Over.mk f) m (a i)).left :=
-      congrArg CommaMorphism.left (tensorPow.lift_comp_π k
-        (fun j ↦ tensorPow.π (Over.mk f) m (a j)) i)
+      tensorPow.lift_left_comp_π_left k
+        (fun j ↦ tensorPow.π (Over.mk f) m (a j)) i
     rw [Category.assoc, Category.assoc, hr, ← proj_def, ← proj_def, mapEmb_proj]
 
 /-- The identity embedding induces the identity morphism on `distinctFiberPower`. -/
@@ -333,30 +333,33 @@ noncomputable def forgetAt {m : ℕ} (i : Fin (m + 1)) :
 theorem forgetLast_zero_comp_zeroIso_hom :
     forgetLast f 0 ≫ (zeroIso f).hom = (oneIso f).hom ≫ f := by simp [forgetLast]
 
+/-- A positive fibre power of an empty source has no points. -/
+theorem isEmpty_of_isEmpty [IsEmpty Y] {m : ℕ} (hm : 0 < m) :
+    IsEmpty (distinctFiberPower f m) :=
+  ⟨fun x ↦ isEmptyElim (proj f m ⟨0, hm⟩ x)⟩
+
+private lemma mapEmb_perm_mul {m : ℕ} (σ τ : Equiv.Perm (Fin m)) :
+    mapEmb f σ.toEmbedding ≫ mapEmb f τ.toEmbedding = mapEmb f (σ * τ).toEmbedding := by
+  rw [mapEmb_trans]
+  congr 1
+
+private lemma mapEmb_perm_one (m : ℕ) :
+    mapEmb f (1 : Equiv.Perm (Fin m)).toEmbedding = 𝟙 _ :=
+  mapEmb_refl f m
+
 /-- The permutation action of `Equiv.Perm (Fin m)` on `distinctFiberPower f m` over `X`. -/
 noncomputable def permAction (m : ℕ) : Equiv.Perm (Fin m) →* Aut (distinctFiberPower f m) where
   toFun σ := Aut.of
     { hom := mapEmb f σ⁻¹.toEmbedding
       inv := mapEmb f σ.toEmbedding
-      hom_inv_id := by
-        have h : σ.toEmbedding.trans σ⁻¹.toEmbedding = Function.Embedding.refl (Fin m) := by
-          ext i; simp
-        rw [mapEmb_trans, h, mapEmb_refl]
-      inv_hom_id := by
-        have h : σ⁻¹.toEmbedding.trans σ.toEmbedding = Function.Embedding.refl (Fin m) := by
-          ext i; simp
-        rw [mapEmb_trans, h, mapEmb_refl] }
+      hom_inv_id := by rw [mapEmb_perm_mul, inv_mul_cancel, mapEmb_perm_one]
+      inv_hom_id := by rw [mapEmb_perm_mul, mul_inv_cancel, mapEmb_perm_one] }
   map_one' := by
     apply Aut.ext; apply Iso.ext
-    have h1 : (1 : Equiv.Perm (Fin m))⁻¹.toEmbedding = Function.Embedding.refl (Fin m) := by
-      ext i; simp
-    simpa only [Aut.one_asIso, Iso.refl_hom, h1] using mapEmb_refl f m
+    simpa only [Aut.one_asIso, Iso.refl_hom, inv_one] using mapEmb_perm_one f m
   map_mul' σ τ := by
     apply Aut.ext; apply Iso.ext
-    have h : σ⁻¹.toEmbedding.trans τ⁻¹.toEmbedding = (τ⁻¹ * σ⁻¹).toEmbedding := by
-      ext i
-      simp
-    simp only [Aut.mul_asIso, Iso.trans_hom, mapEmb_trans, mul_inv_rev, h]
+    simp only [Aut.mul_asIso, Iso.trans_hom, mapEmb_perm_mul, mul_inv_rev]
 
 /-- The underlying morphism of `permAction f m σ` is `mapEmb f σ⁻¹.toEmbedding`. -/
 @[simp] theorem permAction_asIso_hom (m : ℕ) (σ : Equiv.Perm (Fin m)) :

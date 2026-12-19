@@ -116,7 +116,7 @@ private lemma stratumToFP_hom {m : ℕ} (a : Fin m → C.ι) :
 private lemma stratumToFP_π {m : ℕ} (a : Fin m → C.ι) (k : Fin m) :
     C.stratumToFP a ≫ (tensorPow.π (Over.mk C.branchMap) m k).left =
       IdealSheafData.inclusion (le_iSup (fun j ↦ C.comp (a j)) k) ≫ C.ιSub (a k) :=
-  congrArg CommaMorphism.left (tensorPow.lift_comp_π m (C.tupleLiftCoords a) k)
+  tensorPow.lift_left_comp_π_left m (C.tupleLiftCoords a) k
 
 private noncomputable def tupleOpen {m : ℕ} (a : Fin m → C.ι) :
     (tensorPow (Over.mk C.branchMap) m).left.Opens :=
@@ -141,13 +141,8 @@ private lemma range_tupleOpen_π {m : ℕ} (a : Fin m → C.ι) (k : Fin m) :
 private lemma lift_tupleOpen_π_subschemeι {m : ℕ} (a : Fin m → C.ι) (k : Fin m) :
     IsOpenImmersion.lift (C.ιSub (a k)) _ (C.range_tupleOpen_π a k) ≫ (C.comp (a k)).subschemeι =
       (C.tupleOpen a).ι ≫ (tensorPow (Over.mk C.branchMap) m).hom := by
-  have h := congrArg (· ≫ C.branchMap)
-    (IsOpenImmersion.lift_fac (C.ιSub (a k)) _ (C.range_tupleOpen_π a k))
-  rw [Category.assoc] at h
-  have hw : (tensorPow.π (Over.mk C.branchMap) m k).left ≫ C.branchMap =
-      (tensorPow (Over.mk C.branchMap) m).hom := Over.w (tensorPow.π (Over.mk C.branchMap) m k)
-  exact (congrArg (_ ≫ ·) (C.sigmaι_branchMap (a k))).symm.trans
-    (h.trans (by rw [Category.assoc, hw]))
+  rw [← C.sigmaι_branchMap, ← Category.assoc, IsOpenImmersion.lift_fac, Category.assoc]
+  exact congrArg ((C.tupleOpen a).ι ≫ ·) (Over.w (tensorPow.π (Over.mk C.branchMap) m k))
 
 private noncomputable def tupleOpenToStratum {m : ℕ} (a : Fin m → C.ι) :
     (C.tupleOpen a).toScheme ⟶ (C.tStr a).subscheme :=
@@ -212,14 +207,18 @@ private lemma mem_distinctOpens_of_mem_tupleOpen {m : ℕ} (a : Fin m → C.ι)
     have hj := congrArg (sigmaIndex fun r : C.ι ↦ (C.comp r).subscheme) (huj.trans h2.symm)
     simp only [sigmaIndex_ι] at hi hj; exact hij (hinj (hi.trans hj.symm))
 
+private lemma stratumToFP_mem_tupleOpen {m : ℕ} (a : Fin m → C.ι) (y : (C.tStr a).subscheme) :
+    C.stratumToFP a y ∈ C.tupleOpen a :=
+  (C.mem_tupleOpen_iff a _).mpr fun k ↦ by
+    rw [← Scheme.Hom.comp_apply, C.stratumToFP_π]
+    exact ⟨_, rfl⟩
+
 private lemma stratumToDistinctFiberPower_disj {m : ℕ} (a : Fin m ↪ C.ι)
     (t : (C.stratum (Finset.univ.map a)).subscheme) (i j : Fin m) (hij : i ≠ j) :
     pullback.lift (IdealSheafData.inclusion (C.comp_le_stratum_map a i) ≫ C.ιSub (a i))
       (IdealSheafData.inclusion (C.comp_le_stratum_map a j) ≫ C.ιSub (a j))
       (by simp) t ∉ Set.range (pullback.diagonal C.branchMap) := by
-  have hmem : C.stratumToFP a ((C.stratumIsoTStr a).hom t) ∈ C.tupleOpen a :=
-    (C.mem_tupleOpen_iff a _).mpr fun k ↦ by
-      rw [← Scheme.Hom.comp_apply, C.stratumToFP_π]; exact ⟨_, rfl⟩
+  have hmem := C.stratumToFP_mem_tupleOpen a ((C.stratumIsoTStr a).hom t)
   have hfac : ((C.stratumIsoTStr a).hom ≫ C.stratumToFP a) ≫ fiberPowerPairProj C.branchMap m i j =
       pullback.lift (IdealSheafData.inclusion (C.comp_le_stratum_map a i) ≫ C.ιSub (a i))
         (IdealSheafData.inclusion (C.comp_le_stratum_map a j) ≫ C.ιSub (a j)) (by simp) := by
@@ -277,8 +276,9 @@ instance isClosedImmersion_stratumToDistinctFiberPower {m : ℕ} (a : Fin m ↪ 
 instance isOpenImmersion_stratumToDistinctFiberPower {m : ℕ} (a : Fin m ↪ C.ι) :
     IsOpenImmersion (C.stratumToDistinctFiberPower a) := by
   have hr : Set.range (C.stratumToFP a) ⊆ Set.range (C.tupleOpen a).ι := by
-    rintro _ ⟨y, rfl⟩; rw [Scheme.Opens.range_ι, SetLike.mem_coe, C.mem_tupleOpen_iff]
-    exact fun k ↦ by rw [← Scheme.Hom.comp_apply, C.stratumToFP_π]; exact ⟨_, rfl⟩
+    rintro _ ⟨y, rfl⟩
+    rw [Scheme.Opens.range_ι]
+    exact C.stratumToFP_mem_tupleOpen a y
   let h := IsOpenImmersion.lift (C.tupleOpen a).ι (C.stratumToFP a) hr
   have hfac : h ≫ (C.tupleOpen a).ι = C.stratumToFP a := IsOpenImmersion.lift_fac _ _ hr
   have : IsIso h := ⟨⟨C.tupleOpenToStratum a,
@@ -431,8 +431,9 @@ end Transverse
 /-- For the empty divisor, `distinctFiberPower C.branchMap m` is empty for every `m ≥ 1`. -/
 theorem isEmpty_distinctFiberPower_of_isEmpty [IsEmpty C.ι] {m : ℕ} (hm : 0 < m) :
     IsEmpty (distinctFiberPower C.branchMap m) :=
-  ⟨fun x ↦ isEmptyElim ((sigmaIndex (fun j : C.ι ↦ (C.comp j).subscheme))
-    (distinctFiberPower.proj C.branchMap m ⟨0, hm⟩ x))⟩
+  have : IsEmpty C.branches :=
+    ⟨fun x ↦ isEmptyElim (sigmaIndex (fun j : C.ι ↦ (C.comp j).subscheme) x)⟩
+  distinctFiberPower.isEmpty_of_isEmpty C.branchMap hm
 
 /-- **Check for `D = V(xy) ⊂ 𝔸²_k`.** The ordered double-branch scheme has two points, and the
 triple-branch scheme is empty. -/
