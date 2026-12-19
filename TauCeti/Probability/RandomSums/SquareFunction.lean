@@ -32,10 +32,8 @@ For scalar `E` and an orthonormal system `ξ`, the comparisons in the hypotheses
 admissible moment multiplier from `u` to `2` and `b` one from `2` to `v`: for independent signs,
 phases or Gaussians these are the Khintchine inequalities, and the conclusions are the
 corresponding square function estimates in `Lˢ`. The exponents are arbitrary, including `p < 1`.
-These theorems are the analytic core of the roadmap's `square_function_bounds`; its statement
-for sign, phase or Gaussian product laws, with hypotheses given by scalar moment multipliers,
-additionally needs the second-moment identity `‖∑ᵢ ξᵢ cᵢ‖_{L²(P)} = (∑ᵢ ‖cᵢ‖²)^{1/2}` to produce
-the comparisons assumed here.
+For such product laws the comparisons assumed here follow from the scalar moment comparisons
+together with the second-moment identity `‖∑ᵢ ξᵢ cᵢ‖_{L²(P)} = (∑ᵢ ‖cᵢ‖²)^{1/2}`.
 
 The comparisons apply pointwise in `t ∈ A` to the coefficients `fᵢ(t)`. The two `Lˢ(μ)` and
 `Lᵖ(P)` norms are then exchanged by Minkowski's inequality for mixed norms
