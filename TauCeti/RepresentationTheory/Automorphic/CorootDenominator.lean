@@ -279,6 +279,16 @@ theorem coe_arthurNormalization {s : Finset ι}
     (hs.arthurNormalization μ : ℂ) = Complex.I ^ #s /
       (covolume (span ℤ (Set.range (Basis.span hs))) μ : ℂ) := (rfl)
 
+/-- With no coroots, the normalization is the inverse mass of their span. -/
+@[simp] theorem coe_arthurNormalization_empty
+    (hs : LinearIndependent ℝ (v ∘ (Subtype.val : ↥(∅ : Finset ι) → ι)))
+    (μ : Measure (span ℝ (Set.range (v ∘ (Subtype.val : ↥(∅ : Finset ι) → ι)))))
+    [μ.IsAddHaarMeasure] :
+    (hs.arthurNormalization μ : ℂ) = (μ.real Set.univ : ℂ)⁻¹ := by
+  have he := (Basis.span hs).arthurTheta_of_isEmpty μ (0 : _ →ₗ[ℝ] ℂ)
+  rw [Basis.arthurTheta_eq_prod_div_covolume] at he
+  simpa [coe_arthurNormalization] using he
+
 end LinearIndependent
 
 variable (μ : ∀ U : Submodule ℝ E, Measure U)
@@ -307,6 +317,17 @@ theorem LinearIndependent.arthurNormalization_eq_of_range {s : Finset ι}
   rw [hab, hs.coe_arthurNormalization]
 
 namespace Module.Basis
+
+/-- For the full set of simple coroots, compute the normalization on the original
+space using the covolume of the basis lattice. -/
+theorem arthurNormalization_univ [Fintype ι] (b : Basis ι ℝ W)
+    [(μ (span ℝ (Set.range ((fun i ↦ (b i : E)) ∘
+      (Subtype.val : ↥(univ : Finset ι) → ι))))).IsAddHaarMeasure] :
+    ((b.linearIndependent_coe_basis.comp (Subtype.val : ↥(univ : Finset ι) → ι)
+      Subtype.val_injective).arthurNormalization (μ _) : ℂ) =
+      Complex.I ^ finrank ℝ W / (covolume (span ℤ (Set.range b)) (μ W) : ℂ) := by
+  rw [LinearIndependent.arthurNormalization_eq_of_range μ _ b (by simp [Function.comp_def]),
+    card_univ, finrank_eq_card_basis b]
 
 variable [hμ : ∀ (U : Submodule ℝ E) [FiniteDimensional ℝ U], (μ U).IsAddHaarMeasure]
   (b : Basis ι ℝ W) (c : Basis κ ℝ W) (e : ι ≃ κ) {r : ι → ℝ} {t s : Finset ι}
