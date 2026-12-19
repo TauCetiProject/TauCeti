@@ -58,8 +58,8 @@ change.
   boundary of `p` loses `ε` times the boundary of `q`, the coefficient of `q` in the boundary of
   every other critical point `r` gains `ε` times the coefficient of `p`, and all other
   coefficients are unchanged. The diagonal coefficients can always be made `1` by reversing
-  orientations (`IsMorseSmalePair.signedPairCoeff_reverse_self`). That the pair map across a
-  handle-slide event has this elementary form is a statement about the family, not proved here.
+  orientations (`IsMorseSmalePair.signedPairCoeff_reverse_self_eq_one`). That the pair map across
+  a handle-slide event has this elementary form is a statement about the family, not proved here.
 
 ## Main results
 
@@ -69,8 +69,9 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
   intersections of the unstable manifolds of `X₀` with the stable manifolds of `X₁` descend in `f`.
 * `signedPairCoeff_eq_zero_of_ne_of_value_le`, `value_lt_of_signedPairCoeff_ne_zero`: the matrix of
   the pair map is triangular for the critical values.
-* `IsMorseSmalePair.signedPairCoeff_self_eq_one_or_eq_neg_one`: its diagonal entries are `±1`,
-  and `IsMorseSmalePair.signedPairCoeff_reverse_self` makes them `1` by reversing orientations.
+* `IsMorseSmalePair.signedPairCoeff_self_eq_one_or_eq_neg_one`,
+  `IsMorseSmalePair.isUnit_signedPairCoeff_self`: its diagonal entries are `±1`, and
+  `IsMorseSmalePair.signedPairCoeff_reverse_self_eq_one` makes them `1` by reversing orientations.
 * `IsMorseSmalePair.bijective_signedPairMap`,
   `IsMorseSmalePair.bijective_signedContinuationMapAt_refl`: the pair map and its graded pieces are
   bijective.
@@ -181,10 +182,17 @@ theorem IsMorseSmalePair.signedPairCoeff_self_eq_one_or_eq_neg_one
     ⟨(hX₀.mem_unstableSet_inter_stableSet_self hp).1,
       (hX₁.mem_unstableSet_inter_stableSet_self hp).2⟩
 
+/-- For a Morse–Smale pair of pseudo-gradients adapted to the same Morse function, the diagonal
+coefficients of the pair map are units of `ℤ`. -/
+theorem IsMorseSmalePair.isUnit_signedPairCoeff_self (h : IsMorseSmalePair hX₀ hX₁)
+    (hf : IsMorse 𝓘(ℝ, E) f) (p : criticalPoints 𝓘(ℝ, E) f) :
+    IsUnit (hX₀.signedPairCoeff hX₁ 𝔬₀ 𝔬₁ p p) :=
+  (h.signedPairCoeff_self_eq_one_or_eq_neg_one hf p).elim (· ▸ isUnit_one) (· ▸ isUnit_one.neg)
+
 open scoped Classical in
 /-- **Normalizing the diagonal.** Reversing the orientations of `𝔬₁` at the critical points where
 the diagonal coefficient of the pair map is `-1` makes every diagonal coefficient `1`. -/
-theorem IsMorseSmalePair.signedPairCoeff_reverse_self (h : IsMorseSmalePair hX₀ hX₁)
+theorem IsMorseSmalePair.signedPairCoeff_reverse_self_eq_one (h : IsMorseSmalePair hX₀ hX₁)
     (hf : IsMorse 𝓘(ℝ, E) f) (p : criticalPoints 𝓘(ℝ, E) f) :
     hX₀.signedPairCoeff hX₁ 𝔬₀ (𝔬₁.reverse {a | hX₀.signedPairCoeff hX₁ 𝔬₀ 𝔬₁ a a = -1}) p p =
       1 := by
@@ -216,9 +224,7 @@ theorem IsMorseSmalePair.bijective_signedPairMap (h : IsMorseSmalePair hX₀ hX�
     Finsupp.lhom_ext fun p a ↦ Finsupp.ext fun q ↦ by simp
   rw [heq]
   exact Finsupp.bijective_intMatrixMap_of_forall_ne_of_le (fun p : criticalPoints 𝓘(ℝ, E) f ↦ f p)
-    (fun _ _ ↦ signedPairCoeff_eq_zero_of_ne_of_value_le) fun p ↦
-      (h.signedPairCoeff_self_eq_one_or_eq_neg_one hf p).elim (· ▸ isUnit_one)
-        (· ▸ isUnit_one.neg)
+    (fun _ _ ↦ signedPairCoeff_eq_zero_of_ne_of_value_le) (h.isUnit_signedPairCoeff_self hf)
 
 variable (h : IsMorseSmalePair hX₀ hX₁) (h₀ : hX₀.IsMorseSmale) (h₁ : hX₁.IsMorseSmale)
 
@@ -247,8 +253,7 @@ theorem IsMorseSmalePair.bijective_signedContinuationMapAt_refl (n : ℕ) :
   exact Finsupp.bijective_intMatrixMap_of_forall_ne_of_le
     (fun p : {p : criticalPoints 𝓘(ℝ, E) f // manifoldMorseIndex 𝓘(ℝ, E) f p = n} ↦ f p.val)
     (fun _ _ hpq ↦ signedPairCoeff_eq_zero_of_ne_of_value_le (Subtype.coe_injective.ne hpq))
-    fun p ↦ (h.signedPairCoeff_self_eq_one_or_eq_neg_one hf p.val).elim (· ▸ isUnit_one)
-      (· ▸ isUnit_one.neg)
+    fun p ↦ h.isUnit_signedPairCoeff_self hf p.val
 
 include h in
 private theorem IsMorseSmalePair.isIso_signedContinuationHom_refl :
@@ -269,12 +274,12 @@ section ComplexIso
 variable {hX₀ : IsAdaptedPseudoGradient f X₀} {hX₁ : IsAdaptedPseudoGradient f X₁}
   {hf : IsMorse 𝓘(ℝ, E) f}
 
-/-- **The integral Morse complex does not depend on the pseudo-gradient, up to isomorphism.** For
-a Morse–Smale pair `(X₀, X₁)` of Morse–Smale pseudo-gradients adapted to the same Morse function
-`f`, and orientation data `𝔬₀` and `𝔬₁`, the integral continuation morphism along the identity of
-`M`, whose components count the points of `W^u_{X₀}(p) ∩ W^s_{X₁}(q)` with signs, is an
-isomorphism from the integral Morse chain complex of `(f, X₀)` to that of `(f, X₁)`, with
-coefficients in any ring `R`. -/
+/-- **Pseudo-gradients of one Morse function forming a Morse–Smale pair have isomorphic integral
+Morse complexes.** For a Morse–Smale pair `(X₀, X₁)` of Morse–Smale pseudo-gradients adapted to the
+same Morse function `f`, and orientation data `𝔬₀` and `𝔬₁`, the integral continuation morphism
+along the identity of `M`, whose components count the points of `W^u_{X₀}(p) ∩ W^s_{X₁}(q)` with
+signs, is an isomorphism from the integral Morse chain complex of `(f, X₀)` to that of `(f, X₁)`,
+with coefficients in any ring `R`. -/
 noncomputable def IsMorseSmalePair.signedMorseComplexIso (h : IsMorseSmalePair hX₀ hX₁)
     (h₀ : hX₀.IsMorseSmale) (h₁ : hX₁.IsMorseSmale) (𝔬₀ : MorseOrientation f X₀)
     (𝔬₁ : MorseOrientation f X₁) (R : Type*) [Ring R] :
@@ -392,18 +397,15 @@ theorem IsMorseSmalePair.signedMorseBoundaryCoeff_handleSlide (hf : IsMorse 𝓘
     · have hind := morseIndex_eq_of_signedPairCoeff_ne_zero hε
       rw [signedMorseBoundaryCoeff_eq_zero_of_morseIndex_ne_add_one (by omega), zero_mul]
   have hq : hX₁.signedMorseBoundaryCoeff 𝔬₁ q s = hX₀.signedMorseBoundaryCoeff 𝔬₀ q s := by
-    have := key q s
-    rw [Finsupp.single_eq_of_ne' hpq.symm, zero_mul, zero_mul, add_zero, Finsupp.single_apply,
-      hqp, ite_self, add_zero] at this
-    exact this
+    simpa [Finsupp.single_apply, hpq.symm, hqp] using key q s
   have hr := key r s
   by_cases hrp : r = p
   · subst hrp
-    simp only [↓reduceIte]
-    rw [Finsupp.single_eq_same, one_mul, hq, hpp, zero_mul, Finsupp.single_zero,
+    simp only [Finsupp.single_eq_same, one_mul, hq, hpp, zero_mul, Finsupp.single_zero,
       zero_apply, add_zero] at hr
+    simp only [↓reduceIte]
     linarith
-  · rw [Finsupp.single_eq_of_ne' hrp, zero_mul, zero_mul, add_zero, Finsupp.single_apply] at hr
+  · simp only [Finsupp.single_apply, Ne.symm hrp, ↓reduceIte, zero_mul, add_zero] at hr
     simp only [hrp, ↓reduceIte]
     by_cases hsq : s = q
     · subst hsq

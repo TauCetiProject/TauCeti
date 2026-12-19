@@ -14,10 +14,10 @@ import TauCeti.LinearAlgebra.Matrix.Triangular
 
 For integers `κ p q` indexed by a finite type, the `R`-linear map `Finsupp.intMatrixMap R κ` of
 `α →₀ R` sends `single p a` to `q ↦ a * κ p q`, so it multiplies a row vector of coefficients by
-the matrix `κ` on the right. This file shows that these maps compose as the matrices multiply, in
-the same order, and deduces that the map of an integer matrix whose determinant is a unit is
-bijective, over every ring `R`, commutative or not: the integer inverse matrix gives the inverse
-map.
+the matrix `κ` on the right. These maps compose as the matrices multiply
+(`Finsupp.intMatrixMap_comp_intMatrixMap`), so the map of an integer matrix whose determinant is a
+unit is bijective, over every ring `R`, commutative or not: the integer inverse matrix gives the
+inverse map.
 
 The matrices of interest are triangular for a function `g : α → β` into a linear order that may
 take the same value at several indices: the entry `κ p q` vanishes when `p ≠ q` and
@@ -30,9 +30,6 @@ pseudo-gradients of the same function are of this kind, with `g` the function.
 
 ## Main results
 
-* `Finsupp.intMatrixMap_comp_intMatrixMap`: the composite of the maps of `κ` and of `κ'` is the map
-  of the product matrix.
-* `Finsupp.intMatrixMap_ite_eq`: the map of the identity matrix is the identity.
 * `Finsupp.bijective_intMatrixMap_of_isUnit_det`: the map of an integer matrix with unit
   determinant is bijective.
 * `Finsupp.bijective_intMatrixMap_of_forall_ne_of_le`: the map of an integer matrix that is
@@ -45,26 +42,7 @@ open Function
 
 namespace Finsupp
 
-variable {α β γ R : Type*} [Ring R]
-
-/-- **Integer matrix maps compose as their matrices multiply.** Following the map of `κ` by the map
-of `κ'` is the map of the product matrix `(p, r) ↦ ∑ q, κ p q * κ' q r`: a row vector of
-coefficients is multiplied by `κ` and then by `κ'`. -/
-theorem intMatrixMap_comp_intMatrixMap [Fintype β] [Finite γ] (κ : α → β → ℤ)
-    (κ' : β → γ → ℤ) :
-    intMatrixMap R κ' ∘ₗ intMatrixMap R κ = intMatrixMap R fun p r ↦ ∑ q, κ p q * κ' q r := by
-  refine lhom_ext fun p a ↦ ext fun r ↦ ?_
-  rw [LinearMap.comp_apply, intMatrixMap_apply, sum_fintype _ _ fun _ ↦ zero_mul _,
-    intMatrixMap_single_apply]
-  simp only [intMatrixMap_single_apply, Int.cast_sum, Int.cast_mul, Finset.mul_sum, mul_assoc]
-
-/-- **The identity matrix gives the identity map.** -/
-@[simp]
-theorem intMatrixMap_ite_eq [Finite α] [DecidableEq α] :
-    intMatrixMap R (fun p q : α ↦ if p = q then 1 else 0) = LinearMap.id := by
-  refine lhom_ext fun p a ↦ ext fun q ↦ ?_
-  rw [intMatrixMap_single_apply, LinearMap.id_apply, single_apply]
-  split_ifs <;> simp_all [eq_comm]
+variable {α R : Type*} [Ring R]
 
 /-- **An integer matrix with unit determinant gives a bijective map**, with coefficients in any
 ring: the map of the integer inverse matrix is its inverse. -/
