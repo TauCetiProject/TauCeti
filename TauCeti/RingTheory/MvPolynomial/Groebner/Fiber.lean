@@ -53,6 +53,19 @@ theorem fiberIdeal_mono {J : Ideal (MvPolynomial σ A)} (h : I ≤ J) :
     I.fiberIdeal p ≤ J.fiberIdeal p :=
   Ideal.map_mono h
 
+/-- A fibre lies in `J` exactly when the contraction of `J` contains the original ideal. -/
+theorem fiberIdeal_le_iff {J : Ideal (MvPolynomial σ p.asIdeal.ResidueField)} :
+    I.fiberIdeal p ≤ J ↔ I ≤ J.comap (MvPolynomial.map (algebraMap A p.asIdeal.ResidueField)) :=
+  Ideal.map_le_iff_le_comap
+
+@[simp]
+theorem fiberIdeal_bot : (⊥ : Ideal (MvPolynomial σ A)).fiberIdeal p = ⊥ :=
+  Ideal.map_bot
+
+@[simp]
+theorem fiberIdeal_top : (⊤ : Ideal (MvPolynomial σ A)).fiberIdeal p = ⊤ :=
+  Ideal.map_top _
+
 /-- Specializing a generating set gives generators of the fibre. -/
 theorem fiberIdeal_span (G : Set (MvPolynomial σ A)) :
     (span G).fiberIdeal p =
@@ -61,7 +74,6 @@ theorem fiberIdeal_span (G : Set (MvPolynomial σ A)) :
 
 /-- Extending the fibre along a residue-field map specializes the original ideal
 along the composite coefficient map. -/
-@[simp]
 theorem map_fiberIdeal {B : Type*} [CommRing B] (ψ : p.asIdeal.ResidueField →+* B) :
     (I.fiberIdeal p).map (MvPolynomial.map ψ) =
       I.map (MvPolynomial.map (ψ.comp (algebraMap A p.asIdeal.ResidueField))) := by
@@ -74,12 +86,12 @@ namespace MonomialOrder
 
 section
 
-variable {p} {B : Type*} [CommRing B] [Nontrivial B] (ψ : p.asIdeal.ResidueField →+* B)
+variable {p} {B : Type*} [CommRing B] (ψ : p.asIdeal.ResidueField →+* B)
 
 variable {m I}
 
 /-- A reduced basis of the fibre gives a reduced basis after extending coefficients. -/
-theorem IsReducedGroebnerBasis.map_fiberIdeal
+theorem IsReducedGroebnerBasis.map_fiberIdeal [Nontrivial B]
     {G : Set (MvPolynomial σ p.asIdeal.ResidueField)}
     (h : m.IsReducedGroebnerBasis G (I.fiberIdeal p))
     {φ : A →+* B} (hφ : ψ.comp (algebraMap A p.asIdeal.ResidueField) = φ) :
@@ -89,14 +101,14 @@ theorem IsReducedGroebnerBasis.map_fiberIdeal
 
 /-- The reduced bases at a prime and after extending its residue field have exactly
 the same leading exponents. -/
-theorem IsReducedGroebnerBasis.image_degree_eq_of_fiberIdeal
+theorem IsReducedGroebnerBasis.image_degree_eq_of_fiberIdeal [Nontrivial B]
     {G : Set (MvPolynomial σ p.asIdeal.ResidueField)}
     (h : m.IsReducedGroebnerBasis G (I.fiberIdeal p))
     {φ : A →+* B} (hφ : ψ.comp (algebraMap A p.asIdeal.ResidueField) = φ)
     {H : Set (MvPolynomial σ B)} (h' : m.IsReducedGroebnerBasis H (I.map (MvPolynomial.map φ))) :
     m.degree '' H = m.degree '' G := by
-  rw [h'.eq (h.map_fiberIdeal ψ hφ)]
-  simp only [Set.image_image, m.degree_map_of_injective ψ.injective]
+  rw [← hφ, ← I.map_fiberIdeal] at h'
+  exact h.image_degree_eq_of_map ψ.injective h'
 
 /-- Computing the normal form of a specialized polynomial commutes with extension
 from the fibre, independently of the two Gröbner bases used. -/
@@ -109,6 +121,8 @@ theorem IsGroebnerBasis.normalForm_map_fiberIdeal
     h'.normalForm hH (MvPolynomial.map φ f) =
       MvPolynomial.map ψ (h.normalForm (fun _ _ ↦ m.isUnit_leadingCoeff.2)
         (MvPolynomial.map (algebraMap A p.asIdeal.ResidueField) f)) := by
+  rcases subsingleton_or_nontrivial B with _ | _
+  · exact Subsingleton.elim _ _
   subst φ
   -- Rewrite the ideal in the basis proof and its dependent normal form together.
   revert h'
@@ -136,12 +150,7 @@ theorem isGroebnerBasis_map_iff_fiberIdeal (G : Set (MvPolynomial σ A))
   have him : MvPolynomial.map ψ '' S = MvPolynomial.map φ '' G := by
     simp only [S, Set.image_image, MvPolynomial.map_map, he]
   rw [← him, ← he, ← I.map_fiberIdeal]
-  have hu : ∀ g ∈ S, g ≠ 0 → IsUnit (m.leadingCoeff g) := fun _ _ ↦ m.isUnit_leadingCoeff.2
-  refine ⟨fun h ↦ (isGroebnerBasis_map_iff ψ.injective hu ?_).mp h,
-    fun h ↦ h.map ψ.injective hu⟩
-  rw [← (isGroebnerBasis_self (m := m) (I.fiberIdeal p)).comap_map_eq ψ.injective
-    (fun _ _ ↦ m.isUnit_leadingCoeff.2)]
-  exact fun _ hg ↦ h.subset (Set.mem_image_of_mem _ hg)
+  exact isGroebnerBasis_map_iff_of_field ψ S (I.fiberIdeal p)
 
 /-- A family of candidate sets works on prescribed subsets of the spectrum iff it
 works for every field-valued point whose kernel satisfies the same condition.
