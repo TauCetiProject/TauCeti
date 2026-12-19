@@ -52,9 +52,11 @@ which case both symbols vanish.
 In the normalisation `c ≡ 1 (mod 3)` of `TauCeti.IsOneModThree`, which is closed under products,
 the law holds for all elements: `(b / a)_3 = (a / b)_3` for every `a, b ≡ 1 (mod 3)`, prime or
 not (`TauCeti.IsOneModThree.cubic_reciprocity`). As `-1` is a cube, the case of primes of different
-norms is the law above. The new case is a pair of conjugate primes `π`, `τ π` of one split norm,
-`τ` being complex conjugation. There `t = π + τ π` is a rational integer prime to `3`, and
-`τ π ≡ t (mod π)` and `π ≡ -τ π (mod t)`, so reciprocity against `t` gives
+norms is the law above. The remaining case is a pair of distinct conjugate primes `π`, `τ π` of one
+split norm, `τ` being complex conjugation (`TauCeti.exists_gal_apply_eq_sq_of_three`). There
+`t = π + τ π` is a rational integer prime to `3`
+(`TauCeti.IsOneModThree.exists_intCast_eq_add_apply`), and `τ π ≡ t (mod π)` and
+`π ≡ -τ π (mod t)`, so reciprocity against `t` gives
 `(τ π / π)_3 = (π / t)_3 = (τ π / t)_3`. The last symbol is the conjugate of `(π / t)_3`, since
 `τ t = t`, so this cube root of unity is fixed by `τ`, which squares the cube roots of unity:
 it is `1`. Both sides of the law are multiplicative, and every element `≡ 1 (mod 3)` is a product
@@ -324,57 +326,23 @@ theorem IsPrimaryEisenstein.cubic_reciprocity_intCast {π : 𝓞 K} (hπ : IsPri
 
 Let `τ` be complex conjugation, the automorphism of `𝓞 K` with `τ ω = ω ^ 2`. Since a prime of
 `ℤ[ω]` divides its norm `π τ π`, two primes `≡ 1 (mod 3)` of the same norm are equal or
-conjugate, and in the second case the symbols `(τ π / π)_3` and `(π / τ π)_3` are both `1`. Both
-sides of the reciprocity law being multiplicative, it extends from primes to all elements
-`≡ 1 (mod 3)`. -/
+distinct conjugates, and in the second case the symbols `(τ π / π)_3` and `(π / τ π)_3` are
+both `1`. Both sides of the reciprocity law being multiplicative, it extends from primes to all
+elements `≡ 1 (mod 3)`. -/
 
 section Composite
 
-variable {ζ : K} (hζ : IsPrimitiveRoot ζ 3) {τ : 𝓞 K ≃+* 𝓞 K}
+variable {τ : 𝓞 K ≃+* 𝓞 K}
 
-/-- An automorphism `τ` of `𝓞 K` with `τ ω = ω ^ 2` is an involution. -/
-private theorem conj_conj (hτ : τ hζ.toInteger = hζ.toInteger ^ 2) (x : 𝓞 K) : τ (τ x) = x := by
-  obtain ⟨a, b, rfl⟩ := hζ.exists_intCast_add_intCast_mul_toInteger_eq (by decide) x
-  simp only [map_add, map_mul, map_intCast, map_pow, hτ]
-  linear_combination (b : 𝓞 K) * hζ.toInteger * hζ.toInteger_cube_eq_one
-
-/-- For an automorphism `τ` of `𝓞 K` with `τ ω = ω ^ 2`, the norm of `x` is `x τ x`. -/
-private theorem absNorm_span_singleton_eq_mul_conj (hτ : τ hζ.toInteger = hζ.toInteger ^ 2)
-    (x : 𝓞 K) : (absNorm (span {x}) : 𝓞 K) = x * τ x := by
-  have := IsCyclotomicExtension.Rat.isTotallyComplex (n := 3) K (by norm_num)
-  rw [absNorm_span_singleton, Nat.cast_natAbs,
-    abs_of_nonneg (RingOfIntegers.norm_nonneg_of_isTotallyComplex x)]
-  obtain ⟨a, b, rfl⟩ := hζ.exists_intCast_add_intCast_mul_toInteger_eq (by decide) x
-  have hω := IsCyclotomicExtension.Rat.Three.eta_sq hζ
-  rw [IsUnit.unit_spec] at hω
-  rw [hζ.norm_intCast_add_intCast_mul_toInteger_of_three]
-  simp only [map_add, map_mul, map_intCast, hτ]
-  push_cast
-  linear_combination (-(a : 𝓞 K) * b) * hω - (b : 𝓞 K) ^ 2 * hζ.toInteger_cube_eq_one
-
-/-- For an automorphism `τ` of `𝓞 K` with `τ ω = ω ^ 2` and `x ≡ 1 (mod 3)`, the trace `x + τ x`
-is a rational integer prime to `3`. -/
-private theorem exists_intCast_eq_add_conj (hτ : τ hζ.toInteger = hζ.toInteger ^ 2) {x : 𝓞 K}
-    (hx : IsOneModThree x) : ∃ t : ℤ, ¬ (3 : ℤ) ∣ t ∧ (t : 𝓞 K) = x + τ x := by
-  obtain ⟨a, b, rfl⟩ := hζ.exists_intCast_add_intCast_mul_toInteger_eq (by decide) x
-  obtain ⟨ha, hb⟩ := hζ.isOneModThree_add_mul_iff.mp hx
-  refine ⟨2 * a - b, fun h ↦ ?_, ?_⟩
-  · simp only [Int.ModEq] at ha hb
-    omega
-  · have hω := IsCyclotomicExtension.Rat.Three.eta_sq hζ
-    rw [IsUnit.unit_spec] at hω
-    simp only [map_add, map_mul, map_intCast, hτ]
-    push_cast
-    linear_combination (-(b : 𝓞 K)) * hω
-
-/-- **Cubic reciprocity between conjugate primes.** Let `τ` be an automorphism of `𝓞 K` with
-`τ ω = ω ^ 2` and `π ≡ 1 (mod 3)` a prime not dividing `τ π`. Then `(τ π / π)_3 = 1`. -/
-private theorem powerResidueSymbolIdeal_conj_eq_one (hτ : τ hζ.toInteger = hζ.toInteger ^ 2)
+/-- **Cubic reciprocity between conjugate primes.** Let `τ` be an automorphism of `𝓞 K` squaring
+the cube roots of unity and `π ≡ 1 (mod 3)` a prime not dividing `τ π`. Then
+`(τ π / π)_3 = 1`. -/
+private theorem powerResidueSymbolIdeal_conj_eq_one (hτ : ∀ x : 𝓞 K, x ^ 3 = 1 → τ x = x ^ 2)
     {π : 𝓞 K} (hπ : IsOneModThree π) (hp : Prime π) (hπτ : ¬ π ∣ τ π) :
     powerResidueSymbolIdeal (span {π}) 3 (Ideal.Quotient.mk _ (τ π)) = 1 := by
   have := IsCyclotomicExtension.Rat.three_pid K
   -- The trace `t = π + τ π` is a rational integer prime to `3`.
-  obtain ⟨t, ht3, ht⟩ := exists_intCast_eq_add_conj hζ hτ hπ
+  obtain ⟨t, ht3, ht⟩ := hπ.exists_intCast_eq_add_apply hτ
   -- Since `τ π ≡ t (mod π)`, reciprocity against `t` for the prime `-π` gives
   -- `(τ π / π)_3 = (π / t)_3`.
   have h₁ : powerResidueSymbolIdeal (span {π}) 3 (Ideal.Quotient.mk _ (τ π)) =
@@ -403,15 +371,12 @@ private theorem powerResidueSymbolIdeal_conj_eq_one (hτ : τ hζ.toInteger = h�
     (Ideal.Quotient.mk (span {π}) (τ π)) with h0 | h3
   · exact absurd h0 hne
   rw [h₁] at h3 hne ⊢
-  obtain ⟨i, -, hi⟩ := hζ.toInteger_isPrimitiveRoot.eq_pow_of_pow_eq_one h3
-  have hsq : τ (powerResidueSymbolIdeal (span {(t : 𝓞 K)}) 3 (Ideal.Quotient.mk _ π)) =
-      powerResidueSymbolIdeal (span {(t : 𝓞 K)}) 3 (Ideal.Quotient.mk _ π) ^ 2 := by
-    rw [← hi, map_pow, hτ, ← pow_mul, ← pow_mul, mul_comm]
+  have hsq := hτ _ h3
   rw [hfix, sq] at hsq
   exact (mul_eq_left₀ hne).mp hsq.symm
 
 /-- **Cubic reciprocity for primes `≡ 1 (mod 3)`**, including two primes of the same norm. -/
-private theorem cubic_reciprocity_of_prime (hτ : τ hζ.toInteger = hζ.toInteger ^ 2)
+private theorem cubic_reciprocity_of_prime (hτ : ∀ x : 𝓞 K, x ^ 3 = 1 → τ x = x ^ 2)
     {π₁ π₂ : 𝓞 K} (hπ₁ : IsOneModThree π₁) (hπ₂ : IsOneModThree π₂) (hp₁ : Prime π₁)
     (hp₂ : Prime π₂) :
     powerResidueSymbolIdeal (span {π₁}) 3 (Ideal.Quotient.mk _ π₂) =
@@ -425,9 +390,12 @@ private theorem cubic_reciprocity_of_prime (hτ : τ hζ.toInteger = hζ.toInteg
       powerResidueSymbolIdeal_mk_eq_zero_iff.mpr (mt IsCoprime.symm h)]
   by_cases hN : absNorm (span {π₁}) = absNorm (span {π₂})
   · -- `π₂` divides `N(π₂) = N(π₁) = π₁ τ π₁` but not `π₁`, so `π₂ = τ π₁`.
+    have := IsCyclotomicExtension.Rat.isTotallyComplex (n := 3) K (by norm_num)
     have hd : π₂ ∣ π₁ * τ π₁ := by
-      rw [← absNorm_span_singleton_eq_mul_conj hζ hτ, hN,
-        absNorm_span_singleton_eq_mul_conj hζ hτ]
+      have h := congrArg (fun n : ℕ ↦ ((n : ℤ) : 𝓞 K)) hN
+      simp only [RingOfIntegers.natCast_absNorm_span_singleton_of_isTotallyComplex,
+        intCast_norm_eq_mul_of_three hτ] at h
+      rw [h]
       exact dvd_mul_right _ _
     have hpτ : Prime (τ π₁) := (MulEquiv.prime_iff τ).mpr hp₁
     obtain ⟨u, hu⟩ := hp₂.associated_of_dvd hpτ ((hp₂.dvd_or_dvd hd).resolve_left hdvd)
@@ -436,11 +404,12 @@ private theorem cubic_reciprocity_of_prime (hτ : τ hζ.toInteger = hζ.toInteg
       exact hπ₁.map (τ : 𝓞 K →+* 𝓞 K)
     rw [hu1, Units.val_one, mul_one] at hu
     subst hu
-    have h1 := powerResidueSymbolIdeal_conj_eq_one hζ hτ hπ₁ hp₁
+    have h1 := powerResidueSymbolIdeal_conj_eq_one hτ hπ₁ hp₁
       fun h ↦ hdvd (hp₁.associated_of_dvd hpτ h).symm.dvd
     -- `(π₁ / τ π₁)_3` is the conjugate of `(τ π₁ / π₁)_3`.
     have h2 := map_powerResidueSymbolIdeal (n := 3) (span {π₁}) τ (τ π₁)
-    rw [h1, map_one, map_span, Set.image_singleton, RingHom.coe_coe, conj_conj hζ hτ] at h2
+    rw [h1, map_one, map_span, Set.image_singleton, RingHom.coe_coe,
+      apply_apply_eq_self_of_three hτ] at h2
     rw [h1, h2]
   · -- Different norms: the law for the primary primes `-π₁` and `-π₂`.
     have hN' : Algebra.norm ℤ (-π₁) ≠ Algebra.norm ℤ (-π₂) := fun h ↦ hN <| by
@@ -472,16 +441,8 @@ theorem IsOneModThree.cubic_reciprocity {a b : 𝓞 K} (ha : IsOneModThree a)
     (hb : IsOneModThree b) :
     powerResidueSymbolIdeal (span {a}) 3 (Ideal.Quotient.mk _ b) =
       powerResidueSymbolIdeal (span {b}) 3 (Ideal.Quotient.mk _ a) := by
-  have hζ := IsCyclotomicExtension.zeta_spec 3 ℚ K
-  -- Complex conjugation, the automorphism of `𝓞 K` with `τ ω = ω ^ 2`.
-  let σ := (IsCyclotomicExtension.Rat.galEquivZMod 3 K).symm (-1)
-  let τ := MulSemiringAction.toRingEquiv Gal(K/ℚ) (𝓞 K) σ
-  have hτ : τ hζ.toInteger = hζ.toInteger ^ 2 := by
-    have h := IsCyclotomicExtension.Rat.galEquivZMod_smul_of_pow_eq 3 K σ
-      hζ.toInteger_cube_eq_one
-    rw [MulEquiv.apply_symm_apply] at h
-    -- `τ x` is `σ • x`, and the representative of `-1` in `ZMod 3` is `2`, both by definition.
-    exact h
+  -- Complex conjugation, which squares the cube roots of unity.
+  obtain ⟨σ, -, hτ⟩ := exists_gal_apply_eq_sq_of_three (K := K)
   -- The law holds when one of the two elements is `1`.
   have hone (c : 𝓞 K) : powerResidueSymbolIdeal (span {c}) 3 (Ideal.Quotient.mk _ 1) =
       powerResidueSymbolIdeal (span {1}) 3 (Ideal.Quotient.mk _ c) := by
@@ -494,7 +455,7 @@ theorem IsOneModThree.cubic_reciprocity {a b : 𝓞 K} (ha : IsOneModThree a)
     | one => exact hone π
     | mul ρ y hpρ hρ hy ih =>
       exact cubic_reciprocity_mul hρ.ne_zero hy.ne_zero
-        (cubic_reciprocity_of_prime hζ hτ hπ hρ hp hpρ) ih
+        (cubic_reciprocity_of_prime hτ hπ hρ hp hpρ) ih
   induction ha using IsOneModThree.induction_on_prime with
   | one => exact (hone b).symm
   | mul π y hp hπ hy ih => exact (cubic_reciprocity_mul hπ.ne_zero hy.ne_zero

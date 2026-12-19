@@ -58,7 +58,10 @@ negative is primary (`TauCeti.isPrimaryEisenstein_neg_iff`), and its content for
   generator `≡ 1 (mod 3)`;
 * `TauCeti.IsOneModThree.absNorm_span_singleton_modEq_one`: an element `≡ 1 (mod 3)` generates an
   ideal of norm `1` modulo `3`, a case of `TauCeti.IsOneModThree.norm`, which says that in any
-  algebra the norm of an element `≡ 1 (mod 3)` is `≡ 1 (mod 3)`.
+  algebra the norm of an element `≡ 1 (mod 3)` is `≡ 1 (mod 3)`;
+* `TauCeti.IsOneModThree.exists_intCast_eq_add_apply`: for a map `σ` squaring the cube roots of
+  unity, such as complex conjugation, the trace `x + σ x` of an element `≡ 1 (mod 3)` is a
+  rational integer prime to `3`.
 
 The uniqueness of the primary associate uses Mathlib's special case of Kummer's lemma,
 `IsCyclotomicExtension.Rat.Three.eq_one_or_neg_one_of_unit_of_congruent`.
@@ -485,6 +488,22 @@ theorem IsOneModThree.absNorm_span_singleton_modEq_one {x : 𝓞 K} (hx : IsOneM
     abs_of_nonneg (RingOfIntegers.norm_nonneg_of_isTotallyComplex x), Int.modEq_comm,
     Int.modEq_iff_dvd]
   exact hx.norm (R := ℤ)
+
+/-- If `σ` squares the cube roots of unity of `𝓞 K = ℤ[ω]` and `x ≡ 1 (mod 3)`, then the trace
+`x + σ x` is a rational integer prime to `3`. -/
+theorem IsOneModThree.exists_intCast_eq_add_apply {F : Type*} [FunLike F (𝓞 K) (𝓞 K)]
+    [RingHomClass F (𝓞 K) (𝓞 K)] {σ : F} (hσ : ∀ y : 𝓞 K, y ^ 3 = 1 → σ y = y ^ 2) {x : 𝓞 K}
+    (hx : IsOneModThree x) : ∃ t : ℤ, ¬ (3 : ℤ) ∣ t ∧ (t : 𝓞 K) = x + σ x := by
+  have hζ := IsCyclotomicExtension.zeta_spec 3 ℚ K
+  obtain ⟨a, b, rfl⟩ := hζ.exists_intCast_add_intCast_mul_toInteger_eq (by decide) x
+  obtain ⟨ha, hb⟩ := hζ.isOneModThree_add_mul_iff.mp hx
+  refine ⟨2 * a - b, fun h ↦ ?_, ?_⟩
+  · simp only [Int.ModEq] at ha hb
+    omega
+  · have hω : hζ.toInteger ^ 2 = -hζ.toInteger - 1 := IsCyclotomicExtension.Rat.Three.eta_sq hζ
+    simp only [map_add, map_mul, map_intCast, hσ _ hζ.toInteger_cube_eq_one]
+    push_cast
+    linear_combination (-(b : 𝓞 K)) * hω
 
 end TauCeti
 
