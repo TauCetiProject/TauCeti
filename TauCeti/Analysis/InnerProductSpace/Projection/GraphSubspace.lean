@@ -133,6 +133,12 @@ theorem apply_eq_zero_of_mem_orthogonal {x : E} (hx : x ∈ Uᗮ) : X x = 0 := b
 theorem apply_apply_eq_zero (x : E) : X (X x) = 0 :=
   hX.apply_eq_zero_of_mem_orthogonal (hX.apply_mem_orthogonal x)
 
+/-- The operator `1 + X` is injective, with left inverse `x ↦ x - X x`. -/
+theorem injective_one_add : Function.Injective (1 + X : E →L[𝕜] E) := by
+  refine Function.LeftInverse.injective (g := fun x ↦ x - X x) fun x ↦ ?_
+  change x + X x - X (x + X x) = x
+  simp [hX.apply_apply_eq_zero]
+
 theorem starProjection_add_apply {u : E} (hu : u ∈ U) : U.starProjection (u + X u) = u := by
   rw [map_add, hX.starProjection_apply_eq_zero, add_zero, starProjection_eq_self_iff.mpr hu]
 
@@ -165,13 +171,7 @@ theorem mem_graphSubspace_iff {y : E} : y ∈ U.graphSubspace X ↔ Uᗮ.starPro
 /-- The graph subspace has the same rank as its base subspace. -/
 theorem rank_graphSubspace : Module.rank 𝕜 (U.graphSubspace X) = Module.rank 𝕜 U := by
   rw [graphSubspace]
-  refine rank_map_eq ?_ U
-  intro u v huv
-  simp only [coe_coe, add_apply, one_def, id_apply] at huv
-  have hXu : X u = X v := by
-    simpa only [map_add, hX.apply_apply_eq_zero, add_zero] using congrArg X huv
-  rw [hXu] at huv
-  exact add_right_cancel huv
+  exact rank_map_eq hX.injective_one_add U
 
 /-- The distance from `x` to the graph subspace translated by `b` is bounded by the distance
 to its point over the projection of `x` onto `U`. When `b ∈ Uᗮ`, this residual is normal to
@@ -225,14 +225,6 @@ theorem isAngularOperator_subtypeL_comp_comp_orthogonalProjectionOnto (Y : U →
     U.IsAngularOperator (Uᗮ.subtypeL ∘L Y ∘L U.orthogonalProjectionOnto) := by
   rw [isAngularOperator_iff]
   exact ⟨fun x hx => by simp [orthogonalProjectionOnto_eq_zero_iff.mpr hx], fun x => (Y _).property⟩
-
-/-- Extending an operator from `U` to `Uᗮ` to an ambient operator does not increase its norm. -/
-theorem norm_subtypeL_comp_comp_orthogonalProjectionOnto_le (Y : U →L[𝕜] Uᗮ) :
-    ‖Uᗮ.subtypeL ∘L Y ∘L U.orthogonalProjectionOnto‖ ≤ ‖Y‖ :=
-  (opNorm_comp_le _ _).trans <|
-    (mul_le_of_le_one_left (norm_nonneg _) Uᗮ.norm_subtypeL_le).trans <|
-    (opNorm_comp_le _ _).trans <|
-    mul_le_of_le_one_right (norm_nonneg _) U.orthogonalProjectionOnto_norm_le
 
 end Angular
 
