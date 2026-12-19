@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Lie.GeneralLinear.QuantumMinor.Basic
-import TauCeti.Data.Fin.Basic
+import TauCeti.Data.Fin.SuccAbove
 import Mathlib.Tactic.LinearCombination
 
 /-!

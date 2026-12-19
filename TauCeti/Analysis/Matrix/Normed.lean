@@ -62,6 +62,8 @@ absolute row sum, the maximum norm of `|A| *ᵥ 1`.
   integral matrices, see Bakker and Tsimerman, *p-torsion monodromy representations of elliptic
   curves over geometric function fields*, §3.3, p. 721.
 * `Matrix.norm_mulVec_apply_le`: `‖(A *ᵥ v) i‖ ≤ (∑ j, ‖A i j‖) * ‖v‖` in the maximum norm.
+* `Matrix.norm_diagonal_apply_le`: each entry of `diagonal d` in row `i` has norm at most
+  `‖d i‖`.
 * `Matrix.linfty_opNorm_map_eq`: the `L∞` operator norm is invariant under norm-preserving
   entrywise maps.
 * `Matrix.linfty_opNorm_eq_norm_map_abs_mulVec_one`: the `L∞` operator norm of a real matrix is
@@ -142,6 +144,11 @@ theorem norm_mulVec_apply_le {R m n : Type*} [NonUnitalSeminormedRing R] [Fintyp
   rw [Finset.sum_mul]
   exact (norm_sum_le _ _).trans (Finset.sum_le_sum fun j _ ↦ (norm_mul_le _ _).trans
     (mul_le_mul_of_nonneg_left (norm_le_pi_norm v j) (norm_nonneg _)))
+
+/-- Each entry of `diagonal d` in row `i` has norm at most `‖d i‖`. -/
+theorem norm_diagonal_apply_le {R n : Type*} [SeminormedAddGroup R] [DecidableEq n]
+    (d : n → R) (i j : n) : ‖diagonal d i j‖ ≤ ‖d i‖ := by
+  rcases eq_or_ne i j with rfl | hij <;> simp [*]
 
 section OperatorNormBounds
 

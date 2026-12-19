@@ -57,6 +57,9 @@ In the namespace `TauCeti.HeegaardQuadrupleRegionSystem`:
 * `WeaklyAdmissible.finite_setOf_nonneg_sub_mem` and
   `weaklyAdmissible_iff_forall_finite_setOf_nonneg_sub_mem`: weak admissibility is the finiteness
   of the nonnegative domains in each class.
+* `WeaklyAdmissible.finite_setOf_isRectangleDomain_basepoint_eq_nonneg`: in a weakly admissible
+  quadruple whose quadruply periodic domains are sums of doubly periodic domains, only finitely
+  many nonnegative rectangle domains have given corners and basepoint multiplicities.
 
 ## References
 
@@ -451,6 +454,25 @@ theorem WeaklyAdmissible.finite_setOf_nonneg_sub_mem [Finite Region] (hQ : Q.Wea
     (D₀ : Region → ℤ) :
     {D : Region → ℤ | 0 ≤ D ∧ D - D₀ ∈ Q.doublyPeriodicDomains}.Finite :=
   (AddSubgroup.finite_setOf_nonneg_sub_mem_iff _).mpr (weaklyAdmissible_iff.mp hQ) D₀
+
+/-- **Finiteness of the nonnegative rectangle domains.** In a weakly admissible quadruple whose
+quadruply periodic domains are sums of doubly periodic domains, only finitely many nonnegative
+rectangle domains have given corners `x`, `y`, `v`, `u` and given multiplicities `m` at the
+basepoints. No condition on the Maslov index is needed. -/
+theorem WeaklyAdmissible.finite_setOf_isRectangleDomain_basepoint_eq_nonneg [Finite Region]
+    (hQ : Q.WeaklyAdmissible) (hle : Q.quadruplyPeriodicDomains ≤ Q.doublyPeriodicDomains)
+    (x : Q.alphaBeta.Generator) (y : Q.betaGamma.Generator) (v : Q.gammaDelta.Generator)
+    (u : Q.alphaDelta.Generator) (m : Basepoint → ℤ) :
+    {D : Region → ℤ | Q.IsRectangleDomain x y v u D ∧ (∀ z, D (Q.basepoint z) = m z) ∧
+      0 ≤ D}.Finite := by
+  rcases Set.eq_empty_or_nonempty {D : Region → ℤ | Q.IsRectangleDomain x y v u D ∧
+      (∀ z, D (Q.basepoint z) = m z) ∧ 0 ≤ D} with h | ⟨D₀, hD₀, hz₀, -⟩
+  · rw [h]
+    exact Set.finite_empty
+  refine (hQ.finite_setOf_nonneg_sub_mem D₀).subset ?_
+  rintro D ⟨hD, hz, hD0⟩
+  exact ⟨hD0, hD₀.sub_mem_doublyPeriodicDomains_of_quadruplyPeriodicDomains_le hle hD
+    fun z => by rw [hz z, hz₀ z]⟩
 
 variable (Q) in
 /-- A quadruple with finitely many regions is weakly admissible exactly when each class `D₀ + P`,

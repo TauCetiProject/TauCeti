@@ -76,13 +76,24 @@ theorem mem_support_vectorSpectralMeasure_iff (hA : A.IsHermitian) (b : ι → �
     exact ⟨i, RCLike.ofReal_injective
       (B.eq_of_repr_ne_zero_of_apply_eq_smul hA.toEuclideanLin_eigenvectorBasis hx hxi'), hyi⟩
 
-/-- The scalar spectral measure of a Hermitian matrix has finite support. -/
-theorem finite_support_vectorSpectralMeasure (hA : A.IsHermitian) (b : ι → 𝕜) :
-    (hA.vectorSpectralMeasure b).support.Finite := by
-  refine (Set.finite_range hA.eigenvalues).subset ?_
+/-- Every point in the support of a scalar spectral measure is an eigenvalue of the matrix. -/
+theorem support_vectorSpectralMeasure_subset_range_eigenvalues (hA : A.IsHermitian) (b : ι → 𝕜) :
+    (hA.vectorSpectralMeasure b).support ⊆ Set.range hA.eigenvalues := by
   intro t ht
   obtain ⟨i, hi, -⟩ :=
     (hA.mem_support_vectorSpectralMeasure_iff_exists_eigenvectorBasis_repr_ne_zero b).mp ht
   exact ⟨i, hi⟩
+
+/-- Any set containing all eigenvalues contains the support of every scalar spectral measure. -/
+theorem support_vectorSpectralMeasure_subset (hA : A.IsHermitian) {s : Set ℝ}
+    (hs : ∀ i, hA.eigenvalues i ∈ s) (b : ι → 𝕜) :
+    (hA.vectorSpectralMeasure b).support ⊆ s :=
+  (hA.support_vectorSpectralMeasure_subset_range_eigenvalues b).trans (Set.range_subset_iff.mpr hs)
+
+/-- The scalar spectral measure of a Hermitian matrix has finite support. -/
+theorem finite_support_vectorSpectralMeasure (hA : A.IsHermitian) (b : ι → 𝕜) :
+    (hA.vectorSpectralMeasure b).support.Finite :=
+  (Set.finite_range hA.eigenvalues).subset
+    (hA.support_vectorSpectralMeasure_subset_range_eigenvalues b)
 
 end Matrix.IsHermitian
