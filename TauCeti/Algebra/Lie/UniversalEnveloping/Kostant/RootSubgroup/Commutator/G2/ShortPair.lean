@@ -88,7 +88,7 @@ theorem kostantRootSubgroupPoints_mul_of_g2_short_pair
   simp only [Units.val_mul, kostantRootSubgroupPoints_val]
   rw [hp, hq, hr]
   exact baseChangeExp_mul_baseChangeExp_of_g2_short_pair_lie ρ M
-    hij hik hkj hil him hjm hk hl hm _ _ _ _ _ _ _
+    hij hik hkj hil him hjm (fun _ => hk) (fun _ => hl) (fun _ => hm) _ _ _ _ _ _ _
 
 /-- The G₂ short-pair product relation on an admissible Kostant lattice, with the three output
 points written explicitly at parameters `2ctu`, `3dt²u`, and `3atu²`. -/
