@@ -15,7 +15,7 @@ public import TauCeti.LinearAlgebra.Alternating.Derivation
 public import TauCeti.Topology.Algebra.Module.Alternating.TopDegree
 import TauCeti.Algebra.Lie.ExteriorPower
 import TauCeti.Analysis.InnerProductSpace.Orthonormal.Extension
-import TauCeti.Analysis.InnerProductSpace.Projection.Basic
+import TauCeti.Analysis.InnerProductSpace.Projection.OrthogonalVector
 import TauCeti.Analysis.InnerProductSpace.Trace.Free
 import TauCeti.LinearAlgebra.Determinant.Basic
 import TauCeti.LinearAlgebra.Alternating.Uncurry.Fin

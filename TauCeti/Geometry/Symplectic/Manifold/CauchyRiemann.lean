@@ -43,7 +43,10 @@ convention of McDuff–Salamon; the operator `du + J ∘ du ∘ j` used by Wendl
   (`TauCeti.IsPseudoholomorphicAt.cauchyRiemannOperator_writtenInExtChartAt_eq_zero`). For a map
   pseudoholomorphic near `x`, it solves it near the chart centre, with the source structure read
   in the chart at each point
-  (`TauCeti.eventually_cauchyRiemannOperator_writtenInExtChartAt_eq_zero`). Conversely, when the
+  (`TauCeti.eventually_cauchyRiemannOperator_writtenInExtChartAt_eq_zero`); the target chart may
+  be centred at any point whose chart contains the image
+  (`TauCeti.IsPseudoholomorphicAt.cauchyRiemannOperator_extChartAt_comp_eq_zero_of_mem`), as for
+  a family of maps read in one fixed chart. Conversely, when the
   target has no boundary, a coordinate solution `v : ℂ → E'` of `∂ₛv + J_y(v) ∂ₜv = 0` in the
   chart at `y` gives a pseudoholomorphic map `(extChartAt I' y).symm ∘ v`
   (`TauCeti.isPseudoholomorphicAt_extChartAt_symm_comp`).
@@ -249,6 +252,27 @@ theorem IsPseudoholomorphicAt.cauchyRiemannOperator_writtenInExtChartAt_eq_zero
     j.inChart_extChartAt_self]
   exact sub_eq_zero.2 (hu.mfderiv_apply_commute v)
 
+/-- Away from the chart centre, the coordinate expression `φ_y ∘ u ∘ φ_x⁻¹` of `u` in the chart at
+`x` and in the chart at any point `y` of the target solves the Cauchy–Riemann equation at every
+chart point `z` whose point is one where `u` is pseudoholomorphic and lands in the chart at `y`, for
+the source structure read in the chart at `x` at `z`. -/
+theorem IsPseudoholomorphicAt.cauchyRiemannOperator_extChartAt_comp_eq_zero_of_mem (y : M')
+    {z : E} (hz : z ∈ (extChartAt I x).target)
+    (hu : IsPseudoholomorphicAt j J u ((extChartAt I x).symm z))
+    (hw : u ((extChartAt I x).symm z) ∈ (extChartAt I' y).source) :
+    cauchyRiemannOperator (j.inChart x z) (J.inChart y)
+      (extChartAt I' y ∘ u ∘ (extChartAt I x).symm) z = 0 := by
+  have hsymm : MDifferentiableAt 𝓘(ℝ, E) I (extChartAt I x).symm z :=
+    (mdifferentiableWithinAt_extChartAt_symm hz).mdifferentiableAt
+      (by simp [I.range_eq_univ])
+  ext v
+  rw [cauchyRiemannOperator_apply, zero_apply, sub_eq_zero]
+  refine J.fderiv_extChartAt_comp_apply_eq_inChart y (u := u ∘ (extChartAt I x).symm)
+    (hu.mdifferentiableAt.continuousAt.comp (continuousAt_extChartAt_symm'' hz)) hw ?_
+  rw [mfderiv_comp z hu.mdifferentiableAt hsymm]
+  exact (congrArg (mfderiv I I' u _) (j.mfderiv_extChartAt_symm_inChart_apply x hz v)).trans
+    (hu.mfderiv_apply_commute _)
+
 /-- Away from the chart centre, the coordinate expression of `u` in the charts at `x` and at `u x`
 solves the Cauchy–Riemann equation at every chart point `z` whose point `y` is one where `u` is
 pseudoholomorphic and lands in the target chart, for the source structure read in the chart at `x`
@@ -258,17 +282,8 @@ theorem IsPseudoholomorphicAt.cauchyRiemannOperator_writtenInExtChartAt_eq_zero_
     (hu : IsPseudoholomorphicAt j J u ((extChartAt I x).symm z))
     (hw : u ((extChartAt I x).symm z) ∈ (extChartAt I' (u x)).source) :
     cauchyRiemannOperator (j.inChart x z) (J.inChart (u x))
-      (writtenInExtChartAt I I' x u) z = 0 := by
-  have hsymm : MDifferentiableAt 𝓘(ℝ, E) I (extChartAt I x).symm z :=
-    (mdifferentiableWithinAt_extChartAt_symm hz).mdifferentiableAt
-      (by simp [I.range_eq_univ])
-  ext v
-  rw [cauchyRiemannOperator_apply, zero_apply, sub_eq_zero]
-  refine J.fderiv_extChartAt_comp_apply_eq_inChart (u x) (u := u ∘ (extChartAt I x).symm)
-    (hu.mdifferentiableAt.continuousAt.comp (continuousAt_extChartAt_symm'' hz)) hw ?_
-  rw [mfderiv_comp z hu.mdifferentiableAt hsymm]
-  exact (congrArg (mfderiv I I' u _) (j.mfderiv_extChartAt_symm_inChart_apply x hz v)).trans
-    (hu.mfderiv_apply_commute _)
+      (writtenInExtChartAt I I' x u) z = 0 :=
+  hu.cauchyRiemannOperator_extChartAt_comp_eq_zero_of_mem (u x) hz hw
 
 /-- If `u` is pseudoholomorphic near `x`, its coordinate expression in the charts at `x` and at
 `u x` solves the Cauchy–Riemann equation near the chart centre, for the source structure read in

@@ -9,7 +9,7 @@ public import Mathlib.Analysis.Complex.UpperHalfPlane.Basic
 public import Mathlib.LinearAlgebra.Matrix.PosDef
 public import Mathlib.LinearAlgebra.SymplecticGroup
 public import TauCeti.Data.Matrix.Block
-public import TauCeti.Geometry.Shimura.AutomorphicBundles.ClassicalForms.AutomorphyFactor.Basic
+public import TauCeti.Algebra.Group.AutomorphyFactor.Basic
 public import TauCeti.LinearAlgebra.Matrix.Block.FractionalLinear
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Symplectic.Levi
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Symplectic.Similitude.Positive

@@ -77,7 +77,7 @@ theorem _root_.FDRep.finrank_hom_eq_sum_of_character_eq {k : Type u} {G : Type v
     Subtype.ext <| funext fun g => by simp [hX]
   have hpair := congrArg (ClassFunction.characterPairing · (ClassFunction.ofFDRep V)) hclass
   simp only [map_sum, map_nsmul, LinearMap.sum_apply, LinearMap.smul_apply,
-    ClassFunction.characterPairing_ofFDRep_eq_finrank, nsmul_eq_mul] at hpair
+    ClassFunction.characterPairing_ofFDRep_eq_finrank, nsmul_eq_mul (α := k)] at hpair
   exact_mod_cast hpair
 
 end TauCeti

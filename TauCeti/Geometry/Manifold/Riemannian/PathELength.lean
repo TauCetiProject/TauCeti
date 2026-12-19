@@ -64,6 +64,14 @@ variable
   [∀ x : M, ENorm (TangentSpace I x)]
   [∀ x : M, ENormSMulClass ℝ (TangentSpace I x)]
 
+/-- Reversing a differentiable path on a closed interval preserves its length. -/
+@[simp] theorem pathELength_comp_add_sub {γ : ℝ → M} {a b : ℝ} (hab : a ≤ b)
+    (hγ : MDiff[Icc a b] γ) :
+    Manifold.pathELength I (γ ∘ fun t : ℝ ↦ a + b - t) a b = Manifold.pathELength I γ a b := by
+  have hanti : Antitone (fun t : ℝ ↦ a + b - t) := fun _ _ h ↦ sub_le_sub_left h _
+  simpa using Manifold.pathELength_comp_of_antitoneOn (I := I) (γ := γ) hab
+    (hanti.antitoneOn _) (by fun_prop) (by simpa using hγ)
+
 /-- A `Cⁿ` path on `[0, 1]`, `n ≠ 0`, admits a globally `Cⁿ` path which is constant near both
 endpoints, has the same endpoints and length, and stays in the image of the original path. -/
 theorem exists_contMDiff_pathELength_eq {n : ℕ∞} {γ : ℝ → M}

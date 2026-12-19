@@ -17,8 +17,9 @@ A path product evaluates the signed crossing word on a KS complex's wall labels,
 first crossing contributing the rightmost factor. An admissible path visits at most one wall
 at each crossing time. This permits arbitrary wall labels even on distinct coplanar cells.
 Consistency means that loop products are trivial. A consistent complex has well-defined
-transport between off-wall points, with identity, composition, and reversal laws. Both path
-products and transport commute with cutoff changes.
+transport between off-wall points, with identity, composition, and reversal laws. The positive
+and negative degree points lie off every wall and serve as base points of the two chambers.
+Both path products and transport commute with cutoff changes.
 
 The transport is the group-valued path product in T. Bridgeland, *Scattering diagrams, Hall
 algebras and stability conditions*, Definition 2.2,
@@ -48,6 +49,20 @@ variable {N V R L : Type*} [AddCommGroup N] [DecidableEq N]
   {C : FinitePolyhedralComplex h} {k l : ℕ} (D : KSComplex s d ℒ C k)
 
 variable {x y z : WallComplement (fun P : C.walls => (P : Set V))}
+
+/-- The positive degree point, as a point off every wall of the complex. -/
+def degreePoint : WallComplement (fun P : C.walls => (P : Set V)) :=
+  ⟨s.degreePoint d, D.degreePoint_not_mem⟩
+
+@[simp]
+theorem degreePoint_val : D.degreePoint.val = s.degreePoint d := (rfl)
+
+/-- The negative degree point, as a point off every wall of the complex. -/
+def negDegreePoint : WallComplement (fun P : C.walls => (P : Set V)) :=
+  ⟨-s.degreePoint d, D.neg_degreePoint_not_mem⟩
+
+@[simp]
+theorem negDegreePoint_val : D.negDegreePoint.val = -s.degreePoint d := (rfl)
 
 /-- The product obtained by evaluating a path's signed crossing word in the order-`k`
 BCH group. The first crossing contributes the rightmost factor. -/

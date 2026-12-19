@@ -18,6 +18,7 @@ import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Algebra.BigOperators.Ring.Finset
 import Mathlib.Algebra.Order.Group.Abs
 import Mathlib.Algebra.Order.Ring.Int
+import Mathlib.Data.Matrix.Mul
 import Mathlib.Tactic.Linarith
 
 /-!
@@ -45,6 +46,9 @@ their basic API.
   `Fin.cons x₀ y`.
 * `TauCeti.lt_of_mpcSet_pos`: if every element of the `(m, p, c)`-set is positive, then every
   generator is positive and `p * ∑ i ∈ Ioi j, x i < c * x j` for every `j`.
+* `TauCeti.mpcRow_comp_orderEmbedding`, `TauCeti.mpcSet_comp_orderEmbedding`: for an order
+  embedding `e : Fin m' ↪o Fin m`, the row `j` of the generators `x ∘ e` lies in the row `e j` of
+  the generators `x`, so `mpcSet p c (x ∘ e) ⊆ mpcSet p c x`.
 * `TauCeti.finsetSum_mem_mpcRow`: for `p ≥ 1`, every sum of the generators over a nonempty set
   `I` of indices lies in the row `I.min'` of the `(m, p, 1)`-set.
 
@@ -205,6 +209,36 @@ theorem lt_of_mpcSet_pos {x : Fin m → ℤ} (hx : ∀ z ∈ mpcSet p c x, 0 < z
     simp only [sub_mul, ite_mul, zero_mul, sum_sub_distrib, sum_ite_eq', mem_univ, ite_true,
       ← sum_filter, filter_lt_eq_Ioi, mul_sum]
   linarith [hx _ (mpcRow_subset_mpcSet x j hmem)]
+
+/-- Passing to the generators `x ∘ e` along an order embedding `e : Fin m' ↪o Fin m`: the row `j`
+of `x ∘ e` lies in the row `e j` of `x`. -/
+theorem mpcRow_comp_orderEmbedding {m' : ℕ} (e : Fin m' ↪o Fin m) (x : Fin m → ℤ) (j : Fin m') :
+    mpcRow p c (x ∘ e) j ⊆ mpcRow p c x (e j) := by
+  rintro _ ⟨μ, h0, hc, hle, rfl⟩
+  -- Extend the coefficients by `0` off the image of `e`.
+  have hext (i : Fin m) (hi : ¬∃ k, e k = i) : Function.extend e μ 0 i = 0 :=
+    Function.extend_apply' _ _ _ hi
+  refine ⟨Function.extend e μ 0, fun i hi ↦ ?_, by rw [e.injective.extend_apply, hc],
+    fun i hi ↦ ?_, ?_⟩
+  · by_cases h : ∃ k, e k = i
+    · obtain ⟨k, rfl⟩ := h
+      rw [e.injective.extend_apply]
+      exact h0 k (e.lt_iff_lt.1 hi)
+    · exact hext i h
+  · by_cases h : ∃ k, e k = i
+    · obtain ⟨k, rfl⟩ := h
+      rw [e.injective.extend_apply]
+      exact hle k (e.lt_iff_lt.1 hi)
+    · rw [hext i h, abs_zero]
+      exact Int.natCast_nonneg p
+  · exact (extend_zero_dotProduct e.injective μ x).symm
+
+/-- Passing to the generators `x ∘ e` along an order embedding `e : Fin m' ↪o Fin m` shrinks the
+`(m, p, c)`-set. -/
+theorem mpcSet_comp_orderEmbedding {m' : ℕ} (e : Fin m' ↪o Fin m) (x : Fin m → ℤ) :
+    mpcSet p c (x ∘ e) ⊆ mpcSet p c x := fun _ hz ↦ by
+  obtain ⟨j, hj⟩ := mem_mpcSet.1 hz
+  exact mpcRow_subset_mpcSet x (e j) (mpcRow_comp_orderEmbedding e x j hj)
 
 /-- For `p ≥ 1`, the sum of the generators over a nonempty set `I` of indices lies in the row
 `I.min'` of the `(m, p, 1)`-set. -/

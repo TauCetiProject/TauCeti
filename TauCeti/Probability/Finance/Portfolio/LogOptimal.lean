@@ -7,12 +7,17 @@ module
 
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import TauCeti.Analysis.Convex.StdSimplex.ProbabilitySimplex
+import Mathlib.Analysis.Convex.SpecificFunctions.Basic
 import Mathlib.Analysis.SpecialFunctions.Complex.LogBounds
+import Mathlib.Analysis.SpecialFunctions.Log.ENNRealLogExp
 import Mathlib.MeasureTheory.Function.SpecialFunctions.Basic
 import Mathlib.MeasureTheory.Integral.Lebesgue.Markov
+import Mathlib.Topology.Instances.EReal.Lemmas
 import Mathlib.Topology.Instances.Matrix
 import TauCeti.Analysis.Convex.StdSimplex.DotProduct
 import TauCeti.Analysis.SpecialFunctions.Log.Bounds
+import TauCeti.Data.Matrix.DotProduct
+import TauCeti.MeasureTheory.Integral.Lebesgue.Semicontinuity
 
 /-!
 # Log-optimal portfolios and the Kuhn-Tucker conditions
@@ -42,6 +47,11 @@ positive and whose logarithmic return relative to the total `∑ j, X j` is inte
   nonnegative with almost surely positive total, then `b` is log-optimal if and only if `b` is a
   portfolio and every score at `b` is at most `1`; at a log-optimal `b` the score of every asset
   with `0 < b j` is `1` (the Kuhn-Tucker conditions).
+* `TauCeti.Finance.exists_isLogOptimal`: under the same hypotheses a log-optimal portfolio
+  exists.
+* `TauCeti.Finance.ae_eq_of_isLogOptimal`: any two log-optimal portfolios have almost surely
+  equal returns; conversely `TauCeti.Finance.IsLogOptimal.of_ae_eq`: a portfolio with almost
+  surely the same return as a log-optimal portfolio is log-optimal.
 * `TauCeti.Finance.IsAdmissible.integral_log_dotProduct_div`: the difference of the relative
   growth rates of two admissible portfolios is the expected logarithm of their return ratio.
 * `TauCeti.Finance.integral_dotProduct_div`: if every score at `b` is finite, then the expected
@@ -51,7 +61,11 @@ positive and whose logarithmic return relative to the total `∑ j, X j` is inte
 
 * Paul H. Algoet and Thomas M. Cover, *Asymptotic optimality and asymptotic equipartition
   properties of log-optimum investment*, Annals of Probability 16 (1988), no. 2, 876-898,
-  doi:10.1214/aop/1176991793. Definition (15) and Theorem 1, p. 881.
+  doi:10.1214/aop/1176991793. Definition (15) and Theorem 1, p. 881; existence and the
+  uniqueness of the log-optimal return, p. 882 and Theorem 2, p. 883.
+* Leo Breiman, *Optimal gambling systems for favorable games*, Proceedings of the Fourth
+  Berkeley Symposium on Mathematical Statistics and Probability, vol. 1 (1961), 65-78.
+  Proposition 1, p. 67, the uniqueness of the log-optimal return for finitely many outcomes.
 -/
 
 public section
@@ -448,5 +462,183 @@ theorem isLogOptimal_iff_score_le_one [IsProbabilityMeasure P] (hXm : AEMeasurab
   ⟨⟨fun hb ↦ ⟨hb.isAdmissible.mem_simplex, hb.score_le_one hXm hX⟩,
     fun h ↦ isLogOptimal_of_score_le_one hXm hX hsum h.1 h.2⟩,
     fun hb _ hj ↦ hb.score_eq_one hXm hX hj⟩
+
+/-! ### Existence and uniqueness of the log-optimal return -/
+
+/-- The negative relative logarithmic return `log ((∑ j, x j) / b ⬝ᵥ x)` of the portfolio `b` at
+the market vector `x`, in `ℝ≥0∞`: it is `∞` where the return vanishes and the total is positive,
+and it depends continuously on `b`. -/
+private def logLoss (b x : ι → ℝ) : ℝ≥0∞ :=
+  (ENNReal.log (ENNReal.ofReal (∑ j, x j) / ENNReal.ofReal (b ⬝ᵥ x))).toENNReal
+
+private lemma continuous_logLoss (x : ι → ℝ) : Continuous fun b : ι → ℝ ↦ logLoss b x := by
+  simp_rw [logLoss, div_eq_mul_inv]
+  exact EReal.continuous_toENNReal.comp <| ENNReal.continuous_log.comp <|
+    (ENNReal.continuous_const_mul ENNReal.ofReal_ne_top).comp <| continuous_inv.comp <|
+      ENNReal.continuous_ofReal.comp (by fun_prop)
+
+private lemma measurable_logLoss (b : ι → ℝ) : Measurable (logLoss b) :=
+  EReal.continuous_toENNReal.measurable.comp <| ENNReal.measurable_log.comp <|
+    (ENNReal.measurable_ofReal.comp (by fun_prop)).div
+      (ENNReal.measurable_ofReal.comp (by fun_prop))
+
+private lemma logLoss_of_pos {x : ι → ℝ} (hb : 0 < b ⬝ᵥ x) (hS : 0 < ∑ j, x j) :
+    logLoss b x = ENNReal.ofReal (-Real.log (b ⬝ᵥ x / ∑ j, x j)) := by
+  rw [logLoss, ← ENNReal.ofReal_div_of_pos hb, ENNReal.log_ofReal_of_pos (div_pos hS hb),
+    EReal.toENNReal_of_ne_top (EReal.coe_ne_top _), EReal.toReal_coe, ← Real.log_inv, inv_div]
+
+private lemma logLoss_of_nonpos {x : ι → ℝ} (hb : b ⬝ᵥ x ≤ 0) (hS : 0 < ∑ j, x j) :
+    logLoss b x = ∞ := by
+  rw [logLoss, ENNReal.ofReal_of_nonpos hb, ENNReal.div_zero (ENNReal.ofReal_pos.2 hS).ne',
+    ENNReal.log_top, EReal.toENNReal_top]
+
+/-- If the return of a portfolio is almost surely positive, then almost surely `logLoss` is minus
+the logarithm of the relative return, and this is nonnegative. -/
+private lemma ae_logLoss_eq_ofReal (hX : ∀ᵐ ω ∂P, ∀ j, 0 ≤ X ω j) (hb : b ∈ simplex ι)
+    (hpos : ∀ᵐ ω ∂P, 0 < b ⬝ᵥ X ω) :
+    ∀ᵐ ω ∂P, logLoss b (X ω) = ENNReal.ofReal (-Real.log (b ⬝ᵥ X ω / ∑ j, X ω j)) ∧
+      0 ≤ -Real.log (b ⬝ᵥ X ω / ∑ j, X ω j) := by
+  filter_upwards [hX, hpos] with ω hω h
+  have hS := dotProduct_le_sum_of_mem_simplex hb hω
+  have hS0 := h.trans_le hS
+  exact ⟨logLoss_of_pos h hS0, neg_nonneg.2 <|
+    Real.log_nonpos (div_pos h hS0).le ((div_le_one hS0).2 hS)⟩
+
+/-- For an admissible portfolio the expected `logLoss` is finite, with real value minus the
+relative growth rate. -/
+private lemma IsAdmissible.lintegral_logLoss (hX : ∀ᵐ ω ∂P, ∀ j, 0 ≤ X ω j)
+    (hb : IsAdmissible P X b) :
+    ∫⁻ ω, logLoss b (X ω) ∂P ≠ ∞ ∧ (∫⁻ ω, logLoss b (X ω) ∂P).toReal = -relGrowthRate P X b := by
+  have heq := ae_logLoss_eq_ofReal hX hb.mem_simplex hb.ae_pos
+  rw [lintegral_congr_ae (heq.mono fun _ h ↦ h.1)]
+  exact ⟨(lintegral_ofReal_ne_top_iff_integrable hb.integrable.neg.aestronglyMeasurable
+    (heq.mono fun _ h ↦ h.2)).2 hb.integrable.neg, by
+    rw [← integral_eq_lintegral_of_nonneg_ae (heq.mono fun _ h ↦ h.2)
+      hb.integrable.neg.aestronglyMeasurable, integral_neg, relGrowthRate_def]⟩
+
+/-- A portfolio with finite expected `logLoss` is admissible. -/
+private lemma isAdmissible_of_lintegral_logLoss_ne_top (hXm : AEMeasurable X P)
+    (hX : ∀ᵐ ω ∂P, ∀ j, 0 ≤ X ω j) (hsum : ∀ᵐ ω ∂P, 0 < ∑ j, X ω j) (hb : b ∈ simplex ι)
+    (hL : ∫⁻ ω, logLoss b (X ω) ∂P ≠ ∞) : IsAdmissible P X b := by
+  have hpos : ∀ᵐ ω ∂P, 0 < b ⬝ᵥ X ω := by
+    filter_upwards [ae_lt_top' ((measurable_logLoss b).comp_aemeasurable hXm) hL, hsum]
+      with ω hlt hS
+    by_contra! hle
+    rw [Function.comp_apply, logLoss_of_nonpos hle hS] at hlt
+    exact lt_irrefl _ hlt
+  have heq := ae_logLoss_eq_ofReal hX hb hpos
+  refine isAdmissible_iff.2 ⟨hb, hpos, integrable_neg_iff.1 <|
+    (lintegral_ofReal_ne_top_iff_integrable (aestronglyMeasurable_log_div_sum hXm b).neg
+      (heq.mono fun _ h ↦ h.2)).1 ?_⟩
+  simp only [Pi.neg_apply]
+  rwa [← lintegral_congr_ae (heq.mono fun _ h ↦ h.1)]
+
+/-- On the simplex, the expected `logLoss` attains its minimum: by Fatou's lemma it is lower
+semicontinuous, since `logLoss` is continuous in the portfolio, and the simplex is compact. -/
+private lemma exists_isMinOn_lintegral_logLoss [Nonempty ι] (hXm : AEMeasurable X P) :
+    ∃ b ∈ simplex ι, ∀ b' ∈ simplex ι,
+      ∫⁻ ω, logLoss b (X ω) ∂P ≤ ∫⁻ ω, logLoss b' (X ω) ∂P :=
+  LowerSemicontinuousOn.exists_isMinOn ⟨_, const_inv_card_mem_simplex⟩ (isCompact_simplex ι)
+    fun _ _ ↦ (lowerSemicontinuousAt_lintegral
+      (fun b ↦ (measurable_logLoss b).comp_aemeasurable hXm)
+      (ae_of_all _ fun ω ↦ (continuous_logLoss (X ω)).continuousAt.lowerSemicontinuousAt)
+        ).lowerSemicontinuousWithinAt _
+
+/-- **Existence of a log-optimal portfolio.** If the price relatives are almost surely
+nonnegative and their total is almost surely positive, then a log-optimal portfolio exists. -/
+theorem exists_isLogOptimal [IsFiniteMeasure P] [NeZero P] (hXm : AEMeasurable X P)
+    (hX : ∀ᵐ ω ∂P, ∀ j, 0 ≤ X ω j) (hsum : ∀ᵐ ω ∂P, 0 < ∑ j, X ω j) :
+    ∃ b, IsLogOptimal P X b := by
+  obtain ⟨ω, hω⟩ := hsum.exists
+  obtain ⟨j, -, -⟩ := Finset.exists_ne_zero_of_sum_ne_zero hω.ne'
+  have : Nonempty ι := ⟨j⟩
+  obtain ⟨b, hb, hmin⟩ := exists_isMinOn_lintegral_logLoss (P := P) hXm
+  -- The uniform portfolio has relative return `1 / card ι`, so its expected `logLoss` is finite.
+  have hu : ∫⁻ ω, logLoss (fun _ ↦ (Fintype.card ι : ℝ)⁻¹) (X ω) ∂P ≠ ∞ := by
+    have hc : (0 : ℝ) < (Fintype.card ι : ℝ)⁻¹ := inv_pos.2 (Nat.cast_pos.2 Fintype.card_pos)
+    rw [lintegral_congr_ae (g := fun _ ↦ ENNReal.ofReal (-Real.log (Fintype.card ι : ℝ)⁻¹))]
+    · rw [lintegral_const]
+      exact ENNReal.mul_ne_top ENNReal.ofReal_ne_top (measure_ne_top _ _)
+    filter_upwards [hsum] with ω hS
+    rw [logLoss_of_pos (const_dotProduct _ (X ω) ▸ mul_pos hc hS) hS, const_dotProduct,
+      mul_div_cancel_right₀ _ hS.ne']
+  have hadm := isAdmissible_of_lintegral_logLoss_ne_top hXm hX hsum hb
+    (ne_top_of_le_ne_top hu (hmin _ const_inv_card_mem_simplex))
+  refine ⟨b, isLogOptimal_iff.2 ⟨hadm, fun b' hb' ↦ ?_⟩⟩
+  obtain ⟨hfin', heq'⟩ := hb'.lintegral_logLoss hX
+  have heq := (hadm.lintegral_logLoss hX).2
+  linarith [ENNReal.toReal_mono hfin' (hmin b' hb'.mem_simplex)]
+
+/-- For positive `u` and `v`, `log ((u + v) / 2 / u) - log (v / u) / 2` is nonnegative, and it
+vanishes only when `u = v`: the concavity of the logarithm at the midpoint of `u` and `v`. -/
+private lemma log_midpoint_div_sub_half_log_div {u v : ℝ} (hu : 0 < u) (hv : 0 < v) :
+    0 ≤ Real.log ((u + v) / 2 / u) - Real.log (v / u) / 2 ∧
+      (Real.log ((u + v) / 2 / u) - Real.log (v / u) / 2 = 0 → u = v) := by
+  have hmid : (1 / 2 : ℝ) • u + (1 / 2 : ℝ) • v = (u + v) / 2 := by
+    simp only [smul_eq_mul]
+    ring
+  have key : Real.log ((u + v) / 2 / u) - Real.log (v / u) / 2 =
+      Real.log ((1 / 2 : ℝ) • u + (1 / 2 : ℝ) • v) -
+        ((1 / 2 : ℝ) • Real.log u + (1 / 2 : ℝ) • Real.log v) := by
+    rw [hmid, Real.log_div (by positivity) hu.ne', Real.log_div hv.ne' hu.ne']
+    simp only [smul_eq_mul]
+    ring
+  rw [key]
+  refine ⟨sub_nonneg.2 (strictConcaveOn_log_Ioi.concaveOn.2 hu hv (by norm_num) (by norm_num)
+    (by norm_num)), fun h0 ↦ by_contra fun hne ↦ ?_⟩
+  linarith [strictConcaveOn_log_Ioi.2 hu hv hne (by norm_num : (0 : ℝ) < 1 / 2)
+    (by norm_num : (0 : ℝ) < 1 / 2) (by norm_num)]
+
+/-- **Uniqueness of the log-optimal return.** Any two log-optimal portfolios have almost surely
+equal returns. -/
+theorem ae_eq_of_isLogOptimal [IsFiniteMeasure P] (hXm : AEMeasurable X P)
+    (hX : ∀ᵐ ω ∂P, ∀ j, 0 ≤ X ω j) (hb : IsLogOptimal P X b) (hb' : IsLogOptimal P X b') :
+    (fun ω ↦ b ⬝ᵥ X ω) =ᵐ[P] fun ω ↦ b' ⬝ᵥ X ω := by
+  set c : ι → ℝ := (1 / 2 : ℝ) • b + (1 / 2 : ℝ) • b' with hc
+  have hdot (x : ι → ℝ) : c ⬝ᵥ x = (b ⬝ᵥ x + b' ⬝ᵥ x) / 2 := by
+    rw [hc, add_dotProduct, smul_dotProduct, smul_dotProduct, smul_eq_mul, smul_eq_mul]
+    ring
+  have hmem : c ∈ simplex ι := convex_simplex ι hb.isAdmissible.mem_simplex
+    hb'.isAdmissible.mem_simplex (by norm_num) (by norm_num) (by norm_num)
+  have hadm : IsAdmissible P X c :=
+    hb.isAdmissible.mono hXm hX hmem (c := 1 / 2) (by norm_num) <| by
+      filter_upwards [hb'.isAdmissible.ae_pos] with ω h
+      rw [hdot]
+      linarith
+  -- `g` compares the midpoint portfolio `c` with `b` and `b'`; it is nonnegative, and its
+  -- expectation is at most `0` because `b` and `b'` are log-optimal.
+  set g : Ω → ℝ := fun ω ↦
+    Real.log (c ⬝ᵥ X ω / b ⬝ᵥ X ω) - Real.log (b' ⬝ᵥ X ω / b ⬝ᵥ X ω) / 2 with hg
+  have hgi : Integrable g P := (hb.isAdmissible.integrable_log_dotProduct_div hX hadm).sub
+    ((hb.isAdmissible.integrable_log_dotProduct_div hX hb'.isAdmissible).div_const 2)
+  have hpt : ∀ᵐ ω ∂P, 0 ≤ g ω ∧ (g ω = 0 → b ⬝ᵥ X ω = b' ⬝ᵥ X ω) := by
+    filter_upwards [hb.isAdmissible.ae_pos, hb'.isAdmissible.ae_pos] with ω hu hv
+    simp only [hg, hdot]
+    exact log_midpoint_div_sub_half_log_div hu hv
+  have hint : ∫ ω, g ω ∂P = 0 := by
+    refine le_antisymm ?_ (integral_nonneg_of_ae (hpt.mono fun _ h ↦ h.1))
+    rw [hg, integral_sub (hb.isAdmissible.integrable_log_dotProduct_div hX hadm)
+      ((hb.isAdmissible.integrable_log_dotProduct_div hX hb'.isAdmissible).div_const 2),
+      integral_div, hb.isAdmissible.integral_log_dotProduct_div hX hadm,
+      hb.isAdmissible.integral_log_dotProduct_div hX hb'.isAdmissible]
+    linarith [hb.relGrowthRate_le hadm, hb.relGrowthRate_le hb'.isAdmissible,
+      hb'.relGrowthRate_le hb.isAdmissible]
+  filter_upwards [(integral_eq_zero_iff_of_nonneg_ae (hpt.mono fun _ h ↦ h.1) hgi).1 hint, hpt]
+    with ω h0 h using h.2 h0
+
+/-- A portfolio whose return is almost surely equal to the return of a log-optimal portfolio is
+log-optimal. -/
+theorem IsLogOptimal.of_ae_eq (hb : IsLogOptimal P X b) (hb' : b' ∈ simplex ι)
+    (h : (fun ω ↦ b ⬝ᵥ X ω) =ᵐ[P] fun ω ↦ b' ⬝ᵥ X ω) : IsLogOptimal P X b' := by
+  have hlog : (fun ω ↦ Real.log (b ⬝ᵥ X ω / ∑ j, X ω j)) =ᵐ[P]
+      fun ω ↦ Real.log (b' ⬝ᵥ X ω / ∑ j, X ω j) := by
+    filter_upwards [h] with ω hω
+    rw [hω]
+  have hadm : IsAdmissible P X b' := isAdmissible_iff.2 ⟨hb', by
+    filter_upwards [hb.isAdmissible.ae_pos, h] with ω h1 h2
+    exact h2 ▸ h1, hb.isAdmissible.integrable.congr hlog⟩
+  refine isLogOptimal_iff.2 ⟨hadm, fun c hc ↦ ?_⟩
+  rw [relGrowthRate_def P X b', ← integral_congr_ae hlog]
+  exact hb.relGrowthRate_le hc
 
 end TauCeti.Finance

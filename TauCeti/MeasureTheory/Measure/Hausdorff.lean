@@ -9,7 +9,7 @@ public import Mathlib.MeasureTheory.Measure.Hausdorff
 import Mathlib.Topology.MetricSpace.Thickening
 public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
 import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
-import TauCeti.Topology.MetricSpace.Antilipschitz
+import TauCeti.Topology.MetricSpace.Antilipschitz.Basic
 
 /-!
 # Hausdorff measure
