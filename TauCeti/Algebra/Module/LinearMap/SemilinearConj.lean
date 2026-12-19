@@ -94,6 +94,17 @@ theorem semilinearConj_semilinearConj_inv (f : M →ₗ[R] N) (g : G) :
     (f.semilinearConj g⁻¹).semilinearConj g = f := by
   rw [← semilinearConj_mul, mul_inv_cancel, semilinearConj_one]
 
+/-- Semilinear conjugation fixes the identity map. -/
+@[simp]
+theorem semilinearConj_id (g : G) : (LinearMap.id : M →ₗ[R] M).semilinearConj g = LinearMap.id := by
+  ext x; simp
+
+/-- Semilinear conjugation respects the composition of linear maps. -/
+theorem semilinearConj_comp {P : Type*} [AddCommMonoid P] [Module R P] [DistribMulAction G P]
+    [SMulDistribClass G R P] (f : N →ₗ[R] P) (h : M →ₗ[R] N) (g : G) :
+    (f ∘ₗ h).semilinearConj g = f.semilinearConj g ∘ₗ h.semilinearConj g := by
+  ext x; simp
+
 /-- A linear map `f` is fixed by semilinear conjugation by `g` if and only if `f` is
 `g`-equivariant. -/
 theorem semilinearConj_eq_self_iff (f : M →ₗ[R] N) (g : G) :
@@ -154,5 +165,19 @@ theorem apply_smul_mem_of_conj_mem {H : Set G} {S : Set M} {W : Set N} {T : M �
     hW hT hx hf
 
 end Basic
+
+section CommSemiring
+
+variable {G R M N : Type*} [Group G] [CommSemiring R] [AddCommMonoid M] [AddCommMonoid N]
+  [Module R M] [Module R N] [MulAction G R] [DistribMulAction G M] [DistribMulAction G N]
+  [SMulDistribClass G R M] [SMulDistribClass G R N]
+
+/-- Semilinear conjugation by `g` is semilinear along the action of `g` on the scalars. -/
+@[simp]
+theorem semilinearConj_smul (r : R) (f : M →ₗ[R] N) (g : G) :
+    (r • f).semilinearConj g = (g • r) • f.semilinearConj g := by
+  ext x; simp [smul_distrib_smul]
+
+end CommSemiring
 
 end LinearMap
