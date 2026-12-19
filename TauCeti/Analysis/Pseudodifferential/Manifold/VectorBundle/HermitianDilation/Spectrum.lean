@@ -39,9 +39,8 @@ of smooth sections.
 
 The operator `D_P ⊗ 1 + Γ ⊗ D_Q` of the external product of two elliptic operators is built from
 eigenbases of `D_P` and `D_Q`
-(`TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.GradedTensorSum`). The pairs of smooth
-sections found here are the input to a later step, which reads the product eigenvectors on the
-external tensor bundles of the components of `E ⊕ F` and of the second pair of bundles.
+(`TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.GradedTensorSum`), so the eigenbasis
+of `D_P` found here can be used there, with each vector a pair of classes of smooth sections.
 
 ## Main results
 
