@@ -74,6 +74,7 @@ orbits of bounded period in a compact window is an open condition on the vector 
 * `ContMDiff.apply_param`: the fields of a `C^n` family are `C^n`.
 * `ContMDiff.add_clm_apply_param`: a field perturbed by a linear family of fields, indexed by a
   finite-dimensional space, is a `C^n` family.
+* `ContMDiff.add_smul_param`: the fields `v + a • w`, `a ∈ ℝ`, form a `C^n` family.
 * `TauCeti.exists_pos_eventually_period_le_of_isCompact_param`: positive return times near a compact
   set where one field does not vanish have a uniform positive lower
   bound for nearby parameters, without completeness of the fields.
@@ -231,6 +232,20 @@ theorem _root_.ContMDiff.add_clm_apply_param [IsManifold I 1 M] {n : ℕ∞ω} {
   -- It remains to expand `w` in the basis: `W z.2 z.1 = W z.2 (∑ i, b.repr z.1 i • b i)`.
   congr 2
   conv_lhs => rw [← b.sum_repr z.1]
+
+/-- **The line of fields through a field in the direction of another is a smooth family.** If `v`
+and `w` are `C^n` vector fields, then the fields `v + a • w`, `a ∈ ℝ`, form a jointly `C^n` family
+indexed by `ℝ`. -/
+theorem _root_.ContMDiff.add_smul_param [IsManifold I 1 M] {n : ℕ∞ω}
+    {v w : (x : M) → TangentSpace I x}
+    (hv : ContMDiff I I.tangent n (fun x ↦ (⟨x, v x⟩ : TangentBundle I M)))
+    (hw : ContMDiff I I.tangent n (fun x ↦ (⟨x, w x⟩ : TangentBundle I M))) :
+    ContMDiff (𝓘(ℝ, ℝ).prod I) I.tangent n
+      (fun z : ℝ × M ↦ (⟨z.2, v z.2 + z.1 • w z.2⟩ : TangentBundle I M)) := by
+  simpa only [ContinuousLinearMap.toSpanSingleton_apply] using
+    hv.add_clm_apply_param (W := fun x ↦ ContinuousLinearMap.toSpanSingleton ℝ (w x)) fun a ↦ by
+      simp only [ContinuousLinearMap.toSpanSingleton_apply]
+      exact hw.const_smul_section
 
 /-- The map `x ↦ (a, x)` carries `v a` to the vertical field. -/
 theorem mfderiv_prodMk_apply_verticalField (v : N → (x : M) → TangentSpace I x) (a : N)
