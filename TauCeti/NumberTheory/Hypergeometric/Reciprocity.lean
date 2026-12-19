@@ -8,8 +8,6 @@ module
 public import TauCeti.NumberTheory.Hypergeometric.CyclotomicData
 public import TauCeti.Algebra.Polynomial.Reverse
 public import TauCeti.RingTheory.Polynomial.Cyclotomic.Adjacency
-import Mathlib.Data.Nat.Prime.Pow
-import Mathlib.RingTheory.Polynomial.Cyclotomic.Eval
 import TauCeti.RingTheory.Polynomial.Cyclotomic.Reflect
 
 /-!
@@ -37,17 +35,17 @@ variable (D : CyclotomicData) (R : Type*) [CommRing R]
 /-- Each occurrence of the index one contributes a minus sign to reversal. -/
 @[simp]
 theorem reverse_phiA : (D.phiA R).reverse = (-1 : R) ^ D.multOneA • D.phiA R := by
-  let sign (n : ℕ) : R[X] := if n = 1 then -1 else 1
-  have h (n : ℕ) : (cyclotomic n R).reverse = sign n * cyclotomic n R := by
-    by_cases hn : n = 1
-    · subst n
-      simpa [sign, neg_sub] using reverse_X_sub_one_pow (R := R) 1
-    · simp [sign, hn]
-  rw [phiA_def, reverse_multiset_prod_of_monic (by simp [cyclotomic.monic]), Multiset.map_map]
-  simp only [Function.comp_def, h, Multiset.prod_map_mul]
-  rw [Multiset.prod_map_eq_pow_single (i := 1) (f := sign) (by simp [sign]),
-    count_one_A, ← C_mul']
-  simp [sign]
+  rw [phiA_def, reverse_multiset_prod_of_monic (by simp [cyclotomic.monic]),
+    Multiset.map_map, ← count_one_A]
+  induction D.A using Multiset.induction_on with
+  | empty => simp
+  | cons n s ih =>
+    rw [Multiset.map_cons, Multiset.prod_cons, Function.comp_apply, ih,
+      Multiset.map_cons, Multiset.prod_cons, mul_smul_comm]
+    rcases eq_or_ne n 1 with rfl | hn
+    · rw [reverse_cyclotomic_one, neg_mul, smul_neg, Multiset.count_cons_self,
+        pow_succ', mul_smul, neg_one_smul]
+    · rw [reverse_cyclotomic hn, Multiset.count_cons_of_ne hn.symm]
 
 /-- Signed reversal for the characteristic polynomial at the zero cusp. -/
 @[simp]
@@ -74,17 +72,8 @@ theorem eval_one_phiA :
     (D.phiA R).eval 1 =
       ((D.A.map (cycloAdjIndex 1)).prod : ℕ) := by
   rw [phiA_def, eval_multiset_prod, Multiset.map_map, Nat.cast_multiset_prod, Multiset.map_map]
-  refine congrArg Multiset.prod (Multiset.map_congr rfl fun n _ ↦ ?_)
-  simp only [Function.comp_apply, cycloAdjIndex_one_left]
-  by_cases hn : n = 1
-  · simp [hn]
-  rw [ite_eq_right hn]
-  split_ifs with h
-  · obtain ⟨p, k, hp, rfl⟩ := (isPrimePow_iff_pow_succ _).mp h
-    have hp' := Nat.prime_iff.mpr hp
-    have : Fact p.Prime := ⟨hp'⟩
-    rw [eval_one_cyclotomic_prime_pow, hp'.pow_minFac (Nat.succ_ne_zero _)]
-  · rw [eval_one_cyclotomic_of_not_isPrimePow hn h, Nat.cast_one]
+  exact congrArg Multiset.prod (Multiset.map_congr rfl fun n _ ↦
+    eval_one_cyclotomic_eq_cycloAdjIndex R n)
 
 /-- The prime-power product formula at one for the denominator. -/
 theorem eval_one_phiB :
@@ -94,14 +83,14 @@ theorem eval_one_phiB :
 
 /-- The factor `X - 1` forces vanishing in every characteristic. -/
 @[simp]
-theorem eval_one_phiA_of_mem (h : 1 ∈ D.A) : (D.phiA R).eval 1 = 0 := by
+theorem eval_one_phiA_eq_zero_of_one_mem_A (h : 1 ∈ D.A) : (D.phiA R).eval 1 = 0 := by
   rw [eval_one_phiA, Multiset.prod_eq_zero (Multiset.mem_map.mpr ⟨1, h, cycloAdjIndex_self _⟩),
     Nat.cast_zero]
 
 /-- Vanishing of the denominator at one in every characteristic when its indices include one. -/
 @[simp]
-theorem eval_one_phiB_of_mem (h : 1 ∈ D.B) : (D.phiB R).eval 1 = 0 := by
-  rw [← phiA_swap, eval_one_phiA_of_mem _ _ (by rwa [swap_A])]
+theorem eval_one_phiB_eq_zero_of_one_mem_B (h : 1 ∈ D.B) : (D.phiB R).eval 1 = 0 := by
+  rw [← phiA_swap, eval_one_phiA_eq_zero_of_one_mem_A _ _ (by rwa [swap_A])]
 
 /-- In characteristic zero, the numerator vanishes at one exactly when it contains
 the first cyclotomic factor. -/
