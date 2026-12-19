@@ -145,7 +145,7 @@ theorem sphericalPendulumRotationAngle_def (h j : ℝ) :
 /-- The rotation angle is the integral over the set
 `{z ∈ [-1, 1] | z ≤ h ∧ j² ≤ 2 (h - z) (1 - z²)}`, which is the set of heights `q₃` of the points
 of the fibre `F⁻¹(h, j)` of the energy–momentum map
-(`TauCeti.image_apply_two_preimage_sphericalPendulumEnergyMomentum`). -/
+(`TauCeti.image_apply_two_preimage_sphericalPendulumEnergyMomentumMap`). -/
 theorem sphericalPendulumRotationAngle_eq_setIntegral (h j : ℝ) :
     sphericalPendulumRotationAngle h j =
       2 * ∫ z in {z | z ∈ Icc (-1) 1 ∧ z ≤ h ∧ j ^ 2 ≤ 2 * (h - z) * (1 - z ^ 2)},
