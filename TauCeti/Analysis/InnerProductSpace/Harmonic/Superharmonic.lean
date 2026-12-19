@@ -22,6 +22,10 @@ point rules out entire components of poles.
 
 * `IsSuperharmonicOn.tendsto_ballMean` recovers the function pointwise from its ball means,
   including at poles.
+* `IsSuperharmonicOn.le_of_ae_le` and `IsSuperharmonicOn.eqOn_of_ae_eq`: on an open set, a
+  superharmonic function is determined by its almost-everywhere class. It dominates at every
+  point each lower semicontinuous function that it dominates almost everywhere, so two
+  superharmonic functions equal almost everywhere are equal.
 * `IsSuperharmonicOn.inf` and `IsSuperharmonicOn.iSup_of_directed` give stability under
   minima and increasing limits, with the component condition imposed on the limit.
 * `IsSuperharmonicOn.lscRegularization_iInf` gives the superharmonic lower envelope of a
@@ -174,6 +178,40 @@ theorem IsSuperharmonicOn.of_tendsto_of_monotone {ι : Type*} [Preorder ι]
   · intro x hx
     obtain ⟨y, hy, h⟩ := hfin x hx
     exact ⟨y, hy, ne_of_eq_of_ne (heq (connectedComponentIn_subset Ω x hy)) h⟩
+
+/-- On an open set, a superharmonic function dominates at every point each lower semicontinuous
+function that it dominates almost everywhere. The measure must charge open sets: for the zero
+measure every inequality holds almost everywhere. -/
+theorem IsSuperharmonicOn.le_of_ae_le [μ.IsOpenPosMeasure] (ht : IsSuperharmonicOn t Ω μ)
+    (hΩ : IsOpen Ω) (hs : LowerSemicontinuousOn s Ω) (h : s ≤ᵐ[μ.restrict Ω] t) :
+    ∀ x ∈ Ω, s x ≤ t x := by
+  intro x hx
+  refine le_of_not_gt fun hlt ↦ ?_
+  -- A real `c` strictly between `t x` and `s x` lies below `s`, so almost everywhere below `t`,
+  -- on a small ball, and hence below the ball mean of `t`, which is at most `t x`.
+  obtain ⟨c, htc, hcs⟩ := EReal.exists_between_coe_real hlt
+  have hev := hs x hx c hcs
+  rw [nhdsWithin_eq_nhds.2 (hΩ.mem_nhds hx)] at hev
+  obtain ⟨ρ, hρ, hsub⟩ := Metric.mem_nhds_iff.1 (inter_mem hev (hΩ.mem_nhds hx))
+  have hρ₂ : 0 < ρ / 2 := half_pos hρ
+  have hball : closedBall x (ρ / 2) ⊆ {y | (c : EReal) < s y} ∩ Ω :=
+    (closedBall_subset_ball (half_lt_self hρ)).trans hsub
+  have hΩsub : closedBall x (ρ / 2) ⊆ Ω := fun y hy ↦ (hball hy).2
+  have hae : ∀ᵐ y ∂μ.restrict (ball x (ρ / 2)), (ContinuousMap.const E c y : EReal) ≤ t y := by
+    filter_upwards [ae_restrict_of_ae_restrict_of_subset (ball_subset_closedBall.trans hΩsub) h,
+      ae_restrict_mem measurableSet_ball] with y hy hyB
+    exact (hball (ball_subset_closedBall hyB)).1.le.trans hy
+  have hmean := (ContinuousMap.const E c).setAverage_le_ballMean_of_ae_le
+    (ht.lowerSemicontinuousOn.mono hΩsub) (fun y hy ↦ ht.ne_bot y (hΩsub hy)) hae
+  simp only [ContinuousMap.const_apply, setAverage_const (measure_ball_pos μ x hρ₂).ne'
+    measure_ball_lt_top.ne] at hmean
+  exact htc.not_ge (hmean.trans (ht.ballMean_le hρ₂ hΩsub))
+
+/-- On an open set, two superharmonic functions that are equal almost everywhere are equal. -/
+theorem IsSuperharmonicOn.eqOn_of_ae_eq [μ.IsOpenPosMeasure] (hs : IsSuperharmonicOn s Ω μ)
+    (ht : IsSuperharmonicOn t Ω μ) (hΩ : IsOpen Ω) (h : s =ᵐ[μ.restrict Ω] t) : EqOn s t Ω :=
+  fun x hx ↦ le_antisymm (ht.le_of_ae_le hΩ hs.lowerSemicontinuousOn h.le x hx)
+    (hs.le_of_ae_le hΩ ht.lowerSemicontinuousOn h.symm.le x hx)
 
 end Metric
 
