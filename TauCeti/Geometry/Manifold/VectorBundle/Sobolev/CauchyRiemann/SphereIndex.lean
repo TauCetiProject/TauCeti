@@ -28,7 +28,7 @@ rank `n`, realized as `D : W^{1,p}(M, E) → Lᵖ(M, Λ^{0,1} ⊗ E)`, `1 < p < 
 `ind D = n χ(M) + 2 c₁(E)[M] = 2 n + 2 c₁(E)[M]`,
 
 on line bundles, `ind D = 2 (d + 1)` for `d = c₁(L)[M]`
-(`TauCeti.IsRealCauchyRiemannOperator.index_sobolevL_eq_two_mul_add_one_of_eulerChar_eq_two`),
+(`TauCeti.IsRealCauchyRiemannOperator.index_sobolevL_eq_two_mul_succ_of_eulerChar_eq_two`),
 and on bundles of every rank
 (`TauCeti.IsRealCauchyRiemannOperator.index_sobolevL_eq_two_mul_finrank_add_of_eulerChar_eq_two`).
 
@@ -72,7 +72,7 @@ incompatible; the general formula needs the point-twist comparison of McDuff–S
 
 ## Main results
 
-* `TauCeti.IsRealCauchyRiemannOperator.index_sobolevL_eq_two_mul_add_one_of_eulerChar_eq_two`:
+* `TauCeti.IsRealCauchyRiemannOperator.index_sobolevL_eq_two_mul_succ_of_eulerChar_eq_two`:
   `ind D = 2 (c₁(L)[M] + 1)` on a line bundle `L` over a Riemann surface with `χ(M) = 2`.
 * `TauCeti.IsRealCauchyRiemannOperator.index_sobolevL_eq_two_mul_finrank_add_of_eulerChar_eq_two`:
   `ind D = 2 rank E + 2 c₁(E)[M]` on a bundle `E` of any rank.
@@ -297,7 +297,7 @@ include hD hDs in
 C.1.10 (ii), in genus zero). On a compact connected Riemann surface `M` with `χ(M) = 2`, the
 realization `D : W^{1,p}(M, L) → Lᵖ(M, Λ^{0,1} ⊗ L)`, `1 < p < ∞`, of a smooth real Cauchy–Riemann
 operator on a complex line bundle `L` of degree `d = c₁(L)[M]` has index `2 (d + 1)`. -/
-theorem index_sobolevL_eq_two_mul_add_one_of_eulerChar_eq_two (hχ : eulerChar M = 2)
+theorem index_sobolevL_eq_two_mul_succ_of_eulerChar_eq_two (hχ : eulerChar M = 2)
     (hp : 1 < p) (hp_top : p ≠ ⊤) {d : ℤ}
     (hd : ((complexHomologicalOrientation M).evalFundamentalClass Complex.finrank_real_complex
       (ModuleCat.of ℤ (ULift.{0} ℤ)) (ContinuousMap.id M)
