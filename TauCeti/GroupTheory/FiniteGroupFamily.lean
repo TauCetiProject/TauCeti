@@ -18,7 +18,8 @@ The bounded family is a subtype of `TauCeti.IsoClass`, using its existing class 
 isomorphism criterion. Multiplication tables are used only to prove that this subtype is finite.
 `BoundedGroupIsoClass.mk` introduces any finite group of bounded order;
 `BoundedGroupIsoClass.card_le` and `BoundedGroupIsoClass.eq_iff_nonempty_mulEquiv` describe
-its representatives. `existsUnique_boundedGroupIsoClass_mulEquiv` gives unique coverage.
+its representatives. The `Finite (BoundedGroupIsoClass B)` instance proves that this family
+is finite. `existsUnique_boundedGroupIsoClass_mulEquiv` gives unique coverage.
 -/
 
 public section
@@ -92,7 +93,7 @@ noncomputable def mk {B : ℕ} (G : Type*) [Group G] [Finite G]
   simpa only [Nat.card_congr e.toEquiv] using hG
 
 /-- The introduction map preserves the existing isomorphism class. -/
-@[simp] theorem mk_val {B : ℕ} (G : Type*) [Group G] [Finite G] (hG : Nat.card G ≤ B) :
+@[simp] theorem val_mk {B : ℕ} (G : Type*) [Group G] [Finite G] (hG : Nat.card G ≤ B) :
     (mk G hG).val = IsoClass.mk G := by
   rfl
 
@@ -113,13 +114,13 @@ The groups may lie in different universes, and each has its own bound witness. -
 @[simp] theorem mk_eq_mk_iff {B : ℕ} {G H : Type*} [Group G] [Finite G]
     [Group H] [Finite H] (hG : Nat.card G ≤ B) (hH : Nat.card H ≤ B) :
     mk G hG = mk H hH ↔ Nonempty (G ≃* H) := by
-  rw [Subtype.ext_iff, mk_val, mk_val, IsoClass.mk_eq_mk_iff]
+  rw [Subtype.ext_iff, val_mk, val_mk, IsoClass.mk_eq_mk_iff]
 
 /-- Introducing the chosen carrier recovers its bounded isomorphism class. -/
 @[simp] theorem mk_carrier {B : ℕ} (C : BoundedGroupIsoClass B) :
     mk C.Carrier C.card_le = C := by
   apply Subtype.ext
-  rw [mk_val]
+  rw [val_mk]
   exact C.mk_representative
 
 /-- Every bounded class is introduced by a finite representative of bounded order. -/
@@ -156,6 +157,7 @@ private theorem GroupTable.nonempty_mulEquiv_ofFinite {B : ℕ} (G : Type*)
   change @Nonempty (@MulEquiv (ULift (Fin (Nat.card G))) G e.symm.mul inferInstance)
   exact ⟨e.symm.mulEquiv⟩
 
+/-- There are only finitely many isomorphism classes of groups of order at most `B`. -/
 noncomputable instance (B : ℕ) : Finite (BoundedGroupIsoClass B) := by
   let f : GroupTable B → BoundedGroupIsoClass B :=
     fun T ↦ BoundedGroupIsoClass.mk T.Carrier T.card_le
@@ -165,11 +167,11 @@ noncomputable instance (B : ℕ) : Finite (BoundedGroupIsoClass B) := by
   have hTG : @Nonempty (@MulEquiv T.Carrier C.Carrier T.group.toMul inferInstance) :=
     GroupTable.nonempty_mulEquiv_ofFinite C.Carrier C.card_le
   refine ⟨T, Subtype.ext ?_⟩
-  exact (BoundedGroupIsoClass.mk_val T.Carrier T.card_le).trans
+  exact (BoundedGroupIsoClass.val_mk T.Carrier T.card_le).trans
     ((IsoClass.mk_eq_mk_iff.mpr hTG).trans C.mk_representative)
 
 /-- Every finite group of order at most `B` is isomorphic to a unique member of the bounded family.
-The witness and uniqueness use the existing `IsoClass` API. -/
+-/
 theorem existsUnique_boundedGroupIsoClass_mulEquiv (B : ℕ) (G : Type*) [Group G] [Finite G]
     (hG : Nat.card G ≤ B) :
     ∃! C : BoundedGroupIsoClass B, Nonempty (G ≃* C.Carrier) := by

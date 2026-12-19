@@ -13,7 +13,7 @@ public import Mathlib.Data.Fintype.Pi
 # Finitely many group structures on a finite type
 
 Multiplication determines a group structure, so a finite carrier admits only finitely many
-group structures. The instance is independent of bounded families of isomorphism classes.
+group structures.
 -/
 
 public section
