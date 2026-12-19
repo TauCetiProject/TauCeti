@@ -11,6 +11,8 @@ public import Mathlib.MeasureTheory.Measure.Count
 public import Mathlib.MeasureTheory.Measure.Prod
 public import TauCeti.MeasureTheory.Function.Lp.LinearIsometry
 import Mathlib.MeasureTheory.Function.LpSpace.CompleteOfCompleteLp
+import Mathlib.MeasureTheory.SpecificCodomains.Pi
+import TauCeti.MeasureTheory.Function.LpSeminorm.Support
 
 /-!
 # Sums, linear combinations, semilinear compositions, and `RCLike` coordinates in `Lᵖ`
@@ -204,6 +206,24 @@ theorem norm_sum_smul_eq_toReal_eLpNorm [NormedRing 𝕜] [Module 𝕜 E] [IsBou
     {ι : Type*} (g : ι → Lp E p μ) (s : Finset ι) (c : ι → 𝕜) :
     ‖∑ i ∈ s, c i • g i‖ = (eLpNorm (fun x ↦ ∑ i ∈ s, c i • g i x) p μ).toReal := by
   rw [norm_def, ← eNorm_def, eNorm_sum_smul_eq_eLpNorm]
+
+/-- A finite family in a finite-exponent Bochner space is carried by one measurable
+set with σ-finite restricted measure. Every linear combination has its full norm
+on that same set. -/
+theorem exists_sigmaFinite_restrict_sum_smul_eq [NormedRing 𝕜] [Module 𝕜 E]
+    [IsBoundedSMul 𝕜 E] {ι : Type*} [Fintype ι]
+    (f : ι → Lp E p μ) (hp : p ≠ ∞) :
+    ∃ A, MeasurableSet A ∧ SigmaFinite (μ.restrict A) ∧
+      ∀ c : ι → 𝕜, eLpNorm (fun t ↦ ∑ i, c i • f i t) p (μ.restrict A) =
+        ‖∑ i, c i • f i‖ₑ := by
+  have hf : MemLp (fun t i ↦ f i t) p μ := memLp_pi_iff.mpr fun i ↦ Lp.memLp (f i)
+  obtain ⟨A, hA, hz, hσ⟩ := (hf.aefinStronglyMeasurable hp).exists_set_sigmaFinite
+  refine ⟨A, hA, hσ, fun c ↦ ?_⟩
+  rw [eNorm_sum_smul_eq_eLpNorm]
+  apply eLpNorm_restrict_eq_of_ae_compl_eq_zero
+  filter_upwards [(ae_restrict_iff' hA.compl).mp hz] with t ht htA
+  have hzero (i : ι) : f i t = 0 := congrFun (ht htA) i
+  simp [hzero]
 
 /-- The square function `s ↦ (∑ i, ‖φ i s‖ ^ 2)^{1/2}` of a finite family in `Lᵖ` is almost
 everywhere strongly measurable. -/

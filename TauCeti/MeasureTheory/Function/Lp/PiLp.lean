@@ -209,6 +209,20 @@ end MeasureTheory.Lp
 
 namespace MeasureTheory
 
+/-- The counting-measure seminorm of a finite family is its finite-product norm.
+The identity includes the essential-supremum endpoint and empty index types. -/
+theorem eLpNorm_count_eq_enorm_toLp {ι E : Type*} [Fintype ι] [MeasurableSpace ι]
+    [MeasurableSingletonClass ι] [NormedAddCommGroup E] {p : ℝ≥0∞} [Fact (1 ≤ p)]
+    (f : ι → E) : eLpNorm f p Measure.count = ‖WithLp.toLp p f‖ₑ := by
+  let x := Equiv.lpPiLp.symm (WithLp.toLp p f)
+  have hx : (x : ι → E) = f := coe_equiv_lpPiLp_symm _
+  calc
+    _ = eLpNorm (⇑x) p Measure.count := congrArg (eLpNorm · p Measure.count) hx.symm
+    _ = ‖x‖ₑ := lp.eLpNorm_count x
+    _ = _ := by
+      rw [← ofReal_norm, ← equiv_lpPiLp_norm x]
+      simp only [x, Equiv.apply_symm_apply, ofReal_norm]
+
 /-- The `ℓᵖ` norm of the coordinate `Lᵖ` seminorms of a function into a finite `ℓᵖ` sum
 is its `Lᵖ` seminorm. This includes infinite seminorms and `p = ∞`. -/
 theorem eLpNorm_count_eLpNorm_eval_piLp {α ι : Type*} {E : ι → Type*} [MeasurableSpace α]
