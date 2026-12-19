@@ -35,7 +35,6 @@ variable {R H I : Type*} [CommRing R] [AddCommGroup H] [Module R H] [Fintype I]
 
 omit [Fintype I] in
 /-- The creation-index basis of Fock generators assembled from the basis b. -/
-@[expose]
 def fockBasis (b : Module.Basis I R H) : Module.Basis (ℕ × I) R (ℕ →₀ H) :=
   (Finsupp.basis fun _ : ℕ => b).reindex (Equiv.sigmaEquivProd ℕ I)
 
