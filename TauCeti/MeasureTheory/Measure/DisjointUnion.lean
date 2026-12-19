@@ -5,7 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+import TauCeti.Data.ENNReal.Weights
+
 public import Mathlib.MeasureTheory.Measure.Basic
+public import Mathlib.MeasureTheory.Measure.Typeclasses.Probability
 public import Mathlib.MeasureTheory.Measure.NullMeasurable
 public import Mathlib.Topology.Algebra.InfiniteSum.ENNReal
 
@@ -32,6 +35,20 @@ open Filter Function Set
 open scoped Topology ENNReal
 
 namespace MeasureTheory
+
+/-- In a finite disjoint level whose prescribed masses sum to one, lower bounds on all cells
+are necessarily equalities for a probability measure. -/
+theorem measure_eq_of_le_of_sum_eq_one {E ι : Type*} [MeasurableSpace E] (μ : Measure E)
+    [IsProbabilityMeasure μ] {I : Finset ι} {A : ι → Set E} {w : ι → ℝ≥0∞}
+    (hm : ∀ i ∈ I, MeasurableSet (A i)) (hd : (I : Set ι).PairwiseDisjoint A)
+    (hw : ∑ i ∈ I, w i = 1) (hl : ∀ i ∈ I, w i ≤ μ (A i)) :
+    μ (⋃ i ∈ I, A i) = 1 ∧ ∀ i ∈ I, μ (A i) = w i := by
+  have he := measure_biUnion_finset (μ := μ) hd hm
+  have hub : ∑ i ∈ I, μ (A i) ≤ 1 := he ▸ prob_le_one
+  have hs : ∑ i ∈ I, μ (A i) = 1 := le_antisymm hub (hw ▸ Finset.sum_le_sum hl)
+  refine ⟨he.trans hs, fun i hi ↦ le_antisymm ?_ (hl i hi)⟩
+  exact TauCeti.le_of_sum_eq_of_forall_ne_le hi (hs.trans hw.symm)
+    (fun _ _ _ ↦ measure_ne_top μ _) (fun j hj _ ↦ hl j hj)
 
 variable {α ι : Type*} {mα : MeasurableSpace α} {μ : Measure α} {f : ι → Set α}
 
