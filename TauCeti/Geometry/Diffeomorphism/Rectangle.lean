@@ -18,7 +18,10 @@ import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.Icc
 import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.Prod
 import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.WithSeminorms
 import TauCeti.Geometry.Manifold.Instances.Icc
+import TauCeti.Geometry.Manifold.Instances.Icc.Curve.Basic
 import TauCeti.Geometry.Manifold.MFDeriv.Separation
+import TauCeti.Geometry.Manifold.Riemannian.Interval.Basic
+import Mathlib.Analysis.Calculus.Deriv.Slope
 import Mathlib.Analysis.Calculus.Deriv.MeanValue
 import Mathlib.Geometry.Manifold.Instances.Real
 
@@ -54,9 +57,15 @@ vector with vanishing second component
 second coordinate then has zero differential, and it is the identity on the left side. Such a
 diffeomorphism is strictly increasing on each segment
 (`TauCeti.strictMono_fst_apply_of_mem_horizontalRectangleDiff`), since it is injective and fixes
-both endpoints. That `f_* ∂_x` is then a positive multiple of `∂_x`, the remaining half of the
-description of the fibre, is not formalized here. Nor are the map `f ↦ f_* ∂_x / |f_* ∂_x|`
-itself, the contractibility of its base, or its homotopy lifting property.
+both endpoints. So its differential sends the horizontal unit vector `(1, 0)` to a positive multiple
+`(r • 1, 0)` of the horizontal unit vector
+(`TauCeti.exists_pos_mfderiv_apply_one_zero_eq_of_mem_horizontalRectangleDiff`): the derivative of
+an increasing function is nonnegative, and it is nonzero since the differential is invertible.
+Together, a diffeomorphism equal to the identity near the boundary preserves the horizontal
+segments exactly when it pushes `∂_x` forward to a positive multiple of `∂_x`
+(`TauCeti.mem_horizontalRectangleDiff_iff_exists_pos_mfderiv_apply_one_zero_eq`), so these
+diffeomorphisms are the fibre over `∂_x` of `f ↦ f_* ∂_x / |f_* ∂_x|`. That map itself and its
+homotopy lifting property are not formalized here.
 
 The intermediate maps are diffeomorphisms by the following argument. Write `δ (x, y)` for the
 horizontal displacement `f₁ (x, y) - x`, extended to the plane through the nearest point
@@ -91,6 +100,10 @@ the point jointly.
   `∂_x` is horizontal.
 * `TauCeti.strictMono_fst_apply_of_mem_horizontalRectangleDiff`: a diffeomorphism preserving the
   horizontal segments is strictly increasing on each of them.
+* `TauCeti.exists_pos_mfderiv_apply_one_zero_eq_of_mem_horizontalRectangleDiff`,
+  `TauCeti.mem_horizontalRectangleDiff_iff_exists_pos_mfderiv_apply_one_zero_eq`: a diffeomorphism
+  equal to the identity near the boundary preserves the horizontal segments exactly when its
+  pushforward of `∂_x` is a positive multiple of `∂_x`.
 
 ## References
 
@@ -539,6 +552,97 @@ theorem strictMono_fst_apply_of_mem_horizontalRectangleDiff
   · -- Both points lie on the segment at height `y`, which `f` preserves.
     have h := f.injective (Prod.ext hxx' ((hsnd (x, y)).trans (hsnd (x', y)).symm))
     exact congrArg Prod.fst h
+
+open Fact.Manifold in
+/-- **A diffeomorphism of a rectangle preserving the horizontal segments pushes `∂_x` forward to
+a positive multiple of `∂_x`.** For `n ≠ 0` and `f` in `horizontalRectangleDiff a b c d n`, the
+differential of `f` at every point `p` sends the horizontal unit vector `(1, 0)` at `p` to
+`(r • 1, 0)` at `f p` for some `r > 0`, where `1` is the unit tangent vector of `[a, b]`.
+
+In Smale's proof that the diffeomorphisms of the square equal to the identity near the boundary
+form a contractible space, this is the positivity half of the description of the fibre over
+`∂_x` of the map `f ↦ f_* ∂_x / |f_* ∂_x|`
+(`TauCeti.mem_horizontalRectangleDiff_iff_exists_pos_mfderiv_apply_one_zero_eq`). -/
+theorem exists_pos_mfderiv_apply_one_zero_eq_of_mem_horizontalRectangleDiff (hn : n ≠ 0)
+    {f : (Icc a b × Icc c d) ≃ₘ^n⟮(𝓡∂ 1).prod (𝓡∂ 1), (𝓡∂ 1).prod (𝓡∂ 1)⟯ (Icc a b × Icc c d)}
+    (hf : f ∈ horizontalRectangleDiff a b c d n) (p : Icc a b × Icc c d) :
+    ∃ r : ℝ, 0 < r ∧
+      mfderiv ((𝓡∂ 1).prod (𝓡∂ 1)) ((𝓡∂ 1).prod (𝓡∂ 1)) f p
+          ((1 : TangentSpace (𝓡∂ 1) p.1), (0 : TangentSpace (𝓡∂ 1) p.2)) =
+        (r • (1 : TangentSpace (𝓡∂ 1) (f p).1), (0 : TangentSpace (𝓡∂ 1) (f p).2)) := by
+  have hdiff := f.contMDiff.mdifferentiable hn
+  -- The map `x ↦ f (x, p.2)` along the horizontal segment through `p`, and its first coordinate.
+  have hι : MDifferentiableAt (𝓡∂ 1) ((𝓡∂ 1).prod (𝓡∂ 1)) (fun x : Icc a b ↦ (x, p.2)) p.1 :=
+    mdifferentiableAt_id.prodMk mdifferentiableAt_const
+  have hfι : MDifferentiableAt (𝓡∂ 1) ((𝓡∂ 1).prod (𝓡∂ 1)) (fun x ↦ f (x, p.2)) p.1 :=
+    (hdiff p).comp p.1 hι
+  have hc := mfderiv_comp_apply p.1 (hdiff p) hι (1 : TangentSpace (𝓡∂ 1) p.1)
+  rw [mfderiv_prod_left] at hc
+  have hfst : (mfderiv ((𝓡∂ 1).prod (𝓡∂ 1)) ((𝓡∂ 1).prod (𝓡∂ 1)) f p
+      ((1 : TangentSpace (𝓡∂ 1) p.1), (0 : TangentSpace (𝓡∂ 1) p.2))).1 =
+        mfderiv (𝓡∂ 1) (𝓡∂ 1) (fun x ↦ (f (x, p.2)).1) p.1 1 := by
+    rw [hfι.mfderiv_fst_apply]
+    -- `ContinuousLinearMap.inl` sends `1` to `(1, 0)`, and `f ∘ (·, p.2)` is `x ↦ f (x, p.2)`, both
+    -- by definition.
+    exact congrArg Prod.fst hc.symm
+  -- That first coordinate is increasing, so its derivative is a nonnegative multiple of `1`.
+  set r := derivWithin (fun t ↦ ((f (projIcc a b (Fact.out : a < b).le t, p.2)).1 : ℝ))
+    (Icc a b) p.1
+  have hr₀ : 0 ≤ r := (Monotone.monotoneOn (fun _ _ hst ↦
+    (strictMono_fst_apply_of_mem_horizontalRectangleDiff hf p.2).monotone
+      (monotone_projIcc _ hst)) _).derivWithin_nonneg
+  have hD : mfderiv ((𝓡∂ 1).prod (𝓡∂ 1)) ((𝓡∂ 1).prod (𝓡∂ 1)) f p
+      ((1 : TangentSpace (𝓡∂ 1) p.1), (0 : TangentSpace (𝓡∂ 1) p.2)) =
+        (r • (1 : TangentSpace (𝓡∂ 1) (f p).1), (0 : TangentSpace (𝓡∂ 1) (f p).2)) :=
+    Prod.ext (hfst.trans (mfderiv_Icc_Icc_apply_one_eq_derivWithin_smul hfι.fst))
+      ((hdiff p).snd_mfderiv_apply_of_forall_snd_eq
+        (Diffeomorph.mem_sndPreservingSubgroup_iff.mp hf.2) _)
+  refine ⟨r, hr₀.lt_of_ne fun h ↦ ?_, hD⟩
+  -- If `r = 0`, then `df_p` kills `(1, 0)`, which is impossible since `df_p` is invertible.
+  obtain ⟨e, he⟩ := f.isInvertible_mfderiv hn (x := p)
+  have h10 : ((1 : TangentSpace (𝓡∂ 1) p.1), (0 : TangentSpace (𝓡∂ 1) p.2)) = 0 :=
+    e.map_eq_zero_iff.mp ((DFunLike.congr_fun he _).trans
+      (hD.trans (Prod.ext (by rw [← h, zero_smul]; rfl) rfl)))
+  have h1 : (1 : TangentSpace (𝓡∂ 1) p.1) = 0 := congrArg Prod.fst h10
+  have h1' := mvfderiv_subtypeVal_Icc_one p.1
+  rw [h1, map_zero] at h1'
+  exact zero_ne_one h1'
+
+open Fact.Manifold in
+/-- **The diffeomorphisms of a rectangle preserving the horizontal segments are those pushing
+`∂_x` forward to a positive multiple of `∂_x`.** For `n ≠ 0`, a `C^n` diffeomorphism `f` of
+`[a, b] × [c, d]` equal to the identity near the boundary maps every horizontal segment
+`[a, b] × {y}` to itself exactly when its differential at every point `p` sends the horizontal
+unit vector `(1, 0)` at `p` to `(r • 1, 0)` at `f p` for some `r > 0`.
+
+This identifies `horizontalRectangleDiff a b c d n` with the fibre over `∂_x` of Smale's map
+`f ↦ f_* ∂_x / |f_* ∂_x|` on the diffeomorphisms of the rectangle equal to the identity near the
+boundary. -/
+theorem mem_horizontalRectangleDiff_iff_exists_pos_mfderiv_apply_one_zero_eq (hn : n ≠ 0)
+    {f : (Icc a b × Icc c d) ≃ₘ^n⟮(𝓡∂ 1).prod (𝓡∂ 1), (𝓡∂ 1).prod (𝓡∂ 1)⟯ (Icc a b × Icc c d)} :
+    f ∈ horizontalRectangleDiff a b c d n ↔
+      f ∈ Diffeomorph.nhdsFixingSubgroup (((𝓡∂ 1).prod (𝓡∂ 1)).boundary (Icc a b × Icc c d)) ∧
+        ∀ p : Icc a b × Icc c d, ∃ r : ℝ, 0 < r ∧
+          mfderiv ((𝓡∂ 1).prod (𝓡∂ 1)) ((𝓡∂ 1).prod (𝓡∂ 1)) f p
+              ((1 : TangentSpace (𝓡∂ 1) p.1), (0 : TangentSpace (𝓡∂ 1) p.2)) =
+            (r • (1 : TangentSpace (𝓡∂ 1) (f p).1), (0 : TangentSpace (𝓡∂ 1) (f p).2)) := by
+  refine ⟨fun hf ↦
+    ⟨hf.1, exists_pos_mfderiv_apply_one_zero_eq_of_mem_horizontalRectangleDiff hn hf⟩,
+    fun ⟨hfix, h⟩ ↦ (mem_horizontalRectangleDiff_iff_snd_mfderiv_apply_eq_zero hn).2
+      ⟨hfix, fun p v ↦ ?_⟩⟩
+  obtain ⟨r, -, hr⟩ := h p
+  -- Every horizontal vector `(v, 0)` is a multiple `s • (1, 0)`.
+  set s := mvfderiv (𝓡∂ 1) (Subtype.val : Icc a b → ℝ) p.1 v
+  have hv : (v, (0 : TangentSpace (𝓡∂ 1) p.2)) =
+      s • ((1 : TangentSpace (𝓡∂ 1) p.1), (0 : TangentSpace (𝓡∂ 1) p.2)) :=
+    Prod.ext (eq_mvfderiv_subtypeVal_smul_one_Icc p.1 v) (smul_zero s).symm
+  -- Rewriting inside the product tangent space fails on its motive, so the steps are chained.
+  exact (congrArg (fun w : TangentSpace ((𝓡∂ 1).prod (𝓡∂ 1)) p ↦
+    (mfderiv ((𝓡∂ 1).prod (𝓡∂ 1)) ((𝓡∂ 1).prod (𝓡∂ 1)) f p w).2) hv).trans
+      ((congrArg Prod.snd (map_smul (mfderiv ((𝓡∂ 1).prod (𝓡∂ 1)) ((𝓡∂ 1).prod (𝓡∂ 1)) f p) s
+        ((1 : TangentSpace (𝓡∂ 1) p.1), (0 : TangentSpace (𝓡∂ 1) p.2)))).trans
+          ((congrArg (fun w : TangentSpace ((𝓡∂ 1).prod (𝓡∂ 1)) (f p) ↦ (s • w).2) hr).trans
+            (smul_zero s)))
 
 variable (a b c d) in
 /-- **The diffeomorphisms of a rectangle preserving the horizontal segments form a contractible
