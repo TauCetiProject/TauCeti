@@ -113,6 +113,9 @@ All declarations are in the namespace `TauCeti`.
 * H. B. Lawson and M.-L. Michelsohn, *Spin Geometry*, Princeton University Press, 1989,
   Chapter III, §5 (elliptic operators between bundles on a compact manifold, their closures and
   adjoints).
+* M. A. Shubin, *Pseudodifferential Operators and Spectral Theory*, 2nd ed., Springer, 2001,
+  Chapter I, §8 (smoothness of the eigenvectors of an elliptic operator on a compact manifold and
+  the basis of smooth eigensections, Theorem 8.4).
 -/
 
 public section
