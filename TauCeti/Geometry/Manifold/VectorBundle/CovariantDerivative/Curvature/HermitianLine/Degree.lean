@@ -81,7 +81,7 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   {cov : CovariantDerivative I F V} {J : Π x : M, V x →L[ℝ] V x}
 
 omit [FiniteDimensional ℝ E] in
-/-- **The frame coordinates of a section along a loop.** Let `σ` be a smooth section of a
+/-- **The frame coordinates of a section along a continuous map.** Let `σ` be a smooth section of a
 Hermitian line, `u : N → M` a smooth map and `e` a smooth section of `V` along `u`. Along a
 continuous map `γ : Y → N` on which `σ ∘ u` does not vanish and `e` has length one, the coordinates
 `⟪e, σ / ‖σ‖⟫ + i ⟪J e, σ / ‖σ‖⟫` of `σ / ‖σ‖` in the frame `(e, J e)` form a continuous map `d`
