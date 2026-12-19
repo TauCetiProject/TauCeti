@@ -20,6 +20,7 @@ import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.LocalUniqueness.Global
 import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.Vertex
 import TauCeti.Geometry.Symplectic.Hamiltonian.WeightModel.NormalForm
 import TauCeti.Geometry.Symplectic.Manifold.NeighborhoodGerm
+import TauCeti.GroupTheory.GroupAction.Free
 
 /-!
 # Automorphisms of a symplectic toric manifold over neighbourhoods of moment values
@@ -517,12 +518,9 @@ private theorem exists_eqOn_add_of_eqOn_momentTwist (h : σ.HamiltonianTorusData
     obtain ⟨y, rfl⟩ : c ∈ range μ' := hΔ ▸ interior_subset (hSΔ hc)
     have hy := hEq hc
     rw [momentTwist_apply, momentTwist_apply] at hy
-    have hmem : (mulInvariantExp (I := I) (G := G) (k (μ' y) : GroupLieAlgebra I G))⁻¹ *
-        mulInvariantExp (I := I) (G := G) (k₀ (μ' y) : GroupLieAlgebra I G) ∈
-          MulAction.stabilizer G y := by
-      rw [MulAction.mem_stabilizer_iff, mul_smul, hy, inv_smul_smul]
-    rwa [h.toIsMomentMap.stabilizer_eq_bot_of_mem_interior_convexHull_range hσ h.mpullback_smul
-      hdim.le (hSΔ hc), Subgroup.mem_bot, inv_mul_eq_one, eq_comm] at hmem
+    exact MulAction.smul_left_injective_of_stabilizer_eq_bot
+      (h.toIsMomentMap.stabilizer_eq_bot_of_mem_interior_convexHull_range hσ h.mpullback_smul
+        hdim.le (hSΔ hc)) hy
   -- So `k₀ - k` is a continuous map from `S` into the kernel of `exp`, hence constant.
   have hadd (v w : E) : mulInvariantExp (I := I) (G := G) ((v + w : E) : GroupLieAlgebra I G) =
       mulInvariantExp (I := I) (G := G) (v : GroupLieAlgebra I G) *

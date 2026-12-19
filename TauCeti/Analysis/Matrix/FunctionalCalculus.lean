@@ -22,7 +22,7 @@ import TauCeti.Analysis.Matrix.L2OpNorm
 import TauCeti.Analysis.Matrix.Spectrum
 import TauCeti.Data.Matrix.Mul
 import TauCeti.LinearAlgebra.Matrix.Hermitian.Basic
-import TauCeti.LinearAlgebra.Matrix.Polynomial
+import TauCeti.LinearAlgebra.Matrix.Polynomial.Basic
 import TauCeti.Topology.Instances.Matrix
 
 /-!

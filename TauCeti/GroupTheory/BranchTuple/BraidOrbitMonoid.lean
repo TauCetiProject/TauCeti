@@ -11,6 +11,7 @@ public import TauCeti.Algebra.PresentedMonoid.Basic
 public import TauCeti.GroupTheory.BranchTuple.Hurwitz.Basic
 import Mathlib.Tactic.Group
 import TauCeti.Data.Fin.Basic
+import TauCeti.Data.Fin.PartialProd
 import TauCeti.Data.List.ProdOfFn
 
 /-!

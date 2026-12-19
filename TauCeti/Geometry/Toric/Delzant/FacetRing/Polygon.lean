@@ -5,30 +5,21 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Geometry.Toric.Delzant.Edge
 public import TauCeti.Geometry.Toric.Delzant.FacetRing.PointClass
-public import TauCeti.Geometry.Toric.Delzant.Pyramid
-public import TauCeti.Geometry.Toric.Delzant.Volume
 
 /-!
-# The volume identity in the facet ring of a Delzant polygon
+# The class of a divisor of a Delzant polygon
 
 Let `Δ = {x | c j ≤ ⟨x, u j⟩ for every j}` be a Delzant polygon, a Delzant polytope in a lattice of
 rank two, and let `FacetRing i u c ℝ = ℝ[D j | j ∈ ι] ⧸ (I_SR + J)` be its facet presentation ring
 (`TauCeti.Toric.FacetRing`), the presentation of the cohomology ring of its toric surface `M_Δ`.
-Write `h = -∑ j, c j D j`, the class corresponding to `[ω] / 2π`. This file proves the volume
-identity
-
-`h² = 2 vol(Δ) pt`
-
-for every Delzant polygon (`TauCeti.Toric.IsDelzant.mk_neg_supportClass_pow_of_finrank_eq_two`),
-with `pt` the point class (`TauCeti.Toric.IsDelzant.pointClass`) and `vol` the lattice-normalized
-measure. Read on `M_Δ`, it says that the symplectic volume `∫ ω² / 2 = [ω]² / 2` is
-`(2π)² vol(Δ)`. In `TauCeti.Geometry.Toric.Delzant.FacetRing.Volume` the identity is proved for
-simplices, products and small corner chops. For the Hirzebruch trapezoids it is already known in
-the explicit presentation `R[x, y] ⧸ (x², y² + k x y)` of their facet ring, as
-`(a x + b y)² = 2 (a b - k b² / 2) x y` (`TauCeti.Toric.sq_smul_add_smul_hirzebruch`). Here it
-holds for all polygons; for the Hirzebruch trapezoids this restates that identity in the general
-form with `pt` and `vol` (`TauCeti.Toric.mk_neg_supportClass_pow_hirzebruch`).
+Write `h = -∑ j, c j D j`, the class corresponding to `[ω] / 2π`. This file computes the product of
+`h` with each divisor class explicitly, in terms of the lattice length of the corresponding edge of
+the polygon: the rank-two case of `D j hⁿ⁻¹ = (n - 1)! vol(F j) pt`
+(`TauCeti.Toric.IsDelzant.mk_X_mul_mk_neg_supportClass_pow`), with the volume of the edge `F j`
+read off its vertices. The volume identity `h² = 2 vol(Δ) pt` is the rank-two case of the volume
+identity of every Delzant polytope (`TauCeti.Toric.IsDelzant.mk_neg_supportClass_pow`).
 
 **The class times a divisor.** Let the facet `j` run from the vertex `v`, where it meets the facet
 `m`, to the vertex `w`, where it meets the facet `m'`, and let `t = ⟨w, u m⟩ - c m` be the lattice
@@ -44,22 +35,10 @@ products `D l D j` are monomials of nonfaces and vanish. What remains is
 Finally `⟨v, u m'⟩ - c m' = t`, by the wall relation `⟨ε_m, u m'⟩ = -1` for the edge vector `ε_m`
 along which `w = v + t ε_m`.
 
-**The identity.** Choose a point `x₀` on none of the facets, with lattice distances
-`d j = ⟨x₀, u j⟩ - c j > 0` to the facets. Translating by `x₀` gives `h = ∑ j, d j D j`, so
-`h² = ∑ j, d j (h D j) = (∑ j, d j t j) pt`. On the other side the polygon is the union of the
-triangles with apex `x₀` over its edges, overlapping in a null set, and the triangle over the edge
-`j` has area `d j t j / 2`
-(`TauCeti.Toric.dualMeasure_facetPolyhedron_eq_sum_dualMeasure_convexJoin`,
-`TauCeti.Toric.IsDelzant.dualMeasure_convexJoin_facetFace`). So `2 vol(Δ) = ∑ j, d j t j`.
-
 ## Main results
 
 * `TauCeti.Toric.IsDelzant.mk_neg_supportClass_mul_mk_X`: for a Delzant polygon, `h D j` is the
   lattice length of the edge `j` times the point class.
-* `TauCeti.Toric.IsDelzant.mk_neg_supportClass_pow_of_finrank_eq_two`: the volume identity
-  `h² = 2 vol(Δ) pt` for every Delzant polygon.
-* `TauCeti.Toric.mk_neg_supportClass_pow_hirzebruch`: the volume identity for the Hirzebruch
-  trapezoids, in the general form with the point class and the lattice-normalized measure.
 
 ## References
 
@@ -141,82 +120,6 @@ theorem mk_neg_supportClass_mul_mk_X (hn : finrank ℤ N = 2)
           rw [← Finset.prod_pair hlj]
           exact hnf.prod_mem_stanleyReisnerIdeal)), smul_zero]
 
-/-- **The volume identity for a Delzant polygon.** For a Delzant polytope `Δ` in a lattice of rank
-two, the class `-∑ j, c j D j` of the facet ring satisfies `(-∑ j, c j D j) ^ 2 = 2 vol(Δ) pt`, for
-the lattice-normalized measure and the point class `pt`. On the toric surface of `Δ` this says that
-its symplectic volume `∫ ω² / 2 = [ω]² / 2` is `(2π)² vol(Δ)`. -/
-theorem mk_neg_supportClass_pow_of_finrank_eq_two [MeasurableSpace (StrongDual ℝ V)]
-    [BorelSpace (StrongDual ℝ V)] (hn : finrank ℝ V = 2) :
-    Ideal.Quotient.mk (facetIdeal i u c ℝ) (-supportClass c) ^ finrank ℝ V =
-      ((finrank ℝ V)! * (hi.dualMeasure (facetPolyhedron i u c)).toReal) •
-        hΔ.pointClass ℝ hi := by
-  have := hi.finiteDimensional
-  have hn' : finrank ℤ N = 2 := hi.finrank_eq.trans hn
-  -- For each facet `j`, a vertex `v j` on it and the other facet `m j` through that vertex.
-  have hchoice (j : ι) : ∃ v : (facetPolyhedron i u c).extremePoints ℝ,
-      ∃ m : activeSet (facetPairing i u) c v,
-        j ∈ activeSet (facetPairing i u) c v ∧ j ≠ m := by
-    obtain ⟨v, hv, hj⟩ := hΔ.exists_mem_extremePoints_mem_activeSet j
-    obtain ⟨m, hm, hmj⟩ := (hΔ.isSmoothVertex v hv).exists_ne_mem_activeSet (by omega) j
-    exact ⟨⟨v, hv⟩, ⟨m, hm⟩, hj, hmj.symm⟩
-  choose v m hj hjm using hchoice
-  set t : ι → ℝ := fun j ↦ (hΔ.edgeEnd hi (v j) (m j) : StrongDual ℝ V) (i (u (m j))) - c (m j)
-  have ht (j : ι) : 0 < t j := sub_pos.2 (hΔ.lt_apply_edgeEnd hi)
-  -- An apex `x₀` on none of the facets, at lattice distance `d j > 0` from the facet `j`.
-  obtain ⟨x₀, hx₀P, hx₀⟩ := hΔ.exists_activeSet_eq_empty hi.injective
-  have hlt (k : ι) : c k < x₀ (i (u k)) := (mem_facetPolyhedron.1 hx₀P k).lt_of_ne fun h ↦ by
-    simpa [hx₀] using (mem_activeSet_facetPairing.2 h.symm : k ∈ activeSet (facetPairing i u) c x₀)
-  set d : ι → ℝ := fun j ↦ x₀ (i (u j)) - c j
-  have hd (j : ι) : 0 < d j := sub_pos.2 (hlt j)
-  -- The area is `∑ j, d j t j / 2`, by the decomposition into triangles with apex `x₀`.
-  -- There are facets, since the lattice basis given by the normals at a vertex is nonempty.
-  obtain ⟨v₀, hv₀⟩ := hΔ.extremePoints_nonempty
-  have : Nontrivial N := Module.nontrivial_of_finrank_pos (R := ℤ) (by omega)
-  obtain ⟨⟨j₀, -⟩⟩ := (hΔ.isSmoothVertex v₀ hv₀).basis.index_nonempty
-  have : Nonempty ι := ⟨j₀⟩
-  have hvol : hi.dualMeasure (facetPolyhedron i u c) = ENNReal.ofReal (∑ j, d j * t j / 2) := by
-    rw [dualMeasure_facetPolyhedron_eq_sum_dualMeasure_convexJoin hi hΔ.isBounded hΔ.irredundant
-        hlt,
-      ENNReal.ofReal_sum_of_nonneg fun j _ ↦ (div_pos (mul_pos (hd j) (ht j)) two_pos).le]
-    refine Finset.sum_congr rfl fun j _ ↦ ?_
-    rw [hΔ.dualMeasure_convexJoin_facetFace hi hn' (v j) (m j) (hj j) (hjm j) x₀,
-      abs_of_pos (hd j)]
-  -- The square is `∑ j, d j (h D j) = (∑ j, d j t j) pt`, translating `x₀` to the origin.
-  have hsq : Ideal.Quotient.mk (facetIdeal i u c ℝ) (-supportClass c) ^ 2 =
-      (∑ j, d j * t j) • hΔ.pointClass ℝ hi := by
-    rw [sq]
-    nth_rw 2 [mk_neg_supportClass_eq_sum_smul x₀]
-    rw [Finset.mul_sum, Finset.sum_smul]
-    refine Finset.sum_congr rfl fun j _ ↦ ?_
-    rw [mul_smul_comm, hΔ.mk_neg_supportClass_mul_mk_X hi hn' (v j) (m j) (hj j) (hjm j),
-      smul_smul]
-  rw [hn, hsq, hvol, ENNReal.toReal_ofReal
-    (Finset.sum_nonneg fun j _ ↦ (div_pos (mul_pos (hd j) (ht j)) two_pos).le),
-    ← Finset.sum_div]
-  congr 1
-  push_cast [Nat.factorial]
-  ring
-
 end IsDelzant
-
-/-- **The volume identity for a Hirzebruch trapezoid.** For `0 < b`, `0 < a` and `k b < a`, the
-trapezoid `{0 ≤ x(e₁), 0 ≤ x(e₂) ≤ b, x(e₁) + k x(e₂) ≤ a}`, the moment polygon of the Hirzebruch
-surface `H_k`, satisfies `(-∑ j, c j D j) ^ 2 = 2 vol(Δ) pt` in its facet ring, where
-`vol(Δ) = a b - k b² / 2` (`TauCeti.Toric.dualMeasure_facetPolyhedron_hirzebruch`). This restates
-`TauCeti.Toric.sq_smul_add_smul_hirzebruch`, the same identity in the explicit presentation
-`R[x, y] ⧸ (x², y² + k x y)` of the facet ring, in the general form with the point class and the
-lattice-normalized measure of `TauCeti.Toric.IsDelzant.mk_neg_supportClass_pow_of_finrank_eq_two`.
--/
-theorem mk_neg_supportClass_pow_hirzebruch {k : ℤ} {a b : ℝ} (hb : 0 < b) (ha : 0 < a)
-    (hab : k * b < a) :
-    Ideal.Quotient.mk (facetIdeal ((Int.castAddHom ℝ).compLeft (Fin 2)) (hirzebruchNormal k)
-        (hirzebruchSupport a b) ℝ) (-supportClass (hirzebruchSupport a b)) ^
-          finrank ℝ (Fin 2 → ℝ) =
-      ((finrank ℝ (Fin 2 → ℝ))! * ((isIntegralLattice_intCast 2).dualMeasure
-        (facetPolyhedron ((Int.castAddHom ℝ).compLeft (Fin 2)) (hirzebruchNormal k)
-          (hirzebruchSupport a b))).toReal) •
-        (isDelzant_hirzebruch hb ha hab).pointClass ℝ (isIntegralLattice_intCast 2) :=
-  (isDelzant_hirzebruch hb ha hab).mk_neg_supportClass_pow_of_finrank_eq_two
-    (isIntegralLattice_intCast 2) (finrank_fin_fun ℝ)
 
 end TauCeti.Toric

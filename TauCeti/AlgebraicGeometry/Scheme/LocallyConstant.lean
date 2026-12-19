@@ -12,7 +12,8 @@ public import TauCeti.RingTheory.Spectrum.Prime.LocallyConstant.Basic
 # Covers from locally constant labels
 
 The fibres of a locally constant function on a scheme are open and closed subschemes, and the scheme
-is their coproduct (`LocallyConstant.isIso_sigmaDesc_fiberClopens`).
+is their coproduct (`LocallyConstant.isIso_sigmaDesc_fiberClopens`). The open immersion of the
+fibre over `a` has range `φ⁻¹(a)` (`LocallyConstant.range_ι_fiberClopens`).
 
 The fibres of a locally constant function on an affine scheme are affine clopen subschemes.
 Any small injective family of labels containing its image gives a coproduct of fibre spectra
@@ -32,6 +33,25 @@ universe u v w
 open CategoryTheory CategoryTheory.Limits AlgebraicGeometry PrimeSpectrum
 
 namespace LocallyConstant
+
+section Fiber
+
+variable {X : Scheme.{u}} {α : Type v} (φ : LocallyConstant X α) (a : α)
+
+/-- The inclusion of the open subscheme on the fibre `φ⁻¹(a)` has range `φ⁻¹(a)`. -/
+theorem range_ι_fiberClopens :
+    Set.range (Scheme.Opens.ι (φ.fiberClopens a).toOpens) = φ ⁻¹' {a} := by
+  rw [Scheme.Opens.range_ι, TopologicalSpace.Clopens.coe_toOpens, coe_fiberClopens]
+
+/-- A point lies in the range of the inclusion of the open subscheme on the fibre `φ⁻¹(a)` if and
+only if `φ` takes the value `a` at it. -/
+theorem mem_opensRange_ι_fiberClopens {x : X} :
+    x ∈ (Scheme.Opens.ι (φ.fiberClopens a).toOpens).opensRange ↔ φ x = a := by
+  rw [Scheme.Opens.opensRange_ι]
+  -- membership in the open set of a clopen set is membership in the clopen set
+  exact mem_fiberClopens
+
+end Fiber
 
 section Scheme
 

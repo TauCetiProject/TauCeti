@@ -133,12 +133,10 @@ variable {c a : ℂ} {q : Puncture} {x : ℝ → V} {u v : ℝ × ℝ → V} {R 
 pants. -/
 @[simp]
 theorem preglueAffineEnd_zero_one : preglueAffineEnd 0 1 q x u v R = preglueEnd q x u v R := by
-  have hid : realChart (fun w : ℂ ↦ 0 + 1 * w) = id := funext fun z ↦ by
-    simp [TauCeti.Complex.realChart_apply]
   have hid' : realChart (fun w : ℂ ↦ (w - 0) / 1) = id := funext fun z ↦ by
     simp [TauCeti.Complex.realChart_apply]
-  rw [preglueAffineEnd_eq_preglueEndChart, hid, hid', id_comp, comp_id,
-    preglueEnd_eq_preglueEndChart]
+  rw [preglueAffineEnd_eq_preglueEndChart, TauCeti.Complex.realChart_zero_add_one_mul_eq_id, hid',
+    id_comp, comp_id, preglueEnd_eq_preglueEndChart]
 
 /-- **The pre-glued map at a moved end is a moved pre-glued pair of pants.** For `a ≠ 0` it is the
 pre-glued pair of pants of `u ∘ A`, `A(w) = c + a w`, at the end `q`, read through `A⁻¹`. -/

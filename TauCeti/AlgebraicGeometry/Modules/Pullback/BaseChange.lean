@@ -319,6 +319,17 @@ lemma pullbackSectionsBaseLinear_apply
       ∀ s : Γ(M, U), g.pullbackSectionsBaseLinear M U C s = g.pullbackSections M U s := by
   intro _ _ _ _ _ _ s
   rfl
+
+/-- Pullback along a structure morphism respects the base-ring action on global sections. -/
+lemma _root_.AlgebraicGeometry.Scheme.Modules.pullbackSectionsLE_ΓSpecIso_inv_smul
+    {A : Type u} [CommRing A] {Z : Scheme.{u}} [Z.Over (Spec (.of A))]
+    (F : (Spec (.of A)).Modules) (r : A) (s : Γ(F, ⊤)) :
+    (Z ↘ Spec (.of A)).pullbackSectionsLE F ⊤ ⊤ (Z ↘ Spec (.of A)).preimage_top.ge
+        ((Scheme.ΓSpecIso (.of A)).inv r • s) =
+      r • (Z ↘ Spec (.of A)).pullbackSectionsLE F ⊤ ⊤ (Z ↘ Spec (.of A)).preimage_top.ge s := by
+  rw [map_smulₛₗ, base_smul_globalSections_eq_baseRingToStructurePresheaf_smul,
+    Scheme.baseRingToStructurePresheaf_app_eq_appLE, CommRingCat.comp_apply]
+
 /-- Affine base change of quasicoherent sections over the original base ring. No flatness,
 finiteness, or Noetherian hypothesis is needed. Caller-supplied module structures are retained. -/
 theorem isBaseChange_pullbackSections [M.IsQuasicoherent]

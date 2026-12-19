@@ -80,8 +80,7 @@ theorem hasSum_holomorphicCalculusOn_of_hasFPowerSeriesOnBall (a : A) {f : ℂ �
       (holomorphicCalculusOn a ⟨Metric.eball z₀ r, Metric.isOpen_eball⟩ ha
         (of ⟨Metric.eball z₀ r, Metric.isOpen_eball⟩ f hf.differentiableOn)) :=
   (hasSum_iff_tendsto_nat_of_summable_norm
-    (p.summable_norm_coeff_smul_pow_of_spectrum_subset_eball
-      (ha.trans (Metric.eball_subset_eball hf.r_le)))).mpr
+    (summable_norm_smul_sub_pow_of_le_radius a ha hf.r_le)).mpr
     (tendsto_holomorphicCalculusOn_partialSum a hf ha)
 
 /-- **Power series expansion in the holomorphic germ calculus.** If `f` has power series `p` on

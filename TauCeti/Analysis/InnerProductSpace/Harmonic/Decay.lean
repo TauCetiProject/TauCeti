@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.InnerProductSpace.Harmonic.MeanValue.Basic
+public import Mathlib.Topology.MetricSpace.Holder
 import Mathlib.Analysis.Convex.Integral
 import Mathlib.Analysis.Calculus.FDeriv.Basic
 import Mathlib.Analysis.Normed.Module.Completion
@@ -118,6 +119,8 @@ variables.
   harmonic function.
 * `InnerProductSpace.HarmonicOnNhd.lipschitzOnWith_ball_of_norm_le`: a harmonic function bounded
   by `M` on `ball x (2 * r)` is Lipschitz on `ball x r` with constant `2ⁿ n M / r`.
+* `InnerProductSpace.HarmonicOnNhd.holderOnWith_ball_of_norm_le`: in the same situation, `u` is
+  `α`-Hölder on `ball x r` with constant `2ⁿ⁺¹ n M r^(-α)` for every `α ≤ 1`.
 * `InnerProductSpace.HarmonicOnNhd.norm_fderiv_le_of_norm_le` and
   `InnerProductSpace.HarmonicOnNhd.norm_fderiv_le_of_norm_le_of_mem_ball`: the interior gradient
   estimate `‖Du(y)‖ ≤ 2ⁿ n M / ρ`, at the centre of `ball y (2 ρ)` and at the points of
@@ -162,6 +165,7 @@ variables.
 public section
 
 open InnerProductSpace MeasureTheory Metric Module Set
+open scoped NNReal
 
 namespace TauCeti
 
@@ -393,6 +397,48 @@ theorem _root_.InnerProductSpace.HarmonicOnNhd.lipschitzOnWith_ball_of_norm_le {
       (fun h ↦ hball hz (ball_subset_closedBall h)))) hr
   rw [dist_eq_norm, Real.coe_toNNReal _ (by positivity)]
   exact h.trans_eq (by ring)
+
+omit [MeasurableSpace E] [BorelSpace E] in
+/-- **The interior Hölder estimates for bounded harmonic functions.** A harmonic function bounded
+by `M` on `ball x (2 * r)` is `α`-Hölder on `ball x r` with constant `2ⁿ⁺¹ n M r^(-α)` for every
+exponent `α ≤ 1`, where `n` is the dimension of `E`. The prefactor `2ⁿ⁺¹ n` does not depend on
+`α`, and every term scales like `u` under `u ↦ u(x + r ·)`. At `α = 1` this is, up to a factor
+`2`, the Lipschitz bound `InnerProductSpace.HarmonicOnNhd.lipschitzOnWith_ball_of_norm_le`; for
+smaller `α` it follows from that bound by `HolderOnWith.of_le`, since `ball x r` has diameter at
+most `2 r`. -/
+theorem _root_.InnerProductSpace.HarmonicOnNhd.holderOnWith_ball_of_norm_le {x : E} {r M : ℝ}
+    {α : ℝ≥0} (hu : HarmonicOnNhd u (ball x (2 * r))) (hM : ∀ y ∈ ball x (2 * r), ‖u y‖ ≤ M)
+    (hα : α ≤ 1) :
+    HolderOnWith (2 ^ (finrank ℝ E + 1) * finrank ℝ E * M * r ^ (-(α : ℝ))).toNNReal α u
+      (ball x r) := by
+  rcases le_or_gt r 0 with hr | hr
+  · rw [ball_eq_empty.2 hr]
+    exact holderOnWith_empty _ _ _
+  have hM0 : 0 ≤ M := (norm_nonneg _).trans (hM x (mem_ball_self (by positivity)))
+  have hD (y : E) (hy : y ∈ ball x r) (z : E) (hz : z ∈ ball x r) :
+      edist y z ≤ (2 * r).toNNReal :=
+    (edist_le_ofReal (by positivity)).2
+      (by linarith [dist_triangle_right y z x, mem_ball.1 hy, mem_ball.1 hz])
+  refine ((hu.lipschitzOnWith_ball_of_norm_le hM).holderOnWith.of_le hD hα).mono_const ?_
+  have hL : 0 ≤ 2 ^ finrank ℝ E * finrank ℝ E * M / r := by positivity
+  have hC : 0 ≤ 2 ^ (finrank ℝ E + 1) * finrank ℝ E * M * r ^ (-(α : ℝ)) := by positivity
+  have h2r : 0 ≤ 2 * r := by positivity
+  rw [← NNReal.coe_le_coe]
+  push_cast [Real.coe_toNNReal _ hL, Real.coe_toNNReal _ hC, Real.coe_toNNReal _ h2r]
+  -- `(2 r)^(1-α) / r = 2^(1-α) r^(-α)`, and `2^(1-α) ≤ 2`.
+  have hpow : (2 * r) ^ (1 - (α : ℝ)) / r = 2 ^ (1 - (α : ℝ)) * r ^ (-(α : ℝ)) := by
+    rw [Real.mul_rpow zero_le_two hr.le, sub_eq_add_neg, Real.rpow_add hr, Real.rpow_one]
+    field_simp
+  have h2 : (2 : ℝ) ^ (1 - (α : ℝ)) ≤ 2 := by
+    simpa using Real.rpow_le_rpow_of_exponent_le one_le_two
+      (show 1 - (α : ℝ) ≤ 1 by linarith [α.coe_nonneg])
+  calc 2 ^ finrank ℝ E * finrank ℝ E * M / r * (2 * r) ^ (1 - (α : ℝ))
+      = 2 ^ finrank ℝ E * finrank ℝ E * M * ((2 * r) ^ (1 - (α : ℝ)) / r) := by ring
+    _ = 2 ^ finrank ℝ E * finrank ℝ E * M * r ^ (-(α : ℝ)) * 2 ^ (1 - (α : ℝ)) := by
+        rw [hpow]
+        ring
+    _ ≤ 2 ^ finrank ℝ E * finrank ℝ E * M * r ^ (-(α : ℝ)) * 2 := by gcongr
+    _ = _ := by ring
 
 omit [MeasurableSpace E] [BorelSpace E] in
 /-- The actual Fréchet derivative of a harmonic function bounded by `M` on `ball x (2 * ρ)`

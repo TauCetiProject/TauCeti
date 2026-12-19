@@ -56,11 +56,15 @@ evaluated on the directions.
   `vs.length` continuous linear maps along `vs` vanishes.
 * `TauCeti.iteratedFDerivAlong_comp_of_hasFDerivAt`: the chain rule for an affine change of
   variables.
-* `List.Perm.iteratedFDerivAlong_eq`, `List.Perm.iteratedFDerivAlong_eq_of_contDiffAt`: reordering
-  the directions does not change the iterated directional derivative (over `ℝ` or `ℂ` for `C^k`
-  maps, and pointwise whenever `minSmoothness 𝕜 vs.length ≤ n`).
+* `List.Perm.iteratedFDerivAlong_eq`, `List.Perm.iteratedFDerivAlong_eq_of_contDiffAt`,
+  `ContDiffAt.iteratedFDerivAlong_append_comm`: reordering the directions does not change the
+  iterated directional derivative (over `ℝ` or `ℂ` for `C^k` maps, and pointwise whenever
+  `minSmoothness 𝕜 vs.length ≤ n`).
 * `TauCeti.iteratedFDerivAlong_ofFn_eq_iteratedFDeriv`,
-  `ContDiffAt.iteratedFDerivAlong_ofFn_eq_iteratedFDeriv`: comparison with `iteratedFDeriv`.
+  `ContDiffAt.iteratedFDerivAlong_ofFn_eq_iteratedFDeriv`,
+  `ContDiffAt.norm_iteratedFDerivAlong_le`, `ContDiffAt.norm_iteratedFDerivAlong_prod_le`,
+  `ContDiffAt.norm_fderiv_fderiv_iteratedFDerivAlong_le`: comparison with `iteratedFDeriv` and its
+  norm bounds.
 * `ContDiffAt.iteratedFDeriv_comp_perm_of_minSmoothness`,
   `ContDiffAt.domDomCongr_iteratedFDeriv_of_minSmoothness`: symmetry of `iteratedFDeriv` at a
   point when `minSmoothness 𝕜 k ≤ n`.
@@ -573,6 +577,56 @@ theorem iteratedFDerivAlong_ofFn_eq_iteratedFDeriv {f : E → F} {k : ℕ} (hf :
     (m : Fin k → E) (x : E) :
     iteratedFDerivAlong 𝕜 (List.ofFn m) f x = iteratedFDeriv 𝕜 k f x m :=
   hf.contDiffAt.iteratedFDerivAlong_ofFn_eq_iteratedFDeriv le_rfl m
+
+/-- Exchanging two successive blocks of directions does not change the iterated directional
+derivative of a sufficiently smooth map. -/
+theorem _root_.ContDiffAt.iteratedFDerivAlong_append_comm {f : E → F} {x : E}
+    (hf : ContDiffAt 𝕜 n f x) (vs ws : List E)
+    (hvs : minSmoothness 𝕜 (vs ++ ws).length ≤ n) :
+    iteratedFDerivAlong 𝕜 (vs ++ ws) f x = iteratedFDerivAlong 𝕜 (ws ++ vs) f x :=
+  List.perm_append_comm.iteratedFDerivAlong_eq_of_contDiffAt hf hvs
+
+/-- An iterated directional derivative is bounded by the norm of the iterated Fréchet derivative
+times the product of the norms of the directions. -/
+theorem _root_.ContDiffAt.norm_iteratedFDerivAlong_le {f : E → F} {x : E}
+    (hf : ContDiffAt 𝕜 n f x) (vs : List E) (hvs : vs.length ≤ n) :
+    ‖iteratedFDerivAlong 𝕜 vs f x‖ ≤ ‖iteratedFDeriv 𝕜 vs.length f x‖ * (vs.map norm).prod := by
+  have heq := hf.iteratedFDerivAlong_ofFn_eq_iteratedFDeriv hvs vs.get
+  rw [List.ofFn_get] at heq
+  rw [heq, ← List.ofFn_getElem_eq_map vs norm, List.prod_ofFn]
+  exact (iteratedFDeriv 𝕜 vs.length f x).le_opNorm vs.get
+
+/-- An iterated directional derivative along coordinate-axis directions `(u, 0)` and `(0, v)` on
+a product `E × F` is bounded by the norm of the iterated Fréchet derivative times the product of
+the norms of the directions. -/
+theorem _root_.ContDiffAt.norm_iteratedFDerivAlong_prod_le {f : E × F → G} {z : E × F}
+    (hf : ContDiffAt 𝕜 n f z) (vs : List (E ⊕ F)) (hvs : vs.length ≤ n) :
+    ‖iteratedFDerivAlong 𝕜 (vs.map (Sum.elim (·, 0) (0, ·))) f z‖ ≤
+      ‖iteratedFDeriv 𝕜 vs.length f z‖ * (vs.map (Sum.elim norm norm)).prod := by
+  have h := hf.norm_iteratedFDerivAlong_le (vs.map (Sum.elim (·, 0) (0, ·)))
+    (by rwa [List.length_map])
+  rw [List.length_map, List.map_map] at h
+  refine h.trans_eq ?_
+  congr 2
+  refine List.map_congr_left fun v _ => ?_
+  cases v <;> simp [Prod.norm_mk]
+
+/-- The second Fréchet derivative of `iteratedFDerivAlong 𝕜 vs f` at `x` has operator norm
+bounded by the norm of the `(vs.length + 2)`-th iterated Fréchet derivative times the product of
+the norms of `vs`. -/
+theorem _root_.ContDiffAt.norm_fderiv_fderiv_iteratedFDerivAlong_le {f : E → F} {x : E}
+    (hf : ContDiffAt 𝕜 n f x) (vs : List E) (hvs : ((vs.length + 2 : ℕ) : ℕ∞ω) ≤ n) :
+    ‖fderiv 𝕜 (fderiv 𝕜 (iteratedFDerivAlong 𝕜 vs f)) x‖ ≤
+      ‖iteratedFDeriv 𝕜 (vs.length + 2) f x‖ * (vs.map norm).prod := by
+  have hnonneg : 0 ≤ (vs.map norm).prod :=
+    List.prod_nonneg fun _ hr => by rcases List.mem_map.1 hr with ⟨_, _, rfl⟩; exact norm_nonneg _
+  refine ContinuousLinearMap.opNorm_le_bound₂ _ (mul_nonneg (norm_nonneg _) hnonneg) fun v w => ?_
+  have hlen : ((v :: w :: vs).length : ℕ∞ω) ≤ n := by
+    simpa only [List.length_cons, Nat.add_assoc] using hvs
+  rw [← hf.iteratedFDerivAlong_cons_cons_apply v w vs hlen]
+  have h := hf.norm_iteratedFDerivAlong_le (v :: w :: vs) hlen
+  simp only [List.length_cons, List.map_cons, List.prod_cons] at h
+  exact h.trans_eq (by ring)
 
 /-- If `f` has smoothness at least `minSmoothness 𝕜 k` at `x` (so `C^k` over `ℝ` or `ℂ`, and `C^ω`
 otherwise), then its `k`-th iterated derivative at `x` is symmetric under any permutation of its
