@@ -547,12 +547,12 @@ theorem nthProductWord_cons (F : ι → VertexOperator R V) (p : ι × ℤ) (w :
     nthProductWord F (p :: w) = nthProduct p.2 (F p.1) (nthProductWord F w) := by rfl
 
 /-- The locality bound of a residue word against one generating field. -/
-def nthProductAtomBound (N : ℕ) : List ℤ → ℕ
+@[expose] def nthProductAtomBound (N : ℕ) : List ℤ → ℕ
   | [] => 0
   | n :: w => 2 * nthProductAtomBound N w + 2 * N + 3 * (-n - 1).toNat
 
 /-- The locality bound of two residue words, including every negative residue index. -/
-def nthProductWordBound (N : ℕ) : List ℤ → List ℤ → ℕ
+@[expose] def nthProductWordBound (N : ℕ) : List ℤ → List ℤ → ℕ
   | [], _ => 0
   | n :: w, v => nthProductAtomBound N w + 2 * nthProductAtomBound N v +
       nthProductWordBound N w v + 3 * (-n - 1).toNat
@@ -691,5 +691,45 @@ theorem exists_isLocalOfOrder_nthProductWord (F : ι → VertexOperator R V)
   classical
   exact ⟨_, isLocalOfOrder_nthProductWord_pairwise F
     (fun i j ↦ (hF i j).choose) (fun i j ↦ (hF i j).choose_spec) w v⟩
+
+end VertexOperator
+
+namespace VertexOperator
+
+variable {R V ι : Type*} [CommRing R] [AddCommGroup V] [Module R V]
+
+/-- A common locality bound for the spans of two finite sets of residue words. -/
+@[expose] def nthProductSpanBound [DecidableEq ι] (order : ι → ι → ℕ)
+    (s t : Finset (List (ι × ℤ))) : ℕ :=
+  (s ×ˢ t).sup (fun p ↦ nthProductWordBound (nthProductSupportBound order p.1 p.2)
+    (p.1.map Prod.snd) (p.2.map Prod.snd))
+
+/-- Finite linear combinations of residue words have a computable common locality order. -/
+theorem isLocalOfOrder_nthProductWord_span [DecidableEq ι]
+    (F : ι → VertexOperator R V) (order : ι → ι → ℕ)
+    (hF : ∀ i j, (F i).IsLocalOfOrder (F j) (order i j))
+    (s t : Finset (List (ι × ℤ))) {A B : VertexOperator R V}
+    (hA : A ∈ Submodule.span R (nthProductWord F '' (s : Set (List (ι × ℤ)))))
+    (hB : B ∈ Submodule.span R (nthProductWord F '' (t : Set (List (ι × ℤ))))) :
+    A.IsLocalOfOrder B (nthProductSpanBound order s t) := by
+  induction hA, hB using Submodule.span_induction₂ with
+  | mem_mem A B hA hB =>
+    obtain ⟨w, hw, rfl⟩ := hA
+    obtain ⟨v, hv, rfl⟩ := hB
+    apply (isLocalOfOrder_nthProductWord_pairwise F order hF w v).mono
+    change nthProductWordBound (nthProductSupportBound order w v)
+      (w.map Prod.snd) (v.map Prod.snd) ≤ (s ×ˢ t).sup (fun p ↦
+        nthProductWordBound (nthProductSupportBound order p.1 p.2)
+          (p.1.map Prod.snd) (p.2.map Prod.snd))
+    exact Finset.le_sup (s := s ×ˢ t) (b := (w, v))
+      (f := fun p : List (ι × ℤ) × List (ι × ℤ) ↦ nthProductWordBound
+      (nthProductSupportBound order p.1 p.2) (p.1.map Prod.snd) (p.2.map Prod.snd))
+      (show (w, v) ∈ s ×ˢ t from Finset.mem_product.2 ⟨hw, hv⟩)
+  | zero_left B _ => exact .zero_left B _
+  | zero_right A _ => exact .zero_right A _
+  | add_left _ _ _ _ _ _ h h' => exact h.add_left h'
+  | add_right _ _ _ _ _ _ h h' => exact h.add_right h'
+  | smul_left r _ _ _ _ h => exact h.smul_left r
+  | smul_right r _ _ _ _ h => exact h.smul_right r
 
 end VertexOperator
