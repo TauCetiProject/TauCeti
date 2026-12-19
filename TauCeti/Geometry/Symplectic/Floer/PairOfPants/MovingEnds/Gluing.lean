@@ -57,7 +57,8 @@ the two inputs of the gluing estimate on a domain with a conformal band chart,
   derivative decays like the inverse distance to the center, and its support avoids the other
   centers. So the jet coefficient of the
   transfer along the end chart with this cutoff is bounded
-  (`TauCeti.Floer.exists_forall_norm_transferCoeff_movingEndFarCutoff_le`) and, beyond the height
+  (`TauCeti.Floer.exists_forall_norm_transferCoeff_movingEndFarCutoff_le`), vanishes below the
+  height `2` (`TauCeti.Floer.transferCoeff_movingEndFarCutoff_of_le_two`) and, beyond the height
   `4`, is that of the cutoff `1` (`TauCeti.Floer.transferCoeff_movingEndFarCutoff_of_four_le`),
   and the transfer is a bounded operator `TauCeti.Floer.movingEndFarTransfer` from
   `W^{1,2}(ℝ × S¹, V)` to `W^{1,2}_0` of the sphere minus the centers.
@@ -529,6 +530,17 @@ theorem transferCoeff_movingEndFarCutoff_of_four_le {e : Option ι}
     exact movingEndFarCutoff_movingEndChart_eq_one ha hζ
   · rw [movingEndBandChart_chart]
     exact fderiv_movingEndFarCutoff_movingEndChart_eq_zero ha (.inr hζ)
+
+/-- Below the height `2` of an end, where its cutoff vanishes to first order, the transfer with the
+cutoff has zero jet coefficient, for every weight `ρ`. -/
+theorem transferCoeff_movingEndFarCutoff_of_le_two {e : Option ι}
+    (ha : ∀ i, e = some i → a i ≠ 0) (ρ : ℝ × ℝ → ℝ) {ζ : ℝ × ℝ} (hζ : ζ.1 ≤ 2) :
+    (movingEndBandChart c a e ha).transferCoeff (V := V) ρ (movingEndFarCutoff c a e) ζ = 0 := by
+  refine (movingEndBandChart c a e ha).transferCoeff_eq_zero_of_eq_zero ?_ ?_
+  · rw [movingEndBandChart_chart]
+    exact movingEndFarCutoff_movingEndChart_eq_zero ha hζ
+  · rw [movingEndBandChart_chart]
+    exact fderiv_movingEndFarCutoff_movingEndChart_eq_zero ha (.inl hζ)
 
 /-- If the discs `|w - c i| < |a i| / 2` are pairwise disjoint and contained in the disc
 `|w| ≤ 2 exp (2π)`, the cutoff of an end is supported on the sphere minus the centers away from
