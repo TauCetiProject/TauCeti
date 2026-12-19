@@ -8,7 +8,7 @@ module
 public import Mathlib.NumberTheory.ModularForms.EisensteinSeries.E2.Transform
 public import Mathlib.NumberTheory.ModularForms.BoundedAtCusp
 public import Mathlib.NumberTheory.ModularForms.QExpansion
-public import Mathlib.NumberTheory.ModularForms.EisensteinSeries.E2.MDifferentiable
+import Mathlib.NumberTheory.ModularForms.EisensteinSeries.E2.MDifferentiable
 
 /-!
 # Bounds for the weight-two Eisenstein series at cusps
