@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Basis.Basic
+public import TauCeti.LinearAlgebra.LinearIndependent.Basic
 
 /-!
 # Coordinate subspaces of a basis
@@ -14,8 +15,9 @@ For a basis `e` of a module `M` indexed by `ι` and a set `s` of indices, the *c
 `span R (e '' s)` consists of the vectors whose coordinates vanish outside `s`. For the basis of
 `ι →₀ R` it is `Finsupp.supported R R s`, and for the standard basis of `ι → R` it is
 `Pi.spanSubset R s`. Coordinate subspaces meet in the coordinate subspace of the common indices,
-the analogue of `Finsupp.supported_inter`, and this holds for the spans of the subfamilies of any
-linearly independent family.
+the analogue of `Finsupp.supported_inter`. This holds for the spans of the subfamilies of any
+linearly independent family (`LinearIndependent.span_image_inter`, in
+`TauCeti.LinearAlgebra.LinearIndependent.Basic`).
 
 A *monomial* linear map sends each basis vector `e k` into the line of a basis vector `e' (σ k)`
 of the target. If it is injective, the preimage of a coordinate subspace is again a coordinate
@@ -24,8 +26,6 @@ subspace: the preimage of the span of the `e' j` with `j ∈ s` is the span of t
 
 ## Main results
 
-* `LinearIndependent.span_image_inter`: coordinate subspaces meet in the coordinate subspace of
-  the common indices.
 * `Module.Basis.comap_span_image_of_apply_mem_span_singleton`: the preimage of a coordinate
   subspace under an injective monomial map is a coordinate subspace.
 -/
@@ -36,21 +36,6 @@ open Submodule
 
 variable {ι κ R M N : Type*} [Semiring R] [AddCommMonoid M] [Module R M] [AddCommMonoid N]
   [Module R N]
-
-/-- **Coordinate subspaces meet in the coordinate subspace of the common indices**: for a linearly
-independent family `v`, the span of the `v i` with `i ∈ s ∩ t` is the intersection of the spans of
-the `v i` with `i ∈ s` and of those with `i ∈ t`. This is the analogue of
-`Finsupp.supported_inter`. -/
-theorem LinearIndependent.span_image_inter {v : ι → M} (hv : LinearIndependent R v)
-    (s t : Set ι) : span R (v '' (s ∩ t)) = span R (v '' s) ⊓ span R (v '' t) := by
-  refine le_antisymm (le_inf (span_mono (Set.image_mono Set.inter_subset_left))
-    (span_mono (Set.image_mono Set.inter_subset_right))) fun x ⟨hs, ht⟩ ↦ ?_
-  obtain ⟨l, hl, rfl⟩ := (Finsupp.mem_span_image_iff_linearCombination R).mp hs
-  obtain ⟨l', hl', h⟩ := (Finsupp.mem_span_image_iff_linearCombination R).mp ht
-  -- Both supports carry the same coefficients, by linear independence.
-  rw [← hv h] at hl
-  exact (Finsupp.mem_span_image_iff_linearCombination R).mpr
-    ⟨l', (Finsupp.supported_inter s t).ge ⟨hl, hl'⟩, h⟩
 
 namespace Module.Basis
 

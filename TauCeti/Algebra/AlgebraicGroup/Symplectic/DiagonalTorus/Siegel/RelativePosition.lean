@@ -125,6 +125,7 @@ theorem siegelFlag_of_le {i : ℕ} (h : m ≤ i) : e.siegelFlag i = e.siegelFlag
   exact span_mono (Set.image_mono fun k hk ↦ ⟨hk.1, k.isLt⟩)
 
 /-- **The dimension of `E_i`** is `min i m`. -/
+@[simp]
 theorem finrank_siegelFlag [StrongRankCondition R] (i : ℕ) :
     finrank R (e.siegelFlag i) = min i m := by
   rw [siegelFlag_eq_span_image_addNat, e.linearIndependent.finrank_span_image,
@@ -132,6 +133,7 @@ theorem finrank_siegelFlag [StrongRankCondition R] (i : ℕ) :
     ← Fin.card_filter_val_lt, ← Set.ncard_coe_finset, Finset.coe_filter_univ]
 
 /-- **Intersection dimensions on the cell of the identity**: `L₀` meets `E_i` in dimension `i`. -/
+@[simp]
 theorem finrank_siegelFlag_inf_siegelFlag [StrongRankCondition R] (i : Fin (m + 1)) :
     finrank R ↥(e.siegelFlag m ⊓ e.siegelFlag i) = i := by
   rw [inf_eq_right.mpr (e.siegelFlag_mono i.is_le), finrank_siegelFlag, min_eq_left i.is_le]
@@ -146,6 +148,29 @@ theorem siegelFlag_one_one (e : Basis (Fin (1 + 1)) R V) : e.siegelFlag 1 = R �
   fin_cases k <;> simp
 
 end Module.Basis
+
+namespace LinearEquiv
+
+variable {m : ℕ} {R V : Type*} [Semiring R] [AddCommMonoid V] [Module R V]
+  {e : Basis (Fin (m + m)) R V}
+
+/-- **Moving along the Borel subgroup**: if `b` stabilizes `E_i`, then
+`(x b)⁻¹ L₀ ∩ E_i = b⁻¹ (x⁻¹ L₀ ∩ E_i)`. -/
+theorem comap_mul_inf_siegelFlag (x : V ≃ₗ[R] V) {b : V ≃ₗ[R] V} {i : ℕ}
+    (hb : (e.siegelFlag i).comap (b : V →ₗ[R] V) = e.siegelFlag i) :
+    (e.siegelFlag m).comap ((x * b : V ≃ₗ[R] V) : V →ₗ[R] V) ⊓ e.siegelFlag i =
+      ((e.siegelFlag m).comap (x : V →ₗ[R] V) ⊓ e.siegelFlag i).comap (b : V →ₗ[R] V) := by
+  rw [comap_inf, hb, comap_coe_mul]
+
+/-- **Constancy along the Borel subgroup**: if `b` stabilizes `E_i`, then `(x b)⁻¹ L₀` meets `E_i`
+in the same dimension as `x⁻¹ L₀`. -/
+theorem finrank_comap_mul_inf_siegelFlag (x : V ≃ₗ[R] V) {b : V ≃ₗ[R] V} {i : ℕ}
+    (hb : (e.siegelFlag i).comap (b : V →ₗ[R] V) = e.siegelFlag i) :
+    finrank R ↥((e.siegelFlag m).comap ((x * b : V ≃ₗ[R] V) : V →ₗ[R] V) ⊓ e.siegelFlag i) =
+      finrank R ↥((e.siegelFlag m).comap (x : V →ₗ[R] V) ⊓ e.siegelFlag i) := by
+  rw [x.comap_mul_inf_siegelFlag hb, comap_equiv_eq_map_symm, finrank_map_eq]
+
+end LinearEquiv
 
 namespace TauCeti.Symplectic
 
@@ -166,22 +191,6 @@ theorem comap_mul_siegelFlag {p : V ≃ₗ[R] V}
     (e.siegelFlag m).comap ((p * x : V ≃ₗ[R] V) : V →ₗ[R] V) =
       (e.siegelFlag m).comap (x : V →ₗ[R] V) := by
   rw [comap_coe_mul, hp]
-
-/-- **Moving along the Borel subgroup**: if `b` stabilizes `E_i`, then
-`(x b)⁻¹ L₀ ∩ E_i = b⁻¹ (x⁻¹ L₀ ∩ E_i)`. -/
-theorem comap_mul_inf_siegelFlag (x : V ≃ₗ[R] V) {b : V ≃ₗ[R] V} {i : ℕ}
-    (hb : (e.siegelFlag i).comap (b : V →ₗ[R] V) = e.siegelFlag i) :
-    (e.siegelFlag m).comap ((x * b : V ≃ₗ[R] V) : V →ₗ[R] V) ⊓ e.siegelFlag i =
-      ((e.siegelFlag m).comap (x : V →ₗ[R] V) ⊓ e.siegelFlag i).comap (b : V →ₗ[R] V) := by
-  rw [comap_inf, hb, comap_coe_mul]
-
-/-- **Constancy along the Borel subgroup**: if `b` stabilizes `E_i`, then `(x b)⁻¹ L₀` meets `E_i`
-in the same dimension as `x⁻¹ L₀`. -/
-theorem finrank_comap_mul_inf_siegelFlag (x : V ≃ₗ[R] V) {b : V ≃ₗ[R] V} {i : ℕ}
-    (hb : (e.siegelFlag i).comap (b : V →ₗ[R] V) = e.siegelFlag i) :
-    finrank R ↥((e.siegelFlag m).comap ((x * b : V ≃ₗ[R] V) : V →ₗ[R] V) ⊓ e.siegelFlag i) =
-      finrank R ↥((e.siegelFlag m).comap (x : V →ₗ[R] V) ⊓ e.siegelFlag i) := by
-  rw [comap_mul_inf_siegelFlag x hb, comap_equiv_eq_map_symm, LinearEquiv.finrank_map_eq]
 
 /-- **The subspace `L_n` of a Weyl representative**: if an injective linear map `n` moves each
 `e_k` into the line of `e_{w k}`, then `n⁻¹ L₀` is the span of the `e_k` that `w` sends into the
@@ -225,7 +234,7 @@ theorem finrank_comap_mul_mul_inf_siegelFlag [StrongRankCondition R]
     (hb : (e.siegelFlag i).comap (b : V →ₗ[R] V) = e.siegelFlag i) :
     finrank R ↥((e.siegelFlag m).comap ((p * n * b : V ≃ₗ[R] V) : V →ₗ[R] V) ⊓ e.siegelFlag i) =
       siegelKostantSequence.{u} m w i := by
-  rw [finrank_comap_mul_inf_siegelFlag _ hb, comap_mul_siegelFlag hp]
+  rw [LinearEquiv.finrank_comap_mul_inf_siegelFlag _ hb, comap_mul_siegelFlag hp]
   exact finrank_comap_inf_siegelFlag_of_apply_mem_span_singleton w (n := (n : V →ₗ[R] V))
     n.injective hn i
 
@@ -357,7 +366,7 @@ theorem comap_mul_mul_siegelFlag_inf_siegelFlag_one_eq_bot_of_ne_one
     rw [e.siegelFlag_one_one, ← Set.image_singleton (f := e), ← Set.image_singleton (f := e),
       ← e.linearIndependent.span_image_inter]
     simp
-  rw [comap_mul_inf_siegelFlag _ hb, comap_mul_siegelFlag hp,
+  rw [LinearEquiv.comap_mul_inf_siegelFlag _ hb, comap_mul_siegelFlag hp,
     comap_siegelFlag_one_of_ne_one hw (n := (n : V →ₗ[R] V)) n.injective hn, h0, comap_bot,
     LinearEquiv.ker]
 
