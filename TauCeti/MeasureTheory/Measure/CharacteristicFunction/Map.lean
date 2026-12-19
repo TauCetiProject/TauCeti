@@ -17,7 +17,7 @@ characteristic function `s ↦ charFun P (s • u)`, the restriction of that of 
 For a σ-finite measure `Q`, the image of the product measure `Measure.pi fun _ : ι ↦ Q` under the
 sum map, which for a probability law `Q` is the law of the sum of independent draws from `Q`, has
 characteristic function `(charFun Q) ^ card ι`; Mathlib's `charFun_map_sum_pi_eq_prod` is the form
-for distinct probability laws.
+for distinct probability laws, and `TauCeti.charFun_iidSumLaw` is the case `ι = Fin n`.
 
 ## Main results
 
