@@ -146,8 +146,8 @@ abbrev affinePoint {d : ℕ} (i : Fin (d + 1)) (v : Fin d → A) :
     (projSpace.{w} R (Fin (d + 1))).obj A :=
   mk (i.insertNth 1 v) (Ideal.eq_top_of_isUnit_mem _ (Ideal.subset_span ⟨i, by simp⟩) isUnit_one)
 
-/-- A map of algebras sends the affine point `v` at `i` to the affine point `f ∘ v` at `i`. -/
-@[simp]
+/-- A map of algebras sends the affine point `v` at `i` to the affine point `f ∘ v` at `i`.
+Not `@[simp]`: `affinePoint` is an abbreviation, so `map_mk` already rewrites the left side. -/
 theorem map_affinePoint {d : ℕ} {B : CommAlgCat.{w} R} (f : A ⟶ B) (i : Fin (d + 1))
     (v : Fin d → A) :
     (projSpace.{w} R (Fin (d + 1))).map f (affinePoint i v) = affinePoint i (f.hom ∘ v) := by
