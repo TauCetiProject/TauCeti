@@ -56,7 +56,9 @@ orthonormal basis taken twice, this is the dimension times `‖A‖`. Every valu
 Young-type bound `‖B u v‖ ≤ ‖B‖ * ((c⁻¹ * ‖u‖ ^ 2 + c * ‖v‖ ^ 2) / 2)` for `c > 0`
 (`ContinuousLinearMap.norm_apply_apply_le_mul_add_sq`), and an `RCLike`-valued sesquilinear (or
 bilinear) form `a` satisfies `|RCLike.re (a u u)| ≤ ‖a‖ * ‖u‖ ^ 2`
-(`ContinuousLinearMap.abs_re_apply_self_le`).
+(`ContinuousLinearMap.abs_re_apply_self_le`). For a real form nonpositive on the kernel of a
+functional, `ContinuousLinearMap.apply_self_le_of_nonpos_on_ker` bounds its diagonal by a
+multiple of the absolute value of the functional.
 
 For a continuous bilinear map `B : G × V → H`, the expression `B(A ∘ D, v)` is linear in each of
 `A`, `D` and `v`; `ContinuousLinearMap.compPrecompL E F B` is the continuous bilinear map
@@ -478,6 +480,57 @@ theorem abs_re_apply_self_le {σ₁ σ₂ : 𝕜 →+* 𝕜} [RingHomIsometric �
   (RCLike.abs_re_le_norm (a u u)).trans ((a.le_opNorm₂ u u).trans_eq (by ring))
 
 end SeminormedSesq
+
+/-- A continuous bilinear form `A` that is nonpositive on the diagonal of the kernel of `η`, with
+`‖A‖ ≤ N ‖η‖ ^ 2`, satisfies `A ξ ξ ≤ 8 N ‖η‖ ‖ξ‖ |η ξ|`. -/
+theorem apply_self_le_of_nonpos_on_ker {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    (A : E →L[ℝ] E →L[ℝ] ℝ) (η : StrongDual ℝ E) (hA : ∀ ξ, η ξ = 0 → A ξ ξ ≤ 0) {N : ℝ}
+    (hN : ‖A‖ ≤ N * ‖η‖ ^ 2) (ξ : E) : A ξ ξ ≤ 8 * N * ‖η‖ * ‖ξ‖ * |η ξ| := by
+  rcases eq_or_ne η 0 with rfl | hη
+  · simpa using hA ξ (by simp)
+  have hη0 : 0 < ‖η‖ := norm_pos_iff.2 hη
+  obtain ⟨v, hv1, hv⟩ := η.exists_lt_apply_of_lt_opNorm (half_lt_self hη0)
+  have hηv : η v ≠ 0 := fun h0 ↦ by rw [h0, norm_zero] at hv; linarith
+  set w := (η v)⁻¹ • v
+  have hw1 : η w = 1 := by simp [w, hηv]
+  have hw : ‖w‖ ≤ 2 / ‖η‖ := by
+    rw [norm_smul, norm_inv, le_div_iff₀ hη0]
+    calc ‖η v‖⁻¹ * ‖v‖ * ‖η‖ ≤ ‖η v‖⁻¹ * 1 * ‖η‖ := by gcongr
+      _ = ‖η‖ / ‖η v‖ := by ring
+      _ ≤ 2 := (div_le_iff₀ (norm_pos_iff.2 hηv)).2 (by linarith)
+  set ξ' := ξ - η ξ • w
+  have hξ' : η ξ' = 0 := by simp [ξ', hw1]
+  have hd : ξ = ξ' + η ξ • w := by simp [ξ']
+  have hexp : A ξ ξ = A ξ' ξ' + η ξ * (A ξ w + A w ξ') := by
+    calc A ξ ξ = A (ξ' + η ξ • w) (ξ' + η ξ • w) := by rw [← hd]
+      _ = A ξ' ξ' + η ξ * (A (ξ' + η ξ • w) w + A w ξ') := by
+          simp only [map_add, map_smul, add_apply, smul_apply, smul_eq_mul]
+          ring
+      _ = A ξ' ξ' + η ξ * (A ξ w + A w ξ') := by rw [← hd]
+  have hηξ : |η ξ| * ‖w‖ ≤ 2 * ‖ξ‖ :=
+    calc |η ξ| * ‖w‖ ≤ ‖η‖ * ‖ξ‖ * (2 / ‖η‖) := by
+          gcongr
+          exact η.le_opNorm ξ
+      _ = 2 * ‖ξ‖ := by field_simp
+  have hξ'n : ‖ξ'‖ ≤ 3 * ‖ξ‖ :=
+    calc ‖ξ'‖ ≤ ‖ξ‖ + ‖η ξ • w‖ := norm_sub_le _ _
+      _ = ‖ξ‖ + |η ξ| * ‖w‖ := by rw [norm_smul, Real.norm_eq_abs]
+      _ ≤ 3 * ‖ξ‖ := by linarith
+  have hAw : ‖A‖ * ‖w‖ ≤ 2 * N * ‖η‖ :=
+    calc ‖A‖ * ‖w‖ ≤ N * ‖η‖ ^ 2 * (2 / ‖η‖) := by gcongr; exact (norm_nonneg A).trans hN
+      _ = 2 * N * ‖η‖ := by field_simp
+  have h1 : |A ξ w + A w ξ'| ≤ ‖A‖ * ‖w‖ * (4 * ‖ξ‖) :=
+    calc |A ξ w + A w ξ'| ≤ ‖A‖ * ‖ξ‖ * ‖w‖ + ‖A‖ * ‖w‖ * ‖ξ'‖ :=
+          (abs_add_le _ _).trans (add_le_add (A.le_opNorm₂ ξ w) (A.le_opNorm₂ w ξ'))
+      _ ≤ ‖A‖ * ‖w‖ * (4 * ‖ξ‖) := by
+        nlinarith [mul_le_mul_of_nonneg_left hξ'n (mul_nonneg (norm_nonneg A) (norm_nonneg w))]
+  calc A ξ ξ ≤ |η ξ| * |A ξ w + A w ξ'| := by
+        rw [hexp, ← abs_mul]
+        linarith [hA ξ' hξ', le_abs_self (η ξ * (A ξ w + A w ξ'))]
+    _ ≤ |η ξ| * (2 * N * ‖η‖ * (4 * ‖ξ‖)) := by
+        gcongr
+        exact h1.trans (by gcongr)
+    _ = 8 * N * ‖η‖ * ‖ξ‖ * |η ξ| := by ring
 
 section Comp
 
