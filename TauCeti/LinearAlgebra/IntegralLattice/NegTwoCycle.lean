@@ -90,12 +90,14 @@ theorem apply_sum_cycle_eq_neg_sum_sq {R : Type*} [CommRing R] [Module R M]
     ← Finset.mul_sum, mul_assoc]; ring
 
 /-- A combination of the cycle vectors of square zero has constant coefficients. -/
-theorem eq_at_zero_and_sum_of_cycle_sq_eq_zero (B : LinearMap.BilinForm ℤ M) {n : ℕ} [NeZero n]
+theorem eq_at_zero_and_sum_of_cycle_sq_eq_zero {R : Type*} [CommRing R]
+    [LinearOrder R] [IsStrictOrderedRing R] [Module R M] (B : LinearMap.BilinForm R M)
+    {n : ℕ} [NeZero n]
     {D : ZMod n → M}
     (hD : ∀ i j : ZMod n, B (D i) (D j) =
       -2 * (if i = j then 1 else 0) + (if j = i + 1 then 1 else 0) +
         (if j = i - 1 then 1 else 0))
-    (c : ZMod n → ℤ) (hc : B (∑ i, c i • D i) (∑ i, c i • D i) = 0) :
+    (c : ZMod n → R) (hc : B (∑ i, c i • D i) (∑ i, c i • D i) = 0) :
     (∀ i, c i = c 0) ∧ ∑ i, c i • D i = c 0 • ∑ i, D i := by
   have hq := B.apply_sum_cycle_eq_neg_sum_sq hD c
   rw [hc, eq_comm, neg_eq_zero] at hq
@@ -105,14 +107,16 @@ theorem eq_at_zero_and_sum_of_cycle_sq_eq_zero (B : LinearMap.BilinForm ℤ M) {
   exact Finset.sum_congr rfl fun i _ ↦ by rw [hall i]
 
 /-- A cycle of vectors with `D_i · D_j = -2 [i = j] + [j = i + 1] + [j = i - 1]` whose sum has
-infinite additive order is linearly independent over `ℤ`. -/
-theorem linearIndependent_of_cycle (B : LinearMap.BilinForm ℤ M) {n : ℕ} [NeZero n]
+injective scalar multiplication is linearly independent over `R`. -/
+theorem linearIndependent_of_cycle {R : Type*} [CommRing R]
+    [LinearOrder R] [IsStrictOrderedRing R] [Module R M] (B : LinearMap.BilinForm R M)
+    {n : ℕ} [NeZero n]
     {D : ZMod n → M}
     (hD : ∀ i j : ZMod n, B (D i) (D j) =
       -2 * (if i = j then 1 else 0) + (if j = i + 1 then 1 else 0) +
         (if j = i - 1 then 1 else 0))
-    (hsum : Function.Injective (fun k : ℤ ↦ k • ∑ i : ZMod n, D i)) :
-    LinearIndependent ℤ D := by
+    (hsum : Function.Injective (fun k : R ↦ k • ∑ i : ZMod n, D i)) :
+    LinearIndependent R D := by
   classical
   refine Fintype.linearIndependent_iff.mpr fun c hc ↦ ?_
   obtain ⟨hall, hline⟩ := B.eq_at_zero_and_sum_of_cycle_sq_eq_zero hD c (by rw [hc, map_zero])

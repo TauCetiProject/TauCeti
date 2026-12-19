@@ -272,7 +272,8 @@ noncomputable def perpIsotropicQuotientEquiv (L : IntegralLattice V) [L.IsNondeg
     L.perpIsotropicQuotientEquiv h0 he x =
       L.isotropicQuotientMap δ
         ⟨x, L.orthogonal_span_pair_le_orthogonal_span_singleton δ e x.property⟩ := by
-  rfl
+  unfold perpIsotropicQuotientEquiv
+  rw [LinearEquiv.ofBijective_apply, LinearMap.comp_apply, Submodule.inclusion_apply]
 
 /-- In a nondegenerate lattice, an isotropic vector `δ` and a partner `e` with `δ · e = 1`
 give an isometry from the rationalized restriction of `⟨δ, e⟩^⊥` onto `L.isotropicQuotient δ`. -/
@@ -378,7 +379,8 @@ noncomputable def isotropicQuotientQuotEquiv (L : IntegralLattice V) [L.IsNondeg
     (x : L.integralForm.orthogonal (ℤ ∙ δ)) :
     L.isotropicQuotientQuotEquiv hδ M hδM (Submodule.Quotient.mk x) =
       Submodule.Quotient.mk (L.isotropicQuotientMap δ x) := by
-  rfl
+  unfold isotropicQuotientQuotEquiv
+  rw [LinearEquiv.ofBijective_apply, Submodule.mapQ_apply]
 
 /-- For a primitive `δ` in a nondegenerate lattice and any submodule `M` with `δ ∈ M ≤ δ^⊥`,
 `#Tor((L.isotropicQuotient δ) / Mbar) = #Tor(L / M)`. -/

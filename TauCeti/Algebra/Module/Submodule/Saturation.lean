@@ -217,7 +217,10 @@ noncomputable def saturationQuotientEquivTorsion' (P : Submodule R X) (M : Submo
 @[simp] theorem coe_saturationQuotientEquivTorsion'_mk (P : Submodule R X) (M : Submonoid R)
     (x : saturation M P) :
     (P.saturationQuotientEquivTorsion' M (Submodule.Quotient.mk x) : X ⧸ P) = P.mkQ x :=
-  (rfl)
+  by
+    unfold saturationQuotientEquivTorsion'
+    rw [LinearEquiv.trans_apply, LinearEquiv.coe_ofEq_apply, LinearEquiv.ofInjective_apply,
+      Submodule.mapQ_apply, Submodule.mkQ_apply]
 
 end CommRing
 
