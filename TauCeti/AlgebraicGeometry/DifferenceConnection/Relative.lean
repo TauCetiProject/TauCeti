@@ -75,7 +75,7 @@ variable {X : Scheme.{u}} {σ : X ⟶ X} {I : X.IdealSheafData}
 abbrev sheaf (E : RelativeDifferenceConnection σ I) : FiniteLocallyFreeSheaf X := E.obj.obj
 
 /-- The connection isomorphism `E|_U ≅ (σ^* E)|_U` on the complement of the pole divisor. -/
-def iso (E : RelativeDifferenceConnection σ I) :
+@[expose] def iso (E : RelativeDifferenceConnection σ I) :
     (pullback (Scheme.Opens.ι I.support.compl)).obj E.sheaf ≅
       (pullback (Scheme.Opens.ι I.support.compl)).obj ((pullback σ).obj E.sheaf) :=
   have : IsIso E.obj.hom := E.property
@@ -242,7 +242,7 @@ isomorphism from `X ∖ D` to `X ∖ D'`. -/
 using the pullback composition comparison on the source and target sheaves. -/
 @[simp] lemma enlarge_obj_iso {I' I : X.IdealSheafData} (h : I'.support.compl ≤ I.support.compl)
     (E : RelativeDifferenceConnection σ I) :
-    ((enlarge σ h).obj E).iso = enlargeIso σ h E := (rfl)
+    ((enlarge σ h).obj E).iso = enlargeIso σ h E := Iso.ext rfl
 
 @[simp] lemma enlarge_map_hom {I' I : X.IdealSheafData} (h : I'.support.compl ≤ I.support.compl)
     {E F : RelativeDifferenceConnection σ I} (f : E ⟶ F) :
@@ -352,7 +352,7 @@ complements and then uses the square expressing equivariance. -/
 @[simp] lemma pullback_obj_iso {X X' : Scheme.{u}} {σ : X ⟶ X} {σ' : X' ⟶ X'}
     (h : X' ⟶ X) (hcomm : h ≫ σ = σ' ≫ h) (I : X.IdealSheafData)
     (E : RelativeDifferenceConnection σ I) :
-    ((pullback h hcomm I).obj E).iso = pullbackIso h hcomm I E := (rfl)
+    ((pullback h hcomm I).obj E).iso = pullbackIso h hcomm I E := Iso.ext rfl
 
 @[simp] lemma pullback_map_hom {X X' : Scheme.{u}} {σ : X ⟶ X} {σ' : X' ⟶ X'}
     (h : X' ⟶ X) (hcomm : h ≫ σ = σ' ≫ h) (I : X.IdealSheafData)
