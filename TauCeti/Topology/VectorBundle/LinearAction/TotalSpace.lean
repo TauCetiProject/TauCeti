@@ -38,6 +38,7 @@ inversion on `G` is (`TauCeti.LinearBundleAction.continuousSMul_totalSpaceMulAct
   `v ↦ (Φ g (π v))⁻¹ v`.
 * `TauCeti.LinearBundleAction.proj_smul_totalSpaceMulAction`: the action covers the action on
   the base.
+* `TauCeti.LinearBundleAction.smul_zeroSection`: the action maps the zero section to itself.
 * `TauCeti.LinearBundleAction.continuousSMul_totalSpaceMulAction`: the action is continuous.
 -/
 
@@ -91,6 +92,15 @@ theorem proj_smul_totalSpaceMulAction (g : G) (v : TotalSpace F E) :
     letI := Φ.totalSpaceMulAction
     (g • v).proj = g • v.proj := by
   simp only [totalSpaceMulAction_smul, inv_inv]
+
+/-- The action on the total space sends the zero vector over `y` to the zero vector over `g • y`,
+since the fibre maps are linear. -/
+@[simp]
+theorem smul_zeroSection (g : G) (y : M) :
+    letI := Φ.totalSpaceMulAction
+    g • zeroSection F E y = zeroSection F E (g • y) := by
+  rw [totalSpaceMulAction_smul, zeroSection_snd, map_zero, zeroSection_proj, inv_inv]
+  rfl
 
 /-- **The action on the total space is continuous** when inversion on `G` is, since `g⁻¹` acts by
 the inverse fibre maps of `g`, which are jointly continuous. -/

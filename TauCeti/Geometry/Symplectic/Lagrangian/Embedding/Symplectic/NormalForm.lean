@@ -669,8 +669,9 @@ include hsmul hQ in
 private theorem smul_zeroSection (g : Γ) (q : Q) :
     g • zeroSection (Fin r → ℝ) (fun q ↦ i.symplecticNormalSpace hθ q hn) q =
       zeroSection (Fin r → ℝ) (fun q ↦ i.symplecticNormalSpace hθ q hn) q := by
-  rw [← inv_inv g, ← hsmul, zeroSection_snd, map_zero]
-  exact congrArg (zeroSection (Fin r → ℝ) fun q ↦ i.symplecticNormalSpace hθ q hn) (hQ _ q)
+  rw [← inv_inv g, ← hsmul]
+  exact ((i.symplecticNormalAction IΓ (Fin r → ℝ) hθ hf hθΓ hn).smul_zeroSection g q).trans
+    (congrArg (zeroSection (Fin r → ℝ) fun q ↦ i.symplecticNormalSpace hθ q hn) (hQ g q))
 
 omit [FiniteDimensional ℝ E] [FiniteDimensional ℝ V] [I.Boundaryless] [T2Space Q]
   [CovariantDerivative.ContMDiffCovariantDerivative cov ∞] in
