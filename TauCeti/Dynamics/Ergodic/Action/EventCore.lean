@@ -64,7 +64,7 @@ private theorem exists_event_tangent_of_sup (hρ : IsClosedEmbedding ρ) {A : �
       v ∈ ((aestabilizer G μ (A i)).normalCore.map ρ).linearLieSubalgebra.toSubmodule ⊔
         ((aestabilizer G μ (A j)).normalCore.map ρ).linearLieSubalgebra.toSubmodule) →
       v ∈ ((aestabilizer G μ (A i)).normalCore.map ρ).linearLieSubalgebra.toSubmodule := by
-  obtain ⟨i, hi⟩ := exists_forall_mem_normalCore_of_mem_topologicalClosure_sup
+  obtain ⟨i, hi⟩ := exists_forall_mem_normalCore_aestabilizer_of_mem_topologicalClosure_sup
     (G := G) hA (fun _ ↦ measure_ne_top μ _)
   let N (k : ℝ) := (aestabilizer G μ (A k)).normalCore
   have hc : IsClosed (N i : Set G) :=

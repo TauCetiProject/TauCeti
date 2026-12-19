@@ -48,15 +48,15 @@ choose one direction that tests invariance of events under the group.
   the a.e. stabilizer of a null measurable set.
 * `TauCeti.inv_mem_aestabilizer_iff` and `TauCeti.neg_mem_addAestabilizer_iff` characterize
   membership of an inverse or a negative by almost everywhere equality of preimages.
-* `TauCeti.measure_symmDiff_preimage_le_of_mem_sup_normalCore` and
-  `TauCeti.measure_symmDiff_preimage_le_of_mem_sup_addNormalCore` bound the change in `A`
+* `TauCeti.measure_symmDiff_preimage_smul_le_of_mem_sup_normalCore` and
+  `TauCeti.measure_symmDiff_preimage_vadd_le_of_mem_sup_normalCore` bound the change in `A`
   for elements of the join of two normal cores.
-* `TauCeti.measure_symmDiff_preimage_le_of_mem_topologicalClosure_sup_normalCore` and
-  `TauCeti.measure_symmDiff_preimage_le_of_mem_topologicalClosure_sup_addNormalCore` extend
+* `TauCeti.measure_symmDiff_preimage_smul_le_of_mem_topologicalClosure_sup_normalCore` and
+  `TauCeti.measure_symmDiff_preimage_vadd_le_of_mem_topologicalClosure_sup_normalCore` extend
   the bound to the closure of the join.
-* `TauCeti.exists_forall_mem_normalCore_of_mem_topologicalClosure_sup` and
-  `TauCeti.exists_forall_mem_addNormalCore_of_mem_topologicalClosure_sup` detect membership
-  in one normal core from membership in its closed joins with the other cores in the family.
+* `TauCeti.exists_forall_mem_normalCore_aestabilizer_of_mem_topologicalClosure_sup` and
+  `TauCeti.exists_forall_mem_normalCore_addAestabilizer_of_mem_topologicalClosure_sup` detect
+  membership in one normal core from membership in its closed joins with the other cores.
 -/
 
 public section
@@ -153,10 +153,10 @@ theorem inv_mem_aestabilizer_iff {g : G} {A : Set X} :
 
 /-- For arbitrary sets `A` and `B`, each element of the join of the normal cores of their
 a.e. stabilizers moves `A` by at most `2 * μ (A ∆ B)` in symmetric difference. -/
-@[to_additive measure_symmDiff_preimage_le_of_mem_sup_addNormalCore
+@[to_additive
   /-- For arbitrary sets `A` and `B`, each element of the join of the normal cores of their
   additive a.e. stabilizers moves `A` by at most `2 * μ (A ∆ B)` in symmetric difference. -/]
-theorem measure_symmDiff_preimage_le_of_mem_sup_normalCore {A B : Set X} {g : G}
+theorem measure_symmDiff_preimage_smul_le_of_mem_sup_normalCore {A B : Set X} {g : G}
     (hg : g ∈ (aestabilizer G μ A).normalCore ⊔ (aestabilizer G μ B).normalCore) :
     μ (((g • ·) ⁻¹' A) ∆ A) ≤ μ (A ∆ B) + μ (A ∆ B) := by
   obtain ⟨a, ha, b, hb, rfl⟩ := Subgroup.mem_sup_of_normal_left.mp hg
@@ -181,11 +181,11 @@ variable [TopologicalSpace G] [IsTopologicalGroup G] [TopologicalSpace X] [R1Spa
 /-- Let `A` be null measurable with `μ A < ∞` and let `B` be any set. Each element of the
 closure of the join of the normal cores of their a.e. stabilizers moves `A` by at most
 `2 * μ (A ∆ B)` in symmetric difference. -/
-@[to_additive measure_symmDiff_preimage_le_of_mem_topologicalClosure_sup_addNormalCore
+@[to_additive
   /-- Let `A` be null measurable with `μ A < ∞` and let `B` be any set. Each element of the
   closure of the join of the normal cores of their additive a.e. stabilizers moves `A`
   by at most `2 * μ (A ∆ B)` in symmetric difference. -/]
-theorem measure_symmDiff_preimage_le_of_mem_topologicalClosure_sup_normalCore
+theorem measure_symmDiff_preimage_smul_le_of_mem_topologicalClosure_sup_normalCore
     {A B : Set X} (hfin : μ A ≠ ∞) (hA : NullMeasurableSet A μ) {g : G}
     (hg : g ∈ ((aestabilizer G μ A).normalCore ⊔
       (aestabilizer G μ B).normalCore).topologicalClosure) :
@@ -203,16 +203,16 @@ theorem measure_symmDiff_preimage_le_of_mem_topologicalClosure_sup_normalCore
   filter_upwards [self_mem_nhdsWithin] with b hb
   refine (measure_symmDiff_le _ ((b • ·) ⁻¹' A) _).trans ?_
   rw [symmDiff_comm _ ((b • ·) ⁻¹' A)]
-  exact add_le_add le_rfl (measure_symmDiff_preimage_le_of_mem_sup_normalCore hb)
+  exact add_le_add le_rfl (measure_symmDiff_preimage_smul_le_of_mem_sup_normalCore hb)
 
 attribute [local instance] Subgroup.is_normal_topologicalClosure
 
 /-- One event in an uncountable family detects membership in its own normal core
 from membership in all pairwise closed joins with that core. -/
-@[to_additive exists_forall_mem_addNormalCore_of_mem_topologicalClosure_sup
+@[to_additive exists_forall_mem_normalCore_addAestabilizer_of_mem_topologicalClosure_sup
   /-- One event in an uncountable family detects membership in its additive normal core
   from membership in closed joins. -/]
-theorem exists_forall_mem_normalCore_of_mem_topologicalClosure_sup
+theorem exists_forall_mem_normalCore_aestabilizer_of_mem_topologicalClosure_sup
     [MeasureTheory.IsSeparable μ] {ι : Type*} [Uncountable ι] {A : ι → Set X}
     (hA : ∀ t, NullMeasurableSet (A t) μ) (hfin : ∀ t, μ (A t) ≠ ∞) :
     ∃ i : ι, ∀ g : G, (∀ j : ι, j ≠ i →
@@ -229,7 +229,7 @@ theorem exists_forall_mem_normalCore_of_mem_topologicalClosure_sup
   apply nonpos_iff_eq_zero.mp
   apply ge_of_tendsto hs
   filter_upwards with n
-  exact measure_symmDiff_preimage_le_of_mem_topologicalClosure_sup_normalCore
+  exact measure_symmDiff_preimage_smul_le_of_mem_topologicalClosure_sup_normalCore
     (hfin i) (hA i) (Subgroup.Normal.conj_mem _ (hg _ (hj n)) a)
 
 end TauCeti

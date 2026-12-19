@@ -56,6 +56,8 @@ complete field they hold in particular when `p`, `φ` are analytic at `z` and `F
 
 ## Main results
 
+* `TauCeti.deriv_deriv_eq_of_hasDerivAt`: identify `deriv (deriv φ) t` from `HasDerivAt φ (φ' τ) τ`
+  near `t` and `HasDerivAt φ' v t`.
 * `TauCeti.iteratedDeriv_comp_mul_left`: the iterated derivatives of `fun x ↦ f (c * x)`, and
   `TauCeti.deriv_deriv_comp_mul_left` its second derivative.
 * `TauCeti.deriv_deriv_fun_add`, `TauCeti.deriv_deriv_fun_sub`: the second derivative of a sum and
@@ -99,6 +101,14 @@ namespace TauCeti
 section CompMul
 
 variable {𝕜 F : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup F] [NormedSpace 𝕜 F]
+
+/-- Identify the second derivative of `φ` at `t` from its derivative near `t` and the
+derivative of that function at `t`. -/
+theorem deriv_deriv_eq_of_hasDerivAt {φ φ' : 𝕜 → F} {t : 𝕜} {v : F}
+    (h : ∀ᶠ τ in 𝓝 t, HasDerivAt φ (φ' τ) τ) (h' : HasDerivAt φ' v t) : deriv (deriv φ) t = v := by
+  have hφ : deriv φ =ᶠ[𝓝 t] φ' := h.mono fun τ hτ ↦ hτ.deriv
+  rw [hφ.deriv_eq]
+  exact h'.deriv
 
 /-- The `n`-th iterated derivative of `fun x ↦ f (c * x)` is
 `fun x ↦ c ^ n • iteratedDeriv n f (c * x)`, with no differentiability assumption on `f`. -/
