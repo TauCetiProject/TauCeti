@@ -125,6 +125,12 @@ theorem IsPerfect.of_isIndContained (hG : G.IsPerfect) (h : H ⊴ G) : H.IsPerfe
 theorem IsPerfect.induce (hG : G.IsPerfect) (s : Set V) : (G.induce s).IsPerfect :=
   hG.of_isIndContained (Embedding.induce s).isIndContained
 
+/-- A graph that is not perfect has a finite induced subgraph that is not perfect. -/
+theorem exists_finset_not_isPerfect_induce (hG : ¬G.IsPerfect) :
+    ∃ s : Finset V, ¬(G.induce (s : Set V)).IsPerfect := by
+  obtain ⟨s, hs⟩ := not_forall.1 hG
+  exact ⟨s, fun h ↦ hs h.chromaticNumber_eq_cliqueNum⟩
+
 /-- Perfection is invariant under graph isomorphism. -/
 theorem Iso.isPerfect_iff (e : G ≃g H) : G.IsPerfect ↔ H.IsPerfect :=
   ⟨fun h ↦ h.of_isIndContained e.isIndContained', fun h ↦ h.of_isIndContained e.isIndContained⟩

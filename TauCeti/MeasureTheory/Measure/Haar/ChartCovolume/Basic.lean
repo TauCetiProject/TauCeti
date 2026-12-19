@@ -18,10 +18,10 @@ of the ratios of coordinate volume to probability. It is the reciprocal
 of the density at the origin. Thus a density of one divided by the total
 volume gives this volume as the chart covolume.
 
-The upper limit obeys the change of variables
-formula even before one proves that the density is continuous. A linear
-change of coordinates takes compact neighborhoods to compact neighborhoods.
-Using all of them avoids a restriction on the shape of their images.
+For an additive Haar measure, a linear change of coordinates at the origin
+multiplies the chart covolume by the absolute determinant. This formula
+requires no density hypothesis. The use of all compact neighborhoods lets
+the change of coordinates alter their shape.
 
 ## References
 
@@ -86,11 +86,12 @@ theorem chartCovolume_map (m : Measure V) [m.IsAddHaarMeasure] (μ : Measure X)
     (h : ∀ v, ψ (T v) = e (φ v)) :
     m.chartCovolume (μ.map e) ψ 0 =
       ENNReal.ofReal |LinearMap.det T.toLinearMap| * m.chartCovolume μ φ 0 := by
-  have hm : Filter.map (image T) (shrinkingCompactNhds 0) = shrinkingCompactNhds (0 : V) := by
-    exact (T.toContinuousLinearEquiv.toHomeomorph.map_shrinkingCompactNhds 0).trans
-      (congrArg shrinkingCompactNhds (T.map_zero))
+  have hm : Filter.map (image T) (shrinkingCompactNhds 0) = shrinkingCompactNhds (0 : V) :=
+    (T.toContinuousLinearEquiv.toHomeomorph.map_shrinkingCompactNhds 0).trans
+      (congrArg shrinkingCompactNhds T.map_zero)
   unfold chartCovolume
-  rw [← hm, ← limsup_comp, hm, ← ENNReal.limsup_const_mul_of_ne_top ENNReal.ofReal_ne_top]
+  conv_lhs => rw [← hm]
+  rw [← limsup_comp, ← ENNReal.limsup_const_mul_of_ne_top ENNReal.ofReal_ne_top]
   apply limsup_congr
   filter_upwards with s
   have he : ψ '' (T '' s) = e '' (φ '' s) := by simp only [image_image, h]

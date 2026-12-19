@@ -490,6 +490,14 @@ theorem differentiableAt_normalConnection (hx : DifferentiableAt ℝ x (normalCo
   exact (ContinuousAlternatingMap.ofSubsingletonLIE (𝕜 := ℝ) (E := V) (F := ℝ)
     (0 : Fin 1)).differentiableAt.comp y (((hc 0).smul_const _).add ((hc 1).smul_const _))
 
+/-- The pulled-back connection of a `C^n` plane field is `C^n`. -/
+theorem contDiff_normalConnection {n : WithTop ℕ∞} (hx : ContDiff ℝ n x) :
+    ContDiff ℝ n (normalConnection e x) := by
+  have hc (i : Fin 4) : ContDiff ℝ n (fun y' ↦ x (normalCoord e y') i) :=
+    (contDiff_euclidean.1 hx i).comp (normalCoord e).contDiff
+  exact (ContinuousAlternatingMap.ofSubsingletonLIE (𝕜 := ℝ) (E := V) (F := ℝ)
+    (0 : Fin 1)).contDiff.comp (((hc 0).smul contDiff_const).add ((hc 1).smul contDiff_const))
+
 variable [FiniteDimensional ℝ V]
 
 /-- **The normal coordinate measures the normal component**: `|z(y)| = ‖P_K y‖`, where `P_K` is the

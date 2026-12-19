@@ -79,31 +79,31 @@ theorem chartCovolume_le :
       (K : ℝ≥0∞) ^ Fintype.card ι * volume (closedBall (0 : ι → ℝ) (K * r)) /
         μ ((fun z ↦ f z • y) '' closedBall 0 r) := by
   rw [Measure.chartCovolume_def]
-  have hK : (0 : ℝ≥0∞) < K := by exact_mod_cast (h.K_pos hr)
+  have hK := h.K_pos hr
   have hD : 0 < volume (closedBall (0 : ι → ℝ) (K * r)) :=
-    volume.measure_pos_of_mem_nhds (closedBall_mem_nhds _
-      (mul_pos (by exact_mod_cast (h.K_pos hr)) hr))
+    volume.measure_pos_of_mem_nhds (closedBall_mem_nhds _ (mul_pos (NNReal.coe_pos.mpr hK) hr))
   by_cases hz : μ ((fun z ↦ f z • y) '' closedBall 0 r) = 0
-  · rw [hz, ENNReal.div_zero (mul_ne_zero (pow_ne_zero _ hK.ne') hD.ne')]
+  · rw [hz, ENNReal.div_zero
+      (mul_ne_zero (pow_ne_zero _ (ENNReal.coe_pos.mpr hK).ne') hD.ne')]
     exact le_top
   refine limsup_le_of_le (by isBoundedDefault) ?_
   refine eventually_shrinkingCompactNhds.mpr
     ⟨closedBall 0 r, closedBall_mem_nhds _ hr, fun s hs hc hn ↦ ?_⟩
   have hp := h.measure_image_pos_of_mem_nhds hf hμ hj (pos_iff_ne_zero.mpr hz)
     hs hc.measurableSet.nullMeasurableSet hn
+  have hb := h.volume_mul_measure_image_closedBall_le (y := y) hf hμ hj
+    hc.measurableSet.nullMeasurableSet hs
   by_cases ht : μ ((fun z ↦ f z • y) '' s) = ∞
   · rw [ht, ENNReal.div_top]
     exact bot_le
   have hfin : μ ((fun z ↦ f z • y) '' closedBall 0 r) ≠ ∞ := by
     intro he
-    have hb := h.volume_mul_measure_image_closedBall_le (y := y) hf hμ hj
-      hc.measurableSet.nullMeasurableSet hs
-    rw [he, ENNReal.mul_top (volume.measure_pos_of_mem_nhds hn).ne'] at hb
+    have htop := hb
+    rw [he, ENNReal.mul_top (volume.measure_pos_of_mem_nhds hn).ne'] at htop
     exact ENNReal.mul_ne_top (by finiteness)
-      (ENNReal.mul_ne_top ht (isCompact_closedBall _ _).measure_lt_top.ne) (top_unique hb)
+      (ENNReal.mul_ne_top ht (isCompact_closedBall _ _).measure_lt_top.ne) (top_unique htop)
   apply (ENNReal.div_le_div_iff_mul_le_mul hp.ne' ht hz hfin).mpr
-  exact (h.volume_mul_measure_image_closedBall_le (y := y) hf hμ hj
-      hc.measurableSet.nullMeasurableSet hs).trans_eq (by ac_rfl)
+  exact hb.trans_eq (by ac_rfl)
 
 include hi in
 /-- The covolume of the orbit chart is positive. -/

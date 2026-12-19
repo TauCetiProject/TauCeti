@@ -24,6 +24,8 @@ two reduced finite-type closed subgroups with the same points have the same defi
 
 * `TauCeti.HopfIdeal.le_of_quotientPointsSubgroup_le`: recover an inclusion of Hopf ideals from
   the reverse inclusion of their algebraically closed point subgroups.
+* `TauCeti.HopfIdeal.eq_bot_of_quotientPointsSubgroup_eq_top`: a closed subgroup containing
+  all geometric points of a reduced finite-type affine group is the whole group.
 * `TauCeti.HopfIdeal.eq_of_quotientPointsSubgroup_eq`: reduced finite-type closed subgroups are
   determined by their algebraically closed points.
 * `TauCeti.HopfIdeal.eq_of_le_of_isCocomm_of_maximal_points`: a maximal commutative subgroup
@@ -79,6 +81,16 @@ theorem le_of_quotientPointsSubgroup_le
     by simpa only [g] using hgI x hx
   rw [CommHopfAlgCat.quotientPointsHom_apply_apply] at hzero
   simpa only [WithConv.ofConv_toConv, map_zero, Ideal.Quotient.mkₐ_eq_mk] using hzero
+
+/-- A closed subgroup containing all geometric points of a reduced affine group of finite
+type is the whole group. Only the ambient coordinate algebra needs to be reduced. -/
+theorem eq_bot_of_quotientPointsSubgroup_eq_top [Algebra.FiniteType k H] [IsReduced H]
+    (hpoints : CommHopfAlgCat.quotientPointsSubgroup H I (CommAlgCat.of k K) = ⊤) :
+    I = ⊥ := by
+  have : IsReduced (CommHopfAlgCat.quotient H (⊥ : HopfIdeal k H)) :=
+    (CommHopfAlgCat.isReduced_quotient_bot_iff H).mpr inferInstance
+  exact le_bot_iff.mp (le_of_quotientPointsSubgroup_le (K := K) (J := ⊥) (I := I)
+    (le_top.trans hpoints.ge))
 
 /-- Two reduced finite-type closed subgroups of an affine group have the same defining Hopf ideal
 when they have the same points over an algebraically closed extension. -/

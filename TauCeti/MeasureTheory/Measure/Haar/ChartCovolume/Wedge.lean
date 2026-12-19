@@ -9,13 +9,13 @@ public import TauCeti.LinearAlgebra.ExteriorPower.Basis
 public import TauCeti.MeasureTheory.Measure.Haar.ChartCovolume.Basic
 
 /-!
-# Chart covolume and the norm of a transported wedge
+# Chart covolume and the image of a transported wedge
 
-Fix a coordinate space with a basis and a Haar measure. For a chart with
-tangent frame `B`, multiply its covolume by the norm of the wedge of the
-columns of `B`. A linear change of parameters leaves this product unchanged.
-Under a map of orbits, the product changes by the factor by which the
-induced exterior power stretches the initial wedge.
+Fix a basis `b` of the coordinate space and a Haar measure. Let `L` be a linear
+map from the exterior power `⋀[ℝ]^k R` to a normed space `E`. For a tangent frame
+`B`, form the wedge `w` of the vectors `B (b i)`. Multiply the chart covolume by
+`‖L w‖`. This product can depend on `L`, but for each fixed `L` it is invariant
+under linear changes of parameters. The exterior power itself needs no norm.
 
 For the homogeneous orbit of a subgroup, the point map is translation,
 the map of tangent spaces in right trivializations is the adjoint map,
@@ -44,8 +44,9 @@ variable [MeasurableSpace V] [BorelSpace V]
   (e : X ≃ᵐ Y) (T : V ≃ₗ[ℝ] V) (φ : V → X) (ψ : V → Y)
   (A : R →ₗ[ℝ] R) (B D : V →ₗ[ℝ] R)
 
-/-- The covolume and the norm of the wedge have inverse factors under a
-change of parameters. Only the action of `A` on the original wedge remains. -/
+/-- The new chart covolume times the norm of `L` applied to the new wedge
+equals the original chart covolume times the norm of `L` applied to the wedge
+transported by `A`. The determinant factors from `T` cancel. -/
 theorem chartCovolume_mul_ofReal_norm_ιMulti_map
     (hφ : ∀ v, ψ (T v) = e (φ v)) (hB : A.comp B = D.comp T.toLinearMap) :
     m.chartCovolume (μ.map e) ψ 0 * ENNReal.ofReal ‖L (exteriorPower.ιMulti ℝ k (D ∘ b))‖ =
@@ -53,10 +54,11 @@ theorem chartCovolume_mul_ofReal_norm_ιMulti_map
         ENNReal.ofReal ‖L (exteriorPower.map k A (exteriorPower.ιMulti ℝ k (B ∘ b)))‖ := by
   let := Module.Finite.of_basis b
   rw [m.chartCovolume_map μ e T φ ψ hφ, b.map_ιMulti_eq_det_smul_of_comp_eq A B D _ hB, map_smul,
-    norm_smul, Real.norm_eq_abs, ENNReal.ofReal_mul (abs_nonneg _), ← mul_assoc,
-    mul_comm (m.chartCovolume μ φ 0)]
+    norm_smul, Real.norm_eq_abs, ENNReal.ofReal_mul (abs_nonneg _)]
+  ac_rfl
 
-/-- The product does not depend on a linear reparametrization of the chart. -/
+/-- A linear change of parameters preserves the product of chart covolume
+and the norm of `L` applied to the wedge of the tangent frame. -/
 theorem chartCovolume_mul_ofReal_norm_ιMulti_eq {ψ' : V → X}
     (hφ : ∀ v, ψ' (T v) = φ v) (hB : B = D.comp T.toLinearMap) :
     m.chartCovolume μ ψ' 0 * ENNReal.ofReal ‖L (exteriorPower.ιMulti ℝ k (D ∘ b))‖ =
@@ -68,8 +70,9 @@ theorem chartCovolume_mul_ofReal_norm_ιMulti_eq {ψ' : V → X}
       Measure.map_id]
   rwa [hm, exteriorPower.map_id, LinearMap.id_apply] at h
 
-/-- For a unit initial wedge, the ratio of the two products is exactly
-the norm of the transported wedge. -/
+/-- If `L` sends the initial wedge to a unit vector and the initial chart
+covolume is positive and finite, the ratio of the two products is the norm
+of `L` applied to the wedge transported by `A`. -/
 theorem chartCovolume_mul_ofReal_norm_ιMulti_div
     (hφ : ∀ v, ψ (T v) = e (φ v)) (hB : A.comp B = D.comp T.toLinearMap)
     (hu : ‖L (exteriorPower.ιMulti ℝ k (B ∘ b))‖ = 1)
