@@ -12,12 +12,14 @@ public import Mathlib.Data.Fin.Basic
 
 A function on `Fin t` is often the restriction `fun s : Fin t ↦ f s` of a function `f` on `ℕ`,
 for instance the history of a sequence before time `t`. Extending it back to `ℕ` along `Fin.val`
-with a fallback `g` recovers `f` below `t`.
+with a fallback `g` recovers `f` below `t`, and takes the value of the fallback outside the range
+of `Fin.val`.
 
 ## Main results
 
 * `Fin.extend_val_apply_of_lt`: the extension of `fun s : Fin t ↦ f s` along `Fin.val` agrees
   with `f` at every `s < t`, whatever the fallback.
+* `Fin.extend_val_apply_of_le`: for `n ≤ y`, `Function.extend Fin.val f g y = g y`.
 -/
 
 public section
@@ -29,5 +31,14 @@ fallback `g`, recovers `f s` at every `s < t`. -/
 theorem extend_val_apply_of_lt {α : Sort*} (f g : ℕ → α) {s t : ℕ} (hs : s < t) :
     Function.extend Fin.val (fun s : Fin t ↦ f s) g s = f s :=
   Fin.val_injective.extend_apply (fun s : Fin t ↦ f s) g ⟨s, hs⟩
+
+/-- At a natural number `y` with `n ≤ y`, outside the range of `Fin.val`, the extension of
+`f : Fin n → α` along `Fin.val` takes the value `g y` of the fallback function. -/
+@[simp]
+theorem extend_val_apply_of_le {α : Sort*} {n : ℕ} (f : Fin n → α) (g : ℕ → α) {y : ℕ}
+    (h : n ≤ y) : Function.extend Fin.val f g y = g y :=
+  Function.extend_apply' _ _ _ fun ⟨a, ha⟩ ↦ by
+    rw [← ha] at h
+    exact absurd a.isLt (Nat.not_lt.2 h)
 
 end Fin
