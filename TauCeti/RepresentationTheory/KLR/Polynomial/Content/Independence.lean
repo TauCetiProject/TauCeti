@@ -84,7 +84,7 @@ private theorem extendContentOperator_term [DecidableEq I]
   intro f
   funext j
   have hi : Function.Injective (fun i : Seq ν => (i : Fin ν.degree → I)) :=
-    fun _ _ h => Subtype.ext h
+    Subtype.val_injective
   have hsmul (w : Equiv.Perm (Fin ν.degree)) :
       ((w • i : Seq ν) : Fin ν.degree → I) = i ∘ (w⁻¹ : Equiv.Perm (Fin ν.degree)) :=
     funext fun r => Seq.smul_apply w i r
@@ -121,12 +121,9 @@ theorem Parameters.linearIndependent_contentPolynomialCrossingWordTerm [LinearOr
     · exact (permCoxeterSystem ν.degree).wordProd_reducedWord w
   let idx : (Σ _ : Seq ν, Σ _ : Equiv.Perm (Fin ν.degree), Fin ν.degree →₀ ℕ) →
       (Σ _ : Fin ν.degree → I, Σ _ : Equiv.Perm (Fin ν.degree), Fin ν.degree →₀ ℕ) :=
-    fun b => ⟨b.1, b.2⟩
-  have hinj : Function.Injective idx := by
-    rintro ⟨i, w, a⟩ ⟨j, v, b⟩ h
-    have hij : i = j := Subtype.ext (congrArg Sigma.fst h)
-    subst j
-    simpa [idx] using h
+    Sigma.map (fun i : Seq ν => (i : Fin ν.degree → I)) fun _ => id
+  have hinj : Function.Injective idx :=
+    Subtype.val_injective.sigma_map fun _ => Function.injective_id
   have h := (P.linearIndependent_polynomialCrossingWordTerm ω' hred hval).comp idx hinj
   apply LinearIndependent.of_comp extendContentOperator
   convert h using 1
@@ -134,6 +131,6 @@ theorem Parameters.linearIndependent_contentPolynomialCrossingWordTerm [LinearOr
   simp only [Function.comp_apply, extendContentOperator_term]
   have hword : ω' (b.1 : Fin ν.degree → I) b.2.1 = ω b.1 b.2.1 :=
     dite_eq_left b.1.property
-  simp only [idx, hword]
+  simp only [idx, Sigma.map, hword, id_eq]
 
 end TauCeti.KLR
