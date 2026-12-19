@@ -30,6 +30,8 @@ which is how Stein's method meets the Malliavin calculus.
   in the graph of the Malliavin derivative, so does `(φ(F), ∑ᵢ ∂ᵢφ(F) Dᵢ)`.
 * `TauCeti.mem_sobolev12_comp` and `TauCeti.IsIsonormal.malliavinDeriv_comp`: the chain rule,
   `φ(F) ∈ 𝔻^{1,2}` and `D φ(F) = ∑ᵢ ∂ᵢφ(F) DFᵢ`.
+* `TauCeti.mk_mem_malliavinGraph_comp_real`: the chain rule on the graph in one variable,
+  `(φ(F), φ′(F) D)` for `φ : ℝ → ℝ` of class `C¹` with bounded derivative.
 
 ## Implementation notes
 
@@ -259,5 +261,30 @@ theorem IsIsonormal.malliavinDeriv_comp [CompleteSpace H] (hW : IsIsonormal W P)
     (x := fun i ↦ (F i, malliavinDeriv W P (F i)))
     (fun i ↦ mk_malliavinDeriv_mem_malliavinGraph (hF i)) hφ hC hG hD.coeFn_toLp)]
   exact hD.coeFn_toLp
+
+/-- **The chain rule on the graph, in one variable.** On a finite measure space, let `(F, D)` lie
+in the graph of the Malliavin derivative and let `φ : ℝ → ℝ` be `C¹` with `|φ'| ≤ C`. Then
+`(φ(F), φ'(F) D)` lies in the graph. This is `TauCeti.mk_mem_malliavinGraph_comp` for `m = 1`. -/
+theorem mk_mem_malliavinGraph_comp_real [IsFiniteMeasure P] {x : Lp ℝ 2 P × Lp H 2 P}
+    (hx : x ∈ malliavinGraph W P) {φ : ℝ → ℝ} (hφ : ContDiff ℝ 1 φ) {C : ℝ}
+    (hC : ∀ t, |deriv φ t| ≤ C) {G : Lp ℝ 2 P} {D : Lp H 2 P}
+    (hG : G =ᵐ[P] fun ω ↦ φ (x.1 ω)) (hD : D =ᵐ[P] fun ω ↦ deriv φ (x.1 ω) • x.2 ω) :
+    (G, D) ∈ malliavinGraph W P := by
+  -- `φ` read on the single coordinate of `ℝ¹`.
+  set π : EuclideanSpace ℝ (Fin 1) →L[ℝ] ℝ := EuclideanSpace.proj 0
+  have hfd (v : EuclideanSpace ℝ (Fin 1)) : fderiv ℝ (φ ∘ π) v = deriv φ (v 0) • π :=
+    ((hφ.differentiable one_ne_zero (π v)).hasDerivAt.comp_hasFDerivAt v π.hasFDerivAt).fderiv
+  refine mk_mem_malliavinGraph_comp (x := fun _ : Fin 1 ↦ x) (fun _ ↦ hx) (φ := φ ∘ π)
+    (hφ.comp π.contDiff) (C := C) (fun v ↦ ?_) (hG.trans (.of_forall fun ω ↦ ?_))
+    (hD.trans (.of_forall fun ω ↦ ?_))
+  · rw [hfd]
+    refine ContinuousLinearMap.opNorm_le_bound _ ((abs_nonneg _).trans (hC (v 0))) fun w ↦ ?_
+    change ‖deriv φ (v 0) * w 0‖ ≤ C * ‖w‖
+    rw [norm_mul, Real.norm_eq_abs]
+    exact mul_le_mul (hC _) (PiLp.norm_apply_le w 0) (norm_nonneg _)
+      ((abs_nonneg _).trans (hC 0))
+  · simp [π]
+  · simp only [Finset.univ_unique, Fin.default_eq_zero, Finset.sum_singleton, hfd]
+    simp [π]
 
 end TauCeti
