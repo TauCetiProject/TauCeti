@@ -109,10 +109,7 @@ theorem ProbabilityTheory.iIndepFun.reflected_limit_law {Ω E : Type*} [Measurab
     (hi.comp (fun _ ↦ L) (fun _ ↦ L.measurable))
     (fun i ↦ by simpa only [Function.comp_def, map_neg] using (hs i).comp L.measurable)
     (L.measurable.comp_aemeasurable hS.aemeasurable)
-    (by
-      convert hc L using 1
-      funext k ω
-      simp only [partialSum_apply, Function.comp_apply, map_sum]) n
+    (by rw [TauCeti.Probability.partialSum_comp]; exact hc L) n
   simpa only [Function.comp_def, Pi.sub_apply, Pi.smul_apply, map_sub, map_smul,
     smul_eq_mul, partialSum_apply, map_sum]
     using hid

@@ -24,9 +24,10 @@ spaces), eventual almost-everywhere congruence along the filter, transfer along 
 equal expectations of bounded Lipschitz test functions, and the sequential
 characterization for countably generated index filters. It also records that random variables
 converging in distribution are bounded in probability, the portmanteau theorem for sets whose
-frontier the limit avoids, the fact that a closed set carrying the laws also carries the limit
-law, and the mapping theorem: convergence in distribution is preserved by maps continuous at
-almost every point of the limit law, and reflected by closed embeddings.
+frontier the limit avoids, the fact that along a nontrivial filter a closed set eventually carrying
+the laws also carries the limit law, and the mapping theorem: convergence in distribution is
+preserved by maps continuous at almost every point of the limit law, and reflected by closed
+embeddings.
 
 ## Main statements
 
@@ -53,8 +54,8 @@ almost every point of the limit law, and reflected by closed embeddings.
   `s`.
 * `Topology.IsClosedEmbedding.tendstoInDistribution_comp_iff` — convergence in distribution is
   reflected along closed embeddings into normal spaces.
-* `MeasureTheory.TendstoInDistribution.ae_mem_of_isClosed` — a closed set that eventually carries
-  the laws almost surely also carries the limit law.
+* `MeasureTheory.TendstoInDistribution.ae_mem_of_isClosed` — for convergence along a nontrivial
+  filter, a closed set that eventually carries the laws almost surely also carries the limit law.
 * `MeasureTheory.TendstoInDistribution.exists_measure_nnnorm_ge_le` — convergence in distribution
   implies boundedness in probability: for every `ε > 0` some radius `R` eventually has
   `μᵢ {‖Xᵢ‖ ≥ R} ≤ ε`.
@@ -126,6 +127,16 @@ protected theorem TendstoInDistribution.congr' {l : Filter ι}
   h.congr_map hY (h.aemeasurable_limit.congr hZT)
     (hXY.mono fun _ hi ↦ Measure.map_congr hi) (Measure.map_congr hZT)
 
+/-- Pushing the law of an almost everywhere measurable `V` forward along a continuous map `g`, as a
+finite measure, gives the law of `g ∘ V`. -/
+private lemma toFiniteMeasure_map_toProbabilityMeasure_map {Ω₀ F : Type*} {m₀ : MeasurableSpace Ω₀}
+    {ν : Measure Ω₀} [IsProbabilityMeasure ν] [TopologicalSpace F] [MeasurableSpace F]
+    [BorelSpace F] {V : Ω₀ → E} {g : E → F} (hV : AEMeasurable V ν) (hg : Continuous g) :
+    (ν.map V).toProbabilityMeasure.toFiniteMeasure.map g =
+      (ν.map (g ∘ V)).toProbabilityMeasure.toFiniteMeasure := by
+  ext s
+  simp [AEMeasurable.map_map_of_aemeasurable hg.aemeasurable hV]
+
 /-- Convergence in distribution is reflected along a closed embedding `g` into a normal space:
 random variables converge in distribution exactly when their images under `g` do. Almost
 everywhere measurability of the original variables follows from that of their images, since `g`
@@ -144,16 +155,9 @@ theorem _root_.Topology.IsClosedEmbedding.tendstoInDistribution_comp_iff [BorelS
   have hemb : Topology.IsEmbedding fun ν : ProbabilityMeasure E ↦ ν.toFiniteMeasure.map g :=
     (FiniteMeasure.Topology.IsClosedEmbedding.isEmbedding_map_finiteMeasure g hg).comp
       (ProbabilityMeasure.toFiniteMeasure_isEmbedding E)
-  have hmapX (i : ι) : ((μ i).map (X i)).toProbabilityMeasure.toFiniteMeasure.map g =
-      ((μ i).map (g ∘ X i)).toProbabilityMeasure.toFiniteMeasure := by
-    ext s
-    simp [AEMeasurable.map_map_of_aemeasurable hg.continuous.aemeasurable (hX i)]
-  have hmapZ : (μ'.map Z).toProbabilityMeasure.toFiniteMeasure.map g =
-      (μ'.map (g ∘ Z)).toProbabilityMeasure.toFiniteMeasure := by
-    ext s
-    simp [AEMeasurable.map_map_of_aemeasurable hg.continuous.aemeasurable hZ]
   rw [hemb.tendsto_nhds_iff]
-  simpa only [Function.comp_def, hmapX, hmapZ] using
+  simpa only [Function.comp_def, toFiniteMeasure_map_toProbabilityMeasure_map (hX _) hg.continuous,
+    toFiniteMeasure_map_toProbabilityMeasure_map hZ hg.continuous] using
     (ProbabilityMeasure.toFiniteMeasure_isEmbedding F).continuous.tendsto _ |>.comp h.tendsto
 
 /-- **Convergence in distribution from bounded Lipschitz test functions**, along any filter and on
