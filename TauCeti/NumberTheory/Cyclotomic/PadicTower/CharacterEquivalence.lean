@@ -119,6 +119,8 @@ theorem cyclotomicTowerPrincipalParameterizationOfLe_apply (hf : 0 < f)
         (principalUnitsEquiv hf hf₂ hw hw' z) : H) := by
   simp only [cyclotomicTowerPrincipalParameterizationOfLe, ContinuousMonoidHom.coe_comp,
     Function.comp_apply, ContinuousMulEquiv.coe_toContinuousMonoidHom]
+  -- The continuous homomorphism is constructed from the subgroup subtype homomorphism,
+  -- so its underlying function is definitionally the subtype coercion.
   rfl
 
 /-- The parameterized automorphism has the prescribed principal-unit character. -/
@@ -152,10 +154,11 @@ theorem cyclotomicTowerPrincipalParameterizationOfLe_range (hf : 0 < f)
   constructor
   · rintro ⟨z, rfl⟩
     apply Subgroup.mem_comap.mpr
-    -- The range uses the underlying monoid homomorphism of the continuous parameterization.
-    have he : (cyclotomicTowerPrincipalParameterizationOfLe p K L hK hf hf₂ hw hw').toMonoidHom z =
-        cyclotomicTowerPrincipalParameterizationOfLe p K L hK hf hf₂ hw hw' z := rfl
-    rw [he, cyclotomicTowerPrincipalParameterizationOfLe_character]
+    rw [ContinuousMonoidHom.coe_toMonoidHom]
+    -- Coercion to a monoid homomorphism retains the underlying function of the continuous one.
+    change χ (cyclotomicTowerPrincipalParameterizationOfLe p K L hK hf hf₂ hw hw' z) ∈
+      unitsPrincipal p f
+    rw [cyclotomicTowerPrincipalParameterizationOfLe_character]
     exact (principalUnitsEquiv hf hf₂ hw hw' z).property
   · intro hs
     let u : unitsPrincipal p f := ⟨χ σ, Subgroup.mem_comap.mp hs⟩
