@@ -317,7 +317,9 @@ theorem IsPositiveDegreeCupProduct.exists_singularCohomologyπ_eq {n d : ℕ}
     have hV : IsOpen ((↑) ⁻¹' V : Set ↥((U 0 : Set X) ∪ V)) :=
       (isOpen_iUnion fun i ↦ (U (Fin.succ i)).isOpen).preimage continuous_subtypeVal
     rw [← TopCat.singularCohomologyπ_singularRelativeCup (X := TopCat.of X) R (λ_ _).inv
-      (λ_ _).hom (U 0 : Set X) V hU0 hV p q d h za zy]
+      (λ_ _).hom (U 0 : Set X) V
+      (TopCat.quasiIso_cochainComplexMap_smallSingularSubcomplexPairToUnion _ R _ _ V hU0 hV) p q d
+      h za zy]
     refine restrict (iUnion_subset fun i ↦ ?_) _
     induction i using Fin.cases with
     | zero => exact subset_union_left
