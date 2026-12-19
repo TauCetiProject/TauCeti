@@ -45,7 +45,7 @@ theorem finsum_divisor_eval (p : 𝕜[X]) (s : Set 𝕜) [DecidablePred (· ∈ 
   · have h : AnalyticOnNhd 𝕜 (fun t ↦ p.eval t) s :=
       (AnalyticOnNhd.eval_polynomial p).mono (Set.subset_univ s)
     rw [Set.indicator_of_mem hz, h.meromorphicOn.divisor_eq_analyticOrderNatAt (h z hz) hz]
-    rfl
+    rw [Nat.coe_castAddMonoidHom]
   · rw [Set.indicator_of_notMem hz, locallyFinsuppWithin.apply_eq_zero_of_notMem _ hz, map_zero]
 
 end Polynomial
