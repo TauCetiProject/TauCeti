@@ -74,8 +74,7 @@ theorem exists_tsum_enorm_apply_homSlice_pairWeilRep_le
     simpa only [one_mul, ρ, ContinuousRep.toContRepresentation_apply] using
       W.pairWeilRep_twist 1 1 h₄ h₇ a b (g, h) f
   have hχ : ‖(pairCharacter s s' a b (g, h) : ℂ)‖ₑ = 1 := by
-    rw [← ofReal_norm]
-    simp [pairCharacter_apply, norm_val_apply_normOneAutomorphicCharacters]
+    rw [← ofReal_norm, norm_pairCharacter, ENNReal.ofReal_one]
   let F := fun y : n' × p → E ↦ ‖(D.homSource T).slice W μ θ θ₀
     ((FramedHermitianSpace.standard E (n' × p)).rationalVectors y) (ρ f)‖ₑ
   have hinj : Function.Injective fun i ↦ vec (X i)ᵀ :=
