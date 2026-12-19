@@ -55,7 +55,7 @@ endomorphism ring of an abelian variety.
   regular trace form gives a separability idempotent.
 * `TauCeti.exists_isSeparabilityIdempotent`: a finite-dimensional semisimple algebra over a field
   of characteristic zero has a separability idempotent.
-* `TauCeti.exists_ne_zero_forall_isSeparabilityIdempotent_baseChange`: an order in a semisimple
+* `AlgHom.exists_ne_zero_forall_isSeparabilityIdempotent_baseChange`: an order in a semisimple
   algebra over a fraction field of characteristic zero becomes separable after inverting one
   nonzero element of the base.
 
@@ -160,6 +160,10 @@ theorem exists_isSeparabilityIdempotent [CharZero K] [IsSemisimpleRing A] :
 
 end Field
 
+end TauCeti
+
+namespace AlgHom
+
 /-- **Orders in semisimple algebras become separable after inverting one nonzero element.** Let
 `S` be a finite free algebra over a domain `R` whose fraction field `K` has characteristic zero,
 embedded by an injective algebra map `f` in a semisimple `K`-algebra `E` so that its image spans
@@ -171,10 +175,10 @@ theorem exists_ne_zero_forall_isSeparabilityIdempotent_baseChange {R K S E : Typ
     [IsScalarTower R K E] [IsSemisimpleRing E] (f : S →ₐ[R] E) (hf : Function.Injective f)
     (hspan : Submodule.span K (Set.range f) = ⊤) :
     ∃ d : R, d ≠ 0 ∧ ∀ (A : Type*) [CommRing A] [Algebra R A],
-      IsUnit (algebraMap R A d) → ∃ e, IsSeparabilityIdempotent A (A ⊗[R] S) e := by
+      IsUnit (algebraMap R A d) → ∃ e, TauCeti.IsSeparabilityIdempotent A (A ⊗[R] S) e := by
   classical
   let b := Module.Free.chooseBasis R S
   exact ⟨regularDiscr R b, regularDiscr_ne_zero f hf hspan b,
     fun A _ _ h ↦ b.exists_isSeparabilityIdempotent_baseChange A h⟩
 
-end TauCeti
+end AlgHom
