@@ -8,6 +8,8 @@ module
 public import Mathlib.Algebra.BigOperators.Group.List.Basic
 public import Mathlib.Algebra.Group.Hom.Defs
 public import Mathlib.Logic.Function.Iterate
+import Mathlib.Data.Fin.Basic
+import TauCeti.Algebra.BigOperators.Group.List
 
 /-!
 # Normalizing a cyclic tuple by a based gauge
@@ -23,9 +25,8 @@ wraps around from the last position to the first. This file shows that a unique 
 * `MonoidHom.existsUnique_cyclicGauge`: for each tuple `b` there is exactly one gauge `g` with
   `g 0 = 1` that brings `b` to `(N, 1, …, 1)`, where `N` is the ordered twisted product of `b`.
 
-This is the first part of the elimination of `d - 1` factors by `σ`-conjugation in the cycle of
-`d` factors of a restriction of scalars. The compatibility with homomorphisms that intertwine
-two endomorphisms is not proved here.
+The gauge eliminates `d - 1` factors by `σ`-conjugation in the cycle of `d` factors of a
+restriction of scalars.
 
 ## References
 
@@ -39,34 +40,6 @@ public section
 
 namespace MonoidHom
 
-/-- The right fold `x₀ * σ (x₁ * σ (x₂ * ⋯))` of a family is the ordered product of the terms
-`σ^[i] (x i)`. -/
-private theorem foldr_ofFn_eq {M : Type*} [Monoid M] (σ : M →* M) {n : ℕ} (b : Fin n → M) :
-    (List.ofFn b).foldr (fun x acc => x * σ acc) 1 =
-      (List.ofFn fun i : Fin n => (⇑σ)^[(i : ℕ)] (b i)).prod := by
-  induction n with
-  | zero => simp only [List.ofFn_zero, List.foldr_nil, List.prod_nil]
-  | succ n ih =>
-    simp only [List.ofFn_succ, List.foldr_cons, List.prod_cons]
-    rw [ih, map_list_prod, List.map_ofFn]
-    simp only [Fin.val_zero, Function.iterate_zero_apply, Fin.val_succ, Function.comp_def,
-      Function.iterate_succ_apply']
-
-/-- In `Fin (n + 1)`, the successor of the last index is `0`. -/
-private theorem add_one_eq_zero_of_val_eq {n : ℕ} (j : Fin (n + 1)) (hj : (j : ℕ) = n) :
-    j + 1 = 0 := by
-  have hj' : j = Fin.last n := Fin.ext (by rw [Fin.val_last]; exact hj)
-  rw [hj', Fin.last_add_one]
-
-/-- The value of the successor in `Fin (n + 1)`. -/
-private theorem val_add_one_eq {n : ℕ} (j : Fin (n + 1)) :
-    ((j + 1 : Fin (n + 1)) : ℕ) = if (j : ℕ) = n then 0 else (j : ℕ) + 1 := by
-  by_cases hj : (j : ℕ) = n
-  · rw [ite_eq_left hj, add_one_eq_zero_of_val_eq j hj, Fin.val_zero]
-  · rw [ite_eq_right hj]
-    exact Fin.val_add_one_of_lt
-      (Fin.lt_def.2 (by rw [Fin.val_last]; have := j.isLt; omega))
-
 /-- The twisted products `T k` of the entries of `b` from the index `k` on. -/
 private theorem exists_tail {M : Type*} [Monoid M] (σ : M →* M) {n : ℕ} (b : Fin (n + 1) → M) :
     ∃ T : ℕ → M, T ((0 : Fin (n + 1)) : ℕ) =
@@ -74,7 +47,7 @@ private theorem exists_tail {M : Type*} [Monoid M] (σ : M →* M) {n : ℕ} (b 
       (∀ j : Fin (n + 1), T j = b j * σ (T ((j : ℕ) + 1))) ∧ T (n + 1) = 1 := by
   refine ⟨fun k => ((List.ofFn b).drop k).foldr (fun x acc => x * σ acc) 1, ?_, ?_, ?_⟩
   · simp only [Fin.val_zero, List.drop_zero]
-    exact foldr_ofFn_eq σ b
+    exact List.foldr_ofFn_mul_map σ b
   · intro j
     have hj : (j : ℕ) < (List.ofFn b).length := by rw [List.length_ofFn]; exact j.isLt
     simp only [List.drop_eq_getElem_cons hj, List.foldr_cons, List.getElem_ofFn, Fin.eta]
@@ -96,25 +69,11 @@ private theorem eq_of_cyclicGauge (σ : H →* H) {n : ℕ} (b c : Fin (n + 1) �
       rw [hg' j, hg j]
     rw [h] at e
     exact mul_right_cancel (mul_right_cancel e)
-  have hall : ∀ m : ℕ, ∀ j : Fin (n + 1), n - (j : ℕ) ≤ m → g' j = g j := by
-    intro m
-    induction m with
-    | zero =>
-      intro j hj
-      apply key
-      have hj' : (j : ℕ) = n := by have := j.isLt; omega
-      rw [add_one_eq_zero_of_val_eq j hj', h0]
-    | succ m ih =>
-      intro j hj
-      apply key
-      by_cases hjn : (j : ℕ) = n
-      · rw [add_one_eq_zero_of_val_eq j hjn, h0]
-      · apply ih
-        rw [val_add_one_eq j, ite_eq_right hjn]
-        have := j.isLt
-        omega
+  -- The gauge at the last index is determined by the gauge at `0`.
   funext j
-  exact hall (n - (j : ℕ)) j (Nat.le_refl _)
+  induction j using Fin.reverseInduction with
+  | last => exact key _ (by rw [Fin.last_add_one, h0])
+  | cast i ih => exact key _ (by rw [Fin.coeSucc_eq_succ, ih])
 
 /-- Let `σ` be an endomorphism of a group `H` and `b : Fin (n + 1) → H`. There is exactly one
 `g : Fin (n + 1) → H` with `g 0 = 1` such that `g i * b i * (σ (g (i + 1)))⁻¹` is the ordered
@@ -131,14 +90,14 @@ theorem existsUnique_cyclicGauge (σ : H →* H) {n : ℕ} (b : Fin (n + 1) → 
   have hgne : ∀ i, i ≠ 0 → g i = (T (i : ℕ))⁻¹ := fun i hi => by rw [hg, ite_eq_right hi]
   have hgs : ∀ j : Fin (n + 1), g (j + 1) = (T ((j : ℕ) + 1))⁻¹ := by
     intro j
-    by_cases hj : (j : ℕ) = n
-    · rw [add_one_eq_zero_of_val_eq j hj, hg0, hj, hTn, inv_one]
-    · have hne : (j + 1 : Fin (n + 1)) ≠ 0 := by
-        intro h
-        have h2 := congrArg Fin.val h
-        rw [val_add_one_eq j, ite_eq_right hj] at h2
-        simp at h2
-      rw [hgne _ hne, val_add_one_eq j, ite_eq_right hj]
+    by_cases hj : j = Fin.last n
+    · rw [hj, Fin.last_add_one, hg0, Fin.val_last, hTn, inv_one]
+    · have hval : ((j + 1 : Fin (n + 1)) : ℕ) = (j : ℕ) + 1 :=
+        Fin.val_add_one_of_lt (Fin.lt_last_iff_ne_last.2 hj)
+      have hne : j + 1 ≠ 0 := fun h ↦ by
+        rw [h, Fin.val_zero] at hval
+        omega
+      rw [hgne _ hne, hval]
   have hgauge : ∀ i : Fin (n + 1), g i * b i * (σ (g (i + 1)))⁻¹ =
       if i = 0 then (List.ofFn fun k : Fin (n + 1) => (⇑σ)^[(k : ℕ)] (b k)).prod else 1 := by
     intro i
