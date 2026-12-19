@@ -13,15 +13,10 @@ import TauCeti.Algebra.Field.Basic
 /-!
 # The native cup and the lowest Clebsch–Gordan vector
 
-This module compares the actual m=n=1, j=1 Clebsch–Gordan vector with the native
-fundamental cup in its tensor basis. Their equality holds exactly when q² ≠ 1.
-The comparison includes q² = -1, where the raw cup remains nonzero and its cap
-vanishes. At q = ±1 the totalized quantum-integer ratio gives b₀₁ instead.
-
-nativeChannelCG_one_basis and nativeChannelCG_one_coordinates retain that ratio;
-nativeChannelCup_eq_clebschGordanVector_one_iff supplies the sharp comparison.
-The cap, counit action and cup-cap operator can therefore use the existing
-native channel API without assuming a full generic Clebsch–Gordan decomposition.
+The fundamental Clebsch–Gordan vector has native tensor-basis coordinates
+b₀₁ − q ([1]q / [1]q) • b₁₀. It equals the native cup exactly when q² ≠ 1,
+including q² = -1, where the raw cup remains nonzero and its cap vanishes.
+At q = ±1 the totalized quantum-integer ratio gives b₀₁ instead.
 -/
 
 public noncomputable section
@@ -36,22 +31,20 @@ variable (q : ℂ) [Fact (q ≠ 0)]
 theorem nativeChannelCG_one_basis :
     clebschGordanVector q 1 1 1 1 1 = nativeChannelBasis q (0, 1) +
       (-q * quantumInteger q 1 / quantumInteger q 1) • nativeChannelBasis q (1, 0) := by
-  have h0 : LadderModule.vec q 1 1 0 = LadderModule.basis q 1 1 (0 : Fin 2) :=
-    LadderModule.vec_coe (0 : Fin 2)
-  have h1 : LadderModule.vec q 1 1 1 = LadderModule.basis q 1 1 (1 : Fin 2) :=
-    LadderModule.vec_coe (1 : Fin 2)
-  rw [clebschGordanVector_one, nativeChannelBasis_apply, nativeChannelBasis_apply, h0, h1]
+  rw [clebschGordanVector_one, nativeChannelBasis_apply, nativeChannelBasis_apply,
+    LadderModule.vec_one_one_zero,
+    LadderModule.vec_one_one_one]
   norm_num
 
 /-- All four native coordinates of the actual CG vector, without a generic hypothesis. -/
 theorem nativeChannelCG_one_coordinates :
-    nativeChannelCoordinates q (clebschGordanVector q 1 1 1 1 1) (0, 0) = 0 ∧
-    nativeChannelCoordinates q (clebschGordanVector q 1 1 1 1 1) (0, 1) = 1 ∧
-    nativeChannelCoordinates q (clebschGordanVector q 1 1 1 1 1) (1, 0) =
+    (nativeChannelBasis q).equivFun (clebschGordanVector q 1 1 1 1 1) (0, 0) = 0 ∧
+    (nativeChannelBasis q).equivFun (clebschGordanVector q 1 1 1 1 1) (0, 1) = 1 ∧
+    (nativeChannelBasis q).equivFun (clebschGordanVector q 1 1 1 1 1) (1, 0) =
       -q * quantumInteger q 1 / quantumInteger q 1 ∧
-    nativeChannelCoordinates q (clebschGordanVector q 1 1 1 1 1) (1, 1) = 0 := by
+    (nativeChannelBasis q).equivFun (clebschGordanVector q 1 1 1 1 1) (1, 1) = 0 := by
   rw [nativeChannelCG_one_basis]
-  simp only [nativeChannelCoordinates, map_add, map_smul, Basis.equivFun_self,
+  simp only [map_add, map_smul, Basis.equivFun_self,
     Pi.add_apply, Pi.smul_apply, smul_eq_mul]
   norm_num
 
@@ -61,7 +54,7 @@ private theorem nativeChannelCup_eq_clebschGordanVector_one_of_sq_ne_one
     nativeChannelCup q = clebschGordanVector q 1 1 1 1 1 := by
   have hd : q - q⁻¹ ≠ 0 :=
     fun h => hq ((sub_inv_eq_zero_iff (Fact.out : q ≠ 0)).mp h)
-  rw [nativeChannelCup_eq, nativeChannelCG_one_basis, quantumInteger_one hd]
+  rw [nativeChannelCup, nativeChannelCG_one_basis, quantumInteger_one hd]
   simp only [mul_one, div_one, neg_smul, sub_eq_add_neg]
 
 /-- At q²=1 the upstream totalized coefficient vanishes, leaving the pure tensor b₀₁. -/
@@ -77,9 +70,9 @@ theorem nativeChannelCup_eq_clebschGordanVector_one_iff :
     nativeChannelCup q = clebschGordanVector q 1 1 1 1 1 ↔ q ^ 2 ≠ 1 := by
   constructor
   · intro h hq
-    have hc := congrFun (congrArg (nativeChannelCoordinates q) h) (1, 0)
+    have hc := congrFun (congrArg ((nativeChannelBasis q).equivFun) h) (1, 0)
     rw [nativeChannelCup_coordinates, nativeChannelCG_one_of_sq_eq_one q hq] at hc
-    simp only [nativeChannelCoordinates, Basis.equivFun_self] at hc
+    simp only [Basis.equivFun_self] at hc
     have hz : q = 0 := by
       simpa using hc
     exact (Fact.out : q ≠ 0) hz

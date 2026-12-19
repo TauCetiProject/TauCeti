@@ -25,6 +25,8 @@ variable (q : ℂ) [Fact (q ≠ 0)]
   toFun z := trivialEquiv ℂ (UqSl2 q) z • nativeChannelCup q
   map_add' z w := by simp [map_add, add_smul]
   map_smul' x z := by
+    -- Expose exactly the `toFun` defined above in the LinearMap structure field.
+    -- The Uq action is then proved by the counit and native cup lemmas below.
     change trivialEquiv ℂ (UqSl2 q) (x • z) • nativeChannelCup q =
       x • (trivialEquiv ℂ (UqSl2 q) z • nativeChannelCup q)
     rw [trivialEquiv_smul, ← counit_apply]
@@ -37,6 +39,8 @@ variable (q : ℂ) [Fact (q ≠ 0)]
   toFun v := (trivialEquiv ℂ (UqSl2 q)).symm (nativeChannelCap q v)
   map_add' v w := by rw [map_add, map_add]
   map_smul' x v := by
+    -- Expose exactly the `toFun` defined above, before applying `trivialEquiv`.
+    -- Equivariance follows from its action formula and `nativeChannelCap_smul`.
     change (trivialEquiv ℂ (UqSl2 q)).symm (nativeChannelCap q (x • v)) =
       x • (trivialEquiv ℂ (UqSl2 q)).symm (nativeChannelCap q v)
     apply (trivialEquiv ℂ (UqSl2 q)).injective
@@ -56,8 +60,9 @@ variable (q : ℂ) [Fact (q ≠ 0)]
 theorem nativeChannelCupMap_injective : Function.Injective (nativeChannelCupMap q) := by
   intro z w h
   apply (trivialEquiv ℂ (UqSl2 q)).injective
-  have hc := congrArg (nativeChannelCoordinates q) h
-  simpa [nativeChannelCupMap_apply, map_smul, nativeChannelCup_coordinates] using congrFun hc (0, 1)
+  have hc := congrArg ((nativeChannelBasis q).equivFun) h
+  simpa [nativeChannelCupMap_apply, map_smul, nativeChannelCup_coordinates,
+    -Module.Basis.equivFun_apply] using congrFun hc (0, 1)
 
 /-- Cup followed by cap is multiplication by the original channel eigenvalue. -/
 theorem nativeChannelCapMap_cupMap (z : Trivial ℂ (UqSl2 q)) :
