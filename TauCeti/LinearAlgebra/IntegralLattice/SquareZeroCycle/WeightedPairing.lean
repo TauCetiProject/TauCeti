@@ -7,6 +7,8 @@ module
 
 public import TauCeti.LinearAlgebra.IntegralLattice.SquareZeroCycle.Quotient
 public import TauCeti.LinearAlgebra.IntegralLattice.Unimodular
+public import TauCeti.LinearAlgebra.Submodule.Quotient
+import TauCeti.Data.ZMod.Cyclic
 import Mathlib.Data.ZMod.Basic
 import Mathlib.GroupTheory.SpecificGroups.Cyclic
 import TauCeti.Algebra.Module.Lattice
@@ -21,15 +23,17 @@ import TauCeti.LinearAlgebra.Submodule.Primitive
 # The weighted pairing and discriminant quotient of a square-zero cycle
 
 For a square-zero cycle `C : SquareZeroCycle L n`, let `E = L.isotropicQuotient C.nullClass`,
-`Mbar = C.isotropicQuotientCycle`, and `R = C.isotropicQuotientOrthogonal = Mbar^⊥`. This file
-defines the saturation `Mbar^sat` of `Mbar` in `E`, the weighted pairing `c : E →ₗ[ℤ] ZMod n` given
+`Mbar = C.isotropicQuotientCycle`, and `R = C.isotropicQuotientOrthogonal = Mbar^⊥`. Here
+`Dbar_i = C.isotropicQuotientComp i` and `s = C.saturationIndex` is the index
+`[Mbar^sat : Mbar]`. This file defines the saturation
+`Mbar^sat` of `Mbar` in `E`, the weighted pairing `c : E →ₗ[ℤ] ZMod n` given
 by `c(w) = ∑ i, i * (Dbar_i · w)`, the restriction map `E →ₗ[ℤ] R^*` given by `w ↦ (κ ↦ -(w · κ))`,
 and the map `b : R →ₗ[ℤ] R^*` given by `b(η)(κ) = -(κ · η)`.
 
 When `L` is nondegenerate, the kernel of `w ↦ (-(w · -)|_R, c(w))` is `Mbar` and the image of
 `Mbar^sat` under `c` is `(n / s)ℤ / nℤ`. When `L` is unimodular, `E → R^*` is surjective, the image
 of `E` under `c` is `sℤ / nℤ`, and `w ↦ c(w) mod c(Mbar^sat)` induces an isomorphism
-`R^* / b(R) ≃ₗ[ℤ] (sℤ / nℤ) / ((n / s)ℤ / nℤ)` of cardinality `n / s ^ 2`.
+`R^* / b(R) ≃ₗ[ℤ] c(E) / c(Mbar^sat)` of cardinality `n / s ^ 2`.
 
 ## References
 
@@ -45,77 +49,6 @@ namespace TauCeti.IntegralLattice.SquareZeroCycle
 
 universe u
 
-section Generic
-
-variable {A B C' : Type*} [AddCommGroup A] [AddCommGroup B] [AddCommGroup C']
-
-private noncomputable def linearEquivOfSurjKerEq {f : A →ₗ[ℤ] B} {g : A →ₗ[ℤ] C'}
-    (hf : Function.Surjective f) (hg : Function.Surjective g)
-    (hker : LinearMap.ker f = LinearMap.ker g) : B ≃ₗ[ℤ] C' :=
-  (f.quotKerEquivOfSurjective hf).symm.trans
-    ((Submodule.quotEquivOfEq _ _ hker).trans (g.quotKerEquivOfSurjective hg))
-
-private theorem linearEquivOfSurjKerEq_apply {f : A →ₗ[ℤ] B} {g : A →ₗ[ℤ] C'}
-    (hf : Function.Surjective f) (hg : Function.Surjective g)
-    (hker : LinearMap.ker f = LinearMap.ker g) (a : A) :
-    linearEquivOfSurjKerEq hf hg hker (f a) = g a := by
-  have h1 : (f.quotKerEquivOfSurjective hf).symm (f a) = Submodule.Quotient.mk a :=
-    (f.quotKerEquivOfSurjective hf).injective (by
-      rw [LinearEquiv.apply_symm_apply, LinearMap.quotKerEquivOfSurjective_apply_mk])
-  dsimp only [linearEquivOfSurjKerEq, LinearEquiv.trans_apply]
-  rw [h1, Submodule.quotEquivOfEq_mk, LinearMap.quotKerEquivOfSurjective_apply_mk]
-
-private theorem surjective_integralForm_compl₂_of_isUnimodular {W : Type*} [AddCommGroup W]
-    [Module ℚ W] (E' : IntegralLattice W) (hE' : E'.IsUnimodular) (S : Submodule ℤ E')
-    (hsat : Module.IsTorsionFree ℤ (E' ⧸ S)) :
-    Function.Surjective (E'.integralForm.compl₂ S.subtype) := by
-  have : E'.IsNondegenerate := ⟨hE'.nondegenerate⟩
-  obtain ⟨T, hST⟩ := (Submodule.exists_isCompl_iff_isTorsionFree_quotient S).mpr hsat
-  intro f
-  obtain ⟨w, hw⟩ := (E'.isUnimodular_iff_integralForm_bijective.mp hE').2
-    (f.comp (S.projectionOnto T hST))
-  exact ⟨w, LinearMap.ext fun s ↦ by
-    simpa [Submodule.projectionOnto_apply_left] using LinearMap.congr_fun hw (s : E')⟩
-
-private theorem natCard_dual_quotient_range_integralForm {W : Type*} [AddCommGroup W]
-    [Module ℚ W] (E' : IntegralLattice W) (S : Submodule ℤ E')
-    [(E'.restrict S).IsNondegenerate] :
-    Nat.card (Module.Dual ℤ S ⧸ LinearMap.range (E'.integralForm.restrict S)) =
-      (E'.restrict S).discriminant := by
-  let eD : Module.Dual ℤ S ≃ₗ[ℤ] (E'.restrict S).dualCarrier :=
-    (LinearEquiv.dualMap (E'.restrictCarrierEquiv S).symm).trans
-      (E'.restrict S).dualPairingEquiv.symm
-  have heD (f : Module.Dual ℤ S) (t : S) :
-      ((E'.restrict S).dualPairingEquiv (eD f) (E'.restrictCarrierEquiv S t) : ℚ) = f t := by
-    simp [eD]
-  have hmap : (LinearMap.range (E'.integralForm.restrict S)).map eD.toLinearMap =
-      (E'.restrict S).carrierInDual := by
-    ext z; rw [Submodule.mem_map_equiv, LinearMap.mem_range, (E'.restrict S).mem_carrierInDual_iff]
-    constructor
-    · rintro ⟨s, hs⟩
-      have hz : z = ⟨(E'.restrictCarrierEquiv S s).val,
-          (E'.restrict S).le_dualCarrier (E'.restrictCarrierEquiv S s).property⟩ :=
-        (E'.restrict S).dualPairingEquiv.injective <| LinearMap.ext fun y ↦ by
-          obtain ⟨t, rfl⟩ := (E'.restrictCarrierEquiv S).surjective y
-          apply Int.cast_injective (α := ℚ)
-          rw [← LinearEquiv.apply_symm_apply eD z, heD, ← hs,
-            (E'.restrict S).dualPairingEquiv_cast, ← (E'.restrict S).integralForm_cast,
-            integralForm_restrictCarrierEquiv]
-          rfl
-      rw [hz]; exact (E'.restrictCarrierEquiv S s).property
-    · intro hz
-      obtain ⟨s, hs⟩ := (E'.restrictCarrierEquiv S).surjective ⟨z.val, hz⟩
-      refine ⟨s, LinearMap.ext fun t ↦ Int.cast_injective (α := ℚ) ?_⟩
-      have hcast := (E'.restrict S).dualPairingEquiv_cast z (E'.restrictCarrierEquiv S t)
-      have hlhs : ((E'.restrict S).dualPairingEquiv z (E'.restrictCarrierEquiv S t) : ℚ) =
-          ((eD.symm z) t : ℚ) := by rw [← heD (eD.symm z) t, LinearEquiv.apply_symm_apply]
-      rw [hlhs] at hcast
-      rw [hcast, ← congrArg Subtype.val hs, ← (E'.restrict S).integralForm_cast,
-        integralForm_restrictCarrierEquiv]
-      rfl
-  rw [Nat.card_congr (Submodule.Quotient.equiv _ _ eD hmap).toEquiv,
-    (E'.restrict S).natCard_discriminantGroup]
-
 private theorem natCard_range_integralForm_quotient_comap_aux {W : Type*} [AddCommGroup W]
     [Module ℚ W] (E' : IntegralLattice W) {M S R : Submodule ℤ E'}
     (hMS : M ≤ S) (hSR : S ≤ E'.integralForm.orthogonal R)
@@ -128,14 +61,8 @@ private theorem natCard_range_integralForm_quotient_comap_aux {W : Type*} [AddCo
         (LinearMap.range (E'.integralForm.restrict S))) =
       Nat.card (S ⧸ M.submoduleOf S) := by
   let g := (E'.integralForm.restrict S).rangeRestrict
-  have hginj : Function.Injective g := fun x y hxy ↦ by
-    have hnd := (nondegenerate_integralForm_iff (E'.restrict S)).mpr
-      (E'.restrict S).form_nondegenerate
-    apply (E'.restrictCarrierEquiv S).injective; apply sub_eq_zero.mp; apply hnd.1; intro z
-    obtain ⟨t, rfl⟩ := (E'.restrictCarrierEquiv S).surjective z
-    rw [map_sub, LinearMap.sub_apply, integralForm_restrictCarrierEquiv,
-      integralForm_restrictCarrierEquiv]
-    exact sub_eq_zero.mpr (LinearMap.congr_fun (congrArg Subtype.val hxy) t)
+  have hginj : Function.Injective g := fun _ _ hxy ↦
+    E'.integralForm_restrict_injective S (congrArg Subtype.val hxy)
   let eg := LinearEquiv.ofBijective g ⟨hginj, LinearMap.surjective_rangeRestrict _⟩
   have hmap : (M.submoduleOf S).map eg.toLinearMap =
       ((LinearMap.range (E'.integralForm.restrict M)).comap
@@ -156,26 +83,6 @@ private theorem natCard_range_integralForm_quotient_comap_aux {W : Type*} [AddCo
     exact ⟨x, hxu.symm ▸ huM, hx⟩
   exact (Nat.card_congr (Submodule.Quotient.equiv _ _ eg hmap).toEquiv).symm
 
-private theorem submodule_zmod_toAddSubgroup_eq_zmultiples {n : ℕ} [NeZero n]
-    {S : Submodule ℤ (ZMod n)} {d : ℕ} (hd : d ∣ n) (hcard : Nat.card S = d) :
-    S.toAddSubgroup = AddSubgroup.zmultiples ((n / d : ℕ) : ZMod n) := by
-  have hcard' : Nat.card (AddSubgroup.zmultiples ((n / d : ℕ) : ZMod n)) = d := by
-    rw [Nat.card_zmultiples, ZMod.addOrderOf_coe _ (NeZero.ne n),
-      Nat.gcd_eq_right (Nat.div_dvd_of_dvd hd), Nat.div_div_self hd (NeZero.ne n)]
-  exact IsAddCyclic.addSubgroup_eq_iff_card_eq.mpr (hcard.trans hcard'.symm)
-
-private theorem nat_mul_eq_div_of_sq_mul {n s k : ℕ} (hs : 0 < s) (hn : n = s ^ 2 * k) :
-    k * s = n / s := by
-  rw [hn, show s ^ 2 * k = s * (k * s) by ring, Nat.mul_div_cancel_left _ hs]
-
-private theorem nat_eq_div_sq_of_mul_eq_div {a n s k : ℕ} (hs : 0 < s) (hn : n = s ^ 2 * k)
-    (h : a * s = n / s) : a = n / s ^ 2 := by
-  rw [hn, Nat.mul_div_cancel_left _ (pow_pos hs 2)]
-  rw [← nat_mul_eq_div_of_sq_mul hs hn] at h
-  exact Nat.eq_of_mul_eq_mul_right hs h
-
-end Generic
-
 variable {V : Type u} [AddCommGroup V] [Module ℚ V] {L : IntegralLattice V}
   {n : ℕ} [NeZero n] (C : SquareZeroCycle L n)
 
@@ -192,6 +99,12 @@ noncomputable def isotropicQuotientSaturation : Submodule ℤ E :=
 theorem isotropicQuotientSaturation_def :
     C.isotropicQuotientSaturation =
       Submodule.saturation (nonZeroDivisors ℤ) C.isotropicQuotientCycle := (rfl)
+
+/-- Membership in the saturation means that some nonzero multiple lies in the cycle. -/
+theorem mem_isotropicQuotientSaturation_iff (w : E) :
+    w ∈ C.isotropicQuotientSaturation ↔ ∃ k : ℤ, k ≠ 0 ∧ k • w ∈ C.isotropicQuotientCycle := by
+  simp only [isotropicQuotientSaturation_def, Submodule.mem_saturation_iff,
+    mem_nonZeroDivisors_iff_ne_zero]
 
 /-- `Mbar` is contained in its saturation `Mbar^sat`. -/
 theorem isotropicQuotientCycle_le_isotropicQuotientSaturation :
@@ -268,14 +181,14 @@ private noncomputable def radicalQuotientIsometryRestrictOfLe [L.IsNondegenerate
       (ℤ ∙ C.nullClass).comap S.subtype) :
     Isometry (L.restrict S).radicalQuotient ((E).restrict T) :=
   Isometry.ofCarrierEquiv
-    ((linearEquivOfSurjKerEq (L.restrictRadicalQuotientMap_surjective S)
+    ((LinearMap.equivOfSurjectiveOfKerEq _ _ (L.restrictRadicalQuotientMap_surjective S)
       (C.restrictQuotientMap_surjective hSP hT)
       (C.ker_restrictQuotientMap hSP hT hker).symm).trans ((E).restrictCarrierEquiv T))
     fun a b ↦ by
       obtain ⟨x, rfl⟩ := L.restrictRadicalQuotientMap_surjective S a
       obtain ⟨y, rfl⟩ := L.restrictRadicalQuotientMap_surjective S b
       rw [LinearEquiv.trans_apply, LinearEquiv.trans_apply,
-        linearEquivOfSurjKerEq_apply, linearEquivOfSurjKerEq_apply,
+        LinearMap.equivOfSurjectiveOfKerEq_apply, LinearMap.equivOfSurjectiveOfKerEq_apply,
         integralForm_restrictCarrierEquiv]
       exact (L.integralForm_restrictRadicalQuotientMap P _ _).trans
         (L.integralForm_restrictRadicalQuotientMap S x y).symm
@@ -408,6 +321,21 @@ private theorem exists_zero_sum_diff_eq (v : ZMod n → ℤ)
     nsmul_eq_mul, hq]
   ring
 
+/-- Pairing with a cycle component gives the cyclic second difference of the coefficients. -/
+theorem integralForm_isotropicQuotientComp_sum (a : ZMod n → ℤ) (j : ZMod n) :
+    (E).integralForm (C.isotropicQuotientComp j) (∑ k, a k • C.isotropicQuotientComp k) =
+      a (j - 1) - 2 * a j + a (j + 1) := by
+  rw [map_sum]
+  simp only [map_zsmul, smul_eq_mul, C.integralForm_isotropicQuotientComp, C.integralForm_comp]
+  have hterm (k : ZMod n) :
+      a k * (-2 * (if j = k then 1 else 0) + (if k = j + 1 then 1 else 0) +
+        (if k = j - 1 then 1 else 0)) =
+      (if j = k then -2 * a k else 0) + (if k = j + 1 then a k else 0) +
+        (if k = j - 1 then a k else 0) := by split_ifs <;> ring
+  simp only [hterm, Finset.sum_add_distrib, Finset.sum_ite_eq, Finset.sum_ite_eq',
+    Finset.mem_univ, ↓reduceIte]
+  ring
+
 /-- Every vector `v : ZMod n → ℤ` with sum `0` and weighted sum `0` modulo `n` is realized as
 `j ↦ Dbar_j · u` for some `u ∈ Mbar`. -/
 theorem exists_mem_isotropicQuotientCycle_integralForm_eq (v : ZMod n → ℤ)
@@ -420,15 +348,7 @@ theorem exists_mem_isotropicQuotientCycle_integralForm_eq (v : ZMod n → ℤ)
   refine ⟨∑ k : ZMod n, a k • C.isotropicQuotientComp k,
     Submodule.sum_mem _ fun k _ ↦ Submodule.smul_mem _ _
       (C.isotropicQuotientComp_mem_isotropicQuotientCycle k), fun j ↦ ?_⟩
-  rw [map_sum]
-  simp only [map_zsmul, smul_eq_mul, C.integralForm_isotropicQuotientComp, C.integralForm_comp]
-  have hterm (k : ZMod n) :
-      a k * (-2 * (if j = k then 1 else 0) + (if k = j + 1 then 1 else 0) +
-        (if k = j - 1 then 1 else 0)) =
-      (if j = k then -2 * a k else 0) + (if k = j + 1 then a k else 0) +
-        (if k = j - 1 then a k else 0) := by split_ifs <;> ring
-  simp only [hterm, Finset.sum_add_distrib, Finset.sum_ite_eq, Finset.sum_ite_eq',
-    Finset.mem_univ, ↓reduceIte]
+  rw [C.integralForm_isotropicQuotientComp_sum]
   have h2 := ha_diff (j - 1); rw [sub_add_cancel] at h2
   linarith [ha_diff j, hb_diff j]
 
@@ -445,27 +365,22 @@ theorem negPairingOnOrthogonal_apply (w : E) (κ : C.isotropicQuotientOrthogonal
     C.negPairingOnOrthogonal w κ = -(E).integralForm w κ := (rfl)
 
 /-- The map `b : R →ₗ[ℤ] R^*`, `b(η)(κ) = -(κ · η)`. -/
-noncomputable def negDualMap :
+noncomputable def negToDual :
     C.isotropicQuotientOrthogonal →ₗ[ℤ] Module.Dual ℤ C.isotropicQuotientOrthogonal :=
   C.negPairingOnOrthogonal.comp C.isotropicQuotientOrthogonal.subtype
 
-/-- Evaluation of `negDualMap`. -/
+/-- Evaluation of `negToDual`. -/
 @[simp]
-theorem negDualMap_apply (η κ : C.isotropicQuotientOrthogonal) :
-    C.negDualMap η κ = -(E).integralForm κ η :=
+theorem negToDual_apply (η κ : C.isotropicQuotientOrthogonal) :
+    C.negToDual η κ = -(E).integralForm κ η :=
   congrArg Neg.neg ((E).isSymm_integralForm.eq η κ)
 
 /-- `b : R → R^*` is injective because `R` is nondegenerate. -/
-theorem negDualMap_injective : Function.Injective C.negDualMap := by
-  rw [← LinearMap.ker_eq_bot]
-  refine eq_bot_iff.mpr fun η hη ↦ ?_
-  have hnd := (nondegenerate_integralForm_iff ((E).restrict C.isotropicQuotientOrthogonal)).mpr
-    ((E).restrict C.isotropicQuotientOrthogonal).form_nondegenerate
-  apply ((E).restrictCarrierEquiv C.isotropicQuotientOrthogonal).map_eq_zero_iff.mp
-  apply hnd.2; intro κ
-  obtain ⟨κ', rfl⟩ := ((E).restrictCarrierEquiv C.isotropicQuotientOrthogonal).surjective κ
-  rw [integralForm_restrictCarrierEquiv]
-  simpa [negDualMap_apply] using LinearMap.congr_fun (LinearMap.mem_ker.mp hη) κ'
+theorem negToDual_injective : Function.Injective C.negToDual := by
+  intro x y hxy
+  apply (E).integralForm_restrict_injective C.isotropicQuotientOrthogonal
+  ext z
+  exact neg_injective (LinearMap.congr_fun hxy z)
 
 /-- The combined map `E →ₗ[ℤ] R^* × ZMod n`, `w ↦ (-(w · -)|_R, c(w))`. -/
 noncomputable def dualProdWeightedPairing :
@@ -529,7 +444,7 @@ theorem negPairingOnOrthogonal_surjective (hL : L.IsUnimodular) :
       exact fun i ↦ (mul_eq_zero.mp (by
         simpa [map_zsmul, smul_eq_mul] using hkw i)).resolve_left hk.ne_zero
   intro f
-  obtain ⟨w, hw⟩ := surjective_integralForm_compl₂_of_isUnimodular E hE
+  obtain ⟨w, hw⟩ := hE.surjective_integralForm_compl₂
     C.isotropicQuotientOrthogonal hsat (-f)
   exact ⟨w, LinearMap.ext fun κ ↦ by simpa using congrArg Neg.neg (LinearMap.congr_fun hw κ)⟩
 
@@ -554,10 +469,11 @@ theorem natCard_map_isotropicQuotientSaturation_weightedPairing [L.IsNondegenera
   exact (Nat.card_congr f.quotKerEquivRange.toEquiv).symm
 
 /-- The image of `Mbar^sat` under `weightedPairing` is `(n / s)ℤ / nℤ`. -/
-theorem map_isotropicQuotientSaturation_weightedPairing_toAddSubgroup [L.IsNondegenerate] :
+theorem map_isotropicQuotientSaturation_weightedPairing_toAddSubgroup_eq_zmultiples
+    [L.IsNondegenerate] :
     (C.isotropicQuotientSaturation.map C.weightedPairing).toAddSubgroup =
       AddSubgroup.zmultiples ((n / C.saturationIndex : ℕ) : ZMod n) :=
-  submodule_zmod_toAddSubgroup_eq_zmultiples C.saturationIndex_dvd
+  toAddSubgroup_eq_zmultiples_of_natCard C.saturationIndex_dvd
     C.natCard_map_isotropicQuotientSaturation_weightedPairing
 
 private noncomputable def dualWeightedPairing :
@@ -569,6 +485,13 @@ private noncomputable def dualWeightedPairing :
     simp only [LinearMap.smul_apply, smul_eq_mul, Int.cast_mul, zsmul_eq_mul, RingHom.id_apply,
       Finset.mul_sum]
     exact Finset.sum_congr rfl fun i _ ↦ by ring
+
+private theorem dualWeightedPairing_integralForm (w : E) :
+    C.dualWeightedPairing ((E).integralForm.compl₂ C.isotropicQuotientCycle.subtype w) =
+      C.weightedPairing w :=
+  Finset.sum_congr rfl fun i _ ↦ by
+    congr 2
+    exact (E).isSymm_integralForm.eq w _
 
 private theorem ker_dualWeightedPairing_eq_range :
     LinearMap.ker C.dualWeightedPairing =
@@ -601,13 +524,7 @@ private theorem ker_dualWeightedPairing_eq_range :
     · rw [map_zsmul, iha, ← map_zsmul]; rfl
   · rintro ⟨⟨u, huM⟩, rfl⟩
     have h := LinearMap.mem_ker.mp (C.isotropicQuotientCycle_le_ker_weightedPairing huM)
-    rw [weightedPairing_apply] at h
-    have heq : C.dualWeightedPairing
-        ((E).integralForm.restrict C.isotropicQuotientCycle ⟨u, huM⟩) =
-        ∑ i : ZMod n, i * (((E).integralForm (C.isotropicQuotientComp i) u : ℤ) : ZMod n) :=
-      Finset.sum_congr rfl fun i _ ↦ by
-        congr 2; exact (E).isSymm_integralForm.eq u _
-    exact heq.trans h
+    exact (C.dualWeightedPairing_integralForm u).trans h
 
 omit [NeZero n] in
 private theorem natCard_range_weightedPairing_aux {W : Type*} [AddCommGroup W] [Module ℚ W]
@@ -624,6 +541,7 @@ private theorem natCard_range_weightedPairing_aux {W : Type*} [AddCommGroup W] [
       (E'.integralForm.compl₂ S.subtype))) :
     Nat.card (LinearMap.range c) =
       (E'.restrict S).discriminant * Nat.card (S ⧸ M.submoduleOf S) := by
+  -- Compute [Dual M : Q0] via Qsat. The two factors are disc(S) and [S : M].
   let Q0 := (LinearMap.range (E'.integralForm.restrict M)).comap
     (Submodule.inclusion hMS).dualMap
   let Qsat := LinearMap.range (E'.integralForm.restrict S)
@@ -670,29 +588,28 @@ theorem natCard_range_weightedPairing (hL : L.IsUnimodular) :
     ((E).disjoint_orthogonal_of_restrict_isNondegenerate C.isotropicQuotientOrthogonal)
     (fun x hx ↦ (C.mem_isotropicQuotientOrthogonal_iff x).mpr fun i ↦
       hx _ (C.isotropicQuotientComp_mem_isotropicQuotientCycle i))
-    (fun s hs ↦ by
-      obtain ⟨k, hk, hks⟩ := Submodule.mem_saturation_iff.mp hs
-      exact ⟨k, mem_nonZeroDivisors_iff_ne_zero.mp hk, hks⟩)
+    (fun s ↦ (C.mem_isotropicQuotientSaturation_iff s).mp)
     C.dualWeightedPairing C.weightedPairing C.ker_dualWeightedPairing_eq_range
-    (surjective_integralForm_compl₂_of_isUnimodular E hE C.isotropicQuotientSaturation
+    (hE.surjective_integralForm_compl₂ C.isotropicQuotientSaturation
       (Submodule.isTorsionFree_quotient_iff.mpr fun k w hk hkw ↦
         Submodule.mem_saturation_of_smul_mem dvd_rfl
           (mem_nonZeroDivisors_iff_ne_zero.mpr hk.ne_zero) hkw))
-    (LinearMap.ext fun w ↦ Finset.sum_congr rfl fun i _ ↦ by
-      congr 2; exact (E).isSymm_integralForm.eq _ w)
+    (LinearMap.ext fun w ↦ (C.dualWeightedPairing_integralForm w).symm)
   rw [hcard, C.natCard_quotient_isotropicQuotientSaturation]
   obtain ⟨k, hk⟩ := C.saturationIndex_sq_dvd
   have hdisc : ((E).restrict C.isotropicQuotientSaturation).discriminant = k :=
     Nat.eq_of_mul_eq_mul_right (pow_pos C.saturationIndex_pos 2)
       (C.discriminant_restrict_isotropicQuotientSaturation_mul_sq.trans (hk.trans (mul_comm _ _)))
   rw [hdisc]
-  exact nat_mul_eq_div_of_sq_mul C.saturationIndex_pos hk
+  refine (Nat.mul_div_cancel_left (k * C.saturationIndex) C.saturationIndex_pos).symm.trans ?_
+  exact congrArg (· / C.saturationIndex) ((by ring : C.saturationIndex * (k * C.saturationIndex) =
+    C.saturationIndex ^ 2 * k).trans hk.symm)
 
 /-- When `L` is unimodular, the image of `E` under `weightedPairing` is `sℤ / nℤ`. -/
-theorem range_weightedPairing_toAddSubgroup (hL : L.IsUnimodular) :
+theorem range_weightedPairing_toAddSubgroup_eq_zmultiples (hL : L.IsUnimodular) :
     (LinearMap.range C.weightedPairing).toAddSubgroup =
       AddSubgroup.zmultiples ((C.saturationIndex : ℕ) : ZMod n) := by
-  have h := submodule_zmod_toAddSubgroup_eq_zmultiples
+  have h := toAddSubgroup_eq_zmultiples_of_natCard
     (Nat.div_dvd_of_dvd C.saturationIndex_dvd) (C.natCard_range_weightedPairing hL)
   rw [Nat.div_div_self C.saturationIndex_dvd (NeZero.ne n)] at h
   exact h
@@ -726,14 +643,14 @@ private theorem ker_mkQ_prod_eq {W : Type*} [AddCommGroup W] [Module ℚ W]
 
 /-- When `L` is unimodular, the homomorphism `w ↦ c(w) mod c(Mbar^sat)` induces an isomorphism
 `R^* / b(R) ≃ₗ[ℤ] c(E) / c(Mbar^sat)`. -/
-noncomputable def dualModNegDualMapEquiv (hL : L.IsUnimodular) :
-    (Module.Dual ℤ C.isotropicQuotientOrthogonal ⧸ LinearMap.range C.negDualMap) ≃ₗ[ℤ]
+noncomputable def dualModNegToDualEquiv (hL : L.IsUnimodular) :
+    (Module.Dual ℤ C.isotropicQuotientOrthogonal ⧸ LinearMap.range C.negToDual) ≃ₗ[ℤ]
       (LinearMap.range C.weightedPairing ⧸
         (C.isotropicQuotientSaturation.map C.weightedPairing).submoduleOf
           (LinearMap.range C.weightedPairing)) :=
-  linearEquivOfSurjKerEq
-    (f := (LinearMap.range C.negDualMap).mkQ.comp C.negPairingOnOrthogonal)
-    (g := ((C.isotropicQuotientSaturation.map C.weightedPairing).submoduleOf
+  LinearMap.equivOfSurjectiveOfKerEq
+    (g := (LinearMap.range C.negToDual).mkQ.comp C.negPairingOnOrthogonal)
+    (h := ((C.isotropicQuotientSaturation.map C.weightedPairing).submoduleOf
       (LinearMap.range C.weightedPairing)).mkQ.comp C.weightedPairing.rangeRestrict)
     (by
       intro x; obtain ⟨f, rfl⟩ := Submodule.mkQ_surjective _ x
@@ -747,19 +664,19 @@ noncomputable def dualModNegDualMapEquiv (hL : L.IsUnimodular) :
       C.isotropicQuotientOrthogonal_le_ker_weightedPairing
       (fun _ hw ↦ C.exists_mem_isotropicQuotientCycle_sub_mem_orthogonal hw))
 
-/-- For `w ∈ E`, `dualModNegDualMapEquiv` sends the class of `-(w · -)|_R` to the class of
+/-- For `w ∈ E`, `dualModNegToDualEquiv` sends the class of `-(w · -)|_R` to the class of
 `c(w)`. -/
-theorem dualModNegDualMapEquiv_mk (hL : L.IsUnimodular) (w : E) :
-    C.dualModNegDualMapEquiv hL (Submodule.Quotient.mk (C.negPairingOnOrthogonal w)) =
+theorem dualModNegToDualEquiv_mk (hL : L.IsUnimodular) (w : E) :
+    C.dualModNegToDualEquiv hL (Submodule.Quotient.mk (C.negPairingOnOrthogonal w)) =
       Submodule.Quotient.mk ⟨C.weightedPairing w, LinearMap.mem_range_self _ w⟩ := by
-  exact linearEquivOfSurjKerEq_apply _ _ _ w
+  exact LinearMap.equivOfSurjectiveOfKerEq_apply _ _ _ _ _ w
 
 /-- When `L` is unimodular, `[R^* : b(R)] = n / s ^ 2`. -/
-theorem natCard_dualModNegDualMap (hL : L.IsUnimodular) :
-    Nat.card (Module.Dual ℤ C.isotropicQuotientOrthogonal ⧸ LinearMap.range C.negDualMap) =
+theorem natCard_dualModNegToDual (hL : L.IsUnimodular) :
+    Nat.card (Module.Dual ℤ C.isotropicQuotientOrthogonal ⧸ LinearMap.range C.negToDual) =
       n / C.saturationIndex ^ 2 := by
   have : L.IsNondegenerate := ⟨hL.nondegenerate⟩
-  rw [Nat.card_congr (C.dualModNegDualMapEquiv hL).toEquiv]
+  rw [Nat.card_congr (C.dualModNegToDualEquiv hL).toEquiv]
   have hle : C.isotropicQuotientSaturation.map C.weightedPairing ≤
       LinearMap.range C.weightedPairing := fun _ ⟨w, _, hw⟩ ↦ ⟨w, hw⟩
   have hcard_mul := AddSubgroup.card_eq_card_quotient_mul_card_addSubgroup
@@ -781,7 +698,6 @@ theorem natCard_dualModNegDualMap (hL : L.IsUnimodular) :
             (LinearMap.range C.weightedPairing)) := hcard_mul
     rw [hK, hsub_card] at this
     exact this.symm
-  obtain ⟨k, hk⟩ := C.saturationIndex_sq_dvd
-  exact nat_eq_div_sq_of_mul_eq_div C.saturationIndex_pos hk hmul
+  rw [sq, ← Nat.div_div_eq_div_mul, ← hmul, Nat.mul_div_cancel _ C.saturationIndex_pos]
 
 end TauCeti.IntegralLattice.SquareZeroCycle

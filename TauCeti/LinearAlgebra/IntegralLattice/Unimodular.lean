@@ -14,6 +14,8 @@ public import TauCeti.LinearAlgebra.IntegralLattice.Orthogonal.Sum
 public import TauCeti.LinearAlgebra.IntegralLattice.Scaling
 public import Mathlib.LinearAlgebra.PerfectPairing.Basic
 
+import TauCeti.LinearAlgebra.Submodule.Primitive
+
 /-!
 # Unimodular integral lattices
 
@@ -248,6 +250,20 @@ end DeterminantCriteria
 /-- The hyperbolic plane is unimodular. -/
 theorem isUnimodular_hyperbolicPlane : hyperbolicPlane.IsUnimodular :=
   hyperbolicPlane.isUnimodular_iff_discriminant_eq_one.mpr hyperbolicPlane_discriminant
+
+/-- On a unimodular lattice every linear form on a primitive submodule extends by pairing
+with a vector of the ambient lattice. -/
+theorem IsUnimodular.surjective_integralForm_compl₂ {W : Type*} [AddCommGroup W]
+    [Module ℚ W] {E' : IntegralLattice W} (hE' : E'.IsUnimodular) (S : Submodule ℤ E')
+    (hsat : Module.IsTorsionFree ℤ (E' ⧸ S)) :
+    Function.Surjective (E'.integralForm.compl₂ S.subtype) := by
+  have : E'.IsNondegenerate := ⟨hE'.nondegenerate⟩
+  obtain ⟨T, hST⟩ := (Submodule.exists_isCompl_iff_isTorsionFree_quotient S).mpr hsat
+  intro f
+  obtain ⟨w, hw⟩ := (E'.isUnimodular_iff_integralForm_bijective.mp hE').2
+    (f.comp (S.projectionOnto T hST))
+  exact ⟨w, LinearMap.ext fun s ↦ by
+    simpa [Submodule.projectionOnto_apply_left] using LinearMap.congr_fun hw (s : E')⟩
 
 end IntegralLattice
 

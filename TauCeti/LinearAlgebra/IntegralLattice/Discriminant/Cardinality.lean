@@ -11,6 +11,8 @@ public import TauCeti.LinearAlgebra.IntegralLattice.Discriminant.Group
 public import TauCeti.LinearAlgebra.IntegralLattice.Gram
 import TauCeti.LinearAlgebra.BilinearForm.Dual.Index
 
+public import TauCeti.LinearAlgebra.IntegralLattice.Restriction
+
 /-!
 # Cardinality of an integral lattice's discriminant group
 
@@ -217,5 +219,58 @@ theorem exists_mem_dualCarrier_eq_nsmul (hn : ∀ x : L.DiscriminantGroup, n •
   exact ⟨y, y.property, hy'.symm⟩
 
 end Torsion
+
+/-- The restricted pairing is injective when the restricted lattice is nondegenerate. -/
+theorem integralForm_restrict_injective
+    {W : Type*} [AddCommGroup W] [Module ℚ W] (E' : IntegralLattice W) (S : Submodule ℤ E')
+    [(E'.restrict S).IsNondegenerate] : Function.Injective (E'.integralForm.restrict S) := by
+  intro x y hxy
+  have hnd := (nondegenerate_integralForm_iff (E'.restrict S)).mpr
+      (E'.restrict S).form_nondegenerate
+  apply (E'.restrictCarrierEquiv S).injective; apply sub_eq_zero.mp; apply hnd.1; intro z
+  obtain ⟨t, rfl⟩ := (E'.restrictCarrierEquiv S).surjective z
+  rw [map_sub, LinearMap.sub_apply, integralForm_restrictCarrierEquiv,
+      integralForm_restrictCarrierEquiv]
+  exact sub_eq_zero.mpr (LinearMap.congr_fun hxy t)
+
+/-- The discriminant of a nondegenerate restriction is the index of its pairing in the dual. -/
+theorem natCard_dual_quotient_range_integralForm {W : Type*} [AddCommGroup W]
+    [Module ℚ W] (E' : IntegralLattice W) (S : Submodule ℤ E')
+    [(E'.restrict S).IsNondegenerate] :
+    Nat.card (Module.Dual ℤ S ⧸ LinearMap.range (E'.integralForm.restrict S)) =
+      (E'.restrict S).discriminant := by
+  let eD : Module.Dual ℤ S ≃ₗ[ℤ] (E'.restrict S).dualCarrier :=
+    (LinearEquiv.dualMap (E'.restrictCarrierEquiv S).symm).trans
+      (E'.restrict S).dualPairingEquiv.symm
+  have heD (f : Module.Dual ℤ S) (t : S) :
+      ((E'.restrict S).dualPairingEquiv (eD f) (E'.restrictCarrierEquiv S t) : ℚ) = f t := by
+    simp [eD]
+  have hmap : (LinearMap.range (E'.integralForm.restrict S)).map eD.toLinearMap =
+      (E'.restrict S).carrierInDual := by
+    ext z; rw [Submodule.mem_map_equiv, LinearMap.mem_range, (E'.restrict S).mem_carrierInDual_iff]
+    constructor
+    · rintro ⟨s, hs⟩
+      have hz : z = ⟨(E'.restrictCarrierEquiv S s).val,
+          (E'.restrict S).le_dualCarrier (E'.restrictCarrierEquiv S s).property⟩ :=
+        (E'.restrict S).dualPairingEquiv.injective <| LinearMap.ext fun y ↦ by
+          obtain ⟨t, rfl⟩ := (E'.restrictCarrierEquiv S).surjective y
+          apply Int.cast_injective (α := ℚ)
+          rw [← LinearEquiv.apply_symm_apply eD z, heD, ← hs,
+            (E'.restrict S).dualPairingEquiv_cast, ← (E'.restrict S).integralForm_cast,
+            integralForm_restrictCarrierEquiv]
+          rfl
+      rw [hz]; exact (E'.restrictCarrierEquiv S s).property
+    · intro hz
+      obtain ⟨s, hs⟩ := (E'.restrictCarrierEquiv S).surjective ⟨z.val, hz⟩
+      refine ⟨s, LinearMap.ext fun t ↦ Int.cast_injective (α := ℚ) ?_⟩
+      have hcast := (E'.restrict S).dualPairingEquiv_cast z (E'.restrictCarrierEquiv S t)
+      have hlhs : ((E'.restrict S).dualPairingEquiv z (E'.restrictCarrierEquiv S t) : ℚ) =
+          ((eD.symm z) t : ℚ) := by rw [← heD (eD.symm z) t, LinearEquiv.apply_symm_apply]
+      rw [hlhs] at hcast
+      rw [hcast, ← congrArg Subtype.val hs, ← (E'.restrict S).integralForm_cast,
+        integralForm_restrictCarrierEquiv]
+      rfl
+  rw [Nat.card_congr (Submodule.Quotient.equiv _ _ eD hmap).toEquiv,
+    (E'.restrict S).natCard_discriminantGroup]
 
 end TauCeti.IntegralLattice
