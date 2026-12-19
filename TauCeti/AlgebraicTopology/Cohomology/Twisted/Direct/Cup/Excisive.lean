@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicTopology.Cohomology.Twisted.Direct.Cup.Relative
+public import TauCeti.AlgebraicTopology.Cohomology.Twisted.Direct.Cup
 public import TauCeti.AlgebraicTopology.Cohomology.Twisted.Direct.Excision
 
 /-!
