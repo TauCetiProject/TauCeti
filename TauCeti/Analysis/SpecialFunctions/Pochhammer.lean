@@ -23,7 +23,8 @@ This file complements `Mathlib.Analysis.SpecialFunctions.Pochhammer` with norm b
 evaluated ascending Pochhammer polynomial `(ascPochhammer R n).eval x = x (x + 1) ⋯ (x + n - 1)`
 in a seminormed ring satisfying `‖(1 : R)‖ = 1`. It also bounds the two endpoint factors on a
 complex vertical line by the evaluated ascending Pochhammer polynomial, and shows that the rising
-factorial `(x + n)ₖ` is asymptotic to `nᵏ` as `n → ∞`.
+factorial `(x + n)ₖ` is asymptotic to `nᵏ` as `n → ∞`, and records that evaluating the complex
+polynomial at a real point gives the cast of the real one.
 
 ## Main results
 
@@ -54,6 +55,8 @@ factorial `(x + n)ₖ` is asymptotic to `nᵏ` as `n → ∞`.
   field of characteristic zero with continuous `ℚ≥0`-action, `(x + n)ₖ / nᵏ → 1` as `n → ∞`.
 * `TauCeti.tendsto_ascPochhammer_eval_add_natCast_sub_div_pow`: the same limit for the shifted
   argument `x + (n - j)`, for every fixed `j : ℕ`.
+* `Complex.ascPochhammer_eval_ofReal`: for real `x`,
+  `((ascPochhammer ℝ n).eval x : ℂ) = (ascPochhammer ℂ n).eval (x : ℂ)`.
 
 The two norm lower bounds and their real-valued prerequisite are adapted from the Pochhammer
 bounds in the lean-DLMF project (<https://github.com/bjbraams/lean-DLMF>), file
@@ -286,3 +289,14 @@ theorem tendsto_ascPochhammer_eval_add_natCast_sub_div_pow {𝕜 : Type*} [Field
   rw [Nat.cast_sub hj, hx]
 
 end TauCeti
+
+namespace Complex
+
+/-- The cast to `ℂ` of the real ascending Pochhammer polynomial evaluated at `x` is the complex
+one evaluated at `(x : ℂ)`: `((x)ₙ : ℝ)` is `(x)ₙ` computed in `ℂ`. -/
+@[norm_cast]
+theorem ascPochhammer_eval_ofReal (n : ℕ) (x : ℝ) :
+    (((ascPochhammer ℝ n).eval x : ℝ) : ℂ) = (ascPochhammer ℂ n).eval (x : ℂ) :=
+  ((ascPochhammer_eval₂ ofRealHom n (x : ℂ)).trans (Polynomial.eval₂_at_apply ofRealHom x)).symm
+
+end Complex
