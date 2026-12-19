@@ -16,9 +16,9 @@ import TauCeti.Topology.MetricSpace.ThickenedIndicator
 /-!
 # Compactness of functions with the sub-mean-value property
 
-Let `E` be a finite-dimensional real normed space with an additive Haar measure `μ`, and let
-`U ⊆ E` be open. Consider functions `u`, locally integrable on `U`, with the
-**sub-mean-value property** at almost every point of `U`:
+Let `E` be a proper normed additive group, such as a finite-dimensional real normed space, with
+an additive Haar measure `μ`, and let `U ⊆ E` be open. Consider functions `u`, locally integrable
+on `U`, with the **sub-mean-value property** at almost every point of `U`:
 
 `u x ≤ ⨍ z in ball x r, u z ∂μ` whenever `closedBall x r ⊆ U`.
 
@@ -78,8 +78,8 @@ open scoped ENNReal NNReal symmDiff
 
 namespace TauCeti
 
-variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
-  [MeasurableSpace E] [BorelSpace E] {μ : Measure E} [μ.IsAddHaarMeasure]
+variable {E : Type*} [NormedAddCommGroup E] [ProperSpace E] [MeasurableSpace E] [BorelSpace E]
+  {μ : Measure E} [μ.IsAddHaarMeasure]
 
 /-- **A function with the sub-mean-value property is close to its ball averages.** Let `g` be
 integrable with `g x ≤ A_r g x` at almost every point of the support of a bounded `L`-Lipschitz

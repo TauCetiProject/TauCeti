@@ -530,24 +530,6 @@ theorem lintegral_enorm_ballAverage_add_sub_ballAverage_le (hf : Integrable f mu
       rw [lintegral_indicator hD, setLIntegral_const, div_eq_mul_inv]
       ring
 
-/-- The integrand of the pairing of a bounded continuous weight with a ball average, as a function
-of the point and of the translation, is integrable: this is what lets Fubini exchange the two
-integrations in `TauCeti.abs_integral_mul_ballAverage_sub_integral_mul_le`. -/
-private theorem integrable_mul_comp_add_prod_restrict_ball {ψ g : E → ℝ} {C : ℝ}
-    (hψ : Continuous ψ) (hC : ∀ x, ‖ψ x‖ ≤ C) (hg : Integrable g mu) :
-    Integrable (fun p : E × E ↦ ψ p.1 * g (p.1 + p.2)) (mu.prod (mu.restrict (ball 0 r))) := by
-  have hm : AEStronglyMeasurable (fun p : E × E ↦ g (p.1 + p.2)) (mu.prod mu) :=
-    hg.aestronglyMeasurable.comp_quasiMeasurePreserving
-      (quasiMeasurePreserving_add (μ := mu) (ν := mu))
-  have hprod : mu.prod (mu.restrict (ball 0 r)) = (mu.prod mu).restrict (univ ×ˢ ball 0 r) := by
-    rw [← Measure.prod_restrict, Measure.restrict_univ]
-  have hgi : Integrable (fun p : E × E ↦ g (p.1 + p.2)) (mu.prod (mu.restrict (ball 0 r))) := by
-    refine ⟨hprod ▸ hm.restrict, ?_⟩
-    rw [HasFiniteIntegral, lintegral_prod_symm _ (hprod ▸ hm.eNorm.restrict)]
-    simp only [lintegral_add_right_eq_self (fun x ↦ ‖g x‖ₑ), setLIntegral_const]
-    exact ENNReal.mul_lt_top hg.2 measure_ball_lt_top
-  exact hgi.bdd_mul (hψ.comp continuous_fst).aestronglyMeasurable (ae_of_all _ fun p ↦ hC p.1)
-
 /-- **Ball averages against a Lipschitz weight.** For an integrable real function `g` and a
 bounded `L`-Lipschitz `ψ`, pairing `ψ` with the ball average of `g` at scale `r`
 differs from pairing it with `g` by at most `L r ∫ |g|`. By Fubini the first pairing averages the
@@ -558,9 +540,11 @@ theorem abs_integral_mul_ballAverage_sub_integral_mul_le {ψ g : E → ℝ} {L :
     |∫ x, ψ x * ballAverage mu r g x ∂mu - ∫ x, ψ x * g x ∂mu| ≤ L * r * ∫ x, |g x| ∂mu := by
   -- Fubini: pairing `ψ` with the ball average averages the pairings of `g` with the translates
   -- `ψ (· - e)`, `e ∈ B`.
-  have hG := integrable_mul_comp_add_prod_restrict_ball hψ.continuous hC hg (r := r)
   set B := ball (0 : E) r
   have : IsFiniteMeasure (mu.restrict B) := isFiniteMeasure_restrict.2 measure_ball_lt_top.ne
+  have hG : Integrable (fun p : E × E ↦ ψ p.1 * g (p.1 + p.2)) (mu.prod (mu.restrict B)) :=
+    ((integrable_vadd_prod hg).bdd_mul (hψ.continuous.comp continuous_fst).aestronglyMeasurable
+      (ae_of_all _ fun p ↦ hC p.1)).congr (ae_of_all _ fun p ↦ by simp [add_comm])
   have hB0 : mu.real B ≠ 0 :=
     (ENNReal.toReal_pos (measure_ball_pos mu 0 hr).ne' measure_ball_lt_top.ne).ne'
   have hψg (e : E) : Integrable (fun y ↦ ψ (y - e) * g y) mu :=

@@ -76,9 +76,9 @@ times the dimension power of its diameter
 
 In a nontrivial finite-dimensional real normed space, the additive Haar measure of the ball of
 radius `r` about any point tends to `∞` as `r → ∞`
-(`MeasureTheory.Measure.tendsto_addHaar_ball_atTop`). At a fixed radius, the ball moves little in
-measure under small translations: `μ (B(h, r) ∆ B(0, r)) → 0` as `h → 0`
-(`MeasureTheory.Measure.tendsto_addHaar_ball_symmDiff_ball`).
+(`MeasureTheory.Measure.tendsto_addHaar_ball_atTop`). At a fixed radius, in any proper normed
+additive group, the ball moves little in measure under small translations:
+`μ (B(h, r) ∆ B(0, r)) → 0` as `h → 0` (`MeasureTheory.Measure.tendsto_addHaar_ball_symmDiff_ball`).
 
 An element of finite order acting linearly on a finite-dimensional real space preserves every
 additive Haar measure, because its determinant has finite order and so absolute value one
@@ -329,8 +329,7 @@ end BallAtTop
 
 section BallSymmDiff
 
-variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
-  [MeasurableSpace E] [BorelSpace E]
+variable {E : Type*} [NormedAddCommGroup E] [ProperSpace E] [MeasurableSpace E] [BorelSpace E]
 
 open Filter Topology in
 open scoped symmDiff in
