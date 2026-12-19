@@ -19,8 +19,8 @@ quadratic Killing-Casimir conformal state. When the invariant form is c times th
 form and 1-2ac is nonzero, its conformal modes are the native Sugawara modes. They satisfy
 all integer Virasoro identities, L(-1)=T and L(0)=D. Every weight space is finite and all
 negative weights vanish. Finiteness of the Lie algebra follows from its nondegenerate
-Killing form, rather than an extra caller hypothesis. The central-charge projection includes
-the zero-carrier normalization; a nontrivial carrier recovers the native Sugawara value.
+Killing form, rather than an extra caller hypothesis. The central charge is the Sugawara
+value `sugawaraCentralCharge K L a c`.
 
 The energy and finite-piece proofs follow Popov's `VOA/Foundations/AffineLie.lean` at
 faedf8eb9e3fe275d3ac09e645aac694e496e965. The conformal assembly uses the already native
