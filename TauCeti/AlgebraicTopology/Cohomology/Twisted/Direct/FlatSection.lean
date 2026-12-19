@@ -30,7 +30,10 @@ cohomology (`TopPair.sectionCohomologyMap_comp_singularCohomologyπ`), with the 
 morphisms of pairs (`TopPair.sectionCohomologyMap_comp_singularCohomologyδ`) and of triples
 (`TauCeti.TopTriple.sectionCohomologyMap_comp_singularCohomologyδ`), the flat section being
 restricted to the subspace, and with changes of coefficients
-(`TopPair.directCohomologyCoefficientMap_comp_sectionCohomologyMap`).
+(`TopPair.directCohomologyCoefficientMap_comp_sectionCohomologyMap`). Both forms are natural in the
+target (`TopPair.directCohomologyMap_comp_sectionCohomologyMap`), and in the source, the cosection
+being pulled back (`TopPair.sectionCohomologyMap_comp_singularCohomologyMap`), and similarly for
+the absolute form.
 
 This is the cohomological counterpart of `TauCeti.LocalCoefficientSystem.sectionHomologyMap`,
 which pushes ordinary homology forward along a flat section of `Hom(M, f*K)`. For a Serre
@@ -44,6 +47,8 @@ the fibres to the cohomology of `E`.
   section of `Hom(f*K, M)`.
 * `TopPair.sectionCohomologyMap`: its relative form, for a map of pairs.
 * `TopPair.subspaceCosection`: the restriction of a cosection to the subspace of a pair.
+* `TopPair.pullbackCosection`, `TauCeti.LocalCoefficientSystem.pullbackCosection`: the pullback
+  of a cosection along a map of pairs, or a continuous map.
 
 ## References
 
@@ -79,6 +84,54 @@ lemma sectionCohomologyMap_def (n : ℕ) :
       cohomologyPullback f K n ≫ cohomologyCoefficientMap s n ≫
         (cohomologyConstantIso X M n).hom :=
   (rfl)
+
+/-- **Pulling back along a flat section is natural in the target space.** For continuous maps
+`f : X ⟶ Y` and `g : Y ⟶ Z`, a local system `K` on `Z` and a cosection `s` of `f*(g*K)` over `X`,
+the pullback along `g` followed by the pullback along `s` is the pullback, along the composite, of
+`s` read as a cosection of `(f ≫ g)*K`. -/
+@[reassoc]
+lemma cohomologyPullback_comp_sectionCohomologyMap {Z : TopCat.{u}} (g : Y ⟶ Z)
+    (K : LocalCoefficientSystem.{u, u, u} R Z)
+    (s : (pullback f.hom).obj ((pullback g.hom).obj K) ⟶ (constantFunctor X).obj M) (n : ℕ) :
+    cohomologyPullback g K n ≫ sectionCohomologyMap f ((pullback g.hom).obj K) s n =
+      sectionCohomologyMap (f ≫ g) K ((pullbackCompIso f.hom g.hom).hom.app K ≫ s) n := by
+  rw [sectionCohomologyMap_def, sectionCohomologyMap_def, cohomologyCoefficientMap_comp,
+    Category.assoc, cohomologyPullback_comp_assoc]
+
+section Pullback
+
+variable {W : TopCat.{u}} (g : W ⟶ X)
+
+/-- The pullback of a cosection `s` of `f*K` over `X` along a continuous map `g : W ⟶ X`: a
+cosection of `(g ≫ f)*K` over `W`, taking at `w` the value of `s` at `g w`. -/
+def pullbackCosection : (pullback (g ≫ f).hom).obj K ⟶ (constantFunctor W).obj M :=
+  (pullbackCompIso g.hom f.hom).hom.app K ≫ (pullback g.hom).map s ≫
+    (pullbackConstantIso g.hom M).hom
+
+/-- The pullback of a cosection along a continuous map takes at a point the value of the
+cosection at its image. -/
+@[simp]
+lemma pullbackCosection_app (x : FundamentalGroupoid W) :
+    (pullbackCosection f K s g).app x = s.app ((FundamentalGroupoid.map g.hom).obj x) := by
+  simp only [pullbackCosection, NatTrans.comp_app, pullbackCompIso_hom_app_app, pullback_map_app,
+    pullbackConstantIso_hom_app]
+  -- What remains composes with the identities of the fibre of `K` and of the constant module,
+  -- written through definitionally equal pullbacks, which the simp set cannot rewrite.
+  exact (Category.id_comp _).trans (Category.comp_id _)
+
+/-- **Pulling back along a flat section is natural in the source space.** For a continuous map
+`g : W ⟶ X`, the pullback along a cosection `s` over `X` followed by the map induced by `g` on
+singular cohomology is the pullback, along the composite, of the pullback of `s` to `W`. -/
+@[reassoc]
+lemma sectionCohomologyMap_comp_singularCohomologyMap (n : ℕ) :
+    sectionCohomologyMap f K s n ≫ TopCat.singularCohomologyMap g n =
+      sectionCohomologyMap (g ≫ f) K (pullbackCosection f K s g) n := by
+  rw [sectionCohomologyMap_def, sectionCohomologyMap_def, Category.assoc, Category.assoc,
+    ← cohomologyConstantIso_hom_space_naturality, cohomologyPullback_coefficient_naturality_assoc,
+    pullbackCosection, cohomologyCoefficientMap_comp, cohomologyCoefficientMap_comp,
+    ← cohomologyPullback_comp_assoc, Category.assoc, Category.assoc]
+
+end Pullback
 
 end TauCeti.LocalCoefficientSystem
 
@@ -126,6 +179,69 @@ lemma directCohomologyCoefficientMap_comp_sectionCohomologyMap
       sectionCohomologyMap f K' ((pullback (Hom.fst f).hom).map η ≫ s) n := by
   rw [sectionCohomologyMap_def, sectionCohomologyMap_def, directCohomologyMap_naturality_assoc,
     directCohomologyCoefficientMap_comp_assoc]
+
+variable {f} in
+/-- Two maps of pairs with the same ambient component have the same pullback along a flat section,
+after the canonical identification of the pulled-back coefficient systems. -/
+lemma sectionCohomologyMap_congr {f' : P ⟶ Q} (h : Hom.fst f = Hom.fst f') (n : ℕ) :
+    sectionCohomologyMap f K s n =
+      sectionCohomologyMap f' K (eqToHom (congrArg (fun g : P.fst ⟶ Q.fst ↦
+        (pullback g.hom).obj K) h).symm ≫ s) n := by
+  obtain rfl : f = f' := hom_ext_of_fst f h
+  rw [eqToHom_refl, Category.id_comp]
+
+/-- **Pulling back along a flat section is natural in the target pair.** For maps of pairs
+`f : P ⟶ Q` and `g : Q ⟶ S`, a local system `K` on `S` and a cosection `s` of `f*(g*K)` over `P`,
+the map induced by `g` followed by the pullback along `s` is the pullback, along the composite map
+of pairs, of `s` read as a cosection of `(f ≫ g)*K`. -/
+@[reassoc]
+lemma directCohomologyMap_comp_sectionCohomologyMap {S : TopPair.{u}} (g : Q ⟶ S)
+    (K : LocalCoefficientSystem.{u, u, u} R S.fst)
+    (s : (pullback (Hom.fst f).hom).obj ((pullback (Hom.fst g).hom).obj K) ⟶
+      (constantFunctor P.fst).obj M) (n : ℕ) :
+    directCohomologyMap g K n ≫ sectionCohomologyMap f ((pullback (Hom.fst g).hom).obj K) s n =
+      sectionCohomologyMap (f ≫ g) K ((fstPullbackCompIso f g K).hom ≫ s) n := by
+  rw [sectionCohomologyMap_def, sectionCohomologyMap_def, directCohomologyMap_comp]
+  simp only [Category.assoc, ← directCohomologyCoefficientMap_comp_assoc, Iso.inv_hom_id_assoc]
+
+section Pullback
+
+variable {P' : TopPair.{u}} (g : P' ⟶ P)
+
+/-- The pullback of a cosection `s` of `f*K` over `P` along a map of pairs `g : P' ⟶ P`: a
+cosection of `(g ≫ f)*K` over `P'`, taking at `x` the value of `s` at `g x`. -/
+def pullbackCosection :
+    (pullback (Hom.fst (g ≫ f)).hom).obj K ⟶ (constantFunctor P'.fst).obj M :=
+  (fstPullbackCompIso g f K).hom ≫ (pullback (Hom.fst g).hom).map s ≫
+    (pullbackConstantIso (Hom.fst g).hom M).hom
+
+/-- The pullback of a cosection along a map of pairs takes at a point the value of the cosection
+at its image. -/
+@[simp]
+lemma pullbackCosection_app (x : FundamentalGroupoid P'.fst) :
+    (pullbackCosection f K s g).app x =
+      s.app ((FundamentalGroupoid.map (Hom.fst g).hom).obj x) := by
+  simp only [pullbackCosection, NatTrans.comp_app, fstPullbackCompIso_hom_app,
+    LocalCoefficientSystem.pullbackConstantIso_hom_app, LocalCoefficientSystem.pullback_map_app]
+  -- As in the absolute case, the remaining identities are written through definitionally equal
+  -- pullbacks.
+  exact (Category.id_comp _).trans (Category.comp_id _)
+
+/-- **Pulling back along a flat section is natural in the source pair.** For a map of pairs
+`g : P' ⟶ P`, the pullback along a cosection `s` over `P` followed by the map induced by `g` on
+relative singular cohomology is the pullback, along the composite map of pairs, of the pullback of
+`s` to `P'`. -/
+@[reassoc]
+lemma sectionCohomologyMap_comp_singularCohomologyMap (n : ℕ) :
+    sectionCohomologyMap f K s n ≫ TopPair.singularCohomologyMap g n =
+      sectionCohomologyMap (g ≫ f) K (pullbackCosection f K s g) n := by
+  rw [sectionCohomologyMap_def, sectionCohomologyMap_def, Category.assoc, Category.assoc,
+    ← directCohomologyConstantIso_hom_pair_naturality, directCohomologyMap_naturality_assoc,
+    directCohomologyMap_comp, pullbackCosection, directCohomologyCoefficientMap_comp,
+    directCohomologyCoefficientMap_comp]
+  simp only [Category.assoc, ← directCohomologyCoefficientMap_comp_assoc, Iso.inv_hom_id_assoc]
+
+end Pullback
 
 /-- The restriction of a cosection `s` of `f*K` with values in `M`, over `P`, to the subspace of
 `P`: a cosection, with values in `M`, of the pullback along the map of subspaces of the restriction
