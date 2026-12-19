@@ -293,11 +293,12 @@ theorem HasShiftedInitialSerreCuspGerm.hasShiftedCuspGerm
     HasShiftedCuspGerm n r (J 0) v₀ := hJ.2
 
 /-- Every cusp germ forced by the actual initial datum is analytic at the cusp. -/
-theorem HasShiftedInitialSerreCuspGerm.germs_analyticAt_zero
+theorem HasShiftedInitialSerreCuspGerm.analyticAt_shiftedSerreCuspGerm_zero
     {k n : ℤ} {r : ℂ} {J : ℕ → ℍ → ℂ} {v₀ : ℂ → ℂ}
     (hJ : HasShiftedInitialSerreCuspGerm k n r J v₀) (j : ℕ) :
     AnalyticAt ℂ (shiftedSerreCuspGerm k n r v₀ j) 0 :=
-  analyticAt_shiftedSerreCuspGerm_zero hJ.2.1 j
+  _root_.TauCeti.ModularCovariantDifferentialEquations.analyticAt_shiftedSerreCuspGerm_zero
+    hJ.2.1 j
 
 /-- One actual Serre step has the canonical cusp germ forced by the recurrence. -/
 private theorem shifted_serre_next_on_slit
@@ -351,7 +352,8 @@ theorem HasShiftedInitialSerreCuspGerm.eventually_isCuspRep_shiftedSerreCuspGerm
       have hnear := eventually_nhdsNE_eventually_nhds_iff.mpr ih
       have han : ∀ᶠ q in 𝓝[≠] (0 : ℂ),
           AnalyticAt ℂ (shiftedSerreCuspGerm k n r v₀ j) q :=
-        (hJ.germs_analyticAt_zero j).eventually_analyticAt.filter_mono nhdsWithin_le_nhds
+        (hJ.analyticAt_shiftedSerreCuspGerm_zero j).eventually_analyticAt.filter_mono
+          nhdsWithin_le_nhds
       have hball : ∀ᶠ q : ℂ in 𝓝[≠] 0, ‖q‖ < 1 := by
         filter_upwards [nhdsWithin_le_nhds
           (Metric.ball_mem_nhds (0 : ℂ) zero_lt_one)] with q hq
@@ -498,7 +500,7 @@ private theorem actual_cusp_monic_eq_zero_at_cusp
     ∑ j : Fin s, β j q * shiftedSerreCuspGerm k n r v₀ j.val q
   have hEcont : ContinuousAt E 0 := by
     have hvcont (j : ℕ) : ContinuousAt (shiftedSerreCuspGerm k n r v₀ j) 0 :=
-      (hJ.germs_analyticAt_zero j).continuousAt
+      (hJ.analyticAt_shiftedSerreCuspGerm_zero j).continuousAt
     have hbcont (j : Fin s) : ContinuousAt (β j) 0 := (hb.1 j).continuousAt
     dsimp only [E]
     fun_prop
