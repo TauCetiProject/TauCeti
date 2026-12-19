@@ -502,6 +502,23 @@ lemma directCochainComplexι_unionCochainComplexToSmall :
   exact (TopPair.directCochainComplexι_comp_cochainComplexPullback_assoc
     (TopPair.ofSubset (U ∪ V)) L _).trans zero_comp
 
+variable {L U V} in
+/-- A morphism into the cochains of `X` whose restriction to the cochains of `U ∪ V` subordinate to
+the cover is zero lifts to the cochains vanishing on the simplices of `U` and of `V`. -/
+def smallRelativeCochainComplexLift {C : CochainComplex (ModuleCat.{max v w} R) ℕ}
+    (f : C ⟶ L.cochainComplex) (hf : f ≫ unionCochainComplexToSmall L U V = 0) :
+    C ⟶ smallRelativeCochainComplex L U V :=
+  kernel.lift _ f hf
+
+variable {L U V} in
+/-- The lift to the cochains vanishing on the simplices of `U` and of `V`, read in the cochains of
+`X`, is the original morphism. -/
+@[reassoc (attr := simp)]
+lemma smallRelativeCochainComplexLift_ι {C : CochainComplex (ModuleCat.{max v w} R) ℕ}
+    (f : C ⟶ L.cochainComplex) (hf : f ≫ unionCochainComplexToSmall L U V = 0) :
+    smallRelativeCochainComplexLift f hf ≫ smallRelativeCochainComplexι L U V = f :=
+  kernel.lift_ι _ _ _
+
 /-- **The inclusion of the relative cochains of `(X, U ∪ V)`** into the cochains vanishing on the
 simplices of `U` and of `V`. -/
 def directCochainComplexToSmallRelative :
@@ -532,34 +549,55 @@ private def directSmallRelativeShortComplexHom :
     -- definition, so both composites are `unionCochainComplexToSmall`.
     exact Category.id_comp _
 
+/-- The inclusion of the relative cochains of `(X, U ∪ V)` into the cochains vanishing on the
+simplices of `U` and of `V` is a quasi-isomorphism as soon as the restriction from `U ∪ V` to its
+cochains subordinate to the cover is one: the two cochain sequences agree on the cochains of `X`. -/
+theorem quasiIso_directCochainComplexToSmallRelative_of_quasiIso
+    (h : QuasiIso (cochainComplexToSmall ((pullback (X := TopCat.of ↥(U ∪ V))
+      (ContinuousMap.subtypeVal (U ∪ V))).obj L) ((↑) ⁻¹' U) ((↑) ⁻¹' V))) :
+    QuasiIso (directCochainComplexToSmallRelative L U V) :=
+  HomologicalComplex.HomologySequence.quasiIso_τ₁ (directSmallRelativeShortComplexHom L U V)
+    ((TopPair.ofSubset (U ∪ V)).shortExact_directCochainComplexShortComplex L)
+    (shortExact_smallRelativeCochainShortComplex L U V) (inferInstanceAs (QuasiIso (𝟙 _))) h
+
 end SmallRelative
 
 section QuasiIso
 
-/- The ground ring lies in a universe `max v w₁` containing that of the points of `X`, and the
-fibres of `L` in a universe containing that of the ground ring, as the small-cochain theorem
-requires; this is the form in which the relative cup products of
-`TauCeti.AlgebraicTopology.Cohomology.Twisted.Direct.Cup.Excisive` use the comparison. -/
-variable {R : Type (max v w₁)} [Ring R] {X : TopCat.{v}}
-  (L : LocalCoefficientSystem.{max v w₁, v, max v w₁ w} R X) {U V : Set X}
+variable {R : Type u} [Ring R] {X : TopCat.{v}} (L : LocalCoefficientSystem.{u, v, max u v w} R X)
+  {U V : Set X}
 
 /-- **The small-cochain comparison for subsets open in their union**: if `U` and `V` are open in
 `U ∪ V`, the inclusion of the relative cochains of `(X, U ∪ V)` with values in `L` into the cochains
 vanishing on the simplices of `U` and of `V` is a quasi-isomorphism. -/
 theorem quasiIso_directCochainComplexToSmallRelative
     (hU : IsOpen ((↑) ⁻¹' U : Set ↥(U ∪ V))) (hV : IsOpen ((↑) ⁻¹' V : Set ↥(U ∪ V))) :
-    QuasiIso (directCochainComplexToSmallRelative.{max v w₁, v, max w₁ w} L U V) := by
-  have hcov : ((↑) ⁻¹' U : Set ↥(U ∪ V)) ∪ (↑) ⁻¹' V = Set.univ :=
-    Set.eq_univ_of_forall fun x ↦ x.property
-  have := quasiIso_cochainComplexToSmall.{max v w₁, v, w}
-    ((pullback (X := TopCat.of ↥(U ∪ V)) (ContinuousMap.subtypeVal (U ∪ V))).obj L) hU hV hcov
-  exact HomologicalComplex.HomologySequence.quasiIso_τ₁
-    (directSmallRelativeShortComplexHom.{max v w₁, v, max w₁ w} L U V)
-    (TopPair.shortExact_directCochainComplexShortComplex.{max v w₁, v, max w₁ w}
-      (TopPair.ofSubset (U ∪ V)) L)
-    (shortExact_smallRelativeCochainShortComplex.{max v w₁, v, max w₁ w} L U V)
-    (inferInstanceAs (QuasiIso (𝟙 _))) this
+    QuasiIso (directCochainComplexToSmallRelative.{u, v, max u w} L U V) :=
+  quasiIso_directCochainComplexToSmallRelative_of_quasiIso.{u, v, max u w} L U V
+    (quasiIso_cochainComplexToSmall ((pullback (X := TopCat.of ↥(U ∪ V))
+      (ContinuousMap.subtypeVal (U ∪ V))).obj L) hU hV (Set.eq_univ_of_forall fun x ↦ x.property))
 
 end QuasiIso
+
+section QuasiIsoMax
+
+/- The ground ring lies in a universe `max v w₁` containing that of the points of `X`, and the
+fibres of `L` in a universe containing that of the ground ring; this is the form in which the
+relative cup products of `TauCeti.AlgebraicTopology.Cohomology.Twisted.Direct.Cup.Excisive` use the
+comparison. There the inclusion is `directCochainComplexToSmallRelative.{max v w₁, v, max w₁ w}`, a
+different constant from the inclusion of the general statement. -/
+variable {R : Type (max v w₁)} [Ring R] {X : TopCat.{v}}
+  (L : LocalCoefficientSystem.{max v w₁, v, max v w₁ w} R X) {U V : Set X}
+
+/-- `TauCeti.LocalCoefficientSystem.quasiIso_directCochainComplexToSmallRelative` for a ground ring
+in a universe containing the points of `X`, as for the relative cup products. -/
+theorem quasiIso_directCochainComplexToSmallRelative'
+    (hU : IsOpen ((↑) ⁻¹' U : Set ↥(U ∪ V))) (hV : IsOpen ((↑) ⁻¹' V : Set ↥(U ∪ V))) :
+    QuasiIso (directCochainComplexToSmallRelative.{max v w₁, v, max w₁ w} L U V) :=
+  quasiIso_directCochainComplexToSmallRelative_of_quasiIso.{max v w₁, v, max w₁ w} L U V
+    (quasiIso_cochainComplexToSmall.{max v w₁, v, w} _ hU hV
+      (Set.eq_univ_of_forall fun x ↦ x.property))
+
+end QuasiIsoMax
 
 end TauCeti.LocalCoefficientSystem

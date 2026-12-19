@@ -204,6 +204,20 @@ lemma directCohomology_exact_subspace (n m : ℕ) (h : n + 1 = m := by lia) :
   exact ShortComplex.isoMk (Iso.refl _) (Iso.refl _) (Iso.refl _)
     (by simp [cohomologyPullback_eq]) (by simp)
 
+/-- A cochain of `X` restricting to zero on `W` restricts to zero on the points of `S` lying in `W`,
+read as a subset of `S`. -/
+theorem cochainComplexPullback_f_cochainComplexPullback_f_eq_zero {X : TopCat.{v}}
+    (L : LocalCoefficientSystem.{u, v, max v w} R X) (S W : Set X) {n : ℕ}
+    (c : L.cochainComplex.X n) (hc : (cochainComplexPullback (ofSubset W).map L).f n c = 0) :
+    (cochainComplexPullback (TopCat.ofHom (ContinuousMap.subtypeVal ((↑) ⁻¹' W : Set ↥S)))
+        ((ofSubset S).subspaceSystem L)).f n
+      ((cochainComplexPullback (ofSubset S).map L).f n c) = 0 := by
+  -- The inclusion of the points of `S` lying in `W` into `X` factors through `W`.
+  rw [← cochainComplexPullback_comp_f_apply, cochainComplexPullback_comp_f_eq_zero
+    (f := TopCat.ofHom (Y := TopCat.of ↥W)
+      ⟨fun x : (Subtype.val ⁻¹' W : Set ↥S) ↦ ⟨x.val.val, x.property⟩, by fun_prop⟩)
+    (by ext; rfl) L hc, map_zero]
+
 /-- The map from relative to absolute cohomology is a monomorphism in degree zero. -/
 instance mono_directCohomologyπ_zero : Mono (P.directCohomologyπ L 0) := by
   let _ : Mono ((P.directCochainComplexι L).f 0) :=

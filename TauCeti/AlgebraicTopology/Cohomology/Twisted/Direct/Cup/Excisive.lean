@@ -156,7 +156,7 @@ def directRelativeCup (hU : IsOpen ((↑) ⁻¹' U : Set ↥(U ∪ V)))
       (TopPair.ofSubset V).directCohomology K q →ₗ[R]
         (TopPair.ofSubset (U ∪ V)).directCohomology N n :=
   have : QuasiIso (directCochainComplexToSmallRelative.{max v w, v, w} N U V) :=
-    quasiIso_directCochainComplexToSmallRelative.{v, w, w} N hU hV
+    quasiIso_directCochainComplexToSmallRelative'.{v, w, w} N hU hV
   (TauCeti.CochainComplex.moduleCatHomologyMap₂ (directRelativeCupCochain μ U V)
     (d_directRelativeCupCochain μ U V) p q n h).compr₂
       (inv (homologyMap (directCochainComplexToSmallRelative.{max v w, v, w} N U V) n)).hom
@@ -174,7 +174,7 @@ lemma homologyMap_directRelativeCup (hU : IsOpen ((↑) ⁻¹' U : Set ↥(U ∪
       TauCeti.CochainComplex.moduleCatHomologyMap₂ (directRelativeCupCochain μ U V)
         (d_directRelativeCupCochain μ U V) p q n h x y := by
   have : QuasiIso (directCochainComplexToSmallRelative.{max v w, v, w} N U V) :=
-    quasiIso_directCochainComplexToSmallRelative.{v, w, w} N hU hV
+    quasiIso_directCochainComplexToSmallRelative'.{v, w, w} N hU hV
   simp [directRelativeCup]
 
 /-- **The relative cup product in absolute cohomology**: the image in `Hⁿ(X; N)` of the relative
