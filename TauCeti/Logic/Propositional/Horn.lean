@@ -97,32 +97,32 @@ end Clause
 variable {τ σ : V → Bool} {S : Set (Clause V)}
 
 /-- Models of a Horn clause set are closed under nonempty infima. -/
-theorem Models.sInf (hHorn : ∀ C ∈ S, C.IsHorn) {T : Set (V → Bool)}
+theorem models_sInf (hHorn : ∀ C ∈ S, C.IsHorn) {T : Set (V → Bool)}
     (hT : T.Nonempty) (hmodels : ∀ τ ∈ T, Models τ S) : Models (sInf T) S := by
   apply models_iff.mpr
   intro C hC
   exact (hHorn C hC).satisfies_sInf hT (fun τ hτ ↦ (hmodels τ hτ).satisfies hC)
 
 /-- Models of a Horn clause set are closed under infima of nonempty indexed families. -/
-theorem Models.iInf {ι : Sort*} [Nonempty ι] (f : ι → V → Bool)
+theorem models_iInf {ι : Sort*} [Nonempty ι] (f : ι → V → Bool)
     (hmodels : ∀ i, Models (f i) S) (hHorn : ∀ C ∈ S, C.IsHorn) :
     Models (⨅ i, f i) S := by
   classical
   simpa only [sInf_range] using
-    Models.sInf hHorn (Set.range_nonempty f) (Set.forall_mem_range.mpr hmodels)
+    models_sInf hHorn (Set.range_nonempty f) (Set.forall_mem_range.mpr hmodels)
 
 /-- Pointwise intersection preserves models of a Horn clause set. -/
 theorem Models.inf (hτ : Models τ S) (hσ : Models σ S)
     (hHorn : ∀ C ∈ S, C.IsHorn) : Models (τ ⊓ σ) S := by
   simpa only [sInf_pair] using
-    Models.sInf (T := {τ, σ}) hHorn (Set.insert_nonempty τ {σ}) (by
+    models_sInf (T := {τ, σ}) hHorn (Set.insert_nonempty τ {σ}) (by
       simpa only [Set.forall_mem_insert, Set.forall_mem_singleton] using And.intro hτ hσ)
 
 /-- The infimum of the models of a satisfiable Horn clause set is itself a model. -/
 theorem models_infModels (hHorn : ∀ C ∈ S, C.IsHorn) (hSat : Satisfiable S) :
     Models (infModels S) S := by
   rw [infModels_def]
-  exact Models.sInf hHorn (satisfiable_iff.mp hSat) (fun _ hτ ↦ hτ)
+  exact models_sInf hHorn (satisfiable_iff.mp hSat) (fun _ hτ ↦ hτ)
 
 /-- A satisfiable Horn clause set has its infimum of models as its least model. -/
 theorem isLeast_infModels (hHorn : ∀ C ∈ S, C.IsHorn) (hSat : Satisfiable S) :
