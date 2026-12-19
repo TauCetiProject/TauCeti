@@ -112,6 +112,23 @@ noncomputable def tensorEvalPair (hA : IsDGAlgebra 𝒜 dA) (a b : K) :
     DGAlgHom (isDGAlgebra_gradedTensorGrading hA (isDGAlgebra K)) (hA.prod hA) :=
   (tensorEval hA a).prod (tensorEval hA b)
 
+/-- Simultaneous evaluation is the product of the two evaluations. -/
+theorem tensorEvalPair_def (hA : IsDGAlgebra 𝒜 dA) (a b : K) :
+    tensorEvalPair hA a b = (tensorEval hA a).prod (tensorEval hA b) :=
+  (rfl)
+
+/-- The first projection of simultaneous evaluation is evaluation at the first point. -/
+@[simp]
+theorem fst_comp_tensorEvalPair (hA : IsDGAlgebra 𝒜 dA) (a b : K) :
+    (DGAlgHom.fst hA hA).comp (tensorEvalPair hA a b) = tensorEval hA a := by
+  rw [tensorEvalPair_def, DGAlgHom.fst_comp_prod]
+
+/-- The second projection of simultaneous evaluation is evaluation at the second point. -/
+@[simp]
+theorem snd_comp_tensorEvalPair (hA : IsDGAlgebra 𝒜 dA) (a b : K) :
+    (DGAlgHom.snd hA hA).comp (tensorEvalPair hA a b) = tensorEval hA b := by
+  rw [tensorEvalPair_def, DGAlgHom.snd_comp_prod]
+
 /-- Simultaneous evaluation is the pair of the two evaluations. -/
 @[simp]
 theorem tensorEvalPair_apply (hA : IsDGAlgebra 𝒜 dA) (a b : K) (x) :
