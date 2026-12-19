@@ -26,7 +26,7 @@ standard charts form an atlas of dimension `d` (`TauCeti.FunctorOfPoints.HasAtla
 ## Main definitions and results
 
 * `TauCeti.CommAlgCat.projSpace.presheaf k ι`: projective space indexed by `ι` as a presheaf on
-  the affine site of `k`, with `presheaf_map_op_op` and `inductionOn_presheaf`.
+  the affine site of `k`, with `presheaf_map_op` and `inductionOn_presheaf`.
 * `TauCeti.CommAlgCat.projSpace.isSeparated`: projective space indexed by any `ι` is separated;
   the parallel for the functor on rings is `TauCeti.projSpace.exists_ideal_map_eq_map_iff_le_ker`.
 * `TauCeti.CommAlgCat.projSpace.affineChart k i`: the `i`-th standard chart, an étale chart of
@@ -59,9 +59,9 @@ abbrev presheaf (ι : Type v) : (_root_.CommAlgCat.{u} k)ᵒᵖᵒᵖ ⥤ Type (
 
 /-- The presheaf of projective space acts on morphisms as projective space does. -/
 @[simp]
-lemma presheaf_map_op_op {ι : Type v} {A B : _root_.CommAlgCat.{u} k} (φ : A ⟶ B)
-    (x : (projSpace.{u} k ι).obj A) :
-    (presheaf k ι).map φ.op.op x = (projSpace.{u} k ι).map φ x :=
+lemma presheaf_map_op {ι : Type v} {A : _root_.CommAlgCat.{u} k}
+    {Y : (_root_.CommAlgCat.{u} k)ᵒᵖ} (φ : Y ⟶ op A) (x : (projSpace.{u} k ι).obj A) :
+    (presheaf k ι).map φ.op x = (projSpace.{u} k ι).map φ.unop x :=
   rfl
 
 /-- Induction principle for points of the presheaf of projective space, whose values are those of
@@ -113,18 +113,22 @@ the point that has coordinate `1` in place `i` and the variables elsewhere. -/
   pt := affinePoint i MvPolynomial.X
   isOpenImmersion := by
     refine ⟨fun X φ ψ h ↦ ?_, (isOpenSubfunctor_iff _).2 fun A x ↦ ?_⟩
-    · have h' : affinePoint i _ = affinePoint i _ :=
+    · -- `h` compares `(presheaf k _).map φ.op` and `(presheaf k _).map ψ.op` at the chart point,
+      -- which are `(projSpace k _).map φ.unop` and `(projSpace k _).map ψ.unop` by definition.
+      have h' : affinePoint i _ = affinePoint i _ :=
         (map_affinePoint φ.unop i _).symm.trans (h.trans (map_affinePoint ψ.unop i _))
       rw [affinePoint_inj] at h'
       exact Quiver.Hom.unop_inj (_root_.CommAlgCat.hom_ext
         (MvPolynomial.algHom_ext fun j ↦ congrFun h' j))
     · induction x using inductionOn_presheaf with | h v hv =>
       refine ⟨Ideal.span {v i}, fun B φ ↦ ?_⟩
-      rw [presheaf_map_op_op, map_mk, Ideal.map_span, Set.image_singleton,
+      rw [presheaf_map_op, map_mk, Ideal.map_span, Set.image_singleton,
         Ideal.span_singleton_eq_top]
       refine Iff.trans ?_ (exists_affinePoint_eq_mk_iff i (v := φ.hom ∘ v)
         (Ideal.span_range_comp_eq_top φ.hom.toRingHom hv))
       rw [← exists_map_affinePoint_X_eq_iff]
+      -- Membership in the range of the chart's Yoneda map is, by definition, the existence of a
+      -- `ψ` sending the chart point to the given point.
       exact ⟨fun ⟨ψ, hψ⟩ ↦ ⟨ψ.unop, hψ⟩, fun ⟨ψ, hψ⟩ ↦ ⟨ψ.op, hψ⟩⟩
 
 /-- The algebra of the `i`-th standard chart is the polynomial ring in `d` variables. -/
@@ -151,6 +155,7 @@ theorem mem_locus_affineChart_obj_iff (i : Fin (d + 1)) {A : _root_.CommAlgCat.{
     {v : Fin (d + 1) → A} (hv : Ideal.span (Set.range v) = ⊤) :
     mk v hv ∈ (affineChart i).locus.obj (op (op A)) ↔ IsUnit (v i) := by
   rw [EtaleChart.mem_locus_obj_iff, ← exists_affinePoint_eq_mk_iff i hv]
+  simp only [presheaf_map_op, Quiver.Hom.unop_op, affineChart_pt]
   exact exists_map_affinePoint_X_eq_iff i _
 
 variable (k d)
