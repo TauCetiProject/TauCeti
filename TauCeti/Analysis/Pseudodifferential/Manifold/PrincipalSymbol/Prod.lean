@@ -71,11 +71,12 @@ nonzero covectors with `ξ = 0`.
 For `s` of positive degree the lift `((x, y), ζ) ↦ s(x, ξ)` itself
 (`TauCeti.liftFstCotangentSymbol`), extended by the value `s(x, 0) = 0` along the covectors with
 `ξ = 0`, is continuous on the whole cotangent bundle of `M₁ × M₂`
-(`TauCeti.continuousOn_chartCotangentSymbol_liftFstCotangentSymbol`), though not smooth: in a
-product chart it reads as `s` on the first blocks of the point and the frequency, which is
-continuous up to the zero covector, and continuity in one chart around each point gives continuity
-in every chart (`TauCeti.continuousOn_chartCotangentSymbol_of_forall_exists`). The cut-off lift is
-the lift multiplied by its cutoff (`TauCeti.conicCutoffFstCotangentSymbol_eq_mul`). Straight lines
+(`TauCeti.continuousOn_chartCotangentSymbol_liftFstCotangentSymbol`), though it need not be smooth
+along the covectors with `ξ = 0`: in a product chart it reads as `s` on the first blocks of the
+point and the frequency, which is continuous up to the zero covector, and continuity in one chart
+around each point gives continuity in every chart
+(`TauCeti.continuousOn_chartCotangentSymbol_of_forall_exists`). The cut-off lift is the lift
+multiplied by its cutoff (`TauCeti.conicCutoffFstCotangentSymbol_eq_mul`). Straight lines
 from the uncut lifts to the cut-off lifts are therefore continuous homotopies of homogeneous
 functions, which is the regularity under which the index of an elliptic operator is invariant
 along a homotopy of principal symbols

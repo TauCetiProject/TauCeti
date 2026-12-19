@@ -6,8 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Pseudodifferential.Manifold.PrincipalSymbol
-import TauCeti.Analysis.Calculus.ContDiff.Adjoint
-import TauCeti.Geometry.Manifold.MFDeriv.ModelChart
 
 /-!
 # Continuous functions on the cotangent bundle, read in charts
@@ -58,24 +56,13 @@ theorem continuousOn_chartCotangentSymbol_of_forall_exists
     ContinuousOn (chartCotangentSymbol s e) (e.target ×ˢ univ) := by
   intro p hp
   obtain ⟨e', he', hx, hs'⟩ := hloc (e.symm p.1)
-  set τ := e.symm.trans e'
-  have hz : p.1 ∈ τ.source := by simp [τ, hp.1, hx]
-  have he₁ : e ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) 1 M :=
-    IsManifold.maximalAtlas_subset_of_le (by simp) he
-  have he₁' : e' ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) 1 M :=
-    IsManifold.maximalAtlas_subset_of_le (by simp) he'
-  -- Near `p` the reading in `e` is the reading in `e'` after the change of variables `Φ`.
-  set Φ : CoordinateSpace n × CoordinateSpace n → CoordinateSpace n × CoordinateSpace n :=
-    fun q ↦ (τ q.1, ContinuousLinearMap.adjoint (Ring.inverse (fderiv ℝ τ q.1)) q.2)
-  have hΦ : ContinuousAt Φ p :=
-    (((contDiffAt_symm_trans_of_mem_maximalAtlas he he' hz).comp p contDiffAt_fst).prodMk
-      (((contDiffAt_ringInverse_fderiv_symm_trans (m := ∞) (by simp) he he' hz).adjoint.comp p
-        contDiffAt_fst).clm_apply contDiffAt_snd)).continuousAt
-  have hev : chartCotangentSymbol s e' ∘ Φ =ᶠ[𝓝 p] chartCotangentSymbol s e := by
-    filter_upwards [(τ.open_source.prod isOpen_univ).mem_nhds (mk_mem_prod hz (mem_univ p.2))]
-      with q hq
-    exact (chartCotangentSymbol_eq_chartCotangentSymbol_trans s he₁ he₁' hq.1 q.2).symm
+  have hz : p.1 ∈ (e.symm.trans e').source := by simp [hp.1, hx]
+  -- Near `p` the reading in `e` is the reading in `e'` after a smooth change of variables.
   exact (((hs'.continuousAt ((e'.open_target.prod isOpen_univ).mem_nhds
-    ⟨(τ.map_source hz).1, mem_univ _⟩)).comp hΦ).congr hev).continuousWithinAt
+    ⟨((e.symm.trans e').map_source hz).1, mem_univ _⟩)).comp
+    (contDiffAt_symm_trans_prodMk_adjoint_ringInverse_fderiv he he' hz).continuousAt).congr
+    (chartCotangentSymbol_eventuallyEq_chartCotangentSymbol_trans s
+      (IsManifold.maximalAtlas_subset_of_le (by simp) he)
+      (IsManifold.maximalAtlas_subset_of_le (by simp) he') hz).symm).continuousWithinAt
 
 end TauCeti

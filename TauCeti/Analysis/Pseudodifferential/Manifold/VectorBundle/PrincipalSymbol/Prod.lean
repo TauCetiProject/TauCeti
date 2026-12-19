@@ -840,8 +840,8 @@ readings `φ(x, y) ψ(x, y) ℓ(T'(s(x, ξ) ⊗ 1) (T⁻¹ v))` of its lift `s �
 trivializations `T` of `E ⊠ G` and `T'` of `F ⊠ G` through smooth cutoffs `φ`, `ψ` supported in
 their base sets, are continuous in every chart of the maximal atlas of `M₁ × M₂`, on the chart
 target times all frequencies. These are the readings of
-`TauCeti.sectionHomogeneousCotangentSymbols`, with continuity in place of smoothness, which fails
-along the nonzero covectors with `ξ = 0`. -/
+`TauCeti.sectionHomogeneousCotangentSymbols`, with continuity in place of smoothness, which can
+fail along the nonzero covectors with `ξ = 0`. -/
 theorem continuousOn_chartCotangentSymbol_sectionLiftFstCotangentSymbol {m : ℝ} (hm : 0 < m)
     {s : (x : M₁) → (TangentSpace 𝓘(ℝ, CoordinateSpace n₁) x →L[ℝ] ℝ) → E x →ₗ[ℂ] F x}
     (hs : s ∈ sectionHomogeneousCotangentSymbols n₁ V E W F m)
@@ -858,26 +858,13 @@ theorem continuousOn_chartCotangentSymbol_sectionLiftFstCotangentSymbol {m : ℝ
     ContinuousOn (chartCotangentSymbol (fun p ζ ↦ ((ψ p * φ p : ℝ) : ℂ) *
         ℓ (T'.continuousLinearMapAt ℂ p (sectionLiftFstCotangentSymbol G s p ζ (T.symm p v)))) e)
       (e.target ×ˢ univ) := by
+  refine continuousOn_chartCotangentSymbol_of_continuousAt T φ hφ v T' ψ hψ ℓ
+    fun hg hgT p hp hpg ↦ ?_
   -- The trivializations of `E ⊠ G` and `F ⊠ G` are induced by those of the factors.
   obtain ⟨t, _, t₂, _, rfl⟩ := ExternalTensor.exists_eq_externalTensor T
   obtain ⟨t', _, t₂', _, rfl⟩ := ExternalTensor.exists_eq_externalTensor T'
-  rw [Trivialization.baseSet_externalTensor] at hφ hψ
-  have hgT : tsupport (fun p ↦ ψ p * φ p) ⊆ (t'.baseSet ×ˢ t₂'.baseSet) ∩
-      (t.baseSet ×ˢ t₂.baseSet) := fun y hy ↦
-    ⟨hψ (tsupport_mul_subset_left hy), hφ (tsupport_mul_subset_right hy)⟩
-  intro p hp
-  by_cases hpg : e.symm p.1 ∈ tsupport (fun p ↦ ψ p * φ p)
-  swap
-  · -- Off the support of `ψ φ`, the reading vanishes near `p`.
-    refine (continuousAt_const (y := (0 : ℂ)).congr ?_).continuousWithinAt
-    filter_upwards [((e.continuousAt_symm hp.1).comp continuousAt_fst).preimage_mem_nhds
-      ((isClosed_tsupport _).isOpen_compl.mem_nhds hpg)] with q hq
-    have h0 : ψ (e.symm q.1) * φ (e.symm q.1) = 0 :=
-      image_eq_zero_of_notMem_tsupport (f := fun p ↦ ψ p * φ p) hq
-    rw [chartCotangentSymbol_apply, h0, Complex.ofReal_zero, zero_mul]
-  exact ((continuousAt_sectionLiftFstCotangentSymbol hm hs t t₂ t' t₂' (g := fun p ↦ ψ p * φ p)
-    (ψ.contMDiff.continuous.mul φ.contMDiff.continuous) hgT v ℓ he hp.1 hpg).congr
-    (Eventually.of_forall fun q ↦ by rw [chartCotangentSymbol_apply])).continuousWithinAt
+  rw [Trivialization.baseSet_externalTensor, Trivialization.baseSet_externalTensor] at hgT
+  exact continuousAt_sectionLiftFstCotangentSymbol hm hs t t₂ t' t₂' hg hgT v ℓ he hp hpg
 
 end Fst
 
@@ -1064,8 +1051,8 @@ over `M₁`. If `s` is a smooth homogeneous `Hom(G, H)`-valued symbol of positiv
 `M₂`, the readings `φ(x, y) ψ(x, y) ℓ(T'(1 ⊗ s(y, η)) (T⁻¹ v))` of its lift `1 ⊗ s` to
 `E ⊠ G → E ⊠ H`, in trivializations `T` of `E ⊠ G` and `T'` of `E ⊠ H` through smooth cutoffs
 `φ`, `ψ` supported in their base sets, are continuous in every chart of the maximal atlas of
-`M₁ × M₂`, on the chart target times all frequencies. Smoothness fails along the nonzero covectors
-with `η = 0`. -/
+`M₁ × M₂`, on the chart target times all frequencies. Smoothness can fail along the nonzero
+covectors with `η = 0`. -/
 theorem continuousOn_chartCotangentSymbol_sectionLiftSndCotangentSymbol {m : ℝ} (hm : 0 < m)
     {s : (y : M₂) → (TangentSpace 𝓘(ℝ, CoordinateSpace n₂) y →L[ℝ] ℝ) → G y →ₗ[ℂ] H y}
     (hs : s ∈ sectionHomogeneousCotangentSymbols n₂ V₂ G W₂ H m)
@@ -1082,26 +1069,13 @@ theorem continuousOn_chartCotangentSymbol_sectionLiftSndCotangentSymbol {m : ℝ
     ContinuousOn (chartCotangentSymbol (fun p ζ ↦ ((ψ p * φ p : ℝ) : ℂ) *
         ℓ (T'.continuousLinearMapAt ℂ p (sectionLiftSndCotangentSymbol E s p ζ (T.symm p v)))) e)
       (e.target ×ˢ univ) := by
+  refine continuousOn_chartCotangentSymbol_of_continuousAt T φ hφ v T' ψ hψ ℓ
+    fun hg hgT p hp hpg ↦ ?_
   -- The trivializations of `E ⊠ G` and `E ⊠ H` are induced by those of the factors.
   obtain ⟨t, _, t₂, _, rfl⟩ := ExternalTensor.exists_eq_externalTensor T
   obtain ⟨t', _, t₂', _, rfl⟩ := ExternalTensor.exists_eq_externalTensor T'
-  rw [Trivialization.baseSet_externalTensor] at hφ hψ
-  have hgT : tsupport (fun p ↦ ψ p * φ p) ⊆ (t'.baseSet ×ˢ t₂'.baseSet) ∩
-      (t.baseSet ×ˢ t₂.baseSet) := fun y hy ↦
-    ⟨hψ (tsupport_mul_subset_left hy), hφ (tsupport_mul_subset_right hy)⟩
-  intro p hp
-  by_cases hpg : e.symm p.1 ∈ tsupport (fun p ↦ ψ p * φ p)
-  swap
-  · -- Off the support of `ψ φ`, the reading vanishes near `p`.
-    refine (continuousAt_const (y := (0 : ℂ)).congr ?_).continuousWithinAt
-    filter_upwards [((e.continuousAt_symm hp.1).comp continuousAt_fst).preimage_mem_nhds
-      ((isClosed_tsupport _).isOpen_compl.mem_nhds hpg)] with q hq
-    have h0 : ψ (e.symm q.1) * φ (e.symm q.1) = 0 :=
-      image_eq_zero_of_notMem_tsupport (f := fun p ↦ ψ p * φ p) hq
-    rw [chartCotangentSymbol_apply, h0, Complex.ofReal_zero, zero_mul]
-  exact ((continuousAt_sectionLiftSndCotangentSymbol hm hs t t₂ t' t₂' (g := fun p ↦ ψ p * φ p)
-    (ψ.contMDiff.continuous.mul φ.contMDiff.continuous) hgT v ℓ he hp.1 hpg).congr
-    (Eventually.of_forall fun q ↦ by rw [chartCotangentSymbol_apply])).continuousWithinAt
+  rw [Trivialization.baseSet_externalTensor, Trivialization.baseSet_externalTensor] at hgT
+  exact continuousAt_sectionLiftSndCotangentSymbol hm hs t t₂ t' t₂' hg hgT v ℓ he hp hpg
 
 end Snd
 
