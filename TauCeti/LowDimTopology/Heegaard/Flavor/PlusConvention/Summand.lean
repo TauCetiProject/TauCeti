@@ -303,6 +303,16 @@ theorem mem_shiftedPlusHomologySummand_iff_exists {c : H.EpsilonClass}
   LinearMap.mem_range_homologyMap_iff_exists
     (LinearMap.ext (shiftedPlusEpsilonProjection_shiftedPlusEpsilonProjection c))
 
+variable {hd} in
+/-- The class of a cycle of `CF^∞ ⧸ U • CF⁻` supported on `c` lies in the summand of `c` of the
+`HF⁺` of Ozsváth and Szabó. -/
+theorem homologyπ_mem_shiftedPlusHomologySummand {c : H.EpsilonClass}
+    {z : LinearMap.ker (H.shiftedPlusDifferential χ)}
+    (hz : H.shiftedPlusEpsilonProjection (ZMod 2) c z = z) :
+    (H.shiftedPlusDifferential χ).homologyπ (shiftedPlusDifferential_comp_self_eq_zero hd) z ∈
+      H.shiftedPlusHomologySummand hd c :=
+  mem_shiftedPlusHomologySummand_iff_exists.mpr ⟨z, hz, rfl⟩
+
 /-- **The splitting of the `HF⁺` of Ozsváth and Szabó along `ε`-classes.** It is the internal
 direct sum of its summands over the `ε`-classes, as the projections onto them are orthogonal
 idempotents adding up to the identity. -/
