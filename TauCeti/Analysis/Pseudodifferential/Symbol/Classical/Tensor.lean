@@ -16,8 +16,11 @@ is the classical symbol `a ⊗ 1` with values in operators `V ⊗ G → V' ⊗ G
 tensor products (`TauCeti.ClassicalSymbol.rTensor`), and likewise `1 ⊗ a`
 (`TauCeti.ClassicalSymbol.lTensor`). Both are images of `a` under a continuous linear map of the
 coefficient spaces (`TauCeti.ClassicalSymbol.map`), so they are classical of the same order, with
-principal symbols `σ(a) ⊗ 1` and `1 ⊗ σ(a)`. They are the symbols of the amplified operators
-`P ⊗ 1` and `1 ⊗ Q` on a product.
+principal symbols `σ(a) ⊗ 1` and `1 ⊗ σ(a)`. They are the fibrewise coefficients `a ⊗ 1` and
+`1 ⊗ a` on the model fibres. Their lifts along the coordinate projections `P₁`, `P₂` of a product
+chart give the chart terms of the amplified operators `P ⊗ 1` and `1 ⊗ Q` on a product, but those
+lifts are not themselves symbols on the product
+(`TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.ChartQuantization.ProductChart`).
 
 ## References
 
