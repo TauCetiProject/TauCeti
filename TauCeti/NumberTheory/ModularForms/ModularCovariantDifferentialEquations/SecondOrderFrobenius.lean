@@ -37,21 +37,27 @@ open Derivative
 /-- The Euler derivation `q d/dq` in a cusp coordinate. -/
 def eulerDeriv (y : ℂ → ℂ) (q : ℂ) : ℂ := q * deriv y q
 
-/-- On the slit punctured unit disc, the Euler derivative of a cusp pullback is the native
+/-- At nonnegative width, the Euler derivative of a cusp pullback is the native
 normalized derivative at the logarithmic lift, multiplied by the cusp width. -/
-theorem eulerDeriv_cuspPullback {h : ℝ} (hh : 0 < h) {F : ℍ → ℂ} {q : ℂ}
-    (hF : MDifferentiableAt 𝓘(ℂ) 𝓘(ℂ, ℂ) F
+theorem eulerDeriv_cuspPullback {h : ℝ} (hh : 0 ≤ h) {F : ℍ → ℂ} {q : ℂ}
+    (hF : 0 < h → MDifferentiableAt 𝓘(ℂ) 𝓘(ℂ, ℂ) F
       (UpperHalfPlane.ofComplex (Function.Periodic.invQParam h q)))
     (hq : q ∈ slitPlane) (hq1 : ‖q‖ < 1) :
     eulerDeriv ((UpperHalfPlane.cuspFunction h) F) q = (h : ℂ) * D F (UpperHalfPlane.ofComplex
       ((Function.Periodic.invQParam h) q)) := by
-  have hq0 : q ≠ 0 := slitPlane_ne_zero hq
-  have him : 0 < ((Function.Periodic.invQParam h) q).im := by
-    exact Function.Periodic.im_invQParam_pos_of_norm_lt_one hh hq1 hq0
-  have hcusp := TauCeti.UpperHalfPlane.hasDerivAt_cuspPullback hh hF hq hq1
-  rw [eulerDeriv, hcusp.deriv, normalizedDerivOfComplex]
-  rw [UpperHalfPlane.ofComplex_apply_of_im_pos him]
-  field_simp [hq0, Complex.two_pi_I_ne_zero]
+  rcases hh.eq_or_lt with rfl | hpos
+  · have hcusp := TauCeti.UpperHalfPlane.hasDerivAt_cuspPullback hF hq hq1
+    have hd := hcusp.deriv
+    simp only [Complex.ofReal_zero, zero_div, zero_mul, mul_zero] at hd
+    rw [eulerDeriv, hd, mul_zero, Complex.ofReal_zero, zero_mul]
+  · have hF := hF hpos
+    have hq0 : q ≠ 0 := slitPlane_ne_zero hq
+    have him : 0 < ((Function.Periodic.invQParam h) q).im := by
+      exact Function.Periodic.im_invQParam_pos_of_norm_lt_one hpos hq1 hq0
+    have hcusp := TauCeti.UpperHalfPlane.hasDerivAt_cuspPullback (fun _ ↦ hF) hq hq1
+    rw [eulerDeriv, hcusp.deriv, normalizedDerivOfComplex]
+    rw [UpperHalfPlane.ofComplex_apply_of_im_pos him]
+    field_simp [hq0, Complex.two_pi_I_ne_zero]
 
 /-- The second-order native Serre operator on the upper half-plane. -/
 def secondOrderSerreOperator (k : ℂ) (B₁ B₀ F : ℍ → ℂ) (τ : ℍ) : ℂ :=
@@ -72,7 +78,7 @@ theorem cuspPullback_serreDerivative (k : ℂ) {F : ℍ → ℂ} {q : ℂ}
       by
   have hq0 : q ≠ 0 := slitPlane_ne_zero hq
   rw [TauCeti.UpperHalfPlane.cuspFunction_of_ne_zero (h := 1) hq0, serreEuler,
-    eulerDeriv_cuspPullback one_pos hF hq hq1,
+    eulerDeriv_cuspPullback one_pos.le (fun _ ↦ hF) hq hq1,
     TauCeti.UpperHalfPlane.cuspFunction_of_ne_zero (h := 1) hq0,
     TauCeti.UpperHalfPlane.cuspFunction_of_ne_zero (h := 1) hq0]
   simp only [serreDerivative, div_eq_mul_inv, Complex.ofReal_one, one_mul]
@@ -148,8 +154,8 @@ theorem secondOrderSerreEuler_cuspPullback (k : ℂ) {B₁ B₀ F : ℍ → ℂ}
       serreDerivative k F (UpperHalfPlane.ofComplex ((Function.Periodic.invQParam 1) q)) :=
     TauCeti.UpperHalfPlane.cuspFunction_of_ne_zero (h := 1) hq0 _
   rw [secondOrderSerreEuler, serreEuler, htheta, hinner.self_of_nhds,
-    eulerDeriv_cuspPullback one_pos
-      (TauCeti.UpperHalfPlane.mdifferentiableAt_of_differentiableAt_comp_ofComplex
+    eulerDeriv_cuspPullback one_pos.le
+      (fun _ ↦ TauCeti.UpperHalfPlane.mdifferentiableAt_of_differentiableAt_comp_ofComplex
       (Function.Periodic.im_invQParam_pos_of_norm_lt_one one_pos hq1 hq0)
       (analyticAt_serreDerivative_lift k
         (Function.Periodic.im_invQParam_pos_of_norm_lt_one one_pos hq1 hq0) hF).differentiableAt)
@@ -439,8 +445,8 @@ theorem secondOrderSerreOperator_eq_zero_of_ordinary (k : ℂ) {B₁ B₀ F : �
   have hcusp := (TauCeti.UpperHalfPlane.analyticAt_cuspFunction_iff one_ne_zero hq).mpr hF
   have hy' := hcusp.deriv.differentiableAt
   have he : DifferentiableAt ℂ (UpperHalfPlane.cuspFunction 1 EisensteinSeries.E2) q :=
-    TauCeti.UpperHalfPlane.differentiableAt_cuspPullback one_pos
-      E2_mdifferentiable.mdifferentiableAt hq hq1
+    TauCeti.UpperHalfPlane.differentiableAt_cuspPullback
+      (fun _ ↦ E2_mdifferentiable.mdifferentiableAt) hq hq1
   have hy := hcusp.differentiableAt
   rw [← secondOrderSerreEuler_cuspPullback k hF hq hq1,
     secondOrderSerreEuler_eq_sq_mul_ordinary k (slitPlane_ne_zero hq) he hy hy']
