@@ -9,6 +9,8 @@ public import TauCeti.Topology.FiberBundle.Associated.FiberInclusion
 public import TauCeti.Topology.FiberBundle.Associated.Map
 public import TauCeti.Topology.VectorBundle.Associated.Circle.Character
 
+import TauCeti.GroupTheory.QuotientGroup.LiftPeriodic
+
 /-!
 # Lines of characters pulled back to an associated bundle
 
@@ -120,14 +122,15 @@ theorem singularCohomologyMap_projHom_characterFirstChernClass_eq_zero_of_quotie
     TopCat.singularCohomologyMap (AssociatedBundle.projHom G P X) 2
       (characterFirstChernClass P χ) = 0 := by
   -- The character descends to the map `gH ↦ χ g` on `G ⧸ H`, of weight `χ`.
-  have hlift : ∀ a b : G, QuotientGroup.leftRel H a b → χ a = χ b := fun a b hab ↦ by
-    rw [← mul_inv_cancel_left a b, map_mul, hχ _ (QuotientGroup.leftRel_apply.1 hab), mul_one]
-  let s : G ⧸ H → Circle := fun q ↦ Quotient.liftOn' q (fun a ↦ χ a) hlift
-  have hs : Continuous s := (map_continuous χ).quotient_liftOn' hlift
+  let s := QuotientGroup.liftPeriodic H (fun a ↦ χ a) fun a v hv ↦ by
+    rw [map_mul, hχ v hv, mul_one]
+  have hs : Continuous s := (QuotientGroup.isQuotientMap_mk H).continuous_iff.2 <| by
+    rw [QuotientGroup.liftPeriodic_comp_mk]
+    exact map_continuous χ
   refine singularCohomologyMap_projHom_characterFirstChernClass_eq_zero P χ (hs.comp hf)
     fun g x ↦ ?_
   simp only [Function.comp_apply, hfG]
   induction f x using QuotientGroup.induction_on with
-  | H a => exact map_mul χ g a
+  | H a => simp [s]
 
 end TauCeti.PrincipalBundle
