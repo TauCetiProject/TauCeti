@@ -50,6 +50,8 @@ E-series into Hurwitz convolution and shifts of their coefficient sequences.
   `TauCeti.map_ePowerSeries`, `TauCeti.ePowerSeries_const_one`: compatibility of `ePowerSeries`
   with Hurwitz multiplication, differentiation, rescaling, coefficient maps, and the formal
   exponential.
+* `PowerSeries.factorial_mul_coeff_mul`: the scaled coefficients `n! [Xⁿ]` of a product of power
+  series are the Hurwitz convolution of those of the factors.
 
 ## References
 
@@ -487,3 +489,26 @@ theorem map_ePowerSeries {K K' : Type*} [Semifield K] [Semifield K'] (σ : K →
 end EPowerSeries
 
 end TauCeti
+
+namespace PowerSeries
+
+open TauCeti
+
+/-- **Products in exponential normalization.** The scaled coefficients `n! [Xⁿ]` of a product of
+power series are the Hurwitz convolution of the scaled coefficients of the factors. -/
+theorem factorial_mul_coeff_mul {R : Type*} [Semiring R] (f g : R⟦X⟧) (n : ℕ) :
+    (n.factorial : R) * coeff n (f * g) =
+      hurwitzMul (fun m ↦ (m.factorial : R) * coeff m f)
+        (fun m ↦ (m.factorial : R) * coeff m g) n := by
+  rw [coeff_mul, Finset.mul_sum, hurwitzMul_eq_sum_antidiagonal]
+  refine Finset.sum_congr rfl fun ⟨i, j⟩ hij ↦ ?_
+  obtain rfl : i + j = n := Finset.mem_antidiagonal.mp hij
+  dsimp only
+  have hc : ((i + j).factorial : R) =
+      ((i + j).choose i : R) * ((i.factorial : R) * j.factorial) := by
+    exact_mod_cast (by
+      rw [← mul_assoc, Nat.choose_symm_add, Nat.add_choose_mul_factorial_mul_factorial])
+  rw [nsmul_eq_mul, mul_assoc (i.factorial : R), ← mul_assoc (coeff i f), ← Nat.cast_comm,
+    hc, mul_assoc, mul_assoc, mul_assoc]
+
+end PowerSeries
