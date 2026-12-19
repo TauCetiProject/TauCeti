@@ -179,11 +179,11 @@ theorem tendstoUniformly_contrast [TopologicalSpace Θ] [CompactSpace Θ] {ι : 
     fun x y hx hy ↦ (abs_sub _ _).trans (by linarith [hpowM x hx, hpowM y hy])
   rw [Real.dist_eq, abs_sub_comm]
   refine (intervalIntegral.abs_integral_sq_sub_integral_sq_le (δ := ε / (L + 1)) ht
-    (aestronglyMeasurable_rpow_sub_rpow measurableSet_Icc (hShatm n)
-      (hS.uncurry_left θ (mem_univ _)))
-    (aestronglyMeasurable_rpow_sub_rpow measurableSet_Icc
-      ((hS.uncurry_left θ₀ (mem_univ _)).aestronglyMeasurable measurableSet_Icc)
-      (hS.uncurry_left θ (mem_univ _)))
+    (aestronglyMeasurable_rpow_sub_rpow (hShatm n).aemeasurable
+      ((hS.uncurry_left θ (mem_univ _)).aemeasurable measurableSet_Icc))
+    (aestronglyMeasurable_rpow_sub_rpow
+      ((hS.uncurry_left θ₀ (mem_univ _)).aemeasurable measurableSet_Icc)
+      ((hS.uncurry_left θ (mem_univ _)).aemeasurable measurableSet_Icc))
     (fun r hr ↦ hbound _ _ (abs_le.2 (hn r hr)) (abs_le.2 (hS1 θ r hr)))
     (fun r hr ↦ hbound _ _ (abs_le.2 (hS1 θ₀ r hr)) (abs_le.2 (hS1 θ r hr)))
     fun r hr ↦ ?_).trans_lt ?_
