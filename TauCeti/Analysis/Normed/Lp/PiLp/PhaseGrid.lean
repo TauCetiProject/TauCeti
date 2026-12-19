@@ -113,6 +113,8 @@ theorem exists_continuousLinearMap_l1_fin_pi {J : ℕ} (hJ : 3 ≤ J) (n : ℕ) 
     ∃ T : PiLp 1 (fun _ : Fin (n + 1) ↦ ℂ) →L[ℂ] (Fin (J ^ n) → ℂ),
       ‖T‖ ≤ 1 ∧ AntilipschitzWith (Real.toNNReal ((Real.cos (π / J))⁻¹)) T := by
   let e : (Fin n → Fin J) ≃ Fin (J ^ n) := finFunctionFinEquiv
+  -- Both `piCongrLeft'` wrappers coerce definitionally to `Equiv.piCongrLeft'`,
+  -- so the isometry proof below applies to the linear map's underlying function.
   let R : ((Fin n → Fin J) → ℂ) →ₗᵢ[ℂ] (Fin (J ^ n) → ℂ) :=
     (LinearEquiv.piCongrLeft' ℂ (fun _ ↦ ℂ) e).toLinearMap.toLinearIsometry
       (IsometryEquiv.piCongrLeft' e).isometry
