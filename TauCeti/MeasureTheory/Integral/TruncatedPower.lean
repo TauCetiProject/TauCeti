@@ -77,7 +77,7 @@ of the breakpoint, preserves interval integrability for any measure. -/
 theorem _root_.IntervalIntegrable.dividedDifference_truncatedPower_mul {μ : Measure ℝ}
     (hg : IntervalIntegrable g μ a b) (n m : ℕ) (x : Fin (m + 1) → ℝ) :
     IntervalIntegrable (fun t ↦ dividedDifference (truncatedPower t n) m x * g t) μ a b := by
-  induction m, x using TauCeti.dividedDifference_induction with
+  induction m, x using TauCeti.dividedDifference_induction_on with
   | same m x h =>
     rw [dividedDifference_truncatedPower_mul_of_last_eq h, intervalIntegrable_iff]
     apply IntegrableOn.indicator _ measurableSet_Iio
@@ -157,7 +157,7 @@ theorem integral_dividedDifference_truncatedPower_mul_deriv
     (∫ t in a..b, dividedDifference (truncatedPower t (n + 1)) m x * g' t) =
       (n + 1 : ℝ) * (∫ t in a..b, dividedDifference (truncatedPower t n) m x * g t) -
         dividedDifference (fun y ↦ (y - a) ^ (n + 1)) m x * g a := by
-  induction m, x using TauCeti.dividedDifference_induction with
+  induction m, x using TauCeti.dividedDifference_induction_on with
   | same m x h =>
     exact integral_dividedDifference_truncatedPower_mul_deriv_of_last_eq h (hx 0)
       (hm.resolve_right fun he ↦ he.2 h.symm) (hg.mono (Icc_subset_Icc_right (hx 0).2))
@@ -245,7 +245,7 @@ theorem _root_.Monotone.integral_dividedDifference_truncatedPower_mul_iteratedDe
     (∫ t in a..b, dividedDifference (truncatedPower t n) n x * iteratedDeriv (n + 1) f t) =
       n.factorial * dividedDifference f n x - iteratedDeriv n f a := by
   rw [iteratedDeriv_succ] at hi ⊢
-  induction n, x using TauCeti.dividedDifference_induction with
+  induction n, x using TauCeti.dividedDifference_induction_on with
   | same n x h =>
     have hfac : (n.factorial : ℝ) ≠ 0 := by positivity
     rw [integral_dividedDifference_truncatedPower_mul_of_last_eq h (hmem 0) (measure_singleton _),
