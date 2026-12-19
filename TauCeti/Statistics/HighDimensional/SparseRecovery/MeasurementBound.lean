@@ -88,9 +88,10 @@ private theorem card_le_three_pow_of_forall_isBasisPursuitSolution
   classical
   -- the measurement map on `(ℝᴺ, ‖·‖₁)` and the quotient `V ⧸ K` by its kernel
   let V := PiLp 1 fun _ : Fin N => ℝ
-  let L : V →ₗ[ℝ] EuclideanSpace ℝ (Fin m) := Matrix.toEuclideanLin A ∘ₗ
-    ((WithLp.linearEquiv 2 ℝ (Fin N → ℝ)).symm.toLinearMap ∘ₗ
-      (WithLp.linearEquiv 1 ℝ (Fin N → ℝ)).toLinearMap)
+  let L : V →ₗ[ℝ] EuclideanSpace ℝ (Fin m) := Matrix.toLpLin 1 2 A
+  -- `toEuclideanLin` is `toLpLin 2 2`, so both maps act by `x ↦ A *ᵥ x` on coordinates
+  have hL (z : V) : L z = Matrix.toEuclideanLin A (WithLp.toLp 2 (WithLp.ofLp z)) := by
+    rw [Matrix.toLpLin_apply, Matrix.toLpLin_apply, WithLp.ofLp_toLp]
   let K := LinearMap.ker L
   have hdim : finrank ℝ (V ⧸ K) ≤ m := by
     rw [L.quotKerEquivRange.finrank_eq]
@@ -100,7 +101,7 @@ private theorem card_le_three_pow_of_forall_isBasisPursuitSolution
   have hs' : (0 : ℝ) < s := Nat.cast_pos.2 hs
   have hq (c d : Fin N → ℝ) (hc : c ∈ C) (hd : d ∈ C) :
       ‖q c - q d‖ = (s : ℝ)⁻¹ * hammingDist c d := by
-    rw [← map_sub, ← WithLp.toLp_sub, ← smul_sub, norm_mkQ_ker_eq hA (fun _ => rfl),
+    rw [← map_sub, ← WithLp.toLp_sub, ← smul_sub, norm_mkQ_ker_eq hA hL,
       norm_toLp_smul_sub (hC c hc).1 (hC d hd).1, abs_inv, Nat.abs_cast]
     refine (hammingNorm_smul_le_hammingNorm (k := (s : ℝ)⁻¹) (x := c - d)).trans ?_
     exact (TauCeti.hammingNorm_sub_le c d).trans_eq (by rw [(hC c hc).2, (hC d hd).2, two_mul])
@@ -108,11 +109,8 @@ private theorem card_le_three_pow_of_forall_isBasisPursuitSolution
     intro c hc d hd hcd
     rw [hq c d hc hd, inv_mul_eq_div, one_lt_div hs']
     exact_mod_cast hsep hc hd hcd
-  have hinj : Set.InjOn q C := fun c hc d hd h => by
-    by_contra hcd
-    have := hsep' hc hd hcd
-    simp only [h, sub_self, norm_zero] at this
-    linarith
+  have hinj : Set.InjOn q C := fun c hc d hd h =>
+    by_contra fun hcd => absurd (hsep' hc hd hcd) (by norm_num [h])
   have hT : (C.image q : Set (V ⧸ K)) ⊆ Metric.closedBall 0 (1 : NNReal) := by
     rintro _ hx
     obtain ⟨c, hc, rfl⟩ := Finset.mem_image.1 hx
@@ -125,14 +123,12 @@ private theorem card_le_three_pow_of_forall_isBasisPursuitSolution
     rintro _ hx _ hy hxy
     obtain ⟨c, hc, rfl⟩ := Finset.mem_image.1 hx
     obtain ⟨d, hd, rfl⟩ := Finset.mem_image.1 hy
-    have hcd : c ≠ d := fun h => hxy (h ▸ rfl)
     rw [edist_dist, dist_eq_norm, ENNReal.coe_one, ENNReal.one_lt_ofReal]
-    exact hsep' hc hd hcd
+    exact hsep' hc hd fun h => hxy (h ▸ rfl)
   have hcard := TauCeti.card_le_of_isSeparated_of_subset_closedBall one_ne_zero hTsep hT
-  rw [Finset.card_image_of_injOn hinj] at hcard
-  refine hcard.trans ?_
-  norm_num
-  exact pow_le_pow_right₀ (by norm_num) hdim
+  have h3 : 1 + 2 * ((1 : NNReal) : ℝ) / ((1 : NNReal) : ℝ) = 3 := by norm_num
+  rw [Finset.card_image_of_injOn hinj, h3] at hcard
+  exact hcard.trans (pow_le_pow_right₀ (by norm_num) hdim)
 
 /-- **Measurements needed for exact `ℓ¹` recovery.** If every `2s`-sparse vector `x` is a basis
 pursuit solution for its measurements `Ax`, then `m ≥ s log(N/(5s))/log 9`. The bound has
