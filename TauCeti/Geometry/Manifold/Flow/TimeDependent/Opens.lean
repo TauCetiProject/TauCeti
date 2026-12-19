@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.Flow.TimeDependent
 public import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Restriction
+import TauCeti.Geometry.Manifold.ContMDiff.Subtype
 
 /-!
 # Time-dependent flows on open submanifolds
@@ -70,10 +71,9 @@ theorem contMDiffAt_timeDependentField_of_opens {n : ℕ∞ω} {X : ℝ → (x :
   let W : Opens (ℝ × M) := ⟨T ×ˢ U, hT.prod U.isOpen⟩
   let e : W → ℝ × U := fun q ↦ (q.val.1, ⟨q.val.2, q.property.2⟩)
   have he : ContMDiff (𝓘(ℝ, ℝ).prod I) (𝓘(ℝ, ℝ).prod I) n e :=
-    (contMDiff_fst.comp contMDiff_subtypeVal).prodMk fun q ↦
-      (ChartedSpace.liftPropWithinAt_subtypeVal_comp_iff (U := U)
-        (fun q : W ↦ (⟨q.val.2, q.property.2⟩ : U)) univ q).1
-        ((contMDiff_snd.comp contMDiff_subtypeVal) q)
+    (contMDiff_fst.comp contMDiff_subtypeVal).prodMk
+      ((TauCeti.ContMDiff.subtypeVal_comp_iff U (fun q : W ↦ (⟨q.val.2, q.property.2⟩ : U))).1
+        (contMDiff_snd.comp contMDiff_subtypeVal))
   have heq : (fun q : W ↦ (⟨q.val.2, X q.val.1 q.val.2⟩ : TangentBundle I M)) =
       tangentMap I I (Subtype.val : U → M) ∘
         (fun q : ℝ × U ↦ (⟨q.2, Y q.1 q.2⟩ : TangentBundle I U)) ∘ e := by
