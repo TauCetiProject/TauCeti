@@ -83,17 +83,17 @@ theorem infl_comp_res (n : ℕ) : infl N X (n + 1) ≫ res N X (n + 1) = 0 := by
   -- Both composites are maps of compatible pairs over `N → G ⧸ N`; their coefficient maps agree,
   -- as both send an invariant vector to itself.
   have h : infl N X (n + 1) ≫ res N X (n + 1) =
-      _root_.ContinuousCohomology.map (1 : PUnit.{v + 1} →ₜ* G ⧸ N) (𝟙 _) (n + 1) ≫
-        _root_.ContinuousCohomology.map (1 : N →ₜ* PUnit.{v + 1}) (invariantsToResOne N X)
+      _root_.ContinuousCohomology.resMap (1 : PUnit.{v + 1} →ₜ* G ⧸ N) (𝟙 _) (n + 1) ≫
+        _root_.ContinuousCohomology.resMap (1 : N →ₜ* PUnit.{v + 1}) (invariantsToResOne N X)
           (n + 1) := by
     rw [infl_def, res_def]
-    refine (_root_.ContinuousCohomology.map_comp (X := TopRep.quotientToInvariants X N)
+    refine (_root_.ContinuousCohomology.resMap_comp (X := TopRep.quotientToInvariants X N)
       (Subgroup.quotientMkContinuousMonoidHom N) (ContinuousMonoidHom.subgroupSubtype N)
       (eqToHom (congrArg (fun ψ => TopRep.res ψ (TopRep.quotientToInvariants X N))
         (Subgroup.coe_quotientMkContinuousMonoidHom N)) ≫ TopRep.quotientToInvariantsι X N)
       (𝟙 (TopRep.res (N.subtype : N →* G) X)) (n + 1)).symm.trans
       ((map_congr_of_hom_apply hφ _ _ (fun x ↦ ?_) (n + 1)).trans
-        (_root_.ContinuousCohomology.map_comp (X := TopRep.quotientToInvariants X N)
+        (_root_.ContinuousCohomology.resMap_comp (X := TopRep.quotientToInvariants X N)
           (1 : PUnit.{v + 1} →ₜ* G ⧸ N) (1 : N →ₜ* PUnit.{v + 1}) (𝟙 _)
           (invariantsToResOne N X) (n + 1)))
     -- Evaluate the composite of the bundled morphisms, exposing the `eqToHom` transport so that
@@ -106,7 +106,7 @@ theorem infl_comp_res (n : ℕ) : infl N X (n + 1) ≫ res N X (n + 1) = 0 := by
   rw [h]
   ext x
   rw [ConcreteCategory.comp_apply, Subsingleton.elim
-    (_root_.ContinuousCohomology.map (1 : PUnit.{v + 1} →ₜ* G ⧸ N) (𝟙 _) (n + 1) x) 0,
+    (_root_.ContinuousCohomology.resMap (1 : PUnit.{v + 1} →ₜ* G ⧸ N) (𝟙 _) (n + 1) x) 0,
     _root_.map_zero, TopModuleCat.hom_zero_apply]
 
 /-- **Restriction kills inflated classes** in positive degrees. -/

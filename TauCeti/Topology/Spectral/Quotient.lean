@@ -116,7 +116,7 @@ theorem isSpectralMap_quotientMk_of_isOpenMap [PrespectralSpace X] {r : Setoid X
   refine ⟨continuous_quot_mk, fun U hUo hUc ↦ ?_⟩
   obtain ⟨V, hVc, rfl⟩ :=
     (r.isOpenMap_quotientMk_iff.mpr hs_open).exists_opens_image_eq_of_prespectralSpace
-      continuous_quot_mk (Quotient.mk_surjective.range_eq.symm ▸ subset_univ _) hUo hUc
+      continuous_quot_mk ((Quotient.mk_surjective (s := r)).range_eq.symm ▸ subset_univ _) hUo hUc
   exact hs_qc.isCompact_preimage_image_quotientMk V.is_open' hVc
 
 end IsSpectralMap

@@ -172,10 +172,17 @@ theorem ker_constraintToCoker :
   rw [constraintToCoker, LinearMap.ker_comp,
     (LinearMap.exact_kerCompToKer_kerToCoker _ _).linearMap_ker_eq]
   ext g
-  -- `coe_prod` would rewrite the operator inside the subtype of `ker (fst ∘ₗ D.prod L)` and
-  -- block `coe_kerCompToKer_apply`; for the same reason `codRestrict_apply` does not fire on the
-  -- corestriction of `inr`, so it is unfolded instead.
-  simp [Subtype.ext_iff, Prod.ext_iff, LinearMap.codRestrict, -ContinuousLinearMap.coe_prod]
+  -- `simp` would rewrite the kernels in the subtypes involved (`coe_prod`, `ker_fst`), so the two
+  -- inclusions are proved by hand, reading `kerCompToKer` with `coe_kerCompToKer_apply`.
+  rw [Submodule.mem_comap, LinearMap.mem_range, LinearMap.mem_range]
+  constructor
+  · rintro ⟨y, hy⟩
+    have h : ((D y, L y) : F × G) = (0, g) :=
+      (LinearMap.coe_kerCompToKer_apply _ _ y).symm.trans (congrArg Subtype.val hy)
+    exact ⟨⟨y, congrArg Prod.fst h⟩, congrArg Prod.snd h⟩
+  · rintro ⟨⟨y, hy⟩, rfl⟩
+    exact ⟨⟨y, hy⟩,
+      Subtype.ext ((LinearMap.coe_kerCompToKer_apply _ _ _).trans (Prod.ext hy rfl))⟩
 
 /-- Exactness of `ker D → G → (F × G) ⧸ range (D.prod L)` at the middle term. -/
 theorem exact_domRestrict_constraintToCoker :

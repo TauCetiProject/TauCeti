@@ -83,7 +83,7 @@ values in the discrete module `InternalHom G C A`: the image of
 `TauCeti.PointwiseHom.topRepIsoInternalHom`. -/
 noncomputable def discreteSplittingCochain (s : S.AddSection) :
     (TopRep.homogeneousCochains (ofDiscreteModule ℤ G (InternalHom G C A))).X 1 :=
-  (cochainsMap (ContinuousMonoidHom.id G) (PointwiseHom.topRepIsoInternalHom G C A).hom).f 1
+  (cochainsResMap (ContinuousMonoidHom.id G) (PointwiseHom.topRepIsoInternalHom G C A).hom).f 1
     (S.splittingCochain s)
 
 /-- The discrete splitting cochain takes the value `g₁ • s -ᵥ g₀ • s`, read in `InternalHom G C A`,

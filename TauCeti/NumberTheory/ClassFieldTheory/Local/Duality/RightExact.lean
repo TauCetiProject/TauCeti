@@ -75,7 +75,7 @@ theorem coeffMap_two_surjective (hn : IsUnit (n : F)) {B C : GalRep n F}
     have hnat := ContinuousCohomology.coeffMap_comp_zeroIso_hom (tateDualMap f)
     have hx := ConcreteCategory.congr_hom hnat x
     have hy := ConcreteCategory.congr_hom hnat y
-    simpa only [ι, ConcreteCategory.comp_apply, TopModuleCat.hom_ofHom,
+    simpa only [ι, ConcreteCategory.comp_apply, TopRep.invariantsMap_hom,
       ContIntertwiningMap.mapInvariants_apply] using
       (congrArg Subtype.val hx).symm.trans (h.trans (congrArg Subtype.val hy))
   intro y
