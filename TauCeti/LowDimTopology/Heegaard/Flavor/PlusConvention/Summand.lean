@@ -105,10 +105,12 @@ variable {n : ℕ} {Point : Type u} {Region : Type v} {Basepoint : Type w}
 
 section Chains
 
+variable {R : Type*} [CommRing R]
+
 /-- The projection of `CF^∞` onto the summand of an `ε`-class preserves `U • CF⁻`. -/
 theorem epsilonProjection_mem_shiftedMinusLattice {c : H.EpsilonClass}
-    {v : H.Generator →₀ (ZMod 2)[T;T⁻¹]} (hv : v ∈ H.shiftedMinusLattice (ZMod 2)) :
-    H.epsilonProjection (ZMod 2)[X] (ZMod 2)[T;T⁻¹] c v ∈ H.shiftedMinusLattice (ZMod 2) := by
+    {v : H.Generator →₀ R[T;T⁻¹]} (hv : v ∈ H.shiftedMinusLattice R) :
+    H.epsilonProjection R[X] R[T;T⁻¹] c v ∈ H.shiftedMinusLattice R := by
   rw [mem_shiftedMinusLattice_iff_forall_mem_towerPlusSubmodule] at hv ⊢
   intro x
   rw [epsilonProjection_apply, Finsupp.filter_apply]
@@ -116,57 +118,58 @@ theorem epsilonProjection_mem_shiftedMinusLattice {c : H.EpsilonClass}
   · exact hv x
   · exact zero_mem _
 
-variable (H) in
+variable (H R) in
 /-- The projection of `CF^∞ ⧸ U • CF⁻`, the `CF⁺` of Ozsváth and Szabó, onto the summand of the
 `ε`-class `c`, induced by that of `CF^∞`. -/
 noncomputable def shiftedPlusEpsilonProjection (c : H.EpsilonClass) :
-    ((H.Generator →₀ (ZMod 2)[T;T⁻¹]) ⧸ H.shiftedMinusLattice (ZMod 2)) →ₗ[(ZMod 2)[X]]
-      (H.Generator →₀ (ZMod 2)[T;T⁻¹]) ⧸ H.shiftedMinusLattice (ZMod 2) :=
-  (H.shiftedMinusLattice (ZMod 2)).mapQ (H.shiftedMinusLattice (ZMod 2))
-    (H.epsilonProjection (ZMod 2)[X] (ZMod 2)[T;T⁻¹] c)
+    ((H.Generator →₀ R[T;T⁻¹]) ⧸ H.shiftedMinusLattice R) →ₗ[R[X]]
+      (H.Generator →₀ R[T;T⁻¹]) ⧸ H.shiftedMinusLattice R :=
+  (H.shiftedMinusLattice R).mapQ (H.shiftedMinusLattice R)
+    (H.epsilonProjection R[X] R[T;T⁻¹] c)
     fun _ hv => epsilonProjection_mem_shiftedMinusLattice hv
 
 /-- The projection of `CF^∞ ⧸ U • CF⁻` sends the class of a chain to the class of its
 projection. -/
 @[simp]
 theorem shiftedPlusEpsilonProjection_mk (c : H.EpsilonClass)
-    (v : H.Generator →₀ (ZMod 2)[T;T⁻¹]) :
-    H.shiftedPlusEpsilonProjection c (Submodule.Quotient.mk v) =
-      Submodule.Quotient.mk (H.epsilonProjection (ZMod 2)[X] (ZMod 2)[T;T⁻¹] c v) :=
+    (v : H.Generator →₀ R[T;T⁻¹]) :
+    H.shiftedPlusEpsilonProjection R c (Submodule.Quotient.mk v) =
+      Submodule.Quotient.mk (H.epsilonProjection R[X] R[T;T⁻¹] c v) :=
   Submodule.mapQ_apply _ _ _ v
 
 /-- The projections of `CF^∞ ⧸ U • CF⁻` are idempotent. -/
 @[simp]
 theorem shiftedPlusEpsilonProjection_shiftedPlusEpsilonProjection (c : H.EpsilonClass)
-    (w : (H.Generator →₀ (ZMod 2)[T;T⁻¹]) ⧸ H.shiftedMinusLattice (ZMod 2)) :
-    H.shiftedPlusEpsilonProjection c (H.shiftedPlusEpsilonProjection c w) =
-      H.shiftedPlusEpsilonProjection c w := by
+    (w : (H.Generator →₀ R[T;T⁻¹]) ⧸ H.shiftedMinusLattice R) :
+    H.shiftedPlusEpsilonProjection R c (H.shiftedPlusEpsilonProjection R c w) =
+      H.shiftedPlusEpsilonProjection R c w := by
   obtain ⟨v, rfl⟩ := Submodule.Quotient.mk_surjective _ w
   rw [shiftedPlusEpsilonProjection_mk, shiftedPlusEpsilonProjection_mk,
     epsilonProjection_epsilonProjection]
 
 /-- The projections of `CF^∞ ⧸ U • CF⁻` onto the summands of distinct classes are orthogonal. -/
+@[simp]
 theorem shiftedPlusEpsilonProjection_shiftedPlusEpsilonProjection_of_ne {c d : H.EpsilonClass}
-    (h : c ≠ d) (w : (H.Generator →₀ (ZMod 2)[T;T⁻¹]) ⧸ H.shiftedMinusLattice (ZMod 2)) :
-    H.shiftedPlusEpsilonProjection c (H.shiftedPlusEpsilonProjection d w) = 0 := by
+    (h : c ≠ d) (w : (H.Generator →₀ R[T;T⁻¹]) ⧸ H.shiftedMinusLattice R) :
+    H.shiftedPlusEpsilonProjection R c (H.shiftedPlusEpsilonProjection R d w) = 0 := by
   obtain ⟨v, rfl⟩ := Submodule.Quotient.mk_surjective _ w
   rw [shiftedPlusEpsilonProjection_mk, shiftedPlusEpsilonProjection_mk,
     epsilonProjection_epsilonProjection_of_ne h, Submodule.Quotient.mk_zero]
 
 /-- The projections of `CF^∞ ⧸ U • CF⁻` add up to the identity map. -/
 theorem sum_shiftedPlusEpsilonProjection_eq_id [Fintype H.EpsilonClass] :
-    ∑ c, H.shiftedPlusEpsilonProjection c = LinearMap.id := by
+    ∑ c, H.shiftedPlusEpsilonProjection R c = LinearMap.id := by
   refine LinearMap.ext fun w => ?_
   obtain ⟨v, rfl⟩ := Submodule.Quotient.mk_surjective _ w
   simp_rw [LinearMap.sum_apply, shiftedPlusEpsilonProjection_mk, ← Submodule.mkQ_apply,
-    ← map_sum, sum_epsilonProjection (S := (ZMod 2)[X]), LinearMap.id_apply]
+    ← map_sum, sum_epsilonProjection (S := R[X]), LinearMap.id_apply]
 
 /-- **The identification of the two versions of `CF⁺` commutes with the projections**, since
 multiplication by `U` commutes with the projection of `CF^∞`. -/
 theorem plusEquivShiftedPlus_plusEpsilonProjection (c : H.EpsilonClass)
     (w : (H.Generator →₀ (ZMod 2)[T;T⁻¹]) ⧸ H.minusLattice (ZMod 2)) :
     H.plusEquivShiftedPlus (ZMod 2) (H.plusEpsilonProjection c w) =
-      H.shiftedPlusEpsilonProjection c (H.plusEquivShiftedPlus (ZMod 2) w) := by
+      H.shiftedPlusEpsilonProjection (ZMod 2) c (H.plusEquivShiftedPlus (ZMod 2) w) := by
   obtain ⟨v, rfl⟩ := Submodule.Quotient.mk_surjective _ w
   rw [plusEpsilonProjection_mk, plusEquivShiftedPlus_mk, plusEquivShiftedPlus_mk,
     shiftedPlusEpsilonProjection_mk, map_smul]
@@ -179,8 +182,8 @@ variable [Fintype Point] [DecidableEq Region] [Fintype Region] [Fintype Basepoin
 /-- The projection of `CF^∞ ⧸ U • CF⁻` onto the summand of an `ε`-class commutes with the plus
 differential of Ozsváth and Szabó. -/
 theorem shiftedPlusEpsilonProjection_comp_shiftedPlusDifferential (c : H.EpsilonClass) :
-    H.shiftedPlusEpsilonProjection c ∘ₗ H.shiftedPlusDifferential χ =
-      H.shiftedPlusDifferential χ ∘ₗ H.shiftedPlusEpsilonProjection c := by
+    H.shiftedPlusEpsilonProjection (ZMod 2) c ∘ₗ H.shiftedPlusDifferential χ =
+      H.shiftedPlusDifferential χ ∘ₗ H.shiftedPlusEpsilonProjection (ZMod 2) c := by
   refine LinearMap.ext fun w => ?_
   obtain ⟨v, rfl⟩ := Submodule.Quotient.mk_surjective _ w
   simp [infinityDifferential_filter]
@@ -193,7 +196,7 @@ variable (hd : H.minusDifferential χ ∘ₗ H.minusDifferential χ = 0)
 induced by the projection of `CF^∞ ⧸ U • CF⁻`. -/
 noncomputable def shiftedPlusHomologyProjection (c : H.EpsilonClass) :
     H.shiftedPlusHomology χ hd →ₗ[(ZMod 2)[X]] H.shiftedPlusHomology χ hd :=
-  LinearMap.homologyMap (H.shiftedPlusEpsilonProjection c)
+  LinearMap.homologyMap (H.shiftedPlusEpsilonProjection (ZMod 2) c)
     (shiftedPlusDifferential_comp_self_eq_zero hd) (shiftedPlusDifferential_comp_self_eq_zero hd)
     (shiftedPlusEpsilonProjection_comp_shiftedPlusDifferential c)
 
@@ -203,7 +206,7 @@ its projection. -/
 theorem shiftedPlusHomologyProjection_mk (c : H.EpsilonClass)
     (z : LinearMap.ker (H.shiftedPlusDifferential χ)) :
     H.shiftedPlusHomologyProjection hd c (Submodule.Quotient.mk z) =
-      Submodule.Quotient.mk ⟨H.shiftedPlusEpsilonProjection c z,
+      Submodule.Quotient.mk ⟨H.shiftedPlusEpsilonProjection (ZMod 2) c z,
         LinearMap.map_mem_ker_of_comp_eq _
           (shiftedPlusEpsilonProjection_comp_shiftedPlusDifferential c) z.property⟩ :=
   LinearMap.homologyMap_mk _ _ _ _ z
@@ -215,7 +218,7 @@ theorem shiftedPlusHomologyProjection_homologyπ (c : H.EpsilonClass)
     H.shiftedPlusHomologyProjection hd c ((H.shiftedPlusDifferential χ).homologyπ
         (shiftedPlusDifferential_comp_self_eq_zero hd) z) =
       (H.shiftedPlusDifferential χ).homologyπ (shiftedPlusDifferential_comp_self_eq_zero hd)
-        ⟨H.shiftedPlusEpsilonProjection c z, LinearMap.map_mem_ker_of_comp_eq _
+        ⟨H.shiftedPlusEpsilonProjection (ZMod 2) c z, LinearMap.map_mem_ker_of_comp_eq _
           (shiftedPlusEpsilonProjection_comp_shiftedPlusDifferential c) z.property⟩ :=
   LinearMap.homologyMap_homologyπ _ _ _ _ z.property
 
@@ -230,6 +233,7 @@ theorem shiftedPlusHomologyProjection_shiftedPlusHomologyProjection (c : H.Epsil
 
 /-- The projections of the `HF⁺` of Ozsváth and Szabó onto the summands of distinct classes are
 orthogonal. -/
+@[simp]
 theorem shiftedPlusHomologyProjection_shiftedPlusHomologyProjection_of_ne {c d : H.EpsilonClass}
     (h : c ≠ d) (y : H.shiftedPlusHomology χ hd) :
     H.shiftedPlusHomologyProjection hd c (H.shiftedPlusHomologyProjection hd d y) = 0 :=
@@ -239,7 +243,7 @@ theorem shiftedPlusHomologyProjection_shiftedPlusHomologyProjection_of_ne {c d :
 /-- The projections of the `HF⁺` of Ozsváth and Szabó add up to the identity. -/
 theorem sum_shiftedPlusHomologyProjection [Fintype H.EpsilonClass]
     (y : H.shiftedPlusHomology χ hd) : ∑ c, H.shiftedPlusHomologyProjection hd c y = y :=
-  LinearMap.sum_homologyMap_apply_of_sum_eq_id (p := H.shiftedPlusEpsilonProjection)
+  LinearMap.sum_homologyMap_apply_of_sum_eq_id (p := H.shiftedPlusEpsilonProjection (ZMod 2))
     (hp := shiftedPlusEpsilonProjection_comp_shiftedPlusDifferential) _
     sum_shiftedPlusEpsilonProjection_eq_id y
 
@@ -292,9 +296,10 @@ class of a cycle of `CF^∞ ⧸ U • CF⁻` supported on `c`. -/
 theorem mem_shiftedPlusHomologySummand_iff_exists {c : H.EpsilonClass}
     {y : H.shiftedPlusHomology χ hd} :
     y ∈ H.shiftedPlusHomologySummand hd c ↔
-      ∃ z : LinearMap.ker (H.shiftedPlusDifferential χ), H.shiftedPlusEpsilonProjection c z = z ∧
-        (H.shiftedPlusDifferential χ).homologyπ (shiftedPlusDifferential_comp_self_eq_zero hd) z =
-          y :=
+      ∃ z : LinearMap.ker (H.shiftedPlusDifferential χ),
+        H.shiftedPlusEpsilonProjection (ZMod 2) c z = z ∧
+          (H.shiftedPlusDifferential χ).homologyπ (shiftedPlusDifferential_comp_self_eq_zero hd) z =
+            y :=
   LinearMap.mem_range_homologyMap_iff_exists
     (LinearMap.ext (shiftedPlusEpsilonProjection_shiftedPlusEpsilonProjection c))
 
@@ -341,14 +346,17 @@ variable {gr : H.Generator → ℚ} {hd : H.minusDifferential χ ∘ₗ H.minusD
 theorem isHomogeneous_shiftedPlusHomologyProjection (h : H.IsMaslovGrading χ gr)
     (c : H.EpsilonClass) :
     LinearMap.IsHomogeneous (H.shiftedPlusHomologyProjection hd c)
-      (h.shiftedPlusHomologyGrading hd).piece (h.shiftedPlusHomologyGrading hd).piece 0 :=
-  LinearMap.isHomogeneous_def.2 fun _ _ hy => by
-    obtain ⟨w, hw, rfl⟩ := h.mem_shiftedPlusHomologyGrading_piece_iff.mp hy
-    obtain ⟨v, hv, hvw⟩ := mem_shiftedPlusGrading_piece_iff.mp hw
-    rw [add_zero, shiftedPlusHomologyProjection_homologyπ]
-    refine h.mem_shiftedPlusHomologyGrading_piece_iff.mpr ⟨_, ?_, rfl⟩
-    rw [Subtype.coe_mk, ← hvw, shiftedPlusEpsilonProjection_mk]
-    exact mk_mem_shiftedPlusGrading_piece (epsilonProjection_mem_infinityGradedPiece hv)
+      (h.shiftedPlusHomologyGrading hd).piece (h.shiftedPlusHomologyGrading hd).piece 0 := by
+  rw [shiftedPlusHomologyProjection, shiftedPlusHomologyGrading_def]
+  refine InternalGrading.isHomogeneous_homologyMap _ _ _ _ _ _ _ ?_
+  have hG : (H.shiftedPlusGrading (ZMod 2) gr).piece = ((H.infinityGrading (ZMod 2) gr).quotient
+      _ (isHomogeneous_shiftedMinusLattice H (ZMod 2) gr)).piece :=
+    funext fun _ => by rw [shiftedPlusGrading_piece, InternalGrading.quotient_piece,
+      infinityGrading_piece]
+  rw [shiftedPlusEpsilonProjection, hG]
+  refine InternalGrading.isHomogeneous_mapQ _ _ _ (LinearMap.isHomogeneous_def.2 fun _ _ hv => ?_) _
+  simp only [infinityGrading_piece, add_zero] at hv ⊢
+  exact epsilonProjection_mem_infinityGradedPiece hv
 
 /-- The summands of the `HF⁺` of Ozsváth and Szabó are homogeneous submodules. -/
 theorem isHomogeneous_shiftedPlusHomologySummand (h : H.IsMaslovGrading χ gr)
