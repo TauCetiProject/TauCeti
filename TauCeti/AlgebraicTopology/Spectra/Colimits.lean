@@ -10,7 +10,9 @@ public import TauCeti.AlgebraicTopology.Spectra.SphereMonoid
 public import TauCeti.CategoryTheory.Monoidal.Action.Colimits
 public import TauCeti.CategoryTheory.Monoidal.Mod.Colimits
 public import Mathlib.CategoryTheory.Presentable.Finite
+public import Mathlib.CategoryTheory.Presentable.StrongGenerator
 
+import Mathlib.AlgebraicTopology.SimplicialSet.Presentable
 import Mathlib.CategoryTheory.Filtered.Connected
 import Mathlib.CategoryTheory.Limits.Constructions.Over.Connected
 import Mathlib.CategoryTheory.Presentable.Adjunction
@@ -30,7 +32,8 @@ formulas are `ι_preservesColimitIso_hom` and `ι_preservesColimitIso_inv`.
 Since the underlying simplicial set of a level preserves filtered colimits, the free spectrum
 `F_n (K₊)` on a finitely presentable simplicial set `K` is finitely presentable
 (`SymmetricSpectrum.isFinitelyPresentable_free_obj_addBasepoint`).
-These are strict categorical colimits, not homotopy colimits.
+Free spectra on simplices form a strong generator, so symmetric spectra are locally
+finitely presentable.
 
 The construction reuses Mathlib's left-Kan-extension adjunction and functor-category colimits,
 the colimit-creation theorem for native module objects, and Mathlib's transfer of
@@ -38,6 +41,7 @@ presentability along adjunctions.
 
 ## References
 
+* J. Adámek and J. Rosický, *Locally Presentable and Accessible Categories*, Theorem 1.20.
 * M. Hovey, B. Shipley and J. Smith, *Symmetric spectra*, J. Amer. Math. Soc. 13 (2000),
   Section 2.2.
 -/
@@ -102,6 +106,53 @@ instance SymmetricSpectrum.isFinitelyPresentable_free_obj_addBasepoint (n : ℕ)
         have := IsFiltered.isConnected J
         infer_instance }
   (SymmetricSpectrum.freeAddBasepointAdjunction n).isCardinalPresentable_leftAdjoint_obj _ K
+
+namespace SymmetricSpectrum
+
+open PointedSSet
+
+/-- The free spectra on simplices with disjoint basepoint, taken in every degree, form a
+strong generator. They detect both equality and invertibility on the underlying simplices. -/
+theorem isStrongGenerator_freeSimplices :
+    (ObjectProperty.ofObj fun i : ℕ × SimplexCategory ↦
+      (free i.1).obj (addBasepoint.obj (SSet.stdSimplex.obj i.2))).IsStrongGenerator := by
+  rw [ObjectProperty.isStrongGenerator_iff]
+  constructor
+  · intro X Y f g h
+    apply hom_ext_of_levels
+    intro n m x
+    obtain ⟨a, rfl⟩ := (freeSimplexHomEquiv n m.unop X).surjective x
+    exact (freeSimplexHomEquiv_comp n m.unop a f).symm.trans
+      ((congrArg (freeSimplexHomEquiv n m.unop Y) (h _ ⟨(n, m.unop)⟩ a)).trans
+        (freeSimplexHomEquiv_comp n m.unop a g))
+  · intro X Y f _ h
+    rw [isIso_iff_bijective_levels]
+    intro n m
+    constructor
+    · intro x y he
+      obtain ⟨a, rfl⟩ := (freeSimplexHomEquiv n m.unop X).surjective x
+      obtain ⟨b, rfl⟩ := (freeSimplexHomEquiv n m.unop X).surjective y
+      apply congrArg
+      apply (cancel_mono f).1
+      apply (freeSimplexHomEquiv n m.unop Y).injective
+      rwa [freeSimplexHomEquiv_comp, freeSimplexHomEquiv_comp]
+    · intro y
+      obtain ⟨b, rfl⟩ := (freeSimplexHomEquiv n m.unop Y).surjective y
+      obtain ⟨a, rfl⟩ := h _ ⟨(n, m.unop)⟩ b
+      exact ⟨_, (freeSimplexHomEquiv_comp n m.unop a f).symm⟩
+
+/-- Symmetric spectra are locally finitely presentable. -/
+instance : IsCardinalLocallyPresentable SymmetricSpectrum Cardinal.aleph0.{0} := by
+  rw [IsCardinalLocallyPresentable.iff_exists_isStrongGenerator]
+  refine ⟨_, inferInstance, isStrongGenerator_freeSimplices, ?_⟩
+  rintro _ ⟨⟨n, m⟩⟩
+  rw [isCardinalPresentable_iff]
+  infer_instance
+
+instance : IsLocallyPresentable.{0} SymmetricSpectrum where
+  exists_cardinal := ⟨.aleph0, inferInstance, inferInstance⟩
+
+end SymmetricSpectrum
 
 end Presentable
 
