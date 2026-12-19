@@ -50,7 +50,8 @@ self-adjoint for the Hermitian form making the basis orthonormal.
 * `Matrix.finrank_ker_mulVecLin_le_card`: the kernel dimension of a matrix over a field is at most
   its number of columns.
 * `Matrix.rank_eq_of_ker_mulVecLin_eq`: over a field, matrices with the same kernel have the same
-  rank.
+  rank; conversely, rows of a matrix with the same rank as the matrix cut out its kernel
+  (`Matrix.ker_mulVecLin_submatrix_eq_of_rank_eq`).
 * `Matrix.ker_mulVecLin_eq_span_of_dotProduct_eq_zero`: for an independent family `x` orthogonal
   to the independent rows of a matrix `A`, with complementary sizes, the kernel of `A` is the span
   of `x`.
@@ -422,6 +423,16 @@ theorem rank_eq_of_ker_mulVecLin_eq {K m m' ι : Type*} [Field K] [Fintype ι] {
   have := A.rank_le_card_width
   have := B.rank_le_card_width
   omega
+
+/-- Over a field, rows of a matrix `A` with the same rank as `A` cut out the kernel of `A`. -/
+theorem ker_mulVecLin_submatrix_eq_of_rank_eq {K m m' ι : Type*} [Field K] [Fintype ι]
+    {A : Matrix m ι K} {P : m' → m} (h : (A.submatrix P id).rank = A.rank) :
+    LinearMap.ker (A.submatrix P id).mulVecLin = LinearMap.ker A.mulVecLin := by
+  refine (Submodule.eq_of_le_of_finrank_eq (fun v hv ↦ ?_) ?_).symm
+  · rw [LinearMap.mem_ker, mulVecLin_apply] at hv ⊢
+    ext a
+    exact congr_fun hv (P a)
+  · rw [finrank_ker_mulVecLin, finrank_ker_mulVecLin, h]
 
 /-- Over a field, a matrix has rank less than its number of columns exactly when some nonzero
 vector lies in its kernel. -/
