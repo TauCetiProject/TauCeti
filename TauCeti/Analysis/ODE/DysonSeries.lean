@@ -264,6 +264,12 @@ theorem op_dysonSeriesLeft (p : ℝ → B) (t : ℝ) :
 theorem dysonSeriesLeft_zero (p : ℝ → B) : dysonSeriesLeft p 0 = 1 := by
   simp [dysonSeriesLeft]
 
+/-- The left Dyson series of `p` at time `T` depends only on `p` on `[[0, T]]`. -/
+theorem dysonSeriesLeft_congr {q : ℝ → B} {T : ℝ} (h : EqOn p q [[0, T]]) :
+    dysonSeriesLeft p T = dysonSeriesLeft q T := by
+  rw [dysonSeriesLeft, dysonSeriesLeft,
+    dysonSeries_congr fun s hs => congrArg MulOpposite.op (h hs)]
+
 variable [CompleteSpace B]
 
 /-- Each iterated integral is the primitive of the previous one multiplied by `p`. -/
