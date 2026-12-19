@@ -5,9 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Topology.Algebra.Group.Quotient
-public import Mathlib.Topology.Algebra.Nonarchimedean.Basic
-public import Mathlib.Topology.Algebra.OpenSubgroup
 public import TauCeti.Topology.Algebra.Nonarchimedean.OpenSubgroupBasis
 
 /-!
@@ -19,7 +16,7 @@ family `x K` is compatible when a representative of `x K` represents `x K'` for 
 `K ≤ K'`. This file describes the image of the map in terms of compatible families, without
 assuming that `G` is compact.
 
-* In a T1 group in which the open subgroups form a basis of neighbourhoods of `1`, the map is a
+* In a T₀ group in which the open subgroups form a basis of neighbourhoods of `1`, the map is a
   topological embedding.
 * If some open subgroup `K₀` is compact, every compatible family is the image of an element of
   `G`: the cosets of the open subgroups inside `K₀` form a directed family of closed subsets of
@@ -37,6 +34,9 @@ assuming that `G` is compact.
 
 ## References
 
+The compatibility condition on representatives and the directed intersection of compact cosets
+generalize `TauCeti.existsUnique_forall_mk_eq`, which treats compact groups.
+
 * L. Fargues and P. Scholze, *Geometrization of the local Langlands correspondence*,
   arXiv:2102.13459 (2021), Lemma 10.13 and its proof.
 -/
@@ -49,16 +49,16 @@ namespace TauCeti
 
 variable {G : Type*} [Group G] [TopologicalSpace G]
 
-/-- In a T1 group whose open subgroups form a basis of neighbourhoods of `1`, the map to the
+/-- In a T₀ group whose open subgroups form a basis of neighbourhoods of `1`, the map to the
 product of the coset spaces `G ⧸ K` over all open subgroups `K` is a topological embedding. The
 cosets of the normal open subgroups only are not needed. -/
-theorem isEmbedding_pi_mk_openSubgroup [NonarchimedeanGroup G] [T1Space G] :
+theorem isEmbedding_pi_mk_openSubgroup [NonarchimedeanGroup G] [T0Space G] :
     IsEmbedding fun (g : G) (K : OpenSubgroup G) ↦ (g : G ⧸ K.toSubgroup) := by
   have : ∀ K : OpenSubgroup G, DiscreteTopology (G ⧸ K.toSubgroup) :=
     fun K ↦ QuotientGroup.discreteTopology K.isOpen
   have hcont : Continuous fun (g : G) (K : OpenSubgroup G) ↦ (g : G ⧸ K.toSubgroup) :=
     continuous_pi fun _ ↦ QuotientGroup.continuous_mk
-  refine ⟨isInducing_iff_nhds.2 fun g ↦ le_antisymm ?_ ?_, fun g h hgh ↦ ?_⟩
+  refine IsInducing.isEmbedding (isInducing_iff_nhds.2 fun g ↦ le_antisymm ?_ ?_)
   · exact Filter.map_le_iff_le_comap.1 (hcont.tendsto g)
   · refine Filter.le_def.2 fun s hs ↦ ?_
     have hmul : Continuous fun x : G ↦ g * x := continuous_const.mul continuous_id
@@ -71,13 +71,8 @@ theorem isEmbedding_pi_mk_openSubgroup [NonarchimedeanGroup G] [T1Space G] :
     · have hh' : (h : G ⧸ K.toSubgroup) = g := hh
       have hmem : g⁻¹ * h ∈ K := QuotientGroup.eq.1 hh'.symm
       simpa using hK hmem
-  · by_contra hne
-    have h1 : (1 : G) ≠ g⁻¹ * h := fun e ↦ hne (inv_mul_eq_one.1 e.symm)
-    obtain ⟨K, -, hK⟩ := (NonarchimedeanGroup.nhds_one_hasBasis_openSubgroup G).mem_iff.1
-      (isOpen_compl_singleton.mem_nhds (Set.mem_compl_singleton_iff.2 h1))
-    exact hK (QuotientGroup.eq.1 (congrFun hgh K)) rfl
 
-variable [IsTopologicalGroup G]
+variable [SeparatelyContinuousMul G]
 
 /-- **Compatible cosets of the open subgroups come from a group element.** If some open
 subgroup `K₀` is compact, then a family of cosets `x K` of the open subgroups `K`, such that a
@@ -98,9 +93,9 @@ theorem exists_forall_mk_eq_openSubgroup {K₀ : OpenSubgroup G} (hK₀ : IsComp
   have hCsub : (fun g : G ↦ (g : G ⧸ K₀.toSubgroup)) ⁻¹' {x K₀} ⊆
       (fun y ↦ g₀ * y) '' (K₀ : Set G) := fun g hg ↦
     ⟨g₀⁻¹ * g, QuotientGroup.eq.1
-      (hg₀.trans (show (g : G ⧸ K₀.toSubgroup) = x K₀ from hg).symm), by simp⟩
+      (hg₀.trans (Set.mem_singleton_iff.mp (Set.mem_preimage.mp hg)).symm), by simp⟩
   have hCcompact : IsCompact ((fun g : G ↦ (g : G ⧸ K₀.toSubgroup)) ⁻¹' {x K₀}) :=
-    (hK₀.image (continuous_const.mul continuous_id)).of_isClosed_subset (hclosed K₀) hCsub
+    (hK₀.image (continuous_const_mul g₀)).of_isClosed_subset (hclosed K₀) hCsub
   let t : {K : OpenSubgroup G // K ≤ K₀} → Set G := fun K ↦
     (fun g : G ↦ (g : G ⧸ K.val.toSubgroup)) ⁻¹' {x K.val} ∩
       (fun g : G ↦ (g : G ⧸ K₀.toSubgroup)) ⁻¹' {x K₀}
@@ -117,11 +112,11 @@ theorem exists_forall_mk_eq_openSubgroup {K₀ : OpenSubgroup G} (hK₀ : IsComp
   refine ⟨g, fun K ↦ ?_⟩
   exact hx (K ⊓ K₀) K inf_le_left g (Set.mem_iInter.1 hg ⟨K ⊓ K₀, inf_le_right⟩).1
 
-omit [IsTopologicalGroup G] in
-/-- **Uniqueness and existence.** In a T1 group whose open subgroups form a basis of
+omit [SeparatelyContinuousMul G] in
+/-- **Uniqueness and existence.** In a T₀ group whose open subgroups form a basis of
 neighbourhoods of `1` and which has a compact open subgroup, a compatible family of cosets of
 the open subgroups is realized by exactly one element of `G`. -/
-theorem existsUnique_forall_mk_eq_openSubgroup [NonarchimedeanGroup G] [T1Space G]
+theorem existsUnique_forall_mk_eq_openSubgroup [NonarchimedeanGroup G] [T0Space G]
     {K₀ : OpenSubgroup G} (hK₀ : IsCompact (K₀ : Set G))
     (x : ∀ K : OpenSubgroup G, G ⧸ K.toSubgroup)
     (hx : ∀ K K' : OpenSubgroup G, K ≤ K' → ∀ g : G,
