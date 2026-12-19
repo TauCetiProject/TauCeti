@@ -12,6 +12,7 @@ public import Mathlib.Algebra.Order.BigOperators.Group.Finset
 public import Mathlib.Algebra.Order.Ring.Int
 public import Mathlib.Data.Matrix.Mul
 public import Mathlib.Order.WellQuasiOrder
+import Mathlib.Algebra.Order.Ring.Abs
 
 /-!
 # Graver bases and circuits of an integer matrix
@@ -302,6 +303,7 @@ theorem mul_eq_mul_of_mem_circuits (hc : c ∈ A.circuits) (hA : A *ᵥ h = 0)
       rwa [← Function.notMem_support, hsupp, Function.notMem_support]
     rw [hcj, hhj, zero_mul, zero_mul]
   set w := c j • h - h j • c with hw
+  have hw_apply : ∀ i, w i = c j * h i - h j * c i := fun i => by simp [hw]
   have hwA : A *ᵥ w = 0 := by
     rw [hw, mulVec_sub, mulVec_smul, mulVec_smul, hA, mulVec_eq_zero_of_mem_circuits hc,
       smul_zero, smul_zero, sub_zero]
@@ -309,17 +311,11 @@ theorem mul_eq_mul_of_mem_circuits (hc : c ∈ A.circuits) (hA : A *ᵥ h = 0)
     by_contra hci
     have hhi : h i = 0 := by rwa [← Function.notMem_support, hsupp]
     rw [Function.notMem_support] at hci
-    exact Function.mem_support.1 hi (by
-      rw [hw, Pi.sub_apply, Pi.smul_apply, Pi.smul_apply, smul_eq_mul, smul_eq_mul, hhi, hci,
-        mul_zero, mul_zero, sub_zero])
+    exact Function.mem_support.1 hi (by simp [hw_apply, hhi, hci])
   by_contra hne
-  have hw0 : w ≠ 0 := fun h0 => hne (by
-    have := congrFun h0 k
-    simp only [hw, Pi.sub_apply, Pi.smul_apply, smul_eq_mul, Pi.zero_apply] at this
-    exact sub_eq_zero.1 this)
+  have hw0 : w ≠ 0 := fun h0 => hne (by simpa [hw_apply, sub_eq_zero] using congrFun h0 k)
   have hj : j ∉ Function.support w := by
-    rw [Function.notMem_support, hw, Pi.sub_apply, Pi.smul_apply, Pi.smul_apply, smul_eq_mul,
-      smul_eq_mul, mul_comm, sub_self]
+    rw [Function.notMem_support, hw_apply, sub_eq_zero, mul_comm]
   exact hj (by
     rw [support_eq_of_mem_circuits hc hw0 hwA hwsupp]
     exact Function.mem_support.2 hcj)
@@ -352,11 +348,10 @@ theorem circuits_subset_graverBasis : A.circuits ⊆ A.graverBasis := by
   obtain ⟨j, hj⟩ := Function.support_nonempty_iff.2 (ne_zero_of_mem_circuits hc)
   have hcj : c j ≠ 0 := Function.mem_support.1 hj
   obtain ⟨hmul, habs⟩ := isConformal_iff.1 hhc j
-  rw [Pi.smul_apply, smul_eq_mul, mul_assoc] at hmul
-  rw [Pi.smul_apply, smul_eq_mul, Int.abs_eq_natAbs, Int.abs_eq_natAbs, Int.natAbs_mul] at habs
+  simp only [Pi.smul_apply, smul_eq_mul, mul_assoc, abs_mul] at hmul habs
   have hnonneg : 0 ≤ t := nonneg_of_mul_nonneg_left hmul (mul_self_pos.2 hcj)
-  have hle : t.natAbs ≤ 1 :=
-    Nat.le_of_mul_le_mul_right (by rw [one_mul]; exact_mod_cast habs) (Int.natAbs_pos.2 hcj)
+  have hle : t ≤ 1 :=
+    (abs_le.1 (le_of_mul_le_mul_right (by rwa [one_mul]) (abs_pos.2 hcj))).2
   have ht0 : t ≠ 0 := by
     rintro rfl
     exact h0 (zero_smul ℤ c)
