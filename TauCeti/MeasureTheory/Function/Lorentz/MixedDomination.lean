@@ -37,9 +37,9 @@ continuous, has supremum norm at most `h` and `L¹` norm at most `h μ {‖f‖ 
 estimate on the layers adds up to a right Riemann sum of the decreasing function
 `t ↦ μ {‖f‖ > t} ^ (1 / q)`, while the boundedness of `T` controls the lowest layer.
 
-This is the step of Pisier's factorization theorem in which a `q`-summing operator on `C(K)`,
-dominated in the mixed sense by a probability measure, is shown to factor through the Lorentz
-space `L^{q, 1}(μ)`.
+In Pisier's factorization theorem for `(q, 1)`-summing operators on `C(K)`, this equivalence
+turns mixed domination by a probability measure into the Lorentz bound needed to extend the
+operator to `L^{q, 1}(μ)`.
 
 ## Main declarations
 
@@ -69,7 +69,7 @@ variable {α : Type*} {mα : MeasurableSpace α} {μ : Measure α}
 
 /-- Beyond the essential supremum of `u`, the distribution function `t ↦ μ {u > t}` vanishes, so
 for `r > 0` the integral of its `r`-th power over `(0, ∞)` reduces to `(0, ess sup u]`. -/
-private theorem setLIntegral_Ioi_measure_rpow_eq_Ioc {u : α → ℝ≥0∞} (hM : essSup u μ ≠ ∞)
+theorem setLIntegral_Ioi_measure_rpow_eq_Ioc {u : α → ℝ≥0∞} (hM : essSup u μ ≠ ∞)
     {r : ℝ} (hr : 0 < r) :
     ∫⁻ t in Ioi (0 : ℝ), μ {x | ENNReal.ofReal t < u x} ^ r =
       ∫⁻ t in Ioc 0 (essSup u μ).toReal, μ {x | ENNReal.ofReal t < u x} ^ r := by
@@ -113,11 +113,10 @@ theorem setLIntegral_measure_rpow_le_lintegral_rpow_mul_essSup_rpow {u : α → 
       (ENNReal.ofReal_le_ofReal hst).trans_lt hx).pow_const _).aestronglyMeasurable
   have hHolder := eLpNorm_le_eLpNorm_mul_rpow_measure_univ
     (show (1 : ℝ≥0∞) ≤ ENNReal.ofReal q by simpa using hq) hmeas
-  rw [eLpNorm_one_eq_lintegral_eNorm hmeas, eLpNorm_eq_lintegral_rpow_eNorm_toReal
+  simp only [eLpNorm_one_eq_lintegral_eNorm hmeas, eLpNorm_eq_lintegral_rpow_eNorm_toReal
       (by simpa using hq0) ENNReal.ofReal_ne_top hmeas, ENNReal.toReal_ofReal hq0.le,
     Measure.restrict_apply_univ, Real.volume_Ioc, sub_zero, ENNReal.ofReal_toReal hM,
-    ENNReal.toReal_one, div_one] at hHolder
-  simp only [eNorm_eq_self, ← ENNReal.rpow_mul, one_div_mul_cancel hq0.ne',
+    ENNReal.toReal_one, div_one, eNorm_eq_self, ← ENNReal.rpow_mul, one_div_mul_cancel hq0.ne',
     ENNReal.rpow_one] at hHolder
   rw [setLIntegral_Ioi_measure_rpow_eq_Ioc hM (by positivity)]
   refine hHolder.trans ?_
@@ -170,10 +169,10 @@ variable [CompactSpace K]
 
 /-- The pointwise retraction at radius `r` has supremum norm at most `r`. -/
 private theorem eNorm_clip_le (r : ℝ≥0) (f : C(K, E)) : ‖clip r f‖ₑ ≤ r := by
-  rw [eNorm_eq_nnNorm, ENNReal.coe_le_coe, ← NNReal.coe_le_coe, coe_nnNorm]
-  refine (ContinuousMap.norm_le _ (NNReal.coe_nonneg r)).2 fun x ↦ ?_
-  rw [clip_apply, TauCeti.norm_radialRetraction (NNReal.coe_nonneg r)]
-  exact min_le_right _ _
+  apply eNorm_le_coe.2
+  exact_mod_cast (ContinuousMap.norm_le (clip r f) (NNReal.coe_nonneg r)).2 (fun x ↦ by
+    rw [clip_apply, TauCeti.norm_radialRetraction (NNReal.coe_nonneg r)]
+    exact min_le_right _ _)
 
 variable [MeasurableSpace K] [NontriviallyNormedField 𝕜] [NormedSpace 𝕜 E]
   [SeminormedAddCommGroup X] [NormedSpace 𝕜 X]
@@ -187,18 +186,16 @@ private theorem eNorm_apply_clip_sub_clip_le (T : C(K, E) →L[𝕜] X) {μ : Me
     (f : C(K, E)) {s r : ℝ≥0} (hsr : s ≤ r) :
     ‖T (clip r f - clip s f)‖ₑ ≤
       C * (((r - s : ℝ≥0) : ℝ≥0∞) * μ {x | (s : ℝ≥0∞) < ‖f x‖ₑ} ^ (1 / q)) := by
-  have hq0 : 0 < q := zero_lt_one.trans_le hq
-  have hexp : 0 ≤ 1 - 1 / q := by
-    rw [sub_nonneg, div_le_one hq0]
-    exact hq
+  have hexp : 0 ≤ 1 - 1 / q := sub_nonneg.2 (div_le_one_of_le₀ hq (by positivity))
   have hL1 : ∫⁻ x, ‖(clip r f - clip s f) x‖ₑ ∂μ ≤
       ((r - s : ℝ≥0) : ℝ≥0∞) * μ {x | (s : ℝ≥0∞) < ‖f x‖ₑ} :=
     (lintegral_mono (eNorm_clip_sub_clip_le f hsr)).trans (lintegral_indicator_const_le _ _)
   have hsup : ‖clip r f - clip s f‖ₑ ≤ ((r - s : ℝ≥0) : ℝ≥0∞) := by
-    rw [eNorm_eq_nnNorm, ENNReal.coe_le_coe, ← NNReal.coe_le_coe, coe_nnNorm]
-    refine (ContinuousMap.norm_le _ (NNReal.coe_nonneg (r - s))).2 fun x ↦ ?_
-    have h := (eNorm_clip_sub_clip_le f hsr x).trans (indicator_le_self' (fun _ _ ↦ bot_le) x)
-    rwa [eNorm_eq_nnNorm, ENNReal.coe_le_coe, ← NNReal.coe_le_coe, coe_nnNorm] at h
+    apply eNorm_le_coe.2
+    exact_mod_cast (ContinuousMap.norm_le (clip r f - clip s f)
+      (NNReal.coe_nonneg (r - s))).2 (fun x ↦ by
+        have h := (eNorm_clip_sub_clip_le f hsr x).trans (indicator_le_self' (fun _ _ ↦ bot_le) x)
+        exact_mod_cast eNorm_le_coe.1 h)
   refine (hT _).trans ?_
   rw [mul_assoc]
   gcongr C * ?_
@@ -238,8 +235,9 @@ private theorem eNorm_apply_le_add_of_forall_le (T : C(K, E) →L[𝕜] X) {μ :
     have hsub : (((j + 1 : ℕ) : ℝ≥0) + 1) * h - (j + 1) * h = h := by
       push_cast
       rw [← tsub_mul, add_tsub_cancel_left, one_mul]
-    rw [hsub, ENNReal.ofReal_coe_nnreal, ← ENNReal.ofReal_coe_nnreal (p := (j + 1) * h),
-      NNReal.coe_mul, NNReal.coe_add, NNReal.coe_natCast, NNReal.coe_one]
+    rw [hsub, ENNReal.ofReal_coe_nnreal,
+      ← ENNReal.ofReal_coe_nnreal (p := (j + 1) * h)]
+    simp
   calc ‖T f‖ₑ = ‖T (F 0) + ∑ j ∈ Finset.range n, T (F (j + 1) - F j)‖ₑ := by
         rw [← map_sum, Finset.sum_range_sub, ← map_add, add_sub_cancel, hFn]
     _ ≤ ‖T (F 0)‖ₑ + ∑ j ∈ Finset.range n, ‖T (F (j + 1) - F j)‖ₑ :=
@@ -293,9 +291,7 @@ theorem forall_eNorm_apply_le_mul_setLIntegral_iff [OpensMeasurableSpace K]
         C * ∫⁻ t in Ioi (0 : ℝ), μ {x | ENNReal.ofReal t < ‖f x‖ₑ} ^ (1 / q)) ↔
       ∀ f : C(K, E), ‖T f‖ₑ ≤ C * (∫⁻ x, ‖f x‖ₑ ∂μ) ^ (1 / q) * ‖f‖ₑ ^ (1 - 1 / q) := by
   refine ⟨fun hT f ↦ (hT f).trans ?_, eNorm_apply_le_mul_setLIntegral_of_forall_le T μ hq⟩
-  have hexp : 0 ≤ 1 - 1 / q := by
-    rw [sub_nonneg, div_le_one (zero_lt_one.trans_le hq)]
-    exact hq
+  have hexp : 0 ≤ 1 - 1 / q := sub_nonneg.2 (div_le_one_of_le₀ hq (by positivity))
   have hmeas : AEMeasurable (fun x ↦ ‖f x‖ₑ) μ :=
     f.continuous.eNorm.measurable.aemeasurable
   rw [mul_assoc]
