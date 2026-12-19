@@ -29,14 +29,6 @@ namespace TauCeti
 
 variable {m h : ℕ} {μ : Fin h → ℕ} {A : Set ℤ} {a : ℤ}
 
-/-- Increasing the shift parameter by `k * h` raises the jump by `k` wherever the
-original set of admissible divisibilities is nonempty. -/
-theorem semiModuleJump_add_mul_left (hh : 0 < h) (hbdd : BddBelow A)
-    (hne : {n : ℕ | a + m - (n : ℤ) * h ∈ A}.Nonempty) (k : ℕ) :
-    semiModuleJump (m + k * h) h A a = semiModuleJump m h A a + k := by
-  rw [← semiModuleJump_add_mul hh hbdd hne k]
-  simp only [semiModuleJump_def, Nat.cast_add, Nat.cast_mul, add_assoc, add_comm (m : ℤ)]
-
 /-- A common increase of the initial values and the heights preserves and reflects
 the sequence decomposition, with the very same sequences. -/
 @[simp] theorem isSequenceDecomposition_add_iff {φ : ℤ → WithBot ℕ} {seq : Fin h → ℕ → ℤ} (k : ℕ) :
@@ -73,12 +65,11 @@ private def raise (E : ExtendedSemiModule m h μ) :
     exact add_le_add_left (E.φ_add_h a) _
   φ_le_semiModuleJump a ha := by
     have H := E.isNormalizedSemiModule
-    rw [semiModuleJump_add_mul_left E.h_pos H.bddBelow
-      ⟨0, by simpa using H.add_m_mem a ha⟩, Nat.cast_add]
+    rw [semiModuleJump_add_mul_left_of_mem E.h_pos H.bddBelow (H.add_m_mem a ha), Nat.cast_add]
     exact add_le_add_left (E.φ_le_semiModuleJump a ha) _
   φ_eq_semiModuleJump a ha := by
-    rw [semiModuleJump_add_mul_left E.h_pos E.isNormalizedSemiModule.bddBelow
-      ⟨0, by simpa using E.isNormalizedSemiModule.add_m_mem a (ha Set.self_mem_Ici)⟩,
+    rw [semiModuleJump_add_mul_left_of_mem E.h_pos E.isNormalizedSemiModule.bddBelow
+      (E.isNormalizedSemiModule.add_m_mem a (ha Set.self_mem_Ici)),
       E.φ_eq_semiModuleJump a ha, Nat.cast_add]
   exists_isSequenceDecomposition :=
     E.exists_isSequenceDecomposition.imp fun _ hs => (isSequenceDecomposition_add_iff k).2 hs
@@ -95,10 +86,7 @@ private theorem exists_lower (F : ExtendedSemiModule (m + k * h) h (fun i => μ 
     rw [← hs.range_eq] at ha
     obtain ⟨⟨l, j⟩, rfl⟩ := ha
     refine ⟨↑(μ (e l) + j), ?_⟩
-    induction j with
-    | zero => simp [he]
-    | succ j ih =>
-      rw [hs.φ_succ, ih, add_right_comm, ← Nat.add_assoc, Nat.cast_succ]
+    rw [hs.φ_seq (he l), Nat.add_right_comm, Nat.cast_add]
   · exact ⟨⊥, by simp [ha]⟩
 
 private theorem add_m_mem_of_shift (F : ExtendedSemiModule (m + k * h) h (fun i => μ i + k))
@@ -110,11 +98,10 @@ private theorem add_m_mem_of_shift (F : ExtendedSemiModule (m + k * h) h (fun i 
     have := F.φ_ne_bot_iff.mpr ha
     simpa [hψ] using this : ψ a ≠ ⊥)
   simp only [hψ] at hb
+  change (n : WithBot ℕ) = ψ a at hn
   rw [← hn] at hb
   have hnk : n + k ≤ semiModuleJump (m + k * h) h F.A a := by
-    apply WithBot.coe_le_coe.mp
-    rw [WithBot.coe_add]
-    exact hb
+    exact_mod_cast hb
   have hm := (add_sub_mul_mem_iff_le_semiModuleJump F.h_pos H.bddBelow H.add_h_mem
     (H.add_m_mem a ha) k).2 ((Nat.le_add_left k n).trans hnk)
   simpa [← add_assoc] using hm
@@ -125,8 +112,7 @@ private theorem surjective_raise : Function.Surjective (raise (m := m) (μ := μ
   have H := F.isNormalizedSemiModule
   have hm := fun a (ha : a ∈ F.A) => add_m_mem_of_shift k F hψ ha
   have hj (a) (ha : a ∈ F.A) :=
-    semiModuleJump_add_mul_left (m := m) (a := a) F.h_pos H.bddBelow
-      ⟨0, by simpa using hm a ha⟩ k
+    semiModuleJump_add_mul_left_of_mem F.h_pos H.bddBelow (hm a ha) k
   have hk : (k : WithBot ℕ) ≠ ⊥ := by simp
   refine ⟨{ A := F.A
             isNormalizedSemiModule := { H with add_m_mem := hm }
@@ -151,7 +137,9 @@ private theorem surjective_raise : Function.Surjective (raise (m := m) (μ := μ
     rw [hψ] at hs
     exact ⟨seq, (isSequenceDecomposition_add_iff k).1 hs⟩
 
-/-- Central shift by `k` gives a bijection on extended semi-modules. -/
+/-- The equivalence from extended semi-modules for `(m, μ)` to those for
+`(m + k * h, fun i => μ i + k)`. It preserves the leading-index set `A` and raises every
+finite value of `φ` by `k`. -/
 noncomputable def centralShift :
     ExtendedSemiModule m h μ ≃ ExtendedSemiModule (m + k * h) h (fun i => μ i + k) :=
   Equiv.ofBijective (raise k) ⟨by
@@ -188,7 +176,7 @@ variable (E : ExtendedSemiModule m h μ)
   have hk : (k : WithBot ℕ) ≠ ⊥ := by simp
   simp only [isCyclic_iff, centralShift_A, centralShift_φ]
   refine forall_congr' fun a => forall_congr' fun ha => ?_
-  rw [semiModuleJump_add_mul_left E.h_pos H.bddBelow ⟨0, by simpa using H.add_m_mem a ha⟩,
+  rw [semiModuleJump_add_mul_left_of_mem E.h_pos H.bddBelow (H.add_m_mem a ha),
     Nat.cast_add, WithBot.add_right_inj hk]
 
 variable (F : ExtendedSemiModule (m + k * h) h (fun i => μ i + k))
