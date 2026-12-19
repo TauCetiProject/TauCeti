@@ -54,3 +54,18 @@ theorem IsCompactOperator.prodMap_sub_prodMap {R M M' N N' : Type*} [Ring R]
     ext <;> simp
   rw [e]
   exact h.prodMap h'
+
+/-- If `B i - A i` is a compact operator for each `i` in a finite index type, then so is the
+difference `piMap B - piMap A` of the coordinatewise maps. -/
+theorem IsCompactOperator.piMap_sub_piMap {R ι : Type*} [Ring R] [Finite ι] {M N : ι → Type*}
+    [∀ i, TopologicalSpace (M i)] [∀ i, AddCommGroup (M i)] [∀ i, Module R (M i)]
+    [∀ i, TopologicalSpace (N i)] [∀ i, AddCommGroup (N i)] [∀ i, Module R (N i)]
+    [∀ i, IsTopologicalAddGroup (N i)] {A B : ∀ i, M i →L[R] N i}
+    (h : ∀ i, IsCompactOperator ⇑(B i - A i)) :
+    IsCompactOperator ⇑(ContinuousLinearMap.piMap B - ContinuousLinearMap.piMap A) := by
+  have e : ⇑(ContinuousLinearMap.piMap B - ContinuousLinearMap.piMap A) =
+      fun x i ↦ (⇑(B i - A i) ∘ ContinuousLinearMap.proj (R := R) (φ := M) i) x := by
+    ext x i
+    simp
+  rw [e]
+  exact IsCompactOperator.pi fun i ↦ (h i).comp_clm _
