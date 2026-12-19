@@ -58,16 +58,15 @@ private theorem swap_mul_eq_one (m n : I →₀ ℕ) : ψ n m * ψ' m n = 1 :=
     (fun i j => by rw [hψ, hψ', hχ j i, mul_comm, hinv]) m n
 
 /-- **The braiding between the inverse braided squares.** The algebra map
-`a ⊗ b ↦ ψ(|a|, |b|)⁻¹ b ⊗ a` from the square braided by `ψ` to the square braided by `ψ'`,
-followed by the comparison of the halves in each factor. It is the comparison of the halves in
-each factor (`BraidedTensorProduct.map`) followed by the braided swap
-(`BraidedTensorProduct.comm`). -/
+`a ⊗ b ↦ ψ(|a|, |b|)⁻¹ e(b) ⊗ e(a)` from the square braided by `ψ` to the square braided by `ψ'`,
+where `e` is the comparison of the halves. It is the comparison of the halves in each factor
+(`BraidedTensorProduct.map`) followed by the braided swap (`BraidedTensorProduct.comm`). -/
 def halfBraidedFlip :
     BraidedTensorProduct R ℋ ℋ ψ →ₐ[R] BraidedTensorProduct R ℋ' ℋ' ψ' :=
   (comm ℋ' ℋ' fun i j => swap_mul_eq_one hχ hinv ψ ψ' hψ hψ' i j).comp
     (map ψ (halfEquivInvGraded hχ hχ' hinv) (halfEquivInvGraded hχ hχ' hinv))
 
-/-- The braiding sends a pure tensor `a ⊗ b` to `(1 ⊗ a)(b ⊗ 1)` in the other square. -/
+/-- The braiding sends a pure tensor `a ⊗ b` to `(1 ⊗ e a)(e b ⊗ 1)` in the other square. -/
 @[simp]
 theorem halfBraidedFlip_tmul (a b : Half χ hχ) :
     halfBraidedFlip hχ hχ' hinv ψ ψ' hψ hψ' (tmul ℋ ℋ ψ a b) =
