@@ -390,8 +390,8 @@ theorem egf_eulerNumber_mul_rescale_two_exp_add_one {A : Type*} [CommRing A] [Al
 /-- **Sign of the signed Euler numbers** (DLMF (24.2.7)): `(-1)ⁿ 𝐄_{2n} > 0`. -/
 theorem neg_one_pow_mul_eulerNumber_two_mul_pos (n : ℕ) :
     0 < (-1) ^ n * eulerNumber (2 * n) := by
-  rw [eulerNumber_two_mul, ← mul_assoc, ← mul_pow, neg_one_mul, neg_neg, one_pow, one_mul]
-  exact_mod_cast zigzag_pos (2 * n)
+  rw [eulerNumber_two_mul, ← mul_assoc, ← mul_pow]
+  simpa using zigzag_pos (2 * n)
 
 /-! ### Examples -/
 

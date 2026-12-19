@@ -48,21 +48,21 @@ theorem eulerNumber_eq_two_pow_mul_euler_eval (n : ℕ) :
     (eulerNumber n : ℚ) = 2 ^ n * (euler n).eval 2⁻¹ := by
   -- The generating function of the Euler polynomials at `t = 1/2`, with `X` replaced by `2X`.
   have h := congrArg (PowerSeries.rescale (2 : ℚ)) (euler_generating_function (A := ℚ) 2⁻¹)
-  rw [map_mul, map_add, map_one, map_mul, map_ofNat, PowerSeries.rescale_rescale,
-    inv_mul_cancel₀ two_ne_zero, PowerSeries.rescale_one, RingHom.id_apply,
-    PowerSeries.rescale_mk] at h
+  simp only [map_mul, map_add, map_one, map_ofNat, PowerSeries.rescale_rescale,
+    PowerSeries.rescale_mk, inv_mul_cancel₀ (two_ne_zero' ℚ), PowerSeries.rescale_one,
+    RingHom.id_apply] at h
   have hS : PowerSeries.mk (fun n ↦ 2 ^ n * aeval (2⁻¹ : ℚ) ((1 / n ! : ℚ) • euler n)) =
       egf fun n ↦ 2 ^ n * (euler n).eval 2⁻¹ := by
     ext n
-    rw [PowerSeries.coeff_mk, coeff_egf, coe_aeval_eq_eval, eval_smul, smul_eq_mul,
+    simp only [PowerSeries.coeff_mk, coeff_egf, coe_aeval_eq_eval, eval_smul, smul_eq_mul,
       Algebra.algebraMap_self, RingHom.id_apply]
     ring
   rw [hS, ← egf_eulerNumber_mul_rescale_two_exp_add_one] at h
   -- `e^{2X} + 1` has constant coefficient `2`, so it is not zero.
   have hne : PowerSeries.rescale (2 : ℚ) (PowerSeries.exp ℚ) + 1 ≠ 0 := fun h0 ↦ by
     have h0 := congrArg (PowerSeries.coeff 0) h0
-    rw [map_add, PowerSeries.coeff_rescale, PowerSeries.coeff_exp, PowerSeries.coeff_zero_one,
-      map_zero] at h0
+    simp only [map_add, PowerSeries.coeff_rescale, PowerSeries.coeff_exp,
+      PowerSeries.coeff_zero_one, map_zero] at h0
     norm_num at h0
   exact (congrFun (egf_injective (mul_right_cancel₀ hne h)) n).symm
 
@@ -74,9 +74,10 @@ theorem euler_eq_sum_eulerNumber (n : ℕ) :
   have h := aeval_add_euler (C (2⁻¹ : ℚ)) (X - C 2⁻¹) n
   rw [add_sub_cancel, aeval_X_left_apply] at h
   refine h.trans (sum_congr rfl fun k _ ↦ ?_)
-  have hv : (euler k).eval 2⁻¹ = eulerNumber k / 2 ^ k := by
-    rw [eulerNumber_eq_two_pow_mul_euler_eval, mul_div_cancel_left₀ _ (by positivity)]
-  rw [← algebraMap_eq, aeval_algebraMap_apply_eq_algebraMap_eval, algebraMap_eq, hv,
-    ← map_natCast C, ← C_mul, mul_div_assoc]
+  -- `Eₖ(1/2) = 𝐄ₖ / 2ᵏ`, as a constant polynomial
+  have hv : aeval (C (2⁻¹ : ℚ)) (euler k) = C ((eulerNumber k : ℚ) / 2 ^ k) := by
+    rw [← algebraMap_eq, aeval_algebraMap_apply_eq_algebraMap_eval,
+      eulerNumber_eq_two_pow_mul_euler_eval, mul_div_cancel_left₀ _ (by positivity)]
+  simp [hv, mul_div_assoc]
 
 end TauCeti
