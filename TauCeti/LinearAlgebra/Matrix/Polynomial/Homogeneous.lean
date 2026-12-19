@@ -26,7 +26,7 @@ form, with `U` lowering the Maslov grading by two, and a shift of degree is abso
 Setting `X = 0` reduces such a matrix to the matrix of its constant coefficients. This file proves
 the graded Nakayama lemma for these matrices: a homogeneous matrix acts bijectively exactly when
 its reduction does
-(`Matrix.bijective_mulVec_iff_bijective_mulVec_map_constantCoeff_of_coeff_ne_zero`).
+(`Matrix.mulVec_bijective_iff_mulVec_map_constantCoeff_bijective_of_coeff_ne_zero`).
 
 * **Square matrices.** In the Leibniz expansion of the determinant of a square homogeneous matrix,
   the term of a permutation `σ` has exponents `k` with `k • d = ∑ i, (g (σ i) - g i) = 0`, so it
@@ -39,7 +39,7 @@ its reduction does
 
 Without the grading the statement fails: multiplication by `1 + X` on `R[X]` reduces to the
 identity but is not surjective. Over `R⟦X⟧` no grading is needed
-(`PowerSeries.bijective_mulVec_iff_bijective_mulVec_map_constantCoeff`).
+(`PowerSeries.mulVec_bijective_iff_mulVec_map_constantCoeff_bijective`).
 
 ## Main results
 
@@ -47,7 +47,7 @@ identity but is not surjective. Over `R⟦X⟧` no grading is needed
   constant determinant, the determinant of its reduction.
 * `Matrix.isUnit_iff_isUnit_map_constantCoeff_of_coeff_ne_zero`: a square homogeneous matrix is
   invertible exactly when its reduction is.
-* `Matrix.bijective_mulVec_iff_bijective_mulVec_map_constantCoeff_of_coeff_ne_zero`: a
+* `Matrix.mulVec_bijective_iff_mulVec_map_constantCoeff_bijective_of_coeff_ne_zero`: a
   rectangular homogeneous matrix acts bijectively exactly when its reduction does.
 
 ## References
@@ -118,54 +118,28 @@ theorem isUnit_iff_isUnit_map_constantCoeff_of_coeff_ne_zero {n : Type*} [Fintyp
   rw [isUnit_iff_isUnit_det, det_eq_C_det_map_constantCoeff_of_coeff_ne_zero hd g hM, isUnit_C,
     ← isUnit_iff_isUnit_det]
 
-omit [AddCommGroup ι] [IsAddTorsionFree ι] in
-/-- The reduction of a homogeneous matrix only joins basis vectors of equal degrees, and so does
-every two-sided inverse of it. -/
-private theorem eq_of_mul_eq_one_of_mul_eq_one {m n : Type*} [Fintype m] [Fintype n]
-    [DecidableEq m] [DecidableEq n] {gm : m → ι} {gn : n → ι} {A : Matrix m n R}
-    (hA : ∀ i j, A i j ≠ 0 → gm i = gn j) {N : Matrix n m R} (hAN : A * N = 1)
-    (hNA : N * A = 1) {j : n} {i : m} (hN : N j i ≠ 0) : gn j = gm i := by
-  classical
-  -- The truncation `T` of `N` to the entries joining equal degrees is again a right inverse of
-  -- `A`, so it is `N`.
-  set T : Matrix n m R := of fun j i => if gn j = gm i then N j i else 0 with hT
-  have hAT : A * T = 1 := by
-    ext i i'
-    have hterm : ∀ j, A i j * T j i' = if gm i = gm i' then A i j * N j i' else 0 := by
-      intro j
-      by_cases hij : A i j = 0
-      · simp [hij]
-      · simp [hT, hA i j hij]
-    rw [Matrix.mul_apply, Finset.sum_congr rfl fun j _ => hterm j]
-    split_ifs with h
-    · rw [← Matrix.mul_apply, hAN]
-    · rw [Finset.sum_const_zero, one_apply_ne fun hii' => h (congrArg gm hii')]
-  have hTN : T = N := by rw [← Matrix.one_mul T, ← hNA, Matrix.mul_assoc, hAT, Matrix.mul_one]
-  have hTji : T j i ≠ 0 := by rwa [hTN]
-  by_contra hne
-  exact hTji (by simp [hT, hne])
-
 /-- **Graded Nakayama lemma for matrices of polynomials.** Let `M` be a matrix of polynomials
 which is homogeneous: every term `X ^ k` of an entry `M i j` satisfies `gm i = gn j + k • d`, with
 `d ≠ 0`. Then `M` acts bijectively on vectors exactly when its matrix of constant coefficients
 does. -/
-theorem bijective_mulVec_iff_bijective_mulVec_map_constantCoeff_of_coeff_ne_zero {m n : Type*}
+theorem mulVec_bijective_iff_mulVec_map_constantCoeff_bijective_of_coeff_ne_zero {m n : Type*}
     [Finite m] [Fintype n] (hd : d ≠ 0) (gm : m → ι) (gn : n → ι) {M : Matrix m n R[X]}
     (hM : ∀ i j k, (M i j).coeff k ≠ 0 → gm i = gn j + k • d) :
     Function.Bijective M.mulVec ↔ Function.Bijective (M.map constantCoeff).mulVec := by
   classical
   cases nonempty_fintype m
-  refine ⟨bijective_mulVec_map constantCoeff, fun h => ?_⟩
-  obtain ⟨N, hMN, hNM⟩ := bijective_mulVec_iff_exists_mul_eq_one_and_mul_eq_one.mp h
+  refine ⟨mulVec_map_bijective constantCoeff, fun h => ?_⟩
+  obtain ⟨N, hMN, hNM⟩ := mulVec_bijective_iff_exists_mul_eq_one_and_mul_eq_one.mp h
   have hM₀ : ∀ i j, (M.map constantCoeff) i j ≠ 0 → gm i = gn j := fun i j hij => by
     simpa using hM i j 0 (by simpa [constantCoeff_apply] using hij)
-  have hN := fun j i => eq_of_mul_eq_one_of_mul_eq_one hM₀ hMN hNM (j := j) (i := i)
+  have hN := fun j i =>
+    eq_of_mul_eq_one_of_mul_eq_one_of_apply_ne_zero hM₀ hMN hNM (j := j) (i := i)
   have hNC : (N.map C).map constantCoeff = N := by
     ext j i
     simp
   -- The products of `M` with the constant lift of `N` are square homogeneous matrices reducing
   -- to the identity.
-  refine bijective_mulVec_of_isUnit_mul_of_isUnit_mul (N := N.map C) ?_ ?_
+  refine mulVec_bijective_of_isUnit_mul_of_isUnit_mul (N := N.map C) ?_ ?_
   · rw [isUnit_iff_isUnit_map_constantCoeff_of_coeff_ne_zero hd gm, Matrix.map_mul, hNC, hMN]
     · exact isUnit_one
     intro i i' k hk

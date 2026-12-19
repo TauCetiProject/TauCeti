@@ -30,7 +30,7 @@ of completed chains: such a map is bijective exactly when its reduction modulo `
 * `PowerSeries.map_coeff_matrix_mul`: the coefficients of a product of matrices of power series.
 * `PowerSeries.isUnit_matrix_iff_isUnit_map_constantCoeff`: a square matrix of power series is
   invertible exactly when its matrix of constant coefficients is.
-* `PowerSeries.bijective_mulVec_iff_bijective_mulVec_map_constantCoeff`: a rectangular matrix of
+* `PowerSeries.mulVec_bijective_iff_mulVec_map_constantCoeff_bijective`: a rectangular matrix of
   power series acts bijectively exactly when its matrix of constant coefficients does.
 
 ## Main definitions
@@ -71,19 +71,19 @@ theorem isUnit_matrix_iff_isUnit_map_constantCoeff {R : Type*} [CommRing R] [Fin
 /-- **A rectangular matrix of power series acts bijectively exactly when its matrix of constant
 coefficients does.** This is Nakayama's lemma for the finite free `R⟦X⟧`-modules `n → R⟦X⟧` and
 `m → R⟦X⟧`: a map between them is bijective exactly when its reduction modulo `X` is. -/
-theorem bijective_mulVec_iff_bijective_mulVec_map_constantCoeff {R : Type*} [CommRing R]
+theorem mulVec_bijective_iff_mulVec_map_constantCoeff_bijective {R : Type*} [CommRing R]
     [Finite m] [Fintype n] {M : Matrix m n R⟦X⟧} :
     Function.Bijective M.mulVec ↔ Function.Bijective (M.map constantCoeff).mulVec := by
   classical
   cases nonempty_fintype m
-  refine ⟨Matrix.bijective_mulVec_map constantCoeff, fun h => ?_⟩
+  refine ⟨Matrix.mulVec_map_bijective constantCoeff, fun h => ?_⟩
   -- Lift a two-sided inverse of the reduction to constant power series: both products of `M`
   -- with the lift reduce to the identity, so they are invertible.
-  obtain ⟨N, hMN, hNM⟩ := Matrix.bijective_mulVec_iff_exists_mul_eq_one_and_mul_eq_one.mp h
+  obtain ⟨N, hMN, hNM⟩ := Matrix.mulVec_bijective_iff_exists_mul_eq_one_and_mul_eq_one.mp h
   have hN : (N.map C).map constantCoeff = N := by
     ext i j
     simp
-  refine Matrix.bijective_mulVec_of_isUnit_mul_of_isUnit_mul (N := N.map C) ?_ ?_
+  refine Matrix.mulVec_bijective_of_isUnit_mul_of_isUnit_mul (N := N.map C) ?_ ?_
   · rw [isUnit_matrix_iff_isUnit_map_constantCoeff, Matrix.map_mul, hN, hMN]
     exact isUnit_one
   · rw [isUnit_matrix_iff_isUnit_map_constantCoeff, Matrix.map_mul, hN, hNM]

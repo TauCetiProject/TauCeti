@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LowDimTopology.Heegaard.Triple.Completed
+import TauCeti.LinearAlgebra.Matrix.MulVec.Bijective
 import TauCeti.LinearAlgebra.Matrix.Polynomial.Homogeneous
 import TauCeti.RingTheory.PowerSeries.Matrix.Basic
 
@@ -24,22 +25,22 @@ is. This is Nakayama's lemma for the free modules on the finitely many generator
 * **Completed chains.** Over `𝔽₂⟦U⟧` no further hypothesis is needed: the completed triangle map
   `c ↦ F⁻(c, Θ)` (`TauCeti.HeegaardTripleRegionSystem.completedMinusTriangleMap`) is bijective
   exactly when `c ↦ F̂(c, Θ₀)` is
-  (`TauCeti.HeegaardTripleRegionSystem.bijective_completedMinusTriangleMap_iff`), since a square
+  (`TauCeti.HeegaardTripleRegionSystem.completedMinusTriangleMap_bijective_iff`), since a square
   matrix over `𝔽₂⟦U⟧` is invertible when its constant coefficients are.
 * **Polynomial chains.** Over `𝔽₂[U]` the grading is needed: multiplication by `1 + U` reduces to
   the identity but is not surjective. If every counted triangle domain has the same grading shift
   `s` and `Θ` is homogeneous, the map `c ↦ F⁻(c, Θ)` is homogeneous, with `U` lowering degrees by
   two, and then it is bijective exactly when `c ↦ F̂(c, Θ₀)` is
-  (`TauCeti.HeegaardTripleRegionSystem.bijective_minusTriangleMap_iff`).
+  (`TauCeti.HeegaardTripleRegionSystem.minusTriangleMap_bijective_iff`).
 
 These are statements about the maps on chains; that the triangle maps are chain maps is not
 formalized here.
 
 ## Main results
 
-* `TauCeti.HeegaardTripleRegionSystem.bijective_completedMinusTriangleMap_iff`: the completed
+* `TauCeti.HeegaardTripleRegionSystem.completedMinusTriangleMap_bijective_iff`: the completed
   triangle map against `Θ` is bijective exactly when the hat triangle map against `Θ₀` is.
-* `TauCeti.HeegaardTripleRegionSystem.bijective_minusTriangleMap_iff`: against a homogeneous `Θ`,
+* `TauCeti.HeegaardTripleRegionSystem.minusTriangleMap_bijective_iff`: against a homogeneous `Θ`,
   the minus triangle map is bijective exactly when the hat triangle map against `Θ₀` is.
 
 ## References
@@ -66,23 +67,11 @@ variable {n : ℕ} {PointAB PointBC PointAC Region Basepoint : Type*}
   [Fintype PointAB] [Fintype PointBC] [Fintype PointAC] [Fintype Region] [Fintype Basepoint]
   {χ : Region → ℤ}
 
-/-- A map between finitely supported functions on finite types is bijective exactly when a matrix
-computing it on coordinates acts bijectively. -/
-private theorem bijective_iff_bijective_mulVec {σ τ S : Type*} [Fintype σ] [Finite τ] [Semiring S]
-    {F : (σ →₀ S) → τ →₀ S} {M : Matrix τ σ S}
-    (hF : ∀ v w, F (Finsupp.equivFunOnFinite.symm v) w = (M *ᵥ v) w) :
-    Function.Bijective F ↔ Function.Bijective M.mulVec := by
-  have h : F = Finsupp.equivFunOnFinite.symm ∘ M.mulVec ∘ Finsupp.equivFunOnFinite := by
-    funext c
-    ext w
-    simpa using hF (Finsupp.equivFunOnFinite c) w
-  rw [h, Equiv.comp_bijective, Equiv.bijective_comp]
-
 /-- **The completed triangle map is bijective exactly when its hat reduction is.** When the counts
 are finite, for every completed chain `Θ` of `CF⁻(β, γ)`, the completed triangle map
 `c ↦ F⁻(c, Θ)` on the completed chains over `𝔽₂⟦U⟧` is bijective exactly when the hat triangle
 map `c ↦ F̂(c, Θ₀)` is, where `Θ₀` is the chain of constant coefficients of `Θ`. -/
-theorem bijective_completedMinusTriangleMap_iff
+theorem completedMinusTriangleMap_bijective_iff
     (hfin : ∀ x y w, (T.minusTriangleDomains χ x y w).Finite)
     (Θ : T.betaGamma.Generator → (ZMod 2)⟦X⟧) :
     Function.Bijective (fun c => T.completedMinusTriangleMap χ c Θ) ↔
@@ -107,8 +96,8 @@ theorem bijective_completedMinusTriangleMap_iff
     have h := constantCoeff_completedMinusTriangleMap hfin (fun x => C (v x)) Θ w
     rw [congrFun (congrFun hF _) w, RingHom.map_mulVec] at h
     simpa [Function.comp_def] using h.symm
-  rw [hF, PowerSeries.bijective_mulVec_iff_bijective_mulVec_map_constantCoeff,
-    bijective_iff_bijective_mulVec hG]
+  rw [hF, PowerSeries.mulVec_bijective_iff_mulVec_map_constantCoeff_bijective,
+    Matrix.bijective_iff_mulVec_bijective_of_equivFunOnFinite hG]
 
 variable {grAB : T.alphaBeta.Generator → ℚ} {grBC : T.betaGamma.Generator → ℚ}
   {grAC : T.alphaGamma.Generator → ℚ} {s : ℚ}
@@ -119,7 +108,7 @@ reduction is.** Suppose the counts are finite and every counted triangle domain 
 homogeneous polynomial chain of `CF⁻(β, γ)`. Then the minus triangle map `c ↦ F⁻(c, Θ)` on the
 free `𝔽₂[U]`-modules on generators is bijective exactly when the hat triangle map `c ↦ F̂(c, Θ₀)`
 is, where `Θ₀` is the chain of constant coefficients of `Θ`. -/
-theorem bijective_minusTriangleMap_iff
+theorem minusTriangleMap_bijective_iff
     (hfin : ∀ x y w, (T.minusTriangleDomains χ x y w).Finite)
     (hΔ : ∀ x y w, ∀ E ∈ T.minusTriangleDomains χ x y w,
       T.gradingShift χ grAB grBC grAC x y w E = s)
@@ -155,8 +144,9 @@ theorem bijective_minusTriangleMap_iff
       (Finsupp.equivFunOnFinite.symm fun x => Polynomial.C (v x)) Θ) w
     rw [hv, Finsupp.mapRange_apply, hF, RingHom.map_mulVec] at h
     simpa [Function.comp_def] using h.symm
-  rw [bijective_iff_bijective_mulVec hF, bijective_iff_bijective_mulVec hG,
-    Matrix.bijective_mulVec_iff_bijective_mulVec_map_constantCoeff_of_coeff_ne_zero
+  rw [Matrix.bijective_iff_mulVec_bijective_of_equivFunOnFinite hF,
+    Matrix.bijective_iff_mulVec_bijective_of_equivFunOnFinite hG,
+    Matrix.mulVec_bijective_iff_mulVec_map_constantCoeff_bijective_of_coeff_ne_zero
       (two_ne_zero : (2 : ℚ) ≠ 0) grAC fun x => grAB x + (b + s)]
   -- The coefficients of `M` are homogeneous, `U` lowering degrees by two.
   intro w x k hk
