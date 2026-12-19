@@ -54,8 +54,8 @@ maps, the indices of `φ_τ` and `φ_τ^[2]` see the fixed point alone and give 
 (`TauCeti.orbitTorusTwistSign_eq_of_isTranscritical_iterate`). Then the weighted count is unchanged
 when both tori, of the fixed point and of the orbit, are replaced by those after the crossing
 (`TauCeti.configurationCount_insert_insert_eq_insert_insert_of_isTranscritical`). This needs no
-comparison of the compatibility of the torus of either one before the crossing with that of the
-other after it (`TauCeti.configurationCount_insert_insert_eq_insert_insert`). For `m ≥ 3` the
+comparison of the torus of either one before the crossing with that of the other after it
+(`TauCeti.configurationCount_insert_insert_eq_insert_insert`). For `m ≥ 3` the
 fixed point is generically elliptic on both sides, of label `(+, 0)` and local series
 `1 / (1 - t)`, but only the equality of the labels is used.
 For instance, at `m = 3` a positive hyperbolic orbit, of label `(-, 0)` and local series `1 - t`,
@@ -199,7 +199,7 @@ Let `Ψ` be a homotopy of maps `φ_τ` of the plane whose iterates `τ ↦ φ_τ
 resonance on `U`, under the hypotheses of `TauCeti.orbitTorusTwistSign_eq_of_isTranscritical`. Let
 `c₀`, `c₁` be the tori of the fixed points `p₀` and `p₁`, weighted by the labels that `P₀` and `P₁`
 prescribe, and `d₀`, `d₁` those of the orbits of `q₀` and `q₁`, weighted by the labels that `Q₀`
-and `Q₁` prescribe, all outside `s`. Suppose that `c₀ ≠ d₀`, `c₁ ≠ d₀` and `c₁ ≠ d₁`, that `c₁`
+and `Q₁` prescribe, all outside `s`. Suppose that `c₀ ≠ d₀` and `c₁ ≠ d₁`, that `c₁`
 has the class of `c₀` and `d₁` that of `d₀`, that `c₁` and `d₁` have the compatibility with the
 candidates of `s` of `c₀` and `d₀`, and that `c₁` and `d₁` are compatible exactly when `c₀` and
 `d₀` are. Then replacing `c₀` and `d₀` by `c₁` and `d₁` does not change the count in any class. -/
@@ -216,7 +216,7 @@ theorem configurationCount_insert_insert_eq_insert_insert_of_isTranscritical
     (hQ₁ : HasFDerivAt φ₁^[m] Q₁ q₁) (hP₀' : (1 - (P₀ ^ m) ∘L (P₀ ^ m)).det ≠ 0)
     (hP₁' : (1 - (P₁ ^ m) ∘L (P₁ ^ m)).det ≠ 0) (hQ₀' : (1 - Q₀ ∘L Q₀).det ≠ 0)
     (hQ₁' : (1 - Q₁ ∘L Q₁).det ≠ 0) {c₀ c₁ d₀ d₁ : ι} (hc₀ : c₀ ∉ s) (hc₁ : c₁ ∉ s)
-    (hd₀ : d₀ ∉ s) (hd₁ : d₁ ∉ s) (hc₀d₀ : c₀ ≠ d₀) (hc₁d₀ : c₁ ≠ d₀) (hc₁d₁ : c₁ ≠ d₁)
+    (hd₀ : d₀ ∉ s) (hd₁ : d₁ ∉ s) (hc₀d₀ : c₀ ≠ d₀) (hc₁d₁ : c₁ ≠ d₁)
     (hclsc : cls c₁ = cls c₀) (hclsd : cls d₁ = cls d₀)
     (hcompc : ∀ e ∈ s, r c₁ e ∧ r e c₁ ↔ r c₀ e ∧ r e c₀)
     (hcompd : ∀ e ∈ s, r d₁ e ∧ r e d₁ ↔ r d₀ e ∧ r e d₀)
@@ -250,7 +250,7 @@ theorem configurationCount_insert_insert_eq_insert_insert_of_isTranscritical
   have hwd : w d₁ = w d₀ := by
     rw [hwd₀, hwd₁, orbitTorusTwistSign_eq_of_isTranscritical hΨ hK h₀ h₁ hP₀ hP₁ hφ₀ hφ₁ hQ₀ hQ₁
       hP₀' hP₁' hQ₀' hQ₁']
-  exact (configurationCount_insert_insert_eq_insert_insert hc₀ hc₁ hd₀ hd₁ hc₀d₀ hc₁d₀ hc₁d₁
+  exact (configurationCount_insert_insert_eq_insert_insert hc₀ hc₁ hd₀ hd₁ hc₀d₀ hc₁d₁
     hclsc hclsd hwc hwd hcompc hcompd hr).symm
 
 end TauCeti

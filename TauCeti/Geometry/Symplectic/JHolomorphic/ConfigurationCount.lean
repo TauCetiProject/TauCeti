@@ -469,30 +469,40 @@ theorem configurationCount_insert_eq_insert {c c' : ι} (hc : c ∉ s) (hc' : c'
     · rw [hσ d hd]
 
 /-- **Replacing two candidates at once.** Let `c`, `d` and `c'`, `d'` lie outside `s`, with `c`
-different from `d` and `c'` different from `d` and `d'`. If `c'` has the class, the weights and the
+different from `d` and `c'` different from `d'`. If `c'` has the class, the weights and the
 compatibility with the candidates of `s` of `c`, `d'` has those of `d`, and `c'` and `d'` are
 compatible exactly when `c` and `d` are, then the counts of `insert c' (insert d' s)` and of
 `insert c (insert d s)` agree. Unlike two successive applications of
-`TauCeti.configurationCount_insert_eq_insert`, this needs no comparison of the compatibility of `c'`
-with `d` or of `c` with `d'`. -/
+`TauCeti.configurationCount_insert_eq_insert`, this needs no comparison of `c'` with `d` or of `c`
+with `d'`: the two pairs may overlap. -/
 theorem configurationCount_insert_insert_eq_insert_insert {c c' d d' : ι} (hc : c ∉ s)
-    (hc' : c' ∉ s) (hd : d ∉ s) (hd' : d' ∉ s) (hcd : c ≠ d) (hc'd : c' ≠ d)
-    (hc'd' : c' ≠ d') (hclsc : cls c' = cls c) (hclsd : cls d' = cls d) (hwc : w c' = w c)
-    (hwd : w d' = w d) (hcompc : ∀ e ∈ s, r c' e ∧ r e c' ↔ r c e ∧ r e c)
+    (hc' : c' ∉ s) (hd : d ∉ s) (hd' : d' ∉ s) (hcd : c ≠ d) (hc'd' : c' ≠ d')
+    (hclsc : cls c' = cls c) (hclsd : cls d' = cls d) (hwc : w c' = w c) (hwd : w d' = w d)
+    (hcompc : ∀ e ∈ s, r c' e ∧ r e c' ↔ r c e ∧ r e c)
     (hcompd : ∀ e ∈ s, r d' e ∧ r e d' ↔ r d e ∧ r e d) (hr : r c' d' ∧ r d' c' ↔ r c d ∧ r d c) :
     configurationCount r cls w (insert c' (insert d' s)) A =
       configurationCount r cls w (insert c (insert d s)) A := by
   classical
-  -- The product of the transpositions of `c`, `c'` and of `d`, `d'` fixes `s`.
-  set σ := (Equiv.swap c c').trans (Equiv.swap d d')
-  have hσc : σ c = c' := by
-    simp [σ, Equiv.swap_apply_of_ne_of_ne hc'd hc'd']
-  have hσd : σ d = d' := by
-    simp [σ, Equiv.swap_apply_of_ne_of_ne hcd.symm hc'd.symm]
-  have hσ : ∀ e ∈ s, σ e = e := fun e he ↦ by
-    simp only [σ, Equiv.trans_apply]
-    rw [Equiv.swap_apply_of_ne_of_ne (ne_of_mem_of_not_mem he hc) (ne_of_mem_of_not_mem he hc'),
-      Equiv.swap_apply_of_ne_of_ne (ne_of_mem_of_not_mem he hd) (ne_of_mem_of_not_mem he hd')]
+  -- A permutation fixing `s` and carrying `c` to `c'` and `d` to `d'`: the product of the
+  -- transpositions of `c`, `c'` and of `d`, `d'`, in an order that depends on whether `c' = d`.
+  have hfix : ∀ e ∈ s, ∀ {a b : ι}, a ∉ s → b ∉ s → Equiv.swap a b e = e := fun e he _ _ ha hb ↦
+    Equiv.swap_apply_of_ne_of_ne (ne_of_mem_of_not_mem he ha) (ne_of_mem_of_not_mem he hb)
+  obtain ⟨σ, hσc, hσd, hσ⟩ : ∃ σ : Equiv.Perm ι, σ c = c' ∧ σ d = d' ∧ ∀ e ∈ s, σ e = e := by
+    by_cases hc'd : c' = d
+    · subst hc'd
+      by_cases hcd' : c = d'
+      · -- The pairs are exchanged: one transposition suffices.
+        subst hcd'
+        exact ⟨Equiv.swap c c', Equiv.swap_apply_left _ _, Equiv.swap_apply_right _ _,
+          fun e he ↦ hfix e he hc hc'⟩
+      · refine ⟨(Equiv.swap c' d').trans (Equiv.swap c c'), ?_, ?_, fun e he ↦ ?_⟩
+        · simp [Equiv.swap_apply_of_ne_of_ne hcd hcd']
+        · simp [Equiv.swap_apply_of_ne_of_ne (Ne.symm hcd') hc'd'.symm]
+        · rw [Equiv.trans_apply, hfix e he hc' hd', hfix e he hc hc']
+    · refine ⟨(Equiv.swap c c').trans (Equiv.swap d d'), ?_, ?_, fun e he ↦ ?_⟩
+      · simp [Equiv.swap_apply_of_ne_of_ne hc'd hc'd']
+      · simp [Equiv.swap_apply_of_ne_of_ne hcd.symm (Ne.symm hc'd)]
+      · rw [Equiv.trans_apply, hfix e he hc hc', hfix e he hd hd']
   have himage : σ '' insert c (insert d s) = insert c' (insert d' s) := by
     rw [Set.image_insert_eq, Set.image_insert_eq, hσc, hσd]
     exact congrArg _ (congrArg _ ((Set.image_congr hσ).trans (Set.image_id' s)))
