@@ -489,13 +489,6 @@ end SmoothAlmostComplexStructure
 
 variable {G : Type*} [NormedAddCommGroup G] [NormedSpace ℂ G]
 
-omit [IsManifold I ∞ M] in
-/-- At every point, a coefficient map of a rough form composes its value with the map. -/
-private theorem mapCoeff_eq_compContinuousAlternatingMap (L : F →L[ℝ] G) (φ : RoughForm I M F k)
-    (x : M) : RoughForm.mapCoeff L φ x = L.compContinuousAlternatingMap (φ x) := by
-  ext v
-  simp
-
 namespace SmoothAlmostComplexStructure
 
 variable (J : SmoothAlmostComplexStructure I M) {p q : ℕ}
@@ -506,7 +499,7 @@ theorem mapCoeff_typeProjection {L : F →L[ℝ] G} (hL : ∀ (c : ℂ) v, L (c 
     SmoothForm.mapCoeff L (J.typeProjection p q φ) =
       J.typeProjection p q (SmoothForm.mapCoeff L φ) :=
   Subtype.ext <| funext fun x ↦ by
-    simp [mapCoeff_eq_compContinuousAlternatingMap,
+    simp [-SmoothForm.coe_mapCoeff, SmoothForm.mapCoeff_val_apply,
       ContinuousLinearMap.typeProjection_compContinuousAlternatingMap hL]
 
 /-- A conjugate-linear coefficient map, such as complex conjugation, sends the type-`(p,q)`
@@ -516,7 +509,7 @@ theorem mapCoeff_typeProjection_of_map_smul_conj {L : F →L[ℝ] G}
     SmoothForm.mapCoeff L (J.typeProjection p q φ) =
       J.typeProjection q p (SmoothForm.mapCoeff L φ) :=
   Subtype.ext <| funext fun x ↦ by
-    simp [mapCoeff_eq_compContinuousAlternatingMap,
+    simp [-SmoothForm.coe_mapCoeff, SmoothForm.mapCoeff_val_apply,
       ContinuousLinearMap.typeProjection_compContinuousAlternatingMap_of_map_smul_conj hL]
 
 end SmoothAlmostComplexStructure
@@ -529,7 +522,7 @@ variable {φ : SmoothForm I M F k} {J : SmoothAlmostComplexStructure I M} {p q :
 theorem IsOfType.mapCoeff {L : F →L[ℝ] G} (hL : ∀ (c : ℂ) v, L (c • v) = c • L v)
     (h : φ.IsOfType J p q) : (mapCoeff L φ).IsOfType J p q :=
   isOfType_iff_forall.2 ⟨h.1, fun x ↦ by
-    rw [coe_mapCoeff, mapCoeff_eq_compContinuousAlternatingMap]
+    rw [mapCoeff_val_apply]
     exact (h.apply x).compContinuousAlternatingMap hL⟩
 
 /-- A conjugate-linear coefficient map, such as complex conjugation, exchanges the types `(p,q)`
@@ -538,7 +531,7 @@ theorem IsOfType.mapCoeff_of_map_smul_conj {L : F →L[ℝ] G}
     (hL : ∀ (c : ℂ) v, L (c • v) = conj c • L v) (h : φ.IsOfType J p q) :
     (SmoothForm.mapCoeff L φ).IsOfType J q p :=
   isOfType_iff_forall.2 ⟨by rw [add_comm, h.1], fun x ↦ by
-    rw [coe_mapCoeff, mapCoeff_eq_compContinuousAlternatingMap]
+    rw [mapCoeff_val_apply]
     exact (h.apply x).compContinuousAlternatingMap_of_map_smul_conj hL⟩
 
 end SmoothForm
