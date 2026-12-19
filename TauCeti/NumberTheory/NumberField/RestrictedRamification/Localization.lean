@@ -84,14 +84,14 @@ def localization (X : TopRep k (galoisGroupS K (SeparableClosure K) S)) (n : ℕ
     continuousCohomology n X ⟶
       continuousCohomology n (TopRep.res (localToGaloisGroupS K S v τ :
         AbsoluteGaloisGroup (v.adicCompletion K) →* galoisGroupS K (SeparableClosure K) S) X) :=
-  ContinuousCohomology.map (localToGaloisGroupS K S v τ) (𝟙 _) n
+  ContinuousCohomology.resMap (localToGaloisGroupS K S v τ) (𝟙 _) n
 
 -- Not `@[simp]`: `localization` is the intended normal form, and this lemma unfolds it.
-/-- The defining equation of `localization`: it is `ContinuousCohomology.map` for the compatible
+/-- The defining equation of `localization`: it is `ContinuousCohomology.resMap` for the compatible
 pair consisting of the decomposition map and the identity of the coefficients. -/
 theorem localization_def (X : TopRep k (galoisGroupS K (SeparableClosure K) S)) (n : ℕ) :
     localization S v τ X n =
-      ContinuousCohomology.map (localToGaloisGroupS K S v τ) (𝟙 _) n :=
+      ContinuousCohomology.resMap (localToGaloisGroupS K S v τ) (𝟙 _) n :=
   (rfl)
 
 /-- **The localisation map is natural in the coefficients.** -/

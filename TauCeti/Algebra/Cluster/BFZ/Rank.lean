@@ -100,6 +100,6 @@ theorem rank_map_bfzExchangeMatrix (w : List (I ⊕ I)) (A : Matrix I I ℤ)
     exact (isUnit_det_bfzPredecessorMinor w A).map (Int.castRingHom R)
   refine le_antisymm (Matrix.rank_le_card_width B) ?_
   rw [← Matrix.rank_of_det_mem_nonZeroDivisors hMinor.mem_nonZeroDivisors]
-  exact Matrix.rank_submatrix_le B (w.bfzPredecessorRows) id
+  exact Matrix.rank_submatrix_le_of_finite_width B (w.bfzPredecessorRows) id
 
 end List
