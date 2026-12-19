@@ -285,30 +285,24 @@ theorem abs_cascadedSum_sub_sum_le (F : FloatingPointFormat) {rnd : ℝ → ℝ}
     have h₁ := abs_add_le (cascadedSum rnd x₀ xs - (S + (p.2 - E))) (p.2 - E)
     conv_lhs at h₁ => rw [← sub_sub, sub_add_cancel]
     nlinarith [mul_le_mul_of_nonneg_left (abs_add_le S (p.2 - E)) hu]
-  have hprod := hasRelativeError_one_left_iff.mp (hasRelativeError_prod_zpow hn
-    (δ := fun _ ↦ u) (fun _ ↦ (abs_of_nonneg hu).le) (ρ := fun _ ↦ 1) fun _ ↦ Or.inl rfl)
-  simp only [zpow_one, Finset.prod_const, Finset.card_univ, Fintype.card_fin] at hprod
-  have hγ := (le_abs_self _).trans hprod
+  have hγ : (1 + u) ^ m - 1 ≤ roundingGamma u m := one_add_pow_sub_one_le_roundingGamma hu hn
   have hg : 0 ≤ (1 + u) ^ m - 1 := sub_nonneg.2 (one_le_pow₀ (le_add_of_nonneg_right hu))
   have hA : 0 ≤ A := (abs_nonneg _).trans hp.abs_le
+  -- one more factor `1 + u` turns the coefficient `(1 + u) ^ (m - 1) - 1` into at most
+  -- `(1 + u) ^ m - 1`
   have hpow : (1 + u) * ((1 + u) ^ (m - 1) - 1) ≤ (1 + u) ^ m - 1 := by
     rcases Nat.eq_zero_or_pos m with hm | hm
     · simp [hm]
     · rw [mul_sub, ← pow_succ', Nat.sub_add_cancel hm]
       linarith
   refine hmain.trans (add_le_add le_rfl ?_)
-  calc (1 + u) * |p.2 - E| ≤ (1 + u) * (((1 + u) ^ (m - 1) - 1) * A) := by
-        gcongr
-        exact hp.abs_snd_sub_le
-    _ ≤ ((1 + u) ^ m - 1) * A := by
-        rw [← mul_assoc]
-        gcongr
-    _ ≤ ((1 + u) ^ m - 1) * (((1 + u) ^ m - 1) * T) := by
-        gcongr
-        exact hp.le_mul
-    _ ≤ roundingGamma u m ^ 2 * T := by
-        rw [← mul_assoc, ← sq]
-        gcongr
+  calc (1 + u) * |p.2 - E| ≤ (1 + u) * (((1 + u) ^ (m - 1) - 1) * A) :=
+        mul_le_mul_of_nonneg_left hp.abs_snd_sub_le (by linarith)
+    _ = (1 + u) * ((1 + u) ^ (m - 1) - 1) * A := (mul_assoc _ _ _).symm
+    _ ≤ ((1 + u) ^ m - 1) * A := mul_le_mul_of_nonneg_right hpow hA
+    _ ≤ ((1 + u) ^ m - 1) * (((1 + u) ^ m - 1) * T) := mul_le_mul_of_nonneg_left hp.le_mul hg
+    _ = ((1 + u) ^ m - 1) ^ 2 * T := by rw [← mul_assoc, ← sq]
+    _ ≤ roundingGamma u m ^ 2 * T := mul_le_mul_of_nonneg_right (pow_le_pow_left₀ hg hγ 2) hT
 
 end FloatingPointFormat
 

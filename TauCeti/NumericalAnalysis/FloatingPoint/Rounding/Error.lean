@@ -33,6 +33,8 @@ junk value `0`).
 
 * `TauCeti.hasRelativeError_prod_zpow`: `∏ (1 + δᵢ) ^ ρᵢ = 1 + θ` with `|θ| ≤ γ_n` for
   `|δᵢ| ≤ u`, `ρᵢ = ±1` and `n u < 1`.
+* `TauCeti.one_add_pow_sub_one_le_roundingGamma`: `(1 + u) ^ n - 1 ≤ γ_n` for `0 ≤ u` and
+  `n u < 1`.
 * `TauCeti.hasRelativeError_mul_of_roundingGamma`: for `|θ₁| ≤ γ_k`, `|θ₂| ≤ γ_j` and
   `(k + j) u < 1`, `(1 + θ₁)(1 + θ₂) = 1 + θ` with `|θ| ≤ γ_{k+j}`.
 * `TauCeti.hasRelativeError_div_of_roundingGamma`: `(1 + θ_k) / (1 + θ_j)` is `1 + θ_{k+j}` for
@@ -357,6 +359,15 @@ theorem hasRelativeError_prod_zpow {u : ℝ} {n : ℕ} (hn : (n : ℝ) * u < 1)
     refine (abs_mul_sub_one_le (abs_zpow_one_add_sub_one_le hu1 (hδ 0) (hρ 0)) ih').trans ?_
     have := roundingGamma_add_add_mul_le (j := 1) (k := n) (by rwa [add_comm])
     rwa [add_comm 1 n] at this
+
+/-- `(1 + u) ^ n - 1 ≤ γ_n` for `0 ≤ u` and `n u < 1`: the growth of `n` rounding factors
+`1 + u` is bounded by `γ_n`. -/
+theorem one_add_pow_sub_one_le_roundingGamma {u : ℝ} {n : ℕ} (hu : 0 ≤ u)
+    (hn : (n : ℝ) * u < 1) : (1 + u) ^ n - 1 ≤ roundingGamma u n := by
+  have h := hasRelativeError_one_left_iff.1 (hasRelativeError_prod_zpow hn (δ := fun _ ↦ u)
+    (fun _ ↦ (abs_of_nonneg hu).le) (ρ := fun _ ↦ 1) fun _ ↦ Or.inl rfl)
+  simp only [zpow_one, Finset.prod_const, Finset.card_univ, Fintype.card_fin] at h
+  exact (le_abs_self _).trans h
 
 /-- `|(1 + θ₁) / (1 + θ₂) - 1| ≤ (g₁ + g₂) / (1 - g₂)` when `|θ₁| ≤ g₁` and `|θ₂| ≤ g₂ < 1`. -/
 theorem abs_one_add_div_one_add_sub_one_le {θ₁ θ₂ g₁ g₂ : ℝ} (h₁ : |θ₁| ≤ g₁) (h₂ : |θ₂| ≤ g₂)
