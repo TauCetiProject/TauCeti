@@ -226,12 +226,12 @@ theorem bggAugmentation_lof (x : VermaModule b (dotAction (IsKilling.rootSystem 
       irreducibleQuotientMk b lam (dotHom b lam 1 x) := by
   rw [bggAugmentation_apply, DirectSum.component.lof_self]
 
-open scoped Classical in
 /-- The component `M(w·lam) → M(u·lam)` of the BGG differential is `ε u w` times the transition map
 if `u ≤ w` in the Bruhat order, and zero otherwise. -/
 theorem component_bggDifferential_lof {i : ℕ}
     (u : {u // (weylCoxeterSystem (IsKilling.rootSystem H) b).length u = i})
     (w : {w // (weylCoxeterSystem (IsKilling.rootSystem H) b).length w = i + 1})
+    [Decidable ((weylCoxeterSystem (IsKilling.rootSystem H) b).BruhatLE u w)]
     (x : VermaModule b (dotAction (IsKilling.rootSystem H) b w lam)) :
     DirectSum.component U _ _ u (bggDifferential b lam ε i (DirectSum.lof U _ _ w x)) =
       if (weylCoxeterSystem (IsKilling.rootSystem H) b).BruhatLE u w then
@@ -426,12 +426,13 @@ end Exact
 /-! ### Rank one -/
 
 /-- **The BGG resolution in rank one.** If the base has at most one simple root and `lam` is
-dominant integral, the BGG differential out of degree one is injective. The complex vanishes in
-degrees two and above (`TauCeti.isEmpty_length_weylCoxeterSystem_eq_add_two_of_subsingleton`), and
-for a simple root `αᵢ` its term of degree one is the single summand `M(sᵢ·lam)`
-(`TauCeti.length_weylCoxeterSystem_eq_one_iff_of_subsingleton`). With the exactness of the
-augmented complex in degree zero, the augmented complex is then the exact sequence
-`0 → M(sᵢ·lam) → M(1·lam) → L(lam) → 0`. -/
+dominant integral, the BGG differential out of degree one is injective. Every element of the Weyl
+group then has length at most one (`CoxeterSystem.length_le_one_of_subsingleton`), so the complex
+vanishes in degrees two and above. For a simple root `αᵢ`, the reflection `sᵢ` is the only element
+of length one (`CoxeterSystem.length_eq_one_iff_of_subsingleton` and
+`TauCeti.weylCoxeterSystem_simple`), so the term of degree one is the single summand `M(sᵢ·lam)`.
+With the exactness of the augmented complex in degree zero, the augmented complex is then the exact
+sequence `0 → M(sᵢ·lam) → M(1·lam) → L(lam) → 0`. -/
 theorem IsDominantIntegral.injective_bggDifferential_zero_of_subsingleton [Subsingleton b.support]
     (hlam : IsDominantIntegral b lam)
     (ε : (IsKilling.rootSystem H).weylGroup → (IsKilling.rootSystem H).weylGroup → ℤˣ) :
@@ -443,8 +444,8 @@ theorem IsDominantIntegral.injective_bggDifferential_zero_of_subsingleton [Subsi
     DirectSum.ext_component U fun w' ↦ by
       obtain ⟨i, -⟩ := (CoxeterSystem.length_eq_one_iff _).mp w.property
       obtain rfl : w = w' := Subtype.ext <|
-        ((length_weylCoxeterSystem_eq_one_iff_of_subsingleton _ b i).mp w.property).trans
-          ((length_weylCoxeterSystem_eq_one_iff_of_subsingleton _ b i).mp w'.property).symm
+        ((CoxeterSystem.length_eq_one_iff_of_subsingleton _ i).mp w.property).trans
+          ((CoxeterSystem.length_eq_one_iff_of_subsingleton _ i).mp w'.property).symm
       rw [DirectSum.component.lof_self]
   rw [← hy', bggDifferential_zero_lof] at hy
   have h1 := congrArg (fun z ↦ (ε 1 w : ℤ) •

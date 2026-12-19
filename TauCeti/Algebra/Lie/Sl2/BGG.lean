@@ -35,7 +35,7 @@ terms are indexed by the Weyl group `{1, s}`, and its differential carries the g
 `M(s·1) = M(-3)` to an element that the chosen embedding of `M(1·1)` in `M(1)` carries to a nonzero
 multiple of `f² · v₁`. With the linear action `s(1) = -1` in place of the dot action there is no
 such sequence: over a field of characteristic zero every homomorphism `M(-1) → M(1)` is zero
-(`TauCeti.subsingleton_vermaModuleHom_slTwo_neg_one_one`).
+(`TauCeti.subsingleton_vermaModuleHom_slTwo_of_ne`, since `-1` is neither `1` nor `-1 - 2 = -3`).
 
 ## Main results
 

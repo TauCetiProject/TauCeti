@@ -216,12 +216,15 @@ theorem IsDominantIntegral.exists_coroot'_dotAction_add_weylVector_eq {lam : Dua
   have hv' : (IsKilling.rootSystem H).coroot' β (v • (lam + weylVector _ b)) =
       (IsKilling.rootSystem H).coroot' ((IsKilling.rootSystem H).weylGroupToPerm v⁻¹ β)
         (lam + weylVector _ b) := by
-    have h := RootPairing.coroot'_weylGroupToPerm_smul (IsKilling.rootSystem H) v
+    simpa using RootPairing.coroot'_weylGroupToPerm_smul (IsKilling.rootSystem H) v
       ((IsKilling.rootSystem H).weylGroupToPerm v⁻¹ β) (lam + weylVector _ b)
-    rwa [← Equiv.Perm.mul_apply, ← map_mul, mul_inv_cancel, map_one, Equiv.Perm.one_apply] at h
+  -- The reflection `s_β` negates the pairing with the coroot of `β`.
+  have hs : (IsKilling.rootSystem H).coroot' β
+      ((RootPairing.weylGroup.ofIdx _ β * v) • (lam + weylVector _ b)) =
+        -(IsKilling.rootSystem H).coroot' β (v • (lam + weylVector _ b)) := by
+    rw [mul_smul, RootPairing.weylGroup.ofIdx_smul, RootPairing.Equiv.reflection_smul,
+      RootPairing.coroot'_reflection_self]
   rw [RootPairing.indexNeg_neg, RootPairing.coroot'_reflectionPerm_self, LinearMap.neg_apply] at hn
-  rw [dotAction_add_weylVector, mul_smul, RootPairing.weylGroup.ofIdx_smul,
-    RootPairing.Equiv.reflection_smul, RootPairing.coroot'_reflection_self, hv', hn,
-    Nat.cast_succ]
+  rw [dotAction_add_weylVector, hs, hv', hn, Nat.cast_succ]
 
 end TauCeti

@@ -231,11 +231,10 @@ theorem exists_dotHom_ofIdx_eq_smul {i : H.root} (hi : i ∈ b.support) {n : ℕ
       c • simpleRootVermaHom hi hn f hf := by
   have hφ := injective_simpleRootVermaHom hi hn f hf hf0
   have hd := injective_dotHom_of_exists ⟨_, hφ⟩
-  -- Both maps are injective, so they do not vanish on the generator.
-  have hφ0 : simpleRootVermaHom hi hn f hf ≠ 0 := fun h ↦
-    (map_ne_zero_iff _ hφ).mpr (vermaGenerator_ne_zero b _) (by rw [h, zero_apply])
+  -- Both maps are injective, so they are nonzero.
+  have hφ0 : simpleRootVermaHom hi hn f hf ≠ 0 := LieModuleHom.ne_zero_of_injective hφ
   have hd0 : dotHom b lam (RootPairing.weylGroup.ofIdx (IsKilling.rootSystem H) i) ≠ 0 :=
-    fun h ↦ (map_ne_zero_iff _ hd).mpr (vermaGenerator_ne_zero b _) (by rw [h, zero_apply])
+    LieModuleHom.ne_zero_of_injective hd
   obtain ⟨c, hc⟩ := exists_eq_smul_of_ne_zero hφ0 (dotHom b lam _)
   exact ⟨c, fun hc0 ↦ hd0 (by rw [hc, hc0, zero_smul]), hc⟩
 
@@ -275,11 +274,9 @@ theorem dotHom_comp_dotTransition {u v : (IsKilling.rootSystem H).weylGroup}
     (h : (weylCoxeterSystem (IsKilling.rootSystem H) b).BruhatLE u v) :
     (dotHom b lam u).comp (dotTransition b lam u v) = dotHom b lam v := by
   obtain ⟨ψ, hψ⟩ := hlam.exists_injective_vermaModuleHom_of_bruhatLE h
-  -- Both maps are injective, so they do not vanish on the generator.
-  have hψ0 : ψ ≠ 0 := fun h ↦
-    (map_ne_zero_iff _ hψ).mpr (vermaGenerator_ne_zero b _) (by rw [h, zero_apply])
-  have hu0 : dotHom b lam u ≠ 0 := fun h ↦ (map_ne_zero_iff _ (hlam.injective_dotHom u)).mpr
-    (vermaGenerator_ne_zero b _) (by rw [h, zero_apply])
+  -- Both maps are injective, so they are nonzero.
+  have hψ0 : ψ ≠ 0 := LieModuleHom.ne_zero_of_injective hψ
+  have hu0 : dotHom b lam u ≠ 0 := LieModuleHom.ne_zero_of_injective (hlam.injective_dotHom u)
   exact dotHom_comp_dotTransition_of_exists (exists_comp_eq_of_ne_zero hψ0 hu0 _)
 
 /-- For `lam` dominant integral and `u ≤ v` in the Bruhat order, the embedding of `M(u·lam)` in

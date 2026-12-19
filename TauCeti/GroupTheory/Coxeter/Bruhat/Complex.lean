@@ -98,14 +98,15 @@ theorem bruhatDifferential_lof [h₁ : DecidableEq {w : W // ℓ w = i + 1}]
   rw [bruhatDifferential, DirectSum.toModule_lof]
   simp only [LinearMap.sum_apply, LinearMap.smul_apply, LinearMap.comp_apply]
 
-open scoped Classical in
 /-- The component `C w → C u` of the differential is `ε u w • f u w` if `u ≤ w` in the Bruhat
 order, and zero otherwise. -/
 theorem component_bruhatDifferential_lof [DecidableEq {w : W // ℓ w = i + 1}]
-    (w : {w : W // ℓ w = i + 1}) (u : {u : W // ℓ u = i}) (x : C w) :
+    (w : {w : W // ℓ w = i + 1}) (u : {u : W // ℓ u = i}) [Decidable (cs.BruhatLE u w)]
+    (x : C w) :
     DirectSum.component A _ (fun u : {u : W // ℓ u = i} ↦ C u) u (cs.bruhatDifferential f ε i
       (DirectSum.lof A _ (fun w : {w : W // ℓ w = i + 1} ↦ C w) w x)) =
       if cs.BruhatLE u w then (ε u w : ℤ) • f u w x else 0 := by
+  classical
   rw [bruhatDifferential_lof, map_sum]
   simp only [map_zsmul, DirectSum.component.of, smul_dite, smul_zero]
   split_ifs with h
