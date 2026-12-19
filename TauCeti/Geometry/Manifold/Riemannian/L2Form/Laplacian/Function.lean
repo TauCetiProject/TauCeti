@@ -5,10 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.Riemannian.L2Form.Laplacian.CompactResolvent
-public import TauCeti.Analysis.InnerProductSpace.LinearPMap.AdjointComp.Resolvent
-import TauCeti.Analysis.InnerProductSpace.LinearPMap.Eigenbasis
-import TauCeti.Analysis.InnerProductSpace.LinearPMap.Spectral.Cutoff
+public import TauCeti.Geometry.Manifold.Riemannian.L2Form.Laplacian.Witten.Eigenbasis
 
 /-!
 # The Hodge Laplacian on `L²` functions: compact resolvent and eigenfunctions
@@ -22,7 +19,9 @@ closed functions (`TauCeti.L2Form.ker_adjointComp_weakExtDeriv`). This file prov
 and spectral properties that
 `TauCeti.Geometry.Manifold.Riemannian.L2Form.Laplacian.CompactResolvent` and
 `TauCeti.Geometry.Manifold.Riemannian.L2Form.Laplacian.Eigenbasis` give in the intermediate
-degrees.
+degrees. They are the case `t = 0` of the results for the Witten Laplacian on `L²` forms
+(`TauCeti.L2Form.wittenLaplacian`), which is `(d_w)† d_w` on functions at `t = 0`
+(`TauCeti.L2Form.wittenLaplacian_zero_eq_adjointComp_weakExtDeriv`).
 
 * **Distributional Laplacian.** For `u` in the domain of `(d_w)† d_w`, the transpose of the Hodge
   Laplacian of test functions sends the functional `β ↦ ⟪u, β⟫` to that of `(d_w)† d_w u`
@@ -31,10 +30,8 @@ degrees.
   supported smooth functions. As `Δ` is of Laplace type, the domain lies in `H²_loc`
   (`TauCeti.L2Form.isLocallySobolevAt_two_testPairing_adjointComp_weakExtDeriv`).
 * **Compact resolvent.** On a compact manifold, `(d_w)† d_w` has compact resolvent
-  (`TauCeti.L2Form.hasCompactResolvent_adjointComp_weakExtDeriv`): `-1` lies in its resolvent set
-  (`LinearPMap.ofReal_mem_continuousResolventSet_adjointComp`), and an operator on `L²` forms with
-  a real resolvent point and domain in `H²_loc` has compact resolvent
-  (`TauCeti.L2Form.hasCompactResolvent_of_isLocallySobolevAt_two`). In particular the weakly closed
+  (`TauCeti.L2Form.hasCompactResolvent_adjointComp_weakExtDeriv`), as the Witten Laplacian does
+  (`TauCeti.L2Form.hasCompactResolvent_wittenLaplacian`). In particular the weakly closed
   `L²` functions form a finite-dimensional space
   (`TauCeti.L2Form.finiteDimensional_ker_weakExtDeriv_zero`).
 * **Eigenfunctions.** On a compact manifold an `L²` eigenfunction of `(d_w)† d_w` is the class of
@@ -45,9 +42,9 @@ degrees.
 
 On functions `Δ` is the nonnegative Laplacian `-div grad`
 (`TauCeti.SmoothForm.hodgeLaplacian_eq_ofFunction_neg_laplaceBeltrami`), whose eigenfunction
-expansion on the Sobolev space `H¹(M)` of functions is
+expansion on the scalar space `Lp ℝ 2 (riemannianVolume I M)` is
 `TauCeti.Manifold.SobolevH1.exists_hilbertBasis_smoothLaplaceBeltrami_eq_neg_smul`; this file gives
-it on the carrier `L²Ω⁰(M)` of the `L²` de Rham complex, for the operator `(d_w)† d_w` of that
+it on the form carrier `L²Ω⁰(M)` of the `L²` de Rham complex, for the operator `(d_w)† d_w` of that
 complex. The top degree is treated in
 `TauCeti.Geometry.Manifold.Riemannian.L2Form.Laplacian.TopDegree`.
 
@@ -108,24 +105,19 @@ theorem localOperatorDualCLM_hodgeLaplacianSection_testPairing_adjointComp_weakE
           (hodgeLaplacianSection_mem_differentialOperators_two o hl'))
         (testPairing (u : L2Form 𝓘(ℝ, CoordinateSpace n) M 0)) =
       testPairing ((weakExtDeriv o hl).adjointComp u) := by
-  ext β
-  set α := BundleTest.toCompactlySupportedForms M 0 β
-  have hα := toL2Form_mem_graph_adjointComp_weakExtDeriv_zero o hl hl' α
-  rw [BundleTest.localOperatorDualCLM_apply, testPairing_eq_inner, testPairing_eq_inner,
-    BundleTest.toCompactlySupportedForms_localOperatorCLM_hodgeLaplacianSection,
-    (LinearPMap.image_iff (LinearPMap.mem_domain_of_mem_graph hα)).2 hα]
-  exact ((isSelfAdjoint_adjointComp_weakExtDeriv o hl).isFormalAdjoint u
-    ⟨_, LinearPMap.mem_domain_of_mem_graph hα⟩).symm
+  revert u
+  rw [← wittenLaplacian_zero_eq_adjointComp_weakExtDeriv o 0 hl hl']
+  simpa only [wittenLaplacianSection_zero] using
+    localOperatorDualCLM_wittenLaplacianSection_testPairing o 0 0 hl'
 
 /-- **The domain of the Hodge Laplacian on `L²` functions lies in `H²_loc`.** Every `u` in the
 domain of `(d_w)† d_w` is `H²` near every point, as a functional on test functions. -/
 theorem isLocallySobolevAt_two_testPairing_adjointComp_weakExtDeriv (hl : 0 + 1 + l = m)
     (u : (weakExtDeriv o hl).adjointComp.domain) (x : M) :
-    BundleTest.IsLocallySobolevAt 2 (testPairing (u : L2Form 𝓘(ℝ, CoordinateSpace n) M 0)) x :=
-  have hl' : 0 + (l + 1) = m := by omega
-  isLocallySobolevAt_two_testPairing_of_isSectionElliptic
-    (isSectionLaplaceType_hodgeLaplacianSection o hl').isSectionElliptic
-    (localOperatorDualCLM_hodgeLaplacianSection_testPairing_adjointComp_weakExtDeriv o hl hl') u x
+    BundleTest.IsLocallySobolevAt 2 (testPairing (u : L2Form 𝓘(ℝ, CoordinateSpace n) M 0)) x := by
+  revert u
+  rw [← wittenLaplacian_zero_eq_adjointComp_weakExtDeriv o 0 hl (by omega)]
+  exact fun u ↦ isLocallySobolevAt_two_testPairing_wittenLaplacian o 0 0 _ u x
 
 /-! ### Compact resolvent -/
 
@@ -133,11 +125,9 @@ theorem isLocallySobolevAt_two_testPairing_adjointComp_weakExtDeriv (hl : 0 + 1 
 Riemannian manifold without boundary, modelled on `ℝⁿ`, with a smooth metric, of dimension
 `m = l + 1`, the self-adjoint Hodge Laplacian `(d_w)† d_w` on `L²Ω⁰(M)` has compact resolvent. -/
 theorem hasCompactResolvent_adjointComp_weakExtDeriv [CompactSpace M] (hl : 0 + 1 + l = m) :
-    (weakExtDeriv o hl).adjointComp.HasCompactResolvent :=
-  hasCompactResolvent_of_isLocallySobolevAt_two
-    (LinearPMap.ofReal_mem_continuousResolventSet_adjointComp _ (isClosed_weakExtDeriv o hl)
-      (dense_domain_weakExtDeriv o hl) neg_one_lt_zero)
-    (isLocallySobolevAt_two_testPairing_adjointComp_weakExtDeriv o hl)
+    (weakExtDeriv o hl).adjointComp.HasCompactResolvent := by
+  rw [← wittenLaplacian_zero_eq_adjointComp_weakExtDeriv o 0 hl (by omega)]
+  exact hasCompactResolvent_wittenLaplacian o 0 0 _
 
 /-- **The weakly closed `L²` functions form a finite-dimensional space.** On a compact oriented
 Riemannian manifold without boundary, modelled on `ℝⁿ`, with a smooth metric, of dimension
@@ -159,21 +149,11 @@ theorem exists_toL2Form_eq_of_adjointComp_weakExtDeriv_eq_smul [CompactSpace M]
     ∃ f : SmoothForm 𝓘(ℝ, CoordinateSpace n) M ℝ 0,
       toL2Form 𝓘(ℝ, CoordinateSpace n) M 0 (ofCompactSpace 𝓘(ℝ, CoordinateSpace n) M 0 f) = u ∧
         SmoothForm.hodgeLaplacian o (by omega : 0 + (l + 1) = m) f = c • f := by
-  have hl' : 0 + (l + 1) = m := by omega
-  obtain ⟨f, hf⟩ := (exists_smoothForm_ae_eq_iff_mem_range_toL2Form _).1
-    (exists_smoothForm_ae_eq_of_apply_eq_smul_of_isSectionElliptic
-      (isSectionLaplaceType_hodgeLaplacianSection o hl').isSectionElliptic
-      (localOperatorDualCLM_hodgeLaplacianSection_testPairing_adjointComp_weakExtDeriv o hl hl')
-      hu)
-  refine ⟨f, by rw [ofCompactSpace_coe, hf], ?_⟩
-  -- `[Δf] = (d_w)† d_w [f] = (d_w)† d_w u = c • u = [c • f]`, and taking classes is injective.
-  have hG := toL2Form_mem_graph_adjointComp_weakExtDeriv_zero o hl hl' f
-  rw [hf] at hG
-  have h : toL2Form 𝓘(ℝ, CoordinateSpace n) M 0 (compactlySupportedForms.hodgeLaplacian o hl' f) =
-      toL2Form 𝓘(ℝ, CoordinateSpace n) M 0 (c • f) := by
-    rw [(LinearPMap.image_iff u.property).2 hG, Subtype.coe_eta, hu, map_smul, hf]
-  have h' := congrArg Subtype.val (toL2Form_injective h)
-  rwa [coe_hodgeLaplacian, Submodule.coe_smul] at h'
+  revert u
+  rw [← wittenLaplacian_zero_eq_adjointComp_weakExtDeriv o 0 hl (by omega)]
+  intro u hu
+  simpa only [TauCeti.wittenLaplacian_zero] using
+    exists_toL2Form_eq_of_wittenLaplacian_eq_smul o 0 0 _ hu
 
 /-- **The eigenfunction decomposition of the Hodge Laplacian on `L²` functions.** On a compact
 oriented Riemannian manifold without boundary, of dimension `m = l + 1`, the space `L²Ω⁰(M)` of
@@ -197,25 +177,13 @@ theorem exists_hilbertBasis_adjointComp_weakExtDeriv_eq_smul [CompactSpace M]
         toL2Form 𝓘(ℝ, CoordinateSpace n) M 0 (ofCompactSpace 𝓘(ℝ, CoordinateSpace n) M 0 f) =
             b i ∧
           SmoothForm.hodgeLaplacian o (by omega : 0 + (l + 1) = m) f = lam i • f := by
-  have hz :=
-    LinearPMap.ofReal_mem_continuousResolventSet_adjointComp _ (isClosed_weakExtDeriv o hl)
-      (dense_domain_weakExtDeriv o hl) neg_one_lt_zero
-  have hc := hasCompactResolvent_adjointComp_weakExtDeriv o hl
-  obtain ⟨s, b, lam, hb, hev⟩ := (isSelfAdjoint_adjointComp_weakExtDeriv o hl)
-    |>.exists_hilbertBasis_forall_apply_eq_smul_of_isCompactOperator_resolvent hz (by simp)
-      (hc.isCompactOperator_resolvent hz)
-  have hev' (i : s) : ∃ hi : b i ∈ (weakExtDeriv o hl).adjointComp.domain,
-      (weakExtDeriv o hl).adjointComp ⟨b i, hi⟩ = lam i • b i := by
-    simpa using hev i
-  -- The eigenvalues are nonnegative: `λ i = ⟪(d_w)† d_w (b i), b i⟫ = ‖d_w (b i)‖² ≥ 0`.
-  have hlam (i : s) : 0 ≤ lam i := by
-    obtain ⟨hi, h⟩ := hev' i
-    have h' := LinearPMap.re_inner_adjointComp_nonneg (dense_domain_weakExtDeriv o hl) ⟨b i, hi⟩
-    rwa [h, RCLike.re_to_real, real_inner_smul_left, real_inner_self_eq_norm_sq,
-      b.orthonormal.1 i, one_pow, mul_one] at h'
-  refine ⟨s, b, lam, hb, hev', hlam, hc.finite_setOf_le b hev hlam, fun i ↦ ?_⟩
-  obtain ⟨hi, h⟩ := hev' i
-  exact exists_toL2Form_eq_of_adjointComp_weakExtDeriv_eq_smul o hl ⟨b i, hi⟩ h
+  rw [← wittenLaplacian_zero_eq_adjointComp_weakExtDeriv o 0 hl (by omega)]
+  obtain ⟨s, b, lam, hb, hev, hlam, hfin, hsm⟩ :=
+    exists_hilbertBasis_wittenLaplacian_eq_smul o 0 0 (by omega : 0 + (l + 1) = m)
+  refine ⟨s, b, lam, hb, hev, hlam, hfin, fun i ↦ ?_⟩
+  obtain ⟨g, hg, h⟩ := hsm i
+  rw [TauCeti.wittenLaplacian_zero] at h
+  exact ⟨g, hg, h⟩
 
 end L2Form
 
