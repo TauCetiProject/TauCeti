@@ -148,6 +148,8 @@ theorem ContMDiff.units_inv_pi {u : M → ((ι → 𝕜) →L[𝕜] ι → 𝕜)
     have h := (ContinuousLinearMap.proj i : (ι → 𝕜) →L[𝕜] 𝕜).contMDiff.comp
       (hu.clm_apply (contMDiff_const (c := (Pi.single j 1 : ι → 𝕜))))
     refine h.congr fun x ↦ ?_
+    simp only [A, U, Units.coe_map, RingHom.toMonoidHom_eq_coe, MonoidHom.coe_ofClass,
+      ContinuousLinearMap.toMatrix'RingHom_apply]
     exact LinearMap.toMatrixAlgEquiv'_apply (u x).val.toLinearMap i j
   have hA : ContMDiff I 𝓘(𝕜, ι → ι → 𝕜) n (fun x i j ↦ A x i j) :=
     contMDiff_pi_module_iff.2 fun i ↦ contMDiff_pi_module_iff.2 (he i)
