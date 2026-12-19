@@ -89,12 +89,12 @@ variable {𝕜 F : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup F] 
 /-- The vector bundle associated with a representation of the deck group, viewed as an automorphy
 factor constant in the base variable. -/
 noncomputable def associatedCore : VectorBundleCore 𝕜 X F E :=
-  hp.automorphyCore (AutomorphyFactor.ofMonoidHom ρ) (fun _ ↦ continuous_const)
+  hp.automorphyCore (AutomorphyFactor.ofMonoidHom ρ) (fun _ ↦ by simp [continuous_const])
 
 /-- The core of an associated bundle is the core of the constant automorphy factor. -/
 theorem associatedCore_eq_automorphyCore :
     hp.associatedCore ρ = hp.automorphyCore (AutomorphyFactor.ofMonoidHom ρ)
-      (fun _ ↦ continuous_const) := (rfl)
+      (fun _ ↦ by simp [continuous_const]) := (rfl)
 
 /-- The chart through `e` lives over the domain of the local section of `p` through `e`. -/
 theorem associatedCore_baseSet (e : E) :
@@ -171,7 +171,7 @@ noncomputable def associatedSectionEquiv :
     (∀ x, (hp.associatedCore ρ).Fiber x) ≃
       {f : E → F // ∀ (g : G) (y : E), f (g • y) = (ρ g : F →L[𝕜] F) (f y)} :=
   (hp.automorphySectionEquiv (AutomorphyFactor.ofMonoidHom ρ)
-    (fun _ ↦ continuous_const)).toEquiv.trans
+    (fun _ ↦ by simp [continuous_const])).toEquiv.trans
       (Equiv.subtypeEquivRight fun _ ↦ by
         rw [AutomorphyFactor.mem_sections_iff]
         simp only [AutomorphyFactor.ofMonoidHom_apply]
@@ -181,7 +181,7 @@ noncomputable def associatedSectionEquiv :
 theorem associatedSectionEquiv_coe (σ : ∀ x, (hp.associatedCore ρ).Fiber x) :
     (hp.associatedSectionEquiv ρ σ : E → F) =
       (hp.automorphySectionEquiv (AutomorphyFactor.ofMonoidHom ρ)
-        (fun _ ↦ continuous_const) σ : E → F) := (rfl)
+        (fun _ ↦ by simp [continuous_const]) σ : E → F) := (rfl)
 
 /-- The equivariant function attached to a section sends `y` to the coordinate of the section at
 `p y` in the chart through `y`. -/
@@ -191,7 +191,7 @@ theorem associatedSectionEquiv_apply_coe (σ : ∀ x, (hp.associatedCore ρ).Fib
       ((hp.associatedCore ρ).localTriv y ⟨p y, σ (p y)⟩).2 := by
   rw [hp.associatedSectionEquiv_coe ρ σ]
   exact hp.automorphySectionEquiv_apply_coe (AutomorphyFactor.ofMonoidHom ρ)
-      (fun _ ↦ continuous_const) σ y
+      (fun _ ↦ by simp [continuous_const]) σ y
 
 /-- The section attached to an equivariant function `f` takes at `x` the value of `f` at the
 point chosen over `x`, read in the preferred chart at `x`. -/
@@ -200,7 +200,7 @@ theorem associatedSectionEquiv_symm_apply
     (f : {f : E → F // ∀ (g : G) (y : E), f (g • y) = (ρ g : F →L[𝕜] F) (f y)}) (x : X) :
     (hp.associatedSectionEquiv ρ).symm f x = (f : E → F) ((hp.associatedCore ρ).indexAt x) := by
   exact hp.automorphySectionEquiv_symm_apply (AutomorphyFactor.ofMonoidHom ρ)
-    (fun _ ↦ continuous_const) ⟨f.val, by
+    (fun _ ↦ by simp [continuous_const]) ⟨f.val, by
       rw [AutomorphyFactor.mem_sections_iff]
       simp only [AutomorphyFactor.ofMonoidHom_apply]
       exact f.property⟩ x
@@ -213,7 +213,7 @@ theorem localTriv_associatedCore_apply_snd (σ : ∀ x, (hp.associatedCore ρ).F
       (hp.associatedSectionEquiv ρ σ : E → F) (hp.isLocalHomeomorph.localInverseAt y x) := by
   rw [hp.associatedSectionEquiv_coe ρ σ]
   exact hp.localTriv_automorphyCore_apply_snd (AutomorphyFactor.ofMonoidHom ρ)
-    (fun _ ↦ continuous_const) σ hx
+    (fun _ ↦ by simp [continuous_const]) σ hx
 
 /-- Near `y`, the coordinates in the chart through `y`, pulled back along `p`, agree with
 the equivariant function of the section. -/
@@ -223,7 +223,7 @@ theorem eventuallyEq_localTriv_associatedSectionEquiv
       (hp.associatedSectionEquiv ρ σ : E → F) := by
   rw [hp.associatedSectionEquiv_coe ρ σ]
   exact hp.eventuallyEq_localTriv_automorphySectionEquiv (AutomorphyFactor.ofMonoidHom ρ)
-    (fun _ ↦ continuous_const) σ y
+    (fun _ ↦ by simp [continuous_const]) σ y
 
 /-- The equivariant function attached to a section vanishes at `y` exactly when the section
 vanishes at `p y`. -/
@@ -231,7 +231,7 @@ theorem associatedSectionEquiv_apply_eq_zero_iff (σ : ∀ x, (hp.associatedCore
     (y : E) : (hp.associatedSectionEquiv ρ σ : E → F) y = 0 ↔ σ (p y) = 0 := by
   rw [hp.associatedSectionEquiv_coe ρ σ]
   exact hp.automorphySectionEquiv_apply_eq_zero_iff (AutomorphyFactor.ofMonoidHom ρ)
-    (fun _ ↦ continuous_const) σ y
+    (fun _ ↦ by simp [continuous_const]) σ y
 
 end AssociatedCore
 
@@ -252,13 +252,13 @@ of `hp.associatedCore ρ` through `Function.surjInv hp.surjective x`. -/
 noncomputable def associatedFiniteRankCore {r : ℕ}
     (ρ : G →* ((Fin r → 𝕜) →L[𝕜] (Fin r → 𝕜))ˣ) : FiniteRankBundleCore 𝕜 X :=
   hp.automorphyFiniteRankCore (AutomorphyFactor.ofMonoidHom ρ)
-    (fun _ ↦ continuous_const)
+    (fun _ ↦ by simp [continuous_const])
 
 /-- The finite-rank associated core is obtained from the constant automorphy factor. -/
 theorem associatedFiniteRankCore_eq_automorphyFiniteRankCore {r : ℕ}
     (ρ : G →* ((Fin r → 𝕜) →L[𝕜] (Fin r → 𝕜))ˣ) :
     hp.associatedFiniteRankCore ρ = hp.automorphyFiniteRankCore (AutomorphyFactor.ofMonoidHom ρ)
-      (fun _ ↦ continuous_const) := (rfl)
+      (fun _ ↦ by simp [continuous_const]) := (rfl)
 
 @[simp] theorem rank_associatedFiniteRankCore {r : ℕ}
     (ρ : G →* ((Fin r → 𝕜) →L[𝕜] (Fin r → 𝕜))ˣ) :
@@ -275,7 +275,7 @@ theorem associatedFiniteRankCore_baseSet {r : ℕ}
     ((hp.associatedFiniteRankCore ρ).core.localTriv x).baseSet =
       (hp.isLocalHomeomorph.localInverseAt (Function.surjInv hp.surjective x)).source :=
   hp.automorphyFiniteRankCore_localTriv_baseSet (AutomorphyFactor.ofMonoidHom ρ)
-    (fun _ ↦ continuous_const) x
+    (fun _ ↦ by simp [continuous_const]) x
 
 @[simp] theorem associatedFiniteRankCore_coordChange {r : ℕ}
     (ρ : G →* ((Fin r → 𝕜) →L[𝕜] (Fin r → 𝕜))ˣ) (i j x : X) :
@@ -283,7 +283,7 @@ theorem associatedFiniteRankCore_baseSet {r : ℕ}
       (ρ (hp.deckChange (Function.surjInv hp.surjective i)
         (Function.surjInv hp.surjective j) x) : (Fin r → 𝕜) →L[𝕜] (Fin r → 𝕜)) := by
   have h := hp.automorphyFiniteRankCore_coordChange (AutomorphyFactor.ofMonoidHom ρ)
-    (fun _ ↦ continuous_const) i j x
+    (fun _ ↦ by simp [continuous_const]) i j x
   rw [AutomorphyFactor.ofMonoidHom_apply] at h
   exact h
 
