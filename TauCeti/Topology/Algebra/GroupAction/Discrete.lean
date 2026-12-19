@@ -15,6 +15,7 @@ public import Mathlib.Topology.LocallyConstant.Basic
 public import TauCeti.Algebra.GroupAction.DiagonalOrbits
 public import TauCeti.GroupTheory.GroupAction.Effective
 public import TauCeti.GroupTheory.SpecificGroups.Cyclic.Action.Character
+import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
 
 /-!
 # Continuous actions on discrete spaces
@@ -271,10 +272,8 @@ the kernel of the action, which is open since `A` is finite and discrete. -/
 theorem continuous_cyclicActionCharacter [NeZero n] (hA : Nat.card A = n) :
     Continuous (cyclicActionCharacter (G := G) hA) := by
   have : Finite A := Nat.finite_of_card_ne_zero (hA ▸ NeZero.ne n)
-  refine continuous_of_continuousAt_one _ ?_
-  rw [ContinuousAt, map_one, nhds_discrete (ZMod n)ˣ, Filter.tendsto_pure]
-  filter_upwards [(isOpen_ker_toPermHom G A).mem_nhds (one_mem _)] with g hg
-  rwa [← MonoidHom.mem_ker, ker_cyclicActionCharacter]
+  refine (cyclicActionCharacter (G := G) hA).continuous_of_isOpen_ker ?_
+  simpa only [ker_cyclicActionCharacter] using isOpen_ker_toPermHom G A
 
 end CyclicCharacter
 

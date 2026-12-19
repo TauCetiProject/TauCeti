@@ -139,19 +139,20 @@ end Kernel
 
 /-! ### The quotient character -/
 
+/-- **The quotient of `E(Kˢ)[n]` by a subgroup of order `n` has order `n`**, for `W` elliptic and
+`n` invertible in `K`, since `E(Kˢ)[n]` has `n²` points. -/
+theorem natCard_quotient_torsionCoeff [W.IsElliptic] {n : ℕ} (C : AddSubgroup (W.TorsionCoeff n))
+    (hn : IsUnit (n : K)) (hCn : Nat.card C = n) : Nat.card (W.TorsionCoeff n ⧸ C) = n := by
+  have hn0 : 0 < n := Nat.pos_of_ne_zero fun h ↦ by simp [h] at hn
+  have h := C.card_eq_card_quotient_mul_card_addSubgroup
+  rw [W.natCard_torsionCoeff hn, hCn, sq] at h
+  exact (Nat.eq_of_mul_eq_mul_right hn0 h).symm
+
 section Quotient
 
 variable [W.IsElliptic] (C : AddSubgroup (W.TorsionCoeff p))
   (hC : ∀ σ : AbsoluteGaloisGroup K, ∀ P ∈ C, σ • P ∈ C) (hp : IsUnit (p : K))
   (hCp : Nat.card C = p)
-
-include hp hCp in
-/-- **The quotient of `E(Kˢ)[p]` by a subgroup of order `p` has order `p`**, for `W` elliptic and
-`p` invertible in `K`, since `E(Kˢ)[p]` has `p²` points. -/
-theorem natCard_quotient_torsionCoeff : Nat.card (W.TorsionCoeff p ⧸ C) = p := by
-  have h := C.card_eq_card_quotient_mul_card_addSubgroup
-  rw [W.natCard_torsionCoeff hp, hCp, sq] at h
-  exact (Nat.eq_of_mul_eq_mul_right hp'.out.pos h).symm
 
 include hp hCp in
 /-- **The quotient character** `ψ_C : G_K → (ℤ/p)ˣ` of a `G_K`-stable subgroup `C` of order `p` of
