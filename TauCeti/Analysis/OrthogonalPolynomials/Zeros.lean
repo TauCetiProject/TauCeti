@@ -269,11 +269,12 @@ theorem eval_monic_ne_zero_of_ae_le (hint : ∀ k : ℕ, Integrable (fun x : ℝ
   have hsub : μ.support ⊆ insert y (q.roots.toFinset : Set ℝ) := by
     intro x hx
     by_cases hxy : x = y
-    · exact hxy ▸ Set.mem_insert y _
+    · rw [hxy]
+      exact Set.mem_insert y _
     · refine Set.mem_insert_of_mem _ ?_
       have h0 : (x - y) * (q.eval x) ^ 2 = 0 := heqOn hx
       have hqx : q.eval x = 0 :=
-        pow_eq_zero ((mul_eq_zero.1 h0).resolve_left (sub_ne_zero.2 hxy))
+        sq_eq_zero_iff.1 ((mul_eq_zero.1 h0).resolve_left (sub_ne_zero.2 hxy))
       simpa [Multiset.mem_toFinset, mem_roots hq0] using hqx
   exact hn.not_ge <| calc
     μ.support.encard ≤ (insert y (q.roots.toFinset : Set ℝ)).encard := Set.encard_le_encard hsub
