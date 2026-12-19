@@ -5,45 +5,37 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Combinatorics.Enumerative.IncidenceAlgebra.RLabelingBasic
+public import TauCeti.Combinatorics.Enumerative.IncidenceAlgebra.RLabeling.Basic
+import TauCeti.Combinatorics.Enumerative.IncidenceAlgebra.Finset
+import TauCeti.Combinatorics.Enumerative.IncidenceAlgebra.Inversion
 
 /-!
-# R-labelings, flag h-vectors and chains with decreasing labels
+# The R-labeling theorem
 
-Let `P` be a finite poset graded by `ℕ`, with bottom and top elements, and let `n` be the grade of
-`⊤`. The **flag f-vector** `flagF P S` counts the chains of `P` whose set of grades is `S`, and
-the **flag h-vector** is `flagH P S = ∑_{T ⊆ S} (-1)^#(S \ T) * flagF P T`.
+This module proves Stanley's R-labeling theorem (`TauCeti.flagH_eq_numChainsWithDescents`): for an
+R-labeling `lab` of a finite graded bounded poset `P` of rank `n` and any `S ⊆ {1, …, n - 1}`, the
+flag h-vector `flagH P S` equals `numChainsWithDescents P lab S`, the number of maximal chains
+whose label word has shifted descent set `S`.
 
-An **R-labeling** of `P` is a labeling `lab` of pairs of elements of `P` by integers such that
-every interval `[s, t]` has exactly one saturated chain from `s` to `t` whose successive labels
-weakly increase (`IsRLabeling P lab`). For a maximal chain `⊥ = c₀ ⋖ c₁ ⋖ ⋯ ⋖ cₙ = ⊤`, the label
-word `lab (c₀, c₁), …, lab (cₙ₋₁, cₙ)` has a descent set, a subset of `{0, …, n - 2}` in the
-zero-based indexing of `TauCeti.descentSet`; `numChainsWithDescents P lab S` counts the maximal
-chains whose descents `i` (zero-based) have `i + 1 ∈ S`.
+The proof builds a bijection between chains of grade set `T` and maximal chains whose shifted
+descent set is contained in `T`, via `refineChain` (inserting the unique increasing saturated chain
+on each interval between consecutive nodes) and `restrictChain` (keeping the nodes of grades in
+`T`), giving `flagF_eq_sum_numChainsWithDescents`, and then applies Möbius inversion on the Boolean
+lattice (`IncidenceAlgebra.sum_Iic_eq_iff` and `Finset.mu_eq_neg_one_pow_card_sdiff`).
 
-The main results are the R-labeling theorem: for an R-labeling and `S ⊆ {1, …, n - 1}`,
-`flagH P S` is the number of maximal chains whose label word has (shifted) descent set `S`
-(`flagH_eq_numChainsWithDescents`); and its consequence that `(-1)^n * μ(⊥, ⊤)` is the number of
-maximal chains with descent set `{1, …, n - 1}` (`neg_one_pow_mul_mu_eq_numChainsWithDescents`),
-which for `n ≥ 1` are the maximal chains with strictly decreasing labels.
-
-## Main definitions
-
-* `TauCeti.IsSatChain c`: consecutive entries of `c` are related by `⋖`.
-* `TauCeti.chainLabels lab c`: the word of labels of consecutive entries of `c`.
-* `TauCeti.flagF P S`, `TauCeti.flagH P S`: the flag f-vector and flag h-vector.
-* `TauCeti.IsRLabeling P lab`: `lab` is an R-labeling of `P`.
-* `TauCeti.numChainsWithDescents P lab S`: the number of maximal chains with descent set `S`.
+See `TauCeti.Combinatorics.Enumerative.IncidenceAlgebra.RLabeling.Basic` for the definitions and
+`TauCeti.Combinatorics.Enumerative.IncidenceAlgebra.MobiusChains` for the Möbius function
+consequence `neg_one_pow_mul_mu_eq_numChainsWithDescents`.
 
 ## Main results
 
+* `TauCeti.flagF_eq_sum_numChainsWithDescents`: `flagF P T` counts maximal chains with shifted
+  descent set contained in `T`.
 * `TauCeti.flagH_eq_numChainsWithDescents`: the R-labeling theorem.
-* `TauCeti.neg_one_pow_mul_mu_eq_numChainsWithDescents`: `(-1)^n * μ(⊥, ⊤)` counts the maximal
-  chains with strictly decreasing labels.
 
 ## References
 
-* R. P. Stanley, *Enumerative Combinatorics*, Volume 1, second edition, §3.14.
+* R. P. Stanley, *Enumerative Combinatorics*, Volume 1, second edition, §3.14, Theorem 3.14.2.
 -/
 
 public section
@@ -357,7 +349,7 @@ theorem loAnchor_lt_of_notMem {n : ℕ} {T : Finset ℕ} {k : ℕ} (h : k ∉ an
     loAnchor n T k < k :=
   lt_of_le_of_ne (loAnchor_le n T k) fun he => h (he ▸ loAnchor_mem n T k)
 
-/-- If `k + 1` is not an anchor then `k` and `k + 1` have the same lower anchor, when... -/
+/-- If `k + 1` is not an anchor then `k` and `k + 1` have the same lower anchor, when `k ∉ T` and `k < n`. -/
 theorem loAnchor_eq_loAnchor_succ_of_notMem {n : ℕ} {T : Finset ℕ} {k : ℕ}
     (h : k + 1 ∉ anchors n T) : loAnchor n T k = loAnchor n T (k + 1) := by
   have hlt := loAnchor_lt_of_notMem h
@@ -871,7 +863,7 @@ open scoped Classical in
 /-- Grouping the maximal chains whose shifted descent set is contained in `T` by that descent
 set. -/
 theorem card_descSubset_eq_sum [Finite P] (lab : P → P → ℤ) {T : Finset ℕ}
-    (_hT : T ⊆ Ioo 0 (grade ℕ (⊤ : P))) :
+    :
     Nat.card {cc : Fin (grade ℕ (⊤ : P) + 1) → P // IsMaxChainFun cc ∧
       (descentSet (chainLabels lab cc)).image (· + 1) ⊆ T} =
       ∑ U ∈ T.powerset, numChainsWithDescents P lab U := by
@@ -899,7 +891,7 @@ number of maximal chains with shifted descent set `U`. -/
 theorem flagF_eq_sum_numChainsWithDescents [Finite P] (hlab : IsRLabeling P lab) {T : Finset ℕ}
     (hT : T ⊆ Ioo 0 (grade ℕ (⊤ : P))) :
     (flagF P T : ℤ) = ∑ U ∈ T.powerset, (numChainsWithDescents P lab U : ℤ) := by
-  rw [flagF_eq_card_descSubset hlab hT, card_descSubset_eq_sum lab hT]
+  rw [flagF_eq_card_descSubset hlab hT, card_descSubset_eq_sum lab]
   push_cast
   rfl
 
@@ -907,66 +899,32 @@ end RefineChain
 
 section RLabelingTheorem
 
-/-- Möbius inversion over subsets: if `a T = ∑_{U ⊆ T} b U` for every `T ⊆ S`, then
-`∑_{T ⊆ S} (-1)^#(S \ T) * a T = b S`. -/
-theorem sum_powerset_neg_one_pow_of_eq_sum_powerset (a : Finset ℕ → ℤ) (b : Finset ℕ → ℤ)
-    (S : Finset ℕ) (h : ∀ T ⊆ S, a T = ∑ U ∈ T.powerset, b U) :
-    ∑ T ∈ S.powerset, (-1) ^ (S \ T).card * a T = b S := by
-  have h1 : ∑ T ∈ S.powerset, (-1) ^ (S \ T).card * a T =
-      ∑ T ∈ S.powerset, ∑ U ∈ T.powerset, (-1) ^ (S \ T).card * b U := by
-    refine sum_congr rfl fun T hT => ?_
-    rw [h T (mem_powerset.1 hT), mul_sum]
-  rw [h1, sum_comm' (t' := S.powerset) (s' := fun U => S.powerset.filter (U ⊆ ·)) ?_]
-  · rw [sum_eq_single S]
-    · have hS : S.powerset.filter (S ⊆ ·) = {S} := by
-        ext T
-        simp only [mem_filter, mem_powerset, mem_singleton]
-        exact ⟨fun h => Subset.antisymm h.1 h.2, fun h => by
-          subst h; exact ⟨Subset.refl _, Subset.refl _⟩⟩
-      rw [hS, sum_singleton, sdiff_self]
-      simp
-    · intro U hU hUS
-      have hUS' : U ⊂ S := (mem_powerset.1 hU).ssubset_of_ne hUS
-      have hne : S \ U ≠ ∅ := (sdiff_eq_empty_iff_subset.not).2 hUS'.not_subset
-      have key : ∑ T ∈ S.powerset.filter (U ⊆ ·), (-1 : ℤ) ^ (S \ T).card * b U =
-          (∑ V ∈ (S \ U).powerset, (-1 : ℤ) ^ V.card) * b U := by
-        rw [sum_mul]
-        refine sum_nbij' (fun T => S \ T) (fun V => S \ V) ?_ ?_ ?_ ?_ ?_
-        · intro T hT
-          simp only [mem_filter, mem_powerset] at hT ⊢
-          exact sdiff_subset_sdiff (Subset.refl S) hT.2
-        · intro V hV
-          simp only [mem_filter, mem_powerset] at hV ⊢
-          refine ⟨sdiff_subset, ?_⟩
-          intro x hx
-          rw [mem_sdiff]
-          refine ⟨(mem_powerset.1 hU) hx, fun hxV => ?_⟩
-          exact (mem_sdiff.1 (hV hxV)).2 hx
-        · intro T hT
-          simp only [mem_filter, mem_powerset] at hT
-          exact Finset.sdiff_sdiff_eq_self hT.1
-        · intro V hV
-          simp only [mem_powerset] at hV
-          exact Finset.sdiff_sdiff_eq_self (hV.trans sdiff_subset)
-        · intro T _hT
-          rfl
-      rw [key, sum_powerset_neg_one_pow_card, ite_eq_right hne, zero_mul]
-    · intro hS
-      exact absurd (mem_powerset.2 (Subset.refl S)) hS
-  · intro T U
-    simp only [mem_powerset, mem_filter]
-    tauto
-
 variable (P : Type*) [PartialOrder P] [Finite P] [BoundedOrder P] [GradeMinOrder ℕ P]
 
-/-- 6.1 The R-labeling theorem: for an R-labeling and `S ⊆ {1, …, n - 1}`, the flag h-vector
-`β(S)` is the number of maximal chains whose label word has descent set `S`. -/
+/-- **The R-labeling theorem** (Stanley, EC1 Theorem 3.14.2): for an R-labeling and
+`S ⊆ {1, …, n - 1}`, the flag h-vector `flagH P S` equals the number of maximal chains whose label
+word has (shifted) descent set `S`. -/
 theorem flagH_eq_numChainsWithDescents {lab : P → P → ℤ} (hlab : IsRLabeling P lab)
     {S : Finset ℕ} (hS : S ⊆ Ioo 0 (grade ℕ (⊤ : P))) :
     flagH P S = numChainsWithDescents P lab S := by
-  rw [flagH]
-  exact sum_powerset_neg_one_pow_of_eq_sum_powerset _ _ _ fun T hT =>
-    flagF_eq_sum_numChainsWithDescents hlab (hT.trans hS)
+  classical
+  let f : Finset ℕ → ℤ := fun U =>
+    if U ⊆ S then (numChainsWithDescents P lab U : ℤ) else 0
+  let g : Finset ℕ → ℤ := fun T => ∑ U ∈ Iic T, f U
+  have hg : ∀ T ⊆ S, g T = flagF P T := fun T hT => by
+    rw [flagF_eq_sum_numChainsWithDescents hlab (hT.trans hS)]
+    simpa [g, f, Finset.Iic_eq_powerset] using
+      Finset.sum_congr rfl fun U hU => if_pos ((mem_powerset.1 hU).trans hT)
+  have hinv := ((IncidenceAlgebra.sum_Iic_eq_iff f g).1 (fun _ => rfl) S).symm
+  rw [Finset.Iic_eq_powerset] at hinv
+  rw [flagH_def]
+  calc
+    ∑ T ∈ S.powerset, (-1 : ℤ) ^ (S \ T).card * (flagF P T : ℤ)
+      = ∑ T ∈ S.powerset, IncidenceAlgebra.mu ℤ T S * g T := by
+        refine Finset.sum_congr rfl fun T hT => ?_
+        rw [Finset.mu_eq_neg_one_pow_card_sdiff (mem_powerset.1 hT), hg T (mem_powerset.1 hT)]
+    _ = f S := hinv
+    _ = numChainsWithDescents P lab S := if_pos Subset.rfl
 
 end RLabelingTheorem
 

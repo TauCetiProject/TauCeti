@@ -26,7 +26,7 @@ every interval `[s, t]` has exactly one saturated chain from `s` to `t` whose su
 weakly increase (`IsRLabeling P lab`). This module defines these notions, the unique increasing
 chain of an interval, the anchors of a set of grades, and the nodes attached to a chain; the
 refinement of a chain by an R-labeling and the R-labeling theorem itself are in
-`TauCeti.Combinatorics.Enumerative.IncidenceAlgebra.RLabeling`.
+`TauCeti.Combinatorics.Enumerative.IncidenceAlgebra.RLabeling.Refine`.
 
 ## Main definitions
 
@@ -58,6 +58,10 @@ is the label of the pair of consecutive entries `(c i, c (i + 1))`. -/
 def chainLabels {α L : Type*} {m : ℕ} (lab : α → α → L) (c : Fin (m + 1) → α) : Fin m → L :=
   fun i => lab (c i.castSucc) (c i.succ)
 
+@[simp]
+theorem chainLabels_apply {α L : Type*} {m : ℕ} (lab : α → α → L) (c : Fin (m + 1) → α)
+    (i : Fin m) : chainLabels lab c i = lab (c i.castSucc) (c i.succ) := rfl
+
 section FlagVectors
 
 variable (P : Type*) [PartialOrder P] [Fintype P] [DecidableEq P] [LocallyFiniteOrder P]
@@ -65,14 +69,15 @@ variable (P : Type*) [PartialOrder P] [Fintype P] [DecidableEq P] [LocallyFinite
 
 /-- The **flag f-vector** of `P`: `flagF P S` is the number of chains of `P` whose set of grades
 is `S`. -/
-@[expose]
 noncomputable def flagF (S : Finset ℕ) : ℕ :=
   Nat.card {C : Finset P // IsChain (· ≤ ·) (C : Set P) ∧ C.image (grade ℕ) = S}
 
 /-- The **flag h-vector** of `P`: `flagH P S = ∑_{T ⊆ S} (-1)^#(S \ T) * flagF P T`. -/
-@[expose]
 noncomputable def flagH (S : Finset ℕ) : ℤ :=
   ∑ T ∈ S.powerset, (-1) ^ (S \ T).card * (flagF P T : ℤ)
+
+theorem flagH_def (S : Finset ℕ) :
+    flagH P S = ∑ T ∈ S.powerset, (-1) ^ (S \ T).card * (flagF P T : ℤ) := rfl
 
 /-- An **R-labeling** of `P`: a labeling `lab` of pairs of elements by integers such that every
 interval `[s, t]` has exactly one saturated chain `s = c₀ ⋖ c₁ ⋖ ⋯ ⋖ c_ℓ = t` whose labels
@@ -85,13 +90,18 @@ def IsRLabeling (lab : P → P → ℤ) : Prop :=
 /-- The number of maximal chains `⊥ = c₀ ⋖ c₁ ⋖ ⋯ ⋖ cₙ = ⊤` of `P` whose label word
 `lab (c₀, c₁), …, lab (c_(n-1), cₙ)` has descent set `S`, where descents are counted from `1`:
 the zero-based descent `i` of `TauCeti.descentSet` contributes the position `i + 1`. -/
-@[expose]
 noncomputable def numChainsWithDescents (lab : P → P → ℤ) (S : Finset ℕ) : ℕ :=
   Nat.card {c : Fin (grade ℕ (⊤ : P) + 1) → P // c 0 = ⊥ ∧ c (Fin.last _) = ⊤ ∧
     IsSatChain c ∧ (descentSet (chainLabels lab c)).image (· + 1) = S}
 
 omit [Fintype P] [DecidableEq P] [LocallyFiniteOrder P] [BoundedOrder P] in
 /-- The flag f-vector counts the chains whose set of grades is `S`. -/
+theorem numChainsWithDescents_eq_natCard (lab : P → P → ℤ) (S : Finset ℕ) :
+    numChainsWithDescents P lab S =
+      Nat.card {c : Fin (grade ℕ (⊤ : P) + 1) → P //
+        c 0 = ⊥ ∧ c (Fin.last _) = ⊤ ∧ IsSatChain c ∧
+          (descentSet (chainLabels lab c)).image (· + 1) = S} := rfl
+
 theorem flagF_eq_natCard (S : Finset ℕ) :
     flagF P S = Nat.card {C : Finset P // IsChain (· ≤ ·) (C : Set P) ∧ C.image (grade ℕ) = S} :=
   rfl

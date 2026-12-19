@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Combinatorics.Enumerative.IncidenceAlgebra.RLabeling
+public import TauCeti.Combinatorics.Enumerative.IncidenceAlgebra.RLabeling.Refine
 public import TauCeti.Combinatorics.Enumerative.IncidenceAlgebra.RLabelingBasic
 
 /-!
@@ -19,6 +19,11 @@ greatest element `x` from each chain.
 ## Main results
 
 * `TauCeti.altChains_eq_mu`: `altChains x = μ(⊥, x)`.
+
+## References
+
+* R. P. Stanley, *Enumerative Combinatorics*, Volume 1, second edition, Proposition 3.8.5 (Philip
+  Hall's theorem), §3.13 (3.54), and §3.14, Theorem 3.14.2.
 -/
 
 public section
@@ -42,11 +47,13 @@ open scoped Classical in
 noncomputable def altChains (x : P) : ℤ :=
   ∑ C ∈ chainsBotTo x, (-1 : ℤ) ^ (C.card - 1)
 
+@[simp]
 theorem mem_chainsBotTo {x : P} {C : Finset P} :
     C ∈ chainsBotTo x ↔ IsChain (· ≤ ·) (C : Set P) ∧ ⊥ ∈ C ∧ x ∈ C ∧ ∀ y ∈ C, y ≤ x := by
   classical
   simp [chainsBotTo]
 
+@[simp]
 theorem chainsBotTo_bot : chainsBotTo (⊥ : P) = {{⊥}} := by
   classical
   ext C
@@ -65,6 +72,7 @@ theorem chainsBotTo_bot : chainsBotTo (⊥ : P) = {{⊥}} := by
       simp only [mem_singleton] at hy
       exact hy ▸ le_rfl
 
+@[simp]
 theorem altChains_bot : altChains (⊥ : P) = 1 := by
   rw [altChains, chainsBotTo_bot, sum_singleton, card_singleton]
   simp
@@ -249,20 +257,15 @@ theorem mem_openChains {C : Finset P} :
   classical
   simp [openChains]
 
-omit [BoundedOrder P] [Fintype P] [DecidableEq P] in
-theorem isChain_of_subset_chain {C D : Finset P} (hC : IsChain (· ≤ ·) (C : Set P)) (h : D ⊆ C) :
-    IsChain (· ≤ ·) (D : Set P) :=
-  hC.mono (by simpa using h)
-
 theorem erase_erase_mem_openChains {C : Finset P} (hC : C ∈ chainsBotTo (⊤ : P)) :
     (C.erase ⊥).erase ⊤ ∈ openChains P := by
   obtain ⟨hch, -, -, -⟩ := mem_chainsBotTo.1 hC
-  refine mem_openChains.2 ⟨isChain_of_subset_chain hch (fun y hy => ?_), fun y hy => ?_⟩
+  refine mem_openChains.2 ⟨hch.mono (coe_subset.2 fun y hy => ?_), fun y hy => ?_⟩
   · exact mem_of_mem_erase (mem_of_mem_erase hy)
   · obtain ⟨hyt, hy'⟩ := mem_erase.1 hy
     exact ⟨(mem_erase.1 hy').1, hyt⟩
 
-theorem insert_insert_mem_chainsBotTo (_hbt : (⊥ : P) ≠ ⊤) {D : Finset P}
+theorem insert_insert_mem_chainsBotTo {D : Finset P}
     (hD : D ∈ openChains P) : insert ⊥ (insert ⊤ D) ∈ chainsBotTo (⊤ : P) := by
   obtain ⟨hch, _hop⟩ := mem_openChains.1 hD
   refine mem_chainsBotTo.2 ⟨?_, mem_insert_self _ _, mem_insert_of_mem (mem_insert_self _ _),
@@ -321,7 +324,8 @@ theorem mem_openChains_of_image_grade {D : Finset P} (hch : IsChain (· ≤ ·) 
   obtain ⟨h1, h2⟩ := mem_Ioo.1 (hT this)
   exact ⟨ne_bot_of_grade_pos h1, ne_top_of_grade_lt h2⟩
 
-theorem sum_openChains_eq (hbt : (⊥ : P) ≠ ⊤) :
+/-- For `⊥ ≠ ⊤`, `altChains ⊤` equals `-∑_{T ⊆ (0, n)} (-1)^#T * flagF P T`. -/
+theorem altChains_top_eq_neg_sum_flagF (hbt : (⊥ : P) ≠ ⊤) :
     altChains (⊤ : P) =
       -∑ T ∈ (Ioo 0 (grade ℕ (⊤ : P))).powerset, (-1 : ℤ) ^ T.card * (flagF P T : ℤ) := by
   classical
@@ -332,7 +336,7 @@ theorem sum_openChains_eq (hbt : (⊥ : P) ≠ ⊤) :
     · intro C hC
       exact erase_erase_mem_openChains hC
     · intro D hD
-      exact insert_insert_mem_chainsBotTo hbt hD
+      exact insert_insert_mem_chainsBotTo hD
     · intro C hC
       exact insert_insert_erase_erase hbt hC
     · intro D hD
@@ -390,6 +394,8 @@ theorem bot_eq_top_iff_grade_top_eq_zero : (⊥ : P) = ⊤ ↔ grade ℕ (⊤ : 
 variable [LocallyFiniteOrder P]
 
 omit [Fintype P] in
+/-- In a finite graded bounded poset of rank `n`, `(-1)^n μ(⊥, ⊤)` equals the flag h-vector
+`flagH P (Ioo 0 n)`. -/
 theorem neg_one_pow_mul_mu_eq_flagH_Ioo [Finite P] :
     (-1 : ℤ) ^ grade ℕ (⊤ : P) * mu ℤ (⊥ : P) ⊤ = flagH P (Ioo 0 (grade ℕ (⊤ : P))) := by
   classical
@@ -399,7 +405,7 @@ theorem neg_one_pow_mul_mu_eq_flagH_Ioo [Finite P] :
   · have hn : grade ℕ (⊤ : P) = 0 := bot_eq_top_iff_grade_top_eq_zero.1 hbt
     have hI : Ioo 0 (grade ℕ (⊤ : P)) = ∅ := by rw [hn]; simp
     rw [hn] at hI
-    rw [hn, ← hbt, altChains_bot, hI, flagH]
+    rw [hn, ← hbt, altChains_bot, hI, flagH_def]
     simp only [powerset_empty, sum_singleton, empty_sdiff, card_empty, pow_zero, one_mul,
       flagF_eq_natCard]
     rw [eq_comm, ← Nat.cast_one, Nat.cast_inj, Nat.card_eq_one_iff_unique]
@@ -415,7 +421,7 @@ theorem neg_one_pow_mul_mu_eq_flagH_Ioo [Finite P] :
         simp
       exact Subtype.ext (hA.trans hB.symm)
     · exact ⟨⟨∅, by simp, by simp⟩⟩
-  · rw [sum_openChains_eq hbt, flagH]
+  · rw [altChains_top_eq_neg_sum_flagF hbt, flagH_def]
     rw [mul_neg]
     rw [← neg_mul]
     rw [mul_sum]
@@ -449,7 +455,7 @@ theorem neg_one_pow_mul_mu_eq_flagH_Ioo [Finite P] :
     ring
 
 omit [Fintype P] in
-/-- 6.2 For an R-labeling of a poset of rank `n`, `(-1)^n μ(⊥, ⊤)` is the number of maximal
+/-- For an R-labeling of a poset of rank `n`, `(-1)^n μ(⊥, ⊤)` is the number of maximal
 chains with (shifted) descent set `{1, …, n - 1}`. -/
 theorem neg_one_pow_mul_mu_eq_numChainsWithDescents [Finite P] {lab : P → P → ℤ}
     (hlab : IsRLabeling P lab) :
