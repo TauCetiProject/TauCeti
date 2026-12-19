@@ -41,7 +41,10 @@ The proof has three steps.
 
 * `Setoid.mu_bot_correspondence`: `μ(⊥, t) = μ(r, s)` where `t` corresponds to `s ≥ r` on `α ⧸ r`.
 * `Setoid.mu_top_eq_mu_bot_top`: `μ(r, ⊤)` is `μ(⊥, ⊤)` for the quotient `α ⧸ r`.
+* `Setoid.inf_ker_eq_bot_iff`: the relations `y` with `y ⊓ ker (· = b) = ⊥` are `⊥` and the
+  relations identifying `b` with one `c ≠ b`.
 * `Setoid.mu_bot_top`: on a type with `n` elements, `μ(⊥, ⊤) = (-1) ^ (n - 1) (n - 1)!`.
+* `Setoid.mu_eq_prod_mu_comap`: for `σ ≤ π`, `μ(σ, π) = ∏_c μ(σ|_c, ⊤)` over classes `c` of `π`.
 * `TauCeti.mu_setoid`: for `σ ≤ π`, `μ(σ, π)` is the product over the classes `B` of `π` of
   `(-1) ^ (k - 1) (k - 1)!`, where `k` is the number of classes of `σ` contained in `B`.
 
@@ -72,19 +75,9 @@ variable {𝕜 : Type*} [AddCommGroup 𝕜] [One 𝕜] [LocallyFiniteOrder (Seto
 `Setoid.correspondence`; hence the two Möbius values agree. -/
 theorem mu_bot_correspondence (s : {s // r ≤ s}) :
     mu 𝕜 (⊥ : Setoid (Quotient r)) (r.correspondence s) = mu 𝕜 r s := by
-  let f : Setoid (Quotient r) ↪o Setoid α :=
-    r.correspondence.symm.toOrderEmbedding.trans (OrderEmbedding.subtype _)
-  have hf : (Set.range f).OrdConnected := by
-    have : Set.range f = Set.Ici r := by
-      ext s
-      simp [f]
-    rw [this]
-    exact Set.ordConnected_Ici
-  have hbot : f ⊥ = r := by
-    simp [f]
-  have h := f.mu_map (𝕜 := 𝕜) hf ⊥ (r.correspondence s)
-  rw [hbot] at h
-  simpa [f] using h.symm
+  have h := OrderIso.mu_map_subtype (𝕜 := 𝕜) (s := Set.Ici r)
+    r.correspondence.symm ⊥ (r.correspondence s)
+  simpa using h.symm
 
 /-- The Möbius value `μ(r, ⊤)` in the lattice of equivalence relations on `α` is the Möbius value
 `μ(⊥, ⊤)` in the lattice of equivalence relations on `α ⧸ r`. -/
@@ -92,6 +85,57 @@ theorem mu_top_eq_mu_bot_top : mu 𝕜 r ⊤ = mu 𝕜 (⊥ : Setoid (Quotient r
   rw [← correspondence_top, mu_bot_correspondence]
 
 end Correspondence
+
+/-- The equivalence relations `y` that meet the relation with the two classes `{b}ᶜ` and `{b}`
+in `⊥` are `⊥` and the relations whose only nontrivial class is `{b, c}` for some `c ≠ b`. -/
+theorem inf_ker_eq_bot_iff [DecidableEq α] (b : α) (y : Setoid α) :
+    y ⊓ ker (· = b) = ⊥ ↔ y = ⊥ ∨ ∃ c ≠ b, y = ker fun x => if x = b then c else x := by
+  have hiff : y ⊓ ker (· = b) = ⊥ ↔ ∀ x z, y x z → (x = b ↔ z = b) → x = z := by
+    simp only [← le_bot_iff, le_def, inf_iff_and, ker_def, eq_iff_iff, and_imp]
+  rw [hiff]
+  constructor
+  · intro h
+    by_cases hy : y = ⊥
+    · exact Or.inl hy
+    right
+    -- A pair of distinct related elements contains `b`; call the other one `c`.
+    obtain ⟨x, z, hxz, hne⟩ : ∃ x z, y x z ∧ x ≠ z := by
+      by_contra! H
+      exact hy (le_bot_iff.1 fun {u v} huv => by simpa using H u v huv)
+    obtain ⟨c, hcb, hbc⟩ : ∃ c ≠ b, y b c := by
+      by_cases hx : x = b
+      · subst hx
+        exact ⟨z, fun hz => hne hz.symm, hxz⟩
+      · have hz : z = b := by_contra fun hz => hne (h x z hxz (iff_of_false hx hz))
+        subst hz
+        exact ⟨x, hx, y.symm' hxz⟩
+    refine ⟨c, hcb, ext fun u v => ?_⟩
+    simp only [ker_def]
+    constructor
+    · intro huv
+      split_ifs with hu hv hv
+      · rfl
+      · subst hu
+        exact h c v (y.trans' (y.symm' hbc) huv) (iff_of_false hcb hv)
+      · subst hv
+        exact h u c (y.trans' huv hbc) (iff_of_false hu hcb)
+      · exact h u v huv (iff_of_false hu hv)
+    · intro huv
+      split_ifs at huv with hu hv hv
+      · rw [hu, hv]
+      · rw [hu, ← huv]
+        exact hbc
+      · rw [hv, huv]
+        exact y.symm' hbc
+      · rw [huv]
+  · rintro (rfl | ⟨c, -, rfl⟩) x z hxz hb
+    · exact hxz
+    · simp only [ker_def] at hxz
+      split_ifs at hxz with hx hz hz
+      · rw [hx, hz]
+      · exact absurd (hb.1 hx) hz
+      · exact absurd (hb.2 hz) hx
+      · exact hxz
 
 /-- *Weisner's theorem* in the order dual of the lattice of equivalence relations, for the coatom
 with the classes `{b}ᶜ` and `{b}`: `μ(⊥, ⊤) + ∑_{c ≠ b} μ(y_c, ⊤) = 0`, where `y_c` identifies `b`
@@ -116,7 +160,7 @@ private theorem mu_bot_top_add_sum_eq_zero [Fintype α] [DecidableEq α] [Nontri
     have hz : toDual z ⊔ toDual (ker (· = b)) = toDual ⊥ ↔ z ⊓ ker (· = b) = ⊥ := by
       rw [← _root_.toDual_inf, toDual_inj]
     simp only [mem_filter, mem_Icc, bot_le, le_top, and_self, true_and, hz,
-      inf_ker_eq_self_eq_bot_iff, mem_insert, mem_image, mem_erase, mem_univ, and_true]
+      inf_ker_eq_bot_iff, mem_insert, mem_image, mem_erase, mem_univ, and_true]
     simp [y, eq_comm]
   have hbot : ⊥ ∉ (univ.erase b).image y := by
     simp only [mem_image, mem_erase, mem_univ, and_true, not_exists, not_and]
@@ -151,7 +195,7 @@ private theorem mu_bot_top_int {β : Type*} [LocallyFiniteOrder (Setoid β)]
       (-1) ^ (n - 2) * ((n - 2).factorial : ℤ) := by
     intro c hc
     let : LocallyFiniteOrder (Setoid (Quotient (ker fun x => if x = b then c else x))) :=
-      locallyFiniteOrderOfFinite
+      LocallyFiniteOrder.ofFiniteIcc fun _ _ => Set.toFinite _
     rw [mu_top_eq_mu_bot_top, ih (n - 1) (by omega) ((card_quotient_ker_ite
       (mem_erase.1 hc).1).trans (by rw [hn])), Nat.sub_sub]
   rw [sum_congr rfl hterm] at hW
@@ -175,29 +219,17 @@ theorem mu_bot_top {𝕜 β : Type*} [Ring 𝕜] [LocallyFiniteOrder (Setoid β)
 /-- For `σ ≤ π`, the interval `[σ, π]` is the product over the classes `c` of `π` of the
 intervals `[σ|_c, ⊤]` of equivalence relations on `c`, so `μ(σ, π)` is the product of the
 `μ(σ|_c, ⊤)`. -/
-private theorem mu_eq_prod_mu_comap {σ π : Setoid α}
+theorem mu_eq_prod_mu_comap {𝕜 : Type*} [CommRing 𝕜] {σ π : Setoid α}
     [LocallyFiniteOrder (Setoid α)] [DecidableEq (Setoid α)] [Fintype (Quotient π)]
     [∀ c, LocallyFiniteOrder (Setoid {x // Quotient.mk π x = c})]
     [∀ c, DecidableEq (Setoid {x // Quotient.mk π x = c})] (h : σ ≤ π) :
-    mu ℤ σ π =
-      ∏ c : Quotient π, mu ℤ (σ.comap (Subtype.val : {x // Quotient.mk π x = c} → α)) ⊤ := by
+    mu 𝕜 σ π =
+      ∏ c : Quotient π, mu 𝕜 (σ.comap (Subtype.val : {x // Quotient.mk π x = c} → α)) ⊤ := by
   classical
-  let f : (∀ c : Quotient π, Setoid {x // Quotient.mk π x = c}) ↪o Setoid α :=
-    (iicEquivPi π).symm.toOrderEmbedding.trans (OrderEmbedding.subtype _)
-  have hf : (Set.range f).OrdConnected := by
-    have : Set.range f = Set.Iic π := by
-      ext s
-      exact ⟨fun ⟨r, hr⟩ => hr ▸ ((iicEquivPi π).symm r).property,
-        fun hs => ⟨iicEquivPi π ⟨s, hs⟩, by simp [f]⟩⟩
-    rw [this]
-    exact Set.ordConnected_Iic
-  have hσ : f (fun _ => σ.comap Subtype.val) = σ := by
-    simp [f, iicEquivPi_symm_comap h]
-  have hπ : f ⊤ = π := by
-    simp [f]
-  have := f.mu_map (𝕜 := ℤ) hf (fun _ => σ.comap Subtype.val) ⊤
-  rw [hσ, hπ] at this
-  rw [this, mu_pi_apply]
+  have hmap := OrderIso.mu_map_subtype (𝕜 := 𝕜) (s := Set.Iic π)
+    (iicEquivPi π).symm (fun _ => σ.comap Subtype.val) ⊤
+  simp only [iicEquivPi_symm_comap h, OrderIso.map_top, Set.Iic.coe_top] at hmap
+  rw [hmap, mu_pi_apply]
   simp only [Pi.top_apply]
 
 end Setoid
@@ -217,14 +249,14 @@ theorem mu_setoid {α : Type*} [Finite α] [LocallyFiniteOrder (Setoid α)]
   classical
   have := Fintype.ofFinite (Quotient π)
   let _ : ∀ c : Quotient π, LocallyFiniteOrder (Setoid {x // Quotient.mk π x = c}) :=
-    fun _ => locallyFiniteOrderOfFinite
+    fun _ => LocallyFiniteOrder.ofFiniteIcc fun _ _ => Set.toFinite _
   -- Reindex the product over the classes of `π` by `α ⧸ π`.
   rw [mu_eq_prod_mu_comap h, ← finprod_set_coe_eq_finprod_mem,
     ← finprod_comp_equiv π.quotientEquivClasses, finprod_eq_prod_of_fintype]
   refine prod_congr rfl fun c _ => ?_
   let _ : LocallyFiniteOrder
       (Setoid (Quotient (σ.comap (Subtype.val : {x // Quotient.mk π x = c} → α)))) :=
-    locallyFiniteOrderOfFinite
+    LocallyFiniteOrder.ofFiniteIcc fun _ _ => Set.toFinite _
   rw [mu_top_eq_mu_bot_top, mu_bot_top, card_quotient_comap_of_le h c,
     coe_quotientEquivClasses_apply]
 

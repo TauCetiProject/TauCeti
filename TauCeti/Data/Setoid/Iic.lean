@@ -25,7 +25,6 @@ there are classes of `σ` contained in `c`.
 * `Setoid.iicEquivPi_apply`: it restricts `s` to each class of `π`.
 * `Setoid.iicEquivPi_symm_apply_rel`: the relation assembled from a family of relations on the
   classes of `π`.
-* `Setoid.iicEquivPi_symm_top`: assembling the top relations on the classes of `π` gives `π`.
 * `Setoid.iicEquivPi_symm_comap`: assembling the restrictions of `σ ≤ π` gives back `σ`.
 * `Setoid.coe_quotientEquivClasses_apply`: Mathlib's `Setoid.quotientEquivClasses` sends a
   point `c` of `α ⧸ π` to the fibre of `Quotient.mk π` over `c`.
@@ -78,18 +77,12 @@ theorem iicEquivPi_apply (π : Setoid α) (s : Set.Iic π) (c : Quotient π) :
 
 /-- The relation assembled by `(Setoid.iicEquivPi π).symm` from a family `r` of relations on the
 classes of `π` relates `x` and `y` when they lie in one class `c` of `π` and `r c` relates them. -/
+@[simp]
 theorem iicEquivPi_symm_apply_rel (π : Setoid α) (r : ∀ c : Quotient π,
     Setoid {x // Quotient.mk π x = c}) (x y : α) :
     ((iicEquivPi π).symm r : Setoid α) x y ↔
       ∃ c, ∃ hx : Quotient.mk π x = c, ∃ hy : Quotient.mk π y = c, r c ⟨x, hx⟩ ⟨y, hy⟩ := by
   rfl
-
-/-- Assembling the top relations on the classes of `π` gives `π`. -/
-theorem iicEquivPi_symm_top (π : Setoid α) : (iicEquivPi π).symm ⊤ = ⟨π, Set.mem_Iic.2 le_rfl⟩ := by
-  refine Subtype.ext <| ext fun x y => ?_
-  rw [iicEquivPi_symm_apply_rel]
-  exact ⟨fun ⟨_, hx, hy, _⟩ => Quotient.exact (hx.trans hy.symm),
-    fun h => ⟨_, rfl, (Quotient.sound h).symm, by simp⟩⟩
 
 /-- Assembling the restrictions of `σ ≤ π` to the classes of `π` gives back `σ`. -/
 theorem iicEquivPi_symm_comap {σ π : Setoid α} (h : σ ≤ π) :
