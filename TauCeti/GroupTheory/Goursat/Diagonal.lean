@@ -26,6 +26,8 @@ conjugation. The isomorphism sends `(g, h)` to `(g * h⁻¹, h)`.
   normal subgroups of `G`.
 * `Subgroup.eqLocusMkMulEquivSemidirectProduct`: the pairs with equal images in `G ⧸ N` form a
   group isomorphic to `N ⋊ G`.
+* `Subgroup.goursatFstMulEquivSemidirectProduct`: a subgroup `H` that contains the diagonal is
+  isomorphic to `H.goursatFst ⋊ G`.
 
 ## Main results
 
@@ -34,6 +36,8 @@ conjugation. The isomorphism sends `(g, h)` to `(g * h⁻¹, h)`.
   `G ⧸ N`.
 * `Subgroup.normal_goursatFst_of_diagonal`: the normal subgroup of a subgroup that contains the
   diagonal.
+* `Subgroup.eqLocus_mk_goursatFst`: a subgroup `H` that contains the diagonal consists of the pairs
+  with equal images in `G ⧸ H.goursatFst`.
 -/
 
 public section
@@ -62,6 +66,16 @@ theorem mem_eqLocus_mk_iff (N : Subgroup G) [N.Normal] {g h : G} :
   rw [← div_eq_mul_inv]
   exact QuotientGroup.eq_iff_div_mem
 
+/-- A subgroup `H` of `G × G` that contains the diagonal consists of the pairs with equal images in
+`G ⧸ H.goursatFst`. -/
+theorem eqLocus_mk_goursatFst {H : Subgroup (G × G)} (hH : ∀ g : G, (g, g) ∈ H) :
+    have := normal_goursatFst_of_diagonal hH
+    ((QuotientGroup.mk' H.goursatFst).comp (MonoidHom.fst G G)).eqLocus
+      ((QuotientGroup.mk' H.goursatFst).comp (MonoidHom.snd G G)) = H := by
+  have := normal_goursatFst_of_diagonal hH
+  ext ⟨g, h⟩
+  rw [mem_iff_mul_inv_mem_goursatFst hH, mem_eqLocus_mk_iff]
+
 /-- The subgroups of `G × G` that contain the diagonal correspond to the normal subgroups of `G`.
 The subgroup `H` corresponds to `{a | (a, 1) ∈ H}`, and the normal subgroup `N` corresponds to the
 pairs with equal images in `G ⧸ N`. -/
@@ -72,11 +86,7 @@ def diagonalOrderIsoNormal :
     have := N.property
     ⟨((QuotientGroup.mk' N.val).comp (MonoidHom.fst G G)).eqLocus
       ((QuotientGroup.mk' N.val).comp (MonoidHom.snd G G)), fun _ ↦ rfl⟩
-  left_inv H := by
-    have := normal_goursatFst_of_diagonal H.property
-    refine Subtype.ext (Subgroup.ext fun ⟨g, h⟩ ↦ ?_)
-    rw [mem_iff_mul_inv_mem_goursatFst H.property]
-    exact mem_eqLocus_mk_iff H.val.goursatFst
+  left_inv H := Subtype.ext (eqLocus_mk_goursatFst H.property)
   right_inv N := by
     have := N.property
     refine Subtype.ext (Subgroup.ext fun a ↦ ?_)
@@ -134,5 +144,38 @@ theorem coe_eqLocusMkMulEquivSemidirectProduct_symm_apply (N : Subgroup G) [N.No
     (x : N ⋊[MulAut.conjNormal] G) :
     ((eqLocusMkMulEquivSemidirectProduct N).symm x : G × G) = (x.left * x.right, x.right) :=
   (rfl)
+
+/-- A subgroup `H` of `G × G` that contains the diagonal is isomorphic to the semidirect product of
+`H.goursatFst` and `G` for the conjugation action. The pair `(g, h)` corresponds to
+`(g * h⁻¹, h)`. -/
+def goursatFstMulEquivSemidirectProduct {H : Subgroup (G × G)} (hH : ∀ g : G, (g, g) ∈ H) :
+    have := normal_goursatFst_of_diagonal hH
+    H ≃* H.goursatFst ⋊[MulAut.conjNormal] G :=
+  have := normal_goursatFst_of_diagonal hH
+  (MulEquiv.subgroupCongr (eqLocus_mk_goursatFst hH).symm).trans
+    (eqLocusMkMulEquivSemidirectProduct H.goursatFst)
+
+/-- The component in `H.goursatFst` of the image of `(g, h)` is `g * h⁻¹`. -/
+@[simp]
+theorem coe_goursatFstMulEquivSemidirectProduct_apply_left {H : Subgroup (G × G)}
+    (hH : ∀ g : G, (g, g) ∈ H) (p : H) :
+    ((goursatFstMulEquivSemidirectProduct hH p).left : G) = p.val.1 * p.val.2⁻¹ :=
+  (rfl)
+
+/-- The component in `G` of the image of `(g, h)` is `h`. -/
+@[simp]
+theorem goursatFstMulEquivSemidirectProduct_apply_right {H : Subgroup (G × G)}
+    (hH : ∀ g : G, (g, g) ∈ H) (p : H) :
+    (goursatFstMulEquivSemidirectProduct hH p).right = p.val.2 :=
+  (rfl)
+
+/-- The inverse isomorphism sends `(a, h)` to the pair `(a * h, h)`. -/
+@[simp]
+theorem coe_goursatFstMulEquivSemidirectProduct_symm_apply {H : Subgroup (G × G)}
+    (hH : ∀ g : G, (g, g) ∈ H) :
+    have := normal_goursatFst_of_diagonal hH
+    ∀ x : H.goursatFst ⋊[MulAut.conjNormal] G,
+      ((goursatFstMulEquivSemidirectProduct hH).symm x : G × G) = (x.left * x.right, x.right) :=
+  fun _ ↦ (rfl)
 
 end Subgroup
