@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Real.Sqrt
 public import TauCeti.Combinatorics.SimpleGraph.LapMatrix.Signless.Basic
+import TauCeti.Basic.Real.Abs
 import TauCeti.Basic.Real.Sign
 
 /-!
@@ -235,31 +236,6 @@ theorem bipartitenessRatio_bot [DecidableRel (⊥ : SimpleGraph V).Adj] :
   rw [bipartitenessRatio_def]
   exact Real.iInf_of_isEmpty _
 
-/-- Peeling a level `m` off two reals `a` and `b` whose nonzero absolute values are at least
-`m`: `|a + b| = |(a - m sign a) + (b - m sign b)| + m |sign a + sign b|`. -/
-private theorem abs_add_eq_abs_add_sub_sign {a b m : ℝ} (ha : a ≠ 0 → m ≤ |a|)
-    (hb : b ≠ 0 → m ≤ |b|) :
-    |a + b| = |a - m * Real.sign a + (b - m * Real.sign b)| +
-      m * |Real.sign a + Real.sign b| := by
-  have key {c : ℝ} (hc : c ≠ 0 → m ≤ |c|) : (Real.sign c = -1 ∧ c < 0 ∧ m ≤ -c) ∨
-      (Real.sign c = 0 ∧ c = 0) ∨ (Real.sign c = 1 ∧ 0 < c ∧ m ≤ c) := by
-    rcases lt_trichotomy c 0 with h | rfl | h
-    · exact .inl ⟨Real.sign_of_neg h, h, abs_of_neg h ▸ hc h.ne⟩
-    · exact .inr (.inl ⟨Real.sign_zero, rfl⟩)
-    · exact .inr (.inr ⟨Real.sign_of_pos h, h, abs_of_pos h ▸ hc h.ne'⟩)
-  have hsa := key ha
-  have hsb := key hb
-  -- Resolve the three absolute values, then substitute the signs: every case is linear.
-  rcases abs_cases (a + b) with ⟨h₁, h₁'⟩ | ⟨h₁, h₁'⟩ <;>
-  rcases abs_cases (a - m * Real.sign a + (b - m * Real.sign b)) with ⟨h₂, h₂'⟩ | ⟨h₂, h₂'⟩ <;>
-  rcases abs_cases (Real.sign a + Real.sign b) with ⟨h₃, h₃'⟩ | ⟨h₃, h₃'⟩ <;>
-  rw [h₁, h₂, h₃] <;>
-  generalize Real.sign a = s at * <;>
-  generalize Real.sign b = t at * <;>
-  rcases hsa with ⟨rfl, ha₁, ha₂⟩ | ⟨rfl, ha₁⟩ | ⟨rfl, ha₁, ha₂⟩ <;>
-  rcases hsb with ⟨rfl, hb₁, hb₂⟩ | ⟨rfl, hb₁⟩ | ⟨rfl, hb₁, hb₂⟩ <;>
-  linarith
-
 omit [DecidableEq V] in
 /-- **The co-area bound for the bipartiteness ratio.** Every real vector `z` satisfies
 `2 β(G) ∑ v, deg v |z v| ≤ ∑_{u ~ v} |z u + z v|`, the sum running over the ordered pairs of
@@ -294,9 +270,9 @@ theorem bipartitenessRatio_mul_le (z : V → ℝ) :
   have hIH := ih _ (hk ▸ (card_le_card hsub).trans_lt (card_erase_lt_of_mem hi₀S)) z' rfl
   have hs := G.bipartitenessRatio_mul_le_sign z
   have he (u v : V) : |z u + z v| = |z' u + z' v| + m * |s u + s v| :=
-    abs_add_eq_abs_add_sub_sign (hm u) (hm v)
+    Real.abs_add_eq_abs_add_sub_sign (hm u) (hm v)
   have hd (v : V) : |z v| = |z' v| + m * |s v| := by
-    simpa [Real.sign_zero] using abs_add_eq_abs_add_sub_sign (b := 0) (hm v) (absurd rfl)
+    simpa [Real.sign_zero] using Real.abs_add_eq_abs_add_sub_sign (b := 0) (hm v) (absurd rfl)
   have hD : ∑ v, (G.degree v : ℝ) * |z v| =
       ∑ v, (G.degree v : ℝ) * |z' v| + m * ∑ v, (G.degree v : ℝ) * |s v| := by
     rw [mul_sum, ← sum_add_distrib]
@@ -319,22 +295,6 @@ theorem bipartitenessRatio_le_div (z : V → ℝ) (hpos : 0 < ∑ v, (G.degree v
   (le_div_iff₀ (mul_pos two_pos hpos)).2 (G.bipartitenessRatio_mul_le z)
 
 /-! ### The dual Cheeger inequality -/
-
-/-- The pointwise estimate behind the upper bound:
-`(a |a| + b |b|)² ≤ (a + b)² (|a| + |b|)²`, with equality when `a` and `b` have opposite signs. -/
-private theorem sq_mul_abs_add_mul_abs_le (a b : ℝ) :
-    (a * |a| + b * |b|) ^ 2 ≤ (a + b) ^ 2 * (|a| + |b|) ^ 2 := by
-  rcases le_total 0 a with ha | ha <;> rcases le_total 0 b with hb | hb
-  · rw [abs_of_nonneg ha, abs_of_nonneg hb]
-    nlinarith [mul_nonneg ha hb, mul_nonneg (mul_nonneg ha hb) (add_nonneg (sq_nonneg a)
-      (sq_nonneg b))]
-  · rw [abs_of_nonneg ha, abs_of_nonpos hb]
-    nlinarith
-  · rw [abs_of_nonpos ha, abs_of_nonneg hb]
-    nlinarith
-  · rw [abs_of_nonpos ha, abs_of_nonpos hb]
-    nlinarith [mul_nonneg_of_nonpos_of_nonpos ha hb, mul_nonneg
-      (mul_nonneg_of_nonpos_of_nonpos ha hb) (add_nonneg (sq_nonneg a) (sq_nonneg b))]
 
 /-- The upper bound of the dual Cheeger inequality in squared form: every real vector `x`
 satisfies `β(G)² xᵀ D x ≤ 2 xᵀ (D + A) x`. -/
@@ -364,7 +324,7 @@ private theorem bipartitenessRatio_sq_mul_le (x : V → ℝ) :
             (fun _ _ ↦ by split_ifs <;> positivity) fun p _ ↦ ?_
           split_ifs
           · rw [sq_abs]
-            exact sq_mul_abs_add_mul_abs_le _ _
+            exact Real.sq_mul_abs_add_mul_abs_le _ _
           · simp
       _ ≤ (2 * Q) * ∑ u, ∑ v, if G.Adj u v then 2 * (x u ^ 2 + x v ^ 2) else 0 := by
           rw [sum_sum_ite_adj_add_sq]
