@@ -86,7 +86,7 @@ theorem inv_functionFieldMap_apply [IrreducibleSpace Y] (p : Y ⟶ X) [IsDominan
   rw [← RingHom.comp_apply, ← CommRingCat.hom_comp, IsIso.hom_inv_id]
   rfl
 
-@[simp]
+@[simp↓]
 theorem stalkToBaseFunctionField_genericPoint [IrreducibleSpace Y] (p : Y ⟶ X)
     [IsDominant p] [IsIso p.functionFieldMap] (x : X.functionField) :
     p.stalkToBaseFunctionField (genericPoint Y) (p.functionFieldMap.hom x) = x := by
