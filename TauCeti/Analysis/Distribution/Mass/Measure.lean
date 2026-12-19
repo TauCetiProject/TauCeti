@@ -287,6 +287,15 @@ if and only if `T` vanishes on all test functions. -/
 theorem massMeasure_eq_zero_iff (hT : HasLocallyFiniteMass T) : massMeasure T = 0 ↔ ⇑T = 0 := by
   rw [← Measure.measure_univ_eq_zero, massMeasure_univ hT, mass_eq_zero_iff]
 
+/-- The mass measure of the zero distribution is zero. -/
+@[simp]
+theorem massMeasure_zero [Zero 𝓕] [IsZeroApply 𝓕] : massMeasure (0 : 𝓕) = 0 := by
+  have h : HasLocallyFiniteMass (⇑(0 : 𝓕)) := by
+    rw [FunLike.coe_zero]
+    exact hasLocallyFiniteMass_zero
+  rw [massMeasure_eq_zero_iff h]
+  exact FunLike.coe_zero
+
 /-- On an infinite-dimensional space the mass measure is zero: every test function is zero, so
 `T` has zero mass. -/
 theorem massMeasure_eq_zero_of_not_finiteDimensional (hE : ¬FiniteDimensional ℝ E) :

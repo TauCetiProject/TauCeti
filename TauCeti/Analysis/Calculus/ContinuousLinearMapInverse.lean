@@ -342,6 +342,22 @@ theorem TauCeti.contDiffOn_of_comp_eq_id [CompleteSpace G] {g : E → H →L[�
   (hf.clm_inverse fun y hy ↦ .of_inverse (hfg y hy) (hgf y hy)).congr
     fun y hy ↦ (ContinuousLinearMap.inverse_eq (hfg y hy) (hgf y hy)).symm
 
+/-- A field of continuous linear equivalences is smooth on a set when its inverse field is
+smooth there. -/
+theorem TauCeti.contDiffOn_toContinuousLinearMap_of_contDiffOn_symm [CompleteSpace H]
+    (B : E → G ≃L[𝕜'] H)
+    (hB' : ContDiffOn 𝕜 n (fun x ↦ (B x).symm.toContinuousLinearMap) s) :
+    ContDiffOn 𝕜 n (fun x ↦ (B x).toContinuousLinearMap) s :=
+  TauCeti.contDiffOn_of_comp_eq_id hB'
+    (by intro x _; ext v; simp) (by intro x _; ext v; simp)
+
+omit [NormedSpace 𝕜 G] [IsScalarTower 𝕜 𝕜' G] in
+/-- The double inverse of a smooth field of continuous linear equivalences is smooth. -/
+theorem TauCeti.contDiffOn_symm_symm_toContinuousLinearMap (B : E → G ≃L[𝕜'] H)
+    (hB : ContDiffOn 𝕜 n (fun x ↦ (B x).toContinuousLinearMap) s) :
+    ContDiffOn 𝕜 n (fun x ↦ ((B x).symm).symm.toContinuousLinearMap) s := by
+  simpa only [ContinuousLinearEquiv.symm_symm] using hB
+
 end ScalarTower
 
 variable {t₀ : 𝕜} {A : 𝕜 → E →L[𝕜] F} {A' : E →L[𝕜] F} {w : 𝕜 → F} {w' : F}

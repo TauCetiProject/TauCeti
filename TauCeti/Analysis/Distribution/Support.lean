@@ -344,7 +344,7 @@ theorem dsupport_comp_smulLeftCLM_subset (g : E → ℝ) :
 
 /-- The support of `T ∘ (g ·)`, for a function `g` that is `C^n` on `Ω` only, lies both in the
 support of `g` and in the support of `T`. -/
-theorem dsupport_comp_smulLeftCLMOfContDiffOn_subset [FiniteDimensional ℝ E] {g : E → ℝ}
+theorem dsupport_comp_smulLeftCLMOfContDiffOn_subset {g : E → ℝ}
     (hg : ContDiffOn ℝ n g Ω) :
     dsupport (T ∘ TestFunction.smulLeftCLMOfContDiffOn hg) ⊆ tsupport g ∩ dsupport T :=
   dsupport_comp_subset_inter_of_tsupport_subset T (isClosed_tsupport g)

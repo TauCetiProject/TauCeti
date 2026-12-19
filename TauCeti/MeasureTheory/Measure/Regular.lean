@@ -1,7 +1,7 @@
 /-
 Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: The Tau Ceti contributors
+Authors: Riccardo Brasca, The Tau Ceti contributors
 -/
 module
 
@@ -60,6 +60,8 @@ measures given only through a domination bound, such as the variation of a sum o
   with respect to a finite measure inherits each regularity property.
 * `MeasureTheory.Measure.OuterRegular.finsetSum`, `MeasureTheory.Measure.WeaklyRegular.finsetSum`:
   a finite sum of outer (weakly) regular measures is outer (weakly) regular.
+* `MeasureTheory.Measure.OuterRegular.restrict_le_restrict_of_isOpen`: domination on open subsets
+  of an open set controls restrictions to that set.
 * `MeasureTheory.Measure.OuterRegular.le_of_isOpen`: domination by an outer regular measure
   can be checked on open sets.
 * `MeasureTheory.Measure.InnerRegularCompactLTTop.comap'`: compact inner regularity on sets of
@@ -80,6 +82,10 @@ The proof of `MeasureTheory.Measure.InnerRegularWRT.add` is adapted from the ano
 `InnerRegular (μ + ν)` instance in Mathlib's `Mathlib/MeasureTheory/Measure/Regular.lean`,
 generalized from compact sets to any property of sets stable under binary unions.
 
+The restricted domination theorem generalizes Riccardo Brasca's open-set comparison in
+`VariableComassMeasureConvergence.lean` in ColdingMinicozziTheory at commit `ba6f65bfe13f`.
+https://github.com/riccardobrasca/ColdingMinicozziTheory/commit/ba6f65bfe13f
+
 ## References
 
 * W. Rudin, *Real and Complex Analysis*, 3rd ed., McGraw-Hill (1987), §2.18 and Theorem 6.11.
@@ -91,7 +97,7 @@ generalized from compact sets to any property of sets stable under binary unions
 public section
 
 open MeasureTheory Set
-open scoped ENNReal
+open scoped ENNReal NNReal
 
 namespace MeasureTheory.Measure
 
@@ -144,6 +150,17 @@ theorem OuterRegular.le_of_isOpen [OuterRegular ν] (h : ∀ U, IsOpen U → μ 
   refine Measure.le_iff'.2 fun A ↦ ?_
   rw [A.measure_eq_iInf_isOpen ν]
   exact le_iInf₂ fun U hAU ↦ le_iInf fun hU ↦ (measure_mono hAU).trans (h U hU)
+
+/-- Domination on open subsets of an open set controls the restricted measures. -/
+theorem OuterRegular.restrict_le_restrict_of_isOpen [OpensMeasurableSpace α] [OuterRegular ν]
+    {U : Set α} (hU : IsOpen U) (h : ∀ V, IsOpen V → V ⊆ U → μ V ≤ ν V) :
+    μ.restrict U ≤ ν.restrict U := by
+  refine Measure.le_iff'.2 fun A ↦ ?_
+  rw [Measure.restrict_apply' hU.measurableSet, Measure.restrict_apply' hU.measurableSet,
+    (A ∩ U).measure_eq_iInf_isOpen ν]
+  refine le_iInf fun V ↦ le_iInf fun hAV ↦ le_iInf fun hVo ↦ ?_
+  exact (measure_mono (subset_inter hAV inter_subset_right)).trans
+    ((h (V ∩ U) (hVo.inter hU) inter_subset_right).trans (measure_mono inter_subset_left))
 
 /-- The sum of two outer regular measures is outer regular. -/
 instance OuterRegular.add [OuterRegular μ] [OuterRegular ν] : OuterRegular (μ + ν) where
