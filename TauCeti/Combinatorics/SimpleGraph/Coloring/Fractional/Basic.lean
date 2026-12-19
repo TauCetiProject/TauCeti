@@ -157,12 +157,13 @@ theorem IsFractionalColoring.sum_isIndepSet_filter (hw : G.IsFractionalColoring 
     [Fintype {s : Finset V // G.IsIndepSet (s : Set V)}] (p : Finset V → Prop)
     [DecidablePred p] :
     ∑ s : {s : Finset V // G.IsIndepSet (s : Set V)} with p s.val, w s.val = ∑ s with p s, w s := by
-  have hmem (s : Finset V) : s ∈ ({s | G.IsIndepSet (s : Set V)} : Set (Finset V)).toFinset ↔
-      G.IsIndepSet (s : Set V) := by simp
+  classical
+  -- the subtype sum is the sum over the finset of cocliques
+  have hmem (s : Finset V) :
+      s ∈ ({s | G.IsIndepSet (s : Set V)} : Finset (Finset V)) ↔ G.IsIndepSet (s : Set V) := by
+    simp
   rw [sum_filter, sum_filter, ← sum_subtype _ hmem fun s ↦ if p s then w s else 0]
-  refine sum_subset (subset_univ _) fun s _ hs ↦ ?_
-  rw [hmem] at hs
-  simp [not_imp_comm.1 hw.isIndepSet hs]
+  exact sum_filter_of_ne fun s _ hs ↦ hw.isIndepSet fun h ↦ hs (by simp [h])
 
 /-- A fractional colouring of `G` restricts to a fractional cover of the family of the cocliques
 of `G`. -/

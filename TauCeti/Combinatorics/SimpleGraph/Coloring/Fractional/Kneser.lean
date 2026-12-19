@@ -102,12 +102,18 @@ theorem fractionalChromaticNumber_kneserGraph (hr : 1 ≤ r) (hα : 2 * r ≤ Fi
   rw [(isVertexTransitive_kneserGraph α r).fractionalChromaticNumber_eq, indepNum_kneserGraph hα]
   have hcard : Fintype.card {s : Finset α | s.card = r} = (Fintype.card α).choose r :=
     Fintype.card_finset_len r
-  obtain ⟨n, hn⟩ := Nat.exists_eq_add_of_lt (by omega : 0 < Fintype.card α)
-  obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le' hr
-  have hc : ((n.choose k : ℕ) : ℝ) ≠ 0 := Nat.cast_ne_zero.2 (Nat.choose_pos (by omega)).ne'
-  have hk : ((k + 1 : ℕ) : ℝ) ≠ 0 := Nat.cast_ne_zero.2 k.succ_ne_zero
-  rw [hcard, hn, zero_add, Nat.add_sub_cancel, Nat.add_sub_cancel, div_eq_div_iff hc hk]
-  exact_mod_cast (Nat.add_one_mul_choose_eq n k).symm
+  -- the identity `n.choose r * r = n * (n - 1).choose (r - 1)` for `n = |α| ≥ 1` and `r ≥ 1`
+  have hchoose : (Fintype.card α).choose r * r =
+      Fintype.card α * (Fintype.card α - 1).choose (r - 1) := by
+    obtain ⟨n, hn⟩ := Nat.exists_eq_succ_of_ne_zero (by omega : Fintype.card α ≠ 0)
+    obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le' hr
+    rw [hn]
+    simpa using (Nat.add_one_mul_choose_eq n k).symm
+  have hc : ((Fintype.card α - 1).choose (r - 1) : ℝ) ≠ 0 :=
+    Nat.cast_ne_zero.2 (Nat.choose_pos (by omega)).ne'
+  have hk : (r : ℝ) ≠ 0 := Nat.cast_ne_zero.2 (by omega)
+  rw [hcard, div_eq_div_iff hc hk]
+  exact_mod_cast hchoose
 
 end KneserGraph
 
