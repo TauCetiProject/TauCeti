@@ -33,7 +33,6 @@ Thomson attributes to S. Saks, *Theory of the Integral*, Chapter VII.
 
 * `TauCeti.AbsContStarOn.isVBGStarOn`, `TauCeti.IsACGStarOn.isVBGStarOn`: `AC*` and `ACG*`
   functions are `VBG*`;
-* `TauCeti.IsVBGStarOn.iUnion`: `VBG*` passes to countable unions;
 * `TauCeti.AbsContStarOn.exists_sum_ediam_image_inter_le`: the `AC*` condition for the
   oscillations of `F` over the parts of `E` in disjoint order-connected sets of small total
   measure;
@@ -76,14 +75,6 @@ theorem AbsContStarOn.isVBGStarOn (h : AbsContStarOn F E) : IsVBGStarOn F E := b
     (by linarith) (fun i hi ↦ ?_) hp.2).trans_lt (by linarith)
   obtain ⟨h₁, h₂, h₃⟩ := hp.1 i (Finset.mem_range.1 hi)
   exact ⟨(hmem _ h₁).1, h₃, (hmem _ h₂).2⟩
-
-/-- **`VBG*` passes to countable unions.** -/
-theorem IsVBGStarOn.iUnion {S : ℕ → Set ℝ} (h : ∀ n, IsVBGStarOn F (S n)) :
-    IsVBGStarOn F (⋃ n, S n) := by
-  choose T hT hT' using h
-  refine ⟨fun k ↦ T k.unpair.1 k.unpair.2, ?_, fun k ↦ hT' _ _⟩
-  rw [iUnion_unpair T]
-  exact iUnion_congr hT
 
 /-- **`ACG*` gives `VBG*`.** -/
 theorem IsACGStarOn.isVBGStarOn (h : IsACGStarOn F E) : IsVBGStarOn F E := by

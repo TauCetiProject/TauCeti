@@ -45,6 +45,7 @@ Series 5, AMS 1994, Chapter V, Definitions 4.2 and 4.4, pp. 82–83, and of B. S
 * `TauCeti.eVariationStarOn_mono`, `TauCeti.AbsContStarOn.mono`, `TauCeti.IsVBGStarOn.mono`,
   `TauCeti.IsACGStarOn.mono`: the restricted variation is monotone in `E`, and the four classes
   pass to subsets;
+* `TauCeti.IsVBGStarOn.iUnion`: `VBG*` passes to countable unions;
 * `TauCeti.AbsContStarOn.exists_sum_ediam_lt`: the AC* condition for families indexed by an
   arbitrary finite set of indices.
 -/
@@ -136,6 +137,24 @@ theorem IsVBGStarOn.mono (h : IsVBGStarOn F E') (hE : E ⊆ E') : IsVBGStarOn F 
   obtain ⟨S, hS, hS'⟩ := h
   refine ⟨fun n ↦ S n ∩ E, by rw [← iUnion_inter, hS, inter_eq_right.2 hE], fun n ↦ ?_⟩
   exact ne_top_of_le_ne_top (hS' n) (eVariationStarOn_mono inter_subset_left)
+
+/-- **`VBG*` passes to countable unions.** -/
+theorem IsVBGStarOn.iUnion {ι : Type*} [Countable ι] {S : ι → Set ℝ}
+    (h : ∀ i, IsVBGStarOn F (S i)) : IsVBGStarOn F (⋃ i, S i) := by
+  choose T hT hT' using h
+  rcases isEmpty_or_nonempty ι with hι | hι
+  · -- No family has endpoints in `∅`, except the empty one.
+    rw [iUnion_of_empty]
+    refine .of_eVariationStarOn_ne_top (ne_top_of_le_ne_top ENNReal.zero_ne_top
+      (eVariationStarOn_le_iff.2 fun p hp ↦ ?_))
+    rcases Nat.eq_zero_or_pos p.1 with h0 | h0
+    · simp [h0]
+    · exact absurd (hp.1 0 h0).1 (notMem_empty _)
+  -- Enumerate the countably many pieces `T i n` by `ℕ`.
+  obtain ⟨g, hg⟩ := exists_surjective_nat (ι × ℕ)
+  refine ⟨fun k ↦ T (g k).1 (g k).2, ?_, fun k ↦ hT' _ _⟩
+  rw [hg.iUnion_comp fun q ↦ T q.1 q.2, iUnion_prod']
+  exact iUnion_congr hT
 
 /-- `ACG*` passes to subsets. -/
 theorem IsACGStarOn.mono (h : IsACGStarOn F E') (hE : E ⊆ E') : IsACGStarOn F E := by
