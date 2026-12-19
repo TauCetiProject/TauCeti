@@ -638,13 +638,18 @@ theorem mem_horizontalRectangleDiff_iff_exists_pos_mfderiv_apply_one_zero_eq (hn
   have hv : (v, (0 : TangentSpace (𝓡∂ 1) p.2)) =
       s • ((1 : TangentSpace (𝓡∂ 1) p.1), (0 : TangentSpace (𝓡∂ 1) p.2)) :=
     Prod.ext (eq_mvfderiv_subtypeVal_smul_one_Icc p.1 v) (smul_zero s).symm
-  -- Rewriting inside the product tangent space fails on its motive, so the steps are chained.
-  exact (congrArg (fun w : TangentSpace ((𝓡∂ 1).prod (𝓡∂ 1)) p ↦
-    (mfderiv ((𝓡∂ 1).prod (𝓡∂ 1)) ((𝓡∂ 1).prod (𝓡∂ 1)) f p w).2) hv).trans
-      ((congrArg Prod.snd (map_smul (mfderiv ((𝓡∂ 1).prod (𝓡∂ 1)) ((𝓡∂ 1).prod (𝓡∂ 1)) f p) s
-        ((1 : TangentSpace (𝓡∂ 1) p.1), (0 : TangentSpace (𝓡∂ 1) p.2)))).trans
-          ((congrArg (fun w : TangentSpace ((𝓡∂ 1).prod (𝓡∂ 1)) (f p) ↦ (s • w).2) hr).trans
-            (smul_zero s)))
+  -- `rw` does not find pairs of factor tangent vectors inside the product tangent space, so each
+  -- step is a term.
+  set D := mfderiv ((𝓡∂ 1).prod (𝓡∂ 1)) ((𝓡∂ 1).prod (𝓡∂ 1)) f p
+  calc (D (v, 0)).2
+      = (D (s • ((1 : TangentSpace (𝓡∂ 1) p.1), (0 : TangentSpace (𝓡∂ 1) p.2)))).2 :=
+        congrArg (fun w ↦ (D w).2) hv
+    _ = (s • D ((1 : TangentSpace (𝓡∂ 1) p.1), (0 : TangentSpace (𝓡∂ 1) p.2))).2 :=
+        congrArg Prod.snd (map_smul D s _)
+    _ = s • (D ((1 : TangentSpace (𝓡∂ 1) p.1), (0 : TangentSpace (𝓡∂ 1) p.2))).2 :=
+        Prod.smul_snd s _
+    _ = s • 0 := congrArg (s • ·) (congrArg Prod.snd hr)
+    _ = 0 := smul_zero s
 
 variable (a b c d) in
 /-- **The diffeomorphisms of a rectangle preserving the horizontal segments form a contractible
