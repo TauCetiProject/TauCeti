@@ -693,7 +693,7 @@ theorem inv_smul_holderCoefficients_of_le_mul {α : ℝ≥0} {Ω : Set E} {ratio
   have ht : (0 : ℝ) < (lam : ℝ)⁻¹ := inv_pos.2 hlamR
   have hcancel : ∀ P : ℝ≥0, P * lam * ‖(lam : ℝ)⁻¹‖₊ = P := fun P => by
     rw [← NNReal.coe_inv, NNReal.nnNorm_eq, mul_assoc, mul_inv_cancel₀ hlam.ne', mul_one]
-  obtain ⟨h1, h2, h3, h4⟩ := inv_smul_coefficients_of_le_mul hlam hEll hEll' hL hM
+  obtain ⟨h1, h2, h3, h4⟩ := inv_smul_principal_coefficients_of_le_mul hlam hEll hEll' hL hM
   refine ⟨h1, h2, h3, h4, (hHb.smul _).mono_const (hcancel B).le, fun z hz => ?_,
     (hHc.smul _).mono_const (hcancel B).le, fun z hz => ?_⟩
   · simp only [Pi.smul_apply, norm_smul, Real.norm_of_nonneg ht.le]

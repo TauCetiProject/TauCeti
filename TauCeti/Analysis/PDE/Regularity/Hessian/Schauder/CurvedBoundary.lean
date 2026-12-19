@@ -735,7 +735,7 @@ theorem exists_holderOnWith_iteratedFDeriv_two_closedBall_inter_of_graph_of_le_m
   obtain ⟨C, hC⟩ := hest hR hρR
   refine ⟨C, fun {a x₀ lam} hlam hx₀ hEll hEll' hL hM {U u N K V} hU hBU hu hu0 hN0 hN1 hN2 hV
     hK => ?_⟩
-  obtain ⟨h1, h2, h3, h4⟩ := inv_smul_coefficients_of_le_mul (s := {x₀}) hlam
+  obtain ⟨h1, h2, h3, h4⟩ := inv_smul_principal_coefficients_of_le_mul (s := {x₀}) hlam
     (fun z hz => by rwa [mem_singleton_iff.1 hz]) (fun z hz => by rwa [mem_singleton_iff.1 hz])
     hL hM
   -- `L u` for the coefficients `a / λ` is `L u / λ`, with Hölder constant `K / λ`.

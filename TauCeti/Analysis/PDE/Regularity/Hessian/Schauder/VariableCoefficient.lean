@@ -39,8 +39,8 @@ the arbitrary-scale form of `HolderWith.enorm_le_add_eLpNorm`.
 The last section records how the principal part and the bounds on its coefficients scale when the
 coefficients are divided by the ellipticity constant `λ`
 (`TauCeti.sum_smul_fderiv_fderiv_smul_coefficients`,
-`TauCeti.PDE.inv_smul_coefficients_of_le_mul`), the step that normalizes the Schauder estimates so
-that they depend on the ellipticity constants only through their ratio.
+`TauCeti.PDE.inv_smul_principal_coefficients_of_le_mul`), the step that normalizes the Schauder
+estimates so that they depend on the ellipticity constants only through their ratio.
 
 ## References
 
@@ -210,8 +210,8 @@ theorem exists_holderWith_iteratedFDeriv_two_of_sum_smul_fderiv_fderiv_of_abs_su
 /-- **Dividing the principal coefficients by `λ`.** If `a` has ellipticity bounds `λ, ratio · λ`
 on `s`, entries `α`-Hölder with constant `L λ` on `t` and bounded by `M λ` on `v`, then `λ⁻¹ • a`
 satisfies the same bounds with `λ = 1`. -/
-theorem inv_smul_coefficients_of_le_mul {α : ℝ≥0} {s t v : Set E} {ratio : ℝ} {L M lam : ℝ≥0}
-    {a : E → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ} (hlam : 0 < lam)
+theorem inv_smul_principal_coefficients_of_le_mul {α : ℝ≥0} {s t v : Set E} {ratio : ℝ}
+    {L M lam : ℝ≥0} {a : E → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ} (hlam : 0 < lam)
     (hEll : ∀ z ∈ s, ∀ ξ : E, lam * ‖ξ‖ ^ 2 ≤ (a z).toQuadraticForm' ξ)
     (hEll' : ∀ z ∈ s, ∀ ξ : E, (a z).toQuadraticForm' ξ ≤ ratio * lam * ‖ξ‖ ^ 2)
     (hL : ∀ i j, HolderOnWith (L * lam) α (fun z => a z i j) t)
