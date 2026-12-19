@@ -136,8 +136,8 @@ theorem coe_projGluingKerMap_apply
       (((jetOperator p stripMeasure M₂).comp (jetClosure p S).subtypeL).coprod ι₂).ker) :
     (projGluingKerMap hQ hQ' k : jetClosure p S × (S₁ × S₂)) =
       (gluingKerMap hQ k : jetClosure p S × (S₁ × S₂)) -
-        Q' (D.coprod (gluedStabilizer ι₁ ι₂ R) (gluingKerMap hQ k)) :=
-  (rfl)
+        Q' (D.coprod (gluedStabilizer ι₁ ι₂ R) (gluingKerMap hQ k)) := by
+  rw [projGluingKerMap_apply, coe_projKerOfRightInverse_apply]
 
 /-- **The gluing map onto a nearby kernel is affine in the right inverse of `A_R`.** For right
 inverses `Q₁` and `Q₂` of the stabilized glued operator `A_R` and `a + b = 1`, the gluing map of

@@ -94,6 +94,29 @@ variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimension
   [NormedSpace ℝ S₂] [FiniteDimensional ℝ S₁] [FiniteDimensional ℝ S₂]
   {ι₁ : S₁ →L[ℝ] Lp V q stripMeasure} {ι₂ : S₂ →L[ℝ] Lp V q stripMeasure}
 
+/-- The operator of the coefficient field along `u` has a finite-dimensional kernel when its
+realization `D_u` does, by `TauCeti.SymplecticForm.floerSobolevOperator_def`. -/
+private theorem finiteDimensional_ker_jetOperator_floerJetCoeff {J : ℝ × ℝ → V → V →L[ℝ] V}
+    {Ks Kt : ℝ × ℝ → V → ℝ} {u : ℝ × ℝ → V}
+    [FiniteDimensional ℝ (ω.floerSobolevOperator q J Ks Kt u).ker] :
+    FiniteDimensional ℝ
+      ((jetOperator q stripMeasure (ω.floerJetCoeff J Ks Kt u)).comp (W1p V q).subtypeL).ker := by
+  rw [← floerSobolevOperator_def]
+  infer_instance
+
+attribute [local instance] finiteDimensional_ker_jetOperator_floerJetCoeff
+
+/-- The operator of the coefficient field along `u`, stabilized by `ι`, is onto when the
+stabilized realization `D_u` is, by `TauCeti.SymplecticForm.floerSobolevOperator_def`. -/
+theorem surjective_jetOperator_floerJetCoeff_coprod {J : ℝ × ℝ → V → V →L[ℝ] V}
+    {Ks Kt : ℝ × ℝ → V → ℝ} {u : ℝ × ℝ → V} {S : Type*} [NormedAddCommGroup S]
+    [NormedSpace ℝ S] {ι : S →L[ℝ] Lp V q stripMeasure}
+    (h : Function.Surjective ((ω.floerSobolevOperator q J Ks Kt u).coprod ι)) :
+    Function.Surjective
+      (((jetOperator q stripMeasure (ω.floerJetCoeff J Ks Kt u)).comp (W1p V q).subtypeL).coprod
+        ι) := by
+  rwa [← floerSobolevOperator_def]
+
 /-- **The determinant-line isomorphism of cylinders glued at a neck.** Let `D_u` and `D_v` be the
 realizations from `W^{1,q}(ℝ × S¹, V)` to `L^q(ℝ × S¹, V)` of the linearized operators along `u`
 and `v` for their Floer data, with finite-dimensional kernels, stabilized by finite-dimensional maps
@@ -130,24 +153,14 @@ noncomputable def preglueDetLineEquiv (ω : SymplecticForm V) {J' : ℝ × ℝ �
         W1p V q →ₗ[ℝ] Lp V q stripMeasure).detLine ≃ₗ[ℝ]
       ((ω.floerSobolevOperator q J' Ks' Kt' w : W1p V q →L[ℝ] Lp V q stripMeasure) :
         W1p V q →ₗ[ℝ] Lp V q stripMeasure).detLine :=
-  haveI : FiniteDimensional ℝ
-      ((jetOperator q stripMeasure (ω.floerJetCoeff Ju Ksu Ktu u)).comp
-        (W1p V q).subtypeL).ker := by
-    rw [← floerSobolevOperator_def]
-    infer_instance
-  haveI : FiniteDimensional ℝ
-      ((jetOperator q stripMeasure (ω.floerJetCoeff Jv Ksv Ktv v)).comp
-        (W1p V q).subtypeL).ker := by
-    rw [← floerSobolevOperator_def]
-    infer_instance
   (TensorProduct.congr
       (LinearMap.detLineCongrOfEq
         (congrArg ContinuousLinearMap.toLinearMap (floerSobolevOperator_def ω q Ju Ksu Ktu u)))
       (LinearMap.detLineCongrOfEq
         (congrArg ContinuousLinearMap.toLinearMap
           (floerSobolevOperator_def ω q Jv Ksv Ktv v)))).trans
-    (projGluingDetLineEquiv hQ hQ' (by rwa [← floerSobolevOperator_def])
-      (by rwa [← floerSobolevOperator_def]) h)
+    (projGluingDetLineEquiv hQ hQ' (surjective_jetOperator_floerJetCoeff_coprod h₁)
+      (surjective_jetOperator_floerJetCoeff_coprod h₂) h)
 
 /-- `TauCeti.SymplecticForm.preglueDetLineEquiv` is the gluing isomorphism onto a nearby operator
 (`TauCeti.StripSobolev.projGluingDetLineEquiv`) after the identifications of `det D_u` and `det D_v`
@@ -174,8 +187,8 @@ theorem preglueDetLineEquiv_apply (ω : SymplecticForm V) {J' : ℝ × ℝ → V
       ((ω.floerSobolevOperator q Jv Ksv Ktv v : W1p V q →L[ℝ] Lp V q stripMeasure) :
         W1p V q →ₗ[ℝ] Lp V q stripMeasure).detLine) :
     ω.preglueDetLineEquiv hQ hQ' h₁ h₂ h t =
-      projGluingDetLineEquiv hQ hQ' (by rwa [← floerSobolevOperator_def])
-        (by rwa [← floerSobolevOperator_def]) h
+      projGluingDetLineEquiv hQ hQ' (surjective_jetOperator_floerJetCoeff_coprod h₁)
+        (surjective_jetOperator_floerJetCoeff_coprod h₂) h
         (TensorProduct.congr
           (LinearMap.detLineCongrOfEq
             (congrArg ContinuousLinearMap.toLinearMap (floerSobolevOperator_def ω q Ju Ksu Ktu u)))
@@ -254,16 +267,6 @@ theorem eventually_forall_exists_pos_preglueDetLineEquiv_apply_eq_smul_of_eventu
               (rightInverse_of_comp hQ₂).surjective h' t =
             c • ω.preglueDetLineEquiv hQ hQ' (rightInverse_of_comp hQ₁).surjective
               (rightInverse_of_comp hQ₂).surjective h t := by
-  have : FiniteDimensional ℝ
-      ((jetOperator q stripMeasure (ω.floerJetCoeff Ju Ksu Ktu u)).comp
-        (W1p V q).subtypeL).ker := by
-    rw [← floerSobolevOperator_def]
-    infer_instance
-  have : FiniteDimensional ℝ
-      ((jetOperator q stripMeasure (ω.floerJetCoeff Jv Ksv Ktv v)).comp
-        (W1p V q).subtypeL).ker := by
-    rw [← floerSobolevOperator_def]
-    infer_instance
   -- For long necks the gluing map onto the kernel along `w_R` is bijective for all right inverses
   -- of norm at most `C`.
   filter_upwards
@@ -285,8 +288,8 @@ theorem eventually_forall_exists_pos_preglueDetLineEquiv_apply_eq_smul_of_eventu
       convert hR Q hQ Q' hQ' hQC hQ'C using 1
       exact funext (StripSobolev.projGluingKerMap_apply hQ hQ')
   obtain ⟨c, hc, ht⟩ := StripSobolev.exists_pos_projGluingDetLineEquiv_apply_eq_smul
-    (by rw [← floerSobolevOperator_def]; exact (rightInverse_of_comp hQ₁).surjective)
-    (by rw [← floerSobolevOperator_def]; exact (rightInverse_of_comp hQ₂).surjective)
+    (surjective_jetOperator_floerJetCoeff_coprod (rightInverse_of_comp hQ₁).surjective)
+    (surjective_jetOperator_floerJetCoeff_coprod (rightInverse_of_comp hQ₂).surjective)
     hC hQ hP hQ' hP' hQC hPC hQ'C hP'C
   refine ⟨hC Q hQ Q' hQ' hQC hQ'C, hC P hP P' hP' hPC hP'C, c, hc, fun t ↦ ?_⟩
   rw [preglueDetLineEquiv_apply, preglueDetLineEquiv_apply, ht]
