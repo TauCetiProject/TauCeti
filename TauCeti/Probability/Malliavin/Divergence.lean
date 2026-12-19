@@ -9,6 +9,7 @@ public import TauCeti.MeasureTheory.Function.L2Space.ToL2
 public import TauCeti.Probability.Malliavin.Derivative
 import Mathlib.Analysis.InnerProductSpace.Dual
 import Mathlib.Analysis.Normed.Module.HahnBanach
+import TauCeti.MeasureTheory.Function.L2Space
 
 /-!
 # The divergence operator
@@ -109,7 +110,7 @@ theorem integral_eq_zero [CompleteSpace H] (hW : IsIsonormal W P) (hG : IsDiverg
   have h1 : toL2 P (fun _ ↦ (1 : ℝ)) =ᵐ[P] fun _ ↦ 1 := (memLp_const 1).coeFn_toL2
   have h := hG _ (mem_sobolev12_of_ae_eq_const h1)
   rw [hW.malliavinDeriv_of_ae_eq_const h1, inner_zero_left] at h
-  rw [← h, Lp.inner_toL2_left G (memLp_const 1)]
+  rw [← h, (memLp_const 1).toL2_eq_toLp, L2.toLp_inner_of_ae_eq _ Filter.EventuallyEq.rfl]
   simp only [Real.inner_apply, one_mul]
 
 end IsDivergence
@@ -237,11 +238,11 @@ theorem isDivergence_const (hW : IsIsonormal W P) (h : H) :
     IsDivergence W P (toL2 P fun _ ↦ h) (toL2 P (W h)) := fun F hF ↦ by
   have := hW.isProbabilityMeasure
   calc ⟪F, toL2 P (W h)⟫ = ∫ ω, F ω * W h ω ∂P := by
-        rw [Lp.inner_toL2_right F (hW.memLp_two h)]
+        rw [(hW.memLp_two h).toL2_eq_toLp, L2.inner_toLp]
         simp only [Real.inner_apply]
     _ = ∫ ω, ⟪malliavinDeriv W P F ω, h⟫ ∂P := (hW.integral_inner_malliavinDeriv hF h).symm
     _ = ⟪malliavinDeriv W P F, toL2 P fun _ ↦ h⟫ :=
-        (Lp.inner_toL2_right _ (memLp_const h)).symm
+        by rw [(memLp_const h).toL2_eq_toLp, L2.inner_toLp]
 
 /-- If every element of `L²(P)` is a functional of `W`, the divergence of the constant `h`
 is `W h`. -/

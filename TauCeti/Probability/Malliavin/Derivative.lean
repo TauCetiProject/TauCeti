@@ -11,6 +11,7 @@ import Mathlib.Analysis.InnerProductSpace.Dual
 import Mathlib.MeasureTheory.Function.AEEqOfIntegral
 import TauCeti.Data.ENNReal.Holder
 import TauCeti.MeasureTheory.Function.ConditionalExpectation.AEMeasurable
+import TauCeti.MeasureTheory.Function.L2Space
 import TauCeti.MeasureTheory.Function.L2Space.ToL2
 import TauCeti.Probability.Malliavin.Exponential
 
@@ -435,7 +436,7 @@ theorem topologicalClosure_sobolev12 (hW : IsIsonormal W P) :
   have hmem := hW.memLp_comp_wVec_of_hasTemperateGrowth ![h] hf (p := 2) ENNReal.ofNat_ne_top
   have horth := (Submodule.mem_orthogonal' K v).1 hv.1 _
     (Submodule.le_topologicalClosure _ (hW.mem_sobolev12_of_ae_eq ![h] hf hmem.coeFn_toL2))
-  rw [← horth, Lp.inner_toL2_right v hmem]
+  rw [← horth, hmem.toL2_eq_toLp, L2.inner_toLp]
   simp only [Real.inner_apply, EuclideanSpace.coe_proj, Pi.pow_apply, wVec_apply,
     Matrix.cons_val_fin_one]
 
