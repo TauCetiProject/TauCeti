@@ -56,6 +56,8 @@ comparisons change when both endpoints are multiplied by the same simple reflect
 * `CoxeterSystem.one_bruhatLE` and `CoxeterSystem.bruhatLE_one_iff`: the identity is the least
   element.
 * `CoxeterSystem.bruhatLE_inv_iff`: the order is invariant under inversion.
+* `CoxeterSystem.bruhatLE_iff_bruhatStep_of_length_eq_add_one`: below an element one longer, the
+  Bruhat order is a single edge of the Bruhat graph.
 * `CoxeterSystem.BruhatLE.exists_sublist_wordProd_eq` and
   `CoxeterSystem.BruhatLE.exists_sublist_wordProd_eq_length_eq`: **an element below `w` is spelled
   by a sublist of every word spelling `w`**, and by a *reduced* such sublist. This is the
@@ -274,6 +276,19 @@ of the Bruhat order and the order is antisymmetric. -/
 @[simp]
 theorem bruhatLE_one_iff : cs.BruhatLE w 1 ↔ w = 1 :=
   ⟨fun h => h.antisymm (cs.one_bruhatLE w), fun h => h ▸ Relation.ReflTransGen.refl⟩
+
+/-- Below an element one longer, the Bruhat order is a single step of the Bruhat graph. -/
+theorem bruhatLE_iff_bruhatStep_of_length_eq_add_one {u w : W} (h : ℓ w = ℓ u + 1) :
+    cs.BruhatLE u w ↔ cs.BruhatStep u w := by
+  refine ⟨fun huw ↦ ?_, BruhatStep.bruhatLE⟩
+  rcases ((cs.bruhatLE_iff_reflTransGen).mp huw).cases_tail with rfl | ⟨v, huv, hvw⟩
+  · omega
+  obtain rfl : u = v := by
+    by_contra hne
+    have h₁ := ((cs.bruhatLE_iff_reflTransGen).mpr huv).length_lt_of_ne hne
+    have h₂ := hvw.length_lt
+    omega
+  exact hvw
 
 /-- **The Bruhat order as a partial order** on the Coxeter group. It is stated as data rather than
 as an instance: a Coxeter group carries no order of its own, and a second Coxeter system on the
