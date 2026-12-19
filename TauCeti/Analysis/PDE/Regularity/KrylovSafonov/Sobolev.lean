@@ -199,38 +199,6 @@ private theorem le_ofReal_mul_rpow_neg_mul_of_forall_div {C ε t : ℝ} (ht : 0 
     (ENNReal.continuous_ofReal.continuousAt.comp hφ)
   simpa using hg.continuousWithinAt.le_of_forall_gt_le h
 
-omit [DecidableEq ι] in
-/-- In dimension `n ≥ 1`, the exponent `n` of `W^{2,n}` exceeds half the dimension, so the precise
-representative of a `W^{2,n}` function is continuous
-(`TauCeti.Wkp.continuousOn_preciseRepresentative`). -/
-theorem finrank_lt_two_mul_card [Fact (1 ≤ (Fintype.card ι : ℝ≥0∞))] :
-    (Module.finrank ℝ (EuclideanSpace ℝ ι) : ℝ≥0∞) < 2 * Fintype.card ι := by
-  have h : 1 ≤ Fintype.card ι := by exact_mod_cast (Fact.out : (1 : ℝ≥0∞) ≤ Fintype.card ι)
-  rw [finrank_euclideanSpace]
-  exact_mod_cast (by omega : Fintype.card ι < 2 * Fintype.card ι)
-
-omit [DecidableEq ι] in
-/-- A function that lies locally in `W^{2,n}` near every point of an open set `Ω` and is
-nonnegative almost everywhere in `Ω` has a nonnegative precise representative on `Ω`. -/
-theorem preciseRepresentative_nonneg_of_wkpLoc [Fact (1 ≤ (Fintype.card ι : ℝ≥0∞))]
-    {Ω : Set (EuclideanSpace ℝ ι)} (hΩ : IsOpen Ω) {u : EuclideanSpace ℝ ι → ℝ}
-    (hloc : ∀ K ⊆ Ω, IsCompact K → ∃ (V : Opens (EuclideanSpace ℝ ι))
-      (v : Wkp volume V (Fintype.card ι) 2), K ⊆ V ∧
-      (Wkp.value 2 v : EuclideanSpace ℝ ι → ℝ) =ᵐ[volume.restrict V] u)
-    (hnonneg : ∀ᵐ x ∂volume.restrict Ω, 0 ≤ u x) {z : EuclideanSpace ℝ ι} (hz : z ∈ Ω) :
-    0 ≤ preciseRepresentative volume u z := by
-  obtain ⟨V, v, hzV, hvu⟩ := hloc {z} (singleton_subset_iff.2 hz) isCompact_singleton
-  have hzV : z ∈ V := singleton_subset_iff.1 hzV
-  -- Near `z`, `ū` is the precise representative of `v`, which is continuous on `V`.
-  rw [preciseRepresentative_congr_ae_nhds (V.isOpen.mem_nhds hzV) hvu.symm]
-  have hvū := Wkp.ae_eq_preciseRepresentative 2 v
-  refine ContinuousOn.le_of_ae_le (μ := volume) (V.isOpen.inter hΩ) continuousOn_const
-    ((Wkp.continuousOn_preciseRepresentative (finrank_lt_two_mul_card (ι := ι)) v).mono
-      inter_subset_left) ?_ z ⟨hzV, hz⟩
-  filter_upwards [ae_restrict_of_ae_restrict_of_subset inter_subset_left (hvu.symm.trans hvū),
-    ae_restrict_of_ae_restrict_of_subset inter_subset_right hnonneg] with x hx hx0
-  exact hx ▸ hx0
-
 /-- **Power decay of the superlevel sets of a strong supersolution** (Gilbarg–Trudinger,
 Section 9.7; Caffarelli–Cabré, Lemma 4.6). Let `κ > 0`. There are constants `C > 0`, `ε > 0` and
 `ε₀ > 0`, depending only on the dimension `n ≥ 1` and on `κ`, with the following property. Let
@@ -493,7 +461,8 @@ theorem exists_holderOnWith_preciseRepresentative_of_abs_sum_mul_iteratedGradien
   set Q := M + r * (eLpNorm f (Fintype.card ι) (volume.restrict B)).toReal / lam
   have hlam : 0 < lam := ha.pos
   have hMū (x : EuclideanSpace ℝ ι) (hx : x ∈ B) : |ū x| ≤ M :=
-    Wkp.abs_preciseRepresentative_le (finrank_lt_two_mul_card (ι := ι)) u isOpen_ball hΩ hM hx
+    Wkp.abs_preciseRepresentative_le (finrank_euclideanSpace_lt_two_mul_card (ι := ι)) u isOpen_ball
+      hΩ hM hx
   have hM0 : 0 ≤ M := (abs_nonneg _).trans (hMū x₀ (mem_ball_self (by linarith)))
   have hQ : 0 ≤ Q := add_nonneg hM0 (by positivity)
   -- Points of `B(x₀, r)` closer than `s = r / 4` are compared by the estimate on `B(x, s)`, where
@@ -514,7 +483,7 @@ theorem exists_holderOnWith_preciseRepresentative_of_abs_sum_mul_iteratedGradien
       linarith [dist_triangle z x x₀, mem_closedBall.1 hz, mem_ball.1 hx, hs_def])
     have hSB : ball x (2 * s) ⊆ B := ball_subset_closedBall.trans hxB
     have h0 := (H u hs (hxB.trans hΩ) (ha.mono_set hSB) hLam
-      (Wkp.continuousOn_preciseRepresentative (finrank_lt_two_mul_card (ι := ι)) u)
+      (Wkp.continuousOn_preciseRepresentative (finrank_euclideanSpace_lt_two_mul_card (ι := ι)) u)
       (Wkp.ae_eq_preciseRepresentative 2 u)
       (fun z hz ↦ hMū z (hSB hz)) (ae_restrict_of_ae_restrict_of_subset hSB hu)
       (hf.mono_measure (Measure.restrict_mono hSB le_rfl))).dist_le (mem_ball_self hs)
@@ -759,12 +728,13 @@ theorem exists_preciseRepresentative_le_mul_add_of_abs_sum_mul_iteratedGradient_
   intro lam Lam r x₀ Ω a f u hΩ ha hLam hnonneg habs hf x hx y hy
   set ū := preciseRepresentative volume (Wkp.value 2 u : EuclideanSpace ℝ ι → ℝ)
   have hcont : ContinuousOn ū Ω :=
-    Wkp.continuousOn_preciseRepresentative (finrank_lt_two_mul_card (ι := ι)) u
+    Wkp.continuousOn_preciseRepresentative (finrank_euclideanSpace_lt_two_mul_card (ι := ι)) u
   have hū : (Wkp.value 2 u : EuclideanSpace ℝ ι → ℝ) =ᵐ[volume.restrict Ω] ū :=
     Wkp.ae_eq_preciseRepresentative 2 u
   -- `ū ≥ 0` on the ball: there it is continuous and nonnegative almost everywhere.
   have hū0 : ∀ z ∈ ball x₀ (2 * r), 0 ≤ ū z := fun _ ↦
-    preciseRepresentative_nonneg_of_wkpLoc isOpen_ball
+    Wkp.le_preciseRepresentative_of_wkpLoc (finrank_euclideanSpace_lt_two_mul_card (ι := ι))
+      isOpen_ball
       (fun _ hK _ ↦ ⟨Ω, u, hK.trans hΩ, EventuallyEq.rfl⟩) hnonneg
   have hr : 0 < r := pos_of_mem_ball hx
   have hlam : 0 < lam := ha.pos
@@ -959,10 +929,11 @@ private theorem exists_eLpNorm_ball_le_of_lt_of_wkpLoc
   have hw : (Wkp.value 2 v : EuclideanSpace ℝ ι → ℝ) =ᵐ[volume.restrict V] w :=
     Wkp.ae_eq_preciseRepresentative 2 v
   have hwcont : ContinuousOn w V :=
-    Wkp.continuousOn_preciseRepresentative (finrank_lt_two_mul_card (ι := ι)) v
+    Wkp.continuousOn_preciseRepresentative (finrank_euclideanSpace_lt_two_mul_card (ι := ι)) v
   -- `w ≥ 0` on `B(c, 2 s)`: there it is continuous and equal to `u ≥ 0` almost everywhere.
   have hw0 : ∀ x ∈ ball c (2 * s), 0 ≤ w x := fun _ ↦
-    preciseRepresentative_nonneg_of_wkpLoc isOpen_ball
+    Wkp.le_preciseRepresentative_of_wkpLoc (finrank_euclideanSpace_lt_two_mul_card (ι := ι))
+      isOpen_ball
       (fun _ hK _ ↦ ⟨V, v, hK.trans hBV, EventuallyEq.rfl⟩) (by
         filter_upwards [ae_restrict_of_ae_restrict_of_subset hBB hnonneg, hvu] with x hx hvx
         rwa [hvx])
@@ -1028,8 +999,9 @@ theorem exists_eLpNorm_ball_le_mul_rpow_mul_add_eLpNorm_posPart_of_wkpLoc
   have hcont : ContinuousOn ū (closedBall c R) := by
     obtain ⟨V, v, hBV, -, -, -, hū⟩ :=
       exists_wkp_of_wkpLoc (fun x t ↦ t ≤ f x) (s := 3 * R / 4) (by linarith) hloc
-    exact (((Wkp.continuousOn_preciseRepresentative (finrank_lt_two_mul_card (ι := ι)) v).mono
-      hBV).congr hū.symm).mono (closedBall_subset_ball (by linarith))
+    exact (((Wkp.continuousOn_preciseRepresentative
+      (finrank_euclideanSpace_lt_two_mul_card (ι := ι)) v).mono hBV).congr hū.symm).mono
+      (closedBall_subset_ball (by linarith))
   -- The bound at `z ∈ B(c, R)`: a compact subset of `B(c, R)` lies in some `B(c, s)`, `s < R`, and
   -- `s` may be taken with `z ∈ closedBall c s`.
   have hball : ∀ z ∈ ball c R, eLpNorm ū (ENNReal.ofReal p) (volume.restrict (ball c R)) ≤

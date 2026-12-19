@@ -90,7 +90,7 @@ private structure HarnackDatum (Ω : Set (EuclideanSpace ℝ ι)) (κ : ℝ) whe
 private theorem HarnackDatum.preciseRepresentative_nonneg {Ω : Opens (EuclideanSpace ℝ ι)}
     {κ : ℝ} (d : HarnackDatum (Ω : Set (EuclideanSpace ℝ ι)) κ) {z : EuclideanSpace ℝ ι}
     (hz : z ∈ Ω) : 0 ≤ preciseRepresentative volume d.u z :=
-  preciseRepresentative_nonneg_of_wkpLoc Ω.isOpen
+  Wkp.le_preciseRepresentative_of_wkpLoc (finrank_euclideanSpace_lt_two_mul_card (ι := ι)) Ω.isOpen
     (fun K hK hKc ↦ (d.wkpLoc K hK hKc).imp fun _ ⟨v, hKV, hvu, _⟩ ↦ ⟨v, hKV, hvu⟩) d.nonneg hz
 
 /-- The arithmetic of the shift by `F`: from `a ≤ C (b + G)` with `G ≤ F` and `b ≥ 0` follows
