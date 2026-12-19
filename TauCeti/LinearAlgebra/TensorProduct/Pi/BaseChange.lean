@@ -9,6 +9,10 @@ public import Mathlib.LinearAlgebra.TensorProduct.Pi
 
 /-!
 # Scalar extension and reindexing of finite coordinate modules
+
+`piBaseChangeEquiv` combines `piScalarRight` with reindexing along `e : ι ≃ κ` to compare
+coordinate presentations of projective spaces after a change of coefficients in
+`Proj.symmetricAlgebraPiBaseChangeMap`.
 -/
 
 public section

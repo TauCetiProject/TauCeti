@@ -12,6 +12,8 @@ public import TauCeti.AlgebraicGeometry.Blowup.Section.Basic
 /-!
 # Base change of the blowup of affine space along its zero section
 
+* `isIso_blowupBaseChangeHom_affineSpace_zeroSection`: blowing up the zero section of
+  `𝔸^d_R` commutes with arbitrary base change along `Spec T ⟶ Spec R`.
 * `isIso_blowupBaseChangeHom_affineSpace_zeroSection_dualNumber`: the zero-section blowup of
   affine two-space commutes with base change along `Spec k ⟶ Spec (DualNumber k)`.
 -/
@@ -25,7 +27,7 @@ namespace TauCeti.AlgebraicGeometry
 open _root_.CategoryTheory _root_.CategoryTheory.Limits
 open _root_.AlgebraicGeometry _root_.AlgebraicGeometry.Scheme.Hom
 
-/-- **Arbitrary base change for the zero-section blowup of affine space.** -/
+/-- The zero-section blowup of `𝔸^d_R` commutes with base change along `Spec T ⟶ Spec R`. -/
 theorem isIso_blowupBaseChangeHom_affineSpace_zeroSection {R T : Type u} [CommRing R] [CommRing T]
     (d : ℕ) (ψ : R →+* T) :
     IsIso
@@ -41,7 +43,7 @@ theorem isIso_blowupBaseChangeHom_affineSpace_zeroSection {R T : Type u} [CommRi
     exact IsClosedImmersion.spec_of_surjective _ fun r ↦ ⟨MvPolynomial.C r, by simp⟩
   exact isIso_blowupBaseChangeHom_ker_of_comp_eq_id hA.section_ hA.id _
 
-/-- **Dual-numbers non-flat base change check** along `Spec k ⟶ Spec (DualNumber k)`. -/
+/-- For `d = 2`, the result applies to `k[ε] → k`, non-flat when `k` is nontrivial. -/
 theorem isIso_blowupBaseChangeHom_affineSpace_zeroSection_dualNumber (k : Type u) [CommRing k] :
     IsIso (((MvPolynomial.aeval (R := DualNumber k)
         (0 : Fin 2 → DualNumber k)).specSplitEpi).section_.ker.blowupBaseChangeHom

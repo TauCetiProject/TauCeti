@@ -19,6 +19,7 @@ import TauCeti.AlgebraicGeometry.Blowup.CenterFiber
 import TauCeti.AlgebraicGeometry.Blowup.EtaleCoordinates
 import TauCeti.AlgebraicGeometry.Blowup.Smooth
 import TauCeti.AlgebraicGeometry.IdealSheaf.Affine
+import TauCeti.AlgebraicGeometry.Restrict
 import TauCeti.AlgebraicGeometry.IdealSheaf.BaseChange
 import TauCeti.AlgebraicGeometry.IdealSheaf.Section
 import TauCeti.AlgebraicGeometry.IdealSheaf.SubschemeMap
@@ -278,8 +279,7 @@ theorem smoothOfRelativeDimension_exceptional_subschemeι_comp_of_comp_eq_id {d 
         SymmetricAlgebra.smoothOfRelativeDimension_projToSpec Γ(S, W) (Pi.basisFun Γ(S, W) (Fin d))⟩
 
 /-- **The exceptional divisor of a closed section is proper over the base** for any
-locally finite type morphism. The section is then finitely presented, so its ideal is
-locally finitely generated and the blowup is proper. -/
+locally finite type morphism. -/
 theorem isProper_exceptional_subschemeι_comp_of_comp_eq_id
     (hs : s ≫ f = 𝟙 S) [IsClosedImmersion s] [LocallyOfFiniteType f] :
     IsProper ((s.ker.comap s.ker.blowupToBase).subschemeι ≫ s.ker.blowupToBase ≫ f) := by

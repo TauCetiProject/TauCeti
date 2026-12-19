@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicGeometry.Blowup.ExceptionalDivisor
 public import TauCeti.RingTheory.ReesAlgebra.BaseChange
 import TauCeti.AlgebraicGeometry.Blowup.BaseChange
 import TauCeti.AlgebraicGeometry.IdealSheaf.Affine
+import TauCeti.AlgebraicGeometry.Restrict
 
 /-!
 # Blowing up the inverse image of the centre
@@ -102,22 +103,6 @@ noncomputable section
 open CategoryTheory Limits
 
 universe u
-
-namespace AlgebraicGeometry
-
-/-- A property local at the target holds over the image of an open immersion if it holds
-on the pullback along that immersion. -/
-theorem IsZariskiLocalAtTarget.morphismRestrict_of_isPullback
-    {P : MorphismProperty Scheme.{u}} [IsZariskiLocalAtTarget P]
-    {X Y U V : Scheme.{u}} {q : V ⟶ X} {c : V ⟶ U} {f : X ⟶ Y} {b : U ⟶ Y}
-    [IsOpenImmersion b] (hbc : IsPullback q c f b) (hc : P c) :
-    P (f ∣_ b.opensRange) := by
-  refine (MorphismProperty.arrow_mk_iso_iff _ (morphismRestrictOpensRange _ b)).mpr ?_
-  refine (MorphismProperty.arrow_mk_iso_iff _ (Arrow.isoMk hbc.isoPullback (Iso.refl _) ?_)).mp hc
-  rw [Iso.refl_hom, Category.comp_id]
-  exact hbc.isoPullback_hom_snd
-
-end AlgebraicGeometry
 
 namespace AlgebraicGeometry.Scheme.IdealSheafData
 
