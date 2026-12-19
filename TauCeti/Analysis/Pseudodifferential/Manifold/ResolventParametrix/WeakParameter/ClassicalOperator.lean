@@ -44,10 +44,11 @@ Hence
 
 with `S : L²(M, μ) → H^{s d}(M)` for every `s ≥ 0`
 (`TauCeti.exists_negPow_eq_chartSobolevQuantization_classicalSymbol_sub_of_expansion`). The
-operators are compared in `H^{-1}(M)`, into which `L²(M, μ)` embeds, since the chart quantizations
-of the `ψ₁ᵢ Bₖ,ᵢ(-t⁻¹)` are integrable in `t` only as operators into a space of negative order. The
-comparison commutes the embedding with the integral, which converges in operator norm on
-`L²(M, μ)` (`TauCeti.IsClassicalElliptic.integrableOn_rpow_neg_smul_of_sub_smul_eq_add`).
+operators are compared in `H^{-1}(M)`, into which `L²(M, μ)` embeds, since the integral theorem
+used above takes the chart quantizations of the `ψ₁ᵢ Bₖ,ᵢ(-t⁻¹)` as operators
+`H^s(M) → H^{s - m'}(M)` with `m' > 0`. The comparison commutes the embedding with the integral,
+which converges in operator norm on `L²(M, μ)`
+(`TauCeti.integrableOn_rpow_neg_smul_of_sub_smul_eq_add`).
 
 **All real powers.** For `d > 0` the remainders gaining every order make `A^{-σ}` classical of order
 `-d σ`

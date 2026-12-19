@@ -772,7 +772,8 @@ theorem integrableOn_rpow_neg_smul_chartSobolevExpansionResolventParametrix
       ψ₁ θ (hPe.mem_of_isProperlySupported (isProperlySupported_of_compactSpace P)) hφ hφψ hψψ₁
       hψ₁θ ha hp b hN hK hpa hd
   -- Every spectral parameter `-t`, `t > 0`, has its reciprocal `-t⁻¹` in every `Rᵢ`.
-  exact hPe.integrableOn_rpow_neg_smul_of_sub_smul_eq_add hA h hpos hker hσ hσ1 le_rfl
+  exact integrableOn_rpow_neg_smul_of_sub_smul_eq_add hA h hpos hker
+    (hPe.mem_of_isProperlySupported (isProperlySupported_of_compactSpace P)) hσ hσ1 le_rfl
     (by linarith : d - 1 ≤ d)
     (Nat.cast_pos.2 (by omega))
     (Λ := {z | z ≠ 0 ∧ ∀ i, z⁻¹ ∈ R i})

@@ -876,12 +876,12 @@ theorem coefficient_ofSymbol_ofSpatial_comp_eq_zero_of_notMem_tsupport
   · simp [hr, image_eq_zero_of_notMem_tsupport hx]
   · exact coefficient_of_notMem _ _ _ hr
 
-/-- The symbol `ψ B(r)` of a weakly parametric symbol `B` of order `0` cut off by a smooth
-compactly supported function `ψ`, viewed with any order `m'' ≥ 0`, has compact spatial
+/-- The symbol `ψ B(r)` of a weakly parametric symbol `B` of order `m` cut off by a smooth
+compactly supported function `ψ`, viewed with any order `m'' ≥ m`, has compact spatial
 support. -/
-theorem hasCompactSpatialSupport_inclusion_eval_ofSpatial_comp (hm'' : (0 + 0 : ℝ) ≤ m'')
+theorem hasCompactSpatialSupport_inclusion_eval_ofSpatial_comp (hm'' : 0 + m ≤ m'')
     {ψ : CoordinateSpace n → ℝ} (hψ : ContDiff ℝ ∞ ψ) (hψc : HasCompactSupport ψ)
-    (B : WeakParameterSymbol n R V W d 0) (r : ℂ) :
+    (B : WeakParameterSymbol n R V W d m) (r : ℂ) :
     (Symbol.inclusion hm'' (((ofSymbol (Symbol.ofSpatial
       (fun x => ψ x • ContinuousLinearMap.id ℂ W) (hψ.smul contDiff_const))).comp
         B).eval r)).HasCompactSpatialSupport :=
