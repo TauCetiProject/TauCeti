@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.MeasureTheory.Constructions.Pi
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
+public import Mathlib.MeasureTheory.Integral.IntegrableOn
 import Mathlib.Analysis.Normed.Group.Tannery
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import TauCeti.Analysis.Matrix.DeterminantBound.Hadamard
@@ -57,7 +58,10 @@ determinants of every size `n ≥ 2`, and its Fredholm determinant is `1 - ∫ �
 (`TauCeti.fredholmDet_vecMulVec`). For `K = λ φ ⊗ conj φ` with `‖φ‖₂ = 1` this is `1 - λ`, which
 is negative for `λ > 1` and so is the void probability of no point process: if `λ > 1` and `φ`
 vanishes outside a bounded window, this positive semidefinite rank-one kernel is the kernel of no
-determinantal point process.
+determinantal point process. On measurable windows `B j` on which `‖φ‖²` is integrable, the kernel
+`-r φ(x) conj(φ(y)) g(y)`, `g = ∑ⱼ (z j - 1) 1_{B j}`, has Fredholm determinant
+`1 + ∑ⱼ (r ∫_{B j} ‖φ‖² dμ) (z j - 1)` with respect to `μ` restricted to `⋃ⱼ B j`
+(`TauCeti.fredholmDet_neg_mul_mul_conj_mul_sum_indicator`).
 
 ## Main definitions
 
@@ -81,6 +85,8 @@ determinantal point process.
   on the kernel on a set carrying the measure, and is invariant under gauge changes.
 * `TauCeti.fredholmDet_zero`, `TauCeti.fredholmDet_zero_measure`,
   `TauCeti.fredholmDet_vecMulVec`: the zero kernel, the zero measure and rank-one kernels.
+* `TauCeti.fredholmDet_neg_mul_mul_conj_mul_sum_indicator`: rank-one kernels `r φ(x) conj(φ(y))`
+  multiplied by a step function on windows.
 
 ## References
 
@@ -380,6 +386,45 @@ theorem fredholmDet_vecMulVec (φ ψ : S → 𝕜) (μ : Measure S) :
     simp [sub_eq_add_neg]
   · have h2 : 2 ≤ n := by simp at hn; omega
     simp [hdet n h2]
+
+/-- **Fredholm determinants of rank-one kernels on windows.** If `‖φ‖²` is integrable on the
+measurable windows `B j`, then for the rank-one kernel `r φ(x) conj(φ(y))` and every `z`,
+`det(I + K M_g) = 1 + ∑ⱼ (r ∫_{B j} ‖φ‖² dμ) (z j - 1)`, `g = ∑ⱼ (z j - 1) 1_{B j}`, with respect to
+`μ` restricted to `⋃ⱼ B j`. -/
+theorem fredholmDet_neg_mul_mul_conj_mul_sum_indicator {m : ℕ} {B : Fin m → Set S} {φ : S → 𝕜}
+    (hB : ∀ j, MeasurableSet (B j)) (hφ : ∀ j, IntegrableOn (fun x ↦ ‖φ x‖ ^ 2) (B j) μ) (r : ℝ)
+    (z : Fin m → 𝕜) :
+    fredholmDet (fun x y ↦ -((r : 𝕜) * (φ x * (starRingEnd 𝕜) (φ y)) *
+      ∑ j, (B j).indicator (fun _ ↦ z j - 1) y)) (μ.restrict (⋃ j, B j)) =
+      1 + ∑ j, ((r * ∫ x in B j, ‖φ x‖ ^ 2 ∂μ : ℝ) : 𝕜) * (z j - 1) := by
+  have hK : (fun x y ↦ -((r : 𝕜) * (φ x * (starRingEnd 𝕜) (φ y)) *
+      ∑ j, (B j).indicator (fun _ ↦ z j - 1) y)) = fun x y ↦ Matrix.vecMulVec
+        (fun x ↦ (r : 𝕜) * φ x)
+        (fun y ↦ -((starRingEnd 𝕜) (φ y) * ∑ j, (B j).indicator (fun _ ↦ z j - 1) y)) x y := by
+    funext x y
+    rw [Matrix.vecMulVec_apply]
+    ring
+  -- Pointwise, the integrand of the rank-one formula is a sum over the windows.
+  have hpt (x : S) : (r : 𝕜) * φ x *
+      -((starRingEnd 𝕜) (φ x) * ∑ j, (B j).indicator (fun _ ↦ z j - 1) x) =
+      -∑ j, (B j).indicator (fun x ↦ (r : 𝕜) * (z j - 1) * ((‖φ x‖ ^ 2 : ℝ) : 𝕜)) x := by
+    simp only [mul_neg, Finset.mul_sum]
+    congr 1
+    refine Finset.sum_congr rfl fun j _ ↦ ?_
+    by_cases hx : x ∈ B j
+    · rw [indicator_of_mem hx, indicator_of_mem hx, RCLike.ofReal_pow, ← RCLike.mul_conj]
+      ring
+    · rw [indicator_of_notMem hx, indicator_of_notMem hx, mul_zero, mul_zero]
+  rw [hK, fredholmDet_vecMulVec, sub_eq_add_neg, ← integral_neg]
+  simp_rw [hpt, neg_neg]
+  rw [integral_finsetSum _ fun j _ ↦
+    (IntegrableOn.integrable_indicator (((hφ j).ofReal (𝕜 := 𝕜)).const_mul _) (hB j)).restrict]
+  congr 1
+  refine Finset.sum_congr rfl fun j _ ↦ ?_
+  rw [setIntegral_indicator (hB j), inter_eq_right.2 (subset_iUnion B j), integral_const_mul,
+    integral_ofReal]
+  push_cast
+  ring
 
 /-- The Fredholm determinant of the zero kernel is `1`. -/
 @[simp]

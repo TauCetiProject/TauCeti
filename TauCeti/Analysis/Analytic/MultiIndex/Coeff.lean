@@ -72,7 +72,9 @@ coordinate by coordinate, as in transcendence proofs by auxiliary functions in s
   `TauCeti.hasSum_prod_pow_smul_sum_Iic_smul`: Cauchy convolution over `Finset.Iic` preserves
   normal summability and evaluates the product of two absolutely summable multi-index power series.
 * `TauCeti.hasSum_prod_pow_mul_choose_mul_prod_pow`: the binomial expansion of
-  `∏ p, (z (c p) + w)` as a finite multi-index power series in `z`.
+  `∏ p, (z (c p) + w)` as a finite multi-index power series in `z`, and
+  `TauCeti.norm_prod_neg_one_pow_mul_choose_le`: the coefficients of `∏ p, (z (c p) - 1)`, for
+  `c : Fin k → Fin m`, have norm at most `2 ^ k`.
 * `HasFPowerSeriesOnBall.hasSum_mvCoeff`: a function with a power series is the sum of its
   multi-index series wherever the operator-norm bounds `(card ι) ^ k * ‖p k‖ * ‖z‖ ^ k` are
   summable.
@@ -373,6 +375,27 @@ theorem hasSum_prod_pow_mul_choose_mul_prod_pow {R : Type*} [CommSemiring R] [To
   refine prod_eq_zero (mem_univ j) ?_
   rw [Nat.choose_eq_zero_of_lt (by simpa [Nat.lt_succ_iff] using hj)]
   simp
+
+/-- The coefficients `∏ j, (-1) ^ (n j - a j) * C(n j, a j)` of `∏ p, (z (c p) - 1)`, with
+`n j = #{p | c p = j}`, have norm at most `2 ^ k`: their absolute values are coefficients of
+`∏ p, (z (c p) + 1)`, which sum to `2 ^ k`. -/
+theorem norm_prod_neg_one_pow_mul_choose_le {R : Type*} [NormedCommRing R] [NormOneClass R]
+    {m k : ℕ} (c : Fin k → Fin m) (a : Fin m → ℕ) :
+    ‖∏ j, (-1 : R) ^ (#{p | c p = j} - a j) * ((#{p | c p = j}).choose (a j) : R)‖ ≤ 2 ^ k := by
+  have h := le_hasSum (hasSum_prod_pow_mul_choose_mul_prod_pow (R := ℝ) c 1 1) a
+    fun _ _ ↦ by
+      simp only [Pi.one_apply, one_pow, mul_one, prod_const_one]
+      positivity
+  simp only [Pi.one_apply, one_pow, one_mul, mul_one, prod_const_one] at h
+  norm_num at h
+  refine (Finset.norm_prod_le _ _).trans (le_trans (prod_le_prod₀ (fun _ _ ↦ norm_nonneg _)
+    fun j _ ↦ (norm_mul_le _ _).trans ?_) h)
+  calc ‖(-1 : R) ^ (#{p | c p = j} - a j)‖ * ‖((#{p | c p = j}).choose (a j) : R)‖
+      ≤ 1 * (((#{p | c p = j}).choose (a j) : ℕ) : ℝ) := by
+        gcongr
+        · exact (norm_pow_le _ _).trans (by simp)
+        · simpa using Nat.norm_cast_le (α := R) _
+    _ = _ := one_mul _
 
 end TauCeti
 

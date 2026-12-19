@@ -29,16 +29,18 @@ probability measure `Q` on `ℕᵐ` whose generating function on the closed unit
 Fredholm determinant `det(I + K M_g)`, `g = ∑ⱼ (z j - 1) 1_{B j}`, written as Fredholm's series of
 the kernel `-K(x, y) g(y)` with respect to `μ` restricted to `W` (`TauCeti.IsJointCountLaw`). The
 joint law of the counts of a determinantal point process on pairwise disjoint bounded windows is one
-(`TauCeti.IsDeterminantal.isJointCountLaw_map`), and so is the law of at most one point of a
-rank-one kernel `r φ(x) conj(φ(y))` with `r ∫_W ‖φ‖² dμ ≤ 1`
-(`TauCeti.isJointCountLaw_mul_mul_conj`); when `1 < r ∫_W ‖φ‖² dμ` there is none
-(`TauCeti.not_isJointCountLaw_mul_mul_conj`).
+(`TauCeti.IsDeterminantal.isJointCountLaw_map`). For a rank-one kernel `r φ(x) conj(φ(y))` with
+`‖φ‖²` integrable on the measurable windows, the law of at most one point is one when `0 ≤ r` and
+`r ∫_W ‖φ‖² dμ ≤ 1` (`TauCeti.isJointCountLaw_mul_mul_conj`), and when `1 < r ∫_W ‖φ‖² dμ` there
+is none (`TauCeti.not_isJointCountLaw_mul_mul_conj`). Both rest on the Fredholm determinant of
+such a kernel on windows (`TauCeti.fredholmDet_neg_mul_mul_conj_mul_sum_indicator`).
 
 The Fredholm determinant `det(I + K M_g)` is a power series in `z`. For an assignment `c` of `k`
 points to the windows, with `n j` points assigned to `B j`, the factor `∏ₚ (z (c p) - 1)` of the
 `k`-th Fredholm term is `∏ⱼ (z j - 1) ^ n j`, whose coefficient of `z ^ a` is
-`∏ⱼ (-1) ^ (n j - a j) * C(n j, a j)` (`TauCeti.hasSum_prod_pow_mul_choose_mul_prod_pow`).
-Collecting these gives the *count-law coefficients* (`TauCeti.countLawCoeff`)
+`∏ⱼ (-1) ^ (n j - a j) * C(n j, a j)` (`TauCeti.hasSum_prod_pow_mul_choose_mul_prod_pow`), of norm
+at most `2 ^ k` (`TauCeti.norm_prod_neg_one_pow_mul_choose_le`). Collecting these gives the
+*count-law coefficients* (`TauCeti.countLawCoeff`)
 
 `∑ₖ (1 / k!) ∑_{c : Fin k → Fin m} (∏ⱼ (-1) ^ (n j - a j) * C(n j, a j)) ∫ det [K (xᵢ, xⱼ)] dμᵏ`,
 
@@ -85,8 +87,8 @@ semidefiniteness passes to the limit kernel (`TauCeti.IsAEPSDKernel.of_tendsto`)
   `TauCeti.IsJointCountLaw.measureReal_singleton_zero_eq_fredholmDet`: uniqueness, the
   probabilities of the count vectors and the void probability.
 * `TauCeti.IsDeterminantal.isJointCountLaw_map`: the count laws of determinantal point processes.
-* `TauCeti.fredholmDet_neg_mul_mul_conj_mul_sum_indicator`, `TauCeti.isJointCountLaw_mul_mul_conj`
-  and `TauCeti.not_isJointCountLaw_mul_mul_conj`: rank-one kernels.
+* `TauCeti.isJointCountLaw_mul_mul_conj` and `TauCeti.not_isJointCountLaw_mul_mul_conj`: rank-one
+  kernels.
 * `TauCeti.exists_isJointCountLaw_tendsto`, `TendstoUniformlyOn.exists_isJointCountLaw_tendsto`
   and `TauCeti.IsDeterminantal.exists_isJointCountLaw_tendsto_measureReal`: the convergence
   criterion.
@@ -109,22 +111,6 @@ open scoped ENNReal NNReal Finset ComplexOrder
 namespace TauCeti
 
 variable {S 𝕜 : Type*} [RCLike 𝕜] {m : ℕ}
-
-/-! ### The coefficients of `∏ₚ (z (c p) - 1)` -/
-
-/-- The coefficients `∏ⱼ (-1) ^ (n j - a j) * C(n j, a j)` of `∏ₚ (z (c p) - 1)` have norm at most
-`2 ^ k`. -/
-private theorem norm_prod_neg_one_pow_mul_choose_le {k : ℕ} (c : Fin k → Fin m)
-    (a : Fin m → ℕ) :
-    ‖∏ j, (-1 : 𝕜) ^ (#{p | c p = j} - a j) * ((#{p | c p = j}).choose (a j) : 𝕜)‖ ≤
-      2 ^ k := by
-  have h := le_hasSum (hasSum_prod_pow_mul_choose_mul_prod_pow (R := ℝ) c 1 1) a
-    fun _ _ ↦ by
-      simp only [Pi.one_apply, one_pow, mul_one, Finset.prod_const_one]
-      positivity
-  simp only [one_pow, one_mul] at h
-  norm_num at h
-  simpa [norm_prod, norm_mul, norm_pow] using h
 
 /-! ### Count-law coefficients -/
 
@@ -449,45 +435,6 @@ theorem measureReal_singleton_zero_eq_fredholmDet (h : IsJointCountLaw K μ B Q)
   ring
 
 end IsJointCountLaw
-
-/-- **Fredholm determinants of rank-one kernels on windows.** If `‖φ‖²` is integrable on the
-measurable windows `B j`, then for the rank-one kernel `r φ(x) conj(φ(y))` and every `z`,
-`det(I + K M_g) = 1 + ∑ⱼ (r ∫_{B j} ‖φ‖² dμ) (z j - 1)`, `g = ∑ⱼ (z j - 1) 1_{B j}`, with respect to
-`μ` restricted to `⋃ⱼ B j`. -/
-theorem fredholmDet_neg_mul_mul_conj_mul_sum_indicator {φ : S → 𝕜}
-    (hB : ∀ j, MeasurableSet (B j)) (hφ : ∀ j, IntegrableOn (fun x ↦ ‖φ x‖ ^ 2) (B j) μ) (r : ℝ)
-    (z : Fin m → 𝕜) :
-    fredholmDet (fun x y ↦ -((r : 𝕜) * (φ x * (starRingEnd 𝕜) (φ y)) *
-      ∑ j, (B j).indicator (fun _ ↦ z j - 1) y)) (μ.restrict (⋃ j, B j)) =
-      1 + ∑ j, ((r * ∫ x in B j, ‖φ x‖ ^ 2 ∂μ : ℝ) : 𝕜) * (z j - 1) := by
-  have hK : (fun x y ↦ -((r : 𝕜) * (φ x * (starRingEnd 𝕜) (φ y)) *
-      ∑ j, (B j).indicator (fun _ ↦ z j - 1) y)) = fun x y ↦ Matrix.vecMulVec
-        (fun x ↦ (r : 𝕜) * φ x)
-        (fun y ↦ -((starRingEnd 𝕜) (φ y) * ∑ j, (B j).indicator (fun _ ↦ z j - 1) y)) x y := by
-    funext x y
-    rw [Matrix.vecMulVec_apply]
-    ring
-  -- Pointwise, the integrand of the rank-one formula is a sum over the windows.
-  have hpt (x : S) : (r : 𝕜) * φ x *
-      -((starRingEnd 𝕜) (φ x) * ∑ j, (B j).indicator (fun _ ↦ z j - 1) x) =
-      -∑ j, (B j).indicator (fun x ↦ (r : 𝕜) * (z j - 1) * ((‖φ x‖ ^ 2 : ℝ) : 𝕜)) x := by
-    simp only [mul_neg, Finset.mul_sum]
-    congr 1
-    refine Finset.sum_congr rfl fun j _ ↦ ?_
-    by_cases hx : x ∈ B j
-    · rw [indicator_of_mem hx, indicator_of_mem hx, RCLike.ofReal_pow, ← RCLike.mul_conj]
-      ring
-    · rw [indicator_of_notMem hx, indicator_of_notMem hx, mul_zero, mul_zero]
-  rw [hK, fredholmDet_vecMulVec, sub_eq_add_neg, ← integral_neg]
-  simp_rw [hpt, neg_neg]
-  rw [integral_finsetSum _ fun j _ ↦
-    (IntegrableOn.integrable_indicator (((hφ j).ofReal (𝕜 := 𝕜)).const_mul _) (hB j)).restrict]
-  congr 1
-  refine Finset.sum_congr rfl fun j _ ↦ ?_
-  rw [setIntegral_indicator (hB j), inter_eq_right.2 (subset_iUnion B j), integral_const_mul,
-    integral_ofReal]
-  push_cast
-  ring
 
 /-- **Rank-one kernels: at most one point.** Let `0 ≤ r`, let `‖φ‖²` be integrable on the
 pairwise disjoint measurable windows `B j`, and let `p j = r ∫_{B j} ‖φ‖² dμ` with
