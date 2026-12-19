@@ -12,11 +12,11 @@ import TauCeti.Combinatorics.SimpleGraph.Walk.Edges
 /-!
 # Euler's theorem
 
-A finite simple graph on a nonempty vertex type has a closed walk traversing every edge exactly
-once if and only if every degree is even and any two vertices that are not isolated are joined by
-a walk. For two distinct vertices `u` and `v`, a walk from `u` to `v` traverses every edge exactly
-once if and only if `u` and `v` are the vertices of odd degree and, again, any two vertices that
-are not isolated are joined by a walk. Mathlib proves the necessity of the degree conditions
+A simple graph with finitely many edges on a nonempty vertex type has a closed walk traversing every
+edge exactly once if and only if every degree is even and any two vertices that are not isolated are
+joined by a walk. For two distinct vertices `u` and `v`, a walk from `u` to `v` traverses every edge
+exactly once if and only if `u` and `v` are the vertices of odd degree and, again, any two vertices
+that are not isolated are joined by a walk. Mathlib proves the necessity of the degree conditions
 (`SimpleGraph.Walk.IsEulerian.even_degree_iff`); this file proves sufficiency.
 
 Isolated vertices are allowed: they impose no condition, and the walk need not visit them. The
@@ -34,12 +34,12 @@ walk at a vertex that is not isolated; for a walk from `u` to `v` it starts as a
 ## Main statements
 
 * `SimpleGraph.isEulerian_iff_forall_even_degree_and_reachable`: **Euler's theorem**. On a
-  nonempty finite vertex type, a simple graph is Eulerian if and only if every degree is even and
-  any two vertices that are not isolated are joined by a walk.
-* `SimpleGraph.Connected.isEulerian_iff_forall_even_degree`: a finite connected simple graph is
-  Eulerian if and only if every degree is even.
-* `SimpleGraph.Walk.IsEulerian.reachable_of_not_isIsolated`: if a walk traverses every edge, any
-  two vertices that are not isolated are joined by a walk.
+  nonempty vertex type, a simple graph with finitely many edges is Eulerian if and only if every
+  degree is even and any two vertices that are not isolated are joined by a walk.
+* `SimpleGraph.Connected.isEulerian_iff_forall_even_degree`: a connected simple graph with finitely
+  many edges is Eulerian if and only if every degree is even.
+* `SimpleGraph.Walk.IsEulerian.reachable_of_not_isIsolated`: if a walk traverses every edge
+  exactly once, any two vertices that are not isolated are joined by a walk.
 * `SimpleGraph.exists_isEulerian_trail_iff`: for distinct `u` and `v`, some walk from `u` to `v`
   traverses every edge exactly once if and only if the vertices of odd degree are exactly `u` and
   `v` and any two vertices that are not isolated are joined by a walk.
@@ -55,15 +55,15 @@ namespace SimpleGraph
 
 variable {V : Type*} {G : SimpleGraph V}
 
-/-- If a walk traverses every edge, any two vertices that are not isolated are joined by a
-walk. -/
+/-- If a walk traverses every edge exactly once (an Eulerian walk), any two vertices that are not
+isolated are joined by a walk. -/
 theorem Walk.IsEulerian.reachable_of_not_isIsolated [DecidableEq V] {u v : V}
     {p : G.Walk u v} (hp : p.IsEulerian) {x y : V} (hx : ¬G.IsIsolated x)
     (hy : ¬G.IsIsolated y) : G.Reachable x y :=
   Walk.reachable_of_mem_support (hp.mem_support_of_not_isIsolated hx)
     (hp.mem_support_of_not_isIsolated hy)
 
-variable [Fintype V] [DecidableRel G.Adj]
+variable [Finite G.edgeSet] [G.LocallyFinite]
 
 /-- A trail from `u` to `v` that misses an edge can be lengthened, keeping its ends, provided the
 vertices of odd degree are exactly `u` and `v` when they differ, and none when they agree, any two
@@ -86,6 +86,10 @@ private theorem Walk.IsTrail.exists_isTrail_length_lt [DecidableEq V] {u v : V}
     ⟨s(a, b), by simp [Walk.edges_concat], hep⟩
   -- The unused edges form a graph `H` with even degrees, so `xy` lies on a cycle `c` of `H`.
   set H := G.deleteEdges p.edgeSet
+  have : Finite H.edgeSet :=
+    (G.edgeSet.toFinite.subset (edgeSet_mono (G.deleteEdges_le _))).to_subtype
+  have : H.LocallyFinite := fun w ↦
+    ((G.neighborSet w).toFinite.subset (neighborSet_mono (G.deleteEdges_le _) w)).fintype
   have hHxy : H.Adj x y := deleteEdges_adj.mpr ⟨hxy, hxyp⟩
   have hHdeg (w : V) : Even (H.degree w) := (hp.even_degree_deleteEdges_iff w).mpr (hdeg w)
   obtain ⟨c, hc, -⟩ := exists_isCycle_mem_edges_of_forall_even_degree hHdeg hHxy
@@ -118,17 +122,17 @@ private theorem Walk.IsTrail.exists_isEulerian [DecidableEq V] {u v : V}
     (hu : ¬G.IsIsolated u) {p : G.Walk u v} (hp : p.IsTrail) :
     ∃ p' : G.Walk u v, p'.IsEulerian := by
   classical
-  induction hn : G.edgeFinset.card - p.length using Nat.strong_induction_on generalizing p with
+  induction hn : G.edgeSet.ncard - p.length using Nat.strong_induction_on generalizing p with
   | _ n ih =>
   by_cases hE : p.IsEulerian
   · exact ⟨p, hE⟩
   obtain ⟨p', hp', hlt⟩ := hp.exists_isTrail_length_lt hdeg hconn hu hE
-  have := hp'.length_le_card_edgeFinset
+  have := hp'.length_le_ncard_edgeSet
   exact ih _ (by omega) hp' rfl
 
-/-- **Euler's theorem.** On a nonempty finite vertex type, a simple graph has a closed walk
-traversing every edge exactly once if and only if every degree is even and any two vertices that
-are not isolated are joined by a walk. -/
+/-- **Euler's theorem.** On a nonempty vertex type, a simple graph with finitely many edges has a
+closed walk traversing every edge exactly once if and only if every degree is even and any two
+vertices that are not isolated are joined by a walk. -/
 theorem isEulerian_iff_forall_even_degree_and_reachable [Nonempty V] :
     G.IsEulerian ↔ (∀ v, Even (G.degree v)) ∧
       ∀ x y, ¬G.IsIsolated x → ¬G.IsIsolated y → G.Reachable x y := by
@@ -145,17 +149,18 @@ theorem isEulerian_iff_forall_even_degree_and_reachable [Nonempty V] :
   obtain ⟨p, hp⟩ := (Walk.IsTrail.nil (u := u)).exists_isEulerian (by simpa using hdeg) hconn hu
   exact IsEulerian.mk' ⟨u, p, hp⟩
 
-/-- **Euler's theorem** for connected graphs. A finite connected simple graph has a closed walk
-traversing every edge exactly once if and only if every degree is even. -/
+/-- **Euler's theorem** for connected graphs. A connected simple graph with finitely many edges has
+a closed walk traversing every edge exactly once if and only if every degree is even. -/
 theorem Connected.isEulerian_iff_forall_even_degree (hG : G.Connected) :
     G.IsEulerian ↔ ∀ v, Even (G.degree v) := by
   have := hG.nonempty
   rw [isEulerian_iff_forall_even_degree_and_reachable]
   exact and_iff_left fun x y _ _ ↦ hG x y
 
-/-- **Euler's theorem** for trails. For distinct vertices `u` and `v` of a finite simple graph,
-some walk from `u` to `v` traverses every edge exactly once if and only if the vertices of odd
-degree are exactly `u` and `v` and any two vertices that are not isolated are joined by a walk. -/
+/-- **Euler's theorem** for trails. For distinct vertices `u` and `v` of a simple graph with
+finitely many edges, some walk from `u` to `v` traverses every edge exactly once if and only if
+the vertices of odd degree are exactly `u` and `v` and any two vertices that are not isolated are
+joined by a walk. -/
 theorem exists_isEulerian_trail_iff [DecidableEq V] {u v : V} (huv : u ≠ v) :
     (∃ p : G.Walk u v, p.IsEulerian) ↔ (∀ w, Odd (G.degree w) ↔ w = u ∨ w = v) ∧
       ∀ x y, ¬G.IsIsolated x → ¬G.IsIsolated y → G.Reachable x y := by
