@@ -40,21 +40,6 @@ section
 
 variable (σ K L : Type u) [CommRing K] [CommRing L] [Algebra K L]
 
-private theorem isBaseChange_gradedCoeffMap :
-    IsBaseChange L
-      ({ toRingHom := (gradedCoeffMap σ K L).toRingHom
-         commutes' := gradedCoeffMap_commutes σ K L } :
-        MvPolynomial σ K →ₐ[K] MvPolynomial σ L).toLinearMap := by
-  have he :
-      ({ toRingHom := (gradedCoeffMap σ K L).toRingHom
-         commutes' := gradedCoeffMap_commutes σ K L } :
-        MvPolynomial σ K →ₐ[K] MvPolynomial σ L) = mapAlgHom (Algebra.ofId K L) :=
-    AlgHom.ext fun p ↦ by
-      change gradedCoeffMap σ K L p = map (algebraMap K L) p
-      exact gradedCoeffMap_apply σ K L p
-  rw [he]
-  exact isBaseChange_mapAlgHom σ K L
-
 /-- The projection on projective spaces from scalar extension. -/
 noncomputable def projectiveCoeffMap :
     Proj (homogeneousSubmodule σ L) ⟶ Proj (homogeneousSubmodule σ K) :=

@@ -71,8 +71,8 @@ namespace MvPolynomial
 along any homomorphism of commutative semirings. -/
 theorem isBaseChange_mapAlgHom (σ R A : Type*) [CommSemiring R] [CommSemiring A] [Algebra R A] :
     IsBaseChange A (mapAlgHom (σ := σ) (Algebra.ofId R A)).toLinearMap := by
-  refine IsBaseChange.of_equiv (algebraTensorAlgEquiv R A).toLinearEquiv fun x ↦ ?_
-  exact (algebraTensorAlgEquiv_tmul R A 1 x).trans (one_smul A _)
+  letI := MvPolynomial.algebraMvPolynomial (σ := σ) (R := R) (S := A)
+  exact Algebra.IsPushout.out (R := R) (S := A) (R' := MvPolynomial σ R) (S' := MvPolynomial σ A)
 
 /-- The quotient of a multivariate polynomial ring by an extended ideal realizes base change
 of the original quotient along the coefficient homomorphism. -/

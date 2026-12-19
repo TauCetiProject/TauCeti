@@ -11,6 +11,7 @@ public import Mathlib.Algebra.MvPolynomial.Division
 public import Mathlib.Algebra.MvPolynomial.PDeriv
 public import Mathlib.RingTheory.MvPolynomial.Homogeneous
 public import Mathlib.RingTheory.GradedAlgebra.RingHom
+public import Mathlib.RingTheory.IsTensorProduct
 public import Mathlib.RingTheory.RootsOfUnity.PrimitiveRoots
 import Mathlib.Algebra.MvPolynomial.NoZeroDivisors
 import Mathlib.RingTheory.MvPolynomial.EulerIdentity
@@ -20,6 +21,7 @@ import Mathlib.RingTheory.MvPowerSeries.NoZeroDivisors
 import TauCeti.RingTheory.RootsOfUnity.Orthogonality
 import TauCeti.Algebra.Order.Antidiag.Finsupp.Equiv
 import TauCeti.RingTheory.MvPolynomial.Initial.Weight
+import TauCeti.RingTheory.TensorProduct.MvPolynomial
 import TauCeti.Algebra.MvPolynomial.Division
 import TauCeti.Algebra.MvPolynomial.Rename
 import TauCeti.Data.Finsupp.Weight
@@ -393,6 +395,33 @@ theorem gradedCoeffMap_toRingHom :
 theorem gradedCoeffMap_commutes (r : K) :
     gradedCoeffMap σ K L (algebraMap K _ r) = algebraMap K (MvPolynomial σ L) r :=
   map_C (algebraMap K L) r
+
+/-- The algebra homomorphism underlying the graded coefficient-extension map. -/
+noncomputable def gradedCoeffMapAlgHom : MvPolynomial σ K →ₐ[K] MvPolynomial σ L where
+  toRingHom := (gradedCoeffMap σ K L).toRingHom
+  commutes' := gradedCoeffMap_commutes σ K L
+
+@[simp]
+theorem gradedCoeffMapAlgHom_apply (p : MvPolynomial σ K) :
+    gradedCoeffMapAlgHom σ K L p = gradedCoeffMap σ K L p := (rfl)
+
+/-- The algebra homomorphism and the graded map have the same underlying ring homomorphism. -/
+@[simp]
+theorem gradedCoeffMapAlgHom_toRingHom :
+    (gradedCoeffMapAlgHom σ K L).toRingHom = (gradedCoeffMap σ K L).toRingHom := (rfl)
+
+/-- The algebra homomorphism underlying graded coefficient extension is the usual polynomial
+coefficient homomorphism. -/
+theorem gradedCoeffMapAlgHom_eq_mapAlgHom :
+    gradedCoeffMapAlgHom σ K L = mapAlgHom (Algebra.ofId K L) :=
+  AlgHom.ext fun p ↦ gradedCoeffMap_apply σ K L p
+
+/-- The algebra homomorphism underlying graded coefficient extension realizes base change of
+multivariate polynomials along the coefficient homomorphism. -/
+theorem isBaseChange_gradedCoeffMap :
+    IsBaseChange L (gradedCoeffMapAlgHom σ K L).toLinearMap := by
+  rw [gradedCoeffMapAlgHom_eq_mapAlgHom]
+  exact isBaseChange_mapAlgHom σ K L
 
 end CoefficientMap
 
