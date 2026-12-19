@@ -113,13 +113,8 @@ theorem isPrincipal_inducedActionCategoryProd :
     -- An arrow out of `x` carrying `(x, t)` to `(y, s)` ends at `y` and is labelled `s t⁻¹`, and
     -- an arrow of the slice presentation is determined by its endpoints and its label.
     simp only [act_inducedActionCategoryProd, Prod.ext_iff] at hbq
-    obtain ⟨x, y, f⟩ := a
-    obtain ⟨x', y', f'⟩ := b
-    obtain rfl : x' = x := hb.trans ha.symm
-    obtain rfl : y' = y := hbq.1
-    obtain rfl : f' = f :=
-      InducedCategory.hom_ext (Functor.Elements.hom_ext (mul_right_cancel hbq.2))
-    rfl
+    exact ActionCategory.inducedCategory_total_ext (hb.trans ha.symm) hbq.1
+      (mul_right_cancel hbq.2)
 
 /-- The arrow of the slice presentation carrying `(x, t)` to `(y, s)` is labelled `s t⁻¹`. -/
 @[simp]
@@ -241,10 +236,7 @@ theorem isPrincipalLieGroupoidAction_inducedActionCategoryProd
   set hs := InducedCategory.isLocalHomeomorph_source_of_isLocalHomeomorph_smul (σ := σ)
     hΦ.isLocalHomeomorph
   let := hs.chartedSpaceComap (H := K)
-  have hπ := isLocalDiffeomorph_sliceBundleMap hΦ
-  have hsub : Manifold.IsSubmersion (J.prod I) I' ∞ (sliceBundleMap σ : X × G → M) :=
-    (hπ.contMDiff.isSubmersionOfComplement_of_surjective_mfderiv (by simp)
-      fun q ↦ ((hπ q).mfderivToContinuousLinearEquiv (by simp)).surjective).isSubmersion
+  have hsub := (isLocalDiffeomorph_sliceBundleMap hΦ).isSubmersion (by simp)
   refine ⟨GroupoidAction.isPrincipal_inducedActionCategoryProd,
     surjective_sliceBundleMap_iff.2 hsurj, hsub, ?_⟩
   let := hsub.fiberPairsChartedSpace (by simp)
@@ -305,9 +297,9 @@ theorem isPrincipalLieGroupoidAction_actionCategory_sliceBundleMap [ContMDiffSMu
       (fun q : X × G ↦ ActionCategory.objEquiv G M (sliceBundleMap σ q)) (sliceBundleProj G σ) where
   isPrincipal := GroupoidAction.isPrincipal_actionCategory_sliceBundleMap
   surjective x := ⟨(x, 1), rfl⟩
-  isSubmersion := Manifold.isSubmersion_fst
+  isSubmersion := isSubmersion_sliceBundleProj σ
   contMDiff_div := by
-    have hfst := Manifold.isSubmersion_fst (I := J) (J := I) (n := ∞) (M := X) (N := G)
+    have hfst := isSubmersion_sliceBundleProj (I := I) (J := J) (n := ∞) (G := G) σ
     let := hfst.fiberPairsChartedSpace (by simp)
     have hemb := (hfst.isSmoothEmbedding_coe_fiberPairs (by simp)).contMDiff
     refine ((ActionGroupoid.arrowDiffeomorph I I' ∞ G M).symm.contMDiff.comp
