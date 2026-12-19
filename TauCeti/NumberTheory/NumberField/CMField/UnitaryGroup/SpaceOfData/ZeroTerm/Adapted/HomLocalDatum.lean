@@ -35,8 +35,6 @@ frame variable are evaluated by orthogonality of characters on `O`
 
 ## Main results
 
-* `TauCeti.ReadsAt.setIntegral_addChar_mul`: `∫_O ψ_F(t w) dμ(w)` is `1` if `t ∈ O` and `0`
-  otherwise.
 * `TauCeti.ReadsAt.mem_integralAdeles_iff`: a finite adele `z` is integral exactly when it is
   integral outside `A ∪ conj A`, and `π (star z)` and `π z` lie in `O`.
 * `TauCeti.IsotropicSplitting.IsBaseAdapted.apply_localDatum_homSource`: the slice of a local
@@ -44,8 +42,8 @@ frame variable are evaluated by orthogonality of characters on `O`
 
 ## References
 
-Ported from `New.Exchange.adaptedFrame`, `New.Exchange.ReadsAt.setIntegral_psi_mul`,
-`New.Exchange.ReadsAt.mem_Ô_iff` and `New.Exchange.ReadsAt.homSlice_localDatum` in
+Ported from `New.Exchange.adaptedFrame`, `New.Exchange.ReadsAt.mem_Ô_iff` and
+`New.Exchange.ReadsAt.homSlice_localDatum` in
 `src/Lib/Weil/MixedModel/Slices.lean` of https://github.com/leanprover-community/riemann-hypothesis
 at commit `bc0e48a9c6` (Apache 2.0, descended from https://github.com/lsernau/grh-lean). The source
 states the result for the slices of the theta functional and the fixed volume on a semilocal
@@ -64,58 +62,8 @@ namespace TauCeti
 
 namespace ReadsAt
 
-section Orthogonality
-
-variable {R K F : Type*} [CommRing R] [IsDedekindDomain R] [Field K] [Algebra R K]
-  [IsFractionRing R K] [Ring F] [TopologicalSpace F] [MeasurableSpace F] [OpensMeasurableSpace F]
-  [MeasurableAdd F] {O : Subring F} {A : Set (HeightOneSpectrum R)}
-  {π : FiniteAdeleRing R K →+* F} {ψ₀ : AddChar (FiniteAdeleRing R K) Circle}
-
-open scoped Classical in
-/-- **Orthogonality of characters on `O`.** If `Ô` is self-dual for `ψ₀`, and `μ` is a left
-invariant measure on `F` with `μ O = 1`, then `∫_O ψ_F(t w) dμ(w)` is `1` if `t ∈ O` and `0`
-otherwise, for the character `ψ_F = ψ₀ ∘ σ` of `F`. -/
-theorem setIntegral_addChar_mul (h : ReadsAt O A π)
-    (hψ₀ : ∀ z, (∀ u ∈ integralAdeles R K, ψ₀ (z * u) = 1) ↔ z ∈ integralAdeles R K)
-    (μ : Measure F) [μ.IsAddLeftInvariant] (hμ : μ O = 1) (t : F) :
-    ∫ w in (O : Set F), (h.addChar ψ₀ (t * w) : ℂ) ∂μ = if t ∈ O then 1 else 0 := by
-  have hO : MeasurableSet (O : Set F) := h.isOpen.measurableSet
-  split_ifs with ht
-  · -- The character is trivial on `t O`, so the integral is the mass of `O`.
-    rw [setIntegral_congr_fun hO (g := fun _ ↦ (1 : ℂ)) fun w hw ↦ by
-        rw [(h.forall_addChar_mul_eq_one_iff ψ₀ hψ₀ t).2 ht w hw, Circle.coe_one],
-      setIntegral_const, measureReal_def, hμ, ENNReal.toReal_one, Complex.real_smul,
-      Complex.ofReal_one, mul_one]
-  · -- Translating by `s ∈ O` with `ψ_F(t s) ≠ 1` multiplies the integral by `ψ_F(t s)`.
-    obtain ⟨s, hs, hψs⟩ : ∃ s ∈ O, h.addChar ψ₀ (t * s) ≠ 1 := by
-      by_contra! h_all
-      exact ht ((h.forall_addChar_mul_eq_one_iff ψ₀ hψ₀ t).1 h_all)
-    set I := ∫ w in (O : Set F), (h.addChar ψ₀ (t * w) : ℂ) ∂μ
-    set g : F → ℂ := (O : Set F).indicator fun w ↦ (h.addChar ψ₀ (t * w) : ℂ)
-    have hg : I = ∫ w, g w ∂μ := (integral_indicator hO).symm
-    have hI : I = h.addChar ψ₀ (t * s) * I := calc
-      I = ∫ w, g (s + w) ∂μ := by rw [hg, integral_add_left_eq_self]
-      _ = ∫ w, (h.addChar ψ₀ (t * s) : ℂ) * g w ∂μ := by
-        congr 1 with w
-        by_cases hw : w ∈ O
-        · simp [g, hw, O.add_mem hs hw, mul_add, AddChar.map_add_eq_mul]
-        · simp [g, hw, add_mem_cancel_left hs]
-      _ = h.addChar ψ₀ (t * s) * I := by rw [integral_const_mul, hg]
-    have h_zero : (1 - (h.addChar ψ₀ (t * s) : ℂ)) * I = 0 := by
-      rw [sub_mul, one_mul, ← hI, sub_self]
-    refine (mul_eq_zero.1 h_zero).resolve_left fun h1 ↦ hψs ?_
-    exact Circle.ext (by rw [Circle.coe_one]; exact (sub_eq_zero.1 h1).symm)
-
-end Orthogonality
-
 variable {E : Type} [Field E] [NumberField E] [IsCMField E] {F : Type*} [Ring F]
   [TopologicalSpace F] {O : Subring F} {A : Set (HeightOneSpectrum (𝓞 E))} {π : 𝔸ᶠ[E] →+* F}
-
-omit [IsCMField E] in
-/-- `π` maps integral finite adeles into `O`. -/
-theorem map_mem_of_mem (h : ReadsAt O A π) {x : 𝔸ᶠ[E]} (hx : x ∈ integralAdeles (𝓞 E) E) :
-    π x ∈ O :=
-  (h.mem_iff x).2 (mul_mem (indicatorOne_mem_integralAdeles A) hx)
 
 /-- **Integrality read in three parts**: a finite adele `z` is integral exactly when it is integral
 at every place outside `A ∪ conj A`, and `π (star z)` and `π z` lie in `O`. -/
@@ -150,16 +98,6 @@ section AdaptedFrame
 
 variable (hD : IsBaseAdapted V V₀ D) (h : ReadsAt O A π)
 
-include hD in
-/-- The finite frames `x⁻¹ k`, `x⁻¹ ι x₀` and `x⁻¹ l` of a base-adapted splitting are integral. -/
-private theorem finiteSplitting_mem_integralAdeles (i : n) :
-    (∀ j, D.finiteSplitting.k i j ∈ integralAdeles (𝓞 E) E) ∧
-      (∀ j, D.finiteSplitting.ι i j ∈ integralAdeles (𝓞 E) E) ∧
-        ∀ j, D.finiteSplitting.l i j ∈ integralAdeles (𝓞 E) E := by
-  have h_mem := (isBaseAdapted_iff.1 hD).mem_integralAdeles i
-  rw [adelicFrames_snd_eq_fromCols_finiteSplitting] at h_mem
-  exact ⟨fun j ↦ h_mem (.inl (.inr j)), fun j ↦ h_mem (.inr j), fun j ↦ h_mem (.inl (.inl j))⟩
-
 /-- The **adapted frame** of a base-adapted splitting `D`, read through `π`: the images under `π`
 of the finite frames `K = x⁻¹ k`, `I = x⁻¹ ι x₀`, `L = x⁻¹ l` and of their coordinates
 `kCoord x`, `x₀⁻¹ ιCoord x`, `lCoord x`, an integral frame over `O`. -/
@@ -171,14 +109,14 @@ def adaptedFrame : IntegralFrame O n n₀ p where
   dualI := D.finiteSplitting.ιCoord.map π
   dualL := D.finiteSplitting.lCoord.map π
   mem_P i j := by
-    obtain ⟨hk, hι, hl⟩ := finiteSplitting_mem_integralAdeles hD i
+    obtain ⟨hk, hι, hl⟩ := hD.finiteSplitting_mem_integralAdeles i
     rcases j with j | j | j
     · exact h.map_mem_of_mem (hk j)
     · exact h.map_mem_of_mem (hι j)
     · exact h.map_mem_of_mem (hl j)
   mem_Q i j := by
     -- The coordinates of a splitting of `1` over `1` are the conjugate transposed frames.
-    obtain ⟨hk, hι, hl⟩ := finiteSplitting_mem_integralAdeles hD j
+    obtain ⟨hk, hι, hl⟩ := hD.finiteSplitting_mem_integralAdeles j
     rcases i with i | i | i
     all_goals simp only [fromRows_apply_inl, fromRows_apply_inr, map_apply, kCoord_def, lCoord_def,
       ιCoord_def, inv_one, Matrix.one_mul, Matrix.mul_one, conjTranspose_apply]
@@ -307,7 +245,8 @@ theorem IsBaseAdapted.apply_localDatum_homSource [DecidableEq (InfinitePlace E)]
   have h_int (q : n' × p) :
       ∫ w in (O : Set F), (h.addChar W.selfDualAddChar (π (star (z q)) * w) : ℂ) * f q w ∂μ =
         if π (star (z q)) ∈ O ∧ π (z q) ∈ O then 1 else 0 := by
-    rw [integral_mul_const, h.setIntegral_addChar_mul W.forall_selfDualAddChar_mul_eq_one_iff μ hμ,
+    rw [integral_mul_const,
+      h.setIntegral_addChar_mul _ W.forall_selfDualAddChar_mul_eq_one_iff μ hμ,
       ite_zero_mul_ite_zero, mul_one]
   simp only [h_int, Fintype.prod_boole, ite_zero_mul_ite_zero, mul_one]
   congr 1
