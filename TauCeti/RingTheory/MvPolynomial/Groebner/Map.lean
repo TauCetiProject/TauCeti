@@ -148,6 +148,18 @@ theorem IsGroebnerBasis.comap_map_eq (hφ : Function.Injective φ) (h : m.IsGroe
   rw [map_eq_zero_iff _ (map_injective φ hφ)] at hr0
   exact (h.remainder_eq_zero_iff_mem hr).1 hr0
 
+/-- Extension from a field to a nontrivial ring preserves and reflects Gröbner bases.
+Membership descends by contraction, so the candidates need not be assumed to lie in the ideal. -/
+theorem isGroebnerBasis_map_iff_of_field {k : Type*} [Field k] [Nontrivial S] (φ : k →+* S)
+    (G : Set (MvPolynomial σ k)) (I : Ideal (MvPolynomial σ k)) :
+    m.IsGroebnerBasis (map φ '' G) (I.map (map φ)) ↔ m.IsGroebnerBasis G I := by
+  have hu : ∀ g ∈ G, g ≠ 0 → IsUnit (m.leadingCoeff g) := fun _ _ ↦ m.isUnit_leadingCoeff.2
+  refine ⟨fun h ↦ (isGroebnerBasis_map_iff φ.injective hu ?_).mp h,
+    fun h ↦ h.map φ.injective hu⟩
+  rw [← (isGroebnerBasis_self (m := m) I).comap_map_eq φ.injective
+    (fun _ _ ↦ m.isUnit_leadingCoeff.2)]
+  exact fun _ hg ↦ h.subset (Set.mem_image_of_mem _ hg)
+
 /-- **Leading terms of an extended ideal.** If `I` has a Gröbner basis whose nonzero members have
 unit leading coefficients, then the ideal of leading terms of the extension of `I` along an
 injective coefficient map `φ` is the extension of the ideal of leading terms of `I`. -/
@@ -246,6 +258,14 @@ theorem IsReducedGroebnerBasis.map (hφ : Function.Injective φ)
     rw [support_map_of_injective _ hφ] at hc
     rw [m.degree_map_of_injective hφ]
     exact h.not_degree_le g hg c hc g' hg' fun heq ↦ hne (by rw [heq])
+
+/-- Injective coefficient extension preserves the leading exponents of reduced bases. -/
+theorem IsReducedGroebnerBasis.image_degree_eq_of_map (hφ : Function.Injective φ)
+    (h : m.IsReducedGroebnerBasis G I)
+    (h' : m.IsReducedGroebnerBasis H (I.map (MvPolynomial.map φ))) :
+    m.degree '' H = m.degree '' G := by
+  rw [h'.eq (h.map hφ)]
+  simp only [Set.image_image, m.degree_map_of_injective hφ]
 
 /-- Let `φ` be an injective coefficient map. A subset `G ⊆ I` is a reduced monic Gröbner basis of
 `I` if and only if its image is a reduced monic Gröbner basis of the extended ideal
