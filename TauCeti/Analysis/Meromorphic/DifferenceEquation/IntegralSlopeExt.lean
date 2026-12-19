@@ -75,24 +75,39 @@ variable {q : 𝕜ˣ} {σ : meromorphicGerms 𝕜 0 ≃+* meromorphicGerms 𝕜 
     coordinate (0 : 𝕜) ^ (-μ) • A.val.map (algebraMap 𝕜 (meromorphicGerms 𝕜 0)))
 include hσ hN hM
 
+omit hN hM in
+/-- Applying `σ` entrywise to a matrix is applying `rescale q` entrywise. -/
+private theorem map_eq_map_rescale {m n : Type*} (X : Matrix m n K) :
+    X.map σ = X.map (rescale q) :=
+  congrArg _ (funext hσ)
+
 /-- For modules in integral-slope normal form `z^(-ν) B` and `z^(-μ) A`, clearing the system
 matrix of the target turns the difference operator on `N →ₗ M` into the block operator
 `X ↦ X(qz) z^(-ν) B - z^(-μ) A X`. -/
 theorem systemMatrix_mul_toMatrix_homFrobeniusSubOne (f : N.carrier →ₗ[K] M.carrier) :
     (M.systemMatrix c).val * LinearMap.toMatrix b c (homFrobeniusSubOne N M f) =
       blockDiffOp q μ ν A.val B.val (LinearMap.toMatrix b c f) := by
-  have hmap : (LinearMap.toMatrix b c f).map σ = (LinearMap.toMatrix b c f).map (rescale q) :=
-    congrArg _ (funext hσ)
-  rw [toMatrix_homFrobeniusSubOne, Matrix.mul_sub, ← Matrix.mul_assoc, ← Matrix.mul_assoc,
-    Units.mul_inv, Matrix.one_mul, blockDiffOp_apply, hmap, hN, hM]
+  rw [toMatrix_homFrobeniusSubOne, blockDiffOp_apply, ← hN, ← hM, map_eq_map_rescale hσ]
+  simp [Matrix.mul_sub, ← Matrix.mul_assoc]
 
 omit hσ hN in
-private theorem val_inv_systemMatrix :
+/-- The inverse of a system matrix in integral-slope normal form `z^(-μ) A` is `z^μ A⁻¹`. -/
+theorem val_inv_systemMatrix :
     ((M.systemMatrix c)⁻¹).val = coordinate (0 : 𝕜) ^ μ • (A⁻¹).val.map (algebraMap 𝕜 K) := by
   refine Units.inv_eq_of_mul_eq_one_right ?_
-  rw [hM, Matrix.smul_mul, Matrix.mul_smul, smul_smul, ← zpow_add₀ (coordinate_ne_zero 0),
-    neg_add_cancel, zpow_zero, one_smul, ← Matrix.map_mul, Units.mul_inv,
-    Matrix.map_one _ (map_zero _) (map_one _)]
+  simp only [hM, Matrix.smul_mul, Matrix.mul_smul, smul_smul, ← Matrix.map_mul, Units.mul_inv,
+    ← zpow_add₀ (coordinate_ne_zero (0 : 𝕜)), add_neg_cancel, zpow_zero, one_smul, Matrix.map_one,
+    map_zero, map_one]
+
+omit hσ hN hM in
+/-- The normalized positive-slope operator in matrix form. -/
+private theorem monomialMulRescaleSub_eq_mulVec {m : Type*} [Fintype m] (d : ℕ)
+    (D : Matrix m m 𝕜) (x : m → K) :
+    monomialMulRescaleSub q d D x =
+      coordinate (0 : 𝕜) ^ d • (D.map (algebraMap 𝕜 K)).mulVec (rescale q ∘ x) - x := by
+  funext i
+  rw [Pi.sub_apply, Pi.smul_apply, monomialMulRescaleSub_apply, smul_eq_mul]
+  simp [Matrix.mulVec, dotProduct, Algebra.smul_def]
 
 /-- When the source has the smaller slope, the vectorized difference operator on `N →ₗ M` is the
 normalized positive-slope operator of the gap `μ - ν`. -/
@@ -100,20 +115,14 @@ private theorem vec_toMatrix_homFrobeniusSubOne (hνμ : ν < μ) (f : N.carrier
     (LinearMap.toMatrix b c (homFrobeniusSubOne N M f)).vec =
       monomialMulRescaleSub q (μ - ν).toNat ((B.val)ᵀ ⊗ₖ (A⁻¹).val)
         (LinearMap.toMatrix b c f).vec := by
-  set X := LinearMap.toMatrix b c f
-  have hmap : X.map σ = X.map (rescale q) := congrArg _ (funext hσ)
   have hgap : coordinate (0 : 𝕜) ^ (-ν) * coordinate (0 : 𝕜) ^ μ =
       coordinate (0 : 𝕜) ^ (μ - ν).toNat := by
     rw [← zpow_add₀ (coordinate_ne_zero 0), ← zpow_natCast, Int.toNat_of_nonneg (by omega),
       neg_add_eq_sub]
-  have hkron : ((((B.val)ᵀ ⊗ₖ (A⁻¹).val).map (algebraMap 𝕜 K)).mulVec (X.map (rescale q)).vec) =
-      ((A⁻¹).val.map (algebraMap 𝕜 K) * X.map (rescale q) * B.val.map (algebraMap 𝕜 K)).vec := by
-    rw [Matrix.map_kronecker, Matrix.transpose_map, Matrix.kronecker_mulVec_vec,
-      Matrix.transpose_transpose]
-  rw [toMatrix_homFrobeniusSubOne, val_inv_systemMatrix hM, hN, hmap, Matrix.mul_smul,
-    Matrix.smul_mul, Matrix.smul_mul, smul_smul, hgap, Matrix.vec_sub, Matrix.vec_smul, ← hkron]
-  funext p
-  simp [Matrix.mulVec, dotProduct, Matrix.vec_map, Algebra.smul_def, X]
+  rw [toMatrix_homFrobeniusSubOne, val_inv_systemMatrix hM, hN, map_eq_map_rescale hσ,
+    monomialMulRescaleSub_eq_mulVec, ← Matrix.vec_map, Matrix.map_kronecker, Matrix.transpose_map,
+    Matrix.kronecker_mulVec_vec, Matrix.transpose_transpose]
+  simp only [Matrix.smul_mul, Matrix.mul_smul, smul_smul, hgap, Matrix.vec_sub, Matrix.vec_smul]
 
 /-- Between integral-slope normal forms of distinct slopes, the difference operator on `N →ₗ M`
 is injective. -/
@@ -168,41 +177,24 @@ private theorem toLin_inv_systemMatrix_mul_mem_range_iff (Y : Matrix κ ι (K)) 
       ← Units.inv_mul (M.systemMatrix c), Matrix.mul_assoc,
       systemMatrix_mul_toMatrix_homFrobeniusSubOne hσ hN hM, LinearMap.toMatrix_toLin, hX]
 
-/-- A Laurent polynomial tuple representing the class of `A_M X_f` in the cokernel of the block
-operator gives a representative of the class of `f` in the cokernel of the difference operator. -/
-private theorem mk_toLin_eq_mk_of_eq [CompleteSpace 𝕜] (hq : ‖(q : 𝕜)‖ < 1) (hμν : μ < ν)
-    {u : Fin (ν - μ).toNat → Matrix κ ι 𝕜} {f : N.carrier →ₗ[K] M.carrier}
-    (hu : blockLaurentPolyEquivQuotientRange q hq hμν A B u =
-      Submodule.Quotient.mk ((M.systemMatrix c).val * LinearMap.toMatrix b c f)) :
-    (Submodule.Quotient.mk (Matrix.toLin b c
-        (((M.systemMatrix c)⁻¹).val * blockLaurentPolyToGerm μ ν u)) :
-      (N.carrier →ₗ[K] M.carrier) ⧸
-        LinearMap.range (homFrobeniusSubOne N M)) = Submodule.Quotient.mk f := by
-  rw [blockLaurentPolyEquivQuotientRange_apply, Submodule.Quotient.eq] at hu
-  have hsub : Matrix.toLin b c (((M.systemMatrix c)⁻¹).val * blockLaurentPolyToGerm μ ν u) - f =
-      Matrix.toLin b c (((M.systemMatrix c)⁻¹).val * (blockLaurentPolyToGerm μ ν u -
-        (M.systemMatrix c).val * LinearMap.toMatrix b c f)) := by
-    rw [Matrix.mul_sub, ← Matrix.mul_assoc, Units.inv_mul, Matrix.one_mul,
-      map_sub, Matrix.toLin_toMatrix]
-  rw [Submodule.Quotient.eq, hsub, toLin_inv_systemMatrix_mul_mem_range_iff hσ hN hM]
-  exact hu
+omit hσ hN hM in
+/-- Clearing the system matrix of the target, `f ↦ A_M X_f`, as an additive equivalence. -/
+private def systemMatrixMulToMatrix : (N.carrier →ₗ[K] M.carrier) ≃+ Matrix κ ι K where
+  toFun f := (M.systemMatrix c).val * LinearMap.toMatrix b c f
+  invFun Y := Matrix.toLin b c (((M.systemMatrix c)⁻¹).val * Y)
+  left_inv f := by simp [← Matrix.mul_assoc]
+  right_inv Y := by simp [← Matrix.mul_assoc]
+  map_add' f g := by simp [Matrix.mul_add]
 
-private theorem bijective_mk_toLin_blockLaurentPolyToGerm [CompleteSpace 𝕜]
-    (hq : ‖(q : 𝕜)‖ < 1) (hμν : μ < ν) :
-    Bijective fun u : Fin (ν - μ).toNat → Matrix κ ι 𝕜 ↦
-      (Submodule.Quotient.mk (Matrix.toLin b c
-        (((M.systemMatrix c)⁻¹).val * blockLaurentPolyToGerm μ ν u)) :
-          (N.carrier →ₗ[K] M.carrier) ⧸
-            LinearMap.range (homFrobeniusSubOne N M)) := by
-  let E := blockLaurentPolyEquivQuotientRange q hq hμν A B
-  refine ⟨fun u v huv ↦ E.injective ?_, fun x ↦ ?_⟩
-  · rw [Submodule.Quotient.eq, ← map_sub, ← Matrix.mul_sub, ← map_sub,
-      toLin_inv_systemMatrix_mul_mem_range_iff hσ hN hM] at huv
-    rw [blockLaurentPolyEquivQuotientRange_apply, blockLaurentPolyEquivQuotientRange_apply,
-      Submodule.Quotient.eq, ← map_sub]
-    exact huv
-  · obtain ⟨f, rfl⟩ := Submodule.Quotient.mk_surjective _ x
-    exact ⟨_, mk_toLin_eq_mk_of_eq hσ hN hM hq hμν (E.apply_symm_apply _)⟩
+/-- Clearing the system matrix of the target carries the range of the difference operator onto
+the range of the block operator. -/
+private theorem map_systemMatrixMulToMatrix_range :
+    (LinearMap.range (homFrobeniusSubOne N M)).toAddSubgroup.map
+        (systemMatrixMulToMatrix (b := b) (c := c) :
+          (N.carrier →ₗ[K] M.carrier) →+ Matrix κ ι K) =
+      (LinearMap.range (blockDiffOp q μ ν A.val B.val)).toAddSubgroup := by
+  ext Y
+  exact AddSubgroup.mem_map_equiv.trans (toLin_inv_systemMatrix_mul_mem_range_iff hσ hN hM Y)
 
 /-- **Cokernel for an increasing slope gap.** When the target has the smaller slope `μ < ν`,
 `‖q‖ < 1` and `𝕜` is complete, the Laurent polynomials `∑_{-ν ≤ ℓ < -μ} U_ℓ z^ℓ` with constant
@@ -212,11 +204,20 @@ def blockLaurentPolyAddEquivCokerHom [CompleteSpace 𝕜] (hq : ‖(q : 𝕜)‖
     (Fin (ν - μ).toNat → Matrix κ ι 𝕜) ≃+
       (N.carrier →ₗ[K] M.carrier) ⧸
         LinearMap.range (homFrobeniusSubOne N M) :=
-  AddEquiv.ofBijective
-    (AddMonoidHom.mk' (fun u ↦ Submodule.Quotient.mk (Matrix.toLin b c
-        (((M.systemMatrix c)⁻¹).val * blockLaurentPolyToGerm μ ν u)))
-      fun u v ↦ by simp [Matrix.mul_add])
-    (bijective_mk_toLin_blockLaurentPolyToGerm hσ hN hM hq hμν)
+  (blockLaurentPolyEquivQuotientRange q hq hμν A B).toAddEquiv.trans
+    (QuotientAddGroup.congr (LinearMap.range (homFrobeniusSubOne N M)).toAddSubgroup
+      (LinearMap.range (blockDiffOp q μ ν A.val B.val)).toAddSubgroup systemMatrixMulToMatrix
+      (map_systemMatrixMulToMatrix_range hσ hN hM)).symm
+
+/-- The Laurent polynomial coordinates of the class of `f` are those of the class of `A_M X_f` in
+the cokernel of the block operator, where `X_f` is the matrix of `f`. -/
+@[simp]
+theorem blockLaurentPolyAddEquivCokerHom_symm_mk [CompleteSpace 𝕜] (hq : ‖(q : 𝕜)‖ < 1)
+    (hμν : μ < ν) (f : N.carrier →ₗ[K] M.carrier) :
+    (blockLaurentPolyAddEquivCokerHom hσ hN hM hq hμν).symm (Submodule.Quotient.mk f) =
+      (blockLaurentPolyEquivQuotientRange q hq hμν A B).symm
+        (Submodule.Quotient.mk ((M.systemMatrix c).val * LinearMap.toMatrix b c f)) :=
+  (rfl)
 
 /-- `blockLaurentPolyAddEquivCokerHom` sends `U` to the class of the map with matrix
 `A_M⁻¹ ∑_ℓ U_ℓ z^ℓ`. -/
@@ -225,18 +226,11 @@ theorem blockLaurentPolyAddEquivCokerHom_apply [CompleteSpace 𝕜] (hq : ‖(q 
     (hμν : μ < ν) (u : Fin (ν - μ).toNat → Matrix κ ι 𝕜) :
     blockLaurentPolyAddEquivCokerHom hσ hN hM hq hμν u =
       Submodule.Quotient.mk (Matrix.toLin b c
-        (((M.systemMatrix c)⁻¹).val * blockLaurentPolyToGerm μ ν u)) :=
-  (rfl)
-
-/-- The Laurent polynomial coordinates of the class of `f` are those of the class of `A_M X_f` in
-the cokernel of the block operator, where `X_f` is the matrix of `f`. -/
-theorem blockLaurentPolyAddEquivCokerHom_symm_mk [CompleteSpace 𝕜] (hq : ‖(q : 𝕜)‖ < 1)
-    (hμν : μ < ν) (f : N.carrier →ₗ[K] M.carrier) :
-    (blockLaurentPolyAddEquivCokerHom hσ hN hM hq hμν).symm (Submodule.Quotient.mk f) =
-      (blockLaurentPolyEquivQuotientRange q hq hμν A B).symm
-        (Submodule.Quotient.mk ((M.systemMatrix c).val * LinearMap.toMatrix b c f)) :=
-  (AddEquiv.symm_apply_eq _).mpr
-    (mk_toLin_eq_mk_of_eq hσ hN hM hq hμν (LinearEquiv.apply_symm_apply _ _)).symm
+        (((M.systemMatrix c)⁻¹).val * blockLaurentPolyToGerm μ ν u)) := by
+  refine (AddEquiv.eq_symm_apply _).mp ?_
+  rw [blockLaurentPolyAddEquivCokerHom_symm_mk, LinearMap.toMatrix_toLin, ← Matrix.mul_assoc,
+    Units.mul_inv, Matrix.one_mul, ← blockLaurentPolyEquivQuotientRange_apply q hq hμν A B,
+    LinearEquiv.symm_apply_apply]
 
 end NormalForm
 
@@ -247,6 +241,14 @@ universe w
 variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
   {ι κ : Type*} [Fintype ι] [DecidableEq ι] [Fintype κ] [DecidableEq κ]
   [MulSemiringAction (Multiplicative ℤ) (meromorphicGerms 𝕜 0)]
+
+/-- If the generator of the action acts through `rescale q`, then so does the automorphism it
+induces. -/
+private theorem toRingEquiv_ofAdd_one_apply {q : 𝕜ˣ}
+    (hτ : ∀ f, (ofAdd (1 : ℤ) : Multiplicative ℤ) • f = rescale q f) (f : meromorphicGerms 𝕜 0) :
+    MulSemiringAction.toRingEquiv (Multiplicative ℤ) (meromorphicGerms 𝕜 0) (ofAdd (1 : ℤ)) f =
+      rescale q f :=
+  (MulSemiringAction.toRingEquiv_apply_apply _ _ _ _).trans (hτ f)
 
 variable [HasExt.{w} (FrobeniusModuleCat (MulSemiringAction.toRingEquiv (Multiplicative ℤ)
     (meromorphicGerms 𝕜 0) (ofAdd (1 : ℤ)) : meromorphicGerms 𝕜 0 →+* meromorphicGerms 𝕜 0))]
@@ -267,8 +269,8 @@ then `Ext¹(N, M)` vanishes. -/
 theorem subsingleton_extOne_of_lt [CompleteSpace 𝕜] (hq : ‖(q : 𝕜)‖ < 1) (hνμ : ν < μ) :
     Subsingleton (Ext.{w} N M 1) := by
   have := Module.Free.of_basis b
-  have hsurj := (homFrobeniusSubOne_bijective_of_lt
-    (fun f ↦ (MulSemiringAction.toRingEquiv_apply_apply _ _ _ _).trans (hτ f)) hN hM hq hνμ).2
+  have hsurj :=
+    (homFrobeniusSubOne_bijective_of_lt (toRingEquiv_ofAdd_one_apply hτ) hN hM hq hνμ).2
   have : Subsingleton ((N.carrier →ₗ[meromorphicGerms 𝕜 0] M.carrier) ⧸
       LinearMap.range (homFrobeniusSubOne N M)) :=
     Submodule.Quotient.subsingleton_iff.mpr (LinearMap.range_eq_top.mpr hsurj)
@@ -281,9 +283,8 @@ class of the cocycle with matrix `A_M⁻¹ ∑_{-ν ≤ ℓ < -μ} U_ℓ z^ℓ`.
 def blockLaurentPolyAddEquivExtOne [CompleteSpace 𝕜] (hq : ‖(q : 𝕜)‖ < 1) (hμν : μ < ν) :
     (Fin (ν - μ).toNat → Matrix κ ι 𝕜) ≃+ Ext.{w} N M 1 :=
   have := Module.Free.of_basis b
-  (blockLaurentPolyAddEquivCokerHom
-    (fun f ↦ (MulSemiringAction.toRingEquiv_apply_apply _ _ _ _).trans (hτ f)) hN hM hq
-    hμν).trans (extOneAddEquivCokerHom N M).symm
+  (blockLaurentPolyAddEquivCokerHom (toRingEquiv_ofAdd_one_apply hτ) hN hM hq hμν).trans
+    (extOneAddEquivCokerHom N M).symm
 
 /-- Under `extOneAddEquivCokerHom`, a Laurent polynomial tuple `U` goes to the class of the map with
 matrix `A_M⁻¹ ∑_{-ν ≤ ℓ < -μ} U_ℓ z^ℓ`. -/
@@ -293,7 +294,25 @@ theorem extOneAddEquivCokerHom_blockLaurentPolyAddEquivExtOne [CompleteSpace �
     extOneAddEquivCokerHom N M (blockLaurentPolyAddEquivExtOne hτ hN hM hq hμν u) =
       Submodule.Quotient.mk (Matrix.toLin b c
         (((M.systemMatrix c)⁻¹).val * blockLaurentPolyToGerm μ ν u)) :=
-  (extOneAddEquivCokerHom N M).apply_symm_apply _
+  ((extOneAddEquivCokerHom N M).apply_symm_apply _).trans
+    (blockLaurentPolyAddEquivCokerHom_apply _ hN hM hq hμν u)
+
+/-- The Laurent polynomial coordinates of the extension class of a cocycle `f` are those of the
+class of `A_M X_f` in the cokernel of the block operator, where `X_f` is the matrix of `f`. -/
+@[simp]
+theorem blockLaurentPolyAddEquivExtOne_symm_extOneAddEquivCokerHom_symm_mk [CompleteSpace 𝕜]
+    [Module.Projective (meromorphicGerms 𝕜 0) N.carrier] (hq : ‖(q : 𝕜)‖ < 1) (hμν : μ < ν)
+    (f : N.carrier →ₗ[meromorphicGerms 𝕜 0] M.carrier) :
+    (blockLaurentPolyAddEquivExtOne hτ hN hM hq hμν).symm
+        ((extOneAddEquivCokerHom N M).symm (Submodule.Quotient.mk f)) =
+      (blockLaurentPolyEquivQuotientRange q hq hμν A B).symm
+        (Submodule.Quotient.mk ((M.systemMatrix c).val * LinearMap.toMatrix b c f)) := by
+  have hσ := toRingEquiv_ofAdd_one_apply hτ
+  rw [AddEquiv.symm_apply_eq, AddEquiv.symm_apply_eq]
+  refine Eq.trans ?_
+    (extOneAddEquivCokerHom_blockLaurentPolyAddEquivExtOne hτ hN hM hq hμν _).symm
+  rw [← blockLaurentPolyAddEquivCokerHom_apply hσ hN hM hq hμν,
+    ← blockLaurentPolyAddEquivCokerHom_symm_mk hσ hN hM hq hμν, AddEquiv.apply_symm_apply]
 
 end Ext
 

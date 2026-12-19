@@ -402,6 +402,20 @@ theorem blockLaurentPolyEquivQuotientRange_apply [CompleteSpace 𝕜] (q : 𝕜�
       Submodule.Quotient.mk (blockLaurentPolyToGerm m n u) := by
   simp [blockLaurentPolyEquivQuotientRange]
 
+/-- The Laurent polynomial coordinates of the class of `Y` are minus the Laurent polynomial
+component of the Birkhoff–Guenther splitting of `Y`. -/
+@[simp]
+theorem blockLaurentPolyEquivQuotientRange_symm_mk [CompleteSpace 𝕜] (q : 𝕜ˣ)
+    (hq : ‖(q : 𝕜)‖ < 1) {m n : ℤ} (hmn : m < n) (A : GL α 𝕜) (B : GL β 𝕜) (Y : Matrix α β K) :
+    (blockLaurentPolyEquivQuotientRange q hq hmn A B).symm (Submodule.Quotient.mk Y) =
+      -((blockBirkhoffGuentherSplitting q hq hmn A B).symm Y).2 := by
+  set p := (blockBirkhoffGuentherSplitting q hq hmn A B).symm Y
+  have hY : Y = blockDiffOp q m n A.val B.val p.1 - blockLaurentPolyToGerm m n p.2 := by
+    rw [← blockBirkhoffGuentherSplitting_apply q hq hmn A B, LinearEquiv.apply_symm_apply]
+  rw [LinearEquiv.symm_apply_eq, blockLaurentPolyEquivQuotientRange_apply, Submodule.Quotient.eq,
+    map_neg, hY]
+  exact ⟨p.1, by abel⟩
+
 /-- The cokernel of the block difference operator has dimension `(n - m) * |α| * |β|`. -/
 theorem finrank_quotient_range_blockDiffOp [CompleteSpace 𝕜] (q : 𝕜ˣ) (hq : ‖(q : 𝕜)‖ < 1)
     {m n : ℤ} (hmn : m < n) (A : GL α 𝕜) (B : GL β 𝕜) :
