@@ -28,7 +28,8 @@ When `K = F(θ)` is a quadratic extension with `θ² ∈ F`, an element whose sq
 `F` or in `F θ`, so the second case reads `t = t₀ θ q u²`. Thus the descending twists lie in one
 coset of the image of `Fˣ / Fˣ²` in `Kˣ / Kˣ²`, or in two when `j = 1728`. For `F = ℚ` and `K`
 imaginary quadratic this is the coset bound behind the count of descending twists in the work of
-Burungale and Tian: only `O(√X)` twists of height below `X` descend to `ℚ`.
+Burungale and Tian: only `O(√X)` twists of height below `X` descend to `ℚ`
+(`WeierstrassCurve.exists_ncard_descendsTo_quadraticTwistOf_le_mul_sqrt`).
 
 The proof puts `A` in short form `y² = x³ + ax + b`, so that `A⁽ᵗ⁾` is isomorphic to
 `y² = x³ + t²ax + t³b`. If this descends, a scaling `w` carries `(t²a, t³b)` into `F`
