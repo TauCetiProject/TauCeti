@@ -24,6 +24,7 @@ and where a derivative does not exist, Mathlib's convention gives the value `0`.
 ## Main statements
 
 * `TauCeti.timeDeriv_def`, `TauCeti.waveOp_def`: the unfolding lemmas.
+* `TauCeti.waveOp_real`: on the line, `Pu = ∂ₜ²u - ∂ₓ²u` with both second derivatives `deriv`.
 -/
 
 public section
@@ -64,6 +65,13 @@ def waveOp (u : ℝ → E → F) (t : ℝ) (x : E) : F :=
 theorem waveOp_def (u : ℝ → E → F) (t : ℝ) (x : E) :
     waveOp u t x = deriv (deriv fun s ↦ u s x) t - Δ (u t) x :=
   (rfl)
+
+/-- On the line `E = ℝ`, the wave operator is `Pu = ∂ₜ²u - ∂ₓ²u`, the difference of the second
+derivatives of the time and space sections. -/
+theorem waveOp_real (u : ℝ → ℝ → F) (t x : ℝ) :
+    waveOp u t x = deriv (deriv fun s ↦ u s x) t - deriv (deriv (u t)) x := by
+  rw [waveOp_def, InnerProductSpace.laplacian_eq_iteratedDeriv_real, iteratedDeriv_succ,
+    iteratedDeriv_one]
 
 end WaveOp
 
