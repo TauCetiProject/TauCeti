@@ -62,6 +62,9 @@ vanishes identically, and the kernel of a disc is `TauCeti.planarGreenKernelDisk
 
 * J.-P. Demailly, *Complex Analytic and Differential Geometry*, Chapter I, §4 (Proposition 4.22,
   the Riesz representation on balls).
+* The mollification step follows the convergence of the Green potentials of mollified Riesz
+  measures for the Green kernel of the unit ball in Tau Ceti PR 17461,
+  https://git.taucetiproject.org/TauCetiProject/TauCeti/pulls/17461, adapted here to discs of `ℂ`.
 -/
 
 public section
@@ -124,6 +127,7 @@ theorem coeFn_planarGreenKernelDiskL1_of_mem_closedBall {y : ℂ} (hy : y ∈ cl
       planarGreenKernelDisk_eq_zero_of_norm_sub_eq (pos_of_mem_ball hx) hyR]
 
 /-- Outside the open disc, `TauCeti.planarGreenKernelDiskL1 c R y` is zero. -/
+@[simp]
 theorem planarGreenKernelDiskL1_of_notMem_ball {y : ℂ} (hy : y ∉ ball c R) :
     planarGreenKernelDiskL1 c R y = 0 := by
   refine Lp.ext_iff.2 ((coeFn_planarGreenKernelDiskL1 c R y).trans ?_)
@@ -246,14 +250,19 @@ theorem coeFn_integral_smul_planarGreenKernelDiskL1 {ν : Measure ℂ} [SFinite 
   · simp only [indicator_of_mem hy, mul_comm]
   · simp only [indicator_of_notMem hy, zero_mul]
 
-/-- **Green potentials of measures on a disc as `L¹` functions.** Let `ν` be an s-finite measure on
-`ℂ`, finite on the disc `D`. The `L¹(D)`-valued integral of `y ↦ 1_D(y) G(y, ·)` against `ν` is the
+/-- **Green potentials of measures on a disc as `L¹` functions.** Let `ν` be a measure on `ℂ`,
+finite on the disc `D`. The `L¹(D)`-valued integral of `y ↦ 1_D(y) G(y, ·)` against `ν` is the
 Green potential `x ↦ ∫_D G(y, x) dν(y)` of the restriction of `ν` to `D`. -/
-theorem coeFn_integral_planarGreenKernelDiskL1 {ν : Measure ℂ} [SFinite ν] (hν : ν (ball c R) ≠ ∞) :
+theorem coeFn_integral_planarGreenKernelDiskL1 {ν : Measure ℂ} (hν : ν (ball c R) ≠ ∞) :
     ⇑(∫ y, planarGreenKernelDiskL1 c R y ∂ν) =ᵐ[volume.restrict (ball c R)]
       fun x ↦ ∫ y in ball c R, planarGreenKernelDisk c R y x ∂ν := by
-  simpa only [one_smul, mul_one] using
-    coeFn_integral_smul_planarGreenKernelDiskL1 (f := fun _ ↦ (1 : ℝ)) (integrableOn_const hν)
+  -- The integrand vanishes outside `D`, so only the finite measure `ν.restrict D` matters.
+  have : IsFiniteMeasure (ν.restrict (ball c R)) := isFiniteMeasure_restrict.2 hν
+  have h := coeFn_integral_smul_planarGreenKernelDiskL1 (c := c) (R := R)
+    (ν := ν.restrict (ball c R)) (f := fun _ ↦ (1 : ℝ)) (integrableOn_const (measure_ne_top _ _))
+  simp only [one_smul, mul_one, Measure.restrict_restrict_of_subset subset_rfl] at h
+  rwa [setIntegral_eq_integral_of_forall_compl_eq_zero
+    fun _ hy ↦ planarGreenKernelDiskL1_of_notMem_ball hy] at h
 
 end L1
 
@@ -293,9 +302,8 @@ theorem tendsto_setIntegral_abs_setIntegral_planarGreenKernelDisk_mul_laplacian_
         ∫ t in ((↑) : Ω → ℂ) ⁻¹' ball c R, planarGreenKernelDisk c R t x ∂ν|) l (𝓝 0) := by
   have h := tendsto_iff_dist_tendsto_zero.1
     (tendsto_integral_laplacian_normed_convolution_smul_planarGreenKernelDiskL1 hu huν hΩ hρ)
-  -- The limit is the `L¹(D)`-valued integral against the image of `ν` in `ℂ`, an s-finite measure
-  -- since the open set `Ω` is σ-compact.
-  have : LocallyCompactSpace Ω := Ω.isOpen.locallyCompactSpace
+  -- The limit is the `L¹(D)`-valued integral against the image of `ν` in `ℂ`, which is finite on
+  -- the disc.
   have hval : AEMeasurable ((↑) : Ω → ℂ) ν := measurable_subtypeVal.aemeasurable
   have hmap : ∫ t, planarGreenKernelDiskL1 c R t ∂ν =
       ∫ y, planarGreenKernelDiskL1 c R y ∂(ν.map (↑)) :=
