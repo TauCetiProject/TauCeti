@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Probability.MarkovChain.MarkovProperty
+public import TauCeti.Probability.MarkovChain.Lumpability
 public import Mathlib.Probability.Kernel.Invariance
 import Mathlib.MeasureTheory.Measure.ProbabilityMeasure
 import TauCeti.MeasureTheory.OuterMeasure.Basic
@@ -15,6 +15,10 @@ import TauCeti.MeasureTheory.OuterMeasure.Basic
 
 `ProbabilityTheory.Kernel.IsLumpableFrom` asks for a homogeneous Markov law for the observed
 path from one initial measure. Its transition kernel may depend on that measure.
+`ProbabilityTheory.Kernel.IsLumping.isLumpableFrom` gives this for every initial measure
+from a Markov lumping on a countable target with measurable singletons along a measurable map.
+`ProbabilityTheory.Kernel.IsStronglyLumpable.isLumpableFrom` specializes strong lumpability
+to any initial probability measure.
 `ProbabilityTheory.Kernel.IsLumpableFrom.exists_invariant` gives a stationary realization
 when the original measure is invariant.
 
@@ -54,6 +58,18 @@ theorem isLumpableFrom_def :
       (markovChainLaw π κ).map (fun ω n ↦ f (ω n)) = markovChainLaw (π.map f) η :=
   (Iff.rfl)
 
+/-- A Markov lumping along a measurable map works for every initial measure. -/
+theorem IsLumping.isLumpableFrom [Countable T] [MeasurableSingletonClass T]
+    {η : Kernel T T} [IsMarkovKernel η] (h : κ.IsLumping f η) (hf : Measurable f)
+    (ν : Measure S) : κ.IsLumpableFrom f ν :=
+  ⟨η, inferInstance, h.map_markovChainLaw hf ν⟩
+
+/-- Strong lumpability gives lumpability from each initial probability measure. -/
+theorem IsStronglyLumpable.isLumpableFrom (h : κ.IsStronglyLumpable f)
+    (ν : Measure S) [IsProbabilityMeasure ν] : κ.IsLumpableFrom f ν := by
+  obtain ⟨η, hη, hlaw⟩ := isStronglyLumpable_def.mp h
+  exact ⟨η, hη, hlaw ν inferInstance⟩
+
 /-- When the initial measure is invariant, the image measure is invariant for a kernel
 realizing the lumped path law. -/
 theorem IsLumpableFrom.exists_invariant (h : κ.IsLumpableFrom f π) (hf : Measurable f)
@@ -90,13 +106,15 @@ private theorem exists_block_transition [Countable T] [MeasurableSingletonClass 
   have hmass : ((flow a).mass : ℝ≥0∞) = π (f ⁻¹' {a}) := by
     rw [FiniteMeasure.ennreal_mass]
     simp [flow, Measure.map_apply hf, Measure.comp_apply_univ]
-  have hrow := congrArg (fun μ : FiniteMeasure T ↦ (μ : Measure T) {b})
-    (flow a).self_eq_mass_smul_normalize
-  rw [happ, ← hmass]
-  simpa only [FiniteMeasure.toMeasure_smul, smul_apply, ENNReal.smul_def,
-    ProbabilityMeasure.toMeasure_comp_toFiniteMeasure_eq_toMeasure, smul_eq_mul,
-    flow, FiniteMeasure.toMeasure_mk, Measure.map_apply hf (measurableSet_singleton b), row]
-    using hrow
+  have hrow : (↑(flow a) : Measure T) {b} =
+      (flow a).mass • (row a : Measure T) {b} := by
+    simpa only [FiniteMeasure.toMeasure_smul, smul_apply,
+      ProbabilityMeasure.toMeasure_comp_toFiniteMeasure_eq_toMeasure, row] using
+      congrArg (fun μ : FiniteMeasure T ↦ (μ : Measure T) {b})
+        (flow a).self_eq_mass_smul_normalize
+  rw [ENNReal.smul_def, smul_eq_mul] at hrow
+  rw [happ, ← hmass, ← hrow]
+  simp only [flow, FiniteMeasure.toMeasure_mk, Measure.map_apply hf (measurableSet_singleton b)]
 
 variable [Countable S] [MeasurableSingletonClass S]
 
@@ -188,8 +206,7 @@ private theorem endpointLaw_eq_smul (hπ : κ.Invariant π)
     · have hstep := congrArg (fun μ : Measure S ↦ μ Set.univ) hd
       simp only [Measure.restrict_apply_univ, smul_apply, smul_eq_mul, hη] at hstep
       rw [mul_assoc, ← hstep, ← mul_assoc, hmass, Fin.prod_univ_castSucc, mul_assoc]
-      -- Casting twice and taking the successor before the final cast preserve the indices.
-      rfl
+      simp only [Fin.succ_castSucc, Fin.succ_last, Fin.castSucc_zero, a, b]
 
 /-- If the reversal of a stationary chain has constant block probabilities on each
 fibre, the chain lumps from its stationary measure. The cross-multiplied hypothesis
