@@ -8,12 +8,17 @@ module
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import TauCeti.AlgebraicGeometry.Blowup.Tower.RegularPoint
-import TauCeti.AlgebraicGeometry.IdealSheaf.ResidueField
 import TauCeti.AlgebraicGeometry.IdealSheaf.VanishingIdeal
 import TauCeti.AlgebraicGeometry.RationalPoint.AlgClosed
 
 /-!
 # Residue degrees of the centres in a regular point blow-up tower
+
+`centreResidueDegree` records the degree of the residue field of each centre over the base
+field, with value zero for an infinite extension. The lemmas `centreResidueDegree_snoc_castSucc`
+and `centreResidueDegree_snoc_last` describe the old and new entries after one blowup.
+Over an algebraically closed field, `centreResidueDegree_eq_one_of_isAlgClosed` gives degree
+one. These degrees weight the exceptional diagonal in `classIntersectionNumber_picardHom`.
 -/
 
 public section

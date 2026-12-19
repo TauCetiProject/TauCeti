@@ -105,7 +105,7 @@ theorem isOver_blowupToBase_snoc {S : Scheme.{u}} [X.Over S] [Y.Over S]
 /-- Induction on towers over a fixed base. In the step, the intermediate scheme has the
 structure map induced by the preceding tower, and the blowup projection respects the base. -/
 @[elab_as_elim]
-theorem inductionOnOver {S : Scheme.{u}} [hX : X.Over S]
+theorem induction_on_over {S : Scheme.{u}} [hX : X.Over S]
     {motive : ∀ {n : ℕ} {Y : Scheme.{u}} (T : BlowupTower X n Y)
       [Y.Over S] [T.toBase.IsOver S], Prop}
     (T : BlowupTower X n Y) [hY : Y.Over S] [h : T.toBase.IsOver S]

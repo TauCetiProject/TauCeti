@@ -11,6 +11,10 @@ import TauCeti.AlgebraicGeometry.IdealSheaf.ResidueField
 
 /-!
 # Smoothness of towers of blow-ups at rational points
+
+A regular point tower over a smooth surface stays smooth of relative dimension two when
+every centre has residue degree one. This supplies the smoothness hypothesis for the
+canonical bundle formula at each step of the tower.
 -/
 
 public section
@@ -39,13 +43,13 @@ theorem smoothOfRelativeDimension_of_centreResidueDegree_eq_one
     (hdeg : ∀ i, hT.centreResidueDegree k i = 1) :
     SmoothOfRelativeDimension 2 (Y ↘ Spec (.of k)) := by
   induction Y, n, T, hY, hOver, hT using
-      IsRegularPointTower.inductionOnOver (S := Spec (.of k)) with
+      IsRegularPointTower.induction_on_over (S := Spec (.of k)) with
   | nil => infer_instance
   | @snoc n Y T hT p hp hreg hdim _ _ _ _ _ hcomp ih =>
     obtain ⟨hprefix, hlast⟩ := hT.centreResidueDegree_eq_one_of_snoc k hp hreg hdim hdeg
     have := ih hprefix
     have hsm := Scheme.Hom.smoothOfRelativeDimension_blowupToBase_comp_of_residueDegree_eq_one
-      (Y ↘ Spec (.of k)) hp hlast _
+      (n := 2) (Y ↘ Spec (.of k)) hp hlast _
       (Scheme.ker_fromSpecResidueField_eq_vanishingIdeal p)
     rw [← hcomp.comp_over]; exact hsm
 

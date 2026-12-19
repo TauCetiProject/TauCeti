@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.Blowup.Ramification
-public import TauCeti.AlgebraicGeometry.Blowup.Picard
+public import TauCeti.AlgebraicGeometry.Blowup.EffectiveCartier
 public import TauCeti.AlgebraicGeometry.Modules.Differentials.Forms.Ramification
 import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.TensorProduct
 public import TauCeti.AlgebraicGeometry.Morphisms.Smooth.RelativeDimension
@@ -79,25 +79,26 @@ theorem ramificationIdealSheaf_blowupToBase_of_smoothOfRelativeDimension
 when the blowup is smooth. -/
 theorem mk_canonicalBundle_blowup_of_smooth (k : Type u) [Field k]
     {Z : Scheme.{u}} [Z.Over (Spec (.of k))]
-    [SmoothOfRelativeDimension 2 (Z ↘ Spec (.of k))] {p : Z} (hp : IsClosed ({p} : Set Z))
+    {d : ℕ} [SmoothOfRelativeDimension d (Z ↘ Spec (.of k))] {p : Z} (hp : IsClosed ({p} : Set Z))
     (I : Z.IdealSheafData)
     (hI : vanishingIdeal ⟨closure (Set.singleton p), isClosed_closure⟩ = I)
     [I.blowup.Over (Spec (.of k))] [I.blowupToBase.IsOver (Spec (.of k))]
-    [SmoothOfRelativeDimension 2 (I.blowup ↘ Spec (.of k))] :
-    LineBundleClass.mk (I.blowup.canonicalBundle k 2) =
-      LineBundleClass.pullback I.blowupToBase (LineBundleClass.mk (Z.canonicalBundle k 2)) *
-        I.blowupExceptionalClass := by
+    [SmoothOfRelativeDimension d (I.blowup ↘ Spec (.of k))] :
+    LineBundleClass.mk (I.blowup.canonicalBundle k d) =
+      LineBundleClass.pullback I.blowupToBase (LineBundleClass.mk (Z.canonicalBundle k d)) *
+        I.blowupExceptionalClass ^ (d - 1) := by
   subst hI
-  have := SmoothOfRelativeDimension.smooth 2 (Z ↘ Spec (.of k))
+  have := SmoothOfRelativeDimension.smooth d (Z ↘ Spec (.of k))
   have := LocallyOfFiniteType.isLocallyNoetherian (Z ↘ Spec (.of k))
-  have hram := ramificationIdealSheaf_blowupToBase_of_smoothOfRelativeDimension (d := 2) k hp
-  rw [show 2 - 1 = (1 : ℕ) from rfl, pow_one] at hram
+  have hram := ramificationIdealSheaf_blowupToBase_of_smoothOfRelativeDimension (d := d) k hp
   let hE := (vanishingIdeal
     ⟨closure (Set.singleton p), isClosed_closure⟩).isEffectiveCartier_comap_blowupToBase
   have hCart : (ramificationIdealSheaf k (vanishingIdeal
       ⟨closure (Set.singleton p), isClosed_closure⟩).blowupToBase).IsEffectiveCartier :=
-    hram ▸ hE
-  rw [mk_canonicalBundle_eq_pullback_mul_inv_ramification k _ 2 hCart,
-    blowupExceptionalClass_def, LineBundleClass.mk_toInvertibleSheaf_congr hCart hE hram]
+    hram ▸ TauCeti.isEffectiveCartier_pow hE (d - 1)
+  rw [mk_canonicalBundle_eq_pullback_mul_inv_ramification k _ d hCart,
+    blowupExceptionalClass_def, LineBundleClass.mk_toInvertibleSheaf_congr hCart
+      (TauCeti.isEffectiveCartier_pow hE (d - 1)) hram,
+    LineBundleClass.mk_toInvertibleSheaf_pow, inv_pow]
 
 end TauCeti.AlgebraicGeometry

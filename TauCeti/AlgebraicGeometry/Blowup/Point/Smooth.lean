@@ -60,13 +60,13 @@ theorem smoothOfRelativeDimension_blowupToBase_comp_of_closedPoint
     exact inferInstance
   exact f.smoothOfRelativeDimension_blowupToBase_comp hI (Nat.zero_add n)
 
-/-- Blowing up the ideal of a closed point of residue degree one preserves smooth surfaces. -/
+/-- Blowing up the ideal of a closed point of residue degree one preserves smoothness. -/
 theorem smoothOfRelativeDimension_blowupToBase_comp_of_residueDegree_eq_one
     {k : Type u} [Field k] {Z : Scheme.{u}} (f : Z ⟶ Spec (.of k))
-    [SmoothOfRelativeDimension 2 f] {p : Z} (hp : IsClosed ({p} : Set Z))
+    {n : ℕ} [SmoothOfRelativeDimension n f] {p : Z} (hp : IsClosed ({p} : Set Z))
     (hdeg : f.residueDegree p = 1) (I : Z.IdealSheafData)
     (hI : (Z.fromSpecResidueField p).ker = I) :
-    SmoothOfRelativeDimension 2 (I.blowupToBase ≫ f) := by
+    SmoothOfRelativeDimension n (I.blowupToBase ≫ f) := by
   subst hI
   have := (f.isIso_fromSpecResidueField_comp_iff_residueDegree_eq_one p).mpr hdeg
   exact Scheme.Hom.smoothOfRelativeDimension_blowupToBase_comp_of_closedPoint f hp

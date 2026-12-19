@@ -31,12 +31,12 @@ surface intersection pairing defines the **Picard lattice** `picardLattice k hdi
   `TauCeti.AlgebraicGeometry.Chow.isUnimodular_picardLattice_projectivePlane`,
   `TauCeti.AlgebraicGeometry.Chow.signature_picardLattice_projectivePlane`:
   `Pic(ℙ²) ≅ ⟨1⟩`.
-* `TauCeti.AlgebraicGeometry.Chow.picardLatticeBlowupTowerRationalIsometry`,
-  `TauCeti.AlgebraicGeometry.Chow.isUnimodular_picardLattice_iff_of_isRegularPointTower`,
-  `TauCeti.AlgebraicGeometry.Chow.signature_picardLattice_of_isRegularPointTower`:
+* `TauCeti.AlgebraicGeometry.Chow.picardLatticeTowerIsometry`,
+  `TauCeti.AlgebraicGeometry.Chow.isUnimodular_picardLatticeTower_iff`,
+  `TauCeti.AlgebraicGeometry.Chow.signature_picardLatticeTower`:
   rational point blow-ups yield `Pic(Y) ≅ Pic(X) ⊕ -I_n` and preserve unimodularity.
   For `rank Pic + K²` invariance, see
-  `IsRegularPointTower.finrank_picard_add_canonical_self_of_centreResidueDegree_eq_one`.
+  `IsRegularPointTower.finrank_picard_add_classIntersectionNumber_canonicalBundle_self_of_centreResidueDegree_eq_one`.
 
 ## References
 
@@ -266,7 +266,7 @@ theorem integralForm_picardLatticeTowerCarrierEquiv (hdimY : topologicalKrullDim
 
 /-- **Picard lattice of a rational-centre point blow-up tower.** When every blown-up point has
 residue degree one over `k`, the Picard lattice is isometric to `Pic(X) ⊕ -I_n`. -/
-noncomputable def picardLatticeBlowupTowerRationalIsometry
+noncomputable def picardLatticeTowerIsometry
     (hdimX : topologicalKrullDim X ≤ 2) (hdimY : topologicalKrullDim Y ≤ 2)
     (hdeg : ∀ i, hT.centreResidueDegree k i = 1) :
     (picardLatticeTower k hT hdimY).Isometry
@@ -293,39 +293,39 @@ noncomputable def picardLatticeBlowupTowerRationalIsometry
 
 /-- The tower isometry separates the pullback class from the exceptional coefficients. -/
 @[simp]
-theorem picardLatticeBlowupTowerRationalIsometry_apply
+theorem picardLatticeTowerIsometry_apply
     (hdimX : topologicalKrullDim X ≤ 2) (hdimY : topologicalKrullDim Y ≤ 2)
     (hdeg : ∀ i, hT.centreResidueDegree k i = 1)
     (a : Additive (LineBundleClass X)) (c : Fin n → ℤ) :
-    (picardLatticeBlowupTowerRationalIsometry hT hdimX hdimY hdeg).carrierEquiv
+    (picardLatticeTowerIsometry hT hdimX hdimY hdeg).carrierEquiv
       (picardLatticeTowerCarrierEquiv k hT hdimY (T.picardHom (a, c))) =
       (IntegralLattice.orthogonalSumCarrierEquiv (picardLattice k hdimX)
         (-IntegralLattice.unitLattice (Fin n))).symm
         (picardLatticeCarrierEquiv k hdimX a, IntegralLattice.negUnitLatticeCarrierEquiv _ c) := by
   have : IsNoetherian X := isNoetherian_of_finiteType (X ↘ Spec (.of k))
   rw [← hT.coe_picardEquiv]
-  simp only [picardLatticeBlowupTowerRationalIsometry,
+  simp only [picardLatticeTowerIsometry,
     IntegralLattice.Isometry.carrierEquiv_ofCarrierEquiv, LinearEquiv.trans_apply,
     LinearEquiv.symm_apply_apply, AddEquiv.coe_toIntLinearEquiv, AddEquiv.symm_apply_apply,
     LinearEquiv.prodCongr_apply]
 
 /-- A rational-centre regular point blow-up tower preserves unimodularity of `picardLattice`. -/
-theorem isUnimodular_picardLattice_iff_of_isRegularPointTower
+theorem isUnimodular_picardLatticeTower_iff
     (hdimX : topologicalKrullDim X ≤ 2) (hdimY : topologicalKrullDim Y ≤ 2)
     (hdeg : ∀ i, hT.centreResidueDegree k i = 1) :
     (picardLatticeTower k hT hdimY).IsUnimodular ↔
       (picardLattice k hdimX).IsUnimodular := by
-  rw [(picardLatticeBlowupTowerRationalIsometry hT hdimX hdimY hdeg).isUnimodular_iff,
+  rw [(picardLatticeTowerIsometry hT hdimX hdimY hdeg).isUnimodular_iff,
     IntegralLattice.isUnimodular_orthogonalSum_iff, IntegralLattice.isUnimodular_neg_iff]
   exact and_iff_left (IntegralLattice.isUnimodular_unitLattice (Fin n))
 
 /-- A rational-centre regular point tower of length `n` adds `(0, 0, n)` to the signature. -/
-theorem signature_picardLattice_of_isRegularPointTower
+theorem signature_picardLatticeTower
     (hdimX : topologicalKrullDim X ≤ 2) (hdimY : topologicalKrullDim Y ≤ 2)
     (hdeg : ∀ i, hT.centreResidueDegree k i = 1) :
     (picardLatticeTower k hT hdimY).signature = ((picardLattice k hdimX).sigPos,
       (picardLattice k hdimX).sigNull, (picardLattice k hdimX).sigNeg + n) := by
-  rw [(picardLatticeBlowupTowerRationalIsometry hT hdimX hdimY hdeg).signature_eq,
+  rw [(picardLatticeTowerIsometry hT hdimX hdimY hdeg).signature_eq,
     IntegralLattice.signature_orthogonalSum, IntegralLattice.sigPos_neg,
     IntegralLattice.sigNull_neg, IntegralLattice.sigNeg_neg]
   simp

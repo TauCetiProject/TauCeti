@@ -221,7 +221,7 @@ theorem classIntersectionNumber_picardHom [X.IsProjectiveOver k]
       Chow.classIntersectionNumber k X a.1.toMul b.1.toMul -
         ∑ i, a.2 i * b.2 i * (hT.centreResidueDegree k i : ℤ) := by
   induction Y, n, T, hY, hOver, hT using
-      IsRegularPointTower.inductionOnOver (S := Spec (.of k)) with
+      IsRegularPointTower.induction_on_over (S := Spec (.of k)) with
   | nil => simp
   | @snoc n Y T hT p hp hreg hdim _ _ _ _ _ hcomp ih =>
     have : IsLocallyNoetherian X := LocallyOfFiniteType.isLocallyNoetherian (X ↘ Spec (.of k))
@@ -287,7 +287,7 @@ theorem mk_canonicalBundle_of_centreResidueDegree_eq_one
       LineBundleClass.pullback T.toBase (LineBundleClass.mk (X.canonicalBundle k 2)) *
         ∏ i, T.exceptionalClass i := by
   induction Y, n, T, hY, hOver, hT using
-      IsRegularPointTower.inductionOnOver (S := Spec (.of k)) with
+      IsRegularPointTower.induction_on_over (S := Spec (.of k)) with
   | nil =>
     simp only [toBase_nil, LineBundleClass.pullback_id, Finset.univ_eq_empty, Finset.prod_empty,
       mul_one]
@@ -295,9 +295,9 @@ theorem mk_canonicalBundle_of_centreResidueDegree_eq_one
     obtain ⟨hdeg', _⟩ := hT.centreResidueDegree_eq_one_of_snoc k hp hreg hdim hdeg
     have := hT.smoothOfRelativeDimension_of_centreResidueDegree_eq_one k hdeg'
     have := (hT.snoc p hp hreg hdim).smoothOfRelativeDimension_of_centreResidueDegree_eq_one k hdeg
-    have hstep := mk_canonicalBundle_blowup_of_smooth k hp
+    have hstep := mk_canonicalBundle_blowup_of_smooth (d := 2) k hp
       I rfl
-    rw [hstep, ih hdeg']
+    rw [hstep, show 2 - 1 = (1 : ℕ) from rfl, pow_one, ih hdeg']
     simp only [LineBundleClass.pullback_mul, LineBundleClass.pullback_prod, Fin.prod_univ_castSucc,
       toBase_snoc, ← LineBundleClass.pullback_comp, exceptionalClass_snoc_castSucc,
       exceptionalClass_snoc_last, mul_assoc]
@@ -322,7 +322,7 @@ theorem classIntersectionNumber_canonicalBundle_self_of_centreResidueDegree_eq_o
   rw [hK, hT.classIntersectionNumber_picardHom k]; simp [hdeg]
 
 /-- **Invariance of `rank Pic + K²` under rational-centre point blow-ups.** -/
-theorem finrank_picard_add_canonical_self_of_centreResidueDegree_eq_one
+theorem finrank_picard_add_classIntersectionNumber_canonicalBundle_self_of_centreResidueDegree_eq_one
     [SmoothOfRelativeDimension 2 (X ↘ Spec (.of k))] [X.IsProjectiveOver k] [IsIntegral X]
     [Module.Finite ℤ (Additive (LineBundleClass X))] {T : BlowupTower X n Y}
     (hT : IsRegularPointTower X T) [Y.Over (Spec (.of k))]

@@ -85,20 +85,15 @@ theorem integralNorm_rankOne_eq {a : ℤ} (w : rankOne a) {k : ℤ}
 
 /-- The identification of `ℤ` with the carrier of the rank-one lattice `⟨a⟩`. -/
 noncomputable def rankOneCarrierEquiv (a : ℤ) : ℤ ≃ₗ[ℤ] rankOne a :=
-  (LinearEquiv.ofInjective (Algebra.linearMap ℤ ℚ)
-    (fun _ _ h ↦ Int.cast_injective (α := ℚ) (by
-      simpa only [Algebra.linearMap_apply, algebraMap_int_eq, eq_intCast] using h))).trans <|
-    LinearEquiv.ofEq _ (rankOne a).carrier <| by
-      ext x
-      simp [mem_rankOne_carrier_iff]
+  (LinearEquiv.funUnique (Fin 1) ℤ ℤ).symm.trans
+    (ofGramMatrix.basis (Basis.singleton (Fin 1) ℚ) (rankOneMatrix a)
+      (isSymm_rankOneMatrix a)).equivFun.symm
 
 /-- An integer viewed in `⟨a⟩` through `rankOneCarrierEquiv` is its rational cast. -/
 @[simp]
 theorem coe_rankOneCarrierEquiv_apply (a x : ℤ) :
     ((rankOneCarrierEquiv a x : rankOne a) : ℚ) = (x : ℚ) := by
-  simp only [rankOneCarrierEquiv, LinearEquiv.trans_apply, LinearEquiv.coe_ofEq_apply]
-  refine (LinearEquiv.ofInjective_apply (Algebra.linearMap ℤ ℚ) x).trans ?_
-  simp only [Algebra.linearMap_apply, algebraMap_int_eq, eq_intCast]
+  simp [rankOneCarrierEquiv, Basis.equivFun_symm_apply, Fin.sum_univ_one]
 
 /-- The inverse of `rankOneCarrierEquiv` recovers the integer coordinate of a carrier vector. -/
 @[simp]

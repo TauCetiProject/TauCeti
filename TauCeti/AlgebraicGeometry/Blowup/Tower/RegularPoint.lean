@@ -121,7 +121,7 @@ theorem snoc_iff {T : BlowupTower X n Y} {I : Y.IdealSheafData} :
 /-- Induct over a regular point tower over a fixed base, retaining the regularity
 and dimension of the last centre and the structure morphisms at each stage. -/
 @[elab_as_elim]
-theorem inductionOnOver {S : Scheme.{u}} [X.Over S]
+theorem induction_on_over {S : Scheme.{u}} [X.Over S]
     {motive : ∀ {Y : Scheme.{u}} {n : ℕ} {T : BlowupTower X n Y}
       [Y.Over S] [T.toBase.IsOver S], IsRegularPointTower X T → Prop}
     {T : BlowupTower X n Y} [Y.Over S] [T.toBase.IsOver S] (hT : IsRegularPointTower X T)
@@ -137,7 +137,7 @@ theorem inductionOnOver {S : Scheme.{u}} [X.Over S]
       I.blowupToBase.IsOver S → motive (T := U) hU →
         motive (T := U.snoc I) (hU.snoc p hp hreg hdim)) :
     motive (T := T) hT := by
-  refine BlowupTower.inductionOnOver (S := S)
+  refine BlowupTower.induction_on_over (S := S)
     (motive := fun {_} {_} T [_] [_] ↦ ∀ h, motive (T := T) h) T (fun _ ↦ nil) ?_ hT
   intro m Z U I _ _ _ _ hcomp ih ht
   obtain ⟨hU, p, hp, hreg, hdim, rfl⟩ := snoc_iff.mp ht
