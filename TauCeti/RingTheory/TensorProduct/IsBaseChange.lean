@@ -48,6 +48,9 @@ in particular, extension preserves injectivity of `f` without requiring its imag
 
 The image of a base change map spans its target over the extended scalars, and for any `R'`-module
 `P` the tensors `p ⊗ f m` generate `P ⊗[R'] M'` additively.
+For any linear map `f`, a restriction `P → Q` of `f` to submodules is a base change exactly when
+`R' ⊗[R] P → R' ⊗[R] M` is injective, the comparison `R' ⊗[R] M → M'` is injective on the
+extension of `P` and `f(P)` spans `Q`.
 
 Cancellation across a tensor pushout is natural in the module. The intermediate-base
 linear comparison composes two such cancellations and transports the tensor scalar action.
@@ -84,6 +87,8 @@ extended ideals after changing the intermediate base.
 * `IsBaseChange.span_range_eq_top`: the image of a base change map spans its target over `R'`.
 * `IsBaseChange.span_image_eq_map_baseChange`: the span of the image of a submodule under a base
   change map is its extension of scalars.
+* `IsBaseChange.restrict_iff_injective_and_injOn_and_eq_span`: the two injectivity conditions
+  and the span condition characterizing a restriction that is a base change.
 * `IsBaseChange.cancelBaseChange`: for a base change `f : M → M'` along `R → R'`, a semiring `B`
   over `R` and `R'`, and a `B`-module `P`, the `B`-linear isomorphism `P ⊗[R'] M' ≃ₗ[B] P ⊗[R] M`
   sending `p ⊗ f m` to `p ⊗ m`.
@@ -91,10 +96,16 @@ extended ideals after changing the intermediate base.
   `m ↦ 1 ⊗ m` gives Mathlib's `TensorProduct.AlgebraTensorModule.cancelBaseChange`.
 * `IsBaseChange.cancelBaseChange_ofEquiv`: cancelling a linear equivalence over unchanged
   scalars tensors its inverse with the identity on `P`.
+* `IsBaseChange.cancelBaseChange_self`: over `R'` itself, cancelling `f` is the unit isomorphism
+  `R' ⊗[R'] M' ≃ M'` followed by `hf.equiv⁻¹`.
+* `IsBaseChange.map_cancelBaseChange_baseChange_span`: cancelling `f` carries the extension to an
+  `R'`-algebra `C` of the span of `f(P)` onto the extension of `P` to `C`.
 * `IsBaseChange.cancelBaseChange_trans_cancelBaseChange`: cancelling two successive base changes
   is cancelling the composite base change.
 * `IsBaseChange.tensorProduct_induction`: induction on `P ⊗[R'] M'` over the tensors `p ⊗ f m` for
   any `R'`-module `P`.
+* `IsBaseChange.cancelBaseChange_lTensor`: `cancelBaseChange` is natural in maps between base
+  changes.
 * `IsBaseChange.restrictScalars_cancelBaseChange`: for an additive group `P`, `cancelBaseChange`
   restricted to `R'`-linearity is Mathlib's `IsBaseChange.tensorEquiv`.
 * `IsBaseChange.liftₛₗ`, `IsBaseChange.liftₛₗ_apply`, `IsBaseChange.eq_liftₛₗ_iff`: extending a
@@ -312,6 +323,30 @@ theorem span_image_eq_map_baseChange (hf : IsBaseChange R' f) (P : Submodule R M
   congr 1
   exact Set.image_congr fun m _ ↦ by simp
 
+/-- A restriction `g : P → Q` of `f` is a base change exactly when tensoring preserves the
+inclusion of `P` into `M`, the induced comparison `R' ⊗[R] M → M'` is injective on the extended
+submodule `P`, and `f(P)` spans `Q`. Along `ℤ → ℤ ⧸ 2ℤ`, the restriction `2ℤ → 0` spans but
+tensoring kills the inclusion. -/
+theorem restrict_iff_injective_and_injOn_and_eq_span {P : Submodule R M} {Q : Submodule R' M'}
+    {g : P →ₗ[R] Q} (hg : ∀ x, (g x : M') = f x) :
+    IsBaseChange R' g ↔ Function.Injective (P.subtype.lTensor R') ∧
+      Set.InjOn (f.liftBaseChange R') (P.baseChange R') ∧ Q = Submodule.span R' (f '' P) := by
+  rw [IsBaseChange.iff_liftBaseChange_bijective, Function.Bijective, ← and_assoc]
+  refine and_congr ?_ ?_
+  · have comm : f ∘ₗ P.subtype = Q.subtype.restrictScalars R ∘ₗ g := by ext x; simp [hg]
+    have hr : Set.range (P.subtype.baseChange R') = P.baseChange R' := by
+      rw [← LinearMap.coe_range, LinearMap.range_baseChange, Submodule.range_subtype]
+    rw [← Q.injective_subtype.of_comp_iff, ← LinearMap.coe_comp,
+      ← LinearMap.liftBaseChange_comp_baseChange R' comm, LinearMap.coe_comp,
+      ← hr, LinearMap.baseChange_eq_lTensor]
+    exact ⟨fun h ↦ ⟨h.of_comp, h.injOn_range⟩, fun ⟨hi, hj⟩ ↦
+      (Set.InjOn.injective_iff _ hj subset_rfl).2 hi⟩
+  · have him : Subtype.val '' Set.range g = f '' P := by
+      rw [← Set.range_comp, Set.image_eq_range]
+      exact congrArg Set.range (funext hg)
+    rw [← LinearMap.range_eq_top, LinearMap.range_liftBaseChange, LinearMap.coe_range,
+      ← Submodule.span_val_image_eq_iff, him, eq_comm]
+
 end Span
 
 section CancelBaseChange
@@ -363,7 +398,35 @@ theorem cancelBaseChange_tensorProduct_isBaseChange :
   apply cancelBaseChange_eq_of_symm_tmul
   simp
 
+/-- Over `R'` itself, cancelling `f` is the unit isomorphism `R' ⊗[R'] M' ≃ M'` followed by the
+inverse of `hf.equiv : R' ⊗[R] M ≃ M'`. -/
+theorem cancelBaseChange_self :
+    hf.cancelBaseChange R' R' = (TensorProduct.lid R' M').trans hf.equiv.symm := by
+  apply cancelBaseChange_eq_of_symm_tmul
+  simp [TensorProduct.smul_tmul']
+
 end CancelBaseChange
+
+section CancelBaseChangeSpan
+
+variable {R R' M M' : Type*} [CommSemiring R] [CommSemiring R'] [Algebra R R'] [AddCommMonoid M]
+  [Module R M] [AddCommMonoid M'] [Module R' M'] [Module R M'] [IsScalarTower R R' M']
+  {f : M →ₗ[R] M'} (hf : IsBaseChange R' f)
+
+-- Simplify the whole map before `Submodule.baseChange_span` rewrites its argument.
+/-- Let `f : M → M'` be a base change along `R → R'` and `C` an `R'`-algebra. Cancelling `f`
+carries the extension to `C` of the span of `f(P)` onto the extension of `P` to `C`. -/
+@[simp↓]
+theorem map_cancelBaseChange_baseChange_span (P : Submodule R M) (C : Type*) [Semiring C]
+    [Algebra R C] [Algebra R' C] [IsScalarTower R R' C] :
+    ((Submodule.span R' (f '' P)).baseChange C).map (hf.cancelBaseChange C C).toLinearMap =
+      P.baseChange C := by
+  rw [Submodule.baseChange_span, Submodule.map_span, Submodule.baseChange_eq_span,
+    Submodule.map_coe, ← Set.image_comp, Set.image_image]
+  congr 1
+  exact Set.image_congr fun x _ ↦ by simp
+
+end CancelBaseChangeSpan
 
 /-- Over unchanged scalars, cancellation tensors the inverse equivalence with the identity. -/
 @[simp]
@@ -424,6 +487,35 @@ theorem tensorProduct_induction {motive : P ⊗[R'] M' → Prop}
     | add n₁ n₂ h₁ h₂ => rw [TensorProduct.tmul_add]; exact add _ _ (h₁ p) (h₂ p)
 
 end Induction
+
+section CancelBaseChangeLTensor
+
+variable {R R' M M' N N' : Type*} [CommSemiring R] [CommSemiring R'] [Algebra R R']
+  [AddCommMonoid M] [Module R M] [AddCommMonoid M'] [Module R' M'] [Module R M']
+  [IsScalarTower R R' M'] [AddCommMonoid N] [Module R N] [AddCommMonoid N'] [Module R' N']
+  [Module R N'] [IsScalarTower R R' N'] {f : M →ₗ[R] M'} {g : N →ₗ[R] N'}
+  (hf : IsBaseChange R' f) (hg : IsBaseChange R' g)
+  (B : Type*) {P : Type*} [Semiring B] [Algebra R B] [Algebra R' B]
+  [AddCommMonoid P] [Module R P] [Module R' P] [Module B P]
+  [IsScalarTower R R' P] [IsScalarTower R B P] [IsScalarTower R' B P]
+
+/-- **Naturality of `IsBaseChange.cancelBaseChange`.** Let `φ : M → N` and `φ' : M' → N'` be
+compatible with base changes `f : M → M'` and `g : N → N'`, that is `φ' ∘ f = g ∘ φ`. Then
+cancelling `g` after applying `φ'` on the right factor of `P ⊗[R'] M'` agrees with applying `φ`
+on the right factor after cancelling `f`. -/
+theorem cancelBaseChange_lTensor {φ : M →ₗ[R] N} {φ' : M' →ₗ[R'] N'}
+    (comm : φ'.restrictScalars R ∘ₗ f = g ∘ₗ φ) (x : P ⊗[R'] M') :
+    hg.cancelBaseChange B P (φ'.lTensor P x) = φ.lTensor P (hf.cancelBaseChange B P x) := by
+  induction x using hf.tensorProduct_induction P with
+  | add x y hx hy => simp only [map_add, hx, hy]
+  | tmul p m =>
+    have hm : φ' (f m) = g (φ m) := by
+      simpa only [LinearMap.comp_apply, LinearMap.coe_restrictScalars] using
+        LinearMap.congr_fun comm m
+    rw [LinearMap.lTensor_tmul, hm, cancelBaseChange_tmul, cancelBaseChange_tmul,
+      LinearMap.lTensor_tmul]
+
+end CancelBaseChangeLTensor
 
 section TensorEquiv
 
