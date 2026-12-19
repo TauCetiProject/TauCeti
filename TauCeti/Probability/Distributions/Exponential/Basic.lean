@@ -75,7 +75,8 @@ the `a = 1` cases of the Gamma results in `TauCeti.Probability.Distributions.Gam
 * `expMeasure_Ioi_inter_preimage_sub` — the same statement for events: exceeding the threshold
   and then the excess lying in `B` factors as a product of probabilities;
 * `withDensity_exp_neg_mul_expMeasure` — reweighting the exponential law of rate `r` by
-  `exp (-(c * t))` gives `r / (r + c)` times the exponential law of rate `r + c`;
+  `exp (-(c * t))` gives `ENNReal.ofReal (r / (r + c))` times the exponential law of rate `r + c`
+  when `0 < r + c`;
 * `map_min_expMeasure` — the minimum map sends a product of exponential laws to the exponential
   law whose rate is the sum of the rates;
 * `hasLaw_min_expMeasure_of_indepFun` — minimum of independent exponentials;
@@ -512,9 +513,10 @@ theorem expMeasure_Ioi_inter_preimage_sub (hs : 0 ≤ s) {B : Set ℝ}
   exact lintegral_congr fun x => (indicator_comp_right (g := 1) (fun x => x - s)).symm
 
 /-- **Exponential tilting of an exponential law.** Reweighting the exponential law of rate `r` by
-`exp (-(c * t))` gives the exponential law of rate `r + c`, with total mass `r / (r + c)`. The
-hypothesis `0 < r + c` cannot be dropped: otherwise, for `0 < r`, the left-hand side has infinite
-mass while the right-hand side vanishes. A nonpositive `r` makes both sides zero. -/
+`exp (-(c * t))` gives the exponential law of rate `r + c` scaled to total mass
+`ENNReal.ofReal (r / (r + c))`. The hypothesis `0 < r + c` cannot be dropped: otherwise, for
+`0 < r`, the left-hand side has infinite mass while the right-hand side vanishes. A nonpositive `r`
+makes both sides zero. -/
 theorem withDensity_exp_neg_mul_expMeasure {c : ℝ} (hrc : 0 < r + c) :
     (expMeasure r).withDensity (fun t => ENNReal.ofReal (exp (-(c * t)))) =
       ENNReal.ofReal (r / (r + c)) • expMeasure (r + c) := by

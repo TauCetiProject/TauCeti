@@ -12,12 +12,13 @@ import TauCeti.MeasureTheory.Constructions.Pi
 /-!
 # Exponential races
 
-Let `X j` be independent exponential clocks of rates `r j` indexed by a finite type, and let
-`R = ∑ j, r j`. On the event that clock `i` rings strictly before every other clock, the time
+Let `X j` be independent exponential clocks of positive rates `r j` indexed by a finite type, and
+let `R = ∑ j, r j`. On the event that clock `i` rings strictly before every other clock, the time
 `X i` of the first ring and the residual times `X j - X i` of all clocks are again independent:
 the first ring has the exponential law of rate `R`, the residual of the winner is zero, and the
 residual of every other clock `j` has its original exponential law of rate `r j`. The total mass
-of this event is `r i / R`.
+of this event is `r i / R`. If some rate is nonpositive, the exponential law of that rate is the
+zero measure, so the product law is zero and the race identity holds trivially.
 
 Integrating on the slice `X i = t`, each other clock contributes its survival probability
 `exp (-(r j * t))` times an independent fresh exponential by memorylessness
@@ -25,8 +26,8 @@ Integrating on the slice `X i = t`, each other clock contributes its survival pr
 the law of `X i` is an exponential tilt
 (`TauCeti.Probability.withDensity_exp_neg_mul_expMeasure`).
 
-Since the masses `r i / R` sum to one, almost surely exactly one clock rings first: ties for the
-minimum have probability zero.
+For positive rates, since the masses `r i / R` sum to one, almost surely exactly one clock rings
+first: ties for the minimum have probability zero.
 
 This is the step that drives continuous-time constructions with competing exponential clocks,
 such as the embedding of random recursive trees in birth processes, where after each event the
@@ -152,21 +153,15 @@ private lemma pi_expMeasure_race_rectangle [DecidableEq ι] {r : ι → ℝ} (hr
         rw [withDensity_exp_neg_mul_expMeasure (by rwa [add_sub_cancel]), add_sub_cancel,
           smul_apply, smul_eq_mul]
 
-/-- A product of exponential laws is zero as soon as one rate is nonpositive. -/
-private lemma pi_expMeasure_eq_zero {r : ι → ℝ} {k : ι} (hk : r k ≤ 0) :
-    Measure.pi (fun j => expMeasure (r j)) = 0 := by
-  rw [← Measure.measure_univ_eq_zero, ← Set.pi_univ univ]
-  refine le_antisymm ((Measure.pi_pi_le _ _).trans_eq ?_) bot_le
-  exact Finset.prod_eq_zero (Finset.mem_univ k) (by simp [expMeasure_of_nonpos hk])
-
 /-- **The exponential race.** Let the coordinates of `x : ι → ℝ` be independent exponential
-clocks of rates `r j`, and restrict to the event that clock `i` rings strictly first. The pair
-formed by the winning time `x i` and the vector of residual times `x j - x i` then has total
-mass `r i / R`, where `R = ∑ j, r j`, and is distributed as the product of the exponential law
-of rate `R` with independent residuals: the point mass at zero for the winner and the original
-exponential law of rate `r j` for every other clock `j`.
+clocks of positive rates `r j`, and restrict to the event that clock `i` rings strictly first.
+The pair formed by the winning time `x i` and the vector of residual times `x j - x i` then has
+total mass `r i / R`, where `R = ∑ j, r j`, and is distributed as `r i / R` times the product of
+the exponential law of rate `R` with independent residuals: the point mass at zero for the winner
+and the original exponential law of rate `r j` for every other clock `j`.
 
-No positivity of the rates is assumed: if some rate is nonpositive, then both sides vanish. -/
+The statement assumes no positivity of the rates: if some rate is nonpositive, then both sides
+are the zero measure. -/
 theorem map_restrict_pi_expMeasure [DecidableEq ι] (r : ι → ℝ) (i : ι) :
     ((Measure.pi fun j => expMeasure (r j)).restrict {x | ∀ j, j ≠ i → x i < x j}).map
         (fun x => (x i, fun j => x j - x i)) =
@@ -178,19 +173,16 @@ theorem map_restrict_pi_expMeasure [DecidableEq ι] (r : ι → ℝ) (i : ι) :
   · -- Some exponential law is zero, so both sides vanish.
     push Not at hr
     obtain ⟨k, hk⟩ := hr
-    rw [pi_expMeasure_eq_zero hk, Measure.restrict_zero, Measure.map_zero]
+    rw [Measure.pi_eq_zero_of_eq_zero (k := k) (expMeasure_of_nonpos hk), Measure.restrict_zero,
+      Measure.map_zero]
     by_cases hki : k = i
     · subst hki
       rcases le_or_gt (∑ j, r j) 0 with hR | hR
       · rw [expMeasure_of_nonpos hR, Measure.zero_prod, smul_zero]
       · rw [ENNReal.ofReal_of_nonpos (div_nonpos_of_nonpos_of_nonneg hk hR.le), zero_smul]
     · -- The factor at `k` of the residual law is zero.
-      have hzero : Measure.pi (fun j => if j = i then Measure.dirac (0 : ℝ) else
-          expMeasure (r j)) univ = 0 := by
-        rw [← Set.pi_univ univ]
-        refine le_antisymm ((Measure.pi_pi_le _ _).trans_eq ?_) bot_le
-        exact Finset.prod_eq_zero (Finset.mem_univ k) (by simp [hki, expMeasure_of_nonpos hk])
-      rw [Measure.measure_univ_eq_zero.1 hzero, Measure.prod_zero, smul_zero]
+      rw [Measure.pi_eq_zero_of_eq_zero (k := k) (by simp [hki, expMeasure_of_nonpos hk]),
+        Measure.prod_zero, smul_zero]
   have _ (j : ι) : IsProbabilityMeasure (expMeasure (r j)) := isProbabilityMeasure_expMeasure (hr j)
   have _ (j : ι) : IsProbabilityMeasure (if j = i then Measure.dirac (0 : ℝ) else
       expMeasure (r j)) := by
@@ -198,20 +190,14 @@ theorem map_restrict_pi_expMeasure [DecidableEq ι] (r : ι → ℝ) (i : ι) :
   have hF : Measurable fun x : ι → ℝ => (x i, fun j => x j - x i) := by fun_prop
   have := isProbabilityMeasure_expMeasure
     (Finset.sum_pos (fun j _ => hr j) ⟨i, Finset.mem_univ i⟩ : 0 < ∑ j, r j)
-  have := Measure.smul_finite (expMeasure (∑ j, r j)) (ENNReal.ofReal_ne_top (r := r i / ∑ j, r j))
-  rw [← Measure.prod_smul_left]
-  refine (Measure.prod_eq_generateFrom MeasurableSpace.generateFrom_measurableSet generateFrom_pi
-    MeasurableSpace.isPiSystem_measurableSet isPiSystem_pi (Measure.toFiniteSpanningSetsIn _)
-    (Measure.FiniteSpanningSetsIn.pi fun j => Measure.toFiniteSpanningSetsIn _) ?_).symm
-  rintro s hs _ ⟨B, hB, rfl⟩
-  replace hB : ∀ j, MeasurableSet (B j) := fun j => hB j (mem_univ j)
+  refine Measure.ext_prod_pi fun s hs B hB => ?_
   have hpre : (fun x : ι → ℝ => (x i, fun j => x j - x i)) ⁻¹' (s ×ˢ univ.pi B) =
       {x | x i ∈ s ∧ ∀ j, x j - x i ∈ B j} := by
     ext x
     simp
   rw [Measure.map_apply hF (hs.prod (.univ_pi hB)), Measure.restrict_apply (hF (hs.prod
-    (.univ_pi hB))), hpre, pi_expMeasure_race_rectangle hr i hs hB, Measure.pi_pi, smul_apply,
-    smul_eq_mul, Fintype.prod_eq_mul_prod_subtype_ne _ i]
+    (.univ_pi hB))), hpre, pi_expMeasure_race_rectangle hr i hs hB, smul_apply, smul_eq_mul,
+    Measure.prod_prod, Measure.pi_pi, Fintype.prod_eq_mul_prod_subtype_ne _ i, mul_assoc]
   have hprod : ∏ j : {j // j ≠ i},
       (if (j : ι) = i then Measure.dirac (0 : ℝ) else expMeasure (r j)) (B j) =
         ∏ j : {j // j ≠ i}, expMeasure (r j) (B j) :=
@@ -245,7 +231,7 @@ theorem ae_exists_forall_lt_pi_expMeasure [Nonempty ι] (r : ι → ℝ) :
   swap
   · push Not at hr
     obtain ⟨k, hk⟩ := hr
-    rw [pi_expMeasure_eq_zero hk]
+    rw [Measure.pi_eq_zero_of_eq_zero (k := k) (expMeasure_of_nonpos hk)]
     simp
   have _ (j : ι) : IsProbabilityMeasure (expMeasure (r j)) := isProbabilityMeasure_expMeasure (hr j)
   set W : ι → Set (ι → ℝ) := fun i => {x | ∀ j, j ≠ i → x i < x j}
