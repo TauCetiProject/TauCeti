@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.Morse.Examples.Circle
+public import TauCeti.Geometry.Manifold.Morse.Examples.Circle.Basic
 public import TauCeti.Geometry.Manifold.Morse.Gluing.Map
 import Mathlib.Geometry.Manifold.Metrizable
 import TauCeti.Geometry.Manifold.IsManifold.Prod
@@ -242,7 +242,7 @@ private theorem isMorseSmaleMap_circleParam (h : IsParametrizedMorseSmaleMap hX�
     refine ⟨_, hpar, ?_⟩
     rintro _ ⟨⟨r, v⟩, hrv, rfl⟩
     obtain ⟨u, hu⟩ := surjective_mfderiv_circleParam hεne hcrit r
-    exact ⟨u, hY.span_mtangentConeAt_unstableSet_circleCos_eq_top hθ hcrit ▸ Submodule.mem_top, v,
+    exact ⟨u, hY.span_mtangentConeAt_unstableSet_circleCos_eq_top hθ hθπ ▸ Submodule.mem_top, v,
       (Submodule.mem_prod.1 hrv).2, congrArg (fun t ↦ D (t, v)) hu⟩
 
 /-- A configuration read over the circle, with its point of the circle on the unstable manifold of

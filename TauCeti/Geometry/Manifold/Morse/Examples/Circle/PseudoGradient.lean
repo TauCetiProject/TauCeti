@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.Morse.Examples.Circle
+public import TauCeti.Geometry.Manifold.Morse.Examples.Circle.Basic
 public import TauCeti.Geometry.Manifold.Morse.PseudoGradient.Flow
 public import TauCeti.Geometry.Manifold.TangentCone.Basic
 
@@ -33,8 +33,8 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
   `stableSet_circleCos_pi`: the four sets.
 * `mem_unstableSet_inter_stableSet_circleCos`: every point at which the height function lies
   strictly between `-1` and `1` lies on a trajectory from the maximum to the minimum.
-* `span_mtangentConeAt_unstableSet_circleCos_eq_top`: at a regular point, the tangent space of an
-  unstable manifold is the whole tangent line.
+* `span_mtangentConeAt_unstableSet_circleCos_eq_top`: at every point other than the minimum, the
+  tangent space of an unstable manifold is the whole tangent line.
 
 ## References
 
@@ -107,12 +107,11 @@ theorem mem_unstableSet_inter_stableSet_circleCos {θ : AddCircle (2 * π)}
   · rw [mem_singleton_iff.1 h0, circleCos_zero] at hθ
     exact lt_irrefl _ hθ.2
 
-/-- At a point of the circle which is not critical, the tangent space of its unstable manifold is
-the whole tangent line: that unstable manifold is the open set `S¹ ∖ {π}`. -/
+/-- At every point of the circle other than the minimum `π`, the tangent space of its unstable
+manifold is the whole tangent line: that unstable manifold is the open set `S¹ ∖ {π}`. -/
 theorem span_mtangentConeAt_unstableSet_circleCos_eq_top {c θ : AddCircle (2 * π)}
-    (hθ : θ ∈ hY.flow.unstableSet c) (hcrit : mfderiv 𝓘(ℝ) 𝓘(ℝ) circleCos θ ≠ 0) :
+    (hθ : θ ∈ hY.flow.unstableSet c) (hθπ : θ ≠ ((π : ℝ) : AddCircle (2 * π))) :
     Submodule.span ℝ (mtangentConeAt 𝓘(ℝ) (hY.flow.unstableSet c) θ) = ⊤ := by
-  have hθπ : θ ≠ (π : ℝ) := by rintro rfl; exact hcrit mfderiv_circleCos_pi
   rcases mfderiv_circleCos_eq_zero_iff.1 (hY.mfderiv_eq_zero_of_mem_unstableSet hθ)
     with rfl | rfl
   · exact span_mtangentConeAt_eq_top_of_mem_nhds

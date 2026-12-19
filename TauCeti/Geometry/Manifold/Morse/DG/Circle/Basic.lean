@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Morse.DG.DegreeZero
-public import TauCeti.Geometry.Manifold.Morse.Examples.Circle
+public import TauCeti.Geometry.Manifold.Morse.Examples.Circle.Basic
 public import Mathlib.Topology.Covering.FundamentalGroupCircle
 import TauCeti.Algebra.AddCircle
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Angle
