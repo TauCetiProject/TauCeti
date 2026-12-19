@@ -95,7 +95,7 @@ instance : SetLike M.Flat α where
 
 instance instPartialOrder : PartialOrder M.Flat := .ofSetLike M.Flat
 
-@[simp] lemma mem_carrier {F : M.Flat} : e ∈ F.carrier ↔ e ∈ (F : Set α) := Iff.rfl
+@[simp] lemma mem_carrier {F : M.Flat} : e ∈ F.carrier ↔ e ∈ (F : Set α) := (Iff.rfl)
 
 @[simp] lemma coe_mk (X : Set α) (hX : M.IsFlat X) : ((⟨X, hX⟩ : M.Flat) : Set α) = X := rfl
 
@@ -180,23 +180,23 @@ instance : Top M.Flat := ⟨⟨M.E, M.ground_isFlat⟩⟩
 /-- The bottom flat is the closure of the empty set, that is, the set of loops. -/
 instance : Bot M.Flat := ⟨Flat.closure M ∅⟩
 
-@[simp] lemma coe_inf (F G : M.Flat) : ((F ⊓ G : M.Flat) : Set α) = (F : Set α) ∩ G := rfl
+@[simp] lemma coe_inf (F G : M.Flat) : ((F ⊓ G : M.Flat) : Set α) = (F : Set α) ∩ G := (rfl)
 
 @[simp] lemma coe_sup (F G : M.Flat) : ((F ⊔ G : M.Flat) : Set α) = M.closure (F ∪ G) := (rfl)
 
 @[simp] lemma coe_sInf (S : Set M.Flat) :
-    ((sInf S : M.Flat) : Set α) = M.E ∩ ⋂ F ∈ S, (F : Set α) := rfl
+    ((sInf S : M.Flat) : Set α) = M.E ∩ ⋂ F ∈ S, (F : Set α) := (rfl)
 
 @[simp] lemma coe_sSup (S : Set M.Flat) :
     ((sSup S : M.Flat) : Set α) = M.closure (⋃ F ∈ S, (F : Set α)) := (rfl)
 
-@[simp] lemma coe_top : ((⊤ : M.Flat) : Set α) = M.E := rfl
+@[simp] lemma coe_top : ((⊤ : M.Flat) : Set α) = M.E := (rfl)
 
 @[simp] lemma coe_bot : ((⊥ : M.Flat) : Set α) = M.loops := (rfl)
 
-lemma bot_eq_closure_empty : (⊥ : M.Flat) = Flat.closure M ∅ := rfl
+lemma bot_eq_closure_empty : (⊥ : M.Flat) = Flat.closure M ∅ := (rfl)
 
-@[simp] lemma mem_inf {F G : M.Flat} : e ∈ F ⊓ G ↔ e ∈ F ∧ e ∈ G := Iff.rfl
+@[simp] lemma mem_inf {F G : M.Flat} : e ∈ F ⊓ G ↔ e ∈ F ∧ e ∈ G := (Iff.rfl)
 
 /-- The flats of a matroid form a complete lattice under inclusion. -/
 instance instCompleteLattice : CompleteLattice M.Flat where
@@ -222,9 +222,7 @@ instance instCompleteLattice : CompleteLattice M.Flat where
 
 /-! ### Covers -/
 
-/-- Adding to a flat `F` an element `e ∈ M.E \ F` and taking the closure gives a flat covering
-`F`: by the closure exchange property, any element of the new flat outside `F` spans `e`
-together with `F`. -/
+/-- For `e ∈ M.E \ F`, the closure of `insert e F` covers the flat `F`. -/
 lemma covBy_closure_insert (F : M.Flat) (he : e ∈ M.E \ F) :
     F ⋖ Flat.closure M (insert e F) := by
   have heF : e ∈ Flat.closure M (insert e F) := M.mem_closure_of_mem' (mem_insert e _) he.1
@@ -299,7 +297,7 @@ noncomputable instance instGradeMinOrder [M.RankFinite] : GradeMinOrder ℕ M.Fl
     simp [isMin_iff_eq_bot]
 
 @[simp] lemma grade_eq_toNat_eRk [M.RankFinite] (F : M.Flat) : grade ℕ F = (M.eRk F).toNat :=
-  rfl
+  (rfl)
 
 /-! ### Finiteness -/
 
