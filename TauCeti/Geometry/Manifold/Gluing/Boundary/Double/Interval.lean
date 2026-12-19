@@ -142,6 +142,7 @@ theorem coe_iccHomeomorphCircle_inl (t : Icc a b) :
 
 /-- The second copy of `[a, b]` goes to the lower unit semicircle: its image is the inverse, that
 is the conjugate, of the image of the same point of the first copy. -/
+@[simp]
 theorem iccHomeomorphCircle_inr (t : Icc a b) :
     iccHomeomorphCircle a b (inr t) = (iccHomeomorphCircle a b (inl t))⁻¹ := by
   rw [iccHomeomorphCircle_apply, iccHomeomorphCircle_apply, homeomorphDoubleAlong_inl,
