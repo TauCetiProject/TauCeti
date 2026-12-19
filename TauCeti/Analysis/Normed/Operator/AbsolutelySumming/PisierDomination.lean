@@ -140,6 +140,11 @@ section TestFunctional
 variable {T : C(K, 𝕜) →L[𝕜] E} {r : ℝ} {n : ℕ} {f : Fin n → C(K, 𝕜)}
   {y : Fin n → StrongDual 𝕜 E}
 
+private theorem testFunctional_apply (g : C(K, ℝ)) :
+    testFunctional T r f y g = (∑ i, ‖T (f i)‖ ^ r)⁻¹ *
+      ∑ i, ‖T (f i)‖ ^ r / ‖T (f i)‖ *
+        RCLike.re (y i (T (g.realToRCLike 𝕜 * f i))) := (rfl)
+
 /-- The test functional is bounded by the normalized `r`-th power sum of the images of the
 products `g fᵢ`. -/
 private theorem testFunctional_le (hr : 1 ≤ r) (hy : ∀ i, ‖y i‖ ≤ 1)
@@ -175,8 +180,9 @@ private theorem testFunctional_le (hr : 1 ≤ r) (hy : ∀ i, ‖y i‖ ≤ 1)
       (Real.rpow_le_rpow (Finset.sum_nonneg fun _ _ ↦ by positivity)
         (Finset.sum_le_sum fun i _ ↦ hterm i) (by positivity)) (by positivity))
   calc
-    testFunctional T r f y g ≤ S⁻¹ * (S ^ (1 - r⁻¹) * B ^ r⁻¹) :=
-      mul_le_mul_of_nonneg_left hsum (inv_nonneg.2 hS.le)
+    testFunctional T r f y g ≤ S⁻¹ * (S ^ (1 - r⁻¹) * B ^ r⁻¹) := by
+      rw [testFunctional_apply]
+      exact mul_le_mul_of_nonneg_left hsum (inv_nonneg.2 hS.le)
     _ = (B / S) ^ r⁻¹ := by
       rw [Real.div_rpow hB hS.le, Real.rpow_sub hS, Real.rpow_one]
       field_simp
@@ -191,8 +197,7 @@ private theorem testFunctional_one (hr : 0 < r) (hy : ∀ i, y i (T (f i)) = ‖
     rcases (norm_nonneg (T (f i))).eq_or_lt with h0 | hpos
     · rw [← h0, Real.zero_rpow hr.ne', zero_div, zero_mul]
     · exact div_mul_cancel₀ _ hpos.ne'
-  change (∑ i, ‖T (f i)‖ ^ r)⁻¹ * _ = 1
-  rw [Finset.sum_congr rfl fun i _ ↦ h i, inv_mul_cancel₀ hS.ne']
+  rw [testFunctional_apply, Finset.sum_congr rfl fun i _ ↦ h i, inv_mul_cancel₀ hS.ne']
 
 /-- The test functional is bounded by `(A / S) ^ (1 / r)` in the uniform norm, where `A` bounds the
 power sums and `S = ∑ ‖T fᵢ‖ ^ r`. -/
