@@ -53,6 +53,13 @@ lemma isoOfIsPullback_hom_ι (sq : IsPullback t p' p b) (h : f ≫ b = g) :
   simp only [isoOfIsPullback, Iso.trans_hom, Subcomplex.eqToIso_hom, Category.assoc,
     Subcomplex.homOfLE_ι, fiber.isoOfIsPullback_hom_ι, Subcomplex.homOfLE_ι_assoc]
 
+/-- On simplices, base change is postcomposition with `t` in the ambient internal homs. -/
+@[simp]
+lemma isoOfIsPullback_hom_app_coe (sq : IsPullback t p' p b) (h : f ≫ b = g)
+    {n : SimplexCategoryᵒᵖ} (v : (ihomOver p' f : SSet).obj n) :
+    dsimp% ((isoOfIsPullback sq h).hom.app n v).val = ((ihom K).map t).app n v.val :=
+  congrArg (fun φ ↦ φ.app n v) (isoOfIsPullback_hom_ι sq h)
+
 /-- Under the universal property, base change postcomposes a family of functors over `f` with
 `t`. -/
 lemma homEquiv_comp_isoOfIsPullback_hom_coe (sq : IsPullback t p' p b) (h : f ≫ b = g)
@@ -77,18 +84,13 @@ lemma homEquiv_comp_isoOfIsPullback_inv_coe (sq : IsPullback t p' p b) (h : f �
 lemma obj₀Equiv_isoOfIsPullback_hom_app_coe (sq : IsPullback t p' p b) (h : f ≫ b = g)
     (v : (ihomOver p' f : SSet) _⦋0⦌) :
     (obj₀Equiv ((isoOfIsPullback sq h).hom.app _ v)).val = (obj₀Equiv v).val ≫ t := by
-  have H := homEquiv_comp_isoOfIsPullback_hom_coe sq h (𝟙 _)
-  rw [Category.id_comp] at H
-  rw [obj₀Equiv_app_coe, H, ← Category.assoc, ← obj₀Equiv_app_coe]
-  -- The identity of `Fun_{B'}(K, E')` fixes the vertex `v`.
-  rfl
+  simp
 
 /-- On vertices, the inverse of base change sends a functor over `g` to its unique lift to `E'`
 over `f`. -/
 lemma obj₀Equiv_isoOfIsPullback_inv_app_coe_comp (sq : IsPullback t p' p b) (h : f ≫ b = g)
     (v : (ihomOver p g : SSet) _⦋0⦌) :
     (obj₀Equiv ((isoOfIsPullback sq h).inv.app _ v)).val ≫ t = (obj₀Equiv v).val := by
-  rw [← obj₀Equiv_isoOfIsPullback_hom_app_coe sq h, ← ConcreteCategory.comp_apply,
-    ← NatTrans.comp_app, Iso.inv_hom_id, NatTrans.id_app, ConcreteCategory.id_apply]
+  rw [← obj₀Equiv_isoOfIsPullback_hom_app_coe sq h, Iso.inv_hom_id_app_apply]
 
 end SSet.ihomOver
