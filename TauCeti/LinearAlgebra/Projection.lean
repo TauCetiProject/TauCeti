@@ -276,3 +276,22 @@ theorem comap_subtype_le_map_projectionOnto {S : Type*} [Semiring S] [Module S R
   fun z hz ↦ ⟨z, hz, by simp⟩
 
 end Submodule
+
+/-- A functional normalized at a generator of a kernel splits off the kernel whenever
+subtracting the corresponding multiple sends each vector of `S` into `P`. -/
+theorem Submodule.isCompl_comap_ker_of_sub_smul_mem
+    {R M N : Type*} [CommRing R] [AddCommGroup M] [Module R M] [AddCommMonoid N] [Module R N]
+    {S : Submodule R M} (f : S →ₗ[R] N) {v : M} (hv : v ∈ S)
+    (hz : ∀ x : S, f x = 0 ↔ (x : M) ∈ R ∙ v)
+    (P : Submodule R M) (φ : M →ₗ[R] R) (hφ : φ v = 1)
+    (hker : P ≤ LinearMap.ker φ) (hproj : ∀ u : S, (u : M) - φ u • v ∈ P) :
+    IsCompl (P.comap S.subtype) (LinearMap.ker f) := by
+  refine ⟨Submodule.disjoint_def.mpr fun x hx hx0 ↦ ?_, codisjoint_iff.mpr ?_⟩
+  · obtain ⟨k, hk⟩ := Submodule.mem_span_singleton.mp ((hz x).mp (LinearMap.mem_ker.mp hx0))
+    have h0 : φ (x : M) = 0 := LinearMap.mem_ker.mp (hker (by simpa using hx))
+    rw [← hk, map_smul, smul_eq_mul, hφ, mul_one] at h0
+    rw [h0, zero_smul] at hk
+    exact Subtype.ext hk.symm
+  · refine eq_top_iff.mpr fun u _ ↦ Submodule.mem_sup.mpr
+      ⟨u - φ u • ⟨v, hv⟩, by simpa using hproj u, φ u • ⟨v, hv⟩, ?_, sub_add_cancel _ _⟩
+    exact LinearMap.mem_ker.mpr ((hz _).mpr (Submodule.mem_span_singleton.mpr ⟨φ u, by simp⟩))

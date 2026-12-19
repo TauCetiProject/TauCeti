@@ -9,7 +9,7 @@ public import Mathlib.NumberTheory.NumberField.CMField
 public import TauCeti.LinearAlgebra.Matrix.Hermitian.Similitude
 public import TauCeti.NumberTheory.NumberField.CMType.Basic
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Eigs
-import TauCeti.LinearAlgebra.Matrix.Polynomial
+import TauCeti.LinearAlgebra.Matrix.Polynomial.Basic
 import TauCeti.NumberTheory.NumberField.CMField.Basic
 
 /-!

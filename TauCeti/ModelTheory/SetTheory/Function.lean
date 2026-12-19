@@ -40,6 +40,8 @@ element to something.
 * `ZFSet.isFunc_iff_forall_mem`: functions with bounded quantifiers.
 * `ZFSet.IsInjFunc`, `ZFSet.IsSurjFunc`: injective and surjective functions between sets.
 * `ZFSet.IsFunc.exists_fun`: a function between sets has an underlying function of types.
+* `ZFSet.IsFunc.exists_pair_toZFSet_mem`: the values of a function to a von Neumann ordinal are
+  smaller ordinals.
 * `ZFSet.IsInjFunc.card_le`, `ZFSet.IsSurjFunc.card_le`, `ZFSet.exists_isInjFunc_iff_card_le`:
   comparison with cardinalities.
 * `ZFSet.finite_coe_iff_exists_isInjFunc`: hence a set is finite exactly when it injects into a
@@ -96,6 +98,14 @@ elements of `x` to the elements of `y`. -/
 theorem IsFunc.exists_fun (hf : IsFunc x y f) : ∃ g : x → y, ∀ a : x, pair a (g a) ∈ f := by
   choose g hgy hg using fun a : x ↦ hf.exists_mem a.prop
   exact ⟨fun a ↦ ⟨g a, hgy a⟩, hg⟩
+
+/-- A function from `x` to a von Neumann ordinal `o` takes as values von Neumann ordinals smaller
+than `o`. -/
+theorem IsFunc.exists_pair_toZFSet_mem {x f z : ZFSet.{u}} {o : Ordinal.{u}}
+    (hf : IsFunc x o.toZFSet f) (hz : z ∈ x) : ∃ a < o, pair z a.toZFSet ∈ f := by
+  obtain ⟨y, hy, hzy⟩ := hf.exists_mem hz
+  obtain ⟨a, ha, rfl⟩ := Ordinal.mem_toZFSet_iff.1 hy
+  exact ⟨a, ha, hzy⟩
 
 /-- `IsInjFunc x y f` is the assertion that `f` is the graph of an injective function from `x` to
 `y`: a function, in the sense of `ZFSet.IsFunc`, taking distinct values at distinct points. -/

@@ -6,6 +6,7 @@ Authors: Fedor K. Popov, jcguu95
 module
 
 public import TauCeti.Algebra.Vertex.Module.Basic
+public import TauCeti.Algebra.Vertex.Module.Pullback
 public import TauCeti.Algebra.Vertex.Restrict
 
 /-!
@@ -16,6 +17,12 @@ module Jacobi identity. The source is the weak-submodule notion in Popov and Ras
 Lean_VOA project, `VOA/Modules/WeakModule.lean` at revision
 faedf8eb9e3fe275d3ac09e645aac694e496e965. We reuse the native `Submodule` and
 `VertexOperator.restrict` carriers.
+
+The generated all-mode stable subspace is the smallest stable subspace containing a
+given linear subspace. Its membership characterization, monotonicity and minimality
+support reasoning about generated relations. Stability, restriction and stable closure
+are compatible with pullback along a vertex-algebra morphism; a surjective state map
+reflects stability and preserves the generated stable subspace.
 
 -/
 
@@ -88,5 +95,107 @@ theorem coe_ncoeff_restrict_apply (B : A.WeakModule M) (p : Submodule R M)
     (hB : B.IsStable p) (a : V) (n : ℤ) (x : p) :
     ((((B.restrict p hB).field a)[[n]]) x : M) = ((B.field a)[[n]]) x := by
   simp only [restrict_field_apply, VertexOperator.coe_ncoeff_restrict_apply]
+
+
+/-- The smallest all-mode stable subspace containing a given linear subspace. -/
+def stableClosure (B : A.WeakModule M) (p : Submodule R M) : Submodule R M :=
+  sInf {q | p ≤ q ∧ B.IsStable q}
+
+/-- The generated stable subspace contains its initial linear subspace. -/
+theorem le_stableClosure (B : A.WeakModule M) (p : Submodule R M) :
+    p ≤ B.stableClosure p :=
+  le_sInf fun _ hq ↦ hq.1
+
+/-- A vector belongs to the generated stable subspace exactly when it belongs to every
+stable subspace containing the initial subspace. -/
+theorem mem_stableClosure_iff (B : A.WeakModule M) (p : Submodule R M) (x : M) :
+    x ∈ B.stableClosure p ↔
+      ∀ q : Submodule R M, p ≤ q → B.IsStable q → x ∈ q := by
+  rw [stableClosure, Submodule.mem_sInf]
+  constructor
+  · intro hx q hp hq
+    exact hx q ⟨hp, hq⟩
+  · intro hx q hq
+    exact hx q hq.1 hq.2
+
+/-- Every state mode preserves the generated stable subspace. -/
+theorem isStable_stableClosure (B : A.WeakModule M) (p : Submodule R M) :
+    B.IsStable (B.stableClosure p) := by
+  rw [B.isStable_iff]
+  intro a n x hx
+  rw [mem_stableClosure_iff] at hx ⊢
+  intro q hp hq
+  exact (B.isStable_iff q).1 hq a n x (hx q hp hq)
+
+/-- Minimality of the generated all-mode stable subspace. -/
+theorem stableClosure_le (B : A.WeakModule M) (p q : Submodule R M)
+    (hq : B.IsStable q) : B.stableClosure p ≤ q ↔ p ≤ q := by
+  constructor
+  · exact (B.le_stableClosure p).trans
+  · intro hp
+    exact sInf_le ⟨hp, hq⟩
+
+/-- Enlarging the initial subspace enlarges its generated stable subspace. -/
+theorem stableClosure_mono (B : A.WeakModule M) {p p' : Submodule R M} (h : p ≤ p') :
+    B.stableClosure p ≤ B.stableClosure p' :=
+  (B.stableClosure_le p _ (B.isStable_stableClosure p')).2
+    (h.trans (B.le_stableClosure p'))
+
+/-- Generating from an already stable subspace leaves it unchanged. -/
+theorem stableClosure_eq (B : A.WeakModule M) (p : Submodule R M)
+    (hp : B.IsStable p) : B.stableClosure p = p :=
+  le_antisymm ((B.stableClosure_le p p hp).2 le_rfl) (B.le_stableClosure p)
+
+section Pullback
+
+variable {W : Type*} [AddCommGroup W] [Module R W] {C : FormalVertexAxioms R W}
+
+/-- Stable subspaces remain stable when the state fields are pulled back. -/
+theorem isStable_pullback (B : C.WeakModule M) (f : A.Hom C)
+    (p : Submodule R M) (hB : B.IsStable p) : (B.pullback f).IsStable p := by
+  rw [(B.pullback f).isStable_iff]
+  intro a n x hx
+  simpa only [pullback_field, LinearMap.comp_apply, FormalVertexAxioms.Hom.coe_toLinearMap]
+    using (B.isStable_iff p).1 hB (f a) n x hx
+
+/-- A surjective state map reflects stability under every state mode. -/
+theorem isStable_pullback_iff (B : C.WeakModule M) (f : A.Hom C)
+    (hf : Function.Surjective f) (p : Submodule R M) :
+    (B.pullback f).IsStable p ↔ B.IsStable p := by
+  rw [(B.pullback f).isStable_iff p, B.isStable_iff p]
+  constructor
+  · intro h a n x hx
+    obtain ⟨b, rfl⟩ := hf a
+    simpa only [pullback_field, LinearMap.comp_apply, FormalVertexAxioms.Hom.coe_toLinearMap]
+      using h b n x hx
+  · intro h a n x hx
+    simpa only [pullback_field, LinearMap.comp_apply, FormalVertexAxioms.Hom.coe_toLinearMap]
+      using h (f a) n x hx
+
+/-- Stable-subspace restriction commutes with change of vertex algebra. -/
+theorem pullback_restrict (B : C.WeakModule M) (f : A.Hom C)
+    (p : Submodule R M) (hB : B.IsStable p) :
+    (B.restrict p hB).pullback f = (B.pullback f).restrict p (B.isStable_pullback f p hB) := by
+  refine WeakModule.ext_ncoeff fun a n x ↦ ?_
+  apply Subtype.val_injective
+  simp only [pullback_field, LinearMap.comp_apply, FormalVertexAxioms.Hom.coe_toLinearMap,
+    coe_ncoeff_restrict_apply]
+
+/-- Pullback can only decrease the stable subspace generated by the same initial vectors. -/
+theorem stableClosure_pullback_le (B : C.WeakModule M) (f : A.Hom C)
+    (p : Submodule R M) : (B.pullback f).stableClosure p ≤ B.stableClosure p :=
+  ((B.pullback f).stableClosure_le p (B.stableClosure p)
+    (B.isStable_pullback f _ (B.isStable_stableClosure p))).2 (B.le_stableClosure p)
+
+/-- Surjective change of state algebra preserves the generated all-mode stable subspace. -/
+theorem stableClosure_pullback (B : C.WeakModule M) (f : A.Hom C)
+    (hf : Function.Surjective f) (p : Submodule R M) :
+    (B.pullback f).stableClosure p = B.stableClosure p := by
+  apply le_antisymm (B.stableClosure_pullback_le f p)
+  exact (B.stableClosure_le p _
+    ((B.isStable_pullback_iff f hf _).1 ((B.pullback f).isStable_stableClosure p))).2
+    ((B.pullback f).le_stableClosure p)
+
+end Pullback
 
 end TauCeti.FormalVertexAxioms.WeakModule

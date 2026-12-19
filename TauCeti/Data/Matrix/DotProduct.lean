@@ -157,6 +157,14 @@ end RingHom
 
 namespace Matrix
 
+/-- A constant matrix sends a vector to the constant vector with value the matrix entry
+times the sum of the vector's entries. -/
+theorem of_const_mulVec {m n R : Type*} [Fintype n] [NonUnitalNonAssocSemiring R]
+    (c : R) (u : n → R) :
+    (Matrix.of fun _ _ ↦ c : Matrix m n R) *ᵥ u = fun _ ↦ c * ∑ i, u i := by
+  ext
+  simp [mulVec, dotProduct, Finset.mul_sum]
+
 variable {m n : Type*} [Fintype m] [Fintype n]
 
 /-- The dot product of the casts of integer vectors is the cast of their integer dot product. -/
@@ -506,10 +514,7 @@ theorem sum_mul_sub_eq_sub_dotProduct {ι R : Type*} [Fintype ι] [NonAssocRing 
 theorem smul_add_const_mulVec {ι κ R : Type*} [Fintype κ] [Semiring R] {q : κ → R}
     (hq : ∑ j, q j = 1) (A : Matrix ι κ R) (c d : R) :
     (c • A + Matrix.of fun _ _ ↦ d) *ᵥ q = c • (A *ᵥ q) + fun _ ↦ d := by
-  have hconst : (Matrix.of fun _ _ ↦ d : Matrix ι κ R) *ᵥ q = fun _ ↦ d := by
-    ext i
-    simp [Matrix.mulVec, hq]
-  rw [Matrix.add_mulVec, Matrix.smul_mulVec, hconst]
+  rw [Matrix.add_mulVec, Matrix.smul_mulVec, Matrix.of_const_mulVec, hq, mul_one]
 
 /-- Affine changes of a matrix commute with averaging its columns against weights `p` of total
 weight `1`. -/

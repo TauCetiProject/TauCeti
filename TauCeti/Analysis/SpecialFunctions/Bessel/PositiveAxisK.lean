@@ -732,6 +732,18 @@ theorem positiveAxisBesselK_eq_cpow_mul_integral (ν : ℂ) {c : ℝ} (hc : 0 < 
       ∫ s in Ioi (0 : ℝ), (s : ℂ) ^ (ν - 1) * Real.exp (-(s + c ^ 2 / 4 / s)) := by
   rw [positiveAxisBesselK_eq_integral_cosh ν hc, integral_exp_neg_mul_cosh_mul_cosh_Ioi hc]
 
+/-- The Macdonald integral (DLMF 10.32.10) for the real part of `K_σ(c)` at real order. -/
+theorem re_positiveAxisBesselK_ofReal_eq_integral (σ : ℝ) {c : ℝ} (hc : 0 < c) :
+    (positiveAxisBesselK σ c).re = (c / 2) ^ (-σ) / 2 *
+      ∫ s in Ioi (0 : ℝ), s ^ (σ - 1) * Real.exp (-(s + c ^ 2 / 4 / s)) := by
+  rw [positiveAxisBesselK_eq_cpow_mul_integral _ hc, ← ofReal_re (_ * _ : ℝ)]
+  apply congrArg Complex.re
+  simp only [ofReal_mul, ofReal_div, ofReal_cpow (show 0 ≤ c / 2 by positivity),
+    ofReal_neg, ofReal_ofNat, ← integral_complex_ofReal]
+  congr 1
+  refine setIntegral_congr_fun measurableSet_Ioi fun s hs ↦ ?_
+  simp only [ofReal_cpow (mem_Ioi.1 hs).le, ofReal_sub, ofReal_one]
+
 /-- **The behaviour at `0`** (DLMF 10.30.2): for `Re ν > 0`, `K_ν(c) ~ ½ Γ(ν) (c / 2)^{−ν}` as
 `c → 0⁺`, in the form `(c / 2)^ν K_ν(c) → Γ(ν) / 2`. -/
 theorem tendsto_cpow_mul_positiveAxisBesselK_nhdsGT_zero {ν : ℂ} (hν : 0 < ν.re) :

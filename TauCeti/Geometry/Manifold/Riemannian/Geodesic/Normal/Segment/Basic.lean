@@ -8,7 +8,6 @@ module
 public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Gauss.Distance
 public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Normal.Uniform
 import Mathlib.Analysis.SpecialFunctions.Sqrt
-import TauCeti.Geometry.Manifold.LocalDiffeomorph.Injective
 import TauCeti.Geometry.Manifold.Riemannian.Basic
 import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Exponential.VariableBase
 import TauCeti.Geometry.Manifold.VectorBundle.Scalar
@@ -25,20 +24,18 @@ set by `IsCompact.exists_pos_exists_isOpen_superset_forall_isNormalDomain_ball`.
 initial velocity of the radial geodesic segment `t ↦ exp_x (t • log_x y)`, `t ∈ [0, 1]`, from `x`
 to `y`.
 
-This file shows that the logarithm, and with it the segment, depends smoothly on **both**
-endpoints when `W` is open: the map `(x, y) ↦ (x, log_x y)` from `M × M` to the tangent bundle
-is smooth on the open set of such pairs (`TauCeti.Manifold.contMDiffOn_totalSpaceMk_riemannianLog`)
-and so is `(x, y, t) ↦ exp_x (t • log_x y)` wherever `t • log_x y` lies in the domain of `exp_x`
-(`TauCeti.Manifold.contMDiffAt_riemannianExp_smul_riemannianLog`), in particular for `t ∈ [0, 1]`
-(`TauCeti.Manifold.contMDiffOn_riemannianExp_smul_riemannianLog`). The smoothness of `log_x` in
-`y` alone, for a fixed `x`, is `TauCeti.Manifold.IsNormalDomain.contMDiffOn_riemannianLog`.
+The logarithm depends smoothly on **both** endpoints within the set of all such pairs
+(`TauCeti.Manifold.normalDomainPairs`). The radial geodesic segment
+`(x, y, t) ↦ exp_x (t • log_x y)` is jointly smooth within that set of pairs and `t ∈ [0, 1]`.
+At pairs over an open `W`, the segment is smooth at any time for which `t • log_x y` lies in the
+domain of `exp_x` (`TauCeti.Manifold.contMDiffAt_riemannianExp_smul_riemannianLog`).
+The smoothness of `log_x` in `y` alone, for a fixed `x`, is
+`TauCeti.Manifold.IsNormalDomain.contMDiffOn_riemannianLog`.
 
-The proof applies the inverse function theorem to `F(x, v) = (x, exp_x v)` on the tube of tangent
-vectors of norm less than `r` over `W`. There `F` is injective, since each `exp_x` is injective on
-its normal ball, and it is a local diffeomorphism at every point, not only along the zero
-section: wherever `exp_x` is a local diffeomorphism, so is `F`
-(`TauCeti.Manifold.isLocalDiffeomorphAt_prodMk_proj_riemannianExp`). Hence the inverse of `F`
-on its image is smooth (`IsLocalDiffeomorphOn.contMDiffOn_invFunOn`), and it is
+At `(x, log_x y)` the map `F(x, v) = (x, exp_x v)` is a local diffeomorphism
+(`TauCeti.Manifold.isLocalDiffeomorphAt_prodMk_proj_riemannianExp`). Its smooth local inverse
+takes values of norm less than `r` near `(x, y)`. For nearby pairs in `normalDomainPairs I M r`,
+injectivity of the exponential map on each tangent ball identifies this inverse with
 `(x, y) ↦ (x, log_x y)`.
 
 When the distance is the Riemannian one, the normal neighbourhood `exp_x '' B(0, r)` is the
@@ -58,11 +55,13 @@ smoothly varying segments interpolate broken geodesics through finitely many nea
 
 ## Main results
 
-* `TauCeti.Manifold.contMDiffOn_totalSpaceMk_riemannianLog`: the logarithm is jointly smooth in
-  both points.
-* `TauCeti.Manifold.continuousOn_totalSpaceMk_riemannianLog`: the logarithm is jointly continuous
-  even when the base points do not form an open set.
+* `TauCeti.Manifold.exists_contMDiffAt_eventuallyEq_riemannianLog`: near each normal pair the
+  logarithm agrees on nearby normal pairs with a smooth local inverse.
+* `TauCeti.Manifold.contMDiffOn_totalSpaceMk_riemannianLog_normalDomainPairs`,
+  `TauCeti.Manifold.contMDiffOn_totalSpaceMk_riemannianLog`: the logarithm is jointly smooth
+  on all normal pairs of radius `r` and on their restriction to any set of normal centres.
 * `TauCeti.Manifold.contMDiffAt_riemannianExp_smul_riemannianLog`,
+  `TauCeti.Manifold.contMDiffOn_riemannianExp_smul_riemannianLog_normalDomainPairs`,
   `TauCeti.Manifold.contMDiffOn_riemannianExp_smul_riemannianLog`, and
   `TauCeti.Manifold.IsUniformlyNormal.contMDiffOn_riemannianExp_smul_riemannianLog`: the short
   geodesic segments are jointly smooth in both endpoints and time.
@@ -96,7 +95,7 @@ smoothly varying segments interpolate broken geodesics through finitely many nea
 
 public section
 
-open Bundle Manifold Set Function
+open Bundle Filter Manifold Set
 open scoped ContDiff ENNReal Manifold TauCeti Topology
 
 namespace TauCeti.Manifold
@@ -113,84 +112,73 @@ variable
   [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
   {W : Set M} {r : ℝ}
 
-/-- **The Riemannian logarithm is smooth in both points.** For an open set `W` of points at which
+variable (I M) in
+/-- Pairs `(x, y)` for which the tangent ball of radius `r` at `x` is a normal domain and
+`y` belongs to its image under the exponential map. -/
+def normalDomainPairs (r : ℝ) : Set (M × M) :=
+  {y | IsNormalDomain I M y.1 (Metric.ball 0 r) ∧
+    y.2 ∈ riemannianExp I M y.1 '' Metric.ball 0 r}
+
+omit [I.Boundaryless] [T2Space M] in
+@[simp] theorem mem_normalDomainPairs {y : M × M} :
+    y ∈ normalDomainPairs I M r ↔ IsNormalDomain I M y.1 (Metric.ball 0 r) ∧
+      y.2 ∈ riemannianExp I M y.1 '' Metric.ball 0 r := Iff.rfl
+
+/-- Near a normal pair `(q, p)` the logarithm agrees with a smooth local map on all nearby
+normal pairs of the same radius. -/
+theorem exists_contMDiffAt_eventuallyEq_riemannianLog {q p : M}
+    (hq : IsNormalDomain I M q (Metric.ball 0 r))
+    (hp : p ∈ riemannianExp I M q '' Metric.ball 0 r) :
+    ∃ L : M × M → TangentBundle I M, ContMDiffAt (I.prod I) I.tangent ∞ L (q, p) ∧
+      L =ᶠ[𝓝[normalDomainPairs I M r] (q, p)]
+        fun y ↦ ⟨y.1, riemannianLog I M y.1 (Metric.ball 0 r) y.2⟩ := by
+  let F (z : TangentBundle I M) := (z.proj, riemannianExp I M z.proj z.snd)
+  let z : TangentBundle I M := ⟨q, riemannianLog I M q (Metric.ball 0 r) p⟩
+  have hz : z.snd ∈ Metric.ball 0 r := riemannianLog_mem hp
+  have hF : F z = (q, p) := Prod.ext rfl (riemannianExp_riemannianLog hp)
+  have he : IsLocalDiffeomorphAt I.tangent (I.prod I) ∞ F z :=
+    isLocalDiffeomorphAt_prodMk_proj_riemannianExp (hq.subset_expDomain hz)
+      (hq.isLocalDiffeomorphOn ⟨_, hz⟩)
+  let L : M × M → TangentBundle I M := he.localInverse
+  have hL : ContMDiffAt (I.prod I) I.tangent ∞ L (q, p) := hF ▸ he.contMDiffAt_localInverse
+  have hL₀ : L (q, p) = z := hF ▸ he.localInverse_left_inv he.localInverse_mem_target
+  let : IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x) :=
+    IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := I) (n := ∞)
+  have hnorm : ∀ᶠ y in 𝓝 (q, p), ‖(L y).snd‖ < r := by
+    refine hL.continuousAt.eventually (p := fun w ↦ ‖w.snd‖ < r) ?_
+    rw [hL₀]
+    exact (isOpen_lt (TauCeti.continuous_norm_bundle E _) continuous_const).mem_nhds
+      (mem_ball_zero_iff.1 hz)
+  have hright : ∀ᶠ y in 𝓝 (q, p), F (L y) = y := hF ▸ he.localInverse_eventuallyEq_right
+  refine ⟨L, hL, ?_⟩
+  filter_upwards [self_mem_nhdsWithin, hnorm.filter_mono nhdsWithin_le_nhds,
+    hright.filter_mono nhdsWithin_le_nhds] with y hy hynorm hyF
+  have hproj : (L y).proj = y.1 := congrArg Prod.fst hyF
+  have hFy : F ⟨y.1, riemannianLog I M y.1 (Metric.ball 0 r) y.2⟩ = y :=
+    Prod.ext rfl (riemannianExp_riemannianLog hy.2)
+  exact (injOn_prodMk_proj_riemannianExp
+      (W := {x | IsNormalDomain I M x (Metric.ball 0 r)}) (fun _ hx ↦ hx.injOn))
+    ⟨hproj ▸ hy.1, hynorm⟩ ⟨hy.1, mem_ball_zero_iff.1 (riemannianLog_mem hy.2)⟩
+    (hyF.trans hFy.symm)
+
+/-- The logarithm is jointly smooth within the set of all normal pairs of radius `r`. -/
+theorem contMDiffOn_totalSpaceMk_riemannianLog_normalDomainPairs :
+    ContMDiffOn (I.prod I) I.tangent ∞
+      (fun y : M × M ↦ (⟨y.1, riemannianLog I M y.1 (Metric.ball 0 r) y.2⟩ : TangentBundle I M))
+      (normalDomainPairs I M r) := by
+  intro y hy
+  obtain ⟨L, hL, hLlog⟩ := exists_contMDiffAt_eventuallyEq_riemannianLog hy.1 hy.2
+  exact hL.contMDiffWithinAt.congr_of_eventuallyEq_of_mem hLlog.symm hy
+
+/-- **The Riemannian logarithm is smooth in both points.** For a set `W` of points at which
 the tangent ball of radius `r` is a normal domain, the map `(x, y) ↦ (x, log_x y)` to the tangent
 bundle is smooth on the pairs with `x ∈ W` and `y ∈ exp_x '' B(0, r)`. -/
-theorem contMDiffOn_totalSpaceMk_riemannianLog (hWo : IsOpen W)
+theorem contMDiffOn_totalSpaceMk_riemannianLog
     (hW : ∀ q ∈ W, IsNormalDomain I M q (Metric.ball 0 r)) :
     ContMDiffOn (I.prod I) I.tangent ∞
       (fun x : M × M ↦ (⟨x.1, riemannianLog I M x.1 (Metric.ball 0 r) x.2⟩ : TangentBundle I M))
-      {x : M × M | x.1 ∈ W ∧ x.2 ∈ riemannianExp I M x.1 '' Metric.ball 0 r} := by
-  set F := fun z : TangentBundle I M ↦ (z.proj, riemannianExp I M z.proj z.snd)
-  set S := {z : TangentBundle I M | z.proj ∈ W ∧ ‖z.snd‖ < r}
-  set L := fun x : M × M ↦
-    (⟨x.1, riemannianLog I M x.1 (Metric.ball 0 r) x.2⟩ : TangentBundle I M)
-  intro x hx
-  have : Nonempty (TangentBundle I M) := ⟨⟨x.1, 0⟩⟩
-  have : IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x) :=
-    IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := I) (n := ∞)
-  have hinj : InjOn F S := injOn_prodMk_proj_riemannianExp fun q hq ↦ (hW q hq).injOn
-  have h := (isLocalDiffeomorphOn_prodMk_proj_riemannianExp (fun q hq ↦ (hW q hq).subset_expDomain)
-    fun q hq ↦ (hW q hq).isLocalDiffeomorphOn).contMDiffOn_invFunOn (hWo.norm_lt_bundle r) hinj
-  rw [image_prodMk_proj_riemannianExp_setOf_norm_lt] at h
-  -- On these pairs `L` is a right inverse of `F` with values in the tube, so it is the inverse
-  -- of `F` on the tube.
-  have hL : ∀ y ∈ {x : M × M | x.1 ∈ W ∧ x.2 ∈ riemannianExp I M x.1 '' Metric.ball 0 r},
-      L y ∈ S ∧ F (L y) = y := by
-    rintro ⟨y₁, y₂⟩ ⟨hy₁, hy₂⟩
-    exact ⟨⟨hy₁, mem_ball_zero_iff.1 (riemannianLog_mem hy₂)⟩,
-      Prod.ext rfl (riemannianExp_riemannianLog hy₂)⟩
-  have hinv : ∀ y ∈ {x : M × M | x.1 ∈ W ∧ x.2 ∈ riemannianExp I M x.1 '' Metric.ball 0 r},
-      L y = invFunOn F S y := fun y hy ↦ by
-    calc L y = invFunOn F S (F (L y)) := (hinj.leftInvOn_invFunOn (hL y hy).1).symm
-      _ = invFunOn F S y := by rw [(hL y hy).2]
-  exact (h x hx).congr hinv (hinv x hx)
-
-/-- **The Riemannian logarithm is continuous in both points.** The map `(x, y) ↦ (x, log_x y)` to
-the tangent bundle is continuous on the pairs such that the tangent ball of radius `r` at `x` is a
-normal domain and `y ∈ exp_x '' B(0, r)`. Unlike `contMDiffOn_totalSpaceMk_riemannianLog`, the
-base points need not form an open set. -/
-theorem continuousOn_totalSpaceMk_riemannianLog :
-    ContinuousOn
-      (fun x : M × M ↦ (⟨x.1, riemannianLog I M x.1 (Metric.ball 0 r) x.2⟩ : TangentBundle I M))
-      {x : M × M | IsNormalDomain I M x.1 (Metric.ball 0 r) ∧
-        x.2 ∈ riemannianExp I M x.1 '' Metric.ball 0 r} := by
-  set F := fun z : TangentBundle I M ↦ (z.proj, riemannianExp I M z.proj z.snd)
-  set S := {z : TangentBundle I M | IsNormalDomain I M z.proj (Metric.ball 0 r) ∧ ‖z.snd‖ < r}
-  set L := fun x : M × M ↦
-    (⟨x.1, riemannianLog I M x.1 (Metric.ball 0 r) x.2⟩ : TangentBundle I M)
-  have : IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x) :=
-    IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := I) (n := ∞)
-  have hL : ∀ x ∈ {x : M × M | IsNormalDomain I M x.1 (Metric.ball 0 r) ∧
-      x.2 ∈ riemannianExp I M x.1 '' Metric.ball 0 r}, L x ∈ S ∧ F (L x) = x := by
-    rintro ⟨x₁, x₂⟩ ⟨hx₁, hx₂⟩
-    exact ⟨⟨hx₁, mem_ball_zero_iff.1 (riemannianLog_mem hx₂)⟩,
-      Prod.ext rfl (riemannianExp_riemannianLog hx₂)⟩
-  have hinj : InjOn F S :=
-    injOn_prodMk_proj_riemannianExp (W := {q | IsNormalDomain I M q (Metric.ball 0 r)})
-      fun q hq ↦ hq.injOn
-  intro x hx
-  obtain ⟨e, hxe, hFe⟩ := (isLocalDiffeomorphOn_prodMk_proj_riemannianExp
-    (W := {q | IsNormalDomain I M q (Metric.ball 0 r)}) (fun q hq ↦ hq.subset_expDomain)
-    fun q hq ↦ hq.isLocalDiffeomorphOn).isLocalHomeomorphOn (L x) (hL x hx).1
-  have hex : e (L x) = x := by rw [← hFe]; exact (hL x hx).2
-  have hcont : ContinuousAt e.symm x := by
-    have := e.continuousAt_symm (e.map_source hxe)
-    rwa [hex] at this
-  have hsrc : ∀ᶠ y in 𝓝 x, e.symm y ∈ {z : TangentBundle I M | ‖z.snd‖ < r} := by
-    refine hcont.preimage_mem_nhds ?_
-    rw [← hex, e.left_inv hxe]
-    exact (isOpen_lt (TauCeti.continuous_norm_bundle E _) continuous_const).mem_nhds (hL x hx).1.2
-  have htgt : ∀ᶠ y in 𝓝 x, y ∈ e.target := by
-    rw [← hex]
-    exact e.open_target.mem_nhds (e.map_source hxe)
-  refine hcont.continuousWithinAt.congr_of_eventuallyEq ?_
-    ((e.left_inv hxe).symm.trans (congrArg e.symm hex))
-  filter_upwards [self_mem_nhdsWithin, mem_nhdsWithin_of_mem_nhds hsrc,
-    mem_nhdsWithin_of_mem_nhds htgt] with y hy hys hyt
-  have hFy : F (e.symm y) = y := (congrFun hFe (e.symm y)).trans (e.right_inv hyt)
-  have hproj : (e.symm y).proj = y.1 := congrArg Prod.fst hFy
-  exact hinj (hL y hy).1 ⟨hproj ▸ hy.1, hys⟩ ((hL y hy).2.trans hFy.symm)
+      {x : M × M | x.1 ∈ W ∧ x.2 ∈ riemannianExp I M x.1 '' Metric.ball 0 r} :=
+  contMDiffOn_totalSpaceMk_riemannianLog_normalDomainPairs.mono fun _ hy ↦ ⟨hW _ hy.1, hy.2⟩
 
 /-- **Geodesics from `x` towards `y` are smooth in both endpoints and time.** For an open set `W`
 of points at which the tangent ball of radius `r` is a normal domain, the map
@@ -208,7 +196,7 @@ theorem contMDiffAt_riemannianExp_smul_riemannianLog (hWo : IsOpen W)
     fun q hq ↦ (hW q hq).isLocalDiffeomorphOn
   have hxy : (x, y) ∈
       {x : M × M | x.1 ∈ W ∧ x.2 ∈ riemannianExp I M x.1 '' Metric.ball 0 r} := ⟨hx, hy⟩
-  have hL := (contMDiffOn_totalSpaceMk_riemannianLog hWo hW).contMDiffAt (hP.mem_nhds hxy)
+  have hL := (contMDiffOn_totalSpaceMk_riemannianLog hW).contMDiffAt (hP.mem_nhds hxy)
   have hG : ContMDiffAt ((I.prod I).prod 𝓘(ℝ)) I.tangent ∞
       (fun x : (M × M) × ℝ ↦
         (⟨x.1.1, x.2 • riemannianLog I M x.1.1 (Metric.ball 0 r) x.1.2⟩ : TangentBundle I M))
@@ -219,28 +207,45 @@ theorem contMDiffAt_riemannianExp_smul_riemannianLog (hWo : IsOpen W)
   exact (contMDiffOn_riemannianExp_tangentBundle.contMDiffAt
     (isOpen_setOfPred_mem_expDomain.mem_nhds hz)).comp ((x, y), t) hG
 
-/-- **Short geodesic segments are smooth in both endpoints.** For an open set `W` of points at
+/-- The radial geodesic segment is jointly smooth on all normal pairs of radius `r` and times
+in `[0, 1]`. -/
+theorem contMDiffOn_riemannianExp_smul_riemannianLog_normalDomainPairs :
+    ContMDiffOn ((I.prod I).prod 𝓘(ℝ)) I ∞
+      (fun x : (M × M) × ℝ ↦
+        riemannianExp I M x.1.1 (x.2 • riemannianLog I M x.1.1 (Metric.ball 0 r) x.1.2))
+      (normalDomainPairs I M r ×ˢ Icc (0 : ℝ) 1) := by
+  have hG : ContMDiffOn ((I.prod I).prod 𝓘(ℝ)) I.tangent ∞
+      (fun x : (M × M) × ℝ ↦
+        (⟨x.1.1, x.2 • riemannianLog I M x.1.1 (Metric.ball 0 r) x.1.2⟩ : TangentBundle I M))
+      (normalDomainPairs I M r ×ˢ Icc (0 : ℝ) 1) :=
+    contMDiff_snd.contMDiffOn.smul_totalSpace
+      (contMDiffOn_totalSpaceMk_riemannianLog_normalDomainPairs.comp
+        contMDiff_fst.contMDiffOn Set.mapsTo_fst_prod)
+  refine contMDiffOn_riemannianExp_tangentBundle.comp hG ?_
+  rintro ⟨⟨x, y⟩, t⟩ ⟨⟨hx, hy⟩, ht⟩
+  exact hx.subset_expDomain (hx.smul_mem (riemannianLog_mem hy) ht.1 ht.2)
+
+/-- **Short geodesic segments are smooth in both endpoints.** For a set `W` of points at
 which the tangent ball of radius `r` is a normal domain, the radial geodesic segment
 `t ↦ exp_x (t • log_x y)`, `t ∈ [0, 1]`, from `x` to `y` depends smoothly on `(x, y, t)` for
 `x ∈ W` and `y ∈ exp_x '' B(0, r)`. -/
-theorem contMDiffOn_riemannianExp_smul_riemannianLog (hWo : IsOpen W)
+theorem contMDiffOn_riemannianExp_smul_riemannianLog
     (hW : ∀ q ∈ W, IsNormalDomain I M q (Metric.ball 0 r)) :
     ContMDiffOn ((I.prod I).prod 𝓘(ℝ)) I ∞
       (fun x : (M × M) × ℝ ↦
         riemannianExp I M x.1.1 (x.2 • riemannianLog I M x.1.1 (Metric.ball 0 r) x.1.2))
       ({x : M × M | x.1 ∈ W ∧ x.2 ∈ riemannianExp I M x.1 '' Metric.ball 0 r} ×ˢ
-        Icc (0 : ℝ) 1) := by
-  rintro ⟨⟨x, y⟩, t⟩ ⟨⟨hx, hy⟩, ht⟩
-  exact (contMDiffAt_riemannianExp_smul_riemannianLog hWo hW hx hy ((hW x hx).subset_expDomain
-    ((hW x hx).smul_mem (riemannianLog_mem hy) ht.1 ht.2))).contMDiffWithinAt
+        Icc (0 : ℝ) 1) :=
+  contMDiffOn_riemannianExp_smul_riemannianLog_normalDomainPairs.mono
+    fun _ ⟨⟨hx, hy⟩, ht⟩ ↦ ⟨⟨hW _ hx, hy⟩, ht⟩
 
 /-- **The squared norm of the Riemannian logarithm is jointly smooth in both points.** -/
-theorem contMDiffOn_norm_riemannianLog_sq (hWo : IsOpen W)
+theorem contMDiffOn_norm_riemannianLog_sq
     (hW : ∀ q ∈ W, IsNormalDomain I M q (Metric.ball 0 r)) :
     ContMDiffOn (I.prod I) 𝓘(ℝ) ∞
       (fun x : M × M ↦ ‖riemannianLog I M x.1 (Metric.ball 0 r) x.2‖ ^ 2)
       {x : M × M | x.1 ∈ W ∧ x.2 ∈ riemannianExp I M x.1 '' Metric.ball 0 r} := by
-  have hL := contMDiffOn_totalSpaceMk_riemannianLog hWo hW
+  have hL := contMDiffOn_totalSpaceMk_riemannianLog hW
   have hinner : ContMDiffOn (I.prod I) 𝓘(ℝ) ∞
       (fun x : M × M ↦ inner ℝ (riemannianLog I M x.1 (Metric.ball 0 r) x.2)
         (riemannianLog I M x.1 (Metric.ball 0 r) x.2))
@@ -249,16 +254,16 @@ theorem contMDiffOn_norm_riemannianLog_sq (hWo : IsOpen W)
       (b := Prod.fst) hL hL
   simpa only [real_inner_self_eq_norm_sq] using hinner
 
-/-- On an open uniformly normal set `W`, the radial geodesic segment map
+/-- On a uniformly normal set `W`, the radial geodesic segment map
 `(x, y, t) ↦ exp_x (t • log_x y)` using `hW.normalRadius` is smooth on `(W ×ˢ W) ×ˢ Icc 0 1`. -/
-theorem IsUniformlyNormal.contMDiffOn_riemannianExp_smul_riemannianLog (hWo : IsOpen W)
+theorem IsUniformlyNormal.contMDiffOn_riemannianExp_smul_riemannianLog
     (hW : IsUniformlyNormal I W) :
     ContMDiffOn ((I.prod I).prod 𝓘(ℝ)) I ∞
       (fun x : (M × M) × ℝ ↦
         riemannianExp I M x.1.1
           (x.2 • riemannianLog I M x.1.1 (Metric.ball 0 hW.normalRadius) x.1.2))
       ((W ×ˢ W) ×ˢ Icc (0 : ℝ) 1) :=
-  (TauCeti.Manifold.contMDiffOn_riemannianExp_smul_riemannianLog hWo
+  (TauCeti.Manifold.contMDiffOn_riemannianExp_smul_riemannianLog
     fun _ hq ↦ hW.isNormalDomain_ball hq).mono fun _ ⟨⟨hx, hy⟩, ht⟩ ↦
       ⟨⟨hx, hW.subset_image_riemannianExp_ball hx hy⟩, ht⟩
 
@@ -293,19 +298,19 @@ theorem contMDiffOn_riemannianExp_smul_riemannianLog_of_forall_isNormalDomain
       (fun x : (M × M) × ℝ ↦
         riemannianExp I M x.1.1 (x.2 • riemannianLog I M x.1.1 (Metric.ball 0 r) x.1.2))
       ({x : M × M | edist x.1 x.2 < ENNReal.ofReal r} ×ˢ Icc (0 : ℝ) 1) := by
-  have h := contMDiffOn_riemannianExp_smul_riemannianLog isOpen_univ fun q _ ↦ hW q
+  have h := contMDiffOn_riemannianExp_smul_riemannianLog (W := univ) fun q _ ↦ hW q
   rw [setOf_mem_riemannianExp_image_ball_eq fun q _ ↦ hW q] at h
   simpa only [mem_univ, true_and] using h
 
-/-- **The squared Riemannian distance is jointly smooth in both endpoints.** For an open set `W` of
+/-- **The squared Riemannian distance is jointly smooth in both endpoints.** For a set `W` of
 points at which the tangent ball of radius `r` is a normal domain, `(x, y) ↦ (edist x y).toReal ^ 2`
 is smooth on `{x : M × M | x.1 ∈ W ∧ edist x.1 x.2 < ENNReal.ofReal r}`. -/
-theorem contMDiffOn_toReal_edist_sq (hWo : IsOpen W)
+theorem contMDiffOn_toReal_edist_sq
     (hW : ∀ q ∈ W, IsNormalDomain I M q (Metric.ball 0 r)) :
     ContMDiffOn (I.prod I) 𝓘(ℝ) ∞
       (fun x : M × M ↦ (edist x.1 x.2).toReal ^ 2)
       {x : M × M | x.1 ∈ W ∧ edist x.1 x.2 < ENNReal.ofReal r} := by
-  have hlog := contMDiffOn_norm_riemannianLog_sq hWo hW
+  have hlog := contMDiffOn_norm_riemannianLog_sq hW
   rw [setOf_mem_riemannianExp_image_ball_eq hW] at hlog
   refine hlog.congr fun ⟨x, y⟩ ⟨hx, hxy⟩ ↦ ?_
   dsimp only
@@ -321,7 +326,7 @@ theorem contMDiffAt_toReal_edist_sq (hWo : IsOpen W)
   have hP := isOpen_setOf_mem_riemannianExp_image_ball hWo (fun q hq ↦ (hW q hq).subset_expDomain)
     fun q hq ↦ (hW q hq).isLocalDiffeomorphOn
   rw [setOf_mem_riemannianExp_image_ball_eq hW] at hP
-  exact (contMDiffOn_toReal_edist_sq hWo hW).contMDiffAt (hP.mem_nhds ⟨hx, hxy⟩)
+  exact (contMDiffOn_toReal_edist_sq hW).contMDiffAt (hP.mem_nhds ⟨hx, hxy⟩)
 
 /-- **The Riemannian distance is jointly smooth away from the diagonal.** At every pair `(x, y)` of
 distinct points with `x` in an open uniformly normal set `W` of radius `r` and

@@ -12,13 +12,15 @@ import Mathlib.Topology.Compactness.LocallyFinite
 /-!
 # Pointwise sums and finite localization by partitions of unity
 
-Two facts about the finite set `ρ.finsupport x` of indices whose function does not vanish at `x`,
-for a partition of unity `ρ`: every such index `i` has `x ∈ U i` for any cover `U` to which `ρ` is
-subordinate (`PartitionOfUnity.IsSubordinate.mem_of_mem_finsupport`), and a weighted sum
-`∑ i ∈ ρ.finsupport x, ρ i x • w i` whose summands `w i` all equal `v` is `v`
-(`PartitionOfUnity.sum_finsupport_smul_eq_of_forall_eq`). Together they collapse the
-partition-of-unity sums that glue local constructions over the members of a cover. Over a compact
-set `C`, the finitely many functions whose supports meet `C` already sum to one on `C`
+For a partition of unity `ρ` subordinate to `U`, each index `i ∈ ρ.finsupport x` satisfies
+`x ∈ U i` (`PartitionOfUnity.IsSubordinate.mem_of_mem_finsupport`). In particular, the positive
+set of each weight lies in the corresponding member of `U`
+(`PartitionOfUnity.IsSubordinate.setOf_pos_subset`).
+
+At a point `x` where the weights sum to one, a weighted sum
+`∑ i ∈ ρ.finsupport x, ρ i x • w i` whose terms `w i` all equal `v` is `v`
+(`PartitionOfUnity.sum_finsupport_smul_eq_of_forall_eq`). Over a compact set `C` covered by the
+partition, the finitely many functions whose supports meet `C` already sum to one on `C`
 (`PartitionOfUnity.sum_finite_inter_compact_eq_one`).
 
 For a compactly supported function `f` and a partition of unity covering `tsupport f`,
@@ -41,6 +43,13 @@ variable {ι X : Type*} [TopologicalSpace X] {s : Set X} {ρ : PartitionOfUnity 
 theorem IsSubordinate.mem_of_mem_finsupport {U : ι → Set X} (hρ : ρ.IsSubordinate U) {i : ι}
     (hi : i ∈ ρ.finsupport x) : x ∈ U i :=
   hρ i (subset_tsupport _ ((ρ.mem_finsupport x).1 hi))
+
+/-- For a partition subordinate to `U`, the positive set of each weight lies in the
+corresponding member of `U`. -/
+theorem IsSubordinate.setOf_pos_subset {U : ι → Set X} (hρ : ρ.IsSubordinate U) (i : ι) :
+    {x | 0 < ρ i x} ⊆ U i :=
+  fun x hx ↦ hρ.mem_of_mem_finsupport ((ρ.mem_finsupport x).mpr
+    (Function.mem_support.mpr (mem_ofPred.mp hx).ne'))
 
 /-- At a point `x ∈ s`, a weighted sum `∑ i ∈ ρ.finsupport x, ρ i x • w i` whose summands with
 `ρ i x ≠ 0` all equal `v` is `v`. -/

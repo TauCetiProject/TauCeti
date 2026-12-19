@@ -1038,7 +1038,7 @@ theorem convex_range_domRestrict_of_isCompact
   have hrange : LinearMap.range L.toLinearMap = F.map
       (leftInvariantDerivationLieEquivGroupLieAlgebra (I := I) (G := K)
         BoundarylessManifold.isInteriorPoint).toLinearEquiv.toLinearMap :=
-    d.range_groupLieAlgebraMap_subtype
+    d.range_groupLieAlgebraMap_subtype_eq_map
   let Φ := (LinearEquiv.ofInjective L.toLinearMap d.injective_groupLieAlgebraMap_subtype).trans
     (LinearEquiv.ofEq _ _ hrange)
   -- Restricting to `t` is precomposing `ν x ∘ dι` with `Φ⁻¹`.

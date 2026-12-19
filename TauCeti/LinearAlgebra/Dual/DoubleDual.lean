@@ -45,6 +45,8 @@ the existence of a nonzero `f`-semilinear functional `M →ₛₗ[f] k`
 
 * `TauCeti.Module.Dual.injective_eval_iff`: `Module.Dual.eval R M` is injective if and only if every
   nonzero element of `M` is not killed by some `R`-linear functional.
+* `TauCeti.Module.Dual.exists_linearMap_fractionRing_ne_zero`: over an integral domain `R`, the
+  linear maps into the fraction field separate the points of every torsion-free module.
 * `TauCeti.Module.Dual.injective_eval_of_finite`: over any integral domain `R`, a finitely
   generated torsion-free `R`-module has injective double-dual evaluation.
 * `TauCeti.exists_linearMap_map_one_ne_zero_of_injective`: a finite algebra with injective
@@ -87,6 +89,20 @@ theorem injective_eval_iff {R : Type*} {M : Type*} [CommSemiring R] [AddCommGrou
     obtain ⟨φ, hφ⟩ := h x hx0
     exact hφ (by simpa using LinearMap.congr_fun hx φ)
 
+/-- **Functionals with values in the fraction field separate points.** Over an integral domain `R`,
+a nonzero element of a torsion-free module is not killed by some `R`-linear map into the fraction
+field. No finiteness is assumed. -/
+theorem exists_linearMap_fractionRing_ne_zero {R M : Type*} [CommRing R] [IsDomain R]
+    [AddCommGroup M] [Module R M] [Module.IsTorsionFree R M] {x : M} (hx : x ≠ 0) :
+    ∃ l : M →ₗ[R] FractionRing R, l x ≠ 0 := by
+  let f := LocalizedModule.mkLinearMap (nonZeroDivisors R) M
+  have hf : Function.Injective f :=
+    (IsLocalizedModule.injective_iff_isRegular (nonZeroDivisors R) f).mpr fun c ↦
+      (IsRegular.of_ne_zero (nonZeroDivisors.ne_zero c.property)).isSMulRegular
+  obtain ⟨ψ, hψ⟩ :=
+    Module.Projective.exists_dual_ne_zero (FractionRing R) ((map_ne_zero_iff f hf).mpr hx)
+  exact ⟨(ψ.restrictScalars R).comp f, hψ⟩
+
 /-- Over an integral domain `R`, `Module.Dual.eval R M` is injective for any finitely generated
 torsion-free `R`-module `M` (without requiring `IsNoetherianRing R`). -/
 theorem injective_eval_of_finite {R M : Type*} [CommRing R] [IsDomain R] [AddCommGroup M]
@@ -94,30 +110,25 @@ theorem injective_eval_of_finite {R M : Type*} [CommRing R] [IsDomain R] [AddCom
     Function.Injective (Module.Dual.eval R M) := by
   classical
   let K := FractionRing R
-  let V := LocalizedModule (nonZeroDivisors R) M
-  let f : M →ₗ[R] V := LocalizedModule.mkLinearMap (nonZeroDivisors R) M
-  have hf : Function.Injective f :=
-    (IsLocalizedModule.injective_iff_isRegular (nonZeroDivisors R) f).mpr fun c ↦
-      (IsRegular.of_ne_zero (nonZeroDivisors.ne_zero c.property)).isSMulRegular
   obtain ⟨s, hs⟩ := Module.Finite.fg_top (R := R) (M := M)
   refine injective_eval_iff.mpr fun x hx ↦ ?_
-  obtain ⟨ψ, hψx⟩ := Module.Projective.exists_dual_ne_zero K ((map_ne_zero_iff f hf).mpr hx)
+  obtain ⟨l, hlx⟩ := exists_linearMap_fractionRing_ne_zero (R := R) hx
   obtain ⟨d, hd⟩ :=
-    IsLocalization.exist_integer_multiples_of_finite (nonZeroDivisors R) (fun y : s ↦ ψ (f y.val))
-  have hmem : ∀ m : M, (d : R) • ψ (f m) ∈ LinearMap.range (Algebra.linearMap R K) := by
+    IsLocalization.exist_integer_multiples_of_finite (nonZeroDivisors R) (fun y : s ↦ l y.val)
+  have hmem : ∀ m : M, (d : R) • l m ∈ LinearMap.range (Algebra.linearMap R K) := by
     suffices ⊤ ≤ (LinearMap.range (Algebra.linearMap R K)).comap
-        ((d : R) • (ψ.restrictScalars R).comp f) from fun m ↦ this trivial
+        ((d : R) • l) from fun m ↦ this trivial
     rw [← hs, Submodule.span_le]
     exact fun m hm ↦ hd ⟨m, hm⟩
   let φ : Module.Dual R M :=
-    ((d : R) • (ψ.restrictScalars R).comp f).codRestrictOfInjective
+    ((d : R) • l).codRestrictOfInjective
       (Algebra.linearMap R K) (IsFractionRing.injective R K) hmem
   refine ⟨φ, fun hφ0 ↦ ?_⟩
-  have hmap : algebraMap R K (φ x) = algebraMap R K (d : R) * ψ (f x) := by
+  have hmap : algebraMap R K (φ x) = algebraMap R K (d : R) * l x := by
     simpa [φ, Algebra.smul_def] using
-      LinearMap.codRestrictOfInjective_comp_apply ((d : R) • (ψ.restrictScalars R).comp f)
+      LinearMap.codRestrictOfInjective_comp_apply ((d : R) • l)
         (Algebra.linearMap R K) (IsFractionRing.injective R K) hmem x
-  exact mul_ne_zero (IsFractionRing.to_map_ne_zero_of_mem_nonZeroDivisors d.property) hψx
+  exact mul_ne_zero (IsFractionRing.to_map_ne_zero_of_mem_nonZeroDivisors d.property) hlx
     (by rwa [hφ0, map_zero, eq_comm] at hmap)
 
 universe u v w
