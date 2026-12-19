@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Bialgebra.Hom
+public import TauCeti.Algebra.Module.GradedModule.TensorProduct.Basic
+public import TauCeti.RingTheory.GradedAlgebra.DirectSum
 public import TauCeti.RingTheory.MvPolynomial.Quasisymmetric.Stable.Fundamental
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.Bialgebra
 import Mathlib.LinearAlgebra.TensorProduct.Basis
@@ -32,6 +34,10 @@ On the fundamental quasisymmetric functions, `Δ F_α = ∑ F_β ⊗ F_γ` over 
 concatenation `β · γ` or near-concatenation `β ⊙ γ` is `α`. There is one such pair for each
 `j = 0, …, n`, obtained by cutting `α` at `j`.
 
+The comultiplication preserves degree, and every quasisymmetric function of degree `0` is a scalar:
+`QSym_R` is a connected graded bialgebra for its grading by the summands
+`DirectSum.summand R (fun n => TauCeti.stableQuasisymmetricSubmodule R n)`.
+
 For symmetric functions the order of the two segments is irrelevant and `Δ` is the comultiplication
 of `Λ_R`: over a commutative ring the inclusion `ι : Λ_R → QSym_R` is a morphism of bialgebras.
 
@@ -54,6 +60,9 @@ of `Λ_R`: over a commutative ring the inclusion `ι : Λ_R → QSym_R` is a mor
 * `TauCeti.QuasisymmetricFunction.coeff_splitSpecialization`,
   `TauCeti.QuasisymmetricFunction.ext_splitSpecialization`: the coefficients of the split
   specializations, which determine an element of `QSym_R ⊗ QSym_R`.
+* `TauCeti.QuasisymmetricFunction.isHomogeneous_comul`,
+  `TauCeti.QuasisymmetricFunction.algebraMap_summand_zero_surjective`: `QSym_R` is a connected
+  graded bialgebra.
 * `TauCeti.SymmetricFunction.comul_toQuasisymmetricFunction`,
   `TauCeti.SymmetricFunction.counit_toQuasisymmetricFunction`: `ι` commutes with the
   comultiplications and the counits.
@@ -68,7 +77,8 @@ of `Λ_R`: over a commutative ring the inclusion `ι : Λ_R → QSym_R` is a mor
   `QSym` and the coproduct of `M_α`, and Proposition 5.2.15 for the coproduct of `F_α`.
 
 The statements follow those for the symmetric functions in
-`TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.Bialgebra`.
+`TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.Bialgebra` and, for the grading,
+`TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.GradedBialgebra`.
 -/
 
 public section
@@ -366,6 +376,57 @@ theorem comul_of_stableFundamentalQuasisymmetric (α : Composition n) :
     (by simp)]
   -- The terms with a fixed cut `j` add up to `F_β ⊗ F_γ`.
   exact sum_congr rfl fun j _ => sum_tmul_of_stableMonomialQuasisymmetric α _ j rfl
+
+/-! ### The grading -/
+
+open _root_.DirectSum
+
+variable (R) in
+/-- **The comultiplication of the quasisymmetric functions preserves degree**: it sends `QSymⁿ` to
+the sum of the `QSymⁱ ⊗ QSymʲ` with `i + j = n`. -/
+theorem isHomogeneous_comul :
+    LinearMap.IsHomogeneous (Coalgebra.comul (R := R) (A := QuasisymmetricFunction R))
+      (summand R fun n => stableQuasisymmetricSubmodule R n)
+      ((InternalGrading.ofDecomposition
+          (summand R fun n => stableQuasisymmetricSubmodule R n)).tensorProduct
+        (InternalGrading.ofDecomposition
+          (summand R fun n => stableQuasisymmetricSubmodule R n))).piece 0 := by
+  refine LinearMap.isHomogeneous_def.mpr fun n x hx => ?_
+  rw [add_zero]
+  rw [summand_def, ← Submodule.map_top, ← (stableMonomialQuasisymmetricBasis R n).span_eq,
+    Submodule.map_span] at hx
+  refine (Submodule.span_le (p := Submodule.comap (Coalgebra.comul (R := R)) _)).mpr ?_ hx
+  rintro _ ⟨_, ⟨α, rfl⟩, rfl⟩
+  rw [SetLike.mem_coe, Submodule.mem_comap, stableMonomialQuasisymmetricBasis_apply, lof_eq_of,
+    comul_of_stableMonomialQuasisymmetric]
+  refine sum_mem fun i _ => ?_
+  -- The cut of `α` after `i` parts has sizes `sizeUpTo i` and `n - sizeUpTo i`.
+  have h := InternalGrading.tmul_mem_tensorProduct_ofDecomposition
+    (summand R fun n => stableQuasisymmetricSubmodule R n)
+    (summand R fun n => stableQuasisymmetricSubmodule R n)
+    (of_mem_summand (R := R) (M := fun n => stableQuasisymmetricSubmodule R n) _
+      (stableMonomialQuasisymmetric R (α.take i)))
+    (of_mem_summand (R := R) (M := fun n => stableQuasisymmetricSubmodule R n) _
+      (stableMonomialQuasisymmetric R (α.drop i)))
+  rwa [Nat.add_sub_cancel' (α.sizeUpTo_le i)] at h
+
+variable (R) in
+/-- **The quasisymmetric functions are connected**: every quasisymmetric function of degree `0` is
+a scalar. -/
+theorem algebraMap_summand_zero_surjective :
+    Function.Surjective
+      (algebraMap R (summand R (fun n => stableQuasisymmetricSubmodule R n) 0)) := by
+  rintro ⟨x, hx⟩
+  obtain ⟨f, rfl⟩ := mem_summand.mp hx
+  -- In degree `0` every monomial quasisymmetric function is `1`.
+  have h : (DirectSum.of _ 0 f : QuasisymmetricFunction R) =
+      algebraMap R _ (∑ α, (stableMonomialQuasisymmetricBasis R 0).repr f α) := by
+    conv_lhs => rw [← (stableMonomialQuasisymmetricBasis R 0).sum_repr f]
+    rw [map_sum, map_sum]
+    refine Finset.sum_congr rfl fun α _ => ?_
+    rw [of_smul, stableMonomialQuasisymmetricBasis_apply, of_stableMonomialQuasisymmetric_zero,
+      Algebra.algebraMap_eq_smul_one]
+  exact ⟨_, Subtype.ext ((SetLike.GradeZero.coe_algebraMap _ _).trans h.symm)⟩
 
 end CommSemiring
 

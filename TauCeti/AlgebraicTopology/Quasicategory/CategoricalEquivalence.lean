@@ -70,6 +70,9 @@ the full faithfulness of `f`.
   equivalences of `Fun(X, Y)`.
 * `SSet.QCat.nonempty_iso_of_isEquivalence`: conversely, an equivalence of `Fun(X, Y)` between the
   vertices corresponding to `f` and `g` gives an invertible `2`-morphism `f ≅ g`.
+* `SSet.QCat.isCategoricalEquivalence_of_isEquivalence_comp`: a map is a categorical equivalence
+  when both composites with some map back are equivalent to the identities in the functor
+  quasicategories.
 * `SSet.QCat.IsCategoricalEquivalence.of_iso`,
   `SSet.QCat.IsCategoricalEquivalence.of_isEquivalence`: categorical equivalences are invariant
   under invertible `2`-morphisms, that is under equivalences of `Fun(X, Y)`.
@@ -226,6 +229,17 @@ lemma isCategoricalEquivalence_iff_exists_equivalence (f : X ⟶ Y) :
   ⟨fun ⟨_, ⟨η⟩, ⟨ε⟩⟩ ↦ ⟨.mkOfAdjointifyCounit η ε, rfl⟩,
     fun ⟨e, he⟩ ↦ he ▸ ⟨e.inv, ⟨e.unit⟩, ⟨e.counit⟩⟩⟩
 
+/-- A map `f : X ⟶ Y` of quasicategories is a categorical equivalence when some `g : Y ⟶ X` has
+both composites `f ≫ g` and `g ≫ f` related to the identities by equivalences of the functor
+quasicategories. -/
+lemma isCategoricalEquivalence_of_isEquivalence_comp {f : X ⟶ Y} (g : Y ⟶ X)
+    {α : Edge ((ihomObj₀Equiv X.obj X.obj).symm (f ≫ g).hom)
+      ((ihomObj₀Equiv X.obj X.obj).symm (𝟙 X : X ⟶ X).hom)} (hα : α.IsEquivalence)
+    {β : Edge ((ihomObj₀Equiv Y.obj Y.obj).symm (g ≫ f).hom)
+      ((ihomObj₀Equiv Y.obj Y.obj).symm (𝟙 Y : Y ⟶ Y).hom)} (hβ : β.IsEquivalence) :
+    IsCategoricalEquivalence f :=
+  ⟨g, ⟨(nonempty_iso_of_isEquivalence hα).some.symm⟩, nonempty_iso_of_isEquivalence hβ⟩
+
 namespace IsCategoricalEquivalence
 
 /-- The identity of a quasicategory is a categorical equivalence. -/
@@ -302,6 +316,25 @@ lemma of_comp_right {f : X ⟶ Y} {g : Y ⟶ Z} (hg : IsCategoricalEquivalence g
   exact of_iso (Bicategory.associator _ _ _ ≪≫ Bicategory.whiskerLeftIso f e.unit.symm ≪≫
     Bicategory.rightUnitor f)
     (hfg.comp ((isCategoricalEquivalence_iff_exists_equivalence _).2 ⟨e.symm, rfl⟩))
+
+/-- Two out of six for categorical equivalences, in its middle-map form. -/
+lemma of_comp_of_comp {W : QCat.{u}} {f : W ⟶ X} {g : X ⟶ Y} {h : Y ⟶ Z}
+    (hfg : IsCategoricalEquivalence (f ≫ g)) (hgh : IsCategoricalEquivalence (g ≫ h)) :
+    IsCategoricalEquivalence g := by
+  obtain ⟨e₁, h₁⟩ := (isCategoricalEquivalence_iff_exists_equivalence _).mp hfg
+  let a := e₁.inv
+  have ha : a ≫ (f ≫ g) ≅ 𝟙 Y := Bicategory.whiskerLeftIso _ (eqToIso h₁.symm) ≪≫ e₁.counit
+  obtain ⟨e₂, h₂⟩ := (isCategoricalEquivalence_iff_exists_equivalence _).mp hgh
+  let b := e₂.inv
+  have hb : 𝟙 X ≅ (g ≫ h) ≫ b := e₂.unit ≪≫ Bicategory.whiskerRightIso (eqToIso h₂) _
+  have e : (a ≫ f) ≫ g ≅ 𝟙 Y := Bicategory.associator _ _ _ ≪≫ ha
+  have d : 𝟙 X ≅ g ≫ h ≫ b := hb ≪≫ Bicategory.associator _ _ _
+  have i : a ≫ f ≅ h ≫ b :=
+    (Bicategory.rightUnitor _).symm ≪≫ Bicategory.whiskerLeftIso _ d ≪≫
+      (Bicategory.associator _ _ _).symm ≪≫ Bicategory.whiskerRightIso e _ ≪≫
+        Bicategory.leftUnitor _
+  exact (isCategoricalEquivalence_iff_exists_equivalence _).mpr
+    ⟨.mkOfAdjointifyCounit (d ≪≫ Bicategory.whiskerLeftIso _ i.symm) e, rfl⟩
 
 /-- Precomposition `Fun(Y, E) ⟶ Fun(X, E)` with a categorical equivalence `g : X ⟶ Y` is a
 categorical equivalence, with quasi-inverse the precomposition with a quasi-inverse of `g`. -/

@@ -418,6 +418,64 @@ theorem movingEndsInputBandChart_scale_eq (ha : a i ≠ 0) (ζ : ℝ × ℝ) :
     norm_div]
   field_simp
 
+/-- The chart of the input end `i` is the positive end chart `φ'_0` of the pair of pants moved by
+the affine map `w ↦ c i + a i w`. -/
+theorem movingEndsInputBandChart_chart_eq_comp (ha : a i ≠ 0) :
+    (movingEndsInputBandChart c a i ha).chart =
+      realChart (fun w ↦ c i + a i * w) ∘ positiveEndChart zero := by
+  rw [movingEndsInputBandChart_chart, movingEndChart_some,
+    realChart_add_mul_comp_positiveEndChart_zero]
+
+/-- Beyond the height `0` of the input end `i`, its chart avoids every center `c j`, when the discs
+`|w - c j| < |a j| / 2` of the input ends are pairwise disjoint. -/
+theorem equivRealProdCLM_symm_movingEndsInputBandChart_chart_ne (ha : a i ≠ 0)
+    (hsep : Pairwise fun i j ↦ ‖a i‖ / 2 + ‖a j‖ / 2 ≤ ‖c i - c j‖) {ζ : ℝ × ℝ} (hζ : 0 < ζ.1)
+    (j : ι) :
+    Complex.equivRealProdCLM.symm ((movingEndsInputBandChart c a i ha).chart ζ) ≠ c j := by
+  rw [movingEndsInputBandChart_chart, movingEndChart_some]
+  exact equivRealProdCLM_symm_realChart_add_mul_cylindricalEndLift_ne hsep ha hζ j
+
+/-- Beyond the height `0` of the input end `i`, the conformal factor `r √ρ` of the cylindrical
+weight `ρ` read in its chart is at least `1`. -/
+theorem one_le_movingEndsInputBandChart_scale_mul_sqrt_movingEndsWeight (ha : a i ≠ 0)
+    {ζ : ℝ × ℝ} (hζ : 0 ≤ ζ.1) :
+    1 ≤ (movingEndsInputBandChart c a i ha).scale ζ *
+      √(movingEndsWeight c ((movingEndsInputBandChart c a i ha).chart ζ)) := by
+  have h := inv_movingEndsWeight_le_det_fderiv_movingEndChart (c := c) (a := a) (e := some i)
+    (fun j hj ↦ by cases hj; exact ha) hζ
+  rw [← movingEndsInputBandChart_chart ha, ConformalBandChart.det_fderiv_chart] at h
+  have hρ := movingEndsWeight_pos c ((movingEndsInputBandChart c a i ha).chart ζ)
+  have hr := (movingEndsInputBandChart c a i ha).scale_pos ζ
+  have h1 : 1 ≤ (movingEndsInputBandChart c a i ha).scale ζ ^ 2 *
+      movingEndsWeight c ((movingEndsInputBandChart c a i ha).chart ζ) := by
+    have := mul_le_mul_of_nonneg_right h hρ.le
+    rwa [inv_mul_cancel₀ hρ.ne'] at this
+  calc (1 : ℝ) = √1 := Real.sqrt_one.symm
+    _ ≤ √((movingEndsInputBandChart c a i ha).scale ζ ^ 2 *
+        movingEndsWeight c ((movingEndsInputBandChart c a i ha).chart ζ)) := Real.sqrt_le_sqrt h1
+    _ = _ := by rw [Real.sqrt_mul (sq_nonneg _), Real.sqrt_sq hr.le]
+
+/-- Beyond the height `0` of the input end `i`, the conformal factor `r √ρ` of the cylindrical
+weight `ρ` read in its chart is at most `2π √(∑ j (|a i| / |a j|)² + |a i|² / 4)`, when the discs
+`|w - c j| < |a j| / 2` of the input ends are pairwise disjoint. -/
+theorem movingEndsInputBandChart_scale_mul_sqrt_movingEndsWeight_le (ha : ∀ j, a j ≠ 0)
+    (hsep : Pairwise fun i j ↦ ‖a i‖ / 2 + ‖a j‖ / 2 ≤ ‖c i - c j‖) {ζ : ℝ × ℝ} (hζ : 0 ≤ ζ.1) :
+    (movingEndsInputBandChart c a i (ha i)).scale ζ *
+        √(movingEndsWeight c ((movingEndsInputBandChart c a i (ha i)).chart ζ)) ≤
+      2 * π * √((∑ j, (‖a i‖ / ‖a j‖) ^ 2) + ‖a i‖ ^ 2 / 4) := by
+  refine (movingEndsInputBandChart c a i (ha i)).scale_mul_sqrt_le_of_mul_sq_le (by positivity) ?_
+  have hzc : Complex.equivRealProdCLM.symm (movingEndChart c a (some i) ζ) ≠ c i :=
+    (ne_movingEndsInputBandChart_center_iff (ha i)).1 (by
+      rw [← movingEndsInputBandChart_chart (ha i)]
+      exact (movingEndsInputBandChart c a i (ha i)).chart_ne_center ζ)
+  have h := movingEndsWeight_mul_norm_sub_sq_le ha hsep hzc
+    (norm_equivRealProdCLM_symm_movingEndChart_some_sub_le hζ)
+  have hK : (2 * π * √((∑ j, (‖a i‖ / ‖a j‖) ^ 2) + ‖a i‖ ^ 2 / 4)) ^ 2 =
+      (2 * π) ^ 2 * ((∑ j, (‖a i‖ / ‖a j‖) ^ 2) + ‖a i‖ ^ 2 / 4) := by
+    rw [mul_pow, Real.sq_sqrt (by positivity)]
+  rw [hK, movingEndsInputBandChart_chart, movingEndsInputBandChart_scale_eq]
+  nlinarith [mul_le_mul_of_nonneg_left h (sq_nonneg (2 * π))]
+
 /-! ### The end cutoffs of the input ends -/
 
 /-- The cutoff of the input end `i` at the height `T`: the end cutoff `endCutoff 0 T` of the input

@@ -194,7 +194,7 @@ private theorem relIndex_satSubLattice_eq (L : IntegralLattice V) (P : Submodule
     exact AddMonoidHom.range_eq_map _
   rw [L_sat.restrictFull_carrier, hsub, hcarrier,
     AddSubgroup.relIndex_map_map_of_injective _ _ hι₁, AddSubgroup.relIndex_top_right]
-  exact P.relIndex_saturation_eq_card_torsion
+  exact P.relIndex_saturation (nonZeroDivisors ℤ)
 
 /-- For any submodule `P` of an integral lattice `L`, the square of the order of the torsion
 subgroup of `L / P` divides the discriminant of `L.restrict P`. -/

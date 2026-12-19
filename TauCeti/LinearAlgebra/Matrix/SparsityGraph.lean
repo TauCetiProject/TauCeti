@@ -23,6 +23,8 @@ or `A j i ≠ 0`. Symmetric elimination on `A` is modelled by elimination on thi
 ## Main results
 
 * `Matrix.matrixGraph_adj`: the adjacency of the graph of a matrix.
+* `Matrix.matrixGraph_le_iff`: the graph of a matrix lies in `G` exactly when the matrix vanishes
+  off the edges of `G`.
 * `Matrix.matrixGraph_transpose`: a matrix and its transpose have the same graph.
 * `Matrix.matrixGraph_map`: an injective zero-preserving map of the entries keeps the graph.
 
@@ -54,6 +56,19 @@ theorem matrixGraph_def (A : Matrix ι ι R) :
 theorem matrixGraph_adj {A : Matrix ι ι R} {i j : ι} :
     (matrixGraph A).Adj i j ↔ i ≠ j ∧ (A i j ≠ 0 ∨ A j i ≠ 0) :=
   SimpleGraph.fromRel_adj _ i j
+
+/-- The graph of a matrix lies in a graph `G` exactly when the matrix vanishes off the edges
+of `G`. -/
+theorem matrixGraph_le_iff {A : Matrix ι ι R} {G : SimpleGraph ι} :
+    matrixGraph A ≤ G ↔ ∀ i j, i ≠ j → ¬G.Adj i j → A i j = 0 := by
+  refine ⟨fun h i j hij hG ↦ ?_, fun h i j hA ↦ ?_⟩
+  · by_contra hA
+    exact hG (h (matrixGraph_adj.2 ⟨hij, Or.inl hA⟩))
+  · obtain ⟨hij, hA⟩ := matrixGraph_adj.1 hA
+    by_contra hG
+    rcases hA with hA | hA
+    · exact hA (h i j hij hG)
+    · exact hA (h j i hij.symm fun h' ↦ hG h'.symm)
 
 /-- A matrix and its transpose have the same graph. -/
 @[simp]

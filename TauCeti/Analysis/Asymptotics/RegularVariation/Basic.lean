@@ -276,7 +276,7 @@ theorem tendstoUniformlyOn_add_sub_of_tendsto {f : ℝ → ℝ} (hf : Measurable
 
 /-- For `U` regularly varying with index `ρ`, the function `f y = log (U (exp y)) - ρ y`
 satisfies `f (y + u) - f y → 0` as `y → ∞`, for every `u`. -/
-private theorem IsRegularlyVarying.tendsto_log_exp_add_sub {ρ : ℝ} {U : ℝ → ℝ}
+theorem IsRegularlyVarying.tendsto_log_exp_add_sub {ρ : ℝ} {U : ℝ → ℝ}
     (h : IsRegularlyVarying ρ U) (u : ℝ) :
     Tendsto (fun y ↦ (Real.log (U (Real.exp (y + u))) - ρ * (y + u)) -
       (Real.log (U (Real.exp y)) - ρ * y)) atTop (𝓝 0) := by

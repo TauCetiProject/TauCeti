@@ -294,14 +294,14 @@ theorem toSpanQuot_def : C.toSpanQuot = L.restrictRadicalQuotientMap C.span := (
 theorem coe_toAmbientQuot (x : C.deltaOrth) :
     (C.toAmbientQuot x : (ℚ ⊗[ℤ] C.deltaOrth) ⧸ (L.restrict C.deltaOrth).radical) =
       Submodule.Quotient.mk (1 ⊗ₜ[ℤ] x) := by
-  rw [toAmbientQuot_def, coe_restrictRadicalQuotientMap]
+  rw [toAmbientQuot_def, coe_restrictRadicalQuotientMap_apply]
 
 /-- Coercion of `toSpanQuot` evaluates to the quotient class of the unit pure tensor. -/
 @[simp]
 theorem coe_toSpanQuot (x : C.span) :
     (C.toSpanQuot x : (ℚ ⊗[ℤ] C.span) ⧸ (L.restrict C.span).radical) =
       Submodule.Quotient.mk (1 ⊗ₜ[ℤ] x) := by
-  rw [toSpanQuot_def, coe_restrictRadicalQuotientMap]
+  rw [toSpanQuot_def, coe_restrictRadicalQuotientMap_apply]
 
 theorem toAmbientQuot_surjective : Function.Surjective C.toAmbientQuot := by
   rw [toAmbientQuot_def]
@@ -324,13 +324,13 @@ theorem integralForm_toSpanQuot (x y : C.span) :
 @[simp]
 theorem toAmbientQuot_delta :
     C.toAmbientQuot ⟨C.delta, C.delta_mem_deltaOrth⟩ = 0 := by
-  rw [toAmbientQuot_def, restrictRadicalQuotientMap_eq_zero_iff]
+  rw [toAmbientQuot_def, restrictRadicalQuotientMap_eq_zero_iff_forall]
   intro y
   exact C.mem_deltaOrth_iff.mp y.property
 
 @[simp]
 theorem toSpanQuot_delta : C.toSpanQuot ⟨C.delta, C.delta_mem_span⟩ = 0 := by
-  rw [toSpanQuot_def, restrictRadicalQuotientMap_eq_zero_iff]
+  rw [toSpanQuot_def, restrictRadicalQuotientMap_eq_zero_iff_forall]
   intro y
   exact C.mem_deltaOrth_iff.mp (C.span_le_deltaOrth y.property)
 

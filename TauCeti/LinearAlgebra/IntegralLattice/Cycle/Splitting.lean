@@ -331,7 +331,7 @@ theorem saturationIndex_eq_relIndex :
     C.saturationIndex =
       S.spanPerp.toAddSubgroup.relIndex
         (Submodule.saturation (nonZeroDivisors ℤ) S.spanPerp).toAddSubgroup := by
-  rw [S.saturationIndex_eq, Submodule.relIndex_saturation_eq_card_torsion]
+  rw [S.saturationIndex_eq, Submodule.relIndex_saturation]
 
 /-- The canonical isometry `M / ℤδ ≅ M₀ = M ∩ Eₑ`. -/
 noncomputable def spanPerpIsometry :

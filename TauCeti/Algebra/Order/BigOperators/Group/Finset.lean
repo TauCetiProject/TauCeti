@@ -48,6 +48,8 @@ disjoint block sums.
   `∏ i, f i (x i)` over `x ∈ Fintype.piFinset t`, and likewise for sums.
 * `Fintype.exists_eq_ite_of_sum_eq_one`: a family of natural numbers summing to `1` is the
   indicator of a single index.
+* `Finset.prod_pow_self_le_sum_pow_sum`: `∏ i ∈ s, a i ^ a i ≤ (∑ i ∈ s, a i) ^ (∑ i ∈ s, a i)`
+  for natural numbers `a`.
 * `TauCeti.sum_filter_nonneg_of_sum_eq_zero`: every prefix sum of a zero-sum signed family whose
   nonnegative terms precede its negative terms is nonnegative.
 * `TauCeti.sum_filter_le_sum_filter_of_nonneg_of_nonpos`: any filtered sum of a signed family is
@@ -184,6 +186,12 @@ theorem prod_univ_sup' (t : ∀ i, Finset (κ i)) (ht : ∀ i, (t i).Nonempty) (
     _ ≤ _ := le_sup' (fun x => ∏ i, f i (x i)) (mem_piFinset.2 hx)
 
 end ProdSup
+
+/-- For natural numbers `a`, `∏ i ∈ s, a i ^ a i ≤ (∑ i ∈ s, a i) ^ (∑ i ∈ s, a i)`. -/
+theorem prod_pow_self_le_sum_pow_sum {ι : Type*} (s : Finset ι) (a : ι → ℕ) :
+    ∏ i ∈ s, a i ^ a i ≤ (∑ i ∈ s, a i) ^ ∑ i ∈ s, a i := by
+  rw [← prod_pow_eq_pow_sum]
+  exact prod_le_prod fun i hi ↦ Nat.pow_le_pow_left (single_le_sum (fun _ _ ↦ Nat.zero_le _) hi) _
 
 end Finset
 
