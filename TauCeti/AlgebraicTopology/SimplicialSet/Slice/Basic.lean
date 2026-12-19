@@ -136,6 +136,14 @@ lemma objEquiv_map_coe {n m : SimplexCategoryᵒᵖ} (f : n ⟶ m) (σ : (slice 
         :=
   (rfl)
 
+/-- The faces of the slice act on a simplex `σ : Δ[n + 1] ⋆ K ⟶ C` by precomposition with the
+faces of `Δ[n + 1]`. -/
+lemma objEquiv_δ_coe {n : ℕ} (j : Fin (n + 2)) (σ : (slice p) _⦋n + 1⦌) :
+    (objEquiv ((slice p).δ j σ)).val = join.map (stdSimplex.δ j) (𝟙 K) ≫ (objEquiv σ).val := by
+  rw [SimplicialObject.δ_def]
+  -- `stdSimplex.δ j` is `stdSimplex.map (SimplexCategory.δ j)` by definition.
+  exact objEquiv_map_coe _ σ
+
 variable (p) in
 /-- The projection `C_{/p} ⟶ C`, restricting a simplex `Δ[n] ⋆ K ⟶ C` of the slice to `Δ[n]`. -/
 def π : slice p ⟶ C where

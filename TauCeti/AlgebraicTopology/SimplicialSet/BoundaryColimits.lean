@@ -28,7 +28,8 @@ This is the analogue for boundaries of Mathlib's description of horns in
   faces, characterised by `SSet.boundary.IsCompatible.ι_desc`.
 * `SSet.boundary.IsCompatible.of_hom`: the faces of a map `∂Δ[n + 1] ⟶ X` are compatible.
 * `SSet.boundary.descOne`: the map `∂Δ[1] ⟶ X` given by two vertices, characterised by
-  `SSet.boundary.ι_descOne`.
+  `SSet.boundary.ι_descOne`; its values at the two vertices of `∂Δ[1]` are
+  `SSet.boundary.descOne_app_yonedaEquiv_ι_one` and `SSet.boundary.descOne_app_yonedaEquiv_ι_zero`.
 * `SSet.boundary.isPushout_ι_one_ι_zero`: `∂Δ[1]` is the disjoint union of its two faces.
 * `SSet.boundary.eq_ι_comp_iff`: a map `∂Δ[n + 1] ⟶ X` is the restriction of a simplex `σ`
   exactly when its faces are the faces of `σ`.
@@ -187,6 +188,16 @@ lemma ι_zero_comp_descOne (x y : X _⦋0⦌) :
   rw [ι_descOne, yonedaEquiv_symm_zero]
   -- Evaluate the two-entry vector of constant maps at the selected face.
   rfl
+
+/-- `SSet.boundary.descOne x y` sends the vertex `0` of `∂Δ[1]` to `x`. -/
+lemma descOne_app_yonedaEquiv_ι_one (x y : X _⦋0⦌) :
+    (descOne x y).app _ (yonedaEquiv (ι 1)) = x := by
+  rw [← yonedaEquiv_comp, ι_one_comp_descOne, Equiv.apply_symm_apply]
+
+/-- `SSet.boundary.descOne x y` sends the vertex `1` of `∂Δ[1]` to `y`. -/
+lemma descOne_app_yonedaEquiv_ι_zero (x y : X _⦋0⦌) :
+    (descOne x y).app _ (yonedaEquiv (ι 0)) = y := by
+  rw [← yonedaEquiv_comp, ι_zero_comp_descOne, Equiv.apply_symm_apply]
 
 /-- The boundary `∂Δ[1]` is the disjoint union of its two faces: it is their pushout over the empty
 simplicial set. -/

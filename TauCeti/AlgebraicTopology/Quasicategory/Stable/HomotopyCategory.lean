@@ -10,10 +10,14 @@ public import TauCeti.AlgebraicTopology.Quasicategory.Stable.Suspension
 public import TauCeti.CategoryTheory.Shift.Autoequivalence
 
 /-!
-# The zero object and the shift of the homotopy category of a stable quasicategory
+# Zero object, finite (co)products and shift of the homotopy category of a stable quasicategory
 
 Let `C` be a stable quasicategory. A zero vertex of `C` is a zero object of its homotopy category
-(`SSet.IsZeroVertex.isZero_mk`), so the homotopy category has a zero object. The suspension
+(`SSet.IsZeroVertex.isZero_mk`), so the homotopy category has a zero object. Limit cones over pairs
+of vertices are binary products in the homotopy category (`SSet.slice.IsLimit.isLimitBinaryFan`)
+and colimit cocones under pairs of vertices are binary coproducts
+(`SSet.coslice.IsColimit.isColimitBinaryCofan`); together with the zero object, these give finite
+products and finite coproducts on `C.HomotopyCategory`. The suspension
 functor is an autoequivalence of the homotopy category
 (`SSet.HomotopyCategory.suspensionEquivalence`), and the autoequivalence generates a shift by the
 integers (`CategoryTheory.Equivalence.hasShift`). We make this the shift of `C.HomotopyCategory`,

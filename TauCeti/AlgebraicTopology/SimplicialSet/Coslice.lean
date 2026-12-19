@@ -249,6 +249,14 @@ lemma objEquiv_map_coe {n m : SimplexCategoryᵒᵖ} (f : n ⟶ m) (σ : (coslic
   rw [Quiver.Hom.op_unop] at h
   rw [objEquiv_apply, objEquiv_apply, ← h, homEquiv_comp_coe]
 
+/-- The faces of the coslice act on a simplex `σ : K ⋆ Δ[n + 1] ⟶ C` by precomposition with the
+faces of `Δ[n + 1]`. -/
+lemma objEquiv_δ_coe {n : ℕ} (j : Fin (n + 2)) (σ : (coslice p) _⦋n + 1⦌) :
+    (objEquiv ((coslice p).δ j σ)).val = join.map (𝟙 K) (stdSimplex.δ j) ≫ (objEquiv σ).val := by
+  rw [SimplicialObject.δ_def]
+  -- `stdSimplex.δ j` is `stdSimplex.map (SimplexCategory.δ j)` by definition.
+  exact objEquiv_map_coe _ σ
+
 variable (p) in
 /-- The projection `C_{p/} ⟶ C`, restricting a simplex `K ⋆ Δ[n] ⟶ C` of the coslice to `Δ[n]`
 (`SSet.coslice.π_app`). -/
