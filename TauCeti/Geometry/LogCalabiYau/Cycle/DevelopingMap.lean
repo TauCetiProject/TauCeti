@@ -350,6 +350,15 @@ theorem bijOn_proj_openStar {n : ℕ} (hn : n ≠ 1) (z : ℤ) :
     · exact ⟨interior (z - 1) a b, Or.inr (Or.inl ⟨a, b, rfl⟩), by simp⟩
     · exact ⟨interior z a b, Or.inr (Or.inr ⟨a, b, rfl⟩), rfl⟩
 
+/-- For a one-component cycle the two adjacent interiors project to the same point. -/
+theorem not_injOn_proj_one_openStar (z : ℤ) (a : {x : R // 0 < x}) :
+    ¬ Set.InjOn (proj (R := R) 1) (openStar z) := by
+  intro h
+  have he := h (x₁ := interior (z - 1) a a) (Or.inr (Or.inl ⟨a, a, rfl⟩))
+    (x₂ := interior z a a) (Or.inr (Or.inr ⟨a, a, rfl⟩))
+    (by rw [proj_interior, proj_interior, Subsingleton.elim ((z - 1 : ℤ) : ZMod 1) (z : ZMod 1)])
+  simp at he
+
 theorem deck_zpow_mem_openStar_iff (n : ℕ) (k : ℤ) (p : LiftedConePoint R) (z : ℤ) :
     (deck n ^ k) p ∈ openStar z ↔ p ∈ openStar (z - n * k) := by
   cases p <;> simp [eq_sub_iff_add_eq, add_right_comm]
