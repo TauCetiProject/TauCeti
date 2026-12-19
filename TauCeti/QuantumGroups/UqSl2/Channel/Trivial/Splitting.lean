@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: The Tau Ceti contributors
 -/
 module
-public import TauCeti.QuantumGroups.UqSl2.Channel.CapQuotient
+public import TauCeti.QuantumGroups.UqSl2.Channel.Cap.Quotient
 import Mathlib.Tactic.Abel
 
 /-!

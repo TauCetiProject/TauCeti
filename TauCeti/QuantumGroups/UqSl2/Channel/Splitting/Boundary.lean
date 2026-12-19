@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.QuantumGroups.UqSl2.Channel.Splitting
+public import TauCeti.QuantumGroups.UqSl2.Channel.Splitting.Basic
 
 /-!
 # The sharp boundary for the native cup/kernel splitting

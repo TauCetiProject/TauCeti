@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: The Tau Ceti contributors
 -/
 module
-public import TauCeti.QuantumGroups.UqSl2.Channel.SplittingBoundary
+public import TauCeti.QuantumGroups.UqSl2.Channel.Splitting.Boundary
 
 /-!
 # Cup and cap as morphisms of the actual trivial representation
