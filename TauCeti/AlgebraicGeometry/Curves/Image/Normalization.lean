@@ -38,8 +38,6 @@ a degree-two cover of the normalization.
 
 * `AlgebraicGeometry.Scheme.Hom.existsUnique_comp_fromNormalization_eq_toImage`: a morphism from a
   regular curve factors uniquely through the normalization of its scheme-theoretic image.
-* `AlgebraicGeometry.Scheme.Hom.isOver_of_comp_fromNormalization_eq_toImage`: the factor is a
-  morphism over `k`.
 * `AlgebraicGeometry.Scheme.Hom.isFinite_of_comp_fromNormalization_eq_toImage`: for a nonconstant
   morphism, the factor is finite.
 
@@ -76,14 +74,6 @@ private theorem isModification_fromNormalization_image [IsIntegral X]
     (g.image ↘ Spec (.of k))
   infer_instance
 
-/-- **The factor through the normalization of the image is a `k`-morphism**: for a `k`-morphism
-`g` from an integral scheme, a morphism `h : X ⟶ C^ν` with `ν ∘ h = g.toImage` lies over `k`. -/
-theorem isOver_of_comp_fromNormalization_eq_toImage [IsIntegral X] [g.IsOver (Spec (.of k))]
-    {h : X ⟶ (g.image.fromSpecStalk (genericPoint g.image)).normalization}
-    (hh : h ≫ (g.image.fromSpecStalk (genericPoint g.image)).fromNormalization = g.toImage) :
-    h.IsOver (Spec (.of k)) :=
-  homIsOver_of_comp_eq _ hh
-
 variable [X.IsCurveOver k] [LocallyOfFiniteType (Z ↘ Spec (.of k))]
 
 /-- **For a nonconstant morphism, the factor through the normalization of the image is finite**:
@@ -97,7 +87,7 @@ theorem isFinite_of_comp_fromNormalization_eq_toImage [IsSeparated (Z ↘ Spec (
     IsFinite h := by
   have : g.image.IsCurveOver k := g.isCurveOver_image_of_not_subsingleton hg
   have := isModification_fromNormalization_image k g
-  have := isOver_of_comp_fromNormalization_eq_toImage k g hh
+  have := homIsOver_of_comp_eq (S := Spec (.of k)) _ hh
   have : IsDominant (h ≫ (g.image.fromSpecStalk (genericPoint g.image)).fromNormalization) := by
     rw [hh]
     infer_instance
