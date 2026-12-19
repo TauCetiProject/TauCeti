@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.SimplicialSet.InternalHom.Composition
+public import TauCeti.CategoryTheory.Monoidal.Mono
 
 /-!
 # Relative functors with a fixed restriction
@@ -269,23 +270,18 @@ lemma id_ι (i : A ⟶ X) : id (p := p) i ≫ (fixedRestriction i ⟨i, rfl⟩).
 /-- Left unit law for relative functors with prescribed restrictions. -/
 @[reassoc (attr := simp)]
 lemma id_comp :
-    (λ_ (fixedRestriction i a : SSet)).inv ≫ id i ▷ _ ≫ comp i ⟨i, rfl⟩ a = 𝟙 _ := by
-  -- The target of the composite is `fixedRestriction i a` up to the eta law for subtypes.
-  rw [← cancel_mono (fixedRestriction i ⟨a.val, a.property.trans rfl⟩).ι]
-  simp only [Category.assoc, comp_ι, tensorHom_def_assoc, ← comp_whiskerRight_assoc, id_ι]
-  rw [← whisker_exchange_assoc, ← leftUnitor_inv_naturality_assoc, ihomOver.id_comp,
-    Category.comp_id, Category.id_comp]
+    (λ_ (fixedRestriction i a : SSet)).inv ≫ id i ▷ _ ≫ comp i ⟨i, rfl⟩ a = 𝟙 _ :=
+  TauCeti.leftUnitor_inv_whiskerRight_comp_eq_id_of_mono _ _ (id_ι i) (comp_ι i ⟨i, rfl⟩ a)
+    (ihomOver.id_comp p q)
 
 /-- Right unit law for relative functors with prescribed restrictions. -/
 @[reassoc (attr := simp)]
 lemma comp_id :
     (ρ_ (fixedRestriction i a : SSet)).inv ≫ _ ◁ id a.val ≫
-      comp i a ⟨a.val, rfl⟩ = 𝟙 _ := by
-  -- The target of the composite is `fixedRestriction i a` up to the eta law for subtypes.
-  rw [← cancel_mono (fixedRestriction i ⟨a.val, rfl.trans a.property⟩).ι]
-  simp only [Category.assoc, comp_ι, tensorHom_def_assoc]
-  rw [whisker_exchange_assoc, ← whiskerLeft_comp_assoc, id_ι,
-    ← rightUnitor_inv_naturality_assoc, ihomOver.comp_id, Category.comp_id, Category.id_comp]
+      comp i a ⟨a.val, rfl⟩ = 𝟙 _ :=
+  TauCeti.rightUnitor_inv_whiskerLeft_comp_eq_id_of_mono _ _ (id_ι a.val) (comp_ι i a ⟨a.val, rfl⟩)
+    (ihomOver.comp_id p q)
+
 
 /-- Associativity of composition of relative functors with prescribed restrictions. -/
 @[reassoc]
@@ -293,9 +289,10 @@ lemma assoc :
     (α_ (fixedRestriction i a : SSet) (fixedRestriction a.val b : SSet)
       (fixedRestriction b.val c : SSet)).inv ≫ comp i a b ▷ _ ≫
         comp i ⟨b.val, b.property.trans a.property⟩ c =
-      _ ◁ comp a.val b c ≫ comp i a ⟨c.val, c.property.trans b.property⟩ := by
-  rw [← cancel_mono (fixedRestriction i _).ι]
-  simp [comp, ihomOver.compHom_assoc]
+      _ ◁ comp a.val b c ≫ comp i a ⟨c.val, c.property.trans b.property⟩ :=
+  TauCeti.associator_inv_whiskerRight_comp_eq_whiskerLeft_comp_of_mono _ _ _ _ _ _
+    (comp_ι i a b) (comp_ι a.val b c) (comp_ι i ⟨b.val, b.property.trans a.property⟩ c)
+    (comp_ι i a ⟨c.val, c.property.trans b.property⟩) (ihomOver.assoc p q r s)
 
 end Composition
 

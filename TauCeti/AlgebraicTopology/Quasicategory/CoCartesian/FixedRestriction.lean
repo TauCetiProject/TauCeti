@@ -328,23 +328,16 @@ lemma obj₀EquivCoCartesianFunctor_comp_app (f : (coCartesianFunctors i a : SSe
 /-- Left unit law for coCartesian-preserving functors with prescribed restrictions. -/
 @[reassoc (attr := simp)]
 lemma id_comp :
-    (λ_ (coCartesianFunctors i a : SSet)).inv ≫ id i ▷ _ ≫ comp i ⟨i, rfl⟩ a = 𝟙 _ := by
-  -- The target of the composite is `coCartesianFunctors i a` up to the eta law for subtypes.
-  rw [← cancel_mono (coCartesianFunctors i ⟨a.val, a.property.trans rfl⟩).ι]
-  simp only [Category.assoc, comp_ι, tensorHom_def_assoc, ← comp_whiskerRight_assoc, id_ι]
-  rw [← whisker_exchange_assoc, ← leftUnitor_inv_naturality_assoc, fixedRestriction.id_comp,
-    Category.comp_id, Category.id_comp]
+    (λ_ (coCartesianFunctors i a : SSet)).inv ≫ id i ▷ _ ≫ comp i ⟨i, rfl⟩ a = 𝟙 _ :=
+  TauCeti.leftUnitor_inv_whiskerRight_comp_eq_id_of_mono _ _ (id_ι i) (comp_ι i ⟨i, rfl⟩ a)
+    (fixedRestriction.id_comp i a)
 
 /-- Right unit law for coCartesian-preserving functors with prescribed restrictions. -/
 @[reassoc (attr := simp)]
 lemma comp_id :
-    (ρ_ (coCartesianFunctors i a : SSet)).inv ≫ _ ◁ id a.val ≫ comp i a ⟨a.val, rfl⟩ = 𝟙 _ := by
-  -- The target of the composite is `coCartesianFunctors i a` up to the eta law for subtypes.
-  rw [← cancel_mono (coCartesianFunctors i ⟨a.val, rfl.trans a.property⟩).ι]
-  simp only [Category.assoc, comp_ι, tensorHom_def_assoc]
-  rw [whisker_exchange_assoc, ← whiskerLeft_comp_assoc, id_ι,
-    ← rightUnitor_inv_naturality_assoc, fixedRestriction.comp_id, Category.comp_id,
-    Category.id_comp]
+    (ρ_ (coCartesianFunctors i a : SSet)).inv ≫ _ ◁ id a.val ≫ comp i a ⟨a.val, rfl⟩ = 𝟙 _ :=
+  TauCeti.rightUnitor_inv_whiskerLeft_comp_eq_id_of_mono _ _ (id_ι a.val) (comp_ι i a ⟨a.val, rfl⟩)
+    (fixedRestriction.comp_id i a)
 
 /-- Associativity of composition of coCartesian-preserving functors with prescribed
 restrictions. -/
@@ -353,9 +346,10 @@ lemma assoc :
     (α_ (coCartesianFunctors i a : SSet) (coCartesianFunctors a.val b : SSet)
       (coCartesianFunctors b.val c : SSet)).inv ≫ comp i a b ▷ _ ≫
         comp i ⟨b.val, b.property.trans a.property⟩ c =
-      _ ◁ comp a.val b c ≫ comp i a ⟨c.val, c.property.trans b.property⟩ := by
-  rw [← cancel_mono ((coCartesianFunctors i _).ι ≫ (fixedRestriction i _).ι)]
-  simp [comp, ihomOver.comp_compHom, ihomOver.compHom_assoc]
+      _ ◁ comp a.val b c ≫ comp i a ⟨c.val, c.property.trans b.property⟩ :=
+  TauCeti.associator_inv_whiskerRight_comp_eq_whiskerLeft_comp_of_mono _ _ _ _ _ _
+    (comp_ι i a b) (comp_ι a.val b c) (comp_ι i ⟨b.val, b.property.trans a.property⟩ c)
+    (comp_ι i a ⟨c.val, c.property.trans b.property⟩) (fixedRestriction.assoc i a b c)
 
 end Composition
 

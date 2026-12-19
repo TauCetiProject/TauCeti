@@ -270,22 +270,17 @@ lemma comp_ι (i : A ⟶ X) (j : A ⟶ Y) (k : A ⟶ Z) (hj : j ≫ q = i ≫ p)
 @[reassoc (attr := simp)]
 lemma id_comp (i : A ⟶ X) (j : A ⟶ Y) (h : j ≫ q = i ≫ p) :
     (λ_ (colimitPreservingLinearFunctors i j h : SSet)).inv ≫ id i ▷ _ ≫
-      comp i i j rfl h = 𝟙 _ := by
-  rw [← cancel_mono (colimitPreservingLinearFunctors i j (h.trans rfl)).ι]
-  simp only [Category.assoc, comp_ι, tensorHom_def_assoc, ← comp_whiskerRight_assoc, id_ι]
-  rw [← whisker_exchange_assoc, ← leftUnitor_inv_naturality_assoc,
-    ihomOver.fixedRestriction.coCartesianFunctors.id_comp, Category.comp_id, Category.id_comp]
+      comp i i j rfl h = 𝟙 _ :=
+  leftUnitor_inv_whiskerRight_comp_eq_id_of_mono _ _ (id_ι i) (comp_ι i i j rfl h)
+    (ihomOver.fixedRestriction.coCartesianFunctors.id_comp i ⟨j, h⟩)
 
 /-- Right unit law for colimit-preserving linear functors. -/
 @[reassoc (attr := simp)]
 lemma comp_id (i : A ⟶ X) (j : A ⟶ Y) (h : j ≫ q = i ≫ p) :
     (ρ_ (colimitPreservingLinearFunctors i j h : SSet)).inv ≫ _ ◁ id j ≫
-      comp i j j h rfl = 𝟙 _ := by
-  rw [← cancel_mono (colimitPreservingLinearFunctors i j (rfl.trans h)).ι]
-  simp only [Category.assoc, comp_ι, tensorHom_def_assoc]
-  rw [whisker_exchange_assoc, ← whiskerLeft_comp_assoc, id_ι,
-    ← rightUnitor_inv_naturality_assoc, ihomOver.fixedRestriction.coCartesianFunctors.comp_id,
-    Category.comp_id, Category.id_comp]
+      comp i j j h rfl = 𝟙 _ :=
+  rightUnitor_inv_whiskerLeft_comp_eq_id_of_mono _ _ (id_ι j) (comp_ι i j j h rfl)
+    (ihomOver.fixedRestriction.coCartesianFunctors.comp_id i ⟨j, h⟩)
 
 /-- Associativity of composition of colimit-preserving linear functors. -/
 @[reassoc]
@@ -295,18 +290,10 @@ lemma assoc (i : A ⟶ X) (j : A ⟶ Y) (k : A ⟶ Z) (l : A ⟶ W) (hj : j ≫ 
       (colimitPreservingLinearFunctors j k hk : SSet)
         (colimitPreservingLinearFunctors k l hl : SSet)).inv ≫
           comp i j k hj hk ▷ _ ≫ comp i k l (hk.trans hj) hl =
-      _ ◁ comp j k l hk hl ≫ comp i j l hj (hl.trans hk) := by
-  rw [← cancel_mono (colimitPreservingLinearFunctors i l _).ι]
-  simp only [Category.assoc, comp_ι, ← tensorHom_id, ← id_tensorHom, tensorHom_comp_tensorHom_assoc,
-    Category.id_comp]
-  -- Move the three inclusions in front of the composites, then use associativity of linear
-  -- functors.
-  rw [← Category.comp_id (colimitPreservingLinearFunctors k l hl).ι,
-    ← tensorHom_comp_tensorHom, tensorHom_id, Category.comp_id, Category.assoc,
-    ← associator_inv_naturality_assoc,
-    ← Category.comp_id (colimitPreservingLinearFunctors i j hj).ι, ← tensorHom_comp_tensorHom,
-    id_tensorHom, Category.comp_id, Category.assoc,
-    ihomOver.fixedRestriction.coCartesianFunctors.assoc]
+      _ ◁ comp j k l hk hl ≫ comp i j l hj (hl.trans hk) :=
+  associator_inv_whiskerRight_comp_eq_whiskerLeft_comp_of_mono _ _ _ _ _ _ (comp_ι i j k hj hk)
+    (comp_ι j k l hk hl) (comp_ι i k l (hk.trans hj) hl) (comp_ι i j l hj (hl.trans hk))
+    (ihomOver.fixedRestriction.coCartesianFunctors.assoc i ⟨j, hj⟩ ⟨k, hk⟩ ⟨l, hl⟩)
 
 end colimitPreservingLinearFunctors
 
