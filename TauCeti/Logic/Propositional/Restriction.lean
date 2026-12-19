@@ -20,7 +20,7 @@ unit clause, and pure literal rules of propositional search.
 
 public section
 
-open Std.Sat (Literal)
+open Std.Internal.Sat (Literal)
 
 namespace TauCeti.Propositional
 

@@ -63,7 +63,7 @@ then a model.
 
 public section
 
-open Std.Sat (Literal)
+open Std.Internal.Sat (Literal)
 open Relation
 
 namespace TauCeti.Propositional

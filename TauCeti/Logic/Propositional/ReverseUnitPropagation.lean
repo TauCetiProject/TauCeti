@@ -31,7 +31,7 @@ to input derivations with no distinctness restriction on the resolved variables.
 
 public section
 
-open Std.Sat (Literal)
+open Std.Internal.Sat (Literal)
 
 namespace TauCeti.Propositional
 

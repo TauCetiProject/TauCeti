@@ -26,7 +26,7 @@ public section
 
 namespace TauCeti.Propositional.ThreeCNF
 
-open Std.Sat (Literal)
+open Std.Internal.Sat (Literal)
 
 variable {V W : Type*} (orig : V → W) (aux : ℕ → W)
 

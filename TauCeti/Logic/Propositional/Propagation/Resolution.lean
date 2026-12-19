@@ -18,7 +18,7 @@ whose negations propagate from `S` and `M`.
 
 public section
 
-open Std.Sat (Literal)
+open Std.Internal.Sat (Literal)
 
 namespace TauCeti.Propositional
 

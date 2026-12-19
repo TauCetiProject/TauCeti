@@ -85,7 +85,7 @@ an input clause of `S` as the other premise. It implies ordinary derivability fr
 
 public section
 
-open Std.Sat (Literal)
+open Std.Internal.Sat (Literal)
 
 namespace TauCeti.Propositional
 

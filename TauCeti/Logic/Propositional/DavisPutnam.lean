@@ -50,7 +50,7 @@ contains the empty clause.
 
 public section
 
-open Std.Sat (Literal)
+open Std.Internal.Sat (Literal)
 
 namespace TauCeti.Propositional
 

@@ -21,7 +21,7 @@ public section
 
 namespace TauCeti.Propositional.ThreeCNF
 
-open Std.Sat
+open Std.Internal.Sat
 
 private inductive Slot
   | first | second | third | full

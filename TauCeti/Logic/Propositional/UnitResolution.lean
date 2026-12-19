@@ -17,7 +17,7 @@ Its derivations are sound because every unit-resolution step is a resolution ste
 
 public section
 
-open Std.Sat (Literal)
+open Std.Internal.Sat (Literal)
 
 namespace TauCeti.Propositional
 

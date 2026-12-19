@@ -18,7 +18,7 @@ distinct on it and a single truth assignment makes all its literals true.
 
 public section
 
-open Std.Sat (Literal)
+open Std.Internal.Sat (Literal)
 
 namespace TauCeti.Propositional
 

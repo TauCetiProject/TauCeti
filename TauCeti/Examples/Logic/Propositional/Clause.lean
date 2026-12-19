@@ -26,7 +26,7 @@ statements only:
 * relabelling along a non-injective map can turn a non-tautological clause into a tautology.
 -/
 
-open Std.Sat (Literal)
+open Std.Internal.Sat (Literal)
 open TauCeti.Propositional
 
 variable {V : Type*}

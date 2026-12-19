@@ -24,7 +24,7 @@ Blocking justifies adding the conjunction-extension clauses in every order.
 
 public section
 
-open Std.Sat (Literal)
+open Std.Internal.Sat (Literal)
 
 namespace TauCeti.Propositional.Clause
 

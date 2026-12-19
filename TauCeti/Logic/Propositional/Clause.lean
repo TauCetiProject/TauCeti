@@ -8,25 +8,27 @@ module
 public import Mathlib.Algebra.BigOperators.Group.Finset.Sigma
 public import Mathlib.Data.Finset.Sups
 public import Mathlib.Data.Finset.Union
-public import Std.Sat.CNF.Literal
+public import Std.Internal.Sat.CNF.Literal
 
 /-!
 # Clauses, models and entailment
 
 This file sets up the semantics of clausal propositional logic over an arbitrary type `V` of
-variables. A literal is an element of Lean core's `Std.Sat.Literal V`, the product `V × Bool`, in
-which `(v, true)` is the positive and `(v, false)` the negative literal of `v`; its negation is
-`Std.Sat.Literal.negate`. A clause is a finite set of literals and a formula in conjunctive normal
-form is a finite set of clauses, while a clause set is an arbitrary, possibly infinite, set of
-clauses. An assignment `τ : V → Bool` makes the literal `l` true when `τ l.1 = l.2`.
+variables. A literal is an element of Lean core's `Std.Internal.Sat.Literal V`, the product
+`V × Bool`, in which `(v, true)` is the positive and `(v, false)` the negative literal of `v`; its
+negation is `Std.Internal.Sat.Literal.negate`. A clause is a finite set of literals and a formula
+in conjunctive normal form is a finite set of clauses, while a clause set is an arbitrary, possibly
+infinite, set of clauses. An assignment `τ : V → Bool` makes the literal `l` true when
+`τ l.1 = l.2`.
 
 Clause sets are the standard input format for satisfiability procedures such as resolution and
 unit propagation. No hypothesis is placed on `V` for the semantic notions; decidable equality is
 assumed only where clauses are built (`cnfOfLists`, `Clause.vars`, `CNF.vars`, `Clause.relabel`).
 
-Lean core's `Std.Sat.CNF`, with its `Std.Sat.CNF.Sat` and `Std.Sat.CNF.Entails`, stores a clause
-as an array of literals and a formula as an array of clauses, so that order and multiplicity are
-data and infinite clause sets cannot be expressed; only its literal type is reused here.
+Lean core's `Std.Internal.Sat.CNF`, with its `Std.Internal.Sat.CNF.Sat` and
+`Std.Internal.Sat.CNF.Entails`, stores a clause as an array of literals and a formula as an array
+of clauses, so that order and multiplicity are data and infinite clause sets cannot be expressed;
+only its literal type is reused here.
 
 ## Main definitions
 
@@ -69,9 +71,9 @@ data and infinite clause sets cannot be expressed; only its literal type is reus
 
 public section
 
-open Std.Sat (Literal)
+open Std.Internal.Sat (Literal)
 
-namespace Std.Sat.Literal
+namespace Std.Internal.Sat.Literal
 
 variable {V : Type*}
 
@@ -88,7 +90,7 @@ theorem negate_mk (v : V) (b : Bool) : Literal.negate (v, b) = (v, !b) := rfl
 theorem negate_negate (l : Literal V) : l.negate.negate = l := by
   simp [negate]
 
-end Std.Sat.Literal
+end Std.Internal.Sat.Literal
 
 namespace TauCeti.Propositional
 
