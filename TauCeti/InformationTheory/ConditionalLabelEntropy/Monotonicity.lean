@@ -31,11 +31,13 @@ variable {X Y Z W R : Type*} [MeasurableSpace X] [StandardBorelSpace X]
 omit [MeasurableEq W] in
 /-- If the conditional law on `a` stays in the same `c`-atom, then the
 conditional entropy given `a` is at most that given `c`. -/
-theorem conditionalLabelEntropy_mono_of_ae [Nonempty X]
+theorem conditionalLabelEntropy_anti_of_ae
     (ha : Measurable a) (hb : Measurable b)
     (hc : Measurable c)
-    (h : ∀ᵐ x ∂μ, ∀ᵐ y ∂conditionalMeasure μ a x, c y = c x) :
+    (h : letI := nonempty_of_isProbabilityMeasure μ
+      ∀ᵐ x ∂μ, ∀ᵐ y ∂conditionalMeasure μ a x, c y = c x) :
     conditionalLabelEntropy μ b a ≤ conditionalLabelEntropy μ b c := by
+  let := nonempty_of_isProbabilityMeasure μ
   rw [conditionalLabelEntropy_eq_lintegral_mass hc hb]
   by_cases htop : (∫⁻ x, atomInformation (conditionalMass μ b c x) ∂μ) = ∞
   · exact htop.symm ▸ le_top
@@ -52,12 +54,13 @@ theorem conditionalLabelEntropy_mono_of_ae [Nonempty X]
 
 omit [MeasurableEq W] in
 /-- Refinement on a set of full measure suffices. -/
-theorem conditionalLabelEntropy_mono (ha : Measurable a) (hb : Measurable b)
+theorem conditionalLabelEntropy_anti (ha : Measurable a) (hb : Measurable b)
     (hc : Measurable c) (hs : ∀ᵐ x ∂μ, x ∈ s)
     (h : ∀ x ∈ s, ∀ y ∈ s, a y = a x → c y = c x) :
     conditionalLabelEntropy μ b a ≤ conditionalLabelEntropy μ b c := by
+  apply conditionalLabelEntropy_anti_of_ae ha hb hc
+  -- The two disintegration lemmas below also need an inhabitant of the source.
   let := nonempty_of_isProbabilityMeasure μ
-  apply conditionalLabelEntropy_mono_of_ae ha hb hc
   filter_upwards [hs, ae_ae_conditionalMeasure_of_ae ha hs, ae_ae_conditionalMeasure_eq ha μ]
       with x hx hys hm
   filter_upwards [hys, hm] with y hy hya using h x hx y hy hya
@@ -72,7 +75,7 @@ theorem conditionalLabelEntropy_congr_left {μ : Measure X} [IsFiniteMeasure μ]
     (h : ∀ x ∈ s, ∀ y ∈ s, b y = b x ↔ d y = d x) :
     conditionalLabelEntropy μ b a = conditionalLabelEntropy μ d a := by
   rcases isEmpty_or_nonempty X with hX | hX
-  · simp [conditionalLabelEntropy_def, Measure.eq_zero_of_isEmpty μ]
+  · simp
   rw [conditionalLabelEntropy_eq_lintegral_mass ha hb,
     conditionalLabelEntropy_eq_lintegral_mass ha hd]
   apply lintegral_congr_ae
@@ -91,7 +94,7 @@ theorem conditionalLabelEntropy_congr_of_atoms (ha : Measurable a) (hb : Measura
     conditionalLabelEntropy μ b a = conditionalLabelEntropy μ d c := by
   rw [← conditionalLabelEntropy_congr_left hc hb hd hs hbd]
   exact le_antisymm
-    (conditionalLabelEntropy_mono ha hb hc hs fun x hx y hy ↦ (hac x hx y hy).mp)
-    (conditionalLabelEntropy_mono hc hb ha hs fun x hx y hy ↦ (hac x hx y hy).mpr)
+    (conditionalLabelEntropy_anti ha hb hc hs fun x hx y hy ↦ (hac x hx y hy).mp)
+    (conditionalLabelEntropy_anti hc hb ha hs fun x hx y hy ↦ (hac x hx y hy).mpr)
 
 end TauCeti
