@@ -598,51 +598,30 @@ private theorem typeABoxMap_typeABoxMap_add_typeABoxMap_mul [CharP R 2]
           typeABoxCompHomotopy N N' N'' Mm F G (N.typeABoxDifferential Mm φ) z) := by abel
     _ = _ := by rw [add_self_eq_zero_of_charTwo R, zero_add]
 
-section UnitIdem
-
-omit [DecidableEq X] [DecidableEq X']
-
--- Row maps, their homotopies and the morphism differential depend only on the coefficient
--- matrices. Assigning the unit to every generator lets us form the auxiliary cone of any
--- cycle without imposing either support condition on its entries.
-private def withUnitIdem (N : TypeDStructure d ι X) : TypeDStructure d (fun _ : Unit => 1) X where
-  idem _ := ()
-  coeff := N.coeff
-  idem_mul_coeff _ _ := one_mul _
-  coeff_mul_idem _ _ := mul_one _
-  map_coeff_add_coeff_mul_coeff := N.map_coeff_add_coeff_mul_coeff
-
-private theorem withUnitIdem_coeff (N : TypeDStructure d ι X) :
-    N.withUnitIdem.coeff = N.coeff :=
-  (rfl)
-
-private theorem mem_morphisms_withUnitIdem (N : TypeDStructure d ι X) (N' : TypeDStructure d ι X')
-    (F : Matrix X X' A) : F ∈ morphisms N.withUnitIdem N'.withUnitIdem :=
-  mem_morphisms_iff.mpr fun _ _ => ⟨one_mul _, mul_one _⟩
-
-private theorem morphismDifferential_withUnitIdem (N : TypeDStructure d ι X)
-    (N' : TypeDStructure d ι X') :
-    morphismDifferential N.withUnitIdem N'.withUnitIdem = morphismDifferential N N' := by
-  refine LinearMap.ext fun F => ?_
-  rw [morphismDifferential_apply, morphismDifferential_apply, withUnitIdem_coeff,
-    withUnitIdem_coeff]
-
-end UnitIdem
-
+-- Unit idempotents allow the auxiliary cone of any cycle. The three row operators
+-- depend only on coefficients, so we can recover the identity with the original idempotents.
 variable (N N' N'' Mm)
 
-private theorem typeABoxDifferential_withUnitIdem :
+/-- The box differential on rows is unchanged by assigning unit idempotents. -/
+@[simp]
+theorem typeABoxDifferential_withUnitIdem :
     N.withUnitIdem.typeABoxDifferential Mm = N.typeABoxDifferential Mm := by
   rw [typeABoxDifferential_def, typeABoxDifferential_def, withUnitIdem_coeff]
 
-private theorem typeABoxMap_withUnitIdem (F : Matrix X X' A) :
-    typeABoxMap N.withUnitIdem N'.withUnitIdem Mm F = typeABoxMap N N' Mm F :=
-  (rfl)
+/-- The induced map on rows is unchanged by assigning unit idempotents. -/
+@[simp]
+theorem typeABoxMap_withUnitIdem (F : Matrix X X' A) :
+    typeABoxMap N.withUnitIdem N'.withUnitIdem Mm F = typeABoxMap N N' Mm F := by
+  refine LinearMap.ext fun φ => funext fun z => ?_
+  simp only [typeABoxMap_apply, withUnitIdem_coeff]
 
-private theorem typeABoxCompHomotopy_withUnitIdem (F : Matrix X X' A) (G : Matrix X' X'' A) :
+/-- The composite homotopy on rows is unchanged by assigning unit idempotents. -/
+@[simp]
+theorem typeABoxCompHomotopy_withUnitIdem (F : Matrix X X' A) (G : Matrix X' X'' A) :
     typeABoxCompHomotopy N.withUnitIdem N'.withUnitIdem N''.withUnitIdem Mm F G =
-      typeABoxCompHomotopy N N' N'' Mm F G :=
-  (rfl)
+      typeABoxCompHomotopy N N' N'' Mm F G := by
+  refine LinearMap.ext fun φ => funext fun z => ?_
+  simp only [typeABoxCompHomotopy_apply, withUnitIdem_coeff]
 
 end Core
 
