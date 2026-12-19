@@ -300,6 +300,16 @@ theorem stabilizer_mk_toRightTranslation (g : G) (z : Z) :
     · rw [inv_smul_eq_iff, mem_stabilizer_iff.mp hk]
   rw [← h1, ← stabilizer_smul_eq_stabilizer_map_conj, smul_mk_toRightTranslation, mul_one]
 
+open _root_.MulAction in
+/-- **Stabilizers in `G ×_K Z` for a commutative group.** If `G` is commutative, the stabilizer of
+`[g, z]` in `G` is the stabilizer of `z` in `K`, whatever `g`: conjugation by `g` is trivial. -/
+theorem stabilizer_mk_toRightTranslation_of_isMulCommutative [IsMulCommutative G] (g : G) (z : Z) :
+    stabilizer G (mk K (K.toRightTranslation g) z) = (stabilizer K z).map K.subtype := by
+  have hconj : (MulAut.conj g).toMonoidHom = MonoidHom.id G := by
+    ext h
+    simp [mul_comm' g h]
+  rw [stabilizer_mk_toRightTranslation, hconj, Subgroup.map_id]
+
 /-! ### The projection onto `G ⧸ K` -/
 
 /-- The projection `[g, z] ↦ g K` of `G ×_K Z` onto `G ⧸ K` is `G`-equivariant. -/
