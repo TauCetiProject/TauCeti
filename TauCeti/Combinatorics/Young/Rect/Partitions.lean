@@ -170,6 +170,16 @@ original diagram, with both cells taken inside the bounding rectangle. -/
     rw [mem_iff_lt_rowLen, rowLen_eq_zero_iff.mpr (hc.trans (by omega))]
     simp [hi]
 
+/-- The column `j < m` of the half-turned complement of `μ` in the rectangle with `d` rows and
+`m` columns has height `d - μ.colLen (m - 1 - j)`. -/
+@[simp]
+theorem colLen_rectComplement (μ : Set.Iic (rect d m)) {j : ℕ} (hj : j < m) :
+    (rectComplement μ).val.colLen j = d - μ.val.colLen (m - 1 - j) := by
+  refine eq_of_forall_lt_iff fun i ↦ ?_
+  rw [← mem_iff_lt_colLen, mem_rectComplement_iff, mem_iff_lt_colLen]
+  dsimp only
+  omega
+
 /-- Taking the rotated complement twice recovers the original diagram. -/
 @[simp] theorem rectComplement_rectComplement (μ : Set.Iic (rect d m)) :
     rectComplement (rectComplement μ) = μ := by

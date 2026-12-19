@@ -30,7 +30,6 @@ of height `h` leaves a column of height `n - h`.
 
 * `YoungDiagram.rowLen_ofColCounts`: its row lengths are `∑ h ∈ Ioo i n, c h`.
 * `YoungDiagram.rowLen_ofColCounts_add`: adding column counts adds the rows.
-* `YoungDiagram.colLen_rectComplement`: the columns of the half-turned complement in a rectangle.
 * `YoungDiagram.rectComplement_ofColCounts`: the half-turned complement of the diagram of `c` is
   the diagram of `h ↦ c (n - h)`.
 -/
@@ -50,6 +49,7 @@ def ofColCounts (n : ℕ) (c : ℕ → ℕ) : YoungDiagram :=
 
 /-- The row `i` of the diagram of the column counts `c` has length `∑ h ∈ Ioo i n, c h`, the
 number of columns higher than `i`. -/
+@[simp]
 theorem rowLen_ofColCounts (n : ℕ) (c : ℕ → ℕ) (i : ℕ) :
     (ofColCounts n c).rowLen i = ∑ h ∈ Ioo i n, c h :=
   rowLen_ofRowLensFin_of_eq_zero_of_le (g := fun i ↦ ∑ h ∈ Ioo i n, c h) _
@@ -64,15 +64,6 @@ theorem rowLen_ofColCounts_add (n : ℕ) (c c' : ℕ → ℕ) (i : ℕ) :
     (ofColCounts n fun h ↦ c h + c' h).rowLen i =
       (ofColCounts n c).rowLen i + (ofColCounts n c').rowLen i := by
   simp only [rowLen_ofColCounts, sum_add_distrib]
-
-/-- The column `j < m` of the half-turned complement of `μ` in the rectangle with `d` rows and
-`m` columns has height `d - μ.colLen (m - 1 - j)`. -/
-theorem colLen_rectComplement {d m : ℕ} (μ : Set.Iic (rect d m)) {j : ℕ} (hj : j < m) :
-    (rectComplement μ).val.colLen j = d - μ.val.colLen (m - 1 - j) := by
-  refine eq_of_forall_lt_iff fun i ↦ ?_
-  rw [← mem_iff_lt_colLen, mem_rectComplement_iff, mem_iff_lt_colLen]
-  dsimp only
-  omega
 
 /-- The diagram of column counts fits into the rectangle with `n` rows and as many columns. -/
 theorem ofColCounts_le_rect (n : ℕ) (c : ℕ → ℕ) :

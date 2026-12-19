@@ -95,6 +95,21 @@ theorem complementShape_eq (τ : InfinitePlace E) :
     O.complementShape τ = YoungDiagram.ofColCounts n fun h ↦ O.colsMinus τ (n - h) :=
   YoungDiagram.rectComplement_ofColCounts n (O.colsMinus τ)
 
+/-- `plusShape` is the diagram of the column counts of `k⁺`. -/
+theorem plusShape_def (τ : InfinitePlace E) :
+    O.plusShape τ = YoungDiagram.ofColCounts n (O.colsPlus τ) :=
+  (rfl)
+
+/-- `minusShape` is the diagram of the column counts of `k⁻`. -/
+theorem minusShape_def (τ : InfinitePlace E) :
+    O.minusShape τ = YoungDiagram.ofColCounts n (O.colsMinus τ) :=
+  (rfl)
+
+/-- `weightShape` is the diagram of the column counts of `c_O`. -/
+theorem weightShape_def (τ : InfinitePlace E) :
+    O.weightShape τ = YoungDiagram.ofColCounts n (O.columnWeight τ) :=
+  (rfl)
+
 /-- The diagram of `k⁺` has at most `n` rows. -/
 theorem colLen_zero_plusShape_le (τ : InfinitePlace E) : (O.plusShape τ).colLen 0 ≤ n :=
   YoungDiagram.colLen_zero_ofColCounts_le _ _
@@ -140,9 +155,14 @@ theorem colLen_complementShape_add_colLen_minusShape (τ : InfinitePlace E)
   have hc := YoungDiagram.colLen_rectComplement
     ⟨O.minusShape τ, YoungDiagram.ofColCounts_le_rect n (O.colsMinus τ)⟩
     (j := (j.rev.cast (O.rowLen_zero_complementShape τ).symm : ℕ))
+    -- The bound on the cast index is stated for the rectangle's row length, which is
+    -- `(O.minusShape τ).rowLen 0` by definition; `change` exposes it to `omega`.
     (by simp only [Fin.val_cast, Fin.val_rev]; change _ < (O.minusShape τ).rowLen 0; omega)
   simp only [Fin.val_cast, Fin.val_rev] at hc ⊢
-  change (O.complementShape τ).colLen _ = n - (O.minusShape τ).colLen
+  -- `O.complementShape τ` is the rectangle complement of `O.minusShape τ` by definition;
+  -- restate `hc` in those terms so that it rewrites the goal.
+  change (O.complementShape τ).colLen _ = -- unfold `complementShape` in `hc`
+    n - (O.minusShape τ).colLen
     ((O.minusShape τ).rowLen 0 - 1 - ((O.minusShape τ).rowLen 0 - (j + 1))) at hc
   rw [hc, h1]
   omega
@@ -162,6 +182,17 @@ def fockMatrix :
     (O.colLen_complementShape_add_colLen_minusShape τ) (O.rowLen_weightShape τ) (p.1 τ, p.2 τ)
     (U τ)
 
+open Classical in
+/-- The entry of `fockMatrix` at a pair `p` of families of tableaux and a family `U` is the product
+over the infinite places of the entries of the mixed Cartan matrices. -/
+theorem fockMatrix_apply
+    (p : (∀ τ, BoundedSSYT n (O.plusShape τ)) × (∀ τ, BoundedSSYT n (O.minusShape τ)))
+    (U : ∀ τ, BoundedSSYT n (O.weightShape τ)) :
+    O.fockMatrix p U = ∏ τ, mixedCartanMatrix (O.rowLen_zero_complementShape τ)
+      (O.colLen_complementShape_add_colLen_minusShape τ) (O.rowLen_weightShape τ) (p.1 τ, p.2 τ)
+      (U τ) :=
+  (rfl)
+
 /-! ### The Fock polynomial -/
 
 /-- The substitution `y_{τ,i,h} ↦ Σ x_{τ,i,a}`, the sum running over the basis vectors `a` of `W`
@@ -172,6 +203,13 @@ def fockLetters (ε : ℤˣ) :
     MvPolynomial (Σ _ : InfinitePlace E, Fin n × Fin n) ℂ →ₐ[ℂ]
       MvPolynomial (InfinitePlace E × Fin n × r) ℂ :=
   aeval fun y ↦ ∑ a with O.signs a = ε ∧ O.numbering a = y.2.2, X (y.1, y.2.1, a)
+
+/-- `fockLetters ε` sends the variable `y_{τ,i,h}` to the sum of the Fock variables `x_{τ,i,a}`
+over the basis vectors `a` of sign `ε` and number `h`. -/
+@[simp]
+theorem fockLetters_X (ε : ℤˣ) (y : Σ _ : InfinitePlace E, Fin n × Fin n) :
+    O.fockLetters ε (X y) = ∑ a with O.signs a = ε ∧ O.numbering a = y.2.2, X (y.1, y.2.1, a) :=
+  aeval_X _ _
 
 open Classical in
 /-- The polynomial of a tensor of the Weyl modules of `k⁺` and `k⁻`: the linear map sending
