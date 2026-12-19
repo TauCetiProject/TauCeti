@@ -447,11 +447,11 @@ theorem associativityPerturbation_positiveEndChart_inf_eq_pairOfPantsPerturbatio
 
 /-- In the positive end chart of the output end, the end Hamiltonian of the data whose only
 nonzero Hamiltonian is the output Hamiltonian `Hout`, the data of the associativity family beyond
-the height `2` of that end, is `H'(t, y) = -Hout(-t, y)`. -/
+the height `2` of that end, is `H'(t, y) = -Hout(-t, y)`: the case of
+`positiveEndHamiltonian_of_endSign_eq_neg_one` read at a time `t`. -/
 theorem positiveEndHamiltonian_single_inf (Hout : ℝ → M → ℝ) (t : ℝ) :
     positiveEndHamiltonian (Pi.single inf Hout) inf t = fun y ↦ -Hout (-t) y := by
-  funext y
-  simp [positiveEndHamiltonian_apply, endSign_inf]
+  rw [positiveEndHamiltonian_of_endSign_eq_neg_one _ endSign_inf, Pi.single_eq_same]
 
 /-- **On the input ends the family is the datum of the moving input ends.** For `L > 2` and every
 `τ`, on the part `s > 0` of the input end `i` of the configuration at `τ`, the family is the datum
