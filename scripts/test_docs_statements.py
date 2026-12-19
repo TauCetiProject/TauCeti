@@ -223,7 +223,7 @@ class StatementTextTests(unittest.TestCase):
         # docs-facts.md and the consumers of the statements file hold this text verbatim.
         self.assertEqual(
             statements._LINE_BREAK.pattern,
-            r"""("(?:\\.|[^"\\])*"|(?<![\w'!?])'(?:\\(?:[\\"'nrt]|x[0-9a-fA-F]{2}|u[0-9a-fA-F]{4})|[^\\'])'|«[^»]*»)|\r?\n[ \t]*""")
+            r"""("(?:\\.|[^"\\])*"|(?<![\w'!?\u0391-\u03fb\u1d62-\u1d6a\u1f00-\u1ffe\u2080-\u209c\u2100-\u214f\u2c7c\U0001d49c-\U0001d59f])'(?:\\(?:[\\"'nrt]|x[0-9a-fA-F]{2}|u[0-9a-fA-F]{4})|[^\\'])'|«[^»]*»)|\r?\n[ \t]*""")
         self.assertTrue(statements._LINE_BREAK.flags & re.S)
         text, sha = statements.statement_text, statements.statement_sha256
         self.assertEqual(sha([], "'«' = '«' ∧ True ∧ '»' = '»'"),
@@ -235,6 +235,10 @@ class StatementTextTests(unittest.TestCase):
         for escape in ["\\'", "\\\\", '\\"', "\\n", "\\t", "\\x41", "\\u00AB", '"', "«"]:
             self.assertEqual(text([], f"'{escape}' =\n  «x»"), f": '{escape}' = «x»")
         self.assertEqual(text([], "f' a' b' =\n  g'' x!' y?'"), ": f' a' b' = g'' x!' y?'")
+        # Lean's names also continue through its letter-like symbols and subscripts
+        for name in ["f℘'", "x₁'", "𝒜'", "aₙ'"]:
+            spaced = name + """ '"' "a\n  b" """
+            self.assertEqual(text([], spaced), ": " + spaced.strip())
         self.assertEqual(text([], "f' «a' =\n  b»"), ": f' «a' =\n  b»")
         # Lean prints a line break in a string as `\n`; a raw one is content.
         self.assertEqual(text([], 's = "a\n  b"'), ': s = "a\n  b"')
@@ -257,7 +261,7 @@ class StatementTextTests(unittest.TestCase):
         self.assertEqual(statements._layout("f'  x' =\n '\\u{a0}'"), "f' x' = '\\u{a0}'")
         self.assertNotEqual(statements._layout("a\u00a0b"), statements._layout("a b"))
         # a prime ending a name, `!` or `?` included, opens no character literal
-        for name in ["f'", "f!'", "f?'"]:
+        for name in ["f'", "f!'", "f?'", "f℘'", "x₁'", "𝒜'"]:
             spaced = name + """ '"' "a  b" = True"""
             self.assertNotEqual(statements._layout(spaced), statements._layout(spaced.replace("a  b", "a b")))
         # only ASCII whitespace is layout at either end too
@@ -378,7 +382,8 @@ class ExportTests(unittest.TestCase):
             page.write_text(text[:start] + '<div class="decl_type">' + html.escape(page_type, quote=False)
                             + text[end:])
             return statements.collect(doc, db, self.ws.repo, "Demo", self.ws.analyzed)
-        cases = ["'\u00a0' = '\u00a0'", """f!' '"' "a  b" = True""", """f?' '"' "a  b" = True"""]
+        cases = ["'\u00a0' = '\u00a0'", """f!' '"' "a  b" = True""", """f?' '"' "a  b" = True""",
+                 """f℘' '"' "a  b" = True""", """x₁' '"' "a  b" = True"""]
         for database_type in cases:
             with self.subTest(database_type=database_type):
                 gamma = collect(database_type, database_type)["declarations"]["Demo.Sub.gamma"]

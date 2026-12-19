@@ -34,10 +34,11 @@ from docs_facts import FactsError, _require
 SCHEMA = "tauceti-statements/v1"
 STATEMENTS_NAME = "statements.json.gz"
 
-# A string literal, a character literal (Lean's escapes; a prime ending a name, which may end in
-# `!` or `?`, opens none) or an escaped identifier, which the hash and the page comparison both
-# keep whole: whitespace inside one is content.
-_LITERAL = r"""("(?:\\.|[^"\\])*"|(?<![\w'!?])'(?:\\(?:[\\"'nrt]|x[0-9a-fA-F]{2}|u[0-9a-fA-F]{4})|[^\\'])'|«[^»]*»)"""
+# A string literal, a character literal (Lean's escapes) or an escaped identifier, which the hash
+# and the page comparison both keep whole: whitespace inside one is content. A prime after a
+# character that can continue a name opens no character literal: `\w`, `'`, `!`, `?` and the
+# ranges Lean's `isLetterLike` and `isSubScriptAlnum` add (Init/Meta/Defs.lean), `℘` among them.
+_LITERAL = r"""("(?:\\.|[^"\\])*"|(?<![\w'!?\u0391-\u03fb\u1d62-\u1d6a\u1f00-\u1ffe\u2080-\u209c\u2100-\u214f\u2c7c\U0001d49c-\U0001d59f])'(?:\\(?:[\\"'nrt]|x[0-9a-fA-F]{2}|u[0-9a-fA-F]{4})|[^\\'])'|«[^»]*»)"""
 # Any other line break with its indentation is layout. `statement_sha256` depends on this text:
 # the format's consumers hold a copy of it.
 _LINE_BREAK = re.compile(_LITERAL + r"|\r?\n[ \t]*", re.S)

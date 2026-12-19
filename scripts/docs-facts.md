@@ -99,8 +99,10 @@ The hash of the normalised statement text, which a consumer recomputes from `arg
 2. Scan the text from left to right. A string literal (`"` to the next `"` not escaped by `\`,
    a raw line break and a `\`-newline gap included), a character literal (`'`, then one
    character other than `\` and `'` or one of Lean's escapes `\\ \" \' \n \r \t \xHH \uHHHH`,
-   then `'`, where the opening `'` does not follow a letter, digit, `_`, `'`, `!` or `?`, so a
-   prime ending a name opens none) and an escaped identifier (`«` to the next `»`) are each kept
+   then `'`, where the opening `'` does not follow a character that can continue a Lean name, so
+   a prime ending a name opens none: a character Python's `\w` matches, `'`, `!`, `?`, or one in
+   U+0391–U+03FB, U+1D62–U+1D6A, U+1F00–U+1FFE, U+2080–U+209C, U+2100–U+214F, U+2C7C or
+   U+1D49C–U+1D59F, the ranges Lean's `isLetterLike` and `isSubScriptAlnum` add) and an escaped identifier (`«` to the next `»`) are each kept
    as they are. Outside them, replace every line break (U+000A, with a U+000D before it if there
    is one) together with the spaces and tabs that follow it by one space. An opener with no
    closer after it is ordinary text. Then remove leading and trailing spaces. Nothing else is
@@ -110,7 +112,7 @@ The hash of the normalised statement text, which a consumer recomputes from `arg
 
 ```python
 LINE_BREAK = re.compile(
-    r"""("(?:\\.|[^"\\])*"|(?<![\w'!?])'(?:\\(?:[\\"'nrt]|x[0-9a-fA-F]{2}|u[0-9a-fA-F]{4})|[^\\'])'|«[^»]*»)|\r?\n[ \t]*""",
+    r"""("(?:\\.|[^"\\])*"|(?<![\w'!?\u0391-\u03fb\u1d62-\u1d6a\u1f00-\u1ffe\u2080-\u209c\u2100-\u214f\u2c7c\U0001d49c-\U0001d59f])'(?:\\(?:[\\"'nrt]|x[0-9a-fA-F]{2}|u[0-9a-fA-F]{4})|[^\\'])'|«[^»]*»)|\r?\n[ \t]*""",
     re.S)
 parents = ["extends", ", ".join(extends)] if extends else []
 text = " ".join([a["binder"] for a in args] + parents + [":", type])
