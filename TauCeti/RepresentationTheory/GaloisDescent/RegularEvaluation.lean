@@ -28,11 +28,13 @@ makes it a direct summand. That last step is not in this file.
 
 * `TauCeti.GaloisDescent.leftRegularAct_one`, `TauCeti.GaloisDescent.leftRegularAct_mul_apply`: the
   laws of a group action.
-* `TauCeti.GaloisDescent.linearCombination_leftRegularAct`: the evaluation map is equivariant.
-* `TauCeti.GaloisDescent.smul_mem_range_linearCombination`: the image of the evaluation map at `v`
-  is invariant. By Mathlib's `Fintype.range_linearCombination`, it is the span of the orbit of `v`.
-* `TauCeti.GaloisDescent.linearCombination_smul_surjective_of_ne_zero`: if `⊥` and `⊤` are the only
-  invariant subspaces of `V`, then the evaluation map at `v ≠ 0` is surjective.
+* `TauCeti.GaloisDescent.fintypeLinearCombination_leftRegularAct`: the evaluation map is
+  equivariant.
+* `TauCeti.GaloisDescent.smul_mem_range_fintypeLinearCombination`: the image of the evaluation map
+  at `v` is invariant. By Mathlib's `Fintype.range_linearCombination`, it is the span of the orbit
+  of `v`.
+* `TauCeti.GaloisDescent.fintypeLinearCombination_smul_surjective_of_ne_zero`: if `⊥` and `⊤`
+  are the only invariant subspaces of `V`, then the evaluation map at `v ≠ 0` is surjective.
 
 ## References
 
@@ -81,27 +83,28 @@ variable [Fintype G] [AddCommMonoid V] [Module K V] [DistribMulAction G V] [SMul
 
 /-- The evaluation map `f ↦ ∑ h, f h • h • v` is equivariant from the regular semilinear
 representation to `V`. -/
-theorem linearCombination_leftRegularAct (v : V) (g : G) (f : G → K) :
+theorem fintypeLinearCombination_leftRegularAct (v : V) (g : G) (f : G → K) :
     Fintype.linearCombination K (fun h : G ↦ h • v) (leftRegularAct K g f) =
       g • Fintype.linearCombination K (fun h : G ↦ h • v) f := by
   simp only [Fintype.linearCombination_apply, Finset.smul_sum, leftRegularAct_apply]
   exact Fintype.sum_equiv (Equiv.mulLeft g⁻¹) _ _ fun x ↦ by simp [smul_distrib_smul, mul_smul]
 
 /-- The image of the evaluation map at `v` is invariant. -/
-theorem smul_mem_range_linearCombination (v : V) (g : G) {w : V}
+theorem smul_mem_range_fintypeLinearCombination (v : V) (g : G) {w : V}
     (hw : w ∈ LinearMap.range (Fintype.linearCombination K (fun h : G ↦ h • v))) :
     g • w ∈ LinearMap.range (Fintype.linearCombination K (fun h : G ↦ h • v)) := by
   obtain ⟨f, rfl⟩ := hw
-  exact ⟨leftRegularAct K g f, linearCombination_leftRegularAct v g f⟩
+  exact ⟨leftRegularAct K g f, fintypeLinearCombination_leftRegularAct v g f⟩
 
 /-- If `⊥` and `⊤` are the only invariant subspaces of `V`, and `v ≠ 0`, then the evaluation map
 `f ↦ ∑ h, f h • h • v` from the regular semilinear representation to `V` is surjective. -/
-theorem linearCombination_smul_surjective_of_ne_zero
+theorem fintypeLinearCombination_smul_surjective_of_ne_zero
     (hirr : ∀ W : Submodule K V, (∀ (g : G), ∀ w ∈ W, g • w ∈ W) → W = ⊥ ∨ W = ⊤)
     {v : V} (hv : v ≠ 0) :
     Function.Surjective (Fintype.linearCombination K (fun h : G ↦ h • v)) := by
   rw [← LinearMap.range_eq_top]
-  refine (hirr _ fun g _ ↦ smul_mem_range_linearCombination v g).resolve_left fun hbot ↦ hv ?_
+  refine (hirr _ fun g _ ↦ smul_mem_range_fintypeLinearCombination v g).resolve_left
+    fun hbot ↦ hv ?_
   rw [← Submodule.mem_bot K, ← hbot, Fintype.range_linearCombination]
   exact Submodule.subset_span ⟨1, one_smul G v⟩
 
