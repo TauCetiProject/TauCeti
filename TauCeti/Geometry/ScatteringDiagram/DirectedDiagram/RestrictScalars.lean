@@ -26,6 +26,9 @@ Composing with `DirectedDiagram.map` and `ofRestrictScalars` yields cross-ring c
 changes (`mapRestrictScalars`), preserving consistency, transport equivalence and outgoing
 completions even when projected labels vanish and for noncommuting successive crossings.
 
+For the wall-crossing formalism see Kontsevich and Soibelman,
+[arXiv:1303.3253v2](https://arxiv.org/abs/1303.3253v2), §2.1.
+
 Adapted from `Mei/Geometry/ScatteringDiagram/DirectedDiagram/RestrictScalars.lean` in
 [yuma-mizuno-lean/Mei](https://github.com/yuma-mizuno-lean/Mei),
 commit `89e818a8131530bb5a695081c1a5b01653ff6fea` (Apache 2.0, copyright 2026 Mei contributors,
@@ -89,29 +92,29 @@ variable (D : DirectedDiagram (d := d) h H ι)
 
 variable (K) in
 /-- Paths avoiding the active walls of `D` avoid those of its restriction, keeping vertices. -/
-def levelPathRestrictScalars (k : ℕ) :
+def restrictScalarsLevelPath (k : ℕ) :
     WallComplement (D.levelSupport k) ⥤q WallComplement ((D.restrictScalars K).levelSupport k) :=
   WallComplement.restrictPrefunctor (D.levelSupport k)
     (Set.equivOfEq (D.active_restrictScalars (K := K) k))
 
 variable (K) in
 /-- Paths avoiding the active walls of the restriction avoid those of `D`, keeping vertices. -/
-def levelPathOfRestrictScalars (k : ℕ) :
+def ofRestrictScalarsLevelPath (k : ℕ) :
     WallComplement ((D.restrictScalars K).levelSupport k) ⥤q WallComplement (D.levelSupport k) :=
   WallComplement.restrictPrefunctor ((D.restrictScalars K).levelSupport k)
     (Set.equivOfEq (D.active_restrictScalars (K := K) k).symm)
 
-@[simp] theorem levelPathRestrictScalars_obj_val (k : ℕ) (x : WallComplement (D.levelSupport k)) :
-    ((D.levelPathRestrictScalars K k).obj x).val = x.val := (rfl)
-@[simp] theorem levelPathOfRestrictScalars_obj_val (k : ℕ)
+@[simp] theorem restrictScalarsLevelPath_obj_val (k : ℕ) (x : WallComplement (D.levelSupport k)) :
+    ((D.restrictScalarsLevelPath K k).obj x).val = x.val := (rfl)
+@[simp] theorem ofRestrictScalarsLevelPath_obj_val (k : ℕ)
     (x : WallComplement ((D.restrictScalars K).levelSupport k)) :
-    ((D.levelPathOfRestrictScalars K k).obj x).val = x.val := (rfl)
+    ((D.ofRestrictScalarsLevelPath K k).obj x).val = x.val := (rfl)
 
 /-- The finite path product of the restriction along a transported path is the image of the
 original product under the inverse finite scalar-tower comparison. -/
 theorem levelPathProduct_restrictScalars (k : ℕ)
     {x y : WallComplement (D.levelSupport k)} (p : AdmissiblePLPath x y) :
-    (D.restrictScalars K).levelPathProduct k ((D.levelPathRestrictScalars K k).mapPath p) =
+    (D.restrictScalars K).levelPathProduct k ((D.restrictScalarsLevelPath K k).mapPath p) =
       (d.truncatedBCHRestrictScalarsTransEquiv (R := ℚ) (T := K) ℒ k).symm
         (D.levelPathProduct k p) := by
   let e := Set.equivOfEq (D.active_restrictScalars (K := K) k)
@@ -130,11 +133,11 @@ theorem levelPathProduct_restrictScalars_eq (k : ℕ)
     {x y : WallComplement ((D.restrictScalars K).levelSupport k)} (p : AdmissiblePLPath x y) :
     (D.restrictScalars K).levelPathProduct k p =
       (d.truncatedBCHRestrictScalarsTransEquiv (R := ℚ) (T := K) ℒ k).symm
-        (D.levelPathProduct k ((D.levelPathOfRestrictScalars K k).mapPath p)) := by
+        (D.levelPathProduct k ((D.ofRestrictScalarsLevelPath K k).mapPath p)) := by
   rw [← levelPathProduct_restrictScalars, levelPathProduct_def, levelPathProduct_def]
   refine Quiver.Path.wallPathProduct_eq_of_map_vertices_eq _ _ _ p _ ?_
   simp only [Prefunctor.vertices_mapPath, List.map_map, Function.comp_def,
-    levelPathRestrictScalars_obj_val, levelPathOfRestrictScalars_obj_val]
+    restrictScalarsLevelPath_obj_val, ofRestrictScalarsLevelPath_obj_val]
 
 variable {D}
 
@@ -208,7 +211,8 @@ def mapRestrictScalars : DirectedDiagram (d := d) h H' ι :=
 
 @[simp] theorem mapRestrictScalars_wall (j : ι) :
     (D.mapRestrictScalars f hf).wall j = (D.wall j).mapRestrictScalars f hf := by
-  simp only [mapRestrictScalars, ofRestrictScalars_wall, map_wall, restrictScalars_wall]; rfl
+  simp only [mapRestrictScalars, ofRestrictScalars_wall, map_wall, restrictScalars_wall,
+    DirectedWall.mapRestrictScalars]
 @[simp] theorem restrictScalars_mapRestrictScalars :
     (D.mapRestrictScalars f hf).restrictScalars K = (D.restrictScalars K).map f hf := by
   simpa only [mapRestrictScalars] using
@@ -254,19 +258,12 @@ theorem levelPathProduct_mapRestrictScalars (k : ℕ)
         (BCHGroup.map ((f.restrictScalars ℚ).truncatedMap k (PositiveDegreeMap.id_modulus k).le)
           ((d.truncatedBCHRestrictScalarsTransEquiv (R := ℚ) (T := K) ℒ k).symm
             (D.levelPathProduct k p))) := by
-  have heq {A B : DirectedDiagram (d := d) h (H'.restrictScalars K) ι} (hAB : A = B)
-      {u v : WallComplement (A.levelSupport k)} {u' v' : WallComplement (B.levelSupport k)}
-      (q : AdmissiblePLPath u v) (r : AdmissiblePLPath u' v')
-      (hqr : q.vertices.map WallComplement.val = r.vertices.map WallComplement.val) :
-      A.levelPathProduct k q = B.levelPathProduct k r := by
-    subst hAB; rw [levelPathProduct_def, levelPathProduct_def]
-    exact Quiver.Path.wallPathProduct_eq_of_map_vertices_eq _ _ _ q r hqr
   apply (d.truncatedBCHRestrictScalarsTransEquiv (R := ℚ) (T := K) ℳ k).symm.injective
   rw [MulEquiv.symm_apply_apply, ← levelPathProduct_restrictScalars,
     ← levelPathProduct_restrictScalars, (D.restrictScalars K).map_levelPathProduct f hf k]
-  refine heq (D.restrictScalars_mapRestrictScalars f hf) _ _ ?_
+  refine levelPathProduct_eq_of_map_vertices_eq (D.restrictScalars_mapRestrictScalars f hf) _ _ ?_
   simp only [Prefunctor.vertices_mapPath, List.map_map, Function.comp_def,
-    levelPathRestrictScalars_obj_val, mapRestrictScalarsLevelPath_obj_val, mapLevelPath_obj_val]
+    restrictScalarsLevelPath_obj_val, mapRestrictScalarsLevelPath_obj_val, mapLevelPath_obj_val]
 
 variable {D}
 

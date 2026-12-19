@@ -20,9 +20,10 @@ induced by graded Lie homomorphisms, including maps whose source and target cuto
 The construction uses `TauCeti.PositiveDegrees.truncatedRestrictScalarsEquiv` on the finite
 Lie quotients and `TauCeti.CompletedGroup.congr` on the compatible families. It preserves
 finite support at every cutoff, commutes with ordered products, and composes along scalar
-towers. Adapted from `Mei/Algebra/Lie/BCH/RestrictScalars.lean` in
-[yuma-mizuno-lean/Mei](https://github.com/yuma-mizuno-lean/Mei),
-commits `b8e87a259d4a511370e5f8365cc9bc604614d979` and
+towers. The original comparison follows `Mei/Algebra/Lie/BCH/RestrictScalars.lean` at
+`b8e87a259d4a511370e5f8365cc9bc604614d979`. The finite-support and tower results follow
+`Mei/Algebra/Lie/Graded/CompletedBCHGroup/RestrictScalars.lean` in
+[yuma-mizuno-lean/Mei](https://github.com/yuma-mizuno-lean/Mei) at
 `89e818a8131530bb5a695081c1a5b01653ff6fea` (Apache 2.0).
 -/
 
@@ -141,6 +142,7 @@ theorem completedBCHRestrictScalarsEquiv_mem_degreeFiltration_iff (a : ℕ)
     exact (d.truncatedBCHRestrictScalarsEquiv (R := R) ℒ k).injective.eq_iff' (map_one _)
 
 /-- The completed comparison preserves and reflects triviality at every finite cutoff. -/
+@[simp↓]
 theorem projection_completedBCHRestrictScalarsEquiv_eq_one_iff (k : ℕ)
     (x : d.completedBCHGroup ℒᵣ) :
     projection k (d.completedBCHRestrictScalarsEquiv ℒ x) = 1 ↔ projection k x = 1 := by
@@ -151,9 +153,10 @@ theorem projection_completedBCHRestrictScalarsEquiv_eq_one_iff (k : ℕ)
 theorem hasFiniteSupport_completedBCHRestrictScalarsEquiv {ι : Type*}
     (x : ι → d.completedBCHGroup ℒᵣ) (hx : CompletedGroup.HasFiniteSupport x) :
     CompletedGroup.HasFiniteSupport
-      (fun i => d.completedBCHRestrictScalarsEquiv (R := R) ℒ (x i)) := fun k => by
-  simpa only [Function.mulSupport, ne_eq,
-    projection_completedBCHRestrictScalarsEquiv_eq_one_iff] using hx k
+      (fun i => d.completedBCHRestrictScalarsEquiv (R := R) ℒ (x i)) := by
+  exact hx.congr (G := d.bchTower ℒ) (d.truncatedBCHRestrictScalarsEquiv ℒ)
+    (isCompatible_bchTower_iff.2 fun _ _ h x =>
+      (d.truncatedBCHRestrictScalarsEquiv_truncationMap ℒ h x).symm)
 
 /-- Scalar restriction commutes with ordered products that converge at every cutoff. -/
 @[simp]
@@ -163,15 +166,10 @@ theorem completedBCHRestrictScalarsEquiv_orderedProd {ι : Type*} [LinearOrder �
       CompletedGroup.orderedProd
         (fun i => d.completedBCHRestrictScalarsEquiv (R := R) ℒ (x i))
         (d.hasFiniteSupport_completedBCHRestrictScalarsEquiv ℒ x hx) := by
-  refine CompletedGroup.ext fun k => ?_
-  rw [projection_completedBCHRestrictScalarsEquiv, CompletedGroup.projection_orderedProd,
-    CompletedGroup.projection_orderedProd_of_support _ _ k (hx k).toFinset]
-  · simp only [projection_completedBCHRestrictScalarsEquiv]
-    exact (map_list_prod (M := (d.bchTower ℒᵣ).obj (Opposite.op k))
-      (N := (d.bchTower ℒ).obj (Opposite.op k))
-      (d.truncatedBCHRestrictScalarsEquiv (R := R) ℒ k) _).trans (congrArg List.prod List.map_map)
-  · exact fun i hi => (hx k).mem_toFinset.mpr
-      (by rwa [ne_eq, projection_completedBCHRestrictScalarsEquiv_eq_one_iff] at hi)
+  exact CompletedGroup.congr_orderedProd (F := d.bchTower ℒᵣ) (G := d.bchTower ℒ)
+    (d.truncatedBCHRestrictScalarsEquiv (R := R) ℒ)
+    (isCompatible_bchTower_iff.2 fun _ _ h y =>
+      (d.truncatedBCHRestrictScalarsEquiv_truncationMap (R := R) ℒ h y).symm) x hx
 
 section Trans
 
@@ -197,6 +195,22 @@ noncomputable def completedBCHRestrictScalarsTransEquiv :
     ((d.completedBCHRestrictScalarsEquiv (R := T) ℒ).trans
       (d.completedBCHRestrictScalarsEquiv (R := R) ℒ).symm)
 
+/-- The truncated tower comparison composes iterated and direct scalar restrictions. -/
+theorem truncatedBCHRestrictScalarsTransEquiv_apply (k : ℕ)
+    (x : BCHGroup (d.truncatedLie ℒₜᵣ k)) :
+    d.truncatedBCHRestrictScalarsTransEquiv (R := R) (T := T) ℒ k x =
+      (d.truncatedBCHRestrictScalarsEquiv (R := R) ℒ k).symm
+        (d.truncatedBCHRestrictScalarsEquiv (R := T) ℒ k
+          (d.truncatedBCHRestrictScalarsEquiv (R := R) ℒₜ k x)) := (rfl)
+
+/-- The inverse truncated tower comparison passes from direct to iterated scalar restriction. -/
+theorem truncatedBCHRestrictScalarsTransEquiv_symm_apply (k : ℕ)
+    (x : BCHGroup (d.truncatedLie ℒᵣ k)) :
+    (d.truncatedBCHRestrictScalarsTransEquiv (R := R) (T := T) ℒ k).symm x =
+      (d.truncatedBCHRestrictScalarsEquiv (R := R) ℒₜ k).symm
+        ((d.truncatedBCHRestrictScalarsEquiv (R := T) ℒ k).symm
+          (d.truncatedBCHRestrictScalarsEquiv (R := R) ℒ k x)) := (rfl)
+
 /-- The completed tower comparison composes iterated and direct scalar restrictions. -/
 theorem completedBCHRestrictScalarsTransEquiv_apply (x : d.completedBCHGroup ℒₜᵣ) :
     d.completedBCHRestrictScalarsTransEquiv (R := R) (T := T) ℒ x =
@@ -212,24 +226,28 @@ theorem completedBCHRestrictScalarsTransEquiv_symm_apply (x : d.completedBCHGrou
           (d.completedBCHRestrictScalarsEquiv (R := R) ℒ x)) := (rfl)
 
 /-- Projecting the completed tower comparison to order `k` gives the truncated tower comparison. -/
+@[simp↓]
 theorem projection_completedBCHRestrictScalarsTransEquiv (k : ℕ)
     (x : d.completedBCHGroup ℒₜᵣ) :
     projection k (d.completedBCHRestrictScalarsTransEquiv (R := R) (T := T) ℒ x) =
       d.truncatedBCHRestrictScalarsTransEquiv (R := R) (T := T) ℒ k (projection k x) := by
-  rw [completedBCHRestrictScalarsTransEquiv_apply, projection_completedBCHRestrictScalarsEquiv_symm,
-    projection_completedBCHRestrictScalarsEquiv, projection_completedBCHRestrictScalarsEquiv]; rfl
+  erw [completedBCHRestrictScalarsTransEquiv_apply,
+    truncatedBCHRestrictScalarsTransEquiv_apply, projection_completedBCHRestrictScalarsEquiv_symm,
+    projection_completedBCHRestrictScalarsEquiv, projection_completedBCHRestrictScalarsEquiv]
 
 /-- Projecting the inverse completed tower comparison gives the inverse truncated comparison. -/
+@[simp↓]
 theorem projection_completedBCHRestrictScalarsTransEquiv_symm (k : ℕ)
     (x : d.completedBCHGroup ℒᵣ) :
     projection k ((d.completedBCHRestrictScalarsTransEquiv (R := R) (T := T) ℒ).symm x) =
       (d.truncatedBCHRestrictScalarsTransEquiv (R := R) (T := T) ℒ k).symm (projection k x) := by
-  rw [completedBCHRestrictScalarsTransEquiv_symm_apply,
+  erw [completedBCHRestrictScalarsTransEquiv_symm_apply,
+    truncatedBCHRestrictScalarsTransEquiv_symm_apply,
     projection_completedBCHRestrictScalarsEquiv_symm,
     projection_completedBCHRestrictScalarsEquiv_symm, projection_completedBCHRestrictScalarsEquiv]
-  rfl
 
 /-- The completed tower comparison preserves and reflects triviality at every finite cutoff. -/
+@[simp↓]
 theorem projection_completedBCHRestrictScalarsTransEquiv_eq_one_iff (k : ℕ)
     (x : d.completedBCHGroup ℒₜᵣ) :
     projection k (d.completedBCHRestrictScalarsTransEquiv (R := R) (T := T) ℒ x) = 1 ↔

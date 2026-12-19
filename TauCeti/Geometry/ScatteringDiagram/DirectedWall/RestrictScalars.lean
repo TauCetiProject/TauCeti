@@ -20,6 +20,9 @@ changes (`DirectedWall.mapRestrictScalars`) along any `K`-linear fixed-degree gr
 homomorphism preserving the restricted wall spaces, keeping normals, rays, supports, incomingness
 and outgoingness.
 
+For the wall-crossing formalism see Kontsevich and Soibelman,
+[arXiv:1303.3253v2](https://arxiv.org/abs/1303.3253v2), §2.1.
+
 Adapted from `Mei/Geometry/ScatteringDiagram/DirectedWall/RestrictScalars.lean` in
 [yuma-mizuno-lean/Mei](https://github.com/yuma-mizuno-lean/Mei),
 commit `89e818a8131530bb5a695081c1a5b01653ff6fea` (Apache 2.0, copyright 2026 Mei contributors,
@@ -88,6 +91,7 @@ variable (W : DirectedWall (d := d) h H) (W' : DirectedWall (d := d) h (H.restri
   DirectedWall.ext rfl rfl rfl (MulEquiv.symm_apply_apply _ _)
 
 /-- Restricting scalars keeps the label trivial at a finite order iff it was trivial there. -/
+@[simp↓]
 theorem projection_restrictScalars_label_eq_one_iff (k : ℕ) :
     CompletedGroup.projection k (W.restrictScalars K).label = 1 ↔
       CompletedGroup.projection k W.label = 1 := by

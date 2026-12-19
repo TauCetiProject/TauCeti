@@ -203,44 +203,18 @@ private theorem exists_mapTransportShift {E : DirectedDiagram (d := d) h H κ} (
       (q : AdmissiblePLPath x' ((E.mapLevelPath f hf k).obj zE)),
       zD.val = zE.val ∧ (D.map f hf).levelPathProduct k p = 1 ∧
         (E.map f hf).levelPathProduct k q = 1 := by
-  let U := (⋂ j, ((D.map f hf).levelSupport k j)ᶜ) ∩ ⋂ j, ((E.map f hf).levelSupport k j)ᶜ
-  have hU : IsOpen U :=
-    (isOpen_iInter_of_finite fun j : (D.map f hf).active k =>
-      ((D.map f hf).wall j).isConvexPolyhedron.isClosed.isOpen_compl).inter
-      (isOpen_iInter_of_finite fun j : (E.map f hf).active k =>
-        ((E.map f hf).wall j).isConvexPolyhedron.isClosed.isOpen_compl)
-  obtain ⟨r, hr, hball⟩ := Metric.isOpen_iff.mp hU x.val
-    ⟨mem_iInter.mpr x.notMem, hx ▸ mem_iInter.mpr x'.notMem⟩
-  let := h.finiteDimensional
-  obtain ⟨z, hz, hzA⟩ := AffineSubspace.exists_dist_lt_genericLocus
-    (Sum.elim (fun j => affineSpan ℝ (D.levelSupport k j))
-      (fun j => affineSpan ℝ (E.levelSupport k j)))
-    (Sum.rec
-      (fun j => (affineSpan ℝ (D.levelSupport k j)).ne_top_of_finrank_direction_add_one_eq
-        (D.wall j).finrank_direction_add_one)
-      (fun j => (affineSpan ℝ (E.levelSupport k j)).ne_top_of_finrank_direction_add_one_eq
-        (E.wall j).finrank_direction_add_one)) x.val hr
-  let zD : WallComplement (D.levelSupport k) :=
-    ⟨z, fun j hzj => hzA (Sum.inl j) (subset_affineSpan ℝ _ hzj)⟩
-  let zE : WallComplement (E.levelSupport k) :=
-    ⟨z, fun j hzj => hzA (Sum.inr j) (subset_affineSpan ℝ _ hzj)⟩
-  have hzm : z ∈ Metric.ball x.val r := Metric.mem_ball.mpr hz
-  obtain ⟨p, hp⟩ : ∃ p : AdmissiblePLPath x ((D.mapLevelPath f hf k).obj zD),
-      (D.map f hf).levelPathProduct k p = 1 := by
-    simp only [levelPathProduct_def]
-    exact AdmissiblePLPath.exists_wallPathProduct_eq_one_of_segment_subset
-      (fun j : (D.map f hf).active k => ((D.map f hf).wall j).isConvexPolyhedron)
-      (fun j : (D.map f hf).active k => ((D.map f hf).wall j).finrank_direction_add_one)
-      Metric.isOpen_ball (fun a ha j _ => mem_iInter.mp (hball ha).1 j)
-      ((convex_ball x.val r).segment_subset (Metric.mem_ball_self hr) hzm)
-  obtain ⟨q, hq⟩ : ∃ q : AdmissiblePLPath x' ((E.mapLevelPath f hf k).obj zE),
-      (E.map f hf).levelPathProduct k q = 1 := by
-    simp only [levelPathProduct_def]
-    exact AdmissiblePLPath.exists_wallPathProduct_eq_one_of_segment_subset
-      (fun j : (E.map f hf).active k => ((E.map f hf).wall j).isConvexPolyhedron)
-      (fun j : (E.map f hf).active k => ((E.map f hf).wall j).finrank_direction_add_one)
-      Metric.isOpen_ball (fun a ha j _ => mem_iInter.mp (hball ha).2 j)
-      ((convex_ball x.val r).segment_subset (hx ▸ (Metric.mem_ball_self hr : x.val ∈ _)) hzm)
+  obtain ⟨z, u, v, p, q, hu, hv, hp, hq⟩ :=
+    (D.map f hf).exists_levelTransportShift (Sum.elim (D.levelSupport k) (E.levelSupport k))
+      (Sum.rec
+        (fun j => (affineSpan ℝ (D.levelSupport k j)).ne_top_of_finrank_direction_add_one_eq
+          (D.wall j).finrank_direction_add_one)
+        (fun j => (affineSpan ℝ (E.levelSupport k j)).ne_top_of_finrank_direction_add_one_eq
+          (E.wall j).finrank_direction_add_one)) (E.map f hf) k x x' hx
+  let zD : WallComplement (D.levelSupport k) := ⟨z.val, fun j => z.notMem (Sum.inl j)⟩
+  let zE : WallComplement (E.levelSupport k) := ⟨z.val, fun j => z.notMem (Sum.inr j)⟩
+  have hu' : u = (D.mapLevelPath f hf k).obj zD := WallComplement.ext hu
+  have hv' : v = (E.mapLevelPath f hf k).obj zE := WallComplement.ext hv.symm
+  subst u v
   exact ⟨zD, zE, p, q, rfl, hp, hq⟩
 
 variable {D} in
