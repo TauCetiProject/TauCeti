@@ -153,8 +153,8 @@ theorem LipschitzWith.norm_bernsteinApproximation_sub_le {E : Type*} [NormedAddC
 /-- The Bernstein basis function `bernstein n ν` on `[0, 1]` is the evaluation of the Bernstein
 basis polynomial `bₙ,ν`. -/
 theorem bernstein_apply_eq_eval (n ν : ℕ) (x : I) :
-    bernstein n ν x = (bernsteinPolynomial ℝ n ν).eval (x : ℝ) :=
-  rfl
+    bernstein n ν x = (bernsteinPolynomial ℝ n ν).eval (x : ℝ) := by
+  rw [bernstein, Polynomial.toContinuousMapOn_apply, Polynomial.toContinuousMap_apply]
 
 /-- On `[0, 1]` the derivative of a Bernstein sum `∑_{ν ≤ n} c ν • bₙ,ν` of degree `n` is at most
 `n L` in absolute value when consecutive coefficients differ by at most `L`. -/
@@ -218,8 +218,10 @@ theorem LipschitzOnWith.abs_eval_derivative_sum_smul_bernsteinPolynomial_le {f :
       ⟨by positivity, div_le_one_of_le₀ (by exact_mod_cast hk) hn'.le⟩
     rw [← Real.dist_eq]
     refine (hf.dist_le_mul _ (hnode hν) _ (hnode hν.le)).trans_eq ?_
-    rw [Real.dist_eq, Nat.cast_add_one, ← sub_div, add_sub_cancel_left,
-      abs_of_pos (by positivity), mul_one_div]
+    have hdist : dist ((ν + 1 : ℕ) / n : ℝ) (ν / n) = 1 / n := by
+      rw [Real.dist_eq, show ((ν + 1 : ℕ) / n : ℝ) - ν / n = 1 / n by push_cast; ring,
+        abs_of_pos (by positivity)]
+    rw [hdist, mul_one_div]
   refine (bernsteinPolynomial.abs_eval_derivative_sum_smul_le
     (c := fun ν : ℕ ↦ f (ν / n)) hc hx).trans_eq ?_
   field_simp
@@ -245,11 +247,16 @@ theorem LipschitzOnWith.exists_polynomial_abs_sub_le_and_abs_derivative_le {F : 
   -- pull `F` back along the affine parametrization `y ↦ a + ℓ y` of `[a, b]` by `[0, 1]`
   have hmem {y : ℝ} (hy : y ∈ Set.Icc (0 : ℝ) 1) : a + ℓ * y ∈ Set.Icc a b :=
     ⟨le_add_of_nonneg_right (mul_nonneg hℓ0.le hy.1), by nlinarith [hy.2]⟩
+  have hK : ((K * ℓ.toNNReal : ℝ≥0) : ℝ) = K * ℓ := by
+    rw [NNReal.coe_mul, Real.coe_toNNReal _ hℓ0.le]
   have hf : LipschitzOnWith (K * ℓ.toNNReal) (fun y ↦ F (a + ℓ * y)) (Set.Icc 0 1) :=
     LipschitzOnWith.of_dist_le_mul fun y hy z hz ↦ by
       refine (hF.dist_le_mul _ (hmem hy) _ (hmem hz)).trans_eq ?_
-      rw [Real.dist_eq, Real.dist_eq, add_sub_add_left_eq_sub, ← mul_sub, abs_mul,
-        abs_of_pos hℓ0, NNReal.coe_mul, Real.coe_toNNReal _ hℓ0.le, mul_assoc]
+      have hdist : dist (a + ℓ * y) (a + ℓ * z) = ℓ * dist y z := by
+        rw [Real.dist_eq, Real.dist_eq, show a + ℓ * y - (a + ℓ * z) = ℓ * (y - z) by ring,
+          abs_mul, abs_of_pos hℓ0]
+      rw [hdist, hK]
+      ring
   let p (n : ℕ) : ℝ[X] :=
     ∑ ν ∈ Finset.range (n + 1), F (a + ℓ * (ν / n)) • bernsteinPolynomial ℝ n ν
   let r : ℝ[X] := Polynomial.C ℓ⁻¹ * (Polynomial.X - Polynomial.C a)
@@ -261,13 +268,13 @@ theorem LipschitzOnWith.exists_polynomial_abs_sub_le_and_abs_derivative_le {F : 
   · have hFs : F s = F (a + ℓ * r.eval s) := by
       rw [hr_eval, mul_inv_cancel_left₀ hℓ0.ne', add_sub_cancel]
     have h := hf.abs_eval_sum_smul_bernsteinPolynomial_sub_le hn (hr hs)
-    rw [NNReal.coe_mul, Real.coe_toNNReal _ hℓ0.le] at h
+    rw [hK] at h
     rwa [Polynomial.eval_comp, hFs]
   · have hr' : (Polynomial.derivative r).eval s = ℓ⁻¹ := by simp [r]
     rw [Polynomial.derivative_comp, Polynomial.eval_mul, Polynomial.eval_comp, abs_mul, hr',
       abs_of_pos (inv_pos.2 hℓ0), inv_mul_le_iff₀ hℓ0]
     have h := hf.abs_eval_derivative_sum_smul_bernsteinPolynomial_le n (hr hs)
-    rw [NNReal.coe_mul, Real.coe_toNNReal _ hℓ0.le] at h
+    rw [hK] at h
     exact h.trans_eq (mul_comm _ _)
 
 /-- A function `F` that is `K`-Lipschitz on `[a, b]` is the uniform limit on `[a, b]` of a sequence
