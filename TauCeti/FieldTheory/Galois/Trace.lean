@@ -101,8 +101,9 @@ theorem sum_pow_apply_eq_trace_of_orderOf_eq_finrank (σ : L ≃ₐ[K] L)
     intro i j hij
     have h := pow_inj_mod.mp hij
     rw [hσ] at h
-    apply Fin.ext
-    simpa only [Nat.mod_eq_of_lt i.isLt, Nat.mod_eq_of_lt j.isLt] using h
+    have hi : (i : ℕ) < Module.finrank K L := i.isLt
+    have hj : (j : ℕ) < Module.finrank K L := j.isLt
+    exact Fin.ext (by simpa only [Nat.mod_eq_of_lt hi, Nat.mod_eq_of_lt hj] using h)
   have hb : Function.Bijective f := (Fintype.bijective_iff_injective_and_card f).mpr
     ⟨hf, by rw [Fintype.card_fin, Fintype.card_eq_nat_card, IsGalois.card_aut_eq_finrank]⟩
   rw [trace_eq_sum_automorphisms, Finset.sum_range]

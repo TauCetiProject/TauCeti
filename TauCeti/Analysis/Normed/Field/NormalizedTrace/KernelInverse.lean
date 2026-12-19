@@ -12,6 +12,7 @@ public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.Topology.MetricSpace.Ultra.Basic
 
 import TauCeti.Analysis.Normed.Field.Ultra
+import TauCeti.Analysis.Normed.Group.Ultra
 import TauCeti.FieldTheory.Galois.Trace
 import TauCeti.FieldTheory.Trace
 
