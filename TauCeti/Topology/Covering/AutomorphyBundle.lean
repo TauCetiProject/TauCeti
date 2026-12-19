@@ -482,12 +482,13 @@ noncomputable def automorphyFiniteRankCore : FiniteRankBundleCore 𝕜 X where
 theorem automorphyFiniteRankCore_baseSet (x : X) :
     (hp.automorphyFiniteRankCore J hJ).core.baseSet x =
       (hp.isLocalHomeomorph.localInverseAt (Function.surjInv hp.surjective x)).source := by
-  simp [automorphyFiniteRankCore, automorphyPointIndexedCore]
+  unfold automorphyFiniteRankCore automorphyPointIndexedCore
+  exact (VectorBundleCore.reindexWith_baseSet _ _ _ _ x).trans (hp.automorphyCore_baseSet J hJ _)
 
 @[simp] theorem automorphyFiniteRankCore_localTriv_baseSet (x : X) :
     ((hp.automorphyFiniteRankCore J hJ).core.localTriv x).baseSet =
       (hp.isLocalHomeomorph.localInverseAt (Function.surjInv hp.surjective x)).source := by
-  simp [automorphyFiniteRankCore, automorphyPointIndexedCore]
+  exact hp.automorphyFiniteRankCore_baseSet J hJ x
 
 @[simp] theorem automorphyFiniteRankCore_coordChange (i j x : X) :
     (hp.automorphyFiniteRankCore J hJ).core.coordChange i j x =
@@ -522,12 +523,12 @@ noncomputable def automorphyFiniteRankCoreHomeomorph :
 @[simp] theorem automorphyFiniteRankCoreHomeomorph_apply
     (z : (hp.automorphyFiniteRankCore J hJ).core.TotalSpace) :
     hp.automorphyFiniteRankCoreHomeomorph J hJ z = ⟨z.proj, z.snd⟩ := by
-  simp [automorphyFiniteRankCoreHomeomorph]
+  exact VectorBundleCore.reindexWithHomeomorph_symm_apply _ _ _ _ z
 
 @[simp] theorem automorphyFiniteRankCoreHomeomorph_symm_apply
     (z : (hp.automorphyCore J hJ).TotalSpace) :
     (hp.automorphyFiniteRankCoreHomeomorph J hJ).symm z = ⟨z.proj, z.snd⟩ := by
-  simp [automorphyFiniteRankCoreHomeomorph]
+  exact VectorBundleCore.reindexWithHomeomorph_apply _ _ _ _ z
 
 end FiniteRankComparison
 
@@ -645,7 +646,6 @@ private theorem continuous_homToEquivariant
     Continuous (hp.homToEquivariant J hJ K hK a) := by
   refine continuous_iff_continuousAt.2 fun y ↦ ?_
   let g := hp.deckChange y (Function.surjInv hp.surjective (p y)) (p y)
-  let s₀ := hp.isLocalHomeomorph.localInverseAt (Function.surjInv hp.surjective (p y))
   have hmem : p y ∈ (hp.automorphyFiniteRankCore J hJ).core.baseSet (p y) ∩
       (hp.automorphyFiniteRankCore K hK).core.baseSet (p y) :=
     ⟨(hp.automorphyFiniteRankCore J hJ).mem_baseSet_self _,
@@ -656,7 +656,9 @@ private theorem continuous_homToEquivariant
       (Z := (hp.automorphyFiniteRankCore J hJ).core)
       (W := (hp.automorphyFiniteRankCore K hK).core) (i := p y) (j := p y)
       a.continuous_fiberMap.continuousOn).continuousAt
-      ((s₀.open_source.inter s₀.open_source).mem_nhds hmem)).comp hp.continuous.continuousAt
+      ((((hp.automorphyFiniteRankCore J hJ).core.isOpen_baseSet _).inter
+        ((hp.automorphyFiniteRankCore K hK).core.isOpen_baseSet _)).mem_nhds hmem)).comp
+      hp.continuous.continuousAt
   have : ContinuousConstSMul G E := hp.toContinuousConstSMul
   exact (((hK g⁻¹).comp (continuous_const_smul g)).continuousAt.clm_comp
     (hchart.clm_comp (hJ g).continuousAt)).congr_of_eventuallyEq
@@ -823,6 +825,9 @@ theorem inChartCoordinates_automorphyHomEquiv
           (hp.isLocalHomeomorph.localInverseAt (Function.surjInv hp.surjective i) x)) := by
   let e := Function.surjInv hp.surjective i
   let z := hp.isLocalHomeomorph.localInverseAt e x
+  have hiK : x ∈ (hp.automorphyFiniteRankCore K hK).core.baseSet i := by
+    simpa only [automorphyFiniteRankCore_baseSet] using hi
+  rw [hp.automorphyFiniteRankCore_baseSet J hJ] at hi
   have hz : p z = x := hp.isLocalHomeomorph.apply_localInverseAt_of_mem hi
   rw [FiniteRankBundleCore.inChartCoordinates_core]
   simp only [automorphyHomEquiv_apply]
@@ -832,7 +837,7 @@ theorem inChartCoordinates_automorphyHomEquiv
   simp only [ContinuousLinearMap.comp_apply, automorphyFiniteRankCore_coordChange,
     hp.isLocalHomeomorph.localInverseAt_surjInv_apply_self hp.surjective]
   have hv := (hp.automorphyFiniteRankCore K hK).core.coordChange_comp x i j x
-    ⟨⟨(hp.automorphyFiniteRankCore K hK).mem_baseSet_self x, hi⟩, hj⟩
+    ⟨⟨(hp.automorphyFiniteRankCore K hK).mem_baseSet_self x, hiK⟩, hj⟩
       (a.fiberMap x ((hp.automorphyFiniteRankCore J hJ).core.coordChange i x x v))
   simpa only [automorphyFiniteRankCore_coordChange,
     hp.isLocalHomeomorph.localInverseAt_surjInv_apply_self hp.surjective] using hv.symm
