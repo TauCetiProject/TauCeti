@@ -111,17 +111,17 @@ theorem eq_zero_of_forall_sum_apply_eq_zero_of_isAbsolutelyIrreducible [Fintype 
 
 /-- A subspace of functions on the monoid that contains every right translate of the character
 of an absolutely irreducible representation contains every one of its matrix coefficients. -/
-theorem forall_dual_apply_mem_of_character_mul_mem {i : ι}
-    (ρ : Representation k G (V i)) (hρ : ρ.IsAbsolutelyIrreducible)
+theorem forall_dual_apply_mem_of_character_mul_mem {E : Type*} [AddCommGroup E] [Module k E]
+    (ρ : Representation k G E) (hρ : ρ.IsAbsolutelyIrreducible)
     (U : Submodule k (G → k)) (hU : ∀ a, (fun g ↦ ρ.character (g * a)) ∈ U)
-    (φ : Module.Dual k (Module.End k (V i))) : (fun g ↦ φ (ρ g)) ∈ U := by
-  have : FiniteDimensional k (V i) := hρ.finiteDimensional
-  let B := (LinearMap.mul k (Module.End k (V i))).compr₂ (LinearMap.trace k (V i))
+    (φ : Module.Dual k (Module.End k E)) : (fun g ↦ φ (ρ g)) ∈ U := by
+  have : FiniteDimensional k E := hρ.finiteDimensional
+  let B := (LinearMap.mul k (Module.End k E)).compr₂ (LinearMap.trace k E)
   have hB : B.Nondegenerate := LinearMap.nondegenerate_mul_compr₂_trace
   obtain ⟨T, rfl⟩ := (LinearMap.BilinForm.toDual B hB).surjective φ
   obtain ⟨a, rfl⟩ := hρ.asAlgebraHom_surjective T
   have ha (a : MonoidAlgebra k G) :
-      (fun g ↦ LinearMap.trace k (V i) (ρ g * ρ.asAlgebraHom a)) ∈ U := by
+      (fun g ↦ LinearMap.trace k E (ρ g * ρ.asAlgebraHom a)) ∈ U := by
     induction a using MonoidAlgebra.induction_linear with
     | zero =>
         convert U.zero_mem using 1
