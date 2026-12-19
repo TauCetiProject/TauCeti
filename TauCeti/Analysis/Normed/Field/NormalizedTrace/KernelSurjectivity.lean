@@ -111,8 +111,9 @@ variable {K L : Type*} [NormedField K] [NormedField L] [NormedAlgebra K L]
 
 variable [CompleteSpace E]
 
-/-- The bounded inverse of a continuous linear automorphism of the algebraic trace kernel
-extends to such an inverse on the completed trace kernel, preserving the bound. -/
+/-- A continuous linear automorphism of the algebraic trace kernel extends to one of the
+completed trace kernel, agreeing with the original automorphism on the algebraic kernel and
+preserving the pointwise norm bound on its inverse. -/
 theorem exists_continuousLinearEquiv_normalizedTraceCompletion_ker (hEF : E ≤ F)
     (e : E.normalizedTraceKer F ≃L[K] E.normalizedTraceKer F)
     (C : ℝ) (hinv : ∀ y, ‖e.symm y‖ ≤ C * ‖y‖) :

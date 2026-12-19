@@ -24,7 +24,8 @@ Compatibility with continuous algebra homomorphisms allows comparison between su
 The same completion construction applies to the bounded normalized trace from one intermediate
 field to another complete intermediate field, with the original trace kernel viewed as a
 subspace of the ambient field. `IntermediateField.normalizedTraceKerCompletionEquiv` identifies
-the completion of the algebraic trace kernel isometrically with the completed trace kernel.
+the completion of the algebraic trace kernel isometrically with the completed trace kernel
+when `E ≤ F`.
 Invariance under completed automorphisms over an ultrametric base is developed in
 `TauCeti.Analysis.Normed.Field.NormalizedTrace.Galois`.
 -/

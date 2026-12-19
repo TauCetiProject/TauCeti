@@ -76,6 +76,12 @@ space `V` and `c < s`, then `ContinuousLinearMap.denseRange_comp` and rescaling 
 * `ContinuousLinearMap.kerToCompletion`: the linear isometry induced by completion coercion
   on `ker f`; it is injective when the source is separated, and has dense range when `f` has
   uniformly bounded lifts on its range.
+* `ContinuousLinearMap.kerToCompletionOfEquiv`: the embedding obtained by transporting
+  `kerToCompletion` along an isometric equivalence with the kernel.
+* `ContinuousLinearMap.kerCompletionEquiv`: under uniformly bounded lifts, the completion of
+  an isometric copy of `ker f` is isometrically equivalent to the kernel of `f.fromCompletion`.
+* `ContinuousLinearEquiv.norm_completion_symm_apply_le`: pointwise bounds on the inverse of
+  a continuous linear equivalence pass to the inverse of its completion.
 * `ContinuousLinearMap.norm_toComplL_comp` and `ContinuousLinearMap.eNorm_toComplL_comp`:
   composing with the embedding of the codomain into its completion preserves the operator norm.
 * `ContinuousLinearMap.ball_subset_image_completion_ball` and
@@ -635,8 +641,8 @@ section KernelEquiv
 
 variable {X : Type*} [SeminormedAddCommGroup X] [NormedSpace 𝕜 X]
 
-/-- The canonical embedding of a space isometrically equivalent to the kernel into the
-kernel of the extension to the completion. -/
+/-- The embedding of `X` into the kernel of `f.fromCompletion` obtained by composing `e`
+with `kerToCompletion`. -/
 noncomputable def kerToCompletionOfEquiv (f : E →SL[σ] F) (e : X ≃ₗᵢ[𝕜] f.ker) :
     X →ₗᵢ[𝕜] f.fromCompletion.ker := f.kerToCompletion.comp e.toLinearIsometry
 
