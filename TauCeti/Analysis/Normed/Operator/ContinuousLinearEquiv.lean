@@ -161,7 +161,8 @@ theorem norm_symm_conj_apply_le (e : E ≃L[𝕜] E) (j : E ≃ₗᵢ[𝕜] F) {
     ‖((j.toContinuousLinearEquiv.symm.trans e).trans j.toContinuousLinearEquiv).symm y‖ ≤
       C * ‖y‖ := by
   simpa only [symm_trans_apply, symm_symm, LinearIsometryEquiv.coe_symm_toContinuousLinearEquiv,
-    LinearIsometryEquiv.coe_toContinuousLinearEquiv, LinearIsometryEquiv.norm_map] using h (j.symm y)
+    LinearIsometryEquiv.coe_toContinuousLinearEquiv, LinearIsometryEquiv.norm_map]
+    using h (j.symm y)
 
 end ContinuousLinearEquiv
 
