@@ -144,7 +144,8 @@ theorem freeWordTransport_eq_of_commute (T : ι → Equiv.Perm X)
   refine ((generatorSemidirectHom_eq_iff T B w₁ w₂).mp ?_).2 x
   rw [MonoidHom.eq_iff]
   apply (commutator_le_ker_generatorSemidirectHom_iff T hT B).mpr hsq
-  rw [← ker_expSumFinsupp, MonoidHom.mem_ker, map_mul, map_inv, hw, inv_mul_cancel]
+  rw [← ker_expSumFinsupp]
+  exact (MonoidHom.eq_iff _).mp hw
 
 /-- For a quotient by the commutator subgroup, the semidirect transport kernel contains the
 quotient kernel exactly when the generator transport squares hold. -/

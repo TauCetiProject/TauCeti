@@ -287,12 +287,10 @@ private theorem exists_commonPathDomain_rel_inter (T : ι → OpenPartialHomeomo
 private theorem partialWordRel_of_ker_le (T : ι → OpenPartialHomeomorph X X)
     (hT : ∀ i, (T i).source.Nonempty) (B : ι → X → H) {K : Subgroup (FreeGroup ι)}
     (hker : K ≤ (partialWordGermHom T hT B).ker) {w₁ w₂ : List (ι × Bool)}
-    (hmem : FreeGroup.mk w₁ * (FreeGroup.mk w₂)⁻¹ ∈ K) : PartialWordRel T B w₁ w₂ := by
+    (hmem : (FreeGroup.mk w₂)⁻¹ * FreeGroup.mk w₁ ∈ K) : PartialWordRel T B w₁ w₂ := by
   have hφ : partialWordGermHom T hT B (FreeGroup.mk w₁) =
-      partialWordGermHom T hT B (FreeGroup.mk w₂) := by
-    apply eq_of_mul_inv_eq_one
-    have hk := MonoidHom.mem_ker.mp (hker hmem)
-    rwa [map_mul, map_inv] at hk
+      partialWordGermHom T hT B (FreeGroup.mk w₂) :=
+    (MonoidHom.eq_iff _).mpr (hker hmem)
   rw [← partialWordGerm_eq_iff T hT, ← partialWordGermHom_mk, ← partialWordGermHom_mk, hφ]
 
 /-- Two path words representing the same element of `PresentedGroup` agree on a nonempty open
@@ -318,7 +316,8 @@ theorem exists_partialWordTransport_eq_of_presentedGroup (T : ι → OpenPartial
       ← partialWordGerm_nil T hT B, partialWordGerm_eq_iff]
     exact ⟨U, hUo, hUne, Set.subset_inter hUsub (by simp), fun x hx ↦ by
       simpa using hUeq x hx⟩
-  · rw [← PresentedGroup.mk_eq_one_iff, map_mul, map_inv, hw, mul_inv_cancel]
+  · rw [← PresentedGroup.mk_eq_one_iff]
+    exact (MonoidHom.eq_iff _).mp hw
 
 private theorem partialWordGermHom_commute (T : ι → OpenPartialHomeomorph X X)
     (hT : ∀ i, (T i).source.Nonempty) (B : ι → X → H)
@@ -385,7 +384,7 @@ theorem exists_partialWordTransport_eq_of_expSumFinsupp (T : ι → OpenPartialH
     (ker_expSumFinsupp.symm ▸
       (FreeGroup.commutator_le_ker_iff_commute (partialWordGermHom T hT B)).mpr
       (partialWordGermHom_commute T hT B hloc))
-    (by rw [MonoidHom.mem_ker, map_mul, map_inv, hw, mul_inv_cancel])
+    ((MonoidHom.eq_iff _).mp hw)
 
 /-- A finite family of path words admits a nonempty open common domain on which every pair with
 equal displacement induces the same partial map and transport. -/

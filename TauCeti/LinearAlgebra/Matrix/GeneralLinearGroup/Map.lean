@@ -11,6 +11,7 @@ public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.FinTwo
 public import Mathlib.RingTheory.Ideal.Quotient.Defs
 -- Non-public: diagonal matrices give the reverse inclusion in `map_det_ker_map_quotientMk`.
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Basic
+import TauCeti.LinearAlgebra.Matrix.Intertwining
 
 /-!
 # Change of scalars on general linear groups
@@ -448,3 +449,15 @@ used for instance for integral levels extended to `ℚ` and then to `ℝ`. -/
   exact congrArg (Subgroup.map · G) (MonoidHom.ext fun g ↦ Matrix.SpecialLinearGroup.map_mapGL g)
 
 end Subgroup
+
+namespace Matrix
+
+variable {R : Type*} [Semiring R]
+
+/-- The inverse of an invertible horizontal matrix is horizontal in the opposite direction. -/
+theorem map_inv_mul_eq_mul_inv {ι : Type*} [Fintype ι] [DecidableEq ι] (σ : R →+* R)
+    {A B : Matrix ι ι R} {G : GL ι R} (h : G.val.map σ * A = B * G.val) :
+    (G⁻¹).val.map σ * B = A * (G⁻¹).val :=
+  map_mul_eq_mul_of_mul_eq_one σ (Units.inv_mul G) (Units.mul_inv G) h
+
+end Matrix

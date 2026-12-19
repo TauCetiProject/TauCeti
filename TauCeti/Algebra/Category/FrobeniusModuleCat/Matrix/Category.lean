@@ -9,7 +9,7 @@ public import TauCeti.Algebra.Category.FrobeniusModuleCat.Matrix.Basic
 public import Mathlib.CategoryTheory.EssentialImage
 import Mathlib.LinearAlgebra.FreeModule.Finite.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
-import TauCeti.LinearAlgebra.Matrix.MapIntertwining
+import TauCeti.LinearAlgebra.Matrix.Intertwining
 
 /-!
 # The category of matrix difference systems

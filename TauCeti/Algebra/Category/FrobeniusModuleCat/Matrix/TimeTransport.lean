@@ -9,7 +9,7 @@ public import TauCeti.Algebra.Category.FrobeniusModuleCat.Matrix.Reversal
 public import TauCeti.Algebra.Group.AutomorphyFactor.Functor
 public import TauCeti.Algebra.Group.AutomorphyFactor.WordTransport
 public import TauCeti.Topology.OpenPartialHomeomorph.Path.Transport
-import TauCeti.LinearAlgebra.Matrix.MapIntertwining
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 
 /-!
 # Commuting time directions and q-zero curvature
@@ -126,10 +126,7 @@ theorem existsUnique_timeTransport_iff_of_surjective {ι G τ : Type*} [Group G]
   refine ⟨fun ⟨C, ⟨hC, hgen⟩, _⟩ ↦
       ⟨fun i t ↦ by simpa only [hgen] using hC.horizontal (q (.of i)) t,
       hdesc.mp ⟨C, hgen, fun C' hgen' ↦ ?_⟩⟩, fun ⟨hhor, hker⟩ ↦ ?_⟩
-  · apply AutomorphyFactor.ext
-    intro g t
-    rcases hq g with ⟨w, rfl⟩
-    rw [C'.apply_eq_freeWordTransport q hgen' w t, C.apply_eq_freeWordTransport q hgen w t]
+  · exact AutomorphyFactor.ext_of_surjective q hq hgen' hgen
   · obtain ⟨C, hgen, huniq⟩ := hdesc.mpr hker
     refine ⟨C, ⟨⟨fun g t ↦ ?_⟩, hgen⟩, fun C' h ↦ huniq C' h.2⟩
     rcases hq g with ⟨w, rfl⟩

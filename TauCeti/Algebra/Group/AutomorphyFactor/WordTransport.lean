@@ -52,6 +52,17 @@ theorem freeWordTransport_eq_of_eq_on_quotient (q : FreeGroup ι →* G) {B : ι
   rw [← C.apply_eq_freeWordTransport q hgen w₁ x, hw,
     C.apply_eq_freeWordTransport q hgen w₂ x]
 
+/-- Automorphy factors on a quotient of a free group agree if both extend the same
+generator values. -/
+theorem AutomorphicBundles.AutomorphyFactor.ext_of_surjective (q : FreeGroup ι →* G)
+    (hq : Function.Surjective q) {B : ι → X → H} {C C' : AutomorphyFactor G X H}
+    (h : ∀ i x, C (q (FreeGroup.of i)) x = B i x)
+    (h' : ∀ i x, C' (q (FreeGroup.of i)) x = B i x) : C = C' := by
+  apply AutomorphyFactor.ext
+  intro g x
+  obtain ⟨w, rfl⟩ := hq g
+  rw [C.apply_eq_freeWordTransport q h w x, C'.apply_eq_freeWordTransport q h' w x]
+
 /-- An action 1-cocycle on a quotient `G` of `FreeGroup ι` extending `B` exists uniquely iff
 `q.ker ≤ (generatorSemidirectHom T B).ker`, where `T i = toPerm (q (of i))`. -/
 theorem existsUnique_automorphyFactor_iff_of_surjective (q : FreeGroup ι →* G)
@@ -76,13 +87,10 @@ theorem existsUnique_automorphyFactor_iff_of_surjective (q : FreeGroup ι →* G
       ⟨fun g x ↦ (ψ g).left (g • x), fun x ↦ by simp, fun g₁ g₂ x ↦ by
         rcases hq g₁ with ⟨w₁, rfl⟩; rcases hq g₂ with ⟨w₂, rfl⟩
         simp only [← map_mul, hword, freeWordTransport_mul, hlift]⟩
-    refine ⟨C, fun i x ↦ ?_, fun C' hgen ↦ ?_⟩
-    · simp only [C, AutomorphyFactor.coe_mk, hword, freeWordTransport_of]
-    · apply AutomorphyFactor.ext
-      intro g x
-      rcases hq g with ⟨w, rfl⟩
-      simp only [C, AutomorphyFactor.coe_mk, hword]
-      exact C'.apply_eq_freeWordTransport q hgen w x
+    have hgen : ∀ i x, C (q (FreeGroup.of i)) x = B i x := by
+      intro i x
+      simp only [C, AutomorphyFactor.coe_mk, hword, freeWordTransport_of]
+    exact ⟨C, hgen, fun _ h ↦ AutomorphyFactor.ext_of_surjective q hq h hgen⟩
 
 /-- An action 1-cocycle on `PresentedGroup rels` extending generator values exists uniquely iff
 every relator word has trivial transport. -/
