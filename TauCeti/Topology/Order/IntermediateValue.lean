@@ -56,9 +56,10 @@ over a densely ordered domain it takes the value `c` there,
 `ContinuousOn.exists_mem_Ioo_eq_and_forall_gt`.
 
 A continuous function on `[a, b]` which starts at or below a level and finishes above it has
-a last crossing, `ContinuousOn.exists_last_eq_of_le_of_lt`. A continuous function, antitone on
-`(a, ∞)`, tending to `∞` at `a⁺` and to `b` at `∞`, attains an antitone family of values above
-`b` along a monotone family of points of `(a, ∞)`,
+a last crossing, `ContinuousOn.exists_last_eq_of_le_of_lt`. One which starts at or above a level
+and finishes at or below it has a first crossing, `ContinuousOn.exists_first_eq_of_le_of_le`.
+A continuous function, antitone on `(a, ∞)`, tending to `∞` at `a⁺` and to `b` at `∞`, attains
+an antitone family of values above `b` along a monotone family of points of `(a, ∞)`,
 `ContinuousOn.exists_monotone_eq_of_antitoneOn`.
 
 If `[a, b]` is covered by `P ∪ N`, `a` is adherent to `P` and `b` is not, then some point of
@@ -135,6 +136,27 @@ theorem ContinuousOn.exists_last_eq_of_le_of_lt {α β : Type*}
   refine ⟨t, ht.1, htc, fun s hs ↦ ?_⟩
   by_contra! hsc
   have hst : s = t := le_antisymm (hmax ⟨hsub hs, hsc.le⟩) hs.1
+  rw [hst, htc] at hsc
+  exact lt_irrefl _ hsc
+
+/-- If a continuous function starts at or above `c` and ends at or below it, there is a point
+where it equals `c` and stays at or above `c` before it on the interval. -/
+theorem ContinuousOn.exists_first_eq_of_le_of_le {α β : Type*}
+    [ConditionallyCompleteLinearOrder α] [TopologicalSpace α] [OrderTopology α] [DenselyOrdered α]
+    [LinearOrder β] [TopologicalSpace β] [OrderClosedTopology β] {f : α → β} {a b : α} {c : β}
+    (hf : ContinuousOn f (Icc a b)) (hab : a ≤ b) (ha : c ≤ f a) (hb : f b ≤ c) :
+    ∃ t ∈ Icc a b, f t = c ∧ ∀ s ∈ Icc a t, c ≤ f s := by
+  let S := Icc a b ∩ f ⁻¹' Iic c
+  have hS : IsCompact S := isCompact_Icc.of_isClosed_subset
+    (hf.preimage_isClosed_of_isClosed isClosed_Icc isClosed_Iic) inter_subset_left
+  obtain ⟨t, ht, hmin⟩ := hS.exists_isLeast ⟨b, right_mem_Icc.2 hab, hb⟩
+  have hsub : Icc a t ⊆ Icc a b := Icc_subset_Icc_right ht.1.2
+  obtain ⟨u, hu, huc⟩ := intermediate_value_Icc' ht.1.1 (hf.mono hsub) ⟨ht.2, ha⟩
+  have htu : t ≤ u := hmin ⟨hsub hu, huc.le⟩
+  have htc : f t = c := le_antisymm hu.2 htu ▸ huc
+  refine ⟨t, ht.1, htc, fun s hs ↦ ?_⟩
+  by_contra! hsc
+  have hst : s = t := le_antisymm hs.2 (hmin ⟨hsub hs, hsc.le⟩)
   rw [hst, htc] at hsc
   exact lt_irrefl _ hsc
 
