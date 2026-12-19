@@ -36,6 +36,8 @@ decomposition of `{(x, y) | x < y}` in `[0, 1)²`.
 * `TauCeti.eq_of_floor_two_pow_mul_eq`: that level and the common parent are unique.
 * `TauCeti.disjoint_or_subset_Icc_dyadic`: an open interval containing none of the points
   `k / 2 ^ m`, `0 ≤ k ≤ 2 ^ m`, misses `(0, 1)` or lies in one dyadic interval of length `2 ^ (-m)`.
+* `TauCeti.exists_lt_two_pow_mem_Icc_dyadic`: each point of `[0, 1]` lies in a dyadic interval
+  `[k / 2 ^ m, (k + 1) / 2 ^ m]` with `k < 2 ^ m`.
 -/
 
 public section
@@ -94,6 +96,29 @@ theorem eq_of_floor_two_pow_mul_eq {x y : K} {n k n' k' : ℕ}
   have hn : n = n' := le_antisymm (not_lt.1 (key h₁' h₂' h₁ h₂)) (not_lt.1 (key h₁ h₂ h₁' h₂'))
   subst hn
   exact ⟨rfl, by omega⟩
+
+omit [FloorSemiring K] in
+/-- Each point of `[0, 1]` lies in a dyadic interval `[k / 2 ^ m, (k + 1) / 2 ^ m]` with
+`k < 2 ^ m`: that of the largest such `k` with `k / 2 ^ m ≤ x`. -/
+theorem exists_lt_two_pow_mem_Icc_dyadic (m : ℕ) {x : K} (hx : x ∈ Set.Icc (0 : K) 1) :
+    ∃ k : ℕ, k < 2 ^ m ∧ x ∈ Set.Icc ((k : K) / 2 ^ m) ((k + 1) / 2 ^ m) := by
+  classical
+  have h2 : (0 : K) < 2 ^ m := by positivity
+  have hone : 1 ≤ 2 ^ m := Nat.one_le_two_pow
+  set k := Nat.findGreatest (fun k : ℕ ↦ (k : K) / 2 ^ m ≤ x) (2 ^ m - 1)
+  have hk : k ≤ 2 ^ m - 1 := Nat.findGreatest_le _
+  refine ⟨k, by omega, Nat.findGreatest_spec (P := fun k : ℕ ↦ (k : K) / 2 ^ m ≤ x)
+    (Nat.zero_le _) (by simpa using hx.1), ?_⟩
+  rcases hk.lt_or_eq with hlt | heq
+  · have h := Nat.findGreatest_is_greatest (P := fun k : ℕ ↦ (k : K) / 2 ^ m ≤ x)
+      (Nat.lt_succ_self k) (by omega)
+    rw [Nat.cast_add_one] at h
+    exact (not_le.1 h).le
+  · have hcast : (k : K) + 1 = 2 ^ m := by
+      have : k + 1 = 2 ^ m := by omega
+      exact_mod_cast this
+    rw [hcast, div_self h2.ne']
+    exact hx.2
 
 end Semifield
 
