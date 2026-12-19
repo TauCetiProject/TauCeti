@@ -199,7 +199,7 @@ include h hf hc
 omit h hf hc in
 /-- The boundary of `L(x, y)` is the complement of the range of the inclusion of the unbroken
 trajectories. -/
-private theorem compl_range_subtypeVal_compl_morseBrokenTrajectorySpaceBoundary
+theorem compl_range_subtypeVal_compl_morseBrokenTrajectorySpaceBoundary
     (x y : criticalPoints 𝓘(ℝ, E) f) :
     (range (Subtype.val : ↥(hX.morseBrokenTrajectorySpaceBoundary c x y)ᶜ →
       TopCat.of (hX.morseBrokenTrajectorySpace c x y)))ᶜ =
@@ -746,11 +746,8 @@ private theorem face_eq_negOnePow_smul_boundary_aux {x z y : criticalPoints 𝓘
   obtain rfl := eq_of_heq e₃
   -- The product of the signed point classes is the signed class of the pair, carried to the
   -- class of the broken trajectory.
-  rw [coe_rigidTrajectoryOrientation_apply, coe_rigidTrajectoryOrientation_apply, ← map_zsmul,
-    ← map_zsmul, localHomologyCross_localHomologyPointClass_tmul,
-    localHomologyPointClass_restriction_apply, localHomologyIsoOfIsOpenEmbedding_hom,
-    localHomologyPointClass_map_apply, smul_mul_smul_comm, mul_one,
-    map_zsmul]
+  rw [coe_rigidTrajectoryOrientation_apply, coe_rigidTrajectoryOrientation_apply,
+    localHomologyIsoOfIsOpenEmbedding_hom_localHomologyCross_localHomologyPointClass_tmul]
   -- The boundary orientation of `-o` is minus the signed class, and `ind x - ind z = 1`.
   rw [HomologicalOrientation.boundary_neg, HomologicalOrientation.neg_apply,
     LocalOrientation.coe_neg, o.boundary_congr hF₃ hj
@@ -763,8 +760,7 @@ private theorem face_eq_negOnePow_smul_boundary_aux {x z y : criticalPoints 𝓘
   simp only [Int.negOnePow_one, Units.smul_def, Units.val_neg, Units.val_one, neg_one_zsmul,
     neg_neg]
   -- `rfl`: the two sides differ only in the weight of the point class, `1 : ULift ℤ` against its
-  -- unfolding `ULift.up 1`, and in the point, the bundled map `(u, v) ↦ u · v` applied to `r`
-  -- against its underlying function applied to `(r.1, r.2)`.
+  -- unfolding `ULift.up 1`, for which Mathlib has no rewrite lemma.
   rfl
 
 omit [Countable ι] hc in
