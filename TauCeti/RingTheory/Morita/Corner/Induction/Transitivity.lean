@@ -180,11 +180,11 @@ theorem compEquiv_map (u : N →ₗ[A] N') (x : hf.Induction ψ (he.Induction φ
   | add x y hx hy =>
     simpa only [_root_.map_add] using congrArg₂ (· + ·) hx hy
 
-/-- **Transitivity as a natural isomorphism of induction functors.** The common carrier
-universe contains the intermediate and final rings, so both sides have the same target category. -/
+/-- **Transitivity as a natural isomorphism of induction functors.** The input carrier
+universe contains the intermediate ring; the target universe also contains the final ring. -/
 def compIso :
-    functor.{u₁, u₂, max u₂ u₃ v} he φ ⋙ functor.{u₂, u₃, max u₂ u₃ v} hf ψ ≅
-      functor.{u₁, u₃, max u₂ u₃ v}
+    functor.{u₁, u₂, max u₂ v} he φ ⋙ functor.{u₂, u₃, max u₂ v} hf ψ ≅
+      functor.{u₁, u₃, max u₂ v}
         (Corner.isIdempotentElem_val (he.map ψ)) (compHom he φ hf ψ) :=
   NatIso.ofComponents (fun N ↦ (compEquiv he φ hf ψ N).toModuleIso) fun u ↦ by
     ext x
@@ -192,7 +192,7 @@ def compIso :
 
 /-- The forward natural comparison multiplies the two tensor factors. -/
 @[simp]
-theorem compIso_hom_app_tmul (N : ModuleCat.{max u₂ u₃ v} A) (c : C) (b : B) (n : N) :
+theorem compIso_hom_app_tmul (N : ModuleCat.{max u₂ v} A) (c : C) (b : B) (n : N) :
     DFunLike.coe (F := hf.Induction ψ (he.Induction φ N) →ₗ[C]
       (Corner.isIdempotentElem_val (he.map ψ)).Induction (compHom he φ hf ψ) N)
       ((compIso he φ hf ψ).hom.app N).hom (tmul hf ψ c (tmul he φ b n)) =
@@ -201,7 +201,7 @@ theorem compIso_hom_app_tmul (N : ModuleCat.{max u₂ u₃ v} A) (c : C) (b : B)
 
 /-- The inverse natural comparison inserts the inner tensor generator. -/
 @[simp]
-theorem compIso_inv_app_tmul (N : ModuleCat.{max u₂ u₃ v} A) (c : C) (n : N) :
+theorem compIso_inv_app_tmul (N : ModuleCat.{max u₂ v} A) (c : C) (n : N) :
     DFunLike.coe (F := (Corner.isIdempotentElem_val (he.map ψ)).Induction
       (compHom he φ hf ψ) N →ₗ[C] hf.Induction ψ (he.Induction φ N))
       ((compIso he φ hf ψ).inv.app N).hom (tmul _ (compHom he φ hf ψ) c n) =
