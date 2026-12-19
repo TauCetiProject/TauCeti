@@ -269,6 +269,7 @@ theorem rotatingLinePiAugmentedEquiv_apply (hα0 : 0 < α) (hα1 : α < 1)
 the solution `u ∈ C^{1,α}(D, ι → ℂ)` with boundary values in `e^{3iθ/2} ℝ^ι`, zero forcing,
 centre value `a` and first jet `b` is, in every coordinate `i`, the cubic
 `a i + b i z + conj (b i) z² + conj (a i) z³` on the open disc. -/
+@[simp]
 theorem extend_rotatingLinePiAugmentedEquiv_symm_zero (hα0 : 0 < α) (hα1 : α < 1)
     (a b : ι → ℂ) {z : ℂ} (hz : z ∈ ball (0 : ℂ) 1) (i : ι) :
     ((rotatingLinePiAugmentedEquiv hα0 hα1).symm (0, a, b) :
