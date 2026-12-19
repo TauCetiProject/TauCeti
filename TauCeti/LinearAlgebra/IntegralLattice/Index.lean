@@ -9,6 +9,8 @@ public import Mathlib.LinearAlgebra.FreeModule.Finite.CardQuotient
 public import TauCeti.LinearAlgebra.IntegralLattice.Gram
 public import TauCeti.LinearAlgebra.IntegralLattice.Restriction
 
+import TauCeti.Algebra.Module.Lattice
+
 /-!
 # The determinant of a full sublattice
 
@@ -194,7 +196,7 @@ theorem discriminant_restrict_mul_natCard_quotient_sq (L : IntegralLattice V) {N
     ((restrictFull_carrier Lsat Nemb hN_le).symm ▸ hN_le)
   have hidx : Lsub.carrier.toAddSubgroup.relIndex Lsat.carrier.toAddSubgroup =
       Nat.card (S ⧸ N.submoduleOf S) := by
-    rw [AddSubgroup.relIndex, AddSubgroup.index_eq_card]
+    rw [← Submodule.natCard_quotient_submoduleOf]
     let e_sat := (L.restrictCarrierEquiv S).symm
     have hmap := L.map_restrictFull_submoduleOf_eq hN_le
     -- The additive quotient by addSubgroupOf is the same quotient type as for submoduleOf.

@@ -33,11 +33,8 @@ nondegeneracy beyond unimodularity nor any definiteness is assumed.
 
 * `TauCeti.IntegralLattice.exists_isPrimitive_integralNorm_eq_zero`: an isotropic rational form
   has a primitive isotropic lattice vector.
-* `TauCeti.IntegralLattice.integralForm_pair`,
-  `TauCeti.IntegralLattice.linearIndependent_pair`, and
-  `TauCeti.IntegralLattice.bijective_restrict_span_pair`: Gram matrix, linear independence, and
-  perfectness of the restricted form on the plane spanned by an isotropic vector and a partner
-  pairing to `1`.
+* `TauCeti.IntegralLattice.bijective_restrict_span_pair`: perfectness on the plane spanned
+  by an isotropic vector and a partner pairing to `1`.
 * `TauCeti.IntegralLattice.hyperbolicPlaneSplittingIsometry`: a hyperbolic pair `v, w` splits
   off a copy of `U`, with its orthogonal complement as the second summand.
 * `TauCeti.IntegralLattice.IsUnimodular.exists_isometry_hyperbolicPlane_orthogonalSum`: an
@@ -97,7 +94,7 @@ variable {v w : L} (hv : L.integralForm v v = 0) (hvw : L.integralForm v w = 1)
 include hv hvw
 
 /-- The Gram matrix of `v, w` is `!![0, 1; 1, w²]`, of determinant `-1`. -/
-theorem integralForm_pair (i j : Fin 2) :
+private theorem integralForm_pair (i j : Fin 2) :
     L.integralForm (![v, w] i) (![v, w] j) = 1 * !![0, 1; 1, L.integralForm w w] i j := by
   have hwv : L.integralForm w v = 1 := by rw [L.isSymm_integralForm.eq w v]; exact hvw
   fin_cases i <;> fin_cases j <;> simp [hv, hvw, hwv]
@@ -107,7 +104,7 @@ private theorem isUnit_det_pair : IsUnit !![(0 : ℤ), 1; 1, L.integralForm w w]
   simp [Matrix.det_fin_two_of]
 
 /-- An isotropic vector and a partner pairing to `1` with it are linearly independent. -/
-theorem linearIndependent_pair : LinearIndependent ℤ ![v, w] :=
+private theorem linearIndependent_pair : LinearIndependent ℤ ![v, w] :=
   LinearMap.BilinForm.linearIndependent_of_isUnit_det (one_mem _) (L.integralForm_pair hv hvw)
     L.isUnit_det_pair
 

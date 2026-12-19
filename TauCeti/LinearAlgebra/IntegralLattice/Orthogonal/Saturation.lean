@@ -16,6 +16,8 @@ import TauCeti.LinearAlgebra.BilinearForm.Orthogonal
 import TauCeti.LinearAlgebra.IntegralLattice.Index
 import TauCeti.LinearAlgebra.Quotient.Basic
 
+import TauCeti.Algebra.Module.Lattice
+
 /-!
 # Orthogonal complements and saturation of integral sublattices
 
@@ -155,9 +157,8 @@ theorem natCard_orthogonal_orthogonal_quotient_eq_natCard_torsion (L : IntegralL
         S.submoduleOf (L.integralForm.orthogonal (L.integralForm.orthogonal S))) =
       Nat.card (Submodule.torsion ℤ (L ⧸ S)) := by
   rw [L.orthogonal_orthogonal_eq_saturation]
-  have h := S.relIndex_saturation (nonZeroDivisors ℤ)
-  rw [AddSubgroup.relIndex, AddSubgroup.index_eq_card] at h
-  exact h
+  rw [Submodule.torsion]
+  exact (S.natCard_quotient_submoduleOf _).trans (S.relIndex_saturation (nonZeroDivisors ℤ))
 
 /-- For any sublattice `N` of a nondegenerate lattice `L`,
 `disc(L.restrict N^⊥⊥) * #(N^⊥⊥ / N)² = disc(L.restrict N)`. -/

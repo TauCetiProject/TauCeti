@@ -15,7 +15,7 @@ import Mathlib.GroupTheory.Coset.Card
 import Mathlib.LinearAlgebra.BilinearForm.Orthogonal
 import TauCeti.Algebra.Module.Torsion.Basic
 import TauCeti.Data.ZMod.FinEquiv
-import TauCeti.LinearAlgebra.BilinearForm.LinearIndependent
+public import TauCeti.LinearAlgebra.BilinearForm.LinearIndependent
 import TauCeti.LinearAlgebra.BilinearForm.Orthogonal
 import TauCeti.LinearAlgebra.IntegralLattice.Gram
 import TauCeti.LinearAlgebra.IntegralLattice.Orthogonal.Saturation
@@ -57,76 +57,6 @@ public section
 
 open Module Submodule TensorProduct
 
-namespace LinearMap.BilinForm
-
-variable {M : Type*} [AddCommGroup M]
-
-/-- The quadratic form of a cycle with `D_i · D_j = -2 [i = j] + [j = i + 1] + [j = i - 1]`
-is `-∑ i, (c i - c (i + 1)) ^ 2`. -/
-theorem apply_sum_cycle_eq_neg_sum_sq {R : Type*} [CommRing R] [Module R M]
-    (B : LinearMap.BilinForm R M) {n : ℕ} [NeZero n]
-    {D : ZMod n → M}
-    (hD : ∀ i j : ZMod n, B (D i) (D j) =
-      -2 * (if i = j then 1 else 0) + (if j = i + 1 then 1 else 0) +
-        (if j = i - 1 then 1 else 0))
-    (c : ZMod n → R) :
-    B (∑ i, c i • D i) (∑ i, c i • D i) =
-      -∑ i : ZMod n, (c i - c (i + 1)) ^ 2 := by
-  classical
-  have hB : B (∑ i, c i • D i) (∑ j, c j • D j) =
-      ∑ i : ZMod n, (-2 * c i ^ 2 + c i * c (i + 1) + c i * c (i - 1)) := by
-    rw [map_sum B, LinearMap.sum_apply]; refine Finset.sum_congr rfl fun i _ ↦ ?_
-    rw [map_smul B, LinearMap.smul_apply, smul_eq_mul, map_sum]
-    simp only [map_smul, smul_eq_mul, hD, mul_add, mul_ite, mul_one, mul_zero,
-      Finset.sum_add_distrib, Finset.sum_ite_eq', Finset.sum_ite_eq, Finset.mem_univ, ↓reduceIte]
-    ring
-  have hshift : ∑ i : ZMod n, c i * c (i - 1) = ∑ i : ZMod n, c (i + 1) * c i := by
-    simpa [add_sub_cancel_right] using
-      (Equiv.sum_comp (Equiv.addRight (1 : ZMod n)) fun i : ZMod n ↦ c i * c (i - 1)).symm
-  have hsq : ∑ i : ZMod n, c (i + 1) ^ 2 = ∑ i : ZMod n, c i ^ 2 :=
-    Equiv.sum_comp (Equiv.addRight (1 : ZMod n)) fun i : ZMod n ↦ c i ^ 2
-  have hcomm : ∑ i : ZMod n, c (i + 1) * c i = ∑ i : ZMod n, c i * c (i + 1) :=
-    Finset.sum_congr rfl fun _ _ ↦ mul_comm _ _
-  simp only [hB, Finset.sum_add_distrib, sub_sq, Finset.sum_sub_distrib, hshift, hcomm, hsq,
-    ← Finset.mul_sum, mul_assoc]; ring
-
-/-- A combination of the cycle vectors of square zero has constant coefficients. -/
-theorem eq_at_zero_and_sum_of_cycle_sq_eq_zero {R : Type*} [CommRing R]
-    [LinearOrder R] [IsStrictOrderedRing R] [Module R M] (B : LinearMap.BilinForm R M)
-    {n : ℕ} [NeZero n]
-    {D : ZMod n → M}
-    (hD : ∀ i j : ZMod n, B (D i) (D j) =
-      -2 * (if i = j then 1 else 0) + (if j = i + 1 then 1 else 0) +
-        (if j = i - 1 then 1 else 0))
-    (c : ZMod n → R) (hc : B (∑ i, c i • D i) (∑ i, c i • D i) = 0) :
-    (∀ i, c i = c 0) ∧ ∑ i, c i • D i = c 0 • ∑ i, D i := by
-  have hq := B.apply_sum_cycle_eq_neg_sum_sq hD c
-  rw [hc, eq_comm, neg_eq_zero] at hq
-  have hall := ZMod.eq_at_zero_of_sum_cycle_sq_eq_zero hq
-  refine ⟨hall, ?_⟩
-  rw [Finset.smul_sum]
-  exact Finset.sum_congr rfl fun i _ ↦ by rw [hall i]
-
-/-- A cycle of vectors with `D_i · D_j = -2 [i = j] + [j = i + 1] + [j = i - 1]` whose sum has
-injective scalar multiplication is linearly independent over `R`. -/
-theorem linearIndependent_of_cycle {R : Type*} [CommRing R]
-    [LinearOrder R] [IsStrictOrderedRing R] [Module R M] (B : LinearMap.BilinForm R M)
-    {n : ℕ} [NeZero n]
-    {D : ZMod n → M}
-    (hD : ∀ i j : ZMod n, B (D i) (D j) =
-      -2 * (if i = j then 1 else 0) + (if j = i + 1 then 1 else 0) +
-        (if j = i - 1 then 1 else 0))
-    (hsum : Function.Injective (fun k : R ↦ k • ∑ i : ZMod n, D i)) :
-    LinearIndependent R D := by
-  classical
-  refine Fintype.linearIndependent_iff.mpr fun c hc ↦ ?_
-  obtain ⟨hall, hline⟩ := B.eq_at_zero_and_sum_of_cycle_sq_eq_zero hD c (by rw [hc, map_zero])
-  have hsmul := hline.symm.trans hc
-  intro i
-  rw [hall i, hsum (hsmul.trans (zero_smul _ _).symm)]
-
-end LinearMap.BilinForm
-
 namespace TauCeti.IntegralLattice
 
 universe u
@@ -143,9 +73,7 @@ structure NegTwoCycle {V : Type u} [AddCommGroup V] [Module ℚ V]
   /-- The components `D_i` indexed cyclically by `ZMod n`. -/
   comp : ZMod n → L
   /-- The cycle intersection pairing. -/
-  integralForm_comp : ∀ i j : ZMod n, L.integralForm (comp i) (comp j) =
-    -2 * (if i = j then 1 else 0) + (if j = i + 1 then 1 else 0) +
-      (if j = i - 1 then 1 else 0)
+  isNegTwoCycle : L.integralForm.IsNegTwoCycle comp
   /-- The sum of the cycle components is primitive in `L`. -/
   isPrimitive_sum : IsPrimitive (∑ i : ZMod n, comp i)
 
@@ -160,7 +88,7 @@ def ofRationalForm (D : ZMod n → L)
     (hprim : ∀ (k : ℤ) (y : L), (∑ i : ZMod n, D i) = k • y → IsUnit k) :
     NegTwoCycle L n where
   comp := D
-  integralForm_comp i j := Int.cast_injective (α := ℚ) <| by
+  isNegTwoCycle := fun i j ↦ Int.cast_injective (α := ℚ) <| by
     rw [L.integralForm_cast]; simpa [coe_form_apply] using hD i j
   isPrimitive_sum := by
     have hne : (∑ i : ZMod n, D i) ≠ 0 := fun h0 ↦ by simpa using hprim 0 0 (by simp [h0])
@@ -174,6 +102,12 @@ def ofRationalForm (D : ZMod n → L)
     (ofRationalForm D hD hprim).comp = D := by rw [ofRationalForm]
 
 variable (C : NegTwoCycle L n)
+
+/-- The intersection number of two components, including the short cycles. -/
+theorem integralForm_comp (i j : ZMod n) : L.integralForm (C.comp i) (C.comp j) =
+    -2 * (if i = j then 1 else 0) + (if j = i + 1 then 1 else 0) +
+      (if j = i - 1 then 1 else 0) :=
+  C.isNegTwoCycle i j
 
 /-- The null vector `δ = ∑ i, D_i` of the cycle. -/
 def nullVector : L := ∑ i : ZMod n, C.comp i
@@ -260,7 +194,7 @@ theorem orthogonalSubmodule_le_nullOrthogonal : C.orthogonalSubmodule ≤ C.null
 
 /-- The components `D_i` are linearly independent over `ℤ`. -/
 theorem linearIndependent_comp : LinearIndependent ℤ C.comp :=
-  L.integralForm.linearIndependent_of_cycle C.integralForm_comp
+  L.integralForm.linearIndependent_of_cycle C.isNegTwoCycle
     C.isPrimitive_sum.zsmul_left_injective
 
 /-- The cycle sublattice `M` has rank `n`. -/
@@ -601,7 +535,7 @@ private theorem mem_cycleSubmodule_of_quotientMap_eq_zero (x : C.nullOrthogonal)
   obtain ⟨c, hc⟩ := hkx
   have hline : c 0 • C.nullVector = k • (x : L) := by
     rw [C.nullVector_eq_sum]
-    exact (L.integralForm.eq_at_zero_and_sum_of_cycle_sq_eq_zero C.integralForm_comp c
+    exact (L.integralForm.eq_at_zero_and_sum_of_cycle_sq_eq_zero C.isNegTwoCycle c
       (by rw [hc, hnorm])).2.symm.trans hc
   obtain ⟨a, ha⟩ := Submodule.mem_span_singleton.mp
     (C.isPrimitive_nullVector.mem_span_singleton_of_zsmul_mem hk
@@ -682,7 +616,7 @@ end NegTwoCycle
 /-- A single vector `e₁` in `U` forms a `(-2)`-cycle of length `1` (`D_0² = 0`). -/
 noncomputable def hyperbolicPlaneCycle : NegTwoCycle hyperbolicPlane 1 where
   comp _ := hyperbolicPlaneBasis 0
-  integralForm_comp i j := by
+  isNegTwoCycle := fun i j ↦ by
     fin_cases i; fin_cases j; rw [← gramMatrix_apply, gramMatrix_hyperbolicPlaneBasis]; decide
   isPrimitive_sum := by simpa using (hyperbolicPlaneBasis.isPrimitive 0)
 
@@ -703,7 +637,7 @@ noncomputable def doubleHyperbolicPlaneCycle :
   let v1 := orthogonalSumInl hyperbolicPlane hyperbolicPlane e +
     orthogonalSumInr hyperbolicPlane hyperbolicPlane (f - e)
   { comp := fun i ↦ if i = 0 then v0 else v1
-    integralForm_comp := fun i j ↦ by
+    isNegTwoCycle := fun i j ↦ by
       have h01 : (0 : ZMod 2) + 1 = 1 := by decide
       have h11 : (1 : ZMod 2) + 1 = 0 := by decide
       have h0m : (0 : ZMod 2) - 1 = 1 := by decide

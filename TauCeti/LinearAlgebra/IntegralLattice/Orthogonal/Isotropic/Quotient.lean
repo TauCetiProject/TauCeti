@@ -164,6 +164,37 @@ theorem isotropicQuotientMap_eq_zero_iff (L : IntegralLattice V) [L.IsNondegener
   simpa only [LinearMap.mem_ker, Submodule.mem_comap, Submodule.coe_subtype] using
     SetLike.ext_iff.mp (L.ker_isotropicQuotientMap hδ) x
 
+/-- The restricted form on the orthogonal hyperplane has radical the given isotropic line. -/
+theorem map_restrictMap_radical_orthogonal_span_singleton (L : IntegralLattice V)
+    [L.IsNondegenerate] {δ : L} (h0 : L.integralForm δ δ = 0) :
+    let S := L.integralForm.orthogonal (ℤ ∙ δ)
+    (L.restrict S).radical.map (L.restrictMap S) = ℚ ∙ (δ : V) := by
+  have := L.finiteDimensional
+  let S := L.integralForm.orthogonal (ℤ ∙ δ)
+  let f := L.restrictMap S
+  let D := ℚ ∙ (δ : V)
+  have hrange : LinearMap.range f = L.form.orthogonal D := by
+    rw [L.range_restrictMap_orthogonal, L.range_restrictMap, Submodule.map_span,
+      Set.image_singleton, Submodule.subtype_apply, Submodule.span_span_of_tower]
+  have horth : L.form.orthogonal (LinearMap.range f) = D := by
+    rw [hrange, L.form.orthogonal_orthogonal L.form_nondegenerate L.isSymm.isRefl]
+  ext v
+  rw [← horth, Submodule.mem_map, LinearMap.BilinForm.mem_orthogonal_iff]
+  constructor
+  · rintro ⟨x, hx, rfl⟩ _ ⟨y, rfl⟩
+    rw [L.isSymm.eq, L.form_restrictMap]
+    exact ((L.restrict S).mem_radical_iff x).mp hx y
+  · intro hv
+    have hvD : v ∈ D := by
+      rwa [← horth, LinearMap.BilinForm.mem_orthogonal_iff]
+    have hle : D ≤ LinearMap.range f := by
+      rw [Submodule.span_singleton_le_iff_mem]
+      exact ⟨1 ⊗ₜ[ℤ] ⟨δ, L.self_mem_orthogonal_span_singleton h0⟩, by simp [f]⟩
+    obtain ⟨x, rfl⟩ := hle hvD
+    exact ⟨x, ((L.restrict S).mem_radical_iff x).mpr fun y ↦ by
+      rw [← L.form_restrictMap, L.isSymm.eq]
+      exact hv _ ⟨y, rfl⟩, rfl⟩
+
 /-- When `L` is nondegenerate and `δ` is nonzero and isotropic,
 `rank (L.isotropicQuotient δ) + 2 = rank L`. -/
 theorem finrank_isotropicQuotient_add_two (L : IntegralLattice V) [L.IsNondegenerate] {δ : L}
@@ -180,26 +211,7 @@ theorem finrank_isotropicQuotient_add_two (L : IntegralLattice V) [L.IsNondegene
     finrank_span_singleton (fun h ↦ hδ (Subtype.ext h))
   have hperp := L.form.finrank_orthogonal L.form_nondegenerate D
   rw [← hrange, LinearMap.finrank_range_of_inj (L.restrictMap_injective S), hline] at hperp
-  -- The radical of the rational hyperplane maps onto the isotropic line.
-  have horth : L.form.orthogonal (LinearMap.range f) = D := by
-    rw [hrange, L.form.orthogonal_orthogonal L.form_nondegenerate L.isSymm.isRefl]
-  have hrad : (L.restrict S).radical.map f = D := by
-    ext v
-    rw [← horth, Submodule.mem_map, LinearMap.BilinForm.mem_orthogonal_iff]
-    constructor
-    · rintro ⟨x, hx, rfl⟩ _ ⟨y, rfl⟩
-      rw [L.isSymm.eq, L.form_restrictMap]
-      exact ((L.restrict S).mem_radical_iff x).mp hx y
-    · intro hv
-      have hvD : v ∈ D := by
-        rwa [← horth, LinearMap.BilinForm.mem_orthogonal_iff]
-      have hle : D ≤ LinearMap.range f := by
-        rw [Submodule.span_singleton_le_iff_mem]
-        exact ⟨1 ⊗ₜ[ℤ] ⟨δ, L.self_mem_orthogonal_span_singleton h0⟩, by simp [f]⟩
-      obtain ⟨x, rfl⟩ := hle hvD
-      exact ⟨x, ((L.restrict S).mem_radical_iff x).mpr fun y ↦ by
-        rw [← L.form_restrictMap, L.isSymm.eq]
-        exact hv _ ⟨y, rfl⟩, rfl⟩
+  have hrad := L.map_restrictMap_radical_orthogonal_span_singleton h0
   have hrank := ((L.restrict S).radical.equivMapOfInjective f
     (L.restrictMap_injective S)).finrank_eq
   rw [hrad, hline] at hrank
