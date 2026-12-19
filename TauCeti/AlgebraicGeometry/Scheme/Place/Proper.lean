@@ -84,7 +84,7 @@ is a codimension-one point whose place is `P`. -/
 theorem exists_toPlace_eq_of_lift (hdim : ∀ x : X, coheight x ≤ 1)
     (P : Place k X.functionField) (l : Spec (.of P.integers) ⟶ X)
     (hlK : Spec.map (CommRingCat.ofHom (algebraMap P.integers X.functionField)) ≫ l =
-      X.fromSpecStalk (genericPoint X)) :
+      TauCeti.AlgebraicGeometry.Scheme.fromSpecFunctionField X) :
     ∃ y : CodimensionOnePoint X, (y : X) = l (IsLocalRing.closedPoint P.integers) ∧
       X.toPlace (k := k) (y : X) = P := by
   let x : X := l (IsLocalRing.closedPoint P.integers)
@@ -123,10 +123,11 @@ theorem toPlace_surjective (hex : ValuativeCriterion.Existence (X ↘ Spec (.of 
   let S : ValuativeCommSq (X ↘ Spec (.of k)) :=
     { R := P.integers
       K := X.functionField
-      i₁ := X.fromSpecStalk (genericPoint X)
+      i₁ := TauCeti.AlgebraicGeometry.Scheme.fromSpecFunctionField X
       i₂ := Spec.map (CommRingCat.ofHom (algebraMap k P.integers))
       commSq := ⟨by
-        rw [X.fromSpecStalk_genericPoint_comp_over (k := k), ← Spec.map_comp]
+        rw [TauCeti.AlgebraicGeometry.Scheme.fromSpecFunctionField,
+          X.fromSpecStalk_genericPoint_comp_over (k := k), ← Spec.map_comp]
         congr 1⟩ }
   obtain ⟨l, hlK, -⟩ := (hex S).exists_lift.some
   obtain ⟨y, -, hy⟩ := exists_toPlace_eq_of_lift hdim P l hlK

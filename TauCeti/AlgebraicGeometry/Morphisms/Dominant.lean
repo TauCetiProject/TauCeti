@@ -128,7 +128,8 @@ universe u
 
 /-- The canonical morphism `Spec K(X) ⟶ X` from the spectrum of the function field of an
 irreducible scheme, that is, the morphism from the spectrum of the stalk at the generic point. -/
-@[expose] noncomputable def fromSpecFunctionField (X : Scheme.{u}) [IrreducibleSpace X] : Spec X.functionField ⟶ X :=
+@[expose] noncomputable def fromSpecFunctionField (X : Scheme.{u}) [IrreducibleSpace X] :
+    Spec X.functionField ⟶ X :=
   X.fromSpecStalk (genericPoint X)
 
 end TauCeti.AlgebraicGeometry.Scheme

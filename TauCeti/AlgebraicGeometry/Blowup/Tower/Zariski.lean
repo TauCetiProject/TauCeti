@@ -33,8 +33,8 @@ import TauCeti.RingTheory.Ideal.AffineBlowup.Basic
 # Zariski's lemma for divisorial valuations
 
 Iteratively blowing up the center of a DVR `V ⊆ K(X)` yields stages (`ZariskiStage`,
-`zariskiStage`) exhausting `V` (`iSup_stalkSubringOver_zariskiStage`). For divisorial valuations, some
-finite stage has center stalk equal to `V`
+`zariskiStage`) exhausting `V` (`iSup_stalkSubringOver_zariskiStage`). For divisorial valuations,
+some finite stage has center stalk equal to `V`
 (`exists_zariskiStage_stalkSubringOver_eq_and_ord_eq`, Kollár–Mori Lemma 2.45).
 -/
 
@@ -579,9 +579,10 @@ private theorem exists_zariskiStage_stalkSubringOver_eq [IsLocallyNoetherian X]
 /-- **Zariski's lemma (Kollár–Mori, Lemma 2.45).** For a dominant locally of finite type birational
 `f : Y ⟶ X` of integral schemes with `X` locally Noetherian, and a DVR stalk `η : Y`, iteratively
 blowing up the center reaches, after finitely many steps, a stage with
- codimension-one center, DVR stalk `V`, and matching order of
+codimension-one center, DVR stalk `V`, and matching order of
 vanishing. -/
-theorem exists_zariskiStage_stalkSubringOver_eq_and_ord_eq [IsLocallyNoetherian X] [LocallyOfFiniteType f]
+theorem exists_zariskiStage_stalkSubringOver_eq_and_ord_eq
+    [IsLocallyNoetherian X] [LocallyOfFiniteType f]
     (η : Y) [IsDiscreteValuationRing (Y.presheaf.stalk η)] :
     letI : IsLocallyNoetherian Y := LocallyOfFiniteType.isLocallyNoetherian f
     let V := divisorialValuationSubring f η
@@ -601,7 +602,8 @@ theorem exists_zariskiStage_stalkSubringOver_eq_and_ord_eq [IsLocallyNoetherian 
   have hDVR := IsDiscreteValuationRing.RingEquivClass.isDiscreteValuationRing eS.symm
   have hcoS := Scheme.coheight_eq_one_of_isDiscreteValuationRing (x := Sn.center)
   exact ⟨n, hn, hDVR, hcoS,
-    ord_functionFieldMap_eq_of_ringEquiv_divisorialValuationSubring f η Sn.tower.toBase eS (fun a ↦ by
+    ord_functionFieldMap_eq_of_ringEquiv_divisorialValuationSubring
+      f η Sn.tower.toBase eS (fun a ↦ by
       dsimp only [eS]
       rw [RingEquiv.trans_apply, RingEquiv.coe_subringCongr_apply,
         coe_stalkEquivStalkSubringOver])⟩
