@@ -54,7 +54,7 @@ noncomputable def altChains (a b : P) : ℤ :=
 
 /-- Definition of `altChains a b` as the alternating sum over `chainsBetween a b`. -/
 theorem altChains_def (a b : P) :
-    altChains a b = ∑ C ∈ chainsBetween a b, (-1 : ℤ) ^ (C.card - 1) :=
+    altChains a b = ∑ C ∈ chainsBetween a b, (-1 : ℤ) ^ (C.card - 1) := by
   rfl
 
 /-- Membership in `chainsBetween a b`: a chain inside `[a, b]` containing `a` and `b`. -/
