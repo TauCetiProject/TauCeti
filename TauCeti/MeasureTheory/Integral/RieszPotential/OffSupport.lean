@@ -14,7 +14,7 @@ import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
 # Riesz potentials off the support of a measure
 
 If the Riesz potential of a measure `μ` is bounded by `M` on the support of `μ`, it is bounded by
-`2 ^ (n - α) * M` everywhere, where `n` is the dimension and `α < n`. For `x` off the support and
+`2 ^ (n - α) * M` everywhere, where `n` is the dimension and `α ≤ n`. For `x` off the support and
 `y₀` a point of the support nearest to `x`, every `y` in the support satisfies
 `‖y - y₀‖ ≤ 2 * ‖y - x‖`, and the kernel `r ↦ r ^ (α - n)` is antitone.
 
@@ -40,17 +40,17 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
 
 /-- **Bound off the support** (Landkof, Theorem 1.5, p. 66). If the Riesz potential of `μ` is at
 most `M` on the support of `μ`, it is at most `2 ^ (n - α) * M` everywhere, where
-`n = finrank ℝ E` and `α < n`. The potential of a measure is `rieszPotential` with the constant
+`n = finrank ℝ E` and `α ≤ n`. The potential of a measure is `rieszPotential` with the constant
 function `1`. -/
-theorem rieszPotential_le_two_pow_mul {α : ℝ} (hαn : α < Module.finrank ℝ E) (μ : Measure E)
+theorem rieszPotential_le_two_pow_mul {α : ℝ} (hαn : α ≤ Module.finrank ℝ E) (μ : Measure E)
     {M : ℝ≥0∞} (hM : ∀ y ∈ μ.support, rieszPotential μ α (fun _ : E ↦ (1 : ℝ)) y ≤ M) (x : E) :
     rieszPotential μ α (fun _ : E ↦ (1 : ℝ)) x ≤ 2 ^ ((Module.finrank ℝ E : ℝ) - α) * M := by
   by_cases hμ : μ = 0
   · subst μ
     simp [rieszPotential_def]
   by_cases hx : x ∈ μ.support
-  · exact (hM x hx).trans
-      (le_mul_of_one_le_left' (ENNReal.one_le_rpow (by norm_num) (sub_pos.mpr hαn)))
+  · exact (hM x hx).trans (le_mul_of_one_le_left' <| by
+      simpa using ENNReal.rpow_le_rpow (one_le_two (α := ℝ≥0∞)) (sub_nonneg.mpr hαn))
   obtain ⟨y₀, hy₀, hmin⟩ :=
     μ.isClosed_support.exists_infDist_eq_dist (μ.nonempty_support hμ) x
   have hmin' (y : E) (hy : y ∈ μ.support) : dist x y₀ ≤ dist x y := by
@@ -67,9 +67,8 @@ theorem rieszPotential_le_two_pow_mul {α : ℝ} (hαn : α < Module.finrank ℝ
         _ ≤ dist x y + dist x y := add_le_add (hmin' y hy) le_rfl
         _ = 2 * ‖x - y‖ := by rw [← two_mul, dist_eq_norm]
     have hab : ‖y₀ - y‖ₑ ≤ 2 * ‖x - y‖ₑ := by
-      -- This `change` only exposes the `ℝ≥0∞` coercion of the nonnegative norm.
-      change (↑‖y₀ - y‖₊ : ℝ≥0∞) ≤ 2 * ↑‖x - y‖₊
-      norm_cast
+      simp only [eNorm_eq_nnNorm]
+      exact_mod_cast hnorm
     calc
       ‖x - y‖ₑ ^ (α - Module.finrank ℝ E) =
           (2 ^ ((Module.finrank ℝ E : ℝ) - α) * (2 : ℝ≥0∞) ^
@@ -81,7 +80,7 @@ theorem rieszPotential_le_two_pow_mul {α : ℝ} (hαn : α < Module.finrank ℝ
         rw [ENNReal.mul_rpow_of_ne_top (by norm_num) (by finiteness)]
         ac_rfl
       _ ≤ _ := mul_le_mul_right
-        (ENNReal.rpow_le_rpow_of_nonpos hab (sub_nonpos.mpr hαn.le)) _
+        (ENNReal.rpow_le_rpow_of_nonpos hab (sub_nonpos.mpr hαn)) _
   simp only [rieszPotential_def, eNorm_one, mul_one]
   calc
     (∫⁻ y, ‖x - y‖ₑ ^ (α - Module.finrank ℝ E) ∂μ) ≤
