@@ -248,10 +248,14 @@ theorem upperRamificationGroup_compositum_eq_bot_of_upperRamificationGroup_eq_bo
         (upperRamificationGroup K M v).map (AlgEquiv.restrictNormalHom N) :=
       Subgroup.mem_map_of_mem _ hτ
     rw [map_restrictNormalHom_upperRamificationGroup K N M, hN] at hmem
-    exact hmem
+    exact MonoidHom.mem_ker.mpr (Subgroup.mem_bot.mp hmem)
   have hLfix : γ ∈ (IsScalarTower.toAlgHom K L M).fieldRange.fixingSubgroup := by
     rw [IntermediateField.mem_fixingSubgroup_iff]
     rintro z ⟨l, rfl⟩
+    simp only [γ, AlgEquiv.restrictScalarsHom_apply, AlgEquiv.restrictScalars_apply]
+    have hmap : (IsScalarTower.toAlgHom K L M).toRingHom = algebraMap L M :=
+      IsScalarTower.coe_toAlgHom K L M
+    rw [hmap]
     exact τ.commutes l
   have hfix : γ ∈ ((IsScalarTower.toAlgHom K L M).fieldRange ⊔
       (IsScalarTower.toAlgHom K N M).fieldRange).fixingSubgroup := by
@@ -261,7 +265,7 @@ theorem upperRamificationGroup_compositum_eq_bot_of_upperRamificationGroup_eq_bo
   apply Subgroup.mem_bot.mpr
   apply AlgEquiv.restrictScalarsHom_injective K
   rw [map_one]
-  exact hfix
+  exact Subgroup.mem_bot.mp hfix
 
 end Compositum
 
