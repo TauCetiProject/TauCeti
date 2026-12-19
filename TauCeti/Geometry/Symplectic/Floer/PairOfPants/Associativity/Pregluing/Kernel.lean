@@ -81,32 +81,6 @@ open Floer ContinuousLinearMap
 variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
   {H : Fin 3 → ℝ → V → ℝ} {Hout G G' : ℝ → V → ℝ} {L : ℝ}
 
-omit [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V] in
-/-- Beyond the height `3` of the output end, the components of the associativity family are those
-of the pair-of-pants datum whose only nonzero Hamiltonian is `Hout`, the end form of the theorems
-on spheres with moving input ends. -/
-private theorem associativityPerturbation_components_positiveEndChart_inf (hL : 4 < L) (τ : ℝ)
-    (hHout : Periodic Hout 1) (ζ : ℝ × ℝ) (hζ : 3 ≤ ζ.1) :
-    (fun y ↦ associativityPerturbation H Hout G G' L τ
-        (Complex.equivRealProdCLM.symm (positiveEndChart inf ζ)) y 1) =
-      (fun y ↦ pairOfPantsPerturbation (Pi.single inf Hout)
-        (Complex.equivRealProdCLM.symm (positiveEndChart inf ζ)) y 1) ∧
-    (fun y ↦ associativityPerturbation H Hout G G' L τ
-        (Complex.equivRealProdCLM.symm (positiveEndChart inf ζ)) y Complex.I) =
-      fun y ↦ pairOfPantsPerturbation (Pi.single inf Hout)
-        (Complex.equivRealProdCLM.symm (positiveEndChart inf ζ)) y Complex.I := by
-  simp only [associativityPerturbation_positiveEndChart_inf_eq_pairOfPantsPerturbation (H := H)
-    (G := G) (G' := G') (L := L) (by linarith) τ hHout (ζ := ζ) (by linarith), and_self]
-
-omit [FiniteDimensional ℝ V] in
-/-- Structures on the output end that are `J_∞(t)` far out have period one in `t`, as the end chart
-does. -/
-private theorem periodic_of_forall_positiveEndChart_inf_eq
-    {J : ℝ × ℝ → V → AlmostComplexStructure V} {Jout : ℝ → V → AlmostComplexStructure V}
-    (hJoutq : ∀ ζ : ℝ × ℝ, 2 < ζ.1 → J (positiveEndChart inf ζ) = Jout ζ.2) : Periodic Jout 1 :=
-  fun t ↦ by
-    rw [← hJoutq (3, t + 1) (by norm_num), ← hJoutq (3, t) (by norm_num), positiveEndChart_add_one]
-
 /-- **The index along the associativity family pre-glued at its output end is additive.** Let the
 Hamiltonians `H i`, `Hout`, `G` and `G'` be jointly `C²` of period one, let `L > 4`, and let `K_τ`
 be the associativity family at the parameter `τ`, on the sphere minus the centers `c_i`, with
@@ -217,13 +191,15 @@ theorem eventually_isFredholm_and_index_floerConformalSobolevOperator_preglueEnd
   simpa only [hE] using
     eventually_isFredholm_and_index_floerConformalSobolevOperator_preglueEnd_of_movingEnds ω
       (H := Pi.single inf Hout) (hHout.piSingle_apply inf) (by simpa using hHouts) hJout
-      (periodic_of_forall_positiveEndChart_inf_eq hJoutq) hcfg.1 hcfg.2.1 hcfg.2.2
+      (periodic_of_forall_positiveEndChart_eq inf (R := 3) fun ζ hζ ↦ hJoutq ζ (by linarith))
+      hcfg.1 hcfg.2.1 hcfg.2.2
       (fun z hz ↦ hJ z hz) (T₀ := 3) (by norm_num) (fun ζ hζ ↦ hJoutq ζ (by linarith))
       (fun z hz y ↦ contDiffAt_uncurry_associativityPerturbation hH hHs hHout hHouts hG hGs hG'
         hG's hL hz y 1)
       (fun z hz y ↦ contDiffAt_uncurry_associativityPerturbation hH hHs hHout hHouts hG hGs hG'
         hG's hL hz y Complex.I)
-      (associativityPerturbation_components_positiveEndChart_inf hL τ hHout)
+      (fun _ hζ ↦ associativityPerturbation_components_positiveEndChart_inf (by linarith) τ hHout
+        (by linarith))
       (by simpa only [hE] using hx) hxp hu (fun ζ hζ ↦ hFout ζ (by linarith)) hv hvp
       (by simpa only [hE] using hvF) (by simpa only [hE] using hvB) hκ hux'
       (by simpa only [hE] using hdux') hvx' (by simpa only [hE] using hdvx') hM hDu
@@ -365,13 +341,15 @@ theorem eventually_finiteDimensional_and_finrank_ker_preglueEnd_of_associativity
     infer_instance
   have h := eventually_finiteDimensional_and_finrank_ker_preglueEnd_of_movingEnds
       ω (H := Pi.single inf Hout) (hHout.piSingle_apply inf) (by simpa using hHouts) hJout
-      (periodic_of_forall_positiveEndChart_inf_eq hJoutq) hcfg.1 hcfg.2.1 hcfg.2.2
+      (periodic_of_forall_positiveEndChart_eq inf (R := 3) fun ζ hζ ↦ hJoutq ζ (by linarith))
+      hcfg.1 hcfg.2.1 hcfg.2.2
       (fun z hz ↦ hJ z hz) (T₀ := 3) (by norm_num) (fun ζ hζ ↦ hJoutq ζ (by linarith))
       (fun z hz y ↦ contDiffAt_uncurry_associativityPerturbation hH hHs hHout hHouts hG hGs hG'
         hG's hL hz y 1)
       (fun z hz y ↦ contDiffAt_uncurry_associativityPerturbation hH hHs hHout hHouts hG hGs hG'
         hG's hL hz y Complex.I)
-      (associativityPerturbation_components_positiveEndChart_inf hL τ hHout)
+      (fun _ hζ ↦ associativityPerturbation_components_positiveEndChart_inf (by linarith) τ hHout
+        (by linarith))
       (by simpa only [hE] using hx) hxp hu (fun ζ hζ ↦ hFout ζ (by linarith)) hv hvp
       (by simpa only [hE] using hvF) (by simpa only [hE] using hvB) hκ hux'
       (by simpa only [hE] using hdux') hvx' (by simpa only [hE] using hdvx') hM hQu
@@ -538,13 +516,15 @@ theorem eventually_forall_projKerOfRightInverse_endPreglue_bijective_preglueEnd_
     infer_instance
   have h := eventually_forall_projKerOfRightInverse_endPreglue_bijective_preglueEnd_of_movingEnds
       ω (H := Pi.single inf Hout) (hHout.piSingle_apply inf) (by simpa using hHouts) hJout
-      (periodic_of_forall_positiveEndChart_inf_eq hJoutq) hcfg.1 hcfg.2.1 hcfg.2.2
+      (periodic_of_forall_positiveEndChart_eq inf (R := 3) fun ζ hζ ↦ hJoutq ζ (by linarith))
+      hcfg.1 hcfg.2.1 hcfg.2.2
       (fun z hz ↦ hJ z hz) (T₀ := 3) (by norm_num) (fun ζ hζ ↦ hJoutq ζ (by linarith))
       (fun z hz y ↦ contDiffAt_uncurry_associativityPerturbation hH hHs hHout hHouts hG hGs hG'
         hG's hL hz y 1)
       (fun z hz y ↦ contDiffAt_uncurry_associativityPerturbation hH hHs hHout hHouts hG hGs hG'
         hG's hL hz y Complex.I)
-      (associativityPerturbation_components_positiveEndChart_inf hL τ hHout)
+      (fun _ hζ ↦ associativityPerturbation_components_positiveEndChart_inf (by linarith) τ hHout
+        (by linarith))
       (by simpa only [hE] using hx) hxp hu (fun ζ hζ ↦ hFout ζ (by linarith)) hv hvp
       (by simpa only [hE] using hvF) (by simpa only [hE] using hvB) hκ hux'
       (by simpa only [hE] using hdux') hvx' (by simpa only [hE] using hdvx') hM hQu
@@ -712,13 +692,15 @@ theorem exists_forall_eventually_ker_preglueEnd_eq_span_singleton_of_associativi
   have hE := positiveEndHamiltonian_single_inf Hout
   exact exists_forall_eventually_ker_preglueEnd_eq_span_singleton_of_movingEnds ω
     (H := Pi.single inf Hout) (hHout.piSingle_apply inf) (by simpa using hHouts) hJout
-    (periodic_of_forall_positiveEndChart_inf_eq hJoutq) hcfg.1 hcfg.2.1 hcfg.2.2
+    (periodic_of_forall_positiveEndChart_eq inf (R := 3) fun ζ hζ ↦ hJoutq ζ (by linarith))
+      hcfg.1 hcfg.2.1 hcfg.2.2
     (fun z hz ↦ hJ z hz) (T₀ := 3) (by norm_num) (fun ζ hζ ↦ hJoutq ζ (by linarith))
     (fun z hz y ↦ contDiffAt_uncurry_associativityPerturbation hH hHs hHout hHouts hG hGs hG' hG's
       hL hz y 1)
     (fun z hz y ↦ contDiffAt_uncurry_associativityPerturbation hH hHs hHout hHouts hG hGs hG' hG's
       hL hz y Complex.I)
-    (associativityPerturbation_components_positiveEndChart_inf hL τ hHout)
+    (fun _ hζ ↦ associativityPerturbation_components_positiveEndChart_inf (by linarith) τ hHout
+        (by linarith))
     (by simpa only [hE] using hx) hxp hu
     (fun ζ hζ ↦ hFout ζ (by linarith)) hv hvp (by simpa only [hE] using hvF)
     (by simpa only [hE] using hvB) hκ hux' (by simpa only [hE] using hdux') hvx'
