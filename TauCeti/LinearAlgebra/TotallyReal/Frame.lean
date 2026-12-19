@@ -42,12 +42,12 @@ theorem isMaximalTotallyReal_range_of_bijective_coprod
     IsMaximalTotallyReal J (LinearMap.range A) := by
   let e := LinearEquiv.ofBijective (A.coprod (J.comp A)) h
   have hc := _root_.Submodule.isCompl_map e
-    (LinearMap.isCompl_range_inl_inr (R := R) (M := F) (M₂ := F))
+    (Submodule.isCompl_fst_snd (R := R) (M := F) (M₂ := F))
   have he : e.toLinearMap = A.coprod (J.comp A) :=
     LinearMap.ext fun x => LinearEquiv.ofBijective_apply _ x
   rw [isMaximalTotallyReal_iff, ← LinearMap.range_comp]
-  simpa only [← LinearMap.range_comp, he, LinearMap.coprod_inl,
-    LinearMap.coprod_inr] using hc
+  simpa only [← LinearMap.range_inl, ← LinearMap.range_inr, ← LinearMap.range_comp, he,
+    LinearMap.coprod_inl, LinearMap.coprod_inr] using hc
 
 /-- Complementarity of the image and its `J`-image makes the doubled frame bijective when
 each half is injective. -/
