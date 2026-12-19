@@ -24,7 +24,7 @@ public noncomputable section
 namespace CategoryTheory
 
 /-- Transporting two components along natural isomorphisms preserves their naturality square. -/
-lemma Iso.trans_app_naturality_iff {C D : Type*} [Category C] [Category D]
+lemma Iso.conj_app_naturality_iff {C D : Type*} [Category C] [Category D]
     {K₁ K₂ L₁ L₂ : C ⥤ D} (α : K₁ ≅ L₁) (β : L₂ ≅ K₂) {E F : C}
     (φE : L₁.obj E ⟶ L₂.obj E) (φF : L₁.obj F ⟶ L₂.obj F) (f : E ⟶ F) :
     (α.hom.app E ≫ φE ≫ β.hom.app E) ≫ K₂.map f =
