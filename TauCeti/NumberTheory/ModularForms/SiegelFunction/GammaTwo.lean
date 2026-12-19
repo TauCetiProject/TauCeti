@@ -75,15 +75,6 @@ namespace TauCeti.ModularForm
 
 local notation "𝕢" => Function.Periodic.qParam
 
-/-! ### Roots of unity -/
-
-/-- `e^{π i / 6}⁴ = e^{2π i / 3}`. -/
-private theorem exp_pi_I_div_six_pow_four : cexp (π * I / 6) ^ 4 = cexp (2 * π * I / 3) := by
-  rw [← Complex.exp_natCast_mul]
-  congr 1
-  push_cast
-  ring
-
 /-! ### Weber's identity -/
 
 /-- The function `g₀⁴ + g₁⁴ + g₂⁴`, which Weber's identity shows to vanish. -/
@@ -108,7 +99,7 @@ private theorem weberSum_T_smul (τ : ℍ) :
     exact ⟨-1, by push_cast; ring⟩
   rw [weberSum, weberSum, ModularGroup.coe_T_smul, siegelFunction_zero_half_apply_add_one,
     siegelFunction_half_zero_apply_add_one, siegelFunction_half_half_apply_add_one, mul_pow,
-    mul_pow, mul_pow, exp_pi_I_div_six_pow_four, h₃]
+    mul_pow, mul_pow, exp_pi_mul_I_div_six_pow_four, h₃]
   ring
 
 /-- The cube of `g₀⁴ + g₁⁴ + g₂⁴` is invariant under `SL₂(ℤ)`. -/
@@ -243,10 +234,10 @@ theorem gammaTwo_S_smul (τ : ℍ) : gammaTwo (ModularGroup.S • τ) = gammaTwo
 theorem gammaTwo_T_smul (τ : ℍ) :
     gammaTwo (ModularGroup.T • τ) = cexp (-(2 * π * I / 3)) * gammaTwo τ := by
   have h₁₂ : cexp (π * I / 6) ^ 12 = 1 := (pow_mul _ 4 3).trans <| by
-    rw [exp_pi_I_div_six_pow_four, exp_two_pi_mul_I_div_three_pow_three]
+    rw [exp_pi_mul_I_div_six_pow_four, exp_two_pi_mul_I_div_three_pow_three]
   rw [gammaTwo_eq_siegelFunction_zero_half, gammaTwo_eq_siegelFunction_zero_half,
     ModularGroup.coe_T_smul, siegelFunction_zero_half_apply_add_one, mul_pow, mul_pow,
-    exp_pi_I_div_six_pow_four, h₁₂, one_mul, Complex.exp_neg]
+    exp_pi_mul_I_div_six_pow_four, h₁₂, one_mul, Complex.exp_neg]
   have := (siegelFunction_pow_four_ne_zero τ).1
   field_simp
 
