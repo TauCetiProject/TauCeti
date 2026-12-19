@@ -44,7 +44,8 @@ Both are bounded by the zero-stability constant. A sequence satisfying a recurre
 ## References
 
 * E. Süli, *Numerical Solution of Ordinary Differential Equations*, lecture notes, University of
-  Oxford, 2022, Section 3.3, Lemma 2.
+  Oxford, 2022, Section 3.3, Lemma 2. There the space is `ℝ` and the constant is defined through
+  `1 / ρ̂`; here it is the zero-stability constant, in a real normed space.
 -/
 
 public section

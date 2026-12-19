@@ -15,7 +15,7 @@ import Mathlib.Tactic.Ring
 /-!
 # Sums of sliding windows of nonnegative sequences
 
-A window `∑ i < M, x (i + j)` of a nonnegative sequence that ends before `n` is at most the partial
+A window `∑ i < l, x (i + j)` of a nonnegative sequence with `j + l ≤ n` is at most the partial
 sum `∑ i < n, x i`. Summing the weighted windows `∑ j ≤ k, c_j x (i + j)` over `i + k ≤ n` with
 nonnegative weights counts `x n` once, with the weight `c_k`, and each `x i` with `i < n` with
 total weight at most `∑ j, c_j`. Such bounds turn the local errors of a multistep recurrence into a
@@ -32,7 +32,7 @@ public section
 
 namespace Finset
 
-/-- A window sum `∑ i < M, x (i + j)` of a nonnegative sequence that ends before `n` is at most
+/-- A window sum `∑ i < l, x (i + j)` of a nonnegative sequence with `j + l ≤ n` is at most
 `∑ i < n, x i`. -/
 theorem sum_range_add_le_sum_range {M : Type*} [AddCommMonoid M] [PartialOrder M]
     [IsOrderedAddMonoid M] {x : ℕ → M} (hx : ∀ i, 0 ≤ x i) {j l n : ℕ} (h : j + l ≤ n) :
