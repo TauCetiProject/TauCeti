@@ -7,9 +7,8 @@ module
 
 public import Mathlib.GroupTheory.GroupExtension.Basic
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Basic
 public import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Diagonal.Basic
-
-import Mathlib.Algebra.BigOperators.Group.Finset.Piecewise
 
 /-!
 # `GL_n(R)` as a semidirect product of `SL_n(R)` and `Rˣ`
@@ -24,13 +23,12 @@ determinant is `t ^ n` (`Matrix.GeneralLinearGroup.det_scalar`).
 ## Main results
 
 * `Matrix.SpecialLinearGroup.toGLExtension`: the extension `1 → SL_n(R) → GL_n(R) → Rˣ → 1`.
-* `Matrix.GeneralLinearGroup.det_diagonal_mulSingle`: the determinant of the diagonal matrix
-  with `t` in position `i` and `1` elsewhere is `t`.
 * `Matrix.GeneralLinearGroup.detSection`: this diagonal matrix as a splitting of the extension.
 * `Matrix.GeneralLinearGroup.toGL_conjAct_detSection`: the induced action is conjugation by
   the diagonal matrix.
-* `Matrix.GeneralLinearGroup.semidirectProductMulEquiv`: the isomorphism
-  `SL_n(R) ⋊ Rˣ ≃* GL_n(R)`, with `det_semidirectProductMulEquiv` for its determinant.
+* `Matrix.GeneralLinearGroup.detSection_semidirectProductMulEquiv_apply`: the isomorphism
+  `SL_n(R) ⋊ Rˣ ≃* GL_n(R)` of `(detSection R i).semidirectProductMulEquiv`, with lemmas for its
+  determinant and for the components of its inverse.
 * `Matrix.GeneralLinearGroup.conjAct_detSection_one_fin_two`: for `n = 2` the action is
   `Matrix.SpecialLinearGroup.conjDiagonal`.
 
@@ -44,19 +42,6 @@ public section
 namespace Matrix
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι] {R : Type*} [CommRing R]
-
-namespace GeneralLinearGroup
-
-/-- The determinant of the diagonal matrix with `t` in position `i` and `1` elsewhere is `t`. -/
-theorem det_diagonal_mulSingle (i : ι) (t : Rˣ) :
-    Matrix.GeneralLinearGroup.det
-        (Matrix.GeneralLinearGroup.diagonal (Pi.mulSingle i t) : Matrix.GeneralLinearGroup ι R) =
-      t := by
-  apply Units.ext
-  simp only [Matrix.GeneralLinearGroup.val_det_apply, Matrix.GeneralLinearGroup.coe_diagonal_apply,
-    Matrix.det_diagonal, ← Units.coe_prod, Fintype.prod_pi_mulSingle']
-
-end GeneralLinearGroup
 
 variable [Nonempty ι]
 
@@ -95,10 +80,8 @@ variable (R) in
 /-- The determinant section `t ↦ diag(1, …, t, …, 1)`, with `t` in position `i`, as a splitting
 of `1 → SL_n(R) → GL_n(R) → Rˣ → 1`. -/
 def detSection (i : ι) : (Matrix.SpecialLinearGroup.toGLExtension ι R).Splitting where
-  toFun t := Matrix.GeneralLinearGroup.diagonal (Pi.mulSingle i t)
-  map_one' := by simp
-  map_mul' s t := by simp [Pi.mulSingle_mul]
-  rightInverse_rightHom t := det_diagonal_mulSingle i t
+  __ := Matrix.GeneralLinearGroup.diagonal.comp (MonoidHom.mulSingle _ i)
+  rightInverse_rightHom t := TauCeti.det_diagGL_mulSingle i t
 
 /-- The value of `detSection` is the diagonal matrix with `t` in position `i`. -/
 @[simp]
@@ -132,43 +115,55 @@ theorem conjAct_detSection_one_fin_two (t : Rˣ) (g : Matrix.SpecialLinearGroup 
   rw [toGL_conjAct_detSection, Matrix.SpecialLinearGroup.toGL_conjDiagonal,
     detSection_one_fin_two]
 
-variable (R) in
-/-- **`GL_n(R)` is the semidirect product of `SL_n(R)` by `Rˣ`**, where `Rˣ` acts through
-conjugation by the diagonal matrix with `t` in position `i`. -/
-noncomputable def semidirectProductMulEquiv (i : ι) :
-    SemidirectProduct (Matrix.SpecialLinearGroup ι R) Rˣ (detSection R i).conjAct ≃*
-      Matrix.GeneralLinearGroup ι R :=
-  (detSection R i).semidirectProductMulEquiv
-
-/-- The isomorphism sends `(g, t)` to `g * diag(1, …, t, …, 1)`. -/
-theorem semidirectProductMulEquiv_apply (i : ι)
+/-- The isomorphism `(detSection R i).semidirectProductMulEquiv` sends `(g, t)` to
+`g * diag(1, …, t, …, 1)`. -/
+theorem detSection_semidirectProductMulEquiv_apply (i : ι)
     (x : SemidirectProduct (Matrix.SpecialLinearGroup ι R) Rˣ (detSection R i).conjAct) :
-    semidirectProductMulEquiv R i x =
+    (detSection R i).semidirectProductMulEquiv x =
       Matrix.SpecialLinearGroup.toGL x.left *
         Matrix.GeneralLinearGroup.diagonal (Pi.mulSingle i x.right) :=
   (rfl)
 
 /-- The isomorphism restricts to `toGL` on `SL_n(R)`. -/
 @[simp]
-theorem semidirectProductMulEquiv_inl (i : ι) (g : Matrix.SpecialLinearGroup ι R) :
-    semidirectProductMulEquiv R i (SemidirectProduct.inl g) =
+theorem detSection_semidirectProductMulEquiv_inl (i : ι) (g : Matrix.SpecialLinearGroup ι R) :
+    (detSection R i).semidirectProductMulEquiv (SemidirectProduct.inl g) =
       Matrix.SpecialLinearGroup.toGL g := by
-  simp [semidirectProductMulEquiv_apply]
+  simp [detSection_semidirectProductMulEquiv_apply]
 
 /-- The isomorphism restricts to the diagonal section on `Rˣ`. -/
 @[simp]
-theorem semidirectProductMulEquiv_inr (i : ι) (t : Rˣ) :
-    semidirectProductMulEquiv R i (SemidirectProduct.inr t) =
+theorem detSection_semidirectProductMulEquiv_inr (i : ι) (t : Rˣ) :
+    (detSection R i).semidirectProductMulEquiv (SemidirectProduct.inr t) =
       Matrix.GeneralLinearGroup.diagonal (Pi.mulSingle i t) := by
-  simp [semidirectProductMulEquiv_apply]
+  simp [detSection_semidirectProductMulEquiv_apply]
 
 /-- The determinant of the image of `(g, t)` is `t`. -/
 @[simp]
-theorem det_semidirectProductMulEquiv (i : ι)
+theorem det_detSection_semidirectProductMulEquiv (i : ι)
     (x : SemidirectProduct (Matrix.SpecialLinearGroup ι R) Rˣ (detSection R i).conjAct) :
-    Matrix.GeneralLinearGroup.det (semidirectProductMulEquiv R i x) = x.right := by
-  rw [semidirectProductMulEquiv_apply, map_mul, Matrix.SpecialLinearGroup.coeToGL_det, one_mul,
-    det_diagonal_mulSingle]
+    Matrix.GeneralLinearGroup.det ((detSection R i).semidirectProductMulEquiv x) = x.right := by
+  rw [detSection_semidirectProductMulEquiv_apply, map_mul,
+    Matrix.SpecialLinearGroup.coeToGL_det, one_mul, TauCeti.det_diagGL_mulSingle]
+
+/-- The `Rˣ` component of the preimage of `g` is its determinant. -/
+@[simp]
+theorem detSection_semidirectProductMulEquiv_symm_apply_right (i : ι)
+    (g : Matrix.GeneralLinearGroup ι R) :
+    ((detSection R i).semidirectProductMulEquiv.symm g).right =
+      Matrix.GeneralLinearGroup.det g := by
+  rw [← det_detSection_semidirectProductMulEquiv i, MulEquiv.apply_symm_apply]
+
+/-- The `SL_n(R)` component of the preimage of `g` is `g` divided by the diagonal matrix of
+its determinant. -/
+@[simp]
+theorem toGL_detSection_semidirectProductMulEquiv_symm_apply_left (i : ι)
+    (g : Matrix.GeneralLinearGroup ι R) :
+    Matrix.SpecialLinearGroup.toGL ((detSection R i).semidirectProductMulEquiv.symm g).left =
+      g * (detSection R i (Matrix.GeneralLinearGroup.det g))⁻¹ := by
+  rw [eq_mul_inv_iff_mul_eq, detSection_apply,
+    ← detSection_semidirectProductMulEquiv_symm_apply_right,
+    ← detSection_semidirectProductMulEquiv_apply, MulEquiv.apply_symm_apply]
 
 end GeneralLinearGroup
 
