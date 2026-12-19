@@ -397,6 +397,7 @@ theorem gradedCoeffMap_commutes (r : K) :
   map_C (algebraMap K L) r
 
 /-- The algebra homomorphism underlying the graded coefficient-extension map. -/
+@[expose]
 noncomputable def gradedCoeffMapAlgHom : MvPolynomial σ K →ₐ[K] MvPolynomial σ L where
   toRingHom := (gradedCoeffMap σ K L).toRingHom
   commutes' := gradedCoeffMap_commutes σ K L
