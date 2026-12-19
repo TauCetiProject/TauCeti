@@ -6,13 +6,13 @@ Authors: Jin-Cheng Guu
 module
 public import Mathlib.Analysis.Complex.Convex
 public import Mathlib.Analysis.Complex.UpperHalfPlane.FunctionsBoundedAtInfty
-public import Mathlib.Analysis.Analytic.Uniqueness
+public import Mathlib.Analysis.Analytic.IsolatedZeros
 public import Mathlib.Tactic.Linarith
 /-!
 # Identity theorems for vector-valued analytic functions on the upper half plane
 
 Functions into a complex normed space whose canonical extensions are analytic on the
-open upper half plane are equal if they agree locally near any point. Agreement above
+open upper half plane are equal if they agree at points accumulating to any point. Agreement above
 a given real height and eventual equality along `UpperHalfPlane.atImInfty`
 also determines equality on the entire upper half plane.
 -/
@@ -20,22 +20,32 @@ public section
 namespace UpperHalfPlane
 open Filter Topology
 
+/-- Equality at points accumulating to any upper-half-plane point determines analytic functions. -/
+theorem eq_of_frequently_eq {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
+    (f g : UpperHalfPlane → E) (τ : UpperHalfPlane)
+    (hf : AnalyticOnNhd ℂ (f ∘ UpperHalfPlane.ofComplex) UpperHalfPlane.upperHalfPlaneSet)
+    (hg : AnalyticOnNhd ℂ (g ∘ UpperHalfPlane.ofComplex) UpperHalfPlane.upperHalfPlaneSet)
+    (hc : ∃ᶠ z in 𝓝[≠] τ, f z = g z) : f = g := by
+  have heq : ∃ᶠ z in 𝓝[≠] (τ : ℂ),
+      (f ∘ UpperHalfPlane.ofComplex) z = (g ∘ UpperHalfPlane.ofComplex) z := by
+    contrapose! hc
+    rw [eventually_nhdsWithin_iff, ← isOpenEmbedding_coe.map_nhds_eq, eventually_map] at hc
+    rw [eventually_nhdsWithin_iff]
+    filter_upwards [hc] with z hz
+    simpa using hz
+  have hconn : IsPreconnected UpperHalfPlane.upperHalfPlaneSet :=
+    (Complex.isConnected_of_upperHalfPlane subset_rfl (by grind)).isPreconnected
+  have hall := hf.eqOn_of_preconnected_of_frequently_eq hg hconn τ.im_pos heq
+  funext z
+  simpa only [Function.comp_apply, UpperHalfPlane.ofComplex_apply] using hall z.im_pos
+
 /-- Local equality at any upper-half-plane point determines analytic canonical extensions. -/
 theorem eq_of_eventuallyEq {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
     (f g : UpperHalfPlane → E) (τ : UpperHalfPlane)
     (hf : AnalyticOnNhd ℂ (f ∘ UpperHalfPlane.ofComplex) UpperHalfPlane.upperHalfPlaneSet)
     (hg : AnalyticOnNhd ℂ (g ∘ UpperHalfPlane.ofComplex) UpperHalfPlane.upperHalfPlaneSet)
-    (hc : f =ᶠ[𝓝 τ] g) : f = g := by
-  have heq : (f ∘ UpperHalfPlane.ofComplex) =ᶠ[𝓝 (τ : ℂ)]
-      (g ∘ UpperHalfPlane.ofComplex) := by
-    rw [Filter.EventuallyEq, ← isOpenEmbedding_coe.map_nhds_eq, eventually_map]
-    filter_upwards [hc] with z hz
-    simpa only [Function.comp_apply, ofComplex_apply] using hz
-  have hconn : IsPreconnected UpperHalfPlane.upperHalfPlaneSet :=
-    (Complex.isConnected_of_upperHalfPlane subset_rfl (by grind)).isPreconnected
-  have hall := hf.eqOn_of_preconnected_of_eventuallyEq hg hconn τ.im_pos heq
-  funext z
-  simpa only [Function.comp_apply, UpperHalfPlane.ofComplex_apply] using hall z.im_pos
+    (hc : f =ᶠ[𝓝 τ] g) : f = g :=
+  eq_of_frequently_eq f g τ hf hg (hc.filter_mono nhdsWithin_le_nhds).frequently
 
 /-- Agreement above any height determines the original upper-half-plane functions. -/
 theorem eq_of_forall_im_gt_eq {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
