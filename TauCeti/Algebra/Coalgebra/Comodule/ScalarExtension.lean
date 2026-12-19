@@ -11,7 +11,7 @@ public import TauCeti.Algebra.Coalgebra.Comodule.Cat
 public import TauCeti.Algebra.Coalgebra.Comodule.Preadditive
 
 import Mathlib.CategoryTheory.EqToHom
-import Mathlib.RingTheory.Flat.FaithfullyFlat.Algebra
+import TauCeti.LinearAlgebra.LinearMap.BaseChange
 
 /-!
 # Scalar extension of comodules
@@ -169,16 +169,11 @@ instance faithful_baseChange (R : Type u) [CommRing R] (C : Type v) [AddCommMono
     [Coalgebra R C] (A : Type x) [CommRing A] [Algebra R A] [Module.FaithfullyFlat R A] :
     (baseChange.{u, v, w, x} R C A).Faithful where
   map_injective {M N} f g h := by
-    -- The lemma on faithfully flat algebras below needs an additive group.
+    -- `LinearMap.baseChange_injective` is stated for additive groups.
+    let : AddCommGroup M := Module.addCommMonoidToAddCommGroup R
     let : AddCommGroup N := Module.addCommMonoidToAddCommGroup R
-    have hfg : f.toLinearMap = g.toLinearMap := LinearMap.ext fun m ↦ by
-      have hb : f.toLinearMap.baseChange A = g.toLinearMap.baseChange A := by
-        rw [← baseChange_map_toLinearMap, h, baseChange_map_toLinearMap]
-      have hm := LinearMap.congr_fun hb (1 ⊗ₜ[R] m)
-      rw [LinearMap.baseChange_tmul, LinearMap.baseChange_tmul] at hm
-      exact Module.FaithfullyFlat.tensorProduct_mk_injective (A := R) (B := A) N
-        (by simpa only [TensorProduct.mk_apply] using hm)
-    exact Comodule.Hom.toLinearMap_injective hfg
+    exact Comodule.Hom.toLinearMap_injective <| LinearMap.baseChange_injective (A := A) <| by
+      rw [← baseChange_map_toLinearMap, h, baseChange_map_toLinearMap]
 
 end CommRing
 
