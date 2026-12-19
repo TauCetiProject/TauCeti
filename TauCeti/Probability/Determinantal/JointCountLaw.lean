@@ -22,12 +22,12 @@ import TauCeti.Topology.UniformSpace.UniformConvergence.Bounded
 /-!
 # Joint count laws of kernels
 
-Let `K : S → S → 𝕜` be a kernel, `μ` a measure on `S` and `B 0, …, B (m - 1)` windows with union
-`W`. Following Soshnikov, a *joint count law* of `K` on the windows is a probability measure `Q`
-on `ℕᵐ` whose generating function on the closed unit polydisc is the Fredholm determinant
-`det(I + K M_g)`, `g = ∑ⱼ (z j - 1) 1_{B j}`, written as Fredholm's series of the kernel
-`-K(x, y) g(y)` with respect to `μ` restricted to `W` (`TauCeti.IsJointCountLaw`). The joint law
-of the counts of a determinantal point process on pairwise disjoint bounded windows is one
+Let `K : S → S → 𝕜` be a kernel, `μ` a measure on `S` and `B 0, …, B (m - 1)` pairwise disjoint
+windows with union `W`. Following Soshnikov, a *joint count law* of `K` on the windows is a
+probability measure `Q` on `ℕᵐ` whose generating function on the closed unit polydisc is the
+Fredholm determinant `det(I + K M_g)`, `g = ∑ⱼ (z j - 1) 1_{B j}`, written as Fredholm's series of
+the kernel `-K(x, y) g(y)` with respect to `μ` restricted to `W` (`TauCeti.IsJointCountLaw`). The
+joint law of the counts of a determinantal point process on pairwise disjoint bounded windows is one
 (`TauCeti.IsDeterminantal.isJointCountLaw_map`), and so is the law of at most one point of a
 rank-one kernel `r φ(x) conj(φ(y))` with `r ∫_W ‖φ‖² dμ ≤ 1`
 (`TauCeti.isJointCountLaw_mul_mul_conj`); when `1 < r ∫_W ‖φ‖² dμ` on a single window `W` there is
@@ -53,8 +53,7 @@ converges absolutely, so that `det(I + K M_g) = ∑ₐ countLawCoeff K μ B a * 
   `countLawCoeff K (μ.restrict W) B a` to the count vector `a`
   (`TauCeti.IsJointCountLaw.measureReal_singleton_eq_countLawCoeff`); for a determinantal point
   process this is the probability that `N(B j) = a j` for every `j`;
-* on pairwise disjoint windows, a joint count law gives the void probability
-  `P(N(W) = 0) = det(I - K)`
+* a joint count law gives the void probability `P(N(W) = 0) = det(I - K)`
   (`TauCeti.IsJointCountLaw.measureReal_singleton_zero_eq_fredholmDet`).
 
 The count-law coefficients are continuous in the kernel under bounded pointwise convergence
@@ -425,14 +424,17 @@ theorem tendsto_countLawCoeff {ι : Type*} {l : Filter ι} [l.IsCountablyGenerat
 
 /-! ### Joint count laws -/
 
-/-- A **joint count law** of a kernel `K` on windows `B 0, …, B (m - 1)` with respect to `μ`
-(Soshnikov 2000, Theorem 2 and (1.28)): a probability measure `Q` on `ℕᵐ` whose generating
-function on the closed unit polydisc is the Fredholm determinant `det(I + K M_g)`,
+/-- A **joint count law** of a kernel `K` on pairwise disjoint windows `B 0, …, B (m - 1)` with
+respect to `μ` (Soshnikov 2000, Theorem 2 and (1.28)): a probability measure `Q` on `ℕᵐ` whose
+generating function on the closed unit polydisc is the Fredholm determinant `det(I + K M_g)`,
 `g = ∑ⱼ (z j - 1) 1_{B j}`, that is Fredholm's series of the kernel `-K(x, y) g(y)` with respect
 to `μ` restricted to `⋃ⱼ B j`. The determinant keeps the blocks of `K` between different
-windows. -/
+windows. Disjointness is part of the definition: on overlapping windows this determinant is not
+the generating function of the counts, whose factor at a point `x` is `∏ⱼ z j ^ 1_{B j}(x)`. -/
 structure IsJointCountLaw (K : S → S → 𝕜) (μ : Measure S) (B : Fin m → Set S)
     (Q : Measure (Fin m → ℕ)) : Prop where
+  /-- The windows of a joint count law are pairwise disjoint. -/
+  pairwise_disjoint : Pairwise (Disjoint on B)
   /-- A joint count law is a probability measure. -/
   isProbabilityMeasure : IsProbabilityMeasure Q
   /-- The generating function of a joint count law is the Fredholm determinant
@@ -518,11 +520,11 @@ theorem measureReal_singleton_eq_countLawCoeff (h : IsJointCountLaw K μ B Q)
       funext fun α ↦ by rw [smul_eq_mul]; ring]
     exact (h1.sub h2).tsum_eq.trans (sub_self _)
 
-/-- **The void probability of a joint count law.** On pairwise disjoint measurable windows with
-union `W`, a joint count law of `K` gives probability `det(I - K)` to the count vector `0`:
-Fredholm's series of `K` with respect to `μ` restricted to `W`. -/
+/-- **The void probability of a joint count law.** On measurable windows with union `W`, a joint
+count law of `K` gives probability `det(I - K)` to the count vector `0`: Fredholm's series of `K`
+with respect to `μ` restricted to `W`. -/
 theorem measureReal_singleton_zero_eq_fredholmDet (h : IsJointCountLaw K μ B Q)
-    (hB : ∀ j, MeasurableSet (B j)) (hd : Pairwise (Disjoint on B)) :
+    (hB : ∀ j, MeasurableSet (B j)) :
     (Q.real {0} : 𝕜) = fredholmDet K (μ.restrict (⋃ j, B j)) := by
   have := h.isProbabilityMeasure
   have hzero : (fun a : Fin m → ℕ ↦ ∏ j, (0 : 𝕜) ^ a j) =
@@ -540,7 +542,8 @@ theorem measureReal_singleton_zero_eq_fredholmDet (h : IsJointCountLaw K μ B Q)
   refine fredholmDet_congr (ae_restrict_mem (MeasurableSet.iUnion hB)) fun x _ y hy ↦ ?_
   obtain ⟨j, hj⟩ := mem_iUnion.1 hy
   rw [Finset.sum_eq_single j (fun i _ hij ↦ indicator_of_notMem
-    (fun hi ↦ Set.disjoint_left.1 (hd hij) hi hj) _) (by simp), indicator_of_mem hj]
+    (fun hi ↦ Set.disjoint_left.1 (h.pairwise_disjoint hij) hi hj) _) (by simp),
+    indicator_of_mem hj]
   ring
 
 end IsJointCountLaw
@@ -585,15 +588,16 @@ theorem fredholmDet_neg_mul_mul_conj_mul_sum_indicator {φ : S → 𝕜}
   ring
 
 /-- **Rank-one kernels: at most one point.** Let `0 ≤ r`, let `‖φ‖²` be integrable on the
-measurable windows `B j`, and let `p j = r ∫_{B j} ‖φ‖² dμ` with `∑ⱼ p j ≤ 1`. The law that puts
-mass `p j` on the count vector with a single point, in `B j`, and mass `1 - ∑ⱼ p j` on `0` is a
-joint count law of the rank-one kernel `r φ(x) conj(φ(y))`: both generating functions are
-`1 + ∑ⱼ p j (z j - 1)`. With one window this is the Bernoulli law of parameter `p 0`; with two
-windows each carrying half of the mass of `‖φ‖²` and `r = 1` it is `(z 0 + z 1) / 2`, which
-keeping only the diagonal blocks of the kernel would turn into `(1 + z 0) (1 + z 1) / 4`. -/
+pairwise disjoint measurable windows `B j`, and let `p j = r ∫_{B j} ‖φ‖² dμ` with
+`∑ⱼ p j ≤ 1`. The law that puts mass `p j` on the count vector with a single point, in `B j`, and
+mass `1 - ∑ⱼ p j` on `0` is a joint count law of the rank-one kernel `r φ(x) conj(φ(y))`: both
+generating functions are `1 + ∑ⱼ p j (z j - 1)`. With one window this is the Bernoulli law of
+parameter `p 0`; with two windows each carrying half of the mass of `‖φ‖²` and `r = 1` it is
+`(z 0 + z 1) / 2`, which keeping only the diagonal blocks of the kernel would turn into
+`(1 + z 0) (1 + z 1) / 4`. -/
 theorem isJointCountLaw_mul_mul_conj {φ : S → 𝕜} (hB : ∀ j, MeasurableSet (B j))
-    (hφ : ∀ j, IntegrableOn (fun x ↦ ‖φ x‖ ^ 2) (B j) μ) {r : ℝ} (hr : 0 ≤ r)
-    (h1 : ∑ j, r * ∫ x in B j, ‖φ x‖ ^ 2 ∂μ ≤ 1) :
+    (hd : Pairwise (Disjoint on B)) (hφ : ∀ j, IntegrableOn (fun x ↦ ‖φ x‖ ^ 2) (B j) μ)
+    {r : ℝ} (hr : 0 ≤ r) (h1 : ∑ j, r * ∫ x in B j, ‖φ x‖ ^ 2 ∂μ ≤ 1) :
     IsJointCountLaw (fun x y ↦ (r : 𝕜) * (φ x * (starRingEnd 𝕜) (φ y))) μ B
       (ENNReal.ofReal (1 - ∑ j, r * ∫ x in B j, ‖φ x‖ ^ 2 ∂μ) • Measure.dirac 0 +
         ∑ j, ENNReal.ofReal (r * ∫ x in B j, ‖φ x‖ ^ 2 ∂μ) • Measure.dirac (Pi.single j 1)) := by
@@ -605,7 +609,7 @@ theorem isJointCountLaw_mul_mul_conj {φ : S → 𝕜} (hB : ∀ j, MeasurableSe
   have hp1 : 0 ≤ 1 - ∑ j, p j := by
     simp only [hpj] at h1
     linarith
-  refine ⟨⟨?_⟩, fun z _ ↦ ?_⟩
+  refine ⟨hd, ⟨?_⟩, fun z _ ↦ ?_⟩
   · simp only [hpj, FunLike.coe_add, FunLike.coe_smul, FunLike.coe_sum, Pi.add_apply,
       Pi.smul_apply, Finset.sum_apply, measure_univ, smul_eq_mul, mul_one]
     rw [← ENNReal.ofReal_sum_of_nonneg fun j _ ↦ hp j,
@@ -637,7 +641,7 @@ theorem not_isJointCountLaw_mul_mul_conj {φ : S → 𝕜} {W : Set S} (hW : Mea
     (h1 : 1 < r * ∫ x in W, ‖φ x‖ ^ 2 ∂μ) (Q : Measure (Fin 1 → ℕ)) :
     ¬ IsJointCountLaw (fun x y ↦ (r : 𝕜) * (φ x * (starRingEnd 𝕜) (φ y))) μ (fun _ ↦ W) Q := by
   intro h
-  have h0 := h.measureReal_singleton_zero_eq_fredholmDet (fun _ ↦ hW) Subsingleton.pairwise
+  have h0 := h.measureReal_singleton_zero_eq_fredholmDet fun _ ↦ hW
   have hK : (fun x y ↦ (r : 𝕜) * (φ x * (starRingEnd 𝕜) (φ y))) =
       fun x y ↦ Matrix.vecMulVec (fun x ↦ (r : 𝕜) * φ x) (fun y ↦ (starRingEnd 𝕜) (φ y)) x y := by
     funext x y
@@ -656,8 +660,9 @@ theorem not_isJointCountLaw_mul_mul_conj {φ : S → 𝕜} {W : Set S} (hW : Mea
 /-- **The convergence criterion for joint count laws** (AGZ §4.2, Soshnikov 2000). Let `μ`
 restricted to `W = ⋃ⱼ B j` be finite and carried by `s`, and let measurable kernels `Kᵢ`,
 eventually bounded by `c` on `s × s`, converge pointwise on `s × s` to a measurable kernel `K`.
-If `Qᵢ` is eventually a joint count law of `Kᵢ` on the measurable windows `B j`, then `K` has a
-joint count law `Q`, and `Qᵢ {a} → Q {a}` for every count vector `a`. -/
+If `Qᵢ` is eventually a joint count law of `Kᵢ` on the measurable windows `B j` (which are then
+pairwise disjoint), then `K` has a joint count law `Q`, and `Qᵢ {a} → Q {a}` for every count
+vector `a`. -/
 theorem exists_isJointCountLaw_tendsto {ι : Type*} {l : Filter ι} [l.NeBot]
     [l.IsCountablyGenerated] {Kᵢ : ι → S → S → 𝕜} {Qᵢ : ι → Measure (Fin m → ℕ)}
     (hQ : ∀ᶠ i in l, IsJointCountLaw (Kᵢ i) μ B (Qᵢ i))
@@ -700,7 +705,10 @@ theorem exists_isJointCountLaw_tendsto {ι : Type*} {l : Filter ι} [l.NeBot]
   have hp (a : Fin m → ℕ) : p.toMeasure.real {a} = RCLike.re (countLawCoeff K ν B a) := by
     rw [measureReal_def, PMF.toMeasure_apply_singleton _ _ (measurableSet_singleton a)]
     exact ENNReal.toReal_ofReal (hnn a)
-  refine ⟨p.toMeasure, ⟨inferInstance, fun z hz ↦ ?_⟩, fun a ↦ by simpa only [hp] using hre a⟩
+  -- The windows of the joint count laws `Qᵢ` are pairwise disjoint.
+  obtain ⟨i₀, hi₀⟩ := hQ.exists
+  refine ⟨p.toMeasure, ⟨hi₀.pairwise_disjoint, inferInstance, fun z hz ↦ ?_⟩,
+    fun a ↦ by simpa only [hp] using hre a⟩
   have h1 := hasSum_measureReal_singleton_mul_prod_pow p.toMeasure hz
   simp only [hp, hcoe] at h1
   exact h1.unique (hasSum_countLawCoeff_mul_prod_pow hKm hs hK hB z)
@@ -708,8 +716,8 @@ theorem exists_isJointCountLaw_tendsto {ι : Type*} {l : Filter ι} [l.NeBot]
 /-- **The convergence criterion under uniform convergence.** Let `μ` restricted to
 `W = ⋃ⱼ B j` be finite and carried by `s`, let `K` be measurable and bounded on `s × s`, and let
 measurable kernels `Kᵢ` converge to `K` uniformly on `s × s`. If `Qᵢ` is eventually a joint count
-law of `Kᵢ` on the measurable windows `B j`, then `K` has a joint count law `Q`, and
-`Qᵢ {a} → Q {a}` for every count vector `a`. -/
+law of `Kᵢ` on the measurable windows `B j` (which are then pairwise disjoint), then `K` has a
+joint count law `Q`, and `Qᵢ {a} → Q {a}` for every count vector `a`. -/
 theorem _root_.TendstoUniformlyOn.exists_isJointCountLaw_tendsto {ι : Type*} {l : Filter ι}
     [l.NeBot] [l.IsCountablyGenerated] {Kᵢ : ι → S → S → 𝕜} {Qᵢ : ι → Measure (Fin m → ℕ)}
     (h : TendstoUniformlyOn (fun i ↦ uncurry (Kᵢ i)) (uncurry K) l (s ×ˢ s))
@@ -744,7 +752,8 @@ theorem isJointCountLaw_map [SigmaFinite μ] (h : IsDeterminantal P N K μ)
     IsJointCountLaw K μ B (P.map fun ω j ↦ ((N ω).count (B j)).toNat) := by
   have hX := h.measurable_toNat_count hB
   have := h.isProbabilityMeasure
-  refine ⟨(Measure.isProbabilityMeasure_map_iff hX.aemeasurable).2 inferInstance, fun z _ ↦ ?_⟩
+  refine ⟨hd, (Measure.isProbabilityMeasure_map_iff hX.aemeasurable).2 inferInstance,
+    fun z _ ↦ ?_⟩
   rw [integral_map hX.aemeasurable (measurable_of_countable _).aestronglyMeasurable]
   exact h.integral_prod_pow_count_eq_fredholmDet hK hB hBc hd hfin z
 
