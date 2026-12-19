@@ -6,15 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Convolution
-public import Mathlib.Basic.Real.Sign
 public import TauCeti.Analysis.Sobolev.BesselPotential.Inclusion
+public import TauCeti.Analysis.Sobolev.BesselPotential.Kernel
 import TauCeti.Analysis.Convolution.Young
 import TauCeti.Analysis.Distribution.Sobolev
 import TauCeti.Analysis.Distribution.TemperedDistribution.Convolution
 import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
-import TauCeti.Analysis.Fourier.ExpNegAbs
 import TauCeti.Analysis.Sobolev.BesselPotential.Besov
-import TauCeti.Basic.Real.Sign
 
 /-!
 # Derivatives on the Bessel-potential scale of the line
@@ -42,9 +40,11 @@ Write `J^s` for the Bessel potential of order `s`, the Fourier multiplier with s
   `G₂(x) = π e^{-2π|x|}` (`TauCeti.besselKernel_two_eq_pi_mul_exp`). Its derivative
   `∂_m J^{-2}`, the multiplier with symbol `2πi m ξ / (1 + ξ²)`, is convolution with the
   integrable kernel `TauCeti.lineDerivBesselKernelTwo m`, `x ↦ -2π² m sign(x) e^{-2π|x|}`, whose
-  Fourier transform is computed by `TauCeti.fourier_sign_mul_exp_neg_mul_abs`. Its `L¹` norm
-  `2π |m|` bounds the operator on every Bochner `Lᵖ` by Young's inequality
-  (`TemperedDistribution.exists_lineDerivOp_besselPotential_neg_two_eq_and_norm_le`).
+  Fourier transform is computed by `TauCeti.fourier_sign_mul_exp_neg_mul_abs`. Its `L¹` norm, at
+  most `2π |m|`, bounds the operator on every Bochner `Lᵖ` by Young's inequality
+  (`TemperedDistribution.exists_lineDerivOp_besselPotential_neg_two_eq_and_norm_le`). The
+  construction follows the one for `J^{-δ}` itself,
+  `TemperedDistribution.exists_besselPotential_neg_eq_and_norm_le_norm`.
 * **Two derivatives.** On the line `∂_m ∂_w = 4π² m w (1 - J²)`, since the symbol of `J²` is
   `1 + ξ²`. Both `1` and `J²` map `H^{s,p}` to `H^{s-2,p}` contractively, so no kernel is needed
   (`TemperedDistribution.lineDerivOp_lineDerivOp_eq_smul_sub_besselPotential_two`).
@@ -53,9 +53,6 @@ Write `J^s` for the Bessel potential of order `s`, the Fourier multiplier with s
 
 ## Main declarations
 
-* `TauCeti.lineDerivBesselKernelTwo`: the kernel `-2π² m sign(x) e^{-2π|x|}` of `∂_m J^{-2}`,
-  with its Fourier transform `TauCeti.fourier_lineDerivBesselKernelTwo` and `L¹` bound
-  `TauCeti.eLpNorm_lineDerivBesselKernelTwo_one_le`.
 * `TemperedDistribution.exists_lineDerivOp_besselPotential_neg_two_eq_and_norm_le`: for
   `f ∈ Lᵖ(ℝ, G)`, `∂_m J^{-2} f` is the `Lᵖ` function `K_m ⋆ f`, of norm at most
   `2π |m| ‖f‖_p`.
@@ -89,78 +86,6 @@ open scoped ENNReal SchwartzMap BesselPotentialSpace Convolution LineDeriv Real
 variable {G : Type*} [NormedAddCommGroup G] [NormedSpace ℂ G] [CompleteSpace G]
   {p : ℝ≥0∞} [Fact (1 ≤ p)]
 
-namespace TauCeti
-
-/-- The kernel `K_m(y) = -2π² m sign(y) e^{-2π|y|}` of `∂_m J^{-2}` on the line: off the origin,
-the derivative in direction `m` of the Bessel kernel `G₂(y) = π e^{-2π|y|}`
-(`TauCeti.besselKernel_two_eq_pi_mul_exp`). -/
-def lineDerivBesselKernelTwo (m : ℝ) : ℝ → ℂ :=
-  fun y ↦ ((-(2 * π ^ 2 * m) * (Real.sign y * Real.exp (-(2 * π * |y|))) : ℝ) : ℂ)
-
-/-- The values of `TauCeti.lineDerivBesselKernelTwo m`. -/
-@[simp]
-theorem lineDerivBesselKernelTwo_apply (m y : ℝ) :
-    lineDerivBesselKernelTwo m y =
-      ((-(2 * π ^ 2 * m) * (Real.sign y * Real.exp (-(2 * π * |y|))) : ℝ) : ℂ) := by
-  rw [lineDerivBesselKernelTwo]
-
-/-- The Fourier transform of `TauCeti.lineDerivBesselKernelTwo m` is the symbol
-`2πi m ξ (1 + ξ²)⁻¹` of `∂_m J^{-2}` on the line. -/
-theorem fourier_lineDerivBesselKernelTwo (m : ℝ) :
-    𝓕 (lineDerivBesselKernelTwo m) =
-      (2 * π * Complex.I) • ((fun x : ℝ ↦ (((1 + ‖x‖ ^ 2) ^ ((-2 : ℝ) / 2) : ℝ) : ℂ)) *
-        fun x : ℝ ↦ ((inner ℝ x m : ℝ) : ℂ)) := by
-  funext ξ
-  have h2π : 0 < 2 * π := by positivity
-  have hlin : 𝓕 (lineDerivBesselKernelTwo m) ξ =
-      (-(2 * π ^ 2 * m) : ℝ) *
-        𝓕 (fun y : ℝ ↦ ((Real.sign y * Real.exp (-(2 * π * |y|)) : ℝ) : ℂ)) ξ := by
-    simp only [lineDerivBesselKernelTwo, Real.fourier_eq, Complex.ofReal_mul]
-    simp_rw [← mul_smul_comm]
-    exact integral_const_mul _ _
-  have hden' : (2 * π) ^ 2 + (2 * π * ξ) ^ 2 = (2 * π) ^ 2 * (1 + ξ ^ 2) := by ring
-  rw [hlin, fourier_sign_mul_exp_neg_mul_abs h2π, hden', Pi.smul_apply, Pi.mul_apply,
-    Real.norm_eq_abs, sq_abs, neg_div_self two_ne_zero, Real.rpow_neg_one,
-    real_inner_eq_re_inner, smul_eq_mul]
-  simp only [RCLike.inner_apply, conj_trivial, RCLike.mul_re, RCLike.re_to_real, RCLike.im_to_real,
-    mul_zero, sub_zero]
-  push_cast
-  field_simp
-  ring
-
-/-- `TauCeti.lineDerivBesselKernelTwo m` is integrable. -/
-theorem integrable_lineDerivBesselKernelTwo (m : ℝ) : Integrable (lineDerivBesselKernelTwo m) :=
-  ((integrable_sign_mul_exp_neg_mul_abs (by positivity : (0 : ℝ) < 2 * π)).const_mul
-    (-(2 * π ^ 2 * m))).ofReal (𝕜 := ℂ)
-
-/-- The `L¹` norm of `TauCeti.lineDerivBesselKernelTwo m` is at most `2π |m|`: `|sign| ≤ 1` and
-`∫ e^{-2π|y|} dy = 1/π`. -/
-theorem eLpNorm_lineDerivBesselKernelTwo_one_le (m : ℝ) :
-    eLpNorm (lineDerivBesselKernelTwo m) 1 volume ≤ ENNReal.ofReal (2 * π * |m|) := by
-  have h2π : 0 < 2 * π := by positivity
-  have hbound : ∀ y : ℝ,
-      ‖lineDerivBesselKernelTwo m y‖ ≤ 2 * π ^ 2 * |m| * Real.exp (-(2 * π * |y|)) := fun y ↦ by
-    rw [lineDerivBesselKernelTwo_apply, Complex.norm_real, Real.norm_eq_abs, abs_mul, abs_mul,
-      abs_neg, abs_mul, abs_of_pos (by positivity : (0 : ℝ) < 2 * π ^ 2),
-      abs_of_pos (Real.exp_pos _)]
-    gcongr
-    exact mul_le_of_le_one_left (Real.exp_pos _).le (Real.abs_sign_le_one y)
-  have hint : Integrable fun y : ℝ ↦ 2 * π ^ 2 * |m| * Real.exp (-(2 * π * |y|)) :=
-    (integrable_exp_neg_mul_abs h2π).const_mul _
-  have hnn : ∀ y : ℝ, ‖2 * π ^ 2 * |m| * Real.exp (-(2 * π * |y|))‖ =
-      2 * π ^ 2 * |m| * Real.exp (-(2 * π * |y|)) := fun y ↦
-    Real.norm_of_nonneg (by positivity)
-  refine (eLpNorm_mono_real (integrable_lineDerivBesselKernelTwo m).aestronglyMeasurable
-    hbound).trans_eq ?_
-  rw [eLpNorm_one_eq_lintegral_eNorm hint.aestronglyMeasurable,
-    ← ofReal_integral_norm_eq_lintegral_eNorm hint]
-  congr 1
-  simp_rw [hnn]
-  rw [integral_const_mul, integral_exp_neg_mul_abs h2π]
-  field_simp
-
-end TauCeti
-
 namespace TemperedDistribution
 
 open TauCeti
@@ -172,23 +97,21 @@ private theorem eLpNorm_lineDerivBesselKernelTwo_convolution_le (m : ℝ)
     (f : Lp G p (volume : Measure ℝ)) :
     eLpNorm (lineDerivBesselKernelTwo m ⋆[ContinuousLinearMap.lsmul ℂ ℂ] (f : ℝ → G)) p volume ≤
       ENNReal.ofReal (2 * π * |m|) * eLpNorm f p volume := by
-  have hL : ‖ContinuousLinearMap.lsmul ℂ ℂ (E := G)‖ₑ ≤ 1 := by
-    rw [← ofReal_norm]
-    exact ENNReal.ofReal_le_one.2 ContinuousLinearMap.opNorm_lsmul_le
   calc _ ≤ ‖ContinuousLinearMap.lsmul ℂ ℂ (E := G)‖ₑ * eLpNorm _ 1 volume * eLpNorm f p volume :=
-        eLpNorm_convolution_le_of_inv_add_inv_eq _ le_rfl Fact.out (by rw [inv_one])
-          (integrable_lineDerivBesselKernelTwo m).aestronglyMeasurable
-          (Lp.aestronglyMeasurable f)
+        eLpNorm_convolution_le _ (integrable_lineDerivBesselKernelTwo m).aestronglyMeasurable
+          (Lp.aestronglyMeasurable f) Fact.out
     _ ≤ 1 * ENNReal.ofReal (2 * π * |m|) * eLpNorm f p volume :=
-        mul_le_mul_left (mul_le_mul' hL (eLpNorm_lineDerivBesselKernelTwo_one_le m)) _
+        mul_le_mul_left (mul_le_mul' ContinuousLinearMap.opENorm_lsmul_le
+          (eLpNorm_lineDerivBesselKernelTwo_one_le m)) _
     _ = ENNReal.ofReal (2 * π * |m|) * eLpNorm f p volume := by rw [one_mul]
 
 /-- **The derivative of the resolvent on the line is convolution with an integrable kernel.**
 For `f ∈ Lᵖ(ℝ, G)`, `1 ≤ p ≤ ∞`, and a direction `m : ℝ`, the tempered distribution
 `∂_m J^{-2} f` is the `Lᵖ` function `K_m ⋆ f` with `K_m(y) = -2π² m sign(y) e^{-2π|y|}`
 (`TauCeti.lineDerivBesselKernelTwo`), the derivative of the Bessel kernel `G₂(y) = π e^{-2π|y|}`
-of `J^{-2}` (`TauCeti.besselKernel_two_eq_pi_mul_exp`); its norm is at most
-`‖K_m‖₁ ‖f‖_p ≤ 2π |m| ‖f‖_p`. -/
+of `J^{-2}` (`TauCeti.besselKernel_two_eq_pi_mul_exp`); its norm is at most `2π |m| ‖f‖_p`. The
+construction follows `TemperedDistribution.exists_besselPotential_neg_eq_and_norm_le_norm`, with
+the kernel of `∂_m J^{-2}` in place of the Bessel kernel. -/
 theorem exists_lineDerivOp_besselPotential_neg_two_eq_and_norm_le (m : ℝ)
     (f : Lp G p (volume : Measure ℝ)) :
     ∃ g : Lp G p (volume : Measure ℝ),
@@ -222,35 +145,6 @@ theorem MemSobolev.lineDerivOp_sub_two {s : ℝ} {f : 𝓢'(ℝ, G)} (hf : MemSo
   refine ⟨g, ?_⟩
   rw [← lineDerivOp_besselPotential, ← hg, ← hF, besselPotential_besselPotential_apply,
     sub_eq_add_neg]
-
-omit [CompleteSpace G] in
-/-- **Two derivatives on the line are a combination of `1` and `J²`.** On the line the symbol of
-`∂_m ∂_w` is `(2πi)² m w ξ² = -4π² m w ((1 + ξ²) - 1)`, so
-`∂_m ∂_w f = 4π² m w (f - J² f)`. -/
-theorem lineDerivOp_lineDerivOp_eq_smul_sub_besselPotential_two (m w : ℝ) (f : 𝓢'(ℝ, G)) :
-    ∂_{m} (∂_{w} f) = ((4 * π ^ 2 * m * w : ℝ) : ℂ) • (f - besselPotential ℝ G 2 f) := by
-  -- The multiplier with symbol `ξ²` is `J² - 1`.
-  have hsq : fourierMultiplierCLM G (fun x : ℝ ↦ ((‖x‖ ^ 2 : ℝ) : ℂ)) f =
-      besselPotential ℝ G 2 f - f := by
-    have h := besselPotential_two_eq_sub_laplacian f
-    rw [laplacian_eq_fourierMultiplierCLM, smul_smul, mul_neg,
-      inv_mul_cancel₀ (by positivity), neg_one_smul, sub_neg_eq_add] at h
-    rw [h, add_sub_cancel_left]
-  have hsymb : ((fun x : ℝ ↦ ((inner ℝ x w : ℝ) : ℂ)) * fun x : ℝ ↦ ((inner ℝ x m : ℝ) : ℂ)) =
-      ((m * w : ℝ) : ℂ) • fun x : ℝ ↦ ((‖x‖ ^ 2 : ℝ) : ℂ) := by
-    funext x
-    simp only [Pi.mul_apply, Pi.smul_apply, smul_eq_mul, RCLike.inner_apply, conj_trivial,
-      Real.norm_eq_abs, sq_abs]
-    push_cast
-    ring
-  rw [lineDeriv_eq_fourierMultiplierCLM w, LineDeriv.lineDerivOp_smul,
-    lineDeriv_eq_fourierMultiplierCLM m,
-    fourierMultiplierCLM_fourierMultiplierCLM_apply (by fun_prop) (by fun_prop), hsymb,
-    fourierMultiplierCLM_smul (by fun_prop), smul_apply, hsq, smul_smul, smul_smul, ← neg_sub,
-    smul_neg, ← neg_smul]
-  congr 1
-  push_cast
-  linear_combination (-(4 : ℂ) * π ^ 2 * m * w) * Complex.I_sq
 
 /-- **Two derivatives cost two orders on the line.** For every complex Banach space `G` and
 `1 ≤ p ≤ ∞`, `∂_m ∂_w` maps `H^{s,p}(ℝ, G)` to `H^{s-2,p}(ℝ, G)`: it is `4π² m w (1 - J²)`

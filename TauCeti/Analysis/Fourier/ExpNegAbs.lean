@@ -10,8 +10,6 @@ public import Mathlib.Basic.Real.Sign
 public import TauCeti.MeasureTheory.Integral.Exp.Decay
 import TauCeti.Analysis.Complex.Coordinates
 import TauCeti.Analysis.SpecialFunctions.Exp.Oscillation
-import TauCeti.Basic.Real.Sign
-import TauCeti.MeasureTheory.Function.Sign
 
 /-!
 # The Fourier transform of the two-sided exponential
@@ -35,9 +33,9 @@ The same splitting computes the transform of the odd two-sided exponential
 
 * `TauCeti.integral_exp_mul_I_mul_exp_neg_mul_abs`: the Lorentzian pairing;
 * `TauCeti.fourier_exp_neg_mul_abs`: the Fourier transform itself;
-* `TauCeti.integrable_sign_mul_exp_neg_mul_abs`,
-  `TauCeti.integral_exp_mul_I_mul_sign_mul_exp_neg_mul_abs`,
-  `TauCeti.fourier_sign_mul_exp_neg_mul_abs`: the same for the odd two-sided exponential.
+* `TauCeti.integral_exp_mul_I_mul_sign_mul_exp_neg_mul_abs`,
+  `TauCeti.fourier_sign_mul_exp_neg_mul_abs`: the same for the odd two-sided exponential, which is
+  integrable by `TauCeti.integrable_sign_mul_exp_neg_mul_abs`.
 -/
 
 public section
@@ -88,27 +86,25 @@ private theorem setIntegral_Ioi_exp_mul_I_mul_exp_neg_mul_abs (ha : 0 < a) (b : 
   simp only [Complex.ofReal_zero, mul_zero, Complex.exp_zero]
   rw [neg_div, ← div_neg, neg_add', neg_neg]
 
-/-- The common denominator of the two half-line pairings:
-`(a + b i) (a - b i) = a ^ 2 + b ^ 2`. -/
-private theorem add_mul_I_mul_sub_mul_I (a b : ℝ) :
-    ((a : ℂ) + b * Complex.I) * ((a : ℂ) - b * Complex.I) = ((a ^ 2 + b ^ 2 : ℝ) : ℂ) := by
-  push_cast
-  linear_combination (-(b : ℂ) ^ 2) * Complex.I_sq
+/-- For `0 < a` the denominators `a ± b i` of the two half-line pairings are nonzero, as factors
+of `(a + b i) (a - b i) = a ^ 2 + b ^ 2`. -/
+private theorem add_mul_I_ne_zero_and_sub_mul_I_ne_zero (ha : 0 < a) (b : ℝ) :
+    (a : ℂ) + b * Complex.I ≠ 0 ∧ (a : ℂ) - b * Complex.I ≠ 0 := by
+  have hprod := Complex.ofReal_add_mul_I_mul_sub_mul_I a b
+  have hne : ((a ^ 2 + b ^ 2 : ℝ) : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr (by positivity)
+  exact ⟨left_ne_zero_of_mul (hprod ▸ hne), right_ne_zero_of_mul (hprod ▸ hne)⟩
 
 /-- **The Lorentzian pairing of the two-sided exponential with a complex oscillation.** -/
 theorem integral_exp_mul_I_mul_exp_neg_mul_abs (ha : 0 < a) (b : ℝ) :
     (∫ x : ℝ, Complex.exp ((b : ℂ) * x * Complex.I) * (Real.exp (-(a * |x|)) : ℂ))
       = ((2 * a / (a ^ 2 + b ^ 2) : ℝ) : ℂ) := by
   have hint := integrable_exp_mul_I_mul_exp_neg_mul_abs ha b
-  have hprod := add_mul_I_mul_sub_mul_I a b
-  have hne : ((a ^ 2 + b ^ 2 : ℝ) : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr (by positivity)
-  have hne₁ : (a : ℂ) + b * Complex.I ≠ 0 := left_ne_zero_of_mul (hprod ▸ hne)
-  have hne₂ : (a : ℂ) - b * Complex.I ≠ 0 := right_ne_zero_of_mul (hprod ▸ hne)
+  obtain ⟨hne₁, hne₂⟩ := add_mul_I_ne_zero_and_sub_mul_I_ne_zero ha b
   -- The pairing is the sum `1 / (a + b i) + 1 / (a - b i)` of the two half-line pairings.
   rw [← intervalIntegral.integral_Iic_add_Ioi hint.integrableOn hint.integrableOn,
     setIntegral_Iic_exp_mul_I_mul_exp_neg_mul_abs ha,
-    setIntegral_Ioi_exp_mul_I_mul_exp_neg_mul_abs ha, div_add_div _ _ hne₁ hne₂, hprod,
-    Complex.ofReal_div]
+    setIntegral_Ioi_exp_mul_I_mul_exp_neg_mul_abs ha, div_add_div _ _ hne₁ hne₂,
+    Complex.ofReal_add_mul_I_mul_sub_mul_I, Complex.ofReal_div]
   push_cast
   ring
 
@@ -122,14 +118,6 @@ theorem fourier_exp_neg_mul_abs (ha : 0 < a) (ξ : ℝ) :
   simp_rw [Real.fourier_real_eq_integral_exp_smul, smul_eq_mul, fourier_phase_eq ξ,
     integral_exp_mul_I_mul_exp_neg_mul_abs ha]
   norm_num
-
-/-- The odd two-sided exponential `x ↦ sign x * exp (-(a * |x|))` is integrable for `0 < a`. -/
-theorem integrable_sign_mul_exp_neg_mul_abs (ha : 0 < a) :
-    Integrable (fun x : ℝ ↦ Real.sign x * Real.exp (-(a * |x|))) := by
-  refine (integrable_exp_neg_mul_abs ha).mono'
-    (measurable_real_sign.aestronglyMeasurable.mul (by fun_prop)) (.of_forall fun x ↦ ?_)
-  rw [norm_mul, Real.norm_of_nonneg (Real.exp_pos _).le]
-  exact mul_le_of_le_one_left (Real.exp_pos _).le (Real.abs_sign_le_one x)
 
 /-- **The pairing of the odd two-sided exponential with a complex oscillation.** -/
 theorem integral_exp_mul_I_mul_sign_mul_exp_neg_mul_abs (ha : 0 < a) (b : ℝ) :
@@ -153,19 +141,25 @@ theorem integral_exp_mul_I_mul_sign_mul_exp_neg_mul_abs (ha : 0 < a) (b : ℝ) :
       ((Real.sign x * Real.exp (-(a * |x|)) : ℝ) : ℂ)) :=
     (integrable_sign_mul_exp_neg_mul_abs ha).ofReal.bdd_mul (c := 1) (by fun_prop)
       (.of_forall fun x ↦ by simp [Complex.norm_exp])
-  have hprod := add_mul_I_mul_sub_mul_I a b
-  have hne : ((a ^ 2 + b ^ 2 : ℝ) : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr (by positivity)
-  have hne₁ : (a : ℂ) + b * Complex.I ≠ 0 := left_ne_zero_of_mul (hprod ▸ hne)
-  have hne₂ : (a : ℂ) - b * Complex.I ≠ 0 := right_ne_zero_of_mul (hprod ▸ hne)
-  -- The pairing is the difference `1 / (a - b i) - 1 / (a + b i)` of the two half-line pairings.
-  rw [← intervalIntegral.integral_Iic_add_Ioi hint.integrableOn hint.integrableOn,
-    integral_Iic_eq_integral_Iio, setIntegral_congr_fun measurableSet_Iio hm,
-    setIntegral_congr_fun measurableSet_Ioi hp, integral_neg, ← integral_Iic_eq_integral_Iio,
-    setIntegral_Iic_exp_mul_I_mul_exp_neg_mul_abs ha,
-    setIntegral_Ioi_exp_mul_I_mul_exp_neg_mul_abs ha, neg_add_eq_sub, div_sub_div _ _ hne₂ hne₁,
-    mul_comm ((a : ℂ) - b * Complex.I) (a + b * Complex.I), hprod, Complex.ofReal_div]
-  push_cast
-  ring
+  obtain ⟨hne₁, hne₂⟩ := add_mul_I_ne_zero_and_sub_mul_I_ne_zero ha b
+  -- The signed half-line pairings are `-1 / (a + b i)` and `1 / (a - b i)`.
+  have hIic : (∫ x in Iic (0 : ℝ), Complex.exp ((b : ℂ) * x * Complex.I) *
+      ((Real.sign x * Real.exp (-(a * |x|)) : ℝ) : ℂ)) = -(1 / ((a : ℂ) + b * Complex.I)) := by
+    rw [integral_Iic_eq_integral_Iio, setIntegral_congr_fun measurableSet_Iio hm, integral_neg,
+      ← integral_Iic_eq_integral_Iio, setIntegral_Iic_exp_mul_I_mul_exp_neg_mul_abs ha]
+  have hIoi : (∫ x in Ioi (0 : ℝ), Complex.exp ((b : ℂ) * x * Complex.I) *
+      ((Real.sign x * Real.exp (-(a * |x|)) : ℝ) : ℂ)) = 1 / ((a : ℂ) - b * Complex.I) := by
+    rw [setIntegral_congr_fun measurableSet_Ioi hp,
+      setIntegral_Ioi_exp_mul_I_mul_exp_neg_mul_abs ha]
+  calc _ = -(1 / ((a : ℂ) + b * Complex.I)) + 1 / ((a : ℂ) - b * Complex.I) := by
+        rw [← intervalIntegral.integral_Iic_add_Ioi hint.integrableOn hint.integrableOn, hIic,
+          hIoi]
+    _ = ((2 * b / (a ^ 2 + b ^ 2) : ℝ) : ℂ) * Complex.I := by
+        rw [neg_add_eq_sub, div_sub_div _ _ hne₂ hne₁,
+          mul_comm ((a : ℂ) - b * Complex.I) (a + b * Complex.I),
+          Complex.ofReal_add_mul_I_mul_sub_mul_I, Complex.ofReal_div]
+        push_cast
+        ring
 
 /-- **The Fourier transform of the odd two-sided exponential.** With Mathlib's normalisation
 `𝓕 f ξ = ∫ x, exp (-2 π i x ξ) f x`, the transform of `x ↦ sign x * exp (-(a * |x|))` is

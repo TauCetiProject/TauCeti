@@ -21,7 +21,8 @@ the reversal of orientation. Any `v` has real coordinates in the real basis `u`,
 `u ≠ 0`, `r ≠ 0`, of radial and angular directions at the point `r * u`
 (`Complex.eq_re_mul_add_im_div_mul`). The real frame `(1, 0)`, `(i, 0)`, `(0, 1)` of `ℂ × ℝ` is
 linearly independent. A point `c + t * I` of a vertical line with `c ≠ 0` is nonzero, and with
-`c ≠ 1` it is different from `1` (`Complex.ofReal_add_mul_I_sub_one_ne_zero`).
+`c ≠ 1` it is different from `1` (`Complex.ofReal_add_mul_I_sub_one_ne_zero`). Its product with
+the mirror point `c - t * I` is `c ^ 2 + t ^ 2` (`Complex.ofReal_add_mul_I_mul_sub_mul_I`).
 
 In the frame of a nonzero direction `v`, the point `v (s ± h i)` on either side of the line through
 `v s` with direction `v` has imaginary coordinate `±h`
@@ -125,6 +126,13 @@ theorem ofReal_add_mul_I_sub_one_ne_zero {c : ℝ} (hc : c ≠ 1) (t : ℝ) :
     (c : ℂ) + t * I - 1 ≠ 0 := by
   rw [ofReal_add_mul_I_sub_one]
   exact ofReal_add_mul_I_ne_zero (sub_ne_zero.mpr hc) t
+
+/-- A point `c + t * I` times its mirror image `c - t * I` in the real axis is `c ^ 2 + t ^ 2`, the
+form of `Complex.mul_conj` in real coordinates. -/
+theorem ofReal_add_mul_I_mul_sub_mul_I (c t : ℝ) :
+    ((c : ℂ) + t * I) * ((c : ℂ) - t * I) = ((c ^ 2 + t ^ 2 : ℝ) : ℂ) := by
+  push_cast
+  linear_combination (-(t : ℂ) ^ 2) * I_sq
 
 /-- The point `h` units off the line `s ↦ v * s` in the direction `v * I` is at distance
 `‖v‖ * |h|` from the line point. -/
