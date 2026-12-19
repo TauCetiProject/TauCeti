@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Topology.IsLocalHomeomorph
 public import TauCeti.AlgebraicTopology.Singular.Twisted.LocalHomology.OpenEmbedding
+public import TauCeti.Topology.Category.TopCat.SubsetInclusion
 
 /-!
 # Local homology with local coefficients along local homeomorphisms
@@ -72,6 +73,7 @@ public section
 noncomputable section
 
 open CategoryTheory Set Topology
+open TopCat (subsetInclusion)
 
 universe u v w
 
@@ -171,10 +173,6 @@ section LocalHomeomorph
 
 variable [T1Space M] [T1Space N] {π : M ⟶ N} (L : LocalCoefficientSystem.{u, v, max v w} R N)
 
-/-- The inclusion of a subset `S` of `M`, as a morphism of `TopCat`. -/
-private abbrev incl (S : Set M) : TopCat.of S ⟶ M :=
-  TopCat.ofHom ⟨Subtype.val, continuous_subtypeVal⟩
-
 omit [T1Space M] [T1Space N] in
 /-- **Shrinking to a smaller set.** If `j : W ⟶ M'` maps `V ⊆ W` into `S ⊆ M'` by `j'`, the map
 induced by the inclusion of `V` followed by the map induced by `j` is the map induced by `j'`, with
@@ -182,39 +180,41 @@ the two pullbacks of the coefficients to `V` identified along the square, follow
 induced by the inclusion of `S`. -/
 private lemma twistedLocalHomologyMap_incl_comp_twistedLocalHomologyMap {W M' : TopCat.{v}}
     (K : LocalCoefficientSystem.{u, v, max v w} R M') {V : Set W} {S : Set M'} {j : W ⟶ M'}
-    {j' : TopCat.of V ⟶ TopCat.of S} (hsq : incl V ≫ j = j' ≫ incl S) {A : Set (TopCat.of V)}
-    {B : Set W} {C : Set (TopCat.of S)} {D : Set M'} (h₁ : incl V ⁻¹' B ⊆ A) (h₂ : j ⁻¹' D ⊆ B)
-    (h₃ : j' ⁻¹' C ⊆ A) (h₄ : incl S ⁻¹' D ⊆ C) (k : ℕ) :
-    ((pullback j.hom).obj K).twistedLocalHomologyMap (incl V) h₁ k ≫
+    {j' : TopCat.of V ⟶ TopCat.of S} (hsq : subsetInclusion V ≫ j = j' ≫ subsetInclusion S)
+    {A : Set (TopCat.of V)} {B : Set W} {C : Set (TopCat.of S)} {D : Set M'}
+    (h₁ : subsetInclusion V ⁻¹' B ⊆ A) (h₂ : j ⁻¹' D ⊆ B) (h₃ : j' ⁻¹' C ⊆ A)
+    (h₄ : subsetInclusion S ⁻¹' D ⊆ C) (k : ℕ) :
+    ((pullback j.hom).obj K).twistedLocalHomologyMap (subsetInclusion V) h₁ k ≫
         K.twistedLocalHomologyMap j h₂ k =
-      mapOfEq j' ((pullback_obj_comp (incl V).hom j.hom K).symm.trans
+      mapOfEq j' ((pullback_obj_comp (subsetInclusion V).hom j.hom K).symm.trans
           ((congrArg (fun φ : TopCat.of V ⟶ M' ↦ (pullback φ.hom).obj K) hsq).trans
-            (pullback_obj_comp j'.hom (incl S).hom K))) h₃ k ≫
-        K.twistedLocalHomologyMap (incl S) h₄ k := by
-  rw [← mapOfEq_rfl, ← mapOfEq_rfl, ← mapOfEq_rfl K (incl S)]
+            (pullback_obj_comp j'.hom (subsetInclusion S).hom K))) h₃ k ≫
+        K.twistedLocalHomologyMap (subsetInclusion S) h₄ k := by
+  rw [← mapOfEq_rfl, ← mapOfEq_rfl, ← mapOfEq_rfl K (subsetInclusion S)]
   exact mapOfEq_comp_mapOfEq_eq hsq rfl rfl _ rfl h₁ h₂ h₃ h₄ k
 
 /-- The isomorphism `Hₖ(M, M ∖ {x}; π*L) ≅ Hₖ(N, N ∖ {π x}; L)` read through an open set `S ∋ x`
 on which `π` is an open embedding: excision into `S`, followed by the map induced by `π` on `S`. -/
-private def isoOfOpen {S : Set M} (hS : IsOpen S) (hπS : IsOpenEmbedding (incl S ≫ π)) {x : M}
-    (hx : x ∈ S) (k : ℕ) :
+private def isoOfOpen {S : Set M} (hS : IsOpen S) (hπS : IsOpenEmbedding (subsetInclusion S ≫ π))
+    {x : M} (hx : x ∈ S) (k : ℕ) :
     ((pullback π.hom).obj L).twistedLocalHomology {x} k ≅ L.twistedLocalHomology {π x} k :=
-  (((pullback π.hom).obj L).twistedLocalHomologyIsoOfIsOpenEmbedding (j := incl S)
+  (((pullback π.hom).obj L).twistedLocalHomologyIsoOfIsOpenEmbedding (j := subsetInclusion S)
       hS.isOpenEmbedding_subtypeVal ⟨x, hx⟩ k).symm ≪≫
     (TopPair.ofSubset ({⟨x, hx⟩}ᶜ : Set (TopCat.of S))).twistedHomologyCoefficientIso
-      (eqToIso (pullback_obj_comp (incl S).hom π.hom L).symm) k ≪≫
+      (eqToIso (pullback_obj_comp (subsetInclusion S).hom π.hom L).symm) k ≪≫
     L.twistedLocalHomologyIsoOfIsOpenEmbedding hπS ⟨x, hx⟩ k
 
 /-- Through the inclusion of `S`, the isomorphism `isoOfOpen` is the map induced by `π` on `S`. -/
 private lemma twistedLocalHomologyMap_incl_comp_isoOfOpen_hom {S : Set M} (hS : IsOpen S)
-    (hπS : IsOpenEmbedding (incl S ≫ π)) {x : M} (hx : x ∈ S) (k : ℕ) :
-    ((pullback π.hom).obj L).twistedLocalHomologyMap (incl S)
-        (Function.Injective.preimage_singleton (f := incl S) Subtype.val_injective ⟨x, hx⟩).subset
-          k ≫ (isoOfOpen L hS hπS hx k).hom =
-      mapOfEq (incl S ≫ π) (pullback_obj_comp (incl S).hom π.hom L).symm
+    (hπS : IsOpenEmbedding (subsetInclusion S ≫ π)) {x : M} (hx : x ∈ S) (k : ℕ) :
+    ((pullback π.hom).obj L).twistedLocalHomologyMap (subsetInclusion S)
+        (Function.Injective.preimage_singleton (f := subsetInclusion S) Subtype.val_injective
+          ⟨x, hx⟩).subset k ≫ (isoOfOpen L hS hπS hx k).hom =
+      mapOfEq (subsetInclusion S ≫ π) (pullback_obj_comp (subsetInclusion S).hom π.hom L).symm
         (Function.Injective.preimage_singleton hπS.injective ⟨x, hx⟩).subset k := by
-  -- The map induced by the inclusion is the forward map of the excision isomorphism of `incl S`,
-  -- which cancels against its inverse in `isoOfOpen`. What is left is `mapOfEq` written out.
+  -- The map induced by the inclusion is the forward map of the excision isomorphism of
+  -- `subsetInclusion S`, which cancels against its inverse in `isoOfOpen`. What is left is
+  -- `mapOfEq` written out.
   rw [isoOfOpen, Iso.trans_hom, Iso.trans_hom, Iso.symm_hom,
     ← twistedLocalHomologyIsoOfIsOpenEmbedding_hom _ hS.isOpenEmbedding_subtypeVal,
     Iso.hom_inv_id_assoc,
@@ -224,8 +224,8 @@ private lemma twistedLocalHomologyMap_incl_comp_isoOfOpen_hom {S : Set M} (hS : 
 /-- Read through an open set `S` on which `π` is an open embedding, the isomorphism of local
 homology induced by `π` restricts along every open embedding `j` with `j ≫ π` an open embedding. -/
 private lemma twistedLocalHomologyMap_comp_isoOfOpen_hom {W : TopCat.{v}} {S : Set M}
-    (hS : IsOpen S) (hπS : IsOpenEmbedding (incl S ≫ π)) {j : W ⟶ M} (hj : IsOpenEmbedding j)
-    (hπj : IsOpenEmbedding (j ≫ π)) {w : W} (hw : j w ∈ S) (k : ℕ) :
+    (hS : IsOpen S) (hπS : IsOpenEmbedding (subsetInclusion S ≫ π)) {j : W ⟶ M}
+    (hj : IsOpenEmbedding j) (hπj : IsOpenEmbedding (j ≫ π)) {w : W} (hw : j w ∈ S) (k : ℕ) :
     ((pullback π.hom).obj L).twistedLocalHomologyMap j
         (Function.Injective.preimage_singleton hj.injective w).subset k ≫
         (isoOfOpen L hS hπS hw k).hom =
@@ -236,18 +236,19 @@ private lemma twistedLocalHomologyMap_comp_isoOfOpen_hom {W : TopCat.{v}} {S : S
   have hV : IsOpen (j ⁻¹' S) := hS.preimage j.hom.continuous
   let j' : TopCat.of (j ⁻¹' S) ⟶ TopCat.of S :=
     TopCat.ofHom ⟨fun z ↦ ⟨j z, z.property⟩, by fun_prop⟩
-  have hsq : incl (j ⁻¹' S) ≫ j = j' ≫ incl S := rfl
-  have hw' : j' ≫ incl S ≫ π = incl (j ⁻¹' S) ≫ j ≫ π := by
+  have hsq : subsetInclusion (j ⁻¹' S) ≫ j = j' ≫ subsetInclusion S := rfl
+  have hw' : j' ≫ subsetInclusion S ≫ π = subsetInclusion (j ⁻¹' S) ≫ j ≫ π := by
     rw [← Category.assoc, ← hsq, Category.assoc]
   -- The map induced by the inclusion of `V` is an isomorphism at `w`, so it can be cancelled.
   rw [← cancel_epi
     (((pullback j.hom).obj ((pullback π.hom).obj L)).twistedLocalHomologyIsoOfIsOpenEmbedding
-    (j := incl (j ⁻¹' S)) hV.isOpenEmbedding_subtypeVal ⟨w, hw⟩ k).hom,
+    (j := subsetInclusion (j ⁻¹' S)) hV.isOpenEmbedding_subtypeVal ⟨w, hw⟩ k).hom,
     twistedLocalHomologyIsoOfIsOpenEmbedding_hom, ← Category.assoc,
     twistedLocalHomologyMap_incl_comp_twistedLocalHomologyMap _ hsq _ _ (C := {⟨j w, hw⟩})
       (Function.Injective.preimage_singleton (f := j') (fun _ _ h ↦ Subtype.ext (hj.injective
         (congrArg Subtype.val h))) ⟨w, hw⟩).subset
-      (Function.Injective.preimage_singleton (f := incl S) Subtype.val_injective ⟨j w, hw⟩).subset,
+      (Function.Injective.preimage_singleton (f := subsetInclusion S) Subtype.val_injective
+        ⟨j w, hw⟩).subset,
     Category.assoc, twistedLocalHomologyMap_incl_comp_isoOfOpen_hom, ← mapOfEq_rfl, mapOfEq_comp,
     mapOfEq_comp]
   exact mapOfEq_congr hw' _ _ k
@@ -255,8 +256,8 @@ private lemma twistedLocalHomologyMap_comp_isoOfOpen_hom {W : TopCat.{v}} {S : S
 omit [T1Space M] [T1Space N] in
 /-- On the source of a chart of `π`, the inclusion followed by `π` is an open embedding. -/
 private lemma isOpenEmbedding_incl_comp {e : OpenPartialHomeomorph M N} (he : ⇑π = e) :
-    IsOpenEmbedding (incl e.source ≫ π) := by
-  have : ⇑(incl e.source ≫ π) = e ∘ (Subtype.val : e.source → M) :=
+    IsOpenEmbedding (subsetInclusion e.source ≫ π) := by
+  have : ⇑(subsetInclusion e.source ≫ π) = e ∘ (Subtype.val : e.source → M) :=
     funext fun z ↦ congrFun he z.val
   rw [this]
   exact e.isOpenEmbedding_restrict
@@ -338,14 +339,14 @@ theorem twistedLocalHomologyIsoOfIsLocalHomeomorph_eq_symm_trans (hπ : IsLocalH
           ⟨x, hx⟩ k := by
   ext1
   refine (cancel_epi (((pullback π.hom).obj L).twistedLocalHomologyIsoOfIsOpenEmbedding
-    (j := incl S) hS.isOpenEmbedding_subtypeVal ⟨x, hx⟩ k).hom).1 ?_
+    (j := subsetInclusion S) hS.isOpenEmbedding_subtypeVal ⟨x, hx⟩ k).hom).1 ?_
   have hincl :=
     twistedLocalHomologyIsoOfIsOpenEmbedding_hom_comp_twistedLocalHomologyIsoOfIsLocalHomeomorph_hom
-      L hπ (j := incl S) hS.isOpenEmbedding_subtypeVal hπS ⟨x, hx⟩ k
+      L hπ (j := subsetInclusion S) hS.isOpenEmbedding_subtypeVal hπS ⟨x, hx⟩ k
   refine hincl.trans ?_
   rw [Iso.trans_hom, Iso.trans_hom, Iso.symm_hom, Iso.hom_inv_id_assoc]
   exact ((TopPair.ofSubset ({⟨x, hx⟩}ᶜ : Set (TopCat.of S))).twistedHomologyCoefficientIso_hom
-    (eqToIso (pullback_obj_comp (incl S).hom π.hom L).symm) k =≫ _).symm
+    (eqToIso (pullback_obj_comp (subsetInclusion S).hom π.hom L).symm) k =≫ _).symm
 
 /-- For an open embedding, the local homology isomorphism of `π` as a local homeomorphism is its
 excision isomorphism as an open embedding. -/
@@ -391,16 +392,19 @@ private lemma twistedLocalHomologyMap_comp_twistedLocalHomologyIsoOfIsLocalHomeo
   -- that `a` maps it by `b` into the source of the chart `e₂` of `π'` at `a x`.
   let e₀ := e₁.restrOpen (a ⁻¹' e₂.source) (e₂.open_source.preimage a.hom.continuous)
   have hx₀ : x ∈ e₀.source := ⟨hx₁, hx₂⟩
-  have hι : IsOpenEmbedding (incl e₀.source) := e₀.open_source.isOpenEmbedding_subtypeVal
-  have hπι : IsOpenEmbedding (incl e₀.source ≫ π) := isOpenEmbedding_incl_comp (e := e₀) he₁
-  have hι' : IsOpenEmbedding (incl e₂.source) := e₂.open_source.isOpenEmbedding_subtypeVal
-  have hπι' : IsOpenEmbedding (incl e₂.source ≫ π') := isOpenEmbedding_incl_comp he₂
+  have hι : IsOpenEmbedding (subsetInclusion e₀.source) :=
+    e₀.open_source.isOpenEmbedding_subtypeVal
+  have hπι : IsOpenEmbedding (subsetInclusion e₀.source ≫ π) :=
+    isOpenEmbedding_incl_comp (e := e₀) he₁
+  have hι' : IsOpenEmbedding (subsetInclusion e₂.source) :=
+    e₂.open_source.isOpenEmbedding_subtypeVal
+  have hπι' : IsOpenEmbedding (subsetInclusion e₂.source ≫ π') := isOpenEmbedding_incl_comp he₂
   let b : TopCat.of e₀.source ⟶ TopCat.of e₂.source :=
     TopCat.ofHom ⟨fun z ↦ ⟨a z, z.property.2⟩, by fun_prop⟩
-  have hsq : incl e₀.source ≫ a = b ≫ incl e₂.source := rfl
+  have hsq : subsetInclusion e₀.source ≫ a = b ≫ subsetInclusion e₂.source := rfl
   have hb : b ⁻¹' {⟨a x, hx₂⟩} ⊆ {⟨x, hx₀⟩} :=
     fun z hz ↦ Subtype.ext (h₁ (congrArg Subtype.val hz))
-  have hw : b ≫ incl e₂.source ≫ π' = incl e₀.source ≫ π ≫ F := by
+  have hw : b ≫ subsetInclusion e₂.source ≫ π' = subsetInclusion e₀.source ≫ π ≫ F := by
     rw [← Category.assoc, ← hsq, Category.assoc, hπa]
   -- The excision isomorphism of `V` at `x` can be cancelled.
   refine (cancel_epi
@@ -408,7 +412,7 @@ private lemma twistedLocalHomologyMap_comp_twistedLocalHomologyIsoOfIsLocalHomeo
       hι ⟨x, hx₀⟩ k).hom).1 ?_
   rw [twistedLocalHomologyIsoOfIsOpenEmbedding_hom, ← Category.assoc,
     twistedLocalHomologyMap_incl_comp_twistedLocalHomologyMap _ hsq _ _ (C := {⟨a x, hx₂⟩}) hb
-      (Function.Injective.preimage_singleton (f := incl e₂.source) Subtype.val_injective
+      (Function.Injective.preimage_singleton (f := subsetInclusion e₂.source) Subtype.val_injective
         ⟨a x, hx₂⟩).subset,
     Category.assoc, ← mapOfEq_rfl, ← mapOfEq_rfl,
     mapOfEq_comp_twistedLocalHomologyIsoOfIsLocalHomeomorph_hom L' hπ' hι' hπι' _

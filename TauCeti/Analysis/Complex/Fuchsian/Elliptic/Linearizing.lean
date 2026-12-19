@@ -295,11 +295,11 @@ theorem LinearizingCoordinate.deriv_invFun_ne_zero (ψ : Γ.LinearizingCoordinat
 
 /-- **The coordinate of a local linearizing coordinate is holomorphic on the invariant disc**:
 on the ambient upper half-plane, the invariant disc being the ball `Metric.ball z ε`
-(`Subgroup.mem_stabilizerBall`), it is the composition of the disc coordinate, which is holomorphic
+(`MulAction.mem_stabilizerBall`), it is the composition of the disc coordinate, which is holomorphic
 by `UpperHalfPlane.mdifferentiable_discCoordinate`, with the reparametrization
 `Subgroup.LinearizingCoordinate.differentiableOn`, which is holomorphic on the disc of the invariant
 disc and which the disc coordinate maps the invariant disc into. Restricted to
-`Subgroup.stabilizerBall Γ z ε` that composition is
+`MulAction.stabilizerBall Γ z ε` that composition is
 `Subgroup.LinearizingCoordinate.coordinate`, so this is the holomorphy of that coordinate. -/
 theorem LinearizingCoordinate.mdifferentiableOn_coordinate (ψ : Γ.LinearizingCoordinate z ε) :
     MDifferentiableOn 𝓘(ℂ) 𝓘(ℂ) (fun τ : ℍ ↦ ψ.toEquiv (discCoordinate z τ))
@@ -433,7 +433,7 @@ theorem LinearizingCoordinate.isOpen_quotientImage (ψ : Γ.LinearizingCoordinat
 /-- **The local quotient coordinate of a local linearizing coordinate is holomorphic on the
 invariant disc**: it is the `Nat.card (stabilizer Γ z)`-th power of the holomorphic coordinate
 `Subgroup.LinearizingCoordinate.mdifferentiableOn_coordinate`. On
-`Subgroup.stabilizerBall Γ z ε` it is `Subgroup.LinearizingCoordinate.quotientCoordinate`, so this
+`MulAction.stabilizerBall Γ z ε` it is `Subgroup.LinearizingCoordinate.quotientCoordinate`, so this
 is the holomorphy of the local quotient coordinate. -/
 theorem LinearizingCoordinate.mdifferentiableOn_quotientCoordinate
     (ψ : Γ.LinearizingCoordinate z ε) :

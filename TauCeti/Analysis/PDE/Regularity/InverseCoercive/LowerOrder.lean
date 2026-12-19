@@ -11,6 +11,7 @@ public import TauCeti.Analysis.PDE.Regularity.Harnack.Inhomogeneous
 public import TauCeti.Analysis.PDE.Regularity.LowerOrder.SignChangingMass
 import TauCeti.Analysis.Normed.Module.Ball
 import TauCeti.Analysis.PDE.Regularity.LocalBoundedness.LowerOrder
+import TauCeti.Analysis.PDE.Regularity.Supersolution.LowerOrder
 
 /-!
 # De Giorgi–Nash–Moser with lower-order terms under inverse-coercive ellipticity
@@ -34,7 +35,14 @@ exponents and the dimension, and on the normalization of the Haar measure. All o
   subsolution (`exists_ae_value_le_add_mul_pow_mul_rpow_mul_sqrt_setIntegral_lowerOrder`) and
   the two-sided bound for a weak solution; for `c` of either sign, the same at the level `0` with
   the additional term `γR²/λ` in the constant
-  (`exists_ae_abs_value_le_mul_pow_mul_rpow_mul_sqrt_setIntegral_lowerOrder`).
+  (`exists_ae_abs_value_le_mul_pow_mul_rpow_mul_sqrt_setIntegral_lowerOrder`). On balls with
+  `βR ≤ σλ` and `γR² ≤ σλ`, a weak subsolution with `c` of either sign satisfies
+  `u ≤ D R^(-n/p) ‖u⁺‖_{Lᵖ(B(x₀, R))}` on `B(x₀, R/2)` for every `0 < p ≤ 2`
+  (`exists_ae_value_le_mul_rpow_mul_setIntegral_rpow_lowerOrder`).
+* **Moser's lower bound.** On the same balls, a weak supersolution with `u ≥ m > 0` and `c` of
+  either sign satisfies `u⁻¹ ≤ D R^(-n/p) ‖u⁻¹‖_{Lᵖ(B(x₀, R))}` on `B(x₀, R/2)` for every
+  `p > 0`, with `D` independent of `m`
+  (`exists_ae_inv_value_le_mul_rpow_mul_setIntegral_rpow_lowerOrder`).
 * **Oscillation decay (De Giorgi).** For `c = 0` and `βR ≤ σλ`, a weak solution with values in
   `[m, M]` on `B(x₀, R)` takes values on `B(x₀, r)`, `0 < r ≤ R`, in an interval of length
   `C (r/R)^α (M - m)` (`exists_ae_value_mem_Icc_add_mul_rpow_mul_sub_drift`), and with no bound
@@ -313,6 +321,88 @@ theorem exists_ae_abs_value_le_mul_pow_mul_rpow_mul_sqrt_setIntegral_lowerOrder
   have key := hbound h' ha' (hb.const_smul lam⁻¹) (hc.const_smul lam⁻¹)
     (norm_inv_smul_apply_le h.pos hbb) (norm_inv_smul_apply_le h.pos hcb) hu' hball
   simpa only [div_mul_div_one] using key
+
+/-- **Local boundedness in `Lᵖ` of weak subsolutions with a mass coefficient of either sign under
+inverse-coercive ellipticity (De Giorgi).** Fix a bound `ratio` for the ellipticity ratio, a bound
+`σ` for `βR/λ` and `γR²/λ`, and an exponent `0 < p ≤ 2`. In every dimension `n ≥ 1` there is
+`D > 0`, depending only on `ratio`, `σ`, `p`, the dimension and the normalization of the additive
+Haar measure `mu`, such that the following holds. Let `a` be measurable and uniformly elliptic on
+`Ω` in the inverse-coercive sense with constants `λ, Λ`, `Λ ≤ ratio · λ`, not necessarily
+symmetric, let `b` and `c` be measurable with `‖b‖ ≤ β` and `|c| ≤ γ` on `Ω`, with no condition on
+the sign of `c`, and let `u ∈ H¹(Ω)` be a weak subsolution of `-∂ᵢ(aⁱʲ ∂ⱼu) + bⁱ ∂ᵢu + c u ≤ 0`.
+Then on every ball `B(x₀, R) ⊆ Ω` with `βR ≤ σλ` and `γR² ≤ σλ`,
+
+`u ≤ D R^(-n/p) (∫_{B(x₀, R)} (u⁺)ᵖ)^(1/p)` almost everywhere on `B(x₀, R/2)`. -/
+theorem exists_ae_value_le_mul_rpow_mul_setIntegral_rpow_lowerOrder [Nonempty ι] (ratio σ : ℝ)
+    {p : ℝ} (hp : 0 < p) (hp2 : p ≤ 2) :
+    ∃ D : ℝ, 0 < D ∧ ∀ {lam Lam : ℝ} {Omega : Opens (EuclideanSpace ℝ ι)}
+      {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ} {b : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι}
+      {c : EuclideanSpace ℝ ι → ℝ} {beta gamma : ℝ} {u : W1p mu Omega 2}
+      {x₀ : EuclideanSpace ℝ ι} {R : ℝ},
+      IsUniformlyEllipticAE mu (Omega : Set (EuclideanSpace ℝ ι)) a lam Lam → Lam ≤ ratio * lam →
+      AEStronglyMeasurable a (mu.restrict Omega) →
+      AEStronglyMeasurable b (mu.restrict Omega) →
+      AEStronglyMeasurable c (mu.restrict Omega) →
+      (∀ x ∈ (Omega : Set (EuclideanSpace ℝ ι)), ‖b x‖ ≤ beta) →
+      (∀ x ∈ (Omega : Set (EuclideanSpace ℝ ι)), ‖c x‖ ≤ gamma) →
+      (∀ v : W1p0 mu Omega 2,
+        (∀ᵐ x ∂mu.restrict Omega, 0 ≤ W1p.value (v : W1p mu Omega 2) x) →
+          energyFormH1 a b c u (v : W1p mu Omega 2) ≤ 0) →
+      ball x₀ R ⊆ (Omega : Set (EuclideanSpace ℝ ι)) →
+      beta * R ≤ σ * lam → gamma * R ^ 2 ≤ σ * lam →
+      ∀ᵐ x ∂mu.restrict (ball x₀ (R / 2)),
+        W1p.value u x ≤ D * R ^ (-(Fintype.card ι : ℝ) / p) *
+          (∫ x in ball x₀ R, max (W1p.value u x) 0 ^ p ∂mu) ^ p⁻¹ := by
+  obtain ⟨D, hD, hbound⟩ := PDE.exists_ae_value_le_mul_rpow_mul_setIntegral_rpow_lowerOrder
+    (mu := mu) (lam := 1) (Lam := ratio) σ hp hp2
+  refine ⟨D, hD, fun {lam Lam Omega a b c beta gamma u x₀ R} h hratio ha hb hc hbb hcb hu hball
+    hβ hγ => ?_⟩
+  obtain ⟨a', h', ha', hu'⟩ := h.exists_uniformlyEllipticOn_energyFormH1_nonpos hratio ha hu
+  exact hbound h' ha' (hb.const_smul lam⁻¹) (hc.const_smul lam⁻¹)
+    (norm_inv_smul_apply_le h.pos hbb) (norm_inv_smul_apply_le h.pos hcb) hu' hball
+    (div_mul_le_mul_one h.pos hβ) (div_mul_le_mul_one h.pos hγ)
+
+/-- **Moser's lower bound from negative powers, with lower-order terms, under inverse-coercive
+ellipticity.** Fix a bound `ratio` for the ellipticity ratio, a bound `σ ≥ 0` for `βR/λ` and
+`γR²/λ`, and an exponent `p > 0`. In every dimension `n ≥ 1` there is `D > 0`, depending only on
+`ratio`, `σ`, `p`, the dimension and the normalization of the additive Haar measure `mu`, such that
+the following holds. Let `a` be measurable and uniformly elliptic on `Ω` in the inverse-coercive
+sense with constants `λ, Λ`, `Λ ≤ ratio · λ`, not necessarily symmetric, let `b` and `c` be
+measurable with `‖b‖ ≤ β` and `|c| ≤ γ` on `Ω`, and let `u ∈ H¹(Ω)` be a weak supersolution of
+`-∂ᵢ(aⁱʲ ∂ⱼu) + bⁱ ∂ᵢu + c u ≥ 0` with `u ≥ m` almost everywhere for some `m > 0`. Then on every
+ball `B(x₀, R) ⊆ Ω` with `βR ≤ σλ` and `γR² ≤ σλ`,
+
+`u⁻¹ ≤ D R^(-n/p) (∫_{B(x₀, R)} u⁻ᵖ)^(1/p)` almost everywhere on `B(x₀, R/2)`.
+
+The constant does not depend on `m`, and no sign condition on `c` is needed. -/
+theorem exists_ae_inv_value_le_mul_rpow_mul_setIntegral_rpow_lowerOrder [Nonempty ι]
+    (ratio : ℝ) {p σ : ℝ} (hp : 0 < p) (hσ : 0 ≤ σ) :
+    ∃ D : ℝ, 0 < D ∧ ∀ {lam Lam : ℝ} {Omega : Opens (EuclideanSpace ℝ ι)}
+      {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ} {b : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι}
+      {c : EuclideanSpace ℝ ι → ℝ} {beta gamma : ℝ} {u : W1p mu Omega 2} {m : ℝ}
+      {x₀ : EuclideanSpace ℝ ι} {R : ℝ},
+      IsUniformlyEllipticAE mu (Omega : Set (EuclideanSpace ℝ ι)) a lam Lam → Lam ≤ ratio * lam →
+      AEStronglyMeasurable a (mu.restrict Omega) → AEStronglyMeasurable b (mu.restrict Omega) →
+      AEStronglyMeasurable c (mu.restrict Omega) →
+      (∀ x ∈ (Omega : Set (EuclideanSpace ℝ ι)), ‖b x‖ ≤ beta) →
+      (∀ x ∈ (Omega : Set (EuclideanSpace ℝ ι)), ‖c x‖ ≤ gamma) →
+      (∀ v : W1p0 mu Omega 2,
+        (∀ᵐ x ∂mu.restrict Omega, 0 ≤ W1p.value (v : W1p mu Omega 2) x) →
+          0 ≤ energyFormH1 a b c u (v : W1p mu Omega 2)) →
+      0 < m → (∀ᵐ x ∂mu.restrict Omega, m ≤ W1p.value u x) →
+      0 < R → ball x₀ R ⊆ (Omega : Set (EuclideanSpace ℝ ι)) →
+      beta * R ≤ σ * lam → gamma * R ^ 2 ≤ σ * lam →
+      ∀ᵐ x ∂mu.restrict (ball x₀ (R / 2)),
+        (W1p.value u x)⁻¹ ≤ D * R ^ (-(Fintype.card ι : ℝ) / p) *
+          (∫ x in ball x₀ R, (W1p.value u x)⁻¹ ^ p ∂mu) ^ p⁻¹ := by
+  obtain ⟨D, hD, hbound⟩ := PDE.exists_ae_inv_value_le_mul_rpow_mul_setIntegral_rpow_lowerOrder
+    (mu := mu) (lam := 1) (Lam := ratio) hp hσ
+  refine ⟨D, hD, fun {lam Lam Omega a b c beta gamma u m x₀ R} h hratio ha hb hc hbb hcb hu hm hum
+    hR hball hβ hγ => ?_⟩
+  obtain ⟨a', h', ha', hu'⟩ := h.exists_uniformlyEllipticOn_energyFormH1_nonneg hratio ha hu
+  exact hbound h' ha' (hb.const_smul lam⁻¹) (hc.const_smul lam⁻¹)
+    (norm_inv_smul_apply_le h.pos hbb) (norm_inv_smul_apply_le h.pos hcb) hu' hm hum hR hball
+    (div_mul_le_mul_one h.pos hβ) (div_mul_le_mul_one h.pos hγ)
 
 /-! ### Oscillation decay -/
 

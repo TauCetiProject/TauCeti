@@ -38,6 +38,8 @@ of `T⁻¹`.
   algebra homomorphism to factor through `Polynomial.toLaurentAlg`.
 * `LaurentPolynomial.isScalarTower_polynomial`: the scalar tower `R → R[X] → R[T;T⁻¹]` along
   `Polynomial.toLaurent`.
+* `LaurentPolynomial.faithfulSMul_polynomial`: polynomials act faithfully on Laurent
+  polynomials.
 * `LaurentPolynomial.smul_eq_toLaurent_mul`: polynomials act on Laurent polynomials by
   multiplication.
 * `LaurentPolynomial.invert_toLaurent_expand`: inverting the variable in `p(T ^ k)` gives
@@ -105,6 +107,11 @@ open Polynomial
 instance isScalarTower_polynomial (R : Type*) [CommSemiring R] :
     IsScalarTower R R[X] R[T;T⁻¹] :=
   .of_algebraMap_eq fun r ↦ by simp [← C_eq_algebraMap]
+
+/-- Polynomials act faithfully on Laurent polynomials: `Polynomial.toLaurent` is injective. -/
+instance faithfulSMul_polynomial (R : Type*) [CommSemiring R] : FaithfulSMul R[X] R[T;T⁻¹] :=
+  (faithfulSMul_iff_algebraMap_injective _ _).mpr fun _ _ h ↦
+    toLaurent_injective (by simpa [algebraMap_eq_toLaurent] using h)
 
 section CommSemiring
 
