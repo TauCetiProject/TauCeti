@@ -50,27 +50,32 @@ noncomputable abbrev internalHomRightModFunctor :
             { smul := (internalHomComp adj adj n).mop
               one_smul := by
                 apply Quiver.Hom.unmop_inj
+                -- Identify the opposite-module map with its unmopped internal Hom carrier.
                 change R.obj n ◁ (internalEndMonObj adj).one ≫ internalHomComp adj adj n =
                   (ρ_ (R.obj n)).hom
                 rw [internalEndMonObj_one, internalHomComp_one_right]
               mul_smul := by
                 apply Quiver.Hom.unmop_inj
+                -- Identify the opposite-module map with its unmopped internal Hom carrier.
                 change R.obj n ◁ (internalEndMonObj adj).mul ≫ internalHomComp adj adj n =
                   (α_ (R.obj n) (R.obj m) (R.obj m)).inv ≫
                     internalHomComp adj adj n ▷ R.obj m ≫ internalHomComp adj adj n
                 rw [internalEndMonObj_mul, internalHomComp_self_mul] } }
       map f := Mod.Hom.mk' (R.map f).mop (by
         apply Quiver.Hom.unmop_inj
+        -- Identify the opposite-module map with its unmopped internal Hom carrier.
         change internalHomComp adj adj _ ≫ R.map f =
           R.map f ▷ R.obj m ≫ internalHomComp adj adj _
         simpa only [tensorHom_def, whiskerLeft_id, Category.comp_id] using
           internalHomComp_naturality adj adj f)
       map_id n := by
         apply Mod.hom_ext
+        -- Identify the opposite-module map with its unmopped internal Hom carrier.
         change (R.map (𝟙 n)).mop = (𝟙 (R.obj n)).mop
         rw [R.map_id]
       map_comp f g := by
         apply Mod.hom_ext
+        -- Identify the opposite-module map with its unmopped internal Hom carrier.
         change (R.map (f ≫ g)).mop = (R.map f ≫ R.map g).mop
         rw [R.map_comp] }
 
@@ -95,6 +100,7 @@ noncomputable def internalHomRightModFunctorForgetIso :
     (internalHomRightModFunctor adj) ⋙ Mod.forget (mop (R.obj m)) ⋙ unmopFunctor C ≅ R :=
   NatIso.ofComponents (fun _ => Iso.refl _) (by
     intro n p f
+    -- Identify the opposite-module map with its unmopped internal Hom carrier.
     change R.map f ≫ 𝟙 (R.obj p) = 𝟙 (R.obj n) ≫ R.map f
     simp)
 

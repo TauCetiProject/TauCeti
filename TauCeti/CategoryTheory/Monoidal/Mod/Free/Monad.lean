@@ -69,6 +69,7 @@ def freeModAlgebraModObj (B : (freeModAdjunction A).toMonad.Algebra) : ModObj A 
     -- The algebra structure has the concrete tensor source A tensor B.A.
     change ((λ_ B.A).inv ≫ η[A] ▷ B.A) ≫ a = 𝟙 B.A at h
     rw [Category.assoc] at h
+    -- Express the comparison algebra and module maps in their underlying carriers.
     change η[A] ▷ B.A ≫ a = (λ_ B.A).hom
     simpa only [Category.comp_id] using (Iso.inv_comp_eq (λ_ B.A)).mp h
   mul_smul := by
@@ -78,6 +79,7 @@ def freeModAlgebraModObj (B : (freeModAdjunction A).toMonad.Algebra) : ModObj A 
     -- The free-monad map tensors a on the left by A.
     change ((α_ A A B.A).inv ≫ μ[A] ▷ B.A) ≫ a = A ◁ a ≫ a at h
     rw [Category.assoc] at h
+    -- Express the comparison algebra and module maps in their underlying carriers.
     change μ[A] ▷ B.A ≫ a = (α_ A A B.A).hom ≫ A ◁ a ≫ a
     simpa only [Category.assoc] using (Iso.inv_comp_eq (α_ A A B.A)).mp h
 
@@ -94,7 +96,9 @@ instance freeModAdjunction_comparison_full : (Monad.comparison (freeModAdjunctio
     refine ⟨Mod.Hom.mk' f' ?_, ?_⟩
     · have h := f.h
       simp only [freeModAdjunction_comparison_obj_a] at h
+      -- Express the comparison algebra and module maps in their underlying carriers.
       change A ◁ f' ≫ γ[A, N.X] = γ[A, M.X] ≫ f' at h
+      -- Express the comparison algebra and module maps in their underlying carriers.
       change γ[A, M.X] ≫ f' = A ◁ f' ≫ γ[A, N.X]
       exact h.symm
     · ext
@@ -109,6 +113,7 @@ instance freeModAdjunction_comparison_essSurj :
     refine ⟨⟨B.A⟩, ⟨Monad.Algebra.isoMk (Iso.refl B.A) ?_⟩⟩
     rw [freeModAdjunction_comparison_obj_a]
     dsimp only [Iso.refl_hom, ModObj.smul, freeModAlgebraModObj]
+    -- Express the comparison algebra and module maps in their underlying carriers.
     change A ◁ (𝟙 B.A) ≫ a = a ≫ 𝟙 B.A
     simp
 

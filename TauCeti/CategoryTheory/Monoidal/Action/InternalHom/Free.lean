@@ -11,11 +11,11 @@ public import TauCeti.CategoryTheory.Monoidal.Mod.Free.Basic
 /-!
 # The represented internal-Hom comparison with free right modules
 
-The canonical tensor comparison identifies the free right module on a tensor factor
-with the represented internal Hom of its action on the representing object. The
-comparison is natural under right rigidity, sends free generators to the action
-adjunction unit, and intertwines represented evaluation with the free-module
-counit. The unit and counit strength identities themselves require no rigidity.
+For a represented action adjunction, the free right-module comparison morphism and its
+natural transformation require no duals. The morphism is an isomorphism when its tensor factor
+has a right dual, and the natural transformation is a natural isomorphism under right rigidity.
+The comparison sends free generators to the action adjunction unit and intertwines evaluation
+with the free-module counit; these identities require no rigidity.
 
 ## References
 
@@ -113,31 +113,6 @@ theorem internalHomFreeRightModIso_hom (X : C) [HasRightDual X] :
   -- The constructor uses the same typed tensor-strength morphism before taking mop/unmop.
   rfl
 
-/-- Over a right rigid category, the free right-module comparison is natural in its generator. -/
-noncomputable def internalHomFreeRightModNatIso [RightRigidCategory C] :
-    letI := internalEndMonObj adj
-    mopFunctor C ⋙ TauCeti.freeMod (mop (R.obj m)) ≅
-      actionRight C m ⋙ internalHomRightModFunctor adj := by
-  letI := internalEndMonObj adj
-  exact NatIso.ofComponents (fun X => internalHomFreeRightModIso adj X) (by
-    intro X Y f
-    apply Mod.hom_ext
-    apply Quiver.Hom.unmop_inj
-    -- Identify the opposite-module map with its concrete unmopped tensor carrier.
-    change f ▷ R.obj m ≫ (internalHomFreeRightModIso adj Y).hom.hom.unmop =
-      (internalHomFreeRightModIso adj X).hom.hom.unmop ≫ R.map (f ⊵ₗ m)
-    rw [internalHomFreeRightModIso_hom, internalHomFreeRightModIso_hom]
-    exact (internalHomTensorStrength_naturality_left adj f m).symm)
-
-/-- The natural free right-module comparison has the tensor strength as its carrier. -/
-@[simp] theorem internalHomFreeRightModNatIso_hom [RightRigidCategory C] (X : C) :
-    letI := internalEndMonObj adj
-    ((internalHomFreeRightModNatIso adj).hom.app X).hom.unmop =
-      internalHomTensorStrength adj X m := by
-  let _ := internalEndMonObj adj
-  unfold internalHomFreeRightModNatIso
-  exact internalHomFreeRightModIso_hom adj X
-
 /-- Under the free right-module comparison, its generators are the action adjunction unit. -/
 theorem internalHomFreeRightModHom_generators (X : C) :
     letI := internalEndMonObj adj
@@ -189,24 +164,26 @@ instance internalHomFreeRightModHom_isIso (X : C) [HasRightDual X] :
   rw [← internalHomFreeRightModIso_hom_eq]
   infer_instance
 
-/-- Under the free right-module comparison, its generators are the action adjunction unit. -/
-theorem internalHomFreeRightModIso_generators (X : C) [HasRightDual X] :
-    letI := internalEndMonObj adj
-    (TauCeti.freeModι (mop (R.obj m)) (mop X)).unmop ≫
-      (internalHomFreeRightModIso adj X).hom.hom.unmop = adj.unit.app X := by
-  let _ := internalEndMonObj adj
-  rw [internalHomFreeRightModIso_hom_eq]
-  exact internalHomFreeRightModHom_generators adj X
 
-/-- Applying represented evaluation after the free comparison is the free-module counit. -/
-theorem internalHomFreeRightModIso_counit (n : M) [HasRightDual (R.obj n)] :
+/-- Under right rigidity, the dual-free natural comparison is a natural isomorphism. -/
+noncomputable def internalHomFreeRightModNatIso [RightRigidCategory C] :
     letI := internalEndMonObj adj
-    (internalHomFreeRightModIso adj (R.obj n)).hom ≫
-      (internalHomRightModFunctor adj).map (internalHomEval adj n) =
-        (TauCeti.freeModAdjunction (mop (R.obj m))).counit.app
-          ((internalHomRightModFunctor adj).obj n) := by
+    mopFunctor C ⋙ TauCeti.freeMod (mop (R.obj m)) ≅
+      actionRight C m ⋙ internalHomRightModFunctor adj := by
+  letI := internalEndMonObj adj
+  letI (X : C) : IsIso ((internalHomFreeRightModNatTrans adj).app X) :=
+    internalHomFreeRightModHom_isIso adj X
+  letI := NatIso.isIso_of_isIso_app (internalHomFreeRightModNatTrans adj)
+  exact asIso (internalHomFreeRightModNatTrans adj)
+
+/-- The natural free right-module comparison has the tensor strength as its carrier. -/
+@[simp] theorem internalHomFreeRightModNatIso_hom [RightRigidCategory C] (X : C) :
+    letI := internalEndMonObj adj
+    ((internalHomFreeRightModNatIso adj).hom.app X).hom.unmop =
+      internalHomTensorStrength adj X m := by
   let _ := internalEndMonObj adj
-  rw [internalHomFreeRightModIso_hom_eq]
-  exact internalHomFreeRightModHom_counit adj n
+  simpa only [internalHomFreeRightModNatIso, asIso_hom] using
+    internalHomFreeRightModNatTrans_app_hom adj X
+
 
 end CategoryTheory.MonoidalCategory.MonoidalLeftAction

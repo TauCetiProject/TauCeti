@@ -8,7 +8,7 @@ module
 public import TauCeti.CategoryTheory.Monoidal.Action.InternalHom.End
 public import Mathlib.CategoryTheory.Adjunction.FullyFaithful
 public import Mathlib.CategoryTheory.Functor.EpiMono
-public import Mathlib.CategoryTheory.Balanced
+public import Mathlib.CategoryTheory.Functor.ReflectsIso.Balanced
 public import Mathlib.CategoryTheory.Monad.Monadicity
 
 /-!
@@ -57,6 +57,7 @@ theorem internalHom_faithful_iff_quotients (adj : actionRight C m ⊣ R) :
       obtain ⟨X, p, hp⟩ := hgen n
       let _ : Epi p := hp
       have h := (adj.homEquiv X n).symm_apply_apply p
+      -- Expand the inverse adjunction Hom equivalence as action followed by the counit.
       change (adj.homEquiv X n p) ⊵ₗ m ≫ adj.counit.app n = p at h
       exact epi_of_epi_fac h
     exact adj.faithful_R_of_epi_counit_app
@@ -67,10 +68,7 @@ theorem internalHom_reflectsIsomorphisms_of_quotients (adj : actionRight C m ⊣
     (hgen : ∀ n : M, ∃ X : C, ∃ p : X ⊙ₗ m ⟶ n, Epi p) :
     R.ReflectsIsomorphisms := by
   let _ := (internalHom_faithful_iff_quotients adj).2 hgen
-  refine ⟨fun f _ => ?_⟩
-  let _ : Mono f := R.mono_of_mono_map inferInstance
-  let _ : Epi f := R.epi_of_epi_map inferInstance
-  exact isIso_of_mono_of_epi f
+  infer_instance
 
 end Generation
 

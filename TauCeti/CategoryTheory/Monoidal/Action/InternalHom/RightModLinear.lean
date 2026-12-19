@@ -116,43 +116,25 @@ theorem internalHomRightModLaxLeftLinear_μₗ (X : C) (n : M) :
     Functor.LaxLeftLinear.μₗ (internalHomRightModFunctor adj) X n =
       internalHomRightModStrength adj X n := by rfl
 
-/-- With a right dual of the tensor factor, the lifted tensor comparison
-is an isomorphism of right modules. -/
-noncomputable def internalHomRightModStrengthIso (X : C) [HasRightDual X] (n : M) :
-    letI := internalEndMonObj adj
-    letI := Mod.rightModLeftAction (C := C) (A := R.obj m)
-    X ⊙ₗ (internalHomRightModFunctor adj).obj n ≅
-      (internalHomRightModFunctor adj).obj (X ⊙ₗ n) := by
-  letI := internalEndMonObj adj
-  letI := Mod.rightModLeftAction (C := C) (A := R.obj m)
-  have h : (internalHomRightModStrength adj X n).hom =
-      (internalHomTensorStrength adj X n).mop := by
-    apply Quiver.Hom.unmop_inj
-    exact internalHomRightModStrength_hom adj X n
-  haveI : IsIso (internalHomRightModStrength adj X n).hom := by
-    rw [h]
-    infer_instance
-  exact Mod.mkIso (asIso (internalHomRightModStrength adj X n).hom)
-    (internalHomRightModStrength adj X n).isModHom.smul_hom
-
-/-- The lifted strength isomorphism has the lifted tensor comparison as its forward map. -/
-@[simp] theorem internalHomRightModStrengthIso_hom (X : C) [HasRightDual X]
-    (n : M) :
-    letI := internalEndMonObj adj
-    letI := Mod.rightModLeftAction (C := C) (A := R.obj m)
-    (internalHomRightModStrengthIso adj X n).hom = internalHomRightModStrength adj X n := by
-  let _ := internalEndMonObj adj
-  let _ := Mod.rightModLeftAction (C := C) (A := R.obj m)
-  apply Mod.hom_ext
-  simp only [internalHomRightModStrengthIso, Mod.mkIso_hom_hom, asIso_hom]
-
 instance internalHomRightModStrength_isIso (X : C) [HasRightDual X] (n : M) :
     letI := internalEndMonObj adj
     letI := Mod.rightModLeftAction (C := C) (A := R.obj m)
     IsIso (internalHomRightModStrength adj X n) := by
   let _ := internalEndMonObj adj
   let _ := Mod.rightModLeftAction (C := C) (A := R.obj m)
-  rw [← internalHomRightModStrengthIso_hom]
+  have h : (internalHomRightModStrength adj X n).hom =
+      (internalHomTensorStrength adj X n).mop := by
+    apply Quiver.Hom.unmop_inj
+    exact internalHomRightModStrength_hom adj X n
+  have : IsIso (internalHomRightModStrength adj X n).hom := by
+    rw [h]
+    infer_instance
+  let e := Mod.mkIso (asIso (internalHomRightModStrength adj X n).hom)
+    (internalHomRightModStrength adj X n).isModHom.smul_hom
+  have he : e.hom = internalHomRightModStrength adj X n := by
+    apply Mod.hom_ext
+    simp only [e, Mod.mkIso_hom_hom, asIso_hom]
+  rw [← he]
   infer_instance
 
 /-- The right-module-valued internal Hom is left-linear under right rigidity. -/

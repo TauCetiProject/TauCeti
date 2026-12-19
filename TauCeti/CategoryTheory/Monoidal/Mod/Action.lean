@@ -38,6 +38,7 @@ theorem tensorLeftAssoc_smul (M : Mod C A) (X Y : C) :
         ((tensorLeft ((tensorLeft M).obj X)).obj Y).mod.smul := by
   rw [tensorLeft_smul, tensorLeft_smul]
   simp only [Category.assoc]
+  -- Expand the module tensor-action carriers and the underlying whiskered maps.
   change (α_ A M.X (X ⊗ Y)).inv ≫ γ[A, M.X] ▷ (X ⊗ Y) ≫
     (α_ M.X X Y).inv = A ◁ (α_ M.X X Y).inv ≫
       (α_ A (M.X ⊗ X) Y).inv ≫ ((tensorLeft M).obj X).mod.smul ▷ Y
@@ -76,6 +77,7 @@ def tensorLeftAssocIso (M : Mod C A) (X Y : C) :
           (tensorLeft ((tensorLeft N).obj X')).map h) := by
   apply hom_ext
   simp only [Mod.comp_hom', tensorLeftAssocIso_hom_hom]
+  -- Expand the module tensor-action carriers and the underlying whiskered maps.
   change (f.hom ▷ _ ≫ _ ◁ (g ⊗ₘ h)) ≫ (α_ _ _ _).inv =
     (α_ _ _ _).inv ≫ ((f.hom ▷ _ ≫ _ ◁ g) ▷ _ ≫ _ ◁ h)
   simpa only [tensorHom_def] using associator_inv_naturality f.hom g h
@@ -86,6 +88,7 @@ def tensorLeftAssocIso (M : Mod C A) (X Y : C) :
       (tensorRight (𝟙_ C)).map f ≫ (tensorLeftUnitIso N).hom := by
   apply hom_ext
   simp only [Mod.comp_hom', tensorLeftUnitIso_hom_hom]
+  -- Expand the module tensor-action carriers and the underlying whiskered maps.
   change (ρ_ _).hom ≫ f.hom = f.hom ▷ (𝟙_ C) ≫ (ρ_ _).hom
   exact (rightUnitor_naturality f.hom).symm
 
@@ -95,6 +98,7 @@ def tensorLeftAssocIso (M : Mod C A) (X Y : C) :
       (tensorLeftAssocIso M X (𝟙_ C)).hom ≫ (tensorLeftUnitIso ((tensorLeft M).obj X)).hom := by
   apply hom_ext
   simp only [Mod.comp_hom', tensorLeftAssocIso_hom_hom, tensorLeftUnitIso_hom_hom]
+  -- Expand the module tensor-action carriers and the underlying whiskered maps.
   change M.X ◁ (ρ_ X).hom = (α_ M.X X (𝟙_ C)).inv ≫ (ρ_ (M.X ⊗ X)).hom
   monoidal
 
@@ -104,6 +108,7 @@ def tensorLeftAssocIso (M : Mod C A) (X Y : C) :
       (tensorRight X).map (tensorLeftUnitIso M).hom := by
   apply hom_ext
   simp only [Mod.comp_hom', tensorLeftAssocIso_hom_hom, tensorLeftUnitIso_hom_hom]
+  -- Expand the module tensor-action carriers and the underlying whiskered maps.
   change M.X ◁ (λ_ X).hom = (α_ M.X (𝟙_ C) X).inv ≫ (ρ_ M.X).hom ▷ X
   monoidal
 
@@ -118,14 +123,17 @@ abbrev tensorRightAction : MonoidalRightAction C (Mod C A) where
   actionUnitIso M := tensorLeftUnitIso M
   actionHomRight_id X M := by
     apply hom_ext
+    -- Expand the module tensor-action carriers and the underlying whiskered maps.
     change M.X ◁ 𝟙 X = 𝟙 (M.X ⊗ X)
     simp
   id_actionHomLeft X M := by
     apply hom_ext
+    -- Expand the module tensor-action carriers and the underlying whiskered maps.
     change 𝟙 M.X ▷ X = 𝟙 (M.X ⊗ X)
     simp
   actionHom_comp f₁ f₂ g₁ g₂ := by
     apply hom_ext
+    -- Expand the module tensor-action carriers and the underlying whiskered maps.
     change (f₁.hom ≫ f₂.hom) ▷ _ ≫ _ ◁ (g₁ ≫ g₂) =
       (f₁.hom ▷ _ ≫ _ ◁ g₁) ≫ (f₂.hom ▷ _ ≫ _ ◁ g₂)
     simpa only [tensorHom_def] using
@@ -135,18 +143,21 @@ abbrev tensorRightAction : MonoidalRightAction C (Mod C A) where
   actionHomRight_whiskerRight f X M := by
     apply hom_ext
     simp only [Mod.comp_hom', tensorLeftAssocIso_hom_hom, tensorLeftAssocIso_inv_hom]
+    -- Expand the module tensor-action carriers and the underlying whiskered maps.
     change M.X ◁ (f ▷ X) =
       (α_ _ _ _).inv ≫ (M.X ◁ f) ▷ X ≫ (α_ _ _ _).hom
     simp
   whiskerRight_actionHomLeft X _ _ f M := by
     apply hom_ext
     simp only [Mod.comp_hom', tensorLeftAssocIso_hom_hom, tensorLeftAssocIso_inv_hom]
+    -- Expand the module tensor-action carriers and the underlying whiskered maps.
     change M.X ◁ (X ◁ f) =
       (α_ _ _ _).inv ≫ (M.X ⊗ X) ◁ f ≫ (α_ _ _ _).hom
     simp
   actionHom_associator X Y Z M := by
     apply hom_ext
     simp only [Mod.comp_hom', tensorLeftAssocIso_hom_hom]
+    -- Expand the module tensor-action carriers and the underlying whiskered maps.
     change M.X ◁ (α_ X Y Z).hom ≫ (α_ M.X X (Y ⊗ Z)).inv ≫
       (α_ (M.X ⊗ X) Y Z).inv =
         (α_ M.X (X ⊗ Y) Z).inv ≫ (α_ M.X X Y).inv ▷ Z

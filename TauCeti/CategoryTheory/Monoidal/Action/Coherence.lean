@@ -7,14 +7,12 @@ module
 
 public import Mathlib.CategoryTheory.Monoidal.Action.Basic
 public import Mathlib.CategoryTheory.Monoidal.Rigid.Basic
-public import Mathlib.CategoryTheory.Adjunction.Basic
 
 /-!
 # Coherence and triangle identities for monoidal left actions
 
-An exact pairing in a monoidal category induces an adjunction between the corresponding
-left-action functors on any acted-on category. Its unit and counit are the acted-on
-coevaluation and evaluation, with the action unitors and associators.
+This file proves action associator naturality, inverse pentagon identities, inverse unitor
+formulas and the evaluation-coevaluation triangle identities under a monoidal left action.
 -/
 
 public section
