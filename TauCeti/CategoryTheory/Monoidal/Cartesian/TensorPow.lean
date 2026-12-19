@@ -7,7 +7,9 @@ module
 
 public import Mathlib.Algebra.BigOperators.Group.Finset.Defs
 public import TauCeti.CategoryTheory.Monoidal.TensorPow.Basic
+public import Mathlib.CategoryTheory.Endomorphism
 public import Mathlib.CategoryTheory.Monoidal.Cartesian.Basic
+public import Mathlib.GroupTheory.Perm.Basic
 import Mathlib.Algebra.BigOperators.Fin
 
 /-!
@@ -16,6 +18,8 @@ import Mathlib.Algebra.BigOperators.Fin
 The native tensor power is the finite product of copies of its object in a cartesian monoidal
 category. We give its coordinate projections, tuple lift, and universal property. We also describe
 how coordinates behave under tensor-power maps and under the isomorphism appending a coordinate.
+Coordinate permutations give an action by automorphisms of the tensor power. The coordinate
+projections are pairwise distinct when the two projections from the tensor square are distinct.
 The block product formula computes the product of a weight over two concatenated tuples.
 -/
 
@@ -88,6 +92,17 @@ theorem lift_comp_π {T X : C} (n : ℕ) (x : Fin n → (T ⟶ X)) (i : Fin n) :
   | succ n ih =>
     refine Fin.cases ?_ (fun j ↦ ?_) i <;> simp [ih]
 
+/-- Distinct projections from the product of two copies of `X` give distinct coordinates
+on every tensor power of `X`. -/
+theorem π_injective {X : C} (h : fst X X ≠ snd X X) (n : ℕ) :
+    Function.Injective (π X n) := by
+  classical
+  intro i j hij
+  by_contra hne
+  let a : X ⊗ X ⟶ tensorPow X n := lift n (fun k ↦ if k = i then fst X X else snd X X)
+  apply h
+  simpa [a, Ne.symm hne] using congrArg (fun g ↦ a ≫ g) hij
+
 /-- Morphisms into a cartesian tensor power are determined by their coordinate projections. -/
 theorem hom_ext {T X : C} (n : ℕ) (a b : T ⟶ tensorPow X n)
     (h : ∀ i, a ≫ π X n i = b ≫ π X n i) : a = b := by
@@ -99,6 +114,61 @@ theorem hom_ext {T X : C} (n : ℕ) (a b : T ⟶ tensorPow X n)
     · apply ih
       intro i
       simpa only [π_succ, Category.assoc] using h i.succ
+
+/-- Permute a cartesian tensor power so that its new coordinate at `i` is the old
+coordinate at `σ i`. -/
+def perm (X : C) {n : ℕ} (σ : Equiv.Perm (Fin n)) : tensorPow X n ⟶ tensorPow X n :=
+  lift n fun i ↦ π X n (σ i)
+
+/-- Projecting a permuted tensor power selects the corresponding original coordinate. -/
+@[reassoc (attr := simp)]
+theorem perm_comp_π (X : C) {n : ℕ} (σ : Equiv.Perm (Fin n)) (i : Fin n) :
+    perm X σ ≫ π X n i = π X n (σ i) :=
+  lift_comp_π _ _ _
+
+/-- The identity permutation fixes the cartesian power. -/
+@[simp]
+theorem perm_one (X : C) (n : ℕ) : perm X (1 : Equiv.Perm (Fin n)) = 𝟙 _ := by
+  apply hom_ext n
+  simp
+
+/-- The morphisms selecting coordinates compose according to multiplication of permutations. -/
+@[reassoc (attr := simp)]
+theorem perm_comp_perm (X : C) {n : ℕ} (σ τ : Equiv.Perm (Fin n)) :
+    perm X σ ≫ perm X τ = perm X (σ * τ) := by
+  apply hom_ext n
+  simp [Category.assoc]
+
+/-- Composing a tuple lift with a permutation reindexes the tuple. -/
+@[reassoc (attr := simp)]
+theorem lift_comp_perm {T X : C} (n : ℕ) (x : Fin n → (T ⟶ X))
+    (σ : Equiv.Perm (Fin n)) : lift n x ≫ perm X σ = lift n (x ∘ σ) := by
+  apply hom_ext n
+  intro i
+  simp only [Category.assoc, perm_comp_π, lift_comp_π, Function.comp_apply]
+
+/-- The action of coordinate permutations on a cartesian tensor power. The underlying morphism
+at `σ` sends the old coordinate at `i` to the new coordinate at `σ i`. -/
+def permAut (X : C) (n : ℕ) : Equiv.Perm (Fin n) →* Aut (tensorPow X n) where
+  toFun σ := Aut.of
+    { hom := perm X σ⁻¹
+      inv := perm X σ
+      hom_inv_id := by simp
+      inv_hom_id := by simp }
+  map_one' := by
+    apply Aut.ext
+    apply Iso.ext
+    simp
+  map_mul' σ τ := by
+    apply Aut.ext
+    apply Iso.ext
+    simp only [Aut.mul_asIso, Iso.trans_hom, perm_comp_perm, mul_inv_rev]
+
+/-- The coordinate morphism of the permutation action is given by the inverse permutation. -/
+@[simp]
+theorem permAut_asIso_hom (X : C) (n : ℕ) (σ : Equiv.Perm (Fin n)) :
+    ((permAut X n) σ).asIso.hom = perm X σ⁻¹ :=
+  (rfl)
 
 /-- Precomposing a tuple lift precomposes each of its coordinates. -/
 @[reassoc (attr := simp)]
