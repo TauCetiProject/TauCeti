@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.LinearAlgebra.Quotient.Defs
 public import TauCeti.Analysis.Holder.OpenSet.Closure
 public import TauCeti.Analysis.Holder.OpenSet.Frontier
 
