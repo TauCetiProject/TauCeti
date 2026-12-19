@@ -29,6 +29,11 @@ The strict forgetful 2-functors `EquipCat.forget`, `EquipCatLax.forget`, and
 The comparison 2-functors are adapted from `DblCat.toLax` and `DblCat.toOplax`,
 restricted to the full sub-2-categories of equipments.
 
+## Main declarations
+
+* `TauCeti.EquipCat.equivalenceEquivDblCat` identifies equivalences in `EquipCat` with equivalences
+  in `DblCat` between the underlying double categories.
+
 ## References
 
 * M. Shulman, *Framed bicategories and monoidal fibrations*, Theory and Applications of Categories

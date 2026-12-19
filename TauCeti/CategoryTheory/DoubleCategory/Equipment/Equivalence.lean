@@ -38,12 +38,25 @@ isomorphism between the two distinct objects has no companion.
 
 ## Main declarations
 
-* `PrelaxDoubleFunctor.essSurj_mapHomFunctor` and `isEquivalence_mapHomFunctor` compare the
-  globular hom-category functors with the loose-arrow functor ([Sh, Proposition 7.5]).
-* `PrelaxDoubleFunctor.looseArrowEquivalence` constructs a loose-arrow equivalence whose inverse
-  commutes strictly with source and target.
-* `DblCat.CompatibleEquivalences.ofIsEquivalence` packages that equivalence with the tight
-  equivalence using `DblCat.CompatibleEquivalences.ofCounit`.
+* `TauCeti.HasCompanions.of_natIso` and `TauCeti.HasConjoints.of_natIso` transport companions and
+  conjoints along a tight natural isomorphism whose components and inverse components have them.
+* `TauCeti.IsEquipment.of_natIso`, `TauCeti.IsEquipment.of_equivalence`, and
+  `TauCeti.isEquipment_iff_of_equivalence` describe transport of the equipment property when
+  tight isomorphisms have companions.
+* `TauCeti.PrelaxDoubleFunctor.essSurj_mapHomFunctor` and
+  `TauCeti.PrelaxDoubleFunctor.isEquivalence_mapHomFunctor` compare the globular hom-category
+  functors with the loose-arrow functor ([Sh, Proposition 7.5]).
+* `TauCeti.PrelaxDoubleFunctor.essSurj_mapLooseArrow` and
+  `TauCeti.LaxDoubleFunctor.isEquivalence_mapLooseArrow` transfer essential surjectivity and
+  equivalence, respectively, from the tight and globular hom-category functors to loose arrows.
+* `TauCeti.PrelaxDoubleFunctor.looseArrowEquivalence` constructs a loose-arrow equivalence whose
+  inverse commutes strictly with source and target.
+* `TauCeti.DblCat.CompatibleEquivalences.ofIsEquivalence` provides compatible tight and
+  loose-arrow equivalences for a pseudo double functor between equipments whose tight functor
+  and globular hom-category functors are equivalences.
+* `TauCeti.DblCat.exists_equivalence_hom_eq_iff_isEquivalence_toFunctor_and_mapHomFunctor` and
+  `TauCeti.EquipCat.exists_equivalence_hom_eq_iff_isEquivalence_toFunctor_and_mapHomFunctor`
+  characterize equivalences between equipments ([Sh, Corollary 7.9]).
 
 ## References
 
@@ -121,6 +134,7 @@ variable {D E : DblCat.{u, v, w, x}}
 every tight isomorphism of `D` has a companion. -/
 theorem IsEquipment.of_equivalence (e : Bicategory.Equivalence D E) [IsEquipment E]
     (h : ∀ {a b : D} (i : a ≅ b), Nonempty (Companion i.hom)) : IsEquipment D :=
+  -- `e.toTight.inverse` is definitionally `e.inv.toLax.toFunctor` (see `e.toTight_inverse`).
   IsEquipment.of_natIso e.toTight.functor e.inv.toLax e.toTight.unitIso h
 
 /-- A pseudo double category equivalent in `DblCat` to an equipment is an equipment iff each of
@@ -308,11 +322,13 @@ noncomputable def looseArrowEquivalence [IsEquipment E] (F : PrelaxDoubleFunctor
         looseArrowInverse]
       rw [Functor.map_preimage]
       simp only [Category.assoc, Iso.inv_hom_id, Category.comp_id])
-  functor_unitIso_comp X :=
-    (congrArg (· ≫ (looseArrowCounitIsoApp F (F.mapLooseArrow.obj X)).2.hom)
-      (F.mapLooseArrow.map_preimage
-        (looseArrowCounitIsoApp F (F.mapLooseArrow.obj X)).2.inv)).trans
-      (Iso.inv_hom_id _)
+  functor_unitIso_comp X := by
+    -- The unit components reduce via `NatIso.ofComponents`, `Iso.symm`, and `preimageIso_inv`.
+    -- `change` also identifies the inverse's objects, which `simp` cannot match here.
+    change F.mapLooseArrow.map
+      (F.mapLooseArrow.preimage (looseArrowCounitIsoApp F (F.mapLooseArrow.obj X)).2.inv) ≫
+        (looseArrowCounitIsoApp F (F.mapLooseArrow.obj X)).2.hom = _
+    rw [Functor.map_preimage, Iso.inv_hom_id]
 
 @[simp]
 theorem looseArrowEquivalence_functor [IsEquipment E] (F : PrelaxDoubleFunctor D E)
@@ -394,18 +410,19 @@ private theorem isEquivalence_mapLooseArrow [IsEquipment D] [IsEquipment E] (F :
     [hH : ∀ a b : D, (F.toPrelaxDoubleFunctor.mapHomFunctor a b).IsEquivalence] :
     F.toPrelaxDoubleFunctor.mapLooseArrow.IsEquivalence := by
   rw [← PseudoDoubleFunctor.toLax_toPrelaxDoubleFunctor]
+  -- `toLax` retains the underlying prelax functor, hence the same tight and hom functors.
   have : F.toLax.toFunctor.IsEquivalence := hT
   have : ∀ a b : D, (F.toLax.mapHomFunctor a b).IsEquivalence := hH
   exact F.toLax.isEquivalence_mapLooseArrow
 
 /-- Local fullness used to construct and characterize the compatible loose-arrow equivalence. -/
-local instance full_mapLooseArrow [IsEquipment D] [IsEquipment E] (F : D ⟶ E)
+private local instance full_mapLooseArrow [IsEquipment D] [IsEquipment E] (F : D ⟶ E)
     [F.toFunctor.IsEquivalence]
     [∀ a b : D, (F.toPrelaxDoubleFunctor.mapHomFunctor a b).IsEquivalence] :
     F.toPrelaxDoubleFunctor.mapLooseArrow.Full := (isEquivalence_mapLooseArrow F).full
 
 /-- Local faithfulness used to construct and characterize the compatible loose-arrow equivalence. -/
-local instance faithful_mapLooseArrow [IsEquipment D] [IsEquipment E] (F : D ⟶ E)
+private local instance faithful_mapLooseArrow [IsEquipment D] [IsEquipment E] (F : D ⟶ E)
     [F.toFunctor.IsEquivalence]
     [∀ a b : D, (F.toPrelaxDoubleFunctor.mapHomFunctor a b).IsEquivalence] :
     F.toPrelaxDoubleFunctor.mapLooseArrow.Faithful := (isEquivalence_mapLooseArrow F).faithful
@@ -436,10 +453,14 @@ theorem ofIsEquivalence_tight [IsEquipment D] [IsEquipment E] (F : D ⟶ E)
 
 @[simp]
 theorem ofIsEquivalence_looseArrow [IsEquipment D] [IsEquipment E]
-    (F : D ⟶ E) [F.toFunctor.IsEquivalence]
-    [∀ a b : D, (F.toPrelaxDoubleFunctor.mapHomFunctor a b).IsEquivalence] :
+    (F : D ⟶ E) [hT : F.toFunctor.IsEquivalence]
+    [hH : ∀ a b : D, (F.toPrelaxDoubleFunctor.mapHomFunctor a b).IsEquivalence] :
     (ofIsEquivalence F).looseArrow =
-      F.toPrelaxDoubleFunctor.looseArrowEquivalence := by
+      -- Public statements cannot use the private instances. The lax theorem applies with
+      -- `hT` and `hH` since `toLax` retains the underlying tight and hom functors.
+      (let : F.toPrelaxDoubleFunctor.mapLooseArrow.IsEquivalence :=
+        @LaxDoubleFunctor.isEquivalence_mapLooseArrow D _ _ E _ _ _ _ F.toLax hT hH
+      F.toPrelaxDoubleFunctor.looseArrowEquivalence) := by
   dsimp only [ofIsEquivalence]
   exact CompatibleEquivalences.ofCounit_looseArrow _ _ _ _ _ _ _ _
 
@@ -455,9 +476,9 @@ theorem exists_equivalence_hom_eq_iff_isEquivalence_toFunctor_and_mapHomFunctor
         ∀ a b : D, (F.toPrelaxDoubleFunctor.mapHomFunctor a b).IsEquivalence := by
   constructor
   · rintro ⟨e, rfl⟩
-    have : e.hom.toFunctor.IsEquivalence := e.toTight.isEquivalence_functor
+    have : e.hom.toFunctor.IsEquivalence := e.toTight_functor ▸ e.toTight.isEquivalence_functor
     have : e.hom.toPrelaxDoubleFunctor.mapLooseArrow.IsEquivalence :=
-      e.toLooseArrow.isEquivalence_functor
+      e.toLooseArrow_functor ▸ e.toLooseArrow.isEquivalence_functor
     exact ⟨inferInstance, fun a b =>
       e.hom.toPrelaxDoubleFunctor.isEquivalence_mapHomFunctor
         (fun i => ⟨Companion.choose i.hom⟩) a b⟩
