@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.GroupTheory.Perm.TransitiveGroupLabel.Classification
-import TauCeti.GroupTheory.GroupAction.Stabilizer.SiftWords
+import TauCeti.GroupTheory.GroupAction.Stabilizer.Sift.Words
 import TauCeti.GroupTheory.Perm.TransitiveGroupLabel.Cyclic
 import TauCeti.GroupTheory.Perm.TransitiveGroupLabel.KleinFour
 
