@@ -55,6 +55,10 @@ that the representation seminorms be bounded above. -/
 def universalSeminorm : Seminorm ℂ A :=
   sSup (representationSeminorms A)
 
+/-- The universal seminorm is the supremum of the small representation seminorms. -/
+theorem universalSeminorm_def :
+    universalSeminorm A = sSup (representationSeminorms A) := (rfl)
+
 variable {A}
 
 /-- Pointwise bounds on small representations bound the set of representation seminorms. -/
