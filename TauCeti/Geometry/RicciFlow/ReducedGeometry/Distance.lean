@@ -127,6 +127,11 @@ theorem reducedActionValues_eq_empty_of_neg (hb : b < 0) :
   rintro ⟨_, α, hα, rfl⟩
   exact (not_le_of_gt hb) hα.nonneg
 
+/-- Reduced distance is infinite unless the backward slab is positive and inside the time domain. -/
+theorem reducedDistance_eq_top_of_invalid_slab {τ : ℝ} (h : ¬ (0 < τ ∧ Icc (T - τ) T ⊆ S)) :
+    reducedDistance I g S T p q τ = ⊤ := by
+  simp only [reducedDistance, ite_eq_right h]
+
 /-- A slab outside the flow's time domain is assigned infinite reduced distance. -/
 @[simp]
 theorem reducedDistance_eq_top_of_not_subset {τ : ℝ} (h : ¬ Icc (T - τ) T ⊆ S) :
