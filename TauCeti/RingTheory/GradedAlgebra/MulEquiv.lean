@@ -16,7 +16,6 @@ Let `A` be an algebra over `R`, graded by a group `G`, with graded pieces `𝒜 
 Multiplication gives a linear map `𝒜 g ⊗[R] 𝒜 h → 𝒜 (g + h)`. Suppose that `𝒜 0` is contained in the
 image of `R`, and that `1 = ∑ j, e j * f j` for finitely many `e j ∈ 𝒜 g` and `f j ∈ 𝒜 (-g)`. Then
 the multiplication map is an isomorphism for every `h`, with inverse `z ↦ ∑ j, e j ⊗ₜ (f j * z)`.
-Such a relation expresses that `𝒜 g` is an invertible module with inverse `𝒜 (-g)`.
 
 ## Main definitions
 
@@ -26,6 +25,8 @@ Such a relation expresses that `𝒜 g` is an invertible module with inverse `�
 
 ## Main results
 
+* `TauCeti.neg_mul_mem_graded`: multiplication by an element of degree `-g` sends the degree `g + h`
+  to the degree `h`.
 * `TauCeti.gradedMulMap_comp_gradedMulInv`: `gradedMulInv` is a section of the multiplication map,
   without a hypothesis on `𝒜 0`.
 * `TauCeti.gradedMulInv_comp_gradedMulMap`: it is also a retraction if `𝒜 0` is contained in the
@@ -49,8 +50,13 @@ noncomputable def gradedMulMap (g h : G) : 𝒜 g ⊗[R] 𝒜 h →ₗ[R] 𝒜 (
 /-- The multiplication map sends a pure tensor `x ⊗ₜ y` to the product `x * y`. -/
 @[simp]
 theorem coe_gradedMulMap_tmul {g h : G} (x : 𝒜 g) (y : 𝒜 h) :
-    (gradedMulMap 𝒜 g h (x ⊗ₜ[R] y) : A) = x * y :=
-  (rfl)
+    (gradedMulMap 𝒜 g h (x ⊗ₜ[R] y) : A) = x * y := by
+  simp [gradedMulMap, Submodule.val_mulMap'_tmul]
+
+/-- Left multiplication by an element of degree `-g` sends the degree `g + h` to the degree `h`. -/
+theorem neg_mul_mem_graded {g h : G} (x : 𝒜 (-g)) {z : A} (hz : z ∈ 𝒜 (g + h)) :
+    (x : A) * z ∈ 𝒜 h := by
+  simpa only [neg_add_cancel_left] using SetLike.mul_mem_graded x.property hz
 
 variable {κ : Type*} [Fintype κ] {g : G} (e : κ → 𝒜 g) (f : κ → 𝒜 (-g))
 
@@ -58,17 +64,14 @@ variable {κ : Type*} [Fintype κ] {g : G} (e : κ → 𝒜 g) (f : κ → 𝒜 
 degree `g` and `f j` of degree `-g`. -/
 noncomputable def gradedMulInv (h : G) : 𝒜 (g + h) →ₗ[R] 𝒜 g ⊗[R] 𝒜 h :=
   ∑ j, TensorProduct.mk R (𝒜 g) (𝒜 h) (e j) ∘ₗ
-    (LinearMap.mulLeft R (f j : A)).restrict fun z hz ↦ by
-      simpa only [LinearMap.mulLeft_apply, neg_add_cancel_left] using
-        SetLike.mul_mem_graded (f j).property hz
+    (LinearMap.mulLeft R (f j : A)).restrict fun _ hz ↦ by
+      simpa only [LinearMap.mulLeft_apply] using neg_mul_mem_graded 𝒜 (f j) hz
 
 /-- The value of `TauCeti.gradedMulInv`. -/
 @[simp]
 theorem gradedMulInv_apply {h : G} (z : 𝒜 (g + h)) :
     gradedMulInv 𝒜 e f h z =
-      ∑ j, e j ⊗ₜ[R] (⟨f j * z, by
-        simpa only [neg_add_cancel_left] using
-          SetLike.mul_mem_graded (f j).property z.property⟩ : 𝒜 h) := by
+      ∑ j, e j ⊗ₜ[R] (⟨f j * z, neg_mul_mem_graded 𝒜 (f j) z.property⟩ : 𝒜 h) := by
   simp only [gradedMulInv, LinearMap.sum_apply, LinearMap.comp_apply, TensorProduct.mk_apply,
     LinearMap.restrict_apply, LinearMap.mulLeft_apply]
 
@@ -87,8 +90,8 @@ theorem gradedMulInv_comp_gradedMulMap (h₀ : 𝒜 0 ≤ 1) (hef : ∑ j, (e j 
     gradedMulInv 𝒜 e f h ∘ₗ gradedMulMap 𝒜 g h = .id := by
   refine TensorProduct.ext' fun x y ↦ ?_
   -- The products `f j * x` have degree zero, so they are scalars `r j`.
-  have hfx (j : κ) : (f j : A) * x ∈ 𝒜 0 := by
-    simpa only [neg_add_cancel] using SetLike.mul_mem_graded (f j).property x.property
+  have hfx (j : κ) : (f j : A) * x ∈ 𝒜 0 :=
+    neg_mul_mem_graded 𝒜 (f j) ((add_zero g).symm ▸ x.property)
   choose r hr using fun j ↦ Submodule.mem_one.1 (h₀ (hfx j))
   have hx : ∑ j, r j • e j = x := Subtype.ext <| by
     -- The scalars `r j` are central, which moves `f j * x` to the right of `e j`.
