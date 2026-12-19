@@ -28,7 +28,7 @@ instead some maximum matching misses a vertex, the graph is factor-critical: for
 maximum matching misses exactly `u`, and trading the edge at `v` for `uv`
 (`SimpleGraph.Subgraph.IsMaximumMatching.exists_exchange`) gives a maximum matching through `uv`.
 
-Equivalently, the set `D(G)` of vertices missed by some maximum matching is empty or the whole
+Moreover, the set `D(G)` of vertices missed by some maximum matching is empty or the whole
 vertex set of a vertex-transitive graph. If it is the whole vertex set of a finite connected graph,
 the graph is factor-critical and so has odd order. Hence a finite connected vertex-transitive graph
 of even order has a perfect matching.
@@ -157,7 +157,8 @@ theorem exists_maximum_matching_mem_edgeSet [Finite V] {G : SimpleGraph V} (hG :
     have := Fintype.ofFinite V
     have heven : Even (Nat.card V) := by
       rw [Nat.card_eq_fintype_card]
-      exact (Subgraph.IsPerfectMatching.even_card ⟨hN.isMatching, hmiss⟩ :)
+      exact Subgraph.IsPerfectMatching.even_card
+        ⟨hN.isMatching, Subgraph.isSpanning_iff.2 (Set.eq_univ_of_forall hmiss)⟩
     obtain ⟨M, hM, huv⟩ := hvt.exists_isPerfectMatching_adj hG.preconnected heven he
     exact ⟨M, hM.isMaximumMatching, huv⟩
 

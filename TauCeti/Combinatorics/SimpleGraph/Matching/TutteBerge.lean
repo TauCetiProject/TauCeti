@@ -109,6 +109,28 @@ theorem even_card_add_ncard_add_numOddComponents [Finite V] (U : Set V) :
   rw [← ncard_add_ncard_compl U]
   grind
 
+/-- Every edge of `G` leaving a connected component of `G − U` ends in `U`. -/
+private theorem mem_of_mem_image_val_supp_of_adj {U : Set V}
+    {c : ((⊤ : G.Subgraph).deleteVerts U).coe.ConnectedComponent} {x y : V}
+    (hx : x ∈ Subtype.val '' c.supp) (hy : y ∉ Subtype.val '' c.supp) (hxy : G.Adj x y) :
+    y ∈ U := by
+  by_contra hyU
+  obtain ⟨⟨x', hx'H⟩, hx'c, rfl⟩ := hx
+  have hx'U : x' ∉ U := by
+    simpa only [Subgraph.deleteVerts_verts, Subgraph.verts_top, mem_sdiff, mem_univ, true_and]
+      using hx'H
+  have hyH : y ∈ ((⊤ : G.Subgraph).deleteVerts U).verts := by
+    simp only [Subgraph.deleteVerts_verts, Subgraph.verts_top, mem_sdiff, mem_univ, true_and]
+    exact hyU
+  have hadj : ((⊤ : G.Subgraph).deleteVerts U).coe.Adj ⟨x', hx'H⟩ ⟨y, hyH⟩ := by
+    rw [Subgraph.coe_adj, Subgraph.deleteVerts_adj]
+    exact ⟨by simp, hx'U, by simp, hyU, Subgraph.top_adj.2 hxy⟩
+  have hyc : ⟨y, hyH⟩ ∈ c.supp := by
+    rw [ConnectedComponent.mem_supp_iff, ← ConnectedComponent.eq.2 hadj.reachable,
+      ← ConnectedComponent.mem_supp_iff]
+    exact hx'c
+  exact hy ⟨⟨y, hyH⟩, hyc, rfl⟩
+
 /-- The vertex sets of the odd components of `G − U`: there are `o(G − U)` of them, they are
 pairwise disjoint and of odd size, and every edge of `G` leaving one of them ends in `U`. -/
 theorem exists_finset_oddComponents (G : SimpleGraph V) (U : Set V) :
@@ -148,20 +170,11 @@ theorem exists_finset_oddComponents (G : SimpleGraph V) (U : Set V) :
     rintro _ hA
     obtain ⟨c, hc, rfl⟩ := Finset.mem_image.1 hA
     have hc' : c ∈ H.coe.oddComponents := hfin.mem_toFinset.1 hc
-    refine ⟨?_, fun x y hx hy hxy ↦ ?_⟩
-    · have hcoe : (S c : Set V) = Subtype.val '' c.supp := by ext; simp [hmemS hc']
-      rw [← Set.ncard_coe_finset, hcoe, Set.ncard_image_of_injective _ Subtype.val_injective]
-      exact hc'
-    · by_contra hyU
-      obtain ⟨⟨x', hx'H⟩, hx'c, rfl⟩ := (hmemS hc').1 hx
-      have hyH : y ∈ H.verts := by simpa [H] using hyU
-      have hadj : H.coe.Adj ⟨x', hx'H⟩ ⟨y, hyH⟩ := by
-        simpa [H, Subgraph.deleteVerts_adj] using ⟨(by simpa [H] using hx'H), hyU, hxy⟩
-      have hyc : ⟨y, hyH⟩ ∈ c.supp := by
-        rw [ConnectedComponent.mem_supp_iff, ← ConnectedComponent.eq.2 hadj.reachable,
-          ← ConnectedComponent.mem_supp_iff]
-        exact hx'c
-      exact hy ((hmemS hc').2 ⟨⟨y, hyH⟩, hyc, rfl⟩)
+    refine ⟨?_, fun x y hx hy hxy ↦
+      mem_of_mem_image_val_supp_of_adj ((hmemS hc').1 hx) (mt (hmemS hc').2 hy) hxy⟩
+    have hcoe : (S c : Set V) = Subtype.val '' c.supp := by ext; simp [hmemS hc']
+    rw [← Set.ncard_coe_finset, hcoe, Set.ncard_image_of_injective _ Subtype.val_injective]
+    exact hc'
   · refine ⟨∅, ?_, by simp, by simp⟩
     rw [numOddComponents_def, Set.Infinite.ncard hfin, Finset.card_empty]
 

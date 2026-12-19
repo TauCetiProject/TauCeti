@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Combinatorics.SimpleGraph.Isoperimetric
 public import TauCeti.Combinatorics.SimpleGraph.Matching.TutteBerge
+import TauCeti.Combinatorics.SimpleGraph.Density
 
 /-!
 # Every edge lies in a perfect matching when all edge boundaries are large
@@ -86,32 +87,20 @@ theorem exists_isPerfectMatching_deleteEdges_of_maxDegree_le_card_edgeBoundary
     (heven : Even (Fintype.card V)) {F : Set (Sym2 V)} (hF : F.ncard < G.maxDegree) :
     ∃ M : (G.deleteEdges F).Subgraph, M.IsPerfectMatching := by
   classical
-  set P := (univ : Finset (V × V)).filter fun q ↦ G.Adj q.1 q.2 ∧ s(q.1, q.2) ∈ F with hP
   -- Each deleted edge gives two ordered pairs in `K := G ⊓ fromEdgeSet F`, so `#P < 2 Δ(G)`.
   set K : SimpleGraph V := G ⊓ SimpleGraph.fromEdgeSet F
+  set P := K.interedges univ univ
   have hPcard : #P < 2 * G.maxDegree := by
-    have hPeq : #P = ∑ u : V, K.degree u := by
-      simp_rw [← card_neighborFinset_eq_degree]
-      rw [hP, ← card_sigma]
-      refine card_bij (fun q _ ↦ ⟨q.1, q.2⟩) (fun q hq ↦ ?_)
-        (fun ⟨_, _⟩ _ ⟨_, _⟩ _ h ↦ by simpa using h)
-        fun ⟨u, v⟩ huv ↦ ?_
-      · simp only [mem_filter, mem_univ, true_and] at hq
-        simp only [mem_sigma, mem_univ, true_and, mem_neighborFinset, K, inf_adj, fromEdgeSet_adj]
-        exact ⟨hq.1, hq.2, hq.1.ne⟩
-      · simp only [mem_sigma, mem_univ, true_and, mem_neighborFinset, K, inf_adj,
-          fromEdgeSet_adj] at huv
-        exact ⟨(u, v), mem_filter.2 ⟨mem_univ _, huv.1, huv.2.1⟩, rfl⟩
     have hKe : K.edgeSet ⊆ F := fun e he ↦ by
       rw [edgeSet_inf, edgeSet_fromEdgeSet] at he
       exact he.2.1
-    rw [hPeq, K.sum_degrees_eq_twice_card_edges, ← Set.ncard_coe_finset, coe_edgeFinset]
+    rw [card_interedges_univ_univ, ← Set.ncard_coe_finset, coe_edgeFinset]
     have hKcard : K.edgeSet.ncard ≤ F.ncard := Set.ncard_le_ncard hKe (Set.toFinite F)
     omega
   refine tutte.2 (not_isTutteViolator_of_maxDegree_le_card_edgeBoundary hb heven P hPcard ?_)
   intro x y hxy hn
   rw [deleteEdges_adj, not_and_or, not_not] at hn
-  exact mem_filter.2 ⟨mem_univ _, hxy, hn.resolve_left (not_not.2 hxy)⟩
+  exact (K.mem_interedges_iff).2 ⟨mem_univ x, mem_univ y, hxy, hn.resolve_left (not_not.2 hxy), hxy.ne⟩
 
 /-- **Every edge lies in a perfect matching** (a special case of Plesník's theorem). In a finite
 graph of even order in which every nonempty proper vertex set has at least `Δ(G)` boundary pairs,
