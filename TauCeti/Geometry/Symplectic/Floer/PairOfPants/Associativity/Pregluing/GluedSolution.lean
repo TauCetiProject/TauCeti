@@ -56,8 +56,10 @@ namespace `TauCeti.Floer`,
 their defects for `K_τ` are `O(e^{-κ R})` in `Lᵖ(U, ρ ds dt)` (in the namespace
 `TauCeti.SymplecticForm`,
 `exists_eventually_memLp_and_eLpNorm_inv_sqrt_smul_floerOperator_preglueEnd_le_of_associativity`
-and its counterpart at the input ends). They are the counterparts for the associativity family of
-the statements at a fixed end of the pair of pants in
+and its counterpart at the input ends); these inputs are collected, in the same namespace, by
+`eventually_continuousOn_and_exists_le_preglueEnd_of_associativity` and
+`eventually_continuousOn_and_exists_le_preglueAffineEnd_of_associativity`. They are the
+counterparts for the associativity family of the statements at a fixed end of the pair of pants in
 `TauCeti.Geometry.Symplectic.Floer.PairOfPants.Pregluing.GluedSolution`.
 
 The target is a symplectic vector space, and the uniformly bounded right inverses on
@@ -140,60 +142,6 @@ variable
   (hvB : ∀ z, ‖fderiv ℝ v z‖ ≤ B)
 
 include hL hHout hHouts hJout hJoutq hx hxp hu huF hv hvp hvF hκ hux hdux hvx hdvx huB hvB
-
-/-- The uniform inputs of the Newton iteration along the maps `w_R = preglueEnd ∞ x u v R` pre-glued
-at the output end of the associativity family: for every large `R` the map `w_R` is continuous on
-the plane `U` minus the centers, its `t`-derivative in the cylindrical metric is bounded by a
-constant `B'` independent of `R`, and its defect for the member `τ` is `O(e^{-κ R})` in
-`Lᵖ(U, ρ ds dt)`. -/
-private theorem eventually_continuousOn_and_exists_le_preglueEnd_of_associativity (p : ℝ≥0∞) :
-    (∀ᶠ R in atTop, ContinuousOn (preglueEnd inf x u v R)
-        {z : ℝ × ℝ | ∀ i, Complex.equivRealProdCLM.symm z ≠
-        associativityCenter (Real.exp (-(2 * π * L)) / 4) τ i}) ∧
-      (∃ B', ∀ᶠ R in atTop, ∀ z ∈ {z : ℝ × ℝ | ∀ i, Complex.equivRealProdCLM.symm z ≠
-        associativityCenter (Real.exp (-(2 * π * L)) / 4) τ i},
-        ‖(√(movingEndsWeight (associativityCenter (Real.exp (-(2 * π * L)) / 4) τ) z))⁻¹ •
-          fderiv ℝ (preglueEnd inf x u v R) z (0, 1)‖ ≤ B') ∧
-      ∃ CF, ∀ᶠ R in atTop,
-        MemLp (fun z ↦ (√(movingEndsWeight (associativityCenter (Real.exp (-(2 * π * L)) / 4) τ)
-              z))⁻¹ •
-            ω.floerOperator (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
-              (fun z y ↦
-                associativityPerturbation H Hout G G' L τ (Complex.equivRealProdCLM.symm z) y 1)
-              (fun z y ↦ associativityPerturbation H Hout G G' L τ (Complex.equivRealProdCLM.symm z)
-                y Complex.I)
-              (preglueEnd inf x u v R) z) p
-            (areaMeasure {z : ℝ × ℝ | ∀ i, Complex.equivRealProdCLM.symm z ≠
-                associativityCenter (Real.exp (-(2 * π * L)) / 4) τ i}
-              (movingEndsWeight (associativityCenter (Real.exp (-(2 * π * L)) / 4) τ))) ∧
-          (eLpNorm (fun z ↦ (√(movingEndsWeight
-                (associativityCenter (Real.exp (-(2 * π * L)) / 4) τ) z))⁻¹ •
-            ω.floerOperator (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
-              (fun z y ↦
-                associativityPerturbation H Hout G G' L τ (Complex.equivRealProdCLM.symm z) y 1)
-              (fun z y ↦ associativityPerturbation H Hout G G' L τ (Complex.equivRealProdCLM.symm z)
-                y Complex.I)
-              (preglueEnd inf x u v R) z) p
-            (areaMeasure {z : ℝ × ℝ | ∀ i, Complex.equivRealProdCLM.symm z ≠
-                associativityCenter (Real.exp (-(2 * π * L)) / 4) τ i}
-              (movingEndsWeight (associativityCenter (Real.exp (-(2 * π * L)) / 4) τ)))).toReal ≤
-            CF * exp (-(κ * R)) := by
-  have hc (i : Fin 3) : ‖associativityCenter (Real.exp (-(2 * π * L)) / 4) τ i‖ ≤ 3 / 2 :=
-    norm_associativityCenter_le_of_nonneg (by linarith) τ i
-  -- The `t`-derivative of `w_R` in the cylindrical metric is bounded uniformly in `R`, and its
-  -- defect is `O(e^{-κ R})`.
-  obtain ⟨B', hB'⟩ :=
-    exists_eventually_forall_norm_inv_sqrt_smul_fderiv_preglueEnd_apply_le_of_movingEnds hc hx hxp
-      (hu.differentiableOn one_ne_zero) (hv.differentiable one_ne_zero) hvp hκ.le huB hvB hux hdux
-      hvx
-  obtain ⟨CF, hCF⟩ :=
-    exists_eventually_memLp_and_eLpNorm_inv_sqrt_smul_floerOperator_preglueEnd_le_of_associativity
-      ω hL τ hHout hHouts hJout hJoutq hx hxp hu huF hv hvp hvF hκ hux hdux hvx hdvx p
-  have hxc : Continuous x := continuous_iff_continuousAt.2 fun t ↦ (hx t).continuousAt
-  refine ⟨?_, ⟨B', hB'⟩, ⟨CF, hCF⟩⟩
-  filter_upwards [eventually_ge_atTop 1] with R hR1
-  exact (contDiffOn_preglueEnd_inf (n := 0) (contDiff_zero.2 hxc) hxp (hv.of_le (by norm_num))
-    hvp hR1 (isWeight_movingEndsWeight _).isOpen (hu.of_le (by norm_num))).continuousOn
 
 variable
   {p : ℝ≥0∞} [Fact (1 ≤ p)] (hp : 2 < p) (hpt : p ≠ ∞)
@@ -556,69 +504,6 @@ variable
   (hvB : ∀ z, ‖fderiv ℝ v z‖ ≤ B)
 
 include hL hH hHs hJi hJiq hx hxp hu huF hv hvp hvF hκ hux hdux hvx hdvx huB hvB
-
-/-- The uniform inputs of the Newton iteration along the maps
-`w_R = preglueAffineEnd c_i a_i 0 x u v R` pre-glued at the input end `i` of the associativity
-family: for every large `R` the map `w_R` is continuous on the plane `U` minus the centers, its
-`t`-derivative in the cylindrical metric is bounded by a constant `B'` independent of `R`, and its
-defect for the member `τ` is `O(e^{-κ R})` in `Lᵖ(U, ρ ds dt)`. -/
-private theorem eventually_continuousOn_and_exists_le_preglueAffineEnd_of_associativity (p : ℝ≥0∞) :
-    (∀ᶠ R in atTop, ContinuousOn
-        (preglueAffineEnd (associativityCenter (Real.exp (-(2 * π * L)) / 4) τ i)
-          (associativityScale (Real.exp (-(2 * π * L)) / 4) τ i) zero x u v R)
-        {z : ℝ × ℝ | ∀ j, Complex.equivRealProdCLM.symm z ≠
-        associativityCenter (Real.exp (-(2 * π * L)) / 4) τ j}) ∧
-      (∃ B', ∀ᶠ R in atTop, ∀ z ∈ {z : ℝ × ℝ | ∀ j, Complex.equivRealProdCLM.symm z ≠
-        associativityCenter (Real.exp (-(2 * π * L)) / 4) τ j},
-        ‖(√(movingEndsWeight (associativityCenter (Real.exp (-(2 * π * L)) / 4) τ) z))⁻¹ •
-          fderiv ℝ (preglueAffineEnd (associativityCenter (Real.exp (-(2 * π * L)) / 4) τ i)
-          (associativityScale (Real.exp (-(2 * π * L)) / 4) τ i) zero x u v R) z (0, 1)‖ ≤ B') ∧
-      ∃ CF, ∀ᶠ R in atTop,
-        MemLp (fun z ↦ (√(movingEndsWeight (associativityCenter (Real.exp (-(2 * π * L)) / 4) τ)
-              z))⁻¹ •
-            ω.floerOperator (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
-              (fun z y ↦
-                associativityPerturbation H Hout G G' L τ (Complex.equivRealProdCLM.symm z) y 1)
-              (fun z y ↦ associativityPerturbation H Hout G G' L τ (Complex.equivRealProdCLM.symm z)
-                y Complex.I)
-              (preglueAffineEnd (associativityCenter (Real.exp (-(2 * π * L)) / 4) τ i)
-                (associativityScale (Real.exp (-(2 * π * L)) / 4) τ i) zero x u v R) z) p
-            (areaMeasure {z : ℝ × ℝ | ∀ j, Complex.equivRealProdCLM.symm z ≠
-                associativityCenter (Real.exp (-(2 * π * L)) / 4) τ j}
-              (movingEndsWeight (associativityCenter (Real.exp (-(2 * π * L)) / 4) τ))) ∧
-          (eLpNorm (fun z ↦ (√(movingEndsWeight
-                (associativityCenter (Real.exp (-(2 * π * L)) / 4) τ) z))⁻¹ •
-            ω.floerOperator (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
-              (fun z y ↦
-                associativityPerturbation H Hout G G' L τ (Complex.equivRealProdCLM.symm z) y 1)
-              (fun z y ↦ associativityPerturbation H Hout G G' L τ (Complex.equivRealProdCLM.symm z)
-                y Complex.I)
-              (preglueAffineEnd (associativityCenter (Real.exp (-(2 * π * L)) / 4) τ i)
-                (associativityScale (Real.exp (-(2 * π * L)) / 4) τ i) zero x u v R) z) p
-            (areaMeasure {z : ℝ × ℝ | ∀ j, Complex.equivRealProdCLM.symm z ≠
-                associativityCenter (Real.exp (-(2 * π * L)) / 4) τ j}
-              (movingEndsWeight (associativityCenter (Real.exp (-(2 * π * L)) / 4) τ)))).toReal ≤
-            CF * exp (-(κ * R)) := by
-  obtain ⟨ha, hsep, -⟩ :=
-    associativityScale_ne_zero_and_pairwise_add_le_norm_sub_and_norm_add_le (L := L)
-      (by linarith) τ
-  -- The `t`-derivative of `w_R` in the cylindrical metric is bounded uniformly in `R`, and its
-  -- defect is `O(e^{-κ R})`.
-  obtain ⟨B', hB'⟩ :=
-    exists_eventually_forall_norm_inv_sqrt_smul_fderiv_preglueAffineEnd_apply_le_of_movingEnds ha
-      hsep i hx hxp (hu.differentiableOn one_ne_zero) (hv.differentiable one_ne_zero) hvp hκ.le
-      huB hvB hux hdux hvx
-  obtain ⟨CF, hCF⟩ := (
-exists_eventually_memLp_and_eLpNorm_inv_sqrt_smul_floerOperator_preglueAffineEnd_le_of_associativity
-      ω hL τ i hH hHs hJi hJiq hx hxp hu huF hv hvp hvF hκ hux hdux hvx hdvx p)
-  have hxc : Continuous x := continuous_iff_continuousAt.2 fun t ↦ (hx t).continuousAt
-  refine ⟨?_, ⟨B', hB'⟩, ⟨CF, hCF⟩⟩
-  filter_upwards [eventually_ge_atTop 1] with R hR1
-  -- The plane minus the centers avoids the center `c_i` of the input end `i`.
-  exact (contDiffOn_preglueAffineEnd (n := 0) (ha i) (contDiff_zero.2 hxc) hxp
-    (hv.of_le (by norm_num)) hvp hR1 (isWeight_movingEndsWeight _).isOpen
-    (fun _ hz ↦ by rw [endCenter_zero, mul_zero, add_zero]; exact hz i)
-    (hu.of_le (by norm_num))).continuousOn
 
 variable
   {p : ℝ≥0∞} [Fact (1 ≤ p)] (hp : 2 < p) (hpt : p ≠ ∞)
