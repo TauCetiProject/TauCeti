@@ -36,7 +36,7 @@ theorem det_one_sub_eq_zero_of_isIdempotentElem
 omit [DecidableEq ι] in
 /-- A nonzero subspace of the coordinate space is the image of a nonzero
 idempotent matrix that fixes the subspace pointwise. -/
-theorem exists_isIdempotentElem_mulVec_eq_self
+theorem _root_.Submodule.exists_isIdempotentElem_mulVec_eq_self
     (W : Submodule K (ι → K)) (hne : W ≠ ⊥) :
     ∃ P : Matrix ι ι K, IsIdempotentElem P ∧ P ≠ 0 ∧
       (∀ v, P *ᵥ v ∈ W) ∧ ∀ v ∈ W, P *ᵥ v = v := by

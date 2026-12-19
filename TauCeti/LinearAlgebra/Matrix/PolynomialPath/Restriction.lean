@@ -42,7 +42,7 @@ theorem eventually_weight_ge_one (hp : ∀ i j, IsPolynomialOnTail T (fun t ↦ 
     (hweight : ∀ t ≥ T, ∀ v ∈ W, (s t).val *ᵥ v = r t • v)
     (hpos : ∀ t ≥ T, 0 < r t) : ∀ᶠ t in atTop, 1 ≤ r t := by
   obtain ⟨P, hid, hne, hw, hfix⟩ :=
-    Matrix.exists_isIdempotentElem_mulVec_eq_self W hne
+    W.exists_isIdempotentElem_mulVec_eq_self hne
   let B := fun t ↦ (R t).val * P + (1 - P)
   have hB (i j : ι) : IsPolynomialOnTail T (fun t ↦ B t i j) := by
     have hm := IsPolynomialOnTail.matrix_mul (A := fun t ↦ (R t).val) (B := fun _ ↦ P)
