@@ -68,6 +68,8 @@ inner product spaces (`InnerProduct`), change of variables and scalar multiples 
   average over it is at most the integral of the extended norm over it.
 * `TauCeti.average_mono_ae`: the average of integrable real functions is monotone under an almost
   everywhere inequality.
+* `TauCeti.setAverage_const_add`: on a set of positive finite measure, adding a constant `c` to an
+  integrable function adds `c` to its average.
 * `TauCeti.setLAverage_enorm_eq_ofReal_setAverage_norm`: the mean of the extended norm of an
   integrable function over a set is the `ENNReal.ofReal` of the mean of its norm.
 * `TauCeti.ofReal_setAverage_norm_le_setLAverage_enorm`: without integrability, the
@@ -224,6 +226,18 @@ theorem average_mono_ae {f g : X → ℝ} (hf : Integrable f μ) (hg : Integrabl
   exact mul_le_mul_of_nonneg_left (integral_mono_ae hf hg h) (inv_nonneg.2 measureReal_nonneg)
 
 end Mono
+
+section ConstAdd
+
+/-- On a set of positive finite measure, adding a constant to an integrable function adds it to
+the average. -/
+theorem setAverage_const_add {X E : Type*} [MeasurableSpace X] [NormedAddCommGroup E]
+    [NormedSpace ℝ E] [CompleteSpace E] {μ : Measure X} {s : Set X} {g : X → E} (c : E)
+    (hg : IntegrableOn g s μ) (h₀ : μ s ≠ 0) (hfin : μ s ≠ ∞) :
+    ⨍ x in s, (c + g x) ∂μ = c + ⨍ x in s, g x ∂μ := by
+  rw [setAverage_fun_add (integrableOn_const hfin) hg, setAverage_const h₀ hfin]
+
+end ConstAdd
 
 section Holder
 

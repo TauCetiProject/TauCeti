@@ -36,8 +36,8 @@ An integral bound `∫_s f ≤ a ∫_t g` between sets with `μ t = k μ s`, `k 
 `⨍_s f ≤ a k ⨍_t g` (`TauCeti.setAverage_le_mul_mul_setAverage_of_setIntegral_le`).
 
 On a set of positive finite measure, adding a constant `c` to an integrable function adds `c` to
-its average (`TauCeti.setAverage_const_add`), so `⨍_s (c + g) ≤ m` exactly when
-`∫_s g ≤ (m - c) μ(s)` (`TauCeti.setAverage_const_add_le_iff`).
+its average (`TauCeti.setAverage_const_add`, in `TauCeti.MeasureTheory.Integral.Average`), so
+`⨍_s (c + g) ≤ m` exactly when `∫_s g ≤ (m - c) μ(s)` (`TauCeti.setAverage_const_add_le_iff`).
 
 Splitting `f₂ = f - f₁` on `S` bounds `⨍_s ‖1_S f₂‖²` by `2 (⨍_s ‖1_S f‖² + G)` when
 `⨍_s ‖1_S f₁‖² ≤ G` (`TauCeti.setAverage_norm_indicator_sq_le_two_mul_add`). In particular
@@ -71,14 +71,6 @@ theorem setAverage_le_mul_add_of_ae_le {X : Type*} [MeasurableSpace X] {μ : Mea
       ≤ (μ.real s)⁻¹ * (k * ((∫ x in s, g₁ x ∂μ) + ∫ x in s, g₂ x ∂μ)) :=
         mul_le_mul_of_nonneg_left hI (inv_nonneg.2 measureReal_nonneg)
     _ = _ := by ring
-
-/-- On a set of positive finite measure, adding a constant to an integrable function adds it to
-the average. -/
-theorem setAverage_const_add {X E : Type*} [MeasurableSpace X] [NormedAddCommGroup E]
-    [NormedSpace ℝ E] [CompleteSpace E] {μ : Measure X} {s : Set X} {g : X → E} (c : E)
-    (hg : IntegrableOn g s μ) (h₀ : μ s ≠ 0) (hfin : μ s ≠ ∞) :
-    ⨍ x in s, (c + g x) ∂μ = c + ⨍ x in s, g x ∂μ := by
-  rw [setAverage_fun_add (integrableOn_const hfin) hg, setAverage_const h₀ hfin]
 
 /-- On a set of positive finite measure, the average of `c + g` is at most `m` exactly when the
 integral of `g` is at most `(m - c) μ(s)`. -/
