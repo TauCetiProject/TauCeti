@@ -46,10 +46,9 @@ at most `(√n * c * μ(S)) ^ n / n!`. Since `nⁿ / n! ≤ eⁿ`, these bounds 
 The same domination gives the continuity of the Fredholm determinant: if measurable kernels `Kᵢ`
 are uniformly bounded on `s` and converge pointwise on `s` to `K`, then
 `det(I - Kᵢ) → det(I - K)` (`TauCeti.tendsto_fredholmDet`), and in particular under uniform
-convergence on `s` (`TendstoUniformlyOn.tendsto_fredholmDet`); under uniform convergence the
-kernel determinants themselves converge uniformly on `sⁿ`
-(`TendstoUniformlyOn.tendstoUniformlyOn_det_submatrix`). Quantitatively, the Fredholm determinant
-is Lipschitz in the sup norm of the kernel on `s` (`TauCeti.norm_fredholmDet_sub_le`).
+convergence on `s` (`TendstoUniformlyOn.tendsto_fredholmDet`). Quantitatively, the Fredholm
+determinant is Lipschitz in the sup norm of the kernel on `s`
+(`TauCeti.norm_fredholmDet_sub_le`).
 
 Only the kernel determinants at points of a set carrying `μ` enter, so the Fredholm determinant
 depends only on the values of the kernel there, and a gauge change `h x * K x y * (h y)⁻¹` leaves
@@ -70,6 +69,9 @@ determinantal point process.
   on a set `A` as the series of the integrals over `Aⁿ`.
 * `TauCeti.integral_det_submatrix_fin_zero`, `TauCeti.norm_integral_det_submatrix_le`: the
   `0`-th term of the series, and Hadamard's bound for its terms.
+* `TauCeti.integrable_det_submatrix`, `TauCeti.norm_setIntegral_det_submatrix_le`: the kernel
+  determinants of a bounded measurable kernel are integrable, and Hadamard's bound for their
+  integrals over any set of tuples.
 * `TauCeti.hasSum_fredholmDet`, `TauCeti.norm_fredholmDet_le`: convergence of the series for a
   finite measure and a bounded kernel, and the resulting bound.
 * `TauCeti.norm_fredholmDet_sub_le`: the Lipschitz bound in the sup norm of the kernel.
@@ -144,14 +146,44 @@ theorem ae_norm_det_submatrix_le (hs : ∀ᵐ x ∂μ, x ∈ s)
     simpa using norm_det_le_sqrt_card_mul_pow (A := (Matrix.of K).submatrix x x)
       fun i j ↦ hK _ (hx i) _ (hx j)
 
+/-- If the finite measure `μ` is carried by `s` and the measurable kernel `K` is bounded on
+`s × s`, the kernel determinants `det [K (xᵢ, xⱼ)]` are integrable with respect to `μⁿ`. -/
+theorem integrable_det_submatrix [IsFiniteMeasure μ] (hKm : Measurable (uncurry K))
+    (hs : ∀ᵐ x ∂μ, x ∈ s) (hK : ∀ x ∈ s, ∀ y ∈ s, ‖K x y‖ ≤ c) (n : ℕ) :
+    Integrable (fun x : Fin n → S ↦ ((Matrix.of K).submatrix x x).det)
+      (Measure.pi fun _ ↦ μ) :=
+  Integrable.of_bound (measurable_det_submatrix hKm).aestronglyMeasurable _
+    (ae_norm_det_submatrix_le hs hK n)
+
+/-- **Hadamard's bound for integrals of kernel determinants.** If the finite measure `μ` is
+carried by `s` and `‖K x y‖ ≤ c` on `s × s`, then for every set `A` of `n`-tuples
+`‖∫_A det [K (xᵢ, xⱼ)] dμⁿ‖ ≤ (√n * c) ^ n * μ(S) ^ n`. -/
+theorem norm_setIntegral_det_submatrix_le [IsFiniteMeasure μ] (hs : ∀ᵐ x ∂μ, x ∈ s)
+    (hK : ∀ x ∈ s, ∀ y ∈ s, ‖K x y‖ ≤ c) {n : ℕ} (A : Set (Fin n → S)) :
+    ‖∫ x in A, ((Matrix.of K).submatrix x x).det ∂(Measure.pi fun _ ↦ μ)‖ ≤
+      (√(n : ℝ) * c) ^ n * μ.real univ ^ n := by
+  have hpi : (Measure.pi fun _ : Fin n ↦ μ).real univ = μ.real univ ^ n := by
+    simp [measureReal_def, Measure.pi_univ]
+  rw [← hpi]
+  refine (norm_integral_le_of_norm_le_const
+    (ae_restrict_of_ae (ae_norm_det_submatrix_le hs hK n))).trans ?_
+  rw [measureReal_restrict_apply_univ]
+  rcases le_or_gt 0 ((√(n : ℝ) * c) ^ n) with hc | hc
+  · exact mul_le_mul_of_nonneg_left (measureReal_mono (subset_univ A)) hc
+  -- A negative bound on the norms of the determinants forces `μⁿ = 0`.
+  have h0 : Measure.pi (fun _ : Fin n ↦ μ) = 0 := by
+    rw [← ae_eq_bot, ← eventually_false_iff_eq_bot]
+    exact (ae_norm_det_submatrix_le hs hK n).mono fun x hx ↦
+      ((norm_nonneg _).trans hx).not_gt hc
+  simp [h0]
+
 /-- **Hadamard's bound for the Fredholm terms.** If the finite measure `μ` is carried by `s` and
 `‖K x y‖ ≤ c` on `s × s`, then `‖∫_{Sⁿ} det [K (xᵢ, xⱼ)] dμⁿ‖ ≤ (√n * c) ^ n * μ(S) ^ n`. -/
 theorem norm_integral_det_submatrix_le [IsFiniteMeasure μ] (hs : ∀ᵐ x ∂μ, x ∈ s)
     (hK : ∀ x ∈ s, ∀ y ∈ s, ‖K x y‖ ≤ c) (n : ℕ) :
     ‖∫ x : Fin n → S, ((Matrix.of K).submatrix x x).det ∂(Measure.pi fun _ ↦ μ)‖ ≤
-      (√(n : ℝ) * c) ^ n * μ.real univ ^ n :=
-  (norm_integral_le_of_norm_le_const (ae_norm_det_submatrix_le hs hK n)).trans_eq <| by
-    simp [measureReal_def, Measure.pi_univ]
+      (√(n : ℝ) * c) ^ n * μ.real univ ^ n := by
+  simpa using norm_setIntegral_det_submatrix_le hs hK (n := n) univ
 
 /-- The `n`-th term of the Fredholm series is at most `(√n * (c * μ(S))) ^ n / n!`. -/
 private theorem norm_fredholm_term_le [IsFiniteMeasure μ] (hs : ∀ᵐ x ∂μ, x ∈ s)
@@ -225,13 +257,8 @@ private theorem norm_fredholm_term_sub_le [IsFiniteMeasure μ] {L : S → S → 
       (-1 : 𝕜) ^ n / n.factorial *
         ∫ x : Fin n → S, ((Matrix.of L).submatrix x x).det ∂(Measure.pi fun _ ↦ μ)‖ ≤
       n * (√(n : ℝ) * c) ^ (n - 1) * √(n : ℝ) * μ.real univ ^ n / n.factorial * ε := by
-  have hint (M : S → S → 𝕜) (hMm : Measurable (uncurry M))
-      (hM : ∀ x ∈ s, ∀ y ∈ s, ‖M x y‖ ≤ c) :
-      Integrable (fun x : Fin n → S ↦ ((Matrix.of M).submatrix x x).det)
-        (Measure.pi fun _ ↦ μ) :=
-    Integrable.of_bound (measurable_det_submatrix hMm).aestronglyMeasurable _
-      (ae_norm_det_submatrix_le hs hM n)
-  rw [← mul_sub, ← integral_sub (hint K hKm hK) (hint L hLm hL), norm_mul, norm_div,
+  rw [← mul_sub, ← integral_sub (integrable_det_submatrix hKm hs hK n)
+    (integrable_det_submatrix hLm hs hL n), norm_mul, norm_div,
     norm_pow, norm_neg, norm_one, one_pow, RCLike.norm_natCast]
   -- The determinants differ by at most `n * (√n * c) ^ (n - 1) * (√n * ε)` on `sⁿ`.
   have hbound : ‖∫ x, (((Matrix.of K).submatrix x x).det -
@@ -300,46 +327,6 @@ theorem _root_.TendstoUniformlyOn.tendsto_fredholmDet {ι : Type*} {l : Filter �
     fun x hx y hy ↦ h.tendsto_at (mk_mem_prod hx hy)
   exact (h.eventually_forall_norm_le_add_one fun _ hq ↦ hK _ hq.1 _ hq.2).mono
     fun i hi x hx y hy ↦ hi (x, y) (mk_mem_prod hx hy)
-
-omit [MeasurableSpace S] in
-/-- **Kernel determinants under uniform convergence.** If kernels `Kᵢ` converge to `K` uniformly
-on `s × s` and `K` is bounded on `s × s`, the kernel determinants `det [Kᵢ (xₚ, x_q)]` converge to
-`det [K (xₚ, x_q)]` uniformly on `sᵏ`. For the kernels of determinantal point processes these
-determinants are the `k`-point correlation functions. -/
-theorem _root_.TendstoUniformlyOn.tendstoUniformlyOn_det_submatrix {ι : Type*} {l : Filter ι}
-    {Kᵢ : ι → S → S → 𝕜} (h : TendstoUniformlyOn (fun i ↦ uncurry (Kᵢ i)) (uncurry K) l (s ×ˢ s))
-    (hK : ∀ x ∈ s, ∀ y ∈ s, ‖K x y‖ ≤ c) (k : ℕ) :
-    TendstoUniformlyOn (fun i (x : Fin k → S) ↦ ((Matrix.of (Kᵢ i)).submatrix x x).det)
-      (fun x ↦ ((Matrix.of K).submatrix x x).det) l (univ.pi fun _ ↦ s) := by
-  have hK' (q : S × S) (hq : q ∈ s ×ˢ s) : ‖uncurry K q‖ ≤ |c| :=
-    (hK _ hq.1 _ hq.2).trans (le_abs_self c)
-  rw [Metric.tendstoUniformlyOn_iff]
-  intro ε hε
-  -- The determinant is Lipschitz with constant `L` on matrices with entries of norm at most
-  -- `|c| + 1`.
-  obtain ⟨L, hL⟩ : ∃ L : ℝ, L = k * (√(k : ℝ) * (|c| + 1)) ^ (k - 1) * √(k : ℝ) := ⟨_, rfl⟩
-  have hL0 : 0 ≤ L := by
-    rw [hL]
-    positivity
-  have hδ : 0 < ε / (L + 1) := div_pos hε (by linarith)
-  have hδL : L * (ε / (L + 1)) < ε := by
-    rw [mul_div_assoc', div_lt_iff₀ (by linarith)]
-    nlinarith
-  filter_upwards [Metric.tendstoUniformlyOn_iff.1 h _ hδ,
-    h.eventually_forall_norm_le_add_one hK'] with i hi hb x hx
-  have hxs (p q : Fin k) : (x p, x q) ∈ s ×ˢ s :=
-    mk_mem_prod (hx p (mem_univ _)) (hx q (mem_univ _))
-  rw [dist_eq_norm]
-  calc ‖((Matrix.of K).submatrix x x).det - ((Matrix.of (Kᵢ i)).submatrix x x).det‖
-      ≤ k * (√(k : ℝ) * (|c| + 1)) ^ (k - 1) * (√(k : ℝ) * (ε / (L + 1))) := by
-        simpa using norm_det_sub_det_le_sqrt_card (A := (Matrix.of K).submatrix x x)
-          (B := (Matrix.of (Kᵢ i)).submatrix x x)
-          (fun p q ↦ (hK' _ (hxs p q)).trans (by linarith)) (fun p q ↦ hb _ (hxs p q))
-          fun p q ↦ by simpa [dist_eq_norm] using (hi _ (hxs p q)).le
-    _ = L * (ε / (L + 1)) := by
-        rw [hL]
-        ring
-    _ < ε := hδL
 
 /-- **Gauge invariance.** A gauge change `h x * K x y * (h y)⁻¹` by a nowhere-vanishing `h` leaves
 the Fredholm determinant unchanged. -/

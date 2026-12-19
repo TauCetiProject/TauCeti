@@ -113,7 +113,6 @@ theorem IsAEPSDKernel.of_tendsto {K : S → S → 𝕜} {μ : Measure S} {s : Se
     (hpsd : ∀ i, IsAEPSDKernel (Kᵢ i) μ) (hs : ∀ᵐ x ∂μ, x ∈ s)
     (hlim : ∀ x ∈ s, ∀ y ∈ s, Tendsto (fun i ↦ Kᵢ i x y) l (𝓝 (K x y))) :
     IsAEPSDKernel K μ := by
-  have := RCLike.instOrderClosedTopology (K := 𝕜)
   refine isAEPSDKernel_iff.2 fun k ↦ ?_
   filter_upwards [ae_all_iff.2 fun i ↦ isAEPSDKernel_iff.1 (hpsd i) k,
     Measure.ae_pi_of_ae (μ := fun _ : Fin k ↦ μ) fun _ ↦ hs] with x hx hxs

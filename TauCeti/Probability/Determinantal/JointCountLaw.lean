@@ -17,6 +17,7 @@ import TauCeti.Analysis.Matrix.MeasurableSpace
 import TauCeti.Analysis.SpecificLimits.SqrtFactorial
 import TauCeti.MeasureTheory.Constructions.Pi
 import TauCeti.MeasureTheory.Function.L1Space.Integrable
+import TauCeti.Probability.GeneratingFunction.Multivariate
 import TauCeti.Topology.UniformSpace.UniformConvergence.Bounded
 
 /-!
@@ -30,8 +31,8 @@ the kernel `-K(x, y) g(y)` with respect to `μ` restricted to `W` (`TauCeti.IsJo
 joint law of the counts of a determinantal point process on pairwise disjoint bounded windows is one
 (`TauCeti.IsDeterminantal.isJointCountLaw_map`), and so is the law of at most one point of a
 rank-one kernel `r φ(x) conj(φ(y))` with `r ∫_W ‖φ‖² dμ ≤ 1`
-(`TauCeti.isJointCountLaw_mul_mul_conj`); when `1 < r ∫_W ‖φ‖² dμ` on a single window `W` there is
-none (`TauCeti.not_isJointCountLaw_mul_mul_conj`).
+(`TauCeti.isJointCountLaw_mul_mul_conj`); when `1 < r ∫_W ‖φ‖² dμ` there is none
+(`TauCeti.not_isJointCountLaw_mul_mul_conj`).
 
 The Fredholm determinant `det(I + K M_g)` is a power series in `z`. For an assignment `c` of `k`
 points to the windows, with `n j` points assigned to `B j`, the factor `∏ₚ (z (c p) - 1)` of the
@@ -48,7 +49,8 @@ converges absolutely, so that `det(I + K M_g) = ∑ₐ countLawCoeff K μ B a * 
 (`TauCeti.hasSum_countLawCoeff_mul_prod_pow`). The identity theorem on the polydisc then shows:
 
 * a joint count law is unique (`TauCeti.IsJointCountLaw.unique`), since a law on `ℕᵐ` is
-  determined by its generating function on the closed unit polydisc;
+  determined by its generating function on the unit polydisc
+  (`MeasureTheory.Measure.ext_of_integral_prod_pow`);
 * for a bounded measurable kernel, a joint count law gives probability
   `countLawCoeff K (μ.restrict W) B a` to the count vector `a`
   (`TauCeti.IsJointCountLaw.measureReal_singleton_eq_countLawCoeff`); for a determinantal point
@@ -108,33 +110,7 @@ namespace TauCeti
 
 variable {S 𝕜 : Type*} [RCLike 𝕜] {m : ℕ}
 
-/-! ### The expansion of `∏ₚ (z (c p) + w)` -/
-
-/-- For an assignment `c` of `k` points to `m` windows, with `n j = #{p | c p = j}` points in
-window `j`, the product `∏ₚ (z (c p) + w)` is the finite power series
-`∑ₐ (∏ⱼ w ^ (n j - a j) * C(n j, a j)) * ∏ⱼ z j ^ a j`. -/
-theorem hasSum_prod_pow_mul_choose_mul_prod_pow {k : ℕ} (c : Fin k → Fin m) (z : Fin m → 𝕜)
-    (w : 𝕜) :
-    HasSum (fun a : Fin m → ℕ ↦
-      (∏ j, w ^ (#{p | c p = j} - a j) * ((#{p | c p = j}).choose (a j) : 𝕜)) *
-        ∏ j, z j ^ a j)
-      (∏ p, (z (c p) + w)) := by
-  have hprod : ∏ p, (z (c p) + w) = ∏ j, (z j + w) ^ #{p | c p = j} := by
-    rw [← Finset.prod_fiberwise' Finset.univ c fun j ↦ z j + w]
-    exact Finset.prod_congr rfl fun j _ ↦ Finset.prod_const _
-  have hterm (a : Fin m → ℕ) :
-      (∏ j, w ^ (#{p | c p = j} - a j) * ((#{p | c p = j}).choose (a j) : 𝕜)) *
-        ∏ j, z j ^ a j =
-      ∏ j, z j ^ a j * w ^ (#{p | c p = j} - a j) * ((#{p | c p = j}).choose (a j) : 𝕜) := by
-    rw [← Finset.prod_mul_distrib]
-    exact Finset.prod_congr rfl fun j _ ↦ by ring
-  simp_rw [hterm, hprod, add_pow, Finset.prod_univ_sum]
-  refine hasSum_sum_of_ne_finset_zero fun a ha ↦ ?_
-  obtain ⟨j, hj⟩ : ∃ j, a j ∉ Finset.range (#{p | c p = j} + 1) := by
-    simpa [Fintype.mem_piFinset] using ha
-  refine Finset.prod_eq_zero (Finset.mem_univ j) ?_
-  rw [Nat.choose_eq_zero_of_lt (by simpa [Nat.lt_succ_iff] using hj)]
-  simp
+/-! ### The coefficients of `∏ₚ (z (c p) - 1)` -/
 
 /-- The coefficients `∏ⱼ (-1) ^ (n j - a j) * C(n j, a j)` of `∏ₚ (z (c p) - 1)` have norm at most
 `2 ^ k`. -/
@@ -142,7 +118,7 @@ private theorem norm_prod_neg_one_pow_mul_choose_le {k : ℕ} (c : Fin k → Fin
     (a : Fin m → ℕ) :
     ‖∏ j, (-1 : 𝕜) ^ (#{p | c p = j} - a j) * ((#{p | c p = j}).choose (a j) : 𝕜)‖ ≤
       2 ^ k := by
-  have h := le_hasSum (hasSum_prod_pow_mul_choose_mul_prod_pow (𝕜 := ℝ) c 1 1) a
+  have h := le_hasSum (hasSum_prod_pow_mul_choose_mul_prod_pow (R := ℝ) c 1 1) a
     fun _ _ ↦ by
       simp only [Pi.one_apply, one_pow, mul_one, Finset.prod_const_one]
       positivity
@@ -190,32 +166,11 @@ private theorem countLawCoeff_eq_tsum (a : Fin m → ℕ) :
     countLawCoeff K μ B a = ∑' k, countLawTerm K μ B a k :=
   (rfl)
 
-/-- The integral of a kernel determinant of a measurable kernel bounded by `c` on a set carrying
-the finite measure `μ`, over any set of tuples, has norm at most `(√k * c) ^ k * μ(S) ^ k`. -/
-private theorem norm_setIntegral_det_submatrix_le [IsFiniteMeasure μ]
-    (hKm : Measurable (uncurry K)) (hs : ∀ᵐ x ∂μ, x ∈ s) (hK : ∀ x ∈ s, ∀ y ∈ s, ‖K x y‖ ≤ c)
-    {k : ℕ} (A : Set (Fin k → S)) :
-    ‖∫ x in A, ((Matrix.of K).submatrix x x).det ∂(Measure.pi fun _ ↦ μ)‖ ≤
-      (√(k : ℝ) * c) ^ k * μ.real univ ^ k := by
-  have hint : Integrable (fun x : Fin k → S ↦ ((Matrix.of K).submatrix x x).det)
-      (Measure.pi fun _ ↦ μ) :=
-    Integrable.of_bound (measurable_det_submatrix hKm).aestronglyMeasurable _
-      (ae_norm_det_submatrix_le hs hK k)
-  calc ‖∫ x in A, ((Matrix.of K).submatrix x x).det ∂(Measure.pi fun _ ↦ μ)‖
-      ≤ ∫ x in A, ‖((Matrix.of K).submatrix x x).det‖ ∂(Measure.pi fun _ ↦ μ) :=
-        norm_integral_le_integral_norm _
-    _ ≤ ∫ x, ‖((Matrix.of K).submatrix x x).det‖ ∂(Measure.pi fun _ ↦ μ) :=
-        setIntegral_le_integral hint.norm (ae_of_all _ fun _ ↦ norm_nonneg _)
-    _ ≤ ∫ _x, (√(k : ℝ) * c) ^ k ∂(Measure.pi fun _ : Fin k ↦ μ) :=
-        integral_mono_ae hint.norm (integrable_const _) (ae_norm_det_submatrix_le hs hK k)
-    _ = (√(k : ℝ) * c) ^ k * μ.real univ ^ k := by
-        simp [measureReal_def, Measure.pi_univ, mul_comm]
-
 /-- The `k`-th term of the count-law series times `∏ⱼ z j ^ a j` has norm at most
 `(1 / k!) ∑ₑ (∏ⱼ C(n j, a j)) (∏ⱼ ‖z j‖ ^ a j) (√k * |c|) ^ k * μ(S) ^ k`. -/
-private theorem norm_countLawTerm_mul_prod_pow_le [IsFiniteMeasure μ]
-    (hKm : Measurable (uncurry K)) (hs : ∀ᵐ x ∂μ, x ∈ s) (hK : ∀ x ∈ s, ∀ y ∈ s, ‖K x y‖ ≤ c)
-    (B : Fin m → Set S) (z : Fin m → 𝕜) (a : Fin m → ℕ) (k : ℕ) :
+private theorem norm_countLawTerm_mul_prod_pow_le [IsFiniteMeasure μ] (hs : ∀ᵐ x ∂μ, x ∈ s)
+    (hK : ∀ x ∈ s, ∀ y ∈ s, ‖K x y‖ ≤ c) (B : Fin m → Set S) (z : Fin m → 𝕜) (a : Fin m → ℕ)
+    (k : ℕ) :
     ‖countLawTerm K μ B a k * ∏ j, z j ^ a j‖ ≤ (k.factorial : ℝ)⁻¹ * ∑ e : Fin k → Fin m,
       ((∏ j, ((#{p | e p = j}).choose (a j) : ℝ)) * ∏ j, ‖z j‖ ^ a j) *
         ((√(k : ℝ) * |c|) ^ k * μ.real univ ^ k) := by
@@ -231,16 +186,15 @@ private theorem norm_countLawTerm_mul_prod_pow_le [IsFiniteMeasure μ]
         rw [norm_mul]
         gcongr
         · simp [norm_prod, norm_mul, norm_pow]
-        · exact norm_setIntegral_det_submatrix_le hKm hs hK' _
+        · exact norm_setIntegral_det_submatrix_le hs hK' _
     _ = _ := by
         rw [Finset.sum_mul]
         exact Finset.sum_congr rfl fun e _ ↦ mul_right_comm _ _ _
 
 /-- The terms of the count-law series, multiplied by `∏ⱼ z j ^ a j`, are dominated by a summable
-family on `ℕ × ℕᵐ`, for a measurable kernel bounded on a set carrying the finite measure `μ`. -/
-private theorem summable_norm_countLawTerm_mul_prod_pow [IsFiniteMeasure μ]
-    (hKm : Measurable (uncurry K)) (hs : ∀ᵐ x ∂μ, x ∈ s) (hK : ∀ x ∈ s, ∀ y ∈ s, ‖K x y‖ ≤ c)
-    (B : Fin m → Set S) (z : Fin m → 𝕜) :
+family on `ℕ × ℕᵐ`, for a kernel bounded on a set carrying the finite measure `μ`. -/
+private theorem summable_norm_countLawTerm_mul_prod_pow [IsFiniteMeasure μ] (hs : ∀ᵐ x ∂μ, x ∈ s)
+    (hK : ∀ x ∈ s, ∀ y ∈ s, ‖K x y‖ ≤ c) (B : Fin m → Set S) (z : Fin m → 𝕜) :
     Summable fun q : ℕ × (Fin m → ℕ) ↦ ‖countLawTerm K μ B q.2 q.1 * ∏ j, z j ^ q.2 j‖ := by
   obtain ⟨R, hR⟩ : ∃ R : ℝ, R = ∑ j, ‖z j‖ := ⟨_, rfl⟩
   obtain ⟨D, hD⟩ : ∃ D : ℕ → ℝ, D = fun k : ℕ ↦ (√(k : ℝ) * |c|) ^ k * μ.real univ ^ k :=
@@ -259,7 +213,7 @@ private theorem summable_norm_countLawTerm_mul_prod_pow [IsFiniteMeasure μ]
     have h (e : Fin k → Fin m) : HasSum (fun a : Fin m → ℕ ↦
         ((∏ j, ((#{p | e p = j}).choose (a j) : ℝ)) * ∏ j, ‖z j‖ ^ a j) * D k)
         ((∏ p, (‖z (e p)‖ + 1)) * D k) := by
-      have := hasSum_prod_pow_mul_choose_mul_prod_pow (𝕜 := ℝ) e (fun j ↦ ‖z j‖) 1
+      have := hasSum_prod_pow_mul_choose_mul_prod_pow (R := ℝ) e (fun j ↦ ‖z j‖) 1
       simp only [one_pow, one_mul] at this
       exact this.mul_right _
     rw [hG]
@@ -289,12 +243,12 @@ private theorem summable_norm_countLawTerm_mul_prod_pow [IsFiniteMeasure μ]
           ring
   refine hGsum.of_nonneg_of_le (fun _ ↦ norm_nonneg _) fun q ↦ ?_
   rw [hG, hD]
-  exact norm_countLawTerm_mul_prod_pow_le hKm hs hK B z q.2 q.1
+  exact norm_countLawTerm_mul_prod_pow_le hs hK B z q.2 q.1
 
 /-- The `k`-th term of the count-law series has norm at most
 `(√k * (2 * m * |c| * μ(S))) ^ k / k!`. -/
-private theorem norm_countLawTerm_le [IsFiniteMeasure μ] (hKm : Measurable (uncurry K))
-    (hs : ∀ᵐ x ∂μ, x ∈ s) (hK : ∀ x ∈ s, ∀ y ∈ s, ‖K x y‖ ≤ c) (B : Fin m → Set S)
+private theorem norm_countLawTerm_le [IsFiniteMeasure μ] (hs : ∀ᵐ x ∂μ, x ∈ s)
+    (hK : ∀ x ∈ s, ∀ y ∈ s, ‖K x y‖ ≤ c) (B : Fin m → Set S)
     (a : Fin m → ℕ) (k : ℕ) :
     ‖countLawTerm K μ B a k‖ ≤ (√(k : ℝ) * (2 * m * |c| * μ.real univ)) ^ k / k.factorial := by
   have hK' : ∀ x ∈ s, ∀ y ∈ s, ‖K x y‖ ≤ |c| :=
@@ -310,7 +264,7 @@ private theorem norm_countLawTerm_le [IsFiniteMeasure μ] (hKm : Measurable (unc
         rw [norm_mul]
         gcongr
         · exact norm_prod_neg_one_pow_mul_choose_le e a
-        · exact norm_setIntegral_det_submatrix_le hKm hs hK' _
+        · exact norm_setIntegral_det_submatrix_le hs hK' _
     _ = _ := by
         simp only [Finset.sum_const, Finset.card_univ, Fintype.card_fun, Fintype.card_fin,
           nsmul_eq_mul, mul_pow]
@@ -326,24 +280,8 @@ private theorem hasSum_countLawTerm_mul_prod_pow [IsFiniteMeasure μ]
       ((-1) ^ k / k.factorial * ∫ x : Fin k → S,
         ((Matrix.of fun x y ↦ -(K x y * ∑ j, (B j).indicator (fun _ ↦ z j - 1) y)).submatrix
           x x).det ∂(Measure.pi fun _ ↦ μ)) := by
-  have hint : Integrable (fun x : Fin k → S ↦ ((Matrix.of K).submatrix x x).det)
-      (Measure.pi fun _ ↦ μ) :=
-    Integrable.of_bound (measurable_det_submatrix hKm).aestronglyMeasurable _
-      (ae_norm_det_submatrix_le hs hK k)
-  have hval : (-1 : 𝕜) ^ k / k.factorial * ∫ x : Fin k → S,
-      ((Matrix.of fun x y ↦ -(K x y * ∑ j, (B j).indicator (fun _ ↦ z j - 1) y)).submatrix
-        x x).det ∂(Measure.pi fun _ ↦ μ) =
-      (k.factorial : 𝕜)⁻¹ * ∑ e : Fin k → Fin m, (∏ p, (z (e p) - 1)) *
-        ∫ x in univ.pi fun p ↦ B (e p), ((Matrix.of K).submatrix x x).det
-          ∂(Measure.pi fun _ ↦ μ) := by
-    simp_rw [det_submatrix_neg_mul_sum_indicator K B (fun j ↦ z j - 1)]
-    rw [integral_const_mul, integral_finsetSum _ fun e _ ↦
-        (hint.indicator (MeasurableSet.univ_pi fun p ↦ hB (e p))).const_mul _,
-      ← mul_assoc, div_mul_eq_mul_div, ← mul_pow, neg_one_mul, neg_neg, one_pow, one_div]
-    congr 1
-    refine Finset.sum_congr rfl fun e _ ↦ ?_
-    rw [integral_const_mul, integral_indicator (MeasurableSet.univ_pi fun p ↦ hB (e p))]
-  rw [hval]
+  rw [neg_one_pow_div_factorial_mul_integral_det_submatrix_neg_mul_sum_indicator hB
+    fun _ ↦ (integrable_det_submatrix hKm hs hK k).integrableOn]
   have hfun : (fun a ↦ countLawTerm K μ B a k * ∏ j, z j ^ a j) = fun a ↦
       (k.factorial : 𝕜)⁻¹ * ∑ e : Fin k → Fin m,
         ((∏ j, (-1) ^ (#{p | e p = j} - a j) * ((#{p | e p = j}).choose (a j) : 𝕜)) *
@@ -370,7 +308,7 @@ theorem hasSum_countLawCoeff_mul_prod_pow [IsFiniteMeasure μ] (hKm : Measurable
     HasSum (fun a ↦ countLawCoeff K μ B a * ∏ j, z j ^ a j)
       (fredholmDet (fun x y ↦ -(K x y * ∑ j, (B j).indicator (fun _ ↦ z j - 1) y)) μ) := by
   have hF : Summable fun q : ℕ × (Fin m → ℕ) ↦ countLawTerm K μ B q.2 q.1 * ∏ j, z j ^ q.2 j :=
-    (summable_norm_countLawTerm_mul_prod_pow hKm hs hK B z).of_norm
+    (summable_norm_countLawTerm_mul_prod_pow hs hK B z).of_norm
   have htot : HasSum (fun q : ℕ × (Fin m → ℕ) ↦ countLawTerm K μ B q.2 q.1 * ∏ j, z j ^ q.2 j)
       (fredholmDet (fun x y ↦ -(K x y * ∑ j, (B j).indicator (fun _ ↦ z j - 1) y)) μ) := by
     have h := hF.hasSum.prod_fiberwise fun k ↦ hasSum_countLawTerm_mul_prod_pow hKm hs hK hB z k
@@ -383,12 +321,12 @@ theorem hasSum_countLawCoeff_mul_prod_pow [IsFiniteMeasure μ] (hKm : Measurable
   rw [countLawCoeff_eq_tsum, ← tsum_mul_right]
   exact (hrow a).hasSum
 
-/-- **The count-law coefficients are absolutely summable** when `K` is measurable and bounded on
-a set carrying the finite measure `μ`. -/
-theorem summable_norm_countLawCoeff [IsFiniteMeasure μ] (hKm : Measurable (uncurry K))
-    (hs : ∀ᵐ x ∂μ, x ∈ s) (hK : ∀ x ∈ s, ∀ y ∈ s, ‖K x y‖ ≤ c) (B : Fin m → Set S) :
+/-- **The count-law coefficients are absolutely summable** when `K` is bounded on a set carrying
+the finite measure `μ`. -/
+theorem summable_norm_countLawCoeff [IsFiniteMeasure μ] (hs : ∀ᵐ x ∂μ, x ∈ s)
+    (hK : ∀ x ∈ s, ∀ y ∈ s, ‖K x y‖ ≤ c) (B : Fin m → Set S) :
     Summable fun a ↦ ‖countLawCoeff K μ B a‖ := by
-  have h := summable_norm_countLawTerm_mul_prod_pow hKm hs hK B fun _ ↦ (1 : 𝕜)
+  have h := summable_norm_countLawTerm_mul_prod_pow hs hK B fun _ ↦ (1 : 𝕜)
   simp only [one_pow, Finset.prod_const_one, mul_one] at h
   have hswap := (Equiv.prodComm (Fin m → ℕ) ℕ).summable_iff.2 h
   refine Summable.of_nonneg_of_le (fun _ ↦ norm_nonneg _) (fun a ↦ ?_)
@@ -410,7 +348,7 @@ theorem tendsto_countLawCoeff {ι : Type*} {l : Filter ι} [l.IsCountablyGenerat
   refine tendsto_tsum_of_dominated_convergence
     (bound := fun k ↦ (√(k : ℝ) * (2 * m * |c| * μ.real univ)) ^ k / k.factorial)
     (by simpa using Real.summable_pow_mul_sqrt_mul_pow_div_factorial 0 _) (fun k ↦ ?_)
-    ((hm.and hb).mono fun i hi k ↦ norm_countLawTerm_le hi.1 hs hi.2 B a k)
+    (hb.mono fun i hi k ↦ norm_countLawTerm_le hs hi B a k)
   simp only [countLawTerm]
   refine Tendsto.const_mul _ (tendsto_finsetSum _ fun e _ ↦ Tendsto.const_mul _ ?_)
   refine tendsto_integral_filter_of_dominated_convergence (fun _ ↦ (√(k : ℝ) * |c|) ^ k)
@@ -444,53 +382,17 @@ structure IsJointCountLaw (K : S → S → 𝕜) (μ : Measure S) (B : Fin m →
       fredholmDet (fun x y ↦ -(K x y * ∑ j, (B j).indicator (fun _ ↦ z j - 1) y))
         (μ.restrict (⋃ j, B j))
 
-/-- On the closed unit polydisc, the generating function of a probability measure on `ℕᵐ` is the
-series of its masses. -/
-private theorem hasSum_measureReal_singleton_mul_prod_pow (Q : Measure (Fin m → ℕ))
-    [IsProbabilityMeasure Q] {z : Fin m → 𝕜} (hz : ∀ j, ‖z j‖ ≤ 1) :
-    HasSum (fun a ↦ (Q.real {a} : 𝕜) * ∏ j, z j ^ a j) (∫ a, ∏ j, z j ^ a j ∂Q) := by
-  have hint : Integrable (fun a : Fin m → ℕ ↦ ∏ j, z j ^ a j) Q := by
-    refine Integrable.of_bound (measurable_of_countable _).aestronglyMeasurable 1
-      (ae_of_all _ fun a ↦ ?_)
-    rw [norm_prod]
-    exact Finset.prod_le_one₀ (fun _ _ ↦ norm_nonneg _) fun j _ ↦ by
-      rw [norm_pow]
-      exact pow_le_one₀ (norm_nonneg _) (hz j)
-  simp only [integral_countable hint, RCLike.real_smul_eq_coe_mul]
-  refine (Summable.of_norm ?_).hasSum
-  simpa only [norm_mul, RCLike.norm_ofReal, abs_of_nonneg measureReal_nonneg] using
-    summable_measureReal_mul_norm_of_integrable hint
-
 namespace IsJointCountLaw
 
 variable {Q Q' : Measure (Fin m → ℕ)}
 
 /-- **Uniqueness of joint count laws**: a law on `ℕᵐ` is determined by its generating function
-on the closed unit polydisc. -/
+on the unit polydisc (`MeasureTheory.Measure.ext_of_integral_prod_pow`). -/
 theorem unique (h : IsJointCountLaw K μ B Q) (h' : IsJointCountLaw K μ B Q') : Q = Q' := by
   have := h.isProbabilityMeasure
   have := h'.isProbabilityMeasure
-  have hzero (a : Fin m → ℕ) : (Q.real {a} : 𝕜) - Q'.real {a} = 0 := by
-    refine eq_zero_of_forall_mem_ball_tsum_prod_pow_smul_eq_zero (𝕜 := 𝕜)
-      (c := fun a ↦ (Q.real {a} : 𝕜) - Q'.real {a}) (r := 1) one_pos ?_ (fun z hz ↦ ?_) a
-    · simp only [NNReal.coe_one, one_pow, mul_one]
-      refine ((summable_measureReal_mul_norm_of_integrable (integrable_const (1 : ℝ)) (ν := Q)).add
-        (summable_measureReal_mul_norm_of_integrable (integrable_const (1 : ℝ)) (ν := Q'))
-        ).of_nonneg_of_le (fun _ ↦ norm_nonneg _) fun a ↦ (norm_sub_le _ _).trans ?_
-      simp [abs_of_nonneg measureReal_nonneg]
-    · have hz' (j : Fin m) : ‖z j‖ ≤ 1 := (norm_le_pi_norm z j).trans (mem_ball_zero_iff.1 hz).le
-      have h1 := hasSum_measureReal_singleton_mul_prod_pow Q hz'
-      have h2 := hasSum_measureReal_singleton_mul_prod_pow Q' hz'
-      rw [h.integral_prod_pow z hz'] at h1
-      rw [h'.integral_prod_pow z hz'] at h2
-      rw [show (fun α ↦ (∏ i, z i ^ α i) • ((Q.real {α} : 𝕜) - Q'.real {α})) = fun a ↦
-          (Q.real {a} : 𝕜) * ∏ j, z j ^ a j - (Q'.real {a} : 𝕜) * ∏ j, z j ^ a j from
-        funext fun α ↦ by rw [smul_eq_mul]; ring]
-      exact (h1.sub h2).tsum_eq.trans (sub_self _)
-  refine Measure.ext_iff_singleton.2 fun a ↦ ?_
-  have ha : Q.real {a} = Q'.real {a} := by exact_mod_cast sub_eq_zero.1 (hzero a)
-  exact (ENNReal.toReal_eq_toReal_iff' (measure_ne_top _ _) (measure_ne_top _ _)).1
-    (by simpa only [measureReal_def] using ha)
+  exact Measure.ext_of_integral_prod_pow (𝕜 := 𝕜) fun z hz ↦
+    (h.integral_prod_pow z fun j ↦ (hz j).le).trans (h'.integral_prod_pow z fun j ↦ (hz j).le).symm
 
 /-- **The probabilities of a joint count law.** If `μ` restricted to `W = ⋃ⱼ B j` is finite and
 carried by a set on which `K` is measurable and bounded, and the windows are measurable, a joint
@@ -501,31 +403,23 @@ theorem measureReal_singleton_eq_countLawCoeff (h : IsJointCountLaw K μ B Q)
     (hB : ∀ j, MeasurableSet (B j)) (a : Fin m → ℕ) :
     (Q.real {a} : 𝕜) = countLawCoeff K (μ.restrict (⋃ j, B j)) B a := by
   have := h.isProbabilityMeasure
-  refine sub_eq_zero.1 (eq_zero_of_forall_mem_ball_tsum_prod_pow_smul_eq_zero (𝕜 := 𝕜)
-    (c := fun a ↦ (Q.real {a} : 𝕜) - countLawCoeff K (μ.restrict (⋃ j, B j)) B a) (r := 1)
-    one_pos ?_ (fun z hz ↦ ?_) a)
-  · simp only [NNReal.coe_one, one_pow, mul_one]
-    refine ((summable_measureReal_mul_norm_of_integrable (integrable_const (1 : ℝ)) (ν := Q)).add
-      (summable_norm_countLawCoeff hKm hs hK B)).of_nonneg_of_le (fun _ ↦ norm_nonneg _)
-        fun a ↦ (norm_sub_le _ _).trans ?_
-    simp [abs_of_nonneg measureReal_nonneg]
-  · have hz' (j : Fin m) : ‖z j‖ ≤ 1 := (norm_le_pi_norm z j).trans (mem_ball_zero_iff.1 hz).le
-    have h1 := hasSum_measureReal_singleton_mul_prod_pow Q hz'
-    rw [h.integral_prod_pow z hz'] at h1
-    have h2 := hasSum_countLawCoeff_mul_prod_pow hKm hs hK hB z
-    rw [show (fun α ↦ (∏ i, z i ^ α i) •
-        ((Q.real {α} : 𝕜) - countLawCoeff K (μ.restrict (⋃ j, B j)) B α)) = fun a ↦
-        (Q.real {a} : 𝕜) * ∏ j, z j ^ a j -
-          countLawCoeff K (μ.restrict (⋃ j, B j)) B a * ∏ j, z j ^ a j from
-      funext fun α ↦ by rw [smul_eq_mul]; ring]
-    exact (h1.sub h2).tsum_eq.trans (sub_self _)
+  have hQ : Summable fun a : Fin m → ℕ ↦ ‖(Q.real {a} : 𝕜)‖ * ((1 : ℝ≥0) : ℝ) ^ (∑ j, a j) := by
+    simpa [abs_of_nonneg measureReal_nonneg] using
+      summable_measureReal_mul_norm_of_integrable (integrable_const (1 : ℝ)) (ν := Q)
+  refine congrFun (eq_of_forall_mem_ball_tsum_prod_pow_smul_eq (𝕜 := 𝕜)
+    (c := fun a ↦ (Q.real {a} : 𝕜)) (d := countLawCoeff K (μ.restrict (⋃ j, B j)) B) one_pos hQ
+    (by simpa using summable_norm_countLawCoeff hs hK B) fun z hz ↦ ?_) a
+  have hz' (j : Fin m) : ‖z j‖ ≤ 1 := (norm_le_pi_norm z j).trans (mem_ball_zero_iff.1 hz).le
+  simp only [smul_eq_mul, mul_comm (∏ j, z j ^ _)]
+  rw [(hasSum_measureReal_singleton_mul_prod_pow Q hz').tsum_eq, h.integral_prod_pow z hz',
+    (hasSum_countLawCoeff_mul_prod_pow hKm hs hK hB z).tsum_eq]
 
-/-- **The void probability of a joint count law.** On measurable windows with union `W`, a joint
-count law of `K` gives probability `det(I - K)` to the count vector `0`: Fredholm's series of `K`
-with respect to `μ` restricted to `W`. -/
-theorem measureReal_singleton_zero_eq_fredholmDet (h : IsJointCountLaw K μ B Q)
-    (hB : ∀ j, MeasurableSet (B j)) :
-    (Q.real {0} : 𝕜) = fredholmDet K (μ.restrict (⋃ j, B j)) := by
+/-- The mass that a joint count law gives to the count vector `0` is its generating function at
+`z = 0`. -/
+private theorem measureReal_singleton_zero_eq (h : IsJointCountLaw K μ B Q) :
+    (Q.real {0} : 𝕜) =
+      fredholmDet (fun x y ↦ -(K x y * ∑ j, (B j).indicator (fun _ ↦ (0 : 𝕜) - 1) y))
+        (μ.restrict (⋃ j, B j)) := by
   have := h.isProbabilityMeasure
   have hzero : (fun a : Fin m → ℕ ↦ ∏ j, (0 : 𝕜) ^ a j) =
       ({0} : Set (Fin m → ℕ)).indicator fun _ ↦ 1 := by
@@ -538,7 +432,15 @@ theorem measureReal_singleton_zero_eq_fredholmDet (h : IsJointCountLaw K μ B Q)
   have h0 := h.integral_prod_pow 0 fun _ ↦ by simp
   simp only [Pi.zero_apply, hzero, integral_indicator_const _ (measurableSet_singleton _),
     RCLike.real_smul_eq_coe_mul, mul_one] at h0
-  rw [h0]
+  exact h0
+
+/-- **The void probability of a joint count law.** On measurable windows with union `W`, a joint
+count law of `K` gives probability `det(I - K)` to the count vector `0`: Fredholm's series of `K`
+with respect to `μ` restricted to `W`. -/
+theorem measureReal_singleton_zero_eq_fredholmDet (h : IsJointCountLaw K μ B Q)
+    (hB : ∀ j, MeasurableSet (B j)) :
+    (Q.real {0} : 𝕜) = fredholmDet K (μ.restrict (⋃ j, B j)) := by
+  rw [h.measureReal_singleton_zero_eq]
   refine fredholmDet_congr (ae_restrict_mem (MeasurableSet.iUnion hB)) fun x _ y hy ↦ ?_
   obtain ⟨j, hj⟩ := mem_iUnion.1 hy
   rw [Finset.sum_eq_single j (fun i _ hij ↦ indicator_of_notMem
@@ -592,7 +494,7 @@ pairwise disjoint measurable windows `B j`, and let `p j = r ∫_{B j} ‖φ‖�
 `∑ⱼ p j ≤ 1`. The law that puts mass `p j` on the count vector with a single point, in `B j`, and
 mass `1 - ∑ⱼ p j` on `0` is a joint count law of the rank-one kernel `r φ(x) conj(φ(y))`: both
 generating functions are `1 + ∑ⱼ p j (z j - 1)`. With one window this is the Bernoulli law of
-parameter `p 0`; with two windows each carrying half of the mass of `‖φ‖²` and `r = 1` it is
+parameter `p 0`; with `∫_W ‖φ‖² dμ = 1` split equally between two windows and `r = 1` it is
 `(z 0 + z 1) / 2`, which keeping only the diagonal blocks of the kernel would turn into
 `(1 + z 0) (1 + z 1) / 4`. -/
 theorem isJointCountLaw_mul_mul_conj {φ : S → 𝕜} (hB : ∀ j, MeasurableSet (B j))
@@ -631,30 +533,22 @@ theorem isJointCountLaw_mul_mul_conj {φ : S → 𝕜} (hB : ∀ j, MeasurableSe
   push_cast
   ring
 
-/-- **A rank-one kernel with an eigenvalue above `1` has no joint count law.** If
-`1 < r ∫_W ‖φ‖² dμ` on a measurable window `W`, the rank-one kernel `r φ(x) conj(φ(y))` has no
-joint count law on the single window `W`: its void probability would be
-`det(I - K) = 1 - r ∫_W ‖φ‖² dμ < 0`. With `TauCeti.isJointCountLaw_mul_mul_conj`, a rank-one
-kernel with `‖φ‖²` integrable on `W` has a joint count law on `W` if and only if
-`r ∫_W ‖φ‖² dμ ≤ 1`, for `0 ≤ r`. -/
-theorem not_isJointCountLaw_mul_mul_conj {φ : S → 𝕜} {W : Set S} (hW : MeasurableSet W) {r : ℝ}
-    (h1 : 1 < r * ∫ x in W, ‖φ x‖ ^ 2 ∂μ) (Q : Measure (Fin 1 → ℕ)) :
-    ¬ IsJointCountLaw (fun x y ↦ (r : 𝕜) * (φ x * (starRingEnd 𝕜) (φ y))) μ (fun _ ↦ W) Q := by
+/-- **A rank-one kernel with an eigenvalue above `1` has no joint count law.** If `‖φ‖²` is
+integrable on the measurable windows `B j` and `1 < ∑ⱼ r ∫_{B j} ‖φ‖² dμ`, the rank-one kernel
+`r φ(x) conj(φ(y))` has no joint count law on the windows: its void probability would be
+`1 - ∑ⱼ r ∫_{B j} ‖φ‖² dμ < 0`. With `TauCeti.isJointCountLaw_mul_mul_conj`, for `0 ≤ r` a
+rank-one kernel with `‖φ‖²` integrable on pairwise disjoint measurable windows has a joint count
+law on them if and only if `∑ⱼ r ∫_{B j} ‖φ‖² dμ ≤ 1`. -/
+theorem not_isJointCountLaw_mul_mul_conj {φ : S → 𝕜} (hB : ∀ j, MeasurableSet (B j))
+    (hφ : ∀ j, IntegrableOn (fun x ↦ ‖φ x‖ ^ 2) (B j) μ) {r : ℝ}
+    (h1 : 1 < ∑ j, r * ∫ x in B j, ‖φ x‖ ^ 2 ∂μ) (Q : Measure (Fin m → ℕ)) :
+    ¬ IsJointCountLaw (fun x y ↦ (r : 𝕜) * (φ x * (starRingEnd 𝕜) (φ y))) μ B Q := by
   intro h
-  have h0 := h.measureReal_singleton_zero_eq_fredholmDet fun _ ↦ hW
-  have hK : (fun x y ↦ (r : 𝕜) * (φ x * (starRingEnd 𝕜) (φ y))) =
-      fun x y ↦ Matrix.vecMulVec (fun x ↦ (r : 𝕜) * φ x) (fun y ↦ (starRingEnd 𝕜) (φ y)) x y := by
-    funext x y
-    rw [Matrix.vecMulVec_apply, mul_assoc]
-  have hint : ∫ x in W, (r : 𝕜) * φ x * (starRingEnd 𝕜) (φ x) ∂μ =
-      ((r * ∫ x in W, ‖φ x‖ ^ 2 ∂μ : ℝ) : 𝕜) := by
-    simp_rw [mul_assoc, RCLike.mul_conj, integral_const_mul]
-    rw [show (fun x ↦ ((‖φ x‖ : 𝕜) ^ 2)) = fun x ↦ ((‖φ x‖ ^ 2 : ℝ) : 𝕜) from
-      funext fun x ↦ by push_cast; rfl, integral_ofReal]
-    exact (RCLike.ofReal_mul _ _).symm
-  rw [iUnion_const, hK, fredholmDet_vecMulVec, hint] at h0
+  have h0 := h.measureReal_singleton_zero_eq
+  rw [fredholmDet_neg_mul_mul_conj_mul_sum_indicator hB hφ] at h0
   have hre := congrArg RCLike.re h0
-  simp only [RCLike.ofReal_re, map_sub, RCLike.one_re] at hre
+  simp only [RCLike.ofReal_re, map_add, RCLike.one_re, zero_sub, mul_neg, mul_one, map_neg,
+    map_sum, Finset.sum_neg_distrib] at hre
   linarith [measureReal_nonneg (μ := Q) (s := {0})]
 
 /-- **The convergence criterion for joint count laws** (AGZ §4.2, Soshnikov 2000). Let `μ`
@@ -793,7 +687,7 @@ theorem exists_isJointCountLaw_tendsto_measureReal {ι : Type*} {l : Filter ι} 
     (Eventually.of_forall fun i ↦ (h i).measurable_kernel) hB
   refine ⟨Q, hQ, fun a ↦ (hlim a).congr fun i ↦ ?_⟩
   rw [map_measureReal_apply ((h i).measurable_toNat_count hB) (measurableSet_singleton a)]
-  rfl
+  simp only [preimage, mem_singleton_iff]
 
 end IsDeterminantal
 
