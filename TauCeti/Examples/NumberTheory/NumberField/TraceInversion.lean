@@ -8,10 +8,9 @@ module
 public import TauCeti.NumberTheory.NumberField.TraceInversion
 public import TauCeti.NumberTheory.EffectiveBounds.WorkedExamples
 import Mathlib.NumberTheory.NumberField.Cyclotomic.Basic
-import Mathlib.RingTheory.Polynomial.GaussLemma
+import TauCeti.FieldTheory.GaloisGroups.Cubic
 import TauCeti.NumberTheory.NumberField.Index.PureCubic
 import TauCeti.RingTheory.AdjoinRoot.Basic
-import TauCeti.RingTheory.Polynomial.Eisenstein.Basic
 
 /-!
 # Examples of the trace inversion condition
@@ -95,7 +94,7 @@ example {A R : Type*} [CommRing A] [Algebra ℤ A] [CommRing R]
 
 section CubeRootTwo
 
-open Polynomial
+open _root_.Polynomial
 
 -- In any cubic field containing a cube root `θ` of `2`, the ring of integers is `ℤ[θ]` and the
 -- discriminant is `-27 · 2² = -108`, since `2` is squarefree and `2² ≢ 1 (mod 9)`.
@@ -117,14 +116,9 @@ example {K : Type*} [Field K] [NumberField K] (hK : Module.finrank ℚ K = 3) {�
   norm_num
   omega
 
-/-- `X³ - 2` is irreducible over `ℚ`: it is Eisenstein at `2`. -/
-local instance : Fact (Irreducible (X ^ 3 - C (2 : ℚ))) := by
-  have h := (IsPrimitive.Int.irreducible_iff_irreducible_map_cast
-    (monic_X_pow_sub_C (2 : ℤ) (n := 3) (by norm_num)).isPrimitive).mp
-    (irreducible_X_pow_sub_C_of_squarefree Int.prime_two.squarefree Int.prime_two.not_isUnit
-      (n := 3) (by norm_num))
-  rw [Polynomial.map_sub, Polynomial.map_pow, map_X, map_C, eq_intCast, Int.cast_ofNat] at h
-  exact ⟨h⟩
+/-- `X³ - 2` is irreducible over `ℚ`. -/
+local instance : Fact (Irreducible (X ^ 3 - C (2 : ℚ))) :=
+  ⟨by simpa [C_ofNat] using irreducible_X_pow_three_sub_two⟩
 
 /-- The cube root of two in `ℚ(∛2) = ℚ[X]/(X³ - 2)`, as an algebraic integer. -/
 private noncomputable def cubeRootTwo : 𝓞 (AdjoinRoot (X ^ 3 - C (2 : ℚ))) :=
