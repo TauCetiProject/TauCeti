@@ -610,7 +610,7 @@ theorem isOpen_setOf_forall_mapsTo_velocity_mem_not_hasEigenvalue_returnDerivati
 
 omit hv in
 /-- **Closed orbits through compact windows.** On a σ-compact manifold there are compact sets `K n`
-and compact sets `L m` covering the nonzero tangent vectors such that, for every `C¹` vector field
+and compact sets `L m` of nonzero tangent vectors such that, for every `C¹` vector field
 `w` and every property `P t x` of its closed orbits, `P` holds at every nonstationary closed orbit
 of `w`, at every positive return time `t` in the flow domain, exactly when it holds at the closed
 orbits contained in some `K n` on `[0, t]`, with return time at most some natural number `A` and

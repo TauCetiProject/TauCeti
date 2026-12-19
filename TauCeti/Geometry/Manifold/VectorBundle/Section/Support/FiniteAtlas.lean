@@ -103,8 +103,8 @@ theorem withSeminorms_finiteAtlasSeminorm_supportedIn {κ : Type*}
       .induced Subtype.val (frameTopology (I := I) (n := k) e' U' hU')
     WithSeminorms fun _ : Unit ↦
       (finiteAtlasSeminorm e U hU c K k le_rfl).comp (supportedIn I F k V C).subtype := by
-  -- The finite-atlas seminorm is continuous for the finer frame topology `τ`, hence for the
-  -- topology `τC'` that the coarser frame topology `τ'` induces on the sections supported in `C`.
+  -- The finite-atlas seminorm is continuous for the coarser frame topology `τ`, hence for the
+  -- topology `τC'` that the finer frame topology `τ'` induces on the sections supported in `C`.
   let τ := frameTopology (I := I) (n := k) e U hU
   let τ' := frameTopology (I := I) (n := k) e' U' hU'
   let τC' : TopologicalSpace (supportedIn I F k V C) := .induced Subtype.val τ'
