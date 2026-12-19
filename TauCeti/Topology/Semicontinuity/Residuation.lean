@@ -24,7 +24,8 @@ variable {X : Type*} [TopologicalSpace X] {a c : X → EReal}
 
 /-- A lower semicontinuous summand and an upper semicontinuous bound give an upper
 semicontinuous residual, even when both take infinite values. -/
-theorem LowerSemicontinuous.ereal_rightAddResiduation (ha : LowerSemicontinuous a)
+theorem LowerSemicontinuous.upperSemicontinuous_ereal_rightAddResiduation
+    (ha : LowerSemicontinuous a)
     (hc : UpperSemicontinuous c) :
     UpperSemicontinuous fun x ↦ AddQuantale.rightAddResiduation (a x) (c x) := by
   intro x b hb
@@ -38,7 +39,8 @@ theorem LowerSemicontinuous.ereal_rightAddResiduation (ha : LowerSemicontinuous 
 
 /-- An upper semicontinuous summand and a lower semicontinuous bound give a lower
 semicontinuous residual provided they never take the same infinite value. -/
-theorem UpperSemicontinuous.ereal_rightAddResiduation (ha : UpperSemicontinuous a)
+theorem UpperSemicontinuous.lowerSemicontinuous_ereal_rightAddResiduation
+    (ha : UpperSemicontinuous a)
     (hc : LowerSemicontinuous c) (ht : ∀ x, c x = ⊤ → a x ≠ ⊤)
     (hb : ∀ x, a x = ⊥ → c x ≠ ⊥) :
     LowerSemicontinuous fun x ↦ AddQuantale.rightAddResiduation (a x) (c x) := by

@@ -21,7 +21,8 @@ semicontinuity of the transform. Lower semicontinuity in the source variable alo
 attainment on each nonempty compact fibre. Combining the two semicontinuity results gives
 `TauCeti.continuous_cTransformExtended`. All results also apply to the symmetric transform.
 
-For separate hypotheses on the data, `UpperSemicontinuous.ereal_rightAddResiduation`
+For separate hypotheses on the data,
+`UpperSemicontinuous.lowerSemicontinuous_ereal_rightAddResiduation`
 supplies the lower semicontinuity assumption from a lower semicontinuous cost and an upper
 semicontinuous potential whenever they never take the same infinite value. In particular
 this works for a finite potential even in the presence of forbidden pairs.
@@ -44,7 +45,7 @@ theorem upperSemicontinuous_cTransformExtended [TopologicalSpace Y]
     UpperSemicontinuous (cTransformExtended c φ) := by
   rw [funext (cTransformExtended_apply c φ)]
   exact upperSemicontinuous_iInf fun x ↦
-    lowerSemicontinuous_const.ereal_rightAddResiduation (hc x)
+    lowerSemicontinuous_const.upperSemicontinuous_ereal_rightAddResiduation (hc x)
 
 /-- Upper semicontinuous cost sections in the source variable give an upper
 semicontinuous symmetric extended transform. -/
