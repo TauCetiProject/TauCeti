@@ -137,8 +137,7 @@ cylinder over `x`, and likewise along `v` as `s → -∞`. -/
 private theorem tendstoUniformlyOn_curry_floerJetCoeff_of_eventually_eq
     {Ju : ℝ × ℝ → V → V →L[ℝ] V} {Ks Kt : ℝ × ℝ → V → ℝ} (hJ : ContDiff ℝ 1 (uncurry J))
     (hH : ContDiff ℝ 2 (uncurry H))
-    (hJp : Periodic J 1) (hHp : Periodic H 1)
-    (hx : ∀ t, HasDerivAt x (ω.hamiltonianVectorField (H t) (x t)) t) (hxp : Periodic x 1)
+    (hx : ∀ t, HasDerivAt x (ω.hamiltonianVectorField (H t) (x t)) t)
     {l : Filter ℝ} (hux : TendstoUniformly (fun s t ↦ u (s, t)) x l)
     (hdux : TendstoUniformly (fun s t ↦ fderiv ℝ u (s, t))
       (fun t ↦ (snd ℝ ℝ ℝ).smulRight (ω.hamiltonianVectorField (H t) (x t))) l)
@@ -146,7 +145,8 @@ private theorem tendstoUniformlyOn_curry_floerJetCoeff_of_eventually_eq
     TendstoUniformlyOn (curry (ω.floerJetCoeff Ju Ks Kt u))
       (fun t ↦ ω.floerJetCoeff (fun p ↦ J p.2) (fun _ _ ↦ 0) (fun p ↦ H p.2) (fun p ↦ x p.2)
         (0, t)) l (Icc 0 1) :=
-  (ω.tendstoUniformlyOn_curry_floerJetCoeff hJ hH hJp hHp hx hxp hux hdux).congr
+  (ω.tendstoUniformlyOn_curry_floerJetCoeff hJ hH hx hux.tendstoUniformlyOn
+    hdux.tendstoUniformlyOn).congr
     (hdu.mono fun _ hs t _ ↦ (ω.floerJetCoeff_congr_data u (hs t).1 (hs t).2.1 (hs t).2.2).symm)
 
 section Exponent
@@ -199,8 +199,8 @@ theorem eventually_exists_rightInverse_coprod_floerSobolevOperator_preglue_of_ev
         ‖Q‖ ≤ 8 * (‖Q₁‖ + ‖Q₂‖) := by
   -- The stabilized operators of the glued coefficient fields have right inverses bounded by `4 K`.
   obtain ⟨R₀, hR₀⟩ := exists_forall_ge_exists_rightInverse_coprod_jetOperator_gluedCoeff hMu hMv
-    (tendstoUniformlyOn_curry_floerJetCoeff_of_eventually_eq hJ hH hJp hHp hx hxp hux hdux hdu)
-    (tendstoUniformlyOn_curry_floerJetCoeff_of_eventually_eq hJ hH hJp hHp hx hxp hvx hdvx hdv)
+    (tendstoUniformlyOn_curry_floerJetCoeff_of_eventually_eq hJ hH hx hux hdux hdu)
+    (tendstoUniformlyOn_curry_floerJetCoeff_of_eventually_eq hJ hH hx hvx hdvx hdv)
     hι₁ hι₂ (by rw [← floerSobolevOperator_def ω q]; exact hQ₁)
     (by rw [← floerSobolevOperator_def ω q]; exact hQ₂)
   obtain ⟨K, hK⟩ : ∃ K, K = ‖Q₁‖ + ‖Q₂‖ := ⟨_, rfl⟩
@@ -450,8 +450,8 @@ theorem eventually_isFredholm_and_index_floerSobolevOperator_preglue_of_eventual
   obtain ⟨ε, hε, R₀, hR₀⟩ :=
     exists_pos_exists_forall_ge_isFredholm_and_index_eq_of_norm_sub_jetOperator_gluedCoeff_le
       hq hMu hMv
-      (tendstoUniformlyOn_curry_floerJetCoeff_of_eventually_eq hJ hH hJp hHp hx hxp hux hdux hdu)
-      (tendstoUniformlyOn_curry_floerJetCoeff_of_eventually_eq hJ hH hJp hHp hx hxp hvx hdvx hdv)
+      (tendstoUniformlyOn_curry_floerJetCoeff_of_eventually_eq hJ hH hx hux hdux hdu)
+      (tendstoUniformlyOn_curry_floerJetCoeff_of_eventually_eq hJ hH hx hvx hdvx hdv)
       hDu hDv
   filter_upwards [eventually_ge_atTop R₀,
     ω.eventually_norm_floerSobolevOperator_preglue_sub_le_of_eventually_eq (q := q)
@@ -680,8 +680,8 @@ theorem eventually_forall_projKerOfRightInverse_gluingKerMap_bijective_preglue_o
     rw [← floerSobolevOperator_def ω q]
     infer_instance
   obtain ⟨R₀, hR₀⟩ := exists_forall_ge_forall_gluingKerMap_bijective hq hMu hMv
-    (tendstoUniformlyOn_curry_floerJetCoeff_of_eventually_eq hJ hH hJp hHp hx hxp hux hdux hdu)
-    (tendstoUniformlyOn_curry_floerJetCoeff_of_eventually_eq hJ hH hJp hHp hx hxp hvx hdvx hdv)
+    (tendstoUniformlyOn_curry_floerJetCoeff_of_eventually_eq hJ hH hx hux hdux hdu)
+    (tendstoUniformlyOn_curry_floerJetCoeff_of_eventually_eq hJ hH hx hvx hdvx hdv)
     hι₁ hι₂ (by rw [← floerSobolevOperator_def ω q]; exact hQ₁)
     (by rw [← floerSobolevOperator_def ω q]; exact hQ₂) C
   -- The stabilized operators along `w_R` and of the glued coefficient field are within
