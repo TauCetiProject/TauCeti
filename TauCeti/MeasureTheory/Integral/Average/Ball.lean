@@ -32,6 +32,7 @@ public section
 namespace TauCeti
 
 open MeasureTheory Metric Set Filter Topology
+open scoped ENNReal
 
 section Metric
 
@@ -112,6 +113,34 @@ theorem _root_.ContinuousOn.ballMean_sub_coe {f : E → ℝ} (hf : ContinuousOn 
     refine ballMean_mono fun y hy ↦ ?_
     rw [Pi.sub_apply, EReal.coe_sub]
     exact EReal.sub_le_sub (hφ y hy) le_rfl
+
+/-- The ball mean of an extended nonnegative function is at most its lower Lebesgue average over
+the open ball. No measurability is needed: every continuous minorant is integrable. -/
+theorem ballMean_coe_ennreal_le_setLAverage (f : E → ℝ≥0∞) :
+    ballMean (fun y ↦ (f y : EReal)) x r μ ≤ ((⨍⁻ y in ball x r, f y ∂μ : ℝ≥0∞) : EReal) := by
+  refine ballMean_le fun φ hφ ↦ ?_
+  -- Compare with the positive part `ψ = max φ 0`, whose average is a lower average.
+  set ψ : E → ℝ := fun y ↦ max (φ y) 0 with hψ_def
+  have hφi : IntegrableOn φ (ball x r) μ := φ.continuous.continuousOn.integrableOn_ball
+  have hψi : IntegrableOn ψ (ball x r) μ :=
+    (φ.continuous.max continuous_const).continuousOn.integrableOn_ball
+  have hψ₀ : ∀ y, 0 ≤ ψ y := fun _ ↦ le_max_right _ _
+  have hφψ : ⨍ y in ball x r, φ y ∂μ ≤ ⨍ y in ball x r, ψ y ∂μ := by
+    simp only [setAverage_eq, smul_eq_mul]
+    exact mul_le_mul_of_nonneg_left (setIntegral_mono hφi hψi fun _ ↦ le_max_left _ _)
+      (inv_nonneg.2 measureReal_nonneg)
+  have hψf : ENNReal.ofReal (⨍ y in ball x r, ψ y ∂μ) ≤ ⨍⁻ y in ball x r, f y ∂μ := by
+    rw [ofReal_setAverage hψi (ae_of_all _ hψ₀), setLAverage_eq]
+    gcongr ?_ / _
+    refine setLIntegral_mono' measurableSet_ball fun y hy ↦ ?_
+    have h := EReal.toENNReal_le_toENNReal (hφ y (ball_subset_closedBall hy))
+    rw [EReal.real_coe_toENNReal, EReal.toENNReal_coe] at h
+    simpa only [hψ_def, ENNReal.ofReal_max, ENNReal.ofReal_zero] using max_le h zero_le
+  calc ((⨍ y in ball x r, φ y ∂μ : ℝ) : EReal)
+      ≤ ((ENNReal.ofReal (⨍ y in ball x r, ψ y ∂μ) : ℝ≥0∞) : EReal) := by
+        rw [EReal.coe_ennreal_ofReal]
+        exact EReal.coe_le_coe_iff.2 (hφψ.trans (le_max_left _ _))
+    _ ≤ _ := EReal.coe_ennreal_le_coe_ennreal_iff.2 hψf
 
 omit [ProperSpace E] [IsFiniteMeasureOnCompacts μ] in
 /-- If a function is lower semicontinuous on an open ball of finite measure and bounded below
