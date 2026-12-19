@@ -94,4 +94,5 @@ theorem TauCeti.CategoryTheory.Recollement.kernel_eq_essImage [F.PreservesZeroMo
     G.kernel = R.essImage := by
   ext X
   obtain ⟨z, f, g, δ, hT⟩ := h X
+  refine (ObjectProperty.prop_inverseImage_iff IsZero G X).trans ?_
   exact (Triangle.mk f g δ).isZero_obj_iff_mem_essImage hT (Iso.refl _) (R.obj_mem_essImage z) hGR
