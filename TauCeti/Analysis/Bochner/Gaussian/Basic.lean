@@ -144,21 +144,16 @@ section General
 variable {V : Type*} [SeminormedAddCommGroup V] [InnerProductSpace ℝ V]
 
 /-- The translation-invariant kernel attached to the Gaussian, `(a, b) ↦ exp (-c‖a - b‖²)`, is
-positive definite for every `c ≥ 0`, on any real inner-product space. This is the kernel form of
-`isPositiveDefinite_cexp_neg_mul_sq_norm`, avoiding any explicit choice of involution on the
-domain.
-
-Positive definiteness constrains only finite families of points. The images of a finite family
-in the separation quotient span a finite-dimensional subspace, and the quotient map preserves all
-pairwise distances, so the kernel restricts to the Gaussian kernel of that subspace; the
-statement then follows from the finite-dimensional case, where the Gaussian is the characteristic
-function of the standard Gaussian measure. -/
+positive definite for every `c ≥ 0`, on any real inner-product space, seminormed ones included.
+This is the kernel form of `isPositiveDefinite_cexp_neg_mul_sq_norm`, avoiding any explicit choice
+of involution on the domain. -/
 theorem posSemidef_cexp_neg_mul_sq_norm {c : ℝ} (hc : 0 ≤ c) :
     Matrix.PosSemidef fun a b : V => Complex.exp (-(c * ‖a - b‖ ^ 2 : ℝ)) := by
   refine posSemidef_iff_finite_sum.mpr ⟨fun a b => ?_, fun {ι : Type} _ v x => ?_⟩
   · rw [RCLike.star_def, ← Complex.exp_conj, map_neg, Complex.conj_ofReal, norm_sub_rev]
   · -- Restrict to the span of the finite family in the separation quotient of `V`, a
-    -- finite-dimensional inner-product space.
+    -- finite-dimensional inner-product space; the quotient map preserves pairwise distances, and
+    -- there the Gaussian is the characteristic function of the standard Gaussian measure.
     let q : ι → SeparationQuotient V := fun i => .mk (v i)
     let W := Submodule.span ℝ (Set.range q)
     have : FiniteDimensional ℝ W := .span_of_finite ℝ (Set.finite_range q)
