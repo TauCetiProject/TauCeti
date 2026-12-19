@@ -132,7 +132,7 @@ private theorem tensorRep_mulVec_cup (x : UqSl2 q) :
     have hq0 : q ≠ 0 := Fact.out
     cases g <;> ext ⟨i, k⟩ <;> fin_cases i <;> fin_cases k <;>
       simp [Matrix.mulVec, dotProduct, Fintype.sum_prod_type, tensorRep_apply, coeff_apply,
-        cup, nativeChannelCup_coordinates, -Module.Basis.equivFun_apply, hq0, mul_comm]
+        cup, nativeChannelCup_coordinates, hq0, mul_comm]
   | mul x y hx hy =>
     rw [map_mul, ← Matrix.mulVec_mulVec, hy, Matrix.mulVec_smul, hx, smul_smul,
       Bialgebra.counit_mul,
@@ -149,7 +149,7 @@ private theorem cup_vecMul_tensorRep (x : UqSl2 q) :
     have hq0 : q ≠ 0 := Fact.out
     cases g <;> ext ⟨i, k⟩ <;> fin_cases i <;> fin_cases k <;>
       simp [Matrix.vecMul, dotProduct, Fintype.sum_prod_type, tensorRep_apply, coeff_apply,
-        cup, nativeChannelCup_coordinates, -Module.Basis.equivFun_apply, hq0, mul_comm]
+        cup, nativeChannelCup_coordinates, hq0, mul_comm]
   | mul x y hx hy =>
     rw [map_mul, ← Matrix.vecMul_vecMul, hx, Matrix.smul_vecMul, hy, smul_smul,
       Bialgebra.counit_mul]
@@ -162,10 +162,10 @@ private theorem coeff_relation_of_cup (i k : Fin 2) :
   ext x
   have h := congrFun (tensorRep_mulVec_cup hq β x) (i, k)
   simp only [Matrix.mulVec, dotProduct, Fintype.sum_prod_type, Fin.sum_univ_two,
-    cup, nativeChannelCup_coordinates,
+    cup, Module.Basis.equivFun_apply, nativeChannelCup_coordinates,
     tensorRep_apply] at h
   simp only [WithConv.ofConv_sub, WithConv.ofConv_smul, LinearMap.sub_apply, LinearMap.smul_apply,
-    LinearMap.convAlgebraMap_apply, cup, nativeChannelCup_coordinates]
+    LinearMap.convAlgebraMap_apply, cup, Module.Basis.equivFun_apply, nativeChannelCup_coordinates]
   fin_cases i <;> fin_cases k <;> simp at h ⊢ <;> linear_combination h
 
 /-- Invariance of the functional, as relations among coefficient functionals. -/
@@ -175,10 +175,10 @@ private theorem coeff_relation_of_cap (j l : Fin 2) :
   ext x
   have h := congrFun (cup_vecMul_tensorRep hq β x) (j, l)
   simp only [Matrix.vecMul, dotProduct, Fintype.sum_prod_type, Fin.sum_univ_two,
-    cup, nativeChannelCup_coordinates,
+    cup, Module.Basis.equivFun_apply, nativeChannelCup_coordinates,
     tensorRep_apply] at h
   simp only [WithConv.ofConv_sub, WithConv.ofConv_smul, LinearMap.sub_apply, LinearMap.smul_apply,
-    LinearMap.convAlgebraMap_apply, cup, nativeChannelCup_coordinates]
+    LinearMap.convAlgebraMap_apply, cup, Module.Basis.equivFun_apply, nativeChannelCup_coordinates]
   fin_cases j <;> fin_cases l <;> simp at h ⊢ <;> linear_combination h
 
 /-- The coefficient functionals of `b` and `c` commute. -/
@@ -195,16 +195,16 @@ private noncomputable def pairingTuple : OqSL2.GeneratorTuple q (WithConv (UqSl2
   c := coeff hq β 1 0
   d := coeff hq β 1 1
   a_mul_b := sub_eq_zero.mp (by
-    simpa [cup, nativeChannelCup_coordinates, -Module.Basis.equivFun_apply] using
+    simpa [cup, nativeChannelCup_coordinates] using
       coeff_relation_of_cup hq β 0 0)
   a_mul_c := sub_eq_zero.mp (by
-    simpa [cup, nativeChannelCup_coordinates, -Module.Basis.equivFun_apply] using
+    simpa [cup, nativeChannelCup_coordinates] using
       coeff_relation_of_cap hq β 0 0)
   b_mul_d := sub_eq_zero.mp (by
-    simpa [cup, nativeChannelCup_coordinates, -Module.Basis.equivFun_apply] using
+    simpa [cup, nativeChannelCup_coordinates] using
       coeff_relation_of_cap hq β 1 1)
   c_mul_d := sub_eq_zero.mp (by
-    simpa [cup, nativeChannelCup_coordinates, -Module.Basis.equivFun_apply] using
+    simpa [cup, nativeChannelCup_coordinates] using
       coeff_relation_of_cup hq β 1 1)
   b_mul_c := coeff_b_mul_coeff_c hq β
   a_mul_d_sub_d_mul_a := by
@@ -212,12 +212,12 @@ private noncomputable def pairingTuple : OqSL2.GeneratorTuple q (WithConv (UqSl2
     have h₁ := coeff_relation_of_cup hq β 0 1
     have h₂ := coeff_relation_of_cup hq β 1 0
     rw [← coeff_b_mul_coeff_c] at h₂
-    simp [cup, nativeChannelCup_coordinates, -Module.Basis.equivFun_apply,
+    simp [cup, nativeChannelCup_coordinates,
       Algebra.algebraMap_eq_smul_one] at h₁ h₂
     linear_combination (norm := skip) h₁ + q⁻¹ • h₂
     match_scalars <;> field_simp <;> ring
   a_mul_d_sub_b_mul_c := by
-    simpa [cup, nativeChannelCup_coordinates, -Module.Basis.equivFun_apply] using
+    simpa [cup, nativeChannelCup_coordinates] using
       coeff_relation_of_cup hq β 0 1
 
 /-- The algebra map `f ↦ ⟨·, f⟩` from `O_q(SL₂)` to the convolution algebra of functionals on

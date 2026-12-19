@@ -27,8 +27,8 @@ open BialgebraModule Module
 
 variable (q : ℂ) [Fact (q ≠ 0)]
 
-/-- The public CG formula in the original native tensor basis, with its totalized ratio. -/
-theorem nativeChannelCG_one_basis :
+/-- The CG formula in the original native tensor basis, with its totalized ratio. -/
+private theorem clebschGordanVector_one_eq_nativeChannelBasis :
     clebschGordanVector q 1 1 1 1 1 = nativeChannelBasis q (0, 1) +
       (-q * quantumInteger q 1 / quantumInteger q 1) • nativeChannelBasis q (1, 0) := by
   rw [clebschGordanVector_one, nativeChannelBasis_apply, nativeChannelBasis_apply,
@@ -37,13 +37,13 @@ theorem nativeChannelCG_one_basis :
   norm_num
 
 /-- All four native coordinates of the actual CG vector, without a generic hypothesis. -/
-theorem nativeChannelCG_one_coordinates :
+private theorem clebschGordanVector_one_coordinates :
     (nativeChannelBasis q).equivFun (clebschGordanVector q 1 1 1 1 1) (0, 0) = 0 ∧
     (nativeChannelBasis q).equivFun (clebschGordanVector q 1 1 1 1 1) (0, 1) = 1 ∧
     (nativeChannelBasis q).equivFun (clebschGordanVector q 1 1 1 1 1) (1, 0) =
       -q * quantumInteger q 1 / quantumInteger q 1 ∧
     (nativeChannelBasis q).equivFun (clebschGordanVector q 1 1 1 1 1) (1, 1) = 0 := by
-  rw [nativeChannelCG_one_basis]
+  rw [clebschGordanVector_one_eq_nativeChannelBasis]
   simp only [map_add, map_smul, Basis.equivFun_self,
     Pi.add_apply, Pi.smul_apply, smul_eq_mul]
   norm_num
@@ -54,15 +54,26 @@ private theorem nativeChannelCup_eq_clebschGordanVector_one_of_sq_ne_one
     nativeChannelCup q = clebschGordanVector q 1 1 1 1 1 := by
   have hd : q - q⁻¹ ≠ 0 :=
     fun h => hq ((sub_inv_eq_zero_iff (Fact.out : q ≠ 0)).mp h)
-  rw [nativeChannelCup, nativeChannelCG_one_basis, quantumInteger_one hd]
-  simp only [mul_one, div_one, neg_smul, sub_eq_add_neg]
+  have hc := clebschGordanVector_one_coordinates q
+  rw [quantumInteger_one hd] at hc
+  simp only [mul_one, div_one] at hc
+  apply (nativeChannelBasis q).equivFun.injective
+  funext ⟨i, j⟩
+  simp only [Basis.equivFun_apply]
+  rw [nativeChannelCup_coordinates]
+  simp only [Basis.equivFun_apply] at hc
+  fin_cases i <;> fin_cases j
+  · simpa using hc.1.symm
+  · simpa using hc.2.1.symm
+  · simpa using hc.2.2.1.symm
+  · simpa using hc.2.2.2.symm
 
 /-- At q²=1 the upstream totalized coefficient vanishes, leaving the pure tensor b₀₁. -/
-theorem nativeChannelCG_one_of_sq_eq_one (hq : q ^ 2 = 1) :
+theorem clebschGordanVector_one_of_sq_eq_one (hq : q ^ 2 = 1) :
     clebschGordanVector q 1 1 1 1 1 = nativeChannelBasis q (0, 1) := by
   have h1 : quantumInteger q 1 = 0 :=
     (quantumInteger_eq_zero_iff (Fact.out : q ≠ 0) 1).mpr (by simpa using hq)
-  rw [nativeChannelCG_one_basis, h1]
+  rw [clebschGordanVector_one_eq_nativeChannelBasis, h1]
   simp
 
 /-- The comparison fails exactly at the totalized q=±1 endpoints. -/
@@ -71,8 +82,9 @@ theorem nativeChannelCup_eq_clebschGordanVector_one_iff :
   constructor
   · intro h hq
     have hc := congrFun (congrArg ((nativeChannelBasis q).equivFun) h) (1, 0)
-    rw [nativeChannelCup_coordinates, nativeChannelCG_one_of_sq_eq_one q hq] at hc
-    simp only [Basis.equivFun_self] at hc
+    simp only [Basis.equivFun_apply] at hc
+    rw [nativeChannelCup_coordinates, clebschGordanVector_one_of_sq_eq_one q hq] at hc
+    simp only [Basis.repr_self] at hc
     have hz : q = 0 := by
       simpa using hc
     exact (Fact.out : q ≠ 0) hz

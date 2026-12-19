@@ -20,7 +20,7 @@ open BialgebraModule
 variable (q : ℂ) [Fact (q ≠ 0)]
 
 /-- The raw cup embeds the actual trivial representation into the native tensor. -/
-@[expose] def nativeChannelCupMap :
+def nativeChannelCupMap :
     Trivial ℂ (UqSl2 q) →ₗ[UqSl2 q] NativeChannelTensor q where
   toFun z := trivialEquiv ℂ (UqSl2 q) z • nativeChannelCup q
   map_add' z w := by simp [map_add, add_smul]
@@ -34,7 +34,7 @@ variable (q : ℂ) [Fact (q ≠ 0)]
       smul_smul, mul_comm]
 
 /-- The raw cap is a genuine intertwiner to the existing trivial representation. -/
-@[expose] def nativeChannelCapMap :
+def nativeChannelCapMap :
     NativeChannelTensor q →ₗ[UqSl2 q] Trivial ℂ (UqSl2 q) where
   toFun v := (trivialEquiv ℂ (UqSl2 q)).symm (nativeChannelCap q v)
   map_add' v w := by rw [map_add, map_add]
@@ -48,8 +48,8 @@ variable (q : ℂ) [Fact (q ≠ 0)]
       LinearEquiv.apply_symm_apply, nativeChannelCap_smul, counit_apply]
 
 /-- The cup map retains its original scalar coefficient and native cup vector. -/
-@[simp] theorem nativeChannelCupMap_apply (z : Trivial ℂ (UqSl2 q)) :
-    nativeChannelCupMap q z = trivialEquiv ℂ (UqSl2 q) z • nativeChannelCup q := rfl
+theorem nativeChannelCupMap_apply (z : Trivial ℂ (UqSl2 q)) :
+    nativeChannelCupMap q z = trivialEquiv ℂ (UqSl2 q) z • nativeChannelCup q := (rfl)
 
 /-- The cap map retains the original raw contraction coordinate. -/
 @[simp] theorem nativeChannelCapMap_apply (v : NativeChannelTensor q) :
@@ -60,12 +60,11 @@ variable (q : ℂ) [Fact (q ≠ 0)]
 theorem nativeChannelCupMap_injective : Function.Injective (nativeChannelCupMap q) := by
   intro z w h
   apply (trivialEquiv ℂ (UqSl2 q)).injective
-  have hc := congrArg ((nativeChannelBasis q).equivFun) h
-  simpa [nativeChannelCupMap_apply, map_smul, nativeChannelCup_coordinates,
-    -Module.Basis.equivFun_apply] using congrFun hc (0, 1)
+  have hc := congrArg (fun v => (nativeChannelBasis q).repr v (0, 1)) h
+  simpa [nativeChannelCupMap_apply, map_smul, nativeChannelCup_coordinates] using hc
 
 /-- Cup followed by cap is multiplication by the original channel eigenvalue. -/
-theorem nativeChannelCapMap_cupMap (z : Trivial ℂ (UqSl2 q)) :
+@[simp] theorem nativeChannelCapMap_cupMap (z : Trivial ℂ (UqSl2 q)) :
     nativeChannelCapMap q (nativeChannelCupMap q z) = (q ^ 2 + 1) • z := by
   apply (trivialEquiv ℂ (UqSl2 q)).injective
   rw [nativeChannelCapMap_apply, nativeChannelCupMap_apply, map_smul,
