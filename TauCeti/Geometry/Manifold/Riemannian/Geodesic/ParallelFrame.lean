@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Normal.Parallel
 public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Normal.Uniform
 public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Reparametrization
 public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Smoothness
+public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.AlongCurve
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.AlongCurve.Metric
 import TauCeti.Topology.Order.Interval.Basic
 
@@ -344,73 +345,6 @@ theorem IsGeodesicCurve.exists_parallel {γ : ℝ → M} (hγ : IsGeodesicCurve 
     (heq.mono fun u ↦ congrArg (TotalSpace.mk' E (γ u))), ?_⟩
   rw [alongCurve_congr (leviCivitaConnection I M) γ G heq]
   exact (hP (n t) t (Ioo_subset_Icc_self (hcover t))).2
-
-omit [I.Boundaryless] [T2Space M] in
-/-- The inner product of two fields with lifts differentiable on a preconnected parameter set and
-covariant derivative vanishing there is constant. -/
-theorem inner_eq_of_parallel_of_isPreconnected {s : Set ℝ} (hs : IsPreconnected s)
-    {γ : ℝ → M} {P Q : ∀ t, TangentSpace I (γ t)}
-    (hPsmooth : MDifferentiableOn 𝓘(ℝ) I.tangent
-      (fun t ↦ TotalSpace.mk' E (γ t) (P t)) s)
-    (hQsmooth : MDifferentiableOn 𝓘(ℝ) I.tangent
-      (fun t ↦ TotalSpace.mk' E (γ t) (Q t)) s)
-    (hPpar : ∀ t ∈ s, alongCurveWithin (leviCivitaConnection I M) γ P s t = 0)
-    (hQpar : ∀ t ∈ s, alongCurveWithin (leviCivitaConnection I M) γ Q s t = 0)
-    {a b : ℝ} (ha : a ∈ s) (hb : b ∈ s) :
-    inner ℝ (P a) (Q a) = inner ℝ (P b) (Q b) := by
-  have hproj : MDifferentiableOn I.tangent I
-      (fun v : TotalSpace E (TangentSpace I) => v.proj) univ :=
-    fun v _ ↦ ((Bundle.contMDiff_proj (F := E) (fun x : M ↦ TangentSpace I x) (IB := I) (n := ∞))
-      v).mdifferentiableAt (by simp) |>.mdifferentiableWithinAt
-  have hγd : MDifferentiableOn 𝓘(ℝ) I γ s := by
-    have h := hproj.comp hPsmooth (by intro t _; exact mem_univ _)
-    have hfun : ((fun v : TotalSpace E (TangentSpace I) => v.proj) ∘
-        (fun u ↦ TotalSpace.mk' E (γ u) (P u))) = γ := rfl
-    rwa [hfun] at h
-  have hPcoord : ∀ t ∈ s, DifferentiableWithinAt ℝ
-      (TauCeti.Manifold.sectionCoord ℝ (F := E) γ P (γ t)) s t :=
-    fun t ht ↦ TauCeti.Manifold.differentiableWithinAt_sectionCoord (γ := γ) (W := P) (x := γ t)
-      (hPsmooth t ht) (FiberBundle.mem_baseSet_trivializationAt E (TangentSpace I) (γ t))
-  have hQcoord : ∀ t ∈ s, DifferentiableWithinAt ℝ
-      (TauCeti.Manifold.sectionCoord ℝ (F := E) γ Q (γ t)) s t :=
-    fun t ht ↦ TauCeti.Manifold.differentiableWithinAt_sectionCoord (γ := γ) (W := Q) (x := γ t)
-      (hQsmooth t ht) (FiberBundle.mem_baseSet_trivializationAt E (TangentSpace I) (γ t))
-  exact (isMetricCompatible_leviCivitaConnection I).inner_eq_of_alongCurveWithin_eq_zero
-    hs hγd hPcoord hQcoord hPpar hQpar ha hb
-
-omit [I.Boundaryless] [T2Space M] in
-/-- The inner product of two parallel fields with differentiable lifts along `γ` is constant. -/
-theorem inner_eq_of_parallel {γ : ℝ → M} {P Q : ∀ t, TangentSpace I (γ t)}
-    (hPsmooth : ∀ t, MDifferentiableAt 𝓘(ℝ) I.tangent
-      (fun t ↦ TotalSpace.mk' E (γ t) (P t)) t)
-    (hQsmooth : ∀ t, MDifferentiableAt 𝓘(ℝ) I.tangent
-      (fun t ↦ TotalSpace.mk' E (γ t) (Q t)) t)
-    (hPpar : ∀ t, alongCurve (leviCivitaConnection I M) γ P t = 0)
-    (hQpar : ∀ t, alongCurve (leviCivitaConnection I M) γ Q t = 0)
-    (s t : ℝ) :
-    inner ℝ (P s) (Q s) = inner ℝ (P t) (Q t) :=
-  inner_eq_of_parallel_of_isPreconnected isPreconnected_univ
-    (fun u _ ↦ (hPsmooth u).mdifferentiableWithinAt)
-    (fun u _ ↦ (hQsmooth u).mdifferentiableWithinAt)
-    (fun u _ ↦ by simpa only [alongCurveWithin_univ] using hPpar u)
-    (fun u _ ↦ by simpa only [alongCurveWithin_univ] using hQpar u)
-    (mem_univ s) (mem_univ t)
-
-omit [I.Boundaryless] [T2Space M] in
-/-- The inner product of two smooth parallel fields along `γ` is constant, taking the conjunction
-hypotheses produced by `exists_parallel` and `contMDiffAt_curveVelocity_and_alongCurve_eq_zero`. -/
-theorem inner_eq_of_parallel_of_contMDiffAt {γ : ℝ → M} {P Q : ∀ t, TangentSpace I (γ t)}
-    (hP : ∀ t, ContMDiffAt 𝓘(ℝ) I.tangent ∞
-        (fun t ↦ TotalSpace.mk' E (γ t) (P t)) t ∧
-      alongCurve (leviCivitaConnection I M) γ P t = 0)
-    (hQ : ∀ t, ContMDiffAt 𝓘(ℝ) I.tangent ∞
-        (fun t ↦ TotalSpace.mk' E (γ t) (Q t)) t ∧
-      alongCurve (leviCivitaConnection I M) γ Q t = 0) (s t : ℝ) :
-    inner ℝ (P s) (Q s) = inner ℝ (P t) (Q t) :=
-  inner_eq_of_parallel (P := P) (Q := Q)
-    (fun u ↦ (hP u).1.mdifferentiableAt (by simp))
-    (fun u ↦ (hQ u).1.mdifferentiableAt (by simp))
-    (fun u ↦ (hP u).2) (fun u ↦ (hQ u).2) s t
 
 omit [I.Boundaryless] [T2Space M] in
 /-- A geodesic velocity field is smooth and parallel. -/

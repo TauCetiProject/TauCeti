@@ -31,6 +31,7 @@ variable {𝕜 : Type*} [RCLike 𝕜] {X : Type*} {E : X → Type*}
   [∀ x, NormedAddCommGroup (E x)] [∀ x, InnerProductSpace 𝕜 (E x)]
 
 /-- Transporting two vectors along an equality of base points preserves their inner product. -/
+@[simp]
 theorem inner_cast {x y : X} (h : x = y) (u v : E x) :
     inner 𝕜 (h ▸ u : E y) (h ▸ v : E y) = inner 𝕜 u v := by
   cases h
@@ -38,6 +39,7 @@ theorem inner_cast {x y : X} (h : x = y) (u v : E x) :
 
 /-- Transporting an orthonormal basis along an equality of base points commutes with applying it
 to a basis vector. -/
+@[simp]
 theorem cast_orthonormalBasis_apply {ι : Type*} [Fintype ι] {x y : X} (h : x = y)
     (b : OrthonormalBasis ι 𝕜 (E x)) (i : ι) :
     (h ▸ b : OrthonormalBasis ι 𝕜 (E y)) i = (h ▸ b i : E y) := by

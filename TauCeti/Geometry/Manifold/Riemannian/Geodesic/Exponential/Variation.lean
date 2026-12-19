@@ -62,8 +62,9 @@ only the interval values of the section; any endpoint where the section vanishes
   exponential map.
 * `TauCeti.Manifold.contMDiffAt_exponentialVariation_zero`: its joint regularity along the
   central curve.
-* `TauCeti.Manifold.exponentialVariation_apply_eq_of_endpoint`: an endpoint-periodic field has
-  an exponential variation whose curves are closed loops.
+* `TauCeti.Manifold.exponentialVariation_apply_eq_of_eq`: an endpoint-periodic field has
+  exponential variation with equal endpoint values; with the regularity and domain hypotheses of
+  the homotopy results, these are closed loops.
 * `TauCeti.Manifold.eventually_forall_smul_mem_expDomain` and
   `TauCeti.Manifold.eventually_forall_unitInterval_smul_mem_expDomain`: scaled field values stay
   in the exponential domain for all small parameters, uniformly on an interval (and on a unit
