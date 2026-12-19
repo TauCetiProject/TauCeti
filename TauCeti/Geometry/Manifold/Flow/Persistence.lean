@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Flow.Parametric
+public import TauCeti.Topology.VectorBundle.ZeroSection
 import TauCeti.Geometry.Manifold.Flow.RestPoint
 import TauCeti.Topology.FiberBundle.Separation
 import TauCeti.Geometry.Manifold.VectorBundle.Tangent.ZeroSectionCompl
@@ -62,8 +63,8 @@ also work for Banach models of `M`.
   condition on the flow domain or on the zeros of `v a₀`. A trajectory that stays in `K` is
   defined, by the escape lemma, and near a pair whose trajectory leaves `K` before its time the
   nearby trajectories leave `K` too. On a σ-compact manifold every closed orbit lies in a member of
-  a compact exhaustion, so the parameters for which all nonstationary closed orbits are
-  nondegenerate form a `Gδ` set
+  a compact exhaustion (`TauCeti.exists_isCompact_forall_ne_zero_iff_forall_mapsTo`), so the
+  parameters for which all nonstationary closed orbits are nondegenerate form a `Gδ` set
   (`TauCeti.isGδ_setOf_forall_ne_zero_not_hasEigenvalue_returnDerivative_param`).
 
 This is the openness step for nondegenerate closed orbits (a weaker condition than the
@@ -97,10 +98,13 @@ of closed orbits in the window.
 * `TauCeti.eventually_forall_mapsTo_velocity_mem_not_hasEigenvalue_returnDerivative`: the closed
   orbits contained in a compact set, with return time at most `A` and velocity in a closed set, stay
   nondegenerate under small changes of the parameter, on a manifold that need not be compact.
-* `TauCeti.isOpen_setOf_forall_mapsTo_velocity_mem_not_hasEigenvalue_returnDerivative`: the
+* `TauCeti.isOpen_setOf_forall_mapsTo_velocity_mem_not_hasEigenvalue_returnDerivative_param`: the
   parameters for which these closed orbits are nondegenerate form an open set.
 * `TauCeti.eventually_forall_mapsTo_velocity_mem_flowOf_ne`: the absence of such closed orbits
   persists as well.
+* `TauCeti.exists_isCompact_forall_ne_zero_iff_forall_mapsTo`: on a σ-compact manifold, a
+  property of all nonstationary closed orbits of a field is a property of the closed orbits in
+  countably many compact windows.
 * `TauCeti.isGδ_setOf_forall_ne_zero_not_hasEigenvalue_returnDerivative_param`: on a σ-compact
   manifold, the parameters for which every nonstationary closed orbit is nondegenerate form a `Gδ`
   set.
@@ -594,7 +598,7 @@ set `K`, a closed set `L` of tangent vectors and a real number `A`, the paramete
 every closed orbit of `v a` with return time `t ∈ (0, A]`, contained in `K` on `[0, t]` and with
 velocity in `L`, is nondegenerate at return time `t` for some transverse section, form an open
 set. -/
-theorem isOpen_setOf_forall_mapsTo_velocity_mem_not_hasEigenvalue_returnDerivative
+theorem isOpen_setOf_forall_mapsTo_velocity_mem_not_hasEigenvalue_returnDerivative_param
     (hK : IsCompact K) (hL : IsClosed L) (A : ℝ) :
     IsOpen {a | ∀ x, ∀ t ∈ Ioc 0 A, flowOf (v a) t x = x →
       MapsTo (fun s ↦ flowOf (v a) s x) (Icc 0 t) K →
@@ -604,25 +608,59 @@ theorem isOpen_setOf_forall_mapsTo_velocity_mem_not_hasEigenvalue_returnDerivati
     eventually_forall_mapsTo_velocity_mem_not_hasEigenvalue_returnDerivative hv hK hL
       fun x t ht _ ↦ ha x t ht
 
+omit hv in
+/-- **Closed orbits through compact windows.** On a σ-compact manifold there are compact sets `K n`
+and compact sets `L m` covering the nonzero tangent vectors such that, for every `C¹` vector field
+`w` and every property `P t x` of its closed orbits, `P` holds at every nonstationary closed orbit
+of `w`, at every positive return time `t` in the flow domain, exactly when it holds at the closed
+orbits contained in some `K n` on `[0, t]`, with return time at most some natural number `A` and
+velocity in some `L m`. A closed orbit is compact, so it lies in a member of a compact
+exhaustion. -/
+theorem exists_isCompact_forall_ne_zero_iff_forall_mapsTo [SigmaCompactSpace M] :
+    ∃ (K : ℕ → Set M) (L : ℕ → Set (TangentBundle I M)), (∀ n, IsCompact (K n)) ∧
+      (∀ m, IsCompact (L m)) ∧ (∀ m, L m ⊆ zeroSectionCompl E (TangentSpace (M := M) I)) ∧
+      ∀ w : (x : M) → TangentSpace I x, CMDiff 1 (fun y ↦ (⟨y, w y⟩ : TangentBundle I M)) →
+        ∀ P : ℝ → M → Prop,
+          ((∀ x, w x ≠ 0 → ∀ t > 0, (t, x) ∈ flowDomain w → flowOf w t x = x → P t x) ↔
+            ∀ p : ℕ × ℕ × ℕ, ∀ x, ∀ t ∈ Ioc 0 (p.2.1 : ℝ), flowOf w t x = x →
+              MapsTo (fun s ↦ flowOf w s x) (Icc 0 t) (K p.1) →
+              (⟨x, w x⟩ : TangentBundle I M) ∈ L p.2.2 → P t x) := by
+  have : LocallyCompactSpace H := I.locallyCompactSpace
+  have : LocallyCompactSpace M := ChartedSpace.locallyCompactSpace H M
+  -- The nonzero tangent vectors are σ-compact, and `M` has a compact exhaustion.
+  obtain ⟨L, hLc, hL⟩ := exists_isCompact_tangentBundle_ne_zero_iff_exists_mem (I := I) (M := M)
+  let K := CompactExhaustion.choice M
+  refine ⟨K, L, K.isCompact, hLc, fun m w hw ↦
+    (mem_zeroSectionCompl (F := E) (E := TangentSpace (M := M) I)).2
+      ((hL w.proj w.snd).2 ⟨m, hw⟩), fun w hw P ↦ ⟨?_, ?_⟩⟩
+  · rintro h ⟨n, A, m⟩ x t ht hper hmaps hxL
+    exact h x ((hL x _).2 ⟨m, hxL⟩) t ht.1
+      (mem_flowDomain_of_mapsTo hw (K.isCompact n) ht.1.le hmaps) hper
+  · intro h x hx t ht hD hper
+    -- The velocity lies in some `L m`.
+    obtain ⟨m, hm⟩ := (hL x _).1 hx
+    -- The orbit is the compact image of `[0, t]`, so it lies in some `K n`.
+    have hcont : ContinuousOn (fun s ↦ flowOf w s x) (Icc 0 t) :=
+      (isMIntegralCurveOn_flowOf hw x).continuousOn.mono fun s hs ↦
+        uIcc_subset_setOf_mem_flowDomain hD (Icc_subset_uIcc hs)
+    obtain ⟨n, hn⟩ := K.exists_superset_of_isCompact (isCompact_Icc.image_of_continuousOn hcont)
+    exact h ⟨n, ⌈t⌉₊, m⟩ x t ⟨ht, Nat.le_ceil t⟩ hper (fun s hs ↦ hn (mem_image_of_mem _ hs)) hm
+
 /-- **Nondegeneracy of all nonstationary closed orbits is a `Gδ` condition on the parameter.** Let
 `v` be a jointly `C¹` family of vector fields on a σ-compact manifold `M`, which need not be
 compact. The parameters `a` such that every closed orbit of `v a` through a point `x` with
 `v a x ≠ 0`, at every positive return time `t` in the flow domain, so with all its multiple covers,
 is nondegenerate at return time `t` for some transverse section form a `Gδ` set.
 
-A closed orbit is compact, so it lies in some member `K n` of a compact exhaustion of `M`, and its
-velocity lies in some member `L m` of a countable cover of the nonzero tangent vectors by compact
-sets. The set is therefore the intersection of the countably many open windows of
-`TauCeti.isOpen_setOf_forall_mapsTo_velocity_mem_not_hasEigenvalue_returnDerivative`. -/
+By `TauCeti.exists_isCompact_forall_ne_zero_iff_forall_mapsTo`, the set is the intersection of the
+countably many open windows of
+`TauCeti.isOpen_setOf_forall_mapsTo_velocity_mem_not_hasEigenvalue_returnDerivative_param`. -/
 theorem isGδ_setOf_forall_ne_zero_not_hasEigenvalue_returnDerivative_param [SigmaCompactSpace M] :
     IsGδ {a | ∀ x, v a x ≠ 0 → ∀ t > 0, (t, x) ∈ flowDomain (v a) → flowOf (v a) t x = x →
       ∃ g : M → ℝ, ContMDiffAt I 𝓘(ℝ) 1 g x ∧ mvfderiv I g x (v a x) ≠ 0 ∧
         ¬(returnDerivative (v a) g t x).HasEigenvalue 1} := by
-  have : LocallyCompactSpace H := I.locallyCompactSpace
-  have : LocallyCompactSpace M := ChartedSpace.locallyCompactSpace H M
-  -- The nonzero tangent vectors are σ-compact, and `M` has a compact exhaustion.
-  obtain ⟨L, hLc, hL⟩ := exists_isCompact_tangentBundle_ne_zero_iff_exists_mem (I := I) (M := M)
-  let K := CompactExhaustion.choice M
+  obtain ⟨K, L, hK, hLc, -, hiff⟩ := exists_isCompact_forall_ne_zero_iff_forall_mapsTo (I := I)
+    (M := M)
   have hset : {a | ∀ x, v a x ≠ 0 → ∀ t > 0, (t, x) ∈ flowDomain (v a) →
       flowOf (v a) t x = x → ∃ g : M → ℝ, ContMDiffAt I 𝓘(ℝ) 1 g x ∧
         mvfderiv I g x (v a x) ≠ 0 ∧ ¬(returnDerivative (v a) g t x).HasEigenvalue 1} =
@@ -632,25 +670,12 @@ theorem isGδ_setOf_forall_ne_zero_not_hasEigenvalue_returnDerivative_param [Sig
           ContMDiffAt I 𝓘(ℝ) 1 g x ∧ mvfderiv I g x (v a x) ≠ 0 ∧
             ¬(returnDerivative (v a) g t x).HasEigenvalue 1} := by
     ext a
-    simp only [mem_ofPred_eq, mem_iInter, Prod.forall]
-    constructor
-    · intro ha n A m x t ht hper hmaps hxL
-      have hD := mem_flowDomain_of_isCompact_of_mapsTo (x := x) (hv.apply_param a)
-        (K.isCompact n) ht.1.le fun s hs ↦ hmaps (Ico_subset_Icc_self hs.2)
-      exact ha x ((hL x _).2 ⟨m, hxL⟩) t ht.1 hD hper
-    · intro ha x hx t ht hD hper
-      -- The velocity lies in some `L m`.
-      obtain ⟨m, hm⟩ := (hL x _).1 hx
-      -- The orbit is the compact image of `[0, t]`, so it lies in some `K n`.
-      have hcont : ContinuousOn (fun s ↦ flowOf (v a) s x) (Icc 0 t) :=
-        (isMIntegralCurveOn_flowOf (hv.apply_param a) x).continuousOn.mono fun s hs ↦
-          uIcc_subset_setOf_mem_flowDomain hD (Icc_subset_uIcc hs)
-      obtain ⟨n, hn⟩ := K.exists_superset_of_isCompact (isCompact_Icc.image_of_continuousOn hcont)
-      exact ha n ⌈t⌉₊ m x t ⟨ht, Nat.le_ceil t⟩ hper
-        (fun s hs ↦ hn (mem_image_of_mem _ hs)) hm
+    simp only [mem_ofPred_eq, mem_iInter]
+    exact hiff (v a) (hv.apply_param a) fun t x ↦ ∃ g : M → ℝ, ContMDiffAt I 𝓘(ℝ) 1 g x ∧
+      mvfderiv I g x (v a x) ≠ 0 ∧ ¬(returnDerivative (v a) g t x).HasEigenvalue 1
   rw [hset]
   exact IsGδ.iInter_of_isOpen fun p ↦
-    isOpen_setOf_forall_mapsTo_velocity_mem_not_hasEigenvalue_returnDerivative hv
-      (K.isCompact p.1) (hLc p.2.2).isClosed p.2.1
+    isOpen_setOf_forall_mapsTo_velocity_mem_not_hasEigenvalue_returnDerivative_param hv
+      (hK p.1) (hLc p.2.2).isClosed p.2.1
 
 end TauCeti
