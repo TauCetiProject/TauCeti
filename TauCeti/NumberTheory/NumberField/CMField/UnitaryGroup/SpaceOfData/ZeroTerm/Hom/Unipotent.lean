@@ -83,12 +83,8 @@ theorem homSlice_zero_dataHeisenbergRep_unipotent
     (c : Matrix n₀ p (InfiniteAdeleRing E) × Matrix n₀ p 𝔸ᶠ[E])
     (b : Matrix p p (InfiniteAdeleRing E) × Matrix p p 𝔸ᶠ[E])
     (f : W.spaceOfData (pairSigns s' s)) :
-    let hj : star ((Units.mk0 W.j W.j_ne_zero : Eˣ) : E) = -(Units.mk0 W.j W.j_ne_zero : Eˣ) :=
-      W.star_j
-    let g := ((D.infiniteSplitting.unipotent
-        (Units.star_coe_map_eq_neg algebraMap_star_comm hj) c.1 b.1 : GL n (InfiniteAdeleRing E)),
-      (D.finiteSplitting.unipotent
-        (Units.star_coe_map_eq_neg algebraMap_star_comm hj) c.2 b.2 : GL n 𝔸ᶠ[E]))
+    let g : GL n (InfiniteAdeleRing E) × GL n 𝔸ᶠ[E] :=
+      D.adelicUnipotent (j := Units.mk0 W.j W.j_ne_zero) W.star_j c b
     let Y := (X.1 * D.infiniteSplitting.kCoord * (g.1 : Matrix n n _),
       X.2 * D.finiteSplitting.kCoord * (g.2 : Matrix n n _))
     D.homSlice T W μ θ θ₀ 0
@@ -99,13 +95,17 @@ theorem homSlice_zero_dataHeisenbergRep_unipotent
       W.dataHeisenbergRep (pairSigns s' s₀) (adelicUncurry E n' n₀
         (X.1 * c.1ᴴ * diagonal (fun i ↦ ((s₀ i : ℤ) : InfiniteAdeleRing E)), X.2 * c.2ᴴ))
         (D.homSlice T W μ θ θ₀ X f) := by
-  intro hj g Y
+  intro g Y
+  have hj : star ((Units.mk0 W.j W.j_ne_zero : Eˣ) : E) = -(Units.mk0 W.j W.j_ne_zero : Eˣ) :=
+    W.star_j
   have hk : (Y.1 * D.infiniteSplitting.k, Y.2 * D.finiteSplitting.k) = X := by
-    simp only [Y, g, Matrix.mul_assoc,
+    simp only [Y, g, D.adelicUnipotent_fst hj c b, D.adelicUnipotent_snd hj c b,
+      Matrix.mul_assoc,
       unipotent_mul_k, kCoord_mul_k, Matrix.mul_one, Prod.mk.eta]
   have hi : (Y.1 * D.infiniteSplitting.ι, Y.2 * D.finiteSplitting.ι) =
       (X.1 * c.1ᴴ * diagonal (fun i ↦ ((s₀ i : ℤ) : InfiniteAdeleRing E)), X.2 * c.2ᴴ) := by
-    simp only [Y, g, Matrix.mul_assoc,
+    simp only [Y, g, D.adelicUnipotent_fst hj c b, D.adelicUnipotent_snd hj c b,
+      Matrix.mul_assoc,
       unipotent_mul_ι, Matrix.mul_add, kCoord_mul_ι, kCoord_mul_k_mul,
       Matrix.mul_one, zero_add]
   rw [D.homSlice_dataHeisenbergRep T W μ hθ hθ₀, hk, hi, zero_add, zero_add]
@@ -120,6 +120,8 @@ theorem homSlice_zero_dataHeisenbergRep_unipotent
     (Units.star_coe_map_eq_neg algebraMap_star_comm hj) (finiteAdeleAddChar E)
     finiteAdeleAddChar_star (isHermitian_one) X.2 c.2 b.2
   simp only [Units.coe_map, MonoidHom.coe_ofClass, Units.val_mk0] at h₁ h₂
+  rw [← D.adelicUnipotent_fst hj c b] at h₁
+  rw [← D.adelicUnipotent_snd hj c b] at h₂
   rw [show X.1 * D.infiniteSplitting.kCoord * (g.1 : Matrix n n _) *
     D.infiniteSplitting.k = X.1 from congrArg Prod.fst hk] at h₁
   rw [show X.2 * D.finiteSplitting.kCoord * (g.2 : Matrix n n _) *
