@@ -55,13 +55,16 @@ vertical disc is `J`-holomorphic, it is a nonconstant `J`-holomorphic disc meeti
 integer is positive (`TauCeti.PositiveCohomologyAssignment.charge_pos_of_source_eq_prod`, for
 charts into a real normed space `F`, where the derivatives are taken).
 
-**Flat pseudoholomorphic curves.** The charts of tubes foliated by pseudoholomorphic normal discs
+**Images of linear maps along which `J` is standard.** The charts of tubes foliated by
+pseudoholomorphic normal discs
 (`TauCeti.exists_pos_exists_openPartialHomeomorph_pullbackEnd_apply_zero_mk_eq`), about the image
 of a real-linear map `ι` along which `J` is multiplication by `i`, are such product charts. So an
 assignment to a set meeting such a tube exactly in its core counts intersections with the core
 with a positive multiplicity
 (`TauCeti.PositiveCohomologyAssignment.exists_charge_pos_and_charge_eq_zeroCharge_mul`).
-An embedded pseudoholomorphic curve is of this form in coordinates that make it linear with `J`
+The hypotheses constrain `J` only at the points of the image of `ι`; they do not ask the range of
+`ι` to be a complex subspace. When it is, the image is a flat `J`-holomorphic curve, and an
+embedded pseudoholomorphic curve is of this form in coordinates that make it linear with `J`
 standard along it.
 
 ## Main results
@@ -78,8 +81,9 @@ standard along it.
 * `TauCeti.PositiveCohomologyAssignment.charge_pos_of_source_eq_prod`: when the vertical disc of
   the chart is `J`-holomorphic, its integer is positive.
 * `TauCeti.PositiveCohomologyAssignment.exists_charge_pos_and_charge_eq_zeroCharge_mul`:
-  a tube about a flat pseudoholomorphic curve on which every assignment supported on the core is
-  a positive multiple of the intersection number with the core.
+  a tube about the image of a real-linear map `ι`, along which `J` is standard, on which every
+  assignment supported on the core is a positive multiple of the intersection number with the
+  core.
 
 ## References
 
@@ -436,16 +440,17 @@ variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensi
   [NormedAddCommGroup F] [NormedSpace ℂ F] [FiniteDimensional ℂ F]
   {J : SmoothAlmostComplexStructure 𝓘(ℝ, F) F}
 
-/-- **Positive multiplicities along a flat pseudoholomorphic curve.** Let `ι : E → F` be real
-linear with `J` equal to multiplication by `i` along `ι` near `p₀`, so that `ι` traces a
-`J`-holomorphic curve, and let `ξ₀` be a normal direction as in
+/-- **Positive multiplicities along the image of a linear map.** Let `ι : E → F` be real
+linear with `J` equal to multiplication by `i` along `ι` near `p₀`; this constrains `J` only at
+the points of the image, and the image is a flat `J`-holomorphic curve when the range of `ι` is a
+complex subspace, which is not assumed. Let `ξ₀` be a normal direction as in
 `TauCeti.exists_pos_exists_openPartialHomeomorph_pullbackEnd_apply_zero_mk_eq`. Then there is a
 chart `e` of a tube `B(p₀, δ) × B(0, ε)` about the core `ι(B(p₀, δ))`, `e (p, 0) = ι p`, with the
 following property. Every positive cohomology assignment
 `A` to a set `Z` meeting the target of `e` exactly in the core gives the vertical disc
 `ℓ(w) = e(p₀, ε w)` a positive integer `m`, and gives every disc `σ` in the target of `e` with
 compact preimage of `Z` the integer `m` times the zero charge of its normal coordinate
-`(e⁻¹ ∘ σ).2`: near the curve, `A` counts intersections with the curve with multiplicity `m`. -/
+`(e⁻¹ ∘ σ).2`: near the core, `A` counts intersections with the core with multiplicity `m`. -/
 theorem exists_charge_pos_and_charge_eq_zeroCharge_mul {ι : E →L[ℝ] F}
     {p₀ : E} (hJι : ∀ᶠ p in 𝓝 p₀, ∀ v : F, I • v = J.toEndomorphism (ι p) v) {ξ₀ : F}
     (hξ₀ : ‖ξ₀‖ < 1) {K : NNReal}
