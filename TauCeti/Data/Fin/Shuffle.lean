@@ -138,7 +138,8 @@ theorem sum_finShuffles_image_comp_inl (F : Finset (Fin (m + n)) → β) :
     ∑ e ∈ finShuffles m n, F (univ.image (e ∘ Sum.inl)) =
       ∑ s ∈ powersetCard m (univ : Finset (Fin (m + n))), F s :=
   sum_nbij' (fun e : Fin m ⊕ Fin n ≃ Fin (m + n) ↦ univ.image (e ∘ Sum.inl))
-    (fun s ↦ (if h : #s = m then finSumEquivOfFinset h (card_compl_of_card_eq h)
+    (fun s ↦ (if h : #s = m then
+        finSumEquivOfFinset h (card_compl_of_card_eq (Fintype.card_fin _) h)
       else finSumFinEquiv : Fin m ⊕ Fin n ≃ Fin (m + n)))
     (fun e _ ↦ mem_powersetCard.mpr ⟨subset_univ _, card_image_comp_inl_fin e⟩)
     (fun s hs ↦ by
@@ -206,11 +207,12 @@ theorem sum_finShuffles_trans (G : (Fin m ⊕ Fin n ≃ Fin (m + n)) → β)
     ∑ e ∈ finShuffles m n, G (e.trans τ) = ∑ e ∈ finShuffles m n, G e := by
   classical
   let F : Finset (Fin (m + n)) → β := fun s ↦
-    if h : #s = m then G (finSumEquivOfFinset h (card_compl_of_card_eq h)) else 0
+    if h : #s = m then G (finSumEquivOfFinset h (card_compl_of_card_eq (Fintype.card_fin _) h))
+    else 0
   have hF : ∀ ρ, G ρ = F (univ.image (ρ ∘ Sum.inl)) := fun ρ ↦ by
     obtain ⟨α, γ, hρ⟩ :=
       ρ.exists_sumCongr_trans_finSumEquivOfFinset (card_image_comp_inl_fin ρ)
-        (card_compl_of_card_eq (card_image_comp_inl_fin ρ))
+        (card_compl_of_card_eq (Fintype.card_fin _) (card_image_comp_inl_fin ρ))
     simp only [F, dite_eq_left (card_image_comp_inl_fin ρ)]
     exact (congrArg G hρ).trans (hG α γ _)
   have hτ : ∀ e : Fin m ⊕ Fin n ≃ Fin (m + n),
