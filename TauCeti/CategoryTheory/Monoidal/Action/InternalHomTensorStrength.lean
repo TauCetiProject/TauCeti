@@ -112,27 +112,36 @@ noncomputable def internalHomTensorStrength (X : C) (n : M) :
   simp only [id_tensorHom_id, id_actionHom] at h
   rw [h]
 
+/-- The tensor comparison intertwines composition of arbitrary represented internal Homs. -/
+@[reassoc] theorem internalHomTensorStrength_comp {n : M} {S : M ⥤ C}
+    (adjS : actionRight C n ⊣ S) (X : C) (p : M) :
+    (α_ X (S.obj p) (R.obj n)).hom ≫ X ◁ internalHomComp adj adjS p ≫
+        internalHomTensorStrength adj X p =
+      internalHomTensorStrength adjS X p ▷ R.obj n ≫
+        internalHomComp adj adjS (X ⊙ₗ p) := by
+  apply (adj.homEquiv _ (X ⊙ₗ p)).symm.injective
+  simp only [Adjunction.homEquiv_counit, ← internalHomEval_eq_counit_app]
+  change ((α_ X (S.obj p) (R.obj n)).hom ≫ X ◁ internalHomComp adj adjS p ≫
+      internalHomTensorStrength adj X p) ⊵ₗ m ≫ internalHomEval adj (X ⊙ₗ p) =
+    (internalHomTensorStrength adjS X p ▷ R.obj n ≫
+      internalHomComp adj adjS (X ⊙ₗ p)) ⊵ₗ m ≫ internalHomEval adj (X ⊙ₗ p)
+  simp only [comp_actionHomLeft, Category.assoc, internalHomTensorStrength_eval,
+    internalHomComp_eval, whiskerLeft_actionHomLeft, whiskerRight_actionHomLeft,
+    Iso.inv_hom_id_assoc]
+  rw [← actionHomRight_comp, internalHomComp_eval,
+    ← action_exchange_assoc, internalHomTensorStrength_eval]
+  simp only [actionHomRight_comp]
+  rw [associator_actionHom_assoc]
+  have h := actionAssocIso_hom_naturality (𝟙 X) (𝟙 (S.obj p)) (internalHomEval adj n)
+  simp only [id_tensorHom_id, id_actionHom] at h
+  rw [reassoc_of% h]
+
 /-- The tensor comparison intertwines the internal endomorphism right actions. -/
 @[reassoc] theorem internalHomTensorStrength_rightAction (X : C) (n : M) :
     (α_ X (R.obj n) (R.obj m)).hom ≫ X ◁ internalHomRightAction adj n ≫
         internalHomTensorStrength adj X n =
       internalHomTensorStrength adj X n ▷ R.obj m ≫
         internalHomRightAction adj (X ⊙ₗ n) := by
-  apply (adj.homEquiv _ (X ⊙ₗ n)).symm.injective
-  simp only [Adjunction.homEquiv_counit, ← internalHomEval_eq_counit_app]
-  change ((α_ X (R.obj n) (R.obj m)).hom ≫ X ◁ internalHomRightAction adj n ≫
-      internalHomTensorStrength adj X n) ⊵ₗ m ≫ internalHomEval adj (X ⊙ₗ n) =
-    (internalHomTensorStrength adj X n ▷ R.obj m ≫
-      internalHomRightAction adj (X ⊙ₗ n)) ⊵ₗ m ≫ internalHomEval adj (X ⊙ₗ n)
-  simp only [comp_actionHomLeft, Category.assoc, internalHomTensorStrength_eval,
-    internalHomRightAction_eval, whiskerLeft_actionHomLeft, whiskerRight_actionHomLeft,
-    Iso.inv_hom_id_assoc]
-  rw [← actionHomRight_comp, internalHomRightAction_eval,
-    ← action_exchange_assoc, internalHomTensorStrength_eval]
-  simp only [actionHomRight_comp]
-  rw [associator_actionHom_assoc]
-  have h := actionAssocIso_hom_naturality (𝟙 X) (𝟙 (R.obj n)) (internalEndEval adj)
-  simp only [id_tensorHom_id, id_actionHom] at h
-  rw [reassoc_of% h]
+  simpa only [internalHomComp_self_left] using internalHomTensorStrength_comp adj adj X n
 
 end CategoryTheory.MonoidalCategory.MonoidalLeftAction

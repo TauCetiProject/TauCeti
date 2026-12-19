@@ -186,4 +186,90 @@ theorem internalHomUnitHomEquivOfExactPairing_naturality (X Y : C) [ExactPairing
     rw [Category.assoc, hi, ← Category.assoc]
   exact (congrArg (· ≫ i') hp').trans ht
 
+private theorem tensorRightAdjunction_counit_app (X Y A : C) [ExactPairing X Y] :
+    (tensorRightAdjunction X Y).counit.app A =
+      (α_ A Y X).hom ≫ A ◁ ε_ X Y ≫ (ρ_ A).hom := by
+  rw [← Adjunction.homEquiv_symm_id, tensorRightAdjunction,
+    Adjunction.mkOfHomEquiv_homEquiv]
+  change (tensorRightHomEquiv (A ⊗ Y) X Y A).symm (𝟙 _) = _
+  simp only [tensorRightHomEquiv, Equiv.coe_fn_symm_mk, id_whiskerRight, Category.id_comp]
+
+/-- Evaluating the source-action internal-Hom comparison is tensor evaluation against the
+paired dual, followed by the original represented evaluation. -/
+@[reassoc] theorem internalHomActionIsoOfExactPairing_hom_app_eval (X Y : C)
+    [ExactPairing X Y] {S : M ⥤ C} (adj' : actionRight C (X ⊙ₗ m) ⊣ S) (p : M) :
+    (internalHomActionIsoOfExactPairing adj X Y adj').hom.app p ⊵ₗ (X ⊙ₗ m) ≫
+        (αₗ (R.obj p ⊗ Y) X m).inv ≫
+        ((α_ (R.obj p) Y X).hom ≫ R.obj p ◁ ε_ X Y ≫ (ρ_ (R.obj p)).hom) ⊵ₗ m ≫
+        internalHomEval adj p = internalHomEval adj' p := by
+  let a := internalHomActionAdjunctionOfExactPairing adj X Y
+  have h := Adjunction.rightAdjointUniq_hom_app_counit adj' a p
+  have ha : a.counit.app p = (αₗ (R.obj p ⊗ Y) X m).inv ≫
+      (tensorRightAdjunction X Y).counit.app (R.obj p) ⊵ₗ m ≫ internalHomEval adj p := by
+    dsimp only [a, internalHomActionAdjunctionOfExactPairing, Adjunction.ofNatIsoLeft,
+      NatTrans.comp_app, Functor.whiskerLeft_app]
+    rw [Adjunction.comp_counit_app, ← internalHomEval_eq_counit_app]
+    simp only [actionTensorRightIso, Functor.comp_obj]
+    rfl
+  rw [ha, tensorRightAdjunction_counit_app, ← internalHomEval_eq_counit_app] at h
+  exact h
+
+/-- The inverse source-action comparison evaluates by contracting the paired dual. -/
+@[reassoc] theorem internalHomActionIsoOfExactPairing_inv_app_eval (X Y : C)
+    [ExactPairing X Y] {S : M ⥤ C} (adj' : actionRight C (X ⊙ₗ m) ⊣ S) (p : M) :
+    (internalHomActionIsoOfExactPairing adj X Y adj').inv.app p ⊵ₗ (X ⊙ₗ m) ≫
+        internalHomEval adj' p = (αₗ (R.obj p ⊗ Y) X m).inv ≫
+          (tensorRightAdjunction X Y).counit.app (R.obj p) ⊵ₗ m ≫ internalHomEval adj p := by
+  let i : S.obj p ≅ R.obj p ⊗ Y := (internalHomActionIsoOfExactPairing adj X Y adj').app p
+  let c : (R.obj p ⊗ Y) ⊗ X ⟶ R.obj p := (tensorRightAdjunction X Y).counit.app (R.obj p)
+  have hc : c = (α_ (R.obj p) Y X).hom ≫ R.obj p ◁ ε_ X Y ≫ (ρ_ (R.obj p)).hom :=
+    tensorRightAdjunction_counit_app X Y (R.obj p)
+  have h : i.hom ⊵ₗ (X ⊙ₗ m) ≫ (αₗ (R.obj p ⊗ Y) X m).inv ≫
+      c ⊵ₗ m ≫ internalHomEval adj p = internalHomEval adj' p := by
+    rw [hc]
+    exact internalHomActionIsoOfExactPairing_hom_app_eval adj X Y adj' p
+  change i.inv ⊵ₗ (X ⊙ₗ m) ≫ internalHomEval adj' p = _
+  rw [← h]
+  simp only [← Category.assoc, ← comp_actionHomLeft, Iso.inv_hom_id, id_actionHomLeft,
+    Category.id_comp]
+  rfl
+
+/-- Tensoring the middle object in internal-Hom composition contracts the paired dual
+between the two factors. This is the source/target tensor compatibility of EGNO7.9.9. -/
+@[reassoc] theorem internalHomComp_tensor_middle (X Y : C) [ExactPairing X Y]
+    {n : M} {S T : M ⥤ C} (adjS : actionRight C n ⊣ S)
+    (adjT : actionRight C (X ⊙ₗ n) ⊣ T) (p : M) :
+    ((internalHomActionIsoOfExactPairing adjS X Y adjT).inv.app p ⊗ₘ
+        internalHomTensorStrength adj X n) ≫ internalHomComp adj adjT p =
+      (α_ (S.obj p ⊗ Y) X (R.obj n)).inv ≫
+        (tensorRightAdjunction X Y).counit.app (S.obj p) ▷ R.obj n ≫
+          internalHomComp adj adjS p := by
+  let e : T.obj p ≅ S.obj p ⊗ Y :=
+    (internalHomActionIsoOfExactPairing adjS X Y adjT).app p
+  let c : (S.obj p ⊗ Y) ⊗ X ⟶ S.obj p :=
+    (tensorRightAdjunction X Y).counit.app (S.obj p)
+  have he : e.inv ⊵ₗ (X ⊙ₗ n) ≫ internalHomEval adjT p =
+      (αₗ (S.obj p ⊗ Y) X n).inv ≫ c ⊵ₗ n ≫ internalHomEval adjS p :=
+    internalHomActionIsoOfExactPairing_inv_app_eval adjS X Y adjT p
+  apply (adj.homEquiv _ p).symm.injective
+  simp only [Adjunction.homEquiv_counit, ← internalHomEval_eq_counit_app]
+  change ((e.inv ⊗ₘ internalHomTensorStrength adj X n) ≫ internalHomComp adj adjT p) ⊵ₗ m ≫
+    internalHomEval adj p = ((α_ (S.obj p ⊗ Y) X (R.obj n)).inv ≫
+      c ▷ R.obj n ≫ internalHomComp adj adjS p) ⊵ₗ m ≫ internalHomEval adj p
+  simp only [tensorHom_def', comp_actionHomLeft, Category.assoc,
+    whiskerLeft_actionHomLeft, whiskerRight_actionHomLeft, Iso.inv_hom_id_assoc,
+    internalHomComp_eval]
+  rw [← action_exchange_assoc, ← actionHomRight_comp_assoc, internalHomTensorStrength_eval]
+  simp only [actionHomRight_comp, Category.assoc]
+  rw [he]
+  have h := actionAssocIso_inv_naturality (𝟙 (S.obj p ⊗ Y)) (𝟙 X) (internalHomEval adj n)
+  simp only [id_actionHom, id_tensorHom_id] at h
+  rw [reassoc_of% h, action_exchange_assoc]
+  have a := congrArg (fun f => (α_ (S.obj p ⊗ Y) X (R.obj n)).inv ⊵ₗ m ≫ f ≫
+    (αₗ (S.obj p ⊗ Y) X (R.obj n ⊙ₗ m)).inv)
+      (associator_actionHom (S.obj p ⊗ Y) X (R.obj n) m)
+  simp only [Category.assoc, inv_hom_actionHomLeft_assoc, Iso.hom_inv_id,
+    Category.comp_id] at a
+  rw [reassoc_of% a]
+
 end CategoryTheory.MonoidalCategory.MonoidalLeftAction
