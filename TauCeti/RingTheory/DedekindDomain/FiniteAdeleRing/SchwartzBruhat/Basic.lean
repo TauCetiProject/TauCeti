@@ -55,7 +55,8 @@ complementary boxes `integralBox S` and `integralBox Sᶜ` intersect in the inte
 maps into `integralBox Sᶜ` (`projectPlaces_mem_integralBox_compl`). A matrix with entries in the
 integral finite adeles maps `integralBox S` into itself (`Matrix.mulVec_mem_integralBox`), and
 `g ∈ GL_ι(Ô)` preserves it in both directions
-(`Matrix.GeneralLinearGroup.map_mulVec_mem_integralBox_iff`).
+(`Matrix.GeneralLinearGroup.map_mulVec_mem_integralBox_iff`,
+`Matrix.GeneralLinearGroup.indicator_integralBox_map_mulVec`).
 
 The definitions, expansion and criterion follow `New.IsSchwartzBruhat`, `New.integralBox`,
 `New.IsSchwartzBruhat.eq_sum_cosetIndicator` and `New.IsSchwartzBruhat.mem_of_cosets`, while the
@@ -135,6 +136,22 @@ theorem _root_.Matrix.GeneralLinearGroup.map_mulVec_mem_integralBox_iff [Fintype
   refine ⟨fun h ↦ ?_, Matrix.mulVec_mem_integralBox (hM _)⟩
   rw [← GeneralLinearGroup.coe_map_inv_mulVec_map_mulVec (integralAdeles R K).val.toRingHom g x]
   exact Matrix.mulVec_mem_integralBox (hM _) h
+
+open Matrix in
+/-- For `g ∈ GL_ι(Ô)`, the indicator of `B_S` at `g x` is the indicator of `B_S` of `f ∘ g` at
+`x`. -/
+theorem _root_.Matrix.GeneralLinearGroup.indicator_integralBox_map_mulVec [Fintype ι]
+    [DecidableEq ι] {M : Type*} [Zero M] (g : GL ι (integralAdeles R K))
+    {S : Set (HeightOneSpectrum R)} (f : (ι → FiniteAdeleRing R K) → M)
+    (x : ι → FiniteAdeleRing R K) :
+    (integralBox (K := K) (ι := ι) S : Set (ι → FiniteAdeleRing R K)).indicator f
+        ((g : Matrix ι ι (integralAdeles R K)).map (integralAdeles R K).val.toRingHom *ᵥ x) =
+      (integralBox (K := K) (ι := ι) S : Set _).indicator
+        (fun y ↦ f ((g : Matrix ι ι _).map (integralAdeles R K).val.toRingHom *ᵥ y)) x := by
+  have hiff := GeneralLinearGroup.map_mulVec_mem_integralBox_iff g (S := S) (x := x)
+  by_cases hx : x ∈ integralBox S
+  · rw [Set.indicator_of_mem (hiff.2 hx), Set.indicator_of_mem hx]
+  · rw [Set.indicator_of_notMem (hiff.not.2 hx), Set.indicator_of_notMem hx]
 
 /-- Membership in a box splits along `e : ι₁ ⊕ ι₂ ≃ ι`. -/
 theorem mem_integralBox_iff_comp_inl_and_comp_inr {ι₁ ι₂ : Type*} [Finite ι₁] [Finite ι₂]

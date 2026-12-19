@@ -83,9 +83,10 @@ private theorem adelicUnitaryGroup.exists_integralGL_eq_inv_finitePart_onHom
       ⟨((k : GL n 𝔸ᶠ[E]) : Matrix n n 𝔸ᶠ[E]) j.2 i.2,
         mem_integralAdelicUnitaryGroup_iff.1 hk _ _⟩ := by
     refine Subtype.ext ?_
-    rw [← integralGL_apply, hg, ← map_inv, ← map_inv, Prod.inv_mk, ← map_inv, ← map_inv,
-      coe_finitePart_onHom_ofFinite, inv_inv, kronecker_apply, transpose_apply]
-    rw [MulMemClass.mk_mul_mk]
+    -- Move the inverse inside: `u⁻¹` is the finite part of `onHom` at `(k⁻¹, k′⁻¹)`.
+    rw [← integralGL_apply, hg, ← map_inv, ← map_inv, Prod.inv_mk, ← map_inv, ← map_inv]
+    simp only [coe_finitePart_onHom_ofFinite, inv_inv, kroneckerMap_apply, transpose_apply,
+      MulMemClass.mk_mul_mk]
   rw [map_apply, hgij, map_mul, kronecker_apply, transpose_apply, ← map_inv,
     integralAdelicUnitaryReduction_apply_apply, integralAdelicUnitaryReduction_apply_apply]
   -- `↑(⟨k′, hk′⟩⁻¹) = k′⁻¹` inside the dependent residues.
@@ -122,23 +123,21 @@ theorem pairWeilRep_ofFinite_modDatum {k : finiteAdelicUnitaryGroup E n}
   set S := (𝔪.support : Set (HeightOneSpectrum (𝓞 E)))
   obtain ⟨g, hg, hgbar⟩ :=
     adelicUnitaryGroup.exists_integralGL_eq_inv_finitePart_onHom (𝔪 := 𝔪) (s := s) (s' := s') hk hk'
+  -- Integral matrices act on vectors through their entries.
+  have hact (h : GL (n' × n) (integralAdeles (𝓞 E) E)) (y : n' × n → 𝔸ᶠ[E]) :
+      integralGL E (n' × n) h • y =
+        (h : Matrix _ _ _).map (integralAdeles (𝓞 E) E).val.toRingHom *ᵥ y := by
+    rw [Units.smul_def, coe_integralGL, Matrix.smul_eq_mulVec]
   have hsmul (y : n' × n → 𝔸ᶠ[E]) : u⁻¹ • y =
       (g : Matrix _ _ _).map (integralAdeles (𝓞 E) E).val.toRingHom *ᵥ y := by
-    rw [← coe_integralGL, hg, Subgroup.smul_def, Units.smul_def, Matrix.smul_eq_mulVec]
-  -- `u` preserves the box above `𝔪`, by `map_mulVec_mem_integralBox_iff` at `g⁻¹`.
+    rw [Subgroup.smul_def, ← hg, hact]
+  -- `u` preserves the box above `𝔪`, by `indicator_integralBox_map_mulVec` at `g⁻¹`.
   have hbox (y : n' × n → 𝔸ᶠ[E]) :
       (integralBox (K := E) (ι := n' × n) S : Set (n' × n → 𝔸ᶠ[E])).indicator
         (fun _ ↦ (1 : ℂ)) (u • y) =
           (integralBox (K := E) (ι := n' × n) S : Set _).indicator (fun _ ↦ 1) y := by
-    have hy : u • y = ((g⁻¹ : GL _ _) : Matrix _ _ _).map
-        (integralAdeles (𝓞 E) E).val.toRingHom *ᵥ y := by
-      rw [← coe_integralGL, map_inv, hg, ← Subgroup.coe_inv, inv_inv, Subgroup.smul_def,
-        Units.smul_def, Matrix.smul_eq_mulVec]
-    have hiff := Matrix.GeneralLinearGroup.map_mulVec_mem_integralBox_iff g⁻¹ (S := S) (x := y)
-    rw [hy]
-    by_cases hm : y ∈ integralBox S
-    · rw [Set.indicator_of_mem (hiff.2 hm), Set.indicator_of_mem hm]
-    · rw [Set.indicator_of_notMem (hiff.not.2 hm), Set.indicator_of_notMem hm]
+    rw [← inv_inv u, Subgroup.smul_def, InvMemClass.coe_inv, ← hg, ← map_inv, hact]
+    exact Matrix.GeneralLinearGroup.indicator_integralBox_map_mulVec g⁻¹ _ y
   -- `u` moves the lift of `Ψ` to the lift of `Ψ′`.
   have hlift (y : n' × n → 𝔸ᶠ[E]) : integralBoxResidueLift S 𝔪.finitePart Ψ (u⁻¹ • y) =
       integralBoxResidueLift S 𝔪.finitePart (fun r ↦ Ψ
