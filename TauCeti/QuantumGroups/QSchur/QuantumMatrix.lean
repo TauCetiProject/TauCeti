@@ -101,6 +101,14 @@ def quantumRMatrix (ι : Type*) [LinearOrder ι] (q : Rˣ) : Matrix (ι × ι) (
     (if x = y then (if x.1 = x.2 then (q : R) else 1) else 0) +
       if x.swap = y ∧ x.2 < x.1 then (q : R) - ↑q⁻¹ else 0
 
+/-- The entries of the R-matrix: `q` on the diagonal at `(i, i)`, `1` on the rest of the
+diagonal, and `q - q⁻¹` at `((i, k), (k, i))` for `k < i`. -/
+theorem quantumRMatrix_apply {ι : Type*} [LinearOrder ι] (q : Rˣ) (x y : ι × ι) :
+    quantumRMatrix ι q x y =
+      (if x = y then (if x.1 = x.2 then (q : R) else 1) else 0) +
+        if x.swap = y ∧ x.2 < x.1 then (q : R) - ↑q⁻¹ else 0 :=
+  (rfl)
+
 variable {B : Type*} [Ring B] [Algebra R B] {ι : Type*} [LinearOrder ι] [Fintype ι]
 
 /-- Left multiplication by the R-matrix, entrywise. -/
