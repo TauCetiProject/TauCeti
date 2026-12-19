@@ -238,12 +238,21 @@ theorem ext {a b : DyckArea n} (h : ∀ j, a j = b j) : a = b :=
 theorem coe_mk (f : Fin n → ℕ) (h₀ h₁) : ⇑(⟨f, h₀, h₁⟩ : DyckArea n) = f :=
   rfl
 
+@[simp]
+theorem toFun_eq_coe (a : DyckArea n) : a.toFun = ⇑a :=
+  rfl
+
 instance : DecidableEq (DyckArea n) := fun a b =>
   decidable_of_iff (⇑a = ⇑b) DFunLike.coe_fn_eq
 
 /-- The bottom row of a Dyck path has area `0`. -/
 theorem apply_eq_zero_of_val_eq_zero (a : DyckArea n) {j : Fin n} (hj : j.val = 0) : a j = 0 :=
   a.toFun_eq_zero' j hj
+
+/-- The bottom row of a nonempty Dyck path has area `0`. -/
+@[simp]
+theorem apply_zero (a : DyckArea (n + 1)) : a 0 = 0 :=
+  a.apply_eq_zero_of_val_eq_zero rfl
 
 /-- Each row of a Dyck path has at most one more full cell than the row below it. -/
 theorem apply_le_apply_add_one (a : DyckArea n) {i j : Fin n} (hij : j.val = i.val + 1) :
@@ -447,7 +456,7 @@ private def touchCompositionAsSet (a : DyckArea n) : CompositionAsSet n where
     | zero => exact Finset.mem_insert_self _ _
     | succ m =>
       refine Finset.mem_insert_of_mem (Finset.mem_map.2 ⟨0, ?_, rfl⟩)
-      simpa using a.apply_eq_zero_of_val_eq_zero (j := 0) rfl
+      simp
   getLast_mem := Finset.mem_insert_self _ _
 
 /-- The **touch composition** of a Dyck path of size `n`: the composition of `n` whose blocks are
@@ -516,7 +525,7 @@ theorem mem_touchComposition_boundaries_ofDyckWord (p : DyckWord) (hp : p.semile
   · simp only [touchComposition_boundaries, Finset.mem_insert_self, true_iff, Fin.val_last]
     refine ⟨p.toList.length, ?_, ?_⟩ <;>
       rw [take_length, ← hp]
-    · rfl
+    · rw [DyckWord.semilength]
     · exact p.semilength_eq_count_D.symm
 
 end DyckArea
