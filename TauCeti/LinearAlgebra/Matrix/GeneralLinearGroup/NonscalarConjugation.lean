@@ -5,87 +5,96 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.LinearAlgebra.Matrix.Transvection
-import Mathlib.Tactic.LinearCombination
+public import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
+public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 
 /-!
-# Conjugates of a nonscalar matrix with a changed diagonal entry
+# Triangular form of a two-by-two matrix for a root of its characteristic polynomial
 
-A matrix over a commutative ring that is not a scalar matrix has an invertible conjugate.
-The diagonal entry of this conjugate at some index differs from the original entry.
+Let `A` be a two-by-two matrix over a commutative ring `K`, and let `v` be a vector such that `v`
+and `A v` form a basis. Let `u` be a root of the characteristic polynomial of `A` in a commutative
+`K`-algebra `R`. Then `A` is conjugate over `R` to the matrix with rows `(u, 1)` and
+`(0, tr A - u)`. The algebra `R` can have nilpotent elements, and `u` can be a repeated root.
+
+Over a field, such a vector `v` exists exactly when `A` is not a scalar matrix. For a scalar matrix
+the conclusion fails, because conjugation does not change the matrix.
 
 ## Main results
 
-* `Matrix.exists_conj_diagonal_entry_ne`: a nonscalar matrix has a conjugate with a changed
-  diagonal entry.
-
-## References
-
-* No external reference. The proof uses the elementary transvections of `Matrix.transvection`.
+* `Matrix.exists_isUnit_det_cyclic`: a nonscalar matrix over a field has a cyclic vector.
+* `Matrix.exists_mul_eq_mul_upperTriangular`: the triangular form for a matrix with a cyclic vector.
+* `Matrix.exists_mul_eq_mul_upperTriangular_of_notMem_range_scalar`: the triangular form for a
+  nonscalar matrix over a field.
 -/
 
 public section
 
+open Polynomial
+
 namespace Matrix
 
-variable {n R : Type*} [Fintype n] [DecidableEq n] [CommRing R]
-
-/-- A matrix `A` over a commutative ring, with a finite index type with decidable equality,
-that is not a scalar matrix has an invertible conjugate `V * A * W` with `V * W = 1` and
-`W * V = 1`, whose diagonal entry at some index differs from the entry of `A`. -/
-theorem exists_conj_diagonal_entry_ne (A : Matrix n n R) (hA : A ∉ Set.range (scalar n)) :
-    ∃ i : n, ∃ V W : Matrix n n R, V * W = 1 ∧ W * V = 1 ∧ (V * A * W) i i ≠ A i i := by
+/-- A two-by-two matrix `A` over a field that is not a scalar matrix has a vector `v` such that `v`
+and `A v` are linearly independent. -/
+theorem exists_isUnit_det_cyclic {K : Type*} [Field K] {A : Matrix (Fin 2) (Fin 2) K}
+    (hA : A ∉ Set.range (scalar (Fin 2))) :
+    ∃ v : Fin 2 → K, IsUnit (v 0 * (A *ᵥ v) 1 - v 1 * (A *ᵥ v) 0) := by
   by_contra! h
-  obtain ⟨k⟩ : Nonempty n := by
-    by_contra hn; rw [not_nonempty_iff] at hn; exact hA ⟨0, Matrix.ext fun i _ => isEmptyElim i⟩
-  have pair : ∀ a b : n, a ≠ b →
-      (transvection a b (1 : R) * transvection a b (-1 : R) : Matrix n n R) = 1 ∧
-      (transvection a b (-1 : R) * transvection a b (1 : R) : Matrix n n R) = 1 :=
-    fun a b hab => ⟨by simp [transvection_mul_transvection_same a b hab],
-      by simp [transvection_mul_transvection_same a b hab]⟩
-  have key : ∀ (B : Matrix n n R) (i j : n), i ≠ j →
-      (transvection j i (1 : R) * B * transvection j i (-1 : R) : Matrix n n R) j j =
-        B j j + B i j := by
-    intro B i j hij
-    rw [mul_transvection_apply_of_ne _ _ _ _ hij.symm, transvection_mul_apply_same, one_mul]
-  have key2 : ∀ (B : Matrix n n R) (i l : n),
-      (transvection i l (1 : R) * B * transvection i l (-1 : R) : Matrix n n R) i l =
-        B i l + B l l - (B i i + B l i) := by
-    intro B i l
-    rw [mul_transvection_apply_same, transvection_mul_apply_same, transvection_mul_apply_same]
-    ring
-  have off : ∀ V W : Matrix n n R, V * W = 1 → W * V = 1 → ∀ i j : n, i ≠ j →
-      (V * A * W) i j = 0 := by
-    intro V W hVW hWV i j hij
-    obtain ⟨hT, hT'⟩ := pair j i hij.symm
-    have e1 := h j (transvection j i (1 : R) * V) (W * transvection j i (-1 : R))
-      (by rw [mul_assoc, ← mul_assoc V, hVW, one_mul, hT])
-      (by rw [mul_assoc, ← mul_assoc (transvection j i (-1 : R)), hT', one_mul, hWV])
-    have e2 : transvection j i (1 : R) * V * A * (W * transvection j i (-1 : R)) =
-        transvection j i (1 : R) * (V * A * W) * transvection j i (-1 : R) := by
-      simp only [mul_assoc]
-    rw [e2] at e1
-    have k2 : A j j = (V * A * W) j j + (V * A * W) i j :=
-      e1.symm.trans (key (V * A * W) i j hij)
-    linear_combination -k2 - h j V W hVW hWV
-  have hA0 : ∀ i j : n, i ≠ j → A i j = 0 := by
-    intro i j hij
-    simpa using off 1 1 (mul_one 1) (mul_one 1) i j hij
-  have hdiag : ∀ i : n, A i i = A k k := by
-    intro i
-    by_cases hik : i = k
-    · rw [hik]
-    · obtain ⟨hT, hT'⟩ := pair i k hik
-      have e := (key2 A i k).symm.trans (off _ _ hT hT' i k hik)
-      linear_combination -e + hA0 i k hik - hA0 k i (Ne.symm hik)
-  apply hA
-  refine ⟨A k k, ?_⟩
+  simp only [isUnit_iff_ne_zero, not_not] at h
+  have h₁ := h ![1, 0]
+  have h₂ := h ![0, 1]
+  have h₃ := h ![1, 1]
+  simp only [mulVec, dotProduct, Fin.sum_univ_two, cons_val_zero, cons_val_one] at h₁ h₂ h₃
+  refine hA ⟨A 0 0, ?_⟩
   ext i j
-  by_cases hij : i = j
-  · subst hij
-    simpa [scalar_apply] using (hdiag i).symm
-  · simpa [scalar_apply, hij] using (hA0 i j hij).symm
+  fin_cases i <;> fin_cases j <;> simp
+  · linear_combination h₂
+  · linear_combination -h₁
+  · linear_combination -h₃ + h₁ + h₂
+
+/-- Let `A` be a two-by-two matrix with a vector `v` such that `v` and `A v` form a basis. If `u` is
+a root of the characteristic polynomial of `A` in a `K`-algebra `R`, then `A` is conjugate over `R`
+to the matrix with rows `(u, 1)` and `(0, tr A - u)`. -/
+theorem exists_mul_eq_mul_upperTriangular {K R : Type*} [CommRing K] [CommRing R] [Algebra K R]
+    {A : Matrix (Fin 2) (Fin 2) K} {v : Fin 2 → K}
+    (hv : IsUnit (v 0 * (A *ᵥ v) 1 - v 1 * (A *ᵥ v) 0)) {u : R}
+    (hu : aeval u A.charpoly = 0) :
+    ∃ g : GL (Fin 2) R, A.map (algebraMap K R) * g.val =
+      g.val * !![u, 1; 0, algebraMap K R A.trace - u] := by
+  nontriviality R
+  have : Nontrivial K := (algebraMap K R).domain_nontrivial
+  obtain ⟨a, ha⟩ : ∃ a : Fin 2 → Fin 2 → R, ∀ i j, algebraMap K R (A i j) = a i j :=
+    ⟨_, fun _ _ ↦ rfl⟩
+  obtain ⟨x, hx⟩ : ∃ x : Fin 2 → R, ∀ i, algebraMap K R (v i) = x i := ⟨_, fun _ ↦ rfl⟩
+  have hu' : u ^ 2 - (a 0 0 + a 1 1) * u + (a 0 0 * a 1 1 - a 0 1 * a 1 0) = 0 := by
+    simpa [charpoly_fin_two, trace_fin_two, det_fin_two, ha] using hu
+  -- The first column is an eigenvector for `u`, and the second column is `v`.
+  let P : Matrix (Fin 2) (Fin 2) R :=
+    !![a 0 1 * x 1 - a 1 1 * x 0 + u * x 0, x 0; a 1 0 * x 0 - a 0 0 * x 1 + u * x 1, x 1]
+  have hP : IsUnit P.det := by
+    have h := (hv.map (algebraMap K R)).neg
+    simp only [mulVec, dotProduct, Fin.sum_univ_two, map_sub, map_add, map_mul, ha, hx] at h
+    convert h using 1
+    simp only [P, det_fin_two_of]
+    ring
+  refine ⟨GeneralLinearGroup.mk'' P hP, ?_⟩
+  change A.map (algebraMap K R) * P = P * _
+  ext i j
+  rw [Matrix.mul_apply, Matrix.mul_apply, Fin.sum_univ_two, Fin.sum_univ_two]
+  fin_cases i <;> fin_cases j <;> simp [P, trace_fin_two, ha]
+  · linear_combination -x 0 * hu'
+  · ring
+  · linear_combination -x 1 * hu'
+  · ring
+
+/-- Let `A` be a two-by-two matrix over a field `K` that is not a scalar matrix. If `u` is a root of
+the characteristic polynomial of `A` in a `K`-algebra `R`, then `A` is conjugate over `R` to the
+matrix with rows `(u, 1)` and `(0, tr A - u)`. -/
+theorem exists_mul_eq_mul_upperTriangular_of_notMem_range_scalar {K R : Type*} [Field K]
+    [CommRing R] [Algebra K R] {A : Matrix (Fin 2) (Fin 2) K}
+    (hA : A ∉ Set.range (scalar (Fin 2))) {u : R} (hu : aeval u A.charpoly = 0) :
+    ∃ g : GL (Fin 2) R, A.map (algebraMap K R) * g.val =
+      g.val * !![u, 1; 0, algebraMap K R A.trace - u] :=
+  have ⟨_, hv⟩ := exists_isUnit_det_cyclic hA
+  exists_mul_eq_mul_upperTriangular hv hu
 
 end Matrix
-
-end
