@@ -7,7 +7,9 @@ module
 
 public import TauCeti.GroupTheory.DoubleCoset.Map
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Symplectic.Similitude.Borel.Iwasawa
--- Non-public, used only in the proofs: the symplectic group is transitive on basis vectors.
+-- Non-public, used only in the proofs: products of similitudes acting on vectors, and the
+-- transitivity of the symplectic group on basis vectors.
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.MulVec
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Symplectic.Levi
 
 /-!
@@ -73,7 +75,7 @@ theorem mk_borel_klingenLevel_eq_iff {j : l ⊕ l} {w γ : GSp l R}
   have hbw (b : GSp l R) : (((b * w : GSp l R) : GL (l ⊕ l) R) : Matrix (l ⊕ l) (l ⊕ l) R) *ᵥ
       Pi.single (Sum.inl i) 1 = ((b : GL (l ⊕ l) R) : Matrix (l ⊕ l) (l ⊕ l) R) *ᵥ
         Pi.single j 1 := by
-    rw [← hw, mulVec_mulVec, Subgroup.coe_mul, Units.val_mul]
+    rw [GeneralLinearGroup.coe_subgroup_mul_mulVec, hw]
   refine DoubleCoset.eq.trans ⟨?_, fun ⟨hj, hlast⟩ ↦ ?_⟩
   · rintro ⟨b, hb, k, hk, rfl⟩
     -- The `i`-th column of `b w k` reduces to a nonzero multiple of the `j`-th column of `b`.
@@ -107,12 +109,10 @@ theorem mk_borel_klingenLevel_eq_iff {j : l ⊕ l} {w γ : GSp l R}
     calc f (((N * γ : GL (l ⊕ l) R) : Matrix (l ⊕ l) (l ⊕ l) R) m (Sum.inl i))
         = f (((N : Matrix (l ⊕ l) (l ⊕ l) R) *ᵥ x) m) := by
           simp only [Units.val_mul, Matrix.mul_apply, mulVec, dotProduct, map_sum, map_mul, hx]
-      _ = f (Pi.single (M := fun _ ↦ R) (Sum.inl i) 1 m) := by
+      _ = 0 := by
           -- `x` is the `i`-th column of `b w`, and `(b w)⁻¹ (b w) = 1`
-          rw [← hbx, ← hbw, mulVec_mulVec]
-          rw [← Units.val_mul, ← Subgroup.coe_mul, inv_mul_cancel, Subgroup.coe_one, Units.val_one,
-            one_mulVec]
-      _ = 0 := by rw [Pi.single_eq_of_ne hm, map_zero]
+          rw [← hbx, ← hbw, ← GeneralLinearGroup.coe_subgroup_mul_mulVec, inv_mul_cancel]
+          simp [hm]
 
 /-- **Representatives of `B(R) \ GSp(l ⊕ l, R) / Π(f)`**, for a local homomorphism `f` from `R` to
 a field: matrices `w j` that carry `e_i` to the basis vectors `e_j`, one for each `j`. -/

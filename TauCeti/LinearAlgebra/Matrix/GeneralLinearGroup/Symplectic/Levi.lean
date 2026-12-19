@@ -10,6 +10,7 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.MkOfDetNeZero
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Symplectic.RootSubgroup.Short
 public import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Transvection
 import TauCeti.LinearAlgebra.Matrix.Block
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.MulVec
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Symplectic.RootSubgroup.Long
 
 /-!
@@ -196,12 +197,12 @@ theorem exists_mulVec_single_eq_single (i j : l ⊕ l) :
     rcases j with b | b
     · exact ⟨_, leviHom_swap_mulVec_single_inl a b⟩
     · exact ⟨symJ l R * leviHom (GeneralLinearGroup.swap R a b), by
-        rw [Subgroup.coe_mul, Units.val_mul, ← mulVec_mulVec, leviHom_swap_mulVec_single_inl,
-          coe_symJ, J_mulVec_single_inl]⟩
+        rw [GeneralLinearGroup.coe_subgroup_mul_mulVec, leviHom_swap_mulVec_single_inl, coe_symJ,
+          J_mulVec_single_inl]⟩
   obtain ⟨u, hu⟩ := h (i.elim id id) i
   obtain ⟨v, hv⟩ := h (i.elim id id) j
   refine ⟨v * u⁻¹, ?_⟩
-  rw [← hu, mulVec_mulVec, ← hv, ← Units.val_mul, ← Subgroup.coe_mul, inv_mul_cancel_right]
+  rw [← hu, ← hv, ← GeneralLinearGroup.coe_subgroup_mul_mulVec, inv_mul_cancel_right]
 
 end GLSymplectic
 
