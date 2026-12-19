@@ -87,48 +87,63 @@ private theorem eulerianAux_eq_sum (n : ℕ) :
     Int.cast_natCast] using Finset.Nat.sum_antidiagonal_eq_sum_range_succ
       (fun k l => C (eulerianNumber n k : ℝ) * ((X - 1) ^ k * X ^ l)) n
 
+/-- The image of the `q`-th summand of `Pₙ` under `p ↦ X ((X - 1) p)'`, computed from the
+derivative of the basis polynomial `(X - 1)^(q + 1) X^(n - q)`. -/
+private theorem X_mul_derivative_X_sub_one_mul_eulerianAux_term {n q : ℕ} (hqn : q ≤ n) :
+    X * derivative ((X - 1) * (C (eulerianNumber n q : ℝ) * (X - 1) ^ q * X ^ (n - q))) =
+      C ((eulerianNumber n q : ℝ) * (q + 1)) * (X - 1) ^ q * X ^ (n + 1 - q) +
+        C ((eulerianNumber n q : ℝ) * ((n : ℝ) - q)) * (X - 1) ^ (q + 1) * X ^ (n - q) := by
+  have hbasis := X_mul_derivative_X_sub_C_pow_succ_mul_X_pow (1 : ℝ) q (n - q)
+  rw [C_1, ← Nat.sub_add_comm hqn, Nat.cast_sub hqn] at hbasis
+  have hregroup : (X - 1) * (C (eulerianNumber n q : ℝ) * (X - 1) ^ q * X ^ (n - q)) =
+      C (eulerianNumber n q : ℝ) * ((X - 1) ^ (q + 1) * X ^ (n - q)) := by
+    ring
+  rw [hregroup, derivative_C_mul, mul_left_comm, hbasis, C_mul, C_mul]
+  ring
+
 /-- Under `x = 1 - y⁻¹` the Eulerian recurrence reads `Pₙ₊₁ = X ((X - 1) Pₙ)'`. -/
 private theorem eulerianAux_succ (n : ℕ) :
     eulerianAux (n + 1) = X * derivative ((X - 1) * eulerianAux n) := by
-  have hterm (q : ℕ) (hq : q ∈ range (n + 1)) :
-      X * derivative ((X - 1) * (C (eulerianNumber n q : ℝ) * (X - 1) ^ q * X ^ (n - q))) =
-        C ((eulerianNumber n q : ℝ) * (q + 1)) * (X - 1) ^ q * X ^ (n + 1 - q) +
-          C ((eulerianNumber n q : ℝ) * ((n : ℝ) - q)) * (X - 1) ^ (q + 1) * X ^ (n - q) := by
-    have hqn : q ≤ n := Nat.lt_succ_iff.1 (mem_range.1 hq)
-    -- The derivative of the basis polynomial `(X - 1)^(q + 1) X^(n - q)`, multiplied by `X`.
-    have hbasis := X_mul_derivative_X_sub_C_pow_succ_mul_X_pow (1 : ℝ) q (n - q)
-    rw [C_1, ← Nat.sub_add_comm hqn, Nat.cast_sub hqn] at hbasis
-    have hregroup : (X - 1) * (C (eulerianNumber n q : ℝ) * (X - 1) ^ q * X ^ (n - q)) =
-        C (eulerianNumber n q : ℝ) * ((X - 1) ^ (q + 1) * X ^ (n - q)) := by
-      ring
-    rw [hregroup, derivative_C_mul, mul_left_comm, hbasis, C_mul, C_mul]
-    ring
-  -- The first family of terms, shifted by one: its last term vanishes since `A(n, n + 1) = 0`.
+  -- The first family of terms, shifted by one: the term added at `q = n + 1` vanishes since
+  -- `A(n, n + 1) = 0`, and the term at `q = 0` is `X^(n + 1)` since `A(n, 0) = 1`.
   have hfirst : ∑ q ∈ range (n + 1),
       C ((eulerianNumber n q : ℝ) * (q + 1)) * (X - 1) ^ q * X ^ (n + 1 - q) =
         X ^ (n + 1) + ∑ q ∈ range (n + 1),
           C ((eulerianNumber n (q + 1) : ℝ) * (q + 2)) * (X - 1) ^ (q + 1) * X ^ (n - q) := by
-    have hlast : C ((eulerianNumber n (n + 1) : ℝ) * ((n + 1 : ℕ) + 1)) * (X - 1) ^ (n + 1) *
-        X ^ (n + 1 - (n + 1)) = 0 := by
-      simp [eulerianNumber_eq_zero_of_sub_one_lt (n := n) (q := n + 1) (by omega)]
-    rw [← add_zero (∑ q ∈ range (n + 1), _), ← hlast,
-      ← sum_range_succ (fun q => C ((eulerianNumber n q : ℝ) * (q + 1)) * (X - 1) ^ q *
-        X ^ (n + 1 - q)), sum_range_succ', add_comm]
-    congr 1
-    · simp [eulerianNumber_zero_right]
-    · refine sum_congr rfl fun q _ => ?_
-      rw [Nat.add_sub_add_right, Nat.cast_add_one, add_assoc, one_add_one_eq_two]
-  rw [eulerianAux_eq_sum, eulerianAux_eq_sum, mul_sum, derivative_sum, mul_sum,
-    sum_congr rfl hterm, sum_add_distrib, hfirst, sum_range_succ', add_comm, add_assoc,
-    ← sum_add_distrib]
-  congr 1
-  · simp [eulerianNumber_zero_right]
-  · refine sum_congr rfl fun q hq => ?_
-    have hqn : q ≤ n := Nat.lt_succ_iff.1 (mem_range.1 hq)
-    rw [eulerianNumber_succ_succ, Nat.add_sub_add_right]
-    push_cast [Nat.cast_sub hqn]
-    simp only [C_add, C_mul]
-    ring
+    have hA : eulerianNumber n (n + 1) = 0 := eulerianNumber_eq_zero_of_sub_one_lt (by omega)
+    calc _ = ∑ q ∈ range (n + 1 + 1),
+            C ((eulerianNumber n q : ℝ) * (q + 1)) * (X - 1) ^ q * X ^ (n + 1 - q) := by
+          simp [sum_range_succ _ (n + 1), hA]
+      _ = _ := by
+          rw [sum_range_succ', add_comm]
+          refine congrArg₂ (· + ·) (by simp [eulerianNumber_zero_right])
+            (sum_congr rfl fun q _ => ?_)
+          rw [Nat.add_sub_add_right, Nat.cast_add_one, add_assoc, one_add_one_eq_two]
+  calc eulerianAux (n + 1)
+      = X ^ (n + 1) + ∑ q ∈ range (n + 1),
+          C (eulerianNumber (n + 1) (q + 1) : ℝ) * (X - 1) ^ (q + 1) * X ^ (n - q) := by
+        rw [eulerianAux_eq_sum, sum_range_succ', add_comm]
+        simp [eulerianNumber_zero_right]
+    -- The Eulerian recurrence, coefficientwise.
+    _ = X ^ (n + 1) + ∑ q ∈ range (n + 1),
+          (C ((eulerianNumber n (q + 1) : ℝ) * (q + 2)) * (X - 1) ^ (q + 1) * X ^ (n - q) +
+            C ((eulerianNumber n q : ℝ) * ((n : ℝ) - q)) * (X - 1) ^ (q + 1) * X ^ (n - q)) := by
+        refine congrArg (X ^ (n + 1) + ·) (sum_congr rfl fun q hq => ?_)
+        have hqn : q ≤ n := Nat.lt_succ_iff.1 (mem_range.1 hq)
+        rw [eulerianNumber_succ_succ]
+        push_cast [Nat.cast_sub hqn]
+        simp only [C_add, C_mul]
+        ring
+    _ = ∑ q ∈ range (n + 1),
+          (C ((eulerianNumber n q : ℝ) * (q + 1)) * (X - 1) ^ q * X ^ (n + 1 - q) +
+            C ((eulerianNumber n q : ℝ) * ((n : ℝ) - q)) * (X - 1) ^ (q + 1) * X ^ (n - q)) := by
+        rw [sum_add_distrib, sum_add_distrib, hfirst, add_assoc]
+    _ = ∑ q ∈ range (n + 1),
+          X * derivative ((X - 1) * (C (eulerianNumber n q : ℝ) * (X - 1) ^ q * X ^ (n - q))) :=
+        sum_congr rfl fun q hq => (X_mul_derivative_X_sub_one_mul_eulerianAux_term
+          (Nat.lt_succ_iff.1 (mem_range.1 hq))).symm
+    _ = X * derivative ((X - 1) * eulerianAux n) := by
+        simp only [eulerianAux_eq_sum, mul_sum, derivative_sum]
 
 /-- `Pₙ(y) = yⁿ Gₙ(1 - y⁻¹)` for `y ≠ 0`. -/
 private theorem eval_eulerianAux {y : ℝ} (hy : y ≠ 0) (n : ℕ) :
