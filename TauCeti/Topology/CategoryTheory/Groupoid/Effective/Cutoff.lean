@@ -140,9 +140,7 @@ theorem effectiveQuotient {c : C → ℝ} (hc : IsCutoff c) :
           (inter_subset_inter_right _ (preimage_mono (subset_tsupport c)))),
       hc.finsum_eq_one x]
   · have hFc : Continuous F.obj := isHomeomorph_toEffectiveQuotient_obj.continuous
-    have hec : Continuous e.symm :=
-      EffectiveQuotient.coe_objHomeomorph_symm (C := C) ▸
-        (EffectiveQuotient.objHomeomorph C).symm.continuous
+    have hec : Continuous e.symm := EffectiveQuotient.isHomeomorph_objEquiv_symm.continuous
     have hsub : tsupport c' ⊆ e.symm ⁻¹' tsupport c :=
       (tsupport_comp_subset_preimage (fun x ↦ (Nat.card (ineffectiveKernel hs x) : ℝ) * c x)
         hec).trans (preimage_mono (tsupport_mul_subset_right ..))
@@ -182,8 +180,6 @@ theorem of_effectiveQuotient [T2Space C]
       d ((toEffectiveQuotient C).obj x) / Nat.card (ineffectiveKernel hs x) := by
   set F := toEffectiveQuotient C
   set c : C → ℝ := fun x ↦ d (F.obj x) / Nat.card (ineffectiveKernel hs x)
-  have hκ (x : C) : (Nat.card (ineffectiveKernel hs x) : ℝ) ≠ 0 :=
-    Nat.cast_ne_zero.2 (natCard_ineffectiveKernel_pos hs hp x).ne'
   have hFc : Continuous F.obj := isHomeomorph_toEffectiveQuotient_obj.continuous
   have hcomp ⦃K : Set C⦄ (hK : IsCompact K) :
       IsCompact (Quiver.Total.left ⁻¹' K ∩ Quiver.Total.right ⁻¹' tsupport c) := by
@@ -209,7 +205,8 @@ theorem of_effectiveQuotient [T2Space C]
       (inter_subset_inter_right _ (preimage_mono (subset_tsupport c)))),
     ← hd.finsum_eq_one (F.obj x)]
   refine finsum_mem_congr rfl fun b _ ↦ ?_
-  simp only [c, F, toEffectiveQuotient_obj_objEquiv_symm, mul_div_cancel₀ _ (hκ _)]
+  simp only [c, F, toEffectiveQuotient_obj_objEquiv_symm, mul_div_cancel₀ _
+    (natCast_natCard_ineffectiveKernel_ne_zero (R := ℝ) hs hp _)]
 
 end Quiver.IsCutoff
 

@@ -103,8 +103,7 @@ theorem integralTopForm_smul_mpullback_objEquiv_symm_eq_weightedIntegral
     integralTopForm oE (fun y ↦ d y • mpullback I I (EffectiveQuotient.objEquiv C).symm ω y) =
       weightedIntegral o fun x ↦
         (Nat.card (ineffectiveKernel hs.isLocalHomeomorph x) : ℝ) • ω x := by
-  have hκ0 (x : C) : (Nat.card (ineffectiveKernel hs.isLocalHomeomorph x) : ℝ) ≠ 0 :=
-    Nat.cast_ne_zero.2 (natCard_ineffectiveKernel_pos hs.isLocalHomeomorph hp x).ne'
+  have hκ0 := natCast_natCard_ineffectiveKernel_ne_zero (R := ℝ) hs.isLocalHomeomorph hp
   have hκc : Continuous fun x ↦ (Nat.card (ineffectiveKernel hs.isLocalHomeomorph x) : ℝ) :=
     (hκ.comp ((↑) : ℕ → ℝ)).continuous
   -- Read on the objects of `C`, the integrand is `d • ω`.
@@ -113,10 +112,8 @@ theorem integralTopForm_smul_mpullback_objEquiv_symm_eq_weightedIntegral
         (fun x ↦ d ((toEffectiveQuotient C).obj x) • ω x) := by
     rw [mpullback_fun_smul]
     simp only [toEffectiveQuotient_obj_objEquiv_symm]
-  have hf : IsOpenEmbedding (EffectiveQuotient.objEquiv C).symm :=
-    EffectiveQuotient.coe_objHomeomorph_symm (C := C) ▸
-      (EffectiveQuotient.objHomeomorph C).symm.isOpenEmbedding
-  rw [hpull, hf.integralTopForm_mpullback_of_isOrientationPreservingAt hoE
+  rw [hpull, EffectiveQuotient.isHomeomorph_objEquiv_symm.isOpenEmbedding
+    |>.integralTopForm_mpullback_of_isOrientationPreservingAt hoE
     (by rw [(EffectiveQuotient.objEquiv C).symm.surjective.range_eq]; exact subset_univ _)]
   -- The form `|K| ω` is continuous, invariant and has coarse-compact support, and
   -- `x ↦ d(x) / |K_x|` is a continuous cutoff function of `C`.
@@ -166,20 +163,18 @@ theorem weightedIntegral_mpullback_objEquiv_symm
   by_cases hcut : ∃ c : C → ℝ, IsCutoff c ∧ Continuous c
   · -- The effective quotient has the continuous cutoff function `x ↦ |K_x| c(x)`.
     obtain ⟨c, hc, hcc⟩ := hcut
-    have hec : Continuous (EffectiveQuotient.objEquiv C).symm :=
-      EffectiveQuotient.coe_objHomeomorph_symm (C := C) ▸
-        (EffectiveQuotient.objHomeomorph C).symm.continuous
     exact weightedIntegral_eq_of_forall_isCutoff oE
-      ⟨_, hc.effectiveQuotient hs.isLocalHomeomorph, (hκc.mul hcc).comp hec⟩ fun d hd hdc ↦
+      ⟨_, hc.effectiveQuotient hs.isLocalHomeomorph,
+        (hκc.mul hcc).comp EffectiveQuotient.isHomeomorph_objEquiv_symm.continuous⟩
+      fun d hd hdc ↦
         integralTopForm_smul_mpullback_objEquiv_symm_eq_weightedIntegral hs ht hn hp hos hot hω
           hωinv hK hωK hκ hoE hd hdc
   · -- Otherwise neither groupoid has a continuous cutoff function, and both integrals vanish.
     rw [weightedIntegral_of_not_exists hcut, weightedIntegral_of_not_exists]
     rintro ⟨d, hd, hdc⟩
-    have hκ0 (x : C) : (Nat.card (ineffectiveKernel hs.isLocalHomeomorph x) : ℝ) ≠ 0 :=
-      Nat.cast_ne_zero.2 (natCard_ineffectiveKernel_pos hs.isLocalHomeomorph hp x).ne'
     exact hcut ⟨_, hd.of_effectiveQuotient hs.isLocalHomeomorph hp,
-      (hdc.comp isHomeomorph_toEffectiveQuotient_obj.continuous).div hκc hκ0⟩
+      (hdc.comp isHomeomorph_toEffectiveQuotient_obj.continuous).div hκc
+        (natCast_natCard_ineffectiveKernel_ne_zero hs.isLocalHomeomorph hp)⟩
 
 /-- **The effective integral is `m` times the full integral.** Under the hypotheses of
 `TauCeti.Quiver.weightedIntegral_mpullback_objEquiv_symm`, if the ineffective kernel has order `m`

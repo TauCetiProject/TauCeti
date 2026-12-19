@@ -276,6 +276,13 @@ theorem EffectiveQuotient.coe_objHomeomorph_symm :
 theorem isHomeomorph_toEffectiveQuotient_obj : IsHomeomorph (toEffectiveQuotient C).obj :=
   (EffectiveQuotient.objHomeomorph C).isHomeomorph
 
+/-- The inverse identification of the objects of the effective quotient with those of the groupoid
+is a homeomorphism. -/
+theorem EffectiveQuotient.isHomeomorph_objEquiv_symm :
+    IsHomeomorph (EffectiveQuotient.objEquiv C).symm :=
+  EffectiveQuotient.coe_objHomeomorph_symm (C := C) ▸
+    (EffectiveQuotient.objHomeomorph C).symm.isHomeomorph
+
 variable (C) in
 /-- Effective reduction does not change the coarse space: the projection to the effective quotient
 induces a homeomorphism between the spaces of isomorphism classes. -/
@@ -411,6 +418,13 @@ theorem natCard_ineffectiveKernel_pos
     0 < Nat.card (ineffectiveKernel hs x) :=
   have := finite_ineffectiveKernel hs hp x
   Nat.card_pos
+
+/-- When the source-target map is also proper, the order of an ineffective kernel is nonzero in
+every additive monoid with one of characteristic zero. -/
+theorem natCast_natCard_ineffectiveKernel_ne_zero {R : Type*} [AddMonoidWithOne R] [CharZero R]
+    (hp : IsProperMap (fun a : Quiver.Total C ↦ (a.left, a.right))) (x : C) :
+    (Nat.card (ineffectiveKernel hs x) : R) ≠ 0 :=
+  Nat.cast_ne_zero.2 (natCard_ineffectiveKernel_pos hs hp x).ne'
 
 /-- The order of the ineffective kernel only depends on the isomorphism class of the object. -/
 theorem card_ineffectiveKernel_eq_of_iso {x y : C} (e : x ≅ y) :
