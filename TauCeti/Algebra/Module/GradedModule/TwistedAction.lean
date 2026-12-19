@@ -29,6 +29,7 @@ on the graded pieces.
 
 ## Main declarations
 
+* `TauCeti.TwistedGradedAction.apply_apply_inv`: `T g ∘ T g⁻¹` is the scalar `b g g⁻¹ x` on `V x`.
 * `TauCeti.TwistedGradedAction.apply_units_inv_smul`: `T g` maps `(b g g⁻¹ x)⁻¹ • T g⁻¹ v` to `v`
   for `v ∈ V x`. This needs no spanning and no finiteness hypothesis.
 * `TauCeti.TwistedGradedAction.bijective`: each `T g` is bijective.
@@ -52,6 +53,14 @@ variable {k : Type*} [Semiring k] {G : Type*} [Group G] {X : Type*} [MulAction G
   {M : Type*} [AddCommMonoid M] [Module k M] {V : X → Submodule k M} {T : G → M →ₗ[k] M}
   {b : G → G → X → kˣ}
 
+/-- If `T 1 = id` and the maps `T g` compose up to the units `b`, then `T g ∘ T g⁻¹` is the unit
+scalar `b g g⁻¹ x` on `V x`. -/
+theorem apply_apply_inv (hone : T 1 = LinearMap.id)
+    (hmul : ∀ g h x, ∀ v ∈ V x,
+      T g (T h v) = ((b g h ((g * h) • x) : kˣ) : k) • T (g * h) v)
+    (g : G) {x : X} {v : M} (hv : v ∈ V x) : T g (T g⁻¹ v) = ((b g g⁻¹ x : kˣ) : k) • v := by
+  simpa only [mul_inv_cancel, one_smul, hone, LinearMap.id_apply] using hmul g g⁻¹ x v hv
+
 /-- If `T 1 = id` and the maps `T g` compose up to the units `b`, then `T g` maps
 `(b g g⁻¹ x)⁻¹ • T g⁻¹ v` to `v` for `v ∈ V x`. -/
 theorem apply_units_inv_smul (hone : T 1 = LinearMap.id)
@@ -59,9 +68,7 @@ theorem apply_units_inv_smul (hone : T 1 = LinearMap.id)
       T g (T h v) = ((b g h ((g * h) • x) : kˣ) : k) • T (g * h) v)
     (g : G) {x : X} {v : M} (hv : v ∈ V x) :
     T g ((((b g g⁻¹ x)⁻¹ : kˣ) : k) • T g⁻¹ v) = v := by
-  have hm := hmul g g⁻¹ x v hv
-  rw [mul_inv_cancel, one_smul, hone, LinearMap.id_apply] at hm
-  rw [map_smul, hm, smul_smul, Units.inv_mul, one_smul]
+  rw [map_smul, apply_apply_inv hone hmul g hv, smul_smul, Units.inv_mul, one_smul]
 
 end Semiring
 
@@ -87,8 +94,7 @@ protected theorem bijective (hspan : ⨆ x, V x = ⊤)
     (Submodule.mem_iSup_iff_exists_finsupp V w').1 (hspan ▸ Submodule.mem_top)
   -- On `V x`, the composite `T g⁻¹ ∘ T g` is the unit scalar `b g⁻¹ g x`.
   have hS {x : X} {v : M} (hv : v ∈ V x) : T g⁻¹ (T g v) = ((b g⁻¹ g x : kˣ) : k) • v := by
-    have h := hmul g⁻¹ g x v hv
-    rwa [inv_mul_cancel, one_smul, hone, LinearMap.id_apply] at h
+    simpa only [inv_inv] using apply_apply_inv hone hmul g⁻¹ hv
   -- The submodule `N` is finitely generated, contains both elements, and the composite maps it onto
   -- itself.
   let s := Set.range f ∪ Set.range f'
