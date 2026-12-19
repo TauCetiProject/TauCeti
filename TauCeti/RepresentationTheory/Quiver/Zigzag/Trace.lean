@@ -244,7 +244,6 @@ theorem zigzagTracePairing_apply_zigzagBasisFun_zigzagDualIndex
       Finsupp.single_apply, zigzagBasis_apply, zigzagTracePairing_zigzagBasisFun]
     refine if_congr ?_ rfl rfl
     rw [(zigzagDualIndex_injective G).eq_iff]
-    exact eq_comm
   have hx := LinearMap.congr_fun key x
   rw [Module.Basis.coord_apply] at hx
   exact hx

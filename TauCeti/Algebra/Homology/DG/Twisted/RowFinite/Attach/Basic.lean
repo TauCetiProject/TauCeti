@@ -196,7 +196,7 @@ coefficient differential: the attaching rows only reach the old generators. -/
 theorem attach_differential_apply_inr (v : P ⊕ Q →₀ A) (q : Q) :
     rowFiniteTwistedDifferential (𝒜 := 𝒜) (d := d) (m.attach a ha hca).m v (Sum.inr q) =
       d (v (Sum.inr q)) := by
-  rw [rowFiniteTwistedDifferential_apply, Finsupp.add_apply, Finsupp.sum_apply]
+  rw [rowFiniteTwistedDifferential_apply, add_apply, Finsupp.sum_apply]
   simp
 
 /-! ### The short exact sequence of the attachment -/
@@ -288,7 +288,7 @@ theorem exact_linearCombination_attachInclusion_attachProjection :
   intro v
   rw [coe_linearCombination_attachInclusion, mem_range_mapDomain_iff _ Sum.inl_injective,
     Finsupp.ext_iff]
-  simp only [linearCombination_attachProjection_apply, coe_zero, Pi.zero_apply]
+  simp only [linearCombination_attachProjection_apply, FunLike.coe_zero, Pi.zero_apply]
   refine ⟨?_, fun h q ↦ h _ (by simp)⟩
   rintro h (x | q) hs
   · exact absurd ⟨x, rfl⟩ hs

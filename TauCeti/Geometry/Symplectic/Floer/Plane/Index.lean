@@ -198,41 +198,24 @@ private theorem isFredholm_and_index_eq_zero_of_end_positive_div_two_mul_norm_sq
       IsNondegenerateFixedPt 𝓘(ℝ, F)
         ((imInnerSymplecticForm F).timeDependentHamiltonianFlow _ hL 0 1) (x 0) := by
     rw [Set.mem_singleton_iff.mp (hx 0)]
-    exact isNondegenerateFixedPt_timeDependentHamiltonianFlow_mul_norm_sq_zero (c / 2) _
-      fun k hk ↦ ne_mul_intCast_of_mem_Ioo two_pi_pos (m := 0)
-        ⟨by simpa using hc₀, by simpa using hc⟩ k (by linarith)
-  have huK (z : ℝ × ℝ) (hz : r < ‖equivRealProdCLM.symm z‖) : u z ∈ ({0} : Set F) :=
-    Set.mem_singleton_iff.mpr (hur z hz)
-  -- The end `‖w‖ > r` is open, so `u` vanishes near each of its points.
+    exact isNondegenerateFixedPt_timeDependentHamiltonianFlow_div_two_mul_norm_sq_zero hL
+      (ne_mul_intCast_of_mem_Ioo two_pi_pos (m := 0) ⟨by simpa using hc₀, by simpa using hc⟩)
+  -- The end `‖w‖ > r` is open, so `u` vanishes near each of its points: there it solves the Floer
+  -- equation and has zero, hence finite, energy, as `0` does.
   have hEo : IsOpen {z : ℝ × ℝ | r < ‖equivRealProdCLM.symm z‖} :=
     isOpen_lt continuous_const (by fun_prop)
-  have hF (z : ℝ × ℝ) (hz : r < ‖equivRealProdCLM.symm z‖) :=
-    isComplexLinearMap_perturbedFDeriv_of_eventuallyEq_zero c
-      (eventuallyEq_of_mem (hEo.mem_nhds hz) hur)
-  -- `u` has zero, hence finite, energy on the end, as `0` does.
-  have hE := (setLIntegral_floerEnergyDensity_eq_zero_of_end c hur).trans_ne ENNReal.zero_ne_top
-  -- The map, from `0` to `u`, for the standard structure.
-  have hmap := index_floerConformalSobolevOperator_eq_of_pssPlane_map _ hH hHs hL
+  -- The data of `u` are joined to those of the model over the disc.
+  have h := isFredholm_floerConformalSobolevOperator_and_index_eq_of_pssPlane_data _ hH hHs hL
     isCompact_singleton (Jq := fun _ _ ↦ AlmostComplexStructure.ofComplexModule F) contDiff_const
-    (fun _ ↦ rfl) (fun _ _ _ ↦ hi) (J := fun _ _ ↦ AlmostComplexStructure.ofComplexModule F)
-    (u := fun _ ↦ 0) (fun _ _ _ ↦ contDiffAt_const) (fun _ _ ↦ rfl) contDiff_const hu hur
-    (fun _ _ _ _ ↦ hi) (fun _ _ ↦ rfl)
-    (fun _ _ ↦ isComplexLinearMap_perturbedFDeriv_of_eventuallyEq_zero c (by rfl))
-    ((setLIntegral_floerEnergyDensity_eq_zero_of_end c fun _ _ ↦ rfl).trans_ne
-      ENNReal.zero_ne_top) hnd
-  -- The structure, from `i` to `J`, along `u`.
-  have hJ' := index_floerConformalSobolevOperator_eq_of_pssPlane_almostComplex _ hH hHs hL
-    isCompact_singleton (Jq := fun _ _ ↦ AlmostComplexStructure.ofComplexModule F) contDiff_const
-    (fun _ ↦ rfl) (fun _ _ _ ↦ hi) (J := fun _ _ ↦ AlmostComplexStructure.ofComplexModule F)
-    (fun _ ↦ contDiffAt_const) hJ (fun _ _ ↦ hi.tames) hJt (fun _ _ ↦ rfl) hJr hu (fun _ _ ↦ hi)
-    hJc huK hF hE hnd
-  -- The perturbation, for `J` along `u`.
-  have hK := isFredholm_floerConformalSobolevOperator_and_index_eq_of_pssPlane_perturbation _ hH
-    hHs hL isCompact_singleton (Jq := fun _ _ ↦ AlmostComplexStructure.ofComplexModule F)
-    contDiff_const (fun _ ↦ rfl) (fun _ _ _ ↦ hi) hJ hJr hu hJc huK
-    (fun z hz ↦ by rw [hJr z hz]; exact hF z hz) hE hnd hKs hKt hKsr hKtr
-  refine ⟨hK.1, ?_⟩
-  rw [hK.2, hJ', hmap]
+    (fun _ ↦ rfl) (fun _ _ _ ↦ hi) (J₀ := fun _ _ ↦ AlmostComplexStructure.ofComplexModule F)
+    (w := fun _ ↦ 0) (fun _ _ _ ↦ contDiffAt_const) hJ (fun _ _ ↦ hi.tames) hJt (fun _ _ ↦ rfl) hJr
+    hu contDiff_const (fun z hz ↦ (hur z hz).symm) (fun _ _ _ _ ↦ hi) hJc
+    (fun z hz ↦ Set.mem_singleton_iff.mpr (hur z hz))
+    (fun z hz ↦ isComplexLinearMap_perturbedFDeriv_of_eventuallyEq_zero c
+      (eventuallyEq_of_mem (hEo.mem_nhds hz) hur))
+    ((setLIntegral_floerEnergyDensity_eq_zero_of_end c hur).trans_ne ENNReal.zero_ne_top) hnd
+    hKs hKt hKsr hKtr
+  refine ⟨h.1, h.2.trans ?_⟩
   exact index_floerConformalSobolevOperator_positive_div_two_mul_norm_sq hc₀ hc
 
 /-- **PSS planes with the quadratic model end have index zero.** Let `F` be a finite-dimensional

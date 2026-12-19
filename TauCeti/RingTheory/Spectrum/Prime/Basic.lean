@@ -17,7 +17,8 @@ the product contains the given ideal `α`, and extends Mathlib's `PrimeSpectrum.
 from two ideals to finitely many: a point lies on the union of finitely many closed sets `V(I)`
 exactly when it lies on one of them, so the generic point of an irreducible component `V(P)` lies
 off `V(⋂ C)` for every finite set `C` of primes with `P ∉ C`. Every point also lies on `V(⋂ C)` or
-on the zero locus of the intersection of the minimal primes outside `C`.
+on the zero locus of the intersection of the minimal primes outside `C`. Dually, the zero loci of
+two ideals are disjoint exactly when the ideals sum to the whole ring.
 
 ## Main results
 
@@ -31,6 +32,8 @@ on the zero locus of the intersection of the minimal primes outside `C`.
   does not contain `P`.
 * `PrimeSpectrum.mem_zeroLocus_sInf_or`: the zero loci of the intersections of the minimal
   primes on the two sides of a partition cover the spectrum.
+* `PrimeSpectrum.disjoint_zeroLocus_iff_sup_eq_top`: two zero loci are disjoint exactly when the
+  ideals are comaximal.
 
 ## Provenance
 
@@ -97,5 +100,10 @@ theorem mem_zeroLocus_sInf_or {R : Type*} [CommSemiring R] (C : Set (Ideal R))
   by_cases hPC : P ∈ C
   · exact .inl ((sInf_le hPC).trans hPx)
   · exact .inr ((sInf_le (Set.mem_sdiff_of_mem hP hPC)).trans hPx)
+
+/-- The zero loci of two ideals are disjoint exactly when the ideals are comaximal. -/
+theorem disjoint_zeroLocus_iff_sup_eq_top {R : Type*} [CommSemiring R] (I J : Ideal R) :
+    Disjoint (zeroLocus (I : Set R)) (zeroLocus (J : Set R)) ↔ I ⊔ J = ⊤ := by
+  rw [Set.disjoint_iff_inter_eq_empty, ← zeroLocus_sup, zeroLocus_empty_iff_eq_top]
 
 end PrimeSpectrum

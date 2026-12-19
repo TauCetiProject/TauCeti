@@ -75,12 +75,12 @@ noncomputable def fractionalIdealDivisor :
     apply Finsupp.ext
     intro v
     rw [Finsupp.ofSupportFinite_coe]
-    simp only [toMul_zero, Units.val_one, Finsupp.coe_zero, Pi.zero_apply]
+    simp only [toMul_zero, Units.val_one, FunLike.coe_zero, Pi.zero_apply]
     exact FractionalIdeal.count_one K v
   map_add' I J := by
     apply Finsupp.ext
     intro v
-    rw [Finsupp.add_apply, Finsupp.ofSupportFinite_coe, Finsupp.ofSupportFinite_coe,
+    rw [add_apply, Finsupp.ofSupportFinite_coe, Finsupp.ofSupportFinite_coe,
       Finsupp.ofSupportFinite_coe]
     simp only [toMul_add, Units.val_mul]
     exact FractionalIdeal.count_mul K v (Units.ne_zero _) (Units.ne_zero _)

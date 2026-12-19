@@ -51,8 +51,11 @@ plane.
   (`TauCeti.Floer.PSSPlane.tendsto_endLiftBandChart_scale_mul_sqrt_cylindricalWeight`).
 * **The end cutoffs.** The end cutoff at the height `T` (`TauCeti.Floer.PSSPlane.endCutoff`) is
   the radial cutoff `ψ(exp (-4π T) |w|² - 1)`, for the smooth transition function `ψ`. Read in the
-  end lift it vanishes below the height `T - 1` and is one beyond the height `T + 1`, and `|β|`,
-  `|w| √ρ |β|` and `|w| ‖dβ‖` are bounded uniformly in `T`
+  end lift it vanishes below the height `T - 1` and is one beyond the height `T + 1`. On the
+  plane it vanishes near every point of the disc `|w|² < exp (4π T)`
+  (`TauCeti.Floer.PSSPlane.endCutoff_eventuallyEq_zero_of_norm_sq_lt`) and is one where
+  `|w|² ≥ 2 exp (4π T)` (`TauCeti.Floer.PSSPlane.endCutoff_eq_one_of_two_mul_exp_le_norm_sq`).
+  The quantities `|β|`, `|w| √ρ |β|` and `|w| ‖dβ‖` are bounded uniformly in `T`
   (`TauCeti.Floer.PSSPlane.exists_endCutoff_bound`). Hence the jet coefficients of the transfers
   with the end cutoffs are bounded uniformly in `T`
   (`TauCeti.Floer.PSSPlane.exists_forall_norm_transferCoeff_endCutoff_le`), and beyond the height
@@ -316,21 +319,13 @@ theorem contDiff_endLiftBandChart_chart {n : WithTop ℕ∞} :
   exact contDiff_realChart positive.contDiff_cylindricalEndLift
 
 /-- **The end lift leaves every compact set.** Since `|φ(s, t)| = exp (2π s)`, for every compact
-subset `K` of the plane there is a height beyond which the end lift misses `K`. -/
+subset `K` of the plane there is a height beyond which the end lift misses `K`
+(`TauCeti.Floer.PSSPlane.exists_forall_le_fst_realChart_positive_cylindricalEndLift_notMem`, read
+through the end lift as a band chart). -/
 theorem exists_forall_le_fst_endLiftBandChart_chart_notMem (K : Set (ℝ × ℝ))
     (hK : IsCompact K) : ∃ N, ∀ ζ : ℝ × ℝ, N ≤ ζ.1 → endLiftBandChart.chart ζ ∉ K := by
-  obtain ⟨M, hM⟩ := (hK.image Complex.equivRealProdCLM.symm.continuous).isBounded.exists_norm_le
-  refine ⟨|M| + 1, fun ζ hζ hmem ↦ ?_⟩
-  have hlt : Real.exp (2 * π * |M|) <
-      ‖Complex.equivRealProdCLM.symm (realChart positive.cylindricalEndLift ζ)‖ := by
-    rw [norm_symm_realChart_cylindricalEndLift, endSign_positive, one_mul, Real.exp_lt_exp]
-    nlinarith [Real.pi_pos]
-  have hmem' : realChart positive.cylindricalEndLift ζ ∈ K := by
-    rwa [endLiftBandChart_chart] at hmem
-  have hle := hM _ (mem_image_of_mem _ hmem')
-  have hexp : |M| < Real.exp (2 * π * |M|) := by
-    nlinarith [Real.add_one_le_exp (2 * π * |M|), abs_nonneg M, Real.two_le_pi]
-  linarith [le_abs_self M]
+  simpa only [endLiftBandChart_chart] using
+    exists_forall_le_fst_realChart_positive_cylindricalEndLift_notMem K hK
 
 /-- Beyond the height `0` of the end lift, its weighted conformal scale `r √ρ` is at least `1`,
 read through the end lift as a band chart
@@ -456,6 +451,34 @@ theorem endCutoff_nonneg (T : ℝ) (z : ℝ × ℝ) : 0 ≤ endCutoff T z :=
 /-- The end cutoffs are at most one. -/
 theorem endCutoff_le_one (T : ℝ) (z : ℝ × ℝ) : endCutoff T z ≤ 1 :=
   smoothTransition.le_one _
+
+/-- The argument `exp (-4π T) |w|² - 1` of the end cutoff at the height `T` is
+`exp (-4π T) (|w|² - exp (4π T))`, so its sign compares `|w|²` with `exp (4π T)`. -/
+private theorem endCutoffArg_eq_mul_sub (T s : ℝ) :
+    -1 + Real.exp (-(4 * π * T)) * s = Real.exp (-(4 * π * T)) * (s - Real.exp (4 * π * T)) := by
+  rw [mul_sub, ← Real.exp_add, neg_add_cancel, Real.exp_zero]
+  ring
+
+/-- The end cutoff at the height `T` vanishes near every point of the disc
+`|w|² < exp (4π T)`. -/
+theorem endCutoff_eventuallyEq_zero_of_norm_sq_lt {T : ℝ} {z : ℝ × ℝ}
+    (hz : ‖Complex.equivRealProdCLM.symm z‖ ^ 2 < Real.exp (4 * π * T)) :
+    endCutoff T =ᶠ[𝓝 z] fun _ ↦ 0 := by
+  have hc : Continuous fun z : ℝ × ℝ ↦ ‖Complex.equivRealProdCLM.symm z‖ ^ 2 := by fun_prop
+  filter_upwards [(isOpen_lt hc continuous_const).mem_nhds hz] with z' hz'
+  rw [endCutoff_apply, endCutoffArg_eq_mul_sub]
+  exact smoothTransition.zero_of_nonpos
+    (mul_nonpos_of_nonneg_of_nonpos (Real.exp_pos _).le (sub_nonpos.2 hz'.le))
+
+/-- The end cutoff at the height `T` is one where `|w|² ≥ 2 exp (4π T)`. -/
+theorem endCutoff_eq_one_of_two_mul_exp_le_norm_sq {T : ℝ} {z : ℝ × ℝ}
+    (hz : 2 * Real.exp (4 * π * T) ≤ ‖Complex.equivRealProdCLM.symm z‖ ^ 2) :
+    endCutoff T z = 1 := by
+  rw [endCutoff_apply, endCutoffArg_eq_mul_sub]
+  refine smoothTransition.one_of_one_le ?_
+  calc (1 : ℝ) = Real.exp (-(4 * π * T)) * Real.exp (4 * π * T) := by
+        rw [← Real.exp_add, neg_add_cancel, Real.exp_zero]
+    _ ≤ _ := by gcongr; linarith
 
 /-- Read in the end lift, the argument of the end cutoff at the height `T` is
 `exp (4π (s - T)) - 1`. -/

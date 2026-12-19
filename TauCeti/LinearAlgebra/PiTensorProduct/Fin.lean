@@ -40,7 +40,7 @@ With a further left factor `V`, `PiTensorProduct.lTensorFinSnocEquiv` appends th
 ## Main results
 
 * `PiTensorProduct.finConsEquiv_tmul` and `PiTensorProduct.finConsEquiv_symm_tprod`: the formula on
-  pure tensors in both directions.
+  pure tensors in both directions, and `PiTensorProduct.map_finConsEquiv`: its naturality.
 * `PiTensorProduct.finSnocEquiv_tmul`, `PiTensorProduct.finSnocEquiv_symm_tprod`,
   `PiTensorProduct.finSnoc_apply`, `PiTensorProduct.finSnoc_tprod`,
   `PiTensorProduct.map_finSnoc`, and `PiTensorProduct.map_finSnocEquiv`: pure-tensor formulas
@@ -99,6 +99,26 @@ theorem finConsEquiv_symm_tprod (M : Fin (n + 1) → Type v)
     [∀ i, AddCommMonoid (M i)] [∀ i, Module R (M i)] (m : ∀ i, M i) :
     (finConsEquiv R M).symm (tprod R m) = m 0 ⊗ₜ[R] tprod R (Fin.tail m) :=
   lift.tprod _
+
+/-- `PiTensorProduct.map` commutes with `finConsEquiv`. -/
+@[simp]
+theorem map_finConsEquiv {M : Fin (n + 1) → Type v} {N : Fin (n + 1) → Type*}
+    [∀ i, AddCommMonoid (M i)] [∀ i, Module R (M i)]
+    [∀ i, AddCommMonoid (N i)] [∀ i, Module R (N i)]
+    (f : ∀ i : Fin (n + 1), M i →ₗ[R] N i) (z : M 0 ⊗[R] (⨂[R] i : Fin n, M i.succ)) :
+    map f (finConsEquiv R M z) =
+      finConsEquiv R N (TensorProduct.map (f 0) (map fun i : Fin n ↦ f i.succ) z) := by
+  induction z using TensorProduct.inductionOn with
+  | tmul x y =>
+    induction y using PiTensorProduct.induction_on with
+    | smul_tprod r m =>
+      simp only [TensorProduct.tmul_smul, map_smul, TensorProduct.map_tmul, finConsEquiv_tmul,
+        map_tprod]
+      congr 2
+      ext i
+      refine Fin.cases ?_ (fun k ↦ ?_) i <;> simp
+    | add y y' hy hy' => simp only [TensorProduct.tmul_add, map_add, hy, hy']
+  | add x y hx hy => simp only [map_add, hx, hy]
 
 /-- Appending a final factor `M (Fin.last n)` to the tensor product of the preceding factors
 `M i.castSucc` gives the tensor product indexed by `Fin (n + 1)`. -/

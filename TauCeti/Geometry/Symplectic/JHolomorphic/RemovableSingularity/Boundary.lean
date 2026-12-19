@@ -60,6 +60,10 @@ The proof has three steps.
 
 ## Main results
 
+* `TauCeti.integrableOn_norm_fderivWithin_sq_of_norm_le`: finite energy on a half-disc is carried
+  over to a map whose derivative along `∂ₛ` is pointwise bounded by that of a finite-energy map,
+  such as a solution read in a chart.
+
 In the namespace `TauCeti.SymplecticForm`:
 
 * `exists_pos_two_lt_memLp_fderivWithin_inter_of_finite_energy`: the derivative within the
@@ -82,6 +86,40 @@ public section
 
 open Complex Filter MeasureTheory Metric Set Topology TopologicalSpace
 open scoped RealInnerProductSpace
+
+namespace TauCeti
+
+/-- **Comparing energies.** If the derivatives of `f` along `∂ₛ` are bounded by `C` times those
+of `g` on a punctured half-disc, and `f` is `C¹` there, then finite energy of `g` gives finite
+energy of `f`. -/
+theorem integrableOn_norm_fderivWithin_sq_of_norm_le {X Y : Type*} [NormedAddCommGroup X]
+    [NormedSpace ℝ X] [NormedAddCommGroup Y] [NormedSpace ℝ Y] {f : ℂ → X} {g : ℂ → Y} {x₀ : ℂ}
+    {R C : ℝ} (hf : ContDiffOn ℝ 1 f ({z | 0 ≤ z.im} ∩ (ball x₀ R \ {x₀})))
+    (hfg : ∀ z ∈ {z : ℂ | 0 ≤ z.im} ∩ (ball x₀ R \ {x₀}),
+      ‖fderivWithin ℝ f {z | 0 ≤ z.im} z 1‖ ≤ C * ‖fderivWithin ℝ g {z | 0 ≤ z.im} z 1‖)
+    (hg : IntegrableOn (fun z ↦ ‖fderivWithin ℝ g {z | 0 ≤ z.im} z 1‖ ^ 2)
+      ({z | 0 ≤ z.im} ∩ ball x₀ R)) :
+    IntegrableOn (fun z ↦ ‖fderivWithin ℝ f {z | 0 ≤ z.im} z 1‖ ^ 2)
+      ({z | 0 ≤ z.im} ∩ ball x₀ R) := by
+  set H : Set ℂ := {z | 0 ≤ z.im}
+  have hSo : IsOpen (ball x₀ R \ {x₀}) := isOpen_ball.sdiff isClosed_singleton
+  have hSm : MeasurableSet (H ∩ (ball x₀ R \ {x₀})) :=
+    (isClosed_le continuous_const continuous_im).measurableSet.inter
+      (measurableSet_ball.diff (measurableSet_singleton _))
+  -- The puncture is a null set.
+  have hnull : volume.restrict (H ∩ (ball x₀ R \ {x₀})) = volume.restrict (H ∩ ball x₀ R) := by
+    refine Measure.restrict_congr_set ?_
+    rw [← inter_sdiff_assoc]
+    exact sdiff_null_ae_eq_self (measure_singleton x₀)
+  rw [IntegrableOn, ← hnull] at hg ⊢
+  refine (hg.const_mul (C ^ 2)).mono'
+    ((((continuousOn_fderivWithin_setOfPred_le_im_inter hSo hf le_rfl).clm_apply
+      continuousOn_const).norm.pow 2).aestronglyMeasurable hSm)
+    ((ae_restrict_mem hSm).mono fun z hz ↦ ?_)
+  rw [Real.norm_eq_abs, abs_of_nonneg (by positivity), ← mul_pow]
+  exact pow_le_pow_left₀ (norm_nonneg _) (hfg z hz) 2
+
+end TauCeti
 
 namespace TauCeti.SymplecticForm
 

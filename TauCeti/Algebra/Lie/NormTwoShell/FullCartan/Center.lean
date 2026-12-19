@@ -42,7 +42,7 @@ theorem equivProd_cartan_lie_snd (y : Y) (x : FullShellLieAlgebra D)
     (a : B.normTwoShell) :
     (equivProd D ⁅cartan D y, x⁆).2 a = D.weight a y * (equivProd D x).2 a := by
   let coordinate : FullShellLieAlgebra D →ₗ[ℤ] ℤ :=
-    (Finsupp.lapply a).comp ((LinearMap.snd ℤ Y (B.normTwoShell →₀ ℤ)).comp
+    (FunLike.evalLinearMap _ _ a).comp ((LinearMap.snd ℤ Y (B.normTwoShell →₀ ℤ)).comp
       (equivProd D).toLinearMap)
   have h : coordinate.comp (bracketBilin D (cartan D y)) =
       (D.weight a y) • coordinate := by
@@ -65,9 +65,9 @@ theorem forall_cartan_lie_eq_zero_iff (x : FullShellLieAlgebra D) :
     have hroot : (equivProd D x).2 = 0 := by
       apply Finsupp.ext
       intro a
-      simp only [Finsupp.zero_apply]
+      simp only [zero_apply]
       have h := equivProd_cartan_lie_snd D (D.coroot a) x a
-      rw [hx, map_zero, Prod.snd_zero, Finsupp.zero_apply, D.weight_coroot,
+      rw [hx, map_zero, Prod.snd_zero, zero_apply, D.weight_coroot,
         Matrix.mem_normTwoShell.mp a.property] at h
       omega
     refine ⟨(equivProd D x).1, (equivProd D).injective ?_⟩

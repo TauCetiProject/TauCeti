@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Algebra.Field.ZMod
 public import TauCeti.Algebra.Lie.G2.ShortRoot.PrimeField.Carrier
-public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.CommonKernel.PerfectField
+public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.CommonKernel.Reduced
 import TauCeti.AlgebraicGeometry.AffineGroupScheme.Smooth
 
 /-!
@@ -31,14 +31,13 @@ open AlgebraicGeometry CategoryTheory
 namespace TauCeti.G2ShortRoot.PrimeField
 
 -- The argument follows `TauCeti.Algebra.Lie.F4.ShortRoot.PrimeField.Smooth`, using
--- `smoothCommHopfAlgProperty_quotient_commonKernelHopfIdeal_of_perfectField`.
+-- `smoothCommHopfAlgProperty_quotient_commonKernelHopfIdeal`.
 /-- The coordinate algebra of the short-root type-`G₂` carrier over `𝔽₃` is smooth. -/
 instance algebraSmooth_carrierAlgebra : Algebra.Smooth (ZMod 3) carrierAlgebra := by
   let : ∀ j, IsReduced (generatorCodomain j) := by
     rintro (_ | _) <;> exact inferInstance
   exact (smoothCommHopfAlgProperty_iff _).mp
-    (CommHopfAlgCat.smoothCommHopfAlgProperty_quotient_commonKernelHopfIdeal_of_perfectField
-      generator)
+    (CommHopfAlgCat.smoothCommHopfAlgProperty_quotient_commonKernelHopfIdeal generator)
 
 /-- The structural morphism of the prime-field short-root type-`G₂` carrier is smooth. -/
 instance smooth_groupScheme : Smooth groupScheme.X.hom := by
