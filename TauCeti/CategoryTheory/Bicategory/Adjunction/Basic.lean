@@ -42,7 +42,7 @@ hom-category at `a` makes `CategoryTheory.Pseudofunctor.mapAdjunction` injective
   adjoint equivalences;
 * `CategoryTheory.Bicategory.Equivalence.symm`, `CategoryTheory.Bicategory.Equivalence.trans`:
   the inverse and the composite of adjoint equivalences in a bicategory.
-* `CategoryTheory.Bicategory.rightZigzag_eq_of_leftZigzag_eq_of_injective`,
+* `CategoryTheory.Bicategory.right_triangle_of_left_triangle_of_injective`,
   `CategoryTheory.Bicategory.Adjunction.mkOfLeftTriangle`: the left triangle identity suffices for
   an adjunction if `t ↦ t ▷ f ≫ ε` is injective on the endomorphisms of the right adjoint.
 * `CategoryTheory.Pseudofunctor.adjunctionOfMap`: reflects a specified adjunction along a
@@ -202,7 +202,7 @@ lemma adjointifyCounit_eq_of_left_triangle {f : a ⟶ b} {g : b ⟶ a} {η : �
 /-- If `η` and `ε` satisfy the left triangle identity and the map `t ↦ t ▷ f ≫ ε` from
 endomorphisms of `g` to 2-morphisms `g ≫ f ⟶ 𝟙 b` is injective, then they satisfy the right
 triangle identity. -/
-theorem rightZigzag_eq_of_leftZigzag_eq_of_injective {f : a ⟶ b} {g : b ⟶ a}
+theorem right_triangle_of_left_triangle_of_injective {f : a ⟶ b} {g : b ⟶ a}
     (η : 𝟙 a ⟶ f ≫ g) (ε : g ≫ f ⟶ 𝟙 b)
     (h : leftZigzag η ε = (λ_ f).hom ≫ (ρ_ f).inv)
     (hinj : Function.Injective fun t : g ⟶ g => t ▷ f ≫ ε) :
@@ -238,7 +238,19 @@ def mkOfLeftTriangle {f : a ⟶ b} {g : b ⟶ a} (η : 𝟙 a ⟶ f ≫ g) (ε :
   unit := η
   counit := ε
   left_triangle := h
-  right_triangle := rightZigzag_eq_of_leftZigzag_eq_of_injective η ε h hinj
+  right_triangle := right_triangle_of_left_triangle_of_injective η ε h hinj
+
+@[simp]
+theorem mkOfLeftTriangle_unit {f : a ⟶ b} {g : b ⟶ a} (η : 𝟙 a ⟶ f ≫ g) (ε : g ≫ f ⟶ 𝟙 b)
+    (h : leftZigzag η ε = (λ_ f).hom ≫ (ρ_ f).inv)
+    (hinj : Function.Injective fun t : g ⟶ g => t ▷ f ≫ ε) :
+    (mkOfLeftTriangle η ε h hinj).unit = η := (rfl)
+
+@[simp]
+theorem mkOfLeftTriangle_counit {f : a ⟶ b} {g : b ⟶ a} (η : 𝟙 a ⟶ f ≫ g) (ε : g ≫ f ⟶ 𝟙 b)
+    (h : leftZigzag η ε = (λ_ f).hom ≫ (ρ_ f).inv)
+    (hinj : Function.Injective fun t : g ⟶ g => t ▷ f ≫ ε) :
+    (mkOfLeftTriangle η ε h hinj).counit = ε := (rfl)
 
 end Adjunction
 
