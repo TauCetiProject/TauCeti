@@ -558,8 +558,7 @@ the ideal spanned by their images `α (X i)`. -/
 theorem _root_.AlgEquiv.map_span_X_image :
     (Ideal.span ((X : σ → MvPolynomial σ R) '' s)).map (α : MvPolynomial σ R →+* MvPolynomial σ R) =
       Ideal.span ((fun i ↦ α (X i)) '' s) := by
-  rw [Ideal.map_span, Set.image_image]
-  rfl
+  simp [Ideal.map_span, Set.image_image]
 
 /-- **Eliminating images of variables.** For an automorphism `α` of `MvPolynomial σ R`, quotienting
 by the ideal spanned by the images `α (X i)`, `i ∈ s`, gives the polynomial ring in the remaining

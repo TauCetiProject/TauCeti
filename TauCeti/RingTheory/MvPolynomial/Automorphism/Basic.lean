@@ -130,13 +130,29 @@ noncomputable def quotientSpanApplyXEquivPolynomial (α : MvPolynomial (Fin 2) R
   (Ideal.quotientEquivAlgOfEq R (by rw [Set.image_singleton])).trans <|
     (α.quotientSpanImageEquiv {i}).trans (uniqueAlgEquiv R _)
 
+/-- On a representative polynomial, `quotientSpanApplyXEquivPolynomial i` applies `α.symm`, then
+sends `X i` to `0` and the other variable to `X`. -/
+theorem quotientSpanApplyXEquivPolynomial_mk
+    (α : MvPolynomial (Fin 2) R ≃ₐ[R] MvPolynomial (Fin 2) R) (i : Fin 2)
+    (p : MvPolynomial (Fin 2) R) :
+    α.quotientSpanApplyXEquivPolynomial i (Ideal.Quotient.mk _ p) =
+      aeval (fun k ↦ if k = i then 0 else Polynomial.X) (α.symm p) := by
+  obtain ⟨q, rfl⟩ := α.surjective p
+  rw [α.symm_apply_apply]
+  refine DFunLike.congr_fun (algHom_ext (f := (α.quotientSpanApplyXEquivPolynomial i).toAlgHom.comp
+    ((Ideal.Quotient.mkₐ R _).comp α.toAlgHom)) fun k ↦ ?_) q
+  by_cases hk : k = i
+  · subst hk
+    simp [Ideal.Quotient.eq_zero_iff_mem.2 (Ideal.mem_span_singleton_self _)]
+  · simp [quotientSpanApplyXEquivPolynomial, Set.mem_singleton_iff.not.2 hk, hk]
+
 /-- The isomorphism `quotientSpanApplyXEquivPolynomial` sends the class of the other coordinate
 `α (X j)`, `j ≠ i`, to the variable `X`. -/
 @[simp]
 theorem quotientSpanApplyXEquivPolynomial_mk_apply_X
     (α : MvPolynomial (Fin 2) R ≃ₐ[R] MvPolynomial (Fin 2) R) {i j : Fin 2} (hj : j ≠ i) :
     α.quotientSpanApplyXEquivPolynomial i (Ideal.Quotient.mk _ (α (X j))) = Polynomial.X := by
-  simp [quotientSpanApplyXEquivPolynomial, Set.mem_singleton_iff.not.2 hj]
+  simp [quotientSpanApplyXEquivPolynomial_mk, hj]
 
 /-- The inverse of `quotientSpanApplyXEquivPolynomial i` sends the variable `X` to the class of
 the other coordinate `α (X i.rev)`. -/
