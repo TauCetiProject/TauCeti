@@ -264,6 +264,12 @@ theorem exists_apply_notMem [Infinite α] {f : α → β} (hf : Function.Injecti
   obtain ⟨a, ha⟩ := Infinite.exists_notMem_finset (((s : Multiset β).toFinset).preimage f hf.injOn)
   exact ⟨a, fun h => ha (by simpa using h)⟩
 
+/-- If adjoining the point `b` to a tuple `s` not containing `a` gives a tuple containing `a`,
+then `b = a`. -/
+theorem eq_of_cons_mem_basepointDivisor {a b : α} {s : Sym α n} (ha : a ∉ s)
+    (h : b ::ₛ s ∈ basepointDivisor a) : b = a :=
+  ((Sym.mem_cons.1 h).resolve_right ha).symm
+
 section LinearOrder
 
 variable [LinearOrder α]
