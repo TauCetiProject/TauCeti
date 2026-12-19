@@ -76,7 +76,8 @@ theorem baseChangeExp_mul_baseChangeExp_of_lie_eq
       · exact hz hc
       -- The commutator is nilpotent, and we can divide by c in the rational target.
       have hcQ : (c : ℚ) ≠ 0 := Int.cast_ne_zero.mpr hc
-      have h := (Associative.isNilpotent_of_commutator_eq hcomm hxcz hycz hx).smul ((c : ℚ)⁻¹)
+      let : HasUniqueDiv B := .of_module_rat B
+      have h := (Associative.isNilpotent_of_commutator_eq hcomm hycz hx).smul ((c : ℚ)⁻¹)
       simpa only [← Int.cast_smul_eq_zsmul ℚ, inv_smul_smul₀ hcQ] using h
     have hcM := fun n => Associative.dividedPower_zsmul_smul_mem c _ M (hMz n)
     rw [← baseChangeExp_zsmul c M hMz hcM hnil]

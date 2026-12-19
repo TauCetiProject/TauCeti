@@ -179,10 +179,8 @@ private theorem exists_smul_sectionPatchedRightNormalizedResolventParametrix_eq_
       (WeakParameterSymbol.ofSymbol (R := R i) (d := d) (Symbol.ofSpatial
         (fun x ↦ ψ₁ i x • ContinuousLinearMap.id ℂ V) ((ψ₁ i).contDiff.smul contDiff_const))))
   refine ⟨b, fun i x hx ξ r ↦ ?_, fun r hr u ↦ ?_⟩
-  · rw [hb]
-    by_cases hr : r ∈ R i
-    · simp [hr, image_eq_zero_of_notMem_tsupport hx]
-    · rw [WeakParameterSymbol.coefficient_of_notMem _ _ _ hr, smul_zero]
+  · rw [hb, WeakParameterSymbol.coefficient_ofSymbol_ofSpatial_comp_eq_zero_of_notMem_tsupport
+      (ψ₁ i).contDiff _ hx, smul_zero]
   obtain ⟨w, hw, hG⟩ :=
     exists_sectionPatchedRightNormalizedResolventParametrix_eq_sum he hE φ ψ₁ θ hp N r hr u
   refine ⟨fun i ↦ r • w i, fun i ↦ ?_, ?_⟩

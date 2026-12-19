@@ -102,6 +102,7 @@ public section
 open Filter Set Topology Function MeasureTheory ContinuousLinearMap TauCeti.ThricePuncturedSphere
   TauCeti.ThricePuncturedSphere.Puncture TauCeti.ConformalSobolev
 open scoped ENNReal NNReal
+open TauCeti.Complex (realChart_ofReal_add_one_mul)
 
 namespace TauCeti
 
@@ -149,13 +150,19 @@ theorem exists_eventually_forall_norm_inv_sqrt_smul_fderiv_preglueEnd_apply_le_o
       ‖(√(movingEndsWeight c z))⁻¹ • fderiv ℝ (preglueEnd inf x u v R) z (0, 1)‖ ≤ B' := by
   have h :=
     exists_eventually_forall_norm_inv_sqrt_smul_fderiv_preglueAffineEnd_apply_le_of_bandChart
-    (isWeight_movingEndsWeight c).isOpen (movingEndsOutputBandChart c)
-    (movingEndsOutputBandChart_chart_eq_add c)
+    (isWeight_movingEndsWeight c).isOpen (c := ((0 : ℝ) : ℂ)) one_ne_zero
+    (movingEndsOutputBandChart c)
+    (by
+      rw [movingEndsOutputBandChart_chart_eq_add,
+        realChart_ofReal_add_one_mul_comp_positiveEndChart])
     (fun _ hζ ↦ movingEndsOutputBandChart_chart_mem hc hζ.le) (Or.inl rfl) pi_pos
     (fun _ hζ ↦ pi_le_movingEndsOutputBandChart_scale_mul_sqrt_movingEndsWeight hζ)
     (fun _ hζ ↦ movingEndsOutputBandChart_scale_mul_sqrt_movingEndsWeight_le hc hζ)
-    hx hxp hu hv hvp hκ huB hvB (by simpa only [Prod.mk_zero_zero, add_zero, comp_apply] using hux)
-    (by simpa only [Prod.mk_zero_zero, add_zero, comp_def] using hdux) hvx
+    hx hxp hu hv hvp hκ huB hvB
+    (by simpa only [realChart_ofReal_add_one_mul, Prod.mk_zero_zero, add_zero,
+      comp_apply] using hux)
+    (by simpa only [realChart_ofReal_add_one_mul, Prod.mk_zero_zero, add_zero,
+      comp_def] using hdux) hvx
   simpa only [Complex.ofReal_zero, preglueAffineEnd_zero_one] using h
 
 end Floer
@@ -248,8 +255,12 @@ exists_eventually_memLp_and_eLpNorm_inv_sqrt_smul_floerOperator_preglueEnd_le_of
     ω (isWeight_movingEndsWeight c).isOpen
     ((isWeight_movingEndsWeight c).continuousOn.aemeasurable
       (isWeight_movingEndsWeight c).isOpen.measurableSet)
-    (movingEndsOutputBandChart c) (movingEndsOutputBandChart_chart_eq_add c)
-    (movingEndsOutputBandChart_scale c) (fun _ hζ ↦ movingEndsOutputBandChart_chart_mem hc hζ.le)
+    (c := ((0 : ℝ) : ℂ)) one_ne_zero (movingEndsOutputBandChart c)
+    (by
+      rw [movingEndsOutputBandChart_chart_eq_add,
+        realChart_ofReal_add_one_mul_comp_positiveEndChart])
+    (by rw [movingEndsOutputBandChart_scale]; funext ζ; rw [norm_one, one_mul])
+    (fun _ hζ ↦ movingEndsOutputBandChart_chart_mem hc hζ.le)
     pi_pos (fun _ hζ ↦ pi_le_movingEndsOutputBandChart_scale_mul_sqrt_movingEndsWeight hζ)
     (fun _ hζ ↦ movingEndsOutputBandChart_scale_mul_sqrt_movingEndsWeight_le hc hζ)
     (K := associativityPerturbation H Hout G G' L τ) (H := fun _ ↦ Hout) (T₀ := max R₁ 2)
@@ -259,10 +270,13 @@ exists_eventually_memLp_and_eLpNorm_inv_sqrt_smul_floerOperator_preglueEnd_le_of
           (G := G) (G' := G') (H := H) hL τ hHout ((le_max_right R₁ 2).trans hw) y)
     hHout hHouts
     (fun ζ hζ ↦ by
-      simpa only [Prod.mk_zero_zero, add_zero] using hJoutq ζ ((le_max_left R₁ 2).trans hζ))
+      simpa only [realChart_ofReal_add_one_mul, Prod.mk_zero_zero, add_zero] using
+        hJoutq ζ ((le_max_left R₁ 2).trans hζ))
     hJout (by simpa only [hHe] using hx) hxp hu huF hv hvp (by simpa only [hHe] using hvF) hκ
-    (by simpa only [Prod.mk_zero_zero, add_zero, comp_apply] using hux)
-    (by simpa only [hHe, Prod.mk_zero_zero, add_zero, comp_def] using hdux) hvx
+    (by simpa only [realChart_ofReal_add_one_mul, Prod.mk_zero_zero, add_zero, comp_apply] using
+      hux)
+    (by simpa only [hHe, realChart_ofReal_add_one_mul, Prod.mk_zero_zero, add_zero, comp_def] using
+      hdux) hvx
     (by simpa only [hHe] using hdvx) p
   simpa only [Complex.ofReal_zero, preglueAffineEnd_zero_one] using h
 
