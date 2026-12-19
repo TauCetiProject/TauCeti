@@ -19,8 +19,10 @@ For a finite measure `Q` on `ι → ℕ`, `ι` finite, the generating function
 `z ↦ ∫ ∏ⱼ z j ^ a j dQ(a)` on the closed unit polydisc `‖z j‖ ≤ 1` of `𝕜 = ℝ` or `ℂ` is the power
 series `∑ₐ Q {a} ∏ⱼ z j ^ a j` of the masses of `Q`
 (`MeasureTheory.hasSum_measureReal_singleton_mul_prod_pow`). By the identity theorem for
-multi-index power series (`TauCeti.eq_of_forall_mem_ball_tsum_prod_pow_smul_eq`), a finite measure
-on `ι → ℕ` is determined by its generating function on the open unit polydisc
+multi-index power series (`TauCeti.eq_of_forall_mem_ball_tsum_prod_pow_smul_eq`), the masses of `Q`
+are the coefficients of any absolutely convergent expansion of its generating function on the
+open unit polydisc (`MeasureTheory.measureReal_singleton_eq_of_integral_prod_pow_eq_tsum`), so a
+finite measure on `ι → ℕ` is determined by its generating function there
 (`MeasureTheory.Measure.ext_of_integral_prod_pow`). This is the multivariate form of the
 uniqueness of a law on `ℕ` given its probability-generating function
 (`TauCeti.Probability.measure_eq_of_pgf_eqOn`); joint laws of counts of point processes are
@@ -51,28 +53,40 @@ theorem hasSum_measureReal_singleton_mul_prod_pow (Q : Measure (ι → ℕ)) [Is
   simpa only [norm_mul, RCLike.norm_ofReal, abs_of_nonneg measureReal_nonneg] using
     summable_measureReal_mul_norm_of_integrable hint
 
+/-- The masses of a finite measure on a space with measurable singletons are absolutely
+summable. -/
+private theorem summable_norm_measureReal_singleton {X : Type*} [MeasurableSpace X]
+    [MeasurableSingletonClass X] (Q : Measure X) [IsFiniteMeasure Q] :
+    Summable fun a : X ↦ ‖(Q.real {a} : 𝕜)‖ := by
+  simpa [abs_of_nonneg measureReal_nonneg] using
+    summable_measureReal_mul_norm_of_integrable (integrable_const (1 : ℝ)) (ν := Q)
+
+/-- **The masses of a finite measure on `ℕᵐ` are the coefficients of its generating function.**
+If the coefficients `d a` are absolutely summable and
+`∫ ∏ⱼ z j ^ a j dQ(a) = ∑ₐ d a ∏ⱼ z j ^ a j` whenever `‖z j‖ < 1` for every `j`, then
+`Q {a} = d a` for every `a`. -/
+theorem measureReal_singleton_eq_of_integral_prod_pow_eq_tsum (Q : Measure (ι → ℕ))
+    [IsFiniteMeasure Q] {d : (ι → ℕ) → 𝕜} (hd : Summable fun a ↦ ‖d a‖)
+    (h : ∀ z : ι → 𝕜, (∀ j, ‖z j‖ < 1) → ∫ a, ∏ j, z j ^ a j ∂Q = ∑' a, d a * ∏ j, z j ^ a j)
+    (a : ι → ℕ) : (Q.real {a} : 𝕜) = d a := by
+  refine congrFun (TauCeti.eq_of_forall_mem_ball_tsum_prod_pow_smul_eq (𝕜 := 𝕜)
+    (c := fun a ↦ (Q.real {a} : 𝕜)) one_pos
+    (by simpa using summable_norm_measureReal_singleton (𝕜 := 𝕜) Q) (by simpa using hd)
+    fun z hz ↦ ?_) a
+  have hz' (j : ι) : ‖z j‖ < 1 := (norm_le_pi_norm z j).trans_lt (mem_ball_zero_iff.1 hz)
+  simp only [smul_eq_mul, mul_comm (∏ j, z j ^ _)]
+  rw [(hasSum_measureReal_singleton_mul_prod_pow Q fun j ↦ (hz' j).le).tsum_eq, h z hz']
+
 /-- **A finite measure on `ℕᵐ` is determined by its generating function** on the open unit
 polydisc: if `∫ ∏ⱼ z j ^ a j dQ(a) = ∫ ∏ⱼ z j ^ a j dQ'(a)` whenever `‖z j‖ < 1` for every `j`,
 then `Q = Q'`. -/
 theorem Measure.ext_of_integral_prod_pow {Q Q' : Measure (ι → ℕ)} [IsFiniteMeasure Q]
     [IsFiniteMeasure Q']
     (h : ∀ z : ι → 𝕜, (∀ j, ‖z j‖ < 1) → ∫ a, ∏ j, z j ^ a j ∂Q = ∫ a, ∏ j, z j ^ a j ∂Q') :
-    Q = Q' := by
-  -- The masses have summable norms at radius `1`.
-  have hsum (ν : Measure (ι → ℕ)) [IsFiniteMeasure ν] :
-      Summable fun a : ι → ℕ ↦ ‖(ν.real {a} : 𝕜)‖ * ((1 : NNReal) : ℝ) ^ (∑ j, a j) := by
-    simpa [abs_of_nonneg measureReal_nonneg] using
-      summable_measureReal_mul_norm_of_integrable (integrable_const (1 : ℝ)) (ν := ν)
-  have heq := TauCeti.eq_of_forall_mem_ball_tsum_prod_pow_smul_eq (𝕜 := 𝕜)
-    (c := fun a ↦ (Q.real {a} : 𝕜)) (d := fun a ↦ (Q'.real {a} : 𝕜)) one_pos (hsum Q) (hsum Q')
-    fun z hz ↦ by
-      have hz' (j : ι) : ‖z j‖ < 1 := (norm_le_pi_norm z j).trans_lt (mem_ball_zero_iff.1 hz)
-      simp only [smul_eq_mul, mul_comm (∏ j, z j ^ _)]
-      rw [(hasSum_measureReal_singleton_mul_prod_pow Q fun j ↦ (hz' j).le).tsum_eq,
-        (hasSum_measureReal_singleton_mul_prod_pow Q' fun j ↦ (hz' j).le).tsum_eq, h z hz']
-  refine Measure.ext_iff_singleton.2 fun a ↦ ?_
-  have ha : Q.real {a} = Q'.real {a} := by exact_mod_cast congrFun heq a
-  exact (ENNReal.toReal_eq_toReal_iff' (measure_ne_top _ _) (measure_ne_top _ _)).1
-    (by simpa only [measureReal_def] using ha)
+    Q = Q' :=
+  Measure.ext_of_measureReal_singleton fun a ↦ by
+    exact_mod_cast measureReal_singleton_eq_of_integral_prod_pow_eq_tsum Q
+      (summable_norm_measureReal_singleton Q') (fun z hz ↦ (h z hz).trans
+        (hasSum_measureReal_singleton_mul_prod_pow Q' fun j ↦ (hz j).le).tsum_eq.symm) a
 
 end MeasureTheory

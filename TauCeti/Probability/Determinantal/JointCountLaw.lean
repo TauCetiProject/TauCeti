@@ -15,7 +15,6 @@ import TauCeti.Analysis.Analytic.MultiIndex.Coeff
 import TauCeti.Analysis.Matrix.MeasurableSpace
 import TauCeti.Analysis.SpecificLimits.SqrtFactorial
 import TauCeti.MeasureTheory.Constructions.Pi
-import TauCeti.MeasureTheory.Function.L1Space.Integrable
 import TauCeti.Probability.GeneratingFunction.Multivariate
 import TauCeti.Topology.UniformSpace.UniformConvergence.Bounded
 
@@ -106,7 +105,7 @@ public section
 noncomputable section
 
 open MeasureTheory Set Function Filter Topology
-open scoped ENNReal NNReal Finset ComplexOrder
+open scoped ENNReal Finset ComplexOrder
 
 namespace TauCeti
 
@@ -390,15 +389,9 @@ theorem measureReal_singleton_eq_countLawCoeff (h : IsJointCountLaw K μ B Q)
     (hB : ∀ j, MeasurableSet (B j)) (a : Fin m → ℕ) :
     (Q.real {a} : 𝕜) = countLawCoeff K (μ.restrict (⋃ j, B j)) B a := by
   have := h.isProbabilityMeasure
-  have hQ : Summable fun a : Fin m → ℕ ↦ ‖(Q.real {a} : 𝕜)‖ * ((1 : ℝ≥0) : ℝ) ^ (∑ j, a j) := by
-    simpa [abs_of_nonneg measureReal_nonneg] using
-      summable_measureReal_mul_norm_of_integrable (integrable_const (1 : ℝ)) (ν := Q)
-  refine congrFun (eq_of_forall_mem_ball_tsum_prod_pow_smul_eq (𝕜 := 𝕜)
-    (c := fun a ↦ (Q.real {a} : 𝕜)) (d := countLawCoeff K (μ.restrict (⋃ j, B j)) B) one_pos hQ
-    (by simpa using summable_norm_countLawCoeff hs hK B) fun z hz ↦ ?_) a
-  have hz' (j : Fin m) : ‖z j‖ ≤ 1 := (norm_le_pi_norm z j).trans (mem_ball_zero_iff.1 hz).le
-  simp only [smul_eq_mul, mul_comm (∏ j, z j ^ _)]
-  rw [(hasSum_measureReal_singleton_mul_prod_pow Q hz').tsum_eq, h.integral_prod_pow z hz',
+  refine measureReal_singleton_eq_of_integral_prod_pow_eq_tsum Q
+    (summable_norm_countLawCoeff hs hK B) (fun z hz ↦ ?_) a
+  rw [h.integral_prod_pow z fun j ↦ (hz j).le,
     (hasSum_countLawCoeff_mul_prod_pow hKm hs hK hB z).tsum_eq]
 
 /-- The mass that a joint count law gives to the count vector `0` is its generating function at
