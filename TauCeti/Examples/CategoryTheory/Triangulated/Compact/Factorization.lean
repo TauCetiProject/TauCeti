@@ -12,7 +12,7 @@ public import TauCeti.CategoryTheory.ObjectProperty.FactorsThrough
 public import TauCeti.CategoryTheory.Preadditive.Compact
 public import TauCeti.CategoryTheory.Triangulated.LocalizingClosure
 import Mathlib.Algebra.Homology.DerivedCategory.FullyFaithful
-import Mathlib.Algebra.GCDMonoid.IntegrallyClosed
+import Mathlib.RingTheory.IntegralClosure.IsIntegralClosure.Basic
 import TauCeti.Algebra.Homology.ModuleCat.DerivedCategory.LocalizingGenerator
 import TauCeti.Algebra.Homology.ModuleCat.Perfect.Compact
 import TauCeti.CategoryTheory.Triangulated.Compact.Factorization
@@ -20,25 +20,28 @@ import TauCeti.CategoryTheory.Triangulated.Compact.Factorization
 /-!
 # Checks for the factorization through a localizing closure
 
-A morphism from a compact object to an object of `Q` itself factors through `Q`, as an instance
-of `CategoryTheory.ObjectProperty.factorsThrough_of_prop_localizingClosure`.
+`CategoryTheory.ObjectProperty.factorsThrough_of_prop_localizingClosure` says that a morphism from
+a compact object to an object of the localizing closure of `Q` factors through `Q`, when the
+objects of `Q` are compact. As a sanity check, it applies to targets in `Q` itself, where every
+morphism factors through its target anyway.
 
-The compactness of the source cannot be dropped. In the derived category of abelian groups, take
-for `Q` the perfect objects, which are compact. The rational numbers `ℚ` in degree zero lie in
-the localizing closure of `Q`, since the integers in degree zero already generate the whole
-derived category (`TauCeti.localizingClosure_singleton_ring_eq_top`). But the identity of `ℚ`
-does not factor through a perfect object: the cohomology modules of a perfect object over the
-Noetherian ring `ℤ` are finitely generated, a factorization would make `ℚ` a direct summand of
-such a module, and `ℚ` is not a finitely generated abelian group, because `1 / 2` is not
-integral over `ℤ`. Consequently `ℚ` in degree zero is not compact in the derived category of
-abelian groups.
+The compactness of the source cannot be dropped from this theorem. In the derived category of
+abelian groups, take for `Q` the perfect objects, which are compact. The rational numbers `ℚ` in
+degree zero lie in the localizing closure of `Q`, since the integers in degree zero already
+generate the whole derived category (`TauCeti.localizingClosure_singleton_ring_eq_top`). But the
+identity of `ℚ` does not factor through a perfect object: the cohomology modules of a perfect
+object over the Noetherian ring `ℤ` are finitely generated, a factorization would make `ℚ` a
+direct summand of such a module, and `ℚ` is not a finitely generated abelian group, because it
+would then be integral over `ℤ`, which would make `ℤ` a field. Consequently `ℚ` in degree zero is
+not compact in the derived category of abelian groups.
 -/
 
 public section
 
 open CategoryTheory Limits DerivedCategory TauCeti TauCeti.DerivedDeRham
 
-/-- An object of `Q` receives only factorizable morphisms from compact objects. -/
+/-- Sanity check: `ObjectProperty.factorsThrough_of_prop_localizingClosure` applies to targets in
+`Q` itself. -/
 example {T : Type*} [Category T] [Preadditive T] [HasZeroObject T] [HasShift T ℤ]
     [∀ n : ℤ, (shiftFunctor T n).Additive] [Pretriangulated T] (Q : ObjectProperty T)
     [Q.IsTriangulated] (hQ : ∀ X, Q X → IsCompactForCoproducts X) {E N : T}
@@ -46,6 +49,12 @@ example {T : Type*} [Category T] [Preadditive T] [HasZeroObject T] [HasShift T �
   ObjectProperty.factorsThrough_of_prop_localizingClosure hQ hE (Q.le_localizingClosure _ hN) f
 
 namespace TauCeti.DerivedDeRham
+
+/-- The rational numbers are not a finitely generated abelian group: they would be integral over
+`ℤ`, which would make `ℤ` a field. -/
+private theorem not_moduleFinite_int_rat : ¬ Module.Finite ℤ ℚ := fun _ ↦
+  Int.not_isField
+    (isField_of_isIntegral_of_isField (FaithfulSMul.algebraMap_injective ℤ ℚ) (Field.toIsField ℚ))
 
 /-- The rational numbers in degree zero lie in the localizing closure of the perfect objects of
 the derived category of abelian groups. -/
@@ -71,15 +80,7 @@ theorem not_factorsThrough_isPerfect_id_single_rat :
     simp [← H.map_comp_assoc, ← hip]
   have : Module.Finite ℤ ℚ := Module.Finite.of_surjective (H.map p ≫ e.hom).hom fun x ↦
     ⟨(e.inv ≫ H.map i).hom x, by simpa using ConcreteCategory.congr_hom hsec x⟩
-  -- A finitely generated `ℤ`-algebra is integral, but `1 / 2` is not integral over `ℤ`.
-  obtain ⟨y, hy⟩ := IsIntegrallyClosed.isIntegral_iff.1
-    (Algebra.IsIntegral.isIntegral (R := ℤ) (1 / 2 : ℚ))
-  rw [eq_intCast] at hy
-  have : (2 * y : ℚ) = 1 := by
-    rw [hy]
-    norm_num
-  have : 2 * y = 1 := by exact_mod_cast this
-  omega
+  exact not_moduleFinite_int_rat this
 
 end TauCeti.DerivedDeRham
 
