@@ -24,27 +24,34 @@ homogeneous imaginary power `|ξ| ^ (is)`; for `a = 1` it is the complex power `
 Japanese bracket (`TauCeti.japaneseBracketCpow`), in particular the Bessel symbol of imaginary
 order. Mihlin-type multiplier theorems with one derivative in each coordinate need the mixed
 partial derivatives `∂ᴬ = ∏_{j ∈ A} ∂_j` of such a symbol, for each set `A` of coordinates, with
-explicit bounds. This file computes them in closed form:
+explicit bounds. This file computes them in closed form: on the open set where
+`a + ‖ξ‖² > 0`,
 
 `∂ᴬ (a + ‖ξ‖²) ^ (z / 2) = (∏_{k < |A|} (z - 2k)) (∏_{j ∈ A} ξ_j) (a + ‖ξ‖²) ^ (z / 2 - |A|)`
 
-(`TauCeti.addNormSqCpowMixedDeriv`). The formula comes from the coordinate chain rule for radial
-functions (`TauCeti.hasDerivAt_prod_smul_comp_norm_sq_add_smul_single`, in
-`TauCeti.Analysis.Calculus.FDeriv.RadialField`): the partial derivative
-in a coordinate `i ∉ A` of `(∏_{j ∈ A} ξ_j) φ(‖ξ‖²)` is `2 (∏_{j ∈ insert i A} ξ_j) φ'(‖ξ‖²)`,
-since `∂ᵢ ‖ξ‖² = 2ξᵢ` and the product does not depend on `ξᵢ`. Applied to
-`φ(r) = (a + r) ^ (z / 2 - n)`, the factor `2 (z / 2 - n) = z - 2n` is the next coefficient.
+(`TauCeti.addNormSqCpowMixedDeriv`, `TauCeti.hasDerivAt_addNormSqCpowMixedDeriv`). For
+`a ≥ 0` the only point excluded is the origin when `a = 0`, where the homogeneous power need not
+be differentiable (for `z = is` with `s ≠ 0` it is not even continuous there); at that point
+`TauCeti.addNormSqCpowMixedDeriv` is only the value of the closed-form expression. The formula
+comes from the coordinate chain rule for radial functions
+(`TauCeti.hasDerivAt_prod_smul_comp_norm_sq_add_smul_single`, in
+`TauCeti.Analysis.Calculus.FDeriv.RadialField`): the partial derivative in a coordinate `i ∉ A`
+of `(∏_{j ∈ A} ξ_j) φ(‖ξ‖²)` is `2 (∏_{j ∈ insert i A} ξ_j) φ'(‖ξ‖²)`, since
+`∂ᵢ ‖ξ‖² = 2ξᵢ` and the product does not depend on `ξᵢ`. Applied to `φ(r) = (a + r) ^ (z / 2 - n)`,
+the factor `2 (z / 2 - n) = z - 2n` is the next coefficient.
 
-Since `‖ξ‖ ^ |A| |∏_{j ∈ A} ξ_j| ≤ (a + ‖ξ‖²) ^ |A|`, the weighted derivatives satisfy
+Since `‖ξ‖ ^ |A| |∏_{j ∈ A} ξ_j| ≤ (a + ‖ξ‖²) ^ |A|`, the closed-form family satisfies, for every
+`ξ`,
 
-`‖ξ‖ ^ |A| ‖∂ᴬ (a + ‖ξ‖²) ^ (z / 2)‖ ≤ (∏_{k < |A|} ‖z - 2k‖) (a + ‖ξ‖²) ^ (re z / 2)`
+`‖ξ‖ ^ |A| ‖addNormSqCpowMixedDeriv a z A ξ‖ ≤ (∏_{k < |A|} ‖z - 2k‖) (a + ‖ξ‖²) ^ (re z / 2)`
 
-(`TauCeti.norm_pow_mul_norm_addNormSqCpowMixedDeriv_le`), and the sum of these constants over all
-sets of coordinates is at most `(‖z‖ + d) ^ d` in dimension `d`
+(`TauCeti.norm_pow_mul_norm_addNormSqCpowMixedDeriv_le`); where `a + ‖ξ‖² > 0` this bounds the
+weighted mixed derivative `‖ξ‖ ^ |A| ‖∂ᴬ (a + ‖ξ‖²) ^ (z / 2)‖`. The sum of these constants over
+all sets of coordinates is at most `(‖z‖ + d) ^ d` in dimension `d`
 (`TauCeti.sum_prod_range_norm_sub_two_mul_le`). For an imaginary order `z = is` the weight
-`(a + ‖ξ‖²) ^ (re z / 2)` is one: the weighted mixed derivatives of `|ξ| ^ (is)` and of
-`⟨ξ⟩ ^ (is)` are bounded uniformly in `ξ`, with total constant `(|s| + d) ^ d`, linear in `|s|`
-in dimension one.
+`(a + ‖ξ‖²) ^ (re z / 2)` is one: the weighted mixed derivatives of `|ξ| ^ (is)` on `ξ ≠ 0` and
+of `⟨ξ⟩ ^ (is)` on all of `ℝ^ι` are bounded uniformly in `ξ`, with total constant
+`(|s| + d) ^ d`, linear in `|s|` in dimension one.
 
 ## Main declarations
 
@@ -143,9 +150,11 @@ theorem continuousAt_addNormSqCpowMixedDeriv {a : ℝ} (z : ℂ) (A : Finset ι)
   exact (continuous_finsetProd A fun j _ ↦ hcoord j).continuousAt.smul
     (continuousAt_const.mul hpow)
 
-/-- **Weighted bound.** For `a ≥ 0`, the mixed derivative in a set `A` of coordinates, weighted
-by `‖ξ‖ ^ |A|`, is at most `(∏_{k < |A|} ‖z - 2k‖) (a + ‖ξ‖²) ^ (re z / 2)`. For an imaginary
-order `z` the bound does not depend on `ξ`. -/
+/-- **Weighted bound.** For `a ≥ 0`, the closed-form mixed derivative
+`addNormSqCpowMixedDeriv a z A ξ` in a set `A` of coordinates, weighted by `‖ξ‖ ^ |A|`, is at most
+`(∏_{k < |A|} ‖z - 2k‖) (a + ‖ξ‖²) ^ (re z / 2)`, for every `ξ`. Where `a + ‖ξ‖² > 0` this bounds
+the actual weighted mixed derivative (`TauCeti.hasDerivAt_addNormSqCpowMixedDeriv`). For an
+imaginary order `z` the bound does not depend on `ξ`. -/
 theorem norm_pow_mul_norm_addNormSqCpowMixedDeriv_le {a : ℝ} (ha : 0 ≤ a) (z : ℂ)
     (A : Finset ι) (ξ : EuclideanSpace ℝ ι) :
     ‖ξ‖ ^ #A * ‖addNormSqCpowMixedDeriv a z A ξ‖ ≤
@@ -177,8 +186,9 @@ theorem norm_pow_mul_norm_addNormSqCpowMixedDeriv_le {a : ℝ} (ha : 0 ≤ a) (z
       _ = (∏ k ∈ range #A, ‖z - 2 * k‖) * (a + ‖ξ‖ ^ 2) ^ (z.re / 2) := by
           rw [← Real.rpow_natCast, ← Real.rpow_add hpos, add_sub_cancel]
 
-/-- For an imaginary order `is`, the weighted mixed derivatives are bounded uniformly in `ξ`:
-`‖ξ‖ ^ |A| ‖∂ᴬ (a + ‖ξ‖²) ^ (is / 2)‖ ≤ ∏_{k < |A|} ‖is - 2k‖`. -/
+/-- For an imaginary order `is`, the weighted closed-form mixed derivatives are bounded
+uniformly in `ξ`: `‖ξ‖ ^ |A| ‖addNormSqCpowMixedDeriv a (is) A ξ‖ ≤ ∏_{k < |A|} ‖is - 2k‖`. Where
+`a + ‖ξ‖² > 0` this bounds the actual weighted mixed derivative of `(a + ‖ξ‖²) ^ (is / 2)`. -/
 theorem norm_pow_mul_norm_addNormSqCpowMixedDeriv_mul_I_le {a : ℝ} (ha : 0 ≤ a) (s : ℝ)
     (A : Finset ι) (ξ : EuclideanSpace ℝ ι) :
     ‖ξ‖ ^ #A * ‖addNormSqCpowMixedDeriv a (s * I) A ξ‖ ≤ ∏ k ∈ range #A, ‖s * I - 2 * k‖ := by
