@@ -26,7 +26,7 @@ public section
 open scoped BigOperators
 open scoped Topology
 
-namespace TauCeti.CuspDiagonalTransport
+namespace TauCeti
 
 /-- A Laurent series whose canonical sum is meromorphic on a punctured neighbourhood of zero. -/
 structure LaurentGerm where
@@ -54,7 +54,7 @@ theorem expansion (f : LaurentGerm) :
   exact ⟨R, hR, fun q hq hqR => ⟨hf q hq hqR, rfl⟩⟩
 
 /-- The zero Laurent germ. -/
-@[expose] protected def zero : TauCeti.CuspDiagonalTransport.LaurentGerm where
+@[expose] protected def zero : TauCeti.LaurentGerm where
   series := 0
   summable := by
     refine ⟨1, zero_lt_one, fun q _ _ => ?_⟩
@@ -62,11 +62,11 @@ theorem expansion (f : LaurentGerm) :
   meromorphicAt_zero := by
     simp
 
-instance : Zero TauCeti.CuspDiagonalTransport.LaurentGerm := ⟨LaurentGerm.zero⟩
+instance : Zero TauCeti.LaurentGerm := ⟨LaurentGerm.zero⟩
 
 /-- The sum of two Laurent germs, represented on their common punctured disc. -/
-@[expose] protected def add (f g : TauCeti.CuspDiagonalTransport.LaurentGerm) :
-    TauCeti.CuspDiagonalTransport.LaurentGerm where
+@[expose] protected def add (f g : TauCeti.LaurentGerm) :
+    TauCeti.LaurentGerm where
   series := f.series + g.series
   summable := by
     obtain ⟨Rf, hRf, hf⟩ := f.summable
@@ -90,10 +90,10 @@ instance : Zero TauCeti.CuspDiagonalTransport.LaurentGerm := ⟨LaurentGerm.zero
       ∑' n : ℤ, (f.series + g.series).coeff n * q ^ n
     simpa only [toFun, HahnSeries.coeff_add, add_mul] using (hsf.tsum_add hsg).symm
 
-instance : Add TauCeti.CuspDiagonalTransport.LaurentGerm := ⟨LaurentGerm.add⟩
+instance : Add TauCeti.LaurentGerm := ⟨LaurentGerm.add⟩
 
 /-- Laurent germs are determined by their Laurent series. -/
-@[ext] theorem ext {f g : TauCeti.CuspDiagonalTransport.LaurentGerm}
+@[ext] theorem ext {f g : TauCeti.LaurentGerm}
     (hseries : f.series = g.series) : f = g := by
   cases f
   cases g
@@ -117,7 +117,7 @@ theorem eventuallyEq_add_toFun (f g : LaurentGerm) :
       ∑' n : ℤ, g.series.coeff n * q ^ n
   simpa only [toFun, HahnSeries.coeff_add, add_mul] using hsf.tsum_add hsg
 
-instance : AddCommMonoid TauCeti.CuspDiagonalTransport.LaurentGerm where
+instance : AddCommMonoid TauCeti.LaurentGerm where
   add_assoc f g h := by
     apply ext
     change (f.series + g.series) + h.series = f.series + (g.series + h.series)
@@ -137,8 +137,8 @@ instance : AddCommMonoid TauCeti.CuspDiagonalTransport.LaurentGerm where
   nsmul := nsmulRec
 
 /-- Constant scalar multiplication of a Laurent germ. -/
-@[expose] protected def smul (c : ℂ) (f : TauCeti.CuspDiagonalTransport.LaurentGerm) :
-    TauCeti.CuspDiagonalTransport.LaurentGerm where
+@[expose] protected def smul (c : ℂ) (f : TauCeti.LaurentGerm) :
+    TauCeti.LaurentGerm where
   series := c • f.series
   summable := by
     obtain ⟨R, hR, hf⟩ := f.summable
@@ -155,7 +155,7 @@ instance : AddCommMonoid TauCeti.CuspDiagonalTransport.LaurentGerm where
     simpa only [toFun, HahnSeries.coeff_smul, smul_eq_mul, mul_assoc] using
       (hs.tsum_mul_left c).symm
 
-instance : SMul ℂ TauCeti.CuspDiagonalTransport.LaurentGerm := ⟨LaurentGerm.smul⟩
+instance : SMul ℂ TauCeti.LaurentGerm := ⟨LaurentGerm.smul⟩
 
 /-- Scalar multiplication is pointwise on a punctured convergence disc. -/
 theorem eventuallyEq_smul_toFun (c : ℂ) (f : LaurentGerm) :
@@ -202,8 +202,8 @@ private theorem shift_data (d : ℤ) (f : LaurentGerm) {q : ℂ} (hq : 0 < ‖q�
     exact hmul.trans (hshift.trans (hreindex.trans (congrArg tsum hfun)))
 
 /-- Multiply a Laurent germ by the integer power `qᵈ`, shifting every Laurent degree. -/
-@[expose] def shift (d : ℤ) (f : TauCeti.CuspDiagonalTransport.LaurentGerm) :
-    TauCeti.CuspDiagonalTransport.LaurentGerm where
+@[expose] def shift (d : ℤ) (f : TauCeti.LaurentGerm) :
+    TauCeti.LaurentGerm where
   series := HahnSeries.single d 1 * f.series
   summable := by
     obtain ⟨R, hR, hf⟩ := f.summable
@@ -255,5 +255,5 @@ theorem eventuallyEq_sum_toFun {ι : Type*} (s : Finset ι) (f : ι → LaurentG
 
 end LaurentGerm
 
-end TauCeti.CuspDiagonalTransport
+end TauCeti
 

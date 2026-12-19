@@ -96,9 +96,17 @@ theorem integerShift_spec {J L : Type*} {P : Matrix L J ℂ} {r : J → ℂ} {s 
   simp only [integerShift, h, ↓reduceDIte]
   exact Classical.choose_spec (exists_integer_shift_of_entry_ne_zero hP h)
 
+end TauCeti.CuspDiagonalTransport
+
+namespace TauCeti.LaurentGerm
+
 /-- Evaluate a Laurent germ in the actual width-`w` cusp coordinate. -/
-def LaurentGerm.value (w : ℝ) (h : LaurentGerm) (τ : ℍ) : ℂ :=
+def value (w : ℝ) (h : LaurentGerm) (τ : ℍ) : ℂ :=
   h.toFun (Function.Periodic.qParam w τ)
+
+end TauCeti.LaurentGerm
+
+namespace TauCeti.CuspDiagonalTransport
 
 /-- A component with exponent `r` and gauged holomorphic/Laurent factor `h`. -/
 def component {J : Type*} (w : ℝ) (r : J → ℂ) (h : J → LaurentGerm)
@@ -207,7 +215,7 @@ theorem transportGerm_toFun_eventually_atImInfty {J L : Type*} [Fintype J]
     ((Function.Periodic.qParam_tendsto hw).comp UpperHalfPlane.tendsto_coe_atImInfty)
 
 /-- High enough in the upper half-plane, the analytic gauge is the canonical transported germ. -/
-theorem gauge_mapComponents_eq_transportGerm_value
+theorem gauge_mapComponents_eventuallyEq_transportGerm_value
     {J L : Type*} [Fintype J] (w : ℝ) (hw : 0 < w) (P : Matrix L J ℂ)
     (r : J → ℂ) (s : L → ℂ) (h : J → LaurentGerm) (hP : Intertwines P r s)
     (l : L) :
