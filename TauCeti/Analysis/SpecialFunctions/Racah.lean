@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.Instances.Real.Lemmas
-public import TauCeti.Analysis.SpecialFunctions.Hahn
+public import TauCeti.Analysis.SpecialFunctions.Hahn.Basic
 import Mathlib.Algebra.Polynomial.Monic
 import Mathlib.Tactic.Ring
 import Mathlib.Topology.Algebra.Order.Polynomial

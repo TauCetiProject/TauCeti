@@ -178,6 +178,7 @@ theorem matchingPoint_apply {F : Type*} [Zero F] [One F] (a : I) (c : I') :
 
 omit [DecidableEq I] [DecidableEq I'] in
 /-- The entry `(a, c)` of the matching point is nonzero exactly when `a` is matched with `c`. -/
+@[simp]
 theorem matchingPoint_ne_zero_iff {F : Type*} [Zero F] [One F] [NeZero (1 : F)] {a : I} {c : I'} :
     matchingPoint F s t γ γ' l m (a, c) ≠ 0 ↔ IsMatchedPair s t γ' γ l m a c := by
   simp [matchingPoint_apply]

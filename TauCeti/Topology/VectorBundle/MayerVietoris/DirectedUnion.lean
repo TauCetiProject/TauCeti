@@ -316,7 +316,7 @@ def isColimitMapCoconeSingularHomologyBaseFiniteTrivializingUnion
       (⋃ b ∈ s, (trivializationAt F E b).baseSet) → B) = Subtype.val :=
     eq_of_heq (by unfold baseFiniteTrivializingUnionCocone baseFiniteTrivializingUnionDiagram; rfl)
   refine isColimitMapCoconeSingularHomology R p (baseFiniteTrivializingUnionCocone F E)
-    (fun s ↦ hhom s ▸ Topology.IsEmbedding.subtypeVal) fun L hL ↦ ?_
+    (fun s ↦ hhom s ▸ Topology.IsEmbedding.subtypeVal) fun L hL _ ↦ ?_
   obtain ⟨s, hs⟩ := (hL : IsCompact (L : Set B)).elim_finite_subcover _
     (fun b ↦ (trivializationAt F E b).open_baseSet) fun b _ ↦
       mem_iUnion.2 ⟨b, mem_baseSet_trivializationAt F E b⟩

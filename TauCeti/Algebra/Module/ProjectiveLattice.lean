@@ -48,11 +48,13 @@ develops the algebraic carrier over an arbitrary coefficient algebra:
   `B' ⊗[B] Λ` (`TauCeti.ProjectiveLattice.baseChange`). This gives the base change map on lattices
   along `B → B'`, and it carries the standard lattice to the standard lattice;
 * `GL ι K` acts on lattices in `ι → K`, and when `B → K` is injective the stabilizer of the
-  standard lattice is the image of `GL ι B` (`TauCeti.ProjectiveLattice.stabilizer_standard`).
+  standard lattice is the image of `GL ι B` (`TauCeti.ProjectiveLattice.stabilizer_standard`), so
+  `g • standard` depends exactly on the left coset of `g` modulo this image.
   When moreover `K` is a localization of `B`, the orbit of the standard lattice consists of the
-  lattices that are free over `B`, so for a local ring `B`, such as `R⟦t⟧` for a field `R` or the
-  valuation ring of a discretely valued field, `GL ι K` acts transitively on lattices
-  (`TauCeti.ProjectiveLattice.isPretransitive`).
+  lattices that are free over `B`, and the cosets are in bijection with the free lattices
+  (`TauCeti.ProjectiveLattice.quotientEquivFree`), so for a local ring `B`, such as `R⟦t⟧` for a
+  field `R` or the valuation ring of a discretely valued field, `GL ι K` acts transitively on
+  lattices (`TauCeti.ProjectiveLattice.isPretransitive`).
 
 ## Main declarations
 
@@ -73,8 +75,13 @@ develops the algebraic carrier over an arbitrary coefficient algebra:
   linear group.
 * `TauCeti.ProjectiveLattice.stabilizer_standard`: the stabilizer of the standard lattice in
   `GL ι K` is the image of `GL ι B`.
+* `TauCeti.ProjectiveLattice.smul_standard_eq_smul_standard_iff`: two elements of `GL ι K` send
+  the standard lattice to the same lattice exactly when they lie in the same left coset of the
+  image of `GL ι B`.
 * `TauCeti.ProjectiveLattice.exists_GL_smul_standard_eq_iff`: over a localization, a lattice is
   a translate of the standard lattice exactly when it is free.
+* `TauCeti.ProjectiveLattice.quotientEquivFree`: over a localization, the left cosets of the
+  image of `GL ι B` in `GL ι K` are the free lattices.
 * `TauCeti.ProjectiveLattice.isPretransitive`: over a local ring, `GL ι K` acts transitively on
   lattices.
 
@@ -558,6 +565,20 @@ theorem stabilizer_standard :
   · rintro _ ⟨A, rfl⟩
     exact map_smul_standard A
 
+/-- The image of the standard lattice under `g ∈ GL ι K` depends only on the left coset of `g`
+modulo the image of `GL ι B`. -/
+@[simp]
+theorem mul_map_smul_standard (g : GL ι K) (A : GL ι B) :
+    (g * GeneralLinearGroup.map (algebraMap B K) A) • standard B K ι = g • standard B K ι := by
+  rw [mul_smul, map_smul_standard]
+
+/-- If `B → K` is injective, two elements of `GL ι K` send the standard lattice to the same
+lattice exactly when they lie in the same left coset of the image of `GL ι B`. -/
+theorem smul_standard_eq_smul_standard_iff {g g' : GL ι K} :
+    g • standard B K ι = g' • standard B K ι ↔
+      g⁻¹ * g' ∈ (GeneralLinearGroup.map (algebraMap B K)).range := by
+  rw [← stabilizer_standard, MulAction.mem_stabilizer_iff, mul_smul, inv_smul_eq_iff, eq_comm]
+
 variable (S : Submonoid B) [IsLocalization S K]
 include S
 
@@ -589,6 +610,23 @@ theorem exists_GL_smul_standard_eq_iff (Λ : ProjectiveLattice B K (ι → K)) :
       simpa [f] using (Pi.basisFun K ι).equiv_apply i (b.reindex e) (Equiv.refl ι)
     rw [toSubmodule_map, toSubmodule_standard_eq_span, Submodule.map_span, ← Set.range_comp, hf,
       e.symm.surjective.range_comp, Module.Basis.span_range_extendOfIsFullLattice]
+
+/-- **The free lattices are the cosets.** When `K` is a localization of `B` and `B → K` is
+injective, `g ↦ g • standard` identifies the left cosets of the image of `GL ι B` in `GL ι K` with
+the lattices in `ι → K` that are free over `B`. -/
+noncomputable def quotientEquivFree :
+    GL ι K ⧸ (GeneralLinearGroup.map (algebraMap B K)).range ≃
+      {Λ : ProjectiveLattice B K (ι → K) // Module.Free B Λ.toSubmodule} :=
+  (Subgroup.quotientEquivOfEq (stabilizer_standard (B := B) (K := K) (ι := ι)).symm).trans
+    ((MulAction.orbitEquivQuotientStabilizer _ (standard B K ι)).symm.trans
+      (Equiv.subtypeEquivRight fun Λ ↦ exists_GL_smul_standard_eq_iff S Λ))
+
+/-- The free lattice of the coset of `g` is `g • standard`. -/
+@[simp]
+theorem coe_quotientEquivFree_mk (g : GL ι K) :
+    (quotientEquivFree S (g : GL ι K ⧸ (GeneralLinearGroup.map (algebraMap B K)).range) :
+      ProjectiveLattice B K (ι → K)) = g • standard B K ι :=
+  MulAction.orbitEquivQuotientStabilizer_symm_apply _ _ g
 
 /-- **Transitivity on lattices over a local ring.** When `B` is local, `K` a localization of `B`
 and `B → K` injective, every lattice in `ι → K` is the image of the standard lattice under some
