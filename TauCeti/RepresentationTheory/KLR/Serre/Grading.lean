@@ -110,6 +110,14 @@ theorem serreHomotopy_one_mem_gradedPiece (ha : A.cartan i j = -1) :
   simpa [serreHomotopy_def, mul_assoc, A.crossingDegree_comm j i,
     SymmetrizableDatum.crossingDegree_eq_neg_symmetrizer_mul_cartan, ha] using h
 
+/-- The normalized right Serre homotopy has degree `dᵢ`. -/
+theorem serreNormalizedHomotopy_one_mem_gradedPiece (ha : A.cartan i j = -1) :
+    serreNormalizedHomotopy (P := P) ha 1 ∈ gradedPiece P 3 (A.symmetrizer i : ℤ) := by
+  rw [serreNormalizedHomotopy_one ha]
+  exact (gradedPiece P 3 _).smul_mem
+    (↑(P.t i j (A.ne_of_cartan_eq_neg_one ha))⁻¹ : k)
+    (serreHomotopy_one_mem_gradedPiece ha)
+
 /-- **The normalized Serre decomposition preserves and reflects degrees.** An element in
 `R E₀⟨dᵢ⟩ ⊕ R E₂⟨dᵢ⟩` has degree `d` exactly when its image in `R E₁` does.
 This also holds for the word spans when the parameters are not homogeneous. -/

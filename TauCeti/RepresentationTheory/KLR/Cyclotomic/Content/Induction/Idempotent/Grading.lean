@@ -138,13 +138,13 @@ def idempotentGradedInductionIso :
     (fun _ _ hx ↦ idempotentInductionMap_mem_grading P Λ β ν hL hE₀ hx)
     (fun _ _ hx ↦ idempotentInductionMap_mem_grading P Λ β ν hM hE₁ hx)
     (fun _ _ hx ↦ idempotentInductionMap_mem_grading P Λ β ν hR hE₂ hx)
-    (by rw [← map_mul, h₀]) (by rw [← map_mul, h₂])
-    (by rw [← map_mul, ← map_mul, ← map_add, h₁])
-    (by rw [← map_mul, ha, map_zero]) (by rw [← map_mul, hb, map_zero])
-    (val_idempotentInductionMap_mul_blockConcat Λ _ _
-      ((mul_left_differential_of_splitting ha₀ h₀ h₁ ha).trans ha₀.symm))
-    (val_idempotentInductionMap_mul_blockConcat Λ _ _
-      ((mul_right_homotopy_of_splitting hb₁ h₂ h₁ hb).trans hb₁.symm))
+    (blockConcat_splitting Λ ha₀ hb₁ h₀ h₂ h₁ ha hb).1
+    (blockConcat_splitting Λ ha₀ hb₁ h₀ h₂ h₁ ha hb).2.1
+    (blockConcat_splitting Λ ha₀ hb₁ h₀ h₂ h₁ ha hb).2.2.1
+    (blockConcat_splitting Λ ha₀ hb₁ h₀ h₂ h₁ ha hb).2.2.2.1
+    (blockConcat_splitting Λ ha₀ hb₁ h₀ h₂ h₁ ha hb).2.2.2.2.1
+    (blockConcat_splitting Λ ha₀ hb₁ h₀ h₂ h₁ ha hb).2.2.2.2.2.1
+    (blockConcat_splitting Λ ha₀ hb₁ h₀ h₂ h₁ ha hb).2.2.2.2.2.2
     (blockConcat_mem_contentGradedPiece P Λ β ν ha₀s)
     (blockConcat_mem_contentGradedPiece P Λ β ν hb₁s) N
 
@@ -219,13 +219,13 @@ def idempotentGradedInductionNatIso :
     (fun _ _ hx ↦ idempotentInductionMap_mem_grading P Λ β ν hL hE₀ hx)
     (fun _ _ hx ↦ idempotentInductionMap_mem_grading P Λ β ν hM hE₁ hx)
     (fun _ _ hx ↦ idempotentInductionMap_mem_grading P Λ β ν hR hE₂ hx)
-    (by rw [← map_mul, h₀]) (by rw [← map_mul, h₂])
-    (by rw [← map_mul, ← map_mul, ← map_add, h₁])
-    (by rw [← map_mul, ha, map_zero]) (by rw [← map_mul, hb, map_zero])
-    (val_idempotentInductionMap_mul_blockConcat Λ _ _
-      ((mul_left_differential_of_splitting ha₀ h₀ h₁ ha).trans ha₀.symm))
-    (val_idempotentInductionMap_mul_blockConcat Λ _ _
-      ((mul_right_homotopy_of_splitting hb₁ h₂ h₁ hb).trans hb₁.symm))
+    (blockConcat_splitting Λ ha₀ hb₁ h₀ h₂ h₁ ha hb).1
+    (blockConcat_splitting Λ ha₀ hb₁ h₀ h₂ h₁ ha hb).2.1
+    (blockConcat_splitting Λ ha₀ hb₁ h₀ h₂ h₁ ha hb).2.2.1
+    (blockConcat_splitting Λ ha₀ hb₁ h₀ h₂ h₁ ha hb).2.2.2.1
+    (blockConcat_splitting Λ ha₀ hb₁ h₀ h₂ h₁ ha hb).2.2.2.2.1
+    (blockConcat_splitting Λ ha₀ hb₁ h₀ h₂ h₁ ha hb).2.2.2.2.2.1
+    (blockConcat_splitting Λ ha₀ hb₁ h₀ h₂ h₁ ha hb).2.2.2.2.2.2
     (blockConcat_mem_contentGradedPiece P Λ β ν ha₀s)
     (blockConcat_mem_contentGradedPiece P Λ β ν hb₁s)
 
@@ -344,13 +344,10 @@ def serreGradedInductionIso :
       (gradedSerreInductionFunctor P Λ β ν i j 2).obj N] ≅
         (gradedSerreInductionFunctor P Λ β ν i j 1).obj N := by
   obtain ⟨hd₀, _, _, hη₁, h₀, h₂, h₁, hdd, hηη⟩ := serreSplitting (P := P) ha
-  have hη := (QuiverHeckeAlgebra.gradedPiece P 3 _).smul_mem
-    (↑(P.t i j (A.ne_of_cartan_eq_neg_one ha))⁻¹ : k)
-    (serreHomotopy_one_mem_gradedPiece ha)
-  rw [← serreNormalizedHomotopy_one ha] at hη
   exact idempotentGradedInductionIso Λ hd₀ hη₁ h₀ h₂ h₁ hdd hηη
     (serreIdempotent_mem_gradedPiece i j 0) (serreIdempotent_mem_gradedPiece i j 1)
-    (serreIdempotent_mem_gradedPiece i j 2) (serreDifferential_zero_mem_gradedPiece ha) hη N ≪≫
+    (serreIdempotent_mem_gradedPiece i j 2) (serreDifferential_zero_mem_gradedPiece ha)
+    (serreNormalizedHomotopy_one_mem_gradedPiece ha) N ≪≫
       ((shiftFunctorZeroIso _).app _).symm
 
 variable (P Λ β ν) in
@@ -430,13 +427,10 @@ def serreGradedInductionNatIso :
     gradedSerreInductionSumFunctor P Λ β ν i j ≅
       gradedSerreInductionFunctor P Λ β ν i j 1 := by
   obtain ⟨hd₀, _, _, hη₁, h₀, h₂, h₁, hdd, hηη⟩ := serreSplitting (P := P) ha
-  have hη := (QuiverHeckeAlgebra.gradedPiece P 3 _).smul_mem
-    (↑(P.t i j (A.ne_of_cartan_eq_neg_one ha))⁻¹ : k)
-    (serreHomotopy_one_mem_gradedPiece ha)
-  rw [← serreNormalizedHomotopy_one ha] at hη
   exact idempotentGradedInductionNatIso Λ hd₀ hη₁ h₀ h₂ h₁ hdd hηη
     (serreIdempotent_mem_gradedPiece i j 0) (serreIdempotent_mem_gradedPiece i j 1)
-    (serreIdempotent_mem_gradedPiece i j 2) (serreDifferential_zero_mem_gradedPiece ha) hη ≪≫
+    (serreIdempotent_mem_gradedPiece i j 2) (serreDifferential_zero_mem_gradedPiece ha)
+    (serreNormalizedHomotopy_one_mem_gradedPiece ha) ≪≫
       (Functor.rightUnitor _).symm ≪≫
         Functor.isoWhiskerLeft _ (shiftFunctorZeroIso _).symm
 

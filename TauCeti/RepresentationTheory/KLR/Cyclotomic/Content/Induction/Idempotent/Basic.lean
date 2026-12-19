@@ -96,6 +96,40 @@ variable {P β ν} {E₀ E₁ E₂ a₀ b₀ a₁ b₁ : QuiverHeckeAlgebra P m}
   (h₀ : a₀ * b₀ = E₀) (h₂ : b₁ * a₁ = E₂) (h₁ : b₀ * a₀ + a₁ * b₁ = E₁)
   (ha : a₀ * a₁ = 0) (hb : b₁ * b₀ = 0)
 
+/-- Block concatenation transports the split-complex identities and the two
+intertwining identities for cyclotomic induction. -/
+theorem blockConcat_splitting :
+    blockConcat (n := β.degree) P Λ β ν a₀ * blockConcat (n := β.degree) P Λ β ν b₀ =
+      blockConcat (n := β.degree) P Λ β ν E₀ ∧
+    blockConcat (n := β.degree) P Λ β ν b₁ * blockConcat (n := β.degree) P Λ β ν a₁ =
+      blockConcat (n := β.degree) P Λ β ν E₂ ∧
+    blockConcat (n := β.degree) P Λ β ν b₀ * blockConcat (n := β.degree) P Λ β ν a₀ +
+      blockConcat (n := β.degree) P Λ β ν a₁ * blockConcat (n := β.degree) P Λ β ν b₁ =
+        blockConcat (n := β.degree) P Λ β ν E₁ ∧
+    blockConcat (n := β.degree) P Λ β ν a₀ * blockConcat (n := β.degree) P Λ β ν a₁ = 0 ∧
+    blockConcat (n := β.degree) P Λ β ν b₁ * blockConcat (n := β.degree) P Λ β ν b₀ = 0 ∧
+    (∀ x : (isIdempotentElem_mkAlgHom_contentIdempotent
+        (P := P) (n := β.degree) (Λ := Λ) β).Corner,
+      (idempotentInductionMap P Λ β ν
+        (isIdempotentElem_of_splitting_left ha₀ h₀ h₁ ha) x).val *
+      blockConcat (n := β.degree) P Λ β ν a₀ = blockConcat (n := β.degree) P Λ β ν a₀ *
+        (idempotentInductionMap P Λ β ν
+          (isIdempotentElem_of_splitting_middle ha₀ hb₁ h₁) x).val) ∧
+    (∀ x : (isIdempotentElem_mkAlgHom_contentIdempotent
+        (P := P) (n := β.degree) (Λ := Λ) β).Corner,
+      (idempotentInductionMap P Λ β ν
+        (isIdempotentElem_of_splitting_right hb₁ h₂ h₁ hb) x).val *
+      blockConcat (n := β.degree) P Λ β ν b₁ = blockConcat (n := β.degree) P Λ β ν b₁ *
+        (idempotentInductionMap P Λ β ν
+          (isIdempotentElem_of_splitting_middle ha₀ hb₁ h₁) x).val) := by
+  exact ⟨by rw [← map_mul, h₀], by rw [← map_mul, h₂],
+    by rw [← map_mul, ← map_mul, ← map_add, h₁],
+    by rw [← map_mul, ha, map_zero], by rw [← map_mul, hb, map_zero],
+    val_idempotentInductionMap_mul_blockConcat Λ _ _
+      ((mul_left_differential_of_splitting ha₀ h₀ h₁ ha).trans ha₀.symm),
+    val_idempotentInductionMap_mul_blockConcat Λ _ _
+      ((mul_right_homotopy_of_splitting hb₁ h₂ h₁ hb).trans hb₁.symm)⟩
+
 include ha₀ hb₁ h₀ h₂ h₁ ha hb in
 /-- **Induction through idempotents is additive.** A split complex `RₘE₀ → RₘE₁ → RₘE₂` of
 principal left ideals, given by right multiplication by `a₀`, `a₁` with contracting homotopy `b₀`,
@@ -118,12 +152,13 @@ def idempotentInductionProdEquiv
   IsIdempotentElem.Induction.prodEquiv (N := N)
     (a₀ := blockConcat P Λ β ν a₀) (b₀ := blockConcat P Λ β ν b₀)
     (a₁ := blockConcat P Λ β ν a₁) (b₁ := blockConcat P Λ β ν b₁)
-    (by rw [← map_mul, h₀]) (by rw [← map_mul, h₂]) (by rw [← map_mul, ← map_mul, ← map_add, h₁])
-    (by rw [← map_mul, ha, map_zero]) (by rw [← map_mul, hb, map_zero])
-    (val_idempotentInductionMap_mul_blockConcat Λ _ _
-      ((mul_left_differential_of_splitting ha₀ h₀ h₁ ha).trans ha₀.symm))
-    (val_idempotentInductionMap_mul_blockConcat Λ _ _
-      ((mul_right_homotopy_of_splitting hb₁ h₂ h₁ hb).trans hb₁.symm))
+    (blockConcat_splitting Λ ha₀ hb₁ h₀ h₂ h₁ ha hb).1
+    (blockConcat_splitting Λ ha₀ hb₁ h₀ h₂ h₁ ha hb).2.1
+    (blockConcat_splitting Λ ha₀ hb₁ h₀ h₂ h₁ ha hb).2.2.1
+    (blockConcat_splitting Λ ha₀ hb₁ h₀ h₂ h₁ ha hb).2.2.2.1
+    (blockConcat_splitting Λ ha₀ hb₁ h₀ h₂ h₁ ha hb).2.2.2.2.1
+    (blockConcat_splitting Λ ha₀ hb₁ h₀ h₂ h₁ ha hb).2.2.2.2.2.1
+    (blockConcat_splitting Λ ha₀ hb₁ h₀ h₂ h₁ ha hb).2.2.2.2.2.2
 
 /-- The defining split-complex equivalence underlying cyclotomic induction. -/
 theorem idempotentInductionProdEquiv_eq
@@ -133,12 +168,13 @@ theorem idempotentInductionProdEquiv_eq
   IsIdempotentElem.Induction.prodEquiv (N := N)
     (a₀ := blockConcat P Λ β ν a₀) (b₀ := blockConcat P Λ β ν b₀)
     (a₁ := blockConcat P Λ β ν a₁) (b₁ := blockConcat P Λ β ν b₁)
-    (by rw [← map_mul, h₀]) (by rw [← map_mul, h₂]) (by rw [← map_mul, ← map_mul, ← map_add, h₁])
-    (by rw [← map_mul, ha, map_zero]) (by rw [← map_mul, hb, map_zero])
-    (val_idempotentInductionMap_mul_blockConcat Λ _ _
-      ((mul_left_differential_of_splitting ha₀ h₀ h₁ ha).trans ha₀.symm))
-    (val_idempotentInductionMap_mul_blockConcat Λ _ _
-      ((mul_right_homotopy_of_splitting hb₁ h₂ h₁ hb).trans hb₁.symm)) :=
+    (blockConcat_splitting Λ ha₀ hb₁ h₀ h₂ h₁ ha hb).1
+    (blockConcat_splitting Λ ha₀ hb₁ h₀ h₂ h₁ ha hb).2.1
+    (blockConcat_splitting Λ ha₀ hb₁ h₀ h₂ h₁ ha hb).2.2.1
+    (blockConcat_splitting Λ ha₀ hb₁ h₀ h₂ h₁ ha hb).2.2.2.1
+    (blockConcat_splitting Λ ha₀ hb₁ h₀ h₂ h₁ ha hb).2.2.2.2.1
+    (blockConcat_splitting Λ ha₀ hb₁ h₀ h₂ h₁ ha hb).2.2.2.2.2.1
+    (blockConcat_splitting Λ ha₀ hb₁ h₀ h₂ h₁ ha hb).2.2.2.2.2.2 :=
   (rfl)
 
 include ha₀ hb₁ h₀ h₂ h₁ ha hb in
