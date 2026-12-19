@@ -150,21 +150,15 @@ theorem mem_separationPolytope_iff_forall_abs_le_one (hS : Fintype.card S ≤ 3)
     linarith
   · set P := univ.filter fun j ↦ 0 < x j
     set N := univ.filter fun j ↦ x j < 0
-    have hsplit (f : S → ℝ) (hf : ∀ j, x j = 0 → f j = 0) :
-        ∑ j, f j = ∑ j ∈ P, f j + ∑ j ∈ N, f j := by
-      rw [Finset.sum_filter, Finset.sum_filter, ← Finset.sum_add_distrib]
-      refine Finset.sum_congr rfl fun j _ ↦ ?_
-      rcases lt_trichotomy (x j) 0 with h | h | h
-      · simp [h, h.not_gt]
-      · simp [h, hf j h]
-      · simp [h, h.not_gt]
-    have hsum : ∑ j ∈ P, x j + ∑ j ∈ N, x j = 0 := by
-      rw [← hsplit x fun _ h ↦ h, h₀]
-    have habs : ∑ j, |x j| = ∑ j ∈ P, x j - ∑ j ∈ N, x j := by
-      rw [hsplit _ fun j h ↦ by simp [h], sub_eq_add_neg, ← Finset.sum_neg_distrib]
-      congr 1
-      · exact Finset.sum_congr rfl fun j hj ↦ abs_of_pos (Finset.mem_filter.1 hj).2
-      · exact Finset.sum_congr rfl fun j hj ↦ abs_of_neg (Finset.mem_filter.1 hj).2
+    have hPabs : ∑ j ∈ P, x j + ∑ j ∈ P, x j = ∑ j, |x j| := by
+      rw [← two_nsmul]
+      exact Finset.two_nsmul_sum_filter_eq_sum_abs univ x h₀ (fun _ _ h ↦ h.le)
+        fun _ _ h ↦ not_lt.1 h
+    have hNabs : ∑ j ∈ N, -x j + ∑ j ∈ N, -x j = ∑ j, |x j| := by
+      rw [← two_nsmul]
+      simpa only [abs_neg] using Finset.two_nsmul_sum_filter_eq_sum_abs univ (fun j ↦ -x j)
+        (by rw [Finset.sum_neg_distrib, h₀, neg_zero]) (fun _ _ h ↦ (neg_pos.2 h).le)
+        fun _ _ h ↦ neg_nonpos.2 (not_lt.1 h)
     have hcard : P.card ≤ 1 ∨ N.card ≤ 1 := by
       have := (Finset.card_union_of_disjoint (s := P) (t := N)
         (Finset.disjoint_filter.2 fun j _ h h' ↦ (h.trans h').false)).symm.le.trans
@@ -175,7 +169,6 @@ theorem mem_separationPolytope_iff_forall_abs_le_one (hS : Fintype.card S ≤ 3)
     have hN : ∑ j ∈ N, -x j ≤ N.card := by
       simpa using Finset.sum_le_card_nsmul N (fun j ↦ -x j) 1 fun j _ ↦
         (neg_le_abs _).trans (h₁ j)
-    rw [Finset.sum_neg_distrib] at hN
     rcases hcard with hc | hc
     · have : (P.card : ℝ) ≤ 1 := by exact_mod_cast hc
       linarith
