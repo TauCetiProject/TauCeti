@@ -51,7 +51,7 @@ nondegeneracy beyond unimodularity nor any definiteness is assumed.
 * `TauCeti.IntegralLattice.restrictRadicalQuotientMap_orthogonal_eq_zero_iff`: for a primitive
   vector `v` in a nondegenerate lattice, the kernel of `v^⊥ → (v^⊥).radicalQuotient` is
   `v^⊥ ∩ ℤv`, which is `ℤv` when `v` is isotropic.
-* `TauCeti.IntegralLattice.orthogonal_span_pair_le_singleton`,
+* `TauCeti.IntegralLattice.orthogonal_span_pair_le_orthogonal_span_singleton_of_pair`,
   `TauCeti.IntegralLattice.isotropicRadicalQuotientIsometry`, and
   `TauCeti.IntegralLattice.isUnimodular_radicalQuotient_restrict_orthogonal`: identification of
   `(v^⊥).radicalQuotient` with `(ℤv + ℤw)^⊥`, which is unimodular when `L` is unimodular.
@@ -180,6 +180,25 @@ end IsotropicPair
 
 section RadicalQuotient
 
+/-- A lattice vector proportional over ℚ to a primitive vector is an integral multiple. -/
+theorem _root_.IsPrimitive.mem_span_singleton_of_coe_eq_smul {v x : L}
+    (hprim : IsPrimitive v) {q : ℚ} (hxq : (x : V) = q • (v : V)) : x ∈ ℤ ∙ v := by
+  have hclear : (q.den : ℤ) • (x : L) = q.num • v := Subtype.ext <| by
+    rw [Submodule.coe_smul, Submodule.coe_smul, ← Int.cast_smul_eq_zsmul ℚ,
+      ← Int.cast_smul_eq_zsmul ℚ, hxq, smul_smul]
+    congr 1
+    rw [Int.cast_natCast, mul_comm, Rat.mul_den_eq_num]
+  obtain ⟨f, hf⟩ := isPrimitive_def.mp hprim
+  have hnum : q.num = (q.den : ℤ) * f x := by
+    have hf' := congrArg f hclear
+    simpa only [map_zsmul, smul_eq_mul, hf, mul_one] using hf'.symm
+  rw [hnum, mul_smul] at hclear
+  refine mem_span_singleton.mpr ⟨f x, Subtype.ext ?_⟩
+  have hV : ((q.den : ℤ) : ℚ) • ((x : L) : V) = ((q.den : ℤ) : ℚ) • ((f x • v : L) : V) := by
+    simpa only [Submodule.coe_smul, Int.cast_smul_eq_zsmul] using congrArg Subtype.val hclear
+  exact (smul_right_injective V
+    (Int.cast_ne_zero.mpr (by exact_mod_cast q.pos.ne')) hV).symm
+
 /-- For a primitive vector `v` in a nondegenerate integral lattice `L`, the kernel of the
 radical-quotient projection on `v^⊥` is `v^⊥ ∩ ℤv`. If `v` is isotropic, the kernel is `ℤv`. -/
 theorem restrictRadicalQuotientMap_orthogonal_eq_zero_iff [L.IsNondegenerate]
@@ -199,21 +218,7 @@ theorem restrictRadicalQuotientMap_orthogonal_eq_zero_iff [L.IsNondegenerate]
       Submodule.mem_span_singleton.mp (Module.Dual.mem_span_singleton_of_ker_le_ker hker)
     have hxq : (x : V) = q • (v : V) := sub_eq_zero.mp (L.form_nondegenerate.1 _ fun w ↦ by
       simpa [map_sub, map_smul, sub_eq_zero] using (DFunLike.congr_fun hq w).symm)
-    have hclear : (q.den : ℤ) • (x : L) = q.num • v := Subtype.ext <| by
-      rw [Submodule.coe_smul, Submodule.coe_smul, ← Int.cast_smul_eq_zsmul ℚ,
-        ← Int.cast_smul_eq_zsmul ℚ, hxq, smul_smul]
-      congr 1
-      rw [Int.cast_natCast, mul_comm, Rat.mul_den_eq_num]
-    obtain ⟨f, hf⟩ := isPrimitive_def.mp hprim
-    have hnum : q.num = (q.den : ℤ) * f x := by
-      have hf' := congrArg f hclear
-      simpa only [map_zsmul, smul_eq_mul, hf, mul_one] using hf'.symm
-    rw [hnum, mul_smul] at hclear
-    refine mem_span_singleton.mpr ⟨f x, Subtype.ext ?_⟩
-    have hV : ((q.den : ℤ) : ℚ) • ((x : L) : V) = ((q.den : ℤ) : ℚ) • ((f x • v : L) : V) := by
-      simpa only [Submodule.coe_smul, Int.cast_smul_eq_zsmul] using congrArg Subtype.val hclear
-    exact (smul_right_injective V
-      (Int.cast_ne_zero.mpr (by exact_mod_cast q.pos.ne')) hV).symm
+    exact IsPrimitive.mem_span_singleton_of_coe_eq_smul hprim hxq
   · intro hx
     obtain ⟨k, hk⟩ := mem_span_singleton.mp hx
     rw [coe_restrictCarrierEquiv_mem_radical_iff]
@@ -222,7 +227,7 @@ theorem restrictRadicalQuotientMap_orthogonal_eq_zero_iff [L.IsNondegenerate]
       LinearMap.BilinForm.mem_orthogonal_span_singleton_iff.mp y.property, mul_zero]
 
 /-- The orthogonal complement of `ℤv + ℤw` lies inside the orthogonal complement of `ℤv`. -/
-theorem orthogonal_span_pair_le_singleton (v w : L) :
+theorem orthogonal_span_pair_le_orthogonal_span_singleton_of_pair (v w : L) :
     L.integralForm.orthogonal (span ℤ {v, w}) ≤ L.integralForm.orthogonal (ℤ ∙ v) :=
   LinearMap.BilinForm.orthogonal_le
     (Submodule.span_le.mpr (Set.singleton_subset_iff.mpr (subset_span (by simp))))
@@ -230,13 +235,13 @@ theorem orthogonal_span_pair_le_singleton (v w : L) :
 private theorem restrictRadicalQuotientMap_projectionOnto_orthogonal_span_pair
     {v w : L} (hv : L.integralForm v v = 0) (hvw : L.integralForm v w = 1)
     (x : L.integralForm.orthogonal (ℤ ∙ v)) :
-    L.restrictRadicalQuotientMap _ (Submodule.inclusion (L.orthogonal_span_pair_le_singleton v w)
+    L.restrictRadicalQuotientMap _ (Submodule.inclusion (L.orthogonal_span_pair_le_orthogonal_span_singleton_of_pair v w)
         ((L.integralForm.orthogonal (span ℤ {v, w})).projectionOnto (span ℤ {v, w})
           (L.isCompl_span_pair_orthogonal hv hvw).symm x)) =
       L.restrictRadicalQuotientMap _ x := by
   have hv_mem : v ∈ L.integralForm.orthogonal (ℤ ∙ v) :=
     LinearMap.BilinForm.mem_orthogonal_span_singleton_iff.mpr hv
-  have hdiff : Submodule.inclusion (L.orthogonal_span_pair_le_singleton v w)
+  have hdiff : Submodule.inclusion (L.orthogonal_span_pair_le_orthogonal_span_singleton_of_pair v w)
       ((L.integralForm.orthogonal (span ℤ {v, w})).projectionOnto (span ℤ {v, w})
         (L.isCompl_span_pair_orthogonal hv hvw).symm x) - x =
       -(L.integralForm w x) • ⟨v, hv_mem⟩ := Subtype.ext <| by
@@ -274,7 +279,7 @@ noncomputable def isotropicRadicalQuotientIsometry [L.IsNondegenerate]
     {v w : L} (hv : L.integralForm v v = 0) (hvw : L.integralForm v w = 1) :
     Isometry (L.restrict (L.integralForm.orthogonal (ℤ ∙ v))).radicalQuotient
       (L.restrict (L.integralForm.orthogonal (span ℤ {v, w}))) :=
-  restrictRadicalQuotientIsometry (L.orthogonal_span_pair_le_singleton v w)
+  restrictRadicalQuotientIsometry (L.orthogonal_span_pair_le_orthogonal_span_singleton_of_pair v w)
     (L.isCompl_comap_orthogonal_span_pair_ker hv hvw)
 
 /-- The inverse carrier equivalence of `isotropicRadicalQuotientIsometry` sends a vector in
@@ -285,7 +290,7 @@ theorem isotropicRadicalQuotientIsometry_carrierEquiv_symm_apply [L.IsNondegener
     (y : L.integralForm.orthogonal (span ℤ {v, w})) :
     (L.isotropicRadicalQuotientIsometry hv hvw).carrierEquiv.symm (L.restrictCarrierEquiv _ y) =
       L.restrictRadicalQuotientMap _
-        (Submodule.inclusion (L.orthogonal_span_pair_le_singleton v w) y) :=
+        (Submodule.inclusion (L.orthogonal_span_pair_le_orthogonal_span_singleton_of_pair v w) y) :=
   restrictRadicalQuotientIsometry_carrierEquiv_symm_apply _ _ y
 
 /-- The carrier equivalence of `isotropicRadicalQuotientIsometry` sends the class of `x ∈ v^⊥` to

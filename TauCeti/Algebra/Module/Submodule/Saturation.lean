@@ -6,6 +6,7 @@ Authors: weiwensangsang
 module
 
 public import Mathlib.Algebra.Module.Torsion.Basic
+public import Mathlib.GroupTheory.Index
 
 /-!
 # Saturation of a submodule by a submonoid
@@ -237,6 +238,13 @@ theorem coe_saturationQuotEquivTorsion'_mk (P : Submodule R X) (M : Submonoid R)
   rw [LinearEquiv.trans_apply, Submodule.quotEquivOfEq_mk]
   refine (congrArg Subtype.val (LinearMap.quotKerEquivOfSurjective_apply_mk _ _ x)).trans ?_
   simp only [LinearMap.coe_mk, AddHom.coe_mk, Submodule.mkQ_apply]
+
+/-- The relative index of a submodule in its saturation counts torsion in the quotient. -/
+theorem relIndex_saturation_eq_card_torsion (P : Submodule R X) :
+    P.toAddSubgroup.relIndex (saturation (nonZeroDivisors R) P).toAddSubgroup =
+      Nat.card (torsion R (X ⧸ P)) := by
+  rw [AddSubgroup.relIndex, AddSubgroup.index_eq_card]
+  exact Nat.card_congr (P.saturationQuotEquivTorsion' (nonZeroDivisors R)).toEquiv
 
 end CommRing
 

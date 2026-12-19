@@ -7,24 +7,16 @@ module
 
 public import Mathlib.Data.ZMod.Basic
 public import TauCeti.Algebra.Module.Primitive.Basic
-public import TauCeti.Algebra.Module.Submodule.Saturation
 public import TauCeti.LinearAlgebra.IntegralLattice.Examples
-public import TauCeti.LinearAlgebra.IntegralLattice.Index
-public import TauCeti.LinearAlgebra.IntegralLattice.Orthogonal.Isotropic
 public import TauCeti.LinearAlgebra.IntegralLattice.RadicalQuotient
 public import TauCeti.LinearAlgebra.IntegralLattice.Restriction
 public import TauCeti.LinearAlgebra.IntegralLattice.RootLattice.Affine
 public import TauCeti.LinearAlgebra.IntegralLattice.RootLattice.TypeA.Basic
 public import TauCeti.LinearAlgebra.IntegralLattice.Scaling
-public import TauCeti.LinearAlgebra.IntegralLattice.Unimodular
 
 import Mathlib.LinearAlgebra.BilinearForm.Orthogonal
-import TauCeti.Algebra.Module.Torsion.Basic
 import TauCeti.Data.ZMod.FinEquiv
 import TauCeti.Data.ZMod.Induction
-import TauCeti.LinearAlgebra.BilinearForm.Orthogonal
-import TauCeti.LinearAlgebra.Quotient.Prod
-import TauCeti.RingTheory.Ideal.Norm.AbsNorm
 
 /-!
 # Null cycles of (-2)-vectors in integral lattices
@@ -35,16 +27,10 @@ family `D : ZMod n → L` with intersection matrix of type `Ã_{n-1}` (so `Dᵢ 
 `D₀² = D₁² = -2` and `D₀ · D₁ = 2` for `n = 2`) such that the cycle sum `δ = ∑ i, Dᵢ` is
 primitive in `L`.
 
-The cycle classes `Dᵢ` are linearly independent over `ℤ`, `δ` spans the radical of
-`M = ∑ ℤ Dᵢ`, and `M / ℤδ ≅ -A_{n-1}` (of discriminant `n`). When `L` is nondegenerate, the
-nondegenerate quotient `E` of `δ^⊥` by its radical identifies with `δ^⊥ / ℤδ`. Choosing `e ∈ L`
-with `e · δ = 1` (possible whenever `L` is unimodular) splits off `Eₑ = (ℤe + ℤδ)^⊥`,
-identifying `E` with `Eₑ` when `L` is nondegenerate; `Eₑ` is unimodular when `L` is unimodular, and
-`E` is even whenever `L` has even norm on `δ^⊥`.
-
-For any integral lattice `L` and primitive null cycle, the saturation index `s = |(L / M)_tors|`
-satisfies `s² ∣ n`. Given a splitting vector `e`, `s` equals the relative index of `M ∩ Eₑ` in
-its saturation inside `Eₑ`.
+The classes are linearly independent over ℤ. Their span M has radical ℤδ, and the quotient
+is isometric to the negative type A root lattice of rank n − 1. We also define the ambient
+quotient of δ^⊥ and the saturation index. The splitting and divisibility results are in
+`Cycle.Splitting`.
 
 ## Main definitions
 
@@ -54,7 +40,6 @@ its saturation inside `Eₑ`.
 * `TauCeti.IntegralLattice.NullCycle.ambientQuot`, `spanQuot`: the nondegenerate quotients of
   `δ^⊥` by its radical (which is `ℤδ` when `L` is nondegenerate; see `toAmbientQuot_eq_zero_iff`)
   and `M / ℤδ`.
-* `TauCeti.IntegralLattice.NullCycle.saturationIndex`: the saturation index `s = |(L / M)_tors|`.
 * `TauCeti.IntegralLattice.NullCycle.Splitting`: a splitting vector `e ∈ L` with `e · δ = 1`.
 
 ## Main results
@@ -246,7 +231,7 @@ noncomputable def orth : Submodule ℤ L :=
 theorem orth_def : C.orth = L.integralForm.orthogonal C.span := (rfl)
 
 /-- The orthogonal complement `δ^⊥` of `δ` in `L`. -/
-noncomputable abbrev deltaOrth : Submodule ℤ L :=
+noncomputable def deltaOrth : Submodule ℤ L :=
   L.integralForm.orthogonal (ℤ ∙ C.delta)
 
 /-- `deltaOrth` is the orthogonal complement of `ℤ ∙ C.delta` under `L.integralForm`. -/
@@ -256,7 +241,7 @@ theorem deltaOrth_def : C.deltaOrth = L.integralForm.orthogonal (ℤ ∙ C.delta
 theorem mem_orth_iff {x : L} : x ∈ C.orth ↔ ∀ i : ZMod n, L.integralForm (C i) x = 0 := by
   simp [orth, span, LinearMap.BilinForm.orthogonal, Submodule.mem_orthogonalBilin_span]
 
-@[simp↓]
+@[simp]
 theorem mem_deltaOrth_iff {x : L} : x ∈ C.deltaOrth ↔ L.integralForm C.delta x = 0 := by
   simp [deltaOrth, LinearMap.BilinForm.orthogonal, Submodule.orthogonalBilin_span_singleton]
 
@@ -563,6 +548,12 @@ noncomputable def spanQuotIsometryNegTypeA :
       rw [this]; infer_instance
     Isometry.ofSubsingleton _ _
 
+private theorem ofEq_neg_rootLattice_A_apply (m : ℕ)
+    (x : Fin (AffineDynkinType.A m).finiteType.rank → ℚ) :
+    Isometry.ofEq (congrArg Neg.neg
+      (DynkinType.rootLattice_A m (DynkinType.isSimplyLaced_A m))) x = (x : Fin m → ℚ) :=
+  Isometry.ofEq_apply _ x
+
 /-- Evaluation of `spanQuotIsometryNegTypeA` on the quotient class of a cycle component `C k`
 for `k : Fin (n - 1)`. -/
 @[simp]
@@ -595,10 +586,8 @@ theorem spanQuotIsometryNegTypeA_carrierEquiv_toSpanQuot (k : Fin (n - 1)) :
       LinearEquiv.coe_ofEq_apply, AffineDynkinType.coe_simpleRootBasis] at hbas
   rw [hcoe]
   simp only [spanQuotIsometryNegTypeA, hn, ↓reduceDIte, spanQuotIsometryNegTypeAAux]
-  -- The target of ofEq is indexed by Fin (n - 1), whereas the source uses
-  -- Fin (AffineDynkinType.A (n - 1)).finiteType.rank. Reducing finiteType and rank
-  -- identifies these types, which rw cannot do at reducible transparency.
-  erw [Isometry.trans_apply, Isometry.ofEq_apply]
+  refine (Isometry.trans_apply _ _ _).trans ?_
+  refine (ofEq_neg_rootLattice_A_apply (n - 1) _).trans ?_
   rw [Isometry.trans_apply, Isometry.radicalQuotient_mk,
     he, AffineDynkinType.negRadicalQuotientIsometry_mk]
   refine funext fun (j : Fin (n - 1)) ↦ ?_
@@ -636,7 +625,7 @@ theorem gramMatrix_spanQuotBasis :
     gramMatrix_typeASimpleRootBasis]
 
 /-- **`M / ℤδ` is negative definite.** -/
-theorem spanQuot_isNegDef : C.spanQuot.IsNegDef :=
+theorem isNegDef_spanQuot : C.spanQuot.IsNegDef :=
   (C.spanQuotIsometryNegTypeA).isNegDef_iff.mpr
     ((isNegDef_neg_iff _).mpr (isPosDef_typeARootLattice (n - 1)))
 
