@@ -64,15 +64,15 @@ theorem existsUnique_constantExtension (σ : F →ₐ[k] F)
           (IsScalarTower.toAlgHom k K E) :=
       Algebra.TensorProduct.ext' fun _ _ ↦ by simp [π, mul_comm]
     exact DFunLike.congr_fun heq t
-  refine ⟨π.liftOfSurjective hπ g hker.le, fun x ↦ ?_, fun τ hτ ↦ ?_⟩
-  · have hx := π.liftOfSurjective_apply hπ g hker.le (1 ⊗ₜ x)
-    simpa [π, g] using hx
-  · apply AlgHom.ext_of_fieldAdjoin_eq_top
-      ((TauCeti.constantCompositum_eq_top_iff_adjoin_range_eq_top F K E).mp h)
-    rintro _ ⟨x, rfl⟩
-    rw [hτ]
+  have hlift (x : F) : π.liftOfSurjective hπ g hker.le (algebraMap F E x) =
+      algebraMap F E (σ x) := by
     have hx := π.liftOfSurjective_apply hπ g hker.le (1 ⊗ₜ x)
-    simpa [π, g] using hx.symm
+    simpa [π, g] using hx
+  refine ⟨π.liftOfSurjective hπ g hker.le, hlift, fun τ hτ ↦ ?_⟩
+  apply AlgHom.ext_of_fieldAdjoin_eq_top
+    ((TauCeti.constantCompositum_eq_top_iff_adjoin_range_eq_top F K E).mp h)
+  rintro _ ⟨x, rfl⟩
+  rw [hτ, hlift]
 
 /-- Extend an endomorphism while fixing the algebraic constants. -/
 noncomputable def constantExtension (σ : F →ₐ[k] F)
@@ -121,11 +121,11 @@ noncomputable def constantExtension (σ : F ≃ₐ[k] F)
     (hex : IsIntegrallyClosedIn k F) (h : TauCeti.constantCompositum F K E = ⊤) : E ≃ₐ[K] E :=
   AlgEquiv.ofAlgHom (σ.toAlgHom.constantExtension hex h)
     (σ.symm.toAlgHom.constantExtension hex h)
-    (by rw [← AlgHom.constantExtension_comp]; simp)
-    (by rw [← AlgHom.constantExtension_comp]; simp)
+    (by simp only [← AlgHom.constantExtension_comp, comp_symm, AlgHom.constantExtension_id])
+    (by simp only [← AlgHom.constantExtension_comp, symm_comp, AlgHom.constantExtension_id])
 
 @[simp]
-theorem constantExtension_toAlgHom (σ : F ≃ₐ[k] F)
+theorem toAlgHom_constantExtension (σ : F ≃ₐ[k] F)
     (hex : IsIntegrallyClosedIn k F) (h : TauCeti.constantCompositum F K E = ⊤) :
     (σ.constantExtension hex h).toAlgHom = σ.toAlgHom.constantExtension hex h := (rfl)
 
@@ -149,11 +149,15 @@ noncomputable def constantExtensionHom (hex : IsIntegrallyClosedIn k F)
     (h : TauCeti.constantCompositum F K E = ⊤) : (F ≃ₐ[k] F) →* (E ≃ₐ[K] E) where
   toFun σ := σ.constantExtension hex h
   map_one' := by
-    ext x
-    exact DFunLike.congr_fun (AlgHom.constantExtension_id hex h) x
+    symm
+    apply eq_constantExtension
+    intro x
+    simp only [AlgEquiv.one_apply]
   map_mul' σ ρ := by
-    ext x
-    exact DFunLike.congr_fun (AlgHom.constantExtension_comp σ.toAlgHom ρ.toAlgHom hex h) x
+    symm
+    apply eq_constantExtension
+    intro x
+    simp only [AlgEquiv.mul_apply, constantExtension_algebraMap]
 
 @[simp]
 theorem constantExtensionHom_apply (hex : IsIntegrallyClosedIn k F)
@@ -175,8 +179,9 @@ theorem constantExtension_mul (σ ρ : F ≃ₐ[k] F) (hex : IsIntegrallyClosedI
 @[simp]
 theorem constantExtension_symm (σ : F ≃ₐ[k] F) (hex : IsIntegrallyClosedIn k F)
     (h : TauCeti.constantCompositum F K E = ⊤) :
-    σ.symm.constantExtension hex h = (σ.constantExtension hex h).symm :=
-  (constantExtensionHom hex h).map_inv σ
+    σ.symm.constantExtension hex h = (σ.constantExtension hex h).symm := by
+  simpa only [AlgEquiv.aut_inv, constantExtensionHom_apply] using
+    (constantExtensionHom hex h).map_inv σ
 
 /-- No two automorphisms become equal after extending the constants. -/
 theorem constantExtensionHom_injective (hex : IsIntegrallyClosedIn k F)
