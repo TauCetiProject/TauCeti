@@ -34,8 +34,6 @@ the identity for the generic matrices, whose entries are independent variables o
 
 ## Main results
 
-* `Matrix.IsUpperTriangular.kronecker`: the Kronecker product of two upper triangular matrices is
-  upper triangular for the lexicographic order.
 * `Matrix.charpoly_kronecker_of_isUpperTriangular`: its characteristic polynomial is the product
   of the `X - A i i * B j j`.
 * `Matrix.charpoly_kronecker_of_splits`, `Matrix.map_charpoly_kronecker`: if the characteristic

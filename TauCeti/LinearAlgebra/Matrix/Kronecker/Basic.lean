@@ -51,6 +51,10 @@ matrices `A ⊗ₖ 1` and `1 ⊗ₖ B` commute, and their product is `A ⊗ₖ B
   commute.
 * `Matrix.kronecker_eq_kronecker_one_mul_one_kronecker`: over a commutative semiring,
   `A ⊗ₖ B = (A ⊗ₖ 1) * (1 ⊗ₖ B)`.
+* `Matrix.IsUpperTriangular.kronecker`: the Kronecker product of two upper triangular matrices
+  is upper triangular for the lexicographic order.
+* `Matrix.IsUpperTriangular.kronecker_one_add_one_kronecker`: the Kronecker sum of two upper
+  triangular matrices is upper triangular for the lexicographic order.
 * `TauCeti.diagonal_pairSigns`: the diagonal matrix of the product signs `(r, c) ↦ ε r * ε' c` is
   the Kronecker product of the diagonal matrices of `ε` and `ε'`.
 

@@ -33,8 +33,6 @@ additive counterpart of `Matrix.charpoly_kronecker_of_splits`, and the proof fol
 
 ## Main results
 
-* `Matrix.IsUpperTriangular.kronecker_one_add_one_kronecker`: the Kronecker sum of two upper
-  triangular matrices is upper triangular for the lexicographic order.
 * `Matrix.charpoly_kronecker_one_add_one_kronecker_of_isUpperTriangular`: its characteristic
   polynomial is the product of the `X - (A i i + B j j)`.
 * `Matrix.charpoly_kronecker_one_add_one_kronecker_of_splits`: if the characteristic polynomials
