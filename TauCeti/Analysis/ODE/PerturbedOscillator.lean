@@ -8,7 +8,7 @@ module
 public import Mathlib.Analysis.ODE.Gronwall
 import Mathlib.Analysis.Calculus.Deriv.Prod
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
-import TauCeti.Analysis.SpecialFunctions.Trigonometric.Bounds
+import TauCeti.Analysis.SpecialFunctions.Trigonometric.CosSinCombination
 
 /-!
 # Perturbations of the harmonic oscillator
@@ -91,10 +91,7 @@ private theorem norm_sub_cos_sin_le_of_nonneg
     simp only [hf', Prod.mk.injEq]
     constructor <;> ring
   -- the unperturbed position is bounded by `A`
-  have hv : ∀ s, |u 0 * cos s + u' 0 * sin s| ≤ A := fun s ↦ by
-    calc |u 0 * cos s + u' 0 * sin s| = |-sin s * -u' 0 + cos s * u 0| := by congr 1; ring
-      _ ≤ |-u' 0| + |u 0| := abs_neg_sin_mul_add_cos_mul_le s _ _
-      _ = A := by rw [abs_neg, add_comm]
+  have hv : ∀ s, |u 0 * cos s + u' 0 * sin s| ≤ A := abs_mul_cos_add_mul_sin_le _ _
   have hbound : ∀ s ∈ Ico 0 T, ‖f' s‖ ≤ (1 + δ) * ‖f s‖ + δ * A := fun s hs ↦
     norm_perturbed_deriv_le (hε s (Ico_subset_Icc_self hs)) hδ (hv s)
   have hgron := norm_le_gronwallBound_of_norm_deriv_right_le (f := f) (f' := f') (δ := 0)

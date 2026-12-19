@@ -9,7 +9,6 @@ public import TauCeti.Probability.Determinantal.Kernel.Fredholm
 public import TauCeti.Probability.Determinantal.SineKernel
 public import TauCeti.Probability.RandomMatrices.GaussianEnsemble.LocalScaling
 import TauCeti.Analysis.SpecialFunctions.Hermite.Function.Centre
-import TauCeti.Analysis.SpecialFunctions.Trigonometric.Bounds
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.CosSinCombination
 
 /-!
@@ -243,14 +242,14 @@ private def bulkF (n : ℕ) (r : ℝ) : ℝ := bulkA n * cos r + bulkB n * sin r
 /-- The trigonometric approximant `G(r) = b cos r - a sin r` of `bulkFn n n`. -/
 private def bulkG (n : ℕ) (r : ℝ) : ℝ := bulkB n * cos r - bulkA n * sin r
 
-private theorem abs_bulkF_le (n : ℕ) (r : ℝ) : |bulkF n r| ≤ |bulkA n| + |bulkB n| :=
-  calc |bulkF n r| = |-sin r * -bulkB n + cos r * bulkA n| := by rw [bulkF]; congr 1; ring
-    _ ≤ |-bulkB n| + |bulkA n| := abs_neg_sin_mul_add_cos_mul_le r _ _
-    _ = |bulkA n| + |bulkB n| := by rw [abs_neg, add_comm]
+private theorem abs_bulkF_le (n : ℕ) (r : ℝ) : |bulkF n r| ≤ |bulkA n| + |bulkB n| := by
+  rw [bulkF]
+  exact abs_mul_cos_add_mul_sin_le _ _ r
 
-private theorem abs_bulkG_le (n : ℕ) (r : ℝ) : |bulkG n r| ≤ |bulkA n| + |bulkB n| :=
-  calc |bulkG n r| = |-sin r * bulkA n + cos r * bulkB n| := by rw [bulkG]; congr 1; ring
-    _ ≤ |bulkA n| + |bulkB n| := abs_neg_sin_mul_add_cos_mul_le r _ _
+private theorem abs_bulkG_le (n : ℕ) (r : ℝ) : |bulkG n r| ≤ |bulkA n| + |bulkB n| := by
+  have h := abs_mul_cos_add_mul_sin_le (bulkB n) (-bulkA n) r
+  rw [abs_neg, add_comm |bulkB n|, neg_mul, ← sub_eq_add_neg] at h
+  rwa [bulkG]
 
 /-- The four comparison bounds of `f`, `g` and their derivatives on `[-T, T]`. -/
 private theorem abs_bulk_approx_le (n : ℕ) {T r : ℝ} (hr : r ∈ Icc (-T) T) :

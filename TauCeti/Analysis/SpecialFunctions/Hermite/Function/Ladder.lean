@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.SpecialFunctions.Hermite.Function.Basic
 public import Mathlib.Analysis.Calculus.Deriv.Polynomial
 import TauCeti.Analysis.SpecialFunctions.Gaussian.Basic
+import TauCeti.RingTheory.Polynomial.ThreeTermRecurrence
 
 /-!
 # Ladder relations for the Hermite functions
@@ -211,14 +212,11 @@ theorem sub_mul_sum_hermiteFunction_mul (n : ℕ) (x y : ℝ) :
     (x - y) * ∑ k ∈ Finset.range n, hermiteFunction k x * hermiteFunction k y =
       Real.sqrt ((n : ℝ) / 2) * (hermiteFunction n x * hermiteFunction (n - 1) y -
         hermiteFunction (n - 1) x * hermiteFunction n y) := by
-  induction n with
-  | zero => simp
-  | succ n ih =>
-    rw [Finset.sum_range_succ, mul_add, ih]
-    have hx := mul_hermiteFunction n x
-    have hy := mul_hermiteFunction n y
-    simp only [Nat.add_sub_cancel]
-    push_cast
-    linear_combination hermiteFunction n y * hx - hermiteFunction n x * hy
+  rcases n with _ | n
+  · simp
+  have h := christoffelDarboux_of_recurrence hermiteFunction (fun k ↦ Real.sqrt ((k : ℝ) / 2))
+    (fun _ ↦ 0) (fun _ ↦ 1) (by simp)
+    (fun k z ↦ by push_cast; linear_combination -mul_hermiteFunction k z) n x y
+  simpa using h
 
 end TauCeti
