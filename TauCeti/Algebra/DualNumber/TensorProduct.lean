@@ -29,6 +29,8 @@ open TensorProduct DualNumber TrivSqZeroExt
 
 namespace TauCeti
 
+section AlgebraTensor
+
 variable (R S A : Type*) [CommSemiring R] [CommSemiring S] [Algebra R S]
   [Semiring A] [Algebra R A] [Algebra S A] [IsScalarTower R S A]
 
@@ -78,5 +80,41 @@ theorem dualNumberAlgebraTensorAlgEquiv_tmul_eps (a : A) :
 theorem dualNumberAlgebraTensorAlgEquiv_symm_eps :
     (dualNumberAlgebraTensorAlgEquiv R S A).symm ε = 1 ⊗ₜ ε := by
   simp [dualNumberAlgebraTensorAlgEquiv, lift_apply_apply]
+
+end AlgebraTensor
+
+section TensorDualNumber
+
+variable {R A : Type*} [CommSemiring R] [CommSemiring A] [Algebra R A]
+
+/-- Base change of the dual numbers, with `R[ε]` in the first tensor factor. -/
+noncomputable def tensorDualNumberRingEquiv : R[ε] ⊗[R] A ≃+* A[ε] :=
+  (Algebra.TensorProduct.comm R R[ε] A).toRingEquiv.trans
+    (dualNumberAlgebraTensorAlgEquiv R A A).toRingEquiv
+
+/-- The tensor equivalence sends the second tensor factor to constant dual numbers. -/
+@[simp]
+theorem tensorDualNumberRingEquiv_one_tmul (a : A) :
+    tensorDualNumberRingEquiv (R := R) (A := A) (1 ⊗ₜ a) = inl a := by
+  simp [tensorDualNumberRingEquiv, dualNumberAlgebraTensorAlgEquiv_tmul_one]
+
+/-- The tensor equivalence sends the first tensor factor to its coefficientwise image. -/
+@[simp]
+theorem tensorDualNumberRingEquiv_tmul_one (z : R[ε]) :
+    tensorDualNumberRingEquiv (R := R) (A := A) (z ⊗ₜ 1) =
+      inl (algebraMap R A z.fst) + inr (algebraMap R A z.snd) := by
+  rw [tensorDualNumberRingEquiv, RingEquiv.trans_apply, AlgEquiv.coe_toRingEquiv,
+    AlgEquiv.coe_toRingEquiv, Algebra.TensorProduct.comm_tmul]
+  ext <;> simp [Algebra.smul_def]
+
+/-- The inverse equivalence places the infinitesimal in the first tensor factor. -/
+@[simp]
+theorem tensorDualNumberRingEquiv_symm_eps :
+    (tensorDualNumberRingEquiv (R := R) (A := A)).symm ε = ε ⊗ₜ 1 := by
+  simp only [tensorDualNumberRingEquiv, RingEquiv.symm_trans_apply, AlgEquiv.toRingEquiv_symm,
+    AlgEquiv.coe_toRingEquiv, dualNumberAlgebraTensorAlgEquiv_symm_eps,
+    Algebra.TensorProduct.comm_symm_tmul]
+
+end TensorDualNumber
 
 end TauCeti
