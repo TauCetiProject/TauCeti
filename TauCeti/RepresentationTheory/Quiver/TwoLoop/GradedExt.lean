@@ -255,15 +255,20 @@ theorem shortExact_xyWordPresentation : (xyWordPresentation k).ShortExact :=
 instance projective_xyWordPresentation_X₂ : Projective (xyWordPresentation k).X₂ :=
   inferInstanceAs (Projective (gradedRegular k))
 
+/-- The regular module is projective after forgetting the grading. -/
+private instance projective_toModuleCat_gradedRegular :
+    Projective (GradedModuleCat.toModuleCat.obj (gradedRegular k)) := by
+  have : Module.Projective (pathAlgebra k TwoLoop)
+      (GradedModuleCat.toModuleCat.obj (gradedRegular k)) := by
+    -- Forgetting the grading on ofIdeal leaves the ideal itself as the underlying module.
+    change Module.Projective (pathAlgebra k TwoLoop) (Ideal.span {(1 : pathAlgebra k TwoLoop)})
+    exact IsIdempotentElem.one.projective_span_singleton
+  exact ModuleCat.projective_of_categoryTheory_projective _
+
 /-- The middle term remains projective after forgetting the grading. -/
 private instance projective_map_toModuleCat_X₂ :
-    Projective ((xyWordPresentation k).map GradedModuleCat.toModuleCat).X₂ := by
-  -- ShortComplex.map takes X₂ to toModuleCat.obj (gradedRegular k).
-  -- Forgetting the grading on ofIdeal leaves the carrier Ideal.span {1}.
-  have : Module.Projective (pathAlgebra k TwoLoop)
-      ((xyWordPresentation k).map GradedModuleCat.toModuleCat).X₂ :=
-    (IsIdempotentElem.one : IsIdempotentElem (1 : pathAlgebra k TwoLoop)).projective_span_singleton
-  exact ModuleCat.projective_of_categoryTheory_projective _
+    Projective ((xyWordPresentation k).map GradedModuleCat.toModuleCat).X₂ :=
+  inferInstanceAs (Projective (GradedModuleCat.toModuleCat.obj (gradedRegular k)))
 
 /-! ### The simple module -/
 
@@ -333,14 +338,28 @@ private def homOfCoeff (s₀ : gradedVertexSimple k TwoLoop vertex) :
     funext n
     exact mul_smul _ _ _
 
+private theorem homOfCoeff_apply_xyWordIdealBasis (s₀ : gradedVertexSimple k TwoLoop vertex)
+    (c : ℕ → k) (n : ℕ) :
+    (homOfCoeff s₀ c).hom (xyWordIdealBasis k n) = c n • s₀ := by
+  -- Taking .hom of ModuleCat.ofHom in homOfCoeff recovers the basis extension.
+  change (xyWordIdealBasis k).constr k (fun i => c i • s₀) (xyWordIdealBasis k n) = _
+  exact (xyWordIdealBasis k).constr_basis k _ n
+
 private theorem homOfCoeff_injective {s₀ : gradedVertexSimple k TwoLoop vertex} (hs₀ : s₀ ≠ 0) :
     Function.Injective (homOfCoeff s₀) := by
   refine (injective_iff_map_eq_zero _).2 fun c hc => funext fun n => ?_
-  have := congrArg (fun f => f.hom (xyWordIdealBasis k n)) hc
-  -- `homOfCoeff` is `ModuleCat.ofHom` of a `Module.Basis.constr`, whose `.hom` is that map.
-  change (xyWordIdealBasis k).constr k (fun n => c n • s₀) (xyWordIdealBasis k n) = 0 at this
-  rw [Module.Basis.constr_basis] at this
-  exact (smul_eq_zero.1 this).resolve_right hs₀
+  have h : c n • s₀ = 0 := by
+    rw [← homOfCoeff_apply_xyWordIdealBasis, hc]
+    rfl
+  exact (smul_eq_zero.1 h).resolve_right hs₀
+
+private theorem homOfCoeff_surjective {s₀ : gradedVertexSimple k TwoLoop vertex} (hs₀ : s₀ ≠ 0) :
+    Function.Surjective (homOfCoeff s₀) := by
+  intro f
+  choose c hc using fun n => exists_smul_eq_of_finrank_eq_one
+    (finrank_gradedVertexSimple k TwoLoop vertex) hs₀ (f.hom (xyWordIdealBasis k n))
+  refine ⟨c, ModuleCat.hom_ext ((xyWordIdealBasis k).ext fun n => ?_)⟩
+  exact (homOfCoeff_apply_xyWordIdealBasis s₀ c n).trans (hc n)
 
 /-! ### Graded `Ext¹` is one-dimensional in each positive internal degree -/
 
@@ -523,13 +542,8 @@ theorem nonempty_linearEquiv_fun_ext_one :
       (GradedModuleCat.toModuleCat.obj (gradedXyWordQuotient k))
       (GradedModuleCat.toModuleCat.obj (gradedVertexSimple k TwoLoop vertex)) 1) := by
   obtain ⟨s₀, hs₀⟩ := exists_ne (0 : gradedVertexSimple k TwoLoop vertex)
-  have hs : Function.Surjective (homOfCoeff s₀) := by
-    intro f
-    choose c hc using fun n => exists_smul_eq_of_finrank_eq_one
-      (finrank_gradedVertexSimple k TwoLoop vertex) hs₀ (f.hom (xyWordIdealBasis k n))
-    refine ⟨c, ModuleCat.hom_ext ((xyWordIdealBasis k).ext fun n => ?_)⟩
-    exact ((xyWordIdealBasis k).constr_basis k (fun i => c i • s₀) n).trans (hc n)
-  exact ⟨(LinearEquiv.ofBijective _ ⟨homOfCoeff_injective hs₀, hs⟩).trans
+  exact ⟨(LinearEquiv.ofBijective _
+    ⟨homOfCoeff_injective hs₀, homOfCoeff_surjective hs₀⟩).trans
     (LinearEquiv.ofBijective _ (homBoundary_bijective k shortExact_map_toModuleCat _
       map_inclusion_comp_eq_zero))⟩
 
