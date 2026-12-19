@@ -36,8 +36,9 @@ constant `c₀`, and a Schur function of modulus one at the origin is constant.
 The same induction decides when the problem has at most one solution
 (`TauCeti.taylorCoeff_interpolant_unique_iff_not_posDef`): exactly when `1 - Tᴴ * T` is not
 positive definite. This includes data with no solution at all, where `1 - Tᴴ * T` is not even
-positive semidefinite. When `‖c₀‖ < 1`, the identity `F * (1 + conj γ X G) = γ + X G` determines
-the coefficients of `G` up to order `n - 1` from those of `F` up to order `n`
+positive semidefinite (`TauCeti.exists_isSchurFunction_taylorCoeff_iff`). When `‖c₀‖ < 1`, the
+identity `F * (1 + conj γ X G) = γ + X G` determines the coefficients of `G` up to order `n - 1`
+from those of `F` up to order `n`
 (`TauCeti.coeffToeplitzRingHom_X_mul_eq_of_mul_eq`), so the Schur step and the inverse Schur step,
 which is injective on the disc, match the solutions for `c` with those for the coefficients of
 `G`. At `n = 0` every Schur function may serve as the Schur step, giving two different solutions.
@@ -434,7 +435,8 @@ theorem coeff_taylorSeries_interpolant_unique_iff_not_posDef (F : ℂ⟦X⟧) (n
 with Taylor coefficients `iteratedDeriv k f 0 / k! = c k` at `0` for every `k ≤ n` agree on the
 open unit disc if and only if `1 - Tᴴ * T` is not positive definite for the lower triangular
 Toeplitz matrix `T = coeffToeplitz c n`. When it is positive definite there are two solutions that
-differ on the disc; when it is not positive semidefinite there is no solution at all. -/
+differ on the disc; when it is not positive semidefinite there is no solution at all, by
+`exists_isSchurFunction_taylorCoeff_iff`. -/
 theorem taylorCoeff_interpolant_unique_iff_not_posDef (c : ℕ → ℂ) (n : ℕ) :
     (∀ f g, IsSchurFunction f → IsSchurFunction g →
         (∀ k ≤ n, iteratedDeriv k f 0 / k ! = c k) →
