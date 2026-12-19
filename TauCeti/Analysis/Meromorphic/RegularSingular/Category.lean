@@ -69,13 +69,8 @@ instance (q : ℂˣ) : (isRegularSingular q).IsMonoidal where
   prop_tensor _ _ hM hN := IsRegularSingular.tensor hM hN
 
 instance (q : ℂˣ) : (isRegularSingular q).ContainsZero where
-  exists_zero :=
-    have : Mono (0 : (0 : FrobeniusModuleCat (meromorphicGerms.rescale q).toRingEquiv.toRingHom) ⟶
-        𝟙_ (FrobeniusModuleCat (meromorphicGerms.rescale q).toRingEquiv.toRingHom)) :=
-      mono_of_source_iso_zero _ (Iso.refl _)
-    ⟨0, isZero_zero _, (isRegularSingular q).prop_of_mono
-      (0 : (0 : FrobeniusModuleCat (meromorphicGerms.rescale q).toRingEquiv.toRingHom) ⟶ 𝟙_ _)
-      (isRegularSingular q).prop_unit⟩
+  exists_zero := ⟨0, isZero_zero _, (isRegularSingular q).prop_of_mono
+    ((isZero_zero _).retract (𝟙_ _)).i (isRegularSingular q).prop_unit⟩
 
 instance (q : ℂˣ) : (isRegularSingular q).IsClosedUnderFiniteProducts :=
   ObjectProperty.IsClosedUnderFiniteProducts.mk'
