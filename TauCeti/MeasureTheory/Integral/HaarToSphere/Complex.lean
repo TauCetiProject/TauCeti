@@ -7,9 +7,9 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Complex.CircleMap
 public import Mathlib.MeasureTheory.Constructions.HaarToSphere
+public import TauCeti.MeasureTheory.Group.Circle
 public import TauCeti.MeasureTheory.Integral.EReal.Basic
 import Mathlib.LinearAlgebra.Complex.FiniteDimensional
-import Mathlib.MeasureTheory.Integral.IntervalIntegral.Periodic
 import TauCeti.Geometry.Euclidean.Volume.Sphere
 import TauCeti.Probability.Distributions.Uniform.Sphere.Circle
 
@@ -31,6 +31,9 @@ those over the period `(0, 2π]`.
 
 ## Main declarations
 
+* `TauCeti.toSphere_volume_eq_circleArcLength`: `volume.toSphere` on the unit circle of `ℂ` is the
+  arc-length measure `TauCeti.circleArcLength`, the image of Lebesgue measure on `AddCircle (2π)`
+  under `θ ↦ exp (θ i)`.
 * `TauCeti.lintegral_toSphere_eq_lintegral_circleMap`: for every `f : ℂ → ℝ≥0∞`,
   `∫⁻ u ∈ S¹, f u ∂volume.toSphere = ∫⁻ θ in (0, 2π], f (exp (θ i))`.
 * `TauCeti.erealIntegral_toSphere_eq_erealIntegral_circleMap`: the same for the extended-real
@@ -54,6 +57,21 @@ theorem toSphere_univ_eq_ofReal_two_mul_pi :
   rw [toSphere_volume_apply_univ, Complex.finrank_real_complex]
   norm_num
 
+/-- **The surface measure of the unit circle of `ℂ` is arc length**: `volume.toSphere` is the
+arc-length measure `TauCeti.circleArcLength`, the image of Lebesgue measure on the angles
+`AddCircle (2π)` under `θ ↦ exp (θ i)` (`AddCircle.homeomorphCircle'`). -/
+theorem toSphere_volume_eq_circleArcLength : (volume : Measure ℂ).toSphere = circleArcLength := by
+  let h : AddCircle (2 * π) ≃ₜ sphere (0 : ℂ) 1 := AddCircle.homeomorphCircle'
+  have hh : AddCircle.haarAddCircle.map h = Probability.uniformSphereMeasure ℂ :=
+    Probability.map_homeomorphCircle'_haarAddCircle
+  -- `Circle` is by definition the subtype `sphere (0 : ℂ) 1`, so `h` is `homeomorphCircle'` itself.
+  rw [circleArcLength_def]
+  change _ = (volume : Measure (AddCircle (2 * π))).map h
+  -- The surface measure is `2π` times the uniform law, the image of Haar probability on angles.
+  rw [AddCircle.volume_eq_smul_haarAddCircle, Measure.map_smul _ h.measurable.aemeasurable, hh,
+    Probability.uniformSphereMeasure_def, smul_smul, toSphere_univ_eq_ofReal_two_mul_pi,
+    ENNReal.mul_inv_cancel (by simp [pi_pos]) ENNReal.ofReal_ne_top, one_smul]
+
 /-- **The surface measure of the unit circle of `ℂ` is arc length**, for nonnegative functions:
 the integral of a function `f : ℂ → ℝ≥0∞` over the unit circle against `volume.toSphere` is
 its integral along the parametrization `θ ↦ circleMap 0 1 θ` over one period `(0, 2π]`. -/
@@ -64,13 +82,8 @@ theorem lintegral_toSphere_eq_lintegral_circleMap (f : ℂ → ℝ≥0∞) :
   -- `Circle` is by definition the subtype `sphere (0 : ℂ) 1`, so `h` is `homeomorphCircle'` itself
   -- and its values coerce to `ℂ` as the values of `Circle.exp` do (`homeomorphCircle'_apply_mk`).
   have hcoe (t : ℝ) : ((h t : sphere (0 : ℂ) 1) : ℂ) = Circle.exp t := rfl
-  have hh : AddCircle.haarAddCircle.map h = Probability.uniformSphereMeasure ℂ :=
-    Probability.map_homeomorphCircle'_haarAddCircle
-  -- The surface measure is `2π` times the uniform law, the image of Haar probability on angles.
-  have hmeas : (volume : Measure ℂ).toSphere = (volume : Measure (AddCircle (2 * π))).map h := by
-    rw [AddCircle.volume_eq_smul_haarAddCircle, Measure.map_smul _ h.measurable.aemeasurable, hh,
-      Probability.uniformSphereMeasure_def, smul_smul, toSphere_univ_eq_ofReal_two_mul_pi,
-      ENNReal.mul_inv_cancel (by simp [pi_pos]) ENNReal.ofReal_ne_top, one_smul]
+  have hmeas : (volume : Measure ℂ).toSphere = (volume : Measure (AddCircle (2 * π))).map h :=
+    toSphere_volume_eq_circleArcLength.trans circleArcLength_def
   rw [hmeas, h.measurableEmbedding.lintegral_map,
     ← AddCircle.lintegral_preimage (2 * π) 0, zero_add]
   refine setLIntegral_congr_fun measurableSet_Ioc fun θ _ ↦ ?_
