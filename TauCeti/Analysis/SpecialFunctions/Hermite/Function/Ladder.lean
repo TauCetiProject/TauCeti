@@ -35,6 +35,10 @@ ladder operators `TauCeti.hermiteAnnihilationCLM` and `TauCeti.hermiteCreationCL
 
 The `n = 0` boundary is covered by the `√(n/2) = 0` coefficient, which annihilates the (Nat-clamped)
 `ψ_{n-1}` term, so the relations hold uniformly for all `n : ℕ`.
+
+Summed over `k < n`, the position relation telescopes to the **Christoffel–Darboux formula**
+`TauCeti.sub_mul_sum_hermiteFunction_mul`:
+`(x - y) ∑_{k<n} ψₖ(x) ψₖ(y) = √(n/2) (ψₙ(x) ψ_{n-1}(y) - ψ_{n-1}(x) ψₙ(y))`.
 -/
 
 public section
@@ -200,5 +204,21 @@ theorem mul_sub_deriv_hermiteFunction (n : ℕ) (x : ℝ) :
       = Real.sqrt (2 * ((n : ℝ) + 1)) * hermiteFunction (n + 1) x := by
   rw [mul_hermiteFunction, deriv_hermiteFunction, ← two_mul_sqrt_half ((n : ℝ) + 1)]
   ring
+
+/-- **The Christoffel–Darboux formula for the Hermite functions** (Anderson–Guionnet–Zeitouni,
+Lemma 3.2.7): `(x - y) ∑_{k<n} ψₖ(x) ψₖ(y) = √(n / 2) (ψₙ(x) ψ_{n-1}(y) - ψ_{n-1}(x) ψₙ(y))`. -/
+theorem sub_mul_sum_hermiteFunction_mul (n : ℕ) (x y : ℝ) :
+    (x - y) * ∑ k ∈ Finset.range n, hermiteFunction k x * hermiteFunction k y =
+      Real.sqrt ((n : ℝ) / 2) * (hermiteFunction n x * hermiteFunction (n - 1) y -
+        hermiteFunction (n - 1) x * hermiteFunction n y) := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    rw [Finset.sum_range_succ, mul_add, ih]
+    have hx := mul_hermiteFunction n x
+    have hy := mul_hermiteFunction n y
+    simp only [Nat.add_sub_cancel]
+    push_cast
+    linear_combination hermiteFunction n y * hx - hermiteFunction n x * hy
 
 end TauCeti

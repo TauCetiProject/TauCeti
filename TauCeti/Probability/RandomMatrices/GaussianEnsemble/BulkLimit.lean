@@ -8,8 +8,9 @@ module
 public import TauCeti.Probability.Determinantal.Kernel.Fredholm
 public import TauCeti.Probability.Determinantal.SineKernel
 public import TauCeti.Probability.RandomMatrices.GaussianEnsemble.LocalScaling
-import TauCeti.Analysis.ODE.PerturbedOscillator
 import TauCeti.Analysis.SpecialFunctions.Hermite.Function.Centre
+import TauCeti.Analysis.SpecialFunctions.Trigonometric.Bounds
+import TauCeti.Analysis.SpecialFunctions.Trigonometric.CosSinCombination
 
 /-!
 # The bulk scaling limit of the GUE at the centre
@@ -95,6 +96,16 @@ private theorem hasDerivAt_bulkFn (n k : ℕ) (t : ℝ) :
     HasDerivAt (bulkFn n k) (bulkDeriv n k t) t :=
   (hasDerivAt_hermiteFunction_div k (bulkScale n) t).const_mul _
 
+/-- A comparison bound `|x - y| ≤ δ (|a| + |b|) E` survives scaling by `c ≥ 0` and enlarging `E`:
+`|c x - c y| ≤ δ (|c a| + |c b|) E'` for `E ≤ E'`. -/
+private theorem abs_mul_sub_mul_le {c x y δ a b E E' : ℝ} (hc : 0 ≤ c) (hδ : 0 ≤ δ) (hE : E ≤ E')
+    (h : |x - y| ≤ δ * (|a| + |b|) * E) : |c * x - c * y| ≤ δ * (|c * a| + |c * b|) * E' := by
+  rw [← mul_sub, abs_mul, abs_mul, abs_mul, abs_of_nonneg hc]
+  calc c * |x - y| ≤ c * (δ * (|a| + |b|) * E') := by
+        gcongr
+        exact h.trans (by gcongr)
+    _ = δ * (c * |a| + c * |b|) * E' := by ring
+
 /-- The comparison of `bulkFn n k` and its derivative with trigonometric functions, when the
 perturbation coefficient `|(2k + 1) / s² - 1|` is `1 / (2(n + 1))`. -/
 private theorem abs_bulk_sub_le (n k : ℕ)
@@ -110,7 +121,6 @@ private theorem abs_bulk_sub_le (n k : ℕ)
       bulkDelta n T * (|√(bulkScale n) * hermiteFunction k 0| +
         |√(bulkScale n) * (√(2 * k) * hermiteFunction (k - 1) 0 / bulkScale n)|) *
           exp ((1 + bulkDelta n T) * T) := by
-  have hs := bulkScale_pos n
   have hδ : |(2 * (k : ℝ) + 1) / bulkScale n ^ 2 - 1| + T ^ 2 / bulkScale n ^ 4 =
       bulkDelta n T := by
     rw [hk, bulkDelta, show bulkScale n ^ 4 = (bulkScale n ^ 2) ^ 2 by ring, bulkScale_sq]
@@ -122,32 +132,8 @@ private theorem abs_bulk_sub_le (n k : ℕ)
   have h2 := abs_deriv_hermiteFunction_div_sub_le (k := k) (s := bulkScale n) ht
   rw [hδ] at h1 h2
   have hss : 0 ≤ √(bulkScale n) := sqrt_nonneg _
-  constructor
-  · calc _ = √(bulkScale n) * |hermiteFunction k (t / bulkScale n) - (hermiteFunction k 0 * cos t
-          + √(2 * k) * hermiteFunction (k - 1) 0 / bulkScale n * sin t)| := by
-          rw [bulkFn, ← abs_of_nonneg hss, ← abs_mul, abs_of_nonneg hss]
-          ring_nf
-      _ ≤ √(bulkScale n) * (bulkDelta n T * (|hermiteFunction k 0| +
-          |√(2 * k) * hermiteFunction (k - 1) 0 / bulkScale n|) *
-            exp ((1 + bulkDelta n T) * T)) := by
-          gcongr
-          exact h1.trans (by gcongr)
-      _ = _ := by
-          rw [abs_mul (√(bulkScale n)), abs_mul (√(bulkScale n)), abs_of_nonneg hss]
-          ring
-  · calc _ = √(bulkScale n) * |deriv (hermiteFunction k) (t / bulkScale n) / bulkScale n -
-          (√(2 * k) * hermiteFunction (k - 1) 0 / bulkScale n * cos t -
-            hermiteFunction k 0 * sin t)| := by
-          rw [bulkDeriv, ← abs_of_nonneg hss, ← abs_mul, abs_of_nonneg hss]
-          ring_nf
-      _ ≤ √(bulkScale n) * (bulkDelta n T * (|hermiteFunction k 0| +
-          |√(2 * k) * hermiteFunction (k - 1) 0 / bulkScale n|) *
-            exp ((1 + bulkDelta n T) * T)) := by
-          gcongr
-          exact h2.trans (by gcongr)
-      _ = _ := by
-          rw [abs_mul (√(bulkScale n)), abs_mul (√(bulkScale n)), abs_of_nonneg hss]
-          ring
+  refine ⟨?_, ?_⟩ <;> [convert abs_mul_sub_mul_le hss hδ0 hexp h1 using 2;
+    convert abs_mul_sub_mul_le hss hδ0 hexp h2 using 2] <;> simp only [bulkFn, bulkDeriv] <;> ring
 
 /-- The rescaled Hermite function `f = bulkFn n (n + 1)` is close to `a cos t + b sin t`, and
 its derivative to `b cos t - a sin t`. -/
@@ -187,13 +173,8 @@ private theorem abs_bulkFn_sub_le (n : ℕ) {T t : ℝ} (ht : t ∈ Icc (-T) T) 
     linear_combination h
   have h := abs_bulk_sub_le n n hk ht
   simp only [hc, mul_neg, neg_mul, abs_neg] at h
-  refine ⟨?_, ?_⟩
-  · convert h.1 using 2
-    · rw [bulkA, bulkB]; ring
-    · rw [bulkEta, bulkA, bulkB]; ring
-  · convert h.2 using 2
-    · rw [bulkA, bulkB]; ring
-    · rw [bulkEta, bulkA, bulkB]; ring
+  refine ⟨?_, ?_⟩ <;> [convert h.1 using 2; convert h.2 using 2] <;>
+    simp only [bulkEta, bulkA, bulkB] <;> ring
 
 private theorem sqrt_half_eq_bulkScale (n : ℕ) : √(((n + 1 : ℕ) : ℝ) / 2) = bulkScale n / 2 := by
   rw [← sqrt_sq (by have := bulkScale_pos n; positivity : 0 ≤ bulkScale n / 2), div_pow,
@@ -250,13 +231,6 @@ private theorem bulk_hermiteKernel_eq (n : ℕ) {x y : ℝ} (hxy : x ≠ y) :
         field_simp
     _ = _ := by linear_combination -N * mul_self_sqrt hs.le
 
-/-- The trigonometric identity behind the sine kernel. -/
-private theorem mul_sub_mul_eq_mul_sin_sub (a b u v : ℝ) :
-    (a * cos u + b * sin u) * (b * cos v - a * sin v) -
-      (b * cos u - a * sin u) * (a * cos v + b * sin v) = (a ^ 2 + b ^ 2) * sin (u - v) := by
-  rw [sin_sub]
-  ring
-
 /-- The uniform error bound `C = 2 (η (A + η) + A η)` of the difference quotient, with
 `A = |a| + |b|`. -/
 private def bulkC (n : ℕ) (T : ℝ) : ℝ :=
@@ -270,12 +244,13 @@ private def bulkF (n : ℕ) (r : ℝ) : ℝ := bulkA n * cos r + bulkB n * sin r
 private def bulkG (n : ℕ) (r : ℝ) : ℝ := bulkB n * cos r - bulkA n * sin r
 
 private theorem abs_bulkF_le (n : ℕ) (r : ℝ) : |bulkF n r| ≤ |bulkA n| + |bulkB n| :=
-  abs_mul_cos_add_mul_sin_le _ _ r
+  calc |bulkF n r| = |-sin r * -bulkB n + cos r * bulkA n| := by rw [bulkF]; congr 1; ring
+    _ ≤ |-bulkB n| + |bulkA n| := abs_neg_sin_mul_add_cos_mul_le r _ _
+    _ = |bulkA n| + |bulkB n| := by rw [abs_neg, add_comm]
 
-private theorem abs_bulkG_le (n : ℕ) (r : ℝ) : |bulkG n r| ≤ |bulkA n| + |bulkB n| := by
-  have h := abs_mul_cos_add_mul_sin_le (bulkB n) (-bulkA n) r
-  rw [abs_neg, add_comm (|bulkB n|)] at h
-  simpa only [bulkG, neg_mul, ← sub_eq_add_neg] using h
+private theorem abs_bulkG_le (n : ℕ) (r : ℝ) : |bulkG n r| ≤ |bulkA n| + |bulkB n| :=
+  calc |bulkG n r| = |-sin r * bulkA n + cos r * bulkB n| := by rw [bulkG]; congr 1; ring
+    _ ≤ |bulkA n| + |bulkB n| := abs_neg_sin_mul_add_cos_mul_le r _ _
 
 /-- The four comparison bounds of `f`, `g` and their derivatives on `[-T, T]`. -/
 private theorem abs_bulk_approx_le (n : ℕ) {T r : ℝ} (hr : r ∈ Icc (-T) T) :
@@ -322,10 +297,11 @@ private theorem abs_bulkNum'_le (n : ℕ) {T r v : ℝ} (hr : r ∈ Icc (-T) T) 
   have hA0 : 0 ≤ |bulkA n| + |bulkB n| := by positivity
   -- the values of `f` and `g` at `v` are within `η` of the approximants
   have hfv : |bulkFn n (n + 1) v| ≤ |bulkA n| + |bulkB n| + bulkEta n T := by
-    calc |bulkFn n (n + 1) v| = |bulkF n v + (bulkFn n (n + 1) v - bulkF n v)| := by ring_nf
+    calc |bulkFn n (n + 1) v| = |bulkF n v + (bulkFn n (n + 1) v - bulkF n v)| := by
+          rw [add_sub_cancel]
       _ ≤ _ := (abs_add_le _ _).trans (add_le_add (abs_bulkF_le n v) h1v)
   have hgv : |bulkFn n n v| ≤ |bulkA n| + |bulkB n| + bulkEta n T := by
-    calc |bulkFn n n v| = |bulkG n v + (bulkFn n n v - bulkG n v)| := by ring_nf
+    calc |bulkFn n n v| = |bulkG n v + (bulkFn n n v - bulkG n v)| := by rw [add_sub_cancel]
       _ ≤ _ := (abs_add_le _ _).trans (add_le_add (abs_bulkG_le n v) h2v)
   have heq : bulkNum' n v r = (bulkDeriv n (n + 1) r - bulkG n r) * bulkFn n n v +
       bulkG n r * (bulkFn n n v - bulkG n v) - (bulkDeriv n n r + bulkF n r) * bulkFn n (n + 1) v +
@@ -354,7 +330,7 @@ private theorem bulk_hermiteKernel_sub_eq (n : ℕ) {x y : ℝ} (hxy : x ≠ y) 
         bulkNum n (π * y) (π * x) / (2 * (x - y)) := by
   have hxy' : x - y ≠ 0 := sub_ne_zero.2 hxy
   rw [bulk_hermiteKernel_eq n hxy, sineKernel_of_ne hxy, bulkNum, bulkF, bulkG, bulkF, bulkG,
-    mul_sub_mul_eq_mul_sin_sub, ← mul_sub]
+    Real.mul_sub_mul_eq_mul_sin_sub, ← mul_sub]
   field_simp
 
 /-- Off the diagonal, the rescaled Hermite kernel is within `(π / 2) C` of `(π / 2)(a² + b²)`
@@ -425,7 +401,7 @@ private theorem tendsto_bulkC (T : ℝ) : Tendsto (fun n ↦ bulkC n T) atTop (�
     tendsto_one_div_add_atTop_nhds_zero_nat
   have hδ : Tendsto (fun n ↦ bulkDelta n T) atTop (𝓝 0) := by
     have := (hinv.const_mul (1 / 2)).add ((hinv.pow 2).const_mul (T ^ 2 / 4))
-    simp only [mul_zero, add_zero, ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow] at this
+    rw [zero_pow two_ne_zero, mul_zero, mul_zero, add_zero] at this
     refine this.congr fun n ↦ ?_
     rw [bulkDelta]
     field_simp
@@ -497,7 +473,8 @@ theorem tendstoLocallyUniformly_hermiteKernel_bulk :
   rw [abs_sub_comm]
   calc _ = |(π / (n + 1) * hermiteKernel (n + 1) (π / (n + 1) * x) (π / (n + 1) * y) -
           π / 2 * (bulkA n ^ 2 + bulkB n ^ 2) * sineKernel x y) +
-        (π / 2 * (bulkA n ^ 2 + bulkB n ^ 2) * sineKernel x y - sineKernel x y)| := by ring_nf
+        (π / 2 * (bulkA n ^ 2 + bulkB n ^ 2) * sineKernel x y - sineKernel x y)| := by
+          rw [sub_add_sub_cancel]
     _ ≤ _ := abs_add_le _ _
     _ < ε := by linarith
 
@@ -550,26 +527,20 @@ theorem tendsto_measureReal_forall_eigenvalues_gaussianEnsemble_bulk_notMem {Ω 
   have hF : Measurable F := (measurable_particleCount hA).comp (by fun_prop)
   have hFσ : ∀ (σ : Equiv.Perm (Fin (n + 1))) (x : Fin (n + 1) → ℝ), F (x ∘ σ) = F x :=
     fun σ x ↦ particleCount_comp_equiv σ (fun i ↦ (n + 1) / π * x i) A
-  -- the count of the Gaussian matrix is the count of the ordered eigenvalues of the GUE matrix
-  have heig : (fun g ↦ F (isHermitian_gaussianEnsemble 2 (n + 1) g).eigenvalues) =
-      (F ∘ orderedEigenvalues) ∘ gueMatrix (n + 1) := funext fun g ↦ by
-    rw [IsHermitian.apply_eigenvalues_eq hFσ,
-      eigenvalues₀_gaussianEnsemble_two_eq_orderedEigenvalues_gueMatrix, Function.comp_apply,
-      Function.comp_apply]
-  have hFo : Measurable (F ∘ orderedEigenvalues (n := n + 1) (𝕜 := ℂ)) :=
-    hF.comp continuous_orderedEigenvalues.measurable
+  -- the count of the Gaussian matrix has the law of the count of the ordered GUE eigenvalues
   have hlaw : HasLaw (fun g ↦ F (isHermitian_gaussianEnsemble 2 (n + 1) g).eigenvalues)
       ((gueMeasure (n + 1)).map (F ∘ orderedEigenvalues))
       (Measure.pi fun _ ↦ gaussianReal 0 1) := by
-    refine ⟨?_, ?_⟩
-    · rw [heig]
-      exact (hFo.comp (measurable_gueMatrix _)).aemeasurable
-    · rw [map_comp_eigenvalues_gaussianEnsemble (Or.inr rfl) hF hFσ,
-        map_comp_orderedEigenvalues_gueMeasure hF hFσ, Nat.cast_ofNat]
+    have h := map_comp_eigenvalues_gaussianEnsemble (Or.inr rfl) hF hFσ
+    rw [Nat.cast_ofNat] at h
+    rw [map_comp_orderedEigenvalues_gueMeasure hF hFσ, ← h]
+    exact hasLaw_map (hF.comp (measurable_eigenvalues.comp (measurable_gaussianEnsemble.subtype_mk
+      (h := isHermitian_gaussianEnsemble 2 (n + 1))))).aemeasurable
   have hcomp := hlaw.comp (hG n)
   have h0 : MeasurableSet ({0} : Set ℕ) := measurableSet_singleton 0
   have hP := map_measureReal_apply_of_aemeasurable hcomp.aemeasurable h0
-  rw [hcomp.map_eq, map_measureReal_apply hFo h0] at hP
+  rw [hcomp.map_eq, map_measureReal_apply (hF.comp continuous_orderedEigenvalues.measurable) h0]
+    at hP
   convert hP using 2 <;> ext <;> simp [hFdef, particleCount_eq_zero_iff]
 
 end TauCeti.Probability

@@ -10,6 +10,7 @@ public import Mathlib.Analysis.Real.Pi.Wallis
 import Mathlib.Analysis.SpecificLimits.Basic
 import TauCeti.Analysis.ODE.PerturbedOscillator
 import TauCeti.Analysis.SpecialFunctions.Hermite.Function.Oscillator
+import TauCeti.Order.Filter.AtTopBot.Parity
 
 /-!
 # Hermite functions near the centre
@@ -22,9 +23,6 @@ centre of the bulk of the oscillation region `|x| < √(2n + 1)`.
   `√(2(n + 1)) ψ_{n+1}(0) = -√(2n) ψ_{n-1}(0)`. Comparing with Wallis' product gives the exact
   identity `π Wₖ (2k + 1) ψ_{2k}(0)⁴ = 1`, where `Wₖ = Real.Wallis.W k` is the `k`th partial Wallis
   product; since `Wₖ → π / 2`, `√(2(n+1)) (ψ_{n+1}(0)² + ψₙ(0)²) → 2 / π`.
-* **Christoffel–Darboux.**
-  `(x - y) ∑_{k<n} ψₖ(x) ψₖ(y) = √(n/2) (ψₙ(x) ψ_{n-1}(y) - ψ_{n-1}(x) ψₙ(y))`, from the
-  three-term recurrence `x ψₙ = √((n+1)/2) ψ_{n+1} + √(n/2) ψ_{n-1}`.
 * **Comparison with trigonometric functions.** Rescaled by `s ≠ 0`, `t ↦ ψₖ(t / s)` solves
   `u'' = -(1 + ε) u` with `ε(t) = (2k + 1) / s² - 1 - t² / s⁴`. The comparison with the harmonic
   oscillator (`TauCeti.abs_sub_cos_sin_le_of_hasDerivAt`) bounds the distance of `ψₖ(t / s)` from
@@ -37,9 +35,8 @@ centre of the bulk of the oscillation region `|x| < √(2n + 1)`.
 
 * `TauCeti.hermiteFunction_apply_zero_of_odd`, `TauCeti.deriv_hermiteFunction_apply_zero`,
   `TauCeti.sqrt_mul_hermiteFunction_succ_apply_zero`: values at the origin.
-* `TauCeti.pi_mul_W_mul_hermiteFunction_apply_zero_pow_four`: the Wallis identity.
+* `TauCeti.pi_mul_wallisW_mul_hermiteFunction_apply_zero_pow_four`: the Wallis identity.
 * `TauCeti.tendsto_sqrt_mul_hermiteFunction_apply_zero_sq_add_sq`: the normalization limit.
-* `TauCeti.sub_mul_sum_hermiteFunction_mul`: the Christoffel–Darboux formula.
 * `TauCeti.hasDerivAt_hermiteFunction_div`: the derivative of a rescaled Hermite function.
 * `TauCeti.abs_hermiteFunction_div_sub_le`, `TauCeti.abs_deriv_hermiteFunction_div_sub_le`:
   the comparison bounds near the centre.
@@ -47,13 +44,13 @@ centre of the bulk of the oscillation region `|x| < √(2n + 1)`.
 ## References
 
 * G. W. Anderson, A. Guionnet, O. Zeitouni, *An Introduction to Random Matrices*,
-  Cambridge University Press (2010), §3.2 (Christoffel–Darboux, Lemma 3.2.7) and §3.5.
+  Cambridge University Press (2010), §3.5.
 * G. Szegő, *Orthogonal Polynomials*, AMS (1975), Theorem 8.22.6 (Plancherel–Rotach).
 -/
 
 public section
 
-open Real Filter Topology Set Finset
+open Real Filter Topology Set
 
 namespace TauCeti
 
@@ -89,16 +86,13 @@ private theorem hermiteFunction_two_mul_add_two_apply_zero_sq (k : ℕ) :
 
 /-- **The Wallis identity for the Hermite functions at the origin**:
 `π Wₖ (2k + 1) ψ_{2k}(0)⁴ = 1`, where `Wₖ` is the partial Wallis product `Real.Wallis.W k`. -/
-theorem pi_mul_W_mul_hermiteFunction_apply_zero_pow_four (k : ℕ) :
+theorem pi_mul_wallisW_mul_hermiteFunction_apply_zero_pow_four (k : ℕ) :
     π * Wallis.W k * (2 * k + 1) * hermiteFunction (2 * k) 0 ^ 4 = 1 := by
   induction k with
   | zero =>
     have hπ : (√(√π)) ^ 4 = π := by
       rw [show (4 : ℕ) = 2 * 2 from rfl, pow_mul, sq_sqrt (sqrt_nonneg _), sq_sqrt pi_pos.le]
-    simp only [Wallis.W, range_zero, Finset.prod_empty, CharP.cast_eq_zero, mul_zero, zero_add,
-      mul_one, hermiteFunction_zero, ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow,
-      neg_zero, zero_div, exp_zero, one_div, inv_pow, hπ]
-    exact mul_inv_cancel₀ pi_ne_zero
+    simp [Wallis.W, hermiteFunction_zero, hπ, pi_ne_zero]
   | succ k ih =>
     rw [show (4 : ℕ) = 2 * 2 from rfl, pow_mul] at ih ⊢
     calc _ = π * Wallis.W k * (2 * k + 1) * (hermiteFunction (2 * k) 0 ^ 2) ^ 2 := by
@@ -113,7 +107,7 @@ theorem pi_mul_W_mul_hermiteFunction_apply_zero_pow_four (k : ℕ) :
 private theorem mul_hermiteFunction_apply_zero_pow_four (k : ℕ) :
     (2 * k + 1) * hermiteFunction (2 * k) 0 ^ 4 = (π * Wallis.W k)⁻¹ := by
   refine eq_inv_of_mul_eq_one_left ?_
-  linear_combination pi_mul_W_mul_hermiteFunction_apply_zero_pow_four k
+  linear_combination pi_mul_wallisW_mul_hermiteFunction_apply_zero_pow_four k
 
 /-- The squared normalization: `2(n + 1) (ψ_{n+1}(0)² + ψₙ(0)²)² → 4 / π²`, treated separately
 along even and odd `n`. -/
@@ -148,20 +142,13 @@ private theorem tendsto_two_mul_hermiteFunction_apply_zero_sq_add_sq_sq :
     rw [mul_one] at this
     refine this.congr fun k ↦ ?_
     have h := mul_hermiteFunction_apply_zero_pow_four (k + 1)
-    rw [hermiteFunction_apply_zero_of_odd (odd_two_mul_add_one k),
-      show 2 * (k + 1) = 2 * k + 1 + 1 by ring] at *
+    rw [show 2 * (k + 1) = 2 * k + 1 + 1 by ring] at h
+    rw [hermiteFunction_apply_zero_of_odd (odd_two_mul_add_one k)]
     simp only [Function.comp_apply, ← h]
     push_cast
     field_simp
     ring
-  rw [Metric.tendsto_atTop] at heven hodd ⊢
-  intro ε hε
-  obtain ⟨N₁, hN₁⟩ := heven ε hε
-  obtain ⟨N₂, hN₂⟩ := hodd ε hε
-  refine ⟨2 * (N₁ + N₂) + 1, fun n hn ↦ ?_⟩
-  obtain ⟨k, rfl | rfl⟩ := n.even_or_odd'
-  · exact hN₁ k (by omega)
-  · exact hN₂ k (by omega)
+  exact tendsto_of_tendsto_two_mul_of_tendsto_two_mul_add_one heven hodd
 
 /-- **Normalization of the Hermite functions at the origin**:
 `√(2(n + 1)) (ψ_{n+1}(0)² + ψₙ(0)²) → 2 / π`. -/
@@ -178,24 +165,6 @@ theorem tendsto_sqrt_mul_hermiteFunction_apply_zero_sq_add_sq :
   rw [sqrt_mul' _ (by positivity), sqrt_sq (by positivity)]
   push_cast
   ring_nf
-
-/-! ### The Christoffel–Darboux formula -/
-
-/-- **The Christoffel–Darboux formula for the Hermite functions**:
-`(x - y) ∑_{k<n} ψₖ(x) ψₖ(y) = √(n / 2) (ψₙ(x) ψ_{n-1}(y) - ψ_{n-1}(x) ψₙ(y))`. -/
-theorem sub_mul_sum_hermiteFunction_mul (n : ℕ) (x y : ℝ) :
-    (x - y) * ∑ k ∈ range n, hermiteFunction k x * hermiteFunction k y =
-      √((n : ℝ) / 2) * (hermiteFunction n x * hermiteFunction (n - 1) y -
-        hermiteFunction (n - 1) x * hermiteFunction n y) := by
-  induction n with
-  | zero => simp
-  | succ n ih =>
-    rw [sum_range_succ, mul_add, ih]
-    have hx := mul_hermiteFunction n x
-    have hy := mul_hermiteFunction n y
-    simp only [Nat.add_sub_cancel]
-    push_cast
-    linear_combination hermiteFunction n y * hx - hermiteFunction n x * hy
 
 /-! ### Comparison with trigonometric functions near the centre -/
 

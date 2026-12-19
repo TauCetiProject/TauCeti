@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.ODE.Gronwall
 import Mathlib.Analysis.Calculus.Deriv.Prod
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
+import TauCeti.Analysis.SpecialFunctions.Trigonometric.Bounds
 
 /-!
 # Perturbations of the harmonic oscillator
@@ -28,7 +29,6 @@ uniformly on compact sets.
 * `TauCeti.max_abs_sub_cos_sin_le_of_hasDerivAt`: the comparison bound for the state.
 * `TauCeti.abs_sub_cos_sin_le_of_hasDerivAt`: the comparison bound for the position.
 * `TauCeti.abs_deriv_sub_cos_sin_le_of_hasDerivAt`: the comparison bound for the velocity.
-* `TauCeti.abs_mul_cos_add_mul_sin_le`: `|a cos t + b sin t| ≤ |a| + |b|`.
 -/
 
 public section
@@ -38,14 +38,6 @@ open Set Real
 namespace TauCeti
 
 variable {u u' ε : ℝ → ℝ} {T δ : ℝ}
-
-/-- A trigonometric combination is bounded by the sum of its coefficients:
-`|a cos t + b sin t| ≤ |a| + |b|`. -/
-theorem abs_mul_cos_add_mul_sin_le (a b t : ℝ) : |a * cos t + b * sin t| ≤ |a| + |b| := by
-  calc |a * cos t + b * sin t| ≤ |a| * |cos t| + |b| * |sin t| := by
-        rw [← abs_mul, ← abs_mul]; exact abs_add_le _ _
-    _ ≤ |a| * 1 + |b| * 1 := by gcongr <;> first | exact abs_cos_le_one t | exact abs_sin_le_one t
-    _ = |a| + |b| := by ring
 
 /-- The pointwise bound on the derivative of the difference of the state vectors: if `|e| ≤ δ`
 and the unperturbed position `v` has `|v| ≤ A`, then the derivative
@@ -58,7 +50,7 @@ private theorem norm_perturbed_deriv_le {p p' e v v' A δ : ℝ} (he : |e| ≤ �
   have h1 : |p - v| ≤ N := by simp only [N, Prod.norm_def, Real.norm_eq_abs, le_max_left]
   have h2 : |p' - v'| ≤ N := by simp only [N, Prod.norm_def, Real.norm_eq_abs, le_max_right]
   have hp : |p| ≤ N + A := by
-    calc |p| = |(p - v) + v| := by ring_nf
+    calc |p| = |(p - v) + v| := by rw [sub_add_cancel]
       _ ≤ N + A := (abs_add_le _ _).trans (add_le_add h1 hv)
   have hep : |e * p| ≤ δ * N + δ * A := by
     rw [abs_mul, ← mul_add]
@@ -70,7 +62,7 @@ private theorem norm_perturbed_deriv_le {p p' e v v' A δ : ℝ} (he : |e| ≤ �
   · rw [Real.norm_eq_abs]
     linarith
   · rw [Real.norm_eq_abs]
-    calc |-(1 + e) * p - -v| = |-(p - v) - e * p| := by ring_nf
+    calc |-(1 + e) * p - -v| = |-(p - v) - e * p| := by congr 1; ring
       _ ≤ |-(p - v)| + |e * p| := abs_sub _ _
       _ ≤ (1 + δ) * N + δ * A := by rw [abs_neg]; linarith
 
@@ -98,8 +90,13 @@ private theorem norm_sub_cos_sin_le_of_nonneg
     refine (h1.prodMk h2).congr_deriv ?_
     simp only [hf', Prod.mk.injEq]
     constructor <;> ring
+  -- the unperturbed position is bounded by `A`
+  have hv : ∀ s, |u 0 * cos s + u' 0 * sin s| ≤ A := fun s ↦ by
+    calc |u 0 * cos s + u' 0 * sin s| = |-sin s * -u' 0 + cos s * u 0| := by congr 1; ring
+      _ ≤ |-u' 0| + |u 0| := abs_neg_sin_mul_add_cos_mul_le s _ _
+      _ = A := by rw [abs_neg, add_comm]
   have hbound : ∀ s ∈ Ico 0 T, ‖f' s‖ ≤ (1 + δ) * ‖f s‖ + δ * A := fun s hs ↦
-    norm_perturbed_deriv_le (hε s (Ico_subset_Icc_self hs)) hδ (abs_mul_cos_add_mul_sin_le _ _ _)
+    norm_perturbed_deriv_le (hε s (Ico_subset_Icc_self hs)) hδ (hv s)
   have hgron := norm_le_gronwallBound_of_norm_deriv_right_le (f := f) (f' := f') (δ := 0)
     (K := 1 + δ) (ε := δ * A) (a := 0) (b := T)
     (fun s hs ↦ (hderiv s hs).continuousAt.continuousWithinAt)
@@ -150,8 +147,8 @@ theorem max_abs_sub_cos_sin_le_of_hasDerivAt
     simp only [neg_neg, neg_zero, cos_neg, sin_neg, abs_neg] at h
     rw [abs_of_nonpos h0]
     convert h using 2
-    · ring_nf
-    · rw [← abs_neg]; ring_nf
+    · congr 1; ring
+    · rw [← abs_neg]; congr 1; ring
 
 /-- **Comparison with the harmonic oscillator, position.** If `u'' = -(1 + ε) u` with
 `|ε| ≤ δ` on `[-T, T]`, then for `|t| ≤ T`,
