@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.SymplecticGroup.IsotropicParabolic.Levi
+import TauCeti.LinearAlgebra.Matrix.Alternating.Basic
 
 /-!
 # Base change of the Levi decomposition of an isotropic parabolic
@@ -94,6 +95,13 @@ theorem unipotentBase_map [LinearOrder ι] [Fintype κ] (J₀ : Matrix κ κ R) 
   simp only [map_apply, unipotentBase_apply]
   split_ifs <;> simp [← transpose_map, ← Matrix.map_mul]
 
+/-- Base change preserves the relation `Z - Zᵀ = Yᵀ J₀ Y` between the coordinates of a unipotent
+matrix `u(Y, Z)`. -/
+theorem map_sub_transpose_map [Fintype κ] {J₀ : Matrix κ κ R} {Y : Matrix κ ι R}
+    {Z : Matrix ι ι R} (hYZ : Z - Zᵀ = Yᵀ * J₀ * Y) :
+    Z.map f - (Z.map f)ᵀ = (Y.map f)ᵀ * J₀.map f * Y.map f := by
+  simpa [← transpose_map, ← Matrix.map_mul, Matrix.map_sub] using congrArg (Matrix.map · f) hYZ
+
 variable [Fintype ι] [DecidableEq ι] [Fintype κ] [DecidableEq κ] {J₀ : Matrix κ κ R}
 
 /-! ### The stabilizer -/
@@ -175,11 +183,8 @@ theorem leviSection_leviFactorMap (x : GL ι R × (isometryMatrices J₀)ˣ) :
 noncomputable def unipotentSubgroupMap :
     unipotentSubgroup ι J₀ →* unipotentSubgroup ι (J₀.map f) :=
   ((Units.map (stabilizerMap f)).comp (unipotentSubgroup ι J₀).subtype).codRestrict _ fun u => by
-    have hu : leviProjection ι J₀ u = 1 := by
-      rw [← MonoidHom.mem_ker, ← unipotentSubgroup_def]
-      exact u.property
-    rw [MonoidHom.comp_apply, Subgroup.coe_subtype, unipotentSubgroup_def, MonoidHom.mem_ker,
-      leviProjection_unitsMap_stabilizerMap, hu, map_one]
+    have hu := u.property
+    simp_all [unipotentSubgroup_def]
 
 /-- `TauCeti.IsotropicParabolic.unipotentSubgroupMap f` is base change of the underlying units of
 the stabilizer. -/
@@ -195,9 +200,7 @@ theorem unipotentSubgroupMap_unipotentSubgroupMk (hJ₀ : J₀ᵀ = -J₀) {Y : 
     {Z : Matrix ι ι R} (hYZ : Z - Zᵀ = Yᵀ * J₀ * Y) :
     unipotentSubgroupMap f (unipotentSubgroupMk hJ₀ hYZ) =
       unipotentSubgroupMk (J₀ := J₀.map f) (Y := Y.map f) (Z := Z.map f)
-        (by rw [← transpose_map, hJ₀, Matrix.map_neg _ (map_neg f)])
-        (by rw [← transpose_map, ← Matrix.map_sub _ (map_sub f), hYZ, ← transpose_map,
-          Matrix.map_mul, Matrix.map_mul]) :=
+        (transpose_map_of_transpose_eq_neg f hJ₀) (map_sub_transpose_map f hYZ) :=
   Subtype.ext <| Units.ext <| Subtype.ext <| by simp [unipotent_map]
 
 /-- **Base change is equivariant for the Levi action**: it carries the conjugation action of

@@ -19,6 +19,7 @@ import TauCeti.LinearAlgebra.BilinearForm.Orthogonal
 import TauCeti.LinearAlgebra.BilinearForm.Prod
 import TauCeti.LinearAlgebra.BilinearMap.Sum
 import TauCeti.LinearAlgebra.Matrix.Adjugate.Basic
+import TauCeti.LinearAlgebra.Matrix.Alternating.Basic
 import TauCeti.LinearAlgebra.Matrix.Congruence
 import TauCeti.LinearAlgebra.Matrix.Symmetric
 import TauCeti.LinearAlgebra.Matrix.ToLin
@@ -339,7 +340,7 @@ form. -/
 theorem isAlt_toBilin'_map {S : Type*} [CommRing S] (f : R →+* S) {Λ : Matrix I I R}
     (hΛ : Λ.toBilin'.IsAlt) : (Λ.map f).toBilin'.IsAlt := by
   rw [isAlt_toBilin'_iff] at hΛ ⊢
-  exact ⟨by rw [← transpose_map, hΛ.1, Matrix.map_neg _ (map_neg f)], fun i => by simp [hΛ.2 i]⟩
+  exact ⟨transpose_map_of_transpose_eq_neg f hΛ.1, fun i => by simp [hΛ.2 i]⟩
 
 end BilinearAlternationRing
 
