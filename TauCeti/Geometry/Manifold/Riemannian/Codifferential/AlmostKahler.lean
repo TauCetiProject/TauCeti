@@ -13,6 +13,7 @@ import TauCeti.Analysis.InnerProductSpace.HodgeStar.Kahler.Wedge
 import TauCeti.Geometry.Manifold.DifferentialForm.Wedge.Leibniz
 import TauCeti.Geometry.Manifold.Riemannian.Codifferential.LeviCivita
 import TauCeti.Geometry.Manifold.Riemannian.Codifferential.Symbol
+import TauCeti.Geometry.Manifold.Riemannian.SelfDual.Basic
 
 /-!
 # Kähler identities for the codifferential on an almost-Kähler four-manifold
@@ -238,8 +239,8 @@ theorem codifferential_kahlerTwoForm (hJo : J.IsCompatibleOrientation o)
     (hω : mextDerivₗ I 2 (J.kahlerTwoForm hJo.inner_apply_apply) = 0) :
     SmoothForm.codifferential o (show 1 + 1 + 2 = 2 + 2 from rfl)
       (J.kahlerTwoForm hJo.inner_apply_apply) = 0 := by
-  rw [← hJo.hodgeStar_kahlerTwoForm]
-  exact SmoothForm.codifferential_hodgeStar_of_mextDerivₗ_eq_zero o _ _ hω
+  exact (SmoothForm.codifferential_eq_zero_iff_mextDeriv_eq_zero_of_mem_selfDualForms o
+    (SmoothForm.mem_selfDualForms.2 hJo.hodgeStar_kahlerTwoForm)).2 hω
 
 /-- **The Kähler identity for the codifferential of multiples of `ω`**: on an oriented Riemannian
 four-manifold with a compatible almost complex structure `J` whose Kähler form `ω` is closed,
