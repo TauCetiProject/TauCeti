@@ -85,6 +85,15 @@ theorem dualEigenmatrix_apply (rel : X → X → Fin (d + 1)) (E : Fin (d + 1) �
     dualEigenmatrix rel E i j = (∑ x, ∑ y, adjMat rel i x y * E j x y) / valency rel i :=
   (rfl)
 
+/-- The eigenvalue property characterises the entries of the first eigenmatrix: a scalar `c` with
+`A_j E_i = c • E_i` is `P_ij`. -/
+theorem eigenmatrix_eq_of_adjMat_mul_eq_smul {rel : X → X → Fin (d + 1)}
+    {E : Fin (d + 1) → Matrix X X ℝ} (hE : IsPrimitiveIdempotents rel E)
+    {i j : Fin (d + 1)} {c : ℝ} (hc : adjMat rel j * E i = c • E i) :
+    eigenmatrix rel E i j = c := by
+  rw [eigenmatrix_apply, hc, Matrix.trace_smul, smul_eq_mul,
+    mul_div_cancel_right₀ _ (hE.trace_ne_zero i)]
+
 /-- The two basis expansions defining the eigenmatrices. -/
 theorem adjMat_eq_sum_and_eq_sum_adjMat {rel : X → X → Fin (d + 1)} (h : IsAssocScheme rel)
     {E : Fin (d + 1) → Matrix X X ℝ} (hE : IsPrimitiveIdempotents rel E) (j : Fin (d + 1)) :
@@ -98,10 +107,7 @@ theorem adjMat_eq_sum_and_eq_sum_adjMat {rel : X → X → Fin (d + 1)} (h : IsA
       have hmul : adjMat rel j * E i = c i • E i := by
         rw [← hc, Finset.sum_mul]
         simp [hE.complete.toOrthogonalIdempotents.mul_eq]
-      have htr := congrArg Matrix.trace hmul
-      rw [eigenmatrix_apply]
-      apply (eq_div_iff (hE.trace_ne_zero i)).2
-      simpa [Matrix.trace_smul, smul_eq_mul] using htr.symm
+      exact (eigenmatrix_eq_of_adjMat_mul_eq_smul hE hmul).symm
     rw [← hc]
     exact Finset.sum_congr rfl fun i _ => by rw [hcoeff i]
   · -- `E j` lies in the Bose–Mesner algebra, so it equals its Frobenius projection onto it,
@@ -123,15 +129,6 @@ theorem adjMat_mul_eq_eigenmatrix_smul {rel : X → X → Fin (d + 1)} (h : IsAs
     (j i : Fin (d + 1)) : adjMat rel j * E i = eigenmatrix rel E i j • E i := by
   rw [(adjMat_eq_sum_and_eq_sum_adjMat h hE j).1, Finset.sum_mul]
   simp [hE.complete.toOrthogonalIdempotents.mul_eq]
-
-/-- The eigenvalue property characterises the entries of the first eigenmatrix: a scalar `c` with
-`A_j E_i = c • E_i` is `P_ij`. -/
-theorem eigenmatrix_eq_of_adjMat_mul_eq_smul {rel : X → X → Fin (d + 1)}
-    {E : Fin (d + 1) → Matrix X X ℝ} (hE : IsPrimitiveIdempotents rel E)
-    {i j : Fin (d + 1)} {c : ℝ} (hc : adjMat rel j * E i = c • E i) :
-    eigenmatrix rel E i j = c := by
-  rw [eigenmatrix_apply, hc, Matrix.trace_smul, smul_eq_mul,
-    mul_div_cancel_right₀ _ (hE.trace_ne_zero i)]
 
 /-- The eigenvalue property characterises the entries of the first eigenmatrix:
 `A_j E_i = c • E_i` if and only if `c = P_ij`. -/
@@ -175,8 +172,10 @@ theorem dualEigenmatrix_apply_zero_right {rel : X → X → Fin (d + 1)} (h : Is
   field_simp
 
 omit [DecidableEq X] in
-/-- The boundary values of the second eigenmatrix: `Q_0j = m_j = tr E_j`. -/
-@[simp]
+/-- The boundary values of the second eigenmatrix: `Q_0j = m_j = tr E_j`. Not a `@[simp]`
+lemma: its left-hand side also matches `dualEigenmatrix_apply_zero_right` at the origin, and
+the reconciling `IsPrimitiveIdempotents.trace_apply_zero` cannot be `@[simp]` because `simp`
+cannot infer `rel` from `(E 0).trace`. -/
 theorem dualEigenmatrix_apply_zero_left {rel : X → X → Fin (d + 1)} (h : IsAssocScheme rel)
     {E : Fin (d + 1) → Matrix X X ℝ} (j : Fin (d + 1)) :
     dualEigenmatrix rel E 0 j = (E j).trace := by

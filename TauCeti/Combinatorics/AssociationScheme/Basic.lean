@@ -390,6 +390,7 @@ theorem adjMat_mul_adjMat (h : IsAssocScheme rel) (i j : Fin (d + 1)) :
   rw [h.adjMat_mul_adjMat_apply, of_apply]
 
 /-- Class `0` of a scheme has valency `1`. -/
+@[simp]
 theorem valency_zero (h : IsAssocScheme rel) : valency rel 0 = 1 := by
   obtain ⟨x⟩ := h.nonempty
   rw [h.valency_eq_card 0 x, Nat.cast_eq_one, card_eq_one]
