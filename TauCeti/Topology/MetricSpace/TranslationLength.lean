@@ -75,9 +75,7 @@ theorem translationLength_conj (h g : G) :
   have hs : Function.Surjective (fun x : X ↦ h⁻¹ • x) :=
     fun x ↦ ⟨h • x, inv_smul_smul h x⟩
   simp only [translationLength_def, dist_conj_smul]
-  have hrange := hs.range_comp (fun x ↦ dist (g • x) x)
-  rw [Function.comp_def] at hrange
-  exact congrArg sInf hrange
+  exact hs.iInf_comp fun x ↦ dist (g • x) x
 
 /-- An element and its inverse have equal translation length. -/
 @[simp]
