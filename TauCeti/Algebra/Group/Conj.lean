@@ -15,7 +15,7 @@ public import TauCeti.GroupTheory.OrderOfElement.Basic
 public import TauCeti.GroupTheory.Subgroup.Centralizer
 
 /-!
-# Inversion and powers of conjugacy classes, and the size of a class
+# Conjugacy-class operations, class sizes and centralizer orders
 
 Inversion of a group is compatible with conjugacy: `x` and `y` are conjugate exactly when `x⁻¹` and
 `y⁻¹` are (`TauCeti.isConj_inv_iff`). So inversion descends to the conjugacy classes, where it is an
@@ -27,14 +27,18 @@ Powering likewise commutes with conjugation, so for a **monoid** `M` it too desc
 conjugacy classes: `ConjClasses.pow C j`, written `C ^ j`, is the class of the `j`-th powers of
 the members of `C`.
 
-The other fact collected here is that the size of a conjugacy class is the index of the centralizer
+The size of a conjugacy class is the index of the centralizer
 of any of its members, and so divides the order of the group: the orbit-stabilizer theorem for the
-conjugation action.
+conjugation action. Centralizer orders are preserved by multiplicative equivalences and by
+conjugacy, with no finiteness assumption.
 
 ## Main statements
 
 * `TauCeti.isConj_inv_iff`: conjugacy is inherited by inverses in both directions.
 * `IsConj.zpow`: conjugacy is preserved by integer powers in a group.
+* `MulEquiv.natCard_centralizer_apply`: multiplicative equivalences preserve centralizer orders.
+* `IsConj.natCard_centralizer_eq`: conjugate elements have the same centralizer order.
+* `ConjClasses.natCard_centralizer_out`: a class representative has the original centralizer order.
 * `ConjClasses.inv_mk`: the inverse of the class of `g` is the class of `g⁻¹`.
 * `ConjClasses.conj_mem_carrier` and `ConjClasses.conj_inv_mem_carrier`: a conjugacy class is
   closed under conjugation.
