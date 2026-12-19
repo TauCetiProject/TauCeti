@@ -505,6 +505,12 @@ theorem baseChangeₛₗ_comp_baseChangeₛₗ {S' C M'' : Type*} [CommSemiring 
   | tmul a m => simp [RingHomCompTriple.comp_apply]
   | add x y hx hy => simp_all
 
+/-- For the identity of `M` and an algebra homomorphism `f`, `LinearMap.baseChangeₛₗ` is the map
+`f ⊗ id`. -/
+theorem coe_baseChangeₛₗ_id {C : Type*} [Semiring C] [Algebra R C] (f : A →ₐ[R] C) :
+    ⇑((id : M →ₗ[R] M).baseChangeₛₗ (τ := f.toRingHom) f.commutes) = f.toLinearMap.rTensor M :=
+  (rfl)
+
 /-- For a linear map and the identity of the algebra, `LinearMap.baseChangeₛₗ` is
 `LinearMap.baseChange`. -/
 @[simp]
