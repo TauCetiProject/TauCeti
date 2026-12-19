@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.GroupTheory.GroupAction.FixedPoints
 public import Mathlib.GroupTheory.GroupAction.Quotient
 import TauCeti.GroupTheory.Coset.Basic
 
@@ -92,8 +91,9 @@ variable (S)
 /-- **Equivariant maps out of a coset space**: evaluation at the base coset is a bijection from
 the equivariant maps `G ⧸ H →[G] S` to the points of `S` fixed by `H`. -/
 def quotientHomEquivFixedPoints : (G ⧸ H →[G] S) ≃ MulAction.fixedPoints H S where
-  toFun f := ⟨f (QuotientGroup.mk 1), f.map_mem_fixedPoints (H := H.toSubmonoid)
-    ((mk_mem_fixedPoints_quotient_iff H H 1).2 (by simp))⟩
+  toFun f := ⟨f (QuotientGroup.mk 1), fun h => by
+    rw [Subgroup.smul_def, ← f.map_smul, ← Subgroup.smul_def,
+      (mk_mem_fixedPoints_quotient_iff H H 1).2 (by simp) h]⟩
   invFun s := H.quotientLift s.val s.property
   left_inv _ := quotientHom_ext ((quotientLift_mk 1).trans (one_smul G _))
   right_inv _ := Subtype.ext ((quotientLift_mk 1).trans (one_smul G _))
