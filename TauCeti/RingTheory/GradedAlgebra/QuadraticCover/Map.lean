@@ -68,20 +68,11 @@ private def onGenerators : G.piece 1 →ₗ[k] H.quadraticCover :=
 
 private theorem onBase_apply (s : G.piece 0) :
     onBase G H f s = H.quadraticCoverBase ⟨f s, f.map_mem s.prop⟩ := by
-  refine (AlgHom.comp_apply H.quadraticCoverBase _ s).trans ?_
-  apply congrArg H.quadraticCoverBase
-  apply Subtype.ext
-  refine (AlgHom.coe_codRestrict _ _ _ s).trans ?_
-  refine (AlgHom.comp_apply f.toAlgHom (SetLike.GradeZero.subalgebra G.piece).val s).trans ?_
-  exact congrFun (GradedAlgHom.coe_toAlgHom f) s.val
+  rfl
 
 private theorem onGenerators_apply (v : G.piece 1) :
     onGenerators G H f v = H.quadraticCoverGenerator ⟨f v, f.map_mem v.prop⟩ := by
-  refine (LinearMap.comp_apply H.quadraticCoverGenerator _ v).trans ?_
-  apply congrArg H.quadraticCoverGenerator
-  apply Subtype.ext
-  refine (LinearMap.coe_restrict_apply _ v).trans ?_
-  rw [AlgHom.toLinearMap_apply, GradedAlgHom.coe_toAlgHom]
+  rfl
 
 private theorem onGenerators_smul (s : G.piece 0) (v : G.piece 1) :
     onGenerators G H f (s • v) = onBase G H f s * onGenerators G H f v := by
@@ -170,19 +161,7 @@ def quadraticCoverMap :
 @[simp] theorem quadraticCoverMap_id :
     G.quadraticCoverMap G (GradedAlgHom.id k G.piece) =
       GradedAlgHom.id k G.quadraticCoverLengthGrading.piece := by
-  apply G.quadraticCover_hom_ext G.quadraticCoverLengthGrading
-  · intro s
-    rw [quadraticCoverMap_base]
-    refine Eq.trans (congrArg G.quadraticCoverBase (Subtype.ext ?_))
-      (congrFun (GradedAlgHom.coe_id k G.quadraticCoverLengthGrading.piece)
-        (G.quadraticCoverBase s)).symm
-    exact congrFun (GradedAlgHom.coe_id k G.piece) s.val
-  · intro v
-    rw [quadraticCoverMap_generator]
-    refine Eq.trans (congrArg G.quadraticCoverGenerator (Subtype.ext ?_))
-      (congrFun (GradedAlgHom.coe_id k G.quadraticCoverLengthGrading.piece)
-        (G.quadraticCoverGenerator v)).symm
-    exact congrFun (GradedAlgHom.coe_id k G.piece) v.val
+  apply G.quadraticCover_hom_ext G.quadraticCoverLengthGrading <;> intro x <;> simp
 
 /-- Taking quadratic covers preserves composition. -/
 @[simp] theorem quadraticCoverMap_comp (K : InternalGrading k C ℤ) [GradedAlgebra K.piece]
