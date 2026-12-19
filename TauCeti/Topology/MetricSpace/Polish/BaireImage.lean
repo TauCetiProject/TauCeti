@@ -56,8 +56,8 @@ private theorem fsScheme_spec (l : List ℕ) :
   -- Unfold the cons equation of `fsScheme` explicitly: its `a`-th child at `l` is the `a`-th
   -- piece of the splitting step, so the specification is that choice's `Classical.choose_spec`.
   simp only [fsScheme]
-  exact (Classical.choose_spec (exists_pairwise_disjoint_fσ_partition_of_dist_lt (fsScheme l).property
-    (pow_pos (by norm_num : (0 : ℝ) < 1 / 2) l.length))).2
+  exact (Classical.choose_spec (exists_pairwise_disjoint_fσ_partition_of_dist_lt
+    (fsScheme l).property (pow_pos (by norm_num : (0 : ℝ) < 1 / 2) l.length))).2
 
 /-- The geometric diameter bounds make the recursive scheme shrink along every branch. -/
 private theorem fsScheme_vanishingDiam :
