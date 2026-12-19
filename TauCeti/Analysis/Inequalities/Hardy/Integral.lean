@@ -32,9 +32,11 @@ for functions valued in a finite-dimensional real normed space.
 
 * `TauCeti.hardy_deriv_le`: Hardy's inequality for a function vanishing at `0⁺` and its derivative.
 * `TauCeti.hardy_deriv_tail_le`: the companion inequality for a function vanishing at `∞`.
-* `TauCeti.hardy_deriv_Ioi_le`, `TauCeti.eLpNorm_inv_smul_sub_le`: Hardy's inequality on a
-  half-line `(b, ∞)` with `b ≥ 0` for the increment `F(x) - F(b)`, in `ℝ≥0∞` and in `Lᵖ` form.
-* `TauCeti.eLpNorm_inv_smul_le`: the `Lᵖ` form for `F` itself, with the boundary value `F(b)`.
+* `TauCeti.hardy_deriv_Ioi_le`, `TauCeti.hardy_eLpNorm_Ioi_inv_smul_sub_le`: Hardy's inequality
+  on a half-line `(b, ∞)` with `b ≥ 0` for the increment `F(x) - F(b)`, in `ℝ≥0∞` and in `Lᵖ`
+  form.
+* `TauCeti.hardy_eLpNorm_Ioi_inv_smul_le`: the `Lᵖ` form for `F` itself, with the boundary value
+  `F(b)`.
 
 ## Method
 
@@ -129,8 +131,8 @@ theorem hardy_deriv_Ioi_le {p : ℝ} (hp : 1 < p) {b : ℝ} (hb : 0 ≤ b) {F : 
 /-- **Hardy's inequality on a half-line, in `Lᵖ` form**: for `1 < p < ∞`, `b ≥ 0` and `F`
 absolutely continuous on every interval `[b, x]`,
 `‖x ↦ x⁻¹ • (F(x) - F(b))‖_{Lᵖ(b, ∞)} ≤ p / (p - 1) ‖F'‖_{Lᵖ(b, ∞)}`. -/
-theorem eLpNorm_inv_smul_sub_le {p : ℝ≥0∞} (hp : 1 < p) (hp' : p ≠ ∞) {b : ℝ} (hb : 0 ≤ b)
-    {F : ℝ → E} (hF : ∀ x, b ≤ x → AbsolutelyContinuousOnInterval F b x) :
+theorem hardy_eLpNorm_Ioi_inv_smul_sub_le {p : ℝ≥0∞} (hp : 1 < p) (hp' : p ≠ ∞) {b : ℝ}
+    (hb : 0 ≤ b) {F : ℝ → E} (hF : ∀ x, b ≤ x → AbsolutelyContinuousOnInterval F b x) :
     eLpNorm (fun x ↦ x⁻¹ • (F x - F b)) p (volume.restrict (Ioi b)) ≤
       ENNReal.ofReal (p.toReal / (p.toReal - 1)) *
         eLpNorm (deriv F) p (volume.restrict (Ioi b)) := by
@@ -169,8 +171,8 @@ theorem eLpNorm_inv_smul_sub_le {p : ℝ≥0∞} (hp : 1 < p) (hp' : p ≠ ∞) 
 absolutely continuous on every interval `[b, x]`,
 `‖x ↦ x⁻¹ • F(x)‖_{Lᵖ(b, ∞)} ≤ ‖F(b)‖ ‖x ↦ x⁻¹‖_{Lᵖ(b, ∞)} + p / (p - 1) ‖F'‖_{Lᵖ(b, ∞)}`. For
 `b > 0` the factor `‖x ↦ x⁻¹‖_{Lᵖ(b, ∞)}` is finite. -/
-theorem eLpNorm_inv_smul_le {p : ℝ≥0∞} (hp : 1 < p) (hp' : p ≠ ∞) {b : ℝ} (hb : 0 ≤ b)
-    {F : ℝ → E} (hF : ∀ x, b ≤ x → AbsolutelyContinuousOnInterval F b x) :
+theorem hardy_eLpNorm_Ioi_inv_smul_le {p : ℝ≥0∞} (hp : 1 < p) (hp' : p ≠ ∞) {b : ℝ}
+    (hb : 0 ≤ b) {F : ℝ → E} (hF : ∀ x, b ≤ x → AbsolutelyContinuousOnInterval F b x) :
     eLpNorm (fun x ↦ x⁻¹ • F x) p (volume.restrict (Ioi b)) ≤
       ‖F b‖ₑ * eLpNorm (fun x : ℝ ↦ x⁻¹) p (volume.restrict (Ioi b)) +
         ENNReal.ofReal (p.toReal / (p.toReal - 1)) *
@@ -179,7 +181,8 @@ theorem eLpNorm_inv_smul_le {p : ℝ≥0∞} (hp : 1 < p) (hp' : p ≠ ∞) {b :
     ext x
     simp [← smul_add]
   rw [hsplit]
-  refine (eLpNorm_add_le hp.le).trans (add_le_add ?_ (eLpNorm_inv_smul_sub_le hp hp' hb hF))
+  refine (eLpNorm_add_le hp.le).trans
+    (add_le_add ?_ (hardy_eLpNorm_Ioi_inv_smul_sub_le hp hp' hb hF))
   rw [← ofReal_norm]
   exact eLpNorm_le_mul_eLpNorm_of_ae_le_mul (f := fun x : ℝ ↦ x⁻¹ • F b)
     (measurable_inv.aestronglyMeasurable.smul aestronglyMeasurable_const)
