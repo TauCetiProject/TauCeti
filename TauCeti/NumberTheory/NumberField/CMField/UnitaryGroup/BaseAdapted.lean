@@ -240,6 +240,17 @@ theorem isBaseAdapted_iff {V : FramedHermitianSpace E s} {V₀ : FramedHermitian
     IsBaseAdapted V V₀ D ↔ IsOrthoIntegral (adelicFrames V V₀ D) :=
   Iff.rfl
 
+/-- The finite frames `x⁻¹ k`, `x⁻¹ ι x₀` and `x⁻¹ l` of a base-adapted splitting are integral. -/
+theorem IsBaseAdapted.finiteSplitting_mem_integralAdeles {V : FramedHermitianSpace E s}
+    {V₀ : FramedHermitianSpace E s₀} {D : IsotropicSplitting V.gram V₀.gram p}
+    (hD : IsBaseAdapted V V₀ D) (i : n) :
+    (∀ j, D.finiteSplitting.k i j ∈ FiniteAdeleRing.integralAdeles (𝓞 E) E) ∧
+      (∀ j, D.finiteSplitting.ι i j ∈ FiniteAdeleRing.integralAdeles (𝓞 E) E) ∧
+        ∀ j, D.finiteSplitting.l i j ∈ FiniteAdeleRing.integralAdeles (𝓞 E) E := by
+  have h_mem := (isBaseAdapted_iff.1 hD).mem_integralAdeles i
+  rw [adelicFrames_snd_eq_fromCols_finiteSplitting] at h_mem
+  exact ⟨fun j ↦ h_mem (.inl (.inr j)), fun j ↦ h_mem (.inr j), fun j ↦ h_mem (.inl (.inl j))⟩
+
 /-! ### Shared ring-level frame algebra -/
 
 section RingHelper

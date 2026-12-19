@@ -13,15 +13,13 @@ import Mathlib.Tactic.Linarith
 /-!
 # Small elements of discrete linear groups
 
-A commutator of two sufficiently small elements has at most half the distance
-of the second element to the identity. Repeated commutators would give nonidentity
-elements arbitrarily close to the identity unless some small element commutes
-with all the others. This argument works in seminormed rings without compact balls.
-
-The Zassenhaus argument uses `Units.norm_commutator_sub_one_le_half`.
-The two bounds in that lemma are different. The first element must be close
-enough to give contraction. For the second element it suffices to control
-right multiplication by the inverse.
+Let `g ≠ 1` belong to `Γ` with `‖ρ g - 1‖ < 1 / 16`.
+`MonoidHom.exists_commute_of_isolated_one` gives a nonidentity `k ∈ Γ` with
+`‖ρ k - 1‖ ≤ ‖ρ g - 1‖` that commutes with every `h ∈ Γ` with `‖ρ h - 1‖ < 1 / 16`.
+It requires a ball about `1` whose preimage in `Γ` contains only the identity.
+`MonoidHom.exists_commute_of_discrete` gives the same conclusion when `Γ` is discrete
+and `ρ` induces its topology. These commuting elements give commuting logarithms
+in the nondivergence argument.
 
 ## References
 
@@ -43,8 +41,8 @@ variable {G R : Type*} [Group G] [SeminormedRing R] (ρ : G →* R)
 variable {Γ : Subgroup G}
 
 /-- Suppose only the identity of `Γ` maps into some ball about `1`.
-For any small nonidentity element of `Γ`, there is a nonidentity element of `Γ`
-at most as far from `1` that commutes with every small member of `Γ`. -/
+If `g ∈ Γ`, `g ≠ 1` and `‖ρ g - 1‖ < 1 / 16`, there is a nonidentity `k ∈ Γ`
+with `‖ρ k - 1‖ ≤ ‖ρ g - 1‖` that commutes with every `h ∈ Γ` with `‖ρ h - 1‖ < 1 / 16`. -/
 theorem exists_commute_of_isolated_one
     {δ : ℝ} (hδ : 0 < δ) (hi : ∀ k ∈ Γ, ‖ρ k - 1‖ < δ → k = 1)
     {g : G} (hg : g ∈ Γ) (hne : g ≠ 1) (hsmall : ‖ρ g - 1‖ < 1 / 16) :
@@ -74,9 +72,9 @@ theorem exists_commute_of_isolated_one
   obtain ⟨k, hk, hne, -, hk'⟩ := step n
   exact hne (hi k hk (hk'.trans_lt hn))
 
-/-- Suppose `ρ` induces the topology on the discrete subgroup `Γ`. Given a small
-nonidentity member of `Γ`, there is a nonidentity member at most as far from `1`
-that commutes with every small member of `Γ`. -/
+/-- Suppose `ρ` induces the topology on the discrete subgroup `Γ`.
+If `g ∈ Γ`, `g ≠ 1` and `‖ρ g - 1‖ < 1 / 16`, there is a nonidentity `k ∈ Γ`
+with `‖ρ k - 1‖ ≤ ‖ρ g - 1‖` that commutes with every `h ∈ Γ` with `‖ρ h - 1‖ < 1 / 16`. -/
 theorem exists_commute_of_discrete [TopologicalSpace G] [DiscreteTopology Γ]
     (hρ : IsInducing (fun k : Γ ↦ ρ k)) {g : G} (hg : g ∈ Γ) (hne : g ≠ 1)
     (hsmall : ‖ρ g - 1‖ < 1 / 16) :
