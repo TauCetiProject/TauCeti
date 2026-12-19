@@ -26,14 +26,17 @@ open Polynomial
 
 namespace TauCeti
 
+private theorem monic_sq_sub (R : Type*) [CommRing R] :
+    (X ^ 2 - 4 * X + 5 : R[X]).Monic := by
+  monicity!
+
 /-- A root of `X ^ 2 - 4 * X + 5` is a `5`-Weil number of weight `1`. -/
 private theorem isPrimeWeilNumber_of_sq_sub {z : ℂ} (hz : z ^ 2 - 4 * z + 5 = 0) :
     IsPrimeWeilNumber 5 1 z := by
-  have hmonic : (X ^ 2 - 4 * X + 5 : ℚ[X]).Monic := by monicity!
-  refine IsWeilNumber.isPrimeWeilNumber ?_ ⟨X ^ 2 - 4 * X + 5, by monicity!, by
+  refine IsWeilNumber.isPrimeWeilNumber ?_ ⟨X ^ 2 - 4 * X + 5, monic_sq_sub ℤ, by
     simpa [map_ofNat] using hz⟩
-  refine IsWeilNumber.of_aeval_eq_zero (P := X ^ 2 - 4 * X + 5) (by norm_num) hmonic.ne_zero
-    (by simpa [map_ofNat] using hz) fun w hw ↦ ?_
+  refine IsWeilNumber.of_aeval_eq_zero (P := X ^ 2 - 4 * X + 5) (by norm_num)
+    (monic_sq_sub ℚ).ne_zero (by simpa [map_ofNat] using hz) fun w hw ↦ ?_
   have hw' : w ^ 2 - 4 * w + 5 = 0 := by
     simpa [map_ofNat] using (mem_aroots.1 hw).2
   have hnorm : ‖w‖ = √5 :=

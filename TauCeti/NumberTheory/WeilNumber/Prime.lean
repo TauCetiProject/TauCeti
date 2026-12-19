@@ -159,6 +159,11 @@ theorem inv (h : IsPrimeWeilNumber l w α) : IsPrimeWeilNumber l (-w) α⁻¹ :=
 
 end IsPrimeWeilNumber
 
+/-- A homomorphism of fields preserves and reflects algebraic integers. -/
+private theorem isIntegral_int_map_iff {F E : Type*} [Field F] [Field E] (f : F →+* E) {x : F} :
+    IsIntegral ℤ (f x) ↔ IsIntegral ℤ x :=
+  isIntegral_algHom_iff f.toIntAlgHom f.injective
+
 /-- **An algebraic integer that is a Weil `l`-number is an `l`-Weil number.** For an embedding `σ`
 into `ℂ`, the number `l ^ w / σ α` is the complex conjugate of `σ α`, so it is an algebraic
 integer. Hence `α` is a unit at every finite place not above `l`. -/
@@ -168,14 +173,10 @@ theorem IsWeilNumber.isPrimeWeilNumber (h : IsWeilNumber l w α) (hα : IsIntegr
   -- It is enough to consider the generator of `ℚ⟮α⟯`, which embeds into `ℂ`.
   let a := IntermediateField.AdjoinSimple.gen ℚ α
   have ha : IntermediateField.val ℚ⟮α⟯ a = α := IntermediateField.AdjoinSimple.coe_gen ℚ α
-  have hint (E : Type _) [Field E] (f : ℚ⟮α⟯ →+* E) (x : ℚ⟮α⟯) :
-      IsIntegral ℤ (f x) ↔ IsIntegral ℤ x :=
-    isIntegral_algHom_iff f.toIntAlgHom f.injective
   rw [← ha, isWeilNumber_map_iff] at h
   rw [← ha, isPrimeWeilNumber_map_iff]
   have haℤ : IsIntegral ℤ a :=
-    (isIntegral_algHom_iff (IntermediateField.val ℚ⟮α⟯ : ℚ⟮α⟯ →+* K).toIntAlgHom
-      (IntermediateField.val ℚ⟮α⟯ : ℚ⟮α⟯ →+* K).injective).1 (ha.symm ▸ hα)
+    (isIntegral_int_map_iff (IntermediateField.val ℚ⟮α⟯ : ℚ⟮α⟯ →+* K)).1 (ha.symm ▸ hα)
   have : FiniteDimensional ℚ ℚ⟮α⟯ := IntermediateField.adjoin.finiteDimensional hαℚ
   -- `convert` identifies the two `ℚ`-algebra structures on `ℚ⟮α⟯`.
   have : Algebra.IsAlgebraic ℚ ℚ⟮α⟯ := by
@@ -185,11 +186,13 @@ theorem IsWeilNumber.isPrimeWeilNumber (h : IsWeilNumber l w α) (hα : IsIntegr
   have hl : (l : ℚ⟮α⟯) ≠ 0 := Nat.cast_ne_zero.2 (by have := h.one_lt; norm_cast at this; omega)
   -- The element `l ^ w / a` is integral, because its image is the conjugate of `σ a`.
   have hinv : IsIntegral ℤ ((l : ℚ⟮α⟯) ^ w * a⁻¹) := by
-    rw [← hint ℂ σ, map_mul, map_zpow₀, map_natCast, map_inv₀, ← div_eq_mul_inv]
+    rw [← isIntegral_int_map_iff σ]
+    simp only [map_mul, map_zpow₀, map_natCast, map_inv₀]
+    rw [← div_eq_mul_inv]
     have hconj := h.conj_apply σ
     push_cast at hconj
     rw [← hconj]
-    exact ((hint ℂ σ a).2 haℤ).map (starRingEnd ℂ).toIntAlgHom
+    exact ((isIntegral_int_map_iff σ).2 haℤ).map (starRingEnd ℂ).toIntAlgHom
   refine ⟨h, w.toNat, ((isIntegral_natCast l).pow _).mul haℤ, ?_⟩
   have hpow : (l : ℚ⟮α⟯) ^ w.toNat * a⁻¹ = (l : ℚ⟮α⟯) ^ (-w).toNat * ((l : ℚ⟮α⟯) ^ w * a⁻¹) := by
     rw [← mul_assoc, ← zpow_natCast, ← zpow_natCast, ← zpow_add₀ hl]
