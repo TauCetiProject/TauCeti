@@ -8,8 +8,7 @@ module
 public import TauCeti.Analysis.Pseudodifferential.Manifold.Power.Classical
 public import TauCeti.Analysis.Pseudodifferential.Manifold.ResolventParametrix.WeakParameter.ClassicalPower
 public import TauCeti.Analysis.Pseudodifferential.Manifold.ResolventParametrix.WeakParameter.NegativePower
-import TauCeti.Analysis.Pseudodifferential.Manifold.ChartQuantization
-import TauCeti.Analysis.Pseudodifferential.Manifold.Power.Remainder
+import TauCeti.Analysis.Pseudodifferential.Manifold.Power.ChartQuantization
 
 /-!
 # The powers of a positive elliptic operator with expanded chart symbols are classical
@@ -52,7 +51,8 @@ comparison commutes the embedding with the integral, which converges in operator
 
 **All real powers.** For `d > 0` the remainders gaining every order make `A^{-σ}` classical of order
 `-d σ`
-(`TauCeti.IsClassicalElliptic.exists_mem_classicalPseudodifferentialOperators_negPow_of_eq_sub`).
+(`exists_mem_classicalPseudodifferentialOperators_negPow_of_eq_chartSobolevQuantization_sub` in the
+namespace `TauCeti.IsClassicalElliptic`).
 Since the expansions do not depend on `σ`, every fractional negative power is classical, and so
 is every real power of `A`
 (`TauCeti.exists_mem_classicalPseudodifferentialOperators_negPow_of_forall_lt_one`,
@@ -97,6 +97,25 @@ variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpa
   (b : ι → (l : ℕ) → Symbol n ℂ ℂ (d - ((l + 1 : ℕ) : ℝ)))
 
 /-! ### The parametrix of an expansion as a chart quantization -/
+
+/-- For `t > 0`, the reciprocal `-t⁻¹` of the spectral parameter `-t` lies in every set of complex
+numbers containing the open negative real axis. -/
+private theorem inv_neg_ofReal_mem {S : Set ℂ} (hS : ∀ t : ℝ, t < 0 → (t : ℂ) ∈ S) {t : ℝ}
+    (ht : 0 < t) : (-(t : ℂ))⁻¹ ∈ S := by
+  rw [inv_neg, ← Complex.ofReal_inv, ← Complex.ofReal_neg]
+  exact hS _ (neg_neg_iff_pos.2 (inv_pos.2 ht))
+
+/-- The symbol `ψ₁ B(z)` of a weakly parametric symbol `B` cut off by a test function `ψ₁`, viewed
+with order `1`, has compact spatial support. -/
+private theorem hasCompactSpatialSupport_inclusion_eval_ofSpatial_comp
+    {U : Opens (CoordinateSpace n)} {R' : Opens ℂ} {d' : ℝ} (ψ₁ : 𝓓(U, ℝ))
+    (B : WeakParameterSymbol n R' ℂ ℂ d' 0) (z : ℂ) :
+    (Symbol.inclusion (by norm_num : (0 + 0 : ℝ) ≤ 1) (((ofSymbol (Symbol.ofSpatial
+      (fun x ↦ ψ₁ x • ContinuousLinearMap.id ℂ ℂ) (ψ₁.contDiff.smul contDiff_const))).comp
+        B).eval z)).HasCompactSpatialSupport :=
+  (hasCompactSpatialSupport_eval _ ψ₁.hasCompactSupport.isCompact (fun _ hx ξ r ↦
+    coefficient_ofSymbol_ofSpatial_comp_eq_zero_of_notMem_tsupport ψ₁.contDiff _ hx ξ r)
+      _).inclusion (by norm_num)
 
 section Parametrix
 
@@ -169,9 +188,7 @@ private theorem comp_integral_chartSobolevExpansionResolventParametrix
           (fun x ↦ ψ₁ i x • ContinuousLinearMap.id ℂ ℂ) ((ψ₁ i).contDiff.smul contDiff_const))).comp
             (expansionRightNormalizedResolventParametrix (p i) (hp i) (b i) N)).eval
               (-(t : ℂ)⁻¹)))
-        (fun i ↦ (hasCompactSpatialSupport_eval _ (ψ₁ i).hasCompactSupport.isCompact
-          (fun _ hx ξ r ↦ coefficient_ofSymbol_ofSpatial_comp_eq_zero_of_notMem_tsupport
-            (ψ₁ i).contDiff _ hx ξ r) _).inclusion (by norm_num)) 0 ∘L
+        (fun i ↦ hasCompactSpatialSupport_inclusion_eval_ofSpatial_comp (ψ₁ i) _ _) 0 ∘L
         ((chartSobolevSpaceZeroEquivLp μ he φ hμ hφ).symm : Lp ℂ 2 μ →L[ℂ] _)) := by
   -- The embedding commutes with the integral, which converges in operator norm.
   have hcomm := ContinuousLinearMap.integral_comp_comp
@@ -181,15 +198,9 @@ private theorem comp_integral_chartSobolevExpansionResolventParametrix
   simp only [ContinuousLinearMap.comp_id] at hcomm
   rw [← hcomm]
   refine setIntegral_congr_fun measurableSet_Ioi fun t (ht : 0 < t) ↦ ?_
-  -- For `t > 0`, the reciprocal `-t⁻¹` of `-t` lies in every parameter set.
-  have hz (i : ι) : (-(t : ℂ))⁻¹ ∈ R i := by
-    rw [inv_neg, ← Complex.ofReal_inv, ← Complex.ofReal_neg]
-    exact hRneg i _ (neg_neg_iff_pos.2 (inv_pos.2 ht))
   have hG := chartSobolevInclusion_comp_chartSobolevExpansionResolventParametrix_neg he hp b hφ
-    (θ := θ) (ψ₁ := ψ₁) hd N hz fun i ↦ (hasCompactSpatialSupport_eval _
-      (ψ₁ i).hasCompactSupport.isCompact (fun _ hx ξ r ↦
-        coefficient_ofSymbol_ofSpatial_comp_eq_zero_of_notMem_tsupport (ψ₁ i).contDiff _ hx ξ r)
-          _).inclusion (by norm_num)
+    (θ := θ) (ψ₁ := ψ₁) hd N (fun i ↦ inv_neg_ofReal_mem (hRneg i) ht)
+      fun i ↦ hasCompactSpatialSupport_inclusion_eval_ofSpatial_comp (ψ₁ i) _ _
   refine ContinuousLinearMap.ext fun f ↦ ?_
   have hGf := congrArg (fun L ↦ L ((chartSobolevSpaceZeroEquivLp μ he φ hμ hφ).symm f)) hG
   simp only [ContinuousLinearMap.comp_apply, smul_apply] at hGf
@@ -229,10 +240,8 @@ private theorem integrableOn_rpow_neg_smul_chartSobolevExpansionResolventParamet
       ψ₁ θ (hPe.mem_of_isProperlySupported (isProperlySupported_of_compactSpace P)) hφ hφψ hψψ₁
       hψ₁θ ha hp b hK hK hpa hd
   -- Every spectral parameter `-t`, `t > 0`, has its reciprocal `-t⁻¹` in every `Rᵢ`.
-  have hΛ (t : ℝ) (ht : 0 < t) : -(t : ℂ) ≠ 0 ∧ ∀ i, (-(t : ℂ))⁻¹ ∈ R i := by
-    refine ⟨neg_ne_zero.2 (Complex.ofReal_ne_zero.2 ht.ne'), fun i ↦ ?_⟩
-    rw [inv_neg, ← Complex.ofReal_inv, ← Complex.ofReal_neg]
-    exact hRneg i _ (neg_neg_iff_pos.2 (inv_pos.2 ht))
+  have hΛ (t : ℝ) (ht : 0 < t) : -(t : ℂ) ≠ 0 ∧ ∀ i, (-(t : ℂ))⁻¹ ∈ R i :=
+    ⟨neg_ne_zero.2 (Complex.ofReal_ne_zero.2 ht.ne'), fun i ↦ inv_neg_ofReal_mem (hRneg i) ht⟩
   exact hPe.integrableOn_rpow_neg_smul_of_sub_smul_eq_add hA h hpos hker hσ hσ1 le_rfl
     (by linarith : d - 1 ≤ d) (by rw [min_self]; exact_mod_cast Nat.pos_of_ne_zero hK)
     (Λ := {z | z ≠ 0 ∧ ∀ i, z⁻¹ ∈ R i}) hΛ (fun z hz ↦ (hV z hz.1 hz.2).1) (C := C)
@@ -410,31 +419,9 @@ private theorem exists_mem_classicalPseudodifferentialOperators_negPow_of_expans
   obtain ⟨c, hc, -, -, H⟩ :=
     exists_negPow_eq_chartSobolevQuantization_classicalSymbol_sub_of_expansion he hp b hμ hφ hd.le
       hPe hφψ hψψ₁ hψ₁θ ha hRneg hpd hbd hpa hA h hpos hker hσ hσ1
-  -- The chart quantization `Q = ∑ᵢ θᵢ Op(cᵢ) φᵢ` is classical of order `-d σ`.
-  set Q := ∑ i, (e i).chartQuantization (he i) (θ i) (φ i) (c i) with hQdef
-  have hQ : Q ∈ classicalPseudodifferentialOperators (-(d * σ)) := by
-    convert Submodule.sum_mem _ fun i _ ↦
-      (e i).chartQuantization_mem_classicalPseudodifferentialOperators (he i) (θ i) (φ i) (c i)
-      using 2
-    ring
-  -- The remainder `A^{-σ} - Q` gains every order from `L²(M, μ)`.
-  obtain ⟨T, hTmem, -, hT⟩ :=
-    hPe.exists_mem_classicalPseudodifferentialOperators_negPow_of_eq_sub hd hA h hpos hker hQ
-      fun s ↦ by
-        obtain ⟨S, hS⟩ := H (s / d.toNNReal)
-        have hs : (s : ℝ) ≤ ((s / d.toNNReal : ℝ≥0) : ℝ) * d := by
-          rw [NNReal.coe_div, Real.coe_toNNReal _ hd.le, div_mul_cancel₀ _ hd.ne']
-        refine ⟨chartSobolevInclusion he φ hs ∘L S, fun u ↦ ?_⟩
-        have hEq := congrArg (fun F : Lp ℂ 2 μ →L[ℂ] Lp ℂ 2 μ ↦ F (ContMDiffMap.toL2 μ u)) hS
-        simp only [sub_apply, ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe,
-          ContMDiffMap.toL2_apply, chartSobolevSpaceZeroEquivLp_symm_toLp,
-          chartSobolevQuantization_toChartSobolevSpace he θ φ hφ,
-          chartSobolevToLp_toChartSobolevSpace] at hEq
-        rw [ContinuousLinearMap.comp_apply, chartSobolevToLp_chartSobolevInclusion,
-          ContMDiffMap.toL2_apply, ContMDiffMap.toL2_apply, hEq, hQdef]
-        simp only [patchedSymbolQuantization_apply, LinearMap.sum_apply,
-          chartQuantization_eq_complexCutoffPullback]
-  exact ⟨T, hTmem, hT⟩
+  exact
+    hPe.exists_mem_classicalPseudodifferentialOperators_negPow_of_eq_chartSobolevQuantization_sub
+      hd hA h hpos hker (by ring) hc H
 
 include hp in
 /-- **The negative powers of a positive elliptic operator with expanded chart symbols are

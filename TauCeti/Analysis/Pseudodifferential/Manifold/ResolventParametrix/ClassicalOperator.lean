@@ -10,6 +10,7 @@ public import TauCeti.Analysis.Pseudodifferential.Manifold.Sobolev.Remainder
 public import TauCeti.Geometry.Manifold.ContMDiffMap.L2
 import TauCeti.Analysis.Distribution.TestFunction.PartitionOfUnity
 import TauCeti.Analysis.Pseudodifferential.Manifold.Parametrix
+import TauCeti.Analysis.Pseudodifferential.Manifold.Power.ChartQuantization
 import TauCeti.Analysis.Pseudodifferential.Manifold.Power.Classical
 import TauCeti.Analysis.Pseudodifferential.Manifold.Power.Remainder
 import TauCeti.Analysis.Pseudodifferential.Manifold.SymbolQuantization
@@ -118,24 +119,6 @@ variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpa
   (he : ∀ i, e i ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
   {φ : ∀ i, 𝓓(⟨(e i).target, (e i).open_target⟩, ℝ)}
   (hφ : ∀ x, ∑ i, (e i).cutoffPullback (he i) (φ i) 1 x = 1)
-
-/-! ### Chart quantizations on smooth functions -/
-
-omit [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [CompactSpace M] [MeasurableSpace M] [BorelSpace M]
-  [IsFiniteMeasure μ] in
-include hφ in
-/-- The chart quantization `∑ᵢ θᵢ Op(cᵢ) φᵢ` on the Sobolev scale is, on smooth functions, the sum
-of the chart quantizations of the `cᵢ`. -/
-private theorem chartSobolevQuantization_toChartSobolevSpace_eq {m : ℝ}
-    {θ : ∀ i, 𝓓(⟨(e i).target, (e i).open_target⟩, ℝ)} (c : ι → ClassicalSymbol n ℂ ℂ m)
-    (hc : ∀ i, (c i).toSymbol.HasCompactSpatialSupport) (r : ℝ)
-    (u : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯) :
-    chartSobolevQuantization he φ θ φ (fun i ↦ (c i).toSymbol) hc r (toChartSobolevSpace he φ r u) =
-      toChartSobolevSpace he φ (r - m)
-        ((∑ i, (e i).chartQuantization (he i) (θ i) (φ i) (c i)) u) := by
-  rw [chartSobolevQuantization_toChartSobolevSpace he θ φ hφ]
-  simp only [patchedSymbolQuantization_apply, LinearMap.sum_apply,
-    chartQuantization_eq_complexCutoffPullback]
 
 omit [ChartedSpace (CoordinateSpace n) M] [T2Space M] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M]
   [CompactSpace M] [MeasurableSpace M] [BorelSpace M] [Fintype ι] in
@@ -387,7 +370,7 @@ private theorem sub_sum_chartQuantization_mem_smoothingPseudodifferentialOperato
         have e1 : A.posPow hA h σ ⟨_, hx⟩ = A.posPow hA h σ ⟨_, hu⟩ := by
           congr 2
           rw [chartSobolevToLp_toChartSobolevSpace, ContMDiffMap.toL2_apply]
-        rw [e1, chartSobolevQuantization_toChartSobolevSpace_eq he hφ,
+        rw [e1, chartSobolevQuantization_toChartSobolevSpace_eq_sum_chartQuantization hφ,
           chartSobolevToLp_toChartSobolevSpace, chartSobolevToLp_toChartSobolevSpace] at hEq
         rw [hEq, hS', ContMDiffMap.toL2_apply, ContMDiffMap.toL2_apply]
   -- `T` is the operator `T'` describing `A^σ` on smooth functions.
@@ -417,26 +400,9 @@ private theorem exists_mem_classicalPseudodifferentialOperators_negPow_of_lt_one
   obtain ⟨-, -, -, -, -, -, -, -, -, -, -, -, c, hc, -, -, H⟩ :=
     exists_negPow_chartSobolevRealization_eq_chartSobolevQuantization_classicalSymbol_sub hμ he hφ
       hD hψ hθ hA h hpos hker hσ hσ1
-  set Q := ∑ i, (e i).chartQuantization (he i) (θ i) (φ i) (c i) with hQdef
-  have hQ : Q ∈ classicalPseudodifferentialOperators (-(2 * σ)) := by
-    convert Submodule.sum_mem _ fun i _ ↦
-      (e i).chartQuantization_mem_classicalPseudodifferentialOperators (he i) (θ i) (φ i) (c i)
-      using 2
-    ring
-  -- The remainder of Seeley's description gains every order from `L²(M, μ)`.
-  obtain ⟨T, hTmem, -, hT⟩ :=
-    hPe.exists_mem_classicalPseudodifferentialOperators_negPow_of_eq_sub two_pos hA h hpos hker hQ
-      fun s ↦ by
-        obtain ⟨S, hS⟩ := H (s / 2)
-        obtain ⟨S', hS'⟩ := exists_chartSobolevToLp_eq_of_div_two s S
-        refine ⟨S', fun u ↦ ?_⟩
-        have hEq := congrArg (fun F : Lp ℂ 2 μ →L[ℂ] Lp ℂ 2 μ ↦ F (ContMDiffMap.toL2 μ u)) hS
-        simp only [sub_apply, ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe,
-          ContMDiffMap.toL2_apply, chartSobolevSpaceZeroEquivLp_symm_toLp,
-          chartSobolevQuantization_toChartSobolevSpace_eq he hφ,
-          chartSobolevToLp_toChartSobolevSpace, ← hQdef] at hEq
-        rw [hS', ContMDiffMap.toL2_apply, ContMDiffMap.toL2_apply, hEq]
-  exact ⟨T, hTmem, hT⟩
+  exact
+    hPe.exists_mem_classicalPseudodifferentialOperators_negPow_of_eq_chartSobolevQuantization_sub
+      two_pos hA h hpos hker (by ring) hc H
 
 include hpos hker in
 /-- **The positive powers of an operator of Laplace type are classical pseudodifferential
