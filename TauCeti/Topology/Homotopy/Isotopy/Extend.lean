@@ -166,7 +166,7 @@ theorem extendClosedBall_symm
       Φ.symm.extendClosedBall
         (fun t x hx => Φ.symm_apply_eq_self_iff.mpr (hΦ t x hx)) := by
   ext ⟨t, x⟩
-  simpa only [← homeomorph_apply, homeomorph_symm, homeomorph_extendClosedBall,
+  simp only [← homeomorph_apply, homeomorph_symm, homeomorph_extendClosedBall,
     Homeomorph.symm_extendClosedBall]
 
 /-- On the closed ball the ambient extension recovers the given isotopy at every time. -/
