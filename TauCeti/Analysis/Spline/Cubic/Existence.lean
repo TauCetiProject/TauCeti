@@ -9,7 +9,7 @@ public import TauCeti.Analysis.Spline.Cubic.Basic
 import Mathlib.Algebra.Polynomial.Eval.SMul
 import Mathlib.Analysis.Calculus.ContDiff.Polynomial
 import TauCeti.Analysis.Calculus.Deriv.PositivePart
-import TauCeti.Analysis.Calculus.IteratedDeriv.WithinLinearMap
+import TauCeti.Analysis.Calculus.IteratedDeriv.Within
 import TauCeti.Analysis.Spline.Cubic.Holladay
 import TauCeti.RingTheory.Polynomial.DegreeLT
 
