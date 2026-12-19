@@ -687,10 +687,12 @@ theorem positiveEndHamiltonian_of_endSign_eq_neg_one {X : Type*} (H : Puncture �
   funext₂ fun t x ↦ by simp only [positiveEndHamiltonian_apply, h, neg_one_mul]
 
 /-- On the output end, the end Hamiltonian of the Hamiltonians whose only nonzero one is the output
-Hamiltonian `Hout` is `H'(t, x) = -Hout(-t, x)`: the case of
-`positiveEndHamiltonian_of_endSign_eq_neg_one` read at a time `t`. -/
-theorem positiveEndHamiltonian_single_inf {X : Type*} (Hout : ℝ → X → ℝ) (t : ℝ) :
-    positiveEndHamiltonian (Pi.single .inf Hout) .inf t = fun x ↦ -Hout (-t) x := by
+Hamiltonian `G` is the reversed Hamiltonian `(t, x) ↦ -G(-t, x)`: the case of
+`positiveEndHamiltonian_of_endSign_eq_neg_one`. -/
+@[simp]
+theorem positiveEndHamiltonian_single_inf {X : Type*} (G : ℝ → X → ℝ) :
+    positiveEndHamiltonian (Pi.single (M := fun _ : Puncture ↦ ℝ → X → ℝ) inf G) inf =
+      fun t x ↦ -G (-t) x := by
   rw [positiveEndHamiltonian_of_endSign_eq_neg_one _ endSign_inf, Pi.single_eq_same]
 
 /-- Passing to the positive end chart twice gives back the end Hamiltonian:
