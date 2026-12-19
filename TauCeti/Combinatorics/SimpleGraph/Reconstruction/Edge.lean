@@ -11,6 +11,7 @@ public import Mathlib.Combinatorics.SimpleGraph.DeleteEdges
 import Mathlib.Combinatorics.SimpleGraph.Star
 import TauCeti.Combinatorics.SimpleGraph.Copy
 import TauCeti.Combinatorics.SimpleGraph.Counting
+import TauCeti.Combinatorics.SimpleGraph.Finite
 import TauCeti.Combinatorics.SimpleGraph.Maps
 import TauCeti.Data.Set.Card
 
@@ -231,12 +232,6 @@ theorem isEdgeHypomorphic_of_ncard_edgeSet_eq_two (hG : G.edgeSet.ncard = 2)
     nonempty_iso_of_ncard_edgeSet_eq_one (ncard_edgeSet_deleteEdges_singleton_of_ncard_eq_two hG he)
       (ncard_edgeSet_deleteEdges_singleton_of_ncard_eq_two hH hf)
   rw [← hGfin.cast_ncard_eq, ← hHfin.cast_ncard_eq, hG, hH]
-
-/-- A set of pairs containing no loop is the edge set of the graph it generates. -/
-private theorem edgeSet_fromEdgeSet_of_forall_not_isDiag {s : Set (Sym2 V)}
-    (hs : ∀ e ∈ s, ¬e.IsDiag) : (fromEdgeSet s).edgeSet = s := by
-  rw [edgeSet_fromEdgeSet, _root_.sdiff_eq_self_iff_disjoint]
-  exact Set.disjoint_right.2 fun e he => hs e he
 
 /-- The path `0 - 1 - 2` together with the isolated vertex `3` is not edge-reconstructible: it is
 edge-hypomorphic to the two disjoint edges `01` and `23`, which has no vertex of degree two. -/
