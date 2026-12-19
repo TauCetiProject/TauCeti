@@ -15,7 +15,7 @@ public import TauCeti.AlgebraicTopology.SimplexCategory.Subinterval
 public import TauCeti.CategoryTheory.Monoidal.Preadditive
 import Mathlib.Tactic.Abel
 import Mathlib.Tactic.Ring
-import TauCeti.Algebra.Ring.Parity
+import Mathlib.Algebra.Ring.Parity
 import TauCeti.Data.Fin.Basic
 
 /-!
@@ -172,23 +172,27 @@ lemma cup_def (p q n : ℕ) (h : p + q = n) :
 private def term {a b m : ℕ} (f : ⦋a⦌ ⟶ ⦋m⦌) (g : ⦋b⦌ ⟶ ⦋m⦌) : A.obj ⦋a⦌ ⊗ B.obj ⦋b⦌ ⟶ D.obj ⦋m⦌ :=
   (A.map f ⊗ₘ B.map g) ≫ P.μ ⦋m⦌
 
-/-- A coface of the output of the cup product moves into both faces. -/
-private lemma term_comp_δ {a b m : ℕ} (i : Fin (m + 2)) (f : ⦋a⦌ ⟶ ⦋m⦌) (g : ⦋b⦌ ⟶ ⦋m⦌) :
-    term P f g ≫ D.δ i = term P (f ≫ SimplexCategory.δ i) (g ≫ SimplexCategory.δ i) := by
-  simp only [term, CosimplicialObject.δ, Category.assoc, ← P.naturality_μ,
-    tensorHom_comp_tensorHom_assoc, Functor.map_comp]
+/-- A map of the output of a term moves into both of its maps. -/
+private lemma term_comp_map {a b m m' : ℕ} (f : ⦋a⦌ ⟶ ⦋m⦌) (g : ⦋b⦌ ⟶ ⦋m⦌) (φ : ⦋m⦌ ⟶ ⦋m'⦌) :
+    term P f g ≫ D.map φ = term P (f ≫ φ) (g ≫ φ) := by
+  simp only [term, Category.assoc, ← P.naturality_μ, tensorHom_comp_tensorHom_assoc,
+    Functor.map_comp]
 
-/-- A coface of the first factor moves into its face. -/
-private lemma δ_whiskerRight_comp_term {a b m : ℕ} (j : Fin (a + 2)) (f : ⦋a + 1⦌ ⟶ ⦋m⦌)
-    (g : ⦋b⦌ ⟶ ⦋m⦌) :
-    (A.δ j ▷ B.obj ⦋b⦌) ≫ term P f g = term P (SimplexCategory.δ j ≫ f) g := by
-  simp only [term, CosimplicialObject.δ, whiskerRight_comp_tensorHom_assoc, Functor.map_comp]
+/-- A map of the first factor moves into the first map of a term. -/
+private lemma map_whiskerRight_comp_term {a a' b m : ℕ} (φ : ⦋a⦌ ⟶ ⦋a'⦌) (f : ⦋a'⦌ ⟶ ⦋m⦌)
+    (g : ⦋b⦌ ⟶ ⦋m⦌) : (A.map φ ▷ B.obj ⦋b⦌) ≫ term P f g = term P (φ ≫ f) g := by
+  simp only [term, whiskerRight_comp_tensorHom_assoc, Functor.map_comp]
 
-/-- A coface of the second factor moves into its face. -/
-private lemma whiskerLeft_δ_comp_term {a b m : ℕ} (j : Fin (b + 2)) (f : ⦋a⦌ ⟶ ⦋m⦌)
-    (g : ⦋b + 1⦌ ⟶ ⦋m⦌) :
-    (A.obj ⦋a⦌ ◁ B.δ j) ≫ term P f g = term P f (SimplexCategory.δ j ≫ g) := by
-  simp only [term, CosimplicialObject.δ, whiskerLeft_comp_tensorHom_assoc, Functor.map_comp]
+/-- A map of the second factor moves into the second map of a term. -/
+private lemma whiskerLeft_map_comp_term {a b b' m : ℕ} (φ : ⦋b⦌ ⟶ ⦋b'⦌) (f : ⦋a⦌ ⟶ ⦋m⦌)
+    (g : ⦋b'⦌ ⟶ ⦋m⦌) : (A.obj ⦋a⦌ ◁ B.map φ) ≫ term P f g = term P f (φ ≫ g) := by
+  simp only [term, whiskerLeft_comp_tensorHom_assoc, Functor.map_comp]
+
+/-- The cup product is the term of the front and back faces. -/
+private lemma cup_eq_term (p q n : ℕ) (h : p + q = n) :
+    P.cup p q n h = term P (SimplexCategory.subinterval 0 p (by omega))
+      (SimplexCategory.subinterval p q (by omega)) := by
+  rw [cup_def, term]
 
 /-- A cup product followed by a pairing is the extension along the two faces composed with the
 second face, followed by the pairings. -/
@@ -244,12 +248,10 @@ theorem cup_comp_objD (p q n : ℕ) (h : p + q = n) :
         ((-1 : ℤ) ^ p) • ((A.obj ⦋p⦌ ◁ AlternatingCofaceMapComplex.objD B q) ≫
           P.cup p (q + 1) (n + 1) (by omega)) := by
   subst h
-  have hcup : ∀ (a b c : ℕ) (hab : a + b = c),
-      P.cup a b c hab = term P (SimplexCategory.subinterval 0 a (by omega))
-        (SimplexCategory.subinterval a b (by omega)) := fun _ _ _ _ ↦ rfl
-  simp only [hcup, AlternatingCofaceMapComplex.objD, Preadditive.comp_sum, Preadditive.comp_zsmul,
-    whiskerLeft_sum, whiskerLeft_zsmul, sum_whiskerRight, zsmul_whiskerRight, Preadditive.sum_comp,
-    Preadditive.zsmul_comp, term_comp_δ, whiskerLeft_δ_comp_term, δ_whiskerRight_comp_term]
+  simp only [cup_eq_term, AlternatingCofaceMapComplex.objD, Preadditive.comp_sum,
+    Preadditive.comp_zsmul, whiskerLeft_sum, whiskerLeft_zsmul, sum_whiskerRight,
+    zsmul_whiskerRight, Preadditive.sum_comp, Preadditive.zsmul_comp, CosimplicialObject.δ,
+    term_comp_map, whiskerLeft_map_comp_term, map_whiskerRight_comp_term]
   -- The cofaces of the output split into those omitting a vertex of the front face and the others,
   -- which omit a vertex of the back face other than its first one.
   have hsplit : ∀ F : Fin (p + q + 2) → (A.obj ⦋p⦌ ⊗ B.obj ⦋q⦌ ⟶ D.obj ⦋p + q + 1⦌),
@@ -339,21 +341,12 @@ private lemma subinterval_eq_back {n i q : ℕ} (h : i + q ≤ n) :
     rw [back, val_ofNat, SimplexCategory.val_subinterval_toOrderHom_apply]
     omega
 
-/-- Coefficients are taken modulo two: `(-1)^b = (-1)^a` when `b + 2k = a + 2l`. -/
-private lemma neg_one_pow_eq_of_add_two_mul {a b : ℕ} (k l : ℕ) (h : b + 2 * k = a + 2 * l) :
-    (-1 : ℤ) ^ b = (-1) ^ a := by
-  rw [← TauCeti.neg_one_pow_add_two_mul b k, h, TauCeti.neg_one_pow_add_two_mul]
-
-/-- Coefficients of opposite parity: `(-1)^b = -(-1)^a` when `b + 1 + 2k = a + 2l`. -/
-private lemma neg_one_pow_eq_neg_of_add_two_mul {a b : ℕ} (k l : ℕ)
-    (h : b + 1 + 2 * k = a + 2 * l) : (-1 : ℤ) ^ b = -(-1) ^ a := by
-  rw [← TauCeti.neg_one_pow_add_two_mul a l, ← h, TauCeti.neg_one_pow_add_two_mul, pow_succ,
-    mul_neg_one, neg_neg]
-
-/-- Two coefficients of opposite parity cancel: `(-1)^a + (-1)^b = 0` when `b + 1 + 2k = a + 2l`. -/
-private lemma neg_one_pow_add_neg_one_pow_eq_zero {a b : ℕ} (k l : ℕ)
-    (h : b + 1 + 2 * k = a + 2 * l) : (-1 : ℤ) ^ a + (-1) ^ b = 0 := by
-  rw [neg_one_pow_eq_neg_of_add_two_mul k l h, add_neg_cancel]
+private lemma jump_eq_front {p q n i : ℕ} (hi : i < p) (h : p + q = n + 1) :
+    TauCeti.SimplexCategory.jump i q hi h = front p q n i :=
+  hom_ext_val fun j ↦ by
+    have := j.isLt
+    rw [front, val_ofNat, TauCeti.SimplexCategory.val_jump_toOrderHom_apply, frontFun]
+    split_ifs <;> omega
 
 omit [MonoidalCategory C] [MonoidalPreadditive C] in
 /-- The alternating coface map differential as a sum over natural numbers. -/
@@ -364,25 +357,6 @@ private lemma objD_eq_sum_range (X : CosimplicialObject C) (m : ℕ) :
     ← Fin.sum_univ_eq_sum_range (fun k ↦ ((-1 : ℤ) ^ k) • X.map (face m k))]
   exact Finset.sum_congr rfl fun k _ ↦ by rw [CosimplicialObject.δ, δ_eq_face]
 
-omit [Preadditive C] [MonoidalPreadditive C] in
-/-- A coface of the output of a term moves into both of its maps. -/
-private lemma term_comp_map {a b m m' : ℕ} (f : ⦋a⦌ ⟶ ⦋m⦌) (g : ⦋b⦌ ⟶ ⦋m⦌) (φ : ⦋m⦌ ⟶ ⦋m'⦌) :
-    term P f g ≫ D.map φ = term P (f ≫ φ) (g ≫ φ) := by
-  simp only [term, Category.assoc, ← P.naturality_μ, tensorHom_comp_tensorHom_assoc,
-    Functor.map_comp]
-
-omit [Preadditive C] [MonoidalPreadditive C] in
-/-- A map of the first factor moves into the first map of a term. -/
-private lemma map_whiskerRight_comp_term {a a' b m : ℕ} (φ : ⦋a⦌ ⟶ ⦋a'⦌) (f : ⦋a'⦌ ⟶ ⦋m⦌)
-    (g : ⦋b⦌ ⟶ ⦋m⦌) : (A.map φ ▷ B.obj ⦋b⦌) ≫ term P f g = term P (φ ≫ f) g := by
-  simp only [term, whiskerRight_comp_tensorHom_assoc, Functor.map_comp]
-
-omit [Preadditive C] [MonoidalPreadditive C] in
-/-- A map of the second factor moves into the second map of a term. -/
-private lemma whiskerLeft_map_comp_term {a b b' m : ℕ} (φ : ⦋b⦌ ⟶ ⦋b'⦌) (f : ⦋a⦌ ⟶ ⦋m⦌)
-    (g : ⦋b'⦌ ⟶ ⦋m⦌) : (A.obj ⦋a⦌ ◁ B.map φ) ≫ term P f g = term P f (φ ≫ g) := by
-  simp only [term, whiskerLeft_comp_tensorHom_assoc, Functor.map_comp]
-
 /-- **Steenrod's cup-one product** of a cup pairing, for `p + q = n + 1`: the sum over
 `0 ≤ i < p` of `(-1)^(pq + p + i(q + 1))` times the pairing of `a ∈ Aᵖ`, extended along the map
 `⦋p⦌ ⟶ ⦋n⦌` with vertices `0, …, i, i + q, …, n` (sending `j ≤ i` to `j` and `j > i` to
@@ -392,7 +366,18 @@ this is `(a ⌣₁ b)(σ) = ∑ᵢ ± a(σ|[v₀, …, vᵢ, v_{i+q}, …, vₙ]
 which makes the cup product graded commutative on cohomology. -/
 def cupOne (p q n : ℕ) (h : p + q = n + 1) : A.obj ⦋p⦌ ⊗ B.obj ⦋q⦌ ⟶ D.obj ⦋n⦌ :=
   ∑ i : Fin p, ((-1 : ℤ) ^ (p * q + p + (i : ℕ) * (q + 1))) •
-    ((A.map (front p q n i) ⊗ₘ B.map (SimplexCategory.subinterval i q (by omega))) ≫ P.μ ⦋n⦌)
+    ((A.map (TauCeti.SimplexCategory.jump i q i.isLt h) ⊗ₘ
+      B.map (SimplexCategory.subinterval i q (by omega))) ≫ P.μ ⦋n⦌)
+
+omit [MonoidalPreadditive C] in
+/-- Steenrod's cup-one product is the signed sum, over `0 ≤ i < p`, of the pairings of the
+extensions along `TauCeti.SimplexCategory.jump i q`, with vertices `0, …, i, i + q, …, n`, and
+along the subinterval `i, …, i + q`. -/
+lemma cupOne_def (p q n : ℕ) (h : p + q = n + 1) :
+    P.cupOne p q n h = ∑ i : Fin p, ((-1 : ℤ) ^ (p * q + p + (i : ℕ) * (q + 1))) •
+      ((A.map (TauCeti.SimplexCategory.jump i q i.isLt h) ⊗ₘ
+        B.map (SimplexCategory.subinterval i q (by omega))) ≫ P.μ ⦋n⦌) :=
+  (rfl)
 
 omit [MonoidalPreadditive C] in
 /-- The cup-one product with a cochain of degree `0` on the left vanishes. -/
@@ -404,9 +389,9 @@ omit [MonoidalPreadditive C] in
 private lemma cupOne_eq_sum_range (p q n : ℕ) (h : p + q = n + 1) :
     P.cupOne p q n h = ∑ i ∈ Finset.range p,
       ((-1 : ℤ) ^ (p * q + p + i * (q + 1))) • term P (front p q n i) (back q n i) := by
-  rw [cupOne, ← Fin.sum_univ_eq_sum_range
+  rw [cupOne_def, ← Fin.sum_univ_eq_sum_range
     (fun i ↦ ((-1 : ℤ) ^ (p * q + p + i * (q + 1))) • term P (front p q n i) (back q n i))]
-  exact Finset.sum_congr rfl fun i _ ↦ by rw [subinterval_eq_back]; rfl
+  exact Finset.sum_congr rfl fun i _ ↦ by rw [jump_eq_front, subinterval_eq_back, term]
 
 /-- A term of the coboundary of the cup-one product: the coface omitting `j` applied to its
 `i`-th term. -/
@@ -471,24 +456,27 @@ private lemma whiskerLeft_objD_comp_cupOne_eq (p q n : ℕ) (h : p + (q + 1) = n
 
 /-! The terms of the coboundary formula match in five families. -/
 
+/- The composites of index maps below are `ofNat` maps, so two of them agree when their values
+agree on `0, …, a`, which a case split on the branches of `frontFun` and `faceFun` checks. -/
+local macro "compare_ofNat" : tactic =>
+  `(tactic|
+    (simp only [front, face, back, ofNat_comp_ofNat]
+     refine ofNat_congr _ _ fun x hx ↦ ?_
+     simp only [frontFun, faceFun]
+     split_ifs <;> omega))
+
 omit [MonoidalPreadditive C] in
 /-- A coface omitting a vertex of the front part `0, …, i` of a term of the cup-one product is the
 coface of the first factor omitting the same vertex. -/
 private lemma termX_of_le {p q n i j : ℕ} (h : p + q = n + 1) (hi : i < p) (hj : j ≤ i) :
     termX P p q n i j = termY P p q n (i + 1) j := by
   have h₁ : front p q n i ≫ face n j = face p j ≫ front (p + 1) q (n + 1) (i + 1) := by
-    simp only [front, face, ofNat_comp_ofNat]
-    refine ofNat_congr _ _ fun x hx ↦ ?_
-    simp only [frontFun, faceFun]
-    split_ifs <;> omega
+    compare_ofNat
   have h₂ : back q n i ≫ face n j = back q (n + 1) (i + 1) := by
-    simp only [back, face, ofNat_comp_ofNat]
-    refine ofNat_congr _ _ fun x hx ↦ ?_
-    simp only [faceFun]
-    split_ifs <;> omega
+    compare_ofNat
   rw [termX, termY, h₁, h₂]
   congr 1
-  exact neg_one_pow_eq_of_add_two_mul (q + 1) 0 (by ring)
+  exact neg_one_pow_congr (by grind)
 
 omit [MonoidalPreadditive C] in
 /-- A coface omitting one of the inner vertices `i + 1, …, i + q` of a term of the cup-one product
@@ -496,18 +484,12 @@ is a coface of the second factor. -/
 private lemma termX_of_lt {p q n i t : ℕ} (h : p + q = n + 1) (hi : i < p) (ht : t < q) :
     termX P p q n i (i + 1 + t) = termZ P p q n i (t + 1) := by
   have h₁ : front p q n i ≫ face n (i + 1 + t) = front p (q + 1) (n + 1) i := by
-    simp only [front, face, ofNat_comp_ofNat]
-    refine ofNat_congr _ _ fun x hx ↦ ?_
-    simp only [frontFun, faceFun]
-    split_ifs <;> omega
+    compare_ofNat
   have h₂ : back q n i ≫ face n (i + 1 + t) = face q (t + 1) ≫ back (q + 1) (n + 1) i := by
-    simp only [back, face, ofNat_comp_ofNat]
-    refine ofNat_congr _ _ fun x hx ↦ ?_
-    simp only [faceFun]
-    split_ifs <;> omega
+    compare_ofNat
   rw [termX, termZ, h₁, h₂]
   congr 1
-  exact neg_one_pow_eq_of_add_two_mul p 0 (by ring)
+  exact neg_one_pow_congr (by grind)
 
 omit [MonoidalPreadditive C] in
 /-- A coface omitting a vertex of the back part `i + q + 1, …, n + 1` of a term of the cup-one
@@ -516,54 +498,38 @@ private lemma termX_of_ge {p q n i t : ℕ} (h : p + q = n + 1) (hi : i < p) :
     termX P p q n i (i + q + 1 + t) = termY P p q n i (i + 2 + t) := by
   have h₁ : front p q n i ≫ face n (i + q + 1 + t) =
       face p (i + 2 + t) ≫ front (p + 1) q (n + 1) i := by
-    simp only [front, face, ofNat_comp_ofNat]
-    refine ofNat_congr _ _ fun x hx ↦ ?_
-    simp only [frontFun, faceFun]
-    split_ifs <;> omega
+    compare_ofNat
   have h₂ : back q n i ≫ face n (i + q + 1 + t) = back q (n + 1) i := by
-    simp only [back, face, ofNat_comp_ofNat]
-    refine ofNat_congr _ _ fun x hx ↦ ?_
-    simp only [faceFun]
-    split_ifs <;> omega
+    compare_ofNat
   rw [termX, termY, h₁, h₂]
   congr 1
-  exact neg_one_pow_eq_of_add_two_mul 1 0 (by ring)
+  exact neg_one_pow_congr (by grind)
 
 omit [MonoidalPreadditive C] in
-/-- The coface of the first factor omitting its vertex `i + 1`, in the `(i + 1)`-th term, cancels
-the zeroth coface of the second factor in the `i`-th term. -/
-private lemma termY_succ_add_termZ_zero {p q n i : ℕ} (h : p + q = n + 1) (hi : i < p) :
-    termY P p q n (i + 1) (i + 1) + termZ P p q n i 0 = 0 := by
+/-- The coface of the first factor omitting its vertex `i + 1`, in the `(i + 1)`-th term, is the
+negative of the zeroth coface of the second factor in the `i`-th term. -/
+private lemma termY_succ_eq_neg_termZ_zero {p q n i : ℕ} (h : p + q = n + 1) (hi : i < p) :
+    termY P p q n (i + 1) (i + 1) = -termZ P p q n i 0 := by
   have h₁ : face p (i + 1) ≫ front (p + 1) q (n + 1) (i + 1) = front p (q + 1) (n + 1) i := by
-    simp only [front, face, ofNat_comp_ofNat]
-    refine ofNat_congr _ _ fun x hx ↦ ?_
-    simp only [frontFun, faceFun]
-    split_ifs <;> omega
+    compare_ofNat
   have h₂ : back q (n + 1) (i + 1) = face q 0 ≫ back (q + 1) (n + 1) i := by
-    simp only [back, face, ofNat_comp_ofNat]
-    refine ofNat_congr _ _ fun x hx ↦ ?_
-    simp only [faceFun]
-    split_ifs <;> omega
-  rw [termY, termZ, h₁, h₂, ← add_smul,
-    neg_one_pow_add_neg_one_pow_eq_zero (q + 1) p (by ring), zero_smul]
+    compare_ofNat
+  rw [termY, termZ, h₁, h₂, ← neg_smul, ← mul_neg_one ((-1 : ℤ) ^ _), ← pow_succ]
+  congr 1
+  exact neg_one_pow_congr (by grind)
 
 omit [MonoidalPreadditive C] in
-/-- The coface of the first factor omitting its vertex `i + 1`, in the `i`-th term, cancels the
-last coface of the second factor in the same term. -/
-private lemma termY_add_termZ_last {p q n i : ℕ} (h : p + q = n + 1) (hi : i < p) :
-    termY P p q n i (i + 1) + termZ P p q n i (q + 1) = 0 := by
+/-- The coface of the first factor omitting its vertex `i + 1`, in the `i`-th term, is the
+negative of the last coface of the second factor in the same term. -/
+private lemma termY_eq_neg_termZ_last {p q n i : ℕ} (h : p + q = n + 1) (hi : i < p) :
+    termY P p q n i (i + 1) = -termZ P p q n i (q + 1) := by
   have h₁ : face p (i + 1) ≫ front (p + 1) q (n + 1) i = front p (q + 1) (n + 1) i := by
-    simp only [front, face, ofNat_comp_ofNat]
-    refine ofNat_congr _ _ fun x hx ↦ ?_
-    simp only [frontFun, faceFun]
-    split_ifs <;> omega
+    compare_ofNat
   have h₂ : back q (n + 1) i = face q (q + 1) ≫ back (q + 1) (n + 1) i := by
-    simp only [back, face, ofNat_comp_ofNat]
-    refine ofNat_congr _ _ fun x hx ↦ ?_
-    simp only [faceFun]
-    split_ifs <;> omega
-  rw [termY, termZ, h₁, h₂, ← add_smul,
-    neg_one_pow_add_neg_one_pow_eq_zero 0 p (by ring), zero_smul]
+    compare_ofNat
+  rw [termY, termZ, h₁, h₂, ← neg_smul, ← mul_neg_one ((-1 : ℤ) ^ _), ← pow_succ]
+  congr 1
+  exact neg_one_pow_congr (by grind)
 
 omit [MonoidalPreadditive C] in
 /-- The zeroth coface of the first factor in the zeroth term pairs the back `p`-face with the front
@@ -574,13 +540,11 @@ private lemma termY_zero_zero {p q n : ℕ} (h : p + q = n + 1) :
         (SimplexCategory.subinterval 0 q (by omega))) := by
   have h₁ : face p 0 ≫ front (p + 1) q (n + 1) 0 = SimplexCategory.subinterval q p (by omega) := by
     rw [subinterval_eq_back]
-    simp only [front, face, back, ofNat_comp_ofNat]
-    refine ofNat_congr _ _ fun x hx ↦ ?_
-    simp only [frontFun, faceFun]
-    split_ifs <;> omega
-  rw [termY, h₁, subinterval_eq_back, subinterval_eq_back, ← neg_smul]
+    compare_ofNat
+  rw [termY, h₁, subinterval_eq_back, subinterval_eq_back, ← neg_smul,
+    ← mul_neg_one ((-1 : ℤ) ^ _), ← pow_succ]
   congr 1
-  exact neg_one_pow_eq_neg_of_add_two_mul 0 1 (by ring)
+  exact neg_one_pow_congr (by grind)
 
 omit [MonoidalPreadditive C] in
 /-- The last coface of the first factor in the last term pairs the front `p`-face with the back
@@ -592,20 +556,11 @@ private lemma termY_last {p q n : ℕ} (h : p + q = n + 1) :
   have h₁ : face p (p + 1) ≫ front (p + 1) q (n + 1) p =
       SimplexCategory.subinterval 0 p (by omega) := by
     rw [subinterval_eq_back]
-    simp only [front, face, back, ofNat_comp_ofNat]
-    refine ofNat_congr _ _ fun x hx ↦ ?_
-    simp only [frontFun, faceFun]
-    split_ifs <;> omega
-  rw [termY, h₁, subinterval_eq_back, subinterval_eq_back, ← neg_smul]
+    compare_ofNat
+  rw [termY, h₁, subinterval_eq_back, subinterval_eq_back, ← neg_smul,
+    ← mul_neg_one ((-1 : ℤ) ^ _), ← pow_succ]
   congr 1
-  exact neg_one_pow_eq_neg_of_add_two_mul 0 (p * q + p + 1) (by ring)
-
-
-omit [Preadditive C] [MonoidalPreadditive C] in
-private lemma cup_eq_term (p q n : ℕ) (h : p + q = n) :
-    P.cup p q n h = term P (SimplexCategory.subinterval 0 p (by omega))
-      (SimplexCategory.subinterval p q (by omega)) :=
-  (rfl)
+  exact neg_one_pow_congr (by grind)
 
 omit [Preadditive C] [MonoidalPreadditive C] in
 /-- For a pairing `P'` of `B` and `A` that is `P` up to the braiding, the term pairing the back
@@ -685,8 +640,8 @@ second factors. -/
 private lemma sum_termY_succ_succ {p q n : ℕ} (h : p + q = n + 1) :
     ∑ i ∈ Finset.range p, termY P p q n (i + 1) (i + 1) =
       -∑ i ∈ Finset.range p, termZ P p q n i 0 := by
-  rw [eq_neg_iff_add_eq_zero, ← Finset.sum_add_distrib]
-  exact Finset.sum_eq_zero fun i hi ↦ termY_succ_add_termZ_zero P h (Finset.mem_range.1 hi)
+  rw [← Finset.sum_neg_distrib]
+  exact Finset.sum_congr rfl fun i hi ↦ termY_succ_eq_neg_termZ_zero P h (Finset.mem_range.1 hi)
 
 omit [MonoidalPreadditive C] in
 /-- The cofaces of the first factors at the end of the jumps cancel the last cofaces of the
@@ -694,8 +649,8 @@ second factors. -/
 private lemma sum_termY_succ {p q n : ℕ} (h : p + q = n + 1) :
     ∑ i ∈ Finset.range p, termY P p q n i (i + 1) =
       -∑ i ∈ Finset.range p, termZ P p q n i (q + 1) := by
-  rw [eq_neg_iff_add_eq_zero, ← Finset.sum_add_distrib]
-  exact Finset.sum_eq_zero fun i hi ↦ termY_add_termZ_last P h (Finset.mem_range.1 hi)
+  rw [← Finset.sum_neg_distrib]
+  exact Finset.sum_congr rfl fun i hi ↦ termY_eq_neg_termZ_last P h (Finset.mem_range.1 hi)
 
 /-- **The coboundary of Steenrod's cup-one product.** Let `P'` be a cup pairing of `B` and `A`
 that is `P` up to the braiding. For `a` of degree `p` and `b` of degree `q`,
@@ -831,10 +786,10 @@ private lemma objD_hom_zsmul_cupOne_hom_tmul (P' : CupPairing B A D)
     ModuleCat.hom_zsmul, LinearMap.smul_apply, ModuleCat.MonoidalCategory.whiskerRight_apply,
     ModuleCat.MonoidalCategory.whiskerLeft_apply, ModuleCat.MonoidalCategory.braiding_hom_apply,
     ha, hb, TensorProduct.zero_tmul, TensorProduct.tmul_zero, map_zero, smul_zero, zero_add] at e
-  have s₁ : (-1 : ℤ) ^ (p * q + p + q + (p + q + 1)) = -(-1) ^ (p * q) :=
-    neg_one_pow_eq_neg_of_add_two_mul 0 (p + q + 1) (by ring)
-  have s₂ : (-1 : ℤ) ^ (p * q + p + q + (p * q + p + q)) = 1 :=
-    (neg_one_pow_eq_of_add_two_mul 0 (p * q + p + q) (by ring)).trans (pow_zero _)
+  have s₁ : (-1 : ℤ) ^ (p * q + p + q + (p + q + 1)) = -(-1) ^ (p * q) := by
+    rw [← mul_neg_one ((-1 : ℤ) ^ _), ← pow_succ]
+    exact neg_one_pow_congr (by grind)
+  have s₂ : (-1 : ℤ) ^ (p * q + p + q + (p * q + p + q)) = 1 := (Even.add_self _).neg_one_pow
   rw [map_zsmul, e, smul_add, smul_smul, smul_smul, ← pow_add, ← pow_add, s₁, s₂, one_smul,
     neg_smul]
   abel
