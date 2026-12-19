@@ -45,9 +45,9 @@ the equation at the midpoint `t = (n + 1/2) k`, `θ` solves the Crank–Nicolson
 `  + k ((w((n + 1)k) + w(nk)) / 2 - w((n + 1/2)k))`.
 The defect splits as the increment of `ι (Ru - u)` over the step, bounded by `∫ ‖ι (Rdu - u')‖`,
 the midpoint-rule remainder of `ι ∘ u`, bounded by `(k² / 8) ∫ ‖u3‖`
-(`TauCeti.eNorm_sub_sub_smul_midpoint_le_mul_lintegral`), and `k` times the difference of the
+(`TauCeti.eNorm_sub_sub_smul_add_div_two_le_mul_lintegral`), and `k` times the difference of the
 trapezoid average and the midpoint value of `w`, bounded by `(k / 4) ∫ ‖w2‖`
-(`TauCeti.eNorm_inv_two_smul_add_sub_midpoint_le_mul_lintegral`). All bounds are in `ℝ≥0∞`, with
+(`TauCeti.eNorm_inv_two_smul_add_sub_add_div_two_le_mul_lintegral`). All bounds are in `ℝ≥0∞`, with
 lower Lebesgue integrals, and need no integrability of `Rdu - u'`, `u3` or `w2`.
 
 ## References
@@ -92,7 +92,8 @@ theorem IsStrongSolution.isThetaSchemeSolution_inv_two_of_isRitzProjection {f w 
   have ht1 : ((n : ℝ) + 1) * k ∈ Ici (0 : ℝ) := mul_nonneg (by positivity) hk.le
   have htm : ((n : ℝ) + 2⁻¹) * k ∈ Ici (0 : ℝ) := mul_nonneg (by positivity) hk.le
   simp only [Nat.cast_add, Nat.cast_one]
-  rw [map_smul, map_add, smul_apply, add_apply, smul_eq_mul, (hR _ ht1).apply_eq χ hχ,
+  simp only [map_smul, map_add, smul_apply, add_apply, smul_eq_mul]
+  rw [(hR _ ht1).apply_eq χ hχ,
     (hR _ ht0).apply_eq χ hχ, hw _ ht1 χ hχ, hw _ ht0 χ hχ, inner_add_left,
     ← hu.equation _ htm χ, hw _ htm χ hχ]
   simp only [inner_add_left, inner_sub_left, real_inner_smul_left]
@@ -144,10 +145,10 @@ private theorem enorm_defect_le [FiniteDimensional ℝ S]
     fun s _ ↦ by rw [ENNReal.ofReal_one, one_mul]
   rw [ENNReal.ofReal_one, one_mul] at hρ
   -- The midpoint-rule remainder of `ι ∘ u`.
-  have hm := eNorm_sub_sub_smul_midpoint_le_mul_lintegral hab
+  have hm := eNorm_sub_sub_smul_add_div_two_le_mul_lintegral hab
     (hres fun s hs ↦ ι.hasFDerivAt.comp_hasDerivWithinAt s (hus s hs)) (hres hu2) (hres hu3)
   -- The trapezoid average of `w` against its midpoint value.
-  have ht := eNorm_inv_two_smul_add_sub_midpoint_le_mul_lintegral hab (hres hw1) (hres hw2)
+  have ht := eNorm_inv_two_smul_add_sub_add_div_two_le_mul_lintegral hab (hres hw1) (hres hw2)
   rw [add_sub_cancel_left] at hm ht
   calc _ = ‖(ι (Ru (a + k) - u (a + k)) - ι (Ru a - u a)) +
         (ι (u (a + k)) - ι (u a) - k • ι (u' ((a + (a + k)) / 2))) +
@@ -162,22 +163,6 @@ private theorem enorm_defect_le [FiniteDimensional ℝ S]
         rw [← mul_assoc, ← ENNReal.ofReal_mul hk]
         congr 2
         ring
-
-/-- For the step `k = 0` every time level is `0` and `ι ∘ U` is constant, so the error is at
-most `‖ι (U 0 - Ru 0)‖ + ‖ι (Ru 0 - u 0)‖`. -/
-private theorem enorm_sub_le_of_step_zero {θ : ℝ} {F : ℕ → H} {u Ru : ℝ → V} {U : ℕ → V}
-    {e₁ e₂ e₃ : ℝ≥0∞} (hU : IsThetaSchemeSolution ι A S θ 0 F U) (n : ℕ) :
-    ‖ι (U n - u (n * 0))‖ₑ ≤ ‖ι (U 0 - Ru 0)‖ₑ + ‖ι (Ru (n * 0) - u (n * 0))‖ₑ + e₁ + e₂ + e₃ := by
-  have h0 : ‖ι (U n - U 0)‖ₑ = 0 := by
-    rw [← ofReal_norm, hU.norm_map_sub_eq_zero_of_step_zero n, ENNReal.ofReal_zero]
-  rw [mul_zero]
-  calc ‖ι (U n - u 0)‖ₑ = ‖ι (U n - U 0) + (ι (U 0 - Ru 0) + ι (Ru 0 - u 0))‖ₑ := by
-        rw [← map_add, ← map_add, sub_add_sub_cancel, sub_add_sub_cancel]
-    _ ≤ ‖ι (U n - U 0)‖ₑ + (‖ι (U 0 - Ru 0)‖ₑ + ‖ι (Ru 0 - u 0)‖ₑ) :=
-        (eNorm_add_le _ _).trans (add_le_add_right (eNorm_add_le _ _) _)
-    _ ≤ _ := by
-        rw [h0, zero_add]
-        exact le_add_right (le_add_right (le_add_right le_rfl))
 
 /-- **Crank–Nicolson error bound.** Let `a` be nondegenerate and nonnegative on the
 finite-dimensional trial space `S`, and `k ≥ 0`. Let `u` be a strong solution such that `ι ∘ u'`
@@ -205,49 +190,24 @@ theorem crankNicolson_error_le [FiniteDimensional ℝ S]
       (∫⁻ s in Icc 0 (n * k), ‖ι (Rdu s - derivWithin u (Ici 0) s)‖ₑ) +
       ENNReal.ofReal (k ^ 2 / 8) * (∫⁻ s in Icc 0 (n * k), ‖u3 s‖ₑ) +
       ENNReal.ofReal (k ^ 2 / 4) * ∫⁻ s in Icc 0 (n * k), ‖w2 s‖ₑ := by
-  rcases hk.eq_or_lt with rfl | hk
-  · exact enorm_sub_le_of_step_zero hU n
-  -- `θ n = U n - Ru (n k)` solves the Crank–Nicolson method with forcing `-k⁻¹ ω n`.
-  have hθ := hU.sub (hu.isThetaSchemeSolution_inv_two_of_isRitzProjection hk.le hR hw)
-  have hnk (n : ℕ) : 0 ≤ (n : ℝ) * k := mul_nonneg n.cast_nonneg hk.le
-  have hm (n : ℕ) : ((n : ℝ) + 2⁻¹) * k = (n * k + (n * k + k)) / 2 := by ring
-  have hstep (n : ℕ) : ‖ι (U (n + 1) - Ru (((n + 1 : ℕ) : ℝ) * k))‖ₑ ≤
-      ‖ι (U n - Ru (n * k))‖ₑ + ‖ι (Ru ((n + 1) * k) - Ru (n * k)) -
-        k • ι (derivWithin u (Ici 0) ((n + 2⁻¹) * k)) +
-        k • ((2⁻¹ : ℝ) • (w ((n + 1) * k) + w (n * k)) - w ((n + 2⁻¹) * k))‖ₑ := by
-    have h := hθ.norm_succ_le (by norm_num) hnn hk.le n
-    simp only [Pi.sub_apply, sub_add_cancel_left, norm_neg, norm_smul, norm_inv,
-      Real.norm_eq_abs, abs_of_pos hk, mul_inv_cancel_left₀ hk.ne'] at h
-    simp only [← ofReal_norm]
-    rw [← ENNReal.ofReal_add (norm_nonneg _) (norm_nonneg _)]
-    exact ENNReal.ofReal_le_ofReal h
-  have hclaim (n : ℕ) : ‖ι (U n - Ru (n * k))‖ₑ ≤ ‖ι (U 0 - Ru 0)‖ₑ +
+  let d (n : ℕ) :=
       (∫⁻ s in Icc 0 (n * k), ‖ι (Rdu s - derivWithin u (Ici 0) s)‖ₑ) +
       ENNReal.ofReal (k ^ 2 / 8) * (∫⁻ s in Icc 0 (n * k), ‖u3 s‖ₑ) +
-      ENNReal.ofReal (k ^ 2 / 4) * ∫⁻ s in Icc 0 (n * k), ‖w2 s‖ₑ := by
-    induction n with
-    | zero =>
-      simp only [Nat.cast_zero, zero_mul]
-      exact le_add_right (le_add_right (le_add_right le_rfl))
-    | succ n ih =>
-      have e : ((n + 1 : ℕ) : ℝ) * k = n * k + k := by push_cast; ring
-      have e' : ((n : ℝ) + 1) * k = n * k + k := by ring
-      have h1 := hstep n
-      rw [e, e', hm n] at h1
-      rw [e]
-      have hsplit (g : ℝ → ℝ≥0∞) : ∫⁻ s in Icc 0 (n * k + k), g s =
-          (∫⁻ s in Icc 0 (n * k), g s) + ∫⁻ s in Icc (n * k) (n * k + k), g s :=
-        (setLIntegral_Icc_add_setLIntegral_Icc (hnk n) (le_add_of_nonneg_right hk.le)
-          Real.volume_singleton).symm
-      calc _ ≤ _ := h1
-        _ ≤ _ := add_le_add ih (enorm_defect_le hnd hu.differentiableOn hu2 hu3 hw1 hw2 hR hRd
-            (hnk n) hk.le)
-        _ = _ := by
-          rw [hsplit, hsplit, hsplit, mul_add, mul_add]
-          ring
-  calc ‖ι (U n - u (n * k))‖ₑ = ‖ι (U n - Ru (n * k)) + ι (Ru (n * k) - u (n * k))‖ₑ := by
-        rw [← map_add, sub_add_sub_cancel]
-    _ ≤ ‖ι (U n - Ru (n * k))‖ₑ + ‖ι (Ru (n * k) - u (n * k))‖ₑ := eNorm_add_le _ _
-    _ ≤ _ := (add_le_add_left (hclaim n) _).trans_eq (by ring)
+      ENNReal.ofReal (k ^ 2 / 4) * ∫⁻ s in Icc 0 (n * k), ‖w2 s‖ₑ
+  have hcomp := hu.isThetaSchemeSolution_inv_two_of_isRitzProjection hk hR hw
+  refine (hU.enorm_sub_le_of_defect hcomp (by norm_num) hnn hk d ?_ n (u (n * k))).trans_eq
+    (by simp only [Nat.cast_zero, zero_mul, d, add_assoc])
+  intro i
+  have hi : 0 ≤ (i : ℝ) * k := mul_nonneg i.cast_nonneg hk
+  have hsplit (g : ℝ → ℝ≥0∞) : ∫⁻ s in Icc 0 (i * k + k), g s =
+      (∫⁻ s in Icc 0 (i * k), g s) + ∫⁻ s in Icc (i * k) (i * k + k), g s :=
+    (setLIntegral_Icc_add_setLIntegral_Icc hi (le_add_of_nonneg_right hk)
+      Real.volume_singleton).symm
+  simp only [d, Nat.cast_add, Nat.cast_one, add_mul, one_mul]
+  rw [show (i : ℝ) * k + 2⁻¹ * k = (i * k + (i * k + k)) / 2 by ring]
+  have hdef := enorm_defect_le hnd hu.differentiableOn hu2 hu3 hw1 hw2 hR hRd hi hk
+  refine (add_le_add_right hdef _).trans_eq ?_
+  rw [hsplit, hsplit, hsplit]
+  ring
 
 end TauCeti

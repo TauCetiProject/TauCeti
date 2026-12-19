@@ -307,6 +307,36 @@ theorem IsThetaSchemeSolution.norm_le_add_sum (h : IsThetaSchemeSolution ι a S 
     rw [Finset.sum_range_succ, mul_add]
     linarith [h.norm_succ_le hθ hnn hk n]
 
+open scoped ENNReal in
+/-- Comparison with a θ-scheme solution whose forcing includes a scaled defect.
+If the increase of `d` covers each defect, the error at any target `v` is bounded by the
+initial discrepancy, the comparison error at `v` and the accumulated bound `d n`. -/
+theorem IsThetaSchemeSolution.enorm_sub_le_of_defect {ω : ℕ → H}
+    (h : IsThetaSchemeSolution ι a S θ k F U)
+    (h' : IsThetaSchemeSolution ι a S θ k (fun i ↦ F i + k⁻¹ • ω i) U')
+    (hθ : 1 / 2 ≤ θ) (hnn : ∀ χ ∈ S, 0 ≤ a χ χ) (hk : 0 ≤ k)
+    (d : ℕ → ℝ≥0∞) (hd : ∀ i, d i + ‖ω i‖ₑ ≤ d (i + 1)) (n : ℕ) (v : V) :
+    ‖ι (U n - v)‖ₑ ≤ ‖ι (U 0 - U' 0)‖ₑ + ‖ι (U' n - v)‖ₑ + d n := by
+  have hbound (i : ℕ) : ‖ι (U i - U' i)‖ₑ ≤ ‖ι (U 0 - U' 0)‖ₑ + d i := by
+    induction i with
+    | zero => exact le_add_right le_rfl
+    | succ i ih =>
+      have hstep : ‖ι (U (i + 1) - U' (i + 1))‖ₑ ≤ ‖ι (U i - U' i)‖ₑ + ‖ω i‖ₑ := by
+        simp only [← ofReal_norm]
+        rw [← ENNReal.ofReal_add (norm_nonneg _) (norm_nonneg _)]
+        apply ENNReal.ofReal_le_ofReal
+        refine ((h.sub h').norm_succ_le hθ hnn hk i).trans (add_le_add_right ?_ _)
+        rcases hk.eq_or_lt with rfl | hk
+        · rw [zero_mul]
+          exact norm_nonneg _
+        simp only [Pi.sub_apply, sub_add_cancel_left, norm_neg, norm_smul, norm_inv,
+          Real.norm_eq_abs, abs_of_pos hk, mul_inv_cancel_left₀ hk.ne', le_refl]
+      refine hstep.trans ((add_le_add_left ih _).trans ?_)
+      rw [add_assoc]
+      exact add_le_add_right (hd i) _
+  rw [← sub_add_sub_cancel (U n) (U' n) v, map_add, add_right_comm]
+  exact (eNorm_add_le _ _).trans (add_le_add_left (hbound n) _)
+
 /-- One step of the θ-scheme is uniquely solvable on a finite-dimensional trial space on which
 the form `⟪ι r, ι χ⟫ + k θ a(r, χ)` is nondegenerate. -/
 private theorem existsUnique_mem_and_step [FiniteDimensional ℝ S]

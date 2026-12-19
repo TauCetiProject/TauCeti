@@ -169,54 +169,22 @@ theorem backwardEuler_error_le [FiniteDimensional ℝ S]
     ‖ι (U n - u (n * k))‖ₑ ≤ ‖ι (U 0 - Ru 0)‖ₑ + ‖ι (Ru (n * k) - u (n * k))‖ₑ +
       (∫⁻ s in Icc 0 (n * k), ‖ι (Rdu s - derivWithin u (Ici 0) s)‖ₑ) +
       ENNReal.ofReal k * ∫⁻ s in Icc 0 (n * k), ‖u2 s‖ₑ := by
-  rcases hk.eq_or_lt with rfl | hk
-  · -- For `k = 0` every time level is `0` and `ι ∘ U` is constant.
-    simp only [mul_zero, Icc_self, ENNReal.ofReal_zero, zero_mul, add_zero]
-    have h0 : ‖ι (U n - U 0)‖ₑ = 0 := by
-      rw [← ofReal_norm, hU.norm_map_sub_eq_zero_of_step_zero n, ENNReal.ofReal_zero]
-    calc ‖ι (U n - u 0)‖ₑ = ‖ι (U n - U 0) + (ι (U 0 - Ru 0) + ι (Ru 0 - u 0))‖ₑ := by
-          rw [← map_add, ← map_add, sub_add_sub_cancel, sub_add_sub_cancel]
-      _ ≤ ‖ι (U n - U 0)‖ₑ + (‖ι (U 0 - Ru 0)‖ₑ + ‖ι (Ru 0 - u 0)‖ₑ) :=
-          (eNorm_add_le _ _).trans (add_le_add_right (eNorm_add_le _ _) _)
-      _ ≤ _ := by
-          rw [h0, zero_add]
-          exact le_add_right le_rfl
-  -- `θ n = U n - Ru (n k)` solves the backward Euler method with forcing `-k⁻¹ ω n`.
-  have hθ := hU.sub (hu.isThetaSchemeSolution_one_of_isRitzProjection hk.le hR)
-  have hnk (n : ℕ) : 0 ≤ (n : ℝ) * k := mul_nonneg n.cast_nonneg hk.le
-  have hstep (n : ℕ) : ‖ι (U (n + 1) - Ru (((n + 1 : ℕ) : ℝ) * k))‖ₑ ≤
-      ‖ι (U n - Ru (n * k))‖ₑ + ‖ι (Ru ((n + 1) * k) - Ru (n * k)) -
-        k • ι (derivWithin u (Ici 0) ((n + 1) * k))‖ₑ := by
-    have h := hθ.norm_succ_le (by norm_num) hnn hk.le n
-    simp only [Pi.sub_apply, sub_add_cancel_left, norm_neg, norm_smul, norm_inv,
-      Real.norm_eq_abs, abs_of_pos hk, mul_inv_cancel_left₀ hk.ne'] at h
-    simp only [← ofReal_norm]
-    rw [← ENNReal.ofReal_add (norm_nonneg _) (norm_nonneg _)]
-    exact ENNReal.ofReal_le_ofReal h
-  have hclaim (n : ℕ) : ‖ι (U n - Ru (n * k))‖ₑ ≤ ‖ι (U 0 - Ru 0)‖ₑ +
+  let d (n : ℕ) :=
       (∫⁻ s in Icc 0 (n * k), ‖ι (Rdu s - derivWithin u (Ici 0) s)‖ₑ) +
-      ENNReal.ofReal k * ∫⁻ s in Icc 0 (n * k), ‖u2 s‖ₑ := by
-    induction n with
-    | zero =>
-      simp only [Nat.cast_zero, zero_mul]
-      exact le_add_right (le_add_right le_rfl)
-    | succ n ih =>
-      have e : ((n + 1 : ℕ) : ℝ) * k = n * k + k := by push_cast; ring
-      have e' : ((n : ℝ) + 1) * k = n * k + k := by ring
-      have h1 := hstep n
-      rw [e, e'] at h1
-      rw [e]
-      calc _ ≤ _ := h1
-        _ ≤ _ := add_le_add ih (enorm_defect_le hnd hu.differentiableOn hu2 hR hRd (hnk n) hk.le)
-        _ = _ := by
-          rw [← setLIntegral_Icc_add_setLIntegral_Icc (hnk n) (le_add_of_nonneg_right hk.le)
-              Real.volume_singleton,
-            ← setLIntegral_Icc_add_setLIntegral_Icc (g := fun s ↦ ‖u2 s‖ₑ) (hnk n)
-              (le_add_of_nonneg_right hk.le) Real.volume_singleton, mul_add]
-          ring
-  calc ‖ι (U n - u (n * k))‖ₑ = ‖ι (U n - Ru (n * k)) + ι (Ru (n * k) - u (n * k))‖ₑ := by
-        rw [← map_add, sub_add_sub_cancel]
-    _ ≤ ‖ι (U n - Ru (n * k))‖ₑ + ‖ι (Ru (n * k) - u (n * k))‖ₑ := eNorm_add_le _ _
-    _ ≤ _ := (add_le_add_left (hclaim n) _).trans_eq (by ring)
+      ENNReal.ofReal k * ∫⁻ s in Icc 0 (n * k), ‖u2 s‖ₑ
+  have hcomp := hu.isThetaSchemeSolution_one_of_isRitzProjection hk hR
+  refine (hU.enorm_sub_le_of_defect hcomp (by norm_num) hnn hk d ?_ n (u (n * k))).trans_eq
+    (by simp only [Nat.cast_zero, zero_mul, d, add_assoc])
+  intro i
+  have hi : 0 ≤ (i : ℝ) * k := mul_nonneg i.cast_nonneg hk
+  have hsplit (g : ℝ → ℝ≥0∞) : ∫⁻ s in Icc 0 (i * k + k), g s =
+      (∫⁻ s in Icc 0 (i * k), g s) + ∫⁻ s in Icc (i * k) (i * k + k), g s :=
+    (setLIntegral_Icc_add_setLIntegral_Icc hi (le_add_of_nonneg_right hk)
+      Real.volume_singleton).symm
+  simp only [d, Nat.cast_add, Nat.cast_one, add_mul, one_mul]
+  have hdef := enorm_defect_le hnd hu.differentiableOn hu2 hR hRd hi hk
+  refine (add_le_add_right hdef _).trans_eq ?_
+  rw [hsplit, hsplit]
+  ring
 
 end TauCeti

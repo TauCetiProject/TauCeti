@@ -33,10 +33,10 @@ the two consistency errors of the Crank–Nicolson method, with the constants of
 kernels:
 
 * the midpoint rule, `‖f b - f a - (b - a) f'(m)‖ ≤ ((b - a)² / 8) ∫ₐᵇ ‖f'''‖`
-  (`TauCeti.eNorm_sub_sub_smul_midpoint_le_mul_lintegral`);
+  (`TauCeti.eNorm_sub_sub_smul_add_div_two_le_mul_lintegral`);
 * the trapezoid average against the midpoint value,
   `‖(f a + f b) / 2 - f m‖ ≤ ((b - a) / 4) ∫ₐᵇ ‖f''‖`
-  (`TauCeti.eNorm_inv_two_smul_add_sub_midpoint_le_mul_lintegral`).
+  (`TauCeti.eNorm_inv_two_smul_add_sub_add_div_two_le_mul_lintegral`).
 
 The bounds are in `ℝ≥0∞` with lower Lebesgue integrals, so the highest derivative need be
 neither continuous, measurable nor integrable.
@@ -179,11 +179,16 @@ theorem eNorm_taylor_two_right_le_mul_lintegral {f f' f'' f''' : ℝ → E} {a b
       · exact hx.2
   simpa using h
 
+private theorem hasDerivWithinAt_mono {f f' : ℝ → E} {s t : Set ℝ} (hst : s ⊆ t)
+    (hf : ∀ x ∈ t, HasDerivWithinAt f (f' x) t x) :
+    ∀ x ∈ s, HasDerivWithinAt f (f' x) s x :=
+  fun x hx ↦ (hf x (hst hx)).mono hst
+
 /-- **The midpoint rule.** If `f`, `f'` and `f''` have derivatives `f'`, `f''` and `f'''`
-within `[a, b]` at every point of `[a, b]`, then the difference quotient of `f` over `[a, b]`
-differs from `f'` at the midpoint by
+within `[a, b]` at every point of `[a, b]`, then the increment of `f` over `[a, b]`
+satisfies the midpoint-rule bound
 `‖f b - f a - (b - a) f'((a + b) / 2)‖ ≤ ((b - a)² / 8) ∫ₐᵇ ‖f'''‖`. -/
-theorem eNorm_sub_sub_smul_midpoint_le_mul_lintegral {f f' f'' f''' : ℝ → E} {a b : ℝ}
+theorem eNorm_sub_sub_smul_add_div_two_le_mul_lintegral {f f' f'' f''' : ℝ → E} {a b : ℝ}
     (hab : a ≤ b) (hf : ∀ x ∈ Icc a b, HasDerivWithinAt f (f' x) (Icc a b) x)
     (hf' : ∀ x ∈ Icc a b, HasDerivWithinAt f' (f'' x) (Icc a b) x)
     (hf'' : ∀ x ∈ Icc a b, HasDerivWithinAt f'' (f''' x) (Icc a b) x) :
@@ -193,13 +198,13 @@ theorem eNorm_sub_sub_smul_midpoint_le_mul_lintegral {f f' f'' f''' : ℝ → E}
   have hmb : (a + b) / 2 ≤ b := by linarith
   set m := (a + b) / 2
   have hL := eNorm_taylor_two_right_le_mul_lintegral ham
-    (fun x hx ↦ (hf x (Icc_subset_Icc_right hmb hx)).mono (Icc_subset_Icc_right hmb))
-    (fun x hx ↦ (hf' x (Icc_subset_Icc_right hmb hx)).mono (Icc_subset_Icc_right hmb))
-    (fun x hx ↦ (hf'' x (Icc_subset_Icc_right hmb hx)).mono (Icc_subset_Icc_right hmb))
+    (hasDerivWithinAt_mono (Icc_subset_Icc_right hmb) hf)
+    (hasDerivWithinAt_mono (Icc_subset_Icc_right hmb) hf')
+    (hasDerivWithinAt_mono (Icc_subset_Icc_right hmb) hf'')
   have hR := eNorm_taylor_two_left_le_mul_lintegral hmb
-    (fun x hx ↦ (hf x (Icc_subset_Icc_left ham hx)).mono (Icc_subset_Icc_left ham))
-    (fun x hx ↦ (hf' x (Icc_subset_Icc_left ham hx)).mono (Icc_subset_Icc_left ham))
-    (fun x hx ↦ (hf'' x (Icc_subset_Icc_left ham hx)).mono (Icc_subset_Icc_left ham))
+    (hasDerivWithinAt_mono (Icc_subset_Icc_left ham) hf)
+    (hasDerivWithinAt_mono (Icc_subset_Icc_left ham) hf')
+    (hasDerivWithinAt_mono (Icc_subset_Icc_left ham) hf'')
   calc ‖f b - f a - (b - a) • f' m‖ₑ
       = ‖(f b - f m - (b - m) • f' m - ((b - m) ^ 2 / 2) • f'' m) +
           (f m - f a - (m - a) • f' m + ((m - a) ^ 2 / 2) • f'' m)‖ₑ := by
@@ -216,7 +221,7 @@ theorem eNorm_sub_sub_smul_midpoint_le_mul_lintegral {f f' f'' f''' : ℝ → E}
 /-- **The trapezoid average against the midpoint value.** If `f` has derivative `f'` and `f'`
 has derivative `f''` within `[a, b]` at every point of `[a, b]`, then
 `‖(f a + f b) / 2 - f ((a + b) / 2)‖ ≤ ((b - a) / 4) ∫ₐᵇ ‖f''‖`. -/
-theorem eNorm_inv_two_smul_add_sub_midpoint_le_mul_lintegral {f f' f'' : ℝ → E} {a b : ℝ}
+theorem eNorm_inv_two_smul_add_sub_add_div_two_le_mul_lintegral {f f' f'' : ℝ → E} {a b : ℝ}
     (hab : a ≤ b) (hf : ∀ x ∈ Icc a b, HasDerivWithinAt f (f' x) (Icc a b) x)
     (hf' : ∀ x ∈ Icc a b, HasDerivWithinAt f' (f'' x) (Icc a b) x) :
     ‖(2⁻¹ : ℝ) • (f a + f b) - f ((a + b) / 2)‖ₑ ≤
@@ -225,11 +230,11 @@ theorem eNorm_inv_two_smul_add_sub_midpoint_le_mul_lintegral {f f' f'' : ℝ →
   have hmb : (a + b) / 2 ≤ b := by linarith
   set m := (a + b) / 2
   have hL := eNorm_sub_sub_smul_le_mul_lintegral ham
-    (fun x hx ↦ (hf x (Icc_subset_Icc_right hmb hx)).mono (Icc_subset_Icc_right hmb))
-    (fun x hx ↦ (hf' x (Icc_subset_Icc_right hmb hx)).mono (Icc_subset_Icc_right hmb))
+    (hasDerivWithinAt_mono (Icc_subset_Icc_right hmb) hf)
+    (hasDerivWithinAt_mono (Icc_subset_Icc_right hmb) hf')
   have hR := eNorm_sub_sub_smul_left_le_mul_lintegral hmb
-    (fun x hx ↦ (hf x (Icc_subset_Icc_left ham hx)).mono (Icc_subset_Icc_left ham))
-    (fun x hx ↦ (hf' x (Icc_subset_Icc_left ham hx)).mono (Icc_subset_Icc_left ham))
+    (hasDerivWithinAt_mono (Icc_subset_Icc_left ham) hf)
+    (hasDerivWithinAt_mono (Icc_subset_Icc_left ham) hf')
   rw [show m - a = (b - a) / 2 by ring] at hL
   rw [show b - m = (b - a) / 2 by ring] at hR
   calc ‖(2⁻¹ : ℝ) • (f a + f b) - f m‖ₑ
