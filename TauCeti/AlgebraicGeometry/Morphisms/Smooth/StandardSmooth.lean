@@ -129,7 +129,8 @@ theorem exists_isStandardSmoothOfRelativeDimension_of_section {X S : Scheme.{u}}
       (_ : s ⁻¹ᵁ V.val = W.val), (f.appLE W V e).hom.IsStandardSmoothOfRelativeDimension d := by
   obtain ⟨W₂, hW₂, V₂, hV₂, hxV₂, e₂, h₂⟩ := hchart
   obtain ⟨c, hcle, hyc⟩ := hW₂.exists_basicOpen_le (V := s ⁻¹ᵁ V₂) ⟨y, hxV₂⟩
-    (by simpa only [Scheme.Hom.mem_preimage, TauCeti.AlgebraicGeometry.section_apply hs] using e₂ hxV₂)
+    (by
+      simpa only [Scheme.Hom.mem_preimage, TauCeti.AlgebraicGeometry.section_apply hs] using e₂ hxV₂)
   let W : S.affineOpens := ⟨S.basicOpen c, hW₂.basicOpen c⟩
   let V : X.affineOpens := ⟨X.basicOpen (f.appLE W₂ V₂ e₂ c), hV₂.basicOpen _⟩
   have hV_eq : V.val = V₂ ⊓ f ⁻¹ᵁ W.val := Scheme.basicOpen_appLE f V₂ W₂ e₂ c
