@@ -26,6 +26,8 @@ is needed, as in the theory of projective representations and for central extens
 
 * `TauCeti.smul_mul_smul_of_smul_eq_self`: for a trivial action on a multiplicative structure,
   multiplication is equivariant, `g • m * g • n = g • (m * n)`.
+* `TauCeti.mulDistribMulActionOfSMulEqSelf`: a scalar action which fixes every element is an action
+  by monoid endomorphisms.
 * `TauCeti.trivialMulDistribMulAction`: the trivial action of a monoid on a monoid by monoid
   endomorphisms, with `TauCeti.trivialMulDistribMulAction_smul`: under it every element is fixed.
 * `MonoidHom.toTrivialMulDistribMulActionHom`: every monoid hom is equivariant for the trivial
@@ -42,6 +44,17 @@ variable {G : Type*} {R : Type*} [Mul R] [SMul G R]
 theorem smul_mul_smul_of_smul_eq_self (htriv : ∀ (g : G) (m : R), g • m = m) (g : G) (m n : R) :
     g • m * g • n = g • (m * n) := by
   simp only [htriv]
+
+/-- A scalar action of a monoid `G` on a monoid `M` which fixes every element is an action by monoid
+endomorphisms. The scalar multiplication is the given one. In contrast to
+`TauCeti.trivialMulDistribMulAction`, this definition applies to statements about an action whose
+triviality is a hypothesis. It is reducible and deliberately not an instance. -/
+abbrev mulDistribMulActionOfSMulEqSelf {G M : Type*} [Monoid G] [Monoid M] [SMul G M]
+    (htriv : ∀ (g : G) (m : M), g • m = m) : MulDistribMulAction G M where
+  one_smul := htriv 1
+  mul_smul g h m := by rw [htriv, htriv, htriv]
+  smul_mul g m n := by rw [htriv, htriv, htriv]
+  smul_one g := htriv g 1
 
 /-- **The trivial action of a monoid `G` on a monoid `M`**, `g • a = a`. Its scalar
 multiplication is literally `fun _ a ↦ a`, so `g • a` unfolds to `a` at instance transparency.
