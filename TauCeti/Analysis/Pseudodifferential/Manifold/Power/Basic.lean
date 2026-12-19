@@ -385,7 +385,7 @@ theorem IsClassicalElliptic.domain_posPow_chartSobolevRealization_subset_range
   by_cases hG : 0 ≤ LinearPMap.greenOperator _ hA h
   · have hpos := (LinearPMap.greenOperator_nonneg_iff hA h).mp hG
     have hk : f ∈ ((chartSobolevRealization hμ hc ψ hψ P hm).posPow hA h k).domain :=
-      LinearPMap.posPow_domain_antitone hpos hks hf
+      LinearPMap.posPow_domain_antitone hks hf
     rw [LinearPMap.posPow_domain, LinearPMap.negPow_natCast hpos] at hk
     obtain ⟨g, rfl⟩ := hk
     exact hPe.greenOperator_pow_mem_range_chartSobolevToLp hA h k g
@@ -493,7 +493,7 @@ theorem range_chartSobolevToLp_subset_domain_posPow_chartSobolevRealization
     range (chartSobolevToLp μ hc ψ hμ hψ (mul_nonneg t.coe_nonneg hm)) ⊆
       (((chartSobolevRealization hμ hc ψ hψ P hm).posPow hA h s).domain : Set (Lp ℂ 2 μ)) := by
   rintro _ ⟨x, rfl⟩
-  exact LinearPMap.posPow_domain_antitone hpos hst
+  exact LinearPMap.posPow_domain_antitone hst
     (chartSobolevToLp_mem_domain_posPow hA h hpos hP hker x)
 
 /-! ### Evaluation on smooth functions -/

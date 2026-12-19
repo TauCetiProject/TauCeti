@@ -19,6 +19,7 @@ import Mathlib.Topology.Semicontinuity.Basic
 import TauCeti.AlgebraicGeometry.LineBundle.FieldExtension
 import TauCeti.AlgebraicGeometry.LineBundle.Seesaw
 import TauCeti.AlgebraicGeometry.ResidueField
+import TauCeti.AlgebraicGeometry.Restrict
 
 /-!
 # The locus where a line bundle is trivial on the fibres
@@ -197,11 +198,8 @@ theorem isClosed_setOf_pullback_fiberι_eq_one {X : Scheme.{u}} (c : LineBundleC
   -- of `f` to `f⁻¹ U`, which is the base change of `f` along `Spec Γ(S, U) ≅ U ⊆ S`.
   let e := U.property.isoSpec
   let g : (f ⁻¹ᵁ U.val).toScheme ⟶ Spec (.of Γ(S, U.val)) := f ∣_ U.val ≫ e.hom
-  have H : IsPullback (f ⁻¹ᵁ U.val).ι g f U.property.fromSpec := by
-    have H := (isPullback_morphismRestrict f U.val).flip.paste_vert
-      (IsPullback.of_vert_isIso (fst := U.val.ι) (snd := e.hom) (f := 𝟙 S)
-        (g := U.property.fromSpec) ⟨by simp [e, U.property.isoSpec_hom_fromSpec]⟩)
-    rwa [Category.comp_id] at H
+  have H : IsPullback (f ⁻¹ᵁ U.val).ι g f U.property.fromSpec :=
+    IsAffineOpen.isPullback_morphismRestrict_isoSpec f U.property
   have : IsNoetherianRing Γ(S, U.val) := IsLocallyNoetherian.component_noetherian U
   let : (f ⁻¹ᵁ U.val).toScheme.Over (Spec (.of Γ(S, U.val))) := ⟨g⟩
   have : IsProper ((f ⁻¹ᵁ U.val).toScheme ↘ Spec (.of Γ(S, U.val))) :=

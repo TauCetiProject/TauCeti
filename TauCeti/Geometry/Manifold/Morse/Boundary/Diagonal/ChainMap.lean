@@ -131,13 +131,8 @@ private theorem exists_isSliceChart_stableSet_inter_stableSet (h : IsMorseSmaleT
     hX₁.exists_isSliceChart_stableSet (hX₁.mfderiv_eq_zero_of_mem_stableSet hyq) hyq
   obtain ⟨L₂, φ₂, -, hy₂, hφ₂, hs₂⟩ :=
     hX₂.exists_isSliceChart_stableSet (hX₂.mfderiv_eq_zero_of_mem_stableSet hyr) hyr
-  have hc (L : Submodule ℝ E) : L.ClosedComplemented :=
-    Submodule.ClosedComplemented.of_finiteDimensional_quotient
-      (Submodule.isClosed_of_finiteDimensional _)
-  obtain ⟨φ, hyφ, hφ, hZ⟩ := exists_isSliceChart_inter_of_span_mtangentConeAt_sup_eq_top (by simp)
-    hφ₁ hφ₂ hs₁ hs₂ hy₁ hy₂ h₁₂ (hc _) (hc _) (hc _)
-  have hT := span_mtangentConeAt_inter_of_span_mtangentConeAt_sup_eq_top (by simp) hφ₁ hφ₂ hs₁ hs₂
-    hy₁ hy₂ h₁₂ (hc _) (hc _) (hc _)
+  obtain ⟨φ, hyφ, hφ, hZ, hT⟩ := exists_isSliceChart_inter_and_span_mtangentConeAt_inter_eq
+    (by simp) hφ₁ hφ₂ hs₁ hs₂ hy₁ hy₂ h₁₂
   refine ⟨_, φ, hyφ, hφ, hZ, ?_, by rw [hT, sup_comm, hU]⟩
   have hdim := Submodule.finrank_sup_add_finrank_inf_eq
     (Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) (hX₁.flow.stableSet q) y))

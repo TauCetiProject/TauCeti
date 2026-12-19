@@ -12,8 +12,9 @@ public import Mathlib.Algebra.Homology.HomotopyCategory.HomComplexCohomology
 # Cohomology of Hom complexes
 
 Mathlib's cohomology-class equivalence identifies exactness of a Hom complex with the
-subsingleton condition on its cohomology classes. No abelian hypothesis on the category is
-needed.
+subsingleton condition on its cohomology classes, so that exactness in degree `0` makes every
+morphism null-homotopic (`TauCeti.nonempty_homotopy_zero_of_exactAt_homComplex`). No abelian
+hypothesis on the category is needed.
 
 In an `R`-linear category, Mathlib's identification of cohomology classes of degree `n` with
 morphisms `K ⟶ L⟦n⟧` in the homotopy category is `R`-linear
@@ -38,6 +39,17 @@ theorem exactAt_homComplex_iff_subsingleton_cohomologyClass (n : ℤ) :
   rw [HomologicalComplex.exactAt_iff_isZero_homology,
     AddCommGrpCat.isZero_iff_subsingleton,
     (homologyAddEquiv K L n).toEquiv.subsingleton_congr]
+
+/-- If the Hom complex from `K` to `L` is exact in degree `0`, then every morphism `K ⟶ L` is
+null-homotopic. -/
+theorem nonempty_homotopy_zero_of_exactAt_homComplex (h : (HomComplex K L).ExactAt 0)
+    (f : K ⟶ L) : Nonempty (Homotopy f 0) := by
+  have := (exactAt_homComplex_iff_subsingleton_cohomologyClass 0).1 h
+  have hz : CohomologyClass.mk (Cocycle.ofHom f) = 0 := Subsingleton.elim _ _
+  rw [CohomologyClass.mk_eq_zero_iff,
+    mem_coboundaries_iff (Cocycle.ofHom f) (-1) (by simp)] at hz
+  obtain ⟨α, hα⟩ := hz
+  exact ⟨(Cochain.equivHomotopy f 0).symm ⟨α, by simpa using hα.symm⟩⟩
 
 end TauCeti
 

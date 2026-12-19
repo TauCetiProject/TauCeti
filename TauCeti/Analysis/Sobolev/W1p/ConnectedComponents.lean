@@ -187,9 +187,7 @@ private theorem componentW1pₗ_injective :
     rw [← h1, h3, h2]
   -- On the carrier of `c`, an open subset of `Ω`, `componentFun φ` is the constant `φ c`.
   obtain ⟨x, hx⟩ := c.carrierIn_nonempty
-  have hopen : IsOpen c.carrierIn := by
-    rw [ConnectedComponents.carrierIn_eq_connectedComponentIn hx]
-    exact Omega.isOpen.connectedComponentIn
+  have hopen : IsOpen c.carrierIn := Omega.isOpen.isOpen_carrierIn c
   refine eq_of_ae_eq_of_mem_nhds (μ := mu) (hopen.mem_nhds hx) (hopen.mem_nhds hx) ?_
     (ae_restrict_of_ae_restrict_of_subset c.carrierIn_subset hval)
   filter_upwards [ae_restrict_mem hopen.measurableSet] with y hy
