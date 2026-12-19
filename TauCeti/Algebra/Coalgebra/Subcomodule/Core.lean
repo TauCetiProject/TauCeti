@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.Flat.Basic
 public import TauCeti.Algebra.Coalgebra.Subcomodule.Lattice
 
 /-!
@@ -22,6 +23,12 @@ the largest subrepresentation with no vector of that weight; for a representatio
 highest weight vector this is its unique maximal proper subrepresentation (Jantzen,
 *Representations of Algebraic Groups*, II.2.4).
 
+Over a flat coalgebra the core has an explicit description: a vector lies in the core of `p`
+exactly when its coaction lies in the image of `p ⊗ C`
+(`TauCeti.Subcomodule.mem_core_iff_coact_mem_range`).
+For the kernel of a linear map `ξ` this says that the core of `ker ξ` consists of the vectors
+`m` with `(ξ ⊗ id) (coact m) = 0` (`TauCeti.Subcomodule.mem_core_ker_iff`).
+
 ## Main declarations
 
 * `TauCeti.Subcomodule.core`: the largest subcomodule contained in a submodule.
@@ -29,6 +36,16 @@ highest weight vector this is its unique maximal proper subrepresentation (Jantz
   property.
 * `TauCeti.Subcomodule.core_eq_self`: the core of a subcomodule is the subcomodule.
 * `TauCeti.Subcomodule.core_eq_top_iff`: the core is everything only for the top submodule.
+* `TauCeti.Subcomodule.mem_core_ker_iff`: over a flat coalgebra, a vector lies in the core of
+  the kernel of `ξ` exactly when `(ξ ⊗ id)` kills its coaction.
+* `TauCeti.Subcomodule.mem_core_iff_coact_mem_range`: over a flat coalgebra, a vector lies in
+  the core of `p` exactly when its coaction lies in the image of `p ⊗ C`.
+
+## References
+
+* J. C. Jantzen, *Representations of Algebraic Groups*, 2nd ed., 2003, II.2.4.
+* J.-P. Serre, *Groupe de Grothendieck des schémas en groupes réductifs déployés*, Publ. Math.
+  IHÉS 34 (1968), §1.5, Proposition 2.
 -/
 
 public section
@@ -90,6 +107,90 @@ theorem core_eq_top_iff {p : Submodule R M} : (core p : Subcomodule R C M) = ⊤
     exact core_toSubmodule_le p
   · rw [h]
     exact le_top
+
+end Subcomodule
+
+end TauCeti
+
+namespace TauCeti
+
+open scoped TensorProduct
+
+universe u v w x
+
+variable {R : Type u} {C : Type v} {M : Type w} {Y : Type x}
+variable [CommRing R] [AddCommGroup C] [Module R C] [Coalgebra R C] [Module.Flat R C]
+variable [AddCommGroup M] [Module R M] [Comodule R C M] [AddCommGroup Y] [Module R Y]
+
+namespace Subcomodule
+
+/-- Over a flat coalgebra, the vectors whose coaction is killed by `ξ ⊗ id` form a
+subcomodule. This is the helper for `mem_core_ker_iff`: the proof uses coassociativity and the
+exactness of `- ⊗ C` on the kernel of the map `(ξ ⊗ id) ∘ coact`. -/
+private def coactKer (ξ : M →ₗ[R] Y) : Subcomodule R C M :=
+  ofSubmodule (LinearMap.ker (ξ.rTensor C ∘ₗ Comodule.coact (R := R) (C := C) (M := M)))
+    fun {v} hv => by
+      let ρ := Comodule.coact (R := R) (C := C) (M := M)
+      let f := ξ.rTensor C ∘ₗ ρ
+      have hv' : f v = 0 := hv
+      have assoc : (TensorProduct.assoc R Y C C).toLinearMap ∘ₗ (ξ.rTensor C).rTensor C =
+          ξ.rTensor (C ⊗[R] C) ∘ₗ (TensorProduct.assoc R M C C).toLinearMap :=
+        TensorProduct.ext_threefold fun _ _ _ => rfl
+      have stable : f.rTensor C (ρ v) = 0 := by
+        apply (TensorProduct.assoc R Y C C).injective
+        have e := LinearMap.congr_fun assoc (ρ.rTensor C (ρ v))
+        simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap] at e
+        rw [map_zero, LinearMap.rTensor_comp_apply, e, Comodule.coassoc_apply,
+          ← LinearMap.comp_apply, LinearMap.rTensor_comp_lTensor,
+          ← LinearMap.lTensor_comp_rTensor, LinearMap.comp_apply]
+        exact (congrArg (LinearMap.lTensor Y (Coalgebra.comul (R := R) (A := C))) hv').trans
+          (map_zero _)
+      exact (Module.Flat.rTensor_exact C f.exact_subtype_ker_map (ρ v)).mp stable
+
+private theorem mem_coactKer_iff {ξ : M →ₗ[R] Y} {m : M} :
+    m ∈ (coactKer ξ : Subcomodule R C M) ↔
+      ξ.rTensor C (Comodule.coact (R := R) (C := C) (M := M) m) = 0 :=
+  mem_ofSubmodule.trans LinearMap.mem_ker
+
+/-- The subcomodule `coactKer ξ` lies in the kernel of `ξ`, by the counit law. -/
+private theorem coactKer_le_ker (ξ : M →ₗ[R] Y) :
+    (coactKer ξ : Subcomodule R C M).toSubmodule ≤ LinearMap.ker ξ := by
+  intro m hm
+  have h := mem_coactKer_iff.mp hm
+  have e := congrArg (LinearMap.lTensor Y (Coalgebra.counit (R := R) (A := C))) h
+  rw [map_zero, ← LinearMap.comp_apply, LinearMap.lTensor_comp_rTensor,
+    ← LinearMap.rTensor_comp_lTensor, LinearMap.comp_apply, Comodule.lTensor_counit_coact,
+    LinearMap.rTensor_tmul] at e
+  rw [LinearMap.mem_ker]
+  simpa only [TensorProduct.rid_tmul, one_smul, map_zero] using congrArg (TensorProduct.rid R Y) e
+
+/-- Over a flat coalgebra `C`, a vector lies in the core of the kernel of a linear map `ξ` exactly
+when `ξ ⊗ id` kills its coaction. -/
+theorem mem_core_ker_iff (ξ : M →ₗ[R] Y) {m : M} :
+    m ∈ (core (LinearMap.ker ξ) : Subcomodule R C M) ↔
+      ξ.rTensor C (Comodule.coact (R := R) (C := C) (M := M) m) = 0 := by
+  refine ⟨fun hm => ?_, fun h => ?_⟩
+  · obtain ⟨x, hx⟩ := (core (LinearMap.ker ξ) : Subcomodule R C M).coact_mem hm
+    rw [← hx]
+    clear hx hm
+    induction x with
+    | tmul y c =>
+      have hy : ξ y.val = 0 := LinearMap.mem_ker.mp (core_toSubmodule_le _ y.property)
+      simp [hy]
+    | add a b ha hb => simp only [map_add, ha, hb, add_zero]
+  · exact le_core_iff.mpr (coactKer_le_ker ξ) (mem_coactKer_iff.mpr h)
+
+/-- **The core over a flat coalgebra.** Over a flat coalgebra `C`, a vector `m` lies in the core
+of a submodule `p` exactly when its coaction lies in the image of `p ⊗ C` in `M ⊗ C`. -/
+theorem mem_core_iff_coact_mem_range (p : Submodule R M) {m : M} :
+    m ∈ (core p : Subcomodule R C M) ↔
+      Comodule.coact (R := R) (C := C) (M := M) m ∈
+        LinearMap.range (TensorProduct.map p.subtype (LinearMap.id : C →ₗ[R] C)) := by
+  have h := mem_core_ker_iff (C := C) p.mkQ (m := m)
+  rw [Submodule.ker_mkQ] at h
+  rw [h]
+  exact Module.Flat.rTensor_exact C (LinearMap.exact_subtype_mkQ p)
+    (Comodule.coact (R := R) (C := C) (M := M) m)
 
 end Subcomodule
 
