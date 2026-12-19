@@ -344,8 +344,6 @@ theorem fiberLocalSystemCohomologyEquiv_fiberLocalSystemMap_app {E'' : TopCat.{u
     ext y
     rw [fibrationLocalSystemMap_apply, cubicalChainModuleMap_apply]
   -- Including the fibre of `p` into `F'` and then mapping by `h` is mapping by `h` and then
-  -- including the fibre of `p''`.
-  -- Including the fibre of `p` into `F'` and then mapping by `h` is mapping by `h` and then
   -- including the fibre of `p''`. The fibre of `p''` over `(𝟙 B) b` is the fibre over `b` by
   -- definition, which the ascription records.
   have hincl : HomologicalComplex.homologyMap
@@ -361,12 +359,14 @@ theorem fiberLocalSystemCohomologyEquiv_fiberLocalSystemMap_app {E'' : TopCat.{u
       ← Functor.map_comp, ← Functor.map_comp]
     congr 2
     refine TopCat.ext fun e ↦ Fiber.ext ?_
-    refine (val_preimageFiberIncl (p := p''.hom) b _).trans ?_
-    refine Eq.trans ?_ (Fiber.val_map h.hom hh _).symm
-    refine Eq.trans ?_ (congrArg (mapOver h.hom hh) (val_preimageFiberIncl (p := p.hom) b e).symm)
-    refine (congrArg (incl p''.hom) (sq.fiberMap_apply_coe b e)).trans ?_
-    exact (ContinuousMap.congr_fun (mapOver_comp_incl (p := p.hom) (p' := p''.hom) h.hom hh)
-      e.val).symm
+    rw [ConcreteCategory.comp_apply, ConcreteCategory.comp_apply]
+    simp only [TopCat.hom_ofHom, val_preimageFiberIncl, Fiber.val_map]
+    -- On the left, the fibre of `p''` is the one over `(𝟙 B) b`, which is the fibre over `b`
+    -- only by definition, so `val_preimageFiberIncl` is applied there by unification rather than
+    -- by rewriting.
+    exact (val_preimageFiberIncl (p := p''.hom) b _).trans
+      ((congrArg (incl p''.hom) (sq.fiberMap_apply_coe b e)).trans
+        (DFunLike.congr_fun (mapOver_comp_incl h.hom hh) e.val).symm)
   -- The identification at `b` for `p''`, on a class of the fibre of `p''` over `b`.
   have key (y : ((normalizedCubicalChainComplex R).obj (p''.fiber b)).homology n) :
       (fiberLocalSystemCohomologyEquiv R Λ'' b n ((fiberLocalSystemObjIso Λ'' R n (.mk b)).inv y) :

@@ -291,7 +291,8 @@ private theorem fiberLocalSystemMapOver_app_symm (Λ : LiftingFunction (TopCat.o
     fiberLocalSystemCohomologyEquiv_fiberLocalSystemMap_app,
     ← coe_fiberLocalSystemCohomologyRepresentationEquivOfEq_apply R Λ b q hk,
     Representation.Equiv.apply_symm_apply]
-  rfl
+  -- The map of `sq.fiberLocalSystemMap` is `TopCat.Hom.hom (TopCat.ofHom h)`, which is `h`.
+  simp only [TopCat.hom_ofHom]
 
 omit [T2Space B] [CWComplex C] in
 /-- Restricted to `C`, `fiberLocalSystemMapOver` corresponds to
@@ -325,7 +326,10 @@ private theorem pullback_map_fiberLocalSystemMapOver_comp
     exact (LocalCoefficientSystem.pullbackIdIso (TopCat.of B)).hom.naturality
       (TopCat.serreFiberLocalSystemIsoFiberLocalSystem hp'' q Λ'' R).hom
   rw [← Functor.map_comp, hB, Functor.map_comp, TopCat.serreFiberLocalSystemOnMap_def]
-  -- The two presentations of the inclusion `C → B` agree definitionally.
+  -- The two sides differ only in the implicit target object of the composite:
+  -- `TopCat.serreFiberLocalSystemOn C R hp'' q` on the right restricts along
+  -- `⟨Subtype.val, continuous_subtypeVal⟩`, the left along `ContinuousMap.subtypeVal C`, which is
+  -- the same map by definition.
   rfl
 
 omit [CWComplex C] in
@@ -400,8 +404,10 @@ theorem serreSpectralSequenceSecondPageXIsoTwistedHomology_hom_naturality
     (fiberLocalSystemCohomologyRepresentationEquivOfEq R (p := TopCat.ofHom p'')
       hp''.nonempty_liftingFunction.some b q hk) ?hη
   case hη => exact fiberLocalSystemMapOver_app_symm R _ _ h hh q hk
-  -- The definitions compose through `X pq = X (pq.1, pq.2)` and through two presentations of the
-  -- inclusion `C → B`, which agree only definitionally, so the remaining steps rewrite with `erw`.
+  -- The definitions compose through `X pq = X (pq.1, pq.2)`, and the target
+  -- `TopCat.serreFiberLocalSystemOn` restricts along `⟨Subtype.val, continuous_subtypeVal⟩` while
+  -- Brown's identification on `C` restricts along `ContinuousMap.subtypeVal C`. These agree only
+  -- definitionally, so `rw` cannot abstract the composites and the remaining steps use `erw`.
   erw [reassoc_of% hSS, reassoc_of% key]
   -- On the coefficients: the cubical and simplicial morphisms of fibre homology correspond.
   have hcoef := pullback_map_fiberLocalSystemMapOver_comp (C := C) R
@@ -413,6 +419,8 @@ theorem serreSpectralSequenceSecondPageXIsoTwistedHomology_hom_naturality
     ((congrArg (fun φ ↦ (complexBasePair C).twistedHomologyCoefficientMap φ n) hcoef).trans
       ((complexBasePair C).twistedHomologyCoefficientMap_comp _ _ _ n))
   erw [hcoef']
+  -- What remains is a reassociation, but its implicit objects mix the same two presentations of
+  -- the inclusion `C → B`, so `rw [Category.assoc]` does not apply and `rfl` closes it.
   rfl
 
 end IsHurewiczFibration
@@ -452,7 +460,8 @@ theorem serreSpectralSequenceSecondPageXIsoTwistedHomology_hom_naturality
       serreFiberLocalSystemOnMap (B := TopCat.of B) C R hp hp'' (TopCat.hom_ext hh) q ≫
         serreFiberLocalSystemOnMap (B := TopCat.of B) C R hp'' (mem_serreFibrations_endpoint p'')
           (TopCat.hom_ext (endpoint_comp_incl p'')) q := by
-    rw [serreFiberLocalSystemOnMap_comp, serreFiberLocalSystemOnMap_comp]
+    rw [serreFiberLocalSystemOnMap_comp_serreFiberLocalSystemOnMap,
+      serreFiberLocalSystemOnMap_comp_serreFiberLocalSystemOnMap]
     congr 1
     exact TopCat.hom_ext (mapOver_comp_incl h hh)
   have := isIso_serreFiberLocalSystemOnMap_mooreReplacementIncl (B := TopCat.of B) C R hp q
