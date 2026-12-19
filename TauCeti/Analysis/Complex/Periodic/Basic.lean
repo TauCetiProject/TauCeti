@@ -238,20 +238,15 @@ theorem invQParam_qParam_eventuallyEq {h : ℝ} (hh : h ≠ 0) {q : ℂ}
   have hmul : (2 * π * I) * invQParam h q / h = Complex.log q := by
     simp only [invQParam]
     field_simp [Complex.ofReal_ne_zero.mpr hh]
-  have hlow : -π < ((2 * π * I) * invQParam h q / h).im := by
-    rw [hmul]
-    exact Complex.neg_pi_lt_log_im q
-  have hhigh : ((2 * π * I) * invQParam h q / h).im < π := by
-    rw [hmul, Complex.log_im]
-    apply Complex.arg_lt_pi_iff.mpr
-    exact (mem_slitPlane_iff.mp hq).imp le_of_lt id
-  have hc : Continuous (fun z : ℂ ↦ ((2 * π * I) * z / h).im) :=
-    Complex.continuous_im.comp ((continuous_const.mul continuous_id).div_const (h : ℂ))
-  have helow := continuousAt_const.eventually_lt hc.continuousAt hlow
-  have hehigh := hc.continuousAt.eventually_lt continuousAt_const hhigh
-  filter_upwards [helow, hehigh] with z hzlow hzhigh
+  have hlim : Filter.Tendsto (fun z : ℂ ↦ (2 * π * I) * z / h)
+      (𝓝 (invQParam h q)) (𝓝 (Complex.log q)) := by
+    rw [← hmul]
+    exact ((continuous_const.mul continuous_id).div_const (h : ℂ)).continuousAt.tendsto
+  have hleft := Complex.expOpenPartialHomeomorph.eventually_left_inverse' hq
+  filter_upwards [hlim.eventually hleft] with z hz
+  change Complex.log (Complex.exp ((2 * π * I) * z / h)) = (2 * π * I) * z / h at hz
   simp only [invQParam, qParam]
-  rw [Complex.log_exp hzlow hzhigh.le]
+  rw [hz]
   simp only [id_eq]
   field_simp [Complex.ofReal_ne_zero.mpr hh]
 

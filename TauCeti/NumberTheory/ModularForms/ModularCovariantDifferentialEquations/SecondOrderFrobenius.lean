@@ -146,7 +146,7 @@ theorem serreEuler_eventuallyEq_cuspPullback (k : ℂ) {F : ℍ → ℂ} {q : �
   have hinv := TauCeti.Periodic.analyticAt_invQParam (h := 1) hq
   filter_upwards [hinv.differentiableAt.continuousAt.tendsto.eventually
       hF.eventually_analyticAt, isOpen_slitPlane.mem_nhds hq,
-    (Metric.isOpen_ball.mem_nhds (show q ∈ Metric.ball (0 : ℂ) 1 by simpa using hq1))]
+    continuous_norm.continuousAt.eventually_lt continuousAt_const hq1]
     with z hFz hz hz1
   exact (cuspPullback_serreDerivative k (mdifferentiableAt_of_analyticAt_lift
     (Function.Periodic.im_invQParam_pos_of_norm_lt_one one_pos (by simpa using hz1)
@@ -224,8 +224,7 @@ theorem secondOrderSerreEuler_eq (k : ℂ) {e b₁ b₀ y : ℂ → ℂ} {q : �
   simp only [eulerDeriv, secondOrderFirstCoeff, secondOrderZeroCoeff]
   ring
 
-/-- The Euler equation is exactly the associated ordinary regular-singular equation away from
-the cusp. -/
+/-- The Euler equation is exactly the associated ordinary equation away from the cusp. -/
 theorem secondOrderSerreEuler_eq_sq_mul_ordinary (k : ℂ) {e b₁ b₀ y : ℂ → ℂ} {q : ℂ}
     (hq : q ≠ 0) (he : DifferentiableAt ℂ e q) (hy : DifferentiableAt ℂ y q)
     (hy' : DifferentiableAt ℂ (deriv y) q) :
@@ -258,13 +257,13 @@ theorem regularSingular_indicial_eq_modular (k b₁₀ b₀₀ ρ : ℂ) :
 
 /-! ### Convergent Frobenius solutions of the native modular equation -/
 
-/-- The coefficient of `y'` in the ordinary regular-singular equation associated to the
+/-- The coefficient of `y'` in the ordinary equation associated to the
 second-order modular equation. -/
 def modularOrdinaryFirstCoeff (k : ℂ) (B₁ : ℍ → ℂ) (q : ℂ) : ℂ :=
   (1 + secondOrderFirstCoeff k (UpperHalfPlane.cuspFunction 1 EisensteinSeries.E2)
     ((UpperHalfPlane.cuspFunction 1) B₁) q) / q
 
-/-- The coefficient of `y` in the ordinary regular-singular equation associated to the
+/-- The coefficient of `y` in the ordinary equation associated to the
 second-order modular equation. -/
 def modularOrdinaryZeroCoeff (k : ℂ) (B₁ B₀ : ℍ → ℂ) (q : ℂ) : ℂ :=
   secondOrderZeroCoeff k (UpperHalfPlane.cuspFunction 1 EisensteinSeries.E2)
@@ -523,6 +522,46 @@ private theorem transfer_of_ordinary_germ (k : ℂ) {B₁ B₀ F : ℍ → ℂ} 
   rw [hsecond hmem, hderiv hmem, heq hmem]
   exact hode
 
+private theorem modular_solution_of_ordinary_series (k : ℂ) {B₁ B₀ F : ℍ → ℂ}
+    {r : ℝ} {a : ℕ → ℂ} {w : ℂ → ℂ}
+    (hs : ∀ q, ‖q‖ < r → Summable fun s ↦ a s * q ^ s)
+    (hd : DifferentiableOn ℂ w {q | q ∈ slitPlane ∧ ‖q‖ < r})
+    (hode : ∀ q, q ∈ slitPlane → ‖q‖ < r →
+      deriv (deriv w) q + modularOrdinaryFirstCoeff k B₁ q * deriv w q +
+        modularOrdinaryZeroCoeff k B₁ B₀ q * w q = 0)
+    (heq : Set.EqOn (UpperHalfPlane.cuspFunction 1 F) w
+      {q | q ∈ slitPlane ∧ ‖q‖ < r ∧ ‖q‖ < 1}) :
+    (∀ q, ‖q‖ < r → Summable fun s ↦ a s * q ^ s) ∧
+      DifferentiableOn ℂ (UpperHalfPlane.cuspFunction 1 F)
+        {q | q ∈ slitPlane ∧ ‖q‖ < r ∧ ‖q‖ < 1} ∧
+      ∀ q, q ∈ slitPlane → ‖q‖ < r → ‖q‖ < 1 →
+        secondOrderSerreOperator k B₁ B₀ F
+          (UpperHalfPlane.ofComplex (Function.Periodic.invQParam 1 q)) = 0 := by
+  have hcusp : ∀ q : ℂ, q ∈ slitPlane → ‖q‖ < r → ‖q‖ < 1 →
+      AnalyticAt ℂ (UpperHalfPlane.cuspFunction 1 F) q :=
+    fun q hq hqr hq1 ↦ analyticAt_cusp_of_series hd heq hq hqr hq1
+  refine ⟨hs, ?_, ?_⟩
+  · intro q hq
+    exact (hcusp q hq.1 hq.2.1 hq.2.2).differentiableAt.differentiableWithinAt
+  · intro q hq hqr hq1
+    exact (transfer_of_ordinary_germ k
+      ((TauCeti.UpperHalfPlane.analyticAt_cuspFunction_iff one_ne_zero hq).mp
+        (hcusp q hq hqr hq1)) hq hqr hq1 heq (hode q hq hqr)).2
+
+private theorem modular_solution_of_nonpositive_radius (k : ℂ) {B₁ B₀ F : ℍ → ℂ}
+    {r : ℝ} (hr : ¬0 < r) (a : ℕ → ℂ) :
+    (∀ q, ‖q‖ < r → Summable fun s ↦ a s * q ^ s) ∧
+      DifferentiableOn ℂ ((UpperHalfPlane.cuspFunction 1) F)
+        {q | q ∈ slitPlane ∧ ‖q‖ < r ∧ ‖q‖ < 1} ∧
+      ∀ q, q ∈ slitPlane → ‖q‖ < r → ‖q‖ < 1 →
+        secondOrderSerreOperator k B₁ B₀ F
+          (UpperHalfPlane.ofComplex (Function.Periodic.invQParam 1 q)) = 0 := by
+  have hnot : ∀ q : ℂ, ¬‖q‖ < r :=
+    fun q ↦ not_lt_of_ge ((le_of_not_gt hr).trans (norm_nonneg q))
+  exact ⟨fun q hqr ↦ False.elim (hnot q hqr),
+    fun q hq ↦ False.elim (hnot q hq.2.1),
+    fun q _ hqr _ ↦ False.elim (hnot q hqr)⟩
+
 /-- If the cusp pullback of a given `F` agrees with the resonant
 Frobenius expression on the slit disc of radius `min r 1`, then the `b` coefficient
 series is summable for `‖q‖ < r` and `F` satisfies the Serre equation at the
@@ -564,25 +603,11 @@ theorem regularSingular_log_modular_solution (k α₁ α₂ c : ℂ) (N : ℕ)
       hroot hN ha hb hb'
       (w := fun q ↦ q ^ α₂ * (∑' s, b s * q ^ s) +
         c * (q ^ α₁ * (∑' s, a s * q ^ s) * log q)) (by simp)
-    have hcusp : ∀ q : ℂ, q ∈ slitPlane → ‖q‖ < r → ‖q‖ < 1 →
-        AnalyticAt ℂ (UpperHalfPlane.cuspFunction 1 F) q := by
-      intro q hq hqr hq1
-      apply analyticAt_cusp_of_series (by simpa using hreg.2.1)
-        (fun z hz ↦ hseries z hz.1 hz.2.1 hz.2.2) hq hqr hq1
-    refine ⟨by simpa using hreg.1, ?_, ?_⟩
-    · intro q hq
-      exact (hcusp q hq.1 hq.2.1 hq.2.2).differentiableAt.differentiableWithinAt
-    · intro q hq hqr hq1
-      apply (transfer_of_ordinary_germ k
-        ((TauCeti.UpperHalfPlane.analyticAt_cuspFunction_iff one_ne_zero hq).mp
-          (hcusp q hq hqr hq1)) hq hqr hq1
-        (fun z hz ↦ hseries z hz.1 hz.2.1 hz.2.2) ?_).2
-      simpa using hreg.2.2 q (by simpa using hq) (by simpa using hqr)
-  · have hnot : ∀ q : ℂ, ¬‖q‖ < r :=
-      fun q ↦ not_lt_of_ge ((le_of_not_gt hr).trans (norm_nonneg q))
-    exact ⟨fun q hqr ↦ False.elim (hnot q hqr),
-      fun q hq ↦ False.elim (hnot q hq.2.1),
-      fun q _ hqr _ ↦ False.elim (hnot q hqr)⟩
+    apply modular_solution_of_ordinary_series k (by simpa using hreg.1)
+      (by simpa using hreg.2.1) (by simpa using hreg.2.2)
+    intro q hq
+    exact hseries q hq.1 hq.2.1 hq.2.2
+  · exact modular_solution_of_nonpositive_radius k hr b
 
 
 /-- If the cusp pullback of a given `F` agrees with the Frobenius series
@@ -612,23 +637,16 @@ theorem regularSingular_modular_solution (k ρ : ℂ) {B₁ B₀ F : ℍ → ℂ
   · have hroot : ρ * (ρ - 1) + fs 0 * ρ + gs 0 = 0 := by
       rw [regularSingular_indicial_eq_modular_of_coefficients hr k ρ B₁ B₀ fs gs hf hg]
       exact hρ hr
-    have hb' : ∀ s : ℕ,
-        ((ρ + s) * (ρ + s - 1) + fs 0 * (ρ + s) + gs 0) * a (s + 0) =
-          -∑ j ∈ Finset.range (s + 0), ((ρ + j) * fs (s + 0 - j) + gs (s + 0 - j)) * a j -
-            (0 : ℂ) * ((2 * (ρ + s) - 1) * a s +
-              ∑ j ∈ Finset.range (s + 1), fs (s - j) * a j) := by
-      intro s
-      rcases Nat.eq_zero_or_pos s with rfl | hs
-      · simpa using congrArg (· * a 0) hroot
-      · simpa using ha s hs
-    simpa only [zero_mul, add_zero] using
-      regularSingular_log_modular_solution (a := a) (b := a) k ρ ρ 0 0 hf hg hρ (by simp) ha
-        (by intro s hs; exact False.elim (Nat.not_lt_zero s hs)) hb'
-        (fun q hq hqr hq1 ↦ by simpa using hseries q hq hqr hq1)
-  · have hnot : ∀ q : ℂ, ¬‖q‖ < r :=
-      fun q ↦ not_lt_of_ge ((le_of_not_gt hr).trans (norm_nonneg q))
-    exact ⟨fun q hqr ↦ False.elim (hnot q hqr),
-      fun q hq ↦ False.elim (hnot q hq.2.1),
-      fun q _ hqr _ ↦ False.elim (hnot q hqr)⟩
+    have hreg := TauCeti.regularSingular_solution (z₀ := 0) (r := r) (fs := fs)
+      (gs := gs) (a := a) (ρ := ρ) (f := modularOrdinaryFirstCoeff k B₁)
+      (g := modularOrdinaryZeroCoeff k B₁ B₀)
+      (fun q hq hqr ↦ by simpa using hf q (by simpa using hq) (by simpa using hqr))
+      (fun q hq hqr ↦ by simpa using hg q (by simpa using hq) (by simpa using hqr))
+      hroot ha (w := fun q ↦ q ^ ρ * ∑' s, a s * q ^ s) (by simp)
+    apply modular_solution_of_ordinary_series k (by simpa using hreg.1)
+      (by simpa using hreg.2.1) (by simpa using hreg.2.2)
+    intro q hq
+    exact hseries q hq.1 hq.2.1 hq.2.2
+  · exact modular_solution_of_nonpositive_radius k hr a
 
 end TauCeti.ModularCovariantDifferentialEquations
