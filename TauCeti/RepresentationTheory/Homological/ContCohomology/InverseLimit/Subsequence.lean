@@ -65,10 +65,17 @@ theorem cochainLimitIso_hom_subsequence :
       (cochainLimitIso X).hom ≫ ((cochainTower X).limComplexSubsequenceIso φ hφ).hom := by
   apply (cochainTower (P ⋙ X)).isLimitLimComplexCone.hom_ext
   rintro ⟨i⟩
-  -- Reassociating the composite functors identifies the two reindexed cochain towers.
-  erw [ComplexTower.limComplexCone_π_app, Category.assoc, Category.assoc,
-    cochainLimitIso_hom_comp_π, ComplexTower.limComplexSubsequenceIso_hom_comp_π,
-    cochainLimitIso_hom_comp_π]
+  rw [ComplexTower.limComplexCone_π_app]
+  -- Reassociation of functors identifies the projection on reindexed cochains
+  -- with the projection on the subsequence of the original cochain tower.
+  have hπ : ((cochainTower X).limComplexSubsequenceIso φ hφ).hom ≫
+      (cochainTower (P ⋙ X)).limComplexπ i = (cochainTower X).limComplexπ (φ i) :=
+    (cochainTower X).limComplexSubsequenceIso_hom_comp_π φ hφ i
+  refine (Category.assoc _ _ _).trans (Eq.trans ?_ (Category.assoc _ _ _).symm)
+  refine (congrArg ((C).map (limit.pre X P) ≫ ·)
+    (cochainLimitIso_hom_comp_π (P ⋙ X) i)).trans ?_
+  refine Eq.trans ?_ ((congrArg ((cochainLimitIso X).hom ≫ ·) hπ).trans
+    (cochainLimitIso_hom_comp_π X (φ i))).symm
   exact ((C).map_comp _ _).symm.trans (congrArg (C).map (limit.pre_π X P (op i)))
 
 /-- The limit-cohomology comparison commutes with cofinal restriction. -/
@@ -79,7 +86,10 @@ theorem limitCohomologyEquiv_subsequence (n : ℕ) (x : continuousCohomology n (
   let H := HomologicalComplex.homologyFunctor (ModuleCat R) (.up ℕ) n
   have h := H.map_commSq ⟨cochainLimitIso_hom_subsequence X φ hφ⟩
   have e := forget₂_map_coeffMap (limit.pre X P) n
+  -- The forgetful homology comparison uses the underlying cochain complex, whereas
+  -- H sees the composite functor. Unfold these objects to reassociate the square.
   erw [← Category.assoc, ← Iso.comp_inv_eq] at e
+  -- The vertical composites are the homs of the isos defining limitCohomologyEquiv.
   exact congrArg (fun g ↦ g.hom x) ((CommSq.mk e).vert_comp h).w
 
 variable (hπ : ∀ i : ℕ, Function.Surjective (X.map (homOfLE (Nat.le_succ i)).op).hom)
@@ -119,7 +129,9 @@ theorem limOneToCohomology_subsequence (n : ℕ) :
     LinearEquiv.coe_toLinearMap, LinearEquiv.apply_symm_apply,
     ModuleTower.limOneEquivOfIso_symm_apply]
   have h := (cochainTower X).limOneToHomology_subsequence φ hφ
-    (cochainTower_shift_surjective X hX hπ) (i := n) (j := n + 1) rfl
+    (cochainTower_shift_surjective X hX hπ)
+    (fun k ↦ ((cochainTower X).term k).subsequence_shift_surjective φ hφ
+      (cochainTower_shift_surjective X hX hπ k)) (i := n) (j := n + 1) rfl
   rw [← LinearMap.comp_apply, h, LinearMap.comp_apply]
   have e := ModuleTower.limOneSubsequenceEquiv_naturality φ hφ (cochainTowerHomologyIso X n).inv
   exact congrArg _ (LinearMap.congr_fun e x)

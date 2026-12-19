@@ -54,26 +54,31 @@ private theorem sumProduct_π (n : ℕ) :
         C.productComplexπ (φ n + k) ≫ C.map (homOfLE (Nat.le_add_right (φ n) k)).op :=
   (C.subsequence φ).isLimitProductComplexFan.fac _ ⟨n⟩
 
+private theorem productMap_f_ext (i : ι)
+    {f : C.productComplex ⟶ (C.subsequence φ).productComplex}
+    {g : (C.term i).Product →ₗ[R] ((C.subsequence φ).term i).Product}
+    (h : ∀ x n, ((f ≫ (C.subsequence φ).productComplexπ n).f i).hom x = g x n) :
+    (f.f i).hom = g := by
+  refine LinearMap.ext fun x ↦ funext fun n ↦ ?_
+  specialize h x n
+  simp only [HomologicalComplex.comp_f, ModuleCat.hom_comp, productComplexπ_f_hom] at h
+  exact h
+
 private theorem restrictProduct_f (i : ι) :
     ((C.restrictProduct φ).f i).hom = (C.term i).subsequenceRestriction φ := by
-  apply LinearMap.ext
-  intro x
-  funext n
-  have h := congrArg (fun f ↦ (f.f i).hom x) (C.restrictProduct_π φ n)
-  simp only [HomologicalComplex.comp_f, ModuleCat.hom_comp, productComplexπ_f_hom] at h
-  exact h.trans ((C.term i).subsequenceRestriction_apply φ x n).symm
+  refine C.productMap_f_ext φ i fun x n ↦ ?_
+  rw [restrictProduct_π, productComplexπ_f_hom]
+  exact ((C.term i).subsequenceRestriction_apply φ x n).symm
 
 private theorem sumProduct_f (i : ι) :
     ((C.sumProduct φ).f i).hom = (C.term i).subsequenceSum φ := by
-  apply LinearMap.ext
-  intro x
-  funext n
-  have h := congrArg (fun f ↦ (f.f i).hom x) (C.sumProduct_π φ n)
+  refine C.productMap_f_ext φ i fun x n ↦ ?_
+  rw [sumProduct_π]
   simp only [HomologicalComplex.comp_f, HomologicalComplex.sum_f, ModuleCat.hom_sum,
-    ModuleCat.hom_comp, productComplexπ_f_hom, LinearMap.sum_apply] at h
+    ModuleCat.hom_comp, productComplexπ_f_hom, LinearMap.sum_apply]
   have e := (C.term i).subsequenceSum_apply φ x n
   simp only [ModuleTower.transitionOfLE_def] at e
-  exact h.trans e.symm
+  exact e.symm
 
 private theorem restrictProduct_shift :
     C.restrictProduct φ ≫ (C.subsequence φ).productComplexShift =
@@ -95,6 +100,7 @@ private theorem homologyMap_sumProduct (i : ι) (x : (C.homology i).Product) :
     sumProduct_π, HomologicalComplex.homologyMap_sum, ModuleTower.subsequenceSum_apply]
   simp only [ModuleCat.hom_sum, LinearMap.sum_apply, HomologicalComplex.homologyMap_comp,
     productHomologyEquiv_apply, ModuleTower.transitionOfLE_def]
+  -- The homology tower maps each order arrow to homologyMap of the corresponding C.map.
   rfl
 
 variable (hφ : ∀ n, ∃ m, n ≤ φ m)
@@ -103,16 +109,12 @@ variable (hφ : ∀ n, ∃ m, n ≤ φ m)
 and the block-sum equivalence on the first derived limit of homology. -/
 theorem limOneToHomology_subsequence
     (hC : ∀ i, Function.Surjective (C.term i).shift)
+    (hD : ∀ k, Function.Surjective ((C.subsequence φ).term k).shift)
     {i j : ι} (hij : c.Rel i j) :
-    let hD : ∀ k, Function.Surjective ((C.subsequence φ).term k).shift := fun k ↦
-      ((C.subsequence φ).term k).subsingleton_limOne_iff.mp
-        (((C.term k).limOneSubsequenceEquiv φ hφ).toEquiv.subsingleton_congr.mp
-          ((C.term k).subsingleton_limOne_iff.mpr (hC k)))
     (HomologicalComplex.homologyMap (C.limComplexSubsequenceIso φ hφ).hom j).hom ∘ₗ
         C.limOneToHomology hC hij =
       (C.subsequence φ).limOneToHomology hD hij ∘ₗ
         ((C.homology i).limOneSubsequenceEquiv φ hφ).toLinearMap := by
-  intro hD
   let f : C.shortComplex ⟶ (C.subsequence φ).shortComplex :=
     ShortComplex.homMk (C.limComplexSubsequenceIso φ hφ).hom (C.restrictProduct φ)
       (C.sumProduct φ) (by
@@ -125,8 +127,8 @@ theorem limOneToHomology_subsequence
   ext x
   simp only [LinearMap.comp_apply, Submodule.mkQ_apply, limOneToHomology_mk,
     LinearEquiv.coe_toLinearMap, ModuleTower.limOneSubsequenceEquiv_mk]
-  -- Align the short-complex objects with the concrete limit and product complexes.
-  erw [← ModuleCat.comp_apply, hδ, ModuleCat.comp_apply]
+  -- Evaluate the naturality square on the product class before comparing block sums.
+  refine (congrArg (fun g ↦ g.hom ((C.productHomologyEquiv i).symm x)) hδ).trans ?_
   exact congrArg (((C.subsequence φ).shortComplex_shortExact hD).δ i j hij)
     (C.homologyMap_sumProduct φ i x)
 
