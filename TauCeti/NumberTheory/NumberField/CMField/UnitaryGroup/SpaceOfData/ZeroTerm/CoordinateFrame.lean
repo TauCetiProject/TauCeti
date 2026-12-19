@@ -17,7 +17,9 @@ inclusion of the coordinate vectors `{i // p i}`. An element `g ∈ G(s)` is rea
 coordinates `x g x⁻¹` (`TauCeti.FramedHermitianSpace.rationalCoords`), at the infinite and at the
 finite places. If these coordinates preserve the span of `k` and agree with `ι (x₀ g₀ x₀⁻¹)` on
 the core modulo that span, then `g` maps the adelic frame `x⁻¹ k` to `x⁻¹ k a`, with `a` the block
-of `x g x⁻¹` on `{i // p i}`, and acts on the core modulo `k` by `g₀`. The parabolic law of the
+of `x g x⁻¹` on `{i // p i}`, and acts on the core modulo `k` by `g₀`
+(`TauCeti.IsotropicSplitting.smul_kVec_of_k_eq_submatrix_one`,
+`TauCeti.IsotropicSplitting.exists_smul_coreVec_eq_of_k_eq_submatrix_one`). The parabolic law of the
 zero term then gives `ev_D(ω(g) f) = χ_𝔸(det a)⁻¹ · ω₀(g₀) ev_D(f)`, with `χ_𝔸 = υ |·|^{−1/2}`
 the adelic character of the Weil data. For integer weights `wt` and the coordinates of positive
 weight: if `x g x⁻¹` agrees in the columns of positive weight with a matrix `C` that is the
@@ -25,9 +27,6 @@ identity at the entries `(i, l)` with `wt i ≤ min 0 (wt l)`, then `det a = det
 
 ## Main results
 
-* `TauCeti.IsotropicSplitting.smul_kVec_of_k_eq_submatrix_one`,
-  `TauCeti.IsotropicSplitting.exists_smul_coreVec_eq_of_k_eq_submatrix_one`: `g` maps the adelic
-  frame `x⁻¹ k` to `x⁻¹ k a` and acts on the core modulo `k` by `g₀`.
 * `TauCeti.IsotropicSplitting.zeroTerm_dataWeilRep_of_k_eq_submatrix_one`: the transformation
   law `ev_D(ω(g) f) = χ_𝔸(det a)⁻¹ · ω₀(g₀) ev_D(f)`.
 * `TauCeti.IsotropicSplitting.zeroTerm_dataWeilRep_of_posWeight_of_eq_one_of_wt_le_min`: for the
@@ -35,9 +34,8 @@ identity at the entries `(i, l)` with `wt i ≤ min 0 (wt l)`, then `det a = det
 
 ## References
 
-Ported from `New.Seesaw.zeroTerm_omega_of_inclMatrix`, `New.Seesaw.kAdelic_mul_submatrix` and
-`New.Seesaw.actsOnFrame_submatrix_ratCoordMatrix` in `src/Lib/Weil/Periods/ConstantTerm.lean` of
-the community Riemann Hypothesis repository
+Ported from `New.Seesaw.zeroTerm_omega_of_inclMatrix` in `src/Lib/Weil/Periods/ConstantTerm.lean`
+of the community Riemann Hypothesis repository
 (https://github.com/leanprover-community/riemann-hypothesis, commit `bc0e48a9c6`, Apache 2.0; it
 descends from https://github.com/lsernau/grh-lean). The source takes the coordinates of positive
 weight, asks `det C` to be a norm-one idele `u` and writes the scalar as `υ(u)⁻¹`; here `det C` is
@@ -62,61 +60,6 @@ variable {E : Type} [Field E] [NumberField E] [IsCMField E] {n n₀ : Type*} [Fi
   [DecidableEq n] [Fintype n₀] [DecidableEq n₀] {s : n → ℤˣ} {s₀ : n₀ → ℤˣ}
   {V : FramedHermitianSpace E s} {V₀ : FramedHermitianSpace E s₀} {p : n → Prop}
   [DecidablePred p] (D : IsotropicSplitting V.gram V₀.gram {i // p i})
-
-/-- Let the frame `k` of `D` be the coordinate vectors `{i // p i}`. If the rational coordinates
-`x g x⁻¹` of `g` preserve the span of these vectors, at the infinite and at the finite places, then
-`g` maps `x⁻¹ k v` to `x⁻¹ k (a v)`, with `a` the block of `x g x⁻¹` on `{i // p i}`. -/
-theorem smul_kVec_of_k_eq_submatrix_one
-    (hD : D.k = (1 : Matrix n n E).submatrix id Subtype.val)
-    {g : adelicUnitaryGroup E s}
-    (h_tri : ∀ i l, ¬p i → p l →
-      (V.rationalCoords g).1 i l = 0 ∧ (V.rationalCoords g).2 i l = 0)
-    (v : ({i // p i} → InfiniteAdeleRing E) × ({i // p i} → 𝔸ᶠ[E])) :
-    g • D.kVec v = D.kVec (Prod.adelicMulVec
-      ((V.rationalCoords g).1.submatrix Subtype.val Subtype.val,
-        (V.rationalCoords g).2.submatrix Subtype.val Subtype.val) v) := by
-  -- In each component, `G (x⁻¹ K) = (x⁻¹ K) (x G x⁻¹)₊` (`mul_inv_mul_submatrix_one_subtype`).
-  simp only [FramedHermitianSpace.rationalCoords_fst, FramedHermitianSpace.rationalCoords_snd]
-    at h_tri
-  simp only [adelicUnitaryGroup.smul_eq_mulVec, kVec_apply, Prod.adelicMulVec_apply,
-    FramedHermitianSpace.rationalCoords_fst, FramedHermitianSpace.rationalCoords_snd,
-    infiniteSplitting_k, finiteSplitting_k, hD, ← submatrix_map,
-    Matrix.map_one _ (map_zero _) (map_one _), mulVec_mulVec]
-  rw [mul_inv_mul_submatrix_one_subtype _ _ fun i l hi hl ↦ (h_tri i l hi hl).1,
-    mul_inv_mul_submatrix_one_subtype _ _ fun i l hi hl ↦ (h_tri i l hi hl).2]
-
-/-- Let the frame `k` of `D` be the coordinate vectors `{i // p i}`. If the rows outside `p` of
-`(x g x⁻¹) ι - ι (x₀ g₀ x₀⁻¹)` vanish, at the infinite and at the finite places, then `g` acts on
-the core modulo `k` by `g₀`: `g (x⁻¹ ι x₀ w) = x⁻¹ ι x₀ (g₀ w) + x⁻¹ k b` for some `b`. -/
-theorem exists_smul_coreVec_eq_of_k_eq_submatrix_one
-    (hD : D.k = (1 : Matrix n n E).submatrix id Subtype.val)
-    {g : adelicUnitaryGroup E s} {g₀ : adelicUnitaryGroup E s₀}
-    (h_core : ∀ i j, ¬p i →
-      ((V.rationalCoords g).1 * D.ι.map (algebraMap E (InfiniteAdeleRing E)) -
-          D.ι.map (algebraMap E (InfiniteAdeleRing E)) * (V₀.rationalCoords g₀).1 :
-          Matrix n n₀ (InfiniteAdeleRing E)) i j = 0 ∧
-        ((V.rationalCoords g).2 * D.ι.map (algebraMap E 𝔸ᶠ[E]) -
-          D.ι.map (algebraMap E 𝔸ᶠ[E]) * (V₀.rationalCoords g₀).2 : Matrix n n₀ 𝔸ᶠ[E]) i j = 0)
-    (w : (n₀ → InfiniteAdeleRing E) × (n₀ → 𝔸ᶠ[E])) :
-    ∃ b, g • D.coreVec w = D.coreVec (g₀ • w) + D.kVec b := by
-  -- In each component, `G (x⁻¹ ι x₀) = (x⁻¹ ι x₀) G₀ + (x⁻¹ K) (Δ₊ x₀)`
-  -- (`mul_inv_mul_mul_eq_mul_add_submatrix_one_subtype_mul`); `b` collects the last terms.
-  refine ⟨Prod.adelicMulVec
-    ((((V.rationalCoords g).1 * D.ι.map (algebraMap E (InfiniteAdeleRing E)) -
-        D.ι.map (algebraMap E _) * (V₀.rationalCoords g₀).1).submatrix Subtype.val id *
-          (V₀.frame.1 : Matrix n₀ n₀ _)),
-      (((V.rationalCoords g).2 * D.ι.map (algebraMap E 𝔸ᶠ[E]) -
-        D.ι.map (algebraMap E _) * (V₀.rationalCoords g₀).2).submatrix Subtype.val id *
-          (V₀.frame.2 : Matrix n₀ n₀ _))) w, ?_⟩
-  simp only [FramedHermitianSpace.rationalCoords_fst, FramedHermitianSpace.rationalCoords_snd]
-    at h_core
-  simp only [adelicUnitaryGroup.smul_eq_mulVec, coreVec_apply, kVec_apply, Prod.adelicMulVec_apply,
-    FramedHermitianSpace.rationalCoords_fst, FramedHermitianSpace.rationalCoords_snd,
-    infiniteSplitting_ι, finiteSplitting_ι, infiniteSplitting_k, finiteSplitting_k, hD,
-    ← submatrix_map, Matrix.map_one _ (map_zero _) (map_one _), mulVec_mulVec]
-  rw [mul_inv_mul_mul_eq_mul_add_submatrix_one_subtype_mul _ _ _ _ _ fun i j hi ↦ (h_core i j hi).1,
-    mul_inv_mul_mul_eq_mul_add_submatrix_one_subtype_mul _ _ _ _ _ fun i j hi ↦ (h_core i j hi).2]
-  simp only [add_mulVec, ← mulVec_mulVec, Prod.mk_add_mk]
 
 variable {Φ : CMType E} (W : WeilData Φ)
   (μ : Measure ((({i // p i} → InfiniteAdeleRing E) × ({i // p i} → 𝔸ᶠ[E])) ⧸
