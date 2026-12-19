@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicGeometry.Curves.Image.Basic
 public import TauCeti.AlgebraicGeometry.Curves.Normalization
 public import TauCeti.AlgebraicGeometry.Morphisms.Modification.Lift
 public import TauCeti.AlgebraicGeometry.Normalization.Basic
+public import TauCeti.CategoryTheory.Comma.Over.OverClass
 import TauCeti.AlgebraicGeometry.Curves.Morphism
 
 /-!
@@ -61,11 +62,6 @@ universe u
 variable (k : Type u) [Field k] {X Z : Scheme.{u}} [X.Over (Spec (.of k))]
   [Z.Over (Spec (.of k))] (g : X ⟶ Z)
 
-/-- The factorization of `g` through its scheme-theoretic image is a morphism over `k`. -/
-private theorem isOver_toImage [g.IsOver (Spec (.of k))] : g.toImage.IsOver (Spec (.of k)) :=
-  ⟨by rw [IdealSheafData.over_eq_subschemeι_comp, ← Category.assoc, g.toImage_imageι,
-    comp_over]⟩
-
 omit [X.Over (Spec (.of k))] in
 include k in
 /-- The normalization of the scheme-theoretic image of `g` in its function field is a
@@ -80,43 +76,31 @@ private theorem isModification_fromNormalization_image [IsIntegral X]
     (g.image ↘ Spec (.of k))
   infer_instance
 
-variable [X.IsCurveOver k] [g.IsOver (Spec (.of k))]
-
-/-- **The factor through the normalization of the image is a `k`-morphism**: a morphism
-`h : X ⟶ C^ν` with `ν ∘ h = g.toImage` lies over `k`. -/
-theorem isOver_of_comp_fromNormalization_eq_toImage
+/-- **The factor through the normalization of the image is a `k`-morphism**: for a `k`-morphism
+`g` from an integral scheme, a morphism `h : X ⟶ C^ν` with `ν ∘ h = g.toImage` lies over `k`. -/
+theorem isOver_of_comp_fromNormalization_eq_toImage [IsIntegral X] [g.IsOver (Spec (.of k))]
     {h : X ⟶ (g.image.fromSpecStalk (genericPoint g.image)).normalization}
     (hh : h ≫ (g.image.fromSpecStalk (genericPoint g.image)).fromNormalization = g.toImage) :
-    h.IsOver (Spec (.of k)) := by
-  have := isOver_toImage k g
-  rw [isOver_iff, ← comp_over
-    (f := (g.image.fromSpecStalk (genericPoint g.image)).fromNormalization) (S := Spec (.of k)),
-    reassoc_of% hh, comp_over]
+    h.IsOver (Spec (.of k)) :=
+  homIsOver_of_comp_eq _ hh
 
-variable [IsSeparated (Z ↘ Spec (.of k))]
-
-include k in
-/-- The factorization of `g` through its scheme-theoretic image is dominant, as `g` is proper. -/
-private theorem isDominant_toImage : IsDominant g.toImage := by
-  have : IsProper (g ≫ Z ↘ Spec (.of k)) := by rw [comp_over]; infer_instance
-  have : IsProper g := .of_comp g (Z ↘ Spec (.of k))
-  infer_instance
-
-variable [LocallyOfFiniteType (Z ↘ Spec (.of k))]
+variable [X.IsCurveOver k] [LocallyOfFiniteType (Z ↘ Spec (.of k))]
 
 /-- **For a nonconstant morphism, the factor through the normalization of the image is finite**:
-if the scheme-theoretic image `C` of `g` has more than one point, a morphism `h : X ⟶ C^ν` with
-`ν ∘ h = g.toImage` is a finite morphism of curves over `k`. -/
-theorem isFinite_of_comp_fromNormalization_eq_toImage (hg : ¬ Subsingleton g.image)
+for a `k`-morphism `g` into a scheme separated over `k`, if the scheme-theoretic image `C` of `g`
+has more than one point, a morphism `h : X ⟶ C^ν` with `ν ∘ h = g.toImage` is a finite morphism of
+curves over `k`. -/
+theorem isFinite_of_comp_fromNormalization_eq_toImage [IsSeparated (Z ↘ Spec (.of k))]
+    [g.IsOver (Spec (.of k))] (hg : ¬ Subsingleton g.image)
     {h : X ⟶ (g.image.fromSpecStalk (genericPoint g.image)).normalization}
     (hh : h ≫ (g.image.fromSpecStalk (genericPoint g.image)).fromNormalization = g.toImage) :
     IsFinite h := by
   have : g.image.IsCurveOver k := g.isCurveOver_image_of_not_subsingleton hg
-  have := isDominant_toImage k g
   have := isModification_fromNormalization_image k g
   have := isOver_of_comp_fromNormalization_eq_toImage k g hh
-  have : IsDominant (h ≫ (g.image.fromSpecStalk (genericPoint g.image)).fromNormalization) :=
-    hh ▸ ‹IsDominant g.toImage›
+  have : IsDominant (h ≫ (g.image.fromSpecStalk (genericPoint g.image)).fromNormalization) := by
+    rw [hh]
+    infer_instance
   have := IsModification.isDominant_of_isDominant_comp
     (g.image.fromSpecStalk (genericPoint g.image)).fromNormalization h
   have := IsCurveOver.isCurveOver_normalization k (X := g.image)
@@ -124,15 +108,13 @@ theorem isFinite_of_comp_fromNormalization_eq_toImage (hg : ¬ Subsingleton g.im
 
 include k in
 /-- **A morphism from a regular curve factors uniquely through the normalization of its image**:
-for a regular curve `X` over `k` and a `k`-morphism `g : X ⟶ Z` into a `k`-scheme separated and
-locally of finite type over `k`, with scheme-theoretic image `C` and normalization `ν : C^ν ⟶ C`
-of `C` in its function field, there is exactly one morphism `h : X ⟶ C^ν` with
-`ν ∘ h = g.toImage`. -/
+for a regular curve `X` over `k` and a morphism `g : X ⟶ Z` into a `k`-scheme locally of finite
+type over `k`, with scheme-theoretic image `C` and normalization `ν : C^ν ⟶ C` of `C` in its
+function field, there is exactly one morphism `h : X ⟶ C^ν` with `ν ∘ h = g.toImage`. -/
 theorem existsUnique_comp_fromNormalization_eq_toImage
     [∀ y : CodimensionOnePoint X, IsDiscreteValuationRing (X.presheaf.stalk (y : X))] :
     ∃! h : X ⟶ (g.image.fromSpecStalk (genericPoint g.image)).normalization,
       h ≫ (g.image.fromSpecStalk (genericPoint g.image)).fromNormalization = g.toImage := by
-  have := isDominant_toImage k g
   have := isModification_fromNormalization_image k g
   exact IsModification.existsUnique_comp_eq _ (IsCurveOver.valuationRing_stalk k X) g.toImage
 

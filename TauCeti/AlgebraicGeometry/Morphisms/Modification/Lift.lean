@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.Birational.RationalMap.ValuationRing
+public import TauCeti.CategoryTheory.Comma.Over.OverClass
 public import TauCeti.AlgebraicGeometry.Morphisms.Modification.Basic
 public import TauCeti.AlgebraicGeometry.Morphisms.Modification.FunctionField
 import TauCeti.AlgebraicGeometry.Morphisms.Modification.IsoLocus
@@ -113,29 +114,30 @@ private theorem liftGeneric_comp :
   rw [liftGeneric, Category.assoc, (p.exists_isDominant_section_genericPoint).choose_spec.1,
     Scheme.Hom.SpecMap_functionFieldMap_fromSpecStalk]
 
+/-- The lift of `f` along `p` together with its factorization `h ≫ p = f`: the valuative
+criterion for the proper morphism `p`, viewed as a scheme over `Y`, extends the morphism from the
+generic point of `X` given by a section of `p` over the generic point of `Y`. -/
+private noncomputable def liftAux : {h : X ⟶ Y' // h ≫ p = f} :=
+  letI : X.Over Y := ⟨f⟩
+  letI : Y'.Over Y := ⟨p⟩
+  -- with these instances `X ↘ Y` is `f` and `Y' ↘ Y` is `p` by definition
+  have : UniversallyClosed (Y' ↘ Y) := inferInstanceAs (UniversallyClosed p)
+  have : LocallyOfFiniteType (Y' ↘ Y) := inferInstanceAs (LocallyOfFiniteType p)
+  have : IsSeparated (Y' ↘ Y) := inferInstanceAs (IsSeparated p)
+  ⟨Scheme.homOfFunctionField hX (liftGeneric p f) (liftGeneric_comp p f),
+    (Scheme.Hom.isOver_iff _).mp
+      (Scheme.isOver_homOfFunctionField hX (liftGeneric p f) (liftGeneric_comp p f))⟩
+
 /-- **The lift of a dominant morphism along a modification**: for an integral scheme `X` whose
 local rings are valuation rings, a modification `p : Y' ⟶ Y` and a dominant morphism
 `f : X ⟶ Y`, the unique morphism `h : X ⟶ Y'` with `h ≫ p = f` (`lift_fac`, `eq_lift_iff`). -/
 noncomputable def lift : X ⟶ Y' :=
-  -- the valuative criterion for the proper morphism `p` extends the morphism from the generic
-  -- point of `X` given by a section of `p` over the generic point of `Y`
-  letI : X.Over Y := ⟨f⟩
-  letI : Y'.Over Y := ⟨p⟩
-  have : UniversallyClosed (Y' ↘ Y) := inferInstanceAs (UniversallyClosed p)
-  have : LocallyOfFiniteType (Y' ↘ Y) := inferInstanceAs (LocallyOfFiniteType p)
-  have : IsSeparated (Y' ↘ Y) := inferInstanceAs (IsSeparated p)
-  Scheme.homOfFunctionField hX (liftGeneric p f) (liftGeneric_comp p f)
+  (liftAux p hX f).val
 
 /-- The lift of `f` along `p` lies over `f`. -/
 @[reassoc (attr := simp)]
-theorem lift_fac : lift p hX f ≫ p = f := by
-  let : X.Over Y := ⟨f⟩
-  let : Y'.Over Y := ⟨p⟩
-  have : UniversallyClosed (Y' ↘ Y) := inferInstanceAs (UniversallyClosed p)
-  have : LocallyOfFiniteType (Y' ↘ Y) := inferInstanceAs (LocallyOfFiniteType p)
-  have : IsSeparated (Y' ↘ Y) := inferInstanceAs (IsSeparated p)
-  exact (Scheme.Hom.isOver_iff _).mp
-    (Scheme.isOver_homOfFunctionField hX (liftGeneric p f) (liftGeneric_comp p f))
+theorem lift_fac : lift p hX f ≫ p = f :=
+  (liftAux p hX f).property
 
 /-- The lift of a dominant morphism along a modification is dominant. -/
 instance isDominant_lift : IsDominant (lift p hX f) :=
@@ -167,7 +169,7 @@ theorem functionFieldMap_lift [IrreducibleSpace Y] [IrreducibleSpace Y'] :
 /-- The lift along `p` of a morphism over a base `S`, with `p` over `S`, lies over `S`. -/
 instance isOver_lift (S : Scheme.{u}) [X.Over S] [Y.Over S] [Y'.Over S] [p.IsOver S]
     [f.IsOver S] : (lift p hX f).IsOver S :=
-  ⟨by rw [← comp_over (f := p) (S := S), lift_fac_assoc, comp_over]⟩
+  homIsOver_of_comp_eq p (lift_fac p hX f)
 
 end Lift
 
