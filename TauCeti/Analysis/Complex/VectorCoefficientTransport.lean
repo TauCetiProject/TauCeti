@@ -188,4 +188,96 @@ theorem matrix_actual_function_left_inverse {X ι κ : Type*} [Fintype ι] [Fint
   change (B *ᵥ (A *ᵥ F x)) i = F x i
   rw [Matrix.mulVec_mulVec, hBA, Matrix.one_mulVec]
 
+/-- Integer translation is a genuine bijection of the entire Laurent index carrier. -/
+def integerTranslate (q : ℤ) : ℤ ≃ ℤ where
+  toFun n := n + q
+  invFun n := n - q
+  left_inv n := by dsimp; omega
+  right_inv n := by dsimp; omega
+
+/-- Reordered components with exactly transported integer coefficient indices. -/
+def liftedCoefficients {ι κ : Type*} (e : κ ≃ ι) (q : κ → ℤ)
+    (c : ι → ℤ → ℂ) : κ → ℤ → ℂ := fun j n ↦ c (e j) (n + q j)
+
+/-- An exponent shift and its coefficient-index shift leave every actual exponent unchanged. -/
+theorem lifted_exponent_identity (alpha : ℂ) (q n : ℤ) :
+    (alpha + (q : ℂ)) + (n : ℂ) = alpha + ((n + q : ℤ) : ℂ) := by
+  push_cast
+  ring
+
+/-- Exact lift and component transport preserves the entire sum, without dropping any index. -/
+def liftExpansion {X ι κ : Type*} {F : X → ι → ℂ}
+    {wave : ℂ → X → ℂ} (s : FixedVectorExpansion F wave) (e : κ ≃ ι) (q : κ → ℤ) :
+    FixedVectorExpansion (fun x j ↦ F x (e j)) wave where
+  exponent j := s.exponent (e j) + (q j : ℂ)
+  coeff := liftedCoefficients e q s.coeff
+  fullSum := by
+    intro x j
+    have hf := (integerTranslate (q j)).hasSum_iff.mpr (s.fullSum x (e j))
+    have he : (fun n : ℤ ↦ liftedCoefficients e q s.coeff j n *
+        wave ((s.exponent (e j) + (q j : ℂ)) + (n : ℂ)) x) =
+        (fun n : ℤ ↦ s.coeff (e j) n * wave (s.exponent (e j) + (n : ℂ)) x) ∘
+          integerTranslate (q j) := by
+      funext n
+      simp only [liftedCoefficients, Function.comp_apply, integerTranslate,
+        Equiv.coe_fn_mk, lifted_exponent_identity]
+    rw [he]
+    exact hf
+
+/-- The transported dictionary is literally the original dictionary at the translated index. -/
+theorem liftExpansion_coeff {X ι κ : Type*} {F : X → ι → ℂ}
+    {wave : ℂ → X → ℂ} (s : FixedVectorExpansion F wave) (e : κ ≃ ι) (q : κ → ℤ)
+    (j : κ) (n : ℤ) : (liftExpansion s e q).coeff j n = s.coeff (e j) (n + q j) := rfl
+
+/-- Full natural-coefficient witnesses are preserved in BOTH directions. -/
+theorem lifted_all_natural_iff {ι κ : Type*} (e : κ ≃ ι) (q : κ → ℤ)
+    (c : ι → ℤ → ℂ) :
+    (∀ j n, ∃ a : ℕ, liftedCoefficients e q c j n = (a : ℂ)) ↔
+      ∀ i n, ∃ a : ℕ, c i n = (a : ℂ) := by
+  constructor
+  · intro h i n
+    simpa [liftedCoefficients] using h (e.symm i) (n - q (e.symm i))
+  · intro h j n
+    exact h (e j) (n + q j)
+
+/-- Full integral-coefficient witnesses are preserved in BOTH directions. -/
+theorem lifted_all_integral_iff {ι κ : Type*} (e : κ ≃ ι) (q : κ → ℤ)
+    (c : ι → ℤ → ℂ) :
+    (∀ j n, ∃ z : ℤ, liftedCoefficients e q c j n = (z : ℂ)) ↔
+      ∀ i n, ∃ z : ℤ, c i n = (z : ℂ) := by
+  constructor
+  · intro h i n
+    simpa [liftedCoefficients] using h (e.symm i) (n - q (e.symm i))
+  · intro h j n
+    exact h (e j) (n + q j)
+
+/-- The exact componentwise lower support bound changes by the integer lift, in BOTH directions. -/
+theorem lifted_pole_bound_iff {ι κ : Type*} (e : κ ≃ ι) (q : κ → ℤ)
+    (c : ι → ℤ → ℂ) (L : ι → ℤ) :
+    (∀ j n, n < L (e j) - q j → liftedCoefficients e q c j n = 0) ↔
+      ∀ i n, n < L i → c i n = 0 := by
+  constructor
+  · intro h i n hn
+    have hx : n - q (e.symm i) < L (e (e.symm i)) - q (e.symm i) := by
+      simpa only [Equiv.apply_symm_apply] using sub_lt_sub_right hn (q (e.symm i))
+    simpa [liftedCoefficients] using h (e.symm i) (n - q (e.symm i)) hx
+  · intro h j n hn
+    exact h (e j) (n + q j) (by omega)
+
+/-- Exact finite interval matching transports BOTH endpoints without losing a boundary coefficient. -/
+theorem lifted_finite_match_iff {ι κ : Type*} (e : κ ≃ ι) (q : κ → ℤ)
+    (c d : ι → ℤ → ℂ) (L B : ι → ℤ) :
+    (∀ j n, L (e j) - q j ≤ n → n ≤ B (e j) - q j →
+      liftedCoefficients e q c j n = liftedCoefficients e q d j n) ↔
+      ∀ i n, L i ≤ n → n ≤ B i → c i n = d i n := by
+  constructor
+  · intro h i n hl hb
+    have hl' : L (e (e.symm i)) - q (e.symm i) ≤ n - q (e.symm i) := by
+      simpa only [Equiv.apply_symm_apply] using sub_le_sub_right hl (q (e.symm i))
+    have hb' : n - q (e.symm i) ≤ B (e (e.symm i)) - q (e.symm i) := by
+      simpa only [Equiv.apply_symm_apply] using sub_le_sub_right hb (q (e.symm i))
+    simpa [liftedCoefficients] using h (e.symm i) (n - q (e.symm i)) hl' hb'
+  · intro h j n hl hb
+    exact h (e j) (n + q j) (by omega) (by omega)
+
 end TauCeti
