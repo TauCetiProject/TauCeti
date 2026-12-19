@@ -179,6 +179,7 @@ private theorem mul_right_tmul_of_mem {m n μ ν : I →₀ ℕ} {y y' : Half χ
     · simp [halfPairingWithNorms_eq_zero_of_mem_halfGradedPiece_of_ne χ' hχ' c h ha' hy']
     · simp [halfPairingWithNorms_eq_zero_of_mem_halfGradedPiece_of_ne χ' hχ' c h hb' hy]
 
+omit [Module.Projective R (Half χ' hχ')] in
 include hψ' in
 /-- **The pairing is adjoint to the coproduct of the positive half.** For homogeneous `y, y′` of
 degrees `m, n`, `χ(m, n) p(x, y y′) = Σ p(x₁, y′) p(x₂, y)`, where `r₊(x) = Σ x₁ ⊗ x₂`. -/
@@ -188,6 +189,8 @@ theorem halfNilpotentPairing_mul_right (x : Half χ hχ) {m n : I →₀ ℕ} {y
       (TensorProduct.map ((halfNilpotentPairing hχ hχ' hinv c).flip y')
         ((halfNilpotentPairing hχ hχ' hinv c).flip y)
         (halfComul χ hχ ψ hψ x).toTensorProduct) := by
+  have : Module.Projective R (Half χ' hχ') :=
+    .of_equiv' (halfEquivInv hχ hχ' hinv).toLinearEquiv
   rw [halfNilpotentPairing_apply, (isSymm_halfPairingWithNorms χ' hχ' c).eq,
     halfPairingWithNorms_mul_left χ' hχ' c ψ' hψ', halfComul_halfEquivInv hχ hχ' hinv ψ ψ' hψ hψ']
   induction halfComul χ hχ ψ hψ x using BraidedTensorProduct.inductionOn with
