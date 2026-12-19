@@ -8,6 +8,7 @@ module
 import TauCeti.NumberTheory.LocalField.AlgebraicExtension.Tower
 import TauCeti.NumberTheory.LocalField.FiniteExtension.IntermediateField
 public import TauCeti.NumberTheory.LocalField.Herbrand.Jump
+public import TauCeti.FieldTheory.Galois.GaloisClosure
 import TauCeti.RingTheory.DiscreteValuationRing.Herbrand.IntegralClosure
 import TauCeti.RingTheory.IntegralClosure.Action.Basic
 
@@ -59,6 +60,8 @@ each prime-degree step.
   break of `M/K`.
 * `TauCeti.LocalFieldsRamification.comap_restrictScalarsHom_upperRamificationGroup`:
   `H ∩ G^v = H^{ψ_{L/K}(v)}`.
+* `upperRamificationGroup_compositum_eq_bot_of_upperRamificationGroup_eq_bot`: in a compositum of
+  finite Galois subextensions, an upper cutoff of one gives a relative upper cutoff over the other.
 * `TauCeti.LocalFieldsRamification.upperRamificationGroup_eq_top_tower_bot` and
   `TauCeti.LocalFieldsRamification.upperRamificationGroup_eq_top_tower_top`: if `G^v = G`, the
   upper ramification groups of `L/K` and of `M/L` at `v` are the whole Galois groups.
@@ -198,6 +201,73 @@ theorem UpperJump.of_tower {v : RamificationIndexDomain} (h : UpperJump K L v) :
   exact (upperJump_iff_upperJump_or_upperJump_inverseHerbrand K L M v).2 (Or.inl h)
 
 end Tower
+
+section Compositum
+
+variable (K L M N : Type*) [Field K] [ValuativeRel K] [TopologicalSpace K]
+  [IsNonarchimedeanLocalField K] [Field L] [ValuativeRel L] [TopologicalSpace L]
+  [IsNonarchimedeanLocalField L] [Field M] [ValuativeRel M] [TopologicalSpace M]
+  [IsNonarchimedeanLocalField M] [Field N] [ValuativeRel N] [TopologicalSpace N]
+  [IsNonarchimedeanLocalField N]
+  [Algebra K L] [ValuativeExtension K L] [Module.Finite K L]
+  [Algebra L M] [ValuativeExtension L M] [Module.Finite L M]
+  [Algebra K M] [IsScalarTower K L M]
+  [Algebra K N] [ValuativeExtension K N] [Module.Finite K N]
+  [Algebra N M] [IsScalarTower K N M]
+  [IsGalois K L] [IsGalois K N]
+
+/-- If the two subextensions generate the compositum, an upper ramification cutoff
+of the second subextension gives a relative upper cutoff over the first. -/
+theorem upperRamificationGroup_compositum_eq_bot_of_upperRamificationGroup_eq_bot
+    (hsup : (IsScalarTower.toAlgHom K L M).fieldRange ⊔
+      (IsScalarTower.toAlgHom K N M).fieldRange = ⊤)
+    (n : ℕ) (hN : upperRamificationGroup K N ⟨n, Nat.cast_mem_ramificationIndexDomain n⟩ = ⊥) :
+    haveI : Module.Finite K M := Module.Finite.trans L M
+    haveI : IsGalois K M := (IsScalarTower.toAlgHom K L M).isGalois_of_fieldRange_sup_eq_top
+      (IsScalarTower.toAlgHom K N M) hsup
+    haveI := IsGalois.tower_top_of_isGalois K L M
+    upperRamificationGroup L M ⟨psiNat K L n,
+      Nat.cast_mem_ramificationIndexDomain (psiNat K L n)⟩ = ⊥ := by
+  have : Module.Finite K M := Module.Finite.trans L M
+  have : IsGalois K M := (IsScalarTower.toAlgHom K L M).isGalois_of_fieldRange_sup_eq_top
+    (IsScalarTower.toAlgHom K N M) hsup
+  have : Module.Finite N M := Module.Finite.of_restrictScalars_finite K N M
+  have : ValuativeExtension K M := ValuativeExtension.trans K L M
+  have := IsGalois.tower_top_of_isGalois K L M
+  let v : RamificationIndexDomain := ⟨n, Nat.cast_mem_ramificationIndexDomain n⟩
+  have hv : inverseHerbrand K L v =
+      ⟨psiNat K L n, Nat.cast_mem_ramificationIndexDomain (psiNat K L n)⟩ :=
+    Subtype.ext (coe_psiNat K L n).symm
+  rw [← hv, ← comap_restrictScalarsHom_upperRamificationGroup K L M]
+  apply eq_bot_iff.mpr
+  intro τ hτ
+  let γ := (AlgEquiv.restrictScalarsHom (S := L) K) τ
+  have hNfix : γ ∈ (IsScalarTower.toAlgHom K N M).fieldRange.fixingSubgroup := by
+    rw [← AlgEquiv.ker_restrictNormalHom N]
+    have hmem : AlgEquiv.restrictNormalHom N γ ∈
+        (upperRamificationGroup K M v).map (AlgEquiv.restrictNormalHom N) :=
+      Subgroup.mem_map_of_mem _ hτ
+    rw [map_restrictNormalHom_upperRamificationGroup K N M, hN] at hmem
+    exact MonoidHom.mem_ker.mpr (Subgroup.mem_bot.mp hmem)
+  have hLfix : γ ∈ (IsScalarTower.toAlgHom K L M).fieldRange.fixingSubgroup := by
+    rw [IntermediateField.mem_fixingSubgroup_iff]
+    rintro z ⟨l, rfl⟩
+    simp only [γ, AlgEquiv.restrictScalarsHom_apply, AlgEquiv.restrictScalars_apply]
+    have hmap : (IsScalarTower.toAlgHom K L M).toRingHom = algebraMap L M :=
+      IsScalarTower.coe_toAlgHom K L M
+    rw [hmap]
+    exact τ.commutes l
+  have hfix : γ ∈ ((IsScalarTower.toAlgHom K L M).fieldRange ⊔
+      (IsScalarTower.toAlgHom K N M).fieldRange).fixingSubgroup := by
+    rw [IntermediateField.fixingSubgroup_sup]
+    exact ⟨hLfix, hNfix⟩
+  rw [hsup, IntermediateField.fixingSubgroup_top] at hfix
+  apply Subgroup.mem_bot.mpr
+  apply AlgEquiv.restrictScalarsHom_injective K
+  rw [map_one]
+  exact Subgroup.mem_bot.mp hfix
+
+end Compositum
 
 end TauCeti.LocalFieldsRamification
 
