@@ -128,30 +128,20 @@ theorem sin_bound_seven {x : ℝ} (hx : |x| ≤ 1) :
 `|u| / 5`: `|1 / sin u - 1 / u| ≤ |u| / 5`. -/
 theorem abs_one_div_sin_sub_one_div_le {u : ℝ} (hu : |u| ≤ 1) :
     |1 / sin u - 1 / u| ≤ |u| / 5 := by
-  have hpos : ∀ {v : ℝ}, 0 < v → v ≤ 1 → |1 / sin v - 1 / v| ≤ v / 5 := by
-    intro v hv0 hv1
-    have hlt : sin v < v := sin_lt hv0
-    have hgt : v - v ^ 3 / 6 < sin v := sin_gt_sub_cube hv0
-    have hv3 : v ^ 3 ≤ v := by nlinarith [sq_nonneg v]
-    have hlow : 5 / 6 * v < sin v := by linarith
-    have hsin0 : 0 < sin v := lt_trans (by positivity) hlow
-    have hdiff : 0 < 1 / sin v - 1 / v := by
-      rw [sub_pos, one_div_lt_one_div hv0 hsin0]
-      exact hlt
-    have hsub : 1 / sin v - 1 / v = (v - sin v) / (sin v * v) := by
-      field_simp [hsin0.ne', hv0.ne']
-    rw [abs_of_pos hdiff, hsub, div_le_iff₀ (mul_pos hsin0 hv0)]
-    nlinarith [sq_nonneg v]
-  rcases lt_trichotomy u 0 with hlt | rfl | hgt
-  · have h := hpos (neg_pos.mpr hlt) (by rwa [abs_of_neg hlt] at hu)
-    have heq : 1 / sin (-u) - 1 / (-u) = -(1 / sin u - 1 / u) := by
-      rw [sin_neg]
-      ring
-    rw [heq, abs_neg] at h
-    rwa [abs_of_neg hlt]
-  · simp
-  · rw [abs_of_pos hgt] at hu ⊢
-    exact hpos hgt hu
+  -- the left side is even in `u`, so it suffices to treat `v = |u|`
+  have heven : |1 / sin u - 1 / u| = |1 / sin (|u|) - 1 / (|u|)| := by
+    rcases abs_choice u with h | h <;> rw [h]
+    rw [sin_neg, one_div_neg_eq_neg_one_div, one_div_neg_eq_neg_one_div, neg_sub_neg, abs_sub_comm]
+  rw [heven]
+  rcases (abs_nonneg u).eq_or_lt with h0 | hv0
+  · simp [← h0]
+  set v := |u|
+  have hgt : v - v ^ 3 / 6 < sin v := sin_gt_sub_cube hv0
+  have hv3 : v ^ 3 ≤ v := by nlinarith [sq_nonneg v]
+  have hsin0 : 0 < sin v := by linarith
+  rw [abs_of_pos (sub_pos.mpr ((one_div_lt_one_div hv0 hsin0).mpr (sin_lt hv0))),
+    div_sub_div _ _ hsin0.ne' hv0.ne', div_le_iff₀ (mul_pos hsin0 hv0)]
+  nlinarith [sq_nonneg v]
 
 /-- The point `(a + b) / 2 + (b - a) / 2 · sin θ` of the substitution lies in `[a, b]`. -/
 theorem mem_Icc_add_mul_sin {a b : ℝ} (hab : a ≤ b) (θ : ℝ) :
