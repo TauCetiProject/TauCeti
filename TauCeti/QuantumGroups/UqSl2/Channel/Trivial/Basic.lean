@@ -33,9 +33,7 @@ def ladderTensorSquareCupMap :
   toFun z := trivialEquiv ℂ (UqSl2 q) z • ladderTensorSquareCup q
   map_add' z w := by simp [map_add, add_smul]
   map_smul' x z := by
-    -- The counit gives the action on the scalar coefficient.
-    change trivialEquiv ℂ (UqSl2 q) (x • z) • ladderTensorSquareCup q =
-      x • (trivialEquiv ℂ (UqSl2 q) z • ladderTensorSquareCup q)
+    simp only [RingHom.id_apply]
     rw [trivialEquiv_smul, ← counit_apply]
     rw [smul_comm x (trivialEquiv ℂ (UqSl2 q) z), smul_ladderTensorSquareCup,
       smul_smul, mul_comm]
@@ -46,9 +44,7 @@ def ladderTensorSquareCapMap :
   toFun v := (trivialEquiv ℂ (UqSl2 q)).symm (ladderTensorSquareCap q v)
   map_add' v w := by rw [map_add, map_add]
   map_smul' x v := by
-    -- The contraction and the trivial representation have the same counit action.
-    change (trivialEquiv ℂ (UqSl2 q)).symm (ladderTensorSquareCap q (x • v)) =
-      x • (trivialEquiv ℂ (UqSl2 q)).symm (ladderTensorSquareCap q v)
+    simp only [RingHom.id_apply]
     apply (trivialEquiv ℂ (UqSl2 q)).injective
     rw [LinearEquiv.apply_symm_apply, trivialEquiv_smul,
       LinearEquiv.apply_symm_apply, ladderTensorSquareCap_smul, counit_apply]

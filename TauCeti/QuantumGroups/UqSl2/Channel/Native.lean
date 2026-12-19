@@ -54,6 +54,11 @@ theorem ladderTensorSquareBasis_apply (i j : Fin 2) :
 def ladderTensorSquareCup : LadderTensorSquare q :=
   ladderTensorSquareBasis q (0, 1) - q • ladderTensorSquareBasis q (1, 0)
 
+/-- The invariant tensor is the explicit difference of the two off-diagonal basis vectors. -/
+theorem ladderTensorSquareCup_eq :
+    ladderTensorSquareCup q = ladderTensorSquareBasis q (0, 1) -
+      q • ladderTensorSquareBasis q (1, 0) := (rfl)
+
 /-- The contraction x ↦ x₀₁ − q x₁₀ in the tensor basis. -/
 def ladderTensorSquareCap : LadderTensorSquare q →ₗ[ℂ] ℂ :=
   ((LinearMap.proj (0, 1) : (Fin 2 × Fin 2 → ℂ) →ₗ[ℂ] ℂ) -
@@ -111,7 +116,7 @@ private theorem generator_smul_ladderTensorSquareBasis (g : Generator) (i j : Fi
       LadderModule.vec_zero, LadderModule.vec_one, ← smul_tmul', smul_smul, mul_comm]
 
 /-- Every quantum-group element acts on the invariant tensor through its counit. -/
-theorem smul_ladderTensorSquareCup (x : UqSl2 q) :
+@[simp] theorem smul_ladderTensorSquareCup (x : UqSl2 q) :
     x • ladderTensorSquareCup q = counit q x • ladderTensorSquareCup q := by
   induction x using UqSl2.induction with
   | algebraMap c => simp [algebraMap_smul]

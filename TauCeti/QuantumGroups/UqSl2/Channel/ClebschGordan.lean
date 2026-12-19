@@ -48,11 +48,8 @@ private theorem ladderTensorSquareCup_eq_clebschGordanVector_one_of_sq_ne_one
   have hd : q - q⁻¹ ≠ 0 :=
     fun h => hq ((sub_inv_eq_zero_iff (Fact.out : q ≠ 0)).mp h)
   rw [clebschGordanVector_one_eq_ladderTensorSquareBasis, quantumInteger_one hd]
-  have hs := (ladderTensorSquareBasis q).sum_repr (ladderTensorSquareCup q)
-  simpa [Fintype.sum_prod_type, Fin.sum_univ_two,
-    ladderTensorSquareBasis_repr_ladderTensorSquareCup,
-    neg_smul]
-    using hs.symm
+  rw [ladderTensorSquareCup_eq]
+  simp only [mul_one, div_one, neg_smul, sub_eq_add_neg]
 
 /-- At q² = 1, the coefficient −q[1]_q/[1]_q is zero, leaving the pure tensor b₀₁. -/
 theorem clebschGordanVector_one_of_sq_eq_one (hq : q ^ 2 = 1) :
