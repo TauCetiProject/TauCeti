@@ -6,10 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita
+public import TauCeti.Analysis.InnerProductSpace.AlternatingForm
+public import TauCeti.Geometry.Manifold.DifferentialForm.Wedge.Leibniz
 public import TauCeti.Geometry.Manifold.Riemannian.Codifferential.Basic
 public import TauCeti.Geometry.Manifold.Riemannian.OneForm.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.ExteriorDerivative
-import TauCeti.Analysis.InnerProductSpace.AlternatingForm
+import TauCeti.Analysis.InnerProductSpace.AlternatingForm.Derivation
 import TauCeti.Geometry.Manifold.MFDeriv.Localized
 import TauCeti.Geometry.Manifold.Riemannian.Codifferential.Symbol
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Metric.Dual
@@ -51,6 +53,10 @@ Every tangent vector at `x` is the value of a gradient `grad f`
 (`TauCeti.exists_contMDiffMap_mvfderiv_eq`), so the formula for `β` in degree `k + 2`, evaluated
 on `(Y x, v₁, …, vₖ)`, follows from the formula for the `(k + 1)`-form `ι_Y β`.
 
+To apply the formula to `d*(df ∧ β)`, as in the Witten Laplacian, the file also gives the Leibniz
+rule `∇_u (df ∧ β) = ⟪∇_u grad f, ·⟫ ∧ β + df ∧ ∇_u β`
+(`TauCeti.SmoothForm.leviCivitaConnection_extDerivWedgeₗ_apply`).
+
 ## Main results
 
 * `TauCeti.SmoothForm.inner_leviCivitaConnection_metricDual`: the Levi-Civita derivative of the
@@ -59,6 +65,8 @@ on `(Y x, v₁, …, vₖ)`, follows from the formula for the `(k + 1)`-form `ι
   of a one-form is `dσ(u, w) = ⟪∇_u σ♯, w⟫ - ⟪∇_w σ♯, u⟫`.
 * `TauCeti.SmoothForm.codifferential_apply_eq_neg_sum_leviCivitaConnection`: the codifferential
   of a form of any positive degree is `(d*β)(v) = -∑ᵢ (∇_{eᵢ} β)(eᵢ, v)`.
+* `TauCeti.SmoothForm.leviCivitaConnection_extDerivWedgeₗ_apply`: the Leibniz rule
+  `∇_u (df ∧ β) = ⟪∇_u grad f, ·⟫ ∧ β + df ∧ ∇_u β`.
 
 ## References
 
@@ -206,6 +214,91 @@ theorem codifferential_apply_eq_neg_sum_leviCivitaConnection [T2Space M] {k l m 
     rw [← Finset.sum_neg_distrib]
     exact Finset.sum_congr rfl fun i _ ↦
       ContinuousAlternatingMap.apply_vecCons_vecCons_swap _ _ _ _
+
+/-- The derivative along `u` of `y ↦ ∑ⱼ (-1)ʲ ⟪grad f, Wⱼ⟫ β(Ŵⱼ)`, the value of `df ∧ β` on vector
+fields `W`, in terms of the Levi-Civita derivatives of `grad f`, of `β` and of the fields `Wⱼ`. -/
+private theorem mvfderiv_sum_inner_mul_apply (f : C^∞⟮I, M; ℝ⟯) {k : ℕ}
+    (β : SmoothForm I M ℝ k) {x : M} {W : Fin (k + 1) → Π y : M, TangentSpace I y}
+    (hWd : ∀ j, MDiffAt (T% (W j)) x) (u : TangentSpace I x) :
+    mvfderiv I (fun y ↦ ∑ j : Fin (k + 1), (-1 : ℝ) ^ (j : ℕ) *
+      (⟪Manifold.mgradient I f y, W j y⟫ * β.val y (fun q ↦ W (j.succAbove q) y))) x u =
+      ∑ j : Fin (k + 1), (-1 : ℝ) ^ (j : ℕ) *
+        ((⟪leviCivitaConnection I M (Manifold.mgradient I f) x u, W j x⟫ +
+            ⟪Manifold.mgradient I f x, leviCivitaConnection I M (W j) x u⟫) *
+          β.val x (fun q ↦ W (j.succAbove q) x) +
+        ⟪Manifold.mgradient I f x, W j x⟫ *
+          ((leviCivitaConnection I M).continuousAlternatingMap (Fin k) (trivial ℝ) β.val x u
+            (fun q ↦ W (j.succAbove q) x) + ∑ q, β.val x (Function.update
+              (fun q ↦ W (j.succAbove q) x) q
+              (leviCivitaConnection I M (W (j.succAbove q)) x u)))) := by
+  set G := Manifold.mgradient I f
+  have hG : MDiffAt (T% G) x :=
+    Manifold.mdifferentiable_mgradient (f.contMDiff.of_le (by simp)) x
+  have hdG (j : Fin (k + 1)) : MDifferentiableAt I 𝓘(ℝ, ℝ) (fun y ↦ ⟪G y, W j y⟫) x :=
+    MDifferentiableAt.inner_bundle (F := E) (E := fun y : M ↦ TangentSpace I y) hG (hWd j)
+  have hdβ (j : Fin (k + 1)) :
+      MDifferentiableAt I 𝓘(ℝ, ℝ) (fun y ↦ β.val y (fun q ↦ W (j.succAbove q) y)) x :=
+    β.mdifferentiableAt_apply_vectorField (fun q ↦ hWd _)
+  have hβj (j : Fin (k + 1)) :=
+    (leviCivitaConnection I M).covariantDerivative_continuousAlternatingMap_apply (trivial ℝ)
+      (β.mdifferentiableAt x) (s := fun q ↦ W (j.succAbove q)) (fun q ↦ hWd _) u
+  simp only [trivial_apply] at hβj
+  rw [mvfderiv_fun_sum (u := Finset.univ)
+    (f := fun (j : Fin (k + 1)) y ↦ (-1 : ℝ) ^ (j : ℕ) *
+      (⟪G y, W j y⟫ * β.val y (fun q ↦ W (j.succAbove q) y)))
+    fun j _ ↦ mdifferentiableAt_const.mul ((hdG j).mul (hdβ j)), sum_apply]
+  refine Finset.sum_congr rfl fun j _ ↦ ?_
+  rw [mvfderiv_fun_mul (f := fun _ ↦ (-1 : ℝ) ^ (j : ℕ))
+      (g := fun y ↦ ⟪G y, W j y⟫ * β.val y (fun q ↦ W (j.succAbove q) y))
+      mdifferentiableAt_const ((hdG j).mul (hdβ j)),
+    mvfderiv_fun_mul (f := fun y ↦ ⟪G y, W j y⟫)
+      (g := fun y ↦ β.val y (fun q ↦ W (j.succAbove q) y)) (hdG j) (hdβ j), mvfderiv_const]
+  simp only [add_apply, smul_apply, smul_eq_mul, smul_zero, add_zero, hβj,
+    (isMetricCompatible_leviCivitaConnection I).mvfderiv_inner_eq (fun _ ↦ u) hG (hWd j)]
+  ring
+
+/-- **The Leibniz rule for `∇(df ∧ β)`**: the Levi-Civita covariant derivative of the exterior
+product `df ∧ β = ⟪grad f, ·⟫ ∧ β` of the differential of a smooth function with a smooth
+`k`-form is
+
+`∇_u (df ∧ β) = ⟪∇_u grad f, ·⟫ ∧ β + df ∧ ∇_u β`,
+
+where `∇β` is the covariant derivative of `β` for the connection induced by the Levi-Civita
+connection on the bundle of forms. -/
+theorem leviCivitaConnection_extDerivWedgeₗ_apply (f : C^∞⟮I, M; ℝ⟯) {k : ℕ}
+    (β : SmoothForm I M ℝ k) (x : M) (u : TangentSpace I x)
+    (w : Fin (k + 1) → TangentSpace I x) :
+    (leviCivitaConnection I M).continuousAlternatingMap (Fin (k + 1)) (trivial ℝ)
+        (extDerivWedgeₗ f k β).val x u w =
+      wedgeCovector (leviCivitaConnection I M (Manifold.mgradient I f) x u) k (β.val x) w +
+        wedgeCovector (Manifold.mgradient I f x) k
+          ((leviCivitaConnection I M).continuousAlternatingMap (Fin k) (trivial ℝ) β.val x u)
+          w := by
+  set W : Fin (k + 1) → Π y : M, TangentSpace I y := fun j ↦ FiberBundle.extend E (w j)
+  have hWx : (fun j ↦ W j x) = w := funext fun j ↦ FiberBundle.extend_apply_self _ _
+  have hWd (j : Fin (k + 1)) : MDiffAt (T% (W j)) x := mdifferentiableAt_extend I E (w j)
+  -- The evaluation rule for `∇(df ∧ β)` on the extensions `W`.
+  have hC := (leviCivitaConnection I M).continuousAlternatingMap_apply (trivial ℝ)
+    ((extDerivWedgeₗ f k β).mdifferentiableAt x) (s := W) hWd u
+  have hrem (y : M) (j : Fin (k + 1)) :
+      j.removeNth (fun i ↦ W i y) = fun q ↦ W (j.succAbove q) y :=
+    funext fun q ↦ Fin.removeNth_apply j _ q
+  have hfun : (fun y ↦ (extDerivWedgeₗ f k β).val y (fun j ↦ W j y)) = fun y ↦
+      ∑ j : Fin (k + 1), (-1 : ℝ) ^ (j : ℕ) *
+        (⟪Manifold.mgradient I f y, W j y⟫ * β.val y (fun q ↦ W (j.succAbove q) y)) :=
+    funext fun y ↦ by
+      rw [extDerivWedgeₗ_apply_eq_wedgeCovector, wedgeCovector_apply_eq_sum]
+      simp only [hrem]
+  simp only [trivial_apply, hfun] at hC
+  rw [mvfderiv_sum_inner_mul_apply f β hWd u] at hC
+  -- The derivatives `∇_u Wⱼ` of the extensions cancel.
+  rw [extDerivWedgeₗ_apply_eq_wedgeCovector, sum_wedgeCovector_apply_update
+    (Manifold.mgradient I f x) (β.val x) (fun i ↦ W i x)
+    (fun i ↦ leviCivitaConnection I M (W i) x u)] at hC
+  rw [← hWx, hC]
+  simp only [wedgeCovector_apply_eq_sum, hrem x]
+  simp only [mul_add, add_mul, Finset.sum_add_distrib]
+  ring
 
 end SmoothForm
 

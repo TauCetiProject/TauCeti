@@ -67,8 +67,9 @@ an endomorphism `K_f(x)` of the alternating `k`-forms on the tangent space at ea
 `(Δ_t α)(x) = (Δα)(x) + t K_f(x) (α(x)) + t² |df(x)|² α(x)` only the Hodge Laplacian involves
 derivatives of `α` (`TauCeti.wittenLaplacian_apply_eq_wittenHessianEnd`). It is multiplication by
 `(Δf)(x)` in degree `0` and by `-(Δf)(x)` in the top degree (`TauCeti.wittenHessianEnd_zero`,
-`TauCeti.wittenHessianEnd_top`). In an orthonormal frame `(eᵢ)` the Hessian term is classically
-`∑_{i,j} Hess f(eᵢ, eⱼ) [eⁱ ∧ ·, ι_(eⱼ)]`; that frame formula is not proved here.
+`TauCeti.wittenHessianEnd_top`). In an orthonormal frame `(eᵢ)` the Hessian term is Witten's
+`∑_{i,j} Hess f(eᵢ, eⱼ) [eⁱ ∧ ·, ι_(eⱼ)]`; that frame formula is proved in
+`TauCeti.Geometry.Manifold.Riemannian.WittenLaplacian.Frame` (`TauCeti.wittenHessianEnd_apply`).
 
 This file proves the formal properties of `Δ_t` on smooth forms. Since `Δ_t` is the Laplacian
 `TauCeti.SmoothForm.laplacian` of the pair `(d_t, d_t^*)`, they follow, exactly as for the Hodge
@@ -484,7 +485,8 @@ is the coefficient of `t` in `Δ_t = Δ + t K_f + t² |df|²`
 smooth functions (`TauCeti.wittenHessianTerm_funSMulₗ`): the derivatives of `α` in `K_f α` cancel.
 On functions it is multiplication by the Hodge Laplacian `Δf` of `f`
 (`TauCeti.wittenHessianTerm_ofFunction`). Classically, in an orthonormal frame `(eᵢ)`,
-`K_f = ∑_{i,j} Hess f(eᵢ, eⱼ) [eⁱ ∧ ·, ι_(eⱼ)]`; that frame formula is not proved here. -/
+`K_f = ∑_{i,j} Hess f(eᵢ, eⱼ) [eⁱ ∧ ·, ι_(eⱼ)]` (`TauCeti.wittenHessianTerm_apply`,
+`TauCeti.wittenHessianEnd_apply`). -/
 def wittenHessianTerm (o : Manifold.Orientation I M (Fin m)) (f : C^∞⟮I, M; ℝ⟯) :
     ∀ {k l : ℕ}, k + l = m → SmoothForm I M ℝ k →ₗ[ℝ] SmoothForm I M ℝ k :=
   fun hkl ↦
@@ -653,7 +655,7 @@ space at `x` by which the Hessian term `K_f` (`TauCeti.wittenHessianTerm`) acts 
 because `K_f` is linear over smooth functions (`TauCeti.wittenHessianTerm_funSMulₗ`), and it is
 the only linear map with this property (`TauCeti.SmoothForm.fiberMap_eq_of_forall`). Classically it
 is `∑_{i,j} Hess f(eᵢ, eⱼ) [eⁱ ∧ ·, ι_(eⱼ)]` in an orthonormal basis `(eᵢ)` of the tangent space
-at `x`; that formula is not proved here. -/
+at `x` (`TauCeti.wittenHessianEnd_apply`). -/
 def wittenHessianEnd (o : Manifold.Orientation I M (Fin m)) (f : C^∞⟮I, M; ℝ⟯) (hkl : k + l = m)
     (x : M) : (TangentSpace I x [⋀^Fin k]→L[ℝ] ℝ) →ₗ[ℝ] (TangentSpace I x [⋀^Fin k]→L[ℝ] ℝ) :=
   SmoothForm.fiberMap x (wittenHessianTerm o f hkl) (wittenHessianTerm_funSMulₗ o f hkl)
