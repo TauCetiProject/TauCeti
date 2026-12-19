@@ -865,28 +865,9 @@ theorem exists_holderOnWith_preciseRepresentative_of_isCompact_lowerOrder (ratio
     exists_holderOnWith_preciseRepresentative_lowerOrder_of_mul_sq_le (mu := mu) ratio 1
   refine ⟨α, hα, hα1, fun {lam Lam Omega a b c beta gamma u K} h hratio ha hb hc hbb hcb hu hK
     hKΩ => ?_⟩
-  obtain ⟨R₀, hR₀, hR₀K⟩ := hK.exists_cthickening_subset_open Omega.isOpen hKΩ
-  -- Shrink the radius so that `βR ≤ λ` and `γR² ≤ λ`.
-  have hlam : 0 < lam := h.pos
-  set R := min R₀ (min 1 (lam / (|beta| + |gamma| + 1)))
-  have hR : 0 < R := lt_min hR₀ (lt_min one_pos (by positivity))
-  have hR1 : R ≤ 1 := (min_le_right _ _).trans (min_le_left _ _)
-  have hRlam : R * (|beta| + |gamma| + 1) ≤ 1 * lam := by
-    rw [one_mul, ← le_div_iff₀ (by positivity)]
-    exact (min_le_right _ _).trans (min_le_right _ _)
-  have hβ : beta * R ≤ 1 * lam :=
-    calc beta * R ≤ |beta| * R := mul_le_mul_of_nonneg_right (le_abs_self _) hR.le
-      _ ≤ R * (|beta| + |gamma| + 1) := by nlinarith [abs_nonneg gamma]
-      _ ≤ 1 * lam := hRlam
-  have hγ : gamma * R ^ 2 ≤ 1 * lam :=
-    calc gamma * R ^ 2 ≤ |gamma| * R ^ 2 :=
-          mul_le_mul_of_nonneg_right (le_abs_self _) (by positivity)
-      _ ≤ |gamma| * R := mul_le_mul_of_nonneg_left (pow_le_of_le_one hR.le hR1 two_ne_zero)
-          (abs_nonneg _)
-      _ ≤ R * (|beta| + |gamma| + 1) := by nlinarith [abs_nonneg beta]
-      _ ≤ 1 * lam := hRlam
-  exact ⟨_, hhol h hratio ha hb hc hbb hcb hu hR
-    ((cthickening_mono (min_le_left _ _) K).trans hR₀K) hβ hγ⟩
+  obtain ⟨R, hR, hRK, hβ, hγ⟩ :=
+    exists_pos_cthickening_subset_mul_le_of_isCompact beta gamma h.pos hK Omega.isOpen hKΩ
+  exact ⟨_, hhol h hratio ha hb hc hbb hcb hu hR hRK (by rwa [one_mul]) (by rwa [one_mul])⟩
 
 /-! ### The Harnack inequalities -/
 
