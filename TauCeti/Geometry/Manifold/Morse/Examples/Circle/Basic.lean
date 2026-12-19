@@ -118,6 +118,29 @@ theorem neg_one_le_circleCos (x : AddCircle (2 * π)) : -1 ≤ circleCos x := by
   induction x using QuotientAddGroup.induction_on with
   | H t => rw [circleCos_coe]; exact neg_one_le_cos t
 
+/-- The cosine on the circle is at most `1`. -/
+theorem circleCos_le_one (x : AddCircle (2 * π)) : circleCos x ≤ 1 := by
+  induction x using QuotientAddGroup.induction_on with
+  | H t => rw [circleCos_coe]; exact cos_le_one t
+
+/-- The cosine on the circle takes its maximum `1` only at `0`. -/
+@[simp]
+theorem circleCos_eq_one_iff {x : AddCircle (2 * π)} : circleCos x = 1 ↔ x = 0 := by
+  refine ⟨fun hx ↦ ?_, fun hx ↦ hx ▸ circleCos_zero⟩
+  rcases eq_or_eq_neg_arccos_of_circleCos_eq hx (by norm_num) le_rfl with h | h <;>
+    simpa [arccos_one] using h
+
+/-- The cosine on the circle takes its minimum `-1` only at `π`. -/
+@[simp]
+theorem circleCos_eq_neg_one_iff {x : AddCircle (2 * π)} : circleCos x = -1 ↔ x = (π : ℝ) := by
+  refine ⟨fun hx ↦ ?_, fun hx ↦ hx ▸ circleCos_pi⟩
+  rcases eq_or_eq_neg_arccos_of_circleCos_eq hx le_rfl (by norm_num) with h | h
+  · rwa [arccos_neg_one] at h
+  · -- `-π` and `π` differ by the period `2π`.
+    rw [h, arccos_neg_one, ← AddCircle.coe_add_period (2 * π) (-π)]
+    congr 1
+    ring
+
 /-- **The critical points of the cosine on the circle** are its maximum `0` and its minimum `π`. -/
 theorem mem_criticalPoints_circleCos_iff {x : AddCircle (2 * π)} :
     x ∈ criticalPoints 𝓘(ℝ) circleCos ↔ x = 0 ∨ x = (π : ℝ) := by
@@ -143,6 +166,21 @@ theorem mem_criticalPoints_circleCos_iff {x : AddCircle (2 * π)} :
     · obtain ⟨k, hk⟩ := AddSubgroup.mem_zmultiples_iff.1 (QuotientAddGroup.eq_iff_sub_mem.1 h)
       rw [show φ = ((2 * k + 1 : ℤ) : ℝ) * π by push_cast; rw [zsmul_eq_mul] at hk; linarith,
         Real.sin_int_mul_pi]
+
+/-- The points of the circle at which the differential of the cosine vanishes are `0` and `π`. -/
+theorem mfderiv_circleCos_eq_zero_iff {x : AddCircle (2 * π)} :
+    mfderiv 𝓘(ℝ) 𝓘(ℝ) circleCos x = 0 ↔ x = 0 ∨ x = (π : ℝ) :=
+  mem_criticalPoints_iff_mfderiv_eq_zero.symm.trans mem_criticalPoints_circleCos_iff
+
+/-- The differential of the cosine vanishes at its maximum `0`. -/
+@[simp]
+theorem mfderiv_circleCos_zero : mfderiv 𝓘(ℝ) 𝓘(ℝ) circleCos 0 = 0 :=
+  mem_criticalPoints_iff_mfderiv_eq_zero.1 (mem_criticalPoints_circleCos_iff.2 (.inl rfl))
+
+/-- The differential of the cosine vanishes at its minimum `π`. -/
+@[simp]
+theorem mfderiv_circleCos_pi : mfderiv 𝓘(ℝ) 𝓘(ℝ) circleCos ((π : ℝ)) = 0 :=
+  mem_criticalPoints_iff_mfderiv_eq_zero.1 (mem_criticalPoints_circleCos_iff.2 (.inr rfl))
 
 -- The bodies are exposed so that objects indexed by these critical points, such as spaces of
 -- trajectories between them, are by definition those of the points `0` and `π` of the circle.
