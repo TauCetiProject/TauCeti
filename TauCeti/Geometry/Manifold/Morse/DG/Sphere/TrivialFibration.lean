@@ -184,21 +184,12 @@ theorem
         (fun x ↦ natCast_manifoldMorseIndex_le_finrank_sub_one_add_one
           (f := sphereHeight v) x) _).hom u ≠ 0 := by
   classical
-  have hmax : manifoldMorseIndex (𝓡 (m + 2)) (sphereHeight v) p =
-      finrank ℝ (EuclideanSpace ℝ (Fin (m + 2))) :=
-    (manifoldMorseIndex_sphereHeight_of_coe_eq_self hp).trans finrank_euclideanSpace_fin.symm
-  have hg := hX.d_twistedCochainComplexGenerator_eq_zero_sphereHeight hc hdense
-    hθ S p rfl
-  obtain ⟨u, hu, hne⟩ :=
-    hX.exists_homologyMap_eq_homologyπ_crossChain_and_dgMorseMaxComponent_ne_zero
-      (isMorse_sphereHeight v) hdense hθ hc S 𝓛 (fun b β ↦ op_smul_liftingLocalSystem_fst y₀ b β)
-      hmax (transportLocalSystemHom (MooreLiftingFunction.isTransitive_fst (F := F)) y₀)
-      (isQuasiIso_transportLocalSystemHom _ y₀) rfl hα hg
-      (by rw [TwistingCocycle.twistedCochainComplexXEquiv_twistedCochainComplexGenerator,
-        Pi.single_eq_same]; exact isUnit_one) hαd
-  rw [dgMorseComplexFunctor_map]
-  exact ⟨u, hu, fun h ↦ hne
-    (hX.dgMorseMaxComponent_eq_zero_of_indexToTopColumnEInfty_eq_zero _ hdense hθ hc S _ hmax h)⟩
+  exact hX.exists_transportLocalSystemHom_fst_eq_crossChain_and_indexToTopColumnEInfty_ne_zero
+    (isMorse_sphereHeight v) hdense hθ hc S
+    ((manifoldMorseIndex_sphereHeight_of_coe_eq_self hp).trans finrank_euclideanSpace_fin.symm) F
+    rfl hα (hX.d_twistedCochainComplexGenerator_eq_zero_sphereHeight hc hdense hθ S p rfl)
+    (by rw [TwistingCocycle.twistedCochainComplexXEquiv_twistedCochainComplexGenerator,
+      Pi.single_eq_same]; exact isUnit_one) hαd
 
 end Sphere
 
