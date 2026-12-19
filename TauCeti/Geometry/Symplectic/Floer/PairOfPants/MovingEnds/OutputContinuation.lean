@@ -163,14 +163,6 @@ private theorem outputNeckPerturbation_of_le_norm_sub {L : ℝ} {w : ℂ}
   rw [outputNeckPerturbation, puncturedSpherePerturbation_eq_negativePlanePerturbation hw,
     negativePlanePerturbation_zero, zero_add]
 
-/-- Off the supports of the input end data, the datum of a sphere with moving input ends is the
-pair-of-pants datum whose input Hamiltonians vanish. -/
-private theorem puncturedSpherePerturbation_eq_pairOfPantsPerturbation_single_inf {w : ℂ}
-    (hw : ∀ i, ‖a i‖ * Real.exp (-(2 * Real.pi)) / 2 ≤ ‖w - c i‖) (x : V) :
-    puncturedSpherePerturbation c a H G w x = pairOfPantsPerturbation (Pi.single inf G) w x := by
-  rw [puncturedSpherePerturbation_eq_negativePlanePerturbation hw,
-    pairOfPantsPerturbation_single_inf]
-
 omit [Fintype ι] in
 /-- Beyond the height `1` of the output end, a point lies off the supports of the input end data
 when the input discs lie in the disc `‖w‖ ≤ 2 exp (2π)`. -/
