@@ -49,6 +49,8 @@ the Poisson integral of its boundary values.
 * `TauCeti.ballPoissonIntegral_const`, `TauCeti.ballPoissonIntegral_add`,
   `TauCeti.ballPoissonIntegral_smul`, `TauCeti.ballPoissonIntegral_mono`: the Poisson integral is
   a positive linear operator preserving constants.
+* `TauCeti.ballPoissonIntegral_apply_zero`: at the centre the Poisson integral is the average over
+  the sphere.
 * `TauCeti.tendsto_ballPoissonIntegral_of_tendsto_lintegral`: at a point off the sphere the
   Poisson integral is continuous for `L¹` convergence of the boundary data.
 * `TauCeti.tendsto_ballPoissonIntegral_of_dominated`: the same for dominated almost-everywhere
@@ -291,6 +293,20 @@ ball. -/
     (hx : ‖x‖ < 1) (a : ℝ) :
     ballPoissonIntegral (fun _ : sphere (0 : EuclideanSpace ℝ (Fin n)) 1 ↦ a) x = a := by
   rw [ballPoissonIntegral_def, integral_mul_const, integral_ballPoissonKernel hn hx, one_mul]
+
+/-- At the centre of the unit ball the Poisson kernel is constant on the sphere, so the Poisson
+integral there is the average of the boundary data over the unit sphere. -/
+theorem ballPoissonIntegral_apply_zero (hn : n ≠ 0)
+    (g : sphere (0 : EuclideanSpace ℝ (Fin n)) 1 → ℝ) :
+    ballPoissonIntegral g 0 = ⨍ y, g y ∂volume.toSphere := by
+  have hK (y : sphere (0 : EuclideanSpace ℝ (Fin n)) 1) : ballPoissonKernel n 0 y =
+      ((n : ℝ) * volume.real (ball (0 : EuclideanSpace ℝ (Fin n)) 1))⁻¹ := by
+    simp [ballPoissonKernel_def, norm_eq_of_mem_sphere y]
+  have h1 := integral_ballPoissonKernel hn (x := 0) (by simp)
+  simp only [hK, integral_const, smul_eq_mul] at h1
+  rw [ballPoissonIntegral_def, average_eq, smul_eq_mul]
+  simp only [hK]
+  rw [integral_const_mul, ← eq_inv_of_mul_eq_one_right h1]
 
 /-- In the open unit ball, subtracting a constant from the Poisson integral subtracts it from
 the boundary data under the kernel. -/
