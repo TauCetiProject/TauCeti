@@ -45,7 +45,8 @@ signed counts of the rigid trajectories, such as those of
 `IsMorseSmale.exists_isRepresenting_of_morseOrientation`; when every continuation space has
 dimension at most one, so has `M`, every trajectory space is rigid, and such a chain system
 represents the integral fundamental classes of the orientations by signs
-(`IsMorseSmale.isCubicalRepresentative_cubicalFundamentalClassRel_rigidTrajectoryOrientation_iff`).
+(`IsMorseSmale.exists_heq_rigidTrajectoryOrientation_isRepresenting_of_le_add_one`, in
+`TauCeti.Geometry.Manifold.Morse.Stable.Broken.Representing`).
 The `0`-chains of the continuation chain system are then the signed counts of the rigid
 continuation trajectories, the coefficients of the integral continuation map
 (`TauCeti.IsAdaptedPseudoGradient.signedPairMap`).
@@ -130,129 +131,6 @@ private theorem morseIndex_le_add_one_of_forall_le_add_one
       hind ⟨m, hmc⟩ y'
     have := manifoldMorseIndex_le_finrank (I := 𝓘(ℝ, E)) (f := f₁) (x := (y : M))
     omega
-
-omit [Countable ι] in
-/-- **A chain with the signed counts represents the fundamental class of the rigid
-trajectories.** For `ind x = ind y + 1`, a chain of degree `0` of the trajectory space `L(x, y)`
-giving every trajectory its sign `ε(w)` represents the cubical relative fundamental class of an
-orientation identified with the orientation of the rigid trajectories by their signs, given in a
-degree `d` equal to `0`. -/
-private theorem isRepresentingChain_of_zeroEquiv_eq_trajectorySign_aux {f : M → ℝ}
-    {X : (x : M) → TangentSpace 𝓘(ℝ, E) x} {hX : IsAdaptedPseudoGradient f X}
-    (hh : hX.IsMorseSmale) (hf : IsMorse 𝓘(ℝ, E) f) {c : ι → ℝ} (𝔬 : MorseOrientation f X)
-    {x y : criticalPoints 𝓘(ℝ, E) f} (hdense : Ioo (f y) (f x) ⊆ closure (range c))
-    (hxy : manifoldMorseIndex 𝓘(ℝ, E) f x = manifoldMorseIndex 𝓘(ℝ, E) f y + 1)
-    {F : Type} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
-    [ChartedSpace F ↥(hX.morseBrokenTrajectorySpaceBoundary c x y)ᶜ] (hF : finrank ℝ F = 0)
-    [CompactSpace (hX.morseBrokenTrajectorySpace c x y)]
-    (hj : IsOpenEmbedding (Subtype.val : ↥(hX.morseBrokenTrajectorySpaceBoundary c x y)ᶜ →
-      hX.morseBrokenTrajectorySpace c x y))
-    (hjr : range (Subtype.val : ↥(hX.morseBrokenTrajectorySpaceBoundary c x y)ᶜ →
-      hX.morseBrokenTrajectorySpace c x y) =
-        (range (Subtype.val : ↥(range (Subtype.val :
-          ↥(hX.morseBrokenTrajectorySpaceBoundary c x y)ᶜ →
-            hX.morseBrokenTrajectorySpace c x y))ᶜ → hX.morseBrokenTrajectorySpace c x y))ᶜ)
-    (hcol : IsCollared (Subtype.val : ↥(range (Subtype.val :
-      ↥(hX.morseBrokenTrajectorySpaceBoundary c x y)ᶜ → hX.morseBrokenTrajectorySpace c x y))ᶜ →
-        hX.morseBrokenTrajectorySpace c x y))
-    {d : ℕ} (hd : d = 0) (hFd : finrank ℝ F = d)
-    (o : HomologicalOrientation ↥(hX.morseBrokenTrajectorySpaceBoundary c x y)ᶜ F d)
-    (e : HEq o (hh.rigidTrajectoryOrientation hf hdense 𝔬 hxy hF))
-    {a : normalizedCubicalChainAlgebra (TopCat.of (hX.morseBrokenTrajectorySpace c x y)) ℤ}
-    (ha : a ∈ cubicalChainGrading _ ℤ (-(d : ℤ)))
-    (hsign : ∀ w : hX.morseBrokenTrajectorySpace c x y,
-      NormalizedCubicalChain.zeroEquiv _ ℤ (a 0) w =
-        hX.trajectorySign (𝔬.chart x) (𝔬.chart y) (𝔬.orientation x) (𝔬.orientation y) hxy
-          (hh.morseBrokenTrajectorySpaceEquivSlice hf hdense hxy w)) :
-    IsRepresentingChain a (o.cubicalFundamentalClassRel hFd hj hjr hcol) := by
-  subst hd
-  obtain rfl := eq_of_heq e
-  obtain ⟨a, rfl⟩ := exists_cubicalChainLof_eq ha 0 (by simp)
-  refine (isRepresentingChain_iff _ _).2 ⟨a, rfl, ?_⟩
-  -- Present the boundary by its own inclusion, as the rigid trajectories do.
-  rw [← (hh.rigidTrajectoryOrientation hf hdense 𝔬 hxy hF).cubicalFundamentalClassRel_congr
-    hFd hj hjr hcol (by simp only [Subtype.range_coe])
-    (hh.isCollared_morseBrokenTrajectorySpaceBoundary_of_le_add_one hf hxy.le)]
-  refine (hh.isCubicalRepresentative_cubicalFundamentalClassRel_rigidTrajectoryOrientation_iff hf
-    hdense 𝔬 hxy hF a).2 fun w ↦ ?_
-  rw [← hsign w, cubicalChainLof, DirectSum.lof_eq_of, DirectSum.of_eq_same]
-
-/-- **One side of the existence theorem.** For a Morse–Smale pseudo-gradient whose critical points
-have Morse indices differing by at most one, the rigid trajectories, oriented by their signs in
-degree `ind x - ind y - 1`, have integral relative fundamental classes, and a twisting chain system
-whose `0`-chains are the signed counts of the rigid trajectories represents them. -/
-private theorem exists_heq_rigidTrajectoryOrientation_isRepresenting_aux {f : M → ℝ}
-    {X : (x : M) → TangentSpace 𝓘(ℝ, E) x} {hX : IsAdaptedPseudoGradient f X}
-    (hh : hX.IsMorseSmale) (hf : IsMorse 𝓘(ℝ, E) f) {c : ι → ℝ}
-    (hc : ∀ i (x : criticalPoints 𝓘(ℝ, E) f), c i ≠ f x)
-    (hdense : ∀ x y : criticalPoints 𝓘(ℝ, E) f, Ioo (f y) (f x) ⊆ closure (range c))
-    (𝔬 : MorseOrientation f X) [Fintype (criticalPoints 𝓘(ℝ, E) f)]
-    (hind : ∀ x y : criticalPoints 𝓘(ℝ, E) f,
-      manifoldMorseIndex 𝓘(ℝ, E) f x ≤ manifoldMorseIndex 𝓘(ℝ, E) f y + 1)
-    {S : TwistingChainSystem
-      (M := fun x y : criticalPoints 𝓘(ℝ, E) f ↦ TopCat.of (hX.morseBrokenTrajectorySpace c x y))
-      (fun x : criticalPoints 𝓘(ℝ, E) f ↦ (manifoldMorseIndex 𝓘(ℝ, E) f x : ℤ))
-      (hX.morseBrokenTrajectorySpaceComp hc) ℤ}
-    (hS : ∀ (x y : criticalPoints 𝓘(ℝ, E) f)
-      (hxy : manifoldMorseIndex 𝓘(ℝ, E) f x = manifoldMorseIndex 𝓘(ℝ, E) f y + 1)
-      (w : hX.morseBrokenTrajectorySpace c x y),
-      NormalizedCubicalChain.zeroEquiv _ ℤ (S.chain x y 0) w =
-        hX.trajectorySign (𝔬.chart x) (𝔬.chart y) (𝔬.orientation x) (𝔬.orientation y) hxy
-          (hh.morseBrokenTrajectorySpaceEquivSlice hf (hdense x y) hxy w))
-    {F : criticalPoints 𝓘(ℝ, E) f → criticalPoints 𝓘(ℝ, E) f → Type}
-    [∀ x y, NormedAddCommGroup (F x y)] [∀ x y, NormedSpace ℝ (F x y)]
-    [∀ x y, FiniteDimensional ℝ (F x y)]
-    [∀ x y, ChartedSpace (F x y) ↥(hX.morseBrokenTrajectorySpaceBoundary c x y)ᶜ]
-    (hF : ∀ x y, finrank ℝ (F x y) =
-      ((manifoldMorseIndex 𝓘(ℝ, E) f x : ℤ) - manifoldMorseIndex 𝓘(ℝ, E) f y - 1).toNat)
-    [∀ x y, CompactSpace (hX.morseBrokenTrajectorySpace c x y)] :
-    ∃ σ : ∀ x y : criticalPoints 𝓘(ℝ, E) f,
-        (manifoldMorseIndex 𝓘(ℝ, E) f y : ℤ) < manifoldMorseIndex 𝓘(ℝ, E) f x →
-          HomologicalOrientation ↥(hX.morseBrokenTrajectorySpaceBoundary c x y)ᶜ (F x y)
-            ((manifoldMorseIndex 𝓘(ℝ, E) f x : ℤ) - manifoldMorseIndex 𝓘(ℝ, E) f y - 1).toNat,
-      (∀ (x y : criticalPoints 𝓘(ℝ, E) f) hyx
-        (hxy : manifoldMorseIndex 𝓘(ℝ, E) f x = manifoldMorseIndex 𝓘(ℝ, E) f y + 1),
-        HEq (σ x y hyx)
-          (hh.rigidTrajectoryOrientation (F := F x y) hf (hdense x y) 𝔬 hxy (by rw [hF]; omega))) ∧
-      S.IsRepresenting
-        (M := fun x y : criticalPoints 𝓘(ℝ, E) f ↦ TopCat.of (hX.morseBrokenTrajectorySpace c x y))
-        (ι := hX.morseBrokenTrajectorySpaceComp hc)
-        (fun x y ↦ (range (Subtype.val : ↥(hX.morseBrokenTrajectorySpaceBoundary c x y)ᶜ →
-          TopCat.of (hX.morseBrokenTrajectorySpace c x y)))ᶜ)
-        (fun x y ↦ if hyx : (manifoldMorseIndex 𝓘(ℝ, E) f y : ℤ) <
-            manifoldMorseIndex 𝓘(ℝ, E) f x then
-          (σ x y hyx).cubicalFundamentalClassRel (hF x y) (IsOpen.isOpenEmbedding_subtypeVal
-            (hh.isClosed_morseBrokenTrajectorySpaceBoundary hf hc hdense x y).isOpen_compl)
-            (by rw [Subtype.range_coe (s := (range _)ᶜ), compl_compl])
-            ((IsMorseSmale.compl_range_subtypeVal_compl_morseBrokenTrajectorySpaceBoundary x
-              y).symm ▸
-                hh.isCollared_morseBrokenTrajectorySpaceBoundary_of_le_add_one hf (hind x y))
-          else 0) := by
-  -- The orientations of the rigid trajectories by their signs, in degree `ind x - ind y - 1`.
-  choose σ hσ using fun (x y : criticalPoints 𝓘(ℝ, E) f)
-      (hyx : (manifoldMorseIndex 𝓘(ℝ, E) f y : ℤ) < manifoldMorseIndex 𝓘(ℝ, E) f x) ↦
-    have e : ((manifoldMorseIndex 𝓘(ℝ, E) f x : ℤ) -
-        manifoldMorseIndex 𝓘(ℝ, E) f y - 1).toNat = 0 := by have := hind x y; omega
-    (⟨cast (congrArg _ e.symm) (hh.rigidTrajectoryOrientation (F := F x y) hf (hdense x y) 𝔬
-      (by have := hind x y; omega) (by rw [hF]; omega)), fun _ ↦ cast_heq _ _⟩ :
-      ∃ o : HomologicalOrientation ↥(hX.morseBrokenTrajectorySpaceBoundary c x y)ᶜ (F x y)
-          ((manifoldMorseIndex 𝓘(ℝ, E) f x : ℤ) - manifoldMorseIndex 𝓘(ℝ, E) f y - 1).toNat,
-        ∀ hxy : manifoldMorseIndex 𝓘(ℝ, E) f x = manifoldMorseIndex 𝓘(ℝ, E) f y + 1,
-          HEq o (hh.rigidTrajectoryOrientation (F := F x y) hf (hdense x y) 𝔬 hxy
-            (by rw [hF]; omega)))
-  refine ⟨σ, hσ, (TwistingChainSystem.isRepresenting_iff _ _).2 fun x y hyx ↦ ?_⟩
-  rw [dite_eq_left hyx]
-  have hxy : manifoldMorseIndex 𝓘(ℝ, E) f x = manifoldMorseIndex 𝓘(ℝ, E) f y + 1 := by
-    have := hind x y; omega
-  refine isRepresentingChain_of_zeroEquiv_eq_trajectorySign_aux hh hf 𝔬 (hdense x y) hxy
-    (by rw [hF]; omega) _ _ _ (by omega) (hF x y) (σ x y hyx) (hσ x y hyx hxy) ?_ (hS x y hxy)
-  -- The twisting system grades `S.chain x y` in degree `ind y - ind x + 1`, the representative
-  -- in degree `-d` for the natural degree `d = (ind x - ind y - 1).toNat`; they agree here.
-  have hdeg : ((manifoldMorseIndex 𝓘(ℝ, E) f y : ℤ) - manifoldMorseIndex 𝓘(ℝ, E) f x + 1) =
-      -(((manifoldMorseIndex 𝓘(ℝ, E) f x : ℤ) - manifoldMorseIndex 𝓘(ℝ, E) f y - 1).toNat : ℤ) := by
-    omega
-  have := S.mem_graded x y
-  rwa [hdeg] at this
 
 omit [Countable ι] in
 include h h₀ h₁ hf₀ in
@@ -645,10 +523,10 @@ private theorem exists_isRepresenting_of_morseOrientation_compl_range
     (h₁.nonempty_chartedSpace_compl_morseBrokenTrajectorySpaceBoundary hf₁ hc₁ hIoo₁
       (x := x) (y := y) (d := ((manifoldMorseIndex 𝓘(ℝ, E) f₁ x : ℤ) -
         manifoldMorseIndex 𝓘(ℝ, E) f₁ y - 1).toNat) fun _ ↦ by omega).some
-  obtain ⟨σ₀, hσ₀, hS₀'⟩ := exists_heq_rigidTrajectoryOrientation_isRepresenting_aux h₀ hf₀ hc₀
-    hIoo₀ 𝔬₀ hind₀ hS₀ fun _ _ ↦ finrank_euclideanSpace_fin
-  obtain ⟨σ₁, hσ₁, hS₁'⟩ := exists_heq_rigidTrajectoryOrientation_isRepresenting_aux h₁ hf₁ hc₁
-    hIoo₁ 𝔬₁ hind₁ hS₁ fun _ _ ↦ finrank_euclideanSpace_fin
+  obtain ⟨σ₀, hσ₀, hS₀'⟩ := h₀.exists_heq_rigidTrajectoryOrientation_isRepresenting_of_le_add_one
+    hf₀ hc₀ hIoo₀ 𝔬₀ hind₀ hS₀ fun _ _ ↦ finrank_euclideanSpace_fin
+  obtain ⟨σ₁, hσ₁, hS₁'⟩ := h₁.exists_heq_rigidTrajectoryOrientation_isRepresenting_of_le_add_one
+    hf₁ hc₁ hIoo₁ 𝔬₁ hind₁ hS₁ fun _ _ ↦ finrank_euclideanSpace_fin
   -- The unbroken continuation configurations, a manifold of dimension `ind x - ind y`, and the
   -- boundaries, discrete.
   have hj (x : criticalPoints 𝓘(ℝ, E) f₀) (y : criticalPoints 𝓘(ℝ, E) f₁) :=
