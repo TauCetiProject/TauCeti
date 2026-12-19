@@ -151,15 +151,7 @@ private theorem sq_dvd_indexForm_a_and_dvd_b [Fact p.Prime] {J : Ideal A}
     rwa [map_sub, map_zsmul, repr_self, sub_apply, smul_apply,
       Finsupp.single_eq_of_ne (by decide), smul_zero, sub_zero] at this
   obtain ⟨w, hw, hww⟩ := Ideal.mem_span_singleton_mul.1 (hmul (Ideal.mul_mem_mul h1 h1))
-  have e (i : Fin 3) : c'.repr (c' 1 * c' 1) i = p * c'.repr w i := by
-    rw [← hww, ← nsmul_eq_mul, map_nsmul, smul_apply, nsmul_eq_mul]
-  have h12 : (p : ℤ) ∣ c'.repr (c' 1 * c' 2) 2 := h2 (J.mul_mem_right _ h1)
-  have ha := congrArg Cubic.a (c'.indexForm_eq_neg_cubicForm hc')
-  have hb := congrArg Cubic.b (c'.indexForm_eq_neg_cubicForm hc')
-  simp only [cubicForm_a, cubicForm_b, neg_neg] at ha hb
-  rw [ha, hb, e, e]
-  obtain ⟨k, hk⟩ := h2 hw
-  exact ⟨⟨k, by rw [hk]; ring⟩, dvd_neg.2 ((dvd_mul_right _ _).sub (h12.mul_left 2))⟩
+  exact sq_dvd_indexForm_a_and_dvd_b_of_mul_self_eq hc' hww (h2 hw) (h2 (J.mul_mem_right _ h1))
 
 omit hc in
 /-- An ideal `J` with `[J : p A] = p` contains an element outside `p A`. -/

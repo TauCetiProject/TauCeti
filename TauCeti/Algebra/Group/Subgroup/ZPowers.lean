@@ -387,7 +387,8 @@ multiple of any `u ∈ K` outside `H`, modulo `H`. -/]
 theorem exists_div_zpow_mem_of_relIndex_eq {G : Type*} [CommGroup G] {H K : Subgroup G} {p : ℕ}
     [Fact p.Prime] (hrel : H.relIndex K = p) {u v : G} (hu : u ∈ K) (hu' : u ∉ H) (hv : v ∈ K) :
     ∃ k : ℤ, v / u ^ k ∈ H := by
-  have hcard : Nat.card (K ⧸ H.subgroupOf K) = p := hrel
+  have hcard : Nat.card (K ⧸ H.subgroupOf K) = p := by
+    rw [← hrel, relIndex, index_eq_card]
   have hne : (QuotientGroup.mk ⟨u, hu⟩ : K ⧸ H.subgroupOf K) ≠ 1 := by
     rwa [Ne, QuotientGroup.eq_one_iff, mem_subgroupOf]
   obtain ⟨k, hk⟩ := mem_zpowers_iff.1

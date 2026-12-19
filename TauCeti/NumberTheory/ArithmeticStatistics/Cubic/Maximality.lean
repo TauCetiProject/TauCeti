@@ -120,14 +120,7 @@ private theorem dvd_indexForm_or (hp : p.Prime) (hpJ : (p : A) ∈ J)
   by_cases hq2 : (p : ℤ) ∣ c.repr (c 1 * c 2) 2
   swap
   · exact .inl (dvd_indexForm_of_not_dvd hc hp hpJ hmul h1 hq hq2)
-  have e₁ := c.repr_smul' 1 (p : ℤ) t
-  have e₂ := c.repr_smul' 2 (p : ℤ) t
-  rw [map_natCast, htJ] at e₁ e₂
-  obtain ⟨k, hk⟩ := ht2
-  obtain ⟨l, hl⟩ := hq2
-  rw [c.indexForm_eq_neg_cubicForm hc]
-  simp only [dvd_neg, cubicForm_a, cubicForm_b]
-  exact .inr ⟨⟨k, by rw [e₂, hk]; ring⟩, ⟨c.repr t 1 - 2 * l, by linear_combination e₁ - 2 * hl⟩⟩
+  exact .inr (sq_dvd_indexForm_a_and_dvd_b_of_mul_self_eq hc htJ ht2 hq2)
 
 /-- An ideal `J ⊋ p A` with `J * J ⊆ p J` forces the index form of `c` out of `Uₚ`: a vector of `J`
 outside `p A` becomes the second vector of a new basis, to which `dvd_indexForm_or` applies. -/
