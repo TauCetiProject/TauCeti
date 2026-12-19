@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Complex.Basic
 public import TauCeti.RingTheory.Semisimple.PositiveInvolution.Blocks
 public import TauCeti.RingTheory.Semisimple.PositiveInvolution.StandardAdjoint
 import TauCeti.Algebra.Quaternion.ReducedTrace
+import TauCeti.Analysis.RCLike.Basic
 import TauCeti.LinearAlgebra.Matrix.Trace.Basic
 import TauCeti.LinearAlgebra.Matrix.Trace.Positive
 
@@ -108,13 +109,11 @@ private theorem blockTrace_pos (x : Blocks dR dC dH) (hx : x ≠ 0) :
         (1 : ∀ i, Matrix (Fin (d i)) (Fin (d i)) D) :=
     isRosatiPositive_one_iff.mpr <| sum_comp_proj_mul_star_pos fun _ y hy ↦ by
       simpa [star_eq_conjTranspose] using map_trace_mul_conjTranspose_self_pos τ hτ hy
-  have hre {𝕜 : Type} [RCLike 𝕜] (a : 𝕜) (ha : a ≠ 0) : 0 < RCLike.reLm (a * star a) := by
-    simpa [RCLike.mul_conj] using pow_pos (norm_pos_iff.mpr ha) 2
-  refine isRosatiPositive_one_iff.mp (isRosatiPositive_prod_iff.mpr ⟨hone _ hre dR,
-    isRosatiPositive_prod_iff.mpr ⟨hone _ hre dC, hone _ (fun a ha ↦ ?_) dH⟩⟩) x hx
-  have : 0 < Quaternion.normSq a :=
-    Quaternion.normSq_nonneg.lt_of_ne' (Quaternion.normSq_ne_zero.mpr ha)
-  simpa [QuaternionAlgebra.reducedTrace_apply, Quaternion.self_mul_star] using this
+  refine isRosatiPositive_one_iff.mp (isRosatiPositive_prod_iff.mpr
+    ⟨hone _ (fun _ ↦ RCLike.re_mul_star_pos) dR, isRosatiPositive_prod_iff.mpr
+      ⟨hone _ (fun _ ↦ RCLike.re_mul_star_pos) dC, hone _ (fun a ha ↦ ?_) dH⟩⟩) x hx
+  rw [QuaternionAlgebra.reducedTrace_apply, zero_mul, add_zero]
+  exact mul_pos two_pos (Quaternion.re_mul_star_pos ha)
 
 end PositiveInvolutionNormalForm
 

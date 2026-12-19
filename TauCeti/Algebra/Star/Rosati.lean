@@ -312,11 +312,13 @@ theorem _root_.StarAlgEquiv.isRosatiPositive_map_iff {F : Type*} [Ring F] [Algeb
     (hcyc' : ∀ x y : F, t' (x * y) = t' (y * x)) (hpos' : ∀ x : F, x ≠ 0 → 0 < t' (x * star x))
     {a : E} (ha : IsIntegral ℝ a) :
     IsRosatiPositive t' (f a) ↔ IsRosatiPositive t a := by
-  have hfa : IsIntegral ℝ (f a) := ha.map f.toAlgEquiv
-  rw [isRosatiPositive_iff_isSelfAdjoint_and_forall_mem_roots_pos hcyc' hpos' hfa,
-    isRosatiPositive_iff_isSelfAdjoint_and_forall_mem_roots_pos hcyc hpos ha,
-    ← f.coe_toAlgEquiv, minpoly.algEquiv_eq, f.coe_toAlgEquiv, isSelfAdjoint_iff,
-    isSelfAdjoint_iff, ← map_star, EquivLike.apply_eq_iff_eq]
+  -- Both sides are self-adjointness together with positivity of the roots of the minimal
+  -- polynomial, and `f` preserves and reflects both.
+  have hsa : IsSelfAdjoint (f a) ↔ IsSelfAdjoint a := by
+    simp only [isSelfAdjoint_iff, ← map_star, EquivLike.apply_eq_iff_eq]
+  have hmin : minpoly ℝ (f a) = minpoly ℝ a := minpoly.algEquiv_eq f.toAlgEquiv a
+  rw [isRosatiPositive_iff_isSelfAdjoint_and_forall_mem_roots_pos hcyc' hpos' (ha.map f),
+    isRosatiPositive_iff_isSelfAdjoint_and_forall_mem_roots_pos hcyc hpos ha, hsa, hmin]
 
 namespace IsRosatiPositive
 
