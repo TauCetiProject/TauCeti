@@ -12,6 +12,7 @@ import TauCeti.Probability.Distributions.Stable.CompensatedIntegral
 import TauCeti.Probability.Distributions.Stable.LaplaceIntegral
 import TauCeti.Probability.Distributions.Stable.Operations
 import TauCeti.Probability.Distributions.Stable.Transforms
+import TauCeti.Probability.Moments.Basic
 
 /-!
 # Laplace transforms of totally skewed stable laws
@@ -69,10 +70,9 @@ theorem tendsto_mgf_stableCompensatedPoissonMeasure_invTwoPow
         ∂stableCompensatedPoissonMeasure α β ((2 : ℝ)⁻¹ ^ n) ≤ C := by
     apply Eventually.of_forall
     intro n
-    rw [← ofReal_integral_eq_lintegral_ofReal
-      (integrable_exp_mul_stableCompensatedPoissonMeasure hae)
-      (ae_of_all _ fun x ↦ (exp_pos _).le)]
-    simpa only [C, ENNReal.ofReal, mgf, id_eq] using ENNReal.ofReal_le_ofReal
+    refine (ofReal_mgf_eq_lintegral (X := id)
+      (integrable_exp_mul_stableCompensatedPoissonMeasure hae)).symm.trans_le ?_
+    simpa only [C, ENNReal.ofReal] using ENNReal.ofReal_le_ofReal
       (mgf_stableCompensatedPoissonMeasure_le (ε := (2 : ℝ)⁻¹ ^ n)
         (by positivity) hae)
   have hlin := tendsto_lintegral_ofReal_exp_mul_of_bound
@@ -82,11 +82,8 @@ theorem tendsto_mgf_stableCompensatedPoissonMeasure_invTwoPow
     ((hasFiniteIntegral_iff_ofReal (ae_of_all _ fun x ↦ (exp_pos (t * x)).le)).1
       (integrable_exp_mul_stableMeasure (α := α) hβ 1 0 ht).hasFiniteIntegral).ne
   have hreal := (ENNReal.continuousAt_toReal hfinite).tendsto.comp hlin
-  have heq (μ : Measure ℝ) :
-      (∫⁻ x, ENNReal.ofReal (exp (t * x)) ∂μ).toReal = mgf id μ t := by
-    rw [mgf, integral_eq_lintegral_of_nonneg_ae (ae_of_all _ fun _ ↦ (exp_pos _).le)
-      (by fun_prop)]
-    simp only [id_eq]
+  have heq (μ : Measure ℝ) : (∫⁻ x, ENNReal.ofReal (exp (t * x)) ∂μ).toReal = mgf id μ t :=
+    (mgf_eq_toReal_lintegral aemeasurable_id t).symm
   simp only [Function.comp_def, heq] at hreal
   convert hreal using 1
   funext n
