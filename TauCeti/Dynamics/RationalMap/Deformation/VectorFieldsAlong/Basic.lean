@@ -44,7 +44,8 @@ normalized one by a nonzero constant.
 * `RatFunc.mem_vectorFieldsAlong_iff`: membership through the normalized pair `(num f, denom f)`.
 * `RatFunc.mem_vectorFieldsAlong_div_iff`: the same description through any coprime pair
   `(P, Q)` with `f = P / Q`.
-* `RatFunc.finrank_vectorFieldsAlong`: `dim T_f = 2 d + 1`.
+* `RatFunc.finrank_vectorFieldsAlong`, `RatFunc.finrank_vectorFieldsAlong_div`:
+  `dim T_f = 2 d + 1`, with `d` computed from the normalized pair or from any coprime pair.
 * `RatFunc.mem_vectorFieldsAlong_div_iff_exists_mul_sub_mul`: the elements of `T_f` are the
   fractions `(a Q - P b) / Q²` with `deg a ≤ d` and `deg b ≤ d`, the first-order variations of
   `P / Q` among rational functions of degree at most `d`.
@@ -119,6 +120,17 @@ theorem finrank_vectorFieldsAlong (f : RatFunc K) :
   rw [vectorFieldsAlong, ← (Submodule.equivMapOfInjective _ hinj _).finrank_eq,
     ← degreeLT_succ_eq_degreeLE,
     (degreeLTEquiv K _).finrank_eq, Module.finrank_fin_fun]
+
+/-- If `f = P / Q` with `P` and `Q` coprime and `Q ≠ 0`, then `T_f` has dimension
+`2 max (deg P) (deg Q) + 1`. -/
+theorem finrank_vectorFieldsAlong_div {P Q : K[X]} (hPQ : IsCoprime P Q) (hQ : Q ≠ 0) :
+    Module.finrank K
+        (algebraMap K[X] (RatFunc K) P / algebraMap K[X] (RatFunc K) Q).vectorFieldsAlong =
+      2 * max P.natDegree Q.natDegree + 1 := by
+  set f := algebraMap K[X] (RatFunc K) P / algebraMap K[X] (RatFunc K) Q
+  obtain ⟨c, hc, hP, hQc⟩ :=
+    TauCeti.RatFunc.exists_ne_zero_eq_C_mul_num_and_eq_C_mul_denom hPQ hQ rfl (z := f)
+  rw [finrank_vectorFieldsAlong, hP, hQc, natDegree_C_mul hc, natDegree_C_mul hc]
 
 /-- The space `T_f` is finite-dimensional, of dimension `2 d + 1`. -/
 instance (f : RatFunc K) : FiniteDimensional K f.vectorFieldsAlong :=
