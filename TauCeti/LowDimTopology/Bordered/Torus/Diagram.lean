@@ -234,6 +234,7 @@ instance : Unique solidTorus.Generator where
   uniq _ := BorderedHeegaardIntersectionSystem.Generator.ext (Subsingleton.elim _ _)
 
 /-- The generator occupies the arc `0`, through which the `β`-circle passes. -/
+@[simp]
 theorem occupied_solidTorus (x : solidTorus.Generator) : solidTorus.occupied x = {0} := by
   ext a
   simp [eq_comm]
@@ -268,6 +269,7 @@ theorem mem_periodicDomains_solidTorus_iff {P : Fin 2 → ℤ} :
 
 /-- **The solid-torus diagram has no nonzero provincial periodic domain**: the region `1` meets the
 boundary circle. -/
+@[simp]
 theorem provincialPeriodicDomains_solidTorus : solidTorus.provincialPeriodicDomains = ⊥ := by
   refine (AddSubgroup.eq_bot_iff_forall _).2 fun P hP ↦ ?_
   rw [mem_provincialPeriodicDomains_iff, mem_periodicDomains_solidTorus_iff,
