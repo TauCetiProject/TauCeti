@@ -41,7 +41,7 @@ mass of the patch over `A` with the volume of `A`.
 public section
 
 open Set MeasureTheory Metric
-open scoped ENNReal NNReal
+open scoped ENNReal NNReal Topology
 
 namespace MeasureTheory
 
@@ -72,6 +72,11 @@ variable {E : Type*} [SeminormedAddGroup E] {f : E → G} {p : E → E → E}
   (h : HasChartBounds f p K r)
 
 include h
+
+/-- A positive chart radius forces a positive distortion bound. -/
+theorem K_pos (hr : 0 < r) : 0 < K := by
+  have : 0 < (K : ℝ) := pos_of_mul_pos_left (hr.trans_le h.le_mul) hr.le
+  exact_mod_cast this
 
 private theorem inner_subset : closedBall (0 : E) r ⊆ closedBall 0 (K * r) :=
   closedBall_subset_closedBall h.le_mul
@@ -200,6 +205,19 @@ theorem measure_image_mul_volume_closedBall_le
   have hf : InjOn f (closedBall 0 (K * (K * r))) := hi.of_comp (g := (· • y))
   subst a
   exact ⟨p z v, ha, h.prod_neg_cancel_right hf hz' hv (hBE ha)⟩
+
+/-- If the full ball has positive mass under the orbit chart, each measurable
+neighborhood of zero inside that ball also has an image of positive mass. -/
+theorem measure_image_pos_of_mem_nhds
+    (hi : InjOn f (closedBall 0 (K * (K * r))))
+    (hm : 0 < μ ((fun z ↦ f z • y) '' closedBall 0 r))
+    (had : A ⊆ closedBall 0 r) (ha : NullMeasurableSet A volume) (hn : A ∈ 𝓝 0) :
+    0 < μ ((fun z ↦ f z • y) '' A) := by
+  by_contra! he
+  have hp := (ENNReal.mul_pos (volume.measure_pos_of_mem_nhds hn).ne' hm.ne').trans_le
+    (h.volume_mul_measure_image_closedBall_le hc hμ hi ha had)
+  rw [nonpos_iff_eq_zero.mp he, zero_mul, mul_zero] at hp
+  exact lt_irrefl _ hp
 
 end Volume
 
