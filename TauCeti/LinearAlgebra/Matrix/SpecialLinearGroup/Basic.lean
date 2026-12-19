@@ -108,8 +108,10 @@ proof is independent of the source's.
 * `Matrix.SpecialLinearGroup.toGL_neg`: likewise `toGL (-g) = -toGL g`.
 * `Matrix.SpecialLinearGroup.vecMul_eq_iff_eq_vecMul_inv`: right multiplication of row vectors
   by `g` is inverted by `g⁻¹`.
-* `Matrix.SpecialLinearGroup.sum_comp_vecMul`: over a finite ring, this right multiplication
-  leaves sums over all row vectors unchanged.
+* `Matrix.SpecialLinearGroup.vecMul_bijective`: it is a bijection of `n → R`.
+* `Matrix.SpecialLinearGroup.prod_comp_vecMul` and `Matrix.SpecialLinearGroup.sum_comp_vecMul`:
+  over a finite ring, this right multiplication leaves products and sums over all row vectors
+  unchanged.
 * `Matrix.SpecialLinearGroup.vecMul_map_mul` and
   `Matrix.SpecialLinearGroup.vecMul_map_inv_vecMul_map`: through a ring hom of the entries,
   the right action on row vectors composes as a right action, and `g⁻¹` is undone by `g`.
@@ -272,18 +274,25 @@ theorem vecMul_eq_iff_eq_vecMul_inv {R : Type*} [CommRing R] {n : Type*} [Fintyp
     a ᵥ* (g : Matrix n n R) = y ↔ a = y ᵥ* ((g⁻¹ : SpecialLinearGroup n R) : Matrix n n R) := by
   simpa [← map_inv] using GeneralLinearGroup.vecMul_eq_iff_eq_vecMul_inv (toGL g) a y
 
+/-- Right multiplication of row vectors by `g ∈ SL(n, R)` is a bijection of `n → R`, since `g` is
+an invertible matrix. -/
+theorem vecMul_bijective {R : Type*} [CommRing R] {n : Type*} [Fintype n] [DecidableEq n]
+    (g : SpecialLinearGroup n R) : Function.Bijective fun a : n → R ↦ a ᵥ* (g : Matrix n n R) := by
+  have hg : IsUnit (g : Matrix n n R) := by
+    rw [isUnit_iff_isUnit_det, det_coe]
+    exact isUnit_one
+  exact ⟨vecMul_injective_of_isUnit hg, vecMul_surjective_iff_isUnit.2 hg⟩
+
 /-- Right multiplication of row vectors by `g ∈ SL(n, R)` permutes `n → R`, so it does not change
-a sum over all row vectors when `R` is finite. -/
-theorem sum_comp_vecMul {R : Type*} [CommRing R] [Fintype R] {n : Type*} [Fintype n]
-    [DecidableEq n] {M : Type*} [AddCommMonoid M] (F : (n → R) → M)
+a product over all row vectors when `R` is finite. -/
+@[to_additive (dont_translate := R) sum_comp_vecMul /-- Right multiplication of row vectors by
+`g ∈ SL(n, R)` permutes `n → R`, so it does not change a sum over all row vectors when `R` is
+finite. -/]
+theorem prod_comp_vecMul {R : Type*} [CommRing R] [Fintype R] {n : Type*} [Fintype n]
+    [DecidableEq n] {M : Type*} [CommMonoid M] (F : (n → R) → M)
     (g : SpecialLinearGroup n R) :
-    ∑ a, F (a ᵥ* (g : Matrix n n R)) = ∑ a, F a :=
-  Fintype.sum_equiv
-    { toFun a := a ᵥ* (g : Matrix n n R)
-      invFun y := y ᵥ* ((g⁻¹ : SpecialLinearGroup n R) : Matrix n n R)
-      left_inv a := ((vecMul_eq_iff_eq_vecMul_inv g a _).mp rfl).symm
-      right_inv y := (vecMul_eq_iff_eq_vecMul_inv g _ y).mpr rfl }
-    _ _ fun _ ↦ rfl
+    ∏ a, F (a ᵥ* (g : Matrix n n R)) = ∏ a, F a :=
+  (vecMul_bijective g).prod_comp F
 
 /-- The right action of a special linear group on row vectors, through a ring homomorphism of the
 entries, composes as a right action: `r (g h) = (r g) h`. -/

@@ -224,6 +224,13 @@ theorem eigenspace_one_eq_fixedSubmodule (f : End R V) : f.eigenspace 1 = f.fixe
   ext v
   simp
 
+/-- A submodule lies in the eigenspace of weight one exactly when the map fixes
+every vector of the submodule. -/
+theorem le_eigenspace_one_iff {f : End R V} {T : Submodule R V} :
+    T ≤ f.eigenspace 1 ↔ ∀ v ∈ T, f v = v := by
+  simp only [eigenspace_one_eq_fixedSubmodule, IsMemLE.le_iff_mem_imp_mem,
+    LinearMap.mem_fixedSubmodule_iff]
+
 /-- The kernel of `1 - f` is the eigenspace of the endomorphism `f` for the eigenvalue `1`. -/
 theorem ker_one_sub_eq_eigenspace_one (f : End R V) : LinearMap.ker (1 - f) = f.eigenspace 1 := by
   rw [← LinearMap.ker_neg, neg_sub, eigenspace_def, one_smul]

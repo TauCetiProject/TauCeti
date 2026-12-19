@@ -7,6 +7,8 @@ module
 
 public import TauCeti.LinearAlgebra.Eigenspace.PositiveEigenbasis.Weights
 public import TauCeti.LinearAlgebra.Determinant.InvariantSum
+import TauCeti.LinearAlgebra.End.Restrict
+import TauCeti.LinearAlgebra.FixedSubmodule
 
 /-!
 # Determinants of positive diagonal actions
@@ -14,9 +16,9 @@ public import TauCeti.LinearAlgebra.Determinant.InvariantSum
 For a diagonalizable map the determinant on an invariant subspace factors
 into determinants on the parts with weights below and above one. Positive
 eigenvalues in an ordered field give a positive determinant.
-Suppose that the action has an eigenbasis with positive eigenvalues and fixes
-`T` pointwise. For a weight `r ≠ 1`, determinant one on the sum of `T` and the part
-of `S` of weight `r` forces that part to vanish.
+Suppose that the action fixes `T` pointwise. For a nonnegative weight `r ≠ 1`,
+determinant one on the sum of `T` and the part of `S` of weight `r` forces that
+part to vanish. This test needs no eigenbasis.
 
 ## References
 
@@ -34,11 +36,6 @@ namespace Module.End
 
 variable {K V ι : Type*} [Field K] [AddCommGroup V] [Module K V]
   {F : Module.End K V} {D : Submodule K V}
-
-/-- A restriction to a subspace of fixed vectors is the identity. -/
-private theorem restrict_eq_one_of_forall_apply_eq (hd : ∀ x ∈ D, F x ∈ D)
-    (hf : ∀ x ∈ D, F x = x) : F.restrict hd = 1 :=
-  LinearMap.ext fun x ↦ Subtype.ext (hf x x.property)
 
 section Spanning
 
@@ -77,8 +74,7 @@ theorem det_restrict_eq_mul_eigenPart [LinearOrder K] (hd : ∀ x ∈ D, F x ∈
       · rwa [← hr]
       · rw [eq_zero_of_mem_eigenPart_of_mem_eigenspace hx hx' hr.not_ge]
         exact Submodule.zero_mem _
-    exact restrict_eq_one_of_forall_apply_eq _ fun x hx ↦
-      (mem_eigenspace_iff.mp (hl hx)).trans (one_smul K x)
+    exact restrict_eq_one_of_forall_apply_eq (le_eigenspace_one_iff.mp hl)
   rw [det_restrict_eq_mul_of_partition h hd (· < 1) (1 ≤ ·) (fun _ hh ↦ hh.not_ge)
       (fun _ ↦ lt_or_ge _ _),
     det_restrict_eq_mul_of_partition h hw (· ≤ 1) (1 < ·) (fun _ hh ↦ hh.not_gt)
@@ -90,8 +86,9 @@ theorem det_restrict_eq_mul_eigenPart [LinearOrder K] (hd : ∀ x ∈ D, F x ∈
 end Spanning
 
 /-- On a single weight the restriction acts by that scalar. -/
-theorem restrict_eigenPart_eq_smul_one (hd : ∀ x ∈ D, F x ∈ D) (r : K) :
-    F.restrict (eigenPart_mem_invtSubmodule hd (· = r)) =
+theorem restrict_eigenPart_eq_smul_one {r : K}
+    (hp : ∀ x ∈ F.eigenPart D (· = r), F x ∈ F.eigenPart D (· = r)) :
+    F.restrict hp =
       r • (1 : End K (F.eigenPart D (· = r))) := by
   refine LinearMap.ext fun x ↦ Subtype.ext (mem_eigenspace_iff.mp ?_)
   exact ((F.eigenPart_eq_inf_eigenspace D r).le x.property).2
@@ -116,7 +113,7 @@ theorem det_restrict_pos [Finite ι] (hd : ∀ x ∈ D, F x ∈ D) :
   | empty =>
     intro U hu hz
     have he : F.restrict hu = 1 := by
-      apply restrict_eq_one_of_forall_apply_eq
+      refine restrict_eq_one_of_forall_apply_eq (F := F) (D := U) ?_
       intro x hx
       have hx0 : x = 0 := C.b.forall_coord_eq_zero_iff.mp fun i ↦
         hz x hx i (Finset.notMem_empty _)
@@ -125,38 +122,39 @@ theorem det_restrict_pos [Finite ι] (hd : ∀ x ∈ D, F x ∈ D) :
     exact one_pos
   | @insert i t _ ih =>
     intro U hu hz
-    rw [det_restrict_eq_mul_of_partition C.iSup_eigenspace_eq_top hu (· = C.scale i)
-      (· ≠ C.scale i) (fun _ h ↦ not_not.mpr h) (fun _ ↦ eq_or_ne _ _),
-      restrict_eigenPart_eq_smul_one hu, LinearMap.det_smul, map_one, mul_one]
-    refine mul_pos (pow_pos (C.scale_pos i) _) (ih _ ?_)
+    rw [det_restrict_eq_mul_of_partition C.iSup_eigenspace_eq_top hu (· = C.eigenvalue i)
+      (· ≠ C.eigenvalue i) (fun _ h ↦ not_not.mpr h) (fun _ ↦ eq_or_ne _ _),
+      restrict_eigenPart_eq_smul_one (F := F) (D := U) (r := C.eigenvalue i)
+        (eigenPart_mem_invtSubmodule hu _), LinearMap.det_smul, map_one, mul_one]
+    refine mul_pos (pow_pos (C.eigenvalue_pos i) _) (ih _ ?_)
     intro x hx j hj
     by_cases he : j = i
     · subst j
       exact (C.mem_eigenPart_iff.mp hx).2 i (not_not.mpr rfl)
     · exact hz x (F.eigenPart_le U _ hx) j (Finset.mem_insert.not.mpr (not_or.mpr ⟨he, hj⟩))
 
-variable {S T : Submodule K V} {r : K}
-  (hf : ∀ v ∈ T, F v = v) (hr : r ≠ 1)
+end PositiveEigenbasis
 
-include hf hr
-
-/-- Suppose that `F` has an eigenbasis with positive eigenvalues and fixes `T`
-pointwise. If its determinant on the sum of `T` and the part of `S` of weight
-`r ≠ 1` is one, that part vanishes. -/
-theorem eigenPart_eq_bot_of_det_restrict_eq_one [FiniteDimensional K V]
-    (hs : ∀ v ∈ S, F v ∈ S)
+/-- Let `F` fix `T` pointwise. If its determinant on the sum of `T` and the part of `S`
+of nonnegative weight `r ≠ 1` is one, that part vanishes. -/
+theorem eigenPart_eq_bot_of_det_restrict_eq_one [LinearOrder K] [IsStrictOrderedRing K]
+    [FiniteDimensional K V] {S T : Submodule K V} {r : K}
+    (hf : ∀ v ∈ T, F v = v) (hr : r ≠ 1) (hr0 : 0 ≤ r)
     (hd : ∀ v ∈ T ⊔ F.eigenPart S (· = r), F v ∈ T ⊔ F.eigenPart S (· = r))
     (he : LinearMap.det (F.restrict hd) = 1) : F.eigenPart S (· = r) = ⊥ := by
   have hat : ∀ v ∈ T, F v ∈ T := fun v hv ↦ (hf v hv).symm ▸ hv
-  have ht' := restrict_eq_one_of_forall_apply_eq hat hf
-  rw [det_restrict_eq_mul hat (eigenPart_mem_invtSubmodule hs (· = r)) hd
-    (disjoint_eigenPart_eq hf hr) rfl,
-    ht', restrict_eigenPart_eq_smul_one hs, LinearMap.det_smul,
-    map_one, map_one, one_mul, mul_one] at he
+  have hp : ∀ x ∈ F.eigenPart S (· = r), F x ∈ F.eigenPart S (· = r) := by
+    intro x hx
+    rw [mem_eigenspace_iff.mp ((F.eigenPart_eq_inf_eigenspace S r).le hx).2]
+    exact Submodule.smul_mem _ _ hx
+  have hi : Disjoint T (F.eigenPart S (· = r)) := by
+    rw [eigenPart_eq_inf_eigenspace]
+    exact disjoint_inf_eigenspace_of_forall_apply_eq hf hr
+  rw [det_restrict_eq_mul hat hp hd hi rfl] at he
+  simp only [restrict_eq_one_of_forall_apply_eq hf, restrict_eigenPart_eq_smul_one hp,
+    LinearMap.det_smul, map_one, one_mul, mul_one] at he
   by_contra hne
   have : Nontrivial (F.eigenPart S (· = r)) := Submodule.nontrivial_iff_ne_bot.mpr hne
-  exact hr ((pow_eq_one_iff_of_nonneg (C.pos_of_eigenPart_ne_bot hne).le finrank_pos.ne').mp he)
-
-end PositiveEigenbasis
+  exact hr ((pow_eq_one_iff_of_nonneg hr0 finrank_pos.ne').mp he)
 
 end Module.End

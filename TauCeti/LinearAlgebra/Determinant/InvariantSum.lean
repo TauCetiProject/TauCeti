@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Determinant
+import TauCeti.LinearAlgebra.End.Restrict
 import TauCeti.LinearAlgebra.Submodule.Compl
 
 /-!
@@ -21,18 +22,6 @@ namespace LinearMap
 
 variable {K V : Type*} [CommRing K] [AddCommGroup V] [Module K V]
   {F : Module.End K V} {A B D : Submodule K V}
-
-/-- The equivalence from the nested submodule to the original submodule
-takes the iterated restriction to the direct restriction. -/
-private theorem conj_restrict_comapSubtypeEquivOfLe (hle : A ≤ D)
-    (ha : ∀ x ∈ A, F x ∈ A) (hd : ∀ x ∈ D, F x ∈ D)
-    (ha' : ∀ x ∈ A.comap D.subtype, F.restrict hd x ∈ A.comap D.subtype) :
-    (Submodule.comapSubtypeEquivOfLe hle).conj ((F.restrict hd).restrict ha') =
-      F.restrict ha := by
-  refine LinearMap.ext fun x ↦ Subtype.ext ?_
-  rw [LinearEquiv.conj_apply_apply, Submodule.comapSubtypeEquivOfLe_apply_coe,
-    coe_restrict_apply, coe_restrict_apply, Submodule.comapSubtypeEquivOfLe_symm_apply,
-    coe_restrict_apply]
 
 /-- On the direct sum of two finite free invariant subspaces, the determinant is
 the product of the two restricted determinants. The ambient module may be infinite. -/
@@ -61,8 +50,8 @@ theorem det_restrict_eq_mul [Module.Free K A] [Module.Finite K A]
     ← LinearMap.det_conj ((F.restrict hd).restrict hA') e,
     ← LinearMap.det_conj ((F.restrict hd).restrict hB') f]
   exact congrArg₂ (· * ·)
-    (congrArg LinearMap.det (conj_restrict_comapSubtypeEquivOfLe hA ha hd hA'))
-    (congrArg LinearMap.det (conj_restrict_comapSubtypeEquivOfLe hB hb hd hB'))
+    (congrArg LinearMap.det (conj_restrict_restrict_comapSubtypeEquivOfLe hA ha hd))
+    (congrArg LinearMap.det (conj_restrict_restrict_comapSubtypeEquivOfLe hB hb hd))
 
 /-- Equal invariant subspaces give equal determinants. -/
 theorem det_restrict_congr (ha : ∀ x ∈ A, F x ∈ A) (hb : ∀ x ∈ B, F x ∈ B)

@@ -130,7 +130,9 @@ theorem IsSemisimple.exists_equivariant_retraction {R M : Type*} [CommRing R]
     (LinearMap.IsIdempotentElem.commute_iff (Submodule.isIdempotentElem_projection h)).mpr
       ⟨by rwa [Submodule.range_projection], by rwa [Submodule.ker_projection]⟩
   exact ⟨D.projectionOnto q h, LinearMap.ext (Submodule.projectionOnto_apply_left h),
-    fun x ↦ LinearMap.congr_fun hc.eq x⟩
+    fun x ↦ by
+      simpa only [mul_apply_eq_comp, Submodule.coe_projectionOnto_apply] using
+        LinearMap.congr_fun hc.eq x⟩
 
 open Polynomial in
 /-- **A diagonalizable endomorphism is killed by exactly the polynomials vanishing at its

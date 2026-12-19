@@ -13,9 +13,13 @@ import Mathlib.LinearAlgebra.Eigenspace.Triangularizable
 /-!
 # Diagonal actions and positive eigenbases
 
-The eigenspaces span the ambient space. The decomposition of invariant
-subspaces into eigenspaces then splits each such subspace by any partition
-of the weights.
+`Module.End.eigenPart` intersects a subspace with the sum of the eigenspaces
+for a chosen set of eigenvalues. This construction works for every endomorphism.
+
+When the eigenspaces span a finite-dimensional space, each partition of the
+eigenvalues splits every invariant subspace. A `Module.End.Eigenbasis` gives
+the spanning hypothesis. A `Module.End.PositiveEigenbasis` also requires each
+eigenvalue on the basis to be positive.
 
 The equivariant retraction for the transverse return argument follows by applying
 `Module.End.IsSemisimple.exists_equivariant_retraction` to `C.isSemisimple`.
@@ -107,24 +111,24 @@ theorem eigenPart_sup_eigenPart_eq (hd : ∀ x ∈ D, F x ∈ D) {p q : K → Pr
 end Spanning
 
 /-- A basis of eigenvectors with their eigenvalues. -/
-structure DiagonalBasis (F : End K V) (ι : Type*) where
+structure Eigenbasis (F : End K V) (ι : Type*) where
   /-- The eigenvectors. -/
   b : Basis ι K V
   /-- The eigenvalue of each basis vector. -/
-  scale : ι → K
+  eigenvalue : ι → K
   /-- Each basis vector is an eigenvector with the specified eigenvalue. -/
-  apply_basis : ∀ i, F (b i) = scale i • b i
+  apply_basis : ∀ i, F (b i) = eigenvalue i • b i
 
-namespace DiagonalBasis
+namespace Eigenbasis
 
-variable (C : DiagonalBasis F ι)
+variable (C : Eigenbasis F ι)
 
 include C
 
 /-- The eigenspaces of `F` span `V`. -/
 theorem iSup_eigenspace_eq_top : (⨆ r : K, F.eigenspace r) = ⊤ :=
   (Submodule.eq_top_iff_forall_basis_mem C.b).mpr fun i ↦
-    Submodule.mem_iSup_of_mem (C.scale i) (Module.End.mem_eigenspace_iff.mpr (C.apply_basis i))
+    Submodule.mem_iSup_of_mem (C.eigenvalue i) (Module.End.mem_eigenspace_iff.mpr (C.apply_basis i))
 
 /-- The eigenspaces span the space, so the endomorphism is semisimple. -/
 theorem isSemisimple : F.IsSemisimple :=
@@ -132,8 +136,8 @@ theorem isSemisimple : F.IsSemisimple :=
 
 /-- A vector lies in a part if it lies in `D` and its other coordinates vanish. -/
 theorem mem_eigenPart_iff {p : K → Prop} {x : V} :
-    x ∈ F.eigenPart D p ↔ x ∈ D ∧ ∀ i, ¬p (C.scale i) → C.b.repr x i = 0 := by
-  have hu : (⋃ r : K, ⋃ _ : p r, {i | C.scale i = r}) = {i | p (C.scale i)} := by
+    x ∈ F.eigenPart D p ↔ x ∈ D ∧ ∀ i, ¬p (C.eigenvalue i) → C.b.repr x i = 0 := by
+  have hu : (⋃ r : K, ⋃ _ : p r, {i | C.eigenvalue i = r}) = {i | p (C.eigenvalue i)} := by
     ext i
     simp
   rw [Module.End.mem_eigenPart_iff]
@@ -146,24 +150,24 @@ theorem mem_eigenPart_iff {p : K → Prop} {x : V} :
 
 /-- A vector belongs to a single eigenspace if all other coordinates vanish. -/
 theorem mem_eigenspace_iff {r : K} {x : V} :
-    x ∈ F.eigenspace r ↔ ∀ i, C.scale i ≠ r → C.b.repr x i = 0 := by
+    x ∈ F.eigenspace r ↔ ∀ i, C.eigenvalue i ≠ r → C.b.repr x i = 0 := by
   simpa only [eigenPart_eq_inf_eigenspace, top_inf_eq, Submodule.mem_top, true_and] using
     C.mem_eigenPart_iff (D := ⊤) (p := (· = r)) (x := x)
 
 /-- The coordinate test for containment of an invariant subspace. -/
-theorem le_of_weight_vectors [Finite ι] (hd : ∀ x ∈ D, F x ∈ D) {U : Submodule K V}
-    (he : ∀ r : K, ∀ x ∈ D, (∀ i, C.scale i ≠ r → C.b.repr x i = 0) → x ∈ U) : D ≤ U := by
+theorem le_of_forall_repr_eq_zero [Finite ι] (hd : ∀ x ∈ D, F x ∈ D) {U : Submodule K V}
+    (he : ∀ r : K, ∀ x ∈ D, (∀ i, C.eigenvalue i ≠ r → C.b.repr x i = 0) → x ∈ U) : D ≤ U := by
   have := Module.Finite.of_basis C.b
   exact le_of_eigenvectors C.iSup_eigenspace_eq_top hd fun r x hx hy ↦
     he r x hx (C.mem_eigenspace_iff.mp hy)
 
-end DiagonalBasis
+end Eigenbasis
 
 /-- An eigenbasis with positive eigenvalues. -/
 structure PositiveEigenbasis [LinearOrder K] (F : End K V) (ι : Type*)
-    extends DiagonalBasis F ι where
+    extends Eigenbasis F ι where
   /-- Each basis vector has positive weight. -/
-  scale_pos : ∀ i, 0 < scale i
+  eigenvalue_pos : ∀ i, 0 < eigenvalue i
 
 namespace PositiveEigenbasis
 
@@ -178,7 +182,7 @@ theorem pos_of_eigenPart_ne_bot {r : K} (hne : F.eigenPart D (· = r) ≠ ⊥) :
   rw [Submodule.mem_bot]
   apply C.b.forall_coord_eq_zero_iff.mp
   intro i
-  exact (C.mem_eigenPart_iff.mp hx).2 i (ne_of_gt (h.trans_lt (C.scale_pos i)))
+  exact (C.mem_eigenPart_iff.mp hx).2 i (ne_of_gt (h.trans_lt (C.eigenvalue_pos i)))
 
 end PositiveEigenbasis
 

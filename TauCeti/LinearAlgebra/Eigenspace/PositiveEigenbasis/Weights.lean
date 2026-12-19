@@ -6,6 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.Eigenspace.PositiveEigenbasis.Basic
+import TauCeti.LinearAlgebra.FixedSubmodule
+import Mathlib.Tactic.LinearCombination
+import Mathlib.Tactic.Module
 
 /-!
 # Weight spaces above a fixed subspace
@@ -36,22 +39,21 @@ variable (ht : T ≤ S) (hf : ∀ v ∈ T, A v = v) (hr : r ≠ 1)
 include ht hf hr
 
 /-- A fixed subspace lies in the part away from a weight different from one. -/
-theorem le_eigenPart_ne : T ≤ A.eigenPart S (· ≠ r) := by
+theorem le_eigenPart_of_forall_apply_eq : T ≤ A.eigenPart S (· ≠ r) := by
   intro x hx
   exact mem_eigenPart_of_mem_eigenspace (ht hx)
-    (mem_eigenspace_iff.mpr ((hf x hx).trans (one_smul K x).symm)) hr.symm
+    (le_eigenspace_one_iff.mpr hf hx) hr.symm
 
 omit ht in
 /-- A fixed subspace is disjoint from the part of weight `r ≠ 1`. -/
-theorem disjoint_eigenPart_eq : Disjoint T (A.eigenPart S (· = r)) :=
+theorem disjoint_inf_eigenspace_of_forall_apply_eq : Disjoint T (S ⊓ A.eigenspace r) :=
   (A.eigenspaces_iSupIndep.pairwiseDisjoint hr.symm).mono
-    (fun x hx ↦ mem_eigenspace_iff.mpr ((hf x hx).trans (one_smul K x).symm))
-    ((A.eigenPart_eq_inf_eigenspace S r).le.trans inf_le_right)
+    (le_eigenspace_one_iff.mpr hf) inf_le_right
 
 /-- The sum and the part with the other weights intersect in the fixed subspace. -/
 theorem sup_eigenPart_inf_eigenPart_eq :
     (T ⊔ A.eigenPart S (· = r)) ⊓ A.eigenPart S (· ≠ r) = T := by
-  have he := le_eigenPart_ne ht hf hr
+  have he := le_eigenPart_of_forall_apply_eq ht hf hr
   rw [sup_inf_assoc_of_le _ he,
     (A.disjoint_eigenPart S (p := (· = r)) (q := (· ≠ r)) fun _ hp hq ↦ hq hp).eq_bot,
     sup_bot_eq]
@@ -77,13 +79,13 @@ theorem apply_mem_sup_eigenPart :
     ⟨S.sub_mem (hu _ hy.1) (ht hz), mem_eigenspace_iff.mpr ?_⟩, add_sub_cancel _ _⟩
   have he : (1 - r) • z = A (u y) - r • u y :=
     smul_inv_smul₀ (sub_ne_zero.mpr (Ne.symm hr)) _
-  rw [sub_smul, one_smul] at he
-  rw [map_sub, hf z hz, smul_sub]
-  exact sub_eq_sub_iff_sub_eq_sub.mpr he.symm
+  rw [map_sub, hf z hz]
+  linear_combination (norm := module) -he
 
 include hu hcomm in
 /-- Commutation modulo the fixed subspace preserves the other weight spaces together. -/
-theorem apply_mem_eigenPart_ne [FiniteDimensional K E] (h : (⨆ a : K, A.eigenspace a) = ⊤)
+theorem apply_mem_eigenPart_of_commute_mod [FiniteDimensional K E]
+    (h : (⨆ a : K, A.eigenspace a) = ⊤)
     (hs : ∀ v ∈ S, A v ∈ S) :
     ∀ v ∈ A.eigenPart S (· ≠ r), u v ∈ A.eigenPart S (· ≠ r) := by
   let W := A.eigenPart S (· ≠ r)
@@ -98,15 +100,17 @@ theorem apply_mem_eigenPart_ne [FiniteDimensional K E] (h : (⨆ a : K, A.eigens
   have hxs := A.eigenPart_le S _ hx
   have hu' := hu x hxs
   have hc : A (u x) - a • u x ∈ W := by
-    have hc := le_eigenPart_ne ht hf hr (hcomm x hxs)
+    have hc := le_eigenPart_of_forall_apply_eq ht hf hr (hcomm x hxs)
     rwa [mem_eigenspace_iff.mp he, map_smul] at hc
   have hd := eigenPart_sup_eigenPart_eq h hs (p := (· = r)) (q := (· ≠ r)) (fun b ↦ eq_or_ne b r)
   rw [eigenPart_eq_inf_eigenspace] at hd
   obtain ⟨y, hy, z, hz, hu''⟩ := Submodule.mem_sup.mp (hd.ge hu')
   have hy' : (r - a) • y ∈ W := by
-    rw [← hu'', map_add, mem_eigenspace_iff.mp hy.2, smul_add, add_sub_add_comm] at hc
-    rw [sub_smul]
-    exact (W.add_mem_iff_left (W.sub_mem (hw hz) (W.smul_mem a hz))).mp hc
+    have heq : (r - a) • y = (A (u x) - a • u x) - (A z - a • z) := by
+      rw [← hu'', map_add, mem_eigenspace_iff.mp hy.2]
+      module
+    rw [heq]
+    exact W.sub_mem hc (W.sub_mem (hw hz) (W.smul_mem a hz))
   rw [← hu'']
   exact W.add_mem ((W.smul_mem_iff (sub_ne_zero.mpr (Ne.symm ha))).mp hy') hz
 
