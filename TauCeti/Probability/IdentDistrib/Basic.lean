@@ -18,7 +18,8 @@ import TauCeti.Probability.ProductMeasure
 
 If every member of a countable family of random variables is identically distributed with a
 random variable that is almost surely equal to a constant, then almost surely every member of the
-family equals that constant, on one event for all indices at once.
+family equals that constant, on one event for all indices at once. Likewise, if the common law
+is carried by a set, then almost surely every member of the family takes values in it.
 
 Two identically distributed variables, possibly defined on different spaces, have equal
 integrals after each is kept only where its norm is at most a common real level `R`. In
@@ -39,6 +40,9 @@ sample of an infinite product measure.
 * `TauCeti.Probability.ae_forall_eq_of_identDistrib` — a countable family of random variables,
   each identically distributed with an almost surely constant random variable, is almost surely
   equal to that constant at every index simultaneously.
+* `TauCeti.Probability.ae_forall_mem_of_identDistrib` — a countable family of random variables,
+  each identically distributed with a random variable whose law is carried by a set `S`, almost
+  surely takes values in `S` at every index simultaneously.
 * `ProbabilityTheory.IdentDistrib.integral_indicator_setOf_norm_le_eq` — identically distributed
   variables have equal integrals after cutting off the values of norm greater than `R`.
 * `ProbabilityTheory.IdentDistrib.integrableOn_preimage_iff` and
@@ -81,6 +85,17 @@ theorem ae_forall_eq_of_identDistrib {ι : Sort*} [Countable ι] {Ω Ω' Z : Typ
     (hid : ∀ i, IdentDistrib (T i) X P Q) {c : Z} (h : X =ᵐ[Q] fun _ ↦ c) :
     ∀ᵐ ω ∂P, ∀ i, T i ω = c :=
   ae_all_iff.2 fun i ↦ (hid i).symm.ae_mem_snd (measurableSet_singleton c) h
+
+/-- **Random variables identically distributed with one carried by a set all take values in it
+simultaneously.** If each `T i` of a countable family has the same law as `X`, and the law of `X`
+gives no mass to the complement of `S`, then almost surely all of the `T i` lie in `S`. The set
+`S` need not be measurable, and the family and `X` may live on different measure spaces. -/
+theorem ae_forall_mem_of_identDistrib {ι : Sort*} [Countable ι] {Ω Ω' Z : Type*}
+    [MeasurableSpace Ω] [MeasurableSpace Ω'] [MeasurableSpace Z]
+    {P : Measure Ω} {Q : Measure Ω'} {T : ι → Ω → Z} {X : Ω' → Z}
+    (hid : ∀ i, IdentDistrib (T i) X P Q) {S : Set Z} (hS : Q.map X Sᶜ = 0) :
+    ∀ᵐ ω ∂P, ∀ i, T i ω ∈ S :=
+  ae_all_iff.2 fun i ↦ ae_of_ae_map (hid i).aemeasurable_fst ((hid i).map_eq ▸ ae_iff.2 hS)
 
 open Filter Set
 open scoped ENNReal NNReal

@@ -243,6 +243,29 @@ theorem _root_.ContMDiff.dense_isRegularValue (hf : ContMDiff I J n f)
 
 end Boundaryless
 
+section Restriction
+
+variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
+  {G : Type*} [TopologicalSpace G] {K : ModelWithCorners ℝ F G}
+  {P : Type*} [TopologicalSpace P] [ChartedSpace G P] [BoundarylessManifold K P] [LindelofSpace P]
+  {n : ℕ∞ω} [IsManifold K n P] [IsManifold J n N] {ι : P → M}
+
+omit [FiniteDimensional ℝ E] [LindelofSpace M] in
+/-- **Sard's theorem along a boundaryless submanifold.** Let `ι : P → M` be a `C^k` map from a
+boundaryless Lindelöf manifold `P` of dimension at most `p`, and `f` a map that is `C^k` and
+critical at every point of `s`. Then `f ∘ ι` maps `ι ⁻¹' s` to a null set when `k > p - dim N` and
+`k ≥ 1`. -/
+theorem isNullSet_image_comp_of_not_isRegularPoint (hι : ContMDiff K I n ι) {p : ℕ}
+    (hp : finrank ℝ F ≤ p) (hk : ((p - finrank ℝ E' + 1 : ℕ) : ℕ∞ω) ≤ n)
+    (hf : ∀ x ∈ s, ContMDiffAt I J n f x) (hs : ∀ x ∈ s, ¬ IsRegularPoint I J f x) :
+    IsNullSet J ((f ∘ ι) '' (ι ⁻¹' s)) := by
+  have hn : n ≠ 0 := by rintro rfl; simp at hk
+  refine isNullSet_image_of_not_isRegularPoint_of_contMDiffAt (le_trans (by gcongr) hk)
+    (fun x hx ↦ (hf _ hx).comp x (hι x)) fun x hx hreg ↦ hs _ hx ?_
+  exact hreg.of_comp ((hf _ hx).mdifferentiableAt hn) ((hι x).mdifferentiableAt hn)
+
+end Restriction
+
 section RegularFiber
 
 /-- **Dimension lower bound for a smooth surjection onto a nonempty regular fibre.** If `p : P → B`
