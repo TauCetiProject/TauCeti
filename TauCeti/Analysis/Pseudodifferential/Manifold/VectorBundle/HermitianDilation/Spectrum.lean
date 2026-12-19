@@ -35,7 +35,7 @@ of smooth sections.
 * **The eigenbasis.** `L²(E, μ) ⊕ L²(F, μ)` has a Hilbert basis of eigenvectors of `D_P` with real
   eigenvalues `λₖ`, each the pair of classes of smooth sections `uₖ`, `vₖ` with `P uₖ = λₖ vₖ` and
   `Q vₖ = λₖ uₖ`, and only finitely many of the `λₖ` lie in any bounded set
-  (`exists_hilbertBasis_toLp_eq_hermitianDilation_sectionChartSobolevRealization`).
+  (`exists_hilbertBasis_hermitianDilation_sectionChartSobolevRealization_eq_smul`).
 
 The operator `D_P ⊗ 1 + Γ ⊗ D_Q` of the external product of two elliptic operators is built from
 eigenbases of `D_P` and `D_Q`
@@ -48,7 +48,7 @@ All declarations are in the namespace `TauCeti.IsSectionClassicalElliptic`.
 
 * `exists_toLp_eq_of_hermitianDilation_sectionChartSobolevRealization_eq_smul`: eigenvectors of
   `D_P` are pairs of smooth sections.
-* `exists_hilbertBasis_toLp_eq_hermitianDilation_sectionChartSobolevRealization`: `D_P` has a
+* `exists_hilbertBasis_hermitianDilation_sectionChartSobolevRealization_eq_smul`: `D_P` has a
   Hilbert basis of such eigenvectors, with discrete real eigenvalues.
 
 ## References
@@ -159,7 +159,7 @@ order `m > 0`, and let `Q : Γ(F) → Γ(E)` be an elliptic classical formal adj
 of the realization of `P`, with real eigenvalues `λₖ`. Each basis vector is the pair of classes of
 smooth sections `uₖ` of `E` and `vₖ` of `F` with `P uₖ = λₖ vₖ` and `Q vₖ = λₖ uₖ`, and only
 finitely many of the `λₖ` lie in any bounded set. -/
-theorem exists_hilbertBasis_toLp_eq_hermitianDilation_sectionChartSobolevRealization
+theorem exists_hilbertBasis_hermitianDilation_sectionChartSobolevRealization_eq_smul
     (hE : letI := fun x ↦ InnerProductSpace.rclikeToReal ℂ (E x)
       IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ V E)
     (hP : P ∈ sectionClassicalPseudodifferentialOperators m) (hPe : IsSectionClassicalElliptic m P)
