@@ -14,9 +14,10 @@ public import TauCeti.ModelTheory.SetTheory.Rank
 Let `M` be a transitive set satisfying ZF, with the inherited membership. This file proves the
 well-ordering theorem inside `M`: if `M` satisfies the Axiom of Choice, then each element `E` of
 `M` injects into an ordinal of `M` by an injection whose graph belongs to `M`
-(`ZFSet.IsTransitive.exists_mem_isInjFunc_toZFSet`). Conversely, a transitive model of ZF in which
-every element injects in this way into one of its ordinals satisfies Choice, so the two conditions
-are equivalent (`ZFSet.IsTransitive.realize_choice_iff`).
+(`ZFSet.IsTransitive.exists_mem_isInjFunc_toZFSet`). Conversely, a transitive set satisfying
+Separation and Union in which every element injects in this way into an ordinal satisfies Choice
+(`ZFSet.IsTransitive.realize_choice_of_forall_exists_mem_isInjFunc`), so for a transitive model of
+ZF the two conditions are equivalent (`ZFSet.IsTransitive.realize_choice_iff`).
 
 The injection is a well-ordering of `E` that `M` contains, and it well-orders every subset of `E`,
 not only those belonging to `M`: through it, a set that `M` does not see, such as a set of
@@ -42,6 +43,9 @@ has the rank of `M`, inside an element of `M`. Hence `A(λ) = E` for some ordina
 * `ZFSet.IsTransitive.exists_mem_isInjFunc_toZFSet`: **the well-ordering theorem in a transitive
   model of ZFC**, every element of the model injects into one of its ordinals by an injection in
   the model.
+* `ZFSet.IsTransitive.realize_choice_of_forall_exists_mem_isInjFunc`: a transitive set satisfying
+  Separation and Union, each of whose elements injects into an ordinal by an injection in the set,
+  satisfies Choice.
 * `ZFSet.IsTransitive.realize_choice_iff`: a transitive model of ZF satisfies Choice exactly when
   each of its elements injects in this way into one of its ordinals.
 
@@ -321,21 +325,6 @@ private theorem exists_mem_leastSelector {F f X : ZFSet.{u}} {o : Ordinal.{u}}
 
 /-! ### The well-ordering theorem -/
 
-/-- In a transitive set `M`, a pair belongs to the subset of a product `X × Y` of elements of `M`
-cut out by a relation `p`, quantified over the elements of `M`, exactly when its entries lie in
-`X` and `Y` and are related by `p`. -/
-private theorem pair_mem_sep_prod_iff (hM : M.IsTransitive) {X Y x y : ZFSet.{u}}
-    {p : ZFSet.{u} → ZFSet.{u} → Prop} (hX : X ∈ M) (hY : Y ∈ M) :
-    pair x y ∈ (prod X Y).sep (fun w ↦ ∃ x y : M, w = pair (x : ZFSet.{u}) y ∧ p x y) ↔
-      x ∈ X ∧ y ∈ Y ∧ p x y := by
-  simp only [mem_sep, pair_mem_prod, Subtype.exists, exists_prop]
-  constructor
-  · rintro ⟨⟨hx, hy⟩, x', -, y', -, he, h⟩
-    obtain ⟨rfl, rfl⟩ := pair_inj.1 he
-    exact ⟨hx, hy, h⟩
-  · rintro ⟨hx, hy, h⟩
-    exact ⟨⟨hx, hy⟩, x, hM.mem_trans hx hX, y, hM.mem_trans hy hY, rfl, h⟩
-
 section WellOrdering
 
 variable (hM : M.IsTransitive) [M ⊨ Theory.zf]
@@ -358,7 +347,7 @@ private theorem exists_mem_choice (hC : M ⊨ set.choice) (hE : E ∈ M) :
     (Set.Definable.ofPred_exists <| Set.Definable.ofPred_exists <|
       (hM.definable_eq_pair _ _ _ _).inter (definable_mem _ _ _).compl) (hM.prod_mem hXM hE)
   have hmemR {S b : ZFSet.{u}} : pair S b ∈ R ↔ S ∈ X ∧ b ∈ E ∧ b ∉ S :=
-    pair_mem_sep_prod_iff (p := fun S b ↦ b ∉ S) hM hXM hE
+    hM.pair_mem_sep_prod_iff (p := fun S b ↦ b ∉ S) hXM hE
   obtain ⟨c, hcM, hcf, hcR⟩ := hM.exists_mem_isFunc_subset hC hXM hE hRM fun S hS ↦ by
     obtain ⟨b, hb, hbS⟩ := (mem_sep.1 hS).2
     exact ⟨b, hb, hmemR.2 ⟨hS, hb, hbS⟩⟩
@@ -388,7 +377,7 @@ theorem IsTransitive.exists_mem_isInjFunc_toZFSet (hC : M ⊨ set.choice) (hE : 
     (hM.prod_mem hE hoM)
   have hmemf {b a : ZFSet.{u}} :
       pair b a ∈ f ↔ b ∈ E ∧ a ∈ o.toZFSet ∧ pair (enum E c a) b ∈ c :=
-    pair_mem_sep_prod_iff (p := fun b a ↦ pair (enum E c a) b ∈ c) hM hE hoM
+    hM.pair_mem_sep_prod_iff (p := fun b a ↦ pair (enum E c a) b ∈ c) hE hoM
   refine ⟨o, ho, f, hfM, isInjFunc_iff.2 ⟨isFunc_iff_forall_mem.2 ⟨sep_subset, fun b hb ↦ ?_, ?_⟩,
     ?_⟩⟩
   · -- Each element of `E` is enumerated before `o`, as the value of `c` at some stage.
@@ -405,19 +394,32 @@ theorem IsTransitive.exists_mem_isInjFunc_toZFSet (hC : M ⊨ set.choice) (hE : 
     intro b b' a h h'
     exact hcu _ _ _ (hmemf.1 h).2.2 (hmemf.1 h').2.2
 
-/-- In a transitive model of ZF containing `F` and `f`, the selector of `F` by `f` is an element
-of the model. -/
+end WellOrdering
+
+/-! ### Choice from well-orderings -/
+
+section ChoiceOfWellOrdering
+
+/-! The converse needs only Separation and Union in `M`. -/
+
+variable (hM : M.IsTransitive)
+  (hsep : ∀ n (φ : Language.set.Formula (Fin n ⊕ Fin 1)), M ⊨ set.separation φ)
+  (hU : M ⊨ set.union)
+include hM
+
+include hsep hU in
+/-- In a transitive set satisfying Separation and Union and containing `F` and `f`, the selector of
+`F` by `f` is an element of the set. -/
 private theorem leastSelector_mem {F f : ZFSet.{u}} (hF : F ∈ M) (hfM : f ∈ M) :
     leastSelector M F f ∈ M :=
-  hM.sep_mem_of_definable
+  hM.sep_mem_of_definable_of_separation hsep
     (hM.definable_exists_mem hF <| (definable_mem _ _ _).inter <|
       Set.Definable.ofPred_forall <| (definable_mem _ _ _).ofPred_imp <|
         Set.Definable.ofPred_forall <| Set.Definable.ofPred_forall <|
           (hM.definable_pair_mem_const hfM _ _).ofPred_imp <|
             (hM.definable_pair_mem_const hfM _ _).ofPred_imp (hM.definable_subset _ _ _))
-    (hM.sUnion_mem hF)
+    (hM.sUnion_mem_of_union hsep hU hF)
 
-omit [M ⊨ Theory.zf] in
 /-- For a family `F` of pairwise disjoint sets, at an element `z` of the selector lying in a member
 `X` of `F`, the value of `f` is at most its value at each element of `X`. -/
 private theorem le_of_mem_leastSelector {F f X z z' : ZFSet.{u}} (hfM : f ∈ M)
@@ -431,20 +433,21 @@ private theorem le_of_mem_leastSelector {F f X z z' : ZFSet.{u}} (hfM : f ∈ M)
   exact Ordinal.toZFSet_subset_toZFSet_iff.1 <| hmin ⟨z', hM.mem_of_pair_mem_left hfa'⟩ hz'X
     ⟨_, hM.mem_of_pair_mem_right hfa⟩ ⟨_, hM.mem_of_pair_mem_right hfa'⟩ ha ha'
 
-/-- **Choice from well-orderings in a transitive model of ZF.** If each element of a transitive
-model `M` of ZF injects into a von Neumann ordinal by an injection whose graph belongs to `M`, then
-`M` satisfies the Axiom of Choice: from each member of a family of nonempty pairwise disjoint sets,
-the injection on their union selects the element with the least value. -/
+include hsep hU in
+/-- **Choice from well-orderings in a transitive set.** If each element of a transitive set `M`
+satisfying Separation and Union injects into a von Neumann ordinal by an injection whose graph
+belongs to `M`, then `M` satisfies the Axiom of Choice: from each member of a family of nonempty
+pairwise disjoint sets, the injection on their union selects the element with the least value. -/
 theorem IsTransitive.realize_choice_of_forall_exists_mem_isInjFunc
     (h : ∀ E ∈ M, ∃ o : Ordinal.{u}, ∃ f ∈ M, IsInjFunc E o.toZFSet f) : M ⊨ set.choice := by
   refine set.realize_choice.2 fun F hne hdisj ↦ ?_
   simp only [relMap_mem_coe, Matrix.cons_val_zero, Matrix.cons_val_one] at hne hdisj ⊢
-  obtain ⟨o, f, hfM, hf⟩ := h _ (hM.sUnion_mem F.prop)
+  obtain ⟨o, f, hfM, hf⟩ := h _ (hM.sUnion_mem_of_union hsep hU F.prop)
   have hdisj' : ∀ X ∈ (F : ZFSet.{u}), ∀ Y ∈ (F : ZFSet.{u}), (∃ z ∈ X, z ∈ Y) → X = Y :=
     fun X hX Y hY ⟨z, hzX, hzY⟩ ↦ Subtype.ext_iff.1 <| hdisj ⟨X, hM.mem_trans hX F.prop⟩
       ⟨Y, hM.mem_trans hY F.prop⟩ hX hY
         ⟨⟨z, hM.mem_trans hzX (hM.mem_trans hX F.prop)⟩, hzX, hzY⟩
-  refine ⟨⟨_, leastSelector_mem hM F.prop hfM⟩, fun X hX ↦ ?_⟩
+  refine ⟨⟨_, leastSelector_mem hM hsep hU F.prop hfM⟩, fun X hX ↦ ?_⟩
   obtain ⟨y, hy⟩ := hne X hX
   obtain ⟨z₀, hz₀X, hz₀S⟩ := exists_mem_leastSelector hf.isFunc hX ⟨y, hy⟩
   refine ⟨⟨z₀, hM.mem_trans hz₀X X.prop⟩, ⟨hz₀S, hz₀X⟩, fun ⟨z', _⟩ ⟨hz'S, hz'X⟩ ↦ ?_⟩
@@ -457,15 +460,17 @@ theorem IsTransitive.realize_choice_of_forall_exists_mem_isInjFunc
       (le_of_mem_leastSelector hM hfM hdisj' hX hz₀S hz₀X hz'X ha₀ ha')
   exact Subtype.ext (hf.eq_of_pair_mem ha' ha₀)
 
+end ChoiceOfWellOrdering
+
 /-- **Choice in a transitive model of ZF.** A transitive model `M` of ZF satisfies the Axiom of
 Choice exactly when each of its elements injects into an ordinal of `M` by an injection whose graph
 belongs to `M`. -/
-theorem IsTransitive.realize_choice_iff :
+theorem IsTransitive.realize_choice_iff (hM : M.IsTransitive) [M ⊨ Theory.zf] :
     M ⊨ set.choice ↔ ∀ E ∈ M, ∃ o < rank M, ∃ f ∈ M, IsInjFunc E o.toZFSet f :=
   ⟨fun hC _ hE ↦ hM.exists_mem_isInjFunc_toZFSet hC hE,
-    fun h ↦ hM.realize_choice_of_forall_exists_mem_isInjFunc fun E hE ↦
-      let ⟨o, _, hf⟩ := h E hE; ⟨o, hf⟩⟩
-
-end WellOrdering
+    fun h ↦ hM.realize_choice_of_forall_exists_mem_isInjFunc
+      (fun _ φ ↦ set.realize_separation_of_model_zf φ)
+      (Theory.realize_sentence_of_mem Theory.zf (by simp)) fun E hE ↦
+        let ⟨o, _, hf⟩ := h E hE; ⟨o, hf⟩⟩
 
 end ZFSet
