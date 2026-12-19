@@ -43,6 +43,10 @@ Generalised from
 of L. Alpöge's disproof of the uniform-constant Erdős unit-distance conjecture, where the
 sign-change automorphisms of one concrete multiquadratic field were analysed; here the
 construction is carried out for an arbitrary such tower.
+
+`aut_eq_one_of_apply_sum_gen_eq` generalizes the lemma of the same name in B. Braams, `lean-POLY`,
+`POLY/FactorizationAlgorithms/Zassenhaus.lean` (<https://github.com/bjbraams/lean-POLY>), from
+`ℚ ⊆ ℝ` to any field with an order compatible with addition.
 -/
 
 public section
