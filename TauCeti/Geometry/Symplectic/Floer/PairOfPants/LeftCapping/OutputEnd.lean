@@ -222,8 +222,9 @@ section Transfer
 variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
 
 /-- The end cutoff of the output end at a height `T ≥ 1`, moved by `(c, 0)` with `0 ≤ c ≤ 1`, is
-supported in the capped surface. -/
-private theorem mem_cappedDomain_of_mem_tsupport_endCutoff_sub (hc₀ : 0 ≤ c) (hc₁ : c ≤ 1) {T : ℝ}
+supported in the capped surface: every point of its support other than the center `(c, 0)` of the
+recentred chart lies in `ℂ ∖ {1}`. -/
+theorem mem_cappedDomain_of_mem_tsupport_endCutoff_sub (hc₀ : 0 ≤ c) (hc₁ : c ≤ 1) {T : ℝ}
     (hT : 1 ≤ T) {z : ℝ × ℝ} (hz : z ∈ tsupport fun z ↦ endCutoff inf T (z - (c, 0)))
     (hzc : z ≠ (cappedOutputBandChart c).center) :
     z ∈ cappedDomain := by

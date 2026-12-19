@@ -14,7 +14,8 @@ import TauCeti.MeasureTheory.Group.Action.Fiber
 
 The predicate `ControlsTranslations` bounds the Lipschitz constants of right
 translations in a chart. For two compact sets, `ControlsTranslations.measure_mul_le`
-compares Haar measure of their images with Hausdorff measure in the chart.
+compares the measure of their images with the Hausdorff measure in a metric chart.
+The Hausdorff exponent can be any nonnegative real number for which the measure is s-finite.
 This comparison gives the Haar factor of an automorphism in linear coordinates.
 -/
 
@@ -58,15 +59,17 @@ theorem ControlsTranslations.injOn {G V : Type*} [MulOneClass G] [MetricSpace V]
   apply dist_le_zero.mp
   simpa using hc.dist_le 1 hx hx hx hy (mul_one _).symm (h.symm.trans (mul_one _).symm)
 
-variable {G V : Type*} [Group G] [NormedAddCommGroup V] [NormedSpace ℝ V]
-  [MeasurableSpace V] [BorelSpace V]
+variable {G V : Type*} [Group G] [MetricSpace V] [MeasurableSpace V] [BorelSpace V]
+  {d : ℝ}
   {φ : V → G} {A B U : Set V} {K : ℝ≥0}
 
 private theorem ControlsTranslations.overlap_le (hc : ControlsTranslations φ U K)
-    (ha : A ⊆ U) (hb : B ⊆ U) (g : G) :
-    μH[Module.finrank ℝ V] {x | x ∈ A ∧ φ x * g ∈ φ '' B} ≤
-      (K : ℝ≥0∞) ^ Module.finrank ℝ V *
-        μH[Module.finrank ℝ V] {y | y ∈ B ∧ φ y * g⁻¹ ∈ φ '' A} := by
+    (hd : 0 ≤ d) (ha : A ⊆ U) (hb : B ⊆ U) (g : G) :
+    μH[d] {x | x ∈ A ∧ φ x * g ∈ φ '' B} ≤
+      (K : ℝ≥0∞) ^ d * μH[d] {y | y ∈ B ∧ φ y * g⁻¹ ∈ φ '' A} := by
+  rcases A.eq_empty_or_nonempty with hA | ⟨a, _⟩
+  · simp [hA]
+  have : Nonempty V := ⟨a⟩
   let T := {y | y ∈ B ∧ φ y * g⁻¹ ∈ φ '' A}
   let f := fun y ↦ Function.invFunOn φ A (φ y * g⁻¹)
   have hf (y) (hy : y ∈ T) : f y ∈ A ∧ φ (f y) = φ y * g⁻¹ :=
@@ -80,47 +83,47 @@ private theorem ControlsTranslations.overlap_le (hc : ControlsTranslations φ U 
     have he : φ x = φ y * g⁻¹ := by rw [hxy, mul_inv_cancel_right]
     have ht : y ∈ T := ⟨hy, x, hx, he⟩
     exact ⟨y, ht, hc.injOn (ha (hf y ht).1) (ha hx) ((hf y ht).2.trans he.symm)⟩
-  refine (measure_mono hi).trans ?_
-  simpa only [ENNReal.rpow_natCast] using
-    hl.hausdorffMeasure_image_le (Nat.cast_nonneg (α := ℝ) (Module.finrank ℝ V))
+  exact (measure_mono hi).trans (hl.hausdorffMeasure_image_le hd)
 
 variable [TopologicalSpace G] [IsTopologicalGroup G] [T2Space G]
-  [MeasurableSpace G] [BorelSpace G] [FiniteDimensional ℝ V]
+  [MeasurableSpace G] [BorelSpace G]
 
-/-- Compare the volumes of two compact sets with the Haar measures of their images. -/
+/-- Compare the Hausdorff measures of two compact sets with the measures of their images.
+The measure on the group must be invariant under left translation and inversion. -/
 theorem ControlsTranslations.measure_mul_le (hc : ControlsTranslations φ U K)
     (m : Measure G) [SFinite m] [m.IsMulLeftInvariant] [m.IsInvInvariant]
-    (hφ : ContinuousOn φ U)
+    (hd : 0 ≤ d) [SFinite (μH[d] : Measure V)] (hφ : ContinuousOn φ U)
     (ha : IsCompact A) (hb : IsCompact B) (haU : A ⊆ U) (hbU : B ⊆ U) :
-    m (φ '' B) * μH[Module.finrank ℝ V] A ≤
-      (K : ℝ≥0∞) ^ Module.finrank ℝ V * (m (φ '' A) * μH[Module.finrank ℝ V] B) := by
-  let ν : Measure V := μH[Module.finrank ℝ V]
-  classical
-  -- Extend the chart only for the fiber integral. Its values outside S do not enter the bound.
+    m (φ '' B) * μH[d] A ≤
+      (K : ℝ≥0∞) ^ d * (m (φ '' A) * μH[d] B) := by
+  let ν : Measure V := μH[d]
+  -- Each compact metric test set is second countable, so its product with G has measurable opens.
   have fiber {S T : Set V} (hs : IsCompact S) (ht : IsCompact T) (hsU : S ⊆ U) (htU : T ⊆ U) :
       (∫⁻ g, ν {x ∈ S | φ x * g ∈ φ '' T} ∂m) = m (φ '' T) * ν S := by
-    let ψ := S.piecewise φ (fun _ ↦ 1)
-    have hmul : Measurable (fun p : V × G ↦ ψ p.1 * p.2) := by
-      have h₁ : ContinuousOn (fun p : V × G ↦ φ p.1 * p.2) (Prod.fst ⁻¹' S) :=
-        ((hφ.mono hsU).comp continuous_fst.continuousOn (mapsTo_preimage _ _)).mul
-          continuous_snd.continuousOn
-      have heq : (fun p : V × G ↦ ψ p.1 * p.2) =
-          (Prod.fst ⁻¹' S).piecewise (fun p ↦ φ p.1 * p.2) Prod.snd := by
-        funext p
-        by_cases hx : p.1 ∈ S <;> simp [ψ, hx]
-      rw [heq]
-      exact h₁.measurable_piecewise continuous_snd.continuousOn
-        (measurable_fst hs.measurableSet)
+    have : CompactSpace S := isCompact_iff_compactSpace.mp hs
+    have hres : Continuous (fun x : S ↦ φ x) :=
+      continuousOn_iff_continuous_domRestrict.mp (hφ.mono hsU)
+    have hmul : Measurable (fun p : S × G ↦ φ p.1 * p.2) :=
+      ((hres.comp continuous_fst).mul continuous_snd).measurable
     have him := (ht.image_of_continuousOn (hφ.mono htU)).measurableSet
-    have hpres (x : V) : MeasurePreserving (ψ x • ·) m m :=
-      measurePreserving_mul_left m (ψ x)
-    rw [← lintegral_measure_smul_mem ν (him.preimage hmul) hpres him hs.measurableSet]
-    refine lintegral_congr fun g ↦ congrArg ν ?_
+    have hpres (x : S) : MeasurePreserving (φ x • ·) m m :=
+      measurePreserving_mul_left m (φ x)
+    have he : ν.comap (Subtype.val : S → V) univ = ν S := by
+      rw [comap_subtypeVal_apply hs.measurableSet, image_univ, Subtype.range_coe]
+    rw [← he, ← lintegral_measure_smul_mem (ν.comap (Subtype.val : S → V))
+      (f := fun x : S ↦ φ x) (him.preimage hmul) hpres him MeasurableSet.univ]
+    refine lintegral_congr fun g ↦ ?_
+    rw [comap_subtypeVal_apply hs.measurableSet]
+    refine congrArg ν ?_
     ext x
-    by_cases hx : x ∈ S <;> simp [ψ, hx]
+    constructor
+    · rintro ⟨hx, hg⟩
+      exact ⟨⟨x, hx⟩, ⟨mem_univ _, hg⟩, rfl⟩
+    · rintro ⟨y, hy, rfl⟩
+      exact ⟨y.property, hy.2⟩
   rw [← fiber ha hb haU hbU, ← fiber hb ha hbU haU]
   rw [← lintegral_inv_eq_self (μ := m) (fun g ↦ ν {x | x ∈ B ∧ φ x * g ∈ φ '' A}),
-    ← lintegral_const_mul' _ _ (ENNReal.pow_ne_top ENNReal.coe_ne_top)]
-  exact lintegral_mono (hc.overlap_le haU hbU)
+    ← lintegral_const_mul' _ _ (ENNReal.rpow_ne_top_of_nonneg hd ENNReal.coe_ne_top)]
+  exact lintegral_mono (hc.overlap_le hd haU hbU)
 
 end MeasureTheory

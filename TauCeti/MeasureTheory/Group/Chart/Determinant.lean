@@ -51,7 +51,8 @@ theorem mulEquivHaarChar_eq_abs_det {U : Set V}
     (mulEquivHaarChar D : ℝ≥0∞) = ENNReal.ofReal |LinearMap.det F| := by
   borelize V
   let ν : Measure V := μH[Module.finrank ℝ V]
-  let c := (K : ℝ≥0∞) ^ Module.finrank ℝ V
+  have hd : 0 ≤ (Module.finrank ℝ V : ℝ) := Nat.cast_nonneg _
+  let c := (K : ℝ≥0∞) ^ (Module.finrank ℝ V : ℝ)
   let a : ℝ≥0∞ := mulEquivHaarChar D
   let b := ENNReal.ofReal |LinearMap.det F|
   have hD : QuasiMeasurePreserving D m m := by
@@ -79,9 +80,9 @@ theorem mulEquivHaarChar_eq_abs_det {U : Set V}
     have hm := (ha.image_of_continuousOn (hφ.mono hA)).measure_lt_top (μ := m) |>.ne
     have hv := ha.measure_lt_top (μ := ν) |>.ne
     have h₁ : m (φ '' (F^[n] '' A)) * ν A ≤ c * (m (φ '' A) * ν (F^[n] '' A)) :=
-      hc.measure_mul_le m hφ ha (ha.image hcont) hA hB
+      hc.measure_mul_le m hd hφ ha (ha.image hcont) hA hB
     have h₂ : m (φ '' A) * ν (F^[n] '' A) ≤ c * (m (φ '' (F^[n] '' A)) * ν A) :=
-      hc.measure_mul_le m hφ (ha.image hcont) ha hB hA
+      hc.measure_mul_le m hd hφ (ha.image hcont) ha hB hA
     -- Both inequalities have the same positive finite factor m (φ '' A) * ν A.
     have ha' : m (φ '' (F^[n] '' A)) * ν A = a ^ n * (m (φ '' A) * ν A) := by
       rw [hμ, mul_assoc]
@@ -92,7 +93,7 @@ theorem mulEquivHaarChar_eq_abs_det {U : Set V}
     have hfin := ENNReal.mul_ne_top hm hv
     exact ⟨(ENNReal.mul_le_mul_iff_left hpos hfin).mp h₁,
       (ENNReal.mul_le_mul_iff_left hpos hfin).mp h₂⟩
-  have hc' : c ≠ ∞ := ENNReal.pow_ne_top ENNReal.coe_ne_top
+  have hc' : c ≠ ∞ := ENNReal.rpow_ne_top_of_nonneg hd ENNReal.coe_ne_top
   exact le_antisymm (ENNReal.le_of_forall_pow_le_mul_pow hc' (fun n ↦ (hp n).1))
     (ENNReal.le_of_forall_pow_le_mul_pow hc' (fun n ↦ (hp n).2))
 
