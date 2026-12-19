@@ -25,8 +25,10 @@ homological degree `-1`, with the signed Leibniz rule for the bracket.
 Mathlib's ordinary Lie algebra, with the trivial grading and zero differential,
 is an example. We retain its bilinear bracket rather than asserting an ordinary
 `LieRing` instance on every signed algebra. The axioms need no characteristic
-hypothesis; even self-brackets vanish when `2` is invertible, and odd triple
-self-brackets vanish when `3` is invertible.
+hypothesis. The sign laws themselves are characteristic-free: an even self-bracket
+is its own negative, an even triple self-bracket already vanishes, and an odd
+triple self-bracket is killed by `3`. Inverting `2` and `3` turns the first and
+the last of these into vanishing statements.
 
 ## References
 
@@ -55,31 +57,60 @@ namespace IsSignedGradedLieAlgebra
 
 variable {ℒ : ℤ → Submodule R L} {b : L →ₗ[R] L →ₗ[R] L}
 
+/-- The self-bracket of an even homogeneous element is its own negative. This is the
+characteristic-free content of `bracket_self_eq_zero`. -/
+theorem bracket_self_eq_neg (h : IsSignedGradedLieAlgebra ℒ b) {p : ℤ} {x : L}
+    (hx : x ∈ ℒ p) (hp : Even p) : b x x = -b x x := by
+  simpa only [Int.negOnePow_mul_self, Int.negOnePow_even p hp, one_smul] using h.antisymm hx hx
+
 /-- The self-bracket of an even homogeneous element vanishes when `2` is invertible. -/
 theorem bracket_self_eq_zero [Invertible (2 : R)] (h : IsSignedGradedLieAlgebra ℒ b)
     {p : ℤ} {x : L} (hx : x ∈ ℒ p) (hp : Even p) : b x x = 0 :=
-  eq_zero_of_eq_neg_of_invertible_two (R := R) <| by
-    simpa only [Int.negOnePow_mul_self, Int.negOnePow_even p hp, one_smul]
-      using h.antisymm hx hx
+  eq_zero_of_eq_neg_of_invertible_two (R := R) (h.bracket_self_eq_neg hx hp)
 
-/-- The triple self-bracket of an odd homogeneous element vanishes when `3` is invertible. -/
-theorem bracket_self_bracket_self_eq_zero [Invertible (3 : R)]
-    (h : IsSignedGradedLieAlgebra ℒ b) {p : ℤ} {x : L} (hx : x ∈ ℒ p) (hp : Odd p) :
-    b x (b x x) = 0 := by
+/-- Reassociating the self-bracket of a homogeneous element only changes its sign: the Koszul
+sign of the degrees `p + p` and `p` is `+1`. -/
+theorem bracket_bracket_self_eq_neg (h : IsSignedGradedLieAlgebra ℒ b) {p : ℤ} {x : L}
+    (hx : x ∈ ℒ p) : b (b x x) x = -b x (b x x) := by
   have hsign : ((p + p) * p).negOnePow = 1 :=
     Int.negOnePow_even _ ⟨p * p, by rw [add_mul]⟩
-  have ha : b (b x x) x = -b x (b x x) := by
-    simpa only [hsign, one_smul] using h.antisymm (h.bracket_mem hx hx) hx
+  simpa only [hsign, one_smul] using h.antisymm (h.bracket_mem hx hx) hx
+
+/-- Bracketing an even homogeneous element against its own self-bracket vanishes, with no
+hypothesis on the characteristic. -/
+theorem bracket_self_bracket_self_eq_zero_of_even (h : IsSignedGradedLieAlgebra ℒ b)
+    {p : ℤ} {x : L} (hx : x ∈ ℒ p) (hp : Even p) : b x (b x x) = 0 := by
   have hj := h.jacobi hx hx x
-  rw [Int.negOnePow_mul_self, Int.negOnePow_odd p hp, Units.neg_smul, one_smul, ha] at hj
-  have ht : b x (b x x) + b x (b x x) + b x (b x x) = 0 := by
-    calc
-      _ = b x (b x x) - (-b x (b x x) + -b x (b x x)) := by abel
-      _ = 0 := sub_eq_zero.mpr hj
-  have h3 : (3 : R) • b x (b x x) = 0 := by
-    rw [ofNat_smul_eq_nsmul, three'_nsmul]
-    exact ht
-  exact (isUnit_of_invertible (3 : R)).smul_eq_zero.mp h3
+  rw [Int.negOnePow_mul_self, Int.negOnePow_even p hp, one_smul] at hj
+  have hb : b (b x x) x = 0 := by
+    have h' := hj.symm
+    rwa [add_comm, add_eq_left] at h'
+  have ha := h.bracket_bracket_self_eq_neg hx
+  rw [hb] at ha
+  exact neg_eq_zero.mp ha.symm
+
+/-- Three times the triple self-bracket of an odd homogeneous element vanishes, with no
+hypothesis on the characteristic. -/
+theorem three_nsmul_bracket_self_bracket_self_eq_zero (h : IsSignedGradedLieAlgebra ℒ b)
+    {p : ℤ} {x : L} (hx : x ∈ ℒ p) (hp : Odd p) : (3 : ℕ) • b x (b x x) = 0 := by
+  have hj := h.jacobi hx hx x
+  rw [Int.negOnePow_mul_self, Int.negOnePow_odd p hp, Units.neg_smul, one_smul,
+    h.bracket_bracket_self_eq_neg hx] at hj
+  rw [three'_nsmul]
+  calc
+    _ = b x (b x x) - (-b x (b x x) + -b x (b x x)) := by abel
+    _ = 0 := sub_eq_zero.mpr hj
+
+/-- The triple self-bracket of a homogeneous element vanishes when `3` is invertible. In even
+degrees this needs no hypothesis on the characteristic. -/
+theorem bracket_self_bracket_self_eq_zero [Invertible (3 : R)]
+    (h : IsSignedGradedLieAlgebra ℒ b) {p : ℤ} {x : L} (hx : x ∈ ℒ p) :
+    b x (b x x) = 0 := by
+  rcases Int.even_or_odd p with hp | hp
+  · exact h.bracket_self_bracket_self_eq_zero_of_even hx hp
+  · refine (isUnit_of_invertible (3 : R)).smul_eq_zero.mp ?_
+    rw [ofNat_smul_eq_nsmul]
+    exact h.three_nsmul_bracket_self_bracket_self_eq_zero hx hp
 
 /-- The zero bracket satisfies the signed axioms for every family of pieces. -/
 theorem zero (ℒ : ℤ → Submodule R L) : IsSignedGradedLieAlgebra ℒ 0 where
@@ -111,10 +142,22 @@ theorem zero (h : IsSignedGradedLieAlgebra ℒ b) : IsSignedDGLieAlgebra ℒ b 0
   sq_zero _ := rfl
   leibniz _ _ := by simp
 
-/-- The bracket of a homogeneous cycle with any cycle is a cycle. -/
-theorem map_bracket_eq_zero_of_map_eq_zero (h : IsSignedDGLieAlgebra ℒ b d) {p : ℤ} {x y : L}
-    (hx : x ∈ ℒ p) (hdx : d x = 0) (hdy : d y = 0) : d (b x y) = 0 := by
-  simp [h.leibniz hx y, hdx, hdy]
+/-- The differential is a left derivation of the bracket against a cycle. The Leibniz axiom
+constrains only homogeneous elements, so this needs an internal grading to decompose `x`. -/
+theorem map_bracket_eq_bracket_map_of_map_eq_zero [DirectSum.Decomposition ℒ]
+    (h : IsSignedDGLieAlgebra ℒ b d) {y : L} (hdy : d y = 0) (x : L) :
+    d (b x y) = b (d x) y := by
+  induction x using DirectSum.Decomposition.inductionOn ℒ with
+  | zero => simp
+  | homogeneous m => simpa [hdy] using h.leibniz m.property y
+  | add u v hu hv => simp [hu, hv]
+
+/-- The bracket of two cycles is a cycle. -/
+theorem map_bracket_eq_zero_of_map_eq_zero [DirectSum.Decomposition ℒ]
+    (h : IsSignedDGLieAlgebra ℒ b d) {x y : L} (hdx : d x = 0) (hdy : d y = 0) :
+    d (b x y) = 0 := by
+  rw [h.map_bracket_eq_bracket_map_of_map_eq_zero hdy x, hdx]
+  simp
 
 /-- Negating the differential preserves the homological DG Lie axioms. -/
 theorem neg (h : IsSignedDGLieAlgebra ℒ b d) : IsSignedDGLieAlgebra ℒ b (-d) where
@@ -143,7 +186,7 @@ structure SignedDGLieHom (hL : IsSignedDGLieAlgebra ℒ bL dL) (hM : IsSignedDGL
   /-- The map preserves the signed bracket. -/
   map_bracket' (x y : L) : toLinearMap (bL x y) = bM (toLinearMap x) (toLinearMap y)
   /-- The map commutes with the differentials. -/
-  map_d' (x : L) : dM (toLinearMap x) = toLinearMap (dL x)
+  map_d' (x : L) : toLinearMap (dL x) = dM (toLinearMap x)
 
 namespace SignedDGLieHom
 
@@ -189,7 +232,7 @@ theorem map_bracket (f : SignedDGLieHom hL hM) (x y : L) : f (bL x y) = bM (f x)
 
 /-- Public evaluation of compatibility with the differential. -/
 @[simp]
-theorem map_d (f : SignedDGLieHom hL hM) (x : L) : dM (f x) = f (dL x) := f.map_d' x
+theorem map_d (f : SignedDGLieHom hL hM) (x : L) : f (dL x) = dM (f x) := f.map_d' x
 
 /-- The identity DG Lie morphism. -/
 protected def id (hL : IsSignedDGLieAlgebra ℒ bL dL) : SignedDGLieHom hL hL where
@@ -217,7 +260,7 @@ def comp (g : SignedDGLieHom hM hN) (f : SignedDGLieHom hL hM) : SignedDGLieHom 
   map_bracket' x y := by
     simp only [LinearMap.comp_apply, f.map_bracket', g.map_bracket']
   map_d' x := by
-    simp only [LinearMap.comp_apply, g.map_d', f.map_d']
+    simp only [LinearMap.comp_apply, f.map_d', g.map_d']
 
 @[simp]
 theorem comp_toLinearMap (g : SignedDGLieHom hM hN) (f : SignedDGLieHom hL hM) :
