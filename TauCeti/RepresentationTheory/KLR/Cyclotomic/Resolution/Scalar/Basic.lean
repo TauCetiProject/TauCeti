@@ -50,15 +50,14 @@ private theorem coeff_parameterProduct_of_content (ν : I →₀ ℕ) (c : I)
         MvPolynomial.C (P.parameterProductLeadingUnit ν c : k) else 0 := by
   classical
   nontriviality k
-  let s : Seq ν := Seq.ofCounts i (fun j => by
-    simpa only [content_apply] using congrArg (fun v : I →₀ ℕ => v j) hi)
+  let s : Seq ν := Seq.ofContent i hi
   have heq : (∏ r : Fin ν.degree, if i r = c then 1 else
       MvPolynomial.eval₂ (C.comp MvPolynomial.C) ![X, C (MvPolynomial.X r)] (P.Q c (i r))) =
       ∏ r ∈ Finset.univ.filter (fun r => c ≠ s r),
         MvPolynomial.eval₂ (C.comp MvPolynomial.C) ![X, C (MvPolynomial.X r)]
           (P.Q c (s r)) := by
     rw [Finset.prod_ite, Finset.prod_const_one, one_mul]
-    simp only [s, Seq.ofCounts_apply, ne_eq, eq_comm]
+    simp only [s, Seq.coe_ofContent, ne_eq, eq_comm]
   rw [heq]
   have hd := P.natDegree_prod_eval₂_Q_seq s c MvPolynomial.C MvPolynomial.X
   by_cases h : m = ν.sum (fun j a => a * edgeDegree A c j)
