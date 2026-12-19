@@ -102,7 +102,8 @@ scalars (`ContMDiffVectorBundle.externalTensor_restrictScalars_prodEuclideanChar
   bijective at nonzero covectors.
 * `TauCeti.bijective_smul_add_smul_sectionExternalProductCotangentSymbol`: the segment between
   the cut-off external products of the same normalized factors for two cutoffs, with any functions
-  in their ratios, is bijective at nonzero covectors.
+  in their ratios that vanish at the zero covector and are positive elsewhere, is bijective at
+  nonzero covectors.
 * `TauCeti.exists_sectionClassicalPrincipalSymbol_eq_sectionExternalProductCotangentSymbol`: on a
   compact product, `A_χ` is the principal symbol of an elliptic operator.
 * `TauCeti.bijective_sectionExternalProductCotangentSymbol_adjoint`: for Hermitian
