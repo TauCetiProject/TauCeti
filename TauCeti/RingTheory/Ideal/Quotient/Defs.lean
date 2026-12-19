@@ -29,6 +29,23 @@ residue modulo the principal ideal `(a)` if and only if `a ∣ x - y`
 
 public section
 
+namespace Submodule.Quotient
+
+variable {R : Type*} [Ring R] (J : Ideal R)
+
+/-- Every class in the quotient by a left ideal is a multiple of the class of one. -/
+theorem mk_eq_smul_mk_one (r : R) : (mk r : R ⧸ J) = r • mk 1 := by
+  rw [← mk_smul, smul_eq_mul, mul_one]
+
+/-- The class of one generates the quotient as a left module. -/
+@[simp] theorem span_singleton_mk_one_eq_top : span R {(mk 1 : R ⧸ J)} = ⊤ := by
+  rw [eq_top_iff]
+  intro y _
+  obtain ⟨x, rfl⟩ := mk_surjective J y
+  exact mem_span_singleton.mpr ⟨x, (mk_eq_smul_mk_one J x).symm⟩
+
+end Submodule.Quotient
+
 namespace TauCeti
 
 variable {R M : Type*} [Ring R] [AddCommMonoid M] [Module R M] {J : Ideal R}
@@ -38,9 +55,7 @@ class of `r`. -/
 theorem map_quotient_mk_eq_smul_map_mk_one {F : Type*} [FunLike F (R ⧸ J) M]
     [LinearMapClass F R (R ⧸ J) M] (f : F) (r : R) :
     f (Submodule.Quotient.mk r) = r • f (Submodule.Quotient.mk 1) := by
-  have hr : (Submodule.Quotient.mk r : R ⧸ J) = r • Submodule.Quotient.mk 1 := by
-    rw [← Submodule.Quotient.mk_smul, smul_eq_mul, mul_one]
-  rw [hr, map_smul]
+  rw [Submodule.Quotient.mk_eq_smul_mk_one J r, map_smul]
 
 /-- For a two-sided ideal, evaluate a linear map on a residue using the quotient ring unit. -/
 theorem map_idealQuotient_mk_eq_smul_map_one [J.IsTwoSided] {F : Type*}

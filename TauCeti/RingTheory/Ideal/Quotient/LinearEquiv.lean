@@ -34,13 +34,8 @@ variable {R : Type*} [Ring R] [IsDedekindFiniteMonoid R] {I : Ideal R}
 to `R` as a left `R`-module exactly when `I = ⊥`. -/
 theorem nonempty_quotient_linearEquiv_self_iff : Nonempty ((R ⧸ I) ≃ₗ[R] R) ↔ I = ⊥ := by
   refine ⟨fun ⟨e⟩ ↦ ?_, fun hI ↦ ⟨Submodule.quotEquivOfEqBot I hI⟩⟩
-  have hu : IsUnit (e (Submodule.Quotient.mk 1)) := by
-    apply e.span_singleton_eq_top_iff_isUnit.mp
-    rw [eq_top_iff]
-    intro y _
-    obtain ⟨x, rfl⟩ := Submodule.Quotient.mk_surjective I y
-    exact Submodule.mem_span_singleton.mpr ⟨x, by rw [← Submodule.Quotient.mk_smul, smul_eq_mul,
-      mul_one]⟩
+  have hu : IsUnit (e (Submodule.Quotient.mk 1)) :=
+    e.span_singleton_eq_top_iff_isUnit.mp (Submodule.Quotient.span_singleton_mk_one_eq_top I)
   rw [eq_bot_iff]
   intro x hx
   have hxa : x * e (Submodule.Quotient.mk 1) = 0 := by
