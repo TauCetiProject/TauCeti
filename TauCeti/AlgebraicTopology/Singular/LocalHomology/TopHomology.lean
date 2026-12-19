@@ -313,9 +313,7 @@ def singularHomologyIsoOfSimplyConnectedSpace [CompactSpace M] [SimplyConnectedS
   have := isIso_localHomologySystemCone_π_app N hn (FundamentalGroupoid.mk x)
   let e := asIso ((TopPair.ofSubset ((univ : Set M)ᶜ : Set (TopCat.of M))).singularHomologyπ N n)
   let e' := asIso ((localHomologySystemCone N M E n).π.app (FundamentalGroupoid.mk x))
-  exact e ≪≫ e' ≪≫
-    (hn ▸ singularHomologyComplSingletonFinrankIso N (chartAt E x) (mem_chart_source E x) :
-      localHomology N {x} n ≅ N)
+  exact e ≪≫ e' ≪≫ localHomologySingletonIso N (chartAt E x) (mem_chart_source E x) hn
 
 /-- The isomorphism `Hₙ(M; N) ≅ N` of a compact simply connected manifold is the quotient map to
 relative homology, followed by restriction to the local homology at `x` and the chart computation
@@ -325,8 +323,7 @@ theorem singularHomologyIsoOfSimplyConnectedSpace_hom [CompactSpace M] [SimplyCo
     (singularHomologyIsoOfSimplyConnectedSpace N hn x).hom =
       (TopPair.ofSubset ((univ : Set M)ᶜ : Set (TopCat.of M))).singularHomologyπ N n ≫
         localHomologyRestriction N (subset_univ {x}) n ≫
-          (hn ▸ singularHomologyComplSingletonFinrankIso N (chartAt E x) (mem_chart_source E x) :
-            localHomology N {x} n ≅ N).hom :=
+          (localHomologySingletonIso N (chartAt E x) (mem_chart_source E x) hn).hom :=
   (rfl)
 
 /-- The top homology isomorphism evaluates a class by restricting to local homology at `x`
@@ -335,8 +332,7 @@ theorem singularHomologyIsoOfSimplyConnectedSpace_hom_apply [CompactSpace M]
     [SimplyConnectedSpace M] {n : ℕ} (hn : finrank ℝ E = n) (x : M)
     (a : ((TopCat.toSSet.obj (TopCat.of M)).homology N n : ModuleCat.{w} Λ)) :
     (singularHomologyIsoOfSimplyConnectedSpace N hn x).hom a =
-      (hn ▸ singularHomologyComplSingletonFinrankIso N (chartAt E x) (mem_chart_source E x) :
-        localHomology N {x} n ≅ N).hom
+      (localHomologySingletonIso N (chartAt E x) (mem_chart_source E x) hn).hom
         (singularHomologyToLocalHomology N x n a) := by
   rw [singularHomologyIsoOfSimplyConnectedSpace_hom, singularHomologyToLocalHomology_apply]
   exact (ModuleCat.comp_apply _ _ _).trans (ModuleCat.comp_apply _ _ _)
