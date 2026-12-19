@@ -14,8 +14,8 @@ import Mathlib.Analysis.Normed.Module.Ball.Pointwise
 In a real seminormed space, the rescaling `w ↦ c + ε • w` with `ε > 0` maps the ball of radius
 `r` about `0` into the ball of radius `ε r` about `c` (`TauCeti.add_smul_mem_ball`), and likewise
 for closed balls and spheres with `ε ≥ 0` (`TauCeti.add_smul_mem_closedBall`,
-`TauCeti.add_smul_mem_sphere`); conversely `x ↦ ε⁻¹ • (x - c)` maps the ball of radius `ε r`
-about `c` into the ball of radius `r` about `0` (`TauCeti.inv_smul_sub_mem_ball_zero`). It maps
+`TauCeti.add_smul_mem_sphere`), in particular the unit sphere into the sphere of radius `ε`
+about `c` (`TauCeti.add_smul_mem_sphere_one`). It maps
 the ball of radius `‖w₀‖ - 1` about `w₀` into the annulus of radii `ε` and `2 ε ‖w₀‖` about `c`
 (`TauCeti.mapsTo_add_smul_ball_norm_sub_one`). It maps the closed ball of radius `r` about `0`
 into a ball about `z₀` once `c` is close to `z₀` (`TauCeti.add_smul_mem_ball_of_mem_ball`,
@@ -79,13 +79,11 @@ theorem add_smul_mem_sphere (hε : 0 ≤ ε) (hw : w ∈ sphere 0 r) :
   rw [mem_sphere, dist_eq_norm, add_sub_cancel_left, norm_smul, Real.norm_of_nonneg hε,
     ← mem_sphere_zero_iff_norm.1 hw]
 
-/-- The rescaling `x ↦ ε⁻¹ • (x - c)`, `ε > 0`, maps the ball of radius `ε r` about `c` into the
-ball of radius `r` about `0`. -/
-theorem inv_smul_sub_mem_ball_zero {x : E} (hε : 0 < ε) (hx : x ∈ ball c (ε * r)) :
-    ε⁻¹ • (x - c) ∈ ball (0 : E) r := by
-  rw [mem_ball_zero_iff, norm_smul, norm_inv, Real.norm_of_nonneg hε.le, inv_mul_lt_iff₀ hε,
-    ← dist_eq_norm]
-  exact mem_ball.1 hx
+/-- The rescaling `w ↦ c + ε • w`, `ε ≥ 0`, maps the unit sphere about `0` into the sphere of
+radius `ε` about `c`. -/
+theorem add_smul_mem_sphere_one (hε : 0 ≤ ε) (hw : w ∈ sphere (0 : E) 1) :
+    c + ε • w ∈ sphere c ε := by
+  simpa only [mul_one] using add_smul_mem_sphere hε hw
 
 /-- The rescaling `w ↦ c + ε • w`, `ε ≥ 0`, maps the closed ball of radius `r` about `0` into the
 closed ball of radius `s + ε r` about `z₀`, for a centre `c` in the closed ball of radius `s` about

@@ -115,7 +115,7 @@ theorem rescaledBallPoissonIntegral_congr {c : EuclideanSpace ℝ (Fin n)} {R : 
   simp only [rescaledBallPoissonIntegral_def]
   congr 1
   ext θ
-  exact h (by simpa only [mul_one] using add_smul_mem_sphere hR θ.property)
+  exact h (add_smul_mem_sphere_one hR θ.property)
 
 /-- **The Poisson kernel of the unit ball in the coordinates of `ball c R`.** For `0 < R`,
 
@@ -130,9 +130,8 @@ theorem ballPoissonKernel_inv_smul_sub {R : ℝ} (hR : 0 < R) (c x y : Euclidean
   have hsub : R⁻¹ • (x - c) - R⁻¹ • (y - c) = R⁻¹ • (x - y) := by
     rw [← smul_sub, sub_sub_sub_cancel_right]
   rw [ballPoissonKernel_def, hsub, norm_inv_smul_of_nonneg hR.le,
-    norm_inv_smul_of_nonneg hR.le, zpow_sub₀ hR.ne', zpow_natCast, zpow_ofNat]
+    norm_inv_smul_of_nonneg hR.le, zpow_sub₀ hR.ne', zpow_natCast]
   simp only [div_pow]
-  rw [← mul_div_assoc, div_div_eq_mul_div]
   field_simp
 
 /-- **The Poisson kernel formula on `ball c R`.** For `0 < R`, the Poisson integral of `ball c R`
@@ -149,7 +148,7 @@ theorem rescaledBallPoissonIntegral_eq_integral {c : EuclideanSpace ℝ (Fin n)}
   rw [rescaledBallPoissonIntegral_def, ballPoissonIntegral_def]
   refine integral_congr_ae (ae_of_all _ fun θ ↦ ?_)
   have hθ : R⁻¹ • (c + R • (θ : EuclideanSpace ℝ (Fin n)) - c) = θ := by
-    rw [add_sub_cancel_left, smul_smul, inv_mul_cancel₀ hR.ne', one_smul]
+    rw [add_sub_cancel_left, inv_smul_smul₀ hR.ne']
   simp only
   rw [← ballPoissonKernel_inv_smul_sub hR, hθ]
 
@@ -223,10 +222,8 @@ theorem rescaledBallPoissonIntegral_smul (c : EuclideanSpace ℝ (Fin n)) (R a :
 theorem rescaledBallPoissonIntegral_const (hn : n ≠ 0) {c x : EuclideanSpace ℝ (Fin n)} {R : ℝ}
     (hx : x ∈ ball c R) (a : ℝ) :
     rescaledBallPoissonIntegral c R (fun _ ↦ a) x = a := by
-  have hR : 0 < R := pos_of_mem_ball hx
   rw [rescaledBallPoissonIntegral_def]
-  exact ballPoissonIntegral_const hn
-    (mem_ball_zero_iff.1 (inv_smul_sub_mem_ball_zero hR (by rwa [mul_one]))) a
+  exact ballPoissonIntegral_const hn (mem_ball_zero_iff.1 (inv_smul_sub_mem_ball_zero_one hx)) a
 
 /-- The Poisson integral of `ball c R` preserves order between data integrable on the sphere, at
 every point of the open ball. -/
@@ -240,9 +237,8 @@ theorem rescaledBallPoissonIntegral_mono {c x : EuclideanSpace ℝ (Fin n)} {R :
     rescaledBallPoissonIntegral c R g₁ x ≤ rescaledBallPoissonIntegral c R g₂ x := by
   have hR : 0 < R := pos_of_mem_ball hx
   simp only [rescaledBallPoissonIntegral_def]
-  refine ballPoissonIntegral_mono hg₁ hg₂ (fun θ ↦ hle _ ?_)
-    (mem_ball_zero_iff.1 (inv_smul_sub_mem_ball_zero hR (by rwa [mul_one])))
-  simpa only [mul_one] using add_smul_mem_sphere hR.le θ.property
+  exact ballPoissonIntegral_mono hg₁ hg₂ (fun θ ↦ hle _ (add_smul_mem_sphere_one hR.le θ.property))
+    (mem_ball_zero_iff.1 (inv_smul_sub_mem_ball_zero_one hx))
 
 /-- Data nonnegative on `sphere c R` have a nonnegative Poisson integral in `ball c R`. -/
 theorem rescaledBallPoissonIntegral_nonneg {c x : EuclideanSpace ℝ (Fin n)} {R : ℝ}
@@ -250,9 +246,8 @@ theorem rescaledBallPoissonIntegral_nonneg {c x : EuclideanSpace ℝ (Fin n)} {R
     0 ≤ rescaledBallPoissonIntegral c R g x := by
   have hR : 0 < R := pos_of_mem_ball hx
   rw [rescaledBallPoissonIntegral_def]
-  refine ballPoissonIntegral_nonneg (fun θ ↦ hg _ ?_)
-    (mem_ball_zero_iff.1 (inv_smul_sub_mem_ball_zero hR (by rwa [mul_one])))
-  simpa only [mul_one] using add_smul_mem_sphere hR.le θ.property
+  exact ballPoissonIntegral_nonneg (fun θ ↦ hg _ (add_smul_mem_sphere_one hR.le θ.property))
+    (mem_ball_zero_iff.1 (inv_smul_sub_mem_ball_zero_one hx))
 
 /-- **Continuity of the Poisson integral of `ball c R` in the data, for `L¹` convergence on the
 sphere.** If `θ ↦ gᵢ (c + R • θ)` tends to `θ ↦ g (c + R • θ)` in `L¹` of the unit sphere, then
@@ -304,17 +299,14 @@ theorem tendsto_rescaledBallPoissonIntegral {c : EuclideanSpace ℝ (Fin n)} {R 
   · -- For `R ≤ 0` the ball is empty, so the filter is trivial.
     rw [ball_eq_empty.2 hR, nhdsWithin_empty]
     exact tendsto_bot
-  have hmem (θ : sphere (0 : EuclideanSpace ℝ (Fin n)) 1) :
-      c + R • (θ : EuclideanSpace ℝ (Fin n)) ∈ sphere c R := by
-    simpa only [mul_one] using add_smul_mem_sphere hR.le θ.property
   have hg' : Continuous fun θ : sphere (0 : EuclideanSpace ℝ (Fin n)) 1 ↦ g (c + R • (θ : _)) :=
-    hg.comp_continuous (by fun_prop) hmem
+    hg.comp_continuous (by fun_prop) fun θ ↦ add_smul_mem_sphere_one hR.le θ.property
   have hz' : R⁻¹ • (z - c) ∈ sphere (0 : EuclideanSpace ℝ (Fin n)) 1 := by
     rw [mem_sphere_zero_iff_norm, norm_inv_smul_eq_one_iff hR, ← dist_eq_norm]
     exact mem_sphere.1 hz
   have h := tendsto_ballPoissonIntegral hg' ⟨_, hz'⟩
   have hgz : g (c + R • R⁻¹ • (z - c)) = g z := by
-    rw [smul_smul, mul_inv_cancel₀ hR.ne', one_smul, add_sub_cancel]
+    rw [smul_inv_smul₀ hR.ne', add_sub_cancel]
   rw [Subtype.coe_mk, hgz] at h
   -- The rescaling `x ↦ R⁻¹ • (x - c)` maps `ball c R` into the unit ball and `z` to the
   -- boundary point `R⁻¹ • (z - c)`.
@@ -323,7 +315,7 @@ theorem tendsto_rescaledBallPoissonIntegral {c : EuclideanSpace ℝ (Fin n)} {R 
     refine tendsto_nhdsWithin_iff.2 ⟨((by fun_prop : Continuous fun x : EuclideanSpace ℝ (Fin n)
       ↦ R⁻¹ • (x - c)).tendsto z).mono_left nhdsWithin_le_nhds, ?_⟩
     filter_upwards [self_mem_nhdsWithin] with x hx
-    exact inv_smul_sub_mem_ball_zero hR (by rwa [mul_one])
+    exact inv_smul_sub_mem_ball_zero_one hx
   simpa only [Function.comp_def, ← rescaledBallPoissonIntegral_def] using h.comp hA
 
 /-- **Poisson representation of harmonic functions on `ball c R`.** For `n ≠ 0`, a function
@@ -346,9 +338,9 @@ theorem eqOn_rescaledBallPoissonIntegral_of_harmonicOnNhd (hn : n ≠ 0)
   have hv := eqOn_ballPoissonIntegral_of_harmonicOnNhd hn hvc
     ((harmonicOnNhd_comp_const_add_smul_ball_iff c hR).2 hu)
   intro x hx
-  have h := hv (inv_smul_sub_mem_ball_zero hR (by rwa [mul_one]))
+  have h := hv (inv_smul_sub_mem_ball_zero_one hx)
   dsimp only at h
-  rw [smul_smul, mul_inv_cancel₀ hR.ne', one_smul, add_sub_cancel] at h
+  rw [smul_inv_smul₀ hR.ne', add_sub_cancel] at h
   rw [h, rescaledBallPoissonIntegral_def]
 
 end TauCeti
