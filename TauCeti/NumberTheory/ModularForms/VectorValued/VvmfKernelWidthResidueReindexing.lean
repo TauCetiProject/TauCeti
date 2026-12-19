@@ -10,6 +10,7 @@ public import Mathlib.NumberTheory.ModularForms.Cusps
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import TauCeti.LinearAlgebra.End.FiniteOrder
 public import TauCeti.NumberTheory.ModularForms.QExpansion.Laurent
+import TauCeti.Analysis.SpecialFunctions.Exp.Periodic
 
 /-!
 # Reindexing fractional cusp coefficients at a supplied kernel width
@@ -38,61 +39,30 @@ theorem coeff_kernelWidthSeries (t : ℕ+) (z ell : ℤ) (a : LaurentSeries ℂ)
   rw [kernelWidthSeries, HahnSeries.coeff_single_mul, one_mul]
   split_ifs with h
   · obtain ⟨n, hn⟩ := h
-    rw [hn, Int.mul_ediv_cancel_left _ (by exact_mod_cast t.ne_zero)]
-    simp
+    rw [hn, Int.mul_ediv_cancel_left _ (by exact_mod_cast t.ne_zero),
+      LaurentSeries.coeff_expand_mul]
   · exact LaurentSeries.coeff_expand_of_not_dvd t a h
 
 /-- A supported scalar coefficient is exactly the original coefficient. -/
 theorem coeff_kernelWidthSeries_mul_add (t : ℕ+) (z n : ℤ) (a : LaurentSeries ℂ) :
     (kernelWidthSeries t z a).coeff ((t : ℤ) * n + z) = a.coeff n := by
-  rw [coeff_kernelWidthSeries, ite_eq_left ⟨n, by ring⟩]
-  congr 1
-  rw [show (t : ℤ) * n + z - z = (t : ℤ) * n by ring,
-    Int.mul_ediv_cancel_left _ (by exact_mod_cast t.ne_zero)]
+  rw [kernelWidthSeries, HahnSeries.coeff_single_mul, add_sub_cancel_right, one_mul,
+    LaurentSeries.coeff_expand_mul]
 
 /-- Reindexing transports the Laurent lower bound from `a.order` to `t * a.order + z`. -/
 theorem coeff_kernelWidthSeries_eq_zero_of_lt (t : ℕ+) (z ell : ℤ) (a : LaurentSeries ℂ)
     (hell : ell < (t : ℤ) * a.order + z) :
     (kernelWidthSeries t z a).coeff ell = 0 := by
-  rw [coeff_kernelWidthSeries]
-  split_ifs with hdiv
-  · obtain ⟨n, hn⟩ := hdiv
-    rw [hn, Int.mul_ediv_cancel_left _ (by exact_mod_cast t.ne_zero)]
-    apply HahnSeries.coeff_eq_zero_of_lt_order
-    have ht : (0 : ℤ) < t := by exact_mod_cast t.pos
-    have hmul : (t : ℤ) * n < (t : ℤ) * a.order := by omega
-    exact (Int.mul_lt_mul_left ht).mp hmul
-  · rfl
-
-/-- The exponential condition forced by a finite-order translation eigenvalue makes `t * r`
-an integer. -/
-theorem exists_integer_shift_of_exp_eq_one (t : ℕ+) (r : ℝ)
-    (h : Complex.exp (2 * Real.pi * Complex.I * ((t : ℝ) * r)) = 1) :
-    ∃ z : ℤ, (t : ℝ) * r = z := by
-  obtain ⟨z, hz⟩ := Complex.exp_eq_one_iff.mp h
-  refine ⟨z, ?_⟩
-  have hfac : (2 * (Real.pi : ℂ) * Complex.I) ≠ 0 := by
-    exact mul_ne_zero (mul_ne_zero (by norm_num) (Complex.ofReal_ne_zero.mpr Real.pi_ne_zero))
-      Complex.I_ne_zero
-  have hc : (t : ℂ) * (r : ℂ) = (z : ℂ) := by
-    apply mul_left_cancel₀ hfac
-    calc
-      2 * (Real.pi : ℂ) * Complex.I * ((t : ℂ) * (r : ℂ)) =
-          (z : ℂ) * (2 * (Real.pi : ℂ) * Complex.I) := hz
-      _ = 2 * (Real.pi : ℂ) * Complex.I * (z : ℂ) := by ring
-  exact_mod_cast hc
+  rw [kernelWidthSeries, HahnSeries.coeff_single_mul, one_mul]
+  exact LaurentSeries.coeff_expand_of_lt_mul_order t (by omega)
 
 /-- Raising the normalized shift exponential to the supplied positive order produces the exact
 integer lift used by `kernelWidthSeries`. -/
 theorem exists_integer_shift_of_exp_pow_eq_one (t : ℕ+) (r : ℝ)
     (h : Complex.exp (2 * Real.pi * Complex.I * r) ^ (t : ℕ) = 1) :
     ∃ z : ℤ, (t : ℝ) * r = z := by
-  apply exists_integer_shift_of_exp_eq_one t r
-  have h' : Complex.exp ((t : ℂ) * (2 * Real.pi * Complex.I * r)) = 1 := by
-    rwa [Complex.exp_natCast_mul]
-  convert h' using 1
-  push_cast
-  ring_nf
+  rw [Complex.exp_two_pi_mul_I_mul_pow] at h
+  exact (Complex.exp_two_pi_mul_I_mul_ofReal_eq_one_iff _).mp (by simpa [mul_assoc] using h)
 
 /-- For the normalized representative `0 ≤ r < 1`, the integral lift lies in the canonical
 residue interval `0 ≤ z < t`. -/
