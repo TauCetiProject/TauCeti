@@ -441,7 +441,7 @@ private theorem extendScalarsPureNormalFormOne_adj_apply_one_tmul (q : 𝕜ˣ) (
       pureNormalFormCarrierEquiv_extendScalarsPureNormalFormOneMap]
   exact h1.trans (h2.trans h3)
 
-private theorem isIso_extendScalarsPureNormalFormOne (q : 𝕜ˣ) (r : ℕ+) (p : 𝕜ˣ)
+private theorem isIso_extendScalarsPureNormalFormOneIso (q : 𝕜ˣ) (r : ℕ+) (p : 𝕜ˣ)
     (hp : p ^ (r : ℕ) = q) (b : ℤ) (d : 𝕜ˣ) :
     let f := algebraMap K (Ramified 𝕜 r)
     let h := Ramified.algebraMap_comp_rescale 𝕜 r p hp
@@ -474,7 +474,7 @@ private theorem isIso_extendScalarsPureNormalFormOne (q : 𝕜ˣ) (r : ℕ+) (p 
 
 /-- Base change of the integral-slope normal form `E(1, b, d)` to `Ramified 𝕜 r` has
 ramified exponent `r * b` and constant `d`. -/
-def extendScalarsPureNormalFormOne (q : 𝕜ˣ) (r : ℕ+) (p : 𝕜ˣ) (hp : p ^ (r : ℕ) = q)
+def extendScalarsPureNormalFormOneIso (q : 𝕜ˣ) (r : ℕ+) (p : 𝕜ˣ) (hp : p ^ (r : ℕ) = q)
     (b : ℤ) (d : 𝕜ˣ) :
     (extendScalars (algebraMap K (Ramified 𝕜 r))
         (Ramified.algebraMap_comp_rescale 𝕜 r p hp)).obj (pureNormalForm q 1 q (by simp) b d) ≅
@@ -483,20 +483,20 @@ def extendScalarsPureNormalFormOne (q : 𝕜ˣ) (r : ℕ+) (p : 𝕜ˣ) (hp : p 
   let h := Ramified.algebraMap_comp_rescale 𝕜 r p hp
   let ψ := ((extendRestrictScalarsAdj f h).homEquiv _ _).symm
     (extendScalarsPureNormalFormOneHom q r p hp b d)
-  haveI : IsIso ψ := isIso_extendScalarsPureNormalFormOne q r p hp b d
+  haveI : IsIso ψ := isIso_extendScalarsPureNormalFormOneIso q r p hp b d
   asIso ψ
 
 /-- The scalar-change comparison sends `1 ⊗ₜ v` to the image of the degree-one germ of `v`
 in the ramified field. -/
 @[simp↓]
-theorem extendScalarsPureNormalFormOne_hom_apply_one_tmul (q : 𝕜ˣ) (r : ℕ+) (p : 𝕜ˣ)
+theorem extendScalarsPureNormalFormOneIso_hom_apply_one_tmul (q : 𝕜ˣ) (r : ℕ+) (p : 𝕜ˣ)
     (hp : p ^ (r : ℕ) = q) (b : ℤ) (d : 𝕜ˣ)
     (v : (pureNormalForm q 1 q (by simp) b d).carrier) :
-    (extendScalarsPureNormalFormOne q r p hp b d).hom.hom.f
+    (extendScalarsPureNormalFormOneIso q r p hp b d).hom.hom.f
         ((1 : Ramified 𝕜 r) ⊗ₜ[K, algebraMap K (Ramified 𝕜 r)] v) =
       algebraMap K (Ramified 𝕜 r)
         (Ramified.ringEquivGerm 𝕜 1 (pureNormalFormCarrierEquiv q 1 q (by simp) b d v)) := by
-  rw [extendScalarsPureNormalFormOne, asIso_hom]
+  rw [extendScalarsPureNormalFormOneIso, asIso_hom]
   exact (extendScalarsPureNormalFormOne_adj_apply_one_tmul q r p hp b d v).trans
     (congrArg (algebraMap K (Ramified 𝕜 r)) (pureNormalFormOneCarrierEquiv_apply q b d v))
 
@@ -558,7 +558,7 @@ def pureNormalFormTensorRankOneIso (q : 𝕜ˣ) (r : ℕ+) (p : 𝕜ˣ) (hp : p 
   let h := Ramified.algebraMap_comp_rescale 𝕜 r p hp
   restrictScalarsTensorIso f h (ramifiedRankOne r p a c) (pureNormalForm q 1 q (by simp) b d) ≪≫
     (restrictScalars f h).mapIso
-      (whiskerLeftIso _ (extendScalarsPureNormalFormOne q r p hp b d) ≪≫
+      (whiskerLeftIso _ (extendScalarsPureNormalFormOneIso q r p hp b d) ≪≫
         ramifiedRankOneTensorIso r p a ((r : ℤ) * b) c d)
 
 private theorem pureNormalFormTensorRankOneIso_eval_t (q : 𝕜ˣ) (r : ℕ+) (p : 𝕜ˣ)
@@ -572,7 +572,7 @@ private theorem pureNormalFormTensorRankOneIso_eval_t (q : 𝕜ˣ) (r : ℕ+) (p
     let t := TensorProduct.tmul (Ramified 𝕜 r) (M := M1.carrier)
       (N := ((extendScalars f h).obj N1).carrier)
       ((restrictScalarsCompForgetIso f h).hom.app M1 m) ((1 : Ramified 𝕜 r) ⊗ₜ[K, f] n)
-    (whiskerLeft M1 (extendScalarsPureNormalFormOne q r p hp b d).hom ≫
+    (whiskerLeft M1 (extendScalarsPureNormalFormOneIso q r p hp b d).hom ≫
         (ramifiedRankOneTensorIso r p a ((r : ℤ) * b) c d).hom).hom.f t =
       pureNormalFormCarrierEquiv q r p hp a c m *
         f (Ramified.ringEquivGerm 𝕜 1 (pureNormalFormCarrierEquiv q 1 q (by simp) b d n)) := by
@@ -581,7 +581,7 @@ private theorem pureNormalFormTensorRankOneIso_eval_t (q : 𝕜ˣ) (r : ℕ+) (p
   erw [comp_hom_f, ModuleCat.comp_apply, whiskerLeft_hom_f]
   dsimp only [t]
   erw [ModuleCat.MonoidalCategory.whiskerLeft_apply,
-    extendScalarsPureNormalFormOne_hom_apply_one_tmul,
+    extendScalarsPureNormalFormOneIso_hom_apply_one_tmul,
     ramifiedRankOneTensorIso_hom_apply_tmul,
     ← pureNormalFormCarrierEquiv_apply_eq q r p hp a c m]
 
@@ -601,7 +601,7 @@ theorem pureNormalFormTensorRankOneIso_hom_apply_tmul (q : 𝕜ˣ) (r : ℕ+) (p
   let h := Ramified.algebraMap_comp_rescale 𝕜 r p hp
   let M1 := ramifiedRankOne r p a c
   let N1 := pureNormalForm q 1 q (by simp) b d
-  let g := (whiskerLeft M1 (extendScalarsPureNormalFormOne q r p hp b d).hom ≫
+  let g := (whiskerLeft M1 (extendScalarsPureNormalFormOneIso q r p hp b d).hom ≫
     (ramifiedRankOneTensorIso r p a ((r : ℤ) * b) c d).hom)
   have hfg : (pureNormalFormTensorRankOneIso q r p hp a b c d).hom.hom.f (m ⊗ₜ[K] n) =
       ((restrictScalars f h).map g).hom.f
