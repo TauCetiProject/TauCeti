@@ -110,6 +110,15 @@ theorem proj_norm_le_mem_spectralIntegral_wordDomain_replicate (P : ProjValMeasu
   rw [LinearPMap.wordDomain_replicate]
   exact P.proj_norm_le_mem_spectralIntegral_domainPow hf M n x
 
+/-- A spectral cutoff belongs to the domain of every repeated spectral-integral word map. -/
+theorem proj_norm_le_mem_domain_wordPMap_replicate (P : ProjValMeasure X H)
+    {f : X → ℂ} (hf : Measurable f) (M : ℝ) (n : ℕ) (x : H) :
+    P.proj {t | ‖f t‖ ≤ M} (measurableSet_le hf.norm measurable_const) x ∈
+      (LinearPMap.wordPMap (fun _ : Unit ↦ P.spectralIntegral f hf)
+        (List.replicate n ())).domain := by
+  rw [LinearPMap.domain_wordPMap]
+  exact P.proj_norm_le_mem_spectralIntegral_wordDomain_replicate hf M n x
+
 /-- On a cutoff vector `P_M x`, the repeated spectral-integral word agrees with the `n`-th
 power of the truncated bounded integral. -/
 theorem applyWord_replicate_proj_norm_le_eq_some_pow_integral_truncate
@@ -146,14 +155,12 @@ theorem norm_wordPMap_replicate_proj_norm_le (P : ProjValMeasure X H)
     {f : X → ℂ} (hf : Measurable f) {M : ℝ} (n : ℕ) (x : H) :
     ‖LinearPMap.wordPMap (fun _ : Unit ↦ P.spectralIntegral f hf) (List.replicate n ())
       ⟨P.proj {t | ‖f t‖ ≤ M} (measurableSet_le hf.norm measurable_const) x,
-        by rw [LinearPMap.domain_wordPMap]
-           exact P.proj_norm_le_mem_spectralIntegral_wordDomain_replicate hf M n x⟩‖ ≤
+        P.proj_norm_le_mem_domain_wordPMap_replicate hf M n x⟩‖ ≤
       M ^ n * ‖P.proj {t | ‖f t‖ ≤ M} (measurableSet_le hf.norm measurable_const) x‖ := by
   have hvalue : LinearPMap.wordPMap
       (fun _ : Unit ↦ P.spectralIntegral f hf) (List.replicate n ())
         ⟨P.proj {t | ‖f t‖ ≤ M} (measurableSet_le hf.norm measurable_const) x,
-          by rw [LinearPMap.domain_wordPMap]
-             exact P.proj_norm_le_mem_spectralIntegral_wordDomain_replicate hf M n x⟩ =
+          P.proj_norm_le_mem_domain_wordPMap_replicate hf M n x⟩ =
       (P.integral (BoundedBorelFunction.truncate f hf M) ^ n)
         (P.proj {t | ‖f t‖ ≤ M} (measurableSet_le hf.norm measurable_const) x) :=
     Option.some.inj ((LinearPMap.applyWord_eq_some_wordPMap _ _ _).symm.trans
@@ -163,21 +170,11 @@ theorem norm_wordPMap_replicate_proj_norm_le (P : ProjValMeasure X H)
   · let B := P.integral (BoundedBorelFunction.truncate f hf M)
     have hB : ‖B‖ ≤ M := P.norm_integral_le hM
       ((BoundedBorelFunction.norm_le hM).mp (BoundedBorelFunction.norm_truncate_le hf hM))
-    have hpow (k : ℕ) : ∀ z : H, ‖(B ^ k) z‖ ≤ M ^ k * ‖z‖ := by
-      induction k with
-      | zero =>
-        intro z
-        simpa only [pow_zero, one_apply_eq_self, one_mul] using le_refl ‖z‖
-      | succ k ih =>
-        intro z
-        calc
-          ‖(B ^ (k + 1)) z‖ = ‖(B ^ k) (B z)‖ := by rw [pow_succ, mul_apply_eq_comp]
-          _ ≤ M ^ k * ‖B z‖ := ih (B z)
-          _ ≤ M ^ k * (M * ‖z‖) := mul_le_mul_of_nonneg_left
-            ((B.le_opNorm z).trans (mul_le_mul_of_nonneg_right hB (norm_nonneg z)))
-            (pow_nonneg hM k)
-          _ = M ^ (k + 1) * ‖z‖ := by rw [pow_succ, mul_assoc]
-    exact hpow n _
+    rcases n with _ | n
+    · simp
+    · exact ((B ^ (n + 1)).le_opNorm _).trans (mul_le_mul_of_nonneg_right
+        ((norm_pow_le' B n.succ_pos).trans (pow_le_pow_left₀ (norm_nonneg B) hB _))
+        (norm_nonneg _))
   · have hC : {t : X | ‖f t‖ ≤ M} = ∅ := by
       ext t
       simp only [Set.mem_ofPred_eq, Set.mem_empty_iff_false, iff_false]
@@ -190,8 +187,7 @@ theorem summable_norm_wordPMap_replicate_proj_norm_le (P : ProjValMeasure X H)
     Summable fun n : ℕ => (r ^ n / (n.factorial : ℝ)) *
       ‖LinearPMap.wordPMap (fun _ : Unit ↦ P.spectralIntegral f hf) (List.replicate n ())
         ⟨P.proj {t | ‖f t‖ ≤ M} (measurableSet_le hf.norm measurable_const) x,
-          by rw [LinearPMap.domain_wordPMap]
-             exact P.proj_norm_le_mem_spectralIntegral_wordDomain_replicate hf M n x⟩‖ := by
+          P.proj_norm_le_mem_domain_wordPMap_replicate hf M n x⟩‖ := by
   let z := P.proj {t | ‖f t‖ ≤ M} (measurableSet_le hf.norm measurable_const) x
   have hs : Summable fun n : ℕ =>
       ((n.factorial : ℝ)⁻¹ * (|r| * |M|) ^ n) * ‖z‖ := by
@@ -203,8 +199,7 @@ theorem summable_norm_wordPMap_replicate_proj_norm_le (P : ProjValMeasure X H)
     Real.norm_of_nonneg (Nat.cast_nonneg _), norm_norm]
   have hn : ‖LinearPMap.wordPMap (fun _ : Unit ↦ P.spectralIntegral f hf)
       (List.replicate n ())
-      ⟨z, by rw [LinearPMap.domain_wordPMap]
-             exact P.proj_norm_le_mem_spectralIntegral_wordDomain_replicate hf M n x⟩‖ ≤
+      ⟨z, P.proj_norm_le_mem_domain_wordPMap_replicate hf M n x⟩‖ ≤
       |M| ^ n * ‖z‖ :=
     (P.norm_wordPMap_replicate_proj_norm_le hf n x).trans
       (mul_le_mul_of_nonneg_right
