@@ -87,7 +87,7 @@ theorem normalizedTrace_algEquiv_apply_of_map_le (E : IntermediateField K L) (σ
   let f : E ≃ₐ[K] E := AlgEquiv.ofBijective g (Algebra.IsAlgebraic.algHom_bijective g)
   have hf (y : E) : (f y : L) = σ (y : L) := by
     rw [AlgEquiv.ofBijective_apply]
-    simp [g]
+    rfl
   have hcomp : (algebraMap E L).comp f.toRingEquiv =
       (σ.toRingEquiv : L →+* L).comp (algebraMap E L) := by
     ext y

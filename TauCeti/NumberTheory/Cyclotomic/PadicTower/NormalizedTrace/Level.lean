@@ -265,8 +265,7 @@ private theorem orderOf_restrictSucc (m : ℕ) {τ : Ω ≃ₐ[ℚ_[p]] Ω}
   apply orderOf_eq_prime
   · have hcard : Nat.card (K (m + 1) ≃ₐ[K m] K (m + 1)) = p := by
       rw [IsGalois.card_aut_eq_finrank, finrank_succ]
-    rw [← hcard]
-    exact pow_card_eq_one'
+    simpa only [hcard] using (pow_card_eq_one' (x := restrictSucc p m hfix))
   · intro h
     apply hmove
     have hh := coe_restrictSucc_pow_apply p m hfix 1 (root p Ω (m + 1))
@@ -379,7 +378,9 @@ theorem norm_le_mul_norm_apply_sub_of_normalizedTrace_eq_zero (n : ℕ) {σ : Ω
   have htrace (k : ℕ) (y : Ω) (hy : y ∈ E (k + 2)) :
       ‖normalizedTrace (E (k + 1)) Ω y‖ ≤ (p : ℝ) ^ δ k * ‖y‖ := by
     have hy' : y ∈ K (n + k + 1 + 1) := by simpa only [E, ← Nat.add_assoc] using hy
-    simpa only [E, δ, ← Nat.add_assoc] using norm_normalizedTrace_le_of_mem_succ p (n + k + 1) hy'
+    change ‖normalizedTrace (K (n + k + 1)) Ω y‖ ≤
+      (p : ℝ) ^ ((p : ℝ) ^ (n + k + 1 + 1))⁻¹ * ‖y‖
+    exact norm_normalizedTrace_le_of_mem_succ p (n + k + 1) hy'
   have hinv (k : ℕ) (y : Ω) (hy : y ∈ E (k + 1))
       (hy0 : normalizedTrace (E k) Ω y = 0) : ‖y‖ ≤ (p : ℝ) * ‖σ y - y‖ := by
     have hy' : y ∈ K (n + k + 1) := by simpa only [E, ← Nat.add_assoc] using hy
