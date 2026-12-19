@@ -4,32 +4,24 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Jin-Cheng Guu
 -/
 module
-public import Mathlib.Analysis.Complex.Basic
+public import TauCeti.Analysis.Complex.Basic
 public import Mathlib.Tactic.Linarith
 /-!
 # Certificates for integer-indexed complex coefficient families
 
-Prefix signs and whole-tail domination imply nonnegative real parts without integrality.
+These certificates certify that modular-form expansion coefficients are natural numbers
+from an exact finite computation and an independently proved analytic tail estimate.
+The resulting all-index natural coefficient witnesses can be consumed by formal or analytic
+expansion comparisons. Prefix signs and whole-tail domination imply nonnegative real parts
+without integrality.
 Integer-valued coefficients have zero imaginary part. Exact inclusive
 natural prefixes, lower support bounds and independently supplied
-integrality and whole-error bounds at every later degree give natural-number
-coefficients at every degree. Finite grouped remainders construct the whole-error
+integrality and whole-error bounds dominated by the main term at every later index give
+natural-number coefficients at every index. Finite grouped remainders construct the whole-error
 certificate. No analytic expansion, effective cutoff or error-constant existence
 is asserted.
 -/
 public section
-namespace Complex
-
-/-- A complex number within distance `m` of the real number `m` has nonnegative real part. -/
-theorem re_nonneg_of_norm_sub_ofReal_le {z : ℂ} {m : ℝ} (h : ‖z - m‖ ≤ m) :
-    0 ≤ z.re := by
-  have hr := Complex.re_le_norm ((m : ℂ) - z)
-  rw [norm_sub_rev] at hr
-  simp only [Complex.sub_re, Complex.ofReal_re] at hr
-  linarith
-
-end Complex
-
 namespace TauCeti
 
 /-- Natural-valued coefficients are certified by zeros below `lower`, natural witnesses
