@@ -173,6 +173,7 @@ theorem mem_shiftedMinusLattice_iff_forall_mem_towerPlusSubmodule
   exact forall_congr' fun x => forall_congr' fun k => by rw [← not_le, not_imp_not]
 
 /-- The chain `U ^ k x` lies in `U • CF⁻` exactly when `k ≥ 1`. -/
+@[simp]
 theorem single_T_mem_shiftedMinusLattice_iff [Nontrivial R] (x : H.Generator) (k : ℤ) :
     Finsupp.single x (T k : R[T;T⁻¹]) ∈ H.shiftedMinusLattice R ↔ 0 < k := by
   rw [mem_shiftedMinusLattice_iff]
@@ -276,6 +277,7 @@ theorem mk_mem_shiftedPlusGrading_piece {q : ℚ} {c : H.Generator →₀ R[T;T�
   mem_shiftedPlusGrading_piece_iff.mpr ⟨c, hc, rfl⟩
 
 /-- In the convention of Ozsváth and Szabó the class of a generator `x` has degree `gr(x)`. -/
+@[simp]
 theorem mk_single_one_mem_shiftedPlusGrading_piece (x : H.Generator) :
     (Submodule.Quotient.mk (Finsupp.single x 1) :
         (H.Generator →₀ R[T;T⁻¹]) ⧸ H.shiftedMinusLattice R) ∈
@@ -444,8 +446,9 @@ theorem isHomogeneous_shiftedPlusDifferential (h : H.IsMaslovGrading χ gr) :
 
 variable (hd) in
 /-- The **grading of `HF⁺` in the convention of Ozsváth and Szabó** by a Maslov grading `gr`: its
-piece of degree `q` consists of the classes of cycles of `CF^∞ ⧸ U • CF⁻` of degree `q`, in which
-the class of `U ^ k x`, `k ≤ 0`, has degree `gr(x) - 2 k`. -/
+piece of degree `q` consists of the classes of cycles of `CF^∞ ⧸ U • CF⁻` of degree `q`, the
+class of `U ^ k x`, `k ≤ 0`, having chain degree `gr(x) - 2 k` (so its homology class, whenever
+it is a cycle, has that degree). -/
 noncomputable def shiftedPlusHomologyGrading (h : H.IsMaslovGrading χ gr) :
     InternalGrading (ZMod 2) (H.shiftedPlusHomology χ hd) ℚ :=
   (H.shiftedPlusGrading (ZMod 2) gr).homology h.isHomogeneous_shiftedPlusDifferential
