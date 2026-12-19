@@ -10,7 +10,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Symplectic.Basic
 import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.DominantPoints
 import TauCeti.Algebra.AlgebraicGroup.Symplectic.RootSubgroup.Basic
 import TauCeti.Algebra.AlgebraicGroup.Symplectic.Smooth
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Symplectic.Transvection
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Symplectic.EuclideanGeneration
 
 /-!
 # Rational points of the symplectic group over an infinite field

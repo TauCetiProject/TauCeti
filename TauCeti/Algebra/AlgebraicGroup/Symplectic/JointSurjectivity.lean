@@ -8,7 +8,8 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Symplectic.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Surjectivity
 import TauCeti.Algebra.AlgebraicGroup.Symplectic.Connected
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Symplectic.Subdirect
+import TauCeti.GroupTheory.NormalSubgroup.Perfect.Product
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Symplectic.Perfect
 
 /-!
 # Lifting a finite tuple of symplectic points
