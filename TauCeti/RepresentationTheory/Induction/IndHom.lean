@@ -109,6 +109,13 @@ theorem indHomCoindEquiv_apply (F : IndV φ ρ →ₗ[k] B) :
     indHomCoindEquiv φ ρ τ F = indHomCoindLEquiv φ ρ τ F :=
   (rfl)
 
+/-- The inverse of `MonoidHom.indHomCoindEquiv` is the inverse of `MonoidHom.indHomCoindLEquiv` on
+vectors. -/
+@[simp]
+theorem indHomCoindEquiv_symm_apply (f : coindV φ (linHom ρ (τ.comp φ))) :
+    (indHomCoindEquiv φ ρ τ).symm f = (indHomCoindLEquiv φ ρ τ).symm f :=
+  (rfl)
+
 end Linear
 
 section Rep
@@ -126,6 +133,20 @@ theorem indHomCoindIso_hom_hom_toLinearMap (X : Rep.{max u v' w} k G)
     (Y : Rep.{max u v' w} k H) :
     (indHomCoindIso φ X Y).hom.hom.toLinearMap =
       (indHomCoindLEquiv φ X.ρ Y.ρ).toLinearMap :=
+  (rfl)
+
+/-- The forward direction of `MonoidHom.indHomCoindIso` on vectors. -/
+@[simp]
+theorem indHomCoindIso_hom_hom_apply (X : Rep.{max u v' w} k G) (Y : Rep.{max u v' w} k H)
+    (F : IndV φ X.ρ →ₗ[k] Y) :
+    (indHomCoindIso φ X Y).hom.hom F = indHomCoindLEquiv φ X.ρ Y.ρ F :=
+  (rfl)
+
+/-- The inverse of `MonoidHom.indHomCoindIso` on vectors. -/
+@[simp]
+theorem indHomCoindIso_inv_hom_apply (X : Rep.{max u v' w} k G) (Y : Rep.{max u v' w} k H)
+    (f : coindV φ (linHom X.ρ (Y.ρ.comp φ))) :
+    (indHomCoindIso φ X Y).inv.hom f = (indHomCoindLEquiv φ X.ρ Y.ρ).symm f :=
   (rfl)
 
 end Rep
