@@ -220,7 +220,7 @@ private theorem specMap_comp_blowupChartLift_eq_fromBase {Y : Scheme.{u}} [IsInt
   have hrange : Set.range (fromBaseFunctionField p) ⊆ Set.range U₀.ι := by
     rw [Scheme.Opens.range_ι]
     rintro _ ⟨x, rfl⟩
-    rw [fromBaseFunctionField_def, TauCeti.AlgebraicGeometry.Scheme.fromSpecFunctionField_def,
+    rw [fromBaseFunctionField_def, AlgebraicGeometry.Scheme.fromSpecFunctionField_def,
       Scheme.Hom.comp_apply]
     have hmem : Y.fromSpecStalk (genericPoint Y) (Spec.map (inv p.functionFieldMap) x) ∈
         Set.range (Y.fromSpecStalk (genericPoint Y)) := ⟨_, rfl⟩
@@ -443,7 +443,7 @@ end ZariskiStage
     (V : ValuationSubring X.functionField) (hV : V ≠ ⊤)
     (l₀ : Spec (.of V) ⟶ X)
     (hl₀ : Spec.map (CommRingCat.ofHom (algebraMap V X.functionField)) ≫ l₀ =
-      TauCeti.AlgebraicGeometry.Scheme.fromSpecFunctionField X) : (n : ℕ) → ZariskiStage X V n
+      AlgebraicGeometry.Scheme.fromSpecFunctionField X) : (n : ℕ) → ZariskiStage X V n
   | 0 =>
     haveI : IsModification (BlowupTower.nil (X := X)).toBase :=
       (BlowupTower.toBase_nil (X := X)).symm ▸ IsModification.of_isIso (𝟙 X)
@@ -458,7 +458,7 @@ variable {X : Scheme.{u}} [IsIntegral X] [IsLocallyNoetherian X]
   {V : ValuationSubring X.functionField} (hV : V ≠ ⊤)
   (l₀ : Spec (.of V) ⟶ X)
   (hl₀ : Spec.map (CommRingCat.ofHom (algebraMap V X.functionField)) ≫ l₀ =
-    TauCeti.AlgebraicGeometry.Scheme.fromSpecFunctionField X)
+    AlgebraicGeometry.Scheme.fromSpecFunctionField X)
 
 /-- Stage `0` of the Zariski sequence is the base scheme `X`. -/
 @[simp]

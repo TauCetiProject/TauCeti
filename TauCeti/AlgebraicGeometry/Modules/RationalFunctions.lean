@@ -35,7 +35,7 @@ condition and the `𝒪_X`-module structure automatic.
 * `TauCeti.AlgebraicGeometry.Scheme.germ_smul_functionField`, which says that a function on a
   nonempty open subset of an irreducible scheme acts on the function field through its germ at
   any of its points;
-* `TauCeti.AlgebraicGeometry.Scheme.fromSpecFunctionField_preimage`: the generic point morphism
+* `AlgebraicGeometry.Scheme.fromSpecFunctionField_preimage`: the generic point morphism
   defined in `Morphisms/Dominant.lean` pulls every nonempty open subset back to everything;
 * `TauCeti.AlgebraicGeometry.Scheme.rationalFunctionsRing`, the sheaf `𝒦_X` as a sheaf of
   commutative rings, `TauCeti.AlgebraicGeometry.Scheme.rationalFunctions`, its underlying
@@ -99,6 +99,8 @@ public section
 
 open CategoryTheory Limits TopologicalSpace AlgebraicGeometry Opposite
 
+open _root_.AlgebraicGeometry.Scheme (fromSpecFunctionField fromSpecFunctionField_def)
+
 namespace TauCeti
 
 namespace AlgebraicGeometry
@@ -152,7 +154,7 @@ def toRationalFunctionsRing (X : Scheme.{u}) [IrreducibleSpace X] :
 
 /-- The sheaf `𝒦_X` of rational functions on an integral scheme `X`: the constant sheaf with
 value the function field, realized as the pushforward of the structure sheaf of `Spec K(X)`
-along `TauCeti.AlgebraicGeometry.Scheme.fromSpecFunctionField`. -/
+along `AlgebraicGeometry.Scheme.fromSpecFunctionField`. -/
 def rationalFunctions (X : Scheme.{u}) [IrreducibleSpace X] : X.Modules :=
   (Scheme.Modules.pushforward (fromSpecFunctionField X)).obj (SheafOfModules.unit _)
 
@@ -177,7 +179,7 @@ theorem rationalFunctionsSectionsEquiv_map {U V : X.Opens} (i : U ⟶ V)
 
 /-- On a nonempty open subset, the morphism `Spec K(X) ⟶ X` acts on sections by the germ map to
 the function field. -/
-theorem fromSpecFunctionField_app (U : X.Opens) [Nonempty U] :
+theorem _root_.AlgebraicGeometry.Scheme.fromSpecFunctionField_app (U : X.Opens) [Nonempty U] :
     (fromSpecFunctionField X).app U =
       X.germToFunctionField U ≫ (Scheme.ΓSpecIso X.functionField).inv ≫
         (Spec X.functionField).presheaf.map (homOfLE le_top).op := by
@@ -187,7 +189,7 @@ theorem fromSpecFunctionField_app (U : X.Opens) [Nonempty U] :
 /-- The morphism `Spec K(X) ⟶ X` pulls every nonempty open subset back to the whole of
 `Spec K(X)`, its source having a single point, which maps to the generic point. -/
 @[simp]
-theorem fromSpecFunctionField_preimage (U : X.Opens) [Nonempty U] :
+theorem _root_.AlgebraicGeometry.Scheme.fromSpecFunctionField_preimage (U : X.Opens) [Nonempty U] :
     (fromSpecFunctionField X) ⁻¹ᵁ U = ⊤ := by
   apply top_unique
   intro p _
@@ -210,7 +212,7 @@ def rationalFunctionsRingEquiv (U : X.Opens) [Nonempty U] :
 private theorem app_comp_functionFieldSectionsIso (U : X.Opens) [Nonempty U] :
     (fromSpecFunctionField X).app U ≫ (functionFieldSectionsIso U).hom =
       X.germToFunctionField U := by
-  rw [fromSpecFunctionField_app, functionFieldSectionsIso]
+  rw [_root_.AlgebraicGeometry.Scheme.fromSpecFunctionField_app, functionFieldSectionsIso]
   simp only [Iso.trans_hom, Iso.symm_hom, Functor.mapIso_inv, Category.assoc]
   rw [← Functor.map_comp_assoc,
     Subsingleton.elim ((homOfLE le_top).op ≫

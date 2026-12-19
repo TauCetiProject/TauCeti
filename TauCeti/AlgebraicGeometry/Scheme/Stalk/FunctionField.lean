@@ -13,9 +13,10 @@ import TauCeti.AlgebraicGeometry.Scheme.Stalk.Specializes
 /-!
 # Stalk subrings of the base function field
 
-Along a dominant morphism inducing an isomorphism on generic stalks, a stalk on the source
-embeds in the base function field. The resulting subrings compare under composition and under
-lifts from the spectrum of a valuation ring.
+Along a dominant morphism `p : Y ⟶ X` inducing an isomorphism on generic stalks,
+`stalkToBaseFunctionField` maps a stalk of `Y` to the generic stalk of `X`. Its image is
+`stalkSubringOver`. The map is injective when `Y` is integral. The image subrings compare under
+composition and under lifts from the spectrum of a valuation ring.
 -/
 
 public section
@@ -28,8 +29,9 @@ namespace AlgebraicGeometry.Scheme.Hom
 
 variable {X Y Z : Scheme.{u}} [IrreducibleSpace X]
 
-/-- The embedding of `𝒪_{Y,y}` into the generic stalk of the irreducible base `X`, along a
-dominant morphism `p : Y ⟶ X` inducing an isomorphism on generic stalks. -/
+/-- The ring homomorphism from `𝒪_{Y,y}` into the generic stalk of the irreducible base `X`, along a
+dominant morphism `p : Y ⟶ X` inducing an isomorphism on generic stalks.
+It is injective when `Y` is integral. -/
 noncomputable def stalkToBaseFunctionField [IrreducibleSpace Y] (p : Y ⟶ X) [IsDominant p]
     [IsIso p.functionFieldMap] (y : Y) : Y.presheaf.stalk y →+* X.functionField :=
   (CommRingCat.ofHom (algebraMap (Y.presheaf.stalk y) Y.functionField) ≫ inv p.functionFieldMap).hom

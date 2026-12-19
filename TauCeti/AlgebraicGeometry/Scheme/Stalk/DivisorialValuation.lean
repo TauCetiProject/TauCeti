@@ -120,21 +120,16 @@ private theorem stalkEquivDivisorialValuationSubring_comp (η : Y)
         inv f.functionFieldMap :=
     CommRingCat.hom_ext (RingHom.ext fun a ↦ coe_stalkEquivDivisorialValuationSubring f η a)
 
-private theorem specMap_stalkAlgebraMap_fromSpecStalk (η : Y) :
-    Spec.map (CommRingCat.ofHom (algebraMap (Y.presheaf.stalk η) Y.functionField)) ≫
-      Y.fromSpecStalk η = Y.fromSpecStalk (genericPoint Y) :=
-    Y.SpecMap_stalkSpecializes_fromSpecStalk (genericPoint_specializes η)
-
 /-- The divisorial center lift restricts to the generic point of `X`. -/
 theorem divisorialCenterLift_fromBase (η : Y) [IsDiscreteValuationRing (Y.presheaf.stalk η)] :
     Spec.map (CommRingCat.ofHom (algebraMap (divisorialValuationSubring f η) X.functionField)) ≫
-        divisorialCenterLift f η = TauCeti.AlgebraicGeometry.Scheme.fromSpecFunctionField X := by
+        divisorialCenterLift f η = AlgebraicGeometry.Scheme.fromSpecFunctionField X := by
   rw [divisorialCenterLift, ← Category.assoc, ← Spec.map_comp,
     stalkEquivDivisorialValuationSubring_comp, Spec.map_comp_assoc,
-    reassoc_of% specMap_stalkAlgebraMap_fromSpecStalk,
+    Y.SpecMap_stalkSpecializes_fromSpecStalk_assoc (genericPoint_specializes η),
     ← f.SpecMap_functionFieldMap_fromSpecStalk, ← Spec.map_comp_assoc]
   simp only [IsIso.hom_inv_id, Spec.map_id,
-    TauCeti.AlgebraicGeometry.Scheme.fromSpecFunctionField_def]
+    AlgebraicGeometry.Scheme.fromSpecFunctionField_def]
   exact Category.id_comp _
 
 @[simp]
