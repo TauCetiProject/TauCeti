@@ -137,7 +137,8 @@ In particular `κ_n(μ)` is a polynomial in the moments of `μ` of order at most
 theorem freeCumulant_eq_sum_mu_mul_prod_integral_pow (n : ℕ) :
     μ.freeCumulant n = ∑ π : NoncrossingPartition (univ : Finset (Fin n)),
       IncidenceAlgebra.mu ℝ π ⊤ * ∏ B ∈ π.val.parts, ∫ x, x ^ #B ∂μ := by
-  simp [freeCumulant, freeCumulant_eq_sum_mu_mul_partitionMoment]
+  rw [freeCumulant, freeCumulant_eq_sum_mu_mul_partitionMoment]
+  simp only [partitionMoment_const, eval_pow, eval_X]
 
 /-- **Free cumulants determine compactly supported laws.** Two compactly supported probability
 measures on `ℝ` with the same free cumulants `κ_n` for `n ≥ 1` are equal. -/

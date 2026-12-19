@@ -33,7 +33,8 @@ same holds for the free convolution powers `μ^{⊞N}`.
 
 * `MeasureTheory.Measure.tendsto_freeCumulant_of_tendsto_integral_pow` and
   `MeasureTheory.Measure.tendsto_integral_pow_of_tendsto_freeCumulant`: free cumulants converge
-  when the moments of at most the same order do, and conversely.
+  when the moments of at most the same order do; conversely, moments of order `n ≥ 1`
+  converge when the free cumulants of order at most `n` do.
 * `MeasureTheory.ProbabilityMeasure.tendsto_freeCumulant_of_tendsto`: free cumulants converge
   along a weakly convergent family of probability measures concentrated on a common compact set.
 * `MeasureTheory.ProbabilityMeasure.tendsto_of_tendsto_freeCumulant`: the method of free
