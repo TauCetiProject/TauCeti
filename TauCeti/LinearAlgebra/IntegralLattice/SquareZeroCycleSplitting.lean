@@ -191,7 +191,7 @@ theorem mem_spanPerp_iff {x : S.perp} : x ∈ S.spanPerp ↔ (x : L) ∈ C.spanS
 /-- The image of the perpendicular part is the intersection with the cycle span. -/
 theorem map_subtype_spanPerp_eq_inf :
     S.spanPerp.map S.perp.subtype = C.spanSubmodule ⊓ S.perp := by
-  rw [spanPerp_def, Submodule.map_comap_subtype]
+  rw [spanPerp_def, Submodule.map_comap_subtype, inf_comm]
 
 /-- The perpendicular part maps into the cycle span. -/
 theorem map_subtype_spanPerp_le : S.spanPerp.map S.perp.subtype ≤ C.spanSubmodule :=
