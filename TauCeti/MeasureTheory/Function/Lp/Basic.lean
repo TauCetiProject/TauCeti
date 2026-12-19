@@ -421,9 +421,11 @@ namespace MeasureTheory
 variable {α 𝕜 E : Type*} [MeasurableSpace α] [NontriviallyNormedField 𝕜] [NormedAddCommGroup E]
   [NormedSpace 𝕜 E] {μ : Measure α}
 
+omit [NontriviallyNormedField 𝕜] [NormedSpace 𝕜 E] in
 /-- The `Lᵖ` seminorm of `t ↦ f t • x`, for an almost everywhere strongly measurable scalar
 function `f` and a fixed vector `x`, is the `Lᵖ` seminorm of `f` times `‖x‖`. -/
-theorem AEStronglyMeasurable.eLpNorm_smul_const {f : α → 𝕜} (hf : AEStronglyMeasurable f μ)
+theorem AEStronglyMeasurable.eLpNorm_smul_const [NormedField 𝕜] [NormedSpace 𝕜 E]
+    {f : α → 𝕜} (hf : AEStronglyMeasurable f μ)
     (x : E) (p : ℝ≥0∞) : eLpNorm (fun t ↦ f t • x) p μ = eLpNorm f p μ * ‖x‖ₑ := by
   rw [eLpNorm_congr_norm_ae (g := ‖x‖ • fun t ↦ ‖f t‖) (hf.smul_const x)
       (hf.norm.const_smul ‖x‖) (.of_forall fun t ↦ by simp [norm_smul, mul_comm]),
