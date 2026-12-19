@@ -252,14 +252,7 @@ theorem eq_zero_of_notMem_image_of_det_mul_norm_sq_le_zero {F : ℝ × ℝ → V
     F z = 0 := by
   rcases lt_or_ge ‖Complex.equivRealProdCLM.symm z‖ (Real.exp (2 * π * (R - 1))) with h | h
   · -- Below the neck the longitudinal coordinate is less than `R - 1`.
-    refine hlt z ?_
-    have hlog : Real.log ‖Complex.equivRealProdCLM.symm z‖ < 2 * π * (R - 1) := by
-      rcases (norm_nonneg (Complex.equivRealProdCLM.symm z)).eq_or_lt with h0 | h0
-      · rw [← h0, Real.log_zero]
-        nlinarith [Real.pi_pos]
-      · rwa [Real.log_lt_iff_lt_exp h0]
-    rw [re_endCoord_positive, div_lt_iff₀ Real.two_pi_pos]
-    linarith
+    exact hlt z (re_endCoord_positive_lt_of_norm_lt (by linarith) h)
   -- Beyond the neck `z = φ ζ` with `ζ.1 > R + 1`.
   obtain ⟨ζ, -, hζ2, rfl⟩ := positive.exists_realChart_cylindricalEndLift_eq (T := R - 2)
     ((Real.exp_lt_exp.2 (by nlinarith [Real.pi_pos])).trans_le h)

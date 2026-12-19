@@ -71,10 +71,7 @@ So `F_{K_R}(w_R)` is supported on the image under `φ` of the neck, with the bou
 pre-glued plane with no continuation neck, and its norm in `Lᵖ(ℂ, ρ ds dt)` is bounded as for that
 plane (`TauCeti.Floer.PSSPlane.memLp_and_eLpNorm_inv_sqrt_smul_le_of_eq_zero_of_notMem_image`).
 
-The target is a symplectic vector space, and the end lift is that of the positive plane. For the
-negative plane given by a Hamiltonian `H`, whose datum read in this end lift is the datum of the
-positive plane for `-H(-t)` (`TauCeti.Floer.PSSPlane.perturbation_negative`), the results apply to
-the reversed Hamiltonians.
+The target is a symplectic vector space, and the end lift is that of the positive plane.
 
 ## Main results
 
