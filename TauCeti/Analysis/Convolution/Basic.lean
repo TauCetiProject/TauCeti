@@ -431,7 +431,7 @@ theorem convolution_lsmul_le_of_forall_le (hρs : Function.support ρ ⊆ ball 0
 /-- **Almost-everywhere lower bounds survive mollification.** If `ρ` is a nonnegative kernel of
 integral `1` supported in `ball 0 R` and `c ≤ g` almost everywhere on `ball x₀ R`, then
 `c ≤ (ρ ⋆ g) x₀`. -/
-theorem le_convolution_lsmul_of_ae_le [MeasurableAdd₂ G] [MeasurableNeg G]
+theorem le_convolution_lsmul_of_ae_le [MeasurableAdd G] [MeasurableNeg G]
     [μ.IsAddLeftInvariant] [μ.IsNegInvariant] (hρs : Function.support ρ ⊆ ball 0 R)
     (hρ0 : ∀ y, 0 ≤ ρ y) (hρ1 : ∫ y, ρ y ∂μ = 1) (hg : ConvolutionExistsAt ρ g x₀ (lsmul ℝ ℝ) μ)
     (h : ∀ᵐ y ∂μ, y ∈ ball x₀ R → c ≤ g y) : c ≤ (ρ ⋆[lsmul ℝ ℝ, μ] g) x₀ := by
@@ -449,7 +449,7 @@ theorem le_convolution_lsmul_of_ae_le [MeasurableAdd₂ G] [MeasurableNeg G]
 /-- **Almost-everywhere upper bounds survive mollification.** If `ρ` is a nonnegative kernel of
 integral `1` supported in `ball 0 R` and `g ≤ c` almost everywhere on `ball x₀ R`, then
 `(ρ ⋆ g) x₀ ≤ c`. -/
-theorem convolution_lsmul_le_of_ae_le [MeasurableAdd₂ G] [MeasurableNeg G]
+theorem convolution_lsmul_le_of_ae_le [MeasurableAdd G] [MeasurableNeg G]
     [μ.IsAddLeftInvariant] [μ.IsNegInvariant] (hρs : Function.support ρ ⊆ ball 0 R)
     (hρ0 : ∀ y, 0 ≤ ρ y) (hρ1 : ∫ y, ρ y ∂μ = 1) (hg : ConvolutionExistsAt ρ g x₀ (lsmul ℝ ℝ) μ)
     (h : ∀ᵐ y ∂μ, y ∈ ball x₀ R → g y ≤ c) : (ρ ⋆[lsmul ℝ ℝ, μ] g) x₀ ≤ c := by
