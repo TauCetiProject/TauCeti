@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.MeasureTheory.Polynomial.Height
+public import TauCeti.Analysis.Polynomial.Height
+public import TauCeti.MeasureTheory.Polynomial.Norm
+import TauCeti.NumberTheory.Height.RationalSubspace.Marked
 
 /-!
 # Short integer vectors along polynomial paths
@@ -29,36 +31,7 @@ open scoped ENNReal
 
 namespace TauCeti.Polynomial
 
-variable {ι : Type*} [Fintype ι] [LinearOrder ι] {T : (ι → ℝ) →ₗ[ℝ] (ι → ℝ)}
-  {ε δ ρ : ℝ}
-
-/-- Suppose `F` agrees with the height under `T` on the nonzero rational subspaces
-at a marked time `t` with thresholds `δ ≤ ρ ≤ 1`. Then every nonzero integer vector
-`x` satisfies `δ / (Fintype.card ι + 1) ≤ ‖T x‖`. -/
-theorem le_norm_of_isMarked (hδρ : δ ≤ ρ) (hρ : ρ ≤ 1)
-    {F : Submodule ℝ (ι → ℝ) → ℝ → ℝ} {t : ℝ}
-    (h : TauCeti.IsMarked (rationalSubspaces ι) F δ ρ t)
-    (he : ∀ W ∈ rationalSubspaces ι, F W t = rationalSubspaceHeight T W)
-    {x : ι → ℝ} (hx : IsIntegralVector x) (hne : x ≠ 0) :
-    δ / (Fintype.card ι + 1 : ℝ) ≤ ‖T x‖ := by
-  by_contra! hsmall
-  have hm := (lt_div_iff₀ (by positivity)).mp hsmall
-  have hh : ‖T x‖ < δ :=
-    lt_of_le_of_lt (le_mul_of_one_le_right (norm_nonneg _) (by simp)) hm
-  have hxW := (IsIntegralFrame.singleton hx hne).mem_rationalSubspaces
-  have hs : F (ℝ ∙ x) t < δ := by
-    rw [he _ hxW]
-    exact (rationalSubspaceHeight_span_singleton_le T hx).trans_lt hh
-  refine hs.not_ge (h.le_of_sup hδρ hxW ?_)
-  intro W hW hF hn
-  have hu := sup_span_singleton_mem_rationalSubspaces hW hx hn
-  refine ⟨hu, ?_⟩
-  rw [he _ hu]
-  apply (rationalSubspaceHeight_sup_span_singleton_le T hW hx hn).trans_lt
-  apply lt_of_le_of_lt _ hm
-  rw [mul_comm ‖T x‖ (Fintype.card ι + 1 : ℝ)]
-  apply mul_le_mul_of_nonneg_left _ (by positivity)
-  exact mul_le_of_le_one_right (norm_nonneg _) (by rw [← he _ hW]; exact hF.2.trans hρ)
+variable {ε ρ : ℝ}
 
 /-- For fixed dimension, degree bound `d`, `ε > 0` and `ρ > 0`, there is a threshold `α > 0`.
 Suppose each nonzero rational subspace reaches height at least `ρ` along the polynomial

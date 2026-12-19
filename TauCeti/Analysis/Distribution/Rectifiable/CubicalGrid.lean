@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.Distribution.Constancy.CubicalGrid
 public import TauCeti.Analysis.Distribution.Rectifiable.CoordPlane
 public import TauCeti.Analysis.Distribution.TestFunction.CubicalGrid
 import TauCeti.Algebra.Ring.NegOnePow
@@ -37,6 +38,14 @@ support lies in the open set
 (`TauCeti.isCompactlySupportedIntegralCurrent_of_mem_cubicalGridChains`), and always on all of
 `ℝⁿ` (`TauCeti.cubicalGridChains_top_le_compactlySupportedIntegralCurrents`).
 
+Conversely, by integral constancy in a coordinate plane
+(`Distribution.IsIntegerRectifiable.exists_eq_zsmul_coordPlaneCurrent`), a compactly supported
+integer-rectifiable `(k + 1)`-current on `ℝⁿ` whose boundary has locally finite mass, supported in
+the `(k + 1)`-skeleton of the grid with boundary in the `k`-skeleton, is an integral grid chain
+(`Distribution.IsIntegerRectifiable.mem_cubicalGridChains_of_dsupport_subset_gridSkeleton`). This
+is the integral form of the constancy theorem in the grid skeleton,
+`TauCeti.mem_span_gridCubeCurrent_of_dsupport_subset_gridSkeleton`.
+
 ## Main declarations
 
 * `TauCeti.coordBoxCurrent_apply_eq_setIntegral`, `TauCeti.coordBoxCurrent_eq_frameCurrent`: the
@@ -48,6 +57,8 @@ support lies in the open set
   `TauCeti.isCompactlySupportedIntegralCurrent_of_mem_cubicalGridChains`,
   `TauCeti.cubicalGridChains_top_le_compactlySupportedIntegralCurrents`: integrality of grid
   chains.
+* `Distribution.IsIntegerRectifiable.mem_cubicalGridChains_of_dsupport_subset_gridSkeleton`:
+  integral constancy in the grid skeleton.
 
 ## References
 
@@ -213,3 +224,44 @@ theorem cubicalGridChains_top_le_compactlySupportedIntegralCurrents (ε : ℝ) (
 end Grid
 
 end TauCeti
+
+namespace Distribution
+
+open TauCeti
+
+variable {k n : ℕ}
+
+/-- **Integral constancy in the skeleton of a cubical grid.** Let `T` be a compactly supported
+integer-rectifiable `(k + 1)`-current on `ℝⁿ` whose boundary has locally finite mass, for instance
+a compactly supported integral current. If `T` is supported in the `(k + 1)`-skeleton and `∂T` in
+the `k`-skeleton of the cubical grid of side `ε > 0`, then `T` is an integral cubical grid chain. -/
+theorem IsIntegerRectifiable.mem_cubicalGridChains_of_dsupport_subset_gridSkeleton
+    {ε : ℝ} (hε : 0 < ε)
+    {T : 𝓓((⊤ : Opens (EuclideanSpace ℝ (Fin n))),
+      EuclideanSpace ℝ (Fin n) [⋀^Fin (k + 1)]→L[ℝ] ℝ) →L[ℝ] ℝ}
+    (hT : IsIntegerRectifiable T) (hdT : HasLocallyFiniteMass (T ∘L extDerivCLM))
+    (hTc : IsCompact (dsupport T)) (hTs : dsupport T ⊆ gridSkeleton ε (k + 1))
+    (hdTs : dsupport (T ∘L extDerivCLM) ⊆ gridSkeleton ε k) :
+    T ∈ cubicalGridChains ε ⊤ (k + 1) := by
+  -- On each face neighbourhood, `T` is an integer multiple of the current of the plane.
+  have hm (F : (Fin (k + 1) ↪ Fin n) × (Fin n → ℤ)) : ∃ m : ℤ,
+      T ∘L (monoCLM ℝ : 𝓓(gridFaceOpens ε F.1 F.2,
+          EuclideanSpace ℝ (Fin n) [⋀^Fin (k + 1)]→L[ℝ] ℝ) →L[ℝ] _) =
+        (m : ℝ) • coordPlaneCurrent F.1 (toLp 2 fun m ↦ ε * F.2 m) (gridFaceOpens ε F.1 F.2) := by
+    obtain ⟨m, hm⟩ := (hT.comp_monoCLM le_top).exists_eq_zsmul_coordPlaneCurrent
+      (isConnected_preimage_coordPlaneMap_gridFaceOpens hε F.1 F.2)
+      (gridFaceOpens_inter_dsupport_comp_monoCLM_subset hε (inter_subset_right.trans hTs) F.1 F.2
+        le_top)
+      (comp_monoCLM_gridFaceOpens_comp_extDerivCLM_eq_zero hε (inter_subset_right.trans hdTs) F.1
+        F.2 le_top)
+    exact ⟨m, hm.trans (Int.cast_smul_eq_zsmul ℝ m _).symm⟩
+  choose m hm using hm
+  obtain ⟨s, hs⟩ := exists_finset_eq_sum_smul_gridCubeCurrent hε
+    (isLocallyNormal_succ_iff.2 ⟨hT.hasLocallyFiniteMass, hdT⟩) hTc hTs (fun F ↦ m F)
+    fun F _ ↦ hm F
+  rw [hs]
+  refine sum_mem fun F _ ↦ ?_
+  have h := zsmul_mem (gridCubeCurrent_mem_cubicalGridChains ε F.1 F.2 ⊤) (m F)
+  rwa [← Int.cast_smul_eq_zsmul ℝ] at h
+
+end Distribution

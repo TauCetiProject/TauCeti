@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Order.Height
+import TauCeti.Order.Chain
 import Mathlib.Order.SuccPred.ENat
 public import Mathlib.Data.Finset.Card
 
@@ -48,10 +49,6 @@ theorem chainHeight_le_card_of_strictMonoOn {A β : Type*} [PartialOrder A] [Pre
   apply chainHeight_le_natCast_iff.mpr
   intro C hC hc
   refine Finset.card_le_card_of_injOn r (fun _ hi ↦ hs (hC hi)) ?_
-  intro i hi j hj he
-  by_contra hne
-  rcases hc.total hi hj with hle | hle
-  · exact (h (hC hi) (hC hj) (lt_of_le_of_ne hle hne)).ne he
-  · exact (h (hC hj) (hC hi) (lt_of_le_of_ne hle (Ne.symm hne))).ne he.symm
+  exact hc.injOn_of_strictMonoOn (fun _ hi _ hj hij ↦ h (hC hi) (hC hj) hij)
 
 end Set

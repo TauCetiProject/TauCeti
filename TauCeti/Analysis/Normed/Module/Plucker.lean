@@ -47,7 +47,8 @@ theorem one_le_norm_plucker {v : Fin k → ι → ℝ} (h : ∀ i, IsIntegralVec
   obtain ⟨n, hn⟩ := (isIntegralVector_plucker h).exists_nat_norm
   have hn' := norm_pos_iff.mpr ((plucker_ne_zero_iff v).mpr hv)
   rw [hn] at hn' ⊢
-  exact_mod_cast Nat.succ_le_of_lt (show 0 < n by exact_mod_cast hn')
+  have hn0 : 0 < n := by exact_mod_cast hn'
+  exact_mod_cast Nat.succ_le_of_lt hn0
 
 /-- The Plücker coordinates of a single vector have norm at most its norm. -/
 theorem norm_plucker_singleton_le (x : ι → ℝ) :
@@ -65,8 +66,12 @@ theorem norm_plucker_cons_le (x : ι → ℝ) (v : Fin k → ι → ℝ) :
   intro r
   rw [plucker_apply, Matrix.det_succ_row_zero]
   apply (norm_sum_le _ _).trans
-  rw [show (k + 1 : ℝ) * (‖x‖ * ‖plucker v‖) =
-      ∑ _ : Fin (k + 1), ‖x‖ * ‖plucker v‖ by simp]
+  have hsum : ∑ _ : Fin (k + 1), ‖x‖ * ‖plucker v‖ =
+      (k + 1 : ℝ) * (‖x‖ * ‖plucker v‖) := by
+    rw [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
+    push_cast
+    rfl
+  rw [← hsum]
   apply Finset.sum_le_sum
   intro i _
   simp only [norm_mul, norm_pow, norm_neg, norm_one, one_pow, one_mul, Matrix.of_apply,
@@ -83,23 +88,6 @@ theorem norm_plucker_cons_le (x : ι → ℝ) (v : Fin k → ι → ℝ) :
     simp [w, e]
   rw [hd]
   exact ht
-
-omit [Fintype ι] in
-/-- The determinant of a change of basis relates the Plücker coordinates after every
-linear transformation, including singular transformations. -/
-theorem exists_plucker_eq_smul {v w : Fin k → ι → ℝ}
-    (h : range w ⊆ Submodule.span ℝ (range v)) :
-    ∃ c : ℝ, ∀ T : (ι → ℝ) →ₗ[ℝ] (ι → ℝ), plucker (T ∘ w) = c • plucker (T ∘ v) := by
-  choose p hp using fun i ↦ (Submodule.mem_span_range_iff_exists_fun ℝ).mp
-    (h (mem_range_self i))
-  let B := Matrix.of p
-  refine ⟨B.det, fun T ↦ ?_⟩
-  have he : T ∘ w = fun i ↦ ∑ j, B i j • (T ∘ v) j := by
-    funext i
-    simp only [Function.comp_apply, ← hp i, map_sum, map_smul, B, Matrix.of_apply]
-  rw [he]
-  funext s
-  exact plucker_sum_smul B (T ∘ v) s
 
 /-- A linear transformation preserves the comparison between the norms
 of Plücker coordinates when the second family lies in the span of the first. -/
