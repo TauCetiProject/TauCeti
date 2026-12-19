@@ -75,11 +75,15 @@ namespace TauCeti
 
 namespace IsSectionZeroChargeLimit
 
-variable {ι : Type*} {l : Filter ι} {Y : Type} [TopologicalSpace Y]
-  {L : Y → Type} [∀ y, AddCommGroup (L y)] [∀ y, Module ℂ (L y)] [∀ y, TopologicalSpace (L y)]
+variable {ι : Type*} {l : Filter ι}
+
+section
+
+variable {Y : Type*} [TopologicalSpace Y]
+  {L : Y → Type*} [∀ y, AddCommGroup (L y)] [∀ y, Module ℂ (L y)] [∀ y, TopologicalSpace (L y)]
   [TopologicalSpace (TotalSpace ℂ L)] [FiberBundle ℂ L] [VectorBundle ℂ ℂ L]
   [∀ y, IsTopologicalAddGroup (L y)] [∀ y, ContinuousSMul ℂ (L y)]
-  {s : ι → ∀ y, L y} {hs : ∀ k, Continuous fun y ↦ TotalSpace.mk' ℂ y (s k y)} {Z S : Set Y}
+  {s : ι → ∀ y, L y} {hs : ∀ k, Continuous fun y ↦ TotalSpace.mk' ℂ y (s k y)}
 
 /-- **A limit with empty support forces the line to be trivial.** On a compact space, if the
 sections `s k` form a section zero-charge limit with empty support, then `L` has a linear
@@ -91,7 +95,16 @@ theorem exists_trivialization_baseSet_eq_univ [CompactSpace Y] [l.NeBot]
   exact VectorBundle.exists_trivialization_baseSet_eq_univ_iff_exists_continuous_forall_ne_zero.2
     ⟨s k, hs k, hk⟩
 
-variable [∀ y, Module ℝ (L y)] [∀ y, IsScalarTower ℝ ℂ (L y)]
+end
+
+/-! The cohomological results below live in universe `0`, where singular cohomology is taken. -/
+
+variable {Y : Type} [TopologicalSpace Y]
+  {L : Y → Type} [∀ y, AddCommGroup (L y)] [∀ y, Module ℂ (L y)] [∀ y, TopologicalSpace (L y)]
+  [TopologicalSpace (TotalSpace ℂ L)] [FiberBundle ℂ L] [VectorBundle ℂ ℂ L]
+  [∀ y, IsTopologicalAddGroup (L y)] [∀ y, ContinuousSMul ℂ (L y)]
+  [∀ y, Module ℝ (L y)] [∀ y, IsScalarTower ℝ ℂ (L y)]
+  {s : ι → ∀ y, L y} {hs : ∀ k, Continuous fun y ↦ TotalSpace.mk' ℂ y (s k y)} {Z S : Set Y}
 
 local instance : VectorBundle ℝ ℂ L := VectorBundle.restrictScalars ℝ ℂ ℂ L
 
