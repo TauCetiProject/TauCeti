@@ -33,6 +33,9 @@ simplicial set on these edges.
 
 ## Main definitions
 
+* `SSet.coslice.ofEdge` and `SSet.coslice.toEdge` identify edges out of a vertex with
+  vertices of its coslice, compatibly with `SSet.coslice.map_ofEdge`.
+
 * `SSet.coslice.functor p`: the maps `K ⋆ X ⟶ C` extending `p`, as a presheaf in `X`.
 * `SSet.coslice p`: the coslice `C_{p/}`, whose simplices are described by `SSet.coslice.objEquiv`.
 * `SSet.coslice.π p`: the projection `C_{p/} ⟶ C`, restricting a simplex `K ⋆ Δ[n] ⟶ C` to
@@ -709,6 +712,67 @@ end lifting
 namespace coslice
 
 open Limits
+
+section
+
+variable {E B : SSet.{u}} {x y : E _⦋0⦌}
+
+/-- An edge out of `x` determines a vertex of the coslice under `x`. -/
+noncomputable def ofEdge (e : Edge x y) : (coslice (const x : Δ[0] ⟶ E)) _⦋0⦌ :=
+  objEquiv.symm ⟨_, ((join.coneEdgeEquiv y x).symm e).property.1⟩
+
+@[simp]
+lemma π_app_ofEdge (e : Edge x y) : (π (const x)).app _ (ofEdge e) = y := by
+  rw [π_app, ofEdge, Equiv.apply_symm_apply]
+  exact (congrArg yonedaEquiv ((join.coneEdgeEquiv y x).symm e).property.2).trans
+    (yonedaEquiv_const _)
+
+/-- The arrow out of the cone point represented by a vertex of the coslice. -/
+noncomputable def toEdge (v : (coslice (const x : Δ[0] ⟶ E)) _⦋0⦌) :
+    Edge x ((π (const x)).app _ v) :=
+  join.coneEdgeEquiv _ _ ⟨(objEquiv v).val, (objEquiv v).property, by
+    rw [π_app]
+    exact ((Equiv.symm_apply_apply yonedaEquiv _).symm.trans (yonedaEquiv_symm_zero _))⟩
+
+lemma toEdge_edge (v : (coslice (const x : Δ[0] ⟶ E)) _⦋0⦌) :
+    (toEdge v).edge = yonedaEquiv ((join.stdSimplexIso 0 0).inv ≫ (objEquiv v).val) :=
+  join.coneEdgeEquiv_apply_edge _ _ _
+
+@[simp]
+lemma toEdge_ofEdge_edge (e : Edge x y) : (toEdge (ofEdge e)).edge = e.edge := by
+  rw [toEdge_edge]
+  simp [ofEdge]
+
+@[simp]
+lemma ofEdge_toEdge (v : (coslice (const x : Δ[0] ⟶ E)) _⦋0⦌) :
+    ofEdge (toEdge v) = v := by
+  apply objEquiv.injective
+  simp [ofEdge, toEdge]
+
+/-- Edges with a common source and possibly different targets represent the same
+coslice vertex precisely when their underlying simplices agree. -/
+@[simp]
+lemma ofEdge_eq_iff {z : E _⦋0⦌} (e : Edge x y) (e' : Edge x z) :
+    ofEdge e = ofEdge e' ↔ e.edge = e'.edge := by
+  constructor
+  · intro h
+    simpa using congrArg (fun v ↦ (toEdge v).edge) h
+  · intro h
+    apply objEquiv.injective
+    apply Subtype.ext
+    simp [ofEdge, h]
+
+/-- The map of coslices sends the vertex of an edge to that of its image. -/
+@[simp]
+lemma map_ofEdge (p : E ⟶ B) (e : Edge x y) :
+    (map (𝟙 Δ[0]) p (by rw [Category.id_comp, const_comp])).app _ (ofEdge e) =
+      ofEdge (e.map p) := by
+  apply objEquiv.injective
+  apply Subtype.ext
+  rw [objEquiv_map_app_coe, join.map_id, Category.id_comp]
+  simp [ofEdge, yonedaEquiv_symm_comp]
+
+end
 
 variable {L Z : SSet.{u}} (x y : L _⦋0⦌)
 

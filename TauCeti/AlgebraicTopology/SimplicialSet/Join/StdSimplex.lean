@@ -8,6 +8,7 @@ module
 public import Mathlib.AlgebraicTopology.SimplicialSet.AnodyneExtensions.Inner.Basic
 public import Mathlib.AlgebraicTopology.SimplicialSet.StrictSegal
 public import TauCeti.AlgebraicTopology.SimplexCategory.JoinVertex
+public import TauCeti.AlgebraicTopology.SimplicialSet.BoundaryColimits
 public import TauCeti.AlgebraicTopology.SimplicialSet.Join.Basic
 public import TauCeti.AlgebraicTopology.SimplicialSet.Subcomplex
 
@@ -27,6 +28,9 @@ properties showing that slices and coslices of quasicategories are quasicategori
 projections are right and left fibrations.
 
 ## Main definitions
+
+* `SSet.join.boundaryConeIso` identifies the cone on the boundary with the zeroth horn,
+  compatibly with the inclusions and the initial edge.
 
 * `SSet.join.stdSimplexIso n m`: the isomorphism `Δ[n] ⋆ Δ[m] ≅ Δ[n + m + 1]`.
 * `SSet.join.coneIso n`: the cone `Δ[0] ⋆ Δ[n]` as `Δ[n + 1]`, with the cone point as the
@@ -1189,6 +1193,45 @@ theorem preimage_range_map_id_boundary_ι :
   ext ⟨k⟩ x
   induction k using SimplexCategory.rec with | _ d
   rw [Subcomplex.preimage_obj, Set.mem_preimage, mem_horn_zero_iff x]
+
+/-- The cone on the boundary of the standard simplex is the horn missing its base. -/
+noncomputable def boundaryConeIso (n : ℕ) :
+    join Δ[0] (∂Δ[n] : SSet.{u}) ≅ (Λ[0 + n + 1, 0] : SSet) :=
+  asIso (Subcomplex.toRange (map (𝟙 Δ[0]) ∂Δ[n].ι)) ≪≫
+    Subcomplex.isoOfPreimageEq (stdSimplexIso 0 n) (preimage_range_map_id_boundary_ι n)
+
+/-- The inclusion of the horn is the cone on the boundary inclusion. -/
+@[reassoc (attr := simp)]
+lemma boundaryConeIso_hom_ι (n : ℕ) :
+    (boundaryConeIso.{u} n).hom ≫ Λ[0 + n + 1, 0].ι =
+      map (𝟙 Δ[0]) ∂Δ[n].ι ≫ (stdSimplexIso 0 n).hom := by
+  rw [boundaryConeIso, Iso.trans_hom, Category.assoc, Subcomplex.isoOfPreimageEq_hom_ι,
+    ← Category.assoc, asIso_hom, Subcomplex.toRange_ι]
+
+private lemma yonedaEquiv_first_edge (n : ℕ) :
+    yonedaEquiv (stdSimplex.{u}.map (SimplexCategory.mkOfSucc (0 : Fin (n + 1)))) =
+      stdSimplex.edge (n + 1) 0 1 (Fin.zero_le _) := by
+  rw [yonedaEquiv_map]
+  exact stdSimplex.ext _ _ fun i ↦ by fin_cases i <;> rfl
+
+/-- Coning the first vertex of the boundary gives the initial edge of the horn. -/
+lemma boundaryConeIso_initial_edge (n : ℕ) :
+    yonedaEquiv ((stdSimplexIso 0 0).inv ≫ map (𝟙 Δ[0]) (yonedaEquiv.symm
+      (boundary.vertex n 0)) ≫ (boundaryConeIso.{u} (n + 1)).hom) =
+      horn.edge (0 + (n + 1) + 1) 0 0 1 (Fin.zero_le _) (by simp) := by
+  apply Subtype.ext
+  -- Take the underlying simplex of the horn edge to compute in the standard simplex.
+  change (Λ[0 + (n + 1) + 1, 0].ι.app _ _) = stdSimplex.edge _ 0 1 (Fin.zero_le _)
+  simp only [← yonedaEquiv_comp, Category.assoc, boundaryConeIso_hom_ι,
+    ← map_comp_assoc, Category.id_comp, yonedaEquiv_symm_comp]
+  have h : yonedaEquiv.symm (∂Δ[n + 1].ι.app _ (boundary.vertex n 0)) =
+      stdSimplex.map (SimplexCategory.const ⦋0⦌ ⦋n + 1⦌ 0) := by
+    apply yonedaEquiv.injective
+    rw [Equiv.apply_symm_apply, yonedaEquiv_map]
+    exact boundary.vertex_val n 0
+  rw [h, ← Category.assoc, ← mkOfSucc_zero_comp_stdSimplexIso_inv]
+  simp only [Category.assoc, Iso.inv_hom_id, Category.comp_id]
+  exact yonedaEquiv_first_edge (0 + n + 1)
 
 variable (m) in
 /-- **The pushout-join of a horn `Λ[n, i]` with `0 < i` and a boundary is inner anodyne**: the

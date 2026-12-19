@@ -117,6 +117,24 @@ lemma exists_app_eq_of_rlp {f : X ⟶ Y} (hf : (monomorphisms SSet.{u}).rlp f) (
     ∃ x, f.app _ x = y :=
   app_surjective_of_rlp_monomorphisms hf _ y
 
+/-- A map lifting against all positive-dimensional boundary inclusions is a trivial
+fibration precisely when it is surjective on vertices. -/
+lemma rlp_monomorphisms_iff_surjective_of_hasLiftingProperty_boundary_succ {f : X ⟶ Y}
+    (hpos : ∀ n : ℕ, HasLiftingProperty ∂Δ[n + 1].ι f) :
+    (monomorphisms SSet.{u}).rlp f ↔ Function.Surjective (f.app (Opposite.op ⦋0⦌)) := by
+  refine ⟨fun h ↦ exists_app_eq_of_rlp h, fun h ↦ ?_⟩
+  rw [rlp_monomorphisms]
+  rintro _ _ _ ⟨n⟩
+  cases n with
+  | succ n => exact hpos n
+  | zero =>
+    rw [boundary_zero]
+    refine ⟨fun {a b} sq ↦ ?_⟩
+    obtain ⟨v, hv⟩ := h (yonedaEquiv b)
+    exact ⟨⟨{ l := yonedaEquiv.symm v
+              fac_left := Subcomplex.isInitialBot.hom_ext _ _
+              fac_right := by rw [yonedaEquiv_symm_comp, hv, Equiv.symm_apply_apply] }⟩⟩
+
 /-- **Lifting through a fibre product.** Let `S = E₁ ×_C E₂`, let `C ⟶ T` be a trivial fibration
 and, for `k = 1, 2`, let `E_k ⟶ C ×_T V_k` be a trivial fibration. Then the induced map
 `S ⟶ V₁ ×_T V₂` is a trivial fibration. -/
