@@ -112,9 +112,9 @@ groupoid. -/
 private theorem pi1MulEquivFundamentalGroup_loopClass_eq_groupoidLoop (X : C) :
     HomotopyGroup.pi1MulEquivFundamentalGroup (E.loopClass X) = E.groupoidLoop X := by
   rw [pi1MulEquivFundamentalGroup_loopClass, objLoop, Path.Homotopic.Quotient.mk_trans,
-    Path.Homotopic.Quotient.mk_symm, groupoidLoop]
-  -- In Mathlib's fundamental groupoid, composition is `Path.Homotopic.Quotient.trans` and the
-  -- groupoid inverse is `Path.Homotopic.Quotient.symm` by definition, with no rewriting lemma.
+    Path.Homotopic.Quotient.mk_symm, groupoidLoop, FundamentalGroupoid.comp_eq]
+  -- In Mathlib's fundamental groupoid the groupoid inverse is `Path.Homotopic.Quotient.symm` by
+  -- definition (a `Quotient.lift` of `Path.symm`), with no rewriting lemma.
   rfl
 
 /-- **A zero object has trivial loop class**: its two Q-morphisms out of `0` coincide. -/
@@ -124,8 +124,9 @@ theorem loopClass_of_isZero {X : C} (hX : IsZero X) : E.loopClass X = 1 := by
   refine End.ext ?_
   rw [groupoidLoop, (QConstruction.ofInflation_zero_eq_ofDeflation_zero_iff (E := E) X).2 hX,
     Groupoid.comp_inv, End.one_asHom]
-  -- `toFundamentalGroupoid` sends the object `0` of `Q(E)` to its vertex by definition.
-  rfl
+  -- `toFundamentalGroupoid` sends the object `0` of `Q(E)` to the basepoint `E.zeroVertex`.
+  exact eq_of_heq (congr_arg_heq (fun x => 𝟙 x)
+    (FundamentalGroupoid.ext (toFundamentalGroupoid_obj_as _ _)))
 
 /-- The zero object has trivial loop class. -/
 @[simp]
