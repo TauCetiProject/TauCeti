@@ -318,7 +318,7 @@ private lemma baseChangeHom_injective_on_pullback_chart {T : Scheme.{u}} (g : T 
     (W : S.affineOpens) (V : X.affineOpens) (e : V.val ≤ f ⁻¹ᵁ W.val)
     {W' : T.Opens} (hW' : IsAffineOpen W') (hW'W : W' ≤ g ⁻¹ᵁ W.val) {d : ℕ} :
     letI := (f.appLE W V e).hom.toAlgebra
-    ∀ (φ : MvPolynomial (Fin d) Γ(S, W) →ₐ[Γ(S, W)] Γ(X, V)) (_ : φ.toRingHom.Etale),
+    ∀ (φ : MvPolynomial (Fin d) Γ(S, W) →ₐ[Γ(S, W)] Γ(X, V)) (_ : φ.toRingHom.Flat),
       let U' := pullback.fst f g ⁻¹ᵁ V.val ⊓ pullback.snd f g ⁻¹ᵁ W'
       letI := ((pullback.fst f g).appLE V.val U' inf_le_left).hom.toAlgebra
       Function.Injective (reesAlgebra.baseChangeHom
@@ -343,8 +343,7 @@ private lemma baseChangeHom_injective_on_pullback_chart {T : Scheme.{u}} (g : T 
     CommRingCat.isPushout_iff_isPushout.mp (by simpa only
       [RingHom.algebraMap_toAlgebra, CommRingCat.ofHom_hom, Scheme.Hom.appLE_eq_app]
         using hpush.flip)
-  exact reesAlgebra.baseChangeHom_injective_of_flat_mvPolynomial_pushout hAB φ
-    (RingHom.Etale.iff_flat_and_formallyUnramified.mp hφ).1
+  exact reesAlgebra.baseChangeHom_injective_of_flat_mvPolynomial_pushout hAB φ hφ
 
 /-- **Arbitrary base change for section blowups.** `Bl_s X ⟶ X` commutes with base change along
 every morphism `g : T ⟶ S`, without any flatness assumption on `g`. -/
@@ -373,7 +372,8 @@ theorem isIso_blowupBaseChangeHom_ker_of_comp_eq_id {T : Scheme.{u}}
     refine ⟨V.val, V.property, U', hU', inf_le_left,
       ⟨by simpa [Scheme.Hom.mem_preimage, hy] using hsyV, hpW'⟩, ?_⟩
     rw [hmap]
-    exact baseChangeHom_injective_on_pullback_chart g W V e hW' hW'W φ hφ
+    exact baseChangeHom_injective_on_pullback_chart g W V e hW' hW'W φ
+      (RingHom.Etale.iff_flat_and_formallyUnramified.mp hφ).1
   · obtain ⟨_, ⟨U, hU, rfl⟩, hxU, hUs⟩ :=
       X.isBasis_affineOpens.exists_subset_of_mem_open hp s.ker.support.isClosed.isOpen_compl
     obtain ⟨_, ⟨U', hU', rfl⟩, hpU', hU'U⟩ :=
