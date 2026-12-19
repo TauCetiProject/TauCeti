@@ -71,8 +71,10 @@ The proof follows the Hodge theorem for the Hodge Laplacian
 * `TauCeti.wittenHarmonicForms.toDeRhamCohomology_bijective`: the Hodge theorem for `Δ_t`.
 * `TauCeti.finrank_wittenHarmonicForms`, `TauCeti.finiteDimensional_wittenHarmonicForms`: the
   Witten-harmonic `k`-forms have dimension the `k`-th Betti number.
-* `TauCeti.L2Form.finrank_ker_wittenLaplacian`: so does the kernel of the self-adjoint Witten
-  Laplacian on `L²` forms.
+* `TauCeti.L2Form.ker_wittenLaplacian_eq_map_wittenHarmonicForms`: the kernel of the self-adjoint
+  Witten Laplacian on `L²` forms consists of the classes of the Witten-harmonic forms.
+* `TauCeti.L2Form.finrank_ker_wittenLaplacian`: so this kernel has dimension the `k`-th Betti
+  number.
 
 ## References
 
@@ -283,6 +285,28 @@ local instance instIsContinuousRiemannianBundleTangentSpaceWittenHodge :
     (V := fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x)
 
 open compactlySupportedForms in
+/-- On a compact oriented Riemannian manifold without boundary, the kernel of the self-adjoint
+Witten Laplacian on the space `L²Ωᵏ(M)` of square-integrable `k`-forms consists of the `L²` classes
+of the smooth Witten-harmonic `k`-forms. -/
+theorem L2Form.ker_wittenLaplacian_eq_map_wittenHarmonicForms [MeasurableSpace M] [BorelSpace M]
+    [SecondCountableTopology M] (hkl : k + l = m) :
+    (L2Form.wittenLaplacian o f t hkl).ker = (wittenHarmonicForms o f t hkl).map
+      (toL2Form _ M k ∘ₗ (ofCompactSpace _ M k).toLinearMap) := by
+  ext u
+  refine ⟨fun hu ↦ ?_, ?_⟩
+  · obtain ⟨a, ha, rfl⟩ := Submodule.mem_map.1 hu
+    obtain ⟨h, hh, hΔh⟩ := L2Form.exists_toL2Form_eq_of_wittenLaplacian_eq_smul o f t hkl
+      (u := a) (μ := 0) (by rw [zero_smul]; exact LinearMap.mem_ker.1 ha)
+    exact ⟨h, by simpa using hΔh, hh⟩
+  · rintro ⟨α, hα, rfl⟩
+    refine Submodule.mem_map.2
+      ⟨⟨toL2Form _ M k (ofCompactSpace _ M k α), toL2Form_mem_domain_wittenLaplacian o f t hkl _⟩,
+        LinearMap.mem_ker.2 ?_, rfl⟩
+    have hα₀ : compactlySupportedForms.wittenLaplacian o f t hkl (ofCompactSpace _ M k α) = 0 :=
+      Subtype.ext (by simpa using hα)
+    rw [LinearPMap.toFun_eq_coe, L2Form.wittenLaplacian_toL2Form, hα₀, map_zero]
+
+open compactlySupportedForms in
 /-- **The Poisson equation for the Witten Laplacian.** On a compact oriented Riemannian manifold
 without boundary, every smooth `k`-form `α` is the sum of a Witten-harmonic form `h` and of
 `Δ_t β` for a smooth form `β`. -/
@@ -299,23 +323,19 @@ theorem exists_mem_wittenHarmonicForms_wittenLaplacian_eq_sub (hkl : k + l = m)
     (((hA.isCompl_ker_range
       (L2Form.hasCompactResolvent_wittenLaplacian o f t hkl).isClosed_range).sup_eq_top).symm ▸
         Submodule.mem_top (x := toL2Form _ M k (ofCompactSpace _ M k α)))
-  -- The kernel part is a smooth Witten-harmonic form.
-  obtain ⟨a, ha₀, rfl⟩ := Submodule.mem_map.1 ha
-  obtain ⟨h, hh, hΔh⟩ := L2Form.exists_toL2Form_eq_of_wittenLaplacian_eq_smul o f t hkl
-    (u := a) (μ := 0) (by rw [zero_smul]; exact LinearMap.mem_ker.1 ha₀)
-  rw [zero_smul] at hΔh
+  -- The kernel part is the class of a smooth Witten-harmonic form.
+  obtain ⟨h, hh, rfl⟩ := (L2Form.ker_wittenLaplacian_eq_map_wittenHarmonicForms o f t hkl).le ha
   -- The range part is `Δ_t v` with `Δ_t v` the class of the smooth form `α - h`, so `v` is smooth.
   have hv : A v = toL2Form _ M k (ofCompactSpace _ M k (α - h)) := by
-    rw [toL2Form_ofCompactSpace_sub, ← hab, hh, Submodule.subtype_apply, LinearPMap.toFun_eq_coe,
-      add_sub_cancel_left]
+    rw [toL2Form_ofCompactSpace_sub, ← hab, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+      LinearPMap.toFun_eq_coe, add_sub_cancel_left]
   obtain ⟨β, hβ⟩ := (L2Form.mem_range_toL2Form_iff_wittenLaplacian o f t hkl v).2
     (hv ▸ LinearMap.mem_range_self _ _)
   have hβv : (⟨_, hβ ▸ v.property⟩ : A.domain) = v := Subtype.ext hβ
   have hΔβ : toL2Form _ M k (compactlySupportedForms.wittenLaplacian o f t hkl β) =
       toL2Form _ M k (ofCompactSpace _ M k (α - h)) := by
     rw [← L2Form.wittenLaplacian_toL2Form o f t hkl β (hβ ▸ v.property), hβv, hv]
-  exact ⟨h, (mem_wittenHarmonicForms o f t hkl h).2 hΔh, β,
-    by simpa using congrArg Subtype.val (toL2Form_injective hΔβ)⟩
+  exact ⟨h, hh, β, by simpa using congrArg Subtype.val (toL2Form_injective hΔβ)⟩
 
 /-- **The Hodge theorem for the Witten Laplacian.** On a compact oriented Riemannian manifold
 without boundary, of dimension `m`, for every smooth function `f`, every real `t` and every degree
@@ -387,22 +407,8 @@ theorem L2Form.finrank_ker_wittenLaplacian [MeasurableSpace M] [BorelSpace M]
   let F : SmoothForm 𝓘(ℝ, CoordinateSpace n) M ℝ k →ₗ[ℝ] L2Form 𝓘(ℝ, CoordinateSpace n) M k :=
     toL2Form _ M k ∘ₗ (ofCompactSpace _ M k).toLinearMap
   have hF : Function.Injective F := toL2Form_injective.comp (ofCompactSpace _ M k).injective
-  -- Taking `L²` classes maps the Witten-harmonic forms onto the `L²` kernel.
-  have hmap : (wittenHarmonicForms o f t hkl).map F = (L2Form.wittenLaplacian o f t hkl).ker := by
-    ext u
-    refine ⟨?_, fun hu ↦ ?_⟩
-    · rintro ⟨α, hα, rfl⟩
-      refine Submodule.mem_map.2
-        ⟨⟨toL2Form _ M k (ofCompactSpace _ M k α), toL2Form_mem_domain_wittenLaplacian o f t hkl _⟩,
-          LinearMap.mem_ker.2 ?_, rfl⟩
-      have hα₀ : compactlySupportedForms.wittenLaplacian o f t hkl (ofCompactSpace _ M k α) = 0 :=
-        Subtype.ext (by simpa using hα)
-      rw [LinearPMap.toFun_eq_coe, L2Form.wittenLaplacian_toL2Form, hα₀, map_zero]
-    · obtain ⟨a, ha, rfl⟩ := Submodule.mem_map.1 hu
-      obtain ⟨h, hh, hΔh⟩ := L2Form.exists_toL2Form_eq_of_wittenLaplacian_eq_smul o f t hkl
-        (u := a) (μ := 0) (by rw [zero_smul]; exact LinearMap.mem_ker.1 ha)
-      exact ⟨h, by simpa using hΔh, hh⟩
-  rw [← finrank_wittenHarmonicForms o f t hkl, ← hmap]
+  rw [← finrank_wittenHarmonicForms o f t hkl,
+    L2Form.ker_wittenLaplacian_eq_map_wittenHarmonicForms o f t hkl]
   exact (LinearEquiv.finrank_eq (Submodule.equivMapOfInjective F hF _)).symm
 
 end Hodge
