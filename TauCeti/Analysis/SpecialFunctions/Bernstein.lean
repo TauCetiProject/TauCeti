@@ -150,6 +150,12 @@ theorem LipschitzWith.norm_bernsteinApproximation_sub_le {E : Type*} [NormedAddC
     _ ≤ K * (1 / (2 * √n)) := by gcongr; exact TauCeti.sum_dist_mul_bernstein_le hn x
     _ = K / (2 * √n) := mul_one_div _ _
 
+/-- The Bernstein basis function `bernstein n ν` on `[0, 1]` is the evaluation of the Bernstein
+basis polynomial `bₙ,ν`. -/
+theorem bernstein_apply_eq_eval (n ν : ℕ) (x : I) :
+    bernstein n ν x = (bernsteinPolynomial ℝ n ν).eval (x : ℝ) :=
+  rfl
+
 /-- On `[0, 1]` the derivative of a Bernstein sum `∑_{ν ≤ n} c ν • bₙ,ν` of degree `n` is at most
 `n L` in absolute value when consecutive coefficients differ by at most `L`. -/
 theorem bernsteinPolynomial.abs_eval_derivative_sum_smul_le {n : ℕ} {c : ℕ → ℝ} {L : ℝ}
@@ -158,9 +164,8 @@ theorem bernsteinPolynomial.abs_eval_derivative_sum_smul_le {n : ℕ} {c : ℕ �
         (∑ ν ∈ Finset.range (n + 1), c ν • bernsteinPolynomial ℝ n ν)).eval x| ≤ n * L := by
   rcases n with _ | n
   · simp [bernsteinPolynomial]
-  have hb (ν : ℕ) : 0 ≤ (bernsteinPolynomial ℝ n ν).eval x := by
-    simpa [bernstein_apply, bernsteinPolynomial] using
-      bernstein_nonneg (n := n) (ν := ν) (x := ⟨x, hx⟩)
+  have hb (ν : ℕ) : 0 ≤ (bernsteinPolynomial ℝ n ν).eval x :=
+    (bernstein_apply_eq_eval n ν ⟨x, hx⟩).symm ▸ bernstein_nonneg
   have hsum : ∑ ν ∈ Finset.range (n + 1), (bernsteinPolynomial ℝ n ν).eval x = 1 := by
     simpa [Polynomial.eval_finsetSum] using
       congr_arg (Polynomial.eval x) (bernsteinPolynomial.sum ℝ n)
@@ -190,7 +195,7 @@ theorem LipschitzOnWith.abs_eval_sum_smul_bernsteinPolynomial_sub_le {f : ℝ �
       smul_eq_mul, ← Fin.sum_univ_eq_sum_range
         (fun ν ↦ f (ν / n) * (bernsteinPolynomial ℝ n ν).eval x) (n + 1)]
     refine Finset.sum_congr rfl fun k _ ↦ ?_
-    simp [g, bernstein.z, bernstein, mul_comm]
+    simp [g, bernstein.z, bernstein_apply_eq_eval, mul_comm]
   rw [hBx, ← hgx, ← Real.norm_eq_abs, ← sub_apply]
   exact ((bernsteinApproximation n g - g).norm_coe_le_norm _).trans
     (hf.to_restrict.norm_bernsteinApproximation_sub_le hn)
@@ -248,13 +253,13 @@ theorem LipschitzOnWith.exists_polynomial_abs_sub_le_and_abs_derivative_le {F : 
   let p (n : ℕ) : ℝ[X] :=
     ∑ ν ∈ Finset.range (n + 1), F (a + ℓ * (ν / n)) • bernsteinPolynomial ℝ n ν
   let r : ℝ[X] := Polynomial.C ℓ⁻¹ * (Polynomial.X - Polynomial.C a)
+  have hr_eval (s : ℝ) : r.eval s = ℓ⁻¹ * (s - a) := by simp [r]
   have hr {s : ℝ} (hs : s ∈ Set.Icc a b) : r.eval s ∈ Set.Icc (0 : ℝ) 1 := by
-    simp only [r, Polynomial.eval_mul, Polynomial.eval_C, Polynomial.eval_sub, Polynomial.eval_X]
+    rw [hr_eval]
     exact ⟨by have := hs.1; positivity, by rw [inv_mul_le_one₀ hℓ0]; linarith [hs.2]⟩
   refine ⟨fun n ↦ (p n).comp r, fun n hn s hs ↦ ?_, fun n s hs ↦ ?_⟩
   · have hFs : F s = F (a + ℓ * r.eval s) := by
-      simp only [r, Polynomial.eval_mul, Polynomial.eval_C, Polynomial.eval_sub, Polynomial.eval_X]
-      rw [mul_inv_cancel_left₀ hℓ0.ne', add_sub_cancel]
+      rw [hr_eval, mul_inv_cancel_left₀ hℓ0.ne', add_sub_cancel]
     have h := hf.abs_eval_sum_smul_bernsteinPolynomial_sub_le hn (hr hs)
     rw [NNReal.coe_mul, Real.coe_toNNReal _ hℓ0.le] at h
     rwa [Polynomial.eval_comp, hFs]
