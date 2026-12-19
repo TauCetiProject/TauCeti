@@ -225,12 +225,15 @@ theorem full_corestrict_of_injective (f : C →ₗc[k] D) (hf : Function.Injecti
     (corestrict.{u, v, w, x} f).Full where
   map_surjective {M N} g := by
     let l : M →ₗ[k] N := g.hom.toLinearMap
-    have hl : TensorProduct.map l LinearMap.id ∘ₗ Comodule.coact (R := k) (C := C) =
+    have hl : l.rTensor C ∘ₗ Comodule.coact (R := k) (C := C) =
         Comodule.coact (R := k) (C := C) ∘ₗ l := by
       refine ((LinearMap.lTensor_comp_comp_eq_rTensor_comp_iff (g := f.toLinearMap) hf).1 ?_).symm
       rw [← Comodule.corestrictCoact_eq_lTensor, ← Comodule.corestrictCoact_eq_lTensor]
+      -- The coaction of the corestriction along `f` is `Comodule.corestrictCoact f` by definition
+      -- (`Comodule.corestrict_coact`), on the same carrier.
       exact LinearMap.ext fun m ↦ (g.hom.map_coact_apply m).symm
-    let g' : Comodule.Hom k C M N := ⟨l, hl⟩
+    -- `LinearMap.rTensor_def` gives the form of `Comodule.Hom.map_coact`.
+    let g' : Comodule.Hom k C M N := ⟨l, by rwa [LinearMap.rTensor_def] at hl⟩
     exact ⟨ObjectProperty.homMk g', hom_ext_toLinearMap (corestrict_map_toLinearMap f _)⟩
 
 end CoalgHom
