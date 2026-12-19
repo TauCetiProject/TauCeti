@@ -32,6 +32,10 @@ For scalar `E` and an orthonormal system `ξ`, the comparisons in the hypotheses
 admissible moment multiplier from `u` to `2` and `b` one from `2` to `v`: for independent signs,
 phases or Gaussians these are the Khintchine inequalities, and the conclusions are the
 corresponding square function estimates in `Lˢ`. The exponents are arbitrary, including `p < 1`.
+These theorems are the analytic core of the roadmap's `square_function_bounds`; its statement
+for sign, phase or Gaussian product laws, with hypotheses given by scalar moment multipliers,
+additionally needs the second-moment identity `‖∑ᵢ ξᵢ cᵢ‖_{L²(P)} = (∑ᵢ ‖cᵢ‖²)^{1/2}` to produce
+the comparisons assumed here.
 
 The comparisons apply pointwise in `t ∈ A` to the coefficients `fᵢ(t)`. The two `Lˢ(μ)` and
 `Lᵖ(P)` norms are then exchanged by Minkowski's inequality for mixed norms
@@ -40,7 +44,8 @@ and `u` or `v` by monotonicity of moment norms on a probability space.
 
 ## Main declarations
 
-* `TauCeti.squareFunctionNorm μ s f`: the norm `‖(∑ᵢ ‖fᵢ‖²)^{1/2}‖_{Lˢ(μ)}`.
+* `TauCeti.squareFunctionNorm μ s f`: the norm `‖(∑ᵢ ‖fᵢ‖²)^{1/2}‖_{Lˢ(μ)}`, with
+  `TauCeti.squareFunctionNorm_congr_ae`.
 * `TauCeti.squareFunctionNorm_le_mul_eLpNorm_eLpNorm_sum_smul`,
   `TauCeti.eLpNorm_eLpNorm_sum_smul_le_mul_squareFunctionNorm`: the two estimates for functions
   on an s-finite measure space, for all exponents.
@@ -74,6 +79,14 @@ noncomputable def squareFunctionNorm (μ : Measure A) (s : ℝ≥0∞) (f : ι �
 /-- The defining formula of `TauCeti.squareFunctionNorm`. -/
 theorem squareFunctionNorm_def (μ : Measure A) (s : ℝ≥0∞) (f : ι → A → E) :
     squareFunctionNorm μ s f = eLpNorm (fun t ↦ √(∑ i, ‖f i t‖ ^ 2)) s μ := (rfl)
+
+/-- `TauCeti.squareFunctionNorm` only depends on the almost everywhere classes of the functions,
+so it may be computed from any representatives, for instance of elements of `Lˢ(μ; E)`. -/
+theorem squareFunctionNorm_congr_ae {g : ι → A → E} (h : ∀ i, f i =ᵐ[μ] g i) :
+    squareFunctionNorm μ s f = squareFunctionNorm μ s g := by
+  refine eLpNorm_congr_ae ?_
+  filter_upwards [ae_all_iff.2 h] with t ht
+  simp only [ht]
 
 /-- The random sum `(ω, t) ↦ ∑ᵢ ξᵢ(ω) fᵢ(t)` is jointly almost everywhere strongly measurable. -/
 private theorem aestronglyMeasurable_sum_smul
