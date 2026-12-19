@@ -12,10 +12,11 @@ public import TauCeti.CategoryTheory.ObjectProperty.FactorsThrough
 public import TauCeti.CategoryTheory.Preadditive.Compact
 public import TauCeti.CategoryTheory.Triangulated.LocalizingClosure
 import Mathlib.Algebra.Homology.DerivedCategory.FullyFaithful
-import Mathlib.RingTheory.IntegralClosure.IsIntegralClosure.Basic
+import Mathlib.Algebra.Ring.Int.Field
 import TauCeti.Algebra.Homology.ModuleCat.DerivedCategory.LocalizingGenerator
 import TauCeti.Algebra.Homology.ModuleCat.Perfect.Compact
 import TauCeti.CategoryTheory.Triangulated.Compact.Factorization
+import TauCeti.RingTheory.Finiteness.Field
 
 /-!
 # Checks for the factorization through a localizing closure
@@ -31,9 +32,10 @@ degree zero lie in the localizing closure of `Q`, since the integers in degree z
 generate the whole derived category (`TauCeti.localizingClosure_singleton_ring_eq_top`). But the
 identity of `ℚ` does not factor through a perfect object: the cohomology modules of a perfect
 object over the Noetherian ring `ℤ` are finitely generated, a factorization would make `ℚ` a
-direct summand of such a module, and `ℚ` is not a finitely generated abelian group, because it
-would then be integral over `ℤ`, which would make `ℤ` a field. Consequently `ℚ` in degree zero is
-not compact in the derived category of abelian groups.
+direct summand of such a module, and `ℚ` is not a finitely generated abelian group
+(`TauCeti.not_moduleFinite_of_not_isField`), because it would then be integral over `ℤ`, which
+would make `ℤ` a field. Consequently `ℚ` in degree zero is not compact in the derived category of
+abelian groups.
 -/
 
 public section
@@ -49,12 +51,6 @@ example {T : Type*} [Category T] [Preadditive T] [HasZeroObject T] [HasShift T �
   ObjectProperty.factorsThrough_of_prop_localizingClosure hQ hE (Q.le_localizingClosure _ hN) f
 
 namespace TauCeti.DerivedDeRham
-
-/-- The rational numbers are not a finitely generated abelian group: they would be integral over
-`ℤ`, which would make `ℤ` a field. -/
-private theorem not_moduleFinite_int_rat : ¬ Module.Finite ℤ ℚ := fun _ ↦
-  Int.not_isField
-    (isField_of_isIntegral_of_isField (FaithfulSMul.algebraMap_injective ℤ ℚ) (Field.toIsField ℚ))
 
 /-- The rational numbers in degree zero lie in the localizing closure of the perfect objects of
 the derived category of abelian groups. -/
@@ -77,7 +73,7 @@ theorem not_factorsThrough_isPerfect_id_single_rat :
   let s := (Retract.ofIso ((singleFunctorCompHomologyFunctorIso (ModuleCat.{0} ℤ) 0).app
     (ModuleCat.of ℤ ℚ)).symm).trans ((⟨i, p, hip.symm⟩ : Retract _ P).map
       (homologyFunctor (ModuleCat.{0} ℤ) 0))
-  exact not_moduleFinite_int_rat
+  exact not_moduleFinite_of_not_isField (K := ℚ) Int.not_isField
     (Module.Finite.of_surjective s.r.hom ((ModuleCat.epi_iff_surjective s.r).mp inferInstance))
 
 end TauCeti.DerivedDeRham
