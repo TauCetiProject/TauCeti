@@ -491,18 +491,12 @@ variable [AddCommGroup M] [LE M] [AddRightMono M] {a g : Fin n → M}
 `i ↦ -x (n - 1 - i)` is the partial sum of length `n - k` of `x` minus the total of `x`. -/
 theorem Dominates.neg_comp_rev (h : Dominates a g) :
     Dominates (fun i : Fin n ↦ -a i.rev) (fun i : Fin n ↦ -g i.rev) := by
-  have key (x : Fin n → M) (k : ℕ) :
-      prefixSum k (fun i : Fin n ↦ -x i.rev) = prefixSum (n - k) x - ∑ i, x i := by
-    have h := prefixSum_sub_neg_comp_rev (n - min k n) x
-    rwa [show n - (n - min k n) = min k n by omega, prefixSum_min,
-      show n - min k n = n - k by omega] at h
   have tot (x : Fin n → M) : ∑ i : Fin n, -x i.rev = -∑ i, x i := by
-    have h := key x n
-    rwa [prefixSum_of_le (le_refl n), Nat.sub_self, prefixSum_zero, zero_sub] at h
+    simpa using Equiv.sum_comp Fin.revPerm x
   obtain ⟨htot, hle⟩ := dominates_iff_forall_prefixSum_le.mp h
   refine dominates_iff_forall_prefixSum_le.mpr ⟨?_, fun k ↦ ?_⟩
   · exact (tot g).trans ((congrArg Neg.neg htot).trans (tot a).symm)
-  · rw [key a, key g, htot]
+  · rw [prefixSum_neg_comp_rev, prefixSum_neg_comp_rev, htot]
     exact sub_le_sub_right (hle _) _
 
 /-- Reversal with a change of sign is an involution that preserves and reflects dominance:
