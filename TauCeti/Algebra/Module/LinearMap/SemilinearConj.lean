@@ -30,6 +30,8 @@ normalizer stability of equivariant-functional filtration conditions.
 ## Main results
 
 * `LinearMap.semilinearConj_zero`, `LinearMap.semilinearConj_add`: additivity in `f`.
+* `LinearMap.semilinearConj_id`, `LinearMap.semilinearConj_comp`, `LinearMap.semilinearConj_smul`:
+  conjugation preserves the identity and composition, and it is semilinear in `f`.
 * `LinearMap.semilinearConj_one`, `LinearMap.semilinearConj_mul`,
   `LinearMap.semilinearConj_inv_semilinearConj`, `LinearMap.semilinearConj_semilinearConj_inv`,
   `LinearMap.semilinearConj_eq_self_iff`: group-action and equivariance properties.
