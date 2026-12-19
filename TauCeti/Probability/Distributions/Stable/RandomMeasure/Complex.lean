@@ -10,7 +10,7 @@ import Mathlib.Analysis.RCLike.Extend
 import TauCeti.MeasureTheory.Measure.CharacteristicFunction.CramerWold
 import TauCeti.MeasureTheory.Measure.AtomlessStandardBorel.Transport
 import TauCeti.MeasureTheory.Measure.BooleanPartition
-import TauCeti.MeasureTheory.Measure.ProjectiveLimit.Countable
+import TauCeti.MeasureTheory.Measure.ProjectiveLimit.StandardBorel
 
 /-!
 # Isotropic complex stable increments with a prescribed control measure
@@ -228,7 +228,7 @@ theorem exists_hasLaw_sum_mul_isotropicComplexStableMeasure_of_nullSingleton
             (ENNReal.ofReal α) ν).toNNReal : ℝ≥0) : ℂ) * z) P := by
   classical
   have := isProbabilityMeasure_stableFamily (ν := ν) (B := B) hα
-  obtain ⟨μ, hμ, hlim⟩ := TauCeti.Measure.exists_isProjectiveLimit_of_countable
+  obtain ⟨μ, hμ, hlim⟩ := TauCeti.Measure.exists_isProjectiveLimit
     (X := fun _ : ι ↦ ℂ) (stableFamily α ν B) (isProjectiveMeasureFamily_stableFamily hα hB hfin)
   obtain ⟨T, hT⟩ := exists_measurePreserving_of_nullSingleton P μ
   refine ⟨fun i ω ↦ T ω i, fun i ↦ (measurable_pi_apply i).comp hT.measurable, fun s t ↦ ?_⟩

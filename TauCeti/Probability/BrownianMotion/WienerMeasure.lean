@@ -106,9 +106,6 @@ section Construction
 /-- The countable set of nonnegative rational times inside `ℝ≥0`. -/
 private abbrev nnratTimeSet : Set ℝ≥0 := range ((↑) : ℚ≥0 → ℝ≥0)
 
-private instance : Countable nnratTimeSet :=
-  (countable_range ((↑) : ℚ≥0 → ℝ≥0)).to_subtype
-
 /-- Embedding of a nonnegative rational time into `nnratTimeSet`. -/
 private def nnratTime (r : ℚ≥0) : nnratTimeSet := ⟨r, ⟨r, rfl⟩⟩
 
@@ -120,8 +117,7 @@ private theorem exists_nnratBrownianSkeleton :
       ∀ ⦃n : ℕ⦄, n ≠ 0 →
         IsKolmogorovProcess (fun (t : nnratTimeSet) (x : nnratTimeSet → ℝ) ↦ x t) P
           (2 * n : ℕ) n (2 * n - 1)‼ :=
-  exists_measurePreserving_brownianRealProjectiveFamily_isKolmogorovProcess_of_countable
-    nnratTimeSet
+  exists_measurePreserving_brownianRealProjectiveFamily_isKolmogorovProcess nnratTimeSet
 
 /-- Canonical Brownian skeleton probability measure on `nnratTimeSet → ℝ`. -/
 private def nnratBrownianMeasure : Measure (nnratTimeSet → ℝ) :=
