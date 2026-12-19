@@ -44,12 +44,16 @@ The same identities hold for a regular Haar measure, which need not be inner reg
 group is not σ-compact; the canonical `MeasureTheory.Measure.haar` is regular. Mathlib's
 right-translation identity `map (· * g) μ = c(g) • μ` assumes inner regularity; for a regular `μ`
 it follows from uniqueness of regular left invariant measures, since right translation is a
-homeomorphism and preserves regularity. For the inversion formula, `(μ.withDensity c).inv` is a
+homeomorphism and preserves regularity.
+For the inversion formula, `(μ.withDensity c).inv` is a
 left Haar measure agreeing with `μ` on compact sets, hence on open sets, and outer regularity of
 `μ` compares the two on all sets. Consequently right translation and inversion preserve null sets
 of a regular Haar measure, and both change-of-variables formulas hold for every integrand. Unlike
 Mathlib's `MeasureTheory.measure_inv_null` and `MeasureTheory.quasiMeasurePreserving_mul_right`,
 none of this assumes σ-finiteness.
+
+If `G` is σ-compact, every Haar measure is σ-finite. Comparison on a countable compact
+cover gives the right translation identity for every Haar measure on this group.
 
 ## Main statements
 
@@ -73,6 +77,10 @@ none of this assumes σ-finiteness.
   is right invariant for an inner regular Haar measure `μ`.
 * `MeasureTheory.Measure.inv_eq_withDensity_modularCharacter`: `μ.inv = μ.withDensity c` for an
   inner regular Haar measure `μ`.
+* `MeasureTheory.Measure.map_right_mul_eq_modularCharacter_smul_of_sigmaCompactSpace`
+  gives the right translation formula on a σ-compact group for any Haar measure.
+* `MeasureTheory.Measure.isMulRightInvariant_of_modularCharacter_eq_one` gives right
+  invariance on such a group if the modular character is trivial.
 * `MeasureTheory.Measure.map_right_mul_eq_modularCharacter_smul_of_regular`:
   `map (· * g) μ = c(g) • μ` for a regular Haar measure `μ`.
 * `MeasureTheory.Measure.inv_eq_withDensity_modularCharacter_of_regular`:
@@ -441,6 +449,24 @@ theorem inv_eq_withDensity_modularCharacter [μ.InnerRegular] :
           exact lintegral_mono' (restrict_mono subset_rfl h₁) le_rfl
       _ = μ.inv := inv_withDensity_modularCharacter_withDensity μ
   exact le_antisymm hle hge
+
+/-- Right translation scales every Haar measure on a σ-compact group by the modular character. -/
+theorem map_right_mul_eq_modularCharacter_smul_of_sigmaCompactSpace [SigmaCompactSpace G]
+    (g : G) : map (· * g) μ = modularCharacter g • μ := by
+  rw [modularCharacter_apply, modularCharacterFun_eq_haarScalarFactor μ g]
+  apply ext_of_iUnion_eq_univ (iUnion_compactCovering G)
+  intro n
+  ext s hs
+  rw [restrict_apply hs, restrict_apply hs]
+  exact measure_isMulInvariant_eq_smul_of_isCompact_closure _ μ
+    ((isCompact_compactCovering G n).closure_of_subset Set.inter_subset_right)
+
+/-- A left Haar measure on a σ-compact group with trivial modular character
+is also right invariant. -/
+theorem isMulRightInvariant_of_modularCharacter_eq_one [SigmaCompactSpace G]
+    (h : ∀ g : G, modularCharacter g = 1) : μ.IsMulRightInvariant := by
+  exact ⟨fun g ↦ by
+    rw [map_right_mul_eq_modularCharacter_smul_of_sigmaCompactSpace, h g, one_smul]⟩
 
 section Regular
 
