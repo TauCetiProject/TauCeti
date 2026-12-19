@@ -10,6 +10,8 @@ public import Mathlib.Analysis.Matrix.Normed
 public import Mathlib.LinearAlgebra.Matrix.PosDef
 public import Mathlib.LinearAlgebra.UnitaryGroup
 public import TauCeti.LinearAlgebra.Matrix.DetDescent
+public import Mathlib.LinearAlgebra.Matrix.Charpoly.Eigs
+import Mathlib.Analysis.Complex.Polynomial.Basic
 import TauCeti.LinearAlgebra.Matrix.Nonsingular.Inverse
 
 /-!
@@ -29,6 +31,8 @@ real and imaginary parts `X` and `Y` of a unitary matrix `X + i Y` satisfy `Xᵀ
 
 ## Main results
 
+* `Matrix.trace_eq_re_sum_roots_charpoly_map_ofReal` gives the real trace as the
+  real part of the sum of the complex roots of the characteristic polynomial.
 * `Matrix.map_ofReal_mul_transpose_map_ofReal_eq_one`: an orthogonal real matrix `O` satisfies
   `O Oᵀ = 1` as a complex matrix.
 * `Matrix.map_ofReal_mem_unitaryGroup`: an orthogonal real matrix is unitary.
@@ -91,9 +95,8 @@ variable {l m n : Type*}
 theorem map_ofReal_mul_transpose_map_ofReal_eq_one [Fintype n] [DecidableEq n] {O : Matrix n n ℝ}
     (hO : O ∈ orthogonalGroup n ℝ) : O.map ((↑) : ℝ → ℂ) * (O.map ((↑) : ℝ → ℂ))ᵀ = 1 := by
   rw [← transpose_map]
-  -- `N.map (↑)` is `Complex.ofRealHom.mapMatrix N`, which is multiplicative.
-  exact (map_mul Complex.ofRealHom.mapMatrix _ _).symm.trans
-    ((congrArg _ ((mem_orthogonalGroup_iff _ _).1 hO)).trans (map_one _))
+  simpa only [map_mul, map_one, RingHom.mapMatrix_apply] using!
+    congrArg Complex.ofRealHom.mapMatrix ((mem_orthogonalGroup_iff _ _).1 hO)
 
 /-- An orthogonal real matrix is unitary as a complex matrix. -/
 theorem map_ofReal_mem_unitaryGroup [Fintype n] [DecidableEq n] {O : Matrix n n ℝ}
@@ -232,6 +235,12 @@ theorem map_ofReal_one [DecidableEq n] : (1 : Matrix n n ℝ).map ((↑) : ℝ �
 theorem trace_map_ofReal [Fintype n] (X : Matrix n n ℝ) :
     trace (X.map ((↑) : ℝ → ℂ)) = ((trace X : ℝ) : ℂ) :=
   (AddMonoidHom.map_trace Complex.ofRealHom X).symm
+
+/-- The trace of a real matrix is the real part of the sum of its complex roots. -/
+theorem trace_eq_re_sum_roots_charpoly_map_ofReal [Fintype n] [DecidableEq n]
+    (A : Matrix n n ℝ) :
+    A.trace = (A.map ((↑) : ℝ → ℂ)).charpoly.roots.sum.re := by
+  rw [← Matrix.trace_eq_sum_roots_charpoly, trace_map_ofReal, Complex.ofReal_re]
 
 /-- A real square matrix is invertible exactly when it is invertible as a complex matrix: the
 case `ℝ → ℂ` of `Matrix.isUnit_map_iff`. -/
