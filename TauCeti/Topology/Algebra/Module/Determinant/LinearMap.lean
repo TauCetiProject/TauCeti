@@ -54,11 +54,11 @@ then positive near `M`, unless `M` has the eigenvalue `-1`.
 * `ContinuousLinearMap.det_one_sub_eq_det_one_sub_toMatrix'`,
   `ContinuousLinearMap.det_one_add_eq_det_one_add_toMatrix'`: `det (1 ∓ f)` is the determinant
   of the matrix `1 ∓ LinearMap.toMatrix' f`.
-* `ContinuousLinearMap.eventually_det_one_add_pos_of_det_one_sub_eq_zero`: `det (1 + ·) > 0` near
-  an endomorphism of the plane of determinant one with the eigenvalue `1`.
 * `ContinuousLinearMap.eventually_det_one_add_pos_of_det_one_sub_pow_eq_zero`: `det (1 + ·) > 0`
   near an endomorphism of the plane of determinant one, without the eigenvalue `-1`, some nonzero
   power of which has the eigenvalue `1`.
+* `ContinuousLinearMap.eventually_det_one_add_pos_of_det_one_sub_eq_zero`: `det (1 + ·) > 0` near
+  an endomorphism of the plane of determinant one with the eigenvalue `1`, its case `n = 1`.
 -/
 
 public section
@@ -161,22 +161,6 @@ section FinTwo
 
 open Topology
 
-/-- **`det (1 + N) > 0` near a map with eigenvalue `1`.** Let `M` be a linear map of the plane of
-determinant one with the eigenvalue `1`, that is `det (1 - M) = 0`. Then `trace M = 2` and
-`det (1 + M) = 4` (`Matrix.det_one_add_eq_four_of_det_one_sub_eq_zero`), so `det (1 + N) > 0` for
-every `N` close to `M`. -/
-theorem eventually_det_one_add_pos_of_det_one_sub_eq_zero {M : (Fin 2 → ℝ) →L[ℝ] Fin 2 → ℝ}
-    (hdet : M.det = 1) (h : (1 - M).det = 0) : ∀ᶠ N in 𝓝 M, 0 < (1 + N).det := by
-  have hB : (LinearMap.toMatrix' (M : (Fin 2 → ℝ) →ₗ[ℝ] Fin 2 → ℝ)).det = 1 := by
-    rwa [LinearMap.det_toMatrix']
-  have hpos : 0 < (1 + M).det := by
-    rw [det_one_sub_eq_det_one_sub_toMatrix'] at h
-    rw [det_one_add_eq_det_one_add_toMatrix',
-      Matrix.det_one_add_eq_four_of_det_one_sub_eq_zero hB h]
-    norm_num
-  exact (continuous_det.comp (continuous_const.add continuous_id)).continuousAt.eventually
-    (lt_mem_nhds hpos)
-
 /-- **`det (1 + N) > 0` near a map with a power of eigenvalue `1`.** Let `P` be a linear map of the
 plane of determinant one with `det (1 - Pⁿ) = 0` for some `n ≠ 0`, such as the return map of a
 fixed point of an area-preserving map whose rotation is a multiple of `2π / n`. Then
@@ -198,6 +182,22 @@ theorem eventually_det_one_add_pos_of_det_one_sub_pow_eq_zero {P : (Fin 2 → �
     exact Matrix.det_one_add_nonneg_of_det_one_sub_pow_eq_zero hB hn hBn
   exact (continuous_det.comp (continuous_const.add continuous_id)).continuousAt.eventually
     (lt_mem_nhds hpos)
+
+/-- **`det (1 + N) > 0` near a map with eigenvalue `1`.** Let `M` be a linear map of the plane of
+determinant one with the eigenvalue `1`, that is `det (1 - M) = 0`. Then `trace M = 2` and
+`det (1 + M) = 4` (`Matrix.det_one_add_eq_four_of_det_one_sub_eq_zero`), so `det (1 + N) > 0` for
+every `N` close to `M`. This is the case `n = 1` of
+`ContinuousLinearMap.eventually_det_one_add_pos_of_det_one_sub_pow_eq_zero`. -/
+theorem eventually_det_one_add_pos_of_det_one_sub_eq_zero {M : (Fin 2 → ℝ) →L[ℝ] Fin 2 → ℝ}
+    (hdet : M.det = 1) (h : (1 - M).det = 0) : ∀ᶠ N in 𝓝 M, 0 < (1 + N).det := by
+  refine eventually_det_one_add_pos_of_det_one_sub_pow_eq_zero hdet one_ne_zero
+    (by rwa [pow_one]) ?_
+  have hB : (LinearMap.toMatrix' (M : (Fin 2 → ℝ) →ₗ[ℝ] Fin 2 → ℝ)).det = 1 := by
+    rwa [LinearMap.det_toMatrix']
+  rw [det_one_sub_eq_det_one_sub_toMatrix'] at h
+  rw [det_one_add_eq_det_one_add_toMatrix',
+    Matrix.det_one_add_eq_four_of_det_one_sub_eq_zero hB h]
+  norm_num
 
 end FinTwo
 
