@@ -82,15 +82,12 @@ theorem singularCohomologyMap_projHom_sum_zsmul_hopfLineFirstChernClass_eq_zero 
           (TopCat.ofHom (ContinuousMap.eval (X := fun _ : ι ↦ ComplexProjectiveSpace n) i)) 2
           (hopfLineFirstChernClass n)) = 0 := by
   rw [← characterFirstChernClass_torusModel_prod_zpow]
-  -- Evaluation at `t` is a homomorphism on characters, so the product character takes the value
-  -- `∏ᵢ tᵢ ^ aᵢ` at `t`.
-  let eval (t : ι → sphere (0 : ℂ) 1) : ((ι → sphere (0 : ℂ) 1) →ₜ* Circle) →* Circle :=
-    { toFun χ := χ t
-      map_one' := rfl
-      map_mul' χ ψ := mul_apply χ ψ t }
   refine PrincipalBundle.singularCohomologyMap_projHom_characterFirstChernClass_eq_zero_of_quotient
     _ _ (fun t ht ↦ ?_) hf hfT
+  -- Evaluation at `t` is a homomorphism on characters, so the product character takes the value
+  -- `∏ᵢ tᵢ ^ aᵢ` at `t`.
+  let eval := FunLike.evalMonoidHom ((ι → sphere (0 : ℂ) 1) →ₜ* Circle) t
   rw [← ha t ht]
-  exact (map_prod (eval t) _ _).trans (Finset.prod_congr rfl fun i _ ↦ map_zpow (eval t) _ _)
+  exact (map_prod eval _ _).trans (Finset.prod_congr rfl fun i _ ↦ map_zpow eval _ _)
 
 end TauCeti.ComplexProjectiveSpace
