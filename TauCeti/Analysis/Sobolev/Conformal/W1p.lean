@@ -47,7 +47,13 @@ the quasilinear section `TauCeti.quasilinearSection` of the nonlinear Floer oper
   `TauCeti.ConformalSobolev.integral_sqrt_smul_apply_eq_integral_areaMeasure`, in which the
   Lebesgue pairing with `√ρ η` is the area pairing with `η` of `ρ^(-1/2) h`). A function
   continuous on `U` with compact support in `U` lies in every `Lᵖ` of the area measure
-  (`TauCeti.ConformalSobolev.memLp_areaMeasure_of_continuousOn`).
+  (`TauCeti.ConformalSobolev.memLp_areaMeasure_of_continuousOn`). On a compact subset of `U`,
+  orthonormal jets of maps converging to zero in `C¹` uniformly converge to zero in `Lᵖ`
+  (`TauCeti.ConformalSobolev.tendsto_eLpNorm_indicator_orthonormalJet_of_tendstoUniformlyOn`).
+* **Comparing two surfaces.** On a set where two weights agree, their area measures agree, even
+  for different open sets `U` and `U'` containing it almost everywhere
+  (`TauCeti.ConformalSobolev.restrict_areaMeasure_congr`): so `Lᵖ` norms over that set may be
+  computed on either surface, as for the pair of pants and its capped surfaces off their caps.
 * **Bounded geometry.** The weight has bounded geometry
   (`TauCeti.ConformalSobolev.HasBoundedGeometry`) when for some `c > 0` and `C` the ball of radius
   `c / √(ρ z)` about every point `z` of `U` lies in `U` and `ρ` stays within the factor `C` of `ρ z`
@@ -256,6 +262,45 @@ theorem IsWeight.areaMeasure_lt_top (hρ : IsWeight U ρ) {K : Set (ℝ × ℝ)}
   exact setLIntegral_lt_top_of_le_nnreal ((measure_mono inter_subset_left).trans_lt
     hK.measure_lt_top).ne ⟨M.toNNReal, fun z hz ↦ ENNReal.ofReal_le_ofReal (hM z hz.1).2⟩
 
+/-- **On a compact subset of `U`, orthonormal jets that converge to zero in `C¹` converge to zero
+in `Lᵖ`.** Let `K` be a compact subset of `U`, and let `f_k → 0` and `∂f_k → 0` uniformly on `K`.
+Then the `Lᵖ(ρ ds dt)` norms over `K` of the orthonormal jets of `f_k` tend to zero: on `K` the
+weight `ρ` is bounded below by a positive constant and the area is finite. -/
+theorem tendsto_eLpNorm_indicator_orthonormalJet_of_tendstoUniformlyOn (hρ : IsWeight U ρ)
+    {K : Set (ℝ × ℝ)} (hK : IsCompact K) (hKU : K ⊆ U) (p : ℝ≥0∞) {ι : Type*} {l : Filter ι}
+    {f : ι → ℝ × ℝ → V}
+    (hm : ∀ᶠ k in l, AEStronglyMeasurable (orthonormalJet ρ (f k)) (areaMeasure U ρ))
+    (hf : TendstoUniformlyOn f 0 l K) (hdf : TendstoUniformlyOn (fun k ↦ fderiv ℝ (f k)) 0 l K) :
+    Tendsto (fun k ↦ eLpNorm (K.indicator (orthonormalJet ρ (f k))) p (areaMeasure U ρ)) l
+      (𝓝 0) := by
+  set μ := areaMeasure U ρ
+  obtain ⟨a, b, ha, hab⟩ := hρ.exists_pos_forall_le_and_le hK hKU
+  have hμK : μ K ≠ ∞ := (hρ.areaMeasure_lt_top hK hKU).ne
+  have hA : μ K ^ (1 / p.toReal) ≠ ∞ := ENNReal.rpow_ne_top_of_nonneg (by positivity) hμK
+  refine ENNReal.tendsto_nhds_zero.2 fun ε hε ↦ ?_
+  obtain ⟨c, hc, hcε⟩ := ENNReal.exists_pos_mul_lt hA hε.ne'
+  have hc1 : min c 1 ≠ ∞ := (min_le_right _ _).trans_lt ENNReal.one_lt_top |>.ne
+  set δ := (min c 1).toReal
+  have hδ : 0 < δ := ENNReal.toReal_pos (lt_min hc one_pos).ne' hc1
+  set η := δ / (1 + (√a)⁻¹)
+  have hη : 0 < η := by positivity
+  have hηδ : η * (1 + (√a)⁻¹) = δ := div_mul_cancel₀ _ (by positivity)
+  filter_upwards [Metric.tendstoUniformlyOn_iff.1 hf η hη,
+    Metric.tendstoUniformlyOn_iff.1 hdf η hη, hm] with k h₁ h₂ hmk
+  refine (eLpNorm_mono_ae (hmk.indicator hK.isClosed.measurableSet) (.of_forall fun z ↦ ?_)).trans
+    ((eLpNorm_indicator_const_le δ p hK.isClosed.measurableSet.nullMeasurableSet).trans ?_)
+  · by_cases hz : z ∈ K
+    · rw [indicator_of_mem hz, indicator_of_mem hz, Real.norm_of_nonneg hδ.le]
+      have hv₁ : ‖f k z‖ < η := by simpa [dist_eq_norm] using h₁ z hz
+      have hv₂ : ‖fderiv ℝ (f k) z‖ < η := by simpa [dist_eq_norm] using h₂ z hz
+      have hρz : (√(ρ z))⁻¹ ≤ (√a)⁻¹ :=
+        inv_anti₀ (Real.sqrt_pos.2 ha) (Real.sqrt_le_sqrt (hab z hz).1)
+      refine (norm_orthonormalJet_le _ _ z).trans ?_
+      nlinarith [mul_le_mul hρz hv₂.le (norm_nonneg _) (inv_nonneg.2 (Real.sqrt_nonneg a))]
+    · rw [indicator_of_notMem hz, indicator_of_notMem hz, norm_zero, norm_zero]
+  · rw [Real.eNorm_of_nonneg hδ.le, ENNReal.ofReal_toReal hc1]
+    exact (mul_le_mul_left (min_le_left _ _) _).trans hcε.le
+
 /-- The orthonormal jet of a test section lies in `Lᵖ` of the area measure. -/
 theorem memLp_orthonormalJet (hρ : IsWeight U ρ) (hξ : ξ ∈ testSection V U) (p : ℝ≥0∞) :
     MemLp (orthonormalJet ρ ξ) p (areaMeasure U ρ) := by
@@ -383,6 +428,21 @@ theorem restrict_areaMeasure_le_smul_volume {K : Set (ℝ × ℝ)} (hK : Measura
     _ = ENNReal.ofReal b • (volume.restrict U).restrict K := withDensity_const _
     _ ≤ ENNReal.ofReal b • (volume : Measure (ℝ × ℝ)) :=
         by gcongr; exact Measure.restrict_le_self.trans Measure.restrict_le_self
+
+/-- **Area measures agree where their weights agree.** On a measurable set `E` which lies almost
+everywhere in both `U` and `U'`, and on which the weights `ρ` and `ρ'` agree, the area measures of
+`ρ` on `U` and of `ρ'` on `U'` agree: both are `ρ ds dt` on `E`. -/
+theorem restrict_areaMeasure_congr {U' : Set (ℝ × ℝ)} {ρ' : ℝ × ℝ → ℝ} {E : Set (ℝ × ℝ)}
+    (hE : MeasurableSet E) (hU : ∀ᵐ z ∂volume.restrict E, z ∈ U)
+    (hU' : ∀ᵐ z ∂volume.restrict E, z ∈ U') (hρ : EqOn ρ ρ' E) :
+    (areaMeasure U ρ).restrict E = (areaMeasure U' ρ').restrict E := by
+  have key {U : Set (ℝ × ℝ)} {ρ : ℝ × ℝ → ℝ} (hU : ∀ᵐ z ∂volume.restrict E, z ∈ U) :
+      (areaMeasure U ρ).restrict E =
+        (volume.restrict E).withDensity fun z ↦ ENNReal.ofReal (ρ z) := by
+    rw [areaMeasure_def, restrict_withDensity hE, Measure.restrict_comm hE,
+      Measure.restrict_eq_self_of_ae_mem hU]
+  rw [key hU, key hU']
+  exact withDensity_congr_ae ((ae_restrict_mem hE).mono fun z hz ↦ by simp only [hρ hz])
 
 /-- On a measurable subset `B` of `U` on which `ρ ≥ a > 0`, the `Lᵖ` norm for Lebesgue measure is
 at most `a ^ (-1 / p)` times the `Lᵖ` norm for the area measure, `p < ∞`. -/
