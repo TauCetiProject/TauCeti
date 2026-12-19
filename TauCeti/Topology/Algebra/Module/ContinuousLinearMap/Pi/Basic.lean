@@ -8,7 +8,8 @@ module
 public import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Invertible
 public import Mathlib.Topology.Algebra.Module.Spaces.ContinuousLinearMap
 public import TauCeti.Topology.Algebra.Module.Equiv.Pi
-import Mathlib.LinearAlgebra.Matrix.ToLin
+public import Mathlib.LinearAlgebra.Matrix.ToLin
+public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 import Mathlib.Topology.Instances.Matrix
 import TauCeti.Analysis.Normed.Module.ContinuousInverse
 import TauCeti.LinearAlgebra.Dual.Lemmas
@@ -251,3 +252,16 @@ theorem ContinuousOn.pi_clm_inverse (hT : ContinuousOn T s)
 end Pointwise
 
 end Inverse
+
+/-- The matrix of the inverse operator is the inverse matrix. -/
+theorem ContinuousLinearMap.toMatrix'_units_inv {𝕜 ι : Type*}
+    [NontriviallyNormedField 𝕜] [Fintype ι] [DecidableEq ι]
+    (u : ((ι → 𝕜) →L[𝕜] ι → 𝕜)ˣ) :
+    LinearMap.toMatrix' u⁻¹.val.toLinearMap = (LinearMap.toMatrix' u.val.toLinearMap)⁻¹ := by
+  let T : ((ι → 𝕜) →L[𝕜] ι → 𝕜) →+* Matrix ι ι 𝕜 :=
+    LinearMap.toMatrixAlgEquiv'.toRingHom.comp ContinuousLinearMap.toLinearMapRingHom
+  -- T applies the matrix algebra equivalence to the underlying linear map.
+  -- Its value on u is definitionally the value of the transported unit.
+  change T u⁻¹.val = (Units.map T.toMonoidHom u).val⁻¹
+  rw [← Matrix.coe_units_inv]
+  exact congrArg Units.val (map_inv (Units.map T.toMonoidHom) u)

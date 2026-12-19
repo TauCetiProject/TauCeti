@@ -10,6 +10,7 @@ public import Mathlib.Geometry.Manifold.Instances.UnitsOfNormedAlgebra
 public import Mathlib.Topology.Algebra.Module.Star
 public import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 import TauCeti.Analysis.Calculus.ContDiff.Matrix
+import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Pi.Basic
 import TauCeti.Analysis.Matrix.Normed
 import TauCeti.Geometry.Manifold.Immersion.LocalDiffeomorph
 
@@ -133,16 +134,6 @@ variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
   {E : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E] {H : Type*} [TopologicalSpace H]
   {I : ModelWithCorners 𝕜 E H} {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
   {n : ℕ∞ω} {ι : Type*} [Fintype ι]
-
-/-- The matrix of the inverse operator is the inverse matrix. -/
-theorem ContinuousLinearMap.toMatrix'_units_inv [DecidableEq ι]
-    (u : ((ι → 𝕜) →L[𝕜] ι → 𝕜)ˣ) :
-    LinearMap.toMatrix' u⁻¹.val.toLinearMap = (LinearMap.toMatrix' u.val.toLinearMap)⁻¹ := by
-  let T : ((ι → 𝕜) →L[𝕜] ι → 𝕜) →+* Matrix ι ι 𝕜 :=
-    LinearMap.toMatrixAlgEquiv'.toRingHom.comp ContinuousLinearMap.toLinearMapRingHom
-  change T u⁻¹.val = (Units.map T.toMonoidHom u).val⁻¹
-  rw [← Matrix.coe_units_inv]
-  exact congrArg Units.val (map_inv (Units.map T.toMonoidHom) u)
 
 /-- A `C^n` family of invertible endomorphisms of a finite coordinate space has `C^n` inverses.
 No completeness assumption on the nontrivially normed field is needed. -/

@@ -254,6 +254,12 @@ noncomputable def associatedFiniteRankCore {r : ℕ}
   hp.automorphyFiniteRankCore (AutomorphyFactor.ofMonoidHom ρ)
     (AutomorphyFactor.continuous_val_ofMonoidHom ρ)
 
+/-- The finite-rank associated core is obtained from the constant automorphy factor. -/
+theorem associatedFiniteRankCore_eq_automorphyFiniteRankCore {r : ℕ}
+    (ρ : G →* ((Fin r → 𝕜) →L[𝕜] (Fin r → 𝕜))ˣ) :
+    hp.associatedFiniteRankCore ρ = hp.automorphyFiniteRankCore (AutomorphyFactor.ofMonoidHom ρ)
+      (AutomorphyFactor.continuous_val_ofMonoidHom ρ) := (rfl)
+
 @[simp] theorem rank_associatedFiniteRankCore {r : ℕ}
     (ρ : G →* ((Fin r → 𝕜) →L[𝕜] (Fin r → 𝕜))ˣ) :
     (hp.associatedFiniteRankCore ρ).rank = r := (rfl)
@@ -277,9 +283,8 @@ theorem associatedFiniteRankCore_baseSet {r : ℕ}
     (hp.associatedFiniteRankCore ρ).core.coordChange i j x =
       (ρ (hp.deckChange (Function.surjInv hp.surjective i)
         (Function.surjInv hp.surjective j) x) : (Fin r → 𝕜) →L[𝕜] (Fin r → 𝕜)) := by
-  simpa only [AutomorphyFactor.ofMonoidHom_apply] using!
-    hp.automorphyFiniteRankCore_coordChange (AutomorphyFactor.ofMonoidHom ρ)
-      (AutomorphyFactor.continuous_val_ofMonoidHom ρ) i j x
+  rw [associatedFiniteRankCore_eq_automorphyFiniteRankCore,
+    automorphyFiniteRankCore_coordChange, AutomorphyFactor.ofMonoidHom_apply]
 
 /-- The transition functions of `hp.associatedFiniteRankCore ρ` are locally constant on chart
 overlaps. -/
