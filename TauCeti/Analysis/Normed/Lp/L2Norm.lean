@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.InnerProductSpace.l2Space
+public import TauCeti.Analysis.Normed.Lp.Basic
 
 /-!
 # The `ℓ²` norm of a real function
@@ -37,6 +38,13 @@ norm properties and the Cauchy–Schwarz inequality for the pairing `∑' x, f x
 * `TauCeti.l2Norm_le_l2Norm_of_abs_le`: `‖f‖₂ ≤ ‖h‖₂` when `|f| ≤ |h|` pointwise and `h` is square
   summable.
 * `TauCeti.l2Norm_pi_single`: `‖Pi.single a c‖₂ = |c|`.
+* `TauCeti.squareSum`: the extended nonnegative sum of coordinate squares, finite exactly for
+  square-summable functions.
+
+## References
+
+* [Lean evaluation submissions](https://github.com/frenzymath/lean-eval-submissions)
+* [Poincaré Conjecture](https://github.com/frenzymath/PoincareConjecture)
 -/
 
 public section
@@ -156,5 +164,68 @@ theorem l2Norm_pi_single [DecidableEq α] (a : α) (c : ℝ) : l2Norm (Pi.single
     funext x
     by_cases hx : x = a <;> simp [hx]
   rw [l2Norm_def, hsq, tsum_pi_single, Real.sqrt_sq_eq_abs]
+
+end TauCeti
+
+open scoped ENNReal
+
+/-- The square of the extended norm of a real number is its square embedded in `ENNReal`. -/
+theorem Real.eNorm_sq_eq_ofReal_sq (x : ℝ) : ‖x‖ₑ ^ 2 = ENNReal.ofReal (x ^ 2) := by
+  rw [← eNorm_pow, Real.eNorm_of_nonneg (sq_nonneg x)]
+
+namespace TauCeti
+
+variable {iota : Type*}
+
+/-- The extended sum of the squares of a real function. -/
+def squareSum (a : iota → ℝ) : ENNReal :=
+  ∑' i, ENNReal.ofReal (a i ^ 2)
+
+/-- The defining formula for the extended square sum. -/
+theorem squareSum_def (a : iota → ℝ) : squareSum a = ∑' i, ENNReal.ofReal (a i ^ 2) :=
+  (rfl)
+
+end TauCeti
+
+namespace TauCeti
+
+variable {iota : Type*}
+
+/-- The extended square sum of the coordinates of an `ℓ²` sequence is its squared norm. -/
+@[simp]
+theorem squareSum_coe (x : lp (fun _ : iota => ℝ) 2) :
+    squareSum x = ENNReal.ofReal (‖x‖ ^ 2) := by
+  rw [lp.norm_sq_eq_tsum_sq]
+  simpa only [squareSum] using
+    (ENNReal.ofReal_tsum_of_nonneg (fun i => sq_nonneg (x i))
+      (memℓp_two_iff_summable_sq.mp (lp.memℓp x))).symm
+
+/-- Finiteness of the extended square sum implies square summability. -/
+theorem memℓp_two_of_squareSum_ne_top {a : iota → ℝ}
+    (ha : squareSum a ≠ ∞) : Memℓp a 2 := by
+  rw [squareSum_def] at ha
+  apply memℓp_two_iff_summable_sq.mpr
+  simpa only [ENNReal.toReal_ofReal (sq_nonneg _)] using ENNReal.summable_toReal ha
+
+end TauCeti
+
+namespace TauCeti
+
+variable {iota : Type*}
+
+/-- The extended squared norm of the assembled sequence is the extended square sum. -/
+theorem ofReal_norm_ofCoeffs_sq {a : iota → ℝ} (ha : Memℓp a 2) :
+    ENNReal.ofReal (‖lp.ofCoeffs 2 a‖ ^ 2) = squareSum a := by
+  rw [← squareSum_coe]
+  congr 1
+  funext i
+  exact lp.ofCoeffs_apply ha i
+
+/-- Finiteness of the extended square sum is equivalent to square summability. -/
+theorem squareSum_ne_top_iff {a : iota → ℝ} :
+    squareSum a ≠ ∞ ↔ Memℓp a 2 := by
+  refine ⟨memℓp_two_of_squareSum_ne_top, fun ha ↦ ?_⟩
+  rw [← ofReal_norm_ofCoeffs_sq ha]
+  exact ENNReal.ofReal_ne_top
 
 end TauCeti
