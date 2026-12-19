@@ -127,15 +127,16 @@ theorem card_filter_hammingDist_eq (x : ι → α) (i : ℕ) :
 omit [DecidableEq ι] [Fintype α] in
 /-- Over an alphabet with at least two letters, a word `x` of length `n` has words at each
 distance `m ≤ n` from it. -/
-theorem exists_hammingDist_eq [Finite α] [Nontrivial α] (x : ι → α) {m : ℕ}
+theorem exists_hammingDist_eq [Nontrivial α] (x : ι → α) {m : ℕ}
     (hm : m ≤ Fintype.card ι) : ∃ y, hammingDist x y = m := by
   classical
-  have := Fintype.ofFinite α
-  have hpos : 0 < #{y : ι → α | hammingDist x y = m} := by
-    rw [card_filter_hammingDist_eq]
-    exact Nat.mul_pos (Nat.choose_pos hm) (pow_pos (Nat.sub_pos_of_lt Fintype.one_lt_card) _)
-  obtain ⟨y, hy⟩ := card_pos.1 hpos
-  exact ⟨y, (mem_filter.1 hy).2⟩
+  obtain ⟨s, -, hs⟩ := exists_subset_card_eq (s := (univ : Finset ι)) (by simpa using hm)
+  choose f hf using fun i ↦ exists_ne (x i)
+  refine ⟨fun i ↦ if i ∈ s then f i else x i, ?_⟩
+  rw [hammingDist, ← hs]
+  congr 1
+  ext i
+  by_cases hi : i ∈ s <;> simp [hi, hf i]
 
 /-- **The volume of a Hamming ball.** Exactly `V_q(n, t)` words are at Hamming distance at most
 `t` from a word `x` of length `n` over an alphabet of `q` letters. -/

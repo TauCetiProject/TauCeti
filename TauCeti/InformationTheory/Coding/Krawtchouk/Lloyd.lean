@@ -14,6 +14,7 @@ import Mathlib.Algebra.Polynomial.AlgebraMap
 import Mathlib.Algebra.Polynomial.Roots
 import Mathlib.Data.Matrix.Mul
 import TauCeti.Data.Matrix.DotProduct
+import TauCeti.Analysis.Matrix.Exponential.Metzler
 import TauCeti.InformationTheory.Coding.Krawtchouk.Kernel
 import TauCeti.InformationTheory.Hamming.Ball
 
@@ -159,13 +160,8 @@ private theorem adjOne_pow_apply_eq_zero :
 
 /-- The powers of the adjacency matrix have nonnegative entries. -/
 private theorem adjOne_pow_apply_nonneg (m : ℕ) (x y : ι → α) :
-    0 ≤ (adjOne (α := α) ^ m) x y := by
-  induction m generalizing x with
-  | zero => simp only [pow_zero, Matrix.one_apply]; positivity
-  | succ m ih =>
-    rw [pow_succ', Matrix.mul_apply]
-    exact sum_nonneg fun z _ ↦
-      mul_nonneg (by simp only [adjOne, Matrix.of_apply]; positivity) (ih z)
+    0 ≤ (adjOne (α := α) ^ m) x y :=
+  Matrix.pow_apply_nonneg (fun i j ↦ by simp only [adjOne, Matrix.of_apply]; positivity) m x y
 
 /-- A power `A ^ m` of the adjacency matrix is positive on the pairs of words at distance `m`,
 which are joined by a geodesic. -/
