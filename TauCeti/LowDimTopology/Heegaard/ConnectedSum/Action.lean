@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LowDimTopology.Heegaard.ConnectedSum.Homology
-public import TauCeti.LowDimTopology.Heegaard.CurveAction
+public import TauCeti.LowDimTopology.Heegaard.Curve.Action
 
 /-!
 # The action of curves on the hat complex of `Y # #ᵏ (S¹ × S²)`
@@ -108,23 +108,19 @@ theorem betaBoundaryPairing_sumCircleTimesSphere_elim_zero (c : Point → ℤ)
 
 /-- The crossing data of the **curves of the original diagram** in the connected sum with
 `S¹ × S²`: they cross no new arc. -/
-def sumCircleTimesSphereDualCyclesInl : H.dualCycles →+ (H.sumCircleTimesSphere r₀).dualCycles where
-  toFun γ := ⟨(Sum.elim (γ : (Point → ℤ) × (Point → ℤ)).1 0,
-      Sum.elim (γ : (Point → ℤ) × (Point → ℤ)).2 0), mem_dualCycles_iff.mpr fun D => by
-    rw [alphaBoundaryPairing_sumCircleTimesSphere_elim_zero,
+def sumCircleTimesSphereDualCyclesInl : H.dualCycles →+ (H.sumCircleTimesSphere r₀).dualCycles :=
+  (inlChain.comp H.dualCycles.subtype).codRestrict _ fun γ => mem_dualCycles_iff.mpr fun D => by
+    rw [AddMonoidHom.comp_apply, inlChain_fst, inlChain_snd,
+      alphaBoundaryPairing_sumCircleTimesSphere_elim_zero,
       betaBoundaryPairing_sumCircleTimesSphere_elim_zero]
-    exact mem_dualCycles_iff.mp γ.property _⟩
-  map_zero' := Subtype.ext <| Prod.ext (funext <| by rintro (p | _) <;> simp)
-    (funext <| by rintro (p | _) <;> simp)
-  map_add' γ γ' := Subtype.ext <| Prod.ext (funext <| by rintro (p | _) <;> simp)
-    (funext <| by rintro (p | _) <;> simp)
+    exact mem_dualCycles_iff.mp γ.property _
 
 @[simp]
 theorem coe_sumCircleTimesSphereDualCyclesInl (γ : H.dualCycles) :
     (H.sumCircleTimesSphereDualCyclesInl r₀ γ : (Point ⊕ Fin 2 → ℤ) × (Point ⊕ Fin 2 → ℤ)) =
       (Sum.elim (γ : (Point → ℤ) × (Point → ℤ)).1 0,
         Sum.elim (γ : (Point → ℤ) × (Point → ℤ)).2 0) :=
-  (rfl)
+  Prod.ext (inlChain_fst _) (inlChain_snd _)
 
 variable [DecidableEq Point]
 

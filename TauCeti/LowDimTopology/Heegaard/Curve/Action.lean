@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LowDimTopology.Heegaard.CurveHomology
+public import TauCeti.LowDimTopology.Heegaard.Curve.Homology
 public import TauCeti.LowDimTopology.Heegaard.HatDifferential
 
 /-!
@@ -26,7 +26,7 @@ This file defines the combinatorial form of `A_γ` on the incidence data
 `TauCeti.HeegaardRegionSystem`, with the counts of domains of
 `TauCeti.HeegaardRegionSystem.hatDifferential` in place of the counts of holomorphic disks. The
 curves and their intersection numbers with boundaries of domains come from
-`TauCeti.LowDimTopology.Heegaard.CurveHomology`.
+`TauCeti.LowDimTopology.Heegaard.Curve.Homology`.
 
 * **Curves.** A closed oriented curve on the surface, in general position, crosses each `α`-arc
   and each `β`-arc a signed number of times. These numbers form a pair `c` of functions on the

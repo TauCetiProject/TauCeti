@@ -295,10 +295,10 @@ theorem ι_mul_basis {I : Type w} [LinearOrder I]
     rwa [Finset.erase_insert hi] at h
 
 /-- **Creating a basis coordinate in characteristic two** inserts it into the index set, with no
-sign, and gives zero when the coordinate is already present: the shuffle sign of `ι_mul_basis` is
-`±1`, and `-1 = 1` when `2 = 0`. -/
-theorem ι_mul_basis_of_charP_two [CharP R 2] {I : Type w} [LinearOrder I]
-    (b : Module.Basis I R M) (i : I) (s : Finset I) :
+sign, and gives zero when the coordinate is already present: the shuffle sign of
+`TauCeti.ExteriorAlgebra.ι_mul_basis` is `±1`, and `-1 = 1` when `2 = 0`. -/
+theorem _root_.Module.Basis.ι_mul_exteriorAlgebra_of_charP_two [CharP R 2] {I : Type w}
+    [LinearOrder I] (b : Module.Basis I R M) (i : I) (s : Finset I) :
     ExteriorAlgebra.ι R (b i) * b.ExteriorAlgebra s =
       if i ∈ s then 0 else b.ExteriorAlgebra (insert i s) := by
   rw [ι_mul_basis]

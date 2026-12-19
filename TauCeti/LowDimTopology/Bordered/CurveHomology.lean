@@ -38,7 +38,7 @@ image of the relative cycles of `α ∪ β` in `H₁(Σ, ∂Σ) / ⟨[αᵢ], [�
 its comparison with the homology of `Y`, are geometric and are not formalized here.
 
 The construction adapts the closed-diagram formalization: the chains, `CurveHomology` and `ε`
-follow `TauCeti.LowDimTopology.Heegaard.CurveHomology`, and the `ε`-classes follow
+follow `TauCeti.LowDimTopology.Heegaard.Curve.Homology`, and the `ε`-classes follow
 `TauCeti.LowDimTopology.Heegaard.Summand`.
 
 ## Main definitions
@@ -85,7 +85,7 @@ follow `TauCeti.LowDimTopology.Heegaard.CurveHomology`, and the `ε`-classes fol
   three-manifolds*, Ann. of Math. **159** (2004),
   [arXiv:math/0101206](https://arxiv.org/abs/math/0101206), §2.4: Definition 2.11 of `ε(x, y)`
   and Proposition 2.15 for closed diagrams, whose combinatorial form is
-  `TauCeti.LowDimTopology.Heegaard.CurveHomology`.
+  `TauCeti.LowDimTopology.Heegaard.Curve.Homology`.
 -/
 
 public section

@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LowDimTopology.Heegaard.AlexanderGrading
-public import TauCeti.LowDimTopology.Heegaard.CurveHomology
+public import TauCeti.LowDimTopology.Heegaard.Curve.Homology
 import Mathlib.Algebra.Group.Subgroup.ZPowers.Lemmas
 
 /-!
@@ -14,7 +14,7 @@ import Mathlib.Algebra.Group.Subgroup.ZPowers.Lemmas
 
 Let `(Σ, α, β, w, z)` be a doubly pointed Heegaard diagram of a knot `K` in a closed
 `3`-manifold `Y`. Its generators `x`, `y` carry the class `ε(x, y) ∈ H₁(Y)` of
-`TauCeti.LowDimTopology.Heegaard.CurveHomology`: the class of a loop running from `x` to `y`
+`TauCeti.LowDimTopology.Heegaard.Curve.Homology`: the class of a loop running from `x` to `y`
 along the `α`-curves and back along the `β`-curves. The same loop avoids the knot, so it also has
 a class in `H₁(Y ∖ K)`, finer than its class in `H₁(Y)`. This class is the difference of the
 relative spin^c structures of `x` and `y`, and Ozsváth and Szabó show

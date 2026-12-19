@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Data.ZMod.Basic
-public import TauCeti.LowDimTopology.Heegaard.CurveHomology
+public import TauCeti.LowDimTopology.Heegaard.Curve.Homology
 public import TauCeti.LowDimTopology.Heegaard.MinusDifferential
 import TauCeti.Data.ZMod.IntCast
 import TauCeti.Data.ZMod.Units

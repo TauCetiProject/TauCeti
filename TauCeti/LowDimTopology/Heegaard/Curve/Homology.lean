@@ -42,7 +42,7 @@ crossings with the `α`- and `β`-arcs. Its intersection numbers with the `α`- 
 the boundary of a domain are `TauCeti.HeegaardRegionSystem.alphaBoundaryPairing` and
 `TauCeti.HeegaardRegionSystem.betaBoundaryPairing`, and the crossing data of closed curves are
 the `1`-cycles of the dual graph, `TauCeti.HeegaardRegionSystem.dualCycles`. They act on the hat
-complex in `TauCeti.LowDimTopology.Heegaard.CurveAction`.
+complex in `TauCeti.LowDimTopology.Heegaard.Curve.Action`.
 
 ## Main definitions
 

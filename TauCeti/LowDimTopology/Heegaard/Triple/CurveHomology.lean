@@ -24,7 +24,7 @@ decides which triples of generators carry triangle classes, the classes from whi
 maps are counted and the reference classes of the absolute grading are chosen.
 
 This file develops `ε` for the incidence data `TauCeti.HeegaardTripleRegionSystem`, as
-`TauCeti.LowDimTopology.Heegaard.CurveHomology` does for a pair of curve families. A `1`-chain on
+`TauCeti.LowDimTopology.Heegaard.Curve.Homology` does for a pair of curve families. A `1`-chain on
 `α ∪ β ∪ γ` is a triple of integer functions, recording the coefficients of the `α`-, `β`- and
 `γ`-arcs starting at the intersection points (`TauCeti.HeegaardTripleRegionSystem.ArcChain`). The
 class `ε(x, y, w)` lives in `TauCeti.HeegaardTripleRegionSystem.CurveHomology`, the group of

@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LowDimTopology.Heegaard.CurveHomology
+public import TauCeti.LowDimTopology.Heegaard.Curve.Homology
 public import TauCeti.LowDimTopology.Heegaard.RelativeGrading
 
 /-!

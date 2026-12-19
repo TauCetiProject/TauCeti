@@ -399,7 +399,7 @@ theorem hatHomologyIterateSumCircleTimesSphereLensSpaceEquiv_curveAction (j : Fi
     simp only [map_smul, mul_smul_comm, hatCurveAction_iterateSumCircleTimesSphereLensSpace]
     rw [← Pi.basisFun_apply (ZMod 2) (Fin k) j]
     split_ifs with hjs <;>
-      simp [hjs, TauCeti.ExteriorAlgebra.ι_mul_basis_of_charP_two, -Pi.basisFun_apply,
+      simp [hjs, Module.Basis.ι_mul_exteriorAlgebra_of_charP_two, -Pi.basisFun_apply,
         -TauCeti.ExteriorAlgebra.ι_mul_basis]
 
 /-- The combination `∑ⱼ vⱼ Aⱼ` of the actions of the dual curves acts on `HF̂(#ᵏ (S¹ × S²))` as

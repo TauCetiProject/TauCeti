@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Data.ZMod.QuotientGroup
 public import Mathlib.Topology.Instances.AddCircle.Real
-public import TauCeti.LowDimTopology.Heegaard.CurveSystem
+public import TauCeti.LowDimTopology.Heegaard.Curve.System
 public import TauCeti.Topology.Instances.AddCircle.StraightCircle
 import TauCeti.GroupTheory.QuotientGroup.KerEquiv
 import TauCeti.Data.ZMod.IntCast
@@ -75,7 +75,7 @@ worked out at the end: in the second, the generator `y = [(1/3, 0)]` has
 `ε(0, y) = 2` and `ε(y, 0) = 1` in `ℤ/3` (`TauCeti.lensQuotientEquiv_straightDiagramEpsilon_three`).
 
 The two straight circles, parametrized by `TauCeti.straightCircleHom`, also form a system of circles
-`TauCeti.straightCurveSystem` in the sense of `TauCeti.LowDimTopology.Heegaard.CurveSystem`, from
+`TauCeti.straightCurveSystem` in the sense of `TauCeti.LowDimTopology.Heegaard.Curve.System`, from
 which the intersection data of the diagram are extracted; its generators are counted by the same
 determinant (`TauCeti.card_generator_straightCurveSystem`), so the two examples have one and three
 generators.
