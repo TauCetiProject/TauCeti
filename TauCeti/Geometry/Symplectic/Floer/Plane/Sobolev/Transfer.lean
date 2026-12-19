@@ -204,6 +204,13 @@ theorem fst_endLiftCoord_realChart_positive (ζ : ℝ × ℝ) :
     re_endCoord_cylindricalEndLift]
   simp
 
+/-- Off the disc `|w| ≤ e^{2π T}`, a point of the plane lies beyond the height `T` of the end. -/
+theorem lt_fst_endLiftCoord_of_exp_lt_norm {T : ℝ} {z : ℝ × ℝ}
+    (hz : exp (2 * π * T) < ‖Complex.equivRealProdCLM.symm z‖) : T < (endLiftCoord z).1 := by
+  rw [endLiftCoord_apply, re_endCoord_positive, lt_div_iff₀ two_pi_pos,
+    lt_log_iff_exp_lt ((exp_pos _).trans hz), mul_comm]
+  exact hz
+
 /-- **Sections of the cylinder in end coordinates are smooth away from the pole.** A `Cⁿ` map of
 period one in the angular coordinate, read in the end coordinates of the positive plane, is `Cⁿ`
 at every point other than the pole. -/

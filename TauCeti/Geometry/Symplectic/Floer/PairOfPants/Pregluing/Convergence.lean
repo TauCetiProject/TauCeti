@@ -307,7 +307,7 @@ theorem eventually_memLp_and_tendsto_eLpNorm_orthonormalJet_sub_preglueEnd {ι :
   have htend : Tendsto (fun k ↦ eLpNorm (F k) p μ) l (𝓝 0) :=
     tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds hsum
       (.of_forall fun _ ↦ bot_le)
-      (hFm.mono fun k hkm ↦ eLpNorm_le_indicator_truncation_add_sum 1 hkm)
+      (.of_forall fun k ↦ eLpNorm_le_indicator_truncation_add_sum (F k) 1)
   refine ⟨?_, htend⟩
   filter_upwards [htend.eventually (gt_mem_nhds zero_lt_one)] with k hk
   exact (memLp_iff_eLpNorm_of_ne_zero hp₀).2 (hk.trans ENNReal.one_lt_top)

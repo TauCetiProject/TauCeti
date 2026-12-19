@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Sobolev.Conformal.BandChart.W1p
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev.Restriction
 import TauCeti.Analysis.Complex.EquivRealProd
 import TauCeti.Analysis.Normed.Group.NearbyNorm
+import TauCeti.MeasureTheory.Function.LpSeminorm.AddMeasure
 
 /-!
 # The Sobolev spaces `W^{1,p}` of the pair of pants and their Sobolev embedding
@@ -239,40 +240,33 @@ theorem eLpNorm_indicator_orthonormalJet_le (q : Puncture) {p : ℝ≥0∞} [Fac
 of `F` is at most the sum of its `Lᵖ(S)` norms on the truncation `S_T` and beyond the height `T`
 on each of the three ends, for `1 ≤ p`. -/
 theorem eLpNorm_le_indicator_truncation_add_sum {E : Type*} [NormedAddCommGroup E]
-    {F : ℝ × ℝ → E} {p : ℝ≥0∞} [Fact (1 ≤ p)] (T : ℝ)
-    (hF : AEStronglyMeasurable F (areaMeasure thricePuncturedSphereReal cylindricalWeight)) :
+    (F : ℝ × ℝ → E) {p : ℝ≥0∞} [Fact (1 ≤ p)] (T : ℝ) :
     eLpNorm F p (areaMeasure thricePuncturedSphereReal cylindricalWeight) ≤
       eLpNorm ((Complex.equivRealProdCLM.symm ⁻¹' truncation T).indicator F) p
           (areaMeasure thricePuncturedSphereReal cylindricalWeight) +
         ∑ r, eLpNorm ({z | T < (positiveEndCoord r z).1}.indicator F) p
           (areaMeasure thricePuncturedSphereReal cylindricalWeight) := by
+  set μ := areaMeasure thricePuncturedSphereReal cylindricalWeight
   set K := Complex.equivRealProdCLM.symm ⁻¹' truncation T
   set D : Puncture → Set (ℝ × ℝ) := fun r ↦ {z | T < (positiveEndCoord r z).1}
   have hKm : MeasurableSet K := (isCompact_preimage_truncation T).isClosed.measurableSet
   have hDm (r : Puncture) : MeasurableSet (D r) :=
     measurableSet_lt measurable_const (measurable_positiveEndCoord r).fst
   -- Every point of `S` lies in `S_T` or beyond the height `T` on some end.
-  have hcover : ∀ᵐ z ∂areaMeasure thricePuncturedSphereReal cylindricalWeight,
-      ‖F z‖ ≤ ‖K.indicator F z‖ + ∑ r, ‖(D r).indicator F z‖ := by
-    filter_upwards [ConformalSobolev.ae_areaMeasure_mem
-      isOpen_thricePuncturedSphereReal.measurableSet] with z hz
+  have hcover : thricePuncturedSphereReal ⊆ ⋃ i : Option Puncture, i.elim K D := fun z hz ↦ by
     by_cases hzK : z ∈ K
-    · rw [indicator_of_mem hzK]
-      exact le_add_of_nonneg_right (Finset.sum_nonneg fun r _ ↦ norm_nonneg _)
+    · exact mem_iUnion.2 ⟨none, hzK⟩
     · obtain ⟨r, hr⟩ := exists_lt_fst_positiveEndCoord_of_notMem_truncation hz hzK
-      have hle := Finset.single_le_sum (f := fun r ↦ ‖(D r).indicator F z‖)
-        (fun r _ ↦ norm_nonneg _) (Finset.mem_univ r)
-      rw [indicator_of_mem (show z ∈ D r from hr)] at hle
-      exact hle.trans (le_add_of_nonneg_left (norm_nonneg _))
-  refine (eLpNorm_mono_ae_real hF hcover).trans ?_
-  have hsplit : (fun z ↦ ‖K.indicator F z‖ + ∑ r, ‖(D r).indicator F z‖) =
-      (fun z ↦ ‖K.indicator F z‖) + ∑ r, fun z ↦ ‖(D r).indicator F z‖ := by
-    funext z
-    simp only [Pi.add_apply, Finset.sum_apply]
-  rw [hsplit]
-  exact (eLpNorm_add_le Fact.out).trans (add_le_add (eLpNorm_norm _ (hF.indicator hKm)).le
-    ((eLpNorm_sum_le Fact.out).trans (Finset.sum_le_sum fun r _ ↦
-      (eLpNorm_norm _ (hF.indicator (hDm r))).le)))
+      exact mem_iUnion.2 ⟨some r, hr⟩
+  have hμ : μ.restrict thricePuncturedSphereReal = μ := Measure.restrict_eq_self_of_ae_mem
+    (ConformalSobolev.ae_areaMeasure_mem isOpen_thricePuncturedSphereReal.measurableSet)
+  rw [eLpNorm_indicator_eq_eLpNorm_restrict hKm.nullMeasurableSet]
+  have hD (r : Puncture) : eLpNorm ({z | T < (positiveEndCoord r z).1}.indicator F) p μ =
+      eLpNorm F p (μ.restrict (D r)) :=
+    eLpNorm_indicator_eq_eLpNorm_restrict (hDm r).nullMeasurableSet
+  simp only [hD]
+  simpa only [hμ, Fintype.sum_option, Option.elim_none, Option.elim_some] using
+    eLpNorm_restrict_le_sum_of_subset_iUnion (μ := μ) F Fact.out hcover
 
 end EndChart
 

@@ -41,7 +41,8 @@ of `w_k - w_{R_k}` eventually lie in `Lᵖ(ℂ, ρ ds dt)`, and their `Lᵖ` nor
 (`TauCeti.Floer.PSSPlane.eventually_memLp_and_tendsto_eLpNorm_orthonormalJet_sub_preglueEnd`).
 
 The proof splits the plane into the disc `|w| ≤ e^{2π}` and the part of the end beyond the
-height `1`, which together cover it.
+height `1`, which together cover it
+(`TauCeti.Floer.PSSPlane.eLpNorm_le_indicator_disc_add_indicator_end`).
 
 * **The disc.** On the disc the pre-glued plane is `u` once `R_k > 2`, the convergence `w_k → u`
   is uniform in `C¹`, the weight `ρ` is bounded below and the area is finite, so the `Lᵖ` norms over
@@ -88,42 +89,6 @@ namespace TauCeti.Floer.PSSPlane
 variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
 
 /-! ### The disc and the end -/
-
-/-- Off the disc `|w| ≤ e^{2π T}`, a point of the plane lies beyond the height `T` of the end. -/
-private theorem lt_fst_endLiftCoord_of_notMem {T : ℝ} {z : ℝ × ℝ}
-    (hz : z ∉ {z : ℝ × ℝ | ‖Complex.equivRealProdCLM.symm z‖ ≤ exp (2 * π * T)}) :
-    T < (endLiftCoord z).1 := by
-  have hlt : exp (2 * π * T) < ‖Complex.equivRealProdCLM.symm z‖ := not_le.1 hz
-  rw [endLiftCoord_apply, re_endCoord_positive, lt_div_iff₀ two_pi_pos,
-    lt_log_iff_exp_lt ((exp_pos _).trans hlt), mul_comm]
-  exact hlt
-
-/-- **The disc and the end cover the plane**: for `1 ≤ p`, the `Lᵖ(ℂ, ρ ds dt)` norm of a function
-`F` is at most the sum of its norms on the disc `|w| ≤ e^{2π T}` and beyond the height `T` of the
-end. -/
-private theorem eLpNorm_le_indicator_add_indicator {E : Type*} [NormedAddCommGroup E]
-    {F : ℝ × ℝ → E} {p : ℝ≥0∞} [Fact (1 ≤ p)] (T : ℝ)
-    (hF : AEStronglyMeasurable F (areaMeasure univ cylindricalWeight)) :
-    eLpNorm F p (areaMeasure univ cylindricalWeight) ≤
-      eLpNorm ({z : ℝ × ℝ | ‖Complex.equivRealProdCLM.symm z‖ ≤ exp (2 * π * T)}.indicator F) p
-          (areaMeasure univ cylindricalWeight) +
-        eLpNorm ({z : ℝ × ℝ | T < (endLiftCoord z).1}.indicator F) p
-          (areaMeasure univ cylindricalWeight) := by
-  set K := {z : ℝ × ℝ | ‖Complex.equivRealProdCLM.symm z‖ ≤ exp (2 * π * T)}
-  set D := {z : ℝ × ℝ | T < (endLiftCoord z).1}
-  have hcover : ∀ z, ‖F z‖ ≤ ‖K.indicator F z‖ + ‖D.indicator F z‖ := fun z ↦ by
-    by_cases hzK : z ∈ K
-    · rw [indicator_of_mem hzK]
-      exact le_add_of_nonneg_right (norm_nonneg _)
-    · rw [indicator_of_mem (show z ∈ D from lt_fst_endLiftCoord_of_notMem hzK)]
-      exact le_add_of_nonneg_left (norm_nonneg _)
-  refine (eLpNorm_mono_ae_real hF (.of_forall hcover)).trans ?_
-  refine (eLpNorm_add_le (f := fun z ↦ ‖K.indicator F z‖) (g := fun z ↦ ‖D.indicator F z‖)
-    Fact.out).trans ?_
-  have hKm : MeasurableSet K :=
-    (isCompact_setOf_norm_equivRealProdCLM_symm_le _).isClosed.measurableSet
-  have hDm : MeasurableSet D := measurableSet_lt measurable_const measurable_endLiftCoord.fst
-  exact add_le_add (eLpNorm_norm _ (hF.indicator hKm)).le (eLpNorm_norm _ (hF.indicator hDm)).le
 
 /-- **On the disc, the orthonormal jets of `w_k - w_{R_k}` tend to zero.** If `w_k → u` in `C¹`
 locally uniformly on the plane and `R_k → ∞`, then on the disc `|w| ≤ e^{2π T₀}`, `T₀ ≥ 0`, the
@@ -297,7 +262,8 @@ theorem eventually_memLp_and_tendsto_eLpNorm_orthonormalJet_sub_preglueEnd {ι :
       hdwu).add hend
   have htend : Tendsto (fun k ↦ eLpNorm (F k) p μ) l (𝓝 0) :=
     tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds hsum
-      (.of_forall fun _ ↦ bot_le) (hFm.mono fun k hkm ↦ eLpNorm_le_indicator_add_indicator 1 hkm)
+      (.of_forall fun _ ↦ bot_le)
+      (.of_forall fun k ↦ eLpNorm_le_indicator_disc_add_indicator_end (F k) 1)
   refine ⟨?_, htend⟩
   filter_upwards [htend.eventually (gt_mem_nhds zero_lt_one)] with k hk
   exact (memLp_iff_eLpNorm_of_ne_zero hp₀).2 (hk.trans ENNReal.one_lt_top)

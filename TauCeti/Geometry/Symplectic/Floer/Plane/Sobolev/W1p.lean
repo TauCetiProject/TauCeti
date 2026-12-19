@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Sobolev.Conformal.BandChart.W1p
 public import TauCeti.Geometry.Symplectic.Floer.Plane.Sobolev.Transfer
 import TauCeti.Analysis.Complex.EquivRealProd
+import TauCeti.MeasureTheory.Function.LpSeminorm.AddMeasure
 
 /-!
 # The Sobolev spaces `W^{1,p}` of a PSS plane and their Sobolev embedding
@@ -49,6 +50,10 @@ weighted conformal scale lies between `1` and `2π`, so beyond a height `T ≥ 0
 `Lᵖ(ℂ, ρ ds dt)` norm of the orthonormal jet of a map `f` is at most `2π (2π + 2)` times the `Lᵖ`
 norm on the strip of the jet of `f ∘ φ` beyond `T`, for `1 ≤ p < ∞`
 (`TauCeti.Floer.PSSPlane.eLpNorm_indicator_orthonormalJet_le`).
+Off the disc `|w| ≤ e^{2π T}` a point lies beyond the height `T` of the end
+(`TauCeti.Floer.PSSPlane.lt_fst_endLiftCoord_of_exp_lt_norm`), so for `1 ≤ p` the
+`Lᵖ(ℂ, ρ ds dt)` norm of a function is at most the sum of its norms on that disc and beyond the
+height `T` (`TauCeti.Floer.PSSPlane.eLpNorm_le_indicator_disc_add_indicator_end`).
 
 ## References
 
@@ -196,6 +201,32 @@ theorem eLpNorm_indicator_orthonormalJet_le {p : ℝ≥0∞} [Fact (1 ≤ p)] (h
       rw [Set.mem_ofPred_eq, endLiftBandChart_chart, fst_endLiftCoord_realChart_positive])
     (fun ζ hζ ↦ ⟨one_le_endLiftBandChart_scale_mul_sqrt_cylindricalWeight (hT.trans hζ.le),
       endLiftBandChart_scale_mul_sqrt_cylindricalWeight_le_two_mul_pi ζ⟩) hfm hf
+
+/-- **The disc and the end cover the plane**: for `1 ≤ p`, the `Lᵖ(ℂ, ρ ds dt)` norm of a function
+`F` is at most the sum of its norms on the disc `|w| ≤ e^{2π T}` and beyond the height `T` of the
+end. -/
+theorem eLpNorm_le_indicator_disc_add_indicator_end {E : Type*} [NormedAddCommGroup E]
+    (F : ℝ × ℝ → E) {p : ℝ≥0∞} [Fact (1 ≤ p)] (T : ℝ) :
+    eLpNorm F p (areaMeasure univ cylindricalWeight) ≤
+      eLpNorm ({z : ℝ × ℝ | ‖Complex.equivRealProdCLM.symm z‖ ≤ Real.exp (2 * π * T)}.indicator F)
+          p (areaMeasure univ cylindricalWeight) +
+        eLpNorm ({z : ℝ × ℝ | T < (endLiftCoord z).1}.indicator F) p
+          (areaMeasure univ cylindricalWeight) := by
+  set K := {z : ℝ × ℝ | ‖Complex.equivRealProdCLM.symm z‖ ≤ Real.exp (2 * π * T)}
+  set D := {z : ℝ × ℝ | T < (endLiftCoord z).1}
+  have hKm : MeasurableSet K :=
+    (isCompact_setOf_norm_equivRealProdCLM_symm_le _).isClosed.measurableSet
+  have hDm : MeasurableSet D := measurableSet_lt measurable_const measurable_endLiftCoord.fst
+  -- Every point of the plane lies on the disc or beyond the height `T` of the end.
+  have hcover : univ ⊆ ⋃ b : Bool, cond b K D := fun z _ ↦ by
+    by_cases hzK : z ∈ K
+    · exact mem_iUnion.2 ⟨true, hzK⟩
+    · exact mem_iUnion.2 ⟨false, lt_fst_endLiftCoord_of_exp_lt_norm (not_le.1 hzK)⟩
+  rw [eLpNorm_indicator_eq_eLpNorm_restrict hKm.nullMeasurableSet,
+    eLpNorm_indicator_eq_eLpNorm_restrict hDm.nullMeasurableSet]
+  simpa only [Measure.restrict_univ, Fintype.sum_bool, Bool.cond_true, Bool.cond_false] using
+    eLpNorm_restrict_le_sum_of_subset_iUnion (μ := areaMeasure univ cylindricalWeight) F
+      Fact.out hcover
 
 end EndLift
 
