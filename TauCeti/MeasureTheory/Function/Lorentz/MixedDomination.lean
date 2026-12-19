@@ -131,7 +131,7 @@ end TauCeti
 namespace ContinuousLinearMap
 
 open ContinuousMap (radialRetraction eNorm_radialRetraction_le
-  eNorm_radialRetraction_sub_radialRetraction_apply_le)
+  eNorm_radialRetraction_sub_radialRetraction_apply_le inseparable_radialRetraction_of_norm_le)
 
 variable {K E 𝕜 X : Type*} [TopologicalSpace K] [CompactSpace K] [SeminormedAddCommGroup E]
   [NormedSpace ℝ E] [MeasurableSpace K] [NontriviallyNormedField 𝕜] [NormedSpace 𝕜 E]
@@ -179,17 +179,11 @@ private theorem eNorm_apply_le_add_of_forall_le (T : C(K, E) →L[𝕜] X) {μ :
   set F : ℕ → C(K, E) := fun j ↦ radialRetraction ((j + 1) * h) f
   set n := ⌈‖f‖ / h⌉₊
   have hFn : Inseparable f (F n) := by
-    rw [Metric.inseparable_iff, dist_eq_norm, ContinuousMap.norm_eq_iSup_norm]
-    have hx (x : K) : ‖(f - F n) x‖ = 0 := by
-      rw [sub_apply, ContinuousMap.radialRetraction_apply,
-        TauCeti.norm_sub_radialRetraction (NNReal.coe_nonneg _),
-        max_eq_right (sub_nonpos.2 ((f.norm_coe_le_norm x).trans ?_))]
-      have := Nat.le_ceil (‖f‖ / (h : ℝ))
-      rw [div_le_iff₀ (NNReal.coe_pos.2 hh)] at this
-      push_cast
-      nlinarith [NNReal.coe_nonneg h]
-    simp only [sub_apply] at hx
-    simp [hx]
+    refine (inseparable_radialRetraction_of_norm_le ?_).symm
+    have := Nat.le_ceil (‖f‖ / (h : ℝ))
+    rw [div_le_iff₀ (NNReal.coe_pos.2 hh)] at this
+    push_cast
+    nlinarith [NNReal.coe_nonneg h]
   have hlayer (j : ℕ) : ‖T (F (j + 1) - F j)‖ₑ ≤
       C * (ENNReal.ofReal h * μ {x | ENNReal.ofReal ((j + 1) * h) < ‖f x‖ₑ} ^ (1 / q)) := by
     have hle : ((j + 1 : ℝ≥0) * h) ≤ (((j + 1 : ℕ) : ℝ≥0) + 1) * h := by
@@ -235,7 +229,7 @@ theorem eNorm_apply_le_mul_setLIntegral_of_forall_le (T : C(K, E) →L[𝕜] X) 
     (f : C(K, E)) :
     ‖T f‖ₑ ≤ C * ∫⁻ t in Ioi (0 : ℝ), μ {x | ENNReal.ofReal t < ‖f x‖ₑ} ^ (1 / q) := by
   refine ENNReal.le_of_forall_pos_le_add_ofReal_mul (C := ‖T‖ₑ) eNorm_ne_top fun ε hε ↦ ?_
-  simpa [ENNReal.ofReal, add_comm, mul_comm] using
+  simpa only [ENNReal.ofNNReal_toNNReal, add_comm, mul_comm] using
     eNorm_apply_le_add_of_forall_le T hq hT f (Real.toNNReal_pos.mpr hε)
 
 /-- **Lorentz domination and mixed domination are equivalent** for a bounded operator
