@@ -54,7 +54,7 @@ stated, and `N`, `N'` are the neck data of the two compositions
   (`TauCeti.Floer.associativityPerturbation_eq_pairOfPantsPerturbation_single_inf`, and
   `TauCeti.Floer.associativityPerturbation_positiveEndChart_inf_eq_pairOfPantsPerturbation` in
   the positive end chart `φ'_∞`), whose end Hamiltonian there is `H'(t, y) = -Hout(-t, y)`
-  (`TauCeti.Floer.positiveEndHamiltonian_single_inf`);
+  (by the general `TauCeti.Floer.positiveEndHamiltonian_single_inf` of the end charts);
   there the neck data vanish, and the family is the datum `Σ_τ` of the moving input ends on the
   part `s > 0` of every input end and the part `s ≤ -1` of the output end
   (`associativityPerturbation_add_mul_cylindricalEndLift_eq_puncturedSpherePerturbation`,
@@ -444,14 +444,6 @@ theorem associativityPerturbation_positiveEndChart_inf_eq_pairOfPantsPerturbatio
         (Complex.equivRealProdCLM.symm (positiveEndChart inf ζ)) := by
   refine associativityPerturbation_eq_pairOfPantsPerturbation_single_inf hL τ hHout ?_
   rwa [← fst_positiveEndCoord, fst_positiveEndCoord_positiveEndChart]
-
-/-- In the positive end chart of the output end, the end Hamiltonian of the data whose only
-nonzero Hamiltonian is the output Hamiltonian `Hout`, the data of the associativity family beyond
-the height `2` of that end, is `H'(t, y) = -Hout(-t, y)`: the case of
-`positiveEndHamiltonian_of_endSign_eq_neg_one` read at a time `t`. -/
-theorem positiveEndHamiltonian_single_inf (Hout : ℝ → M → ℝ) (t : ℝ) :
-    positiveEndHamiltonian (Pi.single inf Hout) inf t = fun y ↦ -Hout (-t) y := by
-  rw [positiveEndHamiltonian_of_endSign_eq_neg_one _ endSign_inf, Pi.single_eq_same]
 
 /-- **On the input ends the family is the datum of the moving input ends.** For `L > 2` and every
 `τ`, on the part `s > 0` of the input end `i` of the configuration at `τ`, the family is the datum
