@@ -35,8 +35,8 @@ and on bundles of every rank
 The proof does not twist the operator at points. It combines the two bounds on line bundles that
 come from counting zeros with the additivity of the index:
 
-* **Degree `-1`.** On a line bundle of degree `d`, the kernel has real dimension at most
-  `2 (d + 1)` (`TauCeti.IsRealCauchyRiemannOperator.index_sobolevL_le`), and `D` is onto as soon as
+* **Degree `-1`.** On a line bundle of degree `d`, the index is at most `2 max(d + 1, 0)`
+  (`TauCeti.IsRealCauchyRiemannOperator.index_sobolevL_le`), and `D` is onto as soon as
   `d + χ(M) > 0`, by the zero count for the formal adjoint
   (`TauCeti.IsRealCauchyRiemannOperator.`
   `sobolevL_surjective_of_evalFundamentalClass_add_eulerChar_pos`). For `d = -1` and `χ(M) = 2`
@@ -68,7 +68,8 @@ results of `TauCeti.Geometry.Manifold.VectorBundle.Sobolev.CauchyRiemann.Evaluat
 incidence sign (`TauCeti.IsRealCauchyRiemannOperator.`
 `incidenceSign_of_isComplexLinearOperator_of_le_index`). On a surface of positive genus no line
 bundle has its index pinned down by these two bounds, since `d + χ(M) > 0` and `d ≤ -1` are
-incompatible; the general formula needs the point-twist comparison of McDuff–Salamon's step 4.
+incompatible; the general formula needs the point-twist comparison `ind D_{L(x)} = ind D_L + 2`
+between an operator on `L` and one on its twist `L(x)` at a point `x`.
 
 ## Main results
 
