@@ -6,12 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Group.Pointwise.Set.Basic
+public import Mathlib.Algebra.Polynomial.Lifts
 public import Mathlib.FieldTheory.IntermediateField.Adjoin.Defs
 public import Mathlib.FieldTheory.Minpoly.Basic
 public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import Mathlib.RingTheory.IntegralClosure.IsIntegral.Defs
 import Mathlib.FieldTheory.IntermediateField.Adjoin.Basic
 import Mathlib.FieldTheory.Minpoly.Field
+import TauCeti.RingTheory.Polynomial.FiniteDescent
 
 /-!
 # Membership in intermediate fields obtained by adjoining elements
@@ -95,7 +97,7 @@ theorem range_algebraMap_adjoin_simple (x : L) :
 
 end Tower
 
-open Polynomial in
+open _root_.Polynomial in
 /-- A root of an irreducible polynomial lies in the base field, that is, generates the bottom
 intermediate field, exactly when the polynomial is linear. -/
 theorem adjoin_simple_eq_bot_iff_natDegree_eq_one {p : K[X]} {x : L} (hp : Irreducible p)
@@ -108,7 +110,7 @@ theorem adjoin_simple_eq_bot_iff_natDegree_eq_one {p : K[X]} {x : L} (hp : Irred
   rw [adjoin_simple_eq_bot_iff, mem_bot, ← RingHom.coe_range, SetLike.mem_coe,
     ← minpoly.natDegree_eq_one_iff, hdeg]
 
-open Polynomial in
+open _root_.Polynomial in
 /-- An element killed by a nonzero polynomial `p` generates an extension of degree at most the
 degree of `p`. -/
 theorem finrank_adjoin_simple_le_natDegree {x : L} {p : K[X]} (hp : p ≠ 0)
@@ -117,7 +119,7 @@ theorem finrank_adjoin_simple_le_natDegree {x : L} {p : K[X]} (hp : p ≠ 0)
   rw [adjoin.finrank (IsAlgebraic.isIntegral ⟨p, hp, hx⟩)]
   exact natDegree_le_natDegree (minpoly.degree_le_of_ne_zero K x hp hx)
 
-open Polynomial in
+open _root_.Polynomial in
 /-- A monic polynomial `p` killing `x` whose degree is at most `[K⟮x⟯ : K]` is the minimal
 polynomial of `x`. -/
 theorem minpoly_eq_of_natDegree_le_finrank_adjoin_simple {x : L} {p : K[X]} (hm : p.Monic)
@@ -194,6 +196,23 @@ theorem mem_iSup_of_directed {ι K L : Type*} [Field K] [Field L] [Algebra K L] 
     x ∈ ⨆ i, E i ↔ ∃ i, x ∈ E i := by
   rw [← SetLike.mem_coe, coe_iSup_of_directed dir, Set.mem_iUnion]
   simp
+
+/-- Every finite family of polynomials over a nonempty directed union of intermediate fields
+lifts over one stage and all larger stages. -/
+theorem exists_finset_polynomials_mem_lifts_of_iSup_eq_top {K F ι : Type*}
+    [Field K] [Field F] [Algebra K F] [Nonempty ι]
+    (S : ι → IntermediateField K F) (hdir : Directed (· ≤ ·) S) (hSup : iSup S = ⊤)
+    (P : Finset (Polynomial F)) :
+    ∃ i : ι, ∀ j, S i ≤ S j → ∀ f ∈ P, f ∈ Polynomial.lifts (algebraMap (S j) F) := by
+  obtain ⟨L₀, hfg, hL⟩ := TauCeti.Polynomial.exists_intermediateField_fg_lifts_finset K P
+  obtain ⟨t, ht, rfl⟩ := IntermediateField.fg_def.mp hfg
+  have hle : adjoin K t ≤ sSup (Set.range S) := by
+    rw [sSup_range, hSup]
+    exact le_top
+  obtain ⟨_, ⟨i, rfl⟩, hi⟩ :=
+    (isCompactElement_iff_le_of_directed_sSup_le _).mp (adjoin_finite_isCompactElement ht)
+      (Set.range S) (Set.range_nonempty S) hdir.directedOn_range hle
+  exact ⟨i, fun j hij ↦ hL (S j) (hi.trans hij)⟩
 
 end IntermediateField
 
