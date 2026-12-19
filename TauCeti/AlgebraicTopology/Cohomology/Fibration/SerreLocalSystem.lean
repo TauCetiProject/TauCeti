@@ -69,6 +69,7 @@ restriction along `Λ.transport γ`
   by a map of value modules.
 * `TauCeti.TopCat.serreFiberCohomologyLocalSystemPullbackFstIso`: the local system of fibre
   cohomology of a base change of `p` along `g` is the pullback along `g` of that of `p`.
+* `TauCeti.TopCat.serreFiberCohomologyLocalSystemOn`: its restriction to a subspace of `B`.
 
 ## Main results
 
@@ -598,6 +599,19 @@ theorem singularCohomologyMap_inclusion_comp_fiberCohomologyTransport {S : Set B
     Category.assoc, ← (eq_fiberCohomologyTransport_iff hp R k M n γ _).1 rfl]
 
 end Path
+
+section Restriction
+
+variable (C : Set B) (R : Type u) [CommRing R] (hp : serreFibrations p) (M : ModuleCat.{u} R)
+
+/-- The local system of fibre cohomology `b ↦ Hq(p⁻¹(b); R, M)` of a Serre fibration `p`,
+restricted to a subspace `C ⊆ B`. -/
+abbrev serreFiberCohomologyLocalSystemOn (q : ℕ) :
+    LocalCoefficientSystem.{u, u, u} R (TopCat.of C) :=
+  (LocalCoefficientSystem.pullback ⟨Subtype.val, continuous_subtypeVal⟩).obj
+    (serreFiberCohomologyLocalSystem hp (ModuleCat.of R R) R M q)
+
+end Restriction
 
 end TauCeti.TopCat
 
