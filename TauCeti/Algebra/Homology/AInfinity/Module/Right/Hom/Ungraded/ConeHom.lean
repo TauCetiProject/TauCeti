@@ -33,7 +33,8 @@ modules with type `DA` bimodules are an example
 
 The mapping cone of a morphism of bounded modules whose components vanish from some arity on is
 itself bounded (`TauCeti.UngradedAInfinityRightModuleHom.exists_forall_ge_cone_act_eq_zero`), as
-such constructions require.
+such constructions require; so are sums of bounded morphisms and the morphism `(id, h)` of a
+homotopy whose components vanish from some arity on.
 
 ## Main definitions
 
@@ -44,6 +45,9 @@ such constructions require.
 
 * `TauCeti.UngradedAInfinityRightModuleHom.exists_forall_ge_cone_act_eq_zero`: the mapping cone of
   a bounded morphism of bounded modules is bounded.
+* `TauCeti.UngradedAInfinityRightModuleHom.exists_forall_ge_add_map_eq_zero` and
+  `TauCeti.UngradedAInfinityRightModuleHom.Homotopy.exists_forall_ge_toConeHom_map_eq_zero`: the
+  sum of bounded morphisms, and the morphism `(id, h)` of a bounded homotopy, are bounded.
 
 ## References
 
@@ -77,7 +81,31 @@ theorem exists_forall_ge_cone_act_eq_zero (hM : ∃ K, ∀ k, K ≤ k → Mm.act
   ⟨max K (max K' L), fun k hk => f.cone_act_eq_zero (hK k (by omega)) (hK' k (by omega))
     (hL k (by omega))⟩
 
+/-- The component of `f + g` of a given arity vanishes when those of `f` and `g` do. -/
+theorem add_map_eq_zero {n : ℕ} (hf : f.map n = 0) (hg : g.map n = 0) : (f + g).map n = 0 := by
+  rw [add_map, hf, hg, add_zero]
+
+/-- If the components of `f` and of `g` vanish from some arity on, so do those of `f + g`. -/
+theorem exists_forall_ge_add_map_eq_zero (hf : ∃ K, ∀ k, K ≤ k → f.map k = 0)
+    (hg : ∃ K, ∀ k, K ≤ k → g.map k = 0) : ∃ K, ∀ k, K ≤ k → (f + g).map k = 0 :=
+  let ⟨K, hK⟩ := hf
+  let ⟨K', hK'⟩ := hg
+  ⟨K + K', fun k hk => add_map_eq_zero (hK k (by omega)) (hK' k (by omega))⟩
+
 namespace Homotopy
+
+/-- The component of the morphism `(id, H)` into the mapping cone of `f + g` with `n ≠ 0` inputs
+vanishes when the component of `H` with `n` inputs does. -/
+theorem toConeHom_map_eq_zero [CharP R 2] (H : Homotopy f g) {n : ℕ} (hn : n ≠ 0)
+    (hH : H.map n = 0) : H.toConeHom.map n = 0 := by
+  ext a m <;> simp [id_map_eq_zero hn, hH]
+
+/-- If the components of a homotopy `H` vanish from some arity on, so do those of the morphism
+`(id, H)` into the mapping cone of `f + g`. -/
+theorem exists_forall_ge_toConeHom_map_eq_zero [CharP R 2] (H : Homotopy f g)
+    (hH : ∃ K, ∀ k, K ≤ k → H.map k = 0) : ∃ K, ∀ k, K ≤ k → H.toConeHom.map k = 0 :=
+  let ⟨K, hK⟩ := hH
+  ⟨K + 1, fun k hk => H.toConeHom_map_eq_zero (by omega) (hK k (by omega))⟩
 
 /-- **A morphism into a block triangular module gives a homotopy.** Over a ring of characteristic
 two, let `Cc` be an `A∞` module structure on `P`, and let `e : P ≃ₗ[R] M × M'` carry its operations
