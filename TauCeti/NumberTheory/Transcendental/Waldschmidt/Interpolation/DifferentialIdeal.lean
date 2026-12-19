@@ -300,6 +300,7 @@ theorem waldschmidtDerivation_mem_waldschmidtDifferentialTranslateIdeal_succ
     waldschmidtDerivation Q ∈ waldschmidtDifferentialTranslateIdeal α b F A (N + 1) := by
   have hle := waldschmidtDifferentialTranslateIdeal_mono α b F (A := A) Subset.rfl
     (Nat.le_succ N)
+  unfold waldschmidtDifferentialTranslateIdeal at hQ hle
   refine waldschmidtDerivation.apply_mem_of_mem_span hle ?_ hQ
   rintro _ ⟨s, hs, k, hk, rfl⟩
   rw [waldschmidtDerivation_waldschmidtTranslate]

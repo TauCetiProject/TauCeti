@@ -106,7 +106,9 @@ theorem prolongation_top (D : Derivation R A A) (N : ℕ) : D.prolongation ⊤ N
 /-- A derivative of an element of the `N`-th prolongation lies in the next one. -/
 theorem apply_mem_prolongation_succ (D : Derivation R A A) {I : Ideal A} {N : ℕ} {x : A}
     (hx : x ∈ D.prolongation I N) : D x ∈ D.prolongation I (N + 1) := by
-  refine D.apply_mem_of_mem_span (D.prolongation_mono le_rfl (Nat.le_succ N)) ?_ hx
+  have hle := D.prolongation_mono (I := I) le_rfl (Nat.le_succ N)
+  rw [prolongation_def] at hx hle
+  refine D.apply_mem_of_mem_span hle ?_ hx
   rintro _ ⟨f, hf, k, hk, rfl⟩
   simpa only [Function.iterate_succ_apply'] using
     D.iterate_mem_prolongation hf (Nat.succ_le_succ hk)
@@ -144,6 +146,10 @@ theorem prolongation_map (D : Derivation R A A) (E : Derivation S B B) (φ : A �
     · refine sup_le le_sup_left (Ideal.span_le.mpr ?_)
       rintro _ ⟨x, hx, rfl⟩
       simp only [SetLike.mem_coe] at hx ⊢
+      have hmap : (D.prolongation I N).map φ =
+          Ideal.span (φ '' (D.prolongation I N : Set A)) := by
+        rw [← Ideal.map_span, Ideal.span_eq]
+      rw [hmap] at hx ⊢
       refine E.apply_mem_of_mem_span le_sup_left ?_ hx
       rintro _ ⟨a, ha, rfl⟩
       rw [← h a]
