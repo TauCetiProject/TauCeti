@@ -68,6 +68,12 @@ configurations, the coordinates give a homological orientation
 of the point at an incoming end and minus that class at an outgoing end. It remains to compute the
 reading of the composites `u · v` and `v · w`.
 
+Both constructions adapt their counterparts for the trajectory spaces of a single Morse–Smale
+pseudo-gradient, in the namespace `TauCeti.IsAdaptedPseudoGradient`: the orientation of the rigid
+trajectories by their signs (`IsMorseSmale.rigidTrajectoryOrientation`), and the orientation of
+the one-dimensional trajectory spaces with its boundary orientation
+(`IsMorseSmale.exists_homologicalOrientation_coe_boundary_apply_eq_brokenTrajectorySign_smul`).
+
 The statements are in the namespace `TauCeti.IsAdaptedPseudoGradient.IsMorseSmalePair`.
 
 ## Main definitions
@@ -387,14 +393,12 @@ theorem exists_homologicalOrientation_coe_boundary_apply_eq_brokenPairSign_smul 
     (fun _ ↦ Ioo_subset_Ioi_self.trans hdense₁)).isOpen_compl.isOpenEmbedding_subtypeVal
   -- Two levels of the families, just below `f₀ p` and just above `f₁ r`.
   obtain ⟨j₀, hgap₀⟩ := hf₀.exists_mem_preimage_Iio_forall_lt_of_subset_closure_range hdense₀
-  obtain ⟨⟨i₁, hi₁⟩, hgap₁⟩ :=
-    hf₁.exists_mem_preimage_Ioi_forall_gt_of_subset_closure_range hdense₁
-  obtain ⟨j₁, rfl⟩ : ∃ j₁ : (-c₁) ⁻¹' Iio ((-f₁) r), j₁.val = i₁ := ⟨⟨i₁, neg_lt_neg hi₁⟩, rfl⟩
+  obtain ⟨j₁, hgap₁⟩ := hf₁.exists_mem_preimage_neg_Iio_forall_gt_of_subset_closure_range hdense₁
   -- The orienting coordinates of the compactified intersection, read on `N(p, r)`.
   obtain ⟨Ψ, hΨ, -⟩ := h.exists_homeomorph_morseContinuationSpace_closure_pairRecords h₀ h₁ hf₀
     hc₀ hc₁ hind hgap₀ hgap₁
   obtain ⟨U, φ, hφ, hQ⟩ := h.exists_isOrientingCoordinates_closure_pairRecords h₀ h₁ hf₀ hf₁ 𝔬₀ 𝔬₁
-    hind j₀.property hgap₀ hi₁ hgap₁
+    hind j₀.property hgap₀ (neg_lt_neg_iff.1 j₁.property) hgap₁
   have hφN := hφ.comp Ψ.continuous Ψ.injective
   refine ⟨(hφN.comp hj.continuous hj.injective).homologicalOrientation hE₁,
     fun a hpa u v z hz ↦ ?_, fun b hbr v w z hz ↦ ?_⟩

@@ -552,9 +552,7 @@ theorem isCollared_morseContinuationSpaceBoundary [Countable ι]
       hX₀.morseContinuationSpace (.id M) hX₁ hf₁ c₀ c₁ p r) := by
   -- Two levels of the families, just below `f₀ p` and just above `f₁ r`.
   obtain ⟨j₀, hgap₀⟩ := hf₀.exists_mem_preimage_Iio_forall_lt_of_subset_closure_range hdense₀
-  obtain ⟨⟨i₁, hi₁⟩, hgap₁⟩ :=
-    hf₁.exists_mem_preimage_Ioi_forall_gt_of_subset_closure_range hdense₁
-  obtain ⟨j₁, rfl⟩ : ∃ j₁ : (-c₁) ⁻¹' Iio ((-f₁) r), j₁.val = i₁ := ⟨⟨i₁, neg_lt_neg hi₁⟩, rfl⟩
+  obtain ⟨j₁, hgap₁⟩ := hf₁.exists_mem_preimage_neg_Iio_forall_gt_of_subset_closure_range hdense₁
   -- Transport the collar of the records of broken configurations along the reading of the levels.
   obtain ⟨Ψ, -, hΨB⟩ := h.exists_homeomorph_morseContinuationSpace_closure_pairRecords h₀ h₁ hf₀
     hc₀ hc₁ hind hgap₀ hgap₁
@@ -989,9 +987,7 @@ theorem isCollared_morseParametrizedSpaceBoundary [Countable ι]
       hX₀.morseParametrizedSpace Φ hX₁ hf₁ c₀ c₁ p r) := by
   -- Two levels of the families, just below `f₀ p` and just above `f₁ r`.
   obtain ⟨j₀, hgap₀⟩ := hf₀.exists_mem_preimage_Iio_forall_lt_of_subset_closure_range hdense₀
-  obtain ⟨⟨i₁, hi₁⟩, hgap₁⟩ :=
-    hf₁.exists_mem_preimage_Ioi_forall_gt_of_subset_closure_range hdense₁
-  obtain ⟨j₁, rfl⟩ : ∃ j₁ : (-c₁) ⁻¹' Iio ((-f₁) r), j₁.val = i₁ := ⟨⟨i₁, neg_lt_neg hi₁⟩, rfl⟩
+  obtain ⟨j₁, hgap₁⟩ := hf₁.exists_mem_preimage_neg_Iio_forall_gt_of_subset_closure_range hdense₁
   -- Transport the collar of the records of the ends along the reading of the levels.
   obtain ⟨Θ, -, hΘB⟩ := h.exists_homeomorph_morseParametrizedSpace_closure_parametrizedRecords
     h₀ h₁ hf₀ hΦF hF hG hGF hFG hedge hc₀ hc₁ hind hgap₀ hgap₁
@@ -1012,9 +1008,7 @@ theorem finite_morseParametrizedSpaceBoundary [Countable ι]
     (hind : manifoldMorseIndex 𝓘(ℝ, E) f₀ p = manifoldMorseIndex 𝓘(ℝ, E) f₁ r) :
     (hX₀.morseParametrizedSpaceBoundary Φ hX₁ hf₁ c₀ c₁ p r).Finite := by
   obtain ⟨j₀, hgap₀⟩ := hf₀.exists_mem_preimage_Iio_forall_lt_of_subset_closure_range hdense₀
-  obtain ⟨⟨i₁, hi₁⟩, hgap₁⟩ :=
-    hf₁.exists_mem_preimage_Ioi_forall_gt_of_subset_closure_range hdense₁
-  obtain ⟨j₁, rfl⟩ : ∃ j₁ : (-c₁) ⁻¹' Iio ((-f₁) r), j₁.val = i₁ := ⟨⟨i₁, neg_lt_neg hi₁⟩, rfl⟩
+  obtain ⟨j₁, hgap₁⟩ := hf₁.exists_mem_preimage_neg_Iio_forall_gt_of_subset_closure_range hdense₁
   obtain ⟨Θ, -, hΘB⟩ := h.exists_homeomorph_morseParametrizedSpace_closure_parametrizedRecords
     h₀ h₁ hf₀ hΦF hF hG hGF hFG hedge hc₀ hc₁ hind hgap₀ hgap₁
   -- The reading carries the boundary injectively into the finitely many records of the ends.

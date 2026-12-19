@@ -117,6 +117,8 @@ Morse index see `TauCeti.Geometry.Manifold.Morse.CriticalPoints.Count`.
 * `TauCeti.IsMorse.exists_mem_preimage_Iio_forall_lt_of_subset_closure_range` and
   `TauCeti.IsMorse.exists_mem_preimage_Ioi_forall_gt_of_subset_closure_range`: the same with the
   level taken from a family of levels dense below (respectively above) the value.
+* `TauCeti.IsMorse.exists_mem_preimage_neg_Iio_forall_gt_of_subset_closure_range`: the level
+  above the value, indexed by the levels of the negated family below the negated value.
 * `TauCeti.forall_manifoldMorseIndex_ne_add_one_of_even`: if every critical point has even index,
   no two critical points have indices differing by one.
 * `TauCeti.IsMorse.natCast_manifoldMorseIndex_neg_eq_neg_add_finrank`: the Morse index of `-f` is
@@ -858,6 +860,15 @@ theorem IsMorse.exists_mem_preimage_Ioi_forall_gt_of_subset_closure_range [Compa
   obtain ⟨j, hj⟩ :=
     exists_mem_Ioo_of_Ioo_subset_closure_range hva (Ioo_subset_Ioi_self.trans hdense)
   exact ⟨⟨j, hj.1⟩, fun x hx hvx ↦ hj.2.trans (hgap x hx hvx)⟩
+
+/-- **A level of a family just above a value, as a level of the negated family.** The level of
+`TauCeti.IsMorse.exists_mem_preimage_Ioi_forall_gt_of_subset_closure_range`, indexed by the levels
+of `-c` below `-v`: those on which the reversed flow of a pseudo-gradient of `f` is read. -/
+theorem IsMorse.exists_mem_preimage_neg_Iio_forall_gt_of_subset_closure_range [CompactSpace M]
+    (hf : IsMorse I f) {ι : Type*} {c : ι → ℝ} {v : ℝ} (hdense : Ioi v ⊆ closure (range c)) :
+    ∃ j : (-c) ⁻¹' Iio (-v), ∀ x ∈ criticalPoints I f, v < f x → c j < f x := by
+  obtain ⟨⟨j, hj⟩, hgap⟩ := hf.exists_mem_preimage_Ioi_forall_gt_of_subset_closure_range hdense
+  exact ⟨⟨j, neg_lt_neg hj⟩, hgap⟩
 
 /-- **Dense regular levels.** For a Morse function on a compact manifold there is a countable dense
 set of levels none of which is the level of a critical point. -/
