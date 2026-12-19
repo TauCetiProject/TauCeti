@@ -53,21 +53,22 @@ noncomputable def piUltrafilter (p : PrimeSpectrum (∀ i, B i)) : Ultrafilter �
     constructor
     · intro hc hs
       have add : e s + e sᶜ = 1 := by
-        funext i
-        by_cases h : i ∈ s <;> simp [e, Set.piecewise, h]
+        simp [e, Set.piecewise_compl, ← Set.piecewise_add]
       exact p.isPrime.one_notMem (add ▸ p.asIdeal.add_mem hs hc)
     · intro hs
       exact (p.isPrime.mem_or_mem (x := e s) (y := e sᶜ)
         (by rw [mul]; simp [e])).resolve_left hs
 
-open Classical in
 /-- Membership in the ultrafilter is detected by the basic open of an idempotent. -/
 @[simp]
-theorem mem_piUltrafilter_iff (p : PrimeSpectrum (∀ i, B i)) (s : Set ι) :
-    s ∈ p.piUltrafilter ↔ s.piecewise (1 : ∀ i, B i) 0 ∉ p.asIdeal :=
-  Iff.rfl
+theorem mem_piUltrafilter_iff (p : PrimeSpectrum (∀ i, B i)) (s : Set ι)
+    [d : DecidablePred (· ∈ s)] :
+    s ∈ p.piUltrafilter ↔ s.piecewise (1 : ∀ i, B i) 0 ∉ p.asIdeal := by
+  rw [Subsingleton.elim d (fun i ↦ Classical.propDecidable (i ∈ s))]
+  -- Ultrafilter.ofComplNotMemIff keeps the supplied filter's sets definitionally.
+  exact Iff.rfl
 
-/-- The projection to the Stone–Čech compactification of the discrete index set. -/
+/-- The projection to the Stone–Čech compactification of the discrete index set is continuous. -/
 @[fun_prop]
 theorem continuous_piUltrafilter : Continuous (piUltrafilter (B := B)) := by
   classical
@@ -94,7 +95,7 @@ theorem piUltrafilter_comap_pi {C : ι → Type*} [∀ i, CommSemiring (C i)]
   apply Iff.of_eq
   apply congrArg (· ∈ p.asIdeal)
   funext i
-  by_cases h : i ∈ s <;> simp [Set.piecewise, h]
+  simp [Set.piecewise, apply_ite (f i)]
 
 /-- The spectrum of the ultraproduct embeds with image the fibre over the ultrafilter.
 Together with `localization_comap_isEmbedding` this identifies the subspace topology. -/
@@ -119,7 +120,7 @@ theorem range_comap_eventuallyOne (U : Ultrafilter ι) (L : Type*) [CommSemiring
     have hs : s ∈ p.piUltrafilter := h.symm ▸ (Submonoid.mem_eventuallyOne _ _).mp hx
     have mul : s.piecewise (1 : ∀ i, B i) 0 * x = s.piecewise (1 : ∀ i, B i) 0 := by
       funext i
-      by_cases hi : x i = 1 <;> simp [s, Set.piecewise, hi]
+      simp +contextual [s, Set.piecewise, ite_mul]
     exact (mem_piUltrafilter_iff p s).mp hs (mul ▸ p.asIdeal.mul_mem_left _ hp)
 
 /-- The fibre over a principal ultrafilter is the image of the corresponding factor
@@ -147,7 +148,7 @@ theorem piUltrafilter_comap_evalRingHom (i : ι) (p : PrimeSpectrum (B i)) :
   (range_comap_evalRingHom (B := B) i).le ⟨p, rfl⟩
 
 /-- Every ultrafilter occurs precisely when all factors are nontrivial. -/
-theorem surjective_piUltrafilter_iff :
+theorem piUltrafilter_surjective_iff :
     Function.Surjective (piUltrafilter (B := B)) ↔ ∀ i, Nontrivial (B i) := by
   constructor
   · intro h i

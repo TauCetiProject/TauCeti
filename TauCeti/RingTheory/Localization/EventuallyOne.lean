@@ -31,6 +31,12 @@ to the localization is annihilated by a tuple `s` taking the value `1` at some c
   `IsLocalization.eventuallyOne_algebraMap_eq_zero_iff`,
   `IsLocalization.eventuallyOne_algebraMap_dvd_iff`: equality, vanishing, and divisibility in a
   localization at `Submonoid.eventuallyOne l B` are equivalent to holding eventually along `l`.
+* `IsLocalization.eventuallyOne_algebraMap_surjective` gives a tuple representing each element.
+* `IsLocalization.eventuallyOne_isUnit_algebraMap_iff` tests units by eventual invertibility.
+* `Localization.nontrivial_eventuallyOne` gives nontriviality for nontrivial factors and `l.NeBot`.
+* `IsLocalization.eventuallyOne_pure` identifies the reduced product at `pure i` with `B i`.
+* `Filter.eventuallyOne_le_comap_pi` shows that coordinatewise maps preserve the submonoid,
+  enabling functoriality via `IsLocalization.map`.
 * `IsLocalization.eventuallyOne_perfectRing_of_eventually`,
   `IsLocalization.eventuallyOne_perfectRing`: a localization of a product of commutative semirings
   at `Submonoid.eventuallyOne l B` is `p`-perfect whenever the factors are `p`-perfect eventually
@@ -214,7 +220,8 @@ instance Localization.nontrivial_eventuallyOne {ι : Type*} {l : Filter ι} [l.N
   obtain ⟨i, hi⟩ := ((Submonoid.mem_eventuallyOne l B).mp h).exists
   exact zero_ne_one hi
 
-/-- Coordinatewise homomorphisms induce maps of reduced products via `IsLocalization.map`. -/
+/-- `Submonoid.eventuallyOne l B` lies in the preimage of `Submonoid.eventuallyOne l C` under
+the coordinatewise product of the maps `f i`, as required by `IsLocalization.map`. -/
 theorem Filter.eventuallyOne_le_comap_pi {ι : Type*} (l : Filter ι) {B C : ι → Type*}
     [∀ i, CommSemiring (B i)] [∀ i, CommSemiring (C i)] (f : ∀ i, B i →+* C i) :
     Submonoid.eventuallyOne l B ≤
