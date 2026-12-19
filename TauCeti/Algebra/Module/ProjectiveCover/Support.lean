@@ -91,6 +91,39 @@ theorem supportedOn_iff_jordanHolderMultiplicity (s : Set I) (M : ModuleCat.{v} 
   intro j
   rw [jordanHolderMultiplicity_ne_zero_iff_exists_surjective_from_submodule]
 
+/-- For an epimorphism to a labelled simple, the kernel is supported on a set excluding
+the quotient label precisely when that label occurs once and every other excluded label
+has multiplicity zero. -/
+theorem supportedOn_ker_iff_jordanHolderMultiplicity (i : I) {M : ModuleCat.{v} R}
+    [IsNoetherian R M] [IsArtinian R M] (p : M ⟶ D.L i) [Epi p] {s : Set I}
+    (hi : i ∉ s) :
+    D.supportedOn s (ModuleCat.of R (LinearMap.ker p.hom)) ↔
+      jordanHolderMultiplicity R M (D.L i) = 1 ∧
+        ∀ j, j ∉ s → j ≠ i → jordanHolderMultiplicity R M (D.L j) = 0 := by
+  let K := LinearMap.ker p.hom
+  have hadd (j : I) : jordanHolderMultiplicity R M (D.L j) =
+      jordanHolderMultiplicity R K (D.L j) + jordanHolderMultiplicity R (D.L i) (D.L j) :=
+    jordanHolderMultiplicity_eq_add_of_exact K.subtype p.hom K.injective_subtype
+      ((ModuleCat.epi_iff_surjective p).1 inferInstance) (LinearMap.exact_subtype_ker_map p.hom)
+  have hoff (j : I) (hj : j ≠ i) :
+      jordanHolderMultiplicity R M (D.L j) = jordanHolderMultiplicity R K (D.L j) := by
+    rw [hadd, jordanHolderMultiplicity_eq_zero_of_isEmpty_linearEquiv_of_isSimpleModule _
+      ⟨fun e ↦ hj (D.distinct i j ⟨e.toModuleIso⟩).symm⟩, Nat.add_zero]
+  rw [D.supportedOn_iff_jordanHolderMultiplicity, hadd i,
+    jordanHolderMultiplicity_eq_one_of_isSimpleModule_of_linearEquiv _ (LinearEquiv.refl R _),
+    Nat.add_eq_right]
+  constructor
+  · intro h
+    refine ⟨not_ne_iff.mp (mt (h i) hi), fun j hs hj ↦ ?_⟩
+    rw [hoff j hj]
+    exact not_ne_iff.mp (mt (h j) hs)
+  · rintro ⟨h, h'⟩ j hj
+    by_contra hs
+    by_cases he : j = i
+    · subst j
+      exact hj h
+    · exact hj ((hoff j he).symm.trans (h' j hs he))
+
 /-- The simple objects selected by the support condition recover the given set of labels. -/
 @[simp]
 theorem supportedOn_simple_iff (s : Set I) (i : I) : D.supportedOn s (D.L i) ↔ i ∈ s := by
