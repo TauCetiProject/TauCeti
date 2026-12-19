@@ -19,6 +19,13 @@ sum of squares of the creation vectors, including the empty-basis case.
 ## References
 
 * V. Kac, *Vertex Algebras for Beginners*, §3.5, for the Heisenberg quadratic state.
+* F. K. Popov's HeisenbergN development in
+  [Lean_VOA](https://github.com/Fedor-Popov/Lean_VOA), in the maintained fork
+  [jcguu95/Lean_VOA@72b113f](https://github.com/jcguu95/Lean_VOA/tree/72b113f).
+
+The scalar-Gram normalization target follows this Lean_VOA development. Leonardo
+Rastelli is credited for the original Lean VOA work. The bilinear-dual-basis
+implementation and proofs here are new.
 
 Contribution by jcguu95@gmail.com, aided by Muse Spark and Codex.
 -/
