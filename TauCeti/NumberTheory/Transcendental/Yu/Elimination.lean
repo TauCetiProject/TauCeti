@@ -28,7 +28,8 @@ eliminated through `γ j = λ j - (b j / b_n) λ_n`: if `Θ = ∏ j, β j ^ b j 
 
 for every `p`-adic integer `y`. This file proves this estimate in norm form,
 `‖φ(y, τ) - f(y, τ)‖ ≤ (L₋₁ + 1) ^ τ₀ ‖Θ‖ / ‖b_n‖`
-(`Finset.norm_sum_mul_aeval_multichoose_mul_exp_sub_sum_le`). It combines three inputs:
+(`Finset.norm_sum_mul_aeval_hasseDeriv_mul_exp_sub_sum_mul_exp_eliminate_log_le`).
+It combines three inputs:
 
 * the exponential comparison `Finset.norm_sum_mul_exp_sub_sum_mul_exp_eliminate_log_le`, which
   bounds the change by `‖∏ j, (β j ^ N ζ ^ r j) ^ b j - 1‖ / ‖b_n‖`;
@@ -42,7 +43,8 @@ The polynomial factors are stated at arbitrary `p`-adic integer points, and the 
 
 ## Main results
 
-* `Finset.norm_sum_mul_aeval_multichoose_mul_exp_sub_sum_le`: Yu's Lemma 2.2.
+* `Finset.norm_sum_mul_aeval_hasseDeriv_mul_exp_sub_sum_mul_exp_eliminate_log_le`:
+  Yu's Lemma 2.2.
 
 ## References
 
@@ -76,7 +78,7 @@ In Yu's notation (with `C = 1`), `none` is the index `n`, `N = p ^ κ`, `M = L�
 `e λ = λ₀ + 1`, `x λ = q⁻ᴶ y + λ₋₁` and `z λ j = b_n λ j - b j λ_n`. Then this is
 `v_p(φ_{J,t}(y, τ) - f_{J,t}(y, τ)) ≥ v_p(Θ) - T log (L₋₁ + 1) / log p - v_p(b_n)`, since
 `τ₀ ≤ T`. -/
-theorem _root_.Finset.norm_sum_mul_aeval_multichoose_mul_exp_sub_sum_le
+theorem _root_.Finset.norm_sum_mul_aeval_hasseDeriv_mul_exp_sub_sum_mul_exp_eliminate_log_le
     {κ : Type*} (s : Finset κ)
     {β : Option ι → K} {ζ : K} (hζ : IsOfFinOrder ζ) {N : ℕ} {r : Option ι → ℕ}
     (hα : ∀ j, ‖β j ^ N * ζ ^ r j - 1‖ < amiceRadius p 0) (b : Option ι → ℤ)
