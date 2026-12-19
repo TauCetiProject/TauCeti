@@ -26,8 +26,10 @@ bounded system `E` and a choice of factor. Counting bounded systems is how Couve
 number of number fields of given degree and bounded discriminant.
 
 `TauCeti.NumberField.HasBoundedModel K σ d H` records such a model together with its actual
-compatible surjection from the Jacobian-open algebra. That surjection is determined by the other
-data (`TauCeti.NumberField.hasBoundedModel_iff`). The predicate is monotone in `d` and `H`
+compatible surjection from the Jacobian-open algebra (`TauCeti.NumberField.hasBoundedModel_def`).
+The existence of that surjection is implied by the other conditions: it can be built as
+`TauCeti.JacobianOpenAlgebra.lift` (`TauCeti.NumberField.hasBoundedModel_iff`), and it is unique by
+`TauCeti.JacobianOpenAlgebra.eq_lift_iff`. The predicate is monotone in `d` and `H`
 (`TauCeti.NumberField.HasBoundedModel.mono`) and invariant under `ℚ`-algebra isomorphisms
 (`TauCeti.NumberField.hasBoundedModel_congr`). The field `ℚ` itself has the model `E i = X i` at
 `κ = 0` (`TauCeti.NumberField.hasBoundedModel_rat`).
@@ -56,14 +58,14 @@ minor gives a small model of `K` within the explicit bound
 
 * `TauCeti.NumberField.HasBoundedModel`: `K` has a small model with `σ`-indexed variables, of
   degree at most `d` and coefficients at most `H`.
-* `TauCeti.NumberField.hasBoundedModel_iff`: the compatible surjection from the Jacobian-open
-  algebra is determined by the other conditions.
+* `TauCeti.NumberField.hasBoundedModel_iff`: the existence of the compatible surjection from the
+  Jacobian-open algebra is implied by the other conditions.
 * `TauCeti.NumberField.hasBoundedModel_of_wellPoised`: a tuple of algebraic integers with bounded
   houses and well-poised conjugates gives a small model with coefficients at most `√M * C ^ d`.
 * `TauCeti.NumberField.explicitCoefficientBound`: Couveignes's explicit coefficient bound.
 * `TauCeti.NumberField.hasBoundedModel_explicitCoefficientBound_of_selectedMinor_ne_zero`: a
-  nonzero maximal minor of the universal first-jet matrix gives a small model of every number field
-  within the explicit coefficient bound.
+  nonzero maximal minor of the universal first-jet matrix at `[K : ℚ]` points gives a small model of
+  `K` within the explicit coefficient bound.
 
 ## References
 
@@ -88,7 +90,8 @@ and a square system `E` of integer polynomials in the variables `σ`, each of to
 `κ`, evaluation of rational polynomials at `κ` is onto `K`, the Jacobian determinant of `E` does
 not vanish at `κ`, and evaluation at `κ` induces a surjective `ℚ`-algebra map from the
 Jacobian-open algebra of `E` (over `ℚ`) onto `K`. That algebra is étale over `ℚ`, so `K` is one of
-its field factors. The last condition is implied by the others (`hasBoundedModel_iff`). -/
+its field factors. The existence of the surjection is implied by the other conditions
+(`hasBoundedModel_iff`). -/
 def HasBoundedModel (d : ℕ) (H : ℝ) : Prop :=
   ∃ (κ : σ → 𝓞 K) (E : σ → MvPolynomial σ ℤ),
     (∀ i, (E i).totalDegree ≤ d) ∧ (∀ i s, |((E i).coeff s : ℝ)| ≤ H) ∧
@@ -101,8 +104,23 @@ def HasBoundedModel (d : ℕ) (H : ℝ) : Prop :=
 
 variable {K σ}
 
-/-- The compatible surjection from the Jacobian-open algebra in `HasBoundedModel` is determined
-by the remaining conditions: it is `TauCeti.JacobianOpenAlgebra.lift` at `κ`. -/
+/-- Unfolding `HasBoundedModel`, including the compatible surjection from the Jacobian-open
+algebra. -/
+theorem hasBoundedModel_def {d : ℕ} {H : ℝ} :
+    HasBoundedModel K σ d H ↔
+      ∃ (κ : σ → 𝓞 K) (E : σ → MvPolynomial σ ℤ),
+        (∀ i, (E i).totalDegree ≤ d) ∧ (∀ i s, |((E i).coeff s : ℝ)| ≤ H) ∧
+        (∀ i, aeval (fun j ↦ (κ j : K)) (E i) = 0) ∧
+        Function.Surjective (aeval (fun j ↦ (κ j : K)) : MvPolynomial σ ℚ →ₐ[ℚ] K) ∧
+        aeval (fun j ↦ (κ j : K)) (jacobian E) ≠ 0 ∧
+        ∃ φ : JacobianOpenAlgebra (fun i ↦ (E i).map (Int.castRingHom ℚ)) →ₐ[ℚ] K,
+          Function.Surjective φ ∧
+            φ.comp (JacobianOpenAlgebra.ofMvPolynomial _) = aeval fun j ↦ (κ j : K) :=
+  Iff.rfl
+
+/-- The compatible surjection from the Jacobian-open algebra in `HasBoundedModel` can be dropped:
+its existence is implied by the remaining conditions, since `TauCeti.JacobianOpenAlgebra.lift` at
+`κ` is one (unique by `TauCeti.JacobianOpenAlgebra.eq_lift_iff`). -/
 theorem hasBoundedModel_iff {d : ℕ} {H : ℝ} :
     HasBoundedModel K σ d H ↔
       ∃ (κ : σ → 𝓞 K) (E : σ → MvPolynomial σ ℤ),
@@ -197,24 +215,33 @@ noncomputable def explicitCoefficientBound (n r d : ℕ) (δ : ℝ) : ℝ :=
   (((d + r).choose r - n : ℕ) : ℝ) ^ ((((d + r).choose r - n : ℕ) : ℝ) / (2 * n)) *
     √((d + r).choose r) * ((n : ℝ) ^ 2 * d * (r + 1)) ^ d * δ ^ (2 * d)
 
+/-- The value of Couveignes's explicit coefficient bound. -/
+theorem explicitCoefficientBound_def (n r d : ℕ) (δ : ℝ) :
+    explicitCoefficientBound n r d δ =
+      (((d + r).choose r - n : ℕ) : ℝ) ^ ((((d + r).choose r - n : ℕ) : ℝ) / (2 * n)) *
+        √((d + r).choose r) * ((n : ℝ) ^ 2 * d * (r + 1)) ^ d * δ ^ (2 * d) :=
+  (rfl)
+
 /-- Couveignes's explicit coefficient bound is at least `√M` times the `d`-th power of the house
 bound `n ^ 2 * (r + 1) * d * δ ^ 2`, where `M = (d + r choose r)`: the remaining factor
 `ℓ ^ (ℓ / (2n))` is at least `1`. -/
 theorem sqrt_mul_pow_le_explicitCoefficientBound (n r d : ℕ) (δ : ℝ) :
     √((d + r).choose r) * ((n : ℝ) ^ 2 * (r + 1) * d * δ ^ 2) ^ d ≤
       explicitCoefficientBound n r d δ := by
-  set ℓ := (d + r).choose r - n
+  rw [explicitCoefficientBound_def]
+  generalize (d + r).choose r - n = ℓ
   have hℓ : 1 ≤ (ℓ : ℝ) ^ ((ℓ : ℝ) / (2 * n)) := by
     rcases Nat.eq_zero_or_pos ℓ with h | h
     · simp [h]
     · exact Real.one_le_rpow (by exact_mod_cast h) (by positivity)
-  have hrest : √((d + r).choose r) * ((n : ℝ) ^ 2 * (r + 1) * d * δ ^ 2) ^ d =
-      √((d + r).choose r) * ((n : ℝ) ^ 2 * d * (r + 1)) ^ d * (δ ^ 2) ^ d := by
-    rw [mul_assoc (√((d + r).choose r : ℝ)) _ ((δ ^ 2) ^ d), ← mul_pow]
-    congr 2
-    ring
-  rw [explicitCoefficientBound, pow_mul, hrest, mul_assoc _ (√_), mul_assoc _ (√_ * _)]
-  exact le_mul_of_one_le_left (by positivity) hℓ
+  calc √((d + r).choose r) * ((n : ℝ) ^ 2 * (r + 1) * d * δ ^ 2) ^ d
+      ≤ (ℓ : ℝ) ^ ((ℓ : ℝ) / (2 * n)) *
+          (√((d + r).choose r) * ((n : ℝ) ^ 2 * (r + 1) * d * δ ^ 2) ^ d) :=
+        le_mul_of_one_le_left (by positivity) hℓ
+    _ = _ := by
+        rw [pow_mul]
+        simp only [mul_pow]
+        ring
 
 /-- Couveignes's explicit coefficient bound is positive in positive degree and for positive root
 discriminant. -/
