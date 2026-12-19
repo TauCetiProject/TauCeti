@@ -15,10 +15,11 @@ public import TauCeti.Topology.EMetricSpace.SeparationQuotient
 Completing a measure adds measurable sets, but adds no new classes of sets modulo null sets.
 The inclusion of the original measurable sets preserves the symmetric-difference extended
 distance, and an original set is inseparable from a completed one exactly when they agree almost
-everywhere. On separation quotients the inclusion therefore induces a canonical isometric
-equivalence, `MeasureTheory.Measure.completionMeasuredSetsIsometryEquiv`, whose inverse sends a
-null measurable set to the class of any original measurable representative. No finiteness or
-σ-finiteness assumption on the ambient measure is needed. The finite-measure counterpart is
+everywhere. On separation quotients the inclusion is therefore an isometric bijection
+(`MeasureTheory.MeasuredSets.isometry_map_toCompletion` and
+`MeasureTheory.MeasuredSets.surjective_map_toCompletion`); the resulting equivalence of measure
+algebras is `TauCeti.MeasureAlgebra.completionIsometryEquiv`. No finiteness or σ-finiteness
+assumption on the ambient measure is needed. The finite-measure counterpart is
 `TauCeti.FiniteMeasuredSets.completionIsometryEquiv`.
 
 This allows the metric separability criterion for Bochner spaces to be transported between a
@@ -81,32 +82,5 @@ theorem MeasuredSets.surjective_map_toCompletion :
   rw [SeparationQuotient.map_mk MeasuredSets.isometry_toCompletion.uniformContinuous,
     SeparationQuotient.mk_eq_mk, MeasuredSets.inseparable_toCompletion_iff]
   exact ht.toMeasurable_ae_eq
-
-/-- Completing a measure does not change the space of measurable sets modulo null sets, with the
-symmetric-difference extended distance. -/
-noncomputable def Measure.completionMeasuredSetsIsometryEquiv (μ : Measure α) :
-    SeparationQuotient (MeasuredSets μ) ≃ᵢ SeparationQuotient (MeasuredSets μ.completion) :=
-  { Equiv.ofBijective (SeparationQuotient.map (MeasuredSets.toCompletion (μ := μ)))
-      ⟨MeasuredSets.isometry_map_toCompletion.injective,
-        MeasuredSets.surjective_map_toCompletion⟩ with
-    isometry_toFun := MeasuredSets.isometry_map_toCompletion }
-
-/-- The completion equivalence sends an original set to its own class in the completion. -/
-@[simp]
-theorem Measure.completionMeasuredSetsIsometryEquiv_mk (μ : Measure α) (s : MeasuredSets μ) :
-    μ.completionMeasuredSetsIsometryEquiv (SeparationQuotient.mk s) =
-      SeparationQuotient.mk s.toCompletion :=
-  SeparationQuotient.map_mk MeasuredSets.isometry_toCompletion.uniformContinuous s
-
-/-- The inverse equivalence sends a completed measurable set to any original measurable set
-agreeing with it almost everywhere. -/
-theorem Measure.completionMeasuredSetsIsometryEquiv_symm_mk (μ : Measure α)
-    (s : MeasuredSets μ.completion) (t : MeasuredSets μ)
-    (hst : (s : Set (NullMeasurableSpace α μ)) =ᵐ[μ] (t : Set α)) :
-    μ.completionMeasuredSetsIsometryEquiv.symm (SeparationQuotient.mk s) =
-      SeparationQuotient.mk t := by
-  rw [IsometryEquiv.symm_apply_eq, eq_comm, Measure.completionMeasuredSetsIsometryEquiv_mk,
-    SeparationQuotient.mk_eq_mk, MeasuredSets.inseparable_toCompletion_iff]
-  exact hst.symm
 
 end MeasureTheory
