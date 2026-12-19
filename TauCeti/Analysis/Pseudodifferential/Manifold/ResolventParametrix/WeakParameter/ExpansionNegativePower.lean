@@ -43,9 +43,10 @@ read in a lower Sobolev space, is `-z⁻¹` times the chart quantization of the 
 `ψ₁ᵢ Bₙ,ᵢ(z⁻¹)` of `G(z⁻¹)`
 (`TauCeti.chartSobolevInclusion_comp_chartSobolevExpansionResolventParametrix`). Followed by the
 inclusion into `H^ρ(M)`, `ρ < d`, it depends continuously on `z`
-(`TauCeti.continuousOn_chartSobolevInclusion_comp_chartSobolevExpansionResolventParametrix`). When
-the expansions agree with the chart symbols of `P` up to symbols of order `d - min N K`, on the
-Sobolev scale
+(`TauCeti.continuousOn_chartSobolevInclusion_comp_chartSobolevExpansionResolventParametrix`).
+Without lower-order terms, `bᵢₗ = 0`, it is the large-parameter parametrix
+`TauCeti.chartSobolevResolventParametrix`, which takes this API from it. When the expansions agree
+with the chart symbols of `P` up to symbols of order `d - min N K`, on the Sobolev scale
 
 `(P - z) G_z = 1 + V(z)`, `V(z) : H⁰(M) → H^{min N K}(M)` bounded uniformly in `z`,
 
@@ -247,12 +248,12 @@ section Identity
 variable [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M]
   {φ ψ ψ₁ θ : ∀ i, 𝓓(⟨(e i).target, (e i).open_target⟩, ℝ)}
 
-/-- **The resolvent parametrix of an expansion inverts `P - z` on the whole sector.** Let `P` be a
-classical pseudodifferential operator of order `d ≥ 0`, `φᵢ` cutoffs in charts `eᵢ` whose readings
-on `M` add up to `1`, and `ψᵢ`, `ψ₁ᵢ`, `θᵢ` cutoffs in the same charts with `ψᵢ = 1` near the
-support of `φᵢ`, `ψ₁ᵢ = 1` near that of `ψᵢ` and `θᵢ = 1` on that of `ψ₁ᵢ`. Let `aᵢ` be a symbol
-whose quantization is the chart compression of `P` by `θᵢ`, and suppose that over the support of
-`ψᵢ`
+/-- **The resolvent parametrix of an expansion inverts `P - z` uniformly on the parameter sets.**
+Let `P` be a classical pseudodifferential operator of order `d ≥ 0`, `φᵢ` cutoffs in charts `eᵢ`
+whose readings on `M` add up to `1`, and `ψᵢ`, `ψ₁ᵢ`, `θᵢ` cutoffs in the same charts with
+`ψᵢ = 1` near the support of `φᵢ`, `ψ₁ᵢ = 1` near that of `ψᵢ` and `θᵢ = 1` on that of `ψ₁ᵢ`. Let
+`aᵢ` be a symbol whose quantization is the chart compression of `P` by `θᵢ`, and suppose that over
+the support of `ψᵢ`
 
 `aᵢ = pᵢ + bᵢ₀ + ⋯ + bᵢ,K-2 + qᵢ`
 

@@ -5,9 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Pseudodifferential.Manifold.Power.Basic
-public import TauCeti.Analysis.Pseudodifferential.Manifold.ResolventParametrix.WeakParameter.Basic
-public import TauCeti.Analysis.Pseudodifferential.Manifold.Sobolev.ChartQuantization.Basic
+public import TauCeti.Analysis.Pseudodifferential.Manifold.ResolventParametrix.WeakParameter.ExpansionNegativePower
 import TauCeti.Analysis.Pseudodifferential.Symbol.WeakParameter.NegativePower
 
 /-!
@@ -36,7 +34,9 @@ This file moves that parametrix to the Sobolev scale and feeds it into Balakrish
 in the parameter
 (`TauCeti.WeakParameterSymbol.hasParameterDecay_rightNormalizedResolventParametrix`).
 So `-z⁻¹ G(z⁻¹)` extends to a bounded operator `H⁰(M) → H^d(M)`
-(`TauCeti.chartSobolevResolventParametrix`), which on smooth functions is `-z⁻¹ G(z⁻¹)`
+(`TauCeti.chartSobolevResolventParametrix`), the resolvent parametrix of the expansions
+`pᵢ + 0 + 0 + ⋯` without lower-order terms (`TauCeti.chartSobolevExpansionResolventParametrix`),
+which on smooth functions is `-z⁻¹ G(z⁻¹)`
 (`TauCeti.chartSobolevResolventParametrix_toChartSobolevSpace`) and is minus a chart quantization
 of symbols of order `-d`
 (`TauCeti.exists_chartSobolevInclusion_comp_chartSobolevResolventParametrix_eq_neg`). Followed
@@ -111,7 +111,6 @@ section Parametrix
 variable (φ ψ₁ θ : ∀ i, 𝓓(⟨(e i).target, (e i).open_target⟩, ℝ)) {R : ι → Opens ℂ}
   {p : ι → Symbol n ℂ ℂ d} (hp : ∀ i, (p i).IsParameterElliptic (R i)) (N : ℕ)
 
-open scoped Classical in
 /-- **The weakly parametric resolvent parametrix on the Sobolev scale.** For a spectral parameter
 `z` whose reciprocal `r = z⁻¹` lies in every parameter set `Rᵢ`, the continuous extension
 `H⁰(M) → H^d(M)` of the operator `-r G(r)` on smooth functions, where `G(r)` is the patched
@@ -121,19 +120,20 @@ weakly parametric parametrix of `1 - r P`
 a right parametrix of `P - z` when `G(r)` is one of `1 - r P`
 (`TauCeti.exists_chartSobolevExtension_comp_chartSobolevResolventParametrix_sub_smul_eq_add`). On
 smooth functions it is `-r G(r)`
-(`TauCeti.chartSobolevResolventParametrix_toChartSobolevSpace`). -/
+(`TauCeti.chartSobolevResolventParametrix_toChartSobolevSpace`). It is the resolvent parametrix
+of the expansions `pᵢ + 0 + 0 + ⋯` without lower-order terms
+(`TauCeti.chartSobolevExpansionResolventParametrix`), whose patched parametrix is `G(r)`
+(`TauCeti.patchedExpansionRightNormalizedResolventParametrix_zero_right`). -/
 def chartSobolevResolventParametrix (z : ℂ) :
     chartSobolevSpace he φ 0 →L[ℂ] chartSobolevSpace he φ d :=
-  if hz : ∀ i, z⁻¹ ∈ R i then
-    chartSobolevExtension he φ he φ
-      ((-z⁻¹) • patchedRightNormalizedResolventParametrix he φ ψ₁ θ hp N z⁻¹ hz) 0 d
-  else 0
+  chartSobolevExpansionResolventParametrix he φ ψ₁ θ hp (fun _ _ ↦ 0) N z
 
 /-- For a spectral parameter `z` whose reciprocal lies outside one of the parameter sets, the
 resolvent parametrix on the Sobolev scale is `0`. -/
 theorem chartSobolevResolventParametrix_of_exists_notMem {z : ℂ} (hz : ∃ i, z⁻¹ ∉ R i) :
     chartSobolevResolventParametrix he φ ψ₁ θ hp N z = 0 := by
-  rw [chartSobolevResolventParametrix, dite_eq_right (not_forall.2 hz)]
+  rw [chartSobolevResolventParametrix, chartSobolevExpansionResolventParametrix_of_exists_notMem he
+    φ ψ₁ θ hp _ N hz]
 
 /-- **The parametrix gains `d` orders.** The truncated parametrices decay in the parameter, so
 `r ψ₁ᵢ Bₙ,ᵢ(r)` is a weakly parametric symbol `bᵢ` of frequency order `-d`; it vanishes at the
@@ -169,26 +169,9 @@ theorem chartSobolevResolventParametrix_toChartSobolevSpace
     chartSobolevResolventParametrix he φ ψ₁ θ hp N z (toChartSobolevSpace he φ 0 u) =
       toChartSobolevSpace he φ d
         ((-z⁻¹) • patchedRightNormalizedResolventParametrix he φ ψ₁ θ hp N z⁻¹ hz u) := by
-  obtain ⟨b, hbK, hb⟩ := exists_chartSobolevQuantization_eq he φ ψ₁ θ hp N hφ
-  have hbc (i : ι) : ((b i).eval z⁻¹).HasCompactSpatialSupport :=
-    (b i).hasCompactSpatialSupport_eval (ψ₁ i).hasCompactSupport.isCompact (hbK i) _
-  -- The operator `-r G(r)` satisfies the a priori estimate `H⁰(M) → H^d(M)` of the chart
-  -- quantization of the symbols `bᵢ(z⁻¹)` of order `-d`.
-  have hest : ∃ C, ∀ v, ‖chartReading he φ d
-      (((-z⁻¹) • patchedRightNormalizedResolventParametrix he φ ψ₁ θ hp N z⁻¹ hz) v)‖ ≤
-        C * ‖chartReading he φ 0 v‖ := by
-    refine ⟨‖chartSobolevQuantization he φ θ φ (fun i ↦ (b i).eval z⁻¹) hbc 0‖, fun v ↦ ?_⟩
-    have h := (chartSobolevQuantization he φ θ φ _ hbc 0).le_opNorm (toChartSobolevSpace he φ 0 v)
-    rw [hb z hz hbc v, LinearMap.norm_toRangeClosure, LinearMap.norm_toRangeClosure] at h
-    have hd : ‖chartReading he φ d
-        (z⁻¹ • patchedRightNormalizedResolventParametrix he φ ψ₁ θ hp N z⁻¹ hz v)‖ =
-        ‖chartReading he φ (0 - (0 + 0 - d))
-          (z⁻¹ • patchedRightNormalizedResolventParametrix he φ ψ₁ θ hp N z⁻¹ hz v)‖ := by
-      rw [show (0 : ℝ) - (0 + 0 - d) = d by ring]
-    rw [LinearMap.smul_apply, neg_smul, map_neg, norm_neg, hd]
-    exact h
-  rw [chartSobolevResolventParametrix, dite_eq_left hz]
-  exact LinearMap.rangeClosureExtension_toRangeClosure hest u
+  rw [chartSobolevResolventParametrix,
+    chartSobolevExpansionResolventParametrix_toChartSobolevSpace he φ ψ₁ θ hp _ N hφ hz,
+    patchedExpansionRightNormalizedResolventParametrix_zero_right]
 
 /-- **The resolvent parametrix is a chart quantization of symbols of order `-d`.** There are
 weakly parametric symbols `bᵢ` of frequency order `-d`, vanishing at the positions outside the
@@ -217,29 +200,9 @@ theorem continuousOn_chartSobolevInclusion_comp_chartSobolevResolventParametrix
     (hφ : ∀ x, ∑ i, (e i).cutoffPullback (he i) (φ i) 1 x = 1) {ρ : ℝ} (hρ : ρ < d) :
     ContinuousOn (fun z ↦ chartSobolevInclusion he φ hρ.le ∘L
       chartSobolevResolventParametrix he φ ψ₁ θ hp N z) {z | z ≠ 0 ∧ ∀ i, z⁻¹ ∈ R i} := by
-  obtain ⟨b, hbK, hG⟩ :=
-    exists_chartSobolevInclusion_comp_chartSobolevResolventParametrix_eq_neg he φ ψ₁ θ hp N hφ
-  have hlt : 0 + 0 - d < -ρ := by linarith
-  have hK (i : ι) : IsCompact (tsupport (ψ₁ i)) := (ψ₁ i).hasCompactSupport.isCompact
-  have hbc (z : ℂ) (i : ι) : ((b i).eval z⁻¹).HasCompactSpatialSupport :=
-    (b i).hasCompactSpatialSupport_eval (hK i) (hbK i) _
-  have hT (z : ℂ) (i : ι) : (Symbol.inclusion hlt.le ((b i).eval z⁻¹)).HasCompactSpatialSupport :=
-    (hbc z i).inclusion hlt.le
-  -- On the spectral parameters considered, the operator is minus the chart quantization of the
-  -- `bᵢ(z⁻¹)` as symbols of order `-ρ`, followed by the inclusion `H^{0 - (-ρ)}(M) ⊆ H^ρ(M)`.
-  have heq : EqOn (fun z ↦ chartSobolevInclusion he φ hρ.le ∘L
-      chartSobolevResolventParametrix he φ ψ₁ θ hp N z)
-      (fun z ↦ -(chartSobolevInclusion he φ (by linarith : ρ ≤ 0 - -ρ) ∘L
-        chartSobolevQuantization he φ θ φ (fun i ↦ Symbol.inclusion hlt.le ((b i).eval z⁻¹))
-          (hT z) 0)) {z | z ≠ 0 ∧ ∀ i, z⁻¹ ∈ R i} := by
-    intro z hz
-    dsimp only
-    rw [← chartSobolevInclusion_comp_chartSobolevQuantization he θ φ hφ hlt.le _ (hbc z) (hT z),
-      ← ContinuousLinearMap.comp_assoc, chartSobolevInclusion_comp_chartSobolevInclusion,
-      ← ContinuousLinearMap.comp_neg, ← hG z hz.2 (hbc z), ← ContinuousLinearMap.comp_assoc,
-      chartSobolevInclusion_comp_chartSobolevInclusion]
-  exact ((continuousOn_const.clm_comp (continuousOn_chartSobolevQuantization_inclusion_eval_inv he
-    φ θ φ b hlt (K := fun i ↦ ⟨_, hK i⟩) hbK hT 0)).neg).congr heq
+  unfold chartSobolevResolventParametrix
+  exact continuousOn_chartSobolevInclusion_comp_chartSobolevExpansionResolventParametrix he φ ψ₁ θ
+    hp _ N hφ hρ
 
 end Parametrix
 

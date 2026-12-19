@@ -1055,6 +1055,22 @@ theorem patchedExpansionRightNormalizedResolventParametrix_apply {ι : Type*} [F
   rw [patchedExpansionRightNormalizedResolventParametrix_def, patchedSymbolQuantization_apply]
 
 omit [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] in
+/-- **The patched parametrix of a one-term expansion.** Without lower-order terms, the patched
+parametrix of the expansions `1 - r (pᵢ + 0 + 0 + ⋯)` is the patched parametrix
+(`TauCeti.patchedRightNormalizedResolventParametrix`) of the `1 - r pᵢ`. -/
+theorem patchedExpansionRightNormalizedResolventParametrix_zero_right {ι : Type*} [Fintype ι]
+    {e : ι → OpenPartialHomeomorph M (CoordinateSpace n)}
+    (he : ∀ i, e i ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
+    (φ ψ₁ θ : ∀ i, 𝓓(⟨(e i).target, (e i).open_target⟩, ℝ)) {R : ι → Opens ℂ}
+    {p : ι → Symbol n ℂ ℂ d} (hp : ∀ i, (p i).IsParameterElliptic (R i)) (N : ℕ) (r : ℂ)
+    (hr : ∀ i, r ∈ R i) :
+    patchedExpansionRightNormalizedResolventParametrix he φ ψ₁ θ hp (fun _ _ ↦ 0) N r hr =
+      patchedRightNormalizedResolventParametrix he φ ψ₁ θ hp N r hr := by
+  simp only [patchedExpansionRightNormalizedResolventParametrix_def,
+    patchedRightNormalizedResolventParametrix_def,
+    WeakParameterSymbol.expansionRightNormalizedResolventParametrix_zero_right]
+
+omit [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] in
 /-- **The patched parametrix of an expansion gains `d` orders after multiplication by `r`.** For
 every real `s`, the operators `r G(r)`, `G(r)` the patched parametrix of an expansion
 (`TauCeti.patchedExpansionRightNormalizedResolventParametrix`), map `H^s(M)` to `H^{s + d}(M)`, in

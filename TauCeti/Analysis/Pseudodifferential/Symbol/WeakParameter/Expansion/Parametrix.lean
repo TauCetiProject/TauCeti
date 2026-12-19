@@ -246,6 +246,16 @@ theorem coefficient_expansionRightNormalizedResolventParametrix (N : ℕ) :
       ∑ j ∈ range N, (expansionRightNormalizedResolventTerms p hp a j).coefficient := by
   simp [expansionRightNormalizedResolventParametrix, coefficient_sum]
 
+/-- **The truncated parametrix of a one-term expansion.** Without lower-order terms, the truncated
+right parametrix of the expansion `1 - r (p + 0 + 0 + ⋯)` is that of `1 - r p`. -/
+theorem expansionRightNormalizedResolventParametrix_zero_right (N : ℕ) :
+    expansionRightNormalizedResolventParametrix p hp (fun _ ↦ 0) N =
+      rightNormalizedResolventParametrix p hp N := by
+  refine coefficient_injective ?_
+  rw [coefficient_expansionRightNormalizedResolventParametrix,
+    expansionRightNormalizedResolventTerms_zero_right,
+    coefficient_rightNormalizedResolventParametrix]
+
 /-- The truncation `Bₙ = ∑_{j < N} qⱼ` of the formal right parametrix of an expansion decays in the
 parameter. -/
 theorem hasParameterDecay_expansionRightNormalizedResolventParametrix (N : ℕ) :
