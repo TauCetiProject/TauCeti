@@ -61,11 +61,11 @@ the bifurcation. There `P₀` and `P₁` are close to a return map `P` of determ
 (`Matrix.abs_trace_le_two_of_det_one_sub_pow_eq_zero`), so `det (1 + P) = 2 + trace P ≥ 0`, and
 `det (1 + P) > 0` unless `P` has the eigenvalue `-1`; then `det (1 + ·) > 0` near `P`
 (`ContinuousLinearMap.eventually_det_one_add_pos_of_det_one_sub_pow_eq_zero`). Moreover `P ^ n`
-has determinant one and the eigenvalue `1`, so `det (1 + P ^ n) = 2 + trace (P ^ n) = 4` and
-`det (1 + ·) > 0` near `P ^ n`
-(`ContinuousLinearMap.eventually_det_one_add_pos_of_det_one_sub_eq_zero`), and both orbit tori
-have twist index `0`. When the four return maps have `det (1 + ·) > 0`, the count is unchanged
-with no hypothesis on the `2 n`-th iterates
+has determinant one and the eigenvalue `1`, so `det (1 + P ^ n) = 2 + trace (P ^ n) = 4`
+(`Matrix.det_one_add_eq_four_of_det_one_sub_eq_zero`), and `det (1 + ·) > 0` near `P ^ n` by the
+case `n = 1` of the previous lemma applied to `P ^ n`; both orbit tori have twist index `0`. When
+the four return maps have `det (1 + ·) > 0`, the count is unchanged with no hypothesis on the
+`2 n`-th iterates
 (`TauCeti.configurationCount_insert_eq_insert_insert_insert_of_det_one_add_pos`).
 For instance an elliptic fixed point, of local series `1 / (1 - t)`, stays elliptic and sheds an
 elliptic orbit of period `n`, of series `1 / (1 - tⁿ)` in the class of the torus of the fixed
@@ -313,11 +313,12 @@ derivatives of `φ₁^[n]` at `q` and `q'`, nondegenerate as fixed points of the
 Suppose that `det (1 + ·)` is positive at `P₀`, `P₁`, `Q` and `Q'`, as holds when `P₀` and `P₁`
 are close to a map `P` of determinant one with `det (1 - Pⁿ) = 0` and without the eigenvalue `-1`
 (`ContinuousLinearMap.eventually_det_one_add_pos_of_det_one_sub_pow_eq_zero`), and `Q` and `Q'`
-are close to `Pⁿ`, which has determinant one and the eigenvalue `1`
-(`ContinuousLinearMap.eventually_det_one_add_pos_of_det_one_sub_eq_zero`). Let `c`, `c'`, `d`
-and `d'` be tori outside `s` weighted by the labels that the return maps `P₀`, `P₁`, `Q` and `Q'`
-prescribe: `c'` of the class of `c`, and `d` and `d'` of `n` times that class, compatible with
-each other and with `c'`, and with the same compatibility with the candidates of `s` as `c`. If
+are close to `Pⁿ`, which has determinant one and the eigenvalue `1`, so that
+`det (1 + Pⁿ) = 4` (`Matrix.det_one_add_eq_four_of_det_one_sub_eq_zero`) and the case `n = 1` of
+that lemma applies to `Pⁿ`. Let `c`, `c'`, `d` and `d'` be tori outside `s` weighted by the labels
+that the return maps `P₀`, `P₁`, `Q` and `Q'` prescribe: `c'` of the class of `c`, and `d` and
+`d'` of `n` times that class, compatible with each other and with `c'`, and with the same
+compatibility with the candidates of `s` as `c`. If
 the candidates have positive area `ω`, with finitely many of area at most `ω A`, then replacing
 `c` by `c'`, `d` and `d'` does not change the count in class `A`. Unlike
 `TauCeti.configurationCount_insert_eq_insert_insert_insert_of_isResonantBifurcation`, this needs no
