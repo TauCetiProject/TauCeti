@@ -225,23 +225,6 @@ structure IsTranscritical
   setOf_left : {z | z ∈ U ∧ φ₀^[m] z = z} = insert p₀ (range fun i : Fin m ↦ φ₀^[i] q₀)
   setOf_right : {z | z ∈ U ∧ φ₁^[m] z = z} = insert p₁ (range fun i : Fin m ↦ φ₁^[i] q₁)
 
-/-- If the points of `U` fixed by `φ^[m]` are a fixed point `p` and an orbit of least period `m`,
-and every point of `U` fixed by `φ^[k]` is fixed by `φ^[m]`, for some `0 < k < m`, then `p` is the
-only point of `U` fixed by `φ^[k]` (`Function.setOf_iterate_eq_singleton`): the points of the orbit
-have least period `m`. -/
-private theorem setOf_iterate_eq_singleton_of_orbit (φ : C(E, E)) {m k : ℕ} (hk : 0 < k)
-    (hkm : k < m) {U : Opens E} {p q : E} (hp : φ p = p) (hq : minimalPeriod φ q = m)
-    (hU : {z | z ∈ U ∧ φ^[m] z = z} = insert p (range fun i : Fin m ↦ φ^[i] q))
-    (h : ∀ z ∈ U, φ^[k] z = z → φ^[m] z = z) :
-    {z | z ∈ U ∧ φ^[k] z = z} = {p} := by
-  refine Function.setOf_iterate_eq_singleton (U := U) hk hkm hp
-    ((Set.ext_iff.1 hU p).2 (mem_insert _ _)).1 (fun z hz hzm ↦ ?_) h
-  obtain rfl | ⟨i, rfl⟩ : z = p ∨ z ∈ range fun i : Fin m ↦ φ^[i] q :=
-    (Set.ext_iff.1 hU z).1 ⟨hz, hzm⟩
-  · exact .inl rfl
-  · exact .inr ((minimalPeriod_apply_iterate
-      (minimalPeriod_pos_iff_mem_periodicPts.1 (by omega)) i).trans hq)
-
 namespace IsTranscritical
 
 variable {H : (⟨φ₀^[m], φ₀.continuous.iterate m⟩ : C(E, E)).Homotopy
@@ -250,13 +233,13 @@ variable {H : (⟨φ₀^[m], φ₀.continuous.iterate m⟩ : C(E, E)).Homotopy
 /-- At the start of a transcritical resonance, `p₀` is the only point of `U` fixed by `φ₀`. -/
 theorem setOf_apply_left (hH : H.IsTranscritical U p₀ p₁ q₀ q₁) :
     {z | z ∈ U ∧ φ₀ z = z} = {p₀} := by
-  simpa using setOf_iterate_eq_singleton_of_orbit φ₀ one_pos hH.one_lt hH.apply_left
+  simpa using setOf_iterate_eq_singleton_of_orbit (f := φ₀) one_pos hH.one_lt hH.apply_left
     hH.minimalPeriod_left hH.setOf_left fun z _ hz ↦ iterate_fixed (f := φ₀) (by simpa using hz) m
 
 /-- At the end of a transcritical resonance, `p₁` is the only point of `U` fixed by `φ₁`. -/
 theorem setOf_apply_right (hH : H.IsTranscritical U p₀ p₁ q₀ q₁) :
     {z | z ∈ U ∧ φ₁ z = z} = {p₁} := by
-  simpa using setOf_iterate_eq_singleton_of_orbit φ₁ one_pos hH.one_lt hH.apply_right
+  simpa using setOf_iterate_eq_singleton_of_orbit (f := φ₁) one_pos hH.one_lt hH.apply_right
     hH.minimalPeriod_right hH.setOf_right fun z _ hz ↦
       iterate_fixed (f := φ₁) (by simpa using hz) m
 
@@ -265,7 +248,7 @@ theorem setOf_apply_right (hH : H.IsTranscritical U p₀ p₁ q₀ q₁) :
 theorem setOf_iterate_two_left (hH : H.IsTranscritical U p₀ p₁ q₀ q₁) (hm : 3 ≤ m)
     (h₀ : ∀ z ∈ U, φ₀^[2 * m] z = z → φ₀^[m] z = z) :
     {z | z ∈ U ∧ φ₀^[2] z = z} = {p₀} :=
-  setOf_iterate_eq_singleton_of_orbit φ₀ two_pos hm hH.apply_left hH.minimalPeriod_left
+  setOf_iterate_eq_singleton_of_orbit (f := φ₀) two_pos hm hH.apply_left hH.minimalPeriod_left
     hH.setOf_left fun z hz h2 ↦ h₀ z hz (IsPeriodicPt.mul_const h2 m).eq
 
 /-- At the end of a transcritical resonance of period `m ≥ 3`, if every point of `U` fixed by
@@ -273,7 +256,7 @@ theorem setOf_iterate_two_left (hH : H.IsTranscritical U p₀ p₁ q₀ q₁) (h
 theorem setOf_iterate_two_right (hH : H.IsTranscritical U p₀ p₁ q₀ q₁) (hm : 3 ≤ m)
     (h₁ : ∀ z ∈ U, φ₁^[2 * m] z = z → φ₁^[m] z = z) :
     {z | z ∈ U ∧ φ₁^[2] z = z} = {p₁} :=
-  setOf_iterate_eq_singleton_of_orbit φ₁ two_pos hm hH.apply_right hH.minimalPeriod_right
+  setOf_iterate_eq_singleton_of_orbit (f := φ₁) two_pos hm hH.apply_right hH.minimalPeriod_right
     hH.setOf_right fun z hz h2 ↦ h₁ z hz (IsPeriodicPt.mul_const h2 m).eq
 
 end IsTranscritical
@@ -465,7 +448,9 @@ theorem sign_det_one_add_eq_of_iterate_of_three_le
     (Ψ.sign_det_one_sub_comp_self_eq_of_isCompact hK
       (fun x hx ↦ by
         simp only [Set.mem_ofPred_eq, iterate_apply, ← iterate_add_apply, ← two_mul]
-        exact (IsPeriodicPt.mul_const (show IsPeriodicPt (fun z ↦ Ψ (x.1, z)) 2 x.2 from hx) m).eq)
+        have h2 : IsPeriodicPt (fun z ↦ Ψ (x.1, z)) 2 x.2 := by
+          rwa [IsPeriodicPt, IsFixedPt, iterate_succ_apply' _ 1, iterate_one]
+        exact (h2.mul_const m).eq)
       hH.apply_left hH.apply_right (hH.setOf_iterate_two_left hm h₀)
       (hH.setOf_iterate_two_right hm h₁) hP₀ hP₁ hP₀' hP₁')
 
