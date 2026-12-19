@@ -101,12 +101,11 @@ theorem _root_.OrderIso.mu_map (e : α ≃o β) (a b : α) : mu 𝕜 (e a) (e b)
 /-- The Möbius function is invariant under an order isomorphism onto an order-connected subset. -/
 theorem _root_.OrderIso.mu_map_subtype {s : Set β} [s.OrdConnected] (e : α ≃o s) (a b : α) :
     mu 𝕜 (e a : β) (e b) = mu 𝕜 a b := by
-  refine (e.toOrderEmbedding.trans (OrderEmbedding.subtype _)).mu_map ?_ a b
-  have hrange : Set.range (e.toOrderEmbedding.trans (OrderEmbedding.subtype (· ∈ s))) = s := by
+  let f : α ↪o β := e.toOrderEmbedding.trans (OrderEmbedding.subtype _)
+  have hrange : Set.range f = s := by
     ext x
-    exact ⟨fun ⟨y, hy⟩ => hy ▸ (e y).property, fun hx => ⟨e.symm ⟨x, hx⟩, by simp⟩⟩
-  rw [hrange]
-  infer_instance
+    exact ⟨fun ⟨y, hy⟩ => hy ▸ (e y).property, fun hx => ⟨e.symm ⟨x, hx⟩, by simp [f]⟩⟩
+  exact f.mu_map (hrange.symm ▸ ‹s.OrdConnected›) a b
 
 end OrderEmbedding
 
