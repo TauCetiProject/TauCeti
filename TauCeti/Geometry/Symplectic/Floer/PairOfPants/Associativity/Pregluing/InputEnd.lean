@@ -41,9 +41,9 @@ theorems.
   times that of `φ'_0`. When the discs `|w - c_j| < |a_j| / 2` are pairwise disjoint, as along the
   associativity path, on the part `s > 0` of the end the chart lands in `U`
   (`TauCeti.ThricePuncturedSphere.equivRealProdCLM_symm_realChart_add_mul_cylindricalEndLift_ne`),
-  and on the part `s ≥ 0` the conformal factor `r √ρ` lies between
-  `1` and `2π √(∑ j (|a_i| / |a_j|)² + |a_i|² / 4)`
-  (`TauCeti.Floer.one_le_movingEndsInputBandChart_scale_mul_sqrt_movingEndsWeight`,
+  and the conformal factor `r √ρ` is at least `2π`, and on the part `s ≥ 0` at most
+  `2π √(∑ j (|a_i| / |a_j|)² + |a_i|² / 4)`
+  (`TauCeti.Floer.two_mul_pi_le_movingEndsInputBandChart_scale_mul_sqrt_movingEndsWeight`,
   `TauCeti.Floer.movingEndsInputBandChart_scale_mul_sqrt_movingEndsWeight_le`). So the estimates
   at a moved end of a domain with a band chart
   (`TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Pregluing.Error`) apply, and far out on the
@@ -52,10 +52,13 @@ theorems.
 * **A bounded `t`-derivative**: `ρ^(-1/2) ∂t w_R` is bounded on `U` independently of `R`, for any
   sphere with moving input ends with disjoint input discs (in the namespace `TauCeti.Floer`,
   `exists_eventually_forall_norm_inv_sqrt_smul_fderiv_preglueAffineEnd_apply_le_of_movingEnds`).
-* **A small defect**: `ρ^(-1/2) F(w_R)` is `O(e^{-κ R})` in `Lᵖ(U, ρ ds dt)` for every `p`, by
-  the theorem in the namespace `TauCeti.SymplecticForm` (`
+* **A small defect**: `ρ^(-1/2) F(w_R)` is `O(e^{-κ R})` in `Lᵖ(U, ρ ds dt)` for every `p`, for
+  any sphere with moving input ends with disjoint input discs and any perturbation that is
+  `H_i(t) dt` far out on the input end `i` (in the namespace `TauCeti.SymplecticForm`, `
+exists_eventually_memLp_and_eLpNorm_inv_sqrt_smul_floerOperator_preglueAffineEnd_le_of_movingEnds
+  `), so in particular for the associativity family (`
 exists_eventually_memLp_and_eLpNorm_inv_sqrt_smul_floerOperator_preglueAffineEnd_le_of_associativity
-  `).
+  `, in the same namespace).
 * **Gluing.** Given right inverses of the linearized operator
   `D_{w_R} : W^{1,p}_0(U) → Lᵖ(U, ρ ds dt)` (`TauCeti.SymplecticForm.floerConformalW1pOperator`)
   of norm at most `C₁` for every large `R`, some `ξ ∈ W^{1,p}_0(U)` of norm at most `C' e^{-κ R}`
@@ -84,8 +87,11 @@ vector space.
   the `t`-derivative of the map pre-glued at an input end of a sphere with moving input ends is
   bounded in the cylindrical metric, uniformly in `R`.
 * `TauCeti.SymplecticForm.` (`
+exists_eventually_memLp_and_eLpNorm_inv_sqrt_smul_floerOperator_preglueAffineEnd_le_of_movingEnds
+  `) and `TauCeti.SymplecticForm.` (`
 exists_eventually_memLp_and_eLpNorm_inv_sqrt_smul_floerOperator_preglueAffineEnd_le_of_associativity
-  `): the pre-gluing error at an input end of the associativity family is `O(e^{-κ R})` in `Lᵖ`.
+  `): the pre-gluing error at an input end of a sphere with moving input ends, and in particular of
+  the associativity family, is `O(e^{-κ R})` in `Lᵖ`.
 * `TauCeti.SymplecticForm.`
   `exists_eventually_exists_norm_le_ae_floerConformal_preglueAffineEnd_add_of_associativity` and
   `TauCeti.SymplecticForm.`
@@ -159,8 +165,8 @@ theorem exists_eventually_forall_norm_inv_sqrt_smul_fderiv_preglueAffineEnd_appl
     (isWeight_movingEndsWeight c).isOpen (ha i) (movingEndsInputBandChart c a i (ha i))
     (movingEndsInputBandChart_chart_eq_comp (ha i))
     (fun _ ↦ equivRealProdCLM_symm_movingEndsInputBandChart_chart_ne (ha i) hsep)
-    (Or.inr (ne_add_mul_endCenter_zero_of_mem i)) one_pos
-    (fun _ hζ ↦ one_le_movingEndsInputBandChart_scale_mul_sqrt_movingEndsWeight (ha i) hζ)
+    (Or.inr (ne_add_mul_endCenter_zero_of_mem i)) two_pi_pos
+    (fun ζ _ ↦ two_mul_pi_le_movingEndsInputBandChart_scale_mul_sqrt_movingEndsWeight (ha i) ζ)
     (fun _ hζ ↦ movingEndsInputBandChart_scale_mul_sqrt_movingEndsWeight_le ha hsep hζ)
     hx hxp hu hv hvp hκ huB hvB
     (by simpa only [realChart_add_mul_positiveEndChart_zero, movingEndChart_some] using hux)
@@ -177,6 +183,87 @@ variable [FiniteDimensional ℝ V] {H : Fin 3 → ℝ → V → ℝ} {Hout G G' 
   {J : ℝ × ℝ → V → AlmostComplexStructure V} {Ji : ℝ → V → AlmostComplexStructure V} {R₁ : ℝ}
 
 /-! ### The pre-gluing error -/
+
+/-- **The pre-gluing error at an input end of a sphere with moving input ends in `Lᵖ` of the
+cylindrical metric.** Let the scales `a j` be nonzero and the input discs `|w - c j| < |a j| / 2`
+pairwise disjoint, and let `K` be a perturbation whose datum read through the input end `i`,
+`w ↦ K(c i + a i w) ∘ (a i ·)`, is `H_i(t) dt` beyond the height `T₀`, for a one-periodic `C²`
+Hamiltonian `H_i`; let the structures `J` be a continuous family `J_i(t)` there, read in the chart
+`ψ_i` of the input end. Let `u` be `C¹` on the plane `U` minus the centers and solve there the
+Floer equation of `K`, with `u ∘ ψ_i` converging to a one-periodic orbit `x` of `H_i` in `C¹` at
+the exponential rate `κ > 0`, and let `v` be a `C¹` Floer cylinder of period one in `t` for
+`(J_i, H_i)` converging to `x` at the same rate as `s → -∞`. Then for every exponent `p` and every
+large `R` the Floer operator of the map `w_R = preglueAffineEnd (c i) (a i) 0 x u v R` pre-glued at
+the input end, measured in the cylindrical metric `ρ (ds² + dt²)` of
+`ρ = TauCeti.Floer.movingEndsWeight c`, is exponentially small: `ρ^(-1/2) F(w_R)` lies in
+`Lᵖ(U, ρ ds dt)` with norm at most `C' e^{-κ R}`. -/
+theorem
+exists_eventually_memLp_and_eLpNorm_inv_sqrt_smul_floerOperator_preglueAffineEnd_le_of_movingEnds
+    (ω : SymplecticForm V) {ι : Type*} [Fintype ι] {c a : ι → ℂ} (ha : ∀ j, a j ≠ 0)
+    (hsep : Pairwise fun i j ↦ ‖a i‖ / 2 + ‖a j‖ / 2 ≤ ‖c i - c j‖) (i : ι)
+    {K : ℂ → V → ℂ →L[ℝ] ℝ} {Hi : ℝ → V → ℝ} {T₀ : ℝ}
+    (hKH : ∀ w y, T₀ ≤ zero.endSign * (zero.endCoord w).re →
+      (K (c i + a i * w) y).comp (ContinuousLinearMap.mul ℝ ℂ (a i)) =
+        Hi (zero.endCoord w).im y • zero.endAngularForm w)
+    (hH : Periodic Hi 1) (hHs : ContDiff ℝ 2 (uncurry Hi))
+    (hJi : ∀ ζ : ℝ × ℝ, T₀ ≤ ζ.1 → J (movingEndChart c a (some i) ζ) = Ji ζ.2)
+    (hJc : Continuous (uncurry fun t y ↦ (Ji t y).toLinearMap.toContinuousLinearMap))
+    {x : ℝ → V} (hx : ∀ t, HasDerivAt x (ω.hamiltonianVectorField (Hi t) (x t)) t)
+    (hxp : Periodic x 1) {u v : ℝ × ℝ → V}
+    (hu : ContDiffOn ℝ 1 u {z : ℝ × ℝ | ∀ j, Complex.equivRealProdCLM.symm z ≠ c j})
+    (huF : ∀ z ∈ {z : ℝ × ℝ | ∀ j, Complex.equivRealProdCLM.symm z ≠ c j},
+      ω.floerOperator (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
+        (fun z y ↦ K (Complex.equivRealProdCLM.symm z) y 1)
+        (fun z y ↦ K (Complex.equivRealProdCLM.symm z) y Complex.I) u z = 0)
+    (hv : ContDiff ℝ 1 v) (hvp : ∀ s, Periodic (fun t ↦ v (s, t)) 1)
+    (hvF : ∀ z, ω.floerOperator (fun p y ↦ (Ji p.2 y).toLinearMap.toContinuousLinearMap)
+      (fun _ _ ↦ 0) (fun p ↦ Hi p.2) v z = 0)
+    {C κ : ℝ} (hκ : 0 < κ)
+    (hux : ∀ᶠ s in atTop, ∀ t ∈ Icc (0 : ℝ) 1,
+      ‖u (movingEndChart c a (some i) (s, t)) - x t‖ ≤ C * exp (-(κ * s)))
+    (hdux : ∀ᶠ s in atTop, ∀ t ∈ Icc (0 : ℝ) 1,
+      ‖fderiv ℝ (u ∘ movingEndChart c a (some i)) (s, t) -
+        (snd ℝ ℝ ℝ).smulRight (ω.hamiltonianVectorField (Hi t) (x t))‖ ≤ C * exp (-(κ * s)))
+    (hvx : ∀ᶠ s in atBot, ∀ t ∈ Icc (0 : ℝ) 1, ‖v (s, t) - x t‖ ≤ C * exp (κ * s))
+    (hdvx : ∀ᶠ s in atBot, ∀ t ∈ Icc (0 : ℝ) 1,
+      ‖fderiv ℝ v (s, t) - (snd ℝ ℝ ℝ).smulRight (ω.hamiltonianVectorField (Hi t) (x t))‖ ≤
+        C * exp (κ * s))
+    (p : ℝ≥0∞) :
+    ∃ C', ∀ᶠ R in atTop,
+      MemLp (fun z ↦ (√(movingEndsWeight c z))⁻¹ •
+          ω.floerOperator (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
+            (fun z y ↦ K (Complex.equivRealProdCLM.symm z) y 1)
+            (fun z y ↦ K (Complex.equivRealProdCLM.symm z) y Complex.I)
+            (preglueAffineEnd (c i) (a i) zero x u v R) z) p
+          (areaMeasure {z : ℝ × ℝ | ∀ j, Complex.equivRealProdCLM.symm z ≠ c j}
+            (movingEndsWeight c)) ∧
+        (eLpNorm (fun z ↦ (√(movingEndsWeight c z))⁻¹ •
+          ω.floerOperator (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
+            (fun z y ↦ K (Complex.equivRealProdCLM.symm z) y 1)
+            (fun z y ↦ K (Complex.equivRealProdCLM.symm z) y Complex.I)
+            (preglueAffineEnd (c i) (a i) zero x u v R) z) p
+          (areaMeasure {z : ℝ × ℝ | ∀ j, Complex.equivRealProdCLM.symm z ≠ c j}
+            (movingEndsWeight c))).toReal ≤ C' * exp (-(κ * R)) := by
+  -- On the input end `0` the end Hamiltonian is `H_i` itself.
+  have hHe : positiveEndHamiltonian (fun _ : Puncture ↦ Hi) zero = Hi :=
+    positiveEndHamiltonian_of_endSign_eq_one _ endSign_zero
+  exact
+    exists_eventually_memLp_and_eLpNorm_inv_sqrt_smul_floerOperator_preglueAffineEnd_le_of_bandChart
+    ω (isWeight_movingEndsWeight c).isOpen
+    ((isWeight_movingEndsWeight c).continuousOn.aemeasurable
+      (isWeight_movingEndsWeight c).isOpen.measurableSet)
+    (ha i) (movingEndsInputBandChart c a i (ha i)) (movingEndsInputBandChart_chart_eq_comp (ha i))
+    (funext (movingEndsInputBandChart_scale (ha i)))
+    (fun _ ↦ equivRealProdCLM_symm_movingEndsInputBandChart_chart_ne (ha i) hsep) two_pi_pos
+    (fun ζ _ ↦ two_mul_pi_le_movingEndsInputBandChart_scale_mul_sqrt_movingEndsWeight (ha i) ζ)
+    (fun _ hζ ↦ movingEndsInputBandChart_scale_mul_sqrt_movingEndsWeight_le ha hsep hζ)
+    (H := fun _ ↦ Hi) hKH hH hHs
+    (fun ζ hζ ↦ by
+      simpa only [realChart_add_mul_positiveEndChart_zero, movingEndChart_some] using hJi ζ hζ)
+    hJc (by simpa only [hHe] using hx) hxp hu huF hv hvp (by simpa only [hHe] using hvF) hκ
+    (by simpa only [realChart_add_mul_positiveEndChart_zero, movingEndChart_some] using hux)
+    (by simpa only [hHe, realChart_add_mul_comp_positiveEndChart_zero, movingEndChart_some] using
+      hdux) hvx (by simpa only [hHe] using hdvx) p
 
 /-- **The pre-gluing error at an input end of the associativity family in `Lᵖ` of the cylindrical
 metric.** For `L > 2`, let `H_i` be a `C²` Hamiltonian of period one, and let `J` be almost
@@ -250,37 +337,17 @@ exists_eventually_memLp_and_eLpNorm_inv_sqrt_smul_floerOperator_preglueAffineEnd
           (areaMeasure {z : ℝ × ℝ | ∀ j, Complex.equivRealProdCLM.symm z ≠
               associativityCenter (Real.exp (-(2 * π * L)) / 4) τ j}
             (movingEndsWeight (associativityCenter (Real.exp (-(2 * π * L)) / 4) τ)))).toReal ≤
-          C' * exp (-(κ * R)) := by
-  set c := associativityCenter (Real.exp (-(2 * π * L)) / 4) τ
-  set a := associativityScale (Real.exp (-(2 * π * L)) / 4) τ
-  -- Along the associativity path the input discs are disjoint.
-  obtain ⟨ha, hsep, -⟩ :=
-    associativityScale_ne_zero_and_pairwise_add_le_norm_sub_and_norm_add_le (L := L)
-      (by linarith) τ
-  -- On the input end `0` the end Hamiltonian is `H_i` itself.
-  have hHe : positiveEndHamiltonian (fun _ : Puncture ↦ H i) zero = H i :=
-    positiveEndHamiltonian_of_endSign_eq_one _ endSign_zero
-  exact
-    exists_eventually_memLp_and_eLpNorm_inv_sqrt_smul_floerOperator_preglueAffineEnd_le_of_bandChart
-    ω (isWeight_movingEndsWeight c).isOpen
-    ((isWeight_movingEndsWeight c).continuousOn.aemeasurable
-      (isWeight_movingEndsWeight c).isOpen.measurableSet)
-    (ha i) (movingEndsInputBandChart c a i (ha i)) (movingEndsInputBandChart_chart_eq_comp (ha i))
-    (funext (movingEndsInputBandChart_scale (ha i)))
-    (fun _ ↦ equivRealProdCLM_symm_movingEndsInputBandChart_chart_ne (ha i) hsep) one_pos
-    (fun _ hζ ↦ one_le_movingEndsInputBandChart_scale_mul_sqrt_movingEndsWeight (ha i) hζ)
-    (fun _ hζ ↦ movingEndsInputBandChart_scale_mul_sqrt_movingEndsWeight_le ha hsep hζ)
-    (K := associativityPerturbation H Hout G G' L τ) (H := fun _ ↦ H i) (T₀ := max R₁ 2)
+          C' * exp (-(κ * R)) :=
+  -- Along the associativity path the input discs are disjoint, and far out on the input end `i`
+  -- the associativity datum is `H_i(t) dt`.
+  have h := associativityScale_ne_zero_and_pairwise_add_le_norm_sub_and_norm_add_le (L := L)
+    (by linarith) τ
+  exists_eventually_memLp_and_eLpNorm_inv_sqrt_smul_floerOperator_preglueAffineEnd_le_of_movingEnds
+    ω h.1 h.2.1 i (K := associativityPerturbation H Hout G G' L τ) (T₀ := max R₁ 2)
     (fun _ y hw ↦ associativityPerturbation_add_mul_comp_mul_eq_smul_endAngularForm hL τ hH
       ((le_max_right R₁ 2).trans hw) y)
-    hH hHs
-    (fun ζ hζ ↦ by
-      simpa only [realChart_add_mul_positiveEndChart_zero, movingEndChart_some] using
-        hJiq ζ ((le_max_left R₁ 2).trans hζ))
-    hJi (by simpa only [hHe] using hx) hxp hu huF hv hvp (by simpa only [hHe] using hvF) hκ
-    (by simpa only [realChart_add_mul_positiveEndChart_zero, movingEndChart_some] using hux)
-    (by simpa only [hHe, realChart_add_mul_comp_positiveEndChart_zero, movingEndChart_some] using
-      hdux) hvx (by simpa only [hHe] using hdvx) p
+    hH hHs (fun ζ hζ ↦ hJiq ζ ((le_max_left R₁ 2).trans hζ)) hJi hx hxp hu huF hv hvp hvF hκ
+    hux hdux hvx hdvx p
 
 /-! ### Gluing -/
 
