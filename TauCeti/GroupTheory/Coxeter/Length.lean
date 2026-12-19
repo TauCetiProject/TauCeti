@@ -34,7 +34,8 @@ different Coxeter matrices. These facts feed the Poincaré polynomial in
 
 * `CoxeterSystem.lengthParityEquiv`: left multiplication by a simple reflection, as an
   equivalence between the even-length and the odd-length elements.
-* `CoxeterSystem.reducedWord`: a chosen reduced word for each element.
+* `CoxeterSystem.reducedWord`: a chosen reduced word for each element. The identity has
+  the empty word (`CoxeterSystem.reducedWord_one`).
 * `CoxeterSystem.lengthPowHom`: raising an element `a` with `a ^ 2 = 1` to the Coxeter length, as a
   homomorphism `W →* G`.
 
