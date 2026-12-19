@@ -15,12 +15,14 @@ import TauCeti.RingTheory.MvPolynomial.Polarization
 `TauCeti.polynomialsOfDegreeLE E t` is the span of the powers `x ↦ ⟪a, x⟫ ^ k`, with `a ∈ E`
 and `k ≤ t`, in the real functions on a real inner product space `E`. When `E` is
 finite-dimensional it is the space of all real polynomial functions of degree at most `t` on `E`
-(`TauCeti.OrthonormalBasis.polynomialsOfDegreeLE_eq_map`). This is the space whose averages define spherical
+(`TauCeti.OrthonormalBasis.polynomialsOfDegreeLE_eq_map`). This is the space whose averages define
+spherical
 designs.
 
 In the coordinates of an orthonormal basis it is the space `TauCeti.polynomialsDegLE` of
 functions given by multivariate polynomials of total degree at most `t`
-(`TauCeti.OrthonormalBasis.polynomialsOfDegreeLE_eq_map`): a power of a linear form expands into monomials of the
+(`TauCeti.OrthonormalBasis.polynomialsOfDegreeLE_eq_map`): a power of a linear form expands into
+monomials of the
 same degree, and conversely, by polarization
 (`TauCeti.MvPolynomial.span_sum_smul_X_pow_eq_homogeneousSubmodule`), the powers of linear
 forms span all homogeneous polynomials of their degree. Polarization in two variables also shows,
@@ -34,7 +36,8 @@ without any finiteness assumption on `E`, that the product of members of these s
 
 ## Main results
 
-* `TauCeti.OrthonormalBasis.polynomialsOfDegreeLE_eq_map`: in the coordinates of an orthonormal basis indexed by
+* `TauCeti.OrthonormalBasis.polynomialsOfDegreeLE_eq_map`: in the coordinates of an orthonormal
+  basis indexed by
   `ι`, `polynomialsOfDegreeLE E t` is the image of `polynomialsDegLE ι t`.
 * `TauCeti.polynomialsOfDegreeLE_euclideanSpace`: on `EuclideanSpace ℝ ι` the two spaces agree.
 * `TauCeti.eval_inner_mem_polynomialsOfDegreeLE`: a homogeneous polynomial of degree `d`
@@ -136,25 +139,6 @@ theorem continuous_of_mem_polynomialsOfDegreeLE {t : ℕ} {f : E → ℝ}
   | add f g _ _ hf hg => exact hf.add hg
   | smul c f _ hf => exact hf.const_smul c
 
-private theorem eval_inner_mem_polynomialsOfDegreeLE_of_fintype {σ : Type*} [Fintype σ] {d : ℕ}
-    {p : MvPolynomial σ ℝ} (hp : p ∈ homogeneousSubmodule σ ℝ d) (a : σ → E) :
-    (fun x ↦ eval (fun i ↦ ⟪a i, x⟫_ℝ) p) ∈ polynomialsOfDegreeLE E d := by
-  -- by polarization, `p` is a combination of powers `(∑ i, y i • X i) ^ d`
-  rw [← TauCeti.MvPolynomial.span_sum_smul_X_pow_eq_homogeneousSubmodule Set.univ
-    (fun q hq ↦ MvPolynomial.funext fun x ↦ by simpa using hq x trivial)] at hp
-  let φ : MvPolynomial σ ℝ →ₗ[ℝ] (E → ℝ) :=
-    LinearMap.pi fun x ↦ (aeval fun i ↦ ⟪a i, x⟫_ℝ).toLinearMap
-  have h := Submodule.mem_map_of_mem (f := φ) hp
-  rw [Submodule.map_span] at h
-  convert Submodule.span_le.2 ?_ h using 1
-  · ext x
-    simp [φ]
-  · rintro _ ⟨_, ⟨y, -, rfl⟩, rfl⟩
-    rw [SetLike.mem_coe]
-    convert inner_pow_mem_polynomialsOfDegreeLE le_rfl (∑ i, y i • a i) using 1
-    ext x
-    simp [φ, sum_inner, real_inner_smul_left]
-
 /-- A homogeneous polynomial `p` of degree `d`, evaluated at the linear forms `⟪a i, ·⟫`, is a
 polynomial function of degree at most `d`. -/
 theorem eval_inner_mem_polynomialsOfDegreeLE {σ : Type*} {d : ℕ}
@@ -164,13 +148,25 @@ theorem eval_inner_mem_polynomialsOfDegreeLE {σ : Type*} {d : ℕ}
   have hq : q ∈ homogeneousSubmodule (Fin n) ℝ d := by
     rw [mem_homogeneousSubmodule] at hp ⊢
     intro m hm
-    have hcoeff : coeff (m.mapDomain f) (rename f q) ≠ 0 := by
-      rwa [coeff_rename_mapDomain f hf]
+    have hcoeff : MvPolynomial.coeff (m.mapDomain f) (rename f q) ≠ 0 := by
+      rwa [MvPolynomial.coeff_rename_mapDomain f hf]
     have hdeg := hp hcoeff
     simpa [Finsupp.weight_apply, Finsupp.sum_mapDomain_index] using hdeg
-  convert eval_inner_mem_polynomialsOfDegreeLE_of_fintype hq (fun j ↦ a (f j)) using 1
-  ext x
-  exact MvPolynomial.eval_rename f (fun i ↦ ⟪a i, x⟫_ℝ) q
+  -- by polarization on `Fin n`, `q` is a combination of powers `(∑ j, y j • X j) ^ d`
+  rw [← TauCeti.MvPolynomial.span_sum_smul_X_pow_eq_homogeneousSubmodule Set.univ
+    (fun r hr ↦ MvPolynomial.funext fun x ↦ by simpa using hr x trivial)] at hq
+  let φ : MvPolynomial (Fin n) ℝ →ₗ[ℝ] (E → ℝ) :=
+    LinearMap.pi fun x ↦ (aeval fun j ↦ ⟪a (f j), x⟫_ℝ).toLinearMap
+  have h := Submodule.mem_map_of_mem (f := φ) hq
+  rw [Submodule.map_span] at h
+  convert Submodule.span_le.2 ?_ h using 1
+  · ext x
+    simpa [φ] using MvPolynomial.eval_rename f (fun i ↦ ⟪a i, x⟫_ℝ) q
+  · rintro _ ⟨_, ⟨y, -, rfl⟩, rfl⟩
+    rw [SetLike.mem_coe]
+    convert inner_pow_mem_polynomialsOfDegreeLE le_rfl (∑ j, y j • a (f j)) using 1
+    ext x
+    simp [φ, sum_inner, real_inner_smul_left]
 
 /-- The product of polynomial functions of degrees at most `s` and `t` is a polynomial function of
 degree at most `s + t`. -/
