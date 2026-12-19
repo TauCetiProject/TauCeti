@@ -49,6 +49,10 @@ satisfies `(z - c) * (u - c) ≤ 0` for every `u` of the interval: if `z` lies o
 then `c` is the endpoint between `z` and `u`. This is the variational inequality that
 characterizes the nearest point of an interval, and pointwise that of a box of functions.
 
+In a linearly ordered ring, a monotone map `f` satisfies `f c * a ≤ f t * a` whenever
+`(t - c) * a ≥ 0`: the multiplier `a` has the sign of `t - c`. This is the pointwise step of a
+Neyman–Pearson comparison, with `f` the exponential and `a` the difference of two tests.
+
 ## Main results
 
 * `TauCeti.ite_inv_zpow_ite_mul_pos`: nonzero rescaling of a nonzero scalar preserves its
@@ -71,6 +75,8 @@ characterizes the nearest point of an interval, and pointwise that of a box of f
   `c = min b (max a z)` is `z` clamped to `[a, b]`.
 * `TauCeti.max_mul_max_lt_of_mul_lt`: `max a 0 * max b 0 < c` from `0 < c` and `a * b < c`, and
   its scaled variant `TauCeti.max_mul_two_mul_max_lt_of_mul_two_mul_lt`.
+* `Monotone.mul_le_mul_of_sub_mul_nonneg`: `f c * a ≤ f t * a` for monotone `f` when
+  `(t - c) * a ≥ 0`.
 -/
 
 public section
@@ -241,3 +247,17 @@ theorem max_mul_two_mul_max_lt_of_mul_two_mul_lt {α : Type*} [Semiring α] [Lin
     rw [mul_max_of_nonneg _ _ zero_le_two, mul_zero]] at this
 
 end TauCeti
+
+namespace Monotone
+
+/-- A monotone map respects the sign of a multiplier: if `(t - c) * a ≥ 0`, then
+`f c * a ≤ f t * a`. -/
+theorem mul_le_mul_of_sub_mul_nonneg {α : Type*} [Ring α] [LinearOrder α] [IsStrictOrderedRing α]
+    {f : α → α} (hf : Monotone f) {t c a : α} (h : 0 ≤ (t - c) * a) : f c * a ≤ f t * a := by
+  rcases lt_trichotomy c t with hct | rfl | hct
+  · exact mul_le_mul_of_nonneg_right (hf hct.le) (nonneg_of_mul_nonneg_right h (sub_pos.2 hct))
+  · exact le_rfl
+  · refine mul_le_mul_of_nonpos_right (hf hct.le) (le_of_not_gt fun ha ↦ ?_)
+    exact (mul_neg_of_neg_of_pos (sub_neg.2 hct) ha).not_ge h
+
+end Monotone
