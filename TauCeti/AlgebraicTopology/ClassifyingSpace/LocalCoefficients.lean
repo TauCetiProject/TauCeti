@@ -132,8 +132,10 @@ long exact sequences.
 
 ## Main results
 
-* `TauCeti.classifyingSpaceTwistedHomologyIsoGroupHomology_def`,
-  `TauCeti.classifyingSpaceTwistedHomologyIsoGroupHomology_hom_naturality`,
+* `TauCeti.classifyingSpaceTwistedHomologyIsoGroupHomology_def`: the isomorphism is
+  `IsQuotientCoveringMap.twistedHomologyIsoGroupHomology` for the orbit map of
+  `universalGSpace G`.
+* `TauCeti.classifyingSpaceTwistedHomologyIsoGroupHomology_hom_naturality`,
   `TauCeti.classifyingSpaceTwistedHomologyIsoGroupHomology_inv_naturality`: the isomorphism is
   natural in the coefficients.
 * `MonoidHom.classifyingSpaceTwistedHomologyIsoGroupHomology_hom_naturality`,
