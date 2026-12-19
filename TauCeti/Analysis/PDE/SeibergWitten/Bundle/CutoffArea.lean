@@ -116,15 +116,10 @@ theorem integralTopForm_cutoffCurrent_wedge_eq_neg (hL : cov.IsHermitianLine J)
   let Θ : SmoothForm I M ℝ 2 :=
     ⟨_, (hL.isSmoothForm_cutoffCurrent hα hχ hχ₀).mem_smoothBundleForms⟩
   let f : SmoothForm I M ℝ 2 := ⟨_, hL.isSmoothForm_lineCurvatureForm.mem_smoothBundleForms⟩
-  let τ : SmoothForm I M ℝ 1 :=
-    ⟨_, (isSmoothForm_cutoffPhaseForm (cov := cov) hL.contMDiff hα hχ hχ₀).mem_smoothBundleForms⟩
   -- `Θ - (0 - f) = Θ + f = d(χ(|α|²) τ)` is exact.
   have hexact : Θ - (0 - f) ∈ exactForms I M 2 := by
-    rw [exactForms_succ]
-    refine ⟨τ, Subtype.ext ?_⟩
-    simp only [Θ, f, τ, mextDerivₗ_apply, zero_sub, sub_neg_eq_add, Submodule.coe_add]
-    funext x
-    rw [Pi.add_apply, CovariantDerivative.cutoffCurrent_apply, sub_add_cancel]
+    rw [zero_sub, sub_neg_eq_add]
+    exact hL.cutoffCurrent_add_lineCurvatureForm_mem_exactForms hα hχ hχ₀ rfl rfl
   rw [integralTopForm_wedge_eq_of_sub_mem_exactForms o hexact hζ,
     integralTopForm_wedge_sub_left o 0 f ((mem_compactlySupportedClosedForms I).1 hζ).1]
   simp [f]

@@ -23,7 +23,9 @@ Mathlib's `YoungDiagram.rowLens` records the lengths of the rows of a Young diag
 counts the cells of a diagram row by row: the first `k` row lengths sum to the number of cells
 lying in the first `k` rows, whether those lengths are summed as
 `∑ i ∈ Finset.range k, μ.rowLen i` or as `(μ.rowLens.take k).sum`, and each further row adds
-its length to the partial sum (`YoungDiagram.sum_take_succ_rowLens`).  Read as a multiset, the row
+its length to the partial sum (`YoungDiagram.sum_take_succ_rowLens`).  A linear relation between
+the rows of several diagrams sums to one between their sizes
+(`YoungDiagram.card_add_card_add_rowLen_zero_eq`).  Read as a multiset, the row
 lengths are the lengths of the rows `i < μ.colLen 0` (`YoungDiagram.coe_rowLens`), so sums and
 counts over them are sums and counts over rows (`YoungDiagram.sum_map_coe_rowLens`,
 `YoungDiagram.card_filter_coe_rowLens`).  Since
@@ -192,12 +194,39 @@ theorem card_eq_sum_range_rowLen (μ : YoungDiagram) {N : ℕ} (hN : μ.colLen 0
   refine (congrArg Finset.card (Finset.filter_true_of_mem fun c hc => ?_)).symm
   exact (lt_colLen_zero_of_mem hc).trans_le hN
 
+/-- **The sizes of Young diagrams with a linear relation between their rows, shifted by one.** If
+`μ_(i+1) + ρ_i = ν_i + ν'_(i+1)` for every `i`, then summing over `i` gives
+`(|μ| - μ_0) + |ρ| = |ν| + (|ν'| - ν'_0)`, stated here without subtraction. -/
+theorem card_add_card_add_rowLen_zero_eq {μ ρ ν ν' : YoungDiagram}
+    (h : ∀ i, μ.rowLen (i + 1) + ρ.rowLen i = ν.rowLen i + ν'.rowLen (i + 1)) :
+    μ.card + ρ.card + ν'.rowLen 0 = ν.card + ν'.card + μ.rowLen 0 := by
+  obtain ⟨n, hμ, hρ, hν, hν'⟩ :
+      ∃ n, μ.colLen 0 ≤ n ∧ ρ.colLen 0 ≤ n ∧ ν.colLen 0 ≤ n ∧ ν'.colLen 0 ≤ n :=
+    ⟨μ.colLen 0 + ρ.colLen 0 + ν.colLen 0 + ν'.colLen 0, by omega, by omega, by omega, by omega⟩
+  have hsum := Finset.sum_congr (rfl : Finset.range n = _) fun i _ => h i
+  rw [Finset.sum_add_distrib, Finset.sum_add_distrib, ← ρ.card_eq_sum_range_rowLen hρ,
+    ← ν.card_eq_sum_range_rowLen hν] at hsum
+  rw [μ.card_eq_sum_range_rowLen (hμ.trans n.le_succ),
+    ν'.card_eq_sum_range_rowLen (hν'.trans n.le_succ), Finset.sum_range_succ',
+    Finset.sum_range_succ']
+  omega
+
 /-- The sum of the column lengths of a Young diagram over any `k ≥ μ.rowLen 0` equals `μ.card`. -/
 theorem sum_colLen_eq_card (μ : YoungDiagram) {k : ℕ} (hk : μ.rowLen 0 ≤ k) :
     ∑ j : Fin k, μ.colLen j = μ.card := by
   rw [Fin.sum_univ_eq_sum_range, ← μ.card_transpose,
     card_eq_sum_range_rowLen μ.transpose (by simpa using hk)]
   simp only [rowLen_transpose]
+
+/-- A row of a Young diagram has at most as many cells as the diagram. -/
+theorem rowLen_le_card (μ : YoungDiagram) (i : ℕ) : μ.rowLen i ≤ μ.card := by
+  rw [μ.rowLen_eq_card]
+  exact Finset.card_le_card (Finset.filter_subset _ _)
+
+/-- A column of a Young diagram has at most as many cells as the diagram. -/
+theorem colLen_le_card (μ : YoungDiagram) (j : ℕ) : μ.colLen j ≤ μ.card := by
+  rw [μ.colLen_eq_card]
+  exact Finset.card_le_card (Finset.filter_subset _ _)
 
 /-- **The cells of a Young diagram carrying a given property, counted row by row.**  The range of
 summation is any range of rows containing all of them, as in
@@ -597,6 +626,38 @@ theorem mem_cells_sdiff_of_le {inner outer : YoungDiagram} {c₁ c₂ : ℕ × �
     c₁ ∈ outer.cells \ inner.cells ∧ c₂ ∈ outer.cells \ inner.cells := by
   simp only [Finset.mem_sdiff, mem_cells]
   exact ⟨⟨outer.isLowerSet hc h₂, h₁⟩, h₂, fun h => h₁ (inner.isLowerSet hc h)⟩
+
+/-- For cells `a ≤ b` of the skew shape `outer / inner`, ordered componentwise, the cell in the
+row of `b` and the column of `a` is also a cell of the skew shape. -/
+theorem mk_mem_cells_sdiff_of_le {inner outer : YoungDiagram} {a b : ℕ × ℕ}
+    (ha : a ∈ outer.cells \ inner.cells) (hb : b ∈ outer.cells \ inner.cells) (hab : a ≤ b) :
+    (b.1, a.2) ∈ outer.cells \ inner.cells := by
+  rw [Finset.mem_sdiff] at ha hb ⊢
+  exact ⟨outer.up_left_mem le_rfl hab.2 hb.1, fun h => ha.2 (inner.up_left_mem hab.1 le_rfl h)⟩
+
+/-- Along two skew cells `a ≤ b` of `outer / inner`, ordered componentwise, a function on the skew
+cells that weakly increases along each row and strictly increases down each column weakly
+increases, and strictly when `b` lies in a lower row than `a`. -/
+theorem apply_le_apply_and_lt_of_le {inner outer : YoungDiagram} {σ : Type*} [Preorder σ]
+    {g : ↥(outer.cells \ inner.cells) → σ}
+    (hr : ∀ c d : ↥(outer.cells \ inner.cells), c.val.1 = d.val.1 → c.val.2 < d.val.2 →
+      g c ≤ g d)
+    (hc : ∀ c d : ↥(outer.cells \ inner.cells), c.val.2 = d.val.2 → c.val.1 < d.val.1 →
+      g c < g d)
+    {a b : ↥(outer.cells \ inner.cells)} (hab : a ≤ b) :
+    g a ≤ g b ∧ (a.val.1 < b.val.1 → g a < g b) := by
+  -- Pass through the cell in the row of `b` and the column of `a`.
+  let c : ↥(outer.cells \ inner.cells) :=
+    ⟨(b.val.1, a.val.2), mk_mem_cells_sdiff_of_le a.property b.property hab⟩
+  have hrow : g c ≤ g b := by
+    rcases hab.2.lt_or_eq with h | h
+    · exact hr c b rfl h
+    · exact (congrArg g (Subtype.ext (Prod.ext rfl h) : c = b)).le
+  have hcol (h : a.val.1 < b.val.1) : g a < g c := hc a c rfl h
+  refine ⟨?_, fun h => (hcol h).trans_le hrow⟩
+  rcases hab.1.lt_or_eq with h | h
+  · exact (hcol h).le.trans hrow
+  · exact (congrArg g (Subtype.ext (Prod.ext h rfl) : a = c)).le.trans hrow
 
 end YoungDiagram
 

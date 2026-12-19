@@ -8,7 +8,6 @@ module
 public import TauCeti.RingTheory.MvPolynomial.StronglyDvd
 
 import Mathlib.FieldTheory.Finite.Polynomial
-import TauCeti.Algebra.MvPolynomial.Eval
 
 /-!
 # Multivariate polynomials that are squares modulo four
@@ -77,7 +76,7 @@ that agree coordinatewise modulo two. -/
 theorem four_dvd_eval_sub_eval_of_eq_sq_sub_four_mul {σ R : Type*} [CommRing R]
     {d s t : MvPolynomial σ R} {a b : σ → R} (h : d = s ^ 2 - 4 * t)
     (hab : ∀ i, 2 ∣ b i - a i) : 4 ∣ eval b d - eval a d := by
-  obtain ⟨c, hc⟩ := dvd_eval_sub_eval s hab
+  obtain ⟨c, hc⟩ := dvd_eval_sub_of_forall_dvd_sub s hab
   have hb : eval b s = eval a s + 2 * c := by linear_combination hc
   refine ⟨c * (eval a s + c) - (eval b t - eval a t), ?_⟩
   simp only [h, map_sub, map_pow, map_mul, map_ofNat, hb]

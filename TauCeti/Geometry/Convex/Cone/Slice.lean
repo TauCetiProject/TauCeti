@@ -104,7 +104,7 @@ theorem exists_sum_smul_of_mem_hull {s : Finset (V × K)} {p : V × K}
     ∃ c : V × K → {t : K // 0 ≤ t},
       ∑ z ∈ s, (c z : K) • z.1 = p.1 ∧ ∑ z ∈ s, (c z : K) * z.2 = p.2 := by
   obtain ⟨c, -, he⟩ := Submodule.mem_span_finset.mp hp
-  refine ⟨c, ?_, ?_⟩
+  refine ⟨fun z ↦ ⟨c z, (c z).val_nonneg⟩, ?_, ?_⟩
   · simpa only [Prod.fst_sum, Prod.smul_fst, ← Nonneg.coe_smul] using congrArg Prod.fst he
   · simpa only [Prod.snd_sum, Prod.smul_snd, ← Nonneg.coe_smul, smul_eq_mul]
       using congrArg Prod.snd he

@@ -91,6 +91,8 @@ identity from which the second derivative of an isometry between two metrics is 
   `(t, x) ↦ ⟪ν, x⟫ / t` is `(τ, y) ↦ (⟪ν, y⟫ - (⟪ν, x⟫ / t) τ) / t`.
 * `TauCeti.contDiff_div_two_mul_norm_sq`, `TauCeti.contDiff_uncurry_div_two_mul_norm_sq`: the
   scaled squared norms `(c / 2) ‖y‖²` are smooth, jointly in `y` and a smooth coefficient `c`.
+* `TauCeti.contDiff_uncurry_mul_norm_sq`: the time-constant Hamiltonian `(t, y) ↦ a ‖y‖²` is
+  jointly smooth.
 * `TauCeti.fderiv_inner_sub_inner_apply`: the derivative of `y ↦ ⟪f y, ζ⟫ - ⟪y, ξ⟫` in the
   direction `v` is `⟪v, (Df(x))† ζ - ξ⟫`.
 * `TauCeti.norm_iteratedFDeriv_succ_inner_sub_inner_le`: the bound on the derivatives of order at
@@ -301,6 +303,12 @@ theorem contDiff_div_two_mul_norm_sq (c : ℝ) : ContDiff ℝ n fun y : G ↦ c 
 theorem contDiff_uncurry_div_two_mul_norm_sq {c : X → ℝ} (hc : ContDiff ℝ n c) :
     ContDiff ℝ n (Function.uncurry fun x (y : G) ↦ c x / 2 * ‖y‖ ^ 2) :=
   ((hc.comp contDiff_fst).div_const 2).mul ((contDiff_norm_sq 𝕜).comp contDiff_snd)
+
+/-- The time-constant quadratic Hamiltonian `(t, y) ↦ a ‖y‖²` on an inner product space over
+`𝕜 = ℝ` or `ℂ` is jointly smooth of every order. -/
+theorem contDiff_uncurry_mul_norm_sq (a : ℝ) :
+    ContDiff ℝ n (Function.uncurry fun (_ : ℝ) (y : G) ↦ a * ‖y‖ ^ 2) :=
+  contDiff_const.mul ((contDiff_norm_sq 𝕜).comp contDiff_snd)
 
 end TauCeti
 

@@ -15,6 +15,7 @@ import TauCeti.Analysis.Convex.Triangle
 import TauCeti.Analysis.Normed.Affine.AddTorsor.Bases
 import TauCeti.Data.Fin.Tuple.Basic
 import TauCeti.LinearAlgebra.AffineSpace.Simplex.Basic
+import TauCeti.Topology.Algebra.Affine.Segment
 
 /-!
 # Open simplices
@@ -117,8 +118,8 @@ theorem AffineIndependent.mem_intrinsicInterior_convexHull_iff (hp : AffineIndep
     refine hx0.lt_of_ne fun hwi => ?_
     -- Moving from `x` slightly away from `p i` stays in the convex hull, where `f i ≥ 0`, but
     -- makes the weight of `p i` negative.
-    have hcont : Tendsto (fun ε : ℝ => AffineMap.lineMap x (p i) ε) (𝓝 0) (𝓝 x) := by
-      simpa using (AffineMap.lineMap_continuous (R := ℝ) (p := x) (q := p i)).tendsto (0 : ℝ)
+    have hcont : Tendsto (fun ε : ℝ => AffineMap.lineMap x (p i) ε) (𝓝 0) (𝓝 x) :=
+      AffineMap.tendsto_lineMap_zero x (p i)
     obtain ⟨ε, hε, hεneg⟩ := (((hcont.eventually hev).filter_mono nhdsWithin_le_nhds).and
       (self_mem_nhdsWithin (s := Iio 0))).exists
     have hmem : 0 ≤ f i (AffineMap.lineMap x (p i) ε) :=

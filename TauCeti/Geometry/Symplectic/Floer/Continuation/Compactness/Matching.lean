@@ -111,12 +111,8 @@ private theorem endData (hω : ω.IsNondegenerate) {H : ℝ → M → ℝ}
         ∀ᶠ y in 𝓝 (x 0), ∀ x' ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1,
           x' 0 = y → x' = x := by
   -- The structures `J_e(t)` are uniformly tame, by periodicity in `t`.
-  obtain ⟨c, hc, hJc⟩ := hω.exists_pos_forall_mul_norm_mvfderiv_sq_le_of_periodic one_pos hJper
-    isCompact_univ (fun α _ ↦ (contDiffOn_almostComplexInChartAt_comp
-      (J := fun z : ℝ × ℝ ↦ Je z.2) (f := fun t ↦ ((0 : ℝ), t)) (hJs α)
-      (contDiff_const.prodMk contDiff_id) (S := univ ×ˢ (extChartAt I α).target)
-      fun _ hp ↦ ⟨mem_univ _, hp.2⟩).continuousOn.mono fun _ hp ↦ ⟨mem_univ _, hp.2⟩)
-    (fun t _ x _ ↦ hJt t x) he
+  obtain ⟨c, hc, hJc⟩ := hω.exists_pos_forall_mul_norm_mvfderiv_sq_le_of_periodic_of_snd one_pos
+    hJper isCompact_univ (fun α _ ↦ (hJs α).continuousOn) (fun t _ x _ ↦ hJt t x) he
   -- Nondegenerate orbits are isolated.
   have : T2Space M := .of_injective_continuous he_inj he.continuous
   exact ⟨hH.of_le (by norm_num), fun α ↦ hω.contDiffOn_hamiltonianVectorFieldInChartAt_snd

@@ -88,6 +88,31 @@ theorem coe_unitDiscStandardAutomorphismBoundary (u : Circle) (a : Complex.UnitD
       (u : ℂ) * ((ζ - a) / (1 - conj (a : ℂ) * ζ)) :=
   (rfl)
 
+/-- The squared displacement of a unit-circle point under a standard disc automorphism with
+rotation parameter one is twice the real part of its displacement paired with the centre. -/
+theorem norm_sub_unitDiscStandardAutomorphismBoundary_sq (c : Complex.UnitDisc) (x : Circle) :
+    ‖(x : ℂ) - (unitDiscStandardAutomorphismBoundary 1 c x : ℂ)‖ ^ 2 =
+      2 * (conj (c : ℂ) * ((x : ℂ) -
+        (unitDiscStandardAutomorphismBoundary 1 c x : ℂ))).re := by
+  let y := unitDiscStandardAutomorphismBoundary 1 c x
+  have hy : (y : ℂ) = ((x : ℂ) - c) / (1 - conj (c : ℂ) * (x : ℂ)) := by
+    simp only [y, coe_unitDiscStandardAutomorphismBoundary, Circle.coe_one, one_mul]
+  have hrel : (x : ℂ) - y = c - conj (c : ℂ) * (x : ℂ) * y := by
+    have hden := (div_eq_iff
+      (one_sub_conj_mul_ne_zero_of_norm_le_one_of_norm_lt_one x.norm_coe.le c.norm_lt_one)).1
+      hy.symm
+    linear_combination hden
+  have hprod : (x : ℂ) * y * conj ((x : ℂ) - y) = -((x : ℂ) - y) := by
+    simp only [map_sub]
+    linear_combination (y : ℂ) * x.coe_mul_conj_self - (x : ℂ) * y.coe_mul_conj_self
+  have hsq : (((x : ℂ) - y) * conj ((x : ℂ) - y)) =
+      (c : ℂ) * conj ((x : ℂ) - y) + conj (c : ℂ) * ((x : ℂ) - y) := by
+    linear_combination conj ((x : ℂ) - y) * hrel - conj (c : ℂ) * hprod
+  have hr := congrArg Complex.re hsq
+  rw [Complex.mul_conj, Complex.ofReal_re, Complex.normSq_eq_norm_sq] at hr
+  simpa only [two_mul, Complex.add_re, Complex.mul_re, Complex.conj_re, Complex.conj_im,
+    mul_neg, neg_mul, sub_neg_eq_add, mul_comm] using hr
+
 /-- **Continuity at the boundary.** As `z ∈ 𝔻` tends to a point `ζ` of the unit circle, the
 standard automorphism `z ↦ u (z - a) / (1 - conj a z)` tends to its boundary value at `ζ`. -/
 theorem tendsto_unitDiscStandardAutomorphismEquiv_comap_nhds (u : Circle) (a : Complex.UnitDisc)

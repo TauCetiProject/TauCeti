@@ -300,12 +300,8 @@ theorem scalarCurvature_eq_of_forall_inner_eq_cylinder [I.Boundaryless] [FiniteD
     ((g t).toNondegenerateMetric.toMatrix₂_chartMetric_extChartAt_self b x).trans <|
       congrArg of <| funext₂ fun i j ↦ (g t).toNondegenerateMetric_apply x (b i) (b j)
   have hgram := toMatrix₂_chartMetric_of_forall_inner_eq_cylinder hG x t b
-  generalize hA' : LinearMap.toMatrix₂ b b
+  generalize LinearMap.toMatrix₂ b b
     ((g t).toNondegenerateMetric.chartMetric x (extChartAt I x x)).toBilinForm = A at hAeq hgram ⊢
-  have hA : IsUnit A := by
-    rw [Matrix.isUnit_iff_isUnit_det, ← hA']
-    exact ((LinearMap.nondegenerate_iff_det_ne_zero b).1
-      ((g t).toNondegenerateMetric.nondegenerate_chartMetric hz₀)).isUnit
   have hAs : A.IsSymm := by
     rw [hAeq]
     exact IsSymm.ext fun i j ↦ by simp [(g t).symm x (b i) (b j)]
@@ -322,14 +318,16 @@ theorem scalarCurvature_eq_of_forall_inner_eq_cylinder [I.Boundaryless] [FiniteD
   have e₄ (v w : E) := (deriv_chartMetric_apply_of_forall_inner_eq_cylinder hG x t v w t).2
   have hsymm (v w : E) : (fun s ↦ (g s).inner x v w) = fun s ↦ (g s).inner x w v :=
     funext fun s ↦ (g s).symm x v w
-  rw [hgram, scalarCurvatureOfJet_fromBlocks_one hA (fun k i ↦ (hz _ _ (by simp [hbr]) _ 0).1)
-    (fun k j ↦ (hz _ _ (by simp [hbr]) _ 0).1) (fun k ↦ (hz _ _ (by simp [hbr]) _ 0).1)
-    (fun m k i ↦ (hz _ _ (by simp [hbr]) _ _).2) (fun m k j ↦ (hz _ _ (by simp [hbr]) _ _).2)
-    (fun m k ↦ (hz _ _ (by simp [hbr]) _ _).2) (fun i j ↦ by simp only [hbl, hbr, e₃, hsymm])
-    hAs (fun i j ↦ by simp only [hbl, hbr, e₄, hsymm])]
-  have h₂ (f : ℝ → ℝ) : iteratedDeriv 2 f = deriv (deriv f) := by
-    rw [iteratedDeriv_succ, iteratedDeriv_one]
-  simp only [hbl, hbr, e₁, e₂, e₃, e₄, hAeq, h₂]
+  rw [hgram, scalarCurvatureOfJet_fromBlocks_one (hAs := hAs)]
+  · have h₂ (f : ℝ → ℝ) : iteratedDeriv 2 f = deriv (deriv f) := by
+      rw [iteratedDeriv_succ, iteratedDeriv_one]
+    simp only [hbl, hbr, e₁, e₂, e₃, e₄, hAeq, h₂]
+  case hds => exact fun i j ↦ by simp only [hbl, hbr, e₃, hsymm]
+  all_goals
+    intros
+    first
+    | exact (hz _ _ (by simp [hbr]) _ 0).1
+    | exact (hz _ _ (by simp [hbr]) _ _).2
 
 /-- **The scalar curvature of a reparametrised cylinder.** Let `G` be a metric on `M × ℝ` which is
 the cylinder metric `g τ + dτ²` at every point `(y, τ)`, and `φ : ℝ → ℝ` smooth, so that

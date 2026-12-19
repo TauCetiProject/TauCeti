@@ -230,6 +230,10 @@ theorem apply_add_of_apply_eq_one {x y : W} (h : β x y = 1) (v : X) :
 @[simp]
 theorem norm_apply : ‖ϱ x v‖ = ‖v‖ := ϱ.norm_apply' x v
 
+@[simp]
+theorem enorm_apply : ‖ϱ x v‖ₑ = ‖v‖ₑ := by
+  rw [← ofReal_norm, ϱ.norm_apply, ofReal_norm]
+
 theorem continuous_uncurry : Continuous fun p : W × X ↦ ϱ p.1 p.2 := ϱ.continuous_uncurry'
 
 @[fun_prop]

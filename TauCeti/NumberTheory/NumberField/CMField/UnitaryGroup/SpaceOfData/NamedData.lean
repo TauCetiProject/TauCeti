@@ -55,6 +55,8 @@ map `c ↦ Σ_y c_y ρ(y) 1_{B_S}`, which consists exactly of the Schwartz–Bru
 * `TauCeti.WeilData.innerSL_schrodingerOp`: `⟨Ψ·f, Ψ'·f'⟩ = ⟨Ψ, Ψ'⟩_S · ⟨P^S f, P^S f'⟩`, and
   `TauCeti.WeilData.projOn_schrodingerOp`: `P^S(Ψ·f) = ⟨1_{B_S}, Ψ⟩_S · P^S f`.
 * `TauCeti.WeilData.schrodingerOp_mem_finitePart`: `Ψ·f ∈ 𝒮_f(V)` for `f ∈ 𝒮_f(V)`.
+* `TauCeti.WeilData.realIntegrated_schrodingerOp`: the real insertion commutes with naming,
+  `v ⊗ (Ψ·f) = Ψ·(v ⊗ f)`.
 * `TauCeti.WeilData.schrodingerOp_mul`: for disjoint `S`, `T` with `S ∪ T` disjoint from its
   conjugate, `Ψ` above `S` and `Ψ'` above `T`, `(ΨΨ')·f = Ψ·(Ψ'·f)`; its two cases for translates
   of boxes are `TauCeti.WeilData.schrodingerAct_indicator_mul_schrodingerAct_indicator` (on the
@@ -437,6 +439,21 @@ theorem schrodingerOp_mem_finitePart
   rw [dataHeisenbergRep_finVec_eq_inv_smul_finHeisenbergOp]
   exact Submodule.smul_mem _ _
     (W.finHeisenbergOp_mem_finitePart s _ (W.projOn_mem_finitePart hf))
+
+/-- **The real insertion commutes with naming**: `v ⊗ (Ψ·f) = Ψ·(v ⊗ f)` for `S` disjoint from its
+conjugate, `Ψ` in the range of the coefficient map, `v` a Fock vector and `f ∈ 𝒮(V)`. -/
+theorem realIntegrated_schrodingerOp [DecidableEq (InfinitePlace E)]
+    (hc : indicatorOne (K := E) S * star (indicatorOne (K := E) S) = 0)
+    (Ψ : LinearMap.range (W.schrodingerCombination (n := n) S))
+    (v : Fock.FockSpace (Fock.blockSign (InfinitePlace E) s)) (f : W.spaceOfData s) :
+    W.realIntegrated s v (W.schrodingerOp s hc Ψ f) =
+      W.schrodingerOp s hc Ψ (W.realIntegrated s v f) := by
+  -- `Ψ·` is a combination of finite Heisenberg operators after `P^S`, and the real insertion
+  -- commutes with both.
+  obtain ⟨_, c, rfl⟩ := Ψ
+  simp only [schrodingerOp_schrodingerCombination, heisenbergCombination_apply, Finsupp.sum,
+    map_sum, map_smul, ← projOn_realIntegrated,
+    dataHeisenbergRep_finVec_eq_inv_smul_finHeisenbergOp, realIntegrated_finHeisenbergOp]
 
 /-! ### Names over disjoint sets of places -/
 

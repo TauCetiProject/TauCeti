@@ -143,6 +143,12 @@ theorem hom_id_eq_bialgHom_id {H : _root_.CommHopfAlgCat.{v} R} :
     (𝟙 H : H ⟶ H).hom = BialgHom.id R H :=
   rfl
 
+/-- A morphism `q` with a section `p`, that is `p ≫ q = 𝟙`, is surjective. -/
+lemma _root_.CommHopfAlgCat.Hom.surjective_of_comp_eq_id
+    {H K : _root_.CommHopfAlgCat.{v} R} {p : K ⟶ H} {q : H ⟶ K} (hq : p ≫ q = 𝟙 K) :
+    Function.Surjective q.hom :=
+  fun x ↦ ⟨p.hom x, by simpa using congr($(hq).hom x)⟩
+
 /-- In a commutative square `g ≫ j = i ≫ f` of commutative Hopf algebras with `f` and `i`
 injective, the morphism `g` is injective. -/
 theorem injective_hom_of_comp_eq {H K P Q : _root_.CommHopfAlgCat.{v} R} {f : H ⟶ K}

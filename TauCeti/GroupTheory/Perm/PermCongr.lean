@@ -19,7 +19,8 @@ An equivalence `e : α ≃ β` induces the group isomorphism `Equiv.permCongrHom
 group written in two numberings of the points. This file records that the invariants of a
 permutation group which do not depend on the numbering are unchanged: containment in the
 alternating group, transitivity, primitivity, and full cycle types.
-(The order is `Subgroup.card_map_of_injective`.)
+(The order is `Subgroup.card_map_of_injective`.) Transport along an order isomorphism also preserves
+being increasing on the fibers of a map.
 
 The same invariants may also be read off the image of a permutation representation instead of
 the acting group: an action of `G` on `α` and the action of the subgroup
@@ -27,7 +28,13 @@ the acting group: an action of `G` on `α` and the action of the subgroup
 
 ## Main results
 
-* `Equiv.map_permCongrHom_le_alternatingGroup_iff`: transport preserves evenness.
+* `Equiv.permCongr_inv`: transport commutes with inversion.
+* `OrderIso.permCongr_strictMonoOn_fibers_iff`: a permutation transported along an order isomorphism
+  `e` is increasing on the fibers of `f` exactly when the original one is increasing on the fibers
+  of `f ∘ e`.
+* `Equiv.map_permCongrHom_le_alternatingGroup_iff`: transport preserves evenness, and
+  `Equiv.map_permCongrHom_alternatingGroup`: it carries the alternating group to the alternating
+  group.
 * `Equiv.conj_eq_permCongrHom`: conjugation by a permutation is transport along that
   permutation.
 * `Equiv.permCongrHom_eq_trans_conj`: transports along two equivalences differ by conjugation by
@@ -57,6 +64,20 @@ variable {α β : Type*}
 theorem symm_permCongr_apply (e : α ≃ β) (p : Perm α) (x : β) :
     (e.permCongr p).symm x = e (p.symm (e.symm x)) :=
   (rfl)
+
+/-- Transport along an equivalence commutes with inversion. -/
+@[simp]
+theorem permCongr_inv (e : α ≃ β) (p : Perm α) : e.permCongr p⁻¹ = (e.permCongr p)⁻¹ := by
+  simp only [← permCongrHom_coe, map_inv]
+
+/-- **Transport along an order isomorphism `e` preserves being increasing on fibers**: the
+transported permutation `e ∘ w ∘ e⁻¹` is strictly increasing on every fiber of `f` exactly when `w`
+is strictly increasing on every fiber of `f ∘ e`. -/
+theorem _root_.OrderIso.permCongr_strictMonoOn_fibers_iff {ι : Type*} [Preorder α] [Preorder β]
+    (e : α ≃o β) {f : β → ι} {w : Perm α} :
+    (∀ ⦃a b⦄, a < b → f a = f b → e.toEquiv.permCongr w a < e.toEquiv.permCongr w b) ↔
+      ∀ ⦃a b⦄, a < b → (f ∘ e) a = (f ∘ e) b → w a < w b := by
+  simp [← e.toEquiv.forall_congr_right]
 
 /-- Conjugation by a permutation is the transport automorphism induced by that permutation. -/
 theorem conj_eq_permCongrHom (τ : Perm α) : MulAut.conj τ = τ.permCongrHom := by
@@ -126,18 +147,23 @@ theorem image_fullCycleType_map_permCongrHom (e : α ≃ β) (G : Subgroup (Perm
   · rintro ⟨σ, hσ, rfl⟩
     exact ⟨e.permCongrHom σ, ⟨σ, hσ, rfl⟩, Perm.fullCycleType_permCongr e σ⟩
 
+/-- Transport along an equivalence carries the alternating group to the alternating group, since
+it preserves the sign of every permutation. -/
+@[simp]
+theorem map_permCongrHom_alternatingGroup (e : α ≃ β) :
+    (alternatingGroup α).map e.permCongrHom = alternatingGroup β := by
+  simp [Subgroup.ext_iff, Subgroup.map_equiv_eq_comap_symm]
+
 /-- Transport along an equivalence carries the even part of a permutation subgroup to the
 even part of its transport. -/
 @[simp]
 theorem map_inf_alternatingGroup_permCongrHom (e : α ≃ β) (G : Subgroup (Perm α)) :
     ((G ⊓ alternatingGroup α) : Subgroup (Perm α)).map e.permCongrHom =
       G.map e.permCongrHom ⊓ alternatingGroup β := by
-  have hA : (alternatingGroup α).map e.permCongrHom =
-      alternatingGroup β := by
-    simp [Subgroup.ext_iff, Subgroup.map_equiv_eq_comap_symm]
-  simp only [← MulEquiv.toMonoidHom_eq_coe] at hA ⊢
+  simp only [← MulEquiv.toMonoidHom_eq_coe]
   rw [Subgroup.map_inf G (alternatingGroup α)
-    e.permCongrHom.toMonoidHom e.permCongrHom.injective, hA]
+    e.permCongrHom.toMonoidHom e.permCongrHom.injective, MulEquiv.toMonoidHom_eq_coe,
+    map_permCongrHom_alternatingGroup]
 
 /-- Transport along an equivalence preserves transitivity of the intersection of a permutation
 subgroup with the alternating group. -/

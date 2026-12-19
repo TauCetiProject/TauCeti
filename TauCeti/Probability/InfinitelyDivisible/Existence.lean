@@ -64,23 +64,13 @@ law `N(b - ∫ x 1_{|x| ≤ 1} dν, σ²)` convolved with the compound Poisson l
 (rate `ν ℝ` and jump law `ν / ν ℝ`) has triplet `T`. -/
 theorem hasLevyTriplet_gaussianReal_conv_compoundPoissonMeasure (T : LevyTriplet)
     [IsFiniteMeasure T.levyMeasure] :
-    HasLevyTriplet (gaussianReal (T.drift - ∫ x, Real.truncOne x ∂T.levyMeasure) T.gaussVar ∗
+    HasLevyTriplet (gaussianReal (T.drift - ∫ x, Real.truncate 1 x ∂T.levyMeasure) T.gaussVar ∗
       compoundPoissonMeasure (T.levyMeasure univ).toNNReal (cond T.levyMeasure univ)) T := by
   refine hasLevyTriplet_iff.2 fun t => ?_
-  have hint : Integrable (fun x => (Real.truncOne x : ℂ)) T.levyMeasure :=
-    (Integrable.of_bound Real.measurable_truncOne.aestronglyMeasurable 1
-      (ae_of_all _ fun x => by simp [Real.abs_truncOne_le_one x])).ofReal
-  have hsplit : (fun x : ℝ => cexp (inner ℝ x t * I) - 1) =
-      fun x => levyIntegrand t x + t * I * (Real.truncOne x : ℂ) := by
-    ext x
-    rw [levyIntegrand_def]
-    simp only [RCLike.inner_apply, conj_trivial, ofReal_mul]
-    ring
   rw [charFun_conv, charFun_gaussianReal, charFun_compoundPoissonMeasure_cond,
-    ← Complex.exp_add, hsplit, integral_add (T.integrable_levyIntegrand t) (hint.const_mul _),
-    integral_const_mul, integral_complex_ofReal, LevyTriplet.exponent_def]
+    ← Complex.exp_add, T.exponent_eq_of_isFiniteMeasure]
+  simp only [RCLike.inner_apply, conj_trivial, ofReal_mul]
   congr 1
-  push_cast
   ring
 
 /-- The exponents of the triplets `(b, σ², ν|_{|x| ≥ 1 / (k + 1)})` converge to the exponent of

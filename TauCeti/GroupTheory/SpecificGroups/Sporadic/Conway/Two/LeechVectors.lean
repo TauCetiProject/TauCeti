@@ -61,6 +61,10 @@ neither equal nor opposite.
 * `TauCeti.Sporadic.Co2.leechIsometryA`, `TauCeti.Sporadic.Co2.leechIsometryB`: the two
   isometries.
 * `TauCeti.Sporadic.Co2.leechVector`: the `2300` vectors.
+* `TauCeti.Sporadic.Co2.matrixA`, `TauCeti.Sporadic.Co2.matrixB`: four times the matrices of the
+  two isometries, with `TauCeti.Sporadic.Co2.leechIsometryA_apply_single` and
+  `TauCeti.Sporadic.Co2.leechIsometryB_apply_single` the evaluation of the isometries on the
+  coordinate vectors.
 * `TauCeti.Sporadic.Co2.leechIsometryA_apply_fixedVector`,
   `TauCeti.Sporadic.Co2.leechIsometryB_apply_fixedVector`: the isometries fix `(2, 2, 0, …, 0)`.
 * `TauCeti.Sporadic.Co2.leechIsometryA_apply_leechVector`,
@@ -98,6 +102,13 @@ theorem coe_fixedVector :
   funext k
   rw [fixedVector]
   by_cases hk : k = 0 <;> by_cases hk' : k = 1 <;> norm_num [leechPairVector_apply, hk, hk']
+
+/-- The inner product of the fixed vector `(2, 2, 0, …, 0)` with a vector `y` is the sum of the
+first two coordinates of `y`. -/
+theorem leechLattice_form_fixedVector (y : Fin 24 → ℚ) :
+    leechLattice.form (fixedVector : Fin 24 → ℚ) y = y 0 + y 1 := by
+  rw [fixedVector, leechLattice_form_leechPairVector_div_two (by decide)]
+  simp
 
 /-- The fixed vector has norm `4`: it is a minimal vector of the Leech lattice. -/
 theorem fixedVector_mem_vectorsOfNorm : fixedVector ∈ leechLattice.vectorsOfNorm 4 := by
@@ -187,8 +198,9 @@ def leechIsometryA : Co0 :=
     coordPermHom ⟨permA, permA_mem⟩
 
 /-- The matrix of `4 • leechIsometryA`, packed: field `24 * j + i` of width `3` is the
-coordinate `i` of the image of `4 eⱼ`, plus `4`. -/
-private def matrixATable : ℕ :=
+coordinate `i` of the image of `4 eⱼ`, plus `4`. The body is exposed because the exposed body of
+`Co2.matrixA` reads it. -/
+@[expose] def matrixATable : ℕ :=
   Nat.ofDigits (2 ^ 368)
     [0x64b64b24b239559268e4764724b238e5914564ae47b4b258e59248e4ae4724723965924976764b24b258e39248f6,
      0xdb2b6e4724b13963d248e4ae4b247259639144e46e4b247a34e59248e46e4b246a3ce59248e4ae4b22b238e38a49,
@@ -196,9 +208,10 @@ private def matrixATable : ℕ :=
      0x2cb5db1d764bb4723963924964b727247238e39248e492d95d95cb1c6eb71d92d8ed96cb2caed72b6e4724b33963,
      0x000000000000000000000000000091b8ed95cb2c6ddb1db64b24b239759228e4b567247238e39248e492d95b96cb]
 
-/-- The entries of the matrix of `4 • leechIsometryA`, read from `matrixATable`:
-`matrixA j i` is the coordinate `i` of the image of `4 eⱼ`. -/
-private def matrixA (j i : ℕ) : ℤ :=
+/-- **Four times the matrix of `Co2.leechIsometryA`**: `matrixA j i` is the coordinate `i` of the
+image of `4 eⱼ` (`Co2.leechIsometryA_apply_single`), an integer read from `Co2.matrixATable`.
+The body is exposed so that importing modules can compute with the matrix. -/
+@[expose] def matrixA (j i : ℕ) : ℤ :=
   (Nat.readField 3 matrixATable (24 * j + i) : ℤ) - 4
 
 /-- The entries of `matrixA` have absolute value at most `4`. -/
@@ -206,8 +219,10 @@ private theorem abs_matrixA_le (j i : ℕ) : |matrixA j i| ≤ 4 := by
   rw [matrixA, Nat.readField_eq_bitField]
   exact Nat.abs_bitField_sub_le (by norm_num) _ _
 
-/-- The kernel evaluates the four factors of `leechIsometryA` on the coordinate vectors. -/
-private theorem leechIsometryA_apply_single (j i : Fin 24) :
+/-- **The matrix of `Co2.leechIsometryA`**: the coordinate `i` of the image of the coordinate
+vector `eⱼ` is `matrixA j i / 4`. The kernel evaluates the four factors of the isometry on the
+coordinate vectors. -/
+theorem leechIsometryA_apply_single (j i : Fin 24) :
     leechIsometryA (Pi.single j 1) i = (matrixA j i : ℚ) / 4 := by
   revert j i
   simp only [leechIsometryA, Isometry.mul_apply, sextetIsometry_apply, signChangeHom_apply,
@@ -274,8 +289,9 @@ def leechIsometryB : Co0 :=
     coordPermHom ⟨permB, permB_mem⟩
 
 /-- The matrix of `4 • leechIsometryB`, packed: field `24 * j + i` of width `3` is the
-coordinate `i` of the image of `4 eⱼ`, plus `4`. -/
-private def matrixBTable : ℕ :=
+coordinate `i` of the image of `4 eⱼ`, plus `4`. The body is exposed because the exposed body of
+`Co2.matrixB` reads it. -/
+@[expose] def matrixBTable : ℕ :=
   Nat.ofDigits (2 ^ 368)
     [0x24966aec92595c92552472b923b6cb236ec76b964aea9234ec92392496476c9258dc9239368e4adc92396c925936,
      0xcaddd6476c92396a9259249646dcd2395c9238a48f46ec9238dc915924b1d92376cb256dcaeb8e4b6c93395cd239,
@@ -283,9 +299,10 @@ private def matrixBTable : ℕ :=
      0x23b5c6eb962aec92595c925d24b2b9256ec72576c6ebb2b92375cb25aec6dd8e4b6c91395c5239248e475a92555c,
      0x0000000000000000000000000000974b5c92596c91392456476c92396e925924964b5c9a38dc9a592471b9236dcb]
 
-/-- The entries of the matrix of `4 • leechIsometryB`, read from `matrixBTable`:
-`matrixB j i` is the coordinate `i` of the image of `4 eⱼ`. -/
-private def matrixB (j i : ℕ) : ℤ :=
+/-- **Four times the matrix of `Co2.leechIsometryB`**: `matrixB j i` is the coordinate `i` of the
+image of `4 eⱼ` (`Co2.leechIsometryB_apply_single`), an integer read from `Co2.matrixBTable`.
+The body is exposed so that importing modules can compute with the matrix. -/
+@[expose] def matrixB (j i : ℕ) : ℤ :=
   (Nat.readField 3 matrixBTable (24 * j + i) : ℤ) - 4
 
 /-- The entries of `matrixB` have absolute value at most `4`. -/
@@ -293,8 +310,10 @@ private theorem abs_matrixB_le (j i : ℕ) : |matrixB j i| ≤ 4 := by
   rw [matrixB, Nat.readField_eq_bitField]
   exact Nat.abs_bitField_sub_le (by norm_num) _ _
 
-/-- The kernel evaluates the four factors of `leechIsometryB` on the coordinate vectors. -/
-private theorem leechIsometryB_apply_single (j i : Fin 24) :
+/-- **The matrix of `Co2.leechIsometryB`**: the coordinate `i` of the image of the coordinate
+vector `eⱼ` is `matrixB j i / 4`. The kernel evaluates the four factors of the isometry on the
+coordinate vectors. -/
+theorem leechIsometryB_apply_single (j i : Fin 24) :
     leechIsometryB (Pi.single j 1) i = (matrixB j i : ℚ) / 4 := by
   revert j i
   simp only [leechIsometryB, Isometry.mul_apply, sextetIsometry_apply, signChangeHom_apply,

@@ -52,6 +52,13 @@ variable {C : Type u} [Category.{v} C] [Abelian C] [HasDerivedCategory.{w} C]
 
 open TStructure
 
+/-- An object with zero cohomology in every degree is zero. -/
+lemma isZero_of_isZero_homology {X : DerivedCategory C}
+    (h : ∀ i, IsZero ((homologyFunctor C i).obj X)) : IsZero X := by
+  have : X.IsLE 0 := (isLE_iff X 0).2 fun i _ ↦ h i
+  have : X.IsGE 1 := (isGE_iff X 1).2 fun i _ ↦ h i
+  exact t.isZero X 0 1
+
 /-- The map `τ_{<n} X ⟶ X` induces an isomorphism on `Hᵠ` for `q < n`. -/
 lemma isIso_homologyFunctor_map_truncLTι_app (X : DerivedCategory C) {q n : ℤ} (hqn : q < n) :
     IsIso ((homologyFunctor C q).map ((t.truncLTι n).app X)) := by

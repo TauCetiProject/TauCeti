@@ -9,11 +9,12 @@ public import Mathlib.Algebra.Category.ModuleCat.Simple
 public import TauCeti.Algebra.Module.ProjectiveCover.ModuleCat
 public import TauCeti.Algebra.Module.ProjectiveCover.Semiperfect
 public import TauCeti.CategoryTheory.Simple.Classes
-import Mathlib.Algebra.Category.ModuleCat.Kernels
+import Mathlib.Algebra.Category.ModuleCat.Abelian
 import Mathlib.RingTheory.Finiteness.Small
 import Mathlib.RingTheory.SimpleModule.WedderburnArtin
 import Mathlib.RingTheory.SimpleRing.Matrix
 import TauCeti.Algebra.Category.ModuleCat.Simple
+import TauCeti.CategoryTheory.Abelian.Projective.Cover
 import TauCeti.RingTheory.Semisimple.Wedderburn.Jacobson
 
 /-!
@@ -113,6 +114,12 @@ theorem simpleClassesEquiv_apply (i : I) :
 theorem projection_ne_zero (i : I) : D.projection i ≠ 0 :=
   fun h ↦ Simple.not_isZero (D.L i) (Limits.IsZero.of_epi_eq_zero (D.projection i) h)
 
+/-- A module with a simple quotient receives a nonzero map from its covering projective. -/
+theorem exists_ne_zero_of_epi {i : I} {M : ModuleCat.{v} R} (p : M ⟶ D.L i) [Epi p] :
+    ∃ f : D.P i ⟶ M, f ≠ 0 := by
+  obtain ⟨f, hf⟩ := Projective.factors (D.projection i) p
+  exact ⟨f, fun h ↦ D.projection_ne_zero i (by rw [← hf, h, Limits.zero_comp])⟩
+
 section Comparison
 
 variable {J : Type w'} {K : Type w''} (E : LabelledCovers.{u, v} R J)
@@ -154,13 +161,8 @@ theorem exists_iso_relabel (i : I) :
 /-- A simple module is the head at `i` exactly when it receives a nonzero map from the
 cover at `i`. This test works without choosing a division-ring basis. -/
 theorem nonempty_iso_simple_iff_exists_ne_zero (i : I) (S : ModuleCat.{v} R) [Simple S] :
-    Nonempty (D.L i ≅ S) ↔ ∃ f : D.P i ⟶ S, f ≠ 0 := by
-  have : Limits.HasKernels (ModuleCat.{v} R) := ModuleCat.hasKernels_moduleCat
-  rw [← SimpleClasses.classOf_eq_iff_nonempty_iso, SimpleClasses.classOf_eq_iff_exists_ne_zero]
-  let e : (D.L i ⟶ S) ≃+ (D.P i ⟶ S) :=
-    ModuleCat.homAddEquiv.trans <|
-      ((D.cover i).homEquivOfIsSemisimpleModule ℕ).toAddEquiv.trans ModuleCat.homAddEquiv.symm
-  exact e.toEquiv.exists_congr fun _ ↦ e.map_ne_zero_iff.symm
+    Nonempty (D.L i ≅ S) ↔ ∃ f : D.P i ⟶ S, f ≠ 0 :=
+  (D.cover i).isEssentialEpi.nonempty_iso_iff_exists_ne_zero S
 
 /-- Matching the projective sources gives exactly the same relabelling as matching the
 simple quotients. -/

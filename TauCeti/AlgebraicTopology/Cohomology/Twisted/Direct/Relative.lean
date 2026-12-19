@@ -213,6 +213,14 @@ lemma directCochainComplexCoefficientMap_comp_directCochainComplexι (η : L ⟶
       P.directCochainComplexι L ≫ LocalCoefficientSystem.cochainComplexCoefficientMap η :=
   kernel.lift_ι _ _ _
 
+/-- In each degree, inclusion into ambient cochains commutes with change of coefficients. -/
+@[reassoc, elementwise (attr := simp)]
+lemma directCochainComplexCoefficientMap_f_comp_directCochainComplexι_f (η : L ⟶ K) (n : ℕ) :
+    (P.directCochainComplexCoefficientMap η).f n ≫ (P.directCochainComplexι K).f n =
+      (P.directCochainComplexι L).f n ≫
+        (LocalCoefficientSystem.cochainComplexCoefficientMap η).f n :=
+  HomologicalComplex.congr_hom (P.directCochainComplexCoefficientMap_comp_directCochainComplexι η) n
+
 @[simp]
 lemma directCochainComplexCoefficientMap_id (L : LocalCoefficientSystem.{u, v, max v w} R P.fst) :
     P.directCochainComplexCoefficientMap (𝟙 L) = 𝟙 _ := by
@@ -229,6 +237,15 @@ lemma directCochainComplexCoefficientMap_comp (η : L ⟶ K) (θ : K ⟶ J) :
     Category.assoc, directCochainComplexCoefficientMap_comp_directCochainComplexι,
     directCochainComplexCoefficientMap_comp_directCochainComplexι_assoc,
     LocalCoefficientSystem.cochainComplexCoefficientMap_comp]
+
+/-- An isomorphism of local coefficient systems induces an isomorphism of relative cochains. -/
+instance isIso_directCochainComplexCoefficientMap (η : L ⟶ K) [IsIso η] :
+    IsIso (P.directCochainComplexCoefficientMap η) :=
+  ⟨P.directCochainComplexCoefficientMap (inv η), by
+    rw [← directCochainComplexCoefficientMap_comp, IsIso.hom_inv_id,
+      directCochainComplexCoefficientMap_id], by
+    rw [← directCochainComplexCoefficientMap_comp, IsIso.inv_hom_id,
+      directCochainComplexCoefficientMap_id]⟩
 
 /-- The morphism between the cochain sequences of a pair induced by a morphism of local coefficient
 systems. -/

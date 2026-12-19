@@ -33,6 +33,8 @@ function `f` with `f(-P) = f(P)⁻¹`, where `w(P, Y) = (-P, Y⁻¹)` and `u_ζ(
 ## Main definitions
 
 * `TauCeti.adjoinRootXPowSubCEquivOfFinrankEq`: the identification of `L` with `K[ᵐ√a]`.
+* `TauCeti.kummerLift`: the universal property of `L`, the `K`-algebra map `L → M` sending `y` to
+  a root `w` of `X ^ m - a` in a `K`-algebra `M`.
 * `TauCeti.kummerRotation`: the rotations `y ↦ ζ y`, as a homomorphism from the `m`-th roots of
   unity of `K` to `Aut_K(L)`.
 * `TauCeti.kummerReflection`: the extension of `σ` sending `y` to `y⁻¹`.
@@ -43,7 +45,8 @@ function `f` with `f(-P) = f(P)⁻¹`, where `w(P, Y) = (-P, Y⁻¹)` and `u_ζ(
   reflection are characterized by their values on `K` and on `y`.
 * `TauCeti.kummerRotation_injective` and `TauCeti.kummerRotation_surjective`: distinct roots of
   unity give distinct rotations, and every automorphism is a rotation if `K` contains a primitive
-  `m`-th root of unity.
+  `m`-th root of unity. In particular the rotation by `ζ` has the order of `ζ`
+  (`TauCeti.orderOf_kummerRotation`).
 * `TauCeti.kummerReflection_mul_kummerRotation`: `w * u_ζ = u_{σ(ζ)⁻¹} * w`.
 * `TauCeti.kummerReflection_mul_self`: for involutive `σ`, `w * w = 1`.
 * `TauCeti.kummerReflection_mul_kummerRotation_mul_kummerReflection`: for involutive `σ` and a
@@ -103,6 +106,28 @@ theorem adjoinRootXPowSubCEquivOfFinrankEq_symm_apply_gen :
     (adjoinRootXPowSubCEquivOfFinrankEq hy hgen hm).symm y = AdjoinRoot.root _ := by
   rw [AlgEquiv.symm_apply_eq, adjoinRootXPowSubCEquivOfFinrankEq_root]
 
+variable {M : Type*} [CommRing M] [Algebra K M] (w : M) (hw : w ^ m = algebraMap K M a)
+
+/-- **The universal property of a Kummer extension.** If `y` generates `L` over `K` with
+`y ^ m = a` and `[L : K] = m ≠ 0`, then every root `w` of `X ^ m - a` in a `K`-algebra `M` is the
+image of `y` under a `K`-algebra map `L → M`. This is `AdjoinRoot.liftAlgHom`, transported along
+`TauCeti.adjoinRootXPowSubCEquivOfFinrankEq`. -/
+noncomputable def kummerLift : L →ₐ[K] M :=
+  (AdjoinRoot.liftAlgHom (X ^ m - C a) (Algebra.ofId K M) w (by
+      simp [eval₂_sub, hw])).comp
+    (adjoinRootXPowSubCEquivOfFinrankEq hy hgen hm).symm.toAlgHom
+
+/-- The lift sends the generator to the prescribed root. -/
+@[simp]
+theorem kummerLift_apply_gen : kummerLift hy hgen hm w hw y = w := by
+  simp [kummerLift]
+
+/-- A `K`-algebra map out of a Kummer extension is the lift with root `w` exactly when it sends
+the generator to `w`. -/
+theorem eq_kummerLift_iff (φ : L →ₐ[K] M) : φ = kummerLift hy hgen hm w hw ↔ φ y = w :=
+  ⟨fun h ↦ h ▸ kummerLift_apply_gen hy hgen hm w hw, fun h ↦
+    IntermediateField.algHom_ext_of_adjoin_eq_top hgen (by simp [h])⟩
+
 end Equiv
 
 section Rotation
@@ -148,6 +173,12 @@ theorem kummerRotation_injective : Function.Injective (kummerRotation hy hgen hm
       exact mul_right_cancel₀ hy0 (by rw [one_mul]; exact h.symm)
     ext
     simpa using (algebraMap K L).injective h1
+
+/-- The rotation by `ζ` has the same order as `ζ`. -/
+theorem orderOf_kummerRotation (ζ : rootsOfUnity m K) :
+    orderOf (kummerRotation hy hgen hm ζ) = orderOf ((ζ : Kˣ) : K) := by
+  rw [orderOf_injective _ (kummerRotation_injective hy hgen hm), ← Subgroup.orderOf_coe,
+    ← orderOf_units]
 
 /-- **Every automorphism of a Kummer extension is a rotation** when the base contains a primitive
 `m`-th root of unity. -/
