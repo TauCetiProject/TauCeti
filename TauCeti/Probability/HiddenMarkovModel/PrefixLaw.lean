@@ -120,15 +120,19 @@ private theorem jointLaw_states_obs_pi (n : ℕ) (x : Fin (n + 1) → S) {C : Fi
         funext_iff, Fin.init, Fin.forall_fin_succ' (n := n + 1)]
       simp only [Fin.val_castSucc, Fin.val_last]
       tauto
+    -- Markov step: the last pair is drawn from the pair kernel at the state before it.
     rw [hset, ← Measure.map_apply (by fun_prop)
       (hA.prod ((measurableSet_singleton _).prod (hC _))), jointLaw_map_prefix_succ,
       Measure.compProd_apply_prod hA ((measurableSet_singleton _).prod (hC _))]
+    -- On `A` the state before the last one is `x (Fin.last n).castSucc`, so the integrand is
+    -- constant.
+    have hlast : ∀ z ∈ A, (z (Fin.last n)).1 = x (Fin.last n).castSucc := fun z hz ↦ by
+      simpa [Fin.init] using congrFun hz.1 (Fin.last n)
     rw [setLIntegral_congr_fun hA (g := fun _ ↦ M.trans (x (Fin.last n).castSucc)
       (x (Fin.last (n + 1))) * M.emitKernel (x (Fin.last (n + 1))) (C (Fin.last (n + 1))))
       fun z hz ↦ by
-        rw [Kernel.comap_apply, pairKernel_apply_singleton_prod _ _ _ (hC _),
-          (by simpa [Fin.init] using congrFun hz.1 (Fin.last n) :
-            (z (Fin.last n)).1 = x (Fin.last n).castSucc)]]
+        rw [Kernel.comap_apply, pairKernel_apply_singleton_prod _ _ _ (hC _), hlast z hz]]
+    -- The mass of `A` is given by the induction hypothesis.
     rw [setLIntegral_const, Measure.map_apply (by fun_prop) hA]
     simp only [A, preimage_inter, preimage_preimage]
     rw [ih (Fin.init x) (C := Fin.init C) fun i ↦ hC _]
@@ -172,6 +176,13 @@ theorem jointLaw_states_obs_apply (n : ℕ) (x : Fin (n + 1) → S) {B : Set (Fi
   rw [inter_comm, ← Measure.restrict_apply (hO hB), ← Measure.map_apply hO hB,
     jointLaw_restrict_map_obs, smul_apply, smul_eq_mul]
 
+/-- The probability that the states up to time `n` are `x` is
+`M.init (x 0) * ∏ M.trans (x i) (x (i + 1))`. -/
+theorem jointLaw_states_apply (n : ℕ) (x : Fin (n + 1) → S) :
+    M.jointLaw ((fun ω (i : Fin (n + 1)) ↦ (ω i).1) ⁻¹' {x}) =
+      M.init (x 0) * ∏ i : Fin n, M.trans (x i.castSucc) (x i.succ) := by
+  simpa using M.jointLaw_states_obs_apply n x MeasurableSet.univ
+
 /-- **The observations are conditionally independent given the states.** The joint law of the
 states and the observations up to time `n` is the law of the states composed with the kernel that
 draws the `i`-th observation from the emission law of the `i`-th state, independently. -/
@@ -197,8 +208,7 @@ theorem jointLaw_map_prefix (n : ℕ) :
     · rintro ⟨rfl, h⟩
       exact ⟨h, rfl⟩
   rw [hset, jointLaw_states_obs_apply M n x (measurable_prodMk_left hA), Measure.map_apply hX
-    (measurableSet_singleton x), ← inter_univ (X ⁻¹' {x}), ← preimage_univ (f := O),
-    jointLaw_states_obs_apply M n x MeasurableSet.univ, measure_univ, mul_one, mul_comm]
+    (measurableSet_singleton x), jointLaw_states_apply, mul_comm]
 
 /-- **The conditional law of the observations given the states.** Given the states up to time `n`,
 the observations up to time `n` are independent and the `i`-th has the emission law of the `i`-th
