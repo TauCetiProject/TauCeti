@@ -35,24 +35,6 @@ universe u
 
 noncomputable section
 
-/-- Morphisms into a finite free `𝒪_X`-module are uniquely determined by their pullback along a
-quasi-compact, scheme-theoretically dominant morphism. -/
-private theorem free_hom_ext_of_pullback_map_eq {U X : Scheme.{u}} (j : U ⟶ X)
-    [IsSchemeTheoreticallyDominant j] [QuasiCompact j]
-    {I : Type u} [Finite I] {M : X.Modules}
-    {φ₁ φ₂ : M ⟶ (FiniteLocallyFreeSheaf.free X I).obj}
-    (h : (pullback j).map φ₁ = (pullback j).map φ₂) : φ₁ = φ₂ := by
-  classical
-  let _ : Fintype I := Fintype.ofFinite I
-  let e : (FiniteLocallyFreeSheaf.free X I).obj ≅ ⨁ fun _ : I ↦ unit X :=
-    eqToIso (FiniteLocallyFreeSheaf.free_obj X I) ≪≫
-      (TauCeti.SheafOfModules.biproductIsoFree I).symm
-  apply (cancel_mono e.hom).mp
-  apply biproduct.hom_ext
-  intro i
-  apply unit_hom_ext_of_pullback_map_eq j
-  simp only [Functor.map_comp, h]
-
 /-- Morphisms into a finite locally free `𝒪_X`-module are uniquely determined by their restriction
 along a quasi-compact, scheme-theoretically dominant open immersion. -/
 theorem hom_ext_of_restrictFunctor_map_eq {U X : Scheme.{u}} (j : U ⟶ X)
@@ -68,9 +50,7 @@ theorem hom_ext_of_restrictFunctor_map_eq {U X : Scheme.{u}} (j : U ⟶ X)
   have : IsOpenImmersion jW := MorphismProperty.of_isPullback H inferInstance
   have : QuasiCompact jW := MorphismProperty.of_isPullback H inferInstance
   have : IsSchemeTheoreticallyDominant jW := IsSchemeTheoreticallyDominant.of_isPullback H
-  let isoN : (restrictFunctor W.ι).obj N ≅ (FiniteLocallyFreeSheaf.free W.toScheme I).obj :=
-    restrictOpensRangeIsoFree N (𝒰.f i) e ≪≫
-      eqToIso (FiniteLocallyFreeSheaf.free_obj W.toScheme I).symm
+  let isoN := restrictOpensRangeIsoFree N (𝒰.f i) e
   have hres : (restrictFunctor jW).map ((restrictFunctor W.ι).map φ₁ ≫ isoN.hom) =
       (restrictFunctor jW).map ((restrictFunctor W.ι).map φ₂ ≫ isoN.hom) := by
     simp only [Functor.map_comp]

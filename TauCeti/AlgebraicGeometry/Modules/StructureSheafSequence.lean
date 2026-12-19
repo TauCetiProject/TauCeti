@@ -8,6 +8,7 @@ module
 public import Mathlib.AlgebraicGeometry.Morphisms.Finite
 public import Mathlib.AlgebraicGeometry.Morphisms.SchemeTheoreticallyDominant
 public import Mathlib.AlgebraicGeometry.Morphisms.Separated
+public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Free.Basic
 public import TauCeti.Algebra.Homology.ShortComplex.ShortExact
 public import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Cokernels
 public import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.FiniteType
@@ -179,5 +180,23 @@ theorem unit_hom_ext_of_pullback_map_eq {U X : Scheme.{u}} (j : U ⟶ X)
     pullbackPushforwardAdjunction_homEquiv_pullbackObjUnitIso_hom j
   apply (cancel_mono m).mp
   simpa only [Adjunction.homEquiv_naturality_left, hunit] using htrans
+
+/-- Morphisms into a finite free `𝒪_X`-module are uniquely determined by their pullback along a
+quasi-compact, scheme-theoretically dominant morphism. -/
+theorem free_hom_ext_of_pullback_map_eq {U X : Scheme.{u}} (j : U ⟶ X)
+    [IsSchemeTheoreticallyDominant j] [QuasiCompact j]
+    {I : Type u} [Finite I] {M : X.Modules}
+    {φ₁ φ₂ : M ⟶ _root_.SheafOfModules.free (R := X.ringCatSheaf) I}
+    (h : (pullback j).map φ₁ = (pullback j).map φ₂) : φ₁ = φ₂ := by
+  classical
+  let _ : Fintype I := Fintype.ofFinite I
+  let e : _root_.SheafOfModules.free (R := X.ringCatSheaf) I ≅
+      ⨁ fun _ : I ↦ unit X :=
+    (TauCeti.SheafOfModules.biproductIsoFree I).symm
+  apply (cancel_mono e.hom).mp
+  apply biproduct.hom_ext
+  intro i
+  apply unit_hom_ext_of_pullback_map_eq j
+  simp only [Functor.map_comp, h]
 
 end AlgebraicGeometry.Scheme.Modules

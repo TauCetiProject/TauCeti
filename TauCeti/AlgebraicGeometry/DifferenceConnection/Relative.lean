@@ -236,7 +236,7 @@ lemma enlarge_comm_iff {I' I : X.IdealSheafData} (h : I'.support.compl ≤ I.sup
     (A E).hom ≫ V.map (S.map f) = V.map f ≫ (A F).hom ↔
       R.map (E.iso.hom ≫ U.map (S.map f)) = R.map (U.map f ≫ F.iso.hom) := by
   simp only [CategoryTheory.Functor.map_comp]
-  exact Iso.homCongr_app_naturality_iff (enlargeLeftIso h)
+  exact NatIso.naturality_conj_iff (enlargeLeftIso h)
     (Functor.isoWhiskerLeft (FiniteLocallyFreeSheaf.pullback σ) (enlargeLeftIso h).symm)
     ((FiniteLocallyFreeSheaf.pullback _).map E.iso.hom)
     ((FiniteLocallyFreeSheaf.pullback _).map F.iso.hom) f
@@ -279,17 +279,21 @@ instance enlarge_additive {I' I : X.IdealSheafData} (h : I'.support.compl ≤ I.
     (enlarge σ h).Additive where
   map_add := hom_ext rfl
 
-/-- Enlargement is full when `I'` is effective Cartier. See `fullyFaithfulEnlarge` for the
-fully faithful functor. -/
-theorem enlarge_full {I' I : X.IdealSheafData} (h : I'.support.compl ≤ I.support.compl)
-    (hI' : I'.IsEffectiveCartier) :
+/-- Enlargement is full if restriction to the smaller open detects equal morphisms. -/
+theorem enlarge_full_of_faithful {I' I : X.IdealSheafData}
+    (h : I'.support.compl ≤ I.support.compl)
+    [(FiniteLocallyFreeSheaf.pullback (X.homOfLE h)).Faithful] :
     (enlarge σ h).Full where
   map_surjective {E F} g := by
-    have : (FiniteLocallyFreeSheaf.pullback (X.homOfLE h)).Faithful :=
-      pullback_homOfLE_faithful_of_isEffectiveCartier h hI'
     let j := X.homOfLE h
     refine ⟨homMk g.hom.hom ((FiniteLocallyFreeSheaf.pullback j).map_injective ?_), hom_ext rfl⟩
     exact (enlarge_comm_iff σ h (E := E) (F := F) g.hom.hom).mp (comm g)
+
+/-- Enlargement is full when the larger pole divisor is effective Cartier. -/
+theorem enlarge_full {I' I : X.IdealSheafData} (h : I'.support.compl ≤ I.support.compl)
+    (hI' : I'.IsEffectiveCartier) : (enlarge σ h).Full := by
+  have := pullback_homOfLE_faithful_of_isEffectiveCartier h hI'
+  exact enlarge_full_of_faithful σ h
 
 /-- Fully faithful enlargement functor when `I'` is effective Cartier. -/
 def fullyFaithfulEnlarge {I' I : X.IdealSheafData} (h : I'.support.compl ≤ I.support.compl)
@@ -359,7 +363,7 @@ lemma pullback_comm_iff {X X' : Scheme.{u}} {σ : X ⟶ X} {σ' : X' ⟶ X'} (h 
     (A E).hom ≫ V.map (T.map (H.map f)) = V.map (H.map f) ≫ (A F).hom ↔
       R.map (E.iso.hom ≫ U.map (S.map f)) = R.map (U.map f ≫ F.iso.hom) := by
   simp only [CategoryTheory.Functor.map_comp]
-  exact (Iso.homCongr_app_naturality_iff (pullbackLeftIso h I)
+  exact (NatIso.naturality_conj_iff (pullbackLeftIso h I)
       ((Functor.isoWhiskerLeft (FiniteLocallyFreeSheaf.pullback σ) (pullbackLeftIso h I).symm) ≪≫
         Functor.isoWhiskerRight (FiniteLocallyFreeSheaf.pullbackCompIsoOfCommSq ⟨hcomm.symm⟩).symm
           (FiniteLocallyFreeSheaf.pullback (Scheme.Opens.ι (I.comap h).support.compl)))
