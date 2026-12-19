@@ -6,6 +6,7 @@ Authors: Codex
 module
 
 public import Mathlib.LinearAlgebra.AffineSpace.AffineSubspace.Basic
+public import Mathlib.LinearAlgebra.FiniteDimensional.Basic
 public import Mathlib.LinearAlgebra.LinearIndependent.Basic
 public import Mathlib.LinearAlgebra.Quotient.Basic
 public import Mathlib.RingTheory.SimpleModule.Basic
@@ -19,13 +20,16 @@ subspace at most once, counted by its affine parameter. More generally, the
 affine span of finitely many points meets an affine subspace at most once when
 the edge vectors from the first point are linearly independent modulo the
 subspace's direction. Any two affine subspaces with disjoint directions also
-meet in at most one point. For a line transverse to a level hyperplane, the
-contact parameter is the height difference divided by the normal velocity.
+meet in at most one point, and so do two distinct lines. For a line transverse to a
+level hyperplane, the contact parameter is the height difference divided by the
+normal velocity.
 
 ## Main results
 
 * `AffineSubspace.subsingleton_inter_of_disjoint_direction`: affine subspaces with disjoint
   directions meet in at most one point.
+* `AffineSubspace.subsingleton_inter_of_finrank_direction_eq_one`: two distinct lines meet in at
+  most one point.
 * `AffineSubspace.subsingleton_preimage_lineMap`: a line whose direction is not in the direction
   of `S` meets `S` for at most one parameter.
 * `AffineSubspace.subsingleton_affineSpan_range_inter`: the affine span of finitely many points
@@ -122,5 +126,22 @@ theorem subsingleton_preimage_lineMap (S : AffineSubspace k P) {x y : P}
   rw [AffineMap.lineMap_apply, AffineMap.lineMap_apply,
     vadd_vsub_vadd_cancel_right, ← sub_smul] at hd
   exact h ((S.direction.smul_mem_iff (sub_ne_zero.mpr hst)).mp hd)
+
+/-- Two distinct lines, affine subspaces whose directions have dimension `1`, meet in at most one
+point. -/
+theorem subsingleton_inter_of_finrank_direction_eq_one {S T : AffineSubspace k P}
+    (hS : Module.finrank k S.direction = 1) (hT : Module.finrank k T.direction = 1)
+    (hST : S ≠ T) : ((S : Set P) ∩ T).Subsingleton := by
+  rintro x ⟨hxS, hxT⟩ y ⟨hyS, hyT⟩
+  by_contra hxy
+  -- Each of the two directions is spanned by `x -ᵥ y`.
+  have hspan {U : AffineSubspace k P} (hU : Module.finrank k U.direction = 1) (hxU : x ∈ U)
+      (hyU : y ∈ U) : U.direction = k ∙ (x -ᵥ y) :=
+    have := Module.finite_of_finrank_eq_succ hU
+    (Submodule.eq_of_le_of_finrank_eq
+      ((Submodule.span_singleton_le_iff_mem _ _).mpr (vsub_mem_direction hxU hyU))
+      (by rw [hU, finrank_span_singleton (vsub_ne_zero.mpr hxy)])).symm
+  exact hST (ext_of_direction_eq ((hspan hS hxS hyS).trans (hspan hT hxT hyT).symm)
+    ⟨x, hxS, hxT⟩)
 
 end AffineSubspace
