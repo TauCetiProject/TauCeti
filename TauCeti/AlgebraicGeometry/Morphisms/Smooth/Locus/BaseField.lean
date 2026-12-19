@@ -20,9 +20,9 @@ smoothness of the function field, allowing separable generation to detect generi
 
 public section
 
-open CategoryTheory
+open CategoryTheory AlgebraicGeometry Scheme
 
-namespace AlgebraicGeometry.Scheme
+namespace TauCeti.AlgebraicGeometry.Scheme
 
 universe u
 
@@ -42,22 +42,10 @@ theorem mem_smoothLocus_iff_formallySmooth_stalk (x : X) :
     e₀.toRingEquiv.trans (Spec.stalkIso (.of k) p).symm.commRingCatIsoToRingEquiv
   have he : (Hom.stalkMap (X ↘ Spec (.of k)) x).hom.comp e.toRingHom =
       algebraMap k (X.presheaf.stalk x) := by
+    rw [algebraMap_stalk_eq_baseRingToStalk, baseRingToStalk_eq_stalkMap_comp]
     ext r
-    have h₀ := ConcreteCategory.congr_hom (Spec.algebraMap_stalkIso_inv (R := .of k) p) r
-    simp only [CommRingCat.hom_comp, RingHom.comp_apply, CommRingCat.hom_ofHom] at h₀
-    have her : e r = (Spec.stalkIso (.of k) p).inv.hom (algebraMap k _ r) :=
-      congrArg (Spec.stalkIso (.of k) p).inv.hom (e₀.commutes r)
-    calc
-      _ = (Hom.stalkMap (X ↘ Spec (.of k)) x).hom
-          ((Spec.stalkIso (.of k) p).inv.hom (algebraMap k _ r)) :=
-        congrArg (Hom.stalkMap (X ↘ Spec (.of k)) x).hom her
-      _ = (Hom.stalkMap (X ↘ Spec (.of k)) x).hom
-          ((Spec (.of k)).presheaf.germ ⊤ p trivial ((ΓSpecIso (.of k)).inv r)) :=
-        congrArg (Hom.stalkMap (X ↘ Spec (.of k)) x).hom h₀
-      _ = _ := by
-        rw [algebraMap_stalk_eq_baseRingToStalk, baseRingToStalk_apply,
-          Modules.baseRingToGlobalSections_apply]
-        exact (X ↘ Spec (.of k)).germ_stalkMap_apply ⊤ x trivial _
+    exact congrArg ((Hom.stalkMap (X ↘ Spec (.of k)) x).hom ∘ (Spec.stalkIso (.of k) p).inv.hom)
+      (e₀.commutes r)
   rw [Hom.mem_smoothLocus, ← RingHom.formallySmooth_algebraMap, ← he]
   exact (RingHom.FormallySmooth.respectsIso.cancel_left_isIso e.toCommRingCatIso.hom
     (Hom.stalkMap (X ↘ Spec (.of k)) x)).symm
@@ -77,4 +65,4 @@ theorem genericPoint_mem_smoothLocus_of_formallySmooth_functionField [IsIntegral
   rw [ha]
   infer_instance
 
-end AlgebraicGeometry.Scheme
+end TauCeti.AlgebraicGeometry.Scheme

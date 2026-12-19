@@ -25,9 +25,9 @@ need not be empty.
 
 public section
 
-open CategoryTheory
+open CategoryTheory AlgebraicGeometry Scheme
 
-namespace AlgebraicGeometry.Scheme
+namespace TauCeti.AlgebraicGeometry.Scheme
 
 universe u
 
@@ -41,7 +41,7 @@ Neither properness nor regularity of the curve is needed. -/
 theorem finite_compl_smoothLocus_of_formallySmooth_functionField
     (hdim : topologicalKrullDim X ≤ 1) :
     (((X ↘ Spec (.of k)).smoothLocus : Set X)ᶜ).Finite := by
-  exact TauCeti.AlgebraicGeometry.Scheme.finite_of_isClosed_of_genericPoint_notMem hdim
+  exact finite_of_isClosed_of_genericPoint_notMem hdim
     (X ↘ Spec (.of k)).smoothLocus.isOpen.isClosed_compl
     (not_not.mpr genericPoint_mem_smoothLocus_of_formallySmooth_functionField)
 
@@ -54,7 +54,7 @@ theorem finite_setOf_exists_iso_of_notMem_smoothLocus
       e.hom x = y}.Finite := by
   refine (finite_compl_smoothLocus_of_formallySmooth_functionField (k := k) hdim).subset ?_
   rintro _ ⟨e, he, rfl⟩ hsm
-  have hpre : x ∈ e.hom ⁻¹ᵁ (X ↘ Spec (.of k)).smoothLocus := hsm
+  have hpre : x ∈ e.hom ⁻¹ᵁ (X ↘ Spec (.of k)).smoothLocus := e.hom.mem_preimage.mpr hsm
   exact hx (by simpa only [Hom.preimage_smoothLocus_eq, he] using hpre)
 
-end AlgebraicGeometry.Scheme
+end TauCeti.AlgebraicGeometry.Scheme

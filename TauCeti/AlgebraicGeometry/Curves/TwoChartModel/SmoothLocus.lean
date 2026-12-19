@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.Curves.SmoothLocus
+public import TauCeti.AlgebraicGeometry.Curves.Smooth.Locus
 public import TauCeti.AlgebraicGeometry.Curves.TwoChartModel.Curve
 public import TauCeti.AlgebraicGeometry.Curves.TwoChartModel.Equivariance
 public import TauCeti.FieldTheory.FunctionField.SeparablyGenerated
@@ -42,8 +42,8 @@ universe u
 variable {k F : Type u} [Field k] [Field F] [Algebra k F]
   {hF : IsFunctionField k F} {x : F} {hx : x ≠ 0}
 
-/-- A nonsmooth place has finite orbit when the function field is formally smooth over its
-constants. No exactness or rationality hypothesis is needed. -/
+/-- A nonsmooth place has finite orbit when the function field is formally smooth over `k`.
+No exactness or rationality hypothesis is needed. -/
 theorem finite_orbit_of_notMem_smoothLocus_of_formallySmooth
     [Algebra.FormallySmooth k F] (hxt : Transcendental k x) (P : Place k F)
     (hP : ((equivPlace (hF := hF) (hx := hx) hxt).symm P : twoChartModel hF hx) ∉
