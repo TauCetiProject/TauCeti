@@ -125,6 +125,11 @@ theorem IsPerfect.of_isIndContained (hG : G.IsPerfect) (h : H ⊴ G) : H.IsPerfe
 theorem IsPerfect.induce (hG : G.IsPerfect) (s : Set V) : (G.induce s).IsPerfect :=
   hG.of_isIndContained (Embedding.induce s).isIndContained
 
+/-- If the subgraph of `G` induced on `t` is perfect, so is the subgraph induced on any `s ⊆ t`. -/
+theorem IsPerfect.induce_of_subset {s t : Set V} (ht : (G.induce t).IsPerfect) (hsub : s ⊆ t) :
+    (G.induce s).IsPerfect :=
+  ht.of_isIndContained (G.induceHomOfLE hsub).isIndContained
+
 /-- A graph that is not perfect has a finite induced subgraph that is not perfect. -/
 theorem exists_finset_not_isPerfect_induce (hG : ¬G.IsPerfect) :
     ∃ s : Finset V, ¬(G.induce (s : Set V)).IsPerfect := by
