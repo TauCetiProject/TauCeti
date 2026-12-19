@@ -105,69 +105,6 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
 
 namespace IsHermitianLine
 
-/-! ### The coordinate of a nonvanishing section in a unit frame -/
-
-/-- The coordinate `⟪e, α / |α|⟫ + i ⟪J e, α / |α|⟫` of the unit vector `α y / |α y|` in the frame
-`(e y, J e y)` of the fibre of a Hermitian line. -/
-def frameCoord (J : Π x : M, V x →L[ℝ] V x) (e α : Π x : M, V x) (y : M) : ℂ :=
-  inner ℝ (e y) (‖α y‖⁻¹ • α y) + inner ℝ (J y (e y)) (‖α y‖⁻¹ • α y) * Complex.I
-
-omit [TopologicalSpace M] [FiniteDimensional ℝ E] [T2Space M] in
-/-- The value of `CovariantDerivative.IsHermitianLine.frameCoord`: the coordinate
-`⟪e, α / |α|⟫ + i ⟪J e, α / |α|⟫` of `α y / |α y|` in the frame `(e y, J e y)`. -/
-theorem frameCoord_apply (J : Π x : M, V x →L[ℝ] V x) (e α : Π x : M, V x) (y : M) :
-    frameCoord J e α y =
-      inner ℝ (e y) (‖α y‖⁻¹ • α y) + inner ℝ (J y (e y)) (‖α y‖⁻¹ • α y) * Complex.I :=
-  (rfl)
-
-omit [FiniteDimensional ℝ E] [T2Space M] in
-/-- At a point where `e` has length one and `α` does not vanish, the frame coordinate of
-`α / |α|` lies on the unit circle. -/
-theorem norm_frameCoord {cov : CovariantDerivative I F V} (hL : cov.IsHermitianLine J)
-    {e α : Π x : M, V x} {y : M} (he : ‖e y‖ = 1) (hα : α y ≠ 0) :
-    ‖frameCoord J e α y‖ = 1 := by
-  have hu : ‖‖α y‖⁻¹ • α y‖ = 1 := norm_smul_inv_norm (𝕜 := ℝ) hα
-  rw [frameCoord_apply, Complex.norm_add_mul_I, hL.inner_sq_add_inner_apply_sq_eq_norm_sq he, hu,
-    one_pow, Real.sqrt_one]
-
-omit [FiniteDimensional ℝ E] [T2Space M] in
-/-- For smooth sections `e` and `α`, the frame coordinate of `α / |α|` is continuous at every
-point where `α` does not vanish. -/
-theorem continuousAt_frameCoord {cov : CovariantDerivative I F V}
-    (hL : cov.IsHermitianLine J) {e α : Π x : M, V x} (he : CMDiff ∞ (T% e))
-    (hα : CMDiff ∞ (T% α)) {y : M} (hy : α y ≠ 0) : ContinuousAt (frameCoord J e α) y := by
-  have hu := TauCeti.VectorBundle.contMDiffAt_inv_norm_smul hα hy
-  have hJe : CMDiff ∞ (T% fun x ↦ J x (e x)) := hL.contMDiff.clm_bundle_apply he
-  have h₁ := ((he y).inner_bundle hu).continuousAt
-  have h₂ := ((hJe y).inner_bundle hu).continuousAt
-  exact (Complex.continuous_ofReal.continuousAt.comp h₁).add
-    ((Complex.continuous_ofReal.continuousAt.comp h₂).mul continuousAt_const)
-
-omit [FiniteDimensional ℝ E] [T2Space M] in
-/-- The frame coordinates `y ↦ ⟪e, α / |α|⟫ + i ⟪J e, α / |α|⟫` at the points `γ y` of a continuous
-map `γ : Y → M` along which `α` does not vanish and `e` has length one, as a continuous map to the
-unit circle. Along the boundary circle of a disc this is the loop whose degree is the charge of the
-disc
-(`CovariantDerivative.IsHermitianLine.integral_mul_cutoffCurrent_mfderiv_eq_two_pi_mul_degree`). -/
-def frameCoordMap {cov : CovariantDerivative I F V} (hL : cov.IsHermitianLine J)
-    {e α : Π x : M, V x} (he : CMDiff ∞ (T% e)) (hα : CMDiff ∞ (T% α)) {Y : Type*}
-    [TopologicalSpace Y] (γ : C(Y, M)) (hγα : ∀ y, α (γ y) ≠ 0) (hγe : ∀ y, ‖e (γ y)‖ = 1) :
-    C(Y, Circle) where
-  toFun y := ⟨frameCoord J e α (γ y),
-    mem_sphere_zero_iff_norm.2 (norm_frameCoord hL (hγe y) (hγα y))⟩
-  continuous_toFun := (continuous_iff_continuousAt.2 fun y ↦
-    (continuousAt_frameCoord hL he hα (hγα y)).comp γ.continuous.continuousAt).subtype_mk _
-
-omit [FiniteDimensional ℝ E] [T2Space M] in
-/-- The value of `CovariantDerivative.IsHermitianLine.frameCoordMap` at `y` is the frame coordinate
-at `γ y`. -/
-@[simp]
-theorem coe_frameCoordMap_apply {cov : CovariantDerivative I F V} (hL : cov.IsHermitianLine J)
-    {e α : Π x : M, V x} (he : CMDiff ∞ (T% e)) (hα : CMDiff ∞ (T% α)) {Y : Type*}
-    [TopologicalSpace Y] (γ : C(Y, M)) (hγα : ∀ y, α (γ y) ≠ 0) (hγe : ∀ y, ‖e (γ y)‖ = 1)
-    (y : Y) : (hL.frameCoordMap he hα γ hγα hγe y : ℂ) = frameCoord J e α (γ y) :=
-  (rfl)
-
 /-- If a cutoff equals `1` on the closed disc of radius `r > 0` and is supported in the open disc
 of radius `b`, the points `r ζ` of the circle of radius `r` lie in the closed annulus
 `r ≤ ‖z‖ ≤ b`. -/
@@ -234,7 +171,7 @@ theorem integral_mul_cutoffCurrent_mfderiv_eq_two_pi_mul_degree (hL : cov.IsHerm
     (hW.preimage hf.continuous) (fun _ ⟨x, hx, hxy⟩ ↦ hxy ▸ hbW ⟨_, by simpa [hnorm] using hx, rfl⟩)
     (fun y hy ↦ he₁ _ hy) d (fun ζ y hy ↦ by
       have hy' : fb y = σ (↑r * ↑ζ) := by simp [fb, f, hy, ℓ]
-      rw [hd ζ, ← hy', frameCoord_apply])
+      rw [hd ζ, ← hy', frameCoord_apply, frameCoord_apply])
   -- Read the oriented integral over `ℝ²` as a planar integral over `ℂ`.
   rw [← key]
   exact (integralTopForm_euclideanSpace_smul_mpullback_comp_eq_integral (hσ.of_le (by simp))
