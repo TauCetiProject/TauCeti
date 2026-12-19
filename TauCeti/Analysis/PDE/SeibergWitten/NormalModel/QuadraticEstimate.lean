@@ -10,6 +10,8 @@ public import TauCeti.Analysis.PDE.SeibergWitten.NormalModel.PhysicalSection
 public import TauCeti.Analysis.PDE.SeibergWitten.RescaledNorm
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Lp
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Postcomposition
+import TauCeti.Analysis.Sobolev.Semiclassical.TameProduct
+import TauCeti.Topology.Algebra.Support.Bilinear
 
 /-!
 # The quadratic estimate of the flat Seiberg–Witten nonlinearity in the rescaled norms
@@ -95,6 +97,33 @@ the derivative is the linear part `S'(0)`, the bound
 (`TauCeti.SeibergWitten.exists_sqrt_rescaledTargetNormSq_flatPhysicalSectionDeriv_sub_le`), the
 form in which a bounded inverse of `S'(0)` is carried to the derivative at small increments.
 
+**Tame estimates.** The algebra estimate behind these bounds needs `k ≥ 3` and costs the factor
+`h⁻²`, a constant growing as `h → 0` that a regularity ladder at scale `h` cannot absorb. The tame,
+or Moser, product estimate (`TauCeti.exists_semiclassicalSobolevNorm_apply_apply_le_tame`) bounds a
+product linearly in the norms of order `k`, each against the sup norm of the other factor, at
+every order and uniformly in `h`. An increment `x = (b, ζ)` read in the unit-scale coordinate has
+the sup size `|x|_∞ = h ‖b‖_∞ + ‖ζ‖_∞`, and the target norm supplies the factor `h²` that the norm
+of order `k` of each factor needs. So for compactly supported increments of class `Cᵏ`, the two
+remainders and the nonlinear part of the physical section satisfy
+
+`‖N(x₁) - N(x₂)‖_(F_(r,k)) ≤
+  C ((|x₁|_∞ + |x₂|_∞) ‖x₁ - x₂‖_(E_(r,k)) + |x₁ - x₂|_∞ (‖x₁‖_(E_(r,k)) + ‖x₂‖_(E_(r,k))))`
+
+with `C` independent of `h`, and no factor `h⁻²`
+(`TauCeti.SeibergWitten.exists_sqrt_rescaledTargetNormSq_quadraticTwoForm_sub_le_tame`, in which
+only the spinor sup norms enter, `TauCeti.SeibergWitten.`
+`exists_sqrt_rescaledTargetNormSq_flatDirac_const_sub_flatDirac_const_le_tame` and
+`TauCeti.SeibergWitten.`
+`exists_sqrt_rescaledTargetNormSq_flatPhysicalSection_sub_flatDeformation_sub_le_tame`). Likewise
+the derivative of the section changes by
+
+`‖S'_{x₀ + δ}(v, w) - S'_{x₀}(v, w)‖_(F_(r,k)) ≤
+  C (|δ|_∞ ‖(v, w)‖_(E_(r,k)) + ‖δ‖_(E_(r,k)) |(v, w)|_∞)`
+
+(`TauCeti.SeibergWitten.exists_sqrt_rescaledTargetNormSq_flatPhysicalSectionDeriv_add_sub_le_tame`).
+When the sup sizes are small, these terms are absorbed linearly in the norms of order `k`, at
+every order of the ladder.
+
 The statements are for fields on the flat chart; the curvature of the tube, the background
 connection and the cutoffs, which enter the section on a four-manifold, are not treated here.
 
@@ -119,11 +148,24 @@ connection and the cutoffs, which enter the section on a four-manifold, are not 
   for the derivative of the physical section.
 * `TauCeti.SeibergWitten.exists_sqrt_rescaledTargetNormSq_flatPhysicalSectionDeriv_sub_le`: the
   derivative at an increment against the linear part at `0`.
+* `TauCeti.SeibergWitten.exists_sqrt_rescaledTargetNormSq_quadraticTwoForm_sub_le_tame`,
+  `TauCeti.SeibergWitten.`
+  `exists_sqrt_rescaledTargetNormSq_flatDirac_const_sub_flatDirac_const_le_tame`: the tame
+  estimates for the two remainders.
+* `TauCeti.SeibergWitten.`
+  `exists_sqrt_rescaledTargetNormSq_flatPhysicalSection_sub_flatDeformation_sub_le_tame`: the
+  tame estimate for the nonlinear part of the physical section.
+* `TauCeti.SeibergWitten.`
+  `exists_sqrt_rescaledTargetNormSq_flatPhysicalSectionDeriv_add_sub_le_tame`,
+  `TauCeti.SeibergWitten.exists_sqrt_rescaledTargetNormSq_flatPhysicalSectionDeriv_sub_le_tame`:
+  the tame estimates for the derivative of the physical section.
 
 ## References
 
 * C. H. Taubes, *Gr ⇒ SW: From pseudo-holomorphic curves to Seiberg–Witten solutions*,
   J. Differential Geom. 51 (1999), 203–334.
+* J. Moser, *A rapidly convergent iteration method and non-linear partial differential equations
+  I*, Ann. Scuola Norm. Sup. Pisa (3) 20 (1966), 265–315.
 -/
 
 public section
@@ -793,5 +835,448 @@ theorem exists_sqrt_rescaledTargetNormSq_flatPhysicalSectionDeriv_sub_le {k : �
     hD h hh b 0 b₀ v χ 0 ζ₀ w hb₀ hζ₀ hv hw hb₀m hζ₀m hvm hwm
 
 end Derivative
+
+/-! ### Tame estimates -/
+
+section Tame
+
+open scoped ENNReal
+
+variable (hkl : 2 + 2 = finrank ℝ V) (e : OrthonormalBasis (Fin 4) ℝ V)
+  [MeasurableSpace V] [BorelSpace V] {h : ℝ}
+
+section Norms
+
+variable {B S T : Type*} [NormedAddCommGroup B] [NormedSpace ℝ B] [NormedAddCommGroup S]
+  [NormedSpace ℝ S] [NormedAddCommGroup T] [NormedSpace ℝ T]
+
+/-- **The combined semiclassical size of an increment against its rescaled norm on the
+four-space.** For `N(b, ζ) = h ‖b‖_{k,h} + ‖ζ‖_{k,h}`, the size that the tame product estimates
+produce, `h² N(b, ζ) ≤ 3 √(k + 1) ‖(b, ζ)‖_(E_(r,k))`. -/
+theorem sq_mul_add_semiclassicalSobolevNorm_le_sqrt_rescaledFieldNormSq (k : ℕ) (hh : 0 < h)
+    (b : V → B) (ζ : V → S) :
+    h ^ 2 * (h * semiclassicalSobolevNorm k h b + semiclassicalSobolevNorm k h ζ) ≤
+      3 * √(k + 1) * √(rescaledFieldNormSq k h b ζ) := by
+  obtain ⟨hb, hζ⟩ := sq_mul_semiclassicalSobolevNorm_le_sqrt_rescaledFieldNormSq k hh b ζ
+  linarith
+
+/-- **From a tame semiclassical bound on a remainder to the rescaled norms.** Write
+`N(b, ζ) = h ‖b‖_{k,h} + ‖ζ‖_{k,h}`. If
+`‖y‖_{k,h} ≤ C₀ (M N(b₁ - b₂, ζ₁ - ζ₂) + δM (N(b₁, ζ₁) + N(b₂, ζ₂)))` with `M` and `δM`
+nonnegative, then `‖y‖_(F_(r,k)) ≤ 3 √(k + 1) C₀ (M ‖x₁ - x₂‖_(E_(r,k)) +
+δM (‖x₁‖_(E_(r,k)) + ‖x₂‖_(E_(r,k))))` for `xᵢ = (bᵢ, ζᵢ)`: the target norm supplies the factor
+`h²` that each norm of order `k` needs, so no power of `h` is left over. -/
+theorem sqrt_rescaledTargetNormSq_le_of_le_tame {k : ℕ} {C₀ M δM : ℝ} (hC₀ : 0 ≤ C₀)
+    (hM : 0 ≤ M) (hδM : 0 ≤ δM) (hh : 0 < h) {y : V → T} {b₁ b₂ : V → B} {ζ₁ ζ₂ : V → S}
+    (hy : semiclassicalSobolevNorm k h y ≤
+      C₀ * (M * (h * semiclassicalSobolevNorm k h (b₁ - b₂) +
+          semiclassicalSobolevNorm k h (ζ₁ - ζ₂)) +
+        δM * (h * semiclassicalSobolevNorm k h b₁ + semiclassicalSobolevNorm k h ζ₁ +
+          (h * semiclassicalSobolevNorm k h b₂ + semiclassicalSobolevNorm k h ζ₂)))) :
+    √(rescaledTargetNormSq (k + 1) h y) ≤
+      3 * √(k + 1) * C₀ * (M * √(rescaledFieldNormSq k h (b₁ - b₂) (ζ₁ - ζ₂)) +
+        δM * (√(rescaledFieldNormSq k h b₁ ζ₁) + √(rescaledFieldNormSq k h b₂ ζ₂))) := by
+  have hδ :=
+    sq_mul_add_semiclassicalSobolevNorm_le_sqrt_rescaledFieldNormSq k hh (b₁ - b₂) (ζ₁ - ζ₂)
+  have h₁ := sq_mul_add_semiclassicalSobolevNorm_le_sqrt_rescaledFieldNormSq k hh b₁ ζ₁
+  have h₂ := sq_mul_add_semiclassicalSobolevNorm_le_sqrt_rescaledFieldNormSq k hh b₂ ζ₂
+  set Nδ := h * semiclassicalSobolevNorm k h (b₁ - b₂) + semiclassicalSobolevNorm k h (ζ₁ - ζ₂)
+  set N₁ := h * semiclassicalSobolevNorm k h b₁ + semiclassicalSobolevNorm k h ζ₁
+  set N₂ := h * semiclassicalSobolevNorm k h b₂ + semiclassicalSobolevNorm k h ζ₂
+  calc √(rescaledTargetNormSq (k + 1) h y) ≤ h ^ 2 * semiclassicalSobolevNorm k h y :=
+        sqrt_rescaledTargetNormSq_succ_le_sq_mul k hh y
+    _ ≤ h ^ 2 * (C₀ * (M * Nδ + δM * (N₁ + N₂))) := by gcongr
+    _ = C₀ * (M * (h ^ 2 * Nδ) + δM * (h ^ 2 * N₁ + h ^ 2 * N₂)) := by ring
+    _ ≤ C₀ * (M * (3 * √(k + 1) * √(rescaledFieldNormSq k h (b₁ - b₂) (ζ₁ - ζ₂))) +
+          δM * (3 * √(k + 1) * √(rescaledFieldNormSq k h b₁ ζ₁) +
+            3 * √(k + 1) * √(rescaledFieldNormSq k h b₂ ζ₂))) := by gcongr
+    _ = _ := by ring
+
+/-- **From a tame semiclassical bound on a change of the derivative to the rescaled norms.** If
+`‖y‖_{k,h} ≤ C₀ (a b + c d)` with `b, d ≥ 0`, where `a` and `d` are at most the sup sizes
+`h ‖δb‖_∞ + ‖δζ‖_∞` and `h ‖v‖_∞ + ‖w‖_∞`, and `b` and `c` are at most `h ‖v‖_{k,h} + ‖w‖_{k,h}`
+and `h ‖δb‖_{k,h} + ‖δζ‖_{k,h}`, then
+`‖y‖_(F_(r,k)) ≤ 3 √(k + 1) C₀ ((h ‖δb‖_∞ + ‖δζ‖_∞) ‖(v, w)‖_(E_(r,k)) +
+‖(δb, δζ)‖_(E_(r,k)) (h ‖v‖_∞ + ‖w‖_∞))`. -/
+theorem sqrt_rescaledTargetNormSq_le_of_le_tame_mul {k : ℕ} {C₀ a b c d : ℝ}
+    (hC₀ : 0 ≤ C₀) (hh : 0 < h) {y : V → T} {δb v : V → B} {δζ w : V → S}
+    (hy : semiclassicalSobolevNorm k h y ≤ C₀ * (a * b + c * d)) (hb : 0 ≤ b) (hd : 0 ≤ d)
+    (ha : a ≤ h * lpNorm δb ∞ volume + lpNorm δζ ∞ volume)
+    (hbN : b ≤ h * semiclassicalSobolevNorm k h v + semiclassicalSobolevNorm k h w)
+    (hcN : c ≤ h * semiclassicalSobolevNorm k h δb + semiclassicalSobolevNorm k h δζ)
+    (hdn : d ≤ h * lpNorm v ∞ volume + lpNorm w ∞ volume) :
+    √(rescaledTargetNormSq (k + 1) h y) ≤
+      3 * √(k + 1) * C₀ * ((h * lpNorm δb ∞ volume + lpNorm δζ ∞ volume) *
+          √(rescaledFieldNormSq k h v w) +
+        √(rescaledFieldNormSq k h δb δζ) * (h * lpNorm v ∞ volume + lpNorm w ∞ volume)) := by
+  have hv := sq_mul_add_semiclassicalSobolevNorm_le_sqrt_rescaledFieldNormSq k hh v w
+  have hδ := sq_mul_add_semiclassicalSobolevNorm_le_sqrt_rescaledFieldNormSq k hh δb δζ
+  have hm : 0 ≤ h * lpNorm δb ∞ volume + lpNorm δζ ∞ volume :=
+    add_nonneg (mul_nonneg hh.le lpNorm_nonneg) lpNorm_nonneg
+  have hn : 0 ≤ h * lpNorm v ∞ volume + lpNorm w ∞ volume :=
+    add_nonneg (mul_nonneg hh.le lpNorm_nonneg) lpNorm_nonneg
+  set Nv := h * semiclassicalSobolevNorm k h v + semiclassicalSobolevNorm k h w
+  set Nδ := h * semiclassicalSobolevNorm k h δb + semiclassicalSobolevNorm k h δζ
+  have hNδ : 0 ≤ Nδ := add_nonneg (mul_nonneg hh.le (semiclassicalSobolevNorm_nonneg k hh.le _))
+    (semiclassicalSobolevNorm_nonneg k hh.le _)
+  calc √(rescaledTargetNormSq (k + 1) h y) ≤ h ^ 2 * semiclassicalSobolevNorm k h y :=
+        sqrt_rescaledTargetNormSq_succ_le_sq_mul k hh y
+    _ ≤ h ^ 2 * (C₀ * ((h * lpNorm δb ∞ volume + lpNorm δζ ∞ volume) * Nv +
+          Nδ * (h * lpNorm v ∞ volume + lpNorm w ∞ volume))) := by
+        gcongr
+        exact hy.trans (mul_le_mul_of_nonneg_left (add_le_add (mul_le_mul ha hbN hb hm)
+          (mul_le_mul hcN hdn hd hNδ)) hC₀)
+    _ = C₀ * ((h * lpNorm δb ∞ volume + lpNorm δζ ∞ volume) * (h ^ 2 * Nv) +
+          h ^ 2 * Nδ * (h * lpNorm v ∞ volume + lpNorm w ∞ volume)) := by ring
+    _ ≤ C₀ * ((h * lpNorm δb ∞ volume + lpNorm δζ ∞ volume) *
+            (3 * √(k + 1) * √(rescaledFieldNormSq k h v w)) +
+          3 * √(k + 1) * √(rescaledFieldNormSq k h δb δζ) *
+            (h * lpNorm v ∞ volume + lpNorm w ∞ volume)) := by gcongr
+    _ = _ := by ring
+
+end Norms
+
+/-- **The tame estimate for a Clifford term at scale `h`.** If `C₀` is a constant of the tame
+product estimate for Clifford multiplication, then
+`‖i c(h β) φ‖_{k,h} ≤ C₀ (h ‖β‖_∞ ‖φ‖_{k,h} + h ‖β‖_{k,h} ‖φ‖_∞)` for compactly supported `β` and
+`φ` of class `Cᵏ`. -/
+private theorem semiclassicalSobolevNorm_cliffordMulL_smul_le {k : ℕ} {C₀ : ℝ}
+    (hT : ∀ h : ℝ, 0 ≤ h → ∀ (f : V → V [⋀^Fin 1]→L[ℝ] ℝ) (g : V → positiveHalfSpinors o ρ),
+      ContDiff ℝ k f → HasCompactSupport f → ContDiff ℝ k g → HasCompactSupport g →
+        semiclassicalSobolevNorm k h (fun x ↦ cliffordMulL o ρ (f x) (g x)) ≤
+          C₀ * (lpNorm f ∞ volume * semiclassicalSobolevNorm k h g +
+            semiclassicalSobolevNorm k h f * lpNorm g ∞ volume))
+    (hh : 0 < h) {β : V → V [⋀^Fin 1]→L[ℝ] ℝ} {φ : V → positiveHalfSpinors o ρ}
+    (hβ : ContDiff ℝ k β) (hβc : HasCompactSupport β) (hφ : ContDiff ℝ k φ)
+    (hφc : HasCompactSupport φ) :
+    semiclassicalSobolevNorm k h (fun x ↦ cliffordMulL o ρ ((h • β) x) (φ x)) ≤
+      C₀ * (h * lpNorm β ∞ volume * semiclassicalSobolevNorm k h φ +
+        h * semiclassicalSobolevNorm k h β * lpNorm φ ∞ volume) := by
+  have h₁ := hT h hh.le (h • β) φ (hβ.const_smul h)
+    (hβc.smul_left (f := fun _ ↦ h)) hφ hφc
+  rwa [semiclassicalSobolevNorm_const_smul, abs_of_pos hh, lpNorm_const_smul, coe_nnNorm,
+    Real.norm_of_nonneg hh.le] at h₁
+
+/-- **The tame estimate for the curvature remainder in the rescaled norms.** For every order `k`
+there is a constant `C ≥ 0` such that for every scale `h > 0`, all connection increments `b₁`,
+`b₂` and all compactly supported positive spinor increments `ζ₁`, `ζ₂` of class `Cᵏ`, the halved
+quadratic two-forms `q(ζᵢ) / 2`, the nonlinear remainders of the flat curvature row, satisfy
+
+`‖q(ζ₁) / 2 - q(ζ₂) / 2‖_(F_(r,k)) ≤ C ((‖ζ₁‖_∞ + ‖ζ₂‖_∞) ‖(b₁ - b₂, ζ₁ - ζ₂)‖_(E_(r,k)) +
+  ‖ζ₁ - ζ₂‖_∞ (‖(b₁, ζ₁)‖_(E_(r,k)) + ‖(b₂, ζ₂)‖_(E_(r,k))))`.
+
+Unlike `TauCeti.SeibergWitten.exists_sqrt_rescaledTargetNormSq_quadraticTwoForm_sub_le`, this holds
+at every order, and the rescaled norms enter linearly, each against a sup norm, with no factor
+`h⁻²`. -/
+theorem exists_sqrt_rescaledTargetNormSq_quadraticTwoForm_sub_le_tame (k : ℕ) :
+    ∃ C, 0 ≤ C ∧ ∀ h : ℝ, 0 < h →
+      ∀ (b₁ b₂ : V → V [⋀^Fin 1]→L[ℝ] ℝ) (ζ₁ ζ₂ : V → positiveHalfSpinors o ρ),
+      ContDiff ℝ k ζ₁ → HasCompactSupport ζ₁ → ContDiff ℝ k ζ₂ → HasCompactSupport ζ₂ →
+      √(rescaledTargetNormSq (k + 1) h fun x ↦
+          (2⁻¹ : ℝ) • (quadraticTwoForm o ρ hkl (ζ₁ x) : ⋀[ℝ]^2 V) -
+            (2⁻¹ : ℝ) • (quadraticTwoForm o ρ hkl (ζ₂ x) : ⋀[ℝ]^2 V)) ≤
+        C * ((lpNorm ζ₁ ∞ volume + lpNorm ζ₂ ∞ volume) *
+            √(rescaledFieldNormSq k h (b₁ - b₂) (ζ₁ - ζ₂)) +
+          lpNorm (ζ₁ - ζ₂) ∞ volume *
+            (√(rescaledFieldNormSq k h b₁ ζ₁) + √(rescaledFieldNormSq k h b₂ ζ₂))) := by
+  set L := quadraticTwoFormPolarL o ρ hkl
+  obtain ⟨C₀, hC₀, hT⟩ := exists_semiclassicalSobolevNorm_apply_apply_le_tame (E := V) k L
+  refine ⟨3 * √(k + 1) * (4⁻¹ * C₀), by positivity,
+    fun h hh b₁ b₂ ζ₁ ζ₂ hζ₁ hζ₁c hζ₂ hζ₂c ↦
+      sqrt_rescaledTargetNormSq_le_of_le_tame (by positivity)
+        (add_nonneg lpNorm_nonneg lpNorm_nonneg) lpNorm_nonneg hh ?_⟩
+  have hσi := lpNorm_add_le (hζ₁.continuous.memLp_of_hasCompactSupport hζ₁c (μ := volume)) le_top
+    (g := ζ₂)
+  have hσ := semiclassicalSobolevNorm_add_le hζ₁ hζ₂
+    (fun i hi ↦ hζ₁.memLp_iteratedFDeriv_of_hasCompactSupport (by exact_mod_cast hi) hζ₁c) hh.le
+  have hN := hT h hh.le (ζ₁ - ζ₂) (ζ₁ + ζ₂) (hζ₁.sub hζ₂) (hζ₁c.sub hζ₂c) (hζ₁.add hζ₂)
+    (hζ₁c.add hζ₂c)
+  rw [two_inv_smul_quadraticTwoForm_sub_eq hkl, semiclassicalSobolevNorm_const_smul,
+    abs_of_pos (by norm_num)]
+  -- The connection parts `h ‖bᵢ‖_{k,h}` only enlarge the right side.
+  have := mul_nonneg hh.le (semiclassicalSobolevNorm_nonneg k hh.le b₁)
+  have := mul_nonneg hh.le (semiclassicalSobolevNorm_nonneg k hh.le b₂)
+  have := mul_nonneg hh.le (semiclassicalSobolevNorm_nonneg k hh.le (b₁ - b₂))
+  have := semiclassicalSobolevNorm_nonneg k hh.le (ζ₁ - ζ₂)
+  have := semiclassicalSobolevNorm_nonneg k hh.le (ζ₁ + ζ₂)
+  have := lpNorm_nonneg (f := ζ₁ - ζ₂) (p := ∞) (μ := volume)
+  have := lpNorm_nonneg (f := ζ₁ + ζ₂) (p := ∞) (μ := volume)
+  calc 4⁻¹ * semiclassicalSobolevNorm k h (fun x ↦ L ((ζ₁ - ζ₂) x) ((ζ₁ + ζ₂) x))
+      ≤ 4⁻¹ * (C₀ * (lpNorm (ζ₁ - ζ₂) ∞ volume * semiclassicalSobolevNorm k h (ζ₁ + ζ₂) +
+          semiclassicalSobolevNorm k h (ζ₁ - ζ₂) * lpNorm (ζ₁ + ζ₂) ∞ volume)) := by gcongr
+    _ ≤ 4⁻¹ * (C₀ * (lpNorm (ζ₁ - ζ₂) ∞ volume *
+          (h * semiclassicalSobolevNorm k h b₁ + semiclassicalSobolevNorm k h ζ₁ +
+            (h * semiclassicalSobolevNorm k h b₂ + semiclassicalSobolevNorm k h ζ₂)) +
+          (h * semiclassicalSobolevNorm k h (b₁ - b₂) + semiclassicalSobolevNorm k h (ζ₁ - ζ₂)) *
+            (lpNorm ζ₁ ∞ volume + lpNorm ζ₂ ∞ volume))) := by
+        gcongr
+        · linarith
+        · linarith
+    _ = _ := by ring
+
+/-- **The tame estimate for the Dirac remainder in the rescaled norms.** For every order `k`
+there is a constant `C ≥ 0` such that for every scale `h > 0` and all compactly supported
+connection increments `b₁`, `b₂` and positive spinor increments `ζ₁`, `ζ₂` of class `Cᵏ`, the
+Clifford multiplications `i c(h bᵢ) ζᵢ`, the nonlinear remainders of the flat Dirac row read at
+scale `h`, satisfy
+
+`‖i c(h b₁) ζ₁ - i c(h b₂) ζ₂‖_(F_(r,k)) ≤ C ((|x₁|_∞ + |x₂|_∞) ‖x₁ - x₂‖_(E_(r,k)) +
+  |x₁ - x₂|_∞ (‖x₁‖_(E_(r,k)) + ‖x₂‖_(E_(r,k))))`
+
+for `xᵢ = (bᵢ, ζᵢ)`, where `|(b, ζ)|_∞ = h ‖b‖_∞ + ‖ζ‖_∞` is the sup norm of the increment read in
+the unit-scale coordinate `w = y / h`. Unlike
+`TauCeti.SeibergWitten.exists_sqrt_rescaledTargetNormSq_flatDirac_const_sub_flatDirac_const_le`,
+this holds at every order, with no factor `h⁻²`. -/
+theorem exists_sqrt_rescaledTargetNormSq_flatDirac_const_sub_flatDirac_const_le_tame (k : ℕ) :
+    ∃ C, 0 ≤ C ∧ ∀ h : ℝ, 0 < h →
+      ∀ (b₁ b₂ : V → V [⋀^Fin 1]→L[ℝ] ℝ) (ζ₁ ζ₂ : V → positiveHalfSpinors o ρ),
+      ContDiff ℝ k b₁ → HasCompactSupport b₁ → ContDiff ℝ k b₂ → HasCompactSupport b₂ →
+      ContDiff ℝ k ζ₁ → HasCompactSupport ζ₁ → ContDiff ℝ k ζ₂ → HasCompactSupport ζ₂ →
+      √(rescaledTargetNormSq (k + 1) h fun x ↦
+          flatDirac ρ (h • b₁) (fun _ ↦ (ζ₁ x : W)) x -
+            flatDirac ρ (h • b₂) (fun _ ↦ (ζ₂ x : W)) x) ≤
+        C * ((h * lpNorm b₁ ∞ volume + lpNorm ζ₁ ∞ volume +
+              (h * lpNorm b₂ ∞ volume + lpNorm ζ₂ ∞ volume)) *
+            √(rescaledFieldNormSq k h (b₁ - b₂) (ζ₁ - ζ₂)) +
+          (h * lpNorm (b₁ - b₂) ∞ volume + lpNorm (ζ₁ - ζ₂) ∞ volume) *
+            (√(rescaledFieldNormSq k h b₁ ζ₁) + √(rescaledFieldNormSq k h b₂ ζ₂))) := by
+  obtain ⟨C₀, hC₀, hT⟩ :=
+    exists_semiclassicalSobolevNorm_apply_apply_le_tame (E := V) k (cliffordMulL o ρ)
+  refine ⟨3 * √(k + 1) * (2 * C₀), by positivity,
+    fun h hh b₁ b₂ ζ₁ ζ₂ hb₁ hb₁c hb₂ hb₂c hζ₁ hζ₁c hζ₂ hζ₂c ↦
+      sqrt_rescaledTargetNormSq_le_of_le_tame (by positivity)
+        (add_nonneg (add_nonneg (mul_nonneg hh.le lpNorm_nonneg) lpNorm_nonneg)
+          (add_nonneg (mul_nonneg hh.le lpNorm_nonneg) lpNorm_nonneg))
+        (add_nonneg (mul_nonneg hh.le lpNorm_nonneg) lpNorm_nonneg) hh ?_⟩
+  -- `i c(h b₁) ζ₁ - i c(h b₂) ζ₂ = i c(h (b₁ - b₂)) ζ₁ + i c(h b₂) (ζ₁ - ζ₂)`, and the tame
+  -- estimate bounds each term.
+  have hc₁ := contDiff_cliffordMulL ((hb₁.sub hb₂).const_smul h) hζ₁
+  have hc₁c : HasCompactSupport fun x ↦ cliffordMulL o ρ ((h • (b₁ - b₂)) x) (ζ₁ x) :=
+    ((hb₁c.sub hb₂c).smul_left (f := fun _ ↦ h)).clm_apply_apply_right _ ζ₁
+  rw [flatDirac_const_sub_flatDirac_const_eq]
+  refine (semiclassicalSobolevNorm_add_le hc₁ (contDiff_cliffordMulL (hb₂.const_smul h)
+    (hζ₁.sub hζ₂)) (fun i hi ↦ hc₁.memLp_iteratedFDeriv_of_hasCompactSupport
+      (by exact_mod_cast hi) hc₁c) hh.le).trans ((add_le_add
+        (semiclassicalSobolevNorm_cliffordMulL_smul_le hT hh (β := b₁ - b₂) (hb₁.sub hb₂)
+          (hb₁c.sub hb₂c) hζ₁ hζ₁c)
+        (semiclassicalSobolevNorm_cliffordMulL_smul_le hT hh (φ := ζ₁ - ζ₂) hb₂ hb₂c
+          (hζ₁.sub hζ₂) (hζ₁c.sub hζ₂c))).trans ?_)
+  -- Each of the four products is a sup size times a norm `N(b, ζ) = h ‖b‖_{k,h} + ‖ζ‖_{k,h}`.
+  have := mul_nonneg hh.le (semiclassicalSobolevNorm_nonneg k hh.le b₁)
+  have := mul_nonneg hh.le (semiclassicalSobolevNorm_nonneg k hh.le b₂)
+  have := mul_nonneg hh.le (semiclassicalSobolevNorm_nonneg k hh.le (b₁ - b₂))
+  have := semiclassicalSobolevNorm_nonneg k hh.le ζ₁
+  have := semiclassicalSobolevNorm_nonneg k hh.le ζ₂
+  have := semiclassicalSobolevNorm_nonneg k hh.le (ζ₁ - ζ₂)
+  have := mul_nonneg hh.le (lpNorm_nonneg (f := b₁) (p := ∞) (μ := volume))
+  have := mul_nonneg hh.le (lpNorm_nonneg (f := b₂) (p := ∞) (μ := volume))
+  have := mul_nonneg hh.le (lpNorm_nonneg (f := b₁ - b₂) (p := ∞) (μ := volume))
+  have := lpNorm_nonneg (f := ζ₁) (p := ∞) (μ := volume)
+  have := lpNorm_nonneg (f := ζ₂) (p := ∞) (μ := volume)
+  have := lpNorm_nonneg (f := ζ₁ - ζ₂) (p := ∞) (μ := volume)
+  calc _ ≤ C₀ * ((h * lpNorm (b₁ - b₂) ∞ volume + lpNorm (ζ₁ - ζ₂) ∞ volume) *
+          (h * semiclassicalSobolevNorm k h b₁ + semiclassicalSobolevNorm k h ζ₁ +
+            (h * semiclassicalSobolevNorm k h b₂ + semiclassicalSobolevNorm k h ζ₂)) +
+        (h * semiclassicalSobolevNorm k h (b₁ - b₂) + semiclassicalSobolevNorm k h (ζ₁ - ζ₂)) *
+          (h * lpNorm b₁ ∞ volume + lpNorm ζ₁ ∞ volume +
+            (h * lpNorm b₂ ∞ volume + lpNorm ζ₂ ∞ volume))) +
+      C₀ * ((h * lpNorm b₁ ∞ volume + lpNorm ζ₁ ∞ volume +
+            (h * lpNorm b₂ ∞ volume + lpNorm ζ₂ ∞ volume)) *
+          (h * semiclassicalSobolevNorm k h (b₁ - b₂) + semiclassicalSobolevNorm k h (ζ₁ - ζ₂)) +
+        (h * semiclassicalSobolevNorm k h b₁ + semiclassicalSobolevNorm k h ζ₁ +
+            (h * semiclassicalSobolevNorm k h b₂ + semiclassicalSobolevNorm k h ζ₂)) *
+          (h * lpNorm (b₁ - b₂) ∞ volume + lpNorm (ζ₁ - ζ₂) ∞ volume)) := by
+        gcongr <;> linarith
+    _ = _ := by ring
+
+/-- **The tame estimate for Taubes's physical section in the rescaled norms.** Let `k ≥ 1`. There
+is a constant `C ≥ 0` such that for every scale `h > 0`, Kähler form `ω`, forcing `η`,
+differentiable approximate solution `(b, χ)` and all compactly supported increments
+`x₁ = (b₁, ζ₁)` and `x₂ = (b₂, ζ₂)` of class `Cᵏ`, the nonlinear part `N(x) = S(x) - S(0) - S'(0) x`
+of the physical section `S = flatPhysicalSection h ω η b χ` satisfies
+
+`‖N(x₁) - N(x₂)‖_(F_(r,k)) ≤ C ((|x₁|_∞ + |x₂|_∞) ‖x₁ - x₂‖_(E_(r,k)) +
+  |x₁ - x₂|_∞ (‖x₁‖_(E_(r,k)) + ‖x₂‖_(E_(r,k))))`,
+
+where `|(b', ζ')|_∞ = h ‖b'‖_∞ + ‖ζ'‖_∞` is the sup norm of an increment read in the unit-scale
+coordinate. Neither `C` nor the estimate depends on `(b, χ)`, `ω` or `η`, and no power of `h`
+appears: this is the tame form of `TauCeti.SeibergWitten.`
+`exists_sqrt_rescaledTargetNormSq_flatPhysicalSection_sub_flatDeformation_sub_le`,
+in which the quadratic constant `C / h²` is replaced by sup norms. The order `k ≥ 1` makes the
+increments differentiable, as the section needs. -/
+theorem exists_sqrt_rescaledTargetNormSq_flatPhysicalSection_sub_flatDeformation_sub_le_tame
+    {k : ℕ} (hk : 1 ≤ k) :
+    ∃ C, 0 ≤ C ∧ ∀ h : ℝ, 0 < h → ∀ (ω η : ⋀[ℝ]^2 V) (b b₁ b₂ : V → V [⋀^Fin 1]→L[ℝ] ℝ)
+      (χ ζ₁ ζ₂ : V → positiveHalfSpinors o ρ), Differentiable ℝ b →
+      Differentiable ℝ (fun y ↦ (χ y : W)) →
+      ContDiff ℝ k b₁ → HasCompactSupport b₁ → ContDiff ℝ k b₂ → HasCompactSupport b₂ →
+      ContDiff ℝ k ζ₁ → HasCompactSupport ζ₁ → ContDiff ℝ k ζ₂ → HasCompactSupport ζ₂ →
+      √(rescaledTargetNormSq (k + 1) h fun y ↦
+          (flatPhysicalSection o ρ e hkl h ω η b χ b₁ ζ₁ y -
+              (flatDeformationGauge e (h ^ 2 • b₁) χ ζ₁ y,
+                flatDeformationCurvature o ρ hkl (h ^ 2 • b₁) χ ζ₁ y,
+                (h : ℂ) • flatDeformationDirac e b b₁ χ ζ₁ y)) -
+            (flatPhysicalSection o ρ e hkl h ω η b χ b₂ ζ₂ y -
+              (flatDeformationGauge e (h ^ 2 • b₂) χ ζ₂ y,
+                flatDeformationCurvature o ρ hkl (h ^ 2 • b₂) χ ζ₂ y,
+                (h : ℂ) • flatDeformationDirac e b b₂ χ ζ₂ y))) ≤
+        C * ((h * lpNorm b₁ ∞ volume + lpNorm ζ₁ ∞ volume +
+              (h * lpNorm b₂ ∞ volume + lpNorm ζ₂ ∞ volume)) *
+            √(rescaledFieldNormSq k h (b₁ - b₂) (ζ₁ - ζ₂)) +
+          (h * lpNorm (b₁ - b₂) ∞ volume + lpNorm (ζ₁ - ζ₂) ∞ volume) *
+            (√(rescaledFieldNormSq k h b₁ ζ₁) + √(rescaledFieldNormSq k h b₂ ζ₂))) := by
+  obtain ⟨C₁, hC₁, hq⟩ :=
+    exists_sqrt_rescaledTargetNormSq_quadraticTwoForm_sub_le_tame (o := o) (ρ := ρ) hkl k
+  obtain ⟨C₂, hC₂, hD⟩ :=
+    exists_sqrt_rescaledTargetNormSq_flatDirac_const_sub_flatDirac_const_le_tame (V := V)
+      (o := o) (ρ := ρ) k
+  refine ⟨C₁ + C₂, by positivity, fun h hh ω η b b₁ b₂ χ ζ₁ ζ₂ hb hχ hb₁ hb₁c hb₂ hb₂c hζ₁ hζ₁c
+    hζ₂ hζ₂c ↦ ?_⟩
+  have hk0 : (k : WithTop ℕ∞) ≠ 0 := by norm_cast; omega
+  have hcoe := ((positiveHalfSpinors o ρ).subtypeL.restrictScalars ℝ).differentiable
+  rw [flatPhysicalSection_sub_sub_eq hkl e hh.ne' ω η hb (hb₁.differentiable hk0)
+    (hb₂.differentiable hk0) hχ (hcoe.comp (hζ₁.differentiable hk0))
+    (hcoe.comp (hζ₂.differentiable hk0))]
+  -- The curvature row is compactly supported, so its derivatives are square integrable.
+  have hAm : ∀ i ≤ k, MemLp (iteratedFDeriv ℝ i fun x ↦
+      (2⁻¹ : ℝ) • (quadraticTwoForm o ρ hkl (ζ₁ x) : ⋀[ℝ]^2 V) -
+        (2⁻¹ : ℝ) • (quadraticTwoForm o ρ hkl (ζ₂ x) : ⋀[ℝ]^2 V)) 2 := by
+    have hq' : HasCompactSupport
+        fun x ↦ quadraticTwoFormPolarL o ρ hkl ((ζ₁ - ζ₂) x) ((ζ₁ + ζ₂) x) :=
+      (hζ₁c.sub hζ₂c).clm_apply_apply_right _ (ζ₁ + ζ₂)
+    have hq'' : ContDiff ℝ k ((4⁻¹ : ℝ) •
+        fun x ↦ quadraticTwoFormPolarL o ρ hkl ((ζ₁ - ζ₂) x) ((ζ₁ + ζ₂) x)) :=
+      (contDiff_quadraticTwoFormPolarL hkl (hζ₁.sub hζ₂) (hζ₁.add hζ₂)).const_smul (4⁻¹ : ℝ)
+    rw [two_inv_smul_quadraticTwoForm_sub_eq hkl]
+    exact fun i hi ↦ hq''.memLp_iteratedFDeriv_of_hasCompactSupport (by exact_mod_cast hi)
+      (hq'.smul_left (f := fun _ ↦ (4⁻¹ : ℝ)))
+  -- The triangle inequality over the curvature and Dirac rows adds their estimates; in the
+  -- curvature estimate the sup norms of the spinors are at most the sup sizes of the increments.
+  refine (sqrt_rescaledTargetNormSq_curvature_dirac_le hh
+    (contDiff_two_inv_smul_quadraticTwoForm_sub hkl hζ₁ hζ₂)
+    (contDiff_flatDirac_const_sub_flatDirac_const h hb₁ hb₂ hζ₁ hζ₂) hAm).trans
+    ((add_le_add (hq h hh b₁ b₂ ζ₁ ζ₂ hζ₁ hζ₁c hζ₂ hζ₂c)
+      (hD h hh b₁ b₂ ζ₁ ζ₂ hb₁ hb₁c hb₂ hb₂c hζ₁ hζ₁c hζ₂ hζ₂c)).trans ?_)
+  have := mul_nonneg hh.le (lpNorm_nonneg (f := b₁) (p := ∞) (μ := volume))
+  have := mul_nonneg hh.le (lpNorm_nonneg (f := b₂) (p := ∞) (μ := volume))
+  have := mul_nonneg hh.le (lpNorm_nonneg (f := b₁ - b₂) (p := ∞) (μ := volume))
+  calc _ ≤ C₁ * ((h * lpNorm b₁ ∞ volume + lpNorm ζ₁ ∞ volume +
+              (h * lpNorm b₂ ∞ volume + lpNorm ζ₂ ∞ volume)) *
+            √(rescaledFieldNormSq k h (b₁ - b₂) (ζ₁ - ζ₂)) +
+          (h * lpNorm (b₁ - b₂) ∞ volume + lpNorm (ζ₁ - ζ₂) ∞ volume) *
+            (√(rescaledFieldNormSq k h b₁ ζ₁) + √(rescaledFieldNormSq k h b₂ ζ₂))) +
+        C₂ * ((h * lpNorm b₁ ∞ volume + lpNorm ζ₁ ∞ volume +
+              (h * lpNorm b₂ ∞ volume + lpNorm ζ₂ ∞ volume)) *
+            √(rescaledFieldNormSq k h (b₁ - b₂) (ζ₁ - ζ₂)) +
+          (h * lpNorm (b₁ - b₂) ∞ volume + lpNorm (ζ₁ - ζ₂) ∞ volume) *
+            (√(rescaledFieldNormSq k h b₁ ζ₁) + √(rescaledFieldNormSq k h b₂ ζ₂))) := by
+        gcongr <;> linarith
+    _ = _ := by ring
+
+/-- **The tame Lipschitz estimate for the derivative of the physical section.** For every order
+`k` there is a constant `C ≥ 0` such that for every scale `h > 0`, every approximate solution
+`(b, χ)`, every increment `(b₀, ζ₀)`, and all compactly supported increments `(δb, δζ)` and
+directions `(v, w)` of class `Cᵏ`, the derivatives `S'` of the physical section
+`S = flatPhysicalSection h ω η b χ` at `(b₀ + δb, ζ₀ + δζ)` and at `(b₀, ζ₀)`
+(`TauCeti.SeibergWitten.flatPhysicalSectionDeriv`) satisfy
+
+`‖S'_{(b₀ + δb, ζ₀ + δζ)}(v, w) - S'_{(b₀, ζ₀)}(v, w)‖_(F_(r,k)) ≤
+  C (|(δb, δζ)|_∞ ‖(v, w)‖_(E_(r,k)) + ‖(δb, δζ)‖_(E_(r,k)) |(v, w)|_∞)`,
+
+with `|(b', ζ')|_∞ = h ‖b'‖_∞ + ‖ζ'‖_∞`. The difference consists of the quadratic terms
+`q'(δζ, w) / 2` and `i c(h δb) w + i c(h v) δζ`
+(`TauCeti.SeibergWitten.flatPhysicalSectionDeriv_add_sub`), each bounded by the tame product
+estimate. This is the tame form of
+`TauCeti.SeibergWitten.exists_sqrt_rescaledTargetNormSq_flatPhysicalSectionDeriv_add_sub_le`,
+with no factor `h⁻²`. -/
+theorem exists_sqrt_rescaledTargetNormSq_flatPhysicalSectionDeriv_add_sub_le_tame (k : ℕ) :
+    ∃ C, 0 ≤ C ∧ ∀ h : ℝ, 0 < h → ∀ (b b₀ δb v : V → V [⋀^Fin 1]→L[ℝ] ℝ)
+      (χ ζ₀ δζ w : V → positiveHalfSpinors o ρ),
+      ContDiff ℝ k δb → HasCompactSupport δb → ContDiff ℝ k δζ → HasCompactSupport δζ →
+      ContDiff ℝ k v → HasCompactSupport v → ContDiff ℝ k w → HasCompactSupport w →
+      √(rescaledTargetNormSq (k + 1) h fun y ↦
+          flatPhysicalSectionDeriv o ρ e hkl h b χ (b₀ + δb) (ζ₀ + δζ) v w y -
+            flatPhysicalSectionDeriv o ρ e hkl h b χ b₀ ζ₀ v w y) ≤
+        C * ((h * lpNorm δb ∞ volume + lpNorm δζ ∞ volume) * √(rescaledFieldNormSq k h v w) +
+          √(rescaledFieldNormSq k h δb δζ) * (h * lpNorm v ∞ volume + lpNorm w ∞ volume)) := by
+  obtain ⟨C₁, hC₁, hq⟩ :=
+    exists_semiclassicalSobolevNorm_apply_apply_le_tame (E := V) k (quadraticTwoFormPolarL o ρ hkl)
+  obtain ⟨C₂, hC₂, hc⟩ :=
+    exists_semiclassicalSobolevNorm_apply_apply_le_tame (E := V) k (cliffordMulL o ρ)
+  refine ⟨3 * √(k + 1) * (2⁻¹ * C₁ + 2 * C₂), by positivity,
+    fun h hh b b₀ δb v χ ζ₀ δζ w hδb hδbc hδζ hδζc hv hvc hw hwc ↦ ?_⟩
+  -- The change of the derivative is `(0, q'(δζ, w) / 2, i c(h δb) w + i c(h v) δζ)`.
+  rw [show (fun y ↦ flatPhysicalSectionDeriv o ρ e hkl h b χ (b₀ + δb) (ζ₀ + δζ) v w y -
+      flatPhysicalSectionDeriv o ρ e hkl h b χ b₀ ζ₀ v w y) = _ from
+    funext fun y ↦ flatPhysicalSectionDeriv_add_sub hkl δb δζ]
+  have hA := contDiff_quadraticTwoFormPolarL hkl hδζ hw
+  have hD₁ := contDiff_cliffordMulL (hδb.const_smul h) hw
+  refine (sqrt_rescaledTargetNormSq_rows_le hh hA hD₁
+    (contDiff_cliffordMulL (hv.const_smul h) hδζ)
+    (fun i hi ↦ hA.memLp_iteratedFDeriv_of_hasCompactSupport (by exact_mod_cast hi)
+      (hδζc.clm_apply_apply_right _ w))
+    (fun i hi ↦ hD₁.memLp_iteratedFDeriv_of_hasCompactSupport (by exact_mod_cast hi)
+      ((hδbc.smul_left (f := fun _ ↦ h)).clm_apply_apply_right _ w))).trans ?_
+  -- Each row by the tame product estimate: a sup size times a norm of order `k`.
+  have hsδb := mul_nonneg hh.le (semiclassicalSobolevNorm_nonneg k hh.le δb)
+  have hsv := mul_nonneg hh.le (semiclassicalSobolevNorm_nonneg k hh.le v)
+  have hlδb := mul_nonneg hh.le (lpNorm_nonneg (f := δb) (p := ∞) (μ := volume))
+  have hlv := mul_nonneg hh.le (lpNorm_nonneg (f := v) (p := ∞) (μ := volume))
+  have hA' := sqrt_rescaledTargetNormSq_le_of_le_tame_mul hC₁ hh
+    (hq h hh.le δζ w hδζ hδζc hw hwc) (semiclassicalSobolevNorm_nonneg k hh.le w) lpNorm_nonneg
+    (le_add_of_nonneg_left hlδb) (le_add_of_nonneg_left hsv) (le_add_of_nonneg_left hsδb)
+    (le_add_of_nonneg_left hlv)
+  have hD₁' := sqrt_rescaledTargetNormSq_le_of_le_tame_mul hC₂ hh
+    (semiclassicalSobolevNorm_cliffordMulL_smul_le hc hh hδb hδbc hw hwc)
+    (semiclassicalSobolevNorm_nonneg k hh.le w) lpNorm_nonneg
+    (le_add_of_nonneg_right lpNorm_nonneg) (le_add_of_nonneg_left hsv)
+    (le_add_of_nonneg_right (semiclassicalSobolevNorm_nonneg k hh.le δζ))
+    (le_add_of_nonneg_left hlv)
+  have hD₂' := sqrt_rescaledTargetNormSq_le_of_le_tame_mul hC₂ hh
+    ((semiclassicalSobolevNorm_cliffordMulL_smul_le hc hh hv hvc hδζ hδζc).trans_eq
+      (by ring : C₂ * (h * lpNorm v ∞ volume * semiclassicalSobolevNorm k h δζ +
+          h * semiclassicalSobolevNorm k h v * lpNorm δζ ∞ volume) =
+        C₂ * (lpNorm δζ ∞ volume * (h * semiclassicalSobolevNorm k h v) +
+          semiclassicalSobolevNorm k h δζ * (h * lpNorm v ∞ volume))))
+    hsv hlv (le_add_of_nonneg_left hlδb)
+    (le_add_of_nonneg_right (semiclassicalSobolevNorm_nonneg k hh.le w))
+    (le_add_of_nonneg_left hsδb) (le_add_of_nonneg_right lpNorm_nonneg)
+  set E := (h * lpNorm δb ∞ volume + lpNorm δζ ∞ volume) * √(rescaledFieldNormSq k h v w) +
+    √(rescaledFieldNormSq k h δb δζ) * (h * lpNorm v ∞ volume + lpNorm w ∞ volume)
+  calc _ ≤ 2⁻¹ * (3 * √(k + 1) * C₁ * E) + (3 * √(k + 1) * C₂ * E + 3 * √(k + 1) * C₂ * E) :=
+        add_le_add (mul_le_mul_of_nonneg_left hA' (by norm_num)) (add_le_add hD₁' hD₂')
+    _ = _ := by ring
+
+/-- **The tame estimate for the derivative of the physical section near the origin.** For every
+order `k` there is a constant `C ≥ 0` such that for every scale `h > 0`, every approximate solution
+`(b, χ)`, and every compactly supported increment `(b₀, ζ₀)` and direction `(v, w)` of class `Cᵏ`,
+the derivative of the physical section at `(b₀, ζ₀)` differs from its linear part `S'(0)` by
+
+`‖S'_{(b₀, ζ₀)}(v, w) - S'(0)(v, w)‖_(F_(r,k)) ≤
+  C (|(b₀, ζ₀)|_∞ ‖(v, w)‖_(E_(r,k)) + ‖(b₀, ζ₀)‖_(E_(r,k)) |(v, w)|_∞)`,
+
+with `|(b', ζ')|_∞ = h ‖b'‖_∞ + ‖ζ'‖_∞`. This is
+`exists_sqrt_rescaledTargetNormSq_flatPhysicalSectionDeriv_add_sub_le_tame` at the increment
+`(0, 0)` (`TauCeti.SeibergWitten.flatPhysicalSectionDeriv_zero_zero`). -/
+theorem exists_sqrt_rescaledTargetNormSq_flatPhysicalSectionDeriv_sub_le_tame (k : ℕ) :
+    ∃ C, 0 ≤ C ∧ ∀ h : ℝ, 0 < h → ∀ (b b₀ v : V → V [⋀^Fin 1]→L[ℝ] ℝ)
+      (χ ζ₀ w : V → positiveHalfSpinors o ρ),
+      ContDiff ℝ k b₀ → HasCompactSupport b₀ → ContDiff ℝ k ζ₀ → HasCompactSupport ζ₀ →
+      ContDiff ℝ k v → HasCompactSupport v → ContDiff ℝ k w → HasCompactSupport w →
+      √(rescaledTargetNormSq (k + 1) h fun y ↦
+          flatPhysicalSectionDeriv o ρ e hkl h b χ b₀ ζ₀ v w y -
+            (flatDeformationGauge e (h ^ 2 • v) χ w y,
+              flatDeformationCurvature o ρ hkl (h ^ 2 • v) χ w y,
+              (h : ℂ) • flatDeformationDirac e b v χ w y)) ≤
+        C * ((h * lpNorm b₀ ∞ volume + lpNorm ζ₀ ∞ volume) * √(rescaledFieldNormSq k h v w) +
+          √(rescaledFieldNormSq k h b₀ ζ₀) * (h * lpNorm v ∞ volume + lpNorm w ∞ volume)) := by
+  obtain ⟨C, hC, hD⟩ :=
+    exists_sqrt_rescaledTargetNormSq_flatPhysicalSectionDeriv_add_sub_le_tame (o := o) (ρ := ρ)
+      hkl e k
+  refine ⟨C, hC, fun h hh b b₀ v χ ζ₀ w hb₀ hb₀c hζ₀ hζ₀c hv hvc hw hwc ↦ ?_⟩
+  simpa only [zero_add, flatPhysicalSectionDeriv_zero_zero] using
+    hD h hh b 0 b₀ v χ 0 ζ₀ w hb₀ hb₀c hζ₀ hζ₀c hv hvc hw hwc
+
+end Tame
 
 end TauCeti.SeibergWitten

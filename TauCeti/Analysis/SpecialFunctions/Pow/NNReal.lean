@@ -104,6 +104,9 @@ for `x > 0`, which splits a Lebesgue weight `x` between two factors of a Schur k
 For `0 ≤ x` and an arbitrary real exponent `p`,
 `ENNReal.ofReal (x ^ p) ≤ ENNReal.ofReal x ^ p`, extending `ENNReal.ofReal_rpow_of_pos` across
 `x = 0` where negative powers send `0` to `∞` in `ℝ≥0∞`.
+For `t > 0` and `r ≥ 0`, the power `ofReal t ^ r` times the Chebyshev factor
+`ofReal ((t / 2) ^ (-r)) * x ^ r` at half height is `(2 * x) ^ r`; this turns a weak-type bound
+used at height `t / 2` into one at height `t`.
 
 For a finite `x`, or a negative exponent `q`, the extended product `x * x ^ q` is the image under
 `ENNReal.ofReal` of the real product `x.toReal * x.toReal ^ q`; both sides vanish at `x = 0` and,
@@ -131,6 +134,10 @@ which integrates to a triangle inequality for `∫ ‖·‖ᵖ`.
 
 For `0 < r` and `0 ≤ p`, the `p`-th power of each term of a family in `ℝ≥0∞` is at most the
 `p`-th power `(∑' i, a i ^ r) ^ (p / r)` of the `ℓʳ` norm of the family.
+
+On the dyadic block `2^k ≤ y ≤ 2^{k+1}` in `ℝ≥0∞`, the power `y^t` lies within a factor `2^{|t|}`
+of `2^{tk}`, for every real `t`; this compares a weight `(n + 1)^t` with its dyadic condensation.
+The real counterparts on dyadic intervals `[2^{-(k+1)}, 2^{-k}]` are in `Pow/Scaling.lean`.
 
 On a seminormed group, `x ↦ c * ‖x‖₊ ^ a` tends to `0` at `0` for every positive exponent `a`.
 
@@ -228,6 +235,9 @@ finite average (`ENNReal.ofReal_sum_range_div_rpow`).
   `(x + y) ^ q ≤ 2 ^ (max q 1 - 1) * (x ^ q + y ^ q)` for every `q ≥ 0`.
 * `ENNReal.rpow_le_rpow_tsum_rpow_div`: `a j ^ p ≤ (∑' i, a i ^ r) ^ (p / r)` for `0 < r` and
   `0 ≤ p`.
+* `ENNReal.rpow_le_two_rpow_abs_mul_two_rpow_mul`,
+  `ENNReal.two_rpow_mul_le_two_rpow_abs_mul_rpow`: on the dyadic block `2^k ≤ y ≤ 2^{k+1}`,
+  `y^t` and `2^{tk}` are each at most `2^{|t|}` times the other, for every real `t`.
 * `NNReal.rpow_neg_mem_Icc_iff`: an interval of negative powers is equivalent to an interval
   for the reciprocal parameter `α / r`.
 * `Real.eNorm_abs_rpow_of_ne_zero`: `‖|y| ^ s‖ₑ = ‖y‖ₑ ^ s` for `y ≠ 0` and any real `s`.
@@ -649,6 +659,19 @@ theorem ofReal_rpow_le {x p : ℝ} (hx : 0 ≤ x) :
   · rcases eq_or_ne p 0 with rfl | hp <;> simp [Real.zero_rpow, *]
   · rw [ofReal_rpow_of_pos hx_pos]
 
+/-- For `t > 0` and any real `r`, `ofReal t ^ r * (ofReal ((t / 2) ^ (-r)) * x ^ r) = (2 * x) ^ r`:
+the power `t ^ r` of a height cancels the factor `(t / 2) ^ (-r)` of Chebyshev's inequality at half
+that height, up to `2 ^ r`. -/
+theorem ofReal_rpow_mul_ofReal_half_rpow_neg_mul {t : ℝ} (ht : 0 < t) (r : ℝ) (x : ℝ≥0∞) :
+    ENNReal.ofReal t ^ r * (ENNReal.ofReal ((t / 2) ^ (-r)) * x ^ r) = (2 * x) ^ r := by
+  have h2 : t ^ r * (t / 2) ^ (-r) = 2 ^ r := by
+    rw [Real.rpow_neg (half_pos ht).le, Real.div_rpow ht.le zero_le_two]
+    field_simp
+  -- The factor `2` is neither `0` nor `∞`, so `(2 * x) ^ r = 2 ^ r * x ^ r` for every `r`.
+  rw [← mul_assoc, ofReal_rpow_of_pos ht, ← ofReal_mul (by positivity), h2,
+    ← ofReal_rpow_of_pos two_pos, ofReal_ofNat]
+  simp [mul_rpow_eq_ite]
+
 /-- For `p ∈ [0, 1]`, the weighted geometric mean `x ^ (1 - p) * y ^ p` dominates `min x y`. -/
 theorem min_le_rpow_one_sub_mul_rpow (x y : ℝ≥0∞) {p : ℝ} (hp₀ : 0 ≤ p) (hp₁ : p ≤ 1) :
     min x y ≤ x ^ (1 - p) * y ^ p :=
@@ -953,6 +976,42 @@ theorem rpow_le_rpow_tsum_rpow_div {ι : Type*} (a : ι → ℝ≥0∞) (j : ι)
   rw [← rpow_rpow_div_cancel (a j) p hr.ne']
   gcongr
   exact le_tsum (fun i => a i ^ r) j
+
+/-- `(2^{k+1})^t = 2^t 2^{tk}` for every real `t`. -/
+theorem two_pow_succ_rpow (t : ℝ) (k : ℕ) :
+    ((2 : ℝ≥0∞) ^ (k + 1)) ^ t = 2 ^ t * 2 ^ (t * k) := by
+  rw [← rpow_natCast_mul, ← rpow_add _ _ two_ne_zero ofNat_ne_top]
+  congr 1
+  push_cast
+  ring
+
+private theorem one_le_two_rpow_abs (t : ℝ) : 1 ≤ (2 : ℝ≥0∞) ^ |t| := by
+  simpa using rpow_le_rpow_of_exponent_le one_le_two (abs_nonneg t)
+
+/-- On the dyadic block `2^k ≤ y ≤ 2^{k+1}`, the power `y^t` is at most `2^{|t|}` times its value
+`2^{tk}` at the left end, for every real `t`. -/
+theorem rpow_le_two_rpow_abs_mul_two_rpow_mul {y : ℝ≥0∞} {k : ℕ} (h₁ : 2 ^ k ≤ y)
+    (h₂ : y ≤ 2 ^ (k + 1)) (t : ℝ) : y ^ t ≤ 2 ^ |t| * 2 ^ (t * k) := by
+  rcases le_total 0 t with ht | ht
+  · calc y ^ t ≤ ((2 : ℝ≥0∞) ^ (k + 1)) ^ t := rpow_le_rpow h₂ ht
+      _ = 2 ^ |t| * 2 ^ (t * k) := by rw [abs_of_nonneg ht, two_pow_succ_rpow]
+  · calc y ^ t ≤ ((2 : ℝ≥0∞) ^ k) ^ t := rpow_le_rpow_of_nonpos h₁ ht
+      _ ≤ 2 ^ |t| * 2 ^ (t * k) := by
+        rw [mul_comm t, rpow_natCast_mul]
+        exact le_mul_of_one_le_left' (one_le_two_rpow_abs t)
+
+/-- On the dyadic block `2^k ≤ y ≤ 2^{k+1}`, the value `2^{tk}` of the power `y^t` at the left end
+is at most `2^{|t|} y^t`, for every real `t`. -/
+theorem two_rpow_mul_le_two_rpow_abs_mul_rpow {y : ℝ≥0∞} {k : ℕ} (h₁ : 2 ^ k ≤ y)
+    (h₂ : y ≤ 2 ^ (k + 1)) (t : ℝ) : (2 : ℝ≥0∞) ^ (t * k) ≤ 2 ^ |t| * y ^ t := by
+  rcases le_total 0 t with ht | ht
+  · rw [mul_comm t, rpow_natCast_mul]
+    exact (rpow_le_rpow h₁ ht).trans (le_mul_of_one_le_left' (one_le_two_rpow_abs t))
+  · have h : (2 : ℝ≥0∞) ^ (t * k) = 2 ^ |t| * ((2 : ℝ≥0∞) ^ (k + 1)) ^ t := by
+      rw [two_pow_succ_rpow, abs_of_nonpos ht, ← mul_assoc,
+        ← rpow_add _ _ two_ne_zero ofNat_ne_top, neg_add_cancel, rpow_zero, one_mul]
+    rw [h]
+    exact mul_le_mul' le_rfl (rpow_le_rpow_of_nonpos h₂ ht)
 
 end ENNReal
 

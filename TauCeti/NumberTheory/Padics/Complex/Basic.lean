@@ -64,8 +64,7 @@ nilpotence of `ζ - 1` for `p`-th roots of unity, and packages the ring of integ
   `ℚ_[p]` under a `ℚ_[p]`-algebra map into `ℂ_[p]`) lies in the image of `PadicAlgCl p`.
 * `PadicComplex.dense_setOf_isAlgebraic`: the algebraic numbers are dense in `ℂ_[p]`.
 * `PadicComplex.separableSpace`: `ℂ_[p]` is a separable space.
-* `PadicComplex.denselyNormedField`, `PadicAlgCl.denselyNormedField`: `ℂ_[p]` and `PadicAlgCl p`
-  are densely normed fields.
+* `PadicComplex.denselyNormedField`: the completed field `ℂ_[p]` is densely normed.
 * `PadicAlgCl.integerValuationSubring`: the ring of integers of `PadicAlgCl p` as a valuation
   subring, characterised by `PadicAlgCl.mem_integerValuationSubring` (norm at most `1`) and
   `PadicAlgCl.mem_nonunits_integerValuationSubring` (nonunits: norm less than `1`).
@@ -278,19 +277,6 @@ variable (p : ℕ) [Fact p.Prime]
 theorem norm_p_lt_one : ‖(p : PadicAlgCl p)‖ < 1 := by
   rw [← PadicComplex.norm_extends, PadicComplex.coe_natCast]
   exact PadicComplex.norm_p_lt_one p
-
-/-- **`PadicAlgCl p` is densely normed**: as an algebraically closed nontrivially normed field, its
-positive norms are dense in `(0, ∞)`. -/
-noncomputable instance denselyNormedField : DenselyNormedField (PadicAlgCl p) where
-  -- `by` enters a private proof context, keeping `Analysis.Normed.Field.Basic` a private import
-  lt_norm_lt _ _ := by exact NormedField.exists_lt_norm_lt_of_isAlgClosed (PadicAlgCl p)
-
--- Ensure that `DenselyNormedField` induces the existing nontrivially normed field instance on
--- `PadicAlgCl p`.
-example :
-    (inferInstance : NontriviallyNormedField (PadicAlgCl p)) =
-      PadicAlgCl.nontriviallyNormedField p := by
-  with_reducible_and_instances rfl
 
 /-- The ring of integers of `PadicAlgCl p`, as a valuation subring: the elements of norm at
 most `1` for the `p`-adic valuation. -/

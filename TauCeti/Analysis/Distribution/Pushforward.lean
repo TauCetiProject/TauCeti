@@ -286,14 +286,15 @@ theorem pushforward_eq_cutoffPushforwardCLM {χ : 𝓓(Ω, ℝ)}
 `Φ_* (χ T)` of the compactly supported distribution `χ T` is the pushforward `T ∘ (χ Φ^*)` of `T`
 cut off by `χ`. -/
 theorem pushforward_smulLeftCLM (χ : 𝓓(Ω, ℝ)) (T : 𝓓'(Ω, F))
-    (hχT : IsProperOnSupport (smulLeftCLM χ.contDiff T) Φ Ω') :
-    pushforward (smulLeftCLM χ.contDiff T) Φ hΦ hχT = cutoffPushforwardCLM χ Φ hΦ T := by
+    (hχT : IsProperOnSupport (Distribution.smulLeftCLM Ω F ⊤ χ T) Φ Ω') :
+    pushforward (Distribution.smulLeftCLM Ω F ⊤ χ T) Φ hΦ hχT =
+      cutoffPushforwardCLM χ Φ hΦ T := by
   ext f
   obtain ⟨θ, hθ, -⟩ := TestFunction.exists_eventually_eq_one (n := ⊤) χ.hasCompactSupport.isCompact
     χ.tsupport_subset
   rw [pushforward_apply_eq_cutoffCompCLM f (hθ.filter_mono (nhdsSet_mono (inter_subset_left.trans
     (inter_subset_right.trans ((dsupport_smulLeftCLM_subset_inter _ T).trans inter_subset_left))))),
-    smulLeftCLM_apply, cutoffPushforwardCLM_apply]
+    Distribution.smulLeftCLM_apply_apply, cutoffPushforwardCLM_apply]
   congr 1
   ext x
   by_cases hx : x ∈ tsupport χ

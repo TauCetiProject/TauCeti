@@ -36,18 +36,17 @@ open scoped nonZeroDivisors
 
 /-- A divisible abelian group with injective multiplication by positive integers has a
 rational vector-space structure. It is unique by `subsingleton_rat_module`. -/
-theorem nonempty_ratModule (A : Type*) [AddCommGroup A] [DivisibleBy A ℕ] [HasUniqueDiv A] :
+theorem nonempty_ratModule (A : Type*) [AddCommGroup A] [IsDivisibleBy A ℕ] [HasUniqueDiv A] :
     Nonempty (Module ℚ A) := by
-  let : DivisibleBy A ℤ := AddGroup.divisibleByIntOfDivisibleByNat A
   let : IsLocalizedModule ℤ⁰ (LinearMap.id : A →ₗ[ℤ] A) :=
     isLocalizedModule_id_of_bijective_smul fun n hn ↦
       ⟨zsmul_right_injective (nonZeroDivisors.ne_zero hn),
-        DivisibleBy.surjective_smul A ℤ (nonZeroDivisors.ne_zero hn)⟩
+        IsDivisibleBy.surjective_smul A ℤ (nonZeroDivisors.ne_zero hn)⟩
   exact ⟨IsLocalizedModule.module (A := ℚ) ℤ⁰ (LinearMap.id : A →ₗ[ℤ] A)⟩
 
 /-- The torsion-free quotient of a divisible abelian group admits a rational module structure.
 This existence theorem leaves callers free to choose the structure and its basis. -/
-theorem nonempty_ratModule_quotient_torsion (A : Type*) [AddCommGroup A] [DivisibleBy A ℕ] :
+theorem nonempty_ratModule_quotient_torsion (A : Type*) [AddCommGroup A] [IsDivisibleBy A ℕ] :
     Nonempty (Module ℚ (A ⧸ AddCommGroup.torsion A)) :=
   nonempty_ratModule _
 

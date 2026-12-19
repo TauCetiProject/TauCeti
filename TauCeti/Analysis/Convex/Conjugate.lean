@@ -452,6 +452,23 @@ theorem legendreTransformToReal_comp_sub_const (a : G) {q : G}
     fenchelConjugate_comp_sub_const (innerₗ G) (fun p ↦ (H p : EReal)) a q, innerₗ_apply_apply,
     EReal.toReal_add hq hbot (EReal.coe_ne_top _) (EReal.coe_ne_bot _), EReal.toReal_coe]
 
+/-- A function bounded below by `θ / 2 ‖·‖ ^ 2` plus a continuous affine function, `θ > 0`, has an
+everywhere finite conjugate. -/
+theorem fenchelConjugate_coe_ne_top_of_quadratic_minorant {θ : ℝ} (hθ : 0 < θ)
+    (l : G →L[ℝ] ℝ) (c : ℝ)
+    (hl : ∀ p, l p + c ≤ H p - θ / 2 * ‖p‖ ^ 2) (q : G) :
+    fenchelConjugate (innerₗ G) (fun p ↦ (H p : EReal)) q ≠ ⊤ := by
+  refine ne_top_of_le_ne_top (EReal.coe_ne_top (θ⁻¹ / 2 * (‖q‖ + ‖l‖) ^ 2 - c))
+    (fenchelConjugate_le (innerₗ G) fun p ↦ ?_)
+  rw [innerₗ_apply_apply, ← EReal.coe_sub, EReal.coe_le_coe_iff]
+  have hθ' : θ⁻¹ * θ = 1 := inv_mul_cancel₀ hθ.ne'
+  have hsq : 0 ≤ θ⁻¹ / 2 * (‖q‖ + ‖l‖ - θ * ‖p‖) ^ 2 :=
+    mul_nonneg (div_nonneg (inv_nonneg.2 hθ.le) zero_le_two) (sq_nonneg _)
+  have hpq : ⟪p, q⟫_ℝ - H p ≤ ‖p‖ * (‖q‖ + ‖l‖) - θ / 2 * ‖p‖ ^ 2 - c := by
+    linarith [hl p, real_inner_le_norm p q, neg_abs_le (l p), l.le_opNorm p,
+      Real.norm_eq_abs (l p)]
+  linear_combination hpq + hsq - (‖p‖ * (‖q‖ + ‖l‖) - θ / 2 * ‖p‖ ^ 2) * hθ'
+
 end InnerProduct
 
 end TauCeti

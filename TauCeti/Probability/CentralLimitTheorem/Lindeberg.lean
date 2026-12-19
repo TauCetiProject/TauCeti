@@ -15,7 +15,9 @@ import Mathlib.Probability.Independence.CharacteristicFunction
 import TauCeti.Analysis.Normed.Ring.ProdSubProd
 import TauCeti.Analysis.SpecialFunctions.Exp.ImaginaryTaylor
 import TauCeti.Analysis.SpecialFunctions.Exp.QuadraticBound
+import TauCeti.MeasureTheory.Function.LpSeminorm.Comp
 import TauCeti.MeasureTheory.Function.LpSeminorm.Truncation
+import TauCeti.MeasureTheory.Measure.CharacteristicFunction.TaylorExpansion
 
 /-!
 # The Lindeberg–Feller central limit theorem
@@ -97,49 +99,22 @@ theorem MemLp.norm_charFun_sub_one_sub_le (hX : MemLp X 2 P) (h0 : P[X] = 0) (t 
       |t| ^ 3 * ε / 6 * ∫ ω, X ω ^ 2 ∂P +
         t ^ 2 * ∫ ω, ({ω | ε ≤ |X ω|}.indicator fun ω ↦ X ω ^ 2) ω ∂P := by
   have hm : AEMeasurable X P := hX.aestronglyMeasurable.aemeasurable
-  have hint1 : Integrable X P := hX.integrable one_le_two
   have hint2 : Integrable (fun ω ↦ X ω ^ 2) P := hX.integrable_sq
   have hind := hX.integrable_indicator_sq ε
-  have hexp : Integrable (fun ω ↦ Complex.exp (↑(t * X ω) * Complex.I)) P := by
-    refine (integrable_const (1 : ℝ)).mono' (by fun_prop) (ae_of_all _ fun ω ↦ ?_)
-    exact (Complex.norm_exp_ofReal_mul_I _).le
-  have ha : Integrable (fun ω ↦ 1 - (t * X ω) ^ 2 / 2) P :=
-    ((integrable_const 1).sub ((hint2.const_mul (t ^ 2)).div_const 2)).congr
-      (ae_of_all _ fun ω ↦ by simp [mul_pow])
-  have hb : Integrable (fun ω ↦ t * X ω) P := hint1.const_mul t
-  have hF : Integrable
-      (fun ω ↦ ((1 - (t * X ω) ^ 2 / 2 : ℝ) : ℂ) + ↑(t * X ω) * Complex.I) P :=
-    ha.ofReal.add (hb.ofReal.mul_const _)
-  -- the characteristic function and the quadratic polynomial as expectations
-  have hφ : charFun (P.map X) t = ∫ ω, Complex.exp (↑(t * X ω) * Complex.I) ∂P := by
-    rw [charFun_apply_real, integral_map hm (by fun_prop)]
-    simp
-  have hE : ((1 - t ^ 2 * (∫ ω, X ω ^ 2 ∂P) / 2 : ℝ) : ℂ) =
-      ∫ ω, (((1 - (t * X ω) ^ 2 / 2 : ℝ) : ℂ) + ↑(t * X ω) * Complex.I) ∂P := by
-    rw [integral_add ha.ofReal (hb.ofReal.mul_const _), integral_mul_const,
-      integral_complex_ofReal, integral_complex_ofReal, integral_const_mul, h0,
-      integral_sub (integrable_const _) ((hint2.const_mul (t ^ 2)).div_const 2 |>.congr
-        (ae_of_all _ fun ω ↦ by simp [mul_pow]))]
-    simp [integral_div, mul_pow, integral_const_mul]
-  have hE' : (1 - (t : ℂ) ^ 2 * ((∫ ω, X ω ^ 2 ∂P : ℝ) : ℂ) / 2) =
-      ∫ ω, (((1 - (t * X ω) ^ 2 / 2 : ℝ) : ℂ) + ↑(t * X ω) * Complex.I) ∂P := by
-    rw [← hE]
-    push_cast
-    ring
+  have h0map : ∫ x, x ∂P.map X = 0 := by
+    rw [integral_map hm (by fun_prop)]
+    exact h0
+  have h2map : ∫ x, x ^ 2 ∂P.map X = ∫ ω, X ω ^ 2 ∂P := by
+    rw [integral_map hm (by fun_prop)]
+  have hrem := hX.id_map.charFun_sub_one_sub_eq_integral h0map t
+  rw [h2map, integral_map hm (by fun_prop)] at hrem
   have hbd : Integrable (fun ω ↦ |t| ^ 3 * ε / 6 * X ω ^ 2 +
       t ^ 2 * ({ω | ε ≤ |X ω|}.indicator fun ω ↦ X ω ^ 2) ω) P :=
     (hint2.const_mul _).add (hind.const_mul _)
-  rw [hφ, hE', ← integral_sub hexp hF, ← integral_const_mul, ← integral_const_mul,
+  rw [hrem, ← integral_const_mul, ← integral_const_mul,
     ← integral_add (hint2.const_mul _) (hind.const_mul _)]
   refine norm_integral_le_of_norm_le hbd (ae_of_all _ fun ω ↦ ?_)
   -- pointwise: the cubic bound where `|X| < ε`, the quadratic bound where `ε ≤ |X|`
-  have hrw : Complex.exp (↑(t * X ω) * Complex.I) -
-      (((1 - (t * X ω) ^ 2 / 2 : ℝ) : ℂ) + ↑(t * X ω) * Complex.I) =
-      Complex.exp (↑(t * X ω) * Complex.I) -
-        (1 + ↑(t * X ω) * Complex.I - ↑(t * X ω) ^ 2 / 2) := by
-    push_cast
-    ring
-  rw [hrw]
   have h3 : 0 ≤ |t| ^ 3 * ε / 6 * X ω ^ 2 := by positivity
   by_cases hω : ε ≤ |X ω|
   · rw [Set.indicator_of_mem (s := {ω | ε ≤ |X ω|}) hω]

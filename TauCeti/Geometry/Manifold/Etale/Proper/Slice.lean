@@ -68,6 +68,9 @@ freeness of the action, no effectiveness on slices and no compactness of `G` is 
   is the label.
 * `CategoryTheory.InducedCategory.isLocalDiffeomorph_target_of_isLocalDiffeomorph_smul`: it is a
   local diffeomorphism.
+* `CategoryTheory.InducedCategory.exists_contMDiffAt_smul_eq_of_isLocalDiffeomorph_smul`: every
+  arrow of the pullback along a slice extends to maps smooth at its source that relate nearby
+  slices.
 * `CategoryTheory.InducedCategory.isProperEtaleGroupoid_of_isLocalDiffeomorph_smul`: for a proper
   action, the pullback along a slice is a proper étale Lie groupoid.
 
@@ -181,6 +184,45 @@ theorem isLocalDiffeomorph_target_of_isLocalDiffeomorph_smul [IsTopologicalGroup
       (MulAction.continuous_of_continuous_smul_slice hΦ.isLocalHomeomorph.continuous))
   exact IsTopologicalGroupoid.isLocalDiffeomorph_target_of_contMDiff_target _
     (contMDiff_target_of_isLocalDiffeomorph_smul hΦ)
+
+/-- **Every arrow of the pullback along a slice extends to nearby arrows.** If `G` is a `C^n` Lie
+group and the slice map `(h, y) ↦ h • σ y` is a `C^n` local diffeomorphism `G × X → M`, then for
+every arrow `a` from `x` to `y`, labelled `g` (so `g • σ x = σ y`), there are maps `τ : X → X` and
+`b : X → G`, both `C^n` at `x`, with `b x' • σ x' = σ (τ x')` near `x`, `τ x = y` and `b x = g`:
+the arrows labelled `b x'` from `x'` to `τ x'` form a local section of the arrows through `a`
+(the maps are only shown to be smooth at `x`). -/
+theorem exists_contMDiffAt_smul_eq_of_isLocalDiffeomorph_smul [LieGroup I n G]
+    (hΦ : IsLocalDiffeomorph (I.prod J) I' n fun p : G × X ↦ p.1 • σ p.2)
+    (a : Quiver.Total (InducedCategory (ActionCategory G M)
+      fun x : X ↦ ActionCategory.objEquiv G M (σ x))) :
+    ∃ (τ : X → X) (b : X → G), ContMDiffAt J J n τ a.left ∧ ContMDiffAt J I n b a.left ∧
+      (∀ᶠ x' in 𝓝 a.left, b x' • σ x' = σ (τ x')) ∧ τ a.left = a.right ∧
+        b a.left = a.hom.hom.hom := by
+  have hσ := contMDiff_of_contMDiff_smul_slice hΦ.contMDiff
+  -- The slice map sends `(g⁻¹, y)` to `σ x`; near `x`, `(b x'⁻¹, τ x')` is its local inverse
+  -- there, applied to `σ x'`.
+  set p₀ : G × X := (a.hom.hom.hom⁻¹, a.right)
+  have hp₀ : p₀.1 • σ p₀.2 = σ a.left := by
+    rw [inv_smul_eq_iff]
+    exact (ActionCategory.hom_smul a.hom.hom).symm
+  set L := (hΦ p₀).localInverse
+  set c : X → G × X := fun x' ↦ L (σ x')
+  have hc : ContMDiffAt J (I.prod J) n c a.left := by
+    have hL := (hΦ p₀).contMDiffAt_localInverse
+    rw [hp₀] at hL
+    exact hL.comp a.left (hσ a.left)
+  have hc₀ : c a.left = p₀ := by
+    simp only [c, ← hp₀]
+    exact (hΦ p₀).localInverse_left_inv (hΦ p₀).localInverse_mem_target
+  refine ⟨fun x' ↦ (c x').2, fun x' ↦ (c x').1⁻¹, contMDiffAt_snd.comp a.left hc,
+    ((contMDiff_inv I n).contMDiffAt).comp a.left (contMDiffAt_fst.comp a.left hc), ?_,
+    by simp only [hc₀, p₀], by simp only [hc₀, p₀, inv_inv]⟩
+  -- Near `x`, `σ x'` lies in the source of the local inverse, so `c x'` is sent back to `σ x'`.
+  have hsrc : L.source ∈ 𝓝 (σ a.left) :=
+    hp₀ ▸ L.open_source.mem_nhds (hΦ p₀).localInverse_mem_source
+  filter_upwards [(hσ.continuous.continuousAt (x := a.left)).preimage_mem_nhds hsrc] with x' hx'
+  rw [eq_comm, ← inv_smul_eq_iff, inv_inv]
+  exact (hΦ p₀).localInverse_right_inv hx'
 
 variable [FiniteDimensional ℝ F] [J.Boundaryless] [IsManifold J ∞ X] [T2Space X]
   [SecondCountableTopology X] [T2Space G] [SecondCountableTopology G] [T2Space M]

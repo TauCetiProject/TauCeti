@@ -34,6 +34,13 @@ theorem isHermitian_diagonal_ofReal {n 𝕜 : Type*} [DecidableEq n] [RCLike �
     (d : n → ℝ) : (diagonal fun i ↦ (d i : 𝕜)).IsHermitian := by
   simp [isHermitian_diagonal_iff, isSelfAdjoint_iff]
 
+/-- Over a commutative semiring with trivial star, every scalar multiple of a column
+Gram matrix is Hermitian. -/
+theorem isHermitian_smul_transpose_mul_self {m n R S : Type*} [Fintype m]
+    [NonUnitalCommSemiring R] [Star R] [TrivialStar R] [SMul S R]
+    (X : Matrix m n R) (a : S) : (a • (Xᵀ * X)).IsHermitian :=
+  isHermitian_iff_isSymm.mpr ((isSymm_transpose_mul_self X).smul a)
+
 /-- The self-adjoint part `(X + Xᴴ) / 2` of a matrix is Hermitian. -/
 theorem isHermitian_selfAdjointPart {n 𝕜 : Type*} [RCLike 𝕜] (X : Matrix n n 𝕜) :
     (selfAdjointPart ℝ X : Matrix n n 𝕜).IsHermitian :=

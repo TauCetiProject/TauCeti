@@ -8,7 +8,7 @@ module
 public import TauCeti.MeasureTheory.Function.Lp.BochnerDual
 public import TauCeti.MeasureTheory.Function.Lp.Submodule
 import Mathlib.MeasureTheory.Function.StronglyMeasurable.Lp
-import TauCeti.MeasureTheory.Function.Lp.Duality
+import TauCeti.MeasureTheory.Function.Lp.Duality.Norming
 
 /-!
 # Bochner duality with a norming subspace of the dual

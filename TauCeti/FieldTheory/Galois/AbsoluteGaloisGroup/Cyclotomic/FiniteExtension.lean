@@ -53,6 +53,8 @@ involved are trivial.
   `G_L` is that of `G_K` read through `absoluteGaloisGroupExtend K L σ`.
 * `TauCeti.relIndex_range_localCyclotomicCharacter_dvd_finrank`: for a separable extension
   `L/K`, the relative index of these images divides `[L : K]`.
+* `TauCeti.isOpen_range_localCyclotomicCharacter_of_finiteIndex`: if the image over `K` has
+  finite index, the image over any finite extension `L/K` is open.
 * `TauCeti.range_localCyclotomicCharacter_le_ratPadic`: the comparison with `ℚ_p`; the
   cyclotomic image of a finite extension `K` of `ℚ_p` has relative index dividing `[K : ℚ_p]`
   in the image of `G_{ℚ_p}`.
@@ -130,6 +132,21 @@ theorem relIndex_range_localCyclotomicCharacter_dvd_finrank [Algebra.IsSeparable
       (le_sup_left (a := (absoluteGaloisGroupExtend K L IsSepClosed.lift).range)
         (b := (localCyclotomicCharacter p K).ker))
 
+/-- If the cyclotomic image over `K` has finite index in `ℤ_pˣ`, the image over any finite
+extension `L/K` is open. Only the separable part of the extension changes the image. -/
+theorem isOpen_range_localCyclotomicCharacter_of_finiteIndex
+    [hK : (localCyclotomicCharacter p K).range.FiniteIndex] :
+    IsOpen ((localCyclotomicCharacter p L).range : Set ℤ_[p]ˣ) := by
+  rw [range_localCyclotomicCharacter_eq_of_isPurelyInseparable p (separableClosure K L) L]
+  have hrel : (localCyclotomicCharacter p (separableClosure K L)).range.IsFiniteRelIndex
+      (localCyclotomicCharacter p K).range :=
+    ⟨ne_zero_of_dvd_ne_zero Module.finrank_pos.ne'
+      (relIndex_range_localCyclotomicCharacter_dvd_finrank p K (separableClosure K L))⟩
+  have := Subgroup.isFiniteRelIndex_top_iff.mp
+    (hrel.trans (Subgroup.isFiniteRelIndex_top_iff.mpr hK))
+  exact Subgroup.isOpen_of_isClosed_of_finiteIndex _
+    (isClosed_range_localCyclotomicCharacter p (separableClosure K L))
+
 /-! ### The cyclotomic image of a finite extension of `ℚ_p` -/
 
 variable [Algebra ℚ_[p] K] [FiniteDimensional ℚ_[p] K]
@@ -147,11 +164,8 @@ theorem range_localCyclotomicCharacter_le_ratPadic :
 and its index divides `[K : ℚ_p]` since the cyclotomic character of `G_{ℚ_p}` is surjective. -/
 theorem isOpen_range_localCyclotomicCharacter :
     IsOpen ((localCyclotomicCharacter p K).range : Set ℤ_[p]ˣ) := by
-  have hindex : (localCyclotomicCharacter p K).range.index ∣ Module.finrank ℚ_[p] K := by
-    simpa [range_localCyclotomicCharacter_ratPadic] using
-      (range_localCyclotomicCharacter_le_ratPadic p K).2
-  have : (localCyclotomicCharacter p K).range.FiniteIndex :=
-    ⟨ne_zero_of_dvd_ne_zero Module.finrank_pos.ne' hindex⟩
-  exact Subgroup.isOpen_of_isClosed_of_finiteIndex _ (isClosed_range_localCyclotomicCharacter p K)
+  have : (localCyclotomicCharacter p ℚ_[p]).range.FiniteIndex := by
+    simp [Subgroup.finiteIndex_iff, range_localCyclotomicCharacter_ratPadic]
+  exact isOpen_range_localCyclotomicCharacter_of_finiteIndex p ℚ_[p] K
 
 end TauCeti

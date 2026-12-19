@@ -39,8 +39,8 @@ critical points of a Morse function by the IMS formula
 (`TauCeti.sum_integralTopForm_inner_wittenLaplacian_funSMulₗ`). When the metric is Euclidean near
 each critical point, this transport along an isometric chart `φ` reduces each localized piece to
 the quadratic form of the Witten Laplacian of `f ∘ φ` on the model side. On the whole model space,
-in degrees strictly between `0` and the top degree, the Hessian term of that Witten Laplacian is
-described by Witten's frame formula (`TauCeti.wittenHessianEnd_model_apply`). For a chart
+in every positive degree, the Hessian term of that Witten Laplacian is described by Witten's frame
+formula (`TauCeti.wittenHessianEnd_apply`). For a chart
 `φ : U → M` from an open subset `U` of a Euclidean space `V`, combining the transport along `φ`
 with the transport along the inclusion of `U` in `V` shows that the quadratic form of the Witten
 Laplacian and the squared `L²` norm of a form supported in the image of `φ` equal those of any form

@@ -6,7 +6,7 @@ Authors: Axel Delaval, Zhiyuan Zhang, Leheng Chen
 module
 
 public import TauCeti.Geometry.Manifold.Instances.OpenBall.Diffeomorph
-public import TauCeti.Geometry.Manifold.Instances.Sphere
+public import TauCeti.Geometry.Manifold.Instances.Sphere.Basic
 public import TauCeti.Geometry.Manifold.Instances.Sphere.Stereographic
 public import TauCeti.Geometry.Manifold.SmoothEmbedding.DiscComplement
 public import TauCeti.Topology.Sets.Opens.Prod

@@ -67,6 +67,9 @@ subgroup `Γ(f)`, and `Π⁺(f)` contains the Siegel-type `Γ₁(f)`.
 
 ## Main results
 
+* `TauCeti.GSp.apply_inr_eq_zero_of_mem_klingenParabolic`: the Klingen parabolic also stabilises
+  the orthogonal hyperplane `e_{inl i}^⊥`, so the `inr i`-th row of its elements vanishes off the
+  diagonal.
 * `TauCeti.GSp.mem_klingenLevel_iff`, `TauCeti.GSp.mem_klingenLevelPlus_iff`: the congruence
   conditions; `TauCeti.GSp.mem_klingenLevel_iff_map_mem` restates the first through the reduction.
 * `TauCeti.GSp.klingenLevel_eq_comap_lineCongruenceSubgroup`,
@@ -138,6 +141,34 @@ theorem coe_klingenCharacter (i : l) (M : klingenParabolic l K i) :
     (klingenCharacter l K i M : K) =
       (((M : GSp l K) : GL (l ⊕ l) K) : Matrix (l ⊕ l) (l ⊕ l) K) (Sum.inl i) (Sum.inl i) := by
   simp [klingenCharacter, MonoidHom.codRestrict_apply]
+
+/-- **The Klingen parabolic stabilises the hyperplane `e_{inl i}^⊥`**: the `inr i`-th row of an
+element of the Klingen parabolic vanishes off the diagonal. The orthogonal complement of
+`K ∙ e_{inl i}` for the standard alternating form is spanned by the `e_k` with `k ≠ inr i`, and a
+similitude stabilising a line stabilises its orthogonal complement. -/
+theorem apply_inr_eq_zero_of_mem_klingenParabolic {i : l} {M : GSp l K}
+    (hM : M ∈ klingenParabolic l K i) {b : l ⊕ l} (hb : b ≠ Sum.inr i) :
+    ((M : GL (l ⊕ l) K) : Matrix (l ⊕ l) (l ⊕ l) K) (Sum.inr i) b = 0 := by
+  have : Nonempty l := ⟨i⟩
+  have hii := (klingenCharacter l K i ⟨M, hM⟩).ne_zero
+  rw [coe_klingenCharacter] at hii
+  -- The `inl i`-th row of `Mᵀ J` is `M_{inl i, inl i}` times that of `J`, since the `inl i`-th
+  -- column of `M` vanishes off the diagonal.
+  have hrow (d : l ⊕ l) :
+      (((M : GL (l ⊕ l) K) : Matrix (l ⊕ l) (l ⊕ l) K)ᵀ * J l K) (Sum.inl i) d =
+      ((M : GL (l ⊕ l) K) : Matrix (l ⊕ l) (l ⊕ l) K) (Sum.inl i) (Sum.inl i) *
+        J l K (Sum.inl i) d := by
+    rw [Matrix.mul_apply, Finset.sum_eq_single (Sum.inl i) (fun k _ hk ↦ by
+      rw [Matrix.transpose_apply, mem_klingenParabolic_iff.1 hM k hk, zero_mul]) (by simp),
+      Matrix.transpose_apply]
+  -- So the `(inl i, b)` entry of `Mᵀ J M = c • J` reads `-M_{inl i, inl i} M_{inr i, b} = 0`.
+  have h := congrFun (congrFun (transpose_mul_J_mul M) (Sum.inl i)) b
+  rw [Matrix.mul_apply] at h
+  simp only [hrow] at h
+  rcases b with y | y
+  · simpa [J, Fintype.sum_sum_type, Matrix.one_apply, hii] using h
+  · have hy : y ≠ i := fun h ↦ hb (h ▸ rfl)
+    simpa [J, Fintype.sum_sum_type, Matrix.one_apply, hii, Ne.symm hy] using h
 
 end Parabolic
 

@@ -10,7 +10,7 @@ public import Mathlib.Algebra.Group.Pointwise.Set.Basic
 public import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Basic
 public import Mathlib.Topology.Instances.EReal.Lemmas
 
-import TauCeti.Analysis.Convex.EffectiveDomain
+import TauCeti.Analysis.Convex.EffectiveDomain.Basic
 import TauCeti.Analysis.Convex.FenchelRockafellar
 
 /-!
@@ -38,6 +38,9 @@ splits as required.
 * `TauCeti.mem_subdifferential_comp_of_forall_apply_eq` and
   `TauCeti.comp_mem_subdifferential_comp`: a subgradient of `g` at `A x` pulls back to a
   subgradient of `g ∘ A` at `x`; for a continuous linear map `A` the pullback is `u ↦ u ∘ A`.
+* `TauCeti.mem_subdifferential_comp_fst_add_comp_snd_iff`: the subgradients of
+  `(x, y) ↦ f x + g y` are the functionals whose restrictions to the two factors are subgradients
+  of `f` and of `g`.
 * `TauCeti.mem_subdifferential_zero_iff` and `TauCeti.subdifferential_zero_topDualPairing_flip`:
   the subgradients of the zero function are the elements annihilated by the pairing; for the
   evaluation pairing only `0`.
@@ -138,6 +141,50 @@ theorem comp_mem_subdifferential_comp {g : F → EReal} (A : E →L[ℝ] F) {x :
     (fun z => by simp only [LinearMap.flip_apply, topDualPairing_apply,
       ContinuousLinearMap.comp_apply, LinearMap.sub_apply, map_sub]) h
 
+/-- **Subgradients of a separable sum.** A continuous linear functional `φ` on `E × F` is a
+subgradient of `(p ↦ f p.1 + g p.2)` at `(x, y)` exactly when its restrictions `φ ∘ inl` and
+`φ ∘ inr` to the two factors are subgradients of `f` at `x` and of `g` at `y`, for all
+functions. -/
+theorem mem_subdifferential_comp_fst_add_comp_snd_iff {f : E → EReal} {g : F → EReal} {x : E}
+    {y : F} {φ : StrongDual ℝ (E × F)} :
+    φ ∈ subdifferential (topDualPairing ℝ (E × F)).flip (f ∘ Prod.fst + g ∘ Prod.snd) (x, y) ↔
+      φ.comp (ContinuousLinearMap.inl ℝ E F) ∈ subdifferential (topDualPairing ℝ E).flip f x ∧
+        φ.comp (ContinuousLinearMap.inr ℝ E F) ∈ subdifferential (topDualPairing ℝ F).flip g y := by
+  refine ⟨fun h ↦ ?_, fun ⟨h₁, h₂⟩ ↦ ?_⟩
+  · obtain ⟨hb, ht, hle⟩ := (mem_subdifferential_iff _).1 h
+    simp only [Pi.add_apply, Function.comp_apply] at hb ht hle
+    have hfb : f x ≠ ⊥ := fun h' ↦ hb (by rw [h', EReal.bot_add])
+    have hgb : g y ≠ ⊥ := fun h' ↦ hb (by rw [h', EReal.add_bot])
+    have hft : f x ≠ ⊤ := fun h' ↦ ht (by rw [h', EReal.top_add_of_ne_bot hgb])
+    have hgt : g y ≠ ⊤ := fun h' ↦ ht (by rw [h', EReal.add_top_of_ne_bot hfb])
+    -- Moving along one factor, cancel the finite value of the other summand.
+    have hl {a b c : ℝ} {z : EReal} (h : (a : EReal) + b + c ≤ z + b) : (a : EReal) + c ≤ z := by
+      induction z using EReal.rec with
+      | bot => simp at h
+      | coe z => norm_cast at h ⊢; linarith
+      | top => exact le_top
+    lift f x to ℝ using ⟨hft, hfb⟩ with a ha
+    lift g y to ℝ using ⟨hgt, hgb⟩ with b hb'
+    refine ⟨(mem_subdifferential_iff _).2 ⟨by simp [← ha], by simp [← ha], fun x' ↦ ?_⟩,
+      (mem_subdifferential_iff _).2 ⟨by simp [← hb'], by simp [← hb'], fun y' ↦ ?_⟩⟩
+    · have h' := hle (x', y)
+      rw [← hb'] at h'
+      simp only [← ha, LinearMap.flip_apply, topDualPairing_apply, Prod.mk_sub_mk,
+        sub_self] at h' ⊢
+      exact hl h'
+    · have h' := hle (x, y')
+      rw [← ha] at h'
+      simp only [← hb', LinearMap.flip_apply, topDualPairing_apply, Prod.mk_sub_mk,
+        sub_self] at h' ⊢
+      exact hl (b := a) (by rwa [add_comm (b : EReal), add_comm (g y')])
+  · have h := add_mem_subdifferential_add _
+      (comp_mem_subdifferential_comp (ContinuousLinearMap.fst ℝ E F) (x := (x, y)) h₁)
+      (comp_mem_subdifferential_comp (ContinuousLinearMap.snd ℝ E F) (x := (x, y)) h₂)
+    rw [ContinuousLinearMap.coe_fst', ContinuousLinearMap.coe_snd'] at h
+    convert h using 1
+    refine ContinuousLinearMap.ext fun p ↦ ?_
+    simpa using (φ.comp_inl_add_comp_inr p).symm
+
 /-- **Optimality conditions from equal primal and dual values.** If the primal objective at `x`
 equals the dual objective at `u`, `f x + g (A x) = -f⋆(-(u ∘ A)) - g⋆(u)`, and this value is
 finite, then `-(u ∘ A)` is a subgradient of `f` at `x` and `u` is a subgradient of `g` at
@@ -230,10 +277,8 @@ theorem subdifferential_comp_of_continuousAt {g : F → EReal}
     subdifferential (topDualPairing ℝ E).flip (g ∘ A) x =
       (fun u : StrongDual ℝ F => u.comp A) ''
         subdifferential (topDualPairing ℝ F).flip g (A x) := by
-  have h0 : Convex ℝ {p : E × ℝ | (0 : E → EReal) p.1 ≤ p.2} := by
-    simpa using (ConvexOn.convex_epigraph_coe (convexOn_const (0 : ℝ) convex_univ))
-  have h := subdifferential_add_comp_of_continuousAt h0 hg A (x₀ := x₀) EReal.zero_ne_top hgx₀
-    hc x
+  have h := subdifferential_add_comp_of_continuousAt convex_epigraph_zero hg A (x₀ := x₀)
+    EReal.zero_ne_top hgx₀ hc x
   rwa [zero_add, subdifferential_zero_topDualPairing_flip, Set.singleton_zero, zero_add] at h
 
 /-- **The sum rule under a continuity qualification** (Moreau–Rockafellar). Let

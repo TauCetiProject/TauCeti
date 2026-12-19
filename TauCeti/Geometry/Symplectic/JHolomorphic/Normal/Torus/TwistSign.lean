@@ -89,6 +89,8 @@ label is `(+, 0)` (`TauCeti.torusTwistSign_zero_eq_one_iff`), with local series 
 * `TauCeti.torusTwistSign_eq_detLineSign`, `TauCeti.torusTwistSign_eq_of_atlas`,
   `TauCeti.torusTwistSign_eq_of_frame`: the twisted signs do not depend on the lift of the sign
   character, on the atlas, nor on the trivialization.
+* `TauCeti.torusTwistSign_eq_of_forall_eq_neg`: negating the antilinear coefficient `μ` does not
+  change the twisted signs.
 * `TauCeti.torusTwistSign_eq_of_forall_eq_bot`: a twisted sign is constant along a segment of
   coefficients whose twisted operators are nondegenerate.
 * `TauCeti.twistIndex_torusTwistSign_eq_zero`, `TauCeti.twistLabel_torusTwistSign_eq_zero`: a
@@ -265,6 +267,19 @@ theorem torusTwistSign_eq_of_frame {ν' μ' e : ℂ ⧸ Λ → ℂ}
   rw [torusTwistSign_def, torusTwistSign_def]
   exact detLineSign_torusCanonicalDetLineOrientation_eq_of_frame _ _ he he₀
     (fun x ↦ by rw [hν']; ring) (fun x ↦ by rw [hμ']; ring) hp hp_top
+
+/-- **Negating the antilinear coefficient does not change the twisted signs.** The normal
+operators `∂bar + ν + μ conj` and `∂bar + ν - μ conj` have the same twisted determinant signs. The
+second is the first read in the trivialization changed by the constant `i`, since
+`conj i / i = -1` (`TauCeti.torusTwistSign_eq_of_frame`). -/
+theorem torusTwistSign_eq_of_forall_eq_neg {μ' : ℂ ⧸ Λ → ℂ}
+    (hμ's : ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) ∞ μ') (hμ' : ∀ x, μ' x = -μ x) (hp : 1 < p)
+    (hp_top : p ≠ ⊤) :
+    torusTwistSign A hν hμ's hp hp_top = torusTwistSign A hν hμ hp hp_top :=
+  torusTwistSign_eq_of_frame A hν hμ hν hμ's contMDiff_const (fun _ ↦ I_ne_zero)
+    (fun x ↦ by
+      rw [SmoothAlmostComplexStructure.dbarFunction_const_apply _ I x (1 : ℂ), zero_div, add_zero])
+    (fun x ↦ by rw [hμ', conj_I, mul_neg, neg_div, mul_div_cancel_right₀ _ I_ne_zero]) hp hp_top
 
 /-- **The twisted signs are constant along nondegenerate segments.** Let `χ` be a sign character
 of `Λ`, and suppose that for every `0 ≤ t ≤ 1` the normal operator with coefficients

@@ -129,10 +129,8 @@ theorem integral_out_adelicMulVec {C : Matrix p q E} {C' : Matrix q p E} (hC : C
   set M :=
     Prod.adelicMulVec (C.map (algebraMap E (InfiniteAdeleRing E)), C.map (algebraMap E 𝔸ᶠ[E]))
   have h_rat (γ : q → E) : M ((FramedHermitianSpace.standard E q).rationalVectors γ) =
-      (FramedHermitianSpace.standard E p).rationalVectors (C *ᵥ γ) := by
-    simp only [M, Prod.adelicMulVec_apply, FramedHermitianSpace.rationalVectors_standard]
-    refine Prod.ext (funext fun i ↦ ?_) (funext fun i ↦ ?_) <;>
-      exact (RingHom.map_mulVec _ C γ i).symm
+      (FramedHermitianSpace.standard E p).rationalVectors (C *ᵥ γ) :=
+    FramedHermitianSpace.adelicMulVec_map_rationalVectors_standard C γ
   have hM (c : (p → InfiniteAdeleRing E) × (p → 𝔸ᶠ[E])) :
       M (Prod.adelicMulVec (C'.map (algebraMap E _), C'.map (algebraMap E _)) c) = c := by
     simp only [M, Prod.adelicMulVec_apply, mulVec_mulVec, ← Matrix.map_mul, hC,

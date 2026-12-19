@@ -305,7 +305,7 @@ private theorem isLocalDiffeomorphAt_transportedNormalExp_zeroSection [I.Boundar
 /-- The transported normal exponential is a partial diffeomorphism on a neighbourhood of the zero
 section, with image inside a prescribed open neighbourhood of the image of `g`. -/
 private theorem exists_partialDiffeomorph_transportedNormalExp [I.Boundaryless] [Nonempty Q]
-    [SecondCountableTopology M] [SecondCountableTopology N] [J.Boundaryless] [T2Space M]
+    [SecondCountableTopology N] [J.Boundaryless] [T2Space M]
     (hdim : Module.finrank ℝ P = Module.finrank ℝ V - Module.finrank ℝ E)
     (hg : ContMDiff I K ∞ g) (hgi : IsInducing g)
     (hA : ∀ q, ContMDiffAt I 𝓘(ℝ, V →L[ℝ] F) ∞ (inTangentCoordinates J K i g A q) q)
@@ -320,27 +320,16 @@ private theorem exists_partialDiffeomorph_transportedNormalExp [I.Boundaryless] 
   let := i.normalSpaceFiberBundle hn hdim
   let := i.normalSpaceVectorBundle hn hdim
   have : T2Space Q := i.isEmbedding.t2Space
-  have : SecondCountableTopology Q := i.isEmbedding.isInducing.secondCountableTopology
-  have : LocallyCompactSpace H' := K.locallyCompactSpace
-  have : LocallyCompactSpace N := ChartedSpace.locallyCompactSpace H' N
-  have : MetrizableSpace N := Manifold.metrizableSpace K N
-  have : LocallyCompactSpace H := I.locallyCompactSpace
-  have : LocallyCompactSpace Q := ChartedSpace.locallyCompactSpace H Q
-  have : MetrizableSpace (TotalSpace P (fun q ↦ i.isImmersion.NormalSpace q hn)) :=
-    Manifold.metrizableSpace (I.prod 𝓘(ℝ, P)) _
-  have : Nonempty (TotalSpace P (fun q ↦ i.isImmersion.NormalSpace q hn)) :=
-    Nonempty.map (zeroSection P (fun q ↦ i.isImmersion.NormalSpace q hn)) inferInstance
   have hTZ : transportedNormalExp i hn A ∘ zeroSection P (fun q ↦ i.isImmersion.NormalSpace q hn) =
       g :=
     funext (transportedNormalExp_zeroSection i hn A)
-  obtain ⟨Φ, hΦZ, -, hΦO', -, hΦ⟩ := exists_partialDiffeomorph_near_section_of_isLocalDiffeomorphAt
-    (isLocalDiffeomorphAt_transportedNormalExp_zeroSection i hn A hdim hg hA hAinv hAi)
-    (isOpen_transportedNormalExpDomain i hn A hdim hg hA)
-    (range_subset_iff.2 (zeroSection_mem_transportedNormalExpDomain i hn A)) hO'
-    (by rw [hTZ]; exact hgO') (_root_.Bundle.Trivialization.continuous_zeroSection ℝ)
-    (π P (fun q ↦ i.isImmersion.NormalSpace q hn))
-    (FiberBundle.continuous_proj _ _) (fun _ ↦ rfl) (by rw [hTZ]; exact hgi)
-  exact ⟨Φ, fun q ↦ hΦZ (mem_range_self q), hΦO', hΦ⟩
+  obtain ⟨Φ, hΦZ, -, hΦO', -, hΦ⟩ :=
+    exists_partialDiffeomorph_near_zeroSection_of_isLocalDiffeomorphAt
+      (isLocalDiffeomorphAt_transportedNormalExp_zeroSection i hn A hdim hg hA hAinv hAi)
+      (isOpen_transportedNormalExpDomain i hn A hdim hg hA)
+      (zeroSection_mem_transportedNormalExpDomain i hn A) hO'
+      (by rw [hTZ]; exact hgO') (by rw [hTZ]; exact hgi)
+  exact ⟨Φ, hΦZ, hΦO', hΦ⟩
 
 end Riemannian
 

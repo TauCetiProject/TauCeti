@@ -50,6 +50,9 @@ to a complete separated uniform space extends uniquely to the Novikov series. Th
 ## Main results
 
 * `TauCeti.NovikovSeries.exists_mem_periodFiltration`: every series lies in some `U_C`.
+* `TauCeti.NovikovSeries.periodFiltration_eq_top_of_forall_le`,
+  `TauCeti.NovikovSeries.periodFiltration_eq_bot_of_forall_lt`: `U_C` is everything below every
+  period and zero above every period, so the zero period map has the trivial filtration.
 * `TauCeti.NovikovSeries.mem_periodFiltration_iff_le_order`: a nonzero series lies in `U_C`
   exactly when `C` is at most its order.
 * `TauCeti.NovikovSeries.mem_periodFiltration_intCast_add_one_iff`: a series on `ℤ` lies in
@@ -148,6 +151,19 @@ theorem exists_mem_periodFiltration (a : NovikovSeries R H N) :
     ∃ C, a ∈ periodFiltration R N C := by
   obtain ⟨C, hC⟩ := a.bddBelow_image_support
   exact ⟨C, fun h hh => by_contra fun ha => (hC ⟨h, mem_support.2 ha, rfl⟩).not_gt hh⟩
+
+/-- If every exponent has period at least `C`, then `U_C` contains every series. For the zero
+period map this is the case for every `C ≤ 0`. -/
+theorem periodFiltration_eq_top_of_forall_le (hC : ∀ h, C ≤ N h) :
+    periodFiltration R N C = ⊤ :=
+  eq_top_iff.2 fun _ _ h hh => absurd (hC h) hh.not_ge
+
+/-- If every exponent has period below `C`, then `U_C` is zero. For the zero period map this is
+the case for every `C > 0`: the period filtration of `R[H]` with the zero period map is the
+trivial filtration, everything up to `0` and nothing above. -/
+theorem periodFiltration_eq_bot_of_forall_lt (hC : ∀ h, N h < C) :
+    periodFiltration R N C = ⊥ :=
+  eq_bot_iff.2 fun _ ha => (AddSubgroup.mem_bot).2 <| ext fun h => ha h (hC h)
 
 /-- The monomial `r e^h` lies in `U_(N h)`. -/
 theorem single_mem_periodFiltration (h : H) (r : R) :

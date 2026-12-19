@@ -26,7 +26,8 @@ into `M° := Hom(N°, ℤ)` (see `Submodule.dualRestrict_injective_of_finiteInde
 The rational pairing `N × M° → ℚ` (`SkewLatticeDatum.pair`) extends evaluation on `N°`.
 The skew form determines the linear map `p₁* : N_uf → M°` given by `n ↦ {n, -}|_{N°}`
 (`SkewLatticeDatum.skewMap`) and its negative, the directed normal `n ↦ {-, n}|_{N°}`
-(`SkewLatticeDatum.directedNormal`).
+(`SkewLatticeDatum.directedNormal`). For `y ∈ N_uf ∩ N°` the form gives the integral functional
+`{-, y} : N → ℤ` (`SkewLatticeDatum.integralFlip`).
 
 Morphisms of skew lattice data (`SkewLatticeDatum.Hom`) are integral linear maps preserving
 both sublattices and pulling back the skew form, and `SkewLatticeDatum.Equiv` packages
@@ -149,6 +150,25 @@ theorem intCast_form_num_of_mem_unfrozen_of_mem_dualSublattice {x y : N}
 theorem intCast_form_num_of_mem_unfrozen_inf_dualSublattice (x : N) {y : N}
     (hy : y ∈ d.unfrozen ⊓ d.dualSublattice) : ((d.form x y).num : ℚ) = d.form x y :=
   Rat.intCast_num_of_den_eq_one (d.form_unfrozen_inf_dualSublattice_den_eq_one x hy)
+
+/-- For `y ∈ N_uf ∩ N°`, the integral linear functional `{-, y} : N → ℤ`. -/
+def integralFlip (y : ↥(d.unfrozen ⊓ d.dualSublattice)) : Module.Dual ℤ N :=
+  (d.form.flip y.val).codRestrictOfInjective (Int.castAddHom ℚ).toIntLinearMap
+    (Int.cast_injective (α := ℚ)) fun x ↦
+      ⟨_, d.intCast_form_num_of_mem_unfrozen_inf_dualSublattice x y.property⟩
+
+/-- Casting `integralFlip y x` to `ℚ` recovers the skew form `{x, y}`. -/
+@[simp]
+theorem intCast_integralFlip_apply (y : ↥(d.unfrozen ⊓ d.dualSublattice)) (x : N) :
+    (d.integralFlip y x : ℚ) = d.form x y :=
+  LinearMap.codRestrictOfInjective_comp_apply (d.form.flip y.val)
+    (Int.castAddHom ℚ).toIntLinearMap _ _ x
+
+/-- The functional `{-, y}` annihilates `y`. -/
+@[simp]
+theorem integralFlip_apply_self (y : ↥(d.unfrozen ⊓ d.dualSublattice)) :
+    d.integralFlip y y = 0 :=
+  Int.cast_injective (α := ℚ) (by simp)
 
 end Basic
 

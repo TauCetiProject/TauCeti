@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicGeometry.AdicSpace.FarguesFontaine.Window
 public import TauCeti.Topology.Algebra.ConstMulAction
 
 import Mathlib.Algebra.Group.Subgroup.ZPowers.Basic
+import TauCeti.Topology.Maps.IsOpenMap
 
 /-!
 # The Frobenius orbit space
@@ -198,22 +199,13 @@ theorem injOn_quotientMap_windowV
     Set.InjOn (quotientMap hI) (Subtype.val ⁻¹' windowV p ϖ n) :=
   injOn_quotientMap_of_disjoint_preimage_zpow hI fun _ hk ↦ disjoint_preimage_zpow_windowV hI n hk
 
-/-- The restriction of the orbit projection to an open set on which it is injective is an open
-embedding. -/
-theorem isOpenEmbedding_quotientMap_restrict
-    (hI : IsAdic (Ideal.span {(p : WittVector p R), teichmuller p ϖ}))
-    (S : Set (spaY p ϖ)) (hS : IsOpen S) (hinj : Set.InjOn (quotientMap hI) S) :
-    IsOpenEmbedding (fun v : S ↦ quotientMap hI v.val) := by
-  have hq := isOpenQuotientMap_quotientMap hI
-  exact .of_continuous_injective_isOpenMap (hq.continuous.comp continuous_subtypeVal)
-    hinj.injective (hq.isOpenMap.comp hS.isOpenEmbedding_subtypeVal.isOpenMap)
-
 /-- The restriction of the orbit projection to a `U` window is an open embedding. -/
 theorem isOpenEmbedding_quotientMap_windowU
     (hI : IsAdic (Ideal.span {(p : WittVector p R), teichmuller p ϖ})) (n : ℤ) :
     IsOpenEmbedding (fun v : (Subtype.val ⁻¹' windowU p ϖ n : Set (spaY p ϖ)) ↦
       quotientMap hI v.val) :=
-  isOpenEmbedding_quotientMap_restrict hI _ (isOpen_val_preimage_windowU hI n)
+  (isOpenQuotientMap_quotientMap hI).isOpenMap.isOpenEmbedding_domRestrict
+    (isOpenQuotientMap_quotientMap hI).continuous.continuousOn (isOpen_val_preimage_windowU hI n)
     (injOn_quotientMap_windowU hI n)
 
 /-- The restriction of the orbit projection to a `V` window is an open embedding. -/
@@ -221,7 +213,8 @@ theorem isOpenEmbedding_quotientMap_windowV
     (hI : IsAdic (Ideal.span {(p : WittVector p R), teichmuller p ϖ})) (n : ℤ) :
     IsOpenEmbedding (fun v : (Subtype.val ⁻¹' windowV p ϖ n : Set (spaY p ϖ)) ↦
       quotientMap hI v.val) :=
-  isOpenEmbedding_quotientMap_restrict hI _ (isOpen_val_preimage_windowV hI n)
+  (isOpenQuotientMap_quotientMap hI).isOpenMap.isOpenEmbedding_domRestrict
+    (isOpenQuotientMap_quotientMap hI).continuous.continuousOn (isOpen_val_preimage_windowV hI n)
     (injOn_quotientMap_windowV hI n)
 
 /-- **Every point of `𝒴` lies in a wandering open**, namely a Frobenius window: an open meeting

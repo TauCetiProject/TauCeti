@@ -8,6 +8,7 @@ module
 public import TauCeti.Probability.Malliavin.Isonormal
 import Mathlib.MeasureTheory.Constructions.Projective
 import Mathlib.MeasureTheory.Function.ConditionalExpectation.Unique
+import TauCeti.Probability.Distributions.Gaussian.PolynomialMemLp
 import TauCeti.Probability.Malliavin.Cylinder
 import TauCeti.Probability.Moments.Basic
 import TauCeti.Probability.Moments.LaplaceDeterminacy.InnerProduct
@@ -28,6 +29,8 @@ approximated in `L²` by linear combinations of Wick powers.
 * `TauCeti.IsIsonormal.ae_eq_zero_of_forall_integral_mul_exp_eq_zero`: a functional `X` of `W`
   such that every product `X exp (W h)` is integrable with `E[X exp (W h)] = 0` vanishes almost
   surely.
+* `TauCeti.IsIsonormal.ae_eq_zero_of_forall_integral_mul_pow_eq_zero`: a square-integrable
+  functional `X` of `W` with `E[X (W h) ^ n] = 0` for all `h` and `n` vanishes almost surely.
 * `TauCeti.IsIsonormal.closure_span_exp`: the `L²` classes of the `exp (W h)` span a dense subspace
   of `TauCeti.gaussianL2 W P`.
 
@@ -52,7 +55,7 @@ the conditional expectation of `X` given finitely many coordinates.
 
 public section
 
-open MeasureTheory ProbabilityTheory Real
+open MeasureTheory ProbabilityTheory Real Filter Topology
 open scoped RealInnerProductSpace ENNReal NNReal
 
 namespace TauCeti
@@ -180,6 +183,50 @@ theorem ae_eq_zero_of_forall_integral_mul_exp_eq_zero (hW : IsIsonormal W P) {X 
     ENNReal.ofNNReal_toNNReal] at hμ
   rw [integral_eq_lintegral_pos_part_sub_lintegral_neg_part hXint.integrableOn, hμ, sub_self,
     Pi.zero_def, integral_zero]
+
+/-- **Polynomials are total.** A square-integrable functional `X` of an isonormal process such
+that `E[X (W h) ^ n] = 0` for every `h` and every `n` vanishes almost surely. -/
+theorem ae_eq_zero_of_forall_integral_mul_pow_eq_zero (hW : IsIsonormal W P) {X : Ω → ℝ}
+    (hX : AEStronglyMeasurable[isonormalSigma W] X P) (hX2 : MemLp X 2 P)
+    (hzero : ∀ h (n : ℕ), ∫ ω, X ω * W h ω ^ n ∂P = 0) :
+    X =ᵐ[P] 0 := by
+  have := hW.isProbabilityMeasure
+  refine hW.ae_eq_zero_of_forall_integral_mul_exp_eq_zero hX
+    (fun h ↦ hX2.integrable_mul (hW.memLp_exp h (p := 2) ENNReal.ofNat_ne_top)) fun h ↦ ?_
+  -- Dominated convergence along the partial sums `Sₙ` of the exponential series of `W h`,
+  -- with `|X Sₙ(W h)| ≤ |X| exp |W h| ≤ |X| (exp (W h) + exp (W (-h)))`.
+  have hneg : W (-h) =ᵐ[P] fun ω ↦ -W h ω := by simpa using hW.ae_eq_add (-1) 0 h h
+  have hpow (i : ℕ) : MemLp (fun ω ↦ W h ω ^ i) 2 P := by
+    simpa [Function.comp_def] using (hW.hasLaw h).memLp_comp
+      (memLp_eval_gaussianReal 0 _ (Polynomial.X ^ i) (p := 2) ENNReal.ofNat_ne_top)
+  have hbound : Integrable (fun ω ↦ |X ω| * (exp (W h ω) + exp (W (-h) ω))) P :=
+    hX2.abs.integrable_mul ((hW.memLp_exp h (p := 2) ENNReal.ofNat_ne_top).add
+      (hW.memLp_exp (-h) (p := 2) ENNReal.ofNat_ne_top))
+  have hlim : Tendsto (fun n ↦ ∫ ω, X ω * ∑ i ∈ Finset.range n, W h ω ^ i / i.factorial ∂P)
+      atTop (𝓝 (∫ ω, X ω * exp (W h ω) ∂P)) := by
+    refine tendsto_integral_of_dominated_convergence _ (fun n ↦ ?_) hbound (fun n ↦ ?_) ?_
+    · exact hX2.aestronglyMeasurable.mul (Finset.aestronglyMeasurable_fun_sum _ fun i _ ↦
+        ((hpow i).aestronglyMeasurable.mul_const _))
+    · filter_upwards [hneg] with ω hω
+      rw [norm_mul, Real.norm_eq_abs, hω]
+      refine mul_le_mul_of_nonneg_left ?_ (abs_nonneg _)
+      calc |∑ i ∈ Finset.range n, W h ω ^ i / i.factorial|
+          ≤ ∑ i ∈ Finset.range n, |W h ω| ^ i / i.factorial :=
+            (Finset.abs_sum_le_sum_abs _ _).trans_eq (by simp [abs_div])
+        _ ≤ exp |W h ω| := sum_le_exp_of_nonneg (abs_nonneg _) n
+        _ ≤ exp (W h ω) + exp (-W h ω) := by
+            rcases abs_choice (W h ω) with h' | h' <;> rw [h'] <;>
+              linarith [exp_pos (W h ω), exp_pos (-W h ω)]
+    · refine .of_forall fun ω ↦ (Filter.Tendsto.const_mul _ ?_)
+      have := NormedSpace.exp_series_hasSum_exp' (𝕂 := ℝ) (W h ω)
+      simp only [← exp_eq_exp_ℝ, smul_eq_mul, ← div_eq_inv_mul] at this
+      exact this.tendsto_sum_nat
+  refine tendsto_nhds_unique hlim (tendsto_const_nhds.congr fun n ↦ ?_)
+  simp_rw [Finset.mul_sum, mul_div_assoc']
+  have hint (i : ℕ) : Integrable (fun ω ↦ X ω * W h ω ^ i / i.factorial) P :=
+    (hX2.integrable_mul (hpow i)).div_const _
+  rw [integral_finsetSum _ fun i _ ↦ hint i]
+  simp [integral_div, hzero]
 
 /-- **Exponentials are total.** The `L²` classes of the exponentials `exp (W h)` of an isonormal
 process span a dense subspace of the square-integrable functionals of `W`. -/

@@ -10,6 +10,7 @@ public import Mathlib.Data.Matrix.Basis
 import Mathlib.Algebra.GroupWithZero.Pi
 import TauCeti.Analysis.CStarAlgebra.Basic
 import TauCeti.Analysis.CStarAlgebra.CStarMatrix
+import TauCeti.Analysis.CStarAlgebra.Matrix.Order
 
 /-!
 # Matrix units in `CStarMatrix`
@@ -32,7 +33,8 @@ This file develops matrix-unit identities for `CStarMatrix`:
 * `CStarMatrix.matrixUnit`: the matrix units `e_ij` of `M_n(ℂ)`, with
   `CStarMatrix.ofMatrix_symm_matrixUnit`, `CStarMatrix.star_matrixUnit`,
   `CStarMatrix.matrixUnit_mul_matrixUnit`, `CStarMatrix.isStarProjection_matrixUnit` (`e_ii` is a
-  projection) and `CStarMatrix.norm_matrixUnit`: `‖e_ij‖ = 1`.
+  projection), `CStarMatrix.norm_matrixUnit`: `‖e_ij‖ = 1`, and
+  `CStarMatrix.ofMatrix_of_matrixUnit_nonneg`: the block matrix `[e_ij]_ij` is positive.
 -/
 
 public section
@@ -253,6 +255,19 @@ theorem norm_matrixUnit (i j : n) : ‖matrixUnit i j‖ = 1 := by
   have h := CStarRing.norm_star_mul_self (x := matrixUnit i j)
   rw [star_matrixUnit, matrixUnit_mul_matrixUnit, hp] at h
   nlinarith [norm_nonneg (matrixUnit i j)]
+
+open scoped ComplexOrder in
+/-- The block matrix `[e_ij]_ij` of the matrix units of `M_n(ℂ)` is positive. Flattened, it is the
+outer product of the vector `∑ i, e_i ⊗ e_i` with itself. -/
+theorem ofMatrix_of_matrixUnit_nonneg :
+    0 ≤ ofMatrix (Matrix.of fun i j => matrixUnit i j : Matrix n n (CStarMatrix n n ℂ)) := by
+  let w : n × n → ℂ := fun p => if p.1 = p.2 then 1 else 0
+  rw [← map_le_map_iff (compStarAlgEquiv ℂ n n ℂ), map_zero, nonneg_iff_posSemidef]
+  convert Matrix.posSemidef_vecMulVec_self_star w using 1
+  ext p q
+  simp only [w, ofMatrix_symm_apply, compStarAlgEquiv_apply,
+    ofMatrix_apply, Matrix.of_apply, matrixUnit_apply, Matrix.vecMulVec_apply, Pi.star_apply]
+  split_ifs <;> simp_all
 
 end MatrixUnit
 

@@ -59,6 +59,18 @@ theorem ae_aestronglyMeasurable_bind (hK : AEMeasurable K μ)
   filter_upwards [ae_ae_of_ae_bind hK hf.ae_eq_mk] with a ha
   exact ⟨hf.mk f, hf.stronglyMeasurable_mk, ha⟩
 
+/-- The integral against the pushforward onto almost every left-coordinate slice agrees
+with the integral over the right factor. -/
+theorem _root_.MeasureTheory.ae_integral_map_prodMk {α β F : Type*}
+    [MeasurableSpace α] [MeasurableSpace β] [NormedAddCommGroup F] [NormedSpace ℝ F]
+    {μ : Measure α} {ν : Measure β} [SFinite ν] {f : α × β → F}
+    (hf : AEStronglyMeasurable f (μ.prod ν)) :
+    (fun x ↦ ∫ z, f z ∂ν.map (Prod.mk x)) =ᵐ[μ] fun x ↦ ∫ y, f (x, y) ∂ν := by
+  rw [Measure.prod_eq_of_sfinite] at hf
+  filter_upwards [Measure.ae_aestronglyMeasurable_bind
+    Measurable.map_prodMk_left.aemeasurable hf] with x hx
+  exact integral_map measurable_prodMk_left.aemeasurable hx
+
 /-- If an observable is in `Lᵖ` of the mixture, then it is in `Lᵖ` of almost every component. -/
 theorem ae_memLp_bind [ContinuousENorm E] {p : ℝ≥0∞} (hK : AEMeasurable K μ)
     (hf : MemLp f p (μ.bind K)) : ∀ᵐ a ∂μ, MemLp f p (K a) := by

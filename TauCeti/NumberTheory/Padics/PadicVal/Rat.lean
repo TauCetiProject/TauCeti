@@ -18,6 +18,8 @@ the denominator of a rational number off its valuation.
 
 * `padicValRat.eq_zero_iff`: a nonzero rational number has `p`-adic valuation zero
   exactly when `p` divides neither its numerator nor its denominator.
+* `padicValRat.prime_pow_eq_zero`: a power of a prime `q` has valuation zero at every prime
+  `p ≠ q`.
 * `padicValRat.eq_zero_of_add_eq_one_of_pos` and `padicValRat.eq_of_add_eq_one_of_neg`: if
   `x + y = 1`, then `v_p(x) > 0` forces `v_p(y) = 0`, and `v_p(x) < 0` forces `v_p(y) = v_p(x)`.
 * `padicValRat.max_natAbs_eq_of_add_eq_one`: if `x + y = 1`, then `x` and `y` have the common
@@ -44,6 +46,12 @@ theorem eq_zero_iff {p : ℕ} [hp : Fact p.Prime] {q : ℚ} (hq : q ≠ 0) :
   simp only [Nat.padicValNat_def] at hden ⊢
   rw [padicValRat_def, ← hnum, ← hden]
   rcases Rat.num_or_den_zero_padicVal q hp.out with h | h <;> simp [h, hp.out.ne_one, hq]
+
+/-- A power of a prime `q` has `p`-adic valuation zero at every prime `p ≠ q`. -/
+theorem prime_pow_eq_zero {p q : ℕ} [Fact p.Prime] (hq : q.Prime) (hpq : p ≠ q) (m : ℕ) :
+    padicValRat p (q ^ m) = 0 := by
+  have := Fact.mk hq
+  rw [← Nat.cast_pow, padicValRat.of_nat, multiplicity_prime_prime_pow m hpq, Nat.cast_zero]
 
 /-- If `x + y = 1` and `x` has positive `p`-adic valuation, then `y` has `p`-adic valuation
 zero. -/

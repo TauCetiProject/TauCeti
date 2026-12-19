@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.InnerProductSpace.Projection.Nested
 public import TauCeti.Probability.Distributions.NoncentralChiSquared.Projection
 public import TauCeti.Probability.Distributions.NoncentralF.Basic
+import TauCeti.Analysis.InnerProductSpace.Projection.Basic
 
 /-!
 # The variance ratio of a Gaussian linear model and the `F`-test
@@ -209,9 +210,7 @@ theorem HasLaw.noncentralF_sq_studentized (hZ : HasLaw Z (stdGaussian F) P)
     rw [inner_sub_right, hm₀, inner_smul_right, real_inner_self_eq_norm_sq,
       div_mul_cancel₀ _ (pow_ne_zero 2 ha')]
   have hnorm (y : F) : ‖(ℝ ∙ a).starProjection (y - m₀)‖ = |⟪a, y⟫ - t₀| / ‖a‖ := by
-    rw [Submodule.starProjection_singleton, norm_smul, hinner]
-    simp only [RCLike.ofReal_real_eq_id, id, Real.norm_eq_abs, abs_div, abs_pow, abs_norm]
-    field_simp
+    rw [Submodule.norm_starProjection_singleton, hinner, Real.norm_eq_abs]
   have hKM : (ℝ ∙ a) ⟂ M :=
     Submodule.isOrtho_iff_le.2 ((Submodule.span_singleton_le_iff_mem a Mᗮ).2 ha)
   have h := hZ.noncentralF_variance_ratio hKM (by rw [finrank_span_singleton ha₀]; norm_num) hM

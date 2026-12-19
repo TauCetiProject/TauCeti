@@ -40,6 +40,11 @@ the same module instances, so these equations are not reliable simplifier normal
 * `TauCeti.smoothPiTensorProductDifferential`: the slot differential on that carrier.
 * `TauCeti.smoothPiTensorProductContraction`: the contraction onto tensor-product coefficients.
 
+## Main results
+
+* `TauCeti.smoothPiTensorProductDifferential_reindex`: the slot differential commutes with
+  reindexing the factors.
+
 ## References
 
 * L. Evens, *A generalization of the transfer map in the cohomology of groups*, Trans. Amer. Math.
@@ -91,6 +96,20 @@ theorem smoothPiTensorProductDifferential_apply [DecidableEq I]
       PiTensorProduct.slotSum I (fun i ↦ (d i).toLinearMap) z := by
   obtain rfl : ‹DecidableEq I› = Classical.decEq _ := Subsingleton.elim _ _
   rfl
+
+omit [IsTopologicalGroup G] in
+/-- The slot differential commutes with reindexing the tensor factors. -/
+theorem smoothPiTensorProductDifferential_reindex {J : Type x} [Fintype J] (e : I ≃ J)
+    (z : ((toSmoothDiscrete R G).obj (DiscreteRep.piTensorProduct M)).obj.V) :
+    (smoothPiTensorProductDifferential (fun j ↦ M (e.symm j)) (fun j ↦ d (e.symm j))).hom.hom
+        (PiTensorProduct.reindex R (fun i ↦ (M i).V) e z) =
+      PiTensorProduct.reindex R (fun i ↦ (M i).V) e
+        ((smoothPiTensorProductDifferential M d).hom.hom z) := by
+  classical
+  exact (smoothPiTensorProductDifferential_apply _ _ _).trans <|
+    (LinearMap.congr_fun (PiTensorProduct.slotSum_comp_reindex (fun i ↦ (d i).toLinearMap) e)
+      z).trans (congrArg (PiTensorProduct.reindex R (fun i ↦ (M i).V) e)
+        (smoothPiTensorProductDifferential_apply M d z).symm)
 
 section Grading
 

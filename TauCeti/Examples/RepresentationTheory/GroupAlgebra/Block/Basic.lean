@@ -55,7 +55,6 @@ private theorem coeff_one_center {k G : Type*} [CommSemiring k] [Group G] [Decid
       fun g ↦ if g = 1 then 1 else 0 := by
   funext g
   rw [OneMemClass.coe_one, one_def, coeff_single, Finsupp.single_apply]
-  simp only [eq_comm]
 
 /-! ### The cyclic group of order `2` -/
 
@@ -69,7 +68,7 @@ abbrev t : C₂ := Multiplicative.ofAdd 1
 theorem one_add_of_t_mul_self_eq_zero :
     (1 + of (ZMod 2) C₂ t) * (1 + of (ZMod 2) C₂ t) = 0 := by
   refine ext (Finsupp.ext fun g ↦ ?_)
-  simp only [coeff_mul_eq_sum, coeff_add, Finsupp.add_apply, coeff_zero, Finsupp.zero_apply,
+  simp only [coeff_mul_eq_sum, coeff_add, add_apply, coeff_zero, zero_apply,
     of_apply, one_def, coeff_single, Finsupp.single_apply]
   revert g
   decide
@@ -79,7 +78,7 @@ theorem one_add_of_t_ne_zero : 1 + of (ZMod 2) C₂ t ≠ 0 := by
   intro h
   have := congr_arg (fun x : MonoidAlgebra (ZMod 2) C₂ ↦ x.coeff 1) h
   revert this
-  simp only [coeff_add, Finsupp.add_apply, coeff_zero, Finsupp.zero_apply, of_apply,
+  simp only [coeff_add, add_apply, coeff_zero, zero_apply, of_apply,
     one_def, coeff_single, Finsupp.single_apply]
   decide
 
@@ -109,7 +108,7 @@ theorem isBlockIdempotent_ePlus : IsBlockIdempotent (toCenter ePlus) := by
     (by decide) (by decide)
   funext g
   revert g
-  simp only [coe_toCenter, coeff_neg, coeff_add, Finsupp.neg_apply, Finsupp.add_apply,
+  simp only [coe_toCenter, coeff_neg, coeff_add, coeff_neg, _root_.neg_apply, _root_.add_apply,
     of_apply, one_def, coeff_single, Finsupp.single_apply]
   decide
 
@@ -119,7 +118,7 @@ theorem isBlockIdempotent_eMinus : IsBlockIdempotent (toCenter eMinus) := by
     (χ := fun g ↦ if g = 1 then 2 else 1) ?_ (by decide) (by decide) (by decide)
   funext g
   revert g
-  simp only [coe_toCenter, coeff_neg, coeff_sub, Finsupp.neg_apply, Finsupp.sub_apply,
+  simp only [coe_toCenter, coeff_neg, coeff_sub, coeff_neg, _root_.neg_apply, _root_.sub_apply,
     of_apply, one_def, coeff_single, Finsupp.single_apply]
   decide
 
@@ -130,13 +129,14 @@ theorem completeOrthogonalIdempotents_ePlus_eMinus :
     Subtype.ext (ext (Finsupp.ext fun g ↦ ?_))⟩
   · revert g
     simp only [MulMemClass.coe_mul, coe_toCenter, coeff_mul_eq_sum, coeff_neg, coeff_sub,
-      coeff_add, Finsupp.neg_apply, Finsupp.sub_apply, Finsupp.add_apply, ZeroMemClass.coe_zero,
-      coeff_zero, Finsupp.zero_apply, of_apply, one_def, coeff_single, Finsupp.single_apply]
+      coeff_add, coeff_neg, _root_.neg_apply, _root_.sub_apply, _root_.add_apply,
+      ZeroMemClass.coe_zero, coeff_zero, _root_.zero_apply, of_apply, one_def, coeff_single,
+      Finsupp.single_apply]
     decide
   · revert g
     simp only [AddMemClass.coe_add, coe_toCenter, coeff_neg, coeff_sub, coeff_add,
-      Finsupp.neg_apply, Finsupp.sub_apply, Finsupp.add_apply, OneMemClass.coe_one, of_apply,
-      one_def, coeff_single, Finsupp.single_apply]
+      coeff_neg, _root_.neg_apply, _root_.sub_apply, _root_.add_apply, OneMemClass.coe_one,
+      of_apply, one_def, coeff_single, Finsupp.single_apply]
     decide
 
 /-- **`1` is not a block of `𝔽₃[C₂]`**: it is a central idempotent, the sum of the two
@@ -165,7 +165,7 @@ theorem isBlockIdempotent_one_add_r_add_r_sq :
     (by decide) (by decide)
   funext g
   revert g
-  simp only [coe_toCenter, coeff_add, Finsupp.add_apply, of_apply, one_def, coeff_single,
+  simp only [coe_toCenter, coeff_add, add_apply, of_apply, one_def, coeff_single,
     Finsupp.single_apply]
   decide
 
@@ -176,7 +176,7 @@ theorem isBlockIdempotent_r_add_r_sq :
     (by decide) (by decide) (by decide)
   funext g
   revert g
-  simp only [coe_toCenter, coeff_add, Finsupp.add_apply, of_apply, coeff_single,
+  simp only [coe_toCenter, coeff_add, add_apply, of_apply, coeff_single,
     Finsupp.single_apply]
   decide
 
@@ -339,7 +339,7 @@ theorem one_add_of_ρ_add_of_ρ_sq_mem_center :
     1 + of (ZMod 2) S₃ ρ + of (ZMod 2) S₃ (ρ ^ 2) ∈
       Subalgebra.center (ZMod 2) (MonoidAlgebra (ZMod 2) S₃) := by
   rw [← conjInvariants_top, mem_conjInvariants_iff_coeff]
-  simp only [Subgroup.mem_top, forall_const, coeff_add, Finsupp.add_apply, of_apply,
+  simp only [Subgroup.mem_top, forall_const, coeff_add, add_apply, of_apply,
     one_def, coeff_single, Finsupp.single_apply]
   decide +kernel
 
@@ -348,7 +348,7 @@ theorem of_ρ_add_of_ρ_sq_mem_center :
     of (ZMod 2) S₃ ρ + of (ZMod 2) S₃ (ρ ^ 2) ∈
       Subalgebra.center (ZMod 2) (MonoidAlgebra (ZMod 2) S₃) := by
   rw [← conjInvariants_top, mem_conjInvariants_iff_coeff]
-  simp only [Subgroup.mem_top, forall_const, coeff_add, Finsupp.add_apply, of_apply, coeff_single,
+  simp only [Subgroup.mem_top, forall_const, coeff_add, add_apply, of_apply, coeff_single,
     Finsupp.single_apply]
   decide +kernel
 
@@ -375,7 +375,7 @@ theorem coeff_blockOneS₃ : ⇑(blockOneS₃ : MonoidAlgebra (ZMod 2) S₃).coe
     fun g ↦ if g * g * g = 1 then 1 else 0 := by
   funext g
   revert g
-  simp only [blockOneS₃, coeff_add, Finsupp.add_apply, of_apply, one_def, coeff_single,
+  simp only [blockOneS₃, coeff_add, add_apply, of_apply, one_def, coeff_single,
     Finsupp.single_apply]
   decide +kernel
 
@@ -384,7 +384,7 @@ theorem coeff_blockTwoS₃ : ⇑(blockTwoS₃ : MonoidAlgebra (ZMod 2) S₃).coe
     fun g ↦ if g ≠ 1 ∧ g * g * g = 1 then 1 else 0 := by
   funext g
   revert g
-  simp only [blockTwoS₃, coeff_add, Finsupp.add_apply, of_apply, coeff_single,
+  simp only [blockTwoS₃, coeff_add, add_apply, of_apply, coeff_single,
     Finsupp.single_apply]
   decide +kernel
 
@@ -401,7 +401,7 @@ theorem isBlockIdempotent_blockTwoS₃ : IsBlockIdempotent blockTwoS₃ :=
 /-- The blocks of `𝔽₂[S₃]` sum to `1`. -/
 theorem blockOneS₃_add_blockTwoS₃ : blockOneS₃ + blockTwoS₃ = 1 := by
   refine Subtype.ext (ext (Finsupp.ext fun g ↦ ?_))
-  rw [Subalgebra.coe_add, coeff_add, Finsupp.add_apply, coeff_blockOneS₃, coeff_blockTwoS₃,
+  rw [Subalgebra.coe_add, coeff_add, add_apply, coeff_blockOneS₃, coeff_blockTwoS₃,
     OneMemClass.coe_one, one_def, coeff_single, Finsupp.single_apply]
   revert g
   decide +kernel
@@ -411,7 +411,7 @@ theorem blockOneS₃_mul_blockTwoS₃ : blockOneS₃ * blockTwoS₃ = 0 := by
   refine Subtype.ext (ext (Finsupp.ext fun g ↦ ?_))
   rw [Subalgebra.coe_mul, coeff_mul_eq_sum, coeff_blockOneS₃, coeff_blockTwoS₃]
   revert g
-  simp only [ZeroMemClass.coe_zero, coeff_zero, Finsupp.zero_apply]
+  simp only [ZeroMemClass.coe_zero, coeff_zero, zero_apply]
   decide +kernel
 
 /-- **`𝔽₃[S₃]` has a single block**: its only block idempotent is `1`. -/
@@ -544,7 +544,7 @@ theorem centerMapRingHom_toZMod_smul_two_sub_r_sub_r_sq (hu : 3 * u = 1) :
       toCenter (of (ZMod 2) C₃ r + of (ZMod 2) C₃ (r ^ 2)) := by
   refine Subtype.ext (ext (Finsupp.ext fun g ↦ ?_))
   rw [coe_centerMapRingHom, coe_toCenter, smul_two_sub_r_sub_r_sq hu, map_sub, map_one,
-    coeff_sub, Finsupp.sub_apply, coeff_mapRingHom, coeff_smul_one_add_r_add_r_sq,
+    coeff_sub, sub_apply, coeff_mapRingHom, coeff_smul_one_add_r_add_r_sq,
     toZMod_eq_one hu]
   fin_cases g <;> simp +decide [one_def, Finsupp.single_apply]
 

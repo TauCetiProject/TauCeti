@@ -5,6 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.CategoryTheory.Monoidal.Cartesian.FunctorCategory
+public import Mathlib.CategoryTheory.Monoidal.Types.Basic
 public import Mathlib.CategoryTheory.Subfunctor.Basic
 public import Mathlib.Tactic.DSimpPercent
 
@@ -17,6 +19,10 @@ subfunctors compose (`CategoryTheory.Subfunctor.homOfLe_comp_homOfLe`).
 
 A subfunctor `U` of `F` restricts along a functor `φ : C' ⥤ C` to the subfunctor
 `CategoryTheory.Subfunctor.whiskerLeft φ U` of `φ ⋙ F`, with values `U(φ c')`.
+
+Given a natural transformation `q : L ⟶ E` of `Type`-valued functors,
+`CategoryTheory.Subfunctor.graph q` is the graph subfunctor of `E ⊗ L` consisting of pairs
+`(e, l)` with `q.app A l = e`, used as a witness relation for `CategoryTheory.Witnessed`.
 
 ## References
 
@@ -93,5 +99,40 @@ lemma whiskerLeftToFunctorIso_inv_app_val {C' : Type*} [Category* C'] (φ : C' �
     dsimp% only [Functor.comp_obj, toFunctor_obj]
       ((U.whiskerLeftToFunctorIso φ).inv.app A x).val = x.val :=
   (rfl)
+
+
+section Graph
+
+universe w
+
+open MonoidalCategory
+
+/-- The graph subfunctor of `q : L ⟶ E` inside `E ⊗ L`, consisting of pairs `(e, l)` with
+`q.app B l = e`. -/
+def graph {E L : C ⥤ Type w} (q : L ⟶ E) : Subfunctor (E ⊗ L) where
+  obj B := { p : E.obj B × L.obj B | q.app B p.snd = p.fst }
+  map g p hp := by
+    simp only [Set.mem_preimage] at hp ⊢
+    exact (NatTrans.naturality_apply q g p.snd).trans (congrArg (E.map g) hp)
+
+/-- Membership in `(Subfunctor.graph q).obj B` holds iff `q.app B p.snd = p.fst`. -/
+@[simp]
+lemma mem_graph_obj {E L : C ⥤ Type w} (q : L ⟶ E) {B : C} (p : E.obj B × L.obj B) :
+    p ∈ (graph q).obj B ↔ q.app B p.snd = p.fst :=
+  Iff.rfl
+
+end Graph
+
+/-- A commuting square `v₁ ≫ φ.whiskerLeft q = q' ≫ v` sends sections of `Subfunctor.graph q'`
+into `Subfunctor.graph q`. -/
+lemma mem_graph_of_comm {C' : Type*} [Category* C'] (φ : C' ⥤ C)
+    {E L : C ⥤ Type w} {E' L' : C' ⥤ Type w}
+    {v : E' ⟶ φ ⋙ E} {q : L ⟶ E} {q' : L' ⟶ E'} {v₁ : L' ⟶ φ ⋙ L}
+    (hw : v₁ ≫ φ.whiskerLeft q = q' ≫ v) (D : C') (e' : E'.obj D) (l' : L'.obj D)
+    (hl' : (e', l') ∈ (graph q').obj D) :
+    (v.app D e', v₁.app D l') ∈ (graph q).obj (φ.obj D) :=
+  (mem_graph_obj q _).mpr <|
+    (ConcreteCategory.congr_hom (NatTrans.congr_app hw D) l').trans
+      (congrArg (v.app D) ((mem_graph_obj q' _).mp hl'))
 
 end CategoryTheory.Subfunctor

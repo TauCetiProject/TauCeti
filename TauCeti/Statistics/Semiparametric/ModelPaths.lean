@@ -135,4 +135,15 @@ theorem boundedTilts_score (P : Measure X) [IsProbabilityMeasure P] (g : ι → 
 
 end PathFamily
 
+open scoped InnerProductSpace in
+/-- A vector of the tangent space orthogonal to every score vanishes. -/
+theorem eq_zero_of_mem_tangentSpace_of_inner_score_eq_zero
+    [SigmaFinite ν] {F : PathFamily 𝓜 P ν ι} {w : Lp ℝ 2 P}
+    (hw : w ∈ F.tangentSpace) (h : ∀ i, ⟪F.score i, w⟫_ℝ = 0) : w = 0 := by
+  have hperp : w ∈ F.tangentSpace.toSubmoduleᗮ := by
+    rw [F.tangentSpace_def, Measure.mem_orthogonal_tangentSpace_iff]
+    rintro g ⟨i, rfl⟩
+    exact h i
+  exact inner_self_eq_zero.1 (Submodule.inner_right_of_mem_orthogonal hw hperp)
+
 end TauCeti

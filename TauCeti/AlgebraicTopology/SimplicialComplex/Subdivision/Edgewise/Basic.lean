@@ -204,7 +204,7 @@ theorem linearCombination_edgewisePoint (g : ι → ℝ) (u : Fin k → ι) :
 `i`. -/
 theorem edgewisePoint_apply [DecidableEq ι] (u : Fin k → ι) (i : ι) :
     edgewisePoint u i = (k : ℝ)⁻¹ * #{l | u l = i} := by
-  simp [edgewisePoint, Finsupp.single_apply]
+  simp [edgewisePoint, Finsupp.single_apply, eq_comm]
 
 /-- The coordinates of `edgewisePoint u` that are nonzero are those at the entries of `u`. -/
 @[simp]

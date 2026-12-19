@@ -82,8 +82,8 @@ theorem relTrace_bot_top_eq (a : conjInvariants (ZMod 2) (⊥ : Subgroup S₃)) 
     (fun g : (⊤ : Subgroup S₃) => conjRepresentation (ZMod 2) S₃ g a)
     (fun g => conjRepresentation (ZMod 2) S₃ g a) fun _ => rfl]
   refine ext (Finsupp.ext fun c => ?_)
-  rw [coeff_sum, Finsupp.finsetSum_apply]
-  simp only [coeff_conjRepresentation, coeff_smul, Finsupp.smul_apply, smul_eq_mul,
+  rw [coeff_sum, sum_apply]
+  simp only [coeff_conjRepresentation, coeff_smul_apply, smul_eq_mul,
     ← coe_blockTwoS₃, coeff_blockTwoS₃]
   rw [sum_conj_eq, mul_comm]
 
@@ -108,8 +108,8 @@ theorem notMem_relTraceIdeal_bot_one_add_of_ρ_add_of_ρ_sq :
   obtain ⟨a, ha⟩ := (mem_relTraceIdeal_iff _).1 hmem
   have h := congrArg (fun x : conjInvariants (ZMod 2) (⊤ : Subgroup S₃) =>
     (x : MonoidAlgebra (ZMod 2) S₃).coeff 1) ha
-  simp only [relTrace_bot_top_eq, ← coe_blockOneS₃, ← coe_blockTwoS₃, coeff_smul,
-    Finsupp.smul_apply, coeff_blockOneS₃, coeff_blockTwoS₃] at h
+  simp only [relTrace_bot_top_eq, ← coe_blockOneS₃, ← coe_blockTwoS₃, coeff_smul_apply,
+    coeff_blockOneS₃, coeff_blockTwoS₃] at h
   simp at h
 
 /-- `Tr_{⟨s⟩}^{S₃}(e₀) = 3 e₀ = e₀`: the principal block is a trace from a subgroup of order `2`. -/

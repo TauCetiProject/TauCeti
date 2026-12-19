@@ -335,7 +335,7 @@ theorem tvDist_poissonBinomialMeasure_le (p : ι → unitInterval) :
     simp
   have hlaw : ξ.map occurrences = poissonBinomialMeasure p := by
     have h := hasLaw_card_filter_mem_pi (fun i ↦ bernoulliMeasure true false (p i))
-      (s := fun _ ↦ {true}) fun _ ↦ measurableSet_singleton _
+      (s := fun _ ↦ {true}) fun _ ↦ (measurableSet_singleton _).nullMeasurableSet
     have hocc : (occurrences : (ι → Bool) → ℕ) =
         fun x ↦ (Finset.univ.filter fun i ↦ x i ∈ ({true} : Set Bool)).card := by
       funext x

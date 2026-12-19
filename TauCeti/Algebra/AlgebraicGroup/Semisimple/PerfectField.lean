@@ -5,7 +5,10 @@ Authors: Codex
 -/
 module
 
+public import TauCeti.Algebra.AlgebraicGroup.Center.Connected
+public import TauCeti.Algebra.AlgebraicGroup.Reductive.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Solvable.Radical.Semisimple
+import TauCeti.Algebra.AlgebraicGroup.Solvable.Radical.Center
 import TauCeti.Algebra.AlgebraicGroup.Solvable.Radical.Descent
 
 /-!
@@ -25,15 +28,24 @@ geometric solvable radical need not descend to the ground field, and only the im
 semisimplicity to triviality of the radical over the ground field remains
 (`TauCeti.semisimpleCommHopfAlgProperty.solvableRadicalDefiningIdeal_eq_augmentation`).
 
+For a reductive group over a perfect field the radical is the reduced connected center
+`Z(G)°_red`, so such a group is semisimple exactly when its reduced connected center is trivial.
+The reduction matters in positive characteristic: `SL_p` is semisimple in characteristic `p`,
+while the identity component of its center `μ_p` is all of `μ_p`.
+
 ## Main declarations
 
 * `TauCeti.semisimpleCommHopfAlgProperty_iff_solvableRadicalDefiningIdeal_eq_augmentation`: over a
   perfect field, semisimplicity is equivalent to smoothness, geometric connectedness and
   triviality of the solvable radical over the ground field.
+* `TauCeti.reductiveCommHopfAlgProperty.
+    semisimple_iff_reducedConnectedCenterDefiningIdeal_eq_augmentation`:
+  a reductive group over a perfect field is semisimple exactly when its reduced connected center
+  is trivial.
 
 ## References
 
-* J. S. Milne, *Algebraic Groups* (2017), Proposition 19.1 and Chapters 19 and 21.
+* J. S. Milne, *Algebraic Groups* (2017), Proposition 19.1, §19.a and Chapters 19 and 21.
 -/
 
 public section
@@ -53,5 +65,22 @@ theorem semisimpleCommHopfAlgProperty_iff_solvableRadicalDefiningIdeal_eq_augmen
             HopfIdeal.augmentation k H := by
   rw [semisimpleCommHopfAlgProperty_iff_solvableRadicalDefiningIdeal_baseChange_eq_augmentation,
     FiniteTypeCommHopfAlgCat.solvableRadicalDefiningIdeal_baseChange_eq_augmentation_iff]
+
+namespace reductiveCommHopfAlgProperty
+
+/-- **A reductive group over a perfect field is semisimple exactly when its reduced connected
+center is trivial.** The reduced connected center is the radical of a reductive group, so its
+triviality is the triviality of the radical. -/
+theorem semisimple_iff_reducedConnectedCenterDefiningIdeal_eq_augmentation
+    {k : Type u} [Field k] [PerfectField k] {H : FiniteTypeCommHopfAlgCat.{u, u} k}
+    (hH : reductiveCommHopfAlgProperty k H) :
+    semisimpleCommHopfAlgProperty k H ↔
+      FiniteTypeCommHopfAlgCat.reducedConnectedCenterDefiningIdeal H =
+        HopfIdeal.augmentation k H := by
+  rw [semisimpleCommHopfAlgProperty_iff_solvableRadicalDefiningIdeal_eq_augmentation,
+    hH.solvableRadicalDefiningIdeal_eq_reducedConnectedCenterDefiningIdeal]
+  exact ⟨fun h ↦ h.2.2, fun h ↦ ⟨hH.smooth, hH.geometricallyConnected, h⟩⟩
+
+end reductiveCommHopfAlgProperty
 
 end TauCeti

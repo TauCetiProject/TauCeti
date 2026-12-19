@@ -248,29 +248,34 @@ theorem idMorphism_apply [DecidableEq X] (x y : X) :
     N.idMorphism x y = if x = y then ι (N.idem x) else 0 := by
   simp only [idMorphism, Matrix.diagonal_apply]
 
+/-- Left multiplication by the source identity fixes a matrix exactly when the source
+idempotents fix its rows. -/
+theorem idMorphism_mul_eq_self_iff [DecidableEq X] {Y : Type*} {F : Matrix X Y A} :
+    N.idMorphism * F = F ↔ ∀ x y, ι (N.idem x) * F x y = F x y := by
+  simp only [← Matrix.ext_iff, idMorphism_def, Matrix.diagonal_mul]
+
+/-- Right multiplication by the target identity fixes a matrix exactly when the target
+idempotents fix its columns. -/
+theorem mul_idMorphism_eq_self_iff [DecidableEq X'] {Y : Type*} {F : Matrix Y X' A} :
+    F * N'.idMorphism = F ↔ ∀ y x', F y x' * ι (N'.idem x') = F y x' := by
+  simp only [← Matrix.ext_iff, idMorphism_def, Matrix.mul_diagonal]
+
 /-- A matrix is a morphism exactly when the identity morphisms of its source and target are
 units for it on the left and on the right. -/
 theorem mem_morphisms_iff_mul [DecidableEq X] [DecidableEq X'] {F : Matrix X X' A} :
     F ∈ morphisms N N' ↔ N.idMorphism * F = F ∧ F * N'.idMorphism = F := by
-  constructor
-  · intro hF
-    constructor <;> ext x x' <;>
-      simp [idMorphism, Matrix.diagonal_mul, Matrix.mul_diagonal, (hF x x').1, (hF x x').2]
-  · rintro ⟨h₁, h₂⟩ x x'
-    exact ⟨by simpa [idMorphism, Matrix.diagonal_mul] using congrFun (congrFun h₁ x) x',
-      by simpa [idMorphism, Matrix.mul_diagonal] using congrFun (congrFun h₂ x) x'⟩
+  simp only [mem_morphisms_iff, idMorphism_mul_eq_self_iff, mul_idMorphism_eq_self_iff,
+    forall_and]
 
 /-- The identity morphism is a left unit for morphisms. -/
 theorem idMorphism_mul [DecidableEq X] {F : Matrix X X' A} (hF : F ∈ morphisms N N') :
-    N.idMorphism * F = F := by
-  classical
-  exact (mem_morphisms_iff_mul.mp hF).1
+    N.idMorphism * F = F :=
+  idMorphism_mul_eq_self_iff.mpr fun x x' => (mem_morphisms_iff.mp hF x x').1
 
 /-- The identity morphism is a right unit for morphisms. -/
 theorem mul_idMorphism [DecidableEq X'] {F : Matrix X X' A} (hF : F ∈ morphisms N N') :
-    F * N'.idMorphism = F := by
-  classical
-  exact (mem_morphisms_iff_mul.mp hF).2
+    F * N'.idMorphism = F :=
+  mul_idMorphism_eq_self_iff.mpr fun x x' => (mem_morphisms_iff.mp hF x x').2
 
 variable (N) in
 /-- When the `ι s` are idempotents, the identity morphism is a morphism. -/

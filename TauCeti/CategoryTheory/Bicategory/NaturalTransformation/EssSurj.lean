@@ -9,6 +9,7 @@ public import TauCeti.CategoryTheory.Bicategory.Functor.LocallyDiscrete
 public import TauCeti.CategoryTheory.Bicategory.NaturalTransformation.Pseudo
 public import TauCeti.CategoryTheory.Category.Cat
 
+import TauCeti.CategoryTheory.Bicategory.NaturalTransformation.Cat
 import TauCeti.CategoryTheory.EssentialImage
 
 /-!
@@ -31,6 +32,10 @@ banded gerbe (`CategoryTheory.Pseudofunctor.AbelianBanding.changeBandPrestack`) 
 * `CategoryTheory.Pseudofunctor.EssSurjExtension.pseudofunctor`: the resulting pseudofunctor, with
   its `mapComp'` isomorphisms computed at arbitrary factorizations.
 * `CategoryTheory.Pseudofunctor.EssSurjExtension.strongTrans`: the strong transformation from `F`.
+* `CategoryTheory.Pseudofunctor.EssSurjExtension.lift`: lifting a strong transformation from `F`
+  along the extension using compatible functors on its new values, with its components
+  (`lift_app_toFunctor`, `lift_naturality_hom_toNatTrans_app`) and its restriction
+  `strongTransCompLiftIso`.
 -/
 
 public section
@@ -316,6 +321,168 @@ lemma strongTrans_naturality_hom_toNatTrans_app {b c : LocallyDiscrete B} (f : b
 lemma strongTrans_naturality_inv_toNatTrans_app {b c : LocallyDiscrete B} (f : b ⟶ c)
     (x : F.obj b) :
     (D.strongTrans.naturality f).inv.toNatTrans.app x = (D.toObjIso f.as).inv.app x := (rfl)
+
+section Lift
+
+open scoped Pseudofunctor.StrongTrans
+
+variable {G : LocallyDiscrete B ⥤ᵖ Cat.{v', u'}} (ψ : F ⟶ G)
+  (L : ∀ a : LocallyDiscrete B, D.obj a.as ⥤ G.obj a)
+  (N : ∀ ⦃a b : LocallyDiscrete B⦄ (f : a ⟶ b),
+    D.map f.as ⋙ L b ≅ L a ⋙ (G.map f).toFunctor)
+  (e : ∀ a : LocallyDiscrete B, D.toObj a.as ⋙ L a ≅ (ψ.app a).toFunctor)
+  (h : ∀ ⦃a b : LocallyDiscrete B⦄ (f : a ⟶ b) (x : F.obj a),
+    (e b).hom.app ((F.map f).toFunctor.obj x) ≫ (ψ.naturality f).hom.toNatTrans.app x =
+      (L b).map ((D.toObjIso f.as).hom.app x) ≫ (N f).hom.app ((D.toObj a.as).obj x) ≫
+        (G.map f).toFunctor.map ((e a).hom.app x))
+
+include h in
+private lemma lift_naturality_id (a : LocallyDiscrete B) (y : D.obj a.as) :
+    (N (𝟙 a)).hom.app y ≫ (G.mapId a).hom.toNatTrans.app ((L a).obj y) =
+      (L a).map ((D.mapId a.as).hom.app y) := by
+  refine NatTrans.congr_app (NatTrans.ext_of_essSurj (D.toObj a.as)
+    (α := (N (𝟙 a)).hom ≫ Functor.whiskerLeft (L a) (G.mapId a).hom.toNatTrans)
+    (β := Functor.whiskerRight (D.mapId a.as).hom (L a)) fun x ↦ ?_) y
+  simp only [NatTrans.comp_app, Functor.whiskerLeft_app, Functor.whiskerRight_app]
+  rw [← cancel_epi ((L a).map ((D.toObjIso (𝟙 a.as)).hom.app x)),
+    ← cancel_mono ((e a).hom.app x)]
+  simp only [Category.assoc]
+  have hi := (G.mapId a).hom.toNatTrans.naturality ((e a).hom.app x)
+  simp only [Functor.comp_obj, Cat.Hom.id_toFunctor, Functor.id_map] at hi
+  have hψ := StrongTrans.naturality_id'_hom_app_comp_mapId'_hom_app ψ (𝟙 a) rfl x
+  simp only [mapId'_eq_mapId] at hψ
+  have he := (e a).hom.naturality ((F.mapId a).hom.toNatTrans.app x)
+  simp only [Functor.comp_map] at he
+  rw [← hi]
+  have hh := h (𝟙 a) x
+  simp only [← Category.assoc] at hh ⊢
+  -- The identity on `a` restricts definitionally to the identity on `a.as`.
+  erw [← hh, Category.assoc, hψ, ← he]
+  simp only [Category.assoc, ← Functor.map_comp_assoc,
+    D.toObjIso_hom_app_comp_mapId_hom_app, Cat.Hom.id_toFunctor, Functor.id_obj]
+  -- The source comparison is written at `(𝟙 a.as).toLoc` in the extension data.
+  erw [mapId'_eq_mapId]
+  rfl
+
+include h in
+private lemma lift_naturality_comp {a b c : LocallyDiscrete B} (f : a ⟶ b) (g : b ⟶ c)
+    (y : D.obj a.as) :
+    (N (f ≫ g)).hom.app y ≫ (G.mapComp f g).hom.toNatTrans.app ((L a).obj y) =
+      (L c).map ((D.mapComp f.as g.as (f ≫ g).as rfl).hom.app y) ≫
+        (N g).hom.app ((D.map f.as).obj y) ≫ (G.map g).toFunctor.map ((N f).hom.app y) := by
+  refine NatTrans.congr_app (NatTrans.ext_of_essSurj (D.toObj a.as)
+    (α := (N (f ≫ g)).hom ≫ Functor.whiskerLeft (L a) (G.mapComp f g).hom.toNatTrans)
+    (β := Functor.whiskerRight (D.mapComp f.as g.as (f ≫ g).as rfl).hom (L c) ≫
+      Functor.whiskerLeft (D.map f.as) (N g).hom ≫
+        Functor.whiskerRight (N f).hom (G.map g).toFunctor) fun x ↦ ?_) y
+  simp only [NatTrans.comp_app, Functor.whiskerLeft_app, Functor.whiskerRight_app]
+  rw [← cancel_epi ((L c).map ((D.toObjIso (f ≫ g).as).hom.app x)),
+    ← cancel_mono ((G.map g).toFunctor.map ((G.map f).toFunctor.map ((e a).hom.app x)))]
+  simp only [Category.assoc]
+  have hc := (G.mapComp f g).hom.toNatTrans.naturality ((e a).hom.app x)
+  simp only [Functor.comp_obj, Cat.Hom.comp_toFunctor, Functor.comp_map] at hc
+  rw [← hc]
+  have hh := h (f ≫ g) x
+  simp only [← Category.assoc] at hh ⊢
+  rw [← hh]
+  -- The endpoints of the composite naturality cell unfold to the composite functors.
+  refine (Category.assoc _ _ _).trans ?_
+  have hψ := congrArg (· ≫ (G.mapComp f g).hom.toNatTrans.app ((ψ.app a).toFunctor.obj x))
+    (StrongTrans.naturality_comp_hom_app ψ f g x)
+  simp only [Category.assoc, Cat.Hom.inv_hom_id_toNatTrans_app] at hψ
+  have hg := reassoc_of% h g ((F.map f).toFunctor.obj x)
+  -- The composite functors in these naturality equations give the component endpoints.
+  erw [hψ, ← (e c).hom.naturality_assoc, Functor.comp_map]
+  rw [hg]
+  -- Reassociate after expanding the square at `g`, identifying the fibre of `F.map g`
+  -- with that of `F.map g.as.toLoc`.
+  repeat' erw [Category.assoc]
+  erw [Category.comp_id]
+  have hf := congrArg (G.map g).toFunctor.map (h f x)
+  simp only [Functor.map_comp] at hf
+  rw [hf]
+  have hn := (N g).hom.naturality ((D.toObjIso f.as).hom.app x)
+  simp only [Functor.comp_map] at hn
+  -- The arrows of `L c` here have endpoints in the fibre of `F.map f`, while `hn` and the
+  -- comparisons of `D` are stated at `F.map f.as.toLoc`; `f.as.toLoc` unfolds to `f`.
+  erw [Functor.map_comp, Functor.map_comp, ← reassoc_of% hn,
+    ← Functor.map_comp_assoc, ← Functor.map_comp_assoc]
+  have hext := D.toObjIso_hom_app_comp_mapComp_hom_app f.as g.as (f ≫ g).as rfl x
+  -- `hext` is stated at `F.mapComp' f.as.toLoc g.as.toLoc (f ≫ g).as.toLoc`, whose composite
+  -- unfolds to `f.as.toLoc ≫ g.as.toLoc`, as `mapComp'_eq_mapComp` requires.
+  erw [mapComp'_eq_mapComp] at hext
+  simp only [← Category.assoc] at hext
+  -- `hext` is now at `F.mapComp f.as.toLoc g.as.toLoc`, which is `F.mapComp f g` by unfolding
+  -- `toLoc` and `as`.
+  erw [← hext, Functor.map_comp, Category.assoc]
+  -- The two sides differ only in implicit endpoints at `F.map f` and `F.map f.as.toLoc`.
+  rfl
+
+/-- Fibre functors with naturality isomorphisms lift a transformation out of `F` when
+their comparison with that transformation commutes with the naturality isomorphisms.
+Essential surjectivity makes the unit and composition laws follow from the laws of `ψ`. -/
+-- The body is exposed so that the components are definitionally `L` with naturality cells `N`.
+@[expose] def lift
+    (hLift : ∃ (ψ : F ⟶ G) (e : ∀ a : LocallyDiscrete B, D.toObj a.as ⋙ L a ≅ (ψ.app a).toFunctor),
+      ∀ ⦃a b : LocallyDiscrete B⦄ (f : a ⟶ b) (x : F.obj a),
+        (e b).hom.app ((F.map f).toFunctor.obj x) ≫ (ψ.naturality f).hom.toNatTrans.app x =
+          (L b).map ((D.toObjIso f.as).hom.app x) ≫ (N f).hom.app ((D.toObj a.as).obj x) ≫
+            (G.map f).toFunctor.map ((e a).hom.app x)) :
+    D.pseudofunctor ⟶ G where
+  app a := (L a).toCatHom
+  naturality f := Cat.Hom.isoMk (N f)
+  naturality_naturality η := naturality_naturality_of_locallyDiscrete D.pseudofunctor G
+    (fun a ↦ (L a).toCatHom) (fun f ↦ Cat.Hom.isoMk (N f)) η
+  naturality_id a := Cat.comp_whiskerLeft_eq_whiskerRight_comp_leftUnitor_hom_comp_rightUnitor_inv
+    _ _ _ (by
+      obtain ⟨ψ, e, h⟩ := hLift
+      exact lift_naturality_id D ψ L N e h a)
+  naturality_comp f g := Cat.comp_whiskerLeft_eq_whiskerRight_comp_associators
+    _ _ _ _ _ (by
+      obtain ⟨ψ, e, h⟩ := hLift
+      exact lift_naturality_comp D ψ L N e h f g)
+
+variable {L N} in
+/-- The components of the lift are the given functors `L`. -/
+@[simp]
+lemma lift_app_toFunctor (hLift) (a : LocallyDiscrete B) :
+    ((D.lift L N hLift).app a).toFunctor = L a := (rfl)
+
+variable {L N} in
+/-- The naturality isomorphisms of the lift are the given isomorphisms `N`. -/
+@[simp]
+lemma lift_naturality_hom_toNatTrans_app (hLift) {a b : LocallyDiscrete B} (f : a ⟶ b)
+    (y : D.obj a.as) :
+    ((D.lift L N hLift).naturality f).hom.toNatTrans.app y = (N f).hom.app y := (rfl)
+
+variable {L N} in
+/-- The inverse naturality isomorphisms of the lift are the inverses of `N`. -/
+@[simp]
+lemma lift_naturality_inv_toNatTrans_app (hLift) {a b : LocallyDiscrete B} (f : a ⟶ b)
+    (y : D.obj a.as) :
+    ((D.lift L N hLift).naturality f).inv.toNatTrans.app y = (N f).inv.app y := (rfl)
+
+/-- The lift restricts along `D.strongTrans` to the original transformation, via `e`. -/
+def strongTransCompLiftIso : D.strongTrans ≫ D.lift L N ⟨ψ, e, h⟩ ≅ ψ :=
+  StrongTrans.isoMk (fun a ↦ Cat.Hom.isoMk (e a))
+    fun f ↦ Cat.whiskerLeft_comp_eq_comp_whiskerRight _ _ _ _ fun x ↦ by
+      rw [StrongTrans.comp_naturality_hom_app]
+      -- The component functors of `D.strongTrans` and the lift reduce to `D.toObj` and `L`.
+      exact (h f x).trans (Category.assoc _ _ _).symm
+
+/-- The components of the restriction isomorphism are the given comparisons. -/
+@[simp]
+lemma strongTransCompLiftIso_hom_app (a : LocallyDiscrete B) (x : F.obj a) :
+    ((D.strongTransCompLiftIso ψ L N e h).hom.as.app a).toNatTrans.app x =
+      (e a).hom.app x := (rfl)
+
+/-- The components of the inverse restriction isomorphism are the inverse comparisons. -/
+@[simp]
+lemma strongTransCompLiftIso_inv_app (a : LocallyDiscrete B) (x : F.obj a) :
+    ((D.strongTransCompLiftIso ψ L N e h).inv.as.app a).toNatTrans.app x =
+      (e a).inv.app x := (rfl)
+
+end Lift
 
 end EssSurjExtension
 

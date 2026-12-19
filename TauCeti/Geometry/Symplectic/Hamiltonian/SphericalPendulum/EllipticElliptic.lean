@@ -20,7 +20,7 @@ The phase space of the spherical pendulum is `T*S² = {(q, p) : ‖q‖ = 1, ⟪
 `ℝ³ × ℝ³` (`TauCeti.sphericalPendulumPhaseSpace`), with the symplectic form restricted from
 `ω₀((a, b), (a', b')) = ⟪a, b'⟫ - ⟪b, a'⟫`, and the energy–momentum map is `F = (H, J)`,
 `H(q, p) = ‖p‖² / 2 + q₃` and `J(q, p) = q₁ p₂ - q₂ p₁`
-(`TauCeti.sphericalPendulumEnergyMomentum`). This file shows that the stable equilibrium, the
+(`TauCeti.sphericalPendulumEnergyMomentumMap`). This file shows that the stable equilibrium, the
 pendulum at rest at the south pole `(q, p) = (-e₃, 0)`, is a nondegenerate rank-zero point of `F`
 of elliptic–elliptic type. The unstable equilibrium at the north pole is a focus–focus point
 (`TauCeti.Geometry.Symplectic.Hamiltonian.SphericalPendulum.FocusFocus`).
@@ -41,7 +41,7 @@ of a neighbourhood of the south pole, with `(0, 0) ↦ (-e₃, 0)`.
 
 The reflection fixes `J` and turns the height `q₃` into `-q₃`, so the energy–momentum maps read
 in the two charts differ by `(2 √(1 - ‖x‖²), 0)`
-(`TauCeti.sphericalPendulumEnergyMomentum_sphericalPendulumLowerParam`). In the lower chart
+(`TauCeti.sphericalPendulumEnergyMomentumMap_sphericalPendulumLowerParam`). In the lower chart
 `H = (‖ξ‖² - ⟪ξ, x⟫²) / 2 - √(1 - ‖x‖²)` and `J = x₁ ξ₂ - x₂ ξ₁`, the origin is a critical point
 of `F`, and the Hessians there are `‖ξ‖² + ‖x‖²` and `2 (x₁ ξ₂ - x₂ ξ₁)`. In the Darboux
 coordinates
@@ -53,8 +53,8 @@ same space as the two elliptic blocks `(Qₖ² + Pₖ²) / 2`
 (`TauCeti.exists_isDarbouxBasis_span_hessian_sphericalPendulumLowerParam_eq_span_elliptic`). The
 elliptic blocks span a Cartan subalgebra of `sp(4, ℝ)`
 (`TauCeti.SymplecticForm.IsDarbouxBasis.isNondegenerateQuadraticFamily_elliptic`), hence the origin
-is a nondegenerate rank-zero point of `F` read in these coordinates
-(`isNondegenerateRankZeroPoint_sphericalPendulumEnergyMomentum_comp_sphericalPendulumLowerParam`),
+is a nondegenerate rank-zero point of `F` read in these coordinates (see
+`isNondegenerateRankZeroPoint_sphericalPendulumEnergyMomentumMap_comp_sphericalPendulumLowerParam`),
 of elliptic–elliptic type in Williamson's classification. At the north pole the energy Hessian is
 `‖ξ‖² - ‖x‖²` instead, and the type is focus–focus.
 
@@ -70,8 +70,8 @@ of elliptic–elliptic type in Williamson's classification. At the north pole th
   Hessians of `H` and `J` at the south pole in these coordinates.
 * `TauCeti.exists_isDarbouxBasis_span_hessian_sphericalPendulumLowerParam_eq_span_elliptic`: the
   Hessians span the space of the two elliptic blocks of a Darboux basis.
-* `isNondegenerateRankZeroPoint_sphericalPendulumEnergyMomentum_comp_sphericalPendulumLowerParam`:
-  the south pole equilibrium is a nondegenerate rank-zero point.
+* `isNondegenerateRankZeroPoint_sphericalPendulumEnergyMomentumMap_comp_sphericalPendulumLowerParam`
+  states that the south pole equilibrium is a nondegenerate rank-zero point.
 
 ## References
 
@@ -249,16 +249,16 @@ theorem stdSymplecticForm_fderiv_sphericalPendulumLowerParam {z} (hz : ‖z.1‖
 
 /-- Read in the two canonical charts at the same `(x, ξ)`, the energies differ by twice the height
 `√(1 - ‖x‖²)` of the hemispheres, and the vertical angular momenta agree. -/
-theorem sphericalPendulumEnergyMomentum_sphericalPendulumLowerParam :
-    sphericalPendulumEnergyMomentum (sphericalPendulumLowerParam z) =
-      sphericalPendulumEnergyMomentum (sphericalPendulumUpperParam z) -
+theorem sphericalPendulumEnergyMomentumMap_sphericalPendulumLowerParam :
+    sphericalPendulumEnergyMomentumMap (sphericalPendulumLowerParam z) =
+      sphericalPendulumEnergyMomentumMap (sphericalPendulumUpperParam z) -
         (2 * √(1 - ‖z.1‖ ^ 2), 0) := by
   have h₂ := sphericalPendulumUpperParam_fst_apply_two z
   rw [sphericalPendulumLowerParam_eq_comp, Function.comp_apply]
   generalize sphericalPendulumUpperParam z = y at h₂ ⊢
   obtain ⟨q, p⟩ := y
   simp only [ContinuousLinearMap.coe_prodMap', Prod.map_apply,
-    sphericalPendulumEnergyMomentum_apply] at h₂ ⊢
+    sphericalPendulumEnergyMomentumMap_apply] at h₂ ⊢
   ext
   · simp [h₂]
     ring
@@ -266,11 +266,11 @@ theorem sphericalPendulumEnergyMomentum_sphericalPendulumLowerParam :
 
 /-- The energy–momentum maps read in the two canonical charts differ by
 `(2 √(1 - ‖x‖²), 0)`. -/
-theorem sphericalPendulumEnergyMomentum_comp_sphericalPendulumLowerParam :
-    sphericalPendulumEnergyMomentum ∘ sphericalPendulumLowerParam =
-      sphericalPendulumEnergyMomentum ∘ sphericalPendulumUpperParam -
+theorem sphericalPendulumEnergyMomentumMap_comp_sphericalPendulumLowerParam :
+    sphericalPendulumEnergyMomentumMap ∘ sphericalPendulumLowerParam =
+      sphericalPendulumEnergyMomentumMap ∘ sphericalPendulumUpperParam -
         fun z ↦ (2 * √(1 - ‖z.1‖ ^ 2), 0) :=
-  funext sphericalPendulumEnergyMomentum_sphericalPendulumLowerParam
+  funext sphericalPendulumEnergyMomentumMap_sphericalPendulumLowerParam
 
 /-- The energies read in the two canonical charts differ by twice the height `√(1 - ‖x‖²)` of the
 hemispheres. -/
@@ -279,9 +279,9 @@ theorem sphericalPendulumHamiltonian_comp_sphericalPendulumLowerParam :
       sphericalPendulumHamiltonian ∘ sphericalPendulumUpperParam -
         fun z ↦ 2 * √(1 - ‖z.1‖ ^ 2) := by
   funext z
-  simpa only [Function.comp_apply, Pi.sub_apply, fst_sphericalPendulumEnergyMomentum,
+  simpa only [Function.comp_apply, Pi.sub_apply, fst_sphericalPendulumEnergyMomentumMap,
     Prod.fst_sub] using
-    congrArg Prod.fst (sphericalPendulumEnergyMomentum_sphericalPendulumLowerParam z)
+    congrArg Prod.fst (sphericalPendulumEnergyMomentumMap_sphericalPendulumLowerParam z)
 
 /-- The energy in the canonical coordinates over the closed unit disc:
 `H = (‖ξ‖² - ⟪ξ, x⟫²) / 2 - √(1 - ‖x‖²)`. -/
@@ -297,23 +297,23 @@ theorem sphericalPendulumHamiltonian_sphericalPendulumLowerParam {z} (hz : ‖z.
 theorem angularMomentum_sphericalPendulumLowerParam :
     angularMomentum (EuclideanSpace.single 0 1) (EuclideanSpace.single 1 1)
       (sphericalPendulumLowerParam z) = z.1 0 * z.2 1 - z.1 1 * z.2 0 := by
-  have h := congrArg Prod.snd (sphericalPendulumEnergyMomentum_sphericalPendulumLowerParam z)
-  simp only [snd_sphericalPendulumEnergyMomentum, Prod.snd_sub, sub_zero] at h
+  have h := congrArg Prod.snd (sphericalPendulumEnergyMomentumMap_sphericalPendulumLowerParam z)
+  simp only [snd_sphericalPendulumEnergyMomentumMap, Prod.snd_sub, sub_zero] at h
   rw [h, angularMomentum_sphericalPendulumUpperParam]
 
 /-- In the canonical coordinates, the south pole equilibrium is a critical point of the
 energy–momentum map. -/
-theorem fderiv_sphericalPendulumEnergyMomentum_comp_sphericalPendulumLowerParam_zero :
-    fderiv ℝ (sphericalPendulumEnergyMomentum ∘ sphericalPendulumLowerParam) 0 = 0 := by
+theorem fderiv_sphericalPendulumEnergyMomentumMap_comp_sphericalPendulumLowerParam_zero :
+    fderiv ℝ (sphericalPendulumEnergyMomentumMap ∘ sphericalPendulumLowerParam) 0 = 0 := by
   -- The energy–momentum map in the lower chart is that of the upper chart minus
   -- `(2 √(1 - ‖x‖²), 0)`, whose derivative vanishes at the origin.
-  have hF : HasFDerivAt (sphericalPendulumEnergyMomentum ∘ sphericalPendulumUpperParam)
+  have hF : HasFDerivAt (sphericalPendulumEnergyMomentumMap ∘ sphericalPendulumUpperParam)
       (0 : EuclideanSpace ℝ (Fin 2) × EuclideanSpace ℝ (Fin 2) →L[ℝ] ℝ × ℝ) 0 := by
-    have hd : DifferentiableAt ℝ (sphericalPendulumEnergyMomentum ∘ sphericalPendulumUpperParam)
+    have hd : DifferentiableAt ℝ (sphericalPendulumEnergyMomentumMap ∘ sphericalPendulumUpperParam)
         0 :=
-      ((contDiff_sphericalPendulumEnergyMomentum (n := 1)).contDiffAt.comp 0
+      ((contDiff_sphericalPendulumEnergyMomentumMap (n := 1)).contDiffAt.comp 0
         (contDiffAt_sphericalPendulumUpperParam (by simp))).differentiableAt one_ne_zero
-    simpa [fderiv_sphericalPendulumEnergyMomentum_comp_sphericalPendulumUpperParam_zero] using
+    simpa [fderiv_sphericalPendulumEnergyMomentumMap_comp_sphericalPendulumUpperParam_zero] using
       hd.hasFDerivAt
   have hs : HasFDerivAt
       (fun z : EuclideanSpace ℝ (Fin 2) × EuclideanSpace ℝ (Fin 2) ↦ √(1 - ‖z.1‖ ^ 2))
@@ -327,7 +327,7 @@ theorem fderiv_sphericalPendulumEnergyMomentum_comp_sphericalPendulumLowerParam_
     · rw [map_zero, smul_zero, ContinuousLinearMap.zero_comp]
   have hg := (hs.const_mul 2).prodMk
     (hasFDerivAt_const (𝕜 := ℝ) (0 : ℝ) (0 : EuclideanSpace ℝ (Fin 2) × EuclideanSpace ℝ (Fin 2)))
-  rw [sphericalPendulumEnergyMomentum_comp_sphericalPendulumLowerParam, (hF.sub hg).fderiv]
+  rw [sphericalPendulumEnergyMomentumMap_comp_sphericalPendulumLowerParam, (hF.sub hg).fderiv]
   ext <;> simp
 
 /-! ### The Hessians at the south pole -/
@@ -344,11 +344,9 @@ theorem hessianQuadraticForm_sphericalPendulumHamiltonian_comp_sphericalPendulum
   let L := ContinuousLinearMap.fst ℝ (EuclideanSpace ℝ (Fin 2)) (EuclideanSpace ℝ (Fin 2))
   have hφ : ContDiffAt ℝ 2 φ (L 0) :=
     (contDiffAt_const.sub (contDiff_norm_sq ℝ).contDiffAt).sqrt (by simp [L])
-  have hH : ContDiffAt ℝ 2 (sphericalPendulumHamiltonian ∘ sphericalPendulumUpperParam) 0 := by
-    have : ContDiff ℝ 2 sphericalPendulumHamiltonian := by
-      simpa only [fst_sphericalPendulumEnergyMomentum] using
-        contDiff_sphericalPendulumEnergyMomentum.fst
-    exact this.contDiffAt.comp 0 (contDiffAt_sphericalPendulumUpperParam (by simp))
+  have hH : ContDiffAt ℝ 2 (sphericalPendulumHamiltonian ∘ sphericalPendulumUpperParam) 0 :=
+    contDiff_sphericalPendulumHamiltonian.contDiffAt.comp 0
+      (contDiffAt_sphericalPendulumUpperParam (by simp))
   have hφL : ContDiffAt ℝ 2 (-((2 : ℝ) • (φ ∘ L))) 0 :=
     ((hφ.comp 0 L.contDiff.contDiffAt).const_smul (2 : ℝ)).neg
   have hφL_eq : (fun z ↦ 2 * √(1 - ‖z.1‖ ^ 2)) = (2 : ℝ) • (φ ∘ L) := by
@@ -473,20 +471,20 @@ Hessians of `H` and `J` span a Cartan subalgebra of `sp(4, ℝ)`. Its type is el
 `TauCeti.exists_isDarbouxBasis_span_hessian_sphericalPendulumLowerParam_eq_span_elliptic`, the
 Hessians span the space of the two elliptic blocks of a Darboux basis. -/
 theorem
-    isNondegenerateRankZeroPoint_sphericalPendulumEnergyMomentum_comp_sphericalPendulumLowerParam :
-    (stdSymplecticForm (V := EuclideanSpace ℝ (Fin 2))).IsNondegenerateRankZeroPoint
-      (sphericalPendulumEnergyMomentum ∘ sphericalPendulumLowerParam) 0 := by
-  have hF : ContDiffAt ℝ 2 (sphericalPendulumEnergyMomentum ∘ sphericalPendulumLowerParam) 0 :=
-    contDiff_sphericalPendulumEnergyMomentum.contDiffAt.comp 0
+    isNondegenerateRankZeroPoint_sphericalPendulumEnergyMomentumMap_comp_sphericalPendulumLowerParam
+    : (stdSymplecticForm (V := EuclideanSpace ℝ (Fin 2))).IsNondegenerateRankZeroPoint
+      (sphericalPendulumEnergyMomentumMap ∘ sphericalPendulumLowerParam) 0 := by
+  have hF : ContDiffAt ℝ 2 (sphericalPendulumEnergyMomentumMap ∘ sphericalPendulumLowerParam) 0 :=
+    contDiff_sphericalPendulumEnergyMomentumMap.contDiffAt.comp 0
       (contDiffAt_sphericalPendulumLowerParam (by simp))
   obtain ⟨b, hb, hspan⟩ :=
     exists_isDarbouxBasis_span_hessian_sphericalPendulumLowerParam_eq_span_elliptic
   rw [SymplecticForm.isNondegenerateRankZeroPoint_iff_of_span_eq (Q := SymplecticForm.elliptic b)
     fun hF _ ↦ by
       rw [span_range_hessianQuadraticForm_prod hF, ← hspan]
-      simp only [Function.comp_def, fst_sphericalPendulumEnergyMomentum,
-        snd_sphericalPendulumEnergyMomentum]]
-  exact ⟨hF, fderiv_sphericalPendulumEnergyMomentum_comp_sphericalPendulumLowerParam_zero,
+      simp only [Function.comp_def, fst_sphericalPendulumEnergyMomentumMap,
+        snd_sphericalPendulumEnergyMomentumMap]]
+  exact ⟨hF, fderiv_sphericalPendulumEnergyMomentumMap_comp_sphericalPendulumLowerParam_zero,
     hb.isNondegenerateQuadraticFamily_elliptic⟩
 
 end TauCeti

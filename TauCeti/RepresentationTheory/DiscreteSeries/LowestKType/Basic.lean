@@ -8,8 +8,6 @@ module
 public import TauCeti.Algebra.Lie.GeneralLinear.TwoRho
 public import TauCeti.RepresentationTheory.DiscreteSeries.BlockRule
 
-import TauCeti.Data.Finset.Basic
-
 /-!
 # Lowest `K`-type parameter combinatorics for discrete series
 
@@ -77,16 +75,14 @@ theorem lowestKType_def {α : Type*} [DecidableEq α] (s : n → α) (l : n → 
 theorem two_mul_paramAddRho {l : n → ℤ} (hl : Function.Injective l) (a : n)
     (hpar : Even (l a + Fintype.card n - 1)) :
     2 * paramAddRho l a = l a + twoRhoOn l (fun _ _ ↦ True) a := by
-  classical
-  have hcard : #{b : n | l b < l a} + #{b : n | l a < l b} + 1 = Fintype.card n := by
-    simpa [Finset.filter_image, Finset.card_image_of_injective _ hl] using
-      Finset.card_filter_lt_add_card_filter_gt_add_one
-        (Finset.mem_image_of_mem l (Finset.mem_univ a))
   have heven : Even (l a + twoRhoOn l (fun _ _ ↦ True) a) := by
-    obtain ⟨k, hk⟩ := hpar
-    refine ⟨k - #{b : n | l a < l b}, ?_⟩
-    simp only [twoRhoOn_def, true_and]
-    omega
+    have h := hpar.add (even_twoRhoOn_top_add_card_sub_one hl a)
+    have h2 : Even (2 * ((Fintype.card n : ℤ) - 1)) := even_two_mul _
+    have heq : l a + twoRhoOn l (fun _ _ ↦ True) a =
+        (l a + Fintype.card n - 1 + (twoRhoOn l (fun _ _ ↦ True) a + Fintype.card n - 1)) -
+          2 * ((Fintype.card n : ℤ) - 1) := by omega
+    rw [heq]
+    exact h.sub h2
   rw [paramAddRho_def, Int.mul_ediv_cancel' heven.two_dvd]
 
 /-- Exact doubled identity for `lowestKType s l`: when `l` is injective and

@@ -69,6 +69,8 @@ through the stabilizers of the base point.
 * `TauCeti.rulingIncidence_prod_eq_range`: for the product structure, the fibre is the range of
   `rulingLeafPair p₀`.
 * `TauCeti.rulingLeafPair_injective`: the parametrization is injective.
+* `TauCeti.range_coe_rulingLeafPair_fst`, `TauCeti.range_coe_rulingLeafPair_snd`: the images of
+  the two spheres are the horizontal and vertical leaves through the incidence point.
 * `TauCeti.comp_smul_mem_rulingIncidence_prod_iff`: independent reparametrizations preserve the
   fibre exactly when they fix the base point.
 
@@ -181,6 +183,32 @@ theorem rulingLeafPair_fst_apply (p₀ : OnePoint ℂ) (g : PSL(2, ℂ) × PSL(2
 theorem rulingLeafPair_snd_apply (p₀ : OnePoint ℂ) (g : PSL(2, ℂ) × PSL(2, ℂ)) (w : OnePoint ℂ) :
     (rulingLeafPair p₀ g).2 w = (g.1 • p₀, g.2 • w) :=
   (rfl)
+
+/-- The horizontal sphere of `TauCeti.rulingLeafPair p₀ (a, b)` is the map
+`z ↦ (a • z, b • p₀)`. -/
+theorem coe_rulingLeafPair_fst (p₀ : OnePoint ℂ) (g : PSL(2, ℂ) × PSL(2, ℂ)) :
+    ⇑(rulingLeafPair p₀ g).1 = fun z ↦ (g.1 • z, g.2 • p₀) :=
+  funext (rulingLeafPair_fst_apply p₀ g)
+
+/-- The vertical sphere of `TauCeti.rulingLeafPair p₀ (a, b)` is the map
+`w ↦ (a • p₀, b • w)`. -/
+theorem coe_rulingLeafPair_snd (p₀ : OnePoint ℂ) (g : PSL(2, ℂ) × PSL(2, ℂ)) :
+    ⇑(rulingLeafPair p₀ g).2 = fun w ↦ (g.1 • p₀, g.2 • w) :=
+  funext (rulingLeafPair_snd_apply p₀ g)
+
+/-- The image of the horizontal sphere `z ↦ (a • z, b • p₀)` of `TauCeti.rulingLeafPair p₀ (a, b)`
+is the leaf `S² × {b • p₀}`, whatever `a`. -/
+theorem range_coe_rulingLeafPair_fst (p₀ : OnePoint ℂ) (g : PSL(2, ℂ) × PSL(2, ℂ)) :
+    range (rulingLeafPair p₀ g).1 = range fun z : OnePoint ℂ ↦ (z, g.2 • p₀) := by
+  rw [coe_rulingLeafPair_fst]
+  exact (MulAction.surjective g.1).range_comp fun z ↦ (z, g.2 • p₀)
+
+/-- The image of the vertical sphere `w ↦ (a • p₀, b • w)` of `TauCeti.rulingLeafPair p₀ (a, b)`
+is the leaf `{a • p₀} × S²`, whatever `b`. -/
+theorem range_coe_rulingLeafPair_snd (p₀ : OnePoint ℂ) (g : PSL(2, ℂ) × PSL(2, ℂ)) :
+    range (rulingLeafPair p₀ g).2 = range fun w : OnePoint ℂ ↦ (g.1 • p₀, w) := by
+  rw [coe_rulingLeafPair_snd]
+  exact (MulAction.surjective g.2).range_comp fun w ↦ (g.1 • p₀, w)
 
 /-- **The parametrization is injective**, since `PSL(2, ℂ)` acts faithfully on the Riemann
 sphere: the first sphere determines `a`, and the second determines `b`. -/

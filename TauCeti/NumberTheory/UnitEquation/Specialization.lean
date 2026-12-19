@@ -155,7 +155,7 @@ theorem encard_isNondegenerateSolution_le_of_isAlgClosed (k : Type*) [Field k] [
   obtain ⟨b, Δ, hΔ, hsΔ⟩ := exists_lift_rank_le_and_encard_le_isNondegenerateSolution k (L := L)
     a Γ (Set.finite_of_encard_eq_coe (by rw [hs]; norm_cast)) hsS
   have hΔr : Module.rank ℤ (Additive Δ) ≤ r :=
-    Cardinal.lift_le_nat_iff.mp (hΔ.trans (Cardinal.lift_le_nat_iff.mpr hΓ))
+    Cardinal.lift_le_natCast_iff.mp (hΔ.trans (Cardinal.lift_le_natCast_iff.mpr hΓ))
   have := hs.symm.trans_le (hsΔ.trans (hB b Δ hΔr))
   norm_cast at this
   omega

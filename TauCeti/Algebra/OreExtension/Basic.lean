@@ -295,7 +295,7 @@ theorem smul_monomial {S : Type*} [SMulZeroClass S R] (s : S) (n : ℕ) (a : R) 
 @[simp]
 theorem finsetSum_coeff {ι : Type*} (s : Finset ι) (p : ι → OreExtension σ δ) (n : ℕ) :
     coeff (∑ i ∈ s, p i) n = ∑ i ∈ s, coeff (p i) n := by
-  simp only [coeff_def, ← leftCoeffLinearEquiv_apply, map_sum, Finset.sum_apply']
+  simp only [coeff_def, ← leftCoeffLinearEquiv_apply, map_sum, sum_apply]
 
 /-- Every Ore polynomial is the sum of its left-coefficient monomials. -/
 theorem sum_monomial_eq (p : OreExtension σ δ) :

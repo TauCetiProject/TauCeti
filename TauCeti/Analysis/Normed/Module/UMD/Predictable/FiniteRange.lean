@@ -8,6 +8,9 @@ module
 public import TauCeti.Analysis.Normed.Module.UMD.Burkholder.Envelope
 public import TauCeti.Probability.Martingale.Transform.Simple
 import TauCeti.Probability.Martingale.Burkholder.Simple
+import TauCeti.Probability.Martingale.Difference.Lp.Basic
+import TauCeti.MeasureTheory.Function.LpSeminorm.PhaseContraction
+import TauCeti.MeasureTheory.Function.SimpleFunc.Basic
 
 /-!
 # Predictable phase bounds for finite-range martingales
@@ -21,7 +24,9 @@ This includes all finite probability models with arbitrary atom masses.
 The measure may be infinite, provided its restriction to the initial sigma-algebra is
 sigma-finite. Adaptation, local centering, finite ranges and coefficient conditions
 are required only through the terminal time; global integrability is unnecessary.
-The exponent may be any finite extended exponent, including zero.
+The phase exponent may be any finite extended exponent, including zero. For real or complex
+scalars, the finite-measure contraction estimate also permits coefficients in the closed unit
+disk, for `1 ≤ p < ∞`.
 
 ## References
 
@@ -123,5 +128,93 @@ theorem CubeBound.eLpNorm_scalarTransform_predictable_phase_le_of_finite_range
     eLpNorm_congr_ae (scalarTransform_congr_ae v
       (fun j hj ↦ .of_forall fun ω ↦ congrFun (hX j hj) ω)), hX n le_rfl] at hbound
   exact hbound
+
+end TauCeti.UMD
+
+namespace TauCeti.UMD
+
+variable {𝕜 E Ω : Type*} [RCLike 𝕜] [NormedAddCommGroup E]
+  [NormedSpace 𝕜 E] [NormedSpace ℝ E] [CompleteSpace E]
+  {m : MeasurableSpace Ω} {μ : Measure Ω} {F : Filtration ℕ m}
+  {f : ℕ → Ω → E} {p : ℝ≥0∞} {C : ℝ≥0} {n : ℕ}
+
+private theorem CubeBound.eLpNorm_scalarTransform_predictable_phase_map_le_of_finite_range
+    [IsFiniteMeasure μ]
+    (hC : CubeBound 𝕜 E p C) (hf : Martingale f F μ) (hptop : p ≠ ∞)
+    (hfin : ∀ j ≤ n, (range (f j)).Finite) (v : ℕ → Ω → 𝕜)
+    (hv : ∀ j ≤ n, StronglyMeasurable[F (j - 1)] (v j))
+    (hvfin : ∀ j ≤ n, (range (v j)).Finite) (b : ℕ → 𝕜 → 𝕜)
+    (hb : ∀ j ≤ n, ∀ z, ‖b j z‖ = 1) :
+    eLpNorm (scalarTransform (fun j ω ↦ b j (v j ω)) f n) p μ ≤ C * eLpNorm (f n) p μ := by
+  let w (j : ℕ) (hj : j ≤ n) : @SimpleFunc Ω (F (j - 1)) 𝕜 :=
+    @SimpleFunc.map Ω 𝕜 𝕜 (F (j - 1)) (b j)
+      (@StronglyMeasurable.toSimpleFunc Ω 𝕜 (F (j - 1)) _ _ _ (hv j hj) (hvfin j hj))
+  have heq (j : ℕ) (hj : j ≤ n) : ⇑(w j hj) = fun ω ↦ b j (v j ω) := by
+    simp only [w, SimpleFunc.coe_map, StronglyMeasurable.coe_toSimpleFunc, Function.comp_def]
+  exact hC.eLpNorm_scalarTransform_predictable_phase_le_of_finite_range
+    (fun j _ ↦ hf.stronglyAdapted j) (fun j _ A hA _ ↦ by
+      rw [integral_sub (hf.integrable _).integrableOn (hf.integrable _).integrableOn,
+        hf.setIntegral_eq j.le_succ hA, sub_self]) hptop hfin _
+    (fun j hj ↦ heq j hj ▸ (w j hj).stronglyMeasurable)
+    (fun j hj ↦ heq j hj ▸ @SimpleFunc.finite_range Ω 𝕜 (F (j - 1)) (w j hj))
+    (fun j hj ↦ .of_forall fun ω ↦ hb j hj (v j ω))
+
+/-- For `1 ≤ p < ∞`, a cube bound controls predictable scalar contractions of finite-range
+martingales on a finite measure space. Both path and coefficient ranges need only be finite
+through the horizon, and the initial coefficient is measurable at time zero. -/
+theorem CubeBound.eLpNorm_scalarTransform_predictable_le_of_finite_range [IsFiniteMeasure μ]
+    (hC : CubeBound 𝕜 E p C) (hf : Martingale f F μ) (hp : 1 ≤ p) (hptop : p ≠ ∞)
+    (hfin : ∀ j ≤ n, (range (f j)).Finite) (v : ℕ → Ω → 𝕜)
+    (hv : ∀ j ≤ n, StronglyMeasurable[F (j - 1)] (v j))
+    (hvfin : ∀ j ≤ n, (range (v j)).Finite) (hvbound : ∀ j ≤ n, ∀ ω, ‖v j ω‖ ≤ 1) :
+    eLpNorm (scalarTransform v f n) p μ ≤ C * eLpNorm (f n) p μ := by
+  classical
+  -- Each value of each predictable coefficient is one coordinate for phase contraction.
+  let u (j : Fin (n + 1)) : SimpleFunc Ω 𝕜 :=
+    ((hv j (by omega)).mono (F.le _)).toSimpleFunc (hvfin j (by omega))
+  have hu (j : Fin (n + 1)) : ⇑(u j) = v j := StronglyMeasurable.coe_toSimpleFunc _ _
+  let V (j : Fin (n + 1)) := (u j).range
+  let I := Σ j : Fin (n + 1), ↥(V j)
+  let b (ε : I → 𝕜) (j : ℕ) (z : 𝕜) : 𝕜 :=
+    if hj : j ≤ n then if hz : z ∈ V ⟨j, by omega⟩ then ε ⟨⟨j, by omega⟩, ⟨z, hz⟩⟩ else 1 else 1
+  let w (ε : I → 𝕜) (j : ℕ) := fun ω ↦ b ε j (v j ω)
+  let d (i : I) := (v i.1 ⁻¹' {i.2.val}).indicator (jumpDiff f i.1)
+  have hsum (ε : I → 𝕜) : scalarTransform (w ε) f n = ∑ i : I, ε i • d i := by
+    ext ω
+    rw [scalarTransform_eq_sum_jumpDiff, ← Fin.sum_univ_eq_sum_range, Fintype.sum_sigma]
+    simp only [Finset.sum_apply, Pi.smul_apply]
+    apply Finset.sum_congr rfl
+    intro j _
+    have hj : v j ω ∈ V j := hu j ▸ (u j).mem_range_self ω
+    have hexp := (u j).map_apply_eq_sum_restrict_const
+      (fun z ↦ b ε j z • jumpDiff f j ω) ω
+    simp_rw [SimpleFunc.restrict_apply _ ((u j).measurableSet_fiber _)] at hexp
+    rw [SimpleFunc.map_apply, hu, ← Finset.sum_coe_sort] at hexp
+    simpa [w, d, b, Nat.le_of_lt_succ j.isLt, hj, hu, Set.indicator, smul_ite] using hexp
+  have hm (j : ℕ) (hj : j ≤ n) : MemLp (f j) p μ :=
+    (((hf.stronglyAdapted j).mono (F.le j)).memLp_iff_eq_top_or_integrable (hfin j hj)).2
+      (Or.inr (hf.integrable j))
+  have hd (i : I) : MemLp (d i) p μ :=
+    (memLp_jumpDiff hm (by omega : i.1.val ≤ n)).indicator
+      ((((hv i.1 (by omega)).mono
+        (F.le (i.1.val - 1))).measurable (measurableSet_singleton _)).nullMeasurableSet)
+  have hphase (ε : I → 𝕜) (hε : ∀ i, ‖ε i‖ = 1) :=
+    hC.eLpNorm_scalarTransform_predictable_phase_map_le_of_finite_range
+      hf hptop hfin v hv hvfin (b ε)
+      (fun j hj z ↦ by dsimp only [b]; split_ifs <;> simp [hε])
+  have h := eLpNorm_sum_const_smul_le_of_forall_norm_eq_one hp
+    (s := Finset.univ) (fun i _ ↦ hd i)
+    (fun ε hε ↦ by rw [← hsum]; exact hphase ε hε)
+    (t := 1) (a := fun i : I ↦ i.2.val) (fun i _ ↦ by
+      obtain ⟨ω, hω⟩ := (u i.1).mem_range.mp i.2.property
+      simpa [hu, ← hω] using hvbound i.1 (by omega) ω)
+  rw [← hsum] at h
+  have heq : scalarTransform (w (fun i : I ↦ i.2.val)) f n = scalarTransform v f n :=
+    scalarTransform_congr_coeff f (fun j hj ↦ by
+      funext ω
+      have hmem : v j ω ∈ V ⟨j, by omega⟩ :=
+        hu ⟨j, by omega⟩ ▸ (u ⟨j, by omega⟩).mem_range_self ω
+      simp [w, b, hj, hmem])
+  simpa only [ENNReal.coe_one, one_mul, heq] using h
 
 end TauCeti.UMD

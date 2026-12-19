@@ -7,12 +7,12 @@ module
 
 public import Mathlib.MeasureTheory.Function.JacobianOneDim
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
+public import TauCeti.MeasureTheory.Measure.Haar.Lipschitz
 import Mathlib.Analysis.Calculus.Darboux
 import Mathlib.Analysis.Calculus.Monotone
 import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.IntegrationByParts
-import TauCeti.MeasureTheory.Measure.Haar.Lipschitz
 
 /-!
 # Change of variables on an interval with a nonvanishing derivative
@@ -81,16 +81,13 @@ theorem integral_image_eq_integral_abs_deriv_smul_of_ne_zero (hs : Convex ℝ s)
 monotone and maps null sets to null sets, then `∫_{range f} g = ∫ f' · g ∘ f` for every
 `g : ℝ → [0, ∞]`, with `f'` the derivative `deriv f`, which exists almost everywhere. -/
 theorem setLIntegral_range_eq_lintegral_deriv_mul_of_monotone (hmono : Monotone f)
-    (hnull : ∀ s, volume s = 0 → volume (f '' s) = 0) (g : ℝ → ℝ≥0∞) :
+    (hn : TauCeti.HasLusinN f univ) (g : ℝ → ℝ≥0∞) :
     ∫⁻ y in range f, g y = ∫⁻ x, ENNReal.ofReal (deriv f x) * g (f x) := by
   set D : Set ℝ := {x | DifferentiableAt ℝ f x}
-  have hD : volume Dᶜ = 0 := ae_iff.1 hmono.ae_differentiableAt
-  -- the part of the range missed by `f '' D` lies in the null set `f '' Dᶜ`
   have hfD : range f =ᵐ[volume] f '' D := by
-    refine ae_eq_set.2 ⟨measure_mono_null ?_ (hnull _ hD), ?_⟩
-    · rintro _ ⟨⟨x, rfl⟩, hy⟩
-      exact ⟨x, fun hx ↦ hy ⟨x, hx, rfl⟩, rfl⟩
-    · rw [sdiff_eq_empty.2 (image_subset_range f D), measure_empty]
+    rw [← image_univ]
+    exact (hn.image_ae_eq_image_of_subset (subset_univ D)
+      (ae_eq_univ.mpr (ae_iff.mp hmono.ae_differentiableAt))).symm
   calc ∫⁻ y in range f, g y = ∫⁻ y in f '' D, g y := setLIntegral_congr hfD
     _ = ∫⁻ x in D, ENNReal.ofReal (deriv f x) * g (f x) :=
         lintegral_image_eq_lintegral_deriv_mul_of_monotoneOn
@@ -107,7 +104,7 @@ theorem lintegral_eq_lintegral_deriv_mul_of_monotone {K : ℝ≥0} (hmono : Mono
     ∫⁻ y, g y = ∫⁻ x, ENNReal.ofReal (deriv f x) * g (f x) := by
   rw [← setLIntegral_univ, ← hsurj.range_eq]
   exact setLIntegral_range_eq_lintegral_deriv_mul_of_monotone hmono
-    (fun _ hs ↦ hlip.lipschitzOnWith.addHaar_image_eq_zero volume volume le_rfl hs) g
+    hlip.lipschitzOnWith.hasLusinN g
 
 /-- **The substitution `s = ρ²` in a radial integral against `ρ dρ`.** For any `J : ℝ → [0, ∞]`,
 `∫_0^√c J(ρ²) ρ dρ = (1 / 2) ∫_0^c J(s) ds`. -/

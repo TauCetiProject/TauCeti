@@ -16,6 +16,7 @@ import Mathlib.NumberTheory.AbelSummation
 import Mathlib.NumberTheory.ArithmeticFunction.Misc
 import TauCeti.Algebra.BigOperators.Intervals
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.Basic
+import TauCeti.NumberTheory.ArithmeticFunction.Misc
 import TauCeti.NumberTheory.AbelSummation
 import TauCeti.Topology.Algebra.Order.Floor
 
@@ -40,12 +41,17 @@ This file records how the three are related. Abel summation against `1 / t` writ
 `m(x) = M(x) / x + ∫_1^x M(t) / t² dt` and
 `ℓ(x) = ∫_1^x M(t) log (x / t) / t² dt + ∫_1^x M(t) / t² dt`.
 These are the identities through which explicit bounds for `M` are carried over to `m` and `ℓ`
-(Balazard's and Ramaré's conversion inequalities). Finally, Meissel's identity
-`∑_{n ≤ x} μ(n) ⌊x / n⌋ = 1` for `x ≥ 1`, the summed form of `μ * ζ = 1`, is the starting point of
-the elementary bounds for `M` and `m`.
+(Balazard's and Ramaré's conversion inequalities). Finally, `μ * ζ = 1` summed against an
+arbitrary weight `w` gives `∑_{n ≤ x} μ(n) ∑_{m ≤ x / n} w(nm) = w(1)` for `x ≥ 1`. Its case
+`w = 1` is Meissel's identity `∑_{n ≤ x} μ(n) ⌊x / n⌋ = 1`, the starting point of the elementary
+bounds for `M` and `m`; smooth weights give MacLeod's identities.
 
 The integral identities hold for every real `x`: below `1` both sides vanish, as every sum is
 empty and every integrand vanishes on `[x, 1)`.
+
+Exchanging a Möbius sum with an integral,
+`∑_{n ≤ x} μ(n) ∫_1^{x / n} g = ∫_1^x M(x / t) g(t) dt` for `x ≥ 0`, writes a sum
+`∑_{n ≤ x} μ(n) G(x / n)` with `G(1) = 0` as an integral of `M(x / t)` against `G'`.
 
 ## Main declarations
 
@@ -63,7 +69,10 @@ empty and every integrand vanishes on `[x, 1)`.
   reals for `f` locally integrable on `[1, ∞)`.
 * `TauCeti.continuous_moebiusLogSum`, `TauCeti.hasDerivAt_moebiusLogSum`: `ℓ` is continuous, with
   derivative `m(x) / x` off the natural numbers.
+* `TauCeti.sum_moebius_mul_sum_Icc_natFloor_div`: `∑_{n ≤ x} μ(n) ∑_{m ≤ x / n} w(nm) = w(1)`.
 * `TauCeti.sum_moebius_mul_natFloor_div`: Meissel's identity `∑_{n ≤ x} μ(n) ⌊x / n⌋ = 1`.
+* `TauCeti.sum_moebius_mul_integral_div_eq_integral`:
+  `∑_{n ≤ x} μ(n) ∫_1^{x / n} g = ∫_1^x M(x / t) g(t) dt` for `x ≥ 0`.
 
 ## References
 
@@ -77,7 +86,7 @@ public section
 
 open Finset MeasureTheory Filter
 open scoped Topology
-open scoped ArithmeticFunction.Moebius
+open scoped ArithmeticFunction.Moebius ArithmeticFunction.zeta
 
 namespace TauCeti
 
@@ -314,14 +323,84 @@ theorem hasDerivAt_moebiusLogSum (hx : ∀ n : ℕ, x ≠ n) :
 
 /-! ### Meissel's identity -/
 
+/-- Möbius inversion over the hyperbola `nm ≤ x`: for every weight `w : ℕ → ℝ` and every real
+`x ≥ 1`, `∑_{n ≤ x} μ(n) ∑_{m ≤ x / n} w(nm) = w(1)`. This is `μ * ζ = 1` summed against `w`; the
+weight need not be multiplicative. -/
+theorem sum_moebius_mul_sum_Icc_natFloor_div (w : ℕ → ℝ) (hx : 1 ≤ x) :
+    ∑ n ∈ Icc 1 ⌊x⌋₊, (μ n : ℝ) * ∑ m ∈ Icc 1 ⌊x / n⌋₊, w (n * m) = w 1 := by
+  have h := ArithmeticFunction.sum_Ioc_mul_smul_eq_sum_sum (μ : ArithmeticFunction ℝ)
+    (ζ : ArithmeticFunction ℝ) w ⌊x⌋₊
+  rw [ArithmeticFunction.coe_moebius_mul_coe_zeta] at h
+  have hx1 : 1 ∈ Ioc 0 ⌊x⌋₊ := mem_Ioc.mpr ⟨one_pos, Nat.one_le_floor_iff x |>.mpr hx⟩
+  rw [sum_eq_single_of_mem 1 hx1 fun n _ hn ↦ by
+    rw [ArithmeticFunction.one_apply_ne hn, zero_smul]] at h
+  rw [ArithmeticFunction.one_one, one_smul] at h
+  rw [h, ← Icc_add_one_left_eq_Ioc, zero_add]
+  refine sum_congr rfl fun n _ ↦ ?_
+  rw [Nat.floor_div_natCast, ← Icc_add_one_left_eq_Ioc, zero_add, smul_eq_mul,
+    ArithmeticFunction.intCoe_apply]
+  congr 1
+  refine sum_congr rfl fun m hm ↦ ?_
+  have hm0 : m ≠ 0 := by have := (mem_Icc.mp hm).1; omega
+  simp [ArithmeticFunction.natCoe_apply, hm0]
+
 /-- Meissel's identity `∑_{n ≤ x} μ(n) ⌊x / n⌋ = 1` for every real `x ≥ 1`, the summed form of
 `μ * ζ = 1`. -/
 theorem sum_moebius_mul_natFloor_div (hx : 1 ≤ x) :
     ∑ n ∈ Icc 1 ⌊x⌋₊, (μ n : ℝ) * ⌊x / n⌋₊ = 1 := by
-  have h := ArithmeticFunction.sum_Ioc_mul_zeta_eq_sum (μ : ArithmeticFunction ℝ) ⌊x⌋₊
-  rw [ArithmeticFunction.coe_moebius_mul_coe_zeta, ← Icc_add_one_left_eq_Ioc, zero_add] at h
-  simp only [Nat.floor_div_natCast, ← ArithmeticFunction.intCoe_apply, ← h]
-  rw [sum_eq_single_of_mem 1 (mem_Icc.mpr ⟨le_rfl, Nat.one_le_floor_iff x |>.mpr hx⟩)
-    fun n _ hn ↦ ArithmeticFunction.one_apply_ne hn, ArithmeticFunction.one_one]
+  simpa using sum_moebius_mul_sum_Icc_natFloor_div (fun _ ↦ 1) hx
+
+/-! ### Integrals against `M(x / t)` -/
+
+/-- Exchanging a Möbius sum with an integral: for every real `x ≥ 0` and every `g` interval
+integrable on `[1, x]`, `∑_{n ≤ x} μ(n) ∫_1^{x / n} g(t) dt = ∫_1^x M(x / t) g(t) dt`. With `g` the
+derivative of a function `G` vanishing at `1`, the left side is `∑_{n ≤ x} μ(n) G(x / n)`. For
+`0 ≤ x < 1` both sides vanish. -/
+theorem sum_moebius_mul_integral_div_eq_integral {g : ℝ → ℝ} (hx₀ : 0 ≤ x)
+    (hg : IntervalIntegrable g volume 1 x) :
+    ∑ n ∈ Icc 1 ⌊x⌋₊, (μ n : ℝ) * ∫ t in (1 : ℝ)..x / n, g t =
+      ∫ t in (1 : ℝ)..x, moebiusSum (x / t) * g t := by
+  rcases lt_or_ge x 1 with hx | hx
+  · -- Below `1` the sum is empty, and `x / t < 1` for `t ∈ (x, 1]`.
+    rw [Nat.floor_eq_zero.mpr hx, Icc_eq_empty (by norm_num), sum_empty, eq_comm]
+    refine intervalIntegral.integral_zero_ae (.of_forall fun t ht ↦ ?_)
+    rw [Set.uIoc_of_ge hx.le] at ht
+    rw [moebiusSum_of_lt_one ((div_lt_one (hx₀.trans_lt ht.1)).mpr ht.1), zero_mul]
+  replace hx₀ : 0 < x := one_pos.trans_le hx
+  -- For `1 ≤ t ≤ x`, `M(x / t) = ∑_{n ≤ x} μ(n) [t ≤ x / n]`.
+  have hsum : ∀ t ∈ Set.uIcc 1 x, moebiusSum (x / t) * g t =
+      ∑ n ∈ Icc 1 ⌊x⌋₊, (μ n : ℝ) * {s : ℝ | s ≤ x / n}.indicator g t := by
+    intro t ht
+    rw [Set.uIcc_of_le hx] at ht
+    have ht₀ : 0 < t := one_pos.trans_le ht.1
+    have hfilter : (Icc 1 ⌊x⌋₊).filter (fun n : ℕ ↦ t ≤ x / n) = Icc 1 ⌊x / t⌋₊ := by
+      ext n
+      simp only [mem_filter, mem_Icc]
+      constructor
+      · rintro ⟨⟨hn₁, -⟩, hn⟩
+        have hn₀ : (0 : ℝ) < n := by exact_mod_cast hn₁
+        refine ⟨hn₁, Nat.le_floor ?_⟩
+        rw [le_div_iff₀ hn₀] at hn
+        rwa [le_div_iff₀ ht₀, mul_comm]
+      · rintro ⟨hn₁, hn⟩
+        have hn₀ : (0 : ℝ) < n := by exact_mod_cast hn₁
+        have hn' : (n : ℝ) ≤ x / t := (Nat.le_floor_iff (by positivity)).mp hn
+        refine ⟨⟨hn₁, hn.trans (Nat.floor_le_floor (div_le_self hx₀.le ht.1))⟩, ?_⟩
+        rw [le_div_iff₀ hn₀, mul_comm]
+        rwa [le_div_iff₀ ht₀] at hn'
+    rw [moebiusSum_def, ← hfilter, sum_filter, sum_mul]
+    refine sum_congr rfl fun n _ ↦ ?_
+    by_cases h : t ≤ x / n <;> simp [h, Set.indicator]
+  have hgi : IntegrableOn g (Set.Icc 1 x) :=
+    (intervalIntegrable_iff_integrableOn_Icc_of_le hx).mp hg
+  rw [intervalIntegral.integral_congr hsum, intervalIntegral.integral_finsetSum]
+  swap
+  · exact fun n _ ↦ ((intervalIntegrable_iff_integrableOn_Icc_of_le hx).mpr
+      (hgi.indicator measurableSet_Iic)).const_mul _
+  refine sum_congr rfl fun n hn ↦ ?_
+  have hn₁ : (1 : ℝ) ≤ n := by exact_mod_cast (mem_Icc.mp hn).1
+  have hnx : (n : ℝ) ≤ x := (Nat.le_floor_iff hx₀.le).mp (mem_Icc.mp hn).2
+  rw [intervalIntegral.integral_const_mul, intervalIntegral.integral_indicator
+    ⟨(one_le_div (one_pos.trans_le hn₁)).mpr hnx, div_le_self hx₀.le hn₁⟩]
 
 end TauCeti

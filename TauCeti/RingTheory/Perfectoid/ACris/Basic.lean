@@ -86,6 +86,13 @@ def map (hξ : RingHom.ker (θ R) = span {ξ}) (hη : RingHom.ker (θ S) = span 
     (f : R →+* S) : ACris p ξ →+* ACris p η :=
   ((Wmap f).mapPeriodPDEnvelope (dvd_map_generator p hξ hη f)).mapPeriodPDEnvelopeCompletion
 
+/-- The crystalline map is the completion of the map on principal envelopes. -/
+theorem map_def (hξ : RingHom.ker (θ R) = span {ξ}) (hη : RingHom.ker (θ S) = span {η})
+    (f : R →+* S) :
+    map p hξ hη f =
+      ((Wmap f).mapPeriodPDEnvelope (dvd_map_generator p hξ hη f)).mapPeriodPDEnvelopeCompletion :=
+  (rfl)
+
 @[simp]
 theorem map_algebraMap (hξ : RingHom.ker (θ R) = span {ξ})
     (hη : RingHom.ker (θ S) = span {η}) (f : R →+* S) (x : W R) :

@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Pi
-public import Mathlib.Data.Int.Interval
 public import Mathlib.LinearAlgebra.Determinant
 public import TauCeti.Algebra.Group.Pi.Finset
 public import TauCeti.LinearAlgebra.Matrix.Block
@@ -15,6 +14,7 @@ import Mathlib.Algebra.BigOperators.Pi
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 import Mathlib.LinearAlgebra.Matrix.Permutation
 import TauCeti.LinearAlgebra.Determinant.Basic
+import TauCeti.LinearAlgebra.Submodule.Pi.Coordinate
 import TauCeti.Logic.Equiv.Set
 
 /-!
@@ -143,7 +143,7 @@ namespace Submodule
 
 /-- When every coordinate projection is a scalar action, every submodule splits into its
 coordinate submodules. -/
-public def piEquivOfScalarAction {R : Type*} [Semiring R] {ι : Type*} [Fintype ι]
+public def piEquivOfScalarAction {R : Type*} [Semiring R] {ι : Type*} [Finite ι]
     [DecidableEq ι]
     (X : ι → Type*) [∀ k, AddCommMonoid (X k)] [∀ k, Module R (X k)]
     (h : ∀ k, ∃ r : R, ∀ l (x : X l), r • x = if l = k then x else 0) :
@@ -151,38 +151,23 @@ public def piEquivOfScalarAction {R : Type*} [Semiring R] {ι : Type*} [Fintype 
   refine
     { toFun := fun N k ↦ N.comap (LinearMap.single R X k)
       invFun := fun N ↦ Submodule.pi Set.univ N
-      left_inv := ?_
-      right_inv := ?_ }
-  · intro N
-    ext x
-    simp only [Submodule.mem_pi, Set.mem_univ, true_implies, Submodule.mem_comap,
-      LinearMap.single_apply]
-    refine ⟨fun hx ↦ ?_, fun hx k ↦ ?_⟩
-    · rw [← Finset.univ_sum_single x]
-      exact N.sum_mem fun k _ ↦ hx k
-    · obtain ⟨r, hr⟩ := h k
-      have he : Pi.single k (x k) = r • x := by
-        funext l
-        rw [Pi.smul_apply, hr]
-        by_cases hl : l = k
-        · subst l
-          simp
-        · simp [hl]
-      exact he ▸ N.smul_mem r hx
-  · intro N
-    funext k
-    ext x
-    simp only [Submodule.mem_comap, LinearMap.single_apply, Submodule.mem_pi, Set.mem_univ,
-      true_implies]
-    refine ⟨fun hx ↦ by simpa using hx k, fun hx l ↦ ?_⟩
+      left_inv := fun N ↦ (pi_comap_single_eq_iff N).2 ?_
+      right_inv := fun N ↦ funext fun k ↦ comap_single_pi N (Set.mem_univ k) }
+  intro x hx k
+  obtain ⟨r, hr⟩ := h k
+  have he : Pi.single k (x k) = r • x := by
+    funext l
+    rw [Pi.smul_apply, hr]
     by_cases hl : l = k
     · subst l
-      simpa using hx
-    · simp [Pi.single_eq_of_ne hl]
+      simp
+    · simp [hl]
+  rw [he]
+  exact N.smul_mem r hx
 
 /-- The forward scalar-action splitting takes the preimage under each coordinate inclusion. -/
 @[simp]
-public theorem piEquivOfScalarAction_apply {R : Type*} [Semiring R] {ι : Type*} [Fintype ι]
+public theorem piEquivOfScalarAction_apply {R : Type*} [Semiring R] {ι : Type*} [Finite ι]
     [DecidableEq ι] (X : ι → Type*) [∀ k, AddCommMonoid (X k)] [∀ k, Module R (X k)]
     (h : ∀ k, ∃ r : R, ∀ l (x : X l), r • x = if l = k then x else 0)
     (N : Submodule R (∀ k, X k)) (k : ι) :
@@ -191,7 +176,7 @@ public theorem piEquivOfScalarAction_apply {R : Type*} [Semiring R] {ι : Type*}
 
 /-- The inverse of the scalar-action splitting forms the product submodule. -/
 @[simp]
-public theorem piEquivOfScalarAction_symm_apply {R : Type*} [Semiring R] {ι : Type*} [Fintype ι]
+public theorem piEquivOfScalarAction_symm_apply {R : Type*} [Semiring R] {ι : Type*} [Finite ι]
     [DecidableEq ι] (X : ι → Type*) [∀ k, AddCommMonoid (X k)] [∀ k, Module R (X k)]
     (h : ∀ k, ∃ r : R, ∀ l (x : X l), r • x = if l = k then x else 0)
     (N : ∀ k, Submodule R (X k)) :
@@ -959,9 +944,10 @@ public section
 section IcoSplit
 
 variable (R V : Type*) [Semiring R] [AddCommMonoid V] [Module R V]
-variable {a b c : ℤ}
+variable {α : Type*} [LinearOrder α] [LocallyFiniteOrder α] {a b c : α}
 
-/-- Partition a coefficient window at an intermediate exponent. -/
+/-- For `a ≤ b ≤ c` in a locally finite linear order, the linear equivalence splitting a function
+on `Finset.Ico a c` into its restrictions to `Finset.Ico a b` and `Finset.Ico b c`. -/
 def piIcoSplit (hab : a ≤ b) (hbc : b ≤ c) :
     (Finset.Ico a c → V) ≃ₗ[R] (Finset.Ico a b → V) × (Finset.Ico b c → V) :=
   (LinearEquiv.funCongrLeft R V
@@ -986,20 +972,21 @@ theorem piIcoSplit_apply_snd (hab : a ≤ b) (hbc : b ≤ c)
       f ⟨k, Finset.mem_Ico.mpr
         ⟨hab.trans (Finset.mem_Ico.mp k.property).1, (Finset.mem_Ico.mp k.property).2⟩⟩ := (rfl)
 
-/-- The inverse coefficient splitting concatenates the two vectors. -/
+/-- The inverse of `piIcoSplit` glues two functions: it uses the first on points `< b` and the
+second on the others. -/
 @[simp]
 theorem piIcoSplit_symm_apply (hab : a ≤ b) (hbc : b ≤ c)
     (f : (Finset.Ico a b → V) × (Finset.Ico b c → V)) (k : Finset.Ico a c) :
     (piIcoSplit R V hab hbc).symm f k =
-      if hk : (k : ℤ) < b then
+      if hk : (k : α) < b then
         f.1 ⟨k, Finset.mem_Ico.mpr ⟨(Finset.mem_Ico.mp k.property).1, hk⟩⟩
-      else f.2 ⟨k, Finset.mem_Ico.mpr ⟨by omega, (Finset.mem_Ico.mp k.property).2⟩⟩ := by
+      else f.2 ⟨k, Finset.mem_Ico.mpr ⟨not_lt.mp hk, (Finset.mem_Ico.mp k.property).2⟩⟩ := by
   split_ifs with hk
   · have h := congrFun (congrArg Prod.fst ((piIcoSplit R V hab hbc).apply_symm_apply f))
-      ⟨(k : ℤ), Finset.mem_Ico.mpr ⟨(Finset.mem_Ico.mp k.property).1, hk⟩⟩
+      ⟨(k : α), Finset.mem_Ico.mpr ⟨(Finset.mem_Ico.mp k.property).1, hk⟩⟩
     simpa only [piIcoSplit_apply_fst] using h
   · have h := congrFun (congrArg Prod.snd ((piIcoSplit R V hab hbc).apply_symm_apply f))
-      ⟨(k : ℤ), Finset.mem_Ico.mpr ⟨by omega, (Finset.mem_Ico.mp k.property).2⟩⟩
+      ⟨(k : α), Finset.mem_Ico.mpr ⟨not_lt.mp hk, (Finset.mem_Ico.mp k.property).2⟩⟩
     simpa only [piIcoSplit_apply_snd] using h
 
 end IcoSplit

@@ -193,6 +193,14 @@ theorem complexifyLinearMap_mem_sectionClassicalPseudodifferentialOperators
   mem_sectionClassicalPseudodifferentialOperators_of_mem_differentialOperators
     (complexifyLinearMap_mem_differentialOperators hD)
 
+omit [FiniteDimensional ℝ F] [FiniteDimensional ℝ G] in
+/-- The complexification of a real bundle map, a differential operator of order `0` between real
+bundles, is a classical pseudodifferential operator of order `0`. -/
+theorem complexifyLinearMap_mem_sectionClassicalPseudodifferentialOperators_zero
+    (hD : D ∈ differentialOperators ℝ C^∞⟮I₀, M; ℝ⟯ Cₛ^∞⟮I₀; F, V⟯ Cₛ^∞⟮I₀; G, W⟯ 0) :
+    complexifyLinearMap D ∈ sectionClassicalPseudodifferentialOperators 0 := by
+  simpa using complexifyLinearMap_mem_sectionClassicalPseudodifferentialOperators hD
+
 /-- **Exactness of symbol sequences under complexification.** Let `D : Γ(V) → Γ(W)` and
 `D' : Γ(W) → Γ(U)` be real differential operators of orders at most `k` and `k'`. At every nonzero
 covector `ξ`, the classical symbol sequence `σ_k(D_ℂ)(x, ξ)`, `σ_k'(D'_ℂ)(x, ξ)` of their

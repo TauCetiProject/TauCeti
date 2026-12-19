@@ -12,6 +12,7 @@ public import Mathlib.Algebra.Group.Subgroup.Ker
 public import Mathlib.SetTheory.Cardinal.Finite
 -- Proof-only: `smulAddHom`, the `n • ·` homomorphism the zsmul case is read through.
 import Mathlib.Algebra.Module.End
+import Mathlib.Algebra.BigOperators.Field
 -- Proof-only: `Set.Finite.preimage'`, for the kernel of a composite.
 import Mathlib.Data.Set.Finite.Lattice
 import TauCeti.Algebra.BigOperators.Finset.Filter
@@ -278,6 +279,17 @@ theorem AddMonoidHom.expect_comp_of_surjective {G H M : Type*} [AddGroup G] [Add
   rw [Finset.expect, Finset.expect, f.sum_comp_of_surjective hf, Finset.card_univ,
     Finset.card_univ, h_card, Nat.cast_mul, mul_inv_rev, mul_smul,
     ← Nat.cast_smul_eq_nsmul ℚ≥0, inv_smul_smul₀ h_ker]
+
+open Finset in
+/-- A surjective homomorphism sends the uniform mass function to the uniform mass function. -/
+theorem AddMonoidHom.sum_fiber_one_div_card_of_surjective {G H : Type*} [AddGroup G]
+    [AddZeroClass H] [Fintype G] [Fintype H] [DecidableEq H] (f : G →+ H)
+    (hf : Function.Surjective f)
+    (K : Type*) [Semifield K] [CharZero K] (y : H) :
+    ∑ x with f x = y, (1 : K) / Fintype.card G = 1 / (Fintype.card H : K) := by
+  have h := f.expect_comp_of_surjective hf (fun z ↦ if z = y then (1 : K) else 0)
+  simpa only [Fintype.expect_eq_sum_div_card, sum_ite_eq', mem_univ, ite_true,
+    ← sum_filter, sum_div] using h
 
 namespace TauCeti
 

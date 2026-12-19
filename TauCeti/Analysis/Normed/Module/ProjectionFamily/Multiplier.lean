@@ -207,10 +207,10 @@ def multiplier : ℓ^∞(ι, 𝕜) →L[𝕜] E →L[𝕜] E :=
   LinearMap.mkContinuous₂
     (LinearMap.mk₂ 𝕜 (fun a x ↦ ∑' i, a i • D.component i x)
       (fun a b x ↦ by
-        simp only [lp.coeFn_add, Pi.add_apply, add_smul]
+        simp only [FunLike.coe_add, Pi.add_apply, add_smul]
         exact (hD.summable_smul a x).tsum_add (hD.summable_smul b x))
       (fun c a x ↦ by
-        simp only [lp.coeFn_smul, Pi.smul_apply, smul_eq_mul, mul_smul]
+        simp only [FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, mul_smul]
         exact (hD.summable_smul a x).tsum_const_smul c)
       (fun a x y ↦ by
         simp only [map_add, smul_add]
@@ -306,21 +306,21 @@ theorem norm_multiplier_le_iff_phase_bound {C : ℝ≥0} :
       _ ≤ C * 1 := by gcongr
       _ = C := mul_one _
     have h := (hD.multiplier a).le_of_opNorm_le hnorm (D.partialSum s x)
-    simpa only [partialSum_apply, map_sum, hD.multiplier_component] using h
+    simpa only [partialSum_apply, map_sum, hD.multiplier_component, a, lp.coe_mk] using h
   · intro hC
     exact hD.multiplier.opNorm_le_bound C.coe_nonneg (hD.norm_multiplier_le_of_phase_bound hC)
 
 /-- Constant coefficient one gives the identity operator. -/
 @[simp]
 theorem multiplier_one : hD.multiplier 1 = ContinuousLinearMap.id 𝕜 E :=
-  hD.multiplier_eq_iff.2 fun i x ↦ by simp [lp.infty_coeFn_one]
+  hD.multiplier_eq_iff.2 fun i x ↦ by simp
 
 /-- Multipliers compose by multiplying their bounded coefficient families. -/
 theorem multiplier_mul (a b : ℓ^∞(ι, 𝕜)) :
     hD.multiplier (a * b) = (hD.multiplier a).comp (hD.multiplier b) :=
   hD.multiplier_eq_iff.2 fun i x ↦ by
     simp only [ContinuousLinearMap.comp_apply, hD.multiplier_component, map_smul,
-      lp.infty_coeFn_mul, Pi.mul_apply, mul_smul]
+      FunLike.coe_mul, Pi.mul_apply, mul_smul]
     exact smul_comm _ _ _
 
 end Unconditional

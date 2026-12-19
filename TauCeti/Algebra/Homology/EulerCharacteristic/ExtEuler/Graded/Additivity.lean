@@ -68,7 +68,7 @@ theorem gradedExtEuler_shortExact₂ (hS : S.ShortExact) (X : C)
     gradedExtEuler k e (h₁.of_shortExact₂ hS h₃) =
       gradedExtEuler k e h₁ + gradedExtEuler k e h₃ := by
   ext j
-  rw [AddMonoidAlgebra.coeff_add, Finsupp.add_apply,
+  rw [AddMonoidAlgebra.coeff_add, add_apply,
     coeff_gradedExtEuler_eq_extEuler h₁,
     coeff_gradedExtEuler_eq_extEuler (h₁.of_shortExact₂ hS h₃),
     coeff_gradedExtEuler_eq_extEuler h₃]
@@ -84,7 +84,7 @@ theorem gradedExtEuler_shortExact₁ (hS : S.ShortExact) (Y : C)
     gradedExtEuler k e (h₁.of_shortExact₂' hS h₃) =
       gradedExtEuler k e h₁ + gradedExtEuler k e h₃ := by
   ext j
-  rw [AddMonoidAlgebra.coeff_add, Finsupp.add_apply,
+  rw [AddMonoidAlgebra.coeff_add, add_apply,
     coeff_gradedExtEuler_eq_extEuler h₁,
     coeff_gradedExtEuler_eq_extEuler (h₁.of_shortExact₂' hS h₃),
     coeff_gradedExtEuler_eq_extEuler h₃]

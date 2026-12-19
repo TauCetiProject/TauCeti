@@ -62,10 +62,10 @@ variable {ι M} [Monoid R] [NonUnitalNonAssocSemiring M] [DistribMulAction R M]
 `R`-algebras for the pointwise products. -/
 def coeFnNonUnitalAlgHom : (ι →₀ M) →ₙₐ[R] (ι → M) where
   toFun f := f
-  map_smul' := coe_smul
-  map_zero' := coe_zero
-  map_add' := coe_add
-  map_mul' := coe_mul
+  map_smul' := FunLike.coe_smul
+  map_zero' := FunLike.coe_zero
+  map_add' := FunLike.coe_add
+  map_mul' := FunLike.coe_mul
 
 /-- `Finsupp.coeFnNonUnitalAlgHom` is the coercion to functions. -/
 @[simp]

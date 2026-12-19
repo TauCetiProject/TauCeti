@@ -231,14 +231,14 @@ def finsuppKernelComplexIsoUnfold :
           (hδ.intCast Int.cast_one) hδδ (i : ZMod n)).sum_repr
           (finsuppKernelComplexXEquivCyclic hφ hφn hd hδ hδδ i x)]
       simp only [map_sum, map_smul]
-      rw [Finsupp.finsetSum_apply,
+      rw [sum_apply,
         finsum_eq_sum_degreeEquivOrbitDegree_symm (hφ := hφ) (hφn := hφn) (hd := hd) fun p hp ↦
         by_contra fun h ↦ hp (by
           rw [(Finsupp.mem_supported' _ _).1
             (finsuppKernelComplexXEquiv R d δ hδ.finite_support hδ.degree_eq hδδ i x).property p h,
             zero_mul])]
       refine Finset.sum_congr rfl fun j _ ↦ ?_
-      rw [Finsupp.smul_apply, smul_eq_mul, cyclicComplexBasis_repr_finsuppKernelComplexXEquivCyclic,
+      rw [smul_apply, smul_eq_mul, cyclicComplexBasis_repr_finsuppKernelComplexXEquivCyclic,
         ← cyclicMatrix_eq_apply_degreeEquivOrbitDegree_symm hδ]
       exact congrArg (_ * ·) (cyclicComplexBasis_repr_cyclicComplex_d_basis _ _ j k)
 

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.ThricePuncturedSphere.Classification
+public import TauCeti.AlgebraicTopology.UniversalCover.Classification.ConjugacyClass
 public import TauCeti.AlgebraicTopology.UniversalCover.Classification.Pointed.Equivalence
 
 /-!
@@ -26,6 +27,14 @@ inverse of the bijection of pointed covers with marked triples
 (`TauCeti.ConnectedPointedCoverClass.markedClassEquiv`). What makes the two agree is
 `TauCeti.ConnectedPointedCoverClass.subgroup_markedClass`: the subgroup of loops fixing the marked
 sheet is the subgroup recovered by the pointed cover.
+
+Forgetting the marked sheet is passing to the conjugacy class of the subgroup
+(`TauCeti.MarkedIsoClass.forget_eq_forget_iff`). So for nonzero `n` the isomorphism classes of
+connected triples are the conjugacy classes of index-`n` subgroups
+(`TauCeti.ConnectedIsoClass.subgroupConjClassEquiv`): this is the classification of connected
+covers by conjugacy classes of subgroups (`TauCeti.ConnectedCoverClass.subgroupConjClassEquiv`),
+read through the bijection of connected covers with isomorphism classes of triples
+(`TauCeti.ConnectedCoverClass.isoClassEquiv`).
 
 ## References
 
@@ -159,6 +168,58 @@ theorem subgroup_subgroupEquiv_symm [NeZero n]
     (H : {H : Subgroup (FundamentalGroup ThricePuncturedSphere basePt) // H.index = n}) :
     (subgroupEquiv.symm H).subgroup = H.val :=
   (coe_subgroupEquiv_apply _).symm.trans (congrArg Subtype.val (subgroupEquiv.apply_symm_apply H))
+
+end MarkedIsoClass
+
+/-! ### Isomorphism classes of triples and conjugacy classes of subgroups -/
+
+namespace ConnectedIsoClass
+
+/-- **Isomorphism classes of connected triples of nonzero degree `n` classify the conjugacy classes
+of index-`n` subgroups of the fundamental group of the thrice-punctured sphere**: this is the
+classification of connected covers by conjugacy classes of subgroups
+(`TauCeti.ConnectedCoverClass.subgroupConjClassEquiv`), read through the bijection of connected
+covers with isomorphism classes of connected triples
+(`TauCeti.ConnectedCoverClass.isoClassEquiv`). -/
+noncomputable def subgroupConjClassEquiv [NeZero n] :
+    ConnectedIsoClass n ≃
+      MulAction.orbitRel.Quotient (ConjAct (FundamentalGroup ThricePuncturedSphere basePt))
+        (Subgroup.ofIndex (FundamentalGroup ThricePuncturedSphere basePt) n) :=
+  ConnectedCoverClass.isoClassEquiv.symm.trans ConnectedCoverClass.subgroupConjClassEquiv
+
+/-- The classification sends the class of a triple to the conjugacy class of the subgroup of loops
+fixing any one of its sheets. -/
+@[simp]
+theorem subgroupConjClassEquiv_forget [NeZero n] (c : MarkedIsoClass n) :
+    subgroupConjClassEquiv c.forget =
+      Quotient.mk'' ⟨c.subgroup, Subgroup.mem_ofIndex.2 c.index_subgroup⟩ := by
+  set C := ConnectedPointedCoverClass.markedClassEquiv.symm c
+  have hC : C.markedClass = c := ConnectedPointedCoverClass.markedClass_markedClassEquiv_symm c
+  have hforget : ConnectedCoverClass.isoClassEquiv.symm c.forget = C.forgetPoint := by
+    simp [Equiv.symm_apply_eq, hC]
+  rw [subgroupConjClassEquiv, Equiv.trans_apply, hforget,
+    ConnectedCoverClass.subgroupConjClassEquiv_apply]
+  simp [ConnectedPointedCoverClass.subgroupConjClass_def,
+    ← ConnectedPointedCoverClass.subgroup_markedClass, hC]
+
+end ConnectedIsoClass
+
+namespace MarkedIsoClass
+
+/-- **Forgetting the marked sheet is passing to the conjugacy class of the subgroup.** Two marked
+connected triples have isomorphic underlying triples exactly when their subgroups of loops fixing
+the marked sheet are conjugate. -/
+theorem forget_eq_forget_iff {c c' : MarkedIsoClass n} :
+    c.forget = c'.forget ↔
+      ∃ γ : FundamentalGroup ThricePuncturedSphere basePt,
+        c.subgroup.map (MulAut.conj γ).toMonoidHom = c'.subgroup := by
+  obtain _ | n := n
+  · obtain ⟨_, i, -⟩ := mk_surjective c
+    exact i.elim0
+  rw [← ConnectedIsoClass.subgroupConjClassEquiv.apply_eq_iff_eq,
+    ConnectedIsoClass.subgroupConjClassEquiv_forget,
+    ConnectedIsoClass.subgroupConjClassEquiv_forget]
+  exact Subgroup.ofIndex_mk_eq_mk_iff
 
 end MarkedIsoClass
 

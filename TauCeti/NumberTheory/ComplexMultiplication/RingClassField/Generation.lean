@@ -171,6 +171,16 @@ theorem adjoin_picJInvariant_eq_ringClassField_fieldRange (c : Pic O)
   le_antisymm (adjoin_picJInvariant_le_ringClassField_fieldRange O hK c e)
     (ringClassField_fieldRange_le_adjoin_picJInvariant O hK c e)
 
+/-- **The degree of a singular modulus is the order of the Picard group**: for every invertible
+ideal class `c` of `O`, `[K(j(c)) : K] = #Pic(O)`. -/
+theorem finrank_adjoin_picJInvariant (c : Pic O) :
+    finrank K
+        K⟮picJInvariant hK (IsTotallyComplex.complexEmbedding_not_isReal K.val.toRingHom) c⟯ =
+      Nat.card (Pic O) := by
+  let e := (IsSepClosed.lift : SeparableClosure K →ₐ[K] ℂ).comp (ringClassField O).val
+  rw [adjoin_picJInvariant_eq_ringClassField_fieldRange O hK c e, ← finrank_ringClassField]
+  exact (AlgEquiv.ofInjectiveField e).toLinearEquiv.finrank_eq.symm
+
 /-- **Cox, Theorem 11.1(ii).** For every invertible fractional ideal `I` of `O`, adjoining its
 singular modulus to `K` gives the image of the ring class field under every `K`-algebra
 embedding into `ℂ`. -/

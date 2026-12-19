@@ -527,6 +527,14 @@ theorem SatisfiesRelations.isSerreSystem (h : SatisfiesRelations R φ E F) :
   ad_pow_lie_E_E := h.serre_positive
   ad_pow_lie_F_F := h.serre_negative
 
+/-- A simple coroot that is nonzero in the presented algebra, together with its Chevalley
+generators, forms an `sl₂` triple when the corresponding diagonal entry is two. -/
+theorem isSl2Triple_generators {i : I} (hdiag : A i i = 2)
+    (hi : cartanElement R (R.coroot i) ≠ 0) :
+    IsSl2Triple (cartanElement R (R.coroot i)) (positiveGenerator R i)
+      (negativeGenerator R i) :=
+  (satisfiesRelations_generators R).isSerreSystem.isSl2Triple hdiag hi
+
 variable [DecidableEq I] (R)
 
 /-- The homomorphism from Serre's presentation `Matrix.ToLieAlgebra K A` to the Kac–Moody algebra

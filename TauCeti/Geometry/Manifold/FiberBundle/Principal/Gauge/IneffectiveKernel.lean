@@ -330,19 +330,18 @@ theorem eq_of_mem_gaugeIneffectiveKernel_of_apply_eq [Nontrivial EB] [FiniteDime
 
 variable (G P IB IG) in
 /-- **Evaluation of the ineffective kernel at a point** `x₀` of the total space, a homomorphism to
-`C_G(G⁰)`
-(`apply_mem_centralizer_connectedComponent_one_of_mem_gaugeIneffectiveKernel`, in the namespace
-`TauCeti.PrincipalBundle`),
-as multiplication of gauge functions is pointwise. Over a preconnected base it is injective
+`C_G(G⁰)`: the restriction of `TauCeti.PrincipalBundle.evalGauge x₀`, whose values lie in
+`C_G(G⁰)` by `apply_mem_centralizer_connectedComponent_one_of_mem_gaugeIneffectiveKernel` (in the
+namespace `TauCeti.PrincipalBundle`). Over a preconnected base it is injective
 (`TauCeti.PrincipalBundle.evalGaugeIneffectiveKernel_injective`), so it identifies the ineffective
 kernel with a subgroup of `C_G(G⁰)`. -/
 def evalGaugeIneffectiveKernel [Nontrivial EB] [FiniteDimensional ℝ EG]
     (x₀ : ManifoldTotalSpace G P) :
-    gaugeIneffectiveKernel G P IB IG →* Subgroup.centralizer (connectedComponent (1 : G)) where
-  toFun u := ⟨((u : gaugeGroup G P IB IG) : ManifoldTotalSpace G P → G) x₀,
-    apply_mem_centralizer_connectedComponent_one_of_mem_gaugeIneffectiveKernel u.property x₀⟩
-  map_one' := rfl
-  map_mul' _ _ := rfl
+    gaugeIneffectiveKernel G P IB IG →* Subgroup.centralizer (connectedComponent (1 : G)) :=
+  ((evalGauge G P IB IG x₀).comp (gaugeIneffectiveKernel G P IB IG).subtype).codRestrict _
+    fun u ↦ by
+      simpa using apply_mem_centralizer_connectedComponent_one_of_mem_gaugeIneffectiveKernel
+        u.property x₀
 
 /-- Evaluation of the ineffective kernel at `x₀` is the value of the gauge function at `x₀`. -/
 @[simp]
@@ -350,7 +349,7 @@ theorem coe_evalGaugeIneffectiveKernel_apply [Nontrivial EB] [FiniteDimensional 
     (x₀ : ManifoldTotalSpace G P) (u : gaugeIneffectiveKernel G P IB IG) :
     (evalGaugeIneffectiveKernel G P IB IG x₀ u : G) =
       ((u : gaugeGroup G P IB IG) : ManifoldTotalSpace G P → G) x₀ :=
-  (rfl)
+  evalGauge_apply x₀ (u : gaugeGroup G P IB IG)
 
 /-- **Evaluation at a point is injective on the ineffective kernel**, over a preconnected
 Hausdorff σ-compact finite-dimensional base of positive dimension. -/
@@ -358,7 +357,7 @@ theorem evalGaugeIneffectiveKernel_injective [Nontrivial EB] [FiniteDimensional 
     [PreconnectedSpace B] (x₀ : ManifoldTotalSpace G P) :
     Injective (evalGaugeIneffectiveKernel G P IB IG x₀) := fun u v h ↦
   Subtype.ext (eq_of_mem_gaugeIneffectiveKernel_of_apply_eq u.property v.property
-    (congrArg Subtype.val h))
+    (by simpa using congrArg Subtype.val h))
 
 /-- **The values of an element of the ineffective kernel centralize the component stabilizer**:
 at each point `x` they commute with every `g ∈ G` whose right translation preserves the connected
@@ -490,7 +489,7 @@ theorem evalGaugeIneffectiveKernel_eq_inclusion_comp [ContinuousMul G] [Nontrivi
       (Subgroup.inclusion (Subgroup.centralizer_le
         (connectedComponent_one_subset_componentStabilizer x₀))).comp
         (gaugeIneffectiveKernelEquivCentralizer G P IB IG x₀).toMonoidHom :=
-  MonoidHom.ext fun _ ↦ rfl
+  MonoidHom.ext fun _ ↦ Subtype.ext (by simp)
 
 end PositiveDimension
 

@@ -19,7 +19,7 @@ import TauCeti.Algebra.Polynomial.Splits
 import TauCeti.LinearAlgebra.End.Prod
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Newton
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Roots
-import TauCeti.LinearAlgebra.Matrix.Polynomial
+import TauCeti.LinearAlgebra.Matrix.Polynomial.Basic
 import TauCeti.RingTheory.AdjoinRoot.Charpoly
 
 /-!

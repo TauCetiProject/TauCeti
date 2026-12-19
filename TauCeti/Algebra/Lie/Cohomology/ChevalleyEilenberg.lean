@@ -57,7 +57,10 @@ using `HomologicalComplex.homologyEquivOfIncomingDEqZero` and the comparison
 
 * `TauCeti.LieModule.Cohomology.d_succ_apply`: the explicit formula for the differential.
 * `TauCeti.LieModule.Cohomology.curryLeft_d_succ`: Cartan's formula.
-* `TauCeti.LieModule.Cohomology.lie_d`: the differential is a map of `L`-modules.
+* `TauCeti.LieModule.Cohomology.lie_d`: the differential is a map of `L`-modules, and more
+  generally commutes with a Lie algebra acting on `L` by derivations.
+* `TauCeti.LieModule.Cohomology.d_mem_maxTrivSubmodule`: the differential preserves the cochains
+  invariant under a Lie algebra acting on `L` by derivations.
 * `TauCeti.LieModule.Cohomology.d_d`: the differential squares to zero.
 * `TauCeti.LieModule.Cohomology.compLinearMap_d_eq_compAlternatingMap_d`: naturality of the
   differential along a Lie algebra morphism and a compatible map of coefficients.
@@ -198,9 +201,14 @@ theorem d_zero_eq_zero_iff (ω : L [⋀^Fin 0]→ₗ[R] M) :
     rw [d_zero_apply, zero_apply]
     exact h (v 0)
 
-/-- The differential commutes with the action of `L`: it is a map of `L`-modules. -/
+/-- The differential commutes with the action of a Lie algebra `L'` acting on `L` by derivations
+and on `M` compatibly (`IsLieTower L' L L`, `IsLieTower L' L M`). For `L' = L` this says that the
+differential is a map of `L`-modules; for an ideal `L` of `L'`, that `L'` acts on the
+Chevalley–Eilenberg complex of `L` by chain maps. -/
 @[simp]
-theorem lie_d (n : ℕ) (x : L) (ω : L [⋀^Fin n]→ₗ[R] M) :
+theorem lie_d {L' : Type*} [LieRing L'] [LieAlgebra R L'] [LieRingModule L' L] [LieModule R L' L]
+    [LieRingModule L' M] [LieModule R L' M] [IsLieTower L' L L] [IsLieTower L' L M]
+    (n : ℕ) (x : L') (ω : L [⋀^Fin n]→ₗ[R] M) :
     ⁅x, d R L M n ω⁆ = d R L M n ⁅x, ω⁆ := by
   induction n with
   | zero =>
@@ -211,6 +219,15 @@ theorem lie_d (n : ℕ) (x : L) (ω : L [⋀^Fin n]→ₗ[R] M) :
     refine curryLeft_injective (LinearMap.ext fun y ↦ ?_)
     simp only [curryLeft_lie, curryLeft_d_succ, lie_sub, ih, map_sub, leibniz_lie x y ω]
     abel
+
+/-- **The differential preserves invariant cochains**, for a Lie algebra `L'` acting on `L` by
+derivations and on `M` compatibly. -/
+theorem d_mem_maxTrivSubmodule {L' : Type*} [LieRing L'] [LieAlgebra R L'] [LieRingModule L' L]
+    [LieModule R L' L] [LieRingModule L' M] [LieModule R L' M] [IsLieTower L' L L]
+    [IsLieTower L' L M] {n : ℕ} {ω : L [⋀^Fin n]→ₗ[R] M}
+    (hω : ω ∈ LieModule.maxTrivSubmodule R L' (L [⋀^Fin n]→ₗ[R] M)) :
+    d R L M n ω ∈ LieModule.maxTrivSubmodule R L' (L [⋀^Fin (n + 1)]→ₗ[R] M) := fun x ↦ by
+  rw [lie_d, hω x, _root_.map_zero]
 
 /-- The Chevalley–Eilenberg differential squares to zero. -/
 @[simp]
@@ -417,7 +434,7 @@ variable (R L M)
 /-- Two-cochains are alternating bilinear maps. -/
 def twoCochainEquiv : (L [⋀^Fin 2]→ₗ[R] M) ≃ₗ[R] twoCochain R L M where
   toFun ω := ⟨(oneCochainEquiv R L M).toLinearMap ∘ₗ ω.curryLeft, fun x ↦ by
-    simpa using ω.map_eq_zero_of_eq ![x, x] (i := 0) (j := 1) rfl (by decide)⟩
+    simp⟩
   map_add' _ _ := by ext; simp
   map_smul' _ _ := by ext; simp
   invFun c := uncurryLeft ((oneCochainEquiv R L M).symm.toLinearMap ∘ₗ c.val) fun x ↦ by

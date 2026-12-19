@@ -58,6 +58,9 @@ symplectic vector spaces.
   changing the perturbation data inside a compact region `D` does not change the energy plus the
   integrated curvature over `D`; the vector-space case is
   `SymplecticForm.setIntegral_floerEnergyDensity_add_hamiltonianCurvature_eq_of_eqOn`.
+  Over the whole plane, when the energy densities and curvatures are integrable, the same holds
+  for the energy plus the integrated curvature over the plane
+  (`IsNondegenerate.integral_floerEnergyDensity_add_hamiltonianCurvature_eq_of_eqOn`).
 * `SmoothTwoForm.integral_floerEnergyDensity_sub_add_eq_of_eventuallyEq_zero`: where the
   perturbation data vanish the energy is the area, so energy minus area plus integrated curvature
   does not change when a region is shrunk to the part where the data live.
@@ -349,11 +352,11 @@ theorem IsNondegenerate.integrableOn_floerEnergyDensity [FiniteDimensional ℝ E
   rfl
 
 /-- **Monotonicity of the energy in the domain, for a manifold target.** If `u` solves the Floer
-equation on a measurable set `t` for structures `J z` on `T_{u z} M` tamed by `ω`, with integrable
+equation on a set `t` for structures `J z` on `T_{u z} M` tamed by `ω`, with integrable
 energy density on `t`, then the energy over every `s ⊆ t` is at most the energy over `t`. The
 vector-space case is `SymplecticForm.setIntegral_floerEnergyDensity_mono_set`. -/
 theorem IsNondegenerate.setIntegral_floerEnergyDensity_mono_set (hω : ω.IsNondegenerate)
-    {s t : Set (ℝ × ℝ)} (hst : s ⊆ t) (ht : MeasurableSet t)
+    {s t : Set (ℝ × ℝ)} (hst : s ⊆ t)
     (hint : IntegrableOn (ω.floerEnergyDensity Ks Kt u) t)
     {J : (z : ℝ × ℝ) → AlmostComplexStructure (TangentSpace I (u z))}
     (hJ : ∀ z ∈ t, (hω.symplecticFormAt (u z)).Tames (J z))
@@ -361,7 +364,8 @@ theorem IsNondegenerate.setIntegral_floerEnergyDensity_mono_set (hω : ω.IsNond
       (ω.perturbedMFDeriv Ks Kt u z).toLinearMap) :
     ∫ z in s, ω.floerEnergyDensity Ks Kt u z ≤ ∫ z in t, ω.floerEnergyDensity Ks Kt u z :=
   setIntegral_mono_set hint
-    (ae_restrict_of_forall_mem ht fun z hz ↦ floerEnergyDensity_nonneg hω (hJ z hz) (h z hz))
+    ((ae_restrict_iff₀ (aestronglyMeasurable_const.nullMeasurableSet_le hint.1)).2
+      (ae_of_all _ fun z hz ↦ floerEnergyDensity_nonneg hω (hJ z hz) (h z hz)))
     (Filter.Eventually.of_forall hst)
 
 /-- **Changing the perturbation inside a compact region, for a manifold target.** Let `u` and two
@@ -466,6 +470,48 @@ theorem IsNondegenerate.setIntegral_floerEnergyDensity_add_hamiltonianCurvature_
   rw [← integral_add hE hR, ← integral_add hE' hR', setIntegral_congr_fun hD.measurableSet hpt,
     integral_add (f := fun z ↦ ω.floerEnergyDensity Ks' Kt' u z +
       ω.hamiltonianCurvature Ks' Kt' z (u z)) (hE'.add hR') hdi.integrableOn, hdD, add_zero]
+
+/-- **Changing the perturbation inside a compact region, over the whole plane, for a manifold
+target.** Let `u` and two perturbation data `K = K_s ds + K_t dt` and `K' = K'_s ds + K'_t dt` be
+`C¹` over an open set `U` of the domain, for a nondegenerate two-form on a finite-dimensional
+manifold, and let `D ⊆ U` be compact. If `K` and `K'` agree at every point outside `D`, and the
+energy densities and the curvatures along `u` are integrable, then the energy plus the integrated
+curvature over the plane is the same for both data:
+
+`∫ E_K(u) + ∫ R_K(u) = ∫ E_{K'}(u) + ∫ R_{K'}(u)`.
+
+Off `D` both densities agree pointwise, and over `D` this is
+`IsNondegenerate.setIntegral_floerEnergyDensity_add_hamiltonianCurvature_eq_of_eqOn`. -/
+theorem IsNondegenerate.integral_floerEnergyDensity_add_hamiltonianCurvature_eq_of_eqOn
+    [FiniteDimensional ℝ E] (hω : ω.IsNondegenerate) {Ks' Kt' : ℝ × ℝ → M → ℝ}
+    {U D : Set (ℝ × ℝ)} (hU : IsOpen U) (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 u U)
+    (hKs : ContMDiffOn (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ) 1 (uncurry Ks) (U ×ˢ univ))
+    (hKt : ContMDiffOn (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ) 1 (uncurry Kt) (U ×ˢ univ))
+    (hKs' : ContMDiffOn (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ) 1 (uncurry Ks') (U ×ˢ univ))
+    (hKt' : ContMDiffOn (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ) 1 (uncurry Kt') (U ×ˢ univ))
+    (hD : IsCompact D) (hDU : D ⊆ U) (hs : EqOn Ks Ks' Dᶜ) (ht : EqOn Kt Kt' Dᶜ)
+    (hE : Integrable (ω.floerEnergyDensity Ks Kt u))
+    (hR : Integrable fun z ↦ ω.hamiltonianCurvature Ks Kt z (u z))
+    (hE' : Integrable (ω.floerEnergyDensity Ks' Kt' u))
+    (hR' : Integrable fun z ↦ ω.hamiltonianCurvature Ks' Kt' z (u z)) :
+    (∫ z, ω.floerEnergyDensity Ks Kt u z) + ∫ z, ω.hamiltonianCurvature Ks Kt z (u z) =
+      (∫ z, ω.floerEnergyDensity Ks' Kt' u z) + ∫ z, ω.hamiltonianCurvature Ks' Kt' z (u z) := by
+  have hDc : IsOpen Dᶜ := hD.isClosed.isOpen_compl
+  -- Off `D` the data agree near every point, so the energy densities and the curvatures agree.
+  have hEc : ∫ z in Dᶜ, ω.floerEnergyDensity Ks Kt u z =
+      ∫ z in Dᶜ, ω.floerEnergyDensity Ks' Kt' u z :=
+    setIntegral_congr_fun hD.measurableSet.compl fun z hz ↦
+      ω.floerEnergyDensity_congr_perturbation u (hs hz) (ht hz)
+  have hRc : ∫ z in Dᶜ, ω.hamiltonianCurvature Ks Kt z (u z) =
+      ∫ z in Dᶜ, ω.hamiltonianCurvature Ks' Kt' z (u z) :=
+    setIntegral_congr_fun hD.measurableSet.compl fun z hz ↦ by
+      rw [ω.hamiltonianCurvature_congr_of_eventuallyEq (eventually_of_mem (hDc.mem_nhds hz) hs)
+        (eventually_of_mem (hDc.mem_nhds hz) ht)]
+  linarith [integral_add_compl hD.measurableSet hE, integral_add_compl hD.measurableSet hR,
+    integral_add_compl hD.measurableSet hE', integral_add_compl hD.measurableSet hR',
+    hω.setIntegral_floerEnergyDensity_add_hamiltonianCurvature_eq_of_eqOn hU hu hKs hKt hKs' hKt'
+      hD hDU (hs.mono fun _ hz ↦ hz.2) (ht.mono fun _ hz ↦ hz.2) hE.integrableOn hR.integrableOn
+      hE'.integrableOn hR'.integrableOn]
 
 /-- **Shrinking to where the datum lives, for a manifold target.** Let `T ⊆ D` with `D`
 measurable, and let `K_s` and `K_t` vanish near every point of `D \ T`. If the energy density, the

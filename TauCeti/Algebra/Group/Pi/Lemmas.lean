@@ -26,6 +26,7 @@ range of `f`.
   with a one-point family gives the mapped one-point family.
 * `TauCeti.single_ne_neg_single`: if `x ≠ -x`, then `Pi.single a x ≠ -Pi.single b x`.
 * `TauCeti.neg_single_left_injective`: if `x ≠ 0`, then `a ↦ -Pi.single a x` is injective.
+* `TauCeti.single_ne_one`: over at least two indices, `Pi.single i x ≠ 1` when `0 ≠ 1`.
 * `MonoidHom.compLeft_mulSingle`, `AddMonoidHom.compLeft_single`: post-composition maps
   one-point families to one-point families.
 * `MonoidHom.pi_evalMonoidHom_surjective_of_injective`,
@@ -74,6 +75,13 @@ theorem single_ne_neg_single {ι M : Type*} [DecidableEq ι] [NegZeroClass M] {x
 theorem neg_single_left_injective {ι M : Type*} [DecidableEq ι] [AddGroup M] {x : M}
     (hx : x ≠ 0) : Function.Injective (fun a ↦ -Pi.single a x : ι → ι → M) :=
   neg_injective.comp (Pi.single_left_injective hx)
+
+/-- Over an index type with at least two elements, a one-point family is never the constant
+family `1`, provided `0 ≠ 1`: it vanishes at every other index. -/
+theorem single_ne_one {ι M : Type*} [DecidableEq ι] [Nontrivial ι] [Zero M] [One M]
+    [NeZero (1 : M)] (i : ι) (x : M) : (Pi.single i x : ι → M) ≠ 1 := fun h => by
+  obtain ⟨j, hj⟩ := exists_ne i
+  exact NeZero.ne' (1 : M) (by simpa [Pi.single_eq_of_ne hj] using congrFun h j)
 
 end TauCeti
 

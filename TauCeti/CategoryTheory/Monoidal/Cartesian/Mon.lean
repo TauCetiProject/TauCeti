@@ -1,7 +1,7 @@
 /-
 Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: The Tau Ceti contributors
+Authors: The Tau Ceti contributors, Axel Delaval, Jie Xu, Shitan Xu
 -/
 module
 
@@ -42,6 +42,7 @@ representing objects with their monoid structures transported by `MonObj.ofRepre
 public section
 
 open CategoryTheory MonoidalCategory CartesianMonoidalCategory MonObj
+open Opposite
 open scoped CategoryTheory.MonObj CategoryTheory.AddMonObj
 
 namespace CategoryTheory
@@ -49,6 +50,14 @@ namespace CategoryTheory
 universe w v u
 
 variable {C : Type u} [Category.{v} C] [CartesianMonoidalCategory C]
+
+/-- On points, the monoid-valued Yoneda restriction acts by precomposition. -/
+@[simp↓]
+theorem yonedaMonObj_map_hom_apply (M : C) [MonObj M] {X Y : Cᵒᵖ} (φ : X ⟶ Y)
+    (x : unop X ⟶ M) : ((yonedaMonObj M).map φ).hom x = φ.unop ≫ x := by
+  rw [yonedaMonObj_map]
+  -- The underlying function of `MonCat.ofHom` is the function of the bundled homomorphism.
+  rfl
 
 /-- The unit-valued point from a monoid object to a monoid object is a monoid homomorphism. -/
 instance instIsMonHomOne (X Y : C) [MonObj X] [MonObj Y] : IsMonHom (1 : X ⟶ Y) := by

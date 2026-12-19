@@ -12,12 +12,15 @@ public import Mathlib.Probability.Distributions.Bernoulli
 # Bernoulli variables from uniform variables
 
 Thresholding a uniform random variable `U` on `[0, 1]` at `p` produces a Bernoulli variable: the
-event `U < p` has law `Ber(True, False, p)`.
+event `U < p` has law `Ber(True, False, p)`, and the variable equal to `a` when `U ≤ p` and to `b`
+otherwise has law `Ber(a, b, p)`.
 
 ## Main results
 
 * `ProbabilityTheory.map_volume_lt_eq_bernoulliMeasure` — the image of the uniform law on `[0, 1]`
   under `x ↦ x < p` is `Ber(True, False, p)`.
+* `ProbabilityTheory.map_volume_ite_lt_eq_bernoulliMeasure` — its image under
+  `x ↦ if p < x then b else a` is `Ber(a, b, p)`.
 -/
 
 public section
@@ -47,5 +50,20 @@ theorem map_volume_lt_eq_bernoulliMeasure (p : I) :
   · have : (· < p) ⁻¹' s = ∅ := by
       ext x; by_cases hx : x < p <;> simp [hx, hT, hF]
     simp [this]
+
+/-- For `U` uniform on `[0, 1]`, the variable equal to `b` when `p < U` and to `a` when `U ≤ p` has
+law `Ber(a, b, p)`: the value `a` is taken with probability `p`. -/
+theorem map_volume_ite_lt_eq_bernoulliMeasure {α : Type*} [MeasurableSpace α] (a b : α) (p : I) :
+    (volume : Measure I).map (fun x => if p < x then b else a) = Ber(a, b, p) := by
+  classical
+  let f : Prop → α := fun P => if P then a else b
+  have hm : Measurable fun x : I => x < p := measurableSet_setOfPred.1 measurableSet_Iio
+  -- The two thresholds `x < p` and `x ≤ p` differ only at the null point `p`.
+  have h : (fun x : I => if p < x then b else a) =ᵐ[volume] f ∘ (· < p) := by
+    filter_upwards [Measure.ae_ne volume p] with x hx
+    rcases hx.lt_or_gt with h | h <;> simp [f, h, h.not_gt]
+  rw [Measure.map_congr h, ← Measure.map_map .of_discrete hm, map_volume_lt_eq_bernoulliMeasure,
+    map_bernoulliMeasure]
+  simp [f]
 
 end ProbabilityTheory

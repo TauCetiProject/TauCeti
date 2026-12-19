@@ -22,8 +22,9 @@ hom types and no separation assumption on the arrow space.
 Inversion is a homeomorphism, units embed the object space, and openness of source and target
 are equivalent, as is their being local homeomorphisms. Composites of converging families of
 composable arrows converge to the composite of the limits
-(`Filter.Tendsto.totalComp`). These facts let smooth groupoids use the
-same topology when their smooth structure is forgotten.
+(`Filter.Tendsto.totalComp`), so a composite of arrows depending continuously on a point is
+continuous where they are composable (`ContinuousAt.dite_totalComp`). These facts let smooth
+groupoids use the same topology when their smooth structure is forgotten.
 
 When the source is an open map, composition is open: every arrow near a composite `a ≫ b` is a
 composite of an arrow near `a` with an arrow near `b` (`TauCeti.eventually_exists_comp_eq`). The
@@ -173,6 +174,31 @@ theorem _root_.Filter.Tendsto.totalComp {C : Type*} [Category C] [IsGroupoid C]
   (IsTopologicalGroupoid.continuous_comp.tendsto
     (⟨(a, b), h₀⟩ : {p : Quiver.Total C × Quiver.Total C // p.1.right = p.2.left})).comp
       ((tendsto_subtype_rng (f := fun x ↦ ⟨(u x, v x), h x⟩)).2 (hu.prodMk_nhds hv))
+
+/-- In a topological groupoid, if `u` and `v` are continuous at `x` and composable near `x`, the
+composite `u x' ≫ v x'`, defined by an arbitrary `w x'` where it does not make sense, is
+continuous at `x`. -/
+theorem _root_.ContinuousAt.dite_totalComp {C : Type*} [Category C] [IsGroupoid C]
+    [TopologicalSpace C] [TopologicalSpace (Quiver.Total C)] [IsTopologicalGroupoid C]
+    {X : Type*} [TopologicalSpace X] {u v w : X → Quiver.Total C} {x : X}
+    [∀ x', Decidable ((u x').right = (v x').left)]
+    (hu : ContinuousAt u x) (hv : ContinuousAt v x)
+    (h : ∀ᶠ x' in 𝓝 x, (u x').right = (v x').left) :
+    ContinuousAt
+      (fun x' ↦ if h : (u x').right = (v x').left then (u x').comp (v x') h else w x') x := by
+  -- On the neighbourhood `K` of `x` where the arrows are composable, the function is the
+  -- composite, which converges because composition is continuous.
+  let K : Set X := {x' | (u x').right = (v x').left}
+  have hx : (u x).right = (v x).left := h.self_of_nhds
+  have hu' : Filter.Tendsto (fun x' : K ↦ u x') (𝓝 ⟨x, hx⟩) (𝓝 (u x)) :=
+    hu.tendsto.comp continuousAt_subtypeVal
+  have hv' : Filter.Tendsto (fun x' : K ↦ v x') (𝓝 ⟨x, hx⟩) (𝓝 (v x)) :=
+    hv.tendsto.comp continuousAt_subtypeVal
+  rw [ContinuousAt, ← nhdsWithin_eq_nhds.2 h, tendsto_nhdsWithin_iff_subtype hx,
+    dite_eq_left_of_eq_true (eq_true hx)]
+  convert hu'.totalComp hv' (fun x' ↦ x'.property) hx using 1
+  funext x'
+  exact dite_eq_left_of_eq_true (eq_true x'.property)
 
 section OpenSource
 

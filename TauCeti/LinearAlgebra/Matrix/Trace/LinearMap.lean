@@ -26,10 +26,16 @@ transposition:
 These are the inputs for computing the Killing form of a matrix Lie algebra, whose adjoint
 operators are combinations of left and right multiplications.
 
+The same formula for the coordinate space `n → R`, with the coordinate vectors `Pi.single i 1`
+as a basis, is recorded alongside: the trace of an endomorphism `f` of `n → R` is the sum of the
+coefficients `f (Pi.single i 1) i`.
+
 ## Main results
 
 * `LinearMap.trace_eq_sum_apply_single_apply`: the trace of an endomorphism of the square
   matrices in terms of matrix units.
+* `LinearMap.trace_eq_sum_apply_single`: the trace of an endomorphism of the coordinate space in
+  terms of coordinate vectors.
 * `Matrix.trace_mulLeft_comp_mulRight`: the trace of `Z ↦ A * Z * B` is `trace A * trace B`.
 * `Matrix.trace_mulLeft`, `Matrix.trace_mulRight`: the traces of left and right multiplication.
 * `Matrix.trace_mulLeft_comp_mulRight_comp_transpose`: the trace of `Z ↦ A * Zᵀ * B` is
@@ -49,6 +55,14 @@ theorem LinearMap.trace_eq_sum_apply_single_apply [DecidableEq n]
     LinearMap.trace R (Matrix n n R) f = ∑ i, ∑ j, f (Matrix.single i j 1) i j := by
   rw [LinearMap.trace_eq_matrix_trace R (stdBasis R n n), Matrix.trace, Fintype.sum_prod_type]
   simp only [diag_apply, LinearMap.toMatrix_apply, stdBasis_eq_single, stdBasis_repr_apply]
+
+/-- The trace of an endomorphism `f` of the coordinate space `n → R` is the sum over all
+coordinate vectors `Pi.single i 1` of the coordinate `i` of their image. -/
+theorem LinearMap.trace_eq_sum_apply_single [DecidableEq n] (f : Module.End R (n → R)) :
+    LinearMap.trace R (n → R) f = ∑ i, f (Pi.single i 1) i := by
+  rw [LinearMap.trace_eq_matrix_trace R (Pi.basisFun R n), LinearMap.toMatrix_eq_toMatrix',
+    Matrix.trace]
+  exact Finset.sum_congr rfl fun i _ ↦ LinearMap.toMatrix'_apply f i i
 
 namespace Matrix
 

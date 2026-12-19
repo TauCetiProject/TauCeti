@@ -195,7 +195,7 @@ theorem exists_toDistr_eq_fourierMultiplierCLM_and_norm_le (φ : ContDiffBump (0
   rw [← norm_weightedBlocks, ← norm_weightedBlocks, ← Complex.norm_of_nonneg (by positivity :
     (0 : ℝ) ≤ C * W), ← norm_smul]
   refine lp.norm_mono (zero_lt_one.trans_le Fact.out).ne' fun j ↦ ?_
-  rw [norm_weightedBlocks_apply, hv, lp.coeFn_smul, Pi.smul_apply, norm_smul,
+  rw [norm_weightedBlocks_apply, hv, FunLike.coe_smul, Pi.smul_apply, norm_smul,
     Complex.norm_of_nonneg (by positivity), norm_weightedBlocks_apply]
   exact (hle j).trans_eq (by ring)
 

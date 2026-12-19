@@ -9,7 +9,10 @@ public import TauCeti.Probability.DenoisingDiffusion.NoiseKernel
 public import TauCeti.Probability.Kernel.Invariance
 import Mathlib.Probability.Kernel.Composition.IntegralCompProd
 import TauCeti.Analysis.SpecialFunctions.Exp.Half
+import TauCeti.Analysis.SpecialFunctions.Pow.Bounds
+import TauCeti.Probability.Distributions.Gaussian.Integrable
 import TauCeti.Probability.Distributions.Gaussian.MixedMoments
+import TauCeti.Probability.Distributions.Gaussian.Transforms
 
 /-!
 # The Ornstein–Uhlenbeck kernels and semigroup
@@ -40,6 +43,8 @@ assume `0 ≤ t`.
 * `TauCeti.Probability.invariant_ouKernel`: the standard Gaussian law is invariant.
 * `TauCeti.Probability.integral_ouKernel_eq_integral_stdGaussian`: Mehler's form of integrals
   against the kernel, and so of the semigroup.
+* `TauCeti.Probability.continuous_ouSemigroup_apply`: for a continuous `g` of at most polynomial
+  growth, `t ↦ P_t g x` is continuous.
 * `TauCeti.Probability.ouSemigroup_ouSemigroup`: the semigroup law on functions.
 * `TauCeti.Probability.ouSemigroup_mono`, `TauCeti.Probability.ouSemigroup_const`: the semigroup
   is positive and fixes constants.
@@ -48,6 +53,10 @@ assume `0 ≤ t`.
 * `TauCeti.Probability.ouSemigroup_inner`, `TauCeti.Probability.ouSemigroup_inner_sq`: linear
   functions are eigenfunctions, `ouSemigroup t ⟪v, ·⟫ = e^(-t) ⟪v, ·⟫`, and for `t ≥ 0`
   `ouSemigroup t ⟪v, ·⟫² = e^(-2t) ⟪v, ·⟫² + (1 - e^(-2t)) ‖v‖²`.
+* `TauCeti.Probability.ouSemigroup_exp_mul_inner`,
+  `TauCeti.Probability.eLpNorm_ouSemigroup_exp_mul_inner`: the semigroup maps the exponential
+  `exp (c ⟪v, ·⟫)` of a linear function to a constant multiple of `exp (c e^(-t) ⟪v, ·⟫)`, and
+  the `L^p(γ)` norm of the result, at every real time `t`.
 
 ## References
 
@@ -91,6 +100,16 @@ theorem ouSemigroup_def (t : ℝ) (f : EuclideanSpace ℝ ι → ℝ) (x : Eucli
 instance (t : ℝ) : IsMarkovKernel (ouKernel (ι := ι) t) := by
   rw [ouKernel_eq_noiseKernel]
   infer_instance
+
+/-- Along the Mehler path `e^(-s) • x + √(1 - e^(-2s)) • z`, a polynomial weight in the point is a
+polynomial weight in `z`, once the signal level `e^(-s)` is at most `R`. -/
+theorem one_add_norm_exp_neg_smul_add_sqrt_smul_le {E : Type*} [SeminormedAddCommGroup E]
+    [NormedSpace ℝ E] {s R : ℝ} (hs : Real.exp (-s) ≤ R) (x z : E) :
+    1 + ‖Real.exp (-s) • x + √(1 - Real.exp (-2 * s)) • z‖ ≤ (2 + R * ‖x‖) * (1 + ‖z‖) := by
+  refine (one_add_norm_smul_add_smul_le (A := R) (B := 1) ?_ ?_ le_rfl z).trans_eq (by ring)
+  · rwa [Real.norm_of_nonneg (Real.exp_pos _).le]
+  · rw [Real.norm_of_nonneg (Real.sqrt_nonneg _)]
+    exact Real.sqrt_le_one.2 (by linarith [Real.exp_pos (-2 * s)])
 
 /-- The Ornstein–Uhlenbeck kernel at `x` is the standard Gaussian law pushed forward by
 `z ↦ e^(-t) • x + √(1 - e^(-2t)) • z`. -/
@@ -152,6 +171,29 @@ theorem integral_ouKernel_eq_integral_stdGaussian {F : Type*} [NormedAddCommGrou
       ∂stdGaussian (EuclideanSpace ℝ ι) := by
   rw [ouKernel_eq_noiseKernel, integral_noiseKernel_eq_integral_stdGaussian,
     Real.sqrt_exp_neg_two_mul]
+
+/-- **Continuity in time of the Ornstein–Uhlenbeck semigroup.** If `g` is continuous and
+`‖g y‖ ≤ D (1 + ‖y‖) ^ k` for every `y`, then `t ↦ P_t g x` is continuous on `ℝ`. -/
+theorem continuous_ouSemigroup_apply {g : EuclideanSpace ℝ ι → ℝ} (hg : Continuous g) {D : ℝ}
+    {k : ℕ} (hgD : ∀ y, ‖g y‖ ≤ D * (1 + ‖y‖) ^ k) (x : EuclideanSpace ℝ ι) :
+    Continuous fun t ↦ ouSemigroup t g x := by
+  have hD : 0 ≤ D := by simpa using (norm_nonneg _).trans (hgD 0)
+  simp_rw [ouSemigroup_def, integral_ouKernel_eq_integral_stdGaussian]
+  refine continuous_iff_continuousAt.2 fun t₀ ↦ ?_
+  -- Near `t₀` the signal level `e^(-t)` stays below `R = e^(1 - t₀)` and the noise level `σ_t`
+  -- below `1`, so the integrand is dominated by a polynomial weight in `z`.
+  set R := Real.exp (1 - t₀)
+  refine continuousAt_of_dominated
+    (bound := fun z ↦ D * (2 + R * ‖x‖) ^ k * (1 + ‖z‖) ^ k)
+    (.of_forall fun t ↦ (hg.comp (by fun_prop)).aestronglyMeasurable) ?_
+    ((IsGaussian.integrable_one_add_norm_pow k).const_mul _)
+    (.of_forall fun z ↦ (hg.comp (by fun_prop)).continuousAt)
+  filter_upwards [Ioi_mem_nhds (sub_one_lt t₀)] with t ht
+  refine .of_forall fun z ↦ (hgD _).trans ?_
+  rw [mul_assoc, ← mul_pow]
+  gcongr
+  exact one_add_norm_exp_neg_smul_add_sqrt_smul_le
+    (Real.exp_le_exp.2 (by linarith [Set.mem_Ioi.1 ht])) x z
 
 /-- For `t ≤ 0` the Ornstein–Uhlenbeck semigroup is the rescaling `f ↦ f (e^(-t) • ·)`. -/
 theorem ouSemigroup_of_nonpos {t : ℝ} (ht : t ≤ 0) (f : EuclideanSpace ℝ ι → ℝ)
@@ -265,8 +307,6 @@ theorem ouSemigroup_inner_sq {t : ℝ} (ht : 0 ≤ t) (v x : EuclideanSpace ℝ 
   have hint₂ := (memLp_inner_stdGaussian v 2 ENNReal.ofNat_ne_top).integrable_sq
   have hσ : √(1 - Real.exp (-2 * t)) ^ 2 = 1 - Real.exp (-2 * t) :=
     Real.sq_sqrt (sub_nonneg.2 (Real.exp_le_one_iff.2 (by linarith)))
-  have hρ : Real.exp (-t) ^ 2 = Real.exp (-2 * t) := by
-    rw [← Real.sqrt_exp_neg_two_mul, Real.sq_sqrt (Real.exp_pos _).le]
   set σ := √(1 - Real.exp (-2 * t))
   have hexp : (fun z ↦ ⟪v, Real.exp (-t) • x + σ • z⟫ ^ 2) = fun z ↦
       (Real.exp (-t) * ⟪v, x⟫) ^ 2 + 2 * Real.exp (-t) * ⟪v, x⟫ * σ * ⟪v, z⟫ +
@@ -281,6 +321,44 @@ theorem ouSemigroup_inner_sq {t : ℝ} (ht : 0 ≤ t) (v x : EuclideanSpace ℝ 
     integral_add hlin (hint₂.const_mul _), integral_add (integrable_const _) (hint.const_mul _),
     integral_const_mul, integral_const_mul, integral_inner_stdGaussian,
     integral_sq_inner_stdGaussian, hσ]
-  simp [mul_pow, hρ]
+  simp [mul_pow, Real.exp_neg_sq]
+
+/-- The Ornstein–Uhlenbeck semigroup maps the exponential `exp (c ⟪v, ·⟫)` of a linear function to
+`exp (c e^(-t) ⟪v, ·⟫ + max (1 - e^(-2t)) 0 · c² ‖v‖² / 2)`, at every real time `t`. The noise
+coefficient `max (1 - e^(-2t)) 0` is `1 - e^(-2t)` for `t ≥ 0` and `0` for `t ≤ 0`. -/
+theorem ouSemigroup_exp_mul_inner (t c : ℝ) (v x : EuclideanSpace ℝ ι) :
+    ouSemigroup t (fun y ↦ Real.exp (c * ⟪v, y⟫)) x =
+      Real.exp (c * Real.exp (-t) * ⟪v, x⟫ +
+        max (1 - Real.exp (-2 * t)) 0 * c ^ 2 * ‖v‖ ^ 2 / 2) := by
+  rw [ouSemigroup_def, integral_ouKernel_eq_integral_stdGaussian]
+  set σ := √(1 - Real.exp (-2 * t)) with hσ
+  have hsplit (z : EuclideanSpace ℝ ι) :
+      Real.exp (c * ⟪v, Real.exp (-t) • x + σ • z⟫) =
+        Real.exp (c * Real.exp (-t) * ⟪v, x⟫) * Real.exp (c * σ * ⟪v, z⟫) := by
+    rw [← Real.exp_add, inner_add_right, inner_smul_right, inner_smul_right]
+    ring_nf
+  simp_rw [hsplit]
+  rw [integral_const_mul, integral_exp_mul_inner_stdGaussian, ← Real.exp_add, mul_pow, hσ,
+    Real.sq_sqrt']
+  ring_nf
+
+/-- The `L^p(γ)` norm of the image of `exp (c ⟪v, ·⟫)` under the Ornstein–Uhlenbeck semigroup,
+for `0 < p < ∞` and every real time `t`:
+`‖P_t exp (c ⟪v, ·⟫)‖_p = exp ((max (1 - e^(-2t)) 0 + p e^(-2t)) c² ‖v‖² / 2)`. -/
+theorem eLpNorm_ouSemigroup_exp_mul_inner (t c : ℝ) (v : EuclideanSpace ℝ ι) {p : ℝ≥0∞}
+    (hp0 : p ≠ 0) (hp : p ≠ ∞) :
+    eLpNorm (ouSemigroup t fun y ↦ Real.exp (c * ⟪v, y⟫)) p
+        (stdGaussian (EuclideanSpace ℝ ι)) =
+      .ofReal (Real.exp ((max (1 - Real.exp (-2 * t)) 0 + p.toReal * Real.exp (-2 * t)) *
+        c ^ 2 * ‖v‖ ^ 2 / 2)) := by
+  have hfun : ouSemigroup t (fun y ↦ Real.exp (c * ⟪v, y⟫)) =
+      Real.exp (max (1 - Real.exp (-2 * t)) 0 * c ^ 2 * ‖v‖ ^ 2 / 2) •
+        fun y ↦ Real.exp (c * Real.exp (-t) * ⟪v, y⟫) := by
+    ext y
+    rw [ouSemigroup_exp_mul_inner, Pi.smul_apply, smul_eq_mul, ← Real.exp_add, add_comm]
+  rw [hfun, eLpNorm_const_smul, eLpNorm_exp_mul_inner_stdGaussian _ _ hp0 hp,
+    Real.eNorm_eq_ofReal (Real.exp_pos _).le, ← ENNReal.ofReal_mul (Real.exp_pos _).le,
+    ← Real.exp_add, mul_pow, Real.exp_neg_sq]
+  ring_nf
 
 end TauCeti.Probability

@@ -22,8 +22,9 @@ simplicial complexes. It uses Mathlib's existing extension by zero rather than c
 a different extension on unused coordinates.
 
 For dependent functions on finite sets, `Finset.extendByZero₂ t` extends a function on `s` by zero
-to `t`; `Finset.extendByZero₂L` bundles it as a continuous linear map. Mathlib's `Pi.compRightL`
-along the inclusion `s ⊆ t` is the corresponding bundled restriction `Finset.restrict₂`.
+to `t`; `Finset.extendByZero₂L` bundles it as a continuous linear map. The restriction
+`Finset.restrict₂` along `s ⊆ t` is bundled as `Finset.restrict₂L`, Mathlib's `Pi.compRightL`
+along the inclusion.
 -/
 
 public section
@@ -83,6 +84,23 @@ end Extension
 end Function.ExtendByZero
 
 namespace Finset
+
+section Restrict
+
+variable {ι : Type*} (R : Type*) {M : ι → Type*} [Semiring R] [∀ i, AddCommMonoid (M i)]
+  [∀ i, Module R (M i)] [∀ i, TopologicalSpace (M i)] {s t : Finset ι}
+
+/-- `Finset.restrict₂ h`, the restriction of dependent functions on `t` to `s ⊆ t`, as a
+continuous linear map between the product spaces: Mathlib's `Pi.compRightL` along the inclusion. -/
+def restrict₂L (h : s ⊆ t) : (∀ i : t, M i) →L[R] (∀ i : s, M i) :=
+  Pi.compRightL R (fun i : t ↦ M i) fun i : s ↦ ⟨i.val, h i.property⟩
+
+/-- The continuous linear restriction is `Finset.restrict₂`. -/
+@[simp]
+theorem restrict₂L_apply (h : s ⊆ t) (f : ∀ i : t, M i) : restrict₂L R h f = restrict₂ h f :=
+  (rfl)
+
+end Restrict
 
 variable {ι : Type*} [DecidableEq ι] (R : Type*) {M : ι → Type*} [Semiring R]
   [∀ i, AddCommMonoid (M i)] [∀ i, Module R (M i)] [∀ i, TopologicalSpace (M i)]

@@ -34,6 +34,15 @@ namespace Finset
 
 variable {α β : Type*} [DecidableEq β]
 
+/-- Updating an injective enumeration at one index replaces its old value in the image. -/
+theorem image_univ_update [Fintype α] [DecidableEq α] {f : α → β} (i : α) (b : β)
+    (hf : Function.Injective f) :
+    univ.image (Function.update f i b) = insert b ((univ.image f).erase (f i)) := by
+  have hrest : (univ.erase i).image (Function.update f i b) = (univ.erase i).image f :=
+    image_congr fun _ hj ↦ Function.update_of_ne (mem_erase.mp hj).1 ..
+  conv_lhs => rw [← insert_erase (mem_univ i)]
+  rw [image_insert, Function.update_self, hrest, image_erase hf]
+
 /-- The image under `f` of the elements of `s` that `f` maps into `t` lies in `t`. -/
 theorem image_filter_mem_subset (f : α → β) (s : Finset α) (t : Finset β) :
     {a ∈ s | f a ∈ t}.image f ⊆ t :=

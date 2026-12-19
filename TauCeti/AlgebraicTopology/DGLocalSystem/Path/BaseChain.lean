@@ -352,7 +352,7 @@ theorem brownModel_loopChainAugmentation_cocycle_m_eq_neg_one_pow_mul_cellularIn
     (hμ _)] at hd
   -- Read the coordinate of `y` in the cellular basis.
   have h := congrArg (fun z ↦ (cellularChainBasis C R n).repr z y) hd
-  simp only [map_smul, map_sum, Finsupp.smul_apply, Finset.sum_apply',
+  simp only [map_smul, map_sum, smul_apply, sum_apply,
     Module.Basis.repr_self, smul_eq_mul, ← cellularIncidence_def] at h
   -- Only the term of `y` contributes; off the row, the entry and its augmentation vanish.
   have h' : (-1 : R) ^ (n + 1).choose 2 * cellularIncidence C R n y x =

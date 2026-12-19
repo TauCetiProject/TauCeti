@@ -309,6 +309,27 @@ theorem factorSetToGroupExtensionEquiv_apply (x : (factorSet σ hσ hact).Extens
     factorSetToGroupExtensionEquiv σ hσ hact x = S.inl x.left * σ x.right :=
   (rfl)
 
+/-- The `G`-coordinate of the twisted-product form of `x : E` is its image in `G`. -/
+@[simp]
+theorem factorSetToGroupExtensionEquiv_symm_apply_right (x : E) :
+    ((factorSetToGroupExtensionEquiv σ hσ hact).symm x).right = S.rightHom x := by
+  simpa using
+    GroupExtension.Equiv.rightHom_map (factorSetToGroupExtensionEquiv σ hσ hact).symm x
+
+/-- The twisted-product form of `inl a * σ g` is `⟨a, g⟩`. -/
+@[simp]
+theorem factorSetToGroupExtensionEquiv_symm_inl_mul (a : M) (g : G) :
+    (factorSetToGroupExtensionEquiv σ hσ hact).symm (S.inl a * σ g) = ⟨a, g⟩ := by
+  rw [← factorSetToGroupExtensionEquiv_apply σ hσ hact ⟨a, g⟩,
+    GroupExtension.Equiv.symm_apply_apply]
+
+/-- Every `x : E` is `inl a * σ (rightHom x)`, with `a` the `M`-coordinate of its twisted-product
+form. -/
+theorem inl_factorSetToGroupExtensionEquiv_symm_left_mul (x : E) :
+    S.inl ((factorSetToGroupExtensionEquiv σ hσ hact).symm x).left * σ (S.rightHom x) = x := by
+  rw [← factorSetToGroupExtensionEquiv_symm_apply_right σ hσ hact x,
+    ← factorSetToGroupExtensionEquiv_apply, GroupExtension.Equiv.apply_symm_apply]
+
 section Map
 
 variable {N : Type*} [CommGroup N] [MulDistribMulAction G N] (f : M →*[G] N)
@@ -345,9 +366,9 @@ theorem rightHom_comp_toFactorSetMapHom :
       S.rightHom := by
   refine MonoidHom.ext fun x => ?_
   rw [MonoidHom.comp_apply, coe_toFactorSetMapHom, Function.comp_apply,
-    ← GroupExtension.Equiv.rightHom_map (factorSetToGroupExtensionEquiv σ hσ hact).symm x,
-    FactorSet.groupExtension_rightHom]
-  exact DFunLike.congr_fun (FactorSet.rightHom_comp_mapExtension _ f) _
+    ← factorSetToGroupExtensionEquiv_symm_apply_right σ hσ hact x]
+  exact (DFunLike.congr_fun (FactorSet.rightHom_comp_mapExtension _ f) _).trans
+    (FactorSet.rightHom_apply _ _)
 
 end Map
 

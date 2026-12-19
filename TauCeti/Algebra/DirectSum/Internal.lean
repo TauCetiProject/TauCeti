@@ -1004,8 +1004,10 @@ theorem Module.Basis.spanImageFiber_repr_apply {R ι κ M : Type*} [Semiring R]
     (x : Submodule.span R (b '' {i | w i = c})) (i : {i // w i = c}) :
     (b.spanImageFiber w c).repr x i = b.repr (x : M) i := by
   refine LinearMap.congr_fun ((b.spanImageFiber w c).ext
-    (f₁ := Finsupp.lapply i ∘ₗ (b.spanImageFiber w c).repr.toLinearMap)
-    (f₂ := Finsupp.lapply i.val ∘ₗ b.repr.toLinearMap ∘ₗ (Submodule.span R _).subtype)
+    (f₁ := FunLike.evalLinearMap R ({i // w i = c} →₀ R) i ∘ₗ
+      (b.spanImageFiber w c).repr.toLinearMap)
+    (f₂ := FunLike.evalLinearMap R (ι →₀ R) i.val ∘ₗ b.repr.toLinearMap ∘ₗ
+      (Submodule.span R _).subtype)
     fun j => ?_) x
   simp [Finsupp.single_apply_left Subtype.val_injective]
 

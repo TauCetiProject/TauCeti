@@ -41,7 +41,10 @@ that set. The theories `FirstOrder.Language.Theory.zf` and `FirstOrder.Language.
 the instances with parameters indexed by `Fin n` for every `n`; a model of ZF satisfies the
 instances with parameters indexed by any finite type
 (`FirstOrder.Language.set.realize_separation_of_model_zf`,
-`FirstOrder.Language.set.realize_replacement_of_model_zf`).
+`FirstOrder.Language.set.realize_replacement_of_model_zf`). For Separation alone, any structure
+satisfying the instances of the Separation schema with parameters indexed by every `Fin n` also
+satisfies the instances of the Separation schema with parameters indexed by any finite type
+(`FirstOrder.Language.set.realize_separation_of_forall_fin`).
 
 ## Main declarations
 
@@ -61,6 +64,8 @@ instances with parameters indexed by any finite type
 * `FirstOrder.Language.set.realize_separation_of_model_zf`,
   `FirstOrder.Language.set.realize_replacement_of_model_zf`: a model of ZF satisfies the schema
   instances for formulas with parameters indexed by any finite type.
+* `FirstOrder.Language.set.realize_separation_of_forall_fin`: the same for Separation, from the
+  instances with parameters indexed by `Fin n` alone.
 * `FirstOrder.Language.set.realize_powerSet_of_model_zf`: a model of ZF satisfies Power Set.
 * `FirstOrder.Language.set.realize_foundation_of_wellFounded`: a structure whose membership is
   well-founded satisfies Foundation.
@@ -328,17 +333,24 @@ variable {α : Type*}
 theorem realize_powerSet_of_model_zf [M ⊨ Theory.zf] : M ⊨ powerSet :=
   Theory.realize_sentence_of_mem Theory.zf (by simp [Theory.zf])
 
-/-- A model of ZF satisfies the instance of the Separation schema for a formula whose parameters
-are indexed by any finite type, not only by `Fin n`: relabel the parameters along an equivalence
-with `Fin n`. -/
-theorem realize_separation_of_model_zf [M ⊨ Theory.zf] [Finite α]
+/-- A structure satisfying the instances of the Separation schema whose parameters are indexed by
+`Fin n` satisfies the instance for a formula whose parameters are indexed by any finite type:
+relabel the parameters along an equivalence with `Fin n`. -/
+theorem realize_separation_of_forall_fin
+    (hsep : ∀ n (ψ : Language.set.Formula (Fin n ⊕ Fin 1)), M ⊨ separation ψ) [Finite α]
     (φ : Language.set.Formula (α ⊕ Fin 1)) : M ⊨ separation φ := by
   obtain ⟨n, ⟨e⟩⟩ := Finite.exists_equiv_fin α
-  have h := Theory.realize_sentence_of_mem (M := M) Theory.zf
-    (separation_mem_zf (φ.relabel (Sum.map e id)))
+  have h := hsep n (φ.relabel (Sum.map e id))
   rw [realize_separation] at h ⊢
   intro v z
   simpa [Sum.elim_comp_map, Function.comp_assoc] using h (v ∘ e.symm) z
+
+/-- A model of ZF satisfies the instance of the Separation schema for a formula whose parameters
+are indexed by any finite type, not only by `Fin n`. -/
+theorem realize_separation_of_model_zf [M ⊨ Theory.zf] [Finite α]
+    (φ : Language.set.Formula (α ⊕ Fin 1)) : M ⊨ separation φ :=
+  realize_separation_of_forall_fin
+    (fun _ ψ ↦ Theory.realize_sentence_of_mem Theory.zf (separation_mem_zf ψ)) φ
 
 /-- A model of ZF satisfies the instance of the Replacement schema for a formula whose parameters
 are indexed by any finite type, not only by `Fin n`: relabel the parameters along an equivalence

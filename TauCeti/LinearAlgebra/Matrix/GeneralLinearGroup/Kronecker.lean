@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import Mathlib.LinearAlgebra.Matrix.ToLin
+import TauCeti.LinearAlgebra.Matrix.Kronecker.Basic
 
 /-!
 # Kronecker products of invertible matrices
@@ -14,7 +15,9 @@ public import Mathlib.LinearAlgebra.Matrix.ToLin
 The Kronecker product gives the homomorphism from a product of general linear groups to the
 one indexed by pairs (`Matrix.GeneralLinearGroup.kroneckerHom`), together with the induced
 coordinate action on `m × n → R` (`Matrix.GeneralLinearGroup.kroneckerDistribMulAction`). It
-expresses the action on a tensor product in product-basis coordinates.
+expresses the action on a tensor product in product-basis coordinates. Entrywise ring
+homomorphisms commute with it (`RingHom.map_kroneckerHom`), and its determinant is
+`(det g₁)^|n| (det g₂)^|m|` (`Matrix.GeneralLinearGroup.det_kroneckerHom`).
 -/
 
 public section
@@ -22,6 +25,25 @@ public section
 open scoped Kronecker
 
 namespace Matrix.GeneralLinearGroup
+
+section
+
+variable {R S a b c d e : Type*} [CommSemiring R] [CommSemiring S]
+  [Fintype a] [Fintype c] (f : R →+* S)
+
+/-- The transposed change of basis cancels on the identity factor of a mapped product. -/
+theorem kronecker_transpose_mul_map_kronecker_one_mul_inv_transpose
+    [Fintype b] [DecidableEq c]
+    (P : Matrix d a S) (X : Matrix a b R) (Q : GL c S) (Z : Matrix b e S) :
+    (P ⊗ₖ (Q : Matrix c c S)ᵀ) *
+      ((X ⊗ₖ (1 : Matrix c c R)).map f * (Z ⊗ₖ (Q⁻¹ : GL c S).valᵀ)) =
+      (P * (X.map f * Z)) ⊗ₖ 1 := by
+  rw [← Matrix.mul_assoc, kronecker_transpose_mul_map_kronecker, transpose_one,
+    Matrix.map_one _ (map_zero _) (map_one _),
+    Matrix.one_mul, ← mul_kronecker_mul, ← transpose_mul, Units.inv_mul, transpose_one,
+    Matrix.mul_assoc]
+
+end
 
 variable {R m n : Type*} [CommSemiring R] [Fintype m] [Fintype n]
   [DecidableEq m] [DecidableEq n]
@@ -66,4 +88,29 @@ theorem kroneckerDistribMulAction_smulCommClass {G : Type*} [Monoid G] (σ : G �
   let := kroneckerDistribMulAction σ ρ
   exact ⟨fun _ _ _ ↦ by simp [Matrix.mulVec_smul]⟩
 
+/-- The determinant of the Kronecker product of `g₁ ∈ GL_m(R)` and `g₂ ∈ GL_n(R)` is
+`(det g₁)^|n| (det g₂)^|m|`. -/
+@[simp] theorem det_kroneckerHom {R : Type*} [CommRing R] (g : GL m R × GL n R) :
+    GeneralLinearGroup.det (kroneckerHom g) =
+      GeneralLinearGroup.det g.1 ^ Fintype.card n * GeneralLinearGroup.det g.2 ^ Fintype.card m :=
+  Units.ext (by simp [val_det_apply, det_kronecker])
+
 end Matrix.GeneralLinearGroup
+
+namespace RingHom
+
+open Matrix
+
+variable {m n : Type*} [Fintype m] [Fintype n] [DecidableEq m] [DecidableEq n]
+
+/-- Entrywise application of a ring homomorphism commutes with Kronecker products of invertible
+matrices. -/
+@[simp]
+theorem map_kroneckerHom {A B : Type*} [CommSemiring A] [CommSemiring B] (f : A →+* B)
+    (g : GL m A × GL n A) :
+    Units.map (MonoidHom.ofClass (f.mapMatrix (m := m × n))) (GeneralLinearGroup.kroneckerHom g) =
+      GeneralLinearGroup.kroneckerHom (Units.map (MonoidHom.ofClass (f.mapMatrix (m := m))) g.1,
+        Units.map (MonoidHom.ofClass (f.mapMatrix (m := n))) g.2) :=
+  Units.ext <| by simp [map_kronecker]
+
+end RingHom

@@ -33,7 +33,7 @@ coordinate-unit, and standard-chart vanishing corollaries directly from their `E
 
 * `TauCeti.mapExactFunctor_projLineEtaClass_whiskeringLeft` and
   `TauCeti.mapExactFunctor_projLineEtaClass_whiskeringLeft_of_divisibleBy`: compatibility of `η`
-  with restriction along `φ : C' ⥤ C` (both for the inherited `DivisibleBy` instances and for any
+  with restriction along `φ : C' ⥤ C` (both for the inherited `IsDivisibleBy` instances and for any
   independently supplied target instances).
 * `TauCeti.mk₀_comp_projLineEtaClass_eq_zero_of_o1Class_eq_zero`: pullback vanishing of `η` from
   pullback vanishing of `o`.
@@ -70,7 +70,7 @@ variable {C : Type u} [Category.{v} C] {C' : Type u'} [Category.{v'} C']
 `Ext²(ℤ[g ⋙ projLine], (g ⋙ CommRingCat.additiveUnits).tateFunctor)`: the Yoneda product of
 `projLineO1Class g` with the Kummer extension class `Functor.tateExtClass`. -/
 noncomputable def projLineEtaClass (g : C ⥤ CommRingCat.{w})
-    [∀ c, DivisibleBy (CommRingCat.additiveUnits.obj (g.obj c)) ℕ]
+    [∀ c, IsDivisibleBy (CommRingCat.additiveUnits.obj (g.obj c)) ℕ]
     [HasExt.{t} (C ⥤ AddCommGrpCat.{w})] :
     Ext.{t} (g ⋙ projLine ⋙ AddCommGrpCat.free)
       (g ⋙ CommRingCat.additiveUnits).tateFunctor 2 :=
@@ -78,26 +78,25 @@ noncomputable def projLineEtaClass (g : C ⥤ CommRingCat.{w})
 
 /-- Defining equation of `TauCeti.projLineEtaClass`. -/
 theorem projLineEtaClass_def (g : C ⥤ CommRingCat.{w})
-    [∀ c, DivisibleBy (CommRingCat.additiveUnits.obj (g.obj c)) ℕ]
+    [∀ c, IsDivisibleBy (CommRingCat.additiveUnits.obj (g.obj c)) ℕ]
     [HasExt.{t} (C ⥤ AddCommGrpCat.{w})] :
     projLineEtaClass.{t} g =
       (projLineO1Class.{t} g).comp
         (Functor.tateExtClass.{t} (g ⋙ CommRingCat.additiveUnits)) rfl := by
   rfl
 
-/-- `TauCeti.projLineEtaClass` is independent of the choice of `DivisibleBy` instances. -/
+/-- `TauCeti.projLineEtaClass` is independent of the choice of `IsDivisibleBy` instances. -/
 theorem projLineEtaClass_congr_divisibleBy (g : C ⥤ CommRingCat.{w})
-    (h₁ h₂ : ∀ c, DivisibleBy (CommRingCat.additiveUnits.obj (g.obj c)) ℕ)
+    (h₁ h₂ : ∀ c, IsDivisibleBy (CommRingCat.additiveUnits.obj (g.obj c)) ℕ)
     [HasExt.{t} (C ⥤ AddCommGrpCat.{w})] :
     @projLineEtaClass.{t} _ _ g h₁ _ = @projLineEtaClass.{t} _ _ g h₂ _ := by
-  rw [projLineEtaClass_def, projLineEtaClass_def,
-    Functor.tateExtClass_congr_divisibleBy (g ⋙ CommRingCat.additiveUnits) h₁ h₂]
+  rfl
 
 /-- Restricting `projLineEtaClass g` along `φ : C' ⥤ C` yields `projLineEtaClass (φ ⋙ g)`
-with the inherited `DivisibleBy` instances. -/
+with the inherited `IsDivisibleBy` instances. -/
 @[simp]
 theorem mapExactFunctor_projLineEtaClass_whiskeringLeft (φ : C' ⥤ C) (g : C ⥤ CommRingCat.{w})
-    [hdiv : ∀ c, DivisibleBy (CommRingCat.additiveUnits.obj (g.obj c)) ℕ]
+    [hdiv : ∀ c, IsDivisibleBy (CommRingCat.additiveUnits.obj (g.obj c)) ℕ]
     [HasExt.{t} (C ⥤ AddCommGrpCat.{w})] [HasExt.{t'} (C' ⥤ AddCommGrpCat.{w})] :
     (projLineEtaClass.{t} g).mapExactFunctor
         ((Functor.whiskeringLeft C' C AddCommGrpCat.{w}).obj φ) =
@@ -105,16 +104,16 @@ theorem mapExactFunctor_projLineEtaClass_whiskeringLeft (φ : C' ⥤ C) (g : C �
   rw [projLineEtaClass_def, projLineEtaClass_def, Ext.mapExactFunctor_comp,
     mapExactFunctor_projLineO1Class_whiskeringLeft,
     Functor.mapExactFunctor_tateExtClass_whiskeringLeft]
-  -- Both sides carry the same `DivisibleBy` instance `fun c ↦ hdiv (φ.obj c)` on
+  -- Both sides carry the same `IsDivisibleBy` instance `fun c ↦ hdiv (φ.obj c)` on
   -- `(φ ⋙ g ⋙ CommRingCat.additiveUnits).obj c = CommRingCat.additiveUnits.obj (g.obj (φ.obj c))`.
   rfl
 
 /-- Restricting `projLineEtaClass g` along `φ : C' ⥤ C` yields `projLineEtaClass (φ ⋙ g)` for
-any choice of `DivisibleBy` instances on `(φ ⋙ g) ⋙ CommRingCat.additiveUnits`. -/
+any choice of `IsDivisibleBy` instances on `(φ ⋙ g) ⋙ CommRingCat.additiveUnits`. -/
 theorem mapExactFunctor_projLineEtaClass_whiskeringLeft_of_divisibleBy (φ : C' ⥤ C)
     (g : C ⥤ CommRingCat.{w})
-    [hdiv : ∀ c, DivisibleBy (CommRingCat.additiveUnits.obj (g.obj c)) ℕ]
-    [hdiv' : ∀ c, DivisibleBy (CommRingCat.additiveUnits.obj ((φ ⋙ g).obj c)) ℕ]
+    [hdiv : ∀ c, IsDivisibleBy (CommRingCat.additiveUnits.obj (g.obj c)) ℕ]
+    [hdiv' : ∀ c, IsDivisibleBy (CommRingCat.additiveUnits.obj ((φ ⋙ g).obj c)) ℕ]
     [HasExt.{t} (C ⥤ AddCommGrpCat.{w})] [HasExt.{t'} (C' ⥤ AddCommGrpCat.{w})] :
     (projLineEtaClass.{t} g).mapExactFunctor
         ((Functor.whiskeringLeft C' C AddCommGrpCat.{w}).obj φ) =
@@ -125,7 +124,7 @@ theorem mapExactFunctor_projLineEtaClass_whiskeringLeft_of_divisibleBy (φ : C' 
 /-- If `α : N ⟶ g ⋙ projLine ⋙ AddCommGrpCat.free` pulls `projLineO1Class g` back to zero, then
 it pulls `projLineEtaClass g` back to zero. -/
 theorem mk₀_comp_projLineEtaClass_eq_zero_of_o1Class_eq_zero {g : C ⥤ CommRingCat.{w}}
-    [∀ c, DivisibleBy (CommRingCat.additiveUnits.obj (g.obj c)) ℕ]
+    [∀ c, IsDivisibleBy (CommRingCat.additiveUnits.obj (g.obj c)) ℕ]
     [HasExt.{t} (C ⥤ AddCommGrpCat.{w})] {N : C ⥤ AddCommGrpCat.{w}}
     (α : N ⟶ g ⋙ projLine ⋙ AddCommGrpCat.free)
     (h : (Ext.mk₀ α).comp (projLineO1Class.{t} g) (zero_add 1) = 0) :
@@ -135,7 +134,7 @@ theorem mk₀_comp_projLineEtaClass_eq_zero_of_o1Class_eq_zero {g : C ⥤ CommRi
 /-- If `α : N ⟶ g ⋙ projLine ⋙ AddCommGrpCat.free` trivializes `projLineCocycle g` as a
 coboundary, then `projLineEtaClass g` pulls back to zero along `α`. -/
 theorem mk₀_comp_projLineEtaClass_eq_zero_of_coboundary {g : C ⥤ CommRingCat.{w}}
-    [∀ c, DivisibleBy (CommRingCat.additiveUnits.obj (g.obj c)) ℕ]
+    [∀ c, IsDivisibleBy (CommRingCat.additiveUnits.obj (g.obj c)) ℕ]
     [HasExt.{t} (C ⥤ AddCommGrpCat.{w})] {N : C ⥤ AddCommGrpCat.{w}}
     (α : N ⟶ g ⋙ projLine ⋙ AddCommGrpCat.free)
     (u : ∀ c : C, N.obj c ⟶ (g ⋙ CommRingCat.additiveUnits).obj c)
@@ -151,7 +150,7 @@ theorem mk₀_comp_projLineEtaClass_eq_zero_of_coboundary {g : C ⥤ CommRingCat
 whenever there is a family of units `v c x : (g.obj c)ˣ` satisfying the twisted naturality identity
 `Units.map (g.map f) (v c x) = projLine.rowUnit (g.map f) (b.app c x) * v d (Y.map f x)`. -/
 theorem mk₀_comp_projLineEtaClass_eq_zero_of_units {g : C ⥤ CommRingCat.{w}}
-    [∀ c, DivisibleBy (CommRingCat.additiveUnits.obj (g.obj c)) ℕ]
+    [∀ c, IsDivisibleBy (CommRingCat.additiveUnits.obj (g.obj c)) ℕ]
     [HasExt.{t} (C ⥤ AddCommGrpCat.{w})] {Y : C ⥤ Type w} (b : Y ⟶ g ⋙ projLine)
     (v : ∀ c : C, Y.obj c → (g.obj c)ˣ)
     (hv : ∀ {c d : C} (f : c ⟶ d) (x : Y.obj c),
@@ -166,7 +165,7 @@ theorem mk₀_comp_projLineEtaClass_eq_zero_of_units {g : C ⥤ CommRingCat.{w}}
 /-- The first Chern class `projLineEtaClass g` pulls back to zero along any map
 `b : Y ⟶ g ⋙ projLine` where the first coordinate of `unimodularRow` is a unit. -/
 theorem mk₀_comp_projLineEtaClass_eq_zero_of_isUnit_fst {g : C ⥤ CommRingCat.{w}}
-    [∀ c, DivisibleBy (CommRingCat.additiveUnits.obj (g.obj c)) ℕ]
+    [∀ c, IsDivisibleBy (CommRingCat.additiveUnits.obj (g.obj c)) ℕ]
     [HasExt.{t} (C ⥤ AddCommGrpCat.{w})] {Y : C ⥤ Type w} (b : Y ⟶ g ⋙ projLine)
     (hunit : ∀ (c : C) (x : Y.obj c), IsUnit (projLine.unimodularRow (b.app c x)).fst) :
     (Ext.mk₀ (Functor.whiskerRight b AddCommGrpCat.free ≫
@@ -178,7 +177,7 @@ theorem mk₀_comp_projLineEtaClass_eq_zero_of_isUnit_fst {g : C ⥤ CommRingCat
 /-- The first Chern class `projLineEtaClass g` pulls back to zero along any map
 `b : Y ⟶ g ⋙ projLine` where the second coordinate of `unimodularRow` is a unit. -/
 theorem mk₀_comp_projLineEtaClass_eq_zero_of_isUnit_snd {g : C ⥤ CommRingCat.{w}}
-    [∀ c, DivisibleBy (CommRingCat.additiveUnits.obj (g.obj c)) ℕ]
+    [∀ c, IsDivisibleBy (CommRingCat.additiveUnits.obj (g.obj c)) ℕ]
     [HasExt.{t} (C ⥤ AddCommGrpCat.{w})] {Y : C ⥤ Type w} (b : Y ⟶ g ⋙ projLine)
     (hunit : ∀ (c : C) (x : Y.obj c), IsUnit (projLine.unimodularRow (b.app c x)).snd) :
     (Ext.mk₀ (Functor.whiskerRight b AddCommGrpCat.free ≫
@@ -191,7 +190,7 @@ theorem mk₀_comp_projLineEtaClass_eq_zero_of_isUnit_snd {g : C ⥤ CommRingCat
 `projLine.affineChart` (where the first coordinate of `unimodularRow` is a unit). -/
 @[simp]
 theorem mk₀_comp_projLineEtaClass_affineChart_eq_zero (g : C ⥤ CommRingCat.{w})
-    [∀ c, DivisibleBy (CommRingCat.additiveUnits.obj (g.obj c)) ℕ]
+    [∀ c, IsDivisibleBy (CommRingCat.additiveUnits.obj (g.obj c)) ℕ]
     [HasExt.{t} (C ⥤ AddCommGrpCat.{w})] :
     (Ext.mk₀ (Functor.whiskerRight (g.whiskerLeft projLine.affineChart.ι) AddCommGrpCat.free ≫
         (Functor.associator g projLine AddCommGrpCat.free).hom)).comp
@@ -203,7 +202,7 @@ theorem mk₀_comp_projLineEtaClass_affineChart_eq_zero (g : C ⥤ CommRingCat.{
 `projLine.inftyChart` (where the second coordinate of `unimodularRow` is a unit). -/
 @[simp]
 theorem mk₀_comp_projLineEtaClass_inftyChart_eq_zero (g : C ⥤ CommRingCat.{w})
-    [∀ c, DivisibleBy (CommRingCat.additiveUnits.obj (g.obj c)) ℕ]
+    [∀ c, IsDivisibleBy (CommRingCat.additiveUnits.obj (g.obj c)) ℕ]
     [HasExt.{t} (C ⥤ AddCommGrpCat.{w})] :
     (Ext.mk₀ (Functor.whiskerRight (g.whiskerLeft projLine.inftyChart.ι) AddCommGrpCat.free ≫
         (Functor.associator g projLine AddCommGrpCat.free).hom)).comp

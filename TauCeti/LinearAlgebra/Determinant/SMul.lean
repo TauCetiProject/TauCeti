@@ -228,7 +228,7 @@ noncomputable def baseChangeFinsuppEquiv {ι : Type*} [DecidableEq ι] (κ : Mod
         ext i
         simp only [AddHom.toFun_eq_coe, LinearMap.coe_toAddHom, LinearEquiv.coe_toLinearMap,
           baseChangeModule_smul_tmul, TensorProduct.equivFinsuppOfBasisLeft_apply_tmul_apply,
-          Finsupp.smul_apply, RingHom.id_apply]
+          smul_apply, RingHom.id_apply]
         exact (smul_comm c (κ.repr x i) v).symm }
 
 @[simp]

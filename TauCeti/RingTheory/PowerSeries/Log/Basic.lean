@@ -140,7 +140,6 @@ theorem coeff_trunc_log_comp_trunc_exp_sub_one {M N k : ℕ} (hM : k < M) (hN : 
       (Polynomial.X : Polynomial A).coeff k := by
   rw [coeff_trunc_comp_trunc _ (by simp) hM hN, subst_log_exp_sub_one, Polynomial.coeff_X,
     coeff_X]
-  grind
 
 /-- Over a field, the coefficient of `exp - 1` in degree `n ≠ 0` is `1 / n!`. -/
 theorem coeff_exp_sub_one_of_ne_zero {k : Type*} [Field k] [Algebra ℚ k] {n : ℕ} (hn : n ≠ 0) :

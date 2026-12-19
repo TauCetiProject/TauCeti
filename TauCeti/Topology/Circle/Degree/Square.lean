@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicTopology.Singular.Cubical.Basic
 public import TauCeti.Topology.Circle.Degree
 public import TauCeti.Topology.Homotopy.Cube.Basic
+public import TauCeti.Topology.Homotopy.Cube.Radius
 
 import TauCeti.Analysis.SpecialFunctions.Complex.Arg
 
@@ -630,6 +631,12 @@ theorem im_squareCenterOffset (y : Fin 2 → I) : (squareCenterOffset y).im = (y
 theorem continuous_squareCenterOffset : Continuous squareCenterOffset := by
   unfold squareCenterOffset
   fun_prop
+
+/-- Shrinking the square towards its centre by a factor `s ∈ [0, 1]` scales the offset from the
+centre by `s`. -/
+theorem squareCenterOffset_cubeScale {s : ℝ} (hs₀ : 0 ≤ s) (hs₁ : s ≤ 1) (y : Fin 2 → I) :
+    squareCenterOffset (cubeScale s y) = (s : ℂ) * squareCenterOffset y := by
+  apply Complex.ext <;> simp [cubeScale_apply_coe_of_le_one hs₀ hs₁] <;> ring
 
 /-- The centre of the square is not on its boundary. -/
 theorem squareCenterOffset_ne_zero_of_mem {y : Fin 2 → I} (hy : y ∈ Cube.boundary (Fin 2)) :

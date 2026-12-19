@@ -204,7 +204,7 @@ theorem quantizeDistribution_ofDifferentialSymbol (hg : ∀ i, ContDiff ℝ ∞ 
     (ha : (ofDifferentialSymbol M t m (fun i x ↦ (c i * g i x) • ContinuousLinearMap.id ℂ ℂ) hb
       hk).toSymbol.HasNearDiagonalKernel R) (T : 𝓓'((⊤ : Opens (CoordinateSpace n)), ℂ)) :
     Symbol.quantizeDistribution ha T =
-      ∑ i ∈ t, c i • Distribution.smulLeftCLM (hg i) (∂^{m i} T) := by
+      ∑ i ∈ t, c i • Distribution.smulLeftCLM _ _ _ (g i) (∂^{m i} T) := by
   ext φ
   rw [Symbol.quantizeDistribution_apply, adjointTestFunctionCLM_ofDifferentialSymbol hg]
   -- The transpose `conj (Op(a)* φ)` of a real test function `φ` is real.

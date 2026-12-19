@@ -19,7 +19,9 @@ of `H`-orbits is at most the number of `K`-orbits times the relative index.
 When the stabilizer of the representative acts trivially on the coset space, distinct
 cosets give distinct `H`-orbits. The resulting equivalence counts the fibre by the
 subgroup index, with no finite-index assumption. For an infinite index, both `Nat.card`
-and the index are zero. If this holds at every point, the number of `H`-orbits is the number of
+and the index are zero. In particular, for an action with trivial stabilizers every `K`-orbit
+consists of exactly `[K : H]` orbits of `H` (`TauCeti.natCard_preimage_map_of_le_orbitRel`). When
+the stabilizers act trivially at every point, the number of `H`-orbits is the number of
 `K`-orbits times the relative index (`TauCeti.natCard_orbitRelQuotient_eq_relIndex_mul`).
 
 In general, the stabilizer of the representative acts on the coset space, and its orbit
@@ -228,6 +230,22 @@ theorem card_fiber_orbitRel_map_of_stabilizer_le_normalCore {H K : Subgroup G} (
         Quotient.mk'' x} = (H.subgroupOf K).index := by
   rw [← Nat.card_congr (cosetsEquivOrbitRelMapFiber h x hx)]
   exact (H.subgroupOf K).index_eq_card.symm
+
+/-- **Each `K`-orbit consists of `[K : H]` orbits of `H`.** For an action with trivial
+stabilizers and `H ≤ K`, the fibres of the map from `H`-orbits to `K`-orbits have `[K : H]`
+elements: the stabilizers are trivial, so they lie in the normal core. -/
+theorem natCard_preimage_map_of_le_orbitRel [IsCancelSMul G X] {H K : Subgroup G} (h : H ≤ K)
+    (ω : orbitRel.Quotient K X) :
+    Nat.card (Setoid.map_of_le (TauCeti.MulAction.orbitRel_le_of_subgroup_le (X := X) h) ⁻¹'
+      {ω}) = H.relIndex K := by
+  induction ω using Quotient.inductionOn with
+  | h x =>
+    have hx : stabilizer K x ≤ (H.subgroupOf K).normalCore := by
+      rw [IsCancelSMul.stabilizer_eq_bot]
+      exact bot_le
+    exact (Nat.card_congr (Equiv.subtypeEquivRight fun _ ↦
+      Set.mem_preimage.trans Set.mem_singleton_iff)).trans
+        (card_fiber_orbitRel_map_of_stabilizer_le_normalCore h x hx)
 
 /-- **Counting orbits through the fibres.** If `H ≤ K` has finite index, then for any
 representatives `c q` of the `K`-orbits `q`, the number of `H`-orbits is the sum over `q` of the

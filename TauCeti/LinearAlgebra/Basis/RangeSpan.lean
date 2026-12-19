@@ -71,7 +71,7 @@ theorem mem_span_range_iff_forall_repr_mem
     | zero => simp
     | add _ _ _ _ hx hy => simpa using add_mem hx hy
     | smul a _ _ hx =>
-      rw [← algebraMap_smul S, map_smul, Finsupp.smul_apply, smul_eq_mul]
+      rw [← algebraMap_smul S, map_smul, smul_apply, smul_eq_mul]
       exact mul_mem (RingHom.mem_rangeS_self _ a) hx
   · intro h
     rw [← b.linearCombination_repr x, Finsupp.linearCombination_apply]

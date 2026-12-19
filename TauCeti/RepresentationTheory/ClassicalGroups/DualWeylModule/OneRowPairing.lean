@@ -127,7 +127,7 @@ theorem bideterminant_eq_monomial_of_colLen_le_one [CommRing R] {μ : YoungDiagr
         if (p.snd : ℕ) = 0 then rowEntryCount μ T p.fst else 0 := by
     refine Finsupp.ext fun ⟨a, b⟩ ↦ ?_
     by_cases hp : (b : ℕ) = 0
-    · simp [Finsupp.single_apply, Fin.ext_iff, hp, rowEntryCount_def]
+    · simp [Finsupp.single_apply, Fin.ext_iff, hp, rowEntryCount_def, eq_comm]
     · simp [Fin.ext_iff, hp]
   rw [← hexp, bideterminant_eq_prod_univ, MvPolynomial.monomial_sum_one]
   refine Finset.prod_congr rfl fun j _ ↦ ?_
@@ -174,11 +174,11 @@ theorem jetPairing_bideterminant_of_colLen_le_one [CommRing R] {μ : YoungDiagra
     · obtain rfl : n = 0 := by omega
       simp [rowEntryCount_def, YoungDiagram.rowLen_eq_zero_iff.mpr (by omega)]
   · have hne : (Finsupp.equivFunOnFinite.symm fun p : Fin N × Fin n ↦
-        if (p.snd : ℕ) = 0 then rowEntryCount μ T' p.fst else 0) ≠
+        if (p.snd : ℕ) = 0 then rowEntryCount μ T p.fst else 0) ≠
       Finsupp.equivFunOnFinite.symm fun p : Fin N × Fin n ↦
-        if (p.snd : ℕ) = 0 then rowEntryCount μ T p.fst else 0 := fun h ↦ hc <| funext fun a ↦ by
+        if (p.snd : ℕ) = 0 then rowEntryCount μ T' p.fst else 0 := fun h ↦ hc <| funext fun a ↦ by
       by_cases hn : 0 < n
-      · simpa using (DFunLike.congr_fun h (a, ⟨0, hn⟩)).symm
+      · simpa using DFunLike.congr_fun h (a, ⟨0, hn⟩)
       · have h0 : μ.rowLen 0 = 0 := YoungDiagram.rowLen_eq_zero_iff.mpr (by omega)
         simp [rowEntryCount_def, h0]
     simp [hne, hc]

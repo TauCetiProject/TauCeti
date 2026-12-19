@@ -37,6 +37,9 @@ on an arbitrary vertex type; the degree and the Laplacians require `[Fintype V]`
 
 * `TauCeti.WeightedGraph.normalizedLaplacian_mulVec_sqrt_degree`: with positive degrees, the
   vector of square roots of the degrees lies in the kernel of the normalized Laplacian.
+* `TauCeti.WeightedGraph.sqrt_mul_dotProduct_sqrt_mul`: with nonnegative degrees, the
+  substitution `u = D^{1/2} Y` carries the degree-weighted inner product `∑ᵢ dᵢ Yᵢ Zᵢ` to the dot
+  product.
 * `TauCeti.WeightedGraph.normalizedLaplacian_apply_self_of_nonneg`: at a vertex of nonnegative
   degree, the diagonal entry is `(dᵢ - Wᵢᵢ) / dᵢ`.
 * `TauCeti.WeightedGraph.trace_normalizedLaplacian_le`: the trace of the normalized Laplacian
@@ -60,6 +63,11 @@ on an arbitrary vertex type; the degree and the Laplacians require `[Fintype V]`
   semidefinite.
 * `TauCeti.WeightedGraph.randomWalkLaplacian_eq_one_sub`: `L_rw = I - D⁻¹ W` when every degree
   is nonzero.
+* `TauCeti.IsWeightedGraph.add_diagonal`: adding loops of nonnegative weight keeps a weighted
+  graph.
+* `TauCeti.WeightedGraph.degree_add`, `TauCeti.WeightedGraph.degree_diagonal` and
+  `TauCeti.WeightedGraph.laplacian_add_diagonal`: degrees add, the degrees of a diagonal matrix
+  are its entries, and adding loops `diagonal c` does not change the Laplacian.
 * `SimpleGraph.isWeightedGraph_adjMatrix`, `SimpleGraph.degree_adjMatrix`: the adjacency matrix
   of `G` is a weighted graph, whose weighted degrees are the degrees of `G`.
 * `SimpleGraph.positiveGraph_adjMatrix`: the graph of positive weights of the adjacency matrix of
@@ -121,6 +129,14 @@ theorem IsWeightedGraph.apply_comm {W : Matrix V V ℝ} (hW : IsWeightedGraph W)
 @[simp] theorem isWeightedGraph_zero : IsWeightedGraph (0 : Matrix V V ℝ) :=
   ⟨isSymm_zero, fun _ _ ↦ le_rfl⟩
 
+/-- Adding loops of nonnegative weight `diagonal c` to a weighted graph gives a weighted graph. -/
+theorem IsWeightedGraph.add_diagonal [DecidableEq V] {W : Matrix V V ℝ} (hW : IsWeightedGraph W)
+    {c : V → ℝ} (hc : ∀ i, 0 ≤ c i) : IsWeightedGraph (W + diagonal c) :=
+  ⟨hW.symm.add (isSymm_diagonal c), fun i j ↦ add_nonneg (hW.nonneg i j) (by
+    rw [diagonal_apply]
+    split_ifs
+    exacts [hc i, le_rfl])⟩
+
 namespace WeightedGraph
 
 section Fintype
@@ -147,6 +163,11 @@ theorem degree_nonneg {W : Matrix V V ℝ} {i : V} (h : ∀ j, 0 ≤ W i j) : 0 
 theorem sum_degree_mul_sq_nonneg {W : Matrix V V ℝ} (hdeg : ∀ i, 0 ≤ degree W i)
     (u : V → ℝ) : 0 ≤ ∑ i, degree W i * u i ^ 2 :=
   sum_nonneg fun i _ ↦ mul_nonneg (hdeg i) (sq_nonneg _)
+
+/-- The weighted degree is additive in the weight matrix. -/
+@[simp] theorem degree_add (W W' : Matrix V V ℝ) : degree (W + W') = degree W + degree W' := by
+  ext i
+  simp only [degree_def, Matrix.add_apply, sum_add_distrib, Pi.add_apply]
 
 variable [DecidableEq V]
 
@@ -305,6 +326,16 @@ theorem diagonal_inv_sqrt_degree_mulVec_sqrt_mul {W : Matrix V V ℝ}
   ext i
   simp [mulVec_diagonal, (Real.sqrt_pos.2 (hdeg i)).ne']
 
+omit [DecidableEq V] in
+/-- With nonnegative degrees, the substitution `u = D^{1/2} Y` carries the degree-weighted inner
+product `∑ᵢ dᵢ Yᵢ Zᵢ` to the dot product: `(D^{1/2} Y) ⬝ᵥ (D^{1/2} Z) = ∑ᵢ dᵢ Yᵢ Zᵢ`. -/
+theorem sqrt_mul_dotProduct_sqrt_mul {W : Matrix V V ℝ} (hdeg : ∀ i, 0 ≤ degree W i)
+    (Y Z : V → ℝ) :
+    (fun i ↦ √(degree W i) * Y i) ⬝ᵥ (fun i ↦ √(degree W i) * Z i) =
+      ∑ i, degree W i * Y i * Z i :=
+  sum_congr rfl fun i _ ↦ by
+    rw [mul_mul_mul_comm, Real.mul_self_sqrt (hdeg i), mul_assoc]
+
 /-- With positive degrees, the vector of square roots of the degrees lies in the kernel of the
 normalized Laplacian. -/
 @[simp] theorem normalizedLaplacian_mulVec_sqrt_degree {W : Matrix V V ℝ}
@@ -410,6 +441,22 @@ theorem randomWalkLaplacian_eq_one_sub {W : Matrix V V ℝ} (h : ∀ i, degree W
   rw [randomWalkLaplacian_def, laplacian_def, Matrix.mul_sub, diagonal_mul_diagonal,
     ← diagonal_one]
   simp only [inv_mul_cancel₀ (h _)]
+
+/-- The degrees of a diagonal weight matrix are its diagonal entries: each vertex carries one
+loop. -/
+@[simp] theorem degree_diagonal (c : V → ℝ) : degree (diagonal c) = c := by
+  ext i
+  simp only [degree_def, diagonal_apply, sum_ite_eq, mem_univ, ite_true]
+
+/-- Adding loops does not change the Laplacian: a loop raises the degree of its vertex and the
+diagonal weight by the same amount. -/
+@[simp] theorem laplacian_add_diagonal (W : Matrix V V ℝ) (c : V → ℝ) :
+    laplacian (W + diagonal c) = laplacian W := by
+  ext i j
+  rcases eq_or_ne i j with rfl | h
+  · simp only [laplacian_apply_self, degree_add, degree_diagonal, Pi.add_apply, Matrix.add_apply,
+      diagonal_apply_eq, add_sub_add_right_eq_sub]
+  · simp only [laplacian_apply_of_ne _ h, Matrix.add_apply, diagonal_apply_ne _ h, add_zero]
 
 end Fintype
 

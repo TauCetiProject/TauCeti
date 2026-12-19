@@ -13,7 +13,7 @@ import Mathlib.LinearAlgebra.Charpoly.ToMatrix
 import Mathlib.LinearAlgebra.Eigenspace.Charpoly
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Roots
 import TauCeti.LinearAlgebra.Matrix.Kronecker.Charpoly
-import TauCeti.LinearAlgebra.Matrix.Kronecker.MulLeftMulRight
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.InnerAut.Kronecker
 
 /-!
 # The spectrum of conjugation on a matrix algebra
@@ -21,7 +21,7 @@ import TauCeti.LinearAlgebra.Matrix.Kronecker.MulLeftMulRight
 Conjugation `Ad g : X ↦ g X g⁻¹` by an invertible matrix `g` is a linear automorphism of the
 matrix algebra `M_n(R)`. Under `M_n(R) ≅ V ⊗ V^∨` it is `g ⊗ (g⁻¹)^∨`: in the standard basis of
 matrix units its matrix is the Kronecker product `g ⊗ₖ (g⁻¹)ᵀ`
-(`Matrix.toMatrix_stdBasis_mulLeft_comp_mulRight`). The characteristic roots of
+(`Matrix.GeneralLinearGroup.toMatrix_stdBasis_innerAut`). The characteristic roots of
 `(g⁻¹)ᵀ` are the inverses of those of `g`, with multiplicity, so after mapping to a field `Ω` over
 which the characteristic polynomial of `g` splits, the characteristic polynomial of `Ad g` is
 
@@ -76,11 +76,7 @@ theorem map_charpoly_innerAut (g : GL n R)
       ((((g : Matrix n n R).charpoly.aroots Ω ×ˢ (g : Matrix n n R).charpoly.aroots Ω).map
         fun x ↦ x.1 / x.2).map (X - C ·)).prod := by
   -- In the standard basis, conjugation by `g` has matrix `g ⊗ₖ (g⁻¹)ᵀ`.
-  have hconj : (innerAut g).toLinearMap =
-      LinearMap.mulLeft R (g : Matrix n n R) ∘ₗ LinearMap.mulRight R (↑g⁻¹ : Matrix n n R) :=
-    LinearMap.ext fun X ↦ by simp [Matrix.mul_assoc]
-  rw [hconj, ← LinearMap.charpoly_toMatrix _ (stdBasis R n n),
-    toMatrix_stdBasis_mulLeft_comp_mulRight,
+  rw [← LinearMap.charpoly_toMatrix _ (stdBasis R n n), toMatrix_stdBasis_innerAut,
     map_charpoly_kronecker _ hg (by rw [charpoly_transpose]; exact splits_map_charpoly_inv g hg),
     charpoly_transpose, ← aroots_def, ← aroots_def, aroots_charpoly_inv]
   -- Pairing `λ` with `μ⁻¹` and multiplying is pairing `λ` with `μ` and dividing.

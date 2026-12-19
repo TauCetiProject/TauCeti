@@ -94,6 +94,15 @@ theorem tgt?_leg (e : (↑G.compactEdgesᶜ : Type _)) :
     G.tgt? e = (G.legEndpoint e).elim (fun _ ↦ none) some :=
   G.tgt?_of_notMem e.property
 
+/-- An edge is relatively compact exactly when it has both an origin and an end; a leg has only
+one of the two. -/
+theorem mem_compactEdges_iff_isSome {e : G.Edge} :
+    e ∈ G.compactEdges ↔ (G.src? e).isSome ∧ (G.tgt? e).isSome := by
+  by_cases he : e ∈ G.compactEdges
+  · simp [he]
+  · rw [src?_of_notMem _ he, tgt?_of_notMem _ he]
+    cases G.legEndpoint ⟨e, he⟩ <;> simp [he]
+
 /-- Each vertex meets finitely many non-loop edges, including legs. -/
 def LocallyFiniteNonLoop : Prop :=
   ∀ v, {e | G.src? e ≠ G.tgt? e ∧ (G.src? e = some v ∨ G.tgt? e = some v)}.Finite

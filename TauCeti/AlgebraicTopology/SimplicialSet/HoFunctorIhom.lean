@@ -168,7 +168,7 @@ lemma ihomHoFunctor_obj_mapHomotopyCategory_pre_app {A' : SSet.{u}} (f : A' ⟶ 
     obtain ⟨g, rfl⟩ := (ihomObj₀Equiv A B).symm.surjective v
     rw [mapHomotopyCategory_obj_mk, pre_app_app_ihomObj₀Equiv_symm,
       ihomHoFunctor_obj_mk_ihomObj₀Equiv_symm, ihomHoFunctor_obj_mk_ihomObj₀Equiv_symm]
-    exact congrArg Cat.Hom.toFunctor (hoFunctor.map_comp f g)
+    exact mapHomotopyCategory_comp f g
 
 open CartesianMonoidalCategory MonoidalClosed in
 /-- Under the comparison `ho Fun(A, N C) ⥤ (ho A ⥤ ho (N C))` followed by the counit

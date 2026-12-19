@@ -54,7 +54,9 @@ classical index, each transferred from the Euclidean one:
 * **Excision and additivity** over open subsets of `U` separating the fixed set
   (`ContinuousMap.retractFixedPointIndex_comp_inclusion`,
   `ContinuousMap.retractFixedPointIndex_eq_add`), and over finitely many of them
-  (`ContinuousMap.retractFixedPointIndex_eq_sum`).
+  (`ContinuousMap.retractFixedPointIndex_eq_sum`). In particular the index of the restriction of
+  a self-map to an open set depends only on the fixed points the open set contains
+  (`ContinuousMap.retractFixedPointIndex_comp_subtypeVal_eq_of_forall_mem_iff`).
 * **Homotopy invariance** for homotopies with compact fixed set
   (`ContinuousMap.retractFixedPointIndex_eq_of_homotopy`).
 * **Commutativity**: for maps `F : X → Y` and `G : Y → X` continuous on open sets `U ⊆ X` and
@@ -415,6 +417,20 @@ theorem retractFixedPointIndex_comp_inclusion {V : Opens X} (hVU : V ≤ U) (f :
     rw [hzx]
     exact NeighborhoodRetraction.incl_mem_preimage.2 (hV x hx)
   · simp only [retractFixedPointIndex_of_not_isEuclideanNeighborhoodRetract hX]
+
+/-- **The index of a restriction depends only on the fixed points it sees.** If the open sets `U`
+and `W` contain the same fixed points of the self-map `f`, the restrictions of `f` to `U` and to
+`W` have the same fixed-point index. -/
+theorem retractFixedPointIndex_comp_subtypeVal_eq_of_forall_mem_iff (f : C(X, X))
+    {U W : Opens X} (h : ∀ x, f x = x → (x ∈ U ↔ x ∈ W)) :
+    (f.comp U.subtypeVal).retractFixedPointIndex =
+      (f.comp W.subtypeVal).retractFixedPointIndex := by
+  rw [← retractFixedPointIndex_comp_inclusion (inf_le_left : U ⊓ W ≤ U) _
+      fun x hx ↦ ⟨x.property, (h x hx).1 x.property⟩,
+    ← retractFixedPointIndex_comp_inclusion (inf_le_right : U ⊓ W ≤ W) _
+      fun x hx ↦ ⟨(h x hx).2 x.property, x.property⟩]
+  -- Both sides are `f` restricted to `U ⊓ W`, through the inclusions into `U` and into `W`.
+  rfl
 
 /-- **Additivity of the fixed-point index**: if the fixed set of `f : U → X` is compact and
 covered by open subsets `V` and `W` of `U` with no fixed point in both, the fixed-point index of

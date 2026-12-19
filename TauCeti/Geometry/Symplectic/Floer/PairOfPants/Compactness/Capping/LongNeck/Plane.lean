@@ -143,13 +143,13 @@ open Floer
 
 variable {E G M F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [TopologicalSpace G] {I : ModelWithCorners ℝ E G} [I.Boundaryless] [TopologicalSpace M]
-  [ChartedSpace G M] [IsManifold I ⊤ M] [CompactSpace M] [NormedAddCommGroup F]
+  [ChartedSpace G M] [IsManifold I (⊤ : ℕ∞) M] [CompactSpace M] [NormedAddCommGroup F]
   [NormedSpace ℝ F] {ω : SmoothTwoForm I M} {q : Puncture} {Hb : Puncture → ℝ → M → ℝ}
   {J₀ : SmoothAlmostComplexStructure I M} {e : M → F}
 
 /-! ### The inserted plane in end coordinates -/
 
-omit [FiniteDimensional ℝ E] [I.Boundaryless] [IsManifold I ⊤ M] [CompactSpace M] in
+omit [FiniteDimensional ℝ E] [I.Boundaryless] [IsManifold I (⊤ : ℕ∞) M] [CompactSpace M] in
 /-- A `C¹` map `u` on the capped cylinder is differentiable at the image under `ψ_L ∘ φ_∞` of every
 point `(s, t)` of the end at `∞` with `s ≥ -L/2`, and so is `u ∘ ψ_L` at its image under `φ_∞`. -/
 private theorem mdifferentiableAt_realChart_plumbingMap_endChart_inf (hq : q ≠ inf) {L : ℝ}
@@ -265,7 +265,8 @@ private theorem integrableOn_and_setIntegral_comp_endChart_inf_capping_le
   exact ω.floerEnergyDensity_comp_endChart_inf_negativePlanePerturbation (hHb q) (hHbs q) (hud z hz)
 
 omit [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E] [TopologicalSpace G]
-  [I.Boundaryless] [TopologicalSpace M] [ChartedSpace G M] [IsManifold I ⊤ M] [CompactSpace M] in
+  [I.Boundaryless] [TopologicalSpace M] [ChartedSpace G M] [IsManifold I (⊤ : ℕ∞) M]
+  [CompactSpace M] in
 /-- Beyond the height `1 - L/2` the truncation `s ↦ smoothLowerTruncation (-L/2) (1 - L/2) s` of
 the longitudinal coordinate is the identity, so near every such point the truncated reading of a map
 `u` on the inserted plane agrees with its reading `u ∘ ψ_L ∘ φ_∞`. -/
@@ -278,7 +279,8 @@ private theorem truncated_eventuallyEq_of_lt {L : ℝ} {u : ℝ × ℝ → M} {z
   rw [smoothLowerTruncation_of_right_le (by linarith) (le_of_lt hy)]
 
 omit [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E] [TopologicalSpace G]
-  [I.Boundaryless] [TopologicalSpace M] [ChartedSpace G M] [IsManifold I ⊤ M] [CompactSpace M] in
+  [I.Boundaryless] [TopologicalSpace M] [ChartedSpace G M] [IsManifold I (⊤ : ℕ∞) M]
+  [CompactSpace M] in
 /-- Along neck lengths `Lₙ → ∞`, the truncated readings of maps `uₙ` on the inserted plane
 eventually agree with their readings near every point of a given disc. -/
 private theorem eventually_forall_mem_ball_truncated_eventuallyEq {L : ℕ → ℝ}

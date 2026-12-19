@@ -213,7 +213,7 @@ theorem comap_apply (c : CrossedCocycle α) (f : Δ →* Γ) (δ : Δ) :
 
 @[simp]
 theorem comap_id (c : CrossedCocycle α) : c.comap (MonoidHom.id Γ) = c :=
-  ext fun δ ↦ by simp
+  ext fun _ ↦ rfl
 
 @[simp]
 theorem comap_comap (c : CrossedCocycle α) (f : Δ →* Γ) (g : Θ →* Δ) :
