@@ -44,17 +44,3 @@ theorem exists_smith_normal_form_pow [Finite ι] (N : Submodule R M) (b : Basis 
   exact inv_smul_smul (u i) _
 
 end Submodule
-
-namespace Module.Basis.SmithNormalForm
-
-variable {R M ι : Type*} [CommRing R] [IsDomain R] [AddCommGroup M] [Module R M]
-  {N : Submodule R M} {r : ℕ}
-
-/-- When Smith coefficients are powers of a nonunit, the quotient is torsion-free exactly
-when all exponents vanish. -/
-theorem isTorsionFree_quotient_iff_forall_exponent_eq_zero (snf : Basis.SmithNormalForm N ι r)
-    {ϖ : R} (hϖ : ¬ IsUnit ϖ) (a : Fin r → ℕ) (ha : ∀ i, snf.a i = ϖ ^ a i) :
-    IsTorsionFree R (M ⧸ N) ↔ ∀ i, a i = 0 := by
-  simp only [snf.isTorsionFree_quotient_iff, ha, isUnit_pow_iff_of_not_isUnit hϖ]
-
-end Module.Basis.SmithNormalForm

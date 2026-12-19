@@ -9,7 +9,6 @@ public import TauCeti.GroupTheory.SpecificGroups.Cyclic.ElementaryDivisors
 public import TauCeti.Topology.Algebra.Group.Profinite.ProP.StructureTheorem
 public import TauCeti.Topology.Algebra.Group.Profinite.Rank
 public import TauCeti.Topology.Algebra.Group.Torsion
-public import TauCeti.NumberTheory.Padics.Module
 public import TauCeti.Topology.Algebra.Group.Profinite.ProP.ClosedSubmodule
 import Mathlib.Topology.Separation.Connected
 import Mathlib.Algebra.Module.Projective
@@ -18,7 +17,6 @@ import TauCeti.Topology.Algebra.ContinuousMulEquiv
 import TauCeti.Topology.Algebra.Module.AutomaticContinuity
 import TauCeti.Topology.Algebra.ContinuousMonoidHom.TypeTags
 import TauCeti.Algebra.Module.DiscreteValuationRing.Basic
-import Mathlib.LinearAlgebra.FreeModule.PID
 import Mathlib.Algebra.GroupWithZero.Action.Regular
 import TauCeti.Topology.Algebra.Group.Profinite.ProP.PadicInt.CohomFp
 
@@ -29,7 +27,7 @@ The structure theorem identifies a topologically finitely generated abelian pro-
 with `ℤ_p ^ r × T` for a finite abelian `p`-group `T`. This file describes the two factors of
 that decomposition and proves uniqueness of the rank and elementary divisors. It also
 characterizes saturation of closed subgroups and establishes sections of torsion-free
-topologically finitely generated quotients.
+topologically finitely generated quotients by closed subgroups.
 
 * The finite factor `T` is the torsion subgroup of `A`. Consequently the torsion subgroup is
   finite and closed, and it is open exactly when `A` is finite.
@@ -76,7 +74,8 @@ group is read off from it.
 * `TauCeti.IsProP.isMulTorsionFree_quotient_iff_pow_mem`: saturation of a closed subgroup
   is equivalent to closure under taking `p`-th roots in the ambient group.
 * `TauCeti.IsProP.exists_continuousMonoidHom_rightInverse_quotientMk`: a topologically finitely
-  generated torsion-free quotient admits a continuous section.
+  generated torsion-free quotient by a closed subgroup admits a continuous group homomorphism
+  section.
 
 ## References
 
@@ -102,9 +101,11 @@ both `ℤ_p ^ r` and `ℤ_p ^ r'` are the quotient by the torsion subgroup. -/
 theorem eq_of_continuousMulEquiv_pi_padicInt_prod {r r' : ℕ} {T T' : Type*} [AddCommGroup T]
     [TopologicalSpace T] [AddCommGroup T'] [TopologicalSpace T'] (hT : IsAddTorsion T)
     (hT' : IsAddTorsion T') (e : A ≃ₜ* Multiplicative ((Fin r → ℤ_[p]) × T))
-    (e' : A ≃ₜ* Multiplicative ((Fin r' → ℤ_[p]) × T')) : r = r' :=
-  eq_of_continuousMulEquiv_pi_padicInt
-    ((quotientTorsionContinuousMulEquiv hT e).symm.trans (quotientTorsionContinuousMulEquiv hT' e'))
+    (e' : A ≃ₜ* Multiplicative ((Fin r' → ℤ_[p]) × T')) : r = r' := by
+  have h := ((quotientTorsionContinuousMulEquiv hT e).symm.trans
+    (quotientTorsionContinuousMulEquiv hT' e')).lift_cardinalMk_eq_of_continuousMulEquiv_padicIntPi
+  obtain ⟨σ⟩ := Cardinal.lift_mk_eq'.mp h
+  simpa only [Nat.card_fin] using Nat.card_congr σ
 
 /-- Two decompositions into a finite power of `ℤ_p` and a finite product of nontrivial cyclic
 `p`-groups have the same elementary-divisor exponents up to reindexing. The decompositions
@@ -230,19 +231,11 @@ theorem isMulTorsionFree_quotient_iff_pow_mem (hA : IsProP p A) (H : ClosedSubgr
     IsMulTorsionFree (A ⧸ H.toSubgroup) ↔ ∀ x : A, x ^ p ∈ H.toSubgroup → x ∈ H.toSubgroup := by
   have : IsClosed (H.toSubgroup : Set A) := H.isClosed'
   rw [(hA.quotient H.toSubgroup).isMulTorsionFree_iff_pow_eq_one]
-  constructor
-  · intro h x hx
-    have hx' : (x : A ⧸ H.toSubgroup) ^ p = 1 := by
-      rw [← QuotientGroup.mk_pow, QuotientGroup.eq_one_iff]
-      exact hx
-    simpa only [QuotientGroup.eq_one_iff] using h _ hx'
-  · intro h x
-    obtain ⟨x, rfl⟩ := QuotientGroup.mk_surjective x
-    rw [← QuotientGroup.mk_pow, QuotientGroup.eq_one_iff, QuotientGroup.eq_one_iff]
-    exact h x
+  simp only [QuotientGroup.forall_mk, ← QuotientGroup.mk_pow, QuotientGroup.eq_one_iff]
 
 /-- A topologically finitely generated torsion-free quotient of an abelian pro-`p` group
-admits a continuous group homomorphism section of the quotient projection. This follows from
+by a closed subgroup admits a continuous group homomorphism section of the quotient
+projection. This follows from
 `IsProP.quotientMkLinear` and `LinearMap.exists_rightInverse_of_surjective`. -/
 theorem exists_continuousMonoidHom_rightInverse_quotientMk (hA : IsProP p A)
     (H : ClosedSubgroup A) (hfg : IsTopologicallyFinitelyGenerated (A ⧸ H.toSubgroup))

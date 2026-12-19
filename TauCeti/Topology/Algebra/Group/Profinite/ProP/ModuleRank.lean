@@ -8,10 +8,8 @@ module
 public import Mathlib.Algebra.Module.SpanRank
 public import TauCeti.Topology.Algebra.Group.Profinite.ProP.PadicInt.Basic
 public import TauCeti.Topology.Algebra.Group.Profinite.ProP.Torsion.Basic
-public import TauCeti.Topology.Algebra.Group.Profinite.ProP.ClosedSubmodule
 public import TauCeti.Topology.Algebra.Group.Profinite.Rank
 import Mathlib.LinearAlgebra.FreeModule.PID
-import Mathlib.LinearAlgebra.Dimension.RankNullity
 
 /-!
 # The rank of an abelian pro-`p` group as a `ℤ_p`-module
@@ -97,7 +95,10 @@ theorem topologicalGeneratorRankNat_eq_finrank [IsMulTorsionFree A] (hA : IsProP
 /-- **Additivity of free ranks for a closed subgroup and its quotient.** In a topologically
 finitely generated abelian pro-`p` group the `ℤ_[p]`-ranks of the canonical modules of a
 closed subgroup and its quotient sum to that of the ambient group. These ranks count the
-free factors in the structure theorem, whether or not any of the groups has torsion. -/
+free factors in the structure theorem, whether or not any of the groups has torsion.
+Apply `Submodule.finrank_quotient_add_finrank` to the submodule supplied by
+`IsProP.closedSubgroupSubmoduleOrderIso`, using `IsProP.subgroupContinuousLinearEquivModule`
+and `IsProP.quotientContinuousLinearEquivModule` to transport the ranks. -/
 theorem finrank_quotient_add_finrank_subgroup (hA : IsProP p A)
     (hfg : IsTopologicallyFinitelyGenerated A) (H : ClosedSubgroup A) :
     letI := hA.module
