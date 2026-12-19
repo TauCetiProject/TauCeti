@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Combinatorics.SimpleGraph.Trails
 import TauCeti.Combinatorics.SimpleGraph.EvenDegree
+import TauCeti.Combinatorics.SimpleGraph.Finite
 import TauCeti.Combinatorics.SimpleGraph.Walk.Edges
 
 /-!
@@ -86,10 +87,8 @@ private theorem Walk.IsTrail.exists_isTrail_length_lt [DecidableEq V] {u v : V}
     ⟨s(a, b), by simp [Walk.edges_concat], hep⟩
   -- The unused edges form a graph `H` with even degrees, so `xy` lies on a cycle `c` of `H`.
   set H := G.deleteEdges p.edgeSet
-  have : Finite H.edgeSet :=
-    (G.edgeSet.toFinite.subset (edgeSet_mono (G.deleteEdges_le _))).to_subtype
-  have : H.LocallyFinite := fun w ↦
-    ((G.neighborSet w).toFinite.subset (neighborSet_mono (G.deleteEdges_le _) w)).fintype
+  have : Finite H.edgeSet := Finite.Set.subset _ (edgeSet_mono (G.deleteEdges_le _))
+  have : H.LocallyFinite := .ofLE (G.deleteEdges_le _)
   have hHxy : H.Adj x y := deleteEdges_adj.mpr ⟨hxy, hxyp⟩
   have hHdeg (w : V) : Even (H.degree w) := (hp.even_degree_deleteEdges_iff w).mpr (hdeg w)
   obtain ⟨c, hc, -⟩ := exists_isCycle_mem_edges_of_forall_even_degree hHdeg hHxy
