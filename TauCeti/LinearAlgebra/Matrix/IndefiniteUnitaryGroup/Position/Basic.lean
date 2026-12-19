@@ -127,6 +127,43 @@ theorem lowersFlag_iff {v : Matrix n (Fin (d + 1)) R} {Y : Matrix n n R} {σ : R
       Y * v = v.submatrix id Fin.castSucc * N ∧ ∑ a : Fin d, N a a.succ = σ :=
   Iff.rfl
 
+/-- Over a commutative semiring, `Y` lowers the flag of `v` (for some sum `σ`) if and only if each
+column `(Y * v).col b` lies in the span of the strictly earlier columns of `v`. -/
+theorem exists_lowersFlag_iff_col_mem_span {R : Type*} [CommSemiring R] {n : Type*} [Fintype n]
+    {d : ℕ} {v : Matrix n (Fin (d + 1)) R} {Y : Matrix n n R} :
+    (∃ σ, LowersFlag v Y σ) ↔
+      ∀ b : Fin (d + 1), (Y * v).col b ∈
+        Submodule.span R (Set.range fun a : {a : Fin d // a.val < b.val} ↦
+          v.col a.val.castSucc) := by
+  simp only [lowersFlag_iff]
+  refine ⟨?_, fun h ↦ ?_⟩
+  · rintro ⟨_, N, h_tri, h_mul, -⟩ b
+    have hcol :
+        (v.submatrix id Fin.castSucc * N).col b = ∑ a : Fin d, N a b • v.col a.castSucc := by
+      ext i; simp [Matrix.mul_apply, mul_comm]
+    rw [h_mul, hcol]
+    refine Submodule.sum_mem _ fun a _ ↦ ?_
+    by_cases hab : b.val ≤ a.val
+    · simp [h_tri a b hab]
+    · exact Submodule.smul_mem _ _ (Submodule.subset_span ⟨⟨a, by omega⟩, rfl⟩)
+  · have hcol (b : Fin (d + 1)) : ∃ c : Fin d → R,
+        (∀ a : Fin d, b.val ≤ a.val → c a = 0) ∧
+        (Y * v).col b = ∑ a : Fin d, c a • v.col a.castSucc := by
+      obtain ⟨c, hc⟩ := (Submodule.mem_span_range_iff_exists_fun R).mp (h b)
+      refine ⟨fun a ↦ if hab : a.val < b.val then c ⟨a, hab⟩ else 0,
+        fun a hab ↦ by simp [not_lt.mpr hab], ?_⟩
+      rw [← hc]
+      refine Fintype.sum_of_injective (Subtype.val : {a : Fin d // a.val < b.val} → Fin d)
+        Subtype.val_injective (fun a ↦ c a • v.col a.val.castSucc)
+        (fun a ↦ (if hab : a.val < b.val then c ⟨a, hab⟩ else 0) • v.col a.castSucc)
+        (fun a ha ↦ ?_) (fun a ↦ ?_)
+      · have hnot : ¬a.val < b.val := fun hlt ↦ ha ⟨⟨a, hlt⟩, rfl⟩
+        simp [hnot]
+      · simp [a.property]
+    choose N hN_tri hN_col using hcol
+    refine ⟨_, Matrix.of (fun a b ↦ N b a), fun a b hab ↦ hN_tri b a hab, ?_, rfl⟩
+    ext i b; simpa [Matrix.mul_apply, mul_comm] using congrFun (hN_col b) i
+
 /-- The matrix `Y` **induces** `Y'` on the image of `i₀`: `Y i₀ = i₀ Y'` modulo the right span of
 the first `d` columns `v₁, …, v_d` of `v`. -/
 def InducesModFlag (v : Matrix n (Fin (d + 1)) R) (i₀ : Matrix n m R) (Y : Matrix n n R)
