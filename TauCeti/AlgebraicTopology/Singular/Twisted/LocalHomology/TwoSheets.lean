@@ -51,6 +51,7 @@ public section
 noncomputable section
 
 open CategoryTheory Limits Set Topology
+open TopCat (subsetInclusion)
 
 universe u v w
 
@@ -66,35 +67,35 @@ which `π` is an open embedding. The local homology of `U` at `y` maps into the 
 followed by `π_*` it is excision followed by the identification of the sheet through `y`. -/
 private lemma sheet_spec (hπ : IsLocalHomeomorph π) {y y' : M} {S : Set M} (hS : S = {y, y'})
     {T : Set N} (hfib : π ⁻¹' T ⊆ S) (hT : T ⊆ {π y}) {U : Set M} (hU : IsOpen U) (hyU : y ∈ U)
-    (hy'U : y' ∉ U) (hπU : IsOpenEmbedding (incl U ≫ π)) (k : ℕ) :
-    ∃ J : ((pullback (incl U).hom).obj ((pullback π.hom).obj L)).twistedLocalHomology
+    (hy'U : y' ∉ U) (hπU : IsOpenEmbedding (subsetInclusion U ≫ π)) (k : ℕ) :
+    ∃ J : ((pullback (subsetInclusion U).hom).obj ((pullback π.hom).obj L)).twistedLocalHomology
         {(⟨y, hyU⟩ : U)} k ⟶ ((pullback π.hom).obj L).twistedLocalHomology S k,
       J ≫ ((pullback π.hom).obj L).twistedHomologyComplRestriction
           (hS ▸ singleton_subset_iff.2 (mem_insert y {y'}) : {y} ⊆ S) k =
         (((pullback π.hom).obj L).twistedLocalHomologyIsoOfIsOpenEmbedding
-          (j := incl U) hU.isOpenEmbedding_subtypeVal ⟨y, hyU⟩ k).hom ∧
+          (j := subsetInclusion U) hU.isOpenEmbedding_subtypeVal ⟨y, hyU⟩ k).hom ∧
       J ≫ ((pullback π.hom).obj L).twistedHomologyComplRestriction
           (hS ▸ subset_insert y {y'} : {y'} ⊆ S) k = 0 ∧
       J ≫ L.twistedLocalHomologyMap π hfib k =
         (((pullback π.hom).obj L).twistedLocalHomologyIsoOfIsOpenEmbedding
-          (j := incl U) hU.isOpenEmbedding_subtypeVal ⟨y, hyU⟩ k).hom ≫
+          (j := subsetInclusion U) hU.isOpenEmbedding_subtypeVal ⟨y, hyU⟩ k).hom ≫
           (L.twistedLocalHomologyIsoOfIsLocalHomeomorph hπ y k).hom ≫
             L.twistedHomologyComplRestriction hT k := by
   subst hS
   have h :=
     twistedLocalHomologyIsoOfIsOpenEmbedding_hom_comp_twistedLocalHomologyIsoOfIsLocalHomeomorph_hom
       L hπ hU.isOpenEmbedding_subtypeVal hπU ⟨y, hyU⟩ k
-  have hJ : incl U ⁻¹' {y, y'} ⊆ {(⟨y, hyU⟩ : U)} := by
+  have hJ : subsetInclusion U ⁻¹' {y, y'} ⊆ {(⟨y, hyU⟩ : U)} := by
     rintro ⟨z, hz⟩ (rfl | rfl)
     · rfl
     · exact absurd hz hy'U
-  refine ⟨((pullback π.hom).obj L).twistedLocalHomologyMap (incl U) hJ k, ?_, ?_, ?_⟩
+  refine ⟨((pullback π.hom).obj L).twistedLocalHomologyMap (subsetInclusion U) hJ k, ?_, ?_, ?_⟩
   · rw [twistedLocalHomologyIsoOfIsOpenEmbedding_hom]
     exact twistedLocalHomologyMap_comp_twistedHomologyComplRestriction ((pullback π.hom).obj L)
-      (incl U) _ _ k
+      (subsetInclusion U) _ _ k
   · -- Restricted to `y'`, the map factors through the local homology of `U` along `∅`, which is
     -- zero.
-    have hempty : incl U ⁻¹' {y'} ⊆ (∅ : Set U) := fun z hz ↦ hy'U (hz ▸ z.property)
+    have hempty : subsetInclusion U ⁻¹' {y'} ⊆ (∅ : Set U) := fun z hz ↦ hy'U (hz ▸ z.property)
     rw [twistedLocalHomologyMap_comp_twistedHomologyComplRestriction,
       ← twistedHomologyComplRestriction_comp_twistedLocalHomologyMap _ _ (empty_subset _) hempty]
     exact ((isZero_twistedHomology_ofSubset_compl_empty _ k).eq_of_tgt _ 0 =≫ _).trans
@@ -102,8 +103,8 @@ private lemma sheet_spec (hπ : IsLocalHomeomorph π) {y y' : M} {S : Set M} (hS
   · -- Followed by `π_*`, the map is the map induced by `U ⟶ N`, which is also excision into `U`
     -- followed by the isomorphism of the sheet through `y`, restricted to `T`.
     rw [twistedLocalHomologyMap_comp, ← Category.assoc]
-    -- The target of `h` is the local homology at `incl U ⟨y, hyU⟩`, which is `y` only up to
-    -- unfolding, so `h` is rewritten with `erw`.
+    -- The target of `h` is the local homology at `subsetInclusion U ⟨y, hyU⟩`, which is `y` only
+    -- up to unfolding, so `h` is rewritten with `erw`.
     erw [h]
     rw [Category.assoc, twistedLocalHomologyIsoOfIsOpenEmbedding_hom,
       twistedLocalHomologyMap_comp_twistedHomologyComplRestriction]
@@ -138,9 +139,9 @@ theorem twistedLocalHomologyMap_eq_add_of_preimage_subset_pair (hπ : IsLocalHom
   obtain ⟨J', hJ'x', hJ'x, hJ'π⟩ := sheet_spec (L := L) (y := x') (y' := x) hπ (pair_comm x x') hfib
     (singleton_subset_singleton.2 hx'.symm) hU' hx'U' hxU' hπU' k
   set ε := ((pullback π.hom).obj L).twistedLocalHomologyIsoOfIsOpenEmbedding
-    (j := incl U) hU.isOpenEmbedding_subtypeVal ⟨x, hxU⟩ k
+    (j := subsetInclusion U) hU.isOpenEmbedding_subtypeVal ⟨x, hxU⟩ k
   set ε' := ((pullback π.hom).obj L).twistedLocalHomologyIsoOfIsOpenEmbedding
-    (j := incl U') hU'.isOpenEmbedding_subtypeVal ⟨x', hx'U'⟩ k
+    (j := subsetInclusion U') hU'.isOpenEmbedding_subtypeVal ⟨x', hx'U'⟩ k
   set r := ((pullback π.hom).obj L).twistedHomologyComplRestriction
     (singleton_subset_iff.2 (mem_insert x {x'}) : ({x} : Set M) ⊆ {x, x'}) k with hr
   set r' := ((pullback π.hom).obj L).twistedHomologyComplRestriction
