@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.QuantumGroups.UqSl2.Channel.Matrix
 public import TauCeti.QuantumGroups.UqSl2.TensorProduct
 public import TauCeti.QuantumGroups.UqSl2.LadderModule.Basic
 public import Mathlib.LinearAlgebra.TensorProduct.Basis
@@ -17,8 +16,8 @@ import Mathlib.Tactic
 
 The original positive ladder basis determines the native tensor coordinates. The raw cup
 b₀₁ − q b₁₀ and cap with values 1 and −q at these two basis vectors are intertwiners for the
-counit action. Their composite is exactly the unnormalised channel matrix, for arbitrary
-vectors and arbitrary quantum-group elements.
+counit action. Their native coordinates are consumed by the OqSL2 pairing, and their
+cap-cup composite is an actual quantum-group endomorphism on the tensor carrier.
 -/
 
 public noncomputable section
@@ -72,21 +71,29 @@ theorem nativeChannelCap_eq_coordinates (x : NativeChannelTensor q) :
     nativeChannelCap q x = nativeChannelCoordinates q x (0, 1) -
       q * nativeChannelCoordinates q x (1, 0) := rfl
 
-/-- The raw cup has exactly the coordinates used by the channel matrix. -/
+/-- The raw cup has the literal tensor coordinates used by the OqSL2 pairing. -/
 theorem nativeChannelCup_coordinates :
-    nativeChannelCoordinates q (nativeChannelCup q) = channelCupCoordinates q := by
+    nativeChannelCoordinates q (nativeChannelCup q) =
+      fun p => !![0, 1; -q, 0] p.1 p.2 := by
   ext ⟨i, j⟩
   fin_cases i <;> fin_cases j <;>
     simp only [nativeChannelCup, nativeChannelCoordinates, map_sub, map_smul,
       Basis.equivFun_self, Pi.sub_apply, Pi.smul_apply, smul_eq_mul,
-      channelCupCoordinates, Fin.isValue] <;> norm_num
+      Fin.isValue] <;> norm_num
 
 /-- The cap has the same two raw coefficients in the native tensor basis. -/
 theorem nativeChannelCap_basis (i j : Fin 2) :
-    nativeChannelCap q (nativeChannelBasis q (i, j)) = channelCupCoordinates q (i, j) := by
+    nativeChannelCap q (nativeChannelBasis q (i, j)) = !![0, 1; -q, 0] i j := by
   fin_cases i <;> fin_cases j <;>
     simp only [nativeChannelCap_eq_coordinates, nativeChannelCoordinates,
-      Basis.equivFun_self, channelCupCoordinates, Fin.isValue] <;> norm_num
+      Basis.equivFun_self, Fin.isValue] <;> norm_num
+
+/-- Contracting the raw native cup gives its undivided scalar coordinate. -/
+theorem nativeChannelCap_cup :
+    nativeChannelCap q (nativeChannelCup q) = q ^ 2 + 1 := by
+  rw [nativeChannelCap_eq_coordinates, nativeChannelCup_coordinates]
+  simp
+  ring
 
 private theorem nativeChannelCup_e :
     e q • nativeChannelCup q = 0 := by
@@ -145,7 +152,7 @@ private theorem nativeChannelCap_generator (g : Generator) :
       LadderModule.vec_coe (0 : Fin 2)),
     (show LadderModule.vec q 1 1 1 = LadderModule.basis q 1 1 1 from
       LadderModule.vec_coe (1 : Fin 2)),
-    ← nativeChannelBasis_apply, nativeChannelCap_basis, channelCupCoordinates,
+    ← nativeChannelBasis_apply, nativeChannelCap_basis,
     ← smul_tmul', smul_smul, (Fact.out : q ≠ 0)]
   field_simp [(Fact.out : q ≠ 0)]
   ring
@@ -165,44 +172,11 @@ theorem nativeChannelCap_smul (x : UqSl2 q)
 @[expose] def nativeChannelOperator : Module.End ℂ (NativeChannelTensor q) :=
   (LinearMap.toSpanSingleton ℂ _ (nativeChannelCup q)).comp (nativeChannelCap q)
 
-/-- The native channel operator has exactly the previously constructed tensor-basis matrix. -/
-theorem nativeChannelOperator_toMatrix :
-    LinearMap.toMatrix (nativeChannelBasis q) (nativeChannelBasis q)
-      (nativeChannelOperator q) = channelMatrix q := by
-  ext ⟨i, j⟩ ⟨k, l⟩
-  rw [LinearMap.toMatrix_apply, ← nativeChannelCoordinates_apply]
-  change nativeChannelCoordinates q
-    (nativeChannelCap q (nativeChannelBasis q (k, l)) • nativeChannelCup q) (i, j) = _
-  rw [map_smul]
-  change nativeChannelCap q (nativeChannelBasis q (k, l)) *
-    nativeChannelCoordinates q (nativeChannelCup q) (i, j) = _
-  rw [nativeChannelCap_basis, nativeChannelCup_coordinates]
-  exact mul_comm _ _
-
-/-- Matrix coordinates of the native channel agree on every tensor, not only basis vectors. -/
-theorem nativeChannelOperator_coordinates (v : NativeChannelTensor q) :
-    nativeChannelCoordinates q (nativeChannelOperator q v) =
-      Matrix.mulVec (channelMatrix q) (nativeChannelCoordinates q v) := by
-  simpa [nativeChannelCoordinates, Basis.equivFun_apply, nativeChannelOperator_toMatrix] using
-    (LinearMap.toMatrix_mulVec_repr (nativeChannelBasis q) (nativeChannelBasis q)
-      (nativeChannelOperator q) v).symm
-
 /-- The native channel commutes with the action of every quantum-group element. -/
 theorem nativeChannelOperator_smul (x : UqSl2 q)
     (v : NativeChannelTensor q) :
     nativeChannelOperator q (x • v) = x • nativeChannelOperator q v := by
   simp [nativeChannelOperator, nativeChannelCap_smul q, nativeChannelCup_smul q,
     smul_comm x, smul_smul, mul_comm]
-
-/-- The raw channel as an actual quantum-group-linear endomorphism. -/
-@[expose] def nativeRawChannelEnd (q : ℂ) [Fact (q ≠ 0)] :
-    Module.End (UqSl2 q) (NativeChannelTensor q) where
-  toFun := nativeChannelOperator q
-  map_add' := (nativeChannelOperator q).map_add
-  map_smul' a v := nativeChannelOperator_smul q a v
-
-/-- Evaluation uses the native cap and cup, with no normalized denominator. -/
-@[simp] theorem nativeRawChannelEnd_apply {q : ℂ} [Fact (q ≠ 0)] (v : NativeChannelTensor q) :
-    nativeRawChannelEnd q v = nativeChannelCap q v • nativeChannelCup q := rfl
 
 end TauCeti.UqSl2

@@ -8,6 +8,8 @@ module
 public import TauCeti.QuantumGroups.UqSl2.Channel.Native
 public import TauCeti.QuantumGroups.UqSl2.ClebschGordan.Basic
 
+import TauCeti.Algebra.Field.Basic
+
 /-!
 # The native cup and the lowest Clebsch–Gordan vector
 
@@ -57,11 +59,8 @@ theorem nativeChannelCG_one_coordinates :
 private theorem nativeChannelCup_eq_clebschGordanVector_one_of_sq_ne_one
     (hq : q ^ 2 ≠ 1) :
     nativeChannelCup q = clebschGordanVector q 1 1 1 1 1 := by
-  have hd : q - q⁻¹ ≠ 0 := by
-    intro h
-    have hh := congrArg (fun z : ℂ => z * q) (sub_eq_zero.mp h)
-    rw [inv_mul_cancel₀ (Fact.out : q ≠ 0)] at hh
-    exact hq (by simpa only [pow_two] using hh)
+  have hd : q - q⁻¹ ≠ 0 :=
+    fun h => hq ((sub_inv_eq_zero_iff (Fact.out : q ≠ 0)).mp h)
   rw [nativeChannelCup_eq, nativeChannelCG_one_basis, quantumInteger_one hd]
   simp only [mul_one, div_one, neg_smul, sub_eq_add_neg]
 
@@ -82,7 +81,7 @@ theorem nativeChannelCup_eq_clebschGordanVector_one_iff :
     rw [nativeChannelCup_coordinates, nativeChannelCG_one_of_sq_eq_one q hq] at hc
     simp only [nativeChannelCoordinates, Basis.equivFun_self] at hc
     have hz : q = 0 := by
-      simpa [channelCupCoordinates] using hc
+      simpa using hc
     exact (Fact.out : q ≠ 0) hz
   · exact nativeChannelCup_eq_clebschGordanVector_one_of_sq_ne_one q
 

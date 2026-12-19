@@ -4,13 +4,13 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: The Tau Ceti contributors
 -/
 module
-public import TauCeti.QuantumGroups.UqSl2.Channel.Splitting.Boundary
+public import TauCeti.QuantumGroups.UqSl2.Channel.Native
 
 /-!
 # Cup and cap as morphisms of the actual trivial representation
 
 The raw native cup embeds the existing bialgebra trivial module into the tensor
-square, including at primitive fourth roots. The raw cap is an intertwiner back
+square. The raw cap is an intertwiner back
 to that same module; their composite is multiplication by the channel eigenvalue.
 -/
 
@@ -57,8 +57,7 @@ theorem nativeChannelCupMap_injective : Function.Injective (nativeChannelCupMap 
   intro z w h
   apply (trivialEquiv ℂ (UqSl2 q)).injective
   have hc := congrArg (nativeChannelCoordinates q) h
-  simpa [nativeChannelCupMap_apply, map_smul, nativeChannelCup_coordinates,
-    channelCupCoordinates] using congrFun hc (0, 1)
+  simpa [nativeChannelCupMap_apply, map_smul, nativeChannelCup_coordinates] using congrFun hc (0, 1)
 
 /-- Cup followed by cap is multiplication by the original channel eigenvalue. -/
 theorem nativeChannelCapMap_cupMap (z : Trivial ℂ (UqSl2 q)) :
@@ -67,22 +66,5 @@ theorem nativeChannelCapMap_cupMap (z : Trivial ℂ (UqSl2 q)) :
   rw [nativeChannelCapMap_apply, nativeChannelCupMap_apply, map_smul,
     nativeChannelCap_cup, map_smul]
   simp [smul_eq_mul, mul_comm]
-
-/-- The normalized cup as an actual module morphism, with the original raw cup coordinates. -/
-@[expose] def nativeChannelSplitCupMap :
-    Trivial ℂ (UqSl2 q) →ₗ[UqSl2 q] NativeChannelTensor q :=
-  (q ^ 2 + 1)⁻¹ • nativeChannelCupMap q
-
-/-- Away from the repeated root, the normalized cup is a right inverse to the raw cap map. -/
-theorem nativeChannelCapMap_splitCupMap (hq : q ^ 2 + 1 ≠ 0)
-    (z : Trivial ℂ (UqSl2 q)) :
-    nativeChannelCapMap q (nativeChannelSplitCupMap q z) = z := by
-  apply (trivialEquiv ℂ (UqSl2 q)).injective
-  rw [nativeChannelCapMap_apply]
-  simp only [nativeChannelSplitCupMap, LinearMap.smul_apply, map_smul,
-    nativeChannelCupMap_apply, nativeChannelCap_cup, smul_eq_mul]
-  calc
-    _ = trivialEquiv ℂ (UqSl2 q) z * ((q ^ 2 + 1)⁻¹ * (q ^ 2 + 1)) := by ring
-    _ = _ := by rw [inv_mul_cancel₀ hq, mul_one]
 
 end TauCeti.UqSl2
