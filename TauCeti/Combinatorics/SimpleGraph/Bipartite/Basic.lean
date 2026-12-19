@@ -509,6 +509,11 @@ theorem Coloring.even_dist_iff {G : SimpleGraph V} (c : G.Coloring Bool) {u v : 
   obtain ⟨p, hp⟩ := h.exists_walk_length_eq_dist
   rw [← hp, c.even_length_iff_congr]
 
+/-- Two reachable vertices at even distance in a graph coloured by `Bool` have the same colour. -/
+theorem Coloring.eq_of_even_dist {G : SimpleGraph V} (c : G.Coloring Bool) {u v : V}
+    (huv : G.Reachable u v) (h : Even (G.dist u v)) : c u = c v := by
+  simpa using (c.even_dist_iff huv).1 h
+
 /-- Two distinct neighbours of a vertex in a graph coloured by `Bool` are at distance `2`. -/
 theorem Coloring.dist_eq_two_of_adj {G : SimpleGraph V} (c : G.Coloring Bool) {p q L : V}
     (hpq : p ≠ q)

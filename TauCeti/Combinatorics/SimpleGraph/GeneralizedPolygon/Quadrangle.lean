@@ -258,18 +258,12 @@ private lemma card_inter_of_dist_eq_two (hP : G.IsGeneralizedPolygon 4) (hc : G.
     hc.degree_of_true (by simpa [hp] using (c.valid hpL).symm)]
   omega
 
-omit [Fintype V] [DecidableRel G.Adj] in
-/-- Two vertices at even distance in a connected 2-coloured graph have the same colour. -/
-private lemma eq_of_even_dist (hP : G.IsGeneralizedPolygon 4) {u v : V}
-    (h : Even (G.dist u v)) : c u = c v := by
-  simpa using (c.even_dist_iff (hP.connected.preconnected u v)).1 h
-
 /-- Two noncollinear points of a generalized quadrangle of order `(s, t)` are both collinear with
 exactly `t + 1` points: one on each line through either of them. -/
 private lemma card_inter_of_dist_eq_four (hP : G.IsGeneralizedPolygon 4) (hc : G.HasOrder c s t)
     (hq : c q = false) (hpq : G.dist p q = 4) :
     #{v | G.dist p v = 2 ∧ G.dist q v = 2} = t + 1 := by
-  have hcpq : c p = c q := eq_of_even_dist hP (by rw [hpq]; decide)
+  have hcpq : c p = c q := c.eq_of_even_dist (hP.connected.preconnected p q) (by rw [hpq]; decide)
   have key := card_mul_eq_card_mul (s := ({v | G.dist p v = 2 ∧ G.dist q v = 2} : Finset V))
     (t := G.neighborFinset q) (r := fun v L ↦ G.Adj v L) (m := 1) (n := 1) ?_ ?_
   · rwa [mul_one, mul_one, card_neighborFinset_eq_degree, hc.degree_of_false hq] at key
@@ -598,7 +592,7 @@ private lemma card_far (hP : G.IsGeneralizedPolygon 4) (hc : G.HasOrder c s t)
       (s + 1) * (s * t + 1) + (t + 1) := by
   classical
   have hcol (z : V) (h : G.dist x z = 4) : c z = false :=
-    (eq_of_even_dist hP (by rw [h]; decide)).symm.trans hx
+    (c.eq_of_even_dist (hP.connected.preconnected _ _) (by rw [h]; decide)).symm.trans hx
   have hy := hcol y hxy
   have hsplit := card_filter_add_card_filter_not (s := ({v | c v = false} : Finset V))
     (p := fun z ↦ G.dist x z = 4 ∧ G.dist y z = 4)
