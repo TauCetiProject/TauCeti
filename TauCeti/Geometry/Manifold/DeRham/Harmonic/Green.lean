@@ -41,7 +41,7 @@ so `G` is the group inverse `Δ^#` of `Δ` (`TauCeti.groupInverse_hodgeLaplacian
 form the complexification `S_ℂ` of `S` is a classical pseudodifferential operator of order `-1`
 (`complexifyLinearMap_primitiveSelectorSection_mem_sectionClassicalPseudodifferentialOperators`
 in the namespace `TauCeti`, in
-`TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Elliptic.DeRham.Hodge`).
+`TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Elliptic.DeRham.Hodge.Green`).
 
 ## Main definitions
 

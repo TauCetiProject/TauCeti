@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Determinant
-public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.IsotropicSplitting
+public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.IsotropicSplitting.ParabolicAction
 import TauCeti.NumberTheory.NumberField.Global.Ideles.CM
 
 /-!
@@ -23,6 +23,8 @@ parabolic subgroup of a splitting.
 
 * `TauCeti.IsotropicSplitting.det_adelicLevi`: `det m(a, g₀) = (d / conj d) · det g₀`.
 * `TauCeti.IsotropicSplitting.det_adelicUnipotent`: `det n(c, b) = 1`.
+* `TauCeti.IsotropicSplitting.det_eq_of_smul_kVec`: an element mapping `k` to `k a` with core block
+  `g₀` has determinant `(d / conj d) · det g₀`.
 
 ## References
 
@@ -30,7 +32,8 @@ Ported from the determinant identity `New.Space.Splitting.det_eq_divStar_mul` in
 `src/Lib/Weil/DualPair/MixedModel.lean` of
 https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0,
 descended from https://github.com/lsernau/grh-lean), where it is stated for an element mapping
-`k` to `k m`; here it is stated for the Levi and unipotent factors of such an element.
+`k` to `k m` (`TauCeti.IsotropicSplitting.det_eq_of_smul_kVec`), which follows here from the
+determinants of its Levi and unipotent factors.
 -/
 
 public section
@@ -103,5 +106,34 @@ theorem det_adelicUnipotent (c : Matrix n₀ p (InfiniteAdeleRing E) × Matrix n
   simp
 
 end Unipotent
+
+section Stabiliser
+
+variable {E : Type} [Field E] [NumberField E] [IsCMField E] {n n₀ p : Type*} [Fintype n]
+  [DecidableEq n] [Fintype n₀] [DecidableEq n₀] [Fintype p] [DecidableEq p]
+  {s : n → ℤˣ} {s₀ : n₀ → ℤˣ} {V : FramedHermitianSpace E s} {V₀ : FramedHermitianSpace E s₀}
+  (D : IsotropicSplitting V.gram V₀.gram p)
+
+/-- **The determinant of an element of the stabiliser of `k`**: if `g ∈ G(s)` maps the adelic
+frame `k` to `k a`, with `a ∈ GL_p(𝔸)`, and acts on the core modulo `k` by `g₀`, then
+`det g = (d / conj d) · det g₀` in `U(1)(𝔸)`, where `d` is the idele `(det a_∞, det a_f)`. -/
+theorem det_eq_of_smul_kVec {g : adelicUnitaryGroup E s}
+    {a : GL p (InfiniteAdeleRing E) × GL p 𝔸ᶠ[E]} {g₀ : adelicUnitaryGroup E s₀}
+    (hk : ∀ v, g • D.kVec v =
+      D.kVec (Prod.adelicMulVec ((a.1 : Matrix p p (InfiniteAdeleRing E)),
+        (a.2 : Matrix p p 𝔸ᶠ[E])) v))
+    (hcore : ∀ w, ∃ b, g • D.coreVec w = D.coreVec (g₀ • w) + D.kVec b) :
+    adelicUnitaryGroup.det E s g =
+      ideleDivConj (IdeleGroup.ofInfiniteIdele (𝓞 E) E (GeneralLinearGroup.det a.1) *
+        IdeleGroup.ofFiniteIdele (𝓞 E) E (GeneralLinearGroup.det a.2)) *
+        adelicUnitaryGroup.det E s₀ g₀ := by
+  -- A purely imaginary unit of `E` names the unipotent elements.
+  obtain ⟨z, hz⟩ := TauCeti.NumberField.IsCMField.exists_star_ne_self E
+  obtain ⟨j, hj⟩ : ∃ j : Eˣ, star (j : E) = -j :=
+    ⟨Units.mk0 (z - star z) (sub_ne_zero.mpr hz.symm), by simp⟩
+  obtain ⟨c, b, rfl⟩ := D.exists_eq_adelicUnipotent_mul_adelicLevi hj hk hcore
+  rw [map_mul, det_adelicUnipotent, one_mul, det_adelicLevi]
+
+end Stabiliser
 
 end TauCeti.IsotropicSplitting
