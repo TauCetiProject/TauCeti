@@ -188,6 +188,10 @@ theorem dualDim_eq_bot_iff_coneDim_nonpos : B.dualDim = ⊥ ↔ B.coneDim ≤ 0 
   · have hle := h (n + 1) hn
     simp at hle
 
+/-- A rank-zero cell gives a nonnegative cone dimension. -/
+theorem coneDim_nonneg (h : Nonempty (B.cell 0)) : 0 ≤ B.coneDim := by
+  simpa using le_coneDim h
+
 /-- `coneDim` equals `0` iff there is a `0`-cell and no cell of positive rank (the empty-divisor
 regime). -/
 theorem coneDim_eq_zero_iff :
@@ -198,7 +202,7 @@ theorem coneDim_eq_zero_iff :
     exact (WithBot.bot_ne_zero : (⊥ : WithBot ℕ∞) ≠ 0) (hbot.symm.trans h)
   · exact dualDim_eq_bot_iff.mp (dualDim_eq_bot_iff_coneDim_nonpos.mpr h.le)
   · exact le_antisymm (dualDim_eq_bot_iff_coneDim_nonpos.mp (dualDim_eq_bot_iff.mpr hpos))
-      (by simpa using le_coneDim h0)
+      (coneDim_nonneg h0)
 
 /-- `coneDim` is strictly positive iff `B` has a cell of positive rank. -/
 theorem coneDim_pos_iff : 0 < B.coneDim ↔ ∃ n, Nonempty (B.cell (n + 1)) := by
@@ -220,12 +224,11 @@ theorem dualDim_add_one_eq_coneDim_iff : B.dualDim + 1 = B.coneDim ↔ B.coneDim
     exact iSup_le fun hn ↦ by simpa [add_comm] using le_coneDim hn
   · cases m with
     | zero =>
-      have hpos : 0 < B.coneDim := lt_of_le_of_ne (by simpa using le_coneDim hm) h.symm
+      have hpos : 0 < B.coneDim := lt_of_le_of_ne (coneDim_nonneg hm) h.symm
       rw [Nat.cast_zero]
       obtain ⟨n₀, hn₀⟩ := coneDim_pos_iff.mp hpos
       have hle : (0 : WithBot ℕ∞) ≤ ((n₀ + 1 : ℕ) : WithBot ℕ∞) := by
-        rw [← WithBot.coe_natCast]
-        exact WithBot.coe_nonneg.mpr zero_le
+        simp only [← WithBot.coe_natCast, WithBot.coe_nonneg, zero_le]
       exact hle.trans (le_iSup_of_le n₀ (by simp [hn₀, add_comm]))
     | succ k =>
       exact le_iSup_of_le k (by simp [hm, add_comm])
@@ -244,7 +247,7 @@ theorem succ_dualDim_eq_coneDim (h : Nonempty (B.cell 0)) :
   have he := dualDim_add_one_eq_coneDim_iff.mpr hzero
   cases hd : B.dualDim with
   | bot =>
-    have hle : 0 ≤ B.coneDim := by simpa using le_coneDim h
+    have hle : 0 ≤ B.coneDim := coneDim_nonneg h
     exact (hzero (le_antisymm (dualDim_eq_bot_iff_coneDim_nonpos.mp hd) hle)).elim
   | coe x =>
     rw [hd] at he
