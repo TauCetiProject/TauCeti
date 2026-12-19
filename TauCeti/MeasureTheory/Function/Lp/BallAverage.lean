@@ -18,8 +18,15 @@ import Mathlib.MeasureTheory.Measure.Prod
 -- The measure of large balls is used only in the proof of `TauCeti.tendsto_ballAverage_atTop`.
 import TauCeti.MeasureTheory.Measure.Lebesgue.EqHaar
 -- `Mathlib.MeasureTheory.Integral.Prod` is imported privately: measurability of an integral in a
--- parameter appears only inside the proof of `TauCeti.stronglyMeasurable_ballAverage`.
+-- parameter, and Fubini's theorem, appear only inside the proofs of
+-- `TauCeti.stronglyMeasurable_ballAverage` and `TauCeti.integral_smul_ballAverage`.
 import Mathlib.MeasureTheory.Integral.Prod
+-- Continuity of the measure of preimages under continuously varying maps is used only inside the
+-- proof of `TauCeti.tendsto_measure_ball_neg_symmDiff_ball`.
+import Mathlib.MeasureTheory.Measure.ContinuousPreimage
+-- The average of a Lipschitz function over a small ball is used only inside the proof of
+-- `TauCeti.integral_mul_sub_ballAverage_le_of_lipschitzWith`.
+import TauCeti.MeasureTheory.Integral.Average.Lipschitz
 -- Tightness of finite measures and the escape of balls to infinity are used only inside the
 -- proof of `TauCeti.tendsto_ballAverage_cocompact`.
 import Mathlib.MeasureTheory.Measure.Tight
@@ -101,6 +108,15 @@ the maximal inequality, so the two developments are kept apart.
   on a finite-dimensional real normed space tends to zero as the radius tends to infinity.
 * `TauCeti.ballAverage_sub_self`, `TauCeti.eLpNorm_ballAverage_sub_le`: the deviation of `f` from
   its ball average as an average of increments, and the `Lᵖ` approximation estimate.
+* `TauCeti.integral_smul_ballAverage`: the ball average is self-adjoint,
+  `∫ ψ • A_r f = ∫ (A_r ψ) • f` for `f` integrable and `ψ` essentially bounded.
+* `TauCeti.integral_mul_sub_ballAverage_le_of_lipschitzWith`: for a bounded `L`-Lipschitz `ψ`,
+  `∫ ψ (g - A_r g) ≤ L r ∫ |g|`.
+* `TauCeti.lintegral_enorm_ballAverage_comp_add_sub_le`,
+  `TauCeti.tendsto_measure_ball_neg_symmDiff_ball`: the `L¹` translation estimate
+  `‖A_r f(· + h) - A_r f‖₁ ≤ μ(B(-h, r) ∆ B(0, r)) / μ(B(0, r)) · ‖f‖₁`, whose factor tends to
+  zero with `h`: at a fixed scale, the ball averages of a bounded subset of `L¹` are uniformly
+  continuous under translation in `L¹`.
 
 ## References
 
@@ -116,7 +132,7 @@ noncomputable section
 namespace TauCeti
 
 open MeasureTheory Metric Set
-open scoped ENNReal
+open scoped ENNReal symmDiff
 
 section Defs
 
@@ -193,6 +209,13 @@ theorem ballAverage_eq_setAverage_ball_zero (x : E) :
     ← integral_indicator measurableSet_ball, ← integral_indicator measurableSet_ball]
   congr 1
   rw [integral_congr_ae (Filter.Eventually.of_forall hset), integral_add_left_eq_self]
+
+/-- The ball average as a normalized integral over the whole space: the normalizing volume does
+not depend on the centre. -/
+theorem ballAverage_eq_smul_integral_indicator (x : E) :
+    ballAverage mu r f x = (mu.real (ball (0 : E) r))⁻¹ • ∫ y, (ball x r).indicator f y ∂mu := by
+  rw [ballAverage_apply, setAverage_eq, Measure.addHaar_real_ball_center,
+    integral_indicator measurableSet_ball]
 
 /-- The ball average commutes with translation. -/
 theorem ballAverage_comp_add (e x : E) :
@@ -512,6 +535,165 @@ theorem eLpNorm_ballAverage_sub_le (hp : 1 ≤ p) (hp' : p ≠ ∞) (hf : MemLp 
   rw [eLpNorm_congr_ae hgoal]
   exact eLpNorm_ballAverage_sub_le_of_stronglyMeasurable hp hp'
     hf.aestronglyMeasurable.stronglyMeasurable_mk (hf.ae_eq hff') hr hC'
+
+/-- **The ball average is self-adjoint**: for `f` integrable and `ψ` essentially bounded,
+`∫ ψ • A_r f = ∫ (A_r ψ) • f`. Both sides are the integral of `ψ x • f y` over the pairs of
+points at distance less than `r`, normalized by the volume of a ball of radius `r`. -/
+theorem integral_smul_ballAverage {ψ : E → ℝ} (hψ : AEStronglyMeasurable ψ mu) {C : ℝ}
+    (hC : ∀ᵐ x ∂mu, |ψ x| ≤ C) (hf : Integrable f mu) :
+    ∫ x, ψ x • ballAverage mu r f x ∂mu = ∫ x, ballAverage mu r ψ x • f x ∂mu := by
+  set S : Set (E × E) := {p | dist p.2 p.1 < r}
+  have hS : MeasurableSet S :=
+    measurableSet_lt (measurable_snd.dist measurable_fst) measurable_const
+  -- The common integrand on `E × E`, read as a function of either variable.
+  set H : E → E → F := fun x y => S.indicator (fun p => ψ p.1 • f p.2) (x, y)
+  have hH₁ (x y : E) : H x y = ψ x • (ball x r).indicator f y := by
+    by_cases h : dist y x < r <;> simp [H, S, indicator, mem_ball, h]
+  have hH₂ (x y : E) : H x y = (ball y r).indicator ψ x • f y := by
+    by_cases h : dist y x < r <;> simp [H, S, indicator, mem_ball, dist_comm x y, h]
+  have hmeas : AEStronglyMeasurable (Function.uncurry H) (mu.prod mu) :=
+    ((hψ.comp_quasiMeasurePreserving Measure.quasiMeasurePreserving_fst).smul
+      (hf.aestronglyMeasurable.comp_quasiMeasurePreserving
+        Measure.quasiMeasurePreserving_snd)).indicator hS
+  have hψB (y : E) : Integrable ((ball y r).indicator ψ) mu := by
+    refine (Measure.integrableOn_of_bounded (M := C) measure_ball_lt_top.ne
+      hψ ?_).integrable_indicator measurableSet_ball
+    filter_upwards [ae_restrict_of_ae hC] with x hx
+    rwa [Real.norm_eq_abs]
+  have hbound (y : E) : ∫ x, ‖(ball y r).indicator ψ x‖ ∂mu ≤ C * mu.real (ball (0 : E) r) := by
+    simp_rw [norm_indicator_eq_indicator_norm]
+    rw [integral_indicator measurableSet_ball, ← Measure.addHaar_real_ball_center mu y r]
+    refine (le_abs_self _).trans ?_
+    rw [← Real.norm_eq_abs]
+    refine norm_setIntegral_le_of_norm_le_const_ae' measure_ball_lt_top ?_
+    filter_upwards [hC] with x hx _
+    simpa using hx
+  have hint : Integrable (Function.uncurry H) (mu.prod mu) := by
+    refine (integrable_prod_iff' hmeas).2 ⟨Filter.Eventually.of_forall fun y => ?_, ?_⟩
+    · simpa only [Function.uncurry_apply_pair, hH₂] using (hψB y).smul_const (f y)
+    · refine Integrable.mono' (hf.norm.const_mul (C * mu.real (ball (0 : E) r)))
+        hmeas.norm.prod_swap.integral_prod_right' (Filter.Eventually.of_forall fun y => ?_)
+      simp only [Function.uncurry_apply_pair, hH₂, norm_smul, integral_mul_const]
+      rw [Real.norm_of_nonneg (by positivity)]
+      exact mul_le_mul_of_nonneg_right (hbound y) (norm_nonneg _)
+  calc ∫ x, ψ x • ballAverage mu r f x ∂mu
+      = (mu.real (ball (0 : E) r))⁻¹ • ∫ x, ∫ y, H x y ∂mu ∂mu := by
+        simp_rw [hH₁, integral_smul, ballAverage_eq_smul_integral_indicator, smul_comm (ψ _)]
+        rw [integral_smul]
+    _ = (mu.real (ball (0 : E) r))⁻¹ • ∫ y, ∫ x, H x y ∂mu ∂mu := by
+        rw [integral_integral_swap hint]
+    _ = ∫ x, ballAverage mu r ψ x • f x ∂mu := by
+        simp_rw [hH₂, integral_smul_const, ballAverage_eq_smul_integral_indicator, smul_assoc]
+        rw [integral_smul]
+
+/-- **Pairing the deviation from the ball average with a Lipschitz function.** For `g`
+integrable and `ψ` bounded and `L`-Lipschitz, `∫ ψ (g - A_r g) ≤ L r ∫ |g|`: by self-adjointness
+the left side is `∫ (ψ - A_r ψ) g`, and `|ψ - A_r ψ| ≤ L r`. -/
+theorem integral_mul_sub_ballAverage_le_of_lipschitzWith {ψ g : E → ℝ} {L : NNReal}
+    (hψ : LipschitzWith L ψ) {C : ℝ} (hC : ∀ x, |ψ x| ≤ C) (hg : Integrable g mu) (hr : 0 < r) :
+    ∫ x, ψ x * (g x - ballAverage mu r g x) ∂mu ≤ L * r * ∫ x, |g x| ∂mu := by
+  have hψm : AEStronglyMeasurable ψ mu := hψ.continuous.aestronglyMeasurable
+  have hAψ (x : E) : ‖ballAverage mu r ψ x‖ ≤ C := by
+    rw [ballAverage_apply]
+    exact norm_setAverage_le_of_norm_le_const ((abs_nonneg _).trans (hC x)) fun y _ => hC y
+  have hAg : Integrable (ballAverage mu r g) mu := memLp_one_iff_integrable.1
+    (memLp_ballAverage (memLp_one_iff_integrable.2 hg) le_rfl ENNReal.one_ne_top)
+  have hψg : Integrable (fun x => ψ x * g x) mu := hg.bdd_mul hψm (.of_forall hC)
+  have hψAg : Integrable (fun x => ψ x * ballAverage mu r g x) mu :=
+    hAg.bdd_mul hψm (.of_forall hC)
+  have hAψg : Integrable (fun x => ballAverage mu r ψ x * g x) mu := hg.bdd_mul
+    (stronglyMeasurable_ballAverage hψ.continuous.stronglyMeasurable).aestronglyMeasurable
+    (.of_forall hAψ)
+  have hsa := integral_smul_ballAverage (mu := mu) (r := r) hψm (.of_forall hC) hg
+  simp only [smul_eq_mul] at hsa
+  simp only [mul_sub]
+  rw [integral_sub hψg hψAg, hsa, ← integral_sub hψg hAψg, ← integral_const_mul]
+  refine integral_mono (hψg.sub hAψg) (hg.abs.const_mul _) fun x => ?_
+  calc ψ x * g x - ballAverage mu r ψ x * g x ≤ |ψ x - ballAverage mu r ψ x| * |g x| := by
+        rw [← sub_mul, ← abs_mul]
+        exact le_abs_self _
+    _ ≤ L * r * |g x| := by
+        gcongr
+        rw [ballAverage_apply]
+        exact hψ.abs_sub_setAverage_le (measure_ball_pos mu x hr).ne' measure_ball_lt_top.ne
+          ball_subset_closedBall
+
+omit [CompleteSpace F] in
+/-- **The translation estimate for the ball average in `L¹`**: translating by `h` moves the ball
+average of an integrable `f` by at most `‖f‖₁` times the relative volume of the symmetric
+difference of a ball and its translate by `h`. Unlike the `Lᵖ` modulus of `f` itself, this bound
+is uniform over a bounded subset of `L¹`. -/
+theorem lintegral_enorm_ballAverage_comp_add_sub_le (hf : Integrable f mu) (h : E) :
+    ∫⁻ x, ‖ballAverage mu r f (x + h) - ballAverage mu r f x‖ₑ ∂mu ≤
+      (mu (ball (0 : E) r))⁻¹ * mu (ball (-h) r ∆ ball 0 r) * ∫⁻ y, ‖f y‖ₑ ∂mu := by
+  rcases le_or_gt r 0 with hr | hr
+  · simp [ballAverage_eq_zero_of_nonpos hr]
+  set S : Set (E × E) := {p | dist p.2 (p.1 + h) < r} ∆ {p | dist p.2 p.1 < r}
+  have hS : MeasurableSet S :=
+    (measurableSet_lt (measurable_snd.dist (measurable_fst.add_const h)) measurable_const).symmDiff
+      (measurableSet_lt (measurable_snd.dist measurable_fst) measurable_const)
+  set T : E → E → ℝ≥0∞ := fun x y => S.indicator (fun p => ‖f p.2‖ₑ) (x, y)
+  -- Pointwise, the increment is bounded by the mass of `f` on a symmetric difference of balls.
+  have hpt (x : E) : ‖ballAverage mu r f (x + h) - ballAverage mu r f x‖ₑ ≤
+      (mu (ball (0 : E) r))⁻¹ * ∫⁻ y, T x y ∂mu := by
+    have hint (z : E) : Integrable ((ball z r).indicator f) mu :=
+      hf.integrableOn.integrable_indicator measurableSet_ball
+    rw [ballAverage_eq_smul_integral_indicator, ballAverage_eq_smul_integral_indicator, ← smul_sub,
+      ← integral_sub (hint _) (hint _), eNorm_smul, eNorm_inv (by simp [measureReal_def,
+        ENNReal.toReal_eq_zero_iff, (measure_ball_pos mu 0 hr).ne', measure_ball_lt_top.ne]),
+      Real.eNorm_eq_ofReal measureReal_nonneg, measureReal_def,
+      ENNReal.ofReal_toReal measure_ball_lt_top.ne]
+    gcongr
+    refine (eNorm_integral_le_lintegral_eNorm _).trans (lintegral_mono fun y => ?_)
+    by_cases h₁ : dist y (x + h) < r <;> by_cases h₂ : dist y x < r <;>
+      simp [T, S, indicator, mem_ball, h₁, h₂, symmDiff_def, not_lt.1]
+  -- Each section of that symmetric difference is a translate of `ball (-h) r ∆ ball 0 r`.
+  have hsec (y : E) : ∫⁻ x, T x y ∂mu = ‖f y‖ₑ * mu (ball (-h) r ∆ ball 0 r) := by
+    have hset : (fun x => (x, y)) ⁻¹' S = (· + -y) ⁻¹' (ball (-h) r ∆ ball 0 r) := by
+      ext x
+      have e₁ : dist y (x + h) = dist (x + -y) (-h) := by
+        rw [dist_comm, dist_eq_norm, dist_eq_norm]
+        congr 1
+        abel
+      have e₂ : dist y x = dist (x + -y) 0 := by
+        rw [dist_comm, dist_eq_norm, dist_eq_norm, sub_zero, sub_eq_add_neg]
+      simp only [S, mem_preimage, mem_symmDiff, mem_ofPred_eq, mem_ball, e₁, e₂]
+    have hT : (fun x => T x y) = ((fun x => (x, y)) ⁻¹' S).indicator fun _ => ‖f y‖ₑ := by
+      ext x
+      by_cases hx : (x, y) ∈ S <;> simp [T, hx]
+    rw [hT, lintegral_indicator_const (measurable_prodMk_right hS), hset,
+      measure_preimage_add_right]
+  have hmeas : AEMeasurable (Function.uncurry T) (mu.prod mu) :=
+    (hf.aestronglyMeasurable.eNorm.comp_quasiMeasurePreserving
+      Measure.quasiMeasurePreserving_snd).indicator hS
+  calc ∫⁻ x, ‖ballAverage mu r f (x + h) - ballAverage mu r f x‖ₑ ∂mu
+      ≤ ∫⁻ x, (mu (ball (0 : E) r))⁻¹ * ∫⁻ y, T x y ∂mu ∂mu := lintegral_mono hpt
+    _ = (mu (ball (0 : E) r))⁻¹ * ∫⁻ y, ∫⁻ x, T x y ∂mu ∂mu := by
+        rw [lintegral_const_mul' _ _ (by simp [(measure_ball_pos mu 0 hr).ne']),
+          lintegral_lintegral_swap hmeas]
+    _ = (mu (ball (0 : E) r))⁻¹ * mu (ball (-h) r ∆ ball 0 r) * ∫⁻ y, ‖f y‖ₑ ∂mu := by
+        rw [lintegral_congr hsec, lintegral_mul_const'' _ hf.aestronglyMeasurable.eNorm]
+        ring
+
+omit [CompleteSpace F] in
+/-- A ball and its translate by `-h` differ by a set of measure tending to zero as `h → 0`. With
+`TauCeti.lintegral_enorm_ballAverage_comp_add_sub_le`, this makes the ball averages of a bounded
+subset of `L¹` uniformly continuous under translation in `L¹`. -/
+theorem tendsto_measure_ball_neg_symmDiff_ball (r : ℝ) :
+    Filter.Tendsto (fun h : E => mu (ball (-h) r ∆ ball 0 r)) (nhds 0) (nhds 0) := by
+  let T : E → C(E, E) := fun h => ⟨(· + h), by fun_prop⟩
+  have hT : Continuous T := ContinuousMap.continuous_of_continuous_uncurry T <| by
+    dsimp only [T, Function.uncurry_apply_pair, ContinuousMap.coe_mk]
+    fun_prop
+  have h0 : T 0 = ContinuousMap.id E := by ext; simp [T]
+  have hpre (h : E) : (T h) ⁻¹' ball 0 r = ball (-h) r := by
+    ext x
+    simp [T, mem_ball, dist_eq_norm, sub_neg_eq_add]
+  have := tendsto_measure_symmDiff_preimage_nhds_zero (μ := mu) (ν := mu)
+    (s := ball (0 : E) r) (h0 ▸ hT.tendsto 0)
+    (Filter.Eventually.of_forall fun h => measurePreserving_add_right mu h)
+    (MeasurePreserving.id mu) measurableSet_ball.nullMeasurableSet measure_ball_lt_top.ne
+  simpa only [hpre, ContinuousMap.coe_id, preimage_id] using this
 
 end Estimates
 
