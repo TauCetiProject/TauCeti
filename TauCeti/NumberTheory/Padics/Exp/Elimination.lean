@@ -106,12 +106,9 @@ theorem norm_exp_sub_exp_eliminate_log_le {α : Option ι → K}
   have := IsUltrametricDist.of_normedAlgebra ℚ_[p] (L := K)
   have hx (j) : ‖log (α j)‖ < amiceRadius p 0 :=
     (norm_log_of_norm_sub_one_lt (hα j)).trans_lt (hα j)
-  have hsum : ‖∑ j, (b j : K) * log (α j)‖ < amiceRadius p 0 :=
-    mem_ball_zero_iff.mp <| (IsUltrametricDist.ball_openAddSubgroup K
-      (amiceRadius_pos 0)).sum_mem fun j _ ↦ mem_ball_zero_iff.mpr <| by
-        rw [norm_mul]
-        exact (mul_le_of_le_one_left (norm_nonneg _)
-          (IsUltrametricDist.norm_intCast_le_one K _)).trans_lt (hx j)
+  have hsum : ‖∑ j, (b j : K) * log (α j)‖ < amiceRadius p 0 := by
+    simpa using (norm_sum_intCast_mul_log_lt (s := univ)
+      (amiceRadius_pos (p := p) 0) le_rfl (fun j _ ↦ hα j) b)
   have herr : ‖∑ j, (b j : K) * log (α j)‖ = ‖∏ j, α j ^ b j - 1‖ := by
     rw [← univ.exp_sum_intCast_mul_log (fun j _ ↦ hα j) b,
       norm_exp_sub_one_of_norm_lt hsum]
@@ -127,7 +124,8 @@ theorem norm_exp_sub_exp_eliminate_log_le {α : Option ι → K}
 at most `C ≥ 0`, eliminating the distinguished logarithm changes the auxiliary value by at most
 `C * ‖∏ j, α j ^ b j - 1‖ / ‖b none‖`. The coefficients can depend on the argument and on a
 chosen derivative order: this estimate applies after fixing those parameters. -/
-theorem norm_sum_mul_exp_sub_sum_mul_exp_eliminate_log_le {κ : Type*} (s : Finset κ)
+theorem _root_.Finset.norm_sum_mul_exp_sub_sum_mul_exp_eliminate_log_le
+    {κ : Type*} (s : Finset κ)
     {α : Option ι → K} (hα : ∀ j, ‖α j - 1‖ < amiceRadius p 0) (b : Option ι → ℤ)
     (hb : (b none : K) ≠ 0) (hb_le : ∀ j : ι, ‖(b (some j) : K)‖ ≤ ‖(b none : K)‖)
     (l : κ → Option ι → ℤ) {c : κ → K} {C : ℝ} (hC : 0 ≤ C)
