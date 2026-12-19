@@ -121,10 +121,6 @@ universe u
 
 variable {X : Scheme.{u}} [IrreducibleSpace X]
 
-/-- The generic point of an irreducible scheme lies in every nonempty open subset. -/
-theorem genericPoint_mem (U : X.Opens) [Nonempty U] : genericPoint X ∈ U :=
-  ((genericPoint_spec X).mem_open_set_iff U.isOpen).mpr (by simpa using ‹Nonempty U›)
-
 /-- The generic point of an irreducible scheme is maximal for the specialization order: it
 generizes every point. -/
 theorem isMax_genericPoint : IsMax (genericPoint X) := fun y _ ↦ genericPoint_specializes y
@@ -242,14 +238,6 @@ theorem subsingleton_preimage_of_genericPoint_notMem {Z : Scheme.{u}} (φ : Z �
     (h : genericPoint X ∉ U) : Subsingleton Γ(Z, φ ⁻¹ᵁ U) := by
   rw [eq_bot_of_genericPoint_notMem h, Scheme.Hom.preimage_bot]
   infer_instance
-
-/-- The preimage under `Spec 𝒪_{X,x} ⟶ X` of an open containing `x` is all of `Spec 𝒪_{X,x}`: every
-point of `Spec 𝒪_{X,x}` specializes to the closed point, which lies over `x`. -/
-theorem fromSpecStalk_preimage_eq_top {X : Scheme.{u}} {x : X} {U : X.Opens} (hx : x ∈ U) :
-    X.fromSpecStalk x ⁻¹ᵁ U = ⊤ :=
-  top_le_iff.mp fun y _ ↦ (IsLocalRing.specializes_closedPoint y).mem_open
-    (X.fromSpecStalk x ⁻¹ᵁ U).isOpen
-    ((Scheme.Hom.mem_preimage _).mpr (by rwa [Scheme.fromSpecStalk_closedPoint]))
 
 open CategoryTheory in
 /-- Pulling a section over a nonempty open back to the spectrum of the generic stalk is the

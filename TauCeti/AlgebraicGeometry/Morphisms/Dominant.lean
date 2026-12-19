@@ -129,7 +129,29 @@ public section
 open CategoryTheory TopologicalSpace
 
 open AlgebraicGeometry
+namespace TauCeti.AlgebraicGeometry.Scheme
+
+universe u
+
+variable {X : Scheme.{u}} [IrreducibleSpace X]
+
+/-- The generic point of an irreducible scheme lies in every nonempty open subset. -/
+theorem genericPoint_mem (U : X.Opens) [Nonempty U] : genericPoint X ∈ U :=
+  ((genericPoint_spec X).mem_open_set_iff U.isOpen).mpr (by simpa using ‹Nonempty U›)
+
+/-- The preimage under `Spec 𝒪_{X,x} ⟶ X` of an open containing `x` is all of `Spec 𝒪_{X,x}`: every
+point of `Spec 𝒪_{X,x}` specializes to the closed point, which lies over `x`. -/
+theorem fromSpecStalk_preimage_eq_top {X : Scheme.{u}} {x : X} {U : X.Opens} (hx : x ∈ U) :
+    X.fromSpecStalk x ⁻¹ᵁ U = ⊤ :=
+  top_le_iff.mp fun y _ ↦ (IsLocalRing.specializes_closedPoint y).mem_open
+    (X.fromSpecStalk x ⁻¹ᵁ U).isOpen
+    ((Scheme.Hom.mem_preimage _).mpr (by rwa [Scheme.fromSpecStalk_closedPoint]))
+
+end TauCeti.AlgebraicGeometry.Scheme
+
 namespace AlgebraicGeometry.Scheme
+
+open TauCeti.AlgebraicGeometry.Scheme (genericPoint_mem fromSpecStalk_preimage_eq_top)
 
 universe u
 
@@ -159,12 +181,8 @@ theorem fromSpecFunctionField_app (U : X.Opens) [Nonempty U] :
 @[simp]
 theorem fromSpecFunctionField_preimage (U : X.Opens) [Nonempty U] :
     (fromSpecFunctionField X) ⁻¹ᵁ U = ⊤ := by
-  apply top_unique
-  intro p _
-  apply TopologicalSpace.Opens.mem_map.mpr
-  rw [Subsingleton.elim p (IsLocalRing.closedPoint X.functionField),
-    fromSpecFunctionField_def, Scheme.fromSpecStalk_closedPoint]
-  exact genericPoint_mem U
+  rw [fromSpecFunctionField_def]
+  exact fromSpecStalk_preimage_eq_top (genericPoint_mem U)
 
 end AlgebraicGeometry.Scheme
 
