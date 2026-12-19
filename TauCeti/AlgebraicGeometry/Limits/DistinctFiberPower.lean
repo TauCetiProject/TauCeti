@@ -168,12 +168,15 @@ instance isClosedImmersion_ι [FormallyUnramified f] [LocallyOfFiniteType f] (m 
     IsClosedImmersion (ι f m) :=
   .of_isPreimmersion _ (by rw [range_ι]; exact isClosed_distinctFiberPowerOpens f m)
 
+@[simp↓] lemma ι_mem_distinctFiberPowerOpens (m : ℕ) (x : distinctFiberPower f m) :
+    ι f m x ∈ distinctFiberPowerOpens f m := x.property
+
 /-- No point of `distinctFiberPower f m` maps to the diagonal under distinct projections. -/
 theorem fiberPowerPairProj_notMem_range_diagonal (m : ℕ) (x : distinctFiberPower f m) {i j : Fin m}
     (hij : i ≠ j) :
     fiberPowerPairProj f m i j (ι f m x) ∉ Set.range (pullback.diagonal f) :=
   (mem_distinctFiberPowerOpens_iff f m (ι f m x)).mp
-    (by rw [← SetLike.mem_coe, ← range_ι]; exact ⟨x, rfl⟩) i j hij
+    (ι_mem_distinctFiberPowerOpens f m x) i j hij
 
 /-- Pairing the coordinate projections gives the ambient pair map after inclusion. -/
 @[reassoc] lemma lift_proj_pair_eq (m : ℕ) (i j : Fin m) :
@@ -310,6 +313,11 @@ noncomputable def forgetLast (m : ℕ) : distinctFiberPower f (m + 1) ⟶ distin
 noncomputable def forgetAt {m : ℕ} (i : Fin (m + 1)) :
     distinctFiberPower f (m + 1) ⟶ distinctFiberPower f m := mapEmb f (Fin.succAboveEmb i)
 
+theorem forgetLast_def (m : ℕ) : forgetLast f m = mapEmb f Fin.castSuccEmb := (rfl)
+
+theorem forgetAt_def {m : ℕ} (i : Fin (m + 1)) :
+    forgetAt f i = mapEmb f (Fin.succAboveEmb i) := (rfl)
+
 /-- Forgetting the last coordinate preserves all earlier coordinates. -/
 @[reassoc (attr := simp)] theorem forgetLast_proj (m : ℕ) (k : Fin m) :
     forgetLast f m ≫ proj f m k = proj f (m + 1) k.castSucc :=
@@ -340,8 +348,7 @@ theorem isEmpty_of_isEmpty [IsEmpty Y] {m : ℕ} (hm : 0 < m) :
 
 private lemma mapEmb_perm_mul {m : ℕ} (σ τ : Equiv.Perm (Fin m)) :
     mapEmb f σ.toEmbedding ≫ mapEmb f τ.toEmbedding = mapEmb f (σ * τ).toEmbedding := by
-  rw [mapEmb_trans]
-  congr 1
+  rw [mapEmb_trans, Equiv.Perm.mul_def, Equiv.trans_toEmbedding]
 
 private lemma mapEmb_perm_one (m : ℕ) :
     mapEmb f (1 : Equiv.Perm (Fin m)).toEmbedding = 𝟙 _ :=
@@ -444,8 +451,7 @@ private lemma baseChangeIso_hom_disj (m : ℕ) (t : distinctFiberPower (pullback
     (i j : Fin m) (hij : i ≠ j) :
     pullback.lift (proj (pullback.snd f g) m i ≫ pullback.fst f g)
       (proj (pullback.snd f g) m j ≫ pullback.fst f g)
-      (by rw [Category.assoc, pullback.condition, ← Category.assoc, proj_comp,
-        Category.assoc, pullback.condition, ← Category.assoc, proj_comp]) t ∉
+      (by simp [pullback.condition]) t ∉
       Set.range (pullback.diagonal f) := fun hmem ↦ by
   have hdiag := (Scheme.Pullback.mem_range_diagonal_baseChange_iff f g (proj (pullback.snd f g) m i)
     (proj (pullback.snd f g) m j) (proj_comp _ m i) (proj_comp _ m j) t).mpr hmem
@@ -483,7 +489,7 @@ noncomputable def baseChangeIso (m : ℕ) :
   hom := pullback.lift
     (lift f m (toBase (pullback.snd f g) m ≫ g)
       (fun i ↦ proj (pullback.snd f g) m i ≫ pullback.fst f g)
-      (fun i ↦ by rw [Category.assoc, pullback.condition, ← Category.assoc, proj_comp])
+      (fun i ↦ by simp [pullback.condition])
       (baseChangeIso_hom_disj f g m))
     (toBase (pullback.snd f g) m) (lift_toBase _ _ _ _ _ _)
   inv := lift (pullback.snd f g) m (pullback.snd (toBase f m) g)

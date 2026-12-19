@@ -8,12 +8,15 @@ module
 public import Mathlib.CategoryTheory.Limits.Shapes.Diagonal
 
 /-!
-# The kernel pair over a base change that is a monomorphism
+# Kernel pairs and diagonals under base change
 
 Let `f : Y ⟶ X` and `g : Z ⟶ X`. If the base change `pullback.snd f g : Y ×_X Z ⟶ Z` of `f`
 along `g` is a monomorphism (for instance an isomorphism), then the part of `Y ×_X Y` over `Z`
 lies in the diagonal of `f`: the base change of `Y ×_X Y ⟶ X` along `g` factors through
 `pullback.diagonal f` (`CategoryTheory.Limits.pullback.fst_eq_comp_diagonal_of_mono_snd`).
+
+`CategoryTheory.Limits.isPullback_diagonal_baseChange` identifies the base change of a diagonal.
+It yields `Scheme.Pullback.mem_range_diagonal_baseChange_iff` for distinct fibre powers.
 -/
 
 public section

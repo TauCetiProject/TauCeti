@@ -109,11 +109,11 @@ private noncomputable def stratumToFP {m : ℕ} (a : Fin m → C.ι) :
     (C.tStr a).subscheme ⟶ (tensorPow (Over.mk C.branchMap) m).left :=
   (tensorPow.lift m (C.tupleLiftCoords a)).left
 
-private lemma stratumToFP_hom {m : ℕ} (a : Fin m → C.ι) :
+@[reassoc (attr := simp)] private lemma stratumToFP_hom {m : ℕ} (a : Fin m → C.ι) :
     C.stratumToFP a ≫ (tensorPow (Over.mk C.branchMap) m).hom = (C.tStr a).subschemeι :=
   Over.w (tensorPow.lift m (C.tupleLiftCoords a))
 
-private lemma stratumToFP_π {m : ℕ} (a : Fin m → C.ι) (k : Fin m) :
+@[reassoc (attr := simp)] private lemma stratumToFP_π {m : ℕ} (a : Fin m → C.ι) (k : Fin m) :
     C.stratumToFP a ≫ (tensorPow.π (Over.mk C.branchMap) m k).left =
       IdealSheafData.inclusion (le_iSup (fun j ↦ C.comp (a j)) k) ≫ C.ιSub (a k) :=
   tensorPow.lift_left_comp_π_left m (C.tupleLiftCoords a) k
@@ -136,7 +136,7 @@ private lemma range_tupleOpen_π {m : ℕ} (a : Fin m → C.ι) (k : Fin m) :
       Set.range (C.ιSub (a k)) := by
   rintro _ ⟨x, rfl⟩
   exact (C.mem_tupleOpen_iff a ((C.tupleOpen a).ι x)).mp
-    (by rw [← SetLike.mem_coe, ← Scheme.Opens.range_ι]; exact ⟨x, rfl⟩) k
+    x.property k
 
 private lemma lift_tupleOpen_π_subschemeι {m : ℕ} (a : Fin m → C.ι) (k : Fin m) :
     IsOpenImmersion.lift (C.ιSub (a k)) _ (C.range_tupleOpen_π a k) ≫ (C.comp (a k)).subschemeι =
@@ -185,7 +185,7 @@ private lemma mem_distinctOpens_of_mem_tupleOpen {m : ℕ} (a : Fin m → C.ι)
         (IdealSheafData.inclusion (le_iSup (fun r ↦ C.comp (a r)) i) ≫ C.ιSub (a i)) ≫
           pullback.diagonal C.branchMap := by
       apply pullback.hom_ext
-      · simp [C.stratumToFP_π]
+      · simp
       · simp only [Category.assoc, fiberPowerPairProj_snd, C.stratumToFP_π,
           pullback.diagonal_snd, Category.comp_id]
         exact C.inclusion_ιSub_eq_of_eq hij.symm _ _
@@ -222,11 +222,7 @@ private lemma stratumToDistinctFiberPower_disj {m : ℕ} (a : Fin m ↪ C.ι)
   have hfac : ((C.stratumIsoTStr a).hom ≫ C.stratumToFP a) ≫ fiberPowerPairProj C.branchMap m i j =
       pullback.lift (IdealSheafData.inclusion (C.comp_le_stratum_map a i) ≫ C.ιSub (a i))
         (IdealSheafData.inclusion (C.comp_le_stratum_map a j) ≫ C.ιSub (a j)) (by simp) := by
-    apply pullback.hom_ext
-    · rw [Category.assoc, Category.assoc, fiberPowerPairProj_fst, C.stratumToFP_π,
-        pullback.lift_fst, ← Category.assoc, C.stratumIsoTStr_hom_inclusion a i]
-    · rw [Category.assoc, Category.assoc, fiberPowerPairProj_snd, C.stratumToFP_π,
-        pullback.lift_snd, ← Category.assoc, C.stratumIsoTStr_hom_inclusion a j]
+    apply pullback.hom_ext <;> simp
   rw [← hfac, Scheme.Hom.comp_apply, Scheme.Hom.comp_apply]
   exact (mem_distinctFiberPowerOpens_iff C.branchMap m _).mp
     ((C.mem_distinctOpens_of_mem_tupleOpen a hmem).mpr a.injective) i j hij
@@ -310,7 +306,7 @@ private lemma surjective_sigmaDesc_stratumToDistinctFiberPower (m : ℕ) :
       rw [← sigmaIndex_fiber (fun j : C.ι ↦ (C.comp j).subscheme) (f_idx k), Set.mem_preimage,
         Set.mem_singleton_iff, ← Scheme.Hom.comp_apply, ← distinctFiberPower.proj_def]
   let a : Fin m ↪ C.ι := ⟨f_idx, (C.mem_distinctOpens_of_mem_tupleOpen f_idx hmem).mp
-    (by rw [← SetLike.mem_coe, ← distinctFiberPower.range_ι]; exact ⟨x, rfl⟩)⟩
+    (distinctFiberPower.ι_mem_distinctFiberPowerOpens C.branchMap m x)⟩
   let z : (C.tupleOpen a).toScheme := ⟨distinctFiberPower.ι C.branchMap m x, hmem⟩
   refine ⟨Sigma.ι fam a ((C.stratumIsoTStr a).inv (C.tupleOpenToStratum a z)),
     (distinctFiberPower.ι C.branchMap m).isOpenEmbedding.injective ?_⟩
@@ -342,23 +338,30 @@ noncomputable def distinctFiberPowerIsoSigma (m : ℕ) :
   haveI : IsIso φ := (isIso_iff_isOpenImmersion_and_surjective φ).mpr ⟨inferInstance, inferInstance⟩
   (asIso φ).symm
 
+/-- The inverse on a summand is the canonical map from that stratum. -/
+@[reassoc (attr := simp)] theorem sigmaι_distinctFiberPowerIsoSigma_inv (m : ℕ)
+    (a : Fin m ↪ C.ι) :
+    Sigma.ι (fun b : Fin m ↪ C.ι ↦ (C.stratum (Finset.univ.map b)).subscheme) a ≫
+        (C.distinctFiberPowerIsoSigma m).inv = C.stratumToDistinctFiberPower a := by
+  simp [distinctFiberPowerIsoSigma]
+
 /-- On each summand `a`, `distinctFiberPowerIsoSigma.inv` maps to `X` as the closed immersion of
 the corresponding stratum. -/
-@[reassoc (attr := simp)] theorem sigmaι_distinctFiberPowerIsoSigma_inv_toBase (m : ℕ)
+@[reassoc] theorem sigmaι_distinctFiberPowerIsoSigma_inv_toBase (m : ℕ)
     (a : Fin m ↪ C.ι) :
     Sigma.ι (fun b : Fin m ↪ C.ι ↦ (C.stratum (Finset.univ.map b)).subscheme) a ≫
         (C.distinctFiberPowerIsoSigma m).inv ≫ distinctFiberPower.toBase C.branchMap m =
-      (C.stratum (Finset.univ.map a)).subschemeι := by simp [distinctFiberPowerIsoSigma]
+      (C.stratum (Finset.univ.map a)).subschemeι := by simp
 
 /-- On each summand `a`, the `k`-th branch projection of `distinctFiberPowerIsoSigma.inv` is the
 inclusion into the `a k`-th component. -/
-@[reassoc (attr := simp)] theorem sigmaι_distinctFiberPowerIsoSigma_inv_proj (m : ℕ)
+@[reassoc] theorem sigmaι_distinctFiberPowerIsoSigma_inv_proj (m : ℕ)
     (a : Fin m ↪ C.ι) (k : Fin m) :
     Sigma.ι (fun b : Fin m ↪ C.ι ↦ (C.stratum (Finset.univ.map b)).subscheme) a ≫
         (C.distinctFiberPowerIsoSigma m).inv ≫ distinctFiberPower.proj C.branchMap m k =
       IdealSheafData.inclusion (C.comp_le_stratum_map a k) ≫
         Sigma.ι (fun j : C.ι ↦ (C.comp j).subscheme) (a k) := by
-  simp [distinctFiberPowerIsoSigma]
+  simp
 
 end Decomposition
 
@@ -411,7 +414,7 @@ theorem IsRelativeTransverse.smoothOfRelativeDimension_distinctFiberPower
     have hcov : ⨆ y, (C.stratum (Finset.univ.map a)).subschemeι ⁻¹ᵁ U y = ⊤ :=
       eq_top_iff.mpr fun y _ ↦ TopologicalSpace.Opens.mem_iSup.mpr ⟨y, hyU y⟩
     exact (IsZariskiLocalAtSource.iff_of_iSup_eq_top (P := @SmoothOfRelativeDimension (n - (m + 1)))
-      _ hcov).mpr fun y ↦ (by have := hdim y; omega : d y = n - (m + 1)) ▸ hd y
+      _ hcov).mpr fun y ↦ (by have := hdim y; rw [hcard] at this; omega : d y = n - (m + 1)) ▸ hd y
 
 /-- For a relatively transverse datum on a scheme smooth of relative dimension `n` over `S`,
 `distinctFiberPower C.branchMap m` is empty for `m > n`. -/
