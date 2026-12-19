@@ -1,0 +1,388 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.RingTheory.AffineGrassmannian.Lattice.Bounded.BaseChange
+public import TauCeti.RingTheory.LaurentSeries.Module.CoefficientWindow
+public import TauCeti.RingTheory.Grassmannian.Basic
+
+/-!
+# Bounded lattices as stable kernels in a scalar-extended coefficient window
+
+Let `R` be a commutative ring, `A` a commutative `R`-algebra and `ι` a finite type. The
+Grassmannians of the loop Grassmannian charts are built over `R` from the native coefficient
+window `latticeQuotient R (ι → R) a b` of `R`-valued Laurent coefficients in degrees `[a,b)`,
+with its truncated multiplication by `X`. Their `A`-points are submodules of the scalar
+extension `A ⊗[R] latticeQuotient R (ι → R) a b`. The bounded lattices over `A` are described
+instead by submodules of the Laurent window `X ^ a A⟦X⟧^ι / X ^ b A⟦X⟧^ι`
+(`TauCeti.ProjectiveLattice.boundedEquiv`).
+
+This file compares the two. `TauCeti.LaurentSeries.piLatticeQuotientTensorEquiv` identifies the
+two windows by their coefficients. It turns the scalar extension of the truncated shift into
+multiplication by `X`, and scalar extension along `A → B` into the coefficientwise map of
+Laurent windows. Composing with `TauCeti.ProjectiveLattice.boundedEquiv`,
+`TauCeti.ProjectiveLattice.boundedTensorEquiv` identifies the lattices over `A` bounded by `N`
+with the submodules of `A ⊗[R] latticeQuotient R (ι → R) (-N) N` that the shift preserves and
+whose quotient is finite projective over `A`. This identification commutes with arbitrary base
+change of `A` (`TauCeti.ProjectiveLattice.boundedTensorEquiv_baseChange`). Raising the bound from
+`N` to `N + 1` takes the inverse image under the upper projection followed by the image under
+the lower inclusion of windows (`TauCeti.ProjectiveLattice.boundedTensorEquiv_succ`).
+
+No flatness or reducedness is assumed; the test algebras may have nilpotents.
+
+## References
+
+* X. Zhu, *An introduction to affine Grassmannians and the geometric Satake equivalence*, §1.1.
+-/
+
+public section
+
+noncomputable section
+
+universe u
+
+open scoped LaurentSeries PowerSeries TensorProduct
+open HahnSeries
+
+namespace TauCeti.LaurentSeries
+
+variable {R : Type*} [CommRing R] {A : Type*} [CommRing A] [Algebra R A]
+  {ι : Type*} [Finite ι] {a b : ℤ}
+
+variable (R A ι a b) in
+/-- The scalar extension of the native coefficient window of `ι → R` in degrees `[a,b)` is the
+Laurent window `X ^ a A⟦X⟧^ι / X ^ b A⟦X⟧^ι`: after extending the coefficients of the window
+(`TauCeti.HahnModule.latticeQuotientBaseChange`), both are identified with the coefficients in
+`[a,b)` of the coordinates. -/
+def piLatticeQuotientTensorEquiv :
+    A ⊗[R] HahnModule.latticeQuotient R (ι → R) a b ≃ₗ[A]
+      (piLattice A ι a ⧸ (piLattice A ι b).comap (piLattice A ι a).subtype) :=
+  (HahnModule.latticeQuotientBaseChange R (ι → R) A a b).trans <|
+    (HahnModule.latticeQuotientEquiv A (A ⊗[R] (ι → R)) a b).trans <|
+      have := Fintype.ofFinite ι
+      open scoped Classical in
+      (LinearEquiv.piCongrRight fun _ ↦ TensorProduct.piScalarRight R A A ι).trans <|
+        ({ Equiv.piComm fun (_ : Finset.Ico a b) (_ : ι) ↦ A with
+            map_add' := fun _ _ ↦ rfl
+            map_smul' := fun _ _ ↦ rfl } :
+          (Finset.Ico a b → ι → A) ≃ₗ[A] (ι → Finset.Ico a b → A)).trans
+          (piLatticeQuotientEquiv A ι a b).symm
+
+/-- In coordinates the comparison reads off the coordinates of the coefficients of the
+scalar-extended window. -/
+private theorem piLatticeQuotientEquiv_piLatticeQuotientTensorEquiv
+    (y : A ⊗[R] HahnModule.latticeQuotient R (ι → R) a b) (i : ι) (k : Finset.Ico a b) :
+    piLatticeQuotientEquiv A ι a b (piLatticeQuotientTensorEquiv R A ι a b y) i k =
+      TensorProduct.piScalarRightHom R A A ι
+        (HahnModule.latticeQuotientEquiv A (A ⊗[R] (ι → R)) a b
+          (HahnModule.latticeQuotientBaseChange R (ι → R) A a b y) k) i := by
+  simp [piLatticeQuotientTensorEquiv, Function.swap, LinearEquiv.piCongrRight_apply]
+
+/-- The coordinates of a pure tensor are the scaled coordinates of the jet. -/
+@[simp]
+theorem piLatticeQuotientEquiv_piLatticeQuotientTensorEquiv_tmul (x : A)
+    (q : HahnModule.latticeQuotient R (ι → R) a b) (i : ι) (k : Finset.Ico a b) :
+    piLatticeQuotientEquiv A ι a b (piLatticeQuotientTensorEquiv R A ι a b (x ⊗ₜ q)) i k =
+      HahnModule.latticeQuotientEquiv R (ι → R) a b q k i • x := by
+  rw [piLatticeQuotientEquiv_piLatticeQuotientTensorEquiv,
+    HahnModule.latticeQuotientEquiv_baseChange_tmul, TensorProduct.piScalarRightHom_tmul]
+
+/-- The comparison carries the scalar extension of the truncated shift to multiplication
+by `X`. -/
+@[simp]
+theorem piLatticeQuotientTensorEquiv_shift
+    (y : A ⊗[R] HahnModule.latticeQuotient R (ι → R) a b) :
+    piLatticeQuotientTensorEquiv R A ι a b
+        ((HahnModule.latticeQuotientShift R (ι → R) a b).baseChange A y) =
+      (PowerSeries.X : A⟦X⟧) • piLatticeQuotientTensorEquiv R A ι a b y := by
+  apply (piLatticeQuotientEquiv A ι a b).injective
+  funext i k
+  rw [piLatticeQuotientEquiv_X_smul, piLatticeQuotientEquiv_piLatticeQuotientTensorEquiv,
+    HahnModule.latticeQuotientBaseChange_shift, HahnModule.latticeQuotientEquiv_shift]
+  split_ifs
+  · rw [piLatticeQuotientEquiv_piLatticeQuotientTensorEquiv]
+  · simp
+
+/-- In coordinates the comparison carries the lower inclusion of windows to extension by zero. -/
+@[simp]
+theorem piLatticeQuotientEquiv_piLatticeQuotientTensorEquiv_inclusion {a' : ℤ} (h : a' ≤ a)
+    (y : A ⊗[R] HahnModule.latticeQuotient R (ι → R) a b) (i : ι) (k : Finset.Ico a' b) :
+    piLatticeQuotientEquiv A ι a' b (piLatticeQuotientTensorEquiv R A ι a' b
+        ((HahnModule.latticeQuotientInclusion R (ι → R) h b).baseChange A y)) i k =
+      if hk : a ≤ (k : ℤ) then
+        piLatticeQuotientEquiv A ι a b (piLatticeQuotientTensorEquiv R A ι a b y) i
+          ⟨k, Finset.mem_Ico.mpr ⟨hk, (Finset.mem_Ico.mp k.property).2⟩⟩
+      else 0 := by
+  rw [piLatticeQuotientEquiv_piLatticeQuotientTensorEquiv,
+    HahnModule.latticeQuotientBaseChange_inclusion, HahnModule.latticeQuotientEquiv_inclusion]
+  split_ifs
+  · rw [piLatticeQuotientEquiv_piLatticeQuotientTensorEquiv]
+  · simp
+
+/-- In coordinates the comparison carries the upper projection of windows to restriction. -/
+@[simp]
+theorem piLatticeQuotientEquiv_piLatticeQuotientTensorEquiv_projection {b' : ℤ} (h : b ≤ b')
+    (y : A ⊗[R] HahnModule.latticeQuotient R (ι → R) a b') (i : ι) (k : Finset.Ico a b) :
+    piLatticeQuotientEquiv A ι a b (piLatticeQuotientTensorEquiv R A ι a b
+        ((HahnModule.latticeQuotientProjection R (ι → R) a h).baseChange A y)) i k =
+      piLatticeQuotientEquiv A ι a b' (piLatticeQuotientTensorEquiv R A ι a b' y) i
+        ⟨k, Finset.mem_Ico.mpr ⟨(Finset.mem_Ico.mp k.property).1,
+          lt_of_lt_of_le (Finset.mem_Ico.mp k.property).2 h⟩⟩ := by
+  rw [piLatticeQuotientEquiv_piLatticeQuotientTensorEquiv,
+    HahnModule.latticeQuotientBaseChange_projection, HahnModule.latticeQuotientEquiv_projection,
+    piLatticeQuotientEquiv_piLatticeQuotientTensorEquiv]
+
+/-- The comparison carries the lower inclusion of windows to the inclusion of Laurent jets. -/
+theorem piLatticeQuotientTensorEquiv_inclusion_symm_mk {a' : ℤ} (h : a' ≤ a)
+    (v : piLattice A ι a) :
+    piLatticeQuotientTensorEquiv R A ι a' b
+        ((HahnModule.latticeQuotientInclusion R (ι → R) h b).baseChange A
+          ((piLatticeQuotientTensorEquiv R A ι a b).symm (Submodule.Quotient.mk v))) =
+      Submodule.Quotient.mk ⟨v, piLattice_antitone h v.property⟩ := by
+  apply (piLatticeQuotientEquiv A ι a' b).injective
+  funext i k
+  rw [piLatticeQuotientEquiv_piLatticeQuotientTensorEquiv_inclusion, LinearEquiv.apply_symm_apply]
+  simp only [piLatticeQuotientEquiv_mk]
+  split_ifs with hk
+  · rfl
+  · exact ((mem_lattice_iff.mp (mem_piLattice_iff.mp v.property i)) _ (by omega)).symm
+
+/-- The comparison carries the upper projection of windows to the projection of Laurent jets. -/
+theorem piLatticeQuotientTensorEquiv_projection_symm_mk {b' : ℤ} (h : b ≤ b')
+    (v : piLattice A ι a) :
+    piLatticeQuotientTensorEquiv R A ι a b
+        ((HahnModule.latticeQuotientProjection R (ι → R) a h).baseChange A
+          ((piLatticeQuotientTensorEquiv R A ι a b').symm (Submodule.Quotient.mk v))) =
+      Submodule.Quotient.mk v := by
+  apply (piLatticeQuotientEquiv A ι a b).injective
+  funext i k
+  rw [piLatticeQuotientEquiv_piLatticeQuotientTensorEquiv_projection, LinearEquiv.apply_symm_apply,
+    piLatticeQuotientEquiv_mk, piLatticeQuotientEquiv_mk]
+
+variable {B : Type*} [CommRing B] [Algebra R B] [Algebra A B] [IsScalarTower R A B]
+
+/-- Scalar extension along `A → B` corresponds to the coefficientwise map of Laurent windows. -/
+@[simp]
+theorem piLatticeQuotientTensorEquiv_rTensor
+    (y : A ⊗[R] HahnModule.latticeQuotient R (ι → R) a b) :
+    piLatticeQuotientTensorEquiv R B ι a b
+        ((IsScalarTower.toAlgHom R A B).toLinearMap.rTensor _ y) =
+      piLatticeQuotientMap A B ι a b (piLatticeQuotientTensorEquiv R A ι a b y) := by
+  apply (piLatticeQuotientEquiv B ι a b).injective
+  funext i k
+  rw [piLatticeQuotientEquiv_map]
+  induction y using TensorProduct.inductionOn with
+  | tmul x q => simp [Algebra.smul_def, ← IsScalarTower.algebraMap_apply]
+  | add y z hy hz => simp only [map_add, Pi.add_apply, hy, hz]
+
+end TauCeti.LaurentSeries
+
+namespace TauCeti.ProjectiveLattice
+
+open TauCeti.LaurentSeries
+
+variable {R : Type*} [CommRing R] (A : Type u) [CommRing A] [Algebra R A]
+  {ι : Type*} [Finite ι] {N : ℕ}
+
+/-- Transport of the `X`-stable submodules with finite projective quotient of the Laurent window
+to the shift-stable submodules of the scalar-extended native window. -/
+private def stableTensorSubmoduleEquiv :
+    {W : Submodule A (boundedLatticeQuotient A ι N) //
+        (∀ w ∈ W, (PowerSeries.X : A⟦X⟧) • w ∈ W) ∧
+          Module.Projective A (boundedLatticeQuotient A ι N ⧸ W)} ≃
+      {K : Submodule A (A ⊗[R] HahnModule.latticeQuotient R (ι → R) (-(N : ℤ)) N) //
+        Module.Finite A ((A ⊗[R] HahnModule.latticeQuotient R (ι → R) (-(N : ℤ)) N) ⧸ K) ∧
+        Module.Projective A ((A ⊗[R] HahnModule.latticeQuotient R (ι → R) (-(N : ℤ)) N) ⧸ K) ∧
+        K ∈ Module.End.invtSubmodule
+          ((HahnModule.latticeQuotientShift R (ι → R) (-(N : ℤ)) N).baseChange A)} where
+  toFun W :=
+    have := W.property.2
+    have hW : (W.val.comap (piLatticeQuotientTensorEquiv R A ι (-(N : ℤ)) N).toLinearMap).map
+        (piLatticeQuotientTensorEquiv R A ι (-(N : ℤ)) N).toLinearMap = W.val :=
+      Submodule.map_comap_eq_of_surjective (LinearEquiv.surjective _) _
+    have : Module.Projective A
+        (_ ⧸ W.val.comap (piLatticeQuotientTensorEquiv R A ι (-(N : ℤ)) N).toLinearMap) :=
+      .of_equiv (Submodule.Quotient.equiv _ _ _ hW).symm
+    ⟨W.val.comap (piLatticeQuotientTensorEquiv R A ι (-(N : ℤ)) N).toLinearMap, inferInstance,
+      inferInstance, (Module.End.mem_invtSubmodule _).mpr fun y hy ↦ by
+        rw [Submodule.mem_comap, Submodule.mem_comap, LinearEquiv.coe_toLinearMap,
+          piLatticeQuotientTensorEquiv_shift]
+        exact W.property.1 _ hy⟩
+  invFun K :=
+    have := K.property.2.1
+    ⟨K.val.map (piLatticeQuotientTensorEquiv R A ι (-(N : ℤ)) N).toLinearMap, fun w hw ↦ by
+        obtain ⟨y, hy, rfl⟩ := Submodule.mem_map.mp hw
+        refine Submodule.mem_map.mpr ⟨_, K.property.2.2 hy, ?_⟩
+        exact piLatticeQuotientTensorEquiv_shift y,
+      .of_equiv (Submodule.Quotient.equiv _ _ _ rfl)⟩
+  left_inv W := Subtype.ext (Submodule.map_comap_eq_of_surjective (LinearEquiv.surjective _) _)
+  right_inv K := Subtype.ext (Submodule.comap_map_eq_of_injective (LinearEquiv.injective _) _)
+
+variable (R ι N) in
+/-- **Bounded lattices as stable kernels of a scalar-extended window.** The lattices over `A`
+bounded by `N` correspond to the submodules `K` of `A ⊗[R] latticeQuotient R (ι → R) (-N) N`
+that the scalar extension of the truncated shift preserves and whose quotient is finite
+projective over `A`. The kernel of `Λ` consists of the tensors whose Laurent jet lies in `Λ`
+(`TauCeti.ProjectiveLattice.mem_boundedTensorEquiv_apply_iff`). -/
+def boundedTensorEquiv :
+    {Λ : ProjectiveLattice A⟦X⟧ A⸨X⸩ (ι → A⸨X⸩) // Λ.IsBounded N} ≃
+      {K : Submodule A (A ⊗[R] HahnModule.latticeQuotient R (ι → R) (-(N : ℤ)) N) //
+        Module.Finite A ((A ⊗[R] HahnModule.latticeQuotient R (ι → R) (-(N : ℤ)) N) ⧸ K) ∧
+        Module.Projective A ((A ⊗[R] HahnModule.latticeQuotient R (ι → R) (-(N : ℤ)) N) ⧸ K) ∧
+        K ∈ Module.End.invtSubmodule
+          ((HahnModule.latticeQuotientShift R (ι → R) (-(N : ℤ)) N).baseChange A)} :=
+  (boundedEquiv A ι N).trans (stableTensorSubmoduleEquiv (R := R) A)
+
+/-- The kernel of a bounded lattice is the inverse image of its submodule of the Laurent
+window. -/
+theorem coe_boundedTensorEquiv_apply
+    (Λ : {Λ : ProjectiveLattice A⟦X⟧ A⸨X⸩ (ι → A⸨X⸩) // Λ.IsBounded N}) :
+    (boundedTensorEquiv R A ι N Λ).val =
+      (boundedEquiv A ι N Λ).val.comap
+        (piLatticeQuotientTensorEquiv R A ι (-(N : ℤ)) N).toLinearMap :=
+  (rfl)
+
+/-- A tensor lies in the kernel of a bounded lattice `Λ` exactly when its Laurent jet lies in the
+image of `Λ`. -/
+@[simp]
+theorem mem_boundedTensorEquiv_apply_iff
+    (Λ : {Λ : ProjectiveLattice A⟦X⟧ A⸨X⸩ (ι → A⸨X⸩) // Λ.IsBounded N})
+    (y : A ⊗[R] HahnModule.latticeQuotient R (ι → R) (-(N : ℤ)) N) :
+    y ∈ (boundedTensorEquiv R A ι N Λ).val ↔
+      piLatticeQuotientTensorEquiv R A ι (-(N : ℤ)) N y ∈
+        jetSubmodule N Λ.val.toSubmodule := by
+  rw [coe_boundedTensorEquiv_apply, Submodule.mem_comap, coe_boundedEquiv_apply,
+    Submodule.restrictScalars_mem, LinearEquiv.coe_toLinearMap]
+
+/-- The class of a tensor representing `v` lies in the kernel of `Λ` exactly when `v ∈ Λ`. -/
+theorem symm_mk_mem_boundedTensorEquiv_apply_iff
+    (Λ : {Λ : ProjectiveLattice A⟦X⟧ A⸨X⸩ (ι → A⸨X⸩) // Λ.IsBounded N})
+    (v : piLattice A ι (-(N : ℤ))) :
+    (piLatticeQuotientTensorEquiv R A ι (-(N : ℤ)) N).symm (Submodule.Quotient.mk v) ∈
+        (boundedTensorEquiv R A ι N Λ).val ↔ (v : ι → A⸨X⸩) ∈ Λ.val := by
+  rw [mem_boundedTensorEquiv_apply_iff, LinearEquiv.apply_symm_apply,
+    mk_mem_jetSubmodule_iff (isBounded_iff.mp Λ.property).1, mem_toSubmodule]
+
+/-- The lattice of a stable kernel `K` consists of the vectors of `X ^ (-N) A⟦X⟧^ι` whose class
+corresponds to a tensor of `K`. -/
+theorem mem_boundedTensorEquiv_symm_apply_iff
+    (K : {K : Submodule A (A ⊗[R] HahnModule.latticeQuotient R (ι → R) (-(N : ℤ)) N) //
+      Module.Finite A ((A ⊗[R] HahnModule.latticeQuotient R (ι → R) (-(N : ℤ)) N) ⧸ K) ∧
+      Module.Projective A ((A ⊗[R] HahnModule.latticeQuotient R (ι → R) (-(N : ℤ)) N) ⧸ K) ∧
+      K ∈ Module.End.invtSubmodule
+        ((HahnModule.latticeQuotientShift R (ι → R) (-(N : ℤ)) N).baseChange A)})
+    {v : ι → A⸨X⸩} :
+    v ∈ ((boundedTensorEquiv R A ι N).symm K).val ↔
+      ∃ hv : v ∈ piLattice A ι (-(N : ℤ)),
+        (piLatticeQuotientTensorEquiv R A ι (-(N : ℤ)) N).symm
+          (Submodule.Quotient.mk ⟨v, hv⟩) ∈ K.val := by
+  obtain ⟨Λ, rfl⟩ := (boundedTensorEquiv R A ι N).surjective K
+  rw [Equiv.symm_apply_apply]
+  constructor
+  · intro hv
+    have hv' := (isBounded_iff.mp Λ.property).2 hv
+    exact ⟨hv', (symm_mk_mem_boundedTensorEquiv_apply_iff A Λ ⟨v, hv'⟩).mpr hv⟩
+  · rintro ⟨hv, h⟩
+    exact (symm_mk_mem_boundedTensorEquiv_apply_iff A Λ ⟨v, hv⟩).mp h
+
+
+/-- **Raising the pole bound.** For a lattice bounded by `N`, its kernel at the bound `N + 1` is
+obtained from its kernel at `N` by taking the inverse image under the upper projection
+`[-N,N+1) → [-N,N)` and then the image under the lower inclusion `[-N,N+1) → [-N-1,N+1)`. -/
+theorem boundedTensorEquiv_succ
+    (Λ : {Λ : ProjectiveLattice A⟦X⟧ A⸨X⸩ (ι → A⸨X⸩) // Λ.IsBounded N}) :
+    (boundedTensorEquiv R A ι (N + 1) ⟨Λ.val, Λ.property.mono N.le_succ⟩).val =
+      ((boundedTensorEquiv R A ι N Λ).val.comap
+        ((HahnModule.latticeQuotientProjection R (ι → R) (-(N : ℤ))
+          (by omega : (N : ℤ) ≤ ((N + 1 : ℕ) : ℤ))).baseChange A)).map
+        ((HahnModule.latticeQuotientInclusion R (ι → R)
+          (by omega : -((N + 1 : ℕ) : ℤ) ≤ -N) ((N + 1 : ℕ) : ℤ)).baseChange A) := by
+  have hb := isBounded_iff.mp Λ.property
+  have hb' := isBounded_iff.mp (Λ.property.mono N.le_succ)
+  ext y
+  obtain ⟨y, rfl⟩ := (piLatticeQuotientTensorEquiv R A ι (-((N + 1 : ℕ) : ℤ))
+    ((N + 1 : ℕ) : ℤ)).symm.surjective y
+  obtain ⟨v, rfl⟩ := Submodule.Quotient.mk_surjective _ y
+  rw [symm_mk_mem_boundedTensorEquiv_apply_iff A ⟨Λ.val, Λ.property.mono N.le_succ⟩ v]
+  constructor
+  · -- a representative `v ∈ Λ` already lies in `X ^ (-N) A⟦X⟧^ι`
+    intro hvΛ
+    have hv : (v : ι → A⸨X⸩) ∈ piLattice A ι (-(N : ℤ)) := hb.2 hvΛ
+    refine Submodule.mem_map.mpr ⟨(piLatticeQuotientTensorEquiv R A ι (-(N : ℤ))
+      ((N + 1 : ℕ) : ℤ)).symm (Submodule.Quotient.mk ⟨v, hv⟩), ?_, ?_⟩
+    · rw [Submodule.mem_comap, mem_boundedTensorEquiv_apply_iff,
+        piLatticeQuotientTensorEquiv_projection_symm_mk, mk_mem_jetSubmodule_iff hb.1]
+      exact hvΛ
+    · apply (piLatticeQuotientTensorEquiv R A ι (-((N + 1 : ℕ) : ℤ)) ((N + 1 : ℕ) : ℤ)).injective
+      rw [LinearEquiv.apply_symm_apply, piLatticeQuotientTensorEquiv_inclusion_symm_mk]
+  · intro hz'
+    obtain ⟨z, hz, hzy⟩ := Submodule.mem_map.mp hz'
+    obtain ⟨z, rfl⟩ := (piLatticeQuotientTensorEquiv R A ι (-(N : ℤ))
+      ((N + 1 : ℕ) : ℤ)).symm.surjective z
+    obtain ⟨w, rfl⟩ := Submodule.Quotient.mk_surjective _ z
+    rw [Submodule.mem_comap, mem_boundedTensorEquiv_apply_iff,
+      piLatticeQuotientTensorEquiv_projection_symm_mk, mk_mem_jetSubmodule_iff hb.1] at hz
+    have h := congrArg (piLatticeQuotientTensorEquiv R A ι (-((N + 1 : ℕ) : ℤ))
+      ((N + 1 : ℕ) : ℤ)) hzy
+    rw [LinearEquiv.apply_symm_apply, piLatticeQuotientTensorEquiv_inclusion_symm_mk,
+      Submodule.Quotient.eq] at h
+    -- `v` and `w` differ by an element of `X ^ (N + 1) A⟦X⟧^ι ⊆ Λ`
+    have hvw := hb'.1 h
+    have := Λ.val.toSubmodule.sub_mem hz hvw
+    simpa using this
+
+section BaseChange
+
+variable {B : Type u} [CommRing B] [Algebra R B] [Algebra A B] [IsScalarTower R A B]
+
+attribute [local instance] instAlgebraPowerSeries instAlgebraLaurentSeries
+  instIsScalarTowerPowerSeriesLaurentSeries
+  instIsLocalizationPowerSeriesAlgebraMapSubmonoidPowersXLaurentSeries
+
+/-- **Naturality of the stable kernels.** The kernel of the base change of a bounded lattice
+along `A → B` is the kernel of the scalar extension of the quotient of its kernel over `A`. -/
+theorem boundedTensorEquiv_baseChange
+    (Λ : {Λ : ProjectiveLattice A⟦X⟧ A⸨X⸩ (ι → A⸨X⸩) // Λ.IsBounded N}) :
+    (boundedTensorEquiv R B ι N
+      ⟨Λ.val.baseChange B⟦X⟧ (Submonoid.powers (PowerSeries.X : A⟦X⟧))
+        (.finitePow ι (.linearMap A⸨X⸩ B⸨X⸩)), Λ.property.baseChange⟩).val =
+      (Module.Grassmannian.baseChangeMkQ B (boundedTensorEquiv R A ι N Λ).val).ker := by
+  set eA := piLatticeQuotientTensorEquiv R A ι (-(N : ℤ)) N
+  set eB := piLatticeQuotientTensorEquiv R B ι (-(N : ℤ)) N
+  rw [Module.Grassmannian.ker_baseChangeMkQ]
+  apply Submodule.map_injective_of_injective eB.injective
+  rw [Submodule.map_span, ← Set.image_comp]
+  rw [coe_boundedTensorEquiv_apply]
+  rw [Submodule.map_comap_eq_of_surjective eB.surjective, boundedEquiv_baseChange]
+  have himage : (eB.toLinearMap ∘ (IsScalarTower.toAlgHom R A B).toLinearMap.rTensor _) ''
+      ((boundedTensorEquiv R A ι N Λ).val : Set _) =
+        piLatticeQuotientMap A B ι (-(N : ℤ)) N '' (boundedEquiv A ι N Λ).val := by
+    rw [show eB.toLinearMap ∘ (IsScalarTower.toAlgHom R A B).toLinearMap.rTensor _ =
+        piLatticeQuotientMap A B ι (-(N : ℤ)) N ∘ eA from
+      funext fun y ↦ piLatticeQuotientTensorEquiv_rTensor y, Set.image_comp]
+    congr 1
+    rw [coe_boundedTensorEquiv_apply, Submodule.comap_coe, LinearEquiv.coe_toLinearMap]
+    exact Set.image_preimage_eq _ eA.surjective
+  rw [himage]
+
+/-- Raising the pole bound commutes with base change: the scalar extension of the kernel of a
+lattice at the bound `N + 1` is obtained from the scalar extension of its kernel at `N` by the
+inverse image under the upper projection and the image under the lower inclusion of windows. -/
+theorem ker_baseChangeMkQ_boundedTensorEquiv_succ
+    (Λ : {Λ : ProjectiveLattice A⟦X⟧ A⸨X⸩ (ι → A⸨X⸩) // Λ.IsBounded N}) :
+    (Module.Grassmannian.baseChangeMkQ B
+      (boundedTensorEquiv R A ι (N + 1) ⟨Λ.val, Λ.property.mono N.le_succ⟩).val).ker =
+      ((Module.Grassmannian.baseChangeMkQ B (boundedTensorEquiv R A ι N Λ).val).ker.comap
+        ((HahnModule.latticeQuotientProjection R (ι → R) (-(N : ℤ))
+          (by omega : (N : ℤ) ≤ ((N + 1 : ℕ) : ℤ))).baseChange B)).map
+        ((HahnModule.latticeQuotientInclusion R (ι → R)
+          (by omega : -((N + 1 : ℕ) : ℤ) ≤ -N) ((N + 1 : ℕ) : ℤ)).baseChange B) := by
+  rw [← boundedTensorEquiv_baseChange, ← boundedTensorEquiv_baseChange]
+  exact boundedTensorEquiv_succ B ⟨_, Λ.property.baseChange⟩
+
+end BaseChange
+
+end TauCeti.ProjectiveLattice

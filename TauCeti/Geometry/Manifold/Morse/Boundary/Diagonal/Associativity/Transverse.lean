@@ -71,10 +71,15 @@ the moving length, and for `t = 0` the four-valent vertex
 
 A limit in `ℝ × M` has bounded length, so these statements see the trees broken at the root and at
 the leaves, but not those broken along their internal edge, which arise as the length tends to
-`±∞`. Excluding the latter among the rigid trees, which makes the rigid tree slices finite, and
-showing that the one-dimensional tree slices have exactly the six kinds of broken trees of
-`TauCeti.Geometry.Manifold.Morse.Boundary.Diagonal.Associativity.Basic` as their ends, need the
-compactness and gluing of trees with long internal edges, and are not treated here.
+`±∞`. Those are treated in
+`TauCeti.Geometry.Manifold.Morse.Boundary.Diagonal.Associativity.LongEdge`: for Morse–Smale
+pseudo-gradients adapted to Morse functions, with the triples of both bracketings Morse–Smale
+(`TauCeti.IsAdaptedPseudoGradient.IsMorseSmaleTriple`), they do not occur among the rigid trees,
+which makes the rigid tree slices finite, and the limits at infinite length of the one-dimensional
+tree slices are trees broken along their internal edge. That every broken tree of
+`TauCeti.Geometry.Manifold.Morse.Boundary.Diagonal.Associativity.Basic` is the limit of exactly one
+end of a one-dimensional tree slice needs the gluing of trees with long internal edges, and is not
+treated here.
 
 The arguments follow those for a one-parameter family of pairs in
 `TauCeti.Geometry.Manifold.Morse.Stable.ParametrizedPair.Basic`, with the tree map in place of the
@@ -334,7 +339,7 @@ end IsMorseSmaleTree
 /-- The codimensions of the tangent spaces of an unstable manifold `W^u(a)` and of three stable
 manifolds `W^s(b₁)`, `W^s(b₂)` and `W^s(b₃)`, at points of them, are `n - ind a`, `ind b₁`,
 `ind b₂` and `ind b₃`. -/
-private theorem finrank_quotient_add_finrank_quotient_add_finrank_quotient_add
+theorem finrank_quotient_add_finrank_quotient_add_finrank_quotient_add
     {φ₀ φ₁ φ₂ φ₃ : M → ℝ} {Z₀ Z₁ Z₂ Z₃ : (x : M) → TangentSpace 𝓘(ℝ, E) x}
     (hZ₀ : IsAdaptedPseudoGradient φ₀ Z₀) (hZ₁ : IsAdaptedPseudoGradient φ₁ Z₁)
     (hZ₂ : IsAdaptedPseudoGradient φ₂ Z₂) (hZ₃ : IsAdaptedPseudoGradient φ₃ Z₃)
