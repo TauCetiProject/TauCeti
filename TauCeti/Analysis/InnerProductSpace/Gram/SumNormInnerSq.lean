@@ -27,6 +27,8 @@ dimension `d`: `n ≤ d (1 + (n - 1) α²)`.
 * `Matrix.sum_sum_norm_inner_designCol_sq`, `Matrix.sq_sum_norm_designCol_sq_le`: the Gram
   matrices `Aᴴ A` and `A Aᴴ` have the same squared entry sum, and
   `(∑ j ‖a_j‖²)² ≤ m ∑ j, ∑ k |⟪a_j, a_k⟫|²` for the columns `a_j ∈ 𝕜ᵐ` of `A`.
+* `Matrix.sum_sum_norm_mul_conjTranspose_sub_smul_one_sq`: the squared entry sum of
+  `A Aᴴ - c I` in terms of the inner products and the norms of the columns of `A`.
 * `TauCeti.sq_sum_norm_sq_le_finrank_mul_sum_sum_norm_inner_sq`:
   `(∑ i, ‖x i‖²)² ≤ d ∑ i, ∑ j, ‖⟪x i, x j⟫‖²`.
 * `TauCeti.sum_sum_norm_inner_sq_le_of_norm_inner_le`: for vectors of norm at most `1` with
@@ -93,6 +95,40 @@ theorem sq_sum_norm_designCol_sq_le (A : Matrix m ι 𝕜) :
         gcongr with p
         exact single_le_sum (f := fun q ↦ ‖(A * Aᴴ) p q‖ ^ 2) (fun _ _ ↦ by positivity)
           (mem_univ p)
+
+/-- For a real `c`, the squared entries of `A Aᴴ - c I` sum to
+`∑ j, ∑ k |⟪a_j, a_k⟫|² - 2 c ∑ j ‖a_j‖² + c² m` for the columns `a_j ∈ 𝕜ᵐ` of `A`. -/
+theorem sum_sum_norm_mul_conjTranspose_sub_smul_one_sq [DecidableEq m] (A : Matrix m ι 𝕜)
+    (c : ℝ) :
+    ∑ p, ∑ q, ‖(A * Aᴴ - c • (1 : Matrix m m 𝕜)) p q‖ ^ 2 =
+      ∑ j, ∑ k, ‖⟪A.designCol j, A.designCol k⟫_𝕜‖ ^ 2 -
+        2 * c * ∑ j, ‖A.designCol j‖ ^ 2 + c ^ 2 * Fintype.card m := by
+  have hdiag (p : m) : ‖(A * Aᴴ) p p - (c : 𝕜)‖ ^ 2 =
+      ‖(A * Aᴴ) p p‖ ^ 2 - 2 * c * RCLike.re ((A * Aᴴ) p p) + c ^ 2 := by
+    rw [@norm_sub_sq 𝕜]
+    simp only [RCLike.inner_apply, RCLike.mul_re, RCLike.conj_re, RCLike.ofReal_re,
+      RCLike.conj_im, RCLike.ofReal_im, norm_algebraMap', Real.norm_eq_abs, sq_abs]
+    ring
+  have hrow (p : m) : ∑ q, ‖(A * Aᴴ - c • (1 : Matrix m m 𝕜)) p q‖ ^ 2 =
+      ∑ q, ‖(A * Aᴴ) p q‖ ^ 2 - 2 * c * RCLike.re ((A * Aᴴ) p p) + c ^ 2 := by
+    rw [← add_sum_erase _ _ (mem_univ p),
+      ← add_sum_erase univ (fun q ↦ ‖(A * Aᴴ) p q‖ ^ 2) (mem_univ p), Matrix.sub_apply,
+      Matrix.smul_apply, one_apply_eq, RCLike.real_smul_eq_coe_mul, mul_one, hdiag]
+    have hoff : ∑ q ∈ univ.erase p, ‖(A * Aᴴ - c • (1 : Matrix m m 𝕜)) p q‖ ^ 2 =
+        ∑ q ∈ univ.erase p, ‖(A * Aᴴ) p q‖ ^ 2 :=
+      sum_congr rfl fun q hq ↦ by
+        rw [Matrix.sub_apply, Matrix.smul_apply, one_apply_ne (ne_of_mem_erase hq).symm,
+          smul_zero, sub_zero]
+    rw [hoff]
+    ring
+  have htr : ∑ p, RCLike.re ((A * Aᴴ) p p) = ∑ j, ‖A.designCol j‖ ^ 2 := by
+    have h := re_trace_mul_conjTranspose_self A
+    simp only [trace, diag_apply, map_sum] at h
+    rw [h, sum_comm]
+    simp only [EuclideanSpace.norm_sq_eq, designCol_apply]
+  simp only [hrow, sum_add_distrib, sum_sub_distrib, ← mul_sum, htr,
+    sum_sum_norm_inner_designCol_sq, sum_const, card_univ, nsmul_eq_mul]
+  ring
 
 end Matrix
 

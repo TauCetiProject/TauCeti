@@ -41,11 +41,8 @@ This file equips it with the residual torus action of `G`:
   (`TauCeti.SmoothTwoForm.IsMomentMap.exists_coe_stabilizer_eq_image_mulInvariantExp_span_image`).
   So the action of `G` on `Z_s` factors through an effective action of `G ⧸ T_s`.
 
-This file does not make `Z_s` a symplectic toric manifold for `G ⧸ T_s`. That would require
-descending the Hamiltonian torus data along `G → G ⧸ T_s`, and the descent result
-`TauCeti.SmoothTwoForm.HamiltonianTorusData.existsUnique_quotientKerToPermHom` needs `Z_s` to be
-connected and the kernel to be closed, neither of which is proved here, nor is the dimension
-`dim G - #s` of the quotient.
+That `Z_s` is a connected symplectic toric manifold for `G ⧸ T_s`, and its symplectic volume, are
+in `TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.Face.Volume`.
 
 The face submanifolds `μ⁻¹(F_s)`, with their residual torus actions, are the pieces of the
 face-by-face description of a symplectic toric manifold used in Delzant's classification: the

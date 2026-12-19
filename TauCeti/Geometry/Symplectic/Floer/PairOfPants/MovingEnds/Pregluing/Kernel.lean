@@ -104,7 +104,7 @@ theorem eventually_isFredholm_and_index_floerConformalSobolevOperator_preglueEnd
     (ω : SymplecticForm V) {H : Puncture → ℝ → V → ℝ} (hH : ∀ q, Periodic (H q) 1)
     (hHs : ContDiff ℝ 2 (uncurry (H inf))) {Jq : ℝ → V → AlmostComplexStructure V}
     (hJq : ContDiff ℝ 1 fun p : ℝ × V ↦ (Jq p.1 p.2).toLinearMap.toContinuousLinearMap)
-    (hJqp : Periodic Jq 1) {c a : ι → ℂ} (ha : ∀ i, a i ≠ 0)
+    {c a : ι → ℂ} (ha : ∀ i, a i ≠ 0)
     (hsep : Pairwise fun i j ↦ ‖a i‖ / 2 + ‖a j‖ / 2 ≤ ‖c i - c j‖)
     (hout : ∀ i, ‖c i‖ + ‖a i‖ / 2 ≤ 2 * Real.exp (2 * Real.pi))
     {J : ℝ × ℝ → V → AlmostComplexStructure V}
@@ -172,7 +172,7 @@ theorem eventually_isFredholm_and_index_floerConformalSobolevOperator_preglueEnd
               (fun p ↦ positiveEndHamiltonian H inf p.2) v).index := by
   obtain ⟨hN, hMG, hNG, B, hglued⟩ :=
     exists_forall_pos_eventually_floerConformalJetCoeff_preglueEnd_glued_of_movingEnds ω hH hHs
-      hJq hJqp (fun i ↦ by linarith [hout i, norm_nonneg (a i)]) hJ hT₀ hJeq hKs hKt hK hx hxp hu
+      hJq (fun i ↦ by linarith [hout i, norm_nonneg (a i)]) hJ hT₀ hJeq hKs hKt hK hx hxp hu
       hF hv hvp hvF hvB hκ hux' hdux' hvx' hdvx' hM
   obtain ⟨hRot, hRot', hFv⟩ := memLp_endModelRotation_and_floerJetCoeff ω hHs hJq hv hvB
   rw [floerConformalSobolevOperator_def] at hDu
@@ -207,7 +207,7 @@ theorem eventually_forall_projKerOfRightInverse_endPreglue_bijective_preglueEnd_
     (ω : SymplecticForm V) {H : Puncture → ℝ → V → ℝ} (hH : ∀ q, Periodic (H q) 1)
     (hHs : ContDiff ℝ 2 (uncurry (H inf))) {Jq : ℝ → V → AlmostComplexStructure V}
     (hJq : ContDiff ℝ 1 fun p : ℝ × V ↦ (Jq p.1 p.2).toLinearMap.toContinuousLinearMap)
-    (hJqp : Periodic Jq 1) {c a : ι → ℂ} (ha : ∀ i, a i ≠ 0)
+    {c a : ι → ℂ} (ha : ∀ i, a i ≠ 0)
     (hsep : Pairwise fun i j ↦ ‖a i‖ / 2 + ‖a j‖ / 2 ≤ ‖c i - c j‖)
     (hout : ∀ i, ‖c i‖ + ‖a i‖ / 2 ≤ 2 * Real.exp (2 * Real.pi))
     {J : ℝ × ℝ → V → AlmostComplexStructure V}
@@ -294,7 +294,7 @@ theorem eventually_forall_projKerOfRightInverse_endPreglue_bijective_preglueEnd_
               (movingEndFarTransfer ha hsep hout none) R (((k.1 : _), ()), ((k.2 : _), ()))).1 := by
   obtain ⟨hN, hMG, hNG, B, hglued⟩ :=
     exists_forall_pos_eventually_floerConformalJetCoeff_preglueEnd_glued_of_movingEnds ω hH hHs
-      hJq hJqp (fun i ↦ by linarith [hout i, norm_nonneg (a i)]) hJ hT₀ hJeq hKs hKt hK hx hxp hu
+      hJq (fun i ↦ by linarith [hout i, norm_nonneg (a i)]) hJ hT₀ hJeq hKs hKt hK hx hxp hu
       hF hv hvp hvF hvB hκ hux' hdux' hvx' hdvx' hM
   obtain ⟨hRot, hRot', hFv⟩ := memLp_endModelRotation_and_floerJetCoeff ω hHs hJq hv hvB
   have hker := ker_jetOperator_endModelRotation_comp_floerJetCoeff ω inf hHs hJq hv hvB
@@ -332,7 +332,7 @@ theorem exists_forall_eventually_ker_preglueEnd_eq_span_singleton_of_movingEnds
     (ω : SymplecticForm V) {H : Puncture → ℝ → V → ℝ} (hH : ∀ q, Periodic (H q) 1)
     (hHs : ContDiff ℝ 2 (uncurry (H inf))) {Jq : ℝ → V → AlmostComplexStructure V}
     (hJq : ContDiff ℝ 1 fun p : ℝ × V ↦ (Jq p.1 p.2).toLinearMap.toContinuousLinearMap)
-    (hJqp : Periodic Jq 1) {c a : ι → ℂ} (ha : ∀ i, a i ≠ 0)
+    {c a : ι → ℂ} (ha : ∀ i, a i ≠ 0)
     (hsep : Pairwise fun i j ↦ ‖a i‖ / 2 + ‖a j‖ / 2 ≤ ‖c i - c j‖)
     (hout : ∀ i, ‖c i‖ + ‖a i‖ / 2 ≤ 2 * Real.exp (2 * Real.pi))
     {J : ℝ × ℝ → V → AlmostComplexStructure V}
@@ -441,7 +441,7 @@ theorem exists_forall_eventually_ker_preglueEnd_eq_span_singleton_of_movingEnds
     FiniteDimensional.of_finrank_pos (by rw [hdim]; exact Nat.one_pos)
   filter_upwards [
     eventually_forall_projKerOfRightInverse_endPreglue_bijective_preglueEnd_of_movingEnds
-    ω hH hHs hJq hJqp ha hsep hout hJ hT₀ hJeq hKs hKt hK hx hxp hu hF hv1 hvp hvF hvB hκ hux' hdux'
+    ω hH hHs hJq ha hsep hout hJ hT₀ hJeq hKs hKt hK hx hxp hu hF hv1 hvp hvF hvB hκ hux' hdux'
     hvx' hdvx' hM hQu hQv C₁] with R hR Q hQ hQn
   -- Every element of the kernel is glued from `(0, a ξ)`, since `D_u` has zero kernel.
   exact ConformalBandChart.ker_eq_span_singleton_of_surjective_projKerOfRightInverse_endPreglue

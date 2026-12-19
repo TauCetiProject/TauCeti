@@ -35,9 +35,12 @@ For translation-invariant measures, mollifying a locally integrable function giv
 the mollification is smooth at every point whose closed ball of radius `ρ.rOut` lies in the set
 (`ContDiffBump.contDiffAt_normed_convolution`).
 Normalized-bump convolution also preserves an almost-everywhere bound on a function
-(`ContDiffBump.norm_normed_convolution_le`), almost-everywhere membership in a closed convex set
-(`ContDiffBump.normed_convolution_mem_of_convex`), and its Lipschitz constant, since it averages
-the differences of translates (`ContDiffBump.dist_normed_convolution_le_of_dist_sub_le`).
+(`ContDiffBump.norm_normed_convolution_le`), and the increments of the mollification of a bounded
+function are controlled by the `L¹` modulus of continuity of the bump
+(`ContDiffBump.norm_normed_convolution_add_sub_le`). It also preserves almost-everywhere
+membership in a closed convex set (`ContDiffBump.normed_convolution_mem_of_convex`) and the
+Lipschitz constant of a function, since it averages the differences of translates
+(`ContDiffBump.dist_normed_convolution_le_of_dist_sub_le`).
 For `K`-Lipschitz data, the pointwise approximation error is at most `K * ρ.rOut`
 (`LipschitzWith.dist_normed_convolution_le`).
 The convolution at a point only reads the function on the ball of radius `ρ.rOut` around it
@@ -338,6 +341,60 @@ theorem norm_normed_convolution_le (ρ : ContDiffBump (0 : G)) {M : ℝ} (hM : �
     ρ.integral_normed, one_mul] using
     TauCeti.norm_integral_kernel_smul_sub_le (μ := μ) ρ.integrable_normed
       ((μ.measurePreserving_sub_left x).quasiMeasurePreserving.ae hM)
+
+/-- Translating a normalized bump with Lipschitz constant `L` by `h` changes it in `L¹` by at most
+`L ‖h‖ μ(B(0, rOut + ‖h‖))`. -/
+theorem integral_norm_normed_add_sub_le (φ : ContDiffBump (0 : G)) {L : ℝ≥0}
+    (hL : LipschitzWith L (φ.normed μ)) (h : G) :
+    ∫ y, ‖φ.normed μ (y + h) - φ.normed μ y‖ ∂μ ≤
+      L * ‖h‖ * μ.real (ball (0 : G) (φ.rOut + ‖h‖)) := by
+  have hbd : ∀ y, ‖φ.normed μ (y + h) - φ.normed μ y‖ ≤
+      (ball (0 : G) (φ.rOut + ‖h‖)).indicator (fun _ => (L : ℝ) * ‖h‖) y := by
+    intro y
+    by_cases hy : y ∈ ball (0 : G) (φ.rOut + ‖h‖)
+    · rw [Set.indicator_of_mem hy, ← dist_eq_norm]
+      simpa [dist_eq_norm] using hL.dist_le_mul (y + h) y
+    · rw [Set.indicator_of_notMem hy]
+      have hy' : φ.rOut + ‖h‖ ≤ ‖y‖ := by simpa using hy
+      have h1 : φ.normed μ y = 0 := by
+        rw [← Function.notMem_support, φ.support_normed_eq]
+        simp only [mem_ball, dist_zero_right, not_lt]
+        linarith [norm_nonneg h]
+      have h2 : φ.normed μ (y + h) = 0 := by
+        rw [← Function.notMem_support, φ.support_normed_eq]
+        simp only [mem_ball, dist_zero_right, not_lt]
+        have := norm_sub_norm_le y (-h)
+        rw [norm_neg, sub_neg_eq_add] at this
+        linarith
+      simp [h1, h2]
+  calc ∫ y, ‖φ.normed μ (y + h) - φ.normed μ y‖ ∂μ
+      ≤ ∫ y, (ball (0 : G) (φ.rOut + ‖h‖)).indicator (fun _ => (L : ℝ) * ‖h‖) y ∂μ :=
+        integral_mono ((φ.integrable_normed.comp_add_right h).sub φ.integrable_normed).norm
+          ((integrable_indicator_iff measurableSet_ball).2 (integrableOn_const
+            measure_ball_lt_top.ne)) hbd
+    _ = L * ‖h‖ * μ.real (ball (0 : G) (φ.rOut + ‖h‖)) := by
+        rw [integral_indicator_const _ measurableSet_ball, smul_eq_mul, mul_comm]
+
+/-- Mollifying a function bounded by `Λ` with a normalized bump of Lipschitz constant `L` changes
+it under a translation by `h` by at most `Λ L ‖h‖ μ(B(0, rOut + ‖h‖))`. -/
+theorem norm_normed_convolution_add_sub_le (φ : ContDiffBump (0 : G)) {L : ℝ≥0}
+    (hL : LipschitzWith L (φ.normed μ)) (hg : AEStronglyMeasurable g μ) {Λ : ℝ≥0}
+    (hgΛ : ∀ᵐ y ∂μ, ‖g y‖ ≤ Λ) (x h : G) :
+    ‖(φ.normed μ ⋆[lsmul ℝ ℝ, μ] g) (x + h) - (φ.normed μ ⋆[lsmul ℝ ℝ, μ] g) x‖ ≤
+      Λ * (L * ‖h‖ * μ.real (ball (0 : G) (φ.rOut + ‖h‖))) := by
+  have hg' := memLp_top_of_bound hg Λ hgΛ
+  have hconv : φ.normed μ ⋆[lsmul ℝ ℝ, μ] g = φ.normed μ ⋆[lsmul ℝ ℝ, μ] ⇑(hg'.toLp g) :=
+    convolution_congr (lsmul ℝ ℝ) EventuallyEq.rfl hg'.coeFn_toLp.symm
+  have hnorm : ‖hg'.toLp g‖ ≤ Λ := by
+    rw [Lp.norm_toLp g hg']
+    refine ENNReal.toReal_le_of_le_ofReal Λ.coe_nonneg ?_
+    rw [eLpNorm_exponent_top hg]
+    exact eLpNormEssSup_le_of_ae_bound hgΛ
+  rw [hconv]
+  refine (norm_convolution_lsmul_add_sub_le φ.integrable_normed (hg'.toLp g) x h).trans ?_
+  rw [mul_comm]
+  exact mul_le_mul hnorm (φ.integral_norm_normed_add_sub_le hL h)
+    (integral_nonneg fun _ => norm_nonneg _) Λ.coe_nonneg
 
 variable [CompleteSpace F]
 
