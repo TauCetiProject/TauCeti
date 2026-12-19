@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RingTheory.Nilpotent.Exp.Basic
 public import TauCeti.Algebra.Polynomial.Eval.AlgebraMap
+public import TauCeti.Algebra.Polynomial.Rescale
 public import TauCeti.RingTheory.Polynomial.Nilpotent
 
 /-!
@@ -71,13 +72,8 @@ variable {𝕜 : Type*} [CommSemiring 𝕜] [Algebra 𝕜 R]
 /-- Rescaling a nilpotent exponential path by a central scalar rescales its generator. -/
 @[simp] theorem expPath_comp_smul_X (hx : IsNilpotent x) (s : 𝕜) :
     (expPath x).comp (s • X) = expPath (s • x) := by
-  let φ : R[X] →ₐ[𝕜] R[X] :=
-    eval₂AlgHom CAlgHom (s • X) (fun _ ↦ (commute_X _).symm.smul_right s)
-  -- Both sides evaluate p at s • X with coefficient map C. The algebra homomorphism
-  -- uses CAlgHom, whose underlying ring homomorphism is C by definition.
-  have hφ (p : R[X]) : φ p = p.comp (s • X) := rfl
-  rw [← hφ, expPath_def, expPath_def, hx.C_mul_X.map_exp, map_mul]
-  simp only [hφ, C_comp, X_comp, mul_smul_comm, ← smul_mul_assoc, smul_C]
+  rw [← rescale_apply, expPath_def, expPath_def, hx.C_mul_X.map_exp, map_mul]
+  simp only [rescale_C, rescale_X, mul_smul_comm, ← smul_mul_assoc, smul_C]
 
 /-- At a central scalar `s`, the path of a nilpotent generator `x` evaluates to `exp (s • x)`. -/
 @[simp] theorem eval_expPath_algebraMap (hx : IsNilpotent x) (s : 𝕜) :

@@ -35,33 +35,15 @@ theorem LieSubalgebra.exists_lowering_filtration [IsNoetherian K R] (L : LieSuba
     obtain ⟨y, hy, rfl⟩ := (LieSubalgebra.mem_map _ _ _).mp hx
     exact (hn y hy).map A
   obtain ⟨d, hd⟩ := (LieModule.isNilpotent_iff K M R).mp hM
-  let F := LieModule.lowerCentralSeries K M R
-  refine ⟨fun k ↦ (F k).toSubmodule, d, rfl, ?_, ?_, ?_⟩
-  · -- F consists of Lie submodules. Here we forget the Lie action.
-    change (F d).toSubmodule = ⊥
-    rw [show F d = ⊥ from hd]
-    rfl
+  refine ⟨fun k ↦ (LieModule.lowerCentralSeries K M R k).toSubmodule, d, ?_, ?_, ?_, ?_⟩
+  · exact (LieSubmodule.toSubmodule_eq_top _).mpr (LieModule.lowerCentralSeries_zero K M R)
+  · exact (LieSubmodule.toSubmodule_eq_bot _).mpr hd
   · exact fun _ _ h ↦ LieModule.antitone_lowerCentralSeries K M R h
   intro x hx k y hy
   let a : M := ⟨A x, (LieSubalgebra.mem_map _ _ _).mpr ⟨x, hx, rfl⟩⟩
-  change x * y ∈ LieModule.lowerCentralSeries K M R (k + 1)
-  rw [LieModule.lowerCentralSeries_succ]
-  exact LieSubmodule.lie_mem_lie (show a ∈ (⊤ : LieIdeal K M) from trivial)
-    (show y ∈ F k from hy)
-
-section
-
-variable {S M : Type*} [Semiring S] [Semiring M] [Module S M]
-
-/-- Powers of an operator that decreases a filtration decrease it by
-the corresponding number of steps. -/
-theorem Submodule.pow_mul_mem_filtration {F : ℕ → Submodule S M} {x : M}
-    (hx : ∀ k, ∀ y ∈ F k, x * y ∈ F (k + 1)) (i : ℕ) {k : ℕ} {y : M} (hy : y ∈ F k) :
-    x ^ i * y ∈ F (k + i) := by
-  induction i with
-  | zero => simpa only [pow_zero, one_mul, add_zero]
-  | succ i hi =>
-    rw [pow_succ', mul_assoc]
-    exact hx _ _ hi
-
-end
+  have ha : ⁅a, y⁆ = x * y := by
+    rw [LieSubalgebra.coe_bracket_of_module, Module.End.lie_apply]
+    simp only [a, A, Algebra.coe_lmul_eq_mul, LinearMap.mul_apply']
+  rw [LieSubmodule.mem_toSubmodule] at hy ⊢
+  rw [← ha, LieModule.lowerCentralSeries_succ]
+  exact LieSubmodule.lie_mem_lie (show a ∈ (⊤ : LieIdeal K M) from trivial) hy
