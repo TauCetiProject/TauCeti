@@ -7,13 +7,16 @@ module
 
 public import TauCeti.RingTheory.GradedAlgebra.PieceActions
 public import TauCeti.LinearAlgebra.TensorProduct.Balanced.Unit
+import Mathlib.LinearAlgebra.TensorProduct.Submodule
 
 /-!
-# The multiplication strands of the right positive-ideal presentation
+# Multiplication strands of an internally graded algebra
 
 Multiplying the first letter of a word by its remaining letters gives a map from
 the degree-one bimodule tensored over degree zero with each homogeneous component.
-The strand in suffix degree zero identifies with the degree-one piece by the tensor unit.
+The image of strand `p` in the algebra is the product `G.piece 1 * G.piece p`. The quadratic
+cover uses this description in length two. The strand in suffix degree zero identifies with
+the degree-one piece by the tensor unit.
 
 This module is adapted from an earlier unpublished formalization by The Tau Ceti contributors.
 -/
@@ -62,6 +65,25 @@ def firstLetterMul (p : ℤ) : G.firstLetterStrand p →ₗ[k] G.piece (p + 1) :
     ((G.firstLetterMul p (G.firstLetterTmul x y) : G.piece (p + 1)) : A) = x.val * y.val := by
   simp only [firstLetterMul, LinearMap.codRestrict_apply]
   exact BalancedTensorProduct.lift_tmul ..
+
+/-- The image in the algebra of multiplication on a balanced strand is the product
+of its two homogeneous components. -/
+theorem range_subtype_comp_firstLetterMul (p : ℤ) :
+    LinearMap.range ((G.piece (p + 1)).subtype.comp (G.firstLetterMul p)) =
+      G.piece 1 * G.piece p := by
+  rw [← LinearMap.range_comp_of_range_eq_top _
+    (LinearMap.range_eq_top.mpr (BalancedTensorProduct.mkQ_surjective k (G.piece 0)
+      (M := G.piece 1) (N := G.piece p))), ← Submodule.mulMap_range]
+  congr 1
+  apply TensorProduct.ext'
+  intro x y
+  simp
+
+/-- Every balanced product belongs to the product of the two homogeneous components. -/
+theorem firstLetterMul_mem_mul {p : ℤ} (z : G.firstLetterStrand p) :
+    (G.firstLetterMul p z).val ∈ G.piece 1 * G.piece p := by
+  rw [← G.range_subtype_comp_firstLetterMul]
+  exact ⟨z, LinearMap.comp_apply _ _ _⟩
 
 /-- Strand multiplication at suffix degree zero is injective. -/
 theorem firstLetterMul_zero_injective : Function.Injective (G.firstLetterMul 0) := by
