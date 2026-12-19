@@ -105,6 +105,13 @@ theorem iInf_degreeTail_eq_bot : (⨅ n : ℕ, degreeTail ℳ d n) = ⊥ := by
   simpa only [decomposeLinearEquiv_apply, decompose_zero,
     _root_.DirectSum.zero_apply, ZeroMemClass.coe_zero] using hi
 
+/-- In an external direct sum `⨁ i, N i`, graded by its summands, an element lies in the degree
+tail of cutoff `n` exactly when its coordinates `x i` of degree `d i < n` vanish. -/
+theorem mem_degreeTail_summand_iff {N : ι → Type*} [∀ i, AddCommMonoid (N i)]
+    [∀ i, Module R (N i)] {n : ℕ} {x : ⨁ i, N i} :
+    x ∈ degreeTail (summand R N) d n ↔ ∀ i, d i < n → x i = 0 := by
+  simp only [mem_degreeTail_iff, coe_decompose_summand, map_eq_zero_iff _ (of_injective _)]
+
 end TauCeti.DirectSum
 
 namespace LinearMap
