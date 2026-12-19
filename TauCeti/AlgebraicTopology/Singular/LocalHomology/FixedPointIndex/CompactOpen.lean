@@ -8,22 +8,19 @@ module
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.FixedPointIndex.Retract
 import Mathlib.Topology.UniformSpace.CompactConvergence
 import TauCeti.AlgebraicTopology.Singular.LocalHomology.FixedPointIndex.Perturbation
+import TauCeti.Topology.Compactness.Compact
 
 /-!
 # The fixed-point index is locally constant in the compact-open topology
 
 Let `X` be a Euclidean neighbourhood retract, `U ⊆ X` an open set with compact closure and `F₀` a
 continuous self-map of `X` with no fixed point on the frontier of `U`. The fixed points of `F₀` in
-`U` then form a compact set, the fixed points of `F₀` in the closure of `U`, and the restriction of
-`F₀` to `U` has a fixed-point index (`ContinuousMap.retractFixedPointIndex`). This file shows that
-both the isolation and the index survive every perturbation of `F₀` that is small in the
-compact-open topology of `C(X, X)`:
-
-* on a Hausdorff space, a self-map without fixed points on a compact set `K` has none on `K` after
-  any small enough perturbation (`ContinuousMap.eventually_forall_apply_ne`), so in particular none
-  on the frontier of `U`;
-* every self-map close enough to `F₀` has the same index on `U` as `F₀`
-  (`ContinuousMap.eventually_retractFixedPointIndex_comp_subtypeVal_eq`).
+`U` then form a compact set, the fixed points of `F₀` in the closure of `U`
+(`ContinuousMap.isCompact_setOf_comp_subtypeVal_apply_eq`), and the restriction of `F₀` to `U`
+has a fixed-point index (`ContinuousMap.retractFixedPointIndex`). This file shows that
+every self-map close enough to `F₀` in the compact-open topology of `C(X, X)` has the same index
+on `U` as `F₀` (`ContinuousMap.eventually_retractFixedPointIndex_comp_subtypeVal_eq`). Such a map
+has no fixed point on the frontier of `U` either (`ContinuousMap.eventually_forall_apply_ne`).
 
 So the index of a compact isolated part of the fixed set is computed by any small perturbation, for
 instance one whose fixed points are nondegenerate, where it becomes a signed count of fixed points.
@@ -44,10 +41,6 @@ compute its index.
 
 ## Main results
 
-* `ContinuousMap.eventually_forall_apply_ne`: on a Hausdorff space, having no fixed point on a
-  compact set is an open condition in the compact-open topology.
-* `ContinuousMap.isCompact_setOf_comp_subtypeVal_apply_eq`: the fixed points of a self-map in an
-  open set with compact closure and no fixed point on its frontier form a compact set.
 * `ContinuousMap.eventually_retractFixedPointIndex_comp_subtypeVal_eq`: the index of a self-map of
   a Euclidean neighbourhood retract on an open set with compact closure and no fixed point on its
   frontier is locally constant in the compact-open topology.
@@ -66,36 +59,6 @@ namespace ContinuousMap
 
 variable {X : Type*} [TopologicalSpace X]
 
-/-- **Having no fixed point on a compact set is an open condition.** If a continuous self-map `F₀`
-of a Hausdorff space has no fixed point on a compact set `K`, then neither has any self-map close
-enough to `F₀` in the compact-open topology. -/
-theorem eventually_forall_apply_ne [T2Space X] {F₀ : C(X, X)} {K : Set X} (hK : IsCompact K)
-    (h : ∀ x ∈ K, F₀ x ≠ x) : ∀ᶠ F in 𝓝 F₀, ∀ x ∈ K, F x ≠ x := by
-  have : CompactSpace K := isCompact_iff_compactSpace.1 hK
-  -- Evaluation at the points of `K` is continuous on `C(X, X) × K`, through the restriction to the
-  -- compact Hausdorff space `K`, so the points `(F, y)` with `F y ≠ y` form an open set.
-  have hev : Continuous fun p : C(X, X) × K ↦ (p.1 p.2, (p.2 : X)) :=
-    (continuous_eval.comp ((continuous_restrict K).prodMap continuous_id)).prodMk
-      (continuous_subtypeVal.comp continuous_snd)
-  have hopen : IsOpen {p : C(X, X) × K | p.1 p.2 ≠ p.2} :=
-    (isClosed_diagonal.preimage hev).isOpen_compl
-  exact (isCompact_univ.eventually_forall_of_forall_eventually (x₀ := F₀)
-    (P := fun F (y : K) ↦ F y ≠ y) fun y _ ↦ hopen.mem_nhds (h y y.property)).mono
-      fun F hF x hx ↦ hF ⟨x, hx⟩ (mem_univ _)
-
-/-- **Fixed points on an isolating open set form a compact set.** If a continuous self-map `F` of a
-Hausdorff space has no fixed point on the frontier of an open set `U` with compact closure, then its
-fixed points in `U` are those in the closure of `U`, and they form a compact set. -/
-theorem isCompact_setOf_comp_subtypeVal_apply_eq [T2Space X] {F : C(X, X)} {U : Opens X}
-    (hU : IsCompact (closure (U : Set X))) (hF : ∀ x ∈ frontier (U : Set X), F x ≠ x) :
-    IsCompact {x : U | F.comp U.subtypeVal x = x} := by
-  rw [IsEmbedding.subtypeVal.isCompact_iff]
-  convert hU.inter_right (isClosed_eq F.continuous continuous_id) using 1
-  ext x
-  refine ⟨fun ⟨y, hy, hyx⟩ ↦ hyx ▸ ⟨subset_closure y.property, hy⟩, fun ⟨hx, hFx⟩ ↦ ?_⟩
-  have hxU : x ∈ U := by_contra fun hxU ↦ hF x (U.isOpen.frontier_eq ▸ ⟨hx, hxU⟩) hFx
-  exact ⟨⟨x, hxU⟩, hFx, rfl⟩
-
 /-- **The fixed-point index is locally constant in the compact-open topology.** Let `X` be a
 Euclidean neighbourhood retract, `U ⊆ X` an open set with compact closure, and `F₀` a continuous
 self-map of `X` with no fixed point on the frontier of `U`. Then every self-map `F` close enough to
@@ -110,9 +73,8 @@ theorem eventually_retractFixedPointIndex_comp_subtypeVal_eq [IsEuclideanNeighbo
   let i : C(X, EuclideanSpace ℝ (Fin n)) := ⟨fun x ↦ ρ.incl x, by fun_prop⟩
   have hiinj : Function.Injective i := ρ.incl_injective
   -- The fixed points of `F₀` in the closure of `U` lie in `U`.
-  have hmemU (x : X) (hx : x ∈ closure (U : Set X)) (hFx : F₀ x = x) : x ∈ U := by
-    by_contra hxU
-    exact hF₀ x (U.isOpen.frontier_eq ▸ ⟨hx, hxU⟩) hFx
+  have hmemU (x : X) (hx : x ∈ closure (U : Set X)) (hFx : F₀ x = x) : x ∈ U :=
+    Function.IsFixedPt.mem_of_mem_closure hFx U.isOpen hx hF₀
   -- The stability theorem for the reading of `F₀` in `ℝⁿ`.
   obtain ⟨V, hVU, hfV, -, -, δ, hδ, hst⟩ := exists_pos_forall_fixedPointIndex_eq
     (ρ.transfer (F₀.comp U.subtypeVal))

@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.FixedPointIndex.Basic
 public import TauCeti.Geometry.Symplectic.Manifold.PeriodPerturbation
 import Mathlib.Dynamics.FixedPoints.Topology
+import TauCeti.Geometry.Manifold.FixedPointIndex.Homotopy
 import TauCeti.Geometry.Manifold.FixedPointIndex.Persistence
 
 /-!
@@ -39,9 +40,8 @@ is stable under perturbations in charts
 many such conditions together. Robinson's perturbation keeps every such property, so `(φ ∘ Φ)^[k]`
 has the index of `φ^[k]` on `W` and no fixed point on its frontier. Its fixed points in `W` are
 then those in the compact closure of `W`, inside `K`, so they are nondegenerate, hence finitely
-many, and the index on `W` is the sum of their local indices
-(`TauCeti.retractFixedPointIndex_eq_sum_localFixedPointIndex`), which are their Lefschetz signs
-(`TauCeti.IsNondegenerateFixedPt.localFixedPointIndex_eq_fixedPointSign`).
+many, and the index on `W` is the sum of their Lefschetz signs
+(`TauCeti.retractFixedPointIndex_comp_subtypeVal_eq_sum_fixedPointSign`).
 
 ## Main results
 
@@ -103,21 +103,25 @@ theorem IsSymplectic.exists_sum_fixedPointSign_eq_retractFixedPointIndex
   refine ⟨Φ, hΦ, hΦL, hnd, fun i hi ↦ ?_⟩
   obtain ⟨hc, hfr, hidx⟩ := hPΦ i hi
   set F : C(M, M) := ⟨(φ ∘ Φ)^[k i], hc.iterate (k i)⟩
+  have hF : ⇑F = (φ ∘ Φ)^[k i] := ContinuousMap.coe_mk _ _
+  rw [← hF]
   -- The fixed points of `F` in `W i` are those in its compact closure, inside `K`.
-  have hmem (x : M) : x ∈ W i ∧ IsFixedPt F x ↔ x ∈ closure (W i : Set M) ∩ fixedPoints F :=
-    ⟨fun ⟨hx, hFx⟩ ↦ ⟨subset_closure hx, hFx⟩, fun ⟨hx, hFx⟩ ↦
-      ⟨by_contra fun hxW ↦ hfr x ((W i).isOpen.frontier_eq ▸ ⟨hx, hxW⟩) hFx, hFx⟩⟩
+  have hmem (x : M) : x ∈ closure (W i : Set M) ∩ fixedPoints F ↔ x ∈ W i ∧ F x = x :=
+    ⟨fun ⟨hx, hFx⟩ ↦ ⟨hFx.mem_of_mem_closure (W i).isOpen hx (hF ▸ hfr), hFx⟩,
+      fun ⟨hx, hFx⟩ ↦ ⟨subset_closure hx, hFx⟩⟩
   have hndF (x : M) (hx : x ∈ closure (W i : Set M) ∩ fixedPoints F) :
-      IsNondegenerateFixedPt I F x :=
-    hnd (k i) (hk i hi) x (hWK i hi hx.1) hx.2
+      IsNondegenerateFixedPt I F x := by
+    rw [hF] at hx ⊢
+    exact hnd (k i) (hk i hi) x (hWK i hi hx.1) hx.2
   have hfin : (closure (W i : Set M) ∩ fixedPoints F).Finite :=
     ((hWc i hi).inter_right (isClosed_fixedPoints F.continuous)).finite_of_isNondegenerateFixedPt
       hndF
-  refine ⟨hfin.toFinset, fun x ↦ by rw [Finite.mem_toFinset, ← hmem]; exact Iff.rfl, ?_⟩
-  -- The index of `F` on `W i` is the sum of the local indices of its nondegenerate fixed points.
-  rw [← hidx, retractFixedPointIndex_eq_sum_localFixedPointIndex I (F := F) (fun _ ↦ rfl)
-    fun x ↦ by rw [Finite.mem_toFinset, ← hmem]; rfl]
-  exact Finset.sum_congr rfl fun x hx ↦
-    ((hndF x (hfin.mem_toFinset.1 hx)).localFixedPointIndex_eq_fixedPointSign).symm
+  refine ⟨hfin.toFinset, fun x ↦ by rw [Finite.mem_toFinset, hmem, IsFixedPt], ?_⟩
+  -- The index of `F` on `W i` is the signed count of its nondegenerate fixed points there.
+  rw [← hidx]
+  refine (retractFixedPointIndex_comp_subtypeVal_eq_sum_fixedPointSign I (ℓ := (· ∈ W i))
+    (g := True) (fun x _ ↦ ⟨eq_true, of_eq_true⟩) (fun x ↦ ?_)
+    fun x hx ↦ hndF x (hfin.mem_toFinset.1 hx)).symm
+  rw [Finite.mem_toFinset, hmem, eq_iff_iff, iff_true, and_comm]
 
 end TauCeti.SmoothTwoForm
