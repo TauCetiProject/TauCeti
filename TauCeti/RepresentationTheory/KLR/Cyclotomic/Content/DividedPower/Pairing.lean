@@ -96,6 +96,8 @@ theorem gradedDividedPowerInductionK0_of
   rw [gradedDividedPowerInductionK0, LinearMap.smul_apply,
     IsIdempotentElem.gradedFiniteProjectiveModulesK0Induction_of,
     ← laurentK0_projective_of_shiftObj]
+  -- Unfolding `gradedDividedPowerInductionFunctor` gives the shift of the generic
+  -- induction object; the finite-projectivity proofs agree by proof irrelevance.
   rfl
 
 /-- On a degree-zero idempotent projective, divided-power induction gives the induced
