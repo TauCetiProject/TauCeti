@@ -238,10 +238,7 @@ theorem vertical_strip_of_isFiniteOrder {f : ℂ → ℂ} (hab : a < b)
     (hd : DiffContOnCl ℂ f (re ⁻¹' Ioo a b)) (hg : IsFiniteOrder f)
     (ha : ∀ w : ℂ, w.re = a → ‖f w‖ ≤ C)
     (hb : ∀ w : ℂ, w.re = b → ‖f w‖ ≤ C)
-    (hz : z.re ∈ Icc a b) : ‖f z‖ ≤ C := by
-  obtain ⟨A, hA⟩ := isFiniteOrder_def.mp hg
-  apply vertical_strip_of_isBigO_exp_rpow hab hd ?_ ha hb hz
-  refine ⟨A + 1, 1, ?_⟩
-  simpa only [one_mul] using (hA.isBigO (by linarith : A < A + 1)).mono inf_le_left
+    (hz : z.re ∈ Icc a b) : ‖f z‖ ≤ C :=
+  vertical_strip_of_isBigO_exp_rpow hab hd (hg.exists_isBigO_exp_mul_rpow _) ha hb hz
 
 end TauCeti.PhragmenLindelof

@@ -49,8 +49,8 @@ the left edge, which is where the constant `3` comes from.
 
 ## Main results
 
-* `TauCeti.norm_le_rademacher_of_edges`: the interpolation step, for a function of finite order on
-  the strip with Rademacher's edge bounds.
+* `TauCeti.norm_le_rademacher_of_edges`: the interpolation step, for a function of finite-order
+  growth on the strip with Rademacher's edge bounds.
 * `DirichletCharacter.IsPrimitive.norm_LFunction_le_rademacher`: Rademacher's bound for `L(s, χ)`.
 * `TauCeti.norm_riemannZeta_le_rademacher`: Rademacher's bound for `ζ(s)`.
 
@@ -67,7 +67,7 @@ the left edge, which is where the constant `3` comes from.
 
 public section
 
-open Complex Filter Set
+open Bornology Complex Filter Set
 open scoped Real
 
 namespace TauCeti
@@ -181,15 +181,17 @@ private theorem monotoneOn_norm_rademacherFactor {B Q η : ℝ} (hη : η ≤ 1)
     exact abs_le_abs (by linarith) (by linarith [hσ₁.1])
 
 /-- **Rademacher's interpolation across the strip `-η ≤ Re s ≤ 1 + η`.** Let `f` be holomorphic
-on the open strip, continuous on its closure and of finite order. If `‖f‖ ≤ B` on the right edge
-`Re z = 1 + η` and `‖f z‖ ≤ B (Q (‖1 + z‖/(2π)) ^ n) ^ (1/2 + η)` on the left edge `Re z = -η`,
-then in the whole strip
+on the open strip, continuous on its closure and `O(exp (D ‖z‖ ^ A))` at infinity in the strip
+(for instance, of finite order). If `‖f‖ ≤ B` on the right edge `Re z = 1 + η` and
+`‖f z‖ ≤ B (Q (‖1 + z‖/(2π)) ^ n) ^ (1/2 + η)` on the left edge `Re z = -η`, then in the whole
+strip
 `‖f s‖ ≤ B (Q (‖1 + s‖/(2π)) ^ n) ^ ((1 + η - Re s)/2)`.
 This is the shape of the edge bounds of an `L`-function of degree `n` and conductor `Q`, whose
 functional equation reflects the left edge onto the right one. -/
 theorem norm_le_rademacher_of_edges {f : ℂ → ℂ} {η B Q : ℝ} {n : ℕ} (hη₀ : -1 / 2 < η)
     (hη₁ : η < 1) (hB : 0 < B) (hQ : 0 < Q) (hf : DiffContOnCl ℂ f (re ⁻¹' Ioo (-η) (1 + η)))
-    (hfin : IsFiniteOrder f)
+    (hg : ∃ A D : ℝ, f =O[cobounded ℂ ⊓ 𝓟 (re ⁻¹' Ioo (-η) (1 + η))]
+      fun z ↦ Real.exp (D * ‖z‖ ^ A))
     (hleft : ∀ z : ℂ, z.re = -η → ‖f z‖ ≤ B * (Q * (‖1 + z‖ / (2 * π)) ^ n) ^ (1 / 2 + η))
     (hright : ∀ z : ℂ, z.re = 1 + η → ‖f z‖ ≤ B) {s : ℂ} (hs₀ : -η ≤ s.re)
     (hs₁ : s.re ≤ 1 + η) :
@@ -201,9 +203,8 @@ theorem norm_le_rademacher_of_edges {f : ℂ → ℂ} {η B Q : ℝ} {n : ℕ} (
     (G := rademacherFactor B Q) (α := rademacherExponent n (1 / 2 + η))
     (β := rademacherExponent n 0) hab hf
     (by
-      obtain ⟨A, hA⟩ := isFiniteOrder_def.mp hfin
-      exact PhragmenLindelof.exists_isBigO_exp_exp_of_isBigO_exp_rpow hab (A := A + 1) (B := 1)
-        (by simpa only [one_mul] using (hA.isBigO (lt_add_one A)).mono inf_le_left))
+      obtain ⟨A, D, hg⟩ := hg
+      exact PhragmenLindelof.exists_isBigO_exp_exp_of_isBigO_exp_rpow hab hg)
     (fun i _ ↦ by
       fin_cases i
       · exact diffContOnCl_const
@@ -268,11 +269,12 @@ theorem IsPrimitive.norm_LFunction_le_rademacher {χ : DirichletCharacter ℂ q}
       ((q : ℝ) * ‖1 + s‖ / (2 * π)) ^ ((1 + η - s.re) / 2) * ‖riemannZeta (1 + η)‖ := by
   have hne : χ ≠ 1 := fun h ↦ hq.ne' (hχ.eq_one_iff.mp h)
   have hζ := norm_riemannZeta_one_add_pos hη₀
+  have hfin : IsFiniteOrder χ.LFunction := by
+    simpa only [LFunctions.dirichletData_continuedL] using
+      (LFunctions.dirichletData_orderLE_continuedL χ hχ).isFiniteOrder
   have h := norm_le_rademacher_of_edges (f := χ.LFunction) (n := 1) (by linarith) (by linarith) hζ
     (Nat.cast_pos.2 (NeZero.pos q)) (χ.differentiable_LFunction hne).diffContOnCl
-    (by
-      simpa only [LFunctions.dirichletData_continuedL] using
-        (LFunctions.dirichletData_orderLE_continuedL χ hχ).isFiniteOrder)
+    (hfin.exists_isBigO_exp_mul_rpow _)
     (fun z hz ↦ (norm_LFunction_le_of_re_eq_neg hχ hne hη₀ hη₁ hz).trans_eq (by
       rw [pow_one, mul_div_assoc]; ring))
     (fun z hz ↦ (χ.norm_LFunction_le_riemannZeta_re (by rw [hz]; linarith)).trans
@@ -386,7 +388,7 @@ theorem norm_riemannZeta_le_rademacher {η : ℝ} (hη₀ : 0 < η) (hη₁ : η
   have hζ := norm_riemannZeta_one_add_pos hη₀
   have h := norm_le_rademacher_of_edges (f := zetaRatio) (B := 3 * ‖riemannZeta (1 + η)‖)
     (Q := 1) (n := 1) (by linarith) (by linarith) (by positivity) one_pos
-    (diffContOnCl_zetaRatio (by linarith)) isFiniteOrder_zetaRatio
+    (diffContOnCl_zetaRatio (by linarith)) (isFiniteOrder_zetaRatio.exists_isBigO_exp_mul_rpow _)
     (fun z hz ↦ (norm_zetaRatio_le_of_re_eq_neg hη₀ hη₁ hz).trans_eq
       (by rw [one_mul, pow_one]; ring))
     (fun z hz ↦ (norm_zetaRatio_le_of_re_eq_one_add hη₀ hz).trans

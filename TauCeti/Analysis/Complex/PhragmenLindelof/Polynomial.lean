@@ -616,10 +616,8 @@ theorem norm_le_mul_rpow_interp_of_isFiniteOrder {f : ℂ → ℂ} {a b C₁ C�
     (hz : z.re ∈ Icc a b) :
     ‖f z‖ ≤ ((b - a) / d + 2) ^ (2 * max |p| |q|) *
       C₁ ^ (1 - (z.re - a) / (b - a)) * C₂ ^ ((z.re - a) / (b - a)) *
-      (d + |z.im|) ^ ((1 - (z.re - a) / (b - a)) * p + (z.re - a) / (b - a) * q) := by
-  obtain ⟨A, hA⟩ := isFiniteOrder_def.mp hg
-  refine norm_le_mul_rpow_interp_of_isBigO_exp_rpow hd_pos hd ⟨A + 1, 1, ?_⟩ ha hb hz
-  simpa only [one_mul] using (hA.isBigO (by linarith : A < A + 1)).mono inf_le_left
+      (d + |z.im|) ^ ((1 - (z.re - a) / (b - a)) * p + (z.re - a) / (b - a) * q) :=
+  norm_le_mul_rpow_interp_of_isBigO_exp_rpow hd_pos hd (hg.exists_isBigO_exp_mul_rpow _) ha hb hz
 
 /-- Asymptotic `O(|t| ^ p)` and `O(|t| ^ q)` vertical-line bounds along `cocompact ℝ` upgrade, for
 a complex function of global finite order, to a uniform interpolated bound on `a ≤ Re z ≤ b`. -/
