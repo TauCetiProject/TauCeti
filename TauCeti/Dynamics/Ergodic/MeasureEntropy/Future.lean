@@ -113,25 +113,12 @@ omit [MeasurableSpace Z] in
 @[simp] theorem futureLabel_apply (T : X → X) (b : X → Z) (x : X) (n : ℕ) :
     futureLabel T b x n = b (T^[n + 1] x) := (rfl)
 
-omit [MeasurableSpace Z] in
-/-- Reading a coordinate of the future label gives the observation at that time. -/
-theorem eval_comp_futureLabel (T : X → X) (b : X → Z) (j : ℕ) :
-    (fun f : ℕ → Z ↦ f j) ∘ futureLabel T b = b ∘ T^[j + 1] :=
-  funext fun x ↦ futureLabel_apply T b x j
-
 /-- Measurability of the observations at each positive time gives a measurable label. -/
 theorem measurable_futureLabel {T : X → X} (hT : Measurable T) (hb : Measurable b) :
     Measurable (futureLabel T b) := by
   refine measurable_pi_iff.mpr fun n ↦ ?_
   simp only [futureLabel_apply]
   exact hb.comp (hT.iterate (n + 1))
-
-/-- The future label generates the sigma algebra of all positive times. -/
-theorem comap_futureLabel (T : X → X) (b : X → Z) :
-    MeasurableSpace.comap (futureLabel T b) inferInstance =
-      ⨆ j : ℕ, mZ.comap (b ∘ T^[j + 1]) := by
-  rw [MeasurableSpace.pi, MeasurableSpace.comap_iSup]
-  simp only [MeasurableSpace.comap_comp, eval_comp_futureLabel]
 
 omit [MeasurableSpace Z] in
 /-- Translating the future label adds the present observation. -/

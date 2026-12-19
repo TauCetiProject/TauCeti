@@ -46,7 +46,10 @@ theorem partitionEntropyRate_eq_conditionalLabelEntropy_futureLabel {T : X → X
     TauCeti.partitionEntropyRate μ T b = conditionalLabelEntropy μ b (futureLabel T b) := by
   let := nonempty_of_isProbabilityMeasure μ
   rw [conditionalLabelEntropy_eq_condExpCountablePartitionEntropy hb
-    (measurable_futureLabel hT.measurable hb), comap_futureLabel,
+    (measurable_futureLabel hT.measurable hb),
+    show futureLabel T b = (fun x (j : ℕ) ↦ (b ∘ T^[j + 1]) x) from
+      funext fun x ↦ funext (futureLabel_apply T b x),
+    MeasurableSpace.comap_process_pi (fun j : ℕ ↦ b ∘ T^[j + 1]),
     TauCeti.partitionEntropyRate_eq_condExpCountablePartitionEntropy_future hT hb hfin]
 
 /-- The inverse translate adds the present observation. Its conditional entropy
