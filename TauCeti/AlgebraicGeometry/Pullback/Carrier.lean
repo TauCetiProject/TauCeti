@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.AlgebraicGeometry.PullbackCarrier
+public import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Diagonal
 public import Mathlib.RingTheory.IntegralClosure.IsIntegral.Defs
 
 import Mathlib.RingTheory.Ideal.GoingUp
@@ -55,30 +56,6 @@ Lemma 58.31.1 (0EYD).
 public section
 
 open CategoryTheory Limits
-
-/-- The diagonal of a pullback is the pullback of the diagonal. -/
-theorem CategoryTheory.Limits.isPullback_diagonal_baseChange {C : Type*} [Category* C]
-    [HasPullbacks C] {Y X X' : C} (f : Y ⟶ X) (g : X' ⟶ X) :
-    IsPullback (pullback.diagonal (pullback.snd f g)) (pullback.fst f g)
-      (pullback.map (pullback.snd f g) (pullback.snd f g) f f (pullback.fst f g) (pullback.fst f g)
-        g pullback.condition.symm pullback.condition.symm) (pullback.diagonal f) := by
-  refine IsPullback.of_isLimit' ⟨by apply pullback.hom_ext <;> simp⟩ ?_
-  refine PullbackCone.IsLimit.mk _ (fun s ↦ s.fst ≫ pullback.fst _ _) ?_ ?_ ?_
-  · intro s; apply pullback.hom_ext
-    · simp
-    · simp only [Category.assoc, pullback.diagonal_snd, Category.comp_id]
-      apply pullback.hom_ext
-      · have h1 := congrArg (· ≫ pullback.fst f f) s.condition
-        have h2 := congrArg (· ≫ pullback.snd f f) s.condition
-        simp only [Category.assoc, pullback.lift_fst, pullback.lift_snd,
-          pullback.diagonal_fst, pullback.diagonal_snd, Category.comp_id] at h1 h2
-        simpa only [Category.assoc] using h1.trans h2.symm
-      · simpa only [Category.assoc] using congrArg (s.fst ≫ ·)
-          (pullback.condition (f := pullback.snd f g) (g := pullback.snd f g))
-  · intro s; simpa only [Category.assoc, pullback.lift_fst, pullback.diagonal_fst, Category.comp_id]
-      using congrArg (· ≫ pullback.fst f f) s.condition
-  · intro s m hm _; simpa only [Category.assoc, pullback.diagonal_fst, Category.comp_id]
-      using congrArg (· ≫ pullback.fst _ _) hm
 
 namespace AlgebraicGeometry.Scheme.Pullback
 
@@ -199,16 +176,14 @@ theorem mem_range_diagonal_baseChange_iff {Y X X' T : Scheme.{u}} (f : Y ⟶ X) 
     (t : T) :
     pullback.lift a b (by rw [ha, hb]) t ∈ Set.range (pullback.diagonal (pullback.snd f g)) ↔
       pullback.lift (a ≫ pullback.fst f g) (b ≫ pullback.fst f g)
-        (by rw [Category.assoc, pullback.condition, Category.assoc, pullback.condition,
-          ← Category.assoc, ← Category.assoc, ha, hb]) t ∈ Set.range (pullback.diagonal f) := by
-  let φ := pullback.map (pullback.snd f g) (pullback.snd f g) f f
-    (pullback.fst f g) (pullback.fst f g) g pullback.condition.symm pullback.condition.symm
-  have hcomp : pullback.lift a b (by rw [ha, hb]) ≫ φ =
-      pullback.lift (a ≫ pullback.fst f g) (b ≫ pullback.fst f g)
-        (by rw [Category.assoc, pullback.condition, Category.assoc, pullback.condition,
-          ← Category.assoc, ← Category.assoc, ha, hb]) := by apply pullback.hom_ext <;> simp [φ]
+        (by simp only [Category.assoc, pullback.condition]
+            rw [← Category.assoc, ← Category.assoc, ha, hb]) t ∈
+          Set.range (pullback.diagonal f) := by
   rw [Scheme.Pullback.range_fst_of_isPullback (isPullback_diagonal_baseChange f g),
-    Set.mem_preimage, ← Scheme.Hom.comp_apply, hcomp]
+    Set.mem_preimage, ← Scheme.Hom.comp_apply]
+  apply iff_of_eq
+  apply congrArg (fun p : T ⟶ pullback f f ↦ p t ∈ Set.range (pullback.diagonal f))
+  apply pullback.hom_ext <;> simp
 
 end AlgebraicGeometry.Scheme.Pullback
 

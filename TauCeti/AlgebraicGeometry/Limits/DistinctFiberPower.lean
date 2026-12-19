@@ -449,25 +449,27 @@ private lemma baseChangeIso_hom_disj (m : ℕ) (t : distinctFiberPower (pullback
   rw [lift_proj_pair_eq, Scheme.Hom.comp_apply] at hdiag
   exact fiberPowerPairProj_notMem_range_diagonal (pullback.snd f g) m t hij hdiag
 
+private noncomputable abbrev baseChangeProj (m : ℕ) (i : Fin m) :
+    pullback (toBase f m) g ⟶ pullback f g :=
+  pullback.lift (pullback.fst (toBase f m) g ≫ proj f m i) (pullback.snd (toBase f m) g)
+    (by simp [pullback.condition])
+
 private lemma baseChangeIso_inv_disj (m : ℕ) (t : ↑(pullback (toBase f m) g))
     (i j : Fin m) (hij : i ≠ j) :
     pullback.lift
-      (pullback.lift (pullback.fst (toBase f m) g ≫ proj f m i) (pullback.snd (toBase f m) g)
-        (by rw [Category.assoc, proj_comp, pullback.condition]))
-      (pullback.lift (pullback.fst (toBase f m) g ≫ proj f m j) (pullback.snd (toBase f m) g)
-        (by rw [Category.assoc, proj_comp, pullback.condition]))
-      (by simp only [pullback.lift_snd]) t ∉
+      (baseChangeProj f g m i)
+      (baseChangeProj f g m j)
+      (by simp only [baseChangeProj, pullback.lift_snd]) t ∉
       Set.range (pullback.diagonal (pullback.snd f g)) := fun hmem ↦ by
-  have hmem' := (Scheme.Pullback.mem_range_diagonal_baseChange_iff f g _ _
+  have hmem' := (Scheme.Pullback.mem_range_diagonal_baseChange_iff f g
+    (baseChangeProj f g m i) (baseChangeProj f g m j)
     (pullback.lift_snd _ _ _) (pullback.lift_snd _ _ _) t).mp hmem
   have hfac : pullback.lift
-      (pullback.lift (pullback.fst (toBase f m) g ≫ proj f m i) (pullback.snd (toBase f m) g)
-        (by rw [Category.assoc, proj_comp, pullback.condition]) ≫ pullback.fst f g)
-      (pullback.lift (pullback.fst (toBase f m) g ≫ proj f m j) (pullback.snd (toBase f m) g)
-        (by rw [Category.assoc, proj_comp, pullback.condition]) ≫ pullback.fst f g)
-      (by simp [Category.assoc, proj_comp, pullback.condition]) =
+      (baseChangeProj f g m i ≫ pullback.fst f g)
+      (baseChangeProj f g m j ≫ pullback.fst f g)
+      (by simp [baseChangeProj, pullback.condition]) =
       pullback.fst (toBase f m) g ≫ ι f m ≫ fiberPowerPairProj f m i j := by
-    apply pullback.hom_ext <;> simp [proj]
+    apply pullback.hom_ext <;> simp [baseChangeProj, proj]
   rw [hfac, Scheme.Hom.comp_apply] at hmem'
   exact fiberPowerPairProj_notMem_range_diagonal f m (pullback.fst (toBase f m) g t) hij hmem'
 
@@ -482,10 +484,10 @@ noncomputable def baseChangeIso (m : ℕ) :
       (baseChangeIso_hom_disj f g m))
     (toBase (pullback.snd f g) m) (lift_toBase _ _ _ _ _ _)
   inv := lift (pullback.snd f g) m (pullback.snd (toBase f m) g)
-    (fun i ↦ pullback.lift (pullback.fst (toBase f m) g ≫ proj f m i) (pullback.snd (toBase f m) g)
-      (by rw [Category.assoc, proj_comp, pullback.condition]))
+    (baseChangeProj f g m)
     (fun i ↦ pullback.lift_snd _ _ _) (baseChangeIso_inv_disj f g m)
-  hom_inv_id := hom_ext (pullback.snd f g) m (by simp) fun i ↦ by apply pullback.hom_ext <;> simp
+  hom_inv_id := hom_ext (pullback.snd f g) m (by simp) fun i ↦ by
+    apply pullback.hom_ext <;> simp
   inv_hom_id := by
     apply pullback.hom_ext
     · apply hom_ext f m <;> simp [pullback.condition]

@@ -28,7 +28,8 @@ relatively transverse along a morphism `f : X ⟶ S` smooth of relative dimensio
 is smooth of relative dimension `n - m` over `S` for `m ≤ n`, and empty for `m > n`.
 
 The file closes with the empty-divisor check (`isEmpty_distinctFiberPower_of_isEmpty`) and the
-coordinate-axes check `V(xy) ⊂ 𝔸²_k` (`card_distinctFiberPower_coordAxes_two`).
+coordinate-axes check `V(xy) ⊂ 𝔸²_k`
+(`card_two_and_isEmpty_three_distinctFiberPower_coordHyperplaneSNCData`).
 
 ## References
 
@@ -69,11 +70,6 @@ instance formallyUnramified_branchMap : FormallyUnramified C.branchMap :=
 /-- The branch morphism of a strict normal crossings datum is unramified. -/
 instance unramified_branchMap : Unramified C.branchMap where
 
-/-- Each component `C.comp (a k)` lies in the stratum indexed by the image of `a`. -/
-lemma comp_le_stratum_map {m : ℕ} (a : Fin m ↪ C.ι) (k : Fin m) :
-    C.comp (a k) ≤ C.stratum (Finset.univ.map a) :=
-  C.comp_le_stratum (Finset.mem_map_of_mem a (Finset.mem_univ k))
-
 section Decomposition
 
 private noncomputable abbrev ιSub (i : C.ι) : (C.comp i).subscheme ⟶ C.branches :=
@@ -84,8 +80,19 @@ private abbrev tStr {m : ℕ} (a : Fin m → C.ι) : X.IdealSheafData := ⨆ k :
 private lemma tStr_eq_stratum_map {m : ℕ} (a : Fin m ↪ C.ι) :
     C.tStr a = C.stratum (Finset.univ.map a) := (C.stratum_univ_map a).symm
 
-private lemma eqToHom_comp_inclusion {m : ℕ} (a : Fin m ↪ C.ι) (k : Fin m) :
-    eqToHom (congrArg IdealSheafData.subscheme (C.tStr_eq_stratum_map a).symm) ≫
+private noncomputable def stratumIsoTStr {m : ℕ} (a : Fin m ↪ C.ι) :
+    (C.stratum (Finset.univ.map a)).subscheme ≅ (C.tStr a).subscheme :=
+  eqToIso (congrArg IdealSheafData.subscheme (C.tStr_eq_stratum_map a).symm)
+
+@[reassoc (attr := simp)] private lemma stratumIsoTStr_hom_subschemeι {m : ℕ}
+    (a : Fin m ↪ C.ι) :
+    (C.stratumIsoTStr a).hom ≫ (C.tStr a).subschemeι =
+      (C.stratum (Finset.univ.map a)).subschemeι :=
+  IdealSheafData.eqToHom_subschemeι (C.tStr_eq_stratum_map a).symm
+
+@[reassoc (attr := simp)] private lemma stratumIsoTStr_hom_inclusion {m : ℕ} (a : Fin m ↪ C.ι)
+    (k : Fin m) :
+    (C.stratumIsoTStr a).hom ≫
         IdealSheafData.inclusion (le_iSup (fun r ↦ C.comp (a r)) k) =
       IdealSheafData.inclusion (C.comp_le_stratum_map a k) := by
   rw [← cancel_mono (C.comp (a k)).subschemeι, Category.assoc,
@@ -210,18 +217,17 @@ private lemma stratumToDistinctFiberPower_disj {m : ℕ} (a : Fin m ↪ C.ι)
     pullback.lift (IdealSheafData.inclusion (C.comp_le_stratum_map a i) ≫ C.ιSub (a i))
       (IdealSheafData.inclusion (C.comp_le_stratum_map a j) ≫ C.ιSub (a j))
       (by simp) t ∉ Set.range (pullback.diagonal C.branchMap) := by
-  let e := eqToHom (congrArg IdealSheafData.subscheme (C.tStr_eq_stratum_map a).symm)
-  have hmem : C.stratumToFP a (e t) ∈ C.tupleOpen a :=
+  have hmem : C.stratumToFP a ((C.stratumIsoTStr a).hom t) ∈ C.tupleOpen a :=
     (C.mem_tupleOpen_iff a _).mpr fun k ↦ by
       rw [← Scheme.Hom.comp_apply, C.stratumToFP_π]; exact ⟨_, rfl⟩
-  have hfac : (e ≫ C.stratumToFP a) ≫ fiberPowerPairProj C.branchMap m i j =
+  have hfac : ((C.stratumIsoTStr a).hom ≫ C.stratumToFP a) ≫ fiberPowerPairProj C.branchMap m i j =
       pullback.lift (IdealSheafData.inclusion (C.comp_le_stratum_map a i) ≫ C.ιSub (a i))
         (IdealSheafData.inclusion (C.comp_le_stratum_map a j) ≫ C.ιSub (a j)) (by simp) := by
     apply pullback.hom_ext
     · rw [Category.assoc, Category.assoc, fiberPowerPairProj_fst, C.stratumToFP_π,
-        pullback.lift_fst, ← Category.assoc, C.eqToHom_comp_inclusion a i]
+        pullback.lift_fst, ← Category.assoc, C.stratumIsoTStr_hom_inclusion a i]
     · rw [Category.assoc, Category.assoc, fiberPowerPairProj_snd, C.stratumToFP_π,
-        pullback.lift_snd, ← Category.assoc, C.eqToHom_comp_inclusion a j]
+        pullback.lift_snd, ← Category.assoc, C.stratumIsoTStr_hom_inclusion a j]
   rw [← hfac, Scheme.Hom.comp_apply, Scheme.Hom.comp_apply]
   exact (mem_distinctFiberPowerOpens_iff C.branchMap m _).mp
     ((C.mem_distinctOpens_of_mem_tupleOpen a hmem).mpr a.injective) i j hij
@@ -248,16 +254,16 @@ noncomputable def stratumToDistinctFiberPower {m : ℕ} (a : Fin m ↪ C.ι) :
 
 private lemma stratumToDistinctFiberPower_ι {m : ℕ} (a : Fin m ↪ C.ι) :
     C.stratumToDistinctFiberPower a ≫ distinctFiberPower.ι C.branchMap m =
-      eqToHom (congrArg IdealSheafData.subscheme (C.tStr_eq_stratum_map a).symm) ≫
+      (C.stratumIsoTStr a).hom ≫
         C.stratumToFP a := by
-  let e := eqToHom (congrArg IdealSheafData.subscheme (C.tStr_eq_stratum_map a).symm)
   apply tensorPow.left_hom_ext
   · rw [Category.assoc, ← distinctFiberPower.toBase_def, C.stratumToDistinctFiberPower_toBase,
       Category.assoc, C.stratumToFP_hom,
-      IdealSheafData.eqToHom_subschemeι (C.tStr_eq_stratum_map a).symm]
+      C.stratumIsoTStr_hom_subschemeι]
   · intro k
     simp only [Category.assoc, C.stratumToFP_π]
-    rw [← Category.assoc e, C.eqToHom_comp_inclusion a k, ← distinctFiberPower.proj_def]
+    rw [← Category.assoc (C.stratumIsoTStr a).hom, C.stratumIsoTStr_hom_inclusion a k,
+      ← distinctFiberPower.proj_def]
     exact C.stratumToDistinctFiberPower_proj a k
 
 instance isClosedImmersion_stratumToDistinctFiberPower {m : ℕ} (a : Fin m ↪ C.ι) :
@@ -305,20 +311,17 @@ private lemma surjective_sigmaDesc_stratumToDistinctFiberPower (m : ℕ) :
         Set.mem_singleton_iff, ← Scheme.Hom.comp_apply, ← distinctFiberPower.proj_def]
   let a : Fin m ↪ C.ι := ⟨f_idx, (C.mem_distinctOpens_of_mem_tupleOpen f_idx hmem).mp
     (by rw [← SetLike.mem_coe, ← distinctFiberPower.range_ι]; exact ⟨x, rfl⟩)⟩
-  let e := eqToHom (congrArg IdealSheafData.subscheme (C.tStr_eq_stratum_map a))
-  have he : e ≫ eqToHom (congrArg IdealSheafData.subscheme (C.tStr_eq_stratum_map a).symm) = 𝟙 _ :=
-    by simp [e]
   let z : (C.tupleOpen a).toScheme := ⟨distinctFiberPower.ι C.branchMap m x, hmem⟩
-  refine ⟨Sigma.ι fam a (e (C.tupleOpenToStratum a z)),
+  refine ⟨Sigma.ι fam a ((C.stratumIsoTStr a).inv (C.tupleOpenToStratum a z)),
     (distinctFiberPower.ι C.branchMap m).isOpenEmbedding.injective ?_⟩
   have hcomp : (Sigma.ι fam a ≫ Sigma.desc (C.stratumToDistinctFiberPower (m := m))) ≫
       distinctFiberPower.ι C.branchMap m =
-      eqToHom (congrArg IdealSheafData.subscheme (C.tStr_eq_stratum_map a).symm) ≫
+      (C.stratumIsoTStr a).hom ≫
         C.stratumToFP a := by rw [Sigma.ι_comp_desc, C.stratumToDistinctFiberPower_ι]
-  have hfac : C.tupleOpenToStratum a ≫ e ≫ Sigma.ι fam a ≫
+  have hfac : C.tupleOpenToStratum a ≫ (C.stratumIsoTStr a).inv ≫ Sigma.ι fam a ≫
       Sigma.desc (C.stratumToDistinctFiberPower (m := m)) ≫ distinctFiberPower.ι C.branchMap m =
       (C.tupleOpen a).ι := by
-    rw [← Category.assoc (Sigma.ι fam a), hcomp, ← Category.assoc e, he, Category.id_comp,
+    rw [← Category.assoc (Sigma.ι fam a), hcomp, Iso.inv_hom_id_assoc,
       C.tupleOpenToStratum_comp_stratumToFP]
   have hz := congrArg (fun k : (C.tupleOpen a).toScheme ⟶
       (tensorPow (Over.mk C.branchMap) m).left ↦ k z) hfac
@@ -341,7 +344,7 @@ noncomputable def distinctFiberPowerIsoSigma (m : ℕ) :
 
 /-- On each summand `a`, `distinctFiberPowerIsoSigma.inv` maps to `X` as the closed immersion of
 the corresponding stratum. -/
-@[reassoc (attr := simp)] theorem distinctFiberPowerIsoSigma_inv_comp_toBase (m : ℕ)
+@[reassoc (attr := simp)] theorem sigmaι_distinctFiberPowerIsoSigma_inv_toBase (m : ℕ)
     (a : Fin m ↪ C.ι) :
     Sigma.ι (fun b : Fin m ↪ C.ι ↦ (C.stratum (Finset.univ.map b)).subscheme) a ≫
         (C.distinctFiberPowerIsoSigma m).inv ≫ distinctFiberPower.toBase C.branchMap m =
@@ -349,7 +352,7 @@ the corresponding stratum. -/
 
 /-- On each summand `a`, the `k`-th branch projection of `distinctFiberPowerIsoSigma.inv` is the
 inclusion into the `a k`-th component. -/
-@[reassoc (attr := simp)] theorem distinctFiberPowerIsoSigma_inv_comp_proj (m : ℕ)
+@[reassoc (attr := simp)] theorem sigmaι_distinctFiberPowerIsoSigma_inv_proj (m : ℕ)
     (a : Fin m ↪ C.ι) (k : Fin m) :
     Sigma.ι (fun b : Fin m ↪ C.ι ↦ (C.stratum (Finset.univ.map b)).subscheme) a ≫
         (C.distinctFiberPowerIsoSigma m).inv ≫ distinctFiberPower.proj C.branchMap m k =
@@ -433,7 +436,8 @@ theorem isEmpty_distinctFiberPower_of_isEmpty [IsEmpty C.ι] {m : ℕ} (hm : 0 <
 
 /-- **Check for `D = V(xy) ⊂ 𝔸²_k`.** The ordered double-branch scheme has two points, and the
 triple-branch scheme is empty. -/
-theorem card_distinctFiberPower_coordAxes_two (k : Type u) [Field k] :
+theorem card_two_and_isEmpty_three_distinctFiberPower_coordHyperplaneSNCData
+    (k : Type u) [Field k] :
     let C := AffineSpace.coordHyperplaneSNCData (Spec (.of k))
       (Finset.univ : Finset (ULift.{u} (Fin 2)))
     Nat.card (distinctFiberPower C.branchMap 2) = 2 ∧
