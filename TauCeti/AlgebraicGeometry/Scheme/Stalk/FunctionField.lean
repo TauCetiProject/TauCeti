@@ -79,20 +79,13 @@ theorem mem_stalkSubringOver_iff [IrreducibleSpace Y] (p : Y ⟶ X) [IsDominant 
     a ∈ p.stalkSubringOver y ↔ ∃ b, p.stalkToBaseFunctionField y b = a := by
   rw [stalkSubringOver, RingHom.mem_range]
 
-@[simp]
-theorem inv_functionFieldMap_apply [IrreducibleSpace Y] (p : Y ⟶ X) [IsDominant p]
-    [IsIso p.functionFieldMap] (x : X.functionField) :
-    (inv p.functionFieldMap).hom (p.functionFieldMap.hom x) = x := by
-  rw [← RingHom.comp_apply, ← CommRingCat.hom_comp, IsIso.hom_inv_id]
-  rfl
-
 @[simp↓]
 theorem stalkToBaseFunctionField_genericPoint [IrreducibleSpace Y] (p : Y ⟶ X)
     [IsDominant p] [IsIso p.functionFieldMap] (x : X.functionField) :
     p.stalkToBaseFunctionField (genericPoint Y) (p.functionFieldMap.hom x) = x := by
   rw [stalkToBaseFunctionField_apply, RingHom.algebraMap_toAlgebra,
     TopCat.Presheaf.stalkSpecializes_refl]
-  exact p.inv_functionFieldMap_apply x
+  simp
 
 @[simp]
 theorem stalkSubringOver_genericPoint [IrreducibleSpace Y] (p : Y ⟶ X) [IsDominant p]
@@ -121,7 +114,7 @@ theorem stalkSubringOver_le_comp [IrreducibleSpace Y] [IrreducibleSpace Z] (p : 
       algebraMap (Y.presheaf.stalk y) Y.functionField a := by
     rw [← q.functionFieldMap_algebraMap_stalk z (e a),
       ← Scheme.algebraMap_stalkSpecializes (specializes_of_eq hqz) a]
-    exact q.inv_functionFieldMap_apply _
+    simp
   simp only [stalkToBaseFunctionField_apply, Scheme.Hom.functionFieldMap_comp, IsIso.inv_comp,
     CommRingCat.hom_comp, RingHom.comp_apply, hinv_q]
 
