@@ -60,7 +60,7 @@ open scoped Real
 
 namespace TauCeti.SU11
 
-local instance : Fact (0 < 2 * π) := ⟨Real.two_pi_pos⟩
+local instance finiteSpanTwoPiPos : Fact (0 < 2 * π) := ⟨Real.two_pi_pos⟩
 
 /-- The indices `n` of the characters `e^{inθ}` whose weight `m = n - e/2`, `e = N mod 2`, satisfies
 `|m| ≤ N/2`: the `N + 1` integers from `-⌊N/2⌋` to `⌈N/2⌉`. -/
