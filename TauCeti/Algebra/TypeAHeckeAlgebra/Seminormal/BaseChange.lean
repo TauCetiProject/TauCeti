@@ -38,7 +38,7 @@ variable [Algebra K L] {q : Kˣ} {q' : Lˣ} (h : algebraMap K L q = q')
 
 /-- Extending coefficients applies the coefficient embedding to every entry of a seminormal
 matrix, in the same standard-tableau basis. -/
-theorem toMatrix_seminormalRep_map (μ : YoungDiagram)
+theorem toMatrixAlgEquiv'_seminormalRep_map (μ : YoungDiagram)
     (hμ : ∀ d : ℕ, 0 < d → d < μ.card → additiveContent ((q : K) ^ 2) d ≠ 0)
     (hμ' : ∀ d : ℕ, 0 < d → d < μ.card → additiveContent ((q' : L) ^ 2) d ≠ 0)
     (x : TypeAHeckeAlgebra K q μ.card) :
@@ -75,7 +75,7 @@ theorem seminormalPiEquiv_map (x : TypeAHeckeAlgebra K q n) (μ : n.Partition) :
     seminormalPiEquiv hn' (map n h x) μ =
       (seminormalPiEquiv hn x μ).map (algebraMap K L) := by
   rw [seminormalPiEquiv_apply, seminormalPiEquiv_apply, ← map_cast]
-  exact toMatrix_seminormalRep_map h _ _ _ _
+  exact toMatrixAlgEquiv'_seminormalRep_map h _ _ _ _
 
 /-- Coefficient extension preserves each primitive Young path idempotent, with its tableau
 label unchanged. -/
