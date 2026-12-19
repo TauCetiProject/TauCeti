@@ -149,7 +149,6 @@ theorem trace_mul_eigenmatrix {rel : X → X → Fin (d + 1)} (h : IsAssocScheme
   field_simp [hE.trace_ne_zero i]
 
 /-- The boundary values of the second eigenmatrix: `Q_i0 = 1`. -/
-@[simp]
 theorem dualEigenmatrix_apply_zero_right {rel : X → X → Fin (d + 1)} (h : IsAssocScheme rel)
     {E : Fin (d + 1) → Matrix X X ℝ} (hE : IsPrimitiveIdempotents rel E)
     (i : Fin (d + 1)) : dualEigenmatrix rel E i 0 = 1 := by
@@ -177,7 +176,6 @@ theorem dualEigenmatrix_apply_zero_right {rel : X → X → Fin (d + 1)} (h : Is
 
 omit [DecidableEq X] in
 /-- The boundary values of the second eigenmatrix: `Q_0j = m_j = tr E_j`. -/
-@[simp]
 theorem dualEigenmatrix_apply_zero_left {rel : X → X → Fin (d + 1)} (h : IsAssocScheme rel)
     {E : Fin (d + 1) → Matrix X X ℝ} (j : Fin (d + 1)) :
     dualEigenmatrix rel E 0 j = (E j).trace := by
@@ -193,14 +191,12 @@ theorem dualEigenmatrix_apply_zero_left {rel : X → X → Fin (d + 1)} (h : IsA
   · simp
 
 /-- The boundary values of the first eigenmatrix: `P_i0 = 1`. -/
-@[simp]
 theorem eigenmatrix_apply_zero_right {rel : X → X → Fin (d + 1)} (h : IsAssocScheme rel)
     {E : Fin (d + 1) → Matrix X X ℝ} (hE : IsPrimitiveIdempotents rel E)
     (i : Fin (d + 1)) : eigenmatrix rel E i 0 = 1 := by
   rw [eigenmatrix_apply, h.adjMat_zero, one_mul, div_self (hE.trace_ne_zero i)]
 
 /-- The boundary values of the first eigenmatrix: `P_0j = v_j`. -/
-@[simp]
 theorem eigenmatrix_apply_zero_left {rel : X → X → Fin (d + 1)} (h : IsAssocScheme rel)
     {E : Fin (d + 1) → Matrix X X ℝ} (hE : IsPrimitiveIdempotents rel E)
     (j : Fin (d + 1)) : eigenmatrix rel E 0 j = valency rel j := by
