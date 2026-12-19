@@ -42,16 +42,15 @@ bundle over `O`, and this file proves that under good reduction
 
 ## Provenance
 
-Adapted from `New.ThetaTori.HasGoodReduction.normBall`,
-`New.ThetaTori.HasGoodReduction.exists_smul_thetaNorm_eq`,
-`New.ThetaTori.HasGoodReduction.mem_of_mem_normBall`,
-`New.ThetaTori.HasGoodReduction.exists_eq_smul_normBall`,
-`New.ThetaTori.HasGoodReduction.normBall_pow` and `New.ThetaTori.HasGoodReduction.normBall_pow_pow`
+Adapted from `New.ThetaTori.HasGoodReduction.exists_smul_thetaNorm_eq`,
+`New.ThetaTori.HasGoodReduction.mem_of_mem_normBall` and
+`New.ThetaTori.HasGoodReduction.normBall_pow_pow`
 (file `src/Lib/Shimura/ThetaNormality/NormalGeneration.lean`) in grh-lean
 (https://github.com/lsernau/grh-lean, commit `72fead1`, Apache 2.0, Copyright 2026 Anthropic, PBC).
-The ball is defined for every datum (in `NormBall.lean`), and the results that do not use the
-multiplicative theta norm assume only positivity or ample type together with a natural number of
-valuation `1` that multiplies the dual lattice of `L` into `L`, in place of good reduction.
+The ball and its basic lemmas are adapted in `NormBall.lean`. The ball is defined for every datum,
+and the results that do not use the multiplicative theta norm assume only positivity or ample
+type together with a natural number of valuation `1` that multiplies the dual lattice of `L` into
+`L`, in place of good reduction.
 
 ## References
 
