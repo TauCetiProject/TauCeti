@@ -174,4 +174,16 @@ theorem ofIsClosedEmbeddings_apply_right (p : X₂) :
   ContinuousMap.glueClosedEmbeddings_apply_right (Z := Y') ⟨i', hi'.continuous⟩
     ⟨j', hj'.continuous⟩ hi hj hij (fun x p ↦ (h x p).1) p
 
+/-- The inverse of the homeomorphism `Homeomorph.ofIsClosedEmbeddings` carries `i'` to `i`. -/
+@[simp]
+theorem ofIsClosedEmbeddings_symm_apply_left (x : X₁) :
+    (ofIsClosedEmbeddings hi hj hij hi' hj' hij' h).symm (i' x) = i x :=
+  (Homeomorph.symm_apply_eq _).2 (ofIsClosedEmbeddings_apply_left hi hj hij hi' hj' hij' h x).symm
+
+/-- The inverse of the homeomorphism `Homeomorph.ofIsClosedEmbeddings` carries `j'` to `j`. -/
+@[simp]
+theorem ofIsClosedEmbeddings_symm_apply_right (p : X₂) :
+    (ofIsClosedEmbeddings hi hj hij hi' hj' hij' h).symm (j' p) = j p :=
+  (Homeomorph.symm_apply_eq _).2 (ofIsClosedEmbeddings_apply_right hi hj hij hi' hj' hij' h p).symm
+
 end Homeomorph

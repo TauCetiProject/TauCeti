@@ -300,6 +300,20 @@ theorem handlebodyGluingHomeomorph_inr (y : handlebody s.genus) :
     s.handlebodyGluingHomeomorph hE eL eR (inr _ y) = eR.symm y :=
   Homeomorph.ofIsClosedEmbeddings_apply_right _ _ _ _ _ _ _ y
 
+/-- On the first side of the splitting, the inverse of
+`TauCeti.HeegaardSplitting.handlebodyGluingHomeomorph` is `eL` followed by the first copy. -/
+@[simp]
+theorem handlebodyGluingHomeomorph_symm_apply_left (x : handlebody s.genus) :
+    (s.handlebodyGluingHomeomorph hE eL eR).symm (eL.symm x) = inl _ x :=
+  Homeomorph.ofIsClosedEmbeddings_symm_apply_left _ _ _ _ _ _ _ x
+
+/-- On the second side of the splitting, the inverse of
+`TauCeti.HeegaardSplitting.handlebodyGluingHomeomorph` is `eR` followed by the second copy. -/
+@[simp]
+theorem handlebodyGluingHomeomorph_symm_apply_right (y : handlebody s.genus) :
+    (s.handlebodyGluingHomeomorph hE eL eR).symm (eR.symm y) = inr _ y :=
+  Homeomorph.ofIsClosedEmbeddings_symm_apply_right _ _ _ _ _ _ _ y
+
 /-- **A Heegaard splitting is recovered from its gluing map.** Transported along
 `TauCeti.HeegaardSplitting.handlebodyGluingHomeomorph`, the splitting of the space glued along the
 gluing map of `s` is `s`. -/
