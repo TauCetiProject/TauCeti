@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+import TauCeti.CategoryTheory.Functor.Basic
 public import Mathlib.Algebra.Category.ModuleCat.Sheaf.Free
 public import Mathlib.AlgebraicGeometry.Modules.Sheaf
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.ExtensionByZero
@@ -399,8 +400,7 @@ theorem restrictFunctor_map_eq_of_commSq {V W U X : Scheme.{u}}
       (restrictFunctor k).map ((restrictFunctor b).map φ₂) := by
   have e := (restrictFunctorComp k b).symm ≪≫
     restrictFunctorCongr sq ≪≫ restrictFunctorComp a j
-  exact (NatIso.naturality_2 e φ₁).symm.trans <| (congrArg (fun ψ ↦
-    e.hom.app M ≫ (restrictFunctor a).map ψ ≫ e.inv.app N) h).trans (NatIso.naturality_2 e φ₂)
+  exact (Functor.map_eq_map_iff_of_iso e).mpr (congrArg (restrictFunctor a).map h)
 
 /-- Two morphisms of sheaves of modules on a scheme agree when their restrictions to the members
 of an open cover agree. -/

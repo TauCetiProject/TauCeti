@@ -82,6 +82,11 @@ namespace TauCeti
 
 open CategoryTheory
 
+/-- Transporting both endpoints of an isomorphism by reflexive equalities preserves it. -/
+theorem eqToIso_refl_trans_trans_eqToIso_refl {C : Type*} [Category* C] {A B : C}
+    (p : A = A) (q : B = B) (e : A ≅ B) : eqToIso p ≪≫ e ≪≫ eqToIso q = e := by
+  simp
+
 /-- Composing with `eqToHom h` for `h : Y = Y` does nothing. This is useful when `h` is a proof
 between objects that are definitionally equal but not syntactically equal, so that `simp` with
 `eqToHom_refl` does not apply. -/

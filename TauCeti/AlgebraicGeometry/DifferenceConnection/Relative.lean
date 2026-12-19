@@ -7,12 +7,11 @@ module
 
 public import Mathlib.CategoryTheory.Inserter.Basic
 public import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Basic
-public import TauCeti.AlgebraicGeometry.IdealSheaf.Comap
 public import TauCeti.AlgebraicGeometry.IdealSheaf.Product
 public import TauCeti.AlgebraicGeometry.VectorBundle.Functoriality
 public import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Section
 import TauCeti.CategoryTheory.Inserter.Limits
-import Mathlib.CategoryTheory.Limits.FullSubcategory
+import TauCeti.CategoryTheory.EqToHom
 import TauCeti.AlgebraicGeometry.VectorBundle.CartierComplement
 import TauCeti.CategoryTheory.Limits.Preserves.Shapes.Biproducts
 import TauCeti.CategoryTheory.Limits.Shapes.ZeroMorphisms
@@ -425,10 +424,6 @@ lemma baseChange_def {B S S' X : Scheme.{u}} (f : X ⟶ B) (s : S ⟶ B) (g : S'
       (FiniteLocallyFreeSheaf.pullback (Limits.pullback.mapSnd f s (g ≫ s) g rfl)).obj E.sheaf :=
   (rfl)
 
-private lemma transportIso_refl {C : Type*} [Category C] {A B : C}
-    (p : A = A) (q : B = B) (e : A ≅ B) : eqToIso p ≪≫ e ≪≫ eqToIso q = e := by
-  simp
-
 /-- Base change transports the restricted connection along `X ×_B S' ⟶ X ×_B S` using the
 square relating the two base-changed endomorphisms. -/
 @[simp] lemma baseChange_obj_iso {B S S' X : Scheme.{u}} (f : X ⟶ B) (s : S ⟶ B) (g : S' ⟶ S)
@@ -452,7 +447,7 @@ square relating the two base-changed endomorphisms. -/
         (baseChange_obj_sheaf f s g σ hσ I E)).symm := by
   -- Outside the module baseChange is opaque, so its sheaf comparison must be explicit.
   dsimp only
-  erw [transportIso_refl]
+  erw [eqToIso_refl_trans_trans_eqToIso_refl]
   exact pullback_obj_iso _ _ I E
 
 @[simp] lemma baseChange_map_hom {B S S' X : Scheme.{u}} (f : X ⟶ B) (s : S ⟶ B) (g : S' ⟶ S)
@@ -500,7 +495,7 @@ and the equality `σ ≫ π = π`. -/
         (ofPullbackInvariant_sheaf π hπ I L)).symm := by
   -- Both object comparisons reduce to reflexivity on the pullback sheaf.
   dsimp only
-  erw [transportIso_refl]
+  erw [eqToIso_refl_trans_trans_eqToIso_refl]
   simp [ofPullbackInvariant]
 
 end Pullback

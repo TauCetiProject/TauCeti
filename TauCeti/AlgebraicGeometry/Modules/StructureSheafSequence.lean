@@ -13,7 +13,7 @@ public import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Cokernels
 public import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.FiniteType
 public import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Pushforward.QuasiSeparated
 public import TauCeti.AlgebraicGeometry.Modules.Tensor.Product
-public import TauCeti.AlgebraicGeometry.Modules.Unit
+import TauCeti.CategoryTheory.Functor.Basic
 import Mathlib.Algebra.Category.ModuleCat.Presheaf.EpiMono
 import TauCeti.AlgebraicGeometry.Modules.Pushforward.Unit
 
@@ -171,7 +171,7 @@ theorem unit_hom_ext_of_restrictFunctor_map_eq {U X : Scheme.{u}} (j : U ⟶ X)
     {M : X.Modules} {ψ₁ ψ₂ : M ⟶ unit X}
     (h : (restrictFunctor j).map ψ₁ = (restrictFunctor j).map ψ₂) : ψ₁ = ψ₂ := by
   have heq : (pullback j).map ψ₁ = (pullback j).map ψ₂ := by
-    rw [← NatIso.naturality_1 (restrictFunctorIsoPullback j), h, NatIso.naturality_1]
+    exact (Functor.map_eq_map_iff_of_iso (restrictFunctorIsoPullback j)).mp h
   have htrans := congrArg ((pullbackPushforwardAdjunction j).homEquiv M (unit U))
     (congrArg (· ≫ (pullbackObjUnitIso j).hom) heq)
   let m : unit X ⟶ (pushforward j).obj (unit U) :=

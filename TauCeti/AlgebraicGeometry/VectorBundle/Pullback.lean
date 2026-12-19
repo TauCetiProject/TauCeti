@@ -7,7 +7,7 @@ module
 
 public import Mathlib.AlgebraicGeometry.Morphisms.SchemeTheoreticallyDominant
 public import TauCeti.AlgebraicGeometry.VectorBundle.FiniteLocallyFree
-import TauCeti.AlgebraicGeometry.Modules.Restriction.Basic
+import TauCeti.CategoryTheory.Functor.Basic
 import TauCeti.AlgebraicGeometry.Modules.StructureSheafSequence
 import TauCeti.AlgebraicGeometry.VectorBundle.OpenCover
 
@@ -96,7 +96,6 @@ instance pullback_faithful_of_isSchemeTheoreticallyDominant {U X : Scheme.{u}} (
     have h' : (Scheme.Modules.pullback j).map φ₁.hom = (Scheme.Modules.pullback j).map φ₂.hom := by
       have hh := congrArg (fun x : (pullback j).obj E ⟶ (pullback j).obj F ↦ x.hom) h
       simpa only [pullback_map_hom, cancel_epi, cancel_mono] using hh
-    rw [← NatIso.naturality_2 (Scheme.Modules.restrictFunctorIsoPullback j) φ₁.hom,
-      ← NatIso.naturality_2 (Scheme.Modules.restrictFunctorIsoPullback j) φ₂.hom, h']
+    exact (Functor.map_eq_map_iff_of_iso (Scheme.Modules.restrictFunctorIsoPullback j)).mpr h'
 
 end TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf
