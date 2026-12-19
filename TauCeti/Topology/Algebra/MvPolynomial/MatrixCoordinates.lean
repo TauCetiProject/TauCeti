@@ -25,7 +25,10 @@ namespace TauCeti
 @[fun_prop] theorem continuous_matrixCoordinates {G ι R : Type*} [MulOne G]
     [Fintype ι] [DecidableEq ι] [Semiring R] [TopologicalSpace R] [TopologicalSpace G]
     {ρ : G →* Matrix.GeneralLinearGroup ι R} (hρ : Continuous ρ) :
-    Continuous (matrixCoordinates ρ) :=
-  continuous_pi fun i ↦ (Units.continuous_val.comp hρ).matrix_elem i.1 i.2
+    Continuous (matrixCoordinates ρ) := by
+  apply continuous_pi
+  rintro ⟨i, j⟩
+  simp only [matrixCoordinates_apply]
+  exact (Units.continuous_val.comp hρ).matrix_elem i j
 
 end TauCeti

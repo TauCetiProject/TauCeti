@@ -16,18 +16,13 @@ entries of `ρ x`. Thus the preimage of an algebraic set under a two-sided trans
 is algebraic in the same coordinates. The representation need not be faithful.
 -/
 
-@[expose] public section
+public section
 
 open MvPolynomial
 
 namespace TauCeti
 
 variable {G ι R : Type*}
-
-/-- Every two-sided translation has algebraic preimages of algebraic sets. -/
-def AlgebraicTranslations [Mul G] [CommSemiring R] (c : G → ι → R) : Prop :=
-  ∀ (S : Set G), IsAlgebraicSet c S → ∀ (a b : G),
-    IsAlgebraicSet c ((fun x ↦ a * x * b) ⁻¹' S)
 
 variable [MulOne G] [Fintype ι] [DecidableEq ι]
 
@@ -36,14 +31,19 @@ def matrixCoordinates [Semiring R] (ρ : G →* Matrix.GeneralLinearGroup ι R)
     (g : G) : ι × ι → R :=
   Function.uncurry (ρ g : Matrix ι ι R)
 
+/-- The coordinate map lists all entries of the matrix of `g`. -/
+theorem matrixCoordinates_def [Semiring R] (ρ : G →* Matrix.GeneralLinearGroup ι R)
+    (g : G) : matrixCoordinates ρ g = Function.uncurry (ρ g).val := (rfl)
+
 /-- A matrix coordinate evaluates to the entry at the given row and column. -/
 @[simp] theorem matrixCoordinates_apply [Semiring R] (ρ : G →* Matrix.GeneralLinearGroup ι R)
-    (g : G) (i j : ι) : matrixCoordinates ρ g (i, j) = (ρ g).val i j := rfl
+    (g : G) (i j : ι) : matrixCoordinates ρ g (i, j) = (ρ g).val i j := (rfl)
 
 /-- Two-sided translations preserve algebraicity in matrix coordinates. -/
 theorem algebraicTranslations_matrixCoordinates [CommSemiring R]
     (ρ : G →* Matrix.GeneralLinearGroup ι R) :
     AlgebraicTranslations (matrixCoordinates ρ) := by
+  apply algebraicTranslations_iff.mpr
   intro S hS a b
   apply hS.preimage
   rintro ⟨i, j⟩

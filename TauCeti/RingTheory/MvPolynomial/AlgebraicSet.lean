@@ -130,6 +130,20 @@ theorem preimage (h : IsAlgebraicSet c S) {H κ : Type*} {d : H → κ → R} {f
   rw [hei]
   exact hp _ hy
 
+end IsAlgebraicSet
+
+/-- Every two-sided translation has algebraic preimages of algebraic sets. -/
+def AlgebraicTranslations [Mul G] (c : G → ι → R) : Prop :=
+  ∀ (S : Set G), IsAlgebraicSet c S → ∀ (a b : G),
+    IsAlgebraicSet c ((fun x ↦ a * x * b) ⁻¹' S)
+
+/-- Test algebraicity of the preimage for each pair of translating elements. -/
+theorem algebraicTranslations_iff [Mul G] :
+    AlgebraicTranslations c ↔ ∀ (S : Set G), IsAlgebraicSet c S → ∀ (a b : G),
+      IsAlgebraicSet c ((fun x ↦ a * x * b) ⁻¹' S) := Iff.rfl
+
+namespace IsAlgebraicSet
+
 /-- The times at which a polynomial path belongs to an algebraic set are
 either finite or all times. No uniform bound on the degrees is necessary. -/
 theorem mem_of_polynomial_path {K G ι : Type*} [CommRing K] [IsDomain K]

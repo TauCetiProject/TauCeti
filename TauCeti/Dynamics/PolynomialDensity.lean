@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Polynomial.MatrixPath
+public import TauCeti.Analysis.Polynomial.Matrix.Basic
 public import TauCeti.Dynamics.ClosedOrbitReturns
 public import Mathlib.Topology.Algebra.Group.Matrix
 import Mathlib.Topology.Algebra.MvPolynomial

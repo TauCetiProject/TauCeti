@@ -56,3 +56,18 @@ theorem IsPolynomialPath.rescale (hp : IsPolynomialPath d P) (a : ℝ) :
   exact (natDegree_comp_C_mul_X_le a p).trans hdeg
 
 end TauCeti.Polynomial
+
+namespace TauCeti
+
+variable {G ι : Type*} [Mul G]
+
+/-- One degree bound applies to the coordinates of every two-sided translate of a path. -/
+def PolynomialTranslates (c : G → ι → ℝ) (u : ℝ → G) : Prop :=
+  ∃ d, ∀ a b : G, Polynomial.IsPolynomialPath d (fun t ↦ c (a * u t * b))
+
+/-- It suffices to give a degree bound independent of the two translating elements. -/
+theorem polynomialTranslates_iff {c : G → ι → ℝ} {u : ℝ → G} :
+    PolynomialTranslates c u ↔
+      ∃ d, ∀ a b : G, Polynomial.IsPolynomialPath d (fun t ↦ c (a * u t * b)) := Iff.rfl
+
+end TauCeti
