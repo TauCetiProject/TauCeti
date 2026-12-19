@@ -41,34 +41,32 @@ open _root_.MvPolynomial
 variable {I k : Type*} [Fintype I] [DecidableEq I] [CommRing k]
   {A : SymmetrizableDatum I} (P : Parameters A k) (ν : I →₀ ℕ)
 
-private def sequenceOfContent (i : Fin ν.degree → I) (h : content i = ν) : Seq ν :=
-  Seq.ofCounts i fun c => by rw [← content_apply, h]
-
-omit [Fintype I] in
-@[simp]
-private theorem coe_sequenceOfContent (i : Fin ν.degree → I) (h : content i = ν) :
-    (sequenceOfContent ν i h : Fin ν.degree → I) = i :=
-  funext fun r => Seq.ofCounts_apply _ _ r
-
 private def extendContentFamily (f : Seq ν → MvPolynomial (Fin ν.degree) k) :
     (Fin ν.degree → I) → MvPolynomial (Fin ν.degree) k :=
-  fun i => if h : content i = ν then f (sequenceOfContent ν i h) else 0
+  Function.extend (fun i : Seq ν => (i : Fin ν.degree → I)) f 0
 
 omit [Fintype I] in
-private theorem extendContentFamily_apply (f : Seq ν → MvPolynomial (Fin ν.degree) k)
-    (i : Seq ν) : extendContentFamily ν f i = f i := by
-  have hi : content (i : Fin ν.degree → I) = ν := by
-    ext c
-    rw [content_apply, i.card_filter_apply_eq]
-  simp only [extendContentFamily, hi, dite_eq_left]
-  exact congrArg f (Seq.ext fun r => by simp [sequenceOfContent])
+private theorem extendContentFamily_eq (f : Seq ν → MvPolynomial (Fin ν.degree) k)
+    (i : Fin ν.degree → I) :
+    extendContentFamily ν f i = if h : content i = ν then f (Seq.ofContent i h) else 0 := by
+  by_cases hi : content i = ν
+  · rw [dite_eq_left hi]
+    simpa only [extendContentFamily, Seq.coe_ofContent] using
+      (Function.Injective.extend_apply
+        (f := fun i : Seq ν => (i : Fin ν.degree → I))
+        (fun _ _ h => Seq.ext (congrFun h)) f 0
+        (Seq.ofContent i hi))
+  · rw [dite_eq_right hi]
+    apply Function.extend_apply'
+    rintro ⟨j, rfl⟩
+    exact hi (Seq.content_coe j)
 
 private theorem polynomialFamilyMap_extend_one :
     polynomialFamilyMap P ν.degree (extendContentFamily ν 1) = contentIdempotent ν := by
   apply eq_of_forall_mul_e_eq
   intro i
   rw [polynomialFamilyMap_mul_e, contentIdempotent_mul_e]
-  by_cases hi : content i = ν <;> simp [extendContentFamily, hi]
+  by_cases hi : content i = ν <;> simp [extendContentFamily_eq, hi]
 
 /-- Evaluate a fixed-content polynomial family at the dots in the content corner. -/
 def contentPolynomialFamilyMap : (Seq ν → MvPolynomial (Fin ν.degree) k) →ₐ[k]
@@ -79,18 +77,15 @@ def contentPolynomialFamilyMap : (Seq ν → MvPolynomial (Fin ν.degree) k) →
   map_mul' f g := by
     rw [← map_mul, ← map_mul]
     congr 2
-    funext i
-    by_cases hi : content i = ν <;> simp [extendContentFamily, hi]
+    simpa only [extendContentFamily, mul_zero] using
+      (Function.extend_mul (fun i : Seq ν => (i : Fin ν.degree → I)) f g 0 0)
   map_zero' := by
-    have h : extendContentFamily ν (0 : Seq ν → MvPolynomial (Fin ν.degree) k) = 0 := by
-      funext i
-      simp [extendContentFamily]
-    rw [h, map_zero, map_zero]
+    rw [extendContentFamily, Function.extend_zero, map_zero, map_zero]
   map_add' f g := by
     rw [← map_add, ← map_add]
     congr 2
-    funext i
-    by_cases hi : content i = ν <;> simp [extendContentFamily, hi]
+    simpa only [extendContentFamily, add_zero] using
+      (Function.extend_add (fun i : Seq ν => (i : Fin ν.degree → I)) f g 0 0)
   commutes' c := by
     apply Subtype.ext
     rw [IsIdempotentElem.val_compressAlgHom, IsIdempotentElem.Corner.val_algebraMap]
@@ -102,7 +97,7 @@ def contentPolynomialFamilyMap : (Seq ν → MvPolynomial (Fin ν.degree) k) →
         (extendContentFamily ν (algebraMap k (Seq ν → MvPolynomial (Fin ν.degree) k) c) i))
     rw [← mul_assoc, hc.eq, mul_assoc, contentIdempotent_mul_e]
     by_cases hi : content i = ν <;>
-      simp [extendContentFamily, hi, Algebra.algebraMap_eq_smul_one]
+      simp [extendContentFamily_eq, hi, Algebra.algebraMap_eq_smul_one]
 
 private theorem contentPolynomialFamilyMap_apply
     (f : Seq ν → MvPolynomial (Fin ν.degree) k) :
@@ -118,12 +113,13 @@ theorem contentPolynomialFamilyMap_mul_e (f : Seq ν → MvPolynomial (Fin ν.de
     (i : Seq ν) :
     (contentPolynomialFamilyMap P ν f).val * e i = orderedProdEval y (f i) * e i := by
   rw [contentPolynomialFamilyMap_apply, IsIdempotentElem.val_compressAlgHom, mul_assoc,
-    polynomialFamilyMap_mul_e, extendContentFamily_apply]
+    polynomialFamilyMap_mul_e, extendContentFamily,
+    Function.Injective.extend_apply
+        (f := fun i : Seq ν => (i : Fin ν.degree → I))
+        (fun _ _ h => Seq.ext (congrFun h))]
   rw [← mul_assoc, (isMulCentral_contentIdempotent (P := P) ν).comm
     (orderedProdEval y (f i)) |>.eq, mul_assoc, contentIdempotent_mul_e,
-    show content (i : Fin ν.degree → I) = ν by
-      ext c
-      rw [content_apply, i.card_filter_apply_eq], ite_eq_left rfl]
+    i.content_coe, ite_eq_left rfl]
 
 /-- Evaluating the restriction of an all-sequence family agrees with compressing its
 ambient evaluation. -/
@@ -141,7 +137,7 @@ theorem contentPolynomialFamilyMap_restrict
     (isMulCentral_contentIdempotent (P := P) ν).comm (polynomialFamilyMap P ν.degree f) |>.eq,
     mul_assoc, mul_assoc, contentIdempotent_mul_e]
   by_cases hi : content i = ν <;>
-    simp [hi, polynomialFamilyMap_mul_e, extendContentFamily]
+    simp [hi, polynomialFamilyMap_mul_e, extendContentFamily_eq]
 
 /-- A constant family evaluates to its dot polynomial compressed to the content corner. -/
 @[simp]
@@ -176,8 +172,7 @@ theorem contentPolynomialFamilyMap_mem_center (f : contentPolynomialInvariants �
     contentPolynomialFamilyMap P ν f.val ∈ Subalgebra.center k
       (isIdempotentElem_contentIdempotent (P := P) (n := ν.degree) ν).Corner := by
   obtain ⟨g, rfl⟩ := restrictInvariantPolynomialFamilies_surjective f
-  rw [show (restrictInvariantPolynomialFamilies g).val =
-    (fun i : Seq ν => g.val i) from funext (restrictInvariantPolynomialFamilies_apply g),
+  rw [val_restrictInvariantPolynomialFamilies,
     contentPolynomialFamilyMap_restrict]
   exact Subalgebra.mem_center_iff.mpr fun x => by
     obtain ⟨a, rfl⟩ := (isIdempotentElem_contentIdempotent (P := P) ν).compressAlgHom_surjective
@@ -216,8 +211,7 @@ def contentCompression : QuiverHeckeAlgebra P ν.degree →ₛₗ[
     simp only [Algebra.smul_def, algebraMap_invariantPolynomialFamilies_apply,
       algebraMap_contentPolynomialInvariants_apply, map_mul]
     congr 1
-    rw [show (restrictInvariantPolynomialFamilies.toRingHom f).val =
-      (fun i : Seq ν => f.val i) from funext (restrictInvariantPolynomialFamilies_apply f)]
+    rw [AlgHom.toRingHom_eq_coe, RingHom.coe_coe, val_restrictInvariantPolynomialFamilies]
     exact (contentPolynomialFamilyMap_restrict P ν f.val).symm
 
 /-- The semilinear compression map is the usual content compression. -/

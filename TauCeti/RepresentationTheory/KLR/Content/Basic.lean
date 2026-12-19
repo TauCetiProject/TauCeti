@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.KLR.Relabel.Basic
+public import TauCeti.RepresentationTheory.KLR.Sequence
 public import TauCeti.RingTheory.Idempotents.Combination
 public import TauCeti.RingTheory.Idempotents.Corner.Basic
 public import Mathlib.Data.Finsupp.Multiset
@@ -62,6 +63,28 @@ def content (i : Fin n → I) : I →₀ ℕ :=
 theorem content_apply (i : Fin n → I) (c : I) : content i c = #{r | i r = c} := by
   rw [content, Multiset.toFinsupp_apply, Multiset.count_map]
   simp [Finset.card, Finset.filter_val, eq_comm]
+
+namespace Seq
+
+variable {ν : I →₀ ℕ}
+
+/-- The underlying colour sequence has the prescribed content. -/
+@[simp]
+theorem content_coe (i : Seq ν) : content (i : Fin ν.degree → I) = ν := by
+  ext c
+  rw [content_apply, i.card_filter_apply_eq]
+
+/-- Construct a fixed-content sequence from its content equation. -/
+def ofContent (i : Fin ν.degree → I) (h : content i = ν) : Seq ν :=
+  ofCounts i fun c => by rw [← content_apply, h]
+
+/-- Constructing a sequence from its content preserves its underlying function. -/
+@[simp]
+theorem coe_ofContent (i : Fin ν.degree → I) (h : content i = ν) :
+    (ofContent i h : Fin ν.degree → I) = i :=
+  funext fun r => ofCounts_apply _ _ r
+
+end Seq
 
 /-- The constant sequence has content `nα_c`. -/
 @[simp]
