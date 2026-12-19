@@ -55,7 +55,11 @@ domain-dependent data.
   of `u`, the pregluing of `∂s u` corrected along the ranges of right inverses
   (`exists_eventually_ker_floerSobolevOperator_preglue_eq_span_singleton_comp_sub`, in the
   namespace `TauCeti.SymplecticForm`). The data of `v` are not invariant under translation, so `v`
-  contributes no direction.
+  contributes no direction. Symmetrically, when an index-one trajectory `v` breaks off at the
+  positive end of rigid regular data `u` cylindrical for large `s`, along the translated data
+  `D(s + R, t)` the kernel of `D_{w_R}` is the line spanned by the glued translation of `v`
+  (`exists_eventually_ker_floerSobolevOperator_preglue_eq_span_singleton_comp_add`, in the same
+  namespace).
 
 For a broken trajectory the two spanning vectors come from the translations of the two pieces
 separately. Their sum and difference are the directions expected to correspond to the translation
@@ -389,6 +393,110 @@ theorem exists_eventually_ker_floerSobolevOperator_preglue_eq_span_singleton_com
     exact hξu0 (congrArg (fun k ↦ ((k.1 : W1p V q × Unit)).1) (hinj h))
   -- It spans a line in the one-dimensional kernel, hence all of it.
   rw [hfu, hDv, finrank_bot] at hrank
+  exact eq_span_singleton_of_mem_of_finrank_eq_one (by simpa using hrank) (hmem _) hne
+
+/-- **The kernel along rigid domain-dependent data with an index-one Floer trajectory glued to its
+positive end.** Under the hypotheses of
+`eventually_finiteDimensional_and_finrank_ker_floerSobolevOperator_preglue_comp_add`, let `u`, with
+data `(J_u, K_s^u, K_t^u)` cylindrical for large `s`, such as a continuation cylinder or the capped
+pair of pants read on the cylinder, be rigid and regular: `D_u` is onto with zero kernel. Let `v` be
+a `C³` Floer trajectory of the datum `K = H_t dt`, of period one in `t` and not stationary, whose
+infinitesimal translation `∂s v` has its jet in `L^q` on the strip, with `D_v` onto of index one.
+Stabilize `D_u` and `D_v` by the zero map on the zero space. Then there is `k_v` in the stabilized
+kernel of `D_v`, the class of the jet of `∂s v`, such that for every bound `C`, every large gluing
+parameter `R` and all right inverses `Q` of the stabilized operator of the glued coefficient field
+and `Q'` of the stabilized operator along `w_R`, both of norm at most `C`, the kernel of the
+realization `D_{w_R}` along the pre-glued map, for the translated data
+`(J_u, K_s^u, K_t^u)(s + R, t)`, is the line spanned by the glued translation of `v`: the vector
+obtained from `(0, k_v)` by the gluing map `TauCeti.StripSobolev.gluingKerMap` of `Q`, followed by
+the projection `ξ ↦ ξ - Q' (A'_R ξ)` onto the kernel along `w_R`. -/
+theorem exists_eventually_ker_floerSobolevOperator_preglue_eq_span_singleton_comp_add
+    (ω : SymplecticForm V) (hq : q ≠ ∞) (hJ : ContDiff ℝ 1 (uncurry J))
+    (hH : ContDiff ℝ 2 (uncurry H)) (hJp : Periodic J 1) (hHp : Periodic H 1)
+    (hx : ∀ t, HasDerivAt x (ω.hamiltonianVectorField (H t) (x t)) t)
+    (hxp : Periodic x 1) (hu : ContDiff ℝ 1 u) (hv : ContDiff ℝ 3 v)
+    (hvper : ∀ s t, v (s, t + 1) = v (s, t))
+    (hFv : ∀ z, ω.floerOperator (fun p ↦ J p.2) (fun _ _ ↦ 0) (fun p ↦ H p.2) v z = 0)
+    (hux : TendstoUniformly (fun s t ↦ u (s, t)) x atTop)
+    (hdux : TendstoUniformly (fun s t ↦ fderiv ℝ u (s, t))
+      (fun t ↦ (snd ℝ ℝ ℝ).smulRight (ω.hamiltonianVectorField (H t) (x t))) atTop)
+    (hvx : TendstoUniformly (fun s t ↦ v (s, t)) x atBot)
+    (hdvx : TendstoUniformly (fun s t ↦ fderiv ℝ v (s, t))
+      (fun t ↦ (snd ℝ ℝ ℝ).smulRight (ω.hamiltonianVectorField (H t) (x t))) atBot)
+    {Ju : ℝ × ℝ → V → V →L[ℝ] V} {Ksu Ktu : ℝ × ℝ → V → ℝ}
+    (hdu : ∀ᶠ s in atTop, ∀ t, Ju (s, t) = J t ∧ Ksu (s, t) = 0 ∧ Ktu (s, t) = H t)
+    (hMu : MemLp (ω.floerJetCoeff Ju Ksu Ktu u) ∞ stripMeasure)
+    (hMv : MemLp (ω.floerJetCoeff (fun p ↦ J p.2) (fun _ _ ↦ 0) (fun p ↦ H p.2) v) ∞
+      stripMeasure)
+    (hjv : MemLp (jet fun z ↦ fderiv ℝ v z (1, 0)) q stripMeasure)
+    (hnev : ∃ z, fderiv ℝ v z (1, 0) ≠ 0)
+    {Qu Qv : Lp V q stripMeasure →L[ℝ] W1p V q}
+    (hQu : (ω.floerSobolevOperator q Ju Ksu Ktu u).comp Qu = ContinuousLinearMap.id ℝ _)
+    (hQv : (ω.floerSobolevOperator q (fun p ↦ J p.2) (fun _ _ ↦ 0) (fun p ↦ H p.2) v).comp Qv =
+      ContinuousLinearMap.id ℝ _)
+    (hDu : (ω.floerSobolevOperator q Ju Ksu Ktu u).ker = ⊥)
+    (hiv : (ω.floerSobolevOperator q (fun p ↦ J p.2) (fun _ _ ↦ 0) (fun p ↦ H p.2) v).index = 1)
+    (C : ℝ) :
+    ∃ kv : (((jetOperator q stripMeasure
+        (ω.floerJetCoeff (fun p ↦ J p.2) (fun _ _ ↦ 0) (fun p ↦ H p.2) v)).comp
+          (W1p V q).subtypeL).coprod (0 : Unit →L[ℝ] Lp V q stripMeasure)).ker,
+      (((kv : W1p V q × Unit).1 : Lp (V × V × V) q stripMeasure) =
+          hjv.toLp (jet fun z ↦ fderiv ℝ v z (1, 0))) ∧
+      ∀ᶠ R in atTop,
+        ∀ (Q : Lp V q stripMeasure →L[ℝ] W1p V q × (Unit × Unit))
+          (hQ : Function.RightInverse Q (((jetOperator q stripMeasure (uncurry (gluedCoeff
+            (curry (ω.floerJetCoeff Ju Ksu Ktu u))
+            (curry (ω.floerJetCoeff (fun p ↦ J p.2) (fun _ _ ↦ 0) (fun p ↦ H p.2) v)) R))).comp
+              (W1p V q).subtypeL).coprod
+                (gluedStabilizer (0 : Unit →L[ℝ] Lp V q stripMeasure) 0 R)))
+          (Q' : Lp V q stripMeasure →L[ℝ] W1p V q × (Unit × Unit))
+          (hQ' : Function.RightInverse Q' ((ω.floerSobolevOperator q (fun z ↦ Ju (z + (R, 0)))
+            (fun z ↦ Ksu (z + (R, 0))) (fun z ↦ Ktu (z + (R, 0))) (preglue x u v R)).coprod
+              (gluedStabilizer (0 : Unit →L[ℝ] Lp V q stripMeasure) 0 R))),
+          ‖Q‖ ≤ C → ‖Q'‖ ≤ C →
+          (ω.floerSobolevOperator q (fun z ↦ Ju (z + (R, 0))) (fun z ↦ Ksu (z + (R, 0)))
+              (fun z ↦ Ktu (z + (R, 0))) (preglue x u v R)).ker =
+            ℝ ∙ (((ω.floerSobolevOperator q (fun z ↦ Ju (z + (R, 0)))
+                (fun z ↦ Ksu (z + (R, 0))) (fun z ↦ Ktu (z + (R, 0))) (preglue x u v R)).coprod
+                  (gluedStabilizer 0 0 R)).projKerOfRightInverse Q' hQ'
+                    (gluingKerMap hQ (0, kv) : W1p V q × (Unit × Unit)) :
+                    W1p V q × (Unit × Unit)).1 := by
+  -- The translation of `v`, with the zero stabilizer, lies in the stabilized kernel of `D_v`.
+  obtain ⟨ξv, hξv0, hξv, hmv, _⟩ := exists_ne_zero_coprod_zero_apply_eq_zero hq hH hJ hv hvper hFv
+    hMv hjv hnev hQv hiv
+  refine ⟨⟨(ξv, ()), LinearMap.mem_ker.2 hmv⟩, hξv, ?_⟩
+  have hfv := finrank_ker_floerSobolevOperator_eq_one hQv hiv
+  have : FiniteDimensional ℝ
+      (ω.floerSobolevOperator q (fun p ↦ J p.2) (fun _ _ ↦ 0) (fun p ↦ H p.2) v).ker :=
+    .of_finrank_eq_succ hfv
+  have : FiniteDimensional ℝ (ω.floerSobolevOperator q Ju Ksu Ktu u).ker := by
+    rw [hDu]
+    infer_instance
+  have : FiniteDimensional ℝ ((ω.floerSobolevOperator q Ju Ksu Ktu u).coprod
+      (0 : Unit →L[ℝ] Lp V q stripMeasure)).ker :=
+    finiteDimensional_ker_coprod _ _
+  filter_upwards [
+    eventually_finiteDimensional_and_finrank_ker_floerSobolevOperator_preglue_comp_add ω
+      hq hJ hH hJp hHp hx hxp hu (hv.of_le (by norm_num)) hux hdux hvx hdvx hdu hMu hMv hQu hQv,
+    ω.eventually_forall_projKerOfRightInverse_gluingKerMap_bijective_preglue_comp_add hq hJ hH hJp
+      hHp hx hxp hu (hv.of_le (by norm_num)) hux hdux hvx hdvx hdu hMu hMv
+      (ι₁ := (0 : Unit →L[ℝ] Lp V q stripMeasure)) (ι₂ := (0 : Unit →L[ℝ] Lp V q stripMeasure))
+      (T := 0) StripSobolev.ae_zero_apply_eq_zero StripSobolev.ae_zero_apply_eq_zero
+      (Q₁ := Qu.prod (0 : Lp V q stripMeasure →L[ℝ] Unit))
+      (Q₂ := Qv.prod (0 : Lp V q stripMeasure →L[ℝ] Unit)) (by rw [coprod_zero_comp_prod_zero, hQu])
+      (by rw [coprod_zero_comp_prod_zero, hQv]) C]
+    with R ⟨_, hrank⟩ hbij Q hQ Q' hQ' hQn hQ'n
+  -- The kernel vectors along `w_R`, as an injective linear map on `E₁ × E₂`.
+  obtain ⟨L, hL, hinj, hmem⟩ :=
+    StripSobolev.exists_injective_and_mem_ker_of_injective_projKerOfRightInverse_gluingKerMap hQ
+      hQ' (hbij Q hQ Q' hQ' hQn hQ'n).1
+  rw [← hL]
+  -- The glued translation is a nonzero vector of the kernel of `D_{w_R}`.
+  have hne : L (0, ⟨(ξv, ()), LinearMap.mem_ker.2 hmv⟩) ≠ 0 := fun h ↦ by
+    rw [← map_zero L] at h
+    exact hξv0 (congrArg (fun k ↦ ((k.2 : W1p V q × Unit)).1) (hinj h))
+  -- It spans a line in the one-dimensional kernel, hence all of it.
+  rw [hfv, hDu, finrank_bot] at hrank
   exact eq_span_singleton_of_mem_of_finrank_eq_one (by simpa using hrank) (hmem _) hne
 
 end TauCeti.SymplecticForm
