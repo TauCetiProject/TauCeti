@@ -21,8 +21,8 @@ namespace Matrix
 def mulAddMonoidHom {R m n l : Type*}
     [NonUnitalNonAssocSemiring R] [Fintype n] :
     Matrix m n R →+ Matrix n l R →+ Matrix m l R :=
-  letI : IsScalarTower ℕ R R := ⟨fun n a b ↦ map_nsmul (AddMonoidHom.mulRight b) a n⟩
-  letI : SMulCommClass ℕ R R := ⟨fun n a b ↦ (map_nsmul (AddMonoidHom.mulLeft a) b n).symm⟩
+  letI : IsScalarTower ℕ R R := ⟨fun n a b ↦ map_nsmul (AddMonoidHom.mulRight b) n a⟩
+  letI : SMulCommClass ℕ R R := ⟨fun n a b ↦ (map_nsmul (AddMonoidHom.mulLeft a) n b).symm⟩
   LinearMap.toAddMonoidHom'.comp
     (mulLinearMap ℕ).toAddMonoidHom
 
