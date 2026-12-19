@@ -262,6 +262,54 @@ theorem isSigma_zero_mem_iff_turingReducible {C : Set ℕ} :
       (Primrec.beq.comp Primrec.id (Primrec.const 1)).computableIn.comp hχ, fun x => ?_⟩
     by_cases hx : x ∈ C <;> simp [hx]
 
+/-- Membership in a subset of a primitive-codable type is `Σ⁰₀(Z)` exactly when its encoded image
+is Turing reducible to `Z`. -/
+theorem isSigma_zero_mem_iff_turingReducible_encode_image {S : Set α} :
+    IsSigma Z 0 (· ∈ S) ↔ TuringReducible (Encodable.encode '' S).oracle Z.oracle := by
+  rw [← isSigma_zero_mem_iff_turingReducible]
+  constructor
+  · intro h
+    obtain ⟨b, hb, heq⟩ := isSigma_zero_iff.1 h
+    rcases isEmpty_or_nonempty α with hα | hα
+    · refine isSigma_zero_iff.2 ⟨fun _ => false, ComputableIn.const false, fun n => ?_⟩
+      simp [Set.eq_empty_of_isEmpty S]
+    · obtain ⟨a₀⟩ := hα
+      let dec : ℕ → Bool := fun n =>
+        (Encodable.decode (α := α) n).isSome &&
+          (Encodable.encode ((Encodable.decode (α := α) n).getD a₀) == n) &&
+          b ((Encodable.decode (α := α) n).getD a₀)
+      have hdec_get : ComputableIn {Z.oracle}
+          (fun n => (Encodable.decode (α := α) n).getD a₀) :=
+        (Computable.decode.option_getD (Computable.const a₀)).computableIn
+      have hdec : ComputableIn {Z.oracle} dec :=
+        Primrec.and.computableIn.comp
+          ((Primrec.and.computableIn.comp
+            ((Primrec.option_isSome.computableIn.comp Computable.decode.computableIn).pair
+              (Primrec.beq.computableIn.comp
+                ((Primrec.encode.computableIn.comp hdec_get).pair ComputableIn.id)))).pair
+            (hb.comp hdec_get))
+      refine isSigma_zero_iff.2 ⟨dec, hdec, fun n => ?_⟩
+      simp only [dec, Bool.and_eq_true, beq_iff_eq]
+      constructor
+      · rintro ⟨⟨hsome, henc⟩, hbval⟩
+        obtain ⟨a, ha⟩ := Option.isSome_iff_exists.1 hsome
+        have ha' : (Encodable.decode (α := α) n).getD a₀ = a := by simp [ha]
+        rw [ha'] at henc hbval
+        exact ⟨a, (heq a).1 hbval, henc⟩
+      · rintro ⟨a, haS, rfl⟩
+        simp [Encodable.encodek, (heq a).2 haS]
+  · intro h
+    exact (h.preimage Primrec.encode.computableIn).of_eq fun _ =>
+      Encodable.encode_injective.mem_set_image
+
+/-- A Boolean function on `ℕ` is computable in `Z` exactly when the set where it returns `true`
+is Turing reducible to `Z`. -/
+theorem computableIn_bool_iff_turingReducible {f : ℕ → Bool} :
+    ComputableIn {Z.oracle} f ↔ TuringReducible {n | f n = true}.oracle Z.oracle := by
+  rw [← isSigma_zero_mem_iff_turingReducible, isSigma_zero_iff]
+  exact ⟨fun hf => ⟨f, hf, fun _ => Iff.rfl⟩,
+    fun ⟨b, hb, heq⟩ => hb.of_eq fun n => congrArg Part.some (Bool.eq_iff_iff.2 (heq n))⟩
+
 /-- At the empty oracle, `Σ⁰₀` agrees with Mathlib's `ComputablePred`. -/
 theorem isSigma_zero_empty_iff_computablePred : IsSigma ∅ 0 p ↔ ComputablePred p := by
   rw [isSigma_zero_iff]

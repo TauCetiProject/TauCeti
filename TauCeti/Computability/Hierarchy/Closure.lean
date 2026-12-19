@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Computability.Hierarchy.Basic
+import TauCeti.Computability.Primrec.List
+import TauCeti.Data.List.Sections
 
 /-!
 # Closure and quantifier contraction for arithmetical pointclasses
@@ -422,5 +424,48 @@ theorem IsDelta.forall_le {r : α × ℕ → Prop} (hr : IsDelta Z n r)
     IsDelta Z n (fun x => ∀ y ≤ b x, r (x, y)) := by
   obtain ⟨hrS, hrP⟩ := isDelta_iff.1 hr
   exact isDelta_iff.2 ⟨hrS.forall_le hb, hrP.forall_le hb⟩
+
+/-- Existential quantification over binary lists of a given length preserves `Σ⁰ₙ(Z)`. -/
+theorem IsSigma.exists_boolList_length {r : α × List Bool → Prop} (hr : IsSigma Z n r) :
+    IsSigma Z n fun q : α × ℕ => ∃ σ : List Bool, σ.length = q.2 ∧ r (q.1, σ) := by
+  let enum : ℕ → List (List Bool) := fun k => (List.replicate k [false, true]).sections
+  have henum : Primrec enum :=
+    Primrec.list_sections.comp
+      (Primrec.list_replicate.comp Primrec.id (Primrec.const [false, true]))
+  have hmem : IsSigma Z n fun p : (α × ℕ) × ℕ =>
+      r (p.1.1, (enum p.1.2)[p.2]?.getD []) :=
+    hr.preimage ((ComputableIn.fst.comp ComputableIn.fst).pair
+      ((Primrec.option_getD.comp
+        (Primrec.list_getElem?.comp (henum.comp (Primrec.snd.comp Primrec.fst)) Primrec.snd)
+        (Primrec.const ([] : List Bool))).computableIn))
+  refine (hmem.exists_lt
+    (Primrec.list_length.comp (henum.comp Primrec.snd)).computableIn).of_eq
+    fun q => ?_
+  constructor
+  · rintro ⟨i, hi, hqi⟩
+    refine ⟨(enum q.2)[i], (List.mem_sections_replicate.1 (List.getElem_mem hi)).1, ?_⟩
+    simpa [List.getElem?_eq_getElem hi] using hqi
+  · rintro ⟨σ, hlen, hqσ⟩
+    have hσ : σ ∈ enum q.2 :=
+      List.mem_sections_replicate.2 ⟨hlen, fun b _ => by cases b <;> simp⟩
+    obtain ⟨i, hi, rfl⟩ := List.mem_iff_getElem.1 hσ
+    exact ⟨i, hi, by simpa [List.getElem?_eq_getElem hi] using hqσ⟩
+
+/-- Universal quantification over the value of a `Z`-computable `Option`-valued function preserves
+`Σ⁰ₙ(Z)`. -/
+theorem IsSigma.forall_eq_some {β : Type*} [Primcodable β] {r : α × β → Prop} (hr : IsSigma Z n r)
+    {ev : α → Option β} (hev : ComputableIn {Z.oracle} ev) :
+    IsSigma Z n fun a => ∀ b, ev a = some b → r (a, b) := by
+  rcases isEmpty_or_nonempty β with hβ | ⟨⟨b₀⟩⟩
+  · exact ((isSigma_zero_iff.2 ⟨fun _ => true, ComputableIn.const true, fun _ => by simp⟩).of_le
+      (Nat.zero_le n)).of_eq fun _ => ⟨fun _ b => (hβ.false b).elim, fun _ => trivial⟩
+  · have hnone : IsSigma Z n fun a => ev a = none :=
+      (isSigma_zero_iff.2 ⟨fun a => !(ev a).isSome,
+        (Primrec.not.comp Primrec.option_isSome).computableIn.comp hev,
+        fun a => by cases h : ev a <;> simp [h]⟩).of_le (Nat.zero_le n)
+    have hsome : IsSigma Z n fun a => r (a, (ev a).getD b₀) :=
+      hr.preimage (ComputableIn.id.pair
+        ((Primrec.option_getD.comp Primrec.id (Primrec.const b₀)).computableIn.comp hev))
+    exact (hnone.or hsome).of_eq fun a => by cases ev a <;> simp
 
 end TauCeti.ArithmeticalHierarchy
