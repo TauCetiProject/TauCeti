@@ -815,19 +815,6 @@ private theorem sum_layerCols_eq
       ← Int.cast_natCast, ← Int.cast_mul, mul_comm, Int.sign_mul_natAbs]
 
 
-omit [NeZero (2 : K)] in
-/-- The counts of the elements satisfying a predicate and of those failing it add up
-to the total count, read in `K`. -/
-private theorem card_filter_add_card_filter_not_cast {α : Type*} [Fintype α] (p : α → Prop)
-    [DecidablePred p] :
-    (#{x | p x} : K) + #{x | ¬p x} = card α := by
-  have h := Finset.card_filter_add_card_filter_not (s := (Finset.univ : Finset α)) (p := p)
-  rw [Finset.card_univ] at h
-  have h2 : ((#{x | p x} + #{x | ¬p x} : ℕ) : K) = (card α : K) :=
-    congrArg (Nat.cast (R := K)) h
-  push_cast at h2
-  exact h2
-
 /-- **The product of the layer minors is `K`-highest for the rows**, of the weight of
 the lowest `K`-type of `l`, shifted by `-γ + n' / 2`: the layer contributions of a row
 sum to its relative weight, and the vacuum weight plus the relative weight is the
@@ -855,21 +842,7 @@ private theorem jointHarmonicPoly_isKHighest_rows
     funext a
     simp only [Pi.add_apply, Finset.sum_apply]
     rw [hm.sum_layerRows_eq hgap a]
-    have hcard_eq : #{c : I' | boolSign s a = boolSign t c} = #{c : I' | s a = t c} :=
-      congrArg Finset.card (Finset.filter_congr
-        (fun c _ ↦ boolSign_eq_boolSign_iff))
-    have hcard_ne : #{c : I' | boolSign s a ≠ boolSign t c} = #{c : I' | s a ≠ t c} :=
-      congrArg Finset.card (Finset.filter_congr
-        (fun c _ ↦ not_congr boolSign_eq_boolSign_iff))
-    have hsum : (#{c : I' | s a = t c} : K) + (#{c : I' | s a ≠ t c} : K) =
-        (card I' : K) :=
-      card_filter_add_card_filter_not_cast (fun c ↦ s a = t c)
-    rw [hcard_eq, hcard_ne, (lowestKType_congr_sign (s := boolSign s) (s' := s)
-      (fun i j ↦ boolSign_eq_boolSign_iff) l a), fockRelWeight_def]
-    push_cast
-    rw [← hsum]
-    field_simp
-    ring
+    exact (lowestKType_cast_eq_add_fockRelWeight s t γ l a).symm
   rwa [hweight] at hprod
 
 omit [DecidableEq I'] [NeZero (2 : K)] in
@@ -903,24 +876,7 @@ private theorem jointHarmonicPoly_cols_weight (hm : IsMatching gap s t γ' γ l 
     funext c
     simp only [Pi.add_apply, Finset.sum_apply]
     rw [hm.sum_layerCols_eq hgap' c]
-    have hcard_eq : #{a : I | boolSign t c = boolSign s a} = #{a : I | s a = t c} :=
-      congrArg Finset.card (Finset.filter_congr
-        (fun a _ ↦ boolSign_eq_boolSign_iff.trans eq_comm))
-    have hcard_ne : #{a : I | boolSign t c ≠ boolSign s a} = #{a : I | s a ≠ t c} :=
-      congrArg Finset.card (Finset.filter_congr
-        (fun a _ ↦ (not_congr boolSign_eq_boolSign_iff).trans (not_congr eq_comm)))
-    have hne2 : #{a : I | t c ≠ s a} = #{a : I | s a ≠ t c} :=
-      congrArg Finset.card (Finset.filter_congr (fun a _ ↦ not_congr eq_comm))
-    have hsum : (#{a : I | s a = t c} : K) + (#{a : I | s a ≠ t c} : K) =
-        (card I : K) :=
-      card_filter_add_card_filter_not_cast (fun a ↦ s a = t c)
-    rw [hcard_eq, hcard_ne, (lowestKType_congr_sign (s := boolSign t) (s' := t)
-      (fun i j ↦ boolSign_eq_boolSign_iff) m c),
-      fockRelWeight_def, hne2]
-    push_cast
-    rw [← hsum]
-    field_simp
-    ring
+    exact (lowestKType_cast_eq_add_fockRelWeight t s γ' m c).symm
 
 /-- **The product of the layer minors is `K`-highest for the columns**, of the weight
 of the lowest `K`-type of `m`, shifted by `-γ' + n / 2`. -/
