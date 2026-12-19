@@ -87,7 +87,7 @@ dimension one. -/
 theorem coe_ne_of_ringKrullDim_stalk_ne_one {X : Scheme.{u}} (x : CodimensionOnePoint X) {p : X}
     (hp : ringKrullDim (X.presheaf.stalk p) ≠ 1) : (x : X) ≠ p := by
   rintro rfl
-  exact hp (by rw [ringKrullDim_stalk_eq_coheight, x.property]; rfl)
+  exact hp (by rw [ringKrullDim_stalk_eq_coheight, x.property, WithBot.coe_one])
 
 /-- A codimension-one point lies outside an open subset `U` exactly when it is the generic point
 of one of the prime divisors `closure {Dᵢ}` whose union is the complement of `U`. -/

@@ -36,6 +36,8 @@ transforms of the old components and one new exceptional component.
 
 ## Main results
 
+* `IdealSheafData.mem_isoLocus_blowupToBase_ker_fromSpecResidueField`: the blowup at a closed
+  point `p` is an isomorphism over every point other than `p`.
 * `IdealSheafData.existsUnique_blowupToBase_ker_fromSpecResidueField_apply_eq`: every point other
   than `p` has exactly one point above it; this holds for every closed point `p`.
 * `IdealSheafData.existsUnique_codimensionOnePoint_blowupToBase_ker_fromSpecResidueField_eq`:
@@ -66,8 +68,8 @@ namespace AlgebraicGeometry.Scheme.IdealSheafData
 
 variable {X : Scheme.{u}} {p : X}
 
-/-- The blowup at `p` is an isomorphism over every point outside the closure of `p`. -/
-private theorem mem_isoLocus_blowupToBase_ker_fromSpecResidueField
+/-- The blowup at a closed point `p` is an isomorphism over every point other than `p`. -/
+theorem mem_isoLocus_blowupToBase_ker_fromSpecResidueField
     (hp : IsClosed ({p} : Set X)) {x : X} (hx : x ≠ p) :
     x ∈ (X.fromSpecResidueField p).ker.blowupToBase.isoLocus :=
   (X.fromSpecResidueField p).ker.blowupToBase.mem_isoLocus_iff_notMem_centre.mpr fun h ↦ hx <| by
@@ -152,44 +154,44 @@ image, of which it is the only preimage. -/
 def pointBlowupCodimensionOnePointEquiv (hp : IsClosed ({p} : Set X))
     (hdim : ringKrullDim (X.presheaf.stalk p) = 2) :
     CodimensionOnePoint (X.fromSpecResidueField p).ker.blowup ≃
-      Option (CodimensionOnePoint X) where
-  toFun y :=
-    haveI := Classical.dec ((X.fromSpecResidueField p).ker.blowupToBase y = p)
-    if hy : (X.fromSpecResidueField p).ker.blowupToBase y = p then none else
-      some ⟨_, (coheight_blowupToBase_ker_fromSpecResidueField_apply hp hy).trans y.property⟩
-  invFun x := x.elim
-    (existsUnique_codimensionOnePoint_blowupToBase_ker_fromSpecResidueField_eq hp
-      hdim).exists.choose
-    fun x ↦
-      have h := (existsUnique_blowupToBase_ker_fromSpecResidueField_apply_eq hp
-        (x.coe_ne_of_ringKrullDim_stalk_ne_one (hdim ▸ by decide))).exists.choose_spec
-      ⟨_, (coheight_blowupToBase_ker_fromSpecResidueField_apply hp
-        (by rw [h]; exact x.coe_ne_of_ringKrullDim_stalk_ne_one (hdim ▸ by decide))).symm.trans
-          ((congrArg coheight h).trans x.property)⟩
-  left_inv y := by
-    by_cases hy : (X.fromSpecResidueField p).ker.blowupToBase y = p
-    · simp only [hy, dite_true, Option.elim_none]
-      exact (existsUnique_codimensionOnePoint_blowupToBase_ker_fromSpecResidueField_eq
-        hp hdim).unique (existsUnique_codimensionOnePoint_blowupToBase_ker_fromSpecResidueField_eq
-          hp hdim).exists.choose_spec hy
-    · simp only [hy, dite_false, Option.elim_some]
-      have hx := CodimensionOnePoint.coe_ne_of_ringKrullDim_stalk_ne_one
-        ⟨_, (coheight_blowupToBase_ker_fromSpecResidueField_apply hp hy).trans y.property⟩
-        (p := p) (hdim ▸ by decide)
-      exact Subtype.ext ((existsUnique_blowupToBase_ker_fromSpecResidueField_apply_eq hp
-        hx).unique (existsUnique_blowupToBase_ker_fromSpecResidueField_apply_eq hp
-          hx).exists.choose_spec rfl)
-  right_inv x := by
-    cases x with
-    | none =>
-      simp only [Option.elim_none,
-        (existsUnique_codimensionOnePoint_blowupToBase_ker_fromSpecResidueField_eq
-          hp hdim).exists.choose_spec, dite_true]
-    | some x =>
-      have hx := x.coe_ne_of_ringKrullDim_stalk_ne_one (p := p) (hdim ▸ by decide)
-      simp only [Option.elim_some,
-        (existsUnique_blowupToBase_ker_fromSpecResidueField_apply_eq hp hx).exists.choose_spec,
-        hx, dite_false]
+      Option (CodimensionOnePoint X) :=
+  have hne : ringKrullDim (X.presheaf.stalk p) ≠ 1 := by rw [hdim]; decide
+  { toFun y :=
+      haveI := Classical.dec ((X.fromSpecResidueField p).ker.blowupToBase y = p)
+      if hy : (X.fromSpecResidueField p).ker.blowupToBase y = p then none else
+        some ⟨_, (coheight_blowupToBase_ker_fromSpecResidueField_apply hp hy).trans y.property⟩
+    invFun x := x.elim
+      (existsUnique_codimensionOnePoint_blowupToBase_ker_fromSpecResidueField_eq hp
+        hdim).exists.choose
+      fun x ↦
+        have h := (existsUnique_blowupToBase_ker_fromSpecResidueField_apply_eq hp
+          (x.coe_ne_of_ringKrullDim_stalk_ne_one hne)).exists.choose_spec
+        ⟨_, (coheight_blowupToBase_ker_fromSpecResidueField_apply hp
+          (by rw [h]; exact x.coe_ne_of_ringKrullDim_stalk_ne_one hne)).symm.trans
+            ((congrArg coheight h).trans x.property)⟩
+    left_inv y := by
+      by_cases hy : (X.fromSpecResidueField p).ker.blowupToBase y = p
+      · simp only [hy, dite_true, Option.elim_none]
+        exact (existsUnique_codimensionOnePoint_blowupToBase_ker_fromSpecResidueField_eq
+          hp hdim).unique (existsUnique_codimensionOnePoint_blowupToBase_ker_fromSpecResidueField_eq
+            hp hdim).exists.choose_spec hy
+      · simp only [hy, dite_false, Option.elim_some]
+        have hx := CodimensionOnePoint.coe_ne_of_ringKrullDim_stalk_ne_one
+          ⟨_, (coheight_blowupToBase_ker_fromSpecResidueField_apply hp hy).trans y.property⟩ hne
+        exact Subtype.ext ((existsUnique_blowupToBase_ker_fromSpecResidueField_apply_eq hp
+          hx).unique (existsUnique_blowupToBase_ker_fromSpecResidueField_apply_eq hp
+            hx).exists.choose_spec rfl)
+    right_inv x := by
+      cases x with
+      | none =>
+        simp only [Option.elim_none,
+          (existsUnique_codimensionOnePoint_blowupToBase_ker_fromSpecResidueField_eq
+            hp hdim).exists.choose_spec, dite_true]
+      | some x =>
+        have hx := x.coe_ne_of_ringKrullDim_stalk_ne_one hne
+        simp only [Option.elim_some,
+          (existsUnique_blowupToBase_ker_fromSpecResidueField_apply_eq hp hx).exists.choose_spec,
+          hx, dite_false] }
 
 variable {X}
 
@@ -212,7 +214,7 @@ theorem pointBlowupCodimensionOnePointEquiv_apply_eq_some_iff (hp : IsClosed ({p
       (X.fromSpecResidueField p).ker.blowupToBase y = x := by
   simp only [pointBlowupCodimensionOnePointEquiv, Equiv.coe_fn_mk]
   split_ifs with hy
-  · simpa [hy] using (x.coe_ne_of_ringKrullDim_stalk_ne_one (hdim ▸ by decide)).symm
+  · simpa [hy] using (x.coe_ne_of_ringKrullDim_stalk_ne_one (by rw [hdim]; decide)).symm
   · simp [Subtype.ext_iff]
 
 /-- The codimension-one point of the blowup corresponding to `none` is the generic point of the

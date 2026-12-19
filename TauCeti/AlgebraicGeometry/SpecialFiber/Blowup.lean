@@ -86,8 +86,7 @@ theorem specialFiberMultiplicity_comp_pointBlowupCodimensionOnePointEquiv_symm_s
     intro h
     simpa using (X.pointBlowupCodimensionOnePointEquiv_apply_eq_none_iff hp hdim _).mpr h
   rw [specialFiberMultiplicity_comp_of_mem_isoLocus toBase _ π _
-    ((X.fromSpecResidueField p).ker.blowupToBase.mem_isoLocus_of_centre_eq_singleton
-      (IdealSheafData.centre_blowupToBase_ker_fromSpecResidueField hp hdim) hne)]
+    (IdealSheafData.mem_isoLocus_blowupToBase_ker_fromSpecResidueField hp hne)]
   exact congrArg _ (Subtype.ext hx)
 
 omit [IsIntegral X] [IsNoetherian X] in
@@ -116,7 +115,7 @@ theorem natCast_specialFiberMultiplicity_comp_blowupToBase_of_apply_eq [IsLocall
     IdealSheafData.isRegularLocalRing_stalk_blowup_ker_fromSpecResidueField hdim hy
   have : IsDiscreteValuationRing ((X.fromSpecResidueField p).ker.blowup.presheaf.stalk y) :=
     TauCeti.IsRegularLocalRing.isDiscreteValuationRing_iff_ringKrullDim_eq_one.mpr (by
-      rw [ringKrullDim_stalk_eq_coheight, y.property]; rfl)
+      rw [ringKrullDim_stalk_eq_coheight, y.property, WithBot.coe_one])
   rw [← key, Ideal.localOrder_span_singleton_eq_ord]
   have hcoe := specialFiberMultiplicity_coe ((X.fromSpecResidueField p).ker.blowupToBase ≫ toBase)
     π y

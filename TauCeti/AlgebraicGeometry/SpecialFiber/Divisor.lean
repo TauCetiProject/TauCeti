@@ -72,10 +72,7 @@ theorem specialFiberMultiplicity_comp_of_mem_isoLocus {Y : Scheme.{u}} [IsIntegr
     (g ≫ toBase).specialFiberMultiplicity π y = toBase.specialFiberMultiplicity π
       ⟨g y, (g.coheight_apply_of_mem_isoLocus hy).trans y.property⟩ := by
   have := g.isIso_stalkMap_of_mem_isoLocus hy
-  have := g.le_isoLocus_iff.mp le_rfl
-  -- The iso locus is a nonempty open subset of the irreducible `X` inside the range of `g`.
-  have : IsDominant g := ⟨(g.isoLocus.isOpen.dense ⟨_, hy⟩).mono fun x hx ↦
-    (g.existsUnique_apply_eq_of_isIso_morphismRestrict _ hx).exists⟩
+  have := g.isDominant_of_mem_isoLocus hy
   apply Nat.cast_injective (R := ℤ)
   rw [specialFiberMultiplicity_coe, specialFiberMultiplicity_coe, comp_appTop,
     CommRingCat.comp_apply, ← g.ord_functionFieldMap_of_isIso_stalkMap]

@@ -61,6 +61,8 @@ open neighbourhood of that point.
   isomorphisms of stalks and is quasi-finite.
 * `AlgebraicGeometry.Scheme.Hom.coheight_apply_of_mem_isoLocus`: over the iso locus, `f`
   preserves the coheight of points.
+* `AlgebraicGeometry.Scheme.Hom.isDominant_of_mem_isoLocus`: a morphism to an irreducible scheme
+  with nonempty iso locus is dominant.
 * `AlgebraicGeometry.Scheme.Hom.le_isoLocus_of_isDominant_of_comp_eq_ι`: a separated morphism with
   reduced source is an isomorphism over an open over which it has a section with dense range.
 
@@ -289,6 +291,14 @@ theorem coheight_apply_of_mem_isoLocus (f : X ⟶ Y) {x : X} (hx : f x ∈ f.iso
   refine WithBot.coe_injective ?_
   rw [← ringKrullDim_stalk_eq_coheight, ← ringKrullDim_stalk_eq_coheight]
   exact ringKrullDim_eq_of_ringEquiv (asIso (f.stalkMap x)).commRingCatIsoToRingEquiv
+
+/-- A morphism to an irreducible scheme with nonempty iso locus is dominant: the iso locus is a
+nonempty, hence dense, open subset of the target, and it lies in the range. -/
+theorem isDominant_of_mem_isoLocus [PreirreducibleSpace Y] (f : X ⟶ Y) {y : Y}
+    (hy : y ∈ f.isoLocus) : IsDominant f :=
+  have := f.le_isoLocus_iff.mp le_rfl
+  ⟨(f.isoLocus.isOpen.dense ⟨_, hy⟩).mono fun _ hx ↦
+    (f.existsUnique_apply_eq_of_isIso_morphismRestrict _ hx).exists⟩
 
 /-- A morphism is quasi-finite at the points lying over its iso locus. -/
 theorem quasiFiniteAt_of_mem_isoLocus (f : X ⟶ Y) {x : X} (hx : f x ∈ f.isoLocus) :
