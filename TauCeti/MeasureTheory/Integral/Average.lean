@@ -69,7 +69,7 @@ inner product spaces (`InnerProduct`), change of variables and scalar multiples 
   average over it is at most the integral of the extended norm over it.
 * `TauCeti.average_mono_ae`: the average of integrable real functions is monotone under an almost
   everywhere inequality.
-* `TauCeti.setAverage_pos_of_isOpen`: a real function continuous, almost everywhere nonnegative
+* `IsOpen.setAverage_pos`: a real function continuous, almost everywhere nonnegative
   and integrable on an open set of finite measure, and positive at one of its points, has positive
   average over it.
 * `TauCeti.setLAverage_enorm_eq_ofReal_setAverage_norm`: the mean of the extended norm of an
@@ -229,7 +229,7 @@ theorem average_mono_ae {f g : X → ℝ} (hf : Integrable f μ) (hg : Integrabl
 
 /-- A real function continuous, almost everywhere nonnegative and integrable on an open set of
 finite measure has positive average over the set once it is positive at some point of the set. -/
-theorem setAverage_pos_of_isOpen [TopologicalSpace X] [μ.IsOpenPosMeasure] {U : Set X}
+theorem _root_.IsOpen.setAverage_pos [TopologicalSpace X] [μ.IsOpenPosMeasure] {U : Set X}
     {g : X → ℝ} {y : X} (hU : IsOpen U) (hfin : μ U ≠ ⊤) (hg : ContinuousOn g U)
     (hnn : 0 ≤ᵐ[μ.restrict U] g) (hi : IntegrableOn g U μ) (hy : y ∈ U) (hpos : 0 < g y) :
     0 < ⨍ z in U, g z ∂μ := by

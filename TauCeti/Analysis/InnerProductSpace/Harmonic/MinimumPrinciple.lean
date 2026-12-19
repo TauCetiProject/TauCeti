@@ -17,7 +17,7 @@ A superharmonic function attaining its minimum on a connected open set is consta
 On an arbitrary open set, a lower bound on its lower limits at the frontier and at infinity
 holds throughout the set. Both statements allow poles. Preconnectedness cannot be dropped
 from the first: an open set satisfies the strong minimum principle exactly when it is
-preconnected (`isPreconnected_iff_forall_isSuperharmonicOn_isMinOn_eqOn_const`).
+preconnected (`IsOpen.isPreconnected_iff_forall_isSuperharmonicOn_isMinOn_eqOn_const`).
 
 For comparison with a continuous subharmonic function `u`, the difference `s - u` satisfies
 the super-mean-value inequality along the radii supplied by `SubharmonicOn`. In particular,
@@ -131,7 +131,8 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDim
 /-- The strong minimum principle characterizes preconnected open sets: an open set is
 preconnected exactly when every superharmonic function on it that attains its minimum is
 constant there. -/
-theorem isPreconnected_iff_forall_isSuperharmonicOn_isMinOn_eqOn_const (hΩ : IsOpen Ω) :
+theorem _root_.IsOpen.isPreconnected_iff_forall_isSuperharmonicOn_isMinOn_eqOn_const
+    (hΩ : IsOpen Ω) :
     IsPreconnected Ω ↔ ∀ s : E → EReal, IsSuperharmonicOn s Ω μ → ∀ a ∈ Ω,
       IsMinOn s Ω a → EqOn s (Function.const E (s a)) Ω := by
   refine ⟨fun hconn s hs a ha hmin ↦ hs.eqOn_const_of_isMinOn hΩ hconn ha hmin, fun h ↦ ?_⟩
