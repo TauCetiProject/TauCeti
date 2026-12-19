@@ -77,7 +77,12 @@ parameters contain the whole half-line `{-t | t > 0}`, and
 `TauCeti.IsClassicalElliptic.exists_negPow_eq_integral_sub_of_sub_smul_eq_add` describes `A^{-σ}`
 as Balakrishnan's integral of the parametrices over all `t > 0`, with no integer powers of `A`,
 modulo an operator `L²(M, μ) → H^{s d}(M)` for `s d < min N K`
-(`TauCeti.exists_negPow_eq_integral_chartSobolevExpansionResolventParametrix_sub`).
+(`TauCeti.exists_negPow_eq_integral_chartSobolevExpansionResolventParametrix_sub`). Its integrand
+is integrable in operator norm
+(`TauCeti.integrableOn_rpow_smul_chartSobolevExpansionResolventParametrix`), and read in
+`H^{-m'}(M)`, `m' ≥ 0`, the parametrix `G_z` is `-z⁻¹` times the chart quantization of the symbols
+`ψ₁ᵢ Bₙ,ᵢ(z⁻¹)` of order `0`
+(`TauCeti.chartSobolevInclusion_comp_chartSobolevExpansionResolventParametrix`).
 
 ## Main definitions
 
@@ -105,9 +110,14 @@ modulo an operator `L²(M, μ) → H^{s d}(M)` for `s d < min N K`
 * `exists_chartSobolevExtension_comp_chartSobolevExpansionResolventParametrix_sub_smul_eq_add` in
   the namespace `TauCeti`: it is a right parametrix of `P - z` on the Sobolev scale, with
   remainders bounded uniformly in all `z ≠ 0` whose reciprocals lie in the parameter sets.
+* `TauCeti.chartSobolevInclusion_comp_chartSobolevExpansionResolventParametrix`: read in
+  `H^{-m'}(M)`, it is `-z⁻¹` times the chart quantization of the truncated parametrices
+  `ψ₁ᵢ Bₙ,ᵢ(z⁻¹)`.
 * `TauCeti.exists_negPow_eq_integral_chartSobolevExpansionResolventParametrix_sub`: the negative
   powers `A^{-σ}`, `0 < σ < 1`, as Balakrishnan's integral of these parametrices over the whole
   half-line.
+* `TauCeti.integrableOn_rpow_smul_chartSobolevExpansionResolventParametrix`: the integrand of that
+  integral is integrable in operator norm.
 
 ## References
 
@@ -461,6 +471,35 @@ theorem exists_chartSobolevInclusion_comp_chartSobolevExpansionResolventParametr
       (hp := hp i) (a := b i) N) hφ
     fun _ hz ↦ chartSobolevExpansionResolventParametrix_eq_chartSobolevExtension he φ ψ₁ θ hp b N hz
 
+/-- **The resolvent parametrix of an expansion through the truncated parametrices.** For a
+spectral parameter `z` whose reciprocal lies in every parameter set, and `m' ≥ 0` with
+`-d ≤ m'`, the resolvent parametrix of an expansion on the Sobolev scale, followed by the
+inclusion `H^d(M) ⊆ H^{-m'}(M)`, is `-z⁻¹` times the chart quantization `H⁰(M) → H^{-m'}(M)` of
+the symbols `ψ₁ᵢ Bₙ,ᵢ(z⁻¹)`, the truncated right parametrices of `1 - z⁻¹ (pᵢ + bᵢ₀ + bᵢ₁ + ⋯)`
+(`TauCeti.WeakParameterSymbol.expansionRightNormalizedResolventParametrix`) cut off by `ψ₁ᵢ`,
+viewed as symbols of order `m'`. This is the form integrated by Balakrishnan's formula in
+`TauCeti.exists_classicalSymbol_forall_integral_comp_chartSobolevQuantization_comp_eq_sub`. -/
+theorem chartSobolevInclusion_comp_chartSobolevExpansionResolventParametrix
+    (hφ : ∀ x, ∑ i, (e i).cutoffPullback (he i) (φ i) 1 x = 1) {z : ℂ} (hz : ∀ i, z⁻¹ ∈ R i)
+    {m' : ℝ} (hm' : 0 ≤ m') (hmd : -d ≤ m') :
+    chartSobolevInclusion he φ (by linarith : (0 : ℝ) - m' ≤ d) ∘L
+        chartSobolevExpansionResolventParametrix he φ ψ₁ θ hp b N z =
+      (-z⁻¹) • chartSobolevQuantization he φ θ φ (fun i ↦ Symbol.inclusion
+        (by linarith : (0 + 0 : ℝ) ≤ m') (((WeakParameterSymbol.ofSymbol (Symbol.ofSpatial
+          (fun x ↦ ψ₁ i x • ContinuousLinearMap.id ℂ ℂ) ((ψ₁ i).contDiff.smul contDiff_const))).comp
+            (WeakParameterSymbol.expansionRightNormalizedResolventParametrix (p i) (hp i) (b i)
+              N)).eval z⁻¹))
+        (fun i ↦ (WeakParameterSymbol.hasCompactSpatialSupport_eval_ofSymbol_ofSpatial_comp
+          (ψ₁ i).contDiff (ψ₁ i).hasCompactSupport _ _).inclusion (by linarith)) 0 := by
+  -- Both sides send a smooth function `u` to `-z⁻¹ G(z⁻¹) u`, read in `H^{-m'}(M)`.
+  refine LinearMap.rangeClosure_ext _ fun u ↦ ?_
+  rw [ContinuousLinearMap.comp_apply,
+    chartSobolevExpansionResolventParametrix_toChartSobolevSpace he φ ψ₁ θ hp b N hφ hz,
+    smul_apply, chartSobolevQuantization_toChartSobolevSpace he θ φ hφ,
+    patchedExpansionRightNormalizedResolventParametrix_def]
+  simp only [LinearMap.rangeClosureMap_toRangeClosure, map_smul, patchedSymbolQuantization_apply,
+    Symbol.coefficient_inclusion, WeakParameterSymbol.eval_eq_toSymbol _ (hz _)]
+
 /-- **Continuity of the resolvent parametrix of an expansion in the spectral parameter.** For
 `ρ < d`, the resolvent parametrix of an expansion on the Sobolev scale, followed by the inclusion
 `H^d(M) ⊆ H^ρ(M)`, depends continuously in operator norm on the spectral parameters `z ≠ 0` whose
@@ -779,14 +818,52 @@ theorem exists_negPow_eq_integral_chartSobolevExpansionResolventParametrix_sub
   obtain ⟨V, C, hV⟩ :=
     exists_chartSobolevExtension_comp_chartSobolevExpansionResolventParametrix_sub_smul_eq_add he φ
       ψ₁ θ hP hφ hφψ hψψ₁ hψ₁θ ha hp b hN hK hpa hd
-  -- Every spectral parameter `-t`, `t > 0`, has its reciprocal `-t⁻¹` in every `Rᵢ`.
-  have hΛ (t : ℝ) (ht : 0 < t) : -(t : ℂ) ≠ 0 ∧ ∀ i, (-(t : ℂ))⁻¹ ∈ R i := by
-    refine ⟨neg_ne_zero.2 (Complex.ofReal_ne_zero.2 ht.ne'), fun i ↦ ?_⟩
-    rw [inv_neg, ← Complex.ofReal_inv, ← Complex.ofReal_neg]
-    exact hRneg i _ (neg_neg_iff_pos.2 (inv_pos.2 ht))
   exact hPe.exists_negPow_eq_integral_sub_of_sub_smul_eq_add hA h hpos hker s hσ hσ1 le_rfl
-    (by linarith : d - 1 ≤ d) hsNK (Λ := {z | z ≠ 0 ∧ ∀ i, z⁻¹ ∈ R i}) hΛ
-    (fun z hz ↦ (hV z hz.1 hz.2).1) (C := C) (fun z hz ↦ (hV z hz.1 hz.2).2)
+    (by linarith : d - 1 ≤ d) hsNK (Λ := {z | z ≠ 0 ∧ ∀ i, z⁻¹ ∈ R i})
+    (fun _ ↦ neg_ofReal_ne_zero_and_forall_inv_mem hRneg) (fun z hz ↦ (hV z hz.1 hz.2).1)
+    (C := C)
+    (fun z hz ↦ (hV z hz.1 hz.2).2)
+    (continuousOn_chartSobolevInclusion_comp_chartSobolevExpansionResolventParametrix he φ ψ₁ θ hp
+      b N hφ (by linarith : d - 1 < d))
+
+/-- **The integrand of the negative powers is integrable.** Under the hypotheses of
+`TauCeti.exists_negPow_eq_integral_chartSobolevExpansionResolventParametrix_sub`, with `P` only
+assumed classical of order `d` rather than elliptic, for `0 < σ < 1` the integrand
+`t ↦ t ^ (-σ) G_{-t}` of Balakrishnan's integral there, with `G_z` the resolvent parametrices of
+the expansions on the Sobolev scale read in `L²(M, μ)`, is integrable on `(0, ∞)` in operator
+norm. So bounded operators may be moved through that integral. -/
+theorem integrableOn_rpow_smul_chartSobolevExpansionResolventParametrix
+    (hP : P ∈ classicalPseudodifferentialOperators d)
+    (hφψ : ∀ i, ∀ᶠ y in 𝓝ˢ (tsupport (φ i)), ψ i y = 1)
+    (hψψ₁ : ∀ i, ∀ᶠ y in 𝓝ˢ (tsupport (ψ i)), ψ₁ i y = 1)
+    (hψ₁θ : ∀ i, ∀ y ∈ tsupport (ψ₁ i), θ i y = 1) {a : ι → Symbol n ℂ ℂ d}
+    (ha : ∀ i (u : 𝓢(CoordinateSpace n, ℂ)) (y : CoordinateSpace n),
+      quantizeSchwartzValue (a i).coefficient u y = (e i).complexChartCompression (he i)
+        (θ i) (θ i) P (ContMDiffMap.ofContDiff u (u.smooth ⊤)) y)
+    {R : ι → Opens ℂ} (hRneg : ∀ i, ∀ t : ℝ, t < 0 → (t : ℂ) ∈ R i) {p : ι → Symbol n ℂ ℂ d}
+    (hp : ∀ i, (p i).IsParameterElliptic (R i))
+    (b : ι → (l : ℕ) → Symbol n ℂ ℂ (d - ((l + 1 : ℕ) : ℝ))) {N K : ℕ} (hN : N ≠ 0)
+    (hK : K ≠ 0) {q : ι → Symbol n ℂ ℂ (d - ((min N K : ℕ) : ℝ))}
+    (hpa : ∀ i, ∀ y ∈ tsupport (ψ i), ∀ ξ, (p i).coefficient (y, ξ) +
+      ∑ l ∈ Finset.range (K - 1), (b i l).coefficient (y, ξ) + (q i).coefficient (y, ξ) =
+        (a i).coefficient (y, ξ))
+    (hA : IsSelfAdjoint (chartSobolevRealization hμ he φ hφ P hd))
+    (h : (chartSobolevRealization hμ he φ hφ P hd).HasCompactResolvent)
+    (hpos : ∀ u : (chartSobolevRealization hμ he φ hφ P hd).domain,
+      0 ≤ RCLike.re (inner ℂ (chartSobolevRealization hμ he φ hφ P hd u) (u : Lp ℂ 2 μ)))
+    (hker : (chartSobolevRealization hμ he φ hφ P hd).ker = ⊥) {σ : ℝ} (hσ : 0 < σ)
+    (hσ1 : σ < 1) :
+    IntegrableOn (fun t : ℝ ↦ t ^ (-σ) • (chartSobolevToLp μ he φ hμ hφ hd ∘L
+      chartSobolevExpansionResolventParametrix he φ ψ₁ θ hp b N (-t) ∘L
+        ((chartSobolevSpaceZeroEquivLp μ he φ hμ hφ).symm : Lp ℂ 2 μ →L[ℂ] _))) (Ioi 0) := by
+  obtain ⟨V, C, hV⟩ :=
+    exists_chartSobolevExtension_comp_chartSobolevExpansionResolventParametrix_sub_smul_eq_add he φ
+      ψ₁ θ hP hφ hφψ hψψ₁ hψ₁θ ha hp b hN hK hpa hd
+  exact integrableOn_rpow_smul_of_sub_smul_eq_add hA h hpos hker hP hσ hσ1 le_rfl
+    (by linarith : d - 1 ≤ d) (Nat.cast_pos.2 (lt_min (Nat.pos_of_ne_zero hN)
+      (Nat.pos_of_ne_zero hK))) (Λ := {z | z ≠ 0 ∧ ∀ i, z⁻¹ ∈ R i})
+    (fun _ ↦ neg_ofReal_ne_zero_and_forall_inv_mem hRneg) (fun z hz ↦ (hV z hz.1 hz.2).1)
+    (fun z hz ↦ (hV z hz.1 hz.2).2)
     (continuousOn_chartSobolevInclusion_comp_chartSobolevExpansionResolventParametrix he φ ψ₁ θ hp
       b N hφ (by linarith : d - 1 < d))
 
