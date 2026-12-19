@@ -37,8 +37,9 @@ so is its Lie bracket. This removes the coadjoint orbit directions from the mode
   since `μ_V` is coadjoint-equivariant.
 * **The moment map of the model is read off the fibre.** At every class,
   `μ_Y [g, a, v] = ν + a ∘ P + μ_V(v) ∘ R`, without the factor `Ad*_g`
-  (`TauCeti.CotangentBundle.balancedProductInducedMomentMap_mk_of_isMulCommutative`), so `μ_Y` is
-  `G`-invariant.
+  (`TauCeti.CotangentBundle.balancedProductInducedMomentMap_mk_of_isMulCommutative`, which holds
+  for every induced space `G ×_K N` of a commutative group), so `μ_Y` is `G`-invariant
+  (`TauCeti.CotangentBundle.balancedProductInducedMomentMap_smul_of_isMulCommutative`).
 * **Its image.** The image of `μ_Y` is that of the fibre map
   (`TauCeti.CotangentBundle.range_balancedProductInducedMomentMap_of_isMulCommutative`), the set
   of covectors `c` whose restriction to `𝔨` lies in `ν|_𝔨 + μ_V(V)`
@@ -47,12 +48,14 @@ so is its Lie bracket. This removes the coadjoint orbit directions from the mode
   map, a cone for a torus.
 * **Its stabilizers.** The stabilizer of `[g, a, v]` is the stabilizer `K_v` of `v` in the slice
   representation (`TauCeti.CotangentBundle.stabilizer_mk_of_isMulCommutative`): conjugation is
-  trivial, and `K` fixes the coordinate `a`.
+  trivial (`TauCeti.BalancedProduct.stabilizer_mk_toRightTranslation_of_isMulCommutative`), and `K`
+  fixes the coordinate `a`.
 
 The local normal form then reads as follows
-(`TauCeti.CotangentBundle.exists_partialDiffeomorph_apply_eq_localModelMap`). Given a linear normal
-form `e : (𝔪 × 𝔪*) × V ≃ T_p M` of `σ_p`, carrying the canonical form of `𝔪 × 𝔪*` plus the slice
-form to `σ_p`, sending `(m, 0, 0)` to the orbit direction `(j m)_M(p)` and `K`-equivariant on `V`,
+(`TauCeti.CotangentBundle.exists_partialDiffeomorph_localModelMap_eq_of_isMulCommutative`). Given a
+linear normal form `e : (𝔪 × 𝔪*) × V ≃ T_p M` of `σ_p`, carrying the canonical form of `𝔪 × 𝔪*`
+plus the slice form to `σ_p`, sending `(m, 0, 0)` to the orbit direction `(j m)_M(p)` and
+`K`-equivariant on `V`,
 there is a `G`-equivariant symplectomorphism `Φ` from a `G`-invariant open neighbourhood of `p` onto
 an open subset of `Y`, with `Φ p = [1, 0, 0]`, such that a point `x` with `Φ x = [g, a, v]` has
 
@@ -61,13 +64,15 @@ an open subset of `Y`, with `Φ p = [1, 0, 0]`, such that a point `x` with `Φ x
 The general normal form is stated for a splitting `𝔤 = 𝔨 ⊕ j(𝔪) ⊕ 𝔮`, where `𝔮` carries the
 Kirillov form of `ν` and the linear normal form must be compatible with `ν ⁅j m, ζ⁆ = 0`; for a
 commutative group the coadjoint orbit of `ν` is a point, so `𝔮 = 0` and the bracket condition holds
-automatically. Linear normal forms of this shape come from the equivariant linear normal form at
-`p` (`exists_equivariant_isSymplectomorphism_cotangent_prod_kirillov_prod_symplecticSlice`, in the
-namespace `TauCeti.SmoothTwoForm.IsNondegenerate`), which produces one for any `K`-invariant
-complement `𝔪`, with `V` the symplectic slice as an algebraic representation of `K`.
+automatically. The linear normal form `e` is meant to be supplied by the equivariant linear normal
+form at `p` (`exists_equivariant_isSymplectomorphism_cotangent_prod_kirillov_prod_symplecticSlice`,
+in the namespace `TauCeti.SmoothTwoForm.IsNondegenerate`). That theorem gives a linear normal form
+on `(𝔪 × 𝔪*) × (𝔮 × V₀)`, with `V₀` the symplectic slice only as an algebraic representation of
+`K`; deriving `e` from it needs the slice as a normed smooth `K`-representation and the removal of
+the zero summand `𝔮`, which are not yet available, so `e` is a hypothesis here.
 A compact torus acts properly on every Hausdorff manifold (`TauCeti.properSMul_of_compactSpace`), so
-this includes the local model of a compact torus action used in the convexity and classification
-theorems for torus actions.
+this includes the local model of a compact torus action, the local model for the convexity and
+classification of torus actions.
 
 ## Main results
 
@@ -75,14 +80,9 @@ All declarations are in the namespace `TauCeti.CotangentBundle`.
 
 * `localModelMap_smul_of_isMulCommutative`: the fibre map of the model is invariant under a
   commutative stabilizer.
-* `balancedProductInducedMomentMap_mk_of_isMulCommutative`,
-  `balancedProductInducedMomentMap_smul_of_isMulCommutative`: the moment map of the model is the
-  fibre map on every class, and is invariant.
-* `range_balancedProductInducedMomentMap_of_isMulCommutative`: the image of the moment map of the
-  model is that of the fibre map.
 * `stabilizer_mk_of_isMulCommutative`: the stabilizers of the model are those of the slice.
-* `exists_partialDiffeomorph_apply_eq_localModelMap`: the local normal form of a proper Hamiltonian
-  action of a commutative Lie group in adapted coordinates.
+* `exists_partialDiffeomorph_localModelMap_eq_of_isMulCommutative`: the local normal form of a
+  proper Hamiltonian action of a commutative Lie group in adapted coordinates.
 
 ## References
 
@@ -136,46 +136,6 @@ theorem localModelMap_smul_of_isMulCommutative [IsMulCommutative K]
   ext ξ
   simp [h𝔪K, hμ]
 
-variable {hfK : ∀ (k : K) (z : StrongDual ℝ 𝔪 × V), localModelMap ωV ν P R (k • z) =
-  localModelMap ωV ν P R z ∘L Lie.adjointContinuousLinearMap (I := I) (k : G)⁻¹}
-
-omit [FiniteDimensional ℝ V] [FiniteDimensional ℝ F] [LieGroup 𝓘(ℝ, F) ∞ K] in
-/-- **The moment map of the local model of a commutative group** is the fibre map on every class:
-`μ_Y [g, a, v] = ν + a ∘ P + μ_V(v) ∘ R`, since the coadjoint action of `G` is trivial. -/
-theorem balancedProductInducedMomentMap_mk_of_isMulCommutative (g : G)
-    (z : StrongDual ℝ 𝔪 × V) :
-    balancedProductInducedMomentMap G hfK (BalancedProduct.mk K (K.toRightTranslation g) z) =
-      (localModelMap ωV ν P R z : E →ₗ[ℝ] ℝ) := by
-  rw [balancedProductInducedMomentMap_mk, Lie.coadjointRepresentation_eq_one]
-  exact one_apply_eq_self _
-
-omit [FiniteDimensional ℝ V] [FiniteDimensional ℝ F] [LieGroup 𝓘(ℝ, F) ∞ K] in
-/-- **The moment map of the local model of a commutative group is invariant**:
-`μ_Y (g • y) = μ_Y y`. -/
-@[simp]
-theorem balancedProductInducedMomentMap_smul_of_isMulCommutative (g : G)
-    (y : BalancedProduct K K.RightTranslation (StrongDual ℝ 𝔪 × V)) :
-    balancedProductInducedMomentMap G hfK (g • y) = balancedProductInducedMomentMap G hfK y := by
-  induction y using BalancedProduct.induction_on_toRightTranslation with
-  | h g' z =>
-    rw [BalancedProduct.smul_mk_toRightTranslation,
-      balancedProductInducedMomentMap_mk_of_isMulCommutative,
-      balancedProductInducedMomentMap_mk_of_isMulCommutative]
-
-omit [FiniteDimensional ℝ V] [FiniteDimensional ℝ F] [LieGroup 𝓘(ℝ, F) ∞ K] in
-/-- **The image of the moment map of the local model of a commutative group** is that of the fibre
-map: `μ_Y` takes the values `ν + a ∘ P + μ_V(v) ∘ R`, read in `𝔤*`. -/
-theorem range_balancedProductInducedMomentMap_of_isMulCommutative :
-    Set.range (balancedProductInducedMomentMap G hfK) =
-      Set.range fun z ↦ (localModelMap ωV ν P R z : E →ₗ[ℝ] ℝ) := by
-  ext c
-  constructor
-  · rintro ⟨y, rfl⟩
-    induction y using BalancedProduct.induction_on_toRightTranslation with
-    | h g z => exact ⟨z, (balancedProductInducedMomentMap_mk_of_isMulCommutative g z).symm⟩
-  · rintro ⟨z, rfl⟩
-    exact ⟨_, balancedProductInducedMomentMap_mk_of_isMulCommutative 1 z⟩
-
 omit [FiniteDimensional ℝ E] [LieGroup I ∞ G] [FiniteDimensional ℝ F] [LieGroup 𝓘(ℝ, F) ∞ K]
   [FiniteDimensional ℝ V] [SMulCommClass K ℝ V] [ContMDiffSMul 𝓘(ℝ, F) 𝓘(ℝ, V) ∞ K V]
   [TopologicalSpace G] [NormedSpace ℝ V] in
@@ -186,13 +146,10 @@ theorem stabilizer_mk_of_isMulCommutative (h𝔪K : ∀ (k : K) (a : StrongDual 
     (g : G) (z : StrongDual ℝ 𝔪 × V) :
     stabilizer G (BalancedProduct.mk K (K.toRightTranslation g) z) =
       (stabilizer K z.2).map K.subtype := by
-  have hconj : (MulAut.conj g).toMonoidHom = MonoidHom.id G := by
-    ext h
-    simp [mul_comm' g h]
   have hz : stabilizer K z = stabilizer K z.2 := by
     ext k
     simp [mem_stabilizer_iff, Prod.ext_iff, h𝔪K]
-  rw [BalancedProduct.stabilizer_mk_toRightTranslation, hconj, Subgroup.map_id, hz]
+  rw [BalancedProduct.stabilizer_mk_toRightTranslation_of_isMulCommutative, hz]
 
 end Model
 
@@ -241,7 +198,7 @@ Then a `G`-equivariant symplectomorphism `Φ` from a `G`-invariant open neighbou
 open subset of the local model `G ×_K (𝔪* × V)` sends `p` to `[1, 0, 0]`, and a point `x` with
 `Φ x = [g, a, v]` has moment value `μ(x) = ν + a ∘ P + μ_V(v) ∘ R` and stabilizer `G_x = K_v`, the
 stabilizer of `v` in the slice representation. -/
-theorem exists_partialDiffeomorph_apply_eq_localModelMap
+theorem exists_partialDiffeomorph_localModelMap_eq_of_isMulCommutative
     {σ : SmoothTwoForm IM M} {μ : M → Dual ℝ (GroupLieAlgebra I G)} (hσc : σ.IsClosed)
     (hμM : σ.HamiltonianTorusData μ) (hnd : (σ.bilinFormAt p).Nondegenerate)
     (hνp : μ p = (ν : E →ₗ[ℝ] ℝ)) (hK : (K : Set G) = stabilizer G p)

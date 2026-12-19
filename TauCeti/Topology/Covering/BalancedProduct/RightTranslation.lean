@@ -65,7 +65,8 @@ Lie group `G` is in `TauCeti.Geometry.Lie.Subgroup.BalancedProduct`.
 * `TauCeti.BalancedProduct.mk_toRightTranslation_eq_mk_toRightTranslation_iff`: when two classes
   agree.
 * `TauCeti.BalancedProduct.stabilizer_mk_toRightTranslation`: the stabilizer of `[g, z]` in `G`
-  is `g K_z g⁻¹`.
+  is `g K_z g⁻¹`, which is `K_z` when `G` is commutative
+  (`TauCeti.BalancedProduct.stabilizer_mk_toRightTranslation_of_isMulCommutative`).
 * `TauCeti.BalancedProduct.orbitProj_eq_orbitProj_iff`,
   `TauCeti.BalancedProduct.orbitRelQuotientEquivRightTranslation`: the fibres of the projection
   onto `Z ⧸ K` are the `G`-orbits.
@@ -299,6 +300,17 @@ theorem stabilizer_mk_toRightTranslation (g : G) (z : Z) :
     · rw [← hkh, one_mul, Subgroup.coe_subtype, Subgroup.coe_inv, inv_inv]
     · rw [inv_smul_eq_iff, mem_stabilizer_iff.mp hk]
   rw [← h1, ← stabilizer_smul_eq_stabilizer_map_conj, smul_mk_toRightTranslation, mul_one]
+
+open _root_.MulAction in
+/-- **Stabilizers in `G ×_K Z` for a commutative group.** If `G` is commutative, conjugation is
+trivial, so the stabilizer of `[g, z]` in `G` is the stabilizer `K_z` of `z` in `K`. -/
+theorem stabilizer_mk_toRightTranslation_of_isMulCommutative [IsMulCommutative G] (g : G)
+    (z : Z) :
+    stabilizer G (mk K (K.toRightTranslation g) z) = (stabilizer K z).map K.subtype := by
+  have hconj : (MulAut.conj g).toMonoidHom = MonoidHom.id G := by
+    ext h
+    simp [mul_comm' g h]
+  rw [stabilizer_mk_toRightTranslation, hconj, Subgroup.map_id]
 
 /-! ### The projection onto `G ⧸ K` -/
 
