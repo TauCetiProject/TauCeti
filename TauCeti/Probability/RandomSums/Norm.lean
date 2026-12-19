@@ -122,13 +122,21 @@ theorem lawNorm_single [DecidableEq ι] [IsProbabilityMeasure ν] (i : ι) (x : 
     (measurePreserving_eval (fun _ : ι ↦ ν) i)
 
 /-- Over an index type with at most one element, the random norm is the scalar moment
-times the norm of the vector at any coordinate. -/
-theorem lawNorm_of_subsingleton [Subsingleton ι] [IsProbabilityMeasure ν]
-    (i : ι) (x : ι → E) : lawNorm ν s x = eLpNorm id s ν * ‖x i‖ₑ := by
-  classical
-  have hx : x = Pi.single i (x i) := by
-    ext j
-    simp [Subsingleton.elim j i]
-  rw [hx, lawNorm_single, Pi.single_eq_same]
+times the norm of the vector at any coordinate, for every coefficient law. -/
+theorem lawNorm_of_subsingleton [Subsingleton ι] (i : ι) (x : ι → E) :
+    lawNorm ν s x = eLpNorm id s ν * ‖x i‖ₑ := by
+  let : Unique ι := uniqueOfSubsingleton i
+  have hsum : (fun z : ι → 𝕜 ↦ ∑ j, z j • x j) =
+      (fun c : 𝕜 ↦ c • x i) ∘ MeasurableEquiv.funUnique ι 𝕜 := by
+    funext z
+    simp [Subsingleton.elim default i]
+  have hm : AEStronglyMeasurable (fun c : 𝕜 ↦ c • x i) ν :=
+    measurable_id.aestronglyMeasurable.smul_const (x i)
+  -- `measurePreserving_funUnique` builds the product over the `Fintype ι` coming from `Unique ι`;
+  -- `convert` identifies it with the ambient `Fintype ι` instance.
+  have hmp : MeasurePreserving (MeasurableEquiv.funUnique ι 𝕜) (Measure.pi fun _ : ι ↦ ν) ν := by
+    convert measurePreserving_funUnique ν ι
+  rw [lawNorm_def, hsum, eLpNorm_comp_measurePreserving hm hmp]
+  exact measurable_id.aestronglyMeasurable.eLpNorm_smul_const (x i) s
 
 end MeasureTheory.Measure

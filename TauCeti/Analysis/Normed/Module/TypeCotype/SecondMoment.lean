@@ -61,7 +61,7 @@ theorem tau_rademacherMeasure_two_le_iff_hasType :
 space has Rademacher cotype `q` with constant `C`. -/
 theorem cot_rademacherMeasure_two_le_iff_hasCotype :
     cot E rademacherMeasure q 2 ≤ C ↔ HasCotype E q C := by
-  rw [(memLp_id_rademacherMeasure 2).cot_le_iff ENNReal.coe_ne_top, hasCotype_iff]
+  rw [(HasLaw.id.memLp_rademacherMeasure 2).cot_le_iff ENNReal.coe_ne_top, hasCotype_iff]
   refine forall_congr' fun _ ↦ forall_congr' fun x ↦ ?_
   rw [lawNorm_rademacherMeasure_two]
   exact ENNReal.ofReal_le_coe_mul_ofReal_iff (rademacherSecondMoment_nonneg x)

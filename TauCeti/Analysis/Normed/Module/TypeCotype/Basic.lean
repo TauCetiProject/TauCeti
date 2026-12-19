@@ -21,8 +21,9 @@ The type constants satisfy their defining inequalities even when infinite.
 For cotype, finiteness of the scalar moment is essential: a zero constant cannot
 serve as an admissible multiplier for an infinite random norm. Under `MemLp id s ν`
 every finite optimal cotype constant is admissible too. Neither completeness of `E` nor
-symmetry of the coefficient law is needed. At length one the constants are the scalar moment
-`eLpNorm id s ν` and its reciprocal, which gives the trivial lower bounds on every nonzero space.
+symmetry of the coefficient law is needed. At length one, on a nonzero space and for a positive
+sequence exponent, the constants are the scalar moment `eLpNorm id s ν` and its reciprocal, for
+every coefficient law; this gives the trivial lower bounds in the same generality.
 
 The supremum-of-ratios construction parallels `ContinuousLinearMap.summingENorm` for absolutely
 summing operators. The definitions and their finite-test API adapt an earlier formalization by
@@ -100,7 +101,7 @@ theorem typeAt_zero : typeAt E ν p s 0 = 0 := by simp [typeAt_def]
 @[simp]
 theorem cotypeAt_zero : cotypeAt E ν q s 0 = 0 := by
   have h (x : Fin 0 → E) : ‖WithLp.toLp q x‖ = 0 :=
-    PiLp.norm_eq_zero_of_forall_norm_eq_zero fun i ↦ isEmptyElim i
+    PiLp.norm_eq_zero_iff.mpr (by simp [Subsingleton.elim x 0])
   simp [cotypeAt_def, h]
 
 /-- The fixed-length type constant bounds exactly the finite-tuple tests.
@@ -112,10 +113,8 @@ theorem typeAt_le_iff : typeAt E ν p s n ≤ C ↔
   intro x
   by_cases hx : ENNReal.ofReal ‖WithLp.toLp p x‖ = 0
   · have hx0 : x = 0 := by
-      ext i
-      by_contra hi
-      exact (not_lt_of_ge (ENNReal.ofReal_eq_zero.mp hx))
-        (PiLp.norm_pos_of_norm_apply_pos (x := WithLp.toLp p x) (norm_pos_iff.mpr hi))
+      simpa using PiLp.norm_eq_zero_iff.mp
+        ((ENNReal.ofReal_eq_zero.mp hx).antisymm (PiLp.norm_nonneg' _))
     simp [hx0]
   · exact ENNReal.div_le_iff_le_mul (Or.inl hx) (Or.inl ENNReal.ofReal_ne_top)
 
@@ -173,7 +172,7 @@ theorem typeAt_of_subsingleton [Subsingleton E] : typeAt E ν p s n = 0 := by
 theorem cotypeAt_of_subsingleton [Subsingleton E] : cotypeAt E ν q s n = 0 := by
   have hx (x : Fin n → E) : x = 0 := Subsingleton.elim _ _
   have hnorm (x : Fin n → E) : ‖WithLp.toLp q x‖ = 0 :=
-    PiLp.norm_eq_zero_of_forall_norm_eq_zero fun i ↦ by simp [Subsingleton.elim (x i) 0]
+    PiLp.norm_eq_zero_iff.mpr (by simp [hx x])
   simp [cotypeAt_def, hnorm, hx]
 
 /-- The uniform type constant of the zero space is zero. -/
@@ -233,7 +232,7 @@ theorem cot_anti_moment [IsProbabilityMeasure ν] (hst : s ≤ t) :
 
 section Single
 
-variable [OpensMeasurableSpace 𝕜] [SecondCountableTopology 𝕜] [IsProbabilityMeasure ν]
+variable [OpensMeasurableSpace 𝕜] [SecondCountableTopology 𝕜]
 
 private theorem iSup_length_one (hp : p ≠ 0) (f : ℝ≥0∞ → ℝ≥0∞ → ℝ≥0∞) :
     (⨆ x : Fin 1 → E, f (lawNorm ν s x) (ENNReal.ofReal ‖WithLp.toLp p x‖)) =

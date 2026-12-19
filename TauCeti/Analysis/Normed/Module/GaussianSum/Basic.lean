@@ -93,11 +93,12 @@ second moment. -/
 theorem _root_.MeasureTheory.Measure.lawNorm_gaussianReal_two (x : ι → Y) :
     (gaussianReal 0 1).lawNorm 2 x = ENNReal.ofReal (gaussianSecondMoment x) := by
   have hm := memLp_gaussianSum x 2 (by simp)
-  have hφ : Measurable (WithLp.toLp 2 : (ι → ℝ) → EuclideanSpace ℝ ι) := by fun_prop
+  have hmp : MeasurePreserving (WithLp.toLp 2 : (ι → ℝ) → EuclideanSpace ℝ ι)
+      (Measure.pi fun _ ↦ gaussianReal 0 1) (stdGaussian _) :=
+    ⟨by fun_prop, map_pi_eq_stdGaussian⟩
   rw [gaussianSecondMoment_def, ← lpNorm_two_eq_sqrt_integral_norm_sq hm.aestronglyMeasurable,
-    ofReal_lpNorm hm, ← map_pi_eq_stdGaussian,
-    eLpNorm_map_measure (by rw [map_pi_eq_stdGaussian]; exact hm.aestronglyMeasurable)
-      hφ.aemeasurable, Measure.lawNorm_def]
+    ofReal_lpNorm hm, ← eLpNorm_comp_measurePreserving hm.aestronglyMeasurable hmp,
+    Measure.lawNorm_def]
   simp only [Function.comp_def]
 
 /-- Gaussian second moments are nonnegative. -/
