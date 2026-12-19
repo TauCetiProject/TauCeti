@@ -218,19 +218,17 @@ private theorem planeDeltaMap_apply (z : Submodule.span ℤ {C.nullClass, S.e}) 
 private theorem planeDeltaMap_surjective : Function.Surjective S.planeDeltaMap :=
   fun a ↦ ⟨a • ⟨S.e, subset_span (by simp)⟩, by simp [planeDeltaMap_apply]⟩
 
+private theorem ker_planeDeltaMap :
+    LinearMap.ker S.planeDeltaMap =
+      ℤ ∙ (⟨C.nullClass, subset_span (by simp)⟩ : Submodule.span ℤ {C.nullClass, S.e}) := by
+  ext ⟨z, hz⟩
+  rw [LinearMap.mem_ker, S.planeDeltaMap_apply, S.mem_span_delta_iff_of_mem_span_pair hz]
+  simp [Submodule.mem_span_singleton, Subtype.ext_iff]
+
 private noncomputable def planeDeltaEquiv :
     (Submodule.span ℤ {C.nullClass, S.e} ⧸
       (ℤ ∙ (⟨C.nullClass, subset_span (by simp)⟩ : Submodule.span ℤ {C.nullClass, S.e}))) ≃ₗ[ℤ] ℤ :=
-  let P := Submodule.span ℤ {C.nullClass, S.e}
-  let d : P := ⟨C.nullClass, subset_span (by simp)⟩
-  have hker : LinearMap.ker S.planeDeltaMap = ℤ ∙ d := by
-    ext ⟨z, hz⟩
-    rw [LinearMap.mem_ker, S.planeDeltaMap_apply,
-      S.mem_span_delta_iff_of_mem_span_pair hz]
-    simp only [Submodule.mem_span_singleton, Subtype.ext_iff, Submodule.coe_smul]
-    -- The subtype element d has underlying vector C.nullClass by construction.
-    rfl
-  (Submodule.quotEquivOfEq (ℤ ∙ d) (LinearMap.ker S.planeDeltaMap) hker.symm).trans
+  (Submodule.quotEquivOfEq _ _ S.ker_planeDeltaMap.symm).trans
     (S.planeDeltaMap.quotKerEquivOfSurjective S.planeDeltaMap_surjective)
 
 private theorem planeDeltaEquiv_mk (z : Submodule.span ℤ {C.nullClass, S.e}) :
@@ -244,16 +242,14 @@ private noncomputable def prodEquiv :
   Submodule.prodEquivOfIsCompl _ _ S.isCompl_span_pair_perp.symm
 
 private theorem span_map_prodEquivOfIsCompl_symm :
-    let P := Submodule.span ℤ {C.nullClass, S.e}
-    let e := S.prodEquiv
-    C.spanSubmodule.map e.symm.toLinearMap =
-      S.spanPerp.prod (ℤ ∙ (⟨C.nullClass, subset_span (by simp)⟩ : P)) := by
-  intro P e
+    C.spanSubmodule.map S.prodEquiv.symm.toLinearMap =
+      S.spanPerp.prod (ℤ ∙ (⟨C.nullClass, subset_span (by simp)⟩ :
+        Submodule.span ℤ {C.nullClass, S.e})) := by
   ext ⟨y, z⟩
   rw [Submodule.mem_map_equiv, LinearEquiv.symm_symm, Submodule.mem_prod, mem_spanPerp_iff,
     Submodule.mem_span_singleton]
-  have he : (e (y, z) : L) = (y : L) + (z : L) :=
-    Submodule.coe_prodEquivOfIsCompl' S.perp P S.isCompl_span_pair_perp.symm (y, z)
+  have he : (S.prodEquiv (y, z) : L) = (y : L) + (z : L) :=
+    Submodule.coe_prodEquivOfIsCompl' S.perp _ S.isCompl_span_pair_perp.symm (y, z)
   rw [he]
   constructor
   · intro hyz
@@ -279,23 +275,26 @@ noncomputable def quotEquivProd : (L ⧸ C.spanSubmodule) ≃ₗ[ℤ] (S.perp �
     (Submodule.quotientProdEquiv S.spanPerp _)).trans
     (LinearEquiv.prodCongr (LinearEquiv.refl ℤ _) S.planeDeltaEquiv)
 
+private theorem prodEquiv_symm_apply_fst (x : L) : (S.prodEquiv.symm x).1 = S.projPerp x := by
+  simpa only [prodEquiv, projPerp] using
+    congrArg Prod.fst (Submodule.prodEquivOfIsCompl_symm_apply S.isCompl_span_pair_perp.symm x)
+
 private theorem integralForm_delta_prodEquiv_symm_snd (x : L) :
     L.integralForm C.nullClass (S.prodEquiv.symm x).2 = L.integralForm C.nullClass x := by
   have hx : x = ((S.prodEquiv.symm x).1 : L) + ((S.prodEquiv.symm x).2 : L) := by
     rw [← Submodule.coe_prodEquivOfIsCompl' _ _ S.isCompl_span_pair_perp.symm (S.prodEquiv.symm x)]
     exact (S.prodEquiv.apply_symm_apply x).symm
-  have hy : L.integralForm C.nullClass ((S.prodEquiv.symm x).1 : L) = 0 :=
-    (S.mem_perp_iff.mp (S.prodEquiv.symm x).1.property).1
+  have hy : L.integralForm C.nullClass ((S.prodEquiv.symm x).1 : L) = 0 := by
+    rw [S.prodEquiv_symm_apply_fst]
+    exact (S.mem_perp_iff.mp (S.projPerp x).property).1
   conv_rhs => rw [hx, map_add, hy, zero_add]
 
 @[simp]
 theorem quotEquivProd_mk (x : L) :
     S.quotEquivProd (Submodule.Quotient.mk x) =
       (Submodule.Quotient.mk (S.projPerp x), L.integralForm C.nullClass x) := by
-  have h1 : (S.prodEquiv.symm x).1 = S.projPerp x := by
-    simpa only [prodEquiv, projPerp] using
-      congrArg Prod.fst (Submodule.prodEquivOfIsCompl_symm_apply S.isCompl_span_pair_perp.symm x)
-  simp [quotEquivProd, h1, planeDeltaEquiv_mk, S.integralForm_delta_prodEquiv_symm_snd]
+  simp [quotEquivProd, S.prodEquiv_symm_apply_fst,
+    planeDeltaEquiv_mk, S.integralForm_delta_prodEquiv_symm_snd]
 
 
 @[simp]
@@ -340,22 +339,25 @@ theorem saturationIndex_eq_relIndex :
         (Submodule.saturation (nonZeroDivisors ℤ) S.spanPerp).toAddSubgroup := by
   rw [S.saturationIndex_eq, Submodule.relIndex_saturation]
 
+private theorem map_spanPerp_le_ker :
+    S.spanPerp.map S.perp.subtype ≤ LinearMap.ker (L.integralForm S.e) := by
+  intro _ hx
+  obtain ⟨y, _, rfl⟩ := Submodule.mem_map.mp hx
+  rw [LinearMap.mem_ker, Submodule.subtype_apply]
+  exact (S.mem_perp_iff.mp y.property).2
+
+private theorem sub_smul_nullClass_mem_map_spanPerp (u : C.spanSubmodule) :
+    (u : L) - L.integralForm S.e u • C.nullClass ∈ S.spanPerp.map S.perp.subtype :=
+  ⟨S.projPerp u, S.projPerp_mem_spanPerp u.property,
+    S.projPerp_of_mem_nullOrthogonal ⟨u, C.spanSubmodule_le_nullOrthogonal u.property⟩⟩
+
 /-- The canonical isometry `M / ℤδ ≅ M₀ = M ∩ Eₑ`. -/
 noncomputable def spanPerpIsometry :
     Isometry C.cycleQuotientLattice (L.restrict (S.spanPerp.map S.perp.subtype)) :=
   restrictRadicalQuotientIsometry S.map_subtype_spanPerp_le
     (L.isCompl_comap_ker_restrictRadicalQuotientMap C.nullClass_mem_spanSubmodule
-      (fun x ↦ by
-        have hker := C.ker_toCycleQuotient
-        rw [toCycleQuotient] at hker
-        rw [← LinearMap.mem_ker, hker, Submodule.mem_comap, Submodule.coe_subtype])
-      (S.spanPerp.map S.perp.subtype) (L.integralForm S.e)
-      S.integralForm_e_delta (fun _ hx ↦ by
-        obtain ⟨y, _, rfl⟩ := Submodule.mem_map.mp hx
-        rw [LinearMap.mem_ker, Submodule.subtype_apply]
-        exact (S.mem_perp_iff.mp y.property).2)
-      (fun u ↦ ⟨S.projPerp u, S.projPerp_mem_spanPerp u.property,
-        S.projPerp_of_mem_nullOrthogonal ⟨u, C.spanSubmodule_le_nullOrthogonal u.property⟩⟩))
+      C.toCycleQuotient_eq_zero_iff (S.spanPerp.map S.perp.subtype) (L.integralForm S.e)
+      S.integralForm_e_delta S.map_spanPerp_le_ker S.sub_smul_nullClass_mem_map_spanPerp)
 
 @[simp]
 theorem spanPerpIsometry_carrierEquiv_symm_apply
