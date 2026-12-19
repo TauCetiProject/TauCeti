@@ -14,7 +14,10 @@ public import Mathlib.Data.Fin.Basic
 
 The conventions and relabeling target follow Ng–Rowell–Wen,
 Classification of modular data up to rank 12, arXiv:2308.09670v2.
-The complex embedding and dimension signs are retained.
+We define raw numerical modular data (S matrix, twist vector and duality permutation)
+in a fixed complex embedding, with no normalization of signs. Simultaneous unit-fixing
+relabeling is an equivalence relation; pointwise conditions on unit-row entries and twists
+transfer along it.
 -/
 
 public section
@@ -33,7 +36,7 @@ structure NumericalInput (r : ℕ) where
 
 variable {r : ℕ} [NeZero r]
 
-/-- Raw equivalence fixes the unit and relabels both matrices and the duality. -/
+/-- Raw equivalence fixes the unit and relabels the S matrix, the twists and the duality. -/
 def RawEquivalent (a b : NumericalInput r) : Prop :=
   ∃ σ : Equiv.Perm (Fin r), σ 0 = 0 ∧
     (∀ i j, b.S (σ i) (σ j) = a.S i j) ∧
