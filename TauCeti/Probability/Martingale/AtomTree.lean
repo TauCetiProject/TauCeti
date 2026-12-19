@@ -73,12 +73,12 @@ theorem measurable_resample (hy : ∀ i, Measurable (y i)) (k : ℤ) :
 
 omit [Countable ι] [MeasurableSpace ι] [DiscreteMeasurableSpace ι] in
 /-- On a cell `i`, a point distributed according to `μ` restricted to the cell and the sample
-`y i` form an exchangeable pair, jointly with the samples of the cells outside `i`. Indeed their
+`y i` form an exchangeable pair, jointly with samples of cells independent of `y i`. Indeed their
 joint law is `M ⊗ (μ (cell i))⁻¹ M ⊗ L` for `M` the restriction and `L` the law of the other
 samples. -/
 private theorem map_pair_sample_swap [IsProbabilityMeasure ν] (hy : ∀ i, Measurable (y i))
-    (hind : iIndepFun y ν) (hlaw : ∀ i, ν.map (y i) = (μ (A.cell i))⁻¹ • μ.restrict (A.cell i))
-    {i : ι} (J : Finset ι) (hJi : i ∉ J) :
+    (hlaw : ∀ i, ν.map (y i) = (μ (A.cell i))⁻¹ • μ.restrict (A.cell i))
+    {i : ι} (J : Finset ι) (hind : IndepFun (y i) (fun t (j : J) ↦ y j t) ν) :
     (((μ.restrict (A.cell i)).prod ν).map
       fun w : Ω × T ↦ ((w.1, y i w.2), fun j : J ↦ y j w.2)).map (Prod.map Prod.swap id) =
       ((μ.restrict (A.cell i)).prod ν).map
@@ -86,12 +86,9 @@ private theorem map_pair_sample_swap [IsProbabilityMeasure ν] (hy : ∀ i, Meas
   set M := μ.restrict (A.cell i)
   have : IsFiniteMeasure M := isFiniteMeasure_restrict.2 (A.measure_cell_lt_top i).ne
   have hY : Measurable fun t (j : J) ↦ y j t := measurable_pi_iff.2 fun j ↦ hy j
-  have hind' : IndepFun (y i) (fun t (j : J) ↦ y j t) ν := by
-    have h := hind.indepFun_finset {i} J (Finset.disjoint_singleton_left.2 hJi) hy
-    exact h.comp (measurable_pi_apply ⟨i, Finset.mem_singleton_self i⟩) measurable_id
   have hmap : ν.map (fun t ↦ (y i t, fun j : J ↦ y j t)) =
       (ν.map (y i)).prod (ν.map fun t (j : J) ↦ y j t) :=
-    (indepFun_iff_map_prod_eq_prod_map_map (hy i).aemeasurable hY.aemeasurable).1 hind'
+    (indepFun_iff_map_prod_eq_prod_map_map (hy i).aemeasurable hY.aemeasurable).1 hind
   have hQeq : (M.prod ν).map (fun w : Ω × T ↦ ((w.1, y i w.2), fun j : J ↦ y j w.2)) =
       (M.prod (ν.map (y i))).prod (ν.map fun t (j : J) ↦ y j t) := by
     have h1 : (M.prod ν).map (Prod.map id fun t ↦ (y i t, fun j : J ↦ y j t)) =
@@ -123,10 +120,12 @@ theorem ae_prod_restrict_cell_cellIndex_eq {i : ι} {k : ℤ} (hi : A.level i = 
     ((ae_restrict_mem (A.measurableSet_cell i)).mono fun _ hx ↦ A.cellIndex_eq_of_mem hi hx)
 
 /-- The original point and the point resampled in its cell of level `k` are exchangeable,
-jointly with the cell and with samples of cells of other levels. -/
-theorem identDistrib_resample [IsProbabilityMeasure ν] (hy : ∀ i, Measurable (y i))
-    (hind : iIndepFun y ν) (hlaw : ∀ i, ν.map (y i) = (μ (A.cell i))⁻¹ • μ.restrict (A.cell i))
-    (k : ℤ) (J : Finset ι) (hJ : ∀ j ∈ J, A.level j ≠ k) :
+jointly with the cell and with samples of cells `J` that are independent of the samples of the
+cells of level `k`. -/
+private theorem identDistrib_resample_of_indepFun [IsProbabilityMeasure ν]
+    (hy : ∀ i, Measurable (y i))
+    (hlaw : ∀ i, ν.map (y i) = (μ (A.cell i))⁻¹ • μ.restrict (A.cell i)) (k : ℤ) (J : Finset ι)
+    (hind : ∀ i, A.level i = k → IndepFun (y i) (fun t (j : J) ↦ y j t) ν) :
     IdentDistrib
       (fun w : Ω × T ↦ ((w.1, y (A.cellIndex k w.1) w.2),
         (A.cellIndex k w.1, fun j : J ↦ y j w.2)))
@@ -170,7 +169,41 @@ theorem identDistrib_resample [IsProbabilityMeasure ν] (hy : ∀ i, Measurable 
   rw [e₁, e₂, ← Measure.map_map hH hQ, ← Measure.map_map hH (hS.comp hQ),
     ← Measure.map_map hS hQ]
   congr 1
-  exact (map_pair_sample_swap A hy hind hlaw J fun h ↦ hJ i h hi).symm
+  exact (map_pair_sample_swap A hy hlaw J (hind i hi)).symm
+
+/-- The original point and the point resampled in its cell of level `k` are exchangeable,
+jointly with the cell and with samples of cells of other levels. -/
+theorem identDistrib_resample [IsProbabilityMeasure ν] (hy : ∀ i, Measurable (y i))
+    (hind : iIndepFun y ν) (hlaw : ∀ i, ν.map (y i) = (μ (A.cell i))⁻¹ • μ.restrict (A.cell i))
+    (k : ℤ) (J : Finset ι) (hJ : ∀ j ∈ J, A.level j ≠ k) :
+    IdentDistrib
+      (fun w : Ω × T ↦ ((w.1, y (A.cellIndex k w.1) w.2),
+        (A.cellIndex k w.1, fun j : J ↦ y j w.2)))
+      (fun w : Ω × T ↦ ((y (A.cellIndex k w.1) w.2, w.1),
+        (A.cellIndex k w.1, fun j : J ↦ y j w.2)))
+      (μ.prod ν) (μ.prod ν) :=
+  identDistrib_resample_of_indepFun A hy hlaw k J fun i hi ↦ by
+    have h := hind.indepFun_finset {i} J (Finset.disjoint_singleton_left.2 fun h ↦ hJ i h hi) hy
+    exact h.comp (measurable_pi_apply ⟨i, Finset.mem_singleton_self i⟩) measurable_id
+
+/-- Without other samples, the original point and the point resampled in its cell of level `k`
+are exchangeable, jointly with the cell, whether or not the samples are independent. -/
+private theorem identDistrib_resample_empty [IsProbabilityMeasure ν] (hy : ∀ i, Measurable (y i))
+    (hlaw : ∀ i, ν.map (y i) = (μ (A.cell i))⁻¹ • μ.restrict (A.cell i)) (k : ℤ) :
+    IdentDistrib
+      (fun w : Ω × T ↦ ((w.1, y (A.cellIndex k w.1) w.2),
+        (A.cellIndex k w.1, fun j : (∅ : Finset ι) ↦ y j w.2)))
+      (fun w : Ω × T ↦ ((y (A.cellIndex k w.1) w.2, w.1),
+        (A.cellIndex k w.1, fun j : (∅ : Finset ι) ↦ y j w.2)))
+      (μ.prod ν) (μ.prod ν) :=
+  identDistrib_resample_of_indepFun A hy hlaw k ∅ fun i _ ↦ by
+    -- There are no other samples, so their family is constant.
+    have hc : (fun t (j : (∅ : Finset ι)) ↦ y j t) =
+        fun _ j ↦ absurd j.property (Finset.notMem_empty _) := by
+      funext t j
+      exact absurd j.property (Finset.notMem_empty _)
+    rw [hc]
+    exact indepFun_const_right _ _
 
 end Law
 
@@ -398,12 +431,12 @@ theorem stronglyMeasurable_levelSum (hsupp : ∀ i ∈ s, Function.support (ψ i
 variable [IsProbabilityMeasure ν] (hy : ∀ i, Measurable (y i)) (hind : iIndepFun y ν)
   (hlaw : ∀ i, ν.map (y i) = (μ (A.cell i))⁻¹ • μ.restrict (A.cell i))
 
-include hy hind hlaw in
+include hy hlaw in
 /-- Almost surely the resampled point lies in the cell of the original point. -/
 theorem ae_resample_mem (k : ℤ) :
     ∀ᵐ w ∂μ.prod ν, y (A.cellIndex k w.1) w.2 ∈ A.cell (A.cellIndex k w.1) := by
   let : MeasurableSpace ι := ⊤
-  have h := identDistrib_resample A hy hind hlaw k ∅ (by simp)
+  have h := identDistrib_resample_empty A hy hlaw k
   set B : Set ((Ω × Ω) × (ι × ((∅ : Finset ι) → Ω))) := {z | z.1.1 ∈ A.cell z.2.1}
   have hB : MeasurableSet B := by
     have : B = ⋃ i, {z | z.2.1 = i} ∩ {z | z.1.1 ∈ A.cell i} := by
@@ -423,23 +456,23 @@ theorem ae_resample_mem (k : ℤ) :
       simp [B, A.mem_cell_cellIndex]
     rw [this, measure_empty]
 
-include hy hind hlaw in
+include hy hlaw in
 /-- The resampled point has the law of the original point. -/
 theorem measurePreserving_resample (k : ℤ) :
     MeasurePreserving (fun w : Ω × T ↦ y (A.cellIndex k w.1) w.2) (μ.prod ν) μ := by
   let : MeasurableSpace ι := ⊤
-  have h := (identDistrib_resample A hy hind hlaw k ∅ (by simp)).comp
+  have h := (identDistrib_resample_empty A hy hlaw k).comp
     (measurable_fst.comp measurable_fst)
   exact ⟨measurable_resample A hy k, h.map_eq.symm.trans (Measure.map_fst_prod.trans (by simp))⟩
 
-include hy hind hlaw in
+include hy hlaw in
 omit [NormedSpace ℝ E] in
 /-- The resampled level sum is the level sum at the resampled point. -/
 theorem resampledLevelSum_ae_eq (hsupp : ∀ i ∈ s, Function.support (ψ i) ⊆ A.cell i)
     (k : ℤ) :
     resampledLevelSum A y s ψ k =ᵐ[μ.prod ν]
       fun w ↦ levelSum A s ψ k (y (A.cellIndex k w.1) w.2) := by
-  filter_upwards [ae_resample_mem A hy hind hlaw k] with w hw
+  filter_upwards [ae_resample_mem A hy hlaw k] with w hw
   rw [resampledLevelSum_def, levelSum_def]
   refine Finset.sum_congr rfl fun i hi ↦ ?_
   have hik := (Finset.mem_filter.1 hi).2
@@ -558,7 +591,7 @@ theorem condIdentDistrib_levelSum (hsupp : ∀ i ∈ s, Function.support (ψ i) 
   have hΨ : Measurable (levelSum A s ψ (k₀ + n)) :=
     ((stronglyMeasurable_levelSum A hsupp hconst (k₀ + n)).mono
       (A.measurable_cellIndex _).comap_le).measurable
-  have he := resampledLevelSum_ae_eq A hy hind hlaw (s := s) hsupp (k₀ + n)
+  have he := resampledLevelSum_ae_eq A hy hlaw (s := s) hsupp (k₀ + n)
   exact (hpts.comp (hΨ.prodMap hΨ)).congr (he.mono fun w hw ↦ Prod.ext rfl hw.symm)
     (he.mono fun w hw ↦ Prod.ext hw.symm rfl)
 
@@ -603,8 +636,8 @@ theorem martingaleOnCover_resampledLevelSum {p : ℝ≥0∞} (hp : 1 ≤ p)
       (resampleFiltration A hy s k₀) (μ.prod ν) := by
   have hL (k : ℤ) : MemLp (resampledLevelSum A y s ψ k) p (μ.prod ν) :=
     ((memLp_finsetSum _ fun i hi ↦ hmem i (Finset.mem_filter.1 hi).1).comp_measurePreserving
-      (measurePreserving_resample A hy hind hlaw k)).ae_eq
-        (resampledLevelSum_ae_eq A hy hind hlaw hsupp k).symm
+      (measurePreserving_resample A hy hlaw k)).ae_eq
+        (resampledLevelSum_ae_eq A hy hlaw hsupp k).symm
   simpa using martingaleOnCover_sum_range (u := fun _ ↦ (0 : E)) stronglyMeasurable_const
     (integrable_zero _ _ _).sigmaIntegrable
     (stronglyMeasurable_resampledLevelSum A s hy k₀ hsupp hconst)
