@@ -9,6 +9,7 @@ public import Mathlib.Algebra.MvPolynomial.Equiv
 public import TauCeti.LowDimTopology.Heegaard.Knot.LinkSurgery
 public import TauCeti.LowDimTopology.Heegaard.Knot.Surgery
 
+import TauCeti.Algebra.MvPolynomial.Coeff
 import TauCeti.Algebra.MvPolynomial.Equiv
 
 /-!
@@ -170,11 +171,10 @@ theorem coeff_knotSurgeryEquivLinkSurgery_apply (c : H.knotInfinitySurgerySubmod
         (x, -((A x - s).toNat + k : ℕ), A x - ((A x - s).toNat + k : ℕ)) := by
   have h := congr($(linkSurgeryVerticalMap_knotSurgeryEquivLinkSurgery c) x)
   rw [linkSurgeryVerticalMap_apply, linkSurgeryShift_unit, Finsupp.mapRange_apply] at h
-  have h' := congr((MvPolynomial.uniqueAlgEquiv (ZMod 2) Unit $h).coeff ((A x - s).toNat + k))
-  rw [AlgEquiv.apply_symm_apply, coeff_knotSurgeryVerticalMap_apply, map_mul, map_pow,
-    MvPolynomial.uniqueAlgEquiv_X, coeff_mul_X_pow', ite_eq_left (Nat.le_add_right _ _),
-    Nat.add_sub_cancel_left, MvPolynomial.coeff_uniqueAlgEquiv] at h'
-  exact h'
+  have h' := congr(($h).coeff (Finsupp.single () ((A x - s).toNat + k)))
+  rw [MvPolynomial.coeff_single_mul_X_pow, MvPolynomial.coeff_uniqueAlgEquiv_symm,
+    Finsupp.single_eq_same, coeff_knotSurgeryVerticalMap_apply] at h'
+  simpa using h'
 
 /-- **The identification intertwines the horizontal maps.** The horizontal map `x ↦ U^{b(x)} x` of
 `A⁻(H, s)`, with `b(x) = max(s - A(x), 0)` (the vertical map for the grading `-A` and `-s`), after
@@ -191,12 +191,9 @@ theorem linkSurgeryVerticalMap_neg_knotSurgeryEquivLinkSurgery
     Finsupp.mapRange_apply, MvPolynomial.coeff_uniqueAlgEquiv_symm,
     coeff_knotSurgeryHorizontalMap_apply]
   obtain ⟨k, rfl⟩ : ∃ k, m = Finsupp.single () k := ⟨_, Finsupp.unique_single m⟩
-  rw [Finsupp.single_eq_same]
-  -- Read the coefficient of `U^k` of `(the coefficient of x) * U^{b(x)}` through `𝔽₂[U]`.
-  rw [← MvPolynomial.coeff_uniqueAlgEquiv, map_mul, map_pow, MvPolynomial.uniqueAlgEquiv_X,
-    coeff_mul_X_pow']
+  rw [Finsupp.single_eq_same, MvPolynomial.coeff_single_mul_X_pow]
   split_ifs with hk
-  · rw [MvPolynomial.coeff_uniqueAlgEquiv, coeff_knotSurgeryEquivLinkSurgery_apply]
+  · rw [coeff_knotSurgeryEquivLinkSurgery_apply]
     congr 3 <;> omega
   · -- Below `U^{b(x)}` the cell `[x, s - k - A(x), s - k]` has positive first index.
     exact (apply_eq_zero_of_mem_knotInfinitySurgerySubmodule c.property (.inl (by omega))).symm
