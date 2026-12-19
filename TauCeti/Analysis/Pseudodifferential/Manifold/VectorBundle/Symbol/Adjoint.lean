@@ -29,7 +29,9 @@ products of elliptic symbols, and the modulus `|s| = (s† s) ^ (1/2)` of the po
 **Adjoints.** When the fibres of `E` and `F` carry Hermitian inner products depending smoothly on
 the base point, the fibrewise adjoints `s(x, ξ)† : F_x → E_x` (`TauCeti.sectionSymbolAdjoint`)
 reverse fibrewise composites and conjugate scalar factors
-(`TauCeti.sectionSymbolAdjoint_comp`, `TauCeti.sectionSymbolAdjoint_smul`), and form a smooth
+(`TauCeti.sectionSymbolAdjoint_comp`, `TauCeti.sectionSymbolAdjoint_smul`), are carried along by
+the adjoints of fibre maps that carry the symbol along, so that adjoints of symbols invariant under
+isometric actions are invariant (`TauCeti.map_sectionSymbolAdjoint_map`), and form a smooth
 homogeneous `Hom(F, E)`-valued symbol of degree `m`
 (`TauCeti.sectionSymbolAdjoint_mem_sectionHomogeneousCotangentSymbols`). Here the frames are not
 orthonormal, so the matrix of `s(x, ξ)†` is not the adjoint of the matrix `B` of `s(x, ξ)`: it is
@@ -168,6 +170,25 @@ theorem sectionSymbolAdjoint_smul
   have := VectorBundle.finiteDimensional ℂ V E x
   have := VectorBundle.finiteDimensional ℂ W F x
   rw [sectionSymbolAdjoint_eq, sectionSymbolAdjoint_eq, map_smulₛₗ]
+
+omit [T2Space M] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] in
+/-- **Transport of the fibrewise adjoint.** Let `ξ'` be a covector at `x'` and `ξ` one at `x`, and
+let linear maps `A : F x' → F x`, `B : E x → E x'` carry `s` at `ξ'` to `s` at `ξ`,
+`A ∘ s(x', ξ') ∘ B = s(x, ξ)`. If `A' : E x' → E x` and `B' : F x → F x'` are the adjoints of `B`
+and `A`, `⟪A u, v⟫ = ⟪u, B' v⟫` and `⟪B u, v⟫ = ⟪u, A' v⟫`, then they carry the adjoint symbol at
+`ξ'` to the adjoint symbol at `ξ`: `A' ∘ s(x', ξ')† ∘ B' = s(x, ξ)†`. For fibre maps that are
+linear isometries with inverses `B` and `B'`, as for a group acting isometrically on Hermitian
+bundles, this says that the adjoint of an invariant symbol is invariant. -/
+theorem map_sectionSymbolAdjoint_map {x x' : M}
+    {ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ}
+    {ξ' : TangentSpace 𝓘(ℝ, CoordinateSpace n) x' →L[ℝ] ℝ}
+    (A : F x' →ₗ[ℂ] F x) (B : E x →ₗ[ℂ] E x') (A' : E x' →ₗ[ℂ] E x) (B' : F x →ₗ[ℂ] F x')
+    (hA : ∀ u v, inner ℂ (A u) v = inner ℂ u (B' v))
+    (hB : ∀ u v, inner ℂ (B u) v = inner ℂ u (A' v))
+    (hs : ∀ u, A (s x' ξ' (B u)) = s x ξ u) (w : F x) :
+    A' (sectionSymbolAdjoint V W s x' ξ' (B' w)) = sectionSymbolAdjoint V W s x ξ w := by
+  refine ext_inner_left ℂ fun v ↦ ?_
+  rw [← hB, sectionSymbolAdjoint_inner_right, ← hA, hs, sectionSymbolAdjoint_inner_right]
 
 section Smooth
 
