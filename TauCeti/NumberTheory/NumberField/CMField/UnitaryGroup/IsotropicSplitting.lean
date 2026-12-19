@@ -61,11 +61,11 @@ Here `GL_p(𝔸)` and the adelic matrices are written by their archimedean and f
   `E` lies in `Γ_V`.
 * `TauCeti.IsotropicSplitting.adelicCenter_eq_adelicUnipotent`: `z_D(M) = n(0, -j (M - M*))`, so
   `z_D(M)` commutes with every `n(c, b)`
-  (`TauCeti.IsotropicSplitting.adelicCenter_mul_adelicUnipotent`) and is a rational point for `M`
-  over `E` (`TauCeti.IsotropicSplitting.adelicCenter_mem_rationalPoints`).
+  (`TauCeti.IsotropicSplitting.commute_adelicCenter_adelicUnipotent`) and is a rational point for
+  `M` over `E` (`TauCeti.IsotropicSplitting.adelicCenter_mem_rationalPoints`).
 * `TauCeti.IsotropicSplitting.adelicLineShift_add`: `n_u(a + a') = n_u(a) n_u(a')` for isotropic
-  `u`, and `TauCeti.IsotropicSplitting.adelicLineShift_mul_adelicLineShift`: for isotropic `u`, `v`
-  with `u* J₀ v = 1`, `n_v(b) n_u(a) = z_D(a* b) n_u(a) n_v(b)`.
+  `u`, and `TauCeti.IsotropicSplitting.adelicLineShift_mul_adelicLineShift_eq_adelicCenter_mul`:
+  for isotropic `u`, `v` with `u* J₀ v = 1`, `n_v(b) n_u(a) = z_D(a* b) n_u(a) n_v(b)`.
 
 ## Attribution
 
@@ -549,14 +549,14 @@ theorem adelicCenter_eq_adelicUnipotent
     simp only [Units.coe_map, MonoidHom.coe_ofClass, Prod.snd_zero]
 
 /-- `z_D(M)` commutes with every adelic unipotent element `n(c, b)`. -/
-theorem adelicCenter_mul_adelicUnipotent
+theorem commute_adelicCenter_adelicUnipotent
     (M : Matrix p p (InfiniteAdeleRing E) × Matrix p p 𝔸ᶠ[E])
     (c : Matrix n₀ p (InfiniteAdeleRing E) × Matrix n₀ p 𝔸ᶠ[E])
     (b : Matrix p p (InfiniteAdeleRing E) × Matrix p p 𝔸ᶠ[E]) :
-    D.adelicCenter M * D.adelicUnipotent hj c b = D.adelicUnipotent hj c b * D.adelicCenter M := by
-  simp only [D.adelicCenter_eq_adelicUnipotent hj, adelicUnipotent_mul_adelicUnipotent,
-    Prod.fst_zero, Prod.snd_zero, conjTranspose_zero, Matrix.zero_mul, Matrix.mul_zero, smul_zero,
-    add_zero, zero_add, add_comm]
+    Commute (D.adelicCenter M) (D.adelicUnipotent hj c b) := by
+  simp only [Commute, SemiconjBy, D.adelicCenter_eq_adelicUnipotent hj,
+    adelicUnipotent_mul_adelicUnipotent, Prod.fst_zero, Prod.snd_zero, conjTranspose_zero,
+    Matrix.zero_mul, Matrix.mul_zero, smul_zero, add_zero, zero_add, add_comm]
 
 /-- `z_D(M)` is a rational point when `M` is a matrix over `E`. -/
 theorem adelicCenter_mem_rationalPoints (q : Matrix p p E) :
@@ -634,7 +634,7 @@ theorem adelicLineShift_add (hu : uᴴ * V₀.gram * u = 0)
 
 /-- **Exchange of two line shifts.** For isotropic columns `u` and `v` of the core with
 `u* J₀ v = 1` and adelic rows `a`, `b`, `n_v(b) n_u(a) = z_D(a* b) n_u(a) n_v(b)`. -/
-theorem adelicLineShift_mul_adelicLineShift (hu : uᴴ * V₀.gram * u = 0)
+theorem adelicLineShift_mul_adelicLineShift_eq_adelicCenter_mul (hu : uᴴ * V₀.gram * u = 0)
     (hv : vᴴ * V₀.gram * v = 0) (huv : uᴴ * V₀.gram * v = 1)
     (a b : Matrix Unit p (InfiniteAdeleRing E) × Matrix Unit p 𝔸ᶠ[E]) :
     D.adelicLineShift hj v b * D.adelicLineShift hj u a =

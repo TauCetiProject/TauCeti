@@ -224,7 +224,7 @@ theorem centerCoeff_adelicLineShift_mul (v : Matrix n₀ Unit E) (r : Matrix Uni
     D.centerCoeff T f (D.adelicLineShift hj v (r.map (algebraMap E _), r.map (algebraMap E _)) *
       g) = D.centerCoeff T f g :=
   D.centerCoeff_mul_of_mem_rationalPoints hΓ (D.adelicLineShift_mem_rationalPoints hj v r)
-    (fun M ↦ by rw [adelicLineShift_def, adelicCenter_mul_adelicUnipotent]) T g
+    (fun M ↦ by rw [adelicLineShift_def, (D.commute_adelicCenter_adelicUnipotent hj ..).eq]) T g
 
 variable (hf : Continuous f)
 include hf
@@ -232,12 +232,12 @@ include hf
 /-- The coefficient `f_{D,T}` is continuous. -/
 theorem continuous_centerCoeff (T : Matrix p p E) : Continuous (D.centerCoeff T f) := by
   refine (AddSubgroup.continuous_quotientMean _
-    (F := fun g M ↦ (adeleAddChar E ((T.map (algebraMap E _) * M.1).trace,
-      (T.map (algebraMap E _) * M.2).trace) : ℂ) * f (D.adelicCenter M * g))
-    (fun g M h hh ↦ by simpa using D.centerCoeff_integrand_add hΓ T g M h hh) ?_).congr
-    fun g ↦ (D.centerCoeff_def T f g).symm
-  exact (continuous_subtypeVal.comp (continuous_adeleAddChar.comp (by fun_prop))).mul
-    (hf.comp ((D.continuous_adelicCenter.comp continuous_snd).mul continuous_fst))
+    (F := fun g M ↦ (adeleAddChar E (matrixProdTracePairing T M) : ℂ) * f (D.adelicCenter M * g))
+    (fun g ↦ D.centerCoeff_integrand_add hΓ T g) ?_).congr fun g ↦ ?_
+  · exact (continuous_subtypeVal.comp (continuous_adeleAddChar.comp
+      ((continuous_matrixProdTracePairing T).comp continuous_snd))).mul
+      (hf.comp ((D.continuous_adelicCenter.comp continuous_snd).mul continuous_fst))
+  · simp only [centerCoeff_def, matrixProdTracePairing_apply]
 
 /-! ### Laws of the partial means
 
@@ -284,7 +284,8 @@ private theorem shiftedMean_rat_add (T : Matrix p p E) (g : adelicUnitaryGroup E
       congrArg conjTranspose huv
   rw [shiftedMean_def, partialMean_def, D.adelicLineShift_add hj hv]
   congr with b
-  rw [← mul_assoc, ← mul_assoc, D.adelicLineShift_mul_adelicLineShift hj hv hu hvu]
+  rw [← mul_assoc, ← mul_assoc,
+    D.adelicLineShift_mul_adelicLineShift_eq_adelicCenter_mul hj hv hu hvu]
   simp only [mul_assoc]
   rw [D.centerCoeff_adelicCenter_mul hΓ, D.centerCoeff_adelicLineShift_mul hj hΓ]
   congr 3
@@ -353,7 +354,7 @@ theorem shiftedMean_symm_eq_smul {T : Matrix p p E} (hT : T.det ≠ 0)
   have hpoint (a : Matrix Unit p (InfiniteAdeleRing E) × Matrix Unit p 𝔸ᶠ[E]) :
       D.centerCoeff T f (D.adelicLineShift hj v a * (D.adelicLineShift hj u b * g')) =
         c * D.centerCoeff T f (D.adelicLineShift hj v a * (D.adelicLineShift hj u b * g)) := by
-    simp only [← mul_assoc, D.adelicLineShift_mul_adelicLineShift hj hu hv huv]
+    simp only [← mul_assoc, D.adelicLineShift_mul_adelicLineShift_eq_adelicCenter_mul hj hu hv huv]
     simp only [mul_assoc, D.centerCoeff_adelicCenter_mul hΓ,
       D.centerCoeff_eq_mul_of_shiftedMean_eq_smul hj hΓ hf hu hv huv hT h, mul_left_comm c]
   simp only [shiftedMean_def, partialMean_def, Pi.smul_apply, hpoint]

@@ -75,8 +75,6 @@ theorem continuous_adelicCenter : Continuous D.adelicCenter := by
       shear_inv, val_shear] <;>
     fun_prop
 
-variable {u v : Matrix n₀ Unit E}
-
 /-! ### Cocompactness of the rational unipotent elements -/
 
 /-- **The rational unipotent elements are cocompact.** For a rational splitting `D` of `V` over

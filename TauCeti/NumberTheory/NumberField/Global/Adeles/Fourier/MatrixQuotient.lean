@@ -137,8 +137,7 @@ noncomputable def matrixProdTracePairing (R : Matrix n m K) :
   AddMonoidHom.mk' (fun x ↦ ((R.map (algebraMap K _) * x.1).trace,
     (R.map (algebraMap K _) * x.2).trace)) fun x y ↦ by
       simp only [Prod.fst_add, Prod.snd_add, Matrix.mul_add, trace_add]
-      -- addition in `𝔸[K] = K_∞ × 𝔸_f` is componentwise
-      rfl
+      refine Prod.ext ?_ ?_ <;> simp only [AdeleRing.fst_add, AdeleRing.snd_add]
 
 @[simp]
 theorem matrixProdTracePairing_apply (R : Matrix n m K)
@@ -218,14 +217,22 @@ noncomputable def matrixProdQuotientChar :
     simp only [AddChar.compAddMonoidHom_apply,
       matrixProdTracePairing_apply, Matrix.map_add _ (map_add _), Matrix.add_mul, trace_add,
       ← AddChar.map_add_eq_mul]
-    -- addition in `𝔸[K] = K_∞ × 𝔸_f` is componentwise
-    rfl
+    refine congrArg (adeleAddChar K) (Prod.ext ?_ ?_) <;>
+      simp only [AdeleRing.fst_add, AdeleRing.snd_add]
 
 @[simp]
 theorem matrixProdQuotientChar_mk (R : Matrix n m K)
     (x : Matrix m n (InfiniteAdeleRing K) × Matrix m n 𝔸ᶠ[K]) :
     matrixProdQuotientChar K m n R x = adeleAddChar K (matrixProdTracePairing R x) := by
   simp [matrixProdQuotientChar, AddChar.quotientLift_mk]
+
+/-- The trace characters of the quotient of adelic matrices by the rational matrices are
+continuous. -/
+theorem continuous_matrixProdQuotientChar (R : Matrix n m K) :
+    Continuous (matrixProdQuotientChar K m n R) := by
+  refine QuotientAddGroup.isOpenQuotientMap_mk.continuous_comp_iff.mp ?_
+  simp only [Function.comp_def, matrixProdQuotientChar_mk]
+  exact continuous_adeleAddChar.comp (continuous_matrixProdTracePairing R)
 
 /-- **Fourier uniqueness on the quotient of adelic matrices by rational matrices.** A continuous
 function `F` of adelic `m × n` matrices, invariant under the rational matrices, all of whose
@@ -239,32 +246,26 @@ theorem eq_zero_of_forall_quotientMean_adeleAddChar_trace_mul_eq_zero
   set H := principalMatrixProdSubgroup K m n
   let : MeasurableSpace (_ ⧸ H) := borel _
   have : BorelSpace (_ ⧸ H) := ⟨rfl⟩
-  let f : _ ⧸ H → ℂ := Quotient.lift F
-    (fun a b hab ↦ by simpa using (hper a _ (QuotientAddGroup.leftRel_apply.mp hab)).symm)
-  have hf : Continuous f := QuotientAddGroup.isOpenQuotientMap_mk.continuous_comp_iff.mp hF
-  have hcont (R : Matrix n m K) : Continuous (matrixProdQuotientChar K m n R) := by
-    refine QuotientAddGroup.isOpenQuotientMap_mk.continuous_comp_iff.mp ?_
-    simp only [Function.comp_def, matrixProdQuotientChar_mk]
-    exact continuous_adeleAddChar.comp (continuous_matrixProdTracePairing R)
   have hsep (q : _ ⧸ H) (hq : ∀ R, matrixProdQuotientChar K m n R q = 1) : q = 0 := by
     induction q using QuotientAddGroup.induction_on with | H x => ?_
     refine (QuotientAddGroup.eq_zero_iff x).mpr
       ((mem_principalMatrixProdSubgroup_iff_forall_adeleAddChar x).mpr fun R ↦ ?_)
     have h := hq R
     rwa [matrixProdQuotientChar_mk] at h
-  have hzero : f = 0 := AddChar.eq_zero_of_forall_integral_addChar_smul_eq_zero
-    (matrixProdQuotientChar K m n) (addHaarMeasure ⊤) hcont hsep hf fun R _ ↦ by
+  have hzero : H.quotientLift F hper = 0 :=
+    AddChar.eq_zero_of_forall_integral_addChar_smul_eq_zero (matrixProdQuotientChar K m n)
+      (addHaarMeasure ⊤) continuous_matrixProdQuotientChar hsep (H.continuous_quotientLift hper hF)
+      fun R _ ↦ by
       rw [← hmean R, AddSubgroup.quotientMean_eq_integral_lift H (addHaarMeasure ⊤)]
       · congr with q
         induction q using QuotientAddGroup.induction_on with | H x => ?_
-        rw [matrixProdQuotientChar_mk, smul_eq_mul]
-        -- both sides are the value of the lift at a representative
-        rfl
+        rw [matrixProdQuotientChar_mk, smul_eq_mul, AddSubgroup.quotientLift_mk,
+          AddSubgroup.quotientLift_mk]
       · intro x h hh
         rw [hper x h hh, map_add, AddChar.map_add_eq_mul,
           (mem_principalMatrixProdSubgroup_iff_forall_adeleAddChar h).mp hh R, mul_one]
   funext x
-  exact congrFun hzero (x : _ ⧸ H)
+  simpa using congrFun hzero (x : _ ⧸ H)
 
 end Prod
 
