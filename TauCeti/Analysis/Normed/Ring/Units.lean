@@ -10,6 +10,7 @@ public import Mathlib.Topology.Algebra.Group.Units
 public import TauCeti.Topology.Algebra.Group.Connected
 public import TauCeti.Topology.Algebra.IsOpenUnits
 import Mathlib.Analysis.Normed.Module.Convex
+import Mathlib.Topology.MetricSpace.Thickening
 
 /-!
 # Units of normed rings
@@ -27,6 +28,8 @@ The Neumann series also gives explicit bounds: `‖(1 - x)⁻¹‖ ≤ ‖1‖ -
 (which forces `‖w‖ < 1`).
 Dually, if `a` is a unit and `a + t` is not, then `‖a⁻¹‖⁻¹ ≤ ‖t‖`
 (`NormedRing.inv_norm_inverse_le_norm_of_not_isUnit_add`).
+Near a compact set of units every element is a unit, uniformly: some `δ > 0` makes every element
+within `δ` of the set a unit (`IsCompact.exists_pos_forall_isUnit`).
 An element `x` with `‖x y - 1‖ < 1` and `‖y x - 1‖ < 1` for some `y` is a unit
 (`NormedRing.isUnit_of_norm_mul_sub_one_lt`), and if `U V = 1` then `‖P Q - 1‖` is controlled by
 `‖P - U‖` and `‖Q - V‖` (`NormedRing.norm_mul_sub_one_le_of_mul_eq_one`).
@@ -241,6 +244,19 @@ theorem norm_mul_sub_one_le_of_mul_eq_one {U V P Q : R} (hUV : U * V = 1) {η : 
     _ = η * (‖U‖ + ‖V‖ + η) := by ring
 
 end NormedRing
+
+section
+
+variable {R : Type*} [NormedRing R] [HasSummableGeomSeries R]
+
+/-- **Units near a compact set of units.** In a normed ring with summable geometric series, some
+`δ > 0` makes every element within `δ` of a compact set of units a unit. -/
+theorem IsCompact.exists_pos_forall_isUnit {K : Set R} (hK : IsCompact K)
+    (hu : ∀ x ∈ K, IsUnit x) : ∃ δ > 0, ∀ x ∈ K, ∀ y : R, ‖y - x‖ < δ → IsUnit y := by
+  obtain ⟨δ, hδ, hsub⟩ := hK.exists_thickening_subset_open Units.isOpen hu
+  exact ⟨δ, hδ, fun x hx y hy ↦ hsub (Metric.mem_thickening_iff.2 ⟨x, hx, by rwa [dist_eq_norm]⟩)⟩
+
+end
 
 namespace TauCeti
 

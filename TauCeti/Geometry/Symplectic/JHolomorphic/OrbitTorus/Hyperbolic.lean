@@ -503,6 +503,24 @@ theorem continuous_orbitTorusRotatingLoop (k : ℤ) (a c d : ℝ) :
     fun_prop
   exact continuous_const.add (hf.smul continuous_const)
 
+/-- The rotating loop is smooth. -/
+theorem contDiff_orbitTorusRotatingLoop (k : ℤ) (a c d : ℝ) :
+    ContDiff ℝ ∞ (orbitTorusRotatingLoop k a c d) :=
+  contDiff_const.add ((contDiff_const.mul (((contDiff_const.mul
+    Complex.ofRealCLM.contDiff).div_const (d : ℂ)).cexp)).smul contDiff_const)
+
+/-- The rotating loop is `d`-periodic. -/
+theorem periodic_orbitTorusRotatingLoop (k : ℤ) (a c d : ℝ) :
+    Function.Periodic (orbitTorusRotatingLoop k a c d) d := fun t ↦ by
+  rcases eq_or_ne d 0 with rfl | hd
+  · rw [add_zero]
+  have hd' : (d : ℂ) ≠ 0 := ofReal_ne_zero.2 hd
+  have h : 2 * k * Real.pi * I * ((t + d : ℝ) : ℂ) / d =
+      2 * k * Real.pi * I * t / d + k * (2 * Real.pi * I) := by
+    push_cast
+    field_simp
+  simp only [orbitTorusRotatingLoop, h, Complex.exp_add, Complex.exp_int_mul_two_pi_mul_I, mul_one]
+
 /-- The rotating loop is symmetric for the real inner product of `ℂ`. -/
 theorem inner_orbitTorusRotatingLoop (k : ℤ) (a c d t : ℝ) (x y : ℂ) :
     ⟪orbitTorusRotatingLoop k a c d t x, y⟫ = ⟪x, orbitTorusRotatingLoop k a c d t y⟫ := by

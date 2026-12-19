@@ -51,9 +51,9 @@ classification of nondegenerate symplectic paths
 (`TauCeti.GLSymplectic.exists_homotopy_of_conleyZehnderIndex_eq`), the propagator path from the
 identity of a nondegenerate model loop (return map without eigenvalue `1`) is homotopic, through
 such paths, to every nondegenerate path of the same index.
-Comparing the label of an arbitrary nondegenerate orbit torus with that of a model loop still
-requires lifting such a homotopy to a family of nondegenerate loops, which this file does not do.
-This file computes the indices of the models and shows that every integer occurs.
+This file computes the indices of the models and shows that every integer occurs; lifting such a
+homotopy to families of loops, which compares the label of an arbitrary orbit torus with that of a
+model loop, is `TauCeti.torusTwistSign_eq_orbitTorusTwistSign`.
 
 * **Complex-linear constant loops.** For `S(t) = 2 a`, the propagator is the rotation
   `w ↦ e^(2 a t i) w`, and a path following it has index `-(⌊a d / π⌋ + ⌈a d / π⌉)`
