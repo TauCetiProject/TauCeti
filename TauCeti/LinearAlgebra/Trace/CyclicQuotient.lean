@@ -217,10 +217,6 @@ theorem end_cyclicMap_eq_trace (f : Module.End K M →ₗ[K] W)
   · let : Subsingleton W := Module.subsingleton K W
     exact Subsingleton.elim _ _
   · let : Nontrivial M := ⟨⟨b i₀, 0, b.ne_zero i₀⟩⟩
-    let : FaithfulSMul K M := by
-      refine ⟨fun {r s} h => ?_⟩
-      have hi := congrArg (fun x : M => b.repr x i₀) (h (b i₀))
-      simpa using hi
     obtain ⟨g, rfl, _⟩ := (end_cyclicMap_iff f).mp hf
     have hP : LinearMap.trace K M P = 1 := by
       exact (Matrix.trace_toLin_eq (Matrix.single i₀ i₀ (1 : K)) b).trans (by simp)
