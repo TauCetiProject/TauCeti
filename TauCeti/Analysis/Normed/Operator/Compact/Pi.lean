@@ -13,7 +13,9 @@ public import Mathlib.Analysis.Normed.Operator.Compact.Basic
 A map into a finite product is compact when each component is compact. No linearity is needed:
 the finitely many neighbourhoods witnessing compactness have a common intersection. Likewise the
 product map `(x, y) ↦ (f x, g y)` of two compact operators is compact, and so is the difference
-of the product maps of two pairs of continuous linear maps with compact differences.
+of the product maps of two pairs of continuous linear maps with compact differences. Similarly,
+the difference `piMap B - piMap A` of the coordinatewise maps of two finite families of
+continuous linear maps with compact differences `B i - A i` is compact.
 -/
 
 public section
