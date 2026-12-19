@@ -36,7 +36,7 @@ theorem lawNorm_comp_le (f : E →ₗ[𝕜] F) (hf : ∀ v, ‖f v‖ ≤ C * �
     lawNorm ν s (fun i ↦ f (x i)) ≤ ENNReal.ofReal C * lawNorm ν s x := by
   rw [lawNorm_def, lawNorm_def]
   refine eLpNorm_le_mul_eLpNorm_of_ae_le_mul ?_ (.of_forall fun z ↦ ?_) s
-  · exact (stronglyMeasurable_lawNorm_integrand (fun i ↦ f (x i))).aestronglyMeasurable
+  · exact (stronglyMeasurable_sum_smul (fun i ↦ f (x i))).aestronglyMeasurable
   · simpa only [_root_.map_sum, map_smul] using hf (∑ i, z i • x i)
 
 /-- A lower norm bound on a linear map recovers the moment of every finite random
@@ -45,7 +45,7 @@ theorem lawNorm_le_mul_comp (f : E →ₗ[𝕜] F) (hf : ∀ v, ‖v‖ ≤ C * 
     lawNorm ν s x ≤ ENNReal.ofReal C * lawNorm ν s (fun i ↦ f (x i)) := by
   rw [lawNorm_def, lawNorm_def]
   refine eLpNorm_le_mul_eLpNorm_of_ae_le_mul ?_ (.of_forall fun z ↦ ?_) s
-  · exact (stronglyMeasurable_lawNorm_integrand x).aestronglyMeasurable
+  · exact (stronglyMeasurable_sum_smul x).aestronglyMeasurable
   · simpa only [_root_.map_sum, map_smul] using hf (∑ i, z i • x i)
 
 end LinearMap
