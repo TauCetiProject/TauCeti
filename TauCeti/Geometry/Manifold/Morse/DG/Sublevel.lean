@@ -56,7 +56,7 @@ DG Morse cochain complex** (`TauCeti.IsAdaptedPseudoGradient.dgMorseSublevelCoch
 cochains of `{f ≤ b}`. They form a short exact sequence
 (`TauCeti.IsAdaptedPseudoGradient.dgMorseStrictSuperlevelCochainShortComplex_shortExact`).
 
-These complexes do not depend on the chain system. A homotopy `T` of chain systems gives a
+The chain-side complexes do not depend on the chain system. A homotopy `T` of chain systems gives a
 continuation cocycle between the Barraud–Cornea cocycles which does not raise `f` either
 (`TauCeti.IsAdaptedPseudoGradient.barraudCorneaContinuationCocycle_ν_eq_zero_of_lt`), and which
 under the Morse–Smale condition is the Kronecker symbol between critical points of nondecreasing
@@ -259,8 +259,11 @@ theorem barraudCorneaCochainCocycle_m_eq_zero_of_mem_setOf_lt :
     ∀ y x, y ∈ {x : criticalPoints 𝓘(ℝ, E) f | b < f x} →
       x ∉ {x : criticalPoints 𝓘(ℝ, E) f | b < f x} →
         (hX.barraudCorneaCochainCocycle hf hdense hθ hc S).m y x = 0 :=
-  fun _ _ hy hx ↦
-    hX.barraudCorneaCochainCocycle_m_eq_zero_of_le hf hdense hθ hc S ((not_lt.1 hx).trans hy.le)
+  -- The cochain cocycle does not raise the action `toDual ∘ f`, and `{x | toDual (f x) < toDual b}`
+  -- is `{x | b < f x}` by definition of the order on `ℝᵒᵈ`.
+  (hX.barraudCorneaCochainCocycle hf hdense hθ hc S).m_eq_zero_of_mem_setOf_lt
+    (act := fun x ↦ OrderDual.toDual (f x)) (a := OrderDual.toDual b)
+    fun _ _ h ↦ hX.barraudCorneaCochainCocycle_m_eq_zero_of_le hf hdense hθ hc S h.le
 
 /-- The Barraud–Cornea cochain cocycle never enters the critical points at or below `b` from
 outside. -/
@@ -268,8 +271,9 @@ theorem barraudCorneaCochainCocycle_m_eq_zero_of_notMem_setOf_le :
     ∀ y x, y ∉ {x : criticalPoints 𝓘(ℝ, E) f | f x ≤ b} →
       x ∈ {x : criticalPoints 𝓘(ℝ, E) f | f x ≤ b} →
         (hX.barraudCorneaCochainCocycle hf hdense hθ hc S).m y x = 0 :=
-  fun _ _ hy hx ↦
-    hX.barraudCorneaCochainCocycle_m_eq_zero_of_le hf hdense hθ hc S (hx.trans (not_le.1 hy).le)
+  (hX.barraudCorneaCochainCocycle hf hdense hθ hc S).m_eq_zero_of_notMem_setOf_le
+    (act := fun x ↦ OrderDual.toDual (f x)) (a := OrderDual.toDual b)
+    fun _ _ h ↦ hX.barraudCorneaCochainCocycle_m_eq_zero_of_le hf hdense hθ hc S h.le
 
 /-- **The strict superlevel DG Morse cochain complex**: the twisted complex of the entries of the
 Barraud–Cornea cochain cocycle between the critical points of `f` above `b`, the subcomplex of the
