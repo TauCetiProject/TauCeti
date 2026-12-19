@@ -20,12 +20,14 @@ public section
 
 universe u v w x
 
-namespace TauCeti.PseudoDoubleCategory
+namespace TauCeti
 
-open CategoryTheory PseudoDoubleCategoryStruct
+open CategoryTheory PseudoDoubleCategoryStruct PseudoDoubleCategory
 open scoped PseudoDoubleCategoryStruct CategoryTheory.Bicategory
 
 variable {D : Type u} [Category.{v} D] [PseudoDoubleCategory.{u, v, w, x} D]
+
+namespace PseudoDoubleCategory
 
 /-- Reassociate five loose arrows from an outer composite around three arrows to three strips.
 This is the composite of two inverse associators and one forward associator. -/
@@ -96,10 +98,16 @@ theorem reassocFiveIso_naturality
       (hh := Category.id_comp f₅), ← globular_vcomp_vcomp]
   simp only [id_vcomp]
 
+end PseudoDoubleCategory
+
+namespace TightOp
+
 /-- Tight opposition exchanges the forward and inverse five-arrow reassociations. -/
+@[simp]
 theorem unop_reassocFiveIso_inv {a₀ a₁ a₂ a₃ a₄ a₅ : D}
-    (l₀ : Loose a₀ a₁) (l₁ : Loose a₁ a₂) (l₂ : Loose a₂ a₃)
-    (l₃ : Loose a₃ a₄) (l₄ : Loose a₄ a₅) :
+    (l₀ : PseudoDoubleCategoryStruct.Loose a₀ a₁) (l₁ : PseudoDoubleCategoryStruct.Loose a₁ a₂)
+    (l₂ : PseudoDoubleCategoryStruct.Loose a₂ a₃) (l₃ : PseudoDoubleCategoryStruct.Loose a₃ a₄)
+    (l₄ : PseudoDoubleCategoryStruct.Loose a₄ a₅) :
     TightOp.Cell.unop (reassocFiveIso (TightOp.opLoose l₀) (TightOp.opLoose l₁)
         (TightOp.opLoose l₂) (TightOp.opLoose l₃) (TightOp.opLoose l₄)).inv =
       (reassocFiveIso l₀ l₁ l₂ l₃ l₄).hom := by
@@ -110,9 +118,11 @@ theorem unop_reassocFiveIso_inv {a₀ a₁ a₂ a₃ a₄ a₅ : D}
   dsimp only [PseudoDoubleCategoryStruct.looseComp, TightOp.opLoose, TightOp.Loose.unop]
 
 /-- Tight opposition takes the forward five-arrow reassociation to its inverse. -/
+@[simp]
 theorem unop_reassocFiveIso_hom {a₀ a₁ a₂ a₃ a₄ a₅ : D}
-    (l₀ : Loose a₀ a₁) (l₁ : Loose a₁ a₂) (l₂ : Loose a₂ a₃)
-    (l₃ : Loose a₃ a₄) (l₄ : Loose a₄ a₅) :
+    (l₀ : PseudoDoubleCategoryStruct.Loose a₀ a₁) (l₁ : PseudoDoubleCategoryStruct.Loose a₁ a₂)
+    (l₂ : PseudoDoubleCategoryStruct.Loose a₂ a₃) (l₃ : PseudoDoubleCategoryStruct.Loose a₃ a₄)
+    (l₄ : PseudoDoubleCategoryStruct.Loose a₄ a₅) :
     TightOp.Cell.unop (reassocFiveIso (TightOp.opLoose l₀) (TightOp.opLoose l₁)
         (TightOp.opLoose l₂) (TightOp.opLoose l₃) (TightOp.opLoose l₄)).hom =
       (reassocFiveIso l₀ l₁ l₂ l₃ l₄).inv := by
@@ -121,6 +131,10 @@ theorem unop_reassocFiveIso_hom {a₀ a₁ a₂ a₃ a₄ a₅ : D}
     TightOp.unop_cellId]
   -- Normalize composite endpoints too: simp cannot traverse their semireducible opposite types.
   dsimp only [PseudoDoubleCategoryStruct.looseComp, TightOp.opLoose, TightOp.Loose.unop]
+
+end TightOp
+
+namespace PseudoDoubleCategory
 
 /-- Reassociation with outer units followed by the three strip unitors removes both units. -/
 theorem reassocFiveIso_hom_vcomp_unitors {a b c d : D}
@@ -157,4 +171,6 @@ theorem reassocFiveIso_hom_vcomp_unitors {a b c d : D}
   -- Only the bicategory identity/composition endpoints remain definitionally identified.
   exact h
 
-end TauCeti.PseudoDoubleCategory
+end PseudoDoubleCategory
+
+end TauCeti

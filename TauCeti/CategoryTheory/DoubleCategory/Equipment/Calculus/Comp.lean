@@ -522,7 +522,7 @@ private theorem tightOp_unop_compReassocIso_inv {a' a c b' b d : D}
     LooseHom.comp_def, LooseBicat.whiskerLeft_def, LooseBicat.whiskerRight_def,
     Globular.whiskerLeft_def, Globular.whiskerRight_def, TightOp.unop_vcomp, TightOp.unop_hcomp,
     TightOp.unop_cellId, he₁, he₂]
-  rw [unop_reassocFiveIso_hom]
+  rw [TightOp.unop_reassocFiveIso_hom]
   -- TightOp.opLoose/unop and the bicategory composites compute to the same endpoints.
   rfl
 

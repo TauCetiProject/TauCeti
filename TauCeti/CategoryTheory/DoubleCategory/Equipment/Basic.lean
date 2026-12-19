@@ -693,6 +693,26 @@ theorem Extension.ofConjointCompanion_cell_eq {a b c d : D} {f : a ⟶ c} {g : b
   rw [← PseudoDoubleCategory.vcomp_assoc (f₁₂ := 𝟙 a) (g₁₂ := 𝟙 b)] at h
   exact h
 
+/-- Pasting the two-sided restriction and extension cells cancels their unit padding,
+leaving the loose composite of the binding counits followed by the binding units. -/
+theorem Restriction.ofCompanionConjoint_cell_vcomp_ofConjointCompanion_cell
+    {a' b' a b c d : D} {h : a' ⟶ a} {k : b' ⟶ b} {p : a ⟶ c} {q : b ⟶ d}
+    (H : Companion h) (K : Conjoint k)
+    (P : Conjoint p) (Q : Companion q) (m : Loose a b) :
+    vcomp (m := (H.loose ⊙ m) ⊙ K.loose) (p := (P.loose ⊙ m) ⊙ Q.loose)
+        (Restriction.ofCompanionConjoint H m K).cell
+        (Extension.ofConjointCompanion P m Q).cell rfl rfl =
+      vcomp (hcomp (hcomp H.counit (cellId m)) K.counit)
+        (hcomp (hcomp P.unit (cellId m)) Q.unit) rfl rfl := by
+  -- The restriction removes the unit padding and the extension inserts it again.
+  rw [Restriction.ofCompanionConjoint_cell_eq, Extension.ofConjointCompanion_cell_eq]
+  rw [PseudoDoubleCategory.vcomp_globular_vcomp _ _ _ rfl rfl]
+  simp only [PseudoDoubleCategory.globular_vcomp_vcomp,
+    PseudoDoubleCategory.vcomp_globular_vcomp]
+  simp only [← PseudoDoubleCategory.globular_vcomp_vcomp,
+    PseudoDoubleCategory.leftUnitor_vcomp_inv, PseudoDoubleCategory.rightUnitor_vcomp_inv,
+    PseudoDoubleCategory.id_vcomp]
+
 /-- Reassociating the two-sided extension cell factors it as right then left extension. -/
 theorem Extension.ofConjointCompanion_cell_vcomp_associator {a b c d : D}
     {f : a ⟶ c} {g : b ⟶ d} (F' : Conjoint f) (m : Loose a b) (G : Companion g) :
