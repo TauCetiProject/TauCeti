@@ -390,23 +390,6 @@ theorem inner_eq_of_parallel_of_contMDiffAt {γ : ℝ → M}
     (fun u ↦ (hP u).2) (fun u ↦ (hQ u).2) s t
 
 omit [I.Boundaryless] [T2Space M] in
-/-- The inner product of two parallel fields with differentiable lifts along a geodesic is
-constant. -/
-theorem IsGeodesicCurve.inner_eq_of_parallel (hγ : IsGeodesicCurve I γ)
-    {P Q : ∀ t, TangentSpace I (γ t)}
-    (hPsmooth : ∀ t, MDifferentiableAt 𝓘(ℝ) I.tangent
-      (fun t ↦ TotalSpace.mk' E (γ t) (P t)) t)
-    (hQsmooth : ∀ t, MDifferentiableAt 𝓘(ℝ) I.tangent
-      (fun t ↦ TotalSpace.mk' E (γ t) (Q t)) t)
-    (hPpar : ∀ t, alongCurve (leviCivitaConnection I M) γ P t = 0)
-    (hQpar : ∀ t, alongCurve (leviCivitaConnection I M) γ Q t = 0)
-    (s t : ℝ) :
-    inner ℝ (P s) (Q s) = inner ℝ (P t) (Q t) :=
-  TauCeti.Manifold.inner_eq_of_parallel
-    (fun u ↦ hγ.contMDiff_infty.mdifferentiable (by simp) u)
-    hPsmooth hQsmooth hPpar hQpar s t
-
-omit [I.Boundaryless] [T2Space M] in
 /-- The inner product of two smooth parallel fields along a geodesic is constant. -/
 theorem IsGeodesicCurve.inner_eq_of_parallel_of_contMDiffAt (hγ : IsGeodesicCurve I γ)
     {P Q : ∀ t, TangentSpace I (γ t)}
