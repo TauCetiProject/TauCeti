@@ -48,6 +48,9 @@ type, not `AffineTargetMorphismProperty`, so it cannot be assigned to the out-pa
 `AlgebraicGeometry.hasAffineProperty_quasiSeparated`) makes lemmas such as
 `IsZariskiLocalAtTarget.of_openCover` and `HasAffineProperty.of_iSup_eq_top` available for these
 properties.
+
+A quasi-compact open contained in an affine open `W` is a finite union of basic opens of `W`
+(`AlgebraicGeometry.IsAffineOpen.exists_finset_eq_iSup_basicOpen`).
 -/
 
 public section
@@ -177,5 +180,22 @@ instance isZariskiLocalAtTarget_quasiCompact : IsZariskiLocalAtTarget @QuasiComp
 /-- **Quasi-separatedness is local on the target.** -/
 instance isZariskiLocalAtTarget_quasiSeparated : IsZariskiLocalAtTarget @QuasiSeparated.{u} :=
   HasAffineProperty.instIsZariskiLocalAtTarget (Q := quasiSeparatedSpaceAffineTarget)
+
+/-- A quasi-compact open contained in an affine open `W` is the union of finitely many basic opens
+of `W`. For `W = ⊤` this is one direction of Mathlib's
+`AlgebraicGeometry.isCompact_and_isOpen_iff_finite_and_eq_biUnion_basicOpen`. -/
+theorem IsAffineOpen.exists_finset_eq_iSup_basicOpen {X : Scheme.{u}} {U W : X.Opens}
+    (hW : IsAffineOpen W) (hU : IsCompact (U : Set X)) (hUW : U ≤ W) :
+    ∃ s : Finset Γ(X, W), U = ⨆ f ∈ s, X.basicOpen f := by
+  classical
+  choose f hfU hf using fun x : U ↦ hW.exists_basicOpen_le x (hUW x.property)
+  obtain ⟨t, ht⟩ := hU.elim_finite_subcover (fun x : U ↦ (X.basicOpen (f x) : Set X))
+    (fun _ ↦ (X.basicOpen _).isOpen) fun x hx ↦ Set.mem_iUnion.2 ⟨⟨x, hx⟩, hf _⟩
+  refine ⟨t.image f, le_antisymm (fun x hx ↦ ?_) (iSup₂_le fun g hg ↦ ?_)⟩
+  · obtain ⟨y, hy, hxy⟩ := Set.mem_iUnion₂.1 (ht hx)
+    simp only [TopologicalSpace.Opens.mem_iSup, Finset.mem_image]
+    exact ⟨f y, ⟨y, hy, rfl⟩, hxy⟩
+  · obtain ⟨y, -, rfl⟩ := Finset.mem_image.1 hg
+    exact hfU y
 
 end AlgebraicGeometry

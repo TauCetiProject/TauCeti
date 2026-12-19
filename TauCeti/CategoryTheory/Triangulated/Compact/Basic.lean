@@ -26,7 +26,9 @@ summand by summand.
 For the identity functor these are the objects compact for coproducts
 (`TauCeti.compactAlong_id_iff`), so compact objects satisfy two out of three in distinguished
 triangles. For the inclusion `ι` of a full subcategory that has coproducts, the condition
-concerns the coproducts of the subcategory, whether or not the inclusion preserves them.
+concerns the coproducts of the subcategory, whether or not the inclusion preserves them; for a
+full subcategory stable under shifts, an object of the subcategory lies in `compactAlong ι` if and
+only if it is compact for coproducts there (`TauCeti.compactAlong_ι_iff`).
 
 ## Main definitions
 
@@ -36,6 +38,8 @@ concerns the coproducts of the subcategory, whether or not the inclusion preserv
 ## Main results
 
 * `TauCeti.compactAlong_id_iff`: for the identity functor these are the compact objects.
+* `TauCeti.compactAlong_ι_iff`: for the inclusion of a full subcategory stable under shifts, these
+  are the objects compact for coproducts in the subcategory.
 * `TauCeti.compactAlong.instIsTriangulated` and
   `TauCeti.compactAlong.instIsStableUnderRetracts`: they form a triangulated subcategory closed
   under direct summands; `TauCeti.compactAlong.of_distTriang₁`,
@@ -103,6 +107,13 @@ namespace compactAlong
 
 variable {ι}
 
+/-- For an object of `TauCeti.compactAlong ι`, the additive Hom functor from the object itself,
+restricted along `ι`, preserves coproducts. -/
+lemma preservesColimitsOfShape {L : T} (hL : compactAlong ι L) (J : Type v) :
+    PreservesColimitsOfShape (Discrete J) (ι ⋙ preadditiveCoyoneda.obj (op L)) :=
+  have := hL 0 J
+  preservesColimitsOfShape_of_iso ι ((shiftFunctorZero T ℤ).app L) J
+
 /-- `TauCeti.compactAlong ι` is closed under isomorphisms. -/
 lemma of_iso {L L' : T} (hL : compactAlong ι L) (e : L ≅ L') : compactAlong ι L' := fun n J ↦
   have := hL n J
@@ -157,6 +168,30 @@ lemma compactAlong_id_iff [∀ n : ℤ, (shiftFunctor T n).Additive] (L : T) :
   · have := (isCompactForCoproducts_iff_preservesColimitsOfShape _).1
       (((isCompactForCoproducts_iff_preservesColimitsOfShape L).2 h).shift n) J
     exact preservesColimitsOfShape_of_natIso (Functor.leftUnitor _).symm
+
+/-- Additive Hom from an object of a full subcategory is additive Hom from the underlying object,
+restricted along the inclusion. -/
+private def ιCompPreadditiveCoyonedaObjIso (P : ObjectProperty T) (X : P.FullSubcategory) :
+    P.ι ⋙ preadditiveCoyoneda.obj (op X.obj) ≅ preadditiveCoyoneda.obj (op X) :=
+  NatIso.ofComponents (fun Y ↦ AddEquiv.toAddCommGrpIso
+    (InducedCategory.homAddEquiv (F := ObjectProperty.FullSubcategory.obj) (X := X) (Y := Y)).symm)
+    (fun _ ↦ rfl)
+
+/-- For the inclusion of a full subcategory stable under shifts, an object of the subcategory lies
+in `TauCeti.compactAlong` exactly when it is compact for the coproducts of the subcategory. -/
+lemma compactAlong_ι_iff [∀ n : ℤ, (shiftFunctor T n).Additive] (P : ObjectProperty T)
+    [P.IsStableUnderShift ℤ] (X : P.FullSubcategory) :
+    compactAlong P.ι X.obj ↔ IsCompactForCoproducts X := by
+  refine ⟨fun h ↦ (isCompactForCoproducts_iff_preservesColimitsOfShape X).2 fun J ↦ ?_,
+    fun h n J ↦ ?_⟩
+  · have := h.preservesColimitsOfShape J
+    exact preservesColimitsOfShape_of_natIso (ιCompPreadditiveCoyonedaObjIso P X)
+  · have := (isCompactForCoproducts_iff_preservesColimitsOfShape _).1 (h.shift n) J
+    -- The shift of `X` in the subcategory has underlying object `X.obj⟦n⟧`, up to isomorphism.
+    let e : X.obj⟦n⟧ ≅ (X⟦n⟧).obj := ((P.ι.commShiftIso n).app X).symm
+    exact preservesColimitsOfShape_of_natIso
+      ((ιCompPreadditiveCoyonedaObjIso P (X⟦n⟧)).symm ≪≫
+        Functor.isoWhiskerLeft P.ι (preadditiveCoyoneda.mapIso e.op))
 
 end Preadditive
 

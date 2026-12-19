@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.Modules.Perfect.Basic
 public import TauCeti.Examples.AlgebraicGeometry.Modules.StrictlyPerfect
+import TauCeti.AlgebraicGeometry.Modules.Perfect.Compact
 import TauCeti.AlgebraicGeometry.Modules.Unit
 
 /-!
@@ -20,9 +21,13 @@ scheme, for instance the spectrum of a field, it is unbounded, so it is not stri
 perfectness, unlike strict perfectness, is invariant under quasi-isomorphism.
 
 On the empty scheme every complex and every object of the derived category is perfect.
+
+On an affine scheme `𝒪_X` in degree zero is compact in `D_QCoh(𝒪_X)`. On the spectrum of a field
+the countable sum of copies of `𝒪` in degree zero lies in `D_QCoh` and is not compact there.
 -/
 
 open CategoryTheory Limits ZeroObject MonoidalCategory DerivedCategory AlgebraicGeometry
+  TauCeti TauCeti.AlgebraicGeometry.Coherent
 
 namespace AlgebraicGeometry.Scheme.Modules
 
@@ -73,6 +78,35 @@ example (K : CochainComplex (∅ : Scheme.{u}).Modules ℤ) : isPerfectComplex �
 example [HasDerivedCategory.{w} (∅ : Scheme.{u}).Modules]
     (E : DerivedCategory (∅ : Scheme.{u}).Modules) : isPerfect ∅ E :=
   (isPerfect_iff E).2 fun x ↦ isEmptyElim x
+
+/-- On an affine scheme, `𝒪_X` in degree zero is compact in `D_QCoh(𝒪_X)`. -/
+example (X : Scheme.{u}) [IsAffine X] [HasDerivedCategory.{u} X.Modules] :
+    IsCompactForCoproducts (⟨(singleFunctor X.Modules 0).obj (𝟙_ X.Modules),
+      (DQCoh.singleFunctor_obj_mem_iff _ 0).2 inferInstance⟩ : (DQCoh X).FullSubcategory) :=
+  isCompactForCoproducts_of_isPerfect
+    (isPerfect_singleFunctor_obj (isFiniteLocallyFree X).prop_unit 0)
+
+/-- On the spectrum of a field, the countable sum of copies of `𝒪` in degree zero, a coproduct in
+`D_QCoh`, is not compact: it has infinitely many nonzero summands. -/
+example (k : Type u) [Field k] [HasDerivedCategory.{u} (Spec (.of k)).Modules] :
+    ¬ IsCompactForCoproducts (∐ fun _ : ULift.{u} ℕ ↦
+      (⟨(singleFunctor _ 0).obj (SheafOfModules.unit (Spec (.of k)).ringCatSheaf),
+        (DQCoh.singleFunctor_obj_mem_iff _ 0).2 inferInstance⟩ :
+          (DQCoh (Spec (.of k))).FullSubcategory)) := by
+  refine not_isCompactForCoproducts_sigma _ ?_
+  have hk : ¬ IsZero (ModuleCat.of k k) := by
+    rw [ModuleCat.isZero_of_iff_subsingleton]
+    exact not_subsingleton k
+  refine Set.infinite_univ.mono fun _ _ h ↦ hk ?_
+  -- The summand is `𝒪 = k~` in degree zero, whose cohomology in degree zero is `k~`.
+  have h₁ := ((homologyFunctor _ 0).map_isZero ((DQCoh _).ι.map_isZero h)).of_iso
+    ((singleFunctorCompHomologyFunctorIso _ 0).app _).symm
+  have h₂ : IsZero ((tilde.functor (CommRingCat.of k)).obj (ModuleCat.of k k)) :=
+    h₁.of_iso tildeSelf
+  rw [IsZero.iff_id_eq_zero]
+  refine (tilde.fullyFaithfulFunctor (R := CommRingCat.of k)).map_injective ?_
+  rw [CategoryTheory.Functor.map_id, CategoryTheory.Functor.map_zero]
+  exact h₂.eq_of_src _ _
 
 end
 
