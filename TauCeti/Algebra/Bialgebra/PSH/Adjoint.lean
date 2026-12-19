@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.Bialgebra.Primitive
 public import Mathlib.RingTheory.Derivation.Basic
 public import TauCeti.Algebra.Bialgebra.PSH.Basic
+public import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Basic
 
 /-!
 # Adjoint multiplication operators and primitive elements of a PSH-algebra
@@ -82,14 +83,15 @@ private theorem inner_lid_rTensor (x z : H) (w : H ⊗[ℤ] H) :
 /-! ### The adjoint multiplication operators -/
 
 /-- The adjoint multiplication operator `x* = P.adjoint x`, characterized by
-`⟪x* y, z⟫ = ⟪y, x * z⟫` (`inner_adjoint`). It is the contraction `(⟪x, -⟫ ⊗ id) ∘ Δ`. -/
-noncomputable def adjoint : H →ₗ[ℤ] Module.End ℤ H where
-  toFun x := TensorProduct.lid ℤ H ∘ₗ (P.inner x).rTensor H ∘ₗ Coalgebra.comul
-  map_add' x x' := by ext; simp [LinearMap.rTensor_add]
-  map_smul' c x := by
-    ext
-    simp only [map_smul, LinearMap.rTensor_smul, LinearMap.comp_apply, LinearMap.smul_apply,
-      RingHom.id_apply]
+`⟪x* y, z⟫ = ⟪y, x * z⟫` (`inner_adjoint`). It is the contraction `(⟪x, -⟫ ⊗ id) ∘ Δ`, that is
+the matrix coefficient of the regular comodule `H` attached to the functional `⟪x, -⟫`. -/
+noncomputable def adjoint : H →ₗ[ℤ] Module.End ℤ H :=
+  (Comodule.matrixCoefficientBilinear (R := ℤ) (C := H) (M := H)).comp P.inner
+
+/-- `x* y` is the matrix coefficient of the regular comodule `H` at `⟪x, -⟫` and `y`. -/
+theorem adjoint_apply_eq_matrixCoefficient (x y : H) :
+    P.adjoint x y = Comodule.matrixCoefficient (R := ℤ) (C := H) (P.inner x) y :=
+  (rfl)
 
 /-- The definition of `x*` as a contraction of `Δ y`. -/
 theorem adjoint_apply (x y : H) :
@@ -143,16 +145,9 @@ theorem repr_adjoint_basis_eq_zero_of_deg_ne {ρ β γ : Ω} (h : P.deg ρ + P.d
 
 /-- The counit of a PSH-algebra is pairing against `1`. -/
 theorem inner_one_left (x : H) : P.inner 1 x = Coalgebra.counit (R := ℤ) x := by
-  -- Both `⟪1, -⟫` (by `adjoint_one`) and `ε` are counits for `Δ`, so they agree.
-  have key (w : H ⊗[ℤ] H) : Coalgebra.counit (R := ℤ)
-      (TensorProduct.lid ℤ H ((P.inner 1).rTensor H w)) =
-      P.inner 1 (TensorProduct.rid ℤ H ((Coalgebra.counit (R := ℤ)).lTensor H w)) := by
-    induction w using TensorProduct.inductionOn with
-    | tmul a b => simp [mul_comm]
-    | add w w' hw hw' => simp [hw, hw']
-  have h := key (Coalgebra.comul (R := ℤ) x)
-  rwa [← adjoint_apply, adjoint_one, LinearMap.id_apply, Coalgebra.lTensor_counit_comul,
-    TensorProduct.rid_tmul, one_smul, eq_comm] at h
+  -- The counit of the matrix coefficient `1* x = x` is `⟪1, x⟫`.
+  have h := Comodule.counit_matrixCoefficient (R := ℤ) (C := H) (P.inner 1) x
+  rwa [← adjoint_apply_eq_matrixCoefficient, adjoint_one, LinearMap.id_apply, eq_comm] at h
 
 /-- The counit vanishes on basis elements other than `1`. -/
 theorem counit_basis_of_ne {α : Ω} (hα : α ≠ P.one) :

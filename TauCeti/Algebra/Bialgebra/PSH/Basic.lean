@@ -178,11 +178,9 @@ theorem ext_inner_right {x y : H} (h : ∀ z, P.inner x z = P.inner y z) : x = y
 /-- Positivity of the form on the positive cone: if `x` and `y` have nonnegative coordinates and
 share a basis element in their supports, then `⟪x, y⟫ > 0`. -/
 theorem inner_pos {x y : H} (hx : ∀ α, 0 ≤ P.basis.repr x α) (hy : ∀ α, 0 ≤ P.basis.repr y α)
-    {α : Ω} (hxα : 0 < P.basis.repr x α) (hyα : 0 < P.basis.repr y α) : 0 < P.inner x y := by
-  rw [P.inner_apply]
-  refine lt_of_lt_of_le (mul_pos hxα hyα) ?_
-  exact Finset.single_le_sum (f := fun β => P.basis.repr x β * P.basis.repr y β)
-    (fun β _ => mul_nonneg (hx β) (hy β)) (Finsupp.mem_support_iff.2 hxα.ne')
+    {α : Ω} (hxα : 0 < P.basis.repr x α) (hyα : 0 < P.basis.repr y α) : 0 < P.inner x y :=
+  letI := Classical.decEq Ω
+  P.basis.toDual_pos hx hy hxα hyα
 
 /-- The form on `H ⊗[ℤ] H` is the tensor square of the form on `H`. The factors are in the order
 of `Module.Basis.tensorProduct_repr_tmul_apply`. -/
