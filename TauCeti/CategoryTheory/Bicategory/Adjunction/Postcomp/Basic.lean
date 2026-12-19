@@ -29,34 +29,28 @@ open Bicategory
 variable {B : Type u} [Bicategory.{w, v} B] {a b : B}
   {f : a ⟶ b} {g : b ⟶ a}
 
+/-- Transposition along `adj` is natural in its source: precomposing with a 2-morphism before
+transposing is the same as whiskering by the left adjoint afterwards. -/
+theorem homEquiv₂_symm_comp (adj : f ⊣ g) {c : B} {X' X : c ⟶ a} {Y : c ⟶ b}
+    (α : X' ⟶ X) (β : X ⟶ Y ≫ g) :
+    adj.homEquiv₂.symm (α ≫ β) = α ▷ f ≫ adj.homEquiv₂.symm β := by
+  simp [homEquiv₂_symm_apply]
+
+/-- Transposition along `adj` is natural in its target: postcomposing with a 2-morphism before
+transposing is the same as whiskering by the right adjoint afterwards. -/
+theorem homEquiv₂_comp (adj : f ⊣ g) {c : B} {X : c ⟶ a} {Y Y' : c ⟶ b}
+    (α : X ≫ f ⟶ Y) (β : Y ⟶ Y') :
+    adj.homEquiv₂ (α ≫ β) = adj.homEquiv₂ α ≫ β ▷ g := by
+  simp [homEquiv₂_apply]
+
 /-- Postcomposition with adjoint arrows is an adjoint pair of functors between
 hom-categories. -/
 def postcomp (adj : f ⊣ g) (c : B) :
     CategoryTheory.Adjunction (Bicategory.postcomp c f) (Bicategory.postcomp c g) :=
   CategoryTheory.Adjunction.mkOfHomEquiv {
     homEquiv _ _ := adj.homEquiv₂
-    homEquiv_naturality_left_symm := by
-      intro X' X Y α β
-      simp only [Bicategory.postcomp_obj] at α β ⊢
-      -- The preceding simplification normalizes the explicit object projections in the binders
-      -- and goal. The implicit type of `adj.homEquiv₂.symm` still presents them through the
-      -- postcomposition functor, so `homEquiv₂_symm_apply` matches only with `erw`.
-      erw [homEquiv₂_symm_apply, homEquiv₂_symm_apply, comp_whiskerRight]
-      simp only [Bicategory.postcomp_map]
-      erw [Category.assoc]
-      -- The mate formulas are now fully expanded; reflexivity compares the resulting composites.
-      rfl
-    homEquiv_naturality_right := by
-      intro X Y Y' α β
-      simp only [Bicategory.postcomp_obj] at α β ⊢
-      -- The preceding simplification normalizes the explicit object projections in the binders
-      -- and goal. The implicit type of `adj.homEquiv₂` still presents them through the
-      -- postcomposition functor, so `homEquiv₂_apply` matches only with `erw`.
-      erw [homEquiv₂_apply, homEquiv₂_apply, comp_whiskerRight]
-      simp only [Bicategory.postcomp_map]
-      erw [Category.assoc, Category.assoc, Category.assoc]
-      -- The mate formulas are now fully expanded; reflexivity compares the resulting composites.
-      rfl }
+    homEquiv_naturality_left_symm α β := adj.homEquiv₂_symm_comp α β
+    homEquiv_naturality_right α β := adj.homEquiv₂_comp α β }
 
 /-- The hom-category adjunction uses the original bicategorical transpose. -/
 @[simp]
