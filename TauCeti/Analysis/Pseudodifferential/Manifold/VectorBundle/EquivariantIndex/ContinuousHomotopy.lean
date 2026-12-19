@@ -23,21 +23,23 @@ operator `P : Γ(E) → Γ(F)` (`TauCeti.sectionChartSobolevEquivariantIndex`) i
 jointly smooth homotopies of principal symbols
 (`TauCeti.sectionChartSobolevEquivariantIndex_eq_of_contDiffOn_homotopy`). This file shows that it
 is invariant along homotopies `p ↦ H p` of invariant elliptic symbols that are merely continuous
-(`TauCeti.sectionChartSobolevEquivariantIndex_eq_of_continuous_homotopy`). Only the ends `H 0` and
-`H 1` need to be principal symbols. Straight lines through symbols that are only continuous, such
-as the homotopy from the uncut external product of two symbols to its cut-off version, are
-homotopies of this kind. This is the equivariant form of
+(`TauCeti.sectionChartSobolevEquivariantIndex_eq_of_continuous_homotopy`). For that theorem only the
+ends `H 0` and `H 1` need to be principal symbols. Straight lines through symbols that are only
+continuous, such as the homotopy from the uncut external product of two symbols to its cut-off
+version, are homotopies of this kind. This is the equivariant form of
 `TauCeti.index_sectionChartSobolevExtension_eq_of_continuous_homotopy`.
 
 The ends need not even be principal symbols: it suffices that the principal symbols of the two
 operators are *positive relative to* `H 0` and `H 1` in the sense below
 (`TauCeti.sectionChartSobolevEquivariantIndex_eq_of_continuous_homotopy_of_re_inner_pos`). A
-principal symbol `σ` is positive relative to `H 0` when it is closer to `H 0` than `H 0` is to `0`,
-`‖σ(x, ξ) v - H 0 (x, ξ) v‖ < ‖H 0 (x, ξ) v‖` for `v ≠ 0` (`TauCeti.re_inner_pos_of_norm_sub_lt`).
-So `H 0` may be a continuous symbol that is not smooth, such as the uncut external product `A` of
-two symbols, and the operator at that end may be any equivariant operator whose principal symbol
-is that close to it. Positivity relative to an invariant family survives Haar averaging, so the
-operator at that end may also be the Haar average of an operator that is not equivariant
+principal symbol `σ` is positive relative to `H 0` when `0 < re ⟪H 0 (x, ξ) v, σ(x, ξ) v⟫` for every
+nonzero covector `ξ` and every `v ≠ 0`. This holds in particular when `σ` is closer to `H 0` than
+`H 0` is to `0`, `‖σ(x, ξ) v - H 0 (x, ξ) v‖ < ‖H 0 (x, ξ) v‖` for `v ≠ 0`
+(`TauCeti.re_inner_pos_of_norm_sub_lt`). So `H 0` may be a continuous symbol that is not smooth,
+such as the uncut external product `A` of two symbols, and the operator at that end may be any
+equivariant operator whose principal symbol is that close to it. Positivity relative to an invariant
+family survives Haar averaging, so the operator at that end may also be the Haar average of an
+operator that is not equivariant
 (`TauCeti.exists_sectionChartSobolevEquivariantIndex_eq_of_forall_apply_eq_integral`). This is how
 an equivariant elliptic operator is compared with the averages of non-equivariant approximations
 whose principal symbols approach a continuous invariant symbol: the straight line from the averaged
