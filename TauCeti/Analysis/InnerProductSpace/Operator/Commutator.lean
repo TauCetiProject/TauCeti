@@ -74,6 +74,13 @@ theorem LinearMap.eq_zero_of_map_mul_comm_continuousLinearMap
   rw [commutatorSubmodule_continuousLinearMap_eq_top hH, top_le_iff, LinearMap.ker_eq_top] at h
   exact h
 
+-- The inverse algebra equivalence forgets the continuity certificate.
+private theorem Module.End.toContinuousLinearMap_symm_apply
+    {K E : Type*} [NontriviallyNormedField K] [CompleteSpace K]
+    [NormedAddCommGroup E] [NormedSpace K E] [FiniteDimensional K E] (x : E →L[K] E) :
+    (Module.End.toContinuousLinearMap (𝕜 := K) E).symm x = x.toLinearMap :=
+  rfl
+
 /-- A bounded operator is in the algebraic span of commutators precisely when its
 linear trace vanishes. In infinite dimension this trace is identically zero. -/
 theorem ContinuousLinearMap.mem_commutatorSubmodule_iff_trace_eq_zero (x : H →L[𝕜] H) :
@@ -81,8 +88,8 @@ theorem ContinuousLinearMap.mem_commutatorSubmodule_iff_trace_eq_zero (x : H →
   by_cases h : FiniteDimensional 𝕜 H
   · rw [← algEquiv_apply_mem_commutatorSubmodule_iff
       (Module.End.toContinuousLinearMap (𝕜 := 𝕜) H).symm,
-      Module.End.mem_commutatorSubmodule_iff_trace_eq_zero]
-    simp [Module.End.toContinuousLinearMap]
+      Module.End.mem_commutatorSubmodule_iff_trace_eq_zero,
+      Module.End.toContinuousLinearMap_symm_apply]
   · simp [commutatorSubmodule_continuousLinearMap_eq_top (Or.inr h),
       TauCeti.LinearMap.trace_eq_zero_of_not_finite h]
 
@@ -104,7 +111,7 @@ theorem LinearMap.forall_map_mul_comm_iff_exists_eq_trace_smul_continuousLinearM
       refine ⟨c, fun x ↦ ?_⟩
       have hx := hc (e.symm x)
       rw [LinearMap.comp_apply, AlgEquiv.toLinearMap_apply, AlgEquiv.apply_symm_apply] at hx
-      simpa [e, Module.End.toContinuousLinearMap] using hx
+      simpa only [e, Module.End.toContinuousLinearMap_symm_apply] using hx
     · rw [τ.eq_zero_of_map_mul_comm_continuousLinearMap hτ (Or.inr h)]
       exact ⟨0, fun x ↦ by simp⟩
   · rintro ⟨c, hc⟩ x y

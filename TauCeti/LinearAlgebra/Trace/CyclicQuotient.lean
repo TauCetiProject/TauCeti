@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.Trace
 public import TauCeti.Algebra.Algebra.CyclicQuotient
+import TauCeti.LinearAlgebra.Matrix.ToLin
 import TauCeti.LinearAlgebra.Matrix.Trace.CyclicQuotient
 import TauCeti.LinearAlgebra.Trace.Basic
 
@@ -32,7 +33,7 @@ theorem TauCeti.commutatorSubmodule_end_eq_ker_trace :
   ext f
   rw [← algEquiv_apply_mem_commutatorSubmodule_iff (LinearMap.toMatrixAlgEquiv b),
     mem_commutatorSubmodule_matrix_iff, LinearMap.mem_ker, LinearMap.trace_eq_matrix_trace R b,
-    LinearMap.toMatrixAlgEquiv, AlgEquiv.ofLinearEquiv_apply]
+    LinearMap.toMatrixAlgEquiv_eq_toMatrix]
 
 variable {R V}
 
