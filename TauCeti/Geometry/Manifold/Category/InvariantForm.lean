@@ -18,7 +18,9 @@ forms on objects satisfying `s*ω = t*ω`. They are closed under exterior differ
 products. The object and arrow manifolds may have different models; neither properness nor
 étaleness is needed for these operations.
 
-A prefunctor smooth on objects and total arrows pulls invariant forms back to invariant forms.
+A prefunctor smooth on objects and total arrows pulls invariant forms back to invariant forms;
+for rough forms, differentiability on objects and total arrows suffices
+(`Prefunctor.mpullback_left_mpullback_obj_eq_mpullback_right`).
 These pullbacks commute with differentiation, reverse composition, and agree for object maps joined
 by a smooth family of connecting arrows. In particular this applies to functors joined by a smooth
 natural transformation, not just a natural isomorphism. On groupoids it gives the
@@ -111,6 +113,49 @@ theorem wedge_mem_invariantForms {l : ℕ} {φ : SmoothForm I C ℝ k}
   exact wedgeWith_mem_invariantForms _ hφ hη
 
 end TauCeti.Quiver
+
+namespace Prefunctor
+
+section Differentiable
+
+variable {E H A K E' H' A' K' C D : Type*}
+  [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H]
+  [NormedAddCommGroup A] [NormedSpace ℝ A] [TopologicalSpace K]
+  [NormedAddCommGroup E'] [NormedSpace ℝ E'] [TopologicalSpace H']
+  [NormedAddCommGroup A'] [NormedSpace ℝ A'] [TopologicalSpace K']
+  [Quiver C] [Quiver D] [TopologicalSpace C] [TopologicalSpace D]
+  [TopologicalSpace (Quiver.Total C)] [TopologicalSpace (Quiver.Total D)]
+  [ChartedSpace H C] [ChartedSpace K (Quiver.Total C)]
+  [ChartedSpace H' D] [ChartedSpace K' (Quiver.Total D)]
+  {I : ModelWithCorners ℝ E H} {J : ModelWithCorners ℝ A K}
+  {I' : ModelWithCorners ℝ E' H'} {J' : ModelWithCorners ℝ A' K'}
+  {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] {k : ℕ}
+
+open TauCeti
+
+/-- **Pulling back invariant rough forms.** Let `Φ : C ⥤q D` be a prefunctor whose maps on objects
+and on total arrows are differentiable, between quivers with differentiable source and target
+maps. If a form `φ` on the objects of `D` is invariant, `s^*φ = t^*φ`, then so is its pullback
+`Φ^*φ` to the objects of `C`. -/
+theorem mpullback_left_mpullback_obj_eq_mpullback_right (Φ : C ⥤q D)
+    (hs : MDifferentiable J I (Quiver.Total.left : Quiver.Total C → C))
+    (ht : MDifferentiable J I (Quiver.Total.right : Quiver.Total C → C))
+    (hs' : MDifferentiable J' I' (Quiver.Total.left : Quiver.Total D → D))
+    (ht' : MDifferentiable J' I' (Quiver.Total.right : Quiver.Total D → D))
+    (hΦ : MDifferentiable I I' Φ.obj) (hΦ₁ : MDifferentiable J J' Φ.mapTotal)
+    {φ : RoughForm I' D V k}
+    (hφ : mpullback J' I' Quiver.Total.left φ = mpullback J' I' Quiver.Total.right φ) :
+    mpullback J I Quiver.Total.left (mpullback I I' Φ.obj φ) =
+      mpullback J I Quiver.Total.right (mpullback I I' Φ.obj φ) := by
+  -- `Φ.obj` carries the source and target of an arrow to those of its image.
+  have hl : Φ.obj ∘ Quiver.Total.left = Quiver.Total.left ∘ Φ.mapTotal := rfl
+  have hr : Φ.obj ∘ Quiver.Total.right = Quiver.Total.right ∘ Φ.mapTotal := rfl
+  rw [← mpullback_comp hs hΦ, ← mpullback_comp ht hΦ, hl, hr, mpullback_comp hΦ₁ hs',
+    mpullback_comp hΦ₁ ht', hφ]
+
+end Differentiable
+
+end Prefunctor
 
 namespace Prefunctor
 

@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.Groupoid.WeightedIntegral.Basic
 public import TauCeti.Topology.CategoryTheory.Functor.EssentialEquivalence
 
+import TauCeti.Geometry.Manifold.Category.InvariantForm
 import TauCeti.Geometry.Manifold.DifferentialForm.Pullback.LocalDiffeomorph
 import TauCeti.Geometry.Manifold.DifferentialForm.Pullback.Smooth
 import TauCeti.Topology.CategoryTheory.Functor.Cutoff
@@ -47,11 +48,11 @@ The pulled-back form is again admissible on `C`:
 
 * if `F` is smooth on total arrows, `F^*ω` is invariant, since `F.obj` intertwines the source and
   target maps of `C` and `D` with the map of `F` on total arrows
-  (`TauCeti.Quiver.mpullback_left_mpullback_obj_eq_mpullback_right`);
+  (`Prefunctor.mpullback_left_mpullback_obj_eq_mpullback_right`);
 * if `ω` is supported in the orbit of a compact set `K` of objects of `D`, then `F^*ω` is
   supported in the orbit of a compact set `K'` of objects of `C` with every point of `K` the
   target of an arrow out of the image of a point of `K'`
-  (`TauCeti.Quiver.tsupport_mpullback_obj_subset`), and such a `K'` exists
+  (`CategoryTheory.Functor.tsupport_mpullback_obj_subset`), and such a `K'` exists
   (`CategoryTheory.Functor.IsTopologicallyEssSurj.exists_isCompact_forall_mem_exists_nonempty_hom`).
 
 ## Main results
@@ -76,52 +77,16 @@ public section
 open Set Function CategoryTheory Topology
 open scoped Manifold
 
-namespace TauCeti.Quiver
+namespace CategoryTheory.Functor
 
-variable {E E' H H' C : Type*}
-  [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
-  [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
-  [NormedAddCommGroup E'] [NormedSpace ℝ E'] [FiniteDimensional ℝ E']
-  [TopologicalSpace H'] {J : ModelWithCorners ℝ E' H'}
-  [CategoryTheory.Groupoid C] [TopologicalSpace C] [ChartedSpace H C] [IsManifold I 1 C]
-  [TopologicalSpace (Quiver.Total C)] [ChartedSpace H' (Quiver.Total C)]
-  [IsManifold J 1 (Quiver.Total C)]
-  {ED ED' HD HD' D : Type*}
-  [NormedAddCommGroup ED] [NormedSpace ℝ ED] [FiniteDimensional ℝ ED]
-  [TopologicalSpace HD] {ID : ModelWithCorners ℝ ED HD}
-  [NormedAddCommGroup ED'] [NormedSpace ℝ ED'] [FiniteDimensional ℝ ED']
-  [TopologicalSpace HD'] {JD : ModelWithCorners ℝ ED' HD'}
-  [CategoryTheory.Groupoid D] [TopologicalSpace D] [ChartedSpace HD D] [IsManifold ID 1 D]
-  [TopologicalSpace (Quiver.Total D)] [ChartedSpace HD' (Quiver.Total D)]
-  [IsManifold JD 1 (Quiver.Total D)] {k : ℕ}
+variable {E H ED HD C D : Type*}
+  [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
+  [NormedAddCommGroup ED] [NormedSpace ℝ ED] [TopologicalSpace HD] {ID : ModelWithCorners ℝ ED HD}
+  [Category C] [TopologicalSpace C] [ChartedSpace H C]
+  [Category D] [TopologicalSpace D] [ChartedSpace HD D] {k : ℕ}
 
-omit [FiniteDimensional ℝ E] [FiniteDimensional ℝ E'] [IsManifold I 1 C]
-  [IsManifold J 1 (Quiver.Total C)] [FiniteDimensional ℝ ED] [FiniteDimensional ℝ ED']
-  [IsManifold ID 1 D] [IsManifold JD 1 (Quiver.Total D)] in
-/-- **Pulling back invariant forms along a smooth functor.** Let `F : C ⥤ D` be a functor whose
-maps on objects and on total arrows are differentiable, between groupoids with differentiable
-source and target maps. If a form `ω` on the objects of `D` is invariant, `s^*ω = t^*ω`, then so
-is its pullback `F^*ω` to the objects of `C`. -/
-theorem mpullback_left_mpullback_obj_eq_mpullback_right (F : C ⥤ D)
-    (hs : MDifferentiable J I (Quiver.Total.left : Quiver.Total C → C))
-    (ht : MDifferentiable J I (Quiver.Total.right : Quiver.Total C → C))
-    (hsD : MDifferentiable JD ID (Quiver.Total.left : Quiver.Total D → D))
-    (htD : MDifferentiable JD ID (Quiver.Total.right : Quiver.Total D → D))
-    (hFo : MDifferentiable I ID F.obj) (hF : MDifferentiable J JD F.toPrefunctor.mapTotal)
-    {ω : RoughForm ID D ℝ k}
-    (hωinv : mpullback JD ID Quiver.Total.left ω = mpullback JD ID Quiver.Total.right ω) :
-    mpullback J I Quiver.Total.left (mpullback I ID F.obj ω) =
-      mpullback J I Quiver.Total.right (mpullback I ID F.obj ω) := by
-  -- `F.obj` carries the source and target of an arrow to those of its image.
-  have hl : F.obj ∘ Quiver.Total.left = Quiver.Total.left ∘ F.toPrefunctor.mapTotal := rfl
-  have hr : F.obj ∘ Quiver.Total.right = Quiver.Total.right ∘ F.toPrefunctor.mapTotal := rfl
-  rw [← mpullback_comp hs hFo, ← mpullback_comp ht hFo, hl, hr, mpullback_comp hF hsD,
-    mpullback_comp hF htD, hωinv]
+open TauCeti
 
-omit [FiniteDimensional ℝ E] [FiniteDimensional ℝ E'] [IsManifold I 1 C]
-  [TopologicalSpace (Quiver.Total C)] [IsManifold J 1 (Quiver.Total C)] [FiniteDimensional ℝ ED]
-  [FiniteDimensional ℝ ED'] [IsManifold ID 1 D] [TopologicalSpace (Quiver.Total D)]
-  [IsManifold JD 1 (Quiver.Total D)] in
 /-- **Coarse-compact support of a pullback.** Let `F : C ⥤ D` be a full functor with continuous
 object map, and let `ω` be a form on the objects of `D` supported in the orbit of a set `K`. If
 every point of `K` is the target of an arrow out of the image of a point of `K'`, then `F^*ω` is
@@ -133,27 +98,41 @@ theorem tsupport_mpullback_obj_subset (F : C ⥤ D) [F.Full] (hFo : Continuous F
       Quiver.Total.right '' (Quiver.Total.left ⁻¹' K)) :
     _root_.tsupport (α := E [⋀^Fin k]→L[ℝ] ℝ) (mpullback I ID F.obj ω) ⊆
       Quiver.Total.right '' (Quiver.Total.left ⁻¹' K') := by
-  -- The support of `F^*ω` lies over that of `ω`.
-  have hsupp : _root_.tsupport (α := E [⋀^Fin k]→L[ℝ] ℝ) (mpullback I ID F.obj ω) ⊆
-      F.obj ⁻¹' _root_.tsupport (α := ED [⋀^Fin k]→L[ℝ] ℝ) ω :=
-    closure_minimal (fun x hx ↦ subset_tsupport _ fun h ↦ hx (mpullback_apply_eq_zero h))
-      ((isClosed_tsupport _).preimage hFo)
   intro x hx
   -- An arrow `a` from a point of `K` to `F x` is preceded by an arrow from the image of a point
   -- `x₀` of `K'`, and the composite is the image of an arrow `x₀ ⟶ x`.
-  obtain ⟨a, haK, hax⟩ := hωK (hsupp hx)
+  obtain ⟨a, haK, hax⟩ := hωK (RoughForm.tsupport_mpullback_subset_preimage hFo ω hx)
   obtain ⟨x₀, hx₀, ⟨u⟩⟩ := hKK' _ haK
   exact ⟨⟨x₀, x, F.preimage (u ≫ Quiver.homOfEq a.hom rfl hax)⟩, hx₀, rfl⟩
 
-variable [T2Space C] [T2Space (Quiver.Total C)] [T2Space D] [T2Space (Quiver.Total D)]
-  {n : WithTop ℕ∞}
+end CategoryTheory.Functor
 
-omit [FiniteDimensional ℝ E'] [ChartedSpace H' (Quiver.Total C)] [IsManifold J 1 (Quiver.Total C)]
-  [T2Space (Quiver.Total C)] in
+namespace TauCeti.Quiver
+
+variable {E E' H H' C : Type*}
+  [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
+  [NormedAddCommGroup E'] [NormedSpace ℝ E'] [FiniteDimensional ℝ E']
+  [TopologicalSpace H'] {J : ModelWithCorners ℝ E' H'}
+  [TopologicalSpace C] [ChartedSpace H C] [IsManifold I 1 C] [T2Space C]
+  {ED ED' HD HD' D : Type*}
+  [NormedAddCommGroup ED] [NormedSpace ℝ ED] [FiniteDimensional ℝ ED]
+  [TopologicalSpace HD] {ID : ModelWithCorners ℝ ED HD}
+  [NormedAddCommGroup ED'] [NormedSpace ℝ ED'] [FiniteDimensional ℝ ED']
+  [TopologicalSpace HD'] {JD : ModelWithCorners ℝ ED' HD'}
+  [CategoryTheory.Groupoid D] [TopologicalSpace D] [ChartedSpace HD D] [IsManifold ID 1 D]
+  [TopologicalSpace (Quiver.Total D)] [ChartedSpace HD' (Quiver.Total D)]
+  [IsManifold JD 1 (Quiver.Total D)] [T2Space D] [T2Space (Quiver.Total D)]
+  {k : ℕ} {n : WithTop ℕ∞}
+
+section Category
+
+variable [Category C] [TopologicalSpace (Quiver.Total C)]
+
 /-- **Cutoff integrals under an essential equivalence.** Let `F : C ⥤ D` be a fully faithful,
 topologically essentially surjective functor whose object map is a `C^n` local diffeomorphism,
 `n ≠ 0`, preserving orientation from `oC` to `o`. Let `D` be a groupoid whose source and target
-are `C^n` local diffeomorphisms of Hausdorff manifolds preserving `o`, and `C` a groupoid on a
+are `C^n` local diffeomorphisms of Hausdorff manifolds preserving `o`, and `C` a category on a
 Hausdorff manifold of objects whose source is a local homeomorphism and whose target is
 continuous. Let `ω` be a continuous invariant top form on the objects of `D` supported in the orbit
 of a compact set. Then `∫_C c • F^*ω = ∫_D d • ω` for continuous cutoff functions `c` of `C` and
@@ -184,7 +163,7 @@ theorem integralTopForm_smul_mpullback_obj_eq_of_isCutoff
   have := hF.essSurj
   obtain ⟨K', hK', hKK'⟩ := hF.exists_isCompact_forall_mem_exists_nonempty_hom hK
   have hcω := hc.isCompact_tsupport_smul ht hK'
-    (tsupport_mpullback_obj_subset (I := I) F hFo.contMDiff.continuous hKK' hωK)
+    (F.tsupport_mpullback_obj_subset (I := I) hFo.contMDiff.continuous hKK' hωK)
   -- Integrating along `F.obj` pushes `c` forward to its fibre sums `φ`.
   rw [hFo.integralTopForm_fun_smul_mpullback hn hFor hcc hω hcω]
   set φ : D → ℝ := fun y ↦ ∑ᶠ x ∈ F.obj ⁻¹' {y}, c x
@@ -203,6 +182,11 @@ theorem integralTopForm_smul_mpullback_obj_eq_of_isCutoff
     (hc.continuous_finsum_mem_preimage_obj hcc ht hFo.isLocalHomeomorph hF) hφω
     (fun y _ ↦ hc.finsum_mem_preimage_left_singleton_finsum_mem_preimage_obj_eq_one hs F y) hd
     hdc, one_mul]
+
+end Category
+
+variable [CategoryTheory.Groupoid C] [TopologicalSpace (Quiver.Total C)]
+  [ChartedSpace H' (Quiver.Total C)] [IsManifold J 1 (Quiver.Total C)] [T2Space (Quiver.Total C)]
 
 /-- **The weighted integral is invariant under essential equivalences.** Let `F : C ⥤ D` be a
 fully faithful, topologically essentially surjective functor, smooth on total arrows, whose object
@@ -241,10 +225,11 @@ theorem weightedIntegral_mpullback_obj
   obtain ⟨d, hd, hdc⟩ := hD
   obtain ⟨K', hK', hKK'⟩ := hF.exists_isCompact_forall_mem_exists_nonempty_hom hK
   rw [weightedIntegral_eq hs ht hn hosC hotC (hω.mpullback (hFo.contMDiff.of_le h1n))
-      (mpullback_left_mpullback_obj_eq_mpullback_right F (hs.contMDiff.mdifferentiable hn)
+      (F.toPrefunctor.mpullback_left_mpullback_obj_eq_mpullback_right
+        (hs.contMDiff.mdifferentiable hn)
         (ht.contMDiff.mdifferentiable hn) (hsD.contMDiff.mdifferentiable hn)
         (htD.contMDiff.mdifferentiable hn) (hFo.contMDiff.mdifferentiable hn) hFT hωinv) hK'
-      (tsupport_mpullback_obj_subset F hFo.contMDiff.continuous hKK' hωK) hc hcc,
+      (F.tsupport_mpullback_obj_subset hFo.contMDiff.continuous hKK' hωK) hc hcc,
     weightedIntegral_eq hsD htD hn hos hot hω hωinv hK hωK hd hdc]
   exact integralTopForm_smul_mpullback_obj_eq_of_isCutoff hs.isLocalHomeomorph
     ht.contMDiff.continuous hsD htD hn hos hot F hFo hFor hF hω hωinv hK hωK hc hcc hd hdc

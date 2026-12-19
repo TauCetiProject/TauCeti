@@ -8,7 +8,6 @@ module
 public import TauCeti.Topology.CategoryTheory.Cutoff
 public import TauCeti.Topology.CategoryTheory.Functor.EssentialEquivalence
 
-import TauCeti.Algebra.BigOperators.Finprod
 import TauCeti.Topology.IsLocalHomeomorph.Basic
 
 /-!
@@ -25,11 +24,9 @@ two presentations of the same orbifold.
 
 * **The sums.** For an arrow `e : F x ≅ y`, the sum of `φ` over the targets of the arrows out of `y`
   is the sum of `c` over the targets of the arrows out of `x`
-  (`CategoryTheory.Functor.finsum_mem_preimage_left_singleton_finsum_mem_preimage_obj_eq_of_iso`).
-  An arrow `F x ⟶ w` together with a point `z` of the fibre over `w` is the image of exactly one
-  arrow `x ⟶ z`, since `F` is fully faithful. Counting arrows by their targets, both sums are
-  `∑ᶠ z, |x ⟶ z| • c z`. So when `F` is essentially surjective onto a groupoid these sums are
-  all `1`
+  (`CategoryTheory.Functor.finsum_mem_preimage_left_singleton_finsum_mem_preimage_obj_eq_of_iso`,
+  in `TauCeti.CategoryTheory.Category.QuiverTotal`). So when `F` is essentially surjective these
+  sums are all `1`
   (`TauCeti.Quiver.IsCutoff.finsum_mem_preimage_left_singleton_finsum_mem_preimage_obj_eq_one`).
 * **Continuity.** If the object map of `F` is a local homeomorphism and `F` is topologically
   essentially surjective (`CategoryTheory.Functor.IsTopologicallyEssSurj`), then the points of
@@ -55,67 +52,14 @@ public section
 
 open Set Topology CategoryTheory
 
-namespace CategoryTheory.Functor
-
-variable {C D : Type*} [Category C] [Category D]
-
-/-- **Fibre sums along a fully faithful functor.** Let `F : C ⥤ D` be fully faithful, `g` a real
-function on the objects of `C` and `e : F x ≅ y`, where only finitely many arrows out of `x` have
-their target in the support of `g`. Summing `g` over the fibres of the object map of `F` gives a
-function on the objects of `D` whose sum over the targets of the arrows out of `y` is the sum of
-`g` over the targets of the arrows out of `x`. -/
-theorem finsum_mem_preimage_left_singleton_finsum_mem_preimage_obj_eq_of_iso (F : C ⥤ D)
-    [F.Full] [F.Faithful] (g : C → ℝ) {x : C} {y : D} (e : F.obj x ≅ y)
-    (hg : (Quiver.Total.left ⁻¹' {x} ∩ Quiver.Total.right ⁻¹' Function.support g).Finite) :
-    ∑ᶠ a ∈ Quiver.Total.left ⁻¹' {y}, ∑ᶠ z ∈ F.obj ⁻¹' {a.right}, g z =
-      ∑ᶠ b ∈ Quiver.Total.left ⁻¹' {x}, g b.right := by
-  set φ : D → ℝ := fun w ↦ ∑ᶠ z ∈ F.obj ⁻¹' {w}, g z
-  -- The arrows out of `F x` with target in the support of `φ` are images of arrows out of `x`
-  -- with target in the support of `g`.
-  have hφ :
-      (Quiver.Total.left ⁻¹' {F.obj x} ∩ Quiver.Total.right ⁻¹' Function.support φ).Finite := by
-    refine (hg.image F.toPrefunctor.mapTotal).subset fun a ⟨ha, haφ⟩ ↦ ?_
-    obtain ⟨z, hz, hgz⟩ := exists_ne_zero_of_finsum_mem_ne_zero haφ
-    refine ⟨⟨x, z, F.preimage (Quiver.homOfEq a.hom ha (Eq.symm hz))⟩, ⟨rfl, hgz⟩, ?_⟩
-    simpa using Quiver.Total.mk_homOfEq a ha (Eq.symm hz)
-  -- The function `z ↦ |x ⟶ z| • g z` has finite support.
-  have hsupp : (Function.support fun z ↦ (Nat.card (x ⟶ z) : ℝ) * g z).Finite := by
-    refine (hg.image Quiver.Total.right).subset fun z hz ↦ ?_
-    obtain ⟨hcard, hgz⟩ := mul_ne_zero_iff.1 hz
-    obtain ⟨b⟩ := (Nat.card_ne_zero.1 (Nat.cast_ne_zero.1 hcard)).1
-    exact ⟨⟨x, z, b⟩, ⟨rfl, hgz⟩, rfl⟩
-  have hfib := TauCeti.finsum_mem_fiberwise F.obj univ (fun z ↦ (Nat.card (x ⟶ z) : ℝ) * g z)
-    (by rwa [preimage_univ, univ_inter])
-  rw [finsum_mem_univ, preimage_univ, finsum_mem_univ] at hfib
-  calc ∑ᶠ a ∈ Quiver.Total.left ⁻¹' {y}, φ a.right
-      = ∑ᶠ a ∈ Quiver.Total.left ⁻¹' {F.obj x}, φ a.right :=
-        (Quiver.Total.finsum_mem_preimage_left_singleton_eq_of_iso φ e).symm
-    _ = ∑ᶠ w, Nat.card (F.obj x ⟶ w) • φ w :=
-        Quiver.Total.finsum_mem_preimage_left_singleton_eq_finsum_natCard_smul φ _ hφ
-    _ = ∑ᶠ w, ∑ᶠ z ∈ F.obj ⁻¹' {w}, (Nat.card (x ⟶ z) : ℝ) * g z := by
-        -- An arrow `F x ⟶ F z` is the image of exactly one arrow `x ⟶ z`.
-        refine finsum_congr fun w ↦ ?_
-        rw [nsmul_eq_mul, mul_finsum_mem]
-        refine finsum_mem_congr rfl fun z (hz : F.obj z = w) ↦ ?_
-        rw [← hz, Nat.card_congr (FullyFaithful.ofFullyFaithful F).homEquiv.symm]
-    _ = ∑ᶠ b ∈ Quiver.Total.left ⁻¹' {x}, g b.right := by
-        rw [hfib, Quiver.Total.finsum_mem_preimage_left_singleton_eq_finsum_natCard_smul g x hg]
-        exact finsum_congr fun z ↦ (nsmul_eq_mul _ _).symm
-
-end CategoryTheory.Functor
-
 namespace TauCeti.Quiver.IsCutoff
 
-variable {C D : Type*} [Category C] [TopologicalSpace C] [TopologicalSpace (Quiver.Total C)]
-  {c : C → ℝ}
-
-section Groupoid
-
-variable [Groupoid D]
+variable {C D : Type*} [Category C] [Category D] [TopologicalSpace C]
+  [TopologicalSpace (Quiver.Total C)] {c : C → ℝ}
 
 /-- **Pushing a cutoff function forward along an essentially surjective fully faithful functor.**
 Let the source map of `C` be a local homeomorphism, `c` a cutoff function on `C`, and `F : C ⥤ D`
-an essentially surjective fully faithful functor into a groupoid. Then the fibre sums
+an essentially surjective fully faithful functor. Then the fibre sums
 `y ↦ ∑ᶠ x ∈ F.obj ⁻¹' {y}, c x` sum to one over the targets of the arrows out of every object of
 `D`. -/
 theorem finsum_mem_preimage_left_singleton_finsum_mem_preimage_obj_eq_one (hc : IsCutoff c)
@@ -127,9 +71,7 @@ theorem finsum_mem_preimage_left_singleton_finsum_mem_preimage_obj_eq_one (hc : 
       (inter_subset_inter_right _ (preimage_mono (subset_tsupport c)))),
     hc.finsum_eq_one]
 
-end Groupoid
-
-variable [Category D] [TopologicalSpace D] [TopologicalSpace (Quiver.Total D)]
+variable [TopologicalSpace D] [TopologicalSpace (Quiver.Total D)]
 
 /-- Let `F : C ⥤ D` be full and topologically essentially surjective, with continuous object map
 into a Hausdorff space, and let every object of `C` have a compact neighbourhood. If the target
