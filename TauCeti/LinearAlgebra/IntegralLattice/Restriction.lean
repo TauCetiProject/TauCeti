@@ -78,6 +78,11 @@ noncomputable def restrict (L : IntegralLattice V) (S : Submodule ℤ L) :
     IntegralLattice (ℚ ⊗[ℤ] S) :=
   ofIntegralForm (L.integralForm.restrict S) (L.isSymm_integralForm.restrict S)
 
+/-- Restriction is the lattice constructed from the restricted integral form. -/
+theorem restrict_def (L : IntegralLattice V) (S : Submodule ℤ L) :
+    L.restrict S = ofIntegralForm (L.integralForm.restrict S) (L.isSymm_integralForm.restrict S) :=
+  (rfl)
+
 /-- The form of a restricted lattice is the rational extension of the restricted integral form. -/
 @[simp]
 theorem restrict_form (L : IntegralLattice V) (S : Submodule ℤ L) :

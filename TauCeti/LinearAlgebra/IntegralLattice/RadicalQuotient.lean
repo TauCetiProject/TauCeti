@@ -403,34 +403,16 @@ theorem restrictRadicalQuotientMap_apply (x : S) :
 variable {L S} {P : Submodule ℤ L} (hle : P ≤ S)
   (hP : IsCompl (P.comap S.subtype) (LinearMap.ker (L.restrictRadicalQuotientMap S)))
 
-include hP in
-private theorem bijective_restrictRadicalQuotientMap_comp_inclusion :
-    Function.Bijective
-      (((L.restrictRadicalQuotientMap S).comp (Submodule.inclusion hle)).comp
-        (L.restrictCarrierEquiv P).symm.toLinearMap) := by
-  refine ⟨(injective_iff_map_eq_zero _).mpr fun x hx ↦ ?_, fun z ↦ ?_⟩
-  · obtain ⟨y, rfl⟩ := (L.restrictCarrierEquiv P).surjective x
-    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
-      LinearEquiv.symm_apply_apply] at hx
-    have hy : Submodule.inclusion hle y ∈ P.comap S.subtype := by
-      rw [Submodule.mem_comap, Submodule.coe_subtype, Submodule.coe_inclusion]
-      exact y.property
-    have hy0 := Submodule.disjoint_def.mp hP.disjoint _ hy (LinearMap.mem_ker.mpr hx)
-    rw [(map_eq_zero_iff _ (Submodule.inclusion_injective hle)).mp hy0, map_zero]
-  · obtain ⟨x, rfl⟩ := L.restrictRadicalQuotientMap_surjective S z
-    obtain ⟨a, ha, b, hb, rfl⟩ := Submodule.mem_sup.mp (hP.sup_eq_top ▸ Submodule.mem_top :
-      x ∈ P.comap S.subtype ⊔ LinearMap.ker (L.restrictRadicalQuotientMap S))
-    refine ⟨L.restrictCarrierEquiv P ⟨a, by simpa using ha⟩, ?_⟩
-    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.symm_apply_apply,
-      map_add, LinearMap.mem_ker.mp hb, add_zero]
-    exact congrArg _ (Subtype.ext (Submodule.coe_inclusion hle _))
-
 /-- If `P ≤ S` and `P` is a complement, inside `S`, of the kernel of the projection
 `S → (L.restrict S).radicalQuotient`, then this radical quotient is isometric to `L.restrict P`. -/
 noncomputable def restrictRadicalQuotientIsometry :
     Isometry (L.restrict S).radicalQuotient (L.restrict P) :=
-  (Isometry.ofCarrierEquiv (LinearEquiv.ofBijective _
-      (bijective_restrictRadicalQuotientMap_comp_inclusion hle hP)) fun x y ↦ by
+  (Isometry.ofCarrierEquiv
+    ((L.restrictCarrierEquiv P).symm.trans
+      ((Submodule.comapSubtypeEquivOfLe hle).symm.trans
+        ((Submodule.quotientEquivOfIsCompl _ _ hP.symm).symm.trans
+          ((L.restrictRadicalQuotientMap S).quotKerEquivOfSurjective
+            (L.restrictRadicalQuotientMap_surjective S))))) fun x y ↦ by
     obtain ⟨x', rfl⟩ := (L.restrictCarrierEquiv P).surjective x
     obtain ⟨y', rfl⟩ := (L.restrictCarrierEquiv P).surjective y
     simp [integralForm_restrictRadicalQuotientMap, integralForm_restrictCarrierEquiv]).symm
@@ -441,7 +423,8 @@ to its class in the radical quotient of `L.restrict S`. -/
 theorem restrictRadicalQuotientIsometry_carrierEquiv_symm_apply (y : P) :
     (restrictRadicalQuotientIsometry hle hP).carrierEquiv.symm (L.restrictCarrierEquiv P y) =
       L.restrictRadicalQuotientMap S (Submodule.inclusion hle y) := by
-  simp [restrictRadicalQuotientIsometry, Isometry.carrierEquiv_symm]
+  simp [restrictRadicalQuotientIsometry, Isometry.carrierEquiv_symm,
+    Submodule.inclusion_apply]
 
 /-- The quotient isometry sends a class represented in the complement to that representative. -/
 @[simp]

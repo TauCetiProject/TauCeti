@@ -195,12 +195,8 @@ theorem isUnimodular_restrict_orthogonal_of_bijective
     (L.restrict (L.integralForm.orthogonal S)).IsUnimodular := by
   let e := L.orthogonalSplittingIsometry S h
   have hunim := ((isUnimodular_orthogonalSum_iff _ _).mp (e.isUnimodular_iff.mpr hL)).2
-  have hres : ofIntegralForm (L.integralForm.restrict (L.integralForm.orthogonal S))
-      (L.isSymm_integralForm.restrict _) =
-      L.restrict (L.integralForm.orthogonal S) :=
-    IntegralLattice.ext (by rw [restrict_carrier, ofIntegralForm_carrier])
-      (by rw [restrict_form, ofIntegralForm_form])
-  exact hres ▸ hunim
+  rw [restrict_def]
+  exact hunim
 
 /-- An isometry carries the orthogonal complement of a sublattice onto the orthogonal complement
 of its image. -/
