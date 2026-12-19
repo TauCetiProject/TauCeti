@@ -15,7 +15,9 @@ import TauCeti.MeasureTheory.Integral.IntervalIntegral.Basic
 The rectified sine `|sin|` is `π`-periodic and equals `sin` on `[0, π]`, so its integral over any
 interval of length `π` is `∫_0^π sin = 2`, and over any interval of length `2π` it is `4`.
 Shifting by `π/2` gives the same value `∫_0^π |cos θ| dθ = 2` for the rectified cosine, and
-periodicity gives `∫_0^π |cos (kθ)| dθ = 2` for every natural `k ≠ 0`.
+periodicity gives `∫_0^π |cos (kθ)| dθ = 2` for every natural `k ≠ 0`. Folding `[0, π]` at
+`π/2` computes the cosine moments `∫_0^π cos(kθ) |cos θ| dθ`, the Chebyshev coefficients of `|x|`
+up to the factor `c_k/π`.
 
 Since `|sin|` is `1`-Lipschitz, it varies by at most `2π/n` on each cell of the uniform
 subdivision of a period into `n` cells, so the general left-endpoint error bound
@@ -30,6 +32,8 @@ in the phase `φ`.
 * `TauCeti.integral_abs_sin_add_two_pi`: `∫_a^{a + 2π} |sin θ| dθ = 4`;
 * `TauCeti.integral_abs_cos`, `TauCeti.integral_abs_cos_natCast_mul`: `∫_0^π |cos θ| dθ = 2` and
   `∫_0^π |cos (kθ)| dθ = 2` for `k ≠ 0`;
+* `TauCeti.integral_cos_two_mul_mul_abs_cos`, `TauCeti.integral_cos_two_mul_add_one_mul_abs_cos`:
+  `∫_0^π cos(2iθ) |cos θ| dθ = 2 (-1)^(i+1)/(4i² - 1)`, and the odd cosine moments vanish;
 * `TauCeti.mul_sum_abs_sin_add_le`: the equally spaced Riemann sum of `|sin|` over a period is at
   most `4 + (2π)² / n`.
 -/
@@ -109,5 +113,78 @@ theorem mul_sum_abs_sin_add_le (n : ℕ) (φ : ℝ) :
   calc 2 * π / (N + 1) * ∑ j ∈ Finset.range (N + 1), |sin (φ + j * (2 * π / (N + 1)))|
       ≤ 4 + 2 * π / (N + 1) * (2 * π) := by linarith [(abs_sub_le_iff.1 h).1]
     _ = 4 + (2 * π) ^ 2 / (N + 1) := by ring
+
+/-! ### Cosine moments of `|cos|` -/
+
+/-- Folding `[0, π]` at `π/2` with `θ ↦ π - θ`:
+`∫₀^π cos(jθ) |cos θ| dθ = (1 + (-1)^j) ∫₀^{π/2} cos(jθ) cos θ dθ`. -/
+private theorem integral_cos_mul_abs_cos_eq (j : ℕ) :
+    ∫ θ in (0 : ℝ)..π, cos (j * θ) * |cos θ| =
+      (1 + (-1) ^ j) * ∫ θ in (0 : ℝ)..π / 2, cos (j * θ) * cos θ := by
+  have hc : Continuous fun θ : ℝ ↦ cos (j * θ) * |cos θ| := by fun_prop
+  rw [← intervalIntegral.integral_add_adjacent_intervals (b := π / 2) (hc.intervalIntegrable _ _)
+    (hc.intervalIntegrable _ _)]
+  have hhalf : EqOn (fun θ : ℝ ↦ cos (j * θ) * |cos θ|) (fun θ ↦ cos (j * θ) * cos θ)
+      (uIcc 0 (π / 2)) := fun θ hθ ↦ by
+    rw [uIcc_of_le (by positivity)] at hθ
+    dsimp only
+    rw [abs_of_nonneg (cos_nonneg_of_mem_Icc ⟨by linarith [hθ.1, pi_pos], hθ.2⟩)]
+  have hsub : ∫ θ in π / 2..π, cos (j * θ) * |cos θ| =
+      ∫ θ in (0 : ℝ)..π / 2, cos (j * (π - θ)) * |cos (π - θ)| := by
+    rw [intervalIntegral.integral_comp_sub_left (fun θ ↦ cos (j * θ) * |cos θ|) π]
+    norm_num [sub_half]
+  have hrefl (θ : ℝ) :
+      cos (j * (π - θ)) * |cos (π - θ)| = (-1) ^ j * (cos (j * θ) * |cos θ|) := by
+    rw [mul_sub, cos_nat_mul_pi_sub, cos_pi_sub, abs_neg, mul_assoc]
+  simp_rw [hsub, hrefl, intervalIntegral.integral_const_mul, intervalIntegral.integral_congr hhalf]
+  ring
+
+/-- `∫₀^{π/2} cos(2iθ) cos θ dθ = (-1)^(i+1)/(4i² - 1)`, by the product formula for cosines. -/
+private theorem integral_cos_two_mul_mul_cos_half (i : ℕ) :
+    ∫ θ in (0 : ℝ)..π / 2, cos (2 * i * θ) * cos θ = (-1) ^ (i + 1) / (4 * i ^ 2 - 1) := by
+  have hm : (2 * i - 1 : ℝ) ≠ 0 := by
+    intro h
+    have : ((2 * i : ℕ) : ℝ) = 1 := by push_cast; linarith
+    exact absurd (Nat.cast_eq_one.mp this) (by omega)
+  have hp : (2 * i + 1 : ℝ) ≠ 0 := by positivity
+  have hsum (θ : ℝ) : cos (2 * i * θ) * cos θ =
+      (cos ((2 * i - 1) * θ) + cos ((2 * i + 1) * θ)) / 2 := by
+    rw [eq_div_iff two_ne_zero, mul_comm, ← mul_assoc, two_mul_cos_mul_cos]
+    congr 2 <;> ring
+  simp_rw [hsum]
+  rw [intervalIntegral.integral_div, intervalIntegral.integral_add
+    ((by fun_prop : Continuous _).intervalIntegrable _ _)
+    ((by fun_prop : Continuous _).intervalIntegrable _ _),
+    intervalIntegral.integral_comp_mul_left (fun θ ↦ cos θ) hm,
+    intervalIntegral.integral_comp_mul_left (fun θ ↦ cos θ) hp, integral_cos, integral_cos]
+  have h₁ : sin ((2 * i - 1) * (π / 2)) = -(-1) ^ i := by
+    rw [← cos_nat_mul_pi, ← sin_sub_pi_div_two]
+    ring_nf
+  have h₂ : sin ((2 * i + 1) * (π / 2)) = (-1) ^ i := by
+    rw [← cos_nat_mul_pi, ← sin_add_pi_div_two]
+    ring_nf
+  rw [h₁, h₂, show (4 * i ^ 2 - 1 : ℝ) = (2 * i - 1) * (2 * i + 1) by ring, mul_zero, mul_zero,
+    sin_zero, smul_eq_mul, smul_eq_mul]
+  field_simp
+  ring
+
+/-- The even cosine moments of `|cos|` on `[0, π]`:
+`∫₀^π cos(2iθ) |cos θ| dθ = 2 (-1)^(i+1)/(4i² - 1)`. At `i = 0` this is `integral_abs_cos`. -/
+theorem integral_cos_two_mul_mul_abs_cos (i : ℕ) :
+    ∫ θ in (0 : ℝ)..π, cos (2 * i * θ) * |cos θ| = 2 * (-1) ^ (i + 1) / (4 * i ^ 2 - 1) := by
+  have h := integral_cos_mul_abs_cos_eq (2 * i)
+  push_cast at h
+  rw [h, integral_cos_two_mul_mul_cos_half, pow_mul]
+  norm_num
+  ring
+
+/-- The odd cosine moments of `|cos|` on `[0, π]` vanish:
+`∫₀^π cos((2i + 1)θ) |cos θ| dθ = 0`. -/
+theorem integral_cos_two_mul_add_one_mul_abs_cos (i : ℕ) :
+    ∫ θ in (0 : ℝ)..π, cos ((2 * i + 1) * θ) * |cos θ| = 0 := by
+  have h := integral_cos_mul_abs_cos_eq (2 * i + 1)
+  push_cast at h
+  rw [h, pow_succ, pow_mul]
+  norm_num
 
 end TauCeti
