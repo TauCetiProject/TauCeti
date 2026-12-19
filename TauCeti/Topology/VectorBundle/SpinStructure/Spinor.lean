@@ -490,6 +490,13 @@ theorem smul_toComplex_symm (x : spinCGroup (realCliffordForm n 0) hQn) (c : ℂ
   toComplex.injective (by rw [toComplex_smul, LinearIsometryEquiv.apply_symm_apply,
     LinearIsometryEquiv.apply_symm_apply])
 
+/-- `x` acts on the determinant model as its determinant `det x` does through the standard action
+of the circle by complex scalars: the determinant model is the standard line of `U(1)`, on which
+`Spinᶜ(n)` acts through `det`. -/
+theorem smul_eq_det_smul (x : spinCGroup (realCliffordForm n 0) hQn) (w : DeterminantModel n) :
+    x • w = spinCGroup.det _ hQn x • w :=
+  toComplex.injective (by rw [toComplex_smul, Circle.smul_def, map_smul, smul_eq_mul])
+
 /-- The central circle acts on the determinant model with weight two. -/
 @[simp]
 theorem ofCircle_smul (z : Circle) (w : DeterminantModel n) :
