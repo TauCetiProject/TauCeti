@@ -390,17 +390,16 @@ theorem isZero_iff_of_iSup_eq_top {X : Scheme.{u}} {ι : Type*} (U : ι → X.Op
   · rw [map_zero]
     exact ((isZero_restrict_iff M (U i)).mp (h i) _ ((U i).ι_image_le _)).elim _ _
 
-/-- Equality after restriction persists after further restriction along a commuting square. -/
-theorem restrictFunctor_map_eq_of_commSq {V W U X : Scheme.{u}}
-    {j : U ⟶ X} {b : W ⟶ X} {a : V ⟶ U} {k : V ⟶ W}
-    [IsOpenImmersion j] [IsOpenImmersion b] [IsOpenImmersion a] [IsOpenImmersion k]
+/-- Equal pullbacks remain equal after restriction to an open in a commuting square. -/
+theorem restrictFunctor_map_eq_of_pullback_map_eq {V W U X : Scheme.{u}}
+    {j : U ⟶ X} {b : W ⟶ X} {a : V ⟶ U} {k : V ⟶ W} [IsOpenImmersion b]
     (sq : k ≫ b = a ≫ j) {M N : X.Modules} {φ₁ φ₂ : M ⟶ N}
-    (h : (restrictFunctor j).map φ₁ = (restrictFunctor j).map φ₂) :
-    (restrictFunctor k).map ((restrictFunctor b).map φ₁) =
-      (restrictFunctor k).map ((restrictFunctor b).map φ₂) := by
-  have e := (restrictFunctorComp k b).symm ≪≫
-    restrictFunctorCongr sq ≪≫ restrictFunctorComp a j
-  exact (Functor.map_eq_map_iff_of_iso e).mpr (congrArg (restrictFunctor a).map h)
+    (h : (pullback j).map φ₁ = (pullback j).map φ₂) :
+    (pullback k).map ((restrictFunctor b).map φ₁) =
+      (pullback k).map ((restrictFunctor b).map φ₂) := by
+  have e := Functor.isoWhiskerRight (restrictFunctorIsoPullback b) (pullback k) ≪≫
+    pullbackComp k b ≪≫ pullbackCongr sq ≪≫ (pullbackComp a j).symm
+  exact (Functor.map_eq_map_iff_of_iso e).mpr (congrArg (pullback a).map h)
 
 /-- Two morphisms of sheaves of modules on a scheme agree when their restrictions to the members
 of an open cover agree. -/
