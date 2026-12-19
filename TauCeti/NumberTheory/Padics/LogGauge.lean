@@ -45,6 +45,9 @@ rationals.
   nonzero elements.
 * `TauCeti.one_le_padicRealValuation_natCast`: a natural number divisible by `p` has valuation at
   least one, as used to read off Eisenstein Newton polygons over `ℚ_[p]`.
+* `TauCeti.padicRealValuation_ratCast`: on nonzero rationals the valuation is `padicValRat p`.
+* `TauCeti.prime_of_forall_addValuation_eq_padicValRat`: a real additive valuation on `ℚ`
+  agreeing with `padicValRat p` on the nonzero rationals, `p ≥ 2`, exists only for prime `p`.
 * `TauCeti.NormedRing.PseudoUniformizer.isCommensurable_padic`: the norm of `ℚ_[p]` is
   commensurable with every multiplicative pseudo-uniformiser.
 * `TauCeti.NormedRing.PseudoUniformizer.ratAddValuation_eq_map_padicAddValuation`: the rational
@@ -164,5 +167,35 @@ theorem one_le_padicRealValuation_natCast {n : ℕ} (hn : p ∣ n) :
     positivity
   rw [Nat.cast_mul, AddValuation.map_mul, padicRealValuation_p]
   exact le_add_of_nonneg_right hk
+
+/-- On a nonzero rational number, `padicRealValuation p` is `padicValRat p` viewed as a real
+number. At `0` the valuation is `⊤`. -/
+theorem padicRealValuation_ratCast {x : ℚ} (hx : x ≠ 0) :
+    padicRealValuation p (x : ℚ_[p]) = (((padicValRat p x : ℤ) : ℝ) : WithTop ℝ) := by
+  rw [padicRealValuation_eq_map, Padic.addValuation.apply (by exact_mod_cast hx),
+    WithTop.map_coe, Padic.valuation_ratCast]
+
+end TauCeti
+
+namespace TauCeti
+
+/-- An additive valuation on `ℚ` with real values that agrees with `padicValRat p` on the nonzero
+rationals, for some `p ≥ 2`, forces `p` to be prime: a factorization `p = a b` with
+`1 < a, b < p` would give `1 = v(p) = v(a) + v(b) = 0`. -/
+theorem prime_of_forall_addValuation_eq_padicValRat {p : ℕ} {v : AddValuation ℚ (WithTop ℝ)}
+    (hv : ∀ x : ℚ, x ≠ 0 → v x = (((padicValRat p x : ℤ) : ℝ) : WithTop ℝ)) (hp2 : 2 ≤ p) :
+    p.Prime := by
+  by_contra hp
+  obtain ⟨a, ⟨b, rfl⟩, h2a, hab⟩ := Nat.exists_dvd_of_not_prime2 hp2 hp
+  have hb : 0 < b := Nat.pos_of_ne_zero (by rintro rfl; omega)
+  have hval (c : ℕ) (hc0 : 0 < c) (hc : c < a * b) : v c = 0 := by
+    rw [hv _ (by exact_mod_cast hc0.ne'), padicValRat.of_nat,
+      multiplicity_eq_zero_of_not_dvd (Nat.not_dvd_of_pos_of_lt hc0 hc)]
+    simp
+  have h := v.map_mul (a : ℚ) b
+  rw [← Nat.cast_mul, hv _ (by exact_mod_cast (by omega : a * b ≠ 0)), padicValRat.of_nat,
+    Nat.multiplicity_self (by omega), hval a (by omega) (by nlinarith),
+    hval b hb (by nlinarith)] at h
+  norm_num at h
 
 end TauCeti
