@@ -195,16 +195,26 @@ theorem exists_seamCollar_eq {z : BoundaryPushout e.toHomeomorph}
 /-! ### Depths read in the collar parameter -/
 
 /-- The depth `max t 0` of a signed depth, in the collar parameter `[0, 1)`. -/
-private def depthPos (t : signedDepth) : normalIioOpens 1 :=
+def depthPos (t : signedDepth) : normalIioOpens 1 :=
   ⟨normalRay t, by
     rw [mem_normalIioOpens, normalRay_coe_apply]
     exact max_lt (signedDepth_lt_one t) one_pos⟩
 
 /-- The depth `max (-t) 0` of a signed depth, in the collar parameter `[0, 1)`. -/
-private def depthNeg (t : signedDepth) : normalIioOpens 1 :=
+def depthNeg (t : signedDepth) : normalIioOpens 1 :=
   ⟨normalRay (-t), by
     rw [mem_normalIioOpens, normalRay_coe_apply]
     exact max_lt (by linarith [neg_one_lt_signedDepth t]) one_pos⟩
+
+/-- `depthPos t` is the normal ray at `t`. -/
+@[simp]
+theorem coe_depthPos (t : signedDepth) : (depthPos t : EuclideanHalfSpace 1) = normalRay t :=
+  (rfl)
+
+/-- `depthNeg t` is the normal ray at `-t`. -/
+@[simp]
+theorem coe_depthNeg (t : signedDepth) : (depthNeg t : EuclideanHalfSpace 1) = normalRay (-t) :=
+  (rfl)
 
 private theorem continuous_depthPos : Continuous depthPos :=
   (continuous_normalRay.comp continuous_subtypeVal).subtype_mk _
@@ -213,14 +223,14 @@ private theorem continuous_depthNeg : Continuous depthNeg :=
   (continuous_normalRay.comp continuous_subtypeVal.neg).subtype_mk _
 
 /-- At a positive signed depth, `depthPos` is a local diffeomorphism. -/
-private theorem isLocalDiffeomorphAt_depthPos {t : signedDepth} (ht : 0 < (t : ℝ)) :
+theorem isLocalDiffeomorphAt_depthPos {t : signedDepth} (ht : 0 < (t : ℝ)) :
     IsLocalDiffeomorphAt 𝓘(ℝ) (𝓡∂ 1) k depthPos t := by
   have h : IsLocalDiffeomorphAt 𝓘(ℝ) (𝓡∂ 1) k (Subtype.val ∘ depthPos) t :=
     (isLocalDiffeomorph_subtype_val t).comp (hg := isLocalDiffeomorphAt_normalRay ht)
   exact h.of_comp_left (isLocalDiffeomorph_subtype_val _) continuous_depthPos.continuousAt
 
 /-- At a negative signed depth, `depthNeg` is a local diffeomorphism. -/
-private theorem isLocalDiffeomorphAt_depthNeg {t : signedDepth} (ht : (t : ℝ) < 0) :
+theorem isLocalDiffeomorphAt_depthNeg {t : signedDepth} (ht : (t : ℝ) < 0) :
     IsLocalDiffeomorphAt 𝓘(ℝ) (𝓡∂ 1) k depthNeg t := by
   have hneg : IsLocalDiffeomorphAt 𝓘(ℝ) 𝓘(ℝ) k (fun s : signedDepth ↦ -(s : ℝ)) t :=
     ((isLocalDiffeomorph_subtype_val t).comp
@@ -273,6 +283,21 @@ private theorem seamCollar_eq_inr_rightCollar {p : ↥((𝓡∂ (n + 1)).boundar
     seamCollar c d e p = pushout.inr (seamInl M) (seamInr e.toHomeomorph) (rightCollar d e p) := by
   rw [seamCollar_of_nonpos c d e p hp, rightCollar, depthNeg_eq p.2 hp]
 
+/-- At nonnegative depth, the seam collar is the collar of `M` at the depth `depthPos`. -/
+theorem seamCollar_eq_inl_depthPos {p : ↥((𝓡∂ (n + 1)).boundary M) × signedDepth}
+    (hp : 0 ≤ (p.2 : ℝ)) :
+    seamCollar c d e p =
+      pushout.inl (seamInl M) (seamInr e.toHomeomorph) (c (p.1, depthPos p.2)) :=
+  seamCollar_eq_inl_leftCollar c d e hp
+
+/-- At nonpositive depth, the seam collar is the collar of `N` over the identified boundary point,
+at the depth `depthNeg`. -/
+theorem seamCollar_eq_inr_depthNeg {p : ↥((𝓡∂ (n + 1)).boundary M) × signedDepth}
+    (hp : (p.2 : ℝ) ≤ 0) :
+    seamCollar c d e p =
+      pushout.inr (seamInl M) (seamInr e.toHomeomorph) (d (e p.1, depthNeg p.2)) :=
+  seamCollar_eq_inr_rightCollar c d e hp
+
 private theorem leftCollar_mem_interior {p : ↥((𝓡∂ (n + 1)).boundary M) × signedDepth}
     (hp : 0 < (p.2 : ℝ)) : leftCollar c p ∈ (𝓡∂ (n + 1)).interior M := by
   rw [leftCollar, c.apply_mem_interior_iff]
@@ -285,7 +310,7 @@ private theorem rightCollar_mem_interior {p : ↥((𝓡∂ (n + 1)).boundary M) 
     (neg_pos.2 hp).ne'
 
 /-- A point of the cylinder sent into the interior of `M` has positive depth. -/
-private theorem pos_of_seamCollar_eq_inl {p : ↥((𝓡∂ (n + 1)).boundary M) × signedDepth}
+theorem pos_of_seamCollar_eq_inl {p : ↥((𝓡∂ (n + 1)).boundary M) × signedDepth}
     {x : (𝓡∂ (n + 1)).interior M}
     (h : seamCollar c d e p = pushout.inl (seamInl M) (seamInr e.toHomeomorph) x) :
     0 < (p.2 : ℝ) := by
@@ -298,7 +323,7 @@ private theorem pos_of_seamCollar_eq_inl {p : ↥((𝓡∂ (n + 1)).boundary M) 
   exact hx ⟨_, h⟩
 
 /-- A point of the cylinder sent into the interior of `N` has negative depth. -/
-private theorem neg_of_seamCollar_eq_inr {p : ↥((𝓡∂ (n + 1)).boundary M) × signedDepth}
+theorem neg_of_seamCollar_eq_inr {p : ↥((𝓡∂ (n + 1)).boundary M) × signedDepth}
     {y : (𝓡∂ (n + 1)).interior N}
     (h : seamCollar c d e p = pushout.inr (seamInl M) (seamInr e.toHomeomorph) y) :
     (p.2 : ℝ) < 0 := by

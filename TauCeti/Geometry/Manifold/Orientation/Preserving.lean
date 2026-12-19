@@ -483,6 +483,32 @@ theorem IsOrientationPreservingAt.of_comp [IsManifold I 1 M] [IsManifold I' 1 M'
       ContinuousLinearEquiv.toLinearEquiv_symm, ← _root_.Orientation.map_symm,
       Equiv.symm_apply_apply]
 
+/-- A map `g` differentiable at `f x` preserves orientations there when `g ∘ f` preserves them at
+`x` and `f` does. -/
+theorem IsOrientationPreservingAt.of_comp_right [IsManifold I 1 M] [IsManifold I' 1 M']
+    [IsManifold I'' 1 M''] {o : Manifold.Orientation I M ι}
+    {o' : Manifold.Orientation I' M' ι} {o'' : Manifold.Orientation I'' M'' ι}
+    {f : M → M'} {g : M' → M''} {x : M}
+    (hgf : IsOrientationPreservingAt o o'' (g ∘ f) x) (hf : IsOrientationPreservingAt o o' f x)
+    (hg : MDifferentiableAt I' I'' g (f x)) :
+    IsOrientationPreservingAt o' o'' g (f x) := by
+  obtain ⟨e, he, h⟩ := hgf
+  obtain ⟨e', he', h'⟩ := hf
+  refine ⟨e'.symm.trans e, ?_, ?_⟩
+  · -- `mfderiv g (f x) ∘ e' = mfderiv (g ∘ f) x = e`, so `mfderiv g (f x) = e ∘ e'⁻¹`.
+    have hcomp : (mfderiv I' I'' g (f x)).comp
+        (e' : TangentSpace I x →L[ℝ] TangentSpace I' (f x)) =
+          (e : TangentSpace I x →L[ℝ] TangentSpace I'' ((g ∘ f) x)) := by
+      rw [he', he, mfderiv_comp x hg (mdifferentiableAt_of_isInvertible_mfderiv ⟨e', he'⟩)]
+    ext v
+    have hv := congrArg (fun L ↦ L (e'.symm v)) hcomp
+    simp only [ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe,
+      ContinuousLinearEquiv.apply_symm_apply] at hv
+    simp [hv]
+  · rw [ContinuousLinearEquiv.trans_toLinearEquiv, _root_.Orientation.map_trans, ← h',
+      ContinuousLinearEquiv.toLinearEquiv_symm, ← _root_.Orientation.map_symm,
+      Equiv.symm_apply_apply, h, Function.comp_apply]
+
 /-- The inverse of a `C^n` diffeomorphism `e`, `n ≠ 0`, preserves orientations at `y` when `e`
 preserves them at `e.symm y`. -/
 theorem IsOrientationPreservingAt.diffeomorph_symm [IsManifold I 1 M] [IsManifold I' 1 M']
