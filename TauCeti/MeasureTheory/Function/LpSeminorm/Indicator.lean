@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.SpecialFunctions.Pow.NNReal
+public import Mathlib.Basic.ENNReal.Holder
 public import Mathlib.MeasureTheory.Function.LpSeminorm.Indicator
 import Mathlib.Analysis.MeanInequalities
 import Mathlib.MeasureTheory.Function.LpSpace.Complete
@@ -23,7 +24,9 @@ in `ℝᴺ` their plain sum satisfies
 (`TauCeti.sum_eLpNorm_indicator_le`). For `r = 1` this is additivity of the integral over disjoint
 sets, and for `r = ∞` it is the bound of each piece by `‖g‖_∞`. Such sums arise when a function is
 cut into many pieces of comparable size, as in the dyadic decompositions behind the Christ–Kiselev
-lemma.
+lemma. For an exponent `0 < p < ∞`, every `r ≥ p` and any family, countable or not, of pairwise
+disjoint measurable sets, the sum of the `r`-th powers of the `Lᵖ` seminorms of the restrictions of
+`g` to these sets is at most `‖g‖_p ^ r` (`TauCeti.tsum_eLpNorm_indicator_rpow_le`).
 
 A function `f` in `Lᵖ(t ∩ s)` extends by zero off a measurable set `s` to a function in `Lᵖ(t)`
 (`TauCeti.memLp_indicator_of_memLp_restrict_inter`), and its `Lᵖ(t)` seminorm is the `Lᵖ(s ∩ t)`
@@ -49,6 +52,9 @@ such set serves finitely many functions at once
 For `1 ≤ p`, a product `v • a` approximated by `1_s ψ • b` has error at most the part of `v • a`
 on `sᶜ`, the multiplier error `ψ • a - v • a`, and `‖1_s ψ‖_∞` times the error `a - b` on `s`
 (`TauCeti.eLpNorm_smul_sub_indicator_smul_le`).
+
+For conjugate exponents, Hölder's inequality bounds `∫_S u f` by `‖u 1_T‖_{p'} ‖f 1_S‖_p` for every
+measurable `S ⊆ T` (`TauCeti.setLIntegral_mul_le_eLpNorm_indicator_mul`).
 -/
 
 public section
@@ -108,6 +114,36 @@ theorem sum_eLpNorm_indicator_le {α ι F : Type*} [MeasurableSpace α] [Topolog
         rw [ENNReal.mul_rpow_of_nonneg _ _ (by positivity), ← ENNReal.rpow_mul]
         congr 2
         field_simp
+
+/-- **Superadditivity of powers of the `Lᵖ` seminorm over disjoint pieces.** For `p ≠ 0, ∞` and
+`p ≤ r`, the `r`-th powers of the `Lᵖ` seminorms of the restrictions of `g` to the members of a
+family of pairwise disjoint measurable sets add up to at most `‖g‖_p ^ r`. -/
+theorem tsum_eLpNorm_indicator_rpow_le {α ι F : Type*} [MeasurableSpace α] [TopologicalSpace F]
+    [ESeminormedAddMonoid F] {μ : Measure α} {p : ℝ≥0∞} (hp0 : p ≠ 0) (hp : p ≠ ∞) {r : ℝ}
+    (hpr : p.toReal ≤ r) {J : ι → Set α} (hJ : ∀ i, MeasurableSet (J i))
+    (hd : Pairwise (Function.onFun Disjoint J)) (g : α → F) :
+    ∑' i, eLpNorm ((J i).indicator g) p μ ^ r ≤ eLpNorm g p μ ^ r := by
+  have hp' : 0 < p.toReal := ENNReal.toReal_pos hp0 hp
+  by_cases hg : AEStronglyMeasurable g μ
+  swap
+  · rw [eLpNorm_of_not_aestronglyMeasurable hg, ENNReal.top_rpow_of_pos (hp'.trans_le hpr)]
+    exact le_top
+  have hrp : 1 ≤ r / p.toReal := (one_le_div hp').2 hpr
+  -- The `r`-th power of an `Lᵖ` seminorm is the power `r / p` of an integral.
+  have hpow {f : α → F} (hf : AEStronglyMeasurable f μ) :
+      eLpNorm f p μ ^ r = (∫⁻ x, ‖f x‖ₑ ^ p.toReal ∂μ) ^ (r / p.toReal) := by
+    rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal hp0 hp hf, ← ENNReal.rpow_mul, one_div_mul_eq_div]
+  have hpiece (i : ι) : eLpNorm ((J i).indicator g) p μ ^ r =
+      (∫⁻ x in J i, ‖g x‖ₑ ^ p.toReal ∂μ) ^ (r / p.toReal) := by
+    rw [eLpNorm_indicator_eq_eLpNorm_restrict (hJ i).nullMeasurableSet,
+      eLpNorm_eq_lintegral_rpow_eNorm_toReal hp0 hp hg.restrict, ← ENNReal.rpow_mul,
+      one_div_mul_eq_div]
+  simp only [hpiece, hpow hg]
+  rw [tsum_eq_iSup_sum]
+  refine iSup_le fun s ↦ ?_
+  refine (ENNReal.sum_rpow_le_rpow_sum _ _ hrp).trans (ENNReal.rpow_le_rpow ?_ (by positivity))
+  rw [← lintegral_biUnion_finset (fun i _ j _ hij ↦ hd hij) fun i _ ↦ hJ i]
+  exact setLIntegral_le_lintegral _ _
 
 /-- A function in `Lᵖ(t ∩ s)`, extended by zero off the measurable set `s`, lies in `Lᵖ(t)`. -/
 theorem memLp_indicator_of_memLp_restrict_inter {α ε : Type*} [MeasurableSpace α]
@@ -187,6 +223,25 @@ theorem eLpNorm_le_of_forall_eLpNorm_indicator_le {α E : Type*} [MeasurableSpac
       ((Set.indicator_apply_eq_self (s := A k) (f := f)).2 fun _ ↦ h0).symm
   · filter_upwards [hx h0] with k hk
     rw [Set.indicator_of_mem hk]
+
+/-- **Hölder's inequality on a subset.** For conjugate exponents `p` and `p'`, a measurable set `S`
+and a set `T ⊇ S`, `∫_S u f ≤ ‖u 1_T‖_{p'} ‖f 1_S‖_p`. -/
+theorem setLIntegral_mul_le_eLpNorm_indicator_mul {α : Type*}
+    [MeasurableSpace α] {μ : Measure α} (u f : α → ℝ≥0∞) {p p' : ℝ≥0∞} [p.HolderConjugate p']
+    {S T : Set α} (hS : MeasurableSet S) (hST : S ⊆ T) :
+    ∫⁻ t in S, u t * f t ∂μ ≤ eLpNorm (T.indicator u) p' μ * eLpNorm (S.indicator f) p μ := by
+  have : p'.HolderTriple p 1 := ENNReal.HolderTriple.symm
+  calc ∫⁻ t in S, u t * f t ∂μ = ∫⁻ t, (T.indicator u * S.indicator f) t ∂μ := by
+        rw [← lintegral_indicator hS]
+        refine lintegral_congr fun t ↦ ?_
+        by_cases ht : t ∈ S
+        · simp [ht, hST ht]
+        · simp [ht]
+    _ ≤ eLpNorm (T.indicator u * S.indicator f) 1 μ := by
+        simpa only [eNorm_eq_self] using
+          lintegral_eNorm_le_eLpNorm_one (μ := μ) (f := T.indicator u * S.indicator f)
+    _ ≤ eLpNorm (T.indicator u) p' μ * eLpNorm (S.indicator f) p μ :=
+        eLpNorm_le_eLpNorm_mul_eLpNorm_ennreal_of_pos one_pos
 
 end TauCeti
 
