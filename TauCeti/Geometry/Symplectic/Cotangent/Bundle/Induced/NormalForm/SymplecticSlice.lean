@@ -43,7 +43,7 @@ in the namespace `TauCeti.CotangentBundle`):
   `𝔪` is read in the model space `E = 𝔤`, where it is a normed space
   (`TauCeti.Lie.modelSubmodule`, identified with `𝔪` by `TauCeti.Lie.modelSubmoduleEquiv`), and
   `H` acts smoothly on its continuous dual by `k • a = a ∘ Ad_{k⁻¹}`
-  (`TauCeti.Lie.strongDualAdjointAction`, `TauCeti.Lie.contMDiffSMul_strongDualAdjointAction`);
+  (`TauCeti.Lie.strongDualCoadjointAction`, `TauCeti.Lie.contMDiffSMul_strongDualCoadjointAction`);
 * `P` is the projection onto `𝔪` along `𝔤_p ⊕ 𝔮`
   (`TauCeti.CotangentBundle.sliceComplementProjection`), and `R` is the projection onto `𝔤_p`
   along `𝔪 ⊕ 𝔮` read in the Lie algebra of `H` through the injective differential
@@ -178,6 +178,8 @@ theorem sliceComplementProjection_apply_eq_zero {ξ : GroupLieAlgebra I G}
     (hξ : ξ ∈ ((InfinitesimalAction.fundamental I G IM M).isotropy p).toSubmodule ⊔
       𝔮.toSubmodule) :
     sliceComplementProjection h𝔪 h𝔪' h𝔮 ξ = 0 := by
+  -- The zeros of `𝔪` in the Lie algebra and in its model space `E` are not syntactically equal, so
+  -- `← map_zero` writes the latter as the image of the former under `modelSubmoduleEquiv`.
   rw [← Subtype.coe_inj, coe_sliceComplementProjection_apply,
     Submodule.projection_apply_of_mem_right _ hξ,
     ← map_zero (modelSubmoduleEquiv 𝔪.toSubmodule).symm, coe_modelSubmoduleEquiv_symm_apply,
@@ -251,14 +253,14 @@ theorem sliceComplementProjection_groupLieAlgebraMap
 /-- **`a ↦ a ∘ P` is equivariant** from the coadjoint action of the stabilizer on `𝔪*` to its
 coadjoint action on `𝔤*`. -/
 theorem smul_comp_sliceComplementProjection :
-    letI := Lie.strongDualAdjointAction 𝔪
+    letI := Lie.strongDualCoadjointAction 𝔪
     ∀ (k : stabilizer G p) (a : StrongDual ℝ (modelSubmodule (I := I) 𝔪.toSubmodule)),
       (k • a).comp (sliceComplementProjection h𝔪 h𝔪' h𝔮) =
         (a.comp (sliceComplementProjection h𝔪 h𝔪' h𝔮)).comp
           (Lie.adjointContinuousLinearMap (I := I) (k : G)⁻¹) := by
   intro k a
   ext ξ
-  simp only [ContinuousLinearMap.comp_apply, Lie.strongDualAdjointAction_smul_apply]
+  simp only [ContinuousLinearMap.comp_apply, Lie.strongDualCoadjointAction_smul_apply]
   exact congrArg a (sliceComplementProjection_adjointContinuousLinearMap h𝔪 h𝔪' h𝔮 k⁻¹ ξ).symm
 
 omit h𝔪 h𝔮 in
@@ -342,16 +344,6 @@ include hGM in
 private theorem isClosed_stabilizer_self : IsClosed (stabilizer G p : Set G) :=
   isClosed_stabilizer (ContMDiffSMul.contMDiff_smul_const (I := I) (I' := IM) (n := ∞) p).continuous
 
-omit h𝔪 h𝔪' h𝔮 [FiniteDimensional ℝ E] [LieGroup I ∞ G] [I.Boundaryless]
-  [ProperSMul G M] [FiniteDimensional ℝ EM] [IM.Boundaryless] [T2Space M] in
-include hσG in
-/-- A two-form preserved by `G` is preserved by the stabilizer of `p`, as the `Fact` taken by the
-action of the stabilizer on the symplectic slice module. -/
-theorem fact_mpullback_smul_stabilizer :
-    Fact (∀ g ∈ stabilizer G p, SmoothForm.mpullback (fun x : M ↦ g • x)
-      (ContMDiffSMul.contMDiff_const_smul (I := I) g) σ = σ) :=
-  ⟨fun g _ ↦ hσG g⟩
-
 omit [I.Boundaryless] [IM.Boundaryless] [T2Space M] in
 include hμ in
 /-- **The equivariant linear normal form in the coordinates of the local model.** Some linear
@@ -359,8 +351,8 @@ isomorphism `e : (𝔪 × 𝔪*) × (𝔮 × V) ≃ T_p M` carries the model for
 `b(m) - a(m') + μ(p) ⁅q, q'⁆ + ω_V(u, w)` to `σ_p`, sends `(m, 0, 0, 0)` to `m_M(p)` and
 `(0, 0, q, 0)` to `q_M(p)`, and intertwines the actions of `G_p` on the fibre directions. -/
 private theorem exists_linearEquiv_symplecticSlice :
-    haveI := fact_mpullback_smul_stabilizer (I := I) (p := p) hσG
-    letI := Lie.strongDualAdjointAction 𝔪
+    haveI := SymplecticSliceModule.fact_mpullback_smul_stabilizer (I := I) (x := p) hσG
+    letI := Lie.strongDualCoadjointAction 𝔪
     ∃ e : ((modelSubmodule (I := I) 𝔪.toSubmodule ×
           Dual ℝ (modelSubmodule (I := I) 𝔪.toSubmodule)) ×
         (𝔮.toSubmodule × SymplecticSliceModule I G hσ p)) ≃ₗ[ℝ] TangentSpace IM p,
@@ -376,8 +368,8 @@ private theorem exists_linearEquiv_symplecticSlice :
           modelSubmodule (I := I) 𝔪.toSubmodule →ₗ[ℝ] ℝ)), (0, k • v)) =
         mfderiv IM IM (fun x : M ↦ (k : G) • x) p
           (e ((0, (a : modelSubmodule (I := I) 𝔪.toSubmodule →ₗ[ℝ] ℝ)), (0, v))) := by
-  have := fact_mpullback_smul_stabilizer (I := I) (p := p) hσG
-  let := Lie.strongDualAdjointAction 𝔪
+  have := SymplecticSliceModule.fact_mpullback_smul_stabilizer (I := I) (x := p) hσG
+  let := Lie.strongDualCoadjointAction 𝔪
   obtain ⟨e, he, he𝔪, he𝔮, -, heK⟩ :=
     hσ.exists_equivariant_isSymplectomorphism_cotangent_prod_kirillov_prod_symplecticSlice
       (fun g _ ↦ hσG g) (hμ.momentCocycle_eq_zero p)
@@ -415,7 +407,7 @@ private theorem exists_linearEquiv_symplecticSlice :
     exact he𝔮 q
   rw [he'_apply, he'_apply]
   dsimp only
-  rw [SymplecticSliceModule.linearEquiv_smul, map_zero, Lie.dualMap_strongDualAdjointAction_smul]
+  rw [SymplecticSliceModule.linearEquiv_smul, map_zero, Lie.dualMap_strongDualCoadjointAction_smul]
   have h := heK k ((0, D (a : modelSubmodule (I := I) 𝔪.toSubmodule →ₗ[ℝ] ℝ)),
     (0, SymplecticSliceModule.linearEquiv hσ v))
   simp only [Representation.prod_apply_apply, map_zero, MonoidHom.comp_apply,
@@ -435,8 +427,8 @@ include hμ in
 the symplectic slice and the projections `P` and `R`, the map
 `f (a, v) = μ(p) + a ∘ P + μ_V(v) ∘ R` satisfies `f (k • z) = Ad*_k (f z)` for `k ∈ G_p`. -/
 theorem localModelMap_smul_symplecticSlice :
-    haveI := fact_mpullback_smul_stabilizer (I := I) (p := p) hσG
-    letI := Lie.strongDualAdjointAction 𝔪
+    haveI := SymplecticSliceModule.fact_mpullback_smul_stabilizer (I := I) (x := p) hσG
+    letI := Lie.strongDualCoadjointAction 𝔪
     ∀ (k : stabilizer G p) (z : SymplecticSliceFiber 𝔪 hσ),
       localModelMap (SymplecticSliceModule.symplecticForm (I := I) (G := G) hσ (x := p))
           (LinearMap.toContinuousLinearMap (μ p) : E →L[ℝ] ℝ)
@@ -447,8 +439,8 @@ theorem localModelMap_smul_symplecticSlice :
             (sliceComplementProjection h𝔪 h𝔪' h𝔮)
             (sliceIsotropyProjection h𝔪 h𝔪' h𝔮 hι hrange) z ∘L
           Lie.adjointContinuousLinearMap (I := I) (k : G)⁻¹ := by
-  have := fact_mpullback_smul_stabilizer (I := I) (p := p) hσG
-  let := Lie.strongDualAdjointAction 𝔪
+  have := SymplecticSliceModule.fact_mpullback_smul_stabilizer (I := I) (x := p) hσG
+  let := Lie.strongDualCoadjointAction 𝔪
   exact localModelMap_smul _ _ _ _ (toContinuousLinearMap_comp_adjointContinuousLinearMap hμ)
     (smul_comp_sliceComplementProjection h𝔪 h𝔪' h𝔮)
     (fun k ξ ↦ sliceIsotropyProjection_adjointContinuousLinearMap h𝔪 h𝔪' h𝔮 hι hrange k⁻¹ ξ)
@@ -469,9 +461,9 @@ onto an open subset of `Y`, with `Φ p = [1, 0, 0]`, which pulls `Ω` back to `�
 the moment map of the model. -/
 theorem exists_partialDiffeomorph_balancedProductInducedMomentMap_eq_symplecticSlice
     (hσc : σ.IsClosed) :
-    haveI := fact_mpullback_smul_stabilizer (I := I) (p := p) hσG
-    letI := Lie.strongDualAdjointAction 𝔪
-    haveI := Lie.contMDiffSMul_strongDualAdjointAction (J := 𝓘(ℝ, F)) (𝔪 := 𝔪)
+    haveI := SymplecticSliceModule.fact_mpullback_smul_stabilizer (I := I) (x := p) hσG
+    letI := Lie.strongDualCoadjointAction 𝔪
+    haveI := Lie.contMDiffSMul_strongDualCoadjointAction (J := 𝓘(ℝ, F)) (𝔪 := 𝔪)
     haveI : IsClosed ((stabilizer G p : Subgroup G) : Set G) := isClosed_stabilizer
       (ContMDiffSMul.contMDiff_smul_const (I := I) (I' := IM) (n := ∞) p).continuous
     letI := BalancedProduct.rightTranslationChartedSpace (stabilizer G p)
@@ -502,9 +494,9 @@ theorem exists_partialDiffeomorph_balancedProductInducedMomentMap_eq_symplecticS
           σ.eval₂ x v w) ∧
       ∀ x ∈ Φ.source, balancedProductInducedMomentMap G
           (localModelMap_smul_symplecticSlice h𝔪 h𝔪' h𝔮 hι hrange hσ hσG hμ) (Φ x) = μ x := by
-  have := fact_mpullback_smul_stabilizer (I := I) (p := p) hσG
-  let := Lie.strongDualAdjointAction 𝔪
-  have := Lie.contMDiffSMul_strongDualAdjointAction (J := 𝓘(ℝ, F)) (𝔪 := 𝔪)
+  have := SymplecticSliceModule.fact_mpullback_smul_stabilizer (I := I) (x := p) hσG
+  let := Lie.strongDualCoadjointAction 𝔪
+  have := Lie.contMDiffSMul_strongDualCoadjointAction (J := 𝓘(ℝ, F)) (𝔪 := 𝔪)
   have : IsClosed ((stabilizer G p : Subgroup G) : Set G) :=
     isClosed_stabilizer_self (I := I) (IM := IM)
   obtain ⟨e, he, he𝔪, he𝔮, heK⟩ :=

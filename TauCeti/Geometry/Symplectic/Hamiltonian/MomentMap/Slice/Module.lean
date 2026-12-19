@@ -30,7 +30,9 @@ with it by `TauCeti.SmoothTwoForm.IsNondegenerate.SymplecticSliceModule.linearEq
   on a finite-dimensional space induces the same topology and smooth structure;
 * the stabilizer acts on it by the slice representation
   (`TauCeti.SmoothTwoForm.IsNondegenerate.SymplecticSliceModule.linearEquiv_smul`), whenever it
-  preserves `σ`, a hypothesis supplied as a `Fact`;
+  preserves `σ`, a hypothesis supplied as a `Fact`, for instance by
+  `TauCeti.SmoothTwoForm.IsNondegenerate.SymplecticSliceModule.fact_mpullback_smul_stabilizer`
+  when all of `G` preserves `σ`;
 * it carries the reduced symplectic form `[u], [v] ↦ σ_x(u, v)`
   (`TauCeti.SmoothTwoForm.IsNondegenerate.SymplecticSliceModule.symplecticForm`), which the action
   preserves
@@ -139,6 +141,16 @@ theorem symplecticForm_apply (v w : SymplecticSliceModule I G hσ x) :
 
 /-! ### The action of the stabilizer -/
 
+omit [CompleteSpace E] [LieGroup I ∞ G] [FiniteDimensional ℝ E'] in
+/-- A two-form preserved by `G` is preserved by the stabilizer of `x`, as the `Fact` taken by the
+action of the stabilizer on the symplectic slice module. -/
+theorem fact_mpullback_smul_stabilizer
+    (hσG : ∀ g : G, SmoothForm.mpullback (fun y : M ↦ g • y)
+      (ContMDiffSMul.contMDiff_const_smul (I := I) g) σ = σ) :
+    Fact (∀ g ∈ stabilizer G x, SmoothForm.mpullback (fun y : M ↦ g • y)
+      (ContMDiffSMul.contMDiff_const_smul (I := I) g) σ = σ) :=
+  ⟨fun g _ ↦ hσG g⟩
+
 variable [hσG : Fact (∀ g ∈ stabilizer G x, SmoothForm.mpullback (fun y : M ↦ g • y)
   (ContMDiffSMul.contMDiff_const_smul (I := I) g) σ = σ)]
 
@@ -147,16 +159,16 @@ variable [hσG : Fact (∀ g ∈ stabilizer G x, SmoothForm.mpullback (fun y : M
 instance instDistribMulAction :
     DistribMulAction (stabilizer G x) (SymplecticSliceModule I G hσ x) where
   smul g v := hσ.symplecticSliceRepresentation hσG.out g v
-  -- In the fields below, `change` unfolds the `smul` field above.
+  -- In `one_smul` and `mul_smul`, `change` unfolds the `smul` field above and reads `v` in the
+  -- symplectic slice through `linearEquiv`, the identity of the type synonym.
   one_smul v := by
-    change hσ.symplecticSliceRepresentation hσG.out 1 v = v
-    rw [map_one]
-    rfl
+    change hσ.symplecticSliceRepresentation hσG.out 1 (linearEquiv hσ v) = linearEquiv hσ v
+    rw [map_one, one_apply_eq_self]
   mul_smul g h v := by
-    change hσ.symplecticSliceRepresentation hσG.out (g * h) v =
-      hσ.symplecticSliceRepresentation hσG.out g (hσ.symplecticSliceRepresentation hσG.out h v)
-    rw [map_mul]
-    rfl
+    change hσ.symplecticSliceRepresentation hσG.out (g * h) (linearEquiv hσ v) =
+      hσ.symplecticSliceRepresentation hσG.out g
+        (hσ.symplecticSliceRepresentation hσG.out h (linearEquiv hσ v))
+    rw [map_mul, mul_apply_eq_comp]
   smul_zero g := map_zero (hσ.symplecticSliceRepresentation hσG.out g)
   smul_add g v w := map_add (hσ.symplecticSliceRepresentation hσG.out g) v w
 

@@ -27,20 +27,20 @@ linear actions, as needed to build associated bundles `G ×_K (𝔪* × V)`:
   which depends smoothly on `k` for every smooth structure on `K` acting smoothly on `G`
   (`TauCeti.Lie.contMDiff_adjointModelSubmodule`);
 * `K` acts on the continuous dual of `𝔪` by the coadjoint action `k • a = a ∘ Ad_{k⁻¹}`
-  (`TauCeti.Lie.strongDualAdjointAction`), the dual representation of `𝔪` read on continuous
-  linear forms (`TauCeti.Lie.dualMap_strongDualAdjointAction_smul`), and this action is smooth
-  (`TauCeti.Lie.contMDiffSMul_strongDualAdjointAction`).
+  (`TauCeti.Lie.strongDualCoadjointAction`), the dual representation of `𝔪` read on continuous
+  linear forms (`TauCeti.Lie.dualMap_strongDualCoadjointAction_smul`), and this action is smooth
+  (`TauCeti.Lie.contMDiffSMul_strongDualCoadjointAction`).
 
 ## Main definitions
 
 * `TauCeti.Lie.modelSubmodule`: a subspace of the Lie algebra, read in the model space.
 * `TauCeti.Lie.adjointModelSubmodule`: the adjoint action on an invariant subspace.
-* `TauCeti.Lie.strongDualAdjointAction`: the coadjoint action on its continuous dual.
+* `TauCeti.Lie.strongDualCoadjointAction`: the coadjoint action on its continuous dual.
 
 ## Main results
 
 * `TauCeti.Lie.contMDiff_adjointModelSubmodule`,
-  `TauCeti.Lie.contMDiffSMul_strongDualAdjointAction`: both actions are smooth.
+  `TauCeti.Lie.contMDiffSMul_strongDualCoadjointAction`: both actions are smooth.
 -/
 
 public section
@@ -123,6 +123,8 @@ theorem adjointModelSubmodule_apply (k : K) (ξ : modelSubmodule (I := I) 𝔪.t
   rw [adjointModelSubmodule, LinearMap.coe_toContinuousLinearMap', LinearEquiv.conj_apply_apply,
     LinearEquiv.symm_symm]
 
+/-- On `𝔪`, read in the model space `E`, `Ad_k` acts as `Ad_k` on the Lie algebra. The `show`
+reads the model space `E` as the Lie algebra `GroupLieAlgebra I G`. -/
 @[simp]
 theorem coe_adjointModelSubmodule_apply (k : K) (ξ : modelSubmodule (I := I) 𝔪.toSubmodule) :
     (adjointModelSubmodule 𝔪 k ξ : E) =
@@ -148,7 +150,7 @@ theorem adjointModelSubmodule_mul (k l : K) :
 /-- The **coadjoint action on the dual of an invariant subspace**: `K` acts on the continuous dual
 of an `Ad(K)`-invariant subspace `𝔪` of the Lie algebra by `k • a = a ∘ Ad_{k⁻¹}`. -/
 @[instance_reducible]
-def strongDualAdjointAction
+def strongDualCoadjointAction
     (𝔪 : Subrepresentation ((adjointRepresentation ℝ I G).comp K.subtype)) :
     DistribMulAction K (StrongDual ℝ (modelSubmodule (I := I) 𝔪.toSubmodule)) where
   smul k a := a ∘L adjointModelSubmodule 𝔪 k⁻¹
@@ -165,28 +167,25 @@ def strongDualAdjointAction
 
 /-- The coadjoint action on the dual of `𝔪`: `(k • a) ξ = a (Ad_{k⁻¹} ξ)`. -/
 @[simp]
-theorem strongDualAdjointAction_smul_apply (k : K)
+theorem strongDualCoadjointAction_smul_apply (k : K)
     (a : StrongDual ℝ (modelSubmodule (I := I) 𝔪.toSubmodule))
     (ξ : modelSubmodule (I := I) 𝔪.toSubmodule) :
-    letI := strongDualAdjointAction 𝔪
+    letI := strongDualCoadjointAction 𝔪
     (k • a) ξ = a (adjointModelSubmodule 𝔪 k⁻¹ ξ) :=
   (rfl)
 
 /-- Read on linear forms on `𝔪` through `TauCeti.Lie.modelSubmoduleEquiv`, the coadjoint action
 of `K` on the continuous dual of `𝔪` is the dual representation of `𝔪`. -/
-theorem dualMap_strongDualAdjointAction_smul (k : K)
+theorem dualMap_strongDualCoadjointAction_smul (k : K)
     (a : StrongDual ℝ (modelSubmodule (I := I) 𝔪.toSubmodule)) :
-    letI := strongDualAdjointAction 𝔪
+    letI := strongDualCoadjointAction 𝔪
     (modelSubmoduleEquiv 𝔪.toSubmodule).symm.dualMap
         ((k • a : StrongDual ℝ (modelSubmodule (I := I) 𝔪.toSubmodule)) :
           modelSubmodule (I := I) 𝔪.toSubmodule →ₗ[ℝ] ℝ) =
       𝔪.toRepresentation.dual k ((modelSubmoduleEquiv 𝔪.toSubmodule).symm.dualMap
         (a : modelSubmodule (I := I) 𝔪.toSubmodule →ₗ[ℝ] ℝ)) := by
   ext ξ
-  rw [Representation.dual_apply, Module.Dual.transpose_apply, LinearMap.comp_apply,
-    LinearEquiv.dualMap_apply, LinearEquiv.dualMap_apply, ContinuousLinearMap.coe_coe,
-    ContinuousLinearMap.coe_coe, strongDualAdjointAction_smul_apply, adjointModelSubmodule_apply,
-    LinearEquiv.apply_symm_apply]
+  simp [adjointModelSubmodule_apply, Module.Dual.transpose_apply]
 
 /-! ### Smoothness of the coadjoint action on the dual of an invariant subspace -/
 
@@ -203,7 +202,9 @@ theorem contMDiff_adjointModelSubmodule :
   set S := modelSubmodule (I := I) 𝔪.toSubmodule
   obtain ⟨C, hC⟩ := Submodule.exists_isCompl S
   set P : E →L[ℝ] S := LinearMap.toContinuousLinearMap (S.projectionOnto C hC)
-  -- On `𝔪`, `Ad_k` is the projection of `Ad_k` composed with the inclusion.
+  -- On `𝔪`, `Ad_k` is the projection of `Ad_k` composed with the inclusion. The `show`s below read
+  -- `Ad_k` and its values on the Lie algebra `GroupLieAlgebra I G` in its model space `E`, and
+  -- `ξ ∈ 𝔪 ⊆ E` as an element of the Lie algebra.
   have h : ContMDiff J 𝓘(ℝ, S →L[ℝ] S) ∞ fun k : K ↦
       P ∘L (show E →L[ℝ] E from adjointContinuousLinearMap (I := I) (k : G)) ∘L S.subtypeL :=
     contMDiff_const.clm_comp
@@ -220,11 +221,11 @@ theorem contMDiff_adjointModelSubmodule :
   exact (Submodule.projectionOnto_apply_left hC _).symm
 
 /-- **The coadjoint action on the dual of an invariant subspace is smooth.** -/
-theorem contMDiffSMul_strongDualAdjointAction [LieGroup J ∞ K] :
-    letI := strongDualAdjointAction 𝔪
+theorem contMDiffSMul_strongDualCoadjointAction [LieGroup J ∞ K] :
+    letI := strongDualCoadjointAction 𝔪
     ContMDiffSMul J 𝓘(ℝ, StrongDual ℝ (modelSubmodule (I := I) 𝔪.toSubmodule)) ∞ K
       (StrongDual ℝ (modelSubmodule (I := I) 𝔪.toSubmodule)) :=
-  letI := strongDualAdjointAction 𝔪
+  letI := strongDualCoadjointAction 𝔪
   ⟨contMDiff_snd.clm_comp
     ((contMDiff_adjointModelSubmodule.comp (contMDiff_inv J ∞)).comp contMDiff_fst)⟩
 
