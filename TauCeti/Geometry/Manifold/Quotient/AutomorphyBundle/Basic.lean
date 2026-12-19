@@ -56,7 +56,7 @@ section SectionRegularity
 
 variable {F : Type*} [NormedAddCommGroup F] [NormedSpace 𝕜 F]
   (J : AutomorphyFactor G E (F →L[𝕜] F)ˣ) (hJ : ∀ g, Continuous fun y ↦ (J g y).val)
-  {m : ℕ∞ω} [(hp.automorphyCore J hJ).IsContMDiff IB m]
+  {m : ℕ∞ω} [hcore : (hp.automorphyCore J hJ).IsContMDiff IB m]
 
 /-- If `p` is a `C^n` local diffeomorphism at `y` and `m ≤ n`, a section of the automorphy bundle
 is `C^m` at `p y` exactly when the corresponding equivariant function is `C^m` at `y`. -/
