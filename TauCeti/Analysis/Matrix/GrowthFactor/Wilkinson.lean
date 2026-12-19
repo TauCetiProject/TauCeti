@@ -109,11 +109,11 @@ private theorem gaussStep_wilkinsonStage (k : Fin n) :
   have hmul : (wilkinsonStage n k : Matrix (Fin n) (Fin n) 𝕜) i k = -1 := by
     have hik : i ≠ k := fun h ↦ by rw [h] at hki; omega
     simp [wilkinsonStage_apply, hkn, hik, Fin.lt_def.2 hki]
-  rw [hpiv, hmul, div_one, neg_one_mul, sub_neg_eq_add, wilkinsonStage_apply, wilkinsonStage_apply,
-    wilkinsonStage_apply]
+  simp only [hpiv, hmul, wilkinsonStage_apply]
   by_cases hjn : (j : ℕ) + 1 = n
   · simp only [hjn, ↓reduceIte]
-    rw [min_eq_right (by omega), min_self, min_eq_right (by omega), pow_succ, mul_two]
+    rw [min_eq_right (by omega), min_self, min_eq_right (by omega)]
+    ring
   simp only [hjn, ↓reduceIte, Fin.ext_iff, Fin.lt_def]
   split_ifs <;> first | omega | simp
 
@@ -138,16 +138,16 @@ private theorem apply_eq_wilkinsonStage {p : Fin n → Fin n}
   induction m using Fin.induction with
   | zero => rw [h.apply_zero, Fin.val_zero, wilkinsonStage_zero]
   | succ k ih =>
-    rw [h.apply_succ, pivot_eq_self_of_wilkinsonStage h.le_pivot hs k ih, Equiv.swap_self,
-      Equiv.coe_refl, submatrix_id_id, ih, Fin.val_castSucc, gaussStep_wilkinsonStage,
-      Fin.val_succ]
+    rw [h.apply_succ, pivot_eq_self_of_wilkinsonStage h.le_pivot hs k ih]
+    simp [ih, gaussStep_wilkinsonStage]
 
 /-- Every entry of a stage matrix has modulus at most `2 ^ (n - 1)`. -/
 private theorem entryMax_wilkinsonStage_le (k : ℕ) :
     entryMax (wilkinsonStage n k : Matrix (Fin n) (Fin n) 𝕜) ≤ 2 ^ (n - 1) := by
   refine entryMax_le_iff.2 fun i j ↦ ?_
   have h1 : (1 : ℝ) ≤ 2 ^ (n - 1) := one_le_pow₀ one_le_two
-  rw [← NNReal.coe_le_coe, coe_nnNorm, wilkinsonStage_apply, NNReal.coe_pow, NNReal.coe_ofNat]
+  rw [← NNReal.coe_le_coe, wilkinsonStage_apply]
+  push_cast
   split_ifs
   · rw [norm_pow, RCLike.norm_ofNat]
     exact pow_le_pow_right₀ one_le_two (by omega)
@@ -180,8 +180,8 @@ theorem wilkinsonMatrix_growthFactor (hn : 0 < n) {p : Fin n → Fin n}
     refine le_of_eq_of_le ?_
       (nnNorm_le_entryMax (B (Fin.last n)) ⟨n - 1, by omega⟩ ⟨n - 1, by omega⟩)
     simp [hB, wilkinsonStage_apply, hcol]
-  rw [growthFactor_def, hA, div_one]
-  exact le_antisymm (Finset.sup_le fun k _ ↦ hB k ▸ entryMax_wilkinsonStage_le k)
-    (hlast.trans (Finset.le_sup (f := fun k ↦ entryMax (B k)) (Finset.mem_univ _)))
+  refine le_antisymm (growthFactor_le fun k ↦ ?_) (hlast.trans ?_)
+  · simpa [hA, hB k] using entryMax_wilkinsonStage_le (𝕜 := 𝕜) (n := n) k
+  · simpa [hA] using le_growthFactor (wilkinsonMatrix n) B (Fin.last n)
 
 end Matrix
