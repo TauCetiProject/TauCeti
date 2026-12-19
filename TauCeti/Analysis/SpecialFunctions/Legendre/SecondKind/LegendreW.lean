@@ -45,7 +45,8 @@ open Polynomial
 
 namespace Complex
 
-/-- **The second kind of integer degree** (DLMF 14.7.2 on `(1, ∞)`): for `x > 1`,
+/-- **The second kind of integer degree** (the analogue on `(1, ∞)` of DLMF 14.7.2).
+For `x > 1`,
 `Q_{n+1}(x) = P_{n+1}(x) Q₀(x) - Wₙ(x)`. -/
 theorem legendreQ_nat_add_one_eq_legP_mul_legendreQ_zero_sub_legendreW (n : ℕ) {x : ℝ}
     (hx : 1 < x) :

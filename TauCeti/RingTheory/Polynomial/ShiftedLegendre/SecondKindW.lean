@@ -33,7 +33,7 @@ the `Pⱼ` (`TauCeti.legP_succ_succ`).
 
 ## Main results
 
-* `TauCeti.legendreW_eq_sum_range`: `Wₙ` as a sum over all `j ≤ n`, in characteristic zero.
+* `TauCeti.legendreW_eq_sum_range`: `Wₙ` as a sum over all `j ≤ n` when `2 ≠ 0`.
 * `TauCeti.legendreW_succ_succ`: Bonnet's recurrence for `W`, in characteristic zero.
 
 ## References
@@ -72,17 +72,16 @@ theorem legendreW_zero (z : K) : legendreW 0 z = 1 := by
 /-- `W₁(z) = 3z/2`. -/
 @[simp]
 theorem legendreW_one (z : K) : legendreW 1 z = 3 / 2 * z := by
+  conv_lhs => norm_num [legendreW_def, -shiftedLegendre_one]
   rcases eq_or_ne (2 : K) 0 with h2 | h2
-  · conv_lhs => norm_num [legendreW_def]
-    rw [h2]
+  · rw [h2]
     simp
-  · conv_lhs => norm_num [legendreW_def, shiftedLegendre_one]
-    field_simp
-    ring
+  · have : NeZero (2 : K) := ⟨h2⟩
+    rw [Polynomial.legP_one]
 
 /-- `Wₙ` as a sum over all `j ≤ n`: the terms with `n + 1 - j` even vanish, and for `n + 1 - j` odd
 the coefficient of `Pⱼ` is `2 (2j + 1)/((n + 1 - j)(n + j + 2))`. -/
-theorem legendreW_eq_sum_range [CharZero K] (n : ℕ) (z : K) :
+theorem legendreW_eq_sum_range [NeZero (2 : K)] (n : ℕ) (z : K) :
     legendreW n z = ∑ j ∈ range (n + 1),
       (1 - (-1) ^ (n + 1 - j)) * (2 * j + 1) / ((n + 1 - j) * (n + j + 2)) *
         ((shiftedLegendre j).map (Int.castRingHom K)).eval ((1 - z) / 2) := by
@@ -113,12 +112,8 @@ theorem legendreW_eq_sum_range [CharZero K] (n : ℕ) (z : K) :
       push_cast [hkn]
       have hd : ((n : K) + 1 - (n - 2 * k)) * (n + (n - 2 * k) + 2) =
           (2 * k + 1) * (2 * (n - k + 1)) := by ring
-      have h1 : (2 * k + 1 : K) ≠ 0 := by norm_cast
-      have h2 : (n - k + 1 : K) ≠ 0 := by
-        rw [← Nat.cast_sub (by omega : k ≤ n)]
-        exact Nat.cast_add_one_ne_zero _
-      rw [hd]
-      field_simp
+      rw [hd, sub_neg_eq_add, one_add_one_eq_two, mul_left_comm (2 * k + 1 : K) 2,
+        mul_div_mul_left _ _ (NeZero.ne (2 : K))]
       ring
 
 /-- The coefficient `cₙ(j) = (1 - (-1)^{n+1-j})/((n + 1 - j)(n + j + 2))` of `(2j + 1) Pⱼ` in
@@ -143,7 +138,7 @@ private theorem legendreWCoeff_of_odd {n j r : ℕ} (hn : n + 1 = j + r) (hr : O
   ring
 
 /-- `Wₙ = ∑_{j<N} cₙ(j) (2j + 1) Pⱼ` for every `N > n`: the terms with `j > n` vanish. -/
-private theorem legendreW_eq_sum_legendreWCoeff [CharZero K] {n N : ℕ} (hn : n < N) (z : K) :
+private theorem legendreW_eq_sum_legendreWCoeff [NeZero (2 : K)] {n N : ℕ} (hn : n < N) (z : K) :
     legendreW n z = ∑ j ∈ range N, legendreWCoeff n j * (2 * j + 1) *
       ((shiftedLegendre j).map (Int.castRingHom K)).eval ((1 - z) / 2) := by
   rw [legendreW_eq_sum_range]
