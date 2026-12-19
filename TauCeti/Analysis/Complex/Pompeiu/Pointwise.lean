@@ -11,7 +11,7 @@ import Mathlib.MeasureTheory.Measure.Haar.Unique
 import Mathlib.MeasureTheory.Function.UniformIntegrable
 import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
 import Mathlib.Topology.UniformSpace.UniformApproximation
-import TauCeti.Basic.Real.ConjExponents
+import TauCeti.Data.ENNReal.Holder
 
 /-!
 # Pointwise bounds for the Cauchy transform of supercritical data
@@ -72,7 +72,8 @@ theorem _root_.HasCompactSupport.integrable_sub_inv_smul_of_memLp
     ENNReal.HolderConjugate.conjExponent (one_le_two.trans hp.le)
   obtain ⟨R, hR⟩ := hc.isCompact.isBounded.subset_closedBall (0 : ℂ)
   exact TauCeti.integrable_sub_inv_smul_of_memLp
-    (ENNReal.conjExponent_lt_two hp) hf ((subset_tsupport f).trans hR) z
+    (ENNReal.HolderConjugate.lt_two (q := ENNReal.conjExponent p) hp)
+    hf ((subset_tsupport f).trans hR) z
 
 /-- The pointwise Cauchy-transform bound on a fixed output disc. Its explicit kernel factor
 is finite for `q < 2`; the constant is independent of the data and of the pole in that disc. -/
