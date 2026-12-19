@@ -7,11 +7,16 @@ module
 
 public import Mathlib.MeasureTheory.Constructions.HaarToSphere
 public import TauCeti.Analysis.InnerProductSpace.Harmonic.Subharmonic
+public import TauCeti.Analysis.InnerProductSpace.Harmonic.Superharmonic
 public import TauCeti.MeasureTheory.Integral.EReal.Basic
 import TauCeti.Analysis.InnerProductSpace.Harmonic.MeanValue.Basic
 import TauCeti.Analysis.PDE.PoissonIntegral.Ball
 import TauCeti.MeasureTheory.Constructions.HaarToSphere
 import TauCeti.MeasureTheory.Group.Integral
+import Mathlib.Topology.TietzeExtension
+import TauCeti.Analysis.InnerProductSpace.Harmonic.MinimumPrinciple
+import TauCeti.Analysis.Normed.MulAction
+import TauCeti.MeasureTheory.Integral.SuperMeanValue
 
 /-!
 # Upper semicontinuous subharmonic functions
@@ -37,6 +42,14 @@ boundary values, together with the mean-value property of that extension, gives 
 spheres; in the other, integrating the inequality on spheres in polar coordinates gives it on
 balls.
 
+The same integration in polar coordinates, applied to the continuous functions lying above `u` on a
+closed ball, gives the sub-mean-value inequality on balls. For the extended-real integral it
+follows because, on the compact closed ball, that integral is the infimum of the integrals of the
+continuous majorants. Tested against continuous minorants of `-u`, it says that `-u` satisfies the
+super-mean-value inequality of `TauCeti.IsSuperharmonicOn`, whose minimum principles then give the
+maximum principles for `u`. Upper semicontinuity bounds the sphere means from above near the
+centre, so they tend to the value there.
+
 ## Main declarations
 
 * `TauCeti.ESubharmonicOn`: upper semicontinuous functions `E → EReal`, never `⊤`, with the
@@ -48,11 +61,19 @@ balls.
   subharmonic in this sense is a `TauCeti.SubharmonicOn` function.
 * `TauCeti.eSubharmonicOn_coe_iff`: the two notions agree for continuous real-valued functions on
   open sets.
+* `TauCeti.ESubharmonicOn.mul_le_erealIntegral_ball`: the sub-mean-value inequality on every ball
+  whose closure lies in `U`, for the extended-real integral over the ball.
+* `TauCeti.ESubharmonicOn.tendsto_erealIntegral_toSphere`: the sphere means about `x` tend to
+  `u x` as the radius tends to `0`.
+* `TauCeti.ESubharmonicOn.isSuperharmonicOn_neg`: if `u` is finite somewhere on each connected
+  component of `U`, then `-u` is a `TauCeti.IsSuperharmonicOn` function.
+* `TauCeti.ESubharmonicOn.eqOn_const_of_isMaxOn` and `TauCeti.ESubharmonicOn.le_of_limsup_le`: the
+  strong and weak maximum principles.
 
 ## References
 
 * J.-P. Demailly, *Complex Analytic and Differential Geometry*, Chapter I, §4,
-  Theorem-Definition 4.12.
+  Theorem-Definition 4.12 and the maximum principle 4.14.
 -/
 
 public section
@@ -113,6 +134,39 @@ theorem SubharmonicOn.eSubharmonicOn {u : E → ℝ} (hu : SubharmonicOn u U) :
     hh.integral_toSphere_eq_of_continuousOn hhc hr, smul_eq_mul, ← EReal.coe_mul]
   exact EReal.coe_le_coe_iff.2 (mul_le_mul_of_nonneg_left hle measureReal_nonneg)
 
+/-- The sub-mean-value inequality on balls against continuous majorants: if `u` is subharmonic on
+`U`, `closedBall x r ⊆ U` and `ψ` is continuous on the closed ball and lies above `u` there, then
+every real lower bound `c` of `u x` satisfies `|B(x, r)| c ≤ ∫_{B(x, r)} ψ`. -/
+private theorem ESubharmonicOn.mul_le_setIntegral_ball_of_le (hu : ESubharmonicOn u U)
+    {x : E} {r : ℝ} (hr : 0 < r) (hxr : closedBall x r ⊆ U) {ψ : E → ℝ}
+    (hψc : ContinuousOn ψ (closedBall x r)) (hψ : ∀ y ∈ closedBall x r, u y ≤ ψ y) {c : ℝ}
+    (hc : (c : EReal) ≤ u x) :
+    (volume : Measure E).real (ball x r) * c ≤ ∫ y in ball x r, ψ y := by
+  rcases subsingleton_or_nontrivial E with hE | hE
+  · -- In the trivial space `ψ` is constant on the ball, with value `ψ x ≥ c`.
+    rw [setIntegral_congr_fun measurableSet_ball fun y _ ↦ congrArg ψ (Subsingleton.elim y x),
+      setIntegral_const, smul_eq_mul]
+    exact mul_le_mul_of_nonneg_left
+      (EReal.coe_le_coe_iff.1 (hc.trans (hψ x (mem_closedBall_self hr.le)))) measureReal_nonneg
+  -- The inequality on the spheres of radius `s < r`, as an inequality of real integrals.
+  have hsphere : ∀ s ∈ Ioo 0 r, (volume : Measure E).toSphere.real univ * c ≤
+      ∫ θ : sphere (0 : E) 1, ψ (s • (θ : E) + x) ∂(volume : Measure E).toSphere := by
+    intro s hs
+    have hsr : closedBall x s ⊆ closedBall x r := closedBall_subset_closedBall hs.2.le
+    have hmem (θ : sphere (0 : E) 1) : x + s • (θ : E) ∈ closedBall x r :=
+      hsr (by simp [dist_eq_norm, norm_smul_of_mem_sphere hs.1.le θ])
+    have h := (mul_le_mul_of_nonneg_left hc (EReal.coe_nonneg.2 measureReal_nonneg)).trans
+      ((hu.mul_le_erealIntegral_toSphere x s hs.1 (hsr.trans hxr)).trans
+        (erealIntegral_mono fun θ ↦ hψ _ (hmem θ)))
+    rw [erealIntegral_coe ((hψc.mono hsr).integrable_toSphere_comp_add_smul hs.1.le),
+      ← EReal.coe_mul, EReal.coe_le_coe_iff] at h
+    simpa [add_comm] using h
+  have hψc' : ContinuousOn (fun y ↦ ψ (y + x)) (closedBall (0 : E) r) :=
+    hψc.comp (continuous_id.add continuous_const).continuousOn fun y hy ↦ by
+      simpa [dist_eq_norm] using hy
+  rw [Measure.addHaar_real_ball_center, setIntegral_ball_eq_setIntegral_ball_zero_add]
+  exact mul_le_setIntegral_ball_zero_of_forall_mul_le_integral_toSphere hψc' hsphere
+
 /-- **Subharmonic functions on spheres are subharmonic on balls.** On an open set, a continuous
 real-valued function satisfying the sub-mean-value inequality on spheres satisfies it on every
 small ball, so it is a `TauCeti.SubharmonicOn` function. -/
@@ -122,30 +176,11 @@ theorem ESubharmonicOn.subharmonicOn {u : E → ℝ} (hu : ESubharmonicOn (fun x
   obtain ⟨ε, hε, hεU⟩ := nhds_basis_closedBall.mem_iff.1 (hU.mem_nhds hx)
   refine Eventually.frequently ?_
   filter_upwards [Ioo_mem_nhdsGT hε] with r hr
-  rcases subsingleton_or_nontrivial E with hE | hE
-  · -- In the trivial space `u` is constant on the ball, with value `u x`.
-    rw [setAverage_congr_fun measurableSet_ball (g := fun _ ↦ u x)
-      (ae_of_all _ fun y _ ↦ congrArg u (Subsingleton.elim y x)),
-      setAverage_const (measure_ball_pos _ x hr.1).ne' measure_ball_lt_top.ne]
   have hrU : closedBall x r ⊆ U := (closedBall_subset_closedBall hr.2.le).trans hεU
-  have huc : ContinuousOn (fun y ↦ u (y + x)) (closedBall (0 : E) r) :=
-    (hc.mono hrU).comp (continuous_id.add continuous_const).continuousOn fun y hy ↦ by
-      simpa [dist_eq_norm] using hy
-  -- The inequality on the spheres of radius `s < r`, as an inequality of real integrals.
-  have hsphere : ∀ s ∈ Ioo 0 r, (volume : Measure E).toSphere.real univ * u x ≤
-      ∫ θ : sphere (0 : E) 1, u (s • (θ : E) + x) ∂(volume : Measure E).toSphere := by
-    intro s hs
-    have hsU : closedBall x s ⊆ U := (closedBall_subset_closedBall hs.2.le).trans hrU
-    have h := hu.mul_le_erealIntegral_toSphere x s hs.1 hsU
-    rw [erealIntegral_coe ((hc.mono hsU).integrable_toSphere_comp_add_smul hs.1.le),
-      ← EReal.coe_mul, EReal.coe_le_coe_iff] at h
-    simpa [add_comm] using h
-  have hpos : 0 < (volume : Measure E).real (ball x r) := by
-    rw [measureReal_def]
-    exact ENNReal.toReal_pos (measure_ball_pos _ x hr.1).ne' measure_ball_lt_top.ne
-  rw [setAverage_eq, smul_eq_mul, le_inv_mul_iff₀ hpos, Measure.addHaar_real_ball_center,
-    setIntegral_ball_eq_setIntegral_ball_zero_add]
-  exact mul_le_setIntegral_ball_zero_of_forall_mul_le_integral_toSphere huc hsphere
+  have hpos : 0 < (volume : Measure E).real (ball x r) :=
+    ENNReal.toReal_pos (measure_ball_pos _ x hr.1).ne' measure_ball_lt_top.ne
+  rw [setAverage_eq, smul_eq_mul, le_inv_mul_iff₀ hpos]
+  exact hu.mul_le_setIntegral_ball_of_le hr.1 hrU (hc.mono hrU) (fun _ _ ↦ le_rfl) le_rfl
 
 /-- For continuous real-valued functions on an open set, subharmonicity in the sense of functions
 with values in `[-∞, ∞)`, by the sub-mean-value inequality on spheres, agrees with
@@ -153,5 +188,158 @@ with values in `[-∞, ∞)`, by the sub-mean-value inequality on spheres, agree
 theorem eSubharmonicOn_coe_iff {u : E → ℝ} (hc : ContinuousOn u U) (hU : IsOpen U) :
     ESubharmonicOn (fun x ↦ (u x : EReal)) U ↔ SubharmonicOn u U :=
   ⟨fun hu ↦ hu.subharmonicOn hc hU, SubharmonicOn.eSubharmonicOn⟩
+
+section MeanValue
+
+variable {x : E} {r : ℝ}
+
+/-- **The sub-mean-value inequality on balls.** If `u` is subharmonic on `U` and
+`closedBall x r ⊆ U`, then the measure of the ball `B(x, r)` times `u x` is at most the
+extended-real integral of `u` over the ball, which is `-∞` exactly when the negative part of `u`
+has infinite integral there. -/
+theorem ESubharmonicOn.mul_le_erealIntegral_ball (hu : ESubharmonicOn u U) (hr : 0 < r)
+    (hxr : closedBall x r ⊆ U) :
+    ((volume : Measure E).real (ball x r) : EReal) * u x ≤
+      erealIntegral ((volume : Measure E).restrict (ball x r)) u := by
+  have hpos : 0 < (volume : Measure E).real (ball x r) :=
+    ENNReal.toReal_pos (measure_ball_pos _ x hr).ne' measure_ball_lt_top.ne
+  rcases eq_or_ne (u x) ⊥ with hx | hx
+  · simp [hx, EReal.coe_mul_bot_of_pos hpos]
+  have hc : u x = ((u x).toReal : EReal) :=
+    (EReal.coe_toReal (hu.ne_top x (hxr (mem_closedBall_self hr.le))) hx).symm
+  -- The integral over the ball is that of the restriction of `u` to the compact closed ball,
+  -- which is the infimum of the integrals of its continuous majorants.
+  have := isCompact_iff_compactSpace.1 (isCompact_closedBall x r)
+  have := isFiniteMeasure_restrict.2 (measure_ball_lt_top (μ := (volume : Measure E))
+    (x := x) (r := r)).ne
+  let ν : Measure (closedBall x r) := ((volume : Measure E).restrict (ball x r)).comap Subtype.val
+  have hres : ((volume : Measure E).restrict (ball x r)).restrict (closedBall x r) =
+      (volume : Measure E).restrict (ball x r) := by
+    rw [Measure.restrict_restrict measurableSet_closedBall,
+      inter_eq_right.2 ball_subset_closedBall]
+  have hK : erealIntegral ((volume : Measure E).restrict (ball x r)) u =
+      erealIntegral ν fun y ↦ u y := by
+    simp only [erealIntegral_def, ν, lintegral_subtype_comap measurableSet_closedBall
+      (fun y ↦ (u y).toENNReal), lintegral_subtype_comap measurableSet_closedBall
+      (fun y ↦ (-u y).toENNReal), hres]
+  have husc : UpperSemicontinuous fun y : closedBall x r ↦ u y :=
+    upperSemicontinuous_restrict_iff.2 (hu.upperSemicontinuousOn.mono hxr)
+  rw [hK, husc.erealIntegral_eq_iInf_integral fun y ↦ hu.ne_top y (hxr y.property), hc,
+    ← EReal.coe_mul]
+  refine le_iInf₂ fun g hg ↦ EReal.coe_le_coe_iff.2 ?_
+  obtain ⟨φ, hφ⟩ := ContinuousMap.exists_restrict_eq isClosed_closedBall g
+  have hφg (y : closedBall x r) : φ y = g y := DFunLike.congr_fun hφ y
+  rw [integral_congr_ae (ae_of_all _ fun y ↦ (hφg y).symm),
+    integral_subtype_comap measurableSet_closedBall φ, hres]
+  exact hu.mul_le_setIntegral_ball_of_le hr hxr φ.continuous.continuousOn
+    (fun y hy ↦ (hφg ⟨y, hy⟩).symm ▸ hg ⟨y, hy⟩) hc.ge
+
+/-- **The sub-mean-value inequality for the ball means of `-u`.** If `u` is subharmonic on `U`
+and `closedBall x r ⊆ U`, then the ball mean `TauCeti.ballMean` of `-u` over `B(x, r)`, the
+supremum of the averages of its continuous minorants, is at most `-u x`. -/
+theorem ESubharmonicOn.ballMean_neg_le (hu : ESubharmonicOn u U) (hr : 0 < r)
+    (hxr : closedBall x r ⊆ U) : ballMean (-u) x r ≤ -u x := by
+  refine ballMean_le fun φ hφ ↦ ?_
+  rcases eq_or_ne (u x) ⊥ with hx | hx
+  · simp [hx]
+  have hc : u x = ((u x).toReal : EReal) :=
+    (EReal.coe_toReal (hu.ne_top x (hxr (mem_closedBall_self hr.le))) hx).symm
+  have hpos : 0 < (volume : Measure E).real (ball x r) :=
+    ENNReal.toReal_pos (measure_ball_pos _ x hr).ne' measure_ball_lt_top.ne
+  have h := hu.mul_le_setIntegral_ball_of_le hr hxr (ψ := fun y ↦ -φ y)
+    φ.continuous.neg.continuousOn (fun y hy ↦ EReal.le_neg_of_le_neg (hφ y hy)) hc.ge
+  rw [integral_neg] at h
+  rw [hc, ← EReal.coe_neg, EReal.coe_le_coe_iff, setAverage_eq, smul_eq_mul,
+    inv_mul_le_iff₀ hpos]
+  linarith
+
+/-- At an interior point of `U`, the ball means of `-u` satisfy the sub-mean-value inequality
+for all sufficiently small positive radii. -/
+private theorem ESubharmonicOn.eventually_ballMean_neg_le (hu : ESubharmonicOn u U)
+    (hx : U ∈ 𝓝 x) : ∀ᶠ r in 𝓝[>] 0, ballMean (-u) x r ≤ -u x := by
+  filter_upwards [self_mem_nhdsWithin, nhdsWithin_le_nhds (eventually_closedBall_subset hx)]
+    with r hr hsub
+  exact hu.ballMean_neg_le hr hsub
+
+/-- The negative of an upper semicontinuous extended-real function is lower semicontinuous. -/
+private theorem ESubharmonicOn.lowerSemicontinuousOn_neg (hu : ESubharmonicOn u U) :
+    LowerSemicontinuousOn (-u) U :=
+  continuous_neg.comp_upperSemicontinuousOn_antitone hu.upperSemicontinuousOn
+    fun _ _ h ↦ EReal.neg_le_neg_iff.2 h
+
+/-- **Subharmonic and superharmonic functions.** If `u` is subharmonic on `U` and finite somewhere
+on each connected component of `U`, then `-u` is superharmonic on `U` in the sense of
+`TauCeti.IsSuperharmonicOn`, which tests the mean-value inequality on balls by continuous
+minorants. -/
+theorem ESubharmonicOn.isSuperharmonicOn_neg (hu : ESubharmonicOn u U)
+    (hfin : ∀ x ∈ U, ∃ y ∈ connectedComponentIn U x, u y ≠ ⊥) : IsSuperharmonicOn (-u) U where
+  lowerSemicontinuousOn := hu.lowerSemicontinuousOn_neg
+  ne_bot x hx := by simpa [EReal.neg_eq_bot_iff] using hu.ne_top x hx
+  ballMean_le _ _ hr hsub := hu.ballMean_neg_le hr hsub
+  exists_ne_top x hx := by
+    obtain ⟨y, hy, hfin⟩ := hfin x hx
+    exact ⟨y, hy, by simpa [EReal.neg_eq_top_iff] using hfin⟩
+
+/-- **Strong maximum principle.** A subharmonic function attaining its maximum on a preconnected
+open set is constant there. -/
+theorem ESubharmonicOn.eqOn_const_of_isMaxOn (hu : ESubharmonicOn u U) (hU : IsOpen U)
+    (hconn : IsPreconnected U) {a : E} (ha : a ∈ U) (hmax : IsMaxOn u U a) :
+    EqOn u (Function.const E (u a)) U := by
+  rcases eq_or_ne (u a) ⊥ with hbot | hbot
+  · exact fun y hy ↦ by rw [Function.const_apply, hbot, ← le_bot_iff, ← hbot]; exact hmax hy
+  have hs := hu.isSuperharmonicOn_neg fun x hx ↦
+    ⟨a, hconn.subset_connectedComponentIn hx subset_rfl ha, hbot⟩
+  have h := hs.eqOn_const_of_isMinOn hU hconn ha fun y hy ↦ EReal.neg_le_neg_iff.2 (hmax hy)
+  exact fun y hy ↦ neg_injective (h hy)
+
+/-- **Weak maximum principle.** On an open subset `U` of a nontrivial space, a subharmonic
+function is bounded above by any common upper bound for its upper limits along `U` at the
+frontier and, for an unbounded `U`, at infinity. -/
+theorem ESubharmonicOn.le_of_limsup_le [Nontrivial E] (hu : ESubharmonicOn u U) (hU : IsOpen U)
+    {c : EReal} (hbd : ∀ y ∈ frontier U, limsup u (𝓝[U] y) ≤ c)
+    (hinf : ¬ Bornology.IsBounded U → limsup u (cocompact E ⊓ 𝓟 U) ≤ c) :
+    ∀ x ∈ U, u x ≤ c := by
+  have h := le_of_ballMean_le_of_le_liminf (μ := volume) hU hu.lowerSemicontinuousOn_neg
+    (fun x hx ↦ by simpa [EReal.neg_eq_bot_iff] using hu.ne_top x hx)
+    (fun x hx ↦ (hu.eventually_ballMean_neg_le (hU.mem_nhds hx)).frequently) (c := -c)
+    (fun y hy ↦ by rw [EReal.liminf_neg]; exact EReal.neg_le_neg_iff.2 (hbd y hy))
+    fun hb ↦ by rw [EReal.liminf_neg]; exact EReal.neg_le_neg_iff.2 (hinf hb)
+  exact fun x hx ↦ EReal.neg_le_neg_iff.1 (h x hx)
+
+/-- **The sphere means tend to the value at the centre.** If `u` is subharmonic on a
+neighbourhood of `x`, then the integral of `u` over the sphere of radius `r` about `x` tends, as
+`r → 0⁺`, to the total surface measure of the unit sphere times `u x`, also when `u x = -∞`. -/
+theorem ESubharmonicOn.tendsto_erealIntegral_toSphere (hu : ESubharmonicOn u U) (hx : U ∈ 𝓝 x) :
+    Tendsto (fun r : ℝ ↦ erealIntegral (volume : Measure E).toSphere fun θ ↦ u (x + r • (θ : E)))
+      (𝓝[>] 0) (𝓝 (((volume : Measure E).toSphere.real univ : EReal) * u x)) := by
+  rcases subsingleton_or_nontrivial E with hE | hE
+  · -- In the trivial space the unit sphere is empty, and every term vanishes.
+    simp [Measure.eq_zero_of_isEmpty, erealIntegral_zero_measure]
+  set σ : ℝ := (volume : Measure E).toSphere.real univ
+  refine tendsto_order.2 ⟨fun a ha ↦ ?_, fun b hb ↦ ?_⟩
+  · filter_upwards [self_mem_nhdsWithin, nhdsWithin_le_nhds (eventually_closedBall_subset hx)]
+      with r hr hsub
+    exact ha.trans_le (hu.mul_le_erealIntegral_toSphere x r hr hsub)
+  -- Choose a real `c > u x` with `σ c < b`, by continuity of multiplication by `σ > 0` at `u x`.
+  have hσ : (σ : EReal) ≠ 0 := EReal.coe_ne_zero.2 (volume : Measure E).toSphere_real_univ_pos.ne'
+  have hcont : ContinuousAt (fun t : EReal ↦ (σ : EReal) * t) (u x) :=
+    (EReal.continuousAt_mul (p := ((σ : EReal), u x)) (.inl hσ) (.inl hσ)
+      (.inl (EReal.coe_ne_bot σ)) (.inl (EReal.coe_ne_top σ))).comp (by fun_prop)
+  obtain ⟨c', hxc', hc'⟩ := exists_Ico_subset_of_mem_nhds (hcont.preimage_mem_nhds
+    (Iio_mem_nhds hb)) ⟨⊤, (hu.ne_top x (mem_of_mem_nhds hx)).lt_top⟩
+  obtain ⟨c, hxc, hcc'⟩ := EReal.exists_between_coe_real hxc'
+  have hcb : (σ : EReal) * c < b := hc' ⟨hxc.le, hcc'⟩
+  have hev := hu.upperSemicontinuousOn x (mem_of_mem_nhds hx) c hxc
+  rw [nhdsWithin_eq_nhds.2 hx] at hev
+  filter_upwards [self_mem_nhdsWithin,
+    nhdsWithin_le_nhds (eventually_closedBall_subset hev)] with r hr hsub
+  refine lt_of_le_of_lt ?_ hcb
+  calc erealIntegral (volume : Measure E).toSphere (fun θ ↦ u (x + r • (θ : E)))
+      ≤ erealIntegral (volume : Measure E).toSphere (fun _ ↦ (c : EReal)) :=
+        erealIntegral_mono fun θ ↦ (hsub (by
+          simp [dist_eq_norm, norm_smul_of_mem_sphere (le_of_lt hr) θ])).le
+    _ = (σ : EReal) * c := erealIntegral_const _
+
+end MeanValue
 
 end TauCeti
