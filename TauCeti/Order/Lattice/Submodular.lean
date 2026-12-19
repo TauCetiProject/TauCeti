@@ -23,6 +23,8 @@ or network representation.
 
 ## Main declarations
 
+* `TauCeti.isSubmodular_neg_iff_forall_insert`: convex games are exactly those with increasing
+  marginal contributions.
 * `TauCeti.IsSubmodular`: the submodular inequality on a lattice.
 * `TauCeti.IsSymmSubmodular`: a symmetric submodular function on a Boolean algebra.
 * `TauCeti.IsSubmodular.add`: sums of submodular functions are submodular.
@@ -68,6 +70,33 @@ structure IsSymmSubmodular [Add K] [LE K] [BooleanAlgebra L] (f : L → K) : Pro
 /-- A function is submodular exactly when it satisfies the submodular inequality at every pair. -/
 theorem isSubmodular_def [Add K] [LE K] [Lattice L] (f : L → K) :
     IsSubmodular f ↔ ∀ a b, f (a ⊔ b) + f (a ⊓ b) ≤ f a + f b := Iff.rfl
+
+/-- A cooperative game is convex precisely when each player's marginal contribution
+increases with the coalition it joins. This also holds for unnormalised worth functions. -/
+theorem isSubmodular_neg_iff_forall_insert {ι : Type*} [DecidableEq ι]
+    [AddCommGroup K] [Preorder K] [AddLeftMono K] {v : Finset ι → K} :
+    IsSubmodular (-v) ↔ ∀ S T, S ⊆ T → ∀ i ∉ T, v (insert i S) - v S ≤ v (insert i T) - v T := by
+  simp only [isSubmodular_def, Pi.neg_apply, ← neg_add, neg_le_neg_iff,
+    sub_le_iff_le_add, sub_add_eq_add_sub, le_sub_iff_add_le]
+  change (∀ S T, v S + v T ≤ v (S ∪ T) + v (S ∩ T)) ↔ _
+  constructor
+  · intro h S T hST i hi
+    have hu : insert i S ∪ T = insert i T := by grind
+    have hd : insert i S ∩ T = S := by grind
+    simpa only [hu, hd] using h (insert i S) T
+  intro h S T
+  induction S using Finset.strongInductionOn with
+  | _ S ih =>
+    by_cases hST : S ⊆ T
+    · rw [Finset.union_eq_right.mpr hST, Finset.inter_eq_left.mpr hST, add_comm]
+    obtain ⟨i, hi, hit⟩ := Finset.not_subset.mp hST
+    -- Remove a player outside T, so the intersection does not change.
+    have hm := h (S.erase i) (S.erase i ∪ T) Finset.subset_union_left i (by simp [hit])
+    rw [← Finset.insert_union, Finset.insert_erase hi] at hm
+    have hs := ih _ (Finset.erase_ssubset hi)
+    rw [← Finset.insert_inter_of_notMem (s₁ := S.erase i) hit, Finset.insert_erase hi] at hs
+    exact (add_le_add_iff_left (v (S.erase i) + v (S.erase i ∪ T))).mp (by
+      convert add_le_add hs hm using 1 <;> abel)
 
 /-- A constant function on a lattice is submodular. -/
 @[simp]
