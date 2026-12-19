@@ -100,11 +100,19 @@ def disjointWindow (c : ℕ) : ∀ n : ℕ, Fin (n + 1) → ℕ :=
 theorem disjointWindow_apply (c n : ℕ) (j : Fin (n + 1)) :
     disjointWindow c n j = window (n + 1) c (j : ℕ) := (rfl)
 
+/-- A selected position uniquely determines both the factor and its offset. -/
+theorem disjointWindow_eq_iff {c c' n : ℕ} {j j' : Fin (n + 1)} :
+    disjointWindow c n j = disjointWindow c' n j' ↔ c = c' ∧ j = j' := by
+  refine ⟨fun h ↦ ?_, by rintro ⟨rfl, rfl⟩; rfl⟩
+  simp only [disjointWindow_apply] at h
+  rcases lt_trichotomy c c' with hlt | rfl | hgt
+  · exact ((window_lt_window j.isLt hlt).ne h).elim
+  · exact ⟨rfl, Fin.ext (Nat.add_left_cancel h)⟩
+  · exact ((window_lt_window j'.isLt hgt).ne' h).elim
+
 /-- Each disjoint window is an injective selection at each length. -/
-theorem disjointWindow_injective (c n : ℕ) : Function.Injective (disjointWindow c n) := by
-  intro a b hab
-  simp only [disjointWindow_apply, window_def] at hab
-  exact Fin.ext (Nat.add_left_cancel hab)
+theorem disjointWindow_injective (c n : ℕ) : Function.Injective (disjointWindow c n) :=
+  fun _ _ h ↦ (disjointWindow_eq_iff.mp h).2
 
 /-- The eventual form, as the moving-selection theorems take it. -/
 theorem disjointWindow_eventually_injective (c : ℕ) :
@@ -114,11 +122,8 @@ theorem disjointWindow_eventually_injective (c : ℕ) :
 /-- **Distinct factors never collide.** The windows of two different factors are disjoint at every
 length, which is exactly what fixed starts cannot provide. -/
 theorem disjointWindow_ne {c c' : ℕ} (h : c ≠ c') (n : ℕ) (j j' : Fin (n + 1)) :
-    disjointWindow c n j ≠ disjointWindow c' n j' := by
-  simp only [disjointWindow_apply]
-  rcases lt_or_gt_of_ne h with hlt | hlt
-  · exact (window_lt_window j.isLt hlt).ne
-  · exact (window_lt_window j'.isLt hlt).ne'
+    disjointWindow c n j ≠ disjointWindow c' n j' :=
+  fun he ↦ h (disjointWindow_eq_iff.mp he).1
 
 end Probability
 
