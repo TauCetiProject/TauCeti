@@ -30,10 +30,11 @@ frames cancel. These are the frames for the target side of the mixed model in
 
 ## Main results
 
-* `TauCeti.IsotropicSplitting.homTarget_kVec`, `TauCeti.IsotropicSplitting.homTarget_coreVec`:
-  the adelic vectors of the induced splitting of `Hom(T, V)`, read as adelic `n × n′` matrices
-  (`TauCeti.adelicUncurry`) when the frames of `V` and `T` are indexed by `n` and `n′`, are the
-  maps `x⁻¹ k Z J_T x_T` and `x⁻¹ ι x₀ W`.
+* `TauCeti.IsotropicSplitting.homTarget_kVec`, `TauCeti.IsotropicSplitting.homTarget_lVec`,
+  `TauCeti.IsotropicSplitting.homTarget_coreVec`: the adelic vectors of the induced splitting of
+  `Hom(T, V)`, read as adelic `n × n′` matrices (`TauCeti.adelicUncurry`) when the frames of `V`
+  and `T` are indexed by `n` and `n′`, are the maps `x⁻¹ k Z J_T x_T`, `x⁻¹ l Z x_T` and
+  `x⁻¹ ι x₀ W`.
 * `TauCeti.IsotropicSplitting.exists_onHom_smul_homTarget_kVec`,
   `TauCeti.IsotropicSplitting.exists_onHom_smul_homTarget_coreVec`: if `g` acts on the
   `k`-vectors of `D` by `m` and on the core vectors by `g₀` modulo `k`-vectors, then `(h, g)` maps
@@ -174,6 +175,17 @@ theorem homTarget_kVec (Z : Matrix p n' (InfiniteAdeleRing E) × Matrix p n' �
   rw [kVec_apply, ← Prod.adelicMulVec_apply ((D.homTarget T).infiniteSplitting.k,
       (D.homTarget T).finiteSplitting.k), homTarget_infiniteSplitting_k,
     homTarget_finiteSplitting_k, adelicMulVec_kronecker_adelicUncurry, transpose_transpose,
+    transpose_transpose]
+
+/-- The vector `x⁻¹ l a` of the induced splitting of `Hom(T, V)` at `a = Z` is the map
+`x⁻¹ l Z x_T`. -/
+theorem homTarget_lVec (Z : Matrix p n' (InfiniteAdeleRing E) × Matrix p n' 𝔸ᶠ[E]) :
+    (D.homTarget T).lVec (adelicUncurry E p n' Z) =
+      adelicUncurry E n n' (D.infiniteSplitting.l * Z.1 * (T.frame.1 : Matrix n' n' _),
+        D.finiteSplitting.l * Z.2 * (T.frame.2 : Matrix n' n' _)) := by
+  rw [lVec_apply, ← Prod.adelicMulVec_apply ((D.homTarget T).infiniteSplitting.l,
+      (D.homTarget T).finiteSplitting.l), homTarget_infiniteSplitting_l,
+    homTarget_finiteSplitting_l, adelicMulVec_kronecker_adelicUncurry, transpose_transpose,
     transpose_transpose]
 
 /-- The vector `x⁻¹ ι x₀ W` of the core of the induced splitting of `Hom(T, V)` is the map
