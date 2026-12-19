@@ -85,7 +85,7 @@ open Floer
 
 variable {E G M F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [TopologicalSpace G] {I : ModelWithCorners ℝ E G} [I.Boundaryless] [TopologicalSpace M]
-  [ChartedSpace G M] [IsManifold I ⊤ M] [CompactSpace M] [NormedAddCommGroup F]
+  [ChartedSpace G M] [IsManifold I (⊤ : ℕ∞) M] [CompactSpace M] [NormedAddCommGroup F]
   [NormedSpace ℝ F] [FiniteDimensional ℝ F] {ω : SmoothTwoForm I M} {H : Puncture → ℝ → M → ℝ}
   {e : M → F}
 
@@ -388,9 +388,9 @@ private theorem card_mul_le_of_setIntegral_floerEnergyDensity_add_sum_le (hω : 
   linarith
 
 /-- **Solutions of the input-exchange family converge to a broken configuration.** Let `ω` be a
-nondegenerate two-form on a closed manifold `M` with an analytic atlas (`IsManifold I ⊤ M` for
-`⊤ : ℕ∞ω`), let the Hamiltonians `H_q` be `C⁴`, of period one and bounded by `B_q`, with every
-one-periodic orbit of every `H_q` and of the reversed Hamiltonian `-H_∞(-t)` nondegenerate, and let
+nondegenerate two-form on a closed smooth manifold `M`, let the Hamiltonians `H_q` be `C⁴`, of
+period one and bounded by `B_q`, with every one-periodic orbit of every `H_q` and of the reversed
+Hamiltonian `-H_∞(-t)` nondegenerate, and let
 `K_c = TauCeti.Floer.exchangePerturbation H c` be the input-exchange family. Let `J_c(z, x)` be
 structures on the tangent spaces of `M` for parameters `c` in a compact window `C ⊆ [0, 1]`, `C³`
 in the charts of `M` jointly in `(c, z)` on an open `W ⊇ C × S`, tamed by `ω` on `S`, uniformly with
