@@ -53,6 +53,9 @@ private theorem fsScheme_spec (l : List ℕ) :
       (⋃ a, (fsScheme (X := X) (a :: l)).val) = (fsScheme l).val ∧
       ∀ a x y, x ∈ (fsScheme (X := X) (a :: l)).val →
         y ∈ (fsScheme (a :: l)).val → dist x y < (1 / 2 : ℝ) ^ l.length := by
+  -- Unfold the cons equation of `fsScheme` explicitly: its `a`-th child at `l` is the `a`-th
+  -- piece of the splitting step, so the specification is that choice's `Classical.choose_spec`.
+  simp only [fsScheme]
   exact (Classical.choose_spec (exists_pairwise_disjoint_fσ_partition_of_dist_lt (fsScheme l).property
     (pow_pos (by norm_num : (0 : ℝ) < 1 / 2) l.length))).2
 
@@ -96,6 +99,8 @@ private theorem fsScheme_surjective :
         exact mem_iUnion.1 hz
       ⟨Classical.choose h :: q.val, Classical.choose_spec h⟩) n
   let x : ℕ → ℕ := fun n ↦ (q (n + 1)).val.head!
+  -- `q (n + 1)` reduces by the `Nat.rec` successor branch to a subtype whose value is a cons,
+  -- and `List.head!` of that cons is its head, so the two sides are definitionally equal.
   have hq (n : ℕ) : (q (n + 1)).val = x n :: (q n).val := by rfl
   have hres (n : ℕ) : res x n = (q n).val := by
     induction n with
@@ -128,16 +133,11 @@ end Metric
 theorem exists_continuous_bijective_of_isClosed_baire (X : Type*) [TopologicalSpace X]
     [PolishSpace X] :
     ∃ C : Set (ℕ → ℕ), IsClosed C ∧ ∃ f : C → X, Continuous f ∧ Bijective f := by
-  classical
   cases isEmpty_or_nonempty X with
   | inl h =>
-    let f : (∅ : Set (ℕ → ℕ)) → X := fun x ↦ False.elim x.property
-    refine ⟨∅, isClosed_empty, f, continuous_iff_continuousAt.2
-      (fun x ↦ False.elim x.property), ?_, ?_⟩
-    · intro x
-      exact False.elim x.property
-    · intro y
-      exact isEmptyElim y
+    -- The empty subtype of Baire space is discrete, so every map out of it is continuous.
+    exact ⟨∅, isClosed_empty, fun x ↦ isEmptyElim x, continuous_of_discreteTopology,
+      fun x ↦ isEmptyElim x, fun y ↦ isEmptyElim y⟩
   | inr h =>
     let := upgradeIsCompletelyMetrizable X
     exact exists_closed_baire_bijection_metric

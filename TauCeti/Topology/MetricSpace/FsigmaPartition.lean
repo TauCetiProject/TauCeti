@@ -6,10 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Topology.GDelta.Basic
+public import Mathlib.Topology.MetricSpace.Basic
+public import Mathlib.Topology.Bases
 public import Mathlib.Topology.Separation.GDelta
 public import Mathlib.Topology.GDelta.MetrizableSpace
 public import Mathlib.Order.Disjointed
 public import Mathlib.Data.Nat.Pairing
+public import Mathlib.Tactic.Linarith
+public import Mathlib.Tactic.Positivity
 
 /-!
 # Disjoint Fσ partitions of small diameter
