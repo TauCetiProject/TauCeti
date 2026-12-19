@@ -8,6 +8,7 @@ module
 public import TauCeti.RingTheory.Nilpotent.Exp.Path
 public import TauCeti.Algebra.Lie.LoweringFiltration
 public import Mathlib.Basic.Real.Basic
+import TauCeti.Algebra.Module.Submodule.Filtration
 
 /-!
 # Products of exponential paths
@@ -23,41 +24,45 @@ open Polynomial
 
 open IsNilpotent
 
-section
-
-variable {S M : Type*} [Semiring S] [Semiring M] [Module S M]
-
-/-- Powers of an operator that decreases a filtration decrease it by
-the corresponding number of steps. -/
-theorem TauCeti.pow_mul_mem_filtration {F : ℕ → Submodule S M} {x : M}
-    (hx : ∀ k, ∀ y ∈ F k, x * y ∈ F (k + 1)) (i : ℕ) {k : ℕ} {y : M} (hy : y ∈ F k) :
-    x ^ i * y ∈ F (k + i) := by
-  induction i with
-  | zero => simpa only [pow_zero, one_mul, add_zero]
-  | succ i hi =>
-    rw [pow_succ', mul_assoc]
-    exact hx _ _ hi
-
-end
-
 namespace TauCeti.ExpWord
 
 variable {R : Type*} [Ring R] [Algebra ℝ R] [Algebra ℚ R]
   {A : Submodule ℝ R}
 
 /-- The ordered product of the exponential paths of a list of generators. -/
-@[expose] noncomputable def word (l : List A) : R[X] := (l.map fun x ↦ expPath x.val).prod
+noncomputable def word (l : List A) : R[X] := (l.map fun x ↦ expPath x.val).prod
+
+theorem word_def (l : List A) :
+    word l = (l.map fun x ↦ expPath x.val).prod := (rfl)
 
 /-- Reverse the order of a list and negate every generator. -/
-@[expose] def reverseNeg (l : List A) : List A := l.reverse.map Neg.neg
+def reverseNeg (l : List A) : List A := l.reverse.map Neg.neg
 
-@[simp] theorem word_nil : word (A := A) [] = 1 := rfl
+@[simp] theorem word_nil : word (A := A) [] = 1 := (rfl)
 
 @[simp] theorem word_cons (x : A) (l : List A) :
-    word (x :: l) = expPath x.val * word l := rfl
+    word (x :: l) = expPath x.val * word l := (rfl)
 
 @[simp] theorem word_append (l m : List A) : word (l ++ m) = word l * word m := by
-  simp [word]
+  simp [word_def]
+
+omit [Algebra ℚ R] in
+@[simp] theorem reverseNeg_nil : reverseNeg (A := A) [] = [] := (rfl)
+
+omit [Algebra ℚ R] in
+@[simp] theorem reverseNeg_cons (x : A) (l : List A) :
+    reverseNeg (x :: l) = reverseNeg l ++ [-x] := by
+  simp [reverseNeg]
+
+omit [Algebra ℚ R] in
+@[simp] theorem reverseNeg_append (l m : List A) :
+    reverseNeg (l ++ m) = reverseNeg m ++ reverseNeg l := by
+  simp [reverseNeg]
+
+omit [Algebra ℚ R] in
+@[simp] theorem mem_reverseNeg {x : A} {l : List A} :
+    x ∈ reverseNeg l ↔ -x ∈ l := by
+  simp [reverseNeg, neg_eq_iff_eq_neg]
 
 omit [Algebra ℚ R] in
 @[simp] theorem reverseNeg_length (l : List A) : (reverseNeg l).length = l.length := by
@@ -72,11 +77,10 @@ include hn
 
 theorem word_mul_reverseNeg (l : List A) : word l * word (reverseNeg l) = 1 := by
   induction l with
-  | nil => simp [reverseNeg]
+  | nil => simp
   | cons x l ih =>
-    rw [show reverseNeg (x :: l) = reverseNeg l ++ [-x] by simp [reverseNeg],
-      word_append, word_cons, word_cons, word_nil, mul_one, ← mul_assoc, mul_assoc _ (word l),
-      ih, mul_one]
+    rw [reverseNeg_cons, word_append, word_cons, word_cons, word_nil, mul_one, ← mul_assoc,
+      mul_assoc _ (word l), ih, mul_one]
     exact expPath_mul_expPath_neg_self (hn _ x.property)
 
 theorem word_reverseNeg_mul (l : List A) : word (reverseNeg l) * word l = 1 := by
@@ -102,10 +106,7 @@ theorem coeff_word_mem_filtration {F : ℕ → Submodule ℝ R} (h0 : F 0 = ⊤)
     (hm : ∀ x ∈ A, ∀ k, ∀ y ∈ F k, x * y ∈ F (k + 1)) (l : List A) (i : ℕ) :
     (word l).coeff i ∈ F i := by
   induction l generalizing i with
-  | nil =>
-    by_cases hi : i = 0
-    · rw [hi, h0]; exact Submodule.mem_top
-    · simp [coeff_one, hi]
+  | nil => cases i <;> simp [coeff_one, h0]
   | cons x l ih =>
     rw [word_cons, coeff_mul]
     apply Submodule.sum_mem
@@ -114,7 +115,7 @@ theorem coeff_word_mem_filtration {F : ℕ → Submodule ℝ R} (h0 : F 0 = ⊤)
     rw [coeff_expPath (hn x.val x.property), TauCeti.Associative.dividedPower_def,
       smul_mul_assoc, ← he, add_comm j k]
     rw [← Rat.cast_smul_eq_qsmul ℝ]
-    exact Submodule.smul_mem _ _ (TauCeti.pow_mul_mem_filtration (hm _ x.property) j (ih k))
+    exact Submodule.smul_mem _ _ (Submodule.pow_mul_mem_filtration (hm _ x.property) j (ih k))
 
 /-- A finite filtration gives a uniform degree bound on all words. -/
 theorem coeff_word_eq_zero {F : ℕ → Submodule ℝ R} {d : ℕ}

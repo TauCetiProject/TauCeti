@@ -36,17 +36,30 @@ variable {G J : Type*} [Group G] {U : Subgroup G} {B : Set U} {q : G → J → �
 
 /-- Products of `k` powers with a common exponent admit polynomial coordinates.
 The bound is uniform over all choices of factors and right translates. -/
-@[expose] def PolynomialWordPaths (U : Subgroup G) (q : G → J → ℝ) : Prop :=
+def PolynomialWordPaths (U : Subgroup G) (q : G → J → ℝ) : Prop :=
   ∀ k : ℕ, ∃ d : ℕ, ∀ (x : Fin k → U) (g : G),
     ∃ P : ℝ → J → ℝ, IsPolynomialPath d P ∧ ∀ n : ℕ,
       P n = q ((List.ofFn fun i ↦ x i ^ n).prod.val * g)
 
+theorem polynomialWordPaths_iff :
+    PolynomialWordPaths U q ↔ ∀ k : ℕ, ∃ d : ℕ, ∀ (x : Fin k → U) (g : G),
+      ∃ P : ℝ → J → ℝ, IsPolynomialPath d P ∧ ∀ n : ℕ,
+        P n = q ((List.ofFn fun i ↦ x i ^ n).prod.val * g) :=
+  Iff.rfl
+
 /-- A word can be reached at time `n` by a path whose samples at time
 `j` have length at most `c * j`. Only the coordinates need to be polynomial. -/
-@[expose] def WordInterpolation (B : Set U) (q : G → J → ℝ) (c d : ℕ) : Prop :=
+def WordInterpolation (B : Set U) (q : G → J → ℝ) (c d : ℕ) : Prop :=
   ∀ n : ℕ, 0 < n → ∀ u ∈ B ^ n, ∀ g : G, ∃ P : ℝ → J → ℝ,
     IsPolynomialPath d P ∧ P 0 = q g ∧ P n = q (u.val * g) ∧
     ∀ j : ℕ, ∃ w ∈ B ^ (c * j), P j = q (w.val * g)
+
+theorem wordInterpolation_iff {c d : ℕ} :
+    WordInterpolation B q c d ↔
+      ∀ n : ℕ, 0 < n → ∀ u ∈ B ^ n, ∀ g : G, ∃ P : ℝ → J → ℝ,
+        IsPolynomialPath d P ∧ P 0 = q g ∧ P n = q (u.val * g) ∧
+        ∀ j : ℕ, ∃ w ∈ B ^ (c * j), P j = q (w.val * g) :=
+  Iff.rfl
 
 /-- A compact identity neighborhood in a connected group with exponential coordinates
 admits interpolation with bounds independent of the word length and right translate. -/
@@ -58,8 +71,8 @@ theorem PolynomialWordPaths.exists_wordInterpolation
   obtain ⟨k, hk, hfac⟩ := e.exists_power_factors
   obtain ⟨C, hc, hf⟩ := hfac B hb
   obtain ⟨p, hp, hs⟩ := hc.exists_subset_interior_pow_of_mem_nhds_one hB
-  obtain ⟨d, hd⟩ := h k
-  refine ⟨k * p, d, Nat.mul_pos hk hp, fun n hn u hu g ↦ ?_⟩
+  obtain ⟨d, hd⟩ := polynomialWordPaths_iff.mp h k
+  refine ⟨k * p, d, Nat.mul_pos hk hp, wordInterpolation_iff.mpr fun n hn u hu g ↦ ?_⟩
   obtain ⟨x, hx, he⟩ := hf n hn u hu
   obtain ⟨P, hP, hval⟩ := hd x g
   refine ⟨P, hP, ?_, by rw [hval, he], fun j ↦ ?_⟩
@@ -78,7 +91,7 @@ theorem WordInterpolation.exists_oscillation_bound
       (∀ v ∈ B ^ (L * n), q (v.val * g) ∈ K) → ∀ u ∈ B ^ n, dist (q (u.val * g)) (q g) < ε := by
   obtain ⟨N, hn, hN⟩ := exists_pos_nat_dist_inv_lt_of_isPolynomialPath d hk hε
   refine ⟨c * N * d + 1, Nat.succ_pos _, fun n hpos g hg u hu ↦ ?_⟩
-  obtain ⟨P, hp, h0, he, hj⟩ := h n hpos u hu g
+  obtain ⟨P, hp, h0, he, hj⟩ := wordInterpolation_iff.mp h n hpos u hu g
   have hs (j : ℕ) (hj' : j ≤ d) : P (((n * N : ℕ) : ℝ) * j) ∈ K := by
     rw [← Nat.cast_mul]
     obtain ⟨v, hv, hval⟩ := hj (n * N * j)

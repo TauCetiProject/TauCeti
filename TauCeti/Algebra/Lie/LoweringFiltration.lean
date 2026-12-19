@@ -46,4 +46,4 @@ theorem LieSubalgebra.exists_lowering_filtration [IsNoetherian K R] (L : LieSuba
     simp only [a, A, Algebra.coe_lmul_eq_mul, LinearMap.mul_apply']
   rw [LieSubmodule.mem_toSubmodule] at hy ⊢
   rw [← ha, LieModule.lowerCentralSeries_succ]
-  exact LieSubmodule.lie_mem_lie (show a ∈ (⊤ : LieIdeal K M) from trivial) hy
+  exact LieSubmodule.lie_mem_lie (LieSubmodule.mem_top a) hy

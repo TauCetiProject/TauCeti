@@ -54,8 +54,8 @@ private theorem exists_word_of_sum {ι : Type*} (b : Basis ι ℝ (leadingSpace 
   induction s using Finset.induction_on with
   | empty =>
     refine ⟨0, fun _ _ ↦ ⟨0, le_rfl, fun _ _ ↦ ⟨[], rfl, ?_, ?_, ?_⟩⟩⟩
-    · simp [WordBound]
-    · exact fun _ hi _ ↦ by simp [coeff_one, hi.ne']
+    · exact wordBound_nil
+    · simp
     · simp [coeff_one, hj.ne']
   | @insert i s hi ih =>
     obtain ⟨l, hl, he⟩ := (mem_leadingSpace hn).mp (b i).property
@@ -76,9 +76,8 @@ private theorem exists_word_of_sum {ι : Type*} (b : Basis ι ℝ (leadingSpace 
     · rw [List.length_append, hm, rescaleLeading_length]
     · rw [word_append]
       exact hr.mul hq
-    · rw [word_append, coeff_mul_of_vanishesBelow hj
-        (coeff_zero_word hn _) (coeff_zero_word hn _) hr,
-        coeff_rescaleLeading hn hj hl, he, hmj, Finset.sum_insert hi]
+    · rw [word_append, coeff_word_mul_of_vanishesBelow hn hj hr, coeff_rescaleLeading hn hj hl,
+        he, hmj, Finset.sum_insert hi]
 
 /-- A fixed number of generators suffices for every possible leading
 coefficient. Their norm bound depends only on the coefficient bound. -/

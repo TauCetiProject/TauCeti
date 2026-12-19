@@ -56,18 +56,13 @@ continuously on the position (`Bundle.Trivialization.exists_continuousOn_inner_a
 operators `G(y) a_d(y, η)` are self-adjoint with
 `μ ‖η‖ ^ d ‖v‖² ≤ re ⟪G(y) a_d(y, η) v, v⟫` near the support of `ψ`, for some `μ > 0`
 (`TauCeti.HomogeneousSymbol.exists_isOpen_mul_le_re_inner_of_pos`). Hence near the support of `ψ`
-the symbol `a` is `p + q`, with `p` homogeneous above the radius `2` and parameter-elliptic on every
-sector `Re r ≤ c ‖r‖`, `c < 1`, and `q` of order `d - 1`
-(`TauCeti.exists_isHomogeneousAbove_isParameterElliptic_eq_add_of_chartCutoffSection`), so that
-`a` agrees near the support of `ψ` with a symbol that is parameter-elliptic for large spectral
-parameters in a sector
-(`TauCeti.ClassicalSymbol.exists_isParameterElliptic_inter_ball_eq_of_isSelfAdjoint_mul`). More
-precisely, `q` is itself classical near the support of `ψ`: for every `k ≥ 1`,
-`a = p + b₀ + ⋯ + b_{k-2} + q` there with `q` of order `d - k`, where the `bₗ` are homogeneous of
-degree `d - (l + 1)` above the radius `2` and agree there with the homogeneous terms of `a`
-(`TauCeti.exists_isHomogeneousAbove_isParameterElliptic_eq_add_sum_add_of_chartCutoffSection`).
-These are the expansions on which Seeley's construction of the powers of `P` runs: only `p` has to
-be parameter-elliptic, on the whole sector.
+the symbol `a` is `p + b₀ + ⋯ + b_{k-2} + q` for every `k ≥ 1`, with `p` homogeneous above the
+radius `2` and parameter-elliptic on every sector `Re r ≤ c ‖r‖`, `c < 1`, the `bₗ` the cut-off
+homogeneous terms of `a` of degrees `d - (l + 1)`, and `q` of order `d - k`
+(`TauCeti.exists_isHomogeneousAbove_isParameterElliptic_eq_add_sum_add_of_chartCutoffSection`). In
+particular (`k = 1`) `a` agrees near the support of `ψ` with a symbol that is parameter-elliptic
+for large spectral parameters in a sector
+(`TauCeti.ClassicalSymbol.exists_isParameterElliptic_inter_ball_eq_of_isSelfAdjoint_mul`).
 
 **The parametrix**
 (`TauCeti.exists_isParameterElliptic_chartCutoffSection_sub_smul_eq_add`).
@@ -121,12 +116,9 @@ only `d` orders (`TauCeti.exists_norm_sectionChartReading_apply_le`). The chart 
 
 ## Main results
 
-* `TauCeti.exists_isHomogeneousAbove_isParameterElliptic_eq_add_sum_add_of_chartCutoffSection`: in
-  a chart and a frame, the symbol of a positive elliptic operator is a positive model,
-  parameter-elliptic on every sector, plus its lower homogeneous terms up to any order.
-* `TauCeti.exists_isHomogeneousAbove_isParameterElliptic_eq_add_of_chartCutoffSection`: in a chart
-  and a frame, the symbol of a positive elliptic operator is a positive model, parameter-elliptic
-  on every sector, plus a symbol of lower order.
+* `TauCeti.exists_isHomogeneousAbove_isParameterElliptic_eq_add_sum_add_of_chartCutoffSection`: in a
+  chart and a frame, the symbol of a positive elliptic operator is a positive model,
+  parameter-elliptic on every sector, plus its lower homogeneous terms, up to any order.
 * `TauCeti.exists_isParameterElliptic_chartCutoffSection_sub_smul_eq_add`:
   the weakly parametric right parametrix of `1 - r P` in a chart and a frame of `E`, for large
   spectral parameters in a sector.
@@ -308,47 +300,10 @@ theorem exists_isHomogeneousAbove_isParameterElliptic_eq_add_sum_add_of_chartCut
       symm_coefficient_principal_apply hP ha hyt hθ, symm_coefficient_principal_apply hP ha hyt hθ,
       extendRCLike_innerₗ_apply_eq_of_isSymmetric (hsym y (hUψ₁ y (hU'U hy)) _)]
 
-/-- **A positive model of the chart symbol.** If the principal symbol of `P` is symmetric and
-positive definite for the fibre metric over the support of `ψ₁`, with `ψ₁ = 1` near the support of
-`ψ` and `θ = 1` on the support of `ψ₁`, then near the support of `ψ` the symbol `a` of the chart
-compression of `P` by `θ` in the frame `t` is `p + q`, where `p` is homogeneous of degree `d` above
-the radius `2` and parameter-elliptic on every sector `Re r ≤ c ‖r‖` with `c < 1`, and `q` is a
-symbol of order `d - 1` with compact spatial support. This is the case `k = 1` of
-`TauCeti.exists_isHomogeneousAbove_isParameterElliptic_eq_add_sum_add_of_chartCutoffSection`. -/
-theorem exists_isHomogeneousAbove_isParameterElliptic_eq_add_of_chartCutoffSection
-    [IsContinuousRiemannianBundle V E]
-    (hI : ∀ x (u w : E x), ⟪Complex.I • u, Complex.I • w⟫_ℝ = ⟪u, w⟫_ℝ)
-    (hP : P ∈ sectionClassicalPseudodifferentialOperators d)
-    (he : e ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M) (hE : e.source ⊆ t.baseSet)
-    {ψ ψ₁ θ : 𝓓(⟨e.target, e.open_target⟩, ℝ)} (hψψ₁ : ∀ᶠ y in 𝓝ˢ (tsupport ψ), ψ₁ y = 1)
-    (hψ₁θ : ∀ y ∈ tsupport ψ₁, θ y = 1)
-    (hsym : ∀ y ∈ tsupport ψ₁, ∀ ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) (e.symm y) →L[ℝ] ℝ,
-      ((sectionClassicalPrincipalSymbol d P (e.symm y) ξ).restrictScalars ℝ).IsSymmetric)
-    (hpos : ∀ y ∈ tsupport ψ₁, ∀ ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) (e.symm y) →L[ℝ] ℝ,
-      ξ ≠ 0 → ∀ v : E (e.symm y), v ≠ 0 →
-        0 < ⟪sectionClassicalPrincipalSymbol d P (e.symm y) ξ v, v⟫_ℝ)
-    {a : ClassicalSymbol n V V d}
-    (ha : ∀ (u : 𝓢(CoordinateSpace n, V)) (y : CoordinateSpace n),
-      quantizeSchwartzValue a.toSymbol.coefficient u y =
-        θ y • t.continuousLinearMapAt ℂ (e.symm y)
-          (P (t.chartCutoffSection he hE θ u) (e.symm y))) :
-    ∃ p : Symbol n V V d, p.IsHomogeneousAbove d 2 ∧
-      (∀ {c : ℝ} {R : Set ℂ}, c < 1 → (∀ r ∈ R, r.re ≤ c * ‖r‖) → p.IsParameterElliptic R) ∧
-      ∃ q : Symbol n V V (d - 1), q.HasCompactSpatialSupport ∧
-        ∀ᶠ y in 𝓝ˢ (tsupport ψ), ∀ ξ,
-          a.toSymbol.coefficient (y, ξ) = p.coefficient (y, ξ) + q.coefficient (y, ξ) := by
-  obtain ⟨p, hph, hpe, -, b, -, -, he'⟩ :=
-    exists_isHomogeneousAbove_isParameterElliptic_eq_add_sum_add_of_chartCutoffSection hI hP he hE
-      hψψ₁ hψ₁θ hsym hpos ha
-  obtain ⟨q, hq, hapq⟩ := he' 1 one_ne_zero
-  have hord : d - ((1 : ℕ) : ℝ) ≤ d - 1 := by simp
-  exact ⟨p, hph, hpe, Symbol.inclusion hord q, hq.inclusion hord,
-    hapq.mono fun y hy ξ ↦ by simp [hy ξ, Symbol.coefficient_inclusion]⟩
-
 /-- **A parameter-elliptic symbol agreeing with the chart symbol.** Under the hypotheses of
-`TauCeti.exists_isHomogeneousAbove_isParameterElliptic_eq_add_of_chartCutoffSection`, the symbol
-`a` of the chart compression of `P` by `θ` in the frame `t` agrees near the support of `ψ` with a
-symbol which is parameter-elliptic for large spectral parameters in a sector. -/
+`TauCeti.exists_isHomogeneousAbove_isParameterElliptic_eq_add_sum_add_of_chartCutoffSection`, the
+symbol `a` of the chart compression of `P` by `θ` in the frame `t` agrees near the support of `ψ`
+with a symbol which is parameter-elliptic for large spectral parameters in a sector. -/
 private theorem exists_isParameterElliptic_eq_chartSymbol [IsContinuousRiemannianBundle V E]
     (hI : ∀ x (u w : E x), ⟪Complex.I • u, Complex.I • w⟫_ℝ = ⟪u, w⟫_ℝ)
     (hP : P ∈ sectionClassicalPseudodifferentialOperators d)
@@ -367,10 +322,12 @@ private theorem exists_isParameterElliptic_eq_chartSymbol [IsContinuousRiemannia
     {c : ℝ} (hc : c < 1) {R : Set ℂ} (hR : ∀ r ∈ R, r.re ≤ c * ‖r‖) :
     ∃ r₀ : ℝ, 0 < r₀ ∧ ∃ p : Symbol n V V d, p.IsParameterElliptic (R ∩ Metric.ball 0 r₀) ∧
       ∀ᶠ y in 𝓝ˢ (tsupport ψ), ∀ ξ, p.coefficient (y, ξ) = a.toSymbol.coefficient (y, ξ) := by
-  obtain ⟨p, -, hp, q, hq, hapq⟩ :=
-    exists_isHomogeneousAbove_isParameterElliptic_eq_add_of_chartCutoffSection hI hP he hE hψψ₁ hψ₁θ
-      hsym hpos ha
-  obtain ⟨r₀, hr₀, h⟩ := (hp hc hR).exists_pos_add_inclusion (by linarith : d - 1 < d) hq
+  -- The expansion with `k = 1`: the chart symbol is `p` plus a symbol of order `d - 1`.
+  obtain ⟨p, -, hp, -, b, -, -, hk⟩ :=
+    exists_isHomogeneousAbove_isParameterElliptic_eq_add_sum_add_of_chartCutoffSection hI hP he hE
+      hψψ₁ hψ₁θ hsym hpos ha
+  obtain ⟨q, hq, hapq⟩ := hk 1 one_ne_zero
+  obtain ⟨r₀, hr₀, h⟩ := (hp hc hR).exists_pos_add_inclusion (by simp : d - ((1 : ℕ) : ℝ) < d) hq
   exact ⟨r₀, hr₀, _, h, hapq.mono fun x hx ξ ↦ by simp [hx ξ]⟩
 
 omit [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [∀ x, IsScalarTower ℝ ℂ (E x)] in

@@ -38,16 +38,16 @@ include hn hd in
 omit [FiniteDimensional ℝ R] in
 private theorem boundedLengthAt_last : BoundedLengthAt A (d + 1) := by
   refine ⟨1, zero_lt_one, fun _ _ ↦ ⟨0, le_rfl, fun l hl _ ↦ ⟨[0], rfl, ?_, ?_⟩⟩⟩
-  · simp [WordBound]
+  · simp
   simp only [word_cons, word_nil, Submodule.coe_zero, expPath_zero, mul_one]
   ext i
-  by_cases hi : i = 0
-  · rw [hi, coeff_zero_word hn]
-    simp
-  rw [show (1 : R[X]).coeff i = 0 by simp [coeff_one, hi]]
-  rcases le_total d i with h | h
-  · exact (hd l i h).symm
-  · exact (hl i (Nat.pos_of_ne_zero hi) (Nat.lt_succ_of_le h)).symm
+  cases i with
+  | zero => rw [coeff_zero_word hn, AddMonoidAlgebra.coeff_one_zero]
+  | succ i =>
+    simp only [coeff_one, Nat.succ_ne_zero, ite_false]
+    rcases le_total d (i + 1) with hi | hi
+    · exact (hd l _ hi).symm
+    · exact (vanishesBelow_iff.mp hl _ i.succ_pos (Nat.lt_succ_of_le hi)).symm
 
 include hn h1 in
 private theorem boundedLengthAt_step {j : ℕ} (hj : 0 < j)
@@ -60,14 +60,13 @@ private theorem boundedLengthAt_step {j : ℕ} (hj : 0 < j)
   refine ⟨max C B, le_max_of_le_left hC, fun l hl hL ↦ ?_⟩
   have hv : -(word l).coeff j ∈ leadingSpace hn hj :=
     Submodule.neg_mem _ ((mem_leadingSpace hn).mpr ⟨l, hl, rfl⟩)
-  obtain ⟨m, hm, hm', hq, he⟩ := hb _ hv (by rw [norm_neg]; exact hL j)
+  obtain ⟨m, hm, hm', hq, he⟩ := hb _ hv (by rw [norm_neg]; exact hL.norm_coeff_le j)
   have hlow : VanishesBelow (j + 1) (word (l ++ m)) := by
-    rw [word_append]
+    rw [word_append, vanishesBelow_iff]
     intro i hi hij
     rcases (Nat.lt_succ_iff.mp hij).eq_or_lt with rfl | hij'
-    · rw [coeff_mul_of_vanishesBelow hj (coeff_zero_word hn _) (coeff_zero_word hn _) hl,
-        he, add_neg_cancel]
-    exact hl.mul hq _ hi hij'
+    · rw [coeff_word_mul_of_vanishesBelow hn hj hl, he, add_neg_cancel]
+    exact vanishesBelow_iff.mp (hl.mul hq) _ hi hij'
   have hbound : CoeffBound (word (l ++ m)) (M + r * B) := by
     rw [word_append, ← hm]
     exact hL.mul (hm'.coeffBound h1 hn)
@@ -90,6 +89,6 @@ theorem exists_bounded_length :
   obtain ⟨k, hk, hm⟩ := h
   refine ⟨k, hk, fun M hM ↦ ?_⟩
   obtain ⟨B, hB, hb⟩ := hm M hM
-  exact ⟨B, hB, fun l ↦ hb l (fun _ hi hi' ↦ by omega)⟩
+  exact ⟨B, hB, fun l ↦ hb l (vanishesBelow_first _)⟩
 
 end TauCeti.ExpWord

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.Nilpotent.Exp.Word.Basic
+public import TauCeti.Algebra.Polynomial.Coeff.VanishesBelow
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 
 /-!
@@ -25,61 +26,29 @@ open Subgroup IsNilpotent TauCeti
 
 namespace TauCeti.ExpWord
 
-variable {R : Type*} [Ring R] {j : ℕ}
-
-/-- All coefficients of positive order less than `j` are zero. -/
-@[expose] def VanishesBelow (j : ℕ) (p : R[X]) : Prop :=
-  ∀ i : ℕ, 0 < i → i < j → p.coeff i = 0
-
-theorem VanishesBelow.mono {p : R[X]} (h : VanishesBelow j p) {i : ℕ} (hi : i ≤ j) :
-    VanishesBelow i p := fun k hk hki ↦ h k hk (hki.trans_le hi)
-
-theorem VanishesBelow.mul {p q : R[X]} (hp : VanishesBelow j p) (hq : VanishesBelow j q) :
-    VanishesBelow j (p * q) := by
-  intro i hi hij
-  rw [coeff_mul]
-  apply Finset.sum_eq_zero
-  rintro ⟨a, b⟩ hab
-  have he : a + b = i := Finset.mem_antidiagonal.mp hab
-  by_cases ha : 0 < a
-  · rw [hp a ha (by omega), zero_mul]
-  · rw [hq b (by omega) (by omega), mul_zero]
-
-theorem coeff_mul_of_vanishesBelow {p q : R[X]} (hj : 0 < j)
-    (hp₀ : p.coeff 0 = 1) (hq₀ : q.coeff 0 = 1)
-    (hp : VanishesBelow j p) :
-    (p * q).coeff j = p.coeff j + q.coeff j := by
-  rw [coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk,
-    Finset.sum_range_succ, Nat.sub_self, hq₀, mul_one, add_comm]
-  rw [Finset.sum_eq_single_of_mem 0 (Finset.mem_range.mpr hj), Nat.sub_zero, hp₀, one_mul]
-  intro i hi hne
-  rw [hp i (Nat.pos_of_ne_zero hne) (Finset.mem_range.mp hi), zero_mul]
-
-variable [Algebra ℝ R] [Algebra ℚ R] {A : Submodule ℝ R}
-
-omit [Algebra ℚ R] in
-theorem VanishesBelow.rescale {p : R[X]} (hp : VanishesBelow j p) (t : ℝ) :
-    VanishesBelow j (Polynomial.rescale t p) := by
-  intro i hi hij
-  rw [coeff_rescale, hp i hi hij, smul_zero]
-
-variable (hn : ∀ x ∈ A, IsNilpotent x)
+variable {R : Type*} [Ring R] {j : ℕ} [Algebra ℝ R] [Algebra ℚ R]
+  {A : Submodule ℝ R} (hn : ∀ x ∈ A, IsNilpotent x)
 include hn
 
-theorem VanishesBelow.reverseNeg {l : List A} (hl : VanishesBelow j (word l)) :
-    VanishesBelow j (word (TauCeti.ExpWord.reverseNeg l)) := by
-  intro i hi hij
-  have he := coeff_mul_of_vanishesBelow (q := word (TauCeti.ExpWord.reverseNeg l)) hi
-    (coeff_zero_word hn _) (coeff_zero_word hn _) (hl.mono hij.le)
-  rw [word_mul_reverseNeg hn, hl i hi hij, zero_add] at he
-  simpa [coeff_one, hi.ne'] using he.symm
+/-- Multiplication adds the coefficients at the first possible positive order
+of the left word. -/
+theorem coeff_word_mul_of_vanishesBelow {l m : List A} (hj : 0 < j)
+    (hl : VanishesBelow j (word l)) :
+    (word l * word m).coeff j = (word l).coeff j + (word m).coeff j :=
+  coeff_mul_of_vanishesBelow hj (coeff_zero_word hn _) (coeff_zero_word hn _) hl
 
 theorem coeff_reverseNeg {l : List A} (hj : 0 < j) (hl : VanishesBelow j (word l)) :
     (word (reverseNeg l)).coeff j = -(word l).coeff j := by
-  have he := coeff_mul_of_vanishesBelow (q := word (reverseNeg l)) hj
-    (coeff_zero_word hn _) (coeff_zero_word hn _) hl
-  rw [word_mul_reverseNeg hn, show (1 : R[X]).coeff j = 0 by simp [coeff_one, hj.ne']] at he
+  have he := coeff_word_mul_of_vanishesBelow hn (m := reverseNeg l) hj hl
+  simp only [word_mul_reverseNeg hn, coeff_one, hj.ne', ite_false] at he
   exact eq_neg_of_add_eq_zero_right he.symm
+
+theorem _root_.Polynomial.VanishesBelow.reverseNeg {l : List A}
+    (hl : VanishesBelow j (word l)) :
+    VanishesBelow j (word (TauCeti.ExpWord.reverseNeg l)) := by
+  apply vanishesBelow_iff.mpr
+  intro i hi hij
+  rw [coeff_reverseNeg hn hi (hl.mono hij.le), vanishesBelow_iff.mp hl i hi hij, neg_zero]
 
 omit hn [Algebra ℚ R] in
 /-- A scalar multiple of an order-`j` term uses both the word and its
@@ -98,7 +67,8 @@ omit hn [Algebra ℚ R] in
     (rescaleLeading j c l).length = l.length + l.length := by
   simp [rescaleLeading_def]
 
-theorem VanishesBelow.rescaleLeading {l : List A} (hl : VanishesBelow j (word l)) (c : ℝ) :
+theorem _root_.Polynomial.VanishesBelow.rescaleLeading {l : List A}
+    (hl : VanishesBelow j (word l)) (c : ℝ) :
     VanishesBelow j (word (TauCeti.ExpWord.rescaleLeading j c l)) := by
   rw [rescaleLeading_def, word_append, ← rescale_word hn, ← rescale_word hn]
   exact (hl.rescale _).mul ((hl.reverseNeg hn).rescale _)
@@ -110,8 +80,7 @@ theorem coeff_rescaleLeading {l : List A} (hj : 0 < j)
   have h : VanishesBelow j (word (l.map (fun x ↦ (max c 0) ^ (j : ℝ)⁻¹ • x))) := by
     rw [← rescale_word hn]
     exact hl.rescale _
-  rw [coeff_mul_of_vanishesBelow hj (coeff_zero_word hn _) (coeff_zero_word hn _) h,
-    ← rescale_word hn, ← rescale_word hn]
+  rw [coeff_word_mul_of_vanishesBelow hn hj h, ← rescale_word hn, ← rescale_word hn]
   have hpow (a : ℝ) : ((max a 0) ^ (j : ℝ)⁻¹) ^ j = max a 0 :=
     Real.rpow_inv_natCast_pow (le_max_right _ _) hj.ne'
   simp only [coeff_rescale, coeff_reverseNeg hn hj hl, hpow, smul_neg, ← sub_eq_add_neg, ← sub_smul,
@@ -121,14 +90,13 @@ theorem coeff_rescaleLeading {l : List A} (hj : 0 < j)
 def leadingSpace (hn : ∀ x ∈ A, IsNilpotent x) (hj : 0 < j) :
     Submodule ℝ R where
   carrier := {x | ∃ l : List A, VanishesBelow j (word l) ∧ (word l).coeff j = x}
-  zero_mem' := ⟨[], fun _ hi _ ↦ by simp [coeff_one, hi.ne'], by simp [coeff_one, hj.ne']⟩
+  zero_mem' := ⟨[], by simp, by simp [coeff_one, hj.ne']⟩
   add_mem' := by
     rintro _ _ ⟨l, hl, rfl⟩ ⟨m, hm, rfl⟩
     refine ⟨l ++ m, ?_, ?_⟩
     · rw [word_append]
       exact hl.mul hm
-    · rw [word_append, coeff_mul_of_vanishesBelow hj
-        (coeff_zero_word hn _) (coeff_zero_word hn _) hl]
+    · rw [word_append, coeff_word_mul_of_vanishesBelow hn hj hl]
   smul_mem' := by
     rintro c _ ⟨l, hl, rfl⟩
     exact ⟨rescaleLeading j c l, hl.rescaleLeading hn c, coeff_rescaleLeading hn hj hl c⟩

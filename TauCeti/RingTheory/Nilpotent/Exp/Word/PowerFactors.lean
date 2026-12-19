@@ -103,11 +103,11 @@ theorem powerProduct_eq_of_word_eq {l m : List c.lie} (he : word l = word m) (n 
   apply c.injective
   rw [c.rep_powerProduct, c.rep_powerProduct, he]
 
-theorem powerProduct_append (n : ℕ) (l m : List c.lie) :
+@[simp] theorem powerProduct_append (n : ℕ) (l m : List c.lie) :
     c.powerProduct n (l ++ m) = c.powerProduct n l * c.powerProduct n m := by
   simp [powerProduct]
 
-theorem powerProduct_reverseNeg (n : ℕ) (l : List c.lie) :
+@[simp] theorem powerProduct_reverseNeg (n : ℕ) (l : List c.lie) :
     c.powerProduct n (reverseNeg l) = (c.powerProduct n l)⁻¹ := by
   apply eq_inv_of_mul_eq_one_right
   apply c.injective
@@ -121,17 +121,15 @@ private theorem exists_powerProduct_of_mem_pow {B : Set U} {M : ℝ}
   induction m generalizing u with
   | zero =>
     rw [pow_zero, mem_one] at hu
-    exact ⟨[], rfl, by simp [WordBound], by simp [hu]⟩
+    exact ⟨[], rfl, wordBound_nil, by simp [hu]⟩
   | succ m ih =>
     rw [pow_succ'] at hu
     obtain ⟨v, hv, w, hw, rfl⟩ := hu
     obtain ⟨l, hl, hb, he⟩ := ih hw
     refine ⟨(n : ℝ)⁻¹ • c.log v :: l, by rw [List.length_cons, hl], ?_, ?_⟩
-    · intro x hx
-      rcases List.mem_cons.mp hx with rfl | hx
-      · rw [Submodule.norm_coe, norm_smul, Real.norm_of_nonneg (by positivity)]
-        exact mul_le_mul_of_nonneg_left (hM v hv) (by positivity)
-      · exact hb _ hx
+    · refine wordBound_cons_iff.mpr ⟨?_, hb⟩
+      rw [Submodule.norm_coe, norm_smul, Real.norm_of_nonneg (by positivity)]
+      exact mul_le_mul_of_nonneg_left (hM v hv) (by positivity)
     · rw [powerProduct_cons, ← c.exp_natCast_smul,
         smul_inv_smul₀ (Nat.cast_ne_zero.mpr hn.ne'), c.exp_log, he]
 
@@ -171,7 +169,7 @@ theorem exists_power_factors [FiniteDimensional ℝ R] :
   subst k
   refine ⟨fun i ↦ c.exp (b.get i), fun i ↦ ⟨b.get i, ?_, rfl⟩, ?_⟩
   · rw [Metric.mem_closedBall, dist_zero_right]
-    exact hb' _ (List.get_mem b i)
+    exact hb'.norm_le (List.get_mem b i)
   · rw [List.ofFn_comp' b.get (fun x ↦ c.exp x ^ n), List.ofFn_get]
     simpa only [powerProduct] using (c.powerProduct_eq_of_word_eq hbl n).trans he
 
