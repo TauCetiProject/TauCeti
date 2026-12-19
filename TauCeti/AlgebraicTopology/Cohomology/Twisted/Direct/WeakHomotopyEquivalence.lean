@@ -11,6 +11,7 @@ public import TauCeti.AlgebraicTopology.Cohomology.Twisted.Direct.Functoriality
 public import TauCeti.AlgebraicTopology.Cohomology.Twisted.Direct.Hom
 public import TauCeti.AlgebraicTopology.Cohomology.Twisted.Direct.Pullback
 public import TauCeti.AlgebraicTopology.Cohomology.WeakHomotopyEquivalence
+public import TauCeti.AlgebraicTopology.LocalCoefficient.Exact
 
 /-!
 # Weak homotopy equivalences and cohomology with values in a local system
@@ -34,8 +35,9 @@ The proof is by dimension shifting from the Hom systems `Hom_R(K, M)`.
 
 * **Hom systems.** Cochains with values in `Hom_R(K, M)` are the cochains `Hom(C_*(X; K), M)` on
   the chains twisted by `K` (`TauCeti.LocalCoefficientSystem.cochainComplexHomSystemIso`),
-  compatibly with pullback (`cochainComplexPullback_comp_cochainComplexHomSystemIso_hom`). A weak
-  homotopy equivalence induces a chain homotopy equivalence of twisted chains
+  compatibly with pullback
+  (`TauCeti.LocalCoefficientSystem.cochainComplexPullback_comp_cochainComplexHomSystemIso_hom`). A
+  weak homotopy equivalence induces a chain homotopy equivalence of twisted chains
   (`ContinuousMap.IsWeakHomotopyEquivalence.isIso_twistedCohomologyMap`), so their cohomology is
   invariant.
 * **Embedding into a Hom system.** The module `M = ∏ₓ L(x)` of families of coefficients, one at
@@ -82,25 +84,6 @@ section HomSystem
 
 variable {X Y : TopCat.{v}} (f : X ⟶ Y) (L : LocalCoefficientSystem.{u, v, v} R Y)
   (M : ModuleCat.{v} R)
-
-/-- **Pullback of cochains with values in a Hom system is pullback of twisted cochains.** Under the
-identification of cochains with values in `Hom_R(L, M)` with the cochains `Hom(C_*(Y; L), M)`,
-pullback along `f` is precomposition with the map of twisted chains induced by `f`. -/
-@[reassoc]
-lemma cochainComplexPullback_comp_cochainComplexHomSystemIso_hom :
-    cochainComplexPullback f (L.homSystem M) ≫
-        cochainComplexCoefficientMap (pullbackHomSystemIso f.hom L M).hom ≫
-          (((pullback f.hom).obj L).cochainComplexHomSystemIso M).hom =
-      (L.cochainComplexHomSystemIso M).hom ≫ twistedCochainComplexMap R M f L := by
-  ext n c : 3
-  refine twistedChainComplex_hom_ext _ fun σ ↦ ?_
-  simp only [HomologicalComplex.comp_f, ModuleCat.hom_comp, LinearMap.comp_apply,
-    twistedCochainComplexMap_f_apply, ιTwistedChainComplex_twistedChainComplexMap_f_assoc]
-  -- Both sides are the value of `c` at the image of `σ`.
-  refine (ιTwistedChainComplex_cochainComplexHomSystemIso_hom_f_apply _ M n _ σ).trans ?_
-  rw [cochainComplexCoefficientMap_eval, pullbackHomSystemIso_hom_app_hom_apply,
-    cochainComplexPullback_eval]
-  exact (ιTwistedChainComplex_cochainComplexHomSystemIso_hom_f_apply L M n c _).symm
 
 /-- **Cohomology with values in a Hom system is invariant under weak homotopy equivalences**: it
 is the cohomology of the cochains on twisted chains, which a weak homotopy equivalence turns

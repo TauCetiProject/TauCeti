@@ -83,7 +83,7 @@ public section
 
 open CategoryTheory
 
-universe u v w
+universe u v w v₂
 
 namespace TauCeti.LocalCoefficientSystem
 
@@ -329,7 +329,7 @@ end HomSystem
 
 section Pullback
 
-variable {Y : TopCat.{v}} (f : C(X, Y)) (L : LocalCoefficientSystem.{u, v, w} R Y)
+variable {Y : TopCat.{v₂}} (f : C(X, Y)) (L : LocalCoefficientSystem.{u, v₂, w} R Y)
   (M : ModuleCat.{w} R)
 
 /-- **Pulling back a Hom system gives the Hom system of the pullback.** Both have fibre
