@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Convolution
 public import TauCeti.Analysis.LaplaceTransform.Basic
+import TauCeti.Analysis.Convolution.PosConvolution
 import TauCeti.Analysis.LaplaceTransform.Elementary
 
 /-!
@@ -64,13 +65,14 @@ theorem HasLaplace.posConvolution {E E' F : Type*} [NormedAddCommGroup E] [Norme
       MeasureTheory.posConvolution (fun t : ℝ ↦ cexp (-s * t) • f t)
         (fun t : ℝ ↦ cexp (-s * t) • g t) B volume := by
     funext t
-    simp only [MeasureTheory.posConvolution, hexp, intervalIntegral.integral_smul,
-      indicator_smul_apply]
+    rcases le_or_gt t 0 with ht | ht
+    · simp only [posConvolution_of_nonpos ht, smul_zero]
+    · simp only [posConvolution_of_pos ht, hexp, intervalIntegral.integral_smul]
   rw [hasLaplace_iff, key]
   refine ⟨(integrable_posConvolution hf.integrable hg.integrable _).integrableOn, ?_⟩
   have h := integral_posConvolution hf.integrable hg.integrable B
   rw [hf.integral_eq, hg.integral_eq] at h
-  exact (setIntegral_congr_fun measurableSet_Ioi fun t ht ↦ indicator_of_mem ht _).trans h
+  exact (setIntegral_congr_fun measurableSet_Ioi fun t ht ↦ posConvolution_of_pos ht).trans h
 
 /-- **The convolution theorem for the Laplace transform** of complex-valued functions (DLMF
 1.14.30–1.14.31): if `f` and `g` have Laplace transforms `z` and `w` at `s`, then
@@ -79,9 +81,7 @@ theorem HasLaplace.intervalIntegral_mul {f g : ℝ → ℂ} {s z w : ℂ} (hf : 
     (hg : HasLaplace g s w) :
     HasLaplace (fun t : ℝ ↦ ∫ u in (0 : ℝ)..t, f u * g (t - u)) s (z * w) := by
   refine (hasLaplace_congr_Ioi fun t ht ↦ ?_).mp (hf.posConvolution hg (.mul ℂ ℂ))
-  -- on `(0, ∞)` the convolution is the interval integral of the products
-  simp only [MeasureTheory.posConvolution, indicator_of_mem ht,
-    ContinuousLinearMap.bilinearRestrictScalars_apply,
+  simp only [posConvolution_of_pos ht, ContinuousLinearMap.bilinearRestrictScalars_apply,
     ContinuousLinearMap.coe_restrictScalars', ContinuousLinearMap.mul_apply']
 
 /-- **The rule for integrals**: if `f` has Laplace transform `z` at a point `s` with `0 < Re s`,
@@ -92,9 +92,7 @@ theorem HasLaplace.intervalIntegral {E : Type*} [NormedAddCommGroup E] [NormedSp
   by_cases hE : CompleteSpace E
   · have h := hf.posConvolution (hasLaplace_one hs) (ContinuousLinearMap.lsmul ℂ ℂ).flip
     refine (hasLaplace_congr_Ioi fun t ht ↦ ?_).mp h
-    -- on `(0, ∞)` the convolution with `1` is the interval integral of `f`
-    simp only [MeasureTheory.posConvolution, indicator_of_mem ht,
-      ContinuousLinearMap.bilinearRestrictScalars_apply,
+    simp only [posConvolution_of_pos ht, ContinuousLinearMap.bilinearRestrictScalars_apply,
       ContinuousLinearMap.coe_restrictScalars', ContinuousLinearMap.flip_apply,
       ContinuousLinearMap.lsmul_apply, one_smul]
   · -- in an incomplete space every Bochner integral is `0` by convention
