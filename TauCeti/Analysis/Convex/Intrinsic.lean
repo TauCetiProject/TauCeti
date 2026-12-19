@@ -283,7 +283,7 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   {s t : Set E}
 
 /-- Taking the closure of a set preserves its affine span in finite dimension. -/
-theorem affineSpan_closure (s : Set E) : affineSpan ℝ (closure s) = affineSpan ℝ s := by
+@[simp] theorem affineSpan_closure (s : Set E) : affineSpan ℝ (closure s) = affineSpan ℝ s := by
   rw [← intrinsicClosure_eq_closure ℝ s, affineSpan_intrinsicClosure]
 
 /-- A nonempty convex subset `s` of `t` whose intrinsic interior is disjoint from that of `t`
