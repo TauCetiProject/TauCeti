@@ -126,7 +126,7 @@ theorem orientedLineSet_eq_orientedLineSet_iff {p q : Circle × ℝ} :
       rw [hu']
       linarith
     have hpe : (p.1 : ℂ) = q.1 * u := by
-      rw [hu', ← mul_assoc, Circle.coe_mul_conj_self, one_mul]
+      rw [hu', ← mul_assoc, Circle.coe_mul_conj, one_mul]
     rcases (Circle.im_coe_eq_zero_iff u).1 huim with hu1 | hu1
     · have he : q.1 = p.1 := Circle.ext (by rw [hpe, hu1, Circle.coe_one, mul_one])
       refine Or.inl (Prod.ext he ?_)
