@@ -7,14 +7,13 @@ module
 
 public import Mathlib.Analysis.Complex.Polynomial.Basic
 public import Mathlib.Analysis.Complex.Circle
--- Proof-only: derivatives of polynomials and of conjugates, split polynomials, the circle
--- (`z * conj z = 1`, its infinitude and `Circle.exp` with its derivative) and the conjugate
--- reflection away from the circle.
+public import TauCeti.Analysis.Complex.Polynomial.ConjugateReflection
+-- Proof-only: derivatives of polynomials and of conjugates, split polynomials and the circle
+-- (`z * conj z = 1`, its infinitude and `Circle.exp` with its derivative).
 import Mathlib.Analysis.Calculus.Deriv.Polynomial
 import Mathlib.Analysis.Calculus.Deriv.Star
 import TauCeti.Algebra.Polynomial.Splits
 import TauCeti.Analysis.Complex.Circle.Basic
-import TauCeti.Analysis.Complex.Polynomial.ConjugateReflection
 
 /-!
 # Complex polynomials on the unit circle
@@ -31,7 +30,8 @@ and the phase of its constant coefficient.
 ## Main statements
 
 * `Polynomial.eval_reflect_map_conj_circle`: the value `z ^ N * conj (P z)` of the conjugate
-  reflection on the unit circle.
+  reflection on the unit circle, and its form `TauCeti.eval_reversedPoly` for the reversed
+  polynomial `TauCeti.reversedPoly N P`.
 * `Polynomial.eval_mul_reflect_map_conj_circle`: the value `z ^ n * ‖q z‖ ^ 2` of
   `q * reflect n (q.map conj)` on the unit circle.
 * `Polynomial.eval_X_sub_C_mul_X_sub_C_inv_conj_circle`: the value
@@ -244,3 +244,15 @@ theorem eq_of_mul_reflect_map_conj_eq {N : ℕ} {q₁ q₂ : ℂ[X]} (hq₁ : q�
   rw [e₁, e₂, mul_right_cancel₀ ((_root_.map_ne_zero _).2 hc₂) hx]
 
 end Polynomial
+
+namespace TauCeti
+
+open Polynomial
+
+/-- On the unit circle, `reversedPoly n p` takes the value `zⁿ conj (p z)` when
+`p.natDegree ≤ n`. -/
+theorem eval_reversedPoly {n : ℕ} {p : ℂ[X]} (hp : p.natDegree ≤ n) (z : Circle) :
+    (reversedPoly n p).eval (z : ℂ) = (z : ℂ) ^ n * conj (p.eval (z : ℂ)) := by
+  rw [reversedPoly_def, eval_reflect_map_conj_circle hp]
+
+end TauCeti

@@ -106,9 +106,8 @@ private theorem pfaffian_mul_mul_transpose_fin {n : ℕ}
   let φ : MvPolynomial σ ℤ →+* R := MvPolynomial.eval₂Hom (Int.castRingHom R)
     (Sum.elim (fun p ↦ B p.1 p.2) fun p ↦ A p.val.1 p.val.2)
   have hB : B'.map φ = B := by ext; simp [B', φ]
-  have hA' : A'.map φ = A := ext_of_lt_of_transpose_eq_neg
-    (transpose_map_of_transpose_eq_neg φ (transpose_ofStrictUpper _)) hA (fun i ↦ by simp [A'])
-    hA₀ fun i j h ↦ by simp [A', φ, ofStrictUpper_apply, h]
+  have hA' : A'.map φ = A :=
+    map_ofStrictUpper_eq φ _ hA hA₀ (fun p ↦ by simp [φ])
   -- transport the identity for the generic matrices along `φ`
   rw [← hB, ← hA', ← transpose_map, ← Matrix.map_mul, ← Matrix.map_mul, pfaffian_map,
     pfaffian_map, ← RingHom.mapMatrix_apply, ← RingHom.map_det, ← map_mul,
@@ -123,7 +122,7 @@ theorem pfaffian_mul_mul_transpose [Fintype α] [LinearOrder α] (B A : Matrix �
   rcases Nat.even_or_odd (Fintype.card α) with ⟨n, hn⟩ | h
   · let e : Fin (2 * n) ≃o α := Fintype.orderIsoFinOfCardEq α (by omega)
     have h := pfaffian_mul_mul_transpose_fin (B.submatrix e e) (A.submatrix e e)
-      (by rw [transpose_submatrix, hA, submatrix_neg, Pi.neg_apply, Pi.neg_apply]) fun i ↦ hA₀ _
+      (transpose_submatrix_of_transpose_eq_neg hA _) fun i ↦ hA₀ _
     have h₁ : B.submatrix e e * A.submatrix e e = (B * A).submatrix e e :=
       submatrix_mul_equiv B A e e.toEquiv e
     have h₂ : (B * A).submatrix e e * Bᵀ.submatrix e e = (B * A * Bᵀ).submatrix e e :=

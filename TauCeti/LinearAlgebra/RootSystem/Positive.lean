@@ -86,6 +86,8 @@ positive root is a nonnegative integer combination of the simple coroots.
   `TauCeti.root_add_ne_zero_of_mem_posRoots_of_mem_posRootCone` specializes that to a positive root
   added to a member of `Q⁺`, and `TauCeti.sum_root_ne_zero_of_mem_posRoots` deduces that a nonempty
   sum of positive roots is nonzero.
+* `TauCeti.sum_root_mem_posRootCone_of_subset` says the sum of a set of positive roots lies in `Q⁺`,
+  and `TauCeti.sum_root_eq_zero_iff_of_subset` says it is zero exactly when the set is empty.
 * `TauCeti.eq_of_nsmul_root_sub_root_mem_posRootCone` says that the only positive root lying below
   a natural multiple of a simple root, in the order defined by `Q⁺`, is that simple root itself.
 * `TauCeti.one_le_height_of_mem_posRoots` says every positive root has height at least one, and
@@ -689,6 +691,19 @@ theorem sum_root_ne_zero_of_mem_posRoots {κ : Type*} {s : Finset κ} (hs : s.No
   exact root_add_ne_zero_of_mem_posRoots_of_mem_posRootCone P b (hf x₀ hx₀)
     (AddSubmonoid.sum_mem _ fun x hx =>
       root_mem_posRootCone_of_mem_posRoots P b (hf x (Finset.mem_of_mem_erase hx)))
+
+/-- **The sum of a set of positive roots lies in the positive root cone.** -/
+theorem sum_root_mem_posRootCone_of_subset [Finite ι] {A : Finset ι}
+    (hA : A ⊆ posRootsFinset P b) : ∑ i ∈ A, P.root i ∈ posRootCone P b :=
+  sum_mem fun i hi ↦
+    root_mem_posRootCone_of_mem_posRoots P b ((mem_posRootsFinset P b i).mp (hA hi))
+
+/-- **The sum of a set of positive roots is zero exactly when the set is empty.** -/
+theorem sum_root_eq_zero_iff_of_subset [Finite ι] {A : Finset ι}
+    (hA : A ⊆ posRootsFinset P b) : ∑ i ∈ A, P.root i = 0 ↔ A = ∅ := by
+  refine ⟨fun h ↦ Finset.not_nonempty_iff_eq_empty.mp fun hne ↦ ?_, fun h ↦ by simp [h]⟩
+  exact sum_root_ne_zero_of_mem_posRoots P b hne (f := id)
+    (fun i hi ↦ (mem_posRootsFinset P b i).mp (hA hi)) h
 
 /-- **A simple root dominates only itself.** If a natural multiple of a simple root `αᵢ` exceeds a
 positive root `αⱼ` inside the cone `Q⁺`, then `αⱼ` is `αᵢ`.

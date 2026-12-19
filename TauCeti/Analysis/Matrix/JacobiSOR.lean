@@ -55,6 +55,8 @@ that need an inverse assume that the diagonal entries of `A` are units.
   diagonal entries of `A` are units.
 * `Matrix.isUnit_diagonal_add_smul_strictLowerPart_iff`: `D + ω • L` is invertible if and only if
   the diagonal entries of `A` are units.
+* `Matrix.diagonal_add_strictLowerPart_mul_sorMatrix_one`: the Gauss–Seidel splitting
+  `(D + L) * sorMatrix A 1 = -U`.
 * `Matrix.sorMatrix_eq_one_sub_smul_nonsing_inv_mul`:
   `sorMatrix A ω = 1 - ω • ((D + ω • L)⁻¹ * A)`.
 * `Matrix.det_sorMatrix`: `det (sorMatrix A ω) = (1 - ω) ^ n`.
@@ -304,6 +306,13 @@ theorem diagonal_add_smul_strictLowerPart_mul_sorMatrix {A : Matrix ι ι R}
       (1 - ω) • diagonal A.diag - ω • strictUpperPart A := by
   rw [sorMatrix,
     mul_nonsing_inv_cancel_left _ _ (isUnit_det_diagonal_add_smul_strictLowerPart hA ω)]
+
+/-- The Gauss–Seidel splitting: `(D + L) * sorMatrix A 1 = -U` when the diagonal entries of `A`
+are units. -/
+theorem diagonal_add_strictLowerPart_mul_sorMatrix_one {A : Matrix ι ι R}
+    (hA : ∀ i, IsUnit (A i i)) :
+    (diagonal A.diag + strictLowerPart A) * sorMatrix A 1 = -strictUpperPart A := by
+  simpa using diagonal_add_smul_strictLowerPart_mul_sorMatrix hA 1
 
 /-- The SOR matrix is `1 - ω • ((D + ω • L)⁻¹ * A)` when the diagonal entries of `A` are units,
 where `D` and `L` are the diagonal and the strictly lower triangular parts of `A`. -/

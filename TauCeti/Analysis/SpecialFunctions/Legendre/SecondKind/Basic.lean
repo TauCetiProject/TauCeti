@@ -17,6 +17,7 @@ import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
 import Mathlib.MeasureTheory.Integral.ExpDecay
 import Mathlib.MeasureTheory.Function.JacobianOneDim
 import TauCeti.Analysis.Calculus.Deriv.Second
+import TauCeti.Analysis.Complex.IteratedDeriv
 import TauCeti.Analysis.SpecialFunctions.Gamma.GaussSeries
 import TauCeti.Analysis.SpecialFunctions.Hyperbolic
 import TauCeti.Analysis.SpecialFunctions.Hypergeometric.EulerIntegral.Basic
@@ -1042,15 +1043,11 @@ theorem legendreQ_ode (hν : -1 < ν.re) (ht : 1 < t) :
     (1 - t ^ 2) * deriv^[2] (legendreQ ν) t - 2 * t * deriv (legendreQ ν) t +
       ν * (ν + 1) * legendreQ ν t = 0 := by
   -- On `(1, ∞)` the derivatives of `Q_ν` are those of its holomorphic hypergeometric form.
-  have hd : deriv (legendreQ ν) =ᶠ[𝓝 t] fun t' : ℝ => deriv (legendreQHG ν) t' := by
-    filter_upwards [lt_mem_nhds ht] with t' ht'
-    rw [(legendreQ_eventuallyEq_legendreQHG hν ht').deriv_eq]
-    rw [(analyticAt_legendreQHG_ofReal ν ht').differentiableAt.hasDerivAt.comp_ofReal.deriv]
-  have hd2 : deriv^[2] (legendreQ ν) t = deriv^[2] (legendreQHG ν) t := by
-    rw [Function.iterate_succ_apply', Function.iterate_one, hd.deriv_eq,
-      Function.iterate_succ_apply', Function.iterate_one]
-    exact ((analyticAt_legendreQHG_ofReal ν ht).deriv.differentiableAt.hasDerivAt).comp_ofReal.deriv
-  rw [hd2, hd.self_of_nhds, (legendreQ_eventuallyEq_legendreQHG hν ht).self_of_nhds]
+  have he := legendreQ_eventuallyEq_legendreQHG hν ht
+  obtain ⟨h₁, h₂⟩ :=
+    (analyticAt_legendreQHG_ofReal ν ht).hasDerivAt_and_hasDerivAt_deriv_comp_ofReal
+  rw [Function.iterate_succ_apply', Function.iterate_one, he.deriv.deriv_eq, he.deriv_eq,
+    h₁.deriv, h₂.deriv, he.self_of_nhds]
   simpa using legendreQHG_ode ν (legendreQHG_domain_ofReal ht)
 
 end LegendreEquation
