@@ -41,10 +41,7 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   [IsRiemannianManifold I M] [MeasurableSpace M] [BorelSpace M] [LindelofSpace M]
   {p : M} {U : Set (TangentSpace I p)}
 
-/-- Smoothness supplies the continuity needed by the native volume. -/
-local instance instIsContinuousRiemannianBundle :
-    IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x) :=
-  IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := I) (n := ∞)
+attribute [local instance] IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundleTangentOfInfty
 
 /-- **Bishop upper volume comparison on a normal ball.** In positive dimension, a lower radial
 Ricci bound gives the constant-curvature model upper bound for the Riemannian volume of a ball
@@ -68,9 +65,7 @@ theorem riemannianVolume_ball_le_model_of_ricci (h : IsNormalDomain I M p U)
       Module.finrank ℝ E := finrank_euclideanSpace_fin
   have : Nontrivial (EuclideanSpace ℝ (Fin (Module.finrank ℝ E))) :=
     Module.nontrivial_of_finrank_pos (hFdim.symm ▸ hdim)
-  let A : EuclideanSpace ℝ (Fin (Module.finrank ℝ E)) ≃ₗᵢ[ℝ] TangentSpace I p :=
-    ((stdOrthonormalBasis ℝ (TangentSpace I p)).reindex
-      (finCongr (finrank_tangentSpace p))).repr.symm
+  let A := tangentEuclideanEquiv (I := I) p
   have hmodel :
       ∫⁻ x in Metric.ball (0 : EuclideanSpace ℝ (Fin (Module.finrank ℝ E))) r,
         ENNReal.ofReal (curvatureSine (κ * ‖x‖ ^ 2) 1 ^ (Module.finrank ℝ E - 1)) =

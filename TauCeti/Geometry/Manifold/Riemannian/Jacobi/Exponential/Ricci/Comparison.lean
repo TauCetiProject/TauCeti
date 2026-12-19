@@ -19,6 +19,8 @@ are constructed from the Riemannian exponential map and radial parallel transpor
 In dimension at least two, a positive radial Ricci bound with parameter `κ` bounds
 normal-domain vector lengths and the radii of balls in that domain by the first model zero
 `π / √κ`.
+For nonnegative radial Ricci curvature, the exponential density decreases along
+each normal ray.
 
 ## References
 
@@ -41,6 +43,70 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
   {p : M} {U : Set (TangentSpace I p)}
 
+section
+
+variable (v : TangentSpace I p)
+
+local notation "W" => (ℝ ∙ v)ᗮ
+
+/-- The Jacobi equation and determinant identity on the orthogonal complement of a ray. -/
+private structure RadialJacobiCompression (r : ℝ) where
+  position : ℝ → W →L[ℝ] W
+  velocity : ℝ → W →L[ℝ] W
+  curvature : ℝ → W →L[ℝ] W
+  hasDerivWithinAt_position : ∀ s ∈ Icc 0 r,
+    HasDerivWithinAt position (velocity s) (Icc 0 r) s
+  continuousOn_velocity : ContinuousOn velocity (Icc 0 r)
+  hasDerivWithinAt_velocity : ∀ s ∈ Ioo 0 r,
+    HasDerivWithinAt velocity (-((curvature s).comp (position s))) (Icc 0 r) s
+  isSymmetric_curvature : ∀ s ∈ Ioo 0 r, LinearMap.IsSymmetric (curvature s).toLinearMap
+  position_zero : position 0 = 0
+  velocity_zero : velocity 0 = ContinuousLinearMap.id ℝ W
+  isInvertible_position : ∀ s ∈ Ioo 0 r, (position s).IsInvertible
+  trace_curvature : ∀ s ∈ Ioo 0 r,
+    LinearMap.trace ℝ W (curvature s).toLinearMap =
+      (leviCivitaConnection I M).ricciTensor (riemannianExp I M p (s • v))
+        (curveVelocity I (fun t : ℝ ↦ riemannianExp I M p (t • v)) s)
+        (curveVelocity I (fun t : ℝ ↦ riemannianExp I M p (t • v)) s)
+  normDet_position : ∀ s ∈ Ioc 0 r,
+    (position s).toLinearMap.normDet =
+      s ^ Module.finrank ℝ W * LinearMap.normDet (U := TangentSpace I p)
+        (mfderiv 𝓘(ℝ, TangentSpace I p) I (riemannianExp I M p) (s • v)).toLinearMap
+
+/-- Compress the radial Jacobi operators on any positive interval in a normal domain. -/
+private def radialJacobiCompression (h : IsNormalDomain I M p U) {r : ℝ} (hr : 0 < r)
+    (hseg : ∀ s ∈ Icc 0 r, s • v ∈ U) : RadialJacobiCompression v r := by
+  let b := stdOrthonormalBasis ℝ (TangentSpace I p)
+  let Wv := (ℝ ∙ v)ᗮ
+  have h0 : 0 ∈ Icc 0 r := ⟨le_rfl, hr.le⟩
+  refine
+    { position := fun s ↦ (h.radialJacobiPosition b v hr.le hseg s).compression Wv.subtypeL
+      velocity := fun s ↦ (h.radialJacobiVelocity b v hr.le hseg s).compression Wv.subtypeL
+      curvature := fun s ↦ (h.radialJacobiCurvature b v hr.le hseg s).compression Wv.subtypeL
+      hasDerivWithinAt_position := fun s hs ↦
+        (h.hasDerivAt_compression_radialJacobiPosition b v hr.le hseg hs).hasDerivWithinAt
+      continuousOn_velocity := fun s hs ↦
+        let hd := h.hasDerivAt_compression_radialJacobiVelocity b v hr hseg h0 hs
+        hd.continuousAt.continuousWithinAt
+      hasDerivWithinAt_velocity := fun s hs ↦
+        (h.hasDerivAt_compression_radialJacobiVelocity b v hr hseg h0
+          (Ioo_subset_Icc_self hs)).hasDerivWithinAt
+      isSymmetric_curvature := fun s hs ↦ ContinuousLinearMap.isSymmetric_compression Wv.subtypeL
+        (h.isSymmetric_radialJacobiCurvature b v hr hseg h0 (Ioo_subset_Icc_self hs))
+      position_zero := by
+        simp only [h.radialJacobiPosition_zero, ContinuousLinearMap.compression_zero]
+      velocity_zero := ?_
+      isInvertible_position := fun s hs ↦
+        h.isInvertible_compression_radialJacobiPosition b v hr hseg ⟨hs.1, hs.2.le⟩
+      trace_curvature := fun s hs ↦
+        h.trace_compression_radialJacobiCurvature b v hr hseg h0 (Ioo_subset_Icc_self hs)
+      normDet_position := fun s hs ↦ h.normDet_compression_radialJacobiPosition b v hr hseg hs }
+  rw [h.radialJacobiVelocity_zero]
+  simpa only [ContinuousLinearMap.one_def, Submodule.subtypeₗᵢ_toContinuousLinearMap] using
+    ContinuousLinearMap.compression_one Wv.subtypeₗᵢ
+
+end
+
 /-- A lower bound on the actual radial Ricci tensor gives upper comparison for the actual
 exponential density. The curvature parameter is measured in the given ray parameter. -/
 private theorem normDet_mfderiv_riemannianExp_smul_le_of_ricci_of_ne_zero
@@ -57,43 +123,16 @@ private theorem normDet_mfderiv_riemannianExp_smul_le_of_ricci_of_ne_zero
         (mfderiv 𝓘(ℝ, TangentSpace I p) I (riemannianExp I M p) (t • v)).toLinearMap ≤
       (curvatureSine κ t / t) ^ (Module.finrank ℝ E - 1) := by
   have hr : 0 < r := ht.1.trans_le ht.2
-  let b := stdOrthonormalBasis ℝ (TangentSpace I p)
-  let W := (ℝ ∙ v)ᗮ
-  let J := fun s ↦ (h.radialJacobiPosition b v hr.le hseg s).compression W.subtypeL
-  let V := fun s ↦ (h.radialJacobiVelocity b v hr.le hseg s).compression W.subtypeL
-  let K := fun s ↦ (h.radialJacobiCurvature b v hr.le hseg s).compression W.subtypeL
-  have h0 : 0 ∈ Icc 0 r := ⟨le_rfl, hr.le⟩
-  have hdim : Module.finrank ℝ W = Module.finrank ℝ E - 1 :=
+  let J := radialJacobiCompression v h hr hseg
+  have hdim : Module.finrank ℝ (ℝ ∙ v)ᗮ = Module.finrank ℝ E - 1 :=
     (Submodule.finrank_orthogonal_span_singleton_eq_finrank_sub_one hv).trans
       (by rw [finrank_tangentSpace])
-  have hvel : V 0 = ContinuousLinearMap.id ℝ W := by
-    dsimp only [V]
-    rw [h.radialJacobiVelocity_zero]
-    simpa only [ContinuousLinearMap.one_def, Submodule.subtypeₗᵢ_toContinuousLinearMap] using
-      ContinuousLinearMap.compression_one W.subtypeₗᵢ
   have hcomp := TauCeti.normDet_le_curvatureSine_pow_of_jacobi
-    (J := J) (V := V) (K := K)
-    (fun s hs ↦
-      (h.hasDerivAt_compression_radialJacobiPosition b v hr.le hseg hs).hasDerivWithinAt)
-    (fun s hs ↦
-      let hd := h.hasDerivAt_compression_radialJacobiVelocity b v hr hseg h0 hs
-      hd.continuousAt.continuousWithinAt)
-    (fun s hs ↦
-      (h.hasDerivAt_compression_radialJacobiVelocity b v hr hseg h0
-        (Ioo_subset_Icc_self hs)).hasDerivWithinAt)
-    (fun s hs ↦ ContinuousLinearMap.isSymmetric_compression W.subtypeL
-      (h.isSymmetric_radialJacobiCurvature b v hr hseg h0 (Ioo_subset_Icc_self hs)))
-    (by simp only [J, h.radialJacobiPosition_zero, ContinuousLinearMap.compression_zero]) hvel
-    (fun s hs ↦ h.isInvertible_compression_radialJacobiPosition b v hr hseg
-      ⟨hs.1, hs.2.le⟩)
-    (fun s hs ↦ by
-      dsimp only [K]
-      rw [h.trace_compression_radialJacobiCurvature b v hr hseg h0
-        (Ioo_subset_Icc_self hs), hdim]
-      exact hRic s hs)
+    J.hasDerivWithinAt_position J.continuousOn_velocity J.hasDerivWithinAt_velocity
+    J.isSymmetric_curvature J.position_zero J.velocity_zero J.isInvertible_position
+    (fun s hs ↦ by simpa only [J.trace_curvature s hs, hdim] using hRic s hs)
     ⟨ht.1.le, ht.2⟩
-  dsimp only [J] at hcomp
-  rw [h.normDet_compression_radialJacobiPosition b v hr hseg ht, hdim] at hcomp
+  rw [J.normDet_position t ht, hdim] at hcomp
   rw [div_pow]
   exact (le_div_iff₀ (pow_pos ht.1 _)).mpr (by simpa only [mul_comm] using hcomp)
 
@@ -225,5 +264,30 @@ theorem normDet_mfderiv_riemannianExp_le_curvatureSine_pow
   convert hcomp using 1
   · rw [one_smul]
   · rw [div_one]
+
+/-- Nonnegative radial Ricci curvature makes the exponential density antitone
+along the part of a ray between the basepoint and a vector in the normal domain. -/
+theorem antitoneOn_normDet_mfderiv_riemannianExp_smul_of_ricci_nonneg
+    (h : IsNormalDomain I M p U) {v : TangentSpace I p} (hv : v ∈ U)
+    (hRic : ∀ t ∈ Ioo (0 : ℝ) 1,
+      0 ≤ (leviCivitaConnection I M).ricciTensor (riemannianExp I M p (t • v))
+        (curveVelocity I (fun t : ℝ ↦ riemannianExp I M p (t • v)) t)
+        (curveVelocity I (fun t : ℝ ↦ riemannianExp I M p (t • v)) t)) :
+    AntitoneOn (fun t : ℝ ↦ LinearMap.normDet (U := TangentSpace I p)
+      (mfderiv 𝓘(ℝ, TangentSpace I p) I (riemannianExp I M p) (t • v)).toLinearMap)
+      (Ioc 0 1) := by
+  have hseg (t : ℝ) (ht : t ∈ Icc 0 1) : t • v ∈ U := h.smul_mem hv ht.1 ht.2
+  let J := radialJacobiCompression v h zero_lt_one hseg
+  have hm := TauCeti.antitoneOn_normDet_div_pow_of_jacobi_of_trace_nonneg
+    J.hasDerivWithinAt_position J.continuousOn_velocity J.hasDerivWithinAt_velocity
+    J.isSymmetric_curvature J.position_zero J.isInvertible_position
+    (fun s hs ↦ by simpa only [J.trace_curvature s hs] using hRic s hs)
+  intro s hs t ht hst
+  have hmono := hm hs ht hst
+  dsimp only at hmono
+  rw [J.normDet_position s hs, J.normDet_position t ht,
+    mul_div_cancel_left₀ _ (pow_ne_zero _ hs.1.ne'),
+    mul_div_cancel_left₀ _ (pow_ne_zero _ ht.1.ne')] at hmono
+  exact hmono
 
 end TauCeti.Manifold.IsNormalDomain

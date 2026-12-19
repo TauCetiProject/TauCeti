@@ -10,6 +10,7 @@ public import Mathlib.Geometry.Manifold.Riemannian.Basic
 public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Normal.Basic
 public import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Volume
 import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
+import TauCeti.Geometry.Manifold.IsManifold.Basic
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Constructions
 import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Gauss.Distance
 import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.ChangeOfVariables
@@ -55,6 +56,19 @@ open Bundle MeasureTheory Metric Set
 open scoped ContDiff ENNReal InnerProductSpace Manifold Topology
 
 noncomputable section
+
+namespace TauCeti
+
+/-- The linear isometry from Euclidean space of the model dimension to a tangent space,
+given by its standard orthonormal basis. -/
+def tangentEuclideanEquiv {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    [FiniteDimensional ℝ E] [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
+    [TopologicalSpace M] [ChartedSpace H M]
+    [RiemannianBundle (fun x : M ↦ TangentSpace I x)] (p : M) :
+    EuclideanSpace ℝ (Fin (Module.finrank ℝ E)) ≃ₗᵢ[ℝ] TangentSpace I p :=
+  ((stdOrthonormalBasis ℝ (TangentSpace I p)).reindex (finCongr (finrank_tangentSpace p))).repr.symm
+
+end TauCeti
 
 namespace TauCeti.Manifold.IsNormalDomain
 
