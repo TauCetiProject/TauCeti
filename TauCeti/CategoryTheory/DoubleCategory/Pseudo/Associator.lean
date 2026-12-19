@@ -106,9 +106,21 @@ theorem unop_reassocFiveIso_inv {a₀ a₁ a₂ a₃ a₄ a₅ : D}
   simp only [reassocFiveIso_inv, reassocFiveIso_hom, TightOp.unop_vcomp,
     TightOp.unop_hcomp, TightOp.unop_associator, TightOp.unop_associatorInv,
     TightOp.unop_cellId]
-  -- TightOp.opLoose followed by unop computes to the original loose arrow; the frame
-  -- equality proofs agree by proof irrelevance.
-  rfl
+  -- Normalize composite endpoints too: simp cannot traverse their semireducible opposite types.
+  dsimp only [PseudoDoubleCategoryStruct.looseComp, TightOp.opLoose, TightOp.Loose.unop]
+
+/-- Tight opposition takes the forward five-arrow reassociation to its inverse. -/
+theorem unop_reassocFiveIso_hom {a₀ a₁ a₂ a₃ a₄ a₅ : D}
+    (l₀ : Loose a₀ a₁) (l₁ : Loose a₁ a₂) (l₂ : Loose a₂ a₃)
+    (l₃ : Loose a₃ a₄) (l₄ : Loose a₄ a₅) :
+    TightOp.Cell.unop (reassocFiveIso (TightOp.opLoose l₀) (TightOp.opLoose l₁)
+        (TightOp.opLoose l₂) (TightOp.opLoose l₃) (TightOp.opLoose l₄)).hom =
+      (reassocFiveIso l₀ l₁ l₂ l₃ l₄).inv := by
+  simp only [reassocFiveIso_hom, reassocFiveIso_inv, TightOp.unop_vcomp,
+    TightOp.unop_hcomp, TightOp.unop_associator, TightOp.unop_associatorInv,
+    TightOp.unop_cellId]
+  -- Normalize composite endpoints too: simp cannot traverse their semireducible opposite types.
+  dsimp only [PseudoDoubleCategoryStruct.looseComp, TightOp.opLoose, TightOp.Loose.unop]
 
 /-- Reassociation with outer units followed by the three strip unitors removes both units. -/
 theorem reassocFiveIso_hom_vcomp_unitors {a b c d : D}
@@ -142,7 +154,7 @@ theorem reassocFiveIso_hom_vcomp_unitors {a b c d : D}
     Globular.whiskerLeft_def, Globular.whiskerRight_def,
     a', b', c', d', l', m', r'] at h
   simp only [globular_vcomp_vcomp] at h ⊢
-  -- The bicategory operations compute to the cell operations at default transparency.
-  convert h using 1
+  -- Only the bicategory identity/composition endpoints remain definitionally identified.
+  exact h
 
 end TauCeti.PseudoDoubleCategory

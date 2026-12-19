@@ -516,24 +516,13 @@ private theorem tightOp_unop_compReassocIso_inv {a' a c b' b d : D}
     (m : Loose c d) :
     TightOp.Cell.unop (compReassocIso e₁' e₂' (TightOp.opLoose m)).inv =
       (compReassocIso e₁ e₂ m).hom := by
-  have hα := congrArg CellIso.inv (CellIso.ext_hom
-    (α := (TightOp.cellIsoEquiv (reassocFiveIso (TightOp.opLoose p) (TightOp.opLoose q)
-      (TightOp.opLoose m) (TightOp.opLoose r) (TightOp.opLoose s))).symm)
-    (β := reassocFiveIso p q m r s) (by
-      simp only [CellIso.symm_hom, TightOp.cellIsoEquiv_apply_inv]
-      -- The unop of an identity frame and the inverse identity frame compute identically.
-      convert unop_reassocFiveIso_inv p q m r s using 1
-      rfl))
-  simp only [CellIso.symm_inv, TightOp.cellIsoEquiv_apply_hom] at hα
   simp only [compReassocIso, Iso.trans_inv, Iso.trans_hom, Bicategory.whiskerRightIso_inv,
     Bicategory.whiskerRightIso_hom, Bicategory.whiskerLeftIso_inv, Bicategory.whiskerLeftIso_hom,
     GlobularIso.toIso_inv, GlobularIso.toIso_hom, Iso.symm_inv, Iso.symm_hom,
     LooseHom.comp_def, LooseBicat.whiskerLeft_def, LooseBicat.whiskerRight_def,
     Globular.whiskerLeft_def, Globular.whiskerRight_def, TightOp.unop_vcomp, TightOp.unop_hcomp,
     TightOp.unop_cellId, he₁, he₂]
-  rw [show TightOp.Cell.unop (reassocFiveIso (TightOp.opLoose p) (TightOp.opLoose q)
-      (TightOp.opLoose m) (TightOp.opLoose r) (TightOp.opLoose s)).hom =
-    (reassocFiveIso p q m r s).inv from hα]
+  rw [unop_reassocFiveIso_hom]
   -- TightOp.opLoose/unop and the bicategory composites compute to the same endpoints.
   rfl
 
