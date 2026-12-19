@@ -95,7 +95,7 @@ theorem coeff_padeDen_mul_exp (k m : ℕ) :
       a := by
     simp [mul_assoc, PowerSeries.coeff_X_pow_mul']
   rw [ha, hrhs, ham, coeff_padeDen_self, PowerSeries.coeff_iterate_derivative_eq_descFactorial,
-    ← add_assoc, add_comm m k] at hd
+    show m + (k + 1) = k + m + 1 by omega] at hd
   have hfac : (m.factorial : ℂ) * (k + m + 1).descFactorial (k + 1) = (k + m + 1).factorial := by
     have h := Nat.factorial_mul_descFactorial (by omega : k + 1 ≤ k + m + 1)
     rw [(by omega : k + m + 1 - (k + 1) = m)] at h
@@ -127,7 +127,7 @@ theorem expPade_degrees_and_error (k m : ℕ) :
     · rw [ite_eq_right h.ne, add_zero, hlow h]
     · have hnum : (padeNum k m).coeff (k + m + 1) = 0 :=
         coeff_eq_zero_of_natDegree_lt (by rw [natDegree_padeNum]; omega)
-      rw [ite_eq_left rfl, hnum, zero_add, mul_comm, coeff_padeDen_mul_exp, sub_self]
+      simp [c, hnum, mul_comm (PowerSeries.exp ℂ), coeff_padeDen_mul_exp]
   have hO := (analyticAt_eval_mul_exp_sub_eval _ _).natCast_le_analyticOrderAt_iff_isBigO.1
     ((natCast_le_analyticOrderAt_iff_X_pow_dvd _ _ _).2 hdvd)
   refine hO.neg_left.congr (fun z ↦ ?_) fun z ↦ by rw [sub_zero]
