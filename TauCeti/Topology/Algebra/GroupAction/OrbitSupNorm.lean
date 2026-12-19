@@ -13,7 +13,7 @@ import Mathlib.Topology.Order.Compact
 /-!
 # The largest norm along an orbit
 
-For a group `K` acting on a normed group `E`, the largest norm along the orbit of `v` is
+For a group `K` acting on a seminormed group `E`, the largest norm along the orbit of `v` is
 `‖v‖_K = sup_k ‖k • v‖` (`MulAction.orbitSupNorm`). It is constant on orbits
 (`MulAction.orbitSupNorm_smul`) and, when `E` is a real normed space and `K` commutes with the
 real scalars, positively homogeneous (`MulAction.orbitSupNorm_real_smul`). For a compact group
@@ -34,7 +34,7 @@ noncomputable section
 
 namespace MulAction
 
-variable (K : Type*) {E : Type*} [Group K] [NormedAddCommGroup E] [MulAction K E]
+variable (K : Type*) {E : Type*} [Group K] [SeminormedAddCommGroup E] [MulAction K E]
 
 /-- The largest norm `‖v‖_K = sup_k ‖k • v‖` along the orbit of `v`. For a compact group acting
 continuously it is a continuous `K`-invariant function bounded below by the norm
