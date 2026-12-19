@@ -75,6 +75,9 @@ the paired sum.
   differs from the integral of one term by at most the sum of the integrated norms of the others.
 * `MeasureTheory.aestronglyMeasurable_of_ae_hasSum`: an a.e. sum of countably many
   a.e.-strongly measurable functions is a.e.-strongly measurable.
+* `MeasureTheory.hasSum_integral_mul_of_tsum_lintegral_ne_top`: an absolutely integrable series
+  of real functions can be integrated term by term against a weight uniformly bounded where
+  the summands are nonzero.
 * `TauCeti.hasSum_integral_of_dominated_partialSums`: dominated convergence for countable
   `HasSum` series of Bochner integrals under a uniform integrable bound on finite partial sums.
 * `MeasureTheory.hasSum_integral_apply_of_ae_hasSum`: if the partial sums of `‖fᵢ‖` are bounded
@@ -168,6 +171,43 @@ theorem norm_integral_tsum_sub_integral_le {E ι : Type*} [NormedAddCommGroup E]
   rw [← ht.tsum_eq, ← heq, add_sub_cancel_left]
   exact (norm_tsum_le_tsum_norm hn).trans
     (hn.tsum_le_tsum (fun i ↦ norm_integral_le_integral_norm (f i)) hs)
+
+open scoped ENNReal in
+/-- An absolutely integrable series of real functions can be integrated term by term
+against an almost everywhere strongly measurable real function that is uniformly bounded
+almost everywhere on the nonzero set of each summand. -/
+theorem _root_.MeasureTheory.hasSum_integral_mul_of_tsum_lintegral_ne_top
+    {X ι : Type*} [MeasurableSpace X] [Countable ι] {μ : Measure X} {w : ι → X → ℝ}
+    {v : X → ℝ} (hw : ∀ i, AEStronglyMeasurable (w i) μ)
+    (hmass : (∑' i, ∫⁻ y, ‖w i y‖ₑ ∂μ) ≠ ∞)
+    (hv : ∀ᵐ y ∂μ, HasSum (fun i ↦ w i y) (v y))
+    {g : X → ℝ} (hg : AEStronglyMeasurable g μ) {C : ℝ}
+    (hC : ∀ i, ∀ᵐ y ∂μ, w i y ≠ 0 → ‖g y‖ ≤ C) :
+    HasSum (fun i ↦ ∫ y, w i y * g y ∂μ) (∫ y, v y * g y ∂μ) := by
+  have hle (i : ι) : ∀ᵐ y ∂μ, ‖w i y * g y‖ₑ ≤ ‖C * w i y‖ₑ :=
+    (hC i).mono fun y hy ↦ by
+      by_cases hw0 : w i y = 0
+      · simp [hw0]
+      rw [mul_comm C, eNorm_mul, eNorm_mul]
+      gcongr
+      rw [← ofReal_norm, ← ofReal_norm]
+      exact ENNReal.ofReal_le_ofReal ((hy hw0).trans (Real.le_norm_self C))
+  have hright (i : ι) : Integrable (fun y ↦ w i y * g y) μ := by
+    have hwi : Integrable (w i) μ := ⟨hw i, (le_tsum _ i).trans_lt hmass.lt_top⟩
+    exact (hwi.const_mul C).mono_eNorm ((hw i).mul hg) (hle i)
+  have hmass' : (∑' i : ι, ∫⁻ y, ‖w i y * g y‖ₑ ∂μ) ≠ ∞ := by
+    refine ne_top_of_le_ne_top (ENNReal.mul_ne_top (b := ‖C‖ₑ) hmass eNorm_ne_top) ?_
+    rw [← ENNReal.tsum_mul_right]
+    refine tsum_le_tsum fun i ↦ ?_
+    rw [mul_comm, ← lintegral_const_mul' _ _ eNorm_ne_top]
+    exact lintegral_mono_ae (by simpa only [eNorm_mul] using hle i)
+  have habs : Summable (fun i : ι ↦ ∫ y, ‖w i y * g y‖ ∂μ) := by
+    have he : Summable (fun i : ι ↦ ‖∫ y, ‖w i y * g y‖ ∂μ‖) :=
+      tsum_eNorm_ne_top_iff_summable_norm.mp (by
+        simpa only [eNorm_integral_norm_eq_lintegral_eNorm (hright _)] using hmass')
+    simpa only [Real.norm_of_nonneg (integral_nonneg (fun _ ↦ norm_nonneg _))] using he
+  convert hasSum_integral_of_summable_integral_norm hright habs using 1
+  exact integral_congr_ae (hv.mono fun y hy ↦ (hy.mul_right (g y)).tsum_eq.symm)
 
 /-- **Dominated convergence for countable `HasSum` series of Bochner integrals.** If `ι` is
 countable, each `F a` is a.e. strongly measurable, the finite partial sums `∑ a ∈ s, F a x` are
