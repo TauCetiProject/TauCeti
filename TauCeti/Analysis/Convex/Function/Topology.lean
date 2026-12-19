@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Convex.FunctionTopology
 public import Mathlib.Analysis.Convex.Topology
+public import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Basic
 public import Mathlib.Topology.Instances.Real.Lemmas
 public import Mathlib.Topology.Order.OrderClosed
 public import Mathlib.Topology.Algebra.InfiniteSum.Defs
@@ -25,6 +26,9 @@ This is the closedness of the set of convex functions (`isClosed_setOfPred_conve
 functions that are only known to converge on `s`. In particular, a pointwise summable series of
 convex functions is convex (`TauCeti.convexOn_tsum`).
 
+The contact set of an affine function with a continuous function, restricted to a compact
+subset of their domain, is compact (`IsCompact.inter_affineContact`).
+
 A function convex on `s` and continuous on `closure s` remains convex on that closure
 (`ConvexOn.closure_of_continuousOn`).
 
@@ -41,6 +45,20 @@ public section
 open Set Filter
 
 open scoped Topology
+
+/-- The part of an affine contact set in a compact subset of the domain is compact. -/
+theorem IsCompact.inter_affineContact {E : Type*} [TopologicalSpace E] [T2Space E]
+    [AddCommGroup E] [Module ℝ E] {Ω s : Set E} {u : E → ℝ} (hs : IsCompact s) (hsΩ : s ⊆ Ω)
+    (huc : ContinuousOn u Ω) (ℓ : E →L[ℝ] ℝ) (c : ℝ) :
+    IsCompact (s ∩ {y ∈ Ω | u y = ℓ y + c}) := by
+  have heq : s ∩ {y ∈ Ω | u y = ℓ y + c} = {y ∈ s | u y = ℓ y + c} := by
+    ext y
+    simp only [mem_inter_iff, mem_ofPred_eq, and_congr_right_iff]
+    exact fun hy => and_iff_right (hsΩ hy)
+  rw [heq]
+  exact hs.of_isClosed_subset
+    (hs.isClosed.isClosed_eq (huc.mono hsΩ) (ℓ.continuous.add continuous_const).continuousOn)
+    (fun _ hy => hy.1)
 
 namespace TauCeti
 
