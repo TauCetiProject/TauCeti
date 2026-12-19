@@ -37,8 +37,8 @@ decreasing sequence of continuous majorants that converges pointwise to the func
 * `MeasureTheory.erealIntegral`: the integral of an extended-real function.
 * `MeasureTheory.erealIntegral_eq_bot_iff`: the integral is `⊥` exactly when the negative part
   has infinite lower integral.
-* `MeasureTheory.erealIntegral_eq_bot_of_measure_ne_zero`: the integral is `⊥` when the function
-  is `⊥` on a set of positive measure.
+* `MeasureTheory.erealIntegral_eq_bot_of_measure_eq_bot_ne_zero`: the integral is `⊥` when the
+  function is `⊥` on a set of positive measure.
 * `MeasureTheory.erealIntegral_coe`: for an integrable real function it is the Bochner integral.
 * `MeasureTheory.erealIntegral_const`: the integral of a constant over a finite measure.
 * `MeasureTheory.erealIntegral_mono_ae`: the integral is monotone.
@@ -87,7 +87,7 @@ theorem erealIntegral_eq_bot_iff :
 
 /-- The integral of an almost everywhere measurable extended-real function is `⊥` as soon as the
 function equals `⊥` on a set of positive measure. -/
-theorem erealIntegral_eq_bot_of_measure_ne_zero (hf : AEMeasurable f μ)
+theorem erealIntegral_eq_bot_of_measure_eq_bot_ne_zero (hf : AEMeasurable f μ)
     (h : μ {x | f x = ⊥} ≠ 0) : erealIntegral μ f = ⊥ := by
   refine erealIntegral_eq_bot_iff.2 (lintegral_eq_top_of_measure_eq_top_ne_zero
     hf.neg.ereal_toENNReal ?_)

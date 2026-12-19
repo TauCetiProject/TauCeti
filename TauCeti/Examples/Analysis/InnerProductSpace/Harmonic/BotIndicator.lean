@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.InnerProductSpace.Harmonic.SemicontinuousSubharmonic
+import TauCeti.Analysis.Normed.Module.Ball
 
 /-!
 # A function equal to `-∞` on a set is not subharmonic near its frontier
@@ -53,21 +54,16 @@ theorem erealIntegral_toSphere_indicator_bot (hV : IsOpen V) {x : E} {r : ℝ} (
     erealIntegral (volume : Measure E).toSphere
       (fun θ ↦ V.indicator (fun _ ↦ (⊥ : EReal)) (x + r • (θ : E))) = ⊥ := by
   have hφ : Continuous fun θ : sphere (0 : E) 1 ↦ x + r • (θ : E) := by fun_prop
-  refine erealIntegral_eq_bot_of_measure_ne_zero
+  refine erealIntegral_eq_bot_of_measure_eq_bot_ne_zero
     ((measurable_const.indicator hV.measurableSet).comp hφ.measurable).aemeasurable ?_
   -- The points of the unit sphere sent into `V` form a nonempty open set.
-  obtain ⟨y, hy, hyV⟩ := hxV
-  have hθ : r⁻¹ • (y - x) ∈ sphere (0 : E) 1 := by
-    rw [mem_sphere_iff_norm] at hy
-    rw [mem_sphere_zero_iff_norm, norm_smul, norm_inv, Real.norm_of_nonneg hr.le, hy,
-      inv_mul_cancel₀ hr.ne']
+  obtain ⟨_, ⟨θ, rfl⟩, hθV⟩ := (range_add_smul_coe_sphere x hr).symm ▸ hxV
   have hset : {θ : sphere (0 : E) 1 | V.indicator (fun _ ↦ (⊥ : EReal)) (x + r • (θ : E)) = ⊥} =
       (fun θ : sphere (0 : E) 1 ↦ x + r • (θ : E)) ⁻¹' V := by
     ext θ
     by_cases h : x + r • (θ : E) ∈ V <;> simp [h]
   rw [hset]
-  refine (hV.preimage hφ).measure_ne_zero _ ⟨⟨_, hθ⟩, ?_⟩
-  simpa [smul_smul, mul_inv_cancel₀ hr.ne'] using hyV
+  exact (hV.preimage hφ).measure_ne_zero _ ⟨θ, hθV⟩
 
 /-- A function equal to `-∞` on a set `V` and to `0` off `V` is not subharmonic on any
 neighbourhood of a frontier point of `V`: its value there is `0`, while its mean over a small
@@ -94,10 +90,8 @@ theorem not_eSubharmonicOn_indicator_bot {x : E} (hx : x ∈ frontier V) (hU : U
   have hint : (fun θ : sphere (0 : E) 1 ↦ V.indicator (fun _ ↦ (⊥ : EReal)) (x + r • (θ : E))) =
       fun θ : sphere (0 : E) 1 ↦ (O ∩ ball x ε).indicator (fun _ ↦ ⊥) (x + r • (θ : E)) := by
     funext θ
-    have hp : x + r • (θ : E) ∈ ball x ε := by
-      rw [mem_ball, dist_eq_norm, add_sub_cancel_left, norm_smul, Real.norm_of_nonneg hr.le,
-        norm_eq_of_mem_sphere θ, mul_one]
-      exact mem_ball.1 hy
+    have hp : x + r • (θ : E) ∈ ball x ε := sphere_subset_closedBall.trans
+      (closedBall_subset_ball (mem_ball.1 hy)) (range_add_smul_coe_sphere x hr ▸ mem_range_self θ)
     by_cases h : x + r • (θ : E) ∈ V
     · rw [indicator_of_mem h, indicator_of_mem ((hW _ hp).1 h)]
     · rw [indicator_of_notMem h, indicator_of_notMem (mt (hW _ hp).2 h)]
@@ -145,9 +139,7 @@ theorem upperSemicontinuous_and_not_eSubharmonicOn_indicator_ball_bot :
   · -- The point `(1 - r) • x` lies on the sphere of radius `r` about `x` and in the unit ball.
     rw [mem_sphere_zero_iff_norm] at hx
     refine erealIntegral_toSphere_indicator_bot isOpen_ball hr.1 ⟨(1 - r) • x, ?_, ?_⟩
-    · rw [mem_sphere_iff_norm, sub_smul, one_smul, sub_sub_cancel_left, norm_neg, norm_smul, hx,
-        mul_one, Real.norm_of_nonneg hr.1.le]
-    · rw [mem_ball_zero_iff, norm_smul, hx, mul_one, Real.norm_eq_abs, abs_lt]
-      constructor <;> linarith [hr.1, hr.2]
+    · simp [mem_sphere_iff_norm, sub_smul, norm_smul, hx, abs_of_pos hr.1]
+    · simpa [norm_smul, hx, abs_sub_lt_iff, sub_lt_iff_lt_add, one_add_one_eq_two] using hr
 
 end TauCeti.Examples.BotIndicator
