@@ -66,6 +66,33 @@ namespace Setoid
 
 variable {X : Type*} [TopologicalSpace X] [T2Space X]
 
+/-- **Alternating a step with saturation.** If every set with analytic saturation and property
+`P` has its saturation inside a Borel set with property `P`, then an analytic set with property `P`
+lies in the first of an increasing sequence of Borel sets with property `P`, each containing the
+saturation of the previous one, whose union is invariant. -/
+private theorem exists_saturating_chain [MeasurableSpace X] [BorelSpace X] {E : Setoid X}
+    (hE : AnalyticSet {p : X × X | E p.1 p.2}) {P : Set X → Prop} {A : Set X} (hA : AnalyticSet A)
+    (hPA : P A) (step : ∀ S, AnalyticSet (Quotient.mk E ⁻¹' (Quotient.mk E '' S)) → P S →
+      ∃ T, MeasurableSet T ∧ Quotient.mk E ⁻¹' (Quotient.mk E '' S) ⊆ T ∧ P T) :
+    ∃ T : ℕ → Set X, (∀ n, MeasurableSet (T n) ∧ P (T n)) ∧ A ⊆ T 0 ∧ Monotone T ∧
+      Quotient.mk E ⁻¹' (Quotient.mk E '' ⋃ n, T n) = ⋃ n, T n := by
+  -- Iterate the step on Borel sets, starting from `A`; Borel sets have analytic saturations.
+  obtain ⟨T₀, hT₀, hAT₀, hT₀P⟩ := step A (hE.preimage_image_quotientMk hA) hPA
+  choose next hnext hsub hP using fun T : {T : Set X // MeasurableSet T ∧ P T} ↦
+    step T.val (hE.preimage_image_quotientMk_measurableSet T.property.1) T.property.2
+  let f := fun T ↦ (⟨next T, hnext T, hP T⟩ : {T : Set X // MeasurableSet T ∧ P T})
+  let T n := (f^[n] ⟨T₀, hT₀, hT₀P⟩).val
+  have hTsucc (n : ℕ) : Quotient.mk E ⁻¹' (Quotient.mk E '' T n) ⊆ T (n + 1) := by
+    simp only [T, Function.iterate_succ_apply']
+    exact hsub _
+  refine ⟨T, fun n ↦ (f^[n] ⟨T₀, hT₀, hT₀P⟩).property,
+    (subset_preimage_image _ A).trans hAT₀,
+    monotone_nat_of_le_succ fun n ↦ (subset_preimage_image _ _).trans (hTsucc n), ?_⟩
+  -- The union of the stages is invariant, as each stage contains the saturation of the last.
+  refine (subset_preimage_image _ _).antisymm' ?_
+  rw [image_iUnion, preimage_iUnion]
+  exact iUnion_subset fun n ↦ (hTsucc n).trans (subset_iUnion T (n + 1))
+
 /-- Invariant Lusin separation in the quotient, for the Borel σ-algebra itself. The construction
 needs the stages to be Borel, so that their saturations are analytic. -/
 private theorem measurablySeparable_image_quotientMk_of_borelSpace [MeasurableSpace X]
@@ -75,35 +102,17 @@ private theorem measurablySeparable_image_quotientMk_of_borelSpace [MeasurableSp
     MeasurablySeparable (Quotient.mk E '' A) (Quotient.mk E '' B) := by
   -- One step: a set with analytic saturation, whose classes avoid those of `B`, has its
   -- saturation inside a Borel set whose classes still avoid those of `B`.
-  have step (S : Set X) (hS : AnalyticSet (Quotient.mk E ⁻¹' (Quotient.mk E '' S)))
-      (hSB : Disjoint (Quotient.mk E '' S) (Quotient.mk E '' B)) :
-      ∃ T, MeasurableSet T ∧ Quotient.mk E ⁻¹' (Quotient.mk E '' S) ⊆ T ∧
-        Disjoint (Quotient.mk E '' T) (Quotient.mk E '' B) := by
+  obtain ⟨T, hT, hAT, -, hsat⟩ := exists_saturating_chain
+      (P := fun S ↦ Disjoint (Quotient.mk E '' S) (Quotient.mk E '' B)) hE hA hAB
+      fun S hS hSB ↦ by
     obtain ⟨T, hST, hTB, hT⟩ :=
       hS.measurablySeparable (hE.preimage_image_quotientMk hB) (hSB.preimage _)
     exact ⟨T, hT, hST, disjoint_image_left.2 hTB.symm⟩
-  -- Iterate the step on Borel sets, starting from `A`; Borel sets have analytic saturations.
-  obtain ⟨T₀, hT₀, hAT₀, hT₀B⟩ := step A (hE.preimage_image_quotientMk hA) hAB
-  choose next hnext hsub hdisj using fun T : {T : Set X //
-      MeasurableSet T ∧ Disjoint (Quotient.mk E '' T) (Quotient.mk E '' B)} ↦
-    step T.val (hE.preimage_image_quotientMk_measurableSet T.property.1) T.property.2
-  let f := fun T ↦ (⟨next T, hnext T, hdisj T⟩ : {T : Set X //
-      MeasurableSet T ∧ Disjoint (Quotient.mk E '' T) (Quotient.mk E '' B)})
-  let T n := (f^[n] ⟨T₀, hT₀, hT₀B⟩).val
-  have hTsucc (n : ℕ) : Quotient.mk E ⁻¹' (Quotient.mk E '' T n) ⊆ T (n + 1) := by
-    simp only [T, Function.iterate_succ_apply']
-    exact hsub _
-  -- The union of the stages is invariant, as each stage contains the saturation of the last.
-  have hsat : Quotient.mk E ⁻¹' (Quotient.mk E '' ⋃ n, T n) = ⋃ n, T n := by
-    refine (subset_preimage_image _ _).antisymm' ?_
-    rw [image_iUnion, preimage_iUnion]
-    exact iUnion_subset fun n ↦ (hTsucc n).trans (subset_iUnion T (n + 1))
-  refine ⟨Quotient.mk E '' ⋃ n, T n,
-    image_mono ((subset_preimage_image _ A).trans (hAT₀.trans (subset_iUnion T 0))), ?_, ?_⟩
+  refine ⟨Quotient.mk E '' ⋃ n, T n, image_mono (hAT.trans (subset_iUnion T 0)), ?_, ?_⟩
   · rw [image_iUnion]
-    exact disjoint_iUnion_right.2 fun n ↦ (f^[n] ⟨T₀, hT₀, hT₀B⟩).property.2.symm
+    exact disjoint_iUnion_right.2 fun n ↦ (hT n).2.symm
   · rw [measurableSet_quotient, Quotient.mk''_eq_mk, hsat]
-    exact MeasurableSet.iUnion fun n ↦ (f^[n] ⟨T₀, hT₀, hT₀B⟩).property.1
+    exact MeasurableSet.iUnion fun n ↦ (hT n).1
 
 omit [TopologicalSpace X] [T2Space X] in
 /-- The saturation of a set independent for `F ∖ E` is still independent for `F ∖ E`, when
@@ -134,37 +143,17 @@ theorem exists_invariant_measurableSet_isIndependent_superset [MeasurableSpace X
   have hG : AnalyticSet G := hF.inter hEc
   -- One step: a set with analytic saturation, independent for `G`, has its saturation inside a
   -- Borel set independent for `G`.
-  have step (S : Set X) (hS : AnalyticSet (Quotient.mk E ⁻¹' (Quotient.mk E '' S)))
-      (hSG : G.IsIndependent S) : ∃ T, MeasurableSet T ∧
-        Quotient.mk E ⁻¹' (Quotient.mk E '' S) ⊆ T ∧ G.IsIndependent T := by
-    obtain ⟨T, hT, hST, hTG⟩ := SetRel.exists_measurableSet_isIndependent_superset hG hS
+  obtain ⟨T, hT, hAT, hmono, hsat⟩ := exists_saturating_chain (P := G.IsIndependent) hE hA hind
+    fun S hS hSG ↦
+    SetRel.exists_measurableSet_isIndependent_superset hG hS
       (isIndependent_preimage_image_quotientMk hEF hSG)
-    exact ⟨T, hT, hST, hTG⟩
-  -- Iterate the step on Borel sets, starting from `A`; Borel sets have analytic saturations.
-  obtain ⟨T₀, hT₀, hAT₀, hT₀G⟩ := step A (hE.preimage_image_quotientMk hA) hind
-  choose next hnext hsub hind' using fun T : {T : Set X // MeasurableSet T ∧ G.IsIndependent T} ↦
-    step T.val (hE.preimage_image_quotientMk_measurableSet T.property.1) T.property.2
-  let f := fun T ↦ (⟨next T, hnext T, hind' T⟩ :
-    {T : Set X // MeasurableSet T ∧ G.IsIndependent T})
-  let T n := (f^[n] ⟨T₀, hT₀, hT₀G⟩).val
-  have hTsucc (n : ℕ) : Quotient.mk E ⁻¹' (Quotient.mk E '' T n) ⊆ T (n + 1) := by
-    simp only [T, Function.iterate_succ_apply']
-    exact hsub _
-  have hmono : Monotone T :=
-    monotone_nat_of_le_succ fun n ↦ (subset_preimage_image _ _).trans (hTsucc n)
-  -- The union of the stages is invariant, as each stage contains the saturation of the last.
-  have hsat : Quotient.mk E ⁻¹' (Quotient.mk E '' ⋃ n, T n) = ⋃ n, T n := by
-    refine (subset_preimage_image _ _).antisymm' ?_
-    rw [image_iUnion, preimage_iUnion]
-    exact iUnion_subset fun n ↦ (hTsucc n).trans (subset_iUnion T (n + 1))
-  refine ⟨⋃ n, T n, MeasurableSet.iUnion fun n ↦ (f^[n] ⟨T₀, hT₀, hT₀G⟩).property.1, hsat,
-    (subset_preimage_image _ A).trans (hAT₀.trans (subset_iUnion T 0)), ?_⟩
+  refine ⟨⋃ n, T n, MeasurableSet.iUnion fun n ↦ (hT n).1, hsat, hAT.trans (subset_iUnion T 0), ?_⟩
   -- Two points of the union lie in a common stage, which is independent.
-  refine SetRel.isIndependent_iff.2 fun x hx y hy => ?_
+  refine SetRel.isIndependent_iff.2 fun x hx y hy ↦ ?_
   obtain ⟨i, hxi⟩ := mem_iUnion.1 hx
   obtain ⟨j, hyj⟩ := mem_iUnion.1 hy
-  exact SetRel.isIndependent_iff.1 (f^[max i j] ⟨T₀, hT₀, hT₀G⟩).property.2
-    (hmono (le_max_left i j) hxi) (hmono (le_max_right i j) hyj)
+  exact SetRel.isIndependent_iff.1 (hT (max i j)).2 (hmono (le_max_left i j) hxi)
+    (hmono (le_max_right i j) hyj)
 
 variable [MeasurableSpace X] [OpensMeasurableSpace X]
 
