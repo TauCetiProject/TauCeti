@@ -78,6 +78,8 @@ of translations, and star-scalar-product lemmas show that replacing a scalar mul
 - `MeasureTheory.exists_isClosed_isSeparable_submodule_ae_mem`: a countable family of a.e.
   strongly measurable functions takes values almost everywhere in a common closed separable
   submodule.
+- `TauCeti.exists_separable_submodule_measurable_retraction`: such a submodule admits a
+  measurable retraction that preserves the family almost everywhere.
 - `TauCeti.not_aestronglyMeasurable_restrict_of_pairwise_le_dist`: under a null-singleton measure, a
   map sending a set of nonzero measure to pairwise `ε`-separated points (`ε > 0`) is not a.e.
   strongly measurable on that set.
@@ -413,6 +415,23 @@ theorem exists_isClosed_isSeparable_submodule_ae_mem {ι α R E : Type*} [Counta
       Submodule.le_topologicalClosure _ (Submodule.subset_span (Set.mem_iUnion.2 ⟨i, hx⟩))⟩
   rw [Submodule.topologicalClosure_coe]
   exact (TopologicalSpace.IsSeparable.iUnion ht).span.closure
+
+/-- A countable family of a.e. strongly measurable functions admits a common closed separable
+submodule and a measurable retraction onto it that preserves every function almost everywhere.
+The retraction fixes the submodule pointwise; no continuity or linearity is asserted. -/
+theorem _root_.TauCeti.exists_separable_submodule_measurable_retraction
+    {ι α R E : Type*} [Countable ι] [MeasurableSpace α] {μ : Measure α}
+    [Semiring R] [TopologicalSpace R] [TopologicalSpace.SeparableSpace R]
+    [AddCommMonoid E] [Module R E] [TopologicalSpace E] [ContinuousAdd E]
+    [ContinuousSMul R E] [MeasurableSpace E] [OpensMeasurableSpace E] {f : ι → α → E}
+    (hf : ∀ i, AEStronglyMeasurable (f i) μ) :
+    ∃ V : Submodule R E, IsClosed (V : Set E) ∧ TopologicalSpace.IsSeparable (V : Set E) ∧
+      ∃ r : E → V, Measurable r ∧ (∀ x : V, r x = x) ∧
+        ∀ i, ∀ᵐ x ∂μ, (r (f i x) : E) = f i x := by
+  obtain ⟨V, hV, hsep, hmem⟩ := exists_isClosed_isSeparable_submodule_ae_mem (R := R) hf
+  obtain ⟨r, hr, hfix⟩ := hV.measurableSet.exists_measurable_proj ⟨0, V.zero_mem⟩
+  exact ⟨V, hV, hsep, r, hr, hfix, fun i ↦ (hmem i).mono fun x hx ↦
+    congrArg Subtype.val (hfix ⟨f i x, hx⟩)⟩
 
 section StarSMul
 
