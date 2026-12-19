@@ -50,15 +50,6 @@ theorem coe_weights_toNNReal (p : StdSimplex ℝ X) (i : X) :
     (p.toNNReal.weights i : ℝ) = p.weights i := by
   simp [toNNReal, Real.toNNReal_of_nonneg (p.weights_nonneg _)]
 
-/-- Along an equivalence of vertex types, two real standard simplices correspond iff their
-nonnegative weight vectors correspond under `e`. -/
-theorem map_equiv_eq_iff_toNNReal_weights {X Y : Type*} (e : X ≃ Y)
-    (w₁ : StdSimplex ℝ X) (w₂ : StdSimplex ℝ Y) :
-    w₁.map e = w₂ ↔ (fun i ↦ Real.toNNReal (w₂.weights i)) ∘ e =
-      (fun i ↦ Real.toNNReal (w₁.weights i)) := by
-  rw [StdSimplex.map_equiv_eq_iff]
-  exact ⟨fun h ↦ funext fun i ↦ congrArg Real.toNNReal (h i), fun h i ↦
-    (Real.toNNReal_eq_toNNReal_iff (w₂.nonneg _) (w₁.nonneg _)).mp (congrFun h i)⟩
 
 /-- The weights of a point of a standard simplex over `ℝ≥0`, cast to `ℝ`, sum to `1`. -/
 theorem sum_coe_weights [Fintype X] (p : StdSimplex ℝ≥0 X) : ∑ i, (p.weights i : ℝ) = 1 := by

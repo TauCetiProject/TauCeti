@@ -57,9 +57,10 @@ nowhere-vanishing coordinates (`StdSimplex.exists_strictMono_map_eq`,
 a linear order are determined by the pushforward of any interior point
 (`StdSimplex.eq_of_monotone_map_eq_of_weights_ne_zero`).
 `TauCeti.normalizeWeights` divides each weight by the total, returning zero when the total
-vanishes (`TauCeti.normalizeWeights_eq_zero_of_sum_eq_zero`). It is invariant under nonzero
-scaling (`TauCeti.normalizeWeights_const_mul`) and gives weights of sum one when the total is
-nonzero (`TauCeti.sum_normalizeWeights`). Normalization `StdSimplex.normalize` packages
+vanishes (`TauCeti.normalizeWeights_eq_zero_of_sum_eq_zero`). Over a semifield, normalization
+is invariant under nonzero scaling (`TauCeti.normalizeWeights_const_mul`) and gives weights
+of sum one when the total is nonzero (`TauCeti.sum_normalizeWeights`). The construction
+`StdSimplex.normalize` packages
 nonnegative weights with nonzero total as a point of
 `StdSimplex R ι` and commutes with zero extension along injections
 (`StdSimplex.map_normalize_extend`).
