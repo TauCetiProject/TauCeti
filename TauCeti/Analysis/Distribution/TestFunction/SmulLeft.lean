@@ -1,7 +1,7 @@
 /-
 Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: The Tau Ceti contributors
+Authors: Riccardo Brasca, The Tau Ceti contributors
 -/
 module
 
@@ -31,6 +31,11 @@ restriction to the tests supported in a compact `K ⊆ Ω` is multiplication by 
 function equal to it near `K`, and on an infinite-dimensional space every test function is zero.
 A locally smooth operator field also acts pointwise between test functions with different
 value spaces (`TestFunction.applyFieldCLM`).
+
+The operator-field action `TestFunction.applyFieldCLM` and its support and inverse lemmas
+generalize Riccardo Brasca's construction in `VariableComassMeasure.lean` in
+ColdingMinicozziTheory at commit `ba6f65bfe13f`.
+https://github.com/riccardobrasca/ColdingMinicozziTheory/commit/ba6f65bfe13f
 
 The exterior derivative satisfies the Leibniz rule `d (f ω) = df ∧ ω + f dω` on test forms.
 Transposing, for a current `T` (a continuous linear functional on test `(k + 1)`-forms), the
