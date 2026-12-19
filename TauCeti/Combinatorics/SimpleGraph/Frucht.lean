@@ -36,9 +36,9 @@ group is isomorphic to `Γ` via left multiplication.
 
 ## Main results
 
-* `TauCeti.exists_cubic_aut_mulEquiv`: every finite group is the automorphism group of a
+* `SimpleGraph.exists_cubic_aut_mulEquiv`: every finite group is the automorphism group of a
   finite cubic graph in the same universe.
-* `TauCeti.exists_aut_mulEquiv`: every finite group is the automorphism group of a finite
+* `SimpleGraph.exists_aut_mulEquiv`: every finite group is the automorphism group of a finite
   simple graph in the same universe.
 
 ## References
@@ -1089,7 +1089,13 @@ end Graph
 
 end Frucht
 
+end TauCeti
+
 public section
+
+namespace SimpleGraph
+
+open TauCeti
 
 /-- **Frucht's theorem (cubic version).** Every finite group is the automorphism group of a finite
 cubic graph in the same universe. -/
@@ -1112,6 +1118,6 @@ theorem exists_aut_mulEquiv (Γ' : Type u) [Group Γ'] [Finite Γ'] :
   obtain ⟨V, hV, X, _, _, hIso⟩ := exists_cubic_aut_mulEquiv Γ'
   exact ⟨V, hV, X, hIso⟩
 
-end
+end SimpleGraph
 
-end TauCeti
+end
