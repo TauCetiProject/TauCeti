@@ -47,7 +47,7 @@ include ha
 
 /-- The crossing and its unit-normalized reverse are equivalence witnesses for the
 idempotents of sequences differing by a swap of disconnected colours. -/
-theorem disconnected_crossing_mul_reverse :
+theorem psi_mul_e_mul_smul_psi_mul_e_of_cartan_eq_zero :
     (psi (P := P) r * e (i ∘ s)) * ((↑t⁻¹ : k) • (psi r * e i)) = e i := by
   have hs := e_mul_psi_mul_e (P := P) r i
   simp only [mk_eq_strand, mk_eq_strandSucc] at hs
@@ -60,11 +60,11 @@ theorem disconnected_crossing_mul_reverse :
 
 /-- The reverse composite of the disconnected-colour crossing witnesses is the
 idempotent of the swapped sequence. -/
-theorem disconnected_reverse_mul_crossing :
+theorem smul_psi_mul_e_mul_psi_mul_e_of_cartan_eq_zero :
     ((↑t⁻¹ : k) • (psi (P := P) r * e i)) * (psi r * e (i ∘ s)) = e (i ∘ s) := by
   have hswap : (i ∘ s) (strand r) = i (strandSucc r) := by simp
   have hswap' : (i ∘ s) (strandSucc r) = i (strand r) := by simp
-  have h := disconnected_crossing_mul_reverse P r (i ∘ s)
+  have h := psi_mul_e_mul_smul_psi_mul_e_of_cartan_eq_zero P r (i ∘ s)
     (by simpa only [hswap, hswap'] using hij.symm)
     (by simpa only [hswap, hswap'] using (A.isGeneralizedCartan.zero_comm _ _).mp ha)
   have hi : (i ∘ s) ∘ s = i := funext fun a => by simp
@@ -81,8 +81,8 @@ def disconnectedSequenceEquiv (f : QuiverHeckeAlgebra P n →ₐ[k] S) :
   ((isIdempotentElem_e P n i).map f).spanSingletonLinearEquivOfMulEq
     ((isIdempotentElem_e P n (i ∘ s)).map f)
     (a := f (psi r * e (i ∘ s))) (b := f ((↑t⁻¹ : k) • (psi r * e i)))
-    (by rw [← map_mul, disconnected_crossing_mul_reverse P r i hij ha])
-    (by rw [← map_mul, disconnected_reverse_mul_crossing P r i hij ha])
+    (by rw [← map_mul, psi_mul_e_mul_smul_psi_mul_e_of_cartan_eq_zero P r i hij ha])
+    (by rw [← map_mul, smul_psi_mul_e_mul_psi_mul_e_of_cartan_eq_zero P r i hij ha])
 
 /-- The disconnected-colour equivalence multiplies by the target-supported crossing. -/
 @[simp]
