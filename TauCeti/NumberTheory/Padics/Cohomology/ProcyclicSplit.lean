@@ -47,8 +47,8 @@ variable {p : ℕ} [Fact p.Prime] {M N : Type*}
 local notation "gen" => Multiplicative.ofAdd (1 : ℤ_[p])
 
 /-- For a `ℤ_p`-action with a split projection onto trivial coefficients, the first
-cohomology is the retained coefficient module when the generator minus the identity is
-surjective on the kernel of the projection. -/
+cohomology is the retained coefficient module when the image of the generator minus the
+identity contains the kernel of the projection. -/
 noncomputable def padicIntH1EquivOfSplitProjection
     (f : M →+[Multiplicative ℤ_[p]] N) (s : N →+[Multiplicative ℤ_[p]] M)
     (hf : Continuous f) (hs : Continuous s) (hfs : ∀ n : N, f (s n) = n)
