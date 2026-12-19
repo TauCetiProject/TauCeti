@@ -26,9 +26,9 @@ for superharmonic functions bounded below
 * the least value of `s_c` on `closedBall 0 ρ`, `ρ > 0`, is `-(c log ρ)`
   (`TauCeti.isLeast_image_neg_mul_log_enorm_closedBall`), so `s_k → ⊤` uniformly on each compact
   subset of `D` (`TauCeti.forall_eventually_lt_neg_mul_log_enorm`);
-* `s_c ≥ 0` on `D` (`TauCeti.zero_le_neg_mul_log_enorm`) and `∫_D s_c = cπ/2`
-  (`TauCeti.lintegral_ball_toENNReal_neg_mul_log_enorm`), so `s_{1/(k+1)} → 0` in `L¹(D)`
-  (`TauCeti.tendsto_lintegral_ball_toENNReal_neg_mul_log_enorm`), while `s_{1/(k+1)}(0) = ⊤` for
+* `s_c ≥ 0` on `D` (`TauCeti.neg_mul_log_enorm_nonneg`) and `∫_D s_c = cπ/2`
+  (`TauCeti.setLIntegral_ball_toENNReal_neg_mul_log_enorm`), so `s_{1/(k+1)} → 0` in `L¹(D)`
+  (`TauCeti.tendsto_setLIntegral_ball_toENNReal_neg_mul_log_enorm`), while `s_{1/(k+1)}(0) = ⊤` for
   every `k` (`TauCeti.neg_mul_log_enorm_zero`).
 
 In the sign convention of subharmonic functions these are `u_k = k log ‖y‖`, which tends to `-∞`
@@ -70,10 +70,12 @@ private theorem neg_mul_log_enorm_eq_mul_logPoleKernel_add {c : ℝ} (hc : 0 ≤
   have hlog : 0 ≤ log (2 / ‖y‖) := log_nonneg <| by
     rw [le_div_iff₀ (norm_pos_iff.2 hy0)]
     linarith
-  rw [neg_mul_log_enorm_of_ne hy0, logPoleKernel_of_ne hy0, sub_zero, ← ENNReal.ofReal_mul hc,
-    EReal.coe_ennreal_ofReal, max_eq_left (mul_nonneg hc hlog), ← EReal.coe_add,
-    log_div two_ne_zero (norm_ne_zero_iff.2 hy0)]
-  ring_nf
+  -- The real identity `c log (2 / ‖y‖) - c log 2 = -(c log ‖y‖)`.
+  have hreal : c * log (2 / ‖y‖) + -(c * log 2) = -(c * log ‖y‖) := by
+    rw [log_div two_ne_zero (norm_ne_zero_iff.2 hy0)]
+    ring
+  rw [neg_mul_log_enorm_of_ne hy0, logPoleKernel_of_ne hy0, ← hreal]
+  simp [← ENNReal.ofReal_mul hc, mul_nonneg hc hlog]
 
 /-- **Multiples of the logarithmic kernel are superharmonic.** For `c ≥ 0`, the function
 `y ↦ -(c log ‖y‖)`, equal to `⊤` at the origin when `c > 0`, is superharmonic on the unit disc
@@ -109,7 +111,7 @@ theorem isLeast_image_neg_mul_log_enorm_closedBall {c ρ : ℝ} (hc : 0 ≤ c) (
     exact ENNReal.ofReal_le_ofReal (mem_closedBall_zero_iff.1 hy)
 
 /-- `-(c log ‖y‖)` is nonnegative on the closed unit disc. -/
-theorem zero_le_neg_mul_log_enorm {c : ℝ} (hc : 0 ≤ c) {y : ℂ} (hy : ‖y‖ ≤ 1) :
+theorem neg_mul_log_enorm_nonneg {c : ℝ} (hc : 0 ≤ c) {y : ℂ} (hy : ‖y‖ ≤ 1) :
     0 ≤ -((c : EReal) * ENNReal.log ‖y‖ₑ) := by
   simpa using (isLeast_image_neg_mul_log_enorm_closedBall hc one_pos).2
     ⟨y, mem_closedBall_zero_iff.2 hy, rfl⟩
@@ -134,7 +136,7 @@ theorem forall_eventually_lt_neg_mul_log_enorm :
   linarith
 
 /-- **The integral of `-(c log ‖y‖)` over the unit disc** is `cπ/2`. -/
-theorem lintegral_ball_toENNReal_neg_mul_log_enorm {c : ℝ} (hc : 0 ≤ c) :
+theorem setLIntegral_ball_toENNReal_neg_mul_log_enorm {c : ℝ} (hc : 0 ≤ c) :
     ∫⁻ y in ball (0 : ℂ) 1, (-((c : EReal) * ENNReal.log ‖y‖ₑ)).toENNReal =
       ENNReal.ofReal (c * π / 2) := by
   have hint : IntegrableOn (fun y : ℂ ↦ -(c * log ‖y‖)) (ball 0 1) := by
@@ -159,10 +161,10 @@ theorem lintegral_ball_toENNReal_neg_mul_log_enorm {c : ℝ} (hc : 0 ≤ c) :
 /-- **The second alternative of Hartogs' lemma.** The superharmonic functions
 `s_k(y) = -(log ‖y‖ / (k + 1))`, nonnegative on the unit disc, tend to `0` in `L¹` of the disc,
 although `s_k(0) = ⊤` for every `k` (`TauCeti.neg_mul_log_enorm_zero`). -/
-theorem tendsto_lintegral_ball_toENNReal_neg_mul_log_enorm :
+theorem tendsto_setLIntegral_ball_toENNReal_neg_mul_log_enorm :
     Tendsto (fun k : ℕ ↦ ∫⁻ y in ball (0 : ℂ) 1,
       (-(((1 / ((k : ℝ) + 1) : ℝ) : EReal) * ENNReal.log ‖y‖ₑ)).toENNReal) atTop (𝓝 0) := by
-  have h (k : ℕ) := lintegral_ball_toENNReal_neg_mul_log_enorm
+  have h (k : ℕ) := setLIntegral_ball_toENNReal_neg_mul_log_enorm
     (c := 1 / ((k : ℝ) + 1)) (by positivity)
   simp only [h]
   rw [← ENNReal.ofReal_zero]
