@@ -558,16 +558,17 @@ theorem singularCohomologyMap_lineFirstChernClass_tubeDivisorCore [Finite ι] {B
     [TopologicalSpace B'] [T2Space B'] {S' : ι → Type} [∀ i, TopologicalSpace (S' i)]
     [∀ i, CompactSpace (S' i)] {f' : ∀ i, S' i → B'} {τ' : ∀ i, S' i × ℂ → B'}
     (h' : ∀ i, IsFramedTube (f' i) (τ' i)) (hd' : Pairwise (Disjoint on fun i ↦ range (τ' i)))
-    (hZ' : IsClosed (⋃ i, range (f' i))) (g : C(B', B)) {φ : ∀ i, S' i → S i}
-    (hg : ∀ i x v, g (τ' i (x, v)) = τ i (φ i x, v))
+    (g : C(B', B)) {φ : ∀ i, S' i → S i} (hg : ∀ i x v, g (τ' i (x, v)) = τ i (φ i x, v))
     (hpre : ∀ i, g ⁻¹' range (τ i) ⊆ range (τ' i)) :
     TopCat.singularCohomologyMap (TopCat.ofHom g) 2
         (lineFirstChernClass ℂ (tubeDivisorCore h hd hZ m).Fiber (finrank_self ℂ)) =
-      lineFirstChernClass ℂ (tubeDivisorCore h' hd' hZ' m).Fiber (finrank_self ℂ) := by
+      lineFirstChernClass ℂ
+        (tubeDivisorCore h' hd' (isClosed_iUnion_range_of_isFramedTube h') m).Fiber
+        (finrank_self ℂ) := by
   have := Fintype.ofFinite ι
   obtain ⟨θ, hθ⟩ := exists_singularCohomologyMap_onePointThomPairIncl_eq_localCohomologyClass
   rw [lineFirstChernClass_tubeDivisorCore h hd hZ m θ hθ,
-    lineFirstChernClass_tubeDivisorCore h' hd' hZ' m θ hθ, map_sum]
+    lineFirstChernClass_tubeDivisorCore h' hd' _ m θ hθ, map_sum]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   -- The collapse of `τ i` after `g` is the collapse of `τ' i`.
   have hc : (pontryaginThomCollapseMap (h i).isOpenEmbedding).comp g =

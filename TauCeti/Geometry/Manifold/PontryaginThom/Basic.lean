@@ -98,6 +98,8 @@ composes it with the homeomorphism of `Sᵏ` induced by `A⁻¹`
   along a map `P' → P` of parameters, a framed tube of `X × P'`.
 * `TauCeti.tubeSlice_tubeBaseChange`: the slice at `p'` of the pullback along `r` is the slice at
   `r p'`.
+* `TauCeti.tubeBaseChange_tubeBaseChange`, `TauCeti.tubeBaseChange_id`: pullback along a
+  composite is the composite of the pullbacks, and pullback along the identity does nothing.
 
 ## References
 
@@ -352,6 +354,14 @@ theorem pairwise_disjoint_range_of_isFramedTube {ι : Type*} {S : ι → Type*}
     (hd : Pairwise (Disjoint on fun i ↦ range (τ i))) :
     Pairwise (Disjoint on fun i ↦ range (f i)) := fun _ _ hij ↦
   (hd hij).mono (h _).range_subset_range (h _).range_subset_range
+
+/-- The union of the cores of finitely many framed tubes around compact spaces, in a Hausdorff
+space, is closed. -/
+theorem isClosed_iUnion_range_of_isFramedTube {ι : Type*} [Finite ι] {S : ι → Type*}
+    [∀ i, TopologicalSpace (S i)] [∀ i, CompactSpace (S i)] [TopologicalSpace M] [T2Space M]
+    [TopologicalSpace V] [Zero V] {f : ∀ i, S i → M} {τ : ∀ i, S i × V → M}
+    (h : ∀ i, IsFramedTube (f i) (τ i)) : IsClosed (⋃ i, range (f i)) :=
+  isClosed_iUnion_of_finite fun i ↦ (h i).isClosed_range
 
 /-- Among framed tubes with pairwise disjoint images, a tube meets the union of the cores only in
 its own core. -/
@@ -709,6 +719,16 @@ theorem snd_tubeBaseChange (q : (S × P') × V) : (tubeBaseChange T r q).2 = q.1
 theorem tubeSlice_tubeBaseChange (p' : P') :
     tubeSlice (tubeBaseChange T r) p' = tubeSlice T (r p') :=
   (rfl)
+
+/-- Pulling a tube back along `r` and then along `s` is pulling it back along `r ∘ s`. -/
+@[simp]
+theorem tubeBaseChange_tubeBaseChange {P'' : Type*} (s : P'' → P') :
+    tubeBaseChange (tubeBaseChange T r) s = tubeBaseChange T (r ∘ s) :=
+  (rfl)
+
+/-- Pulling a tube preserving the parameter back along the identity gives the tube itself. -/
+theorem tubeBaseChange_id (hT : ∀ q, (T q).2 = q.1.2) : tubeBaseChange T id = T :=
+  funext fun q ↦ Prod.ext rfl (hT q).symm
 
 /-- The map `X × P' → X × P` induced by `r` carries the pullback of a tube preserving the parameter
 to the tube. -/

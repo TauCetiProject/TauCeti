@@ -137,8 +137,8 @@ theorem onePointCollapse_comp_of_comp_eq {X' M' : Type*} {e' : X' → M'} (he : 
   ext1 m
   by_cases hm : m ∈ range e'
   · obtain ⟨x, rfl⟩ := hm
-    rw [comp_apply, show k (e' x) = e (φ x) from congrFun hk x, onePointCollapse_apply he,
-      onePointCollapse_apply he', comp_apply]
+    exact (congrArg (onePointCollapse e g) (congrFun hk x)).trans
+      ((onePointCollapse_apply he g (φ x)).trans (onePointCollapse_apply he' (g ∘ φ) x).symm)
   · rw [comp_apply, onePointCollapse_of_notMem_range hm,
       onePointCollapse_of_notMem_range fun hkm ↦ hm (hpre hkm)]
 

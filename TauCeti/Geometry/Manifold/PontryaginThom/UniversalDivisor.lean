@@ -73,8 +73,7 @@ variable {X P P' : Type} [TopologicalSpace X] [T2Space X] [TopologicalSpace P] {
   [Finite ι] {S : ι → Type} [∀ i, TopologicalSpace (S i)] [∀ i, CompactSpace (S i)]
   {F : ∀ i, S i × P → X × P} {T : ∀ i, (S i × P) × ℂ → X × P}
   (h : ∀ i, IsFramedTube (F i) (T i)) (hT : ∀ i q, (T i q).2 = q.1.2)
-  (hd : Pairwise (Disjoint on fun i ↦ range (T i))) (hZ : IsClosed (⋃ i, range (F i)))
-  (m : ι → ℕ)
+  (hd : Pairwise (Disjoint on fun i ↦ range (T i))) (m : ι → ℕ)
 
 /-- **The universal divisor line restricts on fibres to the divisor lines of the slices.** Let
 `T i` be framed tubes of `X × P` preserving the parameter, with pairwise disjoint images, and
@@ -82,14 +81,18 @@ variable {X P P' : Type} [TopologicalSpace X] [T2Space X] [TopologicalSpace P] {
 `c₁(𝒪(D))` to `X × {p}` is the class of the line `𝒪(D_p)` of the cores of the slices of the
 `T i` at `p`, with the same weights. -/
 theorem singularCohomologyMap_prodMk_lineFirstChernClass_tubeDivisorCore [T2Space P]
-    [CompactSpace P] (p : P) (hdp : Pairwise (Disjoint on fun i ↦ range (tubeSlice (T i) p)))
-    (hZp : IsClosed (⋃ i, range fun x ↦ (F i (x, p)).1)) :
+    [CompactSpace P] (p : P) :
     TopCat.singularCohomologyMap (TopCat.ofHom ⟨fun x : X ↦ (x, p), by fun_prop⟩) 2
-        (lineFirstChernClass ℂ (tubeDivisorCore h hd hZ m).Fiber (finrank_self ℂ)) =
+        (lineFirstChernClass ℂ
+          (tubeDivisorCore h hd (isClosed_iUnion_range_of_isFramedTube h) m).Fiber
+          (finrank_self ℂ)) =
       lineFirstChernClass ℂ
-        (tubeDivisorCore (fun i ↦ (h i).tubeSlice (hT i) p) hdp hZp m).Fiber (finrank_self ℂ) :=
-  singularCohomologyMap_lineFirstChernClass_tubeDivisorCore h hd hZ m
-    (fun i ↦ (h i).tubeSlice (hT i) p) hdp hZp _ (φ := fun _ x ↦ (x, p))
+        (tubeDivisorCore (fun i ↦ (h i).tubeSlice (hT i) p)
+          (pairwise_disjoint_range_tubeSlice hT hd p)
+          (isClosed_iUnion_range_of_isFramedTube fun i ↦ (h i).tubeSlice (hT i) p) m).Fiber
+        (finrank_self ℂ) :=
+  singularCohomologyMap_lineFirstChernClass_tubeDivisorCore h hd _ m
+    (fun i ↦ (h i).tubeSlice (hT i) p) _ _ (φ := fun _ x ↦ (x, p))
     (fun i x v ↦ Prod.ext (tubeSlice_apply _ _ _ _) (hT i ((x, p), v)).symm)
     fun i ↦ (range_tubeSlice (hT i) p).superset
 
@@ -98,37 +101,39 @@ include hd in
 `T i` of `X × P` preserving the parameter, with pairwise disjoint images, the lines of the cycles
 `D_p` and `D_q` of the slices at two parameters joined by a path have the same first Chern
 class. -/
-theorem lineFirstChernClass_tubeDivisorCore_tubeSlice_eq_of_joined {p q : P} (hpq : Joined p q)
-    (hdp : Pairwise (Disjoint on fun i ↦ range (tubeSlice (T i) p)))
-    (hZp : IsClosed (⋃ i, range fun x ↦ (F i (x, p)).1))
-    (hdq : Pairwise (Disjoint on fun i ↦ range (tubeSlice (T i) q)))
-    (hZq : IsClosed (⋃ i, range fun x ↦ (F i (x, q)).1)) :
+theorem lineFirstChernClass_tubeDivisorCore_tubeSlice_eq_of_joined {p q : P} (hpq : Joined p q) :
     lineFirstChernClass ℂ
-        (tubeDivisorCore (fun i ↦ (h i).tubeSlice (hT i) p) hdp hZp m).Fiber (finrank_self ℂ) =
+        (tubeDivisorCore (fun i ↦ (h i).tubeSlice (hT i) p)
+          (pairwise_disjoint_range_tubeSlice hT hd p)
+          (isClosed_iUnion_range_of_isFramedTube fun i ↦ (h i).tubeSlice (hT i) p) m).Fiber
+        (finrank_self ℂ) =
       lineFirstChernClass ℂ
-        (tubeDivisorCore (fun i ↦ (h i).tubeSlice (hT i) q) hdq hZq m).Fiber (finrank_self ℂ) := by
+        (tubeDivisorCore (fun i ↦ (h i).tubeSlice (hT i) q)
+          (pairwise_disjoint_range_tubeSlice hT hd q)
+          (isClosed_iUnion_range_of_isFramedTube fun i ↦ (h i).tubeSlice (hT i) q) m).Fiber
+        (finrank_self ℂ) := by
   -- Pull the family back along a path from `p` to `q`, to a family over the compact interval.
   let γ := hpq.somePath
   have h' := fun i ↦ (h i).tubeBaseChange (hT i) γ.continuous
   have hd' := pairwise_disjoint_range_tubeBaseChange hT hd γ
-  have hZ' : IsClosed (⋃ i, range fun y : S i × unitInterval ↦ ((F i (y.1, γ y.2)).1, y.2)) :=
-    isClosed_iUnion_of_finite fun i ↦ (h' i).isClosed_range
   -- The slices at the ends of the path are the restrictions of the pulled-back family.
-  have hend (t : unitInterval) (p : P) (ht : γ t = p)
-      (hdp : Pairwise (Disjoint on fun i ↦ range (tubeSlice (T i) p)))
-      (hZp : IsClosed (⋃ i, range fun x ↦ (F i (x, p)).1)) :
+  have hend (t : unitInterval) (p : P) (ht : γ t = p) :
       TopCat.singularCohomologyMap (TopCat.ofHom ⟨fun x : X ↦ (x, t), by fun_prop⟩) 2
-          (lineFirstChernClass ℂ (tubeDivisorCore h' hd' hZ' m).Fiber (finrank_self ℂ)) =
+          (lineFirstChernClass ℂ
+            (tubeDivisorCore h' hd' (isClosed_iUnion_range_of_isFramedTube h') m).Fiber
+            (finrank_self ℂ)) =
         lineFirstChernClass ℂ
-          (tubeDivisorCore (fun i ↦ (h i).tubeSlice (hT i) p) hdp hZp m).Fiber
+          (tubeDivisorCore (fun i ↦ (h i).tubeSlice (hT i) p)
+            (pairwise_disjoint_range_tubeSlice hT hd p)
+            (isClosed_iUnion_range_of_isFramedTube fun i ↦ (h i).tubeSlice (hT i) p) m).Fiber
           (finrank_self ℂ) :=
-    singularCohomologyMap_lineFirstChernClass_tubeDivisorCore h' hd' hZ' m
-      (fun i ↦ (h i).tubeSlice (hT i) p) hdp hZp _ (φ := fun _ x ↦ (x, t))
+    singularCohomologyMap_lineFirstChernClass_tubeDivisorCore h' hd' _ m
+      (fun i ↦ (h i).tubeSlice (hT i) p) _ _ (φ := fun _ x ↦ (x, t))
       (fun i x v ↦ by simp [ht]) fun i x hx ↦ by
         rw [range_tubeBaseChange (hT i)] at hx
         rw [range_tubeSlice (hT i)]
         simpa [ht] using hx
-  rw [← hend 0 p γ.source hdp hZp, ← hend 1 q γ.target hdq hZq]
+  rw [← hend 0 p γ.source, ← hend 1 q γ.target]
   -- The inclusions of `X × {0}` and `X × {1}` are homotopic.
   let H : TopCat.Homotopy
       (TopCat.ofHom (⟨fun x : X ↦ (x, 0), by fun_prop⟩ : C(X, X × unitInterval)))
@@ -145,16 +150,19 @@ continuous map of compact parameter spaces. Then `X × P' → X × P` pulls the 
 the cores of the `T i` back to the class of the line of the cores of their pullbacks along `r`,
 with the same weights. -/
 theorem singularCohomologyMap_prodMap_lineFirstChernClass_tubeDivisorCore [T2Space P]
-    [CompactSpace P] [TopologicalSpace P'] [T2Space P'] [CompactSpace P'] (r : C(P', P))
-    (hd' : Pairwise (Disjoint on fun i ↦ range (tubeBaseChange (T i) r)))
-    (hZ' : IsClosed (⋃ i, range fun y : S i × P' ↦ ((F i (y.1, r y.2)).1, y.2))) :
+    [CompactSpace P] [TopologicalSpace P'] [T2Space P'] [CompactSpace P'] (r : C(P', P)) :
     TopCat.singularCohomologyMap (TopCat.ofHom ((ContinuousMap.id X).prodMap r)) 2
-        (lineFirstChernClass ℂ (tubeDivisorCore h hd hZ m).Fiber (finrank_self ℂ)) =
+        (lineFirstChernClass ℂ
+          (tubeDivisorCore h hd (isClosed_iUnion_range_of_isFramedTube h) m).Fiber
+          (finrank_self ℂ)) =
       lineFirstChernClass ℂ
-        (tubeDivisorCore (fun i ↦ (h i).tubeBaseChange (hT i) r.continuous) hd' hZ' m).Fiber
+        (tubeDivisorCore (fun i ↦ (h i).tubeBaseChange (hT i) r.continuous)
+          (pairwise_disjoint_range_tubeBaseChange hT hd r)
+          (isClosed_iUnion_range_of_isFramedTube fun i ↦
+            (h i).tubeBaseChange (hT i) r.continuous) m).Fiber
         (finrank_self ℂ) :=
-  singularCohomologyMap_lineFirstChernClass_tubeDivisorCore h hd hZ m
-    (fun i ↦ (h i).tubeBaseChange (hT i) r.continuous) hd' hZ' _
+  singularCohomologyMap_lineFirstChernClass_tubeDivisorCore h hd _ m
+    (fun i ↦ (h i).tubeBaseChange (hT i) r.continuous) _ _
     (φ := fun _ y ↦ (y.1, r y.2)) (fun i x v ↦ prodMap_tubeBaseChange (hT i) (x, v))
     fun i ↦ (range_tubeBaseChange (hT i)).superset
 
