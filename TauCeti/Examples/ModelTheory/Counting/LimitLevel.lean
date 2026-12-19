@@ -63,16 +63,12 @@ theorem finite_quotient_comap_bfEquivSetoid_natCast (k : ℕ) :
 at depth `ω`. -/
 theorem mk_quotient_comap_bfEquivSetoid_omega0 :
     #(Quotient ((bfEquivSetoid Language.graph ℕ Ordinal.omega0.{0}).comap
-      (Subtype.val : modelsOf (V := ℕ) equivalenceRelationSentence → _))) = 𝔠 := by
-  refine le_antisymm (mk_quotient_le.trans ((mk_subtype_le _).trans
-    (RelationalConfiguration.mk_le_continuum Language.graph ℕ))) ?_
+      (Subtype.val : modelsOf (V := ℕ) equivalenceRelationSentence → _))) = 𝔠 :=
   -- The Cantor family is injective up to equivalence at depth `ω`.
-  let f (z : ℕ → Bool) : Quotient ((bfEquivSetoid Language.graph ℕ Ordinal.omega0.{0}).comap
-      (Subtype.val : modelsOf (V := ℕ) equivalenceRelationSentence → _)) :=
-    Quotient.mk _ ⟨_, equivalenceRelationCantorFamily_mem_modelsOf z⟩
-  have hf : Function.Injective f := fun _ _ h =>
-    bfEquivSetoid_omega0_equivalenceRelationCantorFamily_iff.mp (Quotient.exact h :)
-  simpa using mk_le_of_injective hf
+  Setoid.HasCantorAntichainOn.mk_quotient_comap_eq_continuum <|
+    Setoid.hasCantorAntichainOn_iff.2 ⟨_, continuous_equivalenceRelationCantorFamily,
+      equivalenceRelationCantorFamily_mem_modelsOf, fun _ _ hne h =>
+        hne (bfEquivSetoid_omega0_equivalenceRelationCantorFamily_iff.1 h)⟩
 
 /-- On the models on `ℕ` of `equivalenceRelationSentence`, back-and-forth equivalence at depth
 `ω` is not isolated by the finite depths. -/
