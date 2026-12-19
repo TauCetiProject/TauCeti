@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Topology.Algebra.Group.ContractingSubgroup
+public import TauCeti.Topology.Algebra.Group.ContinuousAut.ContractingSubgroup
 public import TauCeti.Topology.Algebra.Group.SplitCoordinates.Growth
 
 /-!

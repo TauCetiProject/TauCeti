@@ -75,7 +75,9 @@ theorem exists_norm_coord_div_le {K : Set G} (hK : IsCompact K) :
   exact ⟨M, hM, fun x hx y ↦ by
     simpa [div_eq_mul_inv] using h x⁻¹ (mem_image_of_mem _ hx) y x⟩
 
-/-- At depth `k`, one mesh controls all displacements through time `k - 1`. -/
+/-- For a compact set `K` and an identity neighborhood `U`, there is an integer `q > 1`
+with the following property. If `x ∈ K` and each coordinate of `y` differs from the
+corresponding coordinate of `x` by less than `q⁻ᵏ`, then `D^[j] (y / x) ∈ U` for each `j < k`. -/
 theorem exists_iterate_div_mem_of_abs_coord_sub_lt {K U : Set G} (hK : IsCompact K) (hU : U ∈ 𝓝 1) :
     ∃ q : ℕ, 1 < q ∧ ∀ x ∈ K, ∀ y : G, ∀ k : ℕ,
       (∀ i, |C.coord y i - C.coord x i| < ((q : ℝ) ^ k)⁻¹) →

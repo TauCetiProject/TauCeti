@@ -69,7 +69,9 @@ theorem scalar_sub (i : ι) (x y : X) :
     C.scalar L i y - C.scalar L i x = C.coord (L.lift y) i - C.coord (L.lift x) i := by
   simp [scalar]
 
-/-- The scalar coordinates control every displacement up to the mesh depth. -/
+/-- There is an integer `q > 1` with the following property. If all scalar coordinates
+of `x` and `y` differ by less than `q⁻ᵏ`, then `D^[j] (L.lift y / L.lift x) ∈ L.U`
+for each `j < k`. -/
 theorem exists_iterate_div_lift_mem_of_abs_scalar_sub_lt [ContinuousInv G] :
     ∃ q : ℕ, 1 < q ∧ ∀ x y : X, ∀ k : ℕ,
       (∀ i, |C.scalar L i y - C.scalar L i x| < ((q : ℝ) ^ k)⁻¹) →
