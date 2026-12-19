@@ -9,6 +9,7 @@ public import Mathlib.NumberTheory.ModularForms.Derivative
 public import Mathlib.NumberTheory.ModularForms.QExpansion
 public import Mathlib.Analysis.SpecialFunctions.Complex.LogDeriv
 public import TauCeti.Analysis.ODE.Complex.RegularSingularPoint
+public import TauCeti.NumberTheory.ModularForms.QExpansion.Basic
 
 /-!
 # Second-order modular equations in a cusp coordinate
@@ -30,13 +31,6 @@ open scoped BigOperators Manifold Topology
 namespace TauCeti.ModularCovariantDifferentialEquations
 
 open Derivative
-
-/-- Away from the cusp, `(UpperHalfPlane.cuspFunction 1)` is evaluation at the logarithmic lift. -/
-theorem cuspPullback_apply {F : ℍ → ℂ} {q : ℂ} (hq : q ≠ 0) :
-    (UpperHalfPlane.cuspFunction 1) F q = F (UpperHalfPlane.ofComplex
-      ((Function.Periodic.invQParam 1) q)) := by
-  simpa only [UpperHalfPlane.cuspFunction, Function.comp_apply] using
-    Function.Periodic.cuspFunction_eq_of_ne_zero 1 (F ∘ UpperHalfPlane.ofComplex) hq
 
 /-- The Euler derivation `q d/dq` in a cusp coordinate. -/
 def eulerDeriv (y : ℂ → ℂ) (q : ℂ) : ℂ := q * deriv y q
@@ -66,7 +60,7 @@ theorem hasDerivAt_cuspPullback {F : ℍ → ℂ} (hF : MDiff F) {q : ℂ}
   apply (hdiff.hasDerivAt.comp q hinv).congr_of_eventuallyEq
   filter_upwards [eventually_ne_nhds hq0] with z hz
   simpa only [UpperHalfPlane.cuspFunction, Function.comp_apply] using
-    Function.Periodic.cuspFunction_eq_of_ne_zero 1 (F ∘ UpperHalfPlane.ofComplex) hz
+    TauCeti.UpperHalfPlane.cuspFunction_of_ne_zero (h := 1) hz F
 
 /-- A holomorphic upper-half-plane function has a differentiable cusp pullback on the slit
 punctured unit disc. -/
@@ -105,8 +99,10 @@ theorem cuspPullback_serreDerivative (k : ℂ) {F : ℍ → ℂ} (hF : MDiff F) 
       (UpperHalfPlane.cuspFunction 1 EisensteinSeries.E2) ((UpperHalfPlane.cuspFunction 1) F) q :=
       by
   have hq0 : q ≠ 0 := slitPlane_ne_zero hq
-  rw [cuspPullback_apply hq0, serreEuler, eulerDeriv_cuspPullback hF hq hq1,
-    cuspPullback_apply hq0, cuspPullback_apply hq0]
+  rw [TauCeti.UpperHalfPlane.cuspFunction_of_ne_zero (h := 1) hq0, serreEuler,
+    eulerDeriv_cuspPullback hF hq hq1,
+    TauCeti.UpperHalfPlane.cuspFunction_of_ne_zero (h := 1) hq0,
+    TauCeti.UpperHalfPlane.cuspFunction_of_ne_zero (h := 1) hq0]
   rfl
 
 /-- The inner Serre derivative agrees as a germ with the cusp pullback of the native inner
@@ -146,19 +142,19 @@ theorem secondOrderSerreEuler_cuspPullback (k : ℂ) {B₁ B₀ F : ℍ → ℂ}
     rw [hinner.deriv_eq]
   have he2 : (UpperHalfPlane.cuspFunction 1 EisensteinSeries.E2) q =
       EisensteinSeries.E2 (UpperHalfPlane.ofComplex ((Function.Periodic.invQParam 1) q)) := by
-    exact cuspPullback_apply hq0
+    exact TauCeti.UpperHalfPlane.cuspFunction_of_ne_zero (h := 1) hq0 _
   have hB₁ : (UpperHalfPlane.cuspFunction 1) B₁ q = B₁ (UpperHalfPlane.ofComplex
     ((Function.Periodic.invQParam 1) q)) :=
-    cuspPullback_apply hq0
+    TauCeti.UpperHalfPlane.cuspFunction_of_ne_zero (h := 1) hq0 _
   have hB₀ : (UpperHalfPlane.cuspFunction 1) B₀ q = B₀ (UpperHalfPlane.ofComplex
     ((Function.Periodic.invQParam 1) q)) :=
-    cuspPullback_apply hq0
+    TauCeti.UpperHalfPlane.cuspFunction_of_ne_zero (h := 1) hq0 _
   have hFq : (UpperHalfPlane.cuspFunction 1) F q = F (UpperHalfPlane.ofComplex
     ((Function.Periodic.invQParam 1) q)) :=
-    cuspPullback_apply hq0
+    TauCeti.UpperHalfPlane.cuspFunction_of_ne_zero (h := 1) hq0 _
   have hDF : (UpperHalfPlane.cuspFunction 1) (serreDerivative k F) q =
       serreDerivative k F (UpperHalfPlane.ofComplex ((Function.Periodic.invQParam 1) q)) :=
-    cuspPullback_apply hq0
+    TauCeti.UpperHalfPlane.cuspFunction_of_ne_zero (h := 1) hq0 _
   rw [secondOrderSerreEuler, serreEuler, htheta, hinner.self_of_nhds,
     eulerDeriv_cuspPullback (serreDerivative_mdifferentiable k hF) hq hq1,
     secondOrderSerreOperator, he2, hB₁, hB₀, hFq, hDF]
@@ -273,6 +269,28 @@ theorem secondOrderSerreOperator_eq_zero_of_ordinary (k : ℂ) {B₁ B₀ F : �
     modularOrdinaryZeroCoeff k B₁ B₀ q * (UpperHalfPlane.cuspFunction 1) F q) = 0
   rw [hode, mul_zero]
 
+/-- A locally equal ordinary solution transfers both differentiability and its Serre equation. -/
+private theorem transfer_of_ordinary_germ (k : ℂ) {B₁ B₀ F : ℍ → ℂ} {w : ℂ → ℂ}
+    (hF : MDiff F) {q : ℂ} {r : ℝ} (hq : q ∈ slitPlane) (hqr : ‖q‖ < r)
+    (hq1 : ‖q‖ < 1)
+    (heq : Set.EqOn (UpperHalfPlane.cuspFunction 1 F) w
+      {z | z ∈ slitPlane ∧ ‖z‖ < r ∧ ‖z‖ < 1})
+    (hode : deriv (deriv w) q + modularOrdinaryFirstCoeff k B₁ q * deriv w q +
+      modularOrdinaryZeroCoeff k B₁ B₀ q * w q = 0) :
+    DifferentiableAt ℂ (UpperHalfPlane.cuspFunction 1 F) q ∧
+      secondOrderSerreOperator k B₁ B₀ F
+        (UpperHalfPlane.ofComplex ((Function.Periodic.invQParam 1) q)) = 0 := by
+  refine ⟨differentiableAt_cuspPullback hF hq hq1, ?_⟩
+  have hmem : q ∈ {z : ℂ | z ∈ slitPlane ∧ ‖z‖ < r ∧ ‖z‖ < 1} := ⟨hq, hqr, hq1⟩
+  have hopen : IsOpen {z : ℂ | z ∈ slitPlane ∧ ‖z‖ < r ∧ ‖z‖ < 1} :=
+    isOpen_slitPlane.inter ((isOpen_lt continuous_norm continuous_const).inter
+      (isOpen_lt continuous_norm continuous_const))
+  have hderiv := heq.deriv hopen
+  have hsecond := hderiv.deriv hopen
+  apply secondOrderSerreOperator_eq_zero_of_ordinary k hF hq hq1
+  rw [hsecond hmem, hderiv hmem, heq hmem]
+  exact hode
+
 /-- If the cusp pullback of a given holomorphic `F` agrees with the Frobenius series
 on the slit disc of radius `min r 1`, then the coefficient series is summable
 for `‖q‖ < r` and `F` satisfies the Serre equation at the corresponding lifts
@@ -304,14 +322,8 @@ theorem regularSingular_modular_solution (k ρ : ℂ) {B₁ B₀ F : ℍ → ℂ
   · intro q hq
     exact (differentiableAt_cuspPullback hF hq.1 hq.2.2).differentiableWithinAt
   · intro q hq hqr hq1
-    apply secondOrderSerreOperator_eq_zero_of_ordinary k hF hq hq1
-    have heq : (UpperHalfPlane.cuspFunction 1) F =ᶠ[𝓝 q] (fun z ↦ z ^ ρ * ∑' s, a s * z ^ s) := by
-      filter_upwards [isOpen_slitPlane.mem_nhds hq,
-        Metric.isOpen_ball.mem_nhds (show q ∈ Metric.ball (0 : ℂ) r by simpa using hqr),
-        Metric.isOpen_ball.mem_nhds (show q ∈ Metric.ball (0 : ℂ) 1 by simpa using hq1)]
-        with z hz hzr hz1
-      exact hseries z hz (by simpa using hzr) (by simpa using hz1)
-    rw [heq.deriv.deriv_eq, heq.deriv_eq, heq.eq_of_nhds]
+    apply (transfer_of_ordinary_germ k hF hq hqr hq1
+      (fun z hz ↦ hseries z hz.1 hz.2.1 hz.2.2) ?_).2
     simpa using hreg.2.2 q (by simpa using hq) (by simpa using hqr)
 
 /-- If the cusp pullback of a given holomorphic `F` agrees with the resonant
@@ -354,16 +366,8 @@ theorem regularSingular_log_modular_solution (k α₁ α₂ c : ℂ) (N : ℕ)
   · intro q hq
     exact (differentiableAt_cuspPullback hF hq.1 hq.2.2).differentiableWithinAt
   · intro q hq hqr hq1
-    apply secondOrderSerreOperator_eq_zero_of_ordinary k hF hq hq1
-    have heq : (UpperHalfPlane.cuspFunction 1) F =ᶠ[𝓝 q]
-        (fun z ↦ z ^ α₂ * (∑' s, b s * z ^ s) +
-          c * (z ^ α₁ * (∑' s, a s * z ^ s) * log z)) := by
-      filter_upwards [isOpen_slitPlane.mem_nhds hq,
-        Metric.isOpen_ball.mem_nhds (show q ∈ Metric.ball (0 : ℂ) r by simpa using hqr),
-        Metric.isOpen_ball.mem_nhds (show q ∈ Metric.ball (0 : ℂ) 1 by simpa using hq1)]
-        with z hz hzr hz1
-      exact hseries z hz (by simpa using hzr) (by simpa using hz1)
-    rw [heq.deriv.deriv_eq, heq.deriv_eq, heq.eq_of_nhds]
+    apply (transfer_of_ordinary_germ k hF hq hqr hq1
+      (fun z hz ↦ hseries z hz.1 hz.2.1 hz.2.2) ?_).2
     simpa using hreg.2.2 q (by simpa using hq) (by simpa using hqr)
 
 end TauCeti.ModularCovariantDifferentialEquations
