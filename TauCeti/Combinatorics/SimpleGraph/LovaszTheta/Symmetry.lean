@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Combinatorics.SimpleGraph.AdjMatrix.Eigenvalues
+public import Mathlib.Analysis.Real.Sqrt
 public import TauCeti.Combinatorics.SimpleGraph.LovaszTheta.Basic
 public import TauCeti.Combinatorics.SimpleGraph.Transitive
 import TauCeti.Analysis.Matrix.GramFactorization
@@ -15,10 +15,9 @@ import TauCeti.Combinatorics.SimpleGraph.LovaszTheta.ThreeForms
 import TauCeti.LinearAlgebra.Matrix.Trace.Basic
 
 /-!
-# The Lovász theta function of vertex-transitive and regular graphs
+# The Lovász theta function of vertex-transitive graphs
 
-This file proves Lovász's complement equality for vertex-transitive graphs and the
-Hoffman–Lovász spectral ratio bound for regular graphs.
+This file proves Lovász's complement equality for vertex-transitive graphs.
 
 For every finite simple graph `G` on `n` vertices, `n ≤ ϑ(G) * ϑ(Gᶜ)`
 (`SimpleGraph.card_le_lovaszTheta_mul_compl`). When `G` is vertex-transitive, both sides vanish on
@@ -29,34 +28,19 @@ maximizer as a Gram matrix yields an orthonormal representation of `Gᶜ` with h
 `n / ϑ(G)`, giving the matching upper bound `ϑ(G) * ϑ(Gᶜ) = n`. In particular, every
 self-complementary vertex-transitive graph satisfies `ϑ(G) = √n`.
 
-For a `d`-regular graph `G` on a nonempty vertex type with smallest adjacency eigenvalue `λₙ`, if
-`d = 0` then `G = ⊥` and `λₙ = 0`, so the multiplicative ratio bound
-`ϑ(G) * (d - λₙ) ≤ n * (-λₙ)` holds trivially (`0 ≤ 0`). When `d ≠ 0`, we have `d - λₙ > 0`, the
-matrix `A = J + x • G.adjMatrix ℝ` with `x = -n / (d - λₙ)` is `1` on the diagonal and non-edges,
-and the spectral quadratic-form bound
-`SimpleGraph.IsRegularOfDegree.dotProduct_mulVec_ones_add_smul_adjMatrix_le` shows that
-`(x * λₙ) • I - A` is positive semidefinite, yielding `ϑ(G) * (d - λₙ) ≤ n * (-λₙ)` and hence
-`ϑ(G) ≤ n * (-λₙ) / (d - λₙ)`.
-
 ## Main results
 
 * `SimpleGraph.IsVertexTransitive.lovaszTheta_mul_compl`: for a vertex-transitive graph `G` on `n`
   vertices, `G.lovaszTheta * Gᶜ.lovaszTheta = n`.
 * `SimpleGraph.IsVertexTransitive.lovaszTheta_eq_sqrt_card`: for a self-complementary
   vertex-transitive graph `G` on `n` vertices, `G.lovaszTheta = √n`.
-* `SimpleGraph.IsRegularOfDegree.lovaszTheta_mul_le`: for a `d`-regular graph `G` on a nonempty
-  vertex type with smallest adjacency eigenvalue `λₙ`,
-  `G.lovaszTheta * (d - λₙ) ≤ n * (-λₙ)`.
-* `SimpleGraph.IsRegularOfDegree.lovaszTheta_le_div`: for a `d`-regular graph `G` with `d ≠ 0` on
-  a nonempty vertex type with smallest adjacency eigenvalue `λₙ`,
-  `G.lovaszTheta ≤ n * (-λₙ) / (d - λₙ)`.
 
 ## References
 
 * L. Lovász, *On the Shannon capacity of a graph*, IEEE Trans. Inform. Theory 25 (1979), 1–7,
-  Theorems 8 and 9.
-* D. E. Knuth, *The sandwich theorem*, Electron. J. Combin. 1 (1994), #A1, Lemma 24, (24.2),
-  pp. 27–28, and Theorem 25, pp. 29–30.
+  Theorem 8.
+* D. E. Knuth, *The sandwich theorem*, Electron. J. Combin. 1 (1994), #A1, Theorem 25,
+  pp. 29–30.
 -/
 
 public section
@@ -67,8 +51,6 @@ open scoped InnerProductSpace
 namespace SimpleGraph
 
 variable {V : Type*} [Fintype V] {G : SimpleGraph V}
-
-/-! ### Vertex-transitive graphs -/
 
 -- proof-specific: single-caller averaging step for the Lovász theta complement bound
 /-- Averaging a semidefinite maximizer of `ϑ(G)` over the automorphism group `G ≃g G` produces an
@@ -90,16 +72,17 @@ private lemma exists_invariant_lovaszTheta_maximizer [Nonempty V] (G : SimpleGra
     refine Matrix.PosSemidef.smul ?_ (inv_nonneg.2 hcard_pos.le)
     exact Matrix.posSemidef_sum univ fun φ _ ↦ hBpsd.submatrix φ
   have hMtr : M.trace = 1 := by
-    have hφ (φ : G ≃g G) : (B.submatrix φ φ).trace = 1 :=
-      (Matrix.trace_reindex_self φ.toEquiv.symm B).trans hBtr
+    have hφ (φ : G ≃g G) : (B.submatrix φ φ).trace = B.trace := by
+      simpa only [Matrix.reindex_apply, Equiv.symm_symm, RelIso.coe_fn_toEquiv] using
+        Matrix.trace_reindex_self φ.toEquiv.symm B
     rw [hM, Matrix.trace_smul, Matrix.trace_sum]
-    simp [hφ, hcard_pos.ne']
+    simp [hφ, hBtr, hcard_pos.ne']
   have hMadj : ∀ i j, G.Adj i j → M i j = 0 := fun i j hij ↦ by
     rw [hMapply, sum_eq_zero fun φ _ ↦ hBadj _ _ (φ.map_rel_iff.2 hij), mul_zero]
   have hMsum : ∑ i, ∑ j, M i j = G.lovaszTheta := by
     have hφ (φ : G ≃g G) : ∑ i : V, ∑ j : V, B (φ i) (φ j) = G.lovaszTheta :=
-      (Fintype.sum_equiv φ.toEquiv _ (fun x ↦ ∑ y, B x y) fun i ↦
-        Fintype.sum_equiv φ.toEquiv _ (fun y ↦ B (φ i) y) fun _ ↦ rfl).trans hBsum
+      (Fintype.sum_bijective φ φ.bijective _ (fun x ↦ ∑ y, B x y) fun i ↦
+        Fintype.sum_bijective φ φ.bijective _ (fun y ↦ B (φ i) y) fun _ ↦ rfl).trans hBsum
     calc ∑ i, ∑ j, M i j
         = (Fintype.card (G ≃g G) : ℝ)⁻¹ * ∑ φ : G ≃g G, ∑ i : V, ∑ j : V, B (φ i) (φ j) := by
           simp_rw [hMapply, ← mul_sum]
@@ -109,7 +92,8 @@ private lemma exists_invariant_lovaszTheta_maximizer [Nonempty V] (G : SimpleGra
   have hMinv (ψ : G ≃g G) (i j : V) : M (ψ i) (ψ j) = M i j := by
     rw [hMapply, hMapply]
     congr 1
-    exact Equiv.sum_comp (Equiv.mulRight ψ) (fun φ : G ≃g G ↦ B (φ i) (φ j))
+    simpa only [Equiv.coe_mulRight, RelIso.mul_apply] using
+      Equiv.sum_comp (Equiv.mulRight ψ) (fun φ : G ≃g G ↦ B (φ i) (φ j))
   exact ⟨M, hMpsd, hMtr, hMadj, hMsum, hMinv⟩
 
 -- proof-specific: single-caller diagonal and column-sum extraction for the complement bound
@@ -208,53 +192,5 @@ theorem IsVertexTransitive.lovaszTheta_eq_sqrt_card (hG : G.IsVertexTransitive)
     conv_lhs => rhs; rw [e.lovaszTheta_eq]
     exact hG.lovaszTheta_mul_compl
   rw [← sqrt_sq (lovaszTheta_nonneg G), hsq]
-
-/-! ### The Hoffman–Lovász ratio bound for regular graphs -/
-
-/-- **The Hoffman–Lovász ratio bound for `ϑ`.** For a `d`-regular graph `G` on a nonempty vertex
-type with smallest adjacency eigenvalue `λₙ`, `ϑ(G) * (d - λₙ) ≤ n * (-λₙ)`. -/
-theorem IsRegularOfDegree.lovaszTheta_mul_le [Nonempty V] [DecidableEq V] [DecidableRel G.Adj]
-    {d : ℕ} (hd : G.IsRegularOfDegree d) :
-    G.lovaszTheta * (d - G.smallestEigenvalue) ≤ Fintype.card V * -G.smallestEigenvalue := by
-  rcases eq_or_ne d 0 with rfl | hd₀
-  · have hbot : G = ⊥ := maxDegree_eq_zero_iff.mp hd.maxDegree_eq
-    subst hbot
-    simp [smallestEigenvalue_bot]
-  have hdpos : (0 : ℝ) < d := Nat.cast_pos.2 (Nat.pos_of_ne_zero hd₀)
-  have hdenom : 0 < (d : ℝ) - G.smallestEigenvalue := by linarith [G.smallestEigenvalue_nonpos]
-  set n : ℝ := (Fintype.card V : ℝ)
-  set x : ℝ := -n / (d - G.smallestEigenvalue)
-  have hxd : n + x * d = x * G.smallestEigenvalue := by
-    simp only [x]
-    field_simp [hdenom.ne']
-    ring
-  set A : Matrix V V ℝ := Matrix.of (fun _ _ ↦ (1 : ℝ)) + x • G.adjMatrix ℝ
-  have hAG : ∀ i j, ¬G.Adj i j → A i j = 1 := fun i j hij ↦ by simp [A, adjMatrix_apply, hij]
-  have hAh : A.IsHermitian :=
-    IsHermitian.add (by ext i j; simp) ((G.isHermitian_adjMatrix ℝ).smul (IsSelfAdjoint.all x))
-  have hpsd : ((x * G.smallestEigenvalue) • (1 : Matrix V V ℝ) - A).PosSemidef := by
-    refine posSemidef_iff_dotProduct_mulVec.2 ⟨(isHermitian_one.smul
-      (IsSelfAdjoint.all _)).sub hAh, fun y ↦ ?_⟩
-    simp only [sub_mulVec, smul_mulVec, one_mulVec, dotProduct_sub, dotProduct_smul, smul_eq_mul,
-      star_trivial, sub_nonneg]
-    exact hd.dotProduct_mulVec_ones_add_smul_adjMatrix_le hxd.le y
-  have hmul : G.lovaszTheta * (d - G.smallestEigenvalue) ≤
-      (x * G.smallestEigenvalue) * (d - G.smallestEigenvalue) :=
-    mul_le_mul_of_nonneg_right (G.lovaszTheta_le_of_posSemidef_smul_one_sub hAG hpsd) hdenom.le
-  refine hmul.trans_eq ?_
-  simp only [x]
-  field_simp [hdenom.ne']
-
-/-- **The Hoffman–Lovász ratio bound in quotient form.** For a `d`-regular graph `G` with `d ≠ 0`
-on a nonempty vertex type, `ϑ(G) ≤ n * (-λₙ) / (d - λₙ)`. -/
-theorem IsRegularOfDegree.lovaszTheta_le_div [Nonempty V] [DecidableEq V] [DecidableRel G.Adj]
-    {d : ℕ} (hd : G.IsRegularOfDegree d) (hd₀ : d ≠ 0) :
-    G.lovaszTheta ≤
-      Fintype.card V * -G.smallestEigenvalue / (d - G.smallestEigenvalue) := by
-  have hdenom : 0 < (d : ℝ) - G.smallestEigenvalue := by
-    have hdpos : (0 : ℝ) < d := Nat.cast_pos.2 (Nat.pos_of_ne_zero hd₀)
-    linarith [G.smallestEigenvalue_nonpos]
-  rw [le_div_iff₀ hdenom]
-  exact hd.lovaszTheta_mul_le
 
 end SimpleGraph
