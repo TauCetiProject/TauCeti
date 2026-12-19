@@ -82,8 +82,8 @@ The expansions of `I_n` are those of `J_n` at `iz`, through
 `Complex.besselI_int_eq_neg_I_zpow_mul_besselJ_I_mul`; the expansion of `e^{z cos θ}` interleaves
 its odd and even parts.
 
-Neumann’s addition theorem uses uniqueness of Laurent coefficients to identify `J_n(z)` with
-`TauCeti.expLaurentCoeff (z / 2) (-z / 2) n`, then applies
+Neumann’s addition theorem identifies `J_n(z)` with `TauCeti.expLaurentCoeff (z / 2) (-z / 2) n`
+through `TauCeti.expLaurentCoeff_div_two_neg_div_two`, then applies
 `TauCeti.hasSum_expLaurentCoeff_mul_expLaurentCoeff`.
 
 The generating function and the cosine and sine series are adapted from
