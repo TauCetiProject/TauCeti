@@ -10,7 +10,7 @@ public import Mathlib.MeasureTheory.Integral.Average
 public import Mathlib.MeasureTheory.Measure.Haar.Basic
 import TauCeti.Analysis.InnerProductSpace.Harmonic.MeanValue.Basic
 import TauCeti.Analysis.PDE.PoissonIntegral.Ball
-import TauCeti.MeasureTheory.Integral.SubMeanValue
+import TauCeti.MeasureTheory.Integral.SubMeanValue.Basic
 
 /-!
 # The converse of the mean-value property
@@ -28,7 +28,7 @@ is harmonic, as in Perron's method for the Dirichlet problem.
 
 The first ingredient is the **maximum principle for the sub-mean-value property**
 (`IsCompact.le_of_le_setAverage_ball_le_frontier`, in
-`TauCeti.MeasureTheory.Integral.SubMeanValue`):
+`TauCeti.MeasureTheory.Integral.SubMeanValue.Basic`):
 if `u` is continuous on a compact set `K` and `u x ≤ ⨍ y in ball x r, u y ∂μ` for arbitrarily
 small `r` at every interior point `x`, then `u` is bounded on `K` by its bounds on `frontier K`.
 
