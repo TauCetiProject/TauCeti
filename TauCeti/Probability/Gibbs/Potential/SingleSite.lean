@@ -154,6 +154,37 @@ theorem singleSiteLaw_eq_smul (i : I) (ω : I → E) :
   rw [singleSiteDensity_def, ← hZ, ENNReal.ofReal_div_of_pos (ENNReal.toReal_pos hZ0 hZtop),
     ENNReal.ofReal_toReal hZtop, div_eq_mul_inv, mul_comm]
 
+section Tilted
+
+variable [Countable I] {Φ ρ}
+
+/-- Admissibility makes the single-site Boltzmann weight integrable. -/
+theorem integrable_exp_neg_hamiltonian_singleton (hΦ : Φ.IsAdmissible ρ) (i : I) (ω : I → E) :
+    Integrable (fun y ↦ Real.exp (-Φ.hamiltonian {i} (update ω i y))) ρ := by
+  have hm : AEStronglyMeasurable (fun y ↦ Real.exp (-Φ.hamiltonian {i} (update ω i y))) ρ :=
+    (Real.measurable_exp.comp ((hΦ.measurable_hamiltonian {i}).comp
+      (measurable_update ω)).neg).aestronglyMeasurable
+  have hnn : 0 ≤ᵐ[ρ] fun y ↦ Real.exp (-Φ.hamiltonian {i} (update ω i y)) :=
+    ae_of_all _ fun _ ↦ (Real.exp_pos _).le
+  refine ⟨hm, (hasFiniteIntegral_iff_ofReal hnn).2 ?_⟩
+  rw [← partitionFunctionWith_singleton]
+  exact (hΦ.partitionFunctionWith_ne_top {i} ω).lt_top
+
+/-- The single-site law is the exponential tilt by minus the single-site energy. -/
+theorem singleSiteLaw_eq_tilted (hΦ : Φ.IsAdmissible ρ) (i : I) (ω : I → E) :
+    Φ.singleSiteLaw ρ i ω = ρ.tilted fun y ↦ -Φ.hamiltonian {i} (update ω i y) := by
+  have hm := (integrable_exp_neg_hamiltonian_singleton hΦ i ω).aestronglyMeasurable
+  have hnn : 0 ≤ᵐ[ρ] fun y ↦ Real.exp (-Φ.hamiltonian {i} (update ω i y)) :=
+    ae_of_all _ fun _ ↦ (Real.exp_pos _).le
+  have hZ : (Φ.partitionFunctionWith ρ {i} ω).toReal =
+      ∫ y, Real.exp (-Φ.hamiltonian {i} (update ω i y)) ∂ρ := by
+    rw [integral_eq_lintegral_of_nonneg_ae hnn hm, partitionFunctionWith_singleton]
+  ext A hA
+  rw [singleSiteLaw_def, withDensity_apply _ hA, tilted_apply' _ _ hA]
+  simp only [singleSiteDensity_def, hZ]
+
+end Tilted
+
 /-- The single-site law is a probability measure when the partition function is finite and
 nonzero. -/
 theorem isProbabilityMeasure_singleSiteLaw {i : I} {ω : I → E}

@@ -10,6 +10,7 @@ public import Mathlib.Probability.Kernel.WithDensity
 
 import Mathlib.Probability.Kernel.MeasurableIntegral
 import TauCeti.Analysis.SpecialFunctions.Sigmoid
+import TauCeti.MeasureTheory.Measure.MeasurableHull
 import TauCeti.MeasureTheory.Measure.PiWithDensity
 import TauCeti.MeasureTheory.Measure.WithDensity
 
@@ -286,3 +287,58 @@ theorem sigmaFinite_of_integrable_exp {α : Type*} [MeasurableSpace α] {μ : Me
   infer_instance
 
 end MeasureTheory.Measure
+
+namespace TauCeti
+
+variable {α : Type*} {mα : MeasurableSpace α} {μ : Measure α} {f g : α → ℝ} {l u : ℝ}
+
+/-- If `l ≤ f - g ≤ u` almost everywhere, the logarithms of the exponential integrals of `f` and
+`g` differ by an amount in `[l, u]`. -/
+theorem log_integral_exp_sub_mem_Icc [NeZero μ] (hf : Integrable (fun x ↦ exp (f x)) μ)
+    (hg : Integrable (fun x ↦ exp (g x)) μ) (h : ∀ᵐ x ∂μ, l ≤ f x - g x ∧ f x - g x ≤ u) :
+    l ≤ log (∫ x, exp (f x) ∂μ) - log (∫ x, exp (g x) ∂μ) ∧
+      log (∫ x, exp (f x) ∂μ) - log (∫ x, exp (g x) ∂μ) ≤ u := by
+  have key {f g : α → ℝ} (hf : Integrable (fun x ↦ exp (f x)) μ)
+      (hg : Integrable (fun x ↦ exp (g x)) μ) {c : ℝ} (h : ∀ᵐ x ∂μ, f x ≤ c + g x) :
+      log (∫ x, exp (f x) ∂μ) ≤ c + log (∫ x, exp (g x) ∂μ) := by
+    calc log (∫ x, exp (f x) ∂μ)
+        ≤ log (∫ x, exp c * exp (g x) ∂μ) := by
+          refine Real.log_le_log (integral_exp_pos hf) (integral_mono_ae hf (hg.const_mul _) ?_)
+          filter_upwards [h] with x hx
+          rw [← Real.exp_add]
+          exact Real.exp_le_exp.2 hx
+      _ = c + log (∫ x, exp (g x) ∂μ) := by
+          rw [integral_const_mul, Real.log_mul (Real.exp_pos c).ne' (integral_exp_pos hg).ne',
+            Real.log_exp]
+  have hu := key hf hg (c := u) (h.mono fun x hx ↦ by linarith [hx.2])
+  have hl := key hg hf (c := -l) (h.mono fun x hx ↦ by linarith [hx.1])
+  constructor <;> linarith
+
+/-- **Total variation between exponential tilts.** If `l ≤ f - g ≤ u` almost everywhere for the
+nonzero measure `μ`, the tilts of `μ` by `f` and by `g` give every event probabilities that differ
+by at most `tanh ((u - l) / 4)`. The set `A` need not be measurable. -/
+theorem abs_tilted_real_sub_le_tanh [NeZero μ] (hf : Integrable (fun x ↦ exp (f x)) μ)
+    (hg : Integrable (fun x ↦ exp (g x)) μ) (h : ∀ᵐ x ∂μ, l ≤ f x - g x ∧ f x - g x ≤ u)
+    (A : Set α) :
+    |(μ.tilted f).real A - (μ.tilted g).real A| ≤ tanh ((u - l) / 4) := by
+  have hlu : l ≤ u := by
+    obtain ⟨x, hx⟩ := h.exists
+    exact hx.1.trans hx.2
+  have _ := isProbabilityMeasure_tilted hf
+  have _ := isProbabilityMeasure_tilted hg
+  wlog hA : MeasurableSet A generalizing A
+  · -- the two tilts have a common measurable hull of `A`
+    set B := toMeasurable (μ.tilted f + μ.tilted g) A
+    have hf' : (μ.tilted f).real B = (μ.tilted f).real A := by
+      rw [measureReal_def, measureReal_def,
+        Measure.measure_toMeasurable_add_left (measure_ne_top _ A)]
+    have hg' : (μ.tilted g).real B = (μ.tilted g).real A := by
+      rw [measureReal_def, measureReal_def,
+        Measure.measure_toMeasurable_add_right (measure_ne_top _ A)]
+    rw [← hf', ← hg']
+    exact this B (measurableSet_toMeasurable _ _)
+  have := Measure.sigmaFinite_of_integrable_exp hf
+  rw [measureReal_def, measureReal_def, tilted_apply_eq_div hf, tilted_apply_eq_div hg]
+  exact abs_toReal_setLIntegral_exp_div_sub_le_tanh hlu h hA.nullMeasurableSet
+
+end TauCeti

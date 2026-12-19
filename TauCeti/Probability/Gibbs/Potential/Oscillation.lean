@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Gibbs.Dobrushin
+public import TauCeti.Probability.Gibbs.Potential.Quasilocal
 public import TauCeti.Probability.Gibbs.Potential.SingleSite
 import TauCeti.Analysis.SpecialFunctions.Artanh
 import TauCeti.MeasureTheory.Measure.Tilted
@@ -47,6 +48,11 @@ criterion: when `sup_i ∑_{B ∋ i} (|B| - 1) δ(Φ_B) < 2`, so that the right 
 * `TauCeti.Potential.dobrushinCoeff_gibbsKernelWith_le`: `c_{ij} ≤ ½ ∑_{B ∋ i, j} δ(Φ_B)`.
 * `TauCeti.Potential.tsum_dobrushinCoeff_gibbsKernelWith_le`:
   `∑_j c_{ij} ≤ ½ ∑_{B ∋ i} (|B| - 1) δ(Φ_B)`.
+
+* `TauCeti.Potential.iSup_tsum_dobrushinCoeff_gibbsKernelWith_lt_one` gives Dobrushin's
+  condition when the weighted sums are uniformly below two.
+* `TauCeti.Potential.isUniformlyQuasilocal_gibbsSpecificationWith_of_oscENNReal` gives uniform
+  quasilocality when each weighted sum is finite.
 
 ## References
 
@@ -158,5 +164,28 @@ theorem tsum_dobrushinCoeff_gibbsKernelWith_le (hΦ : Φ.IsAdmissible ρ) (i : I
     simp
   · rw [ENNReal.tsum_mul_right, ← div_eq_mul_inv]
     exact dobrushinCoeff_gibbsKernelWith_le Γ hΦ i j
+
+/-- **Georgii's criterion for Dobrushin's condition**: if
+`sup_i ∑_{B ∋ i} (|B| - 1) δ(Φ_B) < 2`, the Gibbsian specification of `Φ` satisfies
+`sup_i ∑_j c_{ij} < 1`. The one-site energies do not enter. -/
+theorem iSup_tsum_dobrushinCoeff_gibbsKernelWith_lt_one (hΦ : Φ.IsAdmissible ρ)
+    (hosc : ⨆ i, ∑' B : {B : Finset I // i ∈ B},
+      (((B : Finset I).card - 1 : ℕ) : ℝ≥0∞) * Φ.oscENNReal B < 2) :
+    ⨆ i, ∑' j, dobrushinCoeff (fun Λ ↦ ⇑(gibbsKernelWith Γ hΦ Λ)) i j < 1 := by
+  refine (iSup_mono fun i ↦ tsum_dobrushinCoeff_gibbsKernelWith_le Γ hΦ i).trans_lt ?_
+  simp only [div_eq_mul_inv, ← ENNReal.iSup_mul]
+  rw [← div_eq_mul_inv]
+  exact (ENNReal.div_lt_iff (by simp) (by simp)).2 (by simpa using hosc)
+
+/-- **Quasilocality from the oscillations**: if `∑_{B ∋ i} (|B| - 1) δ(Φ_B)` is finite for every
+site `i`, the Gibbsian specification of `Φ` is uniformly quasilocal. The one-site energies may be
+unbounded. -/
+theorem isUniformlyQuasilocal_gibbsSpecificationWith_of_oscENNReal [NeZero ρ]
+    (hΦ : Φ.IsAdmissible ρ)
+    (hosc : ∀ i, ∑' B : {B : Finset I // i ∈ B},
+      (((B : Finset I).card - 1 : ℕ) : ℝ≥0∞) * Φ.oscENNReal B ≠ ∞) :
+    (gibbsSpecificationWith Γ hΦ).IsUniformlyQuasilocal :=
+  isUniformlyQuasilocal_gibbsSpecificationWith Γ hΦ fun _ ↦
+    isQuasilocalFun_hamiltonian_of_oscENNReal fun i _ ↦ hosc i
 
 end TauCeti.Potential

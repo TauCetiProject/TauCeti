@@ -57,6 +57,8 @@ criteria for potentials with an unbounded self-energy are stated with.
   configurations that agree on `Δ`.
   Over a discrete spin space the Hamiltonian is therefore continuous
   (`TauCeti.Potential.IsAbsSummable.continuous_hamiltonian`).
+  `TauCeti.Potential.isQuasilocalFun_hamiltonian_of_oscENNReal` gives quasilocality of `H_Λ`
+  from the finiteness of `∑_{B ∋ i} (|B| - 1) δ(Φ_B)` for `i ∈ Λ`, without bounded energies.
 * `TauCeti.Potential.measurable_hamiltonian`: on countably many sites, the Hamiltonian of a
   potential with measurable energies is measurable when its series converges at every
   configuration.
@@ -384,29 +386,27 @@ theorem IsAbsSummable.abs_hamiltonian_le (hΦ : Φ.IsAbsSummable)
         rw [Summable.tsum_finsetSum fun i _ ↦ summable_subtype_iff_indicator.mp (hΦ i)]
         simp_rw [tsum_subtype]
 
-/-- Changing a configuration only at the site `j` changes the Hamiltonian in `Λ` by at most the
-summed extended oscillations of the energies of the sets that meet `Λ` and contain `j`. No energy
-needs to be bounded, since an unbounded one has oscillation `∞`, and no series needs to converge:
-when the right side is finite, the two Hamiltonian series converge or diverge together.
-Generalizes B. Braams's `abs_singleton_hamiltonian_sub_le` in `lean-MSSS`,
-`MSSS/Lattice/Gibbs/Dobrushin.lean` (<https://github.com/bjbraams/lean-MSSS>). -/
-theorem ofReal_abs_hamiltonian_sub_le_tsum_oscENNReal (Λ : Finset I) {j : I} {ω η : I → S}
-    (h : ∀ k, k ≠ j → ω k = η k) :
+/-- **The change of a Hamiltonian** between two configurations is at most the sum of the
+oscillations of the energies in any family `s` that contains every set meeting `Λ` whose energy
+changes. Convergence of the series of the two Hamiltonians need not be assumed: if the bound is
+finite, then both converge or neither does, and in the latter case both have the value `0`. -/
+theorem ofReal_abs_hamiltonian_sub_le_tsum_oscENNReal_of_eq (Λ : Finset I) {ω η : I → S}
+    {s : Set (Finset I)} (hs : ∀ B, ¬Disjoint B Λ → B ∉ s → Φ B ω = Φ B η) :
     ENNReal.ofReal |Φ.hamiltonian Λ ω - Φ.hamiltonian Λ η| ≤
-      ∑' B : {B : Finset I // ¬Disjoint B Λ ∧ j ∈ B}, Φ.oscENNReal B := by
+      ∑' B : {B : Finset I | ¬Disjoint B Λ ∧ B ∈ s}, Φ.oscENNReal B := by
   set T := {B : Finset I | ¬Disjoint B Λ}
-  set g : T → ℝ≥0∞ := fun B ↦ {B : Finset I | j ∈ B}.indicator Φ.oscENNReal B
-  have hg : ∑' B : T, g B = ∑' B : {B : Finset I // ¬Disjoint B Λ ∧ j ∈ B}, Φ.oscENNReal B := by
+  set g : T → ℝ≥0∞ := fun B ↦ s.indicator Φ.oscENNReal B
+  have hg : ∑' B : T, g B = ∑' B : {B : Finset I | ¬Disjoint B Λ ∧ B ∈ s}, Φ.oscENNReal B := by
     simp only [g]
     rw [tsum_subtype T, indicator_indicator]
-    exact (tsum_subtype (T ∩ {B : Finset I | j ∈ B}) Φ.oscENNReal).symm
-  -- Only the sets containing `j` change their energy, each by at most its oscillation.
+    exact (tsum_subtype (T ∩ s) Φ.oscENNReal).symm
+  -- Only the sets in `s` change their energy, each by at most its oscillation.
   have hf (B : T) : ‖Φ B ω - Φ B η‖ₑ ≤ g B := by
-    by_cases hjB : j ∈ (B : Finset I)
+    by_cases hB : (B : Finset I) ∈ s
     · rw [Real.eNorm_eq_ofReal_abs]
-      simpa [g, indicator_of_mem (s := {B : Finset I | j ∈ B}) hjB] using
+      simpa [g, indicator_of_mem (s := s) hB] using
         Φ.ofReal_abs_sub_le_oscENNReal B ω η
-    · rw [Φ.dependsOn B fun k hk ↦ h k (ne_of_mem_of_not_mem hk hjB), sub_self]
+    · rw [hs B B.property hB, sub_self]
       simp
   rw [← hg]
   rcases eq_or_ne (∑' B : T, g B) ∞ with hS | hS
@@ -425,6 +425,19 @@ theorem ofReal_abs_hamiltonian_sub_le_tsum_oscENNReal (Λ : Finset I) {j : I} {�
     rw [hamiltonian_def, hamiltonian_def, tsum_eq_zero_of_not_summable hω,
       tsum_eq_zero_of_not_summable hη, sub_self, abs_zero, ENNReal.ofReal_zero]
     exact bot_le
+
+/-- Changing a configuration only at the site `j` changes the Hamiltonian in `Λ` by at most the
+summed extended oscillations of the energies of the sets that meet `Λ` and contain `j`. No energy
+needs to be bounded, since an unbounded one has oscillation `∞`, and no series needs to converge:
+when the right side is finite, the two Hamiltonian series converge or diverge together.
+Generalizes B. Braams's `abs_singleton_hamiltonian_sub_le` in `lean-MSSS`,
+`MSSS/Lattice/Gibbs/Dobrushin.lean` (<https://github.com/bjbraams/lean-MSSS>). -/
+theorem ofReal_abs_hamiltonian_sub_le_tsum_oscENNReal (Λ : Finset I) {j : I} {ω η : I → S}
+    (h : ∀ k, k ≠ j → ω k = η k) :
+    ENNReal.ofReal |Φ.hamiltonian Λ ω - Φ.hamiltonian Λ η| ≤
+      ∑' B : {B : Finset I // ¬Disjoint B Λ ∧ j ∈ B}, Φ.oscENNReal B := by
+  exact Φ.ofReal_abs_hamiltonian_sub_le_tsum_oscENNReal_of_eq Λ (s := {B | j ∈ B})
+    fun B _ hjB ↦ Φ.dependsOn B fun k hk ↦ h k (ne_of_mem_of_not_mem hk hjB)
 
 /-- Changing a configuration only at the site `j` changes the Hamiltonian in `Λ` by at most the
 summed oscillations of the energies of the sets that meet `Λ` and contain `j`, assuming only that
@@ -533,6 +546,67 @@ theorem IsAbsSummable.continuous_hamiltonian [TopologicalSpace S] [DiscreteTopol
     (hΦ : Φ.IsAbsSummable) (hb : ∀ B, BddAbove (range fun ω ↦ |Φ B ω|)) (Λ : Finset I) :
     Continuous (Φ.hamiltonian Λ) :=
   (hΦ.isQuasilocalFun_hamiltonian hb Λ).continuous
+
+/-- If `∑_{B ∋ i} (|B| - 1) δ(Φ_B)` is finite for every `i ∈ Λ`, then so is the sum of the
+oscillations of the sets that meet `Λ` and are not contained in it, since these have at least two
+sites. -/
+private theorem tsum_indicator_oscENNReal_ne_top {Λ : Finset I}
+    (hosc : ∀ i ∈ Λ, ∑' B : {B : Finset I // i ∈ B},
+      (((B : Finset I).card - 1 : ℕ) : ℝ≥0∞) * Φ.oscENNReal B ≠ ∞) :
+    ∑' B, {B : Finset I | ¬Disjoint B Λ ∧ ¬B ⊆ Λ}.indicator Φ.oscENNReal B ≠ ∞ := by
+  classical
+  refine ne_top_of_le_ne_top (ENNReal.sum_ne_top.2 hosc) ?_
+  let w : Finset I → ℝ≥0∞ := fun B ↦ ((B.card - 1 : ℕ) : ℝ≥0∞) * Φ.oscENNReal B
+  have hT (i : I) : ∑' B : {B : Finset I // i ∈ B},
+      (((B : Finset I).card - 1 : ℕ) : ℝ≥0∞) * Φ.oscENNReal B =
+        ∑' B, {B : Finset I | i ∈ B}.indicator w B :=
+    tsum_subtype {B : Finset I | i ∈ B} w
+  simp only [hT]
+  rw [← Summable.tsum_finsetSum fun _ _ ↦ CompleteLattice.summable]
+  refine tsum_le_tsum fun B ↦ ?_
+  by_cases hB : B ∈ {B : Finset I | ¬Disjoint B Λ ∧ ¬B ⊆ Λ}
+  swap
+  · rw [indicator_of_notMem hB]
+    exact bot_le
+  obtain ⟨i, hiB, hiΛ⟩ := Finset.not_disjoint_iff.1 hB.1
+  obtain ⟨j, hjB, hjΛ⟩ := Finset.not_subset.1 hB.2
+  have hcard : (1 : ℝ≥0∞) ≤ ((B.card - 1 : ℕ) : ℝ≥0∞) := by
+    have : 2 ≤ B.card := Finset.one_lt_card.2 ⟨i, hiB, j, hjB, fun h ↦ hjΛ (h ▸ hiΛ)⟩
+    exact_mod_cast (show 1 ≤ B.card - 1 by omega)
+  calc _ = Φ.oscENNReal B := indicator_of_mem hB _
+    _ ≤ w B := le_mul_of_one_le_left' hcard
+    _ = {B : Finset I | i ∈ B}.indicator w B :=
+      (indicator_of_mem (s := {B : Finset I | i ∈ B}) hiB w).symm
+    _ ≤ _ := Finset.single_le_sum (f := fun i ↦ {B : Finset I | i ∈ B}.indicator w B)
+      (fun _ _ ↦ bot_le) hiΛ
+
+/-- **Quasilocality of a Hamiltonian from its oscillations.** If `∑_{B ∋ i} (|B| - 1) δ(Φ_B)`
+is finite for every `i ∈ Λ`, then `H_Λ` is quasilocal. The one-site energies may be unbounded. -/
+theorem isQuasilocalFun_hamiltonian_of_oscENNReal {Λ : Finset I}
+    (hosc : ∀ i ∈ Λ, ∑' B : {B : Finset I // i ∈ B},
+      (((B : Finset I).card - 1 : ℕ) : ℝ≥0∞) * Φ.oscENNReal B ≠ ∞) :
+    IsQuasilocalFun (Φ.hamiltonian Λ) := by
+  classical
+  refine isQuasilocalFun_iff.2 fun ε hε ↦ ?_
+  set s : Set (Finset I) := {B | ¬Disjoint B Λ ∧ ¬B ⊆ Λ}
+  have hfin : ∑' B, s.indicator Φ.oscENNReal B ≠ ∞ := tsum_indicator_oscENNReal_ne_top hosc
+  -- all but `ε` of the sum of these oscillations is carried by a finite family `F`
+  obtain ⟨F, hF⟩ := ((ENNReal.tendsto_tsum_compl_atTop_zero hfin).eventually
+    (gt_mem_nhds (ENNReal.ofReal_pos.2 hε))).exists
+  refine ⟨Λ ∪ F.sup id, fun ω η hωη ↦ ?_⟩
+  rw [← ENNReal.ofReal_le_ofReal_iff hε.le]
+  refine (ofReal_abs_hamiltonian_sub_le_tsum_oscENNReal_of_eq (Φ := Φ) Λ
+    (s := {B | ¬B ⊆ Λ ∧ B ∉ F}) fun B _ hB ↦ Φ.dependsOn B fun i hi ↦ hωη i ?_).trans
+      (le_trans ?_ hF.le)
+  · simp only [mem_ofPred_eq, not_and_or, not_not] at hB
+    rcases hB with hB | hB
+    · exact Finset.mem_union_left _ (hB hi)
+    · exact Finset.mem_union_right _ (Finset.mem_sup.2 ⟨B, hB, hi⟩)
+  · rw [tsum_subtype {B : Finset I | ¬Disjoint B Λ ∧ B ∈ {B | ¬B ⊆ Λ ∧ B ∉ F}} Φ.oscENNReal]
+    refine le_of_le_of_eq (tsum_le_tsum fun B ↦ ?_)
+      (tsum_subtype {B | B ∉ F} (s.indicator Φ.oscENNReal)).symm
+    refine indicator_le (fun B hB ↦ ?_) B
+    rw [indicator_of_mem (by exact hB.2.2), indicator_of_mem (by exact ⟨hB.1, hB.2.1⟩)]
 
 variable (Φ) in
 /-- Over a countable spin space in which points are measurable, every energy is measurable, since
