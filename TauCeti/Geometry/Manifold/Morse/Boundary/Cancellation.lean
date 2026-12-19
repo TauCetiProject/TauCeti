@@ -222,7 +222,7 @@ noncomputable def signedMorseCancellationHomotopyEquiv :
     ((hX.signedMorseBoundary 𝔬 hf R).gaussianEliminationHomotopyEquiv p q
       (deg := fun p : criticalPoints 𝓘(ℝ, E) f ↦ manifoldMorseIndex 𝓘(ℝ, E) f p)
       (fun _ _ _ ↦ morseIndex_eq_add_one_of_signedMorseBoundary_single_apply_ne_zero)
-      (h.signedMorseBoundary_comp_signedMorseBoundary hf 𝔬) hpq hu)
+      (h.signedMorseBoundary_comp_signedMorseBoundary hf 𝔬) (by rintro rfl; omega) hu)
 
 /-- The homotopy equivalence cancelling `p` and `q` is the projection of Gaussian elimination at
 `p` and `q` in each degree. -/
@@ -240,7 +240,7 @@ theorem signedMorseCancellationHomotopyEquiv_hom_f (n : ℕ) :
   -- (`signedMorseComplexIso_hom_f`).
   (Category.id_comp _).trans <| LinearMap.gaussianEliminationHomotopyEquiv_hom_f _ p q
     (fun _ _ _ ↦ morseIndex_eq_add_one_of_signedMorseBoundary_single_apply_ne_zero)
-    (h.signedMorseBoundary_comp_signedMorseBoundary hf 𝔬) hpq hu n
+    (h.signedMorseBoundary_comp_signedMorseBoundary hf 𝔬) (by rintro rfl; omega) hu n
 
 /-- The homotopy inverse of the homotopy equivalence cancelling `p` and `q` is the inclusion of
 Gaussian elimination at `p` and `q` in each degree. -/
@@ -258,7 +258,7 @@ theorem signedMorseCancellationHomotopyEquiv_inv_f (n : ℕ) :
   -- (`signedMorseComplexIso_inv_f`).
   (Category.comp_id _).trans <| LinearMap.gaussianEliminationHomotopyEquiv_inv_f _ p q
     (fun _ _ _ ↦ morseIndex_eq_add_one_of_signedMorseBoundary_single_apply_ne_zero)
-    (h.signedMorseBoundary_comp_signedMorseBoundary hf 𝔬) hpq hu n
+    (h.signedMorseBoundary_comp_signedMorseBoundary hf 𝔬) (by rintro rfl; omega) hu n
 
 end IsMorseSmale
 

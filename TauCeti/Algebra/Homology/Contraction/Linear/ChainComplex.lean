@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Homology.Contraction.Linear.GaussianElimination
-public import TauCeti.Algebra.Homology.FinsuppChainComplex
+public import TauCeti.Algebra.Homology.ModuleCat.FinsuppChainComplex
 
 /-!
 # Graded contractions as homotopy equivalences of chain complexes
@@ -18,11 +18,11 @@ homotopy equivalence of chain complexes
 (`TauCeti.LinearContraction.finsuppChainComplexHomotopyEquiv`), with the projection as its chain
 map and the inclusion as its homotopy inverse.
 
-In particular, Gaussian elimination of a pair of generators `x, y` with `deg x = deg y + 1`, joined
-by a unit coefficient, is a homotopy equivalence of chain complexes
-(`LinearMap.gaussianEliminationHomotopyEquiv`), so it preserves homology in each degree, and not
-only the total homology computed by `TauCeti.LinearContraction.homologyEquiv`. This is the graded
-form of the algebraic model of a birth or death of a pair of critical points.
+In particular, Gaussian elimination of a pair of distinct generators `x, y` joined by a unit
+coefficient, which forces `deg x = deg y + 1` over a nontrivial ring, is a homotopy equivalence of
+chain complexes (`LinearMap.gaussianEliminationHomotopyEquiv`), so it preserves homology in each
+degree, and not only the total homology computed by `TauCeti.LinearContraction.homologyEquiv`. This
+is the graded form of the algebraic model of a birth or death of a pair of critical points.
 
 ## Main definitions
 
@@ -40,7 +40,7 @@ public section
 
 open CategoryTheory Finsupp
 
-universe u v
+universe u v w
 
 /-! ### Graded contractions -/
 
@@ -48,8 +48,8 @@ namespace TauCeti.LinearContraction
 
 open LinearMap
 
-variable {R : Type u} {ι κ : Type v} [Ring R] {dι : Module.End R (ι →₀ R)}
-  {dκ : Module.End R (κ →₀ R)} {degι : ι → ℕ} {degκ : κ → ℕ}
+variable {R : Type u} {ι κ : Type v} {A : Type w} [Ring R] [AddRightCancelSemigroup A] [One A]
+  {dι : Module.End R (ι →₀ R)} {dκ : Module.End R (κ →₀ R)} {degι : ι → A} {degκ : κ → A}
   {hdι : ∀ i j a, dι (Finsupp.single i a) j ≠ 0 → degι i = degι j + 1} {hdι' : dι ∘ₗ dι = 0}
   {hdκ : ∀ i j a, dκ (Finsupp.single i a) j ≠ 0 → degκ i = degκ j + 1} {hdκ' : dκ ∘ₗ dκ = 0}
 
@@ -113,73 +113,82 @@ end TauCeti.LinearContraction
 
 namespace LinearMap
 
-variable {R : Type u} {ι : Type v} [Ring R] {d : Module.End R (ι →₀ R)} {deg : ι → ℕ} {x y : ι}
+variable {R : Type u} {ι : Type v} {A : Type w} [Ring R] [AddRightCancelSemigroup A] [One A]
+  {d : Module.End R (ι →₀ R)} {deg : ι → A} {x y : ι}
 
 variable (hdeg : ∀ i j a, d (Finsupp.single i a) j ≠ 0 → deg i = deg j + 1) (hd : d ∘ₗ d = 0)
-  (hxy : deg x = deg y + 1) (hu : IsUnit (d (Finsupp.single x 1) y))
+  (hne : x ≠ y) (hu : IsUnit (d (Finsupp.single x 1) y))
 
-include hdeg hxy in
+include hdeg hu in
+/-- Over a nontrivial ring, the unit coefficient `⟨d x, y⟩` forces `deg x = deg y + 1`. -/
+private theorem deg_eq_add_one_of_isUnit [Nontrivial R] : deg x = deg y + 1 :=
+  hdeg x y 1 hu.ne_zero
+
+include hdeg hne in
 private theorem gaussianEliminationContraction_incl_degree {i : ({x, y}ᶜ : Set ι)} {j : ι} {a : R}
-    (h : (d.gaussianEliminationContraction x y hd (by rintro rfl; omega) hu).incl
+    (h : (d.gaussianEliminationContraction x y hd hne hu).incl
       (Finsupp.single i a) j ≠ 0) : deg j = deg i := by
   simp only [gaussianEliminationContraction_incl_apply, mapDomain_single, smul_single, smul_eq_mul,
     mul_one, sub_apply] at h
   by_cases hij : (i : ι) = j
   · rw [hij]
   simp only [single_eq_of_ne' hij, zero_sub, neg_ne_zero] at h
+  have : Nontrivial R := ⟨⟨_, 0, h⟩⟩
   obtain ⟨rfl, h⟩ := single_apply_ne_zero.1 h
-  rw [hxy, hdeg _ _ _ (left_ne_zero_of_mul h)]
+  rw [deg_eq_add_one_of_isUnit hdeg hu, hdeg _ _ _ (left_ne_zero_of_mul h)]
 
-include hdeg hxy in
+include hdeg hne in
 private theorem gaussianEliminationContraction_proj_degree {i : ι} {j : ({x, y}ᶜ : Set ι)} {a : R}
-    (h : (d.gaussianEliminationContraction x y hd (by rintro rfl; omega) hu).proj
+    (h : (d.gaussianEliminationContraction x y hd hne hu).proj
       (Finsupp.single i a) j ≠ 0) : deg j = deg i := by
   simp only [gaussianEliminationContraction_proj_apply, sub_apply, subtypeDomain_apply, smul_apply,
     smul_eq_mul] at h
   by_cases hij : i = j
   · rw [hij]
   simp only [single_eq_of_ne' hij, zero_sub, neg_ne_zero] at h
+  have : Nontrivial R := ⟨⟨_, 0, h⟩⟩
   obtain ⟨rfl, -⟩ := single_apply_ne_zero.1 (left_ne_zero_of_mul (left_ne_zero_of_mul h))
-  have := hdeg _ _ _ (right_ne_zero_of_mul h)
-  omega
+  exact add_right_cancel ((hdeg _ _ _ (right_ne_zero_of_mul h)).symm.trans
+    (deg_eq_add_one_of_isUnit hdeg hu))
 
-include hxy in
+include hdeg in
 private theorem gaussianEliminationContraction_homotopy_degree {i j : ι} {a : R}
-    (h : (d.gaussianEliminationContraction x y hd (by rintro rfl; omega) hu).homotopy
+    (h : (d.gaussianEliminationContraction x y hd hne hu).homotopy
       (Finsupp.single i a) j ≠ 0) : deg j = deg i + 1 := by
   simp only [gaussianEliminationContraction_homotopy, gaussianEliminationHomotopy_apply,
     smul_single, smul_eq_mul, mul_one] at h
+  have : Nontrivial R := ⟨⟨_, 0, h⟩⟩
   obtain ⟨rfl, h⟩ := single_apply_ne_zero.1 h
   obtain ⟨rfl, -⟩ := single_apply_ne_zero.1 (left_ne_zero_of_mul h)
-  exact hxy
+  exact deg_eq_add_one_of_isUnit hdeg hu
 
 variable (d x y) in
 /-- **Gaussian elimination is a homotopy equivalence of chain complexes.** If `d` squares to zero
-and lowers the degree of the generators by one, and `x, y` are generators with
-`deg x = deg y + 1` joined by a unit coefficient `⟨d x, y⟩`, then the chain complex of `d` is
-homotopy equivalent to the chain complex of the reduced differential on the remaining generators,
-by the projection of Gaussian elimination. In particular their homologies agree in each
-degree. -/
+and lowers the degree of the generators by one, and `x ≠ y` are generators joined by a unit
+coefficient `⟨d x, y⟩` (which forces `deg x = deg y + 1` over a nontrivial ring), then the chain
+complex of `d` is homotopy equivalent to the chain complex of the reduced differential on the
+remaining generators, by the projection of Gaussian elimination. In particular their homologies
+agree in each degree. -/
 noncomputable def gaussianEliminationHomotopyEquiv :
     HomotopyEquiv (finsuppChainComplex d deg hdeg hd)
       (finsuppChainComplex (d.gaussianElimination x y) (fun i ↦ deg i)
         (fun _ _ _ h ↦ eq_add_of_gaussianElimination_single_apply_ne_zero hdeg
           (haveI : Nontrivial R := ⟨⟨_, 0, h⟩⟩; hu.ne_zero) h)
-        (gaussianElimination_comp_self hd (by rintro rfl; omega) hu)) :=
-  (d.gaussianEliminationContraction x y hd (by rintro rfl; omega) hu).toLinearContraction
+        (gaussianElimination_comp_self hd hne hu)) :=
+  (d.gaussianEliminationContraction x y hd hne hu).toLinearContraction
     |>.finsuppChainComplexHomotopyEquiv _ _ _ _
-      (fun _ _ _ ↦ gaussianEliminationContraction_incl_degree hdeg hd hxy hu)
-      (fun _ _ _ ↦ gaussianEliminationContraction_proj_degree hdeg hd hxy hu)
-      (fun _ _ _ ↦ gaussianEliminationContraction_homotopy_degree hd hxy hu)
+      (fun _ _ _ ↦ gaussianEliminationContraction_incl_degree hdeg hd hne hu)
+      (fun _ _ _ ↦ gaussianEliminationContraction_proj_degree hdeg hd hne hu)
+      (fun _ _ _ ↦ gaussianEliminationContraction_homotopy_degree hdeg hd hne hu)
 
 variable (d x y) in
 /-- The homotopy equivalence of Gaussian elimination is the projection of Gaussian elimination in
 each degree. -/
 @[simp]
-theorem gaussianEliminationHomotopyEquiv_hom_f (n : ℕ) :
-    (d.gaussianEliminationHomotopyEquiv x y hdeg hd hxy hu).hom.f n =
+theorem gaussianEliminationHomotopyEquiv_hom_f (n : A) :
+    (d.gaussianEliminationHomotopyEquiv x y hdeg hd hne hu).hom.f n =
       ModuleCat.ofHom (finsuppComponent deg (fun i : ({x, y}ᶜ : Set ι) ↦ deg i)
-        (d.gaussianEliminationContraction x y hd (by rintro rfl; omega) hu).proj n n) := by
+        (d.gaussianEliminationContraction x y hd hne hu).proj n n) := by
   rw [gaussianEliminationHomotopyEquiv,
     TauCeti.LinearContraction.finsuppChainComplexHomotopyEquiv_hom, finsuppChainComplexHom_f]
 
@@ -187,10 +196,10 @@ variable (d x y) in
 /-- The homotopy inverse of the homotopy equivalence of Gaussian elimination is the inclusion of
 Gaussian elimination in each degree. -/
 @[simp]
-theorem gaussianEliminationHomotopyEquiv_inv_f (n : ℕ) :
-    (d.gaussianEliminationHomotopyEquiv x y hdeg hd hxy hu).inv.f n =
+theorem gaussianEliminationHomotopyEquiv_inv_f (n : A) :
+    (d.gaussianEliminationHomotopyEquiv x y hdeg hd hne hu).inv.f n =
       ModuleCat.ofHom (finsuppComponent (fun i : ({x, y}ᶜ : Set ι) ↦ deg i) deg
-        (d.gaussianEliminationContraction x y hd (by rintro rfl; omega) hu).incl n n) := by
+        (d.gaussianEliminationContraction x y hd hne hu).incl n n) := by
   rw [gaussianEliminationHomotopyEquiv,
     TauCeti.LinearContraction.finsuppChainComplexHomotopyEquiv_inv, finsuppChainComplexHom_f]
 
