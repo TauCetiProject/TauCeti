@@ -63,6 +63,9 @@ Three estimates already proved are combined.
   the global Hölder estimate on an open set of finite measure with uniform exterior density.
 * `Set.IsLipschitzDomain.exists_holderWith_preciseRepresentative_indicator`: the global Hölder
   estimate on a bounded Lipschitz domain.
+* `Set.IsLipschitzDomain.exists_holderWith_preciseRepresentative_indicator_of_le_mul`: the same
+  estimate with `α₀` and `C` depending on the ellipticity constants only through a bound `ratio`
+  for `Λ / λ`, obtained by dividing `a` and `f` by `λ`.
 
 ## References
 
@@ -250,5 +253,51 @@ theorem exists_holderWith_preciseRepresentative_indicator [Nonempty ι]
   refine ⟨C * (P + 1), by positivity, fun h ha hf hu0 hu => ?_⟩
   have := hmain hb.measure_lt_top.ne h ha hf hu0 hu one_pos hext
   simpa only [Real.one_rpow, mul_one] using this
+
+/-- **The global Hölder estimate for the Dirichlet problem on a bounded Lipschitz domain,
+normalized by the ellipticity constant.** Let `Ω ⊆ ℝⁿ`, `n ≥ 1`, be a bounded Lipschitz domain and
+fix a bound `ratio` for the ellipticity ratio. There is an exponent `α₀ > 0`, depending only on
+`Ω`, `ratio` and the normalization of the additive Haar measure `mu`, with the following property.
+Let `r > 1` with `r > n/2`, and let `0 < α < α₀` with `α < 2 - n/r`. There is `C > 0`, depending
+only on these quantities, such that the following holds. Let `a` be measurable and uniformly
+elliptic on `Ω` with constants `λ ≤ Λ ≤ ratio · λ`, let `f ∈ Lʳ(Ω)`, and let `u ∈ H¹₀(Ω)` be a weak
+solution of `-∂ᵢ(aⁱʲ ∂ⱼu) = f`. Then the precise representative of the extension of `u` by zero is
+Hölder continuous on the whole space with exponent `α` and constant `C ‖f‖_{Lʳ(Ω)} / λ`.
+
+Compare `Set.IsLipschitzDomain.exists_holderWith_preciseRepresentative_indicator`, whose `α₀` and
+`C` depend on `λ` and `Λ` separately. -/
+theorem exists_holderWith_preciseRepresentative_indicator_of_le_mul [Nonempty ι]
+    {Omega : Opens (EuclideanSpace ℝ ι)}
+    (hΩ : (Omega : Set (EuclideanSpace ℝ ι)).IsLipschitzDomain E)
+    (hb : Bornology.IsBounded (Omega : Set (EuclideanSpace ℝ ι))) (ratio : ℝ) :
+    ∃ α₀ : ℝ, 0 < α₀ ∧ ∀ {r : ℝ≥0}, 1 < r → (Fintype.card ι : ℝ) < 2 * r → ∀ {α : ℝ≥0}, 0 < α →
+    (α : ℝ) < α₀ → (α : ℝ) < 2 - (Fintype.card ι : ℝ) / r →
+    ∃ C : ℝ, 0 < C ∧ ∀ {lam Lam : ℝ} {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ}
+      {f : EuclideanSpace ℝ ι → ℝ} {u : W1p mu Omega 2},
+      UniformlyEllipticOn (Omega : Set (EuclideanSpace ℝ ι)) a lam Lam →
+      Lam ≤ ratio * lam →
+      AEStronglyMeasurable a (mu.restrict Omega) →
+      MemLp f r (mu.restrict Omega) →
+      u ∈ w1p0Submodule mu Omega 2 →
+      (∀ v : W1p0 mu Omega 2, energyFormH1 a 0 0 u (v : W1p mu Omega 2) =
+        ∫ x in Omega, f x * W1p.value (v : W1p mu Omega 2) x ∂mu) →
+      HolderWith (C * (eLpNorm f r (mu.restrict Omega)).toReal / lam).toNNReal α
+        (preciseRepresentative mu
+          ((Omega : Set (EuclideanSpace ℝ ι)).indicator (W1p.value u))) := by
+  obtain ⟨α₀, hα₀, H⟩ :=
+    exists_holderWith_preciseRepresentative_indicator (mu := mu) hΩ hb (lam := 1) (Lam := ratio)
+  refine ⟨α₀, hα₀, fun {r} hr hrn {α} hα hαα₀ hαγ => ?_⟩
+  obtain ⟨C, hC, H⟩ := H hr hrn hα hαα₀ hαγ
+  refine ⟨C, hC, fun {lam Lam a f u} h hratio ha hf hu0 hu => ?_⟩
+  have hlam := h.pos
+  -- Apply the estimate at the constants `1, ratio` to `λ⁻¹ a` and `λ⁻¹ f`.
+  have key := H (h.inv_smul_of_le_mul hratio) (ha.const_smul lam⁻¹) (hf.const_smul lam⁻¹) hu0
+    (fun v => by
+      simpa using energyFormH1_smul_coefficients_eq_sub_of_eq (F := 0) lam⁻¹
+        ((hu v).trans (by simp)))
+  simp only [eLpNorm_const_smul, ENNReal.toReal_mul, toReal_eNorm, norm_inv,
+    Real.norm_of_nonneg hlam.le, div_one] at key
+  convert key using 3
+  ring
 
 end Set.IsLipschitzDomain

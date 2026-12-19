@@ -9,7 +9,7 @@ public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Univ
 import TauCeti.Algebra.MvPolynomial.Coeff
 import TauCeti.Algebra.Polynomial.AlgebraMap
-import TauCeti.LinearAlgebra.Matrix.Polynomial
+import TauCeti.LinearAlgebra.Matrix.Polynomial.Basic
 
 /-!
 # Cayley–Hamilton identities

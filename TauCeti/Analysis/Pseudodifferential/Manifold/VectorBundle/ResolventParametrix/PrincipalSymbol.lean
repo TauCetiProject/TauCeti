@@ -172,14 +172,42 @@ local macro "withComplexifiedMetric " F:term:max V:term:max n:term:max g:term:ma
     haveI := ($g).continuousFiberNorm_complexification
     $t)
 
+omit [ChartedSpace (CoordinateSpace n) M] [T2Space M] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M]
+  [FiniteDimensional ℝ F] [ContMDiffVectorBundle ∞ F V 𝓘(ℝ, CoordinateSpace n)]
+  [∀ x, IsTopologicalAddGroup (V x)] [∀ x, ContinuousSMul ℝ (V x)] [Fintype γ] in
+include ht in
+/-- Cutoffs `θᵢ` on the chart targets, carried back to `M` by the charts `eᵢ`, are supported in the
+base sets of the complexified frames `tᵢ`, which contain the chart sources. -/
+theorem symm_image_tsupport_subset_baseSet_complexification
+    (θ : ∀ i, 𝓓(⟨(e i).target, (e i).open_target⟩, ℝ)) (i : γ) :
+    (e i).symm '' tsupport (θ i) ⊆ ((t i).complexification).baseSet :=
+  Trivialization.subset_baseSet_complexification t
+    (fun i ↦ ((e i).symm_image_tsupport_subset_source (θ i)).trans (ht i)) i
+
+omit [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [DecidableEq ι] in
+/-- Seeley's chart quantization `∑ᵢ θᵢ Op(cᵢ) φᵢ` of classical matrix symbols `cᵢ` of order `m` is
+a classical pseudodifferential operator of order `m` on the sections of `ℂ ⊗ V`. -/
+theorem sum_sectionChartQuantization_mem_sectionClassicalPseudodifferentialOperators
+    {φ θ : ∀ i, 𝓓(⟨(e i).target, (e i).open_target⟩, ℝ)}
+    (hθt : ∀ i, (e i).symm '' tsupport (θ i) ⊆ ((t i).complexification).baseSet)
+    (hφt : ∀ i, (e i).symm '' tsupport (φ i) ⊆ ((t i).complexification).baseSet)
+    {m : ℝ} (c : γ → ClassicalSymbol n (ι → ℂ) (ι → ℂ) m) :
+    withComplexifiedMetric F V n g in
+    ∑ i, (e i).sectionChartQuantization (he i) (t i).complexification (t i).complexification
+      (θ i) (φ i) (hθt i) (hφt i) ((c i).map Φ) ∈ sectionClassicalPseudodifferentialOperators m :=
+  withComplexifiedMetric F V n g in
+  Submodule.sum_mem _ fun i _ ↦
+    (e i).sectionChartQuantization_mem_sectionClassicalPseudodifferentialOperators (he i)
+      (t i).complexification (t i).complexification (θ i) (φ i) (hθt i) (hφt i) ((c i).map Φ)
+
 include ht in
 /-- **The principal symbol of Seeley's chart quantization.** Let the classical matrix symbols `cᵢ`
 of order `m` have principal symbols `ψᵢ(x) qᵢ(x, ξ) ^ a • id` at nonzero frequencies, where `qᵢ` is
 Seeley's chart scalar of `P` as in `TauCeti.apply_eq_neg_of_sectionPrincipalSymbol_eq_smul`. Then
 at a nonzero covector `ξ ∈ T*ₓM` at which the geometric principal symbol of `P` is `r • id`, the
 chart quantization `∑ᵢ θᵢ Op(cᵢ) φᵢ` on the sections of `ℂ ⊗ V` has principal symbol
-`(-r) ^ a • id`, provided the model fibre is nonzero. -/
-theorem sectionClassicalPrincipalSymbol_sum_sectionChartQuantization [Nonempty ι]
+`(-r) ^ a • id`. -/
+theorem sectionClassicalPrincipalSymbol_sum_sectionChartQuantization
     {φ ψ θ : ∀ i, 𝓓(⟨(e i).target, (e i).open_target⟩, ℝ)}
     (hφ : ∀ x, ∑ i, (e i).cutoffPullback (he i) (φ i) 1 x = 1)
     (hφψ : ∀ i, ∀ᶠ x in 𝓝ˢ (tsupport (φ i)), ψ i x = 1)
@@ -209,6 +237,13 @@ theorem sectionClassicalPrincipalSymbol_sum_sectionChartQuantization [Nonempty �
         (t i).complexification (t i).complexification (θ i) (φ i) (hθt i) (hφt i) ((c i).map Φ))
         x ξ = (((-r) ^ a : ℝ) : ℂ) • LinearMap.id := by
   refine withComplexifiedMetric F V n g in ?_
+  -- On a zero fibre there is nothing to prove; otherwise the model fibre is nonzero.
+  rcases subsingleton_or_nontrivial (ℂ ⊗[ℝ] V x) with hV | hV
+  · exact LinearMap.ext fun _ ↦ Subsingleton.elim _ _
+  have : Nontrivial (Complexification F) :=
+    ((trivializationAt (Complexification F) (fun x ↦ ℂ ⊗[ℝ] V x) x).linearEquivAt ℂ x
+      (FiberBundle.mem_baseSet_trivializationAt _ _ x)).injective.nontrivial
+  have : Nonempty ι := b.complexification.index_nonempty
   -- The `i`-th chart contributes `φᵢ(eᵢ x) (-r) ^ a`, and the `φᵢ` add up to `1`.
   have hterm (i : γ) (u : ℂ ⊗[ℝ] V x) : sectionClassicalPrincipalSymbol m
       ((e i).sectionChartQuantization (he i) (t i).complexification (t i).complexification (θ i)

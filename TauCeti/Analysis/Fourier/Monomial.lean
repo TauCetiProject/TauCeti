@@ -14,6 +14,7 @@ import Mathlib.MeasureTheory.Integral.IntervalIntegral.IntegrationByParts
 import TauCeti.Analysis.Calculus.IteratedFDeriv.CompLinear
 import TauCeti.Analysis.Normed.Group.AddCircle
 import TauCeti.Analysis.SpecialFunctions.Exp.Deriv
+import TauCeti.Topology.Circle.Metric
 import TauCeti.Topology.Instances.AddCircle.UnitAddTorus
 
 /-!
@@ -46,6 +47,8 @@ integrates term by term against an `L¹` function.
 * `TauCeti.norm_fourier_sub_one_le`: `‖e_n h - 1‖ ≤ ‖2πin/T‖ ‖h‖` on the circle, where `‖h‖` is
   the distance from `h` to `0`.
 * `TauCeti.one_le_norm_fourier_sub_one`: `1 ≤ ‖e_n x - 1‖` for `T / (6 |n|) ≤ x ≤ T / (3 |n|)`.
+* `TauCeti.four_mul_abs_le_norm_exp_two_pi_I_mul_sub_one`: `4 |x| ≤ |e^{2πix} - 1|` for
+  `|x| ≤ 1 / 2`.
 * `TauCeti.integral_fourier_mul_deriv_fourier_comp`: for a `C¹` lift `F` with
   `F (x + T) = F x + T`, `∫₀ᵀ e_{-n} (e_m ∘ F)' = (2πin/T) ∫₀ᵀ e_{-n} (e_m ∘ F)`.
 * `TauCeti.continuous_inv_one_sub_mul_fourier`,
@@ -254,6 +257,21 @@ theorem one_le_norm_fourier_sub_one (hT : 0 < T) {n : ℤ} (hn : n ≠ 0) {x : �
       exact le_abs_self _
     · rw [h, Real.sin_neg]
       exact neg_le_abs _
+  linarith
+
+/-- **Jordan's inequality for the chord to `1`.** `4 |x| ≤ |e^{2πix} - 1|` for `|x| ≤ 1 / 2`: this
+is Jordan's chord bound `TauCeti.abs_mul_abs_sub_le_pi_div_two_mul_dist_circleMap` for the unit
+circle, between the angles `2πx` and `0`. -/
+theorem four_mul_abs_le_norm_exp_two_pi_I_mul_sub_one {x : ℝ} (hx : |x| ≤ 1 / 2) :
+    4 * |x| ≤ ‖cexp (2 * π * I * x) - 1‖ := by
+  have hθ : |2 * π * x - 0| = 2 * π * |x| := by
+    rw [sub_zero, abs_mul, abs_of_pos two_pi_pos]
+  have hj := abs_mul_abs_sub_le_pi_div_two_mul_dist_circleMap 0 1 (θ := 2 * π * x) (θ' := 0)
+    (by rw [hθ]; nlinarith [pi_pos])
+  -- `hj` reads `|2πx - 0| * |1| ≤ π / 2 * dist (circleMap 0 1 (2πx)) (circleMap 0 1 0)`.
+  have hj' : 2 * π * |x| ≤ π / 2 * ‖cexp (2 * π * I * x) - 1‖ := by
+    simpa [hθ, circleMap_zero, dist_eq_norm, mul_right_comm _ I] using hj
+  rw [← mul_le_mul_iff_of_pos_left (half_pos pi_pos)]
   linarith
 
 /-- **Integration by parts against a reparametrized monomial.** For a `C¹` lift `F` with

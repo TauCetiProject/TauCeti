@@ -9,7 +9,7 @@ public import TauCeti.Combinatorics.ChordDiagram
 public import TauCeti.Combinatorics.NoncrossingPartition.PerfectMatching
 public import TauCeti.Combinatorics.NoncrossingPartition.Reverse
 public import TauCeti.Combinatorics.NoncrossingPartition.Rotate
-import TauCeti.Data.Fin.Basic
+import TauCeti.Logic.Equiv.Fin.Rotate
 
 /-!
 # Planar matchings
@@ -49,6 +49,8 @@ lemma: on at least one boundary point, some arc joins two consecutive points.
   arc; its corollary `TauCeti.PlanarMatching.exists_val_apply_eq_val_add_one` is the innermost cup
   lemma.
 * `TauCeti.PlanarMatching.rotate_pow_self`: `rotate k ^ k = 1`.
+* `TauCeti.PlanarMatching.rotate_pow_nested`: the half-turn `rotate (n + n) ^ n` fixes the fully
+  nested matching.
 * `TauCeti.PlanarMatching.reflect_mul_self`: `reflect k * reflect k = 1`.
 * `TauCeti.PlanarMatching.reflect_mul_rotate_mul_reflect`: the dihedral relation
   `reflect k * rotate k * reflect k = (rotate k)⁻¹`, and its form
@@ -206,6 +208,12 @@ theorem rotate_pow_self (k : ℕ) : rotate k ^ k = 1 := by
   rw [coe_rotate_pow_apply, hr, Perm.one_apply]
   exact PerfectMatching.congr_refl _
 
+/-- Inverse rotations add up: rotating back by `j` steps and then by `i` steps is rotating back by
+`i + j` steps. -/
+theorem rotate_pow_symm_rotate_pow_symm (i j : ℕ) (x : PlanarMatching k) :
+    (rotate k ^ i).symm ((rotate k ^ j).symm x) = (rotate k ^ (i + j)).symm x := by
+  rw [add_comm, pow_add, Perm.mul_def, Equiv.symm_trans_apply]
+
 /-! ### Reflection -/
 
 /-- **Reflection of planar matchings**: every arc `{a, b}` is reflected in the order reversal of
@@ -346,6 +354,12 @@ theorem cast_rotate_pow (h : k = k') (j : ℕ) (x : PlanarMatching k) :
   subst h
   simp
 
+/-- Transport commutes with inverse powers of the rotation. -/
+theorem cast_rotate_pow_symm (h : k = k') (j : ℕ) (x : PlanarMatching k) :
+    cast h ((rotate k ^ j).symm x) = (rotate k' ^ j).symm (cast h x) := by
+  subst h
+  simp
+
 /-- Transport commutes with reflection. -/
 theorem cast_reflect (h : k = k') (x : PlanarMatching k) :
     cast h (reflect k x) = reflect k' (cast h x) := by
@@ -366,6 +380,27 @@ def nested (n : ℕ) : PlanarMatching (n + n) :=
 /-- The fully nested planar matching joins each point to its order reversal. -/
 @[simp]
 theorem nested_val (n : ℕ) : (nested n).val.val = Fin.revPerm := (rfl)
+
+/-- **The half-turn fixes the fully nested matching**: rotating the `n + n` points of the fully
+nested matching by `n` steps, half-way round the circle, gives it back. -/
+theorem rotate_pow_nested (n : ℕ) : (rotate (n + n) ^ n) (nested n) = nested n := by
+  refine ext fun b => ?_
+  obtain ⟨a, rfl⟩ := (finRotate (n + n) ^ n).surjective b
+  have h := PerfectMatching.congr_val_apply_apply (finRotate (n + n) ^ n) (nested n).val a
+  rw [← coe_rotate_pow_apply] at h
+  rw [h, nested_val, Fin.revPerm_apply, Fin.revPerm_apply]
+  ext
+  rw [Fin.coe_finRotate_pow, Fin.val_rev, Fin.val_rev, Fin.coe_finRotate_pow]
+  have ha := a.isLt
+  rcases Nat.lt_or_ge (a : ℕ) n with h | h
+  · rw [Nat.mod_eq_of_lt (show (a : ℕ) + n < n + n by omega),
+      show n + n - (a + 1) + n = (n - 1 - a) + (n + n) by omega, Nat.add_mod_right,
+      Nat.mod_eq_of_lt (by omega)]
+    omega
+  · rw [show (a : ℕ) + n = (a - n) + (n + n) by omega, Nat.add_mod_right,
+      Nat.mod_eq_of_lt (show (a : ℕ) - n < n + n by omega),
+      Nat.mod_eq_of_lt (show n + n - (a + 1) + n < n + n by omega)]
+    omega
 
 /-- There is a planar matching of `k` points exactly when `k` is even: an odd number of points
 has none, and an even number `j + j` has the nested one. -/

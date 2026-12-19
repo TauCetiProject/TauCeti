@@ -71,6 +71,18 @@ theorem extend_apply_of_mem_range {α : Sort*} {β : Type*} {γ : Sort*} [Nonemp
   have h' : ∃ a, e a = j := Set.mem_range.1 h
   simp [Function.extend_def, Function.invFun, h']
 
+/-- An extension takes values in the prescribed sets if both the original function and
+the fallback do so at their respective indices. -/
+theorem extend_mem {α β : Sort*} {γ : Type*} (f : α → β) {u : α → γ} {v : β → γ}
+    {S : β → Set γ} (hu : ∀ a, u a ∈ S (f a)) (hv : ∀ b, v b ∈ S b) (b : β) :
+    extend f u v b ∈ S b := by
+  classical
+  rw [extend_def]
+  split
+  · rename_i h
+    simpa only [h.choose_spec] using hu h.choose
+  · exact hv b
+
 /-- The extension of a function on `ℕ` along the cast to `ℤ` agrees with the fallback at
 negative integers. -/
 theorem extend_natCast_of_neg {α : Sort*} (a : ℕ → α) (e : ℤ → α) {n : ℤ} (hn : n < 0) :

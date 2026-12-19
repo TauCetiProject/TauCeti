@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Module.ZLattice.Family.BaseChange.Basic
 public import TauCeti.Algebra.Module.ZLattice.Family.CyclicQuotient
 public import TauCeti.Algebra.Module.ZLattice.Family.Gauge
 public import TauCeti.Analysis.SpecialFunctions.Exp.Periodic
+import TauCeti.Analysis.SpecialFunctions.Complex.Log.Deriv
 
 /-!
 # The logarithmic gauge of a cyclic quotient of a family of tori
@@ -256,6 +257,31 @@ noncomputable def torusFamilyLogGauge :
       rootsOfUnityBall.powMap m r (torusFamilyProjection (powPullbackPeriod m r P) x) :=
   (torusFamilyProjection_baseChangeMap P _ _).trans (congrArg _ (torusFamilyProjection_gauge _ _ x))
 
+/-- **Changing the branch of a logarithmic coefficient.** In a family of tori `(Y × E)/Λ`, two
+logarithms `a`, `b` of the same number give the same point when used, divided by `2πi`, as
+translation coefficients of a period `P' y l`, since they differ by `2πi k`. -/
+theorem torusFamily_mk_add_smul_eq_of_exp_eq {Y : Type*} (P' : Y → Λ →ₗ[ℤ] E) {a b : ℂ}
+    (h : exp a = exp b) (y : Y) (e : E) :
+    letI := periodAddAction P'
+    (Quotient.mk _ (y, e + (a / (2 * π * I)) • P' y l) :
+        AddAction.orbitRel.Quotient Λ (Y × E)) =
+      Quotient.mk _ (y, e + (b / (2 * π * I)) • P' y l) := by
+  let _ := periodAddAction P'
+  obtain ⟨k, hk⟩ := exists_div_two_pi_I_smul_eq_add_zsmul h (P' y l)
+  rw [Quotient.eq, AddAction.orbitRel_apply, mem_orbit_periodAddAction_iff]
+  refine ⟨rfl, k • l, ?_⟩
+  rw [hk, map_zsmul, ← add_assoc, add_sub_cancel_left]
+
+/-- The subtractive form of `TauCeti.torusFamily_mk_add_smul_eq_of_exp_eq`. -/
+theorem torusFamily_mk_sub_smul_eq_of_exp_eq {Y : Type*} (P' : Y → Λ →ₗ[ℤ] E) {a b : ℂ}
+    (h : exp a = exp b) (y : Y) (e : E) :
+    letI := periodAddAction P'
+    (Quotient.mk _ (y, e - (a / (2 * π * I)) • P' y l) :
+        AddAction.orbitRel.Quotient Λ (Y × E)) =
+      Quotient.mk _ (y, e - (b / (2 * π * I)) • P' y l) := by
+  simp only [sub_eq_add_neg, ← neg_smul, ← neg_div]
+  exact torusFamily_mk_add_smul_eq_of_exp_eq l P' (by rw [exp_neg, exp_neg, h]) y e
+
 /-- **Independence of the branch.** Over `z ≠ 0`, the logarithmic gauge may be computed with any
 logarithm `L` of `z`: replacing `L` by `L + 2πi k` changes the representative by the period
 `-k • P (z ^ m) l`. -/
@@ -265,14 +291,9 @@ theorem torusFamilyLogGauge_mk_of_exp_eq {z : rootsOfUnityBall m r} {L : ℂ}
     torusFamilyLogGauge P l (Quotient.mk _ (z, e)) =
       Quotient.mk _ (rootsOfUnityBall.powMap m r z,
         e - (L / (2 * π * I)) • P (rootsOfUnityBall.powMap m r z) l) := by
-  let _ := periodAddAction P
-  have hz : (z : ℂ) ≠ 0 := hL ▸ exp_ne_zero L
-  obtain ⟨k, hk⟩ := exists_div_two_pi_I_smul_eq_add_zsmul (hL.trans (exp_log hz).symm)
-    (P (rootsOfUnityBall.powMap m r z) l)
-  rw [torusFamilyLogGauge_mk, Quotient.eq, AddAction.orbitRel_apply,
-    mem_orbit_periodAddAction_iff]
-  refine ⟨rfl, k • l, ?_⟩
-  rw [hk, map_zsmul, sub_sub_sub_cancel_left, add_sub_cancel_left]
+  rw [torusFamilyLogGauge_mk]
+  exact torusFamily_mk_sub_smul_eq_of_exp_eq l P
+    ((exp_log (hL ▸ exp_ne_zero L)).trans hL.symm) _ e
 
 /-- **Cyclic invariance.** Over `z ≠ 0` the logarithmic gauge is invariant under the normalized
 action: rotating `z` by `ζ` adds `log ζ` to a logarithm of `z`, which cancels the translation. -/
@@ -297,20 +318,6 @@ theorem torusFamilyLogGauge_smul (ζ : rootsOfUnity m ℂ)
     abel
 
 /-! ### The equivalence of the punctured cyclic quotient with the punctured family -/
-
-/-- Two logarithms of the same number give the same point when used as translation coefficients
-of a period, since they differ by `2πi k`. -/
-private theorem mk_add_smul_eq_of_exp_eq {Y : Type*} (P' : Y → Λ →ₗ[ℤ] E) {a b : ℂ}
-    (h : exp a = exp b) (y : Y) (e : E) :
-    letI := periodAddAction P'
-    (Quotient.mk _ (y, e + (a / (2 * π * I)) • P' y l) :
-        AddAction.orbitRel.Quotient Λ (Y × E)) =
-      Quotient.mk _ (y, e + (b / (2 * π * I)) • P' y l) := by
-  let _ := periodAddAction P'
-  obtain ⟨k, hk⟩ := exists_div_two_pi_I_smul_eq_add_zsmul h (P' y l)
-  rw [Quotient.eq, AddAction.orbitRel_apply, mem_orbit_periodAddAction_iff]
-  refine ⟨rfl, k • l, ?_⟩
-  rw [hk, map_zsmul, ← add_assoc, add_sub_cancel_left]
 
 variable {P l} in
 /-- On the punctured part, the logarithmic gauge of any representative of an orbit is the same. -/
@@ -395,7 +402,7 @@ private theorem torusFamilyLogGaugeInv_mk_of_exp_eq {t : Metric.ball (0 : ℂ) (
   dsimp only
   rw [logTranslationMulAction_smul_mk, hζz, rootsOfUnityBall.powMap_rootMap, add_assoc,
     ← add_smul, ← add_div, add_comm (log (z' : ℂ)), ← hz, ← powPullbackPeriod_apply P,
-    mk_add_smul_eq_of_exp_eq l _ hexp]
+    torusFamily_mk_add_smul_eq_of_exp_eq l _ hexp]
 
 private theorem torusFamilyCyclicQuotientProjection_torusFamilyLogGaugeInv
     (y : letI := periodAddAction P
@@ -585,19 +592,14 @@ private theorem continuousAt_torusFamilyLogGauge_out
       zero_pow (NeZero.ne m)]
   -- Near `z₀`, use the continuous branch `L z = log z₀ + log (z / z₀)` of the logarithm.
   let L : ℂ → ℂ := fun z ↦ log z₀ + log (z / z₀)
-  have hL {z : ℂ} (hz : z ≠ 0) : exp (L z) = z := by
-    simp only [L]
-    rw [Complex.exp_add, exp_log hz₀, exp_log (div_ne_zero hz hz₀), mul_div_cancel₀ _ hz₀]
   have hopen : IsOpen {p : rootsOfUnityBall m r × E | (p.1 : ℂ) ≠ 0} :=
     isOpen_ne_fun (continuous_subtypeVal.comp continuous_fst) continuous_const
   refine ContinuousAt.congr_of_eventuallyEq (f := fun p ↦ Quotient.mk _
       (rootsOfUnityBall.powMap m r p.1,
         p.2 - (L p.1 / (2 * π * I)) • P (rootsOfUnityBall.powMap m r p.1) l)) ?_ ?_
   · have hLc : ContinuousAt (fun p : rootsOfUnityBall m r × E ↦ L p.1) (z₀, e₀) :=
-      continuousAt_const.add (((continuous_subtypeVal.comp continuous_fst).div_const _
-        ).continuousAt.clog (by
-          simp only [Function.comp_apply, div_self hz₀]
-          exact one_mem_slitPlane))
+      (contDiffAt_log_add_log_div (n := 0) hz₀).continuousAt.comp_of_eq
+        (continuous_subtypeVal.comp continuous_fst).continuousAt rfl
     have hpow := rootsOfUnityBall.continuous_powMap (m := m) (r := r)
     exact continuous_quotient_mk'.continuousAt.comp ((hpow.comp continuous_fst).continuousAt.prodMk
       (continuousAt_snd.sub ((hLc.div_const _).smul
@@ -605,7 +607,7 @@ private theorem continuousAt_torusFamilyLogGauge_out
   · filter_upwards [hopen.mem_nhds hz₀] with p hp
     obtain ⟨z, e⟩ := p
     rw [Function.comp_apply, torusFamilyLogGauge_out (by rwa [torusFamilyProjection_mk]),
-      torusFamilyLogGauge_mk_of_exp_eq P l (hL hp)]
+      torusFamilyLogGauge_mk_of_exp_eq P l (exp_log_add_log_div hz₀ hp)]
 
 include hcont in
 /-- The inverse of the logarithmic gauge is continuous on the punctured family. -/

@@ -9,7 +9,8 @@ public import Mathlib.Data.Fin.Rev
 public import Mathlib.GroupTheory.Perm.Basic
 public import Mathlib.Logic.Equiv.Fin.Rotate
 public import TauCeti.KnotTheory.Grid.CyclicInterval.Basic
-import TauCeti.Data.Fin.Basic
+import Mathlib.Algebra.Ring.Int.Defs
+import TauCeti.Logic.Equiv.Fin.Rotate
 import TauCeti.KnotTheory.Grid.CyclicInterval.Subdivision
 
 /-!

@@ -81,23 +81,6 @@ private theorem isIso_homEquiv_symm_congr {X Y X' Y' : Scheme.{u}} {f : X ⟶ Y}
   cases hx
   exact h
 
-/-- The projection of `𝒪_A(n)` to the chart over `U` is adjoint to an isomorphism
-`ι_U^* 𝒪_A(n) ≅ 𝒪(n)`. -/
-private theorem isIso_homEquiv_symm_π (U : Y.AffineZariskiSite) :
-    IsIso (((Scheme.Modules.pullbackPushforwardAdjunction (A.obj.relativeProjCover.f U)).homEquiv
-      (A.obj.relativeProjTwistingSheaf n)
-      (Proj.twistingSheaf (A.obj.gradedSectionsGrading U.toOpens) n)).symm
-        ((A.obj.relativeProjTwistingSheafGlueData n).π U)) := by
-  have := (A.obj.relativeProjTwistingSheafGlueData n).isIso_restrictGluedHom
-    (A.obj.bijective_relativeProjTwistingSheafGlueData_map_app n) U
-  rw [ModulesGlueData.restrictGluedHom_eq,
-    ← Scheme.Modules.restrictFunctorIsoPullback_hom_app_comp_homEquiv_symm] at this
-  -- `this` is stated through the gluing diagram, the goal through the charts
-  exact isIso_homEquiv_symm_congr (X := A.obj.relativeProjGluingData.functor.obj U)
-    (X' := A.obj.relativeProjCover.X U)
-    (@IsIso.of_isIso_comp_left _ _ _ _ _ _ _ (NatIso.hom_app_isIso _ _) this)
-    rfl rfl .rfl .rfl .rfl .rfl
-
 /-- The morphism of twisting sheaves along `Proj (⨁ n, Γ(g^* Aₙ, V)) ⟶ Proj (⨁ n, Γ(Aₙ, U))` is
 adjoint to an isomorphism, since this morphism is a base change. -/
 private theorem isIso_homEquiv_symm_twistingSheafMap {V : X.AffineZariskiSite}
@@ -135,7 +118,7 @@ private theorem isIso_homEquiv_symm_relativeProjTwistingSheafChartHom {V : X.Aff
     (x := (A.obj.relativeProjTwistingSheafGlueData n).π U)
     (y := Proj.twistingSheafMap (A.pullbackGradedSectionsGradedHom g hV)
       (A.irrelevant_le_map_pullbackGradedSectionsGradedHom g hV U.property V.property) n)
-    ?_ (A.isIso_homEquiv_symm_π n U)
+    ?_ (A.obj.isIso_homEquiv_symm_π n U)
     (isIso_homEquiv_symm_congr (f := Proj.map (A.pullbackGradedSectionsGradedHom g hV)
         (A.irrelevant_le_map_pullbackGradedSectionsGradedHom g hV U.property V.property))
       (X' := ((pullback g).obj A).obj.relativeProjCover.X V) (Y' := A.obj.relativeProjCover.X U)
@@ -180,6 +163,6 @@ instance isIso_relativeProjPullbackTwistingSheafHom :
   refine @IsIso.of_isIso_comp_right _ _ _ _ _ _ _ ?_ h₂
   exact isIso_homEquiv_symm_congr (X := ((pullback g).obj A).obj.relativeProjCover.X V.val)
     (X' := ((pullback g).obj A).obj.relativeProjCover.X V.val)
-    (isIso_homEquiv_symm_π ((pullback g).obj A) n V.val) rfl rfl .rfl .rfl .rfl .rfl
+    (((pullback g).obj A).obj.isIso_homEquiv_symm_π n V.val) rfl rfl .rfl .rfl .rfl .rfl
 
 end TauCeti.AlgebraicGeometry.GradedQuasicoherentAlgebra

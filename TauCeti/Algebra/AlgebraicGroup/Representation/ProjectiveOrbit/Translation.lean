@@ -9,7 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Representation.ProjectiveOrbit.Basi
 public import TauCeti.Algebra.AlgebraicGroup.Representation.ProjectiveOrbit.Rescaling
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.LeftTranslation
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.LinearAction
-public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.CoordinateMap
+public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.Coordinate.Map
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.Naturality
 public import TauCeti.RepresentationTheory.Dual
 
