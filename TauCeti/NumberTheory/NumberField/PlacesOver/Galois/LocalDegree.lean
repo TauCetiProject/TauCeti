@@ -6,11 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.RamificationInertia.Basic
+public import Mathlib.NumberTheory.NumberField.Completion.Ramification
 public import TauCeti.NumberTheory.NumberField.AutomorphismAction
-public import TauCeti.NumberTheory.NumberField.PlacesOver.InfinitePlace.Basic
 public import TauCeti.RingTheory.DedekindDomain.HeightOneSpectrumAction
 
 import TauCeti.NumberTheory.NumberField.Frobenius.Restriction
+import TauCeti.NumberTheory.NumberField.InfinitePlace.Basic
 import TauCeti.NumberTheory.NumberField.InfinitePlace.Tower
 
 /-!
@@ -21,8 +22,9 @@ it maps `K` to `K`. So it moves a place `w` of `L` to `σ • w`, and it moves t
 `w` to the place below `σ • w`. The local degree over `K` is the same at `w` and at `σ • w`.
 
 At a finite place the local degree is the product of the relative ramification index and the
-relative residue degree, and each factor is invariant. At an infinite place the local degree only
-depends on whether the place is ramified over `K`, and this property is invariant. A sum over the
+relative residue degree, and each factor is invariant. At an infinite place the local degree is
+`NumberField.InfinitePlace.inertiaDeg`. It only depends on whether the place is ramified over `K`,
+and this property is invariant. A sum over the
 places of `L` with local degrees as weights can therefore be reindexed by `σ`.
 
 ## Main results
@@ -31,8 +33,8 @@ places of `L` with local degrees as weights can therefore be reindexed by `σ`.
   infinite places is `AlgEquiv.restrictNormal_smul_comap`.
 * `AlgEquiv.ramificationIdx_smul`, `AlgEquiv.inertiaDeg_smul`: the relative ramification index and
   the relative residue degree are invariant.
-* `AlgEquiv.isUnramified_smul_iff`, `AlgEquiv.localDegree_smul`: ramification and the local degree
-  at an infinite place are invariant.
+* `AlgEquiv.isUnramified_smul_iff`, `AlgEquiv.infinitePlace_inertiaDeg_smul`: ramification and the
+  local degree at an infinite place are invariant.
 -/
 
 public section
@@ -55,16 +57,17 @@ theorem isUnramified_smul_iff (σ : L ≃ₐ[F] L) (w : InfinitePlace L) :
     ← restrictNormal_smul_comap F (F := K), InfinitePlace.isReal_smul_iff,
     InfinitePlace.isComplex_smul_iff]
 
-/-- An automorphism of `L` over `F` preserves the local degree of an infinite place over the normal
-subextension `K`. -/
-@[simp]
-theorem localDegree_smul (σ : L ≃ₐ[F] L) (w : InfinitePlace L) :
-    (σ • w).localDegree K = w.localDegree K := by
+/-- An automorphism `σ` of `L` over `F` preserves local degrees at infinite places: the degree of
+`σ • w` over the place `σ • v` of the normal subextension `K` is the degree of `w` over `v`. -/
+theorem infinitePlace_inertiaDeg_smul (σ : L ≃ₐ[F] L) (v : InfinitePlace K) (w : InfinitePlace L)
+    [w.LiesOver v] : (σ.restrictNormal K • v).inertiaDeg (σ • w) = v.inertiaDeg w := by
+  obtain rfl := InfinitePlace.LiesOver.comap_eq w v
+  rw [restrictNormal_smul_comap]
   by_cases h : w.IsUnramified K
-  · rw [InfinitePlace.localDegree_of_isUnramified h,
-      InfinitePlace.localDegree_of_isUnramified ((isUnramified_smul_iff σ w).mpr h)]
-  · rw [InfinitePlace.localDegree_of_isRamified h,
-      InfinitePlace.localDegree_of_isRamified (mt (isUnramified_smul_iff σ w).mp h)]
+  · rw [InfinitePlace.inertiaDeg_eq_one ⟨inferInstance, h⟩,
+      InfinitePlace.inertiaDeg_eq_one ⟨inferInstance, (isUnramified_smul_iff σ w).mpr h⟩]
+  · rw [InfinitePlace.inertiaDeg_eq_two ⟨inferInstance, h⟩,
+      InfinitePlace.inertiaDeg_eq_two ⟨inferInstance, mt (isUnramified_smul_iff σ w).mp h⟩]
 
 end InfinitePlace
 
