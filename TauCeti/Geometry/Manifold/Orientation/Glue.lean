@@ -189,8 +189,7 @@ theorem map_orientationAt_eq_of_comp_eventuallyEq {E'' H'' : Type*} [NormedAddCo
     {I'' : ModelWithCorners ℝ E'' H''} {P : Type*} [TopologicalSpace P] [ChartedSpace H'' P]
     [IsManifold I'' 1 P] {oP : Orientation I'' P ι}
     {ρ₁ : P → M} {ρ₂ : P → N} {w : P} (hρ₁ : IsOrientationPreservingAt oP o₁ ρ₁ w)
-    (hρ₂ : IsOrientationPreservingAt oP o₂ ρ₂ w) (hρ₁' : MDifferentiableAt I'' I ρ₁ w)
-    (hρ₂' : MDifferentiableAt I'' I' ρ₂ w) (hρ : f ∘ ρ₁ =ᶠ[𝓝 w] g ∘ ρ₂) :
+    (hρ₂ : IsOrientationPreservingAt oP o₂ ρ₂ w) (hρ : f ∘ ρ₁ =ᶠ[𝓝 w] g ∘ ρ₂) :
     _root_.Orientation.map ι
         ((hf (ρ₁ w)).mfderivToContinuousLinearEquiv (NeZero.ne n)).toLinearEquiv
         (o₁.orientationAt (ρ₁ w)) =
@@ -204,8 +203,10 @@ theorem map_orientationAt_eq_of_comp_eventuallyEq {E'' H'' : Type*} [NormedAddCo
         ((hf (ρ₁ w)).mfderivToContinuousLinearEquiv (NeZero.ne n)).toLinearEquiv =
       B.toLinearEquiv.trans
         ((hg (ρ₂ w)).mfderivToContinuousLinearEquiv (NeZero.ne n)).toLinearEquiv := by
-    have h₁ := mfderiv_comp w ((hf (ρ₁ w)).mdifferentiableAt (NeZero.ne n)) hρ₁'
-    have h₂ := mfderiv_comp w ((hg (ρ₂ w)).mdifferentiableAt (NeZero.ne n)) hρ₂'
+    have h₁ := mfderiv_comp w ((hf (ρ₁ w)).mdifferentiableAt (NeZero.ne n))
+      (mdifferentiableAt_of_isInvertible_mfderiv hρ₁.isInvertible_mfderiv)
+    have h₂ := mfderiv_comp w ((hg (ρ₂ w)).mdifferentiableAt (NeZero.ne n))
+      (mdifferentiableAt_of_isInvertible_mfderiv hρ₂.isInvertible_mfderiv)
     rw [hρ.mfderiv_eq, h₂, ← hA, ← hB] at h₁
     ext v
     exact (congrArg (fun L ↦ L v) h₁).symm
