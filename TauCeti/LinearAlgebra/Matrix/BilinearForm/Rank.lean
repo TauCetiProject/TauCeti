@@ -23,9 +23,10 @@ Gram matrix `ε = LinearMap.BilinForm.toMatrixAux v ω` acts on `x : ι → R` v
 
 Over a commutative semiring, when `ω` is right-separating and `v` spans `N`, the kernel of
 `ε.mulVecLin` equals `LinearMap.ker V`. Over a commutative ring the rank of `ε` then equals
-`Module.finrank R N`. For an integral form and a family whose image spans `ℚ ⊗[ℤ] N` over `ℚ`,
-right separation gives the same integral kernel equality and the rational Gram matrix has rank
-`Module.finrank ℤ N`.
+`Module.finrank R N`. For a domain `R` with fraction field `K`, it suffices that the image of
+`v` spans `K ⊗[R] N` over `K`. Right separation then gives the kernel equality over `R`, and the
+Gram matrix mapped to `K` has rank `Module.finrank R N`. For example, an integral family need
+only span after extension from `ℤ` to `ℚ`.
 
 ## Main results
 
@@ -34,7 +35,8 @@ right separation gives the same integral kernel equality and the rational Gram m
   `LinearMap.BilinForm.rank_toMatrixAux_eq_finrank`: kernel over a commutative semiring and rank
   over a commutative ring.
 * `LinearMap.BilinForm.ker_toMatrixAux_mulVecLin_eq_ker_linearCombination_of_span_baseChange` and
-  `LinearMap.BilinForm.rank_toMatrixAux_map_eq_finrank`: kernel and rational rank of `ε` over `ℤ`.
+  `LinearMap.BilinForm.rank_toMatrixAux_map_eq_finrank`: kernel over a domain `R` and rank
+  over its fraction field `K`.
 
 ## References
 
