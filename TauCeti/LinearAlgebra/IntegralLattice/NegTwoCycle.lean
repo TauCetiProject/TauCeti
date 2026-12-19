@@ -88,8 +88,10 @@ def ofRationalForm (D : ZMod n → L)
     (hprim : ∀ (k : ℤ) (y : L), (∑ i : ZMod n, D i) = k • y → IsUnit k) :
     NegTwoCycle L n where
   comp := D
-  isNegTwoCycle := fun i j ↦ Int.cast_injective (α := ℚ) <| by
-    rw [L.integralForm_cast]; simpa [coe_form_apply] using hD i j
+  isNegTwoCycle := LinearMap.BilinForm.isNegTwoCycle_iff _ _ |>.mpr fun i j ↦ by
+    apply Int.cast_injective (α := ℚ)
+    rw [L.integralForm_cast]
+    simpa [coe_form_apply] using hD i j
   isPrimitive_sum := by
     have hne : (∑ i : ZMod n, D i) ≠ 0 := fun h0 ↦ by simpa using hprim 0 0 (by simp [h0])
     obtain ⟨d, p, _, hp, hdp⟩ := exists_eq_zsmul_isPrimitive hne
@@ -107,7 +109,7 @@ variable (C : NegTwoCycle L n)
 theorem integralForm_comp (i j : ZMod n) : L.integralForm (C.comp i) (C.comp j) =
     -2 * (if i = j then 1 else 0) + (if j = i + 1 then 1 else 0) +
       (if j = i - 1 then 1 else 0) :=
-  C.isNegTwoCycle i j
+  (LinearMap.BilinForm.isNegTwoCycle_iff _ _).mp C.isNegTwoCycle i j
 
 /-- The null vector `δ = ∑ i, D_i` of the cycle. -/
 def nullVector : L := ∑ i : ZMod n, C.comp i
@@ -616,7 +618,7 @@ end NegTwoCycle
 /-- A single vector `e₁` in `U` forms a `(-2)`-cycle of length `1` (`D_0² = 0`). -/
 noncomputable def hyperbolicPlaneCycle : NegTwoCycle hyperbolicPlane 1 where
   comp _ := hyperbolicPlaneBasis 0
-  isNegTwoCycle := fun i j ↦ by
+  isNegTwoCycle := LinearMap.BilinForm.isNegTwoCycle_iff _ _ |>.mpr fun i j ↦ by
     fin_cases i; fin_cases j; rw [← gramMatrix_apply, gramMatrix_hyperbolicPlaneBasis]; decide
   isPrimitive_sum := by simpa using (hyperbolicPlaneBasis.isPrimitive 0)
 
@@ -637,7 +639,7 @@ noncomputable def doubleHyperbolicPlaneCycle :
   let v1 := orthogonalSumInl hyperbolicPlane hyperbolicPlane e +
     orthogonalSumInr hyperbolicPlane hyperbolicPlane (f - e)
   { comp := fun i ↦ if i = 0 then v0 else v1
-    isNegTwoCycle := fun i j ↦ by
+    isNegTwoCycle := LinearMap.BilinForm.isNegTwoCycle_iff _ _ |>.mpr fun i j ↦ by
       have h01 : (0 : ZMod 2) + 1 = 1 := by decide
       have h11 : (1 : ZMod 2) + 1 = 0 := by decide
       have h0m : (0 : ZMod 2) - 1 = 1 := by decide

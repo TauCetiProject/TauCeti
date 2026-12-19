@@ -129,6 +129,12 @@ def IsNegTwoCycle {R : Type*} [CommRing R] [Module R M] (B : LinearMap.BilinForm
     -2 * (if i = j then 1 else 0) + (if j = i + 1 then 1 else 0) +
       (if j = i - 1 then 1 else 0)
 
+theorem isNegTwoCycle_iff {R : Type*} [CommRing R] [Module R M] (B : LinearMap.BilinForm R M)
+    {n : ℕ} [NeZero n] (D : ZMod n → M) : B.IsNegTwoCycle D ↔
+  ∀ i j : ZMod n, B (D i) (D j) =
+    -2 * (if i = j then 1 else 0) + (if j = i + 1 then 1 else 0) +
+      (if j = i - 1 then 1 else 0) := Iff.rfl
+
 /-- The quadratic form of a cycle with `D_i · D_j = -2 [i = j] + [j = i + 1] + [j = i - 1]`
 is `-∑ i, (c i - c (i + 1)) ^ 2`. -/
 theorem apply_sum_cycle_eq_neg_sum_sq {R : Type*} [CommRing R] [Module R M]
