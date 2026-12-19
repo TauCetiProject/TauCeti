@@ -63,6 +63,8 @@ variations. These integrals determine Banach-valued test functions on any real n
 * `TestFunction.norm_integral_le_measureReal_mul_norm`: the sup-norm estimate above.
 * `TestFunction.integrable_subtype`: a test function on `Ω` is integrable against every measure
   on `Ω` that is finite on compact sets.
+* `TestFunction.measureReal_le_integral`: a nonnegative test function that is at least one on a
+  set `K` bounds its measure, `ν K ≤ ∫ ψ dν`.
 * `TestFunction.integrable_bilin_subtype`: `x ↦ B (φ x) (g x)` is integrable for `g` locally
   integrable for a measure on `Ω` and a continuous bilinear or sesquilinear map `B`.
 * `TestFunction.integral_smul_congr_of_eqOn`: `∫ φ • g₁ ∂μ = ∫ φ • g₂ ∂μ` whenever `g₁ = g₂` on `Ω`.
@@ -206,6 +208,14 @@ on compact sets. -/
 theorem integrable_subtype [OpensMeasurableSpace E] (φ : 𝓓^{n}(Ω, F)) {ν : Measure Ω}
     [IsFiniteMeasureOnCompacts ν] : Integrable (fun x : Ω => φ x) ν :=
   φ.toCompactlySupportedContinuousMap.integrable
+
+/-- A nonnegative test function that is at least one on a set `K` of `Ω` bounds its measure:
+`ν K ≤ ∫ ψ dν` for every measure `ν` on `Ω` that is finite on compact sets. -/
+theorem measureReal_le_integral [OpensMeasurableSpace E] {ν : Measure Ω}
+    [IsFiniteMeasureOnCompacts ν] {K : Set Ω} {ψ : 𝓓^{n}(Ω, ℝ)} (hψ : ∀ x : Ω, 0 ≤ ψ x)
+    (hψK : ∀ x ∈ K, 1 ≤ ψ x) : ν.real K ≤ ∫ x, ψ x ∂ν :=
+  ENNReal.toReal_le_of_le_ofReal (integral_nonneg hψ)
+    (ψ.integrable_subtype.measure_le_integral (.of_forall hψ) hψK)
 
 /-- A continuous pairing, semilinear in the test function and linear in the locally integrable
 factor, is integrable on the subspace `Ω`. This includes both bilinear maps and inner products. -/

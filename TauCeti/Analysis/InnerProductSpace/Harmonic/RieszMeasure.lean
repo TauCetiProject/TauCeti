@@ -249,22 +249,13 @@ theorem exists_regular_forall_integral_laplacian_smul_eq {Ω : Opens E} {u : E �
 
 omit [μ.IsAddHaarMeasure] in
 /-- **The mass bound of the Riesz measure.** If the distributional Laplacian of `u` on `Ω` is the
-measure `ν`, then for a compact `K` in `Ω` and a nonnegative test function `ψ` equal to one on `K`,
-`ν K ≤ ∫ Δψ • u ∂μ`. -/
+measure `ν`, then for a set `K` in `Ω`, such as a compact one, and a nonnegative test function `ψ`
+that is at least one on `K`, `ν K ≤ ∫ Δψ • u ∂μ`. -/
 theorem measureReal_le_integral_laplacian_smul {Ω : Opens E} {u : E → ℝ} {ν : Measure Ω}
     [IsFiniteMeasureOnCompacts ν]
     (hν : ∀ φ : 𝓓(Ω, ℝ), ∫ x, Δ (φ : E → ℝ) x • u x ∂μ = ∫ x, φ x ∂ν) {K : Set Ω}
-    (hK : IsCompact K) {ψ : 𝓓(Ω, ℝ)} (hψ : ∀ x, 0 ≤ ψ x) (hψK : ∀ x ∈ K, ψ x = 1) :
-    ν.real K ≤ ∫ x, Δ (ψ : E → ℝ) x • u x ∂μ := by
-  have hψi : Integrable (fun x : Ω ↦ ψ x) ν := by
-    rw [← funext (TestFunction.toCompactlySupportedContinuousMap_apply ψ)]
-    exact ψ.toCompactlySupportedContinuousMap.continuous.integrable_of_hasCompactSupport
-      ψ.toCompactlySupportedContinuousMap.hasCompactSupport
-  rw [hν, ← integral_indicator_one hK.measurableSet]
-  refine integral_mono ((integrableOn_const hK.measure_lt_top.ne).integrable_indicator
-    hK.measurableSet) hψi fun x ↦ ?_
-  by_cases hx : x ∈ K
-  · simp [hx, hψK x hx]
-  · simp [hx, hψ]
+    {ψ : 𝓓(Ω, ℝ)} (hψ : ∀ x : Ω, 0 ≤ ψ x) (hψK : ∀ x ∈ K, 1 ≤ ψ x) :
+    ν.real K ≤ ∫ x, Δ (ψ : E → ℝ) x • u x ∂μ :=
+  hν ψ ▸ TestFunction.measureReal_le_integral hψ hψK
 
 end TauCeti
