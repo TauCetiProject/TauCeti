@@ -54,22 +54,27 @@ variable [LieAlgebra.IsKilling K L]
 local notation "hV" => smoothModules_natCast_vacuumModule Φ hΦ hΦs a
 local notation "ω" => fun c : K ↦ (1 - 2 * a * c)⁻¹ • sugawaraVacuum Φ hΦ hΦs a
 
+omit [CharZero K] in
 /-- The normalized quadratic state's modes are precisely the completed Sugawara action. -/
-private theorem ncoeff_field_normalized_sugawaraVacuum_apply_eq_limSmul (c : K) (n : ℤ) (v : V) :
+private theorem ncoeff_field_normalized_sugawaraVacuum_apply_eq_limSmul
+    [HasUniqueDiv (VacuumModule Φ hΦ hΦs a)] (c : K) (n : ℤ) (v : V) :
     (((A).field (ω c))[[n + 1]]) v =
       ModuleTower.limSmul hV (sugawaraVirasoro Φ hΦ hΦs a c n) v := by
   simp only [map_smul, Pi.smul_apply, LinearMap.smul_apply,
     ncoeff_vacuumFormalVertexAxioms_field_sugawaraVacuum_apply_eq_limSmul,
     sugawaraVirasoro_def, ModuleTower.smul_limSmul]
 
+omit [CharZero K] in
 /-- The normalized quadratic field satisfies every integer Virasoro commutator.
 The identity is also totalized at the critical value, where all normalized modes vanish. -/
-theorem lie_ncoeff_field_normalized_sugawaraVacuum (c : K) (h : Φ = c • killingForm K L)
+theorem lie_ncoeff_field_normalized_sugawaraVacuum
+    [HasUniqueDiv (VacuumModule Φ hΦ hΦs a)] (c : K) (h : Φ = c • killingForm K L)
     (m n : ℤ) :
     ⁅((A).field (ω c))[[m + 1]], ((A).field (ω c))[[n + 1]]⁆ =
       ((m : K) - n) • ((A).field (ω c))[[m + n + 1]] +
         (if m + n = 0 then (((m : K) ^ 3 - m) / 12 * sugawaraCentralCharge K L a c) •
           (1 : Module.End K V) else 0) := by
+  let : CharZero K := CharZero.of_hasUniqueDiv K V
   ext v
   simp only [Ring.lie_def, LinearMap.sub_apply, mul_apply_eq_comp,
     LinearMap.add_apply, LinearMap.smul_apply]
