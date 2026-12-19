@@ -5,16 +5,17 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RingTheory.Jacobson.Ideal
+public import Mathlib.RingTheory.Jacobson.Radical
 public import TauCeti.Geometry.Manifold.Complex.Stein.Basic
 public import TauCeti.Geometry.Manifold.Complex.StructureSheaf.Vanishing
 public import TauCeti.RingTheory.Ideal.CodimensionOne
 import Mathlib.Analysis.Calculus.DSlope
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Complex
+import Mathlib.Order.Filter.Cofinite
+import Mathlib.Order.Filter.Germ.Basic
+import TauCeti.Algebra.Algebra.Hom.Ker
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Deriv
 import TauCeti.Geometry.Manifold.Complex.StructureSheaf.Character
-import TauCeti.RingTheory.Ideal.IsAugmentation
-import TauCeti.RingTheory.Ideal.Primitive
 
 /-!
 # Point-vanishing and non-evaluation maximal ideals of global holomorphic functions
@@ -27,14 +28,14 @@ to `ℂ` (`quotientGlobalVanishingIdealAlgEquiv`), and is therefore maximal
 (`isMaximal_globalVanishingIdeal`). Under the bijection
 `TauCeti.algHomEquivIdealFinrankQuotientEqOne` between `ℂ`-algebra characters and codimension-one
 ideals, `globalVanishingIdeal I X x` corresponds to point evaluation at `x`
-(`algHomEquivIdealFinrankQuotientEqOne_symm_globalVanishingIdeal_apply`,
+(`algHomEquivIdealFinrankQuotientEqOne_symm_globalVanishingIdeal`,
 `ker_eq_globalVanishingIdeal_iff`). On any complex normed space, and on any finite-dimensional
 boundaryless Stein manifold, the assignment `x ↦ globalVanishingIdeal I X x` is injective
 (`globalVanishingIdeal_modelSpace_injective`, `globalVanishingIdeal_injective`).
 
 Because every nonzero global section is nonzero at some point, the intersection of all
 point-vanishing ideals is zero (`iInf_globalVanishingIdeal`), and hence the Jacobson radical of
-`𝒪_X(⊤)` vanishes (`ringJacobson_top`, `jacobson_bot_top`).
+`𝒪_X(⊤)` vanishes (`ringJacobson_top`).
 
 On the complex line `ℂ`, the full maximal ideal space of `𝒪(ℂ)` is strictly larger than the set of
 point-vanishing ideals: the entire functions vanishing at all but finitely many integers form a
@@ -70,6 +71,12 @@ def globalVanishingIdeal (x : X) :
     Ideal ((holomorphicStructureSheaf I X).obj.obj (op ⊤)) :=
   RingHom.ker (evalTopAlgHom I X x : _ →+* ℂ)
 
+/-- The kernel of global evaluation at `x` is the point-vanishing ideal at `x`. -/
+@[simp]
+theorem ker_evalTopAlgHom (x : X) :
+    RingHom.ker (evalTopAlgHom I X x : _ →+* ℂ) = globalVanishingIdeal I X x :=
+  (rfl)
+
 /-- A global holomorphic section belongs to `globalVanishingIdeal I X x` if and only if it vanishes
 at `x`. -/
 @[simp]
@@ -84,9 +91,7 @@ theorem mem_globalVanishingIdeal_iff (x : X)
 theorem comap_germ_ker_eval (x : X) (hx : x ∈ (⊤ : Opens X)) :
     Ideal.comap ((holomorphicStructureSheaf I X).presheaf.germ ⊤ x hx).hom
       (RingHom.ker (eval I X x)) = globalVanishingIdeal I X x := by
-  ext s
-  rw [mem_globalVanishingIdeal_iff I X x s]
-  simp only [Ideal.mem_comap, RingHom.mem_ker, eval_germ]
+  rw [RingHom.comap_ker, eval_comp_germ, ← evalTopAlgHom_def, ker_evalTopAlgHom]
 
 /-- On global sections, the divisor-vanishing ideal of a single point with multiplicity one is
 `globalVanishingIdeal`. -/
@@ -106,19 +111,8 @@ theorem comap_precompTop_globalVanishingIdeal
     (f : X → Y) (hf : ContMDiff I J ω f) (x : X) :
     Ideal.comap (precompTop I X f hf) (globalVanishingIdeal I X x) =
       globalVanishingIdeal J Y (f x) := by
-  ext s
-  rw [Ideal.mem_comap, mem_globalVanishingIdeal_iff, mem_globalVanishingIdeal_iff]
-  exact Iff.of_eq (congrArg (· = 0) (precompTop_apply I X f hf s ⟨x, trivial⟩))
-
-/-- Constant sections identify `ℂ` bijectively with the quotient of global holomorphic sections by
-`globalVanishingIdeal I X x`. -/
-theorem bijective_algebraMap_quotient_globalVanishingIdeal (x : X) :
-    Function.Bijective
-      (algebraMap ℂ ((holomorphicStructureSheaf I X).obj.obj (op ⊤) ⧸
-        globalVanishingIdeal I X x)) := by
-  unfold globalVanishingIdeal
-  exact Algebra.finrank_eq_one_iff_bijective_algebraMap.mp
-    (evalTopAlgHom I X x).finrank_quotient_ker
+  rw [← ker_evalTopAlgHom I X x, RingHom.comap_ker, evalTopAlgHom_toRingHom_comp_precompTop,
+    ker_evalTopAlgHom]
 
 /-- The quotient of `𝒪_X(⊤)` by the ideal of sections vanishing at `x` has complex dimension
 one. -/
@@ -126,8 +120,15 @@ one. -/
 theorem finrank_quotient_globalVanishingIdeal (x : X) :
     Module.finrank ℂ
       ((holomorphicStructureSheaf I X).obj.obj (op ⊤) ⧸ globalVanishingIdeal I X x) = 1 :=
-  Module.finrank_of_bijective_algebraMap
-    (bijective_algebraMap_quotient_globalVanishingIdeal I X x)
+  (evalTopAlgHom I X x).finrank_quotient_ker
+
+/-- Constant sections identify `ℂ` bijectively with the quotient of global holomorphic sections by
+`globalVanishingIdeal I X x`. -/
+theorem bijective_algebraMap_quotient_globalVanishingIdeal (x : X) :
+    Function.Bijective
+      (algebraMap ℂ ((holomorphicStructureSheaf I X).obj.obj (op ⊤) ⧸
+        globalVanishingIdeal I X x)) :=
+  Algebra.finrank_eq_one_iff_bijective_algebraMap.mp (finrank_quotient_globalVanishingIdeal I X x)
 
 /-- Point-vanishing ideals of global holomorphic sections are maximal ideals. -/
 instance isMaximal_globalVanishingIdeal (x : X) :
@@ -138,8 +139,7 @@ instance isMaximal_globalVanishingIdeal (x : X) :
 `ℂ`-algebra. -/
 def quotientGlobalVanishingIdealAlgEquiv (x : X) :
     ((holomorphicStructureSheaf I X).obj.obj (op ⊤) ⧸ globalVanishingIdeal I X x) ≃ₐ[ℂ] ℂ :=
-  (AlgEquiv.ofBijective (Algebra.ofId ℂ _)
-    (bijective_algebraMap_quotient_globalVanishingIdeal I X x)).symm
+  Ideal.quotientKerAlgEquivOfRightInverse (evalTopAlgHom I X x).commutes
 
 /-- The inverse of `quotientGlobalVanishingIdealAlgEquiv` embeds scalars via `algebraMap`. -/
 @[simp]
@@ -147,7 +147,7 @@ theorem quotientGlobalVanishingIdealAlgEquiv_symm_apply (x : X) (c : ℂ) :
     (quotientGlobalVanishingIdealAlgEquiv I X x).symm c =
       algebraMap ℂ
         ((holomorphicStructureSheaf I X).obj.obj (op ⊤) ⧸ globalVanishingIdeal I X x) c :=
-  (rfl)
+  (quotientGlobalVanishingIdealAlgEquiv I X x).symm.commutes c
 
 /-- On the residue class of a global section `s`, `quotientGlobalVanishingIdealAlgEquiv` evaluates
 `s` at `x`. -/
@@ -155,35 +155,26 @@ theorem quotientGlobalVanishingIdealAlgEquiv_symm_apply (x : X) (c : ℂ) :
 theorem quotientGlobalVanishingIdealAlgEquiv_mk (x : X)
     (s : (holomorphicStructureSheaf I X).obj.obj (op ⊤)) :
     quotientGlobalVanishingIdealAlgEquiv I X x
-      (Ideal.Quotient.mk (globalVanishingIdeal I X x) s) = s ⟨x, trivial⟩ := by
-  apply (quotientGlobalVanishingIdealAlgEquiv I X x).symm.injective
-  rw [AlgEquiv.symm_apply_apply, quotientGlobalVanishingIdealAlgEquiv_symm_apply,
-    ← Ideal.Quotient.mk_algebraMap, Ideal.Quotient.eq, mem_globalVanishingIdeal_iff,
-    sub_apply, algebraMap_apply, sub_self]
+      (Ideal.Quotient.mk (globalVanishingIdeal I X x) s) = s ⟨x, trivial⟩ :=
+  (Ideal.kerLiftAlg_mk (evalTopAlgHom I X x) s).trans (evalTopAlgHom_apply I X x s)
 
 /-- A `ℂ`-algebra character `φ : 𝒪_X(⊤) →ₐ[ℂ] ℂ` has kernel `globalVanishingIdeal I X x` if and
-only if `φ` evaluates every global section at `x`. -/
+only if `φ` is the evaluation map at `x`. -/
+@[simp]
 theorem ker_eq_globalVanishingIdeal_iff (x : X)
     (φ : (holomorphicStructureSheaf I X).obj.obj (op ⊤) →ₐ[ℂ] ℂ) :
-    RingHom.ker (φ : _ →+* ℂ) = globalVanishingIdeal I X x ↔ ∀ s, φ s = s ⟨x, trivial⟩ := by
-  refine ⟨fun h s ↦ ?_, fun h ↦ Ideal.ext fun s ↦ ?_⟩
-  · have hmem : s - algebraMap ℂ _ (φ s) ∈ globalVanishingIdeal I X x :=
-      h ▸ φ.sub_algebraMap_apply_mem_ker s
-    rw [mem_globalVanishingIdeal_iff, sub_apply, algebraMap_apply, sub_eq_zero] at hmem
-    exact hmem.symm
-  · rw [RingHom.mem_ker, AlgHom.coe_toRingHom, h s, mem_globalVanishingIdeal_iff]
+    RingHom.ker (φ : _ →+* ℂ) = globalVanishingIdeal I X x ↔ φ = evalTopAlgHom I X x :=
+  (AlgHom.ker_injective_of_surjective Function.surjective_id).eq_iff
 
 /-- Under `algHomEquivIdealFinrankQuotientEqOne`, the character attached to
 `globalVanishingIdeal I X x` evaluates global sections at `x`. -/
 @[simp]
-theorem algHomEquivIdealFinrankQuotientEqOne_symm_globalVanishingIdeal_apply (x : X)
-    (s : (holomorphicStructureSheaf I X).obj.obj (op ⊤)) :
+theorem algHomEquivIdealFinrankQuotientEqOne_symm_globalVanishingIdeal (x : X) :
     (algHomEquivIdealFinrankQuotientEqOne ℂ
       ((holomorphicStructureSheaf I X).obj.obj (op ⊤))).symm
-      ⟨globalVanishingIdeal I X x, finrank_quotient_globalVanishingIdeal I X x⟩ s =
-      s ⟨x, trivial⟩ := by
-  refine (ker_eq_globalVanishingIdeal_iff I X x _).mp ?_ s
-  exact ker_algHomEquivIdealFinrankQuotientEqOne_symm _
+      ⟨globalVanishingIdeal I X x, finrank_quotient_globalVanishingIdeal I X x⟩ =
+      evalTopAlgHom I X x :=
+  algHomEquivIdealFinrankQuotientEqOne_symm_ker (evalTopAlgHom I X x)
 
 /-- The intersection of all point-vanishing ideals of `𝒪_X(⊤)` is zero. -/
 @[simp]
@@ -199,21 +190,9 @@ nonemptiness or manifold regularity assumption on `X`. -/
 @[simp]
 theorem ringJacobson_top :
     Ring.jacobson ((holomorphicStructureSheaf I X).obj.obj (op ⊤)) = ⊥ := by
-  rw [TauCeti.Ring.jacobson_eq_bot_iff_forall_ne_zero_exists_isPrimitive_notMem]
-  intro s hs
-  have hex : ∃ x : (⊤ : Opens X), s x ≠ 0 := by
-    by_contra! h
-    exact hs (ext fun x ↦ (h x).trans (zero_apply x).symm)
-  obtain ⟨⟨x, _⟩, hx⟩ := hex
-  refine ⟨globalVanishingIdeal I X x,
-    (Ideal.isPrimitive_iff_isMaximal _).mpr inferInstance, ?_⟩
-  rwa [mem_globalVanishingIdeal_iff]
-
-/-- The Jacobson radical of the zero ideal of `𝒪_X(⊤)` is zero, without any nonemptiness or
-manifold regularity assumption on `X`. -/
-theorem jacobson_bot_top :
-    (⊥ : Ideal ((holomorphicStructureSheaf I X).obj.obj (op ⊤))).jacobson = ⊥ :=
-  Ideal.jacobson_bot.trans (ringJacobson_top I X)
+  refine le_bot_iff.mp ?_
+  rw [← iInf_globalVanishingIdeal I X]
+  exact le_iInf fun x ↦ Ring.jacobson_le_of_isMaximal (globalVanishingIdeal I X x)
 
 end PointVanishing
 
@@ -223,7 +202,7 @@ section Separation
 theorem globalVanishingIdeal_modelSpace_injective (E : Type) [NormedAddCommGroup E]
     [NormedSpace ℂ E] :
     Function.Injective (globalVanishingIdeal 𝓘(ℂ, E) E) :=
-  (AlgHom.ker_injective _ _).comp evalTopAlgHom_injective
+  (AlgHom.ker_injective_of_surjective Function.surjective_id).comp evalTopAlgHom_injective
 
 /-- On a finite-dimensional boundaryless Stein manifold `X`, the map sending `x` to
 `globalVanishingIdeal I X x` is injective. -/
@@ -236,14 +215,12 @@ theorem globalVanishingIdeal_injective {E : Type*} [NormedAddCommGroup E] [Norme
   by_contra hne
   obtain ⟨f, hf, hfne⟩ := IsSteinManifold.exists_mdifferentiable_apply_ne (I := I) hne
   let s : (holomorphicStructureSheaf I X).obj.obj (op ⊤) :=
-    ofContMDiff (fun z : (⊤ : Opens X) ↦ f z.val - f y)
-      ((hf.contMDiff.comp contMDiff_subtypeVal).sub contMDiff_const)
-  have hy : s ∈ globalVanishingIdeal I X y := by
-    rw [mem_globalVanishingIdeal_iff]
-    exact (ofContMDiff_apply _ _ ⟨y, trivial⟩).trans (sub_self (f y))
-  have hx : s ∈ globalVanishingIdeal I X x := hxy.symm ▸ hy
-  rw [mem_globalVanishingIdeal_iff] at hx
-  exact hfne (sub_eq_zero.mp ((ofContMDiff_apply _ _ ⟨x, trivial⟩).symm.trans hx))
+    ofContMDiff (fun z : (⊤ : Opens X) ↦ f z.val) (hf.contMDiff.comp contMDiff_subtypeVal)
+  have heval : evalTopAlgHom I X x = evalTopAlgHom I X y :=
+    (ker_eq_globalVanishingIdeal_iff I X y _).mp hxy
+  have hs := congrArg (fun φ ↦ φ s) heval
+  rw [evalTopAlgHom_apply, evalTopAlgHom_apply, ofContMDiff_apply, ofContMDiff_apply] at hs
+  exact hfne hs
 
 end Separation
 
@@ -251,30 +228,26 @@ section ComplexPlane
 
 /-- The ideal of entire functions in `𝒪(ℂ)` vanishing at all but finitely many integers. -/
 def cofiniteIntGlobalIdeal :
-    Ideal ((holomorphicStructureSheaf 𝓘(ℂ) ℂ).obj.obj (op ⊤)) where
-  carrier := {s | {n : ℤ | s ⟨(n : ℂ), trivial⟩ ≠ 0}.Finite}
-  zero_mem' := by simp
-  add_mem' {s t} hs ht := (hs.union ht).subset fun n hn ↦ by
-    rw [Set.mem_ofPred_eq, add_apply] at hn
-    by_contra h
-    rw [Set.mem_union, Set.mem_ofPred_eq, Set.mem_ofPred_eq, not_or, not_ne_iff, not_ne_iff] at h
-    exact hn (by rw [h.1, h.2, add_zero])
-  smul_mem' c {s} hs := hs.subset fun n hn hs0 ↦
-    hn (by rw [smul_eq_mul, mul_apply, hs0, mul_zero])
+    Ideal ((holomorphicStructureSheaf 𝓘(ℂ) ℂ).obj.obj (op ⊤)) :=
+  RingHom.ker <| (Filter.Germ.coeRingHom Filter.cofinite).comp
+    (RingHom.pi fun n : ℤ ↦ (evalTopAlgHom 𝓘(ℂ) ℂ (n : ℂ) : _ →+* ℂ))
 
 /-- Membership in `cofiniteIntGlobalIdeal` means vanishing outside a finite set of integers. -/
 @[simp]
 theorem mem_cofiniteIntGlobalIdeal_iff
     (s : (holomorphicStructureSheaf 𝓘(ℂ) ℂ).obj.obj (op ⊤)) :
-    s ∈ cofiniteIntGlobalIdeal ↔ {n : ℤ | s ⟨(n : ℂ), trivial⟩ ≠ 0}.Finite :=
-  Iff.rfl
+    s ∈ cofiniteIntGlobalIdeal ↔ {n : ℤ | s ⟨(n : ℂ), trivial⟩ ≠ 0}.Finite := by
+  rw [cofiniteIntGlobalIdeal, RingHom.mem_ker]
+  change Filter.Germ.ofFun (l := Filter.cofinite)
+    (fun n : ℤ ↦ evalTopAlgHom 𝓘(ℂ) ℂ (n : ℂ) s) = Filter.Germ.ofFun (0 : ℤ → ℂ) ↔ _
+  rw [Filter.Germ.coe_eq]
+  simp only [Filter.EventuallyEq, Filter.eventually_cofinite, evalTopAlgHom_apply, Pi.zero_apply]
 
 /-- The ideal of entire functions vanishing at cofinitely many integers is proper, since `ℤ` is
 infinite. -/
 theorem cofiniteIntGlobalIdeal_ne_top :
-    cofiniteIntGlobalIdeal ≠ ⊤ := by
-  rw [Ideal.ne_top_iff_one, mem_cofiniteIntGlobalIdeal_iff]
-  simp [Set.infinite_univ]
+    cofiniteIntGlobalIdeal ≠ ⊤ :=
+  RingHom.ker_ne_top _
 
 /-- For every `a : ℂ`, `cofiniteIntGlobalIdeal` is not contained in the point-vanishing ideal at
 `a`: when `a ∉ ℤ` it contains `z ↦ sin(π z)`, and when `a = n` for `n : ℤ` it contains the entire

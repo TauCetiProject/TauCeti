@@ -11,18 +11,16 @@ public import Mathlib.RingTheory.Ideal.Quotient.Operations
 import Mathlib.LinearAlgebra.Dimension.FreeAndStrongRankCondition
 import Mathlib.LinearAlgebra.FiniteDimensional.Basic
 import TauCeti.Algebra.Algebra.Hom
+import TauCeti.Algebra.Algebra.Hom.Ker
 import TauCeti.RingTheory.Ideal.IsAugmentation
 
 /-!
 # Ideals of codimension one and algebra characters
 
 Let `A` be a ring equipped with an algebra structure over a commutative semiring `R`. Every
-`R`-algebra homomorphism `φ : A →ₐ[R] R` retracts `algebraMap R A`, so each `x : A` decomposes as
-`algebraMap R A (φ x)` plus an element of `RingHom.ker φ`
-(`AlgHom.sub_algebraMap_apply_mem_ker`). Consequently an inclusion `RingHom.ker φ ≤ RingHom.ker ψ`
-between kernels of augmentations already forces `φ = ψ` (`AlgHom.ker_le_ker_iff`), and `φ` is
-uniquely determined by its kernel (`AlgHom.ker_inj`, `AlgHom.ker_injective`). When `R` satisfies
-the strong rank condition, `A ⧸ RingHom.ker φ` has `R`-finrank one (`AlgHom.finrank_quotient_ker`).
+`R`-algebra homomorphism `φ : A →ₐ[R] R` retracts `algebraMap R A`. The homomorphism is determined
+by its kernel (`AlgHom.ker_injective_of_surjective`). When `R` satisfies the strong rank condition,
+`A ⧸ RingHom.ker φ` has `R`-finrank one (`AlgHom.finrank_quotient_ker`).
 
 When the base is a field `K`, the left ideals `I : Ideal A` whose quotient `A ⧸ I` has
 `K`-finrank one are automatically two-sided (`Ideal.isTwoSided_of_finrank_quotient_eq_one`) and
@@ -132,7 +130,8 @@ theorem finrank_quotient_eq_one_iff_existsUnique_algHom {K A : Type*} [Field K]
     [Ring A] [Algebra K A] {I : Ideal A} :
     Module.finrank K (A ⧸ I) = 1 ↔ ∃! φ : A →ₐ[K] K, RingHom.ker (φ : A →+* K) = I := by
   rw [finrank_quotient_eq_one_iff_exists_algHom]
-  exact ⟨fun ⟨φ, hφ⟩ ↦ ⟨φ, hφ, fun ψ hψ ↦ AlgHom.ker_inj.mp (hψ.trans hφ.symm)⟩,
+  exact ⟨fun ⟨φ, hφ⟩ ↦ ⟨φ, hφ, fun ψ hψ ↦
+    AlgHom.ker_injective_of_surjective Function.surjective_id (hψ.trans hφ.symm)⟩,
     fun ⟨φ, hφ, _⟩ ↦ ⟨φ, hφ⟩⟩
 
 /-- Over a field `K`, every ideal `I` of a `K`-algebra `A` with `Module.finrank K (A ⧸ I) = 1` is a
@@ -153,7 +152,8 @@ noncomputable def algHomEquivIdealFinrankQuotientEqOne (K A : Type*) [Field K]
     [Ring A] [Algebra K A] :
     (A →ₐ[K] K) ≃ {I : Ideal A // Module.finrank K (A ⧸ I) = 1} :=
   Equiv.ofBijective (fun φ ↦ ⟨RingHom.ker (φ : A →+* K), φ.finrank_quotient_ker⟩)
-    ⟨fun _ _ h ↦ AlgHom.ker_inj.mp (congrArg Subtype.val h),
+    ⟨fun _ _ h ↦ AlgHom.ker_injective_of_surjective Function.surjective_id
+        (congrArg Subtype.val h),
       fun ⟨_, hI⟩ ↦ (Ideal.finrank_quotient_eq_one_iff_exists_algHom.mp hI).imp
         fun _ hφ ↦ Subtype.ext hφ⟩
 
@@ -163,6 +163,14 @@ theorem algHomEquivIdealFinrankQuotientEqOne_apply_coe {K A : Type*} [Field K]
     [Ring A] [Algebra K A] (φ : A →ₐ[K] K) :
     (algHomEquivIdealFinrankQuotientEqOne K A φ : Ideal A) = RingHom.ker (φ : A →+* K) :=
   (rfl)
+
+/-- The character corresponding to its kernel under the codimension-one ideal bijection. -/
+@[simp]
+theorem algHomEquivIdealFinrankQuotientEqOne_symm_ker {K A : Type*} [Field K]
+    [Ring A] [Algebra K A] (φ : A →ₐ[K] K) :
+    (algHomEquivIdealFinrankQuotientEqOne K A).symm
+      ⟨RingHom.ker (φ : A →+* K), φ.finrank_quotient_ker⟩ = φ :=
+  (algHomEquivIdealFinrankQuotientEqOne K A).symm_apply_apply φ
 
 /-- The kernel of the character associated with a codimension-one ideal `I` is `I`. -/
 @[simp]
