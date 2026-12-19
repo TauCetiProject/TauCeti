@@ -47,6 +47,10 @@ theorem exists_adicCompletion_ringHom_lift {J : Ideal A} {K : Ideal S} [IsAdicCo
     (hg : g.comp (algebraMap R A) = (Ideal.Quotient.mk K).comp s) (hJ : J ≤ RingHom.ker g) :
     ∃ h : AdicCompletion J A →+* S, h.comp (algebraMap R _) = s ∧
       ∀ x, Ideal.Quotient.mk K (h (algebraMap A _ x)) = g x := by
+  -- With the algebra structure `s.toAlgebra`, `algebraMap R S` is `s` and `algebraMap R (S ⧸ K)`
+  -- is `(Ideal.Quotient.mk K).comp s`, by definitional unfolding. So `hg` supplies the
+  -- `commutes'` field, the composite with `mkₐ` is `mk K` applied to `φ x`, and `φ.commutes r`
+  -- is the equation `φ (algebraMap R A r) = s r`.
   let := s.toAlgebra
   obtain ⟨φ, hφ⟩ := exists_mkₐ_comp_eq_of_isAdicComplete (R := R) (I := K)
     { g with commutes' := fun r ↦ congr($hg r) }

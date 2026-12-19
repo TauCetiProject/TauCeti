@@ -45,6 +45,10 @@ ideal `K` are equal if they agree on `R` and agree modulo `K`. -/
 theorem ringHom_ext {K : Ideal S} [IsHausdorff K S] {g h : A →+* S}
     (hR : g.comp (algebraMap R A) = h.comp (algebraMap R A))
     (hK : ∀ x, Ideal.Quotient.mk K (g x) = Ideal.Quotient.mk K (h x)) : g = h := by
+  -- With this algebra structure `algebraMap R A` composed with `g` is `algebraMap R S`, by
+  -- definitional unfolding, so `g` is `R`-linear (`commutes'` holds by `rfl`) and `h` is
+  -- `R`-linear by `hR`. The coercion of each structure literal to `A →+* S` is `g`, respectively
+  -- `h`, again by definitional unfolding.
   let := (g.comp (algebraMap R A)).toAlgebra
   have key : ({ g with commutes' := fun _ ↦ rfl } : A →ₐ[R] S) =
       { h with commutes' := fun r ↦ congr($hR r).symm } :=
