@@ -46,7 +46,9 @@ infinite-dimensional normed space therefore contains, for each `p ≠ 0`, a line
 sequence in `ℓᵖ` (`lp.exists_linearIndependent`). Membership in `ℓᵖ` is unchanged by a unit scalar
 factor (`IsUnit.memℓp_smul_iff`), and conversely, for `p ≠ 0` the geometric sequence `rⁱ`, or a
 nonzero multiple `C rⁱ` of it, lies in `ℓᵖ` exactly when `‖r‖ < 1`, or `‖r‖ = 1` and `p = ∞`
-(`TauCeti.memℓp_pow_iff`, `TauCeti.memℓp_const_mul_pow_iff`). The scalar coordinate vectors are
+(`TauCeti.memℓp_pow_iff`, `TauCeti.memℓp_const_mul_pow_iff`); for `r = 2ᵗ` the condition reads
+`t < 0`, or `t = 0` and `p = ∞` (`TauCeti.memℓp_const_mul_two_rpow_pow_iff`).
+The scalar coordinate vectors are
 linearly independent, and vectors in the span of single-coordinate vectors vanish outside the
 corresponding indices. These algebraic facts hold over normed rings at every exponent; over a ring
 with the strong rank condition, for instance a field, `lp` over an infinite index type is therefore
@@ -848,6 +850,13 @@ theorem memℓp_pow_iff {R : Type*} [NormedRing R] [NormOneClass R] [NormMulClas
 theorem memℓp_const_mul_pow_iff {𝕜 : Type*} [NormedDivisionRing 𝕜] {C r : 𝕜} (hC : C ≠ 0)
     (hp : p ≠ 0) : Memℓp (fun i : ℕ ↦ C * r ^ i) p ↔ ‖r‖ < 1 ∨ ‖r‖ = 1 ∧ p = ∞ :=
   (hC.isUnit.memℓp_smul_iff (f := fun i : ℕ ↦ r ^ i)).trans (memℓp_pow_iff hp)
+
+/-- **Nonzero multiples of dyadic geometric sequences in `ℓᵖ`.** For real `C ≠ 0` and `p ≠ 0`, the
+sequence `C (2ᵗ)ⁱ` lies in `ℓᵖ` exactly when `t < 0`, or when `t = 0` and `p = ∞`. -/
+theorem memℓp_const_mul_two_rpow_pow_iff {t : ℝ} (hC : C ≠ 0) (hp : p ≠ 0) :
+    Memℓp (fun i : ℕ ↦ C * ((2 : ℝ) ^ t) ^ i) p ↔ t < 0 ∨ t = 0 ∧ p = ∞ := by
+  rw [memℓp_const_mul_pow_iff hC hp, Real.norm_of_nonneg (by positivity), ← Real.rpow_zero 2,
+    Real.rpow_lt_rpow_left_iff one_lt_two, Real.rpow_right_inj two_pos (by norm_num)]
 
 end TauCeti
 

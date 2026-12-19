@@ -275,16 +275,18 @@ private theorem floerConformalJetCoeff_comp_exchangeMap_comp_transferCoeff (ω :
         (fun _ ↦ 1) ζ) := by
   rw [ω.floerConformalJetCoeff_comp_congr_of_eventuallyEq _ _ _ _ (g := (· + (c, 0)))
       (exchangeMap_eventuallyEq_add_of_one_lt
-        (by rwa [fst_positiveEndCoord_positiveEndChart])).eq_of_nhds hw,
-    SymplecticForm.floerConformalJetCoeff_comp_add_right,
+        (by rwa [fst_positiveEndCoord_positiveEndChart])).eq_of_nhds hw]
+  have h := ω.floerConformalJetCoeff_comp_transferCoeff_eq_of_pos (positiveEndBandChart inf)
+    (fun z ↦ J (z + (c, 0))) (fun z ↦ Ks (z + (c, 0))) (fun z ↦ Kt (z + (c, 0)))
+    (fun z ↦ u (z + (c, 0))) (fun _ ↦ 1) (ρ₂ := fun z ↦ cylindricalWeight (z + (c, 0)))
+    (by
+      rw [positiveEndBandChart_chart]
+      exact Real.sqrt_pos.1 (sqrt_cylindricalWeight_positiveEndChart_pos inf ζ))
+    (by rwa [positiveEndBandChart_chart])
+  rw [positiveEndBandChart_chart] at h
+  rw [h, SymplecticForm.floerConformalJetCoeff_comp_add_right,
     ConformalBandChart.transferCoeff_translate, ConformalBandChart.translate_chart,
-    positiveEndBandChart_chart,
-    SymplecticForm.floerConformalJetCoeff_def]
-  refine (positiveEndBandChart inf).firstOrderJetCoeff_smul_comp_transferCoeff_of_mul_sqrt_eq _ _
-    ?_
-  rw [positiveEndBandChart_chart,
-    inv_mul_cancel₀ (sqrt_cylindricalWeight_positiveEndChart_pos inf ζ).ne',
-    inv_mul_cancel₀ (Real.sqrt_pos.2 hρ).ne']
+    positiveEndBandChart_chart, SymplecticForm.floerConformalJetCoeff_def]
 
 end Data
 

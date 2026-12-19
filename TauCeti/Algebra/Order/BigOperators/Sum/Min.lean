@@ -45,7 +45,8 @@ below by the quadratic `2 * S * k - k ^ 2 - k` in any ordered ring (with equalit
   pointwise minima equals their `L¹` distance.
 * `Finset.sub_sum_min_eq_sum_abs_div_two`: for two families with common sum `S`, `S` minus the sum
   of their pointwise minima is half their `L¹` distance.
-* `Finset.sum_min_add_one`: the first-difference identity for truncated sums.
+* `Finset.sum_min_add_one`, `Multiset.sum_map_min_add_one`: the first-difference identity for
+  truncated sums.
 * `Finset.sum_eq_sum_ite_add_card_filter`, `Finset.sum_min_add_one_eq_sum_min_ite_add_card_filter`:
   removing one box from each of some nonempty rows of a Young diagram, counted in all columns or
   in the first `k + 1` columns.
@@ -283,6 +284,20 @@ theorem sub_sum_min_eq_sum_abs_div_two {𝕜 : Type*} [Field 𝕜] [LinearOrder 
   linarith
 
 end Finset
+
+namespace Multiset
+
+/-- Raising the truncation level of `∑ x ∈ s, min k x` by one adds the number of elements of the
+multiset `s` exceeding `k`; the multiset form of `Finset.sum_min_add_one`. -/
+theorem sum_map_min_add_one (s : Multiset ℕ) (k : ℕ) :
+    (s.map (min (k + 1))).sum = (s.map (min k)).sum + s.countP (k < ·) := by
+  induction s using Multiset.induction_on with
+  | empty => simp
+  | cons x s ih =>
+    simp only [map_cons, sum_cons, countP_cons, ih]
+    split_ifs <;> omega
+
+end Multiset
 
 namespace Fintype
 
