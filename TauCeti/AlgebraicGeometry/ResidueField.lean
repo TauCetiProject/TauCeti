@@ -42,8 +42,6 @@ give residue-field generators even after restricting the source to an open subsc
   is nonzero in every residue field of `X`.
 * `AlgebraicGeometry.Spec.isSepClosed_residueField`: the residue field of the spectrum of a
   separably closed field is separably closed.
-* `AlgebraicGeometry.Spec.isIso_fromSpecResidueField`: for a field `k`, the morphism
-  `Spec κ(s) ⟶ Spec k` from the residue field at the unique point is an isomorphism.
 * `AlgebraicGeometry.Spec.exists_algebra_residueField`: the residue field of `Spec k` is a finite
   `k`-algebra whose spectrum maps to `Spec k` by the canonical morphism.
 * `AlgebraicGeometry.Scheme.Hom.exists_comp_eq_specMap_comp_of_surjective`: a geometric point lifts
@@ -144,17 +142,6 @@ field itself (`AlgebraicGeometry.Scheme.Spec.residueFieldIsoOfField`). -/
 instance Spec.isSepClosed_residueField {K : Type u} [Field K] [IsSepClosed K]
     (s : Spec (.of K)) : IsSepClosed ((Spec (.of K)).residueField s) :=
   IsSepClosed.of_ringEquiv (Scheme.Spec.residueFieldIsoOfField s).symm.commRingCatIsoToRingEquiv
-
-/-- The spectrum of a field `k` is identified with the spectrum of its residue field at its unique
-point: `Spec κ(s) ⟶ Spec k` is an isomorphism, as `κ(s) = k`. -/
-instance Spec.isIso_fromSpecResidueField {k : Type u} [Field k] (s : Spec (.of k)) :
-    IsIso ((Spec (.of k)).fromSpecResidueField s) := by
-  have := s.isPrime
-  have h : (Ideal.algEquivResidueFieldOfField s.asIdeal).toRingEquiv.toCommRingCatIso.hom =
-      CommRingCat.ofHom (algebraMap (CommRingCat.of k) s.asIdeal.ResidueField) := by
-    ext a; simp [Ideal.algEquivResidueFieldOfField_apply]
-  rw [← Scheme.Spec.map_residueFieldIso_inv_eq_fromSpecResidueField, ← h]
-  infer_instance
 
 /-- For a field `k` and the point `s` of `Spec k`, the residue field `κ(s)` carries a `k`-algebra
 structure under which it is finite-dimensional over `k` and the morphism `Spec κ(s) ⟶ Spec k` of
