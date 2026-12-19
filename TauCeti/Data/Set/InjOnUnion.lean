@@ -80,14 +80,12 @@ off `f₀ '' K` is the image of its preimage under `f₀`, which lies off `K`. -
 theorem bijective_of_eqOn_compl {X Y : Type*} {f₀ g : X → Y} (hf₀ : Bijective f₀)
     {K L : Set X} (hg : EqOn g f₀ Kᶜ) (hKL : K ⊆ L) (hgL : InjOn g L)
     (hgK : MapsTo g K (f₀ '' L)) (hrange : f₀ '' K ⊆ range g) : Bijective g := by
-  have hmem {x y : X} (hx : x ∈ K) (hy : y ∉ K) (hxy : g x = g y) : y ∈ L :=
-    hf₀.injective.mem_set_image.1 (hg hy ▸ hxy ▸ hgK hx)
-  refine ⟨fun x y hxy ↦ ?_, fun w ↦ ?_⟩
-  · by_cases hx : x ∈ K <;> by_cases hy : y ∈ K
-    · exact hgL (hKL hx) (hKL hy) hxy
-    · exact hgL (hKL hx) (hmem hx hy hxy) hxy
-    · exact hgL (hmem hy hx hxy.symm) (hKL hy) hxy
-    · exact hf₀.injective ((hg hx).symm.trans (hxy.trans (hg hy)))
+  refine ⟨TauCeti.injective_of_injOn_of_union_eq_univ (P := (· ∈ f₀ '' L))
+    (eq_univ_of_subset (union_subset_union_right L (compl_subset_compl.2 hKL))
+      (union_compl_self L)) (fun x ↦ ?_) hgL (hf₀.injective.injOn.congr hg.symm), fun w ↦ ?_⟩
+  · by_cases hx : x ∈ K
+    · exact iff_of_true (hgK hx) (hKL hx)
+    · exact hg hx ▸ hf₀.injective.mem_set_image
   · obtain ⟨x, rfl⟩ := hf₀.surjective w
     by_cases hx : x ∈ K
     · exact hrange (mem_image_of_mem f₀ hx)
