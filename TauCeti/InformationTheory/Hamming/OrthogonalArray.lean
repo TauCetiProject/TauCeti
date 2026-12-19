@@ -11,10 +11,10 @@ import TauCeti.Data.Fintype.BigOperators
 /-!
 # Cylinder counts and sums of juntas
 
-For words on a finite alphabet, matching a scaled counting measure on cylinders of size `t`
-is equivalent to matching it on all functions in the `t`-junta space. This is the
-cylinder-indicator step in the characterization of Hamming-scheme designs by orthogonal arrays
-(Martin and Tanaka, *Commutative association schemes*, Example 5.2).
+For words on a finite alphabet and `t` at most the word length, matching a scaled counting measure
+on cylinders that fix `t` coordinates is equivalent to matching it on every function in the
+`t`-junta space. This is the cylinder-indicator step in the characterization of Hamming-scheme
+designs by orthogonal arrays (Martin and Tanaka, *Commutative association schemes*, Example 5.2).
 -/
 
 public section
