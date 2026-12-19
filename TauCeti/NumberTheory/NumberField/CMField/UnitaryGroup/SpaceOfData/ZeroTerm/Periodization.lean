@@ -43,8 +43,9 @@ variable {E : Type} [Field E] [NumberField E] [IsCMField E] {n n₀ p : Type*} [
   (hθ₀ : IsThetaFunctional V₀.rationalVectors ν₀ θ₀)
 
 include hθ h₄ h₇ hθ₀ in
-/-- The theta distribution of the slices evaluated on a coset is the theta value of the
-corresponding Heisenberg translate. -/
+/-- At the class of `a`, the periodized core theta values of the slices are given by
+`∑_γ θ₀(f[γ + a])` over rational vectors `γ`. This sum equals the theta value of the
+Heisenberg translate of `f` by `l a`. -/
 theorem automorphize_apply_slice (f : W.spaceOfData s)
     (a : (p → InfiniteAdeleRing E) × (p → 𝔸ᶠ[E])) :
     QuotientAddGroup.automorphize
@@ -63,7 +64,8 @@ theorem automorphize_apply_slice (f : W.spaceOfData s)
       AddMonoidHom.ofInjective_apply, op_vadd_eq_add, ← hT.apply_add, add_comm a]
 
 include hθ h₄ h₇ hθ₀ in
-/-- The theta expansion of the slices varies continuously on the adelic quotient. -/
+/-- The periodized core theta values of the slices define a continuous function on
+the adelic quotient `𝔸^p / E^p`. -/
 theorem continuous_automorphize_apply_slice (f : W.spaceOfData s) :
     Continuous (QuotientAddGroup.automorphize
       (Γ := (FramedHermitianSpace.standard E p).rationalVectors.range)
