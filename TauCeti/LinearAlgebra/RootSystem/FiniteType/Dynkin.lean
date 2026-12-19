@@ -226,4 +226,11 @@ theorem isFiniteType_cartanMatrix (t : DynkinType) : IsFiniteType t.cartanMatrix
   | F4 => exact isFiniteType_cartanMatrix_F4
   | G2 => exact isFiniteType_cartanMatrix_G2
 
+/-- A relabelled principal submatrix of a transposed Dynkin Cartan matrix has finite type. -/
+theorem isFiniteType_of_eq_cartanMatrix_transpose_submatrix (t : DynkinType)
+    {K : Type*} {M : Matrix K K ℤ} (e : K ↪ Fin t.rank)
+    (h : M = t.cartanMatrixᵀ.submatrix e e) : IsFiniteType M := by
+  rw [h]
+  exact t.isFiniteType_cartanMatrix.transpose.submatrix e.injective
+
 end TauCeti.DynkinType
