@@ -11,8 +11,6 @@ import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.DominantPoints
 import TauCeti.Algebra.AlgebraicGroup.Symplectic.RootSubgroup.Basic
 import TauCeti.Algebra.AlgebraicGroup.Symplectic.Smooth
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Symplectic.Transvection
-import TauCeti.RingTheory.Smooth.GeometricallyReduced
-import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 
 /-!
 # Rational points of the symplectic group over an infinite field

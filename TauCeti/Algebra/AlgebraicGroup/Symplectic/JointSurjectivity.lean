@@ -9,7 +9,6 @@ public import TauCeti.Algebra.AlgebraicGroup.Symplectic.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Surjectivity
 import TauCeti.Algebra.AlgebraicGroup.Symplectic.Connected
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Symplectic.Subdirect
-import Mathlib.Tactic.NormNum
 
 /-!
 # Lifting a finite tuple of symplectic points
