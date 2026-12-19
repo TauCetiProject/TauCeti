@@ -121,6 +121,18 @@ public section
 
 open CategoryTheory TopologicalSpace
 
+open AlgebraicGeometry
+namespace TauCeti.AlgebraicGeometry.Scheme
+
+universe u
+
+/-- The canonical morphism `Spec K(X) ⟶ X` from the spectrum of the function field of an
+irreducible scheme, that is, the morphism from the spectrum of the stalk at the generic point. -/
+@[expose] noncomputable def fromSpecFunctionField (X : Scheme.{u}) [IrreducibleSpace X] : Spec X.functionField ⟶ X :=
+  X.fromSpecStalk (genericPoint X)
+
+end TauCeti.AlgebraicGeometry.Scheme
+
 namespace AlgebraicGeometry
 
 universe u
@@ -506,11 +518,13 @@ theorem functionFieldEquiv_comp [IrreducibleSpace Z] (f : X ⟶ Y) (g : Y ⟶ Z)
     (f ≫ g).functionFieldEquiv = g.functionFieldEquiv.trans f.functionFieldEquiv :=
   RingEquiv.ext fun a ↦ by simp
 
+open TauCeti.AlgebraicGeometry.Scheme (fromSpecFunctionField)
+
 /-- The morphism `Spec K(X) ⟶ Y` induced by a dominant `p : Y ⟶ X` that is an
 isomorphism on generic stalks. -/
 noncomputable def fromBaseFunctionField (p : Y ⟶ X) [IsDominant p]
     [IsIso p.functionFieldMap] : Spec X.functionField ⟶ Y :=
-  Spec.map (inv p.functionFieldMap) ≫ Y.fromSpecStalk (genericPoint Y)
+  Spec.map (inv p.functionFieldMap) ≫ fromSpecFunctionField Y
 
 theorem fromBaseFunctionField_congr {p q : Y ⟶ X} [IsDominant p] [IsDominant q]
     [IsIso p.functionFieldMap] [IsIso q.functionFieldMap] (h : p = q) :
@@ -520,27 +534,31 @@ theorem fromBaseFunctionField_congr {p q : Y ⟶ X} [IsDominant p] [IsDominant q
 theorem fromBaseFunctionField_def (p : Y ⟶ X) [IsDominant p]
     [IsIso p.functionFieldMap] :
     p.fromBaseFunctionField = Spec.map (inv p.functionFieldMap) ≫
-      Y.fromSpecStalk (genericPoint Y) := (rfl)
+      fromSpecFunctionField Y := (rfl)
 
+/-- Composing the generic lift with `p` gives the generic point of `X`. -/
 @[reassoc (attr := simp)]
 theorem fromBaseFunctionField_comp (p : Y ⟶ X) [IsDominant p]
     [IsIso p.functionFieldMap] :
-    fromBaseFunctionField p ≫ p = X.fromSpecStalk (genericPoint X) := by
-  simp only [Category.assoc, fromBaseFunctionField, ← Spec.map_comp_assoc,
+    fromBaseFunctionField p ≫ p = fromSpecFunctionField X := by
+  simp only [Category.assoc, fromBaseFunctionField, fromSpecFunctionField,
+    ← Spec.map_comp_assoc,
     ← p.SpecMap_functionFieldMap_fromSpecStalk, IsIso.hom_inv_id, Spec.map_id, Category.id_comp]
 
+/-- Composing the generic lift for `q ≫ p` with `q` gives the lift for `p`. -/
 @[reassoc (attr := simp)]
-theorem fromBaseFunctionField_comp_hom [IrreducibleSpace Z]
+theorem fromBaseFunctionField_comp_comp [IrreducibleSpace Z]
     (q : Z ⟶ Y) (p : Y ⟶ X) [IsDominant q] [IsDominant p]
     [IsIso q.functionFieldMap] [IsIso p.functionFieldMap] :
     fromBaseFunctionField (q ≫ p) ≫ q = fromBaseFunctionField p := by
-  simp only [Category.assoc, fromBaseFunctionField, ← Spec.map_comp_assoc,
+  simp only [Category.assoc, fromBaseFunctionField, fromSpecFunctionField,
+    ← Spec.map_comp_assoc,
     ← q.SpecMap_functionFieldMap_fromSpecStalk, functionFieldMap_comp, IsIso.inv_comp,
     IsIso.hom_inv_id_assoc]
 
 @[simp]
 theorem fromBaseFunctionField_id : (𝟙 X : X ⟶ X).fromBaseFunctionField =
-    X.fromSpecStalk (genericPoint X) := by
+    fromSpecFunctionField X := by
   simpa only [Category.comp_id] using fromBaseFunctionField_comp (𝟙 X : X ⟶ X)
 
 /-- Along a morphism `l : Spec R ⟶ X` from the spectrum of a local ring `R` compatible with
@@ -559,6 +577,7 @@ theorem stalkClosedPointTo_comp_of_specMap_eq (f : X ⟶ Y) [IsDominant f]
   refine Spec.map_injective ?_
   rw [← cancel_mono (X.fromSpecStalk x), Spec.map_comp, Category.assoc,
     Scheme.Spec_stalkClosedPointTo_fromSpecStalk, hl, fromBaseFunctionField_def,
+    fromSpecFunctionField,
     ← X.SpecMap_stalkSpecializes_fromSpecStalk (genericPoint_specializes x),
     ← Spec.map_comp_assoc]
   -- The stalk algebra at x is defined by specialization from x to the generic point.

@@ -16,7 +16,7 @@ At each step a nonzero nonunit in `R n` divides every nonunit of `V` in `R n` wi
 `R (n + 1)`. If every element of `V` is a quotient of two elements of `R 0` with nonzero
 denominator,
 then `⨆ n, R n = V`
-(`ValuationSubring.iSup_eq_toSubring_of_blowup_chain`).
+(`ValuationSubring.iSup_eq_toSubring_of_exists_div_mem_succ`).
 
 ## References
 
@@ -27,7 +27,7 @@ public section
 
 namespace ValuationSubring
 
-section BlowupChain
+section IteratedDivision
 
 open IsDiscreteValuationRing
 
@@ -76,7 +76,7 @@ of `R n` that is a unit in the DVR `V`. Suppose also that some nonzero `t ∈ R 
 of `V` and satisfies `b / t ∈ R (n + 1)` for every `b ∈ R n` that is a nonunit of `V`, at each
 stage `n`. Then `⨆ n, R n = V` if every element of `V` is a quotient of two elements of `R 0`
 with nonzero denominator. -/
-theorem iSup_eq_toSubring_of_blowup_chain (V : ValuationSubring K) [IsDiscreteValuationRing V]
+theorem iSup_eq_toSubring_of_exists_div_mem_succ (V : ValuationSubring K) [IsDiscreteValuationRing V]
     (R : ℕ → Subring K) (hle : ∀ n, R n ≤ V.toSubring)
     (hfrac : ∀ x ∈ V, ∃ a ∈ R 0, ∃ b ∈ R 0, b ≠ 0 ∧ x = a / b)
     (hlocal : ∀ n, ∀ x (hx : x ∈ R n), IsUnit (⟨x, hle n hx⟩ : V) → x⁻¹ ∈ R n)
@@ -90,6 +90,6 @@ theorem iSup_eq_toSubring_of_blowup_chain (V : ValuationSubring K) [IsDiscreteVa
   obtain ⟨m, hm⟩ := div_mem_of_addVal_eq V R hle hlocal hstep k 0 a ha b hb hb0 hx hk.symm
   exact (le_iSup R m) hm
 
-end BlowupChain
+end IteratedDivision
 
 end ValuationSubring
