@@ -8,11 +8,10 @@ module
 public import Mathlib.Analysis.Normed.Module.Basic
 public import Mathlib.LinearAlgebra.QuadraticForm.Basic
 import TauCeti.Topology.Algebra.QuadraticForm.Continuity
-import Mathlib.LinearAlgebra.Dimension.Free
-import Mathlib.Topology.MetricSpace.ProperSpace.Real
+import Mathlib.Analysis.InnerProductSpace.PiL2
 
 /-!
-# Negative definiteness on a varying kernel is an open condition
+# Negative definiteness of a quadratic form on a kernel
 
 Let `Q` be a quadratic form on a finite-dimensional real vector space `V`, and let `L x : V →ₗ[ℝ] F`
 be a family of linear maps into a Hausdorff real topological vector space `F`, depending
@@ -28,12 +27,27 @@ Bridgeland stability conditions with the support property, where `V = ℝ ⊗[�
 and `L` is the real-linear extension of a central charge `Λ →+ ℂ` (Bayer–Macrì–Stellari,
 Appendix A; Bayer, §2).
 
+For a fixed linear map `T : V →ₗ[ℝ] F` from a finite-dimensional real seminormed space, negative
+definiteness on `ker T` is the same as a norm bound on the cone where `Q` is nonnegative: if `Q` is
+negative definite on `ker T` and `F` is normed, then `‖x‖ ≤ C ‖T x‖` whenever `Q x ≥ 0`, for some
+`C > 0` (`QuadraticMap.exists_norm_le_of_negDef_on_ker`); conversely, if `V` is normed, then for
+every `C` some quadratic form is negative definite on `ker T` and nonnegative wherever
+`‖x‖ ≤ C ‖T x‖` (`QuadraticMap.exists_negDef_on_ker_nonneg_of_norm_le`). For stability conditions
+this is the equivalence of the quadratic-form and the norm forms of the support property
+(Bayer–Macrì–Stellari, Definitions A.2 and A.3, Lemma A.4).
+
 ## References
 
 * A. Bayer, E. Macrì, P. Stellari, *The space of stability conditions on abelian threefolds, and
   on some Calabi–Yau threefolds*, Invent. Math. 206 (2016), Appendix A.
 * A. Bayer, *A short proof of the deformation property of Bridgeland stability conditions*,
   Math. Ann. 375 (2019), §2.
+* `derived-alg-geo-lean`, https://github.com/chris-dare-dev/derived-alg-geo-lean, at commit
+  `0f72cbc2`, file `Basic.lean` of the folder
+  `DerivedAlgGeo/CategoryTheory/Triangulated/StabilityCondition/Weak/Support/Predicate/`
+  (MIT licence), for `hasSupportProperty_of_isCompatible`, the compactness argument of
+  `QuadraticMap.exists_norm_le_of_negDef_on_ker`, there for continuous functions homogeneous of
+  degree two.
 -/
 
 public section
@@ -41,6 +55,8 @@ public section
 open Topology Filter
 
 namespace QuadraticMap
+
+section Openness
 
 variable {V F X : Type*} [AddCommGroup V] [Module ℝ V] [FiniteDimensional ℝ V]
   [AddCommGroup F] [Module ℝ F] [TopologicalSpace F] [ContinuousAdd F] [ContinuousSMul ℝ F]
@@ -80,5 +96,81 @@ theorem isOpen_setOf_negDef_on_ker (Q : QuadraticForm ℝ V) {L : X → V →ₗ
   rw [key, isOpen_iff_mem_nhds]
   exact fun x hx ↦ hK.eventually_forall_of_forall_eventually fun c hc ↦
     hG.continuousAt.eventually_ne (hx c hc)
+
+end Openness
+
+/-- **Negative definiteness on the kernel gives a norm bound** (Bayer–Macrì–Stellari, Lemma A.4).
+If a quadratic form `Q` on a finite-dimensional real seminormed space `V` is negative definite on
+the kernel of a linear map `T : V →ₗ[ℝ] F` into a normed space, then there is `C > 0` with
+`‖x‖ ≤ C ‖T x‖` for every `x` with `Q x ≥ 0`. -/
+theorem exists_norm_le_of_negDef_on_ker {V F : Type*} [SeminormedAddCommGroup V] [NormedSpace ℝ V]
+    [FiniteDimensional ℝ V] [NormedAddCommGroup F] [NormedSpace ℝ F] (Q : QuadraticForm ℝ V)
+    {T : V →ₗ[ℝ] F} (hT : ∀ x, T x = 0 → x ≠ 0 → Q x < 0) :
+    ∃ C, 0 < C ∧ ∀ x, 0 ≤ Q x → ‖x‖ ≤ C * ‖T x‖ := by
+  -- Work in Euclidean coordinates `g`, where the unit sphere is compact.
+  let g : V ≃ₗ[ℝ] EuclideanSpace ℝ (Fin (Module.finrank ℝ V)) :=
+    .ofFinrankEq _ _ finrank_euclideanSpace_fin.symm
+  have : IsModuleTopology ℝ (EuclideanSpace ℝ (Fin (Module.finrank ℝ V))) :=
+    isModuleTopologyOfFiniteDimensional
+  -- `‖T ·‖` is positive on the compact set of unit vectors on which `Q` is nonnegative.
+  have hK : IsCompact (Metric.sphere 0 1 ∩ {y | 0 ≤ Q (g.symm y)}) :=
+    (isCompact_sphere 0 1).inter_right
+      (isClosed_le continuous_const (Q.comp g.symm.toLinearMap).continuous)
+  obtain ⟨m, hm, hmK⟩ := hK.exists_forall_le'
+    (T ∘ₗ g.symm.toLinearMap).continuous_of_finiteDimensional.norm.continuousOn (a := 0)
+    fun y ⟨hy₁, hy₂⟩ ↦ norm_pos_iff.2 fun h ↦
+      (hT _ h (by simpa using ne_zero_of_mem_unit_sphere ⟨y, hy₁⟩)).not_ge hy₂
+  -- The inverse of `g` is continuous.
+  let G := LinearMap.toContinuousLinearMap g.symm.toLinearMap
+  refine ⟨(‖G‖ + 1) * m⁻¹, by positivity, fun x hx ↦ ?_⟩
+  rcases eq_or_ne x 0 with rfl | hx₀
+  · simp
+  have hx' : 0 < ‖g x‖ := norm_pos_iff.2 (g.map_ne_zero_iff.2 hx₀)
+  have h : m ≤ ‖g x‖⁻¹ * ‖T x‖ := by
+    simpa [norm_smul] using hmK (‖g x‖⁻¹ • g x) ⟨by simp [norm_smul, hx'.ne'],
+      by simpa [QuadraticMap.map_smul] using mul_nonneg (mul_self_nonneg ‖g x‖⁻¹) hx⟩
+  rw [le_inv_mul_iff₀ hx', mul_comm, ← le_inv_mul_iff₀ hm] at h
+  calc ‖x‖ = ‖G (g x)‖ := by
+        simp only [G, LinearMap.coe_toContinuousLinearMap', LinearEquiv.coe_toLinearMap,
+          LinearEquiv.symm_apply_apply]
+    _ ≤ (‖G‖ + 1) * ‖g x‖ := (G.le_opNorm _).trans (by gcongr; linarith)
+    _ ≤ (‖G‖ + 1) * m⁻¹ * ‖T x‖ := by rw [mul_assoc]; gcongr
+
+/-- **A norm bound gives a quadratic form negative definite on the kernel.** For a linear map
+`T : V →ₗ[ℝ] F` from a finite-dimensional real normed space into a seminormed space and any `C`,
+some quadratic form on `V` is negative definite on the kernel of `T` and nonnegative at every `x`
+with `‖x‖ ≤ C ‖T x‖`. -/
+theorem exists_negDef_on_ker_nonneg_of_norm_le {V F : Type*} [NormedAddCommGroup V]
+    [NormedSpace ℝ V] [FiniteDimensional ℝ V] [SeminormedAddCommGroup F] [NormedSpace ℝ F]
+    (T : V →ₗ[ℝ] F) (C : ℝ) :
+    ∃ Q : QuadraticForm ℝ V,
+      (∀ x, T x = 0 → x ≠ 0 → Q x < 0) ∧ ∀ x, ‖x‖ ≤ C * ‖T x‖ → 0 ≤ Q x := by
+  -- For `C < 0` only `x = 0` satisfies the bound, so the form for `C = 0` does.
+  wlog hC : 0 ≤ C generalizing C
+  · obtain ⟨Q, hQ, hQ'⟩ := this 0 le_rfl
+    exact ⟨Q, hQ, fun x hx ↦ hQ' x (by nlinarith [norm_nonneg x, norm_nonneg (T x)])⟩
+  -- Euclidean norms on `V` and on the range of `T`, comparable with the given ones.
+  let g : V ≃L[ℝ] EuclideanSpace ℝ (Fin (Module.finrank ℝ V)) :=
+    .ofFinrankEq finrank_euclideanSpace_fin.symm
+  let h : LinearMap.range T ≃ₗ[ℝ] EuclideanSpace ℝ (Fin (Module.finrank ℝ (LinearMap.range T))) :=
+    .ofFinrankEq _ _ finrank_euclideanSpace_fin.symm
+  let H := LinearMap.toContinuousLinearMap h.symm.toLinearMap
+  have hT (x : V) : ‖T x‖ ≤ ‖H‖ * ‖h (T.rangeRestrict x)‖ := by
+    simpa [H] using H.le_opNorm (h (T.rangeRestrict x))
+  refine ⟨(‖g.toContinuousLinearMap‖ * C * ‖H‖) ^ 2 •
+      (LinearMap.BilinMap.toQuadraticMap (innerₗ _)).comp (h.toLinearMap ∘ₗ T.rangeRestrict) -
+    (LinearMap.BilinMap.toQuadraticMap (innerₗ _)).comp g.toLinearMap, fun x hx hx₀ ↦ ?_,
+    fun x hx ↦ ?_⟩
+  · have : T.rangeRestrict x = 0 := Subtype.ext (by simpa using hx)
+    simp [this, hx₀]
+  · have hg : ‖g x‖ ≤ ‖g.toContinuousLinearMap‖ * C * ‖T x‖ := by
+      simpa [mul_assoc] using (g.toContinuousLinearMap.le_opNorm x).trans
+        (mul_le_mul_of_nonneg_left hx (norm_nonneg _))
+    have := mul_le_mul_of_nonneg_left (hT x) (mul_nonneg (norm_nonneg g.toContinuousLinearMap) hC)
+    simp only [sub_apply, smul_apply, comp_apply, LinearMap.coe_comp, Function.comp_apply,
+      LinearMap.BilinMap.toQuadraticMap_apply, innerₗ_apply_apply, real_inner_self_eq_norm_sq,
+      LinearEquiv.coe_toLinearMap, ContinuousLinearEquiv.coe_toLinearEquiv, smul_eq_mul, sub_nonneg,
+      ← mul_pow]
+    exact pow_le_pow_left₀ (norm_nonneg _) (by linarith) 2
 
 end QuadraticMap
