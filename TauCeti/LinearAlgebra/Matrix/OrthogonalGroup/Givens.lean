@@ -38,7 +38,7 @@ variable {ι R : Type*} [DecidableEq ι]
 
 /-- The plane (Givens) rotation in the coordinates `p ≠ q`: the identity matrix except for the
 `(p, p)` and `(q, q)` entries `c`, the `(p, q)` entry `s` and the `(q, p)` entry `-s`. -/
-def givens [Ring R] (p q : ι) (c s : R) : Matrix ι ι R :=
+def givens [Zero R] [One R] [Neg R] (p q : ι) (c s : R) : Matrix ι ι R :=
   Matrix.of fun i j ↦
     if i = p ∧ j = p ∨ i = q ∧ j = q then c
     else if i = p ∧ j = q then s
@@ -46,7 +46,7 @@ def givens [Ring R] (p q : ι) (c s : R) : Matrix ι ι R :=
     else if i = j then 1 else 0
 
 /-- The entries of `givens p q c s`. -/
-theorem givens_apply [Ring R] (p q : ι) (c s : R) (i j : ι) :
+theorem givens_apply [Zero R] [One R] [Neg R] (p q : ι) (c s : R) (i j : ι) :
     givens p q c s i j =
       if i = p ∧ j = p ∨ i = q ∧ j = q then c
       else if i = p ∧ j = q then s
@@ -64,7 +64,7 @@ theorem givens_transpose [Ring R] (p q : ι) (c s : R) :
 
 section MulVec
 
-variable [Fintype ι] [Ring R] {p q : ι} (c s : R) (x : ι → R)
+variable [Fintype ι] [NonAssocRing R] {p q : ι} (c s : R) (x : ι → R)
 
 /-- A plane rotation replaces the entry `p` by `c x_p + s x_q`. -/
 @[simp]
@@ -89,6 +89,13 @@ theorem givens_mulVec_apply_of_ne {i : ι} (hp : i ≠ p) (hq : i ≠ q) :
   rw [mulVec, dotProduct, Fintype.sum_eq_single i fun j hj ↦ ?_]
   · simp [givens_apply, hp, hq]
   · simp [givens_apply, hp, hq, Ne.symm hj]
+
+/-- When the indices coincide, the diagonal entry takes precedence over both off-diagonals. -/
+@[simp]
+theorem givens_self_mulVec_apply_self : (givens p p c s *ᵥ x) p = c * x p := by
+  rw [mulVec, dotProduct, Fintype.sum_eq_single p fun j hj ↦ ?_]
+  · simp [givens_apply]
+  · simp [givens_apply, hj, Ne.symm hj]
 
 end MulVec
 

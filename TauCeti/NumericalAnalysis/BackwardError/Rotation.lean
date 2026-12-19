@@ -70,12 +70,59 @@ theorem isComputedRotation_iff {u : ℝ} {p q : ι} {c s : ℝ} {x y : ι → �
           HasRelativeError u (α + β) (y q)) ∧
         ∀ i, i ≠ p → i ≠ q → y i = x i := Iff.rfl
 
+/-- Sum of squared errors from the two coordinate bounds, including coincident indices. -/
+private theorem sum_sq_sub_givens_mulVec_le {K c s : ℝ} [Fintype ι] [DecidableEq ι]
+    {p q : ι}
+    {x y : ι → ℝ} (hcs : c ^ 2 + s ^ 2 = 1)
+    (hp : |y p - (c * x p + s * x q)| ≤ K * (|c| * |x p| + |s| * |x q|))
+    (hq : |y q - (-s * x p + c * x q)| ≤ K * (|s| * |x p| + |c| * |x q|))
+    (hrest : ∀ i, i ≠ p → i ≠ q → y i = x i) :
+    ∑ i, (y - givens p q c s *ᵥ x) i ^ 2 ≤ 2 * K ^ 2 * ∑ i, x i ^ 2 := by
+  have hsq {e T : ℝ} (he : |e| ≤ K * T) : e ^ 2 ≤ K ^ 2 * T ^ 2 := by
+    rw [← mul_pow, ← sq_abs e]
+    exact pow_le_pow_left₀ (abs_nonneg e) he 2
+  have hc2 := sq_abs c
+  have hs2 := sq_abs s
+  rcases eq_or_ne p q with rfl | hpq
+  · rw [Fintype.sum_eq_single p fun i hi ↦ by simp [hrest i hi hi, hi]]
+    simp only [Pi.sub_apply, givens_self_mulVec_apply_self]
+    -- `y p - c x p` is the mean of the two coordinate errors.
+    have hmean : |y p - c * x p| ≤ K * ((|c| + |s|) * |x p|) := by
+      rw [show y p - c * x p = ((y p - (c * x p + s * x p)) + (y p - (-s * x p + c * x p))) / 2
+        by ring, abs_div, abs_two]
+      linarith [abs_add_le (y p - (c * x p + s * x p)) (y p - (-s * x p + c * x p))]
+    have hx := Finset.single_le_sum (fun i _ ↦ sq_nonneg (x i)) (Finset.mem_univ p)
+    have h₁ := hsq hmean
+    rw [mul_pow, sq_abs] at h₁
+    have h₂ : (|c| + |s|) ^ 2 ≤ 2 := by nlinarith [sq_nonneg (|c| - |s|)]
+    calc _ ≤ K ^ 2 * ((|c| + |s|) ^ 2 * x p ^ 2) := h₁
+      _ ≤ K ^ 2 * (2 * ∑ i, x i ^ 2) := by gcongr
+      _ = _ := by ring
+  · rw [Fintype.sum_eq_add p q hpq fun i hi ↦ by
+      simp [hrest i hi.1 hi.2, givens_mulVec_apply_of_ne _ _ _ hi.1 hi.2]]
+    simp only [Pi.sub_apply, givens_mulVec_apply_left _ _ _ hpq,
+      givens_mulVec_apply_right _ _ _ hpq, ← neg_mul]
+    have hx : x p ^ 2 + x q ^ 2 ≤ ∑ i, x i ^ 2 :=
+      (Finset.sum_pair hpq).symm.trans_le <| Finset.sum_le_sum_of_subset_of_nonneg
+        (Finset.subset_univ _) fun i _ _ ↦ sq_nonneg (x i)
+    -- Cauchy–Schwarz in the plane, with `c² + s² = 1`.
+    have h₁ : (|c| * |x p| + |s| * |x q|) ^ 2 ≤ x p ^ 2 + x q ^ 2 := by
+      nlinarith [sq_nonneg (|c| * |x q| - |s| * |x p|), sq_abs (x p), sq_abs (x q)]
+    have h₂ : (|s| * |x p| + |c| * |x q|) ^ 2 ≤ x p ^ 2 + x q ^ 2 := by
+      nlinarith [sq_nonneg (|s| * |x q| - |c| * |x p|), sq_abs (x p), sq_abs (x q)]
+    calc _ ≤ K ^ 2 * (|c| * |x p| + |s| * |x q|) ^ 2 +
+          K ^ 2 * (|s| * |x p| + |c| * |x q|) ^ 2 := add_le_add (hsq hp) (hsq hq)
+      _ ≤ K ^ 2 * (x p ^ 2 + x q ^ 2) + K ^ 2 * (x p ^ 2 + x q ^ 2) := by gcongr
+      _ ≤ K ^ 2 * (∑ i, x i ^ 2) + K ^ 2 * (∑ i, x i ^ 2) := by gcongr
+      _ = _ := by ring
+
 /-- **A rotation applied with computed `c` and `s`.** Let `c² + s² = 1` and let `c'`, `s'` satisfy
 `|c' - c| ≤ η |c|` and `|s' - s| ≤ η |s|`. If `y` is a computed rotation of `x` in the plane
 `(p, q)` with `c'`, `s'` and `2 u < 1`, then `‖y - G x‖₂ ≤ √2 ((1 + η)(1 + γ₂) - 1) ‖x‖₂` for the
-exact rotation `G = givens p q c s`. -/
+exact rotation `G = givens p q c s`. When `p = q`, the two computed formulas constrain the
+same entry, and averaging their errors gives the bound for scaling that entry by `c`. -/
 theorem IsComputedRotation.norm_sub_givens_mulVec_le [Fintype ι] [DecidableEq ι] {u η c s c' s' : ℝ}
-    {p q : ι} {x y : ι → ℝ} (h : IsComputedRotation u p q c' s' x y) (hpq : p ≠ q)
+    {p q : ι} {x y : ι → ℝ} (h : IsComputedRotation u p q c' s' x y)
     (hcs : c ^ 2 + s ^ 2 = 1) (hc : |c' - c| ≤ η * |c|) (hs : |s' - s| ≤ η * |s|)
     (h2 : 2 * u < 1) :
     ‖WithLp.toLp 2 (y - givens p q c s *ᵥ x)‖ ≤
@@ -93,35 +140,13 @@ theorem IsComputedRotation.norm_sub_givens_mulVec_le [Fintype ι] [DecidableEq �
   have hκ : 0 ≤ κ := by
     have := roundingGamma_nonneg (n := 2) hu (by push_cast; linarith)
     nlinarith
-  -- The two changed entries, each against `c² + s² = 1` by Cauchy–Schwarz in the plane.
-  have hep : |y p - (givens p q c s *ᵥ x) p| ≤ κ * (|c| * |x p| + |s| * |x q|) := by
-    rw [givens_mulVec_apply_left _ _ _ hpq]
-    exact abs_sub_mul_add_mul_le_of_hasRelativeError h2 hc hs hα hβ hp
-  have heq : |y q - (givens p q c s *ᵥ x) q| ≤ κ * (|s| * |x p| + |c| * |x q|) := by
-    rw [givens_mulVec_apply_right _ _ _ hpq, ← neg_mul]
-    have hs' : |-s' - -s| ≤ η * |-s| := by rwa [neg_sub_neg, abs_neg, abs_sub_comm]
-    simpa using abs_sub_mul_add_mul_le_of_hasRelativeError h2 hs' hc (by rwa [neg_mul]) hβ' hq
-  have hcs' (a b : ℝ) (hab : a ^ 2 + b ^ 2 = 1) :
-      (|a| * |x p| + |b| * |x q|) ^ 2 ≤ x p ^ 2 + x q ^ 2 := by
-    nlinarith [sq_nonneg (|a| * |x q| - |b| * |x p|), sq_abs a, sq_abs b, sq_abs (x p),
-      sq_abs (x q)]
-  have hpq2 : x p ^ 2 + x q ^ 2 ≤ ∑ i, x i ^ 2 := by
-    rw [← Finset.sum_pair (f := fun i ↦ x i ^ 2) hpq]
-    exact Finset.sum_le_sum_of_subset_of_nonneg (Finset.subset_univ _)
-      fun i _ _ ↦ sq_nonneg _
-  have hsum : ∑ i, (y - givens p q c s *ᵥ x) i ^ 2 =
-      (y p - (givens p q c s *ᵥ x) p) ^ 2 + (y q - (givens p q c s *ᵥ x) q) ^ 2 := by
-    refine Fintype.sum_eq_add p q hpq fun i hi ↦ ?_
-    rw [Pi.sub_apply, hrest i hi.1 hi.2, givens_mulVec_apply_of_ne _ _ _ hi.1 hi.2, sub_self,
-      sq, zero_mul]
+  have hs' : |-s' - -s| ≤ η * |-s| := by rwa [neg_sub_neg, abs_neg, abs_sub_comm]
+  have hq' := abs_sub_mul_add_mul_le_of_hasRelativeError h2 hs' hc (by rwa [neg_mul]) hβ' hq
+  rw [abs_neg] at hq'
   rw [← sq_le_sq₀ (norm_nonneg _) (by positivity), EuclideanSpace.real_norm_sq_eq,
-    WithLp.ofLp_toLp, hsum, mul_pow, mul_pow, Real.sq_sqrt zero_le_two,
+    WithLp.ofLp_toLp, mul_pow, mul_pow, Real.sq_sqrt zero_le_two,
     EuclideanSpace.real_norm_sq_eq, WithLp.ofLp_toLp]
-  have h1 := pow_le_pow_left₀ (abs_nonneg _) hep 2
-  have h2 := pow_le_pow_left₀ (abs_nonneg _) heq 2
-  rw [sq_abs, mul_pow] at h1 h2
-  have h3 := mul_le_mul_of_nonneg_left (hcs' c s hcs) (sq_nonneg κ)
-  have h4 := mul_le_mul_of_nonneg_left (hcs' s c (by linarith)) (sq_nonneg κ)
-  nlinarith [mul_le_mul_of_nonneg_left hpq2 (sq_nonneg κ)]
+  exact sum_sq_sub_givens_mulVec_le hcs
+    (abs_sub_mul_add_mul_le_of_hasRelativeError h2 hc hs hα hβ hp) hq' hrest
 
 end TauCeti
