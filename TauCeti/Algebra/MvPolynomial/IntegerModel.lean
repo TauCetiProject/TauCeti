@@ -53,9 +53,7 @@ theorem eval_map_aeval_X_C (f : R →+* S) (p₀ : MvPolynomial (σ ⊕ R) ℤ) 
     eval y ((aeval (Sum.elim X C) p₀).map f) = aeval (Sum.elim y f) p₀ := by
   induction p₀ using MvPolynomial.induction_on with
   | C r => simp
-  | add p q hp hq => rw [map_add, map_add, map_add, map_add, hp, hq]
-  | mul_X p i hp =>
-    rw [map_mul, map_mul, map_mul, map_mul, hp]
-    rcases i with i | r <;> simp
+  | add p q hp hq => simp only [map_add, hp, hq]
+  | mul_X p i hp => rcases i with i | r <;> simp [hp]
 
 end MvPolynomial

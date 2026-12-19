@@ -77,7 +77,9 @@ theorem isSemialgebraic_image_tail_of_isRealClosed {n : ℕ} {s : Set (Fin (n + 
     ext (j | r) <;> simp
   have hg (t : R) : (fun o ↦ o.elim t (Sum.elim x (RingHom.id R))) ∘ g =
       Sum.elim (Fin.cons t x) (RingHom.id R) := by
-    ext ((j | j) | r) <;> rfl
+    ext (j | r)
+    · cases j using Fin.cases <;> simp [g]
+    · simp [g]
   simp only [Set.mem_image, Set.mem_preimage, Set.mem_ofPred_eq, hx, hg, hval]
   constructor
   · rintro ⟨y, hy, rfl⟩
