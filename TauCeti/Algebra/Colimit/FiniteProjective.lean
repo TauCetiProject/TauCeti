@@ -17,9 +17,12 @@ import TauCeti.LinearAlgebra.Matrix.Idempotent.Basic
 Let `R` be the union (`⨆ i, S i = ⊤`) of a nonempty directed family of subrings. A finite projective
 `R`-module is isomorphic to the range of an idempotent matrix
 (`Module.Finite.exists_linearEquiv_range_vecMulLinear`). This file shows that the entries of the
-matrix can be taken in one member `S j`, where the matrix is again idempotent. Thus the module comes
-from a finite projective module over `S j`. This is the linear algebra step for spreading out an
-Azumaya algebra or a vector bundle from a direct limit of rings to one of its stages.
+matrix can be taken in one member `S j`, where the matrix is again idempotent.
+
+This is the first step for spreading out a finite projective module, for example the module of an
+Azumaya algebra, from a direct limit of rings to one of its stages. The idempotent over `S j`
+defines a finite projective module over `S j`. This file does not identify its base change to `R`
+with the given module.
 
 ## Main results
 
