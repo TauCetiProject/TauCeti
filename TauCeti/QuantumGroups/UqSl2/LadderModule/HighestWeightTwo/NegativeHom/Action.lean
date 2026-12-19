@@ -18,124 +18,90 @@ namespace TauCeti.UqSl2.LadderModule.HighestWeightTwo.NegativeHom
 
 variable (q : ℂ) [Fact (q ≠ 0)]
 
-/-- The native E action has the canonical field table in the ladder basis. -/
-theorem source_toMatrix_e :
-    LinearMap.toMatrix (LadderModule.basis q 2 1) (LadderModule.basis q 2 1)
-      (LadderModule.rep q 2 1 (e q)) =
-        (!![0, quantumInteger q 2, 0; 0, 0, quantumInteger q 1; 0, 0, 0]) := by
-  ext i j
-  rw [LinearMap.toMatrix_apply, ← LadderModule.smul_def, LadderModule.e_smul_basis]
-  fin_cases i <;> fin_cases j <;>
-    norm_num [ map_smul, LadderModule.basis_repr_vec]
-
-/-- The native F action has the canonical field table in the ladder basis. -/
-theorem source_toMatrix_f :
-    LinearMap.toMatrix (LadderModule.basis q 2 1) (LadderModule.basis q 2 1)
-      (LadderModule.rep q 2 1 (f q)) =
-        (!![0, 0, 0; quantumInteger q 1, 0, 0; 0, quantumInteger q 2, 0]) := by
-  ext i j
-  rw [LinearMap.toMatrix_apply, ← LadderModule.smul_def, LadderModule.f_smul_basis]
-  fin_cases i <;> fin_cases j <;>
-    norm_num [ map_smul, LadderModule.basis_repr_vec]
-
-/-- The native K action has the canonical field table in the ladder basis. -/
-theorem source_toMatrix_k :
-    LinearMap.toMatrix (LadderModule.basis q 2 1) (LadderModule.basis q 2 1)
-      (LadderModule.rep q 2 1 (k q)) = (!![q ^ 2, 0, 0; 0, 1, 0; 0, 0, q⁻¹ ^ 2]) := by
-  ext i j
-  rw [LinearMap.toMatrix_apply, ← LadderModule.smul_def, LadderModule.k_smul_basis]
-  fin_cases i <;> fin_cases j <;>
-    norm_num [ map_smul, Module.Basis.repr_self,
-      Finsupp.single_apply, inv_pow]
-
-/-- Every actual native intertwiner has scalar matrix when q² ≠ 1. -/
-theorem source_end_toMatrix_scalar (hq : q ^ 2 ≠ 1)
-    (φ : Module.End (UqSl2 q) (LadderModule q 2 1)) :
-    let A := LinearMap.toMatrix (LadderModule.basis q 2 1) (LadderModule.basis q 2 1)
-      (φ.restrictScalars ℂ)
-    A = A 0 0 • 1 := by
-  let A := LinearMap.toMatrix (LadderModule.basis q 2 1) (LadderModule.basis q 2 1)
-    (φ.restrictScalars ℂ)
-  have hc (x : UqSl2 q) :
-      φ.restrictScalars ℂ * LadderModule.rep q 2 1 x =
-        LadderModule.rep q 2 1 x * φ.restrictScalars ℂ := by
-    ext v
-    -- restrictScalars preserves the underlying function, and smul_def identifies
-    -- the native action with rep; the named application APIs expose both products.
-    simpa only [mul_apply_eq_comp, LinearMap.restrictScalars_apply,
-      ← LadderModule.smul_def] using φ.map_smul x v
-  have hE : A * (!![0, quantumInteger q 2, 0; 0, 0, quantumInteger q 1; 0, 0, 0]) =
-        (!![0, quantumInteger q 2, 0; 0, 0, quantumInteger q 1; 0, 0, 0]) * A := by
-    simpa only [LinearMap.toMatrix_mul, source_toMatrix_e, A] using
-      congrArg (LinearMap.toMatrix (LadderModule.basis q 2 1)
-        (LadderModule.basis q 2 1)) (hc (e q))
-  have hF : A * (!![0, 0, 0; quantumInteger q 1, 0, 0; 0, quantumInteger q 2, 0]) =
-        (!![0, 0, 0; quantumInteger q 1, 0, 0; 0, quantumInteger q 2, 0]) * A := by
-    simpa only [LinearMap.toMatrix_mul, source_toMatrix_f, A] using
-      congrArg (LinearMap.toMatrix (LadderModule.basis q 2 1)
-        (LadderModule.basis q 2 1)) (hc (f q))
-  have hK : A * (!![q ^ 2, 0, 0; 0, 1, 0; 0, 0, q⁻¹ ^ 2]) =
-        (!![q ^ 2, 0, 0; 0, 1, 0; 0, 0, q⁻¹ ^ 2]) * A := by
-    simpa only [LinearMap.toMatrix_mul, source_toMatrix_k, A] using
-      congrArg (LinearMap.toMatrix (LadderModule.basis q 2 1)
-        (LadderModule.basis q 2 1)) (hc (k q))
+/-- Every actual native source endomorphism is scalar when the middle K weight is distinct. -/
+theorem source_end_scalar (hq : q ^ 2 ≠ 1)
+    (φ : Module.End (UqSl2 q) (LadderModule q 2 1)) : ∃ c : ℂ, φ = c • 1 := by
+  let b := LadderModule.basis q 2 1
+  let a (i j : Fin 3) := b.repr (φ (b j)) i
   have hd : q - q⁻¹ ≠ 0 := by
     intro h
     have hm := congrArg (fun z : ℂ => z * q) (sub_eq_zero.mp h)
     rw [inv_mul_cancel₀ Fact.out] at hm
     exact hq (by simpa only [pow_two] using hm)
   have h1 : quantumInteger q 1 = 1 := quantumInteger_one hd
-  have he (i j : Fin 3) := congrArg (fun B : Matrix (Fin 3) (Fin 3) ℂ => B i j) hE
-  have hf (i j : Fin 3) := congrArg (fun B : Matrix (Fin 3) (Fin 3) ℂ => B i j) hF
-  have hk (i j : Fin 3) := congrArg (fun B : Matrix (Fin 3) (Fin 3) ℂ => B i j) hK
-  have h01 : A 0 1 = 0 := by
-    simpa [h1, Matrix.mul_apply, Fin.sum_univ_succ] using hf 0 0
-  have h02 : A 0 2 = 0 := by
-    simpa [h1, Matrix.mul_apply, Fin.sum_univ_succ] using (hf 1 2).symm
-  have h20 : A 2 0 = 0 := by
-    simpa [h1, Matrix.mul_apply, Fin.sum_univ_succ] using (he 1 0).symm
-  have h21 : A 2 1 = 0 := by
-    simpa [h1, Matrix.mul_apply, Fin.sum_univ_succ] using he 2 2
-  have h11 : A 1 1 = A 0 0 := by
-    simpa [h1, Matrix.mul_apply, Fin.sum_univ_succ] using hf 1 0
-  have h22 : A 2 2 = A 0 0 := by
-    have h : A 1 1 = A 2 2 := by
-      simpa [h1, Matrix.mul_apply, Fin.sum_univ_succ] using he 1 2
+  have hv1 : LadderModule.vec q 2 1 1 = LadderModule.basis q 2 1 1 :=
+    LadderModule.vec_coe (1 : Fin 3)
+  have hact (x : UqSl2 q) (j : Fin 3) :
+      (φ.restrictScalars ℂ) (x • b j) = ∑ i : Fin 3, a i j • (x • b i) := by
+    rw [LinearMap.restrictScalars_apply, φ.map_smul, ← b.sum_repr (φ (b j)),
+      Finset.smul_sum]
+    apply Finset.sum_congr rfl
+    intro i _hi
+    exact smul_comm x (a i j) (b i)
+  have he (i j : Fin 3) := congrArg (fun v => b.repr v i) (hact (e q) j)
+  have hf (i j : Fin 3) := congrArg (fun v => b.repr v i) (hact (f q) j)
+  have hk (i j : Fin 3) := congrArg (fun v => b.repr v i) (hact (k q) j)
+  have h20 : a 2 0 = 0 := by
+    simpa [b, a, h1, hv1, LadderModule.e_smul_basis, map_smul, map_sum,
+      Fin.sum_univ_succ, LadderModule.basis_repr_vec] using (he 1 0).symm
+  have h02 : a 0 2 = 0 := by
+    simpa [b, a, h1, hv1, LadderModule.f_smul_basis, map_smul, map_sum,
+      Fin.sum_univ_succ, LadderModule.basis_repr_vec] using (hf 1 2).symm
+  have h01 : a 0 1 = 0 := by
+    simpa [b, a, h1, hv1, LadderModule.f_smul_basis, map_smul, map_sum,
+      Fin.sum_univ_succ, LadderModule.basis_repr_vec] using hf 0 0
+  have h21 : a 2 1 = 0 := by
+    simpa [b, a, h1, hv1, LadderModule.e_smul_basis, map_smul, map_sum,
+      Fin.sum_univ_succ, LadderModule.basis_repr_vec] using he 2 2
+  have h11 : a 1 1 = a 0 0 := by
+    simpa [b, a, h1, hv1, LadderModule.f_smul_basis, map_smul, map_sum,
+      Fin.sum_univ_succ, LadderModule.basis_repr_vec] using hf 1 0
+  have h22 : a 2 2 = a 0 0 := by
+    have h : a 1 1 = a 2 2 := by
+      simpa [b, a, h1, hv1, LadderModule.e_smul_basis, map_smul, map_sum,
+        Fin.sum_univ_succ, LadderModule.basis_repr_vec] using he 1 2
     exact h.symm.trans h11
-  have h10eq : A 1 0 * q ^ 2 = A 1 0 := by
-    simpa [Matrix.mul_apply, Fin.sum_univ_succ] using hk 1 0
-  have h12eq : A 1 2 * q⁻¹ ^ 2 = A 1 2 := by
-    simpa [Matrix.mul_apply, Fin.sum_univ_succ] using hk 1 2
-  have h10 : A 1 0 = 0 := by
-    have hz : A 1 0 * (q ^ 2 - 1) = 0 := by
-      rw [mul_sub, mul_one, h10eq, sub_self]
-    exact (mul_eq_zero.mp hz).resolve_right (sub_ne_zero.mpr hq)
+  have h10eq : q ^ 2 * a 1 0 = a 1 0 := by
+    simpa [b, a, LadderModule.k_smul_basis, map_smul, map_sum,
+      Fin.sum_univ_succ] using hk 1 0
+  have h12eq : q⁻¹ ^ 2 * a 1 2 = a 1 2 := by
+    simpa [b, a, LadderModule.k_smul_basis, map_smul, map_sum,
+      Fin.sum_univ_succ, inv_pow] using hk 1 2
+  have h10 : a 1 0 = 0 := by
+    have hz : (q ^ 2 - 1) * a 1 0 = 0 := by
+      rw [sub_mul, one_mul, h10eq, sub_self]
+    exact (mul_eq_zero.mp hz).resolve_left (sub_ne_zero.mpr hq)
   have hqi : q⁻¹ ^ 2 ≠ 1 := by
     intro h
     exact hq (by simpa only [inv_pow, inv_inv, inv_one] using congrArg (fun z : ℂ => z⁻¹) h)
-  have h12 : A 1 2 = 0 := by
-    have hz : A 1 2 * (q⁻¹ ^ 2 - 1) = 0 := by
-      rw [mul_sub, mul_one, h12eq, sub_self]
-    exact (mul_eq_zero.mp hz).resolve_right (sub_ne_zero.mpr hqi)
-  change A = A 0 0 • 1
-  ext i j
-  fin_cases i <;> fin_cases j <;>
-    simp [Matrix.smul_apply, h01, h02, h10, h11, h12, h20, h21, h22]
-
-
-/-- The field-table result reconstructs every actual native source End as a scalar identity. -/
-theorem source_end_scalar (hq : q ^ 2 ≠ 1)
-    (φ : Module.End (UqSl2 q) (LadderModule q 2 1)) : ∃ c : ℂ, φ = c • 1 := by
-  let A := LinearMap.toMatrix (LadderModule.basis q 2 1) (LadderModule.basis q 2 1)
-    (φ.restrictScalars ℂ)
-  have hA : A = A 0 0 • 1 := source_end_toMatrix_scalar q hq φ
-  have hφ : φ.restrictScalars ℂ = A 0 0 • LinearMap.id := by
-    apply (LinearMap.toMatrix (LadderModule.basis q 2 1) (LadderModule.basis q 2 1)).injective
-    simpa only [map_smul, LinearMap.toMatrix_id] using hA
-  refine ⟨A 0 0, ?_⟩
+  have h12 : a 1 2 = 0 := by
+    have hz : (q⁻¹ ^ 2 - 1) * a 1 2 = 0 := by
+      rw [sub_mul, one_mul, h12eq, sub_self]
+    exact (mul_eq_zero.mp hz).resolve_left (sub_ne_zero.mpr hqi)
+  refine ⟨a 0 0, ?_⟩
   apply LinearMap.restrictScalars_injective ℂ
-  change φ.restrictScalars ℂ = A 0 0 • LinearMap.id
-  exact hφ
+  apply b.ext
+  intro j
+  apply b.repr.injective
+  ext i
+  change a i j = _
+  simp only [LinearMap.restrictScalars_apply, LinearMap.smul_apply,
+    one_apply_eq_self, map_smul, smul_apply, smul_eq_mul]
+  rw [Module.Basis.repr_self]
+  fin_cases i <;> fin_cases j <;>
+    simp [h01, h02, h10, h11, h12, h20, h21, h22]
+
+/-- The scalar native source End has the same scalar matrix in the existing ladder basis. -/
+theorem source_end_toMatrix_scalar (hq : q ^ 2 ≠ 1)
+    (φ : Module.End (UqSl2 q) (LadderModule q 2 1)) :
+    let A := LinearMap.toMatrix (LadderModule.basis q 2 1) (LadderModule.basis q 2 1)
+      (φ.restrictScalars ℂ)
+    A = A 0 0 • 1 := by
+  obtain ⟨c, rfl⟩ := source_end_scalar q hq φ
+  let b := LadderModule.basis q 2 1
+  change LinearMap.toMatrix b b (c • (LinearMap.id : Module.End ℂ (LadderModule q 2 1))) =
+    (LinearMap.toMatrix b b (c • (LinearMap.id : Module.End ℂ (LadderModule q 2 1))) 0 0) • 1
+  simp [map_smul]
 
 /-- The canonical scalar map is bijective for the actual native source End algebra. -/
 theorem source_scalarAlgHom_bijective (hq : q ^ 2 ≠ 1) :
