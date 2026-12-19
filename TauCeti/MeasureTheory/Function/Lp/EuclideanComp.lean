@@ -16,6 +16,7 @@ import Mathlib.MeasureTheory.SpecificCodomains.WithLp
 import TauCeti.Analysis.Calculus.MeanValue.Lipschitz
 import TauCeti.Analysis.Normed.Lp.PiLp.Basic
 import TauCeti.MeasureTheory.Function.Lp.FiniteFamily
+import TauCeti.MeasureTheory.Function.Lp.PiLp
 import TauCeti.MeasureTheory.Function.LpSeminorm.Comp
 
 /-!
@@ -28,8 +29,6 @@ or is Lipschitz.
 
 ## Main results
 
-* `TauCeti.aestronglyMeasurable_toLp`: `F` is almost everywhere strongly measurable when each
-  `Fᵢ` is.
 * `TauCeti.memLp_comp_toLp_of_norm_fderiv_le`: on a finite measure space, `φ(F) ∈ Lᵖ` when each
   `Fᵢ ∈ Lᵖ` and `φ` has a bounded derivative.
 * `LipschitzWith.eLpNorm_comp_toLp_sub_le`: a `K`-Lipschitz `φ` moves `F` in `Lᵖ` by at most
@@ -46,15 +45,6 @@ open scoped ENNReal NNReal
 namespace TauCeti
 
 variable {α ι : Type*} [MeasurableSpace α] {μ : Measure α}
-
-/-- The vector `(F₁ x, …, Fₙ x)` of finitely many almost everywhere strongly measurable real
-functions is almost everywhere strongly measurable. -/
-theorem aestronglyMeasurable_toLp [Finite ι] {F : ι → α → ℝ}
-    (hF : ∀ i, AEStronglyMeasurable (F i) μ) :
-    AEStronglyMeasurable (fun x ↦ (WithLp.toLp 2 fun i ↦ F i x : EuclideanSpace ℝ ι)) μ := by
-  have := Fintype.ofFinite ι
-  exact ((WithLp.measurable_toLp 2 _).comp_aemeasurable
-    (aemeasurable_pi_iff.2 fun i ↦ (hF i).aemeasurable)).aestronglyMeasurable
 
 variable [Fintype ι]
 
@@ -76,8 +66,8 @@ theorem _root_.LipschitzWith.eLpNorm_comp_toLp_sub_le {φ : EuclideanSpace ℝ �
       fun x ↦ φ (WithLp.toLp 2 fun i ↦ F i x)) p μ ≤ K * ∑ i, eLpNorm (F' i - F i) p μ := by
   have : Fact (1 ≤ p) := ⟨hp⟩
   refine (eLpNorm_le_mul_eLpNorm_of_ae_le_mul ((hφ.continuous.comp_aestronglyMeasurable
-    (aestronglyMeasurable_toLp hF')).sub (hφ.continuous.comp_aestronglyMeasurable
-      (aestronglyMeasurable_toLp hF))) (c := K) (g := fun x ↦ ∑ i, ‖(F' i - F i) x‖)
+    (AEStronglyMeasurable.of_eval_piLp hF')).sub (hφ.continuous.comp_aestronglyMeasurable
+      (AEStronglyMeasurable.of_eval_piLp hF))) (c := K) (g := fun x ↦ ∑ i, ‖(F' i - F i) x‖)
         (.of_forall fun x ↦ ?_) p).trans ?_
   · refine (hφ.norm_sub_le _ _).trans (mul_le_mul_of_nonneg_left ?_ K.coe_nonneg)
     rw [← WithLp.toLp_sub]
@@ -95,7 +85,9 @@ theorem memLp_sum_fderiv_smul [DecidableEq ι] {E : Type*} [NormedAddCommGroup E
       D i x) p μ := by
   refine memLp_finsetSum Finset.univ fun i _ ↦ (hD i).of_le_mul (c := C) ?_ (.of_forall fun x ↦ ?_)
   · exact ((measurable_fderiv_apply_const ℝ φ _).comp_aemeasurable
-      (aestronglyMeasurable_toLp hF).aemeasurable).aestronglyMeasurable.smul
+      (AEStronglyMeasurable.of_eval_piLp
+        (f := fun x ↦ (WithLp.toLp 2 fun i ↦ F i x : EuclideanSpace ℝ ι))
+        hF).aemeasurable).aestronglyMeasurable.smul
         (hD i).aestronglyMeasurable
   · rw [norm_smul]
     gcongr
