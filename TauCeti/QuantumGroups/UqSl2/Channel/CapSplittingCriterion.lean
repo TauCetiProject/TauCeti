@@ -100,4 +100,14 @@ theorem nativeChannelCapMap_has_section_iff :
     ext z
     exact nativeChannelCapMap_splitCupMap q hq z
 
+/-- The actual native tensor square is not semisimple at a repeated root. -/
+theorem nativeChannel_not_isSemisimpleModule (hq : q ^ 2 = -1) :
+    ¬ IsSemisimpleModule (UqSl2 q) (NativeChannelTensor q) := by
+  intro h
+  letI := h
+  obtain ⟨s, hs⟩ := IsSemisimpleModule.lifting_property (nativeChannelCapMap q)
+    (nativeChannelCapMap_surjective q) (LinearMap.id :
+      Trivial ℂ (UqSl2 q) →ₗ[UqSl2 q] Trivial ℂ (UqSl2 q))
+  exact nativeChannelCapMap_comp_ne_id q hq s hs
+
 end TauCeti.UqSl2
