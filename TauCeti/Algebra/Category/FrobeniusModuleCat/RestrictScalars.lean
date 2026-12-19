@@ -313,7 +313,7 @@ def restrictScalarsTensorIso (N : FrobeniusModuleCat (τ : S →+* S))
       (restrictScalars f h).obj (N ⊗ (extendScalars f h).obj M) :=
   isoMk ((ModuleCat.extendScalarsCompTensorLeftIso f N.carrier).symm.app M.carrier) <| by
     let e := ((ModuleCat.extendScalarsCompTensorLeftIso f N.carrier).symm.app M.carrier)
-    refine (map_comp_linearization_hom_iff _).mpr (commutes_frobenius_of_tmul
+    refine (map_comp_linearization_hom_iff _).mpr (map_tensor_frobenius
       (M := (restrictScalars f h).obj N) (N := M)
       (P := (restrictScalars f h).obj (N ⊗ (extendScalars f h).obj M)) e.hom ?_)
     intro n m

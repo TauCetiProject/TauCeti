@@ -490,7 +490,7 @@ theorem tensor_frobenius_tmul (M N : FrobeniusModuleCat σ) (m : M.carrier) (n :
       (ModuleCat.extendScalars_δ_tmul σ M.carrier N.carrier m n))
 
 /-- A linear map out of a tensor product commutes with Frobenius if it does on pure tensors. -/
-theorem commutes_frobenius_of_tmul {M N P : FrobeniusModuleCat σ}
+theorem map_tensor_frobenius {M N P : FrobeniusModuleCat σ}
     (f : (M ⊗ N).carrier ⟶ P.carrier)
     (h : ∀ (m : M.carrier) (n : N.carrier),
       f ((M ⊗ N).frobenius (m ⊗ₜ n)) = P.frobenius (f (m ⊗ₜ n))) :
