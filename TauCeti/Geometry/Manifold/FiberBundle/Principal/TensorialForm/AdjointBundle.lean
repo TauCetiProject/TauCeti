@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.TensorialForm
 public import TauCeti.Geometry.Manifold.VectorBundle.Associated.Adjoint
 public import Mathlib.Geometry.Manifold.VectorBundle.ContinuousAlternatingMap
+import TauCeti.Topology.VectorBundle.Trivial
 
 /-!
 # Tensorial forms as forms with values in the adjoint bundle
@@ -37,7 +38,9 @@ theory (Sobolev completions, elliptic estimates) treats them.
   (`TauCeti.PrincipalBundle.IsAdTensorialForm.apply_eq_adjointContinuousLinearMap_apply`), which
   the class `[x, ·]` absorbs (`TauCeti.PrincipalBundle.IsAdTensorialForm.mk_apply_eq_mk_apply`).
   Since `dπ` is onto, this defines `α` (`TauCeti.PrincipalBundle.adjointBundleForm`), computed with
-  the preferred local sections of `P` (`TauCeti.PrincipalBundle.adjointBundleForm_apply_mfderiv`).
+  the preferred local sections of `P` (`TauCeti.PrincipalBundle.adjointBundleForm_apply`), with
+  `α_{π x}(dπ v) = [x, η_x(v)]` for every point `x`
+  (`TauCeti.PrincipalBundle.adjointBundleForm_apply_mfderiv`).
 * **Smoothness.** In the chart of `ad(P)` at `b₀`, `α` reads as the pullback of `η` along the
   preferred section at `b₀` (`TauCeti.PrincipalBundle.adjointBundleForm_apply_of_mem_baseSet`),
   so it is smooth (`TauCeti.PrincipalBundle.isSmoothBundleForm_adjointBundleForm`).
@@ -83,32 +86,6 @@ open Bundle Function Manifold MulOpposite Set Filter
 open scoped ContDiff Manifold Topology
 open TauCeti.ManifoldTotalSpace (proj homeomorph)
 
-/-! ### Coordinates of points of associated bundles in a frame -/
-
-namespace TauCeti.AssociatedBundle
-
-variable {𝕜 B G F : Type*} [NontriviallyNormedField 𝕜] [CompleteSpace 𝕜]
-  [TopologicalSpace B] [Group G] [TopologicalSpace G]
-  {P : B → Type*} [TopologicalSpace (TotalSpace G P)] [∀ b, TopologicalSpace (P b)]
-  [FiberBundle G P] [∀ b, MulAction Gᵐᵒᵖ (P b)] [PrincipalBundle G P]
-  [NormedAddCommGroup F] [NormedSpace 𝕜 F] [FiniteDimensional 𝕜 F]
-  [DistribMulAction G F] [SMulCommClass G 𝕜 F] [ContinuousSMul G F]
-
-/-- **A point of `P ×_G F` read in a frame.** Let `p` be a point of `P` over a point `b` of the base
-set of the preferred trivialization at `b₀`, with coordinate `g` there. The model vector `X` with
-`[p, X] = Y` is `g⁻¹ • Y'`, where `Y'` is the coordinate of `Y` in the associated chart at `b₀`. -/
-theorem mkContinuousLinearEquiv_symm_apply_eq_inv_smul {b₀ b : B}
-    (hb : b ∈ (trivializationAt G P b₀).baseSet) (p : P b) (Y : AssociatedBundle G P F b) :
-    (mkContinuousLinearEquiv 𝕜 G p).symm Y =
-      (trivializationAt G P b₀ ⟨b, p⟩).2⁻¹ •
-        (trivializationAt F (AssociatedBundle G P F) b₀ ⟨b, Y⟩).2 := by
-  have hb' : b ∈ (trivializationAt F (AssociatedBundle G P F) b₀).baseSet := by
-    rwa [baseSet_trivializationAt]
-  rw [ContinuousLinearEquiv.symm_apply_eq, mkContinuousLinearEquiv_apply, mk_eq_symmL (𝕜 := 𝕜) hb,
-    smul_inv_smul, Trivialization.symmL_apply _ hb', Trivialization.symm_apply_apply_mk _ hb']
-
-end TauCeti.AssociatedBundle
-
 namespace TauCeti.PrincipalBundle
 
 variable {B G : Type*} {P : B → Type*}
@@ -126,75 +103,9 @@ open Lie
 
 /-! ### Tensorial forms and the derivative of the projection -/
 
-omit [IsManifold IB ∞ B] [ContMDiffFiberBundle ∞ G P IB IG] in
-/-- The bundle projection is invariant under the right action, also on tangent vectors:
-`dπ (dR_g v) = dπ v`. -/
-theorem mfderiv_proj_mfderiv_op_smul (g : G) (x : ManifoldTotalSpace G P)
-    (v : TangentSpace (IB.prod IG) x) :
-    mfderiv (IB.prod IG) IB (proj G P) (op g • x)
-        (mfderiv (IB.prod IG) (IB.prod IG) (fun y ↦ op g • y) x v) =
-      mfderiv (IB.prod IG) IB (proj G P) x v := by
-  have h := mfderiv_comp_apply x (ManifoldTotalSpace.mdifferentiableAt_proj (op g • x))
-    ((contMDiff_const_smul (I := IB.prod IG) (n := 1) (op g) x).mdifferentiableAt one_ne_zero) v
-  rw [show proj G P ∘ (fun y ↦ op g • y) = proj G P from
-    funext (ManifoldTotalSpace.proj_smul (op g))] at h
-  exact h.symm
-
-omit [∀ b, MulAction Gᵐᵒᵖ (P b)] [PrincipalBundle G P] [IsManifold IB ∞ B] [LieGroup IG ∞ G] in
-/-- Over the base set of the preferred trivialization at `x`, the preferred section at `x` is a
-section of the projection also on tangent vectors: `dπ (ds u) = u`. -/
-theorem mfderiv_proj_mfderiv_preferredSection {x y : B}
-    (hy : y ∈ (trivializationAt G P x).baseSet) (u : TangentSpace IB y) :
-    mfderiv (IB.prod IG) IB (proj G P) (preferredSection G P x y)
-        (mfderiv IB (IB.prod IG) (preferredSection G P x) y u) = u := by
-  have hev : proj G P ∘ preferredSection G P x =ᶠ[𝓝 y] id := by
-    filter_upwards [(trivializationAt G P x).open_baseSet.mem_nhds hy] with z hz
-    exact proj_preferredSection hz
-  have hs : MDifferentiableAt IB (IB.prod IG) (preferredSection G P x) y :=
-    ((contMDiffOn_preferredSection (n := 1) x).contMDiffAt
-      ((trivializationAt G P x).open_baseSet.mem_nhds hy)).mdifferentiableAt one_ne_zero
-  have h := mfderiv_comp_apply y (ManifoldTotalSpace.mdifferentiableAt_proj _) hs u
-  rw [hev.mfderiv_eq, mfderiv_id] at h
-  exact h.symm
-
 namespace IsAdTensorialForm
 
 variable {η : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG k}
-
-/-- A tensorial form only depends on the images of its arguments under the derivative of the
-bundle projection. -/
-theorem apply_eq_apply_of_mfderiv_proj_eq (hη : IsAdTensorialForm η) {x : ManifoldTotalSpace G P}
-    {v w : Fin k → TangentSpace (IB.prod IG) x}
-    (h : ∀ i, mfderiv (IB.prod IG) IB (proj G P) x (v i) =
-      mfderiv (IB.prod IG) IB (proj G P) x (w i)) :
-    η.val x v = η.val x w := by
-  classical
-  -- Expand `η (v + (w - v))` multilinearly: every term with a vertical argument `w i - v i` is
-  -- zero, which leaves `η v`.
-  have hw : w = v + (w - v) := (add_sub_cancel v w).symm
-  rw [hw, ContinuousAlternatingMap.map_add_univ, Finset.sum_eq_single Finset.univ]
-  · rw [Finset.piecewise_univ]
-  · intro s _ hs
-    obtain ⟨i, hi⟩ : ∃ i, i ∉ s := by
-      by_contra! h'
-      exact hs (Finset.eq_univ_of_forall h')
-    refine hη.apply_eq_zero_of_mfderiv_proj_eq_zero _ (j := i) ?_
-    rw [Finset.piecewise_eq_of_notMem _ _ _ hi, Pi.sub_apply, map_sub, h i, sub_self]
-  · exact fun h' ↦ absurd (Finset.mem_univ _) h'
-
-/-- **Change of frame.** If `z = x · g` and the arguments `w` at `z` and `v` at `x` have the same
-images under the derivative of the projection, then `η_z(w) = Ad(g⁻¹) η_x(v)`. -/
-theorem apply_eq_adjointContinuousLinearMap_apply (hη : IsAdTensorialForm η) (g : G)
-    {x z : ManifoldTotalSpace G P} (hz : op g • x = z) (v : Fin k → TangentSpace (IB.prod IG) x)
-    (w : Fin k → TangentSpace (IB.prod IG) z)
-    (h : ∀ i, mfderiv (IB.prod IG) IB (proj G P) z (w i) =
-      mfderiv (IB.prod IG) IB (proj G P) x (v i)) :
-    η.val z w = Lie.adjointContinuousLinearMap (I := IG) g⁻¹ (η.val x v) := by
-  subst hz
-  rw [hη.apply_eq_apply_of_mfderiv_proj_eq (w := fun i ↦
-      mfderiv (IB.prod IG) (IB.prod IG) (fun y ↦ op g • y) x (v i))
-    fun i ↦ by rw [h i, mfderiv_proj_mfderiv_op_smul]]
-  exact hη.apply_mfderiv_op_smul g x v
 
 /-- The class `[p, η(v)]` in the adjoint bundle only depends on the images of the arguments under
 the derivative of the projection, not on the frame `p` over the base point. -/
@@ -215,6 +126,18 @@ end IsAdTensorialForm
 
 /-! ### The `ad(P)`-valued form of a tensorial form -/
 
+omit [∀ b, MulAction Gᵐᵒᵖ (P b)] [PrincipalBundle G P] [IsManifold IB ∞ B] [LieGroup IG ∞ G] in
+/-- `TauCeti.PrincipalBundle.mfderiv_proj_mfderiv_preferredSection` with the preferred section
+written out, as in `TauCeti.PrincipalBundle.adjointBundleForm`: the body of `preferredSection` is
+not exposed outside its module, so the two forms are not interchangeable here. -/
+private theorem mfderiv_proj_mfderiv_trivializationAt_symm_one [∀ b, Nonempty (P b)] {b₀ y : B}
+    (hy : y ∈ (trivializationAt G P b₀).baseSet) (u : TangentSpace IB y) :
+    mfderiv (IB.prod IG) IB (proj G P) (homeomorph G P ⟨y, (trivializationAt G P b₀).symm y 1⟩)
+        (mfderiv IB (IB.prod IG) (fun z ↦ homeomorph G P ⟨z, (trivializationAt G P b₀).symm z 1⟩)
+          y u) = u := by
+  have h := mfderiv_proj_mfderiv_preferredSection (IB := IB) (IG := IG) hy u
+  rwa [preferredSection_def] at h
+
 variable (IB) in
 /-- The `ad(P)`-valued form `α` on the base of a `𝔤`-valued form `η` on the total space:
 `α_b(u) = [p₀, η_{p₀}(ds u)]`, where `p₀` is the point over `b` with coordinate `1` in the preferred
@@ -232,15 +155,14 @@ def adjointBundleForm (η : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 
 
 /-- The defining formula of `adjointBundleForm`, through the preferred section at the base point
 and the frame `p₀` with coordinate `1` there. -/
-private theorem adjointBundleForm_apply (η : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG k)
-    (b : B) (u : Fin k → TangentSpace IB b) :
-    letI := fun b ↦ nonempty_fiber_of_nonempty G P b
+theorem adjointBundleForm_apply [∀ b, Nonempty (P b)]
+    (η : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG k) (b : B)
+    (u : Fin k → TangentSpace IB b) :
     adjointBundleForm IB η b u = AssociatedBundle.mk G ((trivializationAt G P b).symm b 1)
       (AdjointModule.of (I := IG) (G := G)
         (η.val (homeomorph G P ⟨b, (trivializationAt G P b).symm b 1⟩) (fun i ↦ mfderiv IB
           (IB.prod IG) (fun y ↦ homeomorph G P ⟨y, (trivializationAt G P b).symm y 1⟩) b
             (u i)))) := by
-  have := fun b ↦ nonempty_fiber_of_nonempty G P b
   -- Unfold the composite of continuous linear maps, without unfolding the frame map `[p₀, ·]`.
   have h : adjointBundleForm IB η b u = AssociatedBundle.mkContinuousLinearEquiv ℝ G
       ((trivializationAt G P b).symm b 1) (AdjointModule.of (I := IG) (G := G)
@@ -259,11 +181,8 @@ theorem adjointBundleForm_apply_mfderiv {η : SmoothForm (IB.prod IG) (ManifoldT
         (fun i ↦ mfderiv (IB.prod IG) IB (proj G P) (homeomorph G P ⟨b, p⟩) (v i)) =
       AssociatedBundle.mk G p (AdjointModule.of (I := IG) (G := G) (η.val _ v)) := by
   have := fun b ↦ nonempty_fiber_of_nonempty G P b
-  refine (adjointBundleForm_apply η b _).trans (hη.mk_apply_eq_mk_apply _ p _ v fun i ↦ ?_)
-  have h := mfderiv_proj_mfderiv_preferredSection (IB := IB) (IG := IG)
-    (mem_baseSet_trivializationAt G P b) (mfderiv (IB.prod IG) IB (proj G P) _ (v i))
-  rw [preferredSection_def] at h
-  exact h
+  exact (adjointBundleForm_apply η b _).trans (hη.mk_apply_eq_mk_apply _ p _ v fun i ↦
+    mfderiv_proj_mfderiv_trivializationAt_symm_one (mem_baseSet_trivializationAt G P b) _)
 
 /-- **`adjointBundleForm` in a preferred chart.** Over the base set of the preferred trivialization
 of `P` at `b₀`, the `ad(P)`-valued form of a tensorial form `η` is read along the preferred section
@@ -279,10 +198,8 @@ theorem adjointBundleForm_apply_of_mem_baseSet
             (u i)))) := by
   have hlift : (fun i ↦ mfderiv (IB.prod IG) IB (proj G P)
       (homeomorph G P ⟨y, (trivializationAt G P b₀).symm y 1⟩) (mfderiv IB (IB.prod IG)
-        (fun z ↦ homeomorph G P ⟨z, (trivializationAt G P b₀).symm z 1⟩) y (u i))) = u := by
-    funext i
-    have h := mfderiv_proj_mfderiv_preferredSection (IB := IB) (IG := IG) hy (u i)
-    rwa [preferredSection_def] at h
+        (fun z ↦ homeomorph G P ⟨z, (trivializationAt G P b₀).symm z 1⟩) y (u i))) = u :=
+    funext fun i ↦ mfderiv_proj_mfderiv_trivializationAt_symm_one hy (u i)
   exact (congrArg (adjointBundleForm IB η y) hlift).symm.trans
     (adjointBundleForm_apply_mfderiv hη _ _)
 
@@ -298,6 +215,18 @@ def ofAdjointBundleForm (α : RoughBundleForm IB B (AdjointBundle IG G P) k) :
       ((homeomorph G P).symm x).snd)).symm : AdjointBundle IG G P (proj G P x) →L[ℝ]
         GroupLieAlgebra IG G)).compContinuousAlternatingMap
     ((α (proj G P x)).compContinuousLinearMap (mfderiv (IB.prod IG) IB (proj G P) x))
+
+omit [IsManifold IB ∞ B] [ContMDiffFiberBundle ∞ G P IB IG] in
+/-- The defining formula of `ofAdjointBundleForm`: `η_x(v)` is the model vector of `α(dπ v)` in the
+frame `x`. -/
+theorem ofAdjointBundleForm_apply (α : RoughBundleForm IB B (AdjointBundle IG G P) k)
+    (x : ManifoldTotalSpace G P) (v : Fin k → TangentSpace (IB.prod IG) x) :
+    ofAdjointBundleForm IB α x v = (AdjointModule.of (I := IG) (G := G)).symm
+      ((AssociatedBundle.mkContinuousLinearEquiv ℝ G ((homeomorph G P).symm x).snd).symm
+        (α (proj G P x) (fun i ↦ mfderiv (IB.prod IG) IB (proj G P) x (v i)))) :=
+  -- Unfold the composite of continuous linear maps: the inverse of `of.trans [x, ·]` applied to
+  -- `α(dπ v)` is `of⁻¹ ([x, ·]⁻¹ (α(dπ v)))`.
+  (rfl)
 
 omit [IsManifold IB ∞ B] [ContMDiffFiberBundle ∞ G P IB IG] in
 /-- **The tensorial form of an `ad(P)`-valued form.** For a point `x` of the total space and
@@ -344,24 +273,13 @@ theorem ofAdjointBundleForm_apply_of_mem_baseSet
           (trivializationAt (AdjointModule IG G) (AdjointBundle IG G P) b₀
             ⟨proj G P x, α (proj G P x)
               (fun i ↦ mfderiv (IB.prod IG) IB (proj G P) x (v i))⟩).2) := by
-  have h : ofAdjointBundleForm IB α x v = (AdjointModule.of (I := IG) (G := G)).symm
-      ((AssociatedBundle.mkContinuousLinearEquiv ℝ G ((homeomorph G P).symm x).snd).symm
-        (α (proj G P x) (fun i ↦ mfderiv (IB.prod IG) IB (proj G P) x (v i)))) :=
-    rfl
   have hg : ManifoldTotalSpace.fiberCoord G P b₀ x =
       (trivializationAt G P b₀ ((homeomorph G P).symm x)).2 := by
     rw [← ManifoldTotalSpace.fiberCoord_homeomorph, Homeomorph.apply_symm_apply]
-  rw [h, AssociatedBundle.mkContinuousLinearEquiv_symm_apply_eq_inv_smul hx,
+  rw [ofAdjointBundleForm_apply, AssociatedBundle.mkContinuousLinearEquiv_symm_apply_eq_inv_smul hx,
     AdjointModule.of_symm_smul, hg]
 
 /-! ### Smoothness and the equivalence -/
-
-/-- The chart of a trivial bundle reads every fibre identically. -/
-private theorem continuousLinearMapAt_trivializationAt_trivial_apply {M F : Type*}
-    [TopologicalSpace M] [NormedAddCommGroup F] [NormedSpace ℝ F] (x₀ x : M) (z : F) :
-    (trivializationAt F (Trivial M F) x₀).continuousLinearMapAt ℝ x z = z :=
-  -- `trivializationAt` of the trivial bundle is `Bundle.Trivial.trivialization` by definition.
-  ContinuousLinearMap.ext_iff.mp (Trivial.continuousLinearMapAt_trivialization ℝ M F x) z
 
 /-- **The `ad(P)`-valued form of a tensorial form is smooth.** -/
 theorem isSmoothBundleForm_adjointBundleForm
@@ -402,7 +320,7 @@ theorem isSmoothBundleForm_adjointBundleForm
     one_smul]
   -- The right side is `of ((s₀^* η)_y u)`, read in the trivial chart of the trivial bundle.
   exact congrArg (AdjointModule.of (I := IG) (G := G)) ((mpullback_apply s₀ η.val y _).symm.trans
-    (continuousLinearMapAt_trivializationAt_trivial_apply (F := EG) b₀ y _).symm)
+    (Trivial.continuousLinearMapAt_trivializationAt_apply (F := EG) b₀ y _).symm)
 
 /-- **The form on the total space of a smooth `ad(P)`-valued form is smooth.** -/
 theorem isSmoothBundleForm_ofAdjointBundleForm
@@ -425,7 +343,7 @@ theorem isSmoothBundleForm_ofAdjointBundleForm
     rw [contMDiffAt_continuousAlternatingMap_bundle] at h ⊢
     refine ⟨contMDiffAt_id, h.2.congr_of_eventuallyEq (Eventually.of_forall fun y ↦ ?_)⟩
     ext u
-    exact continuousLinearMapAt_trivializationAt_trivial_apply (F := AdjointModule IG G) b₀ y _
+    exact Trivial.continuousLinearMapAt_trivializationAt_apply (F := AdjointModule IG G) b₀ y _
   have hψ := hβ.mpullback_form (ManifoldTotalSpace.contMDiff_proj ∞ G P IB IG x₀) (by simp)
   rw [contMDiffAt_continuousAlternatingMap_bundle] at hψ ⊢
   refine ⟨contMDiffAt_id, ?_⟩
@@ -443,15 +361,14 @@ theorem isSmoothBundleForm_ofAdjointBundleForm
   ext v
   have hxe : proj G P x ∈ e.baseSet := by rwa [AssociatedBundle.baseSet_trivializationAt]
   -- Both sides are read in trivial charts of trivial bundles.
-  refine (continuousLinearMapAt_trivializationAt_trivial_apply (F := EG) x₀ x _).trans
+  refine (Trivial.continuousLinearMapAt_trivializationAt_apply (F := EG) x₀ x _).trans
     ((ofAdjointBundleForm_apply_of_mem_baseSet α hx _).trans ?_)
   rw [ContinuousLinearMap.compContinuousAlternatingMapCLM_apply_apply]
   exact congrArg (fun z ↦ adjointContinuousLinearMap (I := IG)
     (ManifoldTotalSpace.fiberCoord G P b₀ x)⁻¹ ((AdjointModule.of (I := IG) (G := G)).symm z))
       ((Trivialization.continuousLinearMapAt_apply_of_mem (R := ℝ) (e := e) hxe _).symm.trans
-        ((continuousLinearMapAt_trivializationAt_trivial_apply (F := AdjointModule IG G) x₀ x
-          _).trans
-          (mpullback_apply _ β x _)).symm)
+        ((Trivial.continuousLinearMapAt_trivializationAt_apply (F := AdjointModule IG G) x₀ x
+          _).trans (mpullback_apply _ β x _)).symm)
 
 /-- **Smooth `ad(P)`-valued forms give tensorial forms.** The `𝔤`-valued form on the total space
 of a smooth `ad(P)`-valued form is tensorial of type `Ad`. -/
@@ -510,10 +427,12 @@ def adTensorialFormsEquivAdjointBundleForms :
       (isSmoothBundleForm_adjointBundleForm (mem_adTensorialForms.1 η.property))⟩
   map_add' η η' := by
     refine Subtype.ext (funext fun b ↦ ContinuousAlternatingMap.ext fun u ↦ ?_)
+    have := fun b ↦ nonempty_fiber_of_nonempty G P b
     simp only [adjointBundleForm_apply, Submodule.coe_add, Pi.add_apply, add_apply]
     exact (congrArg _ (map_add _ _ _)).trans (AssociatedBundle.mk_add _ _ _)
   map_smul' c η := by
     refine Subtype.ext (funext fun b ↦ ContinuousAlternatingMap.ext fun u ↦ ?_)
+    have := fun b ↦ nonempty_fiber_of_nonempty G P b
     simp only [adjointBundleForm_apply, Submodule.coe_smul, Pi.smul_apply, smul_apply,
       RingHom.id_apply]
     exact (congrArg _ (map_smul _ _ _)).trans (AssociatedBundle.mk_smul_scalar _ _ _)
@@ -530,14 +449,12 @@ def adTensorialFormsEquivAdjointBundleForms :
   right_inv α := by
     refine Subtype.ext (funext fun b ↦ ContinuousAlternatingMap.ext fun u ↦ ?_)
     have := fun b ↦ nonempty_fiber_of_nonempty G P b
-    refine (adjointBundleForm_apply _ b u).trans
-      ((mk_ofAdjointBundleForm_apply_homeomorph α.val _ _).trans
-        (congrArg (α.val b) (funext fun i ↦ ?_)))
     -- The preferred section at `b` is a section of the projection.
-    have h := mfderiv_proj_mfderiv_preferredSection (IB := IB) (IG := IG)
-      (mem_baseSet_trivializationAt G P b) (u i)
-    rw [preferredSection_def] at h
-    exact h
+    exact (adjointBundleForm_apply _ b u).trans
+      ((mk_ofAdjointBundleForm_apply_homeomorph α.val _ _).trans
+        (congrArg (α.val b) (funext fun i ↦
+          mfderiv_proj_mfderiv_trivializationAt_symm_one (mem_baseSet_trivializationAt G P b)
+            (u i))))
 
 /-- The equivalence sends a tensorial form `η` to `adjointBundleForm IB η`. -/
 @[simp]
