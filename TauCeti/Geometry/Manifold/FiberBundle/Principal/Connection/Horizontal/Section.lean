@@ -22,7 +22,10 @@ horizontal local section over an open set are again horizontal local sections
 (`TauCeti.PrincipalBundle.IsHorizontalSectionOn.op_smul`). Hence the trivialization
 `TauCeti.PrincipalBundle.trivializationOfSection` determined by a horizontal local section is
 parallel: its inverse maps every slice `U × {g}` to a horizontal local section
-(`TauCeti.PrincipalBundle.IsHorizontalSectionOn.trivializationOfSection_symm`).
+(`TauCeti.PrincipalBundle.IsHorizontalSectionOn.trivializationOfSection_symm`). A smooth map `f` of
+the total space covering the identity of the base pushes the horizontal local sections of `f^* A`
+forward to horizontal local sections of `A`
+(`TauCeti.PrincipalBundle.IsHorizontalSectionOn.comp_of_mpullback`).
 
 ## Main definitions
 
@@ -33,6 +36,8 @@ parallel: its inverse maps every slice `U × {g}` to a horizontal local section
 
 * `TauCeti.PrincipalBundle.IsHorizontalSectionOn.op_smul`: the right translates of a horizontal
   local section are horizontal local sections.
+* `TauCeti.PrincipalBundle.IsHorizontalSectionOn.comp_of_mpullback`: a map of the total space over
+  the identity sends horizontal local sections of the pulled back form to those of the form.
 * `TauCeti.PrincipalBundle.IsHorizontalSectionOn.trivializationOfSection_symm`: the trivialization
   determined by a horizontal local section maps every slice to a horizontal local section.
 
@@ -92,6 +97,20 @@ theorem mono (hs : IsHorizontalSectionOn A s U) {V : Set B} (hVU : V ⊆ U) :
 theorem mdifferentiableAt (hs : IsHorizontalSectionOn A s U) (hU : IsOpen U) {b : B}
     (hb : b ∈ U) : MDifferentiableAt IB (IB.prod IG) s b :=
   (hs.contMDiffOn.contMDiffAt (hU.mem_nhds hb)).mdifferentiableAt (by simp)
+
+/-- **Pushing a horizontal local section forward.** Let `f` be a smooth map of the total space
+covering the identity of the base. If `s` is a horizontal local section over an open set `U` for
+the pulled back form `f^* A`, then `f ∘ s` is a horizontal local section over `U` for `A`. -/
+theorem comp_of_mpullback {f : ManifoldTotalSpace G P → ManifoldTotalSpace G P}
+    (hf : ContMDiff (IB.prod IG) (IB.prod IG) ∞ f) (hfp : ∀ x, proj G P (f x) = proj G P x)
+    (hs : IsHorizontalSectionOn (SmoothForm.mpullback f hf A) s U) (hU : IsOpen U) :
+    IsHorizontalSectionOn A (f ∘ s) U := by
+  refine ⟨hf.comp_contMDiffOn hs.contMDiffOn, fun b hb ↦ ?_, fun b hb v ↦ ?_⟩
+  · rw [comp_apply, hfp, hs.proj_apply b hb]
+  · have h := hs.mfderiv_mem b hb v
+    rw [mem_horizontalDistribution, SmoothForm.mpullback_apply_one] at h
+    rwa [mem_horizontalDistribution, mfderiv_comp_apply b (hf.mdifferentiableAt (by simp))
+      (hs.mdifferentiableAt hU hb)]
 
 variable [∀ b, MulAction Gᵐᵒᵖ (P b)] [PrincipalBundle G P]
 
