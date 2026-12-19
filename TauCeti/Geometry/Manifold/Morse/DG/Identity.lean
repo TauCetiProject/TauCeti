@@ -64,7 +64,9 @@ group ring, since both factors have these properties
 reversal acts on the group ring as the antipode, which keeps units
 (`TauCeti.loopChainToGroupAlgebra_unop_loopChainReversal`,
 `TauCeti.HopfAlgebra.isUnit_antipode_iff_of_isCocomm`). So in DG Morse cohomology `id^*` is an
-isomorphism; that it is the identity map is again not proved here.
+isomorphism. That it is the identity map is proved, under the hypotheses of the identity law of
+`id_*` above, in
+`TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.homologyMap_dgMorseCochainPullbackHom_id`.
 
 ## Main results
 
