@@ -98,6 +98,12 @@ theorem fundamentalSolutionKernel_def (n : ℕ) (x : EuclideanSpace ℝ (Fin n))
       if n = 2 then -(2 * Real.pi)⁻¹ * Real.log ‖x‖ else newtonianKernel n x :=
   (rfl)
 
+/-- Outside the plane, the real kernel of the fundamental solution is the Newtonian kernel. -/
+theorem fundamentalSolutionKernel_of_ne_two (hn : n ≠ 2) :
+    fundamentalSolutionKernel n = newtonianKernel n := by
+  ext x
+  simp [fundamentalSolutionKernel_def, hn]
+
 /-- Away from the origin, the fundamental solution is its real kernel. -/
 theorem fundamentalSolution_eq_coe_fundamentalSolutionKernel {x : EuclideanSpace ℝ (Fin n)}
     (hx : x ≠ 0) : fundamentalSolution n x = fundamentalSolutionKernel n x := by

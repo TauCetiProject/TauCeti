@@ -61,6 +61,13 @@ open MeasureTheory Metric Set Filter Topology
 
 variable {n : ℕ}
 
+/-- In the plane, the real kernel of `Φ` is the planar Newtonian kernel after any linear isometry
+onto `ℂ`. -/
+private theorem fundamentalSolutionKernel_two_eq (e : EuclideanSpace ℝ (Fin 2) ≃ₗᵢ[ℝ] ℂ) :
+    fundamentalSolutionKernel 2 = planarNewtonianKernel ∘ e := by
+  ext v
+  simp [fundamentalSolutionKernel_def, planarNewtonianKernel_def, e.norm_map]
+
 /-- The kernel dominates its averages over the balls whose centre is not the pole. -/
 private theorem setAverage_ball_fundamentalSolutionKernel_sub_le
     {x a : EuclideanSpace ℝ (Fin n)} (hxa : x ≠ a) {r : ℝ} (hr : 0 < r) :
@@ -69,9 +76,8 @@ private theorem setAverage_ball_fundamentalSolutionKernel_sub_le
   rcases eq_or_ne n 2 with rfl | h2
   · -- In the plane, transport Newton's computation for discs from `ℂ`.
     set e : EuclideanSpace ℝ (Fin 2) ≃ₗᵢ[ℝ] ℂ := Complex.orthonormalBasisOneI.repr.symm
-    have hk : ∀ v, fundamentalSolutionKernel 2 v = planarNewtonianKernel (e v) := fun v ↦ by
-      simp [fundamentalSolutionKernel_def, planarNewtonianKernel_def, e.norm_map]
-    simp_rw [hk, map_sub, planarNewtonianKernel_sub_comm _ (e a)]
+    simp_rw [fundamentalSolutionKernel_two_eq e, Function.comp_apply, map_sub,
+      planarNewtonianKernel_sub_comm _ (e a)]
     have hpre : e.toHomeomorph.toMeasurableEquiv ⁻¹' ball (e x) r = ball x r := by
       simp [e.preimage_ball]
     have h := setAverage_comp_preimage_of_map_eq_smul (e := e.toHomeomorph.toMeasurableEquiv)
@@ -80,22 +86,16 @@ private theorem setAverage_ball_fundamentalSolutionKernel_sub_le
     rw [hpre] at h
     refine h.le.trans ?_
     exact setAverage_ball_planarNewtonianKernel_sub_le (e.injective.ne hxa.symm) hr
-  · simp only [fundamentalSolutionKernel_def, h2, ite_false]
-    simp_rw [newtonianKernel_sub_comm n _ a]
+  · simp_rw [fundamentalSolutionKernel_of_ne_two h2, newtonianKernel_sub_comm n _ a]
     exact setAverage_ball_newtonianKernel_sub_le hxa.symm hr
 
 private theorem locallyIntegrable_fundamentalSolutionKernel (n : ℕ) :
     LocallyIntegrable (fundamentalSolutionKernel n) := by
   rcases eq_or_ne n 2 with rfl | h2
-  · have h := locallyIntegrable_planarNewtonianKernel_comp
-      (Complex.orthonormalBasisOneI.repr.symm : EuclideanSpace ℝ (Fin 2) ≃ₗᵢ[ℝ] ℂ)
-    convert h using 1
-    ext v
-    simp only [fundamentalSolutionKernel_def, ↓reduceIte, Function.comp_apply,
-      planarNewtonianKernel_def, LinearIsometryEquiv.norm_map]
-  · convert locallyIntegrable_newtonianKernel n using 1
-    ext v
-    simp only [fundamentalSolutionKernel_def, h2, ite_false]
+  · rw [fundamentalSolutionKernel_two_eq Complex.orthonormalBasisOneI.repr.symm]
+    exact locallyIntegrable_planarNewtonianKernel_comp _
+  · rw [fundamentalSolutionKernel_of_ne_two h2]
+    exact locallyIntegrable_newtonianKernel n
 
 /-- **The fundamental solution is superharmonic.** For `n ≥ 2` and any pole `a`, the function
 `x ↦ Φ(x - a)`, equal to `⊤` at `a`, is superharmonic on every open set `Ω ⊆ ℝⁿ`. For `n = 2`

@@ -298,8 +298,10 @@ theorem setAverage_ball_planarNewtonianKernel_sub_lt {x c : ℂ} {R : ℝ} (hxc 
   exact div_pos (by linarith) (by positivity)
 
 /-- **The planar kernel dominates its averages over discs not centred at the pole.** For `x ≠ c`
-and `R > 0`, `⨍_{B(c, R)} G(x - y) dy ≤ G(x - c)`, with equality exactly when the disc does not
-contain the pole. This is the super-mean-value inequality of `G` across its pole. -/
+and `R > 0`, `⨍_{B(c, R)} G(x - y) dy ≤ G(x - c)`: equality holds for the discs not containing
+the pole (`TauCeti.setAverage_ball_planarNewtonianKernel_sub_of_le_norm_sub`) and strict
+inequality for those containing it (`TauCeti.setAverage_ball_planarNewtonianKernel_sub_lt`). This
+is the super-mean-value inequality of `G` across its pole. -/
 theorem setAverage_ball_planarNewtonianKernel_sub_le {x c : ℂ} {R : ℝ} (hxc : x ≠ c)
     (hR : 0 < R) :
     ⨍ y in ball c R, planarNewtonianKernel (x - y) ≤ planarNewtonianKernel (x - c) := by
@@ -314,8 +316,8 @@ theorem setAverage_ball_planarNewtonianKernel_sub_self (x : ℂ) {R : ℝ} (hR :
     ⨍ y in ball x R, planarNewtonianKernel (x - y) = planarNewtonianKernel R + (4 * π)⁻¹ := by
   have hxx : ‖x - x‖ ≤ R := by rw [sub_self, norm_zero]; exact hR.le
   rw [setAverage_eq, setIntegral_ball_planarNewtonianKernel_sub_of_norm_sub_le hxx,
-    Complex.volume_real_ball x hR.le, smul_eq_mul, planarNewtonianKernel_def, Complex.norm_real,
-    Real.norm_of_nonneg hR.le, sub_self, norm_zero]
+    Complex.volume_real_ball x hR.le, smul_eq_mul, planarNewtonianKernel_ofReal, sub_self,
+    norm_zero]
   field_simp
   ring
 
@@ -328,8 +330,7 @@ theorem strictAntiOn_setAverage_ball_planarNewtonianKernel_sub (x : ℂ) :
   dsimp only
   rw [setAverage_ball_planarNewtonianKernel_sub_self x hR₁,
     setAverage_ball_planarNewtonianKernel_sub_self x hR₂, add_lt_add_iff_right,
-    planarNewtonianKernel_def, planarNewtonianKernel_def, Complex.norm_real, Complex.norm_real,
-    Real.norm_of_nonneg (le_of_lt hR₁), Real.norm_of_nonneg (le_of_lt hR₂)]
+    planarNewtonianKernel_ofReal, planarNewtonianKernel_ofReal]
   exact mul_lt_mul_of_neg_left (Real.log_lt_log hR₁ hR) (neg_neg_of_pos (by positivity))
 
 end Average
