@@ -107,7 +107,8 @@ private def simpleMultiplicitiesInvariant : AdditiveInvariant C (SimpleClasses C
 with its multiplicity in the object. -/
 theorem of_eq_sum (X : C) :
     (of X : SplitK0 C) = (simpleMultiplicities X).sum fun S n ↦ n • of S.repr := by
-  obtain ⟨ι, hι, f, hf, hbf, ⟨e⟩⟩ := IsFiniteSemisimpleCategory.exists_biproduct_simples X
+  obtain ⟨ι, hι, f, hf, hbf, ⟨e⟩⟩ :=
+    (IsFiniteSemisimpleCategory.isSemisimpleObject X).exists_biproduct_simples
   let := hι
   let := hf
   let := hbf

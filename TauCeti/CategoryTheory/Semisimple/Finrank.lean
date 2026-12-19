@@ -44,7 +44,7 @@ theorem finrank_hom_simple_eq_simpleMultiplicities (S X : C) [Simple S] :
     Module.finrank k (S ⟶ X) = simpleMultiplicities X (SimpleClasses.classOf S) := by
   classical
   obtain ⟨ι, hι, f, hf, hbf, ⟨e⟩⟩ :=
-    IsFiniteSemisimpleCategory.exists_biproduct_simples X
+    (IsFiniteSemisimpleCategory.isSemisimpleObject X).exists_biproduct_simples
   let := hι
   let := hf
   let := hbf
@@ -60,7 +60,7 @@ theorem finrank_homTo_simple_eq_simpleMultiplicities (X S : C) [Simple S] :
     Module.finrank k (X ⟶ S) = simpleMultiplicities X (SimpleClasses.classOf S) := by
   classical
   obtain ⟨ι, hι, f, hf, hbf, ⟨e⟩⟩ :=
-    IsFiniteSemisimpleCategory.exists_biproduct_simples X
+    (IsFiniteSemisimpleCategory.isSemisimpleObject X).exists_biproduct_simples
   let := hι
   let := hf
   let := hbf

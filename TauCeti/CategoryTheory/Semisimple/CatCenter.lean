@@ -52,7 +52,8 @@ variable {R C} in
 factors as `c [S] • s`: on a decomposition into simple objects, scale each summand. -/
 private theorem exists_comp_eq_smul (c : SimpleClasses C → R) (X : C) :
     ∃ a : X ⟶ X, ∀ (S : C) [Simple S] (s : S ⟶ X), s ≫ a = c (SimpleClasses.classOf S) • s := by
-  obtain ⟨ι, _, b, _, _, ⟨e⟩⟩ := IsFiniteSemisimpleCategory.exists_biproduct_simples X
+  obtain ⟨ι, _, b, _, _, ⟨e⟩⟩ :=
+    (IsFiniteSemisimpleCategory.isSemisimpleObject X).exists_biproduct_simples
   let m := biproduct.map fun i ↦ c (SimpleClasses.classOf (b i)) • 𝟙 (b i)
   refine ⟨e.hom ≫ m ≫ e.inv, fun S _ s ↦ ?_⟩
   -- Each component `S ⟶ b i` is zero or an isomorphism, so it scales by `c [S]` either way.

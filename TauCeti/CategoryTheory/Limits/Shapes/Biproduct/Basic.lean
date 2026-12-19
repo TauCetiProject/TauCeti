@@ -13,6 +13,7 @@ public import Mathlib.CategoryTheory.Limits.Shapes.Kernels
 public import Mathlib.CategoryTheory.Limits.Shapes.Pullback.IsPullback.Basic
 public import Mathlib.CategoryTheory.Preadditive.AdditiveFunctor
 public import Mathlib.CategoryTheory.Preadditive.Biproducts
+public import Mathlib.Data.Fintype.BigOperators
 
 /-!
 # Binary biproduct squares
@@ -45,10 +46,13 @@ an equivalence preserves and reflects being an isomorphism
 (`TauCeti.isIso_biproductDesc_iff_of_equiv`, `TauCeti.isIso_biproductLift_iff_of_equiv`), and so
 does changing the summands and the target along isomorphisms compatible with the family
 (`TauCeti.isIso_biproductDesc_iff_of_comp_eq`). A
-biproduct over an empty index type is zero (`TauCeti.isZero_biproduct_of_isEmpty`). The comparison
-isomorphism between the points of two limit bicones of one family carries inclusions to inclusions
-(`CategoryTheory.Limits.Bicone.ι_comp_conePointUniqueUpToIso_hom`). The point of a bilimit
-bicone is zero exactly when every summand is
+biproduct over an empty index type is zero (`TauCeti.isZero_biproduct_of_isEmpty`), and a family
+pointwise isomorphic to one with a biproduct has a biproduct (`TauCeti.hasBiproduct_of_iso`). A
+function on objects which is invariant under isomorphism, vanishes on zero objects and is additive
+on binary biproducts is additive on finite biproducts (`TauCeti.apply_biproduct_eq_sum`).
+The comparison isomorphism between the points of two limit bicones of one family carries
+inclusions to inclusions (`CategoryTheory.Limits.Bicone.ι_comp_conePointUniqueUpToIso_hom`).
+The point of a bilimit bicone is zero exactly when every summand is
 (`CategoryTheory.Limits.Bicone.IsBilimit.isZero_pt_iff`). An object `P` is zero if the
 endomorphisms of `P ⊞ P` commute
 (`CategoryTheory.Limits.isZero_of_hasBinaryBiproduct_of_comp_comm`), since `fst ≫ inr` and
@@ -446,6 +450,58 @@ theorem isZero_biproduct_of_isEmpty {J : Type w} [IsEmpty J] (f : J → C) [HasB
   (IsZero.iff_id_eq_zero _).2 (biproduct.hom_ext' _ _ fun j ↦ isEmptyElim j)
 
 end IsEmpty
+
+section OfIso
+
+variable {C : Type u} [Category.{v} C] [HasZeroMorphisms C]
+
+/-- A family pointwise isomorphic to a family with a biproduct has a biproduct: the bilimit
+bicone transports along the isomorphisms of the summands. -/
+theorem hasBiproduct_of_iso {J : Type w} {f g : J → C} [HasBiproduct f] (e : ∀ j, f j ≅ g j) :
+    HasBiproduct g := by
+  classical
+  let d : Discrete.functor f ≅ Discrete.functor g := Discrete.natIso fun j ↦ e j.as
+  let b : Bicone g :=
+    { pt := ⨁ f
+      π := fun j ↦ biproduct.π f j ≫ (e j).hom
+      ι := fun j ↦ (e j).inv ≫ biproduct.ι f j
+      ι_π := fun i j ↦ by
+        rcases eq_or_ne i j with rfl | hij
+        · simp
+        · simp [hij, biproduct.ι_π_ne_assoc f hij] }
+  exact HasBiproduct.mk ⟨b,
+    ⟨IsLimit.ofIsoLimit ((IsLimit.postcomposeHomEquiv d _).symm (biproduct.isLimit f))
+        (Cone.ext (Iso.refl _) (fun _ ↦ by simp [b, d])),
+      IsColimit.ofIsoColimit ((IsColimit.precomposeInvEquiv d _).symm (biproduct.isColimit f))
+        (Cocone.ext (Iso.refl _) (fun _ ↦ by simp [b, d]))⟩⟩
+
+end OfIso
+
+section Sum
+
+variable {C : Type u} [Category.{v} C] [HasZeroMorphisms C] [HasFiniteBiproducts C]
+
+/-- A function on objects which is invariant under isomorphism, vanishes on zero objects and is
+additive on binary biproducts is additive on finite biproducts. -/
+theorem apply_biproduct_eq_sum {M : Type*} [AddCommMonoid M] (φ : C → M)
+    (map_iso : ∀ ⦃X Y : C⦄, (X ≅ Y) → φ X = φ Y) (map_zero : ∀ ⦃X : C⦄, IsZero X → φ X = 0)
+    (map_biprod : ∀ (X Y : C) [HasBinaryBiproduct X Y], φ (X ⊞ Y) = φ X + φ Y) {J : Type w}
+    [Fintype J] (f : J → C) :
+    φ (⨁ f) = ∑ j, φ (f j) := by
+  classical
+  have := hasBinaryBiproducts_of_finite_biproducts C
+  refine Fintype.induction_empty_option
+    (P := fun J _ ↦ ∀ f : J → C, φ (⨁ f) = ∑ j, φ (f j)) ?_ ?_ ?_ J f
+  · intro α β _ e ih f
+    let : Fintype α := .ofEquiv β e.symm
+    rw [← map_iso (biproduct.whiskerEquiv (f := f ∘ e) (g := f) e fun _ ↦ Iso.refl _), ih]
+    exact e.sum_comp fun b ↦ φ (f b)
+  · intro f
+    simp [map_zero (isZero_biproduct_of_isEmpty f)]
+  · intro α _ ih f
+    rw [map_iso (biproductOptionIso f), map_biprod, ih, Fintype.sum_option]
+
+end Sum
 
 section SubtypeNe
 
