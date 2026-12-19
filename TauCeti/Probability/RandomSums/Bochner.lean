@@ -44,36 +44,48 @@ variable {Ω T ι 𝕜 E : Type*} [MeasurableSpace Ω] [MeasurableSpace T] [Fint
 /-- A moment comparison for finite sums in a normed space passes to its Bochner `Lˢ` space
 with the same constant when `p ≤ s ≤ q < ∞`. The coefficients need not be independent,
 and the spatial measure need not be σ-finite. -/
-theorem eLpNorm_sum_smul_Lp_le_of_forall (ha : ∀ i, StronglyMeasurable (a i))
+theorem eLpNorm_sum_smul_Lp_le_of_forall (ha : ∀ i, AEStronglyMeasurable (a i) P)
     (hps : p ≤ s) (hsq : s ≤ q) (hq : q ≠ ∞)
     (h : ∀ x : ι → E, eLpNorm (fun ω ↦ ∑ i, a i ω • x i) q P ≤
       C * eLpNorm (fun ω ↦ ∑ i, a i ω • x i) p P) (f : ι → Lp E s μ) :
     eLpNorm (fun ω ↦ ∑ i, a i ω • f i) q P ≤
       C * eLpNorm (fun ω ↦ ∑ i, a i ω • f i) p P := by
   classical
+  -- Replace each coefficient by a strongly measurable version; no `eLpNorm` changes.
+  obtain ⟨b, hb, hab⟩ : ∃ b : ι → Ω → 𝕜, (∀ i, StronglyMeasurable (b i)) ∧
+      ∀ᵐ ω ∂P, ∀ i, a i ω = b i ω :=
+    ⟨fun i ↦ (ha i).mk _, fun i ↦ (ha i).stronglyMeasurable_mk,
+      ae_all_iff.mpr fun i ↦ (ha i).ae_eq_mk⟩
+  have hf (r : ℝ≥0∞) : eLpNorm (fun ω ↦ ∑ i, a i ω • f i) r P =
+      eLpNorm (fun ω ↦ ∑ i, b i ω • f i) r P :=
+    eLpNorm_congr_ae (by filter_upwards [hab] with ω hω; simp only [hω])
+  have hx (x : ι → E) (r : ℝ≥0∞) : eLpNorm (fun ω ↦ ∑ i, a i ω • x i) r P =
+      eLpNorm (fun ω ↦ ∑ i, b i ω • x i) r P :=
+    eLpNorm_congr_ae (by filter_upwards [hab] with ω hω; simp only [hω])
+  rw [hf, hf]
   have hs : s ≠ ∞ := ne_top_of_le_ne_top hq hsq
   choose A _ hzero hσ using fun i ↦ (Lp.finStronglyMeasurable (f i) hs).exists_set_sigmaFinite
   let B := ⋃ i, A i
   have : SigmaFinite (μ.restrict B) := Measure.sigmaFinite_restrict_iUnion_of_sigmaFinite
-  let F : T × Ω → E := fun z ↦ ∑ i, a i z.2 • f i z.1
+  let F : T × Ω → E := fun z ↦ ∑ i, b i z.2 • f i z.1
   have hF : StronglyMeasurable F :=
     Finset.stronglyMeasurable_fun_sum _ fun i _ ↦
-      ((ha i).comp_measurable measurable_snd).smul
+      ((hb i).comp_measurable measurable_snd).smul
         ((Lp.stronglyMeasurable (f i)).comp_measurable measurable_fst)
   have hsupp : Function.support F ⊆ B ×ˢ Set.univ := by
     intro z hz
     refine ⟨?_, Set.mem_univ _⟩
-    by_contra hb
-    have hi : ∀ i, z.1 ∉ A i := fun i hi ↦ hb (Set.mem_iUnion.mpr ⟨i, hi⟩)
+    by_contra hB
+    have hi : ∀ i, z.1 ∉ A i := fun i hi ↦ hB (Set.mem_iUnion.mpr ⟨i, hi⟩)
     exact hz (Finset.sum_eq_zero fun i _ ↦ by rw [hzero i _ (hi i), smul_zero])
-  have hnorm (ω : Ω) : ‖∑ i, a i ω • f i‖ₑ = eLpNorm (fun t ↦ F (t, ω)) s μ :=
-    Lp.eNorm_sum_smul_eq_eLpNorm f Finset.univ (fun i ↦ a i ω)
+  have hnorm (ω : Ω) : ‖∑ i, b i ω • f i‖ₑ = eLpNorm (fun t ↦ F (t, ω)) s μ :=
+    Lp.eNorm_sum_smul_eq_eLpNorm f Finset.univ (fun i ↦ b i ω)
   have hswap₁ := eLpNorm_eLpNorm_swap_le_of_support_subset (μ := μ) (ν := P) hF hsupp hsq hq
   have hswap₂ := eLpNorm_eLpNorm_swap_le_of_support_subset (μ := P) (ν := μ)
     (hF.comp_measurable measurable_swap)
     (A := Set.univ) (B := B) (fun z hz ↦ ⟨Set.mem_univ _, (hsupp hz).1⟩) hps hs
   have hm := hF.aestronglyMeasurable.eLpNorm_prod_right (μ := μ) (ν := P) (p := p)
-  have hn (r : ℝ≥0∞) : eLpNorm (fun ω ↦ ∑ i, a i ω • f i) r P =
+  have hn (r : ℝ≥0∞) : eLpNorm (fun ω ↦ ∑ i, b i ω • f i) r P =
       eLpNorm (fun ω ↦ eLpNorm (fun t ↦ F (t, ω)) s μ) r P := by
     rw [← eLpNorm_eNorm _ (by fun_prop)]
     exact eLpNorm_congr_ae (.of_forall hnorm)
@@ -83,7 +95,7 @@ theorem eLpNorm_sum_smul_Lp_le_of_forall (ha : ∀ i, StronglyMeasurable (a i))
     _ ≤ eLpNorm (fun t ↦ C * eLpNorm (fun ω ↦ F (t, ω)) p P) s μ := by
       exact eLpNorm_mono_eNorm
         (hF.aestronglyMeasurable.eLpNorm_prod_right (μ := μ) (ν := P))
-        fun t ↦ by simpa only [eNorm_eq_self] using h (fun i ↦ f i t)
+        fun t ↦ by simpa only [eNorm_eq_self, hx] using h (fun i ↦ f i t)
     _ = C * eLpNorm (fun t ↦ eLpNorm (fun ω ↦ F (t, ω)) p P) s μ :=
       eLpNorm_const_mul_ennreal hm
     _ ≤ _ := mul_le_mul' le_rfl hswap₂
@@ -92,7 +104,7 @@ theorem eLpNorm_sum_smul_Lp_le_of_forall (ha : ∀ i, StronglyMeasurable (a i))
 exactly the admissible moment comparison constants for every finite coefficient family,
 provided `p ≤ s ≤ q < ∞`. -/
 theorem eLpNorm_sum_smul_Lp_le_iff [Nontrivial (Lp 𝕜 s μ)]
-    (ha : ∀ i, StronglyMeasurable (a i))
+    (ha : ∀ i, AEStronglyMeasurable (a i) P)
     (hps : p ≤ s) (hsq : s ≤ q) (hq : q ≠ ∞) :
     (∀ f : ι → Lp E s μ, eLpNorm (fun ω ↦ ∑ i, a i ω • f i) q P ≤
       C * eLpNorm (fun ω ↦ ∑ i, a i ω • f i) p P) ↔
