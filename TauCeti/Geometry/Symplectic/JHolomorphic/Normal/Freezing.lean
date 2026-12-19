@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.JHolomorphic.Normal.ConeDefect
+import TauCeti.Analysis.Calculus.ContDiff.Compact
 import TauCeti.Analysis.Normed.Operator.ContinuousLinearEquiv
-import TauCeti.Topology.UniformSpace.HeineCantor
 
 /-!
 # Freezing the base point of the normal linearization
@@ -121,51 +121,6 @@ theorem norm_normalLinearization_sub_normalLinearization_le (J : E × N → E ×
   refine (norm_normalLinearization_le _ _).trans_eq ?_
   simp [hD, Prod.mk_zero_zero]
 
-/-- Near a compact set `S` of base points whose zero-section points lie in an open set `Ω` on
-which `J` is `C²`, there is a uniform `δ > 0` such that the zero-section points over the
-`δ`-neighbourhood of `S` stay in `Ω`, with uniformly bounded first and second derivatives of
-`J`. -/
-private theorem exists_pos_forall_norm_fderiv_le_and_norm_iteratedFDeriv_le
-    {Ω : Set (E × N)} (hΩ : IsOpen Ω) (hJ : ContDiffOn ℝ 2 J Ω) {S : Set E} (hS : IsCompact S)
-    (hSΩ : ∀ z ∈ S, ((z, 0) : E × N) ∈ Ω) :
-    ∃ M δ, 0 < δ ∧ ∀ z ∈ S, ∀ y : E, ‖y - z‖ < δ → ((y, 0) : E × N) ∈ Ω ∧
-      ‖fderiv ℝ J (y, 0)‖ ≤ M ∧ ‖iteratedFDeriv ℝ 2 J (y, 0)‖ ≤ M := by
-  have hι : Continuous fun z : E ↦ ((z, 0) : E × N) := continuous_id.prodMk continuous_const
-  set Ω' : Set E := (fun z : E ↦ ((z, 0) : E × N)) ⁻¹' Ω
-  have hmaps : MapsTo (fun z : E ↦ ((z, 0) : E × N)) Ω' Ω := fun _ h ↦ h
-  have hJ₁ : ContDiffOn ℝ 1 (fderiv ℝ J) Ω := hJ.fderiv_of_isOpen hΩ (by norm_num)
-  have hJ₂ : ContinuousOn (iteratedFDeriv ℝ 2 J) Ω :=
-    (hJ.continuousOn_iteratedFDerivWithin le_rfl hΩ.uniqueDiffOn).congr fun _ hx ↦
-      (iteratedFDerivWithin_of_isOpen 2 hΩ hx).symm
-  -- The size `g` of the first and second derivatives of `J` along the zero section. The norm
-  -- needs its normed group named: unifying the topologies of the nested operator spaces through
-  -- the generic instance path does not terminate.
-  set g : E → ℝ := fun y ↦ ‖fderiv ℝ J (y, 0)‖ + ‖iteratedFDeriv ℝ 2 J (y, 0)‖
-  have hg₁ : ContinuousOn (fun y : E ↦ ‖fderiv ℝ J (y, 0)‖) Ω' :=
-    ContinuousOn.norm (E := E × N →L[ℝ] E × N →L[ℝ] E × N)
-      (f := fun y : E ↦ fderiv ℝ J (y, 0)) (hJ₁.continuousOn.comp hι.continuousOn hmaps)
-  have hg₂ : ContinuousOn (fun y : E ↦ ‖iteratedFDeriv ℝ 2 J (y, 0)‖) Ω' :=
-    ContinuousOn.norm (E := E × N [×2]→L[ℝ] E × N →L[ℝ] E × N)
-      (f := fun y : E ↦ iteratedFDeriv ℝ 2 J (y, 0)) (hJ₂.comp hι.continuousOn hmaps)
-  have hg : ContinuousOn g Ω' := hg₁.add hg₂
-  -- `g` is bounded on `S`, and moves by less than `1` within `δ₁` of `S`.
-  obtain ⟨M, hM⟩ := hS.exists_bound_of_continuousOn (f := g) (hg.mono hSΩ)
-  obtain ⟨δ₁, hδ₁, hδ₁g⟩ := hS.exists_pos_forall_dist_lt (x := fun y ↦ y)
-    continuousOn_id (f := fun q : E × E ↦ g q.2)
-    (fun y hy ↦ (hg.continuousAt ((hΩ.preimage hι).mem_nhds (hSΩ y hy))).comp_of_eq
-      continuousAt_snd rfl) one_pos
-  obtain ⟨δ₂, hδ₂, hδ₂Ω⟩ := hS.exists_thickening_subset_open (hΩ.preimage hι) hSΩ
-  refine ⟨max M 0 + 1, min δ₁ δ₂, lt_min hδ₁ hδ₂, fun z hz y hy ↦ ?_⟩
-  rw [← dist_eq_norm] at hy
-  have hd := hδ₁g z hz y (hy.trans_le (min_le_left _ _))
-  rw [Real.dist_eq] at hd
-  have hgy : g y ≤ max M 0 + 1 := by
-    have := (hM _ hz).trans' (le_abs_self (g z))
-    linarith [abs_lt.1 hd, le_max_left M 0]
-  exact ⟨hδ₂Ω (mem_thickening_iff.2 ⟨z, hz, hy.trans_le (min_le_right _ _)⟩),
-    by linarith [norm_nonneg (iteratedFDeriv ℝ 2 J (y, 0))],
-    by linarith [norm_nonneg (fderiv ℝ J (y, 0))]⟩
-
 /-- **The cost of freezing the base point is `O(σ)`, uniformly on compact sets.** If `J` is `C²`
 on an open set `Ω` and `K` is a compact set with `(z, 0) ∈ Ω` for `(z, W) ∈ K`, then there are
 `C ≥ 0` and `δ > 0` such that for every `p ∈ K` and every base point `z` with `‖z - p.1‖ < δ`,
@@ -176,25 +131,25 @@ theorem exists_forall_norm_normalLinearization_sub_normalLinearization_le_of_isO
     ∃ C δ, 0 ≤ C ∧ 0 < δ ∧ ∀ p ∈ K, ∀ z : E, ‖z - p.1‖ < δ →
       ((z, 0) : E × N) ∈ Ω ∧
         ‖normalLinearization J (z, p.2) - normalLinearization J p‖ ≤ C * ‖z - p.1‖ := by
-  obtain ⟨M, δ, hδ, hMδ⟩ := exists_pos_forall_norm_fderiv_le_and_norm_iteratedFDeriv_le hΩ hJ
-    (hK.image continuous_fst) (by rintro _ ⟨p, hp, rfl⟩; exact hKΩ p hp)
+  -- Pull the uniform derivative bounds near the zero-section points of `K` back to base points.
+  have hι : Continuous fun p : E × N ↦ ((p.1, 0) : E × N) := continuous_fst.prodMk continuous_const
+  obtain ⟨δ, hδ, M, hδΩ, hM⟩ :=
+    (hK.image hι).exists_thickening_subset_and_norm_fderiv_le_and_norm_iteratedFDeriv_le hΩ
+      (image_subset_iff.2 hKΩ) le_rfl hJ
   obtain ⟨R, hR⟩ := hK.exists_bound_of_continuousOn (f := fun p : E × N ↦ p.2)
     continuous_snd.continuousOn
-  refine ⟨max M 0 * (1 + max R 0), δ, by positivity, hδ, fun p hp z hz ↦ ?_⟩
-  have hnear := hMδ p.1 (mem_image_of_mem _ hp)
-  -- The segment from `(p.1, 0)` to `(z, 0)` stays within `‖z - p.1‖` of `(p.1, 0)`.
-  have hseg (x : E × N) (hx : x ∈ segment ℝ ((p.1, 0) : E × N) (z, 0)) :
-      x ∈ Ω ∧ ‖fderiv ℝ J x‖ ≤ max M 0 ∧ ‖iteratedFDeriv ℝ 2 J x‖ ≤ max M 0 := by
-    rw [← Prod.image_mk_segment_left] at hx
-    obtain ⟨y, hy, rfl⟩ := hx
-    have hy' : y ∈ closedBall p.1 ‖z - p.1‖ :=
-      (convex_closedBall _ _).segment_subset (mem_closedBall_self (norm_nonneg _))
-        (by simp [dist_eq_norm]) hy
-    rw [mem_closedBall, dist_eq_norm] at hy'
-    obtain ⟨h₀, h₁, h₂⟩ := hnear y (hy'.trans_lt hz)
-    exact ⟨h₀, h₁.trans (le_max_left _ _), h₂.trans (le_max_left _ _)⟩
+  refine ⟨M * (1 + max R 0), δ, by positivity, hδ, fun p hp z hz ↦ ?_⟩
   have hdiff : ‖((z, 0) : E × N) - (p.1, 0)‖ = ‖z - p.1‖ := by
     simp [Prod.norm_def]
+  -- The segment from `(p.1, 0)` to `(z, 0)` stays within `‖z - p.1‖ < δ` of `(p.1, 0)`.
+  have hseg (x : E × N) (hx : x ∈ segment ℝ ((p.1, 0) : E × N) (z, 0)) :
+      x ∈ Ω ∧ ‖fderiv ℝ J x‖ ≤ M ∧ ‖iteratedFDeriv ℝ 2 J x‖ ≤ M := by
+    have hx' : x ∈ closedBall ((p.1, 0) : E × N) ‖z - p.1‖ :=
+      (convex_closedBall _ _).segment_subset (mem_closedBall_self (norm_nonneg _))
+        (by rw [mem_closedBall, dist_eq_norm, hdiff]) hx
+    have hxδ : x ∈ thickening δ ((fun p : E × N ↦ ((p.1, 0) : E × N)) '' K) :=
+      mem_thickening_iff.2 ⟨_, mem_image_of_mem _ hp, (mem_closedBall.1 hx').trans_lt hz⟩
+    exact ⟨hδΩ hxδ, hM x hxδ⟩
   have h0 := left_mem_segment ℝ ((p.1, 0) : E × N) (z, 0)
   have h1 := right_mem_segment ℝ ((p.1, 0) : E × N) (z, 0)
   -- The mean value inequality for `J` and for its derivative along the segment. The second
@@ -210,14 +165,14 @@ theorem exists_forall_norm_normalLinearization_sub_normalLinearization_le_of_isO
       rw [← norm_iteratedFDeriv_one, norm_iteratedFDeriv_fderiv]
       exact (hseg x hx).2.2) h0 h1
   rw [hdiff] at hJz hDz
-  refine ⟨(hnear z hz).1, ?_⟩
+  refine ⟨(hseg _ h1).1, ?_⟩
   have h := norm_normalLinearization_sub_normalLinearization_le J z p.1 p.2
   rw [Prod.mk.eta] at h
   refine h.trans ?_
   have hW : ‖p.2‖ ≤ max R 0 := (hR p hp).trans (le_max_left _ _)
   calc ‖J (z, 0) - J (p.1, 0)‖ + ‖fderiv ℝ J (z, 0) - fderiv ℝ J (p.1, 0)‖ * ‖p.2‖
-      ≤ max M 0 * ‖z - p.1‖ + max M 0 * ‖z - p.1‖ * max R 0 := by gcongr
-    _ = max M 0 * (1 + max R 0) * ‖z - p.1‖ := by ring
+      ≤ M * ‖z - p.1‖ + M * ‖z - p.1‖ * max R 0 := by gcongr
+    _ = M * (1 + max R 0) * ‖z - p.1‖ := by ring
 
 /-- **The dilated structures against the frozen normal linearization.** If `J` is `C²` on an open
 set `Ω`, the zero section is `J`-holomorphic where it meets `Ω`, and `K` is a compact set with
