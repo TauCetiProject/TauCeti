@@ -16,6 +16,8 @@ The tensor-length grading of the quadratic cover extends by zero to an integer g
 An algebra homomorphism to a multiplicatively graded target preserves degrees if it sends
 the base to degree zero and the generators to degree one. In particular evaluation is graded
 even when the algebra has negative pieces or is not generated in degrees zero and one.
+When evaluation is bijective, the graded inverse and the inverses on individual pieces
+both act by the inverse of `quadraticCoverEquiv`.
 
 ## References
 
@@ -143,18 +145,18 @@ theorem map_quadraticCoverEval_lengthPiece (hs : Function.Surjective G.quadratic
   rw [← G.quadraticCoverLengthGrading_piece_natCast,
     G.isHomogeneous_quadraticCoverEval.map_piece_eq_inf_range, add_zero, hr, inf_top_eq]
 
-private theorem isHomogeneous_ofBijective_quadraticCoverEval
+private theorem isHomogeneous_quadraticCoverEquiv
     (h : Function.Bijective G.quadraticCoverEval) :
-    LinearMap.IsHomogeneous (AlgEquiv.ofBijective G.quadraticCoverEval h).toLinearEquiv.toLinearMap
+    LinearMap.IsHomogeneous (G.quadraticCoverEquiv h).toLinearEquiv.toLinearMap
       G.quadraticCoverLengthGrading.piece G.piece 0 := by
-  rw [AlgEquiv.toLinearEquiv_toLinearMap, AlgEquiv.toLinearMap_ofBijective]
+  rw [AlgEquiv.toLinearEquiv_toLinearMap, G.quadraticCoverEquiv_toLinearMap]
   exact G.isHomogeneous_quadraticCoverEval
 
 /-- If evaluation is bijective it identifies every length piece with its homogeneous piece. -/
 def quadraticCoverLengthEquiv (h : Function.Bijective G.quadraticCoverEval) (n : ℕ) :
     lengthPiece G.degreeTwoRelations n ≃ₗ[k] G.piece (n : ℤ) :=
   (LinearEquiv.ofEq _ _ (G.quadraticCoverLengthGrading_piece_natCast n).symm).trans
-    ((G.isHomogeneous_ofBijective_quadraticCoverEval h).pieceEquiv n)
+    ((G.isHomogeneous_quadraticCoverEquiv h).pieceEquiv n)
 
 variable (h : Function.Bijective G.quadraticCoverEval)
 
@@ -167,13 +169,13 @@ variable (h : Function.Bijective G.quadraticCoverEval)
       G.quadraticCoverEval x.val := by
   rw [quadraticCoverLengthEquiv, LinearEquiv.trans_apply,
     LinearMap.IsHomogeneous.coe_pieceEquiv_apply, LinearEquiv.coe_ofEq_apply,
-    AlgEquiv.coe_toLinearEquiv, AlgEquiv.ofBijective_apply]
+    AlgEquiv.coe_toLinearEquiv, G.quadraticCoverEquiv_apply]
 
 /-- The inverse on each piece is the restriction of the inverse algebra equivalence. -/
 @[simp] theorem coe_quadraticCoverLengthEquiv_symm_apply (n : ℕ) (a : G.piece (n : ℤ)) :
     (DFunLike.coe (α := no_index _)
       (LinearEquiv.symm (M₂ := no_index _) (G.quadraticCoverLengthEquiv h n)) a).val =
-      (AlgEquiv.ofBijective G.quadraticCoverEval h).symm a.val := by
+      (G.quadraticCoverEquiv h).symm a.val := by
   rw [quadraticCoverLengthEquiv, LinearEquiv.symm_trans_apply, LinearEquiv.ofEq_symm,
     LinearEquiv.coe_ofEq_apply, LinearMap.IsHomogeneous.coe_pieceEquiv_symm_apply,
     AlgEquiv.coe_symm_toLinearEquiv]
@@ -198,31 +200,15 @@ variable [GradedAlgebra G.piece]
 /-- The graded inverse of evaluation for a quadratic algebra. -/
 def gradedQuadraticCoverEvalInv (h : Function.Bijective G.quadraticCoverEval) :
     G.piece →ₐᵍ[k] G.quadraticCoverLengthGrading.piece :=
-  ⟨(AlgEquiv.ofBijective G.quadraticCoverEval h).symm.toAlgHom, fun {p x} hx ↦ by
+  ⟨(G.quadraticCoverEquiv h).symm.toAlgHom, fun {p x} hx ↦ by
     apply (G.mem_quadraticCoverLengthGrading_piece_iff h.1 p _).mpr
-    exact (AlgEquiv.ofBijective_apply_symm_apply G.quadraticCoverEval h x).symm ▸ hx⟩
+    exact (G.quadraticCoverEval_quadraticCoverEquiv_symm h x).symm ▸ hx⟩
 
 variable (h : Function.Bijective G.quadraticCoverEval)
 
-/-- Evaluation cancels its graded inverse. -/
-@[simp] theorem quadraticCoverEval_gradedQuadraticCoverEvalInv (a : A) :
-    G.quadraticCoverEval (G.gradedQuadraticCoverEvalInv h a) = a :=
-  AlgEquiv.ofBijective_apply_symm_apply G.quadraticCoverEval h a
-
-/-- The graded inverse cancels evaluation. -/
-@[simp] theorem gradedQuadraticCoverEvalInv_quadraticCoverEval (x : G.quadraticCover) :
-    G.gradedQuadraticCoverEvalInv h (G.quadraticCoverEval x) = x :=
-  AlgEquiv.ofBijective_symm_apply_apply G.quadraticCoverEval h x
-
-/-- The graded inverse sends a degree-zero element to the base of the cover. -/
-@[simp] theorem gradedQuadraticCoverEvalInv_base (s : G.piece 0) :
-    G.gradedQuadraticCoverEvalInv h s.val = G.quadraticCoverBase s := by
-  rw [← G.quadraticCoverEval_base s, G.gradedQuadraticCoverEvalInv_quadraticCoverEval]
-
-/-- The graded inverse sends a degree-one element to the corresponding generator. -/
-@[simp] theorem gradedQuadraticCoverEvalInv_generator (v : G.piece 1) :
-    G.gradedQuadraticCoverEvalInv h v.val = G.quadraticCoverGenerator v := by
-  rw [← G.quadraticCoverEval_generator v, G.gradedQuadraticCoverEvalInv_quadraticCoverEval]
+/-- The graded inverse applies the inverse of the canonical algebra equivalence. -/
+@[simp] theorem gradedQuadraticCoverEvalInv_apply (a : A) :
+    G.gradedQuadraticCoverEvalInv h a = (G.quadraticCoverEquiv h).symm a := (rfl)
 
 /-- Evaluation composed with its graded inverse is the graded identity on the algebra. -/
 @[simp] theorem gradedQuadraticCoverEval_comp_gradedQuadraticCoverEvalInv :
@@ -231,7 +217,8 @@ variable (h : Function.Bijective G.quadraticCoverEval)
   apply GradedAlgHom.ext
   intro a
   rw [GradedAlgHom.comp_apply, gradedQuadraticCoverEval_apply,
-    quadraticCoverEval_gradedQuadraticCoverEvalInv, GradedAlgHom.coe_id, id_eq]
+    gradedQuadraticCoverEvalInv_apply, quadraticCoverEval_quadraticCoverEquiv_symm,
+    GradedAlgHom.coe_id, id_eq]
 
 /-- The graded inverse composed with evaluation is the graded identity on the cover. -/
 @[simp] theorem gradedQuadraticCoverEvalInv_comp_gradedQuadraticCoverEval :
@@ -240,6 +227,7 @@ variable (h : Function.Bijective G.quadraticCoverEval)
   apply GradedAlgHom.ext
   intro x
   rw [GradedAlgHom.comp_apply, gradedQuadraticCoverEval_apply,
-    gradedQuadraticCoverEvalInv_quadraticCoverEval, GradedAlgHom.coe_id, id_eq]
+    gradedQuadraticCoverEvalInv_apply, quadraticCoverEquiv_symm_quadraticCoverEval,
+    GradedAlgHom.coe_id, id_eq]
 
 end TauCeti.InternalGrading

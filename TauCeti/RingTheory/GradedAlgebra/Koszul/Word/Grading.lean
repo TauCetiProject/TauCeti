@@ -14,9 +14,9 @@ public import TauCeti.RingTheory.GradedAlgebra.QuadraticCover.Grading
 /-!
 # Word length in the canonical quadratic presentation
 
-For a right Koszul algebra, the recursive word lift preserves length and the inverse of
-canonical evaluation is homogeneous of degree zero. The general length equivalence applies
-with the bijectivity of evaluation proved in `Koszul/Quadraticity`.
+For a right Koszul algebra, the recursive word lift preserves length. The general length
+equivalence and graded inverse apply with the bijectivity of evaluation proved in
+`Koszul/Quadraticity`.
 -/
 
 public noncomputable section
@@ -40,14 +40,5 @@ theorem IsRightKoszul.quadraticWordLift_mem_lengthPiece (h : G.IsRightKoszul) (n
     G.mem_quadraticCoverLengthGrading_piece_iff h.quadraticCoverEval_injective,
     h.quadraticCoverEval_quadraticWordLift]
   exact a.prop
-
-/-- The inverse of canonical evaluation is also homogeneous of degree zero. -/
-theorem IsRightKoszul.isHomogeneous_quadraticCoverEquiv_symm (h : G.IsRightKoszul) :
-    LinearMap.IsHomogeneous h.quadraticCoverEquiv.symm.toLinearEquiv.toLinearMap G.piece
-      G.quadraticCoverLengthGrading.piece 0 := by
-  rw [AlgEquiv.toLinearEquiv_symm]
-  apply LinearMap.IsHomogeneous.linearEquiv_symm
-  rw [AlgEquiv.toLinearEquiv_toLinearMap, h.quadraticCoverEquiv_toLinearMap]
-  exact G.isHomogeneous_quadraticCoverEval
 
 end TauCeti.InternalGrading

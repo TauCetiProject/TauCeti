@@ -17,7 +17,8 @@ public import TauCeti.RingTheory.GradedAlgebra.TensorPresentation
 
 The kernel of multiplication on the balanced square of the degree-one bimodule gives the
 relations of the canonical quadratic cover. Its evaluation map to the original algebra
-is surjective for a right Koszul grading, and its injectivity is proved in `Koszul/Quadraticity`.
+defines the canonical equivalence `quadraticCoverEquiv` whenever it is bijective.
+For right Koszul gradings, `Koszul/Quadraticity` supplies this bijectivity.
 
 ## References
 
@@ -122,6 +123,48 @@ def quadraticCoverEval : G.quadraticCover →ₐ[k] A :=
 @[simp] theorem quadraticCoverEval_generator (x : V₁) :
     G.quadraticCoverEval (G.quadraticCoverGenerator x) = x.val :=
   lift_ι G.degreeTwoRelations j₀ v₁ _ _ _ x
+
+/-- Bijective evaluation identifies the quadratic cover with the original algebra. -/
+def quadraticCoverEquiv (h : Function.Bijective G.quadraticCoverEval) :
+    G.quadraticCover ≃ₐ[k] A :=
+  AlgEquiv.ofBijective G.quadraticCoverEval h
+
+variable (h : Function.Bijective G.quadraticCoverEval)
+
+/-- The canonical equivalence applies the original evaluation map. -/
+@[simp] theorem quadraticCoverEquiv_apply (x : G.quadraticCover) :
+    G.quadraticCoverEquiv h x = G.quadraticCoverEval x :=
+  AlgEquiv.ofBijective_apply ..
+
+/-- The underlying algebra homomorphism of the canonical equivalence is evaluation. -/
+@[simp] theorem quadraticCoverEquiv_toAlgHom :
+    (G.quadraticCoverEquiv h : G.quadraticCover →ₐ[k] A) = G.quadraticCoverEval :=
+  AlgEquiv.toAlgHom_ofBijective G.quadraticCoverEval h
+
+/-- The underlying linear map of the canonical equivalence is evaluation. -/
+@[simp] theorem quadraticCoverEquiv_toLinearMap :
+    (G.quadraticCoverEquiv h).toLinearMap = G.quadraticCoverEval.toLinearMap :=
+  AlgEquiv.toLinearMap_ofBijective G.quadraticCoverEval h
+
+/-- Evaluation cancels the inverse of the canonical quadratic-cover equivalence. -/
+@[simp] theorem quadraticCoverEval_quadraticCoverEquiv_symm (a : A) :
+    G.quadraticCoverEval ((G.quadraticCoverEquiv h).symm a) = a := by
+  rw [← G.quadraticCoverEquiv_apply h, AlgEquiv.apply_symm_apply]
+
+/-- The inverse canonical equivalence cancels evaluation on the quadratic cover. -/
+@[simp] theorem quadraticCoverEquiv_symm_quadraticCoverEval (x : G.quadraticCover) :
+    (G.quadraticCoverEquiv h).symm (G.quadraticCoverEval x) = x := by
+  rw [← G.quadraticCoverEquiv_apply h, AlgEquiv.symm_apply_apply]
+
+/-- The inverse sends a degree-zero element to the base of the cover. -/
+@[simp] theorem quadraticCoverEquiv_symm_apply_base (s : S₀) :
+    (G.quadraticCoverEquiv h).symm s.val = G.quadraticCoverBase s := by
+  rw [← G.quadraticCoverEval_base s, G.quadraticCoverEquiv_symm_quadraticCoverEval]
+
+/-- The inverse sends a degree-one element to the corresponding generator. -/
+@[simp] theorem quadraticCoverEquiv_symm_apply_generator (v : V₁) :
+    (G.quadraticCoverEquiv h).symm v.val = G.quadraticCoverGenerator v := by
+  rw [← G.quadraticCoverEval_generator v, G.quadraticCoverEquiv_symm_quadraticCoverEval]
 
 end Cover
 
