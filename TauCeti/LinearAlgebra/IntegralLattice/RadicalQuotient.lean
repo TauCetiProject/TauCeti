@@ -452,6 +452,14 @@ theorem restrictRadicalQuotientIsometry_carrierEquiv_apply (y : P) :
   rw [← restrictRadicalQuotientIsometry_carrierEquiv_symm_apply hle hP,
     LinearEquiv.apply_symm_apply]
 
+/-- The isometry sends a class to any representative in the chosen complement. -/
+theorem restrictRadicalQuotientIsometry_apply_of_sub_mem_ker (x : S) (y : P)
+    (h : Submodule.inclusion hle y - x ∈ LinearMap.ker (L.restrictRadicalQuotientMap S)) :
+    (restrictRadicalQuotientIsometry hle hP).carrierEquiv (L.restrictRadicalQuotientMap S x) =
+      L.restrictCarrierEquiv P y := by
+  rw [LinearMap.mem_ker, map_sub, sub_eq_zero] at h
+  rw [← h, restrictRadicalQuotientIsometry_carrierEquiv_apply]
+
 /-- A functional normalized at a generator of the radical splits the quotient projection
 when its associated projection takes values in the given submodule. -/
 theorem isCompl_comap_ker_restrictRadicalQuotientMap (L : IntegralLattice V)

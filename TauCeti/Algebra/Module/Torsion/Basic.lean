@@ -505,7 +505,9 @@ noncomputable def torsionEquivOfProdRight [Module.IsTorsionFree R P] (e : M ≃�
 theorem coe_torsionEquivOfProdRight_symm_apply [Module.IsTorsionFree R P] (e : M ≃ₗ[R] N × P)
     (y : Submodule.torsion R N) :
     (e.torsionEquivOfProdRight.symm y : M) = e.symm (y, 0) := by
-  erw [torsionEquivOfProdRight, LinearEquiv.symm_symm, LinearMap.coe_torsionEquivOfInjective_apply,
+  rw [torsionEquivOfProdRight, LinearEquiv.symm_symm]
+  -- Match the torsion subtype coercions for the ring and its underlying semiring.
+  erw [LinearMap.coe_torsionEquivOfInjective_apply,
     LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearMap.inl_apply]
 
 /-- `LinearEquiv.torsionEquivOfProdRight` takes a torsion element of `M` to the first
