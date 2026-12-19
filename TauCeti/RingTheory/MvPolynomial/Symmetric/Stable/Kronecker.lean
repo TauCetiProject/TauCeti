@@ -19,9 +19,9 @@ internal coproduct `δ` (`TauCeti.SymmetricFunction.internalComul`) for the Hall
 the form on `Λ_R ⊗ Λ_R` being the tensor square of the Hall inner product. Since `δ` carries the
 symmetric functions of degree `n` to `Λⁿ ⊗ Λⁿ`, the internal product of symmetric functions of
 different degrees is `0`, and in degree `n` it is a product on `Λⁿ`
-(`TauCeti.stableInternalMul`). It is commutative, as `δ` is cocommutative, and
-`ω (f ∗ g) = (ω f) ∗ g`, as `(id ⊗ ω) ∘ δ = δ ∘ ω`. Changing the coefficients commutes with the
-internal product.
+(`TauCeti.stableInternalMul`). It is commutative, as `δ` is cocommutative, associative, as `δ` is
+coassociative, and `ω (f ∗ g) = (ω f) ∗ g`, as `(id ⊗ ω) ∘ δ = δ ∘ ω`. Changing the coefficients
+commutes with the internal product.
 
 The **Kronecker coefficients** are the integers `g(μ, ν, ρ) = ⟨s_μ ∗ s_ν, s_ρ⟩` for partitions of
 the same `n` (`Nat.Partition.kroneckerCoeff`), the structure constants of the internal product in
@@ -41,6 +41,7 @@ are in `TauCeti.RepresentationTheory.Symmetric.Stable.Kronecker`.
 * `TauCeti.SymmetricFunction.hallInner_internalMul`: `⟨f ∗ g, h⟩ = ⟨f ⊗ g, δ h⟩`, and
   `TauCeti.SymmetricFunction.eq_internalMul_iff`: this characterizes `f ∗ g`.
 * `TauCeti.SymmetricFunction.internalMul_comm`: `f ∗ g = g ∗ f`.
+* `TauCeti.SymmetricFunction.internalMul_assoc`: `(f ∗ g) ∗ h = f ∗ (g ∗ h)`.
 * `TauCeti.SymmetricFunction.internalMul_of_of_of_ne`: the internal product of symmetric functions
   of different degrees is `0`; `TauCeti.SymmetricFunction.of_stableInternalMul`: in degree `n` it
   is the internal product on `Λⁿ`.
@@ -148,6 +149,41 @@ theorem internalMul_comm (x y : SymmetricFunction R) :
     internalMul R x y = internalMul R y x :=
   eq_internalMul_iff.2 fun z => by
     rw [hallInner_internalMul, ← tmul_hallInner_comm, comm_internalComul]
+
+/-- Pairing `(f ∗ g) ⊗ h` with a tensor `t` is pairing `f ⊗ (g ⊗ h)` with `(δ ⊗ id) t`,
+reassociated. -/
+private theorem tmul_hallInner_internalMul_tmul (x y z : SymmetricFunction R)
+    (t : SymmetricFunction R ⊗[R] SymmetricFunction R) :
+    (hallInner R).tmul (hallInner R) (internalMul R x y ⊗ₜ z) t =
+      (hallInner R).tmul ((hallInner R).tmul (hallInner R)) (x ⊗ₜ (y ⊗ₜ z))
+        (TensorProduct.assoc R _ _ _ ((internalComul R).toLinearMap.rTensor _ t)) := by
+  induction t using TensorProduct.inductionOn with
+  | tmul a b =>
+    rw [LinearMap.BilinForm.tensorDistrib_tmul, hallInner_internalMul, LinearMap.rTensor_tmul,
+      AlgHom.toLinearMap_apply]
+    generalize internalComul R a = s
+    induction s using TensorProduct.inductionOn with
+    | tmul u v => simp [mul_assoc]
+    | add s s' hs hs' => simp only [map_add, TensorProduct.add_tmul, smul_add, hs, hs']
+  | add t t' ht ht' => simp only [map_add, ht, ht']
+
+/-- Pairing `f ⊗ (g ∗ h)` with a tensor `t` is pairing `f ⊗ (g ⊗ h)` with `(id ⊗ δ) t`. -/
+private theorem tmul_hallInner_tmul_internalMul (x y z : SymmetricFunction R)
+    (t : SymmetricFunction R ⊗[R] SymmetricFunction R) :
+    (hallInner R).tmul (hallInner R) (x ⊗ₜ internalMul R y z) t =
+      (hallInner R).tmul ((hallInner R).tmul (hallInner R)) (x ⊗ₜ (y ⊗ₜ z))
+        ((internalComul R).toLinearMap.lTensor _ t) := by
+  induction t using TensorProduct.inductionOn with
+  | tmul a b => simp [hallInner_internalMul]
+  | add t t' ht ht' => simp only [map_add, ht, ht']
+
+/-- **The internal product is associative**: `(f ∗ g) ∗ h = f ∗ (g ∗ h)`, since the internal
+coproduct is coassociative. -/
+theorem internalMul_assoc (x y z : SymmetricFunction R) :
+    internalMul R (internalMul R x y) z = internalMul R x (internalMul R y z) :=
+  eq_internalMul_iff.2 fun w => by
+    rw [hallInner_internalMul, tmul_hallInner_internalMul_tmul,
+      assoc_rTensor_internalComul_internalComul, tmul_hallInner_tmul_internalMul]
 
 /-- **The internal product of symmetric functions of different degrees is `0`.** -/
 @[simp]

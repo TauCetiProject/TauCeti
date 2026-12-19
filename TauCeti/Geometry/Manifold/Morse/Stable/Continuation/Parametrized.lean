@@ -534,6 +534,20 @@ theorem morseParametrizedSpaceSourceComp_mem_morseParametrizedSpaceBoundary
   rw [coe_morseParametrizedSpaceSourceComp_apply hX₀ Φ hX₁ hf₁ hc₀]
   exact hX₀.morseLatourCellComp_mem_morseLatourCellBoundary hc₀ hdense _
 
+/-- **The composites breaking at the target are broken at the target.** If the levels `c₁` are
+dense between `f₁ z` and `f₁ y`, the half-trajectory of `X₁` of a configuration broken at the target
+along a trajectory of `X₁` from `y` to `z` is broken. -/
+theorem snd_snd_morseParametrizedSpaceTargetComp_mem_morseLatourCellBoundary {p : M}
+    {y z : criticalPoints 𝓘(ℝ, E') f₁} (hdense : Ioo (f₁ z) (f₁ y) ⊆ closure (range c₁))
+    (w : hX₀.morseParametrizedSpace Φ hX₁ hf₁ c₀ c₁ p y × hX₁.morseBrokenTrajectorySpace c₁ y z) :
+    (hX₀.morseParametrizedSpaceTargetComp Φ hX₁ hf₁ hc₁ p y z w).val.2.2 ∈
+      (hX₁.neg hf₁).morseLatourCellBoundary (-c₁) z := by
+  rw [coe_morseParametrizedSpaceTargetComp_apply hX₀ Φ hX₁ hf₁ hc₁]
+  -- The levels `-c₁` are dense between `-f₁ y` and `-f₁ z`.
+  exact (hX₁.neg hf₁).morseLatourCellComp_mem_morseLatourCellBoundary
+    (neg_apply_ne_of_forall_criticalPoints_ne hc₁) (x := Set.equivOfEq criticalPoints_neg.symm z)
+    (y := Set.equivOfEq criticalPoints_neg.symm y) (Ioo_neg_neg_subset_closure_range_neg hdense) _
+
 /-- **The composites breaking at the target lie in the boundary.** If the levels `c₁` are dense
 between `f₁ z` and `f₁ y`, a configuration broken at the target along a trajectory of `X₁` from `y`
 to `z` is broken. -/
@@ -541,13 +555,9 @@ theorem morseParametrizedSpaceTargetComp_mem_morseParametrizedSpaceBoundary {p :
     {y z : criticalPoints 𝓘(ℝ, E') f₁} (hdense : Ioo (f₁ z) (f₁ y) ⊆ closure (range c₁))
     (w : hX₀.morseParametrizedSpace Φ hX₁ hf₁ c₀ c₁ p y × hX₁.morseBrokenTrajectorySpace c₁ y z) :
     hX₀.morseParametrizedSpaceTargetComp Φ hX₁ hf₁ hc₁ p y z w ∈
-      hX₀.morseParametrizedSpaceBoundary Φ hX₁ hf₁ c₀ c₁ p z := by
-  refine Or.inr (Or.inr (Or.inr ?_))
-  rw [coe_morseParametrizedSpaceTargetComp_apply hX₀ Φ hX₁ hf₁ hc₁]
-  -- The levels `-c₁` are dense between `-f₁ y` and `-f₁ z`.
-  exact (hX₁.neg hf₁).morseLatourCellComp_mem_morseLatourCellBoundary
-    (neg_apply_ne_of_forall_criticalPoints_ne hc₁) (x := Set.equivOfEq criticalPoints_neg.symm z)
-    (y := Set.equivOfEq criticalPoints_neg.symm y) (Ioo_neg_neg_subset_closure_range_neg hdense) _
+      hX₀.morseParametrizedSpaceBoundary Φ hX₁ hf₁ c₀ c₁ p z :=
+  Or.inr (Or.inr (Or.inr
+    (snd_snd_morseParametrizedSpaceTargetComp_mem_morseLatourCellBoundary hc₁ hdense w)))
 
 /-- **The boundary of a parametrized space is the union of the images of the end inclusions and of
 the composition maps.** If no level of `c₀` is a critical value of `f₀`, no level of `c₁` is a
@@ -576,9 +586,9 @@ theorem morseParametrizedSpaceBoundary_eq_iUnion_range (x : criticalPoints 𝓘(
       (morseParametrizedSpaceTargetComp_mem_morseParametrizedSpaceBoundary hc₁ (hdense₁ y))))
   rcases hw with h | h | h
   · -- At the end `λ = 0`: the slice there.
-    exact Or.inl (Or.inl (Or.inl (by rw [range_morseParametrizedSpaceIncl]; exact h)))
+    exact Or.inl (Or.inl (Or.inl ((range_morseParametrizedSpaceIncl _ _ _).ge h)))
   · -- At the end `λ = 1`: the slice there.
-    exact Or.inl (Or.inl (Or.inr (by rw [range_morseParametrizedSpaceIncl]; exact h)))
+    exact Or.inl (Or.inl (Or.inr ((range_morseParametrizedSpaceIncl _ _ _).ge h)))
   · -- Broken: read in the continuation space along `Φ λ`, the configuration is broken there, so it
     -- is a composite of continuation configurations along `Φ λ`, placed at `λ`.
     let uv : hX₀.morseContinuationSpace (Φ.curry w.val.1) hX₁ hf₁ c₀ c₁ x r :=
