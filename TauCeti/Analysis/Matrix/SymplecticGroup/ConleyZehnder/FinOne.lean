@@ -215,6 +215,7 @@ def rotationLoop {k : ℤ} (hk : Even k) : Path (1 : GLSymplectic (Fin 1) ℝ) 1
         ring
       simp only [h, Circle.exp_int_mul_two_pi, ← Pi.one_def, map_one])
 
+@[simp]
 theorem rotationLoop_apply {k : ℤ} (hk : Even k) (t : unitInterval) :
     rotationLoop hk t = ((diagonalExpPath (Fin 1) (k * Real.pi)).map continuous_ofUnitary) t :=
   (rfl)

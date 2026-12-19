@@ -48,8 +48,9 @@ rotating by `e^(k π i t / d)`,
 the loop `TauCeti.orbitTorusRotatingLoop`
 (`TauCeti.torusTwistSign_const_mul_phase_eq_orbitTorusTwistSign`). By the Conley–Zehnder
 classification of nondegenerate symplectic paths
-(`TauCeti.GLSymplectic.exists_homotopy_of_conleyZehnderIndex_eq`), the propagator path of a model
-loop is homotopic, through nondegenerate paths, to every nondegenerate path of the same index.
+(`TauCeti.GLSymplectic.exists_homotopy_of_conleyZehnderIndex_eq`), the propagator path from the
+identity of a nondegenerate model loop (return map without eigenvalue `1`) is homotopic, through
+such paths, to every nondegenerate path of the same index.
 Comparing the label of an arbitrary nondegenerate orbit torus with that of a model loop still
 requires lifting such a homotopy to a family of nondegenerate loops, which this file does not do.
 This file computes the indices of the models and shows that every integer occurs.
@@ -327,20 +328,6 @@ theorem conleyZehnderIndex_eq_neg_of_forall_apply_eq_rotate {d b : ℝ} (hd : d 
       (orbitTorusRotatingLoop_apply_cexp_mul hd k 0 b) hγ,
     GLSymplectic.conleyZehnderIndex_hyperbolicPath, zero_sub]
 
-/-- At the half-integer `-n - 1 / 2`, the floor and the ceiling add up to `-(2 n + 1)`. -/
-private theorem floor_add_ceil_neg_sub_one_half (n : ℤ) :
-    ⌊-(n : ℝ) - 1 / 2⌋ + ⌈-(n : ℝ) - 1 / 2⌉ = -(2 * n + 1) := by
-  have hfl : ⌊-(n : ℝ) - 1 / 2⌋ = -n - 1 := by
-    rw [Int.floor_eq_iff]
-    push_cast
-    constructor <;> linarith
-  have hce : ⌈-(n : ℝ) - 1 / 2⌉ = -n := by
-    rw [Int.ceil_eq_iff]
-    push_cast
-    constructor <;> linarith
-  rw [hfl, hce]
-  ring
-
 /-- For odd `m = 2 n + 1`, the complex-linear constant loop `-(2 n + 1) π / d` is a nondegenerate
 model loop of index `m`. -/
 private theorem exists_orbitTorusRotatingLoop_conleyZehnderIndex_eq_two_mul_add_one {d : ℝ}
@@ -374,9 +361,18 @@ private theorem exists_orbitTorusRotatingLoop_conleyZehnderIndex_eq_two_mul_add_
       field_simp
       push_cast
       ring
+    -- At the half-integer `-n - 1 / 2`, the floor is `-n - 1` and the ceiling is `-n`.
+    have hfl : ⌊-(n : ℝ) - 1 / 2⌋ = -n - 1 := by
+      rw [Int.floor_eq_iff]
+      push_cast
+      constructor <;> linarith
+    have hce : ⌈-(n : ℝ) - 1 / 2⌉ = -n := by
+      rw [Int.ceil_eq_iff]
+      push_cast
+      constructor <;> linarith
     rw [conleyZehnderIndex_eq_neg_floor_add_ceil_of_forall_apply_eq_mul
       (S := fun _ ↦ orbitTorusConstLoop a 0) (a := a)
-      (fun _ w ↦ by simp [orbitTorusConstLoop_apply]) _ hγ, hx, floor_add_ceil_neg_sub_one_half]
+      (fun _ w ↦ by simp [orbitTorusConstLoop_apply]) _ hγ, hx, hfl, hce]
     push_cast
     ring
 

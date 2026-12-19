@@ -160,7 +160,7 @@ theorem orbitTorusConstLoop_apply (a c : ℝ) (w : ℂ) :
 
 /-- The segment between two constant loops is the constant loop of the segment between their
 coefficients. -/
-private theorem orbitTorusConstLoop_add_smul_sub (a c a' c' τ : ℝ) :
+theorem orbitTorusConstLoop_add_smul_sub (a c a' c' τ : ℝ) :
     orbitTorusConstLoop a c + τ • (orbitTorusConstLoop a' c' - orbitTorusConstLoop a c) =
       orbitTorusConstLoop (a + τ * (a' - a)) (c + τ * (c' - c)) := by
   refine ContinuousLinearMap.ext fun w ↦ ?_
@@ -170,7 +170,7 @@ private theorem orbitTorusConstLoop_add_smul_sub (a c a' c' τ : ℝ) :
   ring
 
 /-- The constant loop depends continuously on its coefficients. -/
-private theorem continuous_orbitTorusConstLoop :
+theorem continuous_orbitTorusConstLoop :
     Continuous fun x : ℝ × ℝ ↦ orbitTorusConstLoop x.1 x.2 := by
   unfold orbitTorusConstLoop
   fun_prop
@@ -508,19 +508,6 @@ theorem inner_orbitTorusRotatingLoop (k : ℤ) (a c d t : ℝ) (x y : ℂ) :
     ⟪orbitTorusRotatingLoop k a c d t x, y⟫ = ⟪x, orbitTorusRotatingLoop k a c d t y⟫ := by
   rw [orbitTorusRotatingLoop_apply, orbitTorusRotatingLoop_apply]
   exact inner_two_mul_ofReal_mul_add_mul_conj _ _ x y
-
-/-- The exponential identity behind the rotating frame:
-`e^(2 k π i t / d) conj (e^(k π i t / d)) = e^(k π i t / d)`. -/
-private theorem cexp_mul_conj_cexp {d : ℝ} (hd : d ≠ 0) (k : ℤ) (t : ℝ) :
-    cexp (2 * k * Real.pi * I * t / d) * conj (cexp ((k * Real.pi / d : ℝ) * t * I)) =
-      cexp ((k * Real.pi / d : ℝ) * t * I) := by
-  rw [← Complex.exp_conj, ← Complex.exp_add]
-  congr 1
-  simp only [map_mul, Complex.conj_ofReal, Complex.conj_I]
-  have hd' : (d : ℂ) ≠ 0 := Complex.ofReal_ne_zero.2 hd
-  push_cast
-  field_simp
-  ring
 
 /-- The rotating loop is the constant loop `2 (a + c conj)` read in the frame rotating by
 `e^(k π i t / d)`:
