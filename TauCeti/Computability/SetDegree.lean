@@ -67,8 +67,8 @@ they are not linearly ordered.
 * `TauCeti.exists_toAntisymmetrization_mem_Ioo_oracle`,
   `Set.not_bot_covBy_toAntisymmetrization_oracle`: no degree of a set covers `⊥` among the degrees
   of partial functions.
-* `TauCeti.exists_bot_lt_forall_toAntisymmetrization_oracle_le`: a degree of a partial function
-  above `⊥` below which the only degree of a set is `⊥`.
+* `TauCeti.exists_bot_lt_forall_toAntisymmetrization_oracle_eq_bot_of_le`: a degree of a partial
+  function above `⊥` below which the only degree of a set is `⊥`.
 
 ## References
 
@@ -316,7 +316,7 @@ theorem exists_toAntisymmetrization_mem_Ioo_oracle {A : Set ℕ}
 /-- **A degree of a partial function above `⊥` bounds no nonzero degree of a set.** The function
 `PFun.res (fun _ => 0) Kᶜ`, for `K` the halting set, is not partial computable, but every set
 computable from it is computable. -/
-theorem exists_bot_lt_forall_toAntisymmetrization_oracle_le :
+theorem exists_bot_lt_forall_toAntisymmetrization_oracle_eq_bot_of_le :
     ∃ f : ℕ →. ℕ, ⊥ < toAntisymmetrization TuringReducible f ∧
       ∀ B : Set ℕ, toAntisymmetrization TuringReducible B.oracle ≤
         toAntisymmetrization TuringReducible f →

@@ -15,7 +15,7 @@ import TauCeti.Computability.RecursiveIn
 import TauCeti.Data.PFun.Basic
 
 /-!
-# Set oracles, the Turing join and the least degree
+# Set oracles, the Turing join, the least degree and extensions of oracles
 
 Mathlib's `TuringReducible` compares partial functions `ℕ →. ℕ`. A set of naturals is used as an
 oracle through its characteristic function: `A.oracle` is the total partial function with values
@@ -34,6 +34,16 @@ presentation: a set is Turing equivalent to its complement, to its preimage and 
 computable permutation of the naturals, and its part in a column `{⟨x, e⟩ | x : ℕ}` is Turing
 equivalent to its `e`-th section. The least Turing degree consists of the partial computable
 functions; on sets, it is the degree of the computable sets.
+
+A total function Turing reducible to an oracle `f` is Turing reducible to every pointwise extension
+of `f` in the order of `Part`, since a computation that only queries the oracle at defined inputs
+cannot tell `f` from its extension. In particular, a total function, such as the characteristic
+function of a set, computable from an oracle extended by a constant function is computable
+(**constant simulation**). The restriction `PFun.res (fun _ => c) X` of a constant to a set `X` is
+such an oracle: it is computable from `X`, and it is partial computable only when `X` is c.e., yet
+every set computable from it is computable. So for `X` not c.e., its degree lies above `⊥` but
+bounds no nonzero degree of a set, which is why the degrees of partial functions do not represent
+the degrees of sets faithfully.
 
 ## Main definitions
 
