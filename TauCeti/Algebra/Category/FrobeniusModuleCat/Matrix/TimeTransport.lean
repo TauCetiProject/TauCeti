@@ -233,21 +233,6 @@ theorem partialWordTransport_horizontal {ι τ : Type*} [TopologicalSpace τ] {n
     rw [OpenPartialHomeomorph.trans_apply, Units.val_mul, Matrix.map_mul, Matrix.mul_assoc, ihL,
       ← Matrix.mul_assoc, hstep, Matrix.mul_assoc]
 
-/-- On an irreducible space, any finite set of signed generator words admits a nonempty open common
-domain on which every partial word transport satisfies the `q`-Lax equation. -/
-theorem partialWordTransport_horizontal_on_commonPathDomain {ι τ : Type*} [TopologicalSpace τ]
-    [IrreducibleSpace τ] {n : ℕ} (σ : R →+* R) (T : ι → OpenPartialHomeomorph τ τ)
-    (hTne : ∀ i, (T i).source.Nonempty) (A : τ → GL (Fin n) R) (B : ι → τ → GL (Fin n) R)
-    (hhor : ∀ i, ∀ t ∈ (T i).source,
-      (B i t).val.map σ * (A t).val = (A (T i t)).val * (B i t).val)
-    (S : Finset (List (ι × Bool))) :
-    IsOpen (commonPathDomain T S) ∧ (commonPathDomain T S).Nonempty ∧
-      ∀ w ∈ S, ∀ t ∈ commonPathDomain T S,
-        (partialWordTransport T B w t).val.map σ * (A t).val =
-          (A (pathOpenPartialHomeomorph T w t)).val * (partialWordTransport T B w t).val :=
-  ⟨isOpen_commonPathDomain T S, nonempty_commonPathDomain T hTne S, fun w hw _ ht ↦
-    partialWordTransport_horizontal σ T A B hhor w (mem_commonPathDomain.mp ht w hw)⟩
-
 /-- On an irreducible space, under generator `q`-Lax equations on `(T i).source`, and pairwise
 commutation and `TransportSquare` on a nonempty open subset of each overlap
 `((T i).trans (T j)).source ∩ ((T j).trans (T i)).source` (on the whole overlap, use

@@ -158,6 +158,12 @@ def reverseReverseNatIso : reverse σ ⋙ reverse σ.symm ≅ 𝟭 _ :=
       ↓reverse_reverse_map_val]
     exact (Matrix.one_mul f.val).trans (Matrix.mul_one f.val).symm)
 
+@[simp] theorem reverseReverseNatIso_hom_app (A : MatrixDifferenceSystem (σ : R →+* R)) :
+    (reverseReverseNatIso σ).hom.app A = (reverseReverseIso σ A).hom := (rfl)
+
+@[simp] theorem reverseReverseNatIso_inv_app (A : MatrixDifferenceSystem (σ : R →+* R)) :
+    (reverseReverseNatIso σ).inv.app A = (reverseReverseIso σ A).inv := (rfl)
+
 /-- Spatial reversal is an equivalence with inverse reversal for the inverse automorphism. -/
 -- The component equalities below already require the functor and inverse to reduce
 -- in their morphism types, before evaluating the underlying matrices.
@@ -216,7 +222,7 @@ theorem reverseMatrix_gauge {ι : Type*} [Fintype ι] [DecidableEq ι] (G A : GL
   rw [map_inv, _root_.mul_inv_rev, _root_.mul_inv_rev, inv_inv, ← mul_assoc]
   -- The inverse of the induced equivalence is induced by the inverse automorphism.
   rw [GeneralLinearGroup.unitsMap_mapMatrix_eq_mapEquiv σ.symm,
-    GeneralLinearGroup.unitsMapEquiv_mapMatrix_symm]
+    Units.mapEquiv_symm, ← RingEquiv.coe_toMulEquiv_symm, RingEquiv.mapMatrix_symm]
 
 /-- Reversal commutes with gauge transformations:
 `((A.gauge G) reversed) = (A reversed).gauge G`. -/

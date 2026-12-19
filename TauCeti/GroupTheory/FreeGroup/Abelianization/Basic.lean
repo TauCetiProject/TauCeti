@@ -8,7 +8,6 @@ module
 public import Mathlib.GroupTheory.FreeGroup.IsFreeGroup
 public import Mathlib.LinearAlgebra.FreeModule.Basic
 public import TauCeti.Algebra.FreeAbelianGroup.Basic
-import Mathlib.GroupTheory.Subgroup.Centralizer
 import TauCeti.GroupTheory.FreeGroup.GeneratorEquiv
 
 /-!

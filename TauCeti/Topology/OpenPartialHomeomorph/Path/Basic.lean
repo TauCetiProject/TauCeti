@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.GroupTheory.FreeGroup.Basic
-public import Mathlib.Topology.Irreducible
 public import Mathlib.Topology.OpenPartialHomeomorph.Composition
 
 /-!
@@ -44,16 +43,23 @@ theorem pathOpenPartialHomeomorph_cons (T : ι → OpenPartialHomeomorph X X) (s
     pathOpenPartialHomeomorph T (s :: L) =
       (pathOpenPartialHomeomorph T L).trans (cond s.2 (T s.1) (T s.1).symm) := by rfl
 
+/-- Concatenation composes the two path maps in right-to-left order. -/
+theorem pathOpenPartialHomeomorph_append (T : ι → OpenPartialHomeomorph X X)
+    (w₁ w₂ : List (ι × Bool)) :
+    pathOpenPartialHomeomorph T (w₁ ++ w₂) =
+      (pathOpenPartialHomeomorph T w₂).trans (pathOpenPartialHomeomorph T w₁) := by
+  induction w₁ with
+  | nil => simp
+  | cons s L ih =>
+    rw [List.cons_append, pathOpenPartialHomeomorph_cons, ih,
+      pathOpenPartialHomeomorph_cons, OpenPartialHomeomorph.trans_assoc]
+
 /-- Concatenation rule for composite open partial homeomorphisms along paths. -/
 theorem pathOpenPartialHomeomorph_append_apply (T : ι → OpenPartialHomeomorph X X)
     (w₁ w₂ : List (ι × Bool)) (x : X) :
     pathOpenPartialHomeomorph T (w₁ ++ w₂) x =
       pathOpenPartialHomeomorph T w₁ (pathOpenPartialHomeomorph T w₂ x) := by
-  induction w₁ with
-  | nil => simp
-  | cons s L ih =>
-    simp only [List.cons_append, pathOpenPartialHomeomorph_cons,
-      OpenPartialHomeomorph.trans_apply, ih]
+  rw [pathOpenPartialHomeomorph_append, OpenPartialHomeomorph.trans_apply]
 
 /-- Source membership for a concatenated path of open partial homeomorphisms. -/
 theorem mem_pathOpenPartialHomeomorph_append_source (T : ι → OpenPartialHomeomorph X X)
@@ -61,12 +67,8 @@ theorem mem_pathOpenPartialHomeomorph_append_source (T : ι → OpenPartialHomeo
     x ∈ (pathOpenPartialHomeomorph T (w₁ ++ w₂)).source ↔
       x ∈ (pathOpenPartialHomeomorph T w₂).source ∧
         pathOpenPartialHomeomorph T w₂ x ∈ (pathOpenPartialHomeomorph T w₁).source := by
-  induction w₁ with
-  | nil => simp
-  | cons s L ih =>
-    simp only [List.cons_append, pathOpenPartialHomeomorph_cons,
-      OpenPartialHomeomorph.trans_source, Set.mem_inter_iff, Set.mem_preimage, ih,
-      pathOpenPartialHomeomorph_append_apply, and_assoc]
+  rw [pathOpenPartialHomeomorph_append, OpenPartialHomeomorph.trans_source,
+    Set.mem_inter_iff, Set.mem_preimage]
 
 /-- The composite open partial homeomorphism along the formal inverse of a singleton letter is the
 inverse open partial homeomorphism. -/
@@ -76,31 +78,30 @@ theorem pathOpenPartialHomeomorph_invRev_singleton
       (cond s.2 (T s.1) (T s.1).symm).symm := by
   rcases s with ⟨i, b⟩; cases b <;> simp [FreeGroup.invRev]
 
+/-- Formal word inversion gives the inverse open partial homeomorphism. -/
+theorem pathOpenPartialHomeomorph_invRev (T : ι → OpenPartialHomeomorph X X)
+    (w : List (ι × Bool)) :
+    pathOpenPartialHomeomorph T (FreeGroup.invRev w) = (pathOpenPartialHomeomorph T w).symm := by
+  induction w with
+  | nil => simp
+  | cons s L ih =>
+    rw [FreeGroup.invRev_cons, pathOpenPartialHomeomorph_append,
+      pathOpenPartialHomeomorph_invRev_singleton, ih, pathOpenPartialHomeomorph_cons,
+      OpenPartialHomeomorph.trans_symm_eq_symm_trans_symm]
+
 /-- The source of the reversed-inverse path equals the target of the original path. -/
 theorem pathOpenPartialHomeomorph_invRev_source (T : ι → OpenPartialHomeomorph X X)
     (w : List (ι × Bool)) :
     (pathOpenPartialHomeomorph T (FreeGroup.invRev w)).source =
       (pathOpenPartialHomeomorph T w).target := by
-  induction w with
-  | nil => simp
-  | cons s L ih =>
-    ext y
-    rw [FreeGroup.invRev_cons, mem_pathOpenPartialHomeomorph_append_source,
-      pathOpenPartialHomeomorph_invRev_singleton, ih, pathOpenPartialHomeomorph_cons,
-      OpenPartialHomeomorph.trans_target, Set.mem_inter_iff, Set.mem_preimage,
-      OpenPartialHomeomorph.symm_source, and_comm]
+  rw [pathOpenPartialHomeomorph_invRev, OpenPartialHomeomorph.symm_source]
 
 /-- Applying the reversed-inverse path coincides with the partial inverse map. -/
 theorem pathOpenPartialHomeomorph_invRev_apply (T : ι → OpenPartialHomeomorph X X)
     (w : List (ι × Bool)) (y : X) :
     pathOpenPartialHomeomorph T (FreeGroup.invRev w) y =
       (pathOpenPartialHomeomorph T w).symm y := by
-  induction w generalizing y with
-  | nil => simp
-  | cons s L ih =>
-    rw [FreeGroup.invRev_cons, pathOpenPartialHomeomorph_append_apply,
-      pathOpenPartialHomeomorph_invRev_singleton, ih, pathOpenPartialHomeomorph_cons,
-      OpenPartialHomeomorph.coe_trans_symm, Function.comp_apply]
+  rw [pathOpenPartialHomeomorph_invRev]
 
 /-- Common domain of a finite family of path maps. -/
 def commonPathDomain (T : ι → OpenPartialHomeomorph X X)
