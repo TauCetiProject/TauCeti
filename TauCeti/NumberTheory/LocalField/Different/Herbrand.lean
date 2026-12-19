@@ -79,7 +79,9 @@ theorem differentExponent_le_ramificationIndex_mul_succ_of_upperRamificationGrou
   have heq := differentExponent_add_psiNat_add_one_eq_of_upperRamificationGroup_eq_bot h
   omega
 
-/-- Hilbert's formula truncated at the inverse Herbrand depth supplies the trace bound. -/
+/-- For every natural number `n`, the ramification index, inverse Herbrand depth, and different
+exponent satisfy `e(L/K) (n + 1) ≤ ψℕ_{L/K}(n) + 1 + d(L/K)`
+(Serre, *Local Fields*, Chapter V, §3). -/
 theorem ramificationIndex_mul_succ_le_psiNat_add_one_add_differentExponent (n : ℕ) :
     ramificationIndex K L * (n + 1) ≤ psiNat K L n + 1 + differentExponent K L := by
   have hsum := sum_range_card_lowerRamificationGroup_sub_one_add_psiNat_add_one_eq
