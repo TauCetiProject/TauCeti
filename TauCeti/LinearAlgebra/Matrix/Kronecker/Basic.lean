@@ -239,8 +239,8 @@ theorem IsUpperTriangular.kronecker {α m n : Type*} [MulZeroClass α] [Preorder
 
 /-- The Kronecker sum `A ⊗ₖ 1 + 1 ⊗ₖ B` of two upper triangular matrices is upper triangular for
 the lexicographic order on pairs of indices. -/
-theorem IsUpperTriangular.kronecker_one_add_one_kronecker {α m n : Type*} [MulZeroClass α]
-    [One α] [AddZeroClass α] [Preorder m] [Preorder n] [DecidableEq m] [DecidableEq n]
+theorem IsUpperTriangular.kronecker_one_add_one_kronecker {α m n : Type*}
+    [NonUnitalNonAssocSemiring α] [One α] [Preorder m] [Preorder n] [DecidableEq m] [DecidableEq n]
     {A : Matrix m m α} {B : Matrix n n α} (hA : A.IsUpperTriangular) (hB : B.IsUpperTriangular) :
     (reindex toLex toLex
       (A ⊗ₖ (1 : Matrix n n α) + (1 : Matrix m m α) ⊗ₖ B)).IsUpperTriangular := by
