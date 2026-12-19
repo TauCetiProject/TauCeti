@@ -24,9 +24,9 @@ At the boundary of the one-dimensional moduli spaces of the family a member `u` 
 cylinder `v` there. Gluing reverses the breaking by a Newton iteration starting from the map
 pre-glued at the recentred output end (`TauCeti.Floer.preglueAffineEnd`), whose linear input is a
 right inverse of the linearized operator along the pre-glued map, bounded independently of the neck
-length, and whose moduli count needs the index of that operator. This file proves both linear
-statements for first-order operators on the capped surface into whose recentred output end the
-operator of a cylinder is glued.
+length, and whose moduli count needs the index of that operator and the identification of its
+kernel. This file proves these linear statements for first-order operators on the capped surface
+into whose recentred output end the operator of a cylinder is glued.
 
 * **The band chart of the output end.** The output end chart `φ'_∞` of the pair of pants, moved by
   `(c, 0)` (`TauCeti.ConformalBandChart.translate`), is a conformal band chart of the capped
@@ -50,16 +50,22 @@ operator of a cylinder is glued.
   then so do the glued operators, with a bound independent of the neck
   (`TauCeti.Floer.exists_forall_ge_exists_rightInverse_coprod_jetOperator_cappedOutputEndGluing`,
   `TauCeti.Floer.exists_forall_ge_exists_rightInverse_jetOperator_cappedOutputEndGluing`).
+* **The kernel.** If the pieces have bounded right inverses and finite-dimensional kernels, then
+  for every long neck and every right inverse `Q` of a glued operator `D'` of bounded norm, the
+  pregluing of the kernels of `D` and `D_N` followed by the projection `p ↦ p - Q (D' p)` is a
+  bijection `ker D × ker D_N ≃ ker D'`
+  (`exists_forall_ge_forall_projKerOfRightInverse_endPreglue_bijective_cappedOutputEndGluing`).
 * **The index.** If the pieces are Fredholm, every operator glued along a long neck is Fredholm
   with `ind D' = ind D + ind D_N`
   (`TauCeti.Floer.exists_forall_ge_isFredholm_and_index_jetOperator_cappedOutputEndGluing_eq`).
-  Here the recentred chart leaves every compact set as `s → +∞`
+  For the kernel and the index, the recentred chart leaves every compact set as `s → +∞`
   (`TauCeti.Floer.exists_forall_le_fst_cappedOutputBandChart_chart_notMem`) and `r √ρ ≥ π ≥ 1`
   beyond the height `0`.
 
 These are the gluing theorems for a cylinder glued into the end of a domain with a conformal band
 chart,
-`TauCeti.ConformalBandChart.exists_forall_ge_exists_rightInverse_coprod_jetOperator_endGluing` and
+`TauCeti.ConformalBandChart.exists_forall_ge_exists_rightInverse_coprod_jetOperator_endGluing`,
+`TauCeti.ConformalBandChart.exists_forall_ge_forall_projKerOfRightInverse_endPreglue_bijective` and
 `TauCeti.ConformalBandChart.exists_forall_ge_isFredholm_and_index_jetOperator_endGluing_eq`, for
 the band chart `TauCeti.Floer.cappedOutputBandChart c`. They are the counterparts for the capped
 surface of the gluing theorems at an end of the pair of pants
@@ -80,6 +86,8 @@ surface of the gluing theorems at an end of the pair of pants
   the recentred output end have right inverses bounded independently of the neck length.
 * `TauCeti.Floer.exists_forall_ge_exists_rightInverse_jetOperator_cappedOutputEndGluing`: the same
   without stabilizers, for pieces with right inverses.
+* `exists_forall_ge_forall_projKerOfRightInverse_endPreglue_bijective_cappedOutputEndGluing`:
+  the kernel of an operator glued from onto pieces along a long neck is glued from their kernels.
 * `TauCeti.Floer.exists_forall_ge_isFredholm_and_index_jetOperator_cappedOutputEndGluing_eq`: an
   operator glued from Fredholm pieces along a long neck is Fredholm, of index `ind D + ind D_N`.
 
@@ -176,6 +184,21 @@ theorem cappedOutputBandChart_scale_mul_sqrt_le (hc₀ : 0 ≤ c) (hc₁ : c ≤
       hζ] at h
   rwa [cappedOutputBandChart_scale, cappedOutputBandChart_chart]
 
+/-- Beyond the height `0` of the output end recentred at `c ∈ [0, 1]`, the conformal scale
+`r = 2π |w - c|` of its chart and the cylindrical weight `ρ` of the capped surface satisfy
+`1 ≤ r √ρ`. -/
+theorem one_le_cappedOutputBandChart_scale_mul_sqrt (hc₀ : 0 ≤ c) (hc₁ : c ≤ 1) {ζ : ℝ × ℝ}
+    (hζ : 0 ≤ ζ.1) :
+    1 ≤ (cappedOutputBandChart c).scale ζ *
+      √(cappedCylindricalWeight ((cappedOutputBandChart c).chart ζ)) := by
+  linarith [pi_le_cappedOutputBandChart_scale_mul_sqrt hc₀ hc₁ hζ, Real.two_le_pi]
+
+/-- The output end chart recentred at `c` is smooth of every order. -/
+theorem contDiff_cappedOutputBandChart_chart (c : ℝ) {n : WithTop ℕ∞} :
+    ContDiff ℝ n (cappedOutputBandChart c).chart := by
+  rw [cappedOutputBandChart_chart]
+  exact (contDiff_positiveEndChart inf n).add contDiff_const
+
 /-- Beyond the height `0`, the output end chart recentred at `c ∈ [0, 1]` lands in the capped
 surface. -/
 theorem cappedOutputBandChart_chart_mem (hc₀ : 0 ≤ c) (hc₁ : c ≤ 1) {ζ : ℝ × ℝ} (hζ : 0 < ζ.1) :
@@ -199,8 +222,9 @@ section Transfer
 variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
 
 /-- The end cutoff of the output end at a height `T ≥ 1`, moved by `(c, 0)` with `0 ≤ c ≤ 1`, is
-supported in the capped surface. -/
-private theorem mem_cappedDomain_of_mem_tsupport_endCutoff_sub (hc₀ : 0 ≤ c) (hc₁ : c ≤ 1) {T : ℝ}
+supported in the capped surface: every point of its support other than the center `(c, 0)` of the
+recentred chart lies in `ℂ ∖ {1}`. -/
+theorem mem_cappedDomain_of_mem_tsupport_endCutoff_sub (hc₀ : 0 ≤ c) (hc₁ : c ≤ 1) {T : ℝ}
     (hT : 1 ≤ T) {z : ℝ × ℝ} (hz : z ∈ tsupport fun z ↦ endCutoff inf T (z - (c, 0)))
     (hzc : z ≠ (cappedOutputBandChart c).center) :
     z ∈ cappedDomain := by
@@ -464,6 +488,76 @@ theorem exists_forall_ge_exists_rightInverse_jetOperator_cappedOutputEndGluing
       (by simpa only [cappedOutputBandChart_chart] using hMG) hNG
       hQ₁ hQ₂ B
 
+/-- **The gluing isomorphism of the kernels at the recentred output end of the capped surface.**
+Let `0 ≤ c ≤ 1`, and let `D` and `D_N` be as in
+`TauCeti.Floer.exists_forall_ge_exists_rightInverse_jetOperator_cappedOutputEndGluing`, onto with
+right inverses `Q₁` and `Q₂` and with finite-dimensional kernels, as for regular pieces. Then for
+every bound `B` and every bound `C` there are `δ > 0` and `R₀` such that for every `R ≥ R₀`, every
+operator `D'` glued along the neck `R` as there, with coefficient field bounded by `B`, and every
+right inverse `Q` of `D'` with `‖Q‖ ≤ C`, the map sending `(ξ₁, ξ₂) ∈ ker D × ker D_N` to
+`p - Q (D' p)`, for the pregluing `p = ξ₁ + transfer (β_R ξ₂(· - 2R, ·))`
+(`TauCeti.ConformalBandChart.endPreglue` along the far-end transfer
+`TauCeti.Floer.cappedOutputFarEndTransfer`, with the zero stabilizers on `Unit`), is a bijection
+onto `ker D'`. -/
+theorem exists_forall_ge_forall_projKerOfRightInverse_endPreglue_bijective_cappedOutputEndGluing
+    (hc₀ : 0 ≤ c) (hc₁ : c ≤ 1)
+    {M : ℝ × ℝ → V × V × V →L[ℝ] W} (hM : MemLp M ∞ (volume.restrict cappedDomain))
+    {N : ℝ × ℝ → V × V × V →L[ℝ] W} (hN : MemLp N ∞ stripMeasure)
+    {G : ℝ → V × V × V →L[ℝ] W}
+    (hMG : TendstoUniformlyOn (fun s t ↦ (M (positiveEndChart inf (s, t) + (c, 0))).comp
+      ((cappedOutputBandChart c).transferCoeff cappedCylindricalWeight (fun _ ↦ 1) (s, t))) G
+        atTop (Icc 0 1))
+    (hNG : TendstoUniformlyOn (Function.curry N) G atBot (Icc 0 1))
+    {Q₁ : Lp W 2 (volume.restrict cappedDomain) →L[ℝ]
+      ConformalSobolev.H1 V cappedDomain cappedCylindricalWeight}
+    (hQ₁ : ((jetOperator 2 (volume.restrict cappedDomain) M).comp
+      (ConformalSobolev.H1 V cappedDomain cappedCylindricalWeight).subtypeL).comp Q₁ =
+        ContinuousLinearMap.id ℝ _)
+    {Q₂ : Lp W 2 stripMeasure →L[ℝ] CylinderSobolev.H1 V}
+    (hQ₂ : ((jetOperator 2 stripMeasure N).comp (CylinderSobolev.H1 V).subtypeL).comp Q₂ =
+      ContinuousLinearMap.id ℝ _)
+    [FiniteDimensional ℝ ((jetOperator 2 (volume.restrict cappedDomain) M).comp
+      (ConformalSobolev.H1 V cappedDomain cappedCylindricalWeight).subtypeL).ker]
+    [FiniteDimensional ℝ ((jetOperator 2 stripMeasure N).comp (CylinderSobolev.H1 V).subtypeL).ker]
+    (B C : ℝ) :
+    ∃ δ > 0, ∃ R₀ : ℝ, ∀ R ≥ R₀, ∀ M' : ℝ × ℝ → V × V × V →L[ℝ] W,
+      MemLp M' ∞ (volume.restrict cappedDomain) →
+      (∀ᵐ z ∂(volume.restrict cappedDomain), ‖M' z‖ ≤ B) →
+      (∀ᵐ z ∂(volume.restrict cappedDomain),
+        (positiveEndCoord inf (z - (c, 0))).1 < R → ‖M' z - M z‖ ≤ δ) →
+      (∀ᵐ ζ ∂stripMeasure, R ≤ ζ.1 →
+        ‖(M' (positiveEndChart inf ζ + (c, 0))).comp
+            ((cappedOutputBandChart c).transferCoeff cappedCylindricalWeight (fun _ ↦ 1) ζ) -
+          N (ζ.1 - 2 * R, ζ.2)‖ ≤ δ) →
+      ∀ (Q : Lp W 2 (volume.restrict cappedDomain) →L[ℝ]
+          ConformalSobolev.H1 V cappedDomain cappedCylindricalWeight)
+        (hQ : Function.RightInverse Q
+          ((jetOperator 2 (volume.restrict cappedDomain) M').comp
+          (ConformalSobolev.H1 V cappedDomain cappedCylindricalWeight).subtypeL)),
+        ‖Q‖ ≤ C →
+        Function.Bijective fun k :
+            ((jetOperator 2 (volume.restrict cappedDomain) M).comp
+            (ConformalSobolev.H1 V cappedDomain cappedCylindricalWeight).subtypeL).ker ×
+            ((jetOperator 2 stripMeasure N).comp (CylinderSobolev.H1 V).subtypeL).ker ↦
+          ((jetOperator 2 (volume.restrict cappedDomain) M').comp
+            (ConformalSobolev.H1 V cappedDomain
+              cappedCylindricalWeight).subtypeL).projKerOfRightInverse Q hQ
+              (ConformalBandChart.endPreglue (S₁ := Unit) (S₂ := Unit)
+                (cappedOutputFarEndTransfer hc₀ hc₁) R
+                (((k.1 : _), ()), ((k.2 : _), ()))).1 := by
+  obtain ⟨τ, -, hτ⟩ :=
+    exists_forall_norm_transferCoeff_cappedOutputBandChart_endCutoff_le (V := V) hc₀ hc₁
+  simpa only [cappedOutputBandChart_chart, cappedOutputBandChart_bandCoord, endBandCoord_apply]
+    using ConformalBandChart.exists_forall_ge_forall_projKerOfRightInverse_endPreglue_bijective
+      (Φ := cappedOutputBandChart c) (a := 2) measurable_cappedCylindricalWeight
+      (contDiff_cappedOutputBandChart_chart c)
+      (fun _ _ hK ↦ exists_forall_le_fst_cappedOutputBandChart_chart_notMem c hK)
+      (coe_cappedOutputFarEndTransfer hc₀ hc₁)
+      (memLp_transferCoeff_cappedOutputBandChart_endCutoff hc₀ hc₁ le_rfl) (hτ 1 le_rfl)
+      (fun _ hζ ↦ transferCoeff_cappedOutputBandChart_endCutoff_of_add_one_le (by linarith))
+      (fun _ hζ ↦ one_le_cappedOutputBandChart_scale_mul_sqrt hc₀ hc₁ (by linarith)) hM hN
+      (by simpa only [cappedOutputBandChart_chart] using hMG) hNG hQ₁ hQ₂ B C
+
 /-- **Index additivity for a cylinder glued into the recentred output end of the capped surface.**
 Let `0 ≤ c ≤ 1`. Let `D` be a first-order operator on the capped surface `ℂ ∖ {1}`, from
 `W^{1,2}_0(ℂ ∖ {1}, V)` to `L²(ℂ ∖ {1}, W)`, with an essentially bounded coefficient field `M` on
@@ -510,23 +604,14 @@ theorem exists_forall_ge_isFredholm_and_index_jetOperator_cappedOutputEndGluing_
         ((jetOperator 2 stripMeasure N).comp (CylinderSobolev.H1 V).subtypeL).index := by
   obtain ⟨τ, -, hτ⟩ :=
     exists_forall_norm_transferCoeff_cappedOutputBandChart_endCutoff_le (V := V) hc₀ hc₁
-  -- Beyond the height `2`, `r √ρ ≥ π ≥ 1`.
-  have hρ (ζ : ℝ × ℝ) (hζ : (2 : ℝ) ≤ ζ.1) :
-      1 ≤ (cappedOutputBandChart c).scale ζ *
-        √(cappedCylindricalWeight ((cappedOutputBandChart c).chart ζ)) := by
-    linarith [pi_le_cappedOutputBandChart_scale_mul_sqrt hc₀ hc₁ (by linarith : (0 : ℝ) ≤ ζ.1),
-      Real.two_le_pi]
-  have hφ : ContDiff ℝ 2 (cappedOutputBandChart c).chart := by
-    rw [cappedOutputBandChart_chart]
-    exact (contDiff_positiveEndChart inf 2).add contDiff_const
   simpa only [cappedOutputBandChart_chart, cappedOutputBandChart_bandCoord, endBandCoord_apply]
     using (cappedOutputBandChart c).exists_forall_ge_isFredholm_and_index_jetOperator_endGluing_eq
-      (a := 2) measurable_cappedCylindricalWeight hφ
+      (a := 2) measurable_cappedCylindricalWeight (contDiff_cappedOutputBandChart_chart c)
       (fun _ _ hK ↦ exists_forall_le_fst_cappedOutputBandChart_chart_notMem c hK)
       (coe_cappedOutputFarEndTransfer hc₀ hc₁)
       (memLp_transferCoeff_cappedOutputBandChart_endCutoff hc₀ hc₁ le_rfl) (hτ 1 le_rfl)
-      (fun _ hζ ↦ transferCoeff_cappedOutputBandChart_endCutoff_of_add_one_le (by linarith)) hρ
-      hM hN
+      (fun _ hζ ↦ transferCoeff_cappedOutputBandChart_endCutoff_of_add_one_le (by linarith))
+      (fun _ hζ ↦ one_le_cappedOutputBandChart_scale_mul_sqrt hc₀ hc₁ (by linarith)) hM hN
       (by simpa only [cappedOutputBandChart_chart] using hMG) hNG hD hDN B
 
 end Gluing
