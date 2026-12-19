@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Complex.Wirtinger.LinearDistortion
+public import TauCeti.Analysis.Complex.Beltrami.Gram
 import TauCeti.LinearAlgebra.Complex.MulLeft
 
 /-!
@@ -14,7 +14,9 @@ import TauCeti.LinearAlgebra.Complex.MulLeft
 The real derivative of `φ ∘ f ∘ ψ` is obtained by composing the real derivative of `f`
 with complex multiplications on the source and target. With positive real Jacobian and
 nonzero coordinate derivatives, the source coordinate change multiplies the Beltrami
-coefficient by a complex unit, and the target coordinate change leaves it invariant.
+coefficient by a complex unit, and the target coordinate change leaves it invariant. These laws
+also compare the pullback Gram coefficients computed with independent positive rescalings of
+the two target metrics.
 
 ## Main declarations
 
@@ -22,11 +24,15 @@ coefficient by a complex unit, and the target coordinate change leaves it invari
 * `HasFDerivAt.det_fderiv_comp_hasDerivAt_pos`: positivity of the recharted Jacobian.
 * `HasFDerivAt.beltramiCoeff_comp_hasDerivAt`: the coefficient transformation law.
 * `HasFDerivAt.norm_beltramiCoeff_comp_hasDerivAt`: invariance of the coefficient norm.
+* `HasFDerivAt.bilinFormBeltramiCoeff_comp_hasDerivAt`: the phase law for the Gram coefficients
+  computed with the two target metric representatives.
+* `HasFDerivAt.norm_bilinFormBeltramiCoeff_comp_hasDerivAt`: invariance of the Gram coefficient
+  norm.
 -/
 
 public section
 
-open scoped ComplexConjugate
+open scoped ComplexConjugate InnerProductSpace
 
 /-- The real derivative of `φ ∘ f ∘ ψ` is the real derivative of `f` composed on each side with
 multiplication by the corresponding complex derivative. This holds also for zero derivatives. -/
@@ -83,3 +89,34 @@ theorem HasFDerivAt.norm_beltramiCoeff_comp_hasDerivAt
       ‖(F.toLinearMap.beltramiCoeff hF : ℂ)‖ := by
   rw [hf.beltramiCoeff_comp_hasDerivAt hψ hφ hF _, norm_mul, norm_div, Complex.norm_conj,
     div_self (norm_ne_zero_iff.2 ha), one_mul]
+
+/-- The chart change phase law is independent of the two positive conformal
+multiples of the Euclidean target form. -/
+theorem HasFDerivAt.bilinFormBeltramiCoeff_comp_hasDerivAt
+    {f φ ψ : ℂ → ℂ} {z a b : ℂ} {F : ℂ →L[ℝ] ℂ} (hf : HasFDerivAt f F (ψ z))
+    (hψ : HasDerivAt ψ a z) (hφ : HasDerivAt φ b (f (ψ z)))
+    (ha : a ≠ 0) (hb : b ≠ 0) (hF : 0 < F.toLinearMap.det)
+    {c c' : ℝ} (hc : 0 < c) (hc' : 0 < c') :
+    LinearMap.BilinForm.beltramiCoeff ((c' • innerₗ ℂ).compl₁₂
+        (fderiv ℝ (φ ∘ f ∘ ψ) z).toLinearMap (fderiv ℝ (φ ∘ f ∘ ψ) z).toLinearMap) =
+      (conj a / a) *
+        LinearMap.BilinForm.beltramiCoeff ((c • innerₗ ℂ).compl₁₂ F.toLinearMap F.toLinearMap) := by
+  have hM := hf.det_fderiv_comp_hasDerivAt_pos hψ hφ ha hb hF
+  rw [LinearMap.bilinFormBeltramiCoeff_smul_innerₗ_compl₁₂ _ hM hc',
+    LinearMap.bilinFormBeltramiCoeff_smul_innerₗ_compl₁₂ _ hF hc]
+  exact hf.beltramiCoeff_comp_hasDerivAt hψ hφ hF hM
+
+/-- The independently chosen positive target metric scales give the same norm of
+the coefficient before and after the chart change. -/
+theorem HasFDerivAt.norm_bilinFormBeltramiCoeff_comp_hasDerivAt
+    {f φ ψ : ℂ → ℂ} {z a b : ℂ} {F : ℂ →L[ℝ] ℂ} (hf : HasFDerivAt f F (ψ z))
+    (hψ : HasDerivAt ψ a z) (hφ : HasDerivAt φ b (f (ψ z)))
+    (ha : a ≠ 0) (hb : b ≠ 0) (hF : 0 < F.toLinearMap.det)
+    {c c' : ℝ} (hc : 0 < c) (hc' : 0 < c') :
+    ‖LinearMap.BilinForm.beltramiCoeff ((c' • innerₗ ℂ).compl₁₂
+        (fderiv ℝ (φ ∘ f ∘ ψ) z).toLinearMap (fderiv ℝ (φ ∘ f ∘ ψ) z).toLinearMap)‖ =
+      ‖LinearMap.BilinForm.beltramiCoeff ((c • innerₗ ℂ).compl₁₂ F.toLinearMap F.toLinearMap)‖ := by
+  have hM := hf.det_fderiv_comp_hasDerivAt_pos hψ hφ ha hb hF
+  rw [LinearMap.bilinFormBeltramiCoeff_smul_innerₗ_compl₁₂ _ hM hc',
+    LinearMap.bilinFormBeltramiCoeff_smul_innerₗ_compl₁₂ _ hF hc]
+  exact hf.norm_beltramiCoeff_comp_hasDerivAt hψ hφ ha hb hF

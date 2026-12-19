@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Complex.Beltrami.ChartChange
+public import TauCeti.Analysis.Complex.Wirtinger.LinearDistortion
 import TauCeti.Analysis.InnerProductSpace.Nondegenerate
 import TauCeti.LinearAlgebra.BilinearForm.Basic
 import TauCeti.LinearAlgebra.Complex.BilinearForm
@@ -37,9 +37,6 @@ by a positive factor, which preserves the coefficient.
   `LinearMap.bilinFormBeltramiCoeff_innerₗ_compl₁₂` describe a Euclidean pullback.
   `LinearMap.bilinFormBeltramiCoeff_smul_innerₗ_compl₁₂` allows a positive multiple
   of the Euclidean target form.
-* `HasFDerivAt.bilinFormBeltramiCoeff_comp_hasDerivAt` gives the chart change law
-  for independently chosen conformal target metric representatives.
-  `HasFDerivAt.norm_bilinFormBeltramiCoeff_comp_hasDerivAt` compares their coefficient norms.
 
 ## References
 
@@ -57,14 +54,6 @@ public noncomputable section
 
 open Complex
 open scoped ComplexConjugate InnerProductSpace
-
-/-- Expand the squared norm of `z + μ * conj z` in real coordinates. -/
-private theorem sq_norm_add_mul_conj (μ z : ℂ) :
-    ‖z + μ * conj z‖ ^ 2 =
-      (1 + ‖μ‖ ^ 2 + 2 * μ.re) * z.re ^ 2 + 4 * μ.im * z.re * z.im +
-        (1 + ‖μ‖ ^ 2 - 2 * μ.re) * z.im ^ 2 := by
-  simp only [Complex.sq_norm, normSq_apply, add_re, add_im, mul_re, mul_im, conj_re, conj_im]
-  ring
 
 namespace LinearMap.BilinForm
 
@@ -359,34 +348,3 @@ theorem bilinFormBeltramiCoeff_smul_innerₗ_compl₁₂ (L : ℂ →ₗ[ℝ] �
   exact L.bilinFormBeltramiCoeff_innerₗ_compl₁₂ hL
 
 end LinearMap
-
-/-- The chart change phase law is independent of the two positive conformal
-multiples of the Euclidean target form. -/
-theorem HasFDerivAt.bilinFormBeltramiCoeff_comp_hasDerivAt
-    {f φ ψ : ℂ → ℂ} {z a b : ℂ} {F : ℂ →L[ℝ] ℂ} (hf : HasFDerivAt f F (ψ z))
-    (hψ : HasDerivAt ψ a z) (hφ : HasDerivAt φ b (f (ψ z)))
-    (ha : a ≠ 0) (hb : b ≠ 0) (hF : 0 < F.toLinearMap.det)
-    {c c' : ℝ} (hc : 0 < c) (hc' : 0 < c') :
-    LinearMap.BilinForm.beltramiCoeff ((c' • innerₗ ℂ).compl₁₂
-        (fderiv ℝ (φ ∘ f ∘ ψ) z).toLinearMap (fderiv ℝ (φ ∘ f ∘ ψ) z).toLinearMap) =
-      (conj a / a) *
-        LinearMap.BilinForm.beltramiCoeff ((c • innerₗ ℂ).compl₁₂ F.toLinearMap F.toLinearMap) := by
-  have hM := hf.det_fderiv_comp_hasDerivAt_pos hψ hφ ha hb hF
-  rw [LinearMap.bilinFormBeltramiCoeff_smul_innerₗ_compl₁₂ _ hM hc',
-    LinearMap.bilinFormBeltramiCoeff_smul_innerₗ_compl₁₂ _ hF hc]
-  exact hf.beltramiCoeff_comp_hasDerivAt hψ hφ hF hM
-
-/-- The independently chosen positive target metric scales give the same norm of
-the coefficient before and after the chart change. -/
-theorem HasFDerivAt.norm_bilinFormBeltramiCoeff_comp_hasDerivAt
-    {f φ ψ : ℂ → ℂ} {z a b : ℂ} {F : ℂ →L[ℝ] ℂ} (hf : HasFDerivAt f F (ψ z))
-    (hψ : HasDerivAt ψ a z) (hφ : HasDerivAt φ b (f (ψ z)))
-    (ha : a ≠ 0) (hb : b ≠ 0) (hF : 0 < F.toLinearMap.det)
-    {c c' : ℝ} (hc : 0 < c) (hc' : 0 < c') :
-    ‖LinearMap.BilinForm.beltramiCoeff ((c' • innerₗ ℂ).compl₁₂
-        (fderiv ℝ (φ ∘ f ∘ ψ) z).toLinearMap (fderiv ℝ (φ ∘ f ∘ ψ) z).toLinearMap)‖ =
-      ‖LinearMap.BilinForm.beltramiCoeff ((c • innerₗ ℂ).compl₁₂ F.toLinearMap F.toLinearMap)‖ := by
-  have hM := hf.det_fderiv_comp_hasDerivAt_pos hψ hφ ha hb hF
-  rw [LinearMap.bilinFormBeltramiCoeff_smul_innerₗ_compl₁₂ _ hM hc',
-    LinearMap.bilinFormBeltramiCoeff_smul_innerₗ_compl₁₂ _ hF hc]
-  exact hf.norm_beltramiCoeff_comp_hasDerivAt hψ hφ ha hb hF
