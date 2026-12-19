@@ -149,41 +149,17 @@ theorem coeff_mul_eq_zero_outside
 
 end MonomialProducts
 
-section AddMonoid
+section AddCommMonoid
 
-variable {R : Type*} [AddMonoid R]
+variable {R : Type*} [AddCommMonoid R]
 
 /-- The lowest exponent of the operator, with value zero for the zero operator. -/
 def laurentInfDegree (P : SkewMonoidAlgebra R (Multiplicative ℤ)) : ℤ :=
-  sInf (toAdd '' (P.support : Set (Multiplicative ℤ)))
+  TauCeti.GradedAlgebra.minDeg (laurentGrade R) P
 
 /-- The highest exponent of the operator, with value zero for the zero operator. -/
 def laurentSupDegree (P : SkewMonoidAlgebra R (Multiplicative ℤ)) : ℤ :=
-  sSup (toAdd '' (P.support : Set (Multiplicative ℤ)))
-
-/-- The least exponent of the zero operator defaults to zero. -/
-@[simp]
-theorem laurentInfDegree_zero :
-    (0 : SkewMonoidAlgebra R (Multiplicative ℤ)).laurentInfDegree = 0 := by
-  simp [laurentInfDegree, Int.csInf_empty]
-
-/-- The least exponent of a nonzero monomial is its exponent. -/
-@[simp]
-theorem laurentInfDegree_single (a : Multiplicative ℤ) {c : R} (hc : c ≠ 0) :
-    (single a c : SkewMonoidAlgebra R (Multiplicative ℤ)).laurentInfDegree = a.toAdd := by
-  simp [laurentInfDegree, support, Finsupp.support_single _ hc]
-
-/-- The greatest exponent of the zero operator defaults to zero. -/
-@[simp]
-theorem laurentSupDegree_zero :
-    (0 : SkewMonoidAlgebra R (Multiplicative ℤ)).laurentSupDegree = 0 := by
-  simp [laurentSupDegree, Int.csSup_empty]
-
-/-- The greatest exponent of a nonzero monomial is its exponent. -/
-@[simp]
-theorem laurentSupDegree_single (a : Multiplicative ℤ) {c : R} (hc : c ≠ 0) :
-    (single a c : SkewMonoidAlgebra R (Multiplicative ℤ)).laurentSupDegree = a.toAdd := by
-  simp [laurentSupDegree, support, Finsupp.support_single _ hc]
+  TauCeti.GradedAlgebra.maxDeg (laurentGrade R) P
 
 /-- The horizontal span `max supp - min supp` of the support of a skew Laurent operator in `ℤ`.
 For zero or a nonzero monomial, this width is zero. -/
@@ -200,83 +176,46 @@ theorem degWidth_eq_toNat_sub (P : SkewMonoidAlgebra R (Multiplicative ℤ)) :
 /-- The zero operator has support width zero. -/
 @[simp]
 theorem degWidth_zero : (0 : SkewMonoidAlgebra R (Multiplicative ℤ)).degWidth = 0 := by
-  simp [degWidth]
+  simp [degWidth, laurentInfDegree, laurentSupDegree]
 
 /-- A Laurent monomial has support width zero. -/
 @[simp]
 theorem degWidth_single (a : Multiplicative ℤ) (c : R) :
     (single a c : SkewMonoidAlgebra R (Multiplicative ℤ)).degWidth = 0 := by
-  by_cases hc : c = 0
-  · simp [hc]
-  · simp [degWidth, hc]
+  have hm : single a c ∈ laurentGrade R a.toAdd := (mem_laurentGrade_iff R).mpr ⟨c, rfl⟩
+  exact congrArg Int.toNat (TauCeti.GradedAlgebra.degWidth_of_mem _ hm)
 
 /-- The identity operator has support width zero. -/
 @[simp]
-theorem degWidth_one {S : Type*} [AddMonoidWithOne S] :
+theorem degWidth_one {S : Type*} [AddCommMonoidWithOne S] :
     (1 : SkewMonoidAlgebra S (Multiplicative ℤ)).degWidth = 0 := by
   rw [one_def, degWidth_single]
 
-/-- An integer is a support exponent exactly when the corresponding coefficient is nonzero. -/
--- Keep this for explicit rewrites. Set.mem_image_equiv and mem_support_iff already simplify it.
-theorem mem_toAdd_image_support_iff {P : SkewMonoidAlgebra R (Multiplicative ℤ)} {k : ℤ} :
-    k ∈ toAdd '' (P.support : Set (Multiplicative ℤ)) ↔ P.coeff (ofAdd k) ≠ 0 :=
-  by simp
-
-/-- For a nonzero operator, the infimum and supremum of its support exponents are its least and
-greatest exponents. -/
-theorem isLeast_laurentInfDegree_and_isGreatest_laurentSupDegree
-    {P : SkewMonoidAlgebra R (Multiplicative ℤ)} (hP : P ≠ 0) :
-    IsLeast (toAdd '' (P.support : Set (Multiplicative ℤ)))
-        (P.laurentInfDegree) ∧
-      IsGreatest (toAdd '' (P.support : Set (Multiplicative ℤ)))
-        (P.laurentSupDegree) := by
-  have hs : (toAdd '' (P.support : Set (Multiplicative ℤ))).Nonempty := by
-    rw [Set.image_nonempty]
-    by_contra! h
-    exact hP (support_eq_empty.mp (Finset.coe_eq_empty.mp h))
-  have hf := (P.support.finite_toSet.image toAdd)
-  exact ⟨hs.isLeast_csInf hf, hs.isGreatest_csSup hf⟩
-
-
-/-- The least support exponent determines the least degree. -/
-theorem laurentInfDegree_eq_of_isLeast {P : SkewMonoidAlgebra R (Multiplicative ℤ)} {l : ℤ}
-    (h : IsLeast (toAdd '' (P.support : Set (Multiplicative ℤ))) l) :
-    P.laurentInfDegree = l := h.csInf_eq
-
-/-- The greatest support exponent determines the greatest degree. -/
-theorem laurentSupDegree_eq_of_isGreatest {P : SkewMonoidAlgebra R (Multiplicative ℤ)} {u : ℤ}
-    (h : IsGreatest (toAdd '' (P.support : Set (Multiplicative ℤ))) u) :
-    P.laurentSupDegree = u := h.csSup_eq
-
-/-- The least degree never exceeds the greatest degree. -/
-theorem laurentInfDegree_le_laurentSupDegree (P : SkewMonoidAlgebra R (Multiplicative ℤ)) :
-    P.laurentInfDegree ≤ P.laurentSupDegree := by
-  by_cases h : P = 0
-  · simp [h]
-  obtain ⟨hl, hu⟩ := isLeast_laurentInfDegree_and_isGreatest_laurentSupDegree h
-  exact hl.2 hu.1
-
 /-- The coefficient at the least exponent of a nonzero operator is nonzero. -/
 theorem coeff_laurentInfDegree_ne_zero {P : SkewMonoidAlgebra R (Multiplicative ℤ)} (hP : P ≠ 0) :
-    P.coeff (ofAdd P.laurentInfDegree) ≠ 0 :=
-  mem_toAdd_image_support_iff.mp (isLeast_laurentInfDegree_and_isGreatest_laurentSupDegree hP).1.1
+    P.coeff (ofAdd P.laurentInfDegree) ≠ 0 := by
+  simpa only [TauCeti.GradedAlgebra.minHomogPart_def, coe_decompose_laurentGrade,
+    ne_eq, single_eq_zero] using TauCeti.GradedAlgebra.minHomogPart_ne_zero (laurentGrade R) hP
 
 /-- The coefficient at the greatest exponent of a nonzero operator is nonzero. -/
 theorem coeff_laurentSupDegree_ne_zero {P : SkewMonoidAlgebra R (Multiplicative ℤ)} (hP : P ≠ 0) :
-    P.coeff (ofAdd P.laurentSupDegree) ≠ 0 :=
-  mem_toAdd_image_support_iff.mp (isLeast_laurentInfDegree_and_isGreatest_laurentSupDegree hP).2.1
+  P.coeff (ofAdd P.laurentSupDegree) ≠ 0 := by
+  simpa only [TauCeti.GradedAlgebra.maxHomogPart_def, coe_decompose_laurentGrade,
+    ne_eq, single_eq_zero] using TauCeti.GradedAlgebra.maxHomogPart_ne_zero (laurentGrade R) hP
+
 /-- The exponent of a nonzero coefficient lies between the infimum and supremum of the
 support exponents. -/
 theorem laurentInfDegree_le_and_le_laurentSupDegree_of_coeff_ne_zero
     {P : SkewMonoidAlgebra R (Multiplicative ℤ)}
     {n : ℤ} (hn : P.coeff (ofAdd n) ≠ 0) :
     P.laurentInfDegree ≤ n ∧
-      n ≤ P.laurentSupDegree :=
-  let hm := mem_toAdd_image_support_iff.mpr hn
-  let hf := P.support.finite_toSet.image toAdd
-  ⟨csInf_le hf.bddBelow hm, le_csSup hf.bddAbove hm⟩
+      n ≤ P.laurentSupDegree := by
+  have h : (decompose (laurentGrade R) P n : SkewMonoidAlgebra R (Multiplicative ℤ)) ≠ 0 := by
+    rwa [coe_decompose_laurentGrade, ne_eq, single_eq_zero]
+  exact ⟨TauCeti.GradedAlgebra.minDeg_le_of_decompose_ne_zero _ h,
+    TauCeti.GradedAlgebra.le_maxDeg_of_decompose_ne_zero _ h⟩
 
-/-- Any coefficient of a skew Laurent operator at an exponent outside `[sInf supp, sSup supp]`
+/-- Any coefficient of a skew Laurent operator at an exponent outside the degree interval
 vanishes. -/
 theorem coeff_eq_zero_of_lt_laurentInfDegree_or_laurentSupDegree_lt
     {P : SkewMonoidAlgebra R (Multiplicative ℤ)}
@@ -288,15 +227,6 @@ theorem coeff_eq_zero_of_lt_laurentInfDegree_or_laurentSupDegree_lt
   obtain ⟨hl, hu⟩ := laurentInfDegree_le_and_le_laurentSupDegree_of_coeff_ne_zero hne
   omega
 
-/-- The support width is computed by the least and greatest exponents of the support. -/
-theorem degWidth_eq_of_isLeast_of_isGreatest
-    {P : SkewMonoidAlgebra R (Multiplicative ℤ)} {l u : ℤ}
-    (hl : IsLeast (toAdd '' (P.support : Set (Multiplicative ℤ))) l)
-    (hu : IsGreatest (toAdd '' (P.support : Set (Multiplicative ℤ))) u) :
-    P.degWidth = (u - l).toNat := by
-  rw [degWidth_eq_toNat_sub, laurentSupDegree_eq_of_isGreatest hu,
-    laurentInfDegree_eq_of_isLeast hl]
-
 /-- Two nonzero coefficients at exponents `a` and `b` bound the support width below by
 `(b - a).toNat`. -/
 theorem toNat_sub_le_degWidth {P : SkewMonoidAlgebra R (Multiplicative ℤ)} {a b : ℤ}
@@ -307,23 +237,17 @@ theorem toNat_sub_le_degWidth {P : SkewMonoidAlgebra R (Multiplicative ℤ)} {a 
   have hu := (laurentInfDegree_le_and_le_laurentSupDegree_of_coeff_ne_zero hb).2
   omega
 
-/-- A support exponent lies in any window outside which the coefficients vanish. -/
-theorem le_and_le_of_mem_support_of_window {P : SkewMonoidAlgebra R (Multiplicative ℤ)}
-    {l u k : ℤ} (hP : ∀ i : ℤ, i < l ∨ u < i → P.coeff (ofAdd i) = 0)
-    (hk : k ∈ toAdd '' (P.support : Set (Multiplicative ℤ))) : l ≤ k ∧ k ≤ u := by
-  by_contra h
-  exact mem_toAdd_image_support_iff.mp hk (hP k (by omega))
-
 /-- An operator supported in `[l, u]` has support width at most `(u - l).toNat`. -/
 theorem degWidth_le_of_window {P : SkewMonoidAlgebra R (Multiplicative ℤ)} {l u : ℤ}
     (hP : ∀ i : ℤ, i < l ∨ u < i → P.coeff (ofAdd i) = 0) :
     P.degWidth ≤ (u - l).toNat := by
   by_cases h0 : P = 0
   · simp [h0]
-  obtain ⟨hl, hu⟩ := isLeast_laurentInfDegree_and_isGreatest_laurentSupDegree h0
-  rw [degWidth_eq_of_isLeast_of_isGreatest hl hu]
-  have hl' := le_and_le_of_mem_support_of_window hP hl.1
-  have hu' := le_and_le_of_mem_support_of_window hP hu.1
+  have hl : l ≤ P.laurentInfDegree := le_of_not_gt fun h ↦
+    coeff_laurentInfDegree_ne_zero h0 (hP _ (.inl h))
+  have hu : P.laurentSupDegree ≤ u := le_of_not_gt fun h ↦
+    coeff_laurentSupDegree_ne_zero h0 (hP _ (.inr h))
+  rw [degWidth_eq_toNat_sub]
   omega
 
 /-- For `0 < n`, any operator supported in `[0, n)` has support width less than `n`. -/
@@ -344,39 +268,9 @@ theorem eq_zero_or_degWidth_lt_of_window_zero {P : SkewMonoidAlgebra R (Multipli
     simpa using hP a.toAdd (lt_or_ge a.toAdd 0)
   · exact .inr (degWidth_lt_of_window_zero hn hP)
 
-end AddMonoid
-
-section AddCommMonoid
-
-variable {R : Type*} [AddCommMonoid R]
-
-/-- The support infimum agrees with the least degree of the exponent grading. -/
-theorem laurentInfDegree_eq_minDeg (P : SkewMonoidAlgebra R (Multiplicative ℤ)) :
-    P.laurentInfDegree = TauCeti.GradedAlgebra.minDeg (laurentGrade R) P := by
-  by_cases h : P = 0
-  · simp [h]
-  symm
-  rw [TauCeti.GradedAlgebra.minDeg_eq_iff _ h]
-  simp only [coe_decompose_laurentGrade, ne_eq, single_eq_zero]
-  exact ⟨coeff_laurentInfDegree_ne_zero h,
-    fun _ hi ↦ coeff_eq_zero_of_lt_laurentInfDegree_or_laurentSupDegree_lt (.inl hi)⟩
-
-/-- The support supremum agrees with the greatest degree of the exponent grading. -/
-theorem laurentSupDegree_eq_maxDeg (P : SkewMonoidAlgebra R (Multiplicative ℤ)) :
-    P.laurentSupDegree = TauCeti.GradedAlgebra.maxDeg (laurentGrade R) P := by
-  by_cases h : P = 0
-  · simp [h]
-  symm
-  rw [TauCeti.GradedAlgebra.maxDeg_eq_iff _ h]
-  simp only [coe_decompose_laurentGrade, ne_eq, single_eq_zero]
-  exact ⟨coeff_laurentSupDegree_ne_zero h,
-    fun _ hi ↦ coeff_eq_zero_of_lt_laurentInfDegree_or_laurentSupDegree_lt (.inr hi)⟩
-
 /-- Laurent support width is the natural-valued width of the exponent grading. -/
 theorem degWidth_eq_graded (P : SkewMonoidAlgebra R (Multiplicative ℤ)) :
-    P.degWidth = (TauCeti.GradedAlgebra.degWidth (laurentGrade R) P).toNat := by
-  rw [degWidth_eq_toNat_sub, laurentInfDegree_eq_minDeg, laurentSupDegree_eq_maxDeg]
-  rw [TauCeti.GradedAlgebra.degWidth_def]
+    P.degWidth = (TauCeti.GradedAlgebra.degWidth (laurentGrade R) P).toNat := rfl
 
 /-- A nonzero operator has support width zero exactly when it is a nonzero monomial. -/
 theorem degWidth_eq_zero_iff_exists_single {P : SkewMonoidAlgebra R (Multiplicative ℤ)}
@@ -450,20 +344,6 @@ end Semiring
 section NoZeroDivisors
 
 variable {R : Type*} [Semiring R] [NoZeroDivisors R] [MulSemiringAction (Multiplicative ℤ) R]
-
-/-- Over a semiring without zero divisors, the least exponent of a product of nonzero
-operators is the sum of their least exponents. -/
-theorem laurentInfDegree_mul {P Q : SkewMonoidAlgebra R (Multiplicative ℤ)}
-    (hP : P ≠ 0) (hQ : Q ≠ 0) :
-    (P * Q).laurentInfDegree = P.laurentInfDegree + Q.laurentInfDegree := by
-  simp only [laurentInfDegree_eq_minDeg, TauCeti.GradedAlgebra.minDeg_mul _ hP hQ]
-
-/-- Over a semiring without zero divisors, the greatest exponent of a product of nonzero
-operators is the sum of their greatest exponents. -/
-theorem laurentSupDegree_mul {P Q : SkewMonoidAlgebra R (Multiplicative ℤ)}
-    (hP : P ≠ 0) (hQ : Q ≠ 0) :
-    (P * Q).laurentSupDegree = P.laurentSupDegree + Q.laurentSupDegree := by
-  simp only [laurentSupDegree_eq_maxDeg, TauCeti.GradedAlgebra.maxDeg_mul _ hP hQ]
 
 /-- Support width is additive under multiplication of nonzero skew Laurent operators. -/
 theorem degWidth_mul {P Q : SkewMonoidAlgebra R (Multiplicative ℤ)} (hP : P ≠ 0) (hQ : Q ≠ 0) :
