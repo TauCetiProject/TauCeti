@@ -62,7 +62,10 @@ theorem annulusTwistNumber_eq_iff_homotopicRel :
   refine ⟨{
     toFun q := (Icc.convexComb (f.val q.2).1 (g.val q.2).1 q.1,
       (f.val q.2).2 + (((q.1 : ℝ) * (v q.2 - u q.2) : ℝ) : AddCircle (1 : ℝ)))
-    continuous_toFun := by unfold Icc.convexComb; fun_prop
+    continuous_toFun := by
+      refine Continuous.prodMk ?_ (by fun_prop)
+      exact Icc.continuous_convexComb_prod.comp
+        (f := fun q : I × Annulus ↦ ((f.val q.2).1, (g.val q.2).1, q.1)) (by fun_prop)
     map_zero_left p := by simp
     map_one_left p := by
       simp [hu, hv, sub_sub_sub_cancel_right]
