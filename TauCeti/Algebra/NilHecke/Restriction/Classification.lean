@@ -359,14 +359,11 @@ theorem exists_iso_shiftObj_outerCoinvariantModule
     LinearMap.isHomogeneous_def.2 fun q y hy ↦ by
       rw [GradedModuleCat.mem_shiftObj_piece_iff] at hy
       simpa using (isHomogeneous_outerCoinvariantLift hv _ _ _ _).map_mem hy
-  -- `ψ` is injective since the outer coinvariant module is simple, and surjective since `M` is.
-  have : Mono ψ := (GradedModuleCat.mono_iff_injective ψ).2 <| LinearMap.ker_eq_bot.1 <|
-    (IsSimpleOrder.eq_bot_or_eq_top (LinearMap.ker φ)).resolve_right fun h ↦ hv₀ <| by
-      rw [← hφ, ← LinearMap.mem_ker, h]
-      exact Submodule.mem_top
-  have : Epi ψ := epi_of_ne_zero_to_simple fun h ↦ hv₀ <| by
-    simpa [ψ, φ] using LinearMap.congr_fun (congrArg GradedModuleCat.Hom.hom h) (1 ⊗ₜ[K] 1)
-  have : IsIso ψ := isIso_of_mono_of_epi ψ
+  -- `ψ` is a nonzero map between simple graded modules.
+  have := simple_outerCoinvariantModule (K := K) (n := n) (m := m)
+  have := GradedModuleCat.simple_shiftObj (outerCoinvariantModule K n m) e
+  have : IsIso ψ := GradedModuleCat.isIso_of_apply_ne_zero ψ (x := 1 ⊗ₜ[K] 1) <| by
+    simpa [ψ, hφ] using hv₀
   exact ⟨e, ⟨(asIso ψ).symm⟩⟩
 
 variable (K n m) in

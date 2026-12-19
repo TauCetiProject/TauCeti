@@ -143,6 +143,19 @@ theorem GradedModuleCat.smul_eq_zero_of_mem_center [DirectSum.Decomposition 𝒜
     (smul_zero z) (fun y ↦ key _ y y.property)
     (fun _ _ hx hy ↦ by rw [smul_add, hx, hy, add_zero]) x
 
+/-- A shift of a simple graded module is simple: the shift is an autoequivalence. This is not an
+instance, since `shiftObj` unfolds to a structure literal that instance search cannot match. -/
+theorem GradedModuleCat.simple_shiftObj (M : GradedModuleCat.{v} 𝒜) [Simple M] (d : ℤ) :
+    Simple (M.shiftObj d) :=
+  have : Simple (((shift 𝒜) ^ d).functor.obj M) := simple_obj _ M
+  Simple.of_iso ((shiftPowIso 𝒜 d).app M).symm
+
+/-- **Schur's lemma for graded modules.** A graded map between simple graded modules that does
+not vanish at some vector is an isomorphism. -/
+theorem GradedModuleCat.isIso_of_apply_ne_zero {X M : GradedModuleCat.{v} 𝒜} [Simple X]
+    [Simple M] (f : X ⟶ M) {x : X} (hx : f.hom x ≠ 0) : IsIso f :=
+  isIso_of_hom_simple fun h ↦ hx (by simp [h])
+
 end SimpleModule
 
 /-! ### Exhaustive families of graded simples -/
@@ -295,9 +308,7 @@ theorem exists_isExhaustiveGradedSimpleFamily_of_finite_quotient (J : Ideal A)
   have hφ : ι ≫ φ = 0 := GradedModuleCat.hom_ext <| LinearMap.ext fun x ↦ hann M hM x x.property m
   obtain ⟨g, hg⟩ := Limits.CokernelCofork.IsColimit.desc'
     (GradedModuleCat.cokernelIsColimit ι) φ hφ
-  have : Simple (((GradedModuleCat.shift 𝒜) ^ (-d)).functor.obj M.obj) := simple_obj _ _
-  have : Simple (M.obj.shiftObj (-d)) :=
-    Simple.of_iso ((GradedModuleCat.shiftPowIso 𝒜 (-d)).app M.obj).symm
+  have := GradedModuleCat.simple_shiftObj M.obj (-d)
   obtain ⟨i, ⟨e⟩⟩ := H _ g fun h ↦ hne <| by
     have h0 : φ = 0 := by
       subst h
