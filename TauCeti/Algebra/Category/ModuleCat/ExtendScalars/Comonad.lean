@@ -267,6 +267,7 @@ theorem tensorCoaction_naturality
 
 /-- The coaction of the comparison coalgebra of an `R`-module `M` sends `s ⊗ m` to
 `s ⊗ (1 ⊗ m)`: it is the extension of scalars of the unit `m ↦ 1 ⊗ m` of the adjunction. -/
+@[simp]
 theorem tensorCoaction_comparison_obj_tmul (M : ModuleCat.{u₁} R) (s : S) (m : M) :
     tensorCoaction
         ((Comonad.comparison (ModuleCat.extendRestrictScalarsAdj (algebraMap R S))).obj M)
