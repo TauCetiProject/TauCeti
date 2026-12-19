@@ -85,7 +85,7 @@ theorem snd_comp_prod (f : DGAlgHom hA hB) (g : DGAlgHom hA hC) :
 
 /-- A map into a product is recovered from its two projection composites. -/
 @[simp]
-theorem prod_fst_comp_snd_comp (f : DGAlgHom hA (hB.prod hC)) :
+theorem prod_unique (f : DGAlgHom hA (hB.prod hC)) :
     ((fst hB hC).comp f).prod ((snd hB hC).comp f) = f := by
   apply DGAlgHom.ext
   intro a
@@ -96,7 +96,7 @@ theorem prod_fst_comp_snd_comp (f : DGAlgHom hA (hB.prod hC)) :
 theorem prod_ext {f g : DGAlgHom hA (hB.prod hC)}
     (hfst : (fst hB hC).comp f = (fst hB hC).comp g)
     (hsnd : (snd hB hC).comp f = (snd hB hC).comp g) : f = g := by
-  rw [← prod_fst_comp_snd_comp f, ← prod_fst_comp_snd_comp g, hfst, hsnd]
+  rw [← prod_unique f, ← prod_unique g, hfst, hsnd]
 
 end DGAlgHom
 end TauCeti
