@@ -51,7 +51,6 @@ theorem isReduced_of_isReduced_monoidAlgebra
     (h : ∀ U : OpenNormalSubgroup Γ, IsReduced (MonoidAlgebra R (Γ ⧸ U.toSubgroup))) :
     IsReduced (completedGroupAlgebra R Γ) := by
   -- `R[[Γ]]` embeds in the product of its levels, which is reduced.
-  have := h
   exact isReduced_of_injective (AlgHom.pi fun U ↦ proj R Γ U)
     fun _ _ hxy ↦ ext fun U ↦ congrFun hxy U
 
