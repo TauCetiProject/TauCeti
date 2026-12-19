@@ -61,6 +61,10 @@ For a Floer pair of pants whose data are cylindrical on the ends, the readings i
 charts solve the Floer equation of the end data by
 `TauCeti.SymplecticForm.isComplexLinearMap_perturbedFDeriv_comp_positiveEndChart`.
 
+That the necks and ends of a sequence of Floer pairs of pants converging to a broken pair of pants
+are thin is proved in `TauCeti.Geometry.Symplectic.Floer.PairOfPants.Pregluing.ThinNeck`, by the
+energy accounting and the isolation of the orbits along the sequence.
+
 ## References
 
 * D. Salamon, *Lectures on Floer homology*, in *Symplectic geometry and topology*, IAS/Park City
