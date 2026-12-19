@@ -19,6 +19,8 @@ Evaluating a polynomial at the transpose of a square matrix gives the transpose 
 (`Matrix.aeval_transpose`). This is the image of `Polynomial.aeval_algHom_apply` under Mathlib's
 `Matrix.transposeAlgEquiv` to the opposite ring. Consequently a square matrix over a field and its
 transpose have the same minimal polynomial (`Matrix.minpoly_transpose`).
+A square matrix over a field acts semisimply on column vectors exactly when its transpose does,
+since their minimal polynomials agree.
 Transposition also preserves the nilpotency class (`Matrix.nilpotencyClass_transpose`).
 -/
 

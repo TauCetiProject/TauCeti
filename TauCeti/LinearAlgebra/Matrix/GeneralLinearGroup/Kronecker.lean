@@ -99,13 +99,6 @@ section CommRing
 
 variable {R m n : Type*} [CommRing R] [Fintype m] [Fintype n] [DecidableEq m] [DecidableEq n]
 
-private theorem mulVecLin_equivFun {M : Type*} [AddCommGroup M] [Module R M]
-    (b : Module.Basis m R M) (A : Matrix m m R) (x : M) :
-    A.mulVecLin (b.equivFun x) = b.equivFun (Matrix.toLin b b A x) := by
-  have he := LinearMap.toLin'_toMatrix_comp_equivFun b b (Matrix.toLin b b A)
-  rw [LinearMap.toMatrix_toLin, Matrix.toLin'_apply'] at he
-  exact LinearMap.congr_fun he x
-
 /-- Under `Matrix.GeneralLinearGroup.toLin`, a Kronecker product of invertible matrices is the
 tensor product automorphism, transported along the identification of the tensor product of the
 standard bases with the standard basis of `m × n → R`. -/
@@ -118,10 +111,15 @@ theorem toLin_kroneckerHom (g : GL m R) (h : GL n R) :
   apply Units.ext
   refine LinearMap.ext fun v ↦ ?_
   obtain ⟨x, rfl⟩ := b.equivFun.surjective v
-  rw [coe_toLin, coe_kroneckerHom, mulVecLin_equivFun]
+  have hcoord (A : Matrix (m × n) (m × n) R) :
+      A.mulVecLin (b.equivFun x) = b.equivFun (Matrix.toLin b b A x) := by
+    simpa only [Matrix.mulVecLin_apply, Module.Basis.equivFun_apply] using
+      (Matrix.repr_toLin b b A x).symm
+  rw [coe_toLin, coe_kroneckerHom, hcoord]
   rw [LinearMap.GeneralLinearGroup.congrLinearEquiv_apply]
   simp [b, LinearMap.GeneralLinearGroup.coe_tensorProduct, Matrix.toLin_kronecker,
     Matrix.toLin_eq_toLin', Matrix.toLin'_apply', coe_toLin]
+
 end CommRing
 
 /-- The determinant of the Kronecker product of `g₁ ∈ GL_m(R)` and `g₂ ∈ GL_n(R)` is

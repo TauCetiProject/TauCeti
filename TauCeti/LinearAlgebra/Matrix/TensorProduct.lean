@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.MatrixAlgebra
 public import Mathlib.LinearAlgebra.Matrix.Reindex
 public import Mathlib.LinearAlgebra.Matrix.Unique
+import TauCeti.LinearAlgebra.Matrix.Kronecker.Basic
 
 /-!
 # Tensor products of matrix algebras
@@ -145,6 +146,25 @@ theorem oneKroneckerAlgHom_injective [Nonempty m] :
     simpa [kronecker_apply] using congrFun₂ h (Classical.arbitrary m, i) (Classical.arbitrary m, j)
 
 end AlgHom
+
+section CommutingFactors
+
+variable (R : Type*) {α m n : Type*} [CommSemiring R] [CommSemiring α] [Algebra R α]
+  [Fintype m] [DecidableEq m] [Fintype n] [DecidableEq n]
+
+/-- Matrices acting on distinct tensor factors commute. -/
+theorem commute_kroneckerOneAlgHom_oneKroneckerAlgHom (X : Matrix m m α) (Y : Matrix n n α) :
+    Commute (kroneckerOneAlgHom R n X) (oneKroneckerAlgHom R (m := m) n Y) := by
+  simpa only [kroneckerOneAlgHom_apply, oneKroneckerAlgHom_apply] using
+    commute_kronecker_one_one_kronecker X Y
+
+/-- The product of the two tensor factor actions is the Kronecker product. -/
+theorem kroneckerOneAlgHom_mul_oneKroneckerAlgHom (X : Matrix m m α) (Y : Matrix n n α) :
+    kroneckerOneAlgHom R n X * oneKroneckerAlgHom R (m := m) n Y = X ⊗ₖ Y := by
+  simpa only [kroneckerOneAlgHom_apply, oneKroneckerAlgHom_apply] using
+    (kronecker_eq_kronecker_one_mul_one_kronecker X Y).symm
+
+end CommutingFactors
 
 section StarAlgHom
 

@@ -8,7 +8,6 @@ module
 public import TauCeti.LinearAlgebra.Matrix.TensorProduct
 public import TauCeti.RingTheory.Nilpotent.Log
 
-import TauCeti.LinearAlgebra.Matrix.Kronecker.Basic
 
 /-!
 # Finite logarithms and exponentials of Kronecker products
@@ -39,10 +38,8 @@ theorem isNilpotentLog_kronecker {m A : Type*} [Fintype m] [DecidableEq m]
   have h₂ : IsNilpotent (R Y - 1) := by
     rw [← map_one R, ← map_sub]
     exact hY.map R
-  have hc : Commute (L X) (R Y) := by
-    simpa [L, R] using commute_kronecker_one_one_kronecker X Y
-  have hmul : L X * R Y = X ⊗ₖ Y := by
-    simpa [L, R] using (kronecker_eq_kronecker_one_mul_one_kronecker X Y).symm
+  have hc := commute_kroneckerOneAlgHom_oneKroneckerAlgHom A X Y
+  have hmul := kroneckerOneAlgHom_mul_oneKroneckerAlgHom A (IsNilpotent.exp X) (IsNilpotent.exp Y)
   rw [← hmul, IsNilpotent.log_mul_of_commute hc h₁ h₂, ← IsNilpotent.map_log hX L,
     ← IsNilpotent.map_log hY R]
   simp [L, R]

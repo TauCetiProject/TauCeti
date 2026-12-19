@@ -23,6 +23,8 @@ respects multiplication, and also the unit, of the family it is attached to.
 
 ## Main declarations
 
+* `Module.End.maxGenEigenspace_mul_of_commute`: multiplying by a commuting endomorphism `g`
+  with `g.maxGenEigenspace 1 = ⊤` preserves every maximal generalized eigenspace.
 * `Module.End.mapsTo_genEigenspace_aeval_of_comm`: an endomorphism commuting with `f`
   preserves the generalized eigenspaces of `p(f)`.
 * `Module.End.genEigenspace_inf_le_mul`: generalized eigenvalues of commuting endomorphisms
