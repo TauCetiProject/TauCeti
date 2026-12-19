@@ -21,7 +21,8 @@ import TauCeti.Probability.Moments.SubGaussian.Vector
 # Squared and directional exponential moments of sub-Gaussian variables
 
 We develop squared-variable exponential moment bounds for
-`ProbabilityTheory.HasSubgaussianMGF` (`integrable_exp_mul_sq`, `integral_exp_mul_sq_le`,
+`ProbabilityTheory.HasSubgaussianMGF` (`integrable_exp_mul_sq`,
+`integrable_exp_mul_sq_add` for a variable shifted by a constant, `integral_exp_mul_sq_le`,
 `mgf_sq_sub_integral_le`), the fourth-moment bound `E X⁴ ≤ 32 √2 c²` they imply
 (`integral_pow_four_le`), complex directional sub-Gaussianity, and
 Gaussianization and decoupled bilinear MGF bounds for jointly sub-Gaussian vectors
@@ -101,6 +102,32 @@ theorem integrable_exp_mul_sq (h : HasSubgaussianMGF X c μ) {s : ℝ} (hs : 2 *
   · refine Integrable.of_bound haesm 1 (.of_forall fun _ ↦ ?_)
     rw [Real.norm_of_nonneg (exp_pos _).le, Real.exp_le_one_iff]
     exact mul_nonpos_of_nonpos_of_nonneg (le_of_not_ge hs0) (sq_nonneg _)
+
+/-- For `c`-sub-Gaussian `X` and a constant `a`, `exp (s * (X + a) ^ 2)` is integrable whenever
+`2 * c * s < 1`. -/
+theorem integrable_exp_mul_sq_add (h : HasSubgaussianMGF X c μ) (a : ℝ) {s : ℝ}
+    (hs : 2 * (c : ℝ) * s < 1) : Integrable (fun ω ↦ exp (s * (X ω + a) ^ 2)) μ := by
+  have : IsFiniteMeasure μ := h.isFiniteMeasure
+  have haesm : AEStronglyMeasurable (fun ω ↦ exp (s * (X ω + a) ^ 2)) μ :=
+    (measurable_exp.comp_aemeasurable
+      (((h.aemeasurable.add_const a).pow_const 2).const_mul s)).aestronglyMeasurable
+  rcases lt_or_ge s 0 with hs0 | hs0
+  · refine .of_bound haesm 1 (.of_forall fun _ ↦ ?_)
+    rw [norm_of_nonneg (exp_pos _).le, exp_le_one_iff]
+    exact mul_nonpos_of_nonpos_of_nonneg hs0.le (sq_nonneg _)
+  -- `(x + a)² ≤ (1 + δ) x² + (1 + 1 / δ) a²`, with `δ` small enough for `integrable_exp_mul_sq`.
+  obtain ⟨δ, hδ, hsδ⟩ : ∃ δ > 0, 2 * (c : ℝ) * (s * (1 + δ)) < 1 := by
+    have hq : 0 ≤ 2 * (c : ℝ) * s := by positivity
+    exact ⟨(1 - 2 * c * s) / 2, by linarith, by nlinarith [hq]⟩
+  refine ((h.integrable_exp_mul_sq hsδ).mul_const (exp (s * (1 + 1 / δ) * a ^ 2))).mono' haesm
+    (.of_forall fun ω ↦ ?_)
+  rw [norm_of_nonneg (exp_pos _).le, ← exp_add, exp_le_exp, mul_assoc, mul_assoc, ← mul_add]
+  refine mul_le_mul_of_nonneg_left ?_ hs0
+  have hsq : 0 ≤ (δ * X ω - a) ^ 2 / δ := by positivity
+  have heq : (1 + δ) * X ω ^ 2 + (1 + 1 / δ) * a ^ 2 - (X ω + a) ^ 2 = (δ * X ω - a) ^ 2 / δ := by
+    field_simp
+    ring
+  linarith
 
 /-- **Gaussian-comparison bound for squared sub-Gaussian exponential moments.** -/
 theorem integral_exp_mul_sq_le (h : HasSubgaussianMGF X c μ) {s : ℝ}
