@@ -12,7 +12,7 @@ public import TauCeti.Analysis.Matrix.Frobenius
 import Mathlib.LinearAlgebra.Matrix.Unique
 import TauCeti.Analysis.Fourier.Multiplier.L2
 import TauCeti.Analysis.InnerProductSpace.UnitarilyInvariantSeminorm.Frobenius.Basic
-import TauCeti.MeasureTheory.Function.Lp.UnitBallBound
+import TauCeti.Analysis.Normed.Operator.HomogeneousBound
 
 /-!
 # Level norms of Fourier multipliers on Schatten-valued `Lᵖ`
