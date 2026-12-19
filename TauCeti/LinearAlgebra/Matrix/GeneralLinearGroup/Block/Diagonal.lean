@@ -8,7 +8,6 @@ module
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import TauCeti.LinearAlgebra.Matrix.Block
 public import TauCeti.LinearAlgebra.GeneralLinearGroup.Prod
-import TauCeti.Data.Matrix.Block
 import TauCeti.LinearAlgebra.Pi.Sum
 
 /-!
@@ -112,7 +111,7 @@ end TauCeti
 
 namespace TauCeti
 
-variable {A : Type*} [Ring A] {m k : Type*} [DecidableEq m] [Fintype m] [DecidableEq k]
+variable {A : Type*} [Semiring A] {m k : Type*} [DecidableEq m] [Fintype m] [DecidableEq k]
   [Fintype k]
 
 /-- The **block diagonal homomorphism** `(u, v) ↦ u ⊕ v` from `GL m A × GL k A` to
@@ -174,15 +173,12 @@ the identity and an invertible matrix with underlying matrix `D`. -/
 theorem exists_fromBlocksGL_one_eq {g : GL (m ⊕ k) A} {D : Matrix k k A}
     (hg : (g : Matrix (m ⊕ k) (m ⊕ k) A) = fromBlocks 1 0 0 D) :
     ∃ u : GL k A, (u : Matrix k k A) = D ∧ fromBlocksGL (1, u) = g := by
-  set M : Matrix (m ⊕ k) (m ⊕ k) A := ↑g⁻¹
-  have h₁ : (g : Matrix (m ⊕ k) (m ⊕ k) A) * M = 1 := g.mul_inv
-  have h₂ : M * (g : Matrix (m ⊕ k) (m ⊕ k) A) = 1 := g.inv_mul
-  rw [hg, ← fromBlocks_toBlocks M, fromBlocks_multiply, ← fromBlocks_one, fromBlocks_inj] at h₁ h₂
-  simp only [Matrix.one_mul, Matrix.mul_one, Matrix.zero_mul, Matrix.mul_zero, add_zero,
-    zero_add] at h₁ h₂
-  obtain ⟨-, -, -, hDM⟩ := h₁
-  obtain ⟨-, -, -, hMD⟩ := h₂
-  exact ⟨⟨D, M.toBlocks₂₂, hDM, hMD⟩, rfl, Units.ext (by simp [hg])⟩
+  obtain ⟨⟨v, u⟩, h⟩ := (mem_range_fromBlocksGL_iff (g := g)).mpr (by simp [hg])
+  have he := (congrArg Units.val h).trans hg
+  rw [coe_fromBlocksGL] at he
+  obtain ⟨hv, _, _, hu⟩ := fromBlocks_inj.mp he
+  have hv1 : v = 1 := Units.ext hv
+  exact ⟨u, hu, hv1 ▸ h⟩
 
 end TauCeti
 

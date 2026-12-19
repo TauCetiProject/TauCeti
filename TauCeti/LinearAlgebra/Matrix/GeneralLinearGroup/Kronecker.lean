@@ -10,7 +10,6 @@ public import Mathlib.LinearAlgebra.Matrix.ToLin
 public import TauCeti.LinearAlgebra.GeneralLinearGroup.TensorProduct
 
 import Mathlib.LinearAlgebra.TensorProduct.Matrix
-import TauCeti.LinearAlgebra.Matrix.ToLin
 import TauCeti.LinearAlgebra.GeneralLinearGroup.Basic
 import TauCeti.LinearAlgebra.Matrix.Kronecker.Basic
 

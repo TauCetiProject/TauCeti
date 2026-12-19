@@ -8,7 +8,6 @@ module
 public import Mathlib.LinearAlgebra.GeneralLinearGroup.Basic
 public import Mathlib.LinearAlgebra.Dimension.Finite
 public import Mathlib.LinearAlgebra.Charpoly.Basic
-public import Mathlib.RingTheory.Nilpotent.Basic
 public import TauCeti.RingTheory.Nilpotent.Units
 import TauCeti.LinearAlgebra.Charpoly.Nilpotent
 import TauCeti.LinearAlgebra.GeneralLinearGroup.Basic
