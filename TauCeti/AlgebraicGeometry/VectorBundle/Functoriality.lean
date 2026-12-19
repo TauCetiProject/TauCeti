@@ -130,19 +130,11 @@ theorem pullbackComp_inv_app_hom (f : X ⟶ Y) (g : Y ⟶ Z)
     Iso.trans_inv, eqToIso.inv, ObjectProperty.homMk_hom, Iso.app_inv,
     Category.assoc]
 
-private def pullbackCompCompιIso (f : X ⟶ Y) (g : Y ⟶ Z) :
-    (pullback g ⋙ pullback f) ⋙ (Scheme.Modules.isFiniteLocallyFree X).ι ≅
-      (Scheme.Modules.isFiniteLocallyFree Z).ι ⋙
-        (Scheme.Modules.pullback g ⋙ Scheme.Modules.pullback f) :=
-  (CatCommSq.hComp' ⟨pullbackCompιIso g⟩ ⟨pullbackCompιIso f⟩).iso
-
 /-- The comparison `t^* r^* ≅ l^* b^*` around a commutative square of schemes, obtained by
 lifting `Scheme.Modules.pullbackCompIsoOfCommSq` to finite locally free sheaves. -/
 def pullbackCompIsoOfCommSq {t : X ⟶ Y} {l : X ⟶ W} {r : Y ⟶ Z} {b : W ⟶ Z}
     (sq : CommSq t l r b) : pullback r ⋙ pullback t ≅ pullback b ⋙ pullback l :=
-  Functor.fullyFaithfulCancelRight (Scheme.Modules.isFiniteLocallyFree X).ι
-    (pullbackCompCompιIso t r ≪≫ Functor.isoWhiskerLeft _
-      (Scheme.Modules.pullbackCompIsoOfCommSq sq) ≪≫ (pullbackCompCompιIso l b).symm)
+  pullbackComp t r ≪≫ eqToIso (congrArg (fun k ↦ pullback k) sq.w) ≪≫ (pullbackComp l b).symm
 
 /-- On underlying modules the forward comparison around a square is the module comparison,
 with the object transports for the two composite pullbacks. -/
@@ -153,8 +145,7 @@ lemma pullbackCompIsoOfCommSq_hom_app_hom {t : X ⟶ Y} {l : X ⟶ W} {r : Y ⟶
       eqToHom (by simp only [Functor.comp_obj, pullback_obj_obj]) ≫
         (Scheme.Modules.pullbackCompIsoOfCommSq sq).hom.app E.obj ≫
         eqToHom (by simp only [Functor.comp_obj, pullback_obj_obj]) := by
-  simp [pullbackCompIsoOfCommSq, pullbackCompCompιIso, eqToHom_map, eqToHom_trans,
-    ← ObjectProperty.ι_map]
+  simp [pullbackCompIsoOfCommSq, Scheme.Modules.pullbackCongr, eqToHom_map, eqToHom_trans]
 
 /-- On underlying modules the inverse comparison around a square is the inverse module
 comparison, with the object transports for the two composite pullbacks. -/
@@ -165,8 +156,7 @@ lemma pullbackCompIsoOfCommSq_inv_app_hom {t : X ⟶ Y} {l : X ⟶ W} {r : Y ⟶
       eqToHom (by simp only [Functor.comp_obj, pullback_obj_obj]) ≫
         (Scheme.Modules.pullbackCompIsoOfCommSq sq).inv.app E.obj ≫
         eqToHom (by simp only [Functor.comp_obj, pullback_obj_obj]) := by
-  simp [pullbackCompIsoOfCommSq, pullbackCompCompιIso, eqToHom_map, eqToHom_trans,
-    ← ObjectProperty.ι_map]
+  simp [pullbackCompIsoOfCommSq, Scheme.Modules.pullbackCongr, eqToHom_map, eqToHom_trans]
 
 /-- The pullback of the structure sheaf, the unit `𝒪_Y` of finite locally free sheaves on `Y`, is
 the structure sheaf `𝒪_X`: the identification `f^* 𝒪_Y ≅ 𝒪_X` of

@@ -21,7 +21,7 @@ import TauCeti.AlgebraicGeometry.Modules.Pushforward.Unit
 # The structure-sheaf sequence of a dominant morphism
 
 Morphisms into the structure sheaf are determined by restriction to a quasi-compact,
-scheme-theoretically dense open. This gives dense-open faithfulness in `VectorBundle/Pullback.lean`.
+scheme-theoretically dense open. This gives dense-open faithfulness in `VectorBundle/DenseOpen.lean`.
 
 For a quasi-compact, scheme-theoretically dominant morphism `f : X ⟶ Y`, the map
 `𝒪_Y → f_* 𝒪_X` is injective. Together with its cokernel it forms a short exact sequence

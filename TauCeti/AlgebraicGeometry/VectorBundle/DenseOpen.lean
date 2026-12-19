@@ -6,7 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.AlgebraicGeometry.Morphisms.SchemeTheoreticallyDominant
+public import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Basic
 public import TauCeti.AlgebraicGeometry.VectorBundle.FiniteLocallyFree
+import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.SchematicDensity
+import TauCeti.AlgebraicGeometry.Morphisms.QuasiCompact
 import TauCeti.CategoryTheory.Functor.Basic
 import TauCeti.AlgebraicGeometry.Modules.StructureSheafSequence
 import TauCeti.AlgebraicGeometry.VectorBundle.OpenCover
@@ -16,7 +19,8 @@ import TauCeti.AlgebraicGeometry.VectorBundle.OpenCover
 
 Morphisms into a finite locally free sheaf are determined by restriction along a quasi-compact,
 scheme-theoretically dominant open immersion. In particular, pullback of finite locally free
-sheaves along such an immersion is faithful.
+sheaves along such an immersion is faithful. This applies to restriction from an open
+containing the complement of an effective Cartier divisor to that complement.
 -/
 
 public section
@@ -97,5 +101,16 @@ instance pullback_faithful_of_isSchemeTheoreticallyDominant {U X : Scheme.{u}} (
       have hh := congrArg (fun x : (pullback j).obj E ⟶ (pullback j).obj F ↦ x.hom) h
       simpa only [pullback_map_hom, cancel_epi, cancel_mono] using hh
     exact (Functor.map_eq_map_iff_of_iso (Scheme.Modules.restrictFunctorIsoPullback j)).mpr h'
+
+/-- Restriction from any open containing the complement of an effective Cartier divisor
+to that complement is faithful. -/
+theorem pullback_homOfLE_faithful_of_isEffectiveCartier {X : Scheme.{u}}
+    {I' : X.IdealSheafData} {V : X.Opens}
+    (h : I'.support.compl ≤ V) (hI' : I'.IsEffectiveCartier) :
+    (pullback (X.homOfLE h)).Faithful := by
+  have : IsAffineHom (Scheme.Opens.ι I'.support.compl) :=
+    I'.isAffineHom_support_compl_ι_of_locallyPrincipal hI'.locallyPrincipal
+  have := hI'.isSchemeTheoreticallyDominant_homOfLE_compl_support h
+  infer_instance
 
 end TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf
