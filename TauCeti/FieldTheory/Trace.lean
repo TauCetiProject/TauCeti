@@ -194,7 +194,7 @@ noncomputable def normalizedTraceKerSub (E F : IntermediateField K L)
     (E.normalizedTraceKer F).subtype).codRestrict
     (E.normalizedTraceKer F) fun x ↦ by
       have hx := (mem_normalizedTraceKer E F).mp x.property
-      rw [mem_normalizedTraceKer, LinearMap.comp_apply, LinearMap.sub_apply,
+      simp only [mem_normalizedTraceKer, LinearMap.comp_apply, LinearMap.sub_apply,
         LinearMap.id_apply, Submodule.subtype_apply, AlgEquiv.toLinearMap_apply]
       refine ⟨F.sub_mem (hF x hx.1) hx.1, ?_⟩
       rw [map_sub, TauCeti.Algebra.normalizedTrace_apply_eq_of_fix_intermediateField E σ hfix,
@@ -206,9 +206,7 @@ theorem coe_normalizedTraceKerSub_apply (E F : IntermediateField K L)
     (σ : L ≃ₐ[K] L) (hfix : ∀ a : E, σ (a : L) = a) (hF : ∀ x ∈ F, σ x ∈ F)
     (x : E.normalizedTraceKer F) :
     (E.normalizedTraceKerSub F σ hfix hF x : L) = σ (x : L) - x := by
-  simp only [normalizedTraceKerSub, LinearMap.codRestrict_apply,
-    LinearMap.comp_apply, LinearMap.sub_apply, LinearMap.id_apply, Submodule.subtype_apply,
-    AlgEquiv.toLinearMap_apply]
+  rfl
 
 /-- An injective difference on underlying vectors is injective on the normalized trace kernel. -/
 theorem normalizedTraceKerSub_injective (E F : IntermediateField K L)
@@ -223,24 +221,14 @@ theorem normalizedTraceKerSub_injective (E F : IntermediateField K L)
   exact hinj x hm.1 hm.2 (by simpa only [coe_normalizedTraceKerSub_apply,
     Submodule.coe_zero] using hzero)
 
-end IntermediateField
-
-namespace TauCeti
-
-section IntermediateFieldNormalizedTraceKer
-
-open _root_.Algebra
-
-variable {K L : Type*} [Field K] [Field L] [Algebra K L] [CharZero K] [Algebra.IsAlgebraic K L]
-
 /-- An injective difference on the trace kernel of a finite-dimensional invariant subfield
 is surjective on the same kernel. -/
 theorem exists_sub_eq_of_mem_of_normalizedTrace_eq_zero_of_injective
     (E F : IntermediateField K L) [FiniteDimensional K F] (σ : L ≃ₐ[K] L)
     (hfix : ∀ a : E, σ (a : L) = a) (hF : ∀ x ∈ F, σ x ∈ F)
-    (hinj : ∀ x ∈ F, normalizedTrace E L x = 0 → σ x - x = 0 → x = 0)
-    {x : L} (hx : x ∈ F) (h0 : normalizedTrace E L x = 0) :
-    ∃ y ∈ F, normalizedTrace E L y = 0 ∧ σ y - y = x := by
+    (hinj : ∀ x ∈ F, Algebra.normalizedTrace E L x = 0 → σ x - x = 0 → x = 0)
+    {x : L} (hx : x ∈ F) (h0 : Algebra.normalizedTrace E L x = 0) :
+    ∃ y ∈ F, Algebra.normalizedTrace E L y = 0 ∧ σ y - y = x := by
   have hle : E.normalizedTraceKer F ≤ F.toSubmodule := inf_le_left
   have : FiniteDimensional K F.toSubmodule := ‹FiniteDimensional K F›
   have : FiniteDimensional K (E.normalizedTraceKer F) :=
@@ -259,17 +247,15 @@ theorem exists_sub_eq_of_mem_of_normalizedTrace_eq_zero_of_finite_cover {ι : So
     (A : ι → IntermediateField K L) [∀ n, FiniteDimensional K (A n)]
     (hAF : ∀ n, A n ≤ F) (hcover : ∀ x ∈ F, ∃ n, x ∈ A n)
     (hA : ∀ n x, x ∈ A n → σ x ∈ A n)
-    (hinj : ∀ x ∈ F, normalizedTrace E L x = 0 → σ x - x = 0 → x = 0)
-    {x : L} (hx : x ∈ F) (h0 : normalizedTrace E L x = 0) :
-    ∃ y ∈ F, normalizedTrace E L y = 0 ∧ σ y - y = x := by
+    (hinj : ∀ x ∈ F, Algebra.normalizedTrace E L x = 0 → σ x - x = 0 → x = 0)
+    {x : L} (hx : x ∈ F) (h0 : Algebra.normalizedTrace E L x = 0) :
+    ∃ y ∈ F, Algebra.normalizedTrace E L y = 0 ∧ σ y - y = x := by
   obtain ⟨m, hm⟩ := hcover x hx
-  obtain ⟨y, hy, hy0, he⟩ := exists_sub_eq_of_mem_of_normalizedTrace_eq_zero_of_injective E (A m)
+  obtain ⟨y, hy, hy0, he⟩ := E.exists_sub_eq_of_mem_of_normalizedTrace_eq_zero_of_injective (A m)
     σ hfix (hA m) (fun z hz ↦ hinj z (hAF m hz)) hm h0
   exact ⟨y, hAF m hy, hy0, he⟩
 
-end IntermediateFieldNormalizedTraceKer
-
-end TauCeti
+end IntermediateField
 
 namespace Module.Basis
 

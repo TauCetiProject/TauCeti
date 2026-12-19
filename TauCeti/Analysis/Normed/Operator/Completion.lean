@@ -684,11 +684,7 @@ variable {𝕜 E F : Type*} [NormedField 𝕜] [SeminormedAddCommGroup E] [Norme
 to the completions. -/
 theorem norm_completion_symm_apply_le (e : E ≃L[𝕜] F) {C : ℝ}
     (h : ∀ y, ‖e.symm y‖ ≤ C * ‖y‖) (y : Completion F) : ‖e.completion.symm y‖ ≤ C * ‖y‖ := by
-  have hcomp : (e.symm.completion : Completion F → Completion E) =
-      e.symm.toContinuousLinearMap.completion :=
-    Completion.ext e.symm.completion.continuous e.symm.toContinuousLinearMap.completion.continuous
-      fun x ↦ by simp
-  rw [completion_symm, congrFun hcomp y]
+  rw [completion_symm, coe_completion]
   exact e.symm.toContinuousLinearMap.norm_completion_apply_le h y
 
 end ContinuousLinearEquiv
