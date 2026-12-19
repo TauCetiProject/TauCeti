@@ -8,7 +8,8 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.Continuation.LongNeck.Levels
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.Continuation.LongNeck.LimitOrbit
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.Continuation.LongNeck.Neck
-import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.OffFinset
+import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.End.Levels
+import TauCeti.MeasureTheory.Measure.BubblingSet
 import TauCeti.Order.Filter.AtTopBot
 import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
 
@@ -28,8 +29,9 @@ family.
 
 This file assembles that broken configuration in a closed manifold `M` with an analytic atlas, as
 assumed by the chains of levels it rests on
-(`exists_pos_forall_exists_strictMono_levels_and_tendsto_pantsContinuation_longNeck`, in the
-namespace `TauCeti.SmoothTwoForm.Compatible`). Let `uₖ` be smooth solutions of the family for
+(`exists_pos_forall_exists_strictMono_forall_levels_pantsContinuation_neck`). The main result is
+`exists_pos_forall_exists_strictMono_levels_and_tendsto_pantsContinuation_longNeck`, in the
+namespace `TauCeti.SmoothTwoForm.Compatible`. Let `uₖ` be smooth solutions of the family for
 neck positions `Lₖ q → ∞` on every end, of topological energy at most `A`, asymptotic along each
 end `q` to an orbit `x₁ q` of the outer end Hamiltonian `H'_q`, where `|G_q|, |H_q| ≤ B_q` and
 `|H_q - G_q| ≤ Δ_q`. Along one subsequence, with the energy bound `E₀ = A + ∑ q, (B_q + Δ_q)`:
@@ -136,57 +138,6 @@ private theorem IsNeckLimit.comp {J₁ J₂ : Puncture → ℝ → SmoothAlmostC
   obtain ⟨Z, c, hZ, hcard, hc, hcper, hloc, hfl, hint, hE, hminus, hplus⟩ := h
   exact ⟨Z, c, hZ, hcard, hc, hcper, hloc.comp_tendsto hψ.tendsto_atTop, hfl, hint, hE, hminus,
     hplus⟩
-
-omit [FiniteDimensional ℝ E] [TopologicalSpace M] [IsManifold I (⊤ : ℕ∞) M] [NormedSpace ℝ F] in
-/-- If the readings `z ↦ uₙ(φ'_q(z + (Lₙ q, 0)))` at the neck position of the end `q` converge to
-`c` locally uniformly after applying `e`, off the translates by `(0, 1)` of a finite set `Z` of the
-strip, then far along the strip in either direction, at the points `(s, 0)`, they converge to `c`
-after applying `e`. -/
-private theorem eventually_tendsto_positiveEndChart_add_neck {l : Filter ℝ} (hl : l ≤ cofinite)
-    {q : Puncture} {L : ℕ → Puncture → ℝ} {u : ℕ → ℝ × ℝ → M} {c : ℝ × ℝ → M}
-    {Z : Finset (ℝ × ℝ)}
-    (hloc : TendstoLocallyUniformlyOn
-      (fun n ↦ e ∘ fun z ↦ u n (positiveEndChart q (z + (L n q, 0)))) (e ∘ c) atTop
-      {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Z}) :
-    ∀ᶠ s in l, Tendsto (fun n ↦ e (u n (positiveEndChart q ((s, 0) + (L n q, 0)))))
-      atTop (𝓝 (e (c (s, 0)))) := by
-  -- Away from the heights of the points of `Z`, the points `(s, 0)` avoid it.
-  have hoff : ∀ᶠ s : ℝ in l, ((s, 0) : ℝ × ℝ) ∉ Z := hl
-    ((Z.finite_toSet.preimage (Prod.mk_left_injective 0).injOn).eventually_cofinite_notMem)
-  filter_upwards [hoff] with s hs
-  exact hloc.tendsto_at (by simpa using hs)
-
-omit [FiniteDimensional ℝ E] [NormedSpace ℝ F] in
-/-- **The end orbit of a limit on `S`, read in the positive end chart.** Let maps `uₙ` converge
-pointwise to `v` on `S` off a finite set `Z`, and let the loops of `v` in the end chart `φ_q`
-converge to a one-periodic orbit `y` of `G_q`, pointwise in `M` and uniformly after applying a
-continuous `e`. Then `x(t) = y(±t)` is a one-periodic orbit of the end Hamiltonian `G'_q` of the
-positive end chart `φ'_q`, the loops `t ↦ v(φ'_q(s, t))` converge to `x` as `s → ∞`, pointwise in
-`M` and uniformly after applying `e`, and far out along the end the `uₙ` converge to `v` at the
-points `φ'_q(s, 0)`, after applying `e`. -/
-private theorem exists_mem_periodicSolutions_and_tendsto_positiveEndChart_of_endChart
-    (he : Continuous e) (q : Puncture) {u : ℕ → ℝ × ℝ → M} {v : ℝ × ℝ → M}
-    {Z : Finset (ℝ × ℝ)}
-    (hpt : ∀ z ∈ thricePuncturedSphereReal \ ↑Z, Tendsto (fun n ↦ u n z) atTop (𝓝 (v z)))
-    (hy : ∃ y ∈ periodicSolutions (fun t ↦ σ.hamiltonianVectorField (G q t)) 1,
-      TendstoUniformly (fun s t ↦ e (v (endChart q (q.endSign * s, t)))) (e ∘ y) atTop ∧
-        ∀ t, Tendsto (fun s ↦ v (endChart q (q.endSign * s, t))) atTop (𝓝 (y t))) :
-    ∃ x ∈ periodicSolutions (fun t ↦ σ.hamiltonianVectorField (positiveEndHamiltonian G q t)) 1,
-      (∀ᶠ s in atTop, Tendsto (fun n ↦ e (u n (positiveEndChart q (s, 0)))) atTop
-        (𝓝 (e (v (positiveEndChart q (s, 0)))))) ∧
-      TendstoUniformly (fun s t ↦ e (v (positiveEndChart q (s, t)))) (e ∘ x) atTop ∧
-      ∀ t, Tendsto (fun s ↦ v (positiveEndChart q (s, t))) atTop (𝓝 (x t)) := by
-  obtain ⟨y, hy, hyu, hyp⟩ := hy
-  -- In the positive end chart, the loops of `v` converge to the orbit `t ↦ y(±t)` of `G'_q`.
-  have hx : (fun t ↦ y (q.endSign * t)) ∈
-      periodicSolutions (fun t ↦ σ.hamiltonianVectorField (positiveEndHamiltonian G q t)) 1 :=
-    mem_periodicSolutions_positiveEndHamiltonian_iff.2 (by simpa only [endSign_mul_endSign_mul])
-  -- Far out along the end, the points `φ'_q(s, 0)` lie in `S \ Z`, where the `uₙ` converge to `v`.
-  obtain ⟨a, -, U, -, hUZ, -, hU⟩ := exists_isOpen_subset_sdiff_forall_lt q Z 0
-  refine ⟨_, hx, ?_, tendstoUniformly_comp_positiveEndChart (u := fun z ↦ e (v z)) hyu,
-    fun t ↦ by simpa only [positiveEndChart_mk] using hyp (q.endSign * t)⟩
-  filter_upwards [eventually_gt_atTop a] with s hs
-  exact (he.tendsto _).comp (hpt _ (hUZ (hU (s, 0) hs)))
 
 variable [I.Boundaryless] [CompactSpace M]
 
@@ -547,21 +498,21 @@ theorem exists_pos_forall_exists_strictMono_levels_and_tendsto_pantsContinuation
     m', τ', hτ', htop'', hb', hheavy', hlight', γ', Zl', wl', hγ'last, hγ', hlevels', hmatch'⟩ :=
     hch (hψ₁.comp hψ₂) q
   -- The end orbit `y` of the pair of pants, read in the positive end chart.
+  obtain ⟨y₀, hy₀, hyu₀, hyp₀⟩ := hend q
   obtain ⟨y, hy, hg, hvu, hvp⟩ :=
-    exists_mem_periodicSolutions_and_tendsto_positiveEndChart_of_endChart he.continuous q hpt
-      (hend q)
+    IsNondegenerate.exists_mem_periodicSolutions_and_tendsto_positiveEndChart_of_endChart
+      he.continuous q hpt hy₀ hyu₀ hyp₀
   -- The limits `v` and `c` are limits of the solutions along the end and at the neck position, so
   -- the inner chain runs from `y` to `y'` and the outer chain starts at `y''`.
-  have hcbot := eventually_tendsto_positiveEndChart_add_neck atBot_le_cofinite hlocc
-  have hctop := eventually_tendsto_positiveEndChart_add_neck atTop_le_cofinite hlocc
-  obtain rfl := hmatch' strictMono_id hctop hy'' ((he.continuous.tendsto _).comp (hcp'' 0))
+  have hcs (l : Filter ℝ) (hl : ∀ a, ∀ᶠ s in l, s ≠ a) :=
+    eventually_tendsto_of_forall_fract_snd_notMem (fun _ hz ↦ hlocc.tendsto_at hz) hl
+  obtain rfl := hmatch' strictMono_id (hcs atTop fun _ ↦ eventually_ne_atTop _) hy''
+    ((he.continuous.tendsto _).comp (hcp'' 0))
   exact ⟨Zc, c, hZc, hcardc, hc, hcper, hlocc, hflc, hintc, hEc, y, hy, y', hy', hvu, hvp, hcu',
-    hcp',
-    ⟨m, τ, hτ, htop', hLτ, hb, hheavy, hlight, γ, Zl, wl, hγ, hlevels,
-      hmatch strictMono_id hg hcbot hy hy' ((he.continuous.tendsto _).comp (hvp 0))
-        ((he.continuous.tendsto _).comp (hcp' 0))⟩,
-    m', τ', hτ', htop'', hb', hheavy', hlight', γ', Zl', wl', hcu'', hcp'', hγ'last, hγ',
-    hlevels'⟩
+    hcp', ⟨m, τ, hτ, htop', hLτ, hb, hheavy, hlight, γ, Zl, wl, hγ, hlevels,
+      hmatch strictMono_id hg (hcs atBot fun _ ↦ eventually_ne_atBot _) hy hy'
+        ((he.continuous.tendsto _).comp (hvp 0)) ((he.continuous.tendsto _).comp (hcp' 0))⟩,
+    m', τ', hτ', htop'', hb', hheavy', hlight', γ', Zl', wl', hcu'', hcp'', hγ'last, hγ', hlevels'⟩
 
 end LongNeck
 
