@@ -7,8 +7,8 @@ module
 
 public import TauCeti.Analysis.SpecialFunctions.Hahn.Basic
 import Mathlib.Algebra.BigOperators.Field
+import Mathlib.Data.Nat.Choose.Cast
 import Mathlib.Tactic.FieldSimp
-import Mathlib.Tactic.LinearCombination
 import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Saalschutz
 import TauCeti.RingTheory.Polynomial.Pochhammer
 
@@ -169,18 +169,12 @@ private theorem sum_hahnWeight_mul (a b : ℝ) (k M j : ℕ) :
   obtain ⟨l, rfl⟩ := Nat.exists_eq_add_of_le hi
   have hneg (r s : ℕ) : (ascPochhammer ℝ r).eval (-((r + s : ℕ) : ℝ)) =
       (-1) ^ r * (r + s).factorial / (s.factorial : ℝ) := by
-    rw [ascPochhammer_eval_neg_natCast, Nat.choose_symm_add,
-      ← Nat.add_choose_mul_factorial_mul_factorial r s]
-    push_cast
+    rw [ascPochhammer_eval_neg_natCast, Nat.cast_add_choose ℝ]
     field_simp
-  have hchoose : ((i + l).choose i : ℝ) * i.factorial * l.factorial = (i + l).factorial := by
-    rw [Nat.choose_symm_add, ← Nat.cast_mul, ← Nat.cast_mul,
-      Nat.add_choose_mul_factorial_mul_factorial]
   rw [hahnWeight, show k + (i + l) + j - (k + i) = j + l by omega, Nat.add_sub_cancel_left,
     show ((k + i : ℕ) : ℝ) - ((k + (i + l) + j : ℕ) : ℝ) = -((j + l : ℕ) : ℝ) by push_cast; ring]
   rw [hneg k i, hneg j l, ascPochhammer_add_eval a k i, ascPochhammer_add_eval b j l,
-    ← hchoose]
-  have hpos := Nat.choose_pos (Nat.le_add_right i l)
+    Nat.cast_add_choose ℝ]
   field_simp
   ring
 
@@ -205,20 +199,12 @@ private theorem sum_choose_mul_saalschutz {N n j : ℕ} (hn : n ≤ N) (hj : j �
     have hk : k ≤ N - j := Nat.lt_succ_iff.1 (mem_range.1 hk)
     obtain ⟨l, hl⟩ := Nat.exists_eq_add_of_le hk
     have hNk : N - k = l + j := by omega
-    have hC : ((l + j).factorial : ℝ) = (l + j).choose l * l.factorial * j.factorial := by
-      exact_mod_cast (Nat.choose_symm_add ▸ Nat.add_choose_mul_factorial_mul_factorial l j).symm
-    have hC' : ((k + l).factorial : ℝ) = (k + l).choose k * k.factorial * l.factorial := by
-      exact_mod_cast (Nat.choose_symm_add ▸ Nat.add_choose_mul_factorial_mul_factorial k l).symm
-    have hsign : (-1 : ℝ) ^ (k + l) * ((-1) ^ k * (-1) ^ l) = 1 := by
-      rw [← pow_add, ← mul_pow]; simp
-    have h1 : ((k + l).choose k : ℝ) ≠ 0 := by
-      exact_mod_cast (Nat.choose_pos (Nat.le_add_right k l)).ne'
     rw [hl, Nat.add_sub_cancel_left, show -(N : ℝ) + k = -((N - k : ℕ) : ℝ) by
       rw [Nat.cast_sub (by omega)]; ring, hNk, ascPochhammer_eval_neg_natCast,
-      ascPochhammer_eval_neg_natCast, hC, hC']
-    field_simp (disch := first | assumption | positivity)
-    linear_combination (-(n.choose k : ℝ) * (l + j).choose l * (ascPochhammer ℝ k).eval u *
-      (ascPochhammer ℝ l).eval (u - n + 1 + j + k)) * hsign
+      ascPochhammer_eval_neg_natCast, Nat.cast_add_choose ℝ, Nat.cast_add_choose ℝ, pow_add]
+    -- the signs: each of `(-1) ^ k` and `(-1) ^ l` is `1` or `-1`
+    rcases neg_one_pow_eq_or ℝ k with hk | hk <;> rcases neg_one_pow_eq_or ℝ l with hl | hl <;>
+      rw [hk, hl] <;> field_simp
   rw [sum_congr rfl hterm, ← mul_sum, hS, show -(N : ℝ) - -(n : ℝ) = -((N - n : ℕ) : ℝ) by
     rw [Nat.cast_sub hn]; ring, ascPochhammer_eval_neg_natCast]
   split_ifs with h
@@ -265,13 +251,9 @@ private theorem sum_hahnWeight_mul_term {N n j : ℕ} (hjN : j ≤ N) (k : ℕ) 
       split_ifs with h
       · obtain ⟨M, hM⟩ : ∃ M, N = k + M + j := ⟨N - j - k, by omega⟩
         have hmom := sum_hahnWeight_mul (α + 1) (β + 1) k M j
-        have hC : (N.factorial : ℝ) = N.choose k * k.factorial * (N - k).factorial := by
-          exact_mod_cast (Nat.choose_mul_factorial_mul_factorial (by omega : k ≤ N)).symm
-        have h1 : (N.choose k : ℝ) ≠ 0 := by
-          exact_mod_cast (Nat.choose_pos (by omega : k ≤ N)).ne'
         rw [← hM] at hmom
         rw [hmom, ascPochhammer_eval_eq_mul_of_le (α + 1) hkn, show N - j - k = M by omega,
-          ascPochhammer_eval_neg_natCast, hC,
+          ascPochhammer_eval_neg_natCast, Nat.cast_choose ℝ (by omega : k ≤ N),
           show (n : ℝ) + α + β + 1 - n + 1 + j + k = α + 1 + (β + 1) + k + j by ring, pow_add]
         field_simp (disch := first | assumption | positivity)
       · rw [sum_hahnWeight_mul_of_lt _ _ (by omega), mul_zero, mul_zero]
@@ -423,7 +405,8 @@ theorem sum_hahn_mul_hahn {N n m : ℕ} (hn : n ≤ N) (hm : m ≤ N) {α β : �
           (ascPochhammer ℝ (N - n)).eval (2 * n + α + β + 2)) := by
       rw [show N + 1 = n + (1 + (N - n)) by omega, ascPochhammer_add_eval, ascPochhammer_add_eval]
       simp only [ascPochhammer_one, eval_X, Nat.cast_one]
-      ring_nf
+      rw [show (n : ℝ) + α + β + 1 + n = 2 * n + α + β + 1 by ring,
+        show 2 * (n : ℝ) + α + β + 1 + 1 = 2 * n + α + β + 2 by ring]
     rw [sum_hahn_mul_hahn_self hn hα, hsplit]
     ring
   · rw [sum_hahn_mul_hahn_of_ne hn hm h hα hα', mul_zero]
