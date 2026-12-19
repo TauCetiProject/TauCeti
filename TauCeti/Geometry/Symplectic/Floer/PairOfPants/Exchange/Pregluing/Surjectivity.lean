@@ -6,7 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Exchange.Pregluing.Gluing
-import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev.Newton.Family
+import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev.Exhaustion
+import TauCeti.Geometry.Symplectic.Floer.Sobolev.Conformal.Newton.Family
 
 /-!
 # Members of the input-exchange family converging to a broken configuration are glued solutions
@@ -256,10 +257,12 @@ exists_pos_eventually_exists_rightInverse_ae_eq_orthonormalJet_sub_preglueAffine
   exact ω.exists_pos_forall_eventually_exists_rightInverse_ae_eq_orthonormalJet_sub
     (Ks := fun _ z x ↦ exchangePerturbation H c (Complex.equivRealProdCLM.symm z) x 1)
     (Kt := fun _ z x ↦ exchangePerturbation H c (Complex.equivRealProdCLM.symm z) x Complex.I)
-    (G' := fun _ ↦ G') (w := preglueAffineEnd c 1 inf x u v) hκ
+    (G' := fun _ ↦ G') (w := preglueAffineEnd c 1 inf x u v)
+    hasBoundedGeometry_cylindricalWeight finite_compl_thricePuncturedSphereReal hp hpt
+    (fun _ ↦ toLp_orthonormalJet_mem_W1p_thricePuncturedSphereReal hpt) hκ
     ((eventually_ge_atTop 1).mono fun _ hR1 ↦ contDiffOn_preglueAffineEnd_inf one_ne_zero hx₂ hxp
       hv hvp hR1 isOpen_thricePuncturedSphereReal hu)
-    hB' hp hpt hCF hJc (fun _ ↦ hGc) hJ'c (fun _ ↦ hG'c) hJC hJ hJ'K hJ'L (fun _ ↦ hG)
+    hB' hCF hJc (fun _ ↦ hGc) hJ'c (fun _ ↦ hG'c) hJC hJ hJ'K hJ'L (fun _ ↦ hG)
     (fun _ ↦ hG'K) (fun _ ↦ hG'L) (fun _ ↦ hKs) (fun _ ↦ hKt) hQ hR hw hwF hwj hwlim
 
 end TauCeti.SymplecticForm
