@@ -30,6 +30,8 @@ norm** `MonoidHom.twistedNorm τ p δ` is the ordered product
 * `MonoidHom.twistedNorm`: the `p`-th twisted norm of `δ` under `τ : M →* M`.
 * `MonoidHom.twistedNorm_zero` and `MonoidHom.twistedNorm_succ`: defining recurrence.
 * `MonoidHom.twistedNorm_mem`: twisted norms of elements of a `τ`-stable submonoid lie in it.
+* `MonoidHom.iterate_smul_apply_eq_twistedNorm_smul`: the iterates of `c • φ`, for a function `φ`
+  that is equivariant along `τ`.
 * `MonoidHom.iterate_mul_map_eq_twistedNorm_mul`: the iterates of `x ↦ c * τ x` are
   `v ↦ twistedNorm τ i c * τ^[i] v`.
 * `MonoidHom.map_twistedNorm`: a monoid homomorphism intertwining `τ` and `τ'` carries
@@ -90,14 +92,23 @@ theorem twistedNorm_mem (τ : M →* M) {S : Type*} [SetLike S M] [SubmonoidClas
   | zero => rw [twistedNorm_zero]; exact one_mem H
   | succ p ih => rw [twistedNorm_succ]; exact mul_mem hδ (hτ _ ih)
 
+/-- Let `φ` be a function on a set with an action of a monoid `M`, with `φ (a • v) = τ a • φ v` for
+an endomorphism `τ` of `M`. The `n`-th iterate of `c • φ` is the `n`-th iterate of `φ` scaled by the
+twisted norm `c * τ c * ⋯ * τ^(n - 1) c`. The monoid need not be commutative. -/
+theorem iterate_smul_apply_eq_twistedNorm_smul {V : Type*} [MulAction M V]
+    (τ : M →* M) {φ : V → V} (hφ : ∀ (a : M) (v : V), φ (a • v) = τ a • φ v) (c : M) (n : ℕ)
+    (v : V) : (c • φ)^[n] v = τ.twistedNorm n c • φ^[n] v := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    simp only [Function.iterate_succ_apply', ih, Pi.smul_apply, hφ, smul_smul,
+      twistedNorm_succ]
+
 /-- The iterates of the twisted multiplication `x ↦ c * τ x` are given by the twisted norms of
 `c`: `(x ↦ c * τ x)^[i] v = twistedNorm τ i c * τ^[i] v`. -/
 theorem iterate_mul_map_eq_twistedNorm_mul (τ : M →* M) (c : M) (i : ℕ) (v : M) :
-    (fun x ↦ c * τ x)^[i] v = twistedNorm τ i c * τ^[i] v := by
-  induction i with
-  | zero => simp
-  | succ i ih =>
-    simp [Function.iterate_succ_apply', ih, twistedNorm_succ, mul_assoc]
+    (fun x ↦ c * τ x)^[i] v = twistedNorm τ i c * τ^[i] v :=
+  τ.iterate_smul_apply_eq_twistedNorm_smul (φ := τ) (map_mul τ) c i v
 
 /-- A monoid homomorphism `f : M →* N` intertwining `τ : M →* M` and `τ' : N →* N` carries
 `twistedNorm τ` to `twistedNorm τ'`. -/
