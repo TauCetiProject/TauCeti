@@ -25,9 +25,9 @@ quotient identifies with Eₑ. Unimodularity descends from L.
 
 * `SquareZeroCycle.Splitting` records the choice of e.
 * `Splitting.quotEquivProd` identifies L/M with (Eₑ/M₀) × ℤ.
-* `Splitting.spanPerpIsometry` identifies M/ℤδ with M₀.
-* `Splitting.ambientIsometry` identifies the ambient quotient with Eₑ.
-* `Splitting.isUnimodular_restrict_perp` gives unimodularity of Eₑ when L is unimodular.
+* `Splitting.spanInfOrthogonalIsometry` identifies M/ℤδ with M₀.
+* `IntegralLattice.isotropicRadicalQuotientIsometry` identifies the ambient quotient with Eₑ.
+* `Splitting.isUnimodular_restrict_orthogonal` gives unimodularity of Eₑ when L is unimodular.
 * `TauCeti.IntegralLattice.SquareZeroCycle.Splitting.saturationIndex_eq_relIndex`: `s` equals the
   relative index of `M ∩ Eₑ` in its saturation inside `Eₑ`.
 ## References
@@ -81,127 +81,106 @@ theorem integralForm_e_nullClass : L.integralForm S.e C.nullClass = 1 :=
   (L.isSymm_integralForm.eq _ _).trans S.integralForm_nullClass_e
 
 /-- The orthogonal complement `Eₑ = (ℤe + ℤδ)^⊥` inside `L`. -/
-noncomputable def perp : Submodule ℤ L :=
+noncomputable def orthogonal : Submodule ℤ L :=
   L.integralForm.orthogonal (Submodule.span ℤ {C.nullClass, S.e})
 
-/-- `Splitting.perp` is the orthogonal complement of `ℤδ + ℤe` under `L.integralForm`. -/
-theorem perp_def : S.perp = L.integralForm.orthogonal (Submodule.span ℤ {C.nullClass, S.e}) := (rfl)
+/-- `Splitting.orthogonal` is the orthogonal complement of `ℤδ + ℤe` under `L.integralForm`. -/
+theorem orthogonal_def :
+    S.orthogonal = L.integralForm.orthogonal (Submodule.span ℤ {C.nullClass, S.e}) := (rfl)
 
 @[simp]
-theorem mem_perp_iff {x : L} :
-    x ∈ S.perp ↔ L.integralForm C.nullClass x = 0 ∧ L.integralForm S.e x = 0 :=
+theorem mem_orthogonal_iff {x : L} :
+    x ∈ S.orthogonal ↔ L.integralForm C.nullClass x = 0 ∧ L.integralForm S.e x = 0 :=
   LinearMap.BilinForm.mem_orthogonal_span_pair_iff
 
-theorem perp_le_nullOrthogonal : S.perp ≤ C.nullOrthogonal :=
+theorem orthogonal_le_nullOrthogonal : S.orthogonal ≤ C.nullOrthogonal :=
   fun _ hx ↦ (C.mem_nullOrthogonal_iff _).mpr
-    ((L.isSymm_integralForm.eq _ _).trans (S.mem_perp_iff.mp hx).1)
+    ((L.isSymm_integralForm.eq _ _).trans (S.mem_orthogonal_iff.mp hx).1)
 
 /-- The plane `ℤδ + ℤe` is complementary to its orthogonal complement `Eₑ`. -/
-theorem isCompl_span_pair_perp : IsCompl (Submodule.span ℤ {C.nullClass, S.e}) S.perp :=
+theorem isCompl_span_pair_orthogonal : IsCompl (Submodule.span ℤ {C.nullClass, S.e}) S.orthogonal :=
   L.isCompl_span_pair_orthogonal C.integralForm_nullClass_self S.integralForm_nullClass_e
 
 /-- The canonical projection `L → Eₑ` along `ℤe + ℤδ`. -/
-noncomputable def projPerp : L →ₗ[ℤ] S.perp :=
-  S.perp.projectionOnto (Submodule.span ℤ {C.nullClass, S.e}) S.isCompl_span_pair_perp.symm
+noncomputable def projOrthogonal : L →ₗ[ℤ] S.orthogonal :=
+  S.orthogonal.projectionOnto (Submodule.span ℤ {C.nullClass, S.e})
+    S.isCompl_span_pair_orthogonal.symm
 
-/-- `Splitting.projPerp` is the projection onto `Eₑ` along the complementary plane `ℤδ + ℤe`. -/
-theorem projPerp_def :
-    S.projPerp =
-      S.perp.projectionOnto (Submodule.span ℤ {C.nullClass, S.e}) S.isCompl_span_pair_perp.symm :=
+/-- The projection onto `Eₑ` along the complementary plane `ℤδ + ℤe`. -/
+theorem projOrthogonal_def :
+    S.projOrthogonal =
+      S.orthogonal.projectionOnto (Submodule.span ℤ {C.nullClass, S.e})
+        S.isCompl_span_pair_orthogonal.symm :=
   (rfl)
 
 /-- Explicit formula for projection onto the orthogonal complement of the plane. -/
-theorem coe_projPerp (x : L) :
-    (S.projPerp x : L) = x - L.integralForm C.nullClass x • S.e -
+theorem coe_projOrthogonal (x : L) :
+    (S.projOrthogonal x : L) = x - L.integralForm C.nullClass x • S.e -
       (L.integralForm S.e x - L.integralNorm S.e * L.integralForm C.nullClass x) • C.nullClass :=
   L.coe_projectionOnto_orthogonal_span_pair
     C.integralForm_nullClass_self S.integralForm_nullClass_e x
 
 /-- Decomposition of any vector `x ∈ L` along `e`, `δ`, and `Eₑ`. -/
-theorem eq_add_projPerp (x : L) :
+theorem eq_add_projOrthogonal (x : L) :
     x = L.integralForm C.nullClass x • S.e +
       (L.integralForm S.e x - L.integralNorm S.e * L.integralForm C.nullClass x) • C.nullClass +
-      S.projPerp x := by
-  rw [S.coe_projPerp]; abel
+      S.projOrthogonal x := by
+  rw [S.coe_projOrthogonal]; abel
 
 @[simp]
-theorem projPerp_of_mem_perp (y : S.perp) : S.projPerp y = y :=
-  Submodule.projectionOnto_apply_left S.isCompl_span_pair_perp.symm y
+theorem projOrthogonal_of_mem_orthogonal (y : S.orthogonal) : S.projOrthogonal y = y :=
+  Submodule.projectionOnto_apply_left S.isCompl_span_pair_orthogonal.symm y
 
-theorem coe_projPerp_of_mem_nullOrthogonal (x : C.nullOrthogonal) :
-    (S.projPerp x : L) = x - L.integralForm S.e x • C.nullClass := by
+theorem coe_projOrthogonal_of_mem_nullOrthogonal (x : C.nullOrthogonal) :
+    (S.projOrthogonal x : L) = x - L.integralForm S.e x • C.nullClass := by
   have hx : L.integralForm C.nullClass x = 0 :=
     (L.isSymm_integralForm.eq _ _).trans ((C.mem_nullOrthogonal_iff _).mp x.property)
-  simp only [S.coe_projPerp, hx, zero_smul, sub_zero, mul_zero]
+  simp only [S.coe_projOrthogonal, hx, zero_smul, sub_zero, mul_zero]
 
 @[simp]
-theorem projPerp_nullClass : S.projPerp C.nullClass = 0 :=
-  Submodule.projectionOnto_apply_of_mem_right S.isCompl_span_pair_perp.symm
+theorem projOrthogonal_nullClass : S.projOrthogonal C.nullClass = 0 :=
+  Submodule.projectionOnto_apply_of_mem_right S.isCompl_span_pair_orthogonal.symm
     (subset_span (by simp))
 
 @[simp]
-theorem projPerp_e : S.projPerp S.e = 0 :=
-  Submodule.projectionOnto_apply_of_mem_right S.isCompl_span_pair_perp.symm
+theorem projOrthogonal_e : S.projOrthogonal S.e = 0 :=
+  Submodule.projectionOnto_apply_of_mem_right S.isCompl_span_pair_orthogonal.symm
     (subset_span (by simp))
 
 /-- The orthogonal complement of the splitting plane in a unimodular lattice is unimodular. -/
-theorem isUnimodular_restrict_perp (hL : L.IsUnimodular) : (L.restrict S.perp).IsUnimodular :=
+theorem isUnimodular_restrict_orthogonal (hL : L.IsUnimodular) :
+    (L.restrict S.orthogonal).IsUnimodular :=
   L.isUnimodular_restrict_orthogonal_span_pair
     C.integralForm_nullClass_self S.integralForm_nullClass_e hL
 
-/-- The canonical isometry from the radical quotient of `δ^⊥` onto `Eₑ`. -/
-noncomputable def ambientIsometry [L.IsNondegenerate] :
-    Isometry (L.restrict C.nullOrthogonal).radicalQuotient (L.restrict S.perp) :=
-  restrictRadicalQuotientIsometry S.perp_le_nullOrthogonal (by
-    rw [C.nullOrthogonal_def]
-    exact L.isCompl_comap_orthogonal_span_pair_ker
-      C.integralForm_nullClass_self S.integralForm_nullClass_e)
-
-@[simp]
-theorem ambientIsometry_carrierEquiv_symm_apply [L.IsNondegenerate] (y : S.perp) :
-    S.ambientIsometry.carrierEquiv.symm (L.restrictCarrierEquiv S.perp y) =
-      L.restrictRadicalQuotientMap C.nullOrthogonal ⟨y, S.perp_le_nullOrthogonal y.property⟩ :=
-  restrictRadicalQuotientIsometry_carrierEquiv_symm_apply _ _ y
-
-@[simp]
-theorem ambientIsometry_carrierEquiv_restrictRadicalQuotientMap
-    [L.IsNondegenerate] (x : C.nullOrthogonal) :
-    S.ambientIsometry.carrierEquiv (L.restrictRadicalQuotientMap _ x) =
-      L.restrictCarrierEquiv S.perp (S.projPerp x) := by
-  apply S.ambientIsometry.carrierEquiv.symm.injective
-  rw [LinearEquiv.symm_apply_apply, ambientIsometry_carrierEquiv_symm_apply]
-  symm
-  revert x
-  generalize S.perp_le_nullOrthogonal = h
-  revert h
-  rw [C.nullOrthogonal_def]
-  exact fun _ x ↦ L.restrictRadicalQuotientMap_projectionOnto_orthogonal_span_pair
-    C.integralForm_nullClass_self S.integralForm_nullClass_e x
-
 /-- The intersection `M₀ = M ∩ Eₑ` inside `Eₑ`. -/
-noncomputable def spanPerp : Submodule ℤ S.perp :=
-  C.spanSubmodule.comap S.perp.subtype
+noncomputable def spanInfOrthogonal : Submodule ℤ S.orthogonal :=
+  C.spanSubmodule.comap S.orthogonal.subtype
 
-/-- `Splitting.spanPerp` is the preimage of `C.spanSubmodule` in `S.perp`. -/
-theorem spanPerp_def : S.spanPerp = C.spanSubmodule.comap S.perp.subtype := (rfl)
+/-- `Splitting.spanInfOrthogonal` is the preimage of `C.spanSubmodule` in `S.orthogonal`. -/
+theorem spanInfOrthogonal_def :
+    S.spanInfOrthogonal = C.spanSubmodule.comap S.orthogonal.subtype := (rfl)
 
 @[simp]
-theorem mem_spanPerp_iff {x : S.perp} : x ∈ S.spanPerp ↔ (x : L) ∈ C.spanSubmodule :=
+theorem mem_spanInfOrthogonal_iff {x : S.orthogonal} :
+    x ∈ S.spanInfOrthogonal ↔ (x : L) ∈ C.spanSubmodule :=
   Iff.rfl
 
-/-- The image of the perpendicular part is the intersection with the cycle span. -/
-theorem map_subtype_spanPerp_eq_inf :
-    S.spanPerp.map S.perp.subtype = C.spanSubmodule ⊓ S.perp := by
-  rw [spanPerp_def, Submodule.map_comap_subtype, inf_comm]
+/-- The image of the orthogonalendicular part is the intersection with the cycle span. -/
+theorem map_subtype_spanInfOrthogonal_eq_inf :
+    S.spanInfOrthogonal.map S.orthogonal.subtype = C.spanSubmodule ⊓ S.orthogonal := by
+  rw [spanInfOrthogonal_def, Submodule.map_comap_subtype, inf_comm]
 
-/-- The perpendicular part maps into the cycle span. -/
-theorem map_subtype_spanPerp_le : S.spanPerp.map S.perp.subtype ≤ C.spanSubmodule :=
-  S.map_subtype_spanPerp_eq_inf.le.trans inf_le_left
+/-- The orthogonalendicular part maps into the cycle span. -/
+theorem map_subtype_spanInfOrthogonal_le :
+    S.spanInfOrthogonal.map S.orthogonal.subtype ≤ C.spanSubmodule :=
+  S.map_subtype_spanInfOrthogonal_eq_inf.le.trans inf_le_left
 
 /-- Projecting a vector of the cycle span `M` onto `Eₑ` lands in `M₀ = M ∩ Eₑ`. -/
-theorem projPerp_mem_spanPerp {u : L} (hu : u ∈ C.spanSubmodule) : S.projPerp u ∈ S.spanPerp := by
-  rw [mem_spanPerp_iff,
-    S.coe_projPerp_of_mem_nullOrthogonal ⟨u, C.spanSubmodule_le_nullOrthogonal hu⟩]
+theorem projOrthogonal_mem_spanInfOrthogonal {u : L} (hu : u ∈ C.spanSubmodule) :
+    S.projOrthogonal u ∈ S.spanInfOrthogonal := by
+  rw [mem_spanInfOrthogonal_iff,
+    S.coe_projOrthogonal_of_mem_nullOrthogonal ⟨u, C.spanSubmodule_le_nullOrthogonal hu⟩]
   exact sub_mem hu (smul_mem _ _ C.nullClass_mem_spanSubmodule)
 
 private theorem mem_span_nullClass_iff_of_mem_span_pair {z : L}
@@ -247,23 +226,23 @@ private theorem planeDeltaEquiv_mk (z : Submodule.span ℤ {C.nullClass, S.e}) :
   rw [LinearMap.quotKerEquivOfSurjective_apply_mk, planeDeltaMap_apply]
 
 private noncomputable def prodEquiv :
-    (S.perp × ↥(Submodule.span ℤ {C.nullClass, S.e})) ≃ₗ[ℤ] L :=
-  Submodule.prodEquivOfIsCompl _ _ S.isCompl_span_pair_perp.symm
+    (S.orthogonal × ↥(Submodule.span ℤ {C.nullClass, S.e})) ≃ₗ[ℤ] L :=
+  Submodule.prodEquivOfIsCompl _ _ S.isCompl_span_pair_orthogonal.symm
 
 private theorem span_map_prodEquivOfIsCompl_symm :
     C.spanSubmodule.map S.prodEquiv.symm.toLinearMap =
-      S.spanPerp.prod (ℤ ∙ (⟨C.nullClass, subset_span (by simp)⟩ :
+      S.spanInfOrthogonal.prod (ℤ ∙ (⟨C.nullClass, subset_span (by simp)⟩ :
         Submodule.span ℤ {C.nullClass, S.e})) := by
   ext ⟨y, z⟩
-  rw [Submodule.mem_map_equiv, LinearEquiv.symm_symm, Submodule.mem_prod, mem_spanPerp_iff,
+  rw [Submodule.mem_map_equiv, LinearEquiv.symm_symm, Submodule.mem_prod, mem_spanInfOrthogonal_iff,
     Submodule.mem_span_singleton]
   have he : (S.prodEquiv (y, z) : L) = (y : L) + (z : L) :=
-    Submodule.coe_prodEquivOfIsCompl' S.perp _ S.isCompl_span_pair_perp.symm (y, z)
+    Submodule.coe_prodEquivOfIsCompl' S.orthogonal _ S.isCompl_span_pair_orthogonal.symm (y, z)
   rw [he]
   constructor
   · intro hyz
     have hfz : L.integralForm C.nullClass (z : L) = 0 := by
-      have hy0 : L.integralForm C.nullClass (y : L) = 0 := (S.mem_perp_iff.mp y.property).1
+      have hy0 : L.integralForm C.nullClass (y : L) = 0 := (S.mem_orthogonal_iff.mp y.property).1
       have hyz0 := (C.mem_nullOrthogonal_iff _).mp (C.spanSubmodule_le_nullOrthogonal hyz)
       rwa [L.isSymm_integralForm.eq, map_add, hy0, zero_add] at hyz0
     obtain ⟨a, ha⟩ := Submodule.mem_span_singleton.mp
@@ -278,119 +257,129 @@ private theorem span_map_prodEquivOfIsCompl_symm :
     exact add_mem hy (smul_mem _ _ C.nullClass_mem_spanSubmodule)
 
 /-- The splitting decomposes `L / M` as `(Eₑ / M₀) × ℤ`. -/
-noncomputable def quotEquivProd : (L ⧸ C.spanSubmodule) ≃ₗ[ℤ] (S.perp ⧸ S.spanPerp) × ℤ :=
+noncomputable def quotEquivProd :
+    (L ⧸ C.spanSubmodule) ≃ₗ[ℤ] (S.orthogonal ⧸ S.spanInfOrthogonal) × ℤ :=
   ((Submodule.Quotient.equiv C.spanSubmodule _ S.prodEquiv.symm
       S.span_map_prodEquivOfIsCompl_symm).trans
-    (Submodule.quotientProdEquiv S.spanPerp _)).trans
+    (Submodule.quotientProdEquiv S.spanInfOrthogonal _)).trans
     (LinearEquiv.prodCongr (LinearEquiv.refl ℤ _) S.planeDeltaEquiv)
 
-private theorem prodEquiv_symm_apply_fst (x : L) : (S.prodEquiv.symm x).1 = S.projPerp x := by
-  simpa only [prodEquiv, projPerp] using
-    congrArg Prod.fst (Submodule.prodEquivOfIsCompl_symm_apply S.isCompl_span_pair_perp.symm x)
+private theorem prodEquiv_symm_apply_fst (x : L) : (S.prodEquiv.symm x).1 = S.projOrthogonal x := by
+  simpa only [prodEquiv, projOrthogonal] using
+    congrArg Prod.fst
+      (Submodule.prodEquivOfIsCompl_symm_apply S.isCompl_span_pair_orthogonal.symm x)
 
 private theorem integralForm_nullClass_prodEquiv_symm_snd (x : L) :
     L.integralForm C.nullClass (S.prodEquiv.symm x).2 = L.integralForm C.nullClass x := by
   have hx : x = ((S.prodEquiv.symm x).1 : L) + ((S.prodEquiv.symm x).2 : L) := by
-    rw [← Submodule.coe_prodEquivOfIsCompl' _ _ S.isCompl_span_pair_perp.symm (S.prodEquiv.symm x)]
+    rw [← Submodule.coe_prodEquivOfIsCompl' _ _
+      S.isCompl_span_pair_orthogonal.symm (S.prodEquiv.symm x)]
     exact (S.prodEquiv.apply_symm_apply x).symm
   have hy : L.integralForm C.nullClass ((S.prodEquiv.symm x).1 : L) = 0 := by
     rw [S.prodEquiv_symm_apply_fst]
-    exact (S.mem_perp_iff.mp (S.projPerp x).property).1
+    exact (S.mem_orthogonal_iff.mp (S.projOrthogonal x).property).1
   conv_rhs => rw [hx, map_add, hy, zero_add]
 
 @[simp]
 theorem quotEquivProd_mk (x : L) :
     S.quotEquivProd (Submodule.Quotient.mk x) =
-      (Submodule.Quotient.mk (S.projPerp x), L.integralForm C.nullClass x) := by
+      (Submodule.Quotient.mk (S.projOrthogonal x), L.integralForm C.nullClass x) := by
   simp [quotEquivProd, S.prodEquiv_symm_apply_fst,
     planeDeltaEquiv_mk, S.integralForm_nullClass_prodEquiv_symm_snd]
 
 
 @[simp]
-theorem quotEquivProd_symm_apply (y : S.perp) (a : ℤ) :
+theorem quotEquivProd_symm_apply (y : S.orthogonal) (a : ℤ) :
     S.quotEquivProd.symm (Submodule.Quotient.mk y, a) =
       Submodule.Quotient.mk ((y : L) + a • S.e) := by
   apply S.quotEquivProd.injective
   rw [S.quotEquivProd.apply_symm_apply, S.quotEquivProd_mk]
   ext
-  · simp [S.projPerp_of_mem_perp]
-  · simp [(S.mem_perp_iff.mp y.property).1]
+  · simp [S.projOrthogonal_of_mem_orthogonal]
+  · simp [(S.mem_orthogonal_iff.mp y.property).1]
 
 /-- The torsion submodule of `L / M` is isomorphic to that of `Eₑ / M₀`. -/
 noncomputable def torsionQuotEquiv :
-    Submodule.torsion ℤ (L ⧸ C.spanSubmodule) ≃ₗ[ℤ] Submodule.torsion ℤ (S.perp ⧸ S.spanPerp) :=
+    Submodule.torsion ℤ (L ⧸ C.spanSubmodule) ≃ₗ[ℤ]
+      Submodule.torsion ℤ (S.orthogonal ⧸ S.spanInfOrthogonal) :=
   S.quotEquivProd.torsionEquivOfProdRight
 
 /-- `torsionQuotEquiv` takes a torsion class in `L / M` to the first component of
 `quotEquivProd`. -/
 @[simp]
 theorem coe_torsionQuotEquiv_apply (x : Submodule.torsion ℤ (L ⧸ C.spanSubmodule)) :
-    (S.torsionQuotEquiv x : S.perp ⧸ S.spanPerp) = (S.quotEquivProd x).1 :=
+    (S.torsionQuotEquiv x : S.orthogonal ⧸ S.spanInfOrthogonal) = (S.quotEquivProd x).1 :=
   LinearEquiv.coe_torsionEquivOfProdRight_apply S.quotEquivProd x
 
 /-- The inverse of `torsionQuotEquiv` embeds a torsion class of `Eₑ / M₀` into `L / M` via
 `quotEquivProd.symm (y, 0)`. -/
 @[simp]
-theorem coe_torsionQuotEquiv_symm_apply (y : Submodule.torsion ℤ (S.perp ⧸ S.spanPerp)) :
+theorem coe_torsionQuotEquiv_symm_apply
+    (y : Submodule.torsion ℤ (S.orthogonal ⧸ S.spanInfOrthogonal)) :
     (S.torsionQuotEquiv.symm y : L ⧸ C.spanSubmodule) = S.quotEquivProd.symm (y, 0) :=
   LinearEquiv.coe_torsionEquivOfProdRight_symm_apply S.quotEquivProd y
 
 /-- The saturation index `s = |(L / M)_tors|` equals `|(Eₑ / M₀)_tors|`. -/
 theorem saturationIndex_eq_card_torsion :
-    C.saturationIndex = Nat.card (Submodule.torsion ℤ (S.perp ⧸ S.spanPerp)) :=
+    C.saturationIndex = Nat.card (Submodule.torsion ℤ (S.orthogonal ⧸ S.spanInfOrthogonal)) :=
   C.saturationIndex_def.trans (Nat.card_congr S.torsionQuotEquiv.toEquiv)
 
 /-- The saturation index `s = |(L / M)_tors|` equals the relative index of `M₀ = M ∩ Eₑ` in its
 saturation inside `Eₑ`. -/
 theorem saturationIndex_eq_relIndex :
     C.saturationIndex =
-      S.spanPerp.toAddSubgroup.relIndex
-        (Submodule.saturation (nonZeroDivisors ℤ) S.spanPerp).toAddSubgroup := by
+      S.spanInfOrthogonal.toAddSubgroup.relIndex
+        (Submodule.saturation (nonZeroDivisors ℤ) S.spanInfOrthogonal).toAddSubgroup := by
   rw [S.saturationIndex_eq_card_torsion, Submodule.relIndex_saturation]
 
-private theorem map_spanPerp_le_ker :
-    S.spanPerp.map S.perp.subtype ≤ LinearMap.ker (L.integralForm S.e) := by
+private theorem map_spanInfOrthogonal_le_ker :
+    S.spanInfOrthogonal.map S.orthogonal.subtype ≤ LinearMap.ker (L.integralForm S.e) := by
   intro _ hx
   obtain ⟨y, _, rfl⟩ := Submodule.mem_map.mp hx
   rw [LinearMap.mem_ker, Submodule.subtype_apply]
-  exact (S.mem_perp_iff.mp y.property).2
+  exact (S.mem_orthogonal_iff.mp y.property).2
 
-private theorem sub_smul_nullClass_mem_map_spanPerp (u : C.spanSubmodule) :
-    (u : L) - L.integralForm S.e u • C.nullClass ∈ S.spanPerp.map S.perp.subtype :=
-  ⟨S.projPerp u, S.projPerp_mem_spanPerp u.property,
-    S.coe_projPerp_of_mem_nullOrthogonal ⟨u, C.spanSubmodule_le_nullOrthogonal u.property⟩⟩
+private theorem sub_smul_nullClass_mem_map_spanInfOrthogonal (u : C.spanSubmodule) :
+    (u : L) - L.integralForm S.e u • C.nullClass ∈ S.spanInfOrthogonal.map S.orthogonal.subtype :=
+  ⟨S.projOrthogonal u, S.projOrthogonal_mem_spanInfOrthogonal u.property,
+    S.coe_projOrthogonal_of_mem_nullOrthogonal ⟨u, C.spanSubmodule_le_nullOrthogonal u.property⟩⟩
 
 /-- The canonical isometry `M / ℤδ ≅ M₀ = M ∩ Eₑ`. -/
-noncomputable def spanPerpIsometry :
-    Isometry C.cycleQuotientLattice (L.restrict (S.spanPerp.map S.perp.subtype)) :=
-  restrictRadicalQuotientIsometry S.map_subtype_spanPerp_le
+noncomputable def spanInfOrthogonalIsometry :
+    Isometry C.cycleQuotientLattice (L.restrict (S.spanInfOrthogonal.map S.orthogonal.subtype)) :=
+  restrictRadicalQuotientIsometry S.map_subtype_spanInfOrthogonal_le
     (L.isCompl_comap_ker_restrictRadicalQuotientMap C.nullClass_mem_spanSubmodule
-      C.toCycleQuotient_eq_zero_iff (S.spanPerp.map S.perp.subtype) (L.integralForm S.e)
-      S.integralForm_e_nullClass S.map_spanPerp_le_ker S.sub_smul_nullClass_mem_map_spanPerp)
+      C.toCycleQuotient_eq_zero_iff (S.spanInfOrthogonal.map S.orthogonal.subtype)
+        (L.integralForm S.e)
+      S.integralForm_e_nullClass S.map_spanInfOrthogonal_le_ker
+        S.sub_smul_nullClass_mem_map_spanInfOrthogonal)
 
 @[simp]
-theorem spanPerpIsometry_carrierEquiv_symm_apply
-    (y : S.spanPerp.map S.perp.subtype) :
-    S.spanPerpIsometry.carrierEquiv.symm (L.restrictCarrierEquiv _ y) =
-      C.toCycleQuotient ⟨(y : L), S.map_subtype_spanPerp_le y.property⟩ := by
-  rw [spanPerpIsometry, restrictRadicalQuotientIsometry_carrierEquiv_symm_apply, toCycleQuotient]
+theorem spanInfOrthogonalIsometry_carrierEquiv_symm_apply
+    (y : S.spanInfOrthogonal.map S.orthogonal.subtype) :
+    S.spanInfOrthogonalIsometry.carrierEquiv.symm (L.restrictCarrierEquiv _ y) =
+      C.toCycleQuotient ⟨(y : L), S.map_subtype_spanInfOrthogonal_le y.property⟩ := by
+  rw [spanInfOrthogonalIsometry, restrictRadicalQuotientIsometry_carrierEquiv_symm_apply,
+    toCycleQuotient]
   exact congrArg _ (Subtype.ext (Submodule.coe_inclusion _ _))
 
 @[simp]
-theorem spanPerpIsometry_carrierEquiv_toCycleQuotient (u : C.spanSubmodule) :
-    S.spanPerpIsometry.carrierEquiv (C.toCycleQuotient u) =
-      L.restrictCarrierEquiv (S.spanPerp.map S.perp.subtype)
-        ⟨(S.projPerp u : L), Submodule.mem_map_of_mem (S.projPerp_mem_spanPerp u.property)⟩ := by
-  have hu_span : (S.projPerp u : L) ∈ C.spanSubmodule :=
-    S.mem_spanPerp_iff.mp (S.projPerp_mem_spanPerp u.property)
-  have huv : (⟨(S.projPerp u : L), hu_span⟩ : C.spanSubmodule) =
+theorem spanInfOrthogonalIsometry_carrierEquiv_toCycleQuotient (u : C.spanSubmodule) :
+    S.spanInfOrthogonalIsometry.carrierEquiv (C.toCycleQuotient u) =
+      L.restrictCarrierEquiv (S.spanInfOrthogonal.map S.orthogonal.subtype)
+        ⟨(S.projOrthogonal u : L),
+          Submodule.mem_map_of_mem (S.projOrthogonal_mem_spanInfOrthogonal u.property)⟩ := by
+  have hu_span : (S.projOrthogonal u : L) ∈ C.spanSubmodule :=
+    S.mem_spanInfOrthogonal_iff.mp (S.projOrthogonal_mem_spanInfOrthogonal u.property)
+  have huv : (⟨(S.projOrthogonal u : L), hu_span⟩ : C.spanSubmodule) =
       u - L.integralForm S.e u • ⟨C.nullClass, C.nullClass_mem_spanSubmodule⟩ :=
-    Subtype.ext (S.coe_projPerp_of_mem_nullOrthogonal
+    Subtype.ext (S.coe_projOrthogonal_of_mem_nullOrthogonal
       ⟨u, C.spanSubmodule_le_nullOrthogonal u.property⟩)
-  have hclass : C.toCycleQuotient u = C.toCycleQuotient ⟨(S.projPerp u : L), hu_span⟩ := by
+  have hclass : C.toCycleQuotient u = C.toCycleQuotient ⟨(S.projOrthogonal u : L), hu_span⟩ := by
     rw [huv, map_sub, map_zsmul, C.toCycleQuotient_nullClass, smul_zero, sub_zero]
-  rw [hclass, ← S.spanPerpIsometry_carrierEquiv_symm_apply
-    ⟨(S.projPerp u : L), Submodule.mem_map_of_mem (S.projPerp_mem_spanPerp u.property)⟩,
+  rw [hclass, ← S.spanInfOrthogonalIsometry_carrierEquiv_symm_apply
+    ⟨(S.projOrthogonal u : L),
+      Submodule.mem_map_of_mem (S.projOrthogonal_mem_spanInfOrthogonal u.property)⟩,
     LinearEquiv.apply_symm_apply]
 
 end Splitting

@@ -109,7 +109,7 @@ theorem restrictRadicalQuotientMap_orthogonal_eq_zero_iff [L.IsNondegenerate]
   · intro hx
     have hker : LinearMap.ker (L.form (v : V)) ≤ LinearMap.ker (L.form ((x : L) : V)) := by
       intro u hu
-      rw [← L.range_restrictMap_orthogonal_singleton v, LinearMap.mem_range] at hu
+      rw [← L.range_restrictMap_orthogonal_span_singleton v, LinearMap.mem_range] at hu
       obtain ⟨z, rfl⟩ := hu
       exact L.form_restrictMap_eq_zero_of_mem_radical hx z
     obtain ⟨q, hq⟩ :=
@@ -131,7 +131,7 @@ theorem orthogonal_span_pair_le_orthogonal_span_singleton_left (v w : L) :
     (Submodule.span_le.mpr (Set.singleton_subset_iff.mpr (subset_span (by simp))))
 
 /-- Projecting off the isotropic plane preserves the class in the radical quotient. -/
-theorem restrictRadicalQuotientMap_projectionOnto_orthogonal_span_pair
+private theorem restrictRadicalQuotientMap_projectionOnto_orthogonal_span_pair
     {v w : L} (hv : L.integralForm v v = 0) (hvw : L.integralForm v w = 1)
     (x : L.integralForm.orthogonal (ℤ ∙ v)) :
     L.restrictRadicalQuotientMap _ (Submodule.inclusion
@@ -156,7 +156,7 @@ theorem restrictRadicalQuotientMap_projectionOnto_orthogonal_span_pair
 
 /-- Inside `v^⊥`, the complement `(ℤv + ℤw)^⊥` of the plane is a complement of the kernel `ℤv` of
 the radical-quotient projection. -/
-theorem isCompl_comap_orthogonal_span_pair_ker [L.IsNondegenerate]
+private theorem isCompl_comap_orthogonal_span_pair_ker [L.IsNondegenerate]
     {v w : L} (hv : L.integralForm v v = 0) (hvw : L.integralForm v w = 1) :
     IsCompl ((L.integralForm.orthogonal (span ℤ {v, w})).comap
         (L.integralForm.orthogonal (ℤ ∙ v)).subtype)

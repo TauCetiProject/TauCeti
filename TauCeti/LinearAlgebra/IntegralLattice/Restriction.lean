@@ -43,7 +43,7 @@ The rationalization uses `IntegralLattice.ofIntegralForm` and Mathlib's
 * `TauCeti.IntegralLattice.restrictCarrierEquiv`: the canonical integral carrier equivalence.
 * `TauCeti.IntegralLattice.isEven_restrict_iff`: evenness characterized on the chosen submodule.
 * `TauCeti.IntegralLattice.restrictMap`: the rational extension of the inclusion, characterized by
-  `restrictMap_injective`, `range_restrictMap`, `range_restrictMap_orthogonal_singleton`,
+  `restrictMap_injective`, `range_restrictMap`, `range_restrictMap_orthogonal_span_singleton`,
   `form_restrictMap`, and `map_restrictMap_restrict_carrier`.
 * `TauCeti.IntegralLattice.restrictIsometry`: `restrictMap` as an isometric embedding of rational
   forms; `anisotropic_restrict` passes anisotropy of the rational norm form to restrictions.
@@ -175,7 +175,7 @@ theorem range_restrictMap (L : IntegralLattice V) (S : Submodule ℤ L) :
 
 /-- The rational span of the orthogonal complement of a lattice vector `v` is the kernel of the
 rational pairing functional `L.form v`. -/
-theorem range_restrictMap_orthogonal_singleton (L : IntegralLattice V) (v : L) :
+theorem range_restrictMap_orthogonal_span_singleton (L : IntegralLattice V) (v : L) :
     LinearMap.range (L.restrictMap (L.integralForm.orthogonal (ℤ ∙ v))) =
       LinearMap.ker (L.form (v : V)) := by
   ext u

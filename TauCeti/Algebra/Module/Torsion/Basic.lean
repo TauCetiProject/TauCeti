@@ -496,7 +496,7 @@ noncomputable def torsionEquivOfProdRight [Module.IsTorsionFree R P] (e : M ≃�
         LinearMap.mem_ker.mp
           (LinearMap.torsion_le_ker ((LinearMap.snd R N P).comp e.toLinearMap) hx)
       refine ⟨(e x).1, ?_⟩
-      change e.symm ((e x).1, 0) = x
+      rw [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearMap.inl_apply]
       rw [← h, Prod.mk.eta, e.symm_apply_apply])).symm
 
 /-- The inverse of `LinearEquiv.torsionEquivOfProdRight` embeds a torsion element of `N` via
@@ -504,8 +504,9 @@ noncomputable def torsionEquivOfProdRight [Module.IsTorsionFree R P] (e : M ≃�
 @[simp]
 theorem coe_torsionEquivOfProdRight_symm_apply [Module.IsTorsionFree R P] (e : M ≃ₗ[R] N × P)
     (y : Submodule.torsion R N) :
-    (e.torsionEquivOfProdRight.symm y : M) = e.symm (y, 0) :=
-  (rfl)
+    (e.torsionEquivOfProdRight.symm y : M) = e.symm (y, 0) := by
+  erw [torsionEquivOfProdRight, LinearEquiv.symm_symm, LinearMap.coe_torsionEquivOfInjective_apply,
+    LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearMap.inl_apply]
 
 /-- `LinearEquiv.torsionEquivOfProdRight` takes a torsion element of `M` to the first
 coordinate of `e`. -/
