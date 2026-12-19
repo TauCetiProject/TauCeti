@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Group.Pointwise.Set.Basic
-import Mathlib.Algebra.Group.Action.Pointwise.Set.Basic
 
 /-!
 # Intersections of translates
@@ -27,11 +26,9 @@ namespace Set
 theorem mul_inv_mem_inv_mul_of_inter_nonempty {H : Type*} [Group H] {S T : Set H}
     {x y : H} (hi : ((· * x) '' S ∩ (· * y) '' T).Nonempty) :
     x * y⁻¹ ∈ S⁻¹ * T := by
-  obtain ⟨u, v, ⟨hu, hv⟩, he⟩ :=
-    (op_smul_inter_nonempty_iff (s := S) (t := (· * y) '' T) (x := MulOpposite.op x)).mp hi
-  obtain ⟨w, hw, rfl⟩ := hv
-  change u⁻¹ * (w * y) = x at he
-  rw [← he, ← mul_assoc, mul_inv_cancel_right]
-  exact mul_mem_mul (inv_mem_inv.mpr hu) hw
+  obtain ⟨_, ⟨a, ha, rfl⟩, b, hb, he⟩ := hi
+  refine ⟨a⁻¹, inv_mem_inv.mpr ha, b, hb, ?_⟩
+  rw [inv_mul_eq_iff_eq_mul, ← mul_assoc, eq_mul_inv_iff_mul_eq]
+  exact he
 
 end Set

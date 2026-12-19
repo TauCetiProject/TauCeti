@@ -24,6 +24,14 @@ open scoped ENNReal
 
 namespace MeasureTheory
 
+/-- The measure of the parameters in D that send a point into S is a measurable
+function of the point. -/
+theorem measurable_measure_smul_mem {Z G X : Type*} [MeasurableSpace Z] [MeasurableSpace X]
+    [SMul G X] (ν : Measure Z) [SFinite ν] {f : Z → G} {S : Set X}
+    (hg : MeasurableSet {u : Z × X | f u.1 • u.2 ∈ S}) {D : Set Z} (hd : MeasurableSet D) :
+    Measurable fun x : X ↦ ν {z ∈ D | f z • x ∈ S} :=
+  measurable_measure_prodMk_right ((hd.preimage measurable_fst).inter hg)
+
 /-- The integral over `μ` of the `ν`-measure of parameters in `D` that send `x` into `S`
 equals `μ S * ν D` if each parameter preserves `μ`. -/
 theorem lintegral_measure_smul_mem {Z G X : Type*} [MeasurableSpace Z] [MeasurableSpace X]
@@ -50,8 +58,7 @@ theorem exists_measure_visits_le {Z G X : Type*} [MeasurableSpace Z] [Measurable
     (hs : MeasurableSet S) {D : Set Z} (hd : MeasurableSet D)
     {δ : ℝ≥0∞} (hlt : μ S * ν D < δ * μ univ) :
     ∃ A : Set X, MeasurableSet A ∧ μ A ≠ 0 ∧ ∀ x ∈ A, ν {z ∈ D | f z • x ∈ S} ≤ δ := by
-  have hm : Measurable fun x : X ↦ ν {z ∈ D | f z • x ∈ S} :=
-    measurable_measure_prodMk_right ((hd.preimage measurable_fst).inter hg)
+  have hm := measurable_measure_smul_mem ν hg hd
   refine ⟨_, measurableSet_le hm measurable_const, fun h ↦ hlt.not_ge ?_, fun _ hx ↦ hx⟩
   rw [← lintegral_measure_smul_mem ν hg hμ hs hd, ← lintegral_const]
   exact lintegral_mono_ae ((measure_eq_zero_iff_ae_notMem.mp h).mono

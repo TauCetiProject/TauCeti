@@ -20,6 +20,14 @@ For each positive threshold `r`, a compact set `V` makes the fraction of visits
 outside `V • C` at most `r` for every selected point and every window.
 The general result assumes a weak maximal inequality for an arbitrary family of windows.
 For a doubling family, the maximal inequality applies to the positive indices.
+This return estimate lets us compare nearby trajectories in Basic Lemma 7.5 even
+when the length of the window depends on the pair of starting points.
+
+## References
+
+* G. A. Margulis and G. M. Tomanov, *Invariant measures for actions of unipotent groups
+  over local fields on homogeneous spaces*, Invent. Math. 116 (1994), §7,
+  Basic Lemma 7.5, pp. 372–376.
 -/
 
 public section
@@ -64,8 +72,11 @@ private theorem exists_compact_translates (hc : IsCompact C) {r δ : ℝ≥0∞}
     exact ENNReal.mul_pos hr.ne' hd.ne'
   obtain ⟨i, hi⟩ := iInf_lt_iff.mp hsmall
   have hb := hmax (hmeas i) r
-  refine ⟨K i, _, isCompact_compactCovering H i, lt_of_not_ge (fun hle ↦
-    (hb.trans_lt hi).not_ge (mul_le_mul_right hle r)), ?_⟩
+  let S := {x | ∃ n, r * m (F n) < m (F n ∩ (· • x) ⁻¹' A i)}
+  have hS : μ S < δ := by
+    by_contra! hle
+    exact (hb.trans_lt hi).not_ge (mul_le_mul_right hle r)
+  refine ⟨K i, S, isCompact_compactCovering H i, hS, ?_⟩
   intro x hx hs n
   refine le_of_not_gt fun hh ↦ hs ⟨n, hh.trans_le (measure_mono ?_)⟩
   rintro u ⟨hu, hg⟩

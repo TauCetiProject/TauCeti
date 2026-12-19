@@ -16,10 +16,15 @@ import TauCeti.Algebra.Group.Pointwise.Set.Intersection
 
 `DoublingFamily` consists of increasing symmetric compact neighborhoods of the identity
 at positive indices. The measure of each square is at most a fixed finite multiple of
-the measure of the neighborhood. The center of a
-smaller translate that meets a larger translate belongs to the square
-of the larger neighborhood about its center. This gives a covering estimate for right
-translates and a bound on the union of products with earlier windows.
+the measure of the neighborhood. We use the Vitali covering argument for right translates.
+If a smaller translate meets a larger one, the center of the smaller translate lies
+in the translate of the square of the larger neighborhood.
+
+## References
+
+* G. A. Margulis and G. M. Tomanov, *Invariant measures for actions of unipotent groups
+  over local fields on homogeneous spaces*, Invent. Math. 116 (1994), §7,
+  Basic Lemma 7.5, pp. 372–376.
 -/
 
 @[expose] public section
@@ -64,20 +69,9 @@ private theorem interior_translate {n : ℕ} (hn : 0 < n) (x : H) :
     ((continuous_mul_const x⁻¹).continuousAt (by simpa using h.nhds n hn))⟩
 
 omit [BorelSpace H] [T2Space H] in
-/-- The first positive index supplies a compact neighborhood of the identity. -/
+/-- A topological group with a doubling family is locally compact. -/
 theorem locallyCompactSpace : LocallyCompactSpace H :=
   (h.compact 1 (by decide)).locallyCompactSpace_of_mem_nhds_of_group (h.nhds 1 (by decide))
-
-omit [IsTopologicalGroup H] [T2Space H] [BorelSpace H] in
-/-- A doubling family satisfies the tempering bound on the positive indices with
-the same constant. -/
-theorem measure_biUnion_inv_mul_le {j : ℕ} (hj : 0 < j) :
-    m (⋃ k ∈ Ioo 0 j, (F k)⁻¹ * F j) ≤ D * m (F j) := by
-  refine (measure_mono ?_).trans (h.bound j hj)
-  refine iUnion₂_subset fun k hk ↦ Set.mul_subset_mul ?_ Subset.rfl
-  intro x hx
-  have hkj := h.mono hk.1 hj hk.2.le
-  exact hkj (by simpa using h.symm k hk.1 x⁻¹ hx)
 
 variable [SigmaCompactSpace H] [m.IsMulRightInvariant]
 

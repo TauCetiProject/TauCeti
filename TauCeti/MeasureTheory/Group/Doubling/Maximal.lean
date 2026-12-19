@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.MeasureTheory.Group.Doubling.Covering
-public import TauCeti.MeasureTheory.Group.Action
+public import Mathlib.MeasureTheory.Group.Action
 import TauCeti.MeasureTheory.Group.Action.Fiber
 
 /-!
@@ -15,6 +15,13 @@ import TauCeti.MeasureTheory.Group.Action.Fiber
 We prove a weak-type maximal inequality for averages over a `DoublingFamily` under
 a measure-preserving action. The bound is uniform in the positive index.
 `UniformVisits.lean` applies it to obtain uniform visit estimates.
+The proof uses the Calderón transference principle.
+
+## References
+
+* G. A. Margulis and G. M. Tomanov, *Invariant measures for actions of unipotent groups
+  over local fields on homogeneous spaces*, Invent. Math. 116 (1994), §7,
+  Basic Lemma 7.5, pp. 372–376.
 -/
 
 public section
@@ -27,10 +34,6 @@ namespace MeasureTheory.DoublingFamily
 variable {H X : Type*} [Group H] [MeasurableSpace H] [MeasurableSpace X]
   [MulAction H X] [MeasurableSMul₂ H X] {m : Measure H} {A : Set X}
   {μ : Measure X} [SFinite μ] [SMulInvariantMeasure H X μ]
-
-private theorem measurable_visits {B : Set H} [SFinite m] (hb : MeasurableSet B)
-    (ha : MeasurableSet A) : Measurable fun x : X ↦ m (B ∩ (· • x) ⁻¹' A) :=
-  measurable_measure_prodMk_right ((hb.preimage measurable_fst).inter (measurable_smul ha))
 
 variable [TopologicalSpace H] [IsTopologicalGroup H] [T2Space H] [BorelSpace H]
   [SigmaCompactSpace H] [m.IsMulRightInvariant]
@@ -63,9 +66,12 @@ private theorem finite_bound (ha : MeasurableSet A) (r : ℝ≥0∞)
       (∫⁻ x, m (B ∩ (· • x) ⁻¹' T) ∂μ) = m B * μ T :=
     (lintegral_measure_smul_mem m (f := id) (measurable_smul ht)
       (fun u ↦ measurePreserving_smul u μ) ht hb).trans (mul_comm _ _)
+  have hS : Measurable fun x : X ↦ m (F N ∩ (· • x) ⁻¹' S) :=
+    measurable_measure_smul_mem m (f := id) (measurable_smul hs) hb.measurableSet
+  have hA : Measurable fun x : X ↦ m ((F N * F N) ∩ (· • x) ⁻¹' A) :=
+    measurable_measure_smul_mem m (f := id) (measurable_smul ha) hc.measurableSet
   have hi := lintegral_mono (μ := μ) hp
-  rw [lintegral_const_mul _ (measurable_visits hb.measurableSet hs),
-    lintegral_const_mul _ (measurable_visits hc.measurableSet ha),
+  rw [lintegral_const_mul _ hS, lintegral_const_mul _ hA,
     hv hb.measurableSet hs, hv hc.measurableSet ha] at hi
   apply (ENNReal.mul_le_mul_iff_right (m.measure_pos_of_mem_nhds (h.nhds N hN)).ne'
     hb.measure_lt_top.ne).mp
@@ -88,7 +94,8 @@ theorem maximal_ineq (ha : MeasurableSet A) (r : ℝ≥0∞) :
     by_cases hn : 0 < n
     · simp only [hn, true_and]
       exact measurableSet_lt measurable_const
-        (measurable_visits (h.compact n hn).measurableSet ha)
+        (measurable_measure_smul_mem m (f := id) (measurable_smul ha)
+          (h.compact n hn).measurableSet)
     · simp [hn]
   · intro x hx
     obtain ⟨n, hle, hn, hh⟩ := Set.mem_accumulate.mp hx
