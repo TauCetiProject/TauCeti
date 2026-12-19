@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Complex.LogDeriv
 public import Mathlib.Analysis.Complex.Periodic
 public import Mathlib.Analysis.Complex.UpperHalfPlane.Manifold
+public import Mathlib.Analysis.Normed.Module.MultipliableUniformlyOn
 public import Mathlib.Analysis.Normed.Ring.InfiniteProd
 public import Mathlib.Analysis.SpecialFunctions.Log.Summable
 public import Mathlib.Analysis.Complex.SummableUniformlyOn
@@ -32,17 +33,6 @@ No modular transformation law or formal-series coefficient identity is assumed o
 public noncomputable section
 open Filter Function Topology
 namespace TauCeti
-
-/-- No positive Euler factor vanishes on the open unit disc. -/
-private theorem one_sub_pow_ne_zero_of_norm_lt_one {z : ℂ} (hz : ‖z‖ < 1) (n : ℕ) :
-    1 - z ^ (n + 1) ≠ 0 := by
-  apply sub_ne_zero.mpr
-  intro heq
-  have hp : ‖z ^ (n + 1)‖ < 1 := by
-    rw [norm_pow]
-    exact pow_lt_one₀ (norm_nonneg z) hz n.succ_ne_zero
-  rw [← heq, norm_one] at hp
-  exact (lt_irrefl (1 : ℝ)) hp
 
 /-- The genuine logarithmic Euler term at each positive weight. -/
 @[expose] def eulerLogTerm (b : ℕ → ℕ) (n : ℕ) (z : ℂ) : ℂ :=
@@ -134,6 +124,20 @@ theorem euler_log_summableLocallyUniformlyOn (b : ℕ → ℕ) {C : ℝ} (d : �
 @[expose] def eulerProduct (b : ℕ → ℕ) (z : ℂ) : ℂ :=
   ∏' n : ℕ, (1 - z ^ (n + 1)) ^ b (n + 1)
 
+/-- Exponentiating a finite sum of Euler logarithms gives its finite Euler product. -/
+private theorem exp_sum_eulerLogTerm (b : ℕ → ℕ) (s : Finset ℕ) {z : ℂ} (hz : ‖z‖ < 1) :
+    Complex.exp (∑ n ∈ s, eulerLogTerm b n z) =
+      ∏ n ∈ s, (1 - z ^ (n + 1)) ^ b (n + 1) := by
+  rw [Complex.exp_sum]
+  apply Finset.prod_congr rfl
+  intro n _
+  have hslit : 1 - z ^ (n + 1) ∈ Complex.slitPlane := by
+    simpa only [sub_eq_add_neg] using Complex.mem_slitPlane_of_norm_lt_one
+      (z := -z ^ (n + 1)) (by
+        simpa only [norm_neg, norm_pow] using
+          pow_lt_one₀ (norm_nonneg z) hz (Nat.succ_ne_zero n))
+  rw [eulerLogTerm, Complex.exp_natCast_mul, Complex.exp_log (Complex.slitPlane_ne_zero hslit)]
+
 /-- The summable logarithms give a genuine HasProd to their exponential on the open disc. -/
 theorem euler_hasProd_exp_log (b : ℕ → ℕ) {C : ℝ} (d : ℕ)
     (hb : ∀ n : ℕ, (b (n + 1) : ℝ) ≤ C * ((n + 1 : ℕ) : ℝ) ^ d)
@@ -141,20 +145,15 @@ theorem euler_hasProd_exp_log (b : ℕ → ℕ) {C : ℝ} (d : ℕ)
     HasProd (fun n : ℕ ↦ (1 - z ^ (n + 1)) ^ b (n + 1))
       (Complex.exp (∑' n : ℕ, eulerLogTerm b n z)) := by
   have hs := ((euler_log_summableLocallyUniformlyOn b d hb).summable hz).hasSum
-  have hsum : Tendsto (fun s : Finset ℕ ↦ ∑ n ∈ s, eulerLogTerm b n z)
-      atTop (𝓝 (∑' n : ℕ, eulerLogTerm b n z)) := hs
-  have he := (Complex.continuous_exp.tendsto _).comp hsum
-  change Tendsto (fun s : Finset ℕ ↦ ∏ n ∈ s, (1 - z ^ (n + 1)) ^ b (n + 1))
-    atTop (𝓝 (Complex.exp (∑' n : ℕ, eulerLogTerm b n z)))
-  convert he using 1
-  funext s
-  change (∏ n ∈ s, (1 - z ^ (n + 1)) ^ b (n + 1)) =
-    Complex.exp (∑ n ∈ s, eulerLogTerm b n z)
-  rw [Complex.exp_sum]
-  apply Finset.prod_congr rfl
-  intro n _
-  rw [eulerLogTerm, Complex.exp_natCast_mul,
-    Complex.exp_log (one_sub_pow_ne_zero_of_norm_lt_one hz n)]
+  convert hs.cexp using 1
+  funext n
+  have hslit : 1 - z ^ (n + 1) ∈ Complex.slitPlane := by
+    simpa only [sub_eq_add_neg] using Complex.mem_slitPlane_of_norm_lt_one
+      (z := -z ^ (n + 1)) (by
+        simpa only [norm_neg, norm_pow] using
+          pow_lt_one₀ (norm_nonneg z) hz (Nat.succ_ne_zero n))
+  simp only [Function.comp_apply, eulerLogTerm, Complex.exp_natCast_mul,
+    Complex.exp_log (Complex.slitPlane_ne_zero hslit)]
 
 /-- The actual infinite product equals the exponential of the proved summable logarithms. -/
 theorem eulerProduct_eq_exp (b : ℕ → ℕ) {C : ℝ} (d : ℕ)
@@ -191,11 +190,9 @@ theorem euler_log_term_differentiableAt (b : ℕ → ℕ) (n : ℕ)
   have hn : ‖z ^ (n + 1)‖ < 1 := by
     rw [norm_pow]
     exact pow_lt_one₀ (norm_nonneg z) hz (Nat.succ_ne_zero n)
-  have hre : 0 < (1 - z ^ (n + 1)).re := by
-    simp only [Complex.sub_re, Complex.one_re]
-    linarith [Complex.re_le_norm (z ^ (n + 1))]
   have hslit : 1 - z ^ (n + 1) ∈ Complex.slitPlane := by
-    exact Or.inl hre
+    simpa only [sub_eq_add_neg] using
+      Complex.mem_slitPlane_of_norm_lt_one (z := -z ^ (n + 1)) (by simpa using hn)
   exact ((Complex.differentiableAt_log hslit).comp z hp).const_mul (b (n + 1) : ℂ)
 
 /-- The full summable logarithmic Euler series is holomorphic by local uniform convergence. -/
@@ -258,7 +255,7 @@ theorem eulerReciprocal_holomorphic_ne_zero {h : ℝ} (hh : 0 < h) (b : ℕ → 
     · exact zpow_ne_zero K (Function.Periodic.qParam_ne_zero τ)
 
 /-- Every finite partial product converges uniformly on each strict closed subdisc.
-The proof carries the explicit summable log majorant through exponential on a bounded ball. -/
+The proof uses the explicit summable log majorant and bounded real parts of its sum. -/
 theorem eulerProduct_tendstoUniformlyOn (b : ℕ → ℕ) {C r : ℝ} (d : ℕ)
     (hr1 : r < 1)
     (hb : ∀ n : ℕ, (b (n + 1) : ℝ) ≤ C * ((n + 1 : ℕ) : ℝ) ^ d) :
@@ -279,24 +276,13 @@ theorem eulerProduct_tendstoUniformlyOn (b : ℕ → ℕ) {C r : ℝ} (d : ℕ)
       {z : ℂ | ‖z‖ ≤ r} :=
     (euler_log_tsum_differentiableOn b d hb).continuousOn.mono
       (fun _ hz ↦ hz.trans_lt hr1)
-  have hcompact := hs.image_of_continuousOn hcontinuous
-  have he : TendstoUniformlyOn (fun s : Finset ℕ ↦ fun z : ℂ ↦
-      Complex.exp (∑ n ∈ s, eulerLogTerm b n z))
-      (fun z : ℂ ↦ Complex.exp (∑' n : ℕ, eulerLogTerm b n z)) atTop
-      {z : ℂ | ‖z‖ ≤ r} := fun _ hu ↦ by
-    filter_upwards [hsum _ (hcompact.uniformContinuousAt_of_continuousAt Complex.exp
-      (fun _ _ ↦ Complex.continuous_exp.continuousAt) hu)] with s hs z hz
-    exact hs z hz (Set.mem_image_of_mem _ hz)
+  have he := hsum.comp_cexp
+    ((hs.image_of_continuousOn
+      (Complex.continuous_re.comp_continuousOn hcontinuous)).bddAbove)
   apply Metric.tendstoUniformlyOn_iff.mpr
   intro ε hε
   filter_upwards [Metric.tendstoUniformlyOn_iff.mp he ε hε] with s hs z hz
-  have hp : Complex.exp (∑ n ∈ s, eulerLogTerm b n z) =
-      ∏ n ∈ s, (1 - z ^ (n + 1)) ^ b (n + 1) := by
-    rw [Complex.exp_sum]
-    apply Finset.prod_congr rfl
-    intro n _
-    rw [eulerLogTerm, Complex.exp_natCast_mul,
-      Complex.exp_log (one_sub_pow_ne_zero_of_norm_lt_one (hz.trans_lt hr1) n)]
+  have hp := exp_sum_eulerLogTerm b s (hz.trans_lt hr1)
   rw [eulerProduct_eq_exp b d hb (hz.trans_lt hr1), ← hp]
   exact hs z hz
 
