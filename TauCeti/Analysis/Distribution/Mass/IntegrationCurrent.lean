@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Distribution.Mass.Measure
+public import TauCeti.Analysis.Distribution.Mass.Support
 public import TauCeti.Analysis.Distribution.TestFunction.IntegrationCurrent
 import TauCeti.Analysis.Distribution.TestFunction.TopDegree
 import TauCeti.Analysis.InnerProductSpace.Comass
@@ -19,7 +19,8 @@ integrates test `m`-forms over `Ω`. On an inner product space the pointwise nor
 by `Distribution.mass` is the comass, and the comass of a top-degree form is the absolute value of
 its coefficient in an orthonormal basis
 (`ContinuousAlternatingMap.norm_eq_norm_apply_orthonormalBasis`). This file shows that the mass
-of `[[Ω]]` is the volume of `Ω` and that its mass measure is the volume measure on `Ω`. This is
+of `[[Ω]]` is the volume of `Ω` and that its mass measure is the volume measure on `Ω`. The
+mass-measure identity implies that the current is supported at every point of `Ω`. This is
 the Euclidean model of the comparison between the mass measure of a top-dimensional integration
 current and the Riemannian volume.
 
@@ -39,6 +40,7 @@ and is the restriction `volume.comap (↑)` of the volume of `E` to `Ω`.
 * `Orientation.localMass_integrationCurrent`: the local mass on an open `U` is the volume of
   `Ω ∩ U`.
 * `Orientation.massMeasure_integrationCurrent`: `‖[[Ω]]‖` is the volume measure on `Ω`.
+* `Orientation.subset_dsupport_integrationCurrent`: the support of `[[Ω]]` contains `Ω`.
 
 ## References
 
@@ -158,5 +160,16 @@ theorem massMeasure_integrationCurrent (o : Orientation ℝ E (Fin m)) (hm : fin
     fun U hU => ?_).symm
   rw [hemb.comap_apply, image_preimage_eq_inter_range, Subtype.range_coe_subtype, inter_comm,
     o.localMass_integrationCurrent hm Ω hU, SetLike.setOfPred_mem_eq]
+
+/-- The oriented top-degree integration current is supported at every point of its open domain. -/
+theorem subset_dsupport_integrationCurrent (o : Orientation ℝ E (Fin m))
+    (hm : finrank ℝ E = m) (Ω : Opens E) :
+    (Ω : Set E) ⊆ dsupport
+      (o.integrationCurrent Ω : 𝓓^{n}(Ω, E [⋀^Fin m]→L[ℝ] ℝ) →L[ℝ] ℝ) := by
+  intro x hx
+  have := Measure.IsOpenPosMeasure.comap (volume : Measure E) Ω.isOpen.isOpenEmbedding_subtypeVal
+  have h := support_massMeasure (o.hasLocallyFiniteMass_integrationCurrent (n := n) Ω)
+  rw [o.massMeasure_integrationCurrent hm, Measure.support_eq_univ] at h
+  exact Set.eq_univ_iff_forall.mp h.symm ⟨x, hx⟩
 
 end Orientation
