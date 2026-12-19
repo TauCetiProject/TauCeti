@@ -6,7 +6,7 @@ Authors: Fedor K. Popov, jcguu95
 module
 
 public import TauCeti.Algebra.Vertex.Module.ModeQuotient.Lie.Commutator
-public import TauCeti.RingTheory.Binomial.Convolution
+public import TauCeti.RingTheory.Binomial.IntegerConvolution
 
 /-!
 # The Leibniz identity at a fixed total depth
@@ -79,25 +79,12 @@ theorem generator_leibniz_depth (A : FormalVertexAxioms 𝕜 V)
     rw [← smul_sub, generator_commutator_depth A a b c ij.1 ij.2 s
       (m + k + l - s) (Finset.HasAntidiagonal.mem_antidiagonal.mp hij), Finset.smul_sum]
     exact Finset.sum_congr rfl fun t _ ↦ by rw [smul_smul]
-  rw [Finset.sum_congr rfl hc, Finset.sum_comm]
-  conv_rhs =>
-    rw [Finset.Nat.sum_antidiagonal_eq_sum_range_succ
-      (fun t p : ℕ ↦
-        (Ring.choose (R := ℤ) m t * Ring.choose (R := ℤ) (m + k - t) p) •
-          generator A (((A.field (((A.field a)[[(t : ℤ)]]) b))[[(p : ℤ)]]) c)
-            (m + k + l - s)) s]
-  refine Finset.sum_congr rfl fun t ht ↦ ?_
-  -- Normalize the integer upper argument after specializing the generic scalar identity.
-  have hcoeff : (∑ ij ∈ Finset.HasAntidiagonal.antidiagonal s,
-      Ring.choose (R := ℤ) m ij.1 * Ring.choose (R := ℤ) k ij.2 *
-        Ring.choose (R := ℤ) (ij.1 : ℤ) t) =
-      Ring.choose (R := ℤ) m t * Ring.choose (R := ℤ) (m + k - t) (s - t) := by
-    simpa only [] using
-      TauCeti.Ring.sum_antidiagonal_choose_mul_choose_mul_choose (R := ℤ) m k s t
-        (by have := Finset.mem_range.mp ht; omega)
-  rw [← Finset.sum_smul, hcoeff]
+  rw [Finset.sum_congr rfl hc, Int.sum_antidiagonal_sum_range_choose_smul]
+  refine Finset.sum_congr rfl fun tp htp ↦ ?_
   congr 1
   dsimp only [G]
-  rw [Nat.cast_sub (by have := Finset.mem_range.mp ht; omega)]
+  have hs : (s : ℤ) = (tp.1 : ℤ) + tp.2 := by
+    exact_mod_cast (Finset.HasAntidiagonal.mem_antidiagonal.mp htp).symm
+  rw [hs, add_sub_cancel_left]
 
 end TauCeti.FormalVertexAxioms.ModeQuotient

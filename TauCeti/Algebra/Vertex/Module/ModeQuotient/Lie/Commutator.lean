@@ -40,8 +40,11 @@ theorem generator_commutator (A : FormalVertexAxioms 𝕜 V)
   have h := LinearMap.congr_fun (A.lie_ncoeff_field_eq_sum a b m n hN) c
   simp only [Ring.lie_def, LinearMap.sub_apply, mul_apply_eq_comp,
     LinearMap.sum_apply, LinearMap.smul_apply] at h
-  have hg := congrArg (generatorₗ A d) h
+  let g : V →ₗ[𝕜] ModeQuotient A :=
+    (LinearMap.range A.modeDerivation).mkQ.comp (Finsupp.lsingle d)
+  have hg := congrArg g h
   rw [map_sub, map_sum] at hg
-  simpa only [map_zsmul, generatorₗ_apply] using hg
+  simpa only [map_zsmul, g, LinearMap.comp_apply, Finsupp.lsingle_apply,
+    Submodule.mkQ_apply, mk_single] using hg
 
 end TauCeti.FormalVertexAxioms.ModeQuotient
