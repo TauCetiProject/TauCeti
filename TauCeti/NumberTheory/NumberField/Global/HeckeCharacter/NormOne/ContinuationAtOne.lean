@@ -23,8 +23,6 @@ at `s = 1` and does not vanish at `s = 1` or on the half-line `[1, ∞)`.
 
 ## Main results
 
-* `TauCeti.GlobalNumberFields.HeckeCharacter.shift_ofNormOne`: the base change of an automorphic
-  character of `U(1)` is unitary (`shift = 0`).
 * `HeckeCharacter.exists_analyticAt_one_primeEulerProduct_ofNormOne_ne_zero`: analytic continuation
   and nonvanishing at `s = 1` and on `[1, ∞)` for the partial Euler product of the base change of a
   nonzero-weight character of `U(1)`.
@@ -46,17 +44,6 @@ open Complex IsDedekindDomain NumberField NumberField.InfinitePlace NumberField.
 namespace TauCeti.GlobalNumberFields.HeckeCharacter
 
 variable {E : Type} [Field E] [NumberField E] [IsCMField E]
-
-/-- **The base change of an automorphic character of `U(1)` is unitary**, so its shift vanishes. -/
-@[simp]
-theorem shift_ofNormOne {χ : normOneIdeles (maximalRealSubfield E) E →ₜ* ℂˣ}
-    (hχ : ∀ x : normOneIdeles (maximalRealSubfield E) E,
-      x.val ∈ IdeleGroup.principalSubgroup (𝓞 E) E → χ x = 1) :
-    (ofNormOne χ hχ).shift = 0 := by
-  refine (shift_eq_zero_iff _).mpr fun c ↦ QuotientGroup.induction_on c fun y ↦ ?_
-  rw [ofNormOne_apply_mk]
-  exact norm_val_apply_normOneAutomorphicCharacters
-    ⟨χ, mem_normOneAutomorphicCharacters_iff.mpr hχ⟩ (ideleDivConj y)
 
 /-- **Analytic continuation and nonvanishing at `s = 1` for a CM norm-one base change.** If `χ` is
 an automorphic character of the norm-one torus of a CM field `E` of nonzero weight `e ≠ 0`, then
