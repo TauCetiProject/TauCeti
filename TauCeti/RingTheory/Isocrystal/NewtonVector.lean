@@ -68,8 +68,10 @@ For instance `B(GL₂, (1, 0))` consists of the ordinary vector `(1, 0)` and the
   integer.
 * `TauCeti.const_mem_admissibleNewtonVectors_iff`: for decreasing `μ`, the constant vector
   `(c, …, c)` lies in the admissible set exactly when `n c` is the total of `μ`.
+* `TauCeti.dominates_const_of_mem_admissibleNewtonVectors`: if `n c` is the total of `μ`, then
+  `(c, …, c)` lies below every member of the admissible set.
 * `TauCeti.existsUnique_const_mem_admissibleNewtonVectors`: for `n ≠ 0` and decreasing `μ`, exactly
-  one constant vector, with entries `(∑ μ) / n`, lies in the admissible set.
+  one constant vector lies in the admissible set.
 * `TauCeti.finite_admissibleNewtonVectors`: for every integral vector `μ`, the Newton vectors
   `ν ≼ μ` form a finite set; for decreasing `μ` this is `B(GL_n, μ)`.
 * `TauCeti.sum_twoRhoPairing_eq_sum_twoRhoPairing_intCast_iff`: for Newton vectors `ν_w ≼ μ_w`,
@@ -164,9 +166,20 @@ theorem const_mem_admissibleNewtonVectors_iff {μ : Fin n → ℤ} (hμ : Antito
     Int.cast_sum, isNewtonVector_const_iff]
   exact ⟨fun h ↦ h.2, fun h ↦ ⟨⟨∑ i, μ i, by simpa using h⟩, h⟩⟩
 
-/-- **The minimum of the admissible set at a fixed total.** If `n ≠ 0` and `μ` is a decreasing
-integral vector, exactly one constant vector lies in `TauCeti.admissibleNewtonVectors μ`: the
-vector with every entry `(∑ μ) / n`. -/
+/-- **The basic Newton vector is the minimum of the admissible set.** If `n c` is the total of `μ`,
+then the constant vector `(c, …, c)` lies below every member of `TauCeti.admissibleNewtonVectors μ`
+in the Newton order. For decreasing `μ` it is itself a member
+(`TauCeti.const_mem_admissibleNewtonVectors_iff`). -/
+theorem dominates_const_of_mem_admissibleNewtonVectors {μ : Fin n → ℤ} {ν : Fin n → ℚ}
+    (hν : ν ∈ admissibleNewtonVectors μ) {c : ℚ} (hc : n * c = ((∑ i, μ i : ℤ) : ℚ)) :
+    Dominates (fun _ : Fin n ↦ c) ν := by
+  obtain ⟨hN, hdom⟩ := mem_admissibleNewtonVectors.mp hν
+  rw [dominates_const_iff_nsmul_eq_sum hN.antitone, nsmul_eq_mul, hc, Int.cast_sum]
+  exact (dominates_def.mp hdom).1
+
+/-- **The unique constant admissible Newton vector.** If `n ≠ 0` and `μ` is a decreasing integral
+vector, exactly one constant vector lies in `TauCeti.admissibleNewtonVectors μ`. Its entry `c` is
+determined by `TauCeti.const_mem_admissibleNewtonVectors_iff`. -/
 theorem existsUnique_const_mem_admissibleNewtonVectors {μ : Fin n → ℤ} (hn : n ≠ 0)
     (hμ : Antitone μ) : ∃! c : ℚ, (fun _ : Fin n ↦ c) ∈ admissibleNewtonVectors μ := by
   have hn' : (n : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr hn
