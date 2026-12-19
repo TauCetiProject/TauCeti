@@ -77,13 +77,7 @@ theorem finiteBiorthogonalProjection_ae_eq (F : Lp E p μ) :
     finiteBiorthogonalProjection a b F =ᵐ[μ]
       fun ω ↦ ∑ i, a i ω • (∫ η, conj (b i η) • F η ∂μ) := by
   rw [finiteBiorthogonalProjection_apply]
-  filter_upwards [Lp.coeFn_fun_finsetSum Finset.univ
-    (fun i ↦ (ContinuousLinearMap.toSpanSingleton 𝕜
-      (∫ η, conj (b i η) • F η ∂μ)).compLp (a i)),
-    ae_all_iff.2 (fun i ↦ (ContinuousLinearMap.toSpanSingleton 𝕜
-      (∫ η, conj (b i η) • F η ∂μ)).coeFn_compLp (a i))] with ω hsum hterm
-  exact hsum.trans (Finset.sum_congr rfl fun i _ ↦
-    (hterm i).trans (ContinuousLinearMap.toSpanSingleton_apply 𝕜 _ _))
+  exact Lp.coeFn_sum_toSpanSingleton_compLp a _
 
 /-- Hölder's inequality bounds the finite coordinate operator by the sum of the products of
 the coordinate and test norms. This bound does not require biorthogonality. -/
@@ -147,12 +141,8 @@ theorem integral_conj_smul_sum_toSpanSingleton_compLp
   calc
     _ = ∫ ω, ∑ i, (a i ω * conj (b j ω)) • x i ∂μ := by
       apply integral_congr_ae
-      filter_upwards [Lp.coeFn_fun_finsetSum Finset.univ
-        (fun i ↦ (ContinuousLinearMap.toSpanSingleton 𝕜 (x i)).compLp (a i)),
-        ae_all_iff.2 (fun i ↦ (ContinuousLinearMap.toSpanSingleton 𝕜 (x i)).coeFn_compLp (a i))]
-        with ω hsum hterm
-      simp only [hsum, Finset.smul_sum, hterm, ContinuousLinearMap.toSpanSingleton_apply,
-        smul_smul, mul_comm]
+      filter_upwards [Lp.coeFn_sum_toSpanSingleton_compLp a x] with ω hsum
+      simp only [hsum, Finset.smul_sum, smul_smul, mul_comm]
     _ = ∑ i, (∫ ω, a i ω * conj (b j ω) ∂μ) • x i := by
       rw [integral_finsetSum _ (fun i _ ↦ hint i)]
       simp_rw [integral_smul_const]
@@ -209,14 +199,28 @@ theorem mem_range_finiteBiorthogonalProjection_iff
     simp only [ContinuousLinearMap.coe_coe, map_sum,
       finiteBiorthogonalProjection_toSpanSingleton_compLp a b hab]
 
-/-- The finite coefficient space is closed, even for an infinite-dimensional Banach target. -/
-theorem isClosed_setOf_exists_sum_toSpanSingleton_compLp
+/-- The range of the projection is the submodule spanned by the elementary tensors. -/
+theorem range_finiteBiorthogonalProjection
     (hab : ∀ i j, (∫ ω, a i ω * conj (b j ω) ∂μ) = if i = j then 1 else 0) :
-    IsClosed {F : Lp E p μ | ∃ x : ι → E,
-      ∑ i, (ContinuousLinearMap.toSpanSingleton 𝕜 (x i)).compLp (a i) = F} := by
-  have h := ContinuousLinearMap.IsIdempotentElem.isClosed_range
+    (finiteBiorthogonalProjection a b (E := E)).range =
+      Submodule.span 𝕜 {F | ∃ i x, F = (ContinuousLinearMap.toSpanSingleton 𝕜 x).compLp (a i)} := by
+  apply le_antisymm
+  · intro F hF
+    obtain ⟨x, rfl⟩ := (mem_range_finiteBiorthogonalProjection_iff a b hab F).mp hF
+    exact Submodule.sum_mem _ (fun i _ ↦ Submodule.subset_span ⟨i, x i, rfl⟩)
+  · refine Submodule.span_le.mpr ?_
+    rintro F ⟨i, x, rfl⟩
+    exact ⟨_, finiteBiorthogonalProjection_toSpanSingleton_compLp a b hab i x⟩
+
+omit [Fintype ι] in
+/-- The span of the elementary tensors is closed, even for an infinite-dimensional Banach target. -/
+theorem isClosed_span_toSpanSingleton_compLp [Finite ι]
+    (hab : ∀ i j, (∫ ω, a i ω * conj (b j ω) ∂μ) = if i = j then 1 else 0) :
+    IsClosed (Submodule.span 𝕜 {F : Lp E p μ |
+      ∃ i x, F = (ContinuousLinearMap.toSpanSingleton 𝕜 x).compLp (a i)} : Set (Lp E p μ)) := by
+  let : Fintype ι := Fintype.ofFinite ι
+  rw [← range_finiteBiorthogonalProjection a b hab]
+  exact ContinuousLinearMap.IsIdempotentElem.isClosed_range
     (isIdempotentElem_finiteBiorthogonalProjection a b hab (E := E))
-  simpa only [← mem_range_finiteBiorthogonalProjection_iff a b hab,
-    SetLike.setOfPred_mem_eq] using h
 
 end TauCeti
