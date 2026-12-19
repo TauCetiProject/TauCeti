@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.Morse.Gluing.Homotopy
 public import TauCeti.Geometry.Manifold.Morse.Stable.Continuation.Parametrized.Face
+import TauCeti.Geometry.Manifold.Morse.Stable.Continuation.Dense
 
 /-!
 # The unbroken configurations along a homotopy are dense
@@ -134,15 +135,6 @@ theorem dense_compl_morseParametrizedSpaceBoundary (h : IsParametrizedMorseSmale
   have hwy : Tendsto (fun n ↦ (q n).2) atTop (𝓝 y) := (continuous_snd.tendsto _).comp hqlim
   have hΦwy : Tendsto (fun n ↦ Φ (τ n, (q n).2)) atTop (𝓝 (Φ (t, y))) :=
     (Φ.continuous.tendsto _).comp (hτ.prodMk_nhds hwy)
-  -- Along them the records on the levels converge, for `X₀` and for `-X₁`.
-  have hrec₀ := hX₀.tendsto_upperLevelPoint_of_tendsto_broken
-    (c := (c₀ ⁻¹' Iio (f₀ (x 0))).domRestrict c₀) (fun i ↦ hreg₀ i) (fun i ↦ i.property) hxne hz
-    hy hw₀ (fun n ↦ (hq n).1.2) hwy hs
-  have hrec₁ := (hX₁.neg hf₁).tendsto_upperLevelPoint_of_tendsto_broken
-    (c := ((-c₁) ⁻¹' Iio ((-f₁) (x' 0))).domRestrict (-c₁))
-    (fun i y hy ↦ mfderiv_neg_eq_zero_iff.not.2 (hreg₁ i y (neg_injective hy)))
-    (fun i ↦ i.property) hxne' hz' hy' hw₁ hw₁' hΦwy (s := fun j n ↦ -s' j n) fun j ↦ by
-      simpa only [hX₁.neg_flow hf₁, Flow.reverse_apply, neg_neg, hΦq] using hs' j
   -- So the unbroken configurations through the `q n` converge to the given one.
   refine mem_closure_of_tendsto (b := atTop) (f := fun n : ℕ ↦
     ⟨(τ n, ⟨hX₀.morseLatourCellOfMemUnstableSet c₀ (hq n).1.2,
@@ -154,9 +146,10 @@ theorem dense_compl_morseParametrizedSpaceBoundary (h : IsParametrizedMorseSmale
           ⟨hX₀.morseLatourCellOfMemUnstableSet_notMem_morseLatourCellBoundary c₀ (hq n).1.2,
             (hX₁.neg hf₁).morseLatourCellOfMemUnstableSet_notMem_morseLatourCellBoundary (-c₁)
               (hw₁' n)⟩⟩⟩))
-  refine tendsto_subtype_rng.2 (hτ.prodMk_nhds (Tendsto.prodMk_nhds ?_ ?_)) <;>
-    refine tendsto_subtype_rng.2 ?_ <;> simp only [coe_morseLatourCellOfMemUnstableSet]
-  exacts [hwy.prodMk_nhds hrec₀, hΦwy.prodMk_nhds hrec₁]
+  exact tendsto_subtype_rng.2 (hτ.prodMk_nhds
+    (tendsto_morseLatourCellOfMemUnstableSet_of_tendsto_broken hf₁ hreg₀ hreg₁ hxne hz hy hw₀ hu
+      hxne' hz' hy' hw₁ hv (fun n ↦ (hq n).1.2) hw₁' hwy hΦwy hs fun j ↦
+        by simpa only [hΦq] using hs' j))
 
 /-- **The interiors of the faces along a Morse–Smale homotopy are dense in the boundary.** Under
 the hypotheses of `IsParametrizedMorseSmaleMap.dense_compl_morseParametrizedSpaceBoundary`, for
@@ -170,12 +163,11 @@ theorem dense_morseParametrizedSpaceFaceInterior (h : IsParametrizedMorseSmaleMa
     (hΨ : ContMDiff (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E') ∞ (uncurry Ψ)) {c₀ c₁ : ι → ℝ}
     (hc₀ : ∀ i (x : criticalPoints 𝓘(ℝ, E) f₀), c₀ i ≠ f₀ x)
     (hc₁ : ∀ i (x : criticalPoints 𝓘(ℝ, E') f₁), c₁ i ≠ f₁ x)
-    (hdense₀ : ∀ x y : criticalPoints 𝓘(ℝ, E) f₀, Ioo (f₀ y) (f₀ x) ⊆ closure (range c₀))
-    (hdense₁ : ∀ x y : criticalPoints 𝓘(ℝ, E') f₁, Ioo (f₁ y) (f₁ x) ⊆ closure (range c₁))
-    (x : criticalPoints 𝓘(ℝ, E) f₀) (r : criticalPoints 𝓘(ℝ, E') f₁) :
+    {x : criticalPoints 𝓘(ℝ, E) f₀} {r : criticalPoints 𝓘(ℝ, E') f₁}
+    (hdense₀ : ∀ z : criticalPoints 𝓘(ℝ, E) f₀, Ioo (f₀ z) (f₀ x) ⊆ closure (range c₀))
+    (hdense₁ : ∀ w : criticalPoints 𝓘(ℝ, E') f₁, Ioo (f₁ r) (f₁ w) ⊆ closure (range c₁)) :
     Dense (hX₀.morseParametrizedSpaceFaceInterior Φ hX₁ hf₁ c₀ c₁ hc₀ hc₁ x r) :=
-  IsAdaptedPseudoGradient.dense_morseParametrizedSpaceFaceInterior hc₀ hc₁
-    (fun z ↦ hdense₀ x z) (fun w ↦ hdense₁ w r)
+  IsAdaptedPseudoGradient.dense_morseParametrizedSpaceFaceInterior hc₀ hc₁ hdense₀ hdense₁
     (fun z _ ↦ h.dense_compl_morseParametrizedSpaceBoundary hΨΦ h0 h1 h₀ h₁ hf₀ hf₁ hΨ
       (mfderiv_ne_zero_of_apply_eq hc₀) (mfderiv_ne_zero_of_apply_eq hc₁) z r)
     (fun w _ ↦ h.dense_compl_morseParametrizedSpaceBoundary hΨΦ h0 h1 h₀ h₁ hf₀ hf₁ hΨ

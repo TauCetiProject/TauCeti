@@ -11,12 +11,12 @@ import Mathlib.Geometry.Manifold.Metrizable
 import TauCeti.Geometry.Manifold.IsManifold.Prod
 import TauCeti.Geometry.Manifold.MFDeriv.Prod
 import TauCeti.Geometry.Manifold.Morse.Boundary.OneDimensional
+import TauCeti.Geometry.Manifold.Morse.Examples.Circle.PseudoGradient
 import TauCeti.Geometry.Manifold.Morse.PseudoGradient.Existence
 import TauCeti.Geometry.Manifold.Morse.PseudoGradient.Prod
 import TauCeti.Geometry.Manifold.Morse.Stable.Pair.Prod
 import TauCeti.Geometry.Manifold.TangentCone.Basic
 import TauCeti.Geometry.Manifold.TangentCone.Prod
-import TauCeti.Topology.Neighborhoods
 
 /-!
 # Gluing the broken configurations of a Morse–Smale homotopy
@@ -47,7 +47,7 @@ The proof reduces to the gluing along a single Morse–Smale map
 by trading the parameter for a point of the circle. On the circle `S¹ = ℝ ⧸ 2πℤ` take the height
 function `cos`, with its maximum at `0` and its minimum at `π`, and a pseudo-gradient `Y` adapted to
 it, Morse–Smale since the circle is one-dimensional. Its unstable manifold of `0` is the circle
-minus `π`. For `ε = ±1` the map
+minus `π` (`TauCeti.IsAdaptedPseudoGradient.unstableSet_circleCos_zero`). For `ε = ±1` the map
 
 `φ_ε : S¹ × M → M'`,  `(θ, y) ↦ Ψ ((1 + ε cos θ) / 2) y`
 
@@ -110,83 +110,6 @@ attribute [local instance] isManifold_chartedSpaceProd
 
 local instance morseGluingHomotopyTwoPiPos : Fact (0 < 2 * π) := ⟨two_pi_pos⟩
 
-/-! ### The height function of the circle -/
-
-section Circle
-
-/-- The critical points of the height function of the circle are `0` and `π`. -/
-private theorem eq_zero_or_eq_pi_of_mfderiv_eq_zero {x : AddCircle (2 * π)}
-    (hx : mfderiv 𝓘(ℝ) 𝓘(ℝ) circleCos x = 0) : x = 0 ∨ x = (π : ℝ) :=
-  mem_criticalPoints_circleCos_iff.1 (mem_criticalPoints_iff_mfderiv_eq_zero.2 hx)
-
-private theorem mfderiv_circleCos_zero : mfderiv 𝓘(ℝ) 𝓘(ℝ) circleCos 0 = 0 :=
-  mem_criticalPoints_iff_mfderiv_eq_zero.1 (mem_criticalPoints_circleCos_iff.2 (.inl rfl))
-
-private theorem mfderiv_circleCos_pi : mfderiv 𝓘(ℝ) 𝓘(ℝ) circleCos ((π : ℝ)) = 0 :=
-  mem_criticalPoints_iff_mfderiv_eq_zero.1 (mem_criticalPoints_circleCos_iff.2 (.inr rfl))
-
-variable {Y : (θ : AddCircle (2 * π)) → TangentSpace 𝓘(ℝ) θ}
-  (hY : IsAdaptedPseudoGradient circleCos Y)
-include hY
-
-/-- The unstable manifold of the minimum `π` of the height function of the circle is `{π}`. -/
-private theorem unstableSet_pi :
-    hY.flow.unstableSet ((π : ℝ) : AddCircle (2 * π)) =
-      ({((π : ℝ) : AddCircle (2 * π))} : Set (AddCircle (2 * π))) :=
-  hY.unstableSet_eq_singleton_of_lt fun y hy ↦ by
-    rw [circleCos_pi]
-    exact (neg_one_le_circleCos y).lt_of_ne fun h ↦ hy (circleCos_eq_neg_one_iff.1 h.symm)
-
-/-- The stable manifold of the maximum `0` of the height function of the circle is `{0}`. -/
-private theorem stableSet_zero :
-    hY.flow.stableSet (0 : AddCircle (2 * π)) =
-      ({(0 : AddCircle (2 * π))} : Set (AddCircle (2 * π))) :=
-  hY.stableSet_eq_singleton_of_lt fun y hy ↦ by
-    rw [circleCos_zero]
-    exact (circleCos_le_one y).lt_of_ne fun h ↦ hy (circleCos_eq_one_iff.1 h)
-
-/-- Every point of the circle but the minimum `π` lies on the unstable manifold of the maximum. -/
-private theorem unstableSet_zero :
-    hY.flow.unstableSet (0 : AddCircle (2 * π)) =
-      ({((π : ℝ) : AddCircle (2 * π))} : Set (AddCircle (2 * π)))ᶜ :=
-  hY.unstableSet_eq_compl_of_critical_eq_or_eq (fun _ ↦ eq_zero_or_eq_pi_of_mfderiv_eq_zero)
-    Real.Angle.pi_ne_zero.symm (unstableSet_pi hY)
-
-/-- Every point of the circle but the maximum `0` lies on the stable manifold of the minimum. -/
-private theorem stableSet_pi :
-    hY.flow.stableSet ((π : ℝ) : AddCircle (2 * π)) =
-      ({(0 : AddCircle (2 * π))} : Set (AddCircle (2 * π)))ᶜ :=
-  hY.stableSet_eq_compl_of_critical_eq_or_eq (fun _ hy ↦ (eq_zero_or_eq_pi_of_mfderiv_eq_zero hy))
-    Real.Angle.pi_ne_zero.symm (stableSet_zero hY)
-
-/-- The point `π / 2` lies on the trajectory from the maximum `0` to the minimum `π`. -/
-private theorem coe_pi_div_two_mem_unstableSet_inter_stableSet :
-    ((π / 2 : ℝ) : AddCircle (2 * π)) ∈
-      hY.flow.unstableSet 0 ∩ hY.flow.stableSet ((π : ℝ) : AddCircle (2 * π)) := by
-  have hc : circleCos ((π / 2 : ℝ) : AddCircle (2 * π)) = 0 := by
-    rw [circleCos_coe, cos_pi_div_two]
-  rw [unstableSet_zero hY, stableSet_pi hY]
-  refine ⟨fun hπ ↦ ?_, fun h0 ↦ ?_⟩
-  · rw [mem_singleton_iff.1 hπ, circleCos_pi] at hc
-    norm_num at hc
-  · rw [mem_singleton_iff.1 h0, circleCos_zero] at hc
-    norm_num at hc
-
-/-- At a point of the circle which is not critical, the tangent space of its unstable manifold is
-the whole tangent line: that unstable manifold is the open set `S¹ ∖ {π}`. -/
-private theorem span_mtangentConeAt_unstableSet_eq_top {c θ : AddCircle (2 * π)}
-    (hθ : θ ∈ hY.flow.unstableSet c) (hcrit : mfderiv 𝓘(ℝ) 𝓘(ℝ) circleCos θ ≠ 0) :
-    Submodule.span ℝ (mtangentConeAt 𝓘(ℝ) (hY.flow.unstableSet c) θ) = ⊤ := by
-  have hθπ : θ ≠ (π : ℝ) := by rintro rfl; exact hcrit mfderiv_circleCos_pi
-  rcases eq_zero_or_eq_pi_of_mfderiv_eq_zero (hY.mfderiv_eq_zero_of_mem_unstableSet hθ)
-    with rfl | rfl
-  · exact span_mtangentConeAt_eq_top_of_mem_nhds
-      (unstableSet_zero hY ▸ isOpen_compl_singleton.mem_nhds hθπ)
-  · rw [unstableSet_pi hY] at hθ
-    exact absurd hθ hθπ
-
-end Circle
-
 /-- The parameter `(1 + ε cos θ) / 2` read at a point `θ` of the circle. -/
 private noncomputable def circleParam (ε : ℝ) (θ : AddCircle (2 * π)) : ℝ :=
   (1 + ε * circleCos θ) / 2
@@ -220,7 +143,8 @@ private theorem exists_smulRight_comp_mfderiv_circleCos_apply_eq {θ : AddCircle
   set dh : ℝ →L[ℝ] ℝ := mfderiv 𝓘(ℝ) 𝓘(ℝ) circleCos θ
   have hlin (u : ℝ) : dh u = u * dh 1 := by
     rw [← smul_eq_mul, ← map_smul, smul_eq_mul, mul_one]
-  have hd1 : dh 1 ≠ 0 := fun h1 ↦ hcrit (ContinuousLinearMap.ext_ring (by rw [h1]; rfl))
+  have hd1 : dh 1 ≠ 0 := fun h1 ↦
+    hcrit (ContinuousLinearMap.ext_ring (h1.trans (zero_apply (F := ℝ →L[ℝ] ℝ) 1).symm))
   refine ⟨r / (dh 1 * (ε / 2)), ?_⟩
   -- The tangent line of the circle is `ℝ`, on which the differential is `u ↦ dh u * (ε / 2)`.
   change dh (r / (dh 1 * (ε / 2))) * (ε / 2) = r
@@ -262,6 +186,9 @@ private theorem mfderiv_circleParam_apply
     rw [mfderiv_chartedSpaceOfModelProd_left]
     exact ((hΨ.mdifferentiableAt (by simp)).hasMFDerivAt.comp (θ, y) hG).mfderiv
   rw [hmf]
+  -- The tangent spaces of `S¹ × M` and of `ℝ × M` are `ℝ × E` by definition, so the composite
+  -- applied to `(u, v)` unfolds (`comp_apply`, `prod_apply`) to the right side, but `simp` does not
+  -- rewrite across the `TangentSpace` wrappers.
   rfl
 
 /-- **A Morse–Smale homotopy read over the circle is a Morse–Smale map.** For `ε = ±1`, the map
@@ -302,7 +229,7 @@ private theorem isMorseSmaleMap_circleParam (h : IsParametrizedMorseSmaleMap hX�
   by_cases hcrit : mfderiv 𝓘(ℝ) 𝓘(ℝ) circleCos θ = 0
   · -- At `0` and `π` the parameter is an end, and `φ_ε` is the end along `W^u_{X₀}(a)`.
     have hend : IsMorseSmaleMap hX₀ hX₁ (Ψ (circleParam ε θ)) := by
-      rcases eq_zero_or_eq_pi_of_mfderiv_eq_zero hcrit with rfl | rfl <;>
+      rcases eq_zero_or_eq_pi_of_mfderiv_circleCos_eq_zero hcrit with rfl | rfl <;>
         rcases hε with rfl | rfl <;> norm_num [circleParam, circleCos_pi] <;> assumption
     refine ⟨_, isMorseSmaleMap_iff.1 hend ⟨hy, hs⟩, ?_⟩
     rintro _ ⟨v, hv, rfl⟩
@@ -319,10 +246,9 @@ private theorem isMorseSmaleMap_circleParam (h : IsParametrizedMorseSmaleMap hX�
     refine ⟨_, hpar, ?_⟩
     rintro _ ⟨⟨r, v⟩, hrv, rfl⟩
     obtain ⟨u, hu⟩ := exists_smulRight_comp_mfderiv_circleCos_apply_eq hcrit hεne r
-    refine ⟨u, span_mtangentConeAt_unstableSet_eq_top hY hθ hcrit ▸ Submodule.mem_top, v,
+    refine ⟨u, hY.span_mtangentConeAt_unstableSet_circleCos_eq_top hθ hcrit ▸ Submodule.mem_top, v,
       (Submodule.mem_prod.1 hrv).2, ?_⟩
-    rw [hu]
-    rfl
+    exact congrArg (fun t ↦ D (t, v)) hu
 
 /-- A configuration read over the circle, with its point of the circle on the unstable manifold of
 the maximum and off it, has a parameter in `(0, 1)`. -/
@@ -332,7 +258,7 @@ private theorem mem_Ioo_prod_of_mem_circle (hY : IsAdaptedPseudoGradient circleC
       (fun q : AddCircle (2 * π) × M ↦ Ψ (circleParam ε q.1) q.2) ⁻¹' hX₁.flow.stableSet r) :
     (circleParam ε θ, w) ∈
       Ioo 0 1 ×ˢ hX₀.flow.unstableSet p ∩ uncurry Ψ ⁻¹' hX₁.flow.stableSet r := by
-  rw [hY.unstableSet_prod hX₀, unstableSet_zero hY] at hw
+  rw [hY.unstableSet_prod hX₀, hY.unstableSet_circleCos_zero] at hw
   obtain ⟨⟨hθ, hwu⟩, hws⟩ := hw
   exact ⟨⟨circleParam_mem_Ioo hε hθ0 hθ, hwu⟩, hws⟩
 
@@ -401,7 +327,7 @@ private theorem exists_of_mem_Ioo (hY : IsAdaptedPseudoGradient circleCos Y)
         rw [hY.unstableSet_prod hX₀, hY.stableSet_prod hX₀]
         exact ⟨⟨h0c.1, (hz j).1⟩, ⟨h0c.2, (hz j).2⟩⟩)
       hxne' hz' (y := (θ₀, y))
-      ⟨by rw [hY.unstableSet_prod hX₀, unstableSet_zero hY]; exact ⟨hθπ, hy.1⟩,
+      ⟨by rw [hY.unstableSet_prod hX₀, hY.unstableSet_circleCos_zero]; exact ⟨hθπ, hy.1⟩,
         by simpa only [mem_preimage, hg] using hy.2⟩
       (N := fun j ↦ univ ×ˢ N j) (fun j ↦ prod_mem_nhds univ_mem (hN j)) hN'
       (preimage_inter_mem_nhds hθ0 (by rwa [hg]))
@@ -421,7 +347,7 @@ private theorem exists_of_end (hY : IsAdaptedPseudoGradient circleCos Y)
     ∃ q ∈ Ioo 0 1 ×ˢ hX₀.flow.unstableSet (x 0) ∩ uncurry Ψ ⁻¹' hX₁.flow.stableSet (x' 0),
       q ∈ U ∧ (∃ s : Fin k → ℝ, ∀ j, hX₀.flow (s j) q.2 ∈ N j) ∧
         ∃ s' : Fin l → ℝ, ∀ j, hX₁.flow (s' j) (Ψ q.1 q.2) ∈ N' j := by
-  have ha₁ := coe_pi_div_two_mem_unstableSet_inter_stableSet hY
+  have ha₁ := hY.coe_pi_div_two_mem_unstableSet_inter_stableSet_circleCos
   have hπc := hY.mem_unstableSet_inter_stableSet_self mfderiv_circleCos_pi
   have hx0 := hX₀.mem_unstableSet_inter_stableSet_self (mfderiv_eq_zero_zero hz hy.1)
   obtain ⟨⟨θ, w⟩, hw, hwU, ⟨s, hs⟩, s', hs'⟩ :=

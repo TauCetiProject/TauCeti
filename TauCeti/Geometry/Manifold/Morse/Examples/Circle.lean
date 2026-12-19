@@ -165,6 +165,19 @@ theorem mem_criticalPoints_circleCos_iff {x : AddCircle (2 * π)} :
       rw [show φ = ((2 * k + 1 : ℤ) : ℝ) * π by push_cast; rw [zsmul_eq_mul] at hk; linarith,
         Real.sin_int_mul_pi]
 
+/-- The points of the circle at which the differential of the cosine vanishes are `0` and `π`. -/
+theorem eq_zero_or_eq_pi_of_mfderiv_circleCos_eq_zero {x : AddCircle (2 * π)}
+    (hx : mfderiv 𝓘(ℝ) 𝓘(ℝ) circleCos x = 0) : x = 0 ∨ x = (π : ℝ) :=
+  mem_criticalPoints_circleCos_iff.1 (mem_criticalPoints_iff_mfderiv_eq_zero.2 hx)
+
+/-- The differential of the cosine vanishes at its maximum `0`. -/
+theorem mfderiv_circleCos_zero : mfderiv 𝓘(ℝ) 𝓘(ℝ) circleCos 0 = 0 :=
+  mem_criticalPoints_iff_mfderiv_eq_zero.1 (mem_criticalPoints_circleCos_iff.2 (.inl rfl))
+
+/-- The differential of the cosine vanishes at its minimum `π`. -/
+theorem mfderiv_circleCos_pi : mfderiv 𝓘(ℝ) 𝓘(ℝ) circleCos ((π : ℝ)) = 0 :=
+  mem_criticalPoints_iff_mfderiv_eq_zero.1 (mem_criticalPoints_circleCos_iff.2 (.inr rfl))
+
 -- The bodies are exposed so that objects indexed by these critical points, such as spaces of
 -- trajectories between them, are by definition those of the points `0` and `π` of the circle.
 /-- The maximum `0` of the cosine, as a critical point. -/
