@@ -14,6 +14,7 @@ import TauCeti.MeasureTheory.Group.OrbitCutoff.Discrete
 import TauCeti.NumberTheory.NumberField.Global.Ideles.ArchimedeanZetaIntegral
 import TauCeti.NumberTheory.NumberField.Global.Ideles.FiniteTateIntegral
 import TauCeti.NumberTheory.NumberField.Global.Ideles.Haar
+import TauCeti.NumberTheory.NumberField.Global.Ideles.LocallyCompact
 import TauCeti.NumberTheory.NumberField.Global.Ideles.ThetaSum
 
 /-!
@@ -325,7 +326,7 @@ private theorem integrable_thetaSum_diff_mul_rpow
     simp
   have hint_rc : Integrable (fun b : 𝕀 ↦
       thetaSum d r (b * c) * ((ideleNorm (b * c) : ℝ≥0) : ℝ) ^ (σ + δ)) ν :=
-    (integrable_and_integral_mul_right_cutoffMeasure c hmeas_r hinv_r).1.mpr hint_r
+    (Γ.integrable_cutoffMeasure_mul_right_iff c hmeas_r hinv_r).mpr hint_r
   have hH_meas : Measurable (fun b : 𝕀 ↦
       ((thetaSum d (r / 3) b - thetaSum d (r / 3) (b * c) : ℝ) : ℂ) *
         (χ (QuotientGroup.mk b) : ℂ)) :=
@@ -373,7 +374,10 @@ private theorem integral_thetaSum_diff_eq
         (continuous_coe_ideleNorm (K := K)).measurable).pow_const s)
   have hF1_inv (γ : Γ) (b : 𝕀) : F₁ ((γ : 𝕀) * b) = F₁ b := by
     simp [F₁]
-  have htr := integrable_and_integral_mul_right_cutoffMeasure c hF1_meas hF1_inv
+  have hF1_int_c : Integrable (fun b : 𝕀 ↦ F₁ (b * c)) ν :=
+    (Γ.integrable_cutoffMeasure_mul_right_iff c hF1_meas hF1_inv).mpr hF1_int
+  have hF1_eq : ∫ b : 𝕀, F₁ (b * c) ∂ν = ∫ b : 𝕀, F₁ b ∂ν :=
+    Γ.integral_cutoffMeasure_mul_right c hF1_meas hF1_inv
   have hsplit (b : 𝕀) :
       ((thetaSum d ρ b - thetaSum d ρ (b * c) : ℝ) : ℂ) * (χ (QuotientGroup.mk b) : ℂ) *
           (((ideleNorm b : ℝ≥0) : ℝ) : ℂ) ^ s =
@@ -386,8 +390,7 @@ private theorem integral_thetaSum_diff_eq
     simp only [F₁, Complex.ofReal_sub, hbn]
     linear_combination (thetaSum d ρ (b * c) : ℂ) * (((ideleNorm b : ℝ≥0) : ℝ) : ℂ) ^ s * hχb
   simp_rw [hsplit]
-  dsimp only [ν] at htr ⊢
-  rw [integral_sub hF1_int ((htr.1.mpr hF1_int).const_mul _), integral_const_mul, htr.2]
+  rw [integral_sub hF1_int (hF1_int_c.const_mul _), integral_const_mul, hF1_eq]
   dsimp only [F₁]
   ring
 

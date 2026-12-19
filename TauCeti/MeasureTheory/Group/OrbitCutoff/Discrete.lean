@@ -26,7 +26,9 @@ second countable Hausdorff topological group acting by left multiplication
 (`MeasureTheory.Subgroup.hasOrbitCutoff_of_isClosed`). In particular a discrete subgroup `Γ` of a
 σ-compact Hausdorff topological group `G`, with counting measure, acting on `G` by left
 multiplication has one, and `Γ.cutoffMeasure μ` computes integrals over `Γ \ G` for a left Haar
-measure `μ`: `∫_{Γ\G} ∑_{γ ∈ Γ} f (γ g) dg = ∫_G f dμ` (`Subgroup.integral_cutoffMeasure_tsum`).
+measure `μ`: `∫_{Γ\G} ∑_{γ ∈ Γ} f (γ g) dg = ∫_G f dμ` (`Subgroup.integral_cutoffMeasure_tsum`),
+with right-translation invariance for bi-invariant `μ`
+(`Subgroup.integrable_cutoffMeasure_mul_right_iff` and `Subgroup.integral_cutoffMeasure_mul_right`).
 
 The total mass of `Γ.cutoffMeasure μ` is the covolume `vol(Γ \ G)`: for any fundamental domain `s`
 of the action of `Γ`, the integral over `Γ \ G` of an invariant function is its integral over `s`
@@ -212,6 +214,36 @@ theorem integral_cutoffMeasure_tsum_param [SigmaCompactSpace G]
   have : MeasurableSMul₂ Γ G := measurableSMul₂_of_countable
   exact (hψ.comp
     (measurePreserving_cutoffMeasure (ν := (count : Measure Γ)))).integral_tsum_param m hf
+
+omit [LocallyCompactSpace G] [SecondCountableTopology G] [μ.IsHaarMeasure] in
+/-- **Right-translation invariance of integrability over `Γ \ G`.** For a discrete subgroup `Γ` of
+a σ-compact Hausdorff topological group `G` and a bi-invariant s-finite measure `μ`, right
+translation by `c : G` preserves integrability of a measurable left `Γ`-invariant function against
+`Γ.cutoffMeasure μ`. -/
+theorem integrable_cutoffMeasure_mul_right_iff [SigmaCompactSpace G]
+    [SFinite μ] [μ.IsMulLeftInvariant] [μ.IsMulRightInvariant]
+    {E : Type*} [NormedAddCommGroup E] [MeasurableSpace E] [BorelSpace E]
+    (c : G) {F : G → E} (hF : Measurable F) (hF_inv : ∀ γ : Γ, ∀ g : G, F (γ * g) = F g) :
+    Integrable (fun g ↦ F (g * c)) (Γ.cutoffMeasure μ) ↔ Integrable F (Γ.cutoffMeasure μ) := by
+  have : Countable Γ := Γ.countable_of_discreteTopology
+  have : MeasurableSMul₂ Γ G := measurableSMul₂_of_countable
+  exact (identDistrib_cutoffMeasure_mul_right (ν := (count : Measure Γ)) (μ := μ) c hF
+    hF_inv).integrable_iff
+
+omit [LocallyCompactSpace G] [SecondCountableTopology G] [μ.IsHaarMeasure] in
+/-- **Right-translation invariance of integrals over `Γ \ G`.** For a discrete subgroup `Γ` of a
+σ-compact Hausdorff topological group `G` and a bi-invariant s-finite measure `μ`, right translation
+by `c : G` preserves the integral of a measurable left `Γ`-invariant function against
+`Γ.cutoffMeasure μ`. -/
+theorem integral_cutoffMeasure_mul_right [SigmaCompactSpace G]
+    [SFinite μ] [μ.IsMulLeftInvariant] [μ.IsMulRightInvariant]
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [MeasurableSpace E] [BorelSpace E]
+    (c : G) {F : G → E} (hF : Measurable F) (hF_inv : ∀ γ : Γ, ∀ g : G, F (γ * g) = F g) :
+    ∫ g, F (g * c) ∂Γ.cutoffMeasure μ = ∫ g, F g ∂Γ.cutoffMeasure μ := by
+  have : Countable Γ := Γ.countable_of_discreteTopology
+  have : MeasurableSMul₂ Γ G := measurableSMul₂_of_countable
+  exact (identDistrib_cutoffMeasure_mul_right (ν := (count : Measure Γ)) (μ := μ) c hF
+    hF_inv).integral_eq
 
 /-- The measure computing integrals over `Γ \ G` is not zero. -/
 instance : NeZero (Γ.cutoffMeasure μ) :=

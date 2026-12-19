@@ -5,11 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.MeasureTheory.Group.OrbitCutoff.Discrete
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.NormalizedHaar
 public import TauCeti.NumberTheory.NumberField.Global.Ideles.Congruence
 public import TauCeti.NumberTheory.NumberField.Global.Ideles.InfiniteHaar
-public import TauCeti.NumberTheory.NumberField.Global.Ideles.LocallyCompact
 public import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.Basic
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Units.Haar.FormMeasure
 
@@ -54,9 +52,6 @@ the restricted product of the local Haar measures `d^×x_v` on `K_vˣ` with `d^�
 * `TauCeti.GlobalNumberFields.measureReal_integralUnits_inter_finiteIdeleCongruenceNbhd_ne_zero`:
   the intersection of `Ôˣ` with any finite-idele congruence neighbourhood
   `finiteIdeleCongruenceNbhd d` has nonzero finite-idele Haar measure.
-* `TauCeti.GlobalNumberFields.integrable_and_integral_mul_right_cutoffMeasure`: right translation
-  invariance of integrability and integrals of principal-idele-invariant functions against the
-  cutoff measure of `ideleHaar K`.
 -/
 public section
 
@@ -243,28 +238,6 @@ theorem measureReal_integralUnits_inter_finiteIdeleCongruenceNbhd_ne_zero (d : �
     (measure_mono Set.inter_subset_left).trans_lt
       (isCompact_integralUnits (𝓞 K) K).measure_lt_top
   exact (ENNReal.toReal_pos hpos.ne' hfin.ne).ne'
-
-/-- Right translation by an idele `c` preserves integrability and the integral against the
-principal-idele cutoff measure of `ideleHaar K` for any measurable principal-idele-invariant
-function `F`. -/
-theorem integrable_and_integral_mul_right_cutoffMeasure
-    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [MeasurableSpace E] [BorelSpace E]
-    (c : IdeleGroup (𝓞 K) K) {F : IdeleGroup (𝓞 K) K → E} (hF : Measurable F)
-    (hF_inv : ∀ γ : IdeleGroup.principalSubgroup (𝓞 K) K,
-      ∀ b : IdeleGroup (𝓞 K) K, F ((γ : IdeleGroup (𝓞 K) K) * b) = F b) :
-    let Γ := IdeleGroup.principalSubgroup (𝓞 K) K
-    let ν := Γ.cutoffMeasure (ideleHaar K)
-    (Integrable (fun b ↦ F (b * c)) ν ↔ Integrable F ν) ∧
-      ∫ b, F (b * c) ∂ν = ∫ b, F b ∂ν := by
-  set Γ := IdeleGroup.principalSubgroup (𝓞 K) K
-  have : Countable Γ := Γ.countable_of_discreteTopology
-  let : MeasurableSMul₂ Γ (IdeleGroup (𝓞 K) K) := ⟨by
-    simp only [Subgroup.smul_def, smul_eq_mul, Function.uncurry_def]
-    exact (measurable_subtypeVal.comp measurable_fst).mul measurable_snd⟩
-  have : HasOrbitCutoff (count : Measure Γ) (IdeleGroup (𝓞 K) K) := hasOrbitCutoff_of_properSMul
-  have hid := identDistrib_cutoffMeasure_mul_right (ν := (count : Measure Γ)) (μ := ideleHaar K)
-    c hF hF_inv
-  exact ⟨hid.integrable_iff, hid.integral_eq⟩
 
 end NormAndCutoff
 
