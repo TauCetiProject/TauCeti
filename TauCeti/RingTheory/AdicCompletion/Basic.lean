@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RingTheory.AdicCompletion.Completeness
 
+import TauCeti.Algebra.Module.Submodule.Pointwise
 import TauCeti.RingTheory.Ideal.Operations
 
 /-!
@@ -245,9 +246,8 @@ theorem subsingleton_iff : Subsingleton (AdicCompletion I M) ↔ I • (⊤ : Su
   · simpa only [pow_one] using
       Submodule.Quotient.subsingleton_iff.1 (eval_surjective I M 1).subsingleton
   · have hn : I ^ n • (⊤ : Submodule R M) = ⊤ := by
-      induction n with
-      | zero => simp
-      | succ n ih => rw [pow_succ, Submodule.mul_smul, h, ih]
+      rw [← bot_sup_eq (I ^ n • (⊤ : Submodule R M))]
+      exact Submodule.sup_pow_smul_top_eq_top (by rwa [bot_sup_eq]) n
     have := Submodule.Quotient.subsingleton_iff.2 hn
     exact Subsingleton.elim _ _
 
