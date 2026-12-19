@@ -271,11 +271,12 @@ theorem closure_negGradientStableSet_subset (p : M) :
 coadjoint orbits of `μ p` for the critical points `p` of `f = ‖μ‖²` with `f p ≤ c` is open: its
 complement is the finite union of the strata of critical value greater than `c`, which contains
 the closures of these strata (`closure_negGradientStableSet_subset`). -/
-theorem isOpen_biUnion_negGradientStableSet [T2Space G] [I.Boundaryless] (c : ℝ) :
+theorem isOpen_biUnion_negGradientStableSet [I.Boundaryless] (c : ℝ) :
     IsOpen (⋃ p ∈ criticalPoints I' (momentNormSq μ K), ⋃ (_ : momentNormSq μ K p ≤ c),
       negGradientStableSet I' (momentNormSq μ K)
         ((fun y ↦ Quotient.mk (coadjointRepresentation ℝ I G).orbitRel (μ y)) ⁻¹'
           {Quotient.mk _ (μ p)} ∩ criticalPoints I' (momentNormSq μ K))) := by
+  have : T2Space G := I.t2Space_of_lieGroup ∞
   set q : M → Quotient (coadjointRepresentation ℝ I G).orbitRel := fun y ↦ Quotient.mk _ (μ y)
   set S : Quotient (coadjointRepresentation ℝ I G).orbitRel → Set M := fun O ↦
     negGradientStableSet I' (momentNormSq μ K) (q ⁻¹' {O} ∩ criticalPoints I' (momentNormSq μ K))
@@ -306,7 +307,7 @@ theorem isOpen_biUnion_negGradientStableSet [T2Space G] [I.Boundaryless] (c : �
 /-- **The semistable stratum is open.** In the setting of
 `exists_tendsto_maximalIntegralCurve_neg_mgradient`, the set of points whose trajectory of
 `-grad f`, for `f = ‖μ‖²`, converges into the zero level `μ⁻¹(0)` is open. -/
-theorem isOpen_negGradientStableSet_preimage_zero [T2Space G] [I.Boundaryless] :
+theorem isOpen_negGradientStableSet_preimage_zero [I.Boundaryless] :
     IsOpen (negGradientStableSet I' (momentNormSq μ K) (μ ⁻¹' {0})) := by
   -- The zero level is a coadjoint orbit's critical set: its points are minima of `f ≥ 0`.
   have hzero : (fun y ↦ Quotient.mk (coadjointRepresentation ℝ I G).orbitRel (μ y)) ⁻¹'
