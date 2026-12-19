@@ -17,8 +17,9 @@ so `H¹` vanishes. Surjectivity, rather than bijectivity, is useful for divisibl
 coefficients, like `ℚ_p/ℤ_p` with a nontrivial scalar action. For finite cyclic groups, see
 `TauCeti.RepresentationTheory.Homological.ContCohomology.FiniteCyclic`.
 
-For a split projection of coefficients, if the image of the generator minus the identity contains the
-kernel of the projection, first cohomology of the coefficients and of the retained summand agree.
+For a split projection of coefficients, if the image of the generator minus the identity
+contains the kernel of the projection, first cohomology of the coefficients and of the
+retained summand agree.
 
 ## References
 
