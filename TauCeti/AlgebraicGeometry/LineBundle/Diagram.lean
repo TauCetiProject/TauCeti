@@ -75,10 +75,9 @@ private lemma pullback_map_eq_of_hom_eq {X Y Z : Scheme.{u}} {p : X ⟶ Y} {q : 
   rw [pullbackCompIsoOfEq_rfl, ← cancel_epi ((pullbackComp p q).inv.app L),
     Iso.inv_hom_id_app_assoc]
   apply ObjectProperty.hom_ext
-  -- The object transports in the comparison are identities by `pullback_obj_obj`.
   simp only [Scheme.Modules.pullbackCongr, eqToIso_refl, Iso.trans_refl] at hb
-  simp only [ObjectProperty.FullSubcategory.comp_hom, pullbackComp_inv_app_hom,
-    pullbackComp_hom_app_hom]
+  simp only [ObjectProperty.FullSubcategory.comp_hom,
+    pullbackComp_inv_app_hom, pullbackComp_hom_app_hom]
   exact hb
 
 variable {I : Type u} [SmallCategory I] [IsCofiltered I] {F : I ⥤ Scheme.{u}}
