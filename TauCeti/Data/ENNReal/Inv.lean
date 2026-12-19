@@ -189,6 +189,12 @@ theorem one_div_toReal_inj {s t : ℝ≥0∞} (hs : s ≠ 0) (ht : t ≠ 0) :
   rw [one_div, one_div, ← toReal_inv, ← toReal_inv,
     toReal_eq_toReal_iff' (inv_ne_top.2 hs) (inv_ne_top.2 ht), inv_inj]
 
+/-- Taking the real reciprocal reverses order on nonzero extended nonnegative exponents,
+with the reciprocal of infinity read as zero. -/
+theorem toReal_inv_le_toReal_inv_iff {a b : ℝ≥0∞} (ha : a ≠ 0) (hb : b ≠ 0) :
+    (a⁻¹).toReal ≤ (b⁻¹).toReal ↔ b ≤ a := by
+  rw [toReal_le_toReal (inv_ne_top.2 ha) (inv_ne_top.2 hb), ENNReal.inv_le_inv]
+
 /-- An exponent `r ≠ 0` with `1 / r ≤ 1 / 2` satisfies `2 ≤ r`. Along a Strichartz admissible
 pair this is the fact that the space exponent `r` lies on the `L^r` side of `L²`. -/
 theorem two_le_of_toReal_inv_le {r : ℝ≥0∞} (hr : r ≠ 0) (h : (r⁻¹).toReal ≤ 2⁻¹) : 2 ≤ r := by

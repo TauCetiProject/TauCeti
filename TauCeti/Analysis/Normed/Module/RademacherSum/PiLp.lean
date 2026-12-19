@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Normed.Module.RademacherSum.TypeCotype
 import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
+import TauCeti.Data.ENNReal.Inv
 
 /-!
 # Type and cotype obstructions from disjoint coordinates
@@ -38,10 +39,7 @@ theorem rademacherSecondMoment_piLp_single [SeminormedAddCommGroup E] (x : E) :
       (Fintype.card ι : ℝ) ^ (r⁻¹).toReal * ‖x‖ := by
   have hn (ε : ι → ℤˣ) : ‖∑ i, ε i • PiLp.single (β := fun _ : ι ↦ E) r i x‖ =
       (Fintype.card ι : ℝ) ^ (r⁻¹).toReal * ‖x‖ := by
-    calc
-      _ = ‖WithLp.toLp r (Function.const ι x)‖ :=
-        PiLp.norm_eq_of_forall_norm_eq fun j ↦ by simp [Pi.single_apply]
-      _ = _ := by simpa [one_div] using PiLp.norm_toLp_const' (p := r) x
+    exact PiLp.norm_eq_card_rpow_mul_of_forall_norm_eq _ fun j ↦ by simp [Pi.single_apply]
   rw [rademacherSecondMoment_def]
   simp_rw [hn]
   simp [Real.sqrt_sq (mul_nonneg (Real.rpow_nonneg (Nat.cast_nonneg _) _) (norm_nonneg x))]
@@ -51,17 +49,14 @@ variable [Fact (1 ≤ t)] [Fact (1 ≤ s)] {C : ℝ≥0}
 omit [DecidableEq ι] in
 /-- Disjoint coordinates force this dimension-dependent lower bound on every type
 constant of a homogeneous finite ℓ^r sum with nonzero fibre. -/
-theorem HasType.card_rpow_le [NormedAddCommGroup E] [Nontrivial E]
+theorem HasType.piLp_card_rpow_le [NormedAddCommGroup E] [Nontrivial E]
     (h : HasType (PiLp r fun _ : ι ↦ E) t C) :
     (Fintype.card ι : ℝ) ^ (r⁻¹).toReal ≤ C * (Fintype.card ι : ℝ) ^ (t⁻¹).toReal := by
   classical
   obtain ⟨x, hx⟩ := exists_ne (0 : E)
   have hn : ‖WithLp.toLp t (fun i : ι ↦ PiLp.single (β := fun _ : ι ↦ E) r i x)‖ =
-      (Fintype.card ι : ℝ) ^ (t⁻¹).toReal * ‖x‖ := by
-    calc
-      _ = ‖WithLp.toLp t (Function.const ι x)‖ :=
-        PiLp.norm_eq_of_forall_norm_eq fun i ↦ by simp
-      _ = _ := by simpa [one_div] using PiLp.norm_toLp_const' (p := t) x
+      (Fintype.card ι : ℝ) ^ (t⁻¹).toReal * ‖x‖ :=
+    PiLp.norm_eq_card_rpow_mul_of_forall_norm_eq _ fun i ↦ by simp
   have ht := h.rademacherSecondMoment_le (fun i : ι ↦ PiLp.single (β := fun _ : ι ↦ E) r i x)
   rw [rademacherSecondMoment_piLp_single, hn, ← mul_assoc] at ht
   exact (mul_le_mul_iff_left₀ (norm_pos_iff.mpr hx)).mp ht
@@ -69,43 +64,36 @@ theorem HasType.card_rpow_le [NormedAddCommGroup E] [Nontrivial E]
 omit [DecidableEq ι] in
 /-- Disjoint coordinates force this dimension-dependent lower bound on every cotype
 constant of a homogeneous finite ℓ^r sum with nonzero fibre. -/
-theorem HasCotype.card_rpow_le [NormedAddCommGroup E] [Nontrivial E]
+theorem HasCotype.piLp_card_rpow_le [NormedAddCommGroup E] [Nontrivial E]
     (h : HasCotype (PiLp r fun _ : ι ↦ E) s C) :
     (Fintype.card ι : ℝ) ^ (s⁻¹).toReal ≤ C * (Fintype.card ι : ℝ) ^ (r⁻¹).toReal := by
   classical
   obtain ⟨x, hx⟩ := exists_ne (0 : E)
   have hn : ‖WithLp.toLp s (fun i : ι ↦ PiLp.single (β := fun _ : ι ↦ E) r i x)‖ =
-      (Fintype.card ι : ℝ) ^ (s⁻¹).toReal * ‖x‖ := by
-    calc
-      _ = ‖WithLp.toLp s (Function.const ι x)‖ :=
-        PiLp.norm_eq_of_forall_norm_eq fun i ↦ by simp
-      _ = _ := by simpa [one_div] using PiLp.norm_toLp_const' (p := s) x
+      (Fintype.card ι : ℝ) ^ (s⁻¹).toReal * ‖x‖ :=
+    PiLp.norm_eq_card_rpow_mul_of_forall_norm_eq _ fun i ↦ by simp
   have ht := h.norm_toLp_le (fun i : ι ↦ PiLp.single (β := fun _ : ι ↦ E) r i x)
   rw [rademacherSecondMoment_piLp_single, hn, ← mul_assoc] at ht
   exact (mul_le_mul_iff_left₀ (norm_pos_iff.mpr hx)).mp ht
-
-variable (E)
 
 /-- A uniform type `t` constant for finite ℓ^r sums of a nonzero space requires `t ≤ r`.
 It suffices to test positive dimensions. -/
 theorem le_of_forall_hasType_piLp [NormedAddCommGroup E] [Nontrivial E]
     (h : ∀ n : ℕ, HasType (PiLp r fun _ : Fin (n + 1) ↦ E) t C) : t ≤ r := by
   have hpow : (r⁻¹).toReal ≤ (t⁻¹).toReal := le_of_forall_rpow_le_mul_rpow fun n ↦ by
-    simpa using (h n).card_rpow_le
-  rw [← ENNReal.inv_le_inv]
-  exact (ENNReal.toReal_le_toReal
-    (ENNReal.inv_ne_top.mpr (zero_lt_one.trans_le (Fact.out : 1 ≤ r)).ne')
-    (ENNReal.inv_ne_top.mpr (zero_lt_one.trans_le (Fact.out : 1 ≤ t)).ne')).mp hpow
+    simpa using (h n).piLp_card_rpow_le
+  exact (ENNReal.toReal_inv_le_toReal_inv_iff
+    (zero_lt_one.trans_le (Fact.out : 1 ≤ r)).ne'
+    (zero_lt_one.trans_le (Fact.out : 1 ≤ t)).ne').mp hpow
 
 /-- A uniform cotype `s` constant for finite ℓ^r sums of a nonzero space requires `r ≤ s`.
 It suffices to test positive dimensions. -/
 theorem le_of_forall_hasCotype_piLp [NormedAddCommGroup E] [Nontrivial E]
     (h : ∀ n : ℕ, HasCotype (PiLp r fun _ : Fin (n + 1) ↦ E) s C) : r ≤ s := by
   have hpow : (s⁻¹).toReal ≤ (r⁻¹).toReal := le_of_forall_rpow_le_mul_rpow fun n ↦ by
-    simpa using (h n).card_rpow_le
-  rw [← ENNReal.inv_le_inv]
-  exact (ENNReal.toReal_le_toReal
-    (ENNReal.inv_ne_top.mpr (zero_lt_one.trans_le (Fact.out : 1 ≤ s)).ne')
-    (ENNReal.inv_ne_top.mpr (zero_lt_one.trans_le (Fact.out : 1 ≤ r)).ne')).mp hpow
+    simpa using (h n).piLp_card_rpow_le
+  exact (ENNReal.toReal_inv_le_toReal_inv_iff
+    (zero_lt_one.trans_le (Fact.out : 1 ≤ s)).ne'
+    (zero_lt_one.trans_le (Fact.out : 1 ≤ r)).ne').mp hpow
 
 end TauCeti

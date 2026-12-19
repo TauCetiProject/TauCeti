@@ -201,6 +201,19 @@ theorem norm_eq_of_forall_norm_eq [∀ i, SeminormedAddGroup (E i)]
     (h : ∀ i, ‖x i‖ = ‖y i‖) : ‖x‖ = ‖y‖ :=
   le_antisymm (norm_mono fun i ↦ (h i).le) (norm_mono fun i ↦ (h i).ge)
 
+/-- A nonempty finite family whose coordinates all have norm `c` has `Lᵖ` norm
+`(card ι) ^ (1 / p) * c`, including at exponent infinity. -/
+theorem norm_eq_card_rpow_mul_of_forall_norm_eq [Nonempty ι] [Fact (1 ≤ p)]
+    [∀ i, SeminormedAddGroup (E i)] (x : PiLp p E) {c : ℝ}
+    (h : ∀ i, ‖x i‖ = c) : ‖x‖ = (Fintype.card ι : ℝ) ^ (p⁻¹).toReal * c := by
+  obtain ⟨i⟩ := ‹Nonempty ι›
+  have hc : 0 ≤ c := (h i) ▸ norm_nonneg (x i)
+  calc
+    ‖x‖ = ‖WithLp.toLp p (Function.const ι c)‖ :=
+      norm_eq_of_forall_norm_eq fun j ↦ by simpa [Real.norm_eq_abs, abs_of_nonneg hc] using h j
+    _ = _ := by
+      simpa [one_div, Real.norm_eq_abs, abs_of_nonneg hc] using norm_toLp_const' (p := p) c
+
 /-- The finite `Lᵖ` norm is nonnegative for every exponent, including `p < 1`, where `PiLp p E`
 carries a norm but no seminormed group structure. -/
 protected theorem norm_nonneg' [∀ i, SeminormedAddGroup (E i)] (x : PiLp p E) : 0 ≤ ‖x‖ := by
