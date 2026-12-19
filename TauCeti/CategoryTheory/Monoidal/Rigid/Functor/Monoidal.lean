@@ -30,26 +30,6 @@ open Functor.LaxMonoidal Functor.OplaxMonoidal Functor.Monoidal
 
 universe v₁ v₂ u₁ u₂
 
-namespace CategoryTheory.ExactPairing
-
-variable {C : Type u₁} [Category.{v₁} C] [MonoidalCategory C]
-variable {D : Type u₂} [Category.{v₂} D] [MonoidalCategory D]
-
-/-- Transporting the left member of an exact pairing transports its right-dual comparison by the
-mate. -/
-theorem rightDualIso_congrLeft {X X' Y : C} [HasRightDual X] [HasRightDual X']
-    (p : ExactPairing X' Y) (i : X ≅ X') :
-    rightDualIso (@exactPairingCongrLeft C _ _ X X' Y p i) HasRightDual.exact =
-      rightDualIso p HasRightDual.exact ≪≫ i.rightAdjointMate := by
-  refine Iso.ext (ExactPairing.rightHom_ext (X := X) ?_)
-  rw [ExactPairing.rightDualIso_hom_whiskerRight_evaluation, Iso.trans_hom,
-    Iso.rightAdjointMate_hom, comp_whiskerRight, Category.assoc,
-    rightAdjointMate_comp_evaluation, ← whisker_exchange_assoc,
-    ExactPairing.rightDualIso_hom_whiskerRight_evaluation]
-  rfl
-
-end CategoryTheory.ExactPairing
-
 namespace CategoryTheory.Functor
 
 variable {C : Type u₁} [Category.{v₁} C] [MonoidalCategory C]
@@ -57,7 +37,9 @@ variable {D : Type u₂} [Category.{v₂} D] [MonoidalCategory D]
 
 variable (F : C ⥤ D) [F.Monoidal]
 
-/-- A strong monoidal functor intertwines the actual reversed tensor comparison of right duals. -/
+/-- The right-dual comparison at `X ⊗ Y`, followed by the mate of the tensor comparison and the
+tensor-dual isomorphism, equals the image tensor-dual isomorphism followed by the inverse tensor
+comparison and the tensor of the right-dual comparisons. -/
 theorem mapRightDualIso_tensor (X Y : C)
     [HasRightDual X] [HasRightDual Y] [HasRightDual (X ⊗ Y)]
     [HasRightDual (F.obj X)] [HasRightDual (F.obj Y)]
@@ -75,24 +57,29 @@ theorem mapRightDualIso_tensor (X Y : C)
     (by rw [TauCeti.exactPairingCongrLeft_evaluation, mapExactPairing_evaluation]; rfl)
     (by exact F.mapExactPairing_evaluation X Xᘁ)
     (by exact F.mapExactPairing_evaluation Y Yᘁ)
-  have hm (T : C) [HasRightDual T] [HasRightDual (F.obj T)] : F.mapRightDualIso T =
-      rightDualIso (F.mapExactPairing T Tᘁ) HasRightDual.exact := by
-    apply Iso.ext
-    rw [mapRightDualIso_hom_eq_rightMate, rightDualIso_hom]
-  rw [hm, hm, hm, CategoryTheory.rightDualTensorIso]
-  change rightDualIso p HasRightDual.exact ≪≫ (μIso F X Y).rightAdjointMate ≪≫
-      rightDualIso HasRightDual.exact ExactPairing.tensor = _
-  rw [← Iso.trans_assoc, ← rightDualIso_congrLeft]
-  rw [rightDualIso_trans]
-  rw [← rightDualIso_trans q (@ExactPairing.tensor D _ _ (F.obj X) (F.obj Y)
-      (F.obj Xᘁ) (F.obj Yᘁ) q₁ q₂)
-    (@ExactPairing.tensor D _ _ (F.obj X) (F.obj Y)
-      (F.obj X)ᘁ (F.obj Y)ᘁ HasRightDual.exact HasRightDual.exact)]
-  rw [h, rightDualIso_tensor, Iso.trans_assoc]
-  rfl
+  have hComparison :
+      rightDualIso p HasRightDual.exact ≪≫ (μIso F X Y).rightAdjointMate ≪≫
+        rightDualIso HasRightDual.exact ExactPairing.tensor =
+      F.mapIso (rightDualTensorIso X Y) ≪≫ (μIso F Yᘁ Xᘁ).symm ≪≫
+        (rightDualIso q₂ HasRightDual.exact ⊗ᵢ rightDualIso q₁ HasRightDual.exact) := by
+    rw [← Iso.trans_assoc, ← rightDualIso_exactPairingCongrLeft]
+    rw [rightDualIso_trans]
+    rw [← rightDualIso_trans q (@ExactPairing.tensor D _ _ (F.obj X) (F.obj Y)
+        (F.obj Xᘁ) (F.obj Yᘁ) q₁ q₂)
+      (@ExactPairing.tensor D _ _ (F.obj X) (F.obj Y)
+        (F.obj X)ᘁ (F.obj Y)ᘁ HasRightDual.exact HasRightDual.exact)]
+    rw [h, rightDualIso_tensor, Iso.trans_assoc, CategoryTheory.rightDualTensorIso]
+  apply Iso.ext
+  -- mapRightDualIso has a non-exposed body; compare components using its public mate formula.
+  -- Unfold the tensor-dual comparison and the let-bound image pairings only after taking hom.
+  simpa only [Iso.trans_hom, tensorIso_hom, Functor.mapRightDualIso_hom_eq_rightMate,
+    ExactPairing.rightDualIso_hom, CategoryTheory.rightDualTensorIso, p, q₁, q₂] using
+    congrArg Iso.hom hComparison
 
-/-- The forward tensor compatibility uses the original strong comparison and native dual tensor
-map. -/
+/-- Forward morphism form of `mapRightDualIso_tensor`: the comparison at `X ⊗ Y`, followed by
+the mate of `μ` and the tensor-dual map, equals the image tensor-dual map followed by `δ` and
+the tensor of the comparisons. -/
+@[reassoc]
 theorem mapRightDualIso_tensor_hom (X Y : C)
     [HasRightDual X] [HasRightDual Y] [HasRightDual (X ⊗ Y)]
     [HasRightDual (F.obj X)] [HasRightDual (F.obj Y)]
@@ -105,7 +92,10 @@ theorem mapRightDualIso_tensor_hom (X Y : C)
   simpa only [Iso.trans_hom, Iso.rightAdjointMate_hom, μIso_hom, Functor.mapIso_hom,
     Iso.symm_hom, μIso_inv, tensorIso_hom] using h
 
-/-- The inverse tensor compatibility uses inverse original comparisons and inverse dual maps. -/
+/-- Inverse morphism form of `mapRightDualIso_tensor`: the inverse tensor-dual map, followed by
+the mate of `δ` and the inverse comparison at `X ⊗ Y`, equals the tensor of the inverse
+comparisons followed by `μ` and the image inverse tensor-dual map. -/
+@[reassoc]
 theorem mapRightDualIso_tensor_inv (X Y : C)
     [HasRightDual X] [HasRightDual Y] [HasRightDual (X ⊗ Y)]
     [HasRightDual (F.obj X)] [HasRightDual (F.obj Y)]
@@ -120,7 +110,8 @@ theorem mapRightDualIso_tensor_inv (X Y : C)
 
 variable [RightRigidCategory C] [RightRigidCategory D]
 
-/-- The unit-dual comparison uses the duals selected by the rigid structures. -/
+/-- The right-dual comparison at the unit, followed by the mate of `ε` and the target unit-dual
+isomorphism, equals the image source unit-dual isomorphism followed by `ε⁻¹`. -/
 theorem mapRightDualIso_unit :
     let := RightRigidCategory.rightDual (𝟙_ C)
     let := RightRigidCategory.rightDual (𝟙_ D)
@@ -146,7 +137,9 @@ theorem mapRightDualIso_unit :
     ← Functor.LaxMonoidal.right_unitality_assoc]
   rw [TauCeti.ExactPairing.unit_evaluation, rightUnitor_naturality]
 
-/-- Forward unit compatibility retains the original unit comparison. -/
+/-- Forward morphism form of `mapRightDualIso_unit`: the unit comparison, followed by the mate
+of `ε` and the target unit-dual map, equals the image source unit-dual map followed by `η`. -/
+@[reassoc]
 theorem mapRightDualIso_unit_hom :
     letI := RightRigidCategory.rightDual (𝟙_ C)
     letI := RightRigidCategory.rightDual (𝟙_ D)
@@ -158,7 +151,10 @@ theorem mapRightDualIso_unit_hom :
   simpa only [Iso.trans_hom, Iso.symm_hom, Functor.mapIso_hom,
     Iso.rightAdjointMate_hom, εIso_hom, εIso_inv] using h
 
-/-- Inverse unit compatibility retains the inverse unit comparison. -/
+/-- Inverse morphism form of `mapRightDualIso_unit`: the inverse target unit-dual map, followed
+by the mate of `η` and the inverse unit comparison, equals `ε` followed by the image inverse
+source unit-dual map. -/
+@[reassoc]
 theorem mapRightDualIso_unit_inv :
     letI := RightRigidCategory.rightDual (𝟙_ C)
     letI := RightRigidCategory.rightDual (𝟙_ D)
@@ -170,7 +166,8 @@ theorem mapRightDualIso_unit_inv :
   simpa only [Iso.trans_inv, Iso.symm_inv, Functor.mapIso_inv,
     Iso.rightAdjointMate_inv, εIso_hom, εIso_inv, Category.assoc] using h
 
-/-- The native bidual comparison satisfies the monoidal unit law. -/
+/-- The bidual comparison `F.mapDoubleRightDualIso` satisfies the monoidal unit axiom. -/
+@[reassoc]
 theorem mapDoubleRightDualIso_unit :
     ε F ≫ F.map (ε (TauCeti.doubleRightDualFunctor C)) ≫
       (F.mapDoubleRightDualIso (𝟙_ C)).hom =
@@ -195,6 +192,8 @@ theorem mapDoubleRightDualIso_unit :
   rw [← TauCeti.rightDualUnitIso_inv, ← TauCeti.rightDualUnitIso_hom,
     ← TauCeti.rightDualUnitIso_inv, ← TauCeti.rightDualUnitIso_hom]
   rw [mapDoubleRightDualIso_hom, TauCeti.doubleRightDualFunctor_map]
+  -- The preceding map and unit formulas identify the selected dual objects definitionally.
+  -- Fold those objects and the component formula for the twice-applied comparison.
   change ε F ≫ F.map ((TauCeti.rightDualUnitIso C).inv ≫
       (TauCeti.rightDualUnitIso C).homᘁ) ≫
       (F.mapRightDualIso (𝟙_ C)ᘁ).hom ≫ (F.mapRightDualIso (𝟙_ C)).invᘁ =
@@ -204,7 +203,8 @@ theorem mapDoubleRightDualIso_unit :
   rw [Functor.mapRightDualIso_hom_naturality_assoc]
   rw [← Category.assoc, ← Category.assoc, h₁, Category.assoc, h₃]
 
-/-- A rearranged single-dual tensor compatibility for the twice-applied comparison. -/
+/-- Sliding the image inverse tensor-dual map past the right-dual comparison expresses it
+using the tensor of the comparisons, the target inverse tensor-dual map and the mate of `δ`. -/
 private theorem dual_tensor_slide (X Y : C) :
     μ F Xᘁᘁ Yᘁᘁ ≫ F.map (rightDualTensorIso Yᘁ Xᘁ).inv ≫
         (F.mapRightDualIso (Yᘁ ⊗ Xᘁ)).hom =
@@ -219,7 +219,8 @@ private theorem dual_tensor_slide (X Y : C) :
   simp only [← Category.assoc, tensorHom_comp_tensorHom,
     Iso.inv_hom_id, id_tensorHom_id, Category.id_comp]
 
-/-- The mate of the original tensor comparison, with its inverse factor isolated. -/
+/-- Taking the mate of the tensor compatibility isolates the mate of the inverse comparison
+at `X ⊗ Y` in terms of the tensor of inverse comparisons and the twice-taken mate of `μ`. -/
 private theorem dual_tensor_mate (X Y : C) :
     (δ F Yᘁ Xᘁ)ᘁ ≫ (F.map (rightDualTensorIso X Y).hom)ᘁ ≫
       (F.mapRightDualIso (X ⊗ Y)).invᘁ =
@@ -228,8 +229,8 @@ private theorem dual_tensor_mate (X Y : C) :
   have h := congrArg (fun f ↦ (F.mapRightDualIso (X ⊗ Y)).inv ≫ f)
     (mapRightDualIso_tensor_hom F X Y)
   simp only [Iso.inv_hom_id_assoc] at h
-  have hm := congrArg (fun f : (F.obj (X ⊗ Y))ᘁ ⟶ (F.obj Y)ᘁ ⊗ (F.obj X)ᘁ ↦ fᘁ) h
-  simp only [comp_rightAdjointMate, Category.assoc] at hm
+  have hMate := congrArg (fun f : (F.obj (X ⊗ Y))ᘁ ⟶ (F.obj Y)ᘁ ⊗ (F.obj X)ᘁ ↦ fᘁ) h
+  simp only [comp_rightAdjointMate, Category.assoc] at hMate
   have hi : ((F.mapRightDualIso Y).hom ⊗ₘ (F.mapRightDualIso X).hom)ᘁ ≫
       ((F.mapRightDualIso Y).inv ⊗ₘ (F.mapRightDualIso X).inv)ᘁ = 𝟙 _ := by
     simpa only [Iso.rightAdjointMate_hom, Iso.rightAdjointMate_inv,
@@ -237,10 +238,10 @@ private theorem dual_tensor_mate (X Y : C) :
       ((F.mapRightDualIso Y ⊗ᵢ F.mapRightDualIso X).rightAdjointMate).hom_inv_id
   apply (cancel_epi ((F.mapRightDualIso Y ⊗ᵢ F.mapRightDualIso X).rightAdjointMate).hom).1
   simp only [Iso.rightAdjointMate_hom, tensorIso_hom]
-  rw [← hm]
+  rw [← hMate]
   simp only [← Category.assoc, hi, Category.id_comp]
 
-/-- Inverse tensor-dual naturality for the original comparison maps. -/
+/-- The inverse tensor-dual map is natural in the inverse right-dual comparison morphisms. -/
 @[reassoc]
 private theorem dual_tensor_inverse_naturality (X Y : C) :
     (rightDualTensorIso (F.obj Yᘁ) (F.obj Xᘁ)).inv ≫
@@ -251,7 +252,8 @@ private theorem dual_tensor_inverse_naturality (X Y : C) :
   exact TauCeti.rightDualTensorIso_hom_naturality
     (F.mapRightDualIso Y).inv (F.mapRightDualIso X).inv
 
-/-- The actual native bidual comparison satisfies the monoidal tensor law. -/
+/-- The bidual comparison `F.mapDoubleRightDualIso` satisfies the monoidal tensor axiom. -/
+@[reassoc]
 theorem mapDoubleRightDualIso_tensor (X Y : C) :
     μ F ((TauCeti.doubleRightDualFunctor C).obj X)
         ((TauCeti.doubleRightDualFunctor C).obj Y) ≫
@@ -262,6 +264,7 @@ theorem mapDoubleRightDualIso_tensor (X Y : C) :
         (TauCeti.doubleRightDualFunctor D).map (μ F X Y) := by
   rw [TauCeti.doubleRightDualFunctor_μ, TauCeti.doubleRightDualFunctor_μ,
     TauCeti.doubleRightDualFunctor_map]
+  -- Fold the selected double-dual objects after rewriting the functor tensor and map formulas.
   change μ F Xᘁᘁ Yᘁᘁ ≫
       F.map ((rightDualTensorIso Yᘁ Xᘁ).inv ≫ (rightDualTensorIso X Y).homᘁ) ≫
         (F.mapDoubleRightDualIso (X ⊗ Y)).hom =
@@ -278,15 +281,17 @@ theorem mapDoubleRightDualIso_tensor (X Y : C) :
   rw [dual_tensor_mate, dual_tensor_inverse_naturality_assoc]
   rw [← Category.assoc, tensorHom_comp_tensorHom]
 
-/-- The actual native bidual natural isomorphism is monoidal. -/
+/-- The natural isomorphism `F.mapDoubleRightDualNatIso` is monoidal. -/
 instance mapDoubleRightDualNatIso_hom_isMonoidal : F.mapDoubleRightDualNatIso.hom.IsMonoidal where
   unit := by
     simp only [comp_ε, Functor.mapDoubleRightDualNatIso_hom_app]
-    erw [Category.assoc]
-    exact mapDoubleRightDualIso_unit F
+    -- comp_ε gives a left-associated composite; the unit law is right-associated.
+    -- Its component objects are definitionally the selected double duals.
+    exact (Category.assoc _ _ _).trans (mapDoubleRightDualIso_unit F)
   tensor X Y := by
     simp only [comp_μ, Functor.mapDoubleRightDualNatIso_hom_app]
-    erw [Category.assoc]
-    exact mapDoubleRightDualIso_tensor F X Y
+    -- comp_μ gives a left-associated composite; the tensor law is right-associated.
+    -- Its component objects are definitionally the selected double duals.
+    exact (Category.assoc _ _ _).trans (mapDoubleRightDualIso_tensor F X Y)
 
 end CategoryTheory.Functor
