@@ -49,6 +49,9 @@ countability assumption; countability of the ground enters only to construct gen
   predense set.
 * `TauCeti.Forcing.CodedPreorder.exists_mem_or_exists_mem_forall_not_compatible_of_isGeneric`: it
   meets every coded set or contains a condition incompatible with all its members.
+* `TauCeti.Forcing.CodedPreorder.denseSetsCodedIn`: the dense sets decoded from the members of a
+  set of sets, the tests of genericity over that set; over the ground they are the coded dense sets
+  (`TauCeti.Forcing.CodedPreorder.denseSetsCodedIn_coe`).
 * `TauCeti.Forcing.CodedPreorder.isGeneric_codedDenseSets_iff_forall_isLowerSet`: genericity over
   the ground is meeting every coded dense lower set.
 * `TauCeti.Forcing.CodedPreorder.not_isCoded_of_isGeneric`: for atomless forcing, a filter generic
@@ -106,6 +109,38 @@ nor any axiom of set theory in `M` is needed. -/
 theorem exists_mem_isGeneric_codedDenseSets [Countable M] (p : P.Cond) :
     ∃ G : PFilter P.Cond, p ∈ G ∧ G.IsGeneric P.codedDenseSets :=
   PFilter.exists_mem_isGeneric_of_isCoinitial (P.countable_codedDenseSets) (fun _ hD ↦ hD.2) p
+
+/-! ### Genericity over a set of sets -/
+
+variable (P) in
+/-- The dense sets of conditions decoded from the members of a set `E` of sets. A filter `H` with
+`H.IsGeneric (P.denseSetsCodedIn E)` is *generic over* `E`. For the ground itself these are the
+dense sets coded in the ground (`TauCeti.Forcing.CodedPreorder.denseSetsCodedIn_coe`); for a
+generic extension of the ground by a filter of another forcing notion, such as `M[G]`, they are the
+tests of genericity over that extension, which a filter `H` has to meet for `G` and `H` to be
+mutually generic. -/
+def denseSetsCodedIn (E : Set ZFSet.{u}) : Set (Set P.Cond) :=
+  {D | (∃ X ∈ E, P.decode X = D) ∧ IsCoinitial D}
+
+@[simp]
+theorem mem_denseSetsCodedIn {E : Set ZFSet.{u}} :
+    D ∈ P.denseSetsCodedIn E ↔ (∃ X ∈ E, P.decode X = D) ∧ IsCoinitial D :=
+  Iff.rfl
+
+variable (P) in
+/-- The dense sets decoded from the members of the ground are the dense sets coded in the ground,
+so genericity over the ground `M` is genericity over `M` as a set of sets. -/
+@[simp]
+theorem denseSetsCodedIn_coe : P.denseSetsCodedIn (M : Set ZFSet.{u}) = P.codedDenseSets := by
+  ext D
+  simp [isCoded_iff]
+
+variable (P) in
+/-- More sets of sets decode more dense sets of conditions: genericity over a set of sets implies
+genericity over each of its subsets. -/
+theorem denseSetsCodedIn_mono {E E' : Set ZFSet.{u}} (h : E ⊆ E') :
+    P.denseSetsCodedIn E ⊆ P.denseSetsCodedIn E' :=
+  fun _ ⟨⟨X, hX, hXD⟩, hD⟩ ↦ ⟨⟨X, h hX, hXD⟩, hD⟩
 
 /-! ### Density arguments over a model of ZF -/
 
