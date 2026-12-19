@@ -221,6 +221,15 @@ theorem condExp_haarFun {n : ℕ} (hn : 0 < n) :
   · exact (setIntegral_eq_zero_of_forall_eq_zero fun x (hx : dyadicAtom n x = j) =>
       haarFun_eq_zero hn fun hc => hj (hx.symm.trans ((dyadicAtom_eq_iff hmem).2 hc))).symm
 
+/-- A cancellative Haar function has zero integral on every event measurable before its
+cell is split, including events at any earlier filtration level. -/
+theorem setIntegral_haarFun_eq_zero {n k : ℕ} (hn : 0 < n) (hkn : k ≤ n)
+    {A : Set I} (hA : MeasurableSet[dyadicFiltration k] A) :
+    ∫ x in A, haarFun n x = 0 := by
+  rw [← setIntegral_condExp (dyadicFiltration.le n)
+    ((memLp_haarFun 1 n).integrable le_rfl) (dyadicFiltration.mono hkn A hA)]
+  exact (integral_congr_ae (ae_restrict_of_ae (condExp_haarFun hn))).trans (integral_zero _ _)
+
 /-- Viewed as a `𝕜`-valued function, `hₙ` (`0 < n`) has conditional expectation zero given
 `dyadicFiltration n`. -/
 theorem condExp_ofReal_haarFun (𝕜 : Type*) [RCLike 𝕜] {n : ℕ} (hn : 0 < n) :

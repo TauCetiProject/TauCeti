@@ -6,6 +6,7 @@ Authors: Wentao Li
 module
 
 public import TauCeti.Logic.Modal.Formula
+public import TauCeti.Logic.Relation
 
 /-!
 # Kripke semantics and universal frames
@@ -71,6 +72,27 @@ variable (R : W → W → Prop) (V : α → Set W) (w : W)
 @[simp] theorem sat_dia (φ : Formula α) :
     Sat R V w φ.dia ↔ ∃ y, R w y ∧ Sat R V y φ := by
   simp [dia_def]
+
+/-- `□ⁿφ` is true at `w` if and only if `φ` is true at every world reached from `w` in `n`
+steps. -/
+@[simp] theorem sat_box_iterate (n : ℕ) (φ : Formula α) :
+    Sat R V w (box^[n] φ) ↔ ∀ u, Relation.relPow R n w u → Sat R V u φ := by
+  induction n generalizing w with
+  | zero => simp
+  | succ n ih =>
+    simp only [Function.iterate_succ_apply', sat_box, ih, Relation.relPow_succ_iff]
+    exact ⟨fun h u ⟨y, hy, hyu⟩ => h y hy u hyu, fun h y hy u hyu => h u ⟨y, hy, hyu⟩⟩
+
+/-- `◇ⁿφ` is true at `w` if and only if `φ` is true at some world reached from `w` in `n`
+steps. -/
+@[simp] theorem sat_dia_iterate (n : ℕ) (φ : Formula α) :
+    Sat R V w (dia^[n] φ) ↔ ∃ u, Relation.relPow R n w u ∧ Sat R V u φ := by
+  induction n generalizing w with
+  | zero => simp
+  | succ n ih =>
+    simp only [Function.iterate_succ_apply', sat_dia, ih, Relation.relPow_succ_iff]
+    exact ⟨fun ⟨y, hy, u, hyu, hu⟩ => ⟨u, ⟨y, hy, hyu⟩, hu⟩,
+      fun ⟨u, ⟨y, hy, hyu⟩, hu⟩ => ⟨y, hy, u, hyu, hu⟩⟩
 
 theorem frameValid_iff {φ : Formula α} : FrameValid R φ ↔ ∀ V w, Sat R V w φ := (Iff.rfl)
 

@@ -6,6 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.ComplexMultiplication.Ideal.Lattice
+import TauCeti.Algebra.Algebra.Operations
+import TauCeti.NumberTheory.ComplexMultiplication.LatticeClass
+import TauCeti.NumberTheory.NumberField.Global.Orders.Quadratic.Basic
 import TauCeti.Data.ZMod.Cyclic
 import TauCeti.RingTheory.FractionalIdeal.Projective
 import TauCeti.RingTheory.Localization.Submodule
@@ -262,5 +265,46 @@ theorem exists_idealIsogeny_ker_eq_zmultiples (hK : Module.finrank ℚ K = 2)
   obtain ⟨P, hP⟩ := AddSubgroup.isAddCyclic_iff_exists_zmultiples_eq _ |>.mp hc
   rw [← hP, Nat.card_zmultiples] at hcard
   exact ⟨_, L, M, hL, hM, hIJ, P, hcard, hP.symm⟩
+
+/-- **The isogeny of an integral ideal has degree its norm.** Let `Λ` be a lattice with
+multiplier ring `σ(O)` and `𝔫` an ideal of `O` with lattice `σ(𝔫)`. The identity of `ℂ` induces a
+map `ℂ / σ(𝔫) Λ → ℂ / Λ` of the complex points of the Weierstrass curves (see
+`TauCeti.GlobalNumberFields.NumberFieldOrder.lattice_mul_le_lattice` for its existence), whose
+kernel has `#(O / 𝔫)` points. -/
+theorem natCard_ker_scalarPointHom_one_of_lattice_eq_mul
+    {𝔫 : Ideal O.toSubalgebra} {A L L' : PeriodPair}
+    (hA : (A.lattice : Set ℂ) = σ '' (𝔫 : FractionalIdeal (nonZeroDivisors O.toSubalgebra) K))
+    (hL : L.lattice.leftOrder = O.toSubalgebra.map σ.toIntAlgHom)
+    (hL' : L'.lattice = A.lattice * L.lattice) (h : ∀ z ∈ L'.lattice, 1 * z ∈ L.lattice) :
+    Nat.card (PeriodPair.scalarPointHom 1 h).ker = Nat.card (O.toSubalgebra ⧸ 𝔫) := by
+  have hK := finrank_eq_two_of_coe_lattice_eq hA
+  have hσ := not_isReal_of_coe_lattice_eq hA
+  -- Up to the factor `c`, `Λ` is the lattice `σ(J)` of an invertible ideal `J`.
+  obtain ⟨J, hJp, c, hJ⟩ := exists_isProper_lattice_smul_eq hσ hL
+  have hJu : IsUnit J := (O.isProperFractionalIdeal_iff_isUnit_of_finrank_eq_two hK J).mp hJp
+  obtain ⟨P, hP⟩ := exists_periodPair_lattice_eq hK hσ
+    (mul_ne_zero (ne_zero_of_coe_lattice_eq hA) hJu.ne_zero)
+  -- Then `c σ(𝔫) Λ = σ(𝔫 J)`, and the map is the ideal isogeny of `𝔫 J ⊆ J`, rescaled by `c`.
+  have hcL' : (c • L').lattice = P.lattice := SetLike.coe_injective <| by
+    rw [hP, ← coe_lattice_mul_eq_image_mul hA hJ, PeriodPair.lattice_smul, hL',
+      PeriodPair.lattice_smul, Submodule.mul_map_mulLeft]
+  have h₁ : ∀ z ∈ P.lattice, 1 * z ∈ (c • L).lattice := fun z hz ↦ by
+    rw [← hcL', PeriodPair.mem_lattice_smul_iff] at hz
+    obtain ⟨w, hw, rfl⟩ := hz
+    rw [one_mul, PeriodPair.mul_mem_lattice_smul_iff]
+    simpa using h w hw
+  have he : idealIsogeny hP hJ rfl = PeriodPair.scalarPointHom 1 h₁ :=
+    PeriodPair.pointHom_ext _ fun z ↦ by simp
+  -- The scalar `1` is read as the unit `1 : ℂˣ` in `PeriodPair.natCard_ker_scalarPointHom`.
+  calc Nat.card (PeriodPair.scalarPointHom 1 h).ker
+      = L'.lattice.toAddSubgroup.relIndex L.lattice.toAddSubgroup :=
+        (PeriodPair.natCard_ker_scalarPointHom 1 h).trans (by rw [one_smul])
+    _ = P.lattice.toAddSubgroup.relIndex (c • L).lattice.toAddSubgroup := by
+        rw [← hcL', PeriodPair.relIndex_lattice_smul_lattice_smul]
+    _ = Nat.card (PeriodPair.scalarPointHom 1 h₁).ker :=
+        ((PeriodPair.natCard_ker_scalarPointHom 1 h₁).trans (by rw [one_smul])).symm
+    _ = Nat.card (O.toSubalgebra ⧸ 𝔫) := by
+        rw [← he]
+        exact natCard_ker_idealIsogeny hP hJ rfl hJu
 
 end TauCeti.GlobalNumberFields.NumberFieldOrder

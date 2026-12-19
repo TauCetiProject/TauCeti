@@ -29,6 +29,10 @@ import Mathlib.Data.Sym.Sym2
 * `Set.EqOn.eq_of_notMem`: functions that agree on `s` and both vanish off `s` are equal.
 * `Set.exists_subset_one_side_of_involutive`: chooses a one-sided section above a set `S ⊆ range f`
   disjoint from the fixed points of an involution `conj`.
+* `Set.exists_bijOn_disjoint_image_union_image_eq_preimage`: a map whose fibres are the pairs
+  `{x, σ x}`, for a map `σ` without fixed points, has a set of representatives of the pairs over
+  each set in its range.
+* `Function.involutive_of_forall_apply_eq_iff`: such a map `σ` is an involution.
 * `Function.Injective.mapsTo_of_eq_self`: an injective self-map fixing every point outside a
   set `K` maps `K` into itself.
 * `Function.Injective.apply_mem_iff_of_eq_self`: such a map preserves membership in every set
@@ -155,11 +159,39 @@ theorem exists_subset_one_side_of_involutive {S : Set β} (hf : S ⊆ range f) {
     · exact .inl (hV hv)
     · exact .inr ⟨f v, hV hv, rfl⟩
 
+/-- **Representatives of the fibres of a two-to-one map.** Let the fibres of `f : α → β` be the
+pairs `{x, σ x}`, for a map `σ` without fixed points. Then every set `B` in the range of `f` is
+the bijective image of a set `T`, and the preimage of `B` is the disjoint union of `T` and its
+image under `σ`. -/
+theorem exists_bijOn_disjoint_image_union_image_eq_preimage {σ : α → α} {B : Set β}
+    (hf : ∀ x y, f x = f y ↔ x = y ∨ x = σ y) (hσ : ∀ x, σ x ≠ x) (hB : B ⊆ range f) :
+    ∃ T : Set α, BijOn f T B ∧ Disjoint T (σ '' T) ∧ T ∪ σ '' T = f ⁻¹' B := by
+  obtain ⟨T, -, hT⟩ := SurjOn.exists_bijOn_subset (s := univ) fun b hb ↦ by
+    simpa using hB hb
+  have hfσ (x : α) : f (σ x) = f x := (hf (σ x) x).mpr (Or.inr rfl)
+  refine ⟨T, hT, disjoint_left.mpr ?_, Set.ext fun x ↦ ⟨?_, fun hx ↦ ?_⟩⟩
+  · rintro _ ht' ⟨t, ht, rfl⟩
+    exact hσ t (hT.injOn ht' ht (hfσ t))
+  · rintro (hx | ⟨t, ht, rfl⟩)
+    · exact hT.mapsTo hx
+    · exact mem_preimage.mpr (hfσ t ▸ hT.mapsTo ht)
+  · obtain ⟨t, ht, htx⟩ := hT.surjOn hx
+    obtain rfl | rfl := (hf x t).mp htx.symm
+    · exact Or.inl ht
+    · exact Or.inr ⟨t, ht, rfl⟩
+
 end Set
 
 open Set
 
 namespace Function
+
+/-- A map `σ` without fixed points such that the fibres of a map `f` are the pairs `{x, σ x}` is
+an involution: `σ (σ x)` lies in the fibre of `x` and is not `σ x`. -/
+theorem involutive_of_forall_apply_eq_iff {α β : Type*} {f : α → β} {σ : α → α}
+    (hf : ∀ x y, f x = f y ↔ x = y ∨ x = σ y) (hσ : ∀ x, σ x ≠ x) : Involutive σ := fun x ↦
+  ((hf _ _).mp (((hf (σ (σ x)) (σ x)).mpr (Or.inr rfl)).trans
+    ((hf (σ x) x).mpr (Or.inr rfl)))).resolve_right (hσ (σ x))
 
 /-- Two functions agreeing after precomposition with `f` and outside `Set.range f` are equal. -/
 theorem eq_of_comp_eq_of_eqOn_compl {ι : Sort*} {α β : Type*} (f : ι → α) {g₁ g₂ : α → β}

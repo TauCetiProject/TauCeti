@@ -70,6 +70,12 @@ lemma transport_toLinearMap (J : AlmostComplexStructure V) (e : V ≃ₗ[ℝ] W)
 lemma transport_apply (J : AlmostComplexStructure V) (e : V ≃ₗ[ℝ] W) (w : W) :
     J.transport e w = e (J (e.symm w)) := rfl
 
+/-- Transporting back along `e.symm` conjugates by `e` the other way round. This is
+`transport_apply` with `e.symm.symm` already simplified; it is not a simp lemma, since `simp`
+proves it from `transport_apply` and `LinearEquiv.symm_symm`. -/
+lemma transport_symm_apply (J : AlmostComplexStructure W) (e : V ≃ₗ[ℝ] W) (v : V) :
+    J.transport e.symm v = e.symm (J (e v)) := rfl
+
 /-- Transporting along the identity equivalence does nothing. -/
 @[simp]
 lemma transport_refl (J : AlmostComplexStructure V) :

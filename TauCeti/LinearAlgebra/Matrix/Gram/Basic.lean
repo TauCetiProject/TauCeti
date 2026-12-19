@@ -29,6 +29,8 @@ determinant `det (A * Aᵀ)` of the rows of a matrix `A`.
   `(v ᵥ* M) ⬝ᵥ v` of the form at every vector.
 * `TauCeti.reflect_dotProduct_self`: reflection in a vector of norm two preserves the squared
   length `v ⬝ᵥ v` for the standard dot product.
+* `Matrix.mul_transpose_self_mul_mul_transpose_self_eq_of_mul_eq`: a factorization of
+  `Uᵀ * L` gives a factorization of `U * Uᵀ * (L * Lᵀ)` over any non-unital semiring.
 * `Matrix.det_mul_transpose_mul_left`: the Gram determinant of `B * A` is `det B ^ 2` times that
   of `A`.
 * `Matrix.det_mul_transpose_ne_zero_iff`: over a linearly ordered commutative ring, the Gram
@@ -78,6 +80,17 @@ theorem reflect_dotProduct_self {u : n → R} (hu : u ⬝ᵥ u = 2) (v : n → R
 end TauCeti
 
 namespace Matrix
+
+/-- A factorization of `Uᵀ * L` gives one of the product of the two Gram matrices.
+The middle factor need not be diagonal or even square. -/
+theorem mul_transpose_self_mul_mul_transpose_self_eq_of_mul_eq
+    {S n u v r s : Type*} [NonUnitalSemiring S]
+    [Fintype n] [Fintype u] [Fintype v] [Fintype r] [Fintype s]
+    (U : Matrix n u S) {L : Matrix n v S} {Z : Matrix u r S} {D : Matrix r s S}
+    {Y : Matrix v s S} (h : Uᵀ * L = Z * D * Yᵀ) :
+    U * Uᵀ * (L * Lᵀ) = U * Z * (D * (Yᵀ * Lᵀ)) := by
+  rw [← Matrix.mul_assoc (U * Uᵀ), Matrix.mul_assoc U Uᵀ L, h]
+  simp only [Matrix.mul_assoc]
 
 variable {m n R : Type*} [Fintype m] [DecidableEq m] [Fintype n]
 

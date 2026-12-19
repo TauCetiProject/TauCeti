@@ -5,8 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Algebra.Subalgebra.Basic
-public import Mathlib.LinearAlgebra.Span.Defs
+public import Mathlib.Algebra.Algebra.Subalgebra.Tower
 
 /-!
 # Spans over a subalgebra
@@ -20,13 +19,23 @@ integral.
 ## Main results
 
 * `Subalgebra.mem_span_singleton_iff_inv_mul_mem`: `x ∈ S ∙ δ ↔ δ⁻¹ x ∈ S` for a unit `δ`.
+* `Subalgebra.restrictScalars_span_singleton`: the underlying `R`-submodule of `S ∙ x` is `x S`.
 -/
 
 public section
 
 namespace Subalgebra
 
+open scoped Pointwise
+
 variable {R A : Type*} [CommSemiring R] [CommSemiring A] [Algebra R A]
+
+/-- Restricting the `S`-span of `x` to `R` gives the pointwise translate of `S` by `x`. -/
+theorem restrictScalars_span_singleton (S : Subalgebra R A) (x : A) :
+    (Submodule.span S {x}).restrictScalars R = x • S.toSubmodule := by
+  rw [← Submodule.smul_one_eq_span, ← restrictScalars_one]
+  ext
+  simp only [Submodule.restrictScalars_mem, Submodule.mem_smul_pointwise_iff_exists]
 
 /-- For a unit `δ` of a commutative algebra `A` and a subalgebra `S`, an element `x` lies in the
 `S`-span of `δ` exactly when `δ⁻¹ x ∈ S`. -/
