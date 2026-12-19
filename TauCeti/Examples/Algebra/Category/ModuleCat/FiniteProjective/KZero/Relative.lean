@@ -123,12 +123,8 @@ theorem injective_kZeroMap : Function.Injective (KZero.map (Int.castRingHom (ZMo
 
 /-- Every relative class for reduction modulo five is a boundary. -/
 theorem surjective_boundary :
-    Function.Surjective (KZero.Relative.boundary (Int.castRingHom (ZMod 5))) := by
-  intro z
-  have hz : RelativeK0.toSplitK0.{0} _ z = 0 :=
-    injective_kZeroMap ((KZero.exact_toSplitK0_map _).apply_apply_eq_zero z |>.trans
-      (map_zero _).symm)
-  exact (KZero.Relative.exact_boundary_toSplitK0 _ z).1 hz
+    Function.Surjective (KZero.Relative.boundary (Int.castRingHom (ZMod 5))) :=
+  KZero.Relative.surjective_boundary_of_injective_map _ injective_kZeroMap
 
 /-- Every element of `K₀(ℤ, 5ℤ)` is `0` or `δ(2)`: it has zero difference in `K₀(ℤ)`, since
 `K₀(ℤ) → K₀(𝔽₅)` is injective, so it is a boundary `δ(v)`, and the units `1, -1, 2, 3` of `𝔽₅`
@@ -223,9 +219,7 @@ example {R : Type} [Ring R] :
     rwa [KZero.map_map, KZero.map_map, hs, KZero.map_id, AddMonoidHom.id_apply,
       AddMonoidHom.id_apply] at h
   refine subsingleton_of_forall_eq 0 fun z ↦ ?_
-  have hz : RelativeK0.toSplitK0.{0} _ z = 0 :=
-    hinj ((KZero.exact_toSplitK0_map f).apply_apply_eq_zero z |>.trans (map_zero _).symm)
-  obtain ⟨y, rfl⟩ := (KZero.Relative.exact_boundary_toSplitK0 f z).1 hz
+  obtain ⟨y, rfl⟩ := KZero.Relative.surjective_boundary_of_injective_map f hinj z
   rw [← ofMul_toMul y, ← AlgebraicK1.map_map_of_comp_eq_id hs' y.toMul,
     KZero.Relative.boundary_ofMul_algebraicK1Map_eq_zero]
 
