@@ -115,8 +115,8 @@ theory of operators extended by finitely many constraints
   Once the normal operators of a curve along a path of almost complex structures are realized as
   such a differentiable family on a fixed bundle, the sign of the curve through the points can
   only change where its incidence operator degenerates, and changes at a regular crossing with a
-  one-dimensional kernel. Continuity of the realizations follows from uniform continuity of the
-  zeroth-order terms in the charts
+  one-dimensional kernel. Continuity of the realizations follows when the zeroth-order terms in
+  the charts depend continuously on the parameter, uniformly over the chart images
   (`TauCeti.IsRealCauchyRiemannOperator.continuousOn_sobolevL`).
 * **Local constancy.** A nonzero incidence sign does not change under small perturbations of the
   operator: if the incidence operator of `D` is bijective, every smooth real Cauchy–Riemann

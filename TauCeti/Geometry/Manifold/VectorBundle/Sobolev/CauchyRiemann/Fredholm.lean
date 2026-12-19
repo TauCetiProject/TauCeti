@@ -59,7 +59,8 @@ chart by chart (`TauCeti.IsRealCauchyRiemannOperator.chartValueL_sobolevL_sub_ae
 * `TauCeti.IsRealCauchyRiemannOperator.exists_forall_norm_sobolevL_sub_le`: the realization depends
   Lipschitz continuously on the zeroth-order terms of the operator in the charts.
 * `TauCeti.IsRealCauchyRiemannOperator.continuousOn_sobolevL`: so a family of operators whose
-  zeroth-order terms in the charts vary uniformly continuously has continuous realizations.
+  zeroth-order terms in the charts depend continuously on the parameter, uniformly over the chart
+  images, has continuous realizations.
 * `TauCeti.IsRealCauchyRiemannOperator.isFredholm_perturbedSobolevL`,
   `TauCeti.IsRealCauchyRiemannOperator.index_perturbedSobolevL`: `D₀ + α` with `α ∈ Lᵖ` is
   Fredholm on `W^{1,q}` with the index of `D₀`.
@@ -288,7 +289,8 @@ theorem exists_forall_norm_sobolevL_sub_le {p : ℝ≥0∞} [Fact (1 ≤ p)] (hp
     (𝕜 := ℝ) i] at hy
   exact (congrArg (‖·‖) (coord_differenceSection A hD₁ hD₁s hD₂ hD₂s hy)).trans_le (hδ i y hy)
 
-/-- **Families with uniformly continuous zeroth-order terms have continuous realizations.** Let
+/-- **Families whose zeroth-order terms vary continuously, uniformly over the chart images, have
+continuous realizations.** Let
 `L a` be smooth real Cauchy–Riemann operators on `V`, indexed by a topological space, and suppose
 that at every point `a` of `s` their zeroth-order terms in the charts of the atlas
 (`TauCeti.FiniteBundleAtlas.chartZeroOrder`) converge to those of `L a` uniformly on the chart
