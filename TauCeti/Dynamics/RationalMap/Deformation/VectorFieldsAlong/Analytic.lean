@@ -11,10 +11,11 @@ public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.FieldTheory.RatFunc.AsPolynomial
 public import TauCeti.Dynamics.RationalMap.Deformation.VectorFieldsAlong.Basic
 import Mathlib.Analysis.Complex.Liouville
-import Mathlib.Analysis.Complex.RemovableSingularity
 import Mathlib.Analysis.Polynomial.Basic
 import Mathlib.Topology.Algebra.Polynomial
+import TauCeti.Algebra.Polynomial.AlgebraMap
 import TauCeti.Analysis.Calculus.Deriv.Polynomial
+import TauCeti.Analysis.Complex.RemovableSingularity
 import TauCeti.FieldTheory.RatFunc.NumDenom
 
 /-!
@@ -138,11 +139,8 @@ private theorem isBigO_of_eqOn_div {N : ℂ[X]} (hPQ : IsCoprime P Q) (hQ : Q �
   refine ⟨fun z₀ hz₀ ↦ ?_, fun h ↦ ?_, fun h ↦ ?_⟩
   · -- Near a pole, `P` does not vanish, and `N / P²` is continuous.
     have hP₀ : P.eval z₀ ≠ 0 := by
-      obtain ⟨u, v, huv⟩ := hPQ
-      have := congrArg (Polynomial.eval z₀) huv
-      simp only [Polynomial.eval_add, Polynomial.eval_mul, hz₀, mul_zero, add_zero,
-        Polynomial.eval_one] at this
-      exact right_ne_zero_of_mul_eq_one this
+      simpa [coe_aeval_eq_eval] using
+        (isUnit_aeval_of_isCoprime (x := z₀) (by simpa using hz₀) hPQ.symm).ne_zero
     have hcont : ContinuousAt (fun z ↦ N.eval z / P.eval z ^ 2) z₀ :=
       N.continuous.continuousAt.div (P.continuous.pow 2).continuousAt (pow_ne_zero 2 hP₀)
     refine ((hcont.tendsto.mono_left nhdsWithin_le_nhds).isBigO_one ℂ |>.mul
@@ -174,31 +172,6 @@ private theorem isBigO_of_eqOn_div {N : ℂ[X]} (hPQ : IsCoprime P Q) (hQ : Q �
     simp only [eval_pow]
     exact (hsplit z hPz hQz).symm
 
-/-- **Removable singularities at the zeros of a polynomial.** A function holomorphic where `Q`
-does not vanish, and bounded near each zero of `Q`, agrees there with an entire function. -/
-private theorem exists_differentiable_eq_of_isBigO (hQ : Q ≠ 0) {M : ℂ → ℂ}
-    (hMd : DifferentiableOn ℂ M {z | Q.eval z ≠ 0})
-    (hMb : ∀ c, Q.eval c = 0 → M =O[𝓝[≠] c] fun _ ↦ (1 : ℂ)) :
-    ∃ G : ℂ → ℂ, Differentiable ℂ G ∧ ∀ z, Q.eval z ≠ 0 → G z = M z := by
-  have hopen : IsOpen {z | Q.eval z ≠ 0} := isOpen_ne_fun Q.continuous continuous_const
-  -- Fill in the zeros of `Q` by the limits of `M`.
-  set G : ℂ → ℂ := fun z ↦ if Q.eval z = 0 then limUnder (𝓝[≠] z) M else M z
-  have hGd (z : ℂ) (hz : Q.eval z ≠ 0) : DifferentiableAt ℂ G z :=
-    (hMd.differentiableAt (hopen.mem_nhds hz)).congr_of_eventuallyEq <|
-      eventually_of_mem (hopen.mem_nhds hz) fun _ hy ↦ ite_eq_right hy
-  refine ⟨G, fun c ↦ ?_, fun z hz ↦ ite_eq_right hz⟩
-  by_cases hc : Q.eval c = 0
-  · have hQne := (eventually_eval_ne_zero_codiscrete hQ).filter_mono (nhdsNE_le_codiscrete c)
-    have htend := Complex.tendsto_limUnder_of_differentiable_on_punctured_nhds_of_bounded_under
-      (hQne.mono fun z hz ↦ hMd.differentiableAt (hopen.mem_nhds hz))
-      (((hMb c hc).sub (isBigO_const_one ℂ (M c) _)).isBoundedUnder_le)
-    have hcont : ContinuousAt G c := by
-      rw [← continuousWithinAt_compl_self, ContinuousWithinAt, show G c = _ from ite_eq_left hc]
-      exact htend.congr' (hQne.mono fun z hz ↦ (ite_eq_right hz).symm)
-    exact (Complex.analyticAt_of_differentiable_on_punctured_nhds_of_continuousAt
-      (hQne.mono hGd) hcont).differentiableAt
-  · exact hGd c hc
-
 /-- A function holomorphic off the poles of `f` satisfying the growth conditions is
 `N / Q²` there, for a polynomial `N` of degree at most `2 d`. -/
 private theorem exists_eqOn_div_of_isBigO (hQ : Q ≠ 0) {w : ℂ → ℂ}
@@ -210,15 +183,25 @@ private theorem exists_eqOn_div_of_isBigO (hQ : Q ≠ 0) {w : ℂ → ℂ}
       ∀ z, Q.eval z ≠ 0 → w z = N.eval z / Q.eval z ^ 2 := by
   -- Near a zero of `Q`, `Q² w = O(Q² (P / Q)²) = O(P²)` is bounded, so `Q² w` extends to an
   -- entire function `G`.
-  obtain ⟨G, hGd, hGM⟩ := exists_differentiable_eq_of_isBigO (M := fun z ↦ Q.eval z ^ 2 * w z) hQ
-    ((Q.differentiable.pow 2).differentiableOn.mul hw) fun c hc ↦ by
-      refine ((isBigO_refl (fun z ↦ Q.eval z ^ 2) _).mul (hpole c hc)).trans ?_
-      refine ((P.continuous.pow 2).continuousAt.tendsto.mono_left nhdsWithin_le_nhds
-        |>.isBigO_one ℂ).congr' ?_ EventuallyEq.rfl
-      filter_upwards [(eventually_eval_ne_zero_codiscrete hQ).filter_mono (nhdsNE_le_codiscrete c)]
-        with z hz
-      simp only [Pi.pow_apply]
-      field_simp
+  have hMb (c : ℂ) (hc : Q.eval c = 0) :
+      (fun z ↦ Q.eval z ^ 2 * w z) =O[𝓝[≠] c] fun _ ↦ (1 : ℂ) := by
+    refine ((isBigO_refl (fun z ↦ Q.eval z ^ 2) _).mul (hpole c hc)).trans ?_
+    refine ((P.continuous.pow 2).continuousAt.tendsto.mono_left nhdsWithin_le_nhds
+      |>.isBigO_one ℂ).congr' ?_ EventuallyEq.rfl
+    filter_upwards [(eventually_eval_ne_zero_codiscrete hQ).filter_mono (nhdsNE_le_codiscrete c)]
+      with z hz
+    simp only [Pi.pow_apply]
+    field_simp
+  obtain ⟨G, hGd, hGM⟩ := TauCeti.exists_differentiableOn_eqOn_sdiff_of_bddAbove isOpen_univ
+    (S := {z | Q.eval z = 0}) (eventually_eval_ne_zero_codiscrete hQ)
+    (((Q.differentiable.pow 2).differentiableOn.mul hw).mono fun z hz ↦ hz.2) fun c hc ↦ by
+      -- Bounded on a punctured neighborhood of `c`, hence on a neighborhood off the zeros of `Q`.
+      obtain ⟨b, hb⟩ := (isBigO_one_iff ℂ).1 (hMb c hc.2)
+      refine ⟨_, eventually_nhdsWithin_iff.1 hb, b, ?_⟩
+      rintro _ ⟨z, ⟨hz, hzS⟩, rfl⟩
+      exact hz fun h ↦ hzS (h ▸ hc.2)
+  replace hGd : Differentiable ℂ G := differentiableOn_univ.1 hGd
+  replace hGM (z : ℂ) (hz : Q.eval z ≠ 0) : G z = Q.eval z ^ 2 * w z := hGM ⟨mem_univ z, hz⟩
   -- `G` grows at most like `|z| ^ (2 d)`, so it is a polynomial of degree at most `2 d`.
   have hGO : G =O[cobounded ℂ] (· ^ (2 * max P.natDegree Q.natDegree)) := by
     refine IsBigO.congr' ?_

@@ -105,11 +105,12 @@ theorem mem_vectorFieldsAlong_div_iff {P Q : K[X]} (hPQ : IsCoprime P Q) (hQ : Q
     refine ⟨Polynomial.C (c ^ 2)⁻¹ * N, (natDegree_C_mul (inv_ne_zero hc2)).le.trans hN, ?_⟩
     rw [hden, map_mul, algebraMap_C, map_inv₀, div_mul_eq_div_div, inv_mul_eq_div]
 
-/-- The map `N ↦ N / denom(f)²` from the polynomials of degree at most `2 d` onto `T_f` is
-injective, so `T_f` has dimension `2 d + 1`. -/
+/-- The space `T_f` has dimension `2 d + 1`, where `d = max (deg (num f)) (deg (denom f))`. -/
 @[simp]
 theorem finrank_vectorFieldsAlong (f : RatFunc K) :
     Module.finrank K f.vectorFieldsAlong = 2 * max f.num.natDegree f.denom.natDegree + 1 := by
+  -- The map `N ↦ N / denom(f)²` from the polynomials of degree at most `2 d` onto `T_f` is
+  -- injective.
   have hinj : Function.Injective
       ((LinearMap.mulRight K (algebraMap K[X] (RatFunc K) (f.denom ^ 2))⁻¹).comp
         (IsScalarTower.toAlgHom K K[X] (RatFunc K)).toLinearMap) := by
