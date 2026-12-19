@@ -45,6 +45,8 @@ below `c` for every `y` near `x` and every `t ∈ (0, s]`.
   `HasStrictFDerivAt.clarkeSubdiff_eq`: for a strict derivative `f'`, `f°(x; v) = f' v` and the
   generalized gradient is `{f'}`.
 * `TauCeti.mem_clarkeSubdiff_of_hasFDerivAt_and_eq_of_hasStrictFDerivAt`: both statements.
+* `ConvexOn.tendsto_slope_dirDeriv`: for a convex function the difference quotients at `x`
+  converge to the directional derivative.
 * `ConvexOn.clarkeDirDeriv_eq_dirDeriv`, `ConvexOn.clarkeSubdiff_eq_subdifferential`: for a
   convex function continuous at `x`, `f°(x; ·)` is the directional derivative and the
   generalized gradient is the convex subdifferential.
@@ -163,6 +165,18 @@ theorem TauCeti.mem_clarkeSubdiff_of_hasFDerivAt_and_eq_of_hasStrictFDerivAt :
       (HasStrictFDerivAt f f' x → TauCeti.clarkeSubdiff f x = {f'}) :=
   ⟨HasFDerivAt.mem_clarkeSubdiff, HasStrictFDerivAt.clarkeSubdiff_eq⟩
 
+/-- For a real convex function, the difference quotients `(f (x + t • v) - f x) / t` converge, as
+`t ↓ 0`, to the one-sided directional derivative. -/
+theorem ConvexOn.tendsto_slope_dirDeriv (hf : ConvexOn ℝ univ f) (x v : E) :
+    Tendsto (fun t : ℝ ↦ (((f (x + t • v) - f x) / t : ℝ) : EReal)) (𝓝[>] 0)
+      (𝓝 (TauCeti.dirDeriv (fun y ↦ (f y : EReal)) x v)) := by
+  set F : E → EReal := fun y ↦ (f y : EReal)
+  have hepi : Convex ℝ {p : E × ℝ | F p.1 ≤ p.2} := hf.convex_epigraph_coe
+  have hq (t : ℝ) : ((t⁻¹ : ℝ) : EReal) * (F (x + t • v) - F x) =
+      (((f (x + t • v) - f x) / t : ℝ) : EReal) := by
+    rw [← EReal.coe_sub, ← EReal.coe_mul, div_eq_inv_mul]
+  simpa only [hq] using hepi.tendsto_dirDeriv x v
+
 /-- **Clarke's derivative of a convex function** continuous at `x` is its one-sided directional
 derivative (Clarke, Theorem 10.8, p. 197). -/
 theorem ConvexOn.clarkeDirDeriv_eq_dirDeriv (hf : ConvexOn ℝ univ f) (hc : ContinuousAt f x)
@@ -173,7 +187,7 @@ theorem ConvexOn.clarkeDirDeriv_eq_dirDeriv (hf : ConvexOn ℝ univ f) (hc : Con
       (((f (y + t • v) - f y) / t : ℝ) : EReal) := by
     rw [← EReal.coe_sub, ← EReal.coe_mul, div_eq_inv_mul]
   refine le_antisymm (le_of_forall_gt_imp_ge_of_dense fun c hc' ↦ ?_)
-    (TauCeti.le_clarkeDirDeriv_of_tendsto (by simpa only [F, hq] using hepi.tendsto_dirDeriv x v))
+    (TauCeti.le_clarkeDirDeriv_of_tendsto (hf.tendsto_slope_dirDeriv x v))
   -- A quotient at `x` lies below `c`; it stays below `c` near `x` and for smaller steps.
   rw [TauCeti.dirDeriv_def, iInf_lt_iff] at hc'
   obtain ⟨⟨s, hs⟩, hsc⟩ := hc'
