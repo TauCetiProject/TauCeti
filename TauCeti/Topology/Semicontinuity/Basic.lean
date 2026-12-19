@@ -36,7 +36,8 @@ the zeros of `f` in `K`, then `t f + g` is positive on `K` for every sufficientl
 
 An upper semicontinuous extended-real function that never takes the value `⊤` on a compact set is
 bounded above there by a real number (`UpperSemicontinuousOn.exists_forall_le_coe`), since it
-attains its supremum.
+attains its supremum. Dually, a lower semicontinuous one that never takes the value `⊥` is bounded
+below by a real number (`LowerSemicontinuousOn.exists_forall_coe_le`).
 -/
 
 public section
@@ -166,3 +167,13 @@ theorem UpperSemicontinuousOn.exists_forall_le_coe {X : Type*} [TopologicalSpace
   · exact ⟨0, fun x hx ↦ absurd hx (Set.notMem_empty x)⟩
   obtain ⟨x₀, hx₀K, hx₀⟩ := hu.exists_isMaxOn hne hK
   exact ⟨(u x₀).toReal, fun x hx ↦ (hx₀ hx).trans (EReal.le_coe_toReal (htop x₀ hx₀K))⟩
+
+/-- A lower semicontinuous extended-real function that never takes the value `⊥` on a compact set
+is bounded below there by a real number. -/
+theorem LowerSemicontinuousOn.exists_forall_coe_le {X : Type*} [TopologicalSpace X]
+    {u : X → EReal} {K : Set X} (hu : LowerSemicontinuousOn u K) (hK : IsCompact K)
+    (hbot : ∀ x ∈ K, u x ≠ ⊥) : ∃ C : ℝ, ∀ x ∈ K, (C : EReal) ≤ u x := by
+  rcases K.eq_empty_or_nonempty with rfl | hne
+  · exact ⟨0, fun x hx ↦ absurd hx (Set.notMem_empty x)⟩
+  obtain ⟨x₀, hx₀K, hx₀⟩ := hu.exists_isMinOn hne hK
+  exact ⟨(u x₀).toReal, fun x hx ↦ (EReal.coe_toReal_le (hbot x₀ hx₀K)).trans (hx₀ hx)⟩
