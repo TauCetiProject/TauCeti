@@ -16,7 +16,7 @@ import Mathlib.Topology.Order.Monotone
 `bestSignConstant q p` is the least nonnegative multiplier comparing the `q`-th moment
 of every finite real Rademacher sum with its `p`-th moment. It is defined using
 finite-dimensional real spaces in the smallest universe. Passing to the span of a finite
-family shows that these tests give the same estimate in every real normed space, in any
+family shows that these tests give the same estimate in every real seminormed space, in any
 universe.
 
 For positive exponents the infimum is attained and is bounded above by `kahaneConst p q`.
@@ -76,26 +76,33 @@ private theorem signConstant_attained
   exact (signConstant_tests_closed p q).csInf_mem
     (signConstant_tests_nonempty hp hq) (OrderBot.bddBelow _) E n x
 
-/-- The same optimal constant controls finite sums in every real normed space, regardless
+/-- The same optimal constant controls finite sums in every real seminormed space, regardless
 of completeness, dimension, or universe. -/
 theorem rademacherMoment_le_bestSignConstant_mul
-    {ι E : Type*} [Fintype ι] [DecidableEq ι] [NormedAddCommGroup E] [NormedSpace ℝ E]
+    {ι E : Type*} [Fintype ι] [DecidableEq ι] [SeminormedAddCommGroup E] [NormedSpace ℝ E]
     {p q : ℝ} (hp : 0 < p) (hq : 0 < q) (x : ι → E) :
     rademacherMoment q x ≤ bestSignConstant q p * rademacherMoment p x := by
-  let V := Submodule.span ℝ (Set.range x)
-  let : FiniteDimensional ℝ V := FiniteDimensional.span_of_finite ℝ (Set.finite_range x)
+  let π := SeparationQuotient.mkCLM ℝ E
+  let z (i : ι) := π (x i)
+  have hquot (r : ℝ) (hr : 0 < r) : rademacherMoment r x = rademacherMoment r z := by
+    apply le_antisymm
+    · simpa only [one_mul] using rademacherMoment_le_mul_map hr π
+        (K := 1) (fun v ↦ by simp [π]) x
+    · simpa only [one_mul] using rademacherMoment_map_le hr π
+        (M := 1) (fun v ↦ by simp [π]) x
+  let V := Submodule.span ℝ (Set.range z)
+  let : FiniteDimensional ℝ V := FiniteDimensional.span_of_finite ℝ (Set.finite_range z)
   let : Small.{0} V := small_of_injective (Module.finBasis ℝ V).repr.injective
-  let e : Shrink.{0} V ≃ₗ[ℝ] V := (Shrink.addEquiv (α := V)).linearEquiv ℝ
-  let : FiniteDimensional ℝ (Shrink.{0} V) := e.symm.finiteDimensional
-  let y (i : ι) : Shrink.{0} V := e.symm ⟨x i, Submodule.subset_span (Set.mem_range_self i)⟩
-  let f : Shrink.{0} V →ₗ[ℝ] E := V.subtype.comp e.toLinearMap
+  let e : Shrink.{0} V ≃ₗ[ℝ] V := Shrink.linearEquiv ℝ V
+  let y (i : ι) : Shrink.{0} V := e.symm ⟨z i, Submodule.subset_span (Set.mem_range_self i)⟩
+  let f : Shrink.{0} V →ₗ[ℝ] SeparationQuotient E := V.subtype.comp e.toLinearMap
   have hnorm (v : Shrink.{0} V) : ‖f v‖ = ‖v‖ := by
     -- Shrink and the submodule carry the norms induced by these exact coercions.
     rfl
-  have hfy : (fun i ↦ f (y i)) = x := by
+  have hfy : (fun i ↦ f (y i)) = z := by
     funext i
     exact congrArg Subtype.val (e.apply_symm_apply _)
-  have hmoment (r : ℝ) (hr : 0 < r) : rademacherMoment r x = rademacherMoment r y := by
+  have hmoment (r : ℝ) (hr : 0 < r) : rademacherMoment r z = rademacherMoment r y := by
     apply le_antisymm
     · simpa only [one_mul, hfy] using rademacherMoment_map_le hr f
         (M := 1) (fun v ↦ by simp [hnorm]) y
@@ -104,7 +111,7 @@ theorem rademacherMoment_le_bestSignConstant_mul
   have h := signConstant_attained hp hq
     (Shrink.{0} V) (Fintype.card ι) (y ∘ (Fintype.equivFin ι).symm)
   rw [rademacherMoment_comp_equiv, rademacherMoment_comp_equiv] at h
-  rwa [hmoment p hp, hmoment q hq]
+  rwa [hquot p hp, hquot q hq, hmoment p hp, hmoment q hq]
 
 /-- A nonnegative number bounds the optimal sign constant exactly when it bounds all
 finite-dimensional real tests. For positive exponents, equality with the infimum is allowed. -/
