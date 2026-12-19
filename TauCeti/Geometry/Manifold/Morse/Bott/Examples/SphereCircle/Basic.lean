@@ -83,12 +83,13 @@ orientable along every critical circle
   `TauCeti.manifoldMorseIndex_sphereCircleTorusHeight_neg_self_neg_one`: its Morse indices `3`,
   `2`, `1` and `0` along the four critical circles.
 * `TauCeti.sphereCircleTorusHeight_eq_of_mem_range_sphereCircleCriticalCircle`,
-  `TauCeti.eventually_mem_range_sphereCircleCriticalCircle`: the induced function is constant on
-  each critical circle, and the critical points near a critical circle lie on it.
-* `TauCeti.manifoldMorseIndex_neg_sphereCircleCriticalCircle_of_eq_self_one`,
-  `TauCeti.manifoldMorseIndex_sphereCircleCriticalCircle_of_eq_neg_self_neg_one`: the Morse
-  indices `0` of its negation along the maximum circle and of itself along the minimum circle, for
-  the charts `TauCeti.sphereCircleTorusChartedSpace`.
+  `TauCeti.eventually_mem_range_sphereCircleCriticalCircle_of_mfderiv_eq_zero`: the induced
+  function is constant on each critical circle, and the critical points near a critical circle lie
+  on it.
+* `manifoldMorseIndex_neg_sphereCircleTorusHeight_sphereCircleCriticalCircle_of_eq_self_one`,
+  `manifoldMorseIndex_sphereCircleTorusHeight_sphereCircleCriticalCircle_of_eq_neg_self_neg_one`:
+  the Morse indices `0` of its negation along the maximum circle and of itself along the minimum
+  circle, for the charts `TauCeti.sphereCircleTorusChartedSpace`.
 * `TauCeti.isEmpty_vectorBundleOrientation_negativeNormalSpace_sphereCircleCriticalCircle`:
   the negative normal bundle of the circle `(N, π)` is not orientable.
 * `TauCeti.nonempty_vectorBundleOrientation_normalSpace_sphereCircleCriticalCircle`: the whole
@@ -433,8 +434,9 @@ attribute [local instance] sphereCircleTorusChartedSpace
 
 /-- Every critical point of the function on the mapping torus close enough to a critical circle
 lies on it, stated for the charts `TauCeti.sphereCircleTorusChartedSpace`. -/
-theorem eventually_mem_range_sphereCircleCriticalCircle (huv : ⟪v, (u : E)⟫_ℝ = 0) {ε : ℝ}
-    (hε : ε ≠ 0) (x : criticalPoints ((𝓡 2).prod (𝓡 1)) (sphereCircleHeight u ε))
+theorem eventually_mem_range_sphereCircleCriticalCircle_of_mfderiv_eq_zero
+    (huv : ⟪v, (u : E)⟫_ℝ = 0) {ε : ℝ} (hε : ε ≠ 0)
+    (x : criticalPoints ((𝓡 2).prod (𝓡 1)) (sphereCircleHeight u ε))
     {p : SmoothMappingTorus (sphereCircleReflection v)}
     (hp : p ∈ range (sphereCircleCriticalCircle huv hε x)) :
     ∀ᶠ q in 𝓝 p, mfderiv 𝓘(ℝ, ℝ × (EuclideanSpace ℝ (Fin 2) × EuclideanSpace ℝ (Fin 1))) 𝓘(ℝ)
@@ -448,7 +450,7 @@ theorem eventually_mem_range_sphereCircleCriticalCircle (huv : ⟪v, (u : E)⟫_
 /-- The Morse index of the negated function on the mapping torus is `0` along the critical circle
 through `(u, 1)`, the maximum circle `(N, 0)`: the index `3` of the function there, the index of its
 negation and the dimension `1` of the circle add up to the dimension `4` of the mapping torus. -/
-theorem manifoldMorseIndex_neg_sphereCircleCriticalCircle_of_eq_self_one
+theorem manifoldMorseIndex_neg_sphereCircleTorusHeight_sphereCircleCriticalCircle_of_eq_self_one
     (huv : ⟪v, (u : E)⟫_ℝ = 0) {ε : ℝ} (hε : 0 < ε)
     {x : criticalPoints ((𝓡 2).prod (𝓡 1)) (sphereCircleHeight u ε)}
     (hx : (x : sphere (0 : E) 1 × sphere (0 : ℂ) 1) = (u, 1)) (s : AddCircle ((1 : ℕ) : ℝ)) :
@@ -469,7 +471,7 @@ theorem manifoldMorseIndex_neg_sphereCircleCriticalCircle_of_eq_self_one
 /-- The Morse index of the function on the mapping torus is `0` along the critical circle through
 `(-u, -1)`, the minimum circle `(S, π)`, stated for the charts
 `TauCeti.sphereCircleTorusChartedSpace`. -/
-theorem manifoldMorseIndex_sphereCircleCriticalCircle_of_eq_neg_self_neg_one
+theorem manifoldMorseIndex_sphereCircleTorusHeight_sphereCircleCriticalCircle_of_eq_neg_self_neg_one
     (huv : ⟪v, (u : E)⟫_ℝ = 0) {ε : ℝ} (hε : 0 < ε)
     {x : criticalPoints ((𝓡 2).prod (𝓡 1)) (sphereCircleHeight u ε)}
     (hx : (x : sphere (0 : E) 1 × sphere (0 : ℂ) 1) = (-u, -1)) (s : AddCircle ((1 : ℕ) : ℝ)) :

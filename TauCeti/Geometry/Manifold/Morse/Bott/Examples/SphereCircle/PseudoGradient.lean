@@ -363,20 +363,20 @@ theorem span_mtangentConeAt_sup_eq_top_sphereCircleTorusHeight (huv : ⟪v, (u :
   · have hdim := hXb.finrank_span_mtangentConeAt_biUnion_unstableSet_add_manifoldMorseIndex_neg
       (fun _ ↦
         sphereCircleTorusHeight_eq_of_mem_range_sphereCircleCriticalCircle huv hε.ne' x)
-      (fun _ ↦ eventually_mem_range_sphereCircleCriticalCircle huv hε.ne' x) (mem_range_self s)
-      hzp
-    rw [manifoldMorseIndex_neg_sphereCircleCriticalCircle_of_eq_self_one huv hε ha, add_zero]
-      at hdim
+      (fun _ ↦ eventually_mem_range_sphereCircleCriticalCircle_of_mfderiv_eq_zero huv hε.ne' x)
+      (mem_range_self s) hzp
+    rw [manifoldMorseIndex_neg_sphereCircleTorusHeight_sphereCircleCriticalCircle_of_eq_self_one huv
+      hε ha, add_zero] at hdim
     rw [Submodule.eq_top_of_finrank_eq hdim, top_sup_eq]
   -- The stable manifold of the minimum circle has the full dimension `4`.
   by_cases hb : (y : sphere (0 : E) 1 × sphere (0 : ℂ) 1) = (-u, -1)
   · have hdim := hXb.finrank_span_mtangentConeAt_biUnion_stableSet_add_manifoldMorseIndex
       (fun _ ↦
         sphereCircleTorusHeight_eq_of_mem_range_sphereCircleCriticalCircle huv hε.ne' y)
-      (fun _ ↦ eventually_mem_range_sphereCircleCriticalCircle huv hε.ne' y) (mem_range_self s')
-      hzq
-    rw [manifoldMorseIndex_sphereCircleCriticalCircle_of_eq_neg_self_neg_one huv hε hb, add_zero]
-      at hdim
+      (fun _ ↦ eventually_mem_range_sphereCircleCriticalCircle_of_mfderiv_eq_zero huv hε.ne' y)
+      (mem_range_self s') hzq
+    rw [manifoldMorseIndex_sphereCircleTorusHeight_sphereCircleCriticalCircle_of_eq_neg_self_neg_one
+      huv hε hb, add_zero] at hdim
     rw [Submodule.eq_top_of_finrank_eq hdim, sup_top_eq]
   -- Otherwise there is no trajectory from `x` to `y`.
   exfalso
