@@ -34,6 +34,7 @@ gives Minkowski's inequality for the boundary energy.
 * `TauCeti.boundaryMeasure Ω`: the surface measure `μHE[d - 1]` restricted to `frontier Ω`.
 * `TauCeti.boundaryEnergy Ω s p g`: the boundary energy `[g]ᵖ_{s,p,∂Ω}`, as an iterated integral.
 * `TauCeti.boundarySobolevSet Ω s p`: the `Lᵖ(σ)` classes of finite boundary energy.
+* `TauCeti.surfaceMeasure Ω`: the surface measure as a measure on the subtype `frontier Ω`.
 
 ## Main statements
 
@@ -118,6 +119,28 @@ theorem mem_boundarySobolevSet_iff {Ω : Set F} {s : ℝ} {p : ℝ≥0∞}
   Iff.rfl
 
 end Definitions
+
+section SurfaceMeasure
+
+variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [MeasurableSpace F] [BorelSpace F]
+
+/-- The surface measure of `Ω ⊆ F` as a measure on the subtype `frontier Ω`, the carrier of the
+continuous boundary densities: the pullback of `TauCeti.boundaryMeasure Ω` along the inclusion. -/
+def surfaceMeasure (Ω : Set F) : Measure (frontier Ω) :=
+  (boundaryMeasure Ω).comap Subtype.val
+
+/-- The surface measure on the frontier is the pullback of the surface measure. -/
+theorem surfaceMeasure_def (Ω : Set F) :
+    surfaceMeasure Ω = (boundaryMeasure Ω).comap Subtype.val :=
+  (rfl)
+
+/-- The surface measure of a set of boundary points is the surface measure of its image in `F`. -/
+theorem surfaceMeasure_apply (Ω : Set F) (s : Set (frontier Ω)) :
+    surfaceMeasure Ω s = boundaryMeasure Ω (Subtype.val '' s) := by
+  rw [surfaceMeasure_def,
+    (MeasurableEmbedding.subtypeVal isClosed_frontier.measurableSet).comap_apply]
+
+end SurfaceMeasure
 
 section Energy
 
