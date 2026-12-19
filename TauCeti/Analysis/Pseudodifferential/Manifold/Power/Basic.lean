@@ -125,7 +125,7 @@ set of spectral parameters containing the negative real axis, `A^{-σ}` is then 
 integral of the `G(-t)` up to an operator `L²(M, μ) → H^{s m}(M)`
 (`TauCeti.IsClassicalElliptic.exists_negPow_eq_integral_sub_of_sub_smul_eq_add`), whose integrand
 is integrable in operator norm when `r' > 0`
-(`TauCeti.IsClassicalElliptic.integrableOn_rpow_smul_of_sub_smul_eq_add`), so that bounded
+(`TauCeti.integrableOn_rpow_smul_of_sub_smul_eq_add`), so that bounded
 operators may be moved through the integral. If the
 parametrices are given only at `-t` with `t > T ≥ 0`, as for symbols that are
 elliptic with parameter only for large parameters, the integral runs over `t > T` and the integer
@@ -178,7 +178,7 @@ positive and self-adjoint with compact resolvent.
 * `TauCeti.IsClassicalElliptic.exists_negPow_eq_integral_sub_of_sub_smul_eq_add`: the same for
   right parametrices `(P - z) G z = 1 + V z` under the regularity and continuity hypotheses above,
   with `G(-t)` read in `L²(M, μ)`.
-* `TauCeti.IsClassicalElliptic.integrableOn_rpow_smul_of_sub_smul_eq_add`: the integrand
+* `TauCeti.integrableOn_rpow_smul_of_sub_smul_eq_add`: the integrand
   `t ^ (-σ) G(-t)` of that integral is integrable on `(0, ∞)` in operator norm.
 * `TauCeti.IsClassicalElliptic.exists_negPow_eq_integral_Ioi_add_sum_sub_of_sub_smul_eq_add`: the
   same for parametrices given only at the spectral parameters `-t`, `t > T`, with a combination of
@@ -1217,8 +1217,9 @@ theorem IsClassicalElliptic.exists_negPow_eq_integral_sub_of_sub_smul_eq_add
   exact add_eq_left.2 (LinearPMap.sum_range_zero_rpow_smul_negPow_eq_zero ⌈s⌉₊
     (NNReal.coe_lt_one.2 hσ1))
 
+omit hPe in
 include hA h in
-/-- **Balakrishnan's integrand of parametrices is integrable.** Let `P` be elliptic of order
+/-- **Balakrishnan's integrand of parametrices is integrable.** Let `P` be classical of order
 `m ≥ 0` with strictly positive self-adjoint realization `A` in `L²(M, μ)` and compact resolvent.
 Let `G z : H⁰(M) → H^{s'}(M)` with `s' ≥ m` be right parametrices of `P - z` with remainders
 `V z : H⁰(M) → H^{r'}(M)`, `r' > 0`, for `z ∈ Λ`, where `Λ` contains every `-t` with `t > 0`.
@@ -1226,8 +1227,9 @@ Assume the remainders are uniformly bounded and the parametrices continuous in `
 into some `H^ρ(M)`, `ρ ≤ s'`. Then for `0 < σ < 1` the integrand `t ↦ t ^ (-σ) G(-t)`, read in
 `L²(M, μ)`, is integrable on `(0, ∞)` in operator norm, like `t ↦ t ^ (-σ) (A + t)⁻¹`. This is the
 integrand of `TauCeti.IsClassicalElliptic.exists_negPow_eq_integral_sub_of_sub_smul_eq_add`. -/
-theorem IsClassicalElliptic.integrableOn_rpow_smul_of_sub_smul_eq_add {σ : ℝ} (hσ : 0 < σ)
-    (hσ1 : σ < 1) {s' r' ρ : ℝ} (hms' : m ≤ s') (hρs' : ρ ≤ s') (hr' : 0 < r') {Λ : Set ℂ}
+theorem integrableOn_rpow_smul_of_sub_smul_eq_add
+    (hP : P ∈ classicalPseudodifferentialOperators m) {σ : ℝ} (hσ : 0 < σ) (hσ1 : σ < 1)
+    {s' r' ρ : ℝ} (hms' : m ≤ s') (hρs' : ρ ≤ s') (hr' : 0 < r') {Λ : Set ℂ}
     (hΛ : ∀ t : ℝ, 0 < t → -(t : ℂ) ∈ Λ)
     {G : ℂ → chartSobolevSpace hc ψ 0 →L[ℂ] chartSobolevSpace hc ψ s'}
     {V : ℂ → chartSobolevSpace hc ψ 0 →L[ℂ] chartSobolevSpace hc ψ r'}
@@ -1239,7 +1241,6 @@ theorem IsClassicalElliptic.integrableOn_rpow_smul_of_sub_smul_eq_add {σ : ℝ}
     IntegrableOn (fun t : ℝ ↦ t ^ (-σ) • (chartSobolevToLp μ hc ψ hμ hψ (hm.trans hms') ∘L
       G (-t) ∘L ((chartSobolevSpaceZeroEquivLp μ hc ψ hμ hψ).symm : Lp ℂ 2 μ →L[ℂ] _)))
       (Ioi 0) := by
-  have hP := hPe.mem_of_isProperlySupported (isProperlySupported_of_compactSpace P)
   set e₀ := chartSobolevSpaceZeroEquivLp μ hc ψ hμ hψ
   -- The remainders `R t`, read in `L²(M, μ)`, depend continuously on `t > 0`.
   set R : ℝ → Lp ℂ 2 μ →L[ℂ] Lp ℂ 2 μ := fun t ↦

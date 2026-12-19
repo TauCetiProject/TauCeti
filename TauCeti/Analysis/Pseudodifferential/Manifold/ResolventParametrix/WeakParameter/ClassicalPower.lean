@@ -411,7 +411,8 @@ theorem exists_negPow_eq_chartSobolevQuantization_classicalSymbol_sub
   refine ⟨_, eq_sub_of_eq_integral_sub hμ he hφ hd (by nlinarith [σ.coe_nonneg])
     (mul_nonneg s.coe_nonneg hd) (by nlinarith [σ.coe_nonneg] : (s : ℝ) * d ≤ 0 - (-K - d * σ))
     (G := fun t : ℝ ↦ chartSobolevExpansionResolventParametrix he φ ψ₁ θ hp b K (-t)) hS
-    (integrableOn_rpow_smul_chartSobolevExpansionResolventParametrix he hμ hφ hd hPe hφψ hψψ₁ hψ₁θ
+    (integrableOn_rpow_smul_chartSobolevExpansionResolventParametrix he hμ hφ hd
+      (hPe.mem_of_isProperlySupported (isProperlySupported_of_compactSpace P)) hφψ hψψ₁ hψ₁θ
       ha hR hp b hK0 hK0 (q := fun i ↦ Symbol.inclusion hKK (q i)) hpa' hA h hpos hker hσ0 hσ1')
     (fun t ht ↦ ?_) hcgK⟩
   have hG := chartSobolevInclusion_comp_chartSobolevExpansionResolventParametrix he φ ψ₁ θ hp b

@@ -827,12 +827,13 @@ theorem exists_negPow_eq_integral_chartSobolevExpansionResolventParametrix_sub
       b N hφ (by linarith : d - 1 < d))
 
 /-- **The integrand of the negative powers is integrable.** Under the hypotheses of
-`TauCeti.exists_negPow_eq_integral_chartSobolevExpansionResolventParametrix_sub`, for
-`0 < σ < 1` the integrand `t ↦ t ^ (-σ) G_{-t}` of Balakrishnan's integral there, with `G_z` the
-resolvent parametrices of the expansions on the Sobolev scale read in `L²(M, μ)`, is integrable on
-`(0, ∞)` in operator norm. So bounded operators may be moved through that integral. -/
+`TauCeti.exists_negPow_eq_integral_chartSobolevExpansionResolventParametrix_sub`, with `P` only
+assumed classical of order `d` rather than elliptic, for `0 < σ < 1` the integrand
+`t ↦ t ^ (-σ) G_{-t}` of Balakrishnan's integral there, with `G_z` the resolvent parametrices of
+the expansions on the Sobolev scale read in `L²(M, μ)`, is integrable on `(0, ∞)` in operator
+norm. So bounded operators may be moved through that integral. -/
 theorem integrableOn_rpow_smul_chartSobolevExpansionResolventParametrix
-    (hPe : IsClassicalElliptic d P)
+    (hP : P ∈ classicalPseudodifferentialOperators d)
     (hφψ : ∀ i, ∀ᶠ y in 𝓝ˢ (tsupport (φ i)), ψ i y = 1)
     (hψψ₁ : ∀ i, ∀ᶠ y in 𝓝ˢ (tsupport (ψ i)), ψ₁ i y = 1)
     (hψ₁θ : ∀ i, ∀ y ∈ tsupport (ψ₁ i), θ i y = 1) {a : ι → Symbol n ℂ ℂ d}
@@ -855,11 +856,10 @@ theorem integrableOn_rpow_smul_chartSobolevExpansionResolventParametrix
     IntegrableOn (fun t : ℝ ↦ t ^ (-σ) • (chartSobolevToLp μ he φ hμ hφ hd ∘L
       chartSobolevExpansionResolventParametrix he φ ψ₁ θ hp b N (-t) ∘L
         ((chartSobolevSpaceZeroEquivLp μ he φ hμ hφ).symm : Lp ℂ 2 μ →L[ℂ] _))) (Ioi 0) := by
-  have hP := hPe.mem_of_isProperlySupported (isProperlySupported_of_compactSpace P)
   obtain ⟨V, C, hV⟩ :=
     exists_chartSobolevExtension_comp_chartSobolevExpansionResolventParametrix_sub_smul_eq_add he φ
       ψ₁ θ hP hφ hφψ hψψ₁ hψ₁θ ha hp b hN hK hpa hd
-  exact hPe.integrableOn_rpow_smul_of_sub_smul_eq_add hA h hpos hker hσ hσ1 le_rfl
+  exact integrableOn_rpow_smul_of_sub_smul_eq_add hA h hpos hker hP hσ hσ1 le_rfl
     (by linarith : d - 1 ≤ d) (Nat.cast_pos.2 (lt_min (Nat.pos_of_ne_zero hN)
       (Nat.pos_of_ne_zero hK))) (Λ := {z | z ≠ 0 ∧ ∀ i, z⁻¹ ∈ R i})
     (fun _ ↦ neg_ofReal_ne_zero_and_forall_inv_mem hRneg) (fun z hz ↦ (hV z hz.1 hz.2).1)
