@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.CategoryTheory.EquivalenceRelation
 public import TauCeti.CategoryTheory.Sites.QuotientSheaf
 
 /-!
