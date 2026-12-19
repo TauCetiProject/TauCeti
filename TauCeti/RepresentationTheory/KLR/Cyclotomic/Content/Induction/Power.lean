@@ -149,8 +149,7 @@ theorem exists_iso_directSumObj_gradedColorInductionPow (m : ℕ) :
         (u : N ⟶ N') x a,
         (E N').hom.hom (((gradedColorInductionPow P Λ β i m).map u).hom x) a =
           ((gradedDividedPowerInductionFunctor P Λ β i m).map u).hom ((E N).hom.hom x a) := by
-  exact NatIso.exists_iso_directSumObj
-    (gradedColorInductionPowIso.{u₁, u₂, v} P Λ β i m)
+  exact (gradedColorInductionPowIso.{u₁, u₂, v} P Λ β i m).exists_iso_directSumObj
     (exists_iso_directSumObj_gradedDividedPowerInductionFunctor.{u₁, u₂, max u₁ u₂ v}
       P Λ β i m)
 

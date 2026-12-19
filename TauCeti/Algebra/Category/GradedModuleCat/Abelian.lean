@@ -231,7 +231,7 @@ abbrev directSumObj : GradedModuleCat.{max w v} 𝒜 where
 
 /-- A componentwise natural splitting into shifted summands transports across a natural
 isomorphism of graded-module-valued functors. -/
-theorem _root_.CategoryTheory.NatIso.exists_iso_directSumObj
+theorem _root_.CategoryTheory.Iso.exists_iso_directSumObj
     {C : Type*} [Category* C] {J : Type w}
     {F G : C ⥤ GradedModuleCat.{max w v} 𝒜}
     {T : J → C ⥤ GradedModuleCat.{max w v} 𝒜} {d : J → ℤ} (h : F ≅ G)

@@ -166,8 +166,7 @@ theorem exists_iso_directSumObj_gradedColorInductionComp :
               (congrArg (β + ·) (Finsupp.single_add i m l).symm))).map u).hom x) a =
           ((gradedDividedPowerInductionFunctor P Λ β i (m + l)).map u).hom
             ((E N).hom.hom x a) := by
-  exact NatIso.exists_iso_directSumObj
-    (gradedColorInductionCompCastIso.{u₁, u₂, v} P Λ β i m l)
+  exact (gradedColorInductionCompCastIso.{u₁, u₂, v} P Λ β i m l).exists_iso_directSumObj
     (exists_iso_directSumObj_gradedDividedPowerInductionFunctor.{u₁, u₂, max u₁ u₂ v}
       P Λ β i (m + l))
 
