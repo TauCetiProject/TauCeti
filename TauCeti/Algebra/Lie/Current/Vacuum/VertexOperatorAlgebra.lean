@@ -102,8 +102,8 @@ def vacuumCFTTypeVertexOperatorAlgebraAxioms (c : K) (h : Φ = c • killingForm
   CFTTypeVertexOperatorAlgebraAxioms.ofGraded
     (vacuumGradedFormalVertexAxioms Φ hΦ hΦs a) E
     (fun n ↦ by
-      rw [vacuumGradedFormalVertexAxioms_grading]
-      exact vacuumDegreePiece_eq_eigenspace_intCast Φ hΦ hΦs a n)
+      rw [vacuumGradedFormalVertexAxioms_grading, Int.cast_natCast]
+      exact vacuumDegreePiece_eq_eigenspace Φ hΦ hΦs a n)
     (fun d ↦ finiteDimensional_eigenspace_vacuumDegreeOperator Φ hΦ hΦs a (d : K))
     (ω c) (sugawaraCentralCharge K L a c)
     (by
@@ -124,14 +124,6 @@ theorem vacuumCFTTypeVertexOperatorAlgebraAxioms_toFormalVertexAxioms (c : K)
   simp only [vacuumCFTTypeVertexOperatorAlgebraAxioms,
     CFTTypeVertexOperatorAlgebraAxioms.ofGraded_toFormalVertexAxioms,
     vacuumGradedFormalVertexAxioms_toFormalVertexAxioms]
-
-/-- The full affine VOA retains the reconstructed state-field map. -/
-@[simp]
-theorem vacuumCFTTypeVertexOperatorAlgebraAxioms_field (c : K)
-    (h : Φ = c • killingForm K L) (hc : 1 - 2 * a * c ≠ 0) :
-    (vacuumCFTTypeVertexOperatorAlgebraAxioms Φ hΦ hΦs a c h hc).field = (A).field :=
-  congrArg FormalVertexAxioms.field
-    (vacuumCFTTypeVertexOperatorAlgebraAxioms_toFormalVertexAxioms Φ hΦ hΦs a c h hc)
 
 /-- The full VOA grading consists of the actual integer energy eigenspaces. -/
 @[simp]
@@ -166,7 +158,7 @@ theorem vacuumCFTTypeVertexOperatorAlgebraAxioms_L_apply (c : K)
       Φ hΦ hΦs a c h hc).toVertexOperatorAlgebraAxioms.L n) v =
       ModuleTower.limSmul hV (sugawaraVirasoro Φ hΦ hΦs a c n) v := by
   rw [VertexOperatorAlgebraAxioms.L_def,
-    vacuumCFTTypeVertexOperatorAlgebraAxioms_field,
+    vacuumCFTTypeVertexOperatorAlgebraAxioms_toFormalVertexAxioms,
     vacuumCFTTypeVertexOperatorAlgebraAxioms_conformalVector]
   exact ncoeff_field_normalized_sugawaraVacuum_apply_eq_limSmul Φ hΦ hΦs a c n v
 
@@ -178,7 +170,7 @@ theorem vacuumCFTTypeVertexOperatorAlgebraAxioms_L_zero (c : K)
       Φ hΦ hΦs a c h hc).toVertexOperatorAlgebraAxioms.L 0 = D := by
   rw [VertexOperatorAlgebraAxioms.L_def,
     vacuumCFTTypeVertexOperatorAlgebraAxioms_conformalVector]
-  rw [vacuumCFTTypeVertexOperatorAlgebraAxioms_field]
+  rw [vacuumCFTTypeVertexOperatorAlgebraAxioms_toFormalVertexAxioms]
   exact ncoeff_one_field_normalized_sugawaraVacuum Φ hΦ hΦs a c h hc
 
 /-- The affine Virasoro modes act on current modes as on weight-one primary fields:
