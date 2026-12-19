@@ -8,6 +8,8 @@ module
 public import TauCeti.Combinatorics.Tree.Plane.Lukasiewicz
 public import Mathlib.Order.Interval.Finset.Nat
 import Mathlib.Data.List.GetD
+import Mathlib.Data.List.TakeWhile
+import TauCeti.Data.List.Map
 
 /-!
 # The height function of plane trees and forests
@@ -16,7 +18,9 @@ The height function of a plane tree lists the depths of its vertices in depth-fi
 of a plane forest lists those of its trees one after another, so that each root has depth `0`.
 This file defines
 
-* `TauCeti.PlaneTree.heights` and `TauCeti.PlaneForest.heights`, these lists of depths.
+* `TauCeti.PlaneTree.heights` and `TauCeti.PlaneForest.heights`, these lists of depths;
+* `List.IsForestHeights`, the admissible height lists, and `List.toPlaneForestOfHeights`,
+  their decoder to unlabelled plane forests.
 
 They are the depths of the Ulam–Harris addresses `TauCeti.PlaneTree.vertices`
 (`TauCeti.PlaneTree.heights_eq_map_length_vertices`), so the height of a tree is the largest
@@ -30,6 +34,15 @@ vertices, `H_n` is the number of indices `j < n` with `W_j = min_{j ≤ l ≤ n}
 trees. Through it, the height function of a forest of independent Bienaymé–Galton–Watson trees is
 a functional of a random walk, the form in which its scaling limits are studied.
 
+Conversely, admissible height lists code unique unlabelled forests
+(`List.isForestHeights_iff_existsUnique`). The zeros separate the trees, and decoding splits
+at each zero. Le Gall states without proof that one tree is determined by its height function
+(p. 249), and that a sequence of trees is determined by its height process, the values between
+the k-th zero and the next forming the height function of the k-th tree (§1.3, p. 254). The
+admissibility criterion, the decoder and the proofs are supplied here. Concatenation is described by
+`List.IsForestHeights.append` and `List.isForestHeights_add_iff`, the counterparts of
+`List.IsForestCode.append` and `List.isForestCode_add_iff`.
+
 ## Implementation notes
 
 The forest formula is proved by induction on `n`, removing the first root. For a forest whose
@@ -39,10 +52,22 @@ height function at `n + 1` is that of `ts ++ f` at `n`, raised by one exactly wh
 `ts ++ f`, and the index `0` is counted exactly when the path of `ts ++ f` stays above
 `-ts.length` up to time `n`, that is, when `n` falls in `ts`.
 
+The decoder is well-founded recursion on list length. For `h :: t`, it lowers and decodes the
+nonzero prefix of `t` to obtain the first tree's children, and decodes the suffix from the next
+zero to obtain the other trees. Within the block of a root, the vertices at depth one start the
+subtrees of its children, each running until the next vertex at depth one; thus each vertex hangs
+from the last earlier vertex one level up. Both inverse identities are then inductions on list
+length or on trees and forests. The decoder interface follows `List.toPlaneForest` and
+`TauCeti.PlaneForest.toPlaneForest_degrees` in
+`TauCeti.Combinatorics.Tree.Plane.Lukasiewicz`; the
+inverse arguments here instead split at zeros.
+
 ## References
 
-* J.-F. Le Gall, *Random trees and applications*, Probab. Surveys 2 (2005), §1.1,
-  Proposition 1.2, p. 250.
+* J.-F. Le Gall, *Random trees and applications*, Probab. Surveys 2 (2005), 245–311,
+  arXiv:math/0511515, §1.1, the characterization of one tree by its height function on p. 249,
+  Proposition 1.2 on p. 250, and §1.3, the characterization of a sequence of trees by its height
+  process on p. 254.
 * T. Duquesne and J.-F. Le Gall, *Random trees, Lévy processes and spatial branching
   processes*, Astérisque 281 (2002), (2.4), p. 45.
 -/
@@ -265,6 +290,278 @@ theorem PlaneTree.heights_getD_eq (t : PlaneTree α) {n : ℕ} (hn : n < t.size)
       t.degrees.lukasiewiczPath j ≤ t.degrees.lukasiewiczPath l}.card := by
   simpa using PlaneForest.heights_getD_eq [t] (by simpa using hn)
 
+/-! ### Coding by the height function -/
+
+/-- A list is an admissible height function for a forest of `r` trees when it has `r` zeros,
+starts at zero when nonempty, and rises by at most one at each step. -/
+def _root_.List.IsForestHeights (H : List ℕ) (r : ℕ) : Prop :=
+  H.count 0 = r ∧ H.head?.getD 0 = 0 ∧
+    ∀ i : ℕ, i + 1 < H.length → H.getD (i + 1) 0 ≤ H.getD i 0 + 1
+
+/-- Admissible height functions are characterized by their zero count, initial value and step
+bounds. -/
+theorem _root_.List.isForestHeights_iff {H : List ℕ} {r : ℕ} :
+    H.IsForestHeights r ↔ H.count 0 = r ∧ H.head?.getD 0 = 0 ∧
+      ∀ i : ℕ, i + 1 < H.length → H.getD (i + 1) 0 ≤ H.getD i 0 + 1 :=
+  Iff.rfl
+
+/-- The empty list is admissible exactly for a forest with no trees. -/
+@[simp] theorem _root_.List.isForestHeights_nil_iff {r : ℕ} :
+    ([] : List ℕ).IsForestHeights r ↔ r = 0 := by
+  simp [List.isForestHeights_iff, eq_comm]
+
+/-- The step condition in `List.IsForestHeights` is a chain condition. -/
+theorem _root_.List.isForestHeights_iff_isChain {H : List ℕ} {r : ℕ} :
+    H.IsForestHeights r ↔ H.count 0 = r ∧ H.head?.getD 0 = 0 ∧
+      H.IsChain (fun a b ↦ b ≤ a + 1) := by
+  rw [List.isForestHeights_iff]
+  refine and_congr_right fun _ ↦ and_congr_right fun _ ↦ ?_
+  rw [List.isChain_iff_getElem]
+  refine forall_congr' fun i ↦ forall_congr' fun hi ↦ ?_
+  rw [List.getD_eq_getElem _ _ hi, List.getD_eq_getElem _ _ (Nat.lt_of_succ_lt hi)]
+
+instance _root_.List.instDecidableIsForestHeights (H : List ℕ) (r : ℕ) :
+    Decidable (H.IsForestHeights r) :=
+  decidable_of_iff' _ List.isForestHeights_iff_isChain
+
+namespace PlaneForest
+
+/-- A forest's height function has one zero for each tree. -/
+@[simp] theorem count_zero_heights (f : PlaneForest α) : (heights f).count 0 = f.length := by
+  induction f with
+  | nil => simp
+  | cons t f ih => simp [ih, PlaneTree.count_heights]; omega
+
+end PlaneForest
+
+/-- Consecutive depths in a forest's depth-first order rise by at most one, including the drop
+from one tree to the next root. -/
+theorem PlaneForest.isChain_heights (f : PlaneForest α) :
+    (PlaneForest.heights f).IsChain (fun a b ↦ b ≤ a + 1) := by
+  rw [List.isChain_iff_getElem]
+  intro k hk
+  have hk' : k < f.size := by simpa using Nat.lt_of_succ_lt hk
+  have hksucc : k + 1 < f.size := by simpa using hk
+  have hheight (n : ℕ) (hn : n < f.size) :
+      (heights f).getD n 0 = forestHeight (fun j ↦ (degrees f).getD j 0) n := by
+    rw [heights_getD_eq f hn, forestHeight_eq_card_filter_lukasiewiczPath
+      (fun _ _ ↦ rfl) (by simpa using hn.le)]
+  rw [← List.getD_eq_getElem _ _ hk, ← List.getD_eq_getElem _ _ (Nat.lt_of_succ_lt hk),
+    hheight (k + 1) hksucc, hheight k hk']
+  exact forestHeight_succ_le _ k
+
+/-- Consecutive depths in a tree's depth-first order rise by at most one. -/
+theorem PlaneTree.isChain_heights (t : PlaneTree α) :
+    t.heights.IsChain (fun a b ↦ b ≤ a + 1) := by
+  simpa only [PlaneForest.heights_singleton] using PlaneForest.isChain_heights [t]
+
+/-- The height function of a forest is admissible, with one zero for each tree. -/
+theorem PlaneForest.isForestHeights_heights (f : PlaneForest α) :
+    (heights f).IsForestHeights f.length := by
+  rw [List.isForestHeights_iff_isChain]
+  refine ⟨count_zero_heights f, ?_, PlaneForest.isChain_heights f⟩
+  cases f <;> simp
+
+/-- The height function of a tree is admissible for one tree. -/
+theorem PlaneTree.isForestHeights_heights (t : PlaneTree α) : t.heights.IsForestHeights 1 := by
+  simpa using PlaneForest.isForestHeights_heights [t]
+
+namespace PlaneForest
+
+/-- The unlabelled plane forest decoded from a height list by splitting at its zeros. On `h :: t`,
+the first term `h` is taken as a root whatever its value (it is `0` on an admissible list), the
+heights before the next zero are lowered by one, then decoded, to give its children, and the
+remaining trees are decoded from the rest. It is a left inverse of `PlaneForest.heights`
+(`PlaneForest.toPlaneForestOfHeights_heights`), and a right inverse on admissible lists
+(`List.IsForestHeights.heights_toPlaneForestOfHeights`). -/
+def _root_.List.toPlaneForestOfHeights : List ℕ → PlaneForest Unit
+  | [] => []
+  | _ :: t => .node () (List.toPlaneForestOfHeights ((t.takeWhile (· ≠ 0)).map (· - 1))) ::
+      List.toPlaneForestOfHeights (t.dropWhile (· ≠ 0))
+termination_by H => H.length
+decreasing_by
+  · simp only [List.length_map, List.length_cons]
+    exact Nat.lt_of_le_of_lt ((List.takeWhile_sublist _).length_le) (Nat.lt_succ_self _)
+  · simp only [List.length_cons]
+    exact Nat.lt_of_le_of_lt (List.length_dropWhile_le _ _) (Nat.lt_succ_self _)
+
+/-- The empty height list decodes to the empty forest. -/
+@[simp] theorem _root_.List.toPlaneForestOfHeights_nil : List.toPlaneForestOfHeights [] = [] := by
+  rw [List.toPlaneForestOfHeights]
+
+/-- Decoding a nonempty height list splits its tail at the next zero. -/
+@[simp] theorem _root_.List.toPlaneForestOfHeights_cons (h : ℕ) (t : List ℕ) :
+    (h :: t).toPlaneForestOfHeights =
+      .node () (((t.takeWhile (· ≠ 0)).map (· - 1)).toPlaneForestOfHeights) ::
+        (t.dropWhile (· ≠ 0)).toPlaneForestOfHeights := by
+  rw [List.toPlaneForestOfHeights]
+
+mutual
+/-- Decoding one tree followed by a list which is empty or starts at zero prepends that tree. -/
+private theorem toPlaneForestOfHeights_tree_heights_append : ∀ (t : PlaneTree Unit) (H : List ℕ),
+    H.takeWhile (· ≠ 0) = [] →
+      (t.heights ++ H).toPlaneForestOfHeights = t :: H.toPlaneForestOfHeights
+  | .node () ts, H, hH => by
+    have hts : (heights ts).toPlaneForestOfHeights = ts := by
+      simpa using toPlaneForestOfHeights_forest_heights_append ts [] (by simp)
+    have hpos : ∀ a ∈ (heights ts).map (· + 1), decide (a ≠ 0) = true := by
+      intro a ha
+      simp only [decide_eq_true_eq]
+      obtain ⟨b, _, rfl⟩ := List.mem_map.1 ha
+      omega
+    have hdrop : H.dropWhile (· ≠ 0) = H := by
+      simpa only [hH, List.nil_append] using
+        (List.takeWhile_append_dropWhile (p := (· ≠ 0)) (l := H))
+    simp only [decide_not] at hH hpos hdrop
+    simp [List.takeWhile_append_of_pos hpos, List.dropWhile_append_of_pos hpos,
+      hH, hdrop, hts, Function.comp_def]
+
+/-- Decoding a forest followed by a list which is empty or starts at zero appends that forest. -/
+private theorem toPlaneForestOfHeights_forest_heights_append :
+    ∀ (f : PlaneForest Unit) (H : List ℕ),
+    H.takeWhile (· ≠ 0) = [] →
+      (heights f ++ H).toPlaneForestOfHeights = f ++ H.toPlaneForestOfHeights
+  | [], H, _ => by simp
+  | t :: f, H, hH => by
+    have htail : (heights f ++ H).takeWhile (· ≠ 0) = [] := by
+      obtain _ | ⟨s, f⟩ := f
+      · simpa only [heights_nil, List.nil_append] using hH
+      · obtain ⟨⟨⟩, ss⟩ := s
+        rw [heights_cons, PlaneTree.heights_node, List.cons_append]
+        exact List.takeWhile_cons_of_neg (by simp)
+    rw [heights_cons, List.append_assoc,
+      toPlaneForestOfHeights_tree_heights_append t (heights f ++ H) htail,
+      toPlaneForestOfHeights_forest_heights_append f H hH, List.cons_append]
+end
+
+/-- Decoding the height function of an unlabelled forest gives the forest back. -/
+@[simp] theorem toPlaneForestOfHeights_heights (f : PlaneForest Unit) :
+    (heights f).toPlaneForestOfHeights = f := by
+  simpa using toPlaneForestOfHeights_forest_heights_append f [] (by simp)
+
+end PlaneForest
+
+private theorem isForestHeights_takeWhile_map_sub_one (t : List ℕ)
+    (hhead : t.head?.getD 0 ≤ 1) (hchain : t.IsChain (fun a b ↦ b ≤ a + 1)) :
+    ((t.takeWhile (· ≠ 0)).map (· - 1)).IsForestHeights
+      (((t.takeWhile (· ≠ 0)).map (· - 1)).count 0) := by
+  have hchain_take : (t.takeWhile (· ≠ 0)).IsChain (fun a b ↦ b ≤ a + 1) :=
+    hchain.prefix (List.takeWhile_prefix _)
+  rw [List.isForestHeights_iff_isChain]
+  refine ⟨rfl, ?_, List.isChain_map_of_isChain (· - 1) (fun _ _ h ↦ by omega) hchain_take⟩
+  obtain _ | ⟨a, t⟩ := t
+  · simp
+  · by_cases ha : a = 0
+    · simp [ha]
+    · simp only [List.head?_cons, Option.getD_some] at hhead
+      simp [ha, Nat.sub_eq_zero_of_le hhead]
+
+private theorem isForestHeights_dropWhile (t : List ℕ)
+    (hchain : t.IsChain (fun a b ↦ b ≤ a + 1)) :
+    (t.dropWhile (· ≠ 0)).IsForestHeights ((t.dropWhile (· ≠ 0)).count 0) := by
+  rw [List.isForestHeights_iff_isChain]
+  refine ⟨rfl, ?_, hchain.suffix (List.dropWhile_suffix _)⟩
+  cases hnil : t.dropWhile (· ≠ 0) with
+  | nil => simp
+  | cons a u =>
+    have h := List.head?_dropWhile_not (· ≠ 0) t
+    rw [hnil] at h
+    simpa only [List.head?_cons, Option.getD_some, decide_eq_false_iff_not, not_not] using h
+
+/-- Decoding an admissible height list gives a forest with that height function. -/
+theorem _root_.List.IsForestHeights.heights_toPlaneForestOfHeights {H : List ℕ} {r : ℕ}
+    (hH : H.IsForestHeights r) : PlaneForest.heights H.toPlaneForestOfHeights = H := by
+  induction H using List.toPlaneForestOfHeights.induct generalizing r with
+  | case1 => simp
+  | case2 h t ihu ihv =>
+    have hh : h = 0 := by
+      simpa only [List.head?_cons, Option.getD_some] using (List.isForestHeights_iff.1 hH).2.1
+    subst h
+    have hchain : (0 :: t).IsChain (fun a b ↦ b ≤ a + 1) :=
+      (List.isForestHeights_iff_isChain.1 hH).2.2
+    have hhead : t.head?.getD 0 ≤ 1 := by
+      obtain _ | ⟨a, t⟩ := t
+      · simp
+      · exact hchain.rel_head? (by simp)
+    have hu := isForestHeights_takeWhile_map_sub_one t hhead hchain.tail
+    have hv := isForestHeights_dropWhile t hchain.tail
+    have huheights := ihu hu
+    have hvheights := ihv hv
+    have hsucc : ((t.takeWhile (· ≠ 0)).map (· - 1)).map (· + 1) = t.takeWhile (· ≠ 0) :=
+      List.map_add_map_tsub fun _ ha ↦
+        Nat.one_le_iff_ne_zero.2 (by simpa using List.mem_takeWhile_imp ha)
+    simp only [decide_not] at huheights hvheights hsucc
+    simp [huheights, hvheights, hsucc, List.takeWhile_append_dropWhile]
+
+/-- Decoding an admissible height list for `r` gives a forest of `r` trees. -/
+theorem _root_.List.IsForestHeights.length_toPlaneForestOfHeights {H : List ℕ} {r : ℕ}
+    (h : H.IsForestHeights r) : H.toPlaneForestOfHeights.length = r :=
+  (PlaneForest.count_zero_heights _).symm.trans
+    ((congrArg (List.count 0) h.heights_toPlaneForestOfHeights).trans
+      (List.isForestHeights_iff.1 h).1)
+
+/-- An admissible height list for `r` followed by one for `s` is admissible for `r + s`. -/
+theorem _root_.List.IsForestHeights.append {u v : List ℕ} {r s : ℕ}
+    (hu : u.IsForestHeights r) (hv : v.IsForestHeights s) : (u ++ v).IsForestHeights (r + s) := by
+  simpa [hu.length_toPlaneForestOfHeights, hv.length_toPlaneForestOfHeights,
+    hu.heights_toPlaneForestOfHeights, hv.heights_toPlaneForestOfHeights] using
+    PlaneForest.isForestHeights_heights (u.toPlaneForestOfHeights ++ v.toPlaneForestOfHeights)
+
+/-- A height list is admissible for `r + s` exactly when it is an admissible height list for `r`
+followed by an admissible height list for `s`. -/
+theorem _root_.List.isForestHeights_add_iff {H : List ℕ} {r s : ℕ} :
+    H.IsForestHeights (r + s) ↔ ∃ u v, H = u ++ v ∧ u.IsForestHeights r ∧ v.IsForestHeights s := by
+  constructor
+  · intro h
+    have hlen := h.length_toPlaneForestOfHeights
+    refine ⟨PlaneForest.heights (H.toPlaneForestOfHeights.take r),
+      PlaneForest.heights (H.toPlaneForestOfHeights.drop r), ?_, ?_, ?_⟩
+    · rw [← PlaneForest.heights_append, List.take_append_drop,
+        h.heights_toPlaneForestOfHeights]
+    · simpa [hlen] using
+        PlaneForest.isForestHeights_heights (H.toPlaneForestOfHeights.take r)
+    · simpa [hlen] using
+        PlaneForest.isForestHeights_heights (H.toPlaneForestOfHeights.drop r)
+  · rintro ⟨u, v, rfl, hu, hv⟩
+    exact hu.append hv
+
+/-- The height function determines an unlabelled plane forest. -/
+theorem PlaneForest.heights_injective : Function.Injective (heights : PlaneForest Unit → List ℕ) :=
+  Function.LeftInverse.injective toPlaneForestOfHeights_heights
+
+/-- **The coding of plane forests by the height function** (Le Gall, pp. 249 and 254). A list
+is admissible for `r` exactly when it is the height function of a unique unlabelled plane forest of
+`r` trees. -/
+theorem _root_.List.isForestHeights_iff_existsUnique {H : List ℕ} {r : ℕ} :
+    H.IsForestHeights r ↔
+      ∃! f : PlaneForest Unit, f.length = r ∧ PlaneForest.heights f = H := by
+  constructor
+  · intro h
+    refine ⟨H.toPlaneForestOfHeights, ⟨h.length_toPlaneForestOfHeights,
+      h.heights_toPlaneForestOfHeights⟩, ?_⟩
+    rintro f ⟨-, rfl⟩
+    exact (PlaneForest.toPlaneForestOfHeights_heights f).symm
+  · rintro ⟨f, ⟨rfl, rfl⟩, -⟩
+    exact f.isForestHeights_heights
+
+/-- The height function determines an unlabelled plane tree. -/
+theorem PlaneTree.heights_injective : Function.Injective (heights : PlaneTree Unit → List ℕ) := by
+  intro s t h
+  have h' : PlaneForest.heights [s] = PlaneForest.heights [t] := by
+    simpa only [PlaneForest.heights_singleton] using h
+  exact (List.cons.inj (PlaneForest.heights_injective h')).1
+
+/-- The height lists of unlabelled plane trees are exactly the admissible lists for one tree. -/
+theorem PlaneTree.range_heights :
+    Set.range (heights : PlaneTree Unit → List ℕ) = {H | H.IsForestHeights 1} := by
+  ext H
+  refine ⟨?_, fun h ↦ ?_⟩
+  · rintro ⟨t, rfl⟩
+    simpa only [Set.mem_ofPred_eq] using t.isForestHeights_heights
+  · obtain ⟨f, ⟨hf, rfl⟩, -⟩ := List.isForestHeights_iff_existsUnique.1 h
+    obtain ⟨t, rfl⟩ := List.length_eq_one_iff.1 hf
+    exact ⟨t, (PlaneForest.heights_singleton t).symm⟩
+
 /-! ### Checks -/
 
 section Checks
@@ -276,6 +573,40 @@ example : (PlaneTree.node () [.node () [.leaf ()], .leaf ()]).heights = [0, 1, 2
 /-- The forest `[leaf, node [leaf]]` has the height function `[0, 0, 1]`, one zero per root. -/
 example : PlaneForest.heights [PlaneTree.leaf (), .node () [.leaf ()]] = [0, 0, 1] := by
   simp [PlaneTree.leaf_def]
+
+/-- `[0, 1, 2, 1]` is admissible for one tree. -/
+example : ([0, 1, 2, 1] : List ℕ).IsForestHeights 1 := by decide
+
+/-- Decoding `[0, 1, 2, 1]` makes its last vertex a child of the root. -/
+example : List.toPlaneForestOfHeights [0, 1, 2, 1] =
+    [PlaneTree.node () [.node () [.leaf ()], .leaf ()]] := by simp [PlaneTree.leaf_def]
+
+/-- `[0, 2]` is inadmissible because its rise is two. -/
+example (r : ℕ) : ¬([0, 2] : List ℕ).IsForestHeights r := by
+  rw [List.isForestHeights_iff]
+  rintro ⟨-, -, h⟩
+  simpa using h 0 (by decide)
+
+/-- `[1, 2]` is inadmissible because it does not start at zero. -/
+example (r : ℕ) : ¬([1, 2] : List ℕ).IsForestHeights r := by
+  rw [List.isForestHeights_iff]
+  rintro ⟨-, h, -⟩
+  simp at h
+
+/-- `[0, 0, 1]` decodes to the forest `[leaf, node [leaf]]`. -/
+example : List.toPlaneForestOfHeights [0, 0, 1] =
+    [PlaneTree.leaf (), PlaneTree.node () [.leaf ()]] := by simp [PlaneTree.leaf_def]
+
+/-- In `[0, 1, 2, 1, 2]`, the last vertex hangs from the last earlier vertex at depth one. -/
+example : List.toPlaneForestOfHeights [0, 1, 2, 1, 2] =
+      [PlaneTree.node () [.node () [.leaf ()], .node () [.leaf ()]]] ∧
+    List.toPlaneForestOfHeights [0, 1, 2, 1, 2] ≠
+      [PlaneTree.node () [.node () [.leaf (), .leaf ()], .leaf ()]] := by
+  simp [PlaneTree.leaf_def]
+
+/-- Attaching that vertex to the first depth-one vertex instead gives heights `[0, 1, 2, 2, 1]`. -/
+example : (PlaneTree.node () [.node () [.leaf (), .leaf ()], .leaf ()]).heights =
+    [0, 1, 2, 2, 1] := by simp [PlaneTree.leaf_def]
 
 end Checks
 

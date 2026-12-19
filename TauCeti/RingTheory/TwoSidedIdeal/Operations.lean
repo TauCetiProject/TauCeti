@@ -115,6 +115,38 @@ theorem ringConGen_eq_span_ringCon (s : Set A) :
 
 end NonUnitalNonAssocRing
 
+section Ring
+
+variable {A : Type*} [Ring A]
+
+/-- The left module of a two-sided ideal agrees with its underlying left ideal. -/
+def asIdealLinearEquiv (J : TwoSidedIdeal A) : J ≃ₗ[A] J.asIdeal where
+  toFun x := ⟨x.val, mem_asIdeal.mpr x.property⟩
+  invFun x := ⟨x.val, mem_asIdeal.mp x.property⟩
+  left_inv _ := rfl
+  right_inv _ := rfl
+  map_add' _ _ := rfl
+  map_smul' _ _ := rfl
+
+/-- Passing to the underlying left ideal preserves the value of an element. -/
+@[simp]
+theorem coe_asIdealLinearEquiv_apply (J : TwoSidedIdeal A) (x : J) :
+    (J.asIdealLinearEquiv x : A) = (x : A) := (rfl)
+
+/-- Returning from the underlying left ideal preserves the value of an element. -/
+@[simp]
+theorem coe_asIdealLinearEquiv_symm_apply (J : TwoSidedIdeal A) (x : J.asIdeal) :
+    (J.asIdealLinearEquiv.symm x : A) = (x : A) := (rfl)
+
+end Ring
+
+/-- A two-sided ideal contains the two-sided span of a singleton exactly when it contains
+the generator. -/
+theorem asIdeal_span_singleton_le_iff {A : Type*} [Ring A] {e : A} {I : Ideal A}
+    [I.IsTwoSided] : (span {e}).asIdeal ≤ I ↔ e ∈ I := by
+  rw [← Ideal.asIdeal_toTwoSided I, asIdeal_le_asIdeal, span_le]
+  simp
+
 /-- Mapping a two-sided ideal along a surjective ring homomorphism agrees with mapping its
 underlying left ideal. -/
 theorem asIdeal_map_of_surjective {A B F : Type*} [Ring A] [Ring B]

@@ -46,6 +46,8 @@ diagonal, and that of the matrix of an equivalence `f` is the matrix of the equi
   power of a monomial matrix is invariant under the relabelling of its indices, up to the weights.
 * `Matrix.kroneckerPower_diagonal` and `Matrix.kroneckerPower_toMatrix_toPEquiv`: the Kronecker
   powers of diagonal and permutation-type matrices.
+* `Matrix.map_kroneckerPower`: applying a monoid homomorphism to the entries commutes with the
+  Kronecker power.
 -/
 
 public section
@@ -159,5 +161,12 @@ theorem kroneckerPower_toMatrix_toPEquiv [CommMonoidWithZero R] [DecidableEq n] 
       (Equiv.piCongrRight fun _ : κ => f).toPEquiv.toMatrix := by
   ext v u
   simp [Fintype.prod_boole, funext_iff]
+
+/-- Applying a monoid homomorphism `φ` to the entries commutes with the Kronecker power. -/
+@[simp]
+theorem map_kroneckerPower {R' F : Type*} [CommMonoid R] [CommMonoid R'] [FunLike F R R']
+    [MonoidHomClass F R R'] [Fintype κ] (A : Matrix m n R) (φ : F) :
+    (A.kroneckerPower κ).map φ = (A.map φ).kroneckerPower κ := by
+  simp only [kroneckerPower_eq_kroneckerPi, map_kroneckerPi]
 
 end Matrix

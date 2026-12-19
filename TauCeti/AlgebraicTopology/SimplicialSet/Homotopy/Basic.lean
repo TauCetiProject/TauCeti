@@ -589,6 +589,16 @@ end SSet.Homotopy
 
 namespace SSet
 
+/-- An edge determines a homotopy between the corresponding maps out of a point. -/
+@[simps! h]
+noncomputable def Homotopy.ofEdge {X : SSet.{w}} {f g : Δ[0] ⟶ X}
+    (e : Edge (yonedaEquiv f) (yonedaEquiv g)) : Homotopy f g := by
+  refine .mk' (snd _ _ ≫ yonedaEquiv.symm e.edge) ?_ ?_
+  · rw [ι₀_snd_assoc, const_comp, e.yonedaEquiv_symm_edge_app_zero]
+    exact yonedaEquiv.injective (yonedaEquiv_const _)
+  · rw [ι₁_snd_assoc, const_comp, e.yonedaEquiv_symm_edge_app_one]
+    exact yonedaEquiv.injective (yonedaEquiv_const _)
+
 section MappingSpace
 
 open MonoidalClosed
