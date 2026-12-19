@@ -35,6 +35,9 @@ extensions.
   difference.
 * `TauCeti.inwardDifference_singleton`: in one coordinate it is the backward difference with
   step `sgn(kᵢ) eᵢ`.
+* `TauCeti.inwardDifference_eq_zero_of_mem`: it vanishes when one of its coordinates is zero.
+* `TauCeti.inwardDifference_add`, `TauCeti.inwardDifference_smul`: it is linear in the
+  lattice function.
 
 ## References
 
@@ -83,6 +86,20 @@ theorem inwardPoint_insert (k : Fin n → ℤ) {i : Fin n} {J : Finset (Fin n)} 
     simp [hi]
   · simp [hj]
 
+/-- Moving a zero coordinate toward zero leaves it in place. -/
+theorem inwardPoint_insert_of_apply_eq_zero (k : Fin n → ℤ) {i : Fin n} (hk : k i = 0)
+    (J : Finset (Fin n)) : inwardPoint k (insert i J) = inwardPoint k J := by
+  funext j
+  by_cases hj : j = i
+  · subst hj
+    simp [hk]
+  · simp [hj]
+
+/-- Moving a zero coordinate alone toward zero leaves the point in place. -/
+theorem inwardPoint_singleton_of_apply_eq_zero (k : Fin n → ℤ) {i : Fin n} (hk : k i = 0) :
+    inwardPoint k {i} = k := by
+  rw [← insert_empty, inwardPoint_insert_of_apply_eq_zero k hk, inwardPoint_empty]
+
 /-- The mixed inward difference `Δᴬa(k)` of a lattice function in the coordinates of `A`: the
 composition over `i ∈ A` of the inward differences `a k - a (k - sgn(kᵢ) eᵢ)`, written by
 inclusion–exclusion. -/
@@ -117,5 +134,42 @@ theorem inwardDifference_singleton (a : (Fin n → ℤ) → E) (i : Fin n) (k : 
     inwardDifference a {i} k = bwdDiff (Pi.single i (k i).sign) a k := by
   rw [← insert_empty, inwardDifference_insert a (notMem_empty i), inwardDifference_empty,
     inwardDifference_empty, inwardPoint_singleton, bwdDiff_apply]
+
+/-- The mixed inward difference in a set of coordinates containing a zero coordinate of `k`
+vanishes at `k`. -/
+theorem inwardDifference_eq_zero_of_mem (a : (Fin n → ℤ) → E) {A : Finset (Fin n)}
+    {k : Fin n → ℤ} {i : Fin n} (hi : i ∈ A) (hk : k i = 0) : inwardDifference a A k = 0 := by
+  rw [← insert_erase hi, inwardDifference_insert a (notMem_erase i A),
+    inwardPoint_singleton_of_apply_eq_zero k hk, sub_self]
+
+section Linear
+
+variable (A : Finset (Fin n)) (k : Fin n → ℤ)
+
+@[simp]
+theorem inwardDifference_zero : inwardDifference (0 : (Fin n → ℤ) → E) A k = 0 := by
+  simp [inwardDifference_def]
+
+@[simp]
+theorem inwardDifference_add (a b : (Fin n → ℤ) → E) :
+    inwardDifference (a + b) A k = inwardDifference a A k + inwardDifference b A k := by
+  simp [inwardDifference_def, sum_add_distrib]
+
+@[simp]
+theorem inwardDifference_neg (a : (Fin n → ℤ) → E) :
+    inwardDifference (-a) A k = -inwardDifference a A k := by
+  simp [inwardDifference_def]
+
+@[simp]
+theorem inwardDifference_sub (a b : (Fin n → ℤ) → E) :
+    inwardDifference (a - b) A k = inwardDifference a A k - inwardDifference b A k := by
+  simp [inwardDifference_def, smul_sub, sum_sub_distrib]
+
+@[simp]
+theorem inwardDifference_smul {S : Type*} [Monoid S] [DistribMulAction S E] (c : S)
+    (a : (Fin n → ℤ) → E) : inwardDifference (c • a) A k = c • inwardDifference a A k := by
+  simp [inwardDifference_def, smul_sum, smul_comm c]
+
+end Linear
 
 end TauCeti

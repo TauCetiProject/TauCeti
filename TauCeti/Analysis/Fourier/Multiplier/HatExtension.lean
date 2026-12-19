@@ -13,6 +13,7 @@ public import TauCeti.Algebra.Group.InwardDifference
 
 import Mathlib.Algebra.Group.Pointwise.Set.BigOperators
 import TauCeti.Algebra.BigOperators.Finset.Superset
+import TauCeti.Algebra.Order.Floor.Abs
 
 /-!
 # Rademacher bounds for lattice hat extensions
@@ -113,20 +114,6 @@ section MixedDerivative
 
 variable {n : ℕ} {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
-/-- The corner of the unit cell of `t` farthest from zero dominates `t` in absolute value. -/
-private theorem abs_le_abs_floor_add_ite (t : ℝ) :
-    |t| ≤ |((⌊t⌋ + if 0 ≤ ⌊t⌋ then 1 else 0 : ℤ) : ℝ)| := by
-  have h1 : (⌊t⌋ : ℝ) ≤ t := Int.floor_le t
-  have h2 : t < ⌊t⌋ + 1 := Int.lt_floor_add_one t
-  split_ifs with h
-  · have h0 : (0 : ℝ) ≤ ⌊t⌋ := by exact_mod_cast h
-    push_cast
-    rw [abs_of_nonneg (by linarith), abs_of_nonneg (by linarith)]
-    linarith
-  · have h0 : (⌊t⌋ : ℝ) + 1 ≤ 0 := by exact_mod_cast (show ⌊t⌋ + 1 ≤ 0 by omega)
-    rw [add_zero, abs_of_neg (by linarith), abs_of_neg (by linarith)]
-    linarith
-
 /-- The corners `m + 1_s` of the unit cell with lower corner `m`, indexed by the set
 `J = P ∆ s` of coordinates in which they differ from the corner farthest from zero,
 `m + 1_P` with `P = {i | 0 ≤ mᵢ}`, are the points of that corner moved toward zero in `J`. -/
@@ -164,7 +151,7 @@ theorem exists_coordinateDeriv_interp_eq_sum_smul_inwardDifference (a : (Fin n �
     rw [div_one]
     exact ⟨Int.floor_lt_self_iff.mpr (hξ i), Int.lt_floor_add_one _⟩
   refine ⟨m + latticeIndicator P, fun B ↦ ∏ i, if i ∈ B then -v i else u i + v i,
-    fun i ↦ by simpa [hP] using abs_le_abs_floor_add_ite (ξ i), fun B ↦ ?_, fun B hB ↦ ?_, ?_⟩
+    fun i ↦ by simpa [hP] using Int.abs_le_abs_floor_add_ite (ξ i), fun B ↦ ?_, fun B hB ↦ ?_, ?_⟩
   · rw [Finset.abs_prod]
     refine Finset.prod_le_one₀ (fun _ _ ↦ abs_nonneg _) fun i _ ↦ ?_
     have h1 : (m i : ℝ) ≤ ξ i := Int.floor_le (ξ i)
