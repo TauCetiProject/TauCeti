@@ -299,17 +299,17 @@ theorem ESubharmonicOn.eventually_mul_le_erealIntegral_toSphere (hu : ESubharmon
     with r hr hrU
   exact hu.mul_le_erealIntegral_toSphere x r hr hrU
 
-/-- **The comparison principle on a ball.** A function subharmonic on `U` lies, on each closed ball
-in `U`, below every function harmonic on the open ball and continuous on the closed ball that
-dominates it on the boundary sphere. -/
-theorem ESubharmonicOn.le_of_le_sphere [Nontrivial E] (hu : ESubharmonicOn u U) {c : E} {r : ℝ}
-    (hcr : closedBall c r ⊆ U) {h : E → ℝ} (hh : HarmonicOnNhd h (ball c r))
+/-- **The comparison principle on a ball.** A function subharmonic on `ball c r`, upper
+semicontinuous on `closedBall c r` and never `⊤` there, lies below every function harmonic on the
+open ball and continuous on the closed ball that dominates it on the boundary sphere. -/
+theorem ESubharmonicOn.le_of_le_sphere [Nontrivial E] {c : E} {r : ℝ}
+    (hu : ESubharmonicOn u (ball c r)) (huc : UpperSemicontinuousOn u (closedBall c r))
+    (htop : ∀ y ∈ closedBall c r, u y ≠ ⊤) {h : E → ℝ} (hh : HarmonicOnNhd h (ball c r))
     (hhc : ContinuousOn h (closedBall c r)) (hle : ∀ y ∈ sphere c r, u y ≤ h y) :
     ∀ y ∈ closedBall c r, u y ≤ h y :=
-  (hu.upperSemicontinuousOn.mono hcr).le_of_le_sphere_of_frequently_mul_le_erealIntegral_toSphere
-    (fun y hy ↦ hu.ne_top y (hcr hy))
-    (fun _ hy ↦ (hu.eventually_mul_le_erealIntegral_toSphere (mem_of_superset
-      (isOpen_ball.mem_nhds hy) (ball_subset_closedBall.trans hcr))).frequently) hh hhc hle
+  huc.le_of_le_sphere_of_frequently_mul_le_erealIntegral_toSphere htop
+    (fun _ hy ↦ (hu.eventually_mul_le_erealIntegral_toSphere
+      (isOpen_ball.mem_nhds hy)).frequently) hh hhc hle
 
 /-- **The local criterion for subharmonicity on spheres.** An upper semicontinuous function
 `u : E → EReal`, never `⊤` on `U`, that satisfies at every interior point `x` of `U` the
