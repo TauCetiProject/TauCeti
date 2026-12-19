@@ -94,34 +94,41 @@ theorem factorSwap_def (X Y : Matrix n n K) :
 private noncomputable def swapUnit {X Y : Matrix n n K} (h : CanSwap X Y) : (Matrix n n K)ˣ :=
   nonsingInvUnit (sylvesterSol Y X) (isUnit_iff_ne_zero.2 h.det_sylvesterSol_ne_zero)
 
+-- The value of nonsingInvUnit is the given matrix. The inverse projection then follows
+-- from Matrix.coe_units_inv without another swap-specific lemma.
+@[simp] private theorem coe_swapUnit {X Y : Matrix n n K} (h : CanSwap X Y) :
+    (swapUnit h : Matrix n n K) = sylvesterSol Y X := (rfl)
+
 /-- The normalized Sylvester solution is invertible on the swap domain. -/
 theorem CanSwap.isUnit_sylvesterSol {X Y : Matrix n n K} (h : CanSwap X Y) :
     IsUnit (sylvesterSol Y X) :=
-  (swapUnit h).isUnit
+  coe_swapUnit h ▸ (swapUnit h).isUnit
 
 private theorem swapUnit_spec {X Y : Matrix n n K} (h : CanSwap X Y) :
     Y * (swapUnit h : Matrix n n K) - (swapUnit h : Matrix n n K) * X = 1 := by
-  exact sylvesterSol_spec h.sylvesterDet_ne_zero
+  rw [coe_swapUnit, sylvesterSol_spec h.sylvesterDet_ne_zero]
 
 /-- Under `CanSwap X Y`, `factorSwap X Y` preserves the two-factor characteristic matrix product
 `(z I - X) (z I - Y)`. -/
 theorem charmatrix_mul_charmatrix_factorSwap {X Y : Matrix n n K} (h : CanSwap X Y) :
     X.charmatrix * Y.charmatrix =
       (factorSwap X Y).1.charmatrix * (factorSwap X Y).2.charmatrix := by
-  simpa only [factorSwap_fst, factorSwap_snd] using!
+  simpa only [factorSwap_fst, factorSwap_snd, coe_units_inv, coe_swapUnit] using
     charmatrix_mul_charmatrix_eq_add_inv (swapUnit_spec h)
 
 /-- Under `CanSwap X Y`, the first output of `factorSwap X Y` has the characteristic polynomial
 of `Y`. -/
 theorem charpoly_factorSwap_fst {X Y : Matrix n n K} (h : CanSwap X Y) :
     (factorSwap X Y).1.charpoly = Y.charpoly := by
-  simpa only [factorSwap_fst] using! charpoly_add_inv (swapUnit_spec h)
+  simpa only [factorSwap_fst, coe_units_inv, coe_swapUnit] using
+    charpoly_add_inv (swapUnit_spec h)
 
 /-- Under `CanSwap X Y`, the second output of `factorSwap X Y` has the characteristic polynomial
 of `X`. -/
 theorem charpoly_factorSwap_snd {X Y : Matrix n n K} (h : CanSwap X Y) :
     (factorSwap X Y).2.charpoly = X.charpoly := by
-  simpa only [factorSwap_snd] using! charpoly_sub_inv (swapUnit_spec h)
+  simpa only [factorSwap_snd, coe_units_inv, coe_swapUnit] using
+    charpoly_sub_inv (swapUnit_spec h)
 
 /-- With disjoint spectra, a second factor with the prescribed characteristic polynomial
 determines the whole reordered pair. -/
@@ -145,14 +152,14 @@ theorem factorSwap_eq_iff {X Y S T : Matrix n n K} (h : CanSwap X Y)
 `Λ = sylvesterSol Y X`. -/
 theorem factorSwap_fst_eq_conj {X Y : Matrix n n K} (h : CanSwap X Y) :
     (factorSwap X Y).1 = (sylvesterSol Y X)⁻¹ * Y * sylvesterSol Y X := by
-  simpa only [factorSwap_fst] using!
+  simpa only [factorSwap_fst, coe_units_inv, coe_swapUnit] using
     ((swapUnit h).inv_mul_mul_eq_add_inv (swapUnit_spec h)).symm
 
 /-- Under `CanSwap X Y`, the second output of `factorSwap X Y` equals `Λ * X * Λ⁻¹` for
 `Λ = sylvesterSol Y X`. -/
 theorem factorSwap_snd_eq_conj {X Y : Matrix n n K} (h : CanSwap X Y) :
     (factorSwap X Y).2 = sylvesterSol Y X * X * (sylvesterSol Y X)⁻¹ := by
-  simpa only [factorSwap_snd] using!
+  simpa only [factorSwap_snd, coe_units_inv, coe_swapUnit] using
     ((swapUnit h).mul_mul_inv_eq_sub_inv (swapUnit_spec h)).symm
 
 private theorem sylvesterDet_factorSwap_ne_zero {X Y : Matrix n n K} (h : CanSwap X Y) :
@@ -160,7 +167,7 @@ private theorem sylvesterDet_factorSwap_ne_zero {X Y : Matrix n n K} (h : CanSwa
   have hYX : sylvesterDet X Y ≠ 0 := by
     rw [sylvesterDet_eq_neg_one_pow_mul]; exact mul_ne_zero (pow_ne_zero _ (by norm_num)) h.1
   rw [factorSwap_snd_eq_conj h, factorSwap_fst_eq_conj h]
-  simpa only [inv_inv] using!
+  simpa only [inv_inv, coe_units_inv, coe_swapUnit] using
     (sylvesterDet_units_conj (swapUnit h) (swapUnit h)⁻¹ X Y).trans_ne hYX
 
 /-- On the swap domain, the solution for the reordered pair is the negative of the original
@@ -168,7 +175,8 @@ Sylvester solution. -/
 theorem sylvesterSol_factorSwap {X Y : Matrix n n K} (h : CanSwap X Y) :
     sylvesterSol (factorSwap X Y).2 (factorSwap X Y).1 = -sylvesterSol Y X :=
   (eq_sylvesterSol_of_mul_sub_mul_eq (sylvesterDet_factorSwap_ne_zero h) (by
-    simpa only [factorSwap_fst, factorSwap_snd, Units.val_neg] using!
+    simpa only [factorSwap_fst, factorSwap_snd, Units.val_neg, coe_units_inv,
+      coe_swapUnit] using
       (swapUnit h).mul_neg_sub_neg_mul_eq_one (swapUnit_spec h))).symm
 
 /-- `CanSwap` is preserved by `factorSwap`, allowing the inverse swap to be applied. -/
