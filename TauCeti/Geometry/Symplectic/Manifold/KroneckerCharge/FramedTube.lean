@@ -60,12 +60,14 @@ of one tube miss the other cores. So every `c ∈ H²(Y, Y ∖ Z; ℤ)` is
 
 (`TauCeti.eq_sum_relativeCharge_normalDisc_smul`), and its image in `H²(Y; ℤ)` is the same sum of
 the absolute Thom classes of the tubes
-(`TauCeti.singularCohomologyπ_eq_sum_relativeCharge_normalDisc_smul`). For a complex line bundle
-with a section whose zero set is `Z`, the relative Euler class of the section has as charges the
-zero charges of the section (`ContinuousMap.sectionZeroCharge_eq_relativeCharge`), and its image in
-`H²(Y; ℤ)` is the Euler class. So the Euler class is the sum of the Thom classes of the components
-of the zero set, each weighted by the winding number of the section around it, with no assumption
-on the local form of the section near its zeros.
+(`TauCeti.singularCohomologyπ_eq_sum_relativeCharge_normalDisc_smul`).
+
+This is meant to be applied, but is not yet applied here, to a complex line bundle with a section
+whose zero set is `Z`, given framed tubes as above around the components of `Z`: the relative Euler
+class of the section has as charges the zero charges of the section
+(`ContinuousMap.sectionZeroCharge_eq_relativeCharge`), and its image in `H²(Y; ℤ)` is the Euler
+class. Combining these would express the Euler class as the sum of the Thom classes of the tubes,
+each weighted by the winding number of the section around the corresponding component.
 
 ## References
 
@@ -94,14 +96,13 @@ variable {S Y : Type} [TopologicalSpace S] [TopologicalSpace Y] {f : S → Y} {�
 `z ↦ τ (x, z)` of the fibre of the tube over `x`. It meets the core `f(S)` only at its centre
 (`TauCeti.IsFramedTube.preimage_normalDisc_range`). -/
 def normalDisc (h : IsFramedTube f τ) (x : S) : C(𝔻, Y) :=
-  ⟨fun z ↦ τ (x, (z : ℂ)),
-    h.isOpenEmbedding.continuous.comp (continuous_const.prodMk Complex.UnitDisc.continuous_coe)⟩
+  (h.framing x).comp ⟨(↑), Complex.UnitDisc.continuous_coe⟩
 
 /-- The normal disc at `x` sends `z` to `τ (x, z)`. -/
 @[simp]
 theorem normalDisc_apply (h : IsFramedTube f τ) (x : S) (z : 𝔻) :
     h.normalDisc x z = τ (x, (z : ℂ)) :=
-  (rfl)
+  h.framing_apply x z
 
 /-- A normal disc meets the core exactly at its centre. -/
 theorem preimage_normalDisc_range (h : IsFramedTube f τ) (x : S) :
@@ -217,16 +218,8 @@ theorem singularCohomology_ext_relativeCharge (h : IsFramedTube f τ) (hf : IsCl
   refine (ConcreteCategory.bijective_of_isIso (TopPair.singularCohomologyMap
     (R := ModuleCat.of ℤ (ULift.{0} ℤ)) (k := ℤ) (M := ModuleCat.of ℤ (ULift.{0} ℤ))
     h.prodThomPairTubeMap 2)).1 ?_
-  -- Classes of the Thom pair in the top degree are determined on the fibres; the degree
-  -- `finrank ℝ ℂ` of that statement is `2` only propositionally.
-  have key {d : ℕ} (hd : Module.finrank ℝ ℂ = d)
-      {u v : (prodThomPair S ℂ).singularCohomology (ModuleCat.of ℤ (ULift.{0} ℤ)) ℤ
-        (ModuleCat.of ℤ (ULift.{0} ℤ)) d}
-      (huv : ∀ x, TopPair.singularCohomologyMap (prodThomPairFiberMap ℂ x) d u =
-        TopPair.singularCohomologyMap (prodThomPairFiberMap ℂ x) d v) : u = v := by
-    subst hd
-    exact singularCohomology_prodThomPair_ext huv
-  refine key Complex.finrank_real_complex fun x ↦ ?_
+  -- Classes of the Thom pair in the top degree are determined on the fibres.
+  refine singularCohomology_prodThomPair_ext_of_finrank_eq Complex.finrank_real_complex fun x ↦ ?_
   rw [← TopPair.singularCohomologyMap_comp_apply, ← TopPair.singularCohomologyMap_comp_apply,
     h.prodThomPairFiberMap_comp_prodThomPairTubeMap]
   refine Complex.orientation.localCohomology_ext Complex.finrank_real_complex (ULift.ext ?_)
@@ -253,8 +246,8 @@ theorem relativeCharge_normalDisc_eq_of_joined (h : IsFramedTube f τ) {x y : S}
   -- The homotopy meets the core exactly along the centres of the discs.
   have hF : (F : unitInterval × 𝔻 → Y) ⁻¹' range f = univ ×ˢ {0} := by
     ext p
-    -- The homotopy at time `t` is the normal disc at `γ t`, by its definition.
-    have hp : F p = h.normalDisc (γ p.1) p.2 := rfl
+    -- The homotopy at time `t` is the normal disc at `γ t`.
+    have hp : F p = h.normalDisc (γ p.1) p.2 := (h.normalDisc_apply _ _).symm
     rw [mem_preimage, hp, ← mem_preimage, h.preimage_normalDisc_range]
     simp
   rw [hF]
@@ -322,7 +315,8 @@ theorem preimage_normalDisc_iUnion_range (h : ∀ i, IsFramedTube (f i) (τ i))
   · exact subset_rfl
   -- The normal disc of the tube `i` lies in its image, which misses the core of the tube `j`.
   rintro z ⟨y, hy⟩
-  exact ((hd hji.symm).ne_of_mem ⟨(x, (z : ℂ)), rfl⟩ ⟨y, rfl⟩ hy.symm).elim
+  exact ((hd hji.symm).ne_of_mem ⟨(x, (z : ℂ)), rfl⟩ ⟨y, rfl⟩
+    (((h i).normalDisc_apply x z).symm.trans hy.symm)).elim
 
 /-- A normal disc of one of a family of framed tubes, the image of each tube missing the cores of
 the others, meets the union of their cores in a compact set. -/

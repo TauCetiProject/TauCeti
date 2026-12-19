@@ -239,16 +239,8 @@ theorem singularCohomologyMap_frame_thomClass {X : Type} [TopologicalSpace X] (g
         (Complex.orientation.localCohomologyClass Complex.finrank_real_complex) := by
   set Ψ : prodThomPair X ℂ ⟶ thomPair ℂ E := TopPair.ofSubsetMap (TopCat.ofHom ⟨_, hΦ⟩)
     fun q hq ↦ mem_zeroSectionCompl.2 ((Φ q.1).map_ne_zero_iff.2 hq)
-  -- Classes of the Thom pair in the top degree are determined on the fibres; the degree
-  -- `finrank ℝ ℂ` of that statement is `2` only propositionally.
-  have key {d : ℕ} (hd : finrank ℝ ℂ = d)
-      {u v : (prodThomPair X ℂ).singularCohomology (ModuleCat.of ℤ (ULift.{0} ℤ)) ℤ
-        (ModuleCat.of ℤ (ULift.{0} ℤ)) d}
-      (h : ∀ x, TopPair.singularCohomologyMap (prodThomPairFiberMap ℂ x) d u =
-        TopPair.singularCohomologyMap (prodThomPairFiberMap ℂ x) d v) : u = v := by
-    subst hd
-    exact singularCohomology_prodThomPair_ext h
-  refine key Complex.finrank_real_complex fun x ↦ ?_
+  -- Classes of the Thom pair in the top degree are determined on the fibres.
+  refine singularCohomology_prodThomPair_ext_of_finrank_eq Complex.finrank_real_complex fun x ↦ ?_
   have hb := FiberBundle.mem_baseSet_trivializationAt' (F := ℂ) (E := E) (g x)
   set eb := (trivializationAt ℂ E (g x)).continuousLinearEquivAt ℝ (g x) hb
   -- On the fibre over `x`, the frame is the linear isomorphism `Φ x` onto the fibre over `g x`:

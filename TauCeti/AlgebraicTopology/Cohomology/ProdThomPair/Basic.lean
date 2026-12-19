@@ -56,7 +56,8 @@ from which the relative cohomology of the pair in degrees at least the rank is c
   (H₀(B; R) ⟶ M)` for `r = dim F`, with its naturality
   `TauCeti.prodThomPairSingularCohomologyEquiv_naturality`.
 * `TauCeti.singularCohomology_prodThomPair_ext`: classes in degree `dim F` agreeing on every fibre
-  are equal.
+  are equal (`TauCeti.singularCohomology_prodThomPair_ext_of_finrank_eq` in a degree equal to
+  `dim F` only propositionally).
 * `TauCeti.exists_singularCohomologyMap_prodThomPairProj_eq`,
   `TauCeti.injective_singularCohomologyMap_prodThomPairPuncturedProj`: the absolute cohomology of
   `B × F` and of `B × (F ∖ {0})` compared with that of `B`.
@@ -161,6 +162,16 @@ theorem singularCohomology_prodThomPair_ext [Linear k (ModuleCat.{w} k)]
   refine (singularKronecker_prodThomPair_bijective R M B F le_rfl).1
     (singularHomology_prodThomPair_hom_ext fun b ↦ ?_)
   rw [← TopPair.singularKronecker_naturality, ← TopPair.singularKronecker_naturality, h b]
+
+variable {R M B F} in
+/-- `TauCeti.singularCohomology_prodThomPair_ext` in a degree `d` equal to `dim F` only
+propositionally, as for the fibre `ℂ` in degree `2`. -/
+theorem singularCohomology_prodThomPair_ext_of_finrank_eq [Linear k (ModuleCat.{w} k)] {d : ℕ}
+    (hd : finrank ℝ F = d) {u v : (prodThomPair B F).singularCohomology R k M d}
+    (h : ∀ b, TopPair.singularCohomologyMap (prodThomPairFiberMap F b) d u =
+      TopPair.singularCohomologyMap (prodThomPairFiberMap F b) d v) : u = v := by
+  subst hd
+  exact singularCohomology_prodThomPair_ext h
 
 section Projection
 
