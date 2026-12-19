@@ -31,8 +31,8 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 
 * `stableSet_circleCos_zero`, `unstableSet_circleCos_pi`, `unstableSet_circleCos_zero` and
   `stableSet_circleCos_pi`: the four sets.
-* `coe_pi_div_two_mem_unstableSet_inter_stableSet_circleCos`: the point `π / 2` lies on a
-  trajectory from the maximum to the minimum.
+* `mem_unstableSet_inter_stableSet_circleCos`: every point at which the height function lies
+  strictly between `-1` and `1` lies on a trajectory from the maximum to the minimum.
 * `span_mtangentConeAt_unstableSet_circleCos_eq_top`: at a regular point, the tangent space of an
   unstable manifold is the whole tangent line.
 
@@ -95,18 +95,17 @@ theorem stableSet_circleCos_pi :
     (fun _ ↦ mfderiv_circleCos_eq_zero_iff.1) Real.Angle.pi_ne_zero.symm
     hY.stableSet_circleCos_zero
 
-/-- The point `π / 2` lies on the trajectory from the maximum `0` to the minimum `π`. -/
-theorem coe_pi_div_two_mem_unstableSet_inter_stableSet_circleCos :
-    ((π / 2 : ℝ) : AddCircle (2 * π)) ∈
-      hY.flow.unstableSet 0 ∩ hY.flow.stableSet ((π : ℝ) : AddCircle (2 * π)) := by
-  have hc : circleCos ((π / 2 : ℝ) : AddCircle (2 * π)) = 0 := by
-    rw [circleCos_coe, cos_pi_div_two]
+/-- A point of the circle at which the height function lies strictly between its minimum `-1` and
+its maximum `1` lies on a trajectory from the maximum `0` to the minimum `π`. -/
+theorem mem_unstableSet_inter_stableSet_circleCos {θ : AddCircle (2 * π)}
+    (hθ : circleCos θ ∈ Ioo (-1) 1) :
+    θ ∈ hY.flow.unstableSet 0 ∩ hY.flow.stableSet ((π : ℝ) : AddCircle (2 * π)) := by
   rw [hY.unstableSet_circleCos_zero, hY.stableSet_circleCos_pi]
   refine ⟨fun hπ ↦ ?_, fun h0 ↦ ?_⟩
-  · rw [mem_singleton_iff.1 hπ, circleCos_pi] at hc
-    norm_num at hc
-  · rw [mem_singleton_iff.1 h0, circleCos_zero] at hc
-    norm_num at hc
+  · rw [mem_singleton_iff.1 hπ, circleCos_pi] at hθ
+    exact lt_irrefl _ hθ.1
+  · rw [mem_singleton_iff.1 h0, circleCos_zero] at hθ
+    exact lt_irrefl _ hθ.2
 
 /-- At a point of the circle which is not critical, the tangent space of its unstable manifold is
 the whole tangent line: that unstable manifold is the open set `S¹ ∖ {π}`. -/

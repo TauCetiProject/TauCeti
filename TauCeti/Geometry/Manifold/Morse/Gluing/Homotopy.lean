@@ -341,7 +341,8 @@ private theorem exists_of_end (hY : IsAdaptedPseudoGradient circleCos Y)
     ∃ q ∈ Ioo 0 1 ×ˢ hX₀.flow.unstableSet (x 0) ∩ uncurry Ψ ⁻¹' hX₁.flow.stableSet (x' 0),
       q ∈ U ∧ (∃ s : Fin k → ℝ, ∀ j, hX₀.flow (s j) q.2 ∈ N j) ∧
         ∃ s' : Fin l → ℝ, ∀ j, hX₁.flow (s' j) (Ψ q.1 q.2) ∈ N' j := by
-  have ha₁ := hY.coe_pi_div_two_mem_unstableSet_inter_stableSet_circleCos
+  have ha₁ := hY.mem_unstableSet_inter_stableSet_circleCos
+    (θ := ((π / 2 : ℝ) : AddCircle (2 * π))) (by norm_num [circleCos_coe])
   have hπc := hY.mem_unstableSet_inter_stableSet_self mfderiv_circleCos_pi
   have hx0 := hX₀.mem_unstableSet_inter_stableSet_self (mfderiv_eq_zero_zero hz hy.1)
   obtain ⟨⟨θ, w⟩, hw, hwU, ⟨s, hs⟩, s', hs'⟩ :=
