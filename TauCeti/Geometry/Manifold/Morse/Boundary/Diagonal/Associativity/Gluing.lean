@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Morse.Boundary.Diagonal.Associativity.LongEdge
-import TauCeti.Geometry.Manifold.Morse.Boundary.Diagonal.ChainMap
 import TauCeti.Geometry.Manifold.Morse.Gluing.FixedTime
 import TauCeti.Data.Set.Card
 import Mathlib.Geometry.Manifold.Metrizable
@@ -239,18 +238,16 @@ theorem eventually_encard_setOf_flow_mem_eq_encard_morseRightBrokenTreeSet
     hA.eventually_forall_exists_mem_morseRightBrokenTreeSet hB h₀ h₁ h₂ h₃ hZs hf₀ hf₁ hf₂ hf₃ hg
       hind.le fun b hb ↦ inter_mem (hU b hb) (hOn b)] with T hT hcover
   -- Each tree of length `T` is the one glued at exactly one broken tree.
-  have key := Set.encard_inter_preimage_singleton_eq_of_cover (f := fun _ : M ↦ ()) (y := ())
-    (s := {u | u ∈ hX₀.flow.unstableSet p ∧ u ∈ hX₁.flow.stableSet q ∧
-      hZ.flow T u ∈ hX₂.flow.stableSet r ∧ hZ.flow T u ∈ hX₃.flow.stableSet s})
-    (U := fun b ↦ {u | (u ∈ hX₀.flow.unstableSet p ∧ u ∈ hX₁.flow.stableSet q ∧
-      hZ.flow T u ∈ hX₂.flow.stableSet r ∧ hZ.flow T u ∈ hX₃.flow.stableSet s) ∧
-      (u, hZ.flow T u) ∈ U b ∩ O b.2})
-    (fun _ _ _ hu ↦ hu.1) (fun b hb _ hu _ hu' _ ↦ (hT b hb).unique hu hu')
+  set S := {u | u ∈ hX₀.flow.unstableSet p ∧ u ∈ hX₁.flow.stableSet q ∧
+    hZ.flow T u ∈ hX₂.flow.stableSet r ∧ hZ.flow T u ∈ hX₃.flow.stableSet s}
+  exact Set.encard_eq_of_pairwiseDisjoint_subsingleton_cover
+    (U := fun b ↦ {u | u ∈ S ∧ (u, hZ.flow T u) ∈ U b ∩ O b.2}) (fun _ _ _ hu ↦ hu.1)
+    (fun b hb _ hu _ hu' ↦ (hT b hb).unique hu hu')
     (fun b hb b' hb' hne ↦ Set.disjoint_left.2 fun _ hu hu' ↦
       Set.disjoint_left.1 (hOR hb hb' hne) hu.2.2 hu'.2.2)
-    (fun b hb ↦ let ⟨u, hu, _⟩ := hT b hb; ⟨u, hu, rfl⟩)
-    fun u hu _ ↦ let ⟨b, hb, hbu⟩ := hcover u hu; ⟨b, hb, hu, hbu⟩
-  rwa [preimage_const_of_mem (mem_singleton _), inter_univ] at key
+    (fun b hb ↦ (hT b hb).exists)
+    fun u hu ↦ let ⟨b, hb, hbu⟩ := hcover u hu; ⟨b, hb, hu, hbu⟩
+
 end IsMorseSmaleTriple
 
 /-! ### The ends of tree slices at infinite length -/
