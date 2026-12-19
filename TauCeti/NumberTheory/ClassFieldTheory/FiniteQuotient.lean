@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RepresentationTheory.FDRep
-public import TauCeti.GroupTheory.SpecificGroups.Cyclic.ActionKernel
+public import TauCeti.GroupTheory.SpecificGroups.Cyclic.Action.Kernel
 public import TauCeti.NumberTheory.ClassFieldTheory.MuNRep
 public import TauCeti.RepresentationTheory.Continuous.TopRep.Discrete
 public import TauCeti.Topology.Algebra.GroupAction.Discrete
