@@ -23,6 +23,8 @@ derivations and powers in the associative algebra `Module.End R A`.
   morphism of Lie algebras.
 * `Derivation.toLinearMapLieHom_injective`: this morphism is injective.
 * `Derivation.lie_smul_smul`: the bracket `⁅a • D, b • D⁆ = (a * D b - b * D a) • D`.
+* `Derivation.Compatible.pullbackDiscrepancy`: the `R`-derivation `S → T` measuring the
+  discrepancy between two compatible lifts of the same base derivation along `S → T`.
 -/
 
 public section
@@ -64,5 +66,45 @@ theorem lie_smul_smul (D : Derivation R A A) (a b : A) :
   ext c
   simp only [commutator_apply, smul_apply, smul_eq_mul, leibniz]
   ring
+
+
+section PullbackDiscrepancy
+
+variable {k R S T : Type*} [CommRing k] [CommRing R] [CommRing S] [CommRing T]
+  [Algebra k R] [Algebra k S] [Algebra R S] [IsScalarTower k R S]
+  [Algebra k T] [Algebra R T] [Algebra S T] [IsScalarTower R S T] [IsScalarTower k R T]
+
+/-- For a tower `k → R → S → T` and compatible lifts `P : Derivation.couple k R S`,
+`Q : Derivation.couple k R T` of the same base derivation (`P.val.2 = Q.val.2`), the discrepancy
+`s ↦ algebraMap S T (P.val.1 s) - Q.val.1 (algebraMap S T s)` is an `R`-derivation `S → T`. -/
+def Compatible.pullbackDiscrepancy (P : Derivation.couple k R S)
+    (Q : Derivation.couple k R T) (h : P.val.2 = Q.val.2) :
+    Derivation R S T where
+  toFun s := algebraMap S T (P.val.1 s) - Q.val.1 (algebraMap S T s)
+  map_add' s₁ s₂ := by
+    simp only [map_add]
+    abel
+  map_smul' r s := by
+    simp only [RingHom.id_apply, Algebra.smul_def, map_mul, ← IsScalarTower.algebraMap_apply R S T,
+      P.val.1.leibniz, Q.val.1.leibniz, map_add, Algebra.algebraMap_self]
+    have hP : P.val.1 (algebraMap R S r) = algebraMap R S (P.val.2 r) := Compatible.apply P r
+    have hQ : Q.val.1 (algebraMap R T r) = algebraMap R T (Q.val.2 r) := Compatible.apply Q r
+    rw [hP, hQ, ← IsScalarTower.algebraMap_apply R S T, h]
+    ring
+  map_one_eq_zero' := by simp
+  leibniz' s₁ s₂ := by
+    simp only [LinearMap.coe_mk, AddHom.coe_mk, map_mul, P.val.1.leibniz, Q.val.1.leibniz, map_add,
+      smul_eq_mul, Algebra.smul_def]
+    ring
+
+/-- Evaluation of `Compatible.pullbackDiscrepancy` on `s : S`. -/
+@[simp]
+theorem Compatible.pullbackDiscrepancy_apply (P : Derivation.couple k R S)
+    (Q : Derivation.couple k R T) (h : P.val.2 = Q.val.2) (s : S) :
+    Compatible.pullbackDiscrepancy P Q h s =
+      algebraMap S T (P.val.1 s) - Q.val.1 (algebraMap S T s) :=
+  (rfl)
+
+end PullbackDiscrepancy
 
 end Derivation
