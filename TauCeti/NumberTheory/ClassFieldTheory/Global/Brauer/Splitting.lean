@@ -19,11 +19,18 @@ place of `L` is the local degree times the invariant at the place of `K` below i
 of `L`, the invariant is zero exactly when the invariant at the place of `K` below it is zero. This
 gives a criterion in terms of the local invariants over `K`.
 
+In particular let `n • b = 0`. If the local degrees of `L/K` above the finite support of `b` are
+divisible by `n`, and the places of `L` above its infinite support are complex, then `L` splits `b`.
+For the class `b` of a central division algebra of degree `n` and a cyclic `L/K` of degree `n` with
+these local degrees, this is the step which makes `L` a maximal subfield.
+
 ## Main results
 
 * `TauCeti.ClassFieldTheory.infiniteInvAt_brBaseChange_eq_zero_iff`: the comparison of the
   invariants at a real place of `L` and at the place of `K` below it.
 * `TauCeti.ClassFieldTheory.brBaseChange_eq_zero_iff_local`: the global splitting criterion.
+* `TauCeti.ClassFieldTheory.brBaseChange_eq_zero_of_forall_dvd_finrank`: an extension with large
+  local degrees above the support of a torsion class splits it.
 
 ## References
 
@@ -91,5 +98,23 @@ theorem brBaseChange_eq_zero_iff_local (K L : Type) [Field K] [NumberField K]
     · simp only [infiniteInvAt_brBaseChange_eq_zero_iff K L hw, hw, true_imp_iff]
     · simp only [infiniteInvAt_eq_zero_of_isComplex L w hw, true_iff]
       exact fun h ↦ absurd h (InfinitePlace.not_isReal_iff_isComplex.2 hw)
+
+/-- Let `b` be a Brauer class of a number field `K` with `n • b = 0`. An extension `L/K` splits `b`
+if `n` divides its local degree at each finite place above the support of `b`, and each infinite
+place of `L` above the support of `b` is complex. -/
+theorem brBaseChange_eq_zero_of_forall_dvd_finrank {K L : Type} [Field K] [NumberField K]
+    [Field L] [NumberField L] [Algebra K L] {b : Br K} {n : ℕ} (hn : n • b = 0)
+    (hfin : ∀ w : HeightOneSpectrum (𝓞 L), finiteInvAt K (w.under (𝓞 K)) b ≠ 0 →
+      n ∣ Module.finrank ((w.under (𝓞 K)).adicCompletion K) (w.adicCompletion L))
+    (hinf : ∀ w : InfinitePlace L, infiniteInvAt K (w.comap (algebraMap K L)) b ≠ 0 →
+      w.IsComplex) :
+    brBaseChange K L b = 0 := by
+  refine (brBaseChange_eq_zero_iff_local K L b).2 ⟨fun w ↦ ?_, fun w hw ↦ ?_⟩
+  · by_cases hb : finiteInvAt K (w.under (𝓞 K)) b = 0
+    · rw [hb, smul_zero]
+    · obtain ⟨k, hk⟩ := hfin w hb
+      rw [hk, mul_comm, mul_smul, ← map_nsmul, hn, map_zero, smul_zero]
+  · by_contra hb
+    exact InfinitePlace.not_isReal_iff_isComplex.2 (hinf w hb) hw
 
 end TauCeti.ClassFieldTheory
