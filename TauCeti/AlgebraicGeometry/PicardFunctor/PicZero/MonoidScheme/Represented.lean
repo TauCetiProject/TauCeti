@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.PicardFunctor.PicZero.MonoidScheme.Pullback
 public import Mathlib.CategoryTheory.Monoidal.Cartesian.CommGrp_
+public import TauCeti.CategoryTheory.Yoneda
 import TauCeti.CategoryTheory.Monoidal.Cartesian.Mon
 
 /-!
@@ -47,6 +48,17 @@ def rigidifiedPicardZeroPullbackMap
     (hQ : (rigidifiedPicardZeroFunctor H ⋙ forget CommGrpCat).RepresentableBy Q)
     (f : G ⟶ H) [IsMonHom f] : Q ⟶ P :=
   hQ.homOfNatTrans hP (Functor.whiskerRight (rigidifiedPicardZeroFunctorPullback f) (forget _))
+
+/-- The represented pullback is the morphism induced by the natural transformation of
+rigidified Picard functors under the two representing equivalences. -/
+theorem rigidifiedPicardZeroPullbackMap_def
+    (hP : (rigidifiedPicardZeroFunctor G ⋙ forget CommGrpCat).RepresentableBy P)
+    (hQ : (rigidifiedPicardZeroFunctor H ⋙ forget CommGrpCat).RepresentableBy Q)
+    (f : G ⟶ H) [IsMonHom f] :
+    hP.rigidifiedPicardZeroPullbackMap hQ f =
+      hQ.homOfNatTrans hP
+        (Functor.whiskerRight (rigidifiedPicardZeroFunctorPullback f) (forget _)) := by
+  rw [rigidifiedPicardZeroPullbackMap]
 
 /-- On every test scheme, the represented pullback sends classes to their rigidified pullbacks. -/
 @[simp]
