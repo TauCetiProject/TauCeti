@@ -260,12 +260,8 @@ private theorem centerCoeff_adelicLineShift_add (T : Matrix p p E) (y : adelicUn
 /-- `b ↦ f_{D,T}(n_u(b) y)` is continuous. -/
 private theorem continuous_centerCoeff_adelicLineShift_mul (T : Matrix p p E)
     (y : adelicUnitaryGroup E s) :
-    Continuous fun b ↦ D.centerCoeff T f (D.adelicLineShift hj u b * y) := by
-  refine (D.continuous_centerCoeff hΓ hf T).comp (Continuous.mul ?_ continuous_const)
-  exact ((D.continuous_adelicUnipotent hj).comp
-    ((((continuous_const.matrix_mul continuous_fst)).prodMk
-      (continuous_const.matrix_mul continuous_snd)).prodMk continuous_const)).congr
-    fun b ↦ (D.adelicLineShift_def hj u b).symm
+    Continuous fun b ↦ D.centerCoeff T f (D.adelicLineShift hj u b * y) :=
+  (D.continuous_centerCoeff hΓ hf T).comp ((D.continuous_adelicLineShift hj u).mul continuous_const)
 
 omit hf in
 include hu hv huv in

@@ -14,6 +14,8 @@ import Mathlib.MeasureTheory.Group.Integral
 import Mathlib.MeasureTheory.Measure.Haar.Unique
 -- Proof-only: fundamental domains have finite measure when the quotient is compact.
 import TauCeti.MeasureTheory.Group.FundamentalDomain.Compact
+-- Proof-only: continuity of parametric integrals over a compact space.
+import TauCeti.MeasureTheory.Integral.ContinuousMap
 -- Proof-only: a group with a finite Haar measure is compact.
 import TauCeti.MeasureTheory.Group.Measure
 
@@ -424,21 +426,9 @@ theorem continuous_quotientMean {X : Type*} [TopologicalSpace X] {F : X → G �
     refine hc.congr fun ⟨x, g⟩ ↦ ?_
     simp only [Function.comp_apply, Prod.map_apply, id_eq, Function.uncurry_apply_pair, Φ,
       QuotientGroup.liftPeriodic_mk]
-  -- the integral against a probability measure is `1`-Lipschitz in the sup norm
-  have hint (f : C(G ⧸ H, E)) : Integrable f (haarMeasure ⊤) :=
-    f.continuous.integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace _)
-  have hlip : LipschitzWith 1 fun f : C(G ⧸ H, E) ↦ ∫ q, f q ∂haarMeasure ⊤ :=
-    LipschitzWith.of_dist_le_mul fun f g ↦ by
-      rw [dist_eq_norm, ← integral_sub (hint f) (hint g), NNReal.coe_one, one_mul, dist_eq_norm]
-      refine (norm_integral_le_of_norm_le_const
-        (Filter.Eventually.of_forall fun q ↦ (f - g).norm_coe_le_norm q)).trans ?_
-      simp
-  have hmean (x : X) :
-      H.quotientMean (F x) = ∫ q, ContinuousMap.curry ⟨Φ, hΦ⟩ x q ∂haarMeasure ⊤ := by
-    rw [quotientMean_eq_integral_lift H (haarMeasure ⊤) (hF x)]
-    simp only [ContinuousMap.curry_apply, ContinuousMap.coe_mk, Φ]
-  simp only [hmean]
-  exact hlip.continuous.comp (ContinuousMap.curry ⟨Φ, hΦ⟩).continuous
+  simp only [quotientMean_eq_integral_lift H (haarMeasure ⊤) (hF _)]
+  exact TauCeti.continuous_parametric_integral_of_compactSpace (haarMeasure ⊤)
+    (f := fun x q ↦ Φ (x, q)) hΦ
 
 omit [MeasurableSpace (G ⧸ H)] [BorelSpace (G ⧸ H)] in
 /-- The mean over `G ⧸ H` commutes with subtraction of continuous functions invariant under
@@ -450,10 +440,8 @@ theorem quotientMean_sub_of_continuous {F₁ F₂ : G → E} (hF₁ : ∀ x, ∀
     H.quotientMean (F₁ - F₂) = H.quotientMean F₁ - H.quotientMean F₂ := by
   let : MeasurableSpace (G ⧸ H) := borel _
   have : BorelSpace (G ⧸ H) := ⟨rfl⟩
-  have hint {F : G → E} (hF : ∀ x, ∀ h ∈ H, F (x * h) = F x) (hc : Continuous F) :
-      Integrable (fun q : G ⧸ H ↦ F q.out) (haarMeasure ⊤) :=
-    (QuotientGroup.continuous_apply_out hc hF).integrable_of_hasCompactSupport
-      (HasCompactSupport.of_compactSpace _)
-  exact quotientMean_sub H (haarMeasure ⊤) (hint hF₁ hc₁) (hint hF₂ hc₂)
+  exact quotientMean_sub H (haarMeasure ⊤)
+    (QuotientGroup.continuous_apply_out hc₁ hF₁).integrable_of_compactSpace
+    (QuotientGroup.continuous_apply_out hc₂ hF₂).integrable_of_compactSpace
 
 end Subgroup

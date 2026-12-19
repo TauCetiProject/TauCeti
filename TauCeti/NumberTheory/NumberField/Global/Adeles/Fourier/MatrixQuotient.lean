@@ -133,69 +133,6 @@ section Prod
 
 open MeasureTheory.Measure
 
-/-- The pairing `x ↦ (tr(R x_∞), tr(R x_f))` of a rational `n × m` matrix `R` with an adelic
-`m × n` matrix given by its components. -/
-noncomputable def matrixProdTracePairing (R : Matrix n m K) :
-    Matrix m n (InfiniteAdeleRing K) × Matrix m n 𝔸ᶠ[K] →+ 𝔸[K] :=
-  AddMonoidHom.mk' (fun x ↦ ((R.map (algebraMap K _) * x.1).trace,
-    (R.map (algebraMap K _) * x.2).trace)) fun x y ↦ by
-      simp only [Prod.fst_add, Prod.snd_add, Matrix.mul_add, trace_add]
-      refine Prod.ext ?_ ?_ <;> simp only [AdeleRing.fst_add, AdeleRing.snd_add]
-
-@[simp]
-theorem matrixProdTracePairing_apply (R : Matrix n m K)
-    (x : Matrix m n (InfiniteAdeleRing K) × Matrix m n 𝔸ᶠ[K]) :
-    matrixProdTracePairing R x =
-      ((R.map (algebraMap K _) * x.1).trace, (R.map (algebraMap K _) * x.2).trace) :=
-  (rfl)
-
-/-- The pairing with a fixed rational matrix is continuous. -/
-@[fun_prop]
-theorem continuous_matrixProdTracePairing (R : Matrix n m K) :
-    Continuous (matrixProdTracePairing R) :=
-  (((continuous_const.matrix_mul continuous_fst).matrix_trace).prodMk
-    (continuous_const.matrix_mul continuous_snd).matrix_trace).congr
-    fun x ↦ (matrixProdTracePairing_apply R x).symm
-
-/-- The pairing is odd in the rational matrix. -/
-theorem matrixProdTracePairing_neg (R : Matrix n m K)
-    (x : Matrix m n (InfiniteAdeleRing K) × Matrix m n 𝔸ᶠ[K]) :
-    matrixProdTracePairing (-R) x = -matrixProdTracePairing R x := by
-  rw [matrixProdTracePairing_apply, matrixProdTracePairing_apply,
-    Matrix.map_neg _ (map_neg _), Matrix.map_neg _ (map_neg _), Matrix.neg_mul, Matrix.neg_mul,
-    trace_neg, trace_neg, Prod.neg_mk]
-
-theorem matrixProdTracePairing_map_algebraMap (R : Matrix n m K) (q : Matrix m n K) :
-    matrixProdTracePairing R (q.map (algebraMap K _), q.map (algebraMap K _)) =
-      algebraMap K 𝔸[K] (R * q).trace := by
-  refine Prod.ext ?_ ?_ <;>
-    simp [trace, Matrix.mul_apply, AdeleRing.algebraMap_fst_def, AdeleRing.algebraMap_snd_def]
-
-/-- The rational matrices are the adelic matrices on which every trace pairing with a rational
-matrix is trivial under `ψ`. -/
-theorem mem_principalMatrixProdSubgroup_iff_forall_adeleAddChar_eq_one
-    (x : Matrix m n (InfiniteAdeleRing K) × Matrix m n 𝔸ᶠ[K]) :
-    x ∈ principalMatrixProdSubgroup K m n ↔
-      ∀ R : Matrix n m K, adeleAddChar K (matrixProdTracePairing R x) = 1 := by
-  refine ⟨?_, fun h ↦ ?_⟩
-  · rw [mem_principalMatrixProdSubgroup]
-    rintro ⟨q, rfl⟩ R
-    exact (congrArg _ (matrixProdTracePairing_map_algebraMap R q)).trans
-      (adeleAddChar_algebraMap _)
-  -- read `x` as a matrix over `𝔸[K]` and use self-duality of `M_{m×n}(K)` there
-  let X : Matrix m n 𝔸[K] := Matrix.of fun i j ↦ (x.1 i j, x.2 i j)
-  have hpair (R : Matrix n m K) :
-      (R.map (algebraMap K 𝔸[K]) * X).trace = matrixProdTracePairing R x := by
-    refine Prod.ext ?_ ?_ <;>
-      simp [X, trace, Matrix.mul_apply, AdeleRing.algebraMap_fst_def,
-        AdeleRing.algebraMap_snd_def]
-  have hX := (forall_adeleAddChar_trace_map_mul_eq_one_iff X).mp fun R ↦ by rw [hpair, h R]
-  choose q hq using hX
-  refine (mem_principalMatrixProdSubgroup K).mpr
-    ⟨Matrix.of q, Prod.ext (Matrix.ext fun i j ↦ ?_) (Matrix.ext fun i j ↦ ?_)⟩
-  · simpa [AdeleRing.algebraMap_fst_def, X] using congrArg Prod.fst (hq i j)
-  · simpa [AdeleRing.algebraMap_snd_def, X] using congrArg Prod.snd (hq i j)
-
 /-- Translating by a rational matrix does not change `ψ(tr(R x))`. -/
 theorem adeleAddChar_matrixProdTracePairing_add_of_mem (R : Matrix n m K)
     (x : Matrix m n (InfiniteAdeleRing K) × Matrix m n 𝔸ᶠ[K])
@@ -235,18 +172,14 @@ noncomputable def adeleMatrixProdQuotientChar :
   map_zero_eq_one' := by
     refine DFunLike.ext _ _ fun q ↦ ?_
     induction q using QuotientAddGroup.induction_on with | H x => ?_
-    rw [AddChar.quotientLift_mk, AddChar.compAddMonoidHom_apply, one_apply]
-    simp only [matrixProdTracePairing_apply, Matrix.map_zero _ (map_zero _), Matrix.zero_mul,
-      trace_zero, ← Prod.zero_eq_mk, AddChar.map_zero_eq_one]
+    rw [AddChar.quotientLift_mk, AddChar.compAddMonoidHom_apply, one_apply,
+      matrixProdTracePairing_zero, AddMonoidHom.zero_apply, AddChar.map_zero_eq_one]
   map_add_eq_mul' R S := by
     refine DFunLike.ext _ _ fun q ↦ ?_
     induction q using QuotientAddGroup.induction_on with | H x => ?_
     rw [mul_apply, AddChar.quotientLift_mk, AddChar.quotientLift_mk, AddChar.quotientLift_mk]
-    simp only [AddChar.compAddMonoidHom_apply,
-      matrixProdTracePairing_apply, Matrix.map_add _ (map_add _), Matrix.add_mul, trace_add,
-      ← AddChar.map_add_eq_mul]
-    refine congrArg (adeleAddChar K) (Prod.ext ?_ ?_) <;>
-      simp only [AdeleRing.fst_add, AdeleRing.snd_add]
+    simp only [AddChar.compAddMonoidHom_apply, matrixProdTracePairing_add,
+      AddChar.map_add_eq_mul]
 
 @[simp]
 theorem adeleMatrixProdQuotientChar_mk (R : Matrix n m K)

@@ -27,7 +27,8 @@ elements (`TauCeti.IsotropicSplitting.continuous_unipotent`).
 
 * `TauCeti.IsotropicSplitting.continuous_adelicUnipotent`: the adelic unipotent element `n(c, b)`
   depends continuously on the adelic matrices `(c, b)`;
-  `TauCeti.IsotropicSplitting.continuous_adelicCenter`: so does the centre element `z_D(M)`.
+  `TauCeti.IsotropicSplitting.continuous_adelicCenter`: so does the centre element `z_D(M)`;
+  `TauCeti.IsotropicSplitting.continuous_adelicLineShift`: so does the line shift `n_u(a)`.
 * `TauCeti.IsotropicSplitting.exists_isCompact_adelicUnipotent_mul_mem`: the rational unipotent
   elements are cocompact in the unipotent radical.
 
@@ -74,6 +75,14 @@ theorem continuous_adelicCenter : Continuous D.adelicCenter := by
     simp only [Function.comp_def, adelicCenter_fst, adelicCenter_snd, ← Subgroup.coe_inv,
       shear_inv, val_shear] <;>
     fun_prop
+
+/-- The line shift `n_u(a)` depends continuously on the adelic row `a`. -/
+@[fun_prop]
+theorem continuous_adelicLineShift (u : Matrix n₀ Unit E) : Continuous (D.adelicLineShift hj u) :=
+  ((D.continuous_adelicUnipotent hj).comp
+    ((((continuous_const.matrix_mul continuous_fst)).prodMk
+      (continuous_const.matrix_mul continuous_snd)).prodMk continuous_const)).congr
+    fun a ↦ (D.adelicLineShift_def hj u a).symm
 
 /-! ### Cocompactness of the rational unipotent elements -/
 
