@@ -36,6 +36,14 @@ This file collects reusable trace facts for field extensions.
   algebraic extension, the normalized trace to `E` factors through the normalized trace to `F`.
 * `TauCeti.Algebra.normalizedTrace_eq_self_of_mem`: the normalized trace to an intermediate field
   `E` is the identity on `E`.
+* `TauCeti.Algebra.normalizedTrace_apply_eq_of_fix_intermediateField`: an automorphism fixing the
+  target intermediate field preserves its normalized trace.
+* `IntermediateField.normalizedTraceKer`: the trace-zero submodule in an intermediate field.
+* `IntermediateField.normalizedTraceKerSub`: the endomorphism `σ - 1` of an invariant trace kernel.
+* `IntermediateField.exists_sub_eq_of_mem_of_normalizedTrace_eq_zero_of_injective`: injectivity
+  of `σ - 1` on a finite-dimensional trace kernel implies surjectivity.
+* `IntermediateField.exists_sub_eq_of_mem_of_normalizedTrace_eq_zero_of_finite_cover`: the same
+  conclusion under a finite-dimensional invariant cover.
 
 ## Provenance
 

@@ -22,15 +22,15 @@ For normed fields, a uniform inverse bound and nonexpansion of `σ` give a conti
 equivalence of the algebraic trace kernel. When `E ≤ F`, `E` is complete and the normalized
 trace is bounded on `F`, the kernel of the completed trace is isometrically the completion of
 the algebraic kernel. A continuous linear equivalence of the algebraic kernel therefore extends
-to one of the completed kernel, with the same bound on its inverse. This abstracts Tate's
-invertibility argument for `γ - 1` on the trace-zero part of the cyclotomic tower.
+to one of the completed kernel, with the same bound on its inverse. The identification
+`IntermediateField.normalizedTraceKerCompletionEquiv` is imported from
+`TauCeti.Analysis.Normed.Field.NormalizedTrace.Basic`. This abstracts Tate's invertibility
+argument for `γ - 1` on the trace-zero part of the cyclotomic tower.
 
 ## Main results
 
 * `IntermediateField.exists_continuousLinearEquiv_normalizedTraceKer_sub`: the inverse bound gives
   a continuous linear equivalence of the algebraic trace kernel.
-* `IntermediateField.normalizedTraceKerCompletionEquiv`: identification of the completed
-  kernel.
 * `IntermediateField.exists_continuousLinearEquiv_normalizedTraceCompletion_ker`:
   the continuous linear equivalence on the completed kernel with the same inverse bound.
 
