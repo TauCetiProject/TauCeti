@@ -40,6 +40,7 @@ generators.
 
 * `TauCeti.UqSl2.fundamentalRep`: the fundamental representation as an algebra map to `2 × 2`
   matrices.
+* `TauCeti.UqSl2.fundamentalColumnModule`: the named fundamental coordinate action.
 * `TauCeti.UqSl2.fundamentalLadderEquiv`: the `UqSl2 q`-linear equivalence from the positive
   ladder module at `β = 1` to its two coordinates.
 
@@ -55,7 +56,7 @@ generators.
   unitary normalization.
 * `TauCeti.UqSl2.fundamentalRep_antipode`: the antipode acts by the quantum adjugate.
 * `TauCeti.UqSl2.fundamentalRep_surjective`: the image is the full `2 × 2` matrix algebra.
-* `TauCeti.UqSl2.LadderModule.basis_equivFun_smul_one`: ladder coordinates intertwine the action
+* `TauCeti.UqSl2.LadderModule.basis_one_equivFun_smul`: ladder coordinates intertwine the action
   with `fundamentalRep q hq 1`.
 
 ## References
@@ -207,7 +208,7 @@ noncomputable section
 
 /-- Coordinates in the ladder basis `LadderModule.basis q 1 1` intertwine the fundamental matrix
 action at β=1. -/
-theorem LadderModule.basis_equivFun_smul_one (q : ℂ) (hq : q - q⁻¹ ≠ 0) :
+theorem LadderModule.basis_one_equivFun_smul (q : ℂ) (hq : q - q⁻¹ ≠ 0) :
     letI : Fact (q ≠ 0) := ⟨ne_zero_of_sub_inv_ne_zero hq⟩
     ∀ (x : UqSl2 q) (v : LadderModule q 1 1),
     (LadderModule.basis q 1 1).equivFun (x • v) =
@@ -227,27 +228,37 @@ theorem LadderModule.basis_equivFun_smul_one (q : ℂ) (hq : q - q⁻¹ ≠ 0) :
     (LinearMap.toMatrix_mulVec_repr (LadderModule.basis q 1 1)
       (LadderModule.basis q 1 1) (LadderModule.rep q 1 1 x) v).symm
 
+/-- The action on two coordinates pulled back through the fundamental representation at β = 1.
+Use this structure as a local instance when working with `fundamentalLadderEquiv`. -/
+abbrev fundamentalColumnModule (q : ℂ) (hq : q - q⁻¹ ≠ 0) :
+    Module (UqSl2 q) (Fin 2 → ℂ) :=
+  Module.compHom (Fin 2 → ℂ) (fundamentalRep q hq 1).toRingHom
+
+/-- The named fundamental coordinate action is multiplication by its representation matrix. -/
+@[simp] theorem fundamentalColumnModule_smul (q : ℂ) (hq : q - q⁻¹ ≠ 0)
+    (x : UqSl2 q) (w : Fin 2 → ℂ) :
+    letI := fundamentalColumnModule q hq
+    x • w = fundamentalRep q hq 1 x *ᵥ w := rfl
+
 /-- The `UqSl2 q`-linear equivalence from `LadderModule q 1 1` to `Fin 2 → ℂ`, with the action
 through `fundamentalRep q hq 1`, given by coordinates in `LadderModule.basis q 1 1`. -/
 def fundamentalLadderEquiv (q : ℂ) (hq : q - q⁻¹ ≠ 0) :
     letI : Fact (q ≠ 0) := ⟨ne_zero_of_sub_inv_ne_zero hq⟩
-    letI : Module (UqSl2 q) (Fin 2 → ℂ) :=
-      Module.compHom (Fin 2 → ℂ) (fundamentalRep q hq 1).toRingHom
+    letI := fundamentalColumnModule q hq
     LadderModule q 1 1 ≃ₗ[UqSl2 q] (Fin 2 → ℂ) := by
   let : Fact (q ≠ 0) := ⟨ne_zero_of_sub_inv_ne_zero hq⟩
-  let : Module (UqSl2 q) (Fin 2 → ℂ) :=
-    Module.compHom (Fin 2 → ℂ) (fundamentalRep q hq 1).toRingHom
+  letI := fundamentalColumnModule q hq
   exact { (LadderModule.basis q 1 1).equivFun.toAddEquiv with
-    -- The `Module.compHom` action pulls back the matrix action, so `x • w` is
-    -- `fundamentalRep q hq 1 x *ᵥ w` by definition.
-    map_smul' := fun x v => LadderModule.basis_equivFun_smul_one q hq x v }
+    map_smul' := by
+      intro x v
+      rw [fundamentalColumnModule_smul]
+      exact LadderModule.basis_one_equivFun_smul q hq x v }
 
 /-- The action equivalence uses coordinates in the ladder basis `LadderModule.basis q 1 1`. -/
 @[simp] theorem fundamentalLadderEquiv_apply (q : ℂ) (hq : q - q⁻¹ ≠ 0) :
     letI : Fact (q ≠ 0) := ⟨ne_zero_of_sub_inv_ne_zero hq⟩
     ∀ (v : LadderModule q 1 1),
-    letI : Module (UqSl2 q) (Fin 2 → ℂ) :=
-      Module.compHom (Fin 2 → ℂ) (fundamentalRep q hq 1).toRingHom
+    letI := fundamentalColumnModule q hq
     fundamentalLadderEquiv q hq v = (LadderModule.basis q 1 1).equivFun v := by
   let : Fact (q ≠ 0) := ⟨ne_zero_of_sub_inv_ne_zero hq⟩
   intro v
@@ -258,8 +269,7 @@ def fundamentalLadderEquiv (q : ℂ) (hq : q - q⁻¹ ≠ 0) :
 @[simp] theorem fundamentalLadderEquiv_symm_apply (q : ℂ) (hq : q - q⁻¹ ≠ 0) :
     letI : Fact (q ≠ 0) := ⟨ne_zero_of_sub_inv_ne_zero hq⟩
     ∀ (w : Fin 2 → ℂ),
-    letI : Module (UqSl2 q) (Fin 2 → ℂ) :=
-      Module.compHom (Fin 2 → ℂ) (fundamentalRep q hq 1).toRingHom
+    letI := fundamentalColumnModule q hq
     (fundamentalLadderEquiv q hq).symm w = (LadderModule.basis q 1 1).equivFun.symm w := by
   let : Fact (q ≠ 0) := ⟨ne_zero_of_sub_inv_ne_zero hq⟩
   intro w
