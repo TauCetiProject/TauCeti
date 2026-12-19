@@ -210,6 +210,7 @@ abbrev rightModLeftAction : MonoidalLeftAction C (Mod Cᴹᵒᵖ (mop A)) :=
     letI := rightModLeftAction (C := C) (A := A)
     (MonoidalLeftAction.actionAssocIso X Y M).hom.hom.unmop =
       (α_ X Y M.X.unmop).hom := by
+  -- Normalize the opposite right action to its concrete tensor module carrier.
   change (tensorLeftAssocIso M (mop Y) (mop X)).hom.hom.unmop = _
   rw [tensorLeftAssocIso_hom_hom]
   rfl
@@ -218,6 +219,7 @@ abbrev rightModLeftAction : MonoidalLeftAction C (Mod Cᴹᵒᵖ (mop A)) :=
 @[simp] theorem rightModLeftAction_unit_hom (M : Mod Cᴹᵒᵖ (mop A)) :
     letI := rightModLeftAction (C := C) (A := A)
     (MonoidalLeftAction.actionUnitIso (C := C) M).hom.hom.unmop = (λ_ M.X.unmop).hom := by
+  -- Normalize the opposite right action to its concrete tensor module carrier.
   change (tensorLeftUnitIso M).hom.hom.unmop = _
   rw [tensorLeftUnitIso_hom_hom]
   rfl
@@ -227,6 +229,7 @@ theorem rightModLeftAction_smul (X : C) (M : Mod Cᴹᵒᵖ (mop A)) :
     letI := rightModLeftAction (C := C) (A := A)
     (MonoidalLeftAction.actionObj X M).mod.smul.unmop =
       (α_ X M.X.unmop A).hom ≫ X ◁ M.mod.smul.unmop := by
+  -- Normalize the opposite right action to its concrete tensor module carrier.
   change ((tensorLeft M).obj (mop X)).mod.smul.unmop = _
   rw [tensorLeft_smul]
   rfl

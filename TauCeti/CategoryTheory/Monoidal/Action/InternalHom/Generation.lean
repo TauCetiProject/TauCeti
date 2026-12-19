@@ -5,7 +5,7 @@ Authors: Jin-Cheng Guu
 -/
 module
 
-public import TauCeti.CategoryTheory.Monoidal.Action.InternalHomRightMod
+public import TauCeti.CategoryTheory.Monoidal.Action.InternalHom.End
 public import Mathlib.CategoryTheory.Adjunction.FullyFaithful
 public import Mathlib.CategoryTheory.Functor.EpiMono
 public import Mathlib.CategoryTheory.Balanced
@@ -15,14 +15,11 @@ public import Mathlib.CategoryTheory.Monad.Monadicity
 # Generation and conservativity of represented internal Homs
 
 The representing right adjoint is faithful precisely when every object is a
-quotient of an action object. The forward implication uses its counit; the reverse
-implication factors each quotient through the counit and reuses the adjunction
-faithfulness criterion. In a balanced acted-on category this proves conservativity.
+quotient of an action object. In a balanced acted-on category this proves conservativity.
 With preservation of the required split coequalizers, Beck monadicity makes the
 actual adjunction comparison an equivalence. A second formulation uses ordinary
 coequalizers and their preservation, the right-exactness condition relevant to
-abelian module categories. These results do not yet identify the monad algebra
-category with right modules over the represented internal endomorphism object.
+abelian module categories.
 
 ## References
 
@@ -37,10 +34,12 @@ open scoped MonoidalLeftAction
 
 namespace CategoryTheory.MonoidalCategory.MonoidalLeftAction
 
-universe v₁ u₁ u₂
+universe v₁ v₂ u₁ u₂
+
+section Generation
 
 variable {C : Type u₁} [Category.{v₁} C] [MonoidalCategory C]
-  {M : Type u₂} [Category.{v₁} M] [MonoidalLeftAction C M]
+  {M : Type u₂} [Category.{v₂} M] [MonoidalLeftAction C M]
   {m : M} {R : M ⥤ C} (adj : actionRight C m ⊣ R)
 
 /-- The represented internal Hom is faithful precisely when action objects generate by quotients. -/
@@ -73,9 +72,17 @@ theorem internalHom_reflectsIsomorphisms_of_quotients (adj : actionRight C m ⊣
   let _ : Epi f := R.epi_of_epi_map inferInstance
   exact isIso_of_mono_of_epi f
 
-/-- Quotient generation and the split-coequalizer hypotheses prove equivalence
+end Generation
+
+section Monadicity
+
+variable {C : Type u₁} [Category.{v₁} C] [MonoidalCategory C]
+  {M : Type u₂} [Category.{v₁} M] [MonoidalLeftAction C M]
+  {m : M} {R : M ⥤ C} (adj : actionRight C m ⊣ R)
+
+/-- Balancedness, quotient generation and the split-coequalizer hypotheses prove equivalence
 of the actual represented action adjunction comparison. -/
-theorem internalHomComparison_isEquivalence_of_quotients [Balanced M]
+theorem comparison_isEquivalence_of_quotients [Balanced M]
     [Monad.HasCoequalizerOfIsSplitPair R] [Monad.PreservesColimitOfIsSplitPair R]
     (hgen : ∀ n : M, ∃ X : C, ∃ p : X ⊙ₗ m ⟶ n, Epi p) :
     (Monad.comparison adj).IsEquivalence := by
@@ -86,13 +93,15 @@ theorem internalHomComparison_isEquivalence_of_quotients [Balanced M]
 its actual adjunction comparison is an equivalence. In an abelian module category,
 existence of coequalizers and balancedness are automatic; their preservation is
 the right-exactness hypothesis. -/
-theorem internalHomComparison_isEquivalence_of_preservesCoequalizers [Balanced M]
+theorem comparison_isEquivalence_of_preservesCoequalizers [Balanced M]
     [CategoryTheory.Limits.HasCoequalizers M]
     [CategoryTheory.Limits.PreservesColimitsOfShape CategoryTheory.Limits.WalkingParallelPair R]
     (hgen : ∀ n : M, ∃ X : C, ∃ p : X ⊙ₗ m ⟶ n, Epi p) :
     (Monad.comparison adj).IsEquivalence := by
   let _ : Monad.HasCoequalizerOfIsSplitPair R := ⟨by intros; infer_instance⟩
   let _ : Monad.PreservesColimitOfIsSplitPair R := ⟨by intros; infer_instance⟩
-  exact internalHomComparison_isEquivalence_of_quotients adj hgen
+  exact comparison_isEquivalence_of_quotients adj hgen
+
+end Monadicity
 
 end CategoryTheory.MonoidalCategory.MonoidalLeftAction

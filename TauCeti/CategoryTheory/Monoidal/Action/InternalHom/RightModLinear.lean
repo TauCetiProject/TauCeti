@@ -6,8 +6,8 @@ Authors: Jin-Cheng Guu
 module
 
 public import TauCeti.CategoryTheory.Monoidal.Mod.Action
-public import TauCeti.CategoryTheory.Monoidal.Action.InternalHomLinear
-public import TauCeti.CategoryTheory.Monoidal.Action.InternalHomRightMod
+public import TauCeti.CategoryTheory.Monoidal.Action.InternalHom.Linear
+public import TauCeti.CategoryTheory.Monoidal.Action.InternalHom.RightMod
 
 /-!
 # Left-linearity of the right-module-valued internal Hom
@@ -44,15 +44,17 @@ noncomputable def internalHomRightModStrength (X : C) (n : M) :
   letI := Mod.rightModLeftAction (C := C) (A := R.obj m)
   exact Mod.Hom.mk' (internalHomTensorStrength adj X n).mop (by
     apply Quiver.Hom.unmop_inj
+    -- Identify the opposite-module map with its concrete unmopped tensor carrier.
     change (X ⊙ₗ (internalHomRightModFunctor adj).obj n).mod.smul.unmop ≫
       internalHomTensorStrength adj X n = internalHomTensorStrength adj X n ▷ R.obj m ≫
         ((internalHomRightModFunctor adj).obj (X ⊙ₗ n)).mod.smul.unmop
     rw [Mod.rightModLeftAction_smul, internalHomRightModFunctor_obj_smul,
       internalHomRightModFunctor_obj_smul]
     simp only [Category.assoc, unmop_mop]
-    change (α_ X (R.obj n) (R.obj m)).hom ≫ X ◁ internalHomRightAction adj n ≫
+    -- Identify the opposite-module map with its concrete unmopped tensor carrier.
+    change (α_ X (R.obj n) (R.obj m)).hom ≫ X ◁ internalHomComp adj adj n ≫
       internalHomTensorStrength adj X n = internalHomTensorStrength adj X n ▷ R.obj m ≫
-        internalHomRightAction adj (X ⊙ₗ n)
+        internalHomComp adj adj (X ⊙ₗ n)
     exact internalHomTensorStrength_rightAction adj X n)
 
 /-- The lifted right-module comparison has the canonical tensor strength as its carrier. -/
@@ -74,6 +76,7 @@ noncomputable def internalHomRightModStrength (X : C) (n : M) :
       μₗ_naturality_left f n := by
         apply Mod.hom_ext
         apply Quiver.Hom.unmop_inj
+        -- Identify the opposite-module map with its concrete unmopped tensor carrier.
         change f ▷ R.obj n ≫ (internalHomRightModStrength adj _ n).hom.unmop =
           (internalHomRightModStrength adj _ n).hom.unmop ≫ R.map (f ⊵ₗ n)
         rw [internalHomRightModStrength_hom, internalHomRightModStrength_hom]
@@ -81,6 +84,7 @@ noncomputable def internalHomRightModStrength (X : C) (n : M) :
       μₗ_naturality_right X _ _ f := by
         apply Mod.hom_ext
         apply Quiver.Hom.unmop_inj
+        -- Identify the opposite-module map with its concrete unmopped tensor carrier.
         change X ◁ R.map f ≫ (internalHomRightModStrength adj X _).hom.unmop =
           (internalHomRightModStrength adj X _).hom.unmop ≫ R.map (X ⊴ₗ f)
         rw [internalHomRightModStrength_hom, internalHomRightModStrength_hom]
@@ -90,6 +94,7 @@ noncomputable def internalHomRightModStrength (X : C) (n : M) :
         apply Quiver.Hom.unmop_inj
         simp only [Mod.comp_hom', unmop_comp, Mod.rightModLeftAction_assoc_hom,
           Mod.rightModLeftAction_map_hom, internalHomRightModStrength_hom]
+        -- Identify the opposite-module map with its concrete unmopped tensor carrier.
         change internalHomTensorStrength adj (X ⊗ Y) n ≫ R.map (αₗ X Y n).hom =
           (α_ X Y (R.obj n)).hom ≫ X ◁ internalHomTensorStrength adj Y n ≫
             internalHomTensorStrength adj X (Y ⊙ₗ n)
@@ -99,6 +104,7 @@ noncomputable def internalHomRightModStrength (X : C) (n : M) :
         apply Quiver.Hom.unmop_inj
         simp only [Mod.comp_hom', unmop_comp, Mod.rightModLeftAction_unit_hom,
           internalHomRightModStrength_hom]
+        -- Identify the opposite-module map with its concrete unmopped tensor carrier.
         change (λ_ (R.obj n)).hom = internalHomTensorStrength adj (𝟙_ C) n ≫ R.map (λₗ n).hom
         exact (internalHomTensorStrength_unit adj n).symm }
 
@@ -138,9 +144,7 @@ noncomputable def internalHomRightModStrengthIso (X : C) [HasRightDual X] (n : M
   let _ := internalEndMonObj adj
   let _ := Mod.rightModLeftAction (C := C) (A := R.obj m)
   apply Mod.hom_ext
-  unfold internalHomRightModStrengthIso
-  rw [Mod.mkIso_hom_hom]
-  rfl
+  simp only [internalHomRightModStrengthIso, Mod.mkIso_hom_hom, asIso_hom]
 
 instance internalHomRightModStrength_isIso (X : C) [HasRightDual X] (n : M) :
     letI := internalEndMonObj adj

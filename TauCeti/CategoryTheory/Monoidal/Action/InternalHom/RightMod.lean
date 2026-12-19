@@ -7,7 +7,7 @@ module
 
 public import Mathlib.CategoryTheory.Monoidal.Mod
 public import Mathlib.CategoryTheory.Monoidal.Opposite.Mon
-public import TauCeti.CategoryTheory.Monoidal.Action.InternalHomRightAction
+public import TauCeti.CategoryTheory.Monoidal.Action.InternalHom.End
 
 /-!
 # The represented internal-Hom right-module functor
@@ -47,24 +47,24 @@ noncomputable abbrev internalHomRightModFunctor :
     { obj n :=
         { X := mop (R.obj n)
           mod :=
-            { smul := (internalHomRightAction adj n).mop
+            { smul := (internalHomComp adj adj n).mop
               one_smul := by
                 apply Quiver.Hom.unmop_inj
-                change R.obj n ◁ (internalEndMonObj adj).one ≫ internalHomRightAction adj n =
+                change R.obj n ◁ (internalEndMonObj adj).one ≫ internalHomComp adj adj n =
                   (ρ_ (R.obj n)).hom
-                rw [internalEndMonObj_one, internalHomRightAction_one]
+                rw [internalEndMonObj_one, internalHomComp_one_right]
               mul_smul := by
                 apply Quiver.Hom.unmop_inj
-                change R.obj n ◁ (internalEndMonObj adj).mul ≫ internalHomRightAction adj n =
+                change R.obj n ◁ (internalEndMonObj adj).mul ≫ internalHomComp adj adj n =
                   (α_ (R.obj n) (R.obj m) (R.obj m)).inv ≫
-                    internalHomRightAction adj n ▷ R.obj m ≫ internalHomRightAction adj n
-                rw [internalEndMonObj_mul, internalHomRightAction_mul] } }
+                    internalHomComp adj adj n ▷ R.obj m ≫ internalHomComp adj adj n
+                rw [internalEndMonObj_mul, internalHomComp_self_mul] } }
       map f := Mod.Hom.mk' (R.map f).mop (by
         apply Quiver.Hom.unmop_inj
-        change internalHomRightAction adj _ ≫ R.map f =
-          R.map f ▷ R.obj m ≫ internalHomRightAction adj _
+        change internalHomComp adj adj _ ≫ R.map f =
+          R.map f ▷ R.obj m ≫ internalHomComp adj adj _
         simpa only [tensorHom_def, whiskerLeft_id, Category.comp_id] using
-          internalHomRightAction_naturality adj f)
+          internalHomComp_naturality adj adj f)
       map_id n := by
         apply Mod.hom_ext
         change (R.map (𝟙 n)).mop = (𝟙 (R.obj n)).mop
@@ -82,7 +82,7 @@ noncomputable abbrev internalHomRightModFunctor :
 /-- The right-module action is the canonical represented internal-End action. -/
 @[simp] theorem internalHomRightModFunctor_obj_smul (n : M) :
     letI := internalEndMonObj adj
-    ((internalHomRightModFunctor adj).obj n).mod.smul = (internalHomRightAction adj n).mop := rfl
+    ((internalHomRightModFunctor adj).obj n).mod.smul = (internalHomComp adj adj n).mop := rfl
 
 /-- The underlying right-module morphism is the representing right adjoint's map. -/
 @[simp] theorem internalHomRightModFunctor_map_hom {n p : M} (f : n ⟶ p) :
