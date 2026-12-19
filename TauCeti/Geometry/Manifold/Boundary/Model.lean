@@ -209,7 +209,7 @@ theorem euclideanHalfSpaceBoundaryNormalEquiv_symm_apply_snd (n : ℕ)
 
 /-- The boundary coordinates of `euclideanHalfSpaceBoundaryNormalEquiv n (x, t)` are `x`. -/
 @[simp]
-theorem euclideanHalfSpaceBoundaryProj_boundaryNormalEquiv (n : ℕ)
+theorem euclideanHalfSpaceBoundaryProj_euclideanHalfSpaceBoundaryNormalEquiv (n : ℕ)
     (x : EuclideanSpace ℝ (Fin n)) (t : ℝ) :
     euclideanHalfSpaceBoundaryProj n (euclideanHalfSpaceBoundaryNormalEquiv n (x, t)) = x := by
   rw [← euclideanHalfSpaceBoundaryNormalEquiv_symm_apply_fst,
@@ -217,7 +217,7 @@ theorem euclideanHalfSpaceBoundaryProj_boundaryNormalEquiv (n : ℕ)
 
 /-- A point is recovered from its boundary coordinates and its normal coordinate. -/
 @[simp]
-theorem euclideanHalfSpaceBoundaryNormalEquiv_boundaryProj (n : ℕ)
+theorem euclideanHalfSpaceBoundaryNormalEquiv_euclideanHalfSpaceBoundaryProj (n : ℕ)
     (y : EuclideanSpace ℝ (Fin (n + 1))) :
     euclideanHalfSpaceBoundaryNormalEquiv n (euclideanHalfSpaceBoundaryProj n y, y 0) = y := by
   rw [← euclideanHalfSpaceBoundaryNormalEquiv_symm_apply_fst,

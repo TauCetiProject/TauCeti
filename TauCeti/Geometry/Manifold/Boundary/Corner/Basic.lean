@@ -88,13 +88,41 @@ private theorem corner_sqrt_eq {u : ℝ} (w : ℝ) (hu : 0 ≤ u) :
   rw [mul_pow, mul_pow, hA, hB]
   nlinarith
 
+/-- Complex squaring `a + bi ↦ (a + bi)²` on `ℝ²`, with the imaginary part of the square first:
+`(a, b) ↦ (2ab, a² - b²)`. On the closed quadrant it is
+`TauCeti.quadrantHomeomorphHalfPlane`. -/
+@[expose] def quadrantSq (p : ℝ × ℝ) : ℝ × ℝ :=
+  (2 * p.1 * p.2, p.1 ^ 2 - p.2 ^ 2)
+
+/-- The inverse of complex squaring on the closed half-plane `0 ≤ u`, in real coordinates:
+`(u, w) ↦ (√((r + w) / 2), √((r - w) / 2))` with `r = √(u² + w²)`. On the half-plane it is the
+inverse of `TauCeti.quadrantHomeomorphHalfPlane`. -/
+@[expose] noncomputable def halfPlaneSqrt (q : ℝ × ℝ) : ℝ × ℝ :=
+  (√((√(q.1 ^ 2 + q.2 ^ 2) + q.2) / 2), √((√(q.1 ^ 2 + q.2 ^ 2) - q.2) / 2))
+
+/-- `TauCeti.quadrantSq` sends `(a, b)` to `(2ab, a² - b²)`. -/
+theorem quadrantSq_apply (p : ℝ × ℝ) : quadrantSq p = (2 * p.1 * p.2, p.1 ^ 2 - p.2 ^ 2) :=
+  (rfl)
+
+/-- `TauCeti.halfPlaneSqrt` sends `(u, w)` to `(√((r + w) / 2), √((r - w) / 2))`, with
+`r = √(u² + w²)`. -/
+theorem halfPlaneSqrt_apply (q : ℝ × ℝ) :
+    halfPlaneSqrt q =
+      (√((√(q.1 ^ 2 + q.2 ^ 2) + q.2) / 2), √((√(q.1 ^ 2 + q.2 ^ 2) - q.2) / 2)) :=
+  (rfl)
+
+/-- The inverse of complex squaring is continuous. -/
+theorem continuous_halfPlaneSqrt : Continuous halfPlaneSqrt := by
+  unfold halfPlaneSqrt
+  fun_prop
+
 /-- **The closed quadrant is homeomorphic to the closed half-plane**, by `(a, b) ↦ (2ab, a² - b²)`:
 complex squaring `z ↦ z²` for `z = a + bi`, with the imaginary part of `z²` in the first
 coordinate. Its inverse is `(u, w) ↦ (√((r + w) / 2), √((r - w) / 2))` with `r = √(u² + w²)`. -/
 noncomputable def quadrantHomeomorphHalfPlane : ℝ≥0 × ℝ≥0 ≃ₜ ℝ≥0 × ℝ where
   toFun p := (2 * p.1 * p.2, (p.1 : ℝ) ^ 2 - (p.2 : ℝ) ^ 2)
-  invFun q := (⟨√((√((q.1 : ℝ) ^ 2 + q.2 ^ 2) + q.2) / 2), Real.sqrt_nonneg _⟩,
-    ⟨√((√((q.1 : ℝ) ^ 2 + q.2 ^ 2) - q.2) / 2), Real.sqrt_nonneg _⟩)
+  invFun q := (⟨(halfPlaneSqrt (q.1, q.2)).1, Real.sqrt_nonneg _⟩,
+    ⟨(halfPlaneSqrt (q.1, q.2)).2, Real.sqrt_nonneg _⟩)
   left_inv p := by
     have h := sqrt_corner_eq p.1.coe_nonneg p.2.coe_nonneg
     refine Prod.ext (NNReal.eq ?_) (NNReal.eq ?_)
@@ -108,7 +136,8 @@ noncomputable def quadrantHomeomorphHalfPlane : ℝ≥0 × ℝ≥0 ≃ₜ ℝ≥
     · exact h.2
   continuous_toFun := by fun_prop
   continuous_invFun :=
-    (Continuous.nonnegMk (by fun_prop) _).prodMk (Continuous.nonnegMk (by fun_prop) _)
+    (Continuous.nonnegMk ((continuous_halfPlaneSqrt.comp (by fun_prop)).fst) _).prodMk
+      (Continuous.nonnegMk ((continuous_halfPlaneSqrt.comp (by fun_prop)).snd) _)
 
 /-- `TauCeti.quadrantHomeomorphHalfPlane` sends `(a, b)` to `(2ab, a² - b²)`. -/
 @[simp]
@@ -129,6 +158,40 @@ theorem coe_quadrantHomeomorphHalfPlane_symm_apply_fst (q : ℝ≥0 × ℝ) :
 theorem coe_quadrantHomeomorphHalfPlane_symm_apply_snd (q : ℝ≥0 × ℝ) :
     ((quadrantHomeomorphHalfPlane.symm q).2 : ℝ) = √((√((q.1 : ℝ) ^ 2 + q.2 ^ 2) - q.2) / 2) :=
   (rfl)
+
+/-- `TauCeti.quadrantHomeomorphHalfPlane` is complex squaring `TauCeti.quadrantSq` on the
+quadrant. -/
+theorem coe_quadrantHomeomorphHalfPlane_apply (p : ℝ≥0 × ℝ≥0) :
+    (((quadrantHomeomorphHalfPlane p).1 : ℝ), (quadrantHomeomorphHalfPlane p).2) =
+      quadrantSq (p.1, p.2) := by
+  simp [quadrantSq_apply]
+
+/-- The inverse of `TauCeti.quadrantHomeomorphHalfPlane` is `TauCeti.halfPlaneSqrt` on the
+half-plane. -/
+theorem coe_quadrantHomeomorphHalfPlane_symm_apply (q : ℝ≥0 × ℝ) :
+    (((quadrantHomeomorphHalfPlane.symm q).1 : ℝ), ((quadrantHomeomorphHalfPlane.symm q).2 : ℝ)) =
+      halfPlaneSqrt (q.1, q.2) := by
+  (rfl)
+
+/-- `TauCeti.halfPlaneSqrt` is a right inverse of complex squaring on the half-plane. -/
+@[simp]
+theorem quadrantSq_halfPlaneSqrt {q : ℝ × ℝ} (hq : 0 ≤ q.1) : quadrantSq (halfPlaneSqrt q) = q := by
+  have h := quadrantHomeomorphHalfPlane.apply_symm_apply (⟨q.1, hq⟩, q.2)
+  rw [quadrantHomeomorphHalfPlane_apply, Prod.ext_iff, ← NNReal.coe_inj] at h
+  dsimp only at h
+  simp only [NNReal.coe_mul, NNReal.coe_ofNat, coe_quadrantHomeomorphHalfPlane_symm_apply_fst,
+    coe_quadrantHomeomorphHalfPlane_symm_apply_snd] at h
+  exact Prod.ext h.1 h.2
+
+/-- `TauCeti.halfPlaneSqrt` is a left inverse of complex squaring on the quadrant. -/
+@[simp]
+theorem halfPlaneSqrt_quadrantSq {p : ℝ × ℝ} (h₁ : 0 ≤ p.1) (h₂ : 0 ≤ p.2) :
+    halfPlaneSqrt (quadrantSq p) = p := by
+  have h := quadrantHomeomorphHalfPlane.symm_apply_apply (⟨p.1, h₁⟩, ⟨p.2, h₂⟩)
+  rw [Prod.ext_iff, ← NNReal.coe_inj, ← NNReal.coe_inj] at h
+  simp only [coe_quadrantHomeomorphHalfPlane_symm_apply_fst,
+    coe_quadrantHomeomorphHalfPlane_symm_apply_snd, quadrantHomeomorphHalfPlane_apply] at h
+  exact Prod.ext h.1 h.2
 
 /-! ### Products of half-spaces -/
 

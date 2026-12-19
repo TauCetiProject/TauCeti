@@ -63,43 +63,6 @@ namespace TauCeti
 
 /-! ### Complex squaring and its inverse in real coordinates -/
 
-/-- Complex squaring `a + bi ↦ (a + bi)²` on `ℝ²`, with the imaginary part of the square first:
-`(a, b) ↦ (2ab, a² - b²)`. On the closed quadrant it is
-`TauCeti.quadrantHomeomorphHalfPlane`. -/
-def quadrantSq (p : ℝ × ℝ) : ℝ × ℝ :=
-  (2 * p.1 * p.2, p.1 ^ 2 - p.2 ^ 2)
-
-/-- The inverse of complex squaring on the closed half-plane `0 ≤ u`, in real coordinates:
-`(u, w) ↦ (√((r + w) / 2), √((r - w) / 2))` with `r = √(u² + w²)`. On the half-plane it is the
-inverse of `TauCeti.quadrantHomeomorphHalfPlane`. -/
-noncomputable def halfPlaneSqrt (q : ℝ × ℝ) : ℝ × ℝ :=
-  (√((√(q.1 ^ 2 + q.2 ^ 2) + q.2) / 2), √((√(q.1 ^ 2 + q.2 ^ 2) - q.2) / 2))
-
-/-- `TauCeti.quadrantSq` sends `(a, b)` to `(2ab, a² - b²)`. -/
-theorem quadrantSq_apply (p : ℝ × ℝ) : quadrantSq p = (2 * p.1 * p.2, p.1 ^ 2 - p.2 ^ 2) :=
-  (rfl)
-
-/-- `TauCeti.halfPlaneSqrt` sends `(u, w)` to `(√((r + w) / 2), √((r - w) / 2))`, with
-`r = √(u² + w²)`. -/
-theorem halfPlaneSqrt_apply (q : ℝ × ℝ) :
-    halfPlaneSqrt q =
-      (√((√(q.1 ^ 2 + q.2 ^ 2) + q.2) / 2), √((√(q.1 ^ 2 + q.2 ^ 2) - q.2) / 2)) :=
-  (rfl)
-
-/-- `TauCeti.quadrantHomeomorphHalfPlane` is complex squaring `TauCeti.quadrantSq` on the
-quadrant. -/
-theorem coe_quadrantHomeomorphHalfPlane_apply (p : ℝ≥0 × ℝ≥0) :
-    (((quadrantHomeomorphHalfPlane p).1 : ℝ), (quadrantHomeomorphHalfPlane p).2) =
-      quadrantSq (p.1, p.2) := by
-  simp [quadrantSq_apply]
-
-/-- The inverse of `TauCeti.quadrantHomeomorphHalfPlane` is `TauCeti.halfPlaneSqrt` on the
-half-plane. -/
-theorem coe_quadrantHomeomorphHalfPlane_symm_apply (q : ℝ≥0 × ℝ) :
-    (((quadrantHomeomorphHalfPlane.symm q).1 : ℝ), ((quadrantHomeomorphHalfPlane.symm q).2 : ℝ)) =
-      halfPlaneSqrt (q.1, q.2) := by
-  simp [halfPlaneSqrt_apply]
-
 /-- Complex squaring is smooth. -/
 theorem contDiff_quadrantSq {n : WithTop ℕ∞} : ContDiff ℝ n quadrantSq := by
   unfold quadrantSq
@@ -117,31 +80,20 @@ theorem hasFDerivAt_quadrantSq_zero : HasFDerivAt quadrantSq (0 : ℝ × ℝ →
     (hfst.pow 2).fun_sub (hsnd.pow 2)
   exact (h₁.prodMk h₂).congr_fderiv (by ext <;> simp)
 
-/-- `TauCeti.halfPlaneSqrt` is a right inverse of complex squaring on the half-plane. -/
-@[simp]
-theorem quadrantSq_halfPlaneSqrt {q : ℝ × ℝ} (hq : 0 ≤ q.1) : quadrantSq (halfPlaneSqrt q) = q := by
-  have h := quadrantHomeomorphHalfPlane.apply_symm_apply (⟨q.1, hq⟩, q.2)
-  rw [quadrantHomeomorphHalfPlane_apply, Prod.ext_iff, ← NNReal.coe_inj] at h
-  dsimp only at h
-  simp only [NNReal.coe_mul, NNReal.coe_ofNat, coe_quadrantHomeomorphHalfPlane_symm_apply_fst,
-    coe_quadrantHomeomorphHalfPlane_symm_apply_snd] at h
-  exact Prod.ext h.1 h.2
-
-/-- `TauCeti.halfPlaneSqrt` is a left inverse of complex squaring on the quadrant. -/
-@[simp]
-theorem halfPlaneSqrt_quadrantSq {p : ℝ × ℝ} (h₁ : 0 ≤ p.1) (h₂ : 0 ≤ p.2) :
-    halfPlaneSqrt (quadrantSq p) = p := by
-  have h := quadrantHomeomorphHalfPlane.symm_apply_apply (⟨p.1, h₁⟩, ⟨p.2, h₂⟩)
-  rw [Prod.ext_iff, ← NNReal.coe_inj, ← NNReal.coe_inj] at h
-  simp only [coe_quadrantHomeomorphHalfPlane_symm_apply_fst,
-    coe_quadrantHomeomorphHalfPlane_symm_apply_snd, quadrantHomeomorphHalfPlane_apply] at h
-  exact Prod.ext h.1 h.2
-
-/-- On the half-plane, the two coordinates `A`, `B` of `TauCeti.halfPlaneSqrt` satisfy
-`2 A B = u`. -/
-private theorem two_mul_halfPlaneSqrt_fst_mul_snd {q : ℝ × ℝ} (hq : 0 ≤ q.1) :
-    2 * (halfPlaneSqrt q).1 * (halfPlaneSqrt q).2 = q.1 :=
-  congrArg Prod.fst (quadrantSq_halfPlaneSqrt hq)
+/-- Complex squaring vanishes only at the origin. -/
+theorem quadrantSq_eq_zero_iff {p : ℝ × ℝ} : quadrantSq p = 0 ↔ p = 0 := by
+  refine ⟨fun h ↦ ?_, fun h ↦ by simp [h, quadrantSq_apply]⟩
+  rw [quadrantSq_apply, Prod.ext_iff] at h
+  have ha : 2 * p.1 * p.2 = 0 := h.1
+  have hb : p.1 ^ 2 - p.2 ^ 2 = 0 := h.2
+  rcases mul_eq_zero.1 ha with h' | h'
+  · have ha₀ : p.1 = 0 := by simpa using h'
+    refine Prod.ext ha₀ (pow_eq_zero_iff two_ne_zero |>.1 ?_)
+    rw [ha₀] at hb
+    linarith
+  · refine Prod.ext (pow_eq_zero_iff two_ne_zero |>.1 ?_) h'
+    rw [h'] at hb
+    linarith
 
 /-- Where `r + w > 0`, `TauCeti.halfPlaneSqrt` agrees on the half-plane with
 `(u, w) ↦ (A, u / (2 A))` for `A = √((r + w) / 2)`, which is smooth there. -/
@@ -151,6 +103,8 @@ private theorem contDiffWithinAt_halfPlaneSqrt_of_pos {n : WithTop ℕ∞} {q : 
   set r : ℝ × ℝ → ℝ := fun q ↦ √(q.1 ^ 2 + q.2 ^ 2)
   set A : ℝ × ℝ → ℝ := fun q ↦ √((r q + q.2) / 2)
   have hApos : ∀ q', 0 < r q' + q'.2 → 0 < A q' := fun q' h' ↦ Real.sqrt_pos.2 (by positivity)
+  -- `A` is the first coordinate of `halfPlaneSqrt`, by the definition of `halfPlaneSqrt`.
+  have hAeq : ∀ q', A q' = (halfPlaneSqrt q').1 := fun _ ↦ (rfl)
   have hq₂ : q.1 ^ 2 + q.2 ^ 2 ≠ 0 := by
     intro h₀
     simp only [h₀, Real.sqrt_zero, zero_add] at h
@@ -165,11 +119,12 @@ private theorem contDiffWithinAt_halfPlaneSqrt_of_pos {n : WithTop ℕ∞} {q : 
     isOpen_lt continuous_const (by fun_prop)
   refine hG.contDiffWithinAt.congr_of_eventuallyEq_of_mem ?_ hq
   filter_upwards [nhdsWithin_le_nhds (hopen.mem_nhds h), self_mem_nhdsWithin] with q' h' hu
-  have h2 := two_mul_halfPlaneSqrt_fst_mul_snd (q := q') hu
-  have hA' : 0 < (halfPlaneSqrt q').1 := hApos q' h'
+  have h2 : 2 * (halfPlaneSqrt q').1 * (halfPlaneSqrt q').2 = q'.1 := by
+    simpa only [quadrantSq_apply] using congrArg Prod.fst (quadrantSq_halfPlaneSqrt hu)
+  have hA' : 0 < (halfPlaneSqrt q').1 := hAeq q' ▸ hApos q' h'
+  rw [hAeq]
   refine Prod.ext rfl ?_
-  -- `A q'` is `(halfPlaneSqrt q').1` by the definition of `halfPlaneSqrt`.
-  change (halfPlaneSqrt q').2 = q'.1 / (2 * (halfPlaneSqrt q').1)
+  dsimp only
   rw [eq_div_iff (by positivity)]
   linarith
 
@@ -237,6 +192,66 @@ noncomputable def prodHalfSpaceAmbientInv (p q : ℕ) (v : EuclideanSpace ℝ (F
         (euclideanHalfSpaceBoundaryProj (p + q + 1) v))).2,
         (halfPlaneSqrt (v 0, euclideanHalfSpaceBoundaryProj (p + q + 1) v 0)).2))
 
+/-- The formula for `TauCeti.prodHalfSpaceAmbient`. -/
+theorem prodHalfSpaceAmbient_apply
+    (x : EuclideanSpace ℝ (Fin (p + 1)) × EuclideanSpace ℝ (Fin (q + 1))) :
+    prodHalfSpaceAmbient p q x =
+      euclideanHalfSpaceBoundaryNormalEquiv (p + q + 1)
+        (euclideanHalfSpaceBoundaryNormalEquiv (p + q)
+          (EuclideanSpace.finAddEquivProd.symm
+            (euclideanHalfSpaceBoundaryProj p x.1, euclideanHalfSpaceBoundaryProj q x.2),
+            x.1 0 ^ 2 - x.2 0 ^ 2),
+          2 * x.1 0 * x.2 0) :=
+  (rfl)
+
+/-- The formula for `TauCeti.prodHalfSpaceAmbientInv`. -/
+theorem prodHalfSpaceAmbientInv_apply (v : EuclideanSpace ℝ (Fin (p + q + 1 + 1))) :
+    prodHalfSpaceAmbientInv p q v =
+      (euclideanHalfSpaceBoundaryNormalEquiv p
+          ((EuclideanSpace.finAddEquivProd (euclideanHalfSpaceBoundaryProj (p + q)
+            (euclideanHalfSpaceBoundaryProj (p + q + 1) v))).1,
+            (halfPlaneSqrt (v 0, euclideanHalfSpaceBoundaryProj (p + q + 1) v 0)).1),
+        euclideanHalfSpaceBoundaryNormalEquiv q
+          ((EuclideanSpace.finAddEquivProd (euclideanHalfSpaceBoundaryProj (p + q)
+            (euclideanHalfSpaceBoundaryProj (p + q + 1) v))).2,
+            (halfPlaneSqrt (v 0, euclideanHalfSpaceBoundaryProj (p + q + 1) v 0)).2)) :=
+  (rfl)
+
+/-- The normal coordinate of `TauCeti.prodHalfSpaceAmbient` is `2 x₀ y₀`. -/
+@[simp]
+theorem prodHalfSpaceAmbient_apply_zero
+    (x : EuclideanSpace ℝ (Fin (p + 1)) × EuclideanSpace ℝ (Fin (q + 1))) :
+    prodHalfSpaceAmbient p q x 0 = 2 * x.1 0 * x.2 0 := by
+  rw [prodHalfSpaceAmbient_apply, euclideanHalfSpaceBoundaryNormalEquiv_apply_zero]
+
+/-- The normal coordinate of the first component of `TauCeti.prodHalfSpaceAmbientInv` is the first
+coordinate of `TauCeti.halfPlaneSqrt`. -/
+@[simp]
+theorem prodHalfSpaceAmbientInv_fst_apply_zero (v : EuclideanSpace ℝ (Fin (p + q + 1 + 1))) :
+    (prodHalfSpaceAmbientInv p q v).1 0 =
+      (halfPlaneSqrt (v 0, euclideanHalfSpaceBoundaryProj (p + q + 1) v 0)).1 := by
+  rw [prodHalfSpaceAmbientInv_apply, euclideanHalfSpaceBoundaryNormalEquiv_apply_zero]
+
+/-- The normal coordinate of the second component of `TauCeti.prodHalfSpaceAmbientInv` is the
+second coordinate of `TauCeti.halfPlaneSqrt`. -/
+@[simp]
+theorem prodHalfSpaceAmbientInv_snd_apply_zero (v : EuclideanSpace ℝ (Fin (p + q + 1 + 1))) :
+    (prodHalfSpaceAmbientInv p q v).2 0 =
+      (halfPlaneSqrt (v 0, euclideanHalfSpaceBoundaryProj (p + q + 1) v 0)).2 := by
+  rw [prodHalfSpaceAmbientInv_apply, euclideanHalfSpaceBoundaryNormalEquiv_apply_zero]
+
+/-- The first normal coordinate of `TauCeti.prodHalfSpaceAmbientInv` is nonnegative. -/
+theorem prodHalfSpaceAmbientInv_fst_apply_zero_nonneg (v : EuclideanSpace ℝ (Fin (p + q + 1 + 1))) :
+    0 ≤ (prodHalfSpaceAmbientInv p q v).1 0 := by
+  rw [prodHalfSpaceAmbientInv_fst_apply_zero, halfPlaneSqrt_apply]
+  exact Real.sqrt_nonneg _
+
+/-- The second normal coordinate of `TauCeti.prodHalfSpaceAmbientInv` is nonnegative. -/
+theorem prodHalfSpaceAmbientInv_snd_apply_zero_nonneg (v : EuclideanSpace ℝ (Fin (p + q + 1 + 1))) :
+    0 ≤ (prodHalfSpaceAmbientInv p q v).2 0 := by
+  rw [prodHalfSpaceAmbientInv_snd_apply_zero, halfPlaneSqrt_apply]
+  exact Real.sqrt_nonneg _
+
 /-- `TauCeti.prodHalfSpaceAmbient` is smooth: it is linear up to the quadratic terms
 `x₀² - y₀²` and `2 x₀ y₀`. -/
 theorem contDiff_prodHalfSpaceAmbient {n : WithTop ℕ∞} :
@@ -277,7 +292,7 @@ theorem prodHalfSpaceAmbient_prodHalfSpaceAmbientInv {v : EuclideanSpace ℝ (Fi
   · simpa [prodHalfSpaceAmbient, prodHalfSpaceAmbientInv] using h.1
   rw [← euclideanHalfSpaceBoundaryProj_apply, ← euclideanHalfSpaceBoundaryProj_apply]
   simp only [prodHalfSpaceAmbient, prodHalfSpaceAmbientInv,
-    euclideanHalfSpaceBoundaryProj_boundaryNormalEquiv,
+    euclideanHalfSpaceBoundaryProj_euclideanHalfSpaceBoundaryNormalEquiv,
     euclideanHalfSpaceBoundaryNormalEquiv_apply_zero, Prod.mk.eta,
     ContinuousLinearEquiv.symm_apply_apply]
   refine Fin.cases ?_ (fun k ↦ ?_) j
@@ -295,9 +310,9 @@ theorem prodHalfSpaceAmbientInv_prodHalfSpaceAmbient
   have h := halfPlaneSqrt_quadrantSq (p := (x.1 0, x.2 0)) h₁ h₂
   rw [quadrantSq_apply] at h
   simp only [prodHalfSpaceAmbientInv, prodHalfSpaceAmbient,
-    euclideanHalfSpaceBoundaryProj_boundaryNormalEquiv,
+    euclideanHalfSpaceBoundaryProj_euclideanHalfSpaceBoundaryNormalEquiv,
     euclideanHalfSpaceBoundaryNormalEquiv_apply_zero, ContinuousLinearEquiv.apply_symm_apply, h,
-    euclideanHalfSpaceBoundaryNormalEquiv_boundaryProj]
+    euclideanHalfSpaceBoundaryNormalEquiv_euclideanHalfSpaceBoundaryProj]
 
 /-- **Rounding the corner of a product of half-spaces is smooth.** -/
 theorem contMDiff_euclideanHalfSpaceProdEuclideanHalfSpaceHomeomorph {n : WithTop ℕ∞} :
@@ -309,19 +324,24 @@ theorem contMDiff_euclideanHalfSpaceProdEuclideanHalfSpaceHomeomorph {n : WithTo
   have hcoord : ContMDiff I 𝓘(ℝ, EuclideanSpace ℝ (Fin (p + q + 1 + 1))) n
       (prodHalfSpaceAmbient p q ∘ I) :=
     contDiff_prodHalfSpaceAmbient.contMDiff.comp I.contMDiff
+  have hI : ∀ z : ModelProd (EuclideanHalfSpace (p + 1)) (EuclideanHalfSpace (q + 1)),
+      I z = (z.1.val, z.2.val) := fun z ↦ by
+    simp only [I, modelWithCorners_prod_coe]
+    exact Prod.ext (by rw [Prod.map_fst, modelWithCornersEuclideanHalfSpace_apply])
+      (by rw [Prod.map_snd, modelWithCornersEuclideanHalfSpace_apply])
   have hpos : ∀ z, 0 ≤ prodHalfSpaceAmbient p q (I z) 0 := fun z ↦ by
-    rw [prodHalfSpaceAmbient, euclideanHalfSpaceBoundaryNormalEquiv_apply_zero]
+    rw [hI, prodHalfSpaceAmbient_apply_zero]
     exact mul_nonneg (mul_nonneg zero_le_two z.1.property) z.2.property
   have hrange : ∀ z, prodHalfSpaceAmbient p q (I z) ∈ range J := fun z ↦ by
     rw [range_modelWithCornersEuclideanHalfSpace]
     exact hpos z
   refine (J.contMDiffOn_symm.comp_contMDiff hcoord hrange).congr fun z ↦ ?_
   apply Subtype.ext
-  -- The product model sends `z` to `(z.1.val, z.2.val)` by definition.
-  change _ = ((𝓡∂ (p + q + 1 + 1)).symm (prodHalfSpaceAmbient p q (z.1.val, z.2.val))).val
-  rw [modelWithCornersEuclideanHalfSpace_symm_apply_of_le
-      (show 0 ≤ prodHalfSpaceAmbient p q (z.1.val, z.2.val) 0 from hpos z),
-    coe_euclideanHalfSpaceProdEuclideanHalfSpaceHomeomorph_apply]
+  dsimp only [J, Function.comp_apply]
+  rw [modelWithCornersEuclideanHalfSpace_symm_apply_of_le (hpos z)]
+  -- The value of the subtype point built by `symm_apply_of_le` is the ambient point.
+  change _ = prodHalfSpaceAmbient p q (I z)
+  rw [hI, coe_euclideanHalfSpaceProdEuclideanHalfSpaceHomeomorph_apply]
 
 /-- The inverse of `TauCeti.euclideanHalfSpaceProdEuclideanHalfSpaceHomeomorph` is
 `TauCeti.prodHalfSpaceAmbientInv` in ambient coordinates: its two components are the two
@@ -329,12 +349,9 @@ components of `prodHalfSpaceAmbientInv`, whose normal coordinates are nonnegativ
 theorem euclideanHalfSpaceProdEuclideanHalfSpaceHomeomorph_symm_apply
     (y : EuclideanHalfSpace (p + q + 1 + 1)) :
     (euclideanHalfSpaceProdEuclideanHalfSpaceHomeomorph p q).symm y =
-      (⟨(prodHalfSpaceAmbientInv p q y.val).1, by
-          simp only [prodHalfSpaceAmbientInv, euclideanHalfSpaceBoundaryNormalEquiv_apply_zero]
-          exact Real.sqrt_nonneg _⟩,
-        ⟨(prodHalfSpaceAmbientInv p q y.val).2, by
-          simp only [prodHalfSpaceAmbientInv, euclideanHalfSpaceBoundaryNormalEquiv_apply_zero]
-          exact Real.sqrt_nonneg _⟩) := by
+      (⟨(prodHalfSpaceAmbientInv p q y.val).1, prodHalfSpaceAmbientInv_fst_apply_zero_nonneg _⟩,
+        ⟨(prodHalfSpaceAmbientInv p q y.val).2,
+          prodHalfSpaceAmbientInv_snd_apply_zero_nonneg _⟩) := by
   rw [Homeomorph.symm_apply_eq]
   apply Subtype.ext
   rw [coe_euclideanHalfSpaceProdEuclideanHalfSpaceHomeomorph_apply]
@@ -377,19 +394,10 @@ private theorem euclideanHalfSpaceProdEuclideanHalfSpaceHomeomorph_apply_ne_zero
     euclideanHalfSpaceBoundaryProj_euclideanHalfSpaceProdEuclideanHalfSpaceHomeomorph_apply,
     euclideanHalfSpaceBoundaryNormalEquiv_apply_zero]
   intro h
-  have ha : 2 * z.1.val 0 * z.2.val 0 = 0 := congrArg Prod.fst h
-  have hb : z.1.val 0 ^ 2 - z.2.val 0 ^ 2 = 0 := congrArg Prod.snd h
-  have hab : z.1.val 0 = 0 ∧ z.2.val 0 = 0 := by
-    rcases mul_eq_zero.1 ha with h' | h'
-    · have ha₀ : z.1.val 0 = 0 := by simpa using h'
-      refine ⟨ha₀, pow_eq_zero_iff two_ne_zero |>.1 ?_⟩
-      rw [ha₀] at hb
-      linarith
-    · refine ⟨pow_eq_zero_iff two_ne_zero |>.1 ?_, h'⟩
-      rw [h'] at hb
-      linarith
+  have h₀ := (quadrantSq_eq_zero_iff (p := (z.1.val 0, z.2.val 0))).1 (by rwa [quadrantSq_apply])
+  rw [Prod.ext_iff] at h₀
   rcases hz with hz | hz
-  exacts [hz hab.1, hz hab.2]
+  exacts [hz h₀.1, hz h₀.2]
 
 /-- **Rounding the corner of a product of half-spaces has a smooth inverse away from the corner**:
 the inverse of `TauCeti.euclideanHalfSpaceProdEuclideanHalfSpaceHomeomorph` is smooth at the image
@@ -411,10 +419,8 @@ theorem contMDiffAt_euclideanHalfSpaceProdEuclideanHalfSpaceHomeomorph_symm {n :
   have hrange : ∀ v, prodHalfSpaceAmbientInv p q v ∈ range I := fun v ↦ by
     rw [ModelWithCorners.range_prod, range_modelWithCornersEuclideanHalfSpace,
       range_modelWithCornersEuclideanHalfSpace]
-    refine ⟨?_, ?_⟩ <;>
-      simp only [mem_ofPred_eq, prodHalfSpaceAmbientInv,
-        euclideanHalfSpaceBoundaryNormalEquiv_apply_zero]
-    exacts [Real.sqrt_nonneg _, Real.sqrt_nonneg _]
+    exact ⟨prodHalfSpaceAmbientInv_fst_apply_zero_nonneg v,
+      prodHalfSpaceAmbientInv_snd_apply_zero_nonneg v⟩
   have hcomp : ContMDiffAt J I n (I.symm ∘ prodHalfSpaceAmbientInv p q ∘ J) y := by
     have h₁ : ContMDiffAt J 𝓘(ℝ, _) n (prodHalfSpaceAmbientInv p q ∘ J) y :=
       contMDiffWithinAt_univ.1 <|
@@ -424,8 +430,10 @@ theorem contMDiffAt_euclideanHalfSpaceProdEuclideanHalfSpaceHomeomorph_symm {n :
       (I.contMDiffOn_symm _ (hrange _)).comp y h₁.contMDiffWithinAt (fun v _ ↦ hrange _)
   refine hcomp.congr_of_eventuallyEq (Eventually.of_forall fun v ↦ I.injective ?_)
   rw [Function.comp_apply, Function.comp_apply, I.right_inv (hrange _), modelWithCorners_prod_coe,
-    euclideanHalfSpaceProdEuclideanHalfSpaceHomeomorph_symm_apply]
-  rfl
+    euclideanHalfSpaceProdEuclideanHalfSpaceHomeomorph_symm_apply, Prod.map_apply,
+    modelWithCornersEuclideanHalfSpace_apply, modelWithCornersEuclideanHalfSpace_apply]
+  dsimp only [J]
+  rw [modelWithCornersEuclideanHalfSpace_apply]
 
 end HalfSpace
 
