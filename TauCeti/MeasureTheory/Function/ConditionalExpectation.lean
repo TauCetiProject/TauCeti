@@ -508,10 +508,9 @@ theorem integral_condExpL1CLM_smul {Ω E : Type*} {m mΩ : MeasurableSpace Ω} {
 /-- **Comparison through a conditionally centred difference.** Let `h` be integrable with
 `μ[h | m] = 0`, and let `G` be almost everywhere `m`-measurable with `G * h ≤ u * h` almost
 everywhere. Then
-`0 ≤ ∫ u * h`, as soon as `u * h` is integrable. Neither `G` nor `G * h` need be integrable: `G` is
-truncated to the `m`-measurable sets `{|G| ≤ n}`, on which it pulls out of the conditional
-expectation. This is the form in which a conditional Neyman–Pearson argument compares two tests
-with the same conditional size, `G` being the conditional critical value. -/
+`0 ≤ ∫ u * h`, as soon as `u * h` is integrable. Neither `G` nor `G * h` need be integrable.
+This is the form in which a conditional Neyman–Pearson argument compares two tests with the same
+conditional size, `G` being the conditional critical value. -/
 theorem integral_mul_nonneg_of_condExp_eq_zero {Ω : Type*} {m mΩ : MeasurableSpace Ω}
     {μ : Measure Ω} (hm : m ≤ mΩ) [SigmaFinite (μ.trim hm)] {h u G : Ω → ℝ}
     (hh : Integrable h μ) (hcond : μ[h | m] =ᵐ[μ] 0) (hG : AEStronglyMeasurable[m] G μ)
@@ -523,6 +522,8 @@ theorem integral_mul_nonneg_of_condExp_eq_zero {Ω : Type*} {m mΩ : MeasurableS
     filter_upwards [hle, hGG'] with ω hω hGω
     rwa [← hGω]
   clear hGG' G
+  -- Truncate `G'` to the `m`-measurable sets `{|G'| ≤ n}`, on which it pulls out of the
+  -- conditional expectation, and let `n → ∞`.
   let A : ℕ → Set Ω := fun n ↦ {ω | ‖G' ω‖ ≤ n}
   have hAm (n : ℕ) : MeasurableSet[m] (A n) :=
     measurableSet_le hG'.norm.measurable measurable_const
