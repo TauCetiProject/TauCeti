@@ -61,10 +61,10 @@ The forcing terms may be negative; a step with `η < 0` forces `f x = 0` and `f'
   contracts the weighted error `‖f'(x⋆)(x - x⋆)‖` by `t`.
 * `TauCeti.inexactNewton_weighted`: local convergence for any forcing bound `ηBar < 1`, with
   the weighted error contracting by every `t > ηBar` at every step.
-* `TauCeti.inexactNewton_quadratic_step_le`: under a Lipschitz derivative, a step with forcing
-  term `η ≤ c ‖f x‖` has `‖x + s - x⋆‖ ≤ K ‖x - x⋆‖²`.
-* `TauCeti.inexactNewton_quadratic`: local quadratic convergence under a Lipschitz derivative for
-  forcing terms `η_k ≤ c ‖f(x_k)‖`.
+* `TauCeti.inexactNewton_quadratic_step_le`: under a Lipschitz bound of `f'` at `x⋆`, a step with
+  forcing term `η ≤ c ‖f x‖` has `‖x + s - x⋆‖ ≤ K ‖x - x⋆‖²`.
+* `TauCeti.inexactNewton_quadratic`: local quadratic convergence under a Lipschitz bound of `f'`
+  at `x⋆` for forcing terms `η_k ≤ c ‖f(x_k)‖`.
 
 The weighted-norm and quadratic results need neither completeness of `E` nor invertibility of
 `f'(x)` for `x ≠ x⋆`: they bound the step through `f'(x⋆)⁻¹` only.
@@ -167,15 +167,27 @@ theorem inexactNewton_weighted_step_le {f : E → F} {f' : E → E →L[ℝ] F} 
     nlinarith [hs.trans (mul_le_mul_of_nonneg_right hη (norm_nonneg (f x)))]
   have hθx : ‖f' xStar - f' x‖ * m ≤ ε * m := by gcongr
   have he : ε * ‖x - xStar‖ ≤ ε * m * a := by rw [mul_assoc]; gcongr
-  have h := inexactNewton_weighted_error_le hinv x s (f := f)
-  have hb' := norm_nonneg (f' xStar (x + s - xStar))
-  have h1 : (1 - ε * m) * ‖f' xStar (x + s - xStar)‖ ≤ (1 - ε * m) * (t * a) := by
-    nlinarith [mul_le_mul_of_nonneg_right hθx hb', mul_le_mul_of_nonneg_right hθx
-      (norm_nonneg (f' xStar (x - xStar))), mul_le_mul_of_nonneg_left he (abs_nonneg ηBar),
-      mul_le_mul_of_nonneg_right hθ (norm_nonneg (f' xStar (x - xStar))),
-      mul_nonneg (mul_nonneg hε.le (norm_nonneg (f' xStar).inverse))
-        (norm_nonneg (f' xStar (x - xStar))), le_abs_self t, neg_abs_le ηBar]
-  exact le_of_mul_le_mul_left h1 (sub_pos.2 hθ1)
+  have ha0 : 0 ≤ a := norm_nonneg _
+  have hθ0 : 0 ≤ ε * m := by positivity
+  -- with `θ₀ = ε m`: `(1 - θ₀) ‖A e₊‖ ≤ ηBar a + θ₀ (|ηBar| + 2) a` by the error identity
+  have h1 : (1 - ε * m) * ‖f' xStar (x + s - xStar)‖ ≤ ηBar * a + ε * m * (|ηBar| + 2) * a :=
+    calc (1 - ε * m) * ‖f' xStar (x + s - xStar)‖
+        ≤ (1 - ‖f' xStar - f' x‖ * m) * ‖f' xStar (x + s - xStar)‖ :=
+          mul_le_mul_of_nonneg_right (by linarith) (norm_nonneg _)
+      _ ≤ ‖f x + f' x s‖ + ‖f x - f' xStar (x - xStar)‖ + ‖f' xStar - f' x‖ * m * a :=
+          inexactNewton_weighted_error_le hinv x s
+      _ ≤ (ηBar * a + |ηBar| * (ε * m * a)) + ε * m * a + ε * m * a :=
+          add_le_add (add_le_add (hr.trans (by gcongr)) (hlin.trans he))
+            (mul_le_mul_of_nonneg_right hθx ha0)
+      _ = ηBar * a + ε * m * (|ηBar| + 2) * a := by ring
+  -- and `ηBar + θ₀ (|ηBar| + 2) ≤ (1 - θ₀) t`, since `θ₀ (|ηBar| + 2 + t) ≤ θ₀ D ≤ t - ηBar`
+  have hD : ε * m * (|ηBar| + 2 + t) ≤ t - ηBar :=
+    (mul_le_mul_of_nonneg_left (by linarith [le_abs_self t]) hθ0).trans hθ
+  have h2 : ηBar * a + ε * m * (|ηBar| + 2) * a ≤ (1 - ε * m) * (t * a) := by
+    rw [← sub_nonneg]
+    calc (0 : ℝ) ≤ (t - ηBar - ε * m * (|ηBar| + 2 + t)) * a := mul_nonneg (by linarith) ha0
+      _ = _ := by ring
+  exact le_of_mul_le_mul_left (h1.trans h2) (sub_pos.2 hθ1)
 
 /-- **Convergence of inexact Newton for any forcing bound below `1` in the weighted norm**
 (after Kelley, Theorem 6.1.4, with a derivative continuous at `x⋆`). Let `f` be differentiable
@@ -215,13 +227,14 @@ theorem inexactNewton_weighted {f : E → F} {f' : E → E →L[ℝ] F} {xStar :
   simpa using htend.const_mul ‖(f' xStar).inverse‖
 
 /-- **The inexact Newton step under a Lipschitz derivative with forcing terms `O(‖f x‖)`.** Let
-`f` have derivative `f' x` on a ball about `x⋆`, with `f'` Lipschitz there, `f(x⋆) = 0` and
+`f` have derivative `f' x` on a ball about `x⋆`, with `‖f'(x) - f'(x⋆)‖ ≤ γ ‖x - x⋆‖` there
+(a Lipschitz bound at `x⋆` only), `f(x⋆) = 0` and
 `f'(x⋆)` invertible, and let `c` be real. There are `δ > 0` and `K ≥ 0` with
 `‖x + s - x⋆‖ ≤ K ‖x - x⋆‖²` whenever `x ∈ B(x⋆, δ)`, `η ≤ c ‖f x‖` and
 `‖f x + f'(x) s‖ ≤ η ‖f x‖`. -/
 theorem inexactNewton_quadratic_step_le {f : E → F} {f' : E → E →L[ℝ] F} {xStar : E}
     {κ γ c : ℝ} (hκ : 0 < κ) (hf : ∀ x ∈ ball xStar κ, HasFDerivAt f (f' x) x)
-    (hLip : ∀ x ∈ ball xStar κ, ∀ y ∈ ball xStar κ, ‖f' x - f' y‖ ≤ γ * ‖x - y‖)
+    (hLip : ∀ x ∈ ball xStar κ, ‖f' x - f' xStar‖ ≤ γ * ‖x - xStar‖)
     (hzero : f xStar = 0) (hinv : (f' xStar).IsInvertible) :
     ∃ δ > 0, ∃ K ≥ 0, ∀ x ∈ ball xStar δ, ∀ (s : E) (η : ℝ), η ≤ c * ‖f x‖ →
       ‖f x + f' x s‖ ≤ η * ‖f x‖ → ‖x + s - xStar‖ ≤ K * ‖x - xStar‖ ^ 2 := by
@@ -238,13 +251,13 @@ theorem inexactNewton_quadratic_step_le {f : E → F} {f' : E → E →L[ℝ] F}
   -- the quadratic mean value inequality and the Lipschitz bound at `x⋆`
   have hlin : ‖f x - f' xStar (x - xStar)‖ ≤ |γ| * e ^ 2 := by
     have h := (convex_ball xStar κ).norm_image_sub_sub_le_of_norm_hasFDerivWithin_sub_le
-      (L := |γ|) (fun y hy ↦ (hf y hy).hasFDerivWithinAt) (fun y hy ↦ (hLip y hy xStar
-        (mem_ball_self hκ)).trans (by gcongr; exact le_abs_self γ)) (mem_ball_self hκ) hxκ
+      (L := |γ|) (fun y hy ↦ (hf y hy).hasFDerivWithinAt) (fun y hy ↦ (hLip y hy).trans
+        (by gcongr; exact le_abs_self γ)) (mem_ball_self hκ) hxκ
     rw [hzero, sub_zero, sub_self, norm_zero, zero_add] at h
     nlinarith [abs_nonneg γ]
   have hder : ‖f' xStar - f' x‖ ≤ |γ| * e := by
     rw [norm_sub_rev]
-    exact (hLip x hxκ xStar (mem_ball_self hκ)).trans (by gcongr; exact le_abs_self γ)
+    exact (hLip x hxκ).trans (by gcongr; exact le_abs_self γ)
   have hAe : ‖f' xStar (x - xStar)‖ ≤ A * e := (f' xStar).le_opNorm _
   -- `‖f x‖ ≤ (A + 1) e` and the residual is at most `max c 0 ‖f x‖² ≤ max c 0 (A + 1)² e²`
   have hfx : ‖f x‖ ≤ (A + 1) * e := by
@@ -255,28 +268,34 @@ theorem inexactNewton_quadratic_step_le {f : E → F} {f' : E → E →L[ℝ] F}
       hη.trans (mul_le_mul_of_nonneg_right (le_max_left _ _) (norm_nonneg _))
     have := mul_le_mul hfx hfx (norm_nonneg _) (by positivity)
     nlinarith [mul_le_mul_of_nonneg_right hη' (norm_nonneg (f x)), le_max_right c 0]
-  have h := inexactNewton_weighted_error_le hinv x s (f := f)
   have hθ : ‖f' xStar - f' x‖ * m ≤ 2⁻¹ := by
     nlinarith [mul_le_mul_of_nonneg_right hder (norm_nonneg (f' xStar).inverse), abs_nonneg γ]
-  have hw : ‖f' xStar (x + s - xStar)‖ ≤
-      2 * (max c 0 * (A + 1) ^ 2 + |γ| + |γ| * m * A) * e ^ 2 := by
-    nlinarith [norm_nonneg (f' xStar (x + s - xStar)), mul_le_mul_of_nonneg_right hder
-      (mul_nonneg (norm_nonneg (f' xStar).inverse) (norm_nonneg (f' xStar (x - xStar)))),
-      mul_le_mul_of_nonneg_left hAe (mul_nonneg (abs_nonneg γ) (mul_nonneg he0
-        (norm_nonneg (f' xStar).inverse))), mul_nonneg (norm_nonneg (f' xStar - f' x))
-        (norm_nonneg (f' xStar).inverse)]
+  have hθa : ‖f' xStar - f' x‖ * m * ‖f' xStar (x - xStar)‖ ≤ |γ| * e * m * (A * e) := by gcongr
+  -- with `θ ≤ 1/2`, the error identity gives `‖A e₊‖ / 2 ≤ (1 - θ) ‖A e₊‖ = O(e²)`
+  have hw : 2⁻¹ * ‖f' xStar (x + s - xStar)‖ ≤
+      (max c 0 * (A + 1) ^ 2 + |γ| + |γ| * m * A) * e ^ 2 :=
+    calc 2⁻¹ * ‖f' xStar (x + s - xStar)‖
+        ≤ (1 - ‖f' xStar - f' x‖ * m) * ‖f' xStar (x + s - xStar)‖ :=
+          mul_le_mul_of_nonneg_right (by linarith) (norm_nonneg _)
+      _ ≤ ‖f x + f' x s‖ + ‖f x - f' xStar (x - xStar)‖ +
+            ‖f' xStar - f' x‖ * m * ‖f' xStar (x - xStar)‖ :=
+          inexactNewton_weighted_error_le hinv x s
+      _ ≤ max c 0 * (A + 1) ^ 2 * e ^ 2 + |γ| * e ^ 2 + |γ| * e * m * (A * e) :=
+          add_le_add (add_le_add hr hlin) hθa
+      _ = (max c 0 * (A + 1) ^ 2 + |γ| + |γ| * m * A) * e ^ 2 := by ring
   calc ‖x + s - xStar‖ ≤ m * ‖f' xStar (x + s - xStar)‖ := hinv.norm_le_norm_inverse_mul_norm _
-    _ ≤ m * (2 * (max c 0 * (A + 1) ^ 2 + |γ| + |γ| * m * A) * e ^ 2) := by gcongr
+    _ ≤ m * (2 * (max c 0 * (A + 1) ^ 2 + |γ| + |γ| * m * A) * e ^ 2) := by gcongr; linarith
     _ = _ := by ring
 
 /-- **Local quadratic convergence of inexact Newton** (Nocedal–Wright, Theorem 11.3(iii); Kelley,
-Theorem 6.1.2). Let `f` have derivative `f' x` on a ball about `x⋆`, with `f'` Lipschitz there,
-`f(x⋆) = 0` and `f'(x⋆)` invertible, and let `c` be real. There are `δ > 0` and `K ≥ 0` such that
+Theorem 6.1.2). Let `f` have derivative `f' x` on a ball about `x⋆`, with
+`‖f'(x) - f'(x⋆)‖ ≤ γ ‖x - x⋆‖` there, `f(x⋆) = 0` and `f'(x⋆)` invertible, and let `c` be real.
+There are `δ > 0` and `K ≥ 0` such that
 every inexact Newton sequence starting in `B(x⋆, δ)` whose forcing terms satisfy
 `η_k ≤ c ‖f(x_k)‖` has `‖x_{k+1} - x⋆‖ ≤ K ‖x_k - x⋆‖²` for every `k` and converges to `x⋆`. -/
 theorem inexactNewton_quadratic {f : E → F} {f' : E → E →L[ℝ] F} {xStar : E} {κ γ c : ℝ}
     (hκ : 0 < κ) (hf : ∀ x ∈ ball xStar κ, HasFDerivAt f (f' x) x)
-    (hLip : ∀ x ∈ ball xStar κ, ∀ y ∈ ball xStar κ, ‖f' x - f' y‖ ≤ γ * ‖x - y‖)
+    (hLip : ∀ x ∈ ball xStar κ, ‖f' x - f' xStar‖ ≤ γ * ‖x - xStar‖)
     (hzero : f xStar = 0) (hinv : (f' xStar).IsInvertible) :
     ∃ δ > 0, ∃ K ≥ 0, ∀ (η : ℕ → ℝ) (x : ℕ → E), x 0 ∈ ball xStar δ →
       (∀ k, η k ≤ c * ‖f (x k)‖) → IsInexactNewtonSeq f f' η x →
