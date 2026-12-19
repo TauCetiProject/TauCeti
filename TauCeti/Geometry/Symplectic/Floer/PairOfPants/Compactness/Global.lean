@@ -89,13 +89,14 @@ translations (`TendstoLocallyUniformlyOn.comp_sub_of_tendsto`), and so does the 
 energy at the bubbling points. This single-end estimate is proved in
 `TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.End.Recentered`.
 
-Two steps shared by the broken limits of such families are stated here once. At most `A / δ`
+The steps shared by the broken limits of such families are stated here once. At most `A / δ`
 points of `Z` carry mass at least `δ` when the energy of the limit off `Z` plus these masses is at
 most `A`, since the energy density of a solution for tame structures is nonnegative
 (`TauCeti.SmoothTwoForm.IsNondegenerate.card_mul_le_of_setIntegral_floerEnergyDensity_add_sum_le`).
 And far out on an output end recentred at converging centres `cₙ → c₀`, maps converging locally
 uniformly on an open set containing the points recentred at `c₀` converge at the points recentred
-at `cₙ` (`TauCeti.Floer.eventually_tendsto_endChart_inf_add`).
+at `cₙ` (`TauCeti.Floer.eventually_tendsto_endChart_inf_add`); their loops along that end are read
+through the end lift by `TauCeti.Floer.tendsto_ofReal_add_cylindricalEndLift_inf`.
 
 As in `TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.Closed`, whose theorems on the core
 window and on the translated end windows replace those of a vector space, sizes in `M` are measured
@@ -581,6 +582,18 @@ theorem eventually_tendsto_endChart_inf_add {β : Type*} [UniformSpace β]
   refine hconv.tendsto_comp (hg _ hs) hs ?_
   rw [hU.nhdsWithin_eq hs]
   exact tendsto_const_nhds.add (hc.prodMk_nhds tendsto_const_nhds)
+
+/-- **Loops of the output end recentred at `a`, in complex coordinates.** If the loops
+`t ↦ u(φ_∞(-s, t) + (a, 0))` of the output end recentred at `a` converge pointwise to `x` as
+`s → ∞`, then so do the loops `t ↦ u(a + φ_∞(-s + i t))` read through the end lift, the form used
+by the energy theorems of the families recentred at `a`. -/
+theorem tendsto_ofReal_add_cylindricalEndLift_inf {X : Type*} [TopologicalSpace X]
+    {u : ℝ × ℝ → X} {a : ℝ} {x : ℝ → X}
+    (h : ∀ t, Tendsto (fun s ↦ u (endChart .inf (-s, t) + (a, 0))) atTop (𝓝 (x t))) (t : ℝ) :
+    Tendsto (fun R : ℝ ↦ u (equivRealProdCLM
+      (↑a + Puncture.inf.cylindricalEndLift (↑(-R) + ↑t * I)))) atTop (𝓝 (x t)) := by
+  refine (h t).congr fun R ↦ ?_
+  rw [endChart_mk, map_add, add_comm, equivRealProdCLM_apply (a : ℂ), ofReal_re, ofReal_im]
 
 end TauCeti.Floer
 

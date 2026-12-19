@@ -179,11 +179,7 @@ private theorem tendsto_cylindricalEndLift_and_lintegral_le_exchange
       (equivRealProdCLM (q.cylindricalEndLift (↑R + ↑t * Complex.I)))) atTop (𝓝 (x q t)) := by
     simpa only [endChart_mk] using hx q hq t
   -- The recentred output end is the end lift moved by `c`.
-  have hxinf' (t : ℝ) : Tendsto (fun R : ℝ ↦ u (equivRealProdCLM
-      (↑c + inf.cylindricalEndLift (↑(-R) + ↑t * Complex.I)))) atTop (𝓝 (x inf t)) := by
-    refine (hxinf t).congr fun R ↦ congrArg u ?_
-    rw [endChart_mk, map_add, add_comm (equivRealProdCLM _), equivRealProdCLM_apply (c : ℂ),
-      Complex.ofReal_re, Complex.ofReal_im]
+  have hxinf' := tendsto_ofReal_add_cylindricalEndLift_inf hxinf
   -- The energy density is integrable, and the energy identity bounds the energy.
   have hint := hω.integrableOn_floerEnergyDensity_exchangePerturbation_of_tendsto_endLoop hH hHs
     hB hc₀ hc₁ hu hx' hxinf' harea (J := fun z ↦ J z (u z)) (fun z hz ↦ hJt z hz _) hfl

@@ -8,7 +8,6 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.LeftCapping.Levels
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.LeftCapping.LimitOrbit
 import TauCeti.Geometry.Symplectic.Floer.Chart
-import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart.Output
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.OffFinset
 import TauCeti.Geometry.Symplectic.Hamiltonian.PeriodicOrbit
 
@@ -90,8 +89,9 @@ omit [I.Boundaryless] [CompactSpace M] in
 integrable area density over `S` and topological energy at most `A`, has energy over the capped
 domain `S₁ = ℂ ∖ {1}` at most `E₀ = A + (B_0 + (B_0 + B_1 + B_∞))`, as a lower integral, and
 `E₀ ≥ 0`. The bound over `S` is
-`IsNondegenerate.setIntegral_floerEnergyDensity_cappedExchangePerturbation_le`, and `S₁` lies in `S`
-up to the null set `{0}`. -/
+`IsNondegenerate.setIntegral_floerEnergyDensity_cappedExchangePerturbation_le`, read as a lower
+integral by `floerEnergyDensity_nonneg_and_nonneg_and_lintegral_le`, and `S₁` lies in `S` up to the
+null set `{0}`. -/
 private theorem nonneg_and_lintegral_floerEnergyDensity_le_cappedExchange
     (hω : ω.IsNondegenerate) (hH : ∀ q, Periodic (H q) 1)
     (hHs : ∀ q, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry (H q))) {B : Puncture → ℝ}
@@ -105,10 +105,10 @@ private theorem nonneg_and_lintegral_floerEnergyDensity_le_cappedExchange
     (hA : IntegrableOn (fun z ↦ (SmoothBundleForm.eval₂ ω (u z)
       (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal)
       (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ)) thricePuncturedSphereReal)
-    {J : ∀ z, AlmostComplexStructure (TangentSpace I (u z))}
-    (hJ : ∀ z ∈ thricePuncturedSphereReal, (hω.symplecticFormAt (u z)).Tames (J z))
+    {J : ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
+    (hJ : ∀ z ∈ thricePuncturedSphereReal, ∀ x, (hω.symplecticFormAt x).Tames (J z x))
     (hfloer : ∀ z ∈ thricePuncturedSphereReal,
-      IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z)
+      IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z (u z))
         (ω.perturbedMFDeriv
           (fun z x ↦ cappedExchangePerturbation H L c (equivRealProdCLM.symm z) x 1)
           (fun z x ↦ cappedExchangePerturbation H L c (equivRealProdCLM.symm z) x Complex.I)
@@ -124,18 +124,17 @@ private theorem nonneg_and_lintegral_floerEnergyDensity_le_cappedExchange
         (fun z x ↦ cappedExchangePerturbation H L c (equivRealProdCLM.symm z) x Complex.I) u z) ≤
         ENNReal.ofReal (A + (B zero + ∑ q, B q)) := by
   have hint := hω.integrableOn_floerEnergyDensity_cappedExchangePerturbation_of_tendsto_endLoop
-    hH hHs hB hL hc₀ hc₁ hu hx₁ hxinf hA hJ hfloer
+    hH hHs hB hL hc₀ hc₁ hu hx₁ hxinf hA (J := fun z ↦ J z (u z)) (fun z hz ↦ hJ z hz _) hfloer
   have hE := hω.setIntegral_floerEnergyDensity_cappedExchangePerturbation_le hH hHs hB hL hc₀ hc₁
-    hu hx₁ hxinf hint hA hJ hfloer htop thricePuncturedSphereReal
-  have hS := isOpen_thricePuncturedSphereReal.measurableSet
-  have h0 (z : ℝ × ℝ) (hz : z ∈ thricePuncturedSphereReal) :=
-    floerEnergyDensity_nonneg hω (hJ z hz) (hfloer z hz)
+    hu hx₁ hxinf hint hA (J := fun z ↦ J z (u z)) (fun z hz ↦ hJ z hz _) hfloer htop
+    thricePuncturedSphereReal
+  obtain ⟨-, hE0, hEl⟩ := floerEnergyDensity_nonneg_and_nonneg_and_lintegral_le hω
+    (K := fun _ ↦ cappedExchangePerturbation H L c) (J := fun _ ↦ J) (u := fun _ ↦ u) (fun _ ↦ hJ)
+    (fun _ ↦ hfloer) (fun _ ↦ hint) fun _ ↦ hE
   -- `S₁` lies in `S` up to the null set `{0}`.
   have hS₁S : {z : ℝ × ℝ | equivRealProdCLM.symm z ≠ 1} ≤ᵐ[volume] thricePuncturedSphereReal := by
     filter_upwards [ae_mem_thricePuncturedSphereReal] with z hz _ using hz
-  refine ⟨(setIntegral_nonneg hS h0).trans hE, (lintegral_mono_set' hS₁S).trans ?_⟩
-  rw [← ofReal_integral_eq_lintegral_ofReal hint (ae_restrict_of_forall_mem hS h0)]
-  exact ENNReal.ofReal_le_ofReal hE
+  exact ⟨hE0, (lintegral_mono_set' hS₁S).trans (hEl 0)⟩
 
 omit [FiniteDimensional ℝ E] [I.Boundaryless] [IsManifold I ⊤ M] [CompactSpace M]
   [NormedSpace ℝ F] [FiniteDimensional ℝ F] in
@@ -184,19 +183,6 @@ private theorem eventually_tendsto_endChart_inf_add_ne_one {u : ℕ → ℝ × �
   rw [Prod.neg_mk]
   exact ⟨h, fun hmem ↦ hz.2 (Finset.mem_coe.2 (Finset.mem_image.2
     ⟨_, hmem, add_sub_cancel_right _ _⟩))⟩
-
-omit [FiniteDimensional ℝ E] [I.Boundaryless] [IsManifold I ⊤ M] [CompactSpace M]
-  [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F] in
-/-- Loops along the output end recentred at `a`, read in the chart `(s, t) ↦ φ_∞(-s, t) + (a, 0)`,
-in the form of the energy theorems of the left capping family: the point `φ_∞(-s, t) + (a, 0)` is
-`a + φ_∞(-s + i t)` in complex coordinates. -/
-private theorem tendsto_ofReal_add_cylindricalEndLift_inf {u : ℝ × ℝ → M} {a : ℝ} {x : ℝ → M}
-    (h : ∀ t, Tendsto (fun s ↦ u (endChart inf (-s, t) + (a, 0))) atTop (𝓝 (x t))) (t : ℝ) :
-    Tendsto (fun R : ℝ ↦ u (equivRealProdCLM
-      (↑a + inf.cylindricalEndLift (↑(-R) + ↑t * Complex.I)))) atTop (𝓝 (x t)) := by
-  refine (h t).congr fun R ↦ ?_
-  rw [endChart_mk, map_add, add_comm, Complex.equivRealProdCLM_apply (a : ℂ), Complex.ofReal_re,
-    Complex.ofReal_im]
 
 variable {J : ℝ → ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
   {W : Set (ℝ × (ℝ × ℝ))} {C : Set ℝ} {T₀ : ℝ}
@@ -405,12 +391,12 @@ theorem exists_pos_forall_exists_strictMono_levels_and_tendsto_cappedExchange
   have hux₁' (k : ℕ) (t : ℝ) : Tendsto (fun R : ℝ ↦ u k (equivRealProdCLM
       (one.cylindricalEndLift (↑R + ↑t * Complex.I)))) atTop (𝓝 (x₁ t)) := by
     simpa only [endChart_mk] using hux₁ k t
-  have huxinf' (k : ℕ) := tendsto_ofReal_add_cylindricalEndLift_inf (huxinf k)
+  have huxinf' (k : ℕ) := Floer.tendsto_ofReal_add_cylindricalEndLift_inf (huxinf k)
   -- The energy over `S₁` is at most `E₀ = A + (B_0 + (B_0 + B_1 + B_∞))`.
   have hE (k : ℕ) := nonneg_and_lintegral_floerEnergyDensity_le_cappedExchange hω hH
     (fun q ↦ (hHs q).of_le (by norm_num)) hB hL (hC₀₁ (hcC k)).1 (hC₀₁ (hcC k)).2
     (((hu k).of_le (by norm_num)).mono hSS₁) (hux₁' k) (huxinf' k) (harea k)
-    (fun z hz ↦ hJt _ (hcC k) z (hSS₁ hz) _) (fun z hz ↦ hfl k z (hSS₁ hz)) (htop k)
+    (fun z hz ↦ hJt _ (hcC k) z (hSS₁ hz)) (fun z hz ↦ hfl k z (hSS₁ hz)) (htop k)
   -- The chains along both ends, along `φ₁` and all its further subsequences; the orbit of the
   -- output end in its positive chart is `x_∞` run backwards.
   obtain ⟨φ₁, hφ₁, hin, hout⟩ := hlev (T₀ := T₀) (L := fun _ ↦ L) (c := c) (u := u)
