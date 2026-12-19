@@ -44,26 +44,32 @@ def orderEquivHom (E : CMCurve O σ) :
     (Subalgebra.equivOfEq _ _ E.leftOrder_eq.symm).toRingEquiv).trans
       E.curve.periodLatticeEquivHom
 
+/-- The period multiplier of the algebraic endomorphism of `x` is its specified embedding. -/
+@[simp]
+theorem coe_periodLatticeEquivHom_symm_orderEquivHom (E : CMCurve O σ)
+    (x : O.toSubalgebra) :
+    ((E.curve.periodLatticeEquivHom.symm (E.orderEquivHom x) :
+      E.curve.periodLattice.leftOrder) : ℂ) = σ x := by
+  simp only [orderEquivHom, RingEquiv.trans_apply, RingEquiv.symm_apply_apply,
+    AlgEquiv.coe_toRingEquiv, Subalgebra.equivOfEq_apply,
+    Subalgebra.coe_equivMapOfInjective_apply O.toSubalgebra σ.toIntAlgHom σ.injective,
+    RingHom.toIntAlgHom_apply]
+
 /-- The endomorphism of `x` pulls the invariant differential back by the scalar `σ x`. -/
 @[simp]
 theorem pullbackDifferential_orderEquivHom_invariantDifferential (E : CMCurve O σ)
     (x : O.toSubalgebra) :
     (E.orderEquivHom x).pullbackDifferential (invariantDifferential E.curve.toAffine) =
       σ x • invariantDifferential E.curve.toAffine := by
-  simp only [orderEquivHom, RingEquiv.trans_apply,
-    WeierstrassCurve.pullbackDifferential_periodLatticeEquivHom_invariantDifferential,
-    AlgEquiv.coe_toRingEquiv, Subalgebra.equivOfEq_apply,
-    Subalgebra.coe_equivMapOfInjective_apply O.toSubalgebra σ.toIntAlgHom σ.injective,
-    RingHom.toIntAlgHom_apply]
+  rw [E.curve.pullbackDifferential_invariantDifferential_eq,
+    E.coe_periodLatticeEquivHom_symm_orderEquivHom]
 
 /-- The degree of the endomorphism of an order element is its squared complex norm. -/
 @[simp]
 theorem degree_orderEquivHom (E : CMCurve O σ) (x : O.toSubalgebra) :
     ((E.orderEquivHom x).degree : ℝ) = Complex.normSq (σ x) := by
-  simp only [orderEquivHom, RingEquiv.trans_apply, WeierstrassCurve.degree_periodLatticeEquivHom,
-    AlgEquiv.coe_toRingEquiv, Subalgebra.equivOfEq_apply,
-    Subalgebra.coe_equivMapOfInjective_apply O.toSubalgebra σ.toIntAlgHom σ.injective,
-    RingHom.toIntAlgHom_apply]
+  simpa only [RingEquiv.apply_symm_apply, coe_periodLatticeEquivHom_symm_orderEquivHom] using
+    E.curve.degree_periodLatticeEquivHom (E.curve.periodLatticeEquivHom.symm (E.orderEquivHom x))
 
 /-- The action on invariant differentials determines the full CM endomorphism equivalence. -/
 theorem orderEquivHom_unique (E : CMCurve O σ)
@@ -111,11 +117,10 @@ theorem leftOrder_periodLattice_eq_iff_exists_orderEquivHom
     rw [E.mem_leftOrder_periodLattice_iff]
     constructor
     · rintro ⟨f, hf⟩
-      have hx := he (e.symm f)
-      rw [RingEquiv.apply_symm_apply] at hx
-      have hα : σ (e.symm f) = α :=
-        smul_left_injective ℂ (invariantDifferential_ne_zero E.toAffine) (hx.symm.trans hf)
-      exact ⟨e.symm f, (e.symm f).property, hα⟩
+      obtain ⟨x, rfl⟩ := e.surjective f
+      have hα : σ x = α :=
+        smul_left_injective ℂ (invariantDifferential_ne_zero E.toAffine) ((he x).symm.trans hf)
+      exact ⟨x, x.property, hα⟩
     · rintro ⟨x, hx, rfl⟩
       exact ⟨e ⟨x, hx⟩, he ⟨x, hx⟩⟩
 

@@ -70,6 +70,12 @@ theorem endRingEquiv_symm_apply (C : VariableChange F) (h : C • W = W') (b : H
       (Hom.ofIsogeny (variableChangeIsogeny C⁻¹ (by rw [← h, inv_smul_smul]))).comp
         (b.comp (Hom.ofIsogeny (variableChangeIsogeny C h))) := (rfl)
 
+/-- Conjugation by a change of Weierstrass variables preserves endomorphism degree. -/
+theorem degree_endRingEquiv (C : VariableChange F) (h : C • W = W') (a : Hom W W) :
+    (C.endRingEquiv h a).degree = a.degree := by
+  simp only [endRingEquiv_apply, Hom.degree_comp, Hom.degree_ofIsogeny,
+    degree_variableChangeIsogeny, mul_one, one_mul]
+
 /-- Conjugation preserves the scalar by which an endomorphism acts on invariant differentials. -/
 theorem pullbackDifferential_endRingEquiv_invariantDifferential
     (C : VariableChange F) (h : C • W = W') (a : Hom W W) {c : F}

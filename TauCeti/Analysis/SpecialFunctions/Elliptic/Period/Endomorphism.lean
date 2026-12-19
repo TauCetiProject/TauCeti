@@ -53,9 +53,8 @@ private theorem exists_periodLatticeEquivHom :
       C.pullbackDifferential_endRingEquiv_invariantDifferential hC _
         (L.pullbackDifferential_leftOrderEquivHom_invariantDifferential (e₀ α))
   · intro α
-    simpa only [RingEquiv.trans_apply, VariableChange.endRingEquiv_apply, Hom.degree_comp,
-      Hom.degree_ofIsogeny, degree_variableChangeIsogeny, mul_one, one_mul, hα] using
-        L.degree_leftOrderEquivHom (e₀ α)
+    simpa only [RingEquiv.trans_apply, VariableChange.degree_endRingEquiv, hα] using
+      L.degree_leftOrderEquivHom (e₀ α)
 
 /-- The algebraic endomorphism ring of a complex elliptic curve is the multiplier ring of its
 period lattice, with a multiplier acting by the same scalar on invariant differentials. -/
@@ -76,15 +75,21 @@ theorem degree_periodLatticeEquivHom (α : E.periodLattice.leftOrder) :
     ((E.periodLatticeEquivHom α).degree : ℝ) = Complex.normSq (α : ℂ) :=
   (exists_periodLatticeEquivHom E).choose_spec.2 α
 
+/-- An endomorphism acts on invariant differentials by its period multiplier. -/
+theorem pullbackDifferential_invariantDifferential_eq (f : Hom E.toAffine E.toAffine) :
+    f.pullbackDifferential (invariantDifferential E.toAffine) =
+      ((E.periodLatticeEquivHom.symm f : E.periodLattice.leftOrder) : ℂ) •
+        invariantDifferential E.toAffine := by
+  simpa only [RingEquiv.apply_symm_apply] using
+    E.pullbackDifferential_periodLatticeEquivHom_invariantDifferential
+      (E.periodLatticeEquivHom.symm f)
+
 /-- The inverse endomorphism dictionary reads off the scalar on invariant differentials. -/
 theorem pullbackDifferential_eq_smul_iff (f : Hom E.toAffine E.toAffine) (α : ℂ) :
     f.pullbackDifferential (invariantDifferential E.toAffine) =
       α • invariantDifferential E.toAffine ↔
         ((E.periodLatticeEquivHom.symm f : E.periodLattice.leftOrder) : ℂ) = α := by
-  have hf := E.pullbackDifferential_periodLatticeEquivHom_invariantDifferential
-    (E.periodLatticeEquivHom.symm f)
-  rw [RingEquiv.apply_symm_apply] at hf
-  rw [hf]
+  rw [E.pullbackDifferential_invariantDifferential_eq]
   exact (smul_left_injective ℂ (invariantDifferential_ne_zero E.toAffine)).eq_iff
 
 /-- Endomorphisms of a complex elliptic curve are determined by their invariant-differential
@@ -94,10 +99,8 @@ theorem endomorphism_ext {f g : Hom E.toAffine E.toAffine}
       g.pullbackDifferential (invariantDifferential E.toAffine)) : f = g := by
   apply E.periodLatticeEquivHom.symm.injective
   apply Subtype.ext
-  have hg := E.pullbackDifferential_periodLatticeEquivHom_invariantDifferential
-    (E.periodLatticeEquivHom.symm g)
-  rw [RingEquiv.apply_symm_apply] at hg
-  exact (E.pullbackDifferential_eq_smul_iff f _).mp (h.trans hg)
+  exact (E.pullbackDifferential_eq_smul_iff f _).mp
+    (h.trans (E.pullbackDifferential_invariantDifferential_eq g))
 
 /-- The invariant-differential normalization uniquely specifies the endomorphism dictionary. -/
 theorem periodLatticeEquivHom_unique
