@@ -45,6 +45,8 @@ Away from the real axis, `π cot (π u)` tends to `-π i` as `Im u → ∞`, and
 * `Complex.cot_pi_div_two`: the cotangent vanishes at `π/2`.
 * `Complex.cot_periodic`, `Complex.cot_add_pi`: the cotangent is `π`-periodic.
 * `Complex.one_div_sin_two_mul`: the cosecant of twice an angle is a difference of cotangents.
+* `Complex.exp_add_exp_eq_neg_I_mul_cot_mul_sub`: with `e(t) = exp (2π i t)`,
+  `e(w) + e(z) = -i cot (π (w - z)) (e(w) - e(z))` where `sin (π (w - z)) ≠ 0`.
 * `Real.norm_one_sub_I_mul_cot`, `Real.norm_one_add_I_mul_cot`: `‖1 ∓ i cot x‖ = |sin x|⁻¹`.
 * `TauCeti.hasSum_one_div_sub_intCast_add_one_div_intCast`: the expansion over `ℤ`.
 * `TauCeti.hasSum_pi_mul_cot_pi_mul_add_pi_mul_I`: the `q`-expansion in the upper half-plane.
@@ -111,6 +113,24 @@ theorem one_div_sin_two_mul (z : ℂ) : 1 / sin (2 * z) = cot z - cot (2 * z) :=
   by_cases hc : cos z = 0
   · simp [hc]
   field_simp [hs, hc]
+  ring
+
+/-- For `z w : ℂ` with `sin (π (w - z)) ≠ 0`, `e(t) = exp (2π i t)` satisfies
+`e(w) + e(z) = -i cot (π (w - z)) (e(w) - e(z))`. -/
+theorem exp_add_exp_eq_neg_I_mul_cot_mul_sub {z w : ℂ} (h : sin (π * (w - z)) ≠ 0) :
+    exp (2 * π * I * w) + exp (2 * π * I * z) =
+      -I * cot (π * (w - z)) * (exp (2 * π * I * w) - exp (2 * π * I * z)) := by
+  -- `exp (2π i (w - z)) ≠ 1`: otherwise `w - z` is an integer `n` and `sin (π n) = 0`.
+  have h1 : 1 - exp (2 * π * I * (w - z)) ≠ 0 := fun h0 ↦ by
+    obtain ⟨n, hn⟩ := exp_eq_one_iff.mp (sub_eq_zero.mp h0).symm
+    have hn' : w - z = n := mul_left_cancel₀ two_pi_I_ne_zero (hn.trans (mul_comm _ _))
+    exact h (by rw [hn', mul_comm, sin_int_mul_pi])
+  have hw : exp (2 * π * I * w) = exp (2 * π * I * z) * exp (2 * π * I * (w - z)) := by
+    rw [← exp_add]
+    congr 1
+    ring
+  rw [cot_pi_eq_exp_ratio, hw]
+  field_simp [h1]
   ring
 
 end Complex

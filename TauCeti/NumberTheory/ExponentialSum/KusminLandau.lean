@@ -35,28 +35,6 @@ open scoped Real
 
 namespace TauCeti
 
--- proof-specific: pairing identity for the Kusmin–Landau cotangent summation-by-parts step.
-/-- For `x, y : ℝ` with `sin (π (y - x)) ≠ 0`,
-`e(y) + e(x) = -I · cot (π (y - x)) · (e(y) - e(x))`. -/
-private theorem expTwoPiI_add_eq_neg_I_mul_cot_mul_sub {x y : ℝ}
-    (hsin : Real.sin (π * (y - x)) ≠ 0) :
-    expTwoPiI y + expTwoPiI x =
-      -I * (Real.cot (π * (y - x)) : ℂ) * (expTwoPiI y - expTwoPiI x) := by
-  set δ := y - x
-  have hy : y = x + δ := by simp [δ]
-  have h1 : 1 - expTwoPiI δ ≠ 0 := by
-    intro h
-    obtain ⟨m, hm⟩ := expTwoPiI_eq_one_iff.mp (sub_eq_zero.mp h).symm
-    exact hsin (by rw [hm, mul_comm, Real.sin_int_mul_pi])
-  have hcore : expTwoPiI δ + 1 = -I * (Real.cot (π * δ) : ℂ) * (expTwoPiI δ - 1) := by
-    have hcot : (Real.cot (π * δ) : ℂ) = (expTwoPiI δ + 1) / (I * (1 - expTwoPiI δ)) := by
-      simpa [expTwoPiI_def] using Complex.cot_pi_eq_exp_ratio (δ : ℂ)
-    rw [hcot]
-    field_simp [h1]
-    ring
-  rw [hy, expTwoPiI_add]
-  linear_combination expTwoPiI x * hcore
-
 -- proof-specific: summation by parts for the Kusmin–Landau inequality.
 /-- If `‖u r‖ = 1` for all `r`, the weights `c` are nonincreasing on `r ≤ M`, and
 `u (r + 1) + u r = -I · c r · (u (r + 1) - u r)` for `r < M + 1`, then
@@ -114,11 +92,14 @@ private theorem norm_sum_range_expTwoPiI_le_cot {g : ℕ → ℝ} {α β : ℝ} 
     exact ⟨by nlinarith [Real.pi_pos], by nlinarith [Real.pi_pos]⟩
   have hsin : ∀ r < M + 1, 0 < Real.sin (π * (g (r + 1) - g r)) := fun r hr ↦
     Real.sin_pos_of_mem_Ioo (hΔ r hr)
-  have h := two_mul_norm_sum_range_le (u := fun r ↦ expTwoPiI (g r))
+  have h := two_mul_norm_sum_range_le (M := M) (u := fun r ↦ expTwoPiI (g r))
     (c := fun r ↦ Real.cot (π * (g (r + 1) - g r))) (fun r ↦ norm_expTwoPiI _)
     (fun r hr ↦ Real.strictAntiOn_cot.antitoneOn (hΔ r (by omega)) (hΔ (r + 1) (by omega))
       (mul_le_mul_of_nonneg_left (by simpa only [add_assoc] using hmono r hr) Real.pi_pos.le))
-    (fun r hr ↦ expTwoPiI_add_eq_neg_I_mul_cot_mul_sub (hsin r hr).ne')
+    (fun r hr ↦ by
+      simpa only [expTwoPiI_def, ofReal_cot, ofReal_mul, ofReal_sub] using
+        Complex.exp_add_exp_eq_neg_I_mul_cot_mul_sub (z := g r) (w := g (r + 1))
+          (by exact_mod_cast (hsin r hr).ne'))
   beta_reduce at h
   rw [Real.norm_one_sub_I_mul_cot (hsin M (by omega)).ne', abs_of_pos (hsin M (by omega)),
     Real.norm_one_add_I_mul_cot (hsin 0 (by omega)).ne', abs_of_pos (hsin 0 (by omega))] at h
