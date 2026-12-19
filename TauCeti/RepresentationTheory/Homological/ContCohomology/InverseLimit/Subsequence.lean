@@ -7,7 +7,9 @@ module
 
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.InverseLimit.Milnor
 public import TauCeti.Algebra.Category.ModuleCat.Tower.Milnor.Subsequence
-import all TauCeti.RepresentationTheory.Homological.ContCohomology.InverseLimit.Naturality
+-- The injection comparison unfolds limOneToCohomology, as in Naturality.
+import all TauCeti.RepresentationTheory.Homological.ContCohomology.InverseLimit.Milnor
+import TauCeti.RepresentationTheory.Homological.ContCohomology.InverseLimit.Naturality
 
 /-!
 # Cofinal reindexing of Tate's inverse-limit sequence
