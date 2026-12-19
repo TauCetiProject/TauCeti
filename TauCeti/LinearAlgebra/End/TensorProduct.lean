@@ -103,7 +103,7 @@ private theorem _root_.Module.End.isSemisimple_rTensor_of_free {N : Type*} [AddC
     LinearEquiv.ofAEval _ E₀' fun x ↦ by
       ext j
       simp only [E₀', LinearEquiv.trans_apply, Finsupp.mapRange.linearEquiv_apply,
-        Finsupp.mapRange_apply, Finsupp.smul_apply, Module.AEval'.X_smul_of,
+        Finsupp.mapRange_apply, smul_apply, Module.AEval'.X_smul_of,
         _root_.Module.End.smul_def]
       induction x using TensorProduct.inductionOn with
       | tmul v m => simp [E₀]

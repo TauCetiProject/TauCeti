@@ -47,7 +47,11 @@ at almost every finite place; `TauCeti.GlobalNumberFields.ideleFiniteCoord_idele
 The embeddings of the units of the completions, at the infinite and at the finite places, into
 the idele group and the idele class group are continuous, and so are `toFiniteIdele`,
 `ofFiniteIdele` and `ofInfiniteIdele`. The bundled map `NumberField.IdeleClassGroup.ofFiniteIdele`
-sends a finite idele to its class after adjoining the trivial infinite component.
+sends a finite idele to its class after adjoining the trivial infinite component. For `x ∈ Kˣ`,
+`NumberField.IdeleGroup.ofInfiniteIdele_map_mul_ofFiniteIdele_map` identifies the product of the
+infinite and finite ideles with components `x` as the principal idele of `x`, and
+`NumberField.IdeleClassGroup.coe_ofInfiniteIdele_map_mul_coe_ofFiniteIdele_map` says its idele
+class is trivial.
 
 Finally, `NumberField.IdeleGroup.localUnitsEquiv` identifies the idele group, with its units
 topology, with the product of the unit groups `K_wˣ` at the infinite places and the restricted
@@ -184,6 +188,14 @@ theorem toFiniteIdele_ofInfiniteIdele (a : (InfiniteAdeleRing K)ˣ) :
     toFiniteIdele R K (ofInfiniteIdele R K a) = 1 :=
   Units.ext (rfl)
 
+/-- For `x ∈ Kˣ`, the idele with infinite component `x` and finite component `x` is the principal
+idele of `x`. -/
+theorem ofInfiniteIdele_map_mul_ofFiniteIdele_map (x : Kˣ) :
+    ofInfiniteIdele R K (Units.map (algebraMap K (InfiniteAdeleRing K) : K →* _) x) *
+      ofFiniteIdele R K (Units.map (algebraMap K (FiniteAdeleRing R K) : K →* _) x) =
+      unitEmbedding R K x :=
+  Units.ext (Prod.ext (by simp) (by simp))
+
 /-- The finite component of an idele concentrated at an infinite place is trivial. -/
 @[simp]
 theorem toFiniteIdele_ofCompletion (w : NumberField.InfinitePlace K) (u : w.Completionˣ) :
@@ -255,6 +267,17 @@ def ofFiniteIdele : (FiniteAdeleRing R K)ˣ →ₜ* IdeleClassGroup R K where
 /-- Take the class of a finite idele after adjoining the trivial infinite component. -/
 @[simp] theorem ofFiniteIdele_apply (a : (FiniteAdeleRing R K)ˣ) :
     ofFiniteIdele R K a = QuotientGroup.mk (IdeleGroup.ofFiniteIdele R K a) := (rfl)
+
+/-- For `x ∈ Kˣ`, the idele class of the idele with infinite component `x` and finite component `x`
+is trivial, so every character of the idele class group is `1` there. -/
+theorem coe_ofInfiniteIdele_map_mul_coe_ofFiniteIdele_map (x : Kˣ) :
+    (IdeleGroup.ofInfiniteIdele R K (Units.map (algebraMap K (InfiniteAdeleRing K) : K →* _) x) :
+        IdeleClassGroup R K) *
+      (IdeleGroup.ofFiniteIdele R K (Units.map (algebraMap K (FiniteAdeleRing R K) : K →* _) x) :
+        IdeleClassGroup R K) = 1 := by
+  rw [← QuotientGroup.mk_mul, IdeleGroup.ofInfiniteIdele_map_mul_ofFiniteIdele_map,
+    QuotientGroup.eq_one_iff]
+  exact MonoidHom.mem_range.2 ⟨x, rfl⟩
 
 end NumberField.IdeleClassGroup
 

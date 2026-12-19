@@ -67,7 +67,7 @@ private lemma coprime_div_gcd_pow {N m : ℕ} (hN : N ≠ 0) (hm : m ≠ 0) :
   obtain ⟨p, hp, hpc, hpN⟩ := Nat.Prime.not_coprime_iff_dvd.mp hnc
   -- `p` carries at most `m` in `m` and at least `m` in `N ^ m`, so the gcd absorbs all of it
   have hle : m.factorization p ≤ (N ^ m).factorization p := by
-    rw [Nat.factorization_pow, Finsupp.smul_apply, smul_eq_mul]
+    rw [Nat.factorization_pow, smul_apply, smul_eq_mul]
     exact le_trans (Nat.factorization_lt p hm).le
       (Nat.le_mul_of_pos_right _ (hp.factorization_pos_of_dvd hN hpN))
   have hzero : (m / Nat.gcd m (N ^ m)).factorization p = 0 := by

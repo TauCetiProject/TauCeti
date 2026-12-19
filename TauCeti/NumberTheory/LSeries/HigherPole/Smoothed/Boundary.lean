@@ -6,8 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.MeasureTheory.Integral.Exp.Undamping
-public import TauCeti.NumberTheory.LSeries.HigherPole.DelangeWeight
-public import TauCeti.NumberTheory.LSeries.HigherPole.SquaredSinc
+public import TauCeti.NumberTheory.LSeries.HigherPole.SmoothedModel
 
 /-!
 # Removing the time damping in Delange's smoothing argument
@@ -26,19 +25,6 @@ open Filter MeasureTheory Set
 open scoped Topology
 
 namespace TauCeti.HigherPoleTauberian
-
-/-- The squared-sinc smoothing of the normalized model profile is integrable at each center. -/
-theorem integrableOn_delangeWeight_mul_pow_mul_squaredSinc (k : ℕ) (ell T : ℝ) :
-    IntegrableOn (fun t ↦ delangeWeight k t * t ^ k * squaredSinc ell (t - T)) (Ioi 0) := by
-  have hkernel : Integrable (fun t ↦ squaredSinc ell (t - T)) :=
-    (measurePreserving_sub_right volume T).integrable_comp_of_integrable
-      (integrable_squaredSinc ell)
-  have hmodel : Continuous (fun t : ℝ ↦ delangeWeight k t * t ^ k) :=
-    (continuous_delangeWeight k).mul (continuous_id.pow k)
-  refine (hkernel.integrableOn (s := Ioi 0)).bdd_mul (c := 1) hmodel.aestronglyMeasurable ?_
-  filter_upwards [ae_restrict_mem measurableSet_Ioi] with t (ht : 0 < t)
-  rw [Real.norm_of_nonneg (mul_nonneg (delangeWeight_nonneg ht.le) (pow_nonneg ht.le _))]
-  exact (delangeWeight_mul_pow_lt_one ht.le).le
 
 /-- A finite boundary limit of the damped, model-subtracted Delange smoothing establishes
 integrability of the undamped smoothed function and identifies the limit. Here `C` is the

@@ -28,6 +28,8 @@ Extended by the identity off the open cell, it is a measurable section of the fr
 * `TauCeti.besselGramSectionMatrix k Z`, the explicit matrix, and `TauCeti.besselGramSection k Z`,
   the section in the unitary group of `J`.
 * `TauCeti.conjTranspose_besselGramSectionMatrix_mul_mul`: on the open cell it is an isometry.
+* `TauCeti.besselGramSectionMatrix_mul_besselGramFrame_conjTranspose`: it sends
+  `TauCeti.besselGramFrame k Zᴴ` to `E`.
 * `TauCeti.besselGramSectionMatrix_mul_frame`: it sends `E` to `TauCeti.besselGramFrame k Z`.
 * `TauCeti.frameGram_besselGramSectionMatrix`, `TauCeti.frameGram_besselGramSection`: the frame
   Gram matrix of the section at `Z` is `Z`.
@@ -55,7 +57,7 @@ local notation "E" => Matrix.submatrix (1 : Matrix (BesselIndex r κ) (BesselInd
   (Equiv.refl _) (besselFrame (ϱ := r) (κ := κ))
 
 private theorem isHermitian_J : (J).IsHermitian :=
-  isHermitian_splitGram (isHermitian_middleGram (by simp))
+  isHermitian_hyperbolicGram (isHermitian_middleGram (by simp))
 
 private theorem frame_mul_submatrix {m : Type*} (V : Matrix (BesselIndex r κ) m ℂ)
     (hV : ∀ i, (∀ a, besselFrame a ≠ i) → V i = 0) : E * V.submatrix besselFrame id = V := by
@@ -123,6 +125,13 @@ theorem conjTranspose_besselGramSectionMatrix_mul_mul (k : κ) (hZ : Z ∈ besse
       besselGramFrame_crossGram_left, besselGramFrame_selfGram k hZu hZc.le,
       besselGramFrame_selfGram k hHu hHc.le, besselGramFrame_crossGram_right,
       conjTranspose_conjTranspose]
+
+/-- On the open cell, the Gram section matrix sends `TauCeti.besselGramFrame k Zᴴ` to `E`. -/
+theorem besselGramSectionMatrix_mul_besselGramFrame_conjTranspose (k : κ)
+    (hZ : Z ∈ besselOpenCell ℂ r) :
+    besselGramSectionMatrix k Z * besselGramFrame k Zᴴ = E :=
+  ((fromCols_ext_iff _ _ _ _).1 ((Matrix.mul_fromCols _ _ _).symm.trans
+    (frameTransport_mul (isUnit_det_gram k hZ)))).1
 
 /-- On the open cell, the Gram section matrix sends `E` to `TauCeti.besselGramFrame k Z`. -/
 theorem besselGramSectionMatrix_mul_frame (k : κ) (hZ : Z ∈ besselOpenCell ℂ r) :

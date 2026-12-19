@@ -100,6 +100,15 @@ theorem infiniteConv_comp_mul_ofFinite (F : adelicUnitaryGroup E s → ℂ)
       infiniteConv μ k F (g * ofFinite E s a) := by
   simp only [infiniteConv_apply, mul_assoc, ofInfinite_mul_ofFinite]
 
+/-- Right convolution over the real points preserves right invariance under a set `K ⊂ G_f`: if
+`F(g (1, a)) = F(g)` for all `a ∈ K` and `g`, then the same holds for `R(k)F`. -/
+theorem infiniteConv_mul_ofFinite_eq_of_forall {F : adelicUnitaryGroup E s → ℂ}
+    {K : Set (finiteAdelicUnitaryGroup E ι)} (hK : ∀ a ∈ K, ∀ g, F (g * ofFinite E s a) = F g) :
+    ∀ a ∈ K, ∀ g, infiniteConv μ k F (g * ofFinite E s a) = infiniteConv μ k F g := by
+  intro a ha g
+  rw [← infiniteConv_comp_mul_ofFinite]
+  exact congrArg (infiniteConv μ k · g) (funext fun x ↦ hK a ha x)
+
 variable [OpensMeasurableSpace (infiniteAdelicUnitaryGroup E s)]
 
 /-- For integrable `k` and bounded continuous `F`, the integrand `z ↦ k(z) F(g (z, 1))` of
@@ -121,14 +130,22 @@ theorem infiniteConv_add (hk : Integrable k μ) (F F' : adelicUnitaryGroup E s �
     (integrable_mul_comp_mul_ofInfinite hk F' g)
 
 omit [OpensMeasurableSpace (infiniteAdelicUnitaryGroup E s)] in
+/-- Right convolution over the real points of a function bounded by `C` is bounded by `‖k‖₁ C`,
+for integrable `k`. -/
+theorem norm_infiniteConv_le_of_bound (hk : Integrable k μ) {F : adelicUnitaryGroup E s → ℂ}
+    {C : ℝ} (hC : ∀ g, ‖F g‖ ≤ C) (g : adelicUnitaryGroup E s) :
+    ‖infiniteConv μ k F g‖ ≤ (∫ z, ‖k z‖ ∂μ) * C := by
+  rw [infiniteConv_apply, ← integral_mul_const]
+  exact norm_integral_le_of_norm_le (hk.norm.mul_const _)
+    (Filter.Eventually.of_forall fun _ ↦ norm_mul_le_of_le le_rfl (hC _))
+
+omit [OpensMeasurableSpace (infiniteAdelicUnitaryGroup E s)] in
 /-- **Right convolution over the real points is bounded**: `|R(k)F(g)| ≤ ‖k‖₁ ‖F‖` for integrable
 `k` and bounded continuous `F`. -/
 theorem norm_infiniteConv_le (hk : Integrable k μ) (F : adelicUnitaryGroup E s →ᵇ ℂ)
     (g : adelicUnitaryGroup E s) :
-    ‖infiniteConv μ k F g‖ ≤ (∫ z, ‖k z‖ ∂μ) * ‖F‖ := by
-  rw [infiniteConv_apply, ← integral_mul_const]
-  exact norm_integral_le_of_norm_le (hk.norm.mul_const _)
-    (Filter.Eventually.of_forall fun _ ↦ norm_mul_le_of_le le_rfl (F.norm_coe_le_norm _))
+    ‖infiniteConv μ k F g‖ ≤ (∫ z, ‖k z‖ ∂μ) * ‖F‖ :=
+  norm_infiniteConv_le_of_bound hk F.norm_coe_le_norm g
 
 /-- **Right convolution over the real points is continuous** for integrable `k` and bounded
 continuous `F`, by dominated convergence. -/

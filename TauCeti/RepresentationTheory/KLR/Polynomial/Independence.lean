@@ -88,8 +88,10 @@ private theorem crossingWordExpansion_single [DecidableEq I]
       ∑ w, Pi.single (c ∘ (((permCoxeterSystem n).wordProd (ω c w))⁻¹ : Equiv.Perm (Fin n)))
         (polynomialCrossingWord F (ω c w) c (g c w * f)) := by
   classical
+  let : IsZeroApply (Module.End k ((Fin n → I) → MvPolynomial (Fin n) k)) := {}
+  let : IsAddApply (Module.End k ((Fin n → I) → MvPolynomial (Fin n) k)) := {}
   rw [crossingWordExpansion, Finsupp.lsum_apply,
-    Finsupp.sum_apply'' _ _ _ (by simp) (by intros; rfl)]
+    Finsupp.sum_apply]
   rw [Finsupp.sum_eq_single c]
   · simp only [LinearMap.lsum_apply, LinearMap.sum_apply, LinearMap.comp_apply,
       LinearMap.proj_apply, polynomialCrossingWordTerm_apply, Pi.single_eq_same]

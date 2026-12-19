@@ -380,7 +380,7 @@ theorem existsUnique_flagEchelon (i : Fin n) :
       exact hji Fin.castSucc_lt_succ
   · rw [← sub_eq_zero]
     refine b.eq_zero_of_repr_flagPivots_eq_zero (W.sub_mem hx.1.1 hy.1.1) fun j hj ↦ ?_
-    rw [map_sub, Finsupp.sub_apply, hx.2 j hj, hy.2 j hj, sub_self]
+    rw [map_sub, sub_apply, hx.2 j hj, hy.2 j hj, sub_self]
 
 /-- The span of a family indexed by `S`, whose `s`-th member lies in `b.flag s.succ` and has the
 coordinates of `b s` at the indices in `S`, has pivot set `S`. -/
@@ -476,8 +476,8 @@ theorem repr_echelonRow_of_mem {S : Finset (Fin n)} (a : S.echelonFreeEntries �
   rw [repr_echelonRow, Finsupp.single_apply]
   by_cases hjs : j = s
   · simp [hjs]
-  · rw [ite_eq_right hjs, ite_eq_right (Ne.symm hjs),
-      dite_eq_right fun h ↦ (mem_echelonFreeEntries.mp h).2.2 hj]
+  · rw [ite_eq_right hjs, dite_eq_right fun h ↦ (mem_echelonFreeEntries.mp h).2.2 hj,
+      ite_eq_right hjs]
 
 theorem echelonRow_mem_flag (S : Finset (Fin n)) (a : S.echelonFreeEntries → R) (s : Fin n) :
     b.echelonRow S a s ∈ b.flag s.succ := by

@@ -64,7 +64,7 @@ noncomputable def updateFinsuppGenerator {M : Type*} [CommGroup M]
     (χ : Multiplicative (σ →₀ ℤ) →* M) (i : σ) (m : M) :
     Multiplicative (σ →₀ ℤ) →* M :=
   χ.comp (Finsupp.eraseAddHom i).toMultiplicative *
-    (zpowersHom M m).comp (Finsupp.applyAddHom i).toMultiplicative
+    (zpowersHom M m).comp (FunLike.evalAddMonoidHom (σ →₀ ℤ) i).toMultiplicative
 
 /-- Evaluate the updated character by separating the exponent of the changed generator. -/
 @[simp]
@@ -72,7 +72,7 @@ theorem updateFinsuppGenerator_apply {M : Type*} [CommGroup M]
     (χ : Multiplicative (σ →₀ ℤ) →* M) (i : σ) (m : M) (a : σ →₀ ℤ) :
     χ.updateFinsuppGenerator i m (Multiplicative.ofAdd a) =
       χ (Multiplicative.ofAdd (a.erase i)) * m ^ a i := by
-  simp [updateFinsuppGenerator, zpowersHom_apply, Finsupp.eraseAddHom, Finsupp.applyAddHom]
+  simp [updateFinsuppGenerator, zpowersHom_apply, Finsupp.eraseAddHom, FunLike.evalAddMonoidHom]
 
 end MonoidHom
 

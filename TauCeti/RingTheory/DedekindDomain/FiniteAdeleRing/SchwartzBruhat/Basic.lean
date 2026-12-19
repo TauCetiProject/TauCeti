@@ -119,6 +119,29 @@ theorem _root_.Matrix.mulVec_mem_integralBox {m : Type*} [Finite m] [Fintype ι]
   rw [← Matrix.mulVec_smul]
   exact Matrix.mulVec_apply_mem hM hx i
 
+/-- Membership in a box splits along `e : ι₁ ⊕ ι₂ ≃ ι`. -/
+theorem mem_integralBox_iff_comp_inl_and_comp_inr {ι₁ ι₂ : Type*} [Finite ι₁] [Finite ι₂]
+    {e : ι₁ ⊕ ι₂ ≃ ι} (S : Set (HeightOneSpectrum R)) (x : ι → FiniteAdeleRing R K) :
+    x ∈ integralBox S ↔ x ∘ e ∘ Sum.inl ∈ integralBox S ∧ x ∘ e ∘ Sum.inr ∈ integralBox S := by
+  simp only [mem_integralBox_iff, projectPlaces_eq_smul, Pi.smul_apply, Function.comp_apply]
+  rw [← e.forall_congr_right, Sum.forall]
+
+/-- The indicator of the box `B_S` in `𝔸_f^ι` is the product of the indicators of the boxes
+in the parts along `e : ι₁ ⊕ ι₂ ≃ ι`. -/
+theorem indicator_integralBox_comp {ι₁ ι₂ : Type*} [Finite ι₁] [Finite ι₂] {e : ι₁ ⊕ ι₂ ≃ ι}
+    {M : Type*} [MulZeroOneClass M] (S : Set (HeightOneSpectrum R))
+    (x : ι → FiniteAdeleRing R K) :
+    (integralBox (K := K) (ι := ι₁) S : Set (ι₁ → FiniteAdeleRing R K)).indicator
+        (fun _ ↦ (1 : M)) (x ∘ e ∘ Sum.inl) *
+      (integralBox (K := K) (ι := ι₂) S : Set (ι₂ → FiniteAdeleRing R K)).indicator
+        (fun _ ↦ 1) (x ∘ e ∘ Sum.inr) =
+      (integralBox (K := K) (ι := ι) S : Set (ι → FiniteAdeleRing R K)).indicator
+        (fun _ ↦ 1) x := by
+  classical
+  simp only [Set.indicator_apply, SetLike.mem_coe,
+    mem_integralBox_iff_comp_inl_and_comp_inr (e := e) S x]
+  split_ifs <;> simp_all
+
 /-- The integral box over the empty set of places is the whole space. -/
 @[simp]
 theorem coe_integralBox_empty :

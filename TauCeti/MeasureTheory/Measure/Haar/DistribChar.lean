@@ -40,7 +40,8 @@ particular the module of `ℝ` is the usual absolute value and the module of `�
 Intertwining additive homeomorphisms preserve the character, and pulling an action back
 through a group homomorphism evaluates the original character at the image element. In
 particular a continuous involution of a commutative ring does not change the character of a unit
-(`MeasureTheory.distribHaarChar_star`).
+(`MeasureTheory.distribHaarChar_star`). Neither does negation (`MeasureTheory.distribHaarChar_neg`):
+the character of `-1` is a positive square root of `1`.
 
 ## Main results
 
@@ -147,6 +148,14 @@ theorem distribHaarChar_star {A : Type*} [CommRing A] [StarRing A] [TopologicalS
   -- `star (g * x) = star g * star x`
   (ContinuousAddEquiv.mk starAddEquiv (by exact continuous_star) (by exact continuous_star)
     ).distribHaarChar_eq g (star g) (fun x ↦ star_mul' (g : A) x) |>.symm
+
+/-- In a locally compact ring, a unit and its negative scale additive Haar measure by the same
+factor: the character of `-1` is a positive real number whose square is `1`. -/
+@[simp]
+theorem distribHaarChar_neg {A : Type*} [Ring A] [TopologicalSpace A] [IsTopologicalRing A]
+    [LocallyCompactSpace A] (u : Aˣ) : distribHaarChar A (-u) = distribHaarChar A u := by
+  have h : distribHaarChar A (-1 : Aˣ) ^ 2 = 1 := by rw [← map_pow, neg_one_sq, map_one]
+  rw [neg_eq_neg_one_mul, map_mul, (pow_eq_one_iff_of_nonneg zero_le two_ne_zero).1 h, one_mul]
 
 /-- For a unit `u` of a locally compact ring and a regular additive Haar measure `μ`, the set of
 the `x` with `u * x ∈ s` has measure `(distribHaarChar A u)⁻¹ * μ s`. -/

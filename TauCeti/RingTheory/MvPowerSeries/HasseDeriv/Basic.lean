@@ -117,7 +117,7 @@ theorem hasseDeriv_monomial (d m : σ →₀ ℕ) (a : R) :
   · subst h
     simp only [↓reduceIte, add_tsub_cancel_right]
     rw [Finsupp.prod_congr (g2 := fun j k ↦ ((n + d) j).choose k) fun j _ ↦ by
-      rw [Finsupp.add_apply]]
+      rw [add_apply]]
   · rw [ite_eq_right_iff.2 fun h' ↦ absurd h' h, mul_zero, eq_comm, ite_eq_right_iff]
     intro hn
     by_cases hdm : d ≤ m
@@ -243,7 +243,7 @@ theorem pderiv_hasseDeriv_single (i : σ) (k : ℕ) (f : MvPowerSeries σ R) :
     rw [show n i + 1 + k = n i + k + 1 by omega, show n i + (k + 1) = n i + k + 1 by omega]
     linarith
   rw [map_nsmul, coeff_pderiv, coeff_hasseDeriv, coeff_hasseDeriv, hidx, nsmul_eq_mul]
-  simp only [prod_single_index, Nat.choose_zero_right, Finsupp.add_apply, single_eq_same]
+  simp only [prod_single_index, Nat.choose_zero_right, add_apply, single_eq_same]
   rw [mul_right_comm, ← mul_assoc]
   congr 1
   exact_mod_cast congrArg (Nat.cast : ℕ → R) hchoose

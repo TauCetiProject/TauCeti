@@ -251,8 +251,8 @@ theorem mem_stanleyReisnerIdeal_iff {p : MvPolynomial ι k} :
   · rintro ⟨_, ⟨s, hs, rfl⟩, hle⟩
     refine hs.mono fun j hj ↦ Finsupp.mem_support_iff.2 (Nat.one_le_iff_ne_zero.1 ?_)
     exact Finsupp.single_le_iff.1 ((Finset.single_le_sum (fun _ _ ↦ zero_le) hj).trans hle)
-  · rw [Finsupp.finsetSum_apply]
-    simp only [Finsupp.single_apply, Finset.sum_ite_eq', Finsupp.mem_support_iff]
+  · rw [sum_apply]
+    simp only [Finsupp.single_apply, Finset.sum_ite_eq, Finsupp.mem_support_iff]
     split_ifs with h
     · exact Nat.one_le_iff_ne_zero.2 h
     · exact zero_le

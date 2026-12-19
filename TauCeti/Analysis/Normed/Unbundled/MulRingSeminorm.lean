@@ -22,6 +22,11 @@ A uniformly continuous multiplicative seminorm on a uniform ring extends by cont
 multiplicative seminorm on the completion, `MulRingSeminorm.completion`, since the seminorm laws
 are closed conditions and the ring is dense in its completion.
 
+The functions underlying multiplicative seminorms are described by their equations
+(`MulRingSeminorm.range_coe`) and form a closed subset of `R → ℝ`
+(`MulRingSeminorm.isClosed_range_coe`), the closedness behind the compactness of Berkovich
+spectra.
+
 Every multiplicative ring seminorm can be viewed as a `RingSeminorm`
 (`MulRingSeminorm.toRingSeminorm`), is power-multiplicative (`MulRingSeminorm.isPowMul`), and
 vanishes on nilpotent elements (`MulRingSeminorm.eq_zero_of_isNilpotent`).
@@ -104,6 +109,40 @@ end completion
 section NonAssocRing
 
 variable {R : Type*} [NonAssocRing R]
+
+open Set in
+/-- The functions `R → ℝ` underlying multiplicative seminorms are those with `v 0 = 0`,
+`v 1 = 1`, `v (a * b) = v a * v b`, `v (a + b) ≤ v a + v b` and `v (-a) = v a`. -/
+theorem range_coe : range (fun p : MulRingSeminorm R => (p : R → ℝ)) =
+    {v | v 0 = 0 ∧ v 1 = 1 ∧ (∀ a b, v (a * b) = v a * v b) ∧
+      (∀ a b, v (a + b) ≤ v a + v b) ∧ ∀ a, v (-a) = v a} := by
+  ext v
+  constructor
+  · rintro ⟨p, rfl⟩
+    exact ⟨map_zero p, map_one p, map_mul p, map_add_le_add p, map_neg_eq_map p⟩
+  · rintro ⟨h0, h1, hmul, hadd, hneg⟩
+    let p : MulRingSeminorm R :=
+      { toFun := v
+        map_zero' := h0
+        add_le' := hadd
+        neg' := hneg
+        map_one' := h1
+        map_mul' := hmul }
+    exact ⟨p, rfl⟩
+
+open Set in
+/-- The functions underlying multiplicative seminorms form a closed subset of `R → ℝ` for the
+topology of pointwise convergence. -/
+theorem isClosed_range_coe : IsClosed (range (fun p : MulRingSeminorm R => (p : R → ℝ))) := by
+  rw [range_coe]
+  simp only [ofPred_and, ofPred_forall]
+  refine .inter (isClosed_eq (by fun_prop) (by fun_prop)) <|
+    .inter (isClosed_eq (by fun_prop) (by fun_prop)) <|
+    .inter (isClosed_iInter fun a => isClosed_iInter fun b =>
+      isClosed_eq (by fun_prop) (by fun_prop)) <|
+    .inter (isClosed_iInter fun a => isClosed_iInter fun b =>
+      isClosed_le (by fun_prop) (by fun_prop)) <|
+    isClosed_iInter fun a => isClosed_eq (by fun_prop) (by fun_prop)
 
 /-- View a multiplicative ring seminorm as a `RingSeminorm`. -/
 def toRingSeminorm (α : MulRingSeminorm R) : RingSeminorm R where

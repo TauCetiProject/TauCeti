@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.SpecialFunctions.Bessel.ComplexI
-public import TauCeti.Analysis.SpecialFunctions.Bessel.J
+public import TauCeti.Analysis.SpecialFunctions.Bessel.J.Basic
 public import TauCeti.Analysis.SpecialFunctions.Exp.Laurent
 import TauCeti.Analysis.Complex.Laurent.Expansion
 import TauCeti.Data.Int.SubNatNatFiber

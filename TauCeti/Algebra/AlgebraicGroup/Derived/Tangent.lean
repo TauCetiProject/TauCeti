@@ -70,7 +70,7 @@ theorem ker_derivationCompLieHom_coinvariantsι_derivedDefiningIdeal :
   let := (coinvariants (isNormal_derivedDefiningIdeal H)).hopfAlgebra
   ext d
   rw [← LieIdeal.mem_toLieSubalgebra, ← lieSubalgebra_kernelHopfIdeal,
-    kernelHopfIdeal_coinvariantsι_eq, HopfIdeal.mem_lieSubalgebra_iff,
+    kernelHopfIdeal_coinvariantsι_eq_of_isGeometricallyReduced, HopfIdeal.mem_lieSubalgebra_iff,
     HopfIdeal.IsNormal.mem_lieIdeal_iff]
 
 /-- Every Lie bracket of tangent vectors belongs to the tangent space of the derived
@@ -108,7 +108,7 @@ theorem smooth_coinvariantsι_derivedDefiningIdeal [Algebra.Smooth k H] :
     (coinvariantsι (isNormal_derivedDefiningIdeal H)).hom.toAlgHom.toRingHom.Smooth := by
   apply (_root_.CommHopfAlgCat.smooth_iff_algebraSmooth_quotient_kernelHopfIdeal _
     (faithfullyFlat_coinvariantsι (isNormal_derivedDefiningIdeal H))).mpr
-  rw [kernelHopfIdeal_coinvariantsι_eq]
+  rw [kernelHopfIdeal_coinvariantsι_eq_of_isGeometricallyReduced]
   exact (smoothCommHopfAlgProperty_iff _).mp
     ((smoothCommHopfAlgProperty_iff H).mpr inferInstance).derived
 

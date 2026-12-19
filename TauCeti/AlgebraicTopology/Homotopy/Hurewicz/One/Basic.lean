@@ -64,6 +64,8 @@ singular chain complex (`TauCeti.HurewiczOne.H₁AddEquivHomology`).
   classes additive under concatenation.
 * `TauCeti.HurewiczOne.hurewiczAddEquiv`: for path-connected `X` and `e : R ≃+* ℤ`, it induces an
   isomorphism from the abelianization of `π₁(X, x)` onto `H₁`, the `1`-cycles modulo boundaries.
+* `TauCeti.HurewiczOne.loopClass_trans_trans_symm`: conjugating a loop by a path does not change
+  its homology class.
 * `TauCeti.HurewiczOne.injective_hurewicz₁_of_isMulCommutative`: when `π₁(X, x)` is commutative,
   the Hurewicz map is injective on it.
 * `TauCeti.HurewiczOne.hurewiczHomologyAddEquiv`: the same isomorphism onto the first homology
@@ -595,6 +597,19 @@ omit [PathConnectedSpace X] in
 lemma loopClass_symm {a : X} (γ : Path a a) : loopClass R γ.symm = -loopClass R γ := by
   rw [eq_neg_iff_add_eq_zero, loopClass, loopClass, ← map_add, H₁.mk_eq_zero_iff]
   simpa [add_comm] using pathChain_add_symm_mem_boundaries₁ R γ
+
+omit [PathConnectedSpace X] in
+/-- Conjugating a loop by a path does not change its homology class: the loop `q γ q⁻¹` is
+homologous to `γ`. -/
+theorem loopClass_trans_trans_symm {x y : X} (q : Path y x) (γ : Path x x) :
+    loopClass R (q.trans (γ.trans q.symm)) = loopClass R γ := by
+  refine (loopClass_eq_iff _ _).2 ?_
+  have h₁ := pathChain_add_sub_trans_mem_boundaries₁ R q (γ.trans q.symm)
+  have h₂ := pathChain_add_sub_trans_mem_boundaries₁ R γ q.symm
+  have h₃ := pathChain_add_symm_mem_boundaries₁ R q
+  have := add_mem (sub_mem (neg_mem h₁) h₂) h₃
+  convert this using 1
+  abel
 
 private lemma pathChain_loopPath_sub_mem_boundaries₁ (s : (TopCat.toSSet.obj X) _⦋1⦌) :
     pathChain R (loopPath x s).toContinuousMap - simplexChain s 1 +

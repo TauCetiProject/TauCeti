@@ -8,13 +8,13 @@ module
 public import Mathlib.Analysis.Convex.Combination
 public import TauCeti.Algebra.Order.Pi
 public import TauCeti.NumericalAnalysis.ConservationLaws.ConservativeScheme
-public import TauCeti.NumericalAnalysis.ConservationLaws.GridFunction
+public import TauCeti.NumericalAnalysis.ConservationLaws.Grid.Basic
 
 /-!
 # Monotone schemes and Harten's lemma
 
 This file uses `TauCeti.gridTV` from
-`TauCeti.NumericalAnalysis.ConservationLaws.GridFunction`. A grid operator `S` is monotone on
+`TauCeti.NumericalAnalysis.ConservationLaws.Grid.Basic`. A grid operator `S` is monotone on
 the data with values in a set `I` of states if it is
 `MonotoneOn` the set `Set.univ.pi fun _ ↦ I` of grid functions.
 

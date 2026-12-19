@@ -8,8 +8,10 @@ module
 public import TauCeti.Probability.GeneratingFunction
 public import TauCeti.Probability.Kernel.Composition.Power
 public import TauCeti.Probability.Process.MarkovChain
+public import Mathlib.NumberTheory.FrobeniusNumber
 import TauCeti.Analysis.Normed.Ring.Basic
 import TauCeti.MeasureTheory.Measure.Dirac
+import TauCeti.NumberTheory.FrobeniusNumber
 
 /-!
 # The generation kernel of a Galton–Watson process
@@ -17,7 +19,8 @@ import TauCeti.MeasureTheory.Measure.Dirac
 An offspring law is a measure `ν` on `ℕ`: each individual of a generation independently has a
 number of children with law `ν`, and these children form the next generation. This file defines
 the mean `MeasureTheory.Measure.offspringMean ν` of an offspring law, taken in `[0, ∞]` as a lower
-integral so that it exists for every law, and the transition kernel
+integral so that it exists for every law, its span `MeasureTheory.Measure.offspringSpan ν`, the
+largest integer dividing every value it charges, and the transition kernel
 `MeasureTheory.Measure.gwKernel ν` of the number of individuals, which sends a generation of `n`
 individuals to the `n`-fold convolution power of `ν`. For a probability measure `ν` it is a Markov
 kernel, the kernel of the Galton–Watson branching process.
@@ -31,10 +34,18 @@ the moments and the extinction of the process.
 ## Main definitions
 
 * `MeasureTheory.Measure.offspringMean ν`: the mean `∑ k, k ν {k}` in `[0, ∞]`.
+* `MeasureTheory.Measure.offspringSpan ν`: the largest `d` dividing every `k` with `ν {k} ≠ 0`,
+  with the junk value `0` when `ν` charges no `k ≠ 0`.
 * `MeasureTheory.Measure.gwKernel ν`: the kernel `n ↦ ν.convolutionPower n` on `ℕ`.
 
 ## Main results
 
+* `MeasureTheory.Measure.offspringSpan_eq_setGcd`: the span is the `Nat.setGcd` of the charged
+  values.
+* `MeasureTheory.Measure.dvd_offspringSpan_iff`: `d` divides the span exactly when it divides every
+  charged value, so the span is the greatest common divisor of the charged values.
+* `MeasureTheory.Measure.eventually_dvd_offspringSpan`: the span is already determined by the
+  charged values up to a finite level.
 * `MeasureTheory.Measure.offspringMean_eq_zero_iff`: the mean is zero exactly when the law gives
   zero mass to positive offspring.
 * `MeasureTheory.Measure.eq_dirac_zero_of_offspringMean_eq_zero`: a probability offspring law of
@@ -58,6 +69,8 @@ the moments and the extinction of the process.
 
 ## References
 
+* S. Janson, *Simply generated trees, conditioned Galton–Watson trees, random allocations and
+  condensation*, arXiv:1112.0510v1 (2011), (3.3), p. 7 (the span of an offspring law).
 * R. Lyons and Y. Peres, *Probability on Trees and Networks*, Cambridge University Press (2016),
   Section 5.1.
 * R. Durrett, *Probability: Theory and Examples*, fifth edition, Cambridge University Press
@@ -123,6 +136,61 @@ theorem offspringMean_lt_top_iff : ν.offspringMean < ∞ ↔ Integrable (fun k 
   rw [offspringMean_def, Integrable, hasFiniteIntegral_iff_ofReal
     (Filter.Eventually.of_forall fun k => Nat.cast_nonneg k)]
   simp [Measurable.aestronglyMeasurable (measurable_of_countable _)]
+
+/-- The span of an offspring law `ν` on `ℕ`: the largest `d` dividing every `k` with `ν {k} ≠ 0`.
+When `ν` charges no `k ≠ 0` (for instance `ν = δ₀`, or `ν = 0`), every `d` qualifies and the
+supremum takes the junk value `0`. For a law charging `0` and some `k ≠ 0` it is also the largest
+`d` dividing every difference of charged values; for other laws the two can differ (the law
+uniform on `{1, 3}` has span `1`, and its charged values differ by multiples of `2`). -/
+def offspringSpan (ν : Measure ℕ) : ℕ :=
+  sSup {d : ℕ | ∀ k : ℕ, ν {k} ≠ 0 → d ∣ k}
+
+theorem offspringSpan_def (ν : Measure ℕ) :
+    ν.offspringSpan = sSup {d : ℕ | ∀ k : ℕ, ν {k} ≠ 0 → d ∣ k} := (rfl)
+
+/-- The span of `ν` is the greatest common divisor `Nat.setGcd` of the values `ν` charges. -/
+theorem offspringSpan_eq_setGcd (ν : Measure ℕ) :
+    ν.offspringSpan = Nat.setGcd {k : ℕ | ν {k} ≠ 0} := by
+  rw [offspringSpan_def, Nat.setGcd_eq_sSup]
+  simp only [Set.mem_ofPred_eq]
+
+/-- A natural number divides the span of `ν` exactly when it divides every value charged by `ν`.
+No hypothesis is needed: when `ν` charges no `k ≠ 0`, both sides hold for every `d`. -/
+theorem dvd_offspringSpan_iff {d : ℕ} : d ∣ ν.offspringSpan ↔ ∀ k : ℕ, ν {k} ≠ 0 → d ∣ k := by
+  rw [offspringSpan_eq_setGcd, Nat.dvd_setGcd_iff]
+  simp only [Set.mem_ofPred_eq]
+
+/-- The span of `ν` divides every value charged by `ν`. -/
+theorem offspringSpan_dvd {k : ℕ} (hk : ν {k} ≠ 0) : ν.offspringSpan ∣ k := by
+  rw [offspringSpan_eq_setGcd]
+  exact Nat.setGcd_dvd_of_mem hk
+
+/-- The span of `ν` is `0` exactly when `ν` charges no `k ≠ 0`. -/
+theorem offspringSpan_eq_zero_iff : ν.offspringSpan = 0 ↔ ∀ k : ℕ, ν {k} ≠ 0 → k = 0 := by
+  simp only [offspringSpan_eq_setGcd, Nat.setGcd_eq_zero_iff, Set.subset_def,
+    Set.mem_ofPred_eq, Set.mem_singleton_iff]
+
+/-- The span of `ν` is positive when `ν` charges some `k ≠ 0`. -/
+theorem offspringSpan_pos {k : ℕ} (hk0 : k ≠ 0) (hk : ν {k} ≠ 0) : 0 < ν.offspringSpan :=
+  Nat.pos_of_dvd_of_pos (offspringSpan_dvd hk) (Nat.pos_of_ne_zero hk0)
+
+/-- The point mass at `n` has span `n`. -/
+@[simp]
+theorem offspringSpan_dirac (n : ℕ) : (dirac n).offspringSpan = n := by
+  apply Nat.dvd_antisymm
+  · exact offspringSpan_dvd (by simp)
+  · rw [dvd_offspringSpan_iff]
+    intro k hk
+    obtain rfl : n = k := by simpa using hk
+    exact dvd_rfl
+
+/-- The span of `ν` is already determined by the values `ν` charges up to some level: for all
+large `K`, every `e` dividing each charged `k ≤ K` divides the span. -/
+theorem eventually_dvd_offspringSpan :
+    ∀ᶠ K : ℕ in Filter.atTop, ∀ e : ℕ, (∀ k ≤ K, ν {k} ≠ 0 → e ∣ k) → e ∣ ν.offspringSpan := by
+  rw [offspringSpan_eq_setGcd]
+  filter_upwards [Nat.eventually_dvd_setGcd {k : ℕ | ν {k} ≠ 0}] with K hK e he
+  exact hK e fun k hk hkK ↦ he k hkK hk
 
 /-- A nonzero offspring mean makes the PGF strictly below one on `(-1, 1)`. -/
 theorem _root_.TauCeti.Probability.pgf_lt_one_of_offspringMean_ne_zero [IsProbabilityMeasure ν]

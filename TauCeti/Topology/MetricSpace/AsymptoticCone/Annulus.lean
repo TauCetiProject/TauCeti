@@ -8,12 +8,17 @@ module
 public import TauCeti.Topology.MetricSpace.AsymptoticCone.UniformDistance
 public import TauCeti.Topology.MetricSpace.Annulus
 public import TauCeti.Topology.MetricSpace.GromovHausdorff.Correspondence
+import TauCeti.Topology.MetricSpace.Pseudo.Lemmas
 
 /-!
 # Rescaled annuli and radial annuli in the asymptotic cone
 
 When rays approximate points uniformly at large scale, the uniform limit of the
 rescaled ray distances gives correspondences with small distortion on closed radial annuli.
+For a convergent family of related cone points at nonnegative scales, the normalized source
+radii converge to the radius of the limit point. For a fixed cone radius `s` and based ray `η`,
+cone points related to the source ray at radius `s * L` for positive scales `L` converge to
+`asymptoticConeRayProjection hcomparison (s, η)` as the relation errors tend to zero.
 
 ## References
 
@@ -62,7 +67,7 @@ theorem isCompact_asymptoticConeClosedAnnulus [CompactSpace (basedMinimizingRays
     IsCompact (asymptoticConeClosedAnnulus hcomparison a b) := by
   apply (isCompact_asymptoticConeRadius_sublevel hcomparison b.toNNReal).of_isClosed_subset
   · exact isClosed_Icc.preimage
-      (continuous_subtypeVal.comp (lipschitzWith_asymptoticConeRadius hcomparison).continuous)
+      (NNReal.continuous_coe.comp (lipschitzWith_asymptoticConeRadius hcomparison).continuous)
   · intro z hz
     exact NNReal.coe_le_coe.mp
       (((mem_asymptoticConeClosedAnnulus hcomparison).mp hz).2.trans (Real.le_coe_toNNReal b))
@@ -88,12 +93,12 @@ theorem annulusConeRelation_iff (hcomparison : RayComparison p) {L τ : ℝ}
 
 /-- The relation preserves the normalized radial coordinate exactly. -/
 theorem annulusConeRelation_radius (hcomparison : RayComparison p)
-    {L τ : ℝ} (hL : 0 < L) {x : X} {z : AsymptoticCone p hcomparison}
+    {L τ : ℝ} (hL : 0 ≤ L) {x : X} {z : AsymptoticCone p hcomparison}
     (h : annulusConeRelation hcomparison L τ x z) :
     (asymptoticConeRadius hcomparison z : ℝ) = dist p x / L := by
   obtain ⟨γ, rfl, _⟩ := (annulusConeRelation_iff hcomparison).mp h
   rw [asymptoticConeRadius_rayProjection]
-  exact Real.coe_toNNReal _ (div_nonneg dist_nonneg hL.le)
+  exact Real.coe_toNNReal _ (div_nonneg dist_nonneg hL)
 
 /-- Evaluating a ray at the scaled radius gives a related pair at every positive tolerance. -/
 theorem annulusConeRelation_rayExtension (hc : RayComparison p) {L τ : ℝ}
@@ -125,6 +130,53 @@ theorem dist_le_of_annulusConeRelation (hc : RayComparison p) {L τ σ : ℝ}
     (dist_triangle x y (rayExtension η (dist p y))) hL.le
   rw [add_div] at htriangle'
   linarith only [hlimit, htriangle, htriangle', hγ, hη]
+
+/-- The limit of normalized source radii is the radius of the limit cone point. -/
+theorem tendsto_normalized_radius_of_annulusConeRelation (hcomparison : RayComparison p)
+    {ι : Type*} {l : Filter ι} {L τ : ι → ℝ} {x : ι → X}
+    {z : ι → AsymptoticCone p hcomparison} {z₀ : AsymptoticCone p hcomparison}
+    (hL : ∀ᶠ k in l, 0 ≤ L k)
+    (hrel : ∀ᶠ k in l, annulusConeRelation hcomparison (L k) (τ k) (x k) (z k))
+    (hz : Tendsto z l (𝓝 z₀)) :
+    Tendsto (fun k ↦ dist p (x k) / L k) l
+      (𝓝 (asymptoticConeRadius hcomparison z₀ : ℝ)) := by
+  have hcont : Continuous (fun w : AsymptoticCone p hcomparison ↦
+      (asymptoticConeRadius hcomparison w : ℝ)) :=
+    NNReal.continuous_coe.comp (lipschitzWith_asymptoticConeRadius hcomparison).continuous
+  apply ((hcont.tendsto z₀).comp hz).congr'
+  filter_upwards [hL, hrel] with k hk hr
+  exact annulusConeRelation_radius hcomparison hk hr
+
+/-- At a scaled point on a ray, the relation tolerance bounds the cone distance to the
+point at the corresponding radius. -/
+theorem dist_asymptoticConeRayProjection_lt_of_annulusConeRelation
+    (hcomparison : RayComparison p) (s : ℝ≥0)
+    (η : basedMinimizingRays p) {L τ : ℝ} (hL : 0 < L) {z : AsymptoticCone p hcomparison}
+    (hrel : annulusConeRelation hcomparison L τ (rayExtension η (s * L)) z) :
+    dist z (asymptoticConeRayProjection hcomparison (s, η)) < τ := by
+  have hradial : dist p (rayExtension η (s * L)) = s * L :=
+    dist_rayExtension_base η (mul_nonneg s.coe_nonneg hL.le)
+  obtain ⟨γ, hγ, hnear⟩ := (annulusConeRelation_iff hcomparison).mp hrel
+  rw [dist_rayExtension_base_mul_div η s hL, Real.toNNReal_coe] at hγ
+  rw [hradial] at hnear
+  rw [← hγ]
+  have hbound := dist_asymptoticConeRayProjection_le hcomparison γ η s s hL
+  exact hbound.trans_lt (by simpa only [dist_comm] using hnear)
+
+/-- Cone points related to scaled points on a fixed based ray converge to its point at the
+fixed cone radius as the relation error tends to zero. -/
+theorem tendsto_asymptoticConeRayProjection_of_annulusConeRelation
+    (hcomparison : RayComparison p) (s : ℝ≥0)
+    (η : basedMinimizingRays p) {ι : Type*} {l : Filter ι} {L τ : ι → ℝ}
+    {z : ι → AsymptoticCone p hcomparison}
+    (hL : ∀ᶠ k in l, 0 < L k) (hτ : Tendsto τ l (𝓝 0))
+    (hrel : ∀ᶠ k in l,
+      annulusConeRelation hcomparison (L k) (τ k) (rayExtension η (s * L k)) (z k)) :
+    Tendsto z l (𝓝 (asymptoticConeRayProjection hcomparison (s, η))) := by
+  refine tendsto_of_dist_pow_le_of_tendsto_zero (n := 1) ?_ hτ
+  filter_upwards [hL, hrel] with k hk hr
+  simpa only [pow_one] using
+    (dist_asymptoticConeRayProjection_lt_of_annulusConeRelation hcomparison s η hk hr).le
 
 /-- Evaluation of ray representatives covers every point of the
 closed cone annulus, with no error in radius. -/
@@ -255,7 +307,7 @@ theorem exists_largeScale_annulusConeRelation (hcomparison : RayComparison p)
     (annulusConeRelation_iff hcomparison).mpr ⟨γ, rfl, hγ⟩
   refine ⟨⟨_, ?_⟩, hrel⟩
   simpa only [mem_asymptoticConeClosedAnnulus,
-    annulusConeRelation_radius hcomparison hLpos hrel] using hx
+    annulusConeRelation_radius hcomparison hLpos.le hrel] using hx
 
 private theorem distortion_asymptoticConeAnnulusCorrespondence_le (hcomparison : RayComparison p)
     {L ε a b : ℝ} (hL : 0 < L)
@@ -311,7 +363,7 @@ theorem exists_asymptoticConeAnnulusCorrespondence
     obtain ⟨x, hx⟩ := exists_annulusConeRelation hcomparison hLpos hτ z
     exact ⟨x, (mem_asymptoticConeAnnulusCorrespondence hcomparison).mpr hx⟩
   · intro u hu
-    exact annulusConeRelation_radius hcomparison hLpos
+    exact annulusConeRelation_radius hcomparison hLpos.le
       ((mem_asymptoticConeAnnulusCorrespondence hcomparison).mp hu)
   · apply distortion_asymptoticConeAnnulusCorrespondence_le hcomparison hLpos
     intro r s hr hs γ η

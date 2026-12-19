@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Homology.Embedding.Extend
 public import Mathlib.Algebra.Homology.HomologicalComplexAbelian
 public import Mathlib.Algebra.Homology.HomologySequence
 public import Mathlib.CategoryTheory.Abelian.Ext
@@ -29,7 +30,9 @@ complexes which is split in each degree to a short exact sequence of cochain com
 records elementwise descriptions of the differential, cocycles, coboundaries and cohomology classes
 of `Hom(X, Y)`, and of the maps between them induced by chain maps. Postcomposition
 with coefficient morphisms is provided by `ChainComplex.linearYonedaObjMap`; it commutes with the
-maps induced by chain maps (`ChainComplex.linearYonedaObjMap_comp_linearYonedaFunctor_map`).
+maps induced by chain maps (`ChainComplex.linearYonedaObjMap_comp_linearYonedaFunctor_map`),
+also after extending along an embedding of complex shapes
+(`ChainComplex.extendMap_linearYonedaObjMap_comp_extendMap_linearYonedaFunctor_map`).
 It makes `Hom(X, -)` a functor of the coefficient object (`ChainComplex.linearYonedaObjFunctor`),
 which is exact when every term of `X` is projective: it takes short exact sequences of
 coefficients to short exact sequences of cochain complexes. For singular chains this gives the long
@@ -327,6 +330,36 @@ lemma _root_.ChainComplex.linearYonedaObjMap_comp_linearYonedaFunctor_map {X X' 
   -- `simp` cannot split the composite: its components live in `X.linearYonedaObj k Z` and in
   -- `(linearYonedaFunctor k Z).obj (op X)`, which agree only by unfolding.
   exact (Category.assoc (β.f i) a g).symm
+
+/-- Coefficient maps commute on cohomology with the maps induced by chain maps: postcomposing
+cocycles with `g : Y ⟶ Z` and precomposing them with `β : X ⟶ X'` can be done in either order. -/
+@[reassoc]
+lemma _root_.ChainComplex.homologyMap_linearYonedaObjMap_comp_homologyMap_linearYonedaFunctor_map
+    {X X' : ChainComplex C α} (β : X ⟶ X') {Y Z : C} (g : Y ⟶ Z) (i : α) :
+    HomologicalComplex.homologyMap (X'.linearYonedaObjMap k g) i ≫
+        HomologicalComplex.homologyMap ((linearYonedaFunctor k Z).map β.op) i =
+      HomologicalComplex.homologyMap ((linearYonedaFunctor k Y).map β.op) i ≫
+        HomologicalComplex.homologyMap (X.linearYonedaObjMap k g) i :=
+  (HomologicalComplex.homologyMap_comp _ _ i).symm.trans
+    ((congrArg (HomologicalComplex.homologyMap · i)
+      (ChainComplex.linearYonedaObjMap_comp_linearYonedaFunctor_map k β g)).trans
+      (HomologicalComplex.homologyMap_comp _ _ i))
+
+/-- Coefficient maps commute with the maps induced by chain maps after extending along an
+embedding `e` of complex shapes: postcomposing with `g : Y ⟶ Z` and precomposing with
+`β : X ⟶ X'` can be done in either order. -/
+@[reassoc]
+lemma _root_.ChainComplex.extendMap_linearYonedaObjMap_comp_extendMap_linearYonedaFunctor_map
+    {X X' : ChainComplex C α} (β : X ⟶ X') {Y Z : C} (g : Y ⟶ Z) {ι : Type*}
+    {c : ComplexShape ι} (e : (ComplexShape.up α).Embedding c) :
+    HomologicalComplex.extendMap (X'.linearYonedaObjMap k g) e ≫
+        HomologicalComplex.extendMap ((linearYonedaFunctor k Z).map β.op) e =
+      HomologicalComplex.extendMap ((linearYonedaFunctor k Y).map β.op) e ≫
+        HomologicalComplex.extendMap (X.linearYonedaObjMap k g) e :=
+  (HomologicalComplex.extendMap_comp _ _ e).symm.trans
+    ((congrArg (HomologicalComplex.extendMap · e)
+      (ChainComplex.linearYonedaObjMap_comp_linearYonedaFunctor_map k β g)).trans
+      (HomologicalComplex.extendMap_comp _ _ e))
 
 /-- The coefficient map sends the class of a cocycle to the class of its image. -/
 @[simp]

@@ -11,6 +11,7 @@ public import TauCeti.RingTheory.PowerSeries.Substitution
 import Mathlib.RingTheory.Adjoin.Singleton
 import TauCeti.RingTheory.PowerSeries.Trunc
 public import TauCeti.RingTheory.Nilpotent.Exp.Basic
+import TauCeti.RingTheory.Nilpotent.Pi
 
 /-!
 # Finite logarithms of unipotent elements
@@ -22,6 +23,8 @@ from one is nilpotent are in bijection. The bijection respects nilpotency bounds
 then `(exp a - 1) ^ n = 0` (`IsNilpotent.pow_exp_sub_one_eq_zero`), and if `(u - 1) ^ n = 0` then
 `log u ^ n = 0`, so for each `n` the exponential maps `{a | a ^ n = 0}` onto `{u | (u - 1) ^ n = 0}`
 (`IsNilpotent.image_exp_setOf_pow_eq_zero`).
+On a product of rings the finite logarithm is computed componentwise (`IsNilpotent.log_prodMk`),
+as is the exponential (`IsNilpotent.exp_prodMk`).
 These polynomial identities apply in particular to strictly upper-triangular and
 upper-unitriangular matrices, without topology or convergence assumptions.
 
@@ -87,6 +90,13 @@ theorem map_log {B F : Type*} [Ring B] [Module ℚ B]
   obtain ⟨n, hn⟩ := ha
   have hn' : (f a - 1) ^ n = 0 := by simpa using congrArg f hn
   simp [log_eq_sum hn, log_eq_sum hn', map_rat_smul]
+
+/-- The finite logarithm of a pair of unipotent elements is computed componentwise. -/
+theorem log_prodMk {B : Type*} [Ring B] [Module ℚ B] {a : A} {b : B}
+    (ha : IsNilpotent (a - 1)) (hb : IsNilpotent (b - 1)) :
+    log (a, b) = (log a, log b) := by
+  have h : IsNilpotent ((a, b) - 1) := Prod.isNilpotent_iff.2 ⟨ha, hb⟩
+  exact Prod.ext (map_log h (RingHom.fst A B)) (map_log h (RingHom.snd A B))
 
 /-- The finite logarithm of a unipotent element is nilpotent. -/
 theorem isNilpotent_log {a : A} (ha : IsNilpotent (a - 1)) : IsNilpotent (log a) := by

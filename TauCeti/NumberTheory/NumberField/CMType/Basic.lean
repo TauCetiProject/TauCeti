@@ -33,6 +33,8 @@ complex. In particular `ℚ` has no CM type.
 * `TauCeti.CMType E`: the CM types on `E`, a `SetLike` family of sets of embeddings `E →+* ℂ`.
 * `star Φ`: the complementary CM type `ιΦ = {conj ∘ φ : φ ∈ Φ}`, whose embeddings are those not in
   `Φ`; this makes `CMType E` an `InvolutiveStar`.
+* `TauCeti.CMType.evaluation Φ`: simultaneous evaluation `E →+* (Φ → ℂ)`,
+  `a ↦ (φ(a))_{φ ∈ Φ}`, at the embeddings of `Φ`.
 * `TauCeti.CMType.ofPair φ`: the CM type `{φ}` when the embeddings are exactly `φ` and its
   distinct conjugate, as for an imaginary quadratic field.
 * `TauCeti.CMType.induced Φ₀ f`: the CM type induced along `f : E₀ →+* E` by a CM type `Φ₀` on
@@ -202,6 +204,17 @@ instance {K : Type*} [Field K] [IsTotallyComplex K] : Nonempty (CMType K) :=
 /-- `ℚ` has no CM type: its only complex embedding is real. -/
 instance : IsEmpty (CMType ℚ) :=
   ⟨fun Φ ↦ Φ.ringHom_star_ne_self (Rat.castHom ℂ) (Subsingleton.elim _ _)⟩
+
+/-! ### Simultaneous evaluation -/
+
+/-- Simultaneous evaluation `a ↦ (φ(a))_{φ ∈ Φ}` of `E` at the embeddings of the CM type `Φ`. -/
+noncomputable def evaluation (Φ : CMType E) : E →+* Φ → ℂ :=
+  RingHom.pi fun φ : Φ ↦ (φ : E →+* ℂ)
+
+/-- The coordinates of the evaluation of `a` are the values `φ(a)`. -/
+@[simp]
+theorem evaluation_apply (Φ : CMType E) (a : E) (φ : Φ) : Φ.evaluation a φ = (φ : E →+* ℂ) a :=
+  (rfl)
 
 /-! ### The complementary type -/
 

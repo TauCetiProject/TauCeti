@@ -84,8 +84,7 @@ theorem closure_periph0_periph1 :
     Subgroup.closure {periph0, periph1} = ⊤ := by
   have h := FundamentalGroup.range_map_subtypeVal_sup_eq_top
     (by rw [isOpen_leftOpen.interior_eq, isOpen_rightOpen.interior_eq, leftOpen_union_rightOpen])
-    isPathConnected_leftOpen isPathConnected_rightOpen isPathConnected_leftOpen_inter_rightOpen
-    basePt_mem_leftOpen basePt_mem_rightOpen
+    isPathConnected_leftOpen_inter_rightOpen basePt_mem_leftOpen basePt_mem_rightOpen
   rw [range_map_leftOpen, range_map_rightOpen] at h
   rw [eq_top_iff, ← h]
   exact sup_le (Subgroup.zpowers_le.2 (Subgroup.subset_closure (mem_insert _ _)))

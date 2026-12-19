@@ -163,15 +163,15 @@ its coordinates in the basis `T_w` of the whole Hecke algebra. -/
 theorem parabolicBasis_repr_apply (J : Set (Fin (n - 1))) (x : parabolic (R := R) q J)
     (w : cs.parabolic J) :
     (parabolicBasis q cs J).repr x w = (basisTw q cs).repr x w := by
-  have key : Finsupp.lapply w ∘ₗ (parabolicBasis q cs J).repr.toLinearMap =
-      Finsupp.lapply w.val ∘ₗ (basisTw q cs).repr.toLinearMap ∘ₗ
+  have key : FunLike.evalLinearMap _ _ w ∘ₗ (parabolicBasis q cs J).repr.toLinearMap =
+      FunLike.evalLinearMap _ _ w.val ∘ₗ (basisTw q cs).repr.toLinearMap ∘ₗ
         (parabolic (R := R) q J).val.toLinearMap :=
     (parabolicBasis q cs J).ext fun v ↦ by
       have h := (basisTw (R := R) q cs).repr_self (v : W)
       rw [coe_basisTw] at h
       simp only [LinearMap.coe_comp, Function.comp_apply, LinearEquiv.coe_toLinearMap,
-        Module.Basis.repr_self, Finsupp.lapply_apply, AlgHom.toLinearMap_apply, Subalgebra.coe_val,
-        coe_parabolicBasis_apply, h]
+        Module.Basis.repr_self, FunLike.evalLinearMap_apply, AlgHom.toLinearMap_apply,
+        Subalgebra.coe_val, coe_parabolicBasis_apply, h]
       exact (Finsupp.single_apply_left Subtype.val_injective _ _ _).symm
   exact LinearMap.congr_fun key x
 

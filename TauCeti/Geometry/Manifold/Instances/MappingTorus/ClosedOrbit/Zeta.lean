@@ -32,7 +32,7 @@ in the Novikov completion `Nov(K, H₁(Y_φ; ℤ), N)` along the time period hom
 sums with the Lefschetz numbers `L(φⁿ)`; this is how the fixed-point form compares the orbit zeta
 function with the homological zeta function
 (`TauCeti/Geometry/Manifold/Instances/MappingTorus/ClosedOrbit/Lefschetz.lean`). The Lefschetz
-formula itself is not proved here.
+formula itself is `TauCeti.intCast_finsum_sign_det_id_sub_fixedPointDerivative_eq_lefschetzNumber`.
 
 This file proves that the fixed-point form is the orbit zeta function
 (`TauCeti.NovikovSeries.orbitZeta`) of the periodic orbits of `φ`, labelled by the return maps:

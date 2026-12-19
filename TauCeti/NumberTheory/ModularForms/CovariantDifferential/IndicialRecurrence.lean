@@ -6,6 +6,7 @@ Authors: Joseph Tooby-Smith
 module
 
 public import TauCeti.NumberTheory.ModularForms.QExpansion.Eisenstein
+public import TauCeti.RingTheory.PowerSeries.Basic
 public import TauCeti.RingTheory.PowerSeries.CoeffProd
 public import TauCeti.RingTheory.PowerSeries.Derivative
 

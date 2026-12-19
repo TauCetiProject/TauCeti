@@ -36,6 +36,12 @@ with prescribed limits at `±∞`.
   same period as the loops (`TauCeti.periodic_loopInterpolation`), equal to `x` for `s ≤ 0` and to
   `x'` for `s ≥ 1` (`TauCeti.loopInterpolation_of_nonpos` and
   `TauCeti.loopInterpolation_of_one_le`), hence near `s < 0` and near `s > 1`.
+* `TauCeti.add_sum_smoothTransition_smul_sub_of_mem_Icc`: for points `a 0, …, a (L + 1)` of a
+  module over a real algebra `R`, the path `x ↦ a 0 + ∑_{i ≤ L} ψ(x - i) (a (i + 1) - a i)` is the
+  combination `(1 - ψ(x - j)) a j + ψ(x - j) a (j + 1)` for `x ∈ [j, j + 1]`, so it runs along the
+  smooth paths of the segments from `a j` to `a (j + 1)` one after the other. It equals `a 0` for
+  `x ≤ 0` and `a (L + 1)` for `x ≥ L + 1` (`TauCeti.add_sum_smoothTransition_smul_sub_of_nonpos`
+  and `TauCeti.add_sum_smoothTransition_smul_sub_of_le`).
 -/
 
 public section
@@ -150,5 +156,57 @@ theorem eventuallyEq_loopInterpolation_of_one_lt_fst (x x' : ℝ → E) {z : ℝ
     (hz : 1 < z.1) : loopInterpolation x x' =ᶠ[𝓝 z] fun w ↦ x' w.2 :=
   eventually_of_mem ((isOpen_lt continuous_const continuous_fst).mem_nhds hz) fun w hw ↦
     loopInterpolation_of_one_le x x' (s := w.1) (le_of_lt hw) w.2
+
+/-! ### Smooth paths through finitely many points -/
+
+section Polygonal
+
+variable {R X : Type*} [Ring R] [Algebra ℝ R] [AddCommGroup X] [Module R X] (a : ℕ → X)
+
+/-- The smooth path `x ↦ a 0 + ∑_{i ≤ L} ψ(x - i) (a (i + 1) - a i)` through the points
+`a 0, …, a (L + 1)` equals `a 0` for `x ≤ 0`: every weight vanishes. -/
+theorem add_sum_smoothTransition_smul_sub_of_nonpos (L : ℕ) {x : ℝ} (hx : x ≤ 0) :
+    a 0 + ∑ i ∈ Finset.range (L + 1),
+      algebraMap ℝ R (Real.smoothTransition (x - i)) • (a (i + 1) - a i) = a 0 := by
+  refine add_eq_left.2 (Finset.sum_eq_zero fun i _ ↦ ?_)
+  rw [Real.smoothTransition.zero_of_nonpos (by linarith [Nat.cast_nonneg (α := ℝ) i]), map_zero,
+    zero_smul]
+
+/-- The smooth path `x ↦ a 0 + ∑_{i ≤ L} ψ(x - i) (a (i + 1) - a i)` through the points
+`a 0, …, a (L + 1)` equals `a (L + 1)` for `x ≥ L + 1`: every weight is `1`, and the sum
+telescopes. -/
+theorem add_sum_smoothTransition_smul_sub_of_le {L : ℕ} {x : ℝ} (hx : (L : ℝ) + 1 ≤ x) :
+    a 0 + ∑ i ∈ Finset.range (L + 1),
+      algebraMap ℝ R (Real.smoothTransition (x - i)) • (a (i + 1) - a i) = a (L + 1) := by
+  rw [Finset.sum_congr rfl fun i hi ↦ ?_, Finset.sum_range_sub, add_sub_cancel]
+  have hi : (i : ℝ) + 1 ≤ L + 1 := by exact_mod_cast Finset.mem_range.1 hi
+  rw [Real.smoothTransition.one_of_one_le (by linarith), map_one, one_smul]
+
+/-- On `[j, j + 1]`, the smooth path `x ↦ a 0 + ∑_{i ≤ L} ψ(x - i) (a (i + 1) - a i)` through the
+points `a 0, …, a (L + 1)` is the combination `(1 - τ) a j + τ a (j + 1)` with `τ = ψ(x - j)`:
+the terms `i < j` have weight `1` and telescope to `a j - a 0`, and the terms `i > j` have weight
+`0`. In a normed space this is `TauCeti.smoothSegmentPath (a j) (a (j + 1)) (x - j)`. -/
+theorem add_sum_smoothTransition_smul_sub_of_mem_Icc {L j : ℕ} (hj : j ≤ L) {x : ℝ}
+    (hx : x ∈ Icc (j : ℝ) (j + 1)) :
+    a 0 + ∑ i ∈ Finset.range (L + 1),
+      algebraMap ℝ R (Real.smoothTransition (x - i)) • (a (i + 1) - a i) =
+    algebraMap ℝ R (1 - Real.smoothTransition (x - j)) • a j +
+      algebraMap ℝ R (Real.smoothTransition (x - j)) • a (j + 1) := by
+  have hlt : ∑ i ∈ Finset.range j,
+      algebraMap ℝ R (Real.smoothTransition (x - i)) • (a (i + 1) - a i) = a j - a 0 := by
+    rw [← Finset.sum_range_sub]
+    refine Finset.sum_congr rfl fun i hi ↦ ?_
+    have hi : (i : ℝ) + 1 ≤ j := by exact_mod_cast Finset.mem_range.1 hi
+    rw [Real.smoothTransition.one_of_one_le (by linarith [hx.1]), map_one, one_smul]
+  have hgt : ∑ i ∈ Finset.Ico (j + 1) (L + 1),
+      algebraMap ℝ R (Real.smoothTransition (x - i)) • (a (i + 1) - a i) = 0 :=
+    Finset.sum_eq_zero fun i hi ↦ by
+      have hi : (j : ℝ) + 1 ≤ i := by exact_mod_cast (Finset.mem_Ico.1 hi).1
+      rw [Real.smoothTransition.zero_of_nonpos (by linarith [hx.2]), map_zero, zero_smul]
+  rw [← Finset.sum_range_add_sum_Ico _ (Nat.lt_succ_of_le hj), Finset.sum_range_succ, hlt, hgt,
+    map_sub, map_one, sub_smul, one_smul, smul_sub]
+  abel
+
+end Polygonal
 
 end TauCeti

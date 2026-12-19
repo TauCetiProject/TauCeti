@@ -95,13 +95,13 @@ noncomputable def equivZeroAtInfty : E ≃L[K] C₀(I, K) :=
 theorem equivZeroAtInfty_symm_apply (a : C₀(I, K)) :
     (he.equivZeroAtInfty ht hb hδ hl).symm a = ∑' i, a i • e i := by
   simp only [equivZeroAtInfty, ContinuousLinearEquiv.symm_symm,
-    ContinuousLinearEquiv.coeFn_ofBijective, linearCombination_apply]
+    ContinuousLinearEquiv.coeFn_ofBijective, linearCombination_apply, lp.coe_mk]
 
 /-- Coordinates reconstruct the vector by unconditional summation. -/
 theorem hasSum_equivZeroAtInfty (x : E) :
     HasSum (fun i ↦ he.equivZeroAtInfty ht hb hδ hl x i • e i) x := by
   simpa only [← equivZeroAtInfty_symm_apply he ht hb hδ hl,
-    ContinuousLinearEquiv.symm_apply_apply] using
+    ContinuousLinearEquiv.symm_apply_apply, lp.coe_mk] using
     (summable_smul (he.equivZeroAtInfty ht hb hδ hl x) ⟨e, hb⟩).hasSum
 
 /-- The model-space coordinates agree with those of the associated unconditional Schauder basis. -/
@@ -130,7 +130,7 @@ theorem equivZeroAtInfty_apply_basis [DecidableEq I] (i : I) :
     he.equivZeroAtInfty ht hb hδ hl (e i) = single i 1 := by
   apply (he.equivZeroAtInfty ht hb hδ hl).symm.injective
   simp only [ContinuousLinearEquiv.symm_apply_apply, equivZeroAtInfty_symm_apply]
-  simpa only [linearCombination_apply, one_smul] using
+  simpa only [linearCombination_apply, one_smul, lp.coe_mk] using
     (linearCombination_single (R := K) ⟨e, hb⟩ i 1).symm
 
 /-- The coordinates are the coefficients of every unconditional expansion in the basis. -/

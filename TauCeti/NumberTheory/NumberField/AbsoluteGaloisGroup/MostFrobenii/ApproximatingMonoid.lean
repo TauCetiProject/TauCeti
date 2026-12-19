@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.MostFrobenii.Attached
+public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.MostFrobenii.Attached.Basic
 public import TauCeti.Topology.Algebra.ApproximatingMonoid
 import TauCeti.LinearAlgebra.Charpoly.Trace
 import TauCeti.RepresentationTheory.Continuous.LimitOfTraces

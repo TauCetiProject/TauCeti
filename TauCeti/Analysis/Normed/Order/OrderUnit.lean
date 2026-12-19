@@ -10,6 +10,7 @@ public import Mathlib.Analysis.Normed.Operator.Basic
 public import Mathlib.Analysis.Normed.Order.Lattice
 public import Mathlib.Topology.ContinuousMap.Compact
 public import Mathlib.Topology.ContinuousMap.Ordered
+import TauCeti.Algebra.Order.Group.Lattice
 
 /-!
 # Order units and the order-unit norm
@@ -353,6 +354,31 @@ theorem norm_le_norm_of_le_of_nonneg (h : IsOrderUnitNorm e) (hab : a ≤ b) (ha
   (h.norm_le_iff (norm_nonneg b)).2
     ⟨(neg_nonpos.2 (h.smul_nonneg (norm_nonneg b))).trans ha,
       hab.trans (h.le_norm_smul b)⟩
+
+section Lattice
+
+variable {F : Type*} [NormedAddCommGroup F] [Module ℝ F] [Lattice F]
+  [IsOrderedAddMonoid F] {v x y : F}
+
+/-- An order-unit norm on a lattice-ordered additive group is solid. -/
+theorem hasSolidNorm (h : IsOrderUnitNorm v) : HasSolidNorm F where
+  solid x y hxy :=
+    (h.norm_le_iff (a := x) (norm_nonneg y)).2
+      (TauCeti.abs_le.1 (hxy.trans (TauCeti.abs_le.2
+        ((h.norm_le_iff (norm_nonneg y)).1 le_rfl))))
+
+/-- An order-unit norm takes suprema of nonnegative vectors to maxima of their norms. -/
+theorem norm_sup (h : IsOrderUnitNorm v) (hx : 0 ≤ x) (hy : 0 ≤ y) :
+    ‖x ⊔ y‖ = max ‖x‖ ‖y‖ := by
+  have hm := (norm_nonneg x).trans (le_max_left ‖x‖ ‖y‖)
+  have hx' := (h.norm_le_iff hm).1 (le_max_left ‖x‖ ‖y‖)
+  have hy' := (h.norm_le_iff hm).1 (le_max_right ‖x‖ ‖y‖)
+  exact le_antisymm ((h.norm_le_iff hm).2
+    ⟨hx'.1.trans le_sup_left, sup_le hx'.2 hy'.2⟩)
+    (max_le (h.norm_le_norm_of_le_of_nonneg le_sup_left hx)
+      (h.norm_le_norm_of_le_of_nonneg le_sup_right hy))
+
+end Lattice
 
 /-- The order is recovered from an order-unit norm and its unit: `a` is nonnegative exactly when
 `‖‖a‖ • e - a‖ ≤ ‖a‖`. -/

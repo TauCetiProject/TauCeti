@@ -11,6 +11,7 @@ public import Mathlib.RingTheory.MvPolynomial.MonomialOrder
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Basic
 public import TauCeti.LinearAlgebra.Matrix.MvPolynomial.Subst
 public import TauCeti.LinearAlgebra.Matrix.Triangular
+import Mathlib.RingTheory.MvPolynomial.Tower
 import TauCeti.LinearAlgebra.Matrix.Block
 import TauCeti.RingTheory.MvPolynomial.DeterminantalIdeal
 
@@ -76,6 +77,10 @@ multiplies a leading minor by the diagonal entries of `A` and `B` on that segmen
   `TauCeti.mvPolynomialMatrixRep_leadingMinorProd_of_unitriangular` (both unipotent
   radicals fix `Δ_λ`) and `TauCeti.mvPolynomialMatrixRep_diagGL_leadingMinorProd` (the torus acts
   through the weight `(-c, c)`) are the two halves of this statement.
+* `TauCeti.aeval_leadingMinorProd_mul_mul`: the same weight property for the values of `Δ_λ`
+  at matrices with entries in a commutative `R`-algebra, with its one-sided forms
+  `TauCeti.aeval_leadingMinorProd_mul_of_isLowerTriangular` and
+  `TauCeti.aeval_leadingMinorProd_mul_of_isUpperTriangular`.
 * `TauCeti.isHomogeneous_leadingMinorProd`: `Δ_λ` is homogeneous of degree `∑ⱼ cⱼ`.
 * `TauCeti.monic_rename_toLex_leadingMinorProd` and
   `TauCeti.degree_rename_toLex_leadingMinorProd`: for the row-major lexicographic order, `Δ_λ` is
@@ -319,6 +324,41 @@ theorem mvPolynomialSubst_leadingMinorProd {A B : Matrix ι ι R} (hA : A.IsLowe
   refine prod_congr rfl fun a _ ↦ ?_
   rw [map_pow, mvPolynomialSubst_mvPolynomialMinor_of_isLowerTriangular_of_isUpperTriangular hA hB
     fun _ _ hji hi ↦ hji.trans hi, smul_eq_C_mul, mul_pow, map_pow]
+
+/-- **Products of leading principal minors at a product of matrices.** For a lower triangular
+`L` and an upper triangular `U` with entries in a commutative `R`-algebra, the value of `Δ_λ` at
+`L * Z * U` is `∏ⱼ (L j j * U j j) ^ cⱼ` times its value at `Z`. -/
+theorem aeval_leadingMinorProd_mul_mul {S : Type*} [CommRing S] [Algebra R S]
+    {L U : Matrix ι ι S} (hL : L.IsLowerTriangular) (hU : U.IsUpperTriangular) (Z : Matrix ι ι S)
+    (m : ι → ℕ) :
+    aeval (fun ij : ι × ι ↦ (L * Z * U) ij.1 ij.2) (leadingMinorProd R m) =
+      (∏ j, (L j j * U j j) ^ leadingMinorWeight m j) *
+        aeval (fun ij : ι × ι ↦ Z ij.1 ij.2) (leadingMinorProd R m) := by
+  -- Evaluate the substitution identity over `S` at `Z`; `Δ_λ` has integer coefficients.
+  have h := congr(aeval (fun ij : ι × ι ↦ Z ij.1 ij.2)
+    $(mvPolynomialSubst_leadingMinorProd hL hU m))
+  rw [← map_leadingMinorProd (algebraMap R S)] at h
+  simpa [-map_leadingMinorProd, aeval_mvPolynomialSubst, aeval_map_algebraMap] using h
+
+/-- **Products of leading principal minors at a product with a lower triangular left factor.**
+For a lower triangular `L` with entries in a commutative `R`-algebra, the value of `Δ_λ` at
+`L * Z` is `∏ⱼ L j j ^ cⱼ` times its value at `Z`. -/
+theorem aeval_leadingMinorProd_mul_of_isLowerTriangular {S : Type*} [CommRing S] [Algebra R S]
+    {L : Matrix ι ι S} (hL : L.IsLowerTriangular) (Z : Matrix ι ι S) (m : ι → ℕ) :
+    aeval (fun ij : ι × ι ↦ (L * Z) ij.1 ij.2) (leadingMinorProd R m) =
+      (∏ j, L j j ^ leadingMinorWeight m j) *
+        aeval (fun ij : ι × ι ↦ Z ij.1 ij.2) (leadingMinorProd R m) := by
+  simpa using aeval_leadingMinorProd_mul_mul (R := R) hL blockTriangular_one Z m
+
+/-- **Products of leading principal minors at a product with an upper triangular right factor.**
+For an upper triangular `U` with entries in a commutative `R`-algebra, the value of `Δ_λ` at
+`Z * U` is `∏ⱼ U j j ^ cⱼ` times its value at `Z`. -/
+theorem aeval_leadingMinorProd_mul_of_isUpperTriangular {S : Type*} [CommRing S] [Algebra R S]
+    {U : Matrix ι ι S} (hU : U.IsUpperTriangular) (Z : Matrix ι ι S) (m : ι → ℕ) :
+    aeval (fun ij : ι × ι ↦ (Z * U) ij.1 ij.2) (leadingMinorProd R m) =
+      (∏ j, U j j ^ leadingMinorWeight m j) *
+        aeval (fun ij : ι × ι ↦ Z ij.1 ij.2) (leadingMinorProd R m) := by
+  simpa using aeval_leadingMinorProd_mul_mul (R := R) blockTriangular_one hU Z m
 
 /-- **The highest weight vectors `Δ_λ`.** For `g₁` lower triangular and `g₂` upper triangular,
 `(g₁, g₂) • Δ_λ = ∏ⱼ ((g₁⁻¹) j j * g₂ j j) ^ cⱼ • Δ_λ`. -/

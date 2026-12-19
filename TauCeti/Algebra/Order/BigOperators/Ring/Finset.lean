@@ -15,7 +15,7 @@ import TauCeti.Algebra.Order.Ring.Basic
 import TauCeti.Data.Finset.Max
 
 /-!
-# Bounds on finite sums: squares, growth, poles, signs, bipartition gaps, Bergström equality
+# Finite sums: squares, growth, poles, signs, weighted means, bipartition gaps, Bergström equality
 
 `Finset.sum_sq_le_sum_mul` bounds the sum of squares of nonnegative elements by their sum
 times a common upper bound, in a partially ordered semiring.
@@ -23,6 +23,9 @@ times a common upper bound, in a partially ordered semiring.
 along a monotone prefix in a partially ordered ring, bounding the sum of their squares by
 the endpoint difference `t n - t 0` times a common upper bound.
 These bounds convert sums of squared partition increments into mesh bounds by telescoping.
+
+`Finset.abs_sum_sum_mul_mul_le` bounds the absolute value of a bilinear sum by an entrywise
+bound on its coefficients times the two sums of absolute values of its arguments.
 
 `Finset.one_add_sum_le_prod` and `Finset.one_sub_sum_le_prod` are the product inequalities
 `1 + ∑ a i ≤ ∏ (1 + a i)` for nonnegative `a i` and `1 - ∑ a i ≤ ∏ (1 - a i)` for `a i ∈ [0, 1]`.
@@ -51,6 +54,17 @@ quotients.
 
 `Finset.sum_div_sub_lt_sum_div_sub` is the strict monotonicity of a sum of simple poles
 `∑ i ∈ s, w i / (f i - t)` with nonnegative weights, not all zero, in `t` above every pole.
+
+`Finset.sum_mul_sum_le_sum_mul_sum_of_nonneg_minors` is a `2 × 2` case of the Cauchy–Binet
+formula: if the products of the `2 × 2` minors `u₁ i * u₂ j - u₁ j * u₂ i` and
+`v₁ i * v₂ j - v₁ j * v₂ i` are nonnegative, then so is the minor
+`(∑ u₁ v₁) (∑ u₂ v₂) - (∑ u₁ v₂) (∑ u₂ v₁)` of the sums. Applied to Toeplitz matrices of
+coefficients, it is the step by which the coefficients of a product of normal polynomials
+inherit log-concavity.
+
+`Finset.sum_mul_div_sum_nonneg` shows that a weighted mean of nonnegative values with
+nonnegative weights is nonnegative, even when the weights sum to zero. The proof of the
+weighted Hardy inequality uses this bound.
 
 `TauCeti.forall_pos_or_exists_eq_zero_of_prod_range_nonneg`: in a linearly ordered semiring, if
 every partial product `∏ k < n, f k` of a sequence is nonnegative, then either every term is
@@ -84,6 +98,28 @@ was consulted.
 public section
 
 namespace Finset
+
+/-- The absolute value of a bilinear sum is at most the entrywise coefficient bound
+times upper bounds for the two sums of absolute values. -/
+theorem abs_sum_sum_mul_mul_le {ι κ R : Type*} [Ring R] [LinearOrder R] [IsOrderedRing R]
+    (s : Finset ι) (t : Finset κ) (B : ι → κ → R) (V : ι → R) (W : κ → R) {C a c : R}
+    (hB : ∀ i ∈ s, ∀ j ∈ t, |B i j| ≤ C) (hC : 0 ≤ C)
+    (hV : (∑ i ∈ s, |V i|) ≤ a) (hW : (∑ j ∈ t, |W j|) ≤ c) :
+    |∑ i ∈ s, ∑ j ∈ t, B i j * V i * W j| ≤ C * a * c := by
+  calc
+    _ ≤ ∑ i ∈ s, |∑ j ∈ t, B i j * V i * W j| := abs_sum_le_sum_abs _ _
+    _ ≤ ∑ i ∈ s, ∑ j ∈ t, |B i j * V i * W j| :=
+      sum_le_sum fun i _ ↦ abs_sum_le_sum_abs _ _
+    _ ≤ ∑ i ∈ s, ∑ j ∈ t, C * |V i| * |W j| := by
+      refine sum_le_sum fun i hi ↦ sum_le_sum fun j hj ↦ ?_
+      simp only [abs_mul]
+      exact mul_le_mul_of_nonneg_right
+        (mul_le_mul_of_nonneg_right (hB i hi j hj) (abs_nonneg _)) (abs_nonneg _)
+    _ = C * (∑ i ∈ s, |V i|) * ∑ j ∈ t, |W j| := by
+      simp only [← mul_sum, ← sum_mul]
+    _ ≤ _ := mul_le_mul (mul_le_mul_of_nonneg_left hV hC) hW
+      (sum_nonneg fun _ _ ↦ abs_nonneg _)
+      (mul_nonneg hC ((sum_nonneg fun _ _ ↦ abs_nonneg _).trans hV))
 
 /-- The product of `1 + a i` bounds one plus the sum of the nonnegative terms `a i`. -/
 theorem one_add_sum_le_prod {ι R : Type*} [CommSemiring R] [PartialOrder R] [IsOrderedRing R]
@@ -185,6 +221,40 @@ theorem sum_div_sub_lt_sum_div_sub {ι K : Type*} [Field K] [LinearOrder K] [IsS
   rcases (hw i hi).lt_or_eq with h | h
   · exact (key h hi).le
   · simp [← h]
+
+/-- A weighted mean of nonnegative values with nonnegative weights is nonnegative,
+including when the weights sum to zero. -/
+theorem sum_mul_div_sum_nonneg {ι K : Type*} [DivisionSemiring K] [LinearOrder K]
+    [IsStrictOrderedRing K] {s : Finset ι} {w a : ι → K} (hw : ∀ i ∈ s, 0 ≤ w i)
+    (ha : ∀ i ∈ s, 0 ≤ a i) : 0 ≤ (∑ i ∈ s, w i * a i) / ∑ i ∈ s, w i :=
+  div_nonneg (sum_nonneg fun i hi ↦ mul_nonneg (hw i hi) (ha i hi)) (sum_nonneg hw)
+
+/-- **A `2 × 2` Cauchy–Binet inequality.** If for all `i, j ∈ s` the `2 × 2` minors
+`u₁ i * u₂ j - u₁ j * u₂ i` and `v₁ i * v₂ j - v₁ j * v₂ i` have a nonnegative product, then the
+minor `(∑ u₁ v₁) (∑ u₂ v₂) - (∑ u₁ v₂) (∑ u₂ v₁)` of the sums is nonnegative. Twice that minor is
+the sum of these products over all `i, j ∈ s`. -/
+theorem sum_mul_sum_le_sum_mul_sum_of_nonneg_minors {ι R : Type*} [CommRing R] [LinearOrder R]
+    [IsStrictOrderedRing R] (s : Finset ι) (u₁ u₂ v₁ v₂ : ι → R)
+    (h : ∀ i ∈ s, ∀ j ∈ s, 0 ≤ (u₁ i * u₂ j - u₁ j * u₂ i) * (v₁ i * v₂ j - v₁ j * v₂ i)) :
+    (∑ i ∈ s, u₁ i * v₂ i) * (∑ i ∈ s, u₂ i * v₁ i) ≤
+      (∑ i ∈ s, u₁ i * v₁ i) * (∑ i ∈ s, u₂ i * v₂ i) := by
+  set G : ι → ι → R := fun i j ↦ u₁ i * v₁ i * (u₂ j * v₂ j) - u₁ i * v₂ i * (u₂ j * v₁ j)
+  have hG : ∑ i ∈ s, ∑ j ∈ s, G i j =
+      (∑ i ∈ s, u₁ i * v₁ i) * (∑ i ∈ s, u₂ i * v₂ i) -
+        (∑ i ∈ s, u₁ i * v₂ i) * (∑ i ∈ s, u₂ i * v₁ i) := by
+    simp only [G, sum_sub_distrib, sum_mul_sum]
+  -- each product of minors is `G i j + G j i`
+  have hsum : ∑ i ∈ s, ∑ j ∈ s, (u₁ i * u₂ j - u₁ j * u₂ i) * (v₁ i * v₂ j - v₁ j * v₂ i) =
+      2 * ∑ i ∈ s, ∑ j ∈ s, G i j := by
+    rw [two_mul]
+    nth_rw 2 [sum_comm]
+    rw [← sum_add_distrib]
+    refine sum_congr rfl fun i _ ↦ ?_
+    rw [← sum_add_distrib]
+    exact sum_congr rfl fun j _ ↦ by simp only [G]; ring
+  have h0 : 0 ≤ 2 * ∑ i ∈ s, ∑ j ∈ s, G i j :=
+    hsum ▸ sum_nonneg fun i hi ↦ sum_nonneg fun j hj ↦ h i hi j hj
+  exact sub_nonneg.1 (hG ▸ nonneg_of_mul_nonneg_right h0 two_pos)
 
 end Finset
 

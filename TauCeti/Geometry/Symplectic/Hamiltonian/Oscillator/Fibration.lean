@@ -221,7 +221,7 @@ theorem periodLattice_oscillatorEnergies (hm : ∀ i, 0 < m i) (hν : ∀ i, 0 <
     simp [L, div_eq_inv_mul]
   rw [(isLagrangianTorusFibration_oscillatorEnergies hm hν).periodLattice_eq_closure_of_actionAngle
     (2 * π) _ hΦ hΦσ (a := L ∘ Subtype.val) (fun y ↦ (hΦa y).trans (hL _).symm)
-    fun _ ↦ hΦi.injOn]
+    c hΦi.injOn]
   congr 2
   funext j
   ext v

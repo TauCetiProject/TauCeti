@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.Flux.TwoParameter
 public import TauCeti.Geometry.Symplectic.Manifold.SymplecticMap
-public import TauCeti.Geometry.Symplectic.StandardCompatible
+public import TauCeti.Geometry.Symplectic.Standard.Compatible
 import TauCeti.Geometry.Manifold.MFDeriv.Curve
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 import TauCeti.Geometry.Symplectic.Manifold.Plane

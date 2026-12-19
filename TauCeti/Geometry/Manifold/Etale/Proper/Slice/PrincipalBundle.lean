@@ -45,9 +45,11 @@ of `P` have the same image exactly when an arrow carries one to the other
 (`TauCeti.sliceBundleMap_eq_sliceBundleMap_iff`), and `π` is onto exactly when every orbit of `G`
 meets the image of `σ` (`TauCeti.surjective_sliceBundleMap_iff`), as it does for a covering family
 of slices. Then the orbits of the arrows on `P` are in bijection with the points of `M`, and the
-right action of `G` descends to `z · k = k⁻¹ • z`. For a locally free action of a torus on a
-regular level of a moment map, the bundle is intended to serve as the level principal torus bundle
-of locally free reduction; this file does not prove that identification.
+right action of `G` descends to `z · k = k⁻¹ • z`. Written as a left action of the action groupoid
+`G ⋉ M` along `π`, this right action makes `P` the Morita bibundle between the pullback and
+`G ⋉ M` (`TauCeti.Geometry.Manifold.Etale.Proper.Slice.Bibundle`). For a locally free action of a
+torus on a regular level of a momentum map, the bundle is intended to serve as the level principal
+torus bundle of locally free reduction; this file does not prove that identification.
 
 When the slice map is a `C^n` local diffeomorphism and `G` is a Lie group, `π` is a `C^n` local
 diffeomorphism too, as the slice map composed with the diffeomorphism `(x, t) ↦ (t⁻¹, x)`
@@ -71,6 +73,7 @@ smoothly on it (`CategoryTheory.InducedCategory.contMDiff_label_of_isLocalDiffeo
 * `TauCeti.sliceBundleMap_mk_mul`: it intertwines the right actions.
 * `TauCeti.sliceBundleMap_eq_sliceBundleMap_iff`: its fibres are the orbits of the arrows.
 * `TauCeti.surjective_sliceBundleMap_iff`: it is onto exactly when the slices meet every orbit.
+* `TauCeti.contMDiff_sliceBundleMap`: it is smooth when `σ` is.
 * `TauCeti.isLocalDiffeomorph_sliceBundleMap`: it is a local diffeomorphism.
 * `TauCeti.isLieGroupoidAction_inducedActionCategoryProd`: for a proper action, the arrows act
   smoothly.
@@ -116,6 +119,16 @@ theorem contMDiff_sliceBundleProj {E H F K : Type*} [NormedAddCommGroup E] [Norm
     [ChartedSpace H G] [TopologicalSpace X] [ChartedSpace K X] (σ : X → M) :
     ContMDiff (J.prod I) J n (sliceBundleProj G σ) :=
   contMDiff_fst
+
+/-- The projection `(x, t) ↦ x` of the principal bundle onto the objects is a submersion. -/
+theorem isSubmersion_sliceBundleProj {E H F K : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [NormedAddCommGroup F] [NormedSpace ℝ F]
+    [TopologicalSpace K] {J : ModelWithCorners ℝ F K} {n : ℕ∞ω} [TopologicalSpace G]
+    [ChartedSpace H G] [IsManifold I n G] [TopologicalSpace X] [ChartedSpace K X]
+    [IsManifold J n X] (σ : X → M) :
+    Manifold.IsSubmersion (J.prod I) J n (sliceBundleProj G σ) := by
+  rw [show sliceBundleProj G σ = Prod.fst from funext (sliceBundleProj_apply σ)]
+  exact Manifold.isSubmersion_fst
 
 namespace GroupoidAction
 
@@ -236,6 +249,13 @@ variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSp
   {J : ModelWithCorners ℝ F K} {n : ℕ∞ω}
   [TopologicalSpace G] [ChartedSpace H G] [TopologicalSpace M] [ChartedSpace H' M]
   [TopologicalSpace X] [ChartedSpace K X] {σ : X → M}
+
+/-- **The map to `M` is smooth.** If `G` is a `C^n` Lie group acting `C^n` on `M` and `σ` is `C^n`,
+then so is `(x, t) ↦ t⁻¹ • σ x`. -/
+theorem contMDiff_sliceBundleMap [LieGroup I n G] [ContMDiffSMul I I' n G M]
+    (hσ : ContMDiff J I' n σ) : ContMDiff (J.prod I) I' n (sliceBundleMap σ : X × G → M) :=
+  ContMDiffSMul.contMDiff_smul.comp (((contMDiff_inv I n).comp contMDiff_snd).prodMk
+    (hσ.comp contMDiff_fst))
 
 /-- **The map to `M` is a local diffeomorphism.** If `G` is a `C^n` Lie group and the slice map
 `(h, y) ↦ h • σ y` is a `C^n` local diffeomorphism `G × X → M`, then so is

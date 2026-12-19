@@ -20,6 +20,10 @@ particular an event of the conditioning σ-algebra has conditional probability
 and the conditional expectations of measurable indicators determine the kernel
 almost everywhere. When the conditioning σ-algebra is trivial for a probability
 measure, almost every conditional law is the measure itself.
+
+`Measurable.ae_of_ae_condExpKernel` transfers an almost sure property from the
+conditional laws to the original measure. The parameter can depend on the
+conditioning point.
 -/
 
 public section
@@ -74,6 +78,22 @@ theorem measure_eq_lintegral_condExpKernel (hm : m ≤ mX) {s : Set X} (hs : Mea
   rw [Measure.bind_apply hs (Kernel.aemeasurable _),
     lintegral_trim hm (Kernel.measurable_coe _ hs)] at h
   exact h.symm
+
+/-- Suppose `f` is measurable for the sub-σ-algebra `m` and its target has measurable
+equality. Assume that the event `{x | p x (f x)}` is measurable. If `p y (f x)` holds
+for almost every `y` under almost every conditional law at `x`, then `p x (f x)` holds
+almost everywhere under the original measure. -/
+theorem _root_.Measurable.ae_of_ae_condExpKernel
+    {Y : Type*} [MeasurableSpace Y] [MeasurableEq Y] {f : X → Y} {p : X → Y → Prop}
+    (hf : Measurable[m] f) (hm : m ≤ mX) (hp : MeasurableSet {x | p x (f x)})
+    (h : ∀ᵐ x ∂μ, ∀ᵐ y ∂condExpKernel μ m x, p y (f x)) :
+    ∀ᵐ x ∂μ, p x (f x) := by
+  have hs : MeasurableSet {x | ¬p x (f x)} := hp.compl
+  rw [ae_iff, measure_eq_lintegral_condExpKernel hm hs]
+  apply lintegral_eq_zero_of_ae_eq_zero
+  filter_upwards [h, ae_ae_eq_condExpKernel_of_measurable (μ := μ) hm hf] with x hx he
+  exact (ae_iff (p := fun y ↦ p y (f y))).mp
+    ((hx.and he).mono fun y hy ↦ (congrArg (p y) hy.2).mpr hy.1)
 
 /-- The integral of an integrable function is the average of its conditional integrals. -/
 theorem integral_eq_integral_condExpKernel (hm : m ≤ mX) {F : Type*} [NormedAddCommGroup F]

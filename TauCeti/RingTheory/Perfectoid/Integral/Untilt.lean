@@ -179,8 +179,7 @@ theorem isIntegralPerfectoid_quotient (hξ : ξ.IsDistinguished)
   let : Fact ¬IsUnit (p : WQ[ξ]) := ⟨hpu⟩
   let := hc
   have : IsAdicComplete ((span {ξ}).map constantCoeff) S := by
-    simpa only [Ideal.map_span, Set.image_singleton, constantCoeff_apply] using
-      (inferInstance : IsAdicComplete (span {ξ.coeff 0}) S)
+    rwa [map_constantCoeff_span_singleton]
   refine ⟨⟨WittVector.map ((span {ξ}).equivPreTiltQuotient : S →+* _) ξ, ?_⟩⟩
   simpa only [Ideal.map_span, Set.image_singleton] using
     (span {ξ}).ker_fontaineTheta_quotient_eq_map

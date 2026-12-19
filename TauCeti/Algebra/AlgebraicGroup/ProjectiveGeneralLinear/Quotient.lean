@@ -102,18 +102,9 @@ theorem exists_lift_conjugationMap (A : CommAlgCat.{u} R)
   choose g hg using h
   let S : s → Type u := fun c => Localization.Away (c : A)
   let φ : A →ₐ[R] ∀ c, S c := AlgHom.pi fun c => IsScalarTower.toAlgHom R A (S c)
-  have hφ : φ.toRingHom = RingHom.pi fun c : s => algebraMap A (S c) := by
-    ext
-    simp [φ, S]
+  obtain ⟨hflat, hfp⟩ := AlgHom.faithfullyFlat_finitePresentation_pi_localizationAway R s hs
   refine ⟨CommAlgCat.of R (∀ c, S c), CommAlgCat.ofHom φ,
-    AlgHom.pi fun c => (g c c.property).ofConv, ?_, ?_, ?_⟩
-  · rw [CommAlgCat.hom_ofHom, hφ]
-    refine RingHom.FaithfullyFlat.pi_algebraMap_localizationAway _ ?_
-    rwa [Subtype.range_coe_subtype, Finset.setOfPred_mem]
-  · have (c : s) : Algebra.FinitePresentation A (S c) :=
-      IsLocalization.Away.finitePresentation (c : A)
-    rw [CommAlgCat.hom_ofHom, hφ]
-    exact RingHom.finitePresentation_algebraMap.2 inferInstance
+    AlgHom.pi fun c => (g c c.property).ofConv, hflat, hfp, ?_⟩
   · ext x c
     have := DFunLike.congr_fun (congrArg ofConv (hg c c.property)) x
     rw [CommHopfAlgCat.Hom.mapPointsFunctor_app_apply_apply (conjugationMap n R)

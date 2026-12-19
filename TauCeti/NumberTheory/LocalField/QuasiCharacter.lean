@@ -128,6 +128,11 @@ theorem coe_normalizedAbsCpowCharacter_apply (s : ℂ) (x : Kˣ) :
       (((normalizedAbsoluteValue K (x : K) : ℚ≥0) : ℝ) : ℂ) ^ s := by
   simp [normalizedAbsCpowCharacter]
 
+/-- `ω₁(x) = |x|`. -/
+theorem coe_normalizedAbsCpowCharacter_one_apply (x : Kˣ) :
+    (normalizedAbsCpowCharacter K 1 x : ℂ) = ((normalizedAbsoluteValue K (x : K) : ℝ) : ℂ) := by
+  rw [coe_normalizedAbsCpowCharacter_apply, Complex.cpow_one]
+
 /-- The absolute value of `ω_s(x)` is `|x| ^ re s`. -/
 theorem norm_coe_normalizedAbsCpowCharacter_apply (s : ℂ) (x : Kˣ) :
     ‖(normalizedAbsCpowCharacter K s x : ℂ)‖ =

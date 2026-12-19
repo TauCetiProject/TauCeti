@@ -148,7 +148,7 @@ theorem rank_adjoin_modularFunctionJ_le :
       (MeromorphicFunction ((Gamma N).map sl2zToPSL2R).CompactifiedQuotient) =
       (Nat.card (modularFunctionActionZMod N).range.unop : Cardinal) := by
     rw [← Module.finrank_eq_rank, finrank_adjoin_coe_modularFunctionJ]
-  simpa only [hrank, Cardinal.lift_natCast, Cardinal.lift_le_nat_iff] using h
+  simpa only [hrank, Cardinal.lift_natCast, Cardinal.lift_le_natCast_iff] using h
 
 /-- Functions of level `N` with coefficients in `K` form a finite extension of `K(j)`. -/
 instance finiteDimensional_adjoin_modularFunctionJ :

@@ -43,7 +43,7 @@ theorem henselianRing_of_surjective (φ : R →+* S) (hφ : Function.Surjective 
   invertible derivative need not lift with the same properties. Multiplying g by a
   lift of the inverse derivative and correcting its constant and linear terms in
   ker φ gives a polynomial with value in I and derivative exactly one. Apply
-  Polynomial.exists_isRoot_sub_mem, the nonmonic form of Hensel's lemma, to this
+  HenselianRing.exists_isRoot, the nonmonic form of Hensel's lemma, to this
   corrected polynomial. -/
   have := _root_.isLocalHom_of_le_jacobson hJac
   obtain ⟨u, hu⟩ := isUnit_of_map_unit (Ideal.Quotient.mk (I.map φ)) _ hd
@@ -63,7 +63,7 @@ theorem henselianRing_of_surjective (φ : R →+* S) (hφ : Function.Surjective 
     ring
   have hderiv : h.derivative.eval a = 1 := by
     simp [h]
-  obtain ⟨x, hx, hxa⟩ := Polynomial.exists_isRoot_sub_mem (J := I) h
+  obtain ⟨x, hx, hxa⟩ := HenselianRing.exists_isRoot (I := I) (f := h)
     (heval ▸ I.mul_mem_left b hi) (by simp [hderiv])
   have hroot : φ b * (g.map φ).eval (φ x) = 0 := by
     have heq := congrArg φ hx.eq_zero

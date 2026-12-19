@@ -293,6 +293,12 @@ theorem mem_extChartPartialDiffeomorph_source (x : M) :
   simp only [mem_extChartAt_source, true_and]
   exact (ModelWithCorners.isInteriorPoint_iff (I := I)).symm
 
+/-- On a boundaryless manifold every point lies in the source of its restricted extended chart. -/
+@[simp high]
+theorem mem_extChartPartialDiffeomorph_source_self [BoundarylessManifold I M] (x : M) :
+    x ∈ (extChartPartialDiffeomorph I n x).source :=
+  (mem_extChartPartialDiffeomorph_source I n x).2 BoundarylessManifold.isInteriorPoint
+
 /-- The target of the restricted extended chart is the interior of the original chart target. -/
 @[simp]
 theorem extChartPartialDiffeomorph_target (x : M) :
@@ -475,16 +481,26 @@ variable {I : ModelWithCorners 𝕂 E H} {J : ModelWithCorners 𝕂 F G} {n : Wi
   (Φ : PartialDiffeomorph I J M N n)
 
 /-! The inverse `Φ.symm` of a partial diffeomorphism is the inverse of its underlying partial
-equivalence (`PartialDiffeomorph.symm_toPartialEquiv`). The next lemma states its left inverse law
-for `Φ.symm`, for use in `rw` and `simp only` without passing through `Φ.toPartialEquiv`; in term
-position the inherited fields `Φ.left_inv`, `Φ.map_target` and `Φ.right_inv` already apply. It is
-not `@[simp]`: `simp` already proves it by rewriting `Φ.symm` with
-`PartialDiffeomorph.symm_toPartialEquiv` and applying `PartialEquiv.left_inv`. -/
+equivalence (`PartialDiffeomorph.symm_toPartialEquiv`). The next lemmas state its left and right
+inverse laws for `Φ.symm`, for use in `rw` and `simp only` without passing through
+`Φ.toPartialEquiv`; in term position the inherited fields `Φ.left_inv`, `Φ.map_target` and
+`Φ.right_inv` already apply. They are not `@[simp]`: `simp` already proves them by rewriting
+`Φ.symm` with `PartialDiffeomorph.symm_toPartialEquiv` and applying `PartialEquiv.left_inv` and
+`PartialEquiv.right_inv`. -/
 
 /-- The inverse of a partial diffeomorphism undoes it on its source. -/
 theorem _root_.PartialDiffeomorph.symm_apply_apply {x : M} (hx : x ∈ Φ.source) :
     Φ.symm (Φ x) = x :=
   Φ.left_inv hx
+
+/-- A partial diffeomorphism undoes its inverse on its target. -/
+theorem _root_.PartialDiffeomorph.apply_symm_apply {y : N} (hy : y ∈ Φ.target) :
+    Φ (Φ.symm y) = y :=
+  Φ.right_inv hy
+
+/-- A partial diffeomorphism is continuous at every point of its source. -/
+theorem _root_.PartialDiffeomorph.continuousAt {x : M} (hx : x ∈ Φ.source) : ContinuousAt Φ x :=
+  Φ.toOpenPartialHomeomorph.continuousAt hx
 
 end InverseLaws
 

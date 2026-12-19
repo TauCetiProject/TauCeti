@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Coadjoint.Unitary.Betti
-public import TauCeti.Geometry.Symplectic.Coadjoint.Height.Perfect
 public import TauCeti.Geometry.Symplectic.Coadjoint.Height.RootPlane
 import TauCeti.Analysis.CStarAlgebra.Basic
 
@@ -136,7 +135,8 @@ theorem criticalPoints_orbitMap_unitaryGroupTorusPoint {x : ι → ℝ} (hx : Fu
       |>.criticalPoints_eq_preimage_orbitMap_coadjointRepresentation
       (Lie.lieInvariant_of_isInvariantForm_adjointRepresentation
         isInvariantForm_unitaryGroupTraceForm)
-      separatingLeft_unitaryGroupTraceForm (unitaryGroupRoot_unitaryGroupTorusPoint_ne_zero hx)]
+      separatingLeft_unitaryGroupTraceForm
+      (fun i _ ↦ unitaryGroupRoot_unitaryGroupTorusPoint_ne_zero hx i)]
   ext y
   simp only [Set.mem_preimage, Set.mem_image, SetLike.mem_coe, Set.mem_ofPred_eq]
   constructor
@@ -159,9 +159,7 @@ theorem isMorse_orbitMap_unitaryGroupTorusPoint {x : ι → ℝ} (hx : Function.
       fun y ↦ (Lie.coadjointRepresentation ℝ (Unitary.model (Matrix ι ι ℂ))
         (unitary (Matrix ι ι ℂ))).orbitMap ν y (unitaryGroupTorusPoint x) :=
   isRootPlaneDecomposition_unitaryGroupTraceForm.isMorse_orbitMap_coadjointRepresentation_apply
-    (Lie.lieInvariant_of_isInvariantForm_adjointRepresentation
-      isInvariantForm_unitaryGroupTraceForm)
-    separatingLeft_unitaryGroupTraceForm (unitaryGroupRoot_unitaryGroupTorusPoint_ne_zero hx)
+    (fun i _ ↦ unitaryGroupRoot_unitaryGroupTorusPoint_ne_zero hx i)
 
 omit [Fintype ι] in
 /-- A pair `a < b` is ordered the same way by the indicator `E_l` and by `x` exactly when it is

@@ -24,6 +24,14 @@ Equivalently, transport in `L^∨` and in `L` preserve the evaluation pairing
 Since the fundamental groupoid is a groupoid, reversing paths turns the contravariant functor
 `x ↦ Hom_R(L(x), R)` back into a covariant one.
 
+More generally, for an `R`-module `M` the **Hom system** `Hom_R(L, M)`
+(`TauCeti.LocalCoefficientSystem.homSystem`) has fibre the module of morphisms `L(x) ⟶ M` at `x`,
+and transports a morphism along `γ` by precomposing it with transport in `L` along `γ⁻¹`
+(`TauCeti.LocalCoefficientSystem.homSystem_map_hom_apply`). It is contravariant in `L`
+(`TauCeti.LocalCoefficientSystem.homSystemMap`). When the fibres of `L` live in the universe of `R`,
+the Hom system with values in `R` is the dual system
+(`TauCeti.LocalCoefficientSystem.dualIsoHomSystem`).
+
 The dual system is the coefficient system of the cochains dual to the chains with coefficients in
 `L`. In Morse theory, the twisted Morse boundary of `-f` with coefficients in `L^∨` is the signed
 transpose of the twisted Morse boundary of `f` with coefficients in `L` on an oriented manifold
@@ -33,6 +41,13 @@ transpose of the twisted Morse boundary of `f` with coefficients in `L` on an or
 
 * `TauCeti.LocalCoefficientSystem.dual`: the dual `x ↦ Hom_R(L(x), R)` of a local coefficient
   system.
+* `TauCeti.LocalCoefficientSystem.homSystem`: the Hom system `x ↦ Hom_R(L(x), M)`.
+* `TauCeti.LocalCoefficientSystem.homSystemMap`: the morphism of Hom systems induced by a morphism
+  of local coefficient systems.
+* `TauCeti.LocalCoefficientSystem.dualIsoHomSystem`: the dual system is the Hom system with values
+  in `R`.
+* `TauCeti.LocalCoefficientSystem.dualDualEval`: the evaluation morphism `L ⟶ L^∨∨`,
+  `a ↦ (φ ↦ φ a)`.
 
 ## Main results
 
@@ -42,6 +57,10 @@ transpose of the twisted Morse boundary of `f` with coefficients in `L` on an or
   reversed path is the dual map of transport along the path.
 * `TauCeti.LocalCoefficientSystem.eval_transport_transport_dual`: transport in the dual system and
   in `L` preserve the evaluation pairing.
+* `TauCeti.LocalCoefficientSystem.dual_map_hom_apply`: a morphism `γ` of the fundamental groupoid
+  acts on a linear form by precomposition with the action of `γ⁻¹` on `L`.
+* `TauCeti.LocalCoefficientSystem.bijective_dualDualEval_app_iff`: the evaluation morphism is
+  bijective at `x` exactly when the fibre `L(x)` is reflexive.
 
 ## References
 
@@ -49,6 +68,8 @@ transpose of the twisted Morse boundary of `f` with coefficients in `L` on an or
 -/
 
 public section
+
+open CategoryTheory
 
 universe u v w
 
@@ -113,5 +134,146 @@ theorem eval_transport_transport_dual {x y : X} (γ : Path.Homotopic.Quotient x 
   rw [transport_dual]
   -- The transported form evaluates `φ` on transport of `transport L γ a` back along `γ`.
   exact congrArg (Module.Dual.eval R _ · φ) ((transport L γ).symm_apply_apply a)
+
+/-- A morphism `γ` of the fundamental groupoid acts on the dual system by precomposition with the
+action of its inverse on `L`. -/
+theorem dual_map_hom_apply {x y : FundamentalGroupoid X} (γ : x ⟶ y)
+    (φ : Module.Dual R (L.obj x)) :
+    (L.dual.map γ).hom φ = φ ∘ₗ (L.map (CategoryTheory.inv γ)).hom := by
+  -- The reversed path class is a right inverse of `γ` (`Path.Homotopic.Quotient.trans_symm`),
+  -- hence its groupoid inverse.
+  rw [CategoryTheory.IsIso.inv_eq_of_hom_inv_id (Path.Homotopic.Quotient.trans_symm γ), dual_map]
+  exact LinearMap.ext fun a ↦
+    (LinearMap.dualMap_apply _ φ a).trans (congrArg φ (transport_apply L _ a))
+
+/-- **Evaluation into the double dual system.** The morphism of local systems `L ⟶ L^∨∨` whose
+component at `x` sends `a` to the form `φ ↦ φ a` on the dual fibre. It is natural because
+transport in `L^∨` and in `L` preserve the evaluation pairing. Fibres of `L` must live in a universe
+containing `R` for `L` and `L^∨∨` to be in the same category. -/
+noncomputable def dualDualEval (L : LocalCoefficientSystem.{u, v, max u w} R X) :
+    L ⟶ L.dual.dual where
+  app x := ModuleCat.ofHom (Module.Dual.eval R (L.obj x))
+  naturality x y γ := by
+    ext a : 2
+    refine LinearMap.ext fun φ ↦ ?_
+    simp only [dual_map, transport_dual_symm]
+    -- Both sides are the value of `φ` at the transport of `a` along `γ`. The components are
+    -- `ModuleCat.ofHom (Module.Dual.eval R (L.obj x))`, whose codomain `Dual R (Dual R (L.obj x))`
+    -- is the fibre `L.dual.dual.obj x` only after unfolding `LocalCoefficientSystem.dual`. So the
+    -- goal is not type-correct at the `implicit` transparency of `rw`: `rw [ModuleCat.hom_comp]`
+    -- finds no instance of its pattern, and the `simp` lemmas `ModuleCat.hom_comp`,
+    -- `ModuleCat.hom_ofHom` and `LinearMap.dualMap_apply` do not fire. `change` performs this
+    -- unfolding together with the composites in `ModuleCat` and the dual maps, leaving the action
+    -- `L.map γ` to be rewritten as transport.
+    change Module.Dual.eval R _ (L.map γ a) φ = Module.Dual.eval R _ (transport L γ a) φ
+    rw [transport_apply]
+
+/-- The evaluation into the double dual system sends `a` to the form `φ ↦ φ a`. The coercion to a
+function is that of the dual of the dual fibre `L^∨(x)`, as the fibres of `L^∨∨` are double duals
+only up to unfolding `TauCeti.LocalCoefficientSystem.dual`. -/
+@[simp]
+theorem dualDualEval_app_apply_apply (L : LocalCoefficientSystem.{u, v, max u w} R X)
+    (x : FundamentalGroupoid X) (a : L.obj x) (φ : Module.Dual R (L.obj x)) :
+    DFunLike.coe (F := Module.Dual R (L.dual.obj x)) (L.dualDualEval.app x a) φ = φ a :=
+  (rfl)
+
+/-- The evaluation into the double dual system is bijective at `x` exactly when the fibre `L(x)` is
+a reflexive module. -/
+theorem bijective_dualDualEval_app_iff (L : LocalCoefficientSystem.{u, v, max u w} R X)
+    (x : FundamentalGroupoid X) :
+    Function.Bijective (L.dualDualEval.app x).hom ↔ Module.IsReflexive R (L.obj x) :=
+  ⟨fun h ↦ ⟨h⟩, fun _ ↦ Module.bijective_dual_eval R (L.obj x)⟩
+
+section HomSystem
+
+variable (L : LocalCoefficientSystem.{u, v, w} R X) (M : ModuleCat.{w} R)
+
+/-- **The Hom system** `Hom_R(L, M)` of a local coefficient system `L` with values in an
+`R`-module `M`. Its fibre at `x` is the module of morphisms `L(x) ⟶ M`, and a path class `γ` acts
+by precomposition with the action of its inverse on `L`. -/
+-- The body is exposed: statements about the Hom system read its fibres as modules of morphisms.
+@[expose]
+noncomputable def homSystem : LocalCoefficientSystem.{u, v, w} R X where
+  obj x := ModuleCat.of R (L.obj x ⟶ M)
+  map γ := ModuleCat.ofHom (Linear.leftComp R M (L.map (inv γ)))
+  map_id x := by
+    ext φ
+    simp
+  map_comp γ δ := by
+    ext φ
+    simp
+
+/-- The fibre of the Hom system at `x` is the module of morphisms `L(x) ⟶ M`. -/
+theorem homSystem_obj (x : FundamentalGroupoid X) :
+    (L.homSystem M).obj x = ModuleCat.of R (L.obj x ⟶ M) :=
+  (rfl)
+
+/-- A path class `γ` acts on the Hom system by precomposition with the action of `γ⁻¹` on `L`. -/
+@[simp]
+theorem homSystem_map_hom_apply {x y : FundamentalGroupoid X} (γ : x ⟶ y)
+    (φ : (L.homSystem M).obj x) :
+    ((L.homSystem M).map γ).hom φ = (L.map (inv γ) ≫ φ : L.obj y ⟶ M) :=
+  (rfl)
+
+variable {L} {K : LocalCoefficientSystem.{u, v, w} R X}
+
+/-- The morphism of Hom systems `Hom_R(K, M) ⟶ Hom_R(L, M)` induced by a morphism `η : L ⟶ K` of
+local coefficient systems: precomposition with `η` on every fibre. -/
+def homSystemMap (η : L ⟶ K) : K.homSystem M ⟶ L.homSystem M where
+  app x := ModuleCat.ofHom (Linear.leftComp R M (η.app x))
+  naturality x y γ := by
+    ext φ
+    -- Both sides precompose `φ` with a side of the naturality square of `η` at `γ⁻¹`.
+    exact (η.naturality_assoc (inv γ) φ).symm
+
+/-- On a fibre, the morphism of Hom systems induced by `η` is precomposition with `η`. -/
+@[simp]
+theorem homSystemMap_app_hom_apply (η : L ⟶ K) (x : FundamentalGroupoid X)
+    (φ : (K.homSystem M).obj x) :
+    ((homSystemMap M η).app x).hom φ = (η.app x ≫ φ : L.obj x ⟶ M) :=
+  (rfl)
+
+/-- The identity of `L` induces the identity of its Hom system. -/
+@[simp]
+theorem homSystemMap_id (L : LocalCoefficientSystem.{u, v, w} R X) :
+    homSystemMap M (𝟙 L) = 𝟙 _ := by
+  ext x φ
+  exact Category.id_comp (φ : L.obj x ⟶ M)
+
+/-- Taking Hom systems is contravariant: a composite induces the composite in the opposite
+order. -/
+@[simp, reassoc]
+theorem homSystemMap_comp {N : LocalCoefficientSystem.{u, v, w} R X} (η : L ⟶ K) (θ : K ⟶ N) :
+    homSystemMap M (η ≫ θ) = homSystemMap M θ ≫ homSystemMap M η := by
+  ext x φ
+  exact Category.assoc (η.app x) (θ.app x) (φ : N.obj x ⟶ M)
+
+/-- **The dual system is a Hom system.** When the fibres of `L` live in the universe of `R`, the
+dual system of `L` is its Hom system with values in `R`: a linear form on `L(x)` is a morphism
+`L(x) ⟶ R` of modules. -/
+noncomputable def dualIsoHomSystem (L : LocalCoefficientSystem.{u, v, u} R X) :
+    L.dual ≅ L.homSystem (ModuleCat.of R R) :=
+  NatIso.ofComponents (fun x ↦ (ModuleCat.homLinearEquiv (M := L.obj x)
+      (N := ModuleCat.of R R)).symm.toModuleIso) fun γ ↦ by
+    ext φ : 2
+    -- Both systems transport by precomposition with the action of `γ⁻¹` on `L`.
+    exact ModuleCat.hom_ext (dual_map_hom_apply L γ φ)
+
+/-- The comparison of the dual system with the Hom system reads a linear form as a morphism. -/
+@[simp]
+theorem dualIsoHomSystem_hom_app_hom_apply (L : LocalCoefficientSystem.{u, v, u} R X)
+    (x : FundamentalGroupoid X) (φ : Module.Dual R (L.obj x)) :
+    (L.dualIsoHomSystem.hom.app x).hom φ = (ModuleCat.ofHom φ : L.obj x ⟶ ModuleCat.of R R) :=
+  (rfl)
+
+/-- The inverse comparison of the Hom system with the dual system reads a morphism as a linear
+form. -/
+@[simp]
+theorem dualIsoHomSystem_inv_app_hom_apply (L : LocalCoefficientSystem.{u, v, u} R X)
+    (x : FundamentalGroupoid X) (φ : L.obj x ⟶ ModuleCat.of R R) :
+    (L.dualIsoHomSystem.inv.app x).hom φ = φ.hom :=
+  (rfl)
+
+end HomSystem
 
 end TauCeti.LocalCoefficientSystem

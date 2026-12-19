@@ -8,6 +8,7 @@ module
 public import Mathlib.AlgebraicGeometry.Limits
 public import Mathlib.AlgebraicGeometry.Noetherian
 public import Mathlib.AlgebraicGeometry.Morphisms.ClosedImmersion
+public import Mathlib.Topology.LocallyConstant.Basic
 public import TauCeti.Topology.ContinuousMap.Sigma
 
 /-!
@@ -23,7 +24,12 @@ used to work one summand at a time:
 * `TauCeti.AlgebraicGeometry.sigmaι_apply_mem_range_sigmaι_iff`: the point `Sigma.ι X i x` lies in
   the summand `X j` only for `j = i`;
 * `TauCeti.AlgebraicGeometry.isClopen_range_sigmaι`: each summand is open and closed, so each
-  coprojection is a closed immersion (`TauCeti.AlgebraicGeometry.isClosedImmersion_sigmaι`);
+  coprojection is a closed immersion (`TauCeti.AlgebraicGeometry.isClosedImmersion_sigmaι`), and
+  so are the inclusions of the two summands of a binary coproduct
+  (`TauCeti.AlgebraicGeometry.isClosedImmersion_coprodInl`,
+  `TauCeti.AlgebraicGeometry.isClosedImmersion_coprodInr`);
+* `TauCeti.AlgebraicGeometry.sigmaIndex`: the locally constant summand index of a point, whose
+  fibres are the summands (`TauCeti.AlgebraicGeometry.sigmaIndex_fiber`);
 * `TauCeti.AlgebraicGeometry.exists_range_subset_range_sigmaι`: a morphism from a connected scheme
   to `∐ X` lands in a single summand;
 * `TauCeti.AlgebraicGeometry.locallyFinite_range_sigmaι`: the summands form a locally finite
@@ -73,10 +79,53 @@ theorem isClopen_range_sigmaι (i : σ) : IsClopen (Set.range (Sigma.ι X i)) :=
   rw [h]
   exact isOpen_iUnion fun j ↦ isOpen_iUnion fun _ ↦ (Sigma.ι X j).isOpenEmbedding.isOpen_range
 
+/-- The summand chosen for a point of a summand is that summand. -/
+private theorem choose_sigmaι_jointly_surjective (i : σ) (x : X i) :
+    (sigmaι_jointly_surjective X (Sigma.ι X i x)).choose = i := by
+  obtain ⟨y, hy⟩ := (sigmaι_jointly_surjective X (Sigma.ι X i x)).choose_spec
+  exact congrArg Sigma.fst ((sigmaι_eq_iff X _ _ _ _).mp hy)
+
+/-- The fibres of the chosen summand index are the summands. -/
+private theorem preimage_choose_sigmaι_jointly_surjective (i : σ) :
+    (fun x ↦ (sigmaι_jointly_surjective X x).choose) ⁻¹' {i} = Set.range (Sigma.ι X i) := by
+  ext x
+  obtain ⟨j, y, rfl⟩ := sigmaι_jointly_surjective X x
+  simp only [Set.mem_preimage, Set.mem_singleton_iff, choose_sigmaι_jointly_surjective,
+    sigmaι_apply_mem_range_sigmaι_iff]
+
+/-- The index of the summand containing a point of a coproduct of schemes, as a locally constant
+function: its fibres are the clopen summands. -/
+noncomputable def sigmaIndex : LocallyConstant ↑(∐ X) σ where
+  toFun x := (sigmaι_jointly_surjective X x).choose
+  isLocallyConstant := IsLocallyConstant.iff_isOpen_fiber.mpr fun i ↦
+    (preimage_choose_sigmaι_jointly_surjective X i).symm ▸ (isClopen_range_sigmaι X i).isOpen
+
+/-- A point of the summand `X i` has summand index `i`. -/
+@[simp]
+theorem sigmaIndex_ι (i : σ) (x : X i) : sigmaIndex X (Sigma.ι X i x) = i :=
+  choose_sigmaι_jointly_surjective X i x
+
+/-- The fibre of the summand index over `i` is the summand `X i`. -/
+@[simp]
+theorem sigmaIndex_fiber (i : σ) : sigmaIndex X ⁻¹' {i} = Set.range (Sigma.ι X i) :=
+  preimage_choose_sigmaι_jointly_surjective X i
+
 /-- The coprojections of a coproduct of schemes are closed immersions: they are open immersions
 with closed range. -/
 instance isClosedImmersion_sigmaι (i : σ) : IsClosedImmersion (Sigma.ι X i) :=
   .of_isPreimmersion _ (isClopen_range_sigmaι X i).isClosed
+
+/-- The inclusion of the first summand of a binary coproduct of schemes is a closed immersion. -/
+instance isClosedImmersion_coprodInl (Y Z : Scheme.{u}) :
+    IsClosedImmersion (coprod.inl : Y ⟶ Y ⨿ Z) := by
+  rw [← ι_left_coprodIsoSigma_inv]
+  infer_instance
+
+/-- The inclusion of the second summand of a binary coproduct of schemes is a closed immersion. -/
+instance isClosedImmersion_coprodInr (Y Z : Scheme.{u}) :
+    IsClosedImmersion (coprod.inr : Z ⟶ Y ⨿ Z) := by
+  rw [← ι_right_coprodIsoSigma_inv]
+  infer_instance
 
 /-- The summands of a coproduct of schemes form a locally finite family: the summand containing a
 point is a neighbourhood of it meeting no other summand. -/

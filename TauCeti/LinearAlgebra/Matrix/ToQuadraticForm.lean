@@ -35,6 +35,7 @@ kept apart from the signature theory so that consumers needing only these rules 
 * `Matrix.toQuadraticForm'_add`: the quadratic form is additive in the matrix.
 * `Matrix.toQuadraticForm'_transpose`: a matrix and its transpose carry the same form.
 * `Matrix.toQuadraticForm'_add_transpose`: the form of `A + Aᵀ` is twice the form of `A`.
+* `Matrix.toQuadraticForm'_single`: the form at a standard basis vector is the diagonal entry.
 * `Matrix.toQuadraticForm'_diagonal`: a diagonal matrix gives a weighted sum of squares.
 * `Matrix.isometryEquivCongr_apply`, `Matrix.isometryEquivFromBlocks_apply`,
   `Matrix.isometryEquivFromBlocksOfMulEq_apply`,
@@ -92,6 +93,13 @@ theorem toQuadraticForm'_neg (A : Matrix ι ι R) :
     (-A).toQuadraticForm' = -A.toQuadraticForm' := by
   ext x
   simp [toQuadraticForm'_apply, neg_mulVec]
+
+/-- The quadratic form of a matrix at a standard basis vector is the corresponding diagonal
+entry. -/
+@[simp]
+theorem toQuadraticForm'_single (A : Matrix ι ι R) (i : ι) :
+    A.toQuadraticForm' (Pi.single i 1) = A i i := by
+  simp [toQuadraticForm'_apply]
 
 /-- The quadratic form of a diagonal matrix is the corresponding weighted sum of squares. -/
 theorem toQuadraticForm'_diagonal (d : ι → R) :

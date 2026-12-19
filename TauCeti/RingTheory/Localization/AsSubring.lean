@@ -17,12 +17,14 @@ its elements are exactly the quotients `a / s` with `s ∈ S`, and that the loca
 Dedekind domain, so realized, is again a Dedekind domain. For the localization at a prime `P`, the
 hypothesis `S ≤ A⁰` holds for any ring with a fraction field. The underlying map
 `Localization.mapToFractionRing` from a localization of `A` at `S` to a total ring of fractions of
-`A` is injective, for any commutative ring `A`.
+`A` is injective, for any commutative ring `A`, and sends each fraction `a / s` to `a / s`.
 
 ## Main results
 
 * `Localization.mapToFractionRing_injective`: the map from a localization at non-zero-divisors to
   a total ring of fractions is injective.
+* `Localization.mapToFractionRing_mk'`: that map sends the fraction `a / s` to the fraction
+  `a / s`.
 * `Ideal.primeCompl_le_nonZeroDivisors_of_isFractionRing`: the complement of a prime ideal of a
   ring with a fraction field consists of non-zero-divisors.
 * `Ideal.algebraMap_ne_zero_of_notMem`: an element outside an ideal has nonzero image in the
@@ -49,6 +51,13 @@ theorem mapToFractionRing_injective (hS : S ≤ A⁰) :
     Function.Injective (mapToFractionRing K S B hS) :=
   (IsLocalization.lift_injective_iff _).2 fun a b ↦ by
     rw [(IsLocalization.injective B hS).eq_iff, (IsFractionRing.injective A K).eq_iff]
+
+/-- The map from a localization of `A` at a submonoid `S` of non-zero-divisors to a total ring of
+fractions `K` of `A` sends the fraction `a / s` to the fraction `a / s` of `K`. -/
+theorem mapToFractionRing_mk' (hS : S ≤ A⁰) (a : A) (s : S) :
+    mapToFractionRing K S B hS (IsLocalization.mk' B a s) =
+      IsLocalization.mk' K a ⟨s, hS s.property⟩ := by
+  apply IsLocalization.lift_mk'
 
 end Localization
 

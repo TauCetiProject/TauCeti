@@ -72,6 +72,7 @@ defined, it agrees with Mathlib's multipliers.
 * `SchwartzMap.coeFn_fourierMultiplierCLM_toLp`: for a Schwartz symbol `σ`, `T_σ` is
   convolution with the Schwartz kernel `𝓕⁻ σ`, that is `T_σ f x = ∫ 𝓕⁻ σ (x - y) • f y` for
   almost every `x`. On Schwartz functions this is `SchwartzMap.fourierMultiplierCLM_eq_convolution`.
+  In convolution notation this is `SchwartzMap.coeFn_fourierMultiplierCLM_toLp_eq_convolution`.
 * `SchwartzMap.integral_fourierInv_sub_mul_fourierChar`: convolution with `𝓕⁻ σ` multiplies the
   character `𝐞 ⟪·, ξ⟫` by `σ ξ`.
 * `TauCeti.convolutionLp_eq_fourierMultiplierCLM`: convolution with an integrable kernel `k` is
@@ -500,6 +501,16 @@ theorem _root_.SchwartzMap.integral_fourierInv_sub_mul_fourierChar (σ : 𝓢(E,
   rw [← Real.fourier_eq, ← SchwartzMap.fourier_coe, FourierTransform.fourier_fourierInv_eq,
     mul_comm]
 
+/-- The `L²` multiplier with a Schwartz symbol `σ` is almost everywhere the convolution
+`𝓕⁻ σ ⋆ f`. This is `SchwartzMap.coeFn_fourierMultiplierCLM_toLp` in convolution notation. -/
+theorem _root_.SchwartzMap.coeFn_fourierMultiplierCLM_toLp_eq_convolution (σ : 𝓢(E, ℂ))
+    (f : Lp F 2 (volume : Measure E)) :
+    fourierMultiplierCLM F (σ.toLp ∞) f =ᵐ[volume]
+      (𝓕⁻ (σ : E → ℂ) ⋆[lsmul ℂ ℂ, volume] (f : E → F)) := by
+  filter_upwards [σ.coeFn_fourierMultiplierCLM_toLp f] with x hx
+  rw [hx, convolution_lsmul, ← integral_sub_left_eq_self _ volume x]
+  simp_rw [sub_sub_cancel, SchwartzMap.fourierInv_coe]
+
 /-- **Young's inequality for an `L²` multiplier with Schwartz symbol.** For a Schwartz symbol `σ`,
 exponents `1 ≤ c, p` with `1/c + 1/p = 1 + 1/q` and every `f ∈ L²`,
 `‖T_σ f‖_q ≤ ‖𝓕⁻ σ‖_c ‖f‖_p`: `T_σ f` is the convolution of `f` with `𝓕⁻ σ`. Neither side is
@@ -510,12 +521,8 @@ theorem _root_.SchwartzMap.eLpNorm_fourierMultiplierCLM_toLp_le_of_inv_add_inv_e
     (hcpq : c⁻¹ + p⁻¹ = 1 + q⁻¹) :
     eLpNorm (fourierMultiplierCLM F (σ.toLp ∞) f) q volume ≤
       eLpNorm (𝓕⁻ (σ : E → ℂ)) c volume * eLpNorm f p volume := by
-  have hconv : fourierMultiplierCLM F (σ.toLp ∞) f =ᵐ[volume]
-      (𝓕⁻ (σ : E → ℂ) ⋆[lsmul ℂ ℂ, volume] (f : E → F)) := by
-    filter_upwards [σ.coeFn_fourierMultiplierCLM_toLp f] with x hx
-    rw [hx, convolution_lsmul, ← integral_sub_left_eq_self _ volume x]
-    simp_rw [sub_sub_cancel, SchwartzMap.fourierInv_coe]
-  rw [eLpNorm_congr_ae hconv, ← SchwartzMap.fourierInv_coe]
+  rw [eLpNorm_congr_ae (σ.coeFn_fourierMultiplierCLM_toLp_eq_convolution f),
+    ← SchwartzMap.fourierInv_coe]
   refine (eLpNorm_convolution_le_of_inv_add_inv_eq _ hc hp hcpq
     (𝓕⁻ σ).continuous.aestronglyMeasurable (Lp.aestronglyMeasurable f)).trans ?_
   grw [opENorm_lsmul_le, one_mul]

@@ -15,6 +15,7 @@ public import TauCeti.AlgebraicGeometry.Modules.SectionEvaluation
 import TauCeti.AlgebraicGeometry.IdealSheaf.Image.Pullback
 import TauCeti.AlgebraicGeometry.LineBundle.Endomorphisms
 import TauCeti.AlgebraicGeometry.LineBundle.Hom.Basic
+import TauCeti.AlgebraicGeometry.LineBundle.Pullback.Dual
 import TauCeti.AlgebraicGeometry.Modules.Pullback.InternalHom.Coherence
 import TauCeti.AlgebraicGeometry.VectorBundle.InternalHom.Pullback
 import TauCeti.CategoryTheory.Monoidal.InvertibleObject
@@ -38,6 +39,8 @@ bundle to a functional `F ⊗ L∨ ⟶ 𝒪_X` (`InvertibleSheaf.dualEvaluation`
 factors through `J ⊗ L`, where `J` is the image ideal of this functional, by an epimorphism
 (`InvertibleSheaf.toImageIdealSheafTensor`). For the evaluation of a family of sections on the
 free module, `J` is the base ideal of the family.
+For a map of line bundles, `InvertibleSheaf.comap_imageIdealSheaf_twistedToUnit` computes this
+image ideal after pullback.
 
 ## References
 
@@ -148,6 +151,16 @@ theorem zeroIdealSheaf_pullbackSections (f : Y ⟶ X) (s : Γ(L.obj, ⊤)) :
   -- image of the top open and the top open itself.
   erw [zeroIdealSheaf_def, zeroIdealSheaf_def, evaluationEquiv_apply, evaluationEquiv_apply]
   exact hbase
+
+/-- Pulling back the image ideal of the twist gives the image ideal of the pulled-back map. -/
+@[simp]
+theorem comap_imageIdealSheaf_twistedToUnit (A : InvertibleSheaf Y)
+    (j : X ⟶ Y) (B : InvertibleSheaf Y) (a : A.obj ⟶ B.obj) :
+    (twistedToUnit A B a).imageIdealSheaf.comap j =
+      (twistedToUnit ((pullback j).obj A) ((pullback j).obj B)
+        (((pullback j).map (ObjectProperty.homMk a : A ⟶ B)).hom)).imageIdealSheaf := by
+  rw [← Scheme.Modules.Hom.imageIdealSheaf_pullback, ← pullback_map_twistedToUnit_eq]
+  exact Scheme.Modules.Hom.imageIdealSheaf_comp_iso _ (pullbackTwistedToUnitSourceIso A j B)
 
 /-- The base scheme of a pulled-back family is the inverse image of the original base
 scheme. The family on the source consists of the specified sections pulled back along the map. -/

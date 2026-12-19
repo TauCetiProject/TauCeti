@@ -67,7 +67,7 @@ private theorem exists_eq_mul_add_of_coeff_window {P : D} {n : ℕ}
       rw [coeff_single_mul, hindex]
     have hsub (i : ℤ) (hi : i < b ∨ b + (m : ℤ) ≤ i) :
         (f - t * P).coeff (ofAdd i) = 0 := by
-      rw [coeff_sub, Finsupp.sub_apply, hcoeff]
+      rw [coeff_sub, sub_apply, hcoeff]
       by_cases he : i = b + (m : ℤ)
       · have : i - j = n := by dsimp [j]; omega
         rw [this, hmonic, he, smul_one, mul_one, sub_self]

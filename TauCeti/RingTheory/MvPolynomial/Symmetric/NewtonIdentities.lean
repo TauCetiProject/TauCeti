@@ -12,6 +12,7 @@ import Mathlib.Algebra.Module.BigOperators
 import Mathlib.Data.Multiset.Fintype
 import Mathlib.RingTheory.Polynomial.Vieta
 import Mathlib.Tactic.Ring
+import TauCeti.Data.Nat.Factorial.NatCast
 import TauCeti.RingTheory.MvPolynomial.Symmetric.Elementary
 
 /-!
@@ -164,9 +165,7 @@ theorem _root_.Multiset.esymm_mem_of_sum_map_pow_mem (s : Multiset S)
   rcases Nat.eq_zero_or_pos k with rfl | hk0
   · simp
   -- Newton's identity expresses `k * e_k` through lower `e_i` and the power sums `p_j`, `j ≤ k`.
-  have hu : IsUnit (k : K) :=
-    isUnit_of_dvd_unit (Nat.cast_dvd_cast (Nat.dvd_factorial hk0 hk)) hs
-  rw [← T.natCast_mul_mem_iff hu, Multiset.mul_esymm_eq_sum]
+  rw [← T.natCast_mul_mem_iff (hs.natCast_of_natCast_factorial hk0 hk), Multiset.mul_esymm_eq_sum]
   refine mul_mem (pow_mem (neg_mem (one_mem T)) _) (sum_mem fun a ha ↦ ?_)
   rw [mem_filter, mem_antidiagonal] at ha
   exact mul_mem (mul_mem (pow_mem (neg_mem (one_mem T)) _) (ih _ ha.2))

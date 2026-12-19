@@ -64,7 +64,7 @@ theorem kostantTorusMatrix_mem_range_iff [DecidableEq κ] (wt : Fin n → κ →
 
 /-- With divisible units, restriction along an injective lattice map preserves the image of the
 matrix torus. -/
-theorem range_kostantTorusMatrix_eq_of_injective [RootableBy Aˣ ℕ]
+theorem range_kostantTorusMatrix_eq_of_injective [IsRootableBy Aˣ ℕ]
     (wt : Fin n → κ → ℤ) {φ : (κ → ℤ) →ₗ[ℤ] (ν → ℤ)} (hφ : Function.Injective φ) :
     (kostantTorusMatrix M b (fun i => φ (wt i)) (A := A)).range =
       (kostantTorusMatrix M b wt (A := A)).range := by

@@ -8,7 +8,10 @@ module
 public import Mathlib.Analysis.Calculus.FDeriv.Add
 public import Mathlib.Analysis.Calculus.FDeriv.Basic
 public import Mathlib.Analysis.Calculus.FDeriv.Mul
+public import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Invertible
 import Mathlib.Analysis.Calculus.FDeriv.Congr
+import Mathlib.Analysis.Calculus.FDeriv.Const
+import Mathlib.Analysis.Normed.Operator.BoundedLinearMaps
 
 /-!
 # Differentiability criteria
@@ -35,6 +38,8 @@ scalar functions recover both functions as differentiable.
   most `C`, restating Mathlib's `norm_fderiv_le_of_lipschitz` for the extended norm.
 * `TauCeti.norm_fderiv_le_of_forall_norm_sub_le`: a bound `‖f (x + h) - f x‖ ≤ ‖h‖ K` for all
   small `h` bounds the derivative of `f` at `x` by `K`.
+* `ContinuousAt.eventually_differentiableAt_of_isInvertible_fderiv`: a function whose derivative
+  is continuous and invertible at a point is differentiable near that point.
 * `TauCeti.fderiv_eq_of_eqOn`: two functions differentiable at a point of a set with unique
   derivatives there, and agreeing on that set, have the same derivative at that point.
 -/
@@ -150,6 +155,17 @@ theorem ContinuousLinearMap.surjective_fderiv_of_surjective {𝕜 E F : Type*}
     [NormedSpace 𝕜 F] {A : E →L[𝕜] F} (hA : Function.Surjective A) (x : E) :
     Function.Surjective (fderiv 𝕜 A x) := by
   rwa [A.fderiv]
+
+open scoped Topology in
+/-- A function on a Banach space whose derivative is continuous and invertible at `x` is
+differentiable near `x`: the derivative stays invertible near `x`, and an invertible derivative
+certifies differentiability. -/
+theorem ContinuousAt.eventually_differentiableAt_of_isInvertible_fderiv {𝕜 E F : Type*}
+    [NontriviallyNormedField 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E] [CompleteSpace E]
+    [NormedAddCommGroup F] [NormedSpace 𝕜 F] {f : E → F} {x : E}
+    (hc : ContinuousAt (fderiv 𝕜 f) x) (hinv : (fderiv 𝕜 f x).IsInvertible) :
+    ∀ᶠ y in 𝓝 x, DifferentiableAt 𝕜 f y :=
+  (hc.eventually hinv.eventually_nhds).mono fun _ h ↦ differentiableAt_of_isInvertible_fderiv h
 
 /-- A `C`-Lipschitz function has derivative of extended norm at most `C` everywhere. -/
 theorem LipschitzWith.eNorm_fderiv_le (𝕜 : Type*) [NontriviallyNormedField 𝕜] {G H : Type*}

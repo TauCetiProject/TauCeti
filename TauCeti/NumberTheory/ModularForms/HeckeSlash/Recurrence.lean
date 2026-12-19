@@ -193,8 +193,8 @@ theorem qExpansion_coeff_heckeSlashGamma1CuspFormEnd_diagCosetGamma1_of_mem_cusp
         if p ∣ m then (χ (ZMod.unitOfCoprime p h) : ℂ) * (p : ℂ) ^ (k - 1) *
           (qExpansion 1 f).coeff (m / p) else 0 := by
   rw [qExpansion_coeff_heckeSlashGamma1CuspFormEnd_diagCosetGamma1_of_prime k hp f m,
-    diamondOpCuspNat_of_coprime k h, diamondOpCusp_apply_of_mem_cuspFormCharSpace k χ _ hf,
-    FunLike.coe_smul, ModularForm.qExpansion_smul one_pos
+    diamondOpCuspNat_of_coprime k h,
+    TauCeti.CuspForm.qExpansion_diamondOpCusp_of_mem_cuspFormCharSpace hf _ one_pos
       (TauCeti.one_mem_strictPeriods_Gamma1_map _)]
   refine congrArg _ (if_congr Iff.rfl ?_ rfl)
   rw [map_smul, smul_eq_mul]

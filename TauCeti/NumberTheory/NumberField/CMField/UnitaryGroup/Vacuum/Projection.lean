@@ -354,10 +354,8 @@ theorem projOn_apply_apply (f : W.spaceOfData s) (x : (n → InfiniteAdeleRing E
   -- and move `P^S` to this vector, where it acts by the indicator of `z`.
   obtain ⟨⟨y, z⟩, rfl⟩ := W.coordEquiv.surjective x
   have hx := W.dataHeisenbergRep_coordEquiv s y z (W.dataVacuum s)
-  have hz : W.α⁻¹ • (W.coordEquiv (y, z)).2 = z := by
-    rw [coordEquiv_apply, finCoord_apply, inv_smul_smul]
   rw [← innerSL_dataHeisenbergRep_dataVacuum, ← innerSL_projOn, hx, map_smul,
-    projOn_dataHeisenbergRep_realVec, projOn_finHeisenbergOp_dataVacuum, hz]
+    projOn_dataHeisenbergRep_realVec, projOn_finHeisenbergOp_dataVacuum, inv_smul_coordEquiv_snd]
   split_ifs
   · rw [← hx, innerSL_dataHeisenbergRep_dataVacuum]
   · simp
@@ -432,8 +430,6 @@ where `all` is the set of all finite places. -/
 theorem innerSL_dataVacuum_smul_dataVacuum (f : W.spaceOfData s) :
     ReproducingModel.innerSL (W.dataVacuum s) f • W.dataVacuum s =
       W.projReal s (W.projOn s Set.univ f) := by
-  have hv (u : W.spaceOfData s) : ReproducingModel.innerSL (W.dataVacuum s) u = u 0 := by
-    rw [dataVacuum_eq, ReproducingModel.innerSL_vacuum]
   -- on the real translates of the vacuum both sides are `e_∞(-y) · vac`
   have hreal (y : InfinitePlace E × n → ℂ) :
       ReproducingModel.innerSL (W.dataVacuum s)
@@ -446,9 +442,10 @@ theorem innerSL_dataVacuum_smul_dataVacuum (f : W.spaceOfData s) :
     have h1 : W.finVec z' - W.realVec y = W.coordEquiv (-y, z') := by
       rw [finVec_eq_coordEquiv, realVec_eq_coordEquiv, ← map_sub, Prod.mk_sub_mk, zero_sub,
         sub_zero]
-    simp only [hv, ReproducingModel.smul_apply, projReal_apply_coordEquiv, dataHeisenbergRep_apply,
-      HeisenbergDatum.apply_zero, adelicHeisenbergDatum_realVec_finVec, h0, h1, dataVacuum_apply,
-      adelicVacuum_coordEquiv, W.finiteVacuum_of_mem (zero_mem _), semichar_zero, Circle.coe_one]
+    simp only [innerSL_dataVacuum, ReproducingModel.smul_apply, projReal_apply_coordEquiv,
+      dataHeisenbergRep_apply, HeisenbergDatum.apply_zero, adelicHeisenbergDatum_realVec_finVec, h0,
+      h1, dataVacuum_apply, adelicVacuum_coordEquiv, W.finiteVacuum_of_mem (zero_mem _),
+      semichar_zero, Circle.coe_one]
     ring
   -- `⟨vac, f⟩ = ⟨vac, P^{all} f⟩`, so both sides are bounded linear maps of `P^{all} f`, and it
   -- suffices to compare them on the translates of the vacuum

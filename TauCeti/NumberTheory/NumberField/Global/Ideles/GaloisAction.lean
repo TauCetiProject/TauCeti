@@ -141,6 +141,20 @@ theorem ofFiniteIdele_map_finiteAdeleGaloisAction (σ : L ≃ₐ[K] L)
   · rw [adeleGaloisAction_snd, IdeleGroup.coe_ofFiniteIdele, IdeleGroup.coe_ofFiniteIdele,
       Units.coe_map, MonoidHom.coe_ofClass]
 
+/-- The idele with infinite part `σ a` and finite part `1` is `σ` applied to the idele with
+infinite part `a` and finite part `1`. -/
+theorem ofInfiniteIdele_map_infiniteAdeleGaloisAction (σ : L ≃ₐ[K] L)
+    (a : (InfiniteAdeleRing L)ˣ) :
+    IdeleGroup.ofInfiniteIdele (𝓞 L) L (Units.map (infiniteAdeleGaloisAction K L σ : _ →* _) a) =
+      σ • IdeleGroup.ofInfiniteIdele (𝓞 L) L a := by
+  refine Units.ext ?_
+  rw [coe_idele_smul]
+  refine Prod.ext ?_ ?_
+  · rw [adeleGaloisAction_fst, IdeleGroup.coe_ofInfiniteIdele, IdeleGroup.coe_ofInfiniteIdele,
+      Units.coe_map, MonoidHom.coe_ofClass]
+  · rw [adeleGaloisAction_snd, IdeleGroup.coe_ofInfiniteIdele, IdeleGroup.coe_ofInfiniteIdele]
+    exact (map_one _).symm
+
 /-- **The Galois action on principal ideles** is the Galois action on `Lˣ`. -/
 @[simp]
 theorem smul_unitEmbedding (σ : L ≃ₐ[K] L) (a : Lˣ) :

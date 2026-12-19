@@ -26,7 +26,9 @@ The `p`-curvature is functorial for horizontal maps: a horizontal linear map int
 `p`-curvatures along every derivation (`IsHorizontal.pCurvature`). Since the `p`-curvature is
 linear over the algebra and kills horizontal sections, it vanishes as soon as the horizontal
 sections span the module, for instance when the module has a basis of horizontal sections
-(`pCurvature_eq_zero_of_span_eq_top`).
+(`pCurvature_eq_zero_of_span_eq_top`). For a connection on the algebra itself, it vanishes as soon
+as it kills a non-zero-divisor, for instance a horizontal unit `u` as for `d - du/u`
+(`pCurvature_eq_zero_of_mem_nonZeroDivisors_of_apply_eq_zero`).
 
 * N. M. Katz, *Nilpotent connections and the monodromy theorem*, (5.0.4)–(5.0.9) and
   Proposition 5.2.
@@ -130,6 +132,19 @@ basis, the `p`-curvature vanishes along every derivation. -/
 theorem pCurvature_eq_zero_of_span_eq_top (D : Derivation R A A)
     (h : Submodule.span A {m : M | c m = 0} = ⊤) : c.pCurvature p D = 0 :=
   LinearMap.ext_on h fun _ hm ↦ c.pCurvature_apply_eq_zero_of_apply_eq_zero p D hm
+
+/-- A connection on `A` with a horizontal non-zero-divisor `u`, for instance a horizontal unit as
+for `d - du/u`, has vanishing `p`-curvature. -/
+theorem pCurvature_eq_zero_of_mem_nonZeroDivisors_of_apply_eq_zero
+    (c : ModuleConnection (KaehlerDifferential.D R A) A) (p : ℕ) [ExpChar A p] {u : A}
+    (hu : u ∈ nonZeroDivisors A) (hc : c u = 0) (D : Derivation R A A) :
+    c.pCurvature p D = 0 := by
+  -- By `A`-linearity `ψ(u) = u * ψ(1)`, and `ψ(u) = 0` since `u` is horizontal.
+  have hlin : c.pCurvature p D u = u * c.pCurvature p D 1 := by
+    simpa only [smul_eq_mul, mul_one] using (c.pCurvature p D).map_smul u 1
+  have h : u * c.pCurvature p D 1 = 0 :=
+    hlin ▸ c.pCurvature_apply_eq_zero_of_apply_eq_zero p D hc
+  exact LinearMap.ext_ring ((mul_left_mem_nonZeroDivisors_eq_zero_iff hu).mp h)
 
 variable {N : Type*} [AddCommGroup N] [Module A N] [Module R N] [IsScalarTower R A N]
 

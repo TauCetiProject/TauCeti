@@ -234,7 +234,7 @@ theorem signedDegreeOneMap_eq_zero_of_finsum_eq_zero
         ∑ᶠ y ∈ S p q, σ p q y = 0) :
     signedDegreeOneMap S σ hf₁ R = 0 := by
   refine Finsupp.lhom_ext fun p a ↦ Finsupp.ext fun q ↦ ?_
-  rw [signedDegreeOneMap_single_apply, LinearMap.zero_apply, Finsupp.coe_zero, Pi.zero_apply]
+  rw [signedDegreeOneMap_single_apply, LinearMap.zero_apply, FunLike.coe_zero, Pi.zero_apply]
   by_cases hind : manifoldMorseIndex 𝓘(ℝ, E) f₁ q = manifoldMorseIndex 𝓘(ℝ, E) f₀ p + 1
   · rw [signedDegreeOneCoeff_of_morseIndex_eq_add_one hind, h p q hind, Int.cast_zero, mul_zero]
   · rw [signedDegreeOneCoeff_eq_zero_of_morseIndex_ne_add_one hind, Int.cast_zero, mul_zero]
@@ -529,7 +529,7 @@ theorem signedMorseBoundary_comp_signedDegreeOneMap_add_eq_iff
     ← signedDegreeOneMap_signedMorseBoundary_single_apply h₀ hf₀ hf₁ _ _ (hS · _)]
   constructor
   · rintro rfl p q
-    rw [LinearMap.add_apply, LinearMap.comp_apply, LinearMap.comp_apply, Finsupp.add_apply]
+    rw [LinearMap.add_apply, LinearMap.comp_apply, LinearMap.comp_apply, add_apply]
   · intro h
     -- Both sides are linear, so it suffices to compare them on the critical points.
     exact Finsupp.lhom_ext' fun p ↦ LinearMap.ext_ring <| Finsupp.ext (h p)
@@ -597,7 +597,7 @@ theorem signedDegreeOneMapAt_eq_zero (hij : j ≠ i + 1) :
   refine Finsupp.lhom_ext fun p a ↦ Finsupp.ext fun q ↦ ?_
   rw [signedDegreeOneMapAt_single_apply, signedDegreeOneCoeff_eq_zero_of_morseIndex_ne_add_one
     (by rw [p.property, q.property]; exact hij), Int.cast_zero, mul_zero, LinearMap.zero_apply,
-    Finsupp.coe_zero, Pi.zero_apply]
+    FunLike.coe_zero, Pi.zero_apply]
 
 omit [FiniteDimensional ℝ E] [T2Space M] in
 /-- **The graded and total degree-one maps agree.** Including the chains of index `i` and of index

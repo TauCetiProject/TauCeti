@@ -46,6 +46,18 @@ theorem contentIdeal_le_iff {p : R[X]} {I : Ideal R} :
   rw [contentIdeal_def, span_le, coe_coeffs_subset_iff]
   exact fun n _ => h n
 
+/-- Coefficients indexed by any family of degrees covering the support generate the content
+ideal. -/
+theorem contentIdeal_eq_span_of_support_subset_range {ι : Type*} (p : R[X]) (u : ι → ℕ)
+    (hu : ↑p.support ⊆ Set.range u) :
+    p.contentIdeal = span (Set.range fun i ↦ p.coeff (u i)) := by
+  refine le_antisymm ?_
+    (span_le.mpr (Set.range_subset_iff.mpr fun i ↦ p.coeff_mem_contentIdeal (u i)))
+  rw [contentIdeal_def, span_le, coe_coeffs_subset_iff]
+  intro n hn
+  obtain ⟨i, rfl⟩ := hu (mem_support_iff.mpr hn)
+  exact subset_span ⟨i, rfl⟩
+
 /-- The content ideal of `p + q` lies in the supremum of the content ideals of `p` and `q`. -/
 theorem contentIdeal_add_le (p q : R[X]) :
     (p + q).contentIdeal ≤ p.contentIdeal ⊔ q.contentIdeal :=

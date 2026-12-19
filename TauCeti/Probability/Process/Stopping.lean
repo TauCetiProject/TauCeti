@@ -273,6 +273,14 @@ theorem stoppedProcess_bot {ι Ω E : Type*} [LinearOrder ι] [OrderBot ι]
   ext ω
   exact stoppedProcess_eq_of_le (by simp)
 
+/-- When time starts at zero, stopping preserves the value at zero. -/
+@[simp]
+theorem stoppedProcess_zero {ι Ω E : Type*} [LinearOrder ι] [Zero ι] [IsBotZeroClass ι]
+    (u : ι → Ω → E) (τ : Ω → WithTop ι) :
+    stoppedProcess u τ 0 = u 0 := by
+  let := IsBotZeroClass.toOrderBot ι
+  exact stoppedProcess_bot u τ
+
 /-- The increment of a stopped process from `i` to `Order.succ i` is the increment of the process
 on the event `{i < τ}` that the process has not stopped by time `i`, and zero elsewhere. -/
 theorem stoppedProcess_succ_sub_stoppedProcess {ι Ω β : Type*} [LinearOrder ι] [SuccOrder ι]
@@ -286,6 +294,14 @@ theorem stoppedProcess_succ_sub_stoppedProcess {ι Ω β : Type*} [LinearOrder �
     rcases lt_or_ge i k with hik | hki
     · simp [stoppedProcess, hτ, hik, hik.le, Order.succ_le_of_lt hik]
     · simp [stoppedProcess, hτ, hki.not_gt, hki, hki.trans (Order.le_succ i)]
+
+/-- The decrease of a stopped process from `i` to `Order.succ i` is the decrease of the process
+on the event `{i < τ}` and zero elsewhere. -/
+theorem stoppedProcess_sub_stoppedProcess_succ {ι Ω β : Type*} [LinearOrder ι] [SuccOrder ι]
+    [Nonempty ι] [AddGroup β] (u : ι → Ω → β) (τ : Ω → WithTop ι) (i : ι) :
+    stoppedProcess u τ i - stoppedProcess u τ (Order.succ i) =
+      {ω | (i : WithTop ι) < τ ω}.indicator (u i - u (Order.succ i)) := by
+  rw [← neg_sub, stoppedProcess_succ_sub_stoppedProcess u τ i, ← Set.indicator_neg', neg_sub]
 
 /-- The increment of a started process `u - u^τ` from `i` to `Order.succ i` is the increment of the
 process on the event `{τ ≤ i}` that the process has stopped by time `i`, and zero elsewhere. -/
@@ -385,7 +401,7 @@ theorem integrable_untopA_const_min {Ω : Type*} {_ : MeasurableSpace Ω} {P : M
     [IsFiniteMeasure P] {τ : Ω → WithTop ℝ≥0} (hτ : AEMeasurable τ P) (T : ℝ≥0) :
     Integrable (fun ω ↦ ((min (T : WithTop ℝ≥0) (τ ω)).untopA : ℝ)) P :=
   Integrable.of_bound
-    ((measurable_subtypeVal.comp
+    ((measurable_coe_nnreal_real.comp
       (measurable_const.min hτ.measurable_mk).untopA).aestronglyMeasurable.congr
       (hτ.ae_eq_mk.symm.fun_comp fun x : WithTop ℝ≥0 ↦ ((min (T : WithTop ℝ≥0) x).untopA : ℝ))) T
     (.of_forall fun ω ↦ by

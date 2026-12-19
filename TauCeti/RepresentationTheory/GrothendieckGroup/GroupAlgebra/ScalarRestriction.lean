@@ -111,7 +111,7 @@ private theorem equivFinsuppOfBasisLeft_asAlgebraHom_baseChange_mapRingHom
   rw [hmap, Representation.asAlgebraHom_baseChange_mapAlgHom]
   ext i
   rw [LinearMap.baseChange_eq_lTensor,
-    Module.Basis.equivFinsuppOfBasisLeft_lTensor_apply, Finsupp.smul_apply, hact]
+    Module.Basis.equivFinsuppOfBasisLeft_lTensor_apply, smul_apply, hact]
 
 end Equiv
 

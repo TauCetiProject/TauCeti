@@ -8,6 +8,9 @@ module
 public import Mathlib.Analysis.Convex.Basic
 public import Mathlib.Analysis.LocallyConvex.Basic
 public import Mathlib.Tactic.Linarith
+import Mathlib.Tactic.FieldSimp
+import Mathlib.Tactic.LinearCombination
+import Mathlib.Tactic.Module
 
 /-!
 # Star-convex sets: dilates, germs and complements of closed half-subspaces
@@ -36,7 +39,17 @@ Steps from the centre `c` of a star-convex set `S` only depend on `S` near `c`: 
 small `t > 0` (`StarConvex.eventually_add_smul_mem_of_eventuallyEq`), and likewise for two-sided
 steps `c ± t • w` (`StarConvex.exists_add_sub_smul_mem_of_eventuallyEq`). In particular, two sets
 `C` and `C'` closed under multiplication by nonnegative scalars whose translates `c +ᵥ C` and
-`c +ᵥ C'` agree near `c` are equal (`TauCeti.eq_of_vadd_eventuallyEq`).
+`c +ᵥ C'` agree near `c` are equal (`TauCeti.eq_of_vadd_eventuallyEq`). If a set `Δ` agrees with
+`c +ᵥ C` near `c`, then a small step `c + r • ν` lies in `Δ` exactly when `r • ν ∈ C`
+(`Filter.EventuallyEq.eventually_add_smul_mem_iff_smul_mem`).
+
+A convex set `Δ` which is a translated cone near each of two points looks the same near both when
+they lie on a segment that `Δ` extends beyond. Let `Δ` contain `v` and `a + δ • (a - v)` for some
+`δ > 0`, and agree with `a +ᵥ C` near `a` and with `s +ᵥ C'` near `s = v + t • (a - v)`,
+`0 < t ≤ 1`, for cones `C` and `C'`. Then `C = C'`
+(`Convex.eq_of_vadd_eventuallyEq_of_add_smul_sub_mem`), so the translate `(a - s) +ᵥ Δ` agrees
+with `Δ` near `a` (`Convex.vadd_eventuallyEq_of_vadd_eventuallyEq`). For a polytope this says that
+the tangent cone is constant along the relative interior of a face.
 
 If a nonempty set `t` is star-convex about every point of `s`, then `s ⊆ t`
 (`Set.Nonempty.subset_of_forall_starConvex`). The points about which a set is star-convex form a
@@ -245,5 +258,94 @@ theorem eq_of_vadd_eventuallyEq {C C' : Set V} (hC : ∀ ν ∈ C, ∀ t : ℝ, 
   (subset_of_vadd_eventuallyEq hC hC' h).antisymm (subset_of_vadd_eventuallyEq hC' hC h.symm)
 
 end TauCeti
+
+/-- **Small steps in a set agreeing with a translate near the base point.** If `Δ` agrees with the
+translate `c +ᵥ C` near `c`, then for all small `r` the step `c + r • ν` lies in `Δ` exactly when
+`r • ν ∈ C`. -/
+theorem Filter.EventuallyEq.eventually_add_smul_mem_iff_smul_mem {Δ C : Set V}
+    (h : Δ =ᶠ[𝓝 c] c +ᵥ C) (ν : V) : ∀ᶠ r in 𝓝 (0 : ℝ), c + r • ν ∈ Δ ↔ r • ν ∈ C := by
+  have hlim : Tendsto (fun r : ℝ ↦ c + r • ν) (𝓝 0) (𝓝 c) :=
+    (continuous_const.add (continuous_id.smul continuous_const)).tendsto' (0 : ℝ) c (by simp)
+  filter_upwards [hlim.eventually h.mem_iff] with r hr
+  rw [hr, ← vadd_eq_add, Set.vadd_mem_vadd_set_iff]
+
+/-- **Local cones of a convex set along a segment.** Let `Δ` be convex and contain `v` and a point
+`a + δ • (a - v)` beyond `a`, `δ > 0`. If near `a` the set `Δ` agrees with a translated cone
+`a +ᵥ C`, and near `v + t • (a - v)`, `0 < t ≤ 1`, with a translated cone `(v + t • (a - v)) +ᵥ C'`,
+where `C` and `C'` are closed under multiplication by nonnegative scalars, then `C = C'`. -/
+theorem Convex.eq_of_vadd_eventuallyEq_of_add_smul_sub_mem {Δ C C' : Set V} (hΔ : Convex ℝ Δ)
+    {a v : V} (hv : v ∈ Δ) {δ : ℝ} (hδ : 0 < δ) (hw : a + δ • (a - v) ∈ Δ) {t : ℝ} (ht : 0 < t)
+    (ht₁ : t ≤ 1) (hC : ∀ ν ∈ C, ∀ r : ℝ, 0 ≤ r → r • ν ∈ C)
+    (hC' : ∀ ν ∈ C', ∀ r : ℝ, 0 ≤ r → r • ν ∈ C') (ha : Δ =ᶠ[𝓝 a] a +ᵥ C)
+    (hs : Δ =ᶠ[𝓝 (v + t • (a - v))] (v + t • (a - v)) +ᵥ C') :
+    C = C' := by
+  set d := a - v
+  set s := v + t • d
+  have hcone {D : Set V} (hD : ∀ ν ∈ D, ∀ r : ℝ, 0 ≤ r → r • ν ∈ D) {ν : V} {r : ℝ} (hr : 0 < r)
+      (hrν : r • ν ∈ D) : ν ∈ D := by
+    simpa [smul_smul, inv_mul_cancel₀ hr.ne'] using hD _ hrν r⁻¹ (inv_nonneg.2 hr.le)
+  have hscale (q : ℝ) : Tendsto (fun r : ℝ ↦ q * r) (𝓝[>] 0) (𝓝 0) :=
+    ((continuous_const.mul continuous_id).tendsto' 0 0 (mul_zero q)).mono_left nhdsWithin_le_nhds
+  -- `C ⊆ C'`: from `a + r • ν ∈ Δ`, convexity with `v` gives `s + (t * r) • ν ∈ Δ`.
+  have hCC' : C ⊆ C' := fun ν hν ↦ by
+    obtain ⟨r, hra, hrs, hr⟩ := ((eventually_nhdsWithin_of_eventually_nhds
+      (EventuallyEq.eventually_add_smul_mem_iff_smul_mem ha ν)).and
+      (((hscale t).eventually (EventuallyEq.eventually_add_smul_mem_iff_smul_mem hs ν)).and
+        self_mem_nhdsWithin)).exists
+    have hmem : (1 - t) • v + t • (a + r • ν) ∈ Δ :=
+      hΔ hv (hra.2 (hC ν hν r (le_of_lt hr))) (by linarith) ht.le (by ring)
+    have heq : (1 - t) • v + t • (a + r • ν) = s + (t * r) • ν := by
+      simp only [s, d, mul_smul]
+      module
+    exact hcone hC' (mul_pos ht hr) (hrs.1 (heq ▸ hmem))
+  -- `C' ⊆ C`: `a` lies between `s` and `w = a + δ • d`, so `s + r • ν ∈ Δ` gives a step from `a`.
+  have hC'C : C' ⊆ C := fun ν hν ↦ by
+    set l := (1 - t) / (1 + δ - t)
+    have hpos : 0 < 1 + δ - t := by linarith
+    have hl : 0 ≤ l := div_nonneg (by linarith) hpos.le
+    have hl₁ : 0 < 1 - l := by
+      rw [sub_pos, div_lt_one hpos]
+      linarith
+    have hcomb : (1 - l) * t + l * (1 + δ) = 1 := by
+      simp only [l]
+      field_simp
+      ring
+    obtain ⟨r, hrs, hra, hr⟩ := ((eventually_nhdsWithin_of_eventually_nhds
+      (EventuallyEq.eventually_add_smul_mem_iff_smul_mem hs ν)).and
+      (((hscale (1 - l)).eventually (EventuallyEq.eventually_add_smul_mem_iff_smul_mem ha ν)).and
+        self_mem_nhdsWithin)).exists
+    have hmem : (1 - l) • (s + r • ν) + l • (a + δ • d) ∈ Δ :=
+      hΔ (hrs.2 (hC' ν hν r (le_of_lt hr))) hw hl₁.le hl (by ring)
+    have heq : (1 - l) • (s + r • ν) + l • (a + δ • d) = a + ((1 - l) * r) • ν := by
+      have ha' : a = v + d := by simp [d]
+      rw [ha']
+      simp only [s, mul_smul]
+      linear_combination (norm := module) hcomb • d
+    exact hcone hC (mul_pos hl₁ hr) (hra.1 (heq ▸ hmem))
+  exact hCC'.antisymm hC'C
+
+/-- **Translating a locally conic convex set along a segment.** Let `Δ` be convex and contain `v`
+and a point `a + δ • (a - v)` beyond `a`, `δ > 0`. Suppose that near `a` the set `Δ` agrees with a
+translated cone `a +ᵥ C`, and near `s = v + t • (a - v)`, `0 < t ≤ 1`, with a translated cone
+`s +ᵥ C'`, where `C` and `C'` are closed under multiplication by nonnegative scalars. Then the
+translate `(a - s) +ᵥ Δ = (1 - t) • (a - v) +ᵥ Δ` agrees with `Δ` near `a`. -/
+theorem Convex.vadd_eventuallyEq_of_vadd_eventuallyEq {Δ C C' : Set V} (hΔ : Convex ℝ Δ)
+    {a v : V} (hv : v ∈ Δ) {δ : ℝ} (hδ : 0 < δ) (hw : a + δ • (a - v) ∈ Δ) {t : ℝ} (ht : 0 < t)
+    (ht₁ : t ≤ 1) (hC : ∀ ν ∈ C, ∀ r : ℝ, 0 ≤ r → r • ν ∈ C)
+    (hC' : ∀ ν ∈ C', ∀ r : ℝ, 0 ≤ r → r • ν ∈ C') (ha : Δ =ᶠ[𝓝 a] a +ᵥ C)
+    (hs : Δ =ᶠ[𝓝 (v + t • (a - v))] (v + t • (a - v)) +ᵥ C') :
+    (1 - t) • (a - v) +ᵥ Δ =ᶠ[𝓝 a] Δ := by
+  have hCeq := hΔ.eq_of_vadd_eventuallyEq_of_add_smul_sub_mem hv hδ hw ht ht₁ hC hC' ha hs
+  set d := a - v
+  set s := v + t • d
+  -- Near `a`, `y ∈ (a - s) +ᵥ Δ` exactly when `y - (a - s)` lies in `s +ᵥ C' = s +ᵥ C`.
+  have hlim : Tendsto (fun y : V ↦ y - (1 - t) • d) (𝓝 a) (𝓝 s) := by
+    have hc : Continuous fun y : V ↦ y + -((1 - t) • d) := continuous_id.add continuous_const
+    simpa only [sub_eq_add_neg] using hc.tendsto' a s (by simp only [s, d]; module)
+  rw [eventuallyEqSet_iff]
+  filter_upwards [ha.mem_iff, hlim.eventually hs.mem_iff] with y hya hys
+  have hsy : y - (1 - t) • d - s = y - a := by simp only [s, d]; module
+  simp only [Set.mem_vadd_set_iff_neg_vadd_mem, vadd_eq_add, neg_add_eq_sub] at hys hya ⊢
+  rw [hys, hya, hsy, hCeq]
 
 end Germ

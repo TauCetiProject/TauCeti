@@ -43,7 +43,7 @@ up to this pairing (`TauCeti.orientationLineShortExactLeft_orientationLineShortE
 `TauCeti.orientationLineShortExact_orientationLineShortExactLeft`). It is the coefficient form
 of the orientation of a trajectory space cut out of an unstable manifold, such as the orientation
 of `T𝓜(C, E)` by `[T W^u(C)] = [T𝓜(C, E)][ℝ_flow][ν⁻_E]` in
-`TauCeti.LinearAlgebra.Orientation.BottBreaking`.
+`TauCeti.LinearAlgebra.Orientation.BottBreaking.Basic`.
 
 **The laws.** Transporting orientation lines along linear isomorphisms
 (`LinearEquiv.orientationLineCongr`) and reindexings (`TauCeti.orientationLineCongrOfMap` for

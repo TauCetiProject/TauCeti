@@ -255,9 +255,8 @@ theorem mumfordTateHopfIdeal_tateComodule_eq_bot {m : ℤ} (hm : m ≠ 0)
   refine eq_of_forall_generalLinearToPoint_apply_eq fun g ↦ ?_
   rw [map_zero]
   -- a complex point of `S` whose norm has `m`-th power `det g`
-  let := Group.rootableByIntOfRootableByNat ℂˣ
   obtain ⟨w, hw : w ^ m = _⟩ :=
-    RootableBy.surjective_pow ℂˣ ℤ hm (Units.map (algebraMap ℚ ℂ).toMonoidHom g.det)
+    IsRootableBy.surjective_pow ℂˣ ℤ hm (Units.map (algebraMap ℚ ℂ).toMonoidHom g.det)
   let p : WithConv (S →ₐ[ℝ] ℂ) := (complexSplitting ℂ).symm (w, 1)
   let φ : coordinateHopfAlgebra ℚ 1 →ₐ[ℚ] ℂ :=
     ((p.ofConv.comp (comoduleDeligneHom b).hom.toAlgHom).restrictScalars ℚ).comp

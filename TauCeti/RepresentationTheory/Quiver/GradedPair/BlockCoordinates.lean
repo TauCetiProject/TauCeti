@@ -104,7 +104,7 @@ theorem standardCoord_standardVector (i j : Fin m.card) (a b : ℤ) :
     · rw [standardCoord_of_mem ha, standardVector_of_mem hb, Basis.coord_apply, Basis.repr_self,
         Finsupp.single_apply]
       simp only [Sigma.subtype_ext_iff, StandardIndex.fst_mk, StandardIndex.coe_snd_mk, ha,
-        and_true]
+        and_true, eq_comm]
     · rw [standardVector_of_notMem hb, map_zero, eq_comm, ite_eq_right_iff]
       rintro ⟨rfl, rfl, -⟩
       exact absurd ha hb

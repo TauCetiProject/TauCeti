@@ -5,14 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Polynomial.Reverse
-public import Mathlib.Analysis.Analytic.Polynomial
 public import Mathlib.Analysis.Meromorphic.Order
 public import Mathlib.Data.Multiset.Fintype
 public import TauCeti.Algebra.Polynomial.BigOperators
 public import TauCeti.Analysis.Analytic.ExtractZeros
 public import TauCeti.Analysis.Calculus.DSlope.Basic
 public import TauCeti.Analysis.Meromorphic.Germ
+import TauCeti.Analysis.Meromorphic.Polynomial
 import Mathlib.Topology.Algebra.Polynomial
 
 /-!
@@ -86,31 +85,16 @@ variable {𝕜 : Type*} [NontriviallyNormedField 𝕜] {a : 𝕜}
 
 /-- A polynomial in the inverse coordinate `(z - a)⁻¹` is meromorphic at `a`. -/
 theorem _root_.Polynomial.meromorphicAt_eval_inv_sub (P : 𝕜[X]) (a : 𝕜) :
-    MeromorphicAt (fun z ↦ P.eval (z - a)⁻¹) a := by
-  induction P using Polynomial.induction_on' with
-  | add P Q hP hQ =>
-    simp only [eval_add]
-    exact hP.add hQ
-  | monomial n c =>
-    simp only [eval_monomial]
-    exact (MeromorphicAt.const c a).mul (((MeromorphicAt.id a).sub (.const a a)).inv.pow n)
+    MeromorphicAt (fun z ↦ P.eval (z - a)⁻¹) a :=
+  ((MeromorphicAt.id a).sub (.const a a)).inv.polynomial_eval P
 
-/-- A nonzero polynomial `P` in the inverse coordinate has order `-P.natDegree` at `a`: off `a` it
-is `(z - a) ^ (-P.natDegree)` times the reversed polynomial `P.reverse` evaluated at `z - a`, whose
-value at `a` is the leading coefficient of `P`. -/
+/-- A nonzero polynomial `P` in the inverse coordinate has order `-P.natDegree` at `a`, since
+`(z - a)⁻¹` has order `-1` there. -/
 theorem meromorphicOrderAt_eval_inv_sub {P : 𝕜[X]} (hP : P ≠ 0) (a : 𝕜) :
     meromorphicOrderAt (fun z ↦ P.eval (z - a)⁻¹) a = ((-P.natDegree : ℤ) : WithTop ℤ) := by
-  rw [meromorphicOrderAt_eq_int_iff (meromorphicAt_eval_inv_sub P a)]
-  refine ⟨fun z ↦ P.reverse.eval (z - a),
-    (AnalyticOnNhd.eval_polynomial P.reverse).comp (by fun_prop) (fun _ _ ↦ Set.mem_univ _) a
-      (Set.mem_univ _), ?_, ?_⟩
-  · beta_reduce
-    rwa [sub_self, ← coeff_zero_eq_eval_zero, coeff_zero_reverse, Ne, leadingCoeff_eq_zero]
-  · filter_upwards [self_mem_nhdsWithin] with z (hz : z ≠ a)
-    let := invertibleOfNonzero (inv_ne_zero (sub_ne_zero.2 hz))
-    have h := eval₂_reverse_mul_pow (RingHom.id 𝕜) (z - a)⁻¹ P
-    rw [invOf_eq_inv, inv_inv, eval₂_id, eval₂_id] at h
-    rw [← h, smul_eq_mul, zpow_neg, zpow_natCast, inv_pow, mul_comm]
+  rw [meromorphicOrderAt_polynomial_eval (n := -1) ?_ (by norm_num) hP, neg_one_mul]
+  rw [fun_meromorphicOrderAt_inv, meromorphicOrderAt_id_sub_const]
+  norm_cast
 
 /-- A polynomial without constant term in the inverse coordinate `(z - a)⁻¹` agrees with a function
 continuous at `a` on a punctured neighbourhood of `a` only if it is zero: otherwise it has a pole at
@@ -256,7 +240,7 @@ private theorem exists_principalPart (φ : meromorphicGerms 𝕜 a) :
   obtain ⟨f, ⟨N, hN⟩, hφ⟩ := mem_meromorphicGerms_iff.1 φ.property
   refine ⟨_, coeff_zero_sum_C_mul_X_pow_sub
     (fun j ↦ (swap dslope a)^[j] (fun z ↦ (z - a) ^ N • f z) a) N, _,
-    hN.iterate_dslope (a := a) N, ?_⟩
+    hN.iterate_dslope a N, ?_⟩
   rw [AddSubgroupClass.coe_sub, ← hφ, coe_evalInvSub, ← Germ.coe_sub, Germ.coe_eq]
   filter_upwards [self_mem_nhdsWithin] with z (hz : z ≠ a)
   rw [Pi.sub_apply, sub_eq_iff_eq_add', ← inv_pow_sub_mul_eq_eval_inv_sub_add _ N hz,
@@ -404,7 +388,7 @@ theorem principalPart_eq_sum_coeff {φ : meromorphicGerms 𝕜 a} {h : 𝕜 → 
     principalPart φ = ∑ j ∈ Finset.range N, C (p.coeff j) * X ^ (N - j) := by
   simp_rw [← hp.iterate_dslope_apply_eq_coeff]
   refine principalPart_eq_iff.2 ⟨coeff_zero_sum_C_mul_X_pow_sub _ N, _,
-    hp.analyticAt.iterate_dslope (a := a) N, ?_⟩
+    hp.analyticAt.iterate_dslope a N, ?_⟩
   rw [AddSubgroupClass.coe_sub, hφ, coe_evalInvSub, ← Germ.coe_sub, Germ.coe_eq]
   filter_upwards [self_mem_nhdsWithin] with z (hz : z ≠ a)
   rw [Pi.sub_apply, inv_pow_sub_mul_eq_eval_inv_sub_add _ N hz, add_sub_cancel_left]

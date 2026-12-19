@@ -158,7 +158,7 @@ theorem quantizeDistribution_ofDifferentialSymbol_smul (hg : ∀ i, ContDiff ℝ
       R) (T : 𝓓'((⊤ : Opens (CoordinateSpace n)), V)) :
     Symbol.quantizeDistribution ha T =
       ∑ i ∈ t, Distribution.mapCLM ((A i).restrictScalars ℝ)
-        (Distribution.smulLeftCLM (hg i) (∂^{m i} T)) := by
+        (Distribution.smulLeftCLM ⊤ V ⊤ (g i) (∂^{m i} T)) := by
   let e := Module.finBasis ℂ V
   have hb' (ℓ : W →L[ℂ] ℂ) (j : Fin (Module.finrank ℂ V)) :
       ∀ i ∈ t, ContDiff ℝ ∞ fun x ↦ (ℓ (A i (e j)) * g i x) • ContinuousLinearMap.id ℂ ℂ :=
@@ -184,12 +184,12 @@ theorem quantizeDistribution_ofDifferentialSymbol_smul (hg : ∀ i, ContDiff ℝ
       _ = ∑ j, ℓ (A i (e j)) * e.repr X j := by
         simp only [map_sum, map_smul, smul_eq_mul, mul_comm]
   simp only [sum_apply, smul_apply,
-    Distribution.smulLeftCLM_apply, Distribution.iteratedLineDerivOp_apply_apply,
+    Distribution.smulLeftCLM_apply_apply, Distribution.iteratedLineDerivOp_apply_apply,
     Distribution.mapCLM_apply, ContinuousLinearMap.coe_restrictScalars']
   rw [Finset.sum_comm, ← innerSL_apply_apply, map_sum]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   rw [hX, ← Complex.coe_smul, map_smul]
-  simp only [Finsupp.smul_apply, smul_eq_mul, Module.Basis.coord_apply,
+  simp only [smul_apply, smul_eq_mul, Module.Basis.coord_apply,
     LinearMap.coe_toContinuousLinearMap']
   push_cast
   exact Finset.sum_congr rfl fun j _ ↦ by rw [Complex.real_smul]; push_cast; ring
@@ -217,7 +217,7 @@ coefficients `g i`, `WF(P T) ⊆ WF(T)` for every `V`-valued distribution `T`. -
 theorem vectorWaveFrontSet_sum_mapCLM_smulLeftCLM_iteratedLineDerivOp_subset
     (hg : ∀ i, ContDiff ℝ ∞ (g i)) (T : 𝓓'((⊤ : Opens (CoordinateSpace n)), V)) :
     (∑ i ∈ t, mapCLM ((A i).restrictScalars ℝ)
-      (smulLeftCLM (hg i) (∂^{m i} T))).vectorWaveFrontSet ⊆ T.vectorWaveFrontSet := by
+      (smulLeftCLM ⊤ V ⊤ (g i) (∂^{m i} T))).vectorWaveFrontSet ⊆ T.vectorWaveFrontSet := by
   have hb : ∀ i ∈ t, ContDiff ℝ ∞ fun x ↦ g i x • A i := fun i _ ↦ (hg i).smul contDiff_const
   have ha := ClassicalSymbol.hasNearDiagonalKernel_toSymbol_ofDifferentialSymbol (t.sup k) t m _
     hb (fun _ hi ↦ Finset.le_sup hi) one_pos
@@ -235,7 +235,7 @@ theorem vectorWaveFrontSet_subset_sum_mapCLM_smulLeftCLM_iteratedLineDerivOp_uni
     (T : 𝓓'((⊤ : Opens (CoordinateSpace n)), V)) :
     T.vectorWaveFrontSet ⊆
       (∑ i ∈ t, mapCLM ((A i).restrictScalars ℝ)
-        (smulLeftCLM (hg i) (∂^{m i} T))).vectorWaveFrontSet ∪
+        (smulLeftCLM ⊤ V ⊤ (g i) (∂^{m i} T))).vectorWaveFrontSet ∪
         {p | p.2 ≠ 0 ∧
           ¬ (differentialSymbol {i ∈ t | k i = M} m (fun i x ↦ g i x • A i) p).IsInvertible} := by
   have hb : ∀ i ∈ t, ContDiff ℝ ∞ fun x ↦ g i x • A i := fun i _ ↦ (hg i).smul contDiff_const
@@ -254,7 +254,7 @@ theorem vectorWaveFrontSet_sum_mapCLM_smulLeftCLM_iteratedLineDerivOp_of_isInver
       (differentialSymbol {i ∈ t | k i = M} m (fun i x ↦ g i x • A i) (x, ξ)).IsInvertible)
     (T : 𝓓'((⊤ : Opens (CoordinateSpace n)), V)) :
     (∑ i ∈ t, mapCLM ((A i).restrictScalars ℝ)
-      (smulLeftCLM (hg i) (∂^{m i} T))).vectorWaveFrontSet = T.vectorWaveFrontSet := by
+      (smulLeftCLM ⊤ V ⊤ (g i) (∂^{m i} T))).vectorWaveFrontSet = T.vectorWaveFrontSet := by
   refine (vectorWaveFrontSet_sum_mapCLM_smulLeftCLM_iteratedLineDerivOp_subset hg T).antisymm
     fun p hp ↦ ?_
   rcases vectorWaveFrontSet_subset_sum_mapCLM_smulLeftCLM_iteratedLineDerivOp_union (A := A) hg hk
@@ -271,7 +271,7 @@ theorem singularSupport_sum_mapCLM_smulLeftCLM_iteratedLineDerivOp_of_isInvertib
       (differentialSymbol {i ∈ t | k i = M} m (fun i x ↦ g i x • A i) (x, ξ)).IsInvertible)
     (T : 𝓓'((⊤ : Opens (CoordinateSpace n)), V)) :
     (∑ i ∈ t, mapCLM ((A i).restrictScalars ℝ)
-      (smulLeftCLM (hg i) (∂^{m i} T))).singularSupport = T.singularSupport := by
+      (smulLeftCLM ⊤ V ⊤ (g i) (∂^{m i} T))).singularSupport = T.singularSupport := by
   rw [← fst_image_vectorWaveFrontSet (F := W), ← fst_image_vectorWaveFrontSet T,
     vectorWaveFrontSet_sum_mapCLM_smulLeftCLM_iteratedLineDerivOp_of_isInvertible hg hk hell]
 
@@ -289,7 +289,7 @@ theorem vectorSobolevSingularSupport_inter_subset_sum_mapCLM_smulLeftCLM_iterate
     (s : ℝ) (T : 𝓓'((⊤ : Opens (CoordinateSpace n)), V)) :
     T.vectorSobolevSingularSupport (s + M) ∩ O ⊆
       (∑ i ∈ t, mapCLM ((A i).restrictScalars ℝ)
-        (smulLeftCLM (hg i) (∂^{m i} T))).vectorSobolevSingularSupport s := by
+        (smulLeftCLM ⊤ V ⊤ (g i) (∂^{m i} T))).vectorSobolevSingularSupport s := by
   have hb : ∀ i ∈ t, ContDiff ℝ ∞ fun x ↦ g i x • A i := fun i _ ↦ (hg i).smul contDiff_const
   have ha := ClassicalSymbol.hasNearDiagonalKernel_toSymbol_ofDifferentialSymbol M t m _ hb hk
     one_pos

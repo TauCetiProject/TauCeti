@@ -233,7 +233,7 @@ theorem map_bigradedChainInclusion_bigradedChainProjection_of_injective {m : ℕ
       (hy : G'.bidegree y ≠ φ (G.bidegree x)) : f (Finsupp.single x a) y = 0 := by
     have ha : Finsupp.single x a = a • Finsupp.single x 1 := by
       rw [Finsupp.smul_single, smul_eq_mul, mul_one]
-    rw [ha, map_smul, Finsupp.smul_apply, hf x y hy, smul_zero]
+    rw [ha, map_smul, smul_apply, hf x y hy, smul_zero]
   have key : f ∘ₗ (G.bigradedChainInclusion R g ∘ₗ G.bigradedChainProjection R g) =
       (G'.bigradedChainInclusion R (φ g) ∘ₗ G'.bigradedChainProjection R (φ g)) ∘ₗ f := by
     refine Finsupp.lhom_ext fun x a => ?_

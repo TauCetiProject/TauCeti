@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LinearAlgebra.Matrix.Cartan.Datum.Basic
+public import TauCeti.LinearAlgebra.Matrix.Cartan.Datum.Hom
 
 /-!
 # Generators and toral scalars of a quantized enveloping algebra
@@ -84,6 +84,15 @@ theorem cartanBraiding_symm (D : CartanDatum ι X Y) (q : K) (i j : ι) :
 theorem cartanBraiding_self (D : CartanDatum ι X Y) (q : K) (i : ι) :
     cartanBraiding D q i i = (q ^ D.symmetrizer i) ^ 2 := by
   simp
+
+variable {X' Y' : Type*} [AddCommGroup X'] [AddCommGroup Y']
+  {D : CartanDatum ι X Y} {D' : CartanDatum ι X' Y'}
+
+/-- A morphism of Cartan data preserves the bicharacter. -/
+theorem _root_.TauCeti.CartanDatum.Hom.cartanBraiding_eq (φ : CartanDatum.Hom D D') (q : K) :
+    cartanBraiding D' q = cartanBraiding D q := by
+  ext i j
+  rw [cartanBraiding_apply, cartanBraiding_apply, φ.symmetrizer_eq, φ.cartan_eq]
 
 end CartanBraiding
 

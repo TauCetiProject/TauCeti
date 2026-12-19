@@ -77,7 +77,7 @@ theorem mem_hull_image_iff_linearCombination :
   · intro hx
     -- The nonnegative scalars are a semiring, so the span description applies verbatim to them.
     obtain ⟨c, hcA, rfl⟩ := (Finsupp.mem_span_image_iff_linearCombination _).1 hx
-    refine ⟨c.mapRange Subtype.val rfl, ?_, fun j ↦ (c j).property, ?_⟩
+    refine ⟨c.mapRange Nonneg.val Nonneg.coe_zero, ?_, fun j ↦ (c j).val_nonneg, ?_⟩
     · exact (Finsupp.mem_supported _ _).2 <| (Finset.coe_subset.2 Finsupp.support_mapRange).trans
         ((Finsupp.mem_supported _ _).1 hcA)
     · rw [Finsupp.linearCombination_apply, Finsupp.linearCombination_apply,

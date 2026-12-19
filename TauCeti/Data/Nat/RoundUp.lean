@@ -16,6 +16,8 @@ import Mathlib.Tactic.Common
   less than `q`.
 * `Nat.mul_sub_one_div`: the floor quotient just below a multiple of a positive divisor.
 * `Nat.mul_ceil_mul_div_le`: a ceiling bound for rounding a scaled input up to a multiple.
+* `Nat.ceil_sub_one_mul_div_eq_zero_of_nonpos`: the ceiling of `(p - 1) * x / p` vanishes for
+  `x ≤ 0`.
 -/
 
 public section
@@ -56,5 +58,14 @@ theorem mul_ceil_mul_div_le {R : Type*} [DivisionSemiring R] [LinearOrder R] [Is
   calc
     _ ≤ p * k := by gcongr
     _ ≤ _ := by omega
+
+/-- The natural ceiling of `(p - 1) * x / p` vanishes for `x ≤ 0`. -/
+theorem ceil_sub_one_mul_div_eq_zero_of_nonpos {R : Type*} [Field R] [LinearOrder R]
+    [IsStrictOrderedRing R] [FloorSemiring R] (p : ℕ) {x : R} (hx : x ≤ 0) :
+    ⌈((p : R) - 1) * x / p⌉₊ = 0 := by
+  rcases p.eq_zero_or_pos with rfl | hp
+  · simp
+  exact Nat.ceil_eq_zero.2 <| div_nonpos_of_nonpos_of_nonneg
+    (mul_nonpos_of_nonneg_of_nonpos (sub_nonneg.2 (by exact_mod_cast hp)) hx) (Nat.cast_nonneg p)
 
 end Nat

@@ -15,6 +15,7 @@ import Mathlib.LinearAlgebra.FiniteDimensional.Basic
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 import TauCeti.LinearAlgebra.GeneralLinearGroup.SubmoduleOrbit
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.Triangular
+import TauCeti.LinearAlgebra.Pi.Coordinates
 
 /-!
 # The action of `GL_n(k)` on the subspaces of `kⁿ`
@@ -130,7 +131,7 @@ variable {k n j}
 @[simp]
 theorem mem_zeroPrefixSubspace {v : Fin n → k} :
     v ∈ zeroPrefixSubspace k n j ↔ ∀ i : Fin n, (i : ℕ) < j → v i = 0 := by
-  simp [zeroPrefixSubspace, funext_iff, LinearMap.funLeft_apply]
+  rw [zeroPrefixSubspace_def, LinearMap.mem_ker_funLeft, Subtype.forall]
 
 /-- `S_j` is `Submodule.pi {b | b < j} (fun _ ↦ ⊥)`, the form used by the general entry
 criterion `Matrix.GeneralLinearGroup.smul_pi_le_pi_iff`. -/
@@ -142,19 +143,9 @@ theorem zeroPrefixSubspace_eq_pi :
 /-- The subspace `S_j` has dimension `n - j` (it is `0` for `j ≥ n`). -/
 theorem finrank_zeroPrefixSubspace :
     finrank k (zeroPrefixSubspace k n j) = n - j := by
-  rw [zeroPrefixSubspace_def]
-  set f := LinearMap.funLeft k k (Subtype.val : {i : Fin n // (i : ℕ) < j} → Fin n)
-  have hf : LinearMap.range f = ⊤ :=
-    LinearMap.range_eq_top.mpr
-      (LinearMap.funLeft_surjective_of_injective _ _ _ Subtype.val_injective)
-  have hcard : Fintype.card {i : Fin n // (i : ℕ) < j} = min n j := by
-    rw [Fintype.card_subtype, Fin.card_filter_val_lt]
-  have h := f.finrank_range_add_finrank_ker
-  rw [hf, finrank_top, finrank_fintype_fun_eq_card, hcard, finrank_fintype_fun_eq_card,
-    Fintype.card_fin] at h
-  have := min_le_left n j
-  have := min_le_right n j
-  rcases le_total n j with h' | h' <;> simp only [min_eq_left, min_eq_right, h'] at h ⊢ <;> omega
+  rw [zeroPrefixSubspace_def, LinearMap.finrank_ker_funLeft_of_injective Subtype.val_injective,
+    Fintype.card_fin, Fintype.card_subtype, Fin.card_filter_val_lt]
+  omega
 
 end TauCeti
 

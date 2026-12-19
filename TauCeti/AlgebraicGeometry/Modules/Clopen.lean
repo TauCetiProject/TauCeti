@@ -135,3 +135,40 @@ theorem TauCeti.AlgebraicGeometry.Scheme.Modules.clopenCoverCoefficientIso_hom_�
   rw [clopenCoverCoefficientIso, Iso.trans_hom, Category.assoc]
   exact (congrArg _ ((disjointGlue.isLimit U _).conePointUniqueUpToIso_hom_comp
     (biproduct.isLimit _) ⟨j⟩)).trans (clopenCoverProductIso_hom_π U hcover hdisj M j)
+
+/-- **Isomorphisms glue along a disjoint open cover.** For a cover of `X` by pairwise disjoint
+opens `U j`, isomorphisms between the restrictions of two modules `M` and `N` to each `U j` glue
+to an isomorphism `M ≅ N`. It restricts on each `U j` to the prescribed isomorphism
+(`restrictFunctor_map_isoOfClopenCover_hom`), and is determined by this, since morphisms of modules
+agreeing on the members of an open cover are equal. -/
+def TauCeti.AlgebraicGeometry.Scheme.Modules.isoOfClopenCover
+    (hcover : ⨆ j, U j = ⊤) (hdisj : Pairwise (Disjoint on U)) {M N : X.Modules}
+    (e : ∀ j, (restrictFunctor (U j).ι).obj M ≅ (restrictFunctor (U j).ι).obj N) : M ≅ N :=
+  clopenCoverProductIso U hcover hdisj M ≪≫ disjointGlue.mapIso U e ≪≫
+    (clopenCoverProductIso U hcover hdisj N).symm
+
+/-- The isomorphism glued along a disjoint open cover restricts on each member of the cover to the
+prescribed isomorphism. -/
+@[simp]
+theorem TauCeti.AlgebraicGeometry.Scheme.Modules.restrictFunctor_map_isoOfClopenCover_hom
+    (hcover : ⨆ j, U j = ⊤) (hdisj : Pairwise (Disjoint on U)) {M N : X.Modules}
+    (e : ∀ j, (restrictFunctor (U j).ι).obj M ≅ (restrictFunctor (U j).ι).obj N) (j : J) :
+    (restrictFunctor (U j).ι).map (isoOfClopenCover U hcover hdisj e).hom = (e j).hom := by
+  -- After restriction to `U j`, the decomposition of a module `P` followed by the projection to
+  -- the `j`-th factor and the counit is the restricted unit followed by the counit: the identity.
+  have key (P : X.Modules) : (restrictFunctor (U j).ι).map
+      (clopenCoverProductIso U hcover hdisj P).hom ≫ (restrictFunctor (U j).ι).map
+        (disjointGlue.π U (fun i ↦ (restrictFunctor (U i).ι).obj P) j) ≫
+      (restrictAdjunction (U j).ι).counit.app ((restrictFunctor (U j).ι).obj P) = 𝟙 _ := by
+    rw [← Functor.map_comp_assoc, clopenCoverProductIso_hom_π]
+    exact (restrictAdjunction (U j).ι).left_triangle_components P
+  -- So the restricted inverse decomposition of `N` is the projection followed by the counit.
+  have hinv : (restrictFunctor (U j).ι).map (clopenCoverProductIso U hcover hdisj N).inv =
+      (restrictFunctor (U j).ι).map
+        (disjointGlue.π U (fun i ↦ (restrictFunctor (U i).ι).obj N) j) ≫
+      (restrictAdjunction (U j).ι).counit.app ((restrictFunctor (U j).ι).obj N) :=
+    ((Iso.hom_comp_eq_id ((restrictFunctor (U j).ι).mapIso _)).1 (key N)).symm
+  simp only [isoOfClopenCover, Iso.trans_hom, Iso.symm_hom, Functor.map_comp, hinv]
+  rw [← Functor.map_comp_assoc (restrictFunctor (U j).ι) (disjointGlue.mapIso U e).hom,
+    disjointGlue.mapIso_hom_π, Functor.map_comp_assoc,
+    (restrictAdjunction (U j).ι).counit_naturality, reassoc_of% (key M)]

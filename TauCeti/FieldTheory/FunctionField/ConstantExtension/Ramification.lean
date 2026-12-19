@@ -220,7 +220,7 @@ private theorem adjoin_ratFunc_eq_top_of_adjoin_eq_top
     (hX : algebraMap F F' (algebraMap (RatFunc k) F RatFunc.X) =
       algebraMap (RatFunc k') F' RatFunc.X) {y : F} (hy : (RatFunc k)⟮y⟯ = ⊤) :
     (RatFunc k')⟮algebraMap F F' y⟯ = ⊤ := by
-  let _ : Algebra (RatFunc k) (RatFunc k') := (ratFuncMapRingHom k k').toAlgebra
+  let _ := ratFuncMapAlgebra k k'
   let _ : Algebra (RatFunc k) F' := ((algebraMap F F').comp (algebraMap (RatFunc k) F)).toAlgebra
   have : IsScalarTower (RatFunc k) F F' := .of_algebraMap_eq' rfl
   have : IsScalarTower (RatFunc k) (RatFunc k') F' :=

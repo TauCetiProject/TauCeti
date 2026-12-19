@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Algebra.Operations
 public import TauCeti.Algebra.Module.Torsion.TateModule
+import TauCeti.Algebra.Algebra.Operations
 import TauCeti.Algebra.Module.Torsion.Basic
 import TauCeti.Algebra.Module.Torsion.Snake
 import TauCeti.NumberTheory.Padics.RingHoms
@@ -56,9 +57,7 @@ theorem natCard_tateModuleLevel_padicQuotient (n : ℕ) :
       mulLeft_bijective₀ ((p : ℚ_[p]) ^ n) (pow_ne_zero _ (Nat.cast_ne_zero.mpr hp.out.ne_zero))
   -- the image `1` of `ℤ_p` in `ℚ_p` is a copy of `ℤ_p`
   let e : ℤ_[p] ≃ₗ[ℤ_[p]] (1 : Submodule ℤ_[p] ℚ_[p]) :=
-    (LinearEquiv.ofInjective (Algebra.linearMap ℤ_[p] ℚ_[p])
-      (FaithfulSMul.algebraMap_injective ℤ_[p] ℚ_[p])).trans
-      (LinearEquiv.ofEq _ _ Submodule.one_eq_range.symm)
+    (Submodule.oneEquivOfInjective (FaithfulSMul.algebraMap_injective ℤ_[p] ℚ_[p])).symm
   have hspan : (p : ℤ_[p]) ^ n • (⊤ : Submodule ℤ_[p] ℤ_[p]) = Ideal.span {(p : ℤ_[p]) ^ n} := by
     rw [← Submodule.ideal_span_singleton_smul, smul_eq_mul, Ideal.mul_top]
   rw [← Nat.card_zmod (p ^ n)]

@@ -52,6 +52,9 @@ online gradient descent.
 * `TauCeti.metricProj_eq_iff`, `TauCeti.eq_metricProj_of_norm_sub_eq_infDist`: the variational
   inequality characterizes the metric projection, which is the unique nearest point.
   In set form this is `TauCeti.nearestPoints_eq_singleton_metricProj`.
+* `TauCeti.isMinOn_norm_sub_iff_metricProj_eq`: the metric projection is the unique minimizer
+  of the distance to `x`, and `TauCeti.isMinOn_norm_sq_div_two_add_inner_iff`: the metric
+  projection of `-w` is the unique minimizer of `y ↦ ‖y‖ ^ 2 / 2 + ⟪w, y⟫`.
 * `TauCeti.norm_metricProj_sub_sq_add_norm_sub_metricProj_sq_le`: the projection inequality.
 * `TauCeti.norm_metricProj_sub_le`: projecting onto `K` does not increase the distance to points
   of `K`.
@@ -190,6 +193,29 @@ theorem nearestPoints_eq_singleton_metricProj (hne : K.Nonempty) (hc : IsComplet
   simp only [mem_nearestPoints_iff, dist_eq_norm, and_imp]
   exact ⟨metricProj_spec (exists_norm_sub_eq_infDist_of_isComplete hne hc hK x),
     fun _ hy h ↦ eq_metricProj_of_norm_sub_eq_infDist hc hK hy h⟩
+
+/-- For a complete convex set `K` and `p ∈ K`, the point `p` minimizes the distance
+`y ↦ ‖x - y‖` to `x` over `K` exactly when it is the metric projection of `x`. -/
+theorem isMinOn_norm_sub_iff_metricProj_eq (hc : IsComplete K) (hK : Convex ℝ K) {x p : E}
+    (hp : p ∈ K) : IsMinOn (fun y ↦ ‖x - y‖) K p ↔ metricProj K x = p := by
+  have h := mem_nearestPoints_iff_forall_dist_le (K := K) (x := x) (y := p)
+  rw [nearestPoints_eq_singleton_metricProj ⟨p, hp⟩ hc hK x, Set.mem_singleton_iff,
+    and_iff_right hp] at h
+  simp_rw [isMinOn_iff, ← dist_eq_norm, ← h, eq_comm]
+
+/-- **Minimizing a quadratic over a convex set.** For a complete convex set `K` and `p ∈ K`, the
+point `p` minimizes `y ↦ ‖y‖ ^ 2 / 2 + ⟪w, y⟫` over `K` exactly when it is the metric projection
+of `-w`: the quadratic is `‖-w - y‖ ^ 2 / 2` up to a constant. -/
+theorem isMinOn_norm_sq_div_two_add_inner_iff (hc : IsComplete K) (hK : Convex ℝ K) (w : E)
+    {p : E} (hp : p ∈ K) :
+    IsMinOn (fun y ↦ ‖y‖ ^ 2 / 2 + ⟪w, y⟫) K p ↔ metricProj K (-w) = p := by
+  have h y : ‖y‖ ^ 2 / 2 + ⟪w, y⟫ = ‖-w - y‖ ^ 2 / 2 - ‖w‖ ^ 2 / 2 := by
+    rw [← neg_add', norm_neg, norm_add_sq_real]
+    ring
+  rw [← isMinOn_norm_sub_iff_metricProj_eq hc hK hp, isMinOn_iff, isMinOn_iff]
+  refine forall₂_congr fun y _ ↦ ?_
+  rw [h, h, sub_le_sub_iff_right, div_le_div_iff_of_pos_right two_pos,
+    pow_le_pow_iff_left₀ (norm_nonneg _) (norm_nonneg _) two_ne_zero]
 
 /-- **The projection inequality.** If `K` is a complete convex set in a real inner product
 space and `u ∈ K`, then

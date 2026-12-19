@@ -10,6 +10,7 @@ public import TauCeti.NumberTheory.LocalField.Herbrand.Tower
 public import TauCeti.NumberTheory.LocalField.Norm.Basic
 import TauCeti.Data.Nat.RoundUp
 import TauCeti.NumberTheory.LocalField.FiniteExtension.GaloisInduction
+import TauCeti.NumberTheory.LocalField.Herbrand.PPrimary
 import TauCeti.NumberTheory.LocalField.Norm.PrimeDegree
 
 /-!
@@ -28,10 +29,14 @@ for every `n : ℕ`. Read without the shift, these give
 comparison of the norm group of an abelian extension with its upper ramification filtration,
 through which its conductor is computed.
 
-In prime degree `p`, Wintenberger’s estimate bounds the norm additivity defect by
-`𝓂[K] ^ ⌈(p - 1) * u / p⌉₊` when `G^u = Gal(L/K)`. This gives the additivity input
-for norm maps between the truncated integer rings `𝒪_E / 𝔪^{r(E)}` in the field-of-norms
-construction.
+Wintenberger’s estimate bounds the norm additivity defect `N(α + β) - N(α) - N(β)` by
+`𝓂[K] ^ ⌈(p - 1) * u / p⌉₊` when `G^u = Gal(L/K)`, where `p` is the residue characteristic.
+This gives the additivity input for norm maps between the truncated integer rings
+`𝒪_E / 𝔪^{r(E)}` in the field-of-norms construction. In prime degree it comes from the different:
+Hilbert's formula bounds `d(L/K)` below, and the trace terms of the norm expansion are bounded by
+the different. In general `G^u` is a `p`-group, so `L/K` is a tower of Galois steps of degree `p`,
+each inheriting `G^u = Gal`; along `L/F/K`, write `N_{L/F}(α + β) = N(α) + N(β) + γ` and apply the
+estimate for `F/K` to the three terms.
 
 The proof is Serre's. The trace bound in
 `TauCeti.NumberTheory.LocalField.Different.Herbrand` comes first: Hilbert's formula
@@ -52,7 +57,7 @@ is transitive, `N_{L/K} = N_{F/K} ∘ N_{L/F}`, and so is the inverse Herbrand f
 * `TauCeti.map_normUnits_unitFiltration_le_floor_herbrand`: the unshifted form,
   `N_{L/K}(U(L, i)) ⊆ U(K, ⌊φ_{L/K}(i)⌋)`.
 * `TauCeti.norm_add_sub_norm_sub_norm_mem_maximalIdeal_pow_of_upperRamificationGroup_eq_top`:
-  in prime degree `p`, if `G^u = Gal(L/K)`, then
+  if `G^u = Gal(L/K)` and `p` is the residue characteristic, then
   `N(α + β) - N(α) - N(β) ∈ 𝓂[K] ^ ⌈(p - 1) * u / p⌉₊` for integral `α` and `β`.
 
 ## References
@@ -61,8 +66,8 @@ is transitive, `N_{L/K} = N_{F/K} ∘ N_{L/F}`, and so is the inverse Herbrand f
   (Proposition 8).
 * J.-P. Wintenberger, [*Le corps des normes de certaines extensions infinies de corps locaux;
   applications*](https://www.numdam.org/item/ASENS_1983_4_16_1_59_0/),
-  Annales scientifiques de l’École Normale Supérieure 16 (1983), 59–89, §2.2.2,
-  Lemma 2.2.2.3.
+  Annales scientifiques de l’École Normale Supérieure 16 (1983), 59–89, Proposition 2.2.1 and
+  §2.2.2, Lemmas 2.2.2.1 and 2.2.2.3.
 -/
 
 public section
@@ -125,7 +130,7 @@ private theorem NormShift.trans {F : Type*} [Field F] [ValuativeRel F] [Topologi
   rw [congrFun (psiNat_tower K F L) n, Function.comp_apply] at hy
   have h := hKF n (Subgroup.mem_map_of_mem _ (hFL _ (Subgroup.mem_map_of_mem _ hy)))
   have hnorm : Algebra.normUnits K (Algebra.normUnits F y) = Algebra.normUnits K y :=
-    Units.ext (by simp [Algebra.norm_norm])
+    DFunLike.congr_fun (Algebra.normUnits_comp_normUnits K) y
   rwa [hnorm] at h
 
 /-- The induction step: if the Herbrand-shifted inclusion holds for `L` over every local field
@@ -244,10 +249,10 @@ theorem norm_add_sub_norm_sub_norm_mem_maximalIdeal_pow_of_mul_le_differentExpon
   · simpa only [add_comm β α, sub_sub, add_comm (Algebra.norm 𝒪[K] β) (Algebra.norm 𝒪[K] α)]
       using hdvd hba
 
-/-- In a Galois extension of prime degree `p`, if `G^u = Gal(L/K)`, the valuation of
-`N(α + β) - N(α) - N(β)` is at least `(p - 1) * u / p` for integral `α` and `β`.
-This is the additivity estimate of Wintenberger (1983), Lemma 2.2.2.3. -/
-theorem norm_add_sub_norm_sub_norm_mem_maximalIdeal_pow_of_upperRamificationGroup_eq_top
+/-- In a Galois extension of prime degree `ℓ`, if `G^u = Gal(L/K)`, the valuation of
+`N(α + β) - N(α) - N(β)` is at least `(ℓ - 1) * u / ℓ` for integral `α` and `β`. This is
+Wintenberger (1983), Lemma 2.2.2.3, the base of the induction on the degree below. -/
+private theorem norm_add_sub_norm_sub_norm_mem_maximalIdeal_pow_of_finrank_prime
     (hℓ : (finrank K L).Prime)
     {u : RamificationIndexDomain} (hu : upperRamificationGroup K L u = ⊤) (α β : 𝒪[L]) :
     Algebra.norm 𝒪[K] (α + β) - Algebra.norm 𝒪[K] α - Algebra.norm 𝒪[K] β ∈
@@ -255,15 +260,11 @@ theorem norm_add_sub_norm_sub_norm_mem_maximalIdeal_pow_of_upperRamificationGrou
   let p := finrank K L
   have hcast : ((p - 1 : ℕ) : ℝ) = (p : ℝ) - 1 := by rw [Nat.cast_sub hℓ.pos, Nat.cast_one]
   by_cases hu0 : (u : ℝ) ≤ 0
-  · have hceil : ⌈((finrank K L : ℝ) - 1) * (u : ℝ) / finrank K L⌉₊ = 0 :=
-      Nat.ceil_eq_zero.mpr <|
-      div_nonpos_of_nonpos_of_nonneg (mul_nonpos_of_nonneg_of_nonpos (by rw [← hcast]; positivity)
-        hu0) (Nat.cast_nonneg p)
-    simp only [hceil, pow_zero, Ideal.one_eq_top, Submodule.mem_top]
+  · rw [Nat.ceil_sub_one_mul_div_eq_zero_of_nonpos _ hu0, pow_zero, Ideal.one_eq_top]
+    exact Submodule.mem_top
   let t := ⌈(u : ℝ)⌉₊
-  simp only [upperRamificationGroup_def,
-    inverseHerbrand_eq_self_of_upperRamificationGroup_eq_top K L hu,
-    lowerRamificationGroupReal_def, ← Int.natCast_ceil_eq_ceil (le_of_not_ge hu0)] at hu
+  replace hu :=
+    lowerRamificationGroup_ceil_eq_top_of_upperRamificationGroup_eq_top K L (le_of_not_ge hu0) hu
   have he : ramificationIndex K L = p :=
     (isTotallyRamified_iff_ramificationIndex_eq_finrank K L).1 <|
       isTotallyRamified_of_lowerRamificationGroup_eq_top (Int.natCast_nonneg t) hu
@@ -274,6 +275,100 @@ theorem norm_add_sub_norm_sub_norm_mem_maximalIdeal_pow_of_upperRamificationGrou
       Nat.mul_ceil_mul_div_le (p - 1) p (u : ℝ)
   exact norm_add_sub_norm_sub_norm_mem_maximalIdeal_pow_of_mul_le_differentExponent hℓ
     (by simpa only [he] using hround.trans hd) α β
+
+variable (K L) in
+/-- The additivity estimate for `L/K`, for every residue characteristic `p` of `K`, as a
+proposition about the extension `L/K`; the induction on the degree runs through it. -/
+private def NormAddEstimate : Prop :=
+  ∀ (p : ℕ) [CharP 𝓀[K] p] (u : RamificationIndexDomain), upperRamificationGroup K L u = ⊤ →
+    ∀ α β : 𝒪[L], Algebra.norm 𝒪[K] (α + β) - Algebra.norm 𝒪[K] α - Algebra.norm 𝒪[K] β ∈
+      𝓂[K] ^ ⌈((p : ℝ) - 1) * (u : ℝ) / p⌉₊
+
+/-- The induction step: if the additivity estimate holds for `L` over every local field over
+which `L` has smaller degree than over `K`, it holds for `L/K`. For `u ≤ 0` there is nothing to
+prove, and a trivial Galois group makes the norm the identity. Otherwise the Galois group is the
+`p`-group `G^u`, so a normal subgroup of prime index gives a tower `L/F/K` with `F/K` Galois of
+degree `p`. Both steps inherit `G^u = Gal`, and writing `N_{L/F}(α + β) = N(α) + N(β) + γ`, the
+estimates for `F/K` and for `L/F` bound the three terms of
+`N_{F/K}(N(α) + N(β) + γ) - N_{F/K}(N(α)) - N_{F/K}(N(β))`. -/
+private theorem normAddEstimate_of_forall_finrank_lt
+    (ih : ∀ (F : Type v) [Field F] [ValuativeRel F] [TopologicalSpace F]
+      [IsNonarchimedeanLocalField F] [Algebra F L] [ValuativeExtension F L] [Module.Finite F L]
+      [IsGalois F L], finrank F L < finrank K L → NormAddEstimate F L) :
+    NormAddEstimate K L := by
+  intro p _ u hu α β
+  by_cases hu0 : (u : ℝ) ≤ 0
+  · rw [Nat.ceil_sub_one_mul_div_eq_zero_of_nonpos p hu0, pow_zero, Ideal.one_eq_top]
+    exact Submodule.mem_top
+  rcases subsingleton_or_nontrivial (L ≃ₐ[K] L) with hG | hG
+  · -- A trivial Galois group: the norm, the product of the conjugates, is the identity.
+    have hN (x : 𝒪[L]) : algebraMap 𝒪[K] 𝒪[L] (Algebra.norm 𝒪[K] x) = x := by
+      rw [algebraMap_norm_integerRing_eq_prod_automorphisms, Fintype.prod_subsingleton _ 1,
+        one_smul]
+    have h0 : Algebra.norm 𝒪[K] (α + β) - Algebra.norm 𝒪[K] α - Algebra.norm 𝒪[K] β = 0 :=
+      FaithfulSMul.algebraMap_injective 𝒪[K] 𝒪[L] (by simp [hN])
+    rw [h0]
+    exact zero_mem _
+  obtain ⟨F, hGalois, hℓ, hlt⟩ := exists_prime_degree_intermediateField K L
+  let _ := finiteIntermediateFieldValuativeRel K L F
+  let _ := finiteIntermediateFieldTopology K L F
+  have := finiteIntermediateField_isNonarchimedeanLocalField K L F
+  have := finiteIntermediateField_valuativeExtension K L F
+  have := hGalois
+  have := IsGalois.tower_top_of_isGalois K F L
+  have : Fact p.Prime := ⟨CharP.char_is_prime 𝓀[K] p⟩
+  have : CharP 𝓀[L] p := charP_of_injective_algebraMap (algebraMap 𝓀[K] 𝓀[L]).injective p
+  have : CharP 𝓀[F] p := charP_of_injective_algebraMap (algebraMap 𝓀[K] 𝓀[F]).injective p
+  -- The Galois group is the `p`-group `G^u`, so the prime `[F : K]` is `p`.
+  have hp : finrank K F = p := by
+    have hpG := isPGroup_upperRamificationGroup_of_pos K L p (not_le.1 hu0)
+    rw [hu] at hpG
+    obtain ⟨k, hk⟩ := IsPGroup.iff_card.1 hpG
+    rw [Subgroup.card_top, IsGalois.card_aut_eq_finrank, ← Module.finrank_mul_finrank K F L] at hk
+    have hdvd : finrank K F ∣ p ^ k := hk ▸ dvd_mul_right _ _
+    exact (Nat.prime_dvd_prime_iff_eq hℓ Fact.out).1 (hℓ.dvd_of_dvd_pow hdvd)
+  -- Both steps of the tower inherit `G^u = Gal`.
+  have hF := upperRamificationGroup_eq_top_tower_bot K F L hu
+  have hL := upperRamificationGroup_eq_top_tower_top K F L hu
+  have hKF := norm_add_sub_norm_sub_norm_mem_maximalIdeal_pow_of_finrank_prime hℓ hF
+  rw [hp] at hKF
+  set r := ⌈((p : ℝ) - 1) * (u : ℝ) / p⌉₊
+  set γ := Algebra.norm 𝒪[F] (α + β) - Algebra.norm 𝒪[F] α - Algebra.norm 𝒪[F] β
+  have hγ : Algebra.norm 𝒪[K] γ ∈ 𝓂[K] ^ r :=
+    Ideal.pow_le_pow_right (Nat.le_mul_of_pos_left r (inertiaDegree_pos (K := K) (L := F)))
+      (norm_mem_maximalIdeal_pow_of_mem K (ih F hlt p u hL α β))
+  have hsum : Algebra.norm 𝒪[F] (α + β) = Algebra.norm 𝒪[F] α + Algebra.norm 𝒪[F] β + γ := by
+    ring
+  let _ := isScalarTower_integerRing K F L
+  rw [← Algebra.norm_norm (S := 𝒪[F]) (a := α + β), ← Algebra.norm_norm (S := 𝒪[F]) (a := α),
+    ← Algebra.norm_norm (S := 𝒪[F]) (a := β), hsum]
+  convert add_mem (add_mem (hKF (Algebra.norm 𝒪[F] α + Algebra.norm 𝒪[F] β) γ)
+    (hKF (Algebra.norm 𝒪[F] α) (Algebra.norm 𝒪[F] β))) hγ using 1
+  ring
+
+/-- The additivity estimate for every finite Galois extension `L/F` with `F` in the universe of
+`L` and `[L : F] ≤ d`, by induction on `d`. -/
+private theorem normAddEstimate_of_finrank_le (d : ℕ) :
+    ∀ (F : Type v) [Field F] [ValuativeRel F] [TopologicalSpace F]
+      [IsNonarchimedeanLocalField F] [Algebra F L] [ValuativeExtension F L] [Module.Finite F L]
+      [IsGalois F L], finrank F L ≤ d → NormAddEstimate F L :=
+  finiteGaloisLocalField_induction_finrank_le L
+    (fun F _ _ _ _ _ _ _ _ ↦ NormAddEstimate F L)
+    (fun F _ _ _ _ _ _ _ _ ↦ normAddEstimate_of_forall_finrank_lt (K := F)) d
+
+/-- **Wintenberger's additivity estimate for the norm.** Let `L/K` be a finite Galois extension of
+nonarchimedean local fields whose residue field has characteristic `p`. If the upper ramification
+group `G^u` is the whole Galois group, then the valuation of `N(α + β) - N(α) - N(β)` is at least
+`(p - 1) * u / p` for all integers `α` and `β` of `L`. For `u > 0` the hypothesis forces `L/K` to
+be totally ramified of `p`-power degree. This is Wintenberger (1983), Proposition 2.2.1 (i), in
+the Galois case. -/
+theorem norm_add_sub_norm_sub_norm_mem_maximalIdeal_pow_of_upperRamificationGroup_eq_top
+    (p : ℕ) [CharP 𝓀[K] p] {u : RamificationIndexDomain}
+    (hu : upperRamificationGroup K L u = ⊤) (α β : 𝒪[L]) :
+    Algebra.norm 𝒪[K] (α + β) - Algebra.norm 𝒪[K] α - Algebra.norm 𝒪[K] β ∈
+      𝓂[K] ^ ⌈((p : ℝ) - 1) * (u : ℝ) / p⌉₊ :=
+  normAddEstimate_of_forall_finrank_lt
+    (fun F _ _ _ _ _ _ _ _ _ ↦ normAddEstimate_of_finrank_le _ F le_rfl) p u hu α β
 
 end Norm
 
