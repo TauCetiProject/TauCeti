@@ -131,9 +131,9 @@ lemma restrictFunctor_map_app_apply {P Q : Y.PresheafOfModules} (φ : P ⟶ Q) (
 variable (f)
 
 instance isRightAdjoint_restrictFunctor : (restrictFunctor f).IsRightAdjoint :=
-  _root_.PresheafOfModules.instIsRightAdjointPushforward (F := f.opensFunctor) _
+  TauCeti.SheafOfModules.isRightAdjoint_pushforward_hom (Scheme.Modules.restrictRingCatSheafHom f)
 
--- As for `isRightAdjoint_restrictFunctor`, the open-image functor is passed explicitly, since the
+-- For additivity and finite colimits, supply the open-image functor explicitly because the
 -- coefficient morphism hides it from instance search.
 instance additive_restrictFunctor : (restrictFunctor f).Additive :=
   TauCeti.PresheafOfModules.additive_pushforward (F := f.opensFunctor) _

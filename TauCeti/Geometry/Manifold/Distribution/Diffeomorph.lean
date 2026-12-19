@@ -38,7 +38,9 @@ inverses pull the pullback back to it.
 In particular the restriction of a `C^m` distribution to an open subset, its pullback along the
 inclusion, is `C^m` (`TauCeti.IsContMDiffDistribution.comap_mfderiv_subtypeVal`), and a map
 carrying `D` onto `D'` restricts to one carrying the restriction of `D` onto that of `D'`
-(`TauCeti.mem_comap_mfderiv_subtypeVal_iff_of_comp_eq`).
+(`TauCeti.mem_comap_mfderiv_subtypeVal_iff_of_comp_eq`). The same holds for any map between open
+subsets that carries `D` onto `D'`, whether or not it is the restriction of a map `M → N`
+(`TauCeti.mem_comap_mfderiv_subtypeVal_iff`).
 The differential of a local diffeomorphism `f` at `x` carries `D x` onto `D' (f x)` exactly when
 `D x` is the preimage of `D' (f x)` (`IsLocalDiffeomorphAt.map_mfderiv_eq`,
 `IsLocalDiffeomorphAt.eq_comap_mfderiv_of_map_mfderiv_eq`).
@@ -257,6 +259,22 @@ theorem mem_comap_mfderiv_subtypeVal_iff_of_comp_eq {U : TopologicalSpace.Opens 
   exact (hΦD x v).trans (Iff.of_eq (congrArg
     (fun p : TotalSpace F (TangentSpace J : N → Type _) ↦ p.snd ∈ D' p.proj)
     (Manifold.totalSpaceMk_mfderiv_of_subtype_val_comp_eq hΨ x v)).symm)
+
+omit [CompleteSpace E] [IsManifold I 1 M] [IsManifold J 1 N] in
+/-- **A map between open subsets carrying `D` onto `D'` carries the restrictions.** If the
+differential of `Ψ : U → U'` carries `D` onto `D'` at the points of `U`, the tangent spaces of `U`
+and `U'` being those of `M` and `N`, then `Ψ` carries the restriction of `D` to `U` onto that of
+`D'` to `U'`. Unlike `TauCeti.mem_comap_mfderiv_subtypeVal_iff_of_comp_eq`, `Ψ` need not be the
+restriction of a map `M → N`, as for a local chart. -/
+theorem mem_comap_mfderiv_subtypeVal_iff {U : TopologicalSpace.Opens M}
+    {U' : TopologicalSpace.Opens N} {Ψ : U → U'}
+    (hΨ : ∀ (x : U) (v : TangentSpace I (x : M)), v ∈ D x ↔ mfderiv I J Ψ x v ∈ D' (Ψ x))
+    (x : U) (v : TangentSpace I x) :
+    v ∈ (D x).comap (mfderiv I I (Subtype.val : U → M) x).toLinearMap ↔
+      mfderiv I J Ψ x v ∈
+        (D' (Ψ x)).comap (mfderiv J J (Subtype.val : U' → N) (Ψ x)).toLinearMap := by
+  rw [Submodule.comap_mfderiv_subtype_val, Submodule.comap_mfderiv_subtype_val]
+  exact hΨ x v
 
 omit [CompleteSpace E] in
 /-- **Descent of a distribution along a surjective local diffeomorphism.** Let `f` be a surjective

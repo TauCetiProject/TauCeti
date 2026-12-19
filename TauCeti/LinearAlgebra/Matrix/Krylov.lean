@@ -34,8 +34,12 @@ that is exact on its search space terminates after at most `g` steps.
 ## Main definitions
 
 * `Matrix.krylov A r k`: the Krylov space `K_k(A, r)`.
+* `Matrix.krylovMatrix A x`: the matrix with columns `x, A x, …, A ^ (n - 1) x`.
 
 ## Main results
+
+* `Matrix.span_range_col_krylovMatrix`: the columns of the Krylov matrix span the Krylov space.
+* `Matrix.mul_krylovMatrix`: if `P A = B P`, then `P K(A, x) = K(B, P x)`.
 
 * `Matrix.mem_krylov_iff`: `K_k(A, r)` consists of the vectors `p(A) r` with `deg p < k`.
 * `Matrix.krylov_eq_of_krylov_succ_eq`: once two consecutive Krylov spaces agree, all later
@@ -75,7 +79,55 @@ def krylov (k : ℕ) : Submodule R (ι → R) :=
 theorem krylov_def (k : ℕ) :
     krylov A r k = span R (Set.range fun i : Fin k ↦ (A ^ (i : ℕ)) *ᵥ r) := (rfl)
 
-variable {A r}
+end CommRing
+
+section KrylovMatrix
+
+variable {n : ℕ}
+
+/-- The Krylov matrix `[x, A x, …, A ^ (n - 1) x]` of a square matrix `A` of order `n` and a
+vector `x`. -/
+def krylovMatrix [Semiring R] (A : Matrix (Fin n) (Fin n) R) (x : Fin n → R) :
+    Matrix (Fin n) (Fin n) R :=
+  Matrix.of fun i (j : Fin n) ↦ (A ^ (j : ℕ) *ᵥ x) i
+
+/-- The defining formula of `Matrix.krylovMatrix`. -/
+theorem krylovMatrix_def [Semiring R] (A : Matrix (Fin n) (Fin n) R) (x : Fin n → R) :
+    krylovMatrix A x = Matrix.of fun i (j : Fin n) ↦ (A ^ (j : ℕ) *ᵥ x) i :=
+  (rfl)
+
+/-- The entry `(i, j)` of the Krylov matrix is the `i`-th coordinate of `A ^ j x`. -/
+@[simp]
+theorem krylovMatrix_apply [Semiring R] (A : Matrix (Fin n) (Fin n) R) (x : Fin n → R)
+    (i j : Fin n) : krylovMatrix A x i j = (A ^ (j : ℕ) *ᵥ x) i :=
+  (rfl)
+
+/-- The `j`-th column of the Krylov matrix is `A ^ j x`. -/
+@[simp]
+theorem col_krylovMatrix [Semiring R] (A : Matrix (Fin n) (Fin n) R) (x : Fin n → R) (j : Fin n) :
+    (krylovMatrix A x).col j = A ^ (j : ℕ) *ᵥ x :=
+  funext fun i ↦ krylovMatrix_apply A x i j
+
+/-- The columns of the Krylov matrix of order `n` span the Krylov space `K_n(A, x)`. -/
+theorem span_range_col_krylovMatrix [CommRing R] (A : Matrix (Fin n) (Fin n) R) (x : Fin n → R) :
+    Submodule.span R (Set.range (krylovMatrix A x).col) = krylov A x n := by
+  rw [krylov_def, funext (col_krylovMatrix A x)]
+
+/-- If `P` intertwines `A` and `B`, that is `P A = B P`, then it maps the Krylov matrix of `A` at
+`x` to that of `B` at `P x`. -/
+theorem mul_krylovMatrix [Semiring R] {A B P : Matrix (Fin n) (Fin n) R} (h : P * A = B * P)
+    (x : Fin n → R) : P * krylovMatrix A x = krylovMatrix B (P *ᵥ x) := by
+  ext i j
+  have hpow : P * A ^ (j : ℕ) = B ^ (j : ℕ) * P := SemiconjBy.pow_right h j
+  rw [← col_apply (P * krylovMatrix A x) j i, col_mul_eq_mulVec_col, col_krylovMatrix]
+  rw [krylovMatrix_apply,
+    mulVec_mulVec, hpow, mulVec_mulVec]
+
+end KrylovMatrix
+
+section CommRing
+
+variable [CommRing R] {A : Matrix ι ι R} {r : ι → R}
 
 /-- `A ^ i r` lies in `K_k(A, r)` for `i < k`. -/
 theorem pow_mulVec_mem_krylov {i k : ℕ} (hi : i < k) : (A ^ i) *ᵥ r ∈ krylov A r k :=

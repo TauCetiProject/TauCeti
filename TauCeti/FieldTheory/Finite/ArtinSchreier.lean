@@ -14,8 +14,9 @@ import TauCeti.GroupTheory.Coset.Fiber
 /-!
 # Fibers of the relative Artin–Schreier map
 
-In a finite field extension `E/F` the map `y ↦ y ^ #F - y` has kernel `F` and image the
-trace-zero subspace. A nontrivial additive character of `F` detects the size of each fiber.
+For finite fields `E/F`, the map `y ↦ y ^ #F - y` has kernel `F` and image the
+trace-zero subspace (`TauCeti.FiniteField.exists_pow_card_sub_eq_iff_trace_eq_zero`).
+A nontrivial additive character of `F` detects the size of each fiber.
 
 ## References
 
@@ -51,6 +52,13 @@ theorem FiniteField.natCard_pow_card_sub_eq (c : E) [Decidable (Algebra.trace F 
   simp_rw [← hf]
   rw [f.natCard_fiber_eq_ite, Nat.card_congr e, Nat.card_eq_fintype_card]
   rw [if_congr hmem rfl rfl]
+
+/-- The relative Artin–Schreier equation over a finite field is solvable exactly at trace zero. -/
+theorem FiniteField.exists_pow_card_sub_eq_iff_trace_eq_zero (c : E) :
+    (∃ y, y ^ Fintype.card F - y = c) ↔ Algebra.trace F E c = 0 := by
+  classical
+  rw [← nonempty_subtype, ← Finite.card_pos_iff, FiniteField.natCard_pow_card_sub_eq]
+  split <;> simp [*, Fintype.card_pos]
 
 /-- Additive characters detect the relative Artin–Schreier fibers. -/
 theorem FiniteField.natCard_pow_card_sub_eq_sum_addChar {R : Type*} [CommRing R] [IsDomain R]

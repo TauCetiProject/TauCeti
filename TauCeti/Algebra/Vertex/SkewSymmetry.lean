@@ -185,7 +185,7 @@ private theorem sum_antidiagonal_ncoeff_field_apply_ncoeff_field_apply_vacuum [H
       · have hWK : W (K' + 1) = 0 := by
           rw [hW]
           exact A.ncoeff_field_apply_vacuum_of_nonneg _ _ (by omega)
-        rw [TauCeti.Ring.sum_range_choose_add_one_smul (R := ℤ) K' q W,
+        rw [K'.sum_range_ringChoose_add_one_smul q W,
           sum_range_succ (fun l ↦ Ring.choose q l • W (l + 1)) K', hWK, smul_zero, add_zero]
     rw [hkey, pow_succ]
     module
