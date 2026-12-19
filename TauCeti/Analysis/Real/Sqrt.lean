@@ -683,6 +683,17 @@ theorem sqrt_one_add_sq_sub_one_le_sq_div_two (t : ℝ) : √(1 + t ^ 2) - 1 ≤
   rw [sub_le_iff_le_add']
   exact sqrt_one_add_le (by linarith [sq_nonneg t])
 
+/-- A bounded real weight times the surface-factor defect is bounded by half its
+quadratic energy times the weight bound. -/
+theorem norm_sqrt_one_add_sq_mul_sub_le {t w B : ℝ} (hw : ‖w‖ ≤ B) :
+    ‖√(1 + t ^ 2) * w - w‖ ≤ (B / 2) * t ^ 2 := by
+  rw [← sub_one_mul, norm_mul, Real.norm_of_nonneg (sub_nonneg.mpr (Real.one_le_sqrt_one_add_sq t))]
+  calc
+    _ ≤ (t ^ 2 / 2) * B :=
+      mul_le_mul (Real.sqrt_one_add_sq_sub_one_le_sq_div_two t) hw
+        (norm_nonneg _) (by positivity)
+    _ = _ := by ring
+
 /-- The modular `√(1 + t²) - 1` is locally Lipschitz with a sharp linear modulus:
 `|√(1 + a²) - √(1 + b²)| ≤ |a - b| (|a| + |b|) / 2`. -/
 theorem abs_sqrt_one_add_sq_sub_sqrt_one_add_sq_le (a b : ℝ) :
