@@ -289,13 +289,9 @@ theorem isBigO_residual_foldReferenceGerm_iff (hAe : A e = 0) (hAh : A h + Q e e
     -- The leading term `c (s - s₁)⁻² ι e` would be `O(s⁻³)`.
     have hlead := (hres.sub hsub).congr_left fun s ↦ sub_sub_cancel _ _
     have hscalar : (fun s : ℝ ↦ ((s - s₁) ^ 2)⁻¹) =O[atTop] fun s ↦ (s ^ 3)⁻¹ := by
-      refine (hlead.norm_left.const_mul_left (|a * (κ * a - 1)| * ‖ι e‖)⁻¹).congr_left
-        fun s ↦ ?_
-      have hc₀ : |a * (κ * a - 1)| ≠ 0 := abs_ne_zero.2 hc
-      have he₀ : ‖ι e‖ ≠ 0 := norm_ne_zero_iff.2 he
-      rw [norm_smul, norm_div, norm_pow, Real.norm_eq_abs, Real.norm_eq_abs, sq_abs]
-      generalize a * (κ * a - 1) = c at hc₀ ⊢
-      field_simp
+      refine (isBigO_const_mul_left_iff hc).mp ?_
+      simpa only [div_eq_mul_inv] using
+        ((tendsto_const_nhds (x := ι e)).isTheta_smul he).2.trans hlead
     have hsmall : (fun s : ℝ ↦ (s ^ 3)⁻¹) =o[atTop] fun s ↦ (s ^ 2)⁻¹ :=
       isAsymptoticScale_inv_pow_atTop.isLittleO 2
     -- `s⁻²` is of the order of `(s - s₁)⁻²`, so it would be `O(s⁻³)` as well.
