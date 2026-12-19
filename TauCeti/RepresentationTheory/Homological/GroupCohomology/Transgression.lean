@@ -114,27 +114,36 @@ theorem conjTransgression_mul_conjTransgression [SMul G M] (hf : IsMulCocycle₃
   simp only [ofMul_mul, ofMul_div]
   linear_combination (norm := abel) e₂ + e₄ - e₁ - e₃
 
-/-- The transgression of a normalized `3`-cocycle is `1` when its first group variable is `1`. -/
-theorem conjTransgression_one_left [MulAction G M] (hf : IsMulCocycle₃ f)
-    (h1 : ∀ g j : G, f (g, 1, j) = 1) (a g : G) : conjTransgression f a 1 g = 1 := by
+/-- A trivial scalar action on a commutative group is an action by automorphisms. The normalization
+lemmas below use it to apply the general facts on `3`-cocycles. -/
+private abbrev mulDistribMulActionOfTrivial [SMul G M] (htriv : ∀ (g : G) (x : M), g • x = x) :
+    MulDistribMulAction G M where
+  one_smul := htriv 1
+  mul_smul g h x := by rw [htriv, htriv, htriv]
+  smul_mul g x y := by rw [htriv, htriv, htriv]
+  smul_one g := htriv g 1
+
+/-- If the `3`-cocycle `f` is normalized, then its transgression satisfies `b_a(1, g) = 1`. -/
+theorem conjTransgression_one_left [SMul G M] (hf : IsMulCocycle₃ f)
+    (htriv : ∀ (g : G) (x : M), g • x = x) (h1 : ∀ g j : G, f (g, 1, j) = 1) (a g : G) :
+    conjTransgression f a 1 g = 1 := by
+  let _ := mulDistribMulActionOfTrivial htriv
   simp [conjTransgression_apply, h1, map_one_fst_of_isMulCocycle₃ hf]
 
-section MulDistribMulAction
-
-variable [MulDistribMulAction G M]
-
-/-- The transgression of a normalized `3`-cocycle is `1` when its second group variable is `1`. -/
-theorem conjTransgression_one_right (hf : IsMulCocycle₃ f) (h1 : ∀ g j : G, f (g, 1, j) = 1)
-    (a h : G) : conjTransgression f a h 1 = 1 := by
+/-- If the `3`-cocycle `f` is normalized, then its transgression satisfies `b_a(h, 1) = 1`. -/
+theorem conjTransgression_one_right [SMul G M] (hf : IsMulCocycle₃ f)
+    (htriv : ∀ (g : G) (x : M), g • x = x) (h1 : ∀ g j : G, f (g, 1, j) = 1) (a h : G) :
+    conjTransgression f a h 1 = 1 := by
+  let _ := mulDistribMulActionOfTrivial htriv
   simp [conjTransgression_apply, h1, map_one_thd_of_isMulCocycle₃ hf]
 
-/-- The transgression of a normalized `3`-cocycle is `1` at the identity element. -/
-theorem conjTransgression_one_conj (hf : IsMulCocycle₃ f) (h1 : ∀ g j : G, f (g, 1, j) = 1)
-    (h g : G) : conjTransgression f 1 h g = 1 := by
+/-- If the `3`-cocycle `f` is normalized, then its transgression satisfies `b_1(h, g) = 1`. -/
+theorem conjTransgression_one_conj [SMul G M] (hf : IsMulCocycle₃ f)
+    (htriv : ∀ (g : G) (x : M), g • x = x) (h1 : ∀ g j : G, f (g, 1, j) = 1) (h g : G) :
+    conjTransgression f 1 h g = 1 := by
+  let _ := mulDistribMulActionOfTrivial htriv
   simp [conjTransgression_apply, h1, map_one_fst_of_isMulCocycle₃ hf,
     map_one_thd_of_isMulCocycle₃ hf]
-
-end MulDistribMulAction
 
 end IsMulCocycle₃
 
