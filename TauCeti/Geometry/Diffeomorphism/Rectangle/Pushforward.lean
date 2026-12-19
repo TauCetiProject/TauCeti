@@ -7,9 +7,10 @@ module
 
 public import TauCeti.Geometry.Diffeomorphism.FixingSubgroup.Basic
 public import TauCeti.Geometry.Diffeomorphism.Topology
-public import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.IccDeriv
+public import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.Icc.Deriv
 public import TauCeti.Geometry.Manifold.Instances.Rectangle
 import TauCeti.Geometry.Diffeomorphism.Inversion
+import TauCeti.Geometry.Manifold.ContMDiffMap.Basic
 import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.Comp
 import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.Prod
 import TauCeti.Geometry.Manifold.ContMDiffMap.Prod
@@ -74,6 +75,12 @@ private noncomputable def symmOfLE
     C^m⟮(𝓡∂ 1).prod (𝓡∂ 1), Icc a b × Icc c d; (𝓡∂ 1).prod (𝓡∂ 1), Icc a b × Icc c d⟯ :=
   ⟨f.symm, f.symm.contMDiff.of_le (le_trans le_self_add hmn)⟩
 
+/-- The inverse of `f` as a `C^m` map evaluates to `f.symm`. -/
+private theorem symmOfLE_apply
+    (f : (Icc a b × Icc c d) ≃ₘ^n⟮(𝓡∂ 1).prod (𝓡∂ 1), (𝓡∂ 1).prod (𝓡∂ 1)⟯ (Icc a b × Icc c d))
+    (hmn : m + 1 ≤ n) (y : Icc a b × Icc c d) : symmOfLE f hmn y = f.symm y :=
+  rfl
+
 /-- **The pushforward `f_* ∂ₓ` of the horizontal unit field** along a `C^n` diffeomorphism `f` of
 the rectangle `[a, b] × [c, d]`, for `m + 1 ≤ n`, read in the plane through the inclusion of the
 rectangle: the `C^m` map `y ↦ (∂ₓ f₁ (f⁻¹ y), ∂ₓ f₂ (f⁻¹ y))`, where `f₁` and `f₂` are the
@@ -99,53 +106,15 @@ theorem horizontalPushforward_apply
   have h1 : ⇑((subtypeValIcc.comp ContMDiffMap.fst).comp f.toContMDiffMap) =
       fun p ↦ ((f p).1 : ℝ) := by
     funext p
-    simp only [ContMDiffMap.comp_apply, coe_subtypeValIcc, coe_toContMDiffMap]
-    -- `ContMDiffMap.fst` is `Prod.fst` by definition; Mathlib has no `apply` lemma for it.
-    rfl
+    simp only [ContMDiffMap.comp_apply, coe_subtypeValIcc, coe_toContMDiffMap,
+      ContMDiffMap.fst_apply]
   have h2 : ⇑((subtypeValIcc.comp ContMDiffMap.snd).comp f.toContMDiffMap) =
       fun p ↦ ((f p).2 : ℝ) := by
     funext p
-    simp only [ContMDiffMap.comp_apply, coe_subtypeValIcc, coe_toContMDiffMap]
-    -- `ContMDiffMap.snd` is `Prod.snd` by definition; Mathlib has no `apply` lemma for it.
-    rfl
+    simp only [ContMDiffMap.comp_apply, coe_subtypeValIcc, coe_toContMDiffMap,
+      ContMDiffMap.snd_apply]
   rw [horizontalPushforward, ContMDiffMap.comp_apply, prodMkSpace_apply, derivIcc_apply,
-    derivIcc_apply, h1, h2]
-  -- `symmOfLE f hmn` is `f.symm` by definition.
-  rfl
-
-/-- The derivative of the first coordinate of a map into the rectangle is the derivative of the
-inclusion of `[a, b]` applied to the first component of the tangent vector. -/
-private theorem mvfderiv_coe_fst_apply {f : Icc a b × Icc c d → Icc a b × Icc c d}
-    {p : Icc a b × Icc c d}
-    (hf : MDifferentiableAt ((𝓡∂ 1).prod (𝓡∂ 1)) ((𝓡∂ 1).prod (𝓡∂ 1)) f p)
-    (v : TangentSpace ((𝓡∂ 1).prod (𝓡∂ 1)) p) :
-    mvfderiv ((𝓡∂ 1).prod (𝓡∂ 1)) (fun q ↦ ((f q).1 : ℝ)) p v =
-      subtypeValIccTangentEquiv (f p).1
-        (mfderiv ((𝓡∂ 1).prod (𝓡∂ 1)) ((𝓡∂ 1).prod (𝓡∂ 1)) f p v).1 := by
-  have hval := (contMDiff_subtypeVal_Icc (x := a) (y := b) (n := 1)).mdifferentiableAt
-    one_ne_zero (x := (f p).1)
-  rw [show (fun q ↦ ((f q).1 : ℝ)) = (Subtype.val ∘ Prod.fst) ∘ f from rfl,
-    mvfderiv_comp_apply p (hval.comp _ mdifferentiableAt_fst) hf,
-    mvfderiv_comp_apply _ hval mdifferentiableAt_fst, mfderiv_fst]
-  -- The real derivative of the inclusion is the tangent equivalence of the interval.
-  exact (DFunLike.congr_fun (subtypeValIccTangentEquiv_toContinuousLinearMap (f p).1) _).symm
-
-/-- The derivative of the second coordinate of a map into the rectangle is the derivative of the
-inclusion of `[c, d]` applied to the second component of the tangent vector. -/
-private theorem mvfderiv_coe_snd_apply {f : Icc a b × Icc c d → Icc a b × Icc c d}
-    {p : Icc a b × Icc c d}
-    (hf : MDifferentiableAt ((𝓡∂ 1).prod (𝓡∂ 1)) ((𝓡∂ 1).prod (𝓡∂ 1)) f p)
-    (v : TangentSpace ((𝓡∂ 1).prod (𝓡∂ 1)) p) :
-    mvfderiv ((𝓡∂ 1).prod (𝓡∂ 1)) (fun q ↦ ((f q).2 : ℝ)) p v =
-      subtypeValIccTangentEquiv (f p).2
-        (mfderiv ((𝓡∂ 1).prod (𝓡∂ 1)) ((𝓡∂ 1).prod (𝓡∂ 1)) f p v).2 := by
-  have hval := (contMDiff_subtypeVal_Icc (x := c) (y := d) (n := 1)).mdifferentiableAt
-    one_ne_zero (x := (f p).2)
-  rw [show (fun q ↦ ((f q).2 : ℝ)) = (Subtype.val ∘ Prod.snd) ∘ f from rfl,
-    mvfderiv_comp_apply p (hval.comp _ mdifferentiableAt_snd) hf,
-    mvfderiv_comp_apply _ hval mdifferentiableAt_snd, mfderiv_snd]
-  -- The real derivative of the inclusion is the tangent equivalence of the interval.
-  exact (DFunLike.congr_fun (subtypeValIccTangentEquiv_toContinuousLinearMap (f p).2) _).symm
+    derivIcc_apply, h1, h2, symmOfLE_apply]
 
 /-- **The pushforward of the horizontal field at `f p`** is the image in the plane of the tangent
 vector `df_p (∂ₓ)`, under the derivative of the inclusion of the rectangle
@@ -164,8 +133,8 @@ theorem horizontalPushforward_apply_apply
   rw [symm_apply_apply] at hq
   subst hq
   refine h.trans ((Prod.ext ?_ ?_).trans (subtypeValRectangleTangentEquiv_apply (f p) _).symm)
-  · exact (mvfderiv_coe_fst_apply hf _).trans (subtypeValIccTangentEquiv_apply _ _)
-  · exact (mvfderiv_coe_snd_apply hf _).trans (subtypeValIccTangentEquiv_apply _ _)
+  · exact (mvfderiv_coe_fst_rectangle_apply hf _).trans (subtypeValIccTangentEquiv_apply _ _)
+  · exact (mvfderiv_coe_snd_rectangle_apply hf _).trans (subtypeValIccTangentEquiv_apply _ _)
 
 /-- **The pushforward of the horizontal field never vanishes**, including on the boundary and at
 the corners of the rectangle. -/
@@ -203,13 +172,16 @@ theorem horizontalPushforward_eq_of_eventuallyEq
   have h := horizontalPushforward_apply_apply f hmn y
   rw [hD, hy] at h
   refine h.trans ((subtypeValRectangleTangentEquiv_apply y _).trans (Prod.ext ?_ ?_))
-  -- The unit tangent vector of `[a, b]` has the sign of its chart as coordinate.
-  · have h1 : (if (y.1 : ℝ) < b then (1 : ℝ) else -1) * WithLp.ofLp (p := 2)
-        (1 : TangentSpace (𝓡∂ 1) y.1) 0 = 1 := by
-      rw [one_tangentSpace_Icc_apply]
-      split_ifs <;> norm_num
-    exact h1
-  · exact mul_zero _
+  -- Evaluate the identity at `(1, 0)` and take the components of the pair.
+  · dsimp only [ContinuousLinearMap.coe_id', _root_.id]
+    -- The unit tangent vector of `[a, b]` has the sign of its chart as coordinate.
+    rw [one_tangentSpace_Icc_apply]
+    split_ifs <;> norm_num
+  · dsimp only [ContinuousLinearMap.coe_id', _root_.id]
+    -- The zero tangent vector of `[c, d]` is the zero of the model space
+    -- `EuclideanSpace ℝ (Fin 1)`, which `simp` does not see through `TangentSpace`.
+    change _ * WithLp.ofLp (0 : EuclideanSpace ℝ (Fin 1)) 0 = 0
+    rw [WithLp.ofLp_zero, Pi.zero_apply, mul_zero]
 
 /-- The pushforward of the horizontal field along the identity is the constant field `(1, 0)`. -/
 @[simp]

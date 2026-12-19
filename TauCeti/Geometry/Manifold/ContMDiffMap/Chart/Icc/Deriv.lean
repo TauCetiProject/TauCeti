@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.Topology
 public import Mathlib.Geometry.Manifold.Instances.Icc
 import TauCeti.Geometry.Manifold.Instances.Icc
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
+import TauCeti.Geometry.Manifold.MFDeriv.Prod
 import TauCeti.Geometry.Manifold.VectorField.Regularity
 
 /-!
@@ -19,8 +20,8 @@ closed interval with `N`. Differentiating `g` along the tangent vector `(1, 0)`,
 unit tangent vector of the interval, gives its partial derivative `∂ₜ g` in the interval direction,
 one-sided at the two ends of the interval. For `m + 1 ≤ n`:
 
-* `∂ₜ g` is a `C^m` function (`ContMDiff.mvfderiv_apply_one_zero_Icc`), being the derivative of
-  `g` along the smooth vector field `(1, 0)`;
+* `∂ₜ g` is a `C^m` function (`ContMDiff.contMDiff_mvfderiv_apply_one_zero_Icc`), being the
+  derivative of `g` along the smooth vector field `(1, 0)`;
 * `g ↦ ∂ₜ g` is a continuous linear map `C^n → C^m` for the weak Whitney topologies
   (`ContMDiffMap.derivIcc`).
 
@@ -32,8 +33,8 @@ Continuity is read in the preferred charts of `[a, b] × N`, the products of a c
 interval with a chart of `N`, since the weak Whitney topology is tested on coordinate derivatives.
 The interval charts are the translation `x ↦ x - a` and, near the right end, the reflection
 `x ↦ b - x`, so the unit tangent vector has coordinate `+1` or `-1`, the sign of the chart
-(`TauCeti.mvfderiv_extChartAt_Icc_one`). Hence `∂ₜ g` is the derivative of the coordinate
-expression of `g` in the direction `(±1, 0)`
+(`TauCeti.mvfderiv_extChartAt_Icc_one`, in `TauCeti.Geometry.Manifold.Instances.Icc`). Hence
+`∂ₜ g` is the derivative of the coordinate expression of `g` in the direction `(±1, 0)`
 (`TauCeti.mvfderiv_apply_one_zero_eq_fderivWithin_extChartAt_Icc`), and the `k`-th coordinate
 derivative of `∂ₜ g` is the `(k + 1)`-th coordinate derivative of `g` with that direction inserted
 as its last argument (`ContMDiffMap.chartIteratedFDeriv_derivIcc`).
@@ -53,29 +54,6 @@ namespace TauCeti
 
 variable {a b : ℝ} [Fact (a < b)]
 
-/-- The preferred chart of `[a, b]` at `α` sends the unit tangent vector `1` at any point `x` to
-the sign of the chart times the unit vector: `+1` for the translation chart and `-1` for the
-reflection chart at the right end. -/
-theorem mvfderiv_extChartAt_Icc_one (α x : Icc a b) :
-    mvfderiv (𝓡∂ 1) (extChartAt (𝓡∂ 1) α) x 1 =
-      (if (α : ℝ) < b then (1 : ℝ) else -1) • EuclideanSpace.single (0 : Fin 1) (1 : ℝ) := by
-  set e : EuclideanSpace ℝ (Fin 1) := EuclideanSpace.single 0 1
-  have hcoord (r : ℝ) : WithLp.toLp 2 (fun _ : Fin 1 ↦ r) = r • e := by
-    ext i
-    fin_cases i
-    simp [e]
-  -- The chart is an affine function of the real coordinate, by `extChartAt_Icc_apply`.
-  have hchart : (extChartAt (𝓡∂ 1) α : Icc a b → EuclideanSpace ℝ (Fin 1)) =
-      (fun r : ℝ ↦ if (α : ℝ) < b then (r - a) • e else (b - r) • e) ∘ Subtype.val := by
-    funext y
-    rw [extChartAt_Icc_apply]
-    split_ifs <;> simp [hcoord]
-  rw [hchart]
-  apply HasDerivAt.mvfderiv_comp_subtypeVal_Icc_one
-  split_ifs
-  · simpa using ((hasDerivAt_id (x : ℝ)).sub_const a).smul_const e
-  · simpa using ((hasDerivAt_id (x : ℝ)).const_sub b).smul_const e
-
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {H : Type*} [TopologicalSpace H] {J : ModelWithCorners ℝ E H}
   {N : Type*} [TopologicalSpace N] [ChartedSpace H N]
@@ -93,34 +71,10 @@ private theorem mvfderiv_extChartAt_prod_Icc (x₀ q : Icc a b × N)
         ((1 : TangentSpace (𝓡∂ 1) q.1), (0 : TangentSpace J q.2)) =
       ((if (x₀.1 : ℝ) < b then (1 : ℝ) else -1) • EuclideanSpace.single (0 : Fin 1) (1 : ℝ),
         0) := by
-  have hd : MDifferentiableAt ((𝓡∂ 1).prod J) 𝓘(ℝ, EuclideanSpace ℝ (Fin 1) × E)
-      (extChartAt ((𝓡∂ 1).prod J) x₀) q :=
-    mdifferentiableAt_extChartAt (by rwa [← extChartAt_source (I := (𝓡∂ 1).prod J)])
-  rw [extChartAt_source, prodChartedSpace_chartAt, OpenPartialHomeomorph.prod_source] at hq
-  have h1 : MDifferentiableAt (𝓡∂ 1) 𝓘(ℝ, EuclideanSpace ℝ (Fin 1))
-      (extChartAt (𝓡∂ 1) x₀.1) q.1 :=
-    mdifferentiableAt_extChartAt hq.1
-  have h2 : MDifferentiableAt J 𝓘(ℝ, E) (extChartAt J x₀.2) q.2 :=
-    mdifferentiableAt_extChartAt hq.2
-  have hfst : Prod.fst ∘ extChartAt ((𝓡∂ 1).prod J) x₀ = extChartAt (𝓡∂ 1) x₀.1 ∘ Prod.fst := by
-    funext p
-    simp
-  have hsnd : Prod.snd ∘ extChartAt ((𝓡∂ 1).prod J) x₀ = extChartAt J x₀.2 ∘ Prod.snd := by
-    funext p
-    simp
-  set v : TangentSpace ((𝓡∂ 1).prod J) q :=
-    ((1 : TangentSpace (𝓡∂ 1) q.1), (0 : TangentSpace J q.2))
-  refine Prod.ext ?_ ?_
-  · have h := mvfderiv_comp_apply_of_differentiableAt (φ := Prod.fst)
-      (ContinuousLinearMap.fst ℝ (EuclideanSpace ℝ (Fin 1)) E).differentiableAt hd v
-    rw [hfst, mvfderiv_comp_apply q h1 mdifferentiableAt_fst, mfderiv_fst, fderiv_fst] at h
-    -- The first component of `v` is `1`, by definition of `v`.
-    exact h.symm.trans (mvfderiv_extChartAt_Icc_one x₀.1 q.1)
-  · have h := mvfderiv_comp_apply_of_differentiableAt (φ := Prod.snd)
-      (ContinuousLinearMap.snd ℝ (EuclideanSpace ℝ (Fin 1)) E).differentiableAt hd v
-    rw [hsnd, mvfderiv_comp_apply q h2 mdifferentiableAt_snd, mfderiv_snd, fderiv_snd] at h
-    -- The second component of `v` is `0`, by definition of `v`.
-    exact h.symm.trans (map_zero (mvfderiv J (extChartAt J x₀.2) q.2))
+  -- Into a vector space, `mvfderiv` is `mfderiv` up to definitional unfolding, and the derivative
+  -- of a product chart acts componentwise.
+  exact (mfderiv_extChartAt_prod_apply hq _).trans
+    (Prod.ext (mvfderiv_extChartAt_Icc_one x₀.1 q.1) (map_zero _))
 
 /-- The interval derivative at the point `φ⁻¹ z` of the chart target, for the preferred chart `φ`
 of `[a, b] × N` at `x₀`, is the derivative within the model range of the coordinate expression in
@@ -193,7 +147,8 @@ end Chart
 /-- **The interval derivative of a `C^n` function is `C^m`** for `m + 1 ≤ n`: on `[a, b] × N`, the
 derivative of `g` along the interval direction `(1, 0)` is a `C^m` function, including at the ends
 of the interval. -/
-theorem _root_.ContMDiff.mvfderiv_apply_one_zero_Icc [IsManifold J n N] {g : Icc a b × N → F}
+theorem _root_.ContMDiff.contMDiff_mvfderiv_apply_one_zero_Icc [IsManifold J n N]
+    {g : Icc a b × N → F}
     (hg : ContMDiff ((𝓡∂ 1).prod J) 𝓘(ℝ, F) n g) (hmn : m + 1 ≤ n) :
     ContMDiff ((𝓡∂ 1).prod J) 𝓘(ℝ, F) m fun p ↦
       mvfderiv ((𝓡∂ 1).prod J) g p ((1 : TangentSpace (𝓡∂ 1) p.1), (0 : TangentSpace J p.2)) := by
@@ -269,7 +224,7 @@ noncomputable def derivIcc (hmn : m + 1 ≤ n) :
       C^m⟮(𝓡∂ 1).prod J, Icc a b × N; 𝓘(ℝ, F), F⟯ where
   toFun g := ⟨fun p ↦ mvfderiv ((𝓡∂ 1).prod J) g p
       ((1 : TangentSpace (𝓡∂ 1) p.1), (0 : TangentSpace J p.2)),
-    g.contMDiff.mvfderiv_apply_one_zero_Icc hmn⟩
+    g.contMDiff.contMDiff_mvfderiv_apply_one_zero_Icc hmn⟩
   map_add' g g' := by
     have h1n : (1 : WithTop ℕ∞) ≤ n := le_trans le_add_self hmn
     have : IsManifold J 1 N := IsManifold.of_le h1n
@@ -298,7 +253,8 @@ noncomputable def derivIcc (hmn : m + 1 ≤ n) :
     refine ((ContinuousMap.continuous_postcomp ⟨Ψ, hΨ⟩).comp
       (continuous_chartIteratedFDeriv x₀ (k + 1) hk')).congr fun g ↦ ?_
     ext z v
-    exact (chartIteratedFDeriv_eq_snoc hmn (d := ⟨_, g.contMDiff.mvfderiv_apply_one_zero_Icc hmn⟩)
+    exact (chartIteratedFDeriv_eq_snoc hmn
+      (d := ⟨_, g.contMDiff.contMDiff_mvfderiv_apply_one_zero_Icc hmn⟩)
       (fun _ ↦ rfl) x₀ k hk hk' z v).symm
 
 /-- The interval derivative of `g` at `p` is the derivative of `g` along `(1, 0)`. -/
