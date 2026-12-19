@@ -27,8 +27,8 @@ import TauCeti.LinearAlgebra.Matrix.Kronecker.Pi
 The **matrix coefficient** of a representation `ρ` at a linear form `ξ` and a vector `x` is the
 function `g ↦ ξ (ρ g x)` on the group. If `ξ` and `x` are invariant under an element `k`, then it
 does not change when `g` is conjugated by `k`. For a representation of a power `I → G` and a
-diagonal element this is invariance under simultaneous conjugation, which makes the coefficient a
-function on tuples up to conjugation.
+diagonal element this is invariance under simultaneous conjugation. So, if `ξ` and `x` are fixed by
+every diagonal element, the coefficient is a function on tuples up to simultaneous conjugation.
 
 The matrix coefficients of a representation `ρ` against a basis `b` of its carrier are the
 functions `g ↦ LinearMap.toMatrix b b (ρ g) i j` on the group.  A property of a representation is
@@ -57,10 +57,11 @@ off `TensorProduct.toMatrix_map`, which Mathlib states over a commutative ring.
 * `Representation.matrixCoefficient`: the function `g ↦ ξ (ρ g x)`.
 * `Representation.matrixCoefficient_conj`: invariance under conjugation by an element that fixes
   the linear form and the vector.
-* `Representation.matrixCoefficient_conj_diag`: the same for simultaneous conjugation of tuples.
+* `Representation.matrixCoefficient_conj_const`: the same for simultaneous conjugation of tuples.
 * `Representation.matrixCoefficient_tprod`: the coefficient of a tensor product of representations
   at pure tensors is the product of the coefficients.
-
+* `Representation.toMatrix_apply_eq_matrixCoefficient`: the entries of the matrix of `ρ g` against
+  a basis are the matrix coefficients at the coordinate forms and the basis vectors.
 * `Representation.toMatrix_mem_of_toMatrix_mem_of_surjective`: the matrix coefficients of a
   quotient representation stay inside any subalgebra containing those of the source.
 * `Representation.toMatrix_mem_of_toMatrix_mem`: changing basis keeps the matrix
@@ -107,21 +108,25 @@ theorem matrixCoefficient_one : ρ.matrixCoefficient ξ x 1 = ξ x := by
   simp [matrixCoefficient_apply]
 
 /-- A matrix coefficient is additive in the linear form. -/
+@[simp]
 theorem matrixCoefficient_add_left (g : G) :
     ρ.matrixCoefficient (ξ + ξ') x g = ρ.matrixCoefficient ξ x g + ρ.matrixCoefficient ξ' x g := by
   simp [matrixCoefficient_apply]
 
 /-- A matrix coefficient is additive in the vector. -/
+@[simp]
 theorem matrixCoefficient_add_right (g : G) :
     ρ.matrixCoefficient ξ (x + x') g = ρ.matrixCoefficient ξ x g + ρ.matrixCoefficient ξ x' g := by
   simp [matrixCoefficient_apply]
 
 /-- A matrix coefficient is homogeneous in the linear form. -/
+@[simp]
 theorem matrixCoefficient_smul_left (c : R) (g : G) :
     ρ.matrixCoefficient (c • ξ) x g = c * ρ.matrixCoefficient ξ x g := by
   simp [matrixCoefficient_apply]
 
 /-- A matrix coefficient is homogeneous in the vector. -/
+@[simp]
 theorem matrixCoefficient_smul_right (c : R) (g : G) :
     ρ.matrixCoefficient ξ (c • x) g = c * ρ.matrixCoefficient ξ x g := by
   simp [matrixCoefficient_apply]
@@ -161,6 +166,13 @@ theorem matrixCoefficient_tprod (σ : Representation R G U) (η : Module.Dual R 
       ρ.matrixCoefficient ξ x g * σ.matrixCoefficient η y g := by
   simp [matrixCoefficient_apply]
 
+/-- The entries of the matrix of `ρ g` against a basis are the matrix coefficients at the
+coordinate forms and the basis vectors. -/
+theorem toMatrix_apply_eq_matrixCoefficient {ι : Type*} [Fintype ι] [DecidableEq ι]
+    (b : Module.Basis ι R V) (g : G) (i j : ι) :
+    LinearMap.toMatrix b b (ρ g) i j = ρ.matrixCoefficient (b.coord i) (b j) g := by
+  rw [LinearMap.toMatrix_apply, matrixCoefficient_apply, Module.Basis.coord_apply]
+
 end Monoid
 
 section Group
@@ -178,11 +190,14 @@ theorem matrixCoefficient_conj (ρ : Representation R G V) {ξ : Module.Dual R V
 
 /-- If the diagonal element of `h` fixes the linear form and the vector, then simultaneous
 conjugation of a tuple by `h` does not change the matrix coefficient. -/
-theorem matrixCoefficient_conj_diag {I : Type*} (ρ : Representation R (I → G) V)
+theorem matrixCoefficient_conj_const {I : Type*} (ρ : Representation R (I → G) V)
     {ξ : Module.Dual R V} {x : V} {h : G} (hξ : ξ ∘ₗ ρ (Function.const I h) = ξ)
     (hx : ρ (Function.const I h) x = x) (g : I → G) :
-    ρ.matrixCoefficient ξ x (fun i ↦ h * g i * h⁻¹) = ρ.matrixCoefficient ξ x g :=
-  matrixCoefficient_conj ρ hξ hx g
+    ρ.matrixCoefficient ξ x (fun i ↦ h * g i * h⁻¹) = ρ.matrixCoefficient ξ x g := by
+  have e : (fun i ↦ h * g i * h⁻¹) = Function.const I h * g * (Function.const I h)⁻¹ := by
+    ext i
+    simp
+  rw [e, matrixCoefficient_conj ρ hξ hx]
 
 end Group
 
