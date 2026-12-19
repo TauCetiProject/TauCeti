@@ -63,7 +63,7 @@ be the class pulled back by the Pontryagin–Thom collapse of the tube, its Thom
 (`TauCeti.VectorBundleOrientation.eulerClass_eq_sum_nsmul_pontryaginThomCollapse`). When
 moreover there are finitely many cores, with compact sources, pairwise disjoint tubes and a closed
 union, and the base is Hausdorff, a complex line `E` is isomorphic to the line bundle `O(Σ mₐ Cₐ)`
-of the cores (`TauCeti.exists_linearEquiv_tubeDivisorCore`, in a later file).
+of the cores (`TauCeti.exists_continuousLinearEquiv_tubeDivisorCore`, in a later file).
 
 The comparison with the zero class rests on the description of the Thom class over an oriented
 trivializing set as the pull-back of the generator of `H²(ℂ, ℂ ∖ {0}; ℤ)` along the fibre

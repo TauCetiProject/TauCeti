@@ -63,13 +63,13 @@ Seiberg–Witten solutions, is compared with the line of its limiting cycle.
 
 **The line bundle itself.** When there are finitely many cores, the same hypotheses identify `E`
 with `𝒪(D)` as a topological line bundle, not only in cohomology
-(`TauCeti.exists_linearEquiv_tubeDivisorCore`): for every neighbourhood `N` of the cores there is a
-family of complex-linear isomorphisms `𝒪(D)_b ≃ E_b`, continuous on total spaces in both
-directions, carrying `1_D` to `s` off `N`. Near the core of `τ i`, in the chart of the tube,
-`s / 1_D` reads `u (g / v) ^ mᵢ` at `τ i (x, v)`, and `g / v` need not extend continuously to the
-core; but it lies in the disc `‖z - 1‖ < 1`, and so does its interpolation `r (g / v) + (1 - r)`
-with a ramp `r` of `‖v‖` (`TauCeti.ramp`) equal to `0` near the core and to `1` off `N`.
-The isomorphism is glued from the frames of `E` with these coordinates
+(`TauCeti.exists_continuousLinearEquiv_tubeDivisorCore`): for every neighbourhood `N` of the cores
+there is a family of continuous complex-linear isomorphisms `𝒪(D)_b ≃ E_b`, continuous on total
+spaces in both directions, carrying `1_D` to `s` off `N`. Near the core of `τ i`, in the chart of
+the tube, `s / 1_D` reads `u (g / v) ^ mᵢ` at `τ i (x, v)`, and `g / v` need not extend continuously
+to the core; but it lies in the disc `‖z - 1‖ < 1`, and so does its interpolation
+`r (g / v) + (1 - r)` with a ramp `r` of `‖v‖` (`TauCeti.ramp`) equal to `0` near the core and to
+`1` off `N`. The isomorphism is glued from the frames of `E` with these coordinates
 (`TauCeti.VectorBundle.continuous_totalSpaceMk_of_eventually_apply_eq`). No classification of line
 bundles by their first Chern class is used.
 
@@ -93,9 +93,9 @@ bundles by their first Chern class is used.
   `[B] ⌢ c₁(𝒪(D)) = Σ mᵢ • (f i)_*[S i]`.
 * `TauCeti.lineFirstChernClass_eq_lineFirstChernClass_tubeDivisorCore`: a complex line with a
   section vanishing to order `mᵢ` along the cores has the first Chern class of `𝒪(D)`.
-* `TauCeti.exists_linearEquiv_tubeDivisorCore`: a complex line with a section vanishing to order
-  `mᵢ` along finitely many cores is isomorphic to `𝒪(D)`, by an isomorphism carrying `1_D` to the
-  section off any given neighbourhood of the cores.
+* `TauCeti.exists_continuousLinearEquiv_tubeDivisorCore`: a complex line with a section vanishing
+  to order `mᵢ` along finitely many cores is isomorphic to `𝒪(D)`, by an isomorphism carrying
+  `1_D` to the section off any given neighbourhood of the cores.
 
 ## References
 
@@ -805,9 +805,9 @@ omit [TopologicalSpace (TotalSpace ℂ E)] [∀ b, TopologicalSpace (E b)] [Fibe
   [VectorBundle ℂ ℂ E] in
 include h hd in
 /-- **The image of the unit of the charts of `𝒪(Σ mᵢ Cᵢ)`.** Under the hypotheses of
-`exists_linearEquiv_tubeDivisorCore_of_frame`, there is a nowhere-vanishing family `ψ b ∈ E b`
-equal to the frame `σ i` on `U i`, such that off `K` the coordinate of `1_D` in the chart at `b`
-times `ψ b` is `s b`. -/
+`exists_continuousLinearEquiv_tubeDivisorCore_of_frame`, there is a nowhere-vanishing family
+`ψ b ∈ E b` equal to the frame `σ i` on `U i`, such that off `K` the coordinate of `1_D` in the
+chart at `b` times `ψ b` is `s b`. -/
 private theorem exists_tubeDivisorCore_unit_image {K : Set B} (hs₀ : ∀ b ∉ K, s b ≠ 0)
     (hfK : ⋃ i, range (f i) ⊆ K) {U : ι → Set B} (hUτ : ∀ i, U i ⊆ range (τ i))
     (hKU : K ⊆ ⋃ i, U i) (σ : ι → ∀ b, E b) (hσ₀ : ∀ i, ∀ b ∈ U i, σ i b ≠ 0)
@@ -847,14 +847,14 @@ include h hd in
 closed set containing the cores off which `s` vanishes nowhere, covered by open sets `U i` inside
 the tubes, and `σ i` frames of `E` over `U i` with `s = vᵐⁱ σ i` at `τ i (x, v) ∈ U i ∖ K`. Then
 `E ≃ 𝒪(Σ mᵢ Cᵢ)` by an isomorphism carrying `1_D` to `s` off `K`. -/
-private theorem exists_linearEquiv_tubeDivisorCore_of_frame
+private theorem exists_continuousLinearEquiv_tubeDivisorCore_of_frame
     (hs : Continuous fun b ↦ TotalSpace.mk' ℂ b (s b)) {K : Set B} (hK : IsClosed K)
     (hs₀ : ∀ b ∉ K, s b ≠ 0) (hfK : ⋃ i, range (f i) ⊆ K) {U : ι → Set B}
     (hU : ∀ i, IsOpen (U i)) (hUτ : ∀ i, U i ⊆ range (τ i)) (hKU : K ⊆ ⋃ i, U i)
     (σ : ι → ∀ b, E b) (hσ : ∀ i, ∀ b ∈ U i, ContinuousAt (fun b ↦ TotalSpace.mk' ℂ b (σ i b)) b)
     (hσ₀ : ∀ i, ∀ b ∈ U i, σ i b ≠ 0)
     (hσs : ∀ i, ∀ b ∈ U i, b ∉ K → tubeCoord (τ i) b ^ m i • σ i b = s b) :
-    ∃ Φ : ∀ b, (tubeDivisorCore h hd hZ m).Fiber b ≃ₗ[ℂ] E b,
+    ∃ Φ : ∀ b, (tubeDivisorCore h hd hZ m).Fiber b ≃L[ℂ] E b,
       (Continuous fun v : TotalSpace ℂ (tubeDivisorCore h hd hZ m).Fiber ↦
         TotalSpace.mk' ℂ v.proj (Φ v.proj v.snd)) ∧
       (Continuous fun v : TotalSpace ℂ E ↦ TotalSpace.mk' ℂ v.proj ((Φ v.proj).symm v.snd)) ∧
@@ -892,9 +892,8 @@ private theorem exists_linearEquiv_tubeDivisorCore_of_frame
       exact hψs b hb
   have hΦc := VectorBundle.continuous_totalSpaceMk_of_eventually_apply_eq
     (fun b ↦ ((Φ b : Z.Fiber b ≃ₗ[ℂ] E b) : Z.Fiber b →ₗ[ℂ] E b)) hframe
-  refine ⟨fun b ↦ Φ b, hΦc, continuous_bundle_symm Φ hΦc, fun b hb ↦ ?_⟩
-  rw [ContinuousLinearEquiv.coe_toLinearEquiv, hΦ,
-    localTriv_tubeDivisorSection h hd hZ m (Z.mem_baseSet_at b)]
+  refine ⟨Φ, hΦc, continuous_bundle_symm Φ hΦc, fun b hb ↦ ?_⟩
+  rw [hΦ, localTriv_tubeDivisorSection h hd hZ m (Z.mem_baseSet_at b)]
   exact hψs b hb
 
 variable [T2Space B] [Finite ι] [∀ i, CompactSpace (S i)] in
@@ -905,9 +904,11 @@ off the cores of finitely many framed tubes `τ i` with compact sources and pair
 Suppose that each core has an open neighbourhood `W i` with a complex-linear trivialization `e i`
 over it in which the fibre coordinate of `s` is `u i * g i ^ m i`, for `u i` vanishing nowhere and
 `g i` close to the normal coordinate of `τ i` near the core. Then for every neighbourhood `N` of
-the cores there are complex-linear isomorphisms `Φ b : 𝒪(Σ mᵢ Cᵢ)_b ≃ E_b`, continuous on total
-spaces in both directions, carrying the canonical section `1_D` to `s` off `N`. -/
-theorem exists_linearEquiv_tubeDivisorCore (hs : Continuous fun b ↦ TotalSpace.mk' ℂ b (s b))
+the cores there are continuous complex-linear isomorphisms `Φ b : 𝒪(Σ mᵢ Cᵢ)_b ≃ E_b`,
+continuous on total spaces in both directions, carrying the canonical section `1_D` to `s` off
+`N`. -/
+theorem exists_continuousLinearEquiv_tubeDivisorCore
+    (hs : Continuous fun b ↦ TotalSpace.mk' ℂ b (s b))
     (hs₀ : ∀ b ∉ ⋃ i, range (f i), s b ≠ 0) {W : ι → Set B} (hW : ∀ i, IsOpen (W i))
     (hZW : ∀ i, range (f i) ⊆ W i)
     (e : ι → Trivialization ℂ (π ℂ E)) [∀ i, (e i).IsLinear ℂ] (hWe : ∀ i, W i ⊆ (e i).baseSet)
@@ -916,7 +917,7 @@ theorem exists_linearEquiv_tubeDivisorCore (hs : Continuous fun b ↦ TotalSpace
     (hgτ : ∀ i, ∀ᶠ q in 𝓝ˢ {q : S i × ℂ | q.2 = 0},
       ∀ hq : τ i q ∈ W i, q.2 ≠ 0 → ‖g i ⟨τ i q, hq⟩ - q.2‖ < ‖q.2‖)
     {N : Set B} (hN : N ∈ 𝓝ˢ (⋃ i, range (f i))) :
-    ∃ Φ : ∀ b, (tubeDivisorCore h hd hZ m).Fiber b ≃ₗ[ℂ] E b,
+    ∃ Φ : ∀ b, (tubeDivisorCore h hd hZ m).Fiber b ≃L[ℂ] E b,
       (Continuous fun v : TotalSpace ℂ (tubeDivisorCore h hd hZ m).Fiber ↦
         TotalSpace.mk' ℂ v.proj (Φ v.proj v.snd)) ∧
       (Continuous fun v : TotalSpace ℂ E ↦ TotalSpace.mk' ℂ v.proj ((Φ v.proj).symm v.snd)) ∧
@@ -937,24 +938,25 @@ theorem exists_linearEquiv_tubeDivisorCore (hs : Continuous fun b ↦ TotalSpace
   have hKN : K ⊆ N := by
     rintro _ ⟨_, ⟨i, rfl⟩, ⟨x, v⟩, hv, rfl⟩
     exact (hδP i x v (lt_of_le_of_lt hv (half_lt_self (hδ i)))).1
-  obtain ⟨Φ, hΦ, hΦ', hΦs⟩ := exists_linearEquiv_tubeDivisorCore_of_frame h hd hZ m hs hK
-    (fun b hb ↦ hs₀ b fun hb' ↦ hb (hfK hb')) hfK (U := fun i ↦ τ i '' {q | ‖q.2‖ < δ i})
-    (fun i ↦ (h i).isOpenEmbedding.isOpenMap _ (isOpen_lt continuous_snd.norm continuous_const))
-    (fun i ↦ image_subset_range _ _)
-    (iUnion_mono fun i ↦ image_mono fun q hq ↦ lt_of_le_of_lt hq (half_lt_self (hδ i)))
-    (fun i ↦ tubeFrame (τ i) (e i) (u i) (g i) (m i) (δ i))
-    (by
-      rintro i _ ⟨⟨x, v⟩, hv, rfl⟩
-      exact continuousAt_tubeFrame (h i) (hWe i) (hδ i) (fun x v hv ↦ (hδP i x v hv).2.1) hv)
-    (by
-      rintro i _ ⟨⟨x, v⟩, hv, rfl⟩
-      obtain ⟨hq, hgv⟩ := (hδP i x v hv).2
-      exact tubeFrame_ne_zero (h i) (hWe i) (hu i) (hδ i) hq hgv)
-    (by
-      rintro i _ ⟨⟨x, v⟩, hv, rfl⟩ hbK
-      rw [tubeCoord_apply (h i).isOpenEmbedding.injective]
-      exact pow_smul_tubeFrame (h i) (hWe i) (hsug i) (hδ i) (hδP i x v hv).2.1
-        (not_le.1 fun hle ↦ hbK (mem_iUnion.2 ⟨i, (x, v), hle, rfl⟩)).le)
+  obtain ⟨Φ, hΦ, hΦ', hΦs⟩ :=
+    exists_continuousLinearEquiv_tubeDivisorCore_of_frame h hd hZ m hs hK
+      (fun b hb ↦ hs₀ b fun hb' ↦ hb (hfK hb')) hfK (U := fun i ↦ τ i '' {q | ‖q.2‖ < δ i})
+      (fun i ↦ (h i).isOpenEmbedding.isOpenMap _ (isOpen_lt continuous_snd.norm continuous_const))
+      (fun i ↦ image_subset_range _ _)
+      (iUnion_mono fun i ↦ image_mono fun q hq ↦ lt_of_le_of_lt hq (half_lt_self (hδ i)))
+      (fun i ↦ tubeFrame (τ i) (e i) (u i) (g i) (m i) (δ i))
+      (by
+        rintro i _ ⟨⟨x, v⟩, hv, rfl⟩
+        exact continuousAt_tubeFrame (h i) (hWe i) (hδ i) (fun x v hv ↦ (hδP i x v hv).2.1) hv)
+      (by
+        rintro i _ ⟨⟨x, v⟩, hv, rfl⟩
+        obtain ⟨hq, hgv⟩ := (hδP i x v hv).2
+        exact tubeFrame_ne_zero (h i) (hWe i) (hu i) (hδ i) hq hgv)
+      (by
+        rintro i _ ⟨⟨x, v⟩, hv, rfl⟩ hbK
+        rw [tubeCoord_apply (h i).isOpenEmbedding.injective]
+        exact pow_smul_tubeFrame (h i) (hWe i) (hsug i) (hδ i) (hδP i x v hv).2.1
+          (not_le.1 fun hle ↦ hbK (mem_iUnion.2 ⟨i, (x, v), hle, rfl⟩)).le)
   exact ⟨Φ, hΦ, hΦ', fun b hb ↦ hΦs b fun hbK ↦ hb (hKN hbK)⟩
 
 end Equiv
