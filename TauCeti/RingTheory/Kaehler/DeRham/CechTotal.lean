@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Category.CommAlgCat.Basic
 public import Mathlib.Algebra.Category.ModuleCat.Abelian
 public import Mathlib.Algebra.Category.ModuleCat.Colimits
 public import Mathlib.Algebra.Category.ModuleCat.Limits
+public import Mathlib.Algebra.Homology.TotalComplexSymmetry
 public import TauCeti.Algebra.Homology.DG.Algebra.Hom.CochainComplex
 public import TauCeti.CategoryTheory.Sites.SheafCohomology.Cech.Total.Basic
 public import TauCeti.RingTheory.Kaehler.DeRham.Basic
@@ -22,22 +23,34 @@ of a commutative `R`-algebra `A` underlies an integer-graded cochain complex of 
 `TauCeti.DGAlgHom.toCochainMap` yields the functor
 `TauCeti.KaehlerDeRham.cochainComplexFunctor R : CommAlgCat R ⥤ CochainComplex (ModuleCat R) ℤ`.
 
-Given any category `C` with finite products, any indexed family `U : ι → C` (for instance, a
-finite affine open cover of an `R`-scheme), and any presheaf of commutative `R`-algebras
-`𝒪 : Cᵒᵖ ⥤ CommAlgCat R`, composing `𝒪` with `cochainComplexFunctor R` and feeding it into
-`TauCeti.CategoryTheory.cechTotalComplexFunctor U` produces the **Čech–de Rham total complex**
-`TauCeti.KaehlerDeRham.cechDeRhamTotalComplex R U 𝒪`.
+Given any category `C` with finite products, any indexed family `U : ι → C`, and any presheaf of
+commutative `R`-algebras `𝒪 : Cᵒᵖ ⥤ CommAlgCat R`, composing `𝒪` with `cochainComplexFunctor R`
+and feeding it into `TauCeti.CategoryTheory.cechTotalComplexFunctor U` produces the **Čech–de Rham
+total complex** `TauCeti.KaehlerDeRham.cechDeRhamTotalComplex R U 𝒪`. (When `C = Opens X` for an
+`R`-scheme `X` with structure presheaf `𝒪_X` and `U` is a finite affine open cover whose finite
+intersections are also affine—for instance, on any separated `R`-scheme—this computes the algebraic
+de Rham cohomology of `X / R`.)
 
-This supplies the general-cover Čech–de Rham total complex and its refinement invariance for the
-`GaussManinAndKatzPCurvature` roadmap (§0.0(3) and §3.3), reusing Tau Ceti's DG-algebra cochain
-interface and total Čech complex API without duplicating bicomplex totalization.
+## Sign convention comparison
+
+`TauCeti.CategoryTheory.cechTotalComplexFunctor` totalizes the Čech–de Rham bicomplex
+`cechDeRhamBicomplex R U 𝒪` with Čech degree `a` first and de Rham degree `b` second, so its total
+differential is `δ + (-1)^a d_dR`. Flipping the bicomplex (`(cechDeRhamBicomplex R U 𝒪).flip`)
+puts de Rham degree `b` first and Čech degree `a` second, giving the convention `d_dR + (-1)^b δ`
+used in the `GaussManinAndKatzPCurvature` roadmap (§3.3). The canonical sign isomorphism
+`cechDeRhamTotalComplexFlipIso R U 𝒪` (via `HomologicalComplex₂.totalFlipIso`) identifies the two
+total complexes.
 
 ## Main definitions
 
 * `TauCeti.KaehlerDeRham.cochainComplexFunctor`: the functor sending a commutative `R`-algebra `A`
   to the cochain complex of `R`-modules underlying its algebraic de Rham DG algebra.
+* `TauCeti.KaehlerDeRham.cechDeRhamBicomplex`: the zero-extended Čech–de Rham bicomplex.
 * `TauCeti.KaehlerDeRham.cechDeRhamTotalComplex`: the Čech–de Rham total complex of a presheaf of
   commutative `R`-algebras `𝒪 : Cᵒᵖ ⥤ CommAlgCat R` with respect to an indexed family `U : ι → C`.
+* `TauCeti.KaehlerDeRham.cechDeRhamTotalComplexFlipIso`: canonical isomorphism between the
+  `d_dR + (-1)^b δ` totalization (`(cechDeRhamBicomplex R U 𝒪).flip.total (ComplexShape.up ℤ)`)
+  and `cechDeRhamTotalComplex R U 𝒪` (`δ + (-1)^a d_dR`).
 * `TauCeti.KaehlerDeRham.cechDeRhamTotalComplexMap`: functoriality in morphisms of presheaves of
   commutative `R`-algebras.
 * `TauCeti.KaehlerDeRham.cechDeRhamRefinementMap`: contravariant map on Čech–de Rham total
@@ -112,6 +125,14 @@ variable (R : Type r) [CommRing R]
 variable {C : Type c} [Category.{v} C] [HasFiniteProducts C]
 variable {ι κ : Type w}
 
+/-- The zero-extended Čech–de Rham bicomplex of a presheaf of commutative `R`-algebras
+`𝒪 : Cᵒᵖ ⥤ CommAlgCat.{u} R` with respect to an indexed family `U : ι → C`, with Čech degree
+first and de Rham degree second. -/
+def cechDeRhamBicomplex (U : ι → C) (𝒪 : Cᵒᵖ ⥤ CommAlgCat.{u} R) :
+    HomologicalComplex₂ (ModuleCat.{max r u w} R) (ComplexShape.up ℤ) (ComplexShape.up ℤ) :=
+  ((cechComplexFunctor U).obj
+    (𝒪 ⋙ cochainComplexFunctor.{r, u, w} R)).extend ComplexShape.embeddingUpNat
+
 /-- The **Čech–de Rham total complex** of a presheaf of commutative `R`-algebras
 `𝒪 : Cᵒᵖ ⥤ CommAlgCat.{u} R` with respect to an indexed family `U : ι → C`. -/
 def cechDeRhamTotalComplex (U : ι → C) (𝒪 : Cᵒᵖ ⥤ CommAlgCat.{u} R) :
@@ -125,6 +146,13 @@ theorem cechDeRhamTotalComplex_def (U : ι → C) (𝒪 : Cᵒᵖ ⥤ CommAlgCat
       (TauCeti.CategoryTheory.cechTotalComplexFunctor U).obj
         (𝒪 ⋙ cochainComplexFunctor.{r, u, w} R) :=
   (rfl)
+
+/-- Canonical sign isomorphism comparing the flipped totalization (differential `d_dR + (-1)^b δ`,
+matching roadmap §3.3) with `cechDeRhamTotalComplex R U 𝒪` (differential `δ + (-1)^a d_dR`). -/
+def cechDeRhamTotalComplexFlipIso (U : ι → C) (𝒪 : Cᵒᵖ ⥤ CommAlgCat.{u} R) :
+    (cechDeRhamBicomplex R U 𝒪).flip.total (ComplexShape.up ℤ) ≅
+      cechDeRhamTotalComplex R U 𝒪 :=
+  (cechDeRhamBicomplex R U 𝒪).totalFlipIso (ComplexShape.up ℤ)
 
 /-- A morphism of presheaves of commutative `R`-algebras `α : 𝒪 ⟶ 𝒪'` induces a cochain map on
 Čech–de Rham total complexes. -/
