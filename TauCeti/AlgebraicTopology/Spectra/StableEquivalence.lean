@@ -1,0 +1,264 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.AlgebraicTopology.Spectra.OmegaSpectrum
+public import TauCeti.AlgebraicTopology.Spectra.PullbackHom
+import TauCeti.AlgebraicTopology.SimplicialSet.AnodyneExtensions.Cylinder
+import TauCeti.AlgebraicTopology.SimplicialSet.Pointed.AddBasepoint
+
+/-!
+# Stable equivalences of symmetric spectra
+
+A map of symmetric spectra is a stable equivalence if, after functorial projective cofibrant
+replacement, it induces a weak equivalence on simplicial mapping spaces into each Ω-spectrum.
+
+The mapping-space test is independent of the projectively cofibrant replacement.
+It requires neither a level nor a stable model structure.
+
+## Main statements
+
+* `SymmetricSpectrum.stableEquivalences_iff_of_replacements`: any lift between any projective
+  cofibrant replacements computes the stable equivalence test.
+* `SymmetricSpectrum.levelTrivialFibrations_le_stableEquivalences`: every level trivial fibration
+  is a stable equivalence.
+* `SymmetricSpectrum.stableEquivalences_freeStabilizationMap_unit`: all the free stabilization
+  maps on the pointed zero-sphere are stable equivalences.
+* `SymmetricSpectrum.stableEquivalences_not_levelEquivalences_circleStabilization`:
+  the map `F₁ S¹ ⟶ F₀ S⁰` is stable but fails the level test in degree zero.
+
+## References
+
+* M. Hovey, B. Shipley and J. Smith, *Symmetric spectra*, J. Amer. Math. Soc. 13 (2000),
+  Sections 3.1 and 5.1.
+-/
+
+public section
+
+open CategoryTheory MonoidalCategory Limits MorphismProperty HomotopicalAlgebra
+open SSet.modelCategoryQuillen
+open scoped Simplicial
+
+namespace TauCeti
+
+namespace SymmetricSpectrum
+
+open PointedSSet
+
+/-! ### The underived mapping-space test -/
+
+/-- The maps that induce weak equivalences of simplicial mapping spaces into every Ω-spectrum,
+before replacing their source and target. -/
+def omegaMappingEquivalences : MorphismProperty SymmetricSpectrum :=
+  ⨅ E : { E : SymmetricSpectrum // IsOmegaSpectrum E },
+    ((weakEquivalences SSet.{0}).inverseImage (simplicialMappingSpace.flip.obj E.val)).unop
+
+/-- The underived test expressed using pointed mapping spaces. -/
+lemma omegaMappingEquivalences_iff {X Y : SymmetricSpectrum} (f : X ⟶ Y) :
+    omegaMappingEquivalences f ↔ ∀ E : SymmetricSpectrum, IsOmegaSpectrum E →
+      WeakEquivalence ((mappingSpaceBifunctor.map f.op).app E).right := by
+  rw [omegaMappingEquivalences, iInf_iff, Subtype.forall]
+  simp only [MorphismProperty.unop, inverseImage_iff, Functor.flip_obj_map,
+    simplicialMappingSpace_map_app, mappingSpaceBifunctor_map_app,
+    HomotopicalAlgebra.weakEquivalence_iff]
+  exact Iff.rfl
+
+instance : omegaMappingEquivalences.RespectsIso := by
+  rw [omegaMappingEquivalences]
+  infer_instance
+
+instance : omegaMappingEquivalences.IsMultiplicative := by
+  rw [omegaMappingEquivalences]
+  infer_instance
+
+instance : omegaMappingEquivalences.HasTwoOutOfThreeProperty where
+  comp_mem := omegaMappingEquivalences.comp_mem
+  of_postcomp f g hg hfg := by
+    simp only [omegaMappingEquivalences, iInf_iff] at hg hfg ⊢
+    exact fun E ↦ ((weakEquivalences SSet.{0}).inverseImage
+      (simplicialMappingSpace.flip.obj E.val)).unop.of_postcomp f g (hg E) (hfg E)
+  of_precomp f g hf hfg := by
+    simp only [omegaMappingEquivalences, iInf_iff] at hf hfg ⊢
+    exact fun E ↦ ((weakEquivalences SSet.{0}).inverseImage
+      (simplicialMappingSpace.flip.obj E.val)).unop.of_precomp f g (hf E) (hfg E)
+
+instance : omegaMappingEquivalences.IsStableUnderRetracts where
+  of_retract h hg := by
+    simp only [omegaMappingEquivalences, iInf_iff] at hg ⊢
+    exact fun E ↦ of_retract h (hg E)
+
+/-- The maps lifting against level fibrations pass the underived mapping-space test. -/
+lemma llp_levelFibrations_le_omegaMappingEquivalences :
+    levelFibrations.llp ≤ omegaMappingEquivalences := by
+  intro X Y f hf
+  rw [omegaMappingEquivalences_iff]
+  intro E hE
+  exact weakEquivalence_mappingSpaceBifunctor_map_app hf
+
+/-! ### Comparing lifts -/
+
+/-- Lifts of the same map through a level trivial fibration give equivalent mapping-space tests
+when the source of the lifts is projectively cofibrant. -/
+lemma omegaMappingEquivalences_iff_of_comp_eq {X Y Z : SymmetricSpectrum}
+    (hX : projectiveCofibrations (initial.to X)) {p : Y ⟶ Z} (hp : levelTrivialFibrations p)
+    {f g : X ⟶ Y} (w : f ≫ p = g ≫ p) :
+    omegaMappingEquivalences f ↔ omegaMappingEquivalences g := by
+  let e : (levelSmashRight (addBasepoint.obj Δ[0])).obj X ≅ X :=
+    (levelSmash X).mapIso addBasepointZeroIso ≪≫ levelSmashUnitIso X
+  let F := simplicialTensorHomEquiv Δ[0] X Y
+  have hw : F (e.hom ≫ f) ≫ ((mappingSpace X).map p).right =
+      F (e.hom ≫ g) ≫ ((mappingSpace X).map p).right := by
+    refine (simplicialTensorHomEquiv_comp (K := Δ[0]) (X := X) (e.hom ≫ f) p).symm.trans ?_
+    refine Eq.trans ?_ (simplicialTensorHomEquiv_comp (K := Δ[0]) (X := X) (e.hom ≫ g) p)
+    exact congrArg (simplicialTensorHomEquiv Δ[0] X Z)
+      ((Category.assoc e.hom f p).trans ((congrArg (e.hom ≫ ·) w).trans
+        (Category.assoc e.hom g p).symm))
+  obtain ⟨H, _⟩ := SSet.exists_homotopy_of_rlp_monomorphisms
+    (rlp_monomorphisms_mappingSpace_map hX hp) _ _ hw
+  let k := (simplicialTensorHomEquiv (Δ[0] ⊗ Δ[1]) X Y).symm H.h
+  have he (j : Δ[0] ⟶ (Δ[0] ⊗ Δ[1] : SSet.{0})) (hj : SSet.anodyneExtensions j)
+      (u : X ⟶ Y) (hu : j ≫ H.h = F (e.hom ≫ u)) :
+      omegaMappingEquivalences u ↔ omegaMappingEquivalences k := by
+    have hc : (levelSmash X).map (addBasepoint.map j) ≫ k = e.hom ≫ u := by
+      apply F.injective
+      refine (simplicialTensorHomEquiv_naturality_simplicial (X := X) j k).trans ?_
+      exact (congrArg (j ≫ ·) ((simplicialTensorHomEquiv _ X Y).apply_symm_apply H.h)).trans hu
+    rw [← omegaMappingEquivalences.cancel_left_of_respectsIso e.hom, ← hc]
+    exact omegaMappingEquivalences.precomp_iff _ _ (llp_levelFibrations_le_omegaMappingEquivalences
+      _ (llp_levelFibrations_levelSmash_map_of_anodyne hX
+        (addBasepoint_map_right_mem SSet.anodyneExtensions hj)))
+  exact (he _ (SSet.anodyneExtensions_ι₀ _) f H.h₀).trans
+    (he _ (SSet.anodyneExtensions_ι₁ _) g H.h₁).symm
+
+/-- A level trivial fibration between projectively cofibrant spectra passes the underived
+mapping-space test. -/
+lemma omegaMappingEquivalences_of_levelTrivialFibrations {X Y : SymmetricSpectrum}
+    (hX : projectiveCofibrations (initial.to X)) (hY : projectiveCofibrations (initial.to Y))
+    {p : X ⟶ Y} (hp : levelTrivialFibrations p) :
+    omegaMappingEquivalences p := by
+  have := (projectiveCofibrations_iff _).1 hY p hp
+  have sq : CommSq (initial.to X) (initial.to Y) p (𝟙 Y) :=
+    ⟨initialIsInitial.hom_ext _ _⟩
+  have w : (p ≫ sq.lift) ≫ p = 𝟙 X ≫ p := by simp
+  have hr : RetractArrow p (p ≫ sq.lift) :=
+    { i := Arrow.homMk (𝟙 _) sq.lift (by simp)
+      r := Arrow.homMk (𝟙 _) p (by simp)
+      retract := by ext <;> simp }
+  exact of_retract hr ((omegaMappingEquivalences_iff_of_comp_eq hX hp w).2
+    (omegaMappingEquivalences.id_mem _))
+
+/-! ### Stable equivalences -/
+
+/-- Stable equivalences are detected by the mapping spaces from projective cofibrant
+replacements into all Ω-spectra. -/
+def stableEquivalences : MorphismProperty SymmetricSpectrum :=
+  omegaMappingEquivalences.inverseImage projectiveReplacement
+
+/-- The derived mapping-space test for a stable equivalence. -/
+lemma stableEquivalences_iff {X Y : SymmetricSpectrum} (f : X ⟶ Y) :
+    stableEquivalences f ↔ ∀ E : SymmetricSpectrum, IsOmegaSpectrum E →
+      WeakEquivalence ((mappingSpaceBifunctor.map (projectiveReplacement.map f).op).app E).right :=
+  omegaMappingEquivalences_iff _
+
+instance : stableEquivalences.RespectsIso := by
+  rw [stableEquivalences]
+  infer_instance
+
+instance : stableEquivalences.IsMultiplicative := by
+  rw [stableEquivalences]
+  infer_instance
+
+instance : stableEquivalences.HasTwoOutOfThreeProperty := by
+  rw [stableEquivalences]
+  infer_instance
+
+instance : stableEquivalences.IsStableUnderRetracts := by
+  rw [stableEquivalences]
+  infer_instance
+
+/-- Every level trivial fibration is a stable equivalence, so one may use such a map
+from a projectively cofibrant spectrum to compute the mapping-space test. -/
+theorem levelTrivialFibrations_le_stableEquivalences :
+    levelTrivialFibrations ≤ stableEquivalences := by
+  -- Replace the pullback of the two replacements over Y to compare their mapping spaces.
+  intro X Y p hp
+  let a := projectiveReplacementπ.app X ≫ p
+  let b := projectiveReplacementπ.app Y
+  have ha : levelTrivialFibrations a :=
+    levelTrivialFibrations.comp_mem _ _ (levelTrivialFibrations_projectiveReplacementπ X) hp
+  have hb : levelTrivialFibrations b := levelTrivialFibrations_projectiveReplacementπ Y
+  let q := projectiveReplacementπ.app (pullback a b)
+  have hq : levelTrivialFibrations q := levelTrivialFibrations_projectiveReplacementπ _
+  have hP := projectiveCofibrations_initial_to_projectiveReplacement (pullback a b)
+  let r := q ≫ pullback.fst a b
+  let s := q ≫ pullback.snd a b
+  have hr : omegaMappingEquivalences r :=
+    omegaMappingEquivalences_of_levelTrivialFibrations hP
+      (projectiveCofibrations_initial_to_projectiveReplacement X)
+      (levelTrivialFibrations.comp_mem _ _ hq (MorphismProperty.pullback_fst a b hb))
+  have hs : omegaMappingEquivalences s :=
+    omegaMappingEquivalences_of_levelTrivialFibrations hP
+      (projectiveCofibrations_initial_to_projectiveReplacement Y)
+      (levelTrivialFibrations.comp_mem _ _ hq (MorphismProperty.pullback_snd a b ha))
+  have w : (r ≫ projectiveReplacement.map p) ≫ b = s ≫ b := by
+    have hn : projectiveReplacement.map p ≫ b = a := projectiveReplacementπ.naturality p
+    rw [Category.assoc, hn]
+    simp only [r, s, Category.assoc, pullback.condition]
+  exact (omegaMappingEquivalences.precomp_iff r (projectiveReplacement.map p) hr).1
+    ((omegaMappingEquivalences_iff_of_comp_eq hP hb w).2 hs)
+
+/-- For maps between projectively cofibrant spectra, the underived mapping spaces suffice. -/
+theorem stableEquivalences_iff_of_projectiveCofibrant {X Y : SymmetricSpectrum}
+    (hX : projectiveCofibrations (initial.to X)) (hY : projectiveCofibrations (initial.to Y))
+    (f : X ⟶ Y) : stableEquivalences f ↔ omegaMappingEquivalences f := by
+  have h (Z : SymmetricSpectrum) (hZ : projectiveCofibrations (initial.to Z)) :=
+    omegaMappingEquivalences_of_levelTrivialFibrations
+      (projectiveCofibrations_initial_to_projectiveReplacement Z) hZ
+      (levelTrivialFibrations_projectiveReplacementπ Z)
+  rw [stableEquivalences, inverseImage_iff]
+  rw [← omegaMappingEquivalences.postcomp_iff _ _ (h Y hY),
+    projectiveReplacementπ.naturality f]
+  exact omegaMappingEquivalences.precomp_iff _ _ (h X hX)
+
+/-- Independence of the choices of cofibrant replacements and of a lift between them.
+A replacement of `X` is any projective-cofibration / level-trivial-fibration factorization
+of the initial map to `X`. -/
+theorem stableEquivalences_iff_of_replacements {X Y : SymmetricSpectrum} (f : X ⟶ Y)
+    (P : MapFactorizationData projectiveCofibrations levelTrivialFibrations (initial.to X))
+    (Q : MapFactorizationData projectiveCofibrations levelTrivialFibrations (initial.to Y))
+    {g : P.Z ⟶ Q.Z} (w : g ≫ Q.p = P.p ≫ f) :
+    stableEquivalences f ↔ ∀ E : SymmetricSpectrum, IsOmegaSpectrum E →
+      WeakEquivalence ((mappingSpaceBifunctor.map g.op).app E).right := by
+  have hP := projectiveCofibrations_initial_to_Z P
+  have hQ := projectiveCofibrations_initial_to_Z Q
+  rw [← omegaMappingEquivalences_iff, ← stableEquivalences_iff_of_projectiveCofibrant hP hQ,
+    ← stableEquivalences.postcomp_iff g Q.p (levelTrivialFibrations_le_stableEquivalences _ Q.hp),
+    w, stableEquivalences.precomp_iff P.p f (levelTrivialFibrations_le_stableEquivalences _ P.hp)]
+
+/-- Stabilization `F_(1+n) (S¹ ∧ S⁰) ⟶ F_n S⁰` is a stable equivalence. -/
+theorem stableEquivalences_freeStabilizationMap_unit (n : ℕ) :
+    stableEquivalences (freeStabilizationMap n (𝟙_ PointedSSet.{0})) := by
+  rw [stableEquivalences_iff_of_projectiveCofibrant
+    (projectiveCofibrations_initial_to_free _ _) (projectiveCofibrations_initial_to_free _ _),
+    omegaMappingEquivalences_iff]
+  exact fun E hE ↦ (isOmegaSpectrum_iff_mappingSpace_freeStabilizationMap E).1 hE |>.2 n
+
+/-! ### Failure of level equivalence -/
+
+/-- The stabilization map `F₁ S¹ ⟶ F₀ S⁰` is a stable equivalence and is not a level
+equivalence. The inverse right unitor identifies `S¹` with `S¹ ∧ S⁰` in the source. -/
+theorem stableEquivalences_not_levelEquivalences_circleStabilization :
+    let stabilization : (free 1).obj circle ⟶ (free 0).obj (𝟙_ PointedSSet.{0}) :=
+      (free 1).map (ρ_ circle).inv ≫ freeStabilizationMap 0 (𝟙_ PointedSSet.{0})
+    stableEquivalences stabilization ∧ ¬levelEquivalences stabilization := by
+  dsimp only
+  refine ⟨?_, not_levelEquivalences_free_succ_to_free_zero_unit _⟩
+  rw [stableEquivalences.cancel_left_of_respectsIso]
+  exact stableEquivalences_freeStabilizationMap_unit 0
+
+end SymmetricSpectrum
+
+end TauCeti
