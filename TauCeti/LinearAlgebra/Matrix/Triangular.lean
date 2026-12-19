@@ -593,7 +593,8 @@ def upperTriangularDiagonalAlgHom (K R : Type*) [CommSemiring K] [Semiring R] [A
     (blockTriangularSubalgebra K R (id : n → n)).val.toLinearMap
   map_one' := by simp
   map_mul' M N := by
-    change (M.val * N.val) i i = M.val i i * N.val i i
+    simp only [LinearMap.comp_apply, AlgHom.toLinearMap_apply, Subalgebra.coe_val,
+      Subalgebra.coe_mul, Matrix.entryLinearMap_apply]
     simpa only [Pi.mul_apply, diag_apply] using
       congrFun (IsUpperTriangular.diag_mul
         (mem_blockTriangularSubalgebra.mp M.property)
