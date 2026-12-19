@@ -12,7 +12,7 @@ import Mathlib.Analysis.Complex.ReImTopology
 import TauCeti.Analysis.Complex.EvenReflection
 import TauCeti.Analysis.Complex.ReImTopology
 import TauCeti.Analysis.RCLike.OperatorNorm
-import TauCeti.Analysis.SpecialFunctions.Pow.RatioLimit
+import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
 import TauCeti.Geometry.Symplectic.JHolomorphic.Energy.Liouville
 
 /-!

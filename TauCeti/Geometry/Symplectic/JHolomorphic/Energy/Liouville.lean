@@ -12,7 +12,7 @@ import TauCeti.Geometry.Symplectic.JHolomorphic.Energy.Compactness
 import TauCeti.Analysis.RCLike.OperatorNorm
 import Mathlib.Analysis.Normed.Module.Connected
 import Mathlib.LinearAlgebra.Complex.FiniteDimensional
-import TauCeti.Analysis.SpecialFunctions.Pow.RatioLimit
+import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
 
 /-!
 # Finite-energy pseudoholomorphic planes in a symplectic vector space, and no bubbling
