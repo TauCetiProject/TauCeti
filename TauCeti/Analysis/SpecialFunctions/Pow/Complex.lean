@@ -16,6 +16,7 @@ import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
 import TauCeti.Analysis.Calculus.Deriv.Mobius
 import TauCeti.Analysis.Complex.Basic
 import TauCeti.Analysis.Complex.SlitPlane
+import TauCeti.Analysis.Complex.VerticalLine
 import TauCeti.Analysis.SpecialFunctions.Complex.Arg
 import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
 import TauCeti.Analysis.SpecialFunctions.Pow.Bounds
@@ -170,6 +171,9 @@ integrals such as Carlson's elliptic integrals along `(0, ∞)`.
   `Complex.mul_cpow_one_sub_cpow_mul_div_cpow` -- rescaling `(1 - z * t) ^ s` and splitting
   powers of `t / (1 - t)` on `(0, 1)`.
 * `Complex.norm_cpow_le_mul_exp` -- `‖w ^ d‖ ≤ ‖w‖ ^ d.re * exp (π |d.im|)`.
+* `Complex.exists_norm_add_I_mul_rpow_le`,
+  `Complex.exists_norm_add_I_mul_cpow_mul_sub_I_mul_cpow_le` -- for `Re w, Re z > 0`,
+  `‖w + it‖ ^ σ ≤ C ‖z − it‖ ^ σ` and `‖(w + it)^{−a} (z − it)^{−b}‖ ≤ C ‖z − it‖^{−Re (a + b)}`.
 * `Complex.norm_cpow_add_mul_I_le` -- for `w ≠ 0`, `|log ‖w‖| ≤ M`, `|arg w| ≤ θ`, and `|σ| ≤ R`,
   `‖w ^ (σ + y i)‖ ≤ exp (R * M + θ * |y|)`.
 * `Complex.norm_cpow_le_of_mem_closedBall` -- for `w ≠ 0`, a bound on `‖w ^ b‖` uniform for `b`
@@ -1204,6 +1208,39 @@ theorem norm_cpow_le_mul_exp (w d : ℂ) :
   refine (norm_cpow_le_rpow_mul_exp_abs_arg_mul_abs_im w d).trans ?_
   gcongr
   exact abs_arg_le_pi w
+
+/-- For `Re w > 0`, `Re z > 0` and real `σ`, `‖w + it‖ ^ σ` is at most a constant multiple of
+`‖z − it‖ ^ σ`, uniformly in `t : ℝ`. -/
+theorem exists_norm_add_I_mul_rpow_le {w z : ℂ} (hw : 0 < w.re) (hz : 0 < z.re) (σ : ℝ) :
+    ∃ C, ∀ t : ℝ, ‖w + I * t‖ ^ σ ≤ C * ‖z - I * t‖ ^ σ := by
+  rcases le_total 0 σ with hσ | hσ
+  · refine ⟨(1 + ‖w + z‖ / z.re) ^ σ, fun t => ?_⟩
+    rw [← Real.mul_rpow (by positivity) (norm_nonneg _)]
+    exact Real.rpow_le_rpow (norm_nonneg _) (norm_add_I_mul_le_mul_norm_sub_I_mul w hz t) hσ
+  · refine ⟨(1 + ‖z + w‖ / w.re)⁻¹ ^ σ, fun t => ?_⟩
+    have hK : 0 < 1 + ‖z + w‖ / w.re := by positivity
+    have h := norm_add_I_mul_le_mul_norm_sub_I_mul z hw (-t)
+    rw [ofReal_neg, mul_neg, ← sub_eq_add_neg, sub_neg_eq_add] at h
+    rw [← Real.mul_rpow (by positivity) (norm_nonneg _)]
+    exact Real.rpow_le_rpow_of_nonpos
+      (mul_pos (inv_pos.2 hK) (norm_pos_iff.2 (ne_zero_of_re_pos (by simpa using hz))))
+      ((inv_mul_le_iff₀ hK).2 h) hσ
+
+/-- For `Re w > 0` and `Re z > 0`, `‖(w + it)^{−a} (z − it)^{−b}‖` is at most a constant multiple
+of `‖z − it‖ ^ (−Re (a + b))`, uniformly in `t : ℝ`. -/
+theorem exists_norm_add_I_mul_cpow_mul_sub_I_mul_cpow_le {w z : ℂ} (hw : 0 < w.re)
+    (hz : 0 < z.re) (a b : ℂ) :
+    ∃ C, ∀ t : ℝ, ‖(w + I * t) ^ (-a) * (z - I * t) ^ (-b)‖ ≤
+      C * ‖z - I * t‖ ^ (-(a + b).re) := by
+  obtain ⟨C, hC⟩ := exists_norm_add_I_mul_rpow_le hw hz (-a).re
+  refine ⟨C * Real.exp (Real.pi * |(-a).im|) * Real.exp (Real.pi * |(-b).im|), fun t => ?_⟩
+  have hx : 0 < ‖z - I * t‖ := norm_pos_iff.2 (ne_zero_of_re_pos (by simpa using hz))
+  have h₁ := (norm_cpow_le_mul_exp (w + I * t) (-a)).trans
+    (mul_le_mul_of_nonneg_right (hC t) (Real.exp_nonneg _))
+  have h₂ := norm_cpow_le_mul_exp (z - I * t) (-b)
+  rw [norm_mul, ← neg_re, neg_add, add_re, Real.rpow_add hx]
+  refine (mul_le_mul h₁ h₂ (norm_nonneg _) ((norm_nonneg _).trans h₁)).trans_eq ?_
+  ring
 
 /-- Sector-sensitive vertical-line bound for a principal complex power: for `w ≠ 0`,
 `|Real.log ‖w‖| ≤ M`, `|w.arg| ≤ θ`, and `|σ| ≤ R`,
