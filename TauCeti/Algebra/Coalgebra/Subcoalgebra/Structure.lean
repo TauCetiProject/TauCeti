@@ -163,4 +163,8 @@ noncomputable def subtypeCoalgHom :
 theorem subtypeCoalgHom_apply (x : D.toSubmodule) :
     D.subtypeCoalgHom x = (x : C) := (rfl)
 
+/-- The coalgebra map from a subcoalgebra to its ambient coalgebra is injective. -/
+theorem subtypeCoalgHom_injective : Function.Injective D.subtypeCoalgHom :=
+  fun _ _ h ↦ Subtype.ext (by simpa only [subtypeCoalgHom_apply] using h)
+
 end TauCeti.Subcoalgebra

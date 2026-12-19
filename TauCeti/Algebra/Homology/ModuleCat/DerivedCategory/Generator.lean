@@ -28,6 +28,10 @@ supplied by `CategoryTheory.IsGrothendieckAbelian.hasDerivedCategory` is one suc
 No commutativity, finiteness or boundedness is required.
 The shift convention is cohomological: shifting `R[0]` by `-n` places it in degree `n`.
 
+Over a commutative ring `A` and for `x` in `A`, the cohomology of `E` in degree `d` is `x`-power
+torsion exactly when every map from the regular module placed in degree `d` to `E` is killed by a
+power of `x` (`TauCeti.isTorsion'_homologyFunctor_obj_iff`).
+
 This is the module case of compact generation in Stacks, Theorem 36.15.3 (Tag 09IS).
 -/
 
@@ -138,6 +142,26 @@ theorem exists_pow_smul_eq_zero_single (x : A) (d : ℤ)
   apply LinearMap.ext_ring
   rw [ModuleCat.hom_smul, ModuleCat.hom_zero, LinearMap.smul_apply, LinearMap.zero_apply]
   exact hk
+
+/-- The cohomology of `E` in degree `d` is power torsion for `x` exactly when every map from the
+regular module placed in degree `d` to `E` is killed by a power of `x`. -/
+theorem isTorsion'_homologyFunctor_obj_iff (x : A) (d : ℤ) :
+    Module.IsTorsion' ((homologyFunctor (ModuleCat A) d).obj E) (Submonoid.powers x) ↔
+      ∀ a : (singleFunctor (ModuleCat A) d).obj (ModuleCat.of A A) ⟶ E, ∃ k : ℕ, x ^ k • a = 0 := by
+  refine ⟨exists_pow_smul_eq_zero_single x d, fun h ↦ (Submodule.isTorsion'_powers_iff x).2
+    fun m ↦ ?_⟩
+  let F := homologyFunctor (ModuleCat A) d
+  let e := (singleFunctorCompHomologyFunctorIso (ModuleCat A) d).app (ModuleCat.of A A)
+  -- The class `m` is the image of `1` under the cohomology map of some `a`.
+  obtain ⟨a, ha⟩ := (homologyFunctor_map_bijective_of_projective (ModuleCat.of A A) E d).2
+    (e.hom ≫ ModuleCat.ofHom (LinearMap.toSpanSingleton A _ m))
+  obtain ⟨k, hk⟩ := h a
+  refine ⟨k, ?_⟩
+  have h₁ : e.inv ≫ F.map (x ^ k • a) =
+      x ^ k • ModuleCat.ofHom (LinearMap.toSpanSingleton A _ m) := by
+    rw [F.map_smul, Linear.comp_smul, ha, e.inv_hom_id_assoc]
+  rw [hk, F.map_zero, comp_zero] at h₁
+  simpa using (congrArg (fun g ↦ g.hom (1 : A)) h₁).symm
 
 end Torsion
 

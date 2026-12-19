@@ -17,7 +17,7 @@ public import TauCeti.Topology.FiberBundle.Principal.Projection
 import Mathlib.Analysis.Normed.Module.FiniteDimension
 import TauCeti.GroupTheory.GroupAction.Stabilizer.Basic
 import TauCeti.Geometry.Lie.Interior
-import TauCeti.Geometry.Manifold.Algebra.SMul
+import TauCeti.Geometry.Manifold.Algebra.SMul.Basic
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Basic
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Diffeomorph
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Injective
