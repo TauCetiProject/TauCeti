@@ -205,23 +205,13 @@ theorem twistedCochainComplexXEquiv_dgMorseComplexUmkehrHom_f_apply (𝓕 : DGLo
               hdense₁ hθ₀ hθφ hθ g hg H Tm T).ν z (Set.equivOfEq criticalPoints_neg x)) •
             (twistedCochainComplexXEquiv _ _ 𝓕.isDGRightModule k a :
               criticalPoints 𝓘(ℝ, E') (-f₁) → 𝓕) ((Set.equivOfEq criticalPoints_neg).symm z)) := by
-  -- `XIsoOfEq` between two equal degrees of a twisted complex is the identity of the underlying
-  -- families.
-  have hXI : ∀ {i j : ℤ} (hij : i = j) (b : (hX₀.dgMorseCochainComplex hf₀ hdense₀ hθ₀ hc₀ S₀
-      ((DGLocalSystem.pullback R g hg).obj 𝓕)).X i),
-      (twistedCochainComplexXEquiv _ _ ((DGLocalSystem.pullback R g hg).obj 𝓕).isDGRightModule j
-          (((hX₀.dgMorseCochainComplex hf₀ hdense₀ hθ₀ hc₀ S₀
-            ((DGLocalSystem.pullback R g hg).obj 𝓕)).XIsoOfEq hij).hom.hom b) :
-          criticalPoints 𝓘(ℝ, E) f₀ → (DGLocalSystem.pullback R g hg).obj 𝓕) =
-        twistedCochainComplexXEquiv _ _ ((DGLocalSystem.pullback R g hg).obj 𝓕).isDGRightModule
-          i b := by
-    rintro i _ rfl b
-    simp [HomologicalComplex.XIsoOfEq_rfl]
   rw [dgMorseComplexUmkehrHom_def]
   simp only [HomologicalComplex.comp_f, ModuleCat.hom_comp, LinearMap.comp_apply,
     CochainComplex.shiftFunctor_map_f', CochainComplex.shiftFunctorAdd'_hom_app_f']
-  rw [twistedCochainComplexXEquiv_dgMorsePoincareDualityIso_inv_f_apply, hXI,
-    twistedCochainComplexXEquiv_dgMorseCochainPullbackHom_f]
+  rw [twistedCochainComplexXEquiv_dgMorsePoincareDualityIso_inv_f_apply]
+  -- `dgMorseCochainComplex` is a twisted complex only after unfolding its definition.
+  erw [twistedCochainComplexXEquiv_XIsoOfEq_hom_apply]
+  rw [twistedCochainComplexXEquiv_dgMorseCochainPullbackHom_f]
   simp_rw [twistedCochainComplexXEquiv_dgMorsePoincareDualityIso_hom_f_apply]
   funext x
   simp only [Function.comp_apply, Pi.smul_apply, Units.smul_def, mul_smul, smul_comm _
@@ -254,28 +244,23 @@ theorem dgMorseComplexUmkehrHom_naturality {𝓕 𝓖 : DGLocalSystem Y y₀ R} 
           ((DGLocalSystem.pullback R g hg).map ψ))⟦(Module.finrank ℝ E' : ℤ) -
             Module.finrank ℝ E⟧' := by
   rw [dgMorseComplexUmkehrHom_def, dgMorseComplexUmkehrHom_def]
-  refine (Category.assoc _ _ _).symm.trans ((eq_whisker
-    (hX₁.dgMorsePoincareDualityIso_hom_naturality hf₁ hdense₁ hθ hc₁ S₁ ψ) _).trans
-    (((Category.assoc _ _ _).trans (whisker_eq _ ?_)).trans (Category.assoc _ _ _).symm))
+  -- The goal pastes four naturality squares: the Poincaré duality of `M'`, the shifted cochain
+  -- pullback, the shift-composition isomorphism and the shifted inverse Poincaré duality of `M`.
   -- The middle objects of the composites are the objects of the coefficient functors on one side
-  -- and the DG Morse complexes on the other; they agree only up to unfolding the functors, so `rw`
-  -- cannot rewrite with the naturality squares, and the squares are pasted as terms instead.
-  have hpb := ((shiftFunctor _ _).map_comp _ _).symm.trans ((congrArg (shiftFunctor
-    (CochainComplex (ModuleCat R) ℤ) (Module.finrank ℝ E' : ℤ)).map
-      (hX₀.dgMorseCochainPullbackHom_naturality φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ hθ₀ hθφ
-        hθ g hg H Tm T ψ)).trans ((shiftFunctor _ _).map_comp _ _))
-  have e₀ := hX₀.dgMorsePoincareDualityIso_hom_naturality hf₀ hdense₀ hθ₀ hc₀ S₀
-    ((DGLocalSystem.pullback R g hg).map ψ)
-  have e₀' := (Iso.comp_inv_eq _).2 ((Iso.inv_hom_id_assoc _ _).symm.trans
-    ((whisker_eq _ e₀).symm.trans (Category.assoc _ _ _).symm))
-  refine (Category.assoc _ _ _).symm.trans ((eq_whisker hpb _).trans ?_)
-  refine (Category.assoc _ _ _).trans (Eq.trans (whisker_eq _ ?_) (Category.assoc _ _ _).symm)
-  refine (Category.assoc _ _ _).symm.trans ((eq_whisker ((shiftFunctorAdd' (CochainComplex
-    (ModuleCat R) ℤ) (Module.finrank ℝ E : ℤ) ((Module.finrank ℝ E' : ℤ) - Module.finrank ℝ E)
-      (Module.finrank ℝ E' : ℤ) (add_sub_cancel _ _)).hom.naturality _) _).trans ?_)
-  refine (Category.assoc _ _ _).trans (Eq.trans (whisker_eq _ ?_) (Category.assoc _ _ _).symm)
-  exact ((shiftFunctor _ _).map_comp _ _).symm.trans
-    ((congrArg (shiftFunctor _ _).map e₀').trans ((shiftFunctor _ _).map_comp _ _))
+  -- and the DG Morse complexes on the other; they agree only up to unfolding the functors and
+  -- `Set.equivOfEq`, so the goal is not type-correct at the transparency of `rw` and `simp`, and
+  -- the squares are pasted with `CommSq.horiz_comp` instead.
+  exact (CommSq.horiz_comp
+    (CommSq.mk (hX₁.dgMorsePoincareDualityIso_hom_naturality hf₁ hdense₁ hθ hc₁ S₁ ψ).symm)
+    (CommSq.horiz_comp ((shiftFunctor _ (Module.finrank ℝ E' : ℤ)).map_commSq
+      (CommSq.mk (hX₀.dgMorseCochainPullbackHom_naturality φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀
+        hdense₁ hθ₀ hθφ hθ g hg H Tm T ψ).symm))
+    (CommSq.horiz_comp (CommSq.mk ((shiftFunctorAdd' (CochainComplex (ModuleCat R) ℤ)
+        (Module.finrank ℝ E : ℤ) ((Module.finrank ℝ E' : ℤ) - Module.finrank ℝ E)
+        (Module.finrank ℝ E' : ℤ) (add_sub_cancel _ _)).hom.naturality _).symm)
+      ((shiftFunctor _ ((Module.finrank ℝ E' : ℤ) - Module.finrank ℝ E)).map_commSq
+        (CommSq.mk (hX₀.dgMorsePoincareDualityIso_inv_naturality hf₀ hdense₀ hθ₀ hc₀ S₀
+          ((DGLocalSystem.pullback R g hg).map ψ)).symm))))).w.symm
 
 /-! ### Independence of the continuation chain system -/
 
