@@ -55,6 +55,12 @@ variable {C : Type u₁} [Category.{v₁} C] [MonoidalCategory C]
   {D : Type u₂} [Category.{v₂} D] [MonoidalLeftAction C D]
   {A : C} [MonObj A]
 
+/-- The internal-module forgetful functor is faithful on underlying morphisms. -/
+instance forget_faithful : (forget (D := D) A).Faithful where
+  map_injective {_ _} f g h := by
+    apply hom_ext
+    exact h
+
 /-- Construct an isomorphism of module objects from a module isomorphism between the underlying
 objects. -/
 @[to_additive /-- Construct an isomorphism of additive module objects from an additive module
