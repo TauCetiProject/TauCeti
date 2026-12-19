@@ -9,7 +9,7 @@ public import TauCeti.Algebra.CubicAlgebra.IndexForm
 public import TauCeti.Algebra.Polynomial.Cubic.ProjectiveZeros.ModSq
 public import TauCeti.RingTheory.IntegralOrder.OverringIdeal
 import Mathlib.Data.Nat.Prime.Int
-import Mathlib.GroupTheory.SpecificGroups.Cyclic.Subgroup
+import TauCeti.Algebra.Group.Subgroup.ZPowers
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Coprime
 import TauCeti.LinearAlgebra.Basis.ExtendedIdeal
 
@@ -73,11 +73,6 @@ namespace Module.Basis
 
 variable {A : Type*} [CommRing A]
 
-/-- In coordinates, `x ∈ p A` exactly when `p` divides every coordinate of `x`. -/
-private theorem mem_span_natCast_iff {p : ℕ} (c : Basis (Fin 3) ℤ A) {x : A} :
-    x ∈ Ideal.span {(p : A)} ↔ ∀ i, (p : ℤ) ∣ c.repr x i := by
-  rw [← map_natCast (algebraMap ℤ A), c.mem_span_algebraMap_iff]
-
 variable {c : Basis (Fin 3) ℤ A} (hc : c 0 = 1) {p : ℕ}
 include hc
 
@@ -87,57 +82,6 @@ private theorem repr_algebraMap_add_smul_add_smul (r x y : ℤ) (i : Fin 3) :
   simp only [map_add, map_zsmul, repr_algebraMap hc, repr_self]
   fin_cases i <;> simp
 
-/-- `Module.Basis.algebraMap_repr_add_smul_add_smul` with integer casts and products. -/
-private theorem eq_intCast_add_mul (x : A) :
-    x = (c.repr x 0 : A) + (c.repr x 1 : A) * c 1 + (c.repr x 2 : A) * c 2 := by
-  have h := c.algebraMap_repr_add_smul_add_smul hc x
-  rw [zsmul_eq_mul, zsmul_eq_mul, algebraMap_int_eq, eq_intCast] at h
-  exact h.symm
-
-/-- If `J * J ⊆ p J`, an element `u ∈ J` outside `p A` has a coordinate along `c 1` or `c 2` prime
-to `p`: otherwise `u ≡ u₀ (mod p A)`, and `u² ∈ p A` forces `p ∣ u₀`. -/
-private theorem not_dvd_and_dvd (hp : p.Prime) {J : Ideal A}
-    (hmul : J * J ≤ Ideal.span {(p : A)} * J) {u : A} (hu : u ∈ J)
-    (hu' : u ∉ Ideal.span {(p : A)}) : ¬ ((p : ℤ) ∣ c.repr u 1 ∧ (p : ℤ) ∣ c.repr u 2) := by
-  rintro ⟨⟨k₁, hk₁⟩, ⟨k₂, hk₂⟩⟩
-  have hsq : u * u ∈ Ideal.span {(p : A)} :=
-    (hmul.trans Ideal.mul_le_left) (Ideal.mul_mem_mul hu hu)
-  obtain ⟨u₀, hu₀⟩ : ∃ u₀, c.repr u 0 = u₀ := ⟨_, rfl⟩
-  have e := eq_intCast_add_mul hc u
-  rw [hu₀, hk₁, hk₂] at e
-  -- `u = u₀ + p z`, so `u₀² = u² - p (2 u₀ z + p z²)` lies in `p A`
-  have h₀ : ((u₀ ^ 2 : ℤ) : A) ∈ Ideal.span {(p : A)} := by
-    have : ((u₀ ^ 2 : ℤ) : A) = u * u - (p : A) * (2 * (u₀ : A) * ((k₁ : A) * c 1 +
-        (k₂ : A) * c 2) + (p : A) * ((k₁ : A) * c 1 + (k₂ : A) * c 2) ^ 2) := by
-      linear_combination (norm := (push_cast; ring1))
-        (-(u + (u₀ : A) + (p : A) * ((k₁ : A) * c 1 + (k₂ : A) * c 2))) * e
-    rw [this]
-    exact Ideal.sub_mem _ hsq (Ideal.mul_mem_right _ _ (Ideal.mem_span_singleton_self _))
-  have hdvd : (p : ℤ) ∣ u₀ := by
-    have := (mem_span_natCast_iff c).1 h₀ 0
-    rw [← eq_intCast (algebraMap ℤ A), repr_algebraMap hc, Finsupp.single_eq_same] at this
-    exact (Nat.prime_iff_prime_int.1 hp).dvd_of_dvd_pow this
-  refine hu' ((mem_span_natCast_iff c).2 fun i ↦ ?_)
-  fin_cases i
-  exacts [hu₀ ▸ hdvd, ⟨k₁, hk₁⟩, ⟨k₂, hk₂⟩]
-
-omit hc in
-/-- If `J / p A` has prime order `p`, every `v ∈ J` is `k u` modulo `p A` for any `u ∈ J` outside
-`p A`. -/
-private theorem exists_sub_zsmul_mem [Fact p.Prime] {J : Ideal A}
-    (hrel : (Ideal.span {(p : A)}).toAddSubgroup.relIndex J.toAddSubgroup = p) {u v : A}
-    (hu : u ∈ J) (hu' : u ∉ Ideal.span {(p : A)}) (hv : v ∈ J) :
-    ∃ k : ℤ, v - k • u ∈ Ideal.span {(p : A)} := by
-  set H := (Ideal.span {(p : A)}).toAddSubgroup.addSubgroupOf J.toAddSubgroup
-  have hcard : Nat.card (J.toAddSubgroup ⧸ H) = p := hrel
-  have hne : (QuotientAddGroup.mk ⟨u, hu⟩ : J.toAddSubgroup ⧸ H) ≠ 0 := by
-    rwa [Ne, QuotientAddGroup.eq_zero_iff, AddSubgroup.mem_addSubgroupOf]
-  obtain ⟨k, hk⟩ := AddSubgroup.mem_zmultiples_iff.1
-    (mem_zmultiples_of_prime_card hcard hne (g' := QuotientAddGroup.mk ⟨v, hv⟩))
-  refine ⟨k, ?_⟩
-  rw [← QuotientAddGroup.mk_zsmul, QuotientAddGroup.eq, AddSubgroup.mem_addSubgroupOf] at hk
-  simpa [neg_add_eq_sub] using hk
-
 omit hc in
 /-- An ideal of relative index `p > 1` over `p A` is not contained in `p A`. -/
 private theorem exists_mem_notMem (hp : p.Prime) {J : Ideal A}
@@ -146,13 +90,14 @@ private theorem exists_mem_notMem (hp : p.Prime) {J : Ideal A}
   by_contra! h
   exact hp.one_lt.ne' (hrel ▸ AddSubgroup.relIndex_eq_one.2 fun x hx ↦ h x hx)
 
-/-- The reduction modulo `p` of `(u₁, u₂)` for `u` as in `Module.Basis.not_dvd_and_dvd`. -/
+/-- The reduction modulo `p` of `(u₁, u₂)` for `u` as in
+`Module.Basis.not_dvd_and_dvd_of_notMem`. -/
 private theorem intCast_comp_ne_zero (hp : p.Prime) {J : Ideal A}
     (hmul : J * J ≤ Ideal.span {(p : A)} * J) {u : A} (hu : u ∈ J)
     (hu' : u ∉ Ideal.span {(p : A)}) :
     (Int.cast ∘ ![c.repr u 1, c.repr u 2] : Fin 2 → ZMod p) ≠ 0 := by
   intro h
-  refine not_dvd_and_dvd hc hp hmul hu hu' ⟨?_, ?_⟩ <;>
+  refine not_dvd_and_dvd_of_notMem hc hp hmul hu hu' ⟨?_, ?_⟩ <;>
     rw [← ZMod.intCast_zmod_eq_zero_iff_dvd]
   exacts [congr_fun h 0, congr_fun h 1]
 
@@ -170,14 +115,7 @@ private theorem mk_eq_mk_iff_exists [Fact p.Prime] {J : Ideal A} (hJ : Ideal.spa
   have hpJ : (p : A) ∈ J := hJ (Ideal.mem_span_singleton_self _)
   constructor
   · intro h
-    obtain ⟨l, hl⟩ := (Projectivization.mk_eq_mk_iff' _ _ _ _ _).1 h.symm
-    obtain ⟨m, rfl⟩ := ZMod.intCast_surjective l
-    have hdvd (j : Fin 2) : (p : ℤ) ∣ v j - m * ![c.repr u 1, c.repr u 2] j := by
-      rw [← ZMod.intCast_zmod_eq_zero_iff_dvd]
-      have := congr_fun hl j
-      simp only [Pi.smul_apply, Function.comp_apply, smul_eq_mul] at this
-      push_cast
-      rw [← this, sub_self]
+    obtain ⟨m, hdvd⟩ := Projectivization.exists_dvd_sub_mul_of_mk_eq_mk _ _ h.symm
     obtain ⟨t₁, ht₁⟩ := hdvd 0
     obtain ⟨t₂, ht₂⟩ := hdvd 1
     simp only [Matrix.cons_val_zero, Matrix.cons_val_one] at ht₁ ht₂
@@ -185,13 +123,13 @@ private theorem mk_eq_mk_iff_exists [Fact p.Prime] {J : Ideal A} (hJ : Ideal.spa
     have key : algebraMap ℤ A (m * c.repr u 0) + v 0 • c 1 + v 1 • c 2 =
         (m : A) * u + (p : A) * ((t₁ : A) * c 1 + (t₂ : A) * c 2) := by
       rw [algebraMap_int_eq, eq_intCast, zsmul_eq_mul, zsmul_eq_mul]
-      linear_combination (norm := (push_cast; ring1)) (-(m : A)) * eq_intCast_add_mul hc u +
+      linear_combination (norm := (push_cast; ring1)) (-(m : A)) * c.eq_intCast_add_mul hc u +
         c 1 * congrArg (Int.cast : ℤ → A) ht₁ + c 2 * congrArg (Int.cast : ℤ → A) ht₂
     rw [key]
     exact J.add_mem (J.mul_mem_left _ hu) (J.mul_mem_right _ hpJ)
   · rintro ⟨r, hr⟩
-    obtain ⟨k, hk⟩ := exists_sub_zsmul_mem hrel hu hu' hr
-    rw [mem_span_natCast_iff c] at hk
+    obtain ⟨k, hk⟩ := AddSubgroup.exists_sub_zsmul_mem_of_relIndex_eq hrel hu hu' hr
+    rw [Submodule.mem_toAddSubgroup, mem_span_natCast_iff c] at hk
     refine ((Projectivization.mk_eq_mk_iff' _ _ _ _ _).2 ⟨(k : ZMod p), funext fun j ↦ ?_⟩).symm
     have h₁ := hk 1
     have h₂ := hk 2
@@ -220,7 +158,7 @@ private theorem sq_dvd_indexForm_a_and_dvd_b [Fact p.Prime] {J : Ideal A}
     rw [repr_self, Finsupp.single_eq_same] at this
     exact hp.not_dvd_one (Int.natCast_dvd_natCast.1 (by simpa using this))
   have h2 {x : A} (hx : x ∈ J) : (p : ℤ) ∣ c'.repr x 2 := by
-    obtain ⟨k, hk⟩ := exists_sub_zsmul_mem hrel h1 h1' hx
+    obtain ⟨k, hk⟩ := AddSubgroup.exists_sub_zsmul_mem_of_relIndex_eq hrel h1 h1' hx
     have := (mem_span_natCast_iff c').1 hk 2
     rwa [map_sub, map_zsmul, repr_self, sub_apply, smul_apply,
       Finsupp.single_eq_of_ne (by decide), smul_zero, sub_zero] at this
@@ -276,8 +214,8 @@ private theorem dvd_repr_of_mem_span_pair {d : Basis (Fin 3) ℤ A} (hd₀ : d 0
       d.repr b 2 * F.a * F.d) + (p * d.repr a 1 + d.repr b 0 + d.repr b 1 * F.b) • d 1 +
       (p * d.repr a 2 - d.repr b 1 * F.a) • d 2 := by
     rw [algebraMap_int_eq, eq_intCast, zsmul_eq_mul, zsmul_eq_mul]
-    linear_combination (norm := (push_cast; ring1)) (p : A) * eq_intCast_add_mul hd₀ a +
-      d 1 * eq_intCast_add_mul hd₀ b + (d.repr b 1 : A) * h11 + (d.repr b 2 : A) * h12
+    linear_combination (norm := (push_cast; ring1)) (p : A) * d.eq_intCast_add_mul hd₀ a +
+      d 1 * d.eq_intCast_add_mul hd₀ b + (d.repr b 1 : A) * h11 + (d.repr b 2 : A) * h12
   rw [key, repr_algebraMap_add_smul_add_smul hd₀, repr_algebraMap_add_smul_add_smul hd₀]
   simp only [Matrix.cons_val_zero, Matrix.cons_val_two, Matrix.tail_cons, Matrix.head_cons]
   exact ⟨((dvd_mul_right _ _).sub ((ha.mul_left _).mul_right _)).sub
@@ -358,27 +296,12 @@ private theorem point_mem [Fact p.Prime]
   have hp : p.Prime := Fact.out
   obtain ⟨u, hu, hu'⟩ := exists_mem_notMem hp hrel
   rw [point_eq_mk hc _ hu hu']
-  -- move `(u₁, u₂)` to the first row of some `g ∈ GL₂(ℤ)`
-  obtain ⟨g, α, ⟨k₁, hk₁⟩, ⟨k₂, hk₂⟩⟩ := Matrix.GeneralLinearGroup.exists_dvd_mul_sub_row_zero
-    (Nat.prime_iff_prime_int.1 hp).irreducible (not_dvd_and_dvd hc hp hmul hu hu')
-  obtain ⟨c', hc'0, hc'1, -, hI⟩ := c.exists_basis_indexForm_eq_smul hc g (α * c.repr u 0) 0
-  have h1 : c' 1 ∈ J := by
-    have : c' 1 = α * u - p * (k₁ * c 1 + k₂ * c 2) := by
-      rw [hc'1, algebraMap_int_eq, eq_intCast, zsmul_eq_mul, zsmul_eq_mul]
-      linear_combination (norm := (push_cast; ring1)) (-(α : A)) * eq_intCast_add_mul hc u -
-        c 1 * congrArg (Int.cast : ℤ → A) hk₁ - c 2 * congrArg (Int.cast : ℤ → A) hk₂
-    rw [this]
-    exact J.sub_mem (J.mul_mem_left _ hu) (J.mul_mem_right _ (hJ (Ideal.mem_span_singleton_self _)))
+  -- move `u` to the second vector `c' 1` of a basis, through the first row of some `g ∈ GL₂(ℤ)`
+  obtain ⟨g, c', r, hc'0, hc'1, h1, hI⟩ :=
+    exists_basis_apply_one_mem hc hp (hJ (Ideal.mem_span_singleton_self _)) hmul hu hu'
   have hrow : Projectivization.mk (ZMod p) _ (intCast_comp_ne_zero hc hp hmul hu hu') =
-      Projectivization.mk (ZMod p) (Int.cast ∘ (g : Matrix (Fin 2) (Fin 2) ℤ) 0)
-        (fun h ↦ by
-          have h0 := congr_fun h 0
-          have h1 := congr_fun h 1
-          simp only [Function.comp_apply, Pi.zero_apply, ZMod.intCast_zmod_eq_zero_iff_dvd] at h0 h1
-          exact (Nat.prime_iff_prime_int.1 hp).not_isUnit
-            ((Matrix.GeneralLinearGroup.isCoprime_row g 0).isUnit_of_dvd' h0 h1)) :=
-    (mk_eq_mk_iff_exists hc hJ hmul hrel hu hu' _ _).2 ⟨α * c.repr u 0, by
-      simpa [hc'1] using h1⟩
+      Projectivization.mk (ZMod p) _ (Matrix.GeneralLinearGroup.intCast_comp_row_ne_zero g 0) :=
+    (mk_eq_mk_iff_exists hc hJ hmul hrel hu hu' _ _).2 ⟨r, hc'1 ▸ h1⟩
   rw [hrow, mk_row_mem_projectiveZerosModSq_iff, ← hI]
   exact sq_dvd_indexForm_a_and_dvd_b hmul hrel hc'0 h1
 
@@ -399,7 +322,7 @@ private theorem le_of_point_eq [Fact p.Prime]
   have hy : x + (k : A) ∈ J'.val := by
     convert hr using 1
     rw [algebraMap_int_eq, eq_intCast, zsmul_eq_mul, zsmul_eq_mul]
-    linear_combination (norm := (push_cast; ring1)) eq_intCast_add_mul hc x +
+    linear_combination (norm := (push_cast; ring1)) c.eq_intCast_add_mul hc x +
       congrArg (Int.cast : ℤ → A) hk_def
   have hsq (y : A) (J : Ideal A) (hmul : J * J ≤ Ideal.span {(p : A)} * J) (hy : y ∈ J) :
       y * y ∈ Ideal.span {(p : A)} :=
@@ -410,7 +333,7 @@ private theorem le_of_point_eq [Fact p.Prime]
     have : algebraMap ℤ A (k ^ 2 + 2 * k * c.repr x 0) + (2 * k * c.repr x 1) • c 1 +
         (2 * k * c.repr x 2) • c 2 = (x + k) * (x + k) - x * x := by
       rw [algebraMap_int_eq, eq_intCast, zsmul_eq_mul, zsmul_eq_mul]
-      linear_combination (norm := (push_cast; ring1)) (-2 * (k : A)) * eq_intCast_add_mul hc x
+      linear_combination (norm := (push_cast; ring1)) (-2 * (k : A)) * c.eq_intCast_add_mul hc x
     rw [this]
     exact Ideal.sub_mem _ (hsq _ _ J'.property.2.1 hy) (hsq _ _ J.property.2.1 hx)
   rw [mem_span_natCast_iff c] at hdiff
@@ -423,7 +346,7 @@ private theorem le_of_point_eq [Fact p.Prime]
   -- `p ∣ 2 k`, since `p` does not divide both `x₁` and `x₂`
   have h2k : (p : ℤ) ∣ 2 * k := by
     by_contra h2k
-    exact not_dvd_and_dvd hc hp J.property.2.1 hx hx'
+    exact not_dvd_and_dvd_of_notMem hc hp J.property.2.1 hx hx'
       ⟨(hpz.dvd_or_dvd h₁).resolve_left h2k, (hpz.dvd_or_dvd h₂).resolve_left h2k⟩
   have hk : (p : ℤ) ∣ k := hpz.dvd_of_dvd_pow (n := 2) <| by
     simpa using h₀.sub (h2k.mul_right (c.repr x 0))

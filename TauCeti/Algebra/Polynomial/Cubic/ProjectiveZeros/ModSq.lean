@@ -8,7 +8,6 @@ module
 public import Mathlib.Algebra.Field.ZMod
 public import TauCeti.Algebra.Polynomial.Cubic.BinaryForm
 public import TauCeti.Algebra.Polynomial.Cubic.ProjectiveZeros.Basic
-import Mathlib.Data.Nat.Prime.Int
 import TauCeti.Algebra.Polynomial.Cubic.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Coprime
 
@@ -35,10 +34,10 @@ zero of `p x³ + x y²` modulo `p`, but the lift `(1, 0)` gives the value `p`.
 
 ## Main results
 
+* `Projectivization.exists_dvd_sub_mul_of_mk_eq_mk`: integral vectors whose reductions modulo `p`
+  span the same line are congruent modulo `p` up to an integer multiple.
 * `Cubic.mk_row_mem_projectiveZerosModSq_iff`: the reduction of the first row of `g ∈ GL₂(ℤ)` is a
   zero modulo `p²` exactly when `p² ∣ (g • P).a` and `p ∣ (g • P).b`.
-* `Cubic.exists_mk_row_eq`: every point of `ℙ¹(𝔽_p)` is the reduction of the first row of some
-  `g ∈ GL₂(ℤ)`.
 * `Cubic.mem_projectiveZerosModSq_iff_exists`: a point is a zero modulo `p²` exactly when some
   `g ∈ GL₂(ℤ)` moving it to `(1 : 0)` gives `p² ∣ (g • P).a` and `p ∣ (g • P).b`.
 * `Cubic.projectiveZerosModSq_subset`: zeros modulo `p²` are zeros of `P` modulo `p`.
@@ -53,6 +52,24 @@ public section
 
 open MvPolynomial Matrix
 open scoped LinearAlgebra.Projectivization
+
+namespace Projectivization
+
+/-- If the reductions modulo a prime `p` of two integral vectors `v` and `w` span the same line,
+then `v ≡ m w (mod p)` for some integer `m`. -/
+theorem exists_dvd_sub_mul_of_mk_eq_mk {ι : Type*} {p : ℕ} [Fact p.Prime] {v w : ι → ℤ}
+    (hv : (Int.cast ∘ v : ι → ZMod p) ≠ 0) (hw : (Int.cast ∘ w : ι → ZMod p) ≠ 0)
+    (h : mk (ZMod p) _ hv = mk (ZMod p) _ hw) : ∃ m : ℤ, ∀ j, (p : ℤ) ∣ v j - m * w j := by
+  obtain ⟨l, hl⟩ := (mk_eq_mk_iff' _ _ _ hv hw).1 h
+  obtain ⟨m, rfl⟩ := ZMod.intCast_surjective l
+  refine ⟨m, fun j ↦ ?_⟩
+  rw [← ZMod.intCast_zmod_eq_zero_iff_dvd]
+  have := congr_fun hl j
+  simp only [Pi.smul_apply, Function.comp_apply, smul_eq_mul] at this
+  push_cast
+  rw [← this, sub_self]
+
+end Projectivization
 
 namespace Cubic
 
@@ -74,12 +91,6 @@ theorem mem_projectiveZerosModSq {x : ℙ (ZMod p) (Fin 2 → ZMod p)} :
         (p : ℤ) ^ 2 ∣ eval v (P.toPoly.homogenize 3) :=
   Iff.rfl
 
-/-- The binary cubic form `a u³ + b u² v + c u v² + d v³` evaluated at `x`. -/
-private theorem eval_homogenize_toPoly {R : Type*} [CommRing R] (Q : Cubic R) (x : Fin 2 → R) :
-    eval x (Q.toPoly.homogenize 3) =
-      Q.a * x 0 ^ 3 + Q.b * x 0 ^ 2 * x 1 + Q.c * x 0 * x 1 ^ 2 + Q.d * x 1 ^ 3 := by
-  simp [homogenize_toPoly]
-
 /-- `f(x g₀ + y g₁) = det(g) (g • f)(x, y)` for the rows `g₀, g₁` of `g`. -/
 private theorem eval_add_smul_row (g : GL (Fin 2) ℤ) (x y : ℤ) :
     eval (fun j ↦ x * (g : Matrix (Fin 2) (Fin 2) ℤ) 0 j + y * (g : Matrix (Fin 2) (Fin 2) ℤ) 1 j)
@@ -95,16 +106,6 @@ private theorem eval_add_smul_row (g : GL (Fin 2) ℤ) (x y : ℤ) :
   simp only [Matrix.cons_val_zero, Matrix.cons_val_one] at h
   rw [h, ← mul_assoc, Units.mul_inv, one_mul]
 
-/-- The reduction modulo `p` of a row of `g ∈ GL₂(ℤ)` is nonzero, as the row is primitive. -/
-private theorem intCast_comp_row_ne_zero (g : GL (Fin 2) ℤ) (i : Fin 2) :
-    (Int.cast ∘ (g : Matrix (Fin 2) (Fin 2) ℤ) i : Fin 2 → ZMod p) ≠ 0 := by
-  intro h
-  have h0 := congr_fun h 0
-  have h1 := congr_fun h 1
-  simp only [Function.comp_apply, Pi.zero_apply, ZMod.intCast_zmod_eq_zero_iff_dvd] at h0 h1
-  exact (Nat.prime_iff_prime_int.1 Fact.out).not_isUnit
-    ((GeneralLinearGroup.isCoprime_row g i).isUnit_of_dvd' h0 h1)
-
 /-- If `p² ∣ (g • f).a` and `p ∣ (g • f).b`, then `p² ∣ f(v)` for every lift `v` of the reduction
 of the first row of `g`: such a `v` is `(m + p s₀) g₀ + p s₁ g₁`. -/
 private theorem sq_dvd_eval_of_mk_eq (g : GL (Fin 2) ℤ)
@@ -113,15 +114,8 @@ private theorem sq_dvd_eval_of_mk_eq (g : GL (Fin 2) ℤ)
     (hv : (Int.cast ∘ v : Fin 2 → ZMod p) ≠ 0)
     (hmk : Projectivization.mk (ZMod p) _ hv = Projectivization.mk (ZMod p) _ hg) :
     (p : ℤ) ^ 2 ∣ eval v (P.toPoly.homogenize 3) := by
-  obtain ⟨l, hl⟩ := (Projectivization.mk_eq_mk_iff' _ _ _ hv hg).1 hmk
-  obtain ⟨m, rfl⟩ := ZMod.intCast_surjective l
   -- `v ≡ m g₀ (mod p)`, so `v = (m + p s₀) g₀ + p s₁ g₁`
-  have hdvd (j : Fin 2) : (p : ℤ) ∣ v j - m * (g : Matrix (Fin 2) (Fin 2) ℤ) 0 j := by
-    rw [← ZMod.intCast_zmod_eq_zero_iff_dvd]
-    have := congr_fun hl j
-    simp only [Pi.smul_apply, Function.comp_apply, smul_eq_mul] at this
-    push_cast
-    rw [← this, sub_self]
+  obtain ⟨m, hdvd⟩ := Projectivization.exists_dvd_sub_mul_of_mk_eq_mk hv hg hmk
   choose t ht using hdvd
   set s := t ᵥ* ((g⁻¹ : GL (Fin 2) ℤ) : Matrix (Fin 2) (Fin 2) ℤ)
   have hst : s ᵥ* (g : Matrix (Fin 2) (Fin 2) ℤ) = t := by
@@ -175,30 +169,6 @@ theorem mk_row_mem_projectiveZerosModSq_iff (g : GL (Fin 2) ℤ)
       (by simpa [mul_comm] using this)
   · exact fun h v hv hmk ↦ sq_dvd_eval_of_mk_eq g hg h.1 h.2 v hv hmk
 
-/-- Every point of `ℙ¹(𝔽_p)` is the reduction of the first row of some `g ∈ GL₂(ℤ)`. -/
-theorem exists_mk_row_eq (x : ℙ (ZMod p) (Fin 2 → ZMod p)) :
-    ∃ (g : GL (Fin 2) ℤ) (hg : (Int.cast ∘ (g : Matrix (Fin 2) (Fin 2) ℤ) 0 : Fin 2 → ZMod p) ≠ 0),
-      Projectivization.mk (ZMod p) _ hg = x := by
-  induction x using Projectivization.ind with | h u hu => ?_
-  set z : Fin 2 → ℤ := fun j ↦ ((u j).val : ℤ)
-  have hz (j : Fin 2) : ((z j : ℤ) : ZMod p) = u j := by simp [z]
-  have hnot : ¬ ((p : ℤ) ∣ z 0 ∧ (p : ℤ) ∣ z 1) := by
-    rintro ⟨h0, h1⟩
-    refine hu (funext fun j ↦ ?_)
-    rw [← hz j, Pi.zero_apply, ZMod.intCast_zmod_eq_zero_iff_dvd]
-    fin_cases j
-    exacts [h0, h1]
-  obtain ⟨g, α, h0, h1⟩ := GeneralLinearGroup.exists_dvd_mul_sub_row_zero
-    (Nat.prime_iff_prime_int.1 Fact.out).irreducible hnot
-  refine ⟨g, intCast_comp_row_ne_zero g 0, (Projectivization.mk_eq_mk_iff' _ _ _ _ hu).2
-    ⟨(α : ZMod p), funext fun j ↦ ?_⟩⟩
-  have hj : (p : ℤ) ∣ α * z j - (g : Matrix (Fin 2) (Fin 2) ℤ) 0 j := by
-    fin_cases j
-    exacts [h0, h1]
-  rw [← ZMod.intCast_eq_intCast_iff_dvd_sub] at hj
-  simp only [Pi.smul_apply, smul_eq_mul, Function.comp_apply]
-  rw [hj, Int.cast_mul, hz]
-
 /-- **Zeros modulo `p²` in coordinates.** A point of `ℙ¹(𝔽_p)` is a projective zero
 of `f` modulo `p²` exactly when some `g ∈ GL₂(ℤ)` moving it to `(1 : 0)` gives `p² ∣ a` and
 `p ∣ b` for `g • f`, so that `g • f ≡ y² (c x + d y) (mod p)`. -/
@@ -209,7 +179,7 @@ theorem mem_projectiveZerosModSq_iff_exists {x : ℙ (ZMod p) (Fin 2 → ZMod p)
           (p : ℤ) ^ 2 ∣ (g • P).a ∧ (p : ℤ) ∣ (g • P).b := by
   constructor
   · intro h
-    obtain ⟨g, hg, rfl⟩ := exists_mk_row_eq x
+    obtain ⟨g, hg, rfl⟩ := GeneralLinearGroup.exists_mk_row_eq x
     exact ⟨g, hg, rfl, (mk_row_mem_projectiveZerosModSq_iff g hg).1 h⟩
   · rintro ⟨g, hg, rfl, h⟩
     exact (mk_row_mem_projectiveZerosModSq_iff g hg).2 h
@@ -219,14 +189,11 @@ theorem projectiveZerosModSq_subset :
     P.projectiveZerosModSq p ⊆ (P.map (Int.castRingHom (ZMod p))).projectiveZeros := by
   intro x hx
   induction x using Projectivization.ind with | h u hu => ?_
-  set z : Fin 2 → ℤ := fun j ↦ ((u j).val : ℤ)
-  have hz : (Int.cast ∘ z : Fin 2 → ZMod p) = u := by
-    ext j
-    simp [z]
-  have h := hx z (hz ▸ hu) (by simp_rw [hz])
+  obtain ⟨z, rfl⟩ : ∃ z : Fin 2 → ℤ, Int.cast ∘ z = u := ZMod.intCast_surjective.comp_left u
+  have h := hx z hu rfl
   rw [eval_homogenize_toPoly] at h
   have key := (ZMod.intCast_zmod_eq_zero_iff_dvd _ p).2 ((dvd_pow_self (p : ℤ) two_ne_zero).trans h)
-  rw [mk_mem_projectiveZeros_iff, eval_homogenize_toPoly, ← hz]
+  rw [mk_mem_projectiveZeros_iff, eval_homogenize_toPoly]
   simpa [map_a, map_b, map_c, map_d] using key
 
 end Cubic
