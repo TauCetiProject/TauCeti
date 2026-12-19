@@ -223,15 +223,13 @@ variable {α E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {n : WithTop 
 variable (N) in
 /-- The label of a vertex of `A`: its image under `G`. -/
 private def labelA (hGi : Injective G) : α ↪ ↥(range (G ∘ vertex A) ∪ N.vertices) :=
-  ⟨fun a => ⟨G (vertex A a), Or.inl ⟨a, rfl⟩⟩,
-    fun _ _ hab => (hGi.comp (vertex_injective A)) (congrArg Subtype.val hab)⟩
+  Embedding.codRestrict _ ⟨G ∘ vertex A, hGi.comp (vertex_injective A)⟩
+    fun a => Or.inl ⟨a, rfl⟩
 
 variable (G N) in
 /-- The label of a vertex of `N`: the vertex itself. -/
 private def labelN : N.vertices ↪ ↥(range (G ∘ vertex A) ∪ N.vertices) :=
-  ⟨fun w => ⟨w.val, Or.inr w.property⟩, fun _ _ hw => by
-    have := congrArg Subtype.val hw
-    exact Subtype.ext this⟩
+  Set.embeddingOfSubset N.vertices (range (G ∘ vertex A) ∪ N.vertices) subset_union_right
 
 /-- Reading the labels of `A` as points of `E` gives `G` on the vertices; this holds by the
 definition of `labelA`. -/
@@ -256,19 +254,22 @@ private def unionComplex (hGi : Injective G) :
       · exact Or.inr ⟨{⟨w, hw⟩}, N.vertexScheme.singleton_mem _,
           Finset.image_singleton (labelN G N) ⟨w, hw⟩⟩)
 
-/-- The faces of `A`, labelled by `G`, are faces of the union complex. -/
+/-- The faces of `A`, labelled by `G`, are faces of the union complex. This is `le_sup_left`
+by definition: `toAbstractSimplicialComplex` preserves the underlying precomplex. -/
 private theorem map_labelA_le (hGi : Injective G) :
     A.toPreAbstractSimplicialComplex.map (labelA N hGi) ≤
       (unionComplex N hGi).toPreAbstractSimplicialComplex :=
   le_sup_left
 
-/-- The faces of `N` are faces of the union complex. -/
+/-- The faces of `N` are faces of the union complex. This is `le_sup_right` by definition:
+`toAbstractSimplicialComplex` preserves the underlying precomplex. -/
 private theorem map_labelN_le (hGi : Injective G) :
     N.vertexScheme.toPreAbstractSimplicialComplex.map (labelN G N) ≤
       (unionComplex N hGi).toPreAbstractSimplicialComplex :=
   le_sup_right
 
-/-- Every face of the union complex comes from `A` or from `N`. -/
+/-- Every face of the union complex comes from `A` or from `N`. This holds by definition:
+`toAbstractSimplicialComplex` preserves faces, and the supremum takes their set union. -/
 private theorem mem_map_or_mem_map_of_mem_unionComplex (hGi : Injective G) {σ}
     (hσ : σ ∈ unionComplex N hGi) :
     σ ∈ A.toPreAbstractSimplicialComplex.map (labelA N hGi) ∨
