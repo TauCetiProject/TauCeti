@@ -165,7 +165,7 @@ theorem complexAlternatingFormInner_inv_sqrt_two_smul_ofSubsingleton_toContinuou
     complexAlternatingFormInner_ofSubsingleton_toContinuousLinearMap, hφ]
   simp only [smul_eq_mul, conj_ofReal]
   split_ifs
-  · rw [ofReal_inv, mul_one, ← mul_assoc, ← mul_inv, ← sq, h2, inv_mul_cancel₀ two_ne_zero]
+  · simp [← mul_assoc, ← sq, h2]
   · simp
 
 /-- **The vector of a `(1,0)`-covector**: under the identification of complex-valued one-forms

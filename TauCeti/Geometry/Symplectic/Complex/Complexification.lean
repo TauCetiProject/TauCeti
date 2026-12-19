@@ -313,22 +313,17 @@ variable {W : Type*} [AddCommGroup W] [Module ℝ W] [Module ℂ W] [IsScalarTow
 /-- For the complex structure `J v = i v` of a complex module, the `(1,0)`-part is complex-linear:
 `(c v)^(1,0) = c v^(1,0)`. -/
 theorem holomorphicPart_ofComplexModule_smul (c : ℂ) (v : W) :
-    (ofComplexModule W).holomorphicPart (c • v) = c • (ofComplexModule W).holomorphicPart v := by
-  rw [← Complex.re_smul_add_im_smul c v, ← ofComplexModule_apply, map_add, map_smul, map_smul,
-    holomorphicPart_apply_apply]
-  conv_rhs => rw [← Complex.re_add_im c]
-  module
+    (ofComplexModule W).holomorphicPart (c • v) = c • (ofComplexModule W).holomorphicPart v :=
+  (ofComplexModule W).holomorphicPart.map_smul_of_map_I_smul
+    (fun v ↦ by rw [← ofComplexModule_apply, holomorphicPart_apply_apply]) c v
 
 /-- For the complex structure `J v = i v` of a complex module, the `(0,1)`-part is
 conjugate-linear: `(c v)^(0,1) = conj c v^(0,1)`. -/
 theorem antiholomorphicPart_ofComplexModule_smul (c : ℂ) (v : W) :
     (ofComplexModule W).antiholomorphicPart (c • v) =
-      (starRingEnd ℂ) c • (ofComplexModule W).antiholomorphicPart v := by
-  rw [← Complex.re_smul_add_im_smul c v, ← ofComplexModule_apply, map_add, map_smul, map_smul,
-    antiholomorphicPart_apply_apply]
-  conv_rhs => rw [← Complex.re_add_im c]
-  simp only [map_add, map_mul, Complex.conj_ofReal, Complex.conj_I]
-  module
+      (starRingEnd ℂ) c • (ofComplexModule W).antiholomorphicPart v :=
+  (ofComplexModule W).antiholomorphicPart.map_smul_eq_conj_smul_of_map_I_smul
+    (fun v ↦ by rw [← ofComplexModule_apply, antiholomorphicPart_apply_apply, neg_smul]) c v
 
 end OfComplexModule
 
