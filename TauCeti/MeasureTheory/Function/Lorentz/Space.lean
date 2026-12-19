@@ -179,6 +179,10 @@ variable {𝕜 : Type*} [NormedRing 𝕜] [Module 𝕜 E] [IsBoundedSMul 𝕜 E]
 theorem coe_lorentzSubmodule : (lorentzSubmodule 𝕜 E p q μ).toAddSubgroup = Lorentz E p q μ :=
   (rfl)
 
+theorem mem_lorentzSubmodule_iff {f : α →ₘ[μ] E} :
+    f ∈ lorentzSubmodule 𝕜 E p q μ ↔ MemLorentz f p q μ :=
+  Iff.rfl
+
 instance instModule : Module 𝕜 (Lorentz E p q μ) :=
   (lorentzSubmodule 𝕜 E p q μ).module
 
@@ -195,5 +199,43 @@ instance instNormedSpace {𝕜 : Type*} [NormedField 𝕜] [NormedSpace 𝕜 E] 
       ENNReal.toReal_mul, toReal_eNorm]
 
 end Lorentz
+
+namespace MemLorentz
+
+@[simp]
+theorem toLorentz_eq_toLorentz_iff {f g : α → E} (hf : MemLorentz f p q μ)
+    (hg : MemLorentz g p q μ) : hf.toLorentz f = hg.toLorentz g ↔ f =ᵐ[μ] g := by
+  constructor
+  · intro h
+    exact hf.coeFn_toLorentz.symm.trans (h ▸ hg.coeFn_toLorentz)
+  · intro h
+    exact Lorentz.ext (hf.coeFn_toLorentz.trans (h.trans hg.coeFn_toLorentz.symm))
+
+@[simp]
+theorem toLorentz_zero (h : MemLorentz (0 : α → E) p q μ) : h.toLorentz 0 = 0 :=
+  (rfl)
+
+@[simp]
+theorem toLorentz_add {f g : α → E} (hf : MemLorentz f p q μ) (hg : MemLorentz g p q μ) :
+    (hf.add hg).toLorentz (f + g) = hf.toLorentz f + hg.toLorentz g :=
+  (rfl)
+
+@[simp]
+theorem toLorentz_neg {f : α → E} (hf : MemLorentz f p q μ) :
+    hf.neg.toLorentz (-f) = -hf.toLorentz f :=
+  (rfl)
+
+@[simp]
+theorem toLorentz_sub {f g : α → E} (hf : MemLorentz f p q μ) (hg : MemLorentz g p q μ) :
+    (hf.sub hg).toLorentz (f - g) = hf.toLorentz f - hg.toLorentz g :=
+  (rfl)
+
+@[simp]
+theorem toLorentz_const_smul {𝕜 : Type*} [NormedRing 𝕜] [Module 𝕜 E] [IsBoundedSMul 𝕜 E]
+    {f : α → E} (c : 𝕜) (hf : MemLorentz f p q μ) :
+    (hf.const_smul c).toLorentz (c • f) = c • hf.toLorentz f :=
+  (rfl)
+
+end MemLorentz
 
 end TauCeti

@@ -152,6 +152,13 @@ theorem memLorentz_one (f : C(K, E)) (hp : p ≠ ∞) : MemLorentz f p 1 μ :=
   memLorentz_iff.2 <|
     (f.eLorentzNorm_one_le hp).trans_lt (ENNReal.mul_lt_top hp.lt_top eNorm_lt_top)
 
+private theorem norm_toLorentz_le_aux (hp : p ≠ ∞) (f : C(K, E)) :
+    ‖(f.memLorentz_one (μ := μ) hp).toLorentz f‖ ≤ p.toReal * ‖f‖ := by
+  rw [Lorentz.norm_toLorentz]
+  refine ENNReal.toReal_le_of_le_ofReal (by positivity) ?_
+  rw [ENNReal.ofReal_mul ENNReal.toReal_nonneg, ENNReal.ofReal_toReal hp, ofReal_norm]
+  exact f.eLorentzNorm_one_le hp
+
 section toLorentz
 
 variable (p μ) (𝕜 : Type*) [NormedField 𝕜] [NormedSpace 𝕜 E] [Fact (1 ≤ p)]
@@ -161,17 +168,9 @@ variable (p μ) (𝕜 : Type*) [NormedField 𝕜] [NormedSpace 𝕜 E] [Fact (1 
 def toLorentz (hp : p ≠ ∞) : C(K, E) →L[𝕜] Lorentz E p 1 μ :=
   LinearMap.mkContinuous
     { toFun f := (f.memLorentz_one hp).toLorentz f
-      map_add' f g := Lorentz.ext <| ((f + g).memLorentz_one hp).coeFn_toLorentz.trans <|
-        .symm <| (Lorentz.coeFn_add _ _).trans <|
-          (f.memLorentz_one hp).coeFn_toLorentz.add (g.memLorentz_one hp).coeFn_toLorentz
-      map_smul' c f := Lorentz.ext <| ((c • f).memLorentz_one hp).coeFn_toLorentz.trans <|
-        .symm <| (Lorentz.coeFn_smul _ _).trans <|
-          (f.memLorentz_one hp).coeFn_toLorentz.const_smul c }
-    p.toReal fun f ↦ by
-      simp only [LinearMap.coe_mk, AddHom.coe_mk, Lorentz.norm_toLorentz]
-      refine ENNReal.toReal_le_of_le_ofReal (by positivity) ?_
-      rw [ENNReal.ofReal_mul ENNReal.toReal_nonneg, ENNReal.ofReal_toReal hp, ofReal_norm]
-      exact f.eLorentzNorm_one_le hp
+      map_add' f g := (f.memLorentz_one hp).toLorentz_add (g.memLorentz_one hp)
+      map_smul' c f := (f.memLorentz_one hp).toLorentz_const_smul c }
+    p.toReal (norm_toLorentz_le_aux hp)
 
 variable {p μ 𝕜}
 
@@ -183,12 +182,17 @@ theorem norm_toLorentz (hp : p ≠ ∞) (f : C(K, E)) :
     ‖toLorentz p μ 𝕜 hp f‖ = (eLorentzNorm f p 1 μ).toReal :=
   Lorentz.norm_toLorentz _
 
+/-- The class map from continuous functions to `L^{p, 1}` has norm at most `p`. -/
+theorem norm_toLorentz_le (hp : p ≠ ∞) (f : C(K, E)) :
+    ‖toLorentz p μ 𝕜 hp f‖ ≤ p.toReal * ‖f‖ :=
+  norm_toLorentz_le_aux hp f
+
 /-- **Density of continuous functions in `L^{p, 1}`.** On a compact normal space with a weakly
 regular probability measure, the classes of continuous functions are dense in `L^{p, 1}(μ; E)`
 for `1 ≤ p < ∞`. -/
 theorem toLorentz_denseRange [NormalSpace K] [BorelSpace K] [μ.WeaklyRegular] [NormedSpace ℝ E]
     (hp : p ≠ ∞) : DenseRange (toLorentz p μ 𝕜 hp : C(K, E) →L[𝕜] Lorentz E p 1 μ) := by
-  have hq1 : 1 ≤ p.toReal := by simpa using ENNReal.toReal_mono hp (Fact.out : 1 ≤ p)
+  have hq1 : 1 ≤ p.toReal := p.dichotomy.resolve_left hp
   rw [Metric.denseRange_iff]
   intro F ε hε
   have hF : MemLorentz F (ENNReal.ofReal p.toReal) 1 μ := by
@@ -263,7 +267,7 @@ theorem exists_comp_toLp_eq [CompleteSpace X] {r : ℝ≥0∞} [Fact (1 ≤ r)] 
       ∀ f, ‖R f‖ ≤ C * lorentzEmbeddingConstant p.toReal r.toReal * ‖f‖ := by
   obtain ⟨S, hST, hS⟩ := exists_comp_toLorentz_eq hpr.ne_top T hT
   have hq : 0 < p.toReal :=
-    ENNReal.toReal_pos (zero_lt_one.trans_le (Fact.out : 1 ≤ p)).ne' hpr.ne_top
+    (ENNReal.toReal_pos_iff_ne_top p).2 hpr.ne_top
   refine ⟨S.comp (Lp.toLorentz 𝕜 hpr hr), by rw [comp_assoc, toLorentz_comp_toLp, hST],
     fun f ↦ ?_⟩
   calc ‖S (Lp.toLorentz 𝕜 hpr hr f)‖ ≤ C * (‖Lp.toLorentz 𝕜 hpr hr f‖ / p.toReal) := hS _

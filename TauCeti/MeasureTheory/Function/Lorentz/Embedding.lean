@@ -296,13 +296,12 @@ variable [Fact (1 ≤ r)] (𝕜 : Type*) [NormedField 𝕜] [NormedSpace 𝕜 E]
 noncomputable def toLorentz (hpr : p < r) (hr : r ≠ ∞) : Lp E r μ →L[𝕜] Lorentz E p 1 μ :=
   LinearMap.mkContinuous
     { toFun f := (Lp.memLorentz_one f hpr hr).toLorentz f
-      map_add' f g := Lorentz.ext <| (Lp.memLorentz_one (f + g) hpr hr).coeFn_toLorentz.trans <|
-        (Lp.coeFn_add f g).trans <| .symm <| (Lorentz.coeFn_add _ _).trans <|
-          (Lp.memLorentz_one f hpr hr).coeFn_toLorentz.add
-            (Lp.memLorentz_one g hpr hr).coeFn_toLorentz
-      map_smul' c f := Lorentz.ext <| (Lp.memLorentz_one (c • f) hpr hr).coeFn_toLorentz.trans <|
-        (Lp.coeFn_smul c f).trans <| .symm <| (Lorentz.coeFn_smul _ _).trans <|
-          (Lp.memLorentz_one f hpr hr).coeFn_toLorentz.const_smul c }
+      map_add' f g := by
+        rw [← MemLorentz.toLorentz_add]
+        exact (MemLorentz.toLorentz_eq_toLorentz_iff _ _).2 (Lp.coeFn_add f g)
+      map_smul' c f := by
+        rw [← MemLorentz.toLorentz_const_smul]
+        exact (MemLorentz.toLorentz_eq_toLorentz_iff _ _).2 (Lp.coeFn_smul c f) }
     (p.toReal * lorentzEmbeddingConstant p.toReal r.toReal) (norm_toLorentz_le_aux hpr hr)
 
 variable {𝕜}
