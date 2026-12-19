@@ -15,7 +15,7 @@ import TauCeti.MeasureTheory.Measure.Typeclasses.SFinite
 # Moment comparison for random sums in Bochner spaces
 
 A comparison of the `q`-moment with the `p`-moment of every finite coefficient sum in `E`
-holds with the same constant in `Lˢ(μ; E)` whenever `p ≤ s ≤ q` and `1 ≤ s < ∞`.
+holds with the same constant in `Lˢ(μ; E)` whenever `p ≤ s ≤ q < ∞` and `1 ≤ s`.
 Conversely, if scalar `Lˢ(μ)` is nonzero, testing elementary tensors recovers the comparison
 in `E`. Thus passage to a Bochner space preserves every admissible multiplier in this range.
 
