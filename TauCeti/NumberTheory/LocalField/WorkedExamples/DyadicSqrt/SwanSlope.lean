@@ -35,8 +35,6 @@ open LocalFieldsRamification
 /-- The only upper break of `ℚ₂(√2)/ℚ₂` is at two. -/
 theorem upperJump_iff_eq_two (u : RamificationIndexDomain) :
     UpperJump ℚ_[2] DyadicSqrtTwo u ↔ (u : ℝ) = 2 := by
-  have : Finite Gal(DyadicSqrtTwo/ℚ_[2]) :=
-    Nat.finite_of_card_ne_zero (by rw [IsGalois.card_aut_eq_finrank, finrank_eq_two]; norm_num)
   have : Nontrivial Gal(DyadicSqrtTwo/ℚ_[2]) := Finite.one_lt_card_iff_nontrivial.1
     (by rw [IsGalois.card_aut_eq_finrank, finrank_eq_two]; norm_num)
   rw [upperJump_iff]

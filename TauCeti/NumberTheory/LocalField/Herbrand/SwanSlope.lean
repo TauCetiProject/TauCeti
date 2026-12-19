@@ -47,11 +47,13 @@ subfields of `L` (`TauCeti.slopePolygon_eq_of_embeddingOrbitCount_eq`).
 * `TauCeti.upperBreak_neg_one_iff`, `TauCeti.upperBreak_zero_iff`,
   `TauCeti.not_upperBreak_of_mem_Ioo`, `TauCeti.finite_setOf_upperBreak`: the breaks at most `0`
   and finiteness.
-* `TauCeti.upperBreak_iff_exists_mem_swanSlopes`, `TauCeti.mem_swanSlopes_iff`,
+* `TauCeti.mem_swanSlopes_iff`,
   `TauCeti.exists_gt_forall_embeddingOrbitCount_eq_mul_pow_count_swanSlopes`: the Swan slopes are
   the positive upper breaks, with multiplicity the `p`-adic logarithm of the jump of the orbit
   count.
 * `TauCeti.coe_artinSlopeList`: `artinSlopeList K L M` lists the Artin slopes.
+* `TauCeti.mem_artinSlopes_iff`, `TauCeti.count_artinSlopes`: the Artin slopes are the Swan
+  slopes shifted by one, with the same multiplicities.
 * `TauCeti.card_swanSlopes`, `TauCeti.swanSlopes_eq`, `TauCeti.swanSlopes_eq_of_algEquiv`,
   `TauCeti.exists_gt_forall_count_swanSlopes_self_eq_natLog_relIndex`,
   `TauCeti.exists_nat_eq_of_mem_swanSlopes_self`: number of slopes, independence of `M`, the
@@ -105,7 +107,6 @@ larger than at `u`. -/
 theorem upperBreak_iff_embeddingOrbitCount_lt (u : RamificationIndexDomain) :
     UpperBreak K L M u ↔ ∀ v : RamificationIndexDomain, u < v →
       embeddingOrbitCount K L M u < embeddingOrbitCount K L M v := by
-  have := Nat.finite_of_card_ne_zero (IsGalois.card_aut_eq_finrank K M ▸ Module.finrank_pos.ne')
   refine forall₂_congr fun v huv ↦ ?_
   rw [embeddingOrbitCount_def, embeddingOrbitCount_def]
   refine ⟨fun h ↦ Subgroup.index_strictAnti h, fun h ↦ lt_of_le_of_ne
@@ -258,6 +259,18 @@ omit [IsGalois K M] in
 /-- Defining formula for `artinSlopes`. -/
 theorem artinSlopes_def : artinSlopes K L M = (swanSlopes K L M).map (· + 1) := (rfl)
 
+omit [IsGalois K M] in
+/-- The multiplicity of `t` as an Artin slope is that of `t - 1` as a Swan slope. -/
+theorem count_artinSlopes (t : ℚ) :
+    (artinSlopes K L M).count t = (swanSlopes K L M).count (t - 1) := by
+  rw [artinSlopes_def, ← Multiset.count_map_eq_count' (· + 1) _ (add_left_injective 1) (t - 1),
+    sub_add_cancel]
+
+omit [IsGalois K M] in
+/-- A rational number `t` is an Artin slope of `L/K` exactly when `t - 1` is a Swan slope. -/
+theorem mem_artinSlopes_iff {t : ℚ} : t ∈ artinSlopes K L M ↔ t - 1 ∈ swanSlopes K L M := by
+  rw [← Multiset.count_pos, count_artinSlopes, Multiset.count_pos]
+
 /-- `artinSlopeList K L M` lists the Artin slopes of `L/K` in nondecreasing order
 (`pairwise_le_artinSlopeList`), cast to `ℝ`. -/
 theorem coe_artinSlopeList :
@@ -292,28 +305,15 @@ theorem pos_of_mem_swanSlopes {s : ℚ} (hs : s ∈ swanSlopes K L M) : 0 < s :=
   have := one_lt_of_mem_artinSlopeList K L M ((cast_add_one_mem_artinSlopeList_iff K L M).2 hs)
   exact_mod_cast (by linarith : (0 : ℝ) < s)
 
-/-- The positive upper breaks of `L/K` are exactly the Swan slopes. -/
-theorem upperBreak_iff_exists_mem_swanSlopes {u : RamificationIndexDomain} (hu : 0 < (u : ℝ)) :
-    UpperBreak K L M u ↔ ∃ s ∈ swanSlopes K L M, (s : ℝ) = u := by
-  rw [upperBreak_iff_add_one_mem_artinSlopeList K L M hu]
-  refine ⟨fun h ↦ ?_, fun ⟨s, hs, hsu⟩ ↦ ?_⟩
-  · obtain ⟨t, ht, htu⟩ := Multiset.mem_map.1 ((coe_artinSlopeList K L M) ▸
-      (Multiset.mem_coe.2 h))
-    obtain ⟨s, hs, rfl⟩ := Multiset.mem_map.1 ht
-    exact ⟨s, hs, by push_cast at htu; linarith⟩
-  · rw [← hsu]
-    exact (cast_add_one_mem_artinSlopeList_iff K L M).2 hs
-
 /-- A rational number `s`, with `u` the corresponding index, is a Swan slope of `L/K` exactly
 when it is a positive upper break. -/
 theorem mem_swanSlopes_iff {u : RamificationIndexDomain} {s : ℚ} (hsu : (s : ℝ) = u) :
     s ∈ swanSlopes K L M ↔ 0 < s ∧ UpperBreak K L M u := by
-  refine ⟨fun h ↦ ⟨pos_of_mem_swanSlopes K L M h, ?_⟩, fun ⟨hs, h⟩ ↦ ?_⟩
-  · have hu : 0 < (u : ℝ) := hsu ▸ Rat.cast_pos.2 (pos_of_mem_swanSlopes K L M h)
-    exact (upperBreak_iff_exists_mem_swanSlopes K L M hu).2 ⟨s, h, hsu⟩
-  · obtain ⟨t, ht, htu⟩ :=
-      (upperBreak_iff_exists_mem_swanSlopes K L M (hsu ▸ Rat.cast_pos.2 hs)).1 h
-    exact (Rat.cast_injective (htu.trans hsu.symm) : t = s) ▸ ht
+  have key (hs : 0 < s) : UpperBreak K L M u ↔ s ∈ swanSlopes K L M := by
+    rw [upperBreak_iff_add_one_mem_artinSlopeList K L M (hsu ▸ Rat.cast_pos.2 hs), ← hsu,
+      cast_add_one_mem_artinSlopeList_iff]
+  exact ⟨fun h ↦ ⟨pos_of_mem_swanSlopes K L M h, (key (pos_of_mem_swanSlopes K L M h)).2 h⟩,
+    fun ⟨hs, h⟩ ↦ (key hs).1 h⟩
 
 /-- **Multiplicity of a Swan slope.** For `u > 0` and `s` its rational value, immediately past `u`
 the orbit count `[G : G^v H]` is `p ^ m` times its value at `u`, where `m` is the multiplicity of
@@ -372,6 +372,30 @@ theorem swanSlopes_self_left : swanSlopes K K M = 0 :=
   Multiset.eq_zero_of_forall_notMem fun s hs ↦ by
     simpa using (cast_add_one_mem_artinSlopeList_iff K K M).2 hs
 
+/-- **Independence of `artinSlopes` from the finite Galois overfield.** -/
+theorem artinSlopes_eq (M₂ : Type*)
+    [Field M₂] [ValuativeRel M₂] [TopologicalSpace M₂] [IsNonarchimedeanLocalField M₂]
+    [Algebra K M₂] [Algebra L M₂] [IsScalarTower K L M₂]
+    [ValuativeExtension K M₂] [Module.Finite K M₂] [IsGalois K M₂] :
+    artinSlopes K L M = artinSlopes K L M₂ := by
+  rw [artinSlopes_def, artinSlopes_def, swanSlopes_eq K L M M₂]
+
+/-- Invariance of `artinSlopes` under a `K`-algebra equivalence `e : L ≃ₐ[K] L'` between
+subextensions of possibly different finite Galois overfields `M` and `M'`. -/
+theorem artinSlopes_eq_of_algEquiv {L' M' : Type*}
+    [Field L'] [Algebra K L']
+    [Field M'] [ValuativeRel M'] [TopologicalSpace M'] [IsNonarchimedeanLocalField M']
+    [Algebra K M'] [Algebra L' M'] [IsScalarTower K L' M']
+    [ValuativeExtension K M'] [Module.Finite K M'] [IsGalois K M']
+    (e : L ≃ₐ[K] L') :
+    artinSlopes K L M = artinSlopes K L' M' := by
+  rw [artinSlopes_def, artinSlopes_def, swanSlopes_eq_of_algEquiv K L M (M' := M') e]
+
+/-- The trivial extension `K/K` has no Artin slope. -/
+@[simp]
+theorem artinSlopes_self_left : artinSlopes K K M = 0 := by
+  simp [artinSlopes_def]
+
 variable [ValuativeRel L] [TopologicalSpace L] [IsNonarchimedeanLocalField L]
   [ValuativeExtension K L]
 
@@ -387,6 +411,12 @@ theorem card_swanSlopes :
 @[simp]
 theorem swanSlopes_eq_zero_iff : swanSlopes K L M = 0 ↔ IsTamelyRamified K L := by
   rw [← Multiset.card_eq_zero, card_swanSlopes, wildRamificationExponent_eq_zero_iff]
+
+/-- There are `w(L/K)` Artin slopes, counted with multiplicity. -/
+@[simp]
+theorem card_artinSlopes :
+    Multiset.card (artinSlopes K L M) = wildRamificationExponent K L := by
+  simp [artinSlopes_def]
 
 end SwanSlopes
 
