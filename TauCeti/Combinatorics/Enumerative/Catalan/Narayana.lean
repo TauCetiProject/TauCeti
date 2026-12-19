@@ -96,11 +96,9 @@ ends with a down step, so there is no peak at the junction. -/
 theorem numPeaks_add (p q : DyckWord) : (p + q).numPeaks = p.numPeaks + q.numPeaks := by
   rcases eq_or_ne p 0 with rfl | hp
   · rw [zero_add, numPeaks_zero, zero_add]
-  -- `(p + q).toList` is `p.toList ++ q.toList` by definition.
   have e : (p + q).toList = (DyckStep.U :: p.toList.dropLast.tail) ++ DyckStep.D :: q.toList := by
-    rw [← List.singleton_append (l := q.toList), ← List.append_assoc,
+    rw [toList_add, ← List.singleton_append (l := q.toList), ← List.append_assoc,
       cons_tail_dropLast_concat hp]
-    rfl
   rw [numPeaks_eq_count_consecutivePairs, e, TauCeti.consecutivePairs_append_cons,
     List.count_append, cons_tail_dropLast_concat hp,
     count_consecutivePairs_D_cons, ← numPeaks_eq_count_consecutivePairs,
@@ -115,8 +113,7 @@ theorem numPeaks_nest (p : DyckWord) : p.nest.numPeaks = if p = 0 then 1 else p.
   rw [ite_eq_right hp]
   have e : p.nest.toList =
       [DyckStep.U] ++ DyckStep.U :: (p.toList.dropLast.tail ++ [DyckStep.D, DyckStep.D]) := by
-    -- `p.nest.toList` is `[U] ++ p.toList ++ [D]` by definition.
-    change [DyckStep.U] ++ p.toList ++ [DyckStep.D] = _
+    rw [toList_nest]
     nth_rw 1 [← cons_tail_dropLast_concat hp]
     simp
   rw [numPeaks_eq_count_consecutivePairs, e, TauCeti.consecutivePairs_append_cons,
@@ -202,6 +199,16 @@ private theorem coeff_peakPoly (R : Type*) [Semiring R] (n k : ℕ) :
     (peakPoly R n).coeff k = #{p : {p : DyckWord // p.semilength = n} | p.val.numPeaks = k} := by
   simp only [peakPoly, finsetSum_coeff, coeff_X_pow, sum_boole, eq_comm (a := k)]
 
+/-- The coefficient of `tᵏ` in `∑_{j ≤ n} N(n, j) tʲ` is `N(n, k)`, as `N(n, k) = 0` for
+`k > n`. -/
+private theorem coeff_sum_range_narayana_mul_X_pow (R : Type*) [Semiring R] (n k : ℕ) :
+    (∑ j ∈ range (n + 1), (narayana n j : R[X]) * X ^ j).coeff k = (narayana n k : R) := by
+  simp only [finsetSum_coeff, coeff_natCast_mul, coeff_X_pow, mul_ite, mul_one, mul_zero,
+    sum_ite_eq, mem_range]
+  split_ifs with hk
+  · rfl
+  · rw [narayana_eq_zero_of_lt (by omega), Nat.cast_zero]
+
 /-- The only Dyck word of semilength `0` is the empty word, which has no peak. -/
 private theorem peakPoly_zero (R : Type*) [Semiring R] : peakPoly R 0 = 1 := by
   rw [peakPoly, DyckWord.sum_semilength_zero (fun p => (X : R[X]) ^ p.numPeaks),
@@ -250,15 +257,9 @@ semilength `n`, number `N(n, k)`. -/
 private theorem card_filter_numPeaks (n k : ℕ) :
     #{p : {p : DyckWord // p.semilength = n} | p.val.numPeaks = k} = narayana n k := by
   have h := congrArg (fun f : ℚ[X] => f.coeff k) (peakPoly_eq_sum_X_pow_card_parts n)
-  simp only [coeff_peakPoly, NoncrossingPartition.sum_comp_card_parts_eq_sum_range,
-    finsetSum_coeff, nsmul_eq_mul, coeff_natCast_mul, coeff_X_pow, mul_ite, mul_one, mul_zero,
-    sum_ite_eq, mem_range] at h
-  rw [narayana_eq_card_parts]
-  split_ifs at h with hk
-  · exact_mod_cast h
-  · rw [card_fin] at hk
-    rw [← narayana_eq_card_parts, narayana_eq_zero_of_lt (by omega)]
-    exact_mod_cast h
+  simp only [coeff_peakPoly, NoncrossingPartition.sum_comp_card_parts_eq_sum_range, card_fin,
+    ← narayana_eq_card_parts, nsmul_eq_mul, coeff_sum_range_narayana_mul_X_pow] at h
+  exact_mod_cast h
 
 /-- **Narayana numbers count Dyck words by peaks.** The Dyck words of semilength `n` with `k`
 peaks number `N(n, k)`, and `n N(n, k) = C(n, k) C(n, k - 1)` for `k ≥ 1` (Stanley, *Catalan
@@ -283,11 +284,7 @@ theorem narayana_genFun {R : Type*} [CommRing R] {G : PowerSeries R[X]}
   have hcoeff (n : ℕ) : PowerSeries.coeff n G = peakPoly R n := by
     rw [hG, PowerSeries.coeff_mk]
     ext k
-    simp only [coeff_peakPoly, card_filter_numPeaks, finsetSum_coeff, coeff_natCast_mul,
-      coeff_X_pow, mul_ite, mul_one, mul_zero, sum_ite_eq, mem_range]
-    split_ifs with hk
-    · rfl
-    · rw [narayana_eq_zero_of_lt (by omega), Nat.cast_zero]
+    rw [coeff_peakPoly, card_filter_numPeaks, coeff_sum_range_narayana_mul_X_pow]
   -- `F = G - 1` satisfies `F = x (t + F) (1 + F)` by the first-return recurrence.
   have hF : G - 1 = PowerSeries.X * (PowerSeries.C X + (G - 1)) * (1 + (G - 1)) := by
     refine PowerSeries.ext fun n => ?_

@@ -13,7 +13,8 @@ import Mathlib.Algebra.BigOperators.Group.Finset.Sigma
 # Basic counting lemmas for Dyck steps and Dyck words
 
 The numbers of up and down steps of a list of Dyck steps add up to its length
-(`List.count_U_add_count_D`). A Dyck word of semilength `0` is empty
+(`List.count_U_add_count_D`). The steps of `p + q` and of `p.nest` are `p ++ q` and `U p D`
+(`DyckWord.toList_add`, `DyckWord.toList_nest`). A Dyck word of semilength `0` is empty
 (`DyckWord.semilength_eq_zero_iff`, `DyckWord.sum_semilength_zero`), and a sum over the Dyck words
 of semilength `n + 1` splits by the first-return decomposition `U p D q` into a sum over pairs of
 Dyck words of semilengths adding up to `n` (`DyckWord.sum_semilength_succ`).
@@ -33,6 +34,17 @@ theorem count_U_add_count_D (l : List DyckStep) :
 end List
 
 namespace DyckWord
+
+/-- The steps of a concatenation of Dyck words are those of the first word followed by those of
+the second. -/
+@[simp]
+theorem toList_add (p q : DyckWord) : (p + q).toList = p.toList ++ q.toList := (rfl)
+
+/-- The steps of the nested Dyck word `p.nest` are an up step, the steps of `p`, and a down
+step. -/
+@[simp]
+theorem toList_nest (p : DyckWord) :
+    p.nest.toList = [DyckStep.U] ++ p.toList ++ [DyckStep.D] := (rfl)
 
 /-- A Dyck word has semilength `0` exactly when it is empty. -/
 @[simp]
