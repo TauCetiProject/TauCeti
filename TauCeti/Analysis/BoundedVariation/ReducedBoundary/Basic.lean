@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.BoundedVariation.Perimeter
 public import TauCeti.Analysis.BoundedVariation.PolarDecomposition
 public import Mathlib.MeasureTheory.Integral.Average
-import Mathlib.Analysis.Convex.Integral
 import Mathlib.MeasureTheory.Covering.BesicovitchVectorSpace
 import Mathlib.MeasureTheory.Function.L2Space
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
@@ -175,49 +174,6 @@ theorem variationMeasure_preimage_closedBall_ne_zero (hx : x ∈ reducedBoundary
       (preimage_mono (closedBall_subset_closedBall hρ.2)) h0), average_zero_measure]
   have hν0 := tendsto_nhds_unique hν (tendsto_const_nhds.congr' (h.mono fun _ h => h.symm))
   simp [hν0] at hν1
-
-/-- **Averages of a polar density with a continuous representative.** If the polar density of
-`Dχ_s` agrees `|Dχ_s|`-almost everywhere with a field `N` continuous at `x ∈ Ω`, and `|Dχ_s|`
-charges every small closed ball around `x`, then the averages of the polar density over
-`closedBall x r` against `|Dχ_s|` tend to `N x` as `r → 0⁺`. When `‖N x‖ = 1`, `x` therefore lies
-in the reduced boundary, with outer normal `-N x` (`TauCeti.outerNormal_eq_of_tendsto`). -/
-theorem tendsto_setAverage_polarDensity_of_ae_eq (hx : x ∈ Ω) {N : E → E}
-    (hpol : ∀ᵐ y ∂variationMeasure μ Ω (s.indicator 1), polarDensity μ Ω (s.indicator 1) y = N y)
-    (hN : ContinuousAt N x)
-    (hpos : ∀ᶠ r in 𝓝[>] 0,
-      variationMeasure μ Ω (s.indicator 1) (((↑) : Ω → E) ⁻¹' closedBall x r) ≠ 0) :
-    Tendsto (fun r => ⨍ y in ((↑) : Ω → E) ⁻¹' closedBall x r,
-      polarDensity μ Ω (s.indicator 1) y ∂variationMeasure μ Ω (s.indicator 1)) (𝓝[>] 0)
-      (𝓝 (N x)) := by
-  rw [Metric.tendsto_nhdsWithin_nhds]
-  intro ε hε
-  obtain ⟨δ, hδ, hδN⟩ := Metric.continuousAt_iff.1 hN (ε / 2) (half_pos hε)
-  obtain ⟨η, hη, hηΩ⟩ := Metric.nhds_basis_closedBall.mem_iff.1 (Ω.isOpen.mem_nhds hx)
-  obtain ⟨ρ₀, hρ₀, hsub⟩ := mem_nhdsGT_iff_exists_Ioo_subset.1 hpos
-  refine ⟨min δ (min η ρ₀), lt_min hδ (lt_min hη hρ₀), fun ρ hρ hρd => ?_⟩
-  rw [mem_Ioi] at hρ
-  rw [dist_zero_right, Real.norm_of_nonneg hρ.le, lt_min_iff, lt_min_iff] at hρd
-  have hSm : MeasurableSet (((↑) : Ω → E) ⁻¹' closedBall x ρ) :=
-    continuous_subtypeVal.measurable measurableSet_closedBall
-  -- On `closedBall x ρ`, the polar density lies within `ε / 2` of `N x`.
-  have hball : ∀ᵐ y ∂(variationMeasure μ Ω (s.indicator 1)).restrict
-      (((↑) : Ω → E) ⁻¹' closedBall x ρ), polarDensity μ Ω (s.indicator 1) y ∈
-        closedBall (N x) (ε / 2) :=
-    (ae_restrict_iff' hSm).2 (hpol.mono fun y hy hyS => by
-      rw [hy, mem_closedBall]
-      exact (hδN ((mem_closedBall.1 (mem_preimage.1 hyS)).trans_lt hρd.1)).le)
-  -- The closed ball is compact and lies in `Ω`, so it has finite perimeter measure. Naming the
-  -- regularity instance lets instance search find `IsFiniteMeasureOnCompacts` through it.
-  have : (variationMeasure μ Ω (s.indicator 1)).Regular := inferInstance
-  have hfin : variationMeasure μ Ω (s.indicator 1) (((↑) : Ω → E) ⁻¹' closedBall x ρ) ≠ ∞ :=
-    (Ω.isOpen.isOpenEmbedding_subtypeVal.isInducing.isCompact_preimage' (isCompact_closedBall x ρ)
-      (by simpa using (closedBall_subset_closedBall hρd.2.1.le).trans hηΩ)).measure_lt_top.ne
-  have hmem := Convex.set_average_mem (convex_closedBall (N x) (ε / 2)) isClosed_closedBall
-    (hsub ⟨hρ, hρd.2.2⟩) hfin hball
-    (Measure.integrableOn_of_bounded (M := ‖N x‖ + ε / 2) hfin
-      measurable_polarDensity.aestronglyMeasurable
-      (hball.mono fun y hy => norm_le_of_mem_closedBall hy))
-  exact (mem_closedBall.1 hmem).trans_lt (half_lt_self hε)
 
 /-- A point of the reduced boundary forces `s` to have locally finite perimeter in `Ω`: its
 indicator is locally integrable on `Ω` and has finite total variation near every compact subset
