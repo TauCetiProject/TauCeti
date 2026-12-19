@@ -28,6 +28,8 @@ inhomogeneous chains induced by a group homomorphism are `mapDomain` and commute
 * `TauCeti.groupHomology.map_comp_eqToHom_subgroup`: compatible pairs into the homology of two
   equal subgroups induce the same map after transport between the targets.
 * `groupHomology.map_id_nsmul_id`: so `Hₙ(G, -)` sends `c • 𝟙` to multiplication by `c`.
+* `groupHomology.epi_map_0_of_surjective`: a surjective coefficient map induces a surjection
+  on `H₀`.
 * `TauCeti.groupHomology.map_mkH1OfIsTrivial`: with trivial coefficients, the map on `H₁` induced
   by `f : H →* G` and `φ : A ⟶ Res(f)(B)` sends the class of `x ⊗ a` to that of `f x ⊗ φ a`.
 * `TauCeti.groupHomology.H1AddEquivOfIsTrivial_map`: with trivial coefficients, change of group
@@ -187,6 +189,17 @@ theorem map_id_nsmul_id (A : Rep R G) (c n : ℕ) :
     rfl
   rw [h, Functor.map_nsmul, Functor.map_nsmul, CategoryTheory.Functor.map_id]
   exact congrArg (c • ·) (CategoryTheory.Functor.map_id _ _)
+
+/-- If a morphism of representations `φ : A ⟶ Res_f B` is onto, then the induced map
+`H_0(G; A) ⟶ H_0(H; B)` is onto. -/
+theorem epi_map_0_of_surjective {H : Type u} [Group H] {A : Rep R G} {B : Rep R H}
+    (f : G →* H) (φ : A ⟶ Rep.res f B) (hφ : Function.Surjective φ.hom) :
+    Epi (map f φ 0) := by
+  have : Epi (φ.toModuleCatHom ≫ H0π B) := by
+    have : Epi φ.toModuleCatHom := (ModuleCat.epi_iff_surjective _).2 hφ
+    infer_instance
+  rw [← H0π_comp_map] at this
+  exact epi_of_epi (H0π A) _
 
 end groupHomology
 

@@ -7,8 +7,7 @@ module
 
 public import TauCeti.MeasureTheory.Function.LpSection.BundleMap
 public import TauCeti.MeasureTheory.Function.LpSection.Dense
-import TauCeti.Topology.VectorBundle.Section
-import TauCeti.Topology.VectorBundle.Smul
+import TauCeti.Topology.VectorBundle.Riemannian.Hermitian.Convergence
 
 /-!
 # Strong continuity of transport along continuous families of bundle maps
@@ -43,14 +42,16 @@ follows from continuity of the orbits `g ↦ U g s` of a dense set of `s`
 (`continuous_prod_of_dense_continuous_lipschitzWith`), the compactly supported smooth sections.
 This is the argument of Mathlib's `MeasureTheory.Lp.compMeasurePreserving_continuous` for
 composition of functions with measure-preserving maps, whose dense set is the simple functions.
-For a compactly supported smooth `s`, the fibre norm `‖A g y (s (ψ g y)) - A g₀ y (s (ψ g₀ y))‖`
-of the difference of two continuous families of vectors (`Continuous.add_totalSpace`,
-`Continuous.smul_totalSpace`) is continuous in `(g, y)` and vanishes at `g = g₀`. Since `N` is
-compact, it is uniformly small for `g` near `g₀`, and so is the `Lᵖ` norm of `U g s - U g₀ s`,
-since `ν` is finite (`TauCeti.LpSection.norm_le_of_ae_bound`).
+For a compactly supported smooth `s`, the transports `(g, y) ↦ A g y (s (ψ g y))` form a jointly
+continuous family of sections over the compact `N`, and the classes of such a family are continuous
+in `Lᵖ` (`TauCeti.LpSection.continuous_of_ae_eq`): it converges uniformly in the fibre norm
+(`Continuous.eventually_forall_norm_sub_lt`), and a uniform bound gives an `Lᵖ` bound since `ν` is
+finite (`TauCeti.LpSection.norm_le_of_ae_bound`).
 
 ## Main results
 
+* `TauCeti.LpSection.continuous_of_ae_eq`: the classes of a jointly continuous family of sections
+  over a compact base form a continuous family in `Lᵖ`.
 * `TauCeti.LpSection.continuous_compBundleMapₗᵢ`: joint continuity of `(f, g) ↦ U g f`.
 * `TauCeti.LpSection.continuous_compBundleMapₗᵢ_apply`: strong continuity, `g ↦ U g f` is
   continuous for every `f`.
@@ -69,6 +70,36 @@ open Bundle MeasureTheory Set Filter Topology
 open scoped ENNReal Manifold ContDiff
 
 namespace TauCeti.LpSection
+
+section Continuity
+
+variable {𝕜 B F : Type*} [RCLike 𝕜] [TopologicalSpace B] [CompactSpace B] [MeasurableSpace B]
+  [OpensMeasurableSpace B] [SecondCountableTopology B] [NormedAddCommGroup F] [NormedSpace 𝕜 F]
+  {E : B → Type*} [TopologicalSpace (TotalSpace F E)] [∀ x, NormedAddCommGroup (E x)]
+  [∀ x, NormedSpace 𝕜 (E x)] [FiberBundle F E] [VectorBundle 𝕜 F E] [ContinuousFiberNorm F E]
+  {p : ℝ≥0∞} [Fact (1 ≤ p)] {μ : Measure B} [IsFiniteMeasure μ] {G : Type*} [TopologicalSpace G]
+
+/-- **The classes of a jointly continuous family of sections are continuous in `Lᵖ`.** Over a
+compact base with a finite measure, if `(g, x) ↦ f g x` is jointly continuous as a map into the
+total space and `u g` is the class of `f g` in `Lᵖ(E, μ)`, then `g ↦ u g` is continuous. -/
+theorem continuous_of_ae_eq {f : G → ∀ x, E x}
+    (hf : Continuous fun q : G × B ↦ TotalSpace.mk' F q.2 (f q.1 q.2))
+    {u : G → LpSection 𝕜 F E p μ} (hu : ∀ g, ∀ᵐ x ∂μ, u g x = f g x) : Continuous u := by
+  refine continuous_iff_continuousAt.2 fun g₀ ↦ Metric.tendsto_nhds.2 fun ε hε ↦ ?_
+  set C : ℝ := ((measureUnivNNReal μ ^ p.toReal⁻¹ : NNReal) : ℝ)
+  have hε' : 0 < ε / (C + 1) := div_pos hε (by positivity)
+  filter_upwards [hf.eventually_forall_norm_sub_lt 𝕜 g₀ hε'] with g hg
+  rw [dist_eq_norm]
+  calc ‖u g - u g₀‖ ≤ C * (ε / (C + 1)) := by
+        refine norm_le_of_ae_bound _ hε'.le ?_
+        filter_upwards [coeFn_sub (u g) (u g₀), hu g, hu g₀] with x h₁ h₂ h₃
+        rw [h₁, h₂, h₃]
+        exact (hg x).le
+    _ < ε := by
+        rw [← mul_div_assoc, div_lt_iff₀ (by positivity)]
+        nlinarith
+
+end Continuity
 
 variable {𝕜 M N F F' EM HM : Type*} [RCLike 𝕜]
   [NormedAddCommGroup EM] [NormedSpace ℝ EM] [FiniteDimensional ℝ EM]
@@ -91,57 +122,6 @@ variable {𝕜 M N F F' EM HM : Type*} [RCLike 𝕜]
   {A : ∀ g y, E (ψ g y) →ₗᵢ[𝕜] E' y}
   (hA : ∀ g, IsContinuousBundleMap 𝕜 F F' (ψ g) fun y ↦ (A g y).toContinuousLinearMap)
 
-omit [FiniteDimensional ℝ EM] [IsManifold I ∞ M] [T2Space M] [FiniteDimensional 𝕜 F]
-  [ContMDiffVectorBundle ∞ F E I] in
-include hψ in
-/-- The transport of a compactly supported smooth section `s` along a continuous family of
-isometric bundle maps depends continuously on the parameter. -/
-private theorem continuous_compBundleMapₗᵢ_ofCompactlySupported [IsFiniteMeasureOnCompacts μ]
-    (hcont : ∀ s : ∀ x, E x, Continuous (fun x ↦ TotalSpace.mk' F x (s x)) →
-      Continuous fun q : G × N ↦ TotalSpace.mk' F' q.2 (A q.1 q.2 (s (ψ q.1 q.2))))
-    (s : ContMDiffSection.compactlySupported I F (∞ : ℕ∞ω) E) :
-    Continuous fun g ↦ compBundleMapₗᵢ p (hψ g) (A g) (hA g) (ofCompactlySupported 𝕜 I p μ s) := by
-  set f := ofCompactlySupported 𝕜 I p μ s
-  have hfs : ∀ᵐ x ∂μ, f x = s.val x := coeFn_ofCompactlySupported s
-  have hΦ := hcont s.val s.val.contMDiff.continuous
-  refine continuous_iff_continuousAt.2 fun g₀ ↦ Metric.tendsto_nhds.2 fun ε hε ↦ ?_
-  -- The fibre norm of the difference of the transported sections is continuous in `(g, y)`.
-  have hsub : Continuous fun q : G × N ↦ TotalSpace.mk' F' q.2
-      (A q.1 q.2 (s.val (ψ q.1 q.2)) + (-1 : 𝕜) • A g₀ q.2 (s.val (ψ g₀ q.2))) :=
-    hΦ.add_totalSpace 𝕜 (Continuous.smul_totalSpace (c := fun _ ↦ (-1 : 𝕜)) continuous_const
-      (hΦ.comp (continuous_const.prodMk continuous_snd)))
-  have hD : Continuous fun q : G × N ↦
-      ‖A q.1 q.2 (s.val (ψ q.1 q.2)) - A g₀ q.2 (s.val (ψ g₀ q.2))‖ := by
-    simpa [neg_one_smul, ← sub_eq_add_neg, Function.comp_def] using
-      (ContinuousFiberNorm.continuous_norm (F := F') (E := E')).comp hsub
-  -- The constant relating uniform bounds to `Lᵖ` norms.
-  set C : ℝ := (measureUnivNNReal ν : ℝ) ^ p.toReal⁻¹
-  have hC : 0 ≤ C := by positivity
-  set δ := ε / (C + 1)
-  have hδ : 0 < δ := div_pos hε (by positivity)
-  -- By compactness of `N`, the difference is uniformly small for `g` near `g₀`.
-  have hunif : ∀ᶠ g in 𝓝 g₀, ∀ y ∈ (univ : Set N),
-      ‖A g y (s.val (ψ g y)) - A g₀ y (s.val (ψ g₀ y))‖ < δ :=
-    isCompact_univ.eventually_forall_of_forall_eventually fun y _ ↦
-      hD.continuousAt.eventually (gt_mem_nhds (by simpa using hδ))
-  filter_upwards [hunif] with g hg
-  rw [dist_eq_norm]
-  -- Almost everywhere the difference of the classes is the difference of the transports.
-  have hae : ∀ᵐ y ∂ν, ‖(compBundleMapₗᵢ p (hψ g) (A g) (hA g) f -
-      compBundleMapₗᵢ p (hψ g₀) (A g₀) (hA g₀) f) y‖ ≤ δ := by
-    filter_upwards [coeFn_sub (compBundleMapₗᵢ p (hψ g) (A g) (hA g) f)
-        (compBundleMapₗᵢ p (hψ g₀) (A g₀) (hA g₀) f),
-      coeFn_compBundleMapₗᵢ (hψ g) (hA g) f, coeFn_compBundleMapₗᵢ (hψ g₀) (hA g₀) f,
-      (hψ g).quasiMeasurePreserving.ae hfs, (hψ g₀).quasiMeasurePreserving.ae hfs]
-      with y h h₁ h₂ h₃ h₄
-    rw [h, h₁, h₂, h₃, h₄]
-    exact (hg y (mem_univ y)).le
-  calc _ ≤ C * δ := norm_le_of_ae_bound _ hδ.le hae
-    _ < (C + 1) * δ := by nlinarith
-    _ = ε := by
-      simp only [δ]
-      field_simp
-
 variable (I) in
 include I hψ in
 /-- **Joint continuity of transport along a continuous family of bundle maps.** Let
@@ -163,7 +143,12 @@ theorem continuous_compBundleMapₗᵢ (hp : p ≠ ⊤)
     (denseRange_ofCompactlySupported (I := I) hp) ?_ fun g ↦
       (compBundleMapₗᵢ p (hψ g) (A g) (hA g)).isometry.lipschitzWith
   rintro _ ⟨s, rfl⟩
-  exact continuous_compBundleMapₗᵢ_ofCompactlySupported hψ hA hcont s
+  have hfs : ∀ᵐ x ∂μ, ofCompactlySupported 𝕜 I p μ s x = s.val x := coeFn_ofCompactlySupported s
+  refine continuous_of_ae_eq (f := fun g y ↦ A g y (s.val (ψ g y)))
+    (hcont s.val s.val.contMDiff.continuous) fun g ↦ ?_
+  filter_upwards [coeFn_compBundleMapₗᵢ (p := p) (hψ g) (hA g) (ofCompactlySupported 𝕜 I p μ s),
+    (hψ g).quasiMeasurePreserving.ae hfs] with y h₁ h₂
+  rw [h₁, h₂]
 
 variable (I) in
 include I hψ in

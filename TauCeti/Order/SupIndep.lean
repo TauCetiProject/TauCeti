@@ -28,6 +28,8 @@ individual members.
   complemented by the supremum of the other members.
 * `iSupIndep.isCompl_biSup_biSup_compl`: in a compactly generated modular lattice, the suprema of
   an independent spanning family over a set of indices and over its complement are complementary.
+* `iSupIndep.of_succAbove`: an independent finite family stays independent when a term
+  disjoint from its supremum is inserted at any position in a modular lattice.
 * `iSupIndep.sum_elim`: in a modular lattice, two independent families with disjoint suprema
   combine into an independent family indexed by the sum type.
 * `sSupIndep.insert`: an element disjoint from the supremum can be added to an independent
@@ -93,6 +95,16 @@ theorem iSupIndep.isCompl_biSup_biSup_compl {ι L : Type*} [CompleteLattice L]
   disjoint := hind.disjoint_biSup_biSup disjoint_compl_right
   codisjoint := codisjoint_iff.2 <| by
     rw [← iSup_union, Set.union_compl_self, iSup_univ, htop]
+
+/-- A finite family in a complete modular lattice is independent if deleting the term at
+`j` leaves an independent family whose supremum is disjoint from that term. -/
+theorem iSupIndep.of_succAbove {L : Type*} [CompleteLattice L] [IsModularLattice L]
+    {n : ℕ} {f : Fin (n + 1) → L} {j : Fin (n + 1)} (h : iSupIndep (f ∘ j.succAbove))
+    (hd : Disjoint (f j) (iSup (f ∘ j.succAbove))) : iSupIndep f := by
+  rw [iSupIndep_iff_supIndep_univ, Fin.univ_succAbove n j, Finset.cons_eq_insert]
+  refine Finset.SupIndep.insert ?_ ?_
+  · rwa [Finset.supIndep_map, Fin.coe_succAboveEmb, ← iSupIndep_iff_supIndep_univ]
+  · rwa [Finset.sup_map, Fin.coe_succAboveEmb, Finset.sup_univ_eq_iSup]
 
 /-- In a complete modular lattice, two independent families whose suprema are disjoint combine into
 an independent family indexed by the sum of their index types. -/

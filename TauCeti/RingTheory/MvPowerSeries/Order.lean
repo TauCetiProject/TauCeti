@@ -49,7 +49,8 @@ polynomial evaluated at the linear parts of the `a i`
 needed, since a constant term contributes nothing (`MvPowerSeries.homogeneousComponent_one_subst`).
 Homogeneous components and total-degree truncations also commute with variable renaming
 (`MvPowerSeries.rename_homogeneousComponent`, `MvPowerSeries.rename_homogeneousComponentPolynomial`,
-`MvPowerSeries.rename_truncTotal`).
+`MvPowerSeries.rename_truncTotal`), and homogeneous components commute with setting variables to
+zero (`MvPowerSeries.killCompl_homogeneousComponent`).
 
 Products and powers of close series are close: the order of `x y - x' y'` is bounded through
 those of `x - x'` and `y - y'` (`MvPowerSeries.le_order_mul_sub_mul`), and if `x` and `y` have
@@ -554,6 +555,15 @@ theorem rename_homogeneousComponent {σ τ R : Type*} [CommSemiring R] (e : σ �
     have hmap : Finsupp.mapDomain e u = d := by simpa using hu
     have hdeg : u.degree ≠ m := fun h ↦ hd (by rw [← hmap, Finsupp.degree_mapDomain, h])
     rw [coeff_homogeneousComponent, ite_eq_right hdeg]
+
+/-- Setting the variables outside the range of an embedding to zero commutes with taking a
+homogeneous component. -/
+theorem killCompl_homogeneousComponent {σ τ R : Type*} [CommSemiring R] (e : σ ↪ τ) (m : ℕ)
+    (f : MvPowerSeries τ R) :
+    killCompl e (homogeneousComponent m f) = homogeneousComponent m (killCompl e f) := by
+  ext d
+  simp only [coeff_killCompl, coeff_homogeneousComponent, Finsupp.embDomain_eq_mapDomain,
+    Finsupp.degree_mapDomain]
 
 section Polynomial
 

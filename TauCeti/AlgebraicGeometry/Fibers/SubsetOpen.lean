@@ -51,6 +51,23 @@ theorem le_fiberSubsetOpen_iff [UniversallyClosed f] (U : X.Opens) (V : Y.Opens)
     V ≤ f.fiberSubsetOpen U ↔ f ⁻¹ᵁ V ≤ U := by
   exact Set.subset_kernImage_iff
 
+/-- Fibre containment is right adjoint to preimage on opens. -/
+theorem gc_fiberSubsetOpen [UniversallyClosed f] :
+    GaloisConnection (fun V ↦ f ⁻¹ᵁ V) f.fiberSubsetOpen :=
+  fun V U ↦ (f.le_fiberSubsetOpen_iff U V).symm
+
+/-- Enlarging the source open enlarges the fibre-containment open. -/
+theorem fiberSubsetOpen_monotone [UniversallyClosed f] : Monotone f.fiberSubsetOpen :=
+  f.gc_fiberSubsetOpen.monotone_u
+
+/-- On `V`, intersecting the source open with an open containing the preimage of `V`
+does not change the fibre-containment condition. -/
+theorem inf_fiberSubsetOpen_inf_eq [UniversallyClosed f] {U U' : X.Opens} {V : Y.Opens}
+    (hle : f ⁻¹ᵁ V ≤ U) :
+    V ⊓ f.fiberSubsetOpen (U ⊓ U') = V ⊓ f.fiberSubsetOpen U' := by
+  rw [f.gc_fiberSubsetOpen.u_inf, ← inf_assoc,
+    inf_eq_left.mpr ((f.gc_fiberSubsetOpen _ _).mp hle)]
+
 /-- In a Cartesian square, the open locus where the fibre lies in a given open pulls back
 to the locus where the base-changed fibre lies in the preimage of that open. -/
 theorem preimage_fiberSubsetOpen [UniversallyClosed f] {P T : Scheme.{u}}

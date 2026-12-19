@@ -32,13 +32,14 @@ The primitivity of `1 + A`, the positivity of nonnegative eigenvectors and the p
 eigenvalue of a strictly positive eigenvector hold over any linearly ordered commutative ring, such
 as `ℤ`. The other statements about a given positive eigenvector work over any linearly ordered
 field. Existence, the two statements that use a positive eigenvector of the transpose (simplicity
-as a root of the characteristic polynomial, and the equality case `r y ≤ A y`), and the statement
+as a root of the characteristic polynomial, and the equality case `r y ≤ A y`), and the statements
 about complex eigenvectors for the Perron root are stated over `ℝ`.
 
 ## Main results
 
 * `Matrix.isIrreducible_iff_forall_transGen`: a nonnegative matrix is irreducible exactly when
   nonempty chains of positive entries join every index to every index.
+* `Matrix.IsIrreducible.mono`: irreducibility only depends on which entries are positive.
 * `Matrix.IsIrreducible.isPrimitive_one_add`: if `A` is irreducible, then `1 + A` is primitive.
 * `Matrix.IsIrreducible.exists_mulVec_eq_smul`: an irreducible real matrix has an eigenvector with
   strictly positive entries, for a strictly positive eigenvalue.
@@ -48,6 +49,8 @@ about complex eigenvectors for the Perron root are stated over `ℝ`.
   an irreducible matrix is a positive multiple of any eigenvector with strictly positive entries.
 * `Matrix.IsIrreducible.exists_eq_smul_of_mulVec_eq_smul`: the eigenspace of the Perron root is
   spanned by the Perron eigenvector.
+* `Matrix.IsIrreducible.exists_eq_smul_of_map_mulVec_eq_smul`: every complex eigenvector for the
+  Perron root is a complex multiple of the Perron eigenvector.
 * `Matrix.IsIrreducible.eq_zero_of_mulVec_eq_smul_of_dotProduct_eq_zero`: a complex eigenvector for
   the Perron root that is orthogonal to a vector `u` with `u ⬝ᵥ v ≠ 0` is zero.
 * `Matrix.IsIrreducible.rootMultiplicity_charpoly_eq_one`: the Perron root is a simple root of the
@@ -88,6 +91,14 @@ theorem isIrreducible_iff_forall_transGen {n R : Type*} [Ring R] [LinearOrder R]
     | tail _ hbc ih =>
       obtain ⟨p, -⟩ := ih
       exact ⟨p.cons ⟨hbc⟩, by simp⟩
+
+/-- Irreducibility only depends on which entries are positive: a nonnegative matrix that is
+positive wherever an irreducible matrix is positive is irreducible. -/
+theorem IsIrreducible.mono {n R : Type*} [Ring R] [LinearOrder R] {A B : Matrix n n R}
+    (hA : A.IsIrreducible) (hB : ∀ i j, 0 ≤ B i j) (hAB : ∀ i j, 0 < A i j → 0 < B i j) :
+    B.IsIrreducible :=
+  (isIrreducible_iff_forall_transGen hB).2 fun i j ↦
+    Relation.TransGen.mono hAB _ _ ((isIrreducible_iff_forall_transGen hA.nonneg).1 hA i j)
 
 variable {n : Type*} [Fintype n]
 
@@ -246,25 +257,34 @@ theorem IsIrreducible.exists_vecMul_eq_smul [Nonempty n] (hA : A.IsIrreducible)
     Finset.sum_pos (fun i _ => mul_pos (hu i) (hv i)) Finset.univ_nonempty
   rw [hAu, mul_right_cancel₀ huv.ne' h.symm]
 
+/-- For an irreducible real matrix, every complex eigenvector for the eigenvalue `r` of an
+eigenvector `v` with strictly positive entries is a complex multiple of `v`. -/
+theorem IsIrreducible.exists_eq_smul_of_map_mulVec_eq_smul (hA : A.IsIrreducible)
+    (hv : ∀ i, 0 < v i) (hAv : A *ᵥ v = r • v) {z : n → ℂ}
+    (hAz : A.map ((↑) : ℝ → ℂ) *ᵥ z = (r : ℂ) • z) :
+    ∃ a : ℂ, z = a • fun i ↦ (v i : ℂ) := by
+  -- The real and imaginary parts of `z` are real eigenvectors for `r`.
+  obtain ⟨a, ha⟩ := hA.exists_eq_smul_of_mulVec_eq_smul (w := fun j ↦ (z j).re) hv hAv
+    (by rw [mulVec_re, hAz]; ext i; simp)
+  obtain ⟨b, hb⟩ := hA.exists_eq_smul_of_mulVec_eq_smul (w := fun j ↦ (z j).im) hv hAv
+    (by rw [mulVec_im, hAz]; ext i; simp)
+  refine ⟨a + b * Complex.I, funext fun i ↦ Complex.ext ?_ ?_⟩
+  · simpa using congrFun ha i
+  · simpa using congrFun hb i
+
 /-- A complex eigenvector of an irreducible real matrix, for the eigenvalue `r` of a strictly
 positive eigenvector `v`, is zero when it is orthogonal to a real vector `u` with `u ⬝ᵥ v ≠ 0`. -/
 theorem IsIrreducible.eq_zero_of_mulVec_eq_smul_of_dotProduct_eq_zero {u : n → ℝ}
     (hA : A.IsIrreducible) (hv : ∀ i, 0 < v i) (hAv : A *ᵥ v = r • v) (huv : u ⬝ᵥ v ≠ 0)
     {z : n → ℂ} (hAz : A.map ((↑) : ℝ → ℂ) *ᵥ z = (r : ℂ) • z)
     (huz : (fun i ↦ (u i : ℂ)) ⬝ᵥ z = 0) : z = 0 := by
-  -- The real and imaginary parts are real eigenvectors for `r` orthogonal to `u`.
-  have hpart (w : n → ℝ) (hAw : A *ᵥ w = r • w) (huw : u ⬝ᵥ w = 0) : w = 0 := by
-    obtain ⟨c, rfl⟩ := hA.exists_eq_smul_of_mulVec_eq_smul hv hAv hAw
-    rw [dotProduct_smul, smul_eq_mul, mul_eq_zero] at huw
-    rw [huw.resolve_right huv, zero_smul]
-  have hre := hpart (fun j ↦ (z j).re) (by rw [mulVec_re, hAz]; ext i; simp) (by
-    simpa [dotProduct, Complex.re_sum] using congrArg Complex.re huz)
-  have him := hpart (fun j ↦ (z j).im) (by rw [mulVec_im, hAz]; ext i; simp) (by
-    simpa [dotProduct, Complex.im_sum] using congrArg Complex.im huz)
-  ext i
-  apply Complex.ext
-  · simpa using congrFun hre i
-  · simpa using congrFun him i
+  obtain ⟨a, rfl⟩ := hA.exists_eq_smul_of_map_mulVec_eq_smul hv hAv hAz
+  rw [dotProduct_smul, smul_eq_mul, mul_eq_zero] at huz
+  refine huz.elim (fun ha ↦ by rw [ha, zero_smul]) fun h ↦ absurd ?_ huv
+  have h' : ((u ⬝ᵥ v : ℝ) : ℂ) = 0 := by
+    rw [← h]
+    simp [dotProduct]
+  exact_mod_cast h'
 
 /-- **Subinvariance**: if `A` is irreducible with a strictly positive eigenvector for `r`, and a
 real vector `y` satisfies `r y ≤ A y` entrywise, then `y` is an eigenvector for `r`. -/
