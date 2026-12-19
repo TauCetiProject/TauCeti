@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.MeasureTheory.Constructions.Polish.Basic
 public import TauCeti.SetTheory.Descriptive.BorelColoring
 import TauCeti.MeasureTheory.Constructions.Polish.Analytic
 
@@ -68,8 +67,8 @@ variable {X : Type*} [TopologicalSpace X] [T2Space X]
 
 /-- **Alternating a step with saturation.** If every set with analytic saturation and property
 `P` has its saturation inside a Borel set with property `P`, then an analytic set with property `P`
-lies in the first of an increasing sequence of Borel sets with property `P`, each containing the
-saturation of the previous one, whose union is invariant. -/
+lies in the first of an increasing sequence of Borel sets with property `P` whose union is
+invariant. -/
 private theorem exists_saturating_chain [MeasurableSpace X] [BorelSpace X] {E : Setoid X}
     (hE : AnalyticSet {p : X × X | E p.1 p.2}) {P : Set X → Prop} {A : Set X} (hA : AnalyticSet A)
     (hPA : P A) (step : ∀ S, AnalyticSet (Quotient.mk E ⁻¹' (Quotient.mk E '' S)) → P S →
@@ -128,12 +127,9 @@ private theorem isIndependent_preimage_image_quotientMk {E F : Setoid X} (hEF : 
   refine hA ha hb ⟨F.trans (hEF hxa) (F.trans hFxy (F.symm (hEF hyb))), fun hab => hExy ?_⟩
   exact E.trans (E.symm hxa) (E.trans hab hyb)
 
-/-- **Invariant independent supersets** (Miller, Proposition 2). Let `E ≤ F` be equivalence
-relations on a Hausdorff space with its Borel σ-algebra, with `E` bi-analytic and `F` analytic.
-An analytic set independent for `F ∖ E` lies in an `E`-invariant Borel set independent for
-`F ∖ E`. -/
-theorem exists_invariant_measurableSet_isIndependent_superset [MeasurableSpace X]
-    [BorelSpace X] {E F : Setoid X} (hE : AnalyticSet {p : X × X | E p.1 p.2})
+/-- Invariant independent supersets, for the Borel σ-algebra itself. -/
+private theorem exists_invariant_measurableSet_isIndependent_superset_of_borelSpace
+    [MeasurableSpace X] [BorelSpace X] (E F : Setoid X) (hE : AnalyticSet {p : X × X | E p.1 p.2})
     (hEc : AnalyticSet {p : X × X | ¬ E p.1 p.2}) (hF : AnalyticSet {p : X × X | F p.1 p.2})
     (hEF : E ≤ F) {A : Set X} (hA : AnalyticSet A)
     (hind : SetRel.IsIndependent {p : X × X | F p.1 p.2 ∧ ¬ E p.1 p.2} A) :
@@ -148,12 +144,10 @@ theorem exists_invariant_measurableSet_isIndependent_superset [MeasurableSpace X
     SetRel.exists_measurableSet_isIndependent_superset hG hS
       (isIndependent_preimage_image_quotientMk hEF hSG)
   refine ⟨⋃ n, T n, MeasurableSet.iUnion fun n ↦ (hT n).1, hsat, hAT.trans (subset_iUnion T 0), ?_⟩
-  -- Two points of the union lie in a common stage, which is independent.
-  refine SetRel.isIndependent_iff.2 fun x hx y hy ↦ ?_
-  obtain ⟨i, hxi⟩ := mem_iUnion.1 hx
-  obtain ⟨j, hyj⟩ := mem_iUnion.1 hy
-  exact SetRel.isIndependent_iff.1 (hT (max i j)).2 (hmono (le_max_left i j) hxi)
-    (hmono (le_max_right i j) hyj)
+  -- The stages increase, so the square of the union is the union of their squares.
+  rw [SetRel.isIndependent_iff_disjoint_prod, ← iUnion_prod_of_monotone hmono hmono,
+    disjoint_iUnion_left]
+  exact fun n ↦ SetRel.isIndependent_iff_disjoint_prod.1 (hT n).2
 
 variable [MeasurableSpace X] [OpensMeasurableSpace X]
 
@@ -184,5 +178,22 @@ theorem exists_invariant_measurableSet_separating (E : Setoid X)
   refine ⟨Quotient.mk E ⁻¹' C, ?_, by rw [image_preimage_eq C Quotient.mk_surjective],
     image_subset_iff.1 hAC, (disjoint_image_left.1 hBC).symm⟩
   rwa [measurableSet_quotient, Quotient.mk''_eq_mk] at hC
+
+/-- **Invariant independent supersets** (Miller, Proposition 2). Let `E ≤ F` be equivalence
+relations on a Hausdorff space whose σ-algebra contains the Borel sets, with `E` bi-analytic and
+`F` analytic.
+An analytic set independent for `F ∖ E` lies in an `E`-invariant Borel set independent for
+`F ∖ E`. -/
+theorem exists_invariant_measurableSet_isIndependent_superset (E F : Setoid X)
+    (hE : AnalyticSet {p : X × X | E p.1 p.2}) (hEc : AnalyticSet {p : X × X | ¬ E p.1 p.2})
+    (hF : AnalyticSet {p : X × X | F p.1 p.2}) (hEF : E ≤ F) {A : Set X} (hA : AnalyticSet A)
+    (hind : SetRel.IsIndependent {p : X × X | F p.1 p.2 ∧ ¬ E p.1 p.2} A) :
+    ∃ B, MeasurableSet B ∧ Quotient.mk E ⁻¹' (Quotient.mk E '' B) = B ∧ A ⊆ B ∧
+      SetRel.IsIndependent {p : X × X | F p.1 p.2 ∧ ¬ E p.1 p.2} B := by
+  -- Build the set for the Borel σ-algebra, which is coarser than the ambient one.
+  obtain ⟨B, hB, hBinv, hAB, hBind⟩ :=
+    @exists_invariant_measurableSet_isIndependent_superset_of_borelSpace X _ _ (borel X)
+      (@BorelSpace.mk _ _ (borel X) rfl) E F hE hEc hF hEF A hA hind
+  exact ⟨B, OpensMeasurableSpace.borel_le _ hB, hBinv, hAB, hBind⟩
 
 end Setoid

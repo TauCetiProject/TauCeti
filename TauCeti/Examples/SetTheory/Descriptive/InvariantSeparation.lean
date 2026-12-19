@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-import Mathlib.Topology.Instances.Real.Lemmas
 import TauCeti.SetTheory.Descriptive.InvariantSeparation
 
 /-!
@@ -45,8 +44,9 @@ example : ∃ B : Set ℝ, MeasurableSet B ∧ (0 : ℝ) ∈ B ∧ B.Subsingleto
     exact isClosed_diagonal.isOpen_compl.measurableSet.analyticSet
   have hF : AnalyticSet {p : ℝ × ℝ | (⊤ : Setoid ℝ) p.1 p.2} := by
     simpa [Setoid.top_def] using isClosed_univ.analyticSet
-  obtain ⟨B, hB, -, h0, hind⟩ := Setoid.exists_invariant_measurableSet_isIndependent_superset
-    hE hEc hF bot_le (isClosed_singleton (x := (0 : ℝ))).analyticSet
-    (SetRel.isIndependent_iff.2 fun x hx y hy h => h.2 (by simp_all))
+  obtain ⟨B, hB, -, h0, hind⟩ :=
+    (⊥ : Setoid ℝ).exists_invariant_measurableSet_isIndependent_superset ⊤ hE hEc hF bot_le
+      (isClosed_singleton (x := (0 : ℝ))).analyticSet
+      (SetRel.isIndependent_singleton.2 fun h => h.2 rfl)
   refine ⟨B, hB, h0 rfl, fun x hx y hy => by_contra fun hxy => ?_⟩
   exact SetRel.isIndependent_iff.1 hind hx hy ⟨by simp [Setoid.top_def], by simpa [Setoid.bot_def]⟩
