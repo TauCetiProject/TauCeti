@@ -26,6 +26,7 @@ so that the explicit groups, not a copy of them, carry the `R`-module structure.
   homomorphism into the additive endomorphisms.
 * `TauCeti.ContCohomology.H1.instModule` and `TauCeti.ContCohomology.H2.instModule`: `H¹(G, M)`
   and `H²(G, M)` are `R`-modules.
+* `TauCeti.ContCohomology.explicitRes1Linear`: restriction in first cohomology is a linear map.
 
 ## Main results
 
@@ -33,6 +34,7 @@ so that the explicit groups, not a copy of them, carry the `R`-module structure.
   as the coefficient map of `r • ·`.
 * `TauCeti.ContCohomology.H1.smul_mk` and `TauCeti.ContCohomology.H2.smul_mk`: a scalar acts on
   the class of a cocycle as on the cocycle.
+* `TauCeti.ContCohomology.H1.isScalarTower`: first cohomology inherits a coefficient scalar tower.
 * `TauCeti.ContCohomology.smul_mem_Z1`, `smul_mem_B1`, `smul_mem_Z2`, `smul_mem_B2`: cocycles and
   coboundaries are stable under the scalars. They are proved from the cocycle and coboundary
   identities, so that, like `B1`, `Z1`, `Z2` and `B2` themselves, they need no multiplication on
@@ -242,7 +244,7 @@ variable {k L : Type*} [Semiring k] [Semiring L] [SMul k L] [Module k M] [Module
   [ContinuousConstSMul k M] [ContinuousConstSMul L M]
 
 /-- The coefficient scalar tower induces the corresponding scalar tower on first cohomology. -/
-theorem H1.isScalarTower : IsScalarTower k L (H1 G M) where
+instance (priority := 100) H1.isScalarTower : IsScalarTower k L (H1 G M) where
   smul_assoc a b x := by
     induction x using QuotientAddGroup.induction_on with
     | H c =>
@@ -263,6 +265,7 @@ variable {G M : Type*} [Group G] [TopologicalSpace G]
 variable {k : Type*} [Semiring k] [Module k M] [SMulCommClass G k M] [ContinuousConstSMul k M]
 
 /-- Restriction of first cohomology commutes with the coefficient scalars. -/
+@[simp]
 theorem explicitRes1_smul (U : Subgroup G) (a : k) (x : H1 G M) :
     explicitRes1 G M U (a • x) = a • explicitRes1 G M U x := by
   induction x using QuotientAddGroup.induction_on with
@@ -272,6 +275,19 @@ theorem explicitRes1_smul (U : Subgroup G) (a : k) (x : H1 G M) :
     apply Subtype.ext
     funext g
     simp only [cocyclesMap1_apply, AddMonoidHom.id_apply, Pi.smul_apply]
+
+/-- Restriction in degree one, as a linear map over the coefficient semiring. -/
+noncomputable def explicitRes1Linear (U : Subgroup G) : H1 G M →ₗ[k] H1 U M where
+  toFun := explicitRes1 G M U
+  map_add' := map_add (explicitRes1 G M U)
+  map_smul' := explicitRes1_smul U
+
+/-- The linear restriction map sends a cohomology class to its usual restriction. -/
+@[simp]
+theorem explicitRes1Linear_apply (U : Subgroup G) (x : H1 G M) :
+    explicitRes1Linear (k := k) U x = explicitRes1 G M U x := by
+  rw [explicitRes1Linear]
+  rfl
 
 end Restriction
 

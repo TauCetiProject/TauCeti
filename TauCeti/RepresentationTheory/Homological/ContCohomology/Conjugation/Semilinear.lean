@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RepresentationTheory.Basic
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.Conjugation.Basic
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.LowDegree.Module
 
@@ -12,7 +13,9 @@ public import TauCeti.RepresentationTheory.Homological.ContCohomology.LowDegree.
 # Semilinearity of conjugation on first continuous cohomology
 
 The conjugation action on first cohomology inherits a semilinear scalar relation
-from the action on the coefficient module.
+from the action on the coefficient module. When the ambient group acts linearly over a
+coefficient semiring, this action is a representation whose kernel contains the normal
+subgroup. It therefore factors through the quotient group.
 -/
 
 public section
@@ -44,4 +47,63 @@ theorem explicitConj1_smul_of_semilinear (g : G) (a b : L)
 
 end Conjugation
 
+section LinearConjugation
+
+variable [IsTopologicalGroup G]
+variable {k : Type*} [Semiring k] [Module k M] [SMulCommClass G k M] [ContinuousConstSMul k M]
+  (U : Subgroup G) [U.Normal]
+
+/-- Conjugation induces a linear representation of the ambient group on first cohomology. -/
+noncomputable def conjRepresentation : Representation k G (H1 U M) where
+  toFun g :=
+    { toFun := explicitConj1 U g
+      map_add' := map_add (explicitConj1 U g)
+      map_smul' := fun a x ↦ explicitConj1_smul_of_semilinear U g a a
+        (fun m ↦ smul_comm g a m) x }
+  map_one' := LinearMap.ext fun x ↦ DFunLike.congr_fun (explicitConj1_one (M := M) U) x
+  map_mul' g h := LinearMap.ext fun x ↦ DFunLike.congr_fun (explicitConj1_mul (M := M) U g h) x
+
+/-- The linear representation acts by conjugation of cohomology classes. -/
+@[simp]
+theorem conjRepresentation_apply (g : G) (x : H1 U M) :
+    conjRepresentation (k := k) U g x = explicitConj1 U g x := by
+  rw [conjRepresentation]
+  rfl
+
+/-- Inner conjugation by the subgroup is trivial on its first cohomology. -/
+theorem conjRepresentation_ker : U ≤ (conjRepresentation (k := k) (M := M) U).ker := by
+  intro g hg
+  apply MonoidHom.mem_ker.mpr
+  apply LinearMap.ext
+  intro x
+  rw [conjRepresentation_apply]
+  exact DFunLike.congr_fun (explicitConj1_eq_id_of_mem (M := M) U ⟨g, hg⟩) x
+
+end LinearConjugation
+
 end TauCeti.ContCohomology
+
+namespace TauCeti
+
+open ContCohomology
+
+variable {G M : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
+  [AddCommGroup M] [TopologicalSpace M] [IsTopologicalAddGroup M]
+  [DistribMulAction G M] [ContinuousSMul G M]
+  {k : Type*} [Semiring k] [Module k M] [SMulCommClass G k M] [ContinuousConstSMul k M]
+  {N : Subgroup G} [N.Normal]
+
+/-- The linear conjugation representation on first cohomology factors through the quotient
+because inner conjugation by the normal subgroup fixes all classes. -/
+noncomputable def h1ConjRepresentation : Representation k (G ⧸ N) (H1 N M) :=
+  letI : Representation.IsTrivial ((conjRepresentation (k := k) (M := M) N).comp N.subtype) :=
+    ⟨fun n ↦ MonoidHom.mem_ker.mp (conjRepresentation_ker (k := k) (M := M) N n.property)⟩
+  (conjRepresentation (k := k) (M := M) N).ofQuotient N
+
+/-- The quotient representation evaluated on the class of `g` is conjugation by `g`. -/
+@[simp]
+theorem h1ConjRepresentation_quotient_mk_apply (g : G) (x : H1 N M) :
+    h1ConjRepresentation (k := k) (N := N) (g : G ⧸ N) x = explicitConj1 N g x := by
+  rw [h1ConjRepresentation, Representation.ofQuotient_coe_apply, conjRepresentation_apply]
+
+end TauCeti
