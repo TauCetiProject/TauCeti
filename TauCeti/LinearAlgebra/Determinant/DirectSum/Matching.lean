@@ -123,8 +123,8 @@ private theorem det_matchingCore : LinearMap.det (matchingCore K U S) = 1 := by
       (-1 : K) • LinearMap.id := LinearMap.ext fun s ↦ by simp
   have h₂ : snd K S S ∘ₗ (-fst K S S).prod (fst K S S - snd K S S) ∘ₗ inr K S S =
       (-1 : K) • LinearMap.id := LinearMap.ext fun s ↦ by simp
-  rw [h₁, h₂, LinearMap.det_smul, LinearMap.det_id, mul_one, ← mul_pow, neg_one_mul, neg_neg,
-    one_pow]
+  rw [h₁, h₂, LinearMap.det_smul, LinearMap.det_id]
+  simp [← mul_pow]
 
 /-- **The sign of the reordering.** Exchanging the blocks `u'` and `s'` in
 `(u, ((u', s'), s)) ↦ ((u, s'), (u', s))` multiplies the orientation `a ∧ (a' ∧ c') ∧ c` by
@@ -154,22 +154,6 @@ private theorem detLineCongr_matchingReorder (a a' : TauCeti.detLine K U)
     detLineCongr_prodCongr_detLineProdEquiv, congr_tmul, LinearEquiv.detLineCongr_refl,
     LinearEquiv.refl_apply, detLineCongr_prodComm_detLineProdEquiv, comm_tmul, ← smul_tmul',
     tmul_smul, map_smul, h₁, h₂]
-
-/-- A map of determinant lines induced by a map that is not bijective is zero: between lines, a
-nonzero map is bijective, and then so is the map it is induced by
-(`LinearMap.detLineMap_bijective_iff`). -/
-private theorem detLineMap_eq_zero_of_not_bijective {X Y : Type*} [AddCommGroup X] [Module K X]
-    [AddCommGroup Y] [Module K Y] [FiniteDimensional K X] [FiniteDimensional K Y]
-    {f : X →ₗ[K] Y} (h : finrank K X = finrank K Y) (hf : ¬ Function.Bijective f) :
-    f.detLineMap h = 0 := by
-  by_contra hne
-  have hX := TauCeti.finrank_detLine K X
-  have hY := TauCeti.finrank_detLine K Y
-  have : FiniteDimensional K (TauCeti.detLine K X) := Module.finite_of_finrank_eq_succ hX
-  have : FiniteDimensional K (TauCeti.detLine K Y) := Module.finite_of_finrank_eq_succ hY
-  have hs := surjective_of_ne_zero_of_finrank_eq_one hY hne
-  exact hf ((detLineMap_bijective_iff f h).1
-    ⟨(injective_iff_surjective_of_finrank_eq_finrank (hX.trans hY.symm)).2 hs, hs⟩)
 
 variable [FiniteDimensional K V]
 
@@ -233,7 +217,8 @@ theorem detLineMap_matchingMap_detLineProdEquiv_tmul (i : U →ₗ[K] V) (j : S 
   · have hy : (i.coprod j).detLineMap hUS =
         (LinearEquiv.ofBijective _ hij).detLineCongr.toLinearMap := by
       rw [← LinearEquiv.detLineMap_toLinearMap _ hUS]
-      congr 1
+      exact congrArg (detLineMap · hUS)
+        (LinearMap.ext fun p ↦ (LinearEquiv.ofBijective_apply _ p).symm)
     -- Write `a`, `c` and `x` as multiples of `a₀`, `c₀` and the image of `a₀ ∧ c₀`.
     obtain ⟨α, rfl⟩ := (Module.finBasis K U).exists_smul_ιMulti_eq a
     obtain ⟨γ, rfl⟩ := (Module.finBasis K S).exists_smul_ιMulti_eq c
