@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.ODE.ExistUnique
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
 public import TauCeti.Geometry.Symplectic.AlmostComplex
+public import TauCeti.Geometry.Symplectic.AlmostComplex.Topology
 
 /-!
 # Rotations along the complex lines of an almost complex structure
@@ -18,7 +19,9 @@ vector `x` and `J x` a complex line, on which `cos θ • x + sin θ • J x` is
 linear vector field `θ J`:
 
 * the rotation solves the linear differential equation `γ' = θ J γ`
-  (`TauCeti.AlmostComplexStructure.hasDerivAt_cos_smul_add_sin_smul`), and on a
+  (`TauCeti.AlmostComplexStructure.hasDerivAt_cos_smul_add_sin_smul`), as do the rotation
+  operators `cos (θ t) + sin (θ t) J` themselves
+  (`TauCeti.AlmostComplexStructure.hasDerivAt_rotation_cos_sin`), and on a
   finite-dimensional space every solution is the rotation of its initial value
   (`TauCeti.AlmostComplexStructure.eq_cos_smul_add_sin_smul_of_hasDerivAt`);
 * for `x ≠ 0`, the rotation has period `T` exactly when `θ T` is an integer multiple of `2π`
@@ -94,6 +97,22 @@ theorem eq_cos_smul_add_sin_smul_of_hasDerivAt [FiniteDimensional ℝ V] {θ : �
     (fun t ↦ ⟨by simpa only [hL] using J.hasDerivAt_cos_smul_add_sin_smul θ (γ 0) t, trivial⟩)
     (by simp)
   exact congrFun h t
+
+/-- **The rotation operators solve `Γ' = θ J Γ`.** On a finite-dimensional space, the path of
+rotations `t ↦ cos (θ t) + sin (θ t) J` (`TauCeti.AlmostComplexStructure.rotation`) of `V` solves
+the linear differential equation `Γ' = θ J Γ` in the bounded operators. -/
+theorem hasDerivAt_rotation_cos_sin [FiniteDimensional ℝ V] (θ t : ℝ) :
+    HasDerivAt (fun t ↦ J.rotation (cos (θ * t), sin (θ * t)))
+      (θ • (LinearMap.toContinuousLinearMap J.toLinearMap).comp
+        (J.rotation (cos (θ * t), sin (θ * t)))) t := by
+  have hθ : HasDerivAt (fun t ↦ θ * t) θ t := by simpa using (hasDerivAt_id t).const_mul θ
+  have h := ((hθ.cos).smul_const (ContinuousLinearMap.id ℝ V)).add
+    ((hθ.sin).smul_const (LinearMap.toContinuousLinearMap J.toLinearMap))
+  convert h using 1
+  · exact funext fun t ↦ rotation_def J _
+  ext v
+  simp [J.apply_add, J.apply_smul, J.apply_apply]
+  module
 
 end Derivative
 
