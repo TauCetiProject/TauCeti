@@ -44,6 +44,8 @@ gap.
   is amenable.
 * `MeasureTheory.Measure.hasSpectralGap_count_leftRegular_iff`: for infinite `G`, spectral gap of
   the regular representation is equivalent to the absence of Følner sets.
+* `MeasureTheory.Measure.hasSpectralGap_count_leftRegular_of_not_hasFoelnerSets`: without Følner
+  sets, the regular representation has spectral gap.
 * `MeasureTheory.Measure.hasSpectralGap_count_leftRegular_of_not_amenable` and
   `MeasureTheory.Measure.hasSpectralGap_count_leftRegular_freeGroup`: the regular representation of
   a nonamenable discrete group, and of a free group on at least two generators, has spectral gap.
@@ -90,10 +92,11 @@ private theorem tsum_abs_indicator_sub_le {f : Lp 𝕜 2 (count : Measure G)} (h
       2 * ‖(count : Measure G).leftRegular 𝕜 𝕜 2 g f - f‖ := by
     have hlam (x : G) : (count : Measure G).leftRegular 𝕜 𝕜 2 g f x = f (g⁻¹ * x) :=
       ae_count_iff.mp (coeFn_leftRegular (𝕜 := 𝕜) count 2 g f) x
-    have := L2.sum_abs_norm_sq_sub_norm_sq_le (u := (count : Measure G).leftRegular 𝕜 𝕜 2 g f)
-      (v := f) (by simp [hf]) hf.le T
+    have := L2.sum_abs_norm_sq_sub_norm_sq_le ((count : Measure G).leftRegular 𝕜 𝕜 2 g f) f T
     simp only [hlam] at this
-    exact this
+    refine this.trans_eq ?_
+    simp [hf]
+    ring
   have hshift : ∑ x ∈ T, (↑S : Set G)ᶜ.indicator q (g⁻¹ * x) < η := by
     rw [← Finset.sum_image (f := (↑S : Set G)ᶜ.indicator q) (g := fun x ↦ g⁻¹ * x)
       fun x _ y _ hxy ↦ mul_left_cancel hxy]
@@ -171,14 +174,20 @@ theorem hasSpectralGap_count_leftRegular_iff [MeasurableSingletonClass G] [Infin
     (invariants_count_leftRegular (p := 2) ENNReal.ofNat_ne_top),
     hasAlmostInvariantVectors_count_leftRegular_iff]
 
+/-- If `G` has no Følner sets, its regular representation on `ℓ²(G)` has spectral gap. No
+topology on `G`, infiniteness or measurability of singletons is needed. -/
+theorem hasSpectralGap_count_leftRegular_of_not_hasFoelnerSets (hG : ¬TauCeti.HasFoelnerSets G) :
+    ((count : Measure G).leftRegular 𝕜 𝕜 2).HasSpectralGap :=
+  ContRepresentation.hasSpectralGap_of_not_hasAlmostInvariantVectors fun h ↦
+    hG (hasFoelnerSets_of_hasAlmostInvariantVectors_count_leftRegular h)
+
 /-- **Spectral gap of the regular representation of a nonamenable group.** If a discrete group is
 not amenable, its regular representation on `ℓ²(G)` has spectral gap. -/
 theorem hasSpectralGap_count_leftRegular_of_not_amenable [TopologicalSpace G]
     [DiscreteTopology G] (hG : ¬TauCeti.Amenable G) :
     ((count : Measure G).leftRegular 𝕜 𝕜 2).HasSpectralGap :=
-  ContRepresentation.hasSpectralGap_of_not_hasAlmostInvariantVectors fun h ↦
-    hG (TauCeti.Amenable.of_hasFoelnerSets
-      (hasFoelnerSets_of_hasAlmostInvariantVectors_count_leftRegular h))
+  hasSpectralGap_count_leftRegular_of_not_hasFoelnerSets
+    (mt TauCeti.amenable_iff_hasFoelnerSets.mpr hG)
 
 /-- The regular representation on `ℓ²` of a free group on at least two generators has spectral
 gap. -/
@@ -187,6 +196,7 @@ theorem hasSpectralGap_count_leftRegular_freeGroup {α : Type*} [Nontrivial α]
     ((count : Measure (FreeGroup α)).leftRegular 𝕜 𝕜 2).HasSpectralGap := by
   let : TopologicalSpace (FreeGroup α) := ⊥
   have : DiscreteTopology (FreeGroup α) := ⟨rfl⟩
-  exact hasSpectralGap_count_leftRegular_of_not_amenable TauCeti.not_amenable_freeGroup
+  exact hasSpectralGap_count_leftRegular_of_not_hasFoelnerSets
+    (mt TauCeti.amenable_iff_hasFoelnerSets.mpr TauCeti.not_amenable_freeGroup)
 
 end MeasureTheory.Measure
