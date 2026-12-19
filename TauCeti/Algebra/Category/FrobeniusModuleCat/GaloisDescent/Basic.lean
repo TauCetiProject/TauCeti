@@ -67,7 +67,8 @@ structure GaloisDescentData (G : Type*) [Group G] [MulSemiringAction G L]
       (ModuleCat.restrictScalars (algebraMap K L)).obj M.carrier) =
         ((g • a) • (representation g v : M.carrier) : M.carrier)
   /-- The difference operator carries the action of `g` to the action of `γ g`. -/
-  commute_frobenius (g : G) (v : ((ModuleCat.restrictScalars (algebraMap K L)).obj M.carrier)) :
+  representation_frobenius (g : G)
+      (v : ((ModuleCat.restrictScalars (algebraMap K L)).obj M.carrier)) :
     representation (γ g) (M.frobenius v) = M.frobenius (representation g v)
 
 namespace GaloisDescentData
@@ -112,8 +113,8 @@ private theorem frobenius_mem_invariants_iff
   simp only [Representation.mem_invariants]
   constructor <;> intro hv g
   · apply M.frobenius_bijective.injective
-    rw [← D.commute_frobenius, hv (γ g)]
-  · rw [← γ.apply_symm_apply g, D.commute_frobenius, hv (γ.symm g)]
+    rw [← D.representation_frobenius, hv (γ g)]
+  · rw [← γ.apply_symm_apply g, D.representation_frobenius, hv (γ.symm g)]
 
 include h in
 private def restrictedFrobenius :

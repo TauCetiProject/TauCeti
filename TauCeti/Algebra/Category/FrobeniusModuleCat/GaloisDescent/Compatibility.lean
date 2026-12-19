@@ -75,7 +75,7 @@ def unit (K : Type u) [CommRing K] [Algebra K L] [SMulCommClass G K L] (τ : L �
       -- representation acts by `g • ·`.
       change g • (a * v) = g • a * g • v
       exact smul_mul' g a v
-    commute_frobenius := fun g v ↦
+    representation_frobenius := fun g v ↦
       -- The unit carrier and its restriction of scalars have the elements of `L`.
       let v' : L := v
       (congrArg (fun x : L ↦ γ g • x)
@@ -158,7 +158,7 @@ def tensorObj (D : GaloisDescentData G K γ M) (E : GaloisDescentData G K γ N) 
     change D.tensorRepMap E g (a • v) = (g • a) • D.tensorRepMap E g v
     rw [tensorRepMap_apply, tensorRepMap_apply]
     exact (D.tensorSemilinear E g).map_smulₛₗ a v
-  commute_frobenius g (v : M.carrier ⊗[L] N.carrier) := by
+  representation_frobenius g (v : M.carrier ⊗[L] N.carrier) := by
     -- The representation field is the tensor action viewed as a linear map over the base ring.
     change D.tensorRepMap E (γ g) ((M ⊗ N).frobenius v) =
       (M ⊗ N).frobenius (D.tensorRepMap E g v)
@@ -166,9 +166,9 @@ def tensorObj (D : GaloisDescentData G K γ M) (E : GaloisDescentData G K γ N) 
       tensor_frobenius_apply_map, tensor_frobenius_apply_map]
     refine D.tensorSemilinear_map E D E g (γ g) _ _ (fun m ↦ ?_) (fun n ↦ ?_) v
     · rw [semilinearMap_apply, semilinearMap_apply]
-      exact D.commute_frobenius g m
+      exact D.representation_frobenius g m
     · rw [semilinearMap_apply, semilinearMap_apply]
-      exact E.commute_frobenius g n
+      exact E.representation_frobenius g n
 
 private theorem tensorRepMap_tmul (D : GaloisDescentData G K γ M)
     (E : GaloisDescentData G K γ N) (g : G) (m : M.carrier) (n : N.carrier) :
@@ -736,26 +736,29 @@ theorem twistModule_frobenius_apply (g₀ : G) {τ' : L ≃+* L} (hτ' : ∀ a, 
     (D.twistFrobenius_apply g₀ hτ' v)
 
 /-- The Galois descent data transfers to the twisted difference module `D.twistModule g₀ hτ'`. The
-group automorphism `γ` changes to `g ↦ g₀ * γ g * g₀⁻¹`. -/
-def twist (g₀ : G) {τ' : L ≃+* L} (hτ' : ∀ a, τ' a = g₀ • τ a) :
-    GaloisDescentData G K (γ.trans (MulAut.conj g₀)) (D.twistModule g₀ hτ') where
+group automorphism `γ` changes to `γ'`, with `γ' g = g₀ * γ g * g₀⁻¹`. -/
+def twist (g₀ : G) {γ' : G ≃* G}
+    (hγ' : ∀ g, γ' g = g₀ * γ g * g₀⁻¹) {τ' : L ≃+* L} (hτ' : ∀ a, τ' a = g₀ • τ a) :
+    GaloisDescentData G K γ' (D.twistModule g₀ hτ') where
   representation := D.representation
   map_smul := D.map_smul
-  commute_frobenius g v :=
-    -- `D_{g₀ γ(g) g₀⁻¹} D_{g₀} Φ = D_{g₀} D_{γ(g)} Φ = D_{g₀} Φ D_g`, by `D.commute_frobenius`.
-    have hmul : MulAut.conj g₀ (γ g) * g₀ = g₀ * γ g := by
-      rw [MulAut.conj_apply, inv_mul_cancel_right]
+  representation_frobenius g v :=
+    -- `D_{g₀ γ(g) g₀⁻¹} D_{g₀} Φ = D_{g₀} D_{γ(g)} Φ = D_{g₀} Φ D_g`,
+    -- by `D.representation_frobenius`.
+    have hmul : γ' g * g₀ = g₀ * γ g := by
+      rw [hγ', inv_mul_cancel_right]
     (congrArg (D.representation _) (D.twistModule_frobenius_apply g₀ hτ' v)).trans <|
       (DFunLike.congr_fun ((map_mul D.representation _ _).symm.trans
         ((congrArg D.representation hmul).trans (map_mul D.representation _ _)))
           (M.frobenius v)).trans <|
-        (congrArg (D.representation g₀) (D.commute_frobenius g v)).trans
+        (congrArg (D.representation g₀) (D.representation_frobenius g v)).trans
           (D.twistModule_frobenius_apply g₀ hτ' (D.representation g v)).symm
 
 /-- The twisted Galois descent data has the same underlying representation. -/
 @[simp]
-theorem twist_representation (g₀ : G) {τ' : L ≃+* L} (hτ' : ∀ a, τ' a = g₀ • τ a) :
-    (D.twist g₀ hτ').representation = D.representation :=
+theorem twist_representation (g₀ : G) {γ' : G ≃* G}
+    (hγ' : ∀ g, γ' g = g₀ * γ g * g₀⁻¹) {τ' : L ≃+* L} (hτ' : ∀ a, τ' a = g₀ • τ a) :
+    (D.twist g₀ hγ' hτ').representation = D.representation :=
   (rfl)
 
 /-- An equivariant horizontal map induces a horizontal map between twisted modules. By
@@ -783,9 +786,10 @@ theorem twistMap_hom_f_apply (g₀ : G) {τ' : L ≃+* L} (hτ' : ∀ a, τ' a =
 
 variable {D E} in
 /-- A twisted equivariant map remains equivariant for the twisted descent data. -/
-theorem IsEquivariant.twistMap (g₀ : G) {τ' : L ≃+* L} (hτ' : ∀ a, τ' a = g₀ • τ a)
+theorem IsEquivariant.twistMap (g₀ : G) {γ' : G ≃* G}
+    (hγ' : ∀ g, γ' g = g₀ * γ g * g₀⁻¹) {τ' : L ≃+* L} (hτ' : ∀ a, τ' a = g₀ • τ a)
     {f : M ⟶ N} (hf : D.IsEquivariant E f) :
-    (D.twist g₀ hτ').IsEquivariant (E.twist g₀ hτ')
+    (D.twist g₀ hγ' hτ').IsEquivariant (E.twist g₀ hγ' hτ')
       (D.twistMap E g₀ hτ' f hf) := by
   rw [isEquivariant_iff]
   intro g v
@@ -809,52 +813,54 @@ theorem twist_intertwines
 
 variable (h : (algebraMap K L).comp (σ : K →+* K) = (τ : L →+* L).comp (algebraMap K L))
 
-private def descendTwistCarrierIso (g₀ : G) {τ' : L ≃+* L} (hτ' : ∀ a, τ' a = g₀ • τ a) :
-    ((D.twist g₀ hτ').descend (twist_intertwines h g₀ hτ')).carrier ≅
+private def descendTwistCarrierIso (g₀ : G) {γ' : G ≃* G}
+    (hγ' : ∀ g, γ' g = g₀ * γ g * g₀⁻¹) {τ' : L ≃+* L} (hτ' : ∀ a, τ' a = g₀ • τ a) :
+    ((D.twist g₀ hγ' hτ').descend (twist_intertwines h g₀ hτ')).carrier ≅
       (D.descend h).carrier :=
   -- By twistModule_carrier and twist_representation both carriers reduce to the same
   -- invariant submodule. Only the Frobenius operator changes.
   Iso.refl _
 
-private theorem descendTwistCarrierIso_commutes (g₀ : G) {τ' : L ≃+* L}
-    (hτ' : ∀ a, τ' a = g₀ • τ a)
-    (v : ((D.twist g₀ hτ').descend (twist_intertwines h g₀ hτ')).carrier) :
-    (D.descendTwistCarrierIso h g₀ hτ').hom
-        (((D.twist g₀ hτ').descend (twist_intertwines h g₀ hτ')).frobenius v) =
-      (D.descend h).frobenius ((D.descendTwistCarrierIso h g₀ hτ').hom v) :=
+private theorem descendTwistCarrierIso_commutes (g₀ : G) {γ' : G ≃* G}
+    (hγ' : ∀ g, γ' g = g₀ * γ g * g₀⁻¹) {τ' : L ≃+* L} (hτ' : ∀ a, τ' a = g₀ • τ a)
+    (v : ((D.twist g₀ hγ' hτ').descend (twist_intertwines h g₀ hτ')).carrier) :
+    (D.descendTwistCarrierIso h g₀ hγ' hτ').hom
+        (((D.twist g₀ hγ' hτ').descend (twist_intertwines h g₀ hτ')).frobenius v) =
+      (D.descend h).frobenius ((D.descendTwistCarrierIso h g₀ hγ' hτ').hom v) :=
   Subtype.ext <| by
-    refine (descend_frobenius_val (D := D.twist g₀ hτ') _ v).trans ?_
+    refine (descend_frobenius_val (D := D.twist g₀ hγ' hτ') _ v).trans ?_
     refine (D.twistModule_frobenius_apply g₀ hτ' v.val).trans ?_
-    have hv : D.representation g₀ (M.frobenius v.val) = M.frobenius v.val :=
-      (congrArg (fun g ↦ D.representation g (M.frobenius v.val))
-        (γ.apply_symm_apply g₀).symm).trans <|
-          (D.commute_frobenius (γ.symm g₀) v.val).trans
-            (congrArg M.frobenius ((D.representation.mem_invariants _).mp v.property (γ.symm g₀)))
+    have hv : D.representation g₀ (M.frobenius v.val) = M.frobenius v.val := by
+      have hinv := (D.representation.mem_invariants _).mp ((D.descend h).frobenius v).property g₀
+      rwa [D.descend_frobenius_val h v] at hinv
     exact hv.trans (D.descend_frobenius_val h v).symm
 
 /-- Twisting by a group element preserves the descended difference module up to canonical
 isomorphism: on invariant vectors `D_{g₀}` acts trivially. -/
-def descendTwistIso (g₀ : G) {τ' : L ≃+* L} (hτ' : ∀ a, τ' a = g₀ • τ a) :
-    (D.twist g₀ hτ').descend (twist_intertwines h g₀ hτ') ≅ D.descend h :=
-  isoMkOfFrobenius (D.descendTwistCarrierIso h g₀ hτ')
-    (D.descendTwistCarrierIso_commutes h g₀ hτ')
+def descendTwistIso (g₀ : G) {γ' : G ≃* G}
+    (hγ' : ∀ g, γ' g = g₀ * γ g * g₀⁻¹) {τ' : L ≃+* L} (hτ' : ∀ a, τ' a = g₀ • τ a) :
+    (D.twist g₀ hγ' hτ').descend (twist_intertwines h g₀ hτ') ≅ D.descend h :=
+  isoMkOfFrobenius (D.descendTwistCarrierIso h g₀ hγ' hτ')
+    (D.descendTwistCarrierIso_commutes h g₀ hγ' hτ')
 
 /-- The twist descent isomorphism is the identity on invariant vectors. -/
 @[simp]
-theorem descendTwistIso_hom_val (g₀ : G) {τ' : L ≃+* L} (hτ' : ∀ a, τ' a = g₀ • τ a)
-    (v : ((D.twist g₀ hτ').descend (twist_intertwines h g₀ hτ')).carrier) :
-    ((D.descendTwistIso h g₀ hτ').hom.hom.f v).val = v.val := by
+theorem descendTwistIso_hom_val (g₀ : G) {γ' : G ≃* G}
+    (hγ' : ∀ g, γ' g = g₀ * γ g * g₀⁻¹) {τ' : L ≃+* L} (hτ' : ∀ a, τ' a = g₀ • τ a)
+    (v : ((D.twist g₀ hγ' hτ').descend (twist_intertwines h g₀ hτ')).carrier) :
+    ((D.descendTwistIso h g₀ hγ' hτ').hom.hom.f v).val = v.val := by
   rw [descendTwistIso, isoMkOfFrobenius_hom_hom_f, descendTwistCarrierIso, Iso.refl_hom]
   exact congrArg Subtype.val (ModuleCat.id_apply _ v)
 
 /-- The twist descent isomorphism is natural in equivariant horizontal maps. -/
 @[reassoc]
-theorem descendTwistIso_hom_naturality (g₀ : G) {τ' : L ≃+* L} (hτ' : ∀ a, τ' a = g₀ • τ a)
+theorem descendTwistIso_hom_naturality (g₀ : G) {γ' : G ≃* G}
+    (hγ' : ∀ g, γ' g = g₀ * γ g * g₀⁻¹) {τ' : L ≃+* L} (hτ' : ∀ a, τ' a = g₀ • τ a)
     {f : M ⟶ N} (hf : D.IsEquivariant E f) :
-    (D.twist g₀ hτ').descendMap (twist_intertwines h g₀ hτ') (E.twist g₀ hτ')
-        (D.twistMap E g₀ hτ' f hf) (hf.twistMap g₀ hτ') ≫
-        (E.descendTwistIso h g₀ hτ').hom =
-      (D.descendTwistIso h g₀ hτ').hom ≫ D.descendMap h E f hf := by
+    (D.twist g₀ hγ' hτ').descendMap (twist_intertwines h g₀ hτ') (E.twist g₀ hγ' hτ')
+        (D.twistMap E g₀ hτ' f hf) (hf.twistMap g₀ hγ' hτ') ≫
+        (E.descendTwistIso h g₀ hγ' hτ').hom =
+      (D.descendTwistIso h g₀ hγ' hτ').hom ≫ D.descendMap h E f hf := by
   apply hom_ext
   apply ModuleCat.hom_ext
   ext v
