@@ -102,9 +102,7 @@ theorem isLocalHom_of_map {S : Type*} [CommRing S] [IsLocalRing S] (h : IsSystem
     rw [← h.radical_ofList_eq, ← hmap.radical_ofList_eq, ← Ideal.map_ofList,
       Ideal.comap_radical]
     exact Ideal.radical_mono Ideal.le_comap_map
-  refine ⟨fun x hx ↦ ?_⟩
-  by_contra hnonunit
-  exact (show f x ∈ maximalIdeal S from hle (show x ∈ maximalIdeal R from hnonunit)) hx
+  exact ((local_hom_tfae f).out 4 1).mp hle
 
 /-- In a Noetherian local ring, a list of length at most the Krull dimension is a system of
 parameters if the ideal it generates has radical equal to the maximal ideal. -/
