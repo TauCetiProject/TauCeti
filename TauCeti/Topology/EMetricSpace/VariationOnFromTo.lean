@@ -33,13 +33,14 @@ Cumulative variation on a subsingleton set vanishes (`variationOnFromTo.eq_zero_
 and on `Icc a b` the cumulative variation from `a` to `b` is the total variation
 (`variationOnFromTo.eq_toReal_eVariationOn_Icc`).
 
-On the unit interval, the cumulative variation of a finite-length path at `1` is its total length
-and takes values in `[0, L]` (`TauCeti.variationOnFromTo_unitInterval_one`,
-`TauCeti.variationOnFromTo_unitInterval_mem_Icc`). For a finite-length path,
+On the unit interval, the cumulative variation of a path at `1` is the `toReal` of its total
+variation (`TauCeti.variationOnFromTo_unitInterval_one`), and for a finite-length path it takes
+values in `[0, L]` (`TauCeti.variationOnFromTo_unitInterval_mem_Icc`). For a finite-length path,
 `TauCeti.boundedVariationOn_Icc_unitInterval` records bounded variation on `[0, 1]` and
 `TauCeti.continuous_variationOnFromTo_unitInterval` proves that its cumulative variation is
-continuous. The general continuity, image and arclength-factorization statements for ordered
-parameters are in `TauCeti/Topology/MetricSpace/Arclength/Basic.lean`.
+continuous. General continuity (`LocallyBoundedVariationOn.continuousOn_variationOnFromTo_Icc`) is
+proved here; the image and arclength-factorization statements for ordered parameters are in
+`TauCeti/Topology/MetricSpace/Arclength/Basic.lean`.
 
 For real-parameter curves, adding the parameter to cumulative variation gives the strictly
 increasing variation clock `t ↦ variationOnFromTo γ s a t + (t - a)`
@@ -440,7 +441,7 @@ section UnitIntervalVariation
 
 variable {M : Type*} [PseudoEMetricSpace M]
 
-/-- The cumulative variation of a finite-length path at `1` equals its total length. -/
+/-- The cumulative variation of a path at `1` is the `toReal` of its total variation. -/
 theorem variationOnFromTo_unitInterval_one {f : I → M} :
     variationOnFromTo f univ 0 1 = (eVariationOn f univ).toReal := by
   rw [variationOnFromTo.eq_of_le f univ (by simp), ← unitInterval.univ_eq_Icc, inter_univ]

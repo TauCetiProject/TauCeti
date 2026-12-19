@@ -31,7 +31,7 @@ a loop of minimal length. The argument is:
   path component contains a loop of finite length and the infimum of the lengths is finite;
 * a minimizing sequence is replaced, inside its free homotopy class, by Lipschitz loops with
   bounded Lipschitz constant
-  (`TauCeti.exists_lipschitzOnWith_joined_mkLoop_of_eVariationOn_lt_top`);
+  (`TauCeti.exists_lipschitzOnWith_joined_closedUnitPath_of_eVariationOn_lt_top`);
 * Arzelà–Ascoli (`TauCeti.exists_tendsto_subseq_of_lipschitzWith_of_tendsto`) extracts a convergent
   subsequence in `C(I, M)`;
 * the limit stays in the free homotopy class because uniformly close loops are homotopic through
@@ -77,26 +77,26 @@ private noncomputable def loopLengths (γ₀ : C(Circle, M)) : Set ℝ≥0∞ :=
 /-- Given a sequence of closed paths of lengths `l n` in a free homotopy class, there is a
 sequence of closed paths in the same class that are `l n`-Lipschitz and joined to the originals in
 the free loop space. -/
-private lemma exists_lipschitzOnWith_mkLoop_mem_pathComponent_sequence
+private lemma exists_lipschitzOnWith_symm_mem_pathComponent_sequence
     {γ₀ : C(Circle, M)} {v : ℕ → ℝ≥0∞}
     (p : ℕ → C(I, M)) (hp : ∀ n, p n 0 = p n 1)
     (hv_ne_top : ∀ n, v n ≠ ⊤)
     (hplen : ∀ n, eVariationOn (p n) univ = v n)
-    (hpmem : ∀ n, mkLoop (p n) (hp n) ∈ pathComponent γ₀) :
+    (hpmem : ∀ n, circleMapHomeomorphClosedUnitPath.symm ⟨p n, hp n⟩ ∈ pathComponent γ₀) :
     ∃ (q : ℕ → C(I, M)) (hq_closed : ∀ n, q n 0 = q n 1),
       (∀ n, LipschitzOnWith (v n).toNNReal (q n) univ) ∧
-      (∀ n, mkLoop (q n) (hq_closed n) ∈ pathComponent γ₀) := by
+      (∀ n, circleMapHomeomorphClosedUnitPath.symm ⟨q n, hq_closed n⟩ ∈ pathComponent γ₀) := by
   have hq_exists : ∀ n : ℕ, ∃ q : C(I, M), ∃ hq : q 0 = q 1,
       LipschitzOnWith (v n).toNNReal q univ ∧
-      Joined (mkLoop q hq) (mkLoop (p n) (hp n)) := by
+      Joined (circleMapHomeomorphClosedUnitPath.symm ⟨q, hq⟩) (circleMapHomeomorphClosedUnitPath.symm ⟨p n, hp n⟩) := by
     intro n
     obtain ⟨q, hq, -, hlip, hj⟩ :=
-      exists_lipschitzOnWith_joined_mkLoop_of_eVariationOn_lt_top (p := p n) (hp n)
+      exists_lipschitzOnWith_joined_closedUnitPath_of_eVariationOn_lt_top (p := p n) (hp n)
         (by rw [hplen n]; exact lt_top_iff_ne_top.mpr (hv_ne_top n))
     refine ⟨q, hq, ?_, hj⟩
     simpa only [hplen n] using hlip
   choose q hq_closed hq_lip hq_joined using hq_exists
-  have hq_mem : ∀ n, mkLoop (q n) (hq_closed n) ∈ pathComponent γ₀ := by
+  have hq_mem : ∀ n, circleMapHomeomorphClosedUnitPath.symm ⟨q n, hq_closed n⟩ ∈ pathComponent γ₀ := by
     intro n
     rw [mem_pathComponent_iff]
     exact (mem_pathComponent_iff.mp (hpmem n)).trans (hq_joined n).symm
@@ -132,8 +132,8 @@ private lemma mem_pathComponent_of_tendsto_uniformly
     {γ₀ : C(Circle, M)} {q : ℕ → C(I, M)} {qlim : C(I, M)} {φ : ℕ → ℕ}
     (hconv : Tendsto (q ∘ φ) atTop (𝓝 qlim))
     (hq_closed : ∀ n, q n 0 = q n 1) (hcl : qlim 0 = qlim 1)
-    (hq_mem : ∀ n, mkLoop (q n) (hq_closed n) ∈ pathComponent γ₀) :
-    mkLoop qlim hcl ∈ pathComponent γ₀ := by
+    (hq_mem : ∀ n, circleMapHomeomorphClosedUnitPath.symm ⟨q n, hq_closed n⟩ ∈ pathComponent γ₀) :
+    circleMapHomeomorphClosedUnitPath.symm ⟨qlim, hcl⟩ ∈ pathComponent γ₀ := by
   obtain ⟨r, hrpos, -, hhom⟩ :=
     TauCeti.Manifold.exists_pos_forall_homotopic_of_edist_lt («I» := IM) (M := M)
   have hconv_at : ∀ᶠ k in atTop, dist (q (φ k)) qlim < r := by
@@ -141,17 +141,18 @@ private lemma mem_pathComponent_of_tendsto_uniformly
     exact eventually_atTop.mpr (hconv r hrpos)
   obtain ⟨K, hK⟩ := eventually_atTop.mp hconv_at
   have hclose : ∀ z : Circle,
-      edist (mkLoop (q (φ K)) (hq_closed (φ K)) z) (mkLoop qlim hcl z) <
+      edist (circleMapHomeomorphClosedUnitPath.symm ⟨q (φ K), hq_closed (φ K)⟩ z) (circleMapHomeomorphClosedUnitPath.symm ⟨qlim, hcl⟩ z) <
         ENNReal.ofReal r := by
     intro z
     obtain ⟨t, rfl⟩ := TauCeti.unitToCircle_surjective z
-    rw [mkLoop_unitToCircle, mkLoop_unitToCircle, edist_lt_ofReal]
+    rw [circleMapHomeomorphClosedUnitPath_symm_unitToCircle,
+      circleMapHomeomorphClosedUnitPath_symm_unitToCircle, edist_lt_ofReal]
     exact (ContinuousMap.dist_apply_le_dist t).trans_lt (hK K le_rfl)
-  have hhom' : (mkLoop (q (φ K)) (hq_closed (φ K))).Homotopic
-      (mkLoop qlim hcl) :=
+  have hhom' : (circleMapHomeomorphClosedUnitPath.symm ⟨q (φ K), hq_closed (φ K)⟩).Homotopic
+      (circleMapHomeomorphClosedUnitPath.symm ⟨qlim, hcl⟩) :=
     hhom hclose
-  have hj : Joined (mkLoop (q (φ K)) (hq_closed (φ K)))
-      (mkLoop qlim hcl) :=
+  have hj : Joined (circleMapHomeomorphClosedUnitPath.symm ⟨q (φ K), hq_closed (φ K)⟩)
+      (circleMapHomeomorphClosedUnitPath.symm ⟨qlim, hcl⟩) :=
     ContinuousMap.homotopic_iff_joined.mp hhom'
   rw [mem_pathComponent_iff]
   exact (mem_pathComponent_iff.mp (hq_mem (φ K))).trans hj
@@ -165,9 +166,9 @@ private lemma exists_limit_loop
     (hq_closed : ∀ n, q n 0 = q n 1)
     (hl_tendsto : Tendsto l atTop (𝓝 L))
     (hq_lip : ∀ n, LipschitzOnWith (l n) (q n) univ)
-    (hq_mem : ∀ n, mkLoop (q n) (hq_closed n) ∈ pathComponent γ₀) :
+    (hq_mem : ∀ n, circleMapHomeomorphClosedUnitPath.symm ⟨q n, hq_closed n⟩ ∈ pathComponent γ₀) :
     ∃ (qlim : C(I, M)) (hcl : qlim 0 = qlim 1),
-      mkLoop qlim hcl ∈ pathComponent γ₀ ∧
+      circleMapHomeomorphClosedUnitPath.symm ⟨qlim, hcl⟩ ∈ pathComponent γ₀ ∧
       eVariationOn qlim univ ≤ (L : ℝ≥0∞) ∧
       LipschitzOnWith L qlim univ := by
   have hq_len : ∀ n, eVariationOn (q n) univ ≤ (l n : ℝ≥0∞) :=
@@ -207,7 +208,7 @@ private lemma exists_lipschitz_sequence
       (hq_closed : ∀ n, q n 0 = q n 1),
       Tendsto l atTop (𝓝 L) ∧
       (∀ n, LipschitzOnWith (l n) (q n) univ) ∧
-      (∀ n, mkLoop (q n) (hq_closed n) ∈ pathComponent γ₀) ∧
+      (∀ n, circleMapHomeomorphClosedUnitPath.symm ⟨q n, hq_closed n⟩ ∈ pathComponent γ₀) ∧
       (∀ δ ∈ pathComponent γ₀, (L : ℝ≥0∞) ≤ freeLoopLength δ) := by
   obtain ⟨γfin, hγfin_mem, hγfin_fin⟩ :=
     exists_mem_pathComponent_freeLoopLength_lt_top (IM := IM) γ₀
@@ -235,7 +236,7 @@ private lemma exists_lipschitz_sequence
       ENNReal.tendsto_toNNReal_iff' (a := L) hv_ne_top]
     simpa only [hL_coe] using hv_tendsto
   have hrep : ∀ n, ∃ (p : C(I, M)) (hp : p 0 = p 1),
-      eVariationOn p univ = v n ∧ mkLoop p hp ∈ pathComponent γ₀ := by
+      eVariationOn p univ = v n ∧ circleMapHomeomorphClosedUnitPath.symm ⟨p, hp⟩ ∈ pathComponent γ₀ := by
     intro n
     obtain ⟨δ, hδmem, hδlen⟩ := hu_mem (n + N)
     have hp : (δ.comp TauCeti.unitToCircle) 0 = (δ.comp TauCeti.unitToCircle) 1 := by
@@ -243,11 +244,15 @@ private lemma exists_lipschitz_sequence
     refine ⟨δ.comp TauCeti.unitToCircle, hp, ?_, ?_⟩
     · rw [freeLoopLength_def] at hδlen
       simpa [v] using hδlen
-    · rw [mkLoop_self_comp_unitToCircle]
+    · have hcoord : (⟨δ.comp TauCeti.unitToCircle, hp⟩ : ClosedUnitPath M) =
+          circleMapHomeomorphClosedUnitPath δ := by
+        apply Subtype.ext
+        exact (coe_circleMapHomeomorphClosedUnitPath δ).symm
+      rw [hcoord, Homeomorph.symm_apply_apply]
       exact hδmem
   choose p hp hplen hpmem using hrep
   obtain ⟨q, hq_closed, hq_lip, hq_mem⟩ :=
-    exists_lipschitzOnWith_mkLoop_mem_pathComponent_sequence p hp hv_ne_top hplen hpmem
+    exists_lipschitzOnWith_symm_mem_pathComponent_sequence p hp hv_ne_top hplen hpmem
   refine ⟨L, fun n => (v n).toNNReal, q, hq_closed, hl_tendsto, hq_lip, hq_mem, ?_⟩
   intro δ hδmem
   have hmem : freeLoopLength δ ∈ loopLengths γ₀ := ⟨δ, hδmem, rfl⟩
@@ -262,7 +267,7 @@ private lemma exists_minimizer_of_lipschitz_sequence
     (hq_closed : ∀ n, q n 0 = q n 1)
     (hl_tendsto : Tendsto l atTop (𝓝 L))
     (hq_lip : ∀ n, LipschitzOnWith (l n) (q n) univ)
-    (hq_mem : ∀ n, mkLoop (q n) (hq_closed n) ∈ pathComponent γ₀)
+    (hq_mem : ∀ n, circleMapHomeomorphClosedUnitPath.symm ⟨q n, hq_closed n⟩ ∈ pathComponent γ₀)
     (hL_le_of_mem : ∀ δ ∈ pathComponent γ₀, (L : ℝ≥0∞) ≤ freeLoopLength δ) :
     ∃ γ ∈ pathComponent γ₀,
       freeLoopLength γ = (L : ℝ≥0∞) ∧
@@ -270,8 +275,10 @@ private lemma exists_minimizer_of_lipschitz_sequence
       LipschitzOnWith L (γ.comp TauCeti.unitToCircle) univ := by
   obtain ⟨qlim, hcl, hmem, hlen_le, hlip⟩ :=
     exists_limit_loop (IM := IM) γ₀ hq_closed hl_tendsto hq_lip hq_mem
-  let γ : C(Circle, M) := mkLoop qlim hcl
-  have hγcomp : γ.comp TauCeti.unitToCircle = qlim := mkLoop_comp_unitToCircle qlim hcl
+  let γ : C(Circle, M) := circleMapHomeomorphClosedUnitPath.symm ⟨qlim, hcl⟩
+  have hγcomp : γ.comp TauCeti.unitToCircle = qlim := by
+    ext t
+    exact circleMapHomeomorphClosedUnitPath_symm_unitToCircle ⟨qlim, hcl⟩ t
   have hγ_len_le : freeLoopLength γ ≤ (L : ℝ≥0∞) := by
     rw [freeLoopLength_def, hγcomp]
     exact hlen_le

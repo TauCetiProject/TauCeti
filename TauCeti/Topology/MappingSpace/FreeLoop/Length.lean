@@ -26,15 +26,14 @@ factorization of a bounded-variation curve through its cumulative variation
 
 * `TauCeti.freeLoopLength`: length of a free loop `C(Circle, M) → ℝ≥0∞` as the total variation of
   its unit-interval representative.
-* The topology-only `TauCeti.mkLoop` API lives in `TauCeti.Topology.MappingSpace.FreeLoop.Basic`.
 
 ## Main results
 
-* `TauCeti.exists_lipschitzOnWith_joined_mkLoop_of_eVariationOn_lt_top`: a closed path of finite
+* `TauCeti.exists_lipschitzOnWith_joined_closedUnitPath_of_eVariationOn_lt_top`: a closed path of finite
   length `L` is joined, in the free loop space, to an `L`-Lipschitz closed path in the same free
   homotopy class whose length is at most `L`.
-* `TauCeti.freeLoopLength_mkLoop`: the length of the free loop associated with a closed path is
-  the total variation of that path.
+* `TauCeti.freeLoopLength_symm_closedUnitPath`: the length of the free loop
+  `circleMapHomeomorphClosedUnitPath.symm ⟨p, hp⟩` is the total variation of that path.
 * `TauCeti.freeLoopLength_def`: the length of a free loop is the total variation of its
   unit-interval representative.
 ## References
@@ -68,9 +67,12 @@ lemma freeLoopLength_def (γ : C(Circle, M)) :
 
 /-- The length of the free loop associated with a closed unit-interval path is the total
 variation of that path. -/
-@[simp] theorem freeLoopLength_mkLoop (p : C(I, M)) (hp : p 0 = p 1) :
-    freeLoopLength (mkLoop p hp) = eVariationOn p univ := by
-  rw [freeLoopLength_def, mkLoop_comp_unitToCircle]
+@[simp] theorem freeLoopLength_symm_closedUnitPath (p : C(I, M)) (hp : p 0 = p 1) :
+    freeLoopLength (circleMapHomeomorphClosedUnitPath.symm ⟨p, hp⟩) = eVariationOn p univ := by
+  rw [freeLoopLength_def]
+  congr 1
+  ext t
+  exact circleMapHomeomorphClosedUnitPath_symm_unitToCircle ⟨p, hp⟩ t
 
 end Length
 
@@ -209,22 +211,22 @@ private lemma homotopicWith_of_factor {p : C(I, M)} (hp : p 0 = p 1)
 /-- **Arclength parametrization.** A closed unit-interval path `p` of finite total variation `L`
 is joined in the free loop space to a closed path in the same free homotopy class which is
 `L`-Lipschitz and has total variation at most `L`. -/
-theorem exists_lipschitzOnWith_joined_mkLoop_of_eVariationOn_lt_top {p : C(I, M)}
+theorem exists_lipschitzOnWith_joined_closedUnitPath_of_eVariationOn_lt_top {p : C(I, M)}
     (hp : p 0 = p 1) (hfin : eVariationOn p univ < ⊤) :
     ∃ q : C(I, M), ∃ hq : q 0 = q 1,
       eVariationOn q univ ≤ eVariationOn p univ ∧
       LipschitzOnWith (eVariationOn p univ).toNNReal q univ ∧
-      Joined (mkLoop q hq) (mkLoop p hp) := by
+      Joined (circleMapHomeomorphClosedUnitPath.symm ⟨q, hq⟩)
+        (circleMapHomeomorphClosedUnitPath.symm ⟨p, hp⟩) := by
   obtain ⟨g, hgLip, hg0, hgL, hgEq⟩ :=
     TauCeti.exists_lipschitzOnWith_one_comp_variationOnFromTo_eq_unitInterval hfin
   obtain ⟨q, hq_closed, hq_lip, hq_eq⟩ :=
     exists_lipschitz_reparam_of_factor hp hgLip hg0 hgL
   have hhom := homotopicWith_of_factor hp hfin hgLip hg0 hgL hgEq q hq_eq
-  have hjoined : Joined (mkLoop q hq_closed) (mkLoop p hp) := by
-    have h := (Path.joined_toCircle_iff_homotopicWith
-      ({ toContinuousMap := q, source' := rfl, target' := hq_closed.symm } : Path (q 0) (q 0))
-      ({ toContinuousMap := p, source' := rfl, target' := hp.symm } : Path (p 0) (p 0))).mpr hhom
-    rwa [pathToCircle_eq_mkLoop hq_closed, pathToCircle_eq_mkLoop hp] at h
+  have hjoined : Joined (circleMapHomeomorphClosedUnitPath.symm ⟨q, hq_closed⟩)
+      (circleMapHomeomorphClosedUnitPath.symm ⟨p, hp⟩) :=
+    (circleMapHomeomorphClosedUnitPath.symm.joined_iff).mpr
+      ((ContinuousMap.homotopicWith_iff_joined hq_closed hp).mpr hhom)
   refine ⟨q, hq_closed, ?_, hq_lip, hjoined⟩
   have hle : eVariationOn q univ ≤ ((eVariationOn p univ).toNNReal : ℝ≥0∞) :=
     LipschitzOnWith.eVariationOn_unitInterval_le (f := q) hq_lip
