@@ -118,6 +118,17 @@ theorem _root_.ContinuousOn.ballMean_coe_eq_setAverage {f : E → ℝ}
       (ae_of_all μ fun y hy ↦ (hφ (ball_subset_closedBall hy)).symm)]
     exact φ.setAverage_le_ballMean fun y hy ↦ (congrArg Real.toEReal (hφ hy)).le
 
+/-- A real function integrable on the open ball and lying above `s` almost everywhere there
+bounds the ball mean of `s` by its usual average. The function `s` may take the value `⊤` on a
+null set, such as the pole of a kernel. -/
+theorem ballMean_le_coe_setAverage_of_ae_le {g : E → ℝ} (hg : IntegrableOn g (ball x r) μ)
+    (h : ∀ᵐ y ∂μ.restrict (ball x r), s y ≤ g y) :
+    ballMean s x r μ ≤ ((⨍ y in ball x r, g y ∂μ : ℝ) : EReal) :=
+  ballMean_le fun φ hφ ↦ EReal.coe_le_coe_iff.2 <|
+    average_mono_ae φ.continuous.continuousOn.integrableOn_ball hg <| by
+      filter_upwards [h, ae_restrict_mem measurableSet_ball] with y hy hyB
+      exact EReal.coe_le_coe_iff.1 ((hφ y (ball_subset_closedBall hyB)).trans hy)
+
 /-- Subtracting continuous real data translates the extended mean by the ordinary average.
 This applies even when the extended mean is infinite. -/
 theorem _root_.ContinuousOn.ballMean_sub_coe {f : E → ℝ} (hf : ContinuousOn f (closedBall x r)) :
