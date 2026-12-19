@@ -33,6 +33,8 @@ defined, and those over floors from `l` on are carried by `G_l`.
 ## Main results
 
 * `TauCeti.PlaceData.groupMeasure_eq_mconv`: `M` splits after the floors below `j`.
+* `TauCeti.PlaceData.partialGroupMeasure_of_gt`: above the top floors the convolution is the unit
+  mass at `1`.
 * `TauCeti.PlaceData.quotientMeasureFrom_of_le`, `TauCeti.PlaceData.quotientMeasureFrom_of_gt`:
   `θ_{≥l} = θ_{≥l+1} ∗ θ_l` for `l ≤ ϱ + 1`, and the unit mass at `1` above.
 * `TauCeti.ae_descConv_mem_floorFixingSubgroup`: a descending convolution whose factor of
@@ -131,13 +133,30 @@ instance (l : ℕ) : SFinite (F.quotientMeasureFrom l) := by
 variable [ContinuousStar A] [PolishSpace A] [BorelSpace A]
 
 omit [ContinuousStar A] in
+/-- Above the top floors the convolution of the factors is the unit mass at `1`. -/
+@[simp]
+theorem partialGroupMeasure_of_gt {l : ℕ} (h : ϱ + 1 < l) (i : ℕ) :
+    F.partialGroupMeasure l i = .dirac 1 := by
+  induction i generalizing l with
+  | zero => exact F.partialGroupMeasure_zero l
+  | succ i ih =>
+    rw [partialGroupMeasure_succ, ih (by omega), P.floorHeisenbergMeasureAt_of_ge ϱ hT (by omega),
+      F.floorMeasure_of_gt h, Measure.dirac_one_mconv, Measure.dirac_one_mconv]
+
+omit [ContinuousStar A] in
 /-- `M` splits after the floors below `j`: it is the convolution of the factors of the floors from
 `j` on with `m_j = F.partialGroupMeasure 0 j`. -/
-theorem groupMeasure_eq_mconv {j : ℕ} (hj : j ≤ ϱ + 2) :
+theorem groupMeasure_eq_mconv (j : ℕ) :
     F.groupMeasure = F.partialGroupMeasure j (ϱ + 2 - j) ∗ₘ F.partialGroupMeasure 0 j := by
-  simp only [groupMeasure_eq_partialGroupMeasure, partialGroupMeasure_def]
-  conv_lhs => rw [show ϱ + 2 = j + (ϱ + 2 - j) by omega]
-  rw [descConv_add, Nat.zero_add]
+  rcases le_or_gt j (ϱ + 2) with hj | hj
+  · simp only [groupMeasure_eq_partialGroupMeasure, partialGroupMeasure_def]
+    conv_lhs => rw [show ϱ + 2 = j + (ϱ + 2 - j) by omega]
+    rw [descConv_add, Nat.zero_add]
+  · obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le hj.le
+    rw [show ϱ + 2 - (ϱ + 2 + k) = 0 by omega, partialGroupMeasure_zero, Measure.dirac_one_mconv,
+      partialGroupMeasure_def, descConv_add, ← partialGroupMeasure_def, ← partialGroupMeasure_def,
+      Nat.zero_add, F.partialGroupMeasure_of_gt (by omega), Measure.dirac_one_mconv,
+      groupMeasure_eq_partialGroupMeasure]
 
 omit [LocallyCompactSpace A] [ContinuousStar A] in
 /-- A descending convolution whose factor of floor `a` is carried by `G_a`, for every `a`, is
