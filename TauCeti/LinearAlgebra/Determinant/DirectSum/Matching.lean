@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.Determinant.DirectSum
 public import TauCeti.LinearAlgebra.Orientation.Matching
+import TauCeti.Algebra.Ring.Parity
 import TauCeti.LinearAlgebra.Determinant.Prod
 import TauCeti.LinearAlgebra.ExteriorPower.Basis
 import TauCeti.LinearAlgebra.Prod.Shear
@@ -243,14 +244,10 @@ theorem detLineMap_matchingMap_detLineProdEquiv_tmul_of_even (i : U →ₗ[K] V)
         (detLineProdEquiv K U (V × S) (a ⊗ₜ detLineProdEquiv K V S (x ⊗ₜ c))) =
       (-1 : K) ^ finrank K U • detLineProdEquiv K V V
         ((i.coprod j).detLineMap hUS (detLineProdEquiv K U S (a ⊗ₜ c)) ⊗ₜ x) := by
-  rw [detLineMap_matchingMap_detLineProdEquiv_tmul i j hUS h]
-  congr 1
   -- `dim U + dim S = dim V` is even, so `dim U * dim S` and `dim U` have the same parity.
-  rw [← hUS, finrank_prod, Nat.even_add] at hV
-  rcases Nat.even_or_odd (finrank K U) with hU | hU
-  · rw [(hU.mul_right _).neg_one_pow, hU.neg_one_pow]
-  · rw [(hU.mul (Nat.not_even_iff_odd.1 fun hS ↦ Nat.not_even_iff_odd.2 hU (hV.2 hS))).neg_one_pow,
-      hU.neg_one_pow]
+  rw [← hUS, finrank_prod] at hV
+  rw [detLineMap_matchingMap_detLineProdEquiv_tmul i j hUS h,
+    TauCeti.neg_one_pow_mul_eq_neg_one_pow_of_even_add hV]
 
 end Field
 
