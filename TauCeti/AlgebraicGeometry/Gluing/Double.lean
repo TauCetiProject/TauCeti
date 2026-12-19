@@ -69,7 +69,7 @@ instance : QuasiCompact (pushout.codiagonal f) :=
 a point of `X` outside the image of `f` has distinct images under the two inclusions. The two
 inclusions agree on `U` (`CategoryTheory.Limits.pushout.condition`), so morphisms into a
 non-separated scheme need not be determined by their restriction to an open subscheme (dense when
-`X` is irreducible). -/
+`X` is irreducible and `U` is nonempty). -/
 theorem pushout_inl_ne_inr (hf : ¬ Function.Surjective f) :
     pushout.inl f f ≠ pushout.inr f f := by
   intro h

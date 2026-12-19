@@ -30,9 +30,9 @@ the `S`-morphisms `U ⟶ Z`, for any `Z` proper over `S`
 (`AlgebraicGeometry.Scheme.homEquivOfIsOpenImmersion`): a morphism from a regular curve into a
 proper scheme is determined by its restriction to any nonempty open subscheme, and every morphism
 on such an open subscheme extends to the whole curve. Separatedness of `Z` cannot be dropped: the
-double of `Y` along an open subscheme other than `Y` is universally closed and locally of finite
-type over `S` when `Y` is, and the two inclusions of `Y` into it are distinct `S`-morphisms which
-agree on that open subscheme (`AlgebraicGeometry.Scheme.pushout_inl_ne_inr`).
+double of `Y` along a nonempty open subscheme other than `Y` is universally closed and locally of
+finite type over `S` when `Y` is. The two inclusions of `Y` into it are distinct `S`-morphisms
+which agree on that open subscheme (`AlgebraicGeometry.Scheme.pushout_inl_ne_inr`).
 
 ## Main definitions
 
