@@ -366,6 +366,20 @@ theorem translation_ι_single (j : ℕ) (h : H) :
   rw [translation, derivationOfEnd_ι, translationShift, Finsupp.lsum_single, LinearMap.smul_apply,
     Finsupp.lsingle_apply, map_smul]
 
+/-- Every iterate of translation shifts a creation index with its rising factorial. -/
+theorem iterate_translation_ι_single (n j : ℕ) (h : H) :
+    (translation (R := R) (H := H))^[n]
+        (ι R (ℕ →₀ H) (Finsupp.single j h)) =
+      (j + 1).ascFactorial n • ι R (ℕ →₀ H) (Finsupp.single (j + n) h) := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+      rw [Function.iterate_succ_apply', ih, map_nsmul, translation_ι_single]
+      rw [show ((j + n : ℕ) : R) + 1 = ((j + n + 1 : ℕ) : R) by simp]
+      rw [Nat.cast_smul_eq_nsmul R, smul_smul, Nat.ascFactorial_succ]
+      simp only [Nat.add_assoc, Nat.add_comm, Nat.add_left_comm, Nat.mul_comm]
+
+
 /-- **Translation covariance** of the modes: `[T, h(n)] = -n h(n-1)`. -/
 theorem translation_commutator (n : ℤ) (h : H) :
     (translation (R := R) (H := H) : Module.End R (HeisenbergFockSpace R H)) *
