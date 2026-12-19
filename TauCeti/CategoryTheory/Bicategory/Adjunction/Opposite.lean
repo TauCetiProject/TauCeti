@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Bicategory.Adjunction.Mate
-public import Mathlib.CategoryTheory.Bicategory.Opposites
+public import TauCeti.CategoryTheory.Bicategory.Opposite
 
 /-!
 # Adjunctions and square pasting in the 1-cell opposite bicategory
@@ -78,12 +78,6 @@ theorem unop2_leftAdjointSquare_vcomp {a b c d e f : Bᵒᵖ}
   simp only [leftAdjointSquare.vcomp, rightAdjointSquare.vcomp, unop2_comp,
     bicategory_whiskerLeft_unop2, bicategory_whiskerRight_unop2,
     bicategory_associator_hom_unop2, bicategory_associator_inv_unop2]
-
-/-- Two 2-morphisms of the 1-cell opposite are equal if their unwrappings are equal. -/
-@[ext]
-theorem _root_.Bicategory.Opposite.hom2_ext {a b : Bᵒᵖ} {f g : a ⟶ b} {x y : f ⟶ g}
-    (h : x.unop2 = y.unop2) : x = y :=
-  (op2_unop2 x).symm.trans ((congrArg op2 h).trans (op2_unop2 y))
 
 /-- Unwrapping the 1-cell opposite turns the left zigzag into the right zigzag. -/
 @[simp]
