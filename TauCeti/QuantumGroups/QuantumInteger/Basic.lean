@@ -162,6 +162,17 @@ parameter. -/
 theorem sub_inv_ne_zero {q : K} (hq : IsGenericQuantumParameter q) : q - q⁻¹ ≠ 0 :=
   sub_ne_zero.mpr hq.ne_inv
 
+/-- The sum of a generic parameter and its inverse is nonzero. -/
+theorem add_inv_ne_zero {q : K} (hq : IsGenericQuantumParameter q) : q + q⁻¹ ≠ 0 := by
+  intro h
+  have hs : q ^ 2 = -1 := by
+    have hm := congrArg (q * ·) h
+    simp only [mul_add, mul_inv_cancel₀ hq.ne_zero, mul_zero, ← pow_two] at hm
+    exact eq_neg_of_add_eq_zero_left hm
+  apply hq.pow_ne_one (n := 4) (by decide)
+  rw [show (4 : ℕ) = 2 * 2 by decide, pow_mul, hs]
+  simp
+
 end IsGenericQuantumParameter
 
 /-- If `q - q⁻¹` is nonzero, then so is `q`. -/
@@ -220,6 +231,12 @@ theorem quantumInteger_add (q : K) (a b : ℤ) :
   simp only [quantumInteger, neg_add, zpow_add₀ hq0]
   field_simp
   ring
+
+/-- The second symmetric quantum integer is the sum of the parameter and its inverse. -/
+theorem quantumInteger_two {q : K} (hq : q - q⁻¹ ≠ 0) :
+    quantumInteger q 2 = q + q⁻¹ := by
+  rw [show (2 : ℤ) = 1 + 1 by norm_num, quantumInteger_add]
+  simp [quantumInteger_one hq]
 
 /-- The first-order recurrence used to obtain the Laurent expansion of positive quantum
 integers. -/
