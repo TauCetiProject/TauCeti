@@ -74,6 +74,18 @@ noncomputable def partialGroupMeasure (l i : ℕ) : Measure (unitaryGroupOf (spl
 theorem partialGroupMeasure_def (l i : ℕ) : F.partialGroupMeasure l i =
     descConv (fun a ↦ P.floorHeisenbergMeasureAt ϱ hT a ∗ₘ F.floorMeasure a) l i := (rfl)
 
+/-- The convolution over no floors is the unit mass at `1`. -/
+@[simp]
+theorem partialGroupMeasure_zero (l : ℕ) : F.partialGroupMeasure l 0 = .dirac 1 := by
+  rw [partialGroupMeasure_def, descConv_zero]
+
+/-- The convolution over the `i + 1` floors from `l` on ends with the factor `η_l ∗ θ_l` of
+floor `l`. -/
+theorem partialGroupMeasure_succ (l i : ℕ) :
+    F.partialGroupMeasure l (i + 1) =
+      F.partialGroupMeasure (l + 1) i ∗ₘ (P.floorHeisenbergMeasureAt ϱ hT l ∗ₘ F.floorMeasure l) := by
+  rw [partialGroupMeasure_def, partialGroupMeasure_def, descConv_succ]
+
 /-- The measure `(η_{ϱ+1} ∗ θ_{ϱ+1}) ∗ ⋯ ∗ (η_0 ∗ θ_0)` of the group, the convolution over all
 floors. -/
 noncomputable def groupMeasure : Measure (unitaryGroupOf (splitGram ϱ T)) :=
