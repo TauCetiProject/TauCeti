@@ -283,9 +283,8 @@ derivative of the end lift `w ↦ 1 - e^(-2πw) / 2` is `-2π` times its displac
 private theorem fderiv_positiveEndChart_one_apply_stdComplexLineReal_eq_chartCoeff
     (ζ : ℝ × ℝ) :
     fderiv ℝ (positiveEndChart one) ζ stdComplexLineReal = chartCoeff (positiveEndChart one ζ) := by
-  rw [fderiv_positiveEndChart_apply, endSign_one, one_smul, one_smul, fderiv_endChart_apply,
-    deriv_cylindricalEndLift, endCenter_one, ← equivRealProdCLM_symm_endChart,
-    ← positiveEndChart_of_endSign_eq_one endSign_one]
+  rw [positiveEndChart_of_endSign_eq_one endSign_one, fderiv_endChart_apply, endChart_apply,
+    deriv_cylindricalEndLift, endCenter_one]
   ext <;> simp [stdComplexLineReal_eq, chartCoeff]
 
 /-- Read through `φ'_1`, the correction does not change the component of the perturbation along
@@ -343,6 +342,9 @@ private theorem floerSobolevOperator_perturbationPullback_corrected
     simp only [funext (perturbationPullback_apply (positiveEndChart one) Ks Kt v ζ)]
     exact (((hKs _ hz).differentiable (by norm_num)) y).const_mul _ |>.add
       ((((hKt _ hz).differentiable (by norm_num)) y).const_mul _)
+  -- The `∂t` component is unchanged; it is written as the zero linear Hamiltonian added to it, in
+  -- the unreduced form `ω ((fun _ ↦ 0) ζ) y`, so that `floerLinearizationCoeff_add_apply_left`
+  -- applies with `b = fun _ ↦ 0`.
   have hImag : perturbationPullback (positiveEndChart one) (ω.correctedKs J Ks Kt u)
       (ω.correctedKt J Ks Kt u) stdComplexLineImag =
         fun ζ y ↦ perturbationPullback (positiveEndChart one) Ks Kt stdComplexLineImag ζ y +
@@ -426,11 +428,11 @@ include hM hJ hJB hKs hKt hu hK hKU hF hFK hJK in
 /-- **The linearized operator on the capped surface is Fredholm exactly when the operator of the
 data read on the cylinder is, along maps solving the Floer equation off a compact set.** Let `u`
 solve the Floer equation on the capped surface `ℂ ∖ {1}` off a compact subset `K`, for structures
-`J` continuous and bounded along `u` there and Hamiltonians `C²` in the target point at every point
-of the capped surface, with an essentially bounded coefficient field on conformal jets for the
-cylindrical weight `ρ` of the capped surface; suppose that the Floer operator of `u` and the
-target derivative of `J` along `u` are continuous on `K`. Then the realization
-`D_u : W^{1,2}_0(ℂ ∖ {1}, V) → L²(ℂ ∖ {1}, V)` is Fredholm exactly when the realization
+`J` continuous and bounded along `u` on the whole capped surface and Hamiltonians `C²` in the
+target point at every point of the capped surface, with an essentially bounded coefficient field
+on conformal jets for the cylindrical weight `ρ` of the capped surface; suppose that the Floer
+operator of `u` and the target derivative of `J` along `u` are continuous on `K`. Then the
+realization `D_u : W^{1,2}_0(ℂ ∖ {1}, V) → L²(ℂ ∖ {1}, V)` is Fredholm exactly when the realization
 `W^{1,2}(ℝ × S¹, V) → L²(ℝ × S¹, V)` of the linearized operator along `u ∘ φ'_1` of the data read
 through the positive end chart `φ'_1` of the end at `1` is. -/
 theorem isFredholm_floerConformalSobolevOperator_cappedCylindricalWeight_iff_of_isCompact :

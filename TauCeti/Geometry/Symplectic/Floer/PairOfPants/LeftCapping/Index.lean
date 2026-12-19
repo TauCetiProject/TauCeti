@@ -230,13 +230,14 @@ be jointly `C²` Hamiltonians of period one in `t`, with `H_1` and `H_∞(t + 1/
 their suspended vector fields globally Lipschitz, and let `L > 4`. Let `u` solve the Floer equation
 of `J` and of the member `K_1` of the input-exchange family capped at `0` on the capped surface
 `ℂ ∖ {1}` off a compact subset `K`, with `u` differentiable and `J` continuous and bounded along `u`
-there, its Floer operator and the target derivative of `J` along `u` continuous on `K`, and with an
-essentially bounded coefficient field on conformal jets for the cylindrical weight `ρ` of the
-capped surface. Read through the positive end chart `φ'_1` of the input end at `1`, let `J` be
-`C¹` and `ω`-compatible, equal to `Jp_t` for `s ≥ R` and to `Jm_t` for `s ≤ -R`, and let `u` be `C¹`
-with loops converging uniformly to a one-periodic orbit `xm` of `H_∞(t + 1/2)` at `-∞` and to a
-one-periodic orbit `xp` of `H_1` at `+∞`, starting at nondegenerate fixed points of the time-one
-maps, with slice defects tending uniformly to zero at the corresponding ends. Then the realization
+on the whole capped surface, its Floer operator and the target derivative of `J` along `u`
+continuous on `K`, and with an essentially bounded coefficient field on conformal jets for the
+cylindrical weight `ρ` of the capped surface. Read through the positive end chart `φ'_1` of the
+input end at `1`, let `J` be `C¹` and `ω`-compatible, equal to `Jp_t` for `s ≥ R` and to `Jm_t`
+for `s ≤ -R`, and let `u` be `C¹` with loops converging uniformly to a one-periodic orbit `xm` of
+`H_∞(t + 1/2)` at `-∞` and to a one-periodic orbit `xp` of `H_1` at `+∞`, starting at
+nondegenerate fixed points of the time-one maps, with slice defects tending uniformly to zero at
+the corresponding ends. Then the realization
 `D_u : W^{1,2}_0(ℂ ∖ {1}, F) → L²(ℂ ∖ {1}, F)` of the linearized Floer operator of `(J, K_1)` is
 Fredholm. -/
 theorem isFredholm_floerConformalSobolevOperator_cappedExchange_one :
