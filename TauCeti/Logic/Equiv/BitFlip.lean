@@ -25,6 +25,8 @@ commute.
 * `TauCeti.commute_bitFlip`: flips of any two bits commute.
 * `TauCeti.card_false_bitFlip_of_true`, `TauCeti.card_false_bitFlip_add_one_of_false`: flipping
   a bit changes the number of `false` bits by one.
+* `TauCeti.reflTransGen_of_forall_bitFlip`: for finitely many bits, the one-bit flips connect
+  any two configurations.
 -/
 
 public section
@@ -104,5 +106,35 @@ theorem card_false_bitFlip_add_one_of_false [Fintype ι] (i : ι) {x : ι → Bo
     (hx : x i = false) :
     #{j | bitFlip i x j = false} + 1 = #{j | x j = false} := by
   simpa using (card_false_bitFlip_of_true i (x := bitFlip i x) (by simp [hx])).symm
+
+/-- **The one-bit flips connect the configurations.** For finitely many bits, if a relation `r`
+relates every configuration to each of its one-bit flips, then any two configurations are related
+by the reflexive transitive closure of `r`: the hypercube on `ι → Bool` is connected. -/
+theorem reflTransGen_of_forall_bitFlip [Finite ι] {r : (ι → Bool) → (ι → Bool) → Prop}
+    (h : ∀ x i, r x (bitFlip i x)) (x y : ι → Bool) : Relation.ReflTransGen r x y := by
+  cases nonempty_fintype ι
+  -- Copy the bits of `y` into `x` on a growing set `S` of coordinates.
+  suffices ∀ S : Finset ι, Relation.ReflTransGen r x fun i ↦ if i ∈ S then y i else x i by
+    simpa using this Finset.univ
+  intro S
+  induction S using Finset.induction_on with
+  | empty => simpa using Relation.ReflTransGen.refl
+  | insert a S ha ih =>
+    by_cases hxy : x a = y a
+    · convert ih using 2 with i
+      by_cases hi : i = a
+      · subst hi
+        simp [ha, hxy]
+      · simp [hi]
+    · have hya : y a = !x a := by
+        revert hxy
+        cases x a <;> cases y a <;> simp
+      refine ih.tail ?_
+      convert h _ a using 1
+      ext i
+      by_cases hi : i = a
+      · subst hi
+        simp [ha, hya]
+      · simp [hi]
 
 end TauCeti
