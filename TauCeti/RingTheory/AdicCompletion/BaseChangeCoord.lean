@@ -9,9 +9,9 @@ public import Mathlib.RingTheory.Localization.BaseChange
 public import Mathlib.Topology.Algebra.Valued.NormedValued
 public import TauCeti.Analysis.LocallyConvex.LatticeGauge.Basic
 public import TauCeti.RingTheory.AdicCompletion.Basis
+public import TauCeti.Topology.Algebra.Valued.NormedValued
 
-import TauCeti.RingTheory.Valuation.Integers
-import TauCeti.Topology.Algebra.Valued.NormedValued
+import Mathlib.RingTheory.Localization.Finiteness
 
 
 /-!
@@ -31,10 +31,13 @@ numerators tend to zero `I`-adically (`Ideal.mem_localizedRestrictedFamilies_iff
 The model case is the ring of integers `R` of a nonarchimedean field `K`, with `I = (ϖ)` for some
 `ϖ` with `0 < ‖ϖ‖ < 1`, for instance a uniformiser when `K` is discretely valued. Then
 `I.localizedRestrictedFamilies K κ` is the space `c₀(κ, K)` of families tending to zero in `K`
-(`Ideal.mem_localizedRestrictedFamilies_span_singleton_iff_tendsto`). Every element of
-`K ⊗[R] AdicCompletion I M` is thus a convergent sum `∑ i, c i • b i` with `c i → 0` in `K`, and
-the norm whose unit ball is the image of `AdicCompletion I M` is the supremum of the absolute
-values of the coordinates (`Module.Basis.latticeGauge_range_one_tmul`).
+(`Ideal.mem_localizedRestrictedFamilies_span_singleton_iff_tendsto`). So an element of
+`K ⊗[R] AdicCompletion I M` is determined by its coordinates `c i`, which tend to zero in `K`, and
+every such family occurs. The norm whose unit ball is the image of `AdicCompletion I M` is the
+supremum of the absolute values of the coordinates (`Module.Basis.latticeGauge_range_one_tmul`).
+For this norm every element is the unique limit of the partial sums of `∑ i, c i • (1 ⊗ b i)`
+(`Module.Basis.tendsto_latticeGauge_sub_sum_baseChangeAdicCompletionCoord_smul`,
+`Module.Basis.baseChangeAdicCompletionCoord_eq_of_tendsto_latticeGauge_sub_sum_smul`).
 
 ## Main definitions
 
@@ -51,6 +54,8 @@ values of the coordinates (`Module.Basis.latticeGauge_range_one_tmul`).
   `AdicCompletion I M` exactly when its coordinates are the images of a family tending to zero.
 * `Module.Basis.latticeGauge_range_one_tmul`: over the ring of integers of a nonarchimedean field,
   the gauge of the image of `AdicCompletion I M` is the supremum norm of the coordinates.
+* `Module.Basis.tendsto_latticeGauge_sub_sum_baseChangeAdicCompletionCoord_smul`: for this gauge,
+  every element is the limit of the partial sums of its coordinate expansion.
 
 ## References
 
@@ -94,25 +99,13 @@ theorem mem_localizedRestrictedFamilies_iff (S : Submonoid R) [IsLocalization S 
       ∃ s ∈ S, ∃ d ∈ I.restrictedFamilies κ,
         ∀ i, algebraMap R K s * c i = algebraMap R K (d i) := by
   refine ⟨fun hc => ?_, fun ⟨s, hs, d, hd, h⟩ => ?_⟩
-  · induction hc using Submodule.span_induction with
-    | mem c hc =>
-      obtain ⟨d, rfl⟩ := hc
-      exact ⟨1, S.one_mem, d, d.property, fun i => by simp⟩
-    | zero => exact ⟨1, S.one_mem, 0, zero_mem _, fun i => by simp⟩
-    | add c₁ c₂ _ _ h₁ h₂ =>
-      obtain ⟨s₁, hs₁, d₁, hd₁, h₁⟩ := h₁
-      obtain ⟨s₂, hs₂, d₂, hd₂, h₂⟩ := h₂
-      refine ⟨s₁ * s₂, S.mul_mem hs₁ hs₂, s₂ • d₁ + s₁ • d₂,
-        add_mem (Submodule.smul_mem _ _ hd₁) (Submodule.smul_mem _ _ hd₂), fun i => ?_⟩
-      simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul, map_add, map_mul]
-      linear_combination algebraMap R K s₂ * h₁ i + algebraMap R K s₁ * h₂ i
-    | smul k c _ h =>
-      obtain ⟨s, hs, d, hd, h⟩ := h
-      obtain ⟨⟨r, t⟩, rfl⟩ := IsLocalization.mk'_surjective S k
-      refine ⟨t * s, S.mul_mem t.property hs, r • d, Submodule.smul_mem _ _ hd, fun i => ?_⟩
-      simp only [Pi.smul_apply, smul_eq_mul, map_mul]
-      linear_combination algebraMap R K s * c i * IsLocalization.mk'_spec' K r t +
-        algebraMap R K r * h i
+  · let g := (Algebra.linearMap R K).compLeft κ ∘ₗ (I.restrictedFamilies κ).subtype
+    obtain ⟨⟨s, hs⟩, hsc⟩ := multiple_mem_span_of_mem_localization_span S K _ c hc
+    obtain ⟨d, hd⟩ : (⟨s, hs⟩ : S) • c ∈ LinearMap.range g := by
+      rw [← Submodule.span_eq (LinearMap.range g), LinearMap.coe_range]
+      exact hsc
+    exact ⟨s, hs, d, d.property, fun i => by
+      simpa [g, Submonoid.smul_def, Algebra.smul_def] using (congrFun hd i).symm⟩
   · have hc : c = IsLocalization.mk' K (1 : R) (⟨s, hs⟩ : S) • (algebraMap R K ∘ d) := by
       funext i
       rw [Pi.smul_apply, Function.comp_apply, ← h i, smul_eq_mul, ← mul_assoc,
@@ -191,9 +184,10 @@ theorem baseChangeAdicCompletionCoord_mem_localizedRestrictedFamilies
 
 variable (S : Submonoid R) [IsLocalization S K] (hS : S ≤ nonZeroDivisors R)
 
-/-- **`K ⊗[R] AdicCompletion I M` is the module of convergent series with denominators.** If `K`
-is the localization of `R` at a submonoid `S` of non-zero-divisors, the coordinates identify
-`K ⊗[R] AdicCompletion I M` with `I.localizedRestrictedFamilies K κ`. -/
+/-- **Coordinates on `K ⊗[R] AdicCompletion I M`.** If `K` is the localization of `R` at a
+submonoid `S` of non-zero-divisors, the coordinates identify `K ⊗[R] AdicCompletion I M` with
+`I.localizedRestrictedFamilies K κ`, the families of coordinates with a common denominator whose
+numerators tend to zero `I`-adically. -/
 noncomputable def baseChangeAdicCompletionCoordEquiv :
     K ⊗[R] AdicCompletion I M ≃ₗ[K] I.localizedRestrictedFamilies K κ :=
   haveI := I.isLocalizedModule_toLocalizedRestrictedFamilies K κ S hS
@@ -210,6 +204,15 @@ theorem baseChangeAdicCompletionCoordEquiv_apply_coe (y : K ⊗[R] AdicCompletio
   | tmul k x => simp [baseChangeAdicCompletionCoordEquiv, IsBaseChange.equiv_tmul]
   | add y z hy hz => simp [hy, hz]
 
+/-- The element of `K ⊗[R] AdicCompletion I M` with a prescribed family of coordinates has these
+coordinates. -/
+@[simp]
+theorem baseChangeAdicCompletionCoord_baseChangeAdicCompletionCoordEquiv_symm
+    (c : I.localizedRestrictedFamilies K κ) (i : κ) :
+    b.baseChangeAdicCompletionCoord I K i ((b.baseChangeAdicCompletionCoordEquiv I K S hS).symm c) =
+      (c : κ → K) i := by
+  rw [← b.baseChangeAdicCompletionCoordEquiv_apply_coe I K S hS, LinearEquiv.apply_symm_apply]
+
 include hS in
 /-- Elements of `K ⊗[R] AdicCompletion I M` with the same coordinates are equal. -/
 theorem baseChangeAdicCompletion_ext_elem {y z : K ⊗[R] AdicCompletion I M}
@@ -224,8 +227,7 @@ of `K ⊗[R] AdicCompletion I M`. -/
 theorem exists_baseChangeAdicCompletionCoord_eq {c : κ → K}
     (hc : c ∈ I.localizedRestrictedFamilies K κ) :
     ∃ y : K ⊗[R] AdicCompletion I M, ∀ i, b.baseChangeAdicCompletionCoord I K i y = c i :=
-  ⟨(b.baseChangeAdicCompletionCoordEquiv I K S hS).symm ⟨c, hc⟩, fun i => by
-    rw [← b.baseChangeAdicCompletionCoordEquiv_apply_coe I K S hS, LinearEquiv.apply_symm_apply]⟩
+  ⟨_, b.baseChangeAdicCompletionCoord_baseChangeAdicCompletionCoordEquiv_symm I K S hS ⟨c, hc⟩⟩
 
 include hS in
 /-- **The integral elements.** An element of `K ⊗[R] AdicCompletion I M` is `1 ⊗ x` for some `x`
@@ -266,42 +268,26 @@ section Normed
 variable {R K : Type*} [CommRing R] [NontriviallyNormedField K] [IsUltrametricDist K]
   [Algebra R K] (hR : (NormedField.valuation (K := K)).Integers R) {ϖ : R}
 
-namespace Valuation.Integers
-
-include hR
-
-/-- The elements of norm at most one are the images of the integers. -/
-theorem exists_algebraMap_eq_of_norm_le_one {x : K} (hx : ‖x‖ ≤ 1) :
-    ∃ r : R, algebraMap R K r = x :=
-  hR.exists_of_le_one (by simpa [NormedField.valuation_apply, ← NNReal.coe_le_coe] using hx)
-
-/-- A field is the localization of its integers at the powers of an element `ϖ` with
-`0 < ‖ϖ‖ < 1`. -/
-theorem isLocalization_powers (hϖ : ϖ ≠ 0) (hϖ₁ : ‖algebraMap R K ϖ‖ < 1) :
-    IsLocalization (Submonoid.powers ϖ) K where
-  map_units := by
-    rintro ⟨_, n, rfl⟩
-    rw [map_pow]
-    exact (pow_ne_zero n ((map_ne_zero_iff _ hR.hom_inj).2 hϖ)).isUnit
-  surj z := by
-    obtain ⟨n, hn⟩ := (NormedField.valuation.eventually_pow_mul_mem_integer (π := algebraMap R K ϖ)
-      (by simpa [NormedField.valuation_apply, ← NNReal.coe_lt_coe] using hϖ₁) z).exists
-    obtain ⟨r, hr⟩ := hR.exists_of_le_one hn
-    exact ⟨(r, ⟨ϖ ^ n, n, rfl⟩), by rw [hr, map_pow, mul_comm]⟩
-  exists_of_eq h := ⟨1, by simp [hR.hom_inj h]⟩
-
-/-- The powers of a nonzero integer are non-zero-divisors. -/
-theorem powers_le_nonZeroDivisors (hϖ : ϖ ≠ 0) : Submonoid.powers ϖ ≤ nonZeroDivisors R :=
-  haveI := hR.isDomain
-  powers_le_nonZeroDivisors_of_noZeroDivisors hϖ
-
-end Valuation.Integers
-
 namespace Ideal
 
 variable {κ : Type*}
 
 include hR
+
+/-- **Restricted families of integers.** Over the integers `R` of a nonarchimedean field `K` and
+for `ϖ ∈ R` with `0 < ‖ϖ‖ < 1`, a family `κ → R` tends to zero `ϖ`-adically exactly when its image
+tends to zero in `K`. -/
+theorem mem_restrictedFamilies_span_singleton_iff_tendsto (hϖ : ϖ ≠ 0)
+    (hϖ₁ : ‖algebraMap R K ϖ‖ < 1) {d : κ → R} :
+    d ∈ (Ideal.span {ϖ}).restrictedFamilies κ ↔ Tendsto (algebraMap R K ∘ d) cofinite (𝓝 0) := by
+  rw [tendsto_zero_iff_norm_tendsto_zero]
+  simp only [mem_restrictedFamilies, hR.mem_span_singleton_pow_iff_norm_le, Function.comp_apply]
+  refine ⟨fun hd => ?_, fun hd n => (hd.eventually (gt_mem_nhds (pow_pos
+    (hR.norm_algebraMap_pos hϖ) n))).mono fun _ => le_of_lt⟩
+  refine tendsto_order.2 ⟨fun a ha => Eventually.of_forall fun _ => ha.trans_le (norm_nonneg _),
+    fun a ha => ?_⟩
+  obtain ⟨n, hn⟩ := exists_pow_lt_of_lt_one ha hϖ₁
+  exact (hd n).mono fun _ hi => hi.trans_lt hn
 
 /-- **Null families.** Over the integers `R` of a nonarchimedean field `K` and for `ϖ ∈ R` with
 `0 < ‖ϖ‖ < 1`, the `K`-span of the images of the families tending to zero `ϖ`-adically consists of
@@ -310,21 +296,17 @@ theorem mem_localizedRestrictedFamilies_span_singleton_iff_tendsto (hϖ : ϖ ≠
     (hϖ₁ : ‖algebraMap R K ϖ‖ < 1) {c : κ → K} :
     c ∈ (Ideal.span {ϖ}).localizedRestrictedFamilies K κ ↔ Tendsto c cofinite (𝓝 0) := by
   have := hR.isLocalization_powers hϖ hϖ₁
-  have hϖ₀ : 0 < ‖algebraMap R K ϖ‖ := norm_pos_iff.2 ((map_ne_zero_iff _ hR.hom_inj).2 hϖ)
+  have hϖm (m : ℕ) : algebraMap R K (ϖ ^ m) ≠ 0 := by
+    rw [map_pow]
+    exact pow_ne_zero m (norm_pos_iff.1 (hR.norm_algebraMap_pos hϖ))
   rw [mem_localizedRestrictedFamilies_iff (Submonoid.powers ϖ)]
   constructor
   · rintro ⟨_, ⟨m, rfl⟩, d, hd, h⟩
-    rw [Metric.tendsto_nhds]
-    intro ε hε
-    obtain ⟨n, hn⟩ := exists_pow_lt_of_lt_one (mul_pos hε (pow_pos hϖ₀ m)) hϖ₁
-    refine (Ideal.mem_restrictedFamilies.1 hd n).mono fun i hi => ?_
-    have hdi := hR.mem_span_singleton_pow_iff_norm_le.1 hi
-    have hci : ‖algebraMap R K ϖ‖ ^ m * ‖c i‖ = ‖algebraMap R K (d i)‖ := by
-      rw [← h i, norm_mul, map_pow, norm_pow]
-    rw [dist_zero_right]
-    by_contra! hcε
-    have := mul_le_mul_of_nonneg_left hcε (pow_pos hϖ₀ m).le
-    linarith
+    have hc : c = fun i => (algebraMap R K (ϖ ^ m))⁻¹ * algebraMap R K (d i) :=
+      funext fun i => by rw [← h i, inv_mul_cancel_left₀ (hϖm m)]
+    simpa [hc] using
+      ((mem_restrictedFamilies_span_singleton_iff_tendsto hR hϖ hϖ₁).1 hd).const_mul
+        (algebraMap R K (ϖ ^ m))⁻¹
   · intro hc
     obtain ⟨B, hB⟩ := (tendsto_zero_iff_norm_tendsto_zero.1 hc).bddAbove_range_of_cofinite
     obtain ⟨m, hm⟩ := exists_pow_lt_of_lt_one (inv_pos.2 (by positivity : (0 : ℝ) < |B| + 1))
@@ -336,13 +318,9 @@ theorem mem_localizedRestrictedFamilies_span_singleton_iff_tendsto (hϖ : ϖ ≠
             exact (hB ⟨i, rfl⟩).trans ((le_abs_self B).trans (by linarith))
         _ = 1 := inv_mul_cancel₀ (by positivity)
     choose d hd using fun i => hR.exists_algebraMap_eq_of_norm_le_one (hle i)
-    refine ⟨ϖ ^ m, ⟨m, rfl⟩, d, Ideal.mem_restrictedFamilies.2 fun n => ?_, fun i => (hd i).symm⟩
-    have hpos : 0 < ‖algebraMap R K ϖ‖ ^ n / ‖algebraMap R K ϖ‖ ^ m := by positivity
-    refine ((tendsto_zero_iff_norm_tendsto_zero.1 hc).eventually (gt_mem_nhds hpos)).mono
-      fun i hi => hR.mem_span_singleton_pow_iff_norm_le.2 ?_
-    rw [hd i, norm_mul, map_pow, norm_pow]
-    rw [lt_div_iff₀ (pow_pos hϖ₀ m)] at hi
-    linarith
+    refine ⟨ϖ ^ m, ⟨m, rfl⟩, d, ?_, fun i => (hd i).symm⟩
+    rw [mem_restrictedFamilies_span_singleton_iff_tendsto hR hϖ hϖ₁]
+    simpa [Function.comp_def, hd] using hc.const_mul (algebraMap R K (ϖ ^ m))
 
 end Ideal
 
@@ -388,14 +366,9 @@ theorem exists_one_tmul_eq_iff_forall_norm_le_one (hϖ : ϖ ≠ 0) (hϖ₁ : ‖
   rw [b.exists_one_tmul_eq_iff _ K _ (hR.powers_le_nonZeroDivisors hϖ)]
   refine ⟨fun ⟨d, _, h⟩ i => h i ▸ hR.norm_algebraMap_le_one (d i), fun h => ?_⟩
   choose d hd using fun i => hR.exists_algebraMap_eq_of_norm_le_one (h i)
-  refine ⟨d, Ideal.mem_restrictedFamilies.2 fun n => ?_, fun i => (hd i).symm⟩
-  have hpos : 0 < ‖algebraMap R K ϖ‖ ^ n :=
-    pow_pos (norm_pos_iff.2 ((map_ne_zero_iff _ hR.hom_inj).2 hϖ)) n
-  refine ((tendsto_zero_iff_norm_tendsto_zero.1 (b.tendsto_baseChangeAdicCompletionCoord hR hϖ hϖ₁
-    y)).eventually (gt_mem_nhds hpos)).mono fun i hi =>
-      hR.mem_span_singleton_pow_iff_norm_le.2 ?_
-  rw [hd i]
-  exact hi.le
+  refine ⟨d, ?_, fun i => (hd i).symm⟩
+  rw [Ideal.mem_restrictedFamilies_span_singleton_iff_tendsto hR hϖ hϖ₁]
+  simpa [Function.comp_def, hd] using b.tendsto_baseChangeAdicCompletionCoord hR hϖ hϖ₁ y
 
 /-- **The norm is the supremum of the coordinates.** The gauge of the image of
 `AdicCompletion (ϖ) M` in `K ⊗[R] AdicCompletion (ϖ) M`, that is the norm whose unit ball is this
@@ -406,8 +379,33 @@ theorem latticeGauge_range_one_tmul (hϖ : ϖ ≠ 0) (hϖ₁ : ‖algebraMap R K
       ⨆ i, ‖b.baseChangeAdicCompletionCoord (Ideal.span {ϖ}) K i y‖ :=
   TauCeti.latticeGauge_eq_iSup_norm _
     (fun _ => by rw [Set.mem_range, b.exists_one_tmul_eq_iff_forall_norm_le_one hR hϖ hϖ₁])
-    (b.tendsto_baseChangeAdicCompletionCoord hR hϖ hϖ₁)
-    (fun _ h => b.baseChangeAdicCompletion_ext_elem_of_integers hR hϖ hϖ₁ fun i => by simp [h i]) y
+    (b.tendsto_baseChangeAdicCompletionCoord hR hϖ hϖ₁) y
+
+/-- **Elements are convergent sums.** For the norm whose unit ball is the image of
+`AdicCompletion (ϖ) M`, every element `y` of `K ⊗[R] AdicCompletion (ϖ) M` is the limit of the
+partial sums of `∑ i, c i • (1 ⊗ b i)`, where `c i` are its coordinates. -/
+theorem tendsto_latticeGauge_sub_sum_baseChangeAdicCompletionCoord_smul (hϖ : ϖ ≠ 0)
+    (hϖ₁ : ‖algebraMap R K ϖ‖ < 1) (y : K ⊗[R] AdicCompletion (Ideal.span {ϖ}) M) :
+    Tendsto (fun t : Finset κ => TauCeti.latticeGauge K (Set.range fun x => (1 : K) ⊗ₜ[R] x)
+      (y - ∑ i ∈ t, b.baseChangeAdicCompletionCoord (Ideal.span {ϖ}) K i y •
+        (1 : K) ⊗ₜ[R] AdicCompletion.of (Ideal.span {ϖ}) M (b i))) atTop (𝓝 0) :=
+  TauCeti.tendsto_latticeGauge_sub_sum_smul _ _
+    (fun _ => by rw [Set.mem_range, b.exists_one_tmul_eq_iff_forall_norm_le_one hR hϖ hϖ₁])
+    (b.tendsto_baseChangeAdicCompletionCoord hR hϖ hϖ₁) (fun i => by simp)
+    (fun i j hij => by simp [hij]) y
+
+/-- **Convergent sums are unique.** If the partial sums of `∑ i, c i • (1 ⊗ b i)` converge to `y`
+for the norm whose unit ball is the image of `AdicCompletion (ϖ) M`, then the `c i` are the
+coordinates of `y`. -/
+theorem baseChangeAdicCompletionCoord_eq_of_tendsto_latticeGauge_sub_sum_smul (hϖ : ϖ ≠ 0)
+    (hϖ₁ : ‖algebraMap R K ϖ‖ < 1) {y : K ⊗[R] AdicCompletion (Ideal.span {ϖ}) M} {c : κ → K}
+    (h : Tendsto (fun t : Finset κ => TauCeti.latticeGauge K (Set.range fun x => (1 : K) ⊗ₜ[R] x)
+      (y - ∑ i ∈ t, c i • (1 : K) ⊗ₜ[R] AdicCompletion.of (Ideal.span {ϖ}) M (b i))) atTop (𝓝 0))
+    (i : κ) : b.baseChangeAdicCompletionCoord (Ideal.span {ϖ}) K i y = c i :=
+  TauCeti.apply_eq_of_tendsto_latticeGauge_sub_sum_smul _ _
+    (fun _ => by rw [Set.mem_range, b.exists_one_tmul_eq_iff_forall_norm_le_one hR hϖ hϖ₁])
+    (b.tendsto_baseChangeAdicCompletionCoord hR hϖ hϖ₁) (fun i => by simp)
+    (fun i j hij => by simp [hij]) h i
 
 end Module.Basis
 

@@ -24,16 +24,21 @@ whose unit ball is the image of `Û(L)`.
   `Module.Basis.envelopingAdicBaseChangeCoeffEquiv` identifies `K ⊗[R] Û(L)` with the families of
   PBW coefficients in `I.localizedRestrictedFamilies K (ι →₀ ℕ)`, the families with a common
   denominator whose numerators tend to zero `I`-adically.
-* Over the integers `R` of a nonarchimedean field `K` and `I = (ϖ)` with `0 < ‖ϖ‖ < 1`, every
-  element of `K ⊗[R] Û(L)` is uniquely a convergent PBW series `∑ α, c α • u^α` with `c α ∈ K`
-  tending to zero (`Module.Basis.tendsto_envelopingAdicBaseChangeCoeff`,
+* Over the integers `R` of a nonarchimedean field `K` and `I = (ϖ)` with `0 < ‖ϖ‖ < 1`, the PBW
+  coefficients `c α ∈ K` of an element of `K ⊗[R] Û(L)` tend to zero, every family tending to zero
+  occurs, and the coefficients determine the element
+  (`Module.Basis.tendsto_envelopingAdicBaseChangeCoeff`,
   `Module.Basis.exists_envelopingAdicBaseChangeCoeff_eq_of_tendsto`,
   `Module.Basis.envelopingAdicBaseChangeCompletion_ext_elem_of_integers`). The image of `Û(L)`,
-  which embeds by `Ideal.one_tmul_envelopingAdicCompletion_injective`, consists of the series with
-  coefficients of norm at most one
+  which embeds by `Ideal.one_tmul_envelopingAdicCompletion_injective`, consists of the elements
+  whose coefficients have norm at most one
   (`Module.Basis.exists_one_tmul_envelopingAdicCompletion_eq_iff_forall_norm_le_one`), and the norm
-  whose unit ball is this image is `‖∑ α, c α • u^α‖ = sup_α ‖c α‖`
-  (`Module.Basis.latticeGauge_envelopingAdicBaseChange`).
+  whose unit ball is this image is the supremum `sup_α ‖c α‖` of the coefficients
+  (`Module.Basis.latticeGauge_envelopingAdicBaseChange`). For this norm, every element is uniquely
+  a convergent PBW series `∑ α, c α • u^α`: it is the limit of the partial sums of the series with
+  its coefficients, and of no other such series
+  (`Module.Basis.tendsto_latticeGauge_sub_sum_envelopingAdicBaseChangeCoeff_smul`,
+  `Module.Basis.envelopingAdicBaseChangeCoeff_eq_of_tendsto_latticeGauge_sub_sum_smul`).
 
 ## References
 
@@ -94,9 +99,10 @@ theorem envelopingAdicBaseChangeCoeff_mem_localizedRestrictedFamilies
 
 variable (S : Submonoid R) [IsLocalization S K] (hS : S ≤ nonZeroDivisors R)
 
-/-- **`Û(L)_K` is the module of convergent PBW series with denominators.** If `K` is the
-localization of `R` at a submonoid `S` of non-zero-divisors, the PBW coefficients identify
-`K ⊗[R] Û(L)` with `I.localizedRestrictedFamilies K (ι →₀ ℕ)`. -/
+/-- **PBW coefficients on `Û(L)_K`.** If `K` is the localization of `R` at a submonoid `S` of
+non-zero-divisors, the PBW coefficients identify `K ⊗[R] Û(L)` with
+`I.localizedRestrictedFamilies K (ι →₀ ℕ)`, the families of coefficients with a common denominator
+whose numerators tend to zero `I`-adically. -/
 def envelopingAdicBaseChangeCoeffEquiv :
     K ⊗[R] I.envelopingAdicCompletion L ≃ₗ[K] I.localizedRestrictedFamilies K (ι →₀ ℕ) :=
   (I.extendedIdealCompletionEquiv (A := U)).symm.baseChange R K _ _ ≪≫ₗ
@@ -110,6 +116,15 @@ theorem envelopingAdicBaseChangeCoeffEquiv_apply_coe (y : K ⊗[R] I.envelopingA
     (b.envelopingAdicBaseChangeCoeffEquiv I K S hS y : (ι →₀ ℕ) → K) α =
       b.envelopingAdicBaseChangeCoeff I K α y := by
   simp [envelopingAdicBaseChangeCoeffEquiv, envelopingAdicBaseChangeCoeff_eq]
+
+/-- The element of `K ⊗[R] Û(L)` with a prescribed family of PBW coefficients has these
+coefficients. -/
+@[simp]
+theorem envelopingAdicBaseChangeCoeff_envelopingAdicBaseChangeCoeffEquiv_symm
+    (c : I.localizedRestrictedFamilies K (ι →₀ ℕ)) (α : ι →₀ ℕ) :
+    b.envelopingAdicBaseChangeCoeff I K α ((b.envelopingAdicBaseChangeCoeffEquiv I K S hS).symm c) =
+      (c : (ι →₀ ℕ) → K) α := by
+  rw [← b.envelopingAdicBaseChangeCoeffEquiv_apply_coe I K S hS, LinearEquiv.apply_symm_apply]
 
 include hS in
 /-- Elements of `K ⊗[R] Û(L)` with the same PBW coefficients are equal. -/
@@ -126,8 +141,7 @@ theorem exists_envelopingAdicBaseChangeCoeff_eq {c : (ι →₀ ℕ) → K}
     (hc : c ∈ I.localizedRestrictedFamilies K (ι →₀ ℕ)) :
     ∃ y : K ⊗[R] I.envelopingAdicCompletion L,
       ∀ α, b.envelopingAdicBaseChangeCoeff I K α y = c α :=
-  ⟨(b.envelopingAdicBaseChangeCoeffEquiv I K S hS).symm ⟨c, hc⟩, fun α => by
-    rw [← b.envelopingAdicBaseChangeCoeffEquiv_apply_coe I K S hS, LinearEquiv.apply_symm_apply]⟩
+  ⟨_, b.envelopingAdicBaseChangeCoeff_envelopingAdicBaseChangeCoeffEquiv_symm I K S hS ⟨c, hc⟩⟩
 
 include hS in
 /-- **The integral elements of `Û(L)_K`.** An element of `K ⊗[R] Û(L)` is `1 ⊗ x` for some
@@ -164,7 +178,7 @@ theorem tendsto_envelopingAdicBaseChangeCoeff
     (b.envelopingAdicBaseChangeCoeff_mem_localizedRestrictedFamilies _ K y)
 
 /-- **Every family tending to zero in `K` is the family of PBW coefficients** of an element of
-`Û(L)_K`, the sum of the PBW series with these coefficients. -/
+`Û(L)_K`. -/
 theorem exists_envelopingAdicBaseChangeCoeff_eq_of_tendsto {c : (ι →₀ ℕ) → K}
     (hc : Tendsto c cofinite (𝓝 0)) :
     ∃ y : K ⊗[R] (Ideal.span {ϖ}).envelopingAdicCompletion L,
@@ -196,9 +210,9 @@ theorem exists_one_tmul_envelopingAdicCompletion_eq_iff_forall_norm_le_one
   · rintro ⟨x, hx⟩
     exact ⟨e x, (e.symm.baseChange R K _ _).injective (by simp [e, hx])⟩
 
-/-- **The norm of a PBW series is the supremum of its coefficients.** The norm on `Û(L)_K` whose
-unit ball is `Û(L)`, the gauge of the image of `Û(L)`, is
-`‖∑ α, c α • u^α‖ = sup_α ‖c α‖`. -/
+/-- **The norm is the supremum of the PBW coefficients.** The norm on `Û(L)_K` whose unit ball is
+`Û(L)`, the gauge of the image of `Û(L)`, sends `y` to `sup_α ‖c α‖`, where `c α` are the PBW
+coefficients of `y`. -/
 theorem latticeGauge_envelopingAdicBaseChange
     (y : K ⊗[R] (Ideal.span {ϖ}).envelopingAdicCompletion L) :
     TauCeti.latticeGauge K (Set.range fun x => (1 : K) ⊗ₜ[R] x) y =
@@ -207,9 +221,42 @@ theorem latticeGauge_envelopingAdicBaseChange
     (fun _ => by
       rw [Set.mem_range,
         b.exists_one_tmul_envelopingAdicCompletion_eq_iff_forall_norm_le_one hR hϖ hϖ₁])
-    (b.tendsto_envelopingAdicBaseChangeCoeff hR hϖ hϖ₁)
-    (fun _ h => b.envelopingAdicBaseChangeCompletion_ext_elem_of_integers hR hϖ hϖ₁ fun α => by
-      simp [h α]) y
+    (b.tendsto_envelopingAdicBaseChangeCoeff hR hϖ hϖ₁) y
+
+/-- **Elements of `Û(L)_K` are convergent PBW series.** For the norm on `Û(L)_K` whose unit ball is
+`Û(L)`, every element `y` is the limit of the partial sums of `∑ α, c α • u^α`, where `c α` are the
+PBW coefficients of `y`. -/
+theorem tendsto_latticeGauge_sub_sum_envelopingAdicBaseChangeCoeff_smul
+    (y : K ⊗[R] (Ideal.span {ϖ}).envelopingAdicCompletion L) :
+    Tendsto (fun t : Finset (ι →₀ ℕ) =>
+      TauCeti.latticeGauge K (Set.range fun x => (1 : K) ⊗ₜ[R] x)
+        (y - ∑ α ∈ t, b.envelopingAdicBaseChangeCoeff (Ideal.span {ϖ}) K α y • (1 : K) ⊗ₜ[R]
+          ((Ideal.span {ϖ}).map (algebraMap R U)).algFiltration.toCompletion (b.pbwBasis α)))
+      atTop (𝓝 0) :=
+  TauCeti.tendsto_latticeGauge_sub_sum_smul _ _
+    (fun _ => by
+      rw [Set.mem_range,
+        b.exists_one_tmul_envelopingAdicCompletion_eq_iff_forall_norm_le_one hR hϖ hϖ₁])
+    (b.tendsto_envelopingAdicBaseChangeCoeff hR hϖ hϖ₁) (fun α => by simp)
+    (fun α β h => by simp [h]) y
+
+/-- **PBW series expansions in `Û(L)_K` are unique.** If the partial sums of `∑ α, c α • u^α`
+converge to `y` for the norm on `Û(L)_K` whose unit ball is `Û(L)`, then the `c α` are the PBW
+coefficients of `y`. -/
+theorem envelopingAdicBaseChangeCoeff_eq_of_tendsto_latticeGauge_sub_sum_smul
+    {y : K ⊗[R] (Ideal.span {ϖ}).envelopingAdicCompletion L} {c : (ι →₀ ℕ) → K}
+    (h : Tendsto (fun t : Finset (ι →₀ ℕ) =>
+      TauCeti.latticeGauge K (Set.range fun x => (1 : K) ⊗ₜ[R] x)
+        (y - ∑ α ∈ t, c α • (1 : K) ⊗ₜ[R]
+          ((Ideal.span {ϖ}).map (algebraMap R U)).algFiltration.toCompletion (b.pbwBasis α)))
+      atTop (𝓝 0))
+    (α : ι →₀ ℕ) : b.envelopingAdicBaseChangeCoeff (Ideal.span {ϖ}) K α y = c α :=
+  TauCeti.apply_eq_of_tendsto_latticeGauge_sub_sum_smul _ _
+    (fun _ => by
+      rw [Set.mem_range,
+        b.exists_one_tmul_envelopingAdicCompletion_eq_iff_forall_norm_le_one hR hϖ hϖ₁])
+    (b.tendsto_envelopingAdicBaseChangeCoeff hR hϖ hϖ₁) (fun α => by simp)
+    (fun α β h => by simp [h]) h α
 
 end Normed
 
