@@ -16,6 +16,7 @@ import Mathlib.RingTheory.PowerSeries.Order
 import TauCeti.Data.Nat.Factorial.Field
 import TauCeti.Order.Partition.Surjection
 import TauCeti.RingTheory.Derivation.Basic
+import TauCeti.RingTheory.PowerSeries.Substitution
 import TauCeti.RingTheory.PowerSeries.Trigonometric
 
 /-!
@@ -60,6 +61,9 @@ labellings (`Finpartition.factorial_mul_sum_prod_parts_eq_sum_prod_fiber`).
   sum over the partitions of `Fin n` into `k` blocks of `∏ B, c #B`.
 * `TauCeti.egf_blockProductSum`: the exponential formula
   `egf (blockProductSum c) = exp (egf c)` for `c 0 = 0`.
+* `TauCeti.egf_sum_mul_pow_eq_exp`: from columns to rows. If `L` has no constant term and
+  `k! ∑ₙ a(n, k) Xⁿ / n! = Lᵏ` for every `k`, then
+  `∑ₙ (∑_{k ≤ n} a(n, k) yᵏ) Xⁿ / n! = exp (y L)`.
 
 ## References
 
@@ -67,6 +71,8 @@ labellings (`Finpartition.factorial_mul_sum_prod_parts_eq_sum_prod_fiber`).
   2009, Theorem II.1, pp. 100–104.
 * Herbert S. Wilf, *generatingfunctionology*, second edition, Academic Press, 1994,
   Theorem 3.4.1, p. 81.
+* B. Braams, `lean-COMB`, file `COMB/Stirling/GeneratingFunction.lean`,
+  <https://github.com/bjbraams/lean-COMB>, from which `TauCeti.egf_sum_mul_pow_eq_exp` is adapted.
 -/
 
 public section
@@ -291,5 +297,20 @@ theorem egf_blockProductSum [CommRing R] [Algebra ℚ R] (c : ℕ → R) (hc : c
     rw [mul_left_comm, factorial_mul_coeff_egf_pow c hc, ← mul_assoc,
       Nat.algebraMap_one_div_mul_natCast_factorial, one_mul]
   rw [key, ← mul_assoc, Nat.algebraMap_one_div_mul_natCast_factorial, one_mul]
+
+/-- **From columns to rows.** Let `L` be a power series without constant term such that
+`k! ∑ₙ a(n, k) Xⁿ / n! = Lᵏ` for every `k`. Then `∑ₙ (∑_{k ≤ n} a(n, k) yᵏ) Xⁿ / n! = exp (y L)`
+for every `y`. -/
+theorem egf_sum_mul_pow_eq_exp [CommRing R] [Algebra ℚ R] (a : ℕ → ℕ → R) (L : R⟦X⟧)
+    (hL : constantCoeff L = 0) (h : ∀ k, (k ! : ℚ) • egf (fun n ↦ a n k) = L ^ k) (y : R) :
+    egf (fun n ↦ ∑ k ∈ range (n + 1), a n k * y ^ k) = (exp R).subst (y • L) := by
+  ext n
+  rw [coeff_subst_eq_sum_range (exp R) (g := y • L) (by simp [hL]), coeff_egf, mul_sum]
+  refine sum_congr rfl fun k _ ↦ ?_
+  rw [smul_pow, ← h k, coeff_smul, coeff_smul, coeff_egf, coeff_exp]
+  -- Only scalar bookkeeping is left: write both scalar actions as products in `R`.
+  simp only [smul_eq_mul, Algebra.smul_def, map_natCast]
+  linear_combination (-(algebraMap ℚ R (1 / n !) * a n k * y ^ k)) *
+    Nat.algebraMap_one_div_mul_natCast_factorial (K := ℚ) (A := R) k
 
 end TauCeti

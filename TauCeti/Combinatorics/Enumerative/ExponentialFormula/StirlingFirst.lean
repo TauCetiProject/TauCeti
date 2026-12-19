@@ -8,7 +8,6 @@ module
 public import Mathlib.RingTheory.PowerSeries.Log
 public import TauCeti.Combinatorics.Enumerative.ExponentialFormula
 public import TauCeti.Combinatorics.Enumerative.Stirling.Basic
-import TauCeti.Data.Nat.Factorial.Field
 import TauCeti.RingTheory.PowerSeries.Log.Basic
 
 /-!
@@ -28,13 +27,14 @@ Both identities are instances of one statement about a triangle `a` with the rec
 series `Fₖ` satisfy `(1 - c X) Fₖ₊₁' = Fₖ`, and the series `Lᵏ / k!` satisfy the same equations
 when `(1 - c X) L' = 1`.
 
-A general step passes from such column series to the generating function of the rows: if `L` has no
-constant term and `k! ∑ₙ a(n, k) Xⁿ / n! = Lᵏ` for every `k`, then
-`∑ₙ (∑_{k ≤ n} a(n, k) yᵏ) Xⁿ / n! = exp (y L)` for every `y`.
+For `c = 1` the series `L = log (1 / (1 - X))` satisfies `(1 - X) L' = 1` by
+`PowerSeries.derivative_logOf_mk_one_mul_one_sub_X`; for `c = -1`, `L = log (1 + X)` satisfies
+`(1 + X) L' = 1` by Mathlib's `PowerSeries.derivative_log_mul_one_add_X`. The general passage from
+column series to the generating function of the rows, `TauCeti.egf_sum_mul_pow_eq_exp`, then gives
+the series of the row polynomials.
 
 ## Main results
 
-* `TauCeti.egf_sum_mul_pow_eq_exp`: the passage from columns to rows.
 * `TauCeti.factorial_smul_egf_stirlingFirst`, `TauCeti.factorial_smul_egf_signedStirlingFirst`: the
   column series of the unsigned and of the signed numbers; `TauCeti.egf_stirlingFirst` states both.
 * `TauCeti.egf_sum_stirlingFirst_mul_pow`, `TauCeti.egf_sum_signedStirlingFirst_mul_pow`: the
@@ -47,8 +47,7 @@ constant term and `k! ∑ₙ a(n, k) Xⁿ / n! = Lᵏ` for every `k`, then
 * Ch. A. Charalambides, *Enumerative Combinatorics*, Chapman & Hall/CRC, 2002, Theorem 8.3, (8.16),
   p. 282, and Corollary 8.1, (8.18), p. 283.
 * B. Braams, `lean-COMB`, file `COMB/Stirling/GeneratingFunction.lean`,
-  <https://github.com/bjbraams/lean-COMB>, from which the unsigned case and the passage from
-  columns to rows are adapted.
+  <https://github.com/bjbraams/lean-COMB>, from which the unsigned case is adapted.
 -/
 
 public section
@@ -60,20 +59,6 @@ open scoped Nat
 namespace TauCeti
 
 variable {A : Type*} [CommRing A] [Algebra ℚ A]
-
-/-- **From columns to rows.** Let `L` be a power series without constant term such that
-`k! ∑ₙ a(n, k) Xⁿ / n! = Lᵏ` for every `k`. Then `∑ₙ (∑_{k ≤ n} a(n, k) yᵏ) Xⁿ / n! = exp (y L)`
-for every `y`. -/
-theorem egf_sum_mul_pow_eq_exp (a : ℕ → ℕ → A) (L : A⟦X⟧) (hL : constantCoeff L = 0)
-    (h : ∀ k, (k ! : ℚ) • egf (fun n ↦ a n k) = L ^ k) (y : A) :
-    egf (fun n ↦ ∑ k ∈ range (n + 1), a n k * y ^ k) = (exp A).subst (y • L) := by
-  ext n
-  rw [coeff_subst_eq_sum_range (exp A) (g := y • L) (by simp [hL]), coeff_egf, mul_sum]
-  refine sum_congr rfl fun k _ ↦ ?_
-  rw [smul_pow, ← h k, coeff_smul, coeff_smul, coeff_egf, coeff_exp, Algebra.smul_def (k ! : ℚ),
-    map_natCast, smul_eq_mul, smul_eq_mul]
-  linear_combination (-(algebraMap ℚ A (1 / n !) * a n k * y ^ k)) *
-    Nat.algebraMap_one_div_mul_natCast_factorial (K := ℚ) (A := A) k
 
 /-- The column series of a triangle with the recurrence
 `a (n + 1) (k + 1) = a n k + c n a n (k + 1)` and the boundary values `a 0 0 = 1`, `a (n + 1) 0 = 0`
@@ -102,27 +87,15 @@ private theorem factorial_smul_egf_eq_pow (a : ℕ → ℕ → A) (c : A) (L : A
       ext n
       simp only [map_sub, coeff_C_mul, coeff_egf, hrec]
       ring
-    have hfac : ((k + 1) ! : ℚ) • egf (fun n ↦ a n (k + 1)) =
-        ((k + 1 : ℕ) : A⟦X⟧) * ((k ! : ℚ) • egf fun n ↦ a n (k + 1)) := by
-      rw [← nsmul_eq_mul, ← Nat.cast_smul_eq_nsmul ℚ, smul_smul, Nat.factorial_succ, Nat.cast_mul]
+    -- `(k + 1)! Fₖ₊₁` has the derivative `(k + 1) k! Fₖ₊₁'`.
+    have hder : d⁄dX (((k + 1) ! : ℚ) • egf fun n ↦ a n (k + 1)) =
+        ((k + 1 : ℕ) : A⟦X⟧) * ((k ! : ℚ) • d⁄dX (egf fun n ↦ a n (k + 1))) := by
+      simp [Nat.factorial_succ, Algebra.smul_def]
+      ring
     have hunit : IsUnit (1 - C c * X : A⟦X⟧) := .of_mul_eq_one_right _ hdL
     refine derivative.ext (hunit.mul_right_cancel ?_) (by simp [hL, h0k])
-    rw [hfac, Derivation.leibniz, Derivation.map_natCast, smul_zero, add_zero, smul_eq_mul,
-      Derivation.map_smul_of_tower, derivative_pow, add_tsub_cancel_right, mul_assoc,
-      smul_mul_assoc, hcol, ih]
+    rw [hder, mul_assoc, smul_mul_assoc, hcol, ih, derivative_pow, add_tsub_cancel_right]
     linear_combination (-((k + 1 : ℕ) : A⟦X⟧) * L ^ k) * hdL
-
-/-- The derivative of `log (1 / (1 - X))` is the inverse of `1 - X`. -/
-private theorem derivative_logOf_mk_one_mul_one_sub_X :
-    d⁄dX (logOf (mk 1 : A⟦X⟧)) * (1 - X) = 1 := by
-  have hlog := logDeriv_mul (mk 1 : A⟦X⟧) (by simp)
-  have hgeom : (mk 1 : A⟦X⟧) * (1 - X) = 1 := mk_one_mul_one_sub_eq_one A
-  have hder := congrArg (d⁄dX) hgeom
-  rw [Derivation.leibniz, map_sub, derivative_X, Derivation.map_one_eq_zero, smul_eq_mul,
-    smul_eq_mul] at hder
-  rw [logDeriv_def] at hlog
-  linear_combination (1 - d⁄dX (logOf (mk 1 : A⟦X⟧)) * (1 - X)) * hgeom +
-    (1 - X) ^ 2 * hlog + (1 - X) * hder
 
 /-- **Exponential generating function of the unsigned Stirling numbers of the first kind**
 (Graham–Knuth–Patashnik, (7.50); Charalambides, (8.18)). For every `k`,
