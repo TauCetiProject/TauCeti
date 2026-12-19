@@ -12,8 +12,8 @@ import Mathlib.Analysis.Calculus.Deriv.Shift
 import Mathlib.Analysis.Complex.RealDeriv
 import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
 import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
-import TauCeti.Algebra.Order.BigOperators.ArithmeticProgression
 import TauCeti.Analysis.Calculus.FDeriv.RadialField
+import TauCeti.Analysis.SpecialFunctions.Pow.Norm
 
 /-!
 # Mixed coordinate derivatives of complex powers of `a + ‖ξ‖²`
@@ -195,21 +195,24 @@ theorem norm_pow_mul_norm_addNormSqCpowMixedDeriv_mul_I_le {a : ℝ} (ha : 0 ≤
   simpa using norm_pow_mul_norm_addNormSqCpowMixedDeriv_le ha (s * I) A ξ
 
 /-- The constants of `TauCeti.norm_pow_mul_norm_addNormSqCpowMixedDeriv_le`, summed over all sets
-of coordinates, are at most `(‖z‖ + d) ^ d` in dimension `d`. -/
+of coordinates, are at most `(‖z‖ + d) ^ d` in dimension `d`. Each constant is bounded by
+`TauCeti.prod_norm_sub_two_mul_natCast_le`, and the binomial theorem sums the bounds. -/
 theorem sum_prod_range_norm_sub_two_mul_le (z : ℂ) :
     ∑ A : Finset ι, ∏ k ∈ range #A, ‖z - 2 * k‖ ≤ (‖z‖ + Fintype.card ι) ^ Fintype.card ι := by
   classical
   calc ∑ A : Finset ι, ∏ k ∈ range #A, ‖z - 2 * k‖
-      ≤ ∑ A ∈ (univ : Finset ι).powerset, ∏ k ∈ range #A, (‖z‖ + 2 * k) := by
-        rw [powerset_univ]
-        gcongr with A _ k
-        refine (norm_sub_le _ _).trans_eq ?_
-        simp
-    _ ≤ ∏ k ∈ range (Fintype.card ι), ((‖z‖ + 1) + 2 * k) :=
-        sum_powerset_prod_range_add_mul_le (norm_nonneg z) zero_le_two univ
-    _ ≤ (‖z‖ + 1 + 2 * (Fintype.card ι - 1) / 2) ^ Fintype.card ι :=
-        prod_range_add_mul_le_pow fun k _ ↦ by positivity
-    _ = (‖z‖ + Fintype.card ι) ^ Fintype.card ι := by ring
+      ≤ ∑ A : Finset ι, (‖z‖ + Fintype.card ι - 1) ^ #A := by
+        gcongr with A
+        rw [← Fin.prod_univ_eq_prod_range (fun k : ℕ ↦ ‖z - 2 * k‖)]
+        refine (prod_norm_sub_two_mul_natCast_le z #A).trans ?_
+        rcases A.eq_empty_or_nonempty with rfl | hA
+        · simp
+        have hA1 : (1 : ℝ) ≤ #A := by exact_mod_cast hA.card_pos
+        have hAd : (#A : ℝ) ≤ Fintype.card ι := by exact_mod_cast card_le_univ A
+        gcongr
+        linarith [norm_nonneg z]
+    _ = (‖z‖ + Fintype.card ι) ^ Fintype.card ι := by
+        simpa using sum_pow_mul_eq_add_pow (‖z‖ + Fintype.card ι - 1) (1 : ℝ) (univ : Finset ι)
 
 end Cpow
 
