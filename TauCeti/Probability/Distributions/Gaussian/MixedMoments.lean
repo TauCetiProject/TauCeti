@@ -280,12 +280,9 @@ theorem integral_sub_sq_mul_sub_sq (hXY : HasGaussianLaw (fun ω ↦ (X ω, Y ω
 
 /-- The square of a real Gaussian random variable is square integrable. -/
 theorem memLp_sq {X : Ω → ℝ} (hX : HasGaussianLaw X P) : MemLp (fun ω ↦ X ω ^ 2) 2 P := by
-  have h4 : MemLp X (4 : ℕ) P := hX.memLp (by simp)
-  refine (memLp_two_iff_integrable_sq (h4.aestronglyMeasurable.pow 2)).2 ?_
-  refine (h4.integrable_norm_pow (by simp)).congr (ae_of_all _ fun ω ↦ ?_)
-  simp only [Real.norm_eq_abs, Pi.pow_apply]
-  rw [← pow_mul]
-  exact Even.pow_abs (by decide) _
+  have h := (hX.memLp (p := 4) (by simp)).norm_rpow_div (q := 2) (by simp) (by simp)
+  simp only [ENNReal.toReal_ofNat, Real.rpow_two, Real.norm_eq_abs, sq_abs] at h
+  rwa [((ENNReal.eq_div_iff (by simp) (by simp)).2 (by norm_num) : (2 : ℝ≥0∞) = 4 / 2).symm] at h
 
 /-- The centred square of a real Gaussian random variable is square integrable. -/
 theorem memLp_sub_integral_sq {X : Ω → ℝ} (hX : HasGaussianLaw X P) :

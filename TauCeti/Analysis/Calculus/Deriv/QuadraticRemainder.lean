@@ -45,47 +45,33 @@ namespace TauCeti
 
 /-- If `φ s / s → 0` as `s → 0⁺` and `|φ (2 s) / (2 s) - φ s / s| ≤ M s` for `0 < s ≤ 1 / 2`, then
 `|φ t| ≤ M t²` for `0 < t ≤ 1`: sum the increments of `φ s / s` over the points `t / 2 ^ k`. -/
-theorem abs_le_mul_sq_of_abs_div_sub_div_le {φ : ℝ → ℝ} {M : ℝ} (hM : 0 ≤ M)
+theorem abs_le_mul_sq_of_abs_div_sub_div_le {φ : ℝ → ℝ} {M : ℝ}
     (hlim : Tendsto (fun s ↦ φ s / s) (𝓝[>] 0) (𝓝 0))
     (hstep : ∀ s, 0 < s → 2 * s ≤ 1 → |φ (2 * s) / (2 * s) - φ s / s| ≤ M * s)
     {t : ℝ} (ht0 : 0 < t) (ht1 : t ≤ 1) : |φ t| ≤ M * t ^ 2 := by
-  have hiter (k : ℕ) :
-      |φ t / t - φ (t * (1 / 2) ^ k) / (t * (1 / 2) ^ k)| ≤ M * t * (1 - (1 / 2) ^ k) := by
-    induction k with
-    | zero => simp
-    | succ k ih =>
-      have hs : 0 < t * (1 / 2) ^ (k + 1) := by positivity
-      have h2s : 2 * (t * (1 / 2) ^ (k + 1)) = t * (1 / 2) ^ k := by
-        rw [pow_succ]
-        ring
-      have hle : t * (1 / 2) ^ k ≤ 1 := by
-        calc t * (1 / 2) ^ k ≤ 1 * 1 :=
-              mul_le_mul ht1 (pow_le_one₀ (by norm_num) (by norm_num)) (by positivity) zero_le_one
-          _ = 1 := one_mul 1
-      have h := hstep _ hs (h2s ▸ hle)
-      rw [h2s] at h
-      calc _ ≤ |φ t / t - φ (t * (1 / 2) ^ k) / (t * (1 / 2) ^ k)| +
-            |φ (t * (1 / 2) ^ k) / (t * (1 / 2) ^ k) -
-              φ (t * (1 / 2) ^ (k + 1)) / (t * (1 / 2) ^ (k + 1))| := abs_sub_le _ _ _
-        _ ≤ M * t * (1 - (1 / 2) ^ k) + M * (t * (1 / 2) ^ (k + 1)) := add_le_add ih h
-        _ = M * t * (1 - (1 / 2) ^ (k + 1)) := by
-          rw [pow_succ]
-          ring
   have hu : Tendsto (fun k : ℕ ↦ t * (1 / 2) ^ k) atTop (𝓝[>] 0) := by
     refine tendsto_nhdsWithin_iff.2 ⟨?_, Eventually.of_forall fun k ↦ Set.mem_Ioi.2 (by positivity)⟩
     simpa using (tendsto_pow_atTop_nhds_zero_of_lt_one (r := (1 / 2 : ℝ)) (by norm_num)
       (by norm_num)).const_mul t
-  have hl := ((hlim.comp hu).abs).const_add (M * t)
-  rw [abs_zero, add_zero] at hl
-  have hρ : |φ t / t| ≤ M * t := by
-    refine ge_of_tendsto' hl fun k ↦ ?_
-    have h1 := abs_sub_abs_le_abs_sub (φ t / t) (φ (t * (1 / 2) ^ k) / (t * (1 / 2) ^ k))
-    have h2 : M * t * (1 - (1 / 2) ^ k) ≤ M * t := by
-      nlinarith [pow_nonneg (by norm_num : (0 : ℝ) ≤ 1 / 2) k, mul_nonneg hM ht0.le]
-    simp only [Function.comp_apply]
-    linarith [hiter k]
+  have hdist (k : ℕ) : dist (φ (t * (1 / 2) ^ k) / (t * (1 / 2) ^ k))
+      (φ (t * (1 / 2) ^ (k + 1)) / (t * (1 / 2) ^ (k + 1))) ≤ M * t / 2 * (1 / 2) ^ k := by
+    have h2s : 2 * (t * (1 / 2) ^ (k + 1)) = t * (1 / 2) ^ k := by
+      rw [pow_succ]
+      ring
+    have hle : t * (1 / 2) ^ k ≤ 1 := by
+      calc t * (1 / 2) ^ k ≤ 1 * 1 :=
+            mul_le_mul ht1 (pow_le_one₀ (by norm_num) (by norm_num)) (by positivity) zero_le_one
+        _ = 1 := one_mul 1
+    have h := hstep _ (by positivity) (h2s ▸ hle)
+    rw [h2s] at h
+    rw [Real.dist_eq]
+    convert h using 1
+    rw [pow_succ]
+    ring
+  have hρ := dist_le_of_le_geometric_of_tendsto₀ _ _ (by norm_num) hdist (hlim.comp hu)
+  simp only [pow_zero, mul_one, Real.dist_eq, sub_zero] at hρ
   rw [abs_div, abs_of_pos ht0, div_le_iff₀ ht0] at hρ
-  linarith
+  exact hρ.trans_eq (by ring)
 
 /-- **Expansion at the origin.** If `K(t) = C - D |t| + o(|t|)` and `K` is twice
 continuously differentiable on `(0, 1]` with bounded second derivative there, then `K 0 = C`,
@@ -118,7 +104,7 @@ theorem exists_sq_bounds_of_isLittleO_of_contDiffOn {K : ℝ → ℝ} {C D : ℝ
   rcases ht.1.eq_or_lt with rfl | htpos
   · simp [hC]
   -- For `φ s = K s - (C - D s)`, the second difference at `(s, s)` is `φ (2 s) - 2 φ s`.
-  refine (abs_le_mul_sq_of_abs_div_sub_div_le (φ := fun s ↦ K s - (C - D * s)) hM0 ?_
+  refine (abs_le_mul_sq_of_abs_div_sub_div_le (φ := fun s ↦ K s - (C - D * s)) ?_
     (fun s hs hs1 ↦ ?_) htpos ht.2)
   · refine (hK.tendsto_div_nhds_zero.mono_left nhdsWithin_le_nhds).congr'
       (eventually_nhdsWithin_of_forall fun s (hs : 0 < s) ↦ ?_)
