@@ -149,11 +149,7 @@ theorem IsSuperharmonicOn.add_const [μ.IsOpenPosMeasure] (hs : IsSuperharmonicO
     hs.lowerSemicontinuousOn fun _ _ h ↦ add_le_add_left h _
   ne_bot x hx := EReal.add_ne_bot_iff.2 ⟨hs.ne_bot x hx, EReal.coe_ne_bot c⟩
   ballMean_le x r hr hsub := by
-    have hneg (a : EReal) : a - ((-c : ℝ) : EReal) = a + c := by
-      rw [sub_eq_add_neg, EReal.coe_neg, neg_neg]
-    have h := (continuousOn_const (c := -c)).ballMean_sub_coe (s := s) (x := x) (r := r) (μ := μ)
-    simp only [hneg, setAverage_const (measure_ball_pos μ x hr).ne' measure_ball_lt_top.ne] at h
-    rw [h]
+    rw [ballMean_add_const (measure_ball_pos μ x hr).ne']
     exact add_le_add_left (hs.ballMean_le hr hsub) _
   exists_ne_top x hx := by
     obtain ⟨y, hy, hfin⟩ := hs.exists_ne_top x hx
