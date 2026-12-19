@@ -6,11 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Complex.Circle
-public import TauCeti.Analysis.Matrix.EuclideanLin
 public import TauCeti.Geometry.Calibrated.SpecialLagrangian
 public import TauCeti.Geometry.Manifold.Instances.Stiefel.EqualityLocus
+public import TauCeti.Geometry.Manifold.Instances.Stiefel.UnitaryGroup
 public import TauCeti.Geometry.Symplectic.Complex.ImInner.Basic
 import TauCeti.Analysis.InnerProductSpace.Orthonormal.Complex
+import TauCeti.Topology.Grassmannian.FrameQuotient
 
 /-!
 # The oriented Lagrangian Grassmannian of `ℂⁿ` and its phase
@@ -42,7 +43,6 @@ possible oriented tangent planes of special Lagrangian submanifolds of phase `θ
 * `TauCeti.orientedLagrangianGrassmannian n`: the oriented Lagrangian planes of `ℂⁿ`.
 * `TauCeti.lagrangianPhase`: the phase `Ω(v₁, …, vₙ)` of an oriented Lagrangian plane, for a
   positively oriented orthonormal frame `v` of the plane.
-* `Matrix.UnitaryGroup.columnFrame`: the unitary frame of columns of a unitary matrix.
 
 ## Main results
 
@@ -74,43 +74,6 @@ noncomputable section
 
 open Module TauCeti TauCeti.OrientedGrassmannian ContinuousAlternatingMap
 open scoped InnerProductSpace
-
-namespace Matrix.UnitaryGroup
-
-variable {n : ℕ}
-
-/-- The **columns of a unitary matrix**, as a unitary, hence orthonormal, frame of `ℂⁿ`: the images
-of the standard basis vectors under the matrix. -/
-def columnFrame (A : unitaryGroup (Fin n) ℂ) : stiefel (EuclideanSpace ℂ (Fin n)) n :=
-  ⟨fun j ↦ toLinearIsometryEquiv A (EuclideanSpace.single j 1),
-    mem_stiefel_iff.2 <| by
-      simpa [Function.comp_def] using
-        ((EuclideanSpace.basisFun (Fin n) ℂ).orthonormal.comp_linearIsometryEquiv
-          (toLinearIsometryEquiv A)).real⟩
-
-/-- The vector `j` of the frame of columns of a unitary matrix is its column `j`. -/
-@[simp]
-theorem columnFrame_apply (A : unitaryGroup (Fin n) ℂ) (j : Fin n) :
-    (columnFrame A : Fin n → EuclideanSpace ℂ (Fin n)) j =
-      WithLp.toLp 2 ((A : Matrix (Fin n) (Fin n) ℂ).col j) :=
-  toLinearIsometryEquiv_single A j
-
-/-- The columns of a unitary matrix are complex orthonormal. -/
-theorem orthonormal_columnFrame (A : unitaryGroup (Fin n) ℂ) :
-    Orthonormal ℂ (columnFrame A : Fin n → EuclideanSpace ℂ (Fin n)) := by
-  convert (EuclideanSpace.basisFun (Fin n) ℂ).orthonormal.comp_linearIsometryEquiv
-    (toLinearIsometryEquiv A) using 1
-  funext j
-  simp [columnFrame]
-
-/-- The frame of columns depends continuously on the unitary matrix. -/
-@[fun_prop]
-theorem continuous_columnFrame :
-    Continuous (columnFrame : unitaryGroup (Fin n) ℂ → stiefel (EuclideanSpace ℂ (Fin n)) n) :=
-  Continuous.subtype_mk (continuous_pi fun j ↦
-    continuous_toLinearIsometryEquiv_apply (EuclideanSpace.single j 1)) _
-
-end Matrix.UnitaryGroup
 
 namespace TauCeti
 
@@ -279,7 +242,7 @@ theorem standardComplexVolume_columnFrame (A : Matrix.unitaryGroup (Fin n) ℂ) 
       (toLinearIsometryEquiv A).toLinearIsometry.toLinearMap ∘
         EuclideanSpace.basisFun (Fin n) ℂ := by
     funext j
-    simp [columnFrame]
+    simp
   rw [h, standardComplexVolume_comp_linearMap, det_toLinearIsometryEquiv,
     standardComplexVolume_basisFun, mul_one]
 
@@ -308,17 +271,12 @@ theorem exists_ofStiefel_columnFrame_eq [NeZero n]
     ∃ A : Matrix.unitaryGroup (Fin n) ℂ, ofStiefel (columnFrame A) = p := by
   obtain ⟨v, rfl⟩ := ofStiefel_surjective p
   have hv := ofStiefel_mem_orientedLagrangianGrassmannian_iff_orthonormal.1 hp
-  set w : Fin n → EuclideanSpace ℂ (Fin n) := (v : Fin n → EuclideanSpace ℂ (Fin n))
-  let A : Matrix (Fin n) (Fin n) ℂ := Matrix.of fun i j ↦ w j i
-  have hA : A ∈ Matrix.unitaryGroup (Fin n) ℂ := by
-    rw [Matrix.mem_unitaryGroup_iff']
-    ext i j
-    have h := orthonormal_iff_ite.1 hv i j
-    rw [PiLp.inner_apply] at h
-    simpa [A, Matrix.mul_apply, Matrix.one_apply, mul_comm] using h
-  refine ⟨⟨A, hA⟩, congrArg ofStiefel (Subtype.ext (funext fun j ↦ ?_))⟩
+  let f : finiteOrthonormalFrame ℂ n n := ⟨fun j ↦ ((v : Fin n → EuclideanSpace ℂ (Fin n)) j).ofLp,
+    by simpa using hv⟩
+  refine ⟨(finiteOrthonormalFrame.unitaryHomeomorph ℂ n).symm f,
+    congrArg ofStiefel (Subtype.ext (funext fun j ↦ ?_))⟩
   ext i
-  simp [A, w]
+  simp [f]
 
 /-- **The fibres of `A ↦ A ℝⁿ` are the cosets of `SO(n)`.** Two unitary matrices span the same
 oriented Lagrangian plane exactly when one is the other times a real special orthogonal matrix. -/
