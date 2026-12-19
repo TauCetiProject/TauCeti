@@ -41,15 +41,32 @@ theorem exists_strictMono_forall_eventually_mem (hl : (l ⊓ cofinite).NeBot)
   obtain ⟨φ, hφ, hφL⟩ := subseq_tendsto_of_neBot this
   exact ⟨φ, hφ, fun m ↦ hφL (mem_iInf_of_mem m (mem_principal_self _))⟩
 
+/-- A diagonal subsequence can meet an extra constraint at every step while retaining
+all the prescribed limits. Each constraint need only hold eventually along the filter. -/
+theorem exists_strictMono_forall_mem_and_tendsto (hl : (l ⊓ cofinite).NeBot)
+    {ι : Type*} [Countable ι] {α : ι → Type*} {u : ∀ m, ℕ → α m} {L : ∀ m, Filter (α m)}
+    [∀ m, (L m).IsCountablyGenerated] (h : ∀ m, Tendsto (u m) l (L m))
+    {S : ℕ → Set ℕ} (hS : ∀ j, S j ∈ l) :
+    ∃ φ : ℕ → ℕ, StrictMono φ ∧ (∀ j, φ j ∈ S j) ∧ ∀ m, Tendsto (u m ∘ φ) atTop (L m) := by
+  choose B hB using fun m ↦ (L m).exists_antitone_basis
+  let T : (ι × ℕ) ⊕ ℕ → Set ℕ := Sum.elim (fun p ↦ u p.1 ⁻¹' B p.1 p.2) S
+  have hT : ∀ i, T i ∈ l := by
+    rintro (⟨m, k⟩ | j)
+    · exact h m ((hB m).mem k)
+    · exact hS j
+  obtain ⟨φ, hφ, hmem⟩ := exists_strictMono_forall_eventually_mem hl hT
+  obtain ⟨ψ, hψ, hψS⟩ := extraction_forall_of_eventually fun j ↦ hmem (.inr j)
+  refine ⟨φ ∘ ψ, hφ.comp hψ, hψS, fun m ↦ (hB m).tendsto_right_iff.2 fun k _ ↦ ?_⟩
+  exact hψ.tendsto_atTop.eventually (hmem (.inl (m, k)))
+
 /-- Countably many limits along a filter on `ℕ` whose intersection with cofinite is nontrivial,
 into countably generated filters, hold along one strictly increasing sequence. -/
 theorem exists_strictMono_forall_tendsto (hl : (l ⊓ cofinite).NeBot)
     {ι : Type*} [Countable ι] {α : ι → Type*} {u : ∀ m, ℕ → α m} {L : ∀ m, Filter (α m)}
     [∀ m, (L m).IsCountablyGenerated] (h : ∀ m, Tendsto (u m) l (L m)) :
     ∃ φ : ℕ → ℕ, StrictMono φ ∧ ∀ m, Tendsto (u m ∘ φ) atTop (L m) := by
-  choose B hB using fun m ↦ (L m).exists_antitone_basis
-  obtain ⟨φ, hφ, hmem⟩ := exists_strictMono_forall_eventually_mem hl
-    (T := fun p : ι × ℕ ↦ u p.1 ⁻¹' B p.1 p.2) fun p ↦ h p.1 ((hB p.1).mem p.2)
-  exact ⟨φ, hφ, fun m ↦ (hB m).tendsto_right_iff.2 fun k _ ↦ hmem (m, k)⟩
+  obtain ⟨φ, hφ, _, hφu⟩ := exists_strictMono_forall_mem_and_tendsto hl h
+    (S := fun _ ↦ Set.univ) (fun _ ↦ univ_mem)
+  exact ⟨φ, hφ, hφu⟩
 
 end Filter
