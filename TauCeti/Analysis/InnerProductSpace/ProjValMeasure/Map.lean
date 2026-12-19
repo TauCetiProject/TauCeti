@@ -82,6 +82,40 @@ theorem map_id (P : ProjValMeasure X H) :
   intro B hB
   simp only [map_proj, Set.preimage_id]
 
+/-- Two measurable maps into a countably separated space transport a PVM to the same measure
+exactly when they agree PVM-almost everywhere. -/
+theorem map_eq_map_iff [MeasurableSpace.CountablySeparated Y] (P : ProjValMeasure X H)
+    {f g : X → Y} (hf : Measurable f) (hg : Measurable g) :
+    P.map f hf = P.map g hg ↔ f =ᶠ[P.ae] g := by
+  refine ⟨fun h => ?_, P.map_congr_ae hf hg⟩
+  -- Equal projections of two measurable sets make each of their set differences PVM-null.
+  have hdiff : ∀ {A B : Set X} (hA : MeasurableSet A) (hB : MeasurableSet B),
+      P.proj A hA = P.proj B hB → (A \ B)ᶜ ∈ P.ae := by
+    intro A B hA hB hAB
+    refine (P.proj_eq_zero_iff_compl_mem_ae _ (hA.diff hB)).mp ?_
+    rw [P.proj_congr (Set.sdiff_eq A B) (hA.diff hB) (hA.inter hB.compl),
+      ← P.proj_inter A Bᶜ hA hB.compl, hAB,
+      P.proj_mul_eq_zero_of_disjoint hB hB.compl disjoint_compl_right]
+  -- Each diagonal measure has the countable intersection property, so the separating family
+  -- argument applies to it; PVM-almost everywhere is exactly diagonal-almost everywhere for all.
+  rw [Filter.EventuallyEq, P.eventually_ae_iff fun x => f x = g x]
+  intro ξ
+  refine Filter.EventuallyEq.of_forall_separating_preimage MeasurableSet fun U hU => ?_
+  have hAB : P.proj (f ⁻¹' U) (hf hU) = P.proj (g ⁻¹' U) (hg hU) :=
+    congrArg (fun Q : ProjValMeasure Y H => Q.proj U hU) h
+  rw [Filter.eventuallyEqSet_iff]
+  filter_upwards [P.ae_diag_le_ae ξ (hdiff (hf hU) (hg hU) hAB),
+    P.ae_diag_le_ae ξ (hdiff (hg hU) (hf hU) hAB.symm)] with x hx hx'
+  simp only [Set.mem_compl_iff, Set.mem_sdiff, not_and, not_not] at hx hx'
+  exact ⟨hx, hx'⟩
+
+/-- A measurable self-map of a countably separated space preserves a PVM exactly when it
+agrees PVM-almost everywhere with the identity. -/
+theorem map_eq_self_iff [MeasurableSpace.CountablySeparated X] (P : ProjValMeasure X H)
+    {f : X → X} (hf : Measurable f) :
+    P.map f hf = P ↔ f =ᶠ[P.ae] id := by
+  simpa only [map_id] using P.map_eq_map_iff hf measurable_id
+
 /-- Transport along two measurable maps equals transport along their composition. -/
 @[simp]
 theorem map_map (P : ProjValMeasure X H) (f : X → Y) (g : Y → Z)
