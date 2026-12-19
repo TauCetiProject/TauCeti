@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Matrix.Bilinear
+import Mathlib.Algebra.Module.NatInt
 
 /-!
 # Biadditive matrix operations
