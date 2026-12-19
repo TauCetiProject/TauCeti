@@ -19,7 +19,8 @@ Let a group `G` act trivially on a commutative group `M`, and let `f` be a multi
 
 It satisfies `b_a(g, h) * b_a(gh, l) = b_a(g, hl) * b_{g⁻¹ag}(h, l)`. Thus `b` is a `2`-cocycle of
 `G` with values in the functions on `G`, where `G` acts on itself by conjugation. These scalars
-appear in the multiplication of the twisted double of a finite group.
+appear in the multiplication of the twisted double of a finite group. This transgression is not the
+Hochschild–Serre transgression `H¹(N, M)^{G⧸N} → H²(G⧸N, M^N)`.
 
 ## Main definitions
 
@@ -38,8 +39,13 @@ appear in the multiplication of the twisted double of a finite group.
 
 ## References
 
+* R. Dijkgraaf, V. Pasquier and P. Roche, *Quasi Hopf algebras, group cohomology and orbifold
+  models*, Nucl. Phys. B Proc. Suppl. 18B (1990), 60–72, for the twisted double.
+* A. Coste, T. Gannon and P. Ruelle, *Finite Group Modular Data*, arXiv:hep-th/0001158v2,
+  equation (5.15), for the function `b` and its cocycle identity.
 * C. Goff and G. Mason, *Generalized Twisted Quantum Doubles and the McKay Correspondence*,
-  arXiv:0912.0300 (2009), §2.
+  arXiv:0912.0300 (2009), §2. The denominator printed there has other arguments than the one in
+  this file.
 -/
 
 public section
