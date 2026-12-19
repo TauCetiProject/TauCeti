@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Distribution.SchwartzSpace.Fourier
 public import Mathlib.Analysis.InnerProductSpace.Adjoint
 public import Mathlib.LinearAlgebra.QuadraticForm.Signature
 import Mathlib.Analysis.InnerProductSpace.Spectrum
+import TauCeti.Analysis.Complex.Sqrt
 import TauCeti.Analysis.Distribution.SchwartzSpace.Fourier
 import TauCeti.Analysis.InnerProductSpace.CourantFischer.Basic
 import TauCeti.Analysis.InnerProductSpace.Spectrum
@@ -45,10 +46,12 @@ In an orthonormal eigenbasis `v` of `Q`, with eigenvalues `μᵢ`, the phase is
 Gaussian `exp (-∑ βᵢ ⟪vᵢ, x⟫²)` with `βᵢ = π ε - i t μᵢ / 2`, whose Fourier transform is a product
 of one-dimensional Gaussians (`TauCeti.fourier_cexp_neg_sum_mul_inner_sq`). The pairing identity
 `∫ g a = ∫ 𝓕⁻ g · 𝓕 a` (`MeasureTheory.Integrable.integral_mul_eq_integral_fourierInv_mul_fourier`)
-moves the damped integral to the Fourier side, where every factor
-`(π / βᵢ)^{1/2} exp (-π² ⟪vᵢ, ξ⟫² / βᵢ)` is bounded by `(2π / (t |μᵢ|))^{1/2}` uniformly in
-`ε > 0`. Dominated convergence on both sides lets `ε → 0⁺`. At `ε = 0` the principal square root
-of `π / βᵢ = 2π i / (t μᵢ)` is `(2π / (t |μᵢ|))^{1/2} exp (± i π / 4)`, with the sign of `μᵢ`;
+moves the damped integral to the Fourier side (`TauCeti.integral_cexp_neg_sum_mul_inner_sq_mul`),
+where every factor `(π / βᵢ)^{1/2} exp (-π² ⟪vᵢ, ξ⟫² / βᵢ)` is bounded by `(2π / (t |μᵢ|))^{1/2}`
+uniformly in `ε > 0` (`TauCeti.norm_pi_div_cpow_mul_cexp_le`). Dominated convergence on both sides
+lets `ε → 0⁺`. At `ε = 0` the principal square root of `π / βᵢ = 2π i / (t μᵢ)` is
+`(2π / (t |μᵢ|))^{1/2} exp (± i π / 4)`, with the sign of `μᵢ`
+(`Complex.ofReal_mul_I_cpow_one_half`);
 the product of the eigenvalues is `det Q`, and the number of negative ones is `sigNeg q` by
 Sylvester's law of inertia (`LinearMap.IsSymmetric.sigNeg_eq_ncard_eigenvalues_neg`).
 
@@ -73,18 +76,6 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDim
 namespace TauCeti
 
 section Fresnel
-
-/-- Pairing the damped Gaussian `exp (-∑ βᵢ ⟪vᵢ, x⟫²)` with a Schwartz function, on the Fourier
-side. -/
-private theorem integral_cexp_neg_sum_mul_inner_sq_mul {ι : Type*} [Fintype ι]
-    (v : OrthonormalBasis ι ℝ E) {β : ι → ℂ} (hβ : ∀ i, 0 < (β i).re) (a : 𝓢(E, ℂ)) :
-    ∫ x, cexp (-∑ i, β i * (⟪v i, x⟫ : ℂ) ^ 2) * a x =
-      ∫ ξ, (∏ i, (π / β i) ^ (1 / 2 : ℂ) * cexp (-π ^ 2 * (⟪v i, ξ⟫ : ℂ) ^ 2 / β i)) *
-        𝓕 (a : E → ℂ) ξ := by
-  rw [(integrable_cexp_neg_sum_mul_inner_sq v hβ).integral_mul_eq_integral_fourierInv_mul_fourier]
-  congr 1 with ξ
-  rw [Real.fourierInv_eq_fourier_neg, fourier_cexp_neg_sum_mul_inner_sq v hβ]
-  simp [inner_neg_right]
 
 /-- The Gaussian damping `exp (-π ε ∑ ⟪vᵢ, x⟫²)` disappears as `ε → 0⁺`. -/
 private theorem tendsto_integral_cexp_damped_mul {n : ℕ} (v : OrthonormalBasis (Fin n) ℝ E)
@@ -115,21 +106,6 @@ private theorem tendsto_integral_cexp_damped_mul {n : ℕ} (v : OrthonormalBasis
     rw [Finset.sum_mul]
     congr 2
     exact Finset.sum_congr rfl fun i _ ↦ by ring
-
-/-- One factor of the transformed Gaussian is bounded by `(π / |im b|) ^ (1 / 2)` as long as
-`re b ≥ 0`, uniformly in the damping. -/
-private theorem norm_cpow_mul_cexp_le {b : ℂ} (hb : 0 ≤ b.re) (him : b.im ≠ 0) (y : ℝ) :
-    ‖(π / b) ^ (1 / 2 : ℂ) * cexp (-π ^ 2 * (y : ℂ) ^ 2 / b)‖ ≤ (π / |b.im|) ^ (1 / 2 : ℝ) := by
-  rw [norm_mul, show (1 / 2 : ℂ) = ((1 / 2 : ℝ) : ℂ) by push_cast; rfl, norm_cpow_real,
-    norm_div, norm_real, Real.norm_of_nonneg Real.pi_pos.le]
-  refine (mul_le_mul ?_ ?_ (norm_nonneg _) (by positivity)).trans (mul_one _).le
-  · gcongr
-    exact abs_im_le_norm b
-  · rw [Complex.norm_exp, Real.exp_le_one_iff, div_re]
-    have h : (-(π : ℂ) ^ 2 * (y : ℂ) ^ 2) = ((-π ^ 2 * y ^ 2 : ℝ) : ℂ) := by push_cast; rfl
-    rw [h, ofReal_re, ofReal_im, zero_mul, zero_div, add_zero]
-    exact div_nonpos_of_nonpos_of_nonneg
-      (mul_nonpos_of_nonpos_of_nonneg (by nlinarith [sq_nonneg (π * y)]) hb) (normSq_nonneg b)
 
 /-- One factor of the transformed damped Gaussian is continuous in the damping parameter at
 `ε = 0`, where it becomes the factor of the undamped Fresnel integral. -/
@@ -177,47 +153,12 @@ private theorem tendsto_integral_prod_cpow_mul_cexp_damped {n : ℕ}
     rw [norm_mul, Complex.norm_prod]
     refine mul_le_mul_of_nonneg_right
       (Finset.prod_le_prod₀ (fun i _ ↦ norm_nonneg _) fun i _ ↦ ?_) (norm_nonneg _)
-    have h := norm_cpow_mul_cexp_le (b := ((π * ε : ℝ) : ℂ) - c i * I)
+    have h := norm_pi_div_cpow_mul_cexp_le (b := ((π * ε : ℝ) : ℂ) - c i * I)
       (by simpa using (mul_pos Real.pi_pos hε).le) (by simpa using hc i) ⟪v i, ξ⟫
     simpa using h
   · exact (𝓕 a).integrable.norm.const_mul _
   · exact Eventually.of_forall fun ξ ↦ tendsto_nhdsWithin_of_tendsto_nhds
       ((tendsto_finsetProd _ fun i _ ↦ tendsto_cpow_mul_cexp_damped (hc i) _).mul_const _)
-
-/-- The principal square root of `π / (-c i)` for real `c ≠ 0`: it is `(π / |c|) ^ (1 / 2)` times
-the eighth root of unity `exp (± π i / 4)`, with the sign of `c`. -/
-private theorem cpow_div_neg_mul_I {c : ℝ} (hc : c ≠ 0) :
-    ((π : ℂ) / -(c * I)) ^ (1 / 2 : ℂ) =
-      (((π / |c|) ^ (1 / 2 : ℝ) : ℝ) : ℂ) *
-        cexp (((π / 4 * if c < 0 then -1 else 1 : ℝ) : ℂ) * I) := by
-  have hhalf : (1 / 2 : ℂ) = ((1 / 2 : ℝ) : ℂ) := by push_cast; rfl
-  have hc' : (c : ℂ) ≠ 0 := ofReal_ne_zero.mpr hc
-  rcases hc.lt_or_gt with hneg | hpos
-  · have h : (π : ℂ) / -(c * I) = ((π / |c| : ℝ) : ℂ) * -I := by
-      rw [abs_of_neg hneg]
-      push_cast
-      field_simp
-      ring_nf
-      rw [I_sq]
-    simp only [hneg, ↓reduceIte]
-    rw [h, ofReal_mul_cpow (by positivity),
-      cpow_def_of_ne_zero (neg_ne_zero.mpr I_ne_zero), log_neg_I, hhalf,
-      ← ofReal_cpow (by positivity)]
-    congr 2
-    push_cast
-    ring
-  · have h : (π : ℂ) / -(c * I) = ((π / |c| : ℝ) : ℂ) * I := by
-      rw [abs_of_pos hpos]
-      push_cast
-      field_simp
-      ring_nf
-      rw [I_sq]
-    simp only [hpos.not_gt, ↓reduceIte]
-    rw [h, ofReal_mul_cpow (by positivity), cpow_def_of_ne_zero I_ne_zero,
-      log_I, hhalf, ← ofReal_cpow (by positivity)]
-    congr 2
-    push_cast
-    ring
 
 /-- One factor of the undamped Fourier-side product, for the eigenvalue `μ` and the coordinate
 `y`, written as a positive real times two unimodular factors. -/
@@ -227,21 +168,37 @@ private theorem cpow_mul_cexp_eq {t μ : ℝ} (ht : 0 < t) (hμ : μ ≠ 0) (y :
       (((2 * π / t) ^ (1 / 2 : ℝ) * |μ| ^ (-(1 / 2 : ℝ)) : ℝ) : ℂ) *
         cexp (((π / 4 * if μ < 0 then -1 else 1 : ℝ) : ℂ) * I) *
         cexp (((-(2 * π ^ 2 * (μ⁻¹ * y ^ 2) / t)) : ℝ) * I) := by
-  have hc : t * μ / 2 ≠ 0 := div_ne_zero (mul_ne_zero ht.ne' hμ) two_ne_zero
-  have hsign : (t * μ / 2 < 0) ↔ μ < 0 := by
-    constructor <;> intro h <;> nlinarith
-  have hreal : π / |t * μ / 2| = 2 * π / t * |μ|⁻¹ := by
-    rw [abs_div, abs_mul, abs_of_pos ht, abs_two]
+  -- `π / -(c i) = (π / c) i` for real `c`; its half-power is `Complex.ofReal_mul_I_cpow_one_half`.
+  have hdiv : (π : ℂ) / -(((t * μ / 2 : ℝ) : ℂ) * I) = ((2 * π / (t * μ) : ℝ) : ℂ) * I := by
+    have hμ' : (μ : ℂ) ≠ 0 := ofReal_ne_zero.mpr hμ
+    have ht' : (t : ℂ) ≠ 0 := ofReal_ne_zero.mpr ht.ne'
+    push_cast
     field_simp
-  rw [cpow_div_neg_mul_I hc, hreal, Real.mul_rpow (by positivity) (by positivity),
-    Real.inv_rpow (abs_nonneg _), ← Real.rpow_neg (abs_nonneg _)]
-  simp only [hsign]
+    ring_nf
+    rw [I_sq]
+  have hsign : Real.sign (2 * π / (t * μ)) = if μ < 0 then -1 else 1 := by
+    rcases hμ.lt_or_gt with hneg | hpos
+    · simp only [hneg, ↓reduceIte]
+      exact Real.sign_of_neg
+        (div_neg_of_pos_of_neg (by positivity) (mul_neg_of_pos_of_neg ht hneg))
+    · simp only [hpos.not_gt, ↓reduceIte]
+      exact Real.sign_of_pos (by positivity)
+  have hsqrt : √|2 * π / (t * μ)| = (2 * π / t) ^ (1 / 2 : ℝ) * |μ| ^ (-(1 / 2 : ℝ)) := by
+    have habs : |2 * π / (t * μ)| = 2 * π / t * |μ|⁻¹ := by
+      rw [abs_div, abs_of_pos (by positivity : (0 : ℝ) < 2 * π), abs_mul, abs_of_pos ht]
+      field_simp
+    rw [Real.sqrt_eq_rpow, habs, Real.mul_rpow (by positivity) (by positivity),
+      Real.inv_rpow (abs_nonneg _), ← Real.rpow_neg (abs_nonneg _)]
+  rw [hdiv, ofReal_mul_I_cpow_one_half, hsign, hsqrt]
   congr 2
-  push_cast
-  field_simp
-  ring_nf
-  rw [I_sq]
-  ring
+  · congr 1
+    push_cast
+    ring
+  · push_cast
+    field_simp
+    ring_nf
+    rw [I_sq]
+    ring
 
 /-- The undamped Fourier-side product over all eigenvalues. -/
 private theorem prod_cpow_mul_cexp_eq {n : ℕ} {t : ℝ} (ht : 0 < t) {μ : Fin n → ℝ}

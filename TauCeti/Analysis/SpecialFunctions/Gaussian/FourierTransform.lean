@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.SpecialFunctions.Gaussian.FourierTransform
+public import Mathlib.Analysis.Distribution.SchwartzSpace.Basic
 public import TauCeti.Analysis.SpecialFunctions.Gaussian.Covariance
+import TauCeti.Analysis.Distribution.SchwartzSpace.Fourier
 import TauCeti.Analysis.Fourier.Continuous
 import TauCeti.Analysis.SpecialFunctions.Gaussian.Bilinear
 
@@ -52,6 +54,11 @@ covariance.
 * `TauCeti.integrable_cexp_neg_sum_mul_inner_sq` and `TauCeti.fourier_cexp_neg_sum_mul_inner_sq`:
   the Gaussian `exp (-∑ βᵢ ⟪vᵢ, x⟫²)` with complex rates `re βᵢ > 0` along an orthonormal basis `v`
   is integrable, and its Fourier transform is `∏ᵢ (π / βᵢ) ^ (1 / 2) exp (-π² ⟪vᵢ, ξ⟫² / βᵢ)`.
+* `TauCeti.integral_cexp_neg_sum_mul_inner_sq_mul`: its pairing with a Schwartz function, moved to
+  the Fourier side.
+* `TauCeti.norm_pi_div_cpow_mul_cexp_le`: each one-dimensional factor
+  `(π / b) ^ (1 / 2) exp (-π² y² / b)` of that transform is bounded by `(π / |im b|) ^ (1 / 2)`
+  when `re b ≥ 0`, uniformly as `re b → 0`.
 * `TauCeti.fourier_gaussianCovariance`: the Fourier transform of the Gaussian covariance
   `ρ exp (-(‖x‖ / α)²)`, `α > 0`, is `ρ (√π α)^n exp (-(π α ‖ξ‖)²)`.
 
@@ -69,7 +76,7 @@ The damping identity and its proof follow `MSSS/RandomFields/SpaceTime.lean` of 
 public section
 
 open Complex Module MeasureTheory
-open scoped Real FourierTransform RealInnerProductSpace
+open scoped Real FourierTransform RealInnerProductSpace SchwartzMap
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E]
@@ -256,6 +263,35 @@ theorem fourier_cexp_neg_sum_mul_inner_sq (v : OrthonormalBasis ι ℝ E) {β : 
     rw [I_sq]
     ring
 
+/-- **Pairing an anisotropic complex Gaussian with a Schwartz function.** For an orthonormal basis
+`v`, complex rates `βᵢ` of positive real part and a Schwartz function `a`,
+`∫ exp (-∑ βᵢ ⟪vᵢ, x⟫²) a(x) dx = ∫ ∏ᵢ (π / βᵢ) ^ (1 / 2) exp (-π² ⟪vᵢ, ξ⟫² / βᵢ) 𝓕 a (ξ) dξ`. -/
+theorem integral_cexp_neg_sum_mul_inner_sq_mul (v : OrthonormalBasis ι ℝ E) {β : ι → ℂ}
+    (hβ : ∀ i, 0 < (β i).re) (a : 𝓢(E, ℂ)) :
+    ∫ x, cexp (-∑ i, β i * (⟪v i, x⟫ : ℂ) ^ 2) * a x =
+      ∫ ξ, (∏ i, (π / β i) ^ (1 / 2 : ℂ) * cexp (-π ^ 2 * (⟪v i, ξ⟫ : ℂ) ^ 2 / β i)) *
+        𝓕 (a : E → ℂ) ξ := by
+  rw [(integrable_cexp_neg_sum_mul_inner_sq v hβ).integral_mul_eq_integral_fourierInv_mul_fourier]
+  congr 1 with ξ
+  rw [Real.fourierInv_eq_fourier_neg, fourier_cexp_neg_sum_mul_inner_sq v hβ]
+  simp [inner_neg_right]
+
 end Anisotropic
+
+/-- A one-dimensional factor `(π / b) ^ (1 / 2) exp (-π² y² / b)` of the Fourier transform of a
+complex Gaussian is bounded by `(π / |im b|) ^ (1 / 2)` as long as `re b ≥ 0` and `im b ≠ 0`. -/
+theorem norm_pi_div_cpow_mul_cexp_le {b : ℂ} (hb : 0 ≤ b.re) (him : b.im ≠ 0) (y : ℝ) :
+    ‖(π / b) ^ (1 / 2 : ℂ) * cexp (-π ^ 2 * (y : ℂ) ^ 2 / b)‖ ≤ (π / |b.im|) ^ (1 / 2 : ℝ) := by
+  -- `norm_cpow_real` needs the exponent written as the cast of a real number.
+  have hhalf : (1 / 2 : ℂ) = ((1 / 2 : ℝ) : ℂ) := by push_cast; rfl
+  rw [norm_mul, hhalf, norm_cpow_real, norm_div, norm_real, Real.norm_of_nonneg Real.pi_pos.le]
+  refine (mul_le_mul ?_ ?_ (norm_nonneg _) (by positivity)).trans (mul_one _).le
+  · gcongr
+    exact abs_im_le_norm b
+  · rw [Complex.norm_exp, Real.exp_le_one_iff, div_re]
+    have h : (-(π : ℂ) ^ 2 * (y : ℂ) ^ 2) = ((-π ^ 2 * y ^ 2 : ℝ) : ℂ) := by push_cast; rfl
+    rw [h, ofReal_re, ofReal_im, zero_mul, zero_div, add_zero]
+    exact div_nonpos_of_nonpos_of_nonneg
+      (mul_nonpos_of_nonpos_of_nonneg (by nlinarith [sq_nonneg (π * y)]) hb) (normSq_nonneg b)
 
 end TauCeti

@@ -803,16 +803,8 @@ theorem MeasureTheory.Integrable.integral_mul_eq_integral_fourierInv_mul_fourier
     [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E]
     [BorelSpace E] {g : E → ℂ} (hg : Integrable g) (a : 𝓢(E, ℂ)) :
     ∫ x, g x * a x = ∫ ξ, 𝓕⁻ g ξ * 𝓕 (a : E → ℂ) ξ := by
-  -- `𝓕` is `VectorFourier.fourierIntegral 𝐞 volume (innerₗ E)` by definition.
-  have hF (f : E → ℂ) (ξ : E) : VectorFourier.fourierIntegral 𝐞 volume (innerₗ E) f ξ = 𝓕 f ξ := by
-    rw [Real.fourier_eq]
-    simp only [VectorFourier.fourierIntegral, innerₗ_apply_apply]
-  -- Self-adjointness of `𝓕`, paired with `𝓕⁻ a`, whose Fourier transform is `a`.
-  have h := VectorFourier.integral_fourierIntegral_smul_eq_flip (L := innerₗ E)
-    Real.continuous_fourierChar continuous_inner hg ((𝓕⁻ a).integrable (μ := volume))
-  simp only [flip_innerₗ, hF, smul_eq_mul] at h
-  rw [← SchwartzMap.fourier_coe, FourierTransform.fourier_fourierInv_eq] at h
-  rw [← h, ← integral_neg_eq_self]
-  congr 1 with ξ
-  rw [Real.fourierInv_eq_fourier_neg, SchwartzMap.fourierInv_apply_eq_fourier_neg,
-    SchwartzMap.fourier_coe, neg_neg, mul_comm]
+  -- Self-duality of `𝓕⁻` for integrable functions, paired with `𝓕 a`, whose inverse is `a`.
+  have h := hg.integral_bilin_fourierInv_eq (𝓕 a).integrable (.mul ℂ ℂ)
+  simp only [ContinuousLinearMap.mul_apply', ← SchwartzMap.fourierInv_coe,
+    FourierTransform.fourierInv_fourier_eq] at h
+  exact h.symm
