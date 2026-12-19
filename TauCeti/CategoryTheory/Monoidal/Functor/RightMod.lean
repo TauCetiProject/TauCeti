@@ -148,4 +148,20 @@ def toRightModOfUnitForgetIso :
         (eqToIso (F.toRightModOfUnit_obj_X X)).hom.unmop ≫ F.map f
   simpa only [unmop_comp, Quiver.Hom.unmop_mop] using congrArg Quiver.Hom.unmop h
 
+/-- The forgetful isomorphism uses the public carrier identification at each object. -/
+@[simp]
+theorem toRightModOfUnitForgetIso_hom_app (X : C) :
+    letI := Functor.monObjObj (F := F) (𝟙_ C)
+    F.toRightModOfUnitForgetIso.hom.app X =
+      (eqToHom (F.toRightModOfUnit_obj_X X)).unmop := by
+  rfl
+
+/-- The inverse forgetful isomorphism uses the inverse public carrier identification. -/
+@[simp]
+theorem toRightModOfUnitForgetIso_inv_app (X : C) :
+    letI := Functor.monObjObj (F := F) (𝟙_ C)
+    F.toRightModOfUnitForgetIso.inv.app X =
+      (eqToHom (F.toRightModOfUnit_obj_X X).symm).unmop := by
+  rfl
+
 end CategoryTheory.Functor

@@ -19,13 +19,18 @@ For any right adjoint `R` of `Center.forget C`, the lax monoidal structure
 supplied by the adjunction makes `R.obj (𝟙_ C)` a commutative monoid object.
 The construction requires only a monoidal category and the given adjunction.
 `Functor.toRightModOfUnit` lifts every morphism to right modules, encoded as left modules
-in the monoidal opposite of the centre.
+in the monoidal opposite of the centre. With the adjunction’s lax structure in scope,
+this same generic lift has target `Mod (Center C)ᴹᵒᵖ
+(MonoidalOpposite.mop (rightAdjointCommMon adj).X)`; no separate centre-specific lift is needed.
 
 ## References
 
 * P. Etingof, S. Gelaki, D. Nikshych and V. Ostrik, *Tensor Categories*,
   Mathematical Surveys and Monographs 205, American Mathematical Society, 2015.
-  The central algebra associated to the right adjoint of a central functor motivates this result.
+  §8.8, Proposition 8.8.8: the right adjoint of a central functor sends the unit to a
+  canonical commutative algebra. Its proof refers to Example 7.9.10 for the algebra structure.
+  The centre itself is defined in §7.13.
+  [Official author manuscript](https://math.mit.edu/~etingof/egnobookfinal.pdf).
 -/
 
 public section
@@ -88,6 +93,32 @@ def rightAdjointCommMon {R : C ⥤ Center C} (adj : forget C ⊣ R) : CommMon (C
 theorem rightAdjointCommMon_X {R : C ⥤ Center C} (adj : forget C ⊣ R) :
     (rightAdjointCommMon adj).X = R.obj (𝟙_ C) := by
   rfl
+
+/-- The unit of the bundled canonical algebra is the right adjoint's lax unit. -/
+@[simp]
+theorem rightAdjointCommMon_one {R : C ⥤ Center C} (adj : forget C ⊣ R) :
+    letI := adj.rightAdjointLaxMonoidal
+    MonObj.one (X := (rightAdjointCommMon adj).X) ≫
+      eqToHom (rightAdjointCommMon_X adj) = Functor.LaxMonoidal.ε R := by
+  let := adj.rightAdjointLaxMonoidal
+  -- The bundled monoid is monObjObj at the unit; the carrier identification is reflexive.
+  change (Functor.LaxMonoidal.ε R ≫ R.map (𝟙 (𝟙_ C))) ≫ 𝟙 _ = _
+  simp only [Functor.map_id, Category.comp_id]
+
+/-- The multiplication of the bundled algebra is the lax tensor comparison followed
+by the image of the unit's left unitor. -/
+@[simp]
+theorem rightAdjointCommMon_mul {R : C ⥤ Center C} (adj : forget C ⊣ R) :
+    letI := adj.rightAdjointLaxMonoidal
+    eqToHom (congrArg (fun T ↦ T ⊗ T) (rightAdjointCommMon_X adj).symm) ≫
+      MonObj.mul (X := (rightAdjointCommMon adj).X) ≫
+        eqToHom (rightAdjointCommMon_X adj) =
+          Functor.LaxMonoidal.μ R (𝟙_ C) (𝟙_ C) ≫ R.map (λ_ (𝟙_ C)).hom := by
+  let := adj.rightAdjointLaxMonoidal
+  -- Both carrier transports are identities in the defining monObjObj structure.
+  change 𝟙 _ ≫ (Functor.LaxMonoidal.μ R (𝟙_ C) (𝟙_ C) ≫
+      R.map (λ_ (𝟙_ C)).hom) ≫ 𝟙 _ = _
+  simp only [Category.id_comp, Category.comp_id]
 
 end Center
 end CategoryTheory
