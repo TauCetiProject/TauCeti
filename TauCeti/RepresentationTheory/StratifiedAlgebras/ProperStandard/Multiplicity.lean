@@ -52,7 +52,7 @@ private theorem properStandard_multiplicities :
     (s := {j | j < i}) (lt_irrefl i)).1 h
 
 /-- The diagonal composition multiplicity of a finite-length proper standard is one. -/
-theorem jordanHolderMultiplicity_properStandard :
+theorem jordanHolderMultiplicity_properStandard_eq_one :
     jordanHolderMultiplicity R (properStandard D i) (D.L i) = 1 :=
   (properStandard_multiplicities D i).1
 

@@ -96,21 +96,9 @@ theorem lt_of_properStandard_hom_ne_zero {j : I} (hne : j ≠ i)
   lt_of_standardQuotient_hom_properStandard_ne_zero D i hne
     (mt (comp_eq_zero_iff_of_epi (properStandardπ D j)).1 hf)
 
-/-- The action of endomorphisms of the proper standard on its simple head. -/
-noncomputable def properStandardHeadEndHom : End (properStandard D i) →+* End (D.L i) :=
-  (isEssentialEpi_properStandardHead D i).simpleHeadEndHom
-
-/-- The head projection intertwines an endomorphism with its action on the head. -/
-@[reassoc (attr := simp)]
-theorem properStandardHead_properStandardHeadEndHom_asHom (f : End (properStandard D i)) :
-    properStandardHead D i ≫ (properStandardHeadEndHom D i f).asHom =
-      f.asHom ≫ properStandardHead D i :=
-  (isEssentialEpi_properStandardHead D i).comp_simpleHeadEndHom f
-
-/-- Endomorphisms of a proper standard act faithfully on its head. -/
-theorem properStandardHeadEndHom_injective :
-    Function.Injective (properStandardHeadEndHom D i) := by
-  rw [properStandardHeadEndHom, injective_iff_map_eq_zero]
+private theorem simpleHeadEndHom_properStandard_injective :
+    Function.Injective (isEssentialEpi_properStandardHead D i).simpleHeadEndHom := by
+  rw [injective_iff_map_eq_zero]
   intro f hf
   apply End.ext
   rw [End.zero_asHom, ← comp_eq_zero_iff_of_epi (properStandardπ D i)]
@@ -118,9 +106,8 @@ theorem properStandardHeadEndHom_injective :
   rwa [Category.assoc, comp_eq_zero_iff_of_epi,
     ← (isEssentialEpi_properStandardHead D i).simpleHeadEndHom_eq_zero_iff_comp_eq_zero]
 
-/-- Every endomorphism of the simple head acts on the proper standard. -/
-theorem properStandardHeadEndHom_surjective :
-    Function.Surjective (properStandardHeadEndHom D i) := by
+private theorem simpleHeadEndHom_properStandard_surjective :
+    Function.Surjective (isEssentialEpi_properStandardHead D i).simpleHeadEndHom := by
   apply (isEssentialEpi_properStandardHead D i).simpleHeadEndHom_surjective_of_lift
   intro g
   obtain ⟨f, rfl⟩ := standardHeadEndHom_surjective D i le_rfl g
@@ -132,21 +119,24 @@ theorem properStandardHeadEndHom_surjective :
 /-- The head identifies the endomorphism ring of a proper standard with that of
 its labelled simple. In particular no commutativity of the division ring is needed. -/
 noncomputable def properStandardHeadEndEquiv : End (properStandard D i) ≃+* End (D.L i) :=
-  RingEquiv.ofBijective (properStandardHeadEndHom D i)
-    ⟨properStandardHeadEndHom_injective D i, properStandardHeadEndHom_surjective D i⟩
+  RingEquiv.ofBijective (isEssentialEpi_properStandardHead D i).simpleHeadEndHom
+    ⟨simpleHeadEndHom_properStandard_injective D i, simpleHeadEndHom_properStandard_surjective D i⟩
 
 /-- The two endomorphisms correspond via the head projection. -/
 @[reassoc (attr := simp)]
 theorem properStandardHead_properStandardHeadEndEquiv_asHom (f : End (properStandard D i)) :
     properStandardHead D i ≫ (properStandardHeadEndEquiv D i f).asHom =
       f.asHom ≫ properStandardHead D i :=
-  properStandardHead_properStandardHeadEndHom_asHom D i f
+  (isEssentialEpi_properStandardHead D i).comp_simpleHeadEndHom f
 
 /-- Every nonzero endomorphism of a proper standard is invertible. -/
 theorem isIso_of_properStandard_end_ne_zero (f : properStandard D i ⟶ properStandard D i)
     (hf : f ≠ 0) : IsIso f := by
   let e := properStandardHeadEndEquiv D i
-  have h : e (End.of f) ≠ 0 := e.map_ne_zero_iff.mpr (fun hz ↦ hf (congrArg End.asHom hz))
+  have h : e (End.of f) ≠ 0 := by
+    apply e.map_ne_zero_iff.mpr
+    rw [Ne, End.ext_iff, End.zero_asHom]
+    exact hf
   have hu : IsUnit (e (End.of f)) := isUnit_iff_ne_zero.mpr h
   exact (isUnit_iff_isIso (End.of f)).1 (by simpa using hu.map e.symm)
 

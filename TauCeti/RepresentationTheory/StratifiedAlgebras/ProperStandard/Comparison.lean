@@ -55,12 +55,12 @@ theorem isIso_properStandardπ_iff_hom :
   · intro h
     rw [isIso_properStandardπ_iff_supportedOn_jacobson, D.supportedOn_iff]
     intro j hj g
-    let J := Module.jacobson R (standardQuotient D.P i)
-    let k : ModuleCat.of R J ⟶ standardQuotient D.P i := ModuleCat.ofHom J.subtype
-    have : Mono k := (ModuleCat.mono_iff_injective k).2 J.injective_subtype
-    apply (comp_eq_zero_iff_of_mono k).1
     by_cases hji : j ≤ i
-    · have hij : i ≤ j := not_lt_iff_le_imp_ge.mp hj hji
+    · let J := Module.jacobson R (standardQuotient D.P i)
+      let k : ModuleCat.of R J ⟶ standardQuotient D.P i := ModuleCat.ofHom J.subtype
+      have : Mono k := (ModuleCat.mono_iff_injective k).2 J.injective_subtype
+      apply (comp_eq_zero_iff_of_mono k).1
+      have hij : i ≤ j := not_lt_iff_le_imp_ge.mp hj hji
       have hs := (D.supportedOn_le_supportedOn_iff {l | l ≤ i} {l | l ≤ j}).2
         (fun _ hl ↦ le_trans hl hij) _ (supportedOn_standardQuotient D i)
       let f := standardQuotientLift D.P j _ ((D.supportedOn_iff _ _).1 hs) (g ≫ k)
@@ -71,7 +71,7 @@ theorem isIso_properStandardπ_iff_hom :
         rw [← comp_eq_zero_iff_of_epi (standardQuotientπ D.P j), ← Category.assoc, hf,
           Category.assoc, hk, comp_zero]
       rw [← hf, h j hji hij f hz, comp_zero]
-    · exact hom_standardQuotient_eq_zero D.P i j hji _
+    · exact hom_jacobson_standardQuotient_eq_zero D.P i j hji g
 
 /-- **Comparison criterion for preorders.** Division endomorphisms control the diagonal.
 For other labels in the stratum one must also test vanishing of incoming morphisms. -/

@@ -59,11 +59,9 @@ theorem properStandardKernel_eq_map_traceFamily :
   · have hij : i ≤ j.val := not_lt_iff_le_imp_ge.mp j.property h
     exact Module.range_le_traceFamily R (fun l : {l // l ≤ i ∧ i ≤ l} ↦ ↥(D.P l)) J
       ⟨j, h, hij⟩ f
-  · let k : ModuleCat.of R J ⟶ standardQuotient D.P i := ModuleCat.ofHom J.subtype
-    have : Mono k := (ModuleCat.mono_iff_injective k).2 J.injective_subtype
-    have hz : ModuleCat.ofHom f = 0 :=
-      (comp_eq_zero_iff_of_mono k).1 (hom_standardQuotient_eq_zero D.P i j h _)
-    have hf : f = 0 := congrArg ModuleCat.Hom.hom hz
+  · have hz := hom_jacobson_standardQuotient_eq_zero D.P i j h (ModuleCat.ofHom f)
+    have hf : f = 0 := by
+      simpa only [ModuleCat.hom_ofHom, ModuleCat.hom_zero] using congrArg ModuleCat.Hom.hom hz
     rw [hf, LinearMap.range_zero]
     exact bot_le
 
@@ -126,17 +124,25 @@ theorem existsUnique_properStandardπ_comp_eq_iff (g : standardQuotient D.P i �
     have hf : properStandardπ D i ≫ f = g := ModuleCat.hom_ext (Submodule.liftQ_mkQ _ _ _)
     exact ⟨f, hf, fun _ e ↦ (cancel_epi (properStandardπ D i)).1 (e.trans hf.symm)⟩
 
+/-- The comparison kernel vanishes under any map into a module whose radical is
+supported on labels strictly below the source label. -/
+theorem properStandardKernel_le_ker_of_supportedOn_jacobson
+    (h : D.supportedOn {j | j < i} (ModuleCat.of R (Module.jacobson R N)))
+    (g : standardQuotient D.P i ⟶ N) :
+    properStandardKernel D i ≤ LinearMap.ker g.hom := by
+  apply (properStandardKernel_le_ker_iff D i g).2
+  let k := Submodule.inclusion (Module.map_jacobson_le g.hom)
+  have : Mono (ModuleCat.ofHom k) :=
+    (ModuleCat.mono_iff_injective _).2
+      (Submodule.inclusion_injective (Module.map_jacobson_le g.hom))
+  exact (D.supportedOn {j | j < i}).prop_of_mono (ModuleCat.ofHom k) h
+
 /-- Descent along the comparison to a target with strictly lower radical. -/
 noncomputable def properStandardLift (N : ModuleCat.{v} R)
     (h : D.supportedOn {j | j < i} (ModuleCat.of R (Module.jacobson R N)))
     (g : standardQuotient D.P i ⟶ N) : properStandard D i ⟶ N :=
-  ModuleCat.ofHom ((properStandardKernel D i).liftQ g.hom (by
-    apply (properStandardKernel_le_ker_iff D i g).2
-    let k := Submodule.inclusion (Module.map_jacobson_le g.hom)
-    have : Mono (ModuleCat.ofHom k) :=
-      (ModuleCat.mono_iff_injective _).2
-        (Submodule.inclusion_injective (Module.map_jacobson_le g.hom))
-    exact (D.supportedOn {j | j < i}).prop_of_mono (ModuleCat.ofHom k) h))
+  ModuleCat.ofHom ((properStandardKernel D i).liftQ g.hom
+    (properStandardKernel_le_ker_of_supportedOn_jacobson D i h g))
 
 /-- Precomposing a descended morphism recovers the original morphism. -/
 @[reassoc (attr := simp)]
@@ -150,10 +156,10 @@ theorem properStandardπ_lift (N : ModuleCat.{v} R)
 theorem existsUnique_properStandardπ_comp_eq
     (h : D.supportedOn {j | j < i} (ModuleCat.of R (Module.jacobson R N)))
     (g : standardQuotient D.P i ⟶ N) :
-    ∃! f : properStandard D i ⟶ N, properStandardπ D i ≫ f = g := by
-  have hf := properStandardπ_lift D i N h g
-  exact ⟨properStandardLift D i N h g, hf, fun _ e ↦
-    (cancel_epi (properStandardπ D i)).1 (e.trans hf.symm)⟩
+    ∃! f : properStandard D i ⟶ N, properStandardπ D i ≫ f = g :=
+  (existsUnique_properStandardπ_comp_eq_iff D i g).2
+    ((properStandardKernel_le_ker_iff D i g).1
+      (properStandardKernel_le_ker_of_supportedOn_jacobson D i h g))
 
 /-- The proper standard is supported on the lower set of its label. -/
 @[simp↓]

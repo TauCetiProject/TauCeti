@@ -41,6 +41,15 @@ section Relation
 variable {R : Type u} [Ring R] {I : Type w} [LE I]
   (D : LabelledCovers.{u, v} R I) (i : I)
 
+/-- An excluded projective has no nonzero map into the radical of the standard. -/
+theorem hom_jacobson_standardQuotient_eq_zero (P : I → ModuleCat.{v} R) (i j : I)
+    (hji : ¬ j ≤ i) [Projective (P j)]
+    (f : P j ⟶ ModuleCat.of R (Module.jacobson R (standardQuotient P i))) : f = 0 := by
+  let J := Module.jacobson R (standardQuotient P i)
+  let k : ModuleCat.of R J ⟶ standardQuotient P i := ModuleCat.ofHom J.subtype
+  have : Mono k := (ModuleCat.mono_iff_injective k).2 J.injective_subtype
+  exact (comp_eq_zero_iff_of_mono k).1 (hom_standardQuotient_eq_zero P i j hji _)
+
 /-- A map from a standard to a simple with a different label vanishes. -/
 theorem hom_standardQuotient_simple_eq_zero {j : I} (hne : i ≠ j)
     (f : standardQuotient D.P i ⟶ D.L j) : f = 0 := by

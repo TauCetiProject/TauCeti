@@ -11,7 +11,7 @@ public import TauCeti.RepresentationTheory.StratifiedAlgebras.ProperStandard.Hom
 # Descent of morphisms within a stratum
 
 Every map between standards in the same stratum descends to their proper standards.
-This operation is full and kills precisely the nonisomorphisms. On each endomorphism
+Descent is additive and full, and kills precisely the nonisomorphisms. On each endomorphism
 ring it induces the quotient by the nonunits, compatibly with the simple head.
 -/
 
@@ -43,6 +43,20 @@ theorem properStandardπ_map (h : j ≤ i)
     (f : standardQuotient D.P i ⟶ standardQuotient D.P j) :
     properStandardπ D i ≫ properStandardMap D h f = f ≫ properStandardπ D j :=
   properStandardπ_lift _ _ _ _ _
+
+/-- Descent preserves zero morphisms. -/
+@[simp]
+theorem properStandardMap_zero (h : j ≤ i) : properStandardMap D h 0 = 0 := by
+  apply (cancel_epi (properStandardπ D i)).1
+  simp
+
+/-- Descent preserves sums of morphisms. -/
+@[simp]
+theorem properStandardMap_add (h : j ≤ i)
+    (f g : standardQuotient D.P i ⟶ standardQuotient D.P j) :
+    properStandardMap D h (f + g) = properStandardMap D h f + properStandardMap D h g := by
+  apply (cancel_epi (properStandardπ D i)).1
+  simp [Preadditive.comp_add, Preadditive.add_comp]
 
 /-- Descent preserves identities. -/
 @[simp]
@@ -91,14 +105,8 @@ noncomputable def properStandardEndHom (i : I) :
   toFun f := End.of (properStandardMap D le_rfl f.asHom)
   map_one' := End.ext (properStandardMap_id D i)
   map_mul' _ _ := End.ext (properStandardMap_comp D le_rfl le_rfl _ _)
-  map_zero' := by
-    apply End.ext
-    apply (cancel_epi (properStandardπ D i)).1
-    simp
-  map_add' _ _ := by
-    apply End.ext
-    apply (cancel_epi (properStandardπ D i)).1
-    simp [Preadditive.comp_add, Preadditive.add_comp]
+  map_zero' := End.ext (properStandardMap_zero D (le_refl i))
+  map_add' _ _ := End.ext (properStandardMap_add D le_rfl _ _)
 
 /-- The ring homomorphism sends an endomorphism to its descent. -/
 @[simp]
@@ -142,6 +150,6 @@ theorem properStandardMap_surjective (h : j ≤ i) :
   have hg : g = 0 := by
     by_contra hne
     exact (not_lt_of_ge h) (lt_of_properStandard_hom_ne_zero D j he hne)
-  exact ⟨0, ((properStandardMap_eq_zero_iff D h _).2 zero_comp).trans hg.symm⟩
+  exact ⟨0, (properStandardMap_zero D h).trans hg.symm⟩
 
 end TauCeti.StratifiedAlgebras
