@@ -40,6 +40,7 @@ idele with components `det g_∞` and `det g_f` (`TauCeti.adelicUnitaryGroup.det
 
 ## Main results
 
+* `TauCeti.WeilData.norm_pairCharacter`: the character of the pair has modulus one.
 * `TauCeti.WeilData.pairWeilRep_apply`: `ω_{a,b}(g, h)` is `a(det h) · b(det g)⁻¹` times the
   Weil operator of `x ↦ h x g⁻¹`.
 * `TauCeti.WeilData.innerSL_pairWeilRep`: `ω_{a,b}` preserves the inner product.
@@ -91,6 +92,13 @@ theorem pairCharacter_apply (p : adelicUnitaryGroup E s × adelicUnitaryGroup E 
     pairCharacter s s' a b p =
       a.val (adelicUnitaryGroup.det E s' p.2) * (b.val (adelicUnitaryGroup.det E s p.1))⁻¹ :=
   (rfl)
+
+variable {s s'} in
+/-- The character of a pair of unitary groups has modulus one at every point. -/
+@[simp↓]
+theorem norm_pairCharacter (p : adelicUnitaryGroup E s × adelicUnitaryGroup E s') :
+    ‖(pairCharacter s s' a b p : ℂ)‖ = 1 := by
+  simp
 
 variable {s s'} in
 /-- The character of the pair is multiplicative in the characters `a`, `b`: the character of
@@ -156,12 +164,9 @@ theorem innerSL_pairWeilRep (p : adelicUnitaryGroup E s × adelicUnitaryGroup E 
     innerSL (W.pairWeilRep s s' a b h₄ h₇ p f) (W.pairWeilRep s s' a b h₄ h₇ p f') =
       innerSL f f' := by
   -- `ω` preserves `⟨·, ·⟩`, and the scalar `a(det h) b(det g)⁻¹` has modulus one.
-  have hc : (pairCharacter s s' a b p : ℂ) * starRingEnd ℂ (pairCharacter s s' a b p : ℂ) = 1 := by
-    -- `c · conj c = ‖c‖²`, and `a`, `b` take values of norm one.
-    rw [RCLike.mul_conj]
-    simp [pairCharacter_apply, norm_val_apply_normOneAutomorphicCharacters]
   simp only [pairWeilRep_apply, map_smulₛₗ, _root_.smul_apply, W.innerSL_dataWeilRep,
-    smul_smul, RingHom.id_apply, hc, one_smul]
+    smul_smul, RingHom.id_apply, RCLike.mul_conj, norm_pairCharacter, RCLike.ofReal_one,
+    one_pow, one_smul]
 
 end WeilData
 

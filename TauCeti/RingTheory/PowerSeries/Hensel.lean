@@ -539,7 +539,7 @@ namespace TauCeti
 
 open _root_.PowerSeries
 
-/-! ## Squares of units over fields -/
+/-! ## Squares of power-series units -/
 
 /-- A power-series unit is square exactly when its constant unit is square, away from two. -/
 theorem isSquare_powerSeries_unit_iff_constantCoeff {k : Type*} [Field k] (h2 : (2 : k) ≠ 0)

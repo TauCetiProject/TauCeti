@@ -78,19 +78,9 @@ theorem closure_toPGL_transvection_eq_top_iff_isSquare
       SpecialLinearGroup.toPGL t.toSpecialLinearGroup) = ⊤ ↔
         ∀ a : kˣ, IsSquare a := by
   rw [closure_toPGL_transvection_eq_range k h]
-  constructor
-  · intro ht a
-    apply mk_diagGL_mem_range_toPGL_iff.mp
-    rw [ht]
-    exact Subgroup.mem_top _
-  · intro hs
-    apply top_unique
-    intro x _
-    induction x using induction_on with
-    | mk g =>
-      rw [mk_mem_range_toPGL_iff]
-      obtain ⟨u, hu⟩ := hs g.det
-      exact ⟨u, by simpa [pow_two] using hu.symm⟩
+  rw [← ProjectiveSpecialLinearGroup.range_toPGL, MonoidHom.range_eq_top,
+    ProjectiveSpecialLinearGroup.toPGL_surj_iff, Fintype.card_fin]
+  simp [isSquare_iff_exists_sq, eq_comm]
 
 
 end Matrix.ProjGenLinGroup

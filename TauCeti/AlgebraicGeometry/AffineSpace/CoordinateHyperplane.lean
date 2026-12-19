@@ -8,6 +8,7 @@ module
 public import Mathlib.AlgebraicGeometry.AffineSpace
 public import TauCeti.AlgebraicGeometry.IdealSheaf.OfIdealTop
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.StandardSmooth
+import TauCeti.AlgebraicGeometry.Scheme.SpecAlgHom
 import TauCeti.Algebra.MvPolynomial.Rename
 import TauCeti.RingTheory.MvPolynomial.Ideal
 
@@ -91,11 +92,8 @@ private theorem isPullback_coordStratumι :
     ext i
     rw [AffineSpace.toSpecMvPolyIntEquiv_comp, AffineSpace.toSpecMvPolyIntEquiv_comp]
     rw [← AffineSpace.coord, coordStratumι_appTop_coord, AffineSpace.toSpecMvPolyIntEquiv_apply]
-    have hnat : (Spec.map φ).appTop ((Scheme.ΓSpecIso _).inv (.X i)) =
-        (Scheme.ΓSpecIso _).inv (coordStratumRingHom J (.X i)) := by
-      rw [← CommRingCat.comp_apply, ← Scheme.ΓSpecIso_inv_naturality, CommRingCat.comp_apply]
-      simp only [φ, ConcreteCategory.hom_ofHom]
-    rw [hnat]
+    rw [Spec.map_appTop_ΓSpecIso_inv]
+    simp only [φ, ConcreteCategory.hom_ofHom]
     by_cases hi : i ∈ J
     · have hnot : i ∉ Set.range (Subtype.val : {j : σ // j ∉ J} → σ) := by
         rintro ⟨⟨j, hj⟩, rfl⟩

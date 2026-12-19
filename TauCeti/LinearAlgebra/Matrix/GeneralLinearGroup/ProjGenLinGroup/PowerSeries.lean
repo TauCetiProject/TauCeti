@@ -12,8 +12,8 @@ import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Stability.SpecialLinear
 /-!
 # Projective transvections over formal power series
 
-Over a field, projective transvections generate the full size-two projective group
-exactly when every constant unit is square and the characteristic differs from two.
+For a field K, projective transvections generate PGL₂(K⟦X⟧) exactly when every unit
+of K is a square and ringChar K ≠ 2.
 -/
 
 public section
