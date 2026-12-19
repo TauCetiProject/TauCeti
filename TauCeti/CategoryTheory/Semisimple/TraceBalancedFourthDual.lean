@@ -23,11 +23,42 @@ namespace TauCeti
 
 universe v u w
 
+/-- A natural double-dual comparison induces a natural fourth-dual comparison by taking
+inverse right-adjoint mates at right duals. No monoidality hypothesis is used. -/
+@[expose] noncomputable def fourthDualNatIsoOfDoubleDual
+    {C : Type u} [Category.{v} C] [MonoidalCategory C] [RightRigidCategory C]
+    (a : 𝟭 C ≅ doubleRightDualFunctor C) :
+    𝟭 C ≅ doubleRightDualFunctor C ⋙ doubleRightDualFunctor C :=
+  NatIso.ofComponents
+    (fun X ↦ a.app X ≪≫ doubleDualIsoOnRightDual (a.app (Xᘁ : C)))
+    (fun {X Y} (f : X ⟶ Y) ↦ by
+      let ax : X ⟶ (Xᘁ : C)ᘁ := a.hom.app X
+      let ay : Y ⟶ (Yᘁ : C)ᘁ := a.hom.app Y
+      let ux : (((Xᘁ : C)ᘁ : C)ᘁ) ⟶ (Xᘁ : C) := a.inv.app (Xᘁ : C)
+      let uy : (((Yᘁ : C)ᘁ : C)ᘁ) ⟶ (Yᘁ : C) := a.inv.app (Yᘁ : C)
+      have h0 : fᘁᘁᘁ ≫ ux = uy ≫ fᘁ := a.inv.naturality (rightAdjointMate f)
+      have h := congrArg
+        (fun g : (((Yᘁ : C)ᘁ : C)ᘁ) ⟶ (Xᘁ : C) ↦ rightAdjointMate g) h0
+      simp only [comp_rightAdjointMate] at h
+      have ha : f ≫ ay = ax ≫ fᘁᘁ := a.hom.naturality f
+      change f ≫ ay ≫ uyᘁ = (ax ≫ uxᘁ) ≫ fᘁᘁᘁᘁ
+      rw [← Category.assoc, ha, Category.assoc, ← h, ← Category.assoc])
+
+/-- The fourth-dual construction has the prescribed component isomorphisms. -/
+@[simp] theorem fourthDualNatIsoOfDoubleDual_app
+    {C : Type u} [Category.{v} C] [MonoidalCategory C] [RightRigidCategory C]
+    (a : 𝟭 C ≅ doubleRightDualFunctor C) (X : C) :
+    (fourthDualNatIsoOfDoubleDual a).app X =
+      a.app X ≪≫ doubleDualIsoOnRightDual (a.app (Xᘁ : C)) := rfl
+
 variable {C : Type u} [Category.{v} C] [MonoidalCategory C] [Abelian C]
   [MonoidalPreadditive C] [RigidCategory C] [IsFiniteSemisimpleCategory C]
   [Simple (𝟙_ C)] (k : Type w) [Field k] [IsAlgClosed k]
   [Linear k C] [MonoidalLinear k C]
   [∀ S : SimpleClasses C, FiniteDimensional k (S.repr ⟶ S.repr)]
+
+local instance fourthDualAdditive : (doubleRightDualFunctor C).Additive :=
+  Functor.additive_of_preserves_binary_products (doubleRightDualFunctor C)
 
 local instance fourthDualSimpleEndFiniteDimensional (X : C) [Simple X] :
     FiniteDimensional k (X ⟶ X) :=
@@ -92,5 +123,61 @@ theorem traceBalancedFourthDualIso_trace (X : C) [Simple X] (f : X ⟶ (Xᘁ : C
   simp [rightAdjointMate_smul, ← Category.assoc, ← comp_rightAdjointMate,
     doubleDualTrace_rightAdjointMate_normalizedDoubleDualIso_inv, hγ.symm, a,
     smul_smul, mul_comm]
+
+/-- The trace equation for all comparisons determines the fourth-dual isomorphism uniquely. -/
+theorem eq_traceBalancedFourthDualIso (X : C) [Simple X]
+    (e : X ≅ (((Xᘁ : C)ᘁ : C)ᘁ : C)ᘁ)
+    (he : ∀ f : X ⟶ (Xᘁ : C)ᘁ,
+      doubleDualTrace ((fᘁᘁ ≫ e.inv)ᘁ) = doubleDualTrace f) :
+    e = traceBalancedFourthDualIso k X := by
+  let b := traceBalancedFourthDualIso k X
+  obtain ⟨s, hs⟩ := endomorphism_simple_eq_smul_id k (b.hom ≫ e.inv)
+  have hinv : e.inv = s • b.inv := by
+    rw [← Category.id_comp e.inv, ← b.inv_hom_id, Category.assoc, ← hs,
+      Linear.comp_smul, Category.comp_id]
+  have h := he (normalizedDoubleDualIso k X).hom
+  have hb : doubleDualTrace (((normalizedDoubleDualIso k X).homᘁᘁ ≫ b.inv)ᘁ) =
+      doubleDualTrace (normalizedDoubleDualIso k X).hom :=
+    traceBalancedFourthDualIso_trace k X _
+  rw [hinv, Linear.comp_smul, rightAdjointMate_smul, doubleDualTrace_smul, hb] at h
+  have htrace : doubleDualTrace (normalizedDoubleDualIso k X).hom ≠ 0 :=
+    (isIso_iff_ne_zero _).mp (isIso_doubleDualTrace k _)
+  rw [smul_left_injective k htrace (h.trans (one_smul k _).symm), one_smul] at hinv
+  exact Iso.ext ((Iso.inv_eq_inv _ _).mp hinv)
+
+/-- The trace-balanced comparisons arise from a natural isomorphism on the whole category. -/
+@[expose] noncomputable def traceBalancedFourthDualNatIso :
+    𝟭 C ≅ doubleRightDualFunctor C ⋙ doubleRightDualFunctor C :=
+  fourthDualNatIsoOfDoubleDual (normalizedDoubleDualNatIso k)
+
+/-- On every simple object the natural comparison is the trace-balanced comparison. -/
+@[simp] theorem traceBalancedFourthDualNatIso_app_simple (X : C) [Simple X] :
+    (traceBalancedFourthDualNatIso k (C := C)).app X = traceBalancedFourthDualIso k X := by
+  rw [traceBalancedFourthDualNatIso, fourthDualNatIsoOfDoubleDual_app,
+    normalizedDoubleDualNatIso_app_simple k X,
+    normalizedDoubleDualNatIso_app_simple k (Xᘁ : C)]
+  rfl
+
+/-- The natural fourth-dual comparison satisfies the trace equation on every simple object. -/
+theorem traceBalancedFourthDualNatIso_trace (X : C) [Simple X] (f : X ⟶ (Xᘁ : C)ᘁ) :
+    doubleDualTrace ((fᘁᘁ ≫ (traceBalancedFourthDualNatIso k (C := C)).inv.app X)ᘁ) =
+      doubleDualTrace f := by
+  change doubleDualTrace ((fᘁᘁ ≫ ((traceBalancedFourthDualNatIso k).app X).inv)ᘁ) = _
+  rw [traceBalancedFourthDualNatIso_app_simple]
+  exact traceBalancedFourthDualIso_trace k X f
+
+/-- The trace equations on simple classes characterize the whole natural comparison. -/
+theorem eq_traceBalancedFourthDualNatIso
+    (a : 𝟭 C ≅ doubleRightDualFunctor C ⋙ doubleRightDualFunctor C)
+    (ha : ∀ S : SimpleClasses C, ∀ f : S.repr ⟶ (S.reprᘁ : C)ᘁ,
+      doubleDualTrace ((fᘁᘁ ≫ a.inv.app S.repr)ᘁ) = doubleDualTrace f) :
+    a = traceBalancedFourthDualNatIso k := by
+  apply Iso.ext
+  apply natTrans_ext_of_representatives (SimpleClasses.repr (C := C))
+    SimpleClasses.classOf (fun S _ ↦ (SimpleClasses.classOfReprIso S).symm)
+  intro S
+  change (a.app S.repr).hom = ((traceBalancedFourthDualNatIso k).app S.repr).hom
+  rw [traceBalancedFourthDualNatIso_app_simple]
+  exact congrArg Iso.hom (eq_traceBalancedFourthDualIso k S.repr (a.app S.repr) (ha S))
 
 end TauCeti
