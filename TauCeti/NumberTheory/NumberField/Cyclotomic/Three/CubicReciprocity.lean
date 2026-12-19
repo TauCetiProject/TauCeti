@@ -334,14 +334,6 @@ section Composite
 
 variable {τ : 𝓞 K ≃+* 𝓞 K}
 
-/-- The cubic residue symbol at `a 𝓞 K` is unchanged when `a` changes sign. It is stated for the
-whole application so that `simp` can strip the sign: `simp` cannot rewrite with
-`span_singleton_neg` alone, since the quotient type depends on the ideal. -/
-private theorem powerResidueSymbolIdeal_span_singleton_neg (a b : 𝓞 K) :
-    powerResidueSymbolIdeal (span {-a}) 3 (Ideal.Quotient.mk _ b) =
-      powerResidueSymbolIdeal (span {a}) 3 (Ideal.Quotient.mk _ b) := by
-  rw [span_singleton_neg]
-
 /-- **Cubic reciprocity between conjugate primes.** Let `τ` be an automorphism of `𝓞 K` squaring
 the cube roots of unity and `π ≡ 1 (mod 3)` a prime not dividing `τ π`. Then
 `(τ π / π)_3 = 1`. -/
@@ -426,8 +418,7 @@ private theorem cubic_reciprocity_of_prime (hτ : ∀ x : 𝓞 K, x ^ 3 = 1 → 
         absNorm_span_singleton, h]
     have h := (isPrimaryEisenstein_neg_iff.mpr hπ₁).cubic_reciprocity
       (isPrimaryEisenstein_neg_iff.mpr hπ₂) hp₁.neg hp₂.neg hN'
-    simpa [powerResidueSymbolIdeal_span_singleton_neg,
-      powerResidueSymbolIdeal_neg (show Odd 3 by decide)] using h
+    simpa [powerResidueSymbolIdeal_neg (show Odd 3 by decide)] using h
 
 /-- Both sides of the reciprocity law are multiplicative in `b`. -/
 private theorem cubic_reciprocity_mul {a b₁ b₂ : 𝓞 K} (hb₁ : b₁ ≠ 0) (hb₂ : b₂ ≠ 0)
