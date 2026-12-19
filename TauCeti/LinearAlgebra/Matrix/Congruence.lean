@@ -42,6 +42,8 @@ one factor after the other.
 * `Matrix.transpose_map_mul_mul_mul` — `((M N) ^ σ)ᵀ Q (M N) = (N ^ σ)ᵀ ((M ^ σ)ᵀ Q M) N`.
 * `Matrix.det_transpose_map_mul_mul_mul` — for a ring endomorphism `σ` of a commutative ring, the
   change of basis `det (((k C) ^ σ)ᵀ J (k C)) = σ (det C) * det ((k ^ σ)ᵀ J k) * det C`.
+* `Matrix.det_star_mul_map_mul`: for a square matrix `g` over a commutative star ring and a ring
+  homomorphism `f`, the congruence determinant `det (g* f(J) g) = det g · conj(det g) · f(det J)`.
 * `Matrix.det_conjTranspose_fromCols_mul_mul_add_fromBlocks`: over a commutative star ring, a
   change of basis `k ↦ k C` in a Gram matrix `(k | p)ᴴ J (k | p)` with an added block multiplies
   its determinant by `star (det C) · det C`.
@@ -156,6 +158,15 @@ theorem det_transpose_map_mul_mul_mul {m n R S : Type*} [Fintype m] [Fintype n] 
     det (((k * C).map σ)ᵀ * J * (k * C)) = σ C.det * det ((k.map σ)ᵀ * J * k) * C.det := by
   rw [← RingHom.coe_coe σ, transpose_map_mul_mul_mul, det_mul, det_mul, det_transpose,
     RingHom.map_det, RingHom.mapMatrix_apply]
+
+/-- The congruence `g* f(J) g` of the image of a matrix `J` under a ring homomorphism `f` by a
+square matrix `g` has determinant `det g · conj(det g) · f(det J)`. -/
+theorem det_star_mul_map_mul {n R S : Type*} [Fintype n] [DecidableEq n] [CommRing R]
+    [StarRing R] [CommRing S] (f : S →+* R) (g : Matrix n n R) (J : Matrix n n S) :
+    (star g * J.map f * g).det = g.det * star g.det * f J.det := by
+  rw [det_mul, det_mul, star_eq_conjTranspose, det_conjTranspose, ← RingHom.mapMatrix_apply,
+    ← RingHom.map_det]
+  ring
 
 /-- **Change of basis in a Gram matrix with an added block.** For `F = k C` with `C` square, the
 Gram matrix `(F | p)ᴴ J (F | p)` with `d` added on the block of `p` has determinant

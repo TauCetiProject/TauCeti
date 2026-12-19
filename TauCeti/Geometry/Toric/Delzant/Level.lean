@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Fredholm.LevelSet.Manifold
-public import TauCeti.Geometry.Symplectic.Hamiltonian.WeightModel.Basic
 public import TauCeti.Geometry.Symplectic.Hamiltonian.WeightModel.Reindex
 public import TauCeti.Geometry.Toric.Delzant.Labeled.Basic
 public import TauCeti.Geometry.Toric.Delzant.Torus

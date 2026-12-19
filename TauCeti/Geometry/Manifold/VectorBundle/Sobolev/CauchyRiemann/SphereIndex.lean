@@ -38,8 +38,9 @@ come from counting zeros with the additivity of the index:
 * **Degree `-1`.** On a line bundle of degree `d`, the kernel has real dimension at most
   `2 (d + 1)` (`TauCeti.IsRealCauchyRiemannOperator.index_sobolevL_le`), and `D` is onto as soon as
   `d + χ(M) > 0`, by the zero count for the formal adjoint
-  (`TauCeti.IsRealCauchyRiemannOperator.sobolevL_surjective_of_add_eulerChar_pos`). For `d = -1`
-  and `χ(M) = 2` both bounds say that the index is `0`.
+  (`TauCeti.IsRealCauchyRiemannOperator.`
+  `sobolevL_surjective_of_evalFundamentalClass_add_eulerChar_pos`). For `d = -1` and `χ(M) = 2`
+  both bounds say that the index is `0`.
 * **Shifting the degree.** For line bundles `L` and `O`, the direct sum `L ⊕ O` has index
   `ind L + ind O` (`TauCeti.IsRealCauchyRiemannOperator.index_sobolevL_prod_of_atlas`) and first
   Chern class `c₁(L) + c₁(O)` (`TauCeti.firstChernClass_prod_eq_add`). It splits off a trivial line,
@@ -124,7 +125,8 @@ theorem. -/
 private theorem indexFormula_neg_one (hχ : eulerChar M = 2) : IndexFormula M (-1) := by
   intro L _ _ _ _ _ _ _ _ _ _ _ _ _ A D hD hDs p _ hp hp_top hd
   have hle := index_sobolevL_le A hD hDs hd hp
-  have hsurj := sobolevL_surjective_of_add_eulerChar_pos A hD hDs hp hp_top (by omega)
+  have hsurj :=
+    sobolevL_surjective_of_evalFundamentalClass_add_eulerChar_pos A hD hDs hp hp_top (by omega)
   have := (isFredholm_sobolevL A hD hDs hp hp_top).finite_ker
   rw [ContinuousLinearMap.index_eq_finrank_sub,
     LinearMap.finrank_quotient_range_eq_zero_of_surjective hsurj] at hle ⊢
