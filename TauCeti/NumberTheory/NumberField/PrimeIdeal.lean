@@ -17,6 +17,7 @@ import Mathlib.RingTheory.KrullDimension.Basic
 import Mathlib.RingTheory.RamificationInertia.Basic
 import TauCeti.NumberTheory.NumberField.Ideal.IntegersRat
 import TauCeti.NumberTheory.RamificationInertia.Inert
+import TauCeti.RingTheory.Ideal.Norm.AbsNorm
 import TauCeti.RingTheory.Ideal.Span.Basic
 
 /-!
@@ -55,6 +56,11 @@ prime into them.
 * `TauCeti.NumberField.isPrime_span_natCast_iff_of_eq_prod_primesOverFinset_pow`: if a rational
   prime generates a power `e` of the product of the primes above it, it stays prime iff a single
   prime lies above it and `e = 1`.
+* `TauCeti.NumberField.mem_primesOverFinset_of_mem_normalizedFactors_of_absNorm_dvd_pow`: if the
+  absolute norm of an ideal `I` of `𝓞 K` divides `p ^ a` for a rational prime `p`, every prime
+  factor of `I` lies over `p`.
+* `TauCeti.NumberField.sum_primesOverFinset_inertiaDeg_mul_count_normalizedFactors_eq`: if an ideal
+  `I` of `𝓞 K` has absolute norm `p ^ a` for a rational prime `p`, `∑_{P ∣ p} f(P) · v_P(I) = a`.
 -/
 
 public section
@@ -479,6 +485,48 @@ theorem isPrime_span_natCast_iff_of_eq_prod_primesOverFinset_pow {p e : ℕ}
     have hQmem : Q ∈ primesOver (span {(p : ℤ)}) (𝓞 K) := hQ ▸ Set.mem_singleton Q
     rw [hfac, hS, Finset.prod_singleton, pow_one]
     exact hQmem.1
+
+/-- If the absolute norm of an ideal `I` of `𝓞 K` divides a power `p ^ a` of a rational prime `p`,
+then every prime factor `Q` of `I` lies over `p`. -/
+theorem mem_primesOverFinset_of_mem_normalizedFactors_of_absNorm_dvd_pow {p a : ℕ}
+    (hp : p.Prime) {I Q : Ideal (𝓞 K)} (hI : absNorm I ∣ p ^ a)
+    (hQ : Q ∈ UniqueFactorizationMonoid.normalizedFactors I) :
+    Q ∈ IsDedekindDomain.primesOverFinset (span {(p : ℤ)}) (𝓞 K) := by
+  obtain ⟨q, hq, hQq⟩ := exists_mem_primesOverFinset_of_mem_normalizedFactors hQ
+  have hqp : q = p :=
+    (Nat.prime_dvd_prime_iff_eq (Nat.prime_of_mem_primeFactors hq) hp).mp
+      ((Nat.prime_of_mem_primeFactors hq).dvd_of_dvd_pow
+        ((Nat.dvd_of_mem_primeFactors hq).trans hI))
+  rwa [← hqp]
+
+/-- If an ideal `I` of `𝓞 K` has prime-power absolute norm `p ^ a` for a rational prime `p`, then
+the residue-degree-weighted multiplicity sum over the primes of `𝓞 K` above `p` equals `a`:
+`∑_{P ∣ p} f(P) · v_P(I) = a`. -/
+theorem sum_primesOverFinset_inertiaDeg_mul_count_normalizedFactors_eq {p a : ℕ}
+    (hp : p.Prime) {I : Ideal (𝓞 K)} (hI : absNorm I = p ^ a) :
+    ∑ P ∈ IsDedekindDomain.primesOverFinset (span {(p : ℤ)}) (𝓞 K),
+      P.inertiaDeg ℤ * (UniqueFactorizationMonoid.normalizedFactors I).count P = a := by
+  have : Fact p.Prime := ⟨hp⟩
+  have hI0 : I ≠ ⊥ := fun h ↦ pow_ne_zero a hp.ne_zero (hI.symm.trans (by simp [h]))
+  have hp0 : span {(p : ℤ)} ≠ ⊥ := by simpa using hp.ne_zero
+  have hnorm_prod : absNorm I =
+      ∏ P ∈ IsDedekindDomain.primesOverFinset (span {(p : ℤ)}) (𝓞 K),
+        absNorm P ^ (UniqueFactorizationMonoid.normalizedFactors I).count P := by
+    classical
+    conv_lhs => rw [← Ideal.prod_normalizedFactors_eq_self hI0]
+    rw [Finset.prod_multiset_count_of_subset (UniqueFactorizationMonoid.normalizedFactors I)
+      (IsDedekindDomain.primesOverFinset (span {(p : ℤ)}) (𝓞 K))
+      (fun Q hQ ↦ mem_primesOverFinset_of_mem_normalizedFactors_of_absNorm_dvd_pow hp hI.dvd
+        (Multiset.mem_toFinset.mp hQ)), map_prod]
+    exact Finset.prod_congr rfl fun P _ ↦ map_pow _ _ _
+  have hpow : p ^ a = p ^ ∑ P ∈ IsDedekindDomain.primesOverFinset (span {(p : ℤ)}) (𝓞 K),
+      P.inertiaDeg ℤ * (UniqueFactorizationMonoid.normalizedFactors I).count P := by
+    rw [← hI, hnorm_prod, ← Finset.prod_pow_eq_pow_sum]
+    refine Finset.prod_congr rfl fun P hP ↦ ?_
+    obtain ⟨hPprime, hPover⟩ := (IsDedekindDomain.mem_primesOverFinset_iff hp0 _).mp hP
+    have : P.IsMaximal := hPprime.isMaximal (ne_bot_of_liesOver_of_ne_bot hp0 P)
+    rw [← pow_inertiaDeg p P, ← pow_mul]
+  exact (Nat.pow_right_injective hp.two_le hpow).symm
 
 end TauCeti.NumberField
 
