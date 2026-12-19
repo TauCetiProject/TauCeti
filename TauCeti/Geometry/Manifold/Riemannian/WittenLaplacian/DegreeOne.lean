@@ -11,7 +11,7 @@ import TauCeti.Analysis.InnerProductSpace.Orthonormal.Sum
 import TauCeti.Geometry.Manifold.Riemannian.Codifferential.LeviCivita
 
 /-!
-# Witten's frame formula for the Hessian term on one-forms
+# The Hessian term of the Witten Laplacian on one-forms
 
 Let `M` be an oriented Riemannian manifold of positive dimension and `f` a smooth function on `M`.
 The Witten Laplacian is `Δ_t = Δ + t K_f + t² |df|²` (`TauCeti.wittenLaplacian_apply`), where the
@@ -25,9 +25,9 @@ frame formula computes it from the Hessian of `f`: in an orthonormal basis `(e�
 
 `K_f(x) = ∑_{i,j} Hess f(eᵢ, eⱼ) [eⁱ ∧ ·, ι_{eⱼ}]`.
 
-This file proves it on one-forms, for every Riemannian metric
-(`TauCeti.wittenHessianEnd_one_apply`). On a one-form `a` the commutator is
-`[eⁱ ∧ ·, ι_{eⱼ}] a = 2 a(eⱼ) eⁱ - δᵢⱼ a`, so the formula says
+It holds in every positive degree and for every Riemannian metric
+(`TauCeti.wittenHessianEnd_apply`). This file computes it directly on one-forms. On a one-form `a`
+the commutator is `[eⁱ ∧ ·, ι_{eⱼ}] a = 2 a(eⱼ) eⁱ - δᵢⱼ a`, so the formula says
 
 `K_f α = 2 Hess f(α♯, ·) - (div grad f) α`
 
@@ -58,8 +58,6 @@ In dimension one, where one-forms are of top degree, the formula reduces to
 ## Main results
 
 * `TauCeti.wittenHessianTerm_apply_one`: on one-forms, `K_f α = 2 Hess f(α♯, ·) - (div grad f) α`.
-* `TauCeti.wittenHessianEnd_one_apply`: **Witten's frame formula** on one-forms,
-  `K_f(x) a = ∑_{i,j} Hess f(eᵢ, eⱼ) (eⁱ ∧ ι_{eⱼ} a - ι_{eⱼ} (eⁱ ∧ a))`.
 
 ## References
 
@@ -301,54 +299,5 @@ theorem wittenHessianTerm_apply_one (o : Manifold.Orientation I M (Fin m)) (f : 
   rcases l with _ | l
   · exact wittenHessianTerm_apply_one_of_eq o f hkl σ x v
   · exact wittenHessianTerm_apply_one_of_lt o f hkl σ x v
-
-/-- **Witten's frame formula on one-forms**: on an oriented Riemannian manifold of positive
-dimension, in every orthonormal basis `(eᵢ)` of the tangent space at `x`, the Hessian term acts on
-one-forms by
-
-`K_f(x) a = ∑_{i,j} Hess f(eᵢ, eⱼ) [eⁱ ∧ ·, ι_{eⱼ}] a`,
-
-where `[eⁱ ∧ ·, ι_{eⱼ}] a = eⁱ ∧ ι_{eⱼ} a - ι_{eⱼ} (eⁱ ∧ a)`. This is the formula of
-`TauCeti.wittenHessianEnd_model_apply` in degree one, for an arbitrary metric. -/
-theorem wittenHessianEnd_one_apply (o : Manifold.Orientation I M (Fin m)) (f : C^∞⟮I, M; ℝ⟯)
-    (hkl : 0 + 1 + l = m) (x : M) {ι : Type*} [Fintype ι]
-    (b : OrthonormalBasis ι ℝ (TangentSpace I x)) (a : TangentSpace I x [⋀^Fin 1]→L[ℝ] ℝ) :
-    wittenHessianEnd o f hkl x a =
-      ∑ i, ∑ j, Manifold.hessian I f x (b i) (b j) •
-        (wedgeCovector (b i) 0 (a.curryLeft (b j)) -
-          (wedgeCovector (b i) 1 a).curryLeft (b j)) := by
-  obtain ⟨σ, rfl⟩ := SmoothForm.exists_val_eq (k := 1) x a
-  ext w
-  have hw : w = ![w 0] := funext fun i ↦ by fin_cases i; rfl
-  set v := w 0
-  -- `ι_{eⱼ} a` is the function `a(eⱼ)`, with `a` read in degree `1` rather than `0 + 1`.
-  have hz (i j : ι) : wedgeCovector (b i) 0 ((σ.val x).curryLeft (b j)) ![v] =
-      ⟪v, b i⟫ * σ.val x ![b j] :=
-    wedgeCovector_zero_apply _ _ _
-  rw [← wittenHessianTerm_apply_eq_wittenHessianEnd, hw, wittenHessianTerm_apply_one]
-  simp only [sum_apply, smul_apply, sub_apply, smul_eq_mul, hz,
-    ContinuousAlternatingMap.curryLeft_apply_apply, wedgeCovector_one_apply,
-    ← RoughForm.inner_metricDual, ← I.hessianForm_apply]
-  set Y := RoughForm.metricDual σ.val x
-  set H := I.hessianForm f x
-  -- `[eⁱ ∧ ·, ι_{eⱼ}] a = 2 a(eⱼ) eⁱ - δᵢⱼ a`; sum the two parts separately.
-  have e₁ : ∑ i, ∑ j, H (b i) (b j) * (⟪v, b i⟫ * ⟪Y, b j⟫) = H Y v := by
-    have h := b.sum_apply_mul_inner_mul_inner b H.toLinearMap₁₂ v Y
-    simp only [ContinuousLinearMap.toLinearMap₁₂_apply_apply_apply, real_inner_comm v,
-      real_inner_comm Y, mul_assoc] at h
-    rw [h, I.hessianForm_apply, I.hessianForm_apply,
-      Manifold.hessian_symm x (f.contMDiff.contMDiffAt.of_le (by simp))]
-  have e₂ : ∑ i, ∑ j, H (b i) (b j) * ⟪b j, b i⟫ = Manifold.laplaceBeltrami I f x := by
-    simp only [mul_comm (H _ _), ← smul_eq_mul (a := ⟪_, _⟫),
-      b.orthonormal.sum_sum_inner_smul fun i j ↦ H (b i) (b j)]
-    rw [Manifold.laplaceBeltrami_def, Manifold.divergence_eq_sum_inner I _ x b]
-    simp only [H, I.hessianForm_apply, I.hessian_eq_inner_leviCivitaConnection_mgradient]
-  have hR : ∑ i, ∑ j, H (b i) (b j) * (⟪v, b i⟫ * ⟪Y, b j⟫ -
-      (⟪b j, b i⟫ * ⟪Y, v⟫ - ⟪v, b i⟫ * ⟪Y, b j⟫)) =
-      2 * ∑ i, ∑ j, H (b i) (b j) * (⟪v, b i⟫ * ⟪Y, b j⟫) -
-        (∑ i, ∑ j, H (b i) (b j) * ⟪b j, b i⟫) * ⟪Y, v⟫ := by
-    simp only [Finset.mul_sum, Finset.sum_mul, ← Finset.sum_sub_distrib]
-    exact Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ by ring
-  rw [hR, e₁, e₂]
 
 end TauCeti

@@ -6,8 +6,10 @@ Authors: Axel Delaval, Zhiyuan Zhang, Leheng Chen
 module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.ExteriorSquare.Basic
+public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Sectional.Basic
 public import Mathlib.Analysis.InnerProductSpace.Positive
 import TauCeti.Analysis.InnerProductSpace.ExteriorPower.Basic
+import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Polarization
 
 /-!
 # Nonnegative curvature operator of a Riemannian metric
@@ -130,5 +132,29 @@ theorem bivectorInner_ιMulti_two (x : M) (u v w z : TangentSpace I x) :
   let : RiemannianBundle (TangentSpace I : M → Type _) := ⟨g.toRiemannianMetric⟩
   simpa only [bivectorInner, innerₗ_apply_apply, inner_riemannianBundle] using
     exteriorPower.inner_ιMulti_two u v w z
+
+variable {g} in
+/-- At a point with prescribed sectional curvature, the curvature form is the corresponding
+scalar multiple of the exterior-square metric. -/
+theorem curvatureOperatorForm_eq_smul_bivectorInner_of_hasSectionalCurvatureAt {k : ℝ}
+    {x : M} (h : letI : RiemannianBundle (TangentSpace I : M → Type _) := ⟨g.toRiemannianMetric⟩
+      (leviCivitaConnection I M).HasSectionalCurvatureAt
+        (isMetricCompatible_leviCivitaConnection I) x k) :
+    g.curvatureOperatorForm x = k • g.bivectorInner x := by
+  let : RiemannianBundle (TangentSpace I : M → Type _) := ⟨g.toRiemannianMetric⟩
+  rw [curvatureOperatorForm, bivectorInner,
+    h.curvatureEndomorphism_eq_smul_id (torsion_leviCivitaConnection_eq_zero I),
+    LinearMap.comp_smul, LinearMap.comp_id]
+
+variable {g} in
+/-- A constant-curvature metric has curvature form equal to its exterior-square metric
+multiplied by the curvature parameter. -/
+theorem curvatureOperatorForm_eq_smul_bivectorInner_of_isConstantCurvatureTensor {k : ℝ}
+    (hk : g.IsConstantCurvatureTensor k) (x : M) :
+    g.curvatureOperatorForm x = k • g.bivectorInner x := by
+  let : RiemannianBundle (TangentSpace I : M → Type _) := ⟨g.toRiemannianMetric⟩
+  have hsec := (g.isConstantCurvatureTensor_iff_hasConstantSectionalCurvature k).1 hk
+  exact curvatureOperatorForm_eq_smul_bivectorInner_of_hasSectionalCurvatureAt
+    (hsec.hasSectionalCurvatureAt x)
 
 end Bundle.ContMDiffRiemannianMetric
