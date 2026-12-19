@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.ScatteringDiagram.DirectedDiagram.Basic
-import TauCeti.Data.List.Forall2
 import TauCeti.Geometry.ScatteringDiagram.Path.Crossing.Perturbation
 import TauCeti.Geometry.ScatteringDiagram.Path.Crossing.Refinement
 import TauCeti.Geometry.ScatteringDiagram.Path.Perturbation
@@ -85,22 +84,6 @@ structure Refinement {ι κ : Type*} (D : DirectedDiagram (d := d) h H ι)
 
 namespace Refinement
 
-/-- Every directed diagram refines itself by the identity assignment. -/
-def refl {ι : Type*} (D : DirectedDiagram (d := d) h H ι) : D.Refinement D where
-  assign := Subtype.val
-  ray_eq _ := rfl
-  normal_eq _ := rfl
-  label_eq _ := rfl
-  support_subset _ := subset_rfl
-  support_subset_iUnion a ha _ hz := mem_iUnion₂.mpr ⟨⟨a, ha⟩, rfl, hz⟩
-  pairwiseDisjoint_intrinsicInterior _ _ hj₁ _ hj₂ hne :=
-    (hne (Subtype.ext (hj₁.trans hj₂.symm))).elim
-
-@[simp]
-theorem refl_assign {ι : Type*} (D : DirectedDiagram (d := d) h H ι)
-    (j : {j : ι // (D.wall j).label ≠ 1}) :
-    (refl D).assign j = j.val := (rfl)
-
 /-- Reindexing the walls along an equivalence is a refinement. -/
 def ofEquiv {ι κ : Type*} {D : DirectedDiagram (d := d) h H ι}
     {E : DirectedDiagram (d := d) h H κ} (σ : κ ≃ ι) (hσ : ∀ j, E.wall j = D.wall (σ j)) :
@@ -121,9 +104,14 @@ theorem ofEquiv_assign {ι κ : Type*} {D : DirectedDiagram (d := d) h H ι}
     (j : {j : κ // (E.wall j).label ≠ 1}) :
     (ofEquiv σ hσ).assign j = σ j.val := (rfl)
 
-private theorem label_ne_one_of_mem_active {ι : Type*} (D : DirectedDiagram (d := d) h H ι)
-    {k : ℕ} {j : ι} (hj : j ∈ D.active k) : (D.wall j).label ≠ 1 :=
-  fun he => (D.mem_active k j).mp hj (he ▸ map_one _)
+/-- Every directed diagram refines itself by the identity assignment. -/
+def refl {ι : Type*} (D : DirectedDiagram (d := d) h H ι) : D.Refinement D :=
+  ofEquiv (Equiv.refl ι) fun _ => rfl
+
+@[simp]
+theorem refl_assign {ι : Type*} (D : DirectedDiagram (d := d) h H ι)
+    (j : {j : ι // (D.wall j).label ≠ 1}) :
+    (refl D).assign j = j.val := (rfl)
 
 section Transport
 
@@ -218,34 +206,6 @@ theorem levelTransportEquiv {k : ℕ} (hD : D.IsLevelConsistent k) :
 theorem transportEquiv (hD : D.IsConsistent) : D.TransportEquiv E :=
   (D.transportEquiv_iff E).mpr fun k => r.levelTransportEquiv (D.isConsistent_iff.mp hD k)
 
-private theorem levelPathProduct_loop_eq_one {k : ℕ} (hE : E.IsLevelConsistent k)
-    (x : WallComplement (D.levelSupport k)) (p : AdmissiblePLPath x x) (n : ℕ)
-    (v : Fin (n + 1) → V)
-    (hp : p.vertices.map WallComplement.val = x.val :: (List.ofFn v).concat x.val) :
-    D.levelPathProduct k p = 1 := by
-  let := h.finiteDimensional
-  obtain ⟨ε, hε, hstable⟩ := p.exists_pos_wallPathProduct_eq_of_forall₂_dist_lt
-    (fun a => (D.wall a).isConvexPolyhedron.isClosed)
-    (fun a => h.realCharacter (D.wall a).normal)
-    (fun a => (D.wall a).direction_support.symm.le)
-    (fun a => projection k (D.wall a).label) (D.commute_projection_of_affineSpan_eq k)
-  have hxE : ∀ j : E.active k, x.val ∉ E.levelSupport k j :=
-    fun j hj => x.notMem (r.activeAssign k j) (r.levelSupport_subset k j hj)
-  obtain ⟨w, hw, hdist⟩ := (WallComplement.dense_admissibleInteriorVertices
-    (fun j : E.active k => (E.wall j).isConvexPolyhedron)
-    (fun j => (E.wall j).finrank_direction_add_one) n hxE hxE).exists_dist_lt v hε
-  obtain ⟨q, hq⟩ := WallComplement.exists_path_of_mem_admissibleInteriorVertices
-    (x := (⟨x.val, hxE⟩ : WallComplement (E.levelSupport k))) (y := ⟨x.val, hxE⟩) hw
-  have huv : List.Forall₂ (fun a c => dist a c < ε) (List.ofFn v) (List.ofFn w) :=
-    List.forall₂_ofFn_left_iff.mpr ⟨w, (dist_pi_lt_iff hε).mp hdist, rfl⟩
-  have hclose : List.Forall₂ (fun a c => dist a c < ε) (p.vertices.map WallComplement.val)
-      (((r.coarsenLevelPrefunctor k).mapPath q).vertices.map WallComplement.val) := by
-    rw [hp, coarsenLevelPrefunctor, Quiver.Path.vertices_map_val_wallCoverPrefunctor, hq]
-    simp only [List.concat_eq_append]
-    exact .cons (by simpa using hε) (List.rel_append huv (.cons (by simpa using hε) .nil))
-  rw [D.levelPathProduct_def k p, ← hstable _ hclose, ← D.levelPathProduct_def k,
-    r.levelPathProduct_coarsen k q, hE.levelPathProduct_eq q .nil, E.levelPathProduct_nil]
-
 /-- Refinement preserves consistency at every cutoff. -/
 theorem isLevelConsistent_iff (k : ℕ) :
     D.IsLevelConsistent k ↔ E.IsLevelConsistent k := by
@@ -257,26 +217,19 @@ theorem isLevelConsistent_iff (k : ℕ) :
   · intro hE
     rw [D.isLevelConsistent_iff_levelPathProduct_eq_one k]
     intro x p
-    cases p with
-    | nil => simp
-    | cons q last =>
-      cases q with
-      | nil => simp [levelPathProduct_def]
-      | cons q e =>
-        let a := (q.cons e).end
-        let l := (q.vertices.map WallComplement.val).tail.concat a.val
-        have hl : l.length = (q.vertices.map WallComplement.val).tail.length + 1 := by simp [l]
-        let v : Fin ((q.vertices.map WallComplement.val).tail.length + 1) → V :=
-          fun j => l.get (Fin.cast hl.symm j)
-        have hv : List.ofFn v = l := (List.ofFn_congr hl l.get).symm.trans (List.ofFn_get l)
-        refine r.levelPathProduct_loop_eq_one hE x _ _ v ?_
-        have he : q.vertices.map WallComplement.val =
-            x.val :: (q.vertices.map WallComplement.val).tail := by
-          have hn : q.vertices.map WallComplement.val ≠ [] := by simpa using q.vertices_ne_nil
-          exact (List.cons_head_tail hn).symm.trans (by simp)
-        simp only [Quiver.Path.vertices_cons, List.map_concat, hv, l, a, Quiver.Path.end_cons]
-        rw [he]
-        simp only [List.tail_cons, List.concat_eq_append, List.cons_append]
+    let := h.finiteDimensional
+    have hxE : ∀ j : E.active k, x.val ∉ E.levelSupport k j :=
+      fun j hj => x.notMem (r.activeAssign k j) (r.levelSupport_subset k j hj)
+    rw [D.levelPathProduct_def]
+    refine p.wallPathProduct_eq_one_of_mapPath
+      (fun a => (D.wall a).isConvexPolyhedron.isClosed) _
+      (fun a => (D.wall a).direction_support.symm.le) _ _
+      (fun j : E.active k => (E.wall j).isConvexPolyhedron)
+      (fun j => (E.wall j).finrank_direction_add_one)
+      (r.coarsenLevelPrefunctor k) ⟨x.val, hxE⟩ rfl
+      (fun q => Quiver.Path.vertices_map_val_wallCoverPrefunctor _ _ q) (fun q => ?_)
+    rw [← D.levelPathProduct_def k, r.levelPathProduct_coarsen k q,
+      hE.levelPathProduct_eq q .nil, E.levelPathProduct_nil]
 
 /-- Refinement preserves consistency across all cutoffs. -/
 theorem isConsistent_iff : D.IsConsistent ↔ E.IsConsistent := by
