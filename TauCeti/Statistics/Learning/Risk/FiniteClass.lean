@@ -66,41 +66,20 @@ theorem measureReal_exists_integral_add_sqrt_lt_integral_le [Fintype ι] {l : �
     {δ : ℝ} (hδ : 0 < δ) :
     (Measure.pi fun _ : Fin l ↦ P).real {z | ∃ j,
       ∫ w, g j w ∂P + √(2 * Real.log (2 * Fintype.card ι / δ) / l) < ∫ w, g (sel z) w ∂P} ≤ δ := by
-  rcases isEmpty_or_nonempty ι with hι | hι
-  · simpa using hδ.le
-  rcases le_or_gt 1 δ with hδ1 | hδ1
-  · exact measureReal_le_one.trans hδ1
-  set N : ℝ := (Fintype.card ι : ℝ)
-  have hN : 1 ≤ N := Nat.one_le_cast.2 Fintype.card_pos
-  have hl' : (l : ℝ) ≠ 0 := Nat.cast_ne_zero.2 hl.ne'
-  -- the deviation level `t` at which the union bound equals `δ`
-  set a := Real.log (2 * N / δ)
-  have ha : 0 < a := Real.log_pos <| by
-    rw [lt_div_iff₀ hδ]
-    linarith
+  set a := Real.log (2 * Fintype.card ι / δ)
   set t := √(a / (2 * l))
-  have ht2 : t ^ 2 = a / (2 * l) := Real.sq_sqrt (by positivity)
   have hthr : √(2 * a / l) = 2 * t := by
-    rw [show 2 * a / l = 2 ^ 2 * (a / (2 * l)) by field_simp [hl'], Real.sqrt_mul (by norm_num),
+    rw [show 2 * a / l = 2 ^ 2 * (a / (2 * l)) by field_simp, Real.sqrt_mul (by norm_num),
       Real.sqrt_sq (by norm_num)]
-  -- outside the event that some deviation reaches `t`, the ERM inequality bounds the excess
-  have hsub : {z : Fin l → Z | ∃ j, ∫ w, g j w ∂P + √(2 * a / l) < ∫ w, g (sel z) w ∂P} ⊆
-      {z | ∃ j, t ≤ |empiricalMean (g j) z - ∫ w, g j w ∂P|} := by
-    rintro z ⟨j, hj⟩
-    simp only [mem_ofPred_eq]
-    by_contra! hdev
-    have := le_add_two_mul_add_of_isApproxMin (fun k ↦ ∫ w, g k w ∂P)
-      (fun k ↦ empiricalMean (g k) z) (sel z) t 0 (fun k ↦ by simpa using hsel z k)
-      (fun k ↦ (hdev k).le) j
-    rw [hthr] at hj
-    linarith
-  calc _ ≤ _ := measureReal_mono hsub
-    _ ≤ 2 * N * Real.exp (-(2 * l * t ^ 2)) :=
-      measureReal_exists_abs_empiricalMean_sub_integral_ge_le hgm hg (Real.sqrt_nonneg _)
-    _ = δ := by
-      rw [ht2, show 2 * (l : ℝ) * (a / (2 * l)) = a by field_simp [hl'], Real.exp_neg,
-        Real.exp_log (by positivity)]
-      field_simp
+  refine (measureReal_mono ?_).trans
+    (measureReal_exists_sqrt_lt_abs_empiricalMean_sub_integral_le hl hgm hg hδ)
+  rintro z ⟨j, hj⟩
+  by_contra hdev
+  simp only [mem_ofPred_eq, not_exists, not_lt] at hdev
+  have := le_add_two_mul_add_of_isApproxMin (fun k ↦ ∫ w, g k w ∂P)
+    (fun k ↦ empiricalMean (g k) z) (sel z) t 0 (fun k ↦ by simpa using hsel z k) hdev j
+  rw [add_zero, ← hthr] at this
+  exact this.not_gt hj
 
 end Functions
 

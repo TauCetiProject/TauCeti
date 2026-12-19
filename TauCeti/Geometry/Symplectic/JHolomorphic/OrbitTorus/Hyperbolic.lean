@@ -468,22 +468,11 @@ private theorem isOpen_setOf_orbitTorusTwistSign_constLoopReturn_ne_zero (d : �
     (χ : ℤ × ℤ →+ ZMod 2) :
     IsOpen {x : ℝ × ℝ | orbitTorusTwistSign (constLoopReturn x.1 x.2 d) χ ≠ 0} := by
   -- The return map depends continuously on the coefficients.
-  have hmat : Continuous fun f : ℂ →L[ℝ] ℂ ↦
-      LinearMap.toMatrix basisOneI basisOneI (f : ℂ →ₗ[ℝ] ℂ) :=
-    ((LinearMap.toMatrix basisOneI basisOneI).toLinearMap ∘ₗ
-      ContinuousLinearMap.coeLM ℝ).continuous_of_finiteDimensional
-  have hp : Continuous (Function.uncurry fun (x : ℝ × ℝ) (_ : ℝ) ↦
-      (I • ContinuousLinearMap.id ℝ ℂ) ∘L constLoop x.1 x.2) :=
-    continuous_const.clm_comp (continuous_constLoop.comp continuous_fst)
-  have hM := hmat.comp ((continuous_parametric_dysonSeriesLeft hp).comp
-    (continuous_id.prodMk (continuous_const (y := d))))
-  simp only [orbitTorusTwistSign_def, constLoopReturn_def]
-  split_ifs
-  · simp only [ne_eq, sign_eq_zero_iff]
-    exact isOpen_ne_fun (continuous_id.matrix_det.comp (continuous_const.sub hM)) continuous_const
-  · simp only [ne_eq, sign_eq_zero_iff]
-    exact isOpen_ne_fun (continuous_id.matrix_det.comp (continuous_const.add hM)) continuous_const
-  · simp
+  have hM := continuous_toMatrix_dysonSeriesLeft_pow (G := fun (x : ℝ × ℝ) (_ : ℝ) ↦
+    constLoop x.1 x.2) (continuous_constLoop.comp continuous_fst) d 1
+  simp only [pow_one] at hM
+  simp only [constLoopReturn_def]
+  exact (isOpen_setOf_orbitTorusTwistSign_ne_zero χ).preimage hM
 
 end ConstantLoop
 

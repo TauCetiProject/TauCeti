@@ -34,8 +34,14 @@ This file supplements Mathlib's basic API for moments and moment-generating func
   random variable.
 * `ProbabilityTheory.HasLaw.cgf_eq`: a cumulant-generating function can be computed on the law of a
   random variable.
+* `ProbabilityTheory.HasLaw.mgf_comp` and `ProbabilityTheory.HasLaw.cgf_comp`: the same for a
+  real observable of a random variable with values in any measurable space.
+* `ProbabilityTheory.HasLaw.variance_comp`: the variance of a real observable of a random variable
+  can be computed on the law of the variable.
 * `TauCeti.centralMoment_eq_integral_sub_pow`: the central moment of a variable with known mean
   `m` is the integral of `(X - m) ^ n`.
+* `MeasureTheory.Measure.integral_pow_map_const_mul`: the moments of a dilation of a measure on
+  `ℝ`: `∫ xⁿ d(μ ∘ (c ·)⁻¹) = cⁿ ∫ xⁿ dμ`.
 * `TauCeti.integral_add_mul_sq`: the second moment of an affine function of a square-integrable
   random variable, `E (a + b X)² = a² + 2 a b E X + b² E X²`.
 * `TauCeti.mgf_lt_measureReal_univ_of_nonneg_of_neg`: under a finite measure, the
@@ -105,6 +111,31 @@ theorem _root_.ProbabilityTheory.HasLaw.cgf_eq {ν : Measure ℝ} (hX : HasLaw X
     cgf X μ t = cgf id ν t := by
   rw [cgf, cgf, hX.mgf_eq]
 
+/-- The moment-generating function of a real observable of a random variable can be computed on
+the law of the variable. -/
+@[to_fun mgf_fun_comp]
+theorem _root_.ProbabilityTheory.HasLaw.mgf_comp {𝒳 : Type*} [MeasurableSpace 𝒳]
+    {ν : Measure 𝒳} {Y : Ω → 𝒳} (hY : HasLaw Y ν μ) {f : 𝒳 → ℝ} (hf : AEMeasurable f ν)
+    (t : ℝ) : mgf (f ∘ Y) μ t = mgf f ν t := by
+  rw [← mgf_map hY.aemeasurable (hY.map_eq ▸ (hf.const_mul t).exp.aestronglyMeasurable),
+    hY.map_eq]
+
+/-- The cumulant-generating function of a real observable of a random variable can be computed on
+the law of the variable. -/
+@[to_fun cgf_fun_comp]
+theorem _root_.ProbabilityTheory.HasLaw.cgf_comp {𝒳 : Type*} [MeasurableSpace 𝒳]
+    {ν : Measure 𝒳} {Y : Ω → 𝒳} (hY : HasLaw Y ν μ) {f : 𝒳 → ℝ} (hf : AEMeasurable f ν)
+    (t : ℝ) : cgf (f ∘ Y) μ t = cgf f ν t := by
+  rw [cgf, cgf, hY.mgf_comp hf]
+
+/-- The variance of a real observable of a random variable can be computed on the law of the
+variable. -/
+@[to_fun variance_fun_comp]
+theorem _root_.ProbabilityTheory.HasLaw.variance_comp {𝒳 : Type*} [MeasurableSpace 𝒳]
+    {ν : Measure 𝒳} {Y : Ω → 𝒳} (hY : HasLaw Y ν μ) {f : 𝒳 → ℝ} (hf : AEMeasurable f ν) :
+    Var[f ∘ Y; μ] = Var[f; ν] := by
+  rw [← variance_map (hY.map_eq ▸ hf) hY.aemeasurable, hY.map_eq]
+
 /-- The moment-generating function of any real-valued statistic equals `1` at zero if and only if
 the measure is a probability measure. -/
 theorem mgf_zero_eq_one_iff : mgf X μ 0 = 1 ↔ IsProbabilityMeasure μ := by
@@ -119,6 +150,13 @@ theorem zero_mem_integrableExpSet_iff : (0 : ℝ) ∈ integrableExpSet X μ ↔ 
 theorem centralMoment_eq_integral_sub_pow {m : ℝ} (hmean : ∫ ω, X ω ∂μ = m) (n : ℕ) :
     centralMoment X n μ = ∫ ω, (X ω - m) ^ n ∂μ := by
   simp only [centralMoment, Pi.sub_apply, Pi.pow_apply, hmean]
+
+/-- **Moments of a dilation.** The `n`-th moment of the image of a measure `μ` on `ℝ` under
+`x ↦ c x` is `cⁿ` times the `n`-th moment of `μ`. -/
+theorem _root_.MeasureTheory.Measure.integral_pow_map_const_mul (μ : Measure ℝ) (c : ℝ) (n : ℕ) :
+    ∫ x, x ^ n ∂(μ.map (c * ·)) = c ^ n * ∫ x, x ^ n ∂μ := by
+  rw [integral_map (measurable_const_mul c).aemeasurable (by fun_prop)]
+  simp [mul_pow, integral_const_mul]
 
 /-- **The second moment of an affine function** of a square-integrable random variable:
 `E (a + b X)² = a² + 2 a b E X + b² E X²`. -/

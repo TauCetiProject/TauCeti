@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Topology.Algebra.Group.Profinite.ProP.PadicInt.Product
-public import TauCeti.Topology.Algebra.Group.Profinite.ProP.Torsion
+public import TauCeti.Topology.Algebra.Group.Profinite.ProP.Torsion.Basic
 public import TauCeti.Algebra.Module.DiscreteValuationRing.SmithNormalForm
 public import TauCeti.Topology.Algebra.Group.Profinite.ProP.ClosedSubmodule
 import TauCeti.Topology.Algebra.Module.AutomaticContinuity

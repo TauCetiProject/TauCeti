@@ -18,13 +18,15 @@ import TauCeti.Probability.Martingale.Transform.WeakOne.TwoSided
 /-!
 # Comparison of strong transform bounds on finite binary filtrations
 
-Let `F` be a finite binary filtration through the horizon `n` (`TauCeti.BinaryFiltrationThrough`):
+Let `F` be a finite binary filtration through the horizon `b` (`TauCeti.BinaryFiltrationThrough`):
 it reveals finitely many independent fair bits, one per positive time, and stays flat after the
-last split. Every martingale for `F` has predictable jump norms through `n`. Paley–Walsh
+last split. Every martingale for `F` has predictable jump norms through `b`. Paley–Walsh
 filtrations are examples (`TauCeti.IsPaleyWalshFiltration.binaryFiltrationThrough`). Suppose
-that an operator-valued martingale transform `T` satisfies the strong bound `‖T g‖_q ≤ K ‖g_b‖_q`
-on every finite test `g` on a window `[a, b]`, for one exponent `1 < q < ∞`. This file bounds `T`
-at every other exponent `1 < p < ∞` on the window `[0, n]` by the smaller of two factors:
+that an operator-valued martingale transform `T` satisfies the strong bound
+`‖T g‖_q ≤ K ‖g_b'‖_q` on every finite test `g` on a window `[a', b']`, for one exponent
+`1 < q < ∞`. This file bounds `T` at every other exponent `1 < p < ∞` on every window `[a, b]`
+ending at the horizon, for the martingales that are almost everywhere constant up to time `a`,
+by the smaller of two factors:
 
 * the direct binary factor at `p, q`,
   `2 ^ (1 / p + 1 / q + 1) * (3 * exp 1 + 1) * (1 + p / q) * p'`;
@@ -40,6 +42,9 @@ extrapolates it to `p'`, and duality (`TauCeti.eLpNorm_martingaleTransform_le_of
 returns to `p`. Since the levels of `F` up to time zero are trivial up to null sets, every
 martingale agrees almost everywhere on a window `[0, k]` with a finite test, so the bound on finite
 tests extends to all martingales on these windows, which is what the two duality theorems need.
+For the same reason a transform started at a time `a` agrees almost everywhere with the one started
+at time zero when the horizon is nonnegative. When the horizon is negative, both the transform and
+the terminal value are almost everywhere constant, so the bound at `q` is the bound at `p`.
 
 The minimum of the two factors is at most `8 * (3 * exp 1 + 1) * (p / q + p' / q')`
 (`TauCeti.min_binary_extrapolation_constants_le`).
@@ -65,7 +70,7 @@ open scoped ENNReal NNReal
 
 namespace TauCeti
 
-variable {Ω : Type*} {m : MeasurableSpace Ω} {μ : Measure Ω} {F : Filtration ℤ m} {n : ℕ}
+variable {Ω : Type*} {m : MeasurableSpace Ω} {μ : Measure Ω} {F : Filtration ℤ m} {n : ℕ} {b : ℤ}
 
 namespace BinaryFiltrationThrough
 
@@ -156,23 +161,23 @@ private theorem eLpNorm_martingaleTransform_le_of_window
   rwa [ENNReal.toReal_ofReal (by linarith)] at h
 
 omit [CompleteSpace Y] in
-/-- A strong bound on finite tests gives the same bound for every martingale on a cover on the
-windows `[0, k]`, since such a martingale is almost everywhere constant up to time zero. -/
-private theorem eLpNorm_martingaleTransform_le_of_finiteTest (hF : BinaryFiltrationThrough μ F n)
+/-- A strong bound on finite tests gives the same bound on every window `[a, k]` through the
+horizon for every martingale on a cover almost everywhere constant up to time `a`. -/
+private theorem eLpNorm_martingaleTransform_le_of_finiteTest (hF : BinaryFiltrationThrough μ F b)
     {q : ℝ≥0∞}
     (hK : ∀ ⦃a b : ℤ⦄, a ≤ b → ∀ ⦃g : ℤ → Ω → E⦄, MartingaleOnCover g F μ →
       (∀ j ≤ a, g j = g a) → (∀ j, b ≤ j → g j = g b) → MemLp (g b) q μ →
       eLpNorm (martingaleTransform z v a g b) q μ ≤ K * eLpNorm (g b) q μ)
-    {f : ℤ → Ω → E} (hf : MartingaleOnCover f F μ) {k : ℤ} (hk : 0 ≤ k) (hkn : k ≤ n) :
-    eLpNorm (martingaleTransform z v 0 f k) q μ ≤ K * eLpNorm (f k) q μ := by
+    {a k : ℤ} (hak : a ≤ k) (hkb : k ≤ b) {f : ℤ → Ω → E} (hf : MartingaleOnCover f F μ)
+    (hfa : ∀ j ≤ a, f j =ᵐ[μ] f a) :
+    eLpNorm (martingaleTransform z v a f k) q μ ≤ K * eLpNorm (f k) q μ := by
   have := hF.isProbabilityMeasure
-  have h := hf.eLorentzNorm_transform_le_of_ae_eq hk
-    (fun j hj ↦ hF.ae_eq_of_nonpos (Int.natCast_nonneg n) hf hj)
-    (r := q) (hF.memLp_of_stronglyAdapted hf.stronglyAdapted hkn q) (z := z) (v := v)
+  have h := hf.eLorentzNorm_transform_le_of_ae_eq hak hfa (r := q)
+    (hF.memLp_of_stronglyAdapted hf.stronglyAdapted hkb q) (z := z) (v := v)
     fun g hg hga hgb hgq ↦ by
-      rw [eLorentzNorm_self, ← funext (martingaleTransform_apply z v 0 g k)]
-      exact hK hk hg hga hgb hgq
-  rwa [eLorentzNorm_self, ← funext (martingaleTransform_apply z v 0 f k)] at h
+      rw [eLorentzNorm_self, ← funext (martingaleTransform_apply z v a g k)]
+      exact hK hak hg hga hgb hgq
+  rwa [eLorentzNorm_self, ← funext (martingaleTransform_apply z v a f k)] at h
 
 /-- Normalized coefficients that are bounded by `K` in operator norm, strongly predictable with
 strongly predictable Banach adjoints and supported in the window `(0, n]`, and that define the same
@@ -283,21 +288,13 @@ private theorem eLpNorm_martingaleTransform_le_of_adjoint_window
     (hF.memLp_of_stronglyAdapted hf.stronglyAdapted le_rfl _)
   rwa [← hpc.symm.conjugate_eq] at h
 
-/-- **Comparison of strong transform bounds on finite binary filtrations.** Let `F` be a finite
-binary filtration through the horizon `n`, let the orbits of `z` be measurable for the tail
-σ-algebra and those of each `v j` at time `j - 1`, and let `1 < p, q < ∞`. Suppose that the
-transform satisfies the strong bound `‖T g‖_q ≤ K ‖g b‖_q` on every finite test `g` on a window
-`[a, b]`. Then every martingale on a cover `f`, which lies in every `Lᵖ` through the horizon,
-satisfies `‖T f‖_p ≤ c K ‖f n‖_p` for the transform
-`T f = z (f 0) + ∑_{0 < j ≤ n} v j (f j - f (j - 1))`, where `c` is the minimum of the direct
-binary factor `2 ^ (1 / p + 1 / q + 1) (3 e + 1) (1 + p / q) p'` and the same factor at the
-conjugate exponents `p' = p / (p - 1)` and `q' = q / (q - 1)`, whose Doob factor `p'' = p`.
-
-No bounds on the coefficients and no measurability of their adjoints are assumed: from the bound
-on finite tests and the finitely many cells of each level, coefficients bounded by `K` with
-strongly predictable adjoints can be chosen without changing the transform almost everywhere on
-the window. -/
-theorem eLpNorm_martingaleTransform_le_min (hF : BinaryFiltrationThrough μ F n)
+/-- The window `[0, n]` case of
+`TauCeti.BinaryFiltrationThrough.eLpNorm_martingaleTransform_le_min`, for every martingale on a
+cover. No bounds on the coefficients and no measurability of their
+adjoints are assumed: from the bound on finite tests and the finitely many cells of each level,
+coefficients bounded by `K` with strongly predictable adjoints can be chosen without changing the
+transform almost everywhere on the window. -/
+private theorem eLpNorm_martingaleTransform_zero_le_min (hF : BinaryFiltrationThrough μ F n)
     (hz : ∀ x, StronglyMeasurable[⨅ j, F j] fun ω ↦ z ω x)
     (hv : ∀ j x, StronglyMeasurable[F (j - 1)] fun ω ↦ v j ω x)
     {q : ℝ} (hq : 1 < q)
@@ -320,7 +317,8 @@ theorem eLpNorm_martingaleTransform_le_min (hF : BinaryFiltrationThrough μ F n)
       eLpNorm (martingaleTransform z' v' 0 g k) (.ofReal q) μ ≤
         K * eLpNorm (g k) (.ofReal q) μ := by
     rw [eLpNorm_congr_ae (heq g hg k hkn)]
-    exact eLpNorm_martingaleTransform_le_of_finiteTest hF hK hg hk hkn
+    exact eLpNorm_martingaleTransform_le_of_finiteTest hF hK hk hkn hg
+      fun j hj ↦ hF.ae_eq_of_nonpos (Int.natCast_nonneg n) hg hj
   have hdir := eLpNorm_martingaleTransform_le_of_window hF
     (StronglyMeasurable.apply_continuousLinearMap hz')
     (fun j ↦ StronglyMeasurable.apply_continuousLinearMap (hv' j))
@@ -331,26 +329,84 @@ theorem eLpNorm_martingaleTransform_le_min (hF : BinaryFiltrationThrough μ F n)
   exact min_rec' (fun c ↦ eLpNorm (martingaleTransform z' v' 0 f n) (.ofReal p) μ ≤
     ENNReal.ofReal c * K * eLpNorm (f n) (.ofReal p) μ) hdir hadj
 
-/-- **Binary comparison of strong transform bounds.** Let `F` be a finite binary filtration
-through the horizon `n`, let the orbits of `z` be measurable for the tail σ-algebra and those of
-each `v j` at time `j - 1`, and let `1 < p, q < ∞`. If the transform satisfies the strong bound
-`‖T g‖_q ≤ K ‖g b‖_q` on every finite test `g` on a window `[a, b]`, then every martingale on a
-cover `f` satisfies `‖T f‖_p ≤ 8 (3 e + 1) (p / q + p' / q') K ‖f n‖_p` for the transform
-`T f = z (f 0) + ∑_{0 < j ≤ n} v j (f j - f (j - 1))`, where `p' = p / (p - 1)` and
-`q' = q / (q - 1)`. The coefficient `8 (3 e + 1) < 74` does not depend on `p`, `q`, the horizon
-or the Banach spaces, and the factor `p / q + p' / q'` equals `2` at `p = q`. -/
-theorem eLpNorm_martingaleTransform_le (hF : BinaryFiltrationThrough μ F n)
+/-- **Comparison of strong transform bounds on finite binary filtrations.** Let `F` be a finite
+binary filtration through the horizon `b`, let the orbits of `z` be measurable for the tail
+σ-algebra and those of each `v j` at time `j - 1`, and let `1 < p, q < ∞`. Suppose that the
+transform satisfies the strong bound `‖T g‖_q ≤ K ‖g b'‖_q` on every finite test `g` on a window
+`[a', b']`. Then every martingale on a cover `f` almost everywhere constant up to a time `a ≤ b`,
+which lies in every `Lᵖ` through the horizon, satisfies `‖T f‖_p ≤ c K ‖f b‖_p` for the transform
+`T f = z (f a) + ∑_{a < j ≤ b} v j (f j - f (j - 1))`, where `c` is the minimum of the direct
+binary factor `2 ^ (1 / p + 1 / q + 1) (3 e + 1) (1 + p / q) p'` and the same factor at the
+conjugate exponents `p' = p / (p - 1)` and `q' = q / (q - 1)`, whose Doob factor `p'' = p`.
+
+For `a ≤ 0 ≤ b` the constancy up to time `a` is automatic
+(`TauCeti.BinaryFiltrationThrough.ae_eq_of_nonpos`). No bounds on the coefficients and no
+measurability of their adjoints are assumed. -/
+theorem eLpNorm_martingaleTransform_le_min (hF : BinaryFiltrationThrough μ F b)
     (hz : ∀ x, StronglyMeasurable[⨅ j, F j] fun ω ↦ z ω x)
     (hv : ∀ j x, StronglyMeasurable[F (j - 1)] fun ω ↦ v j ω x)
     {q : ℝ} (hq : 1 < q)
     (hK : ∀ ⦃a b : ℤ⦄, a ≤ b → ∀ ⦃g : ℤ → Ω → E⦄, MartingaleOnCover g F μ →
       (∀ j ≤ a, g j = g a) → (∀ j, b ≤ j → g j = g b) → MemLp (g b) (.ofReal q) μ →
       eLpNorm (martingaleTransform z v a g b) (.ofReal q) μ ≤ K * eLpNorm (g b) (.ofReal q) μ)
-    {p : ℝ} (hp : 1 < p) {f : ℤ → Ω → E} (hf : MartingaleOnCover f F μ) :
-    eLpNorm (martingaleTransform z v 0 f n) (.ofReal p) μ ≤
+    {p : ℝ} (hp : 1 < p) {a : ℤ} (hab : a ≤ b) {f : ℤ → Ω → E} (hf : MartingaleOnCover f F μ)
+    (hfa : ∀ j ≤ a, f j =ᵐ[μ] f a) :
+    eLpNorm (martingaleTransform z v a f b) (.ofReal p) μ ≤
+      ENNReal.ofReal (min (2 ^ (p⁻¹ + q⁻¹ + 1) * (3 * Real.exp 1 + 1) *
+          (1 + p / q) * (p / (p - 1)))
+        (2 ^ ((p / (p - 1))⁻¹ + (q / (q - 1))⁻¹ + 1) * (3 * Real.exp 1 + 1) *
+          (1 + (p / (p - 1)) / (q / (q - 1))) * p)) * K * eLpNorm (f b) (.ofReal p) μ := by
+  have := hF.isProbabilityMeasure
+  rcases le_or_gt 0 b with hb | hb
+  · -- Up to null sets `f` is constant up to time `max a 0`, so the transform started at `a` is
+    -- the one started at zero.
+    obtain ⟨n, rfl⟩ := Int.eq_ofNat_of_zero_le hb
+    have heq : martingaleTransform z v a f n =ᵐ[μ] martingaleTransform z v 0 f n := by
+      rcases le_total a 0 with ha | ha
+      · exact martingaleTransform_ae_eq_of_constant_before ha fun j hj ↦
+          hF.ae_eq_of_nonpos hb hf (mem_Icc.1 hj).2
+      · exact (martingaleTransform_ae_eq_of_constant_before ha fun j hj ↦
+          hfa j (mem_Icc.1 hj).2).symm
+    rw [eLpNorm_congr_ae heq]
+    exact eLpNorm_martingaleTransform_zero_le_min hF hz hv hq hK hp hf
+  -- For a negative horizon both sides are almost everywhere constant, so the bound at `q` is the
+  -- bound at `p`, and both factors are at least one.
+  have hq0 : ENNReal.ofReal q ≠ 0 := (ENNReal.ofReal_pos.2 (by linarith)).ne'
+  have hp0 : ENNReal.ofReal p ≠ 0 := (ENNReal.ofReal_pos.2 (by linarith)).ne'
+  have hT := hF.ae_eq_integral_of_stronglyMeasurable hb.le le_rfl
+    (stronglyMeasurable_martingaleTransform (fun j _ ↦ hf.stronglyAdapted j) hab
+      (fun x ↦ (hz x).mono (iInf_le _ a)) fun j _ x ↦ (hv j x).mono (F.mono (by omega)))
+  have hfb := hF.ae_eq_integral_of_stronglyMeasurable hb.le le_rfl (hf.stronglyAdapted b)
+  have hTq := eLpNorm_martingaleTransform_le_of_finiteTest hF hK hab le_rfl hf hfa
+  rw [eLpNorm_congr_ae hT, eLpNorm_congr_ae hfb] at hTq ⊢
+  simp only [eLpNorm_const _ hp0 (NeZero.ne μ), eLpNorm_const _ hq0 (NeZero.ne μ), measure_univ,
+    ENNReal.one_rpow, mul_one] at hTq ⊢
+  rw [mul_assoc]
+  exact hTq.trans (le_mul_of_one_le_left' (ENNReal.one_le_ofReal.2
+    (one_le_min_binary_extrapolation_constants hp hq)))
+
+/-- **Binary comparison of strong transform bounds.** Let `F` be a finite binary filtration
+through the horizon `b`, let the orbits of `z` be measurable for the tail σ-algebra and those of
+each `v j` at time `j - 1`, and let `1 < p, q < ∞`. If the transform satisfies the strong bound
+`‖T g‖_q ≤ K ‖g b'‖_q` on every finite test `g` on a window `[a', b']`, then every martingale on a
+cover `f` almost everywhere constant up to a time `a ≤ b` satisfies
+`‖T f‖_p ≤ 8 (3 e + 1) (p / q + p' / q') K ‖f b‖_p` for the transform
+`T f = z (f a) + ∑_{a < j ≤ b} v j (f j - f (j - 1))`, where `p' = p / (p - 1)` and
+`q' = q / (q - 1)`. The coefficient `8 (3 e + 1) < 74` does not depend on `p`, `q`, the window
+or the Banach spaces, and the factor `p / q + p' / q'` equals `2` at `p = q`. -/
+theorem eLpNorm_martingaleTransform_le (hF : BinaryFiltrationThrough μ F b)
+    (hz : ∀ x, StronglyMeasurable[⨅ j, F j] fun ω ↦ z ω x)
+    (hv : ∀ j x, StronglyMeasurable[F (j - 1)] fun ω ↦ v j ω x)
+    {q : ℝ} (hq : 1 < q)
+    (hK : ∀ ⦃a b : ℤ⦄, a ≤ b → ∀ ⦃g : ℤ → Ω → E⦄, MartingaleOnCover g F μ →
+      (∀ j ≤ a, g j = g a) → (∀ j, b ≤ j → g j = g b) → MemLp (g b) (.ofReal q) μ →
+      eLpNorm (martingaleTransform z v a g b) (.ofReal q) μ ≤ K * eLpNorm (g b) (.ofReal q) μ)
+    {p : ℝ} (hp : 1 < p) {a : ℤ} (hab : a ≤ b) {f : ℤ → Ω → E} (hf : MartingaleOnCover f F μ)
+    (hfa : ∀ j ≤ a, f j =ᵐ[μ] f a) :
+    eLpNorm (martingaleTransform z v a f b) (.ofReal p) μ ≤
       ENNReal.ofReal (8 * (3 * Real.exp 1 + 1) * (p / q + (p / (p - 1)) / (q / (q - 1)))) * K *
-        eLpNorm (f n) (.ofReal p) μ :=
-  (hF.eLpNorm_martingaleTransform_le_min (Y := Y) hz hv hq hK hp hf).trans <| by
+        eLpNorm (f b) (.ofReal p) μ :=
+  (hF.eLpNorm_martingaleTransform_le_min (Y := Y) hz hv hq hK hp hab hf hfa).trans <| by
     gcongr
     exact min_binary_extrapolation_constants_le hp hq
 

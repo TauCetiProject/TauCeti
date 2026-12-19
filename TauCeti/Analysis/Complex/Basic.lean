@@ -17,9 +17,11 @@ import TauCeti.Topology.Order.Interval.Basic
 Complex conjugation is an isometry fixing the real axis (Mathlib's `Complex.dist_conj_conj`), so
 it maps every open or closed disc centred on the real axis to itself. Such discs are the natural
 domains for reflection across the real axis, for instance the even reflection
-`TauCeti.evenReflection`. A disc centred in the closed upper half-plane is not invariant, but
-its mirror image meets the closed upper half-plane inside the disc itself, since a point of the
-closed upper half-plane is at least as close to such a centre as to its mirror image
+`TauCeti.evenReflection`. A real `r ≥ 0` lies in the open disc about `0` of extended radius `ρ`
+exactly when `r < ρ` (`TauCeti.ofReal_mem_eball_zero_iff`). A disc centred in the closed upper
+half-plane is not invariant, but its mirror image meets the closed upper half-plane inside the disc
+itself, since a point of the closed upper half-plane is at least as close to such a centre as to its
+mirror image
 (`TauCeti.dist_le_dist_conj_of_im_nonneg`, `TauCeti.mem_ball_of_conj_mem_ball_of_im_nonneg`).
 Any set becomes invariant under conjugation once its mirror image is added
 (`TauCeti.conj_mem_union_preimage_conj`).
@@ -107,8 +109,12 @@ number `s ≥ 1`, then `‖s + β‖ ≥ c s` for some `c > 0` and all `s ≥ 1`
 
 The imaginary parts of a point in a ball of radius `r` around `z` have absolute value greater
 than `|z.im| - r` (`Complex.abs_im_sub_lt_abs_im_of_mem_ball`).
+The vertical segment from a point in an open disc to its projection onto the horizontal
+diameter lies in the disc (`Complex.re_add_mul_I_mem_ball`).
 A point `z` no longer than `w` has `|Im (z / w)| ≤ 1`
 (`Complex.abs_im_div_le_one_of_norm_le`).
+If `s |m|² ≤ M Im m` with `s > 0` and `M ≥ 0`, then `Im m ≤ M / s`
+(`Complex.im_le_div_of_mul_sq_norm_le_mul_im`).
 
 The real coordinates `equivRealProdCLM : ℂ ≃L[ℝ] ℝ × ℝ` do not increase distances, so they map the
 disc of radius `r` about `equivRealProdCLM.symm z₀` into the square `B_r(z₀)` of `ℝ × ℝ`
@@ -189,6 +195,25 @@ theorem Complex.abs_im_sub_lt_abs_im_of_mem_ball {z w : ℂ} {r : ℝ}
     simpa [abs_sub_comm] using hdist
   have htri := abs_sub_abs_le_abs_sub z.im w.im
   linarith
+
+/-- If `s |m|² ≤ M Im m` for some `s > 0` and `M ≥ 0`, then `Im m ≤ M / s`. -/
+theorem Complex.im_le_div_of_mul_sq_norm_le_mul_im {m : ℂ} {s M : ℝ} (hs : 0 < s) (hM : 0 ≤ M)
+    (hP : s * ‖m‖ ^ 2 ≤ M * m.im) : m.im ≤ M / s := by
+  rw [le_div_iff₀ hs]
+  rcases le_or_gt m.im 0 with hm | hm
+  · nlinarith
+  have h : s * m.im ^ 2 ≤ M * m.im :=
+    (mul_le_mul_of_nonneg_left (pow_le_pow_left₀ hm.le (Complex.im_le_norm m) 2) hs.le).trans hP
+  nlinarith
+
+/-- The vertical segment from the horizontal diameter to a point of an open disk
+stays inside the disk, including the projection onto the diameter. -/
+theorem Complex.re_add_mul_I_mem_ball {a z : ℂ} {r : ℝ} (hz : z ∈ Metric.ball a r)
+    {t : ℝ} (ht : t ∈ Set.uIcc a.im z.im) : (z.re : ℂ) + t * Complex.I ∈ Metric.ball a r := by
+  rw [Metric.mem_ball, Complex.dist_eq_re_im] at hz ⊢
+  refine lt_of_le_of_lt (Real.sqrt_le_sqrt ?_) hz
+  simpa using add_le_add_right (sq_le_sq.mpr (Set.abs_sub_left_of_mem_uIcc ht))
+    ((z.re - a.re) ^ 2)
 
 /-- A complex number and its inverse lie in the open right half-plane together. -/
 theorem Complex.inv_re_pos {z : ℂ} : 0 < z⁻¹.re ↔ 0 < z.re := by
@@ -301,6 +326,11 @@ theorem continuous_toComplexStarAlgHom (𝕜 : Type*) [RCLike 𝕜] :
 open ComplexConjugate Metric
 
 variable {x₀ z : ℂ} {r : ℝ}
+
+/-- A real `r ≥ 0` lies in the disc of radius `ρ` iff `ENNReal.ofReal r < ρ`. -/
+theorem ofReal_mem_eball_zero_iff (hr : 0 ≤ r) {ρ : ENNReal} :
+    (r : ℂ) ∈ eball (0 : ℂ) ρ ↔ ENNReal.ofReal r < ρ := by
+  rw [mem_eball, edist_dist, dist_zero_right, Complex.norm_real, Real.norm_of_nonneg hr]
 
 /-- Conjugation maps an open disc centred on the real axis to itself. -/
 theorem conj_mem_ball_of_im_eq_zero (hx₀ : x₀.im = 0) (hz : z ∈ ball x₀ r) :

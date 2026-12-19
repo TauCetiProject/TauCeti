@@ -296,6 +296,13 @@ theorem Integrable.eLpNorm_one_eq_ofReal_integral_norm {X E : Type*} {_ : Measur
     eLpNorm f 1 μ = ENNReal.ofReal (∫ x, ‖f x‖ ∂μ) := by
   rw [eLpNorm_one_eq_lintegral_eNorm hf.1, ← ofReal_integral_norm_eq_lintegral_eNorm hf]
 
+/-- An integrable function has nonzero `L¹` seminorm exactly when the integral of its norm
+is positive. -/
+theorem Integrable.eLpNorm_one_ne_zero_iff {X E : Type*} {_ : MeasurableSpace X}
+    {μ : Measure X} [NormedAddCommGroup E] {f : X → E} (hf : Integrable f μ) :
+    eLpNorm f 1 μ ≠ 0 ↔ 0 < ∫ x, ‖f x‖ ∂μ := by
+  rw [hf.eLpNorm_one_eq_ofReal_integral_norm, ← pos_iff_ne_zero, ENNReal.ofReal_pos]
+
 /-- For a positive real order `p`, an `eLpNorm` bound between almost everywhere nonnegative
 real-valued functions with `v ∈ Lᵖ` yields the corresponding Bochner `p`-th moment inequality; no
 separate `MemLp` or measurability hypothesis on `u` is needed. -/
@@ -569,6 +576,15 @@ theorem memLp_ofReal_iff_integrable_norm_rpow {α F : Type*} [MeasurableSpace α
         ENNReal.ofReal_ne_top).symm
   exact ⟨fun h ↦ hn.1 (h.of_le_eNorm hg.norm (by simp)),
     fun h ↦ (hn.2 h).of_le_eNorm hg (by simp)⟩
+
+/-- On a finite measure, an almost everywhere strongly measurable function into a seminormed
+additive group is integrable when the `r`-th power of its norm is integrable for some `r ≥ 1`. -/
+theorem integrable_of_integrable_norm_rpow {α F : Type*} [MeasurableSpace α]
+    {μ : Measure α} [IsFiniteMeasure μ] [SeminormedAddCommGroup F] {r : ℝ} (hr : 1 ≤ r)
+    {g : α → F} (hg : AEStronglyMeasurable g μ) (h : Integrable (fun x ↦ ‖g x‖ ^ r) μ) :
+    Integrable g μ :=
+  ((memLp_ofReal_iff_integrable_norm_rpow (zero_lt_one.trans_le hr) hg).2 h).integrable
+    (by simpa using hr)
 
 /-- For a positive real order, `Lᵖ` membership of the identity on the real line is
 equivalent to integrability of the absolute power. -/

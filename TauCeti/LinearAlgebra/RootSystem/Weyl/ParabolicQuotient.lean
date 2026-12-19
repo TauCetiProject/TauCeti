@@ -5,11 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.GroupTheory.Coxeter.Bruhat
+public import TauCeti.GroupTheory.Coxeter.Bruhat.Basic
 public import TauCeti.LinearAlgebra.RootSystem.Coxeter.Presentation
 public import TauCeti.LinearAlgebra.RootSystem.FundamentalDomain
 
 import TauCeti.GroupTheory.Coxeter.ChainProperty
+import TauCeti.LinearAlgebra.RootSystem.Coxeter.Length
 import TauCeti.LinearAlgebra.RootSystem.Inversions.DominantChamber
 import TauCeti.LinearAlgebra.RootSystem.Reduced
 
@@ -65,6 +66,9 @@ saturated chains of orbit weights, in which each step is a reflection `ξ ↦ s_
 * `TauCeti.coroot'_smul_nonneg_of_not_isLeftDescent` and
   `TauCeti.coroot'_smul_nonpos_of_isLeftDescent`: the sign of `⟨w λ, αᵢ^∨⟩` for a simple root
   `αᵢ` according to whether `sᵢ` is a left descent of `w`.
+* `TauCeti.isMinimalCosetRep_of_smul_mem_dominantChamber`: if every simple coroot of `J` is
+  positive on a weight `x` and `u x` is dominant, then `u` is the minimal representative of
+  `u W_J`.
 * `TauCeti.bruhatLE_and_ne_of_isMinimalCosetRep_of_coroot'_neg`,
   `TauCeti.bruhatLE_and_ne_of_isMinimalCosetRep_of_coroot'_pos` and
   `TauCeti.eq_of_isMinimalCosetRep_of_coroot'_eq_zero`: **the reflection test** in its three cases.
@@ -561,5 +565,26 @@ theorem eq_simple_mul_of_minimalCosetRepCovBy_of_coroot'_nonpos
     hcov.ne.symm).symm
 
 end Ordered
+
+/-! ### Strictly `J`-dominant weights -/
+
+section Dominant
+
+variable [Finite ι] [CharZero R] [IsDomain R] [P.IsCrystallographic] [P.IsReduced]
+  [P.flip.IsReduced] [Preorder R] [IsOrderedAddMonoid R] {J : Set b.support}
+
+/-- **An element moving a strictly `J`-dominant weight into the dominant chamber is a minimal coset
+representative.** If every simple coroot of `J` is positive on `x` and `u x` is dominant, then `u`
+is the minimal representative of `u W_J`. -/
+theorem isMinimalCosetRep_of_smul_mem_dominantChamber {x : M} (hx : ∀ j ∈ J, 0 < P.coroot' j x)
+    {u : P.weylGroup} (hu : u • x ∈ dominantChamber P b) :
+    (weylCoxeterSystem P b).IsMinimalCosetRep J u := by
+  -- A right descent `j ∈ J` sends `αⱼ` to a negative root, which pairs nonpositively with `u x`.
+  refine (weylCoxeterSystem P b).isMinimalCosetRep_iff.mpr fun j hj hdesc ↦ (hx j hj).not_ge ?_
+  rw [← RootPairing.coroot'_weylGroupToPerm_smul P u j x]
+  exact coroot'_nonpos_of_mem_negRoots P b hu
+    ((mem_negRoots P b _).mpr ((isRightDescent_weylCoxeterSystem_iff P b u j).mp hdesc))
+
+end Dominant
 
 end TauCeti

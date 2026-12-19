@@ -68,7 +68,8 @@ determinant-one counterparts over an arbitrary commutative ring.
   `2 × 2` matrices with the same first row differ by left multiplication by a lower transvection.
 * `Matrix.SpecialLinearGroup.antidiagonal_mul_transvection` and `diagonal_mul_transvection`:
   conjugating a transvection of `SL₂` by an antidiagonal element, and one of `SL_n` by a diagonal
-  element, and
+  element (`isConj_transvection_units_sq_mul`: multiplying the parameter by the square of a unit
+  gives a conjugate transvection), and
   `conjAct_smul_range_transvectionHom_of_antidiagonal`: an antidiagonal element exchanges the
   upper and lower one-parameter subgroups.
 * `Matrix.SpecialLinearGroup.conjDiagonal_transvection`: the diagonal conjugation
@@ -775,6 +776,21 @@ theorem diagonal_mul_transvection {n : Type*} [Fintype n] [DecidableEq n] {i j :
   · obtain ⟨rfl, rfl⟩ := hij'
     linear_combination -(d i * c) * hj
   · ring
+
+/-- Multiplying the parameter of a transvection by the square of a unit `u` gives a conjugate
+transvection: the two are conjugate by the diagonal matrix with entries `u` at `i` and `u⁻¹` at
+`j`. -/
+theorem isConj_transvection_units_sq_mul {n : Type*} [Fintype n] [DecidableEq n] {i j : n}
+    (hij : i ≠ j) (u : Aˣ) (c : A) :
+    IsConj (transvection hij c) (transvection hij ((u : A) ^ 2 * c)) := by
+  have hdiag : (diag2nUnit hij u : Matrix n n A).IsDiag := by
+    rw [diag2nUnit_coe]
+    exact isDiag_diagonal _
+  refine isConj_iff.2 ⟨diag2nUnit hij u, mul_inv_eq_iff_eq_mul.2 ?_⟩
+  rw [diagonal_mul_transvection hij hdiag, diag2nUnit_inv]
+  congr 2
+  simp only [diag2nUnit_coe, diagonal_apply_eq, ite_eq_left, ite_eq_right hij.symm, inv_inv]
+  ring
 
 /-- **Diagonal conjugation of `SL₂` rescales the transvections**: for `t = (1, d)`, the conjugate
 `diag(1, d) xᵢⱼ(c) diag(1, d)⁻¹` is `xᵢⱼ(tᵢ tⱼ⁻¹ c)`. So the upper transvection `x₀₁(c)` goes to
