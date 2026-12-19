@@ -267,14 +267,13 @@ namespace Units
 
 variable {R : Type*} [SeminormedRing R]
 
-/-- The Zassenhaus commutator bound in a seminormed ring. Both elements
-may be anywhere in the open ball of radius `1 / 2` around `1`.
-
-The proof adapts Mathlib's `norm_commutator_units_sub_one_le`. We use
-`Units.norm_mul_inv_le_two_mul` in place of the two inverse norm factors. -/
+/-- For units `g` and `h` within distance `1 / 2` of `1`, the Zassenhaus bound is
+`‖⁅g, h⁆ - 1‖ ≤ 8 * ‖g - 1‖ * ‖h - 1‖`. -/
 theorem norm_commutator_sub_one_le {g h : Rˣ} (hg : ‖(g : R) - 1‖ < 2⁻¹)
     (hh : ‖(h : R) - 1‖ < 2⁻¹) :
     ‖(↑⁅g, h⁆ : R) - 1‖ ≤ 8 * ‖(g : R) - 1‖ * ‖(h : R) - 1‖ := by
+  -- This adapts Mathlib's `norm_commutator_units_sub_one_le`. The estimate
+  -- `Units.norm_mul_inv_le_two_mul` replaces the two inverse norm factors.
   set a := (g : R) - 1 with ha
   set b := (h : R) - 1 with hb
   have hc : a * b - b * a = (g : R) * (h : R) - (h : R) * (g : R) := by
