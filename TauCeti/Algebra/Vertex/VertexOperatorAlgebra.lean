@@ -132,7 +132,7 @@ theorem grading_eq_eigenspace_L_zero (d : ℤ) :
     (fun j v hv ↦ Module.End.mem_eigenspace_iff.mpr (A.L_zero_apply hv))
     A.isInternal_grading.submodule_iSup_eq_top Int.cast_injective d).symm
 
-/-- Injectivity of the native state-field map identifies L(-1) with the actual translation. -/
+/-- The Virasoro mode `L(-1)` equals the translation operator. -/
 @[simp]
 theorem L_neg_one_eq_translation : A.L (-1) = A.translation := by
   apply LinearMap.ext
@@ -224,13 +224,10 @@ private theorem conformal_eigenvalue_of_virasoro {R W : Type*} [CommRing R]
     B.ncoeff_neg_one_field_apply_vacuum, map_zero, sub_zero, Int.cast_ofNat] using h
 
 open Classical in
-/-- Build a CFT-type VOA from its natural graded vertex algebra and a compatible integer grading.
-The vacuum weight and all field weights come from the graded parent. Characteristic zero
-separates the integer weights and rules out negative pieces; the conformal weight follows from
-the `(0, -2)` Virasoro identity. The first conformal mode
-also determines translation through translation covariance and its degree-one action. No derived
-grading, conformal weight or translation premise is repeated by callers. The supplied charge
-is retained on nontrivial carriers and normalized to zero on subsingleton carriers. -/
+/-- Build a CFT-type VOA from a natural graded vertex algebra, a compatible finite-dimensional
+integer grading, and a conformal state whose modes satisfy the Virasoro relations and act by
+degree at mode one. The supplied central charge is retained on nontrivial carriers and
+normalized to zero on subsingleton carriers. -/
 noncomputable def ofGraded (B : GradedFormalVertexAxioms K V)
     (G : ℤ → Submodule K V) (hGnat : ∀ n : ℕ, B.grading n = G (n : ℤ))
     (hfinite : ∀ d, FiniteDimensional K (G d)) (conformalVector : V) (centralCharge : K)
@@ -412,8 +409,7 @@ private theorem lie_L_two_neg_two (A : VertexOperatorAlgebraAxioms K V) :
       ((2 : K)⁻¹ * A.centralCharge) • (1 : Module.End K V) := by
   convert A.lie_L 2 (-2) using 2 <;> norm_num
 
-/-- The three relevant Virasoro modes determine the normalized central charge.
-The zero carrier is covered by normalization; otherwise the calculation uses nonzero `2`. -/
+/-- Equal Virasoro modes `L(2)`, `L(-2)` and `L(0)` imply equal central charges. -/
 theorem centralCharge_eq_of_same_L (A B : VertexOperatorAlgebraAxioms K V)
     (h2 : A.L 2 = B.L 2) (hneg2 : A.L (-2) = B.L (-2))
     (h0 : A.L 0 = B.L 0) : A.centralCharge = B.centralCharge := by

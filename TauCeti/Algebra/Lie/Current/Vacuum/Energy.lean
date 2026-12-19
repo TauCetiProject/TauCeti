@@ -13,16 +13,12 @@ public import Mathlib.RingTheory.Finiteness.Bilinear
 /-!
 # Finite energy eigenspaces of the affine vacuum module
 
-The creation degree of a negative mode x(-n-1) is n+1. The native PBW degree piece is
-exactly the eigenspace of the vacuum degree operator with that natural eigenvalue.
-Each energy piece is finite-dimensional when the Lie algebra is finite-dimensional: peeling
-a creation word into a negative mode and a shorter word yields the native bilinear-image
-strong induction. This follows the same source degSpan_fg and eigenspace_finiteDimensional.
+Each `vacuumDegreePiece` and each eigenspace of `vacuumDegreeOperator` is
+finite-dimensional when the Lie algebra is finite-dimensional.
 
-The proof follows Fedor Popov's `VOA/Foundations/AffineLie.lean`,
-`vacuumRho_ell0_negWord_eq` and `eigenspace_eq_degSpan`, revision
-faedf8eb9e3fe275d3ac09e645aac694e496e965. The source ell0 is t∂t; the native degree
-operator is its negative. Leonardo Rastelli supplied the informal mathematics.
+The finite-dimensionality results follow Fedor Popov's `degSpan_fg` and
+`eigenspace_finiteDimensional` in `VOA/Foundations/AffineLie.lean`, revision
+faedf8eb9e3fe275d3ac09e645aac694e496e965. Leonardo Rastelli supplied the informal mathematics.
 -/
 
 public section

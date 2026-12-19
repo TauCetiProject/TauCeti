@@ -187,8 +187,7 @@ theorem translation_apply_mem_grading {p : ℕ} {a : V} (ha : a ∈ A.grading p)
   rw [A.translation_apply]
   exact A.ncoeff_field_apply_mem_grading ha A.vacuum_mem_grading_zero (by push_cast; ring)
 
-/-- If the first conformal mode acts by natural degree, its zero mode is translation.
-Translation covariance and the degree-one translation operator supply the identity. -/
+/-- If the first conformal mode acts by natural degree, its zero mode equals translation. -/
 theorem ncoeff_zero_field_eq_translation_of_ncoeff_one_field_apply
     (B : GradedFormalVertexAxioms R V) (ω : V)
     (hzero : ∀ {d : ℕ} {v : V}, v ∈ B.grading d → ((B.field ω)[[1]]) v = (d : R) • v) :
