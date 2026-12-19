@@ -41,6 +41,10 @@ variable {C : Type u₁} [Category.{v₁} C] [MonoidalCategory C]
 noncomputable def internalEndEval : R.obj m ⊙ₗ m ⟶ m :=
   adj.counit.app m
 
+/-- Internal endomorphism evaluation is the counit of the representing adjunction. -/
+theorem internalEndEval_eq_counit_app : internalEndEval adj = adj.counit.app m := by
+  rfl
+
 /-- The unit of the internal endomorphism object is the transposed action unitor. -/
 noncomputable def internalEndOne : 𝟙_ C ⟶ R.obj m :=
   adj.homEquiv _ _ (λₗ m).hom

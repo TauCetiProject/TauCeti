@@ -38,6 +38,11 @@ variable {C : Type u₁} [Category.{v₁} C] [MonoidalCategory C]
 noncomputable def internalHomEval (n : M) : R.obj n ⊙ₗ m ⟶ n :=
   adj.counit.app n
 
+/-- Represented internal-Hom evaluation is the counit of the action adjunction. -/
+theorem internalHomEval_eq_counit_app (n : M) :
+    internalHomEval adj n = adj.counit.app n := by
+  rfl
+
 /-- Evaluation is natural in the target of the internal-Hom object. -/
 @[reassoc] theorem internalHomEval_naturality {n n' : M} (f : n ⟶ n') :
     R.map f ⊵ₗ m ≫ internalHomEval adj n' = internalHomEval adj n ≫ f := by
