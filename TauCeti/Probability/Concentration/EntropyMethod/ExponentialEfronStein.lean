@@ -1,0 +1,200 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.MeasureTheory.Constructions.Pi
+public import TauCeti.MeasureTheory.Integral.Entropy.Basic
+public import TauCeti.Probability.Moments.Basic
+import TauCeti.MeasureTheory.Integral.Bochner.Fatou
+import TauCeti.MeasureTheory.Integral.Entropy.Duality
+import TauCeti.Probability.Concentration.EntropyMethod.Herbst
+import TauCeti.Probability.Concentration.EntropyMethod.ModifiedLogSobolev
+
+/-!
+# The exponential Efron–Stein inequality
+
+Resample each coordinate independently and sum the mean squared positive drops of `f`.
+An exponential moment of this random variance proxy controls the upper tail of `f`,
+even when no deterministic bound on the drops is available.
+
+* `TauCeti.entropy_exp_le_of_resampling` bounds entropy by a weighted mean of any
+  upper bound on the proxy.
+* `TauCeti.log_mgf_le_of_efronStein_of_le` allows such an upper bound in the exponential moment.
+* `TauCeti.log_mgf_le_of_efronStein` uses the resampling proxy itself.
+
+We use the same test function `(t / θ) V` in entropy duality at every rate `0 < s < t`.
+This gives a uniform quadratic entropy bound to which Herbst's argument applies directly.
+
+## References
+
+* S. Boucheron, G. Lugosi and P. Massart, *Concentration Inequalities*, Oxford University Press
+  (2013), Theorem 6.16, pp. 186–187.
+-/
+
+public section
+
+open MeasureTheory ProbabilityTheory Real Filter
+open scoped ENNReal Topology
+
+namespace TauCeti
+
+variable {ι : Type*} [Fintype ι] [DecidableEq ι] {α : ι → Type*} [∀ i, MeasurableSpace (α i)]
+  {P : ∀ i, Measure (α i)} [∀ i, IsProbabilityMeasure (P i)]
+  {f V : (∀ i, α i) → ℝ}
+
+/-- If nonnegative `V` dominates the sum of the mean squared positive drops under resampling,
+then `Ent(exp (s f)) ≤ s² E[V exp (s f)]` for nonnegative `s`. -/
+theorem entropy_exp_le_of_resampling (hf : Measurable f) {s : ℝ} (hs : 0 ≤ s)
+    (hfe : Integrable (fun x ↦ f x * exp (s * f x)) (Measure.pi P))
+    (hV : 0 ≤ᵐ[Measure.pi P] V)
+    (hle : ∀ᵐ x ∂(Measure.pi P), ∑ i, ∫⁻ y,
+      ENNReal.ofReal (max (f x - f (Function.update x i y)) 0 ^ 2) ∂(P i) ≤ ENNReal.ofReal (V x))
+    (hVe : Integrable (fun x ↦ V x * exp (s * f x)) (Measure.pi P)) :
+    (Measure.pi P).entropy (fun x ↦ exp (s * f x)) ≤
+      s ^ 2 * ∫ x, V x * exp (s * f x) ∂(Measure.pi P) := by
+  have hn : 0 ≤ᵐ[Measure.pi P] fun x ↦ s ^ 2 * (V x * exp (s * f x)) := by
+    filter_upwards [hV] with x hx using mul_nonneg (sq_nonneg _) (mul_nonneg hx (exp_nonneg _))
+  rw [← integral_const_mul, ← ENNReal.ofReal_le_ofReal_iff (integral_nonneg_of_ae hn),
+    ofReal_integral_eq_lintegral_ofReal (hVe.const_mul _) hn]
+  refine (entropy_exp_le_sum_lintegral_tau hf hfe).trans ?_
+  have hu (i : ι) : Measurable fun q : (∀ j, α j) × α i ↦ f (Function.update q.1 i q.2) :=
+    hf.comp measurable_update'
+  rw [← lintegral_finsetSum _ (fun i _ ↦ by
+    apply Measurable.lintegral_prod_right
+    simp only [Function.uncurry_def]
+    have := hu i
+    fun_prop)]
+  refine lintegral_mono_ae ?_
+  filter_upwards [hle] with x hx
+  rw [mul_comm (V x), mul_left_comm, ENNReal.ofReal_mul (exp_nonneg _),
+    ENNReal.ofReal_mul (sq_nonneg _)]
+  refine le_trans ?_ (mul_le_mul_right (mul_le_mul_right hx _) _)
+  rw [Finset.mul_sum, Finset.mul_sum]
+  refine Finset.sum_le_sum fun i _ ↦ ?_
+  rw [← lintegral_const_mul' _ _ ENNReal.ofReal_ne_top,
+    ← lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
+  refine lintegral_mono fun y ↦ ?_
+  set d := max (f x - f (Function.update x i y)) 0
+  rw [← ENNReal.ofReal_mul (sq_nonneg _), ← ENNReal.ofReal_mul (exp_nonneg _), ← mul_pow]
+  refine ENNReal.ofReal_le_ofReal (mul_le_mul_of_nonneg_left ?_ (exp_nonneg _))
+  have hd := mul_nonneg hs (le_max_right (f x - f (Function.update x i y)) 0)
+  nlinarith only [mul_le_mul_of_nonneg_left (add_one_le_exp (-(s * d))) hd]
+
+-- Duality at the fixed rate a absorbs the entropy term at every smaller squared rate.
+private theorem entropy_exp_le_of_resampling_of_bddAbove (hf : Measurable f)
+    (hi : Integrable f (Measure.pi P)) {b : ℝ} (hb : ∀ x, f x ≤ b)
+    (hV : 0 ≤ᵐ[Measure.pi P] V)
+    (hle : ∀ᵐ x ∂(Measure.pi P), ∑ i, ∫⁻ y,
+      ENNReal.ofReal (max (f x - f (Function.update x i y)) 0 ^ 2) ∂(P i) ≤ ENNReal.ofReal (V x))
+    {a t s : ℝ} (ha : t ^ 2 < a) (hs : 0 < s) (hst : s ≤ t)
+    (hVi : Integrable (fun x ↦ exp (a * V x)) (Measure.pi P)) :
+    (Measure.pi P).entropy (fun x ↦ exp (s * f x)) ≤
+      s ^ 2 * (2 * log (mgf V (Measure.pi P) a) / (a - t ^ 2)) / 2 * mgf f (Measure.pi P) s := by
+  have ha0 := (sq_nonneg t).trans_lt ha
+  have hW : Integrable (fun x ↦ a * V x) (Measure.pi P) := by
+    refine hVi.mono' ?_ ?_
+    · simpa only [log_exp] using hVi.aemeasurable.log.aestronglyMeasurable
+    · filter_upwards [hV] with x hx
+      rw [Real.norm_eq_abs, abs_of_nonneg (mul_nonneg ha0.le hx)]
+      exact le_trans (le_add_of_nonneg_right zero_le_one) (add_one_le_exp _)
+  have hVi' := (integrable_const_mul_iff (isUnit_iff_ne_zero.2 ha0.ne') V).1 hW
+  have he := integrable_exp_mul_of_le (μ := Measure.pi P) s b hs.le hf.aemeasurable (.of_forall hb)
+  have hbound : ∀ᵐ x ∂(Measure.pi P), ‖exp (s * f x)‖ ≤ exp (s * b) :=
+    .of_forall fun x ↦ by
+      rw [Real.norm_of_nonneg (exp_nonneg _)]
+      exact exp_le_exp.2 (mul_le_mul_of_nonneg_left (hb x) hs.le)
+  have hfe := hi.mul_bdd he.aestronglyMeasurable hbound
+  have hVe := hVi'.mul_bdd he.aestronglyMeasurable hbound
+  have hent := entropy_exp_le_of_resampling hf hs.le hfe hV hle hVe
+  have hdual := (Measure.pi P).integral_mul_le_entropy_add_mul_log_integral_exp
+    (.of_forall fun x ↦ exp_nonneg _) he
+    ((hfe.const_mul s).congr (.of_forall fun x ↦ by simp only [log_exp]; ring))
+    hVi (hW.mul_bdd he.aestronglyMeasurable hbound)
+  simp_rw [mul_assoc a, integral_const_mul] at hdual
+  have hn := integral_nonneg_of_ae (μ := Measure.pi P) (f := fun x ↦ V x * exp (s * f x))
+    (hV.mono fun x hx ↦ mul_nonneg hx (exp_nonneg _))
+  have hkey : ∫ x, V x * exp (s * f x) ∂(Measure.pi P) ≤
+      mgf f (Measure.pi P) s * log (mgf V (Measure.pi P) a) / (a - t ^ 2) := by
+    rw [le_div_iff₀ (sub_pos.2 ha), mgf, mgf]
+    linarith [mul_le_mul_of_nonneg_right (pow_le_pow_left₀ hs.le hst 2) hn]
+  exact hent.trans ((mul_le_mul_of_nonneg_left hkey (sq_nonneg s)).trans_eq (by ring))
+
+/-- **Exponential Efron–Stein inequality with a majorant.** If the random sum of mean squared
+positive drops is bounded above by nonnegative `V` and `E exp (a V)` is finite for `a > t²`
+with `t > 0`, then the exponential moment at `t` exists and the centered log moment is at most
+`t² / (a - t²) log E exp (a V)`. This allows the use of a simpler proxy for a supremum. -/
+theorem log_mgf_le_of_efronStein_of_le (hf : Measurable f) (hi : Integrable f (Measure.pi P))
+    {a t : ℝ} (ht : 0 < t) (ha : t ^ 2 < a) (hV : 0 ≤ᵐ[Measure.pi P] V)
+    (hle : ∀ᵐ x ∂(Measure.pi P), ∑ i, ∫⁻ y,
+      ENNReal.ofReal (max (f x - f (Function.update x i y)) 0 ^ 2) ∂(P i) ≤ ENNReal.ofReal (V x))
+    (hVi : Integrable (fun x ↦ exp (a * V x)) (Measure.pi P)) :
+    Integrable (fun x ↦ exp (t * f x)) (Measure.pi P) ∧
+      log (mgf (fun x ↦ f x - ∫ y, f y ∂(Measure.pi P)) (Measure.pi P) t) ≤
+        t ^ 2 / (a - t ^ 2) * log (mgf V (Measure.pi P) a) := by
+  let F (n : ℕ) (x : ∀ i, α i) := min (f x) (n : ℝ)
+  let B := t * (∫ y, f y ∂(Measure.pi P)) + t ^ 2 / (a - t ^ 2) * log (mgf V (Measure.pi P) a)
+  have hF (n : ℕ) : Integrable (F n) (Measure.pi P) := hi.inf (integrable_const _)
+  have he (n : ℕ) : Integrable (fun x ↦ exp (t * F n x)) (Measure.pi P) :=
+    integrable_exp_mul_of_le t n ht.le (hF n).aemeasurable (.of_forall fun _ ↦ min_le_right _ _)
+  have hbound (n : ℕ) : ∫ x, exp (t * F n x) ∂(Measure.pi P) ≤ exp B := by
+    have hc := cgf_le_of_entropy_le (v := 2 * log (mgf V (Measure.pi P) a) / (a - t ^ 2))
+      (hF n) ht (he n) fun s hs ↦ entropy_exp_le_of_resampling_of_bddAbove
+        (hf.min measurable_const) (hF n) (fun _ ↦ min_le_right _ _) hV ?_ ha hs.1 hs.2.le hVi
+    · apply (log_le_log_iff (integral_exp_pos (he n)) (exp_pos _)).1
+      rw [log_exp]
+      refine hc.trans (add_le_add (mul_le_mul_of_nonneg_left
+        (integral_mono (hF n) hi fun _ ↦ min_le_left _ _) ht.le) (le_of_eq ?_))
+      ring
+    · filter_upwards [hle] with x hx
+      refine le_trans (Finset.sum_le_sum fun i _ ↦ lintegral_mono fun y ↦
+        ENNReal.ofReal_le_ofReal (pow_le_pow_left₀ (le_max_right _ _) ?_ 2)) hx
+      grind
+  -- Fatou transfers both finiteness and the uniform bound to the untruncated function.
+  have hlim : ∀ᵐ x ∂(Measure.pi P), Tendsto (fun n ↦ exp (t * F n x)) atTop
+      (𝓝 (exp (t * f x))) := by
+    filter_upwards [] with x
+    refine tendsto_const_nhds.congr' ?_
+    filter_upwards [tendsto_natCast_atTop_atTop.eventually (eventually_ge_atTop (f x))]
+      with n hn using by simp [F, min_eq_left hn]
+  have hn : ∀ᶠ n in atTop, 0 ≤ᵐ[Measure.pi P] fun x ↦ exp (t * F n x) :=
+    .of_forall fun _ ↦ .of_forall fun _ ↦ exp_nonneg _
+  have hb := (Eventually.of_forall (f := atTop) hbound).frequently
+  have hint := integrable_of_tendsto_of_integral_le (.of_forall he) hn hlim hb
+  have hu := integral_le_of_tendsto_of_integral_le (.of_forall he) hn hlim hb
+  refine ⟨hint, ?_⟩
+  rw [mgf_sub_const, log_mul (exp_pos _).ne' (mgf_pos hint).ne', log_exp]
+  have hlog := log_le_log (mgf_pos hint) hu
+  rw [log_exp] at hlog
+  unfold B at hlog
+  linarith
+
+/-- **Exponential Efron–Stein inequality.** Let `V⁺` be the sum of the mean squared
+positive drops when one coordinate is resampled, finite almost everywhere. If `t, θ > 0`,
+`t θ < 1` and `E exp ((t / θ) V⁺)` is finite, then `exp (t f)` is integrable and
+`log E exp (t (f - E f)) ≤ t θ / (1 - t θ) log E exp ((t / θ) V⁺)`. -/
+theorem log_mgf_le_of_efronStein (hf : Measurable f) (hi : Integrable f (Measure.pi P))
+    {t θ : ℝ} (ht : 0 < t) (hθ : 0 < θ) (htθ : t * θ < 1)
+    (hV : ∀ᵐ x ∂(Measure.pi P), ∑ i, ∫⁻ y,
+      ENNReal.ofReal (max (f x - f (Function.update x i y)) 0 ^ 2) ∂(P i) ≠ ∞)
+    (hVi : Integrable (fun x ↦ exp (t / θ * (∑ i, ∫⁻ y,
+      ENNReal.ofReal (max (f x - f (Function.update x i y)) 0 ^ 2) ∂(P i)).toReal))
+      (Measure.pi P)) :
+    Integrable (fun x ↦ exp (t * f x)) (Measure.pi P) ∧
+      log (mgf (fun x ↦ f x - ∫ y, f y ∂(Measure.pi P)) (Measure.pi P) t) ≤
+        t * θ / (1 - t * θ) * log (∫ x, exp (t / θ * (∑ i, ∫⁻ y,
+          ENNReal.ofReal (max (f x - f (Function.update x i y)) 0 ^ 2) ∂(P i)).toReal)
+            ∂(Measure.pi P)) := by
+  have ha : t ^ 2 < t / θ := by
+    rw [lt_div_iff₀ hθ, sq, mul_assoc]
+    simpa using mul_lt_mul_of_pos_left htθ ht
+  have hcoef : t ^ 2 / (t / θ - t ^ 2) = t * θ / (1 - t * θ) := by
+    rw [div_eq_div_iff (sub_pos.2 ha).ne' (sub_pos.2 htθ).ne']
+    field_simp
+  rw [← hcoef]
+  exact log_mgf_le_of_efronStein_of_le hf hi ht ha (.of_forall fun _ ↦ ENNReal.toReal_nonneg)
+    (hV.mono fun _ hx ↦ (ENNReal.ofReal_toReal hx).symm.le) hVi
+
+end TauCeti
