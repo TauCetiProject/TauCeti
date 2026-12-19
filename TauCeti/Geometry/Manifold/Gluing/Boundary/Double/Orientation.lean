@@ -82,6 +82,7 @@ variable (O : letI := c.doubleChartedSpace
   Manifold.Orientation (𝓡 (n + 1)) (BoundaryDouble n M) (Fin (n + 1)))
 
 /-- The first inclusion `ι₁ : M → D(M)` preserves orientation from the restriction of `O` to `O`. -/
+@[simp]
 theorem isOrientationPreservingAt_doubleOrientationInl (x : M) :
     letI := c.doubleChartedSpace
     haveI := c.isManifold_double.of_le hk
@@ -95,6 +96,7 @@ theorem isOrientationPreservingAt_doubleOrientationInl (x : M) :
 
 /-- The second inclusion `ι₂ : M → D(M)` preserves orientation from the restriction of `O` to
 `O`. -/
+@[simp]
 theorem isOrientationPreservingAt_doubleOrientationInr (x : M) :
     letI := c.doubleChartedSpace
     haveI := c.isManifold_double.of_le hk
@@ -143,18 +145,10 @@ theorem doubleOrientation_ext {O O' : letI := c.doubleChartedSpace
   ext y
   obtain ⟨x, rfl⟩ | ⟨x, rfl⟩ :=
     (BoundaryDouble.range_inl_union_range_inr (n := n) (M := M)).symm ▸ mem_univ y
-  · obtain ⟨D, hD, h⟩ := (Manifold.Orientation.isOrientationPreservingAt_iff _ _ _ x).mp
-      (isOrientationPreservingAt_doubleOrientationInl c hk O x)
-    obtain ⟨D', hD', h'⟩ := (Manifold.Orientation.isOrientationPreservingAt_iff _ _ _ x).mp
-      (isOrientationPreservingAt_doubleOrientationInl c hk O' x)
-    obtain rfl : D = D' := ContinuousLinearEquiv.coe_injective (hD.trans hD'.symm)
-    rw [← h, ← h', hl]
-  · obtain ⟨D, hD, h⟩ := (Manifold.Orientation.isOrientationPreservingAt_iff _ _ _ x).mp
-      (isOrientationPreservingAt_doubleOrientationInr c hk O x)
-    obtain ⟨D', hD', h'⟩ := (Manifold.Orientation.isOrientationPreservingAt_iff _ _ _ x).mp
-      (isOrientationPreservingAt_doubleOrientationInr c hk O' x)
-    obtain rfl : D = D' := ContinuousLinearEquiv.coe_injective (hD.trans hD'.symm)
-    rw [← h, ← h', hr]
+  · exact (isOrientationPreservingAt_doubleOrientationInl c hk O x).orientationAt_eq
+      (hl ▸ isOrientationPreservingAt_doubleOrientationInl c hk O' x)
+  · exact (isOrientationPreservingAt_doubleOrientationInr c hk O x).orientationAt_eq
+      (hr ▸ isOrientationPreservingAt_doubleOrientationInr c hk O' x)
 
 end SmoothCollar
 
