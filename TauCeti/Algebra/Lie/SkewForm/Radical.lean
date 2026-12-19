@@ -43,14 +43,14 @@ variable {R Γ : Type*} [CommRing R] [AddCommGroup Γ]
   (β : Γ →ₗ[ℤ] Γ →ₗ[ℤ] R) (hβ : β.IsAlt)
 
 /-- Two generators whose degrees add up to a radical degree commute. -/
-theorem single_bracket_single_eq_zero_of_flip_add_eq_zero {a b : Γ}
+theorem single_lie_single_eq_zero_of_flip_add_eq_zero {a b : Γ}
     (hab : β.flip (a + b) = 0) (r s : R) :
     ⁅single β hβ a r, single β hβ b s⁆ = 0 := by
   -- The structure constant `β(b, a)` equals `β(b, a + b)` since `β(b, b) = 0`.
   have hb : β b a = 0 := by
     have he := LinearMap.congr_fun hab b
     rwa [LinearMap.flip_apply, map_add, hβ b, add_zero] at he
-  rw [single_bracket_single, hb, mul_zero, map_zero]
+  rw [single_lie_single, hb, mul_zero, map_zero]
 
 /-- Homogeneous elements whose degrees add up to a radical degree commute. -/
 theorem lie_eq_zero_of_flip_add_eq_zero {a b : Γ} (hab : β.flip (a + b) = 0)
@@ -58,7 +58,7 @@ theorem lie_eq_zero_of_flip_add_eq_zero {a b : Γ} (hab : β.flip (a + b) = 0)
     ⁅x, y⁆ = 0 := by
   obtain ⟨r, rfl⟩ := (mem_grade_iff β hβ a x).mp hx
   obtain ⟨s, rfl⟩ := (mem_grade_iff β hβ b y).mp hy
-  exact single_bracket_single_eq_zero_of_flip_add_eq_zero β hβ hab r s
+  exact single_lie_single_eq_zero_of_flip_add_eq_zero β hβ hab r s
 
 /-- In the positive skew Lie algebra, homogeneous elements whose degrees add up to a radical
 degree commute. -/

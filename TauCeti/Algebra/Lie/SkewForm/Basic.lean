@@ -127,7 +127,7 @@ private theorem bracket_def (x y : SkewLieAlgebra β hβ) :
 
 /-- The alternating-form bracket on homogeneous generators. -/
 @[simp]
-theorem single_bracket_single (n m : Γ) (r s : R) :
+theorem single_lie_single (n m : Γ) (r s : R) :
     ⁅single β hβ n r, single β hβ m s⁆ =
       single β hβ (n + m) (r * s * β m n) := by
   simp [bracket_def, Finsupp.lsum_single]
@@ -147,7 +147,7 @@ private theorem bracket_swap (x y : SkewLieAlgebra β hβ) : ⁅x, y⁆ = -⁅y,
     induction y using induction_on β hβ with
     | h0 => simp [bracket_def]
     | hs m s =>
-      simp only [single_bracket_single, ← hβ.neg n m, add_comm m n]
+      simp only [single_lie_single, ← hβ.neg n m, add_comm m n]
       rw [← (single β hβ (n + m)).map_neg]
       congr 1
       ring
@@ -174,7 +174,7 @@ instance : LieRing (SkewLieAlgebra β hβ) where
         induction z using induction_on β hβ with
         | h0 => simp [bracket_def]
         | hs p t =>
-          simp only [single_bracket_single, add_assoc, add_left_comm m n p]
+          simp only [single_lie_single, add_assoc, add_left_comm m n p]
           rw [← (single β hβ (n + (m + p))).map_add]
           congr 1
           simp only [map_add, LinearMap.add_apply, ← hβ.neg n m]
@@ -212,9 +212,9 @@ theorem isLieAbelian_of_eq_zero (hβ0 : β = 0) : IsLieAbelian (SkewLieAlgebra �
   ⟨lie_eq_zero_of_eq_zero β hβ hβ0⟩
 
 /-- Generators on the same integer ray commute, without any nondegeneracy assumption. -/
-theorem single_zsmul_bracket_single_zsmul (w : Γ) (a b : ℤ) (r s : R) :
+theorem single_zsmul_lie_single_zsmul (w : Γ) (a b : ℤ) (r s : R) :
     ⁅single β hβ (a • w) r, single β hβ (b • w) s⁆ = 0 := by
-  simp [single_bracket_single, hβ.self_eq_zero]
+  simp [single_lie_single, hβ.self_eq_zero]
 
 private def actionLinear : SkewLieAlgebra β hβ →ₗ[R]
     Derivation R (AddMonoidAlgebra R Γ) (AddMonoidAlgebra R Γ) :=
@@ -242,7 +242,7 @@ def action : SkewLieAlgebra β hβ →ₗ⁅R⁆
         induction y using induction_on β hβ with
         | h0 => simp
         | hs m s =>
-          rw [single_bracket_single, actionLinear_single, actionLinear_single,
+          rw [single_lie_single, actionLinear_single, actionLinear_single,
             actionLinear_single]
           rw [← (monomialDerivation (R := R) n).map_smul,
             ← (monomialDerivation (R := R) m).map_smul,

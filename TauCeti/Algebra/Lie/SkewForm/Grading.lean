@@ -62,7 +62,7 @@ theorem single_mem_grade (n : Γ) (r : R) : single β hβ n r ∈ grade β hβ n
 instance : SetLike.GradedBracket (grade β hβ) (grade β hβ) where
   bracket_mem := by
     rintro n m x y ⟨r, rfl⟩ ⟨s, rfl⟩
-    exact ⟨_, (single_bracket_single β hβ n m r s).symm⟩
+    exact ⟨_, (single_lie_single β hβ n m r s).symm⟩
 
 /-- The skew generators give an internal exponent grading compatible with the bracket. -/
 instance [DecidableEq Γ] : GradedLieAlgebra (grade β hβ) where
@@ -101,23 +101,25 @@ instance : IsAbelianRays d (grade β hβ) := by
   obtain ⟨_, b, _, rfl⟩ := SupportedRay.mem_rayDegrees.mp hm
   obtain ⟨r, rfl⟩ := (mem_grade_iff β hβ _ x).mp hx
   obtain ⟨s, rfl⟩ := (mem_grade_iff β hβ _ y).mp hy
-  exact single_zsmul_bracket_single_zsmul β hβ w.generator a b r s
+  exact single_zsmul_lie_single_zsmul β hβ w.generator a b r s
+
+/-- The nonzero allowed degrees are closed under addition. -/
+def positiveSupport : AddSubsemigroup Γ where
+  carrier := {n | n ∈ d.monoid ∧ n ≠ 0}
+  add_mem' := by
+    rintro n m ⟨hn, hne⟩ ⟨hm, _⟩
+    exact ⟨d.monoid.add_mem hn hm, d.add_ne_zero hn hm hne⟩
+
+@[simp]
+theorem mem_positiveSupport {n : Γ} : n ∈ positiveSupport d ↔ n ∈ d.monoid ∧ n ≠ 0 := Iff.rfl
 
 /-- The skew Lie algebra supported on the nonzero degrees of a positive monoid. -/
 def positiveLieAlgebra : LieSubalgebra R (SkewLieAlgebra β hβ) :=
-  supportedLieSubalgebra (grade β hβ)
-    { carrier := {n | n ∈ d.monoid ∧ n ≠ 0}
-      add_mem' := by
-        rintro n m ⟨hn, hne⟩ ⟨hm, _⟩
-        exact ⟨d.monoid.add_mem hn hm, d.add_ne_zero hn hm hne⟩ }
+  supportedLieSubalgebra (grade β hβ) (positiveSupport d)
 
 /-- The positive skew algebra is supported on the nonzero allowed degrees. -/
 theorem positiveLieAlgebra_def : positiveLieAlgebra β hβ d =
-    supportedLieSubalgebra (grade β hβ)
-      { carrier := {n | n ∈ d.monoid ∧ n ≠ 0}
-        add_mem' := by
-          rintro n m ⟨hn, hne⟩ ⟨hm, _⟩
-          exact ⟨d.monoid.add_mem hn hm, d.add_ne_zero hn hm hne⟩ } := (rfl)
+    supportedLieSubalgebra (grade β hβ) (positiveSupport d) := (rfl)
 
 /-- Positive support is exactly the vanishing of coefficients at zero and outside
 the chosen monoid. -/
@@ -127,7 +129,7 @@ theorem mem_positiveLieAlgebra_iff (x : SkewLieAlgebra β hβ) :
       ∀ n, n ∉ d.monoid ∨ n = 0 → toFinsupp β hβ x n = 0 := by
   classical
   rw [positiveLieAlgebra, mem_supportedLieSubalgebra_iff]
-  simp only [decompose_grade, AddSubsemigroup.mem_mk, Set.mem_ofPred_eq, not_and_or,
+  simp only [decompose_grade, mem_positiveSupport, not_and_or,
     not_not, single_eq_zero]
 
 /-- A homogeneous generator of nonzero allowed degree lies in the positive skew Lie algebra. -/
@@ -137,7 +139,7 @@ theorem single_mem_positiveLieAlgebra {n : Γ} (hn : n ∈ d.monoid) (hn0 : n �
   exact ⟨hn, hn0⟩
 
 /-- Positive support is preserved by homogeneous projection. -/
-theorem positiveLieAlgebra_isHomogeneous [DecidableEq Γ] :
+theorem isHomogeneous_positiveLieAlgebra [DecidableEq Γ] :
     DirectSum.SetLike.IsHomogeneous (grade β hβ) (positiveLieAlgebra β hβ d) := by
   unfold positiveLieAlgebra
   exact isHomogeneous_supportedLieSubalgebra (grade β hβ) _
@@ -155,15 +157,15 @@ theorem positiveGrading_def : positiveGrading β hβ d = fun n =>
 theorem mem_positiveGrading_iff (n : Γ) (x : positiveLieAlgebra β hβ d) :
     x ∈ positiveGrading β hβ d n ↔ x.val ∈ grade β hβ n := Iff.rfl
 
-instance : SetLike.GradedBracket (positiveGrading β hβ d) (positiveGrading β hβ d) := by
-  rw [positiveGrading_def]
-  infer_instance
+instance : SetLike.GradedBracket (positiveGrading β hβ d) (positiveGrading β hβ d) :=
+  inferInstanceAs (SetLike.GradedBracket
+    (fun n => (grade β hβ n).comap (positiveLieAlgebra β hβ d).incl.toLinearMap)
+    (fun n => (grade β hβ n).comap (positiveLieAlgebra β hβ d).incl.toLinearMap))
 
 /-- Restriction to positive support retains the internal direct-sum decomposition. -/
-instance [DecidableEq Γ] : GradedLieAlgebra (positiveGrading β hβ d) := by
-  rw [positiveGrading_def]
-  exact (positiveLieAlgebra β hβ d).gradedLieAlgebra (grade β hβ)
-    (positiveLieAlgebra_isHomogeneous β hβ d)
+instance [DecidableEq Γ] : GradedLieAlgebra (positiveGrading β hβ d) :=
+  positiveGrading_def β hβ d ▸ (positiveLieAlgebra β hβ d).gradedLieAlgebra (grade β hβ)
+    (isHomogeneous_positiveLieAlgebra β hβ d)
 
 /-- The restricted pieces vanish at zero and outside the positive monoid. -/
 instance : IsPositiveGrading d (positiveGrading β hβ d) where

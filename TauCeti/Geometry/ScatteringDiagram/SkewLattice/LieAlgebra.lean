@@ -59,22 +59,33 @@ theorem isAlt_coefficientForm : (D.coefficientForm R).IsAlt := by
 Its positive part is `SkewLieAlgebra.positiveLieAlgebra` for the chosen positive degrees. -/
 abbrev skewLieAlgebra := SkewLieAlgebra (D.coefficientForm R) (D.isAlt_coefficientForm R)
 
+/-- Vanishing on the unfrozen lattice persists after extending coefficients. -/
+theorem coefficientForm_eq_zero_of_forall_form_eq_zero
+    (hform : ∀ n m : D.unfrozen, D.form n m = 0) : D.coefficientForm R = 0 := by
+  ext n m
+  simp [hform]
+
+/-- A zero unfrozen pairing makes the full skew Lie algebra abelian. -/
+theorem isLieAbelian_skewLieAlgebra_of_forall_form_eq_zero
+    (hform : ∀ n m : D.unfrozen, D.form n m = 0) : IsLieAbelian (D.skewLieAlgebra R) :=
+  SkewLieAlgebra.isLieAbelian_of_eq_zero _ _
+    (D.coefficientForm_eq_zero_of_forall_form_eq_zero R hform)
+
 /-- If the form vanishes on the unfrozen sublattice, the positive skew Lie algebra is abelian,
 at every choice of positive degrees. Pairings with frozen vectors are unrestricted. -/
 theorem isLieAbelian_positiveLieAlgebra_of_forall_form_eq_zero {d : PositiveDegrees D.unfrozen}
     (hform : ∀ n m : D.unfrozen, D.form n m = 0) :
     IsLieAbelian
       (SkewLieAlgebra.positiveLieAlgebra (D.coefficientForm R) (D.isAlt_coefficientForm R) d) := by
-  have hβ : D.coefficientForm R = 0 := by
-    ext n m
-    simp [hform]
-  exact ⟨fun x y => Subtype.ext (SkewLieAlgebra.lie_eq_zero_of_eq_zero _ _ hβ x.val y.val)⟩
+  have h := D.isLieAbelian_skewLieAlgebra_of_forall_form_eq_zero R hform
+  exact ⟨fun x y => Subtype.ext (h.trivial x.val y.val)⟩
 
 /-- If the form vanishes on the unfrozen sublattice, the Poisson action of the skew Lie algebra
 is identically zero. -/
 theorem action_eq_zero_of_forall_form_eq_zero
     (hform : ∀ n m : D.unfrozen, D.form n m = 0) :
     SkewLieAlgebra.action (D.coefficientForm R) (D.isAlt_coefficientForm R) = 0 :=
-  SkewLieAlgebra.action_eq_zero_of_eq_zero _ _ (by ext n m; simp [hform])
+  SkewLieAlgebra.action_eq_zero_of_eq_zero _ _
+    (D.coefficientForm_eq_zero_of_forall_form_eq_zero R hform)
 
 end TauCeti.SkewLatticeDatum
