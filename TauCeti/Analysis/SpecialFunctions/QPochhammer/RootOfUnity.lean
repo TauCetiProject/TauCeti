@@ -154,8 +154,13 @@ theorem _root_.IsPrimitiveRoot.exp_neg_div_mul_qPochhammer_le_norm (hζ : IsPrim
         have hy₀ : 0 ≤ x ^ (m * (n / m)) * x ^ (i + 1) := by positivity
         have hroot : (ζ ^ (i + 1)) ^ m = 1 := by
           rw [pow_right_comm, hζ.pow_eq_one, one_pow]
-        refine (Complex.inv_natCast_le_norm_one_sub_mul hroot (hζ.pow_ne_one_of_pos_of_lt
-          i.succ_ne_zero ((Nat.succ_le_of_lt (mem_range.1 hi)).trans_lt hr)) hy₀).trans_eq ?_
+        have hinv : (m : ℝ)⁻¹ ≤ 2 / m := by
+          rw [inv_eq_one_div]
+          gcongr
+          exact one_le_two
+        refine (hinv.trans <| Complex.two_div_natCast_le_norm_one_sub_mul hroot
+          (hζ.pow_ne_one_of_pos_of_lt i.succ_ne_zero
+            ((Nat.succ_le_of_lt (mem_range.1 hi)).trans_lt hr)) hy₀).trans_eq ?_
         congr 2
         push_cast
         ring

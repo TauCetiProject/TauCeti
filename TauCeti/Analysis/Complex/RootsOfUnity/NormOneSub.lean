@@ -6,66 +6,56 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Complex.Exponential
-import Mathlib.Algebra.BigOperators.Intervals
-import Mathlib.Algebra.Ring.GeomSum
-import Mathlib.Analysis.Complex.Basic
-import TauCeti.Analysis.Normed.Ring.Basic
+import Mathlib.RingTheory.RootsOfUnity.Complex
+import TauCeti.Analysis.SpecialFunctions.Complex.CircleAddChar
 
 /-!
 # The distance from `1` to a real multiple of a root of unity
 
 Let `z ≠ 1` be a complex `m`-th root of unity. The points `z y` with a real number `y ≥ 0` form a
-ray which does not contain `1`. This file bounds the distance `‖1 - z‖` from below by `2 / m` and
-the distance `‖1 - z y‖` by `1 / m`. It also compares the distances for two values of `y`.
+ray which does not contain `1`. This file bounds the distance `‖1 - z‖` from below by `4 / m` and
+the distance `‖1 - z y‖` by `2 / m`. It also compares the distances for two values of `y`.
 
 ## Main results
 
-* `Complex.two_div_natCast_le_norm_one_sub`: `2 / m ≤ ‖1 - z‖`.
-* `Complex.inv_natCast_le_norm_one_sub_mul`: `1 / m ≤ ‖1 - z y‖` for `y ≥ 0`.
+* `Complex.four_div_natCast_le_norm_one_sub`: `4 / m ≤ ‖1 - z‖`.
+* `Complex.two_div_natCast_le_norm_one_sub_mul`: `2 / m ≤ ‖1 - z y‖` for `y ≥ 0`.
 * `Complex.norm_one_sub_mul_le_mul_exp`: `‖1 - z v‖ ≤ ‖1 - z y‖ exp(m (y - v))` for `v ≤ y` and
   `0 ≤ y`.
 -/
 
 public section
 
-open Finset
-
 namespace Complex
 
 variable {m : ℕ}
 
-/-- An `m`-th root of unity `z ≠ 1` satisfies `2 / m ≤ ‖1 - z‖`. -/
-theorem two_div_natCast_le_norm_one_sub {z : ℂ} (hz : z ^ m = 1) (hz₁ : z ≠ 1) :
-    (2 : ℝ) / m ≤ ‖1 - z‖ := by
+/-- An `m`-th root of unity `z ≠ 1` satisfies `4 / m ≤ ‖1 - z‖`. This is
+`ZMod.le_norm_stdAddChar_sub_one` for a root of unity which is given by its equation. -/
+theorem four_div_natCast_le_norm_one_sub {z : ℂ} (hz : z ^ m = 1) (hz₁ : z ≠ 1) :
+    (4 : ℝ) / m ≤ ‖1 - z‖ := by
   rcases eq_or_ne m 0 with rfl | hm
   · simp
-  have hm' : (0 : ℝ) < m := Nat.cast_pos.2 (Nat.pos_of_ne_zero hm)
-  have hgeom : ∑ k ∈ range m, z ^ k = 0 := by
-    have h := geom_sum_mul z m
-    rw [hz, sub_self] at h
-    exact (mul_eq_zero.1 h).resolve_right (sub_ne_zero.2 hz₁)
-  have hpow (k : ℕ) : ‖1 - z ^ k‖ ≤ k * ‖1 - z‖ := by
-    simpa using TauCeti.norm_pow_sub_pow_le (n := k) (norm_one (α := ℂ)).le
-      (norm_eq_one_of_pow_eq_one hz hm).le
-  have hgauss : (∑ k ∈ range m, (k : ℝ)) * 2 = m * (m - 1) := by
-    have h := congrArg (Nat.cast (R := ℝ)) (sum_range_id_mul_two m)
-    push_cast [Nat.cast_pred (Nat.pos_of_ne_zero hm)] at h
-    exact h
-  -- The sum of all `1 - z ^ k` with `k < m` is `m`, so `1 - z` is not small.
-  have hsum : (m : ℝ) ≤ (∑ k ∈ range m, (k : ℝ)) * ‖1 - z‖ := by
-    calc (m : ℝ) = ‖∑ k ∈ range m, (1 - z ^ k)‖ := by simp [sum_sub_distrib, hgeom]
-      _ ≤ ∑ k ∈ range m, (k : ℝ) * ‖1 - z‖ := norm_sum_le_of_le _ fun k _ ↦ hpow k
-      _ = (∑ k ∈ range m, (k : ℝ)) * ‖1 - z‖ := (sum_mul _ _ _).symm
-  have h : (m : ℝ) * 2 ≤ m * ((m - 1) * ‖1 - z‖) := by
-    calc (m : ℝ) * 2 ≤ (∑ k ∈ range m, (k : ℝ)) * ‖1 - z‖ * 2 := by gcongr
-      _ = (∑ k ∈ range m, (k : ℝ)) * 2 * ‖1 - z‖ := by ring
-      _ = m * ((m - 1) * ‖1 - z‖) := by rw [hgauss, mul_assoc]
-  rw [div_le_iff₀ hm']
-  linarith [le_of_mul_le_mul_left h hm', norm_nonneg (1 - z)]
+  have : NeZero m := ⟨hm⟩
+  obtain ⟨i, -, hi⟩ := (isPrimitiveRoot_exp m hm).eq_pow_of_pow_eq_one hz
+  have hchar : ZMod.stdAddChar (i : ZMod m) = z := by
+    rw [← Int.cast_natCast, ZMod.stdAddChar_coe, ← hi, ← exp_natCast_mul]
+    congr 1
+    push_cast
+    ring
+  have hi₀ : (i : ZMod m) ≠ 0 := fun h ↦ hz₁ (by rw [← hchar, h, AddChar.map_zero_eq_one])
+  have hone : (1 : ℝ) ≤ (i : ZMod m).valMinAbs.natAbs :=
+    Nat.one_le_cast.2 <| Nat.one_le_iff_ne_zero.2 <| Int.natAbs_ne_zero.2 <|
+      (ZMod.valMinAbs_eq_zero _).not.2 hi₀
+  calc (4 : ℝ) / m ≤ 4 * ((i : ZMod m).valMinAbs.natAbs : ℝ) / m := by
+        gcongr
+        linarith
+    _ ≤ ‖ZMod.stdAddChar (i : ZMod m) - 1‖ := ZMod.le_norm_stdAddChar_sub_one _
+    _ = ‖1 - z‖ := by rw [hchar, norm_sub_rev]
 
-/-- An `m`-th root of unity `z ≠ 1` satisfies `1 / m ≤ ‖1 - z y‖` for every real `y ≥ 0`. -/
-theorem inv_natCast_le_norm_one_sub_mul {z : ℂ} (hz : z ^ m = 1) (hz₁ : z ≠ 1) {y : ℝ}
-    (hy : 0 ≤ y) : (m : ℝ)⁻¹ ≤ ‖1 - z * y‖ := by
+/-- An `m`-th root of unity `z ≠ 1` satisfies `2 / m ≤ ‖1 - z y‖` for every real `y ≥ 0`. -/
+theorem two_div_natCast_le_norm_one_sub_mul {z : ℂ} (hz : z ^ m = 1) (hz₁ : z ≠ 1) {y : ℝ}
+    (hy : 0 ≤ y) : (2 : ℝ) / m ≤ ‖1 - z * y‖ := by
   rcases eq_or_ne m 0 with rfl | hm
   · simp
   have hnorm : ‖z‖ = 1 := norm_eq_one_of_pow_eq_one hz hm
@@ -80,8 +70,9 @@ theorem inv_natCast_le_norm_one_sub_mul {z : ℂ} (hz : z ^ m = 1) (hz₁ : z �
       _ = ‖1 - z * y‖ + |1 - y| := by
           rw [norm_mul, hnorm, one_mul, norm_real, Real.norm_eq_abs]
       _ ≤ 2 * ‖1 - z * y‖ := by linarith
-  have h := (two_div_natCast_le_norm_one_sub hz hz₁).trans htwo
-  rw [div_eq_mul_inv] at h
+  have h : 2 * ((2 : ℝ) / m) ≤ 2 * ‖1 - z * y‖ := by
+    rw [← mul_div_assoc, show (2 : ℝ) * 2 = 4 by norm_num]
+    exact (four_div_natCast_le_norm_one_sub hz hz₁).trans htwo
   linarith
 
 /-- Let `z ≠ 1` be an `m`-th root of unity and let `v ≤ y` be real numbers with `0 ≤ y`. Then the
@@ -91,7 +82,7 @@ theorem norm_one_sub_mul_le_mul_exp {z : ℂ} (hm : m ≠ 0) (hz : z ^ m = 1) (h
     ‖1 - z * v‖ ≤ ‖1 - z * y‖ * Real.exp (m * (y - v)) := by
   have hm' : (0 : ℝ) < m := Nat.cast_pos.2 (Nat.pos_of_ne_zero hm)
   have hone : 1 ≤ ‖1 - z * y‖ * m :=
-    (inv_le_iff_one_le_mul₀ hm').1 (inv_natCast_le_norm_one_sub_mul hz hz₁ hy)
+    one_le_two.trans ((div_le_iff₀ hm').1 (two_div_natCast_le_norm_one_sub_mul hz hz₁ hy))
   calc ‖1 - z * v‖ = ‖(1 - z * y) + z * ((y - v : ℝ) : ℂ)‖ := by
         congr 1
         push_cast
