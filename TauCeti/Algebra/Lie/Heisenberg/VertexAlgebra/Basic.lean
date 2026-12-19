@@ -261,7 +261,7 @@ private theorem hasseDeriv_local_zero_left {V : Type*} [AddCommGroup V] [Module 
 theorem isLocalOfOrder_bosonField_zero (h k : H) :
     (bosonField (0 : LinearMap.BilinForm R H) h).IsLocalOfOrder
       (bosonField (0 : LinearMap.BilinForm R H) k) 0 := by
-  have hB : (0 : LinearMap.BilinForm R H).IsSymm := ⟨fun a b ↦ by simp⟩
+  have hB : (0 : LinearMap.BilinForm R H).IsSymm := ⟨fun _ _ ↦ by simp⟩
   apply isLocalOfOrder_zero_iff.2
   intro m n
   rw [commute_iff_eq, ← sub_eq_zero, ncoeff_bosonField, ncoeff_bosonField,
