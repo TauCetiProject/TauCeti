@@ -18,8 +18,10 @@ choice of `b`.
 ## Main declarations
 
 * `AddSubgroup.orbitRelQuotientPeriodLoop`: the projected segment from `b` to `b + l`.
-* `AddSubgroup.orbitRelQuotientFirstHomologyEquiv_symm_apply_eq_loopClass`: the class of the
-  period loop, with any lift of its base point.
+* `AddSubgroup.orbitRelQuotientFirstHomologyEquiv_periodLoop`: the lattice displacement of the
+  period loop, for any lift of its base point.
+* `AddSubgroup.orbitRelQuotientFirstHomologyEquiv_symm_apply_eq_loopClass`: the inverse
+  equivalence sends a lattice period to its loop class.
 -/
 
 public section
@@ -56,14 +58,22 @@ variable [IsTopologicalAddGroup E] [SimplyConnectedSpace E] [DiscreteTopology L]
 
 /-- Under the lattice equivalence, the first homology class of the period loop at `[b]`
 corresponds to the period `l`. -/
-theorem orbitRelQuotientFirstHomologyEquiv_symm_apply_eq_loopClass (b : E) (l : L) :
-    L.orbitRelQuotientFirstHomologyEquiv.symm l =
-      H₁AddEquivHomology ℤ _ (loopClass ℤ (L.orbitRelQuotientPeriodLoop b l)) := by
-  rw [LinearEquiv.symm_apply_eq]
+@[simp]
+theorem orbitRelQuotientFirstHomologyEquiv_periodLoop (b : E) (l : L) :
+    dsimp% (L.orbitRelQuotientFirstHomologyEquiv
+      (H₁AddEquivHomology ℤ _ (loopClass ℤ (L.orbitRelQuotientPeriodLoop b l)))) = l := by
+  -- Normalize the homology carrier in the statement so the rule matches after simplification.
   apply Subtype.ext
   rw [L.orbitRelQuotientFirstHomologyEquiv_loopClass _
     (Path.segment b (b + (l : E))).toContinuousMap
     (funext fun t ↦ (L.orbitRelQuotientPeriodLoop_apply b l t).symm)]
   simp
+
+/-- The inverse lattice equivalence sends `l` to the first homology class of its period
+loop at `[b]`. -/
+theorem orbitRelQuotientFirstHomologyEquiv_symm_apply_eq_loopClass (b : E) (l : L) :
+    L.orbitRelQuotientFirstHomologyEquiv.symm l =
+      H₁AddEquivHomology ℤ _ (loopClass ℤ (L.orbitRelQuotientPeriodLoop b l)) :=
+  (LinearEquiv.symm_apply_eq _).2 (L.orbitRelQuotientFirstHomologyEquiv_periodLoop b l).symm
 
 end AddSubgroup
