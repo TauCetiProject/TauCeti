@@ -117,6 +117,19 @@ instance : ContMDiffCovariantDerivative cov.bilinear ∞ := by
   rw [bilinear_def]
   infer_instance
 
+/-- Evaluating the derivative of a smooth bilinear form on three sections differentiable at
+`x` gives a scalar function differentiable at `x`. -/
+theorem mdifferentiableAt_bilinear_apply
+    {b : Π y : M, V y →L[ℝ] V y →L[ℝ] ℝ}
+    (hb : ContMDiff I (I.prod 𝓘(ℝ, F →L[ℝ] F →L[ℝ] ℝ)) ∞
+      (fun y ↦ TotalSpace.mk' (F →L[ℝ] F →L[ℝ] ℝ)
+        (E := fun z : M ↦ V z →L[ℝ] V z →L[ℝ] ℝ) y (b y)))
+    {Y : Π y : M, TangentSpace I y} {U W : Π y : M, V y} {x : M}
+    (hY : MDiffAt (T% Y) x) (hU : MDiffAt (T% U) x) (hW : MDiffAt (T% W) x) :
+    MDiffAt (fun y ↦ cov.bilinear b y (Y y) (U y) (W y)) x := by
+  have hD := cov.bilinear.contMDiff_covariantDerivative (n := ∞) (by simpa using hb)
+  exact ((hD.mdifferentiableAt (by simp)).clm_bundle_apply hY).clm_bundle_apply₂_trivial hU hW
+
 /-- The curvature of the induced bilinear connection is the negative sum of the curvature
 actions on the two arguments. -/
 @[simp]
@@ -188,8 +201,9 @@ theorem contMDiff_bilinearDerivativeApplyRight
     hKUV.clm_bundle_apply (F₁ := E) (F₂ := ℝ)
       (E₁ := TangentSpace I) (E₂ := Bundle.Trivial M ℝ) hW
 
-/-- The right contraction of the derivative of a smooth bilinear form pairs differentiable
-sections to a differentiable scalar function. -/
+/-- The scalar evaluation of the right contraction of the derivative of a smooth bilinear form
+is differentiable at `x` when the contracted field and both input sections are differentiable
+at `x`. -/
 theorem mdifferentiableAt_bilinearDerivativeApplyRight_apply
     (cov : CovariantDerivative I E (TangentSpace I : M → Type _))
     [ContMDiffCovariantDerivative cov ∞]
@@ -197,11 +211,11 @@ theorem mdifferentiableAt_bilinearDerivativeApplyRight_apply
     (hB : ContMDiff I (I.prod 𝓘(ℝ, E →L[ℝ] E →L[ℝ] ℝ)) ∞
       (fun y ↦ TotalSpace.mk' (E →L[ℝ] E →L[ℝ] ℝ)
         (E := fun z : M ↦ TangentSpace I z →L[ℝ] TangentSpace I z →L[ℝ] ℝ) y (B y)))
-    {W : Π y : M, TangentSpace I y} (hW : CMDiff ∞ (T% W))
-    {x : M} {σ τ : Π y : M, TangentSpace I y}
+    {W : Π y : M, TangentSpace I y} {x : M} (hW : MDiffAt (T% W) x)
+    {σ τ : Π y : M, TangentSpace I y}
     (hσ : MDiffAt (T% σ) x) (hτ : MDiffAt (T% τ) x) :
     MDiffAt (fun y ↦ cov.bilinearDerivativeApplyRight B W y (σ y) (τ y)) x := by
-  exact (cov.contMDiff_bilinearDerivativeApplyRight hB hW).mdifferentiableAt
-    (by simp) |>.clm_bundle_apply₂_trivial hσ hτ
+  simpa only [bilinearDerivativeApplyRight_apply] using
+    cov.mdifferentiableAt_bilinear_apply hB hσ hτ hW
 
 end CovariantDerivative

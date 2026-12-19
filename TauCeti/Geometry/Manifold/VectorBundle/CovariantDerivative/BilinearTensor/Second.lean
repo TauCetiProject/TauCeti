@@ -8,7 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.BilinearTensor.Connection
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.SecondCovariantDerivative
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Regularity
-import TauCeti.Geometry.Manifold.VectorBundle.Section.Extension
+import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.SecondCovariantDerivative.Hom
 
 /-!
 # Second covariant derivatives of bilinear forms
@@ -85,29 +85,32 @@ theorem secondCovariantDerivative_bilinear_apply_tensor_slots_comm
     -- The nonsmooth branch is the zero bilinear map in both evaluation orders.
     rfl
 
-/-- The second derivative of a bilinear form on two fields differentiable at `x` is the
-derivative of its first evaluation minus a correction for each of the three varying inputs. -/
+/-- The second derivative of a bilinear form with its inner derivative direction and both input
+sections differentiable at `x` is the derivative of its first evaluation minus the three
+input corrections. -/
 theorem secondCovariantDerivative_bilinear_apply
     {b : Π x : M, V x →L[ℝ] V x →L[ℝ] ℝ}
     (hb : ContMDiff I (I.prod 𝓘(ℝ, F →L[ℝ] F →L[ℝ] ℝ)) ∞
       (fun y ↦ TotalSpace.mk' (F →L[ℝ] F →L[ℝ] ℝ)
         (E := fun z : M ↦ V z →L[ℝ] V z →L[ℝ] ℝ) y (b y)))
     {Y : Π y : M, TangentSpace I y} {σ τ : Π y : M, V y}
-    (hY : CMDiff ∞ (T% Y)) (x : M) (hσ : MDiffAt (T% σ) x) (hτ : MDiffAt (T% τ) x)
+    (x : M) (hY : MDiffAt (T% Y) x) (hσ : MDiffAt (T% σ) x) (hτ : MDiffAt (T% τ) x)
     (a : TangentSpace I x) :
     cov.bilinear.secondCovariantDerivative covT b x a (Y x) (σ x) (τ x) =
       mvfderiv I (fun y ↦ cov.bilinear b y (Y y) (σ y) (τ y)) x a -
         cov.bilinear b x (Y x) (cov σ x a) (τ x) -
         cov.bilinear b x (Y x) (σ x) (cov τ x a) -
         cov.bilinear b x (covT Y x a) (σ x) (τ x) := by
-  have hD := contMDiff_apply cov.bilinear hY (by simpa using hb)
+  have hD := cov.bilinear.contMDiff_covariantDerivative (n := ∞) (by simpa using hb)
+  have hDx := hD.mdifferentiableAt (x := x) (by simp)
+  have hDY := hDx.clm_bundle_apply hY
   have hpair ⦃α β : Π y : M, V y⦄ (hα : MDiffAt (T% α) x)
       (hβ : MDiffAt (T% β) x) :
       MDiffAt (fun y ↦ cov.bilinear b y (Y y) (α y) (β y)) x :=
-    (hD.mdifferentiableAt (by simp)).clm_bundle_apply₂_trivial hα hβ
-  rw [secondCovariantDerivative_apply _ _ hb x hY]
+    cov.mdifferentiableAt_bilinear_apply hb hY hα hβ
+  rw [secondCovariantDerivative_eq_hom_apply _ _ hb, hom_apply _ _ hDx hY]
   simp only [sub_apply]
-  rw [cov.bilinear_apply (hD.mdifferentiableAt (by simp)),
+  rw [cov.bilinear_apply hDY,
     derivBilinearTensor_apply _ hpair hσ hτ]
 
 end Smooth
@@ -121,7 +124,7 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [T2Space M] [IsManifold I ∞ M]
 
 /-- Differentiating the contraction of the first derivative of a bilinear form with a
-smooth vector field gives its second derivative and the derivative of that field. -/
+vector field differentiable at `x` gives its second derivative and the derivative of that field. -/
 theorem derivBilinearTensor_bilinearDerivativeApplyRight_apply
     (cov : CovariantDerivative I E (TangentSpace I : M → Type _))
     [ContMDiffCovariantDerivative cov ∞]
@@ -129,8 +132,8 @@ theorem derivBilinearTensor_bilinearDerivativeApplyRight_apply
     (hB : ContMDiff I (I.prod 𝓘(ℝ, E →L[ℝ] E →L[ℝ] ℝ)) ∞
       (fun y ↦ TotalSpace.mk' (E →L[ℝ] E →L[ℝ] ℝ)
         (E := fun z : M ↦ TangentSpace I z →L[ℝ] TangentSpace I z →L[ℝ] ℝ) y (B y)))
-    {W : Π y : M, TangentSpace I y} (hW : CMDiff ∞ (T% W))
-    (x : M) (a u v : TangentSpace I x) :
+    {W : Π y : M, TangentSpace I y} (x : M) (hW : MDiffAt (T% W) x)
+    (a u v : TangentSpace I x) :
     cov.derivBilinearTensor (cov.bilinearDerivativeApplyRight B W) x u v a =
       cov.bilinear.secondCovariantDerivative cov B x a u v (W x) +
         cov.bilinear B x u v (cov W x a) := by
@@ -142,8 +145,8 @@ theorem derivBilinearTensor_bilinearDerivativeApplyRight_apply
   obtain ⟨V, hV, rfl⟩ := exists_contMDiff_section_eq I E ∞ v
   rw [cov.derivBilinearTensor_apply hpair (hU.mdifferentiableAt (by simp))
     (hV.mdifferentiableAt (by simp))]
-  rw [cov.secondCovariantDerivative_bilinear_apply cov hB hU x
-    (hV.mdifferentiableAt (by simp)) (hW.mdifferentiableAt (by simp))]
+  rw [cov.secondCovariantDerivative_bilinear_apply cov hB x (hU.mdifferentiableAt (by simp))
+    (hV.mdifferentiableAt (by simp)) hW]
   simp only [bilinearDerivativeApplyRight_apply]
   ring
 
@@ -176,13 +179,11 @@ theorem IsMetricCompatible.inner_hom_hom_eq_neg_secondCovariantDerivative_biline
   obtain ⟨U, hU, rfl⟩ := exists_contMDiff_section_eq I E ∞ u
   obtain ⟨V, hV, rfl⟩ := exists_contMDiff_section_eq I E ∞ v
   obtain ⟨W, hW, rfl⟩ := exists_contMDiff_section_eq I E ∞ w
-  have hK := cov.bilinear.contMDiff_covariantDerivative (n := ∞) (by simpa using hB)
   have hp {X Y Z : Π y : M, TangentSpace I y} (hX : CMDiff ∞ (T% X))
       (hY : CMDiff ∞ (T% Y)) (hZ : CMDiff ∞ (T% Z)) :
       MDiffAt (fun y ↦ cov.bilinear B y (X y) (Y y) (Z y)) x :=
-    ((hK.mdifferentiableAt (by simp)).clm_bundle_apply
-      (hX.mdifferentiableAt (by simp))).clm_bundle_apply₂_trivial
-        (hY.mdifferentiableAt (by simp)) (hZ.mdifferentiableAt (by simp))
+    cov.mdifferentiableAt_bilinear_apply hB (hX.mdifferentiableAt (by simp))
+      (hY.mdifferentiableAt (by simp)) (hZ.mdifferentiableAt (by simp))
   have hf : (fun y ↦ inner ℝ (C y (U y) (V y)) (W y)) = fun y ↦
       -cov.bilinear B y (V y) (U y) (W y) -
         cov.bilinear B y (U y) (V y) (W y) + cov.bilinear B y (W y) (U y) (V y) :=
@@ -213,9 +214,9 @@ theorem IsMetricCompatible.inner_hom_hom_eq_neg_secondCovariantDerivative_biline
   have hUx : MDiffAt (T% U) x := hU.mdifferentiableAt (by simp)
   have hVx : MDiffAt (T% V) x := hV.mdifferentiableAt (by simp)
   have hWx : MDiffAt (T% W) x := hW.mdifferentiableAt (by simp)
-  have h₁ := cov.secondCovariantDerivative_bilinear_apply cov hB hV x hUx hWx a
-  have h₂ := cov.secondCovariantDerivative_bilinear_apply cov hB hU x hVx hWx a
-  have h₃ := cov.secondCovariantDerivative_bilinear_apply cov hB hW x hUx hVx a
+  have h₁ := cov.secondCovariantDerivative_bilinear_apply cov hB x hVx hUx hWx a
+  have h₂ := cov.secondCovariantDerivative_bilinear_apply cov hB x hUx hVx hWx a
+  have h₃ := cov.secondCovariantDerivative_bilinear_apply cov hB x hWx hUx hVx a
   linarith only [hd, hh, h₁, h₂, h₃, hdiff]
 
 end CovariantDerivative

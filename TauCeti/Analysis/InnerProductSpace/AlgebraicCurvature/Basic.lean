@@ -174,6 +174,41 @@ section Linearity
 
 variable (r : FourTensor V) (a b c d x y : V) (t : ℝ)
 
+/-- Sum of the actions of an endomorphism on the four input slots of a tensor. -/
+def endomorphismSlotSum (r : FourTensor V) (A : V →L[ℝ] V) : FourTensor V :=
+  ∑ i : Fin 4, r.compContinuousLinearMap (Function.update (fun _ ↦ ContinuousLinearMap.id ℝ V) i A)
+
+/-- The slot-action sum is the multilinear derivative in the direction of the endomorphism
+applied to each input. -/
+theorem endomorphismSlotSum_apply (r : FourTensor V) (A : V →L[ℝ] V) (m : Fin 4 → V) :
+    r.endomorphismSlotSum A m = r.linearDeriv m (fun i ↦ A (m i)) := by
+  rw [ContinuousMultilinearMap.linearDeriv_apply]
+  simp only [endomorphismSlotSum, sum_apply,
+    ContinuousMultilinearMap.compContinuousLinearMap_apply]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  apply congrArg r
+  funext j
+  simpa only [ContinuousLinearMap.id_apply] using
+    Function.apply_update (fun j (B : V →L[ℝ] V) ↦ B (m j))
+      (fun _ ↦ ContinuousLinearMap.id ℝ V) i A j
+
+/-- Evaluation of the slot-action sum in the four arguments. -/
+theorem endomorphismSlotSum_apply_vec (r : FourTensor V) (A : V →L[ℝ] V) (u v z w : V) :
+    r.endomorphismSlotSum A ![u, v, z, w] =
+      r ![A u, v, z, w] + r ![u, A v, z, w] + r ![u, v, A z, w] + r ![u, v, z, A w] := by
+  rw [endomorphismSlotSum_apply, ContinuousMultilinearMap.linearDeriv_apply, Fin.sum_univ_four]
+  simp only [Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two, Matrix.cons_val_three,
+    Matrix.update_vec4_zero, Matrix.update_vec4_one, Matrix.update_vec4_two,
+    Matrix.update_vec4_three, Matrix.head_cons, Matrix.tail_cons]
+
+/-- The zero endomorphism has zero slot action. -/
+@[simp] theorem endomorphismSlotSum_zero (r : FourTensor V) : r.endomorphismSlotSum 0 = 0 := by
+  ext m
+  have h : (fun i ↦ (0 : V →L[ℝ] V) (m i)) = 0 := by
+    funext i
+    simp
+  rw [endomorphismSlotSum_apply, h, map_zero, zero_apply]
+
 /-- A four-tensor is additive in its first argument. -/
 theorem apply_add_first : r ![x + y, b, c, d] = r ![x, b, c, d] + r ![y, b, c, d] := by
   simpa only [Matrix.update_vec4_zero] using r.map_update_add ![x, b, c, d] 0 x y

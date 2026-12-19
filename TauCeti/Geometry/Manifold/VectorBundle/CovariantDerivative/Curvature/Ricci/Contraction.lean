@@ -57,22 +57,13 @@ theorem IsMetricCompatible.sum_apply_curvatureTensor_last_two_diag_eq_sum_mul
     (B : TangentSpace I x →ₗ[ℝ] TangentSpace I x →ₗ[ℝ] ℝ) (u v : TangentSpace I x) :
     (∑ i, B (cov.curvatureTensor x u (b i) (b i)) v) =
       ∑ j, cov.ricciTensor x u (b j) * B (b j) v := by
-  calc
-    _ = ∑ i, ∑ j, B (b j) v * inner ℝ (b j) (cov.curvatureTensor x u (b i) (b i)) := by
-      refine Finset.sum_congr rfl fun i _ ↦ ?_
-      simpa only [LinearMap.flip_apply] using
-        (b.sum_apply_mul_inner (B.flip v) (cov.curvatureTensor x u (b i) (b i))).symm
-    _ = _ := by
-      rw [Finset.sum_comm]
-      refine Finset.sum_congr rfl fun j _ ↦ ?_
-      rw [← Finset.mul_sum, mul_comm]
-      have hc : (∑ i, inner ℝ (b j) (cov.curvatureTensor x u (b i) (b i))) =
-          cov.ricciTensor x u (b j) := by
-        calc
-          _ = ∑ i, inner ℝ (cov.curvatureTensor x u (b i) (b i)) (b j) :=
-            Finset.sum_congr rfl fun i _ ↦ real_inner_comm _ _
-          _ = _ := hcov.sum_inner_curvatureTensor_last_two_diag_eq_ricciTensor ht x b u (b j)
-      rw [hc]
+  have h := b.sum_apply_eq_sum_mul_sum_inner (B.flip v)
+    (fun i ↦ cov.curvatureTensor x u (b i) (b i))
+  simp only [LinearMap.flip_apply] at h
+  rw [h]
+  refine Finset.sum_congr rfl fun j _ ↦ ?_
+  simp_rw [← real_inner_comm (b j)]
+  rw [hcov.sum_inner_curvatureTensor_last_two_diag_eq_ricciTensor ht x b, mul_comm]
 
 /-- The coefficient square of Ricci is symmetric in its uncontracted inputs. -/
 theorem IsMetricCompatible.sum_ricciTensor_mul_comm

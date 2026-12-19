@@ -19,6 +19,11 @@ curvature:
   `⟪v j, v i⟫` leaves its diagonal, `∑ i ∈ s, ∑ j ∈ s, ⟪v j, v i⟫ • X i j = ∑ i ∈ s, X i i`.
 * `OrthonormalBasis.sum_apply_mul_inner`: a linear functional `ℓ` satisfies
   `∑ i, ℓ (b i) * ⟪b i, a⟫ = ℓ a`, the expansion of `a` in `b` pushed through `ℓ`.
+* `OrthonormalBasis.sum_apply_eq_sum_mul_sum_inner`: applying a linear functional to a sum
+  of vectors contracts its basis coefficients with the sums of their coordinates.
+* `OrthonormalBasis.sum_apply_eq_neg_sum_mul_inner_of_skew`: contraction of a family of
+  skew-adjoint operators against a bilinear form transposes the operator coefficients
+  with a minus sign.
 * `OrthonormalBasis.sum_apply_mul_inner_starProjection`: replacing `⟪b i, a⟫` by
   `⟪P (b i), a⟫` in this expansion, for the orthogonal projection `P` onto a subspace `K`, while
   keeping the coefficients `ℓ (b i)`, gives `ℓ (P a)`.
@@ -81,6 +86,15 @@ theorem sum_apply_mul_inner {F : Type*} [FunLike F E 𝕜] [LinearMapClass F �
   conv_rhs => rw [← b.sum_repr' a]
   simp only [map_sum, map_smul, smul_eq_mul, mul_comm]
 
+/-- Applying a linear functional to a sum of vectors contracts its basis coefficients
+with the sum of the vectors' coordinates. -/
+theorem sum_apply_eq_sum_mul_sum_inner {κ F : Type*} [Fintype κ]
+    [FunLike F E 𝕜] [LinearMapClass F 𝕜 E 𝕜]
+    (b : OrthonormalBasis ι 𝕜 E) (L : F) (v : κ → E) :
+    (∑ i, L (v i)) = ∑ j, L (b j) * ∑ i, ⟪b j, v i⟫_𝕜 := by
+  rw [← map_sum, ← b.sum_apply_mul_inner L]
+  simp only [inner_sum]
+
 /-- **A linear functional at a projection.** Replacing `⟪b i, a⟫` by `⟪P (b i), a⟫` in the
 expansion `∑ i, ℓ (b i) * ⟪b i, a⟫ = ℓ a`, where `P` is the orthogonal projection onto a subspace
 `K`, and keeping the coefficients `ℓ (b i)` gives `ℓ (P a)`. -/
@@ -134,6 +148,21 @@ theorem norm_le_sum_norm_inner (b : OrthonormalBasis ι 𝕜 E) (x : E) :
   rw [norm_smul, b.orthonormal.1 i, mul_one]
 
 end SingleBasis
+
+/-- Contracting a family of skew-adjoint operators in an orthonormal basis against a
+bilinear form transposes the operators' coefficients with a minus sign. -/
+theorem sum_apply_eq_neg_sum_mul_inner_of_skew {E ι : Type*} [NormedAddCommGroup E]
+    [InnerProductSpace ℝ E] [Fintype ι] (b : OrthonormalBasis ι ℝ E)
+    (K : ι → E →ₗ[ℝ] E) (hK : ∀ i u v, ⟪K i u, v⟫_ℝ = -⟪u, K i v⟫_ℝ)
+    (B : E →ₗ[ℝ] E →ₗ[ℝ] ℝ) (c : E) :
+    (∑ i, B (K i c) (b i)) = -(∑ i, ∑ j, B (b j) (b i) * ⟪K i (b j), c⟫_ℝ) := by
+  rw [← Finset.sum_neg_distrib]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  have h := b.sum_apply_mul_inner (B.flip (b i)) (K i c)
+  simp only [LinearMap.flip_apply] at h
+  rw [← h, ← Finset.sum_neg_distrib]
+  refine Finset.sum_congr rfl fun j _ ↦ ?_
+  rw [← real_inner_comm (b j), hK i c (b j), real_inner_comm (K i (b j)) c, mul_neg]
 
 section Real
 

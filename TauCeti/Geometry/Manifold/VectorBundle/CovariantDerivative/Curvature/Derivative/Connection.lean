@@ -16,7 +16,8 @@ import TauCeti.Geometry.Manifold.VectorBundle.Section.Extension
 The curvature tensor is a section of `Hom(TM, Hom(TM, End(V)))`. The connections on
 `TM` and `V` induce a connection on this bundle by three applications of
 `CovariantDerivative.hom`. Its derivative of curvature agrees with
-`CovariantDerivative.derivCurvatureTensorCLM`.
+`CovariantDerivative.derivCurvatureTensorCLM`, which evaluates differentiably on
+differentiable sections.
 
 This comparison permits further covariant differentiation of curvature using the native
 Hom-bundle connections, while retaining the existing pointwise tensor and its identities.
@@ -41,7 +42,8 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [ChartedSpace H M] [T2Space M] [IsManifold I ∞ M]
   {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
   {V : M → Type*} [TopologicalSpace (TotalSpace F V)]
-  [∀ x, NormedAddCommGroup (V x)] [∀ x, NormedSpace ℝ (V x)]
+  [∀ x, AddCommGroup (V x)] [∀ x, Module ℝ (V x)]
+  [∀ x, TopologicalSpace (V x)] [∀ x, IsTopologicalAddGroup (V x)] [∀ x, ContinuousSMul ℝ (V x)]
   [FiberBundle F V] [VectorBundle ℝ F V] [ContMDiffVectorBundle ∞ F V I]
   (cov : CovariantDerivative I F V) [ContMDiffCovariantDerivative cov ∞]
   (covT : CovariantDerivative I E (TangentSpace I : M → Type _))
