@@ -178,6 +178,11 @@ namespace Subgroup
 
 variable {G : Type*} [Group G] [TopologicalSpace G]
 
+/-- A subgroup inherits a countable base for its topology from the ambient group. -/
+instance secondCountableTopology [SecondCountableTopology G] (H : Subgroup G) :
+    SecondCountableTopology H :=
+  inferInstanceAs (SecondCountableTopology (H : Set G))
+
 -- Normalize the action before `subgroupOfContinuousMulEquivOfLe_apply` rewrites the scalar.
 /-- The canonical topological identification of `V.subgroupOf U` with `V` respects every action
 restricted from the ambient group. -/
