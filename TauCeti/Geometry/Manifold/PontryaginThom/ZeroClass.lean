@@ -94,6 +94,9 @@ The resulting formula for the Euler class is
 
 ## Main results
 
+* `TauCeti.exists_singularCohomologyMap_onePointThomPairIncl_eq_localCohomologyClass`: a class
+  `θ` of `(ℂ⁺, ℂ⁺ ∖ 0)` restricting to the generator of `H²(ℂ, ℂ ∖ {0}; ℤ)` selected by the
+  complex orientation, the class taken as a hypothesis by the zero class lemmas below.
 * `TauCeti.IsFramedTube.exists_isOpen_forall_pontryaginThomCollapse_eq`: near the core, the
   collapse is the normal coordinate followed by the inclusion `V → V⁺`.
 * `TauCeti.IsFramedTube.singularCohomologyMap_ofSubsetMap_onePointThomPairIncl`:
@@ -138,6 +141,18 @@ open CategoryTheory Limits MonoidalCategory AlgebraicTopology Set Topology
 universe w
 
 namespace TauCeti
+
+/-- **A Thom class of `ℂ⁺`.** There is a class `θ` of `(ℂ⁺, ℂ⁺ ∖ 0)` restricting to the generator
+of `H²(ℂ, ℂ ∖ {0}; ℤ)` selected by the complex orientation, by excision onto the finite part of
+`ℂ⁺` (`TauCeti.isIso_singularCohomologyMap_onePointThomPairIncl`). -/
+theorem exists_singularCohomologyMap_onePointThomPairIncl_eq_localCohomologyClass :
+    ∃ θ : (onePointThomPair ℂ).singularCohomology (ModuleCat.of ℤ (ULift.{0} ℤ)) ℤ
+        (ModuleCat.of ℤ (ULift.{0} ℤ)) 2,
+      TopPair.singularCohomologyMap (onePointThomPairIncl ℂ) 2 θ =
+        Complex.orientation.localCohomologyClass Complex.finrank_real_complex := by
+  have := isIso_singularCohomologyMap_onePointThomPairIncl
+    (R := ModuleCat.of ℤ (ULift.{0} ℤ)) (k := ℤ) (N := ModuleCat.of ℤ (ULift.{0} ℤ)) ℂ 2
+  exact (ConcreteCategory.bijective_of_isIso _).2 _
 
 namespace IsFramedTube
 
