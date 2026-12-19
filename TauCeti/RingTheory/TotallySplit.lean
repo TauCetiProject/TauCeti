@@ -51,6 +51,8 @@ elliptic curve over a separably closed field in which `n` is invertible is étal
   algebra over a field with the algebra of functions on its characters.
 * `AlgHom.exists_eq_ofId_comp_of_isFiniteSplit`: every `R`-algebra map from a totally split
   `R`-algebra into a domain, for instance a field, factors through one of its `R`-points.
+* `Algebra.IsFiniteSplit.surjective_algebraMap_of_isDomain`: the structure map onto a totally
+  split algebra that is a domain is surjective.
 * `TauCeti.Algebra.IsFiniteSplit.finite_algHom`: the original algebra has finitely many
   `Ω`-points.
 * `TauCeti.Algebra.IsFiniteSplit.tensorProductEquivPi`: the splitting over a field `Ω` indexed
@@ -115,6 +117,14 @@ theorem AlgHom.exists_eq_ofId_comp_of_isFiniteSplit {R S B : Type*} [CommRing R]
   obtain ⟨i, ψ, hψ⟩ := AlgHom.exists_eq_comp_piEvalAlgHom (φ.comp e.symm.toAlgHom)
   refine ⟨(Pi.evalAlgHom R (fun _ ↦ R) i).comp e.toAlgHom, AlgHom.ext fun s ↦ ?_⟩
   simpa [Subsingleton.elim ψ (Algebra.ofId R B)] using AlgHom.congr_fun hψ (e s)
+
+/-- **A totally split domain is the base.** If `S` is isomorphic to a finite product of copies of
+`R` and is a domain, then the structure map `R → S` is surjective. -/
+theorem Algebra.IsFiniteSplit.surjective_algebraMap_of_isDomain {R S : Type*} [CommRing R]
+    [CommRing S] [Algebra R S] [Algebra.IsFiniteSplit R S] [IsDomain S] :
+    Function.Surjective (algebraMap R S) := by
+  obtain ⟨x, hx⟩ := (AlgHom.id R S).exists_eq_ofId_comp_of_isFiniteSplit
+  exact fun s ↦ ⟨x s, (AlgHom.congr_fun hx s).symm⟩
 
 open scoped TensorProduct
 open Algebra.TensorProduct

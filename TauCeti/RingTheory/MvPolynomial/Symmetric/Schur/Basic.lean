@@ -275,7 +275,7 @@ theorem coeff_diagramSchurPoly (d : Fin N →₀ ℕ) :
   classical
   rw [diagramSchurPoly]
   rw [coeff_sum]
-  simp only [coeff_monomial]
+  simp only [coeff_monomial, eq_comm (a := d)]
   rw [Finset.sum_boole, ← BoundedSSYT.card_weight_eq d, Nat.card_eq_fintype_card,
     Fintype.card_subtype]
 
@@ -333,7 +333,7 @@ monomial. -/
 theorem diagramSchurPoly_bot : diagramSchurPoly N R (⊥ : YoungDiagram) = 1 := by
   have hw : BoundedSSYT.weight (default : BoundedSSYT N (⊥ : YoungDiagram)) = 0 := by
     ext i
-    rw [BoundedSSYT.weight_apply, Finsupp.coe_zero, Pi.zero_apply,
+    rw [BoundedSSYT.weight_apply, FunLike.coe_zero, Pi.zero_apply,
       SemistandardYoungTableau.content_apply]
     simp
   rw [diagramSchurPoly, Finset.univ_unique, Finset.sum_singleton, hw, monomial_zero']

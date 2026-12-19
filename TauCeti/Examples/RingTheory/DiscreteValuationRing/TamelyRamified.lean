@@ -201,16 +201,17 @@ theorem test_gaussian_two (hv : (2 : ℤ) ∈ v.asIdeal) {i : L} (hi : i ^ 2 = -
   have : Algebra.IsIntegral A B :=
     have := Algebra.finite_adjoin_simple_of_isIntegral (R := A) (x := 1 + i) ⟨f, hmo, hroot⟩
     inferInstance
-  have : IsFractionRing B L := by
-    refine TauCeti.IntermediateField.isFractionRing_algebra_adjoin_of_adjoin_eq_top (K := ℚ) ?_
+  have hgen' : ℚ⟮1 + i⟯ = ⊤ := by
     rw [eq_top_iff, ← hgen, adjoin_simple_le_iff]
     simpa using sub_mem (mem_adjoin_simple_self ℚ (1 + i)) (one_mem ℚ⟮1 + i⟯)
+  have : IsFractionRing B L :=
+    TauCeti.IntermediateField.isFractionRing_algebra_adjoin_of_adjoin_eq_top hgen'
   have he (P : Ideal B) [P.IsMaximal] : P.ramificationIdx A = 2 :=
     hdeg ▸ hf.ramificationIdx_eq_natDegree hx hadj P
   refine ⟨inferInstance, inferInstance, he, fun h ↦ ?_⟩
-  -- The ramification index `2` is the uniformizer of `A`, so it vanishes in the residue field.
-  have := ((Algebra.isTamelyRamifiedWRT_iff_of_isIntegralClosure B).mp h (maximalIdeal B)).2
-  rw [he, ← map_natCast (Ideal.Quotient.mk _), Nat.cast_ofNat,
+  -- The degree `2` is the uniformizer of `A`, so it vanishes in the residue field.
+  have := (hf.isTamelyRamifiedWRT_iff hroot hgen').mp h
+  rw [hdeg, ← map_natCast (Ideal.Quotient.mk _), Nat.cast_ofNat,
     Ideal.Quotient.eq_zero_iff_mem.mpr ((mem_maximalIdeal _).mpr h2.not_isUnit)] at this
   exact not_isUnit_zero this
 

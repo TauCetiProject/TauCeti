@@ -99,6 +99,16 @@ reflections, an even number of them nontrivial, since each hyperplane reflection
 the hyperplanes orthogonal to unit vectors `a` and `b` is joined to the identity by moving the
 normal of the reflection applied second from `a` to `b` along the segment between them, which
 avoids `0` unless `b = -a`; the remaining reflections are absorbed by conjugation.
+
+A bounded operator exchanging a subspace `K` with its orthogonal complement anticommutes with the
+reflection in `K` (`Submodule.reflection_mul_eq_neg_mul_of_maps_orthogonal`). In finite dimension,
+when `K` has half the dimension of `E`, a linear map `A` with `A² = -1` mapping `K` into `Kᗮ`
+already maps `Kᗮ` into `K`, so `reflection K (A v) = -A (reflection K v)`
+(`Submodule.reflection_apply_eq_neg_apply_reflection`). For a complex structure compatible with the
+inner product this says that a Lagrangian subspace, such as `ℝⁿ ⊆ ℂⁿ` for multiplication by `i`,
+has a reflection anticommuting with it; total reality, `A K ∩ K = 0`, alone does not suffice. This
+is the form in which elliptic estimates up to a totally real boundary condition, which reflect a
+solution across the boundary, take the boundary condition.
 -/
 
 public section
@@ -986,6 +996,28 @@ theorem reflection_mul_eq_neg_mul_of_maps_orthogonal
         rw [hxpm, map_add, hJp, hJm]
         module
       rw [hJx]
+
+/-- **A complex structure exchanging a half-dimensional subspace with its orthogonal complement
+anticommutes with the reflection in it.** Let `K` be a subspace of half the dimension of `E` and
+`A` a linear map with `A (A v) = -v` mapping `K` into `Kᗮ`. Then `A` maps `K` onto `Kᗮ`, hence
+`Kᗮ` into `K`, and so `reflection K (A v) = -A (reflection K v)` for every `v`. -/
+theorem reflection_apply_eq_neg_apply_reflection [FiniteDimensional 𝕜 E] (K : Submodule 𝕜 E)
+    {A : E →ₗ[𝕜] E} (hA : ∀ v, A (A v) = -v) (hAK : ∀ v ∈ K, A v ∈ Kᗮ)
+    (hK : Module.finrank 𝕜 E = 2 * Module.finrank 𝕜 K) (v : E) :
+    K.reflection (A v) = -A (K.reflection v) := by
+  have hinj : Function.Injective A := fun x y h ↦ by
+    simpa [hA] using congrArg (fun w ↦ -A w) h
+  -- `A` maps `K` onto `Kᗮ`, which has the same dimension, and therefore `Kᗮ` back into `K`.
+  have hmap : K.map A = Kᗮ := by
+    refine eq_of_le_of_finrank_eq (map_le_iff_le_comap.2 hAK) ?_
+    rw [← (K.equivMapOfInjective A hinj).finrank_eq]
+    have := K.finrank_add_finrank_orthogonal
+    omega
+  have hAKo (w : E) (hw : w ∈ Kᗮ) : A w ∈ K := by
+    obtain ⟨x, hx, rfl⟩ := mem_map.1 (hmap ▸ hw)
+    simpa [hA] using K.neg_mem hx
+  simpa using congrArg (fun T ↦ T v)
+    (K.reflection_mul_eq_neg_mul_of_maps_orthogonal (LinearMap.toContinuousLinearMap A) hAK hAKo)
 
 /-- The symmetric product of two subspace reflections is
 `R_V R_U + R_U R_V = 2 I - 4 (P_U - P_V)²`.

@@ -12,6 +12,7 @@ public import TauCeti.Topology.VectorBundle.OrthonormalFrame.Associated
 import TauCeti.Analysis.InnerProductSpace.Orthonormal.Coordinates
 public import TauCeti.Topology.VectorBundle.OrthonormalFrame.Lift.Fiber
 import TauCeti.Geometry.Manifold.ContMDiff.FiniteDimension
+import TauCeti.Geometry.Manifold.Diffeomorph.Basic
 import TauCeti.Geometry.Manifold.FiberBundle.Principal.Equivariant
 import TauCeti.Geometry.Manifold.VectorBundle.GramSchmidt
 import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
@@ -70,6 +71,9 @@ instance via `IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle`.
 * `ContMDiffWithinAt.totalSpaceMk_frame_apply` and `ContMDiffWithinAt.frame_symm_apply` (and `At`,
   `On`, global variants): joint `C^n` smoothness of evaluating frames on vectors and reading
   vectors in frames.
+* `TauCeti.OrthonormalFrameBundle.mdifferentiableAt_associatedLinearIsometryEquiv_iff`: a section
+  of the associated bundle is differentiable at a point exactly when its image in `E` under
+  `associatedLinearIsometryEquiv` is.
 * `TauCeti.contMDiff_totalSpaceMk_apply_iff_orthonormalFrame`: a family of continuous linear
   endomorphisms of `E` is `C^n` on `TotalSpace F E` if and only if its matrix representations in
   local Gram–Schmidt orthonormal frames are `C^n`.
@@ -645,6 +649,19 @@ theorem associatedBundleDiffeomorph_symm_mk_apply {b : B} (φ : Fiber ℝ F E V 
     (associatedBundleDiffeomorph n IB F E V).symm ⟨b, w⟩ =
       ⟨b, AssociatedBundle.mk (unitary (V →L[ℝ] V)) φ (φ.frame.symm w)⟩ := by
   rw [coe_associatedBundleDiffeomorph_symm, associatedBundleHomeomorph_symm_mk_apply]
+
+/-- A section `σ` of the associated bundle
+`AssociatedBundle (unitary (V →L[ℝ] V)) (Fiber ℝ F E V) V` is differentiable at `x` exactly when
+the section `y ↦ associatedLinearIsometryEquiv ℝ F E V y (σ y)` of `E` is, since
+`associatedBundleDiffeomorph` is a `C^n` diffeomorphism of total spaces, `n ≠ 0`. -/
+theorem mdifferentiableAt_associatedLinearIsometryEquiv_iff (hn : n ≠ 0)
+    {σ : ∀ y, AssociatedBundle (unitary (V →L[ℝ] V)) (Fiber ℝ F E V) V y} {x : B} :
+    MDifferentiableAt IB (IB.prod 𝓘(ℝ, F))
+        (fun y ↦ TotalSpace.mk' F y (associatedLinearIsometryEquiv ℝ F E V y (σ y))) x ↔
+      MDifferentiableAt IB (IB.prod 𝓘(ℝ, V)) (fun y ↦ TotalSpace.mk' V y (σ y)) x := by
+  simpa only [Function.comp_def, associatedBundleDiffeomorph_apply] using
+    (associatedBundleDiffeomorph n IB F E V).mdifferentiableAt_diffeomorph_comp_iff hn
+      (f := fun y ↦ TotalSpace.mk' V y (σ y)) (x := x)
 
 end Associated
 

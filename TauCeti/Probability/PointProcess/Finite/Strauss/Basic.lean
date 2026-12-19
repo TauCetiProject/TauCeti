@@ -5,10 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Probability.PointProcess.Finite.Markov
 public import TauCeti.Probability.PointProcess.Finite.Normalisability
-public import Mathlib.Topology.MetricSpace.Pseudo.Defs
-import Mathlib.Data.Finset.Powerset
+public import TauCeti.Probability.PointProcess.Finite.PairCounts
 
 /-!
 # The Strauss and hard-core processes
@@ -18,9 +16,10 @@ The *Strauss function* with activity `β`, interaction parameter `γ` and range 
 `h x = β ^ n(x) * γ ^ s_R(x)`
 
 on the finite subsets `x` of a pseudometric space, where `n(x)` is the number of points of `x` and
-`s_R(x)` the number of pairs of points of `x` at distance at most `R`; here `β, γ ≥ 0` and
-`0 ^ 0 = 1`. This is a weight for a point pattern with pairwise interaction: for `γ < 1`
-close pairs are penalised, and `γ = 0` forbids close pairs altogether. When the weight is
+`s_R(x) = closePairs R x` the number of pairs of points of `x` at distance at most `R`
+(`Finite/PairCounts.lean`); here `β, γ ≥ 0` and `0 ^ 0 = 1`. This is a weight for a point
+pattern with pairwise interaction: for `γ < 1` close pairs are penalised, and `γ = 0` forbids
+close pairs altogether. When the weight is
 measurable and its integral against the Poisson reference law is positive and finite,
 normalisation gives the Strauss process, or the *hard-core* process for `γ = 0`.
 For `γ = 1`, normalising the weight relative to `poissonConfigLaw μ W`, with finite diffuse
@@ -28,18 +27,10 @@ reference intensity `μ`, gives the Poisson process with intensity measure `β �
 
 ## Main definitions
 
-* `TauCeti.Probability.closePairs R x`: the number of pairs of points of `x` at distance at most
-  `R`.
 * `TauCeti.Probability.straussDensity β γ R`: the Strauss function.
 
 ## Main results
 
-* `TauCeti.Probability.closePairs_insert`: adding a point `ξ ∉ x` adds one close pair for every
-  point of `x` within `R` of `ξ`.
-* `TauCeti.Probability.closePairs_eq_zero_iff`: there is no close pair exactly when distinct
-  points are more than `R` apart.
-* `TauCeti.Probability.closePairs_le_choose`, `TauCeti.Probability.closePairs_eq_choose`: there
-  are at most `n(x).choose 2` close pairs, with equality when all distinct points are within `R`.
 * `TauCeti.Probability.straussDensity_le_of_card_le`,
   `TauCeti.Probability.le_straussDensity_of_card_le`: the bounds on configurations of at most `n`
   points.
@@ -82,47 +73,11 @@ open scoped NNReal ENNReal
 
 namespace TauCeti.Probability
 
-/-! ### Close pairs and the Strauss function -/
+/-! ### The Strauss function -/
 
 section Dist
 
 variable {S : Type*} [Dist S] {β γ : ℝ≥0} {R : ℝ} {x y : Finset S}
-
-open Classical in
-/-- The number of pairs of points of `x` at distance at most `R`: the number of two-point subsets
-of `x` all of whose distances, in both orders and from each point to itself, are at most `R`. In a
-pseudometric space it is the number of unordered pairs of distinct points at distance at most
-`R`, and it is `0` for `R < 0`. -/
-noncomputable def closePairs (R : ℝ) (x : Finset S) : ℕ :=
-  #{y ∈ x.powersetCard 2 | IsClique (fun a b ↦ dist a b ≤ R) y}
-
-open Classical in
-theorem closePairs_def (R : ℝ) (x : Finset S) :
-    closePairs R x = #{y ∈ x.powersetCard 2 | IsClique (fun a b ↦ dist a b ≤ R) y} :=
-  (rfl)
-
-/-- A configuration with at most one point has no close pair. -/
-theorem closePairs_of_card_le_one (R : ℝ) (hx : #x ≤ 1) : closePairs R x = 0 := by
-  rw [closePairs_def, powersetCard_eq_empty.2 (by omega), filter_empty, card_empty]
-
-@[simp]
-theorem closePairs_empty (R : ℝ) : closePairs R (∅ : Finset S) = 0 :=
-  closePairs_of_card_le_one R (by simp)
-
-@[simp]
-theorem closePairs_singleton (R : ℝ) (ξ : S) : closePairs R {ξ} = 0 :=
-  closePairs_of_card_le_one R (by simp)
-
-/-- The number of close pairs is monotone in the configuration. -/
-theorem closePairs_mono (R : ℝ) (hyx : y ⊆ x) : closePairs R y ≤ closePairs R x := by
-  classical
-  exact card_le_card (filter_subset_filter _ (powersetCard_mono hyx))
-
-/-- There are at most `(#x).choose 2` close pairs in a configuration. -/
-theorem closePairs_le_choose (R : ℝ) (x : Finset S) : closePairs R x ≤ (#x).choose 2 := by
-  classical
-  rw [closePairs_def, ← card_powersetCard]
-  exact card_filter_le _ _
 
 /-- The Strauss function `β ^ n(x) * γ ^ s_R(x)`, where `n(x)` is the number of points of the
 configuration `x` and `s_R(x) = closePairs R x` is defined by `closePairs`. In a pseudometric
@@ -196,60 +151,6 @@ theorem isHereditary_straussDensity (β γ : ℝ≥0) (R : ℝ) :
 end Dist
 
 variable {S : Type*} [PseudoMetricSpace S] {β γ : ℝ≥0} {R : ℝ} {x : Finset S} {ξ : S}
-
-/-- If all distinct points of a configuration are within distance `R`, every unordered pair
-is a close pair. -/
-theorem closePairs_eq_choose (hx : (x : Set S).Pairwise fun ξ η ↦ dist ξ η ≤ R) :
-    closePairs R x = (#x).choose 2 := by
-  classical
-  rw [closePairs_def, filter_eq_self.2 ?_, card_powersetCard]
-  intro y hy
-  obtain ⟨hyx, hy2⟩ := mem_powersetCard.1 hy
-  obtain ⟨a, b, hab, rfl⟩ := card_eq_two.1 hy2
-  have hd := hx (hyx (by simp)) (hyx (by simp)) hab
-  simpa [isClique_insert, isClique_singleton, dist_comm, dist_nonneg.trans hd] using hd
-
-/-! ### Adding a point -/
-
-/-- Adding a point `ξ ∉ x` to a configuration adds one close pair for every point of `x` within
-distance `R` of `ξ`. -/
-theorem closePairs_insert [DecidableEq S] (R : ℝ) (hξ : ξ ∉ x) :
-    closePairs R (insert ξ x) = closePairs R x + #{η ∈ x | dist ξ η ≤ R} := by
-  classical
-  rw [closePairs_def, closePairs_def, powersetCard_succ_insert hξ, filter_union,
-    card_union_of_disjoint]
-  · congr 1
-    refine (card_bij (fun η _ ↦ {ξ, η}) (fun η hη ↦ ?_) (fun η hη η' hη' h ↦ ?_)
-      fun y hy ↦ ?_).symm
-    · rw [mem_filter] at hη ⊢
-      refine ⟨mem_image.2 ⟨{η}, by simpa using hη.1, rfl⟩, ?_⟩
-      simpa [isClique_insert, isClique_singleton, dist_comm, dist_nonneg.trans hη.2] using hη.2
-    · have hne : η ≠ ξ := fun h ↦ hξ (h ▸ (mem_filter.1 hη).1)
-      have : η ∈ ({ξ, η'} : Finset S) := h ▸ by simp
-      simpa [hne] using this
-    · obtain ⟨hy, hd⟩ := mem_filter.1 hy
-      obtain ⟨z, hz, rfl⟩ := mem_image.1 hy
-      obtain ⟨hzx, hz1⟩ := mem_powersetCard.1 hz
-      obtain ⟨η, rfl⟩ := card_eq_one.1 hz1
-      exact ⟨η, mem_filter.2 ⟨hzx (mem_singleton_self η),
-        ((isClique_insert.1 hd).2.1 η (mem_singleton_self η)).1⟩, rfl⟩
-  · refine disjoint_filter_filter (disjoint_left.2 fun y hy hy' ↦ ?_)
-    obtain ⟨z, -, rfl⟩ := mem_image.1 hy'
-    exact hξ ((mem_powersetCard.1 hy).1 (mem_insert_self ξ z))
-
-/-- A configuration has no close pair exactly when its distinct points are more than `R`
-apart. -/
-theorem closePairs_eq_zero_iff :
-    closePairs R x = 0 ↔ (x : Set S).Pairwise fun ξ η ↦ R < dist ξ η := by
-  classical
-  rw [closePairs_def, card_eq_zero, filter_eq_empty_iff]
-  refine ⟨fun h ξ hξ η hη hne ↦ lt_of_not_ge fun hd ↦ ?_, fun h y hy hd ↦ ?_⟩
-  · apply h (mem_powersetCard.2 ⟨insert_subset hξ (singleton_subset_iff.2 hη), card_pair hne⟩)
-    simpa [isClique_insert, isClique_singleton, dist_comm, dist_nonneg.trans hd] using hd
-  · obtain ⟨hyx, hy2⟩ := mem_powersetCard.1 hy
-    obtain ⟨a, b, hab, rfl⟩ := card_eq_two.1 hy2
-    exact (h (hyx (by simp)) (hyx (by simp)) hab).not_ge
-      ((isClique_insert.1 hd).2.1 b (mem_singleton_self b)).1
 
 section Insert
 

@@ -32,6 +32,8 @@ drafts [#31449](https://github.com/leanprover-community/mathlib4/pull/31449),
 * `FundamentalGroup.map_comp`: induced maps preserve composition.
 * `FundamentalGroup.toPath_fromPath`: converting a loop homotopy class to `FundamentalGroup` and
   back is the identity.
+* `Path.Homotopic.Quotient.asHom_fromPath` identifies the underlying groupoid arrow of a loop
+  class in the fundamental group.
 * `FundamentalGroup.fromPath_mk_out`: every element of the fundamental group is the class of a
   chosen representative loop.
 * `FundamentalGroup.mapOfEq_comp`: the induced map of a composite is the composite of the
@@ -76,9 +78,6 @@ open CategoryTheory
 
 namespace FundamentalGroup
 
-variable {X Y Z : Type*} [TopologicalSpace X] [TopologicalSpace Y] [TopologicalSpace Z]
-variable {x : X} {y : Y} {z : Z}
-
 /-- The identity map induces the identity homomorphism on fundamental groups. -/
 @[simp]
 theorem map_id {X : Type*} [TopologicalSpace X] (x : X) :
@@ -102,11 +101,26 @@ theorem toPath_fromPath {X : Type*} [TopologicalSpace X] {x : X}
     toPath (fromPath q) = q :=
   rfl
 
+end FundamentalGroup
+
+/-- A loop class gives the same arrow in the fundamental groupoid whether read directly or
+through the fundamental group. -/
+@[simp]
+theorem Path.Homotopic.Quotient.asHom_fromPath {X : Type*} [TopologicalSpace X] {x : X}
+    (q : Path.Homotopic.Quotient x x) :
+    (FundamentalGroup.fromPath q).asHom = FundamentalGroupoid.fromPath q :=
+  congrArg FundamentalGroupoid.fromPath (FundamentalGroup.toPath_fromPath q)
+
+namespace FundamentalGroup
+
 /-- Every element of the fundamental group is the class of a chosen representative loop. -/
 @[simp]
 theorem fromPath_mk_out {X : Type*} [TopologicalSpace X] {x : X} (g : FundamentalGroup X x) :
     fromPath (Path.Homotopic.Quotient.mk (Quotient.out (toPath g))) = g :=
   congrArg End.of (Quotient.out_eq _)
+
+variable {X Y Z : Type*} [TopologicalSpace X] [TopologicalSpace Y] [TopologicalSpace Z]
+variable {x : X} {y : Y} {z : Z}
 
 /-- The maps induced on fundamental groups by two continuous maps compose to the map induced by
 their composite: `mapOfEq g hg (mapOfEq f hf p) = mapOfEq (g.comp f) _ p`. -/

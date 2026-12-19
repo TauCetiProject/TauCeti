@@ -115,6 +115,14 @@ theorem IsSuperharmonicOn.inf (hs : IsSuperharmonicOn s Ω μ) (ht : IsSuperharm
     obtain ⟨y, hy, hfin⟩ := hs.exists_ne_top x hx
     exact ⟨y, hy, ne_top_of_le_ne_top hfin inf_le_left⟩
 
+/-- At an interior point the super-mean-value inequality holds for all sufficiently
+small positive radii. -/
+theorem IsSuperharmonicOn.eventually_ballMean_le (hs : IsSuperharmonicOn s Ω μ)
+    (hx : Ω ∈ 𝓝 x) : ∀ᶠ r in 𝓝[>] 0, ballMean s x r μ ≤ s x := by
+  filter_upwards [self_mem_nhdsWithin, nhdsWithin_le_nhds (eventually_closedBall_subset hx)]
+    with r hr hsub
+  exact hs.ballMean_le hr hsub
+
 variable [ProperSpace E] [IsFiniteMeasureOnCompacts μ]
 
 /-- Shrinking balls recover the value at any interior point, even when it is infinite. -/
@@ -129,9 +137,7 @@ theorem IsSuperharmonicOn.tendsto_ballMean [μ.IsOpenPosMeasure]
       nhdsWithin_le_nhds (eventually_closedBall_subset hev)] with r hr hsub
     exact hac.trans_le (le_ballMean_of_forall_le (measure_ball_pos μ x hr).ne'
       measure_ball_lt_top.ne fun _ hy ↦ le_of_lt (hsub hy))
-  · filter_upwards [self_mem_nhdsWithin,
-      nhdsWithin_le_nhds (eventually_closedBall_subset hx)] with r hr hsub
-    exact (hs.ballMean_le hr hsub).trans_lt hb
+  · exact (hs.eventually_ballMean_le hx).mono fun _ h ↦ h.trans_lt hb
 
 variable [OpensMeasurableSpace E]
 

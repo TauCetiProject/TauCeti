@@ -77,7 +77,7 @@ private theorem mul_spechtChar_swap_two (μ : Nat.Partition 2) {i j : Fin 2} (hi
   have hcol : (ofPartition μ).colLen 0 ≤ 2 := by
     rw [colLen_zero_ofPartition, ← Multiset.length_sort (· ≥ ·)]
     rcases Nat.Partition.sort_parts_two μ with h | h <;> simp [h]
-  rw [sum_cells_eq_sum_range _ hcol cellContent, ← finrank_spechtModule]
+  rw [sum_cells_eq_sum_range _ hcol cellContent, ← finrank_spechtModule (R := ℚ)]
   rcases Nat.Partition.sort_parts_two μ with h | h
   · have hC : ∑ i ∈ range 2, ∑ j ∈ range ((ofPartition μ).rowLen i), cellContent (i, j) = 1 := by
       simp [Finset.sum_range_succ, rowLen_ofPartition, h]
