@@ -112,6 +112,19 @@ theorem map_mem_localLineCongruenceSubgroup_iff {i : ι} {v : HeightOneSpectrum 
   (Subgroup.mem_map_iff_mem
     (GeneralLinearGroup.map_injective (ValuationSubring.subtype_injective _))).trans Iff.rfl
 
+/-- An element of `GL_n(K_v)` lies in the local line congruence subgroup `K₀(v)` exactly when it is
+the image of a matrix of `GL_n(𝒪_v)` whose off-diagonal entries in column `i` lie in the maximal
+ideal. -/
+theorem mem_localLineCongruenceSubgroup_iff {i : ι} {v : HeightOneSpectrum R}
+    {x : GL ι (v.adicCompletion K)} :
+    x ∈ localLineCongruenceSubgroup K i v ↔
+      ∃ g : GL ι (v.adicCompletionIntegers K),
+        GeneralLinearGroup.map (v.adicCompletionIntegers K).subtype g = x ∧
+          ∀ j, j ≠ i → (g : Matrix ι ι (v.adicCompletionIntegers K)) j i ∈
+            IsLocalRing.maximalIdeal (v.adicCompletionIntegers K) := by
+  simp only [localLineCongruenceSubgroup, Subgroup.mem_map, mem_lineCongruenceSubgroup_iff]
+  exact exists_congr fun _ ↦ and_comm
+
 variable (K) in
 /-- For a subgroup `H` of `k_vˣ`, the **local level** `K_H(v) ⊆ GL_n(K_v)` at a finite place `v`
 for the index `i`: the image of the matrices of the line congruence subgroup of `GL_n(𝒪_v)` modulo
@@ -186,15 +199,45 @@ theorem normalizedDet_eq {i : ι} {v : HeightOneSpectrum R} {x : GL ι (v.adicCo
   subst hg
   exact normalizedDet_map g
 
+end LocalLineCongruenceSubgroup
+
+open LocalLineCongruenceSubgroup
+
+variable (K) in
+/-- Inside `K₀(v)`, the local level `K_H(v)` is the preimage of `H` under the local normalized
+determinant. -/
+theorem subgroupOf_localLineCongruenceSubgroupOf (i : ι) (v : HeightOneSpectrum R)
+    (H : Subgroup (v.adicCompletionIntegers K ⧸
+      IsLocalRing.maximalIdeal (v.adicCompletionIntegers K))ˣ) :
+    (localLineCongruenceSubgroupOf K i v H).subgroupOf (localLineCongruenceSubgroup K i v) =
+      H.comap (normalizedDet K i v) := by
+  ext ⟨x, hx⟩
+  obtain ⟨g, hg, rfl⟩ := Subgroup.mem_map.mp hx
+  rw [Subgroup.mem_comap, Subgroup.mem_subgroupOf, map_mem_localLineCongruenceSubgroupOf_iff,
+    mem_lineCongruenceSubgroupOf_iff, normalizedDet_map (g := ⟨g, hg⟩)]
+  simp [hg]
+
+/-- Membership in the local level `K_H(v)`: lying in `K₀(v)`, with local normalized determinant
+in `H`. -/
+theorem mem_localLineCongruenceSubgroupOf_iff {i : ι} {v : HeightOneSpectrum R}
+    {H : Subgroup (v.adicCompletionIntegers K ⧸
+      IsLocalRing.maximalIdeal (v.adicCompletionIntegers K))ˣ}
+    {x : GL ι (v.adicCompletion K)} :
+    x ∈ localLineCongruenceSubgroupOf K i v H ↔
+      ∃ hx : x ∈ localLineCongruenceSubgroup K i v, normalizedDet K i v ⟨x, hx⟩ ∈ H := by
+  refine ⟨fun h ↦ ⟨localLineCongruenceSubgroupOf_le K i v H h, ?_⟩, fun ⟨hx, h⟩ ↦ ?_⟩
+  · rw [← Subgroup.mem_comap, ← subgroupOf_localLineCongruenceSubgroupOf]
+    exact h
+  · rwa [← Subgroup.mem_comap, ← subgroupOf_localLineCongruenceSubgroupOf,
+      Subgroup.mem_subgroupOf] at h
+
+namespace LocalLineCongruenceSubgroup
+
 /-- The kernel of the local normalized determinant is the local level `K₁(v)`. -/
 theorem ker_normalizedDet (i : ι) (v : HeightOneSpectrum R) :
     (normalizedDet K i v).ker =
       (localLineCongruenceSubgroupOf K i v ⊥).subgroupOf (localLineCongruenceSubgroup K i v) := by
-  ext ⟨x, hx⟩
-  obtain ⟨g, hg, rfl⟩ := Subgroup.mem_map.mp hx
-  rw [MonoidHom.mem_ker, Subgroup.mem_subgroupOf, map_mem_localLineCongruenceSubgroupOf_iff,
-    mem_lineCongruenceSubgroupOf_iff, normalizedDet_map (g := ⟨g, hg⟩)]
-  simp [hg]
+  rw [subgroupOf_localLineCongruenceSubgroupOf, MonoidHom.comap_bot]
 
 /-- An element of `K₀(v)` has trivial normalized determinant exactly when it lies in the local
 level `K₁(v)`. -/
