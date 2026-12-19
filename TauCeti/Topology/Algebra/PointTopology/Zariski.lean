@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Spectrum.Prime.Topology
-public import TauCeti.Topology.Algebra.PointTopology.Functoriality
+public import TauCeti.Topology.Algebra.PointTopology.Basic
 
 /-!
 # The Zariski topology on algebra homomorphisms and comparison with the point topology
@@ -40,7 +40,7 @@ and `topology = zariskiTopology` when `R` carries a topology in which `{0}` is c
 
 * `TauCeti.PointTopology.basicZariskiOpen`: the nonvanishing locus `{φ : A →ₐ[k] R | φ a ≠ 0}`.
 * `TauCeti.PointTopology.zariskiTopology`: the Zariski topology on `A →ₐ[k] R`.
-* `TauCeti.PointTopology.kerPrimeSpectrum`: for commutative `A` and nontrivial `R` without zero
+* `AlgHom.kerPrimeSpectrum`: for commutative `A` and nontrivial `R` without zero
   divisors, the map `(A →ₐ[k] R) → PrimeSpectrum A` sending `φ` to `RingHom.ker φ`.
 
 ## Main results
@@ -263,19 +263,20 @@ variable {k A R : Type*} [CommSemiring k] [CommSemiring A] [Algebra k A]
 
 /-- Associate to a homomorphism `φ : A →ₐ[k] R` from a commutative algebra into a nontrivial
 semiring without zero divisors its prime kernel ideal in `PrimeSpectrum A`. -/
-def kerPrimeSpectrum (φ : A →ₐ[k] R) : PrimeSpectrum A :=
+def _root_.AlgHom.kerPrimeSpectrum (φ : A →ₐ[k] R) : PrimeSpectrum A :=
   ⟨RingHom.ker (φ : A →+* R), RingHom.ker_isPrime (φ : A →+* R)⟩
 
-/-- An element of `A` lies in `kerPrimeSpectrum φ` if and only if `φ` vanishes on it. -/
+/-- An element of `A` lies in `φ.kerPrimeSpectrum` if and only if `φ` vanishes on it. -/
 @[simp]
-theorem mem_kerPrimeSpectrum_asIdeal (φ : A →ₐ[k] R) (a : A) :
-    a ∈ (kerPrimeSpectrum φ).asIdeal ↔ φ a = 0 := by
-  simp only [kerPrimeSpectrum, RingHom.mem_ker, AlgHom.coe_toRingHom]
+theorem _root_.AlgHom.mem_kerPrimeSpectrum_asIdeal (φ : A →ₐ[k] R) (a : A) :
+    a ∈ φ.kerPrimeSpectrum.asIdeal ↔ φ a = 0 := by
+  simp only [AlgHom.kerPrimeSpectrum, RingHom.mem_ker, AlgHom.coe_toRingHom]
 
 /-- Pulling back `PrimeSpectrum.basicOpen a` along `kerPrimeSpectrum` recovers
 `basicZariskiOpen a`. -/
-theorem preimage_kerPrimeSpectrum_basicOpen (a : A) :
-    kerPrimeSpectrum (k := k) (R := R) ⁻¹' (PrimeSpectrum.basicOpen a : Set (PrimeSpectrum A)) =
+theorem _root_.AlgHom.preimage_kerPrimeSpectrum_basicOpen (a : A) :
+    AlgHom.kerPrimeSpectrum (k := k) (R := R) ⁻¹'
+      (PrimeSpectrum.basicOpen a : Set (PrimeSpectrum A)) =
       basicZariskiOpen a := by
   ext φ
   simp
@@ -285,13 +286,13 @@ commutative `k`-algebra `A` is the topology induced from `PrimeSpectrum.zariskiT
 `kerPrimeSpectrum`. -/
 theorem zariskiTopology_eq_induced_kerPrimeSpectrum :
     (zariskiTopology : TopologicalSpace (A →ₐ[k] R)) =
-      TopologicalSpace.induced (kerPrimeSpectrum (k := k) (A := A) (R := R))
+      TopologicalSpace.induced (AlgHom.kerPrimeSpectrum (k := k) (A := A) (R := R))
         PrimeSpectrum.zariskiTopology := by
   rw [PrimeSpectrum.isTopologicalBasis_basic_opens.eq_generateFrom, induced_generateFrom_eq,
     zariskiTopology_eq_generateFrom]
   congr 1
   ext U
-  simp only [mem_image, mem_range, exists_exists_eq_and, preimage_kerPrimeSpectrum_basicOpen]
+  simp only [mem_image, mem_range, exists_exists_eq_and, AlgHom.preimage_kerPrimeSpectrum_basicOpen]
 
 end PrimeSpectrum
 

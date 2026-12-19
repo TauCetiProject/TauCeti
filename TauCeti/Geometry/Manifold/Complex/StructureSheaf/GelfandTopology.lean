@@ -7,12 +7,12 @@ module
 
 public import TauCeti.Geometry.Manifold.Complex.Stein.Basic
 public import TauCeti.Geometry.Manifold.Complex.StructureSheaf.Basic
-public import TauCeti.Geometry.Manifold.Instances.OnePoint.Basic
 public import TauCeti.Topology.Algebra.PointTopology.Metric
 public import TauCeti.Topology.Algebra.PointTopology.Separation
 public import TauCeti.Topology.Algebra.PointTopology.Zariski
 import TauCeti.Algebra.Algebra.Pi
 import TauCeti.Geometry.Manifold.ContMDiff.Analytic
+import TauCeti.Topology.Algebra.PointTopology.Functoriality
 
 /-!
 # The Gelfand and Zariski topologies on characters of global holomorphic functions
@@ -33,8 +33,7 @@ at some point.
 On any finite charted space `X`, `X` is discrete, `𝒪_X(⊤)` is isomorphic to `X → ℂ`, point
 evaluation is unconditionally a homeomorphism `X ≃ₜ (𝒪_X(⊤) →ₐ[ℂ] ℂ)`, every singleton character is
 a basic Zariski open set, and both the Gelfand and Zariski topologies coincide with the discrete
-topology `⊥`. By contrast, on the Riemann sphere `OnePoint ℂ` the character space is a singleton and
-point evaluation is not injective.
+topology `⊥`.
 
 Finally, on every nonempty boundaryless Stein manifold of positive complex dimension, the Gelfand
 topology is strictly finer than the Zariski topology (`topology < zariskiTopology`): by the
@@ -62,14 +61,11 @@ line `ℂ`, in particular, the open unit disc of characters is Gelfand-open and 
   `TauCeti.holomorphicStructureSheaf.zariskiTopology_eq_bot_of_finite`, and
   `TauCeti.holomorphicStructureSheaf.topology_eq_zariskiTopology_of_finite`: unconditional
   reconstruction and equality of Gelfand, Zariski, and discrete topologies on finite spaces.
-* `TauCeti.holomorphicStructureSheaf.instUniqueGlobalSectionsAlgHomOnePoint` and
-  `TauCeti.holomorphicStructureSheaf.not_injective_evalTopAlgHom_onePoint`: singleton character
-  space and non-injectivity of point evaluation on `OnePoint ℂ`.
 * `TauCeti.holomorphicStructureSheaf.topology_lt_zariskiTopology_of_isSteinManifold`,
   `TauCeti.holomorphicStructureSheaf.topology_lt_zariskiTopology_complex`, and
-  `TauCeti.holomorphicStructureSheaf.not_isOpen_zariskiTopology_setOf_norm_apply_lt_one`: strict
-  refinement `topology < zariskiTopology` on nonempty positive-dimensional boundaryless Stein
-  manifolds and the unit-disc separation on `ℂ`.
+  `TauCeti.holomorphicStructureSheaf.not_isOpen_zariskiTopology_setOf_norm_apply_lt_one_complex`:
+  strict refinement `topology < zariskiTopology` on nonempty positive-dimensional boundaryless
+  Stein manifolds and the unit-disc separation on `ℂ`.
 
 ## References
 
@@ -231,23 +227,6 @@ theorem topology_eq_zariskiTopology_of_finite :
 
 end Finite
 
-section OnePoint
-
-/-- The character space `𝒪_{ℙ¹}(⊤) →ₐ[ℂ] ℂ` of the Riemann sphere `OnePoint ℂ` is a singleton. -/
-instance instUniqueGlobalSectionsAlgHomOnePoint :
-    Unique ((holomorphicStructureSheaf 𝓘(ℂ) (OnePoint ℂ)).obj.obj (op ⊤) →ₐ[ℂ] ℂ) :=
-  let : IsManifold 𝓘(ℂ) 1 (OnePoint ℂ) := IsManifold.of_le (n := ω) le_top
-  inferInstance
-
-/-- On the Riemann sphere `OnePoint ℂ`, point evaluation into `𝒪_{ℙ¹}(⊤) →ₐ[ℂ] ℂ` is not
-injective. -/
-theorem not_injective_evalTopAlgHom_onePoint :
-    ¬ Function.Injective (evalTopAlgHom 𝓘(ℂ) (OnePoint ℂ)) :=
-  let : IsManifold 𝓘(ℂ) 1 (OnePoint ℂ) := IsManifold.of_le (n := ω) le_top
-  not_injective_evalTopAlgHom 𝓘(ℂ) (OnePoint ℂ)
-
-end OnePoint
-
 section SteinZariskiComparison
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
@@ -339,7 +318,7 @@ theorem topology_lt_zariskiTopology_complex :
 
 /-- On `𝒪_ℂ(⊤) →ₐ[ℂ] ℂ`, the open unit disc `{φ | ‖φ z‖ < 1}` cut out by the global coordinate
 section `z` is open in the Gelfand topology. -/
-theorem isOpen_setOf_norm_apply_lt_one :
+theorem isOpen_setOf_norm_apply_lt_one_complex :
     IsOpen {φ : (holomorphicStructureSheaf 𝓘(ℂ) ℂ).obj.obj (op ⊤) →ₐ[ℂ] ℂ |
       ‖φ (ofContMDiff (fun z : (⊤ : Opens ℂ) ↦ z.val) contMDiff_subtypeVal)‖ < 1} := by
   simpa only [dist_zero_right] using
@@ -349,7 +328,7 @@ theorem isOpen_setOf_norm_apply_lt_one :
 /-- On `𝒪_ℂ(⊤) →ₐ[ℂ] ℂ`, the open unit disc `{φ | ‖φ z‖ < 1}` cut out by the global coordinate
 section `z` is not open in the Zariski topology: it is not a union of complements of zero sets of
 entire functions. -/
-theorem not_isOpen_zariskiTopology_setOf_norm_apply_lt_one :
+theorem not_isOpen_zariskiTopology_setOf_norm_apply_lt_one_complex :
     ¬ IsOpen[PointTopology.zariskiTopology]
       {φ : (holomorphicStructureSheaf 𝓘(ℂ) ℂ).obj.obj (op ⊤) →ₐ[ℂ] ℂ |
         ‖φ (ofContMDiff (fun z : (⊤ : Opens ℂ) ↦ z.val) contMDiff_subtypeVal)‖ < 1} := by
