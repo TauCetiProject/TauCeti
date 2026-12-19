@@ -52,45 +52,46 @@ extension `Representation.IntertwiningMap.compactInductionLift` of the class `�
 
 public section
 
-open CategoryTheory
-
 namespace Representation
 
-universe u
-
-variable {A G V W : Type u} [CommRing A] [Group G]
+variable {A G V W : Type*} [CommRing A] [Group G]
   [AddCommGroup V] [Module A V] [AddCommGroup W] [Module A W] {H : Subgroup G}
   {σ : Representation A H V} {τ : Representation A H W}
 
 variable [TopologicalSpace G] [SeparatelyContinuousMul G] [IsSmooth σ]
 
-/-- Compact induction of `σ` as an object of `Rep A G`. -/
-private noncomputable abbrev cIndRep (σ : Representation A H V) : Rep.{u} A G :=
-  Rep.of (X := σ.compactInduction.toSubmodule) σ.compactInduction.toRepresentation
-
 /-- The comparison map from algebraic induction `(A[G] ⊗ σ)_H` to compact induction. It is the
-adjoint, under Mathlib's `Rep.indResHomEquiv`, of the identity-coset embedding
-`compactInductionUnit` of `σ`, and sends `⟦x ⊗ w⟧` to the translate of the identity-coset vector
-of `w` by `x⁻¹`. -/
+extension `IndV.lift` to algebraic induction of the identity-coset embedding `compactInductionUnit`
+of `σ`, and sends `⟦x ⊗ w⟧` to the translate of the identity-coset vector of `w` by `x⁻¹`. -/
 noncomputable def indToCompactInduction (hH : IsOpen (H : Set G)) :
-    (σ.ind H.subtype).IntertwiningMap σ.compactInduction.toRepresentation :=
-  ((Rep.indResHomEquiv.{u, u, u, u} H.subtype (Rep.of σ) (cIndRep σ)).symm
-    (Rep.ofHom (compactInductionUnit (τ := σ) hH))).hom
+    (σ.ind H.subtype).IntertwiningMap σ.compactInduction.toRepresentation where
+  toLinearMap := IndV.lift (B := σ.compactInduction.toSubmodule)
+    (τ := σ.compactInduction.toRepresentation) H.subtype
+    (compactInductionUnit (τ := σ) hH).toLinearMap
+    fun g ↦ (compactInductionUnit (τ := σ) hH).isIntertwining' g
+  isIntertwining' := IndV.lift_comp_ind (B := σ.compactInduction.toSubmodule)
+    (τ := σ.compactInduction.toRepresentation) H.subtype
+    (compactInductionUnit (τ := σ) hH).toLinearMap
+    fun g ↦ (compactInductionUnit (τ := σ) hH).isIntertwining' g
 
 /-- The comparison map from algebraic induction sends `⟦x ⊗ w⟧` to the translate by `x⁻¹` of the
 identity-coset vector of `w`. -/
 theorem indToCompactInduction_mk (hH : IsOpen (H : Set G)) (x : G) (w : V) :
     indToCompactInduction hH (IndV.mk H.subtype σ x w) =
       σ.compactInduction.toRepresentation x⁻¹ (compactInductionUnit hH w) := by
-  simp [indToCompactInduction]
+  have h := IndV.lift_mk (B := σ.compactInduction.toSubmodule) (ρ := σ)
+    (τ := σ.compactInduction.toRepresentation) H.subtype
+    (compactInductionUnit (τ := σ) hH).toLinearMap
+    (fun g ↦ (compactInductionUnit (τ := σ) hH).isIntertwining' g) x w
+  exact h
 
 /-- The comparison map from compact induction to algebraic induction. It is the extension
-`compactInductionLift` to compact induction of the embedding `w ↦ ⟦1 ⊗ w⟧`, the unit of Mathlib's
-`Rep.indResAdjunction`. -/
+`compactInductionLift` to compact induction of the embedding `w ↦ ⟦1 ⊗ w⟧`. -/
 noncomputable def compactInductionToInd (hH : IsOpen (H : Set G)) :
     σ.compactInduction.toRepresentation.IntertwiningMap (σ.ind H.subtype) :=
   IntertwiningMap.compactInductionLift (τ := σ) (ρ := σ.ind H.subtype)
-    ((Rep.indResAdjunction.{u} A H.subtype).unit.app (Rep.of σ)).hom hH
+    { toLinearMap := IndV.mk H.subtype σ 1
+      isIntertwining' g := LinearMap.ext fun w ↦ (ind_apply_map_mk_one H.subtype σ g w).symm } hH
 
 omit [IsSmooth σ] in
 /-- The comparison map from compact induction sends the identity-coset vector of a vector `w` with
@@ -100,7 +101,7 @@ theorem compactInductionToInd_compactInductionOfSmooth (hH : IsOpen (H : Set G))
     (hw : IsOpen (σ.stabilizer w : Set H)) :
     compactInductionToInd hH (compactInductionOfSmooth hH hw) = IndV.mk H.subtype σ 1 w := by
   rw [compactInductionToInd, IntertwiningMap.compactInductionLift_apply_compactInductionOfSmooth]
-  exact TauCeti.Rep.indResAdjunction_unit_app_hom_apply H.subtype (Rep.of σ) w
+  rfl
 
 /-- The comparison map from compact induction sends the identity-coset vector of `w` to
 `⟦1 ⊗ w⟧`. -/
@@ -176,11 +177,11 @@ theorem compactInductionEquivInd_symm_mk (hH : IsOpen (H : Set G)) (x : G) (w : 
 omit [IsSmooth σ] in
 /-- **Naturality in `σ`.** The comparison map from compact induction to algebraic induction
 commutes with an intertwining map `φ : σ → τ`, acting by `compactInductionMap φ` on compact
-induction and by Mathlib's `Rep.indMap` on algebraic induction. The representations `σ` and `τ`
+induction and by `IntertwiningMap.ind` on algebraic induction. The representations `σ` and `τ`
 need not be smooth. -/
 theorem compactInductionToInd_natural (hH : IsOpen (H : Set G)) (φ : σ.IntertwiningMap τ) :
     (compactInductionToInd hH).comp (compactInductionMap φ) =
-      (Rep.indMap H.subtype (Rep.ofHom φ)).hom.comp (compactInductionToInd hH) := by
+      (φ.ind H.subtype).comp (compactInductionToInd hH) := by
   classical
   refine IntertwiningMap.compactInduction_ext hH fun w hw ↦ ?_
   have hw' : IsOpen (τ.stabilizer (φ w) : Set H) := Subgroup.isOpen_mono (φ.stabilizer_le w) hw
@@ -194,6 +195,6 @@ theorem compactInductionToInd_natural (hH : IsOpen (H : Set G)) (φ : σ.Intertw
     · rw [dite_eq_right hx, dite_eq_right hx, map_zero]
   rw [IntertwiningMap.comp_apply, IntertwiningMap.comp_apply, hφ,
     compactInductionToInd_compactInductionOfSmooth, compactInductionToInd_compactInductionOfSmooth]
-  exact (Rep.indMap_hom_mk H.subtype (Rep.ofHom φ) 1 w).symm
+  exact (IntertwiningMap.ind_mk H.subtype φ 1 w).symm
 
 end Representation
