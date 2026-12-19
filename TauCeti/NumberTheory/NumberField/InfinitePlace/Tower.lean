@@ -178,10 +178,19 @@ theorem isUnramified_smul_iff (σ : L ≃ₐ[F] L) (w : InfinitePlace L) :
     InfinitePlace.isComplex_smul_iff]
 
 /-- An automorphism `σ` of `L` over `F` preserves local degrees at infinite places: the degree of
-`σ • w` over the place `σ • v` of the normal subextension `K` is the degree of `w` over `v`. -/
-theorem infinitePlace_inertiaDeg_smul (σ : L ≃ₐ[F] L) (v : InfinitePlace K) (w : InfinitePlace L)
-    [w.LiesOver v] : (σ.restrictNormal K • v).inertiaDeg (σ • w) = v.inertiaDeg w := by
-  obtain rfl := InfinitePlace.LiesOver.comap_eq w v
+`σ • w` over `σ.restrictNormal K • v` equals the degree of `w` over `v`. Both are zero if `w` does
+not lie over `v`. -/
+@[simp]
+theorem infinitePlace_inertiaDeg_smul (σ : L ≃ₐ[F] L) (v : InfinitePlace K) (w : InfinitePlace L) :
+    (σ.restrictNormal K • v).inertiaDeg (σ • w) = v.inertiaDeg w := by
+  by_cases hv : w.comap (algebraMap K L) = v; swap
+  · have h₁ : ¬w.LiesOver v := fun _ ↦ hv (InfinitePlace.LiesOver.comap_eq w v)
+    have h₂ : ¬(σ • w).LiesOver (σ.restrictNormal K • v) := fun _ ↦ hv <| by
+      have h := InfinitePlace.LiesOver.comap_eq (σ • w) (σ.restrictNormal K • v)
+      rw [← restrictNormal_smul_comap] at h
+      exact MulAction.injective _ h
+    rw [InfinitePlace.inertiaDeg, InfinitePlace.inertiaDeg, dite_eq_right h₁, dite_eq_right h₂]
+  subst hv
   rw [restrictNormal_smul_comap]
   by_cases h : w.IsUnramified K
   · rw [InfinitePlace.inertiaDeg_eq_one ⟨inferInstance, h⟩,

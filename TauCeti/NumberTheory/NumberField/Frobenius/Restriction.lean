@@ -37,6 +37,11 @@ one acting by `x ↦ x ^ q` modulo `Q`: correct the restriction of the given aut
 element of the inertia group, which surjects onto the inertia group below
 (`Ideal.map_inertia_of_surjective`).
 
+Restriction of finite places to a normal intermediate field `M` is equivariant too. So the
+ramification index and the residue degree over `M` are invariant under the automorphisms of `L`
+over `K`, also under those that move `M`. This allows to reindex sums of local degrees over the
+places of `L` above a place of `M`.
+
 ## Main results
 
 * `IsArithFrobAt.restrictNormal`: restriction to a normal intermediate extension preserves the
@@ -46,7 +51,8 @@ element of the inertia group, which surjects onto the inertia group below
 * `NumberField.restrictNormal_smul_under`, `NumberField.restrictNormal_mem_stabilizer_under`:
   restriction to a normal intermediate extension commutes with contracting ideals, so it maps
   the stabilizer of a prime into the stabilizer of the contracted prime.
-* `AlgEquiv.under_smul`: the same for finite places.
+* `AlgEquiv.restrictNormal_smul_under`: for a finite place `w`, the restriction of `σ` moves the
+  place below `w` to the place below `σ • w`.
 * `AlgEquiv.ramificationIdx_smul`, `AlgEquiv.inertiaDeg_smul`: the ramification index and the
   residue degree over a normal intermediate extension are invariant under the automorphisms of the
   top field.
@@ -193,10 +199,11 @@ open IsDedekindDomain
 variable {K M L : Type*} [Field K] [Field M] [Field L] [Algebra K M] [Algebra M L]
   [Algebra K L] [IsScalarTower K M L] [Normal K M]
 
-/-- Restriction of finite places to a normal intermediate extension commutes with automorphisms. -/
+/-- Restriction of finite places to a normal intermediate extension commutes with automorphisms:
+the restriction of `σ` moves the place below `w` to the place below `σ • w`. -/
 @[simp]
-theorem under_smul (σ : L ≃ₐ[K] L) (w : HeightOneSpectrum (𝓞 L)) :
-    (σ • w).under (𝓞 M) = σ.restrictNormal M • w.under (𝓞 M) :=
+theorem restrictNormal_smul_under (σ : L ≃ₐ[K] L) (w : HeightOneSpectrum (𝓞 L)) :
+    σ.restrictNormal M • w.under (𝓞 M) = (σ • w).under (𝓞 M) :=
   HeightOneSpectrum.ext <| by
     rw [HeightOneSpectrum.under_asIdeal, HeightOneSpectrum.asIdeal_smul,
       HeightOneSpectrum.asIdeal_smul, HeightOneSpectrum.under_asIdeal,
