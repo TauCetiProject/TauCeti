@@ -9,7 +9,7 @@ public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.Topology.MetricSpace.HausdorffDimension
 public import TauCeti.Topology.MetricSpace.BoxCountingDimension
 
-import Mathlib.Analysis.SpecialFunctions.Pow.Real
+import Mathlib.Analysis.SpecialFunctions.Log.Base
 import TauCeti.Topology.MetricSpace.IteratedFunctionSystem.Similarity.HausdorffDimension
 
 /-!
@@ -97,7 +97,7 @@ private theorem isAttractor_digitIFS (hm : 2 ≤ m) {D : Finset (Fin n → Fin m
     {K : Set (Fin n → ℝ)} (hK : IsCompact K) (hne : K.Nonempty)
     (hinv : ⋃ d ∈ D, (fun x : Fin n → ℝ ↦ (m : ℝ)⁻¹ • (x + fun j ↦ ((d j : ℕ) : ℝ))) '' K = K) :
     (digitIFS hm D).IsAttractor K :=
-  ⟨hK, hne, by rw [iUnion_subtype]; exact hinv⟩
+  ⟨hK, hne, by rw [iUnion_subtype]; simpa only [digitIFS_apply] using hinv⟩
 
 /-- The digit set of a nonempty set satisfying the digit invariance equation is nonempty. -/
 private theorem card_pos_of_digitRestricted {D : Finset (Fin n → Fin m)} {K : Set (Fin n → ℝ)}
@@ -114,10 +114,8 @@ private theorem sum_digitIFS_ratio_rpow (hm : 2 ≤ m) {D : Finset (Fin n → Fi
     (hD : 0 < D.card) :
     ∑ d, (digitIFS hm D).ratio d ^ (Real.log D.card / Real.log m) = 1 := by
   have hm₀ : (0 : ℝ) < m := by exact_mod_cast (show 0 < m by omega)
-  have hlog : Real.log m ≠ 0 :=
-    Real.log_ne_zero_of_pos_of_ne_one hm₀ (by exact_mod_cast (show m ≠ 1 by omega))
-  have hpow : (m : ℝ) ^ (Real.log D.card / Real.log m) = D.card := by
-    rw [Real.rpow_def_of_pos hm₀, mul_div_cancel₀ _ hlog, Real.exp_log (by exact_mod_cast hD)]
+  have hpow : (m : ℝ) ^ (Real.log D.card / Real.log m) = D.card :=
+    Real.rpow_logb hm₀ (by exact_mod_cast (show m ≠ 1 by omega)) (by exact_mod_cast hD)
   ext
   simp only [digitIFS_ratio, Finset.sum_const, Finset.card_univ, Fintype.card_coe, nsmul_eq_mul,
     NNReal.coe_mul, NNReal.coe_natCast, NNReal.coe_rpow, NNReal.coe_inv, NNReal.coe_one,
@@ -129,7 +127,7 @@ private theorem openSetCondition_digitIFS (hm : 2 ≤ m) (D : Finset (Fin n → 
     (digitIFS hm D).OpenSetCondition := by
   have hm₀ : (0 : ℝ) < m := by exact_mod_cast (show 0 < m by omega)
   refine IFS.openSetCondition_iff.2 ⟨univ.pi fun _ ↦ Ioo 0 1,
-    isOpen_set_pi finite_univ fun _ _ ↦ isOpen_Ioo, ⟨fun _ ↦ 1 / 2, by simp [mem_pi]; norm_num⟩,
+    isOpen_set_pi finite_univ fun _ _ ↦ isOpen_Ioo, ⟨fun _ ↦ 1 / 2, by norm_num [mem_pi]⟩,
     fun d x hx ↦ ?_, fun d d' hdd' ↦ ?_⟩
   · simp only [mem_pi, mem_univ, mem_Ioo, true_implies, digitIFS_apply, Pi.smul_apply,
       Pi.add_apply, smul_eq_mul] at hx ⊢
