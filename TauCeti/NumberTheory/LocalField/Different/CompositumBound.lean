@@ -6,7 +6,6 @@ Authors: Codex
 module
 
 public import TauCeti.NumberTheory.LocalField.Different.Herbrand
-public import TauCeti.NumberTheory.LocalField.Herbrand.Bounds
 public import TauCeti.NumberTheory.LocalField.Herbrand.UpperQuotient
 public import TauCeti.NumberTheory.LocalField.AbsoluteRamificationIndex
 
@@ -19,9 +18,14 @@ integer n, then the upper filtration of M/L is trivial at the inverse Herbrand
 depth of n in L/K. Hilbert's formula gives a bound for the relative different.
 
 Dividing by the absolute ramification degree cancels the relative ramification
-index. The integral inverse Herbrand bound in `Herbrand.Bounds` controls this
-quantity in terms of the index of the upper ramification group. These estimates are inputs to the
-asymptotic different bound in a ramified tower.
+index. These estimates are inputs to the asymptotic different bound in a ramified tower.
+
+## References
+
+* J.-P. Serre, *Local Fields*, Chapter IV, §1, Proposition 4 (Hilbert’s formula),
+  and Chapter IV, §3 (upper numbering of quotients).
+* O. Brinon and B. Conrad, *CMI summer school notes on p-adic Hodge theory*,
+  §13.1 (Lemmas 13.1.6, 13.1.8 and 13.1.10, Proposition 13.1.9).
 -/
 
 public section
