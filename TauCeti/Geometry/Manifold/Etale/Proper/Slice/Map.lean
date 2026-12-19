@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.CategoryTheory.Groupoid.ActionCategory.Map
 public import TauCeti.Geometry.Manifold.Etale.Proper.Slice.InvariantForm
 
 /-!
@@ -16,9 +17,10 @@ families of slices on the same manifold `X`. The pullbacks of the action groupoi
 `CategoryTheory.InducedCategory (ActionCategory G N) τ`, both have the points of `X` as objects;
 their arrows from `x` to `y` are the elements `g ∈ G` with `g • σ x = σ y`, respectively with
 `g • τ x = τ y`. When the first condition implies the second, keeping the objects and the labels is
-a prefunctor between them (`CategoryTheory.InducedCategory.actionCategoryPrefunctor`). For the
-charts of the total arrows pulled back along the source, it is smooth on total arrows whenever both
-slice maps `(h, y) ↦ h • σ y` and `(h, y) ↦ h • τ y` are local diffeomorphisms
+a prefunctor between them (`CategoryTheory.InducedCategory.actionCategoryPrefunctor`, from
+`TauCeti.CategoryTheory.Groupoid.ActionCategory.Map`). For the charts of the total arrows pulled
+back along the source, it is smooth on total arrows whenever both slice maps `(h, y) ↦ h • σ y`
+and `(h, y) ↦ h • τ y` are local diffeomorphisms
 (`CategoryTheory.InducedCategory.contMDiff_mapTotal_actionCategoryPrefunctor`), and it pulls every
 invariant form of the second presentation back to an invariant form of the first
 (`CategoryTheory.InducedCategory.invariantForms_le_of_smul_eq_imp`). So when the two conditions are
@@ -38,11 +40,6 @@ diffeomorphism between two locally free levels of a moment map, this identifies 
 presentations of the open subsets `G • σ(X) / G` and `G • e(σ(X)) / G` of their reduced spaces,
 built from corresponding slices, which present the whole reduced spaces when `σ` meets every
 orbit; every label is kept, including those acting trivially on the slices.
-
-## Main definitions
-
-* `CategoryTheory.InducedCategory.actionCategoryPrefunctor`: the prefunctor between two slice
-  presentations on the same objects that keeps the labels.
 
 ## Main results
 
@@ -68,41 +65,6 @@ open CategoryTheory
 open scoped Manifold ContDiff
 
 namespace CategoryTheory.InducedCategory
-
-section Prefunctor
-
-variable {G M N X : Type*} [Group G] [MulAction G M] [MulAction G N] {σ : X → M} {τ : X → N}
-
-/-- The prefunctor from the pullback of `G ⋉ M` along `σ` to the pullback of `G ⋉ N` along `τ`
-that is the identity on the common objects `X` and keeps the label of every arrow. It exists when
-every `g` with `g • σ x = σ y` also satisfies `g • τ x = τ y`. -/
-def actionCategoryPrefunctor (h : ∀ (g : G) (x y : X), g • σ x = σ y → g • τ x = τ y) :
-    InducedCategory (ActionCategory G M) (fun x : X ↦ ActionCategory.objEquiv G M (σ x)) ⥤q
-      InducedCategory (ActionCategory G N) (fun x : X ↦ ActionCategory.objEquiv G N (τ x)) where
-  obj x := x
-  map {x y} a :=
-    InducedCategory.homMk
-      (Functor.Elements.homMk a.hom.hom (h _ x y (ActionCategory.hom_smul a.hom)))
-
-variable (h : ∀ (g : G) (x y : X), g • σ x = σ y → g • τ x = τ y)
-
-/-- The prefunctor is the identity on objects. -/
-@[simp]
-theorem actionCategoryPrefunctor_obj (x : X) : (actionCategoryPrefunctor h).obj x = x :=
-  (rfl)
-
-/-- The object map of the prefunctor is the identity of `X`. -/
-theorem actionCategoryPrefunctor_obj_eq_id : (actionCategoryPrefunctor h).obj = id :=
-  funext (actionCategoryPrefunctor_obj h)
-
-/-- The prefunctor keeps the label of every arrow. -/
-@[simp]
-theorem actionCategoryPrefunctor_map_hom_hom {x y : InducedCategory (ActionCategory G M)
-    (fun x : X ↦ ActionCategory.objEquiv G M (σ x))} (a : x ⟶ y) :
-    ((actionCategoryPrefunctor h).map a).hom.hom = a.hom.hom :=
-  (rfl)
-
-end Prefunctor
 
 section Smooth
 
@@ -137,18 +99,29 @@ theorem contMDiff_mapTotal_actionCategoryPrefunctor
   let := hsσ.chartedSpaceComap (H := K)
   let := hsτ.chartedSpaceComap (H := K)
   have hτ := (TauCeti.contMDiff_of_contMDiff_smul_slice hΦτ.contMDiff).continuous
+  -- The prefunctor is the identity on objects, so it keeps the source and the target.
+  have hl (a : Quiver.Total (InducedCategory (ActionCategory G M)
+      fun x : X ↦ ActionCategory.objEquiv G M (σ x))) :
+      ((actionCategoryPrefunctor h).mapTotal a).left = a.left :=
+    actionCategoryPrefunctor_obj h a.left
+  have hr (a : Quiver.Total (InducedCategory (ActionCategory G M)
+      fun x : X ↦ ActionCategory.objEquiv G M (σ x))) :
+      ((actionCategoryPrefunctor h).mapTotal a).right = a.right :=
+    actionCategoryPrefunctor_obj h a.right
   -- For the pulled-back charts it suffices that the map is continuous and keeps the source.
-  refine hsτ.contMDiff_chartedSpaceComap_iff.2 ⟨?_, hsσ.contMDiff_chartedSpaceComap⟩
+  refine hsτ.contMDiff_chartedSpaceComap_iff.2 ⟨?_, hsσ.contMDiff_chartedSpaceComap.congr hl⟩
   -- An arrow of the target presentation is recorded by its endpoints, its label and the point
   -- `τ` of its source.
-  refine continuous_total_iff.2 ⟨continuous_source _, continuous_target _,
+  refine continuous_total_iff.2 ⟨(continuous_source _).congr fun a ↦ (hl a).symm,
+    (continuous_target _).congr fun a ↦ (hr a).symm,
     (TauCeti.ActionGroupoid.arrowHomeomorph G N).isInducing.continuous_iff.2 ?_⟩
   refine ((TauCeti.ActionGroupoid.continuous_label G M).comp
     (continuous_mapTotal_inducedFunctor _)).prodMk
       (hτ.comp (continuous_source _)) |>.congr fun a ↦ ?_
   simp only [Function.comp_apply, TauCeti.ActionGroupoid.arrowHomeomorph_apply,
     Prefunctor.mapTotal, actionCategoryPrefunctor_obj]
-  exact Prod.ext rfl (ActionCategory.coe_back (M := G) (τ a.left)).symm
+  exact Prod.ext (actionCategoryPrefunctor_map_hom_hom h a.hom).symm
+    (ActionCategory.coe_back (M := G) (τ a.left)).symm
 
 end Smooth
 
@@ -208,13 +181,13 @@ theorem invariantForms_le_of_smul_eq_imp
   intro φ hφ
   have := (actionCategoryPrefunctor h).mpullback_mem_invariantForms
     (hs := hsσ.contMDiff_chartedSpaceComap)
-    (ht := contMDiff_target_of_isLocalDiffeomorph_smul hΦσ) contMDiff_id
+    (ht := contMDiff_target_of_isLocalDiffeomorph_smul hΦσ)
+    (actionCategoryPrefunctor_obj_eq_id h ▸ contMDiff_id)
     (contMDiff_mapTotal_actionCategoryPrefunctor hΦσ hΦτ h) hφ
   -- The prefunctor keeping the labels is the identity on objects, so it pulls every invariant
   -- form back to itself.
-  rwa [TauCeti.SmoothForm.mpullback_congr (f := (actionCategoryPrefunctor h).obj) contMDiff_id
-    contMDiff_id (actionCategoryPrefunctor_obj_eq_id h), TauCeti.SmoothForm.mpullback_id,
-    LinearMap.id_apply] at this
+  rwa [TauCeti.SmoothForm.mpullback_congr _ contMDiff_id (actionCategoryPrefunctor_obj_eq_id h),
+    TauCeti.SmoothForm.mpullback_id, LinearMap.id_apply] at this
 
 /-- **Slice presentations with the same labels have the same invariant forms.** Let both slice
 maps `(h, y) ↦ h • σ y` and `(h, y) ↦ h • τ y` be smooth local diffeomorphisms `G × X → M` and
