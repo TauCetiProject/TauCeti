@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.SpecialFunctions.Log.PosLog
 public import TauCeti.NumberTheory.NumberField.PlacesOver.Ramification
 import TauCeti.Analysis.AbsoluteValue.Nonarchimedean
 
@@ -50,6 +51,15 @@ theorem relativeAbsValue_pow_localDegree (w : FinitePlace F) (x : F) :
     w.relativeAbsValue K x ^ w.localDegree K = w x := by
   rw [relativeAbsValue_apply]
   exact Real.rpow_inv_natCast_pow (apply_nonneg _ _) w.localDegree_pos.ne'
+
+open scoped Real in
+/-- The positive logarithm of the relative absolute value is at most that of the finite place,
+its local-degree power. -/
+theorem posLog_relativeAbsValue_le (w : FinitePlace F) (x : F) :
+    log⁺ (w.relativeAbsValue K x) ≤ log⁺ (w x) := by
+  rw [← relativeAbsValue_pow_localDegree w (K := K) x, Real.posLog_pow]
+  exact le_mul_of_one_le_left Real.posLog_nonneg
+    (by exact_mod_cast w.localDegree_pos (K := K))
 
 /-- Taking the local-degree root preserves the equivalence class of a finite place. -/
 theorem isEquiv_relativeAbsValue (w : FinitePlace F) :
