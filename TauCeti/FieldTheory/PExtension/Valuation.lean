@@ -15,9 +15,7 @@ import Mathlib.RingTheory.Polynomial.GaussLemma
 # Valuations on a `P`-closed field
 
 Every valuation on a `P`-closed field has a `P`-closed residue field and a value group divisible
-by every `P`-number. Applied to a coarsening, the first result lets one continue by induction
-with the induced valuation on its residue field. The second supplies divisibility at the final
-residue prime even when the coarse residue field has characteristic zero.
+by every `P`-number, regardless of the residue characteristic.
 
 The residue statement holds for any integrally closed local domain with the given fraction
 field. Mathlib's `Polynomial.lifts_and_natDegree_eq_and_monic` and Gauss's lemma let us test
