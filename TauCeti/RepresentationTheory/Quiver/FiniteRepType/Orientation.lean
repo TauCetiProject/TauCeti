@@ -18,11 +18,12 @@ A sink reflection preserves finite representation type
 sink reflections connect any two orientations of the same finite multigraph
 (`Quiver.exists_isSinkAdmissible_reflectList_equiv`). Thus the orientation does not affect
 finite representation type (`Quiver.isFiniteRepType_iff_of_isAcyclic_underlyingGraph`).
-Parallel arrows are allowed, provided they all point the same way over each edge.
-The quivers may have arrows in different universes. The vertex spaces on both sides lie
-in a common universe at least as large as the vertex universe.
-For a simple forest, every reorientation `TauCeti.Reorient Q σ` satisfies this condition
-(`TauCeti.isFiniteRepType_reorient_iff`).
+In each orientation, loops are excluded and all arrows over a given edge must point the same
+way. A simple forest has just one arrow per edge, so we can reverse any subset of its arrows
+without changing finite representation type (`TauCeti.isFiniteRepType_reorient_iff`).
+
+The two orientations may have arrows in different universes. The vertex spaces on both sides
+lie in a common universe at least as large as the vertex universe.
 
 A copy of a finite simple forest in the underlying graph of a quiver `Q` picks out a
 subquiver by choosing one arrow over each edge. If `Q` has finite representation type,
@@ -33,7 +34,8 @@ to test a Dynkin or extended Dynkin diagram that is a tree.
 ## Main results
 
 * `Quiver.isFiniteRepType_iff_of_isAcyclic_underlyingGraph`: two orientations of the same finite
-  multigraph have finite representation type together when its underlying graph is a forest.
+  loopless multigraph have finite representation type together when its underlying simple
+  graph is a forest and neither orientation has arrows in opposite directions over an edge.
 * `TauCeti.isFiniteRepType_reorient_iff`: any reorientation of a finite simple forest preserves
   finite representation type.
 * `TauCeti.IsFiniteRepType.of_copy_underlyingGraph`: finite representation type passes to
