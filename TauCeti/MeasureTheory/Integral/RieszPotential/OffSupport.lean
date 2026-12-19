@@ -21,8 +21,6 @@ support nearest to `x`, every `y` in the support satisfies
 ## Main declarations
 
 * `TauCeti.rieszPotential_le_two_pow_mul`: the bound off the support.
-* `ENNReal.rpow_le_two_rpow_neg_mul_of_le_two_mul`: if `a ≤ 2 * b` and `s ≤ 0`, then
-  `b ^ s ≤ 2 ^ (-s) * a ^ s`.
 
 ## References
 
@@ -30,22 +28,6 @@ support nearest to `x`, every `y` in the support satisfies
 -/
 
 public section
-
-namespace ENNReal
-
-/-- If `a ≤ 2 * b` and `s ≤ 0`, then `b ^ s ≤ 2 ^ (-s) * a ^ s`: a nonpositive power is antitone,
-and the factor `2` comes out as `2 ^ s`. -/
-theorem rpow_le_two_rpow_neg_mul_of_le_two_mul {a b : ℝ≥0∞} {s : ℝ} (hab : a ≤ 2 * b)
-    (hs : s ≤ 0) : b ^ s ≤ 2 ^ (-s) * a ^ s := by
-  calc
-    b ^ s = 2 ^ (-s) * (b ^ s * 2 ^ s) := by
-      rw [mul_comm (b ^ s), ← mul_assoc, ← rpow_add _ _ two_ne_zero ofNat_ne_top,
-        neg_add_cancel, rpow_zero, one_mul]
-    _ = 2 ^ (-s) * (2 * b) ^ s := by
-      rw [mul_comm 2 b, mul_rpow_of_ne_zero_of_ne_top b two_ne_zero ofNat_ne_top]
-    _ ≤ 2 ^ (-s) * a ^ s := _root_.mul_le_mul_right (rpow_le_rpow_of_nonpos hab hs) _
-
-end ENNReal
 
 namespace TauCeti
 
@@ -78,7 +60,8 @@ theorem rieszPotential_le_two_pow_mul {α : ℝ} (hαn : α ≤ Module.finrank �
     have hab : ‖y₀ - y‖ₑ ≤ 2 * ‖x - y‖ₑ := by
       simp only [eNorm_eq_nnNorm]
       exact_mod_cast hnorm
-    simpa using ENNReal.rpow_le_two_rpow_neg_mul_of_le_two_mul hab (sub_nonpos.mpr hαn)
+    simpa using ENNReal.rpow_le_rpow_neg_mul_of_le_mul two_ne_zero ENNReal.ofNat_ne_top hab
+      (sub_nonpos.mpr hαn)
   simp only [rieszPotential_def, eNorm_one, mul_one]
   calc
     (∫⁻ y, ‖x - y‖ₑ ^ (α - Module.finrank ℝ E) ∂μ) ≤
