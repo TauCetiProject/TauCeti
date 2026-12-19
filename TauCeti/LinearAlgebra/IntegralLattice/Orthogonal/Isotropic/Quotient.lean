@@ -113,7 +113,8 @@ theorem isotropicQuotientMap_eq_zero_iff_forall_integralForm (L : IntegralLattic
     (x : L.integralForm.orthogonal (ℤ ∙ δ)) :
     L.isotropicQuotientMap δ x = 0 ↔
       ∀ y : L.integralForm.orthogonal (ℤ ∙ δ), L.integralForm x y = 0 := by
-  simp [isotropicQuotientMap]
+  rw [isotropicQuotientMap, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+    radicalQuotientMap_eq_zero_iff, mem_radical_iff_forall_integralForm]
   refine ((L.restrictCarrierEquiv _).toEquiv.forall_congr fun y ↦ ?_).symm
   simp only [LinearEquiv.coe_toEquiv, integralForm_restrictCarrierEquiv]
 
