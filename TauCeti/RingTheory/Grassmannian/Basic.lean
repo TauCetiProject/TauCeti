@@ -80,6 +80,10 @@ of `M`, naturally in `A`. This is the functorial form of base change of the Gras
 * `Module.Grassmannian.rTensor_mem_map_iff_of_injective` and
   `Module.Grassmannian.map_injective`: along an injective map, a point is recovered from its base
   change.
+* `LinearEquiv.toSubmodule_grassmannianCongr_le_iff` and
+  `Module.Grassmannian.toSubmodule_baseChangeEquiv_le_iff`: transport along a linear
+  equivalence, in particular `baseChangeEquiv`, preserves and reflects containment of kernels
+  of any two ranks.
 * `LinearEquiv.grassmannianCongr_refl` and `LinearEquiv.grassmannianCongr_trans`: functoriality
   of `grassmannianCongr` in the linear equivalence.
 * `Module.Grassmannian.map_grassmannianCongr_baseChange`: transport along the base change of a
@@ -95,6 +99,11 @@ of `M`, naturally in `A`. This is the functorial form of base change of the Gras
 
 * [The Stacks Project, Tag 089R](https://stacks.math.columbia.edu/tag/089R), for the Grassmannian
   functor.
+
+## Source
+
+`Module.Grassmannian.toSubmodule_baseChangeEquiv_le_iff` is adapted from `baseChangeEquiv_le_iff`
+in Richard Eager's unpublished Lean formalization of Grassmannians.
 -/
 
 public section
@@ -389,6 +398,16 @@ theorem _root_.LinearEquiv.toSubmodule_grassmannianCongr_apply (e : M ≃ₗ[R] 
     (e.grassmannianCongr N).toSubmodule = N.toSubmodule.map e.toLinearMap := by
   simp [LinearEquiv.grassmannianCongr, LinearMap.ker_comp, Submodule.comap_equiv_eq_map_symm]
 
+/-- Transport along a linear equivalence preserves and reflects containment of kernels, also
+between points of different ranks. -/
+theorem _root_.LinearEquiv.toSubmodule_grassmannianCongr_le_iff {l : ℕ} (e : M ≃ₗ[R] M')
+    (N : G(k, M; R)) (P : G(l, M; R)) :
+    (e.grassmannianCongr N).toSubmodule ≤ (e.grassmannianCongr P).toSubmodule ↔
+      N.toSubmodule ≤ P.toSubmodule := by
+  rw [LinearEquiv.toSubmodule_grassmannianCongr_apply,
+    LinearEquiv.toSubmodule_grassmannianCongr_apply,
+    Submodule.map_le_map_iff_of_injective e.injective]
+
 @[simp]
 theorem _root_.LinearEquiv.grassmannianCongr_symm (e : M ≃ₗ[R] M') :
     (e.grassmannianCongr (k := k)).symm = e.symm.grassmannianCongr :=
@@ -488,6 +507,14 @@ theorem toSubmodule_baseChangeEquiv (N : G(k, A ⊗[R'] (R' ⊗[R] M); A)) :
     (baseChangeEquiv R' N).toSubmodule =
       N.toSubmodule.map (AlgebraTensorModule.cancelBaseChange R R' A A M).toLinearMap :=
   LinearEquiv.toSubmodule_grassmannianCongr_apply _ N
+
+/-- `baseChangeEquiv` preserves and reflects containment of kernels, also between points of
+different ranks. -/
+theorem toSubmodule_baseChangeEquiv_le_iff {l : ℕ} (N : G(k, A ⊗[R'] (R' ⊗[R] M); A))
+    (P : G(l, A ⊗[R'] (R' ⊗[R] M); A)) :
+    (baseChangeEquiv R' N).toSubmodule ≤ (baseChangeEquiv R' P).toSubmodule ↔
+      N.toSubmodule ≤ P.toSubmodule :=
+  LinearEquiv.toSubmodule_grassmannianCongr_le_iff _ N P
 
 variable {R'} in
 /-- `baseChangeEquiv` is `IsBaseChange.grassmannianEquiv` for the base change `m ↦ 1 ⊗ m`. -/

@@ -170,7 +170,7 @@ variable {E G M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [Topological
   {I : ModelWithCorners ℝ E G} [TopologicalSpace M] [ChartedSpace G M]
   {H : Puncture → ℝ → M → ℝ} {c : ℝ}
 
-variable [IsManifold I ⊤ M] {ω : SmoothTwoForm I M}
+variable [IsManifold I (⊤ : ℕ∞) M] {ω : SmoothTwoForm I M}
 
 variable [FiniteDimensional ℝ E]
 
