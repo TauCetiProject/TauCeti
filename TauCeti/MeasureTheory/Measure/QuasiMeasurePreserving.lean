@@ -31,6 +31,9 @@ neighborhood of the limit.
 
 ## Main declarations
 
+* `MeasureTheory.QuasiMeasurePreserving.measure_image_pos_of_semiconj_tendsto` gives positive
+  measure for images of neighborhoods of a common limit under a semiconjugacy.
+
 * `MeasureTheory.QuasiMeasurePreserving.of_map_le_smul`: an almost everywhere measurable map whose
   pushforward is dominated by a multiple of `ν` is quasi-measure preserving.
 * `MeasureTheory.QuasiMeasurePreserving.measure_compl_inter_preimage_eq_zero`: `A ∩ f ⁻¹' B` is

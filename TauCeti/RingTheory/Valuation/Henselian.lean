@@ -14,6 +14,7 @@ import Mathlib.RingTheory.DedekindDomain.IntegralClosure
 import Mathlib.RingTheory.Valuation.LocalSubring
 import TauCeti.RingTheory.Henselian.Basic
 import TauCeti.RingTheory.Henselian.Integral
+import TauCeti.RingTheory.Henselian.Newton
 import TauCeti.RingTheory.QuotSMulTop
 import TauCeti.RingTheory.Valuation.AlgebraicExtension
 import TauCeti.RingTheory.Valuation.Ramification.Group
@@ -37,6 +38,10 @@ is the `q`-th power of a principal unit, by Hensel's lemma for `X ^ q - a`
 (`ValuationSubring.exists_pow_eq_of_mem_principalUnitGroup`). Thus the principal units become
 trivial in `Kˣ / (Kˣ) ^ q`, the input to the rigidity of Milnor K-theory modulo `q`.
 
+Newton's lemma holds in a henselian valuation subring: a polynomial `f` over `A` with
+`|f(a)| < |f'(a)| ^ 2` has a root `b` with `|b - a| |f'(a)| ≤ |f(a)|`
+(`ValuationSubring.exists_isRoot_of_valuation_eval_lt_sq`).
+
 ## References
 
 * J.-P. Serre, *Local Fields*, Chapter II, §2, Proposition 3 (the discrete case).
@@ -47,7 +52,7 @@ public section
 
 namespace ValuationSubring
 
-open IsLocalRing
+open IsLocalRing Polynomial
 
 variable {K L : Type*} [Field K] [Field L] [Algebra K L]
 
@@ -165,6 +170,38 @@ theorem exists_pow_eq_of_mem_principalUnitGroup (A : ValuationSubring K)
     simp at hq
   refine ⟨Units.mk0 _ (ne_zero_pow hq0 (hcK ▸ a.ne_zero)), ?_, Units.ext (by simpa using hcK)⟩
   simpa [mem_principalUnitGroup_iff] using (A.valuation_lt_one_iff _).1 hc1
+
+/-- **Newton's lemma for a henselian valuation subring.** If `f ∈ A[X]` and `a ∈ A` satisfy
+`|f(a)| < |f'(a)| ^ 2`, then `f` has a root `b ∈ A` with `|b - a| |f'(a)| ≤ |f(a)|`. -/
+theorem exists_isRoot_of_valuation_eval_lt_sq (A : ValuationSubring K)
+    [HenselianRing A (maximalIdeal A)] {f : A[X]} {a : A}
+    (h : A.valuation ((f.eval a : A) : K) < A.valuation ((f.derivative.eval a : A) : K) ^ 2) :
+    ∃ b : A, f.IsRoot b ∧
+      A.valuation ((b : K) - a) * A.valuation ((f.derivative.eval a : A) : K) ≤
+        A.valuation ((f.eval a : A) : K) := by
+  obtain ⟨F, hF⟩ : ∃ F : K, ((f.eval a : A) : K) = F := ⟨_, rfl⟩
+  obtain ⟨D, hD⟩ : ∃ D : K, ((f.derivative.eval a : A) : K) = D := ⟨_, rfl⟩
+  rw [hF, hD] at h ⊢
+  have hD0 : D ≠ 0 := by
+    rintro rfl
+    simp at h
+  have hc : A.valuation (F / D ^ 2) < 1 := by
+    rw [map_div₀, map_pow]
+    exact (div_lt_one₀ (pow_pos (pos_iff_ne_zero.mpr (A.valuation.ne_zero_iff.mpr hD0)) 2)).mpr h
+  set c : A := ⟨F / D ^ 2, (A.valuation_le_one_iff _).mp hc.le⟩
+  obtain ⟨s, -, hs⟩ := TauCeti.HenselianRing.exists_isRoot_add_mul_of_eval_eq_mul
+    ((A.valuation_lt_one_iff c).mpr hc) (f := f) (a := a) <| Subtype.ext <| by
+      push_cast [c, hF, hD]
+      field_simp
+  refine ⟨_, hs, ?_⟩
+  -- The root is `a + D (F / D²) s`, so `|b - a| |D| = |F| |s| ≤ |F|`.
+  have hb : ((a + f.derivative.eval a * c * s : A) : K) - a = F / D * s := by
+    push_cast [c, hD]
+    field_simp
+    ring
+  rw [hb, map_mul, map_div₀, div_mul_eq_mul_div, div_mul_cancel₀ _
+    (A.valuation.ne_zero_iff.mpr hD0)]
+  exact mul_le_of_le_one_right' ((A.valuation_le_one_iff _).mpr s.property)
 
 /-- **Reduction of a henselian prolongation.** Let `A` be a henselian valuation subring of `K` in
 which every ideal is principal, `L / K` a finite separable extension, and `B` the valuation subring

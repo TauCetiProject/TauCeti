@@ -21,6 +21,10 @@ We use Mathlib's `biproduct.map`, `biproduct.lift`, `biproduct.desc`, `biproduct
 `CategoryTheory.HomOrthogonal.matrixDecompositionLinearEquiv`, while retaining the model's native
 basis types in arbitrary universes.
 
+The public coordinate equivalence is a `def`, characterized by its forward and inverse equations.
+These identify the realization of native matrices, while its component criterion determines
+equality by scalar entries.
+
 ## References
 
 * A. Kitaev, *Anyons in an exactly solved model and beyond*, Ann. Physics 321 (2006),
@@ -270,9 +274,10 @@ def fullyFaithful : (functor P S).FullyFaithful :=
     preimage_map := fun {_ _} f ↦ coordinates_map P S hEnd f }
 
 /-- The native matrix coordinates of a morphism between realized objects, given by the inverse of
-`Functor.homLinearEquiv` on the caller's chosen basis carriers. Use `fullyFaithful` to supply
-local `Full` and `Faithful` instances for the generic functor laws. -/
-abbrev coordinatesLinearEquiv (X Y : Model P) :
+`Functor.homLinearEquiv` on the caller's chosen basis carriers. Use the characteristic lemmas
+`functor_map_coordinatesLinearEquiv`, `coordinatesLinearEquiv_functor_map`,
+`coordinatesLinearEquiv_symm_apply`, and `coordinatesLinearEquiv_eq_iff` as its public API. -/
+def coordinatesLinearEquiv (X Y : Model P) :
     ((functor P S).obj X ⟶ (functor P S).obj Y) ≃ₗ[R] (X ⟶ Y) :=
   letI := (fullyFaithful P S hEnd hOrth).full
   letI := (fullyFaithful P S hEnd hOrth).faithful
@@ -300,9 +305,51 @@ theorem coordinatesLinearEquiv_apply_smul_id {X Y : Model P}
   rw [coordinatesLinearEquiv_apply]
   exact homPairingOfBijective_smul_id _ _
 
+/-- Mapping the native coordinates recovers the original morphism. -/
+@[simp]
+theorem functor_map_coordinatesLinearEquiv {X Y : Model P}
+    (g : (functor P S).obj X ⟶ (functor P S).obj Y) :
+    (functor P S).map (coordinatesLinearEquiv P S hEnd hOrth X Y g) = g := by
+  let := (fullyFaithful P S hEnd hOrth).full
+  let := (fullyFaithful P S hEnd hOrth).faithful
+  simpa only [coordinatesLinearEquiv, Functor.homLinearEquiv_apply] using
+    ((functor P S).homLinearEquiv R X Y).apply_symm_apply g
+
+/-- Coordinates of a realized model morphism recover that morphism. -/
+@[simp]
+theorem coordinatesLinearEquiv_functor_map {X Y : Model P} (f : X ⟶ Y) :
+    coordinatesLinearEquiv P S hEnd hOrth X Y ((functor P S).map f) = f := by
+  let := (fullyFaithful P S hEnd hOrth).full
+  let := (fullyFaithful P S hEnd hOrth).faithful
+  simpa only [coordinatesLinearEquiv, Functor.homLinearEquiv_apply] using
+    ((functor P S).homLinearEquiv R X Y).symm_apply_apply f
+
+/-- The inverse native coordinate equivalence realizes a matrix by the reconstruction functor. -/
+@[simp]
+theorem coordinatesLinearEquiv_symm_apply {X Y : Model P} (f : X ⟶ Y) :
+    (coordinatesLinearEquiv P S hEnd hOrth X Y).symm f = (functor P S).map f := by
+  apply (coordinatesLinearEquiv P S hEnd hOrth X Y).injective
+  simp only [LinearEquiv.apply_symm_apply, coordinatesLinearEquiv_functor_map]
+
+/-- Coordinates equal a model matrix exactly when all scalar components agree. -/
+theorem coordinatesLinearEquiv_eq_iff {X Y : Model P}
+    (g : (functor P S).obj X ⟶ (functor P S).obj Y) (f : X ⟶ Y) :
+    coordinatesLinearEquiv P S hEnd hOrth X Y g = f ↔
+      ∀ a (x : X.basis a) (y : Y.basis a),
+        incl P S X a x ≫ g ≫ proj P S Y a y = f a x y • 𝟙 (S a) := by
+  constructor
+  · rintro rfl a x y
+    exact (coordinatesLinearEquiv_apply_smul_id P S hEnd hOrth g a x y).symm
+  · intro h
+    ext a x y
+    rw [coordinatesLinearEquiv_apply]
+    apply (homPairingOfBijective_eq_iff _ _ _).2
+    exact h a x y
+
 variable (hS : IsSplitSimpleFamily R S)
 
 include hS in
+/-- The split simple family realizes every object as a finite biproduct. -/
 private theorem essSurj : (functor P S).EssSurj where
   mem_essImage Y := by
     classical

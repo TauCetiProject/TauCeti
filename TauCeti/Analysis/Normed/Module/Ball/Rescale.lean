@@ -13,8 +13,10 @@ import Mathlib.Analysis.Normed.Module.Ball.Pointwise
 
 In a real seminormed space, the rescaling `w ↦ c + ε • w` with `ε > 0` maps the ball of radius
 `r` about `0` into the ball of radius `ε r` about `c` (`TauCeti.add_smul_mem_ball`), and likewise
-for closed balls with `ε ≥ 0` (`TauCeti.add_smul_mem_closedBall`); it maps the ball of radius
-`‖w₀‖ - 1` about `w₀` into the annulus of radii `ε` and `2 ε ‖w₀‖` about `c`
+for closed balls and spheres with `ε ≥ 0` (`TauCeti.add_smul_mem_closedBall`,
+`TauCeti.add_smul_mem_sphere`), in particular the unit sphere into the sphere of radius `ε`
+about `c` (`TauCeti.add_smul_mem_sphere_one`). It maps
+the ball of radius `‖w₀‖ - 1` about `w₀` into the annulus of radii `ε` and `2 ε ‖w₀‖` about `c`
 (`TauCeti.mapsTo_add_smul_ball_norm_sub_one`). It maps the closed ball of radius `r` about `0`
 into a ball about `z₀` once `c` is close to `z₀` (`TauCeti.add_smul_mem_ball_of_mem_ball`,
 `TauCeti.add_smul_mem_closedBall_of_mem_closedBall`).
@@ -69,6 +71,19 @@ theorem add_smul_mem_closedBall (hε : 0 ≤ ε) (hw : w ∈ closedBall 0 r) :
     c + ε • w ∈ closedBall c (ε * r) := by
   rw [mem_closedBall, dist_eq_norm, add_sub_cancel_left, norm_smul, Real.norm_of_nonneg hε]
   exact mul_le_mul_of_nonneg_left (mem_closedBall_zero_iff.1 hw) hε
+
+/-- The rescaling `w ↦ c + ε • w`, `ε ≥ 0`, maps the sphere of radius `r` about `0` into the
+sphere of radius `ε r` about `c`. -/
+theorem add_smul_mem_sphere (hε : 0 ≤ ε) (hw : w ∈ sphere 0 r) :
+    c + ε • w ∈ sphere c (ε * r) := by
+  rw [mem_sphere, dist_eq_norm, add_sub_cancel_left, norm_smul, Real.norm_of_nonneg hε,
+    ← mem_sphere_zero_iff_norm.1 hw]
+
+/-- The rescaling `w ↦ c + ε • w`, `ε ≥ 0`, maps the unit sphere about `0` into the sphere of
+radius `ε` about `c`. -/
+theorem add_smul_mem_sphere_one (hε : 0 ≤ ε) (hw : w ∈ sphere (0 : E) 1) :
+    c + ε • w ∈ sphere c ε := by
+  simpa only [mul_one] using add_smul_mem_sphere hε hw
 
 /-- The rescaling `w ↦ c + ε • w`, `ε ≥ 0`, maps the closed ball of radius `r` about `0` into the
 closed ball of radius `s + ε r` about `z₀`, for a centre `c` in the closed ball of radius `s` about

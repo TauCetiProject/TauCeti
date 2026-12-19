@@ -13,6 +13,8 @@ public import Mathlib.MeasureTheory.Measure.QuasiMeasurePreserving
 
 The Haar factor gives the measures of images and preimages under each iterate.
 The set can be arbitrary because the measure is regular.
+`MeasureTheory.quasiMeasurePreserving_mulEquiv_of_regular` shows that the preimage
+of a null set is null. This also applies when the automorphism changes Haar measure.
 -/
 
 public section

@@ -6,23 +6,33 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Matrix.PositivelyStable
-public import Mathlib.LinearAlgebra.Matrix.Rank
-import Mathlib.LinearAlgebra.Matrix.Charpoly.Eigs
-import TauCeti.Data.Matrix.Mul
-import TauCeti.LinearAlgebra.Matrix.Control.Hautus
-import TauCeti.LinearAlgebra.Matrix.Control.KalmanDecomposition
-import TauCeti.LinearAlgebra.Matrix.Control.Pole.Shifting
+public import TauCeti.Analysis.Matrix.SchurStable
+public import TauCeti.LinearAlgebra.Matrix.Control.Stabilizability
 
 /-!
-# Stabilizability by state feedback
+# Hautus tests for stabilizability and detectability
 
-For a real system `(A, B)`, the Hautus test for stabilizability
-(`Matrix.exists_isHurwitz_add_mul_iff`) asks for full row rank of `[μI − A, B]` throughout the
-closed right half-plane. This includes the imaginary axis because even a purely imaginary
-uncontrollable mode prevents decay.
+For real systems, both stability tests specialize `Matrix.exists_spectrum_add_mul_subset_iff`
+from `TauCeti.LinearAlgebra.Matrix.Control.Stabilizability`. Given a set `s ⊆ ℂ` containing a real
+point, feedback can put the closed-loop spectrum in `s` exactly when the Hautus matrix
+`[μI − A, B]` is surjective for every complex `μ` outside `s`. In the Kalman decomposition
+this forces the spectrum of the uncontrollable block into `s`. Pole placement moves every
+controllable pole to the chosen real point.
 
-In the Kalman decomposition, the rank condition forces every eigenvalue of the uncontrollable
-block to have negative real part. Pole placement moves all the controllable poles to `−1`.
+In continuous time, `Matrix.exists_isHurwitz_add_mul_iff` tests for full row
+rank throughout the closed right half-plane, including the imaginary axis. The proof places
+the controllable poles at `−1`.
+
+In discrete time, `Matrix.IsSchurStabilizable` asks for state feedback that makes `A + B * F`
+Schur stable. The test `Matrix.isSchurStabilizable_iff_rank` requires full row rank on and
+outside the unit circle. Here the proof places the controllable poles at zero.
+
+The dual property `Matrix.IsSchurDetectable` means that the transposed pair is stabilizable.
+Equivalently, some output injection makes `A + L * C` Schur stable
+(`Matrix.isSchurDetectable_iff_exists_isSchurStable_add_mul`).
+The test `Matrix.isSchurDetectable_iff_rank` requires full column rank after stacking `C`
+below `μI − A` at the same scalars. For the transposed pair,
+`Matrix.isSchurDetectable_transpose` reduces detectability to stabilizability of the original pair.
 
 ## References
 
@@ -30,12 +40,13 @@ block to have negative real part. Pole placement moves all the controllable pole
   Indag. Math. **31** (1969), 443–448, for the eigenvalue test.
 * Eduardo D. Sontag, *Mathematical Control Theory: Deterministic Finite Dimensional Systems*,
   second edition, Springer, 1998, Proposition 5.5.6 (3–4), Exercise 5.5.7 (the rank test for
-  stabilizability) and Lemma/Exercise 3.3.10.
+  stabilizability) and Lemma/Exercise 3.3.10. The proof of the proposition treats continuous
+  time.
+* B. D. O. Anderson and J. B. Moore, *Optimal Filtering*, Appendix C, §§7–8, for detectability
+  via the transposed pair.
 -/
 
 public section
-
-open Polynomial
 
 namespace Matrix
 
@@ -48,41 +59,68 @@ theorem exists_isHurwitz_add_mul_iff (A : Matrix n n ℝ) (B : Matrix n m ℝ) :
       ∀ μ : ℂ, 0 ≤ μ.re →
         (fromCols (μ • 1 - A.map (algebraMap ℝ ℂ)) (B.map (algebraMap ℝ ℂ))).rank =
           Fintype.card n := by
-  let φ := algebraMap ℝ ℂ
-  simp_rw [← mulVec_surjective_iff_rank_eq_card]
-  constructor
-  · rintro ⟨F, hF⟩ μ hμ
-    have hu : μ ∉ spectrum ℂ ((A + B * F).map φ) := fun h ↦ hμ.not_gt (hF.re_neg h)
-    rw [Matrix.map_add _ (map_add _), Matrix.map_mul] at hu
-    exact mulVec_fromCols_surjective_of_notMem_spectrum_add_mul hu
-  intro hrank
-  obtain ⟨r, s, e, P, A₁₁, A₁₂, A₂₂, B₁, -, hA, hB, hc, -⟩ := exists_kalmanDecomposition A B
-  -- Place all controllable poles at -1 and extend the feedback by zero.
-  obtain ⟨G, hG⟩ := (isControllable_iff_forall_exists_charpoly _ _).mp hc _
-    ((monic_X_add_C 1).pow _) (natDegree_pow_X_add_C _ _)
-  let H := reindex (α := ℝ) (Equiv.refl m) e.symm
-  let F := H.symm (fromCols G 0) * (↑P⁻¹ : Matrix n n ℝ)
-  have hF : H (F * (P : Matrix n n ℝ)) = fromCols G 0 := by
-    simp only [F, Matrix.mul_assoc, Units.inv_mul, Matrix.mul_one, Equiv.apply_symm_apply]
-  refine ⟨F, isHurwitz_iff.mpr fun μ hμ ↦ ?_⟩
-  -- A closed-loop eigenvalue is a root of one of the two block polynomials.
-  simp only [mem_spectrum_iff_isRoot_charpoly, charpoly_map,
-    charpoly_add_mul_eq_of_reindex_eq_fromBlocks hA hB hF, hG, Polynomial.map_mul,
-    Polynomial.root_mul] at hμ
-  rcases hμ with hμ | hμ
-  · simp only [IsRoot.def, Polynomial.map_pow, Polynomial.map_add, map_X, map_one,
-      eval_pow, eval_add, eval_X] at hμ
-    rw [eq_neg_of_add_eq_zero_left (eq_zero_of_pow_eq_zero hμ)]
-    simp
-  -- The Hautus map descends to μI − A₂₂ on the uncontrollable quotient.
-  by_contra! h
-  obtain ⟨Q, S, hQS, hQA, hQB⟩ := exists_projection_of_reindex_eq_fromBlocks hA hB
-  have hQ : Function.Surjective (Q.map φ).mulVec :=
-    mulVec_surjective_iff_exists_right_inverse.mpr ⟨S.map φ, Q.map_mul_map_eq_one φ hQS⟩
-  refine notMem_spectrum_of_mulVec_fromCols_surjective (D := A₂₂.map φ) hQ ?_ ?_
-    (hrank μ h) ?_
-  · rw [← Matrix.map_mul, hQA, Matrix.map_mul]
-  · rw [← Matrix.map_mul, hQB, Matrix.map_zero _ (map_zero _)]
-  · rwa [mem_spectrum_iff_isRoot_charpoly, charpoly_map]
+  simpa only [isHurwitz_iff, Set.subset_def, Set.mem_ofPred_eq, not_lt,
+    mulVec_surjective_iff_rank_eq_card] using
+    exists_spectrum_add_mul_subset_iff A B {μ : ℂ | μ.re < 0} ⟨-1, by simp⟩
+
+/-! ### Discrete-time stabilizability and detectability -/
+
+/-- A real pair is Schur stabilizable if some state feedback puts every closed-loop
+eigenvalue in the open unit disc. -/
+def IsSchurStabilizable (A : Matrix n n ℝ) (B : Matrix n m ℝ) : Prop :=
+  ∃ F : Matrix m n ℝ, IsSchurStable (A + B * F)
+
+/-- Schur stabilizability in terms of the feedback matrix. -/
+theorem isSchurStabilizable_iff (A : Matrix n n ℝ) (B : Matrix n m ℝ) :
+    IsSchurStabilizable A B ↔ ∃ F : Matrix m n ℝ, IsSchurStable (A + B * F) :=
+  Iff.rfl
+
+/-- **Discrete-time Hautus test.** A real pair is Schur stabilizable exactly when
+`[μI − A, B]` has full row rank for every complex `μ` on or outside the unit circle. -/
+theorem isSchurStabilizable_iff_rank (A : Matrix n n ℝ) (B : Matrix n m ℝ) :
+    IsSchurStabilizable A B ↔
+      ∀ μ : ℂ, 1 ≤ ‖μ‖ →
+        (fromCols (μ • 1 - A.map (algebraMap ℝ ℂ)) (B.map (algebraMap ℝ ℂ))).rank =
+          Fintype.card n := by
+  simpa only [isSchurStabilizable_iff, isSchurStable_iff, Set.subset_def, Set.mem_ofPred_eq,
+    not_lt, mulVec_surjective_iff_rank_eq_card] using
+    exists_spectrum_add_mul_subset_iff A B {μ : ℂ | ‖μ‖ < 1} ⟨0, by simp⟩
+
+variable {p : Type*} [Fintype p]
+
+/-- A real pair `(A, C)` is Schur detectable if `(Aᵀ, Cᵀ)` is Schur stabilizable.
+Equivalently, some output injection `L` makes `A + L * C` Schur stable. -/
+def IsSchurDetectable (A : Matrix n n ℝ) (C : Matrix p n ℝ) : Prop :=
+  IsSchurStabilizable Aᵀ Cᵀ
+
+/-- Schur detectability in terms of feedback on the transposed pair. -/
+theorem isSchurDetectable_iff (A : Matrix n n ℝ) (C : Matrix p n ℝ) :
+    IsSchurDetectable A C ↔ IsSchurStabilizable Aᵀ Cᵀ :=
+  Iff.rfl
+
+/-- The transposed pair is Schur detectable exactly when the original pair is Schur
+stabilizable. -/
+@[simp] theorem isSchurDetectable_transpose (A : Matrix n n ℝ) (B : Matrix n m ℝ) :
+    IsSchurDetectable Aᵀ Bᵀ ↔ IsSchurStabilizable A B := by
+  simp [isSchurDetectable_iff]
+
+/-- Schur detectability is equivalent to the existence of a stabilizing output injection. -/
+theorem isSchurDetectable_iff_exists_isSchurStable_add_mul (A : Matrix n n ℝ) (C : Matrix p n ℝ) :
+    IsSchurDetectable A C ↔ ∃ L : Matrix n p ℝ, IsSchurStable (A + L * C) := by
+  rw [isSchurDetectable_iff, isSchurStabilizable_iff]
+  refine (transposeAddEquiv p n ℝ).exists_congr fun F ↦ ?_
+  rw [← isSchurStable_transpose]
+  simp
+
+/-- **Discrete-time Hautus test for detectability.** A real pair is Schur detectable exactly
+when stacking `C` below `μI − A` gives full column rank for every complex `μ` on or outside
+the unit circle. -/
+theorem isSchurDetectable_iff_rank (A : Matrix n n ℝ) (C : Matrix p n ℝ) :
+    IsSchurDetectable A C ↔
+      ∀ μ : ℂ, 1 ≤ ‖μ‖ →
+        (fromRows (μ • 1 - A.map (algebraMap ℝ ℂ)) (C.map (algebraMap ℝ ℂ))).rank =
+          Fintype.card n := by
+  rw [isSchurDetectable_iff, isSchurStabilizable_iff_rank]
+  simp only [rank_fromRows_smul_one_sub_eq_rank_fromCols_transpose, transpose_map]
 
 end Matrix

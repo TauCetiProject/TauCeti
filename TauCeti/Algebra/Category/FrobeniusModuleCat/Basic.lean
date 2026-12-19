@@ -489,6 +489,16 @@ theorem tensor_frobenius_tmul (M N : FrobeniusModuleCat σ) (m : M.carrier) (n :
     (congrArg (M.linearization.hom ⊗ₘ N.linearization.hom)
       (ModuleCat.extendScalars_δ_tmul σ M.carrier N.carrier m n))
 
+/-- A linear map out of a tensor product commutes with Frobenius if it does on pure tensors. -/
+theorem map_tensor_frobenius {M N P : FrobeniusModuleCat σ}
+    (f : (M ⊗ N).carrier ⟶ P.carrier)
+    (h : ∀ (m : M.carrier) (n : N.carrier),
+      f ((M ⊗ N).frobenius (m ⊗ₜ n)) = P.frobenius (f (m ⊗ₜ n))) :
+    ∀ x, f ((M ⊗ N).frobenius x) = P.frobenius (f x) := by
+  have heq : f.hom.comp (M ⊗ N).frobenius = P.frobenius.comp f.hom :=
+    TensorProduct.ext' h
+  exact LinearMap.congr_fun heq
+
 /-- The Frobenius of a tensor product is the semilinear tensor product `F ⊗ F` of the Frobenii. -/
 theorem tensor_frobenius (M N : FrobeniusModuleCat σ) :
     (M ⊗ N).frobenius = TensorProduct.map M.frobenius N.frobenius :=

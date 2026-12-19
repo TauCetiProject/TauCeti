@@ -241,21 +241,12 @@ variable (f : M ≃ₗ[S] N) (hf : f.toLinearMap ∘ₗ d = e ∘ₗ f.toLinearM
 /-- A linear equivalence `f` intertwining `d` and `e` and carrying each level `F i` onto `G i` is
 a filtered chain homotopy equivalence, with inverse `f.symm` and zero homotopies. -/
 def ofLinearEquiv : FilteredHomotopyEquiv d e F G where
-  hom := f.toLinearMap
-  inv := f.symm.toLinearMap
-  homotopyHomInvId := 0
-  homotopyInvHomId := 0
-  hom_comm := hf
-  inv_comm := by
-    ext y
-    apply f.injective
-    simpa using (congr($hf (f.symm y))).symm
-  homotopyHomInvId_comm := by simp
-  homotopyInvHomId_comm := by simp
+  toLinearHomotopyEquiv := .ofLinearEquiv f hf
   le_comap_hom i := by
     rw [← hFG i]
     exact Submodule.le_comap_map _ _
-  le_comap_inv i := by rw [← hFG i, Submodule.map_equiv_eq_comap_symm]
+  le_comap_inv i := by
+    rw [← hFG i, Submodule.map_equiv_eq_comap_symm, TauCeti.LinearHomotopyEquiv.ofLinearEquiv_inv]
   le_comap_homotopyHomInvId i _ _ := zero_mem (F i)
   le_comap_homotopyInvHomId i _ _ := zero_mem (G i)
 
