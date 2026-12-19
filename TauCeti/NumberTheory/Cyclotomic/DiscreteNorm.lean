@@ -17,7 +17,7 @@ import Mathlib.RingTheory.RootsOfUnity.AlgebraicallyClosed
 
 A primitive p-power root of unity forces a lower bound on the integer-normalized
 valuation of p, by the cyclotomic polynomial's value at one. Thus a discretely
-normed field of characteristic zero with p of norm less than one cannot contain
+normed field with p of norm less than one cannot contain
 primitive p-power roots of every order.
 
 A finite extension of a complete discretely normed ultrametric field has a
@@ -54,16 +54,12 @@ theorem not_finiteDimensional_cyclotomicTower_of_discreteNorm (hpK : ‖(p : K)�
   let : NormedField F := spectralNorm.normedField K F
   let : IsUltrametricDist F :=
     IsUltrametricDist.isUltrametricDist_of_isNonarchimedean_norm isNonarchimedean_spectralNorm
+  -- The local norm and ultrametric instances are precisely those in `spectralValuation`.
   have : (NormedField.valuation (K := F)).IsRankOneDiscrete := by
-    have he : NormedField.valuation (K := F) = spectralValuation K F := by
-      apply Valuation.ext
-      intro x
-      apply NNReal.eq
-      rw [coe_spectralValuation]
-      rfl
-    rw [he]
+    rw [valuation_spectralNorm_normedField (K := K) (L := F)]
     infer_instance
   have hpF : ‖(p : F)‖ < 1 := by
+    -- The norm of the local `spectralNorm.normedField K F` instance unfolds to the spectral norm.
     change spectralNorm K F (p : F) < 1
     rw [← map_natCast (algebraMap K F), spectralNorm_extends]
     exact hpK
@@ -81,7 +77,7 @@ theorem isOpen_range_cyclotomicTowerCharacter_of_discreteNorm (hpK : ‖(p : K)�
   have : Infinite (cyclotomicTowerCharacter p K L).range :=
     Infinite.of_injective (cyclotomicTowerCharacter p K L).rangeRestrict
       (fun a b hab ↦ cyclotomicTowerCharacter_injective p K L (congrArg Subtype.val hab))
-  apply isOpen_of_isClosed_infinite_padicUnits p
+  apply isOpen_of_infinite_of_isClosed p
   rw [range_cyclotomicTowerCharacter]
   exact isClosed_range_localCyclotomicCharacter p K
 

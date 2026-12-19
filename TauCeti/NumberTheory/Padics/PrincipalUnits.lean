@@ -606,7 +606,7 @@ theorem exists_eq_unitsPrincipal_of_isClosed {f₀ : ℕ} (hf₀ : 0 < f₀) (hf
 
 variable (p) in
 /-- Every infinite closed subgroup of the p-adic units is open, including at the prime two. -/
-theorem isOpen_of_isClosed_infinite_padicUnits (H : Subgroup ℤ_[p]ˣ)
+theorem isOpen_of_infinite_of_isClosed (H : Subgroup ℤ_[p]ˣ)
     [Infinite H] (hH : IsClosed (H : Set ℤ_[p]ˣ)) : IsOpen (H : Set ℤ_[p]ˣ) := by
   have hn : H ⊓ unitsPrincipal p 2 ≠ ⊥ := by
     intro he
