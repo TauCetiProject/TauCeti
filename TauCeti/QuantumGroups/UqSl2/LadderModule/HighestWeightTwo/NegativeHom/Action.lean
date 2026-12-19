@@ -204,7 +204,7 @@ theorem precomp_scalar (hq : q ^ 2 ≠ 1)
     ext h v
     exact h.map_zero
   map_one' := by
-    ext h v
+    ext h
     rfl
   map_add' x y := by
     ext h v
@@ -412,7 +412,7 @@ theorem oppositeScalarTower :
     letI := oppositeModule q
     IsScalarTower ℂ (Module.End (UqSl2 q) (LadderModule q 2 1))ᵐᵒᵖ
       (LadderModule q 2 1 →ₗ[UqSl2 q] LadderModule q 0 (-1)) := by
-  let instModule := oppositeModule q
+  letI := oppositeModule q
   constructor
   intro c x h
   change oppositeAction q (c • x) h = c • oppositeAction q x h
