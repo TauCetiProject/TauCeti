@@ -28,7 +28,8 @@ Postcomposition with an equivalence edge `x ⟶ x'` is a weak homotopy equivalen
 (`SSet.isTerminalVertex_iff_of_isEquivalence`). Passing to the opposite quasicategory gives the
 same for initial vertices (`SSet.isInitialVertex_iff_of_isEquivalence`), and hence for zero
 vertices (`SSet.isZeroVertex_iff_of_isEquivalence`): a vertex equivalent to a zero object of a
-pointed quasicategory is again a zero object.
+pointed quasicategory is again a zero object. In a pointed quasicategory, initial and terminal
+vertices therefore coincide.
 
 ## References
 
@@ -80,5 +81,33 @@ theorem isZeroVertex_iff_of_isEquivalence {x x' : X _⦋0⦌} (g : Edge x x')
     (hg : g.IsEquivalence) : X.IsZeroVertex x ↔ X.IsZeroVertex x' := by
   rw [isZeroVertex_iff, isZeroVertex_iff, isInitialVertex_iff_of_isEquivalence g hg,
     isTerminalVertex_iff_of_isEquivalence g hg]
+
+/-- In a pointed quasicategory (one with a zero vertex), a vertex is initial if and only if it is
+terminal. -/
+theorem isInitialVertex_iff_isTerminalVertex_of_hasZeroVertex
+    (hX : X.HasZeroVertex) {x : X _⦋0⦌} :
+    X.IsInitialVertex x ↔ X.IsTerminalVertex x := by
+  obtain ⟨z, hz⟩ := (hasZeroVertex_iff (X := X)).1 hX
+  constructor
+  · intro hx
+    obtain ⟨e⟩ := hx.nonempty_edge z
+    have he : e.IsEquivalence := (hx.nonempty_invStruct hz.isInitialVertex e).some.isEquivalence
+    exact (isTerminalVertex_iff_of_isEquivalence e he).2 hz.isTerminalVertex
+  · intro hx
+    obtain ⟨e⟩ := hx.nonempty_edge z
+    have he : e.IsEquivalence := (hz.isTerminalVertex.nonempty_invStruct hx e).some.isEquivalence
+    exact (isInitialVertex_iff_of_isEquivalence e he).1 hz.isInitialVertex
+
+/-- In a pointed quasicategory, a vertex is initial if and only if it is a zero vertex. -/
+theorem isInitialVertex_iff_isZeroVertex_of_hasZeroVertex
+    (hX : X.HasZeroVertex) {x : X _⦋0⦌} :
+    X.IsInitialVertex x ↔ X.IsZeroVertex x := by
+  rw [isZeroVertex_iff, isInitialVertex_iff_isTerminalVertex_of_hasZeroVertex hX, and_self]
+
+/-- In a pointed quasicategory, a vertex is terminal if and only if it is a zero vertex. -/
+theorem isTerminalVertex_iff_isZeroVertex_of_hasZeroVertex
+    (hX : X.HasZeroVertex) {x : X _⦋0⦌} :
+    X.IsTerminalVertex x ↔ X.IsZeroVertex x := by
+  rw [isZeroVertex_iff, ← isInitialVertex_iff_isTerminalVertex_of_hasZeroVertex hX, and_self]
 
 end SSet

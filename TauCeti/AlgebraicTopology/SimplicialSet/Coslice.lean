@@ -381,6 +381,12 @@ lemma map_π (i : L ⟶ K) (g : C ⟶ D) (h : i ≫ p ≫ g = q) : map i g h ≫
   rw [comp_π, ← Category.id_comp (map i g h), homEquiv_comp_map_coe, join.inr_map_assoc,
     Category.id_comp, π, Category.assoc]
 
+/-- The vertex of the image of a cocone is the image of its vertex. -/
+lemma map_π_apply (i : L ⟶ K) (g : C ⟶ D) (h : i ≫ p ≫ g = q) (c : (coslice p) _⦋0⦌) :
+    (π q).app _ ((map i g h).app _ c) = g.app _ ((π p).app _ c) :=
+  by rw [← ConcreteCategory.comp_apply, ← NatTrans.comp_app, map_π, NatTrans.comp_app,
+    ConcreteCategory.comp_apply]
+
 /-- Composing a map `F : X ⟶ C_{p/}` with the opposite of a map of slices
 `M : Cᵒᵖ_{/pᵒᵖ} ⟶ Dᵒᵖ_{/qᵒᵖ}` corresponds, on opposites, to composing with `M`. -/
 private lemma opHomEquiv_comp_opFunctor_map (F : X ⟶ coslice p)

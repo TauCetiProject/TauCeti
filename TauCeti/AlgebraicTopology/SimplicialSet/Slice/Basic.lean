@@ -443,6 +443,12 @@ lemma map_π (i : L ⟶ K) (g : C ⟶ D) (h : i ≫ p ≫ g = q) : map i g h ≫
   rw [← Category.id_comp (map i g h), comp_π, homEquiv_comp_map_coe, join.inl_map_assoc,
     Category.id_comp, ← Category.assoc, ← comp_π, Category.id_comp]
 
+/-- The vertex of the image of a cone is the image of its vertex. -/
+lemma map_π_apply (i : L ⟶ K) (g : C ⟶ D) (h : i ≫ p ≫ g = q) (c : (slice p) _⦋0⦌) :
+    (π q).app _ ((map i g h).app _ c) = g.app _ ((π p).app _ c) :=
+  by rw [← ConcreteCategory.comp_apply, ← NatTrans.comp_app, map_π, NatTrans.comp_app,
+    ConcreteCategory.comp_apply]
+
 /-- Restricting along `𝟙 K` and pushing forward along `𝟙 C` is the identity of `C_{/p}`. -/
 @[simp]
 lemma map_id (h : 𝟙 K ≫ p ≫ 𝟙 C = p) : map (𝟙 K) (𝟙 C) h = 𝟙 (slice p) :=
