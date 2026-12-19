@@ -13,13 +13,16 @@ public import TauCeti.QuantumGroups.HalfAlgebra.Hopf.Pairing
 
 Let `χ` be a symmetric braiding with pointwise inverse `χ'`. The positive half of a quantized
 enveloping algebra is Lusztig's half `f` for `χ`, with braided coproduct `r₊`; the negative half
-is the half for `χ'`, with braided coproduct `r₋`. The two are the same quotient of the free
+is the half for `χ'`, with braided coproduct `r₋` (both coproducts need the halves to be
+projective). The two are the same quotient of the free
 algebra (`TauCeti.halfEquivInv`), and the form of the negative half with norms `cᵢ` gives a pairing
 
 `p : f_χ × f_χ' → R`,  `p(x, y) = B'(x, y)`,
 
-with `p(θᵢ, θⱼ) = δᵢⱼ cᵢ`. It pairs distinct multidegrees to zero, it is nondegenerate when the
-norms are units, and it satisfies the two Hopf-pairing identities
+with `p(θᵢ, θⱼ) = δᵢⱼ cᵢ`. Over any commutative ring it pairs distinct multidegrees to zero and
+it is nondegenerate when the norms are units. When both halves are projective over the
+coefficient ring, as over a field, the coproducts `r₊` and `r₋` are defined and `p` satisfies the
+two Hopf-pairing identities
 
 * `p(x x′, y) = Σ p(x, y₁) p(x′, y₂)`, where `r₋(y) = Σ y₁ ⊗ y₂`;
 * `χ(|y|, |y′|) p(x, y y′) = Σ p(x₁, y′) p(x₂, y)`, where `r₊(x) = Σ x₁ ⊗ x₂`.

@@ -13,12 +13,13 @@ public import TauCeti.QuantumGroups.HalfAlgebra.InverseBraiding
 # The braided coproducts for inverse braidings
 
 For a symmetric braiding `χ` with pointwise inverse `χ'`, the half algebras for `χ` and `χ'` are
-the same quotient of the free algebra (`TauCeti.halfEquivInv`). Each carries its own braided
-coproduct: `r` into the tensor square braided by a bicharacter `ψ` with values `χ`, and `r'` into
-the square braided by a bicharacter `ψ'` with values `χ'`. They are related by the braiding: the
-map `a ⊗ b ↦ ψ(|a|, |b|)⁻¹ b ⊗ a` is an algebra map `τ` between the two braided squares, and
-`r' = τ ∘ r`. This is how the positive and negative halves of the quantized enveloping algebra,
-braided by `χ` and its inverse, are compared in Lusztig's pairing.
+the same quotient of the free algebra (`TauCeti.halfEquivInv`). The map
+`a ⊗ b ↦ ψ(|a|, |b|)⁻¹ b ⊗ a` is an algebra map `τ` from the tensor square braided by a
+bicharacter `ψ` with values `χ` to the square braided by a bicharacter `ψ'` with values `χ'`.
+When both halves are projective over the coefficient ring, as over a field, each carries its own
+braided coproduct, `r` into the first square and `r'` into the second, and `r' = τ ∘ r`. This is
+how the positive and negative halves of the quantized enveloping algebra, braided by `χ` and its
+inverse, are compared in Lusztig's pairing.
 
 ## References
 

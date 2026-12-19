@@ -14,7 +14,9 @@ public import TauCeti.QuantumGroups.HalfAlgebra.Normalization
 
 For any choice of simple-generator norms `cᵢ`, the form `B` on Lusztig's half `f` with
 `B(θᵢ, θⱼ) = δᵢⱼ cᵢ` is adjoint to the braided coproduct `r`:
-`B(x x′, z) = Σ B(x, z₁) B(x′, z₂)` where `r(z) = Σ z₁ ⊗ z₂`. This is the half-algebra form of
+`B(x x′, z) = Σ B(x, z₁) B(x′, z₂)` where `r(z) = Σ z₁ ⊗ z₂`. The form exists unconditionally;
+the coproduct `r`, and so the adjunction, is stated when `f` is a projective module over the
+coefficient ring, which holds over a field. This is the half-algebra form of
 Lusztig's characterization of the form in §1.2.
 
 ## References
