@@ -26,10 +26,10 @@ of sets that are both `Gδ` and have `Gδ` complement keeps every piece's comple
 * `Topology.IsOpenEmbedding.isGδ_iff_image_isGδ` and `Topology.IsOpenEmbedding.isGδ_image`:
   specialization to open embeddings, complementing
   `Topology.IsOpenEmbedding.isOpen_iff_image_isOpen`.
-* `isGδ_compl_disjointed`: disjointifying a sequence of sets that are `Gδ` with `Gδ` complement
-  leaves every piece with `Gδ` complement.
-* `exists_isClosed_iUnion_eq_of_isGδ_compl`: a set with `Gδ` complement is a countable union of
-  closed sets.
+* `TauCeti.isGδ_compl_disjointed`: disjointifying a sequence of sets that are `Gδ` with `Gδ`
+  complement leaves every piece with `Gδ` complement.
+* `TauCeti.exists_isClosed_iUnion_eq_of_isGδ_compl`: a set with `Gδ` complement is a countable
+  union of closed sets.
 -/
 
 public section
@@ -64,6 +64,8 @@ theorem IsOpenEmbedding.isGδ_image (hf : IsOpenEmbedding f) {s : Set X} (hs : I
 
 end Topology
 
+namespace TauCeti
+
 variable {X : Type*} [TopologicalSpace X]
 
 /-- Disjointifying sets that are both `Gδ` and have `Gδ` complement keeps every complement `Gδ`. -/
@@ -82,3 +84,5 @@ theorem exists_isClosed_iUnion_eq_of_isGδ_compl {F : Set X} (hF : IsGδ Fᶜ) :
   obtain ⟨U, hU, hFU⟩ := hF.eq_iInter_nat
   refine ⟨fun i ↦ (U i)ᶜ, fun i ↦ (hU i).isClosed_compl, ?_⟩
   rw [← compl_iInter, ← hFU, compl_compl]
+
+end TauCeti

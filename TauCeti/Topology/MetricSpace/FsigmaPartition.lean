@@ -25,7 +25,15 @@ intersecting with a disjointified cover by small balls produces the pieces.
 
 ## Main results
 
-* `TauCeti.exists_pairwise_disjoint_fσ_partition_of_dist_lt`: the splitting step described above.
+* `TauCeti.exists_pairwise_disjoint_partition_dist_lt_of_isGδ_compl`: the splitting step
+  described above.
+
+## References
+
+* A. Tserunyan, *Introduction to Descriptive Set Theory*, Theorem 5.7, p. 19. This is the
+  splitting step used in the proof of that theorem; the argument here follows it, writing the
+  set as an increasing countable union of closed sets and intersecting with a disjointified
+  cover by balls of radius `ε / 3`.
 -/
 
 public section
@@ -49,8 +57,8 @@ private theorem exists_ball_cover [Nonempty X] {ε : ℝ} (hε : 0 < ε) :
 /-- A set whose complement is `Gδ` has a partition into countably many pairwise disjoint pieces of
 diameter below a prescribed bound, each again with `Gδ` complement and with closure inside the
 set. -/
-theorem exists_pairwise_disjoint_fσ_partition_of_dist_lt [Nonempty X] {F : Set X} (hF : IsGδ Fᶜ)
-    {ε : ℝ} (hε : 0 < ε) :
+theorem exists_pairwise_disjoint_partition_dist_lt_of_isGδ_compl [Nonempty X] {F : Set X}
+    (hF : IsGδ Fᶜ) {ε : ℝ} (hε : 0 < ε) :
     ∃ V : ℕ → Set X, (∀ i, IsGδ (V i)ᶜ) ∧ (∀ i, closure (V i) ⊆ F) ∧
       Pairwise (fun i j ↦ Disjoint (V i) (V j)) ∧ (⋃ i, V i) = F ∧
       ∀ i x y, x ∈ V i → y ∈ V i → dist x y < ε := by
