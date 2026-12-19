@@ -6,9 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Normed.Operator.GeneralizedInverse.Characterization
+public import TauCeti.Analysis.Normed.Lp.Finsupp
 public import TauCeti.Examples.Analysis.Normed.Lp.Diagonal.HarmonicDiagonal
-import Mathlib.Algebra.FiniteSupport.Basic
-import TauCeti.Analysis.Normed.Lp.Finsupp
 
 /-!
 # Checks of the characterizations of operators with a generalized inverse
@@ -44,26 +43,6 @@ namespace TauCeti.Examples.HarmonicDiagonal
 
 variable {𝕜 : Type*} [RCLike 𝕜]
 
-/-- `j` has no continuous left inverse, since it divides the unit vector `eₙ` by `n + 1`. -/
-theorem not_hasLeftInverse_j : ¬ (j 𝕜).HasLeftInverse := by
-  rintro ⟨g, hg⟩
-  obtain ⟨n, hn⟩ := exists_nat_gt ‖g‖
-  have hjn : ‖j 𝕜 (e 𝕜 n)‖ = 1 / (n + 1) := by
-    rw [e, j_single, lp.norm_single (by simp), norm_div, norm_one]
-    exact_mod_cast congrArg (1 / ·) (RCLike.norm_natCast (K := 𝕜) (n + 1))
-  have h := g.le_opNorm (j 𝕜 (e 𝕜 n))
-  rw [hg, norm_e, hjn, mul_one_div, le_div_iff₀ (by positivity)] at h
-  linarith
-
-/-- The range of `j` is not closed. -/
-theorem not_isClosed_range_j : ¬ IsClosed (Set.range (j 𝕜)) := by
-  intro hclosed
-  have htop : (j 𝕜).range = ⊤ := LinearMap.range_eq_top.mpr <| Set.range_eq_univ.mp <|
-    hclosed.closure_eq.symm.trans denseRange_j.closure_range
-  exact not_hasLeftInverse_j <|
-    ContinuousLinearMap.HasLeftInverse.of_injective_of_isClosed_range_of_closedComplement_range
-      injective_j hclosed (htop ▸ Submodule.closedComplemented_top)
-
 /-- `j` has no generalized inverse, although it is injective (`injective_j`). -/
 theorem not_hasGeneralizedInverse_j : ¬ (j 𝕜).HasGeneralizedInverse :=
   fun h ↦ not_isClosed_range_j h.closedComplemented_range.isClosed
@@ -74,21 +53,12 @@ namespace TauCeti.Examples.GeneralizedInverse
 
 variable (𝕜 : Type*) [NontriviallyNormedField 𝕜]
 
-/-- The finitely supported sequences in `ℓᵖ(ℕ, 𝕜)`. -/
-def finSupp (p : ℝ≥0∞) : Submodule 𝕜 ℓ^p(ℕ, 𝕜) where
-  carrier := {u | (⇑u).HasFiniteSupport}
-  add_mem' {u v} hu hv := by simpa using Function.HasFiniteSupport.add hu hv
-  zero_mem' := by simp [Function.HasFiniteSupport]
-  smul_mem' c u hu := hu.subset (Function.support_const_smul_subset c _)
-
-variable {𝕜} in
-theorem mem_finSupp {p : ℝ≥0∞} {u : ℓ^p(ℕ, 𝕜)} : u ∈ finSupp 𝕜 p ↔ (⇑u).HasFiniteSupport :=
-  Iff.rfl
-
 /-- The identity of the finitely supported sequences, from the `ℓ¹` norm to the sup norm. -/
-def toSup : finSupp 𝕜 1 →L[𝕜] finSupp 𝕜 ∞ :=
+def toSup : lp.finiteSupport 𝕜 ℕ 𝕜 1 →L[𝕜] lp.finiteSupport 𝕜 ℕ 𝕜 ∞ :=
   LinearMap.mkContinuous
-    { toFun u := ⟨⟨u, (mem_finSupp.mp u.property).memℓp ∞⟩, u.property⟩
+    { toFun u :=
+        have hu : (⇑(u : ℓ^1(ℕ, 𝕜))).HasFiniteSupport := lp.mem_finiteSupport.mp u.property
+        ⟨⟨u, hu.memℓp ∞⟩, lp.mem_finiteSupport.mpr hu⟩
       map_add' _ _ := rfl
       map_smul' _ _ := rfl }
     1 fun u ↦ by
@@ -100,14 +70,16 @@ variable {𝕜}
 
 /-- `toSup` does not change the terms of a sequence. -/
 @[simp]
-theorem toSup_apply (u : finSupp 𝕜 1) (n : ℕ) : (toSup 𝕜 u : ℓ^∞(ℕ, 𝕜)) n = (u : ℓ^1(ℕ, 𝕜)) n :=
+theorem toSup_apply (u : lp.finiteSupport 𝕜 ℕ 𝕜 1) (n : ℕ) :
+    (toSup 𝕜 u : ℓ^∞(ℕ, 𝕜)) n = (u : ℓ^1(ℕ, 𝕜)) n :=
   (rfl)
 
 /-- `toSup` is a bijection. -/
 theorem bijective_toSup : Bijective (toSup 𝕜) := by
   refine ⟨fun u v huv ↦ Subtype.ext <| lp.ext <| funext fun n ↦ ?_, fun w ↦ ?_⟩
   · simpa using congr(($huv : ℓ^∞(ℕ, 𝕜)) n)
-  · exact ⟨⟨⟨w, (mem_finSupp.mp w.property).memℓp 1⟩, w.property⟩, rfl⟩
+  · have hw : (⇑(w : ℓ^∞(ℕ, 𝕜))).HasFiniteSupport := lp.mem_finiteSupport.mp w.property
+    exact ⟨⟨⟨w, hw.memℓp 1⟩, lp.mem_finiteSupport.mpr hw⟩, rfl⟩
 
 /-- `toSup` has no continuous left inverse: the indicator of `{0, …, n - 1}` has `ℓ¹` norm `n`
 and sup norm `1`. -/
@@ -116,7 +88,7 @@ theorem not_hasLeftInverse_toSup : ¬ (toSup 𝕜).HasLeftInverse := by
   obtain ⟨n, hn⟩ := exists_nat_gt ‖g‖
   have hfin : (fun k : ℕ ↦ if k < n then (1 : 𝕜) else 0).HasFiniteSupport :=
     (Set.finite_lt_nat n).subset fun k hk ↦ by by_contra h; simp_all
-  let u : finSupp 𝕜 1 := ⟨⟨_, hfin.memℓp 1⟩, hfin⟩
+  let u : lp.finiteSupport 𝕜 ℕ 𝕜 1 := ⟨⟨_, hfin.memℓp 1⟩, lp.mem_finiteSupport.mpr hfin⟩
   have hu_apply (k : ℕ) : (u : ℓ^1(ℕ, 𝕜)) k = if k < n then 1 else 0 := rfl
   have hu : (n : ℝ) ≤ ‖u‖ := by
     have h := lp.sum_rpow_le_norm_rpow (p := 1) (by simp) (u : ℓ^1(ℕ, 𝕜)) (Finset.range n)
