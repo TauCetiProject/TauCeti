@@ -43,7 +43,7 @@ theorem rademacherMoment_piLp_one_le {p : ℝ} (hp : 1 ≤ p) (hp₂ : p ≤ 2)
       ‖WithLp.toLp (.ofReal p) x‖ := by
   classical
   have hp₀ : 0 < p := zero_lt_one.trans_le hp
-  have : Fact (1 ≤ ENNReal.ofReal p) := ⟨by simpa using ENNReal.ofReal_le_ofReal hp⟩
+  have : Fact (1 ≤ ENNReal.ofReal p) := ⟨ENNReal.one_le_ofReal.2 hp⟩
   have hscalar (a : ι → 𝕜) : rademacherMoment p a ≤ ‖WithLp.toLp (.ofReal p) a‖ := by
     calc
       _ ≤ rademacherMoment 2 a := rademacherMoment_mono_exponent hp₀ hp₂ a
@@ -76,7 +76,7 @@ theorem IndependentPhases.eLpNorm_sum_smul_piLp_one_le
         ENNReal.ofReal ‖WithLp.toLp (.ofReal p) x‖ := by
   classical
   have := hr.independent.isProbabilityMeasure
-  have : Fact (1 ≤ ENNReal.ofReal p) := ⟨by simpa using ENNReal.ofReal_le_ofReal hp⟩
+  have : Fact (1 ≤ ENNReal.ofReal p) := ⟨ENNReal.one_le_ofReal.2 hp⟩
   have h := eLpNorm_sum_smul_piLp_one_le_of_scalar_bound
     (μ := μ) (p := .ofReal p) (fun i ω ↦ (r i ω : ℂ))
     (fun i ↦ (Circle.measurable_coe.comp (hr.measurable i)).aestronglyMeasurable)
@@ -97,7 +97,7 @@ theorem steinhausMoment_piLp_one_le {p : ℝ} (hp : 1 ≤ p) (hp₂ : p ≤ 2) {
     (x : Fin n → PiLp 1 (fun _ : κ ↦ ℂ)) :
     steinhausMoment p x ≤ (Fintype.card κ : ℝ) ^ (1 - 1 / p) *
       ‖WithLp.toLp (.ofReal p) x‖ := by
-  have : Fact (1 ≤ ENNReal.ofReal p) := ⟨by simpa using ENNReal.ofReal_le_ofReal hp⟩
+  have : Fact (1 ≤ ENNReal.ofReal p) := ⟨ENNReal.one_le_ofReal.2 hp⟩
   have h := (independentPhases_addCircle (ι := Fin n)).eLpNorm_sum_smul_piLp_one_le hp hp₂ x
   have hreal := ENNReal.toReal_mono (by finiteness) h
   rw [ENNReal.toReal_mul,
@@ -149,6 +149,17 @@ theorem norm_toLp_piLp_single_one [DecidableEq κ] {p : ℝ} (hp : 0 < p) (q : �
   simp [PiLp.norm_eq_sum (p := .ofReal p)
     (by simpa only [ENNReal.toReal_ofReal hp.le] using hp), ENNReal.toReal_ofReal hp.le]
 
+/-- The sharpness step shared by the sign and phase characterizations: if the
+coordinate vectors force `N ≤ C * N ^ (1 / p)`, then `N ^ (1 - 1 / p) ≤ C`. -/
+private theorem rpow_one_sub_one_div_le_of_le_mul_norm_single {p C : ℝ} (hp : 0 < p)
+    {N : ℕ} (hN : 0 < N)
+    (h : (N : ℝ) ≤ C * ‖WithLp.toLp (.ofReal p)
+      (fun i : Fin N ↦ (PiLp.single 1 i (1 : 𝕜) : PiLp 1 (fun _ : Fin N ↦ 𝕜)))‖) :
+    (N : ℝ) ^ (1 - 1 / p) ≤ C := by
+  have hN₀ : (0 : ℝ) < N := Nat.cast_pos.mpr hN
+  rw [norm_toLp_piLp_single_one hp, Fintype.card_fin] at h
+  rwa [Real.rpow_sub hN₀, Real.rpow_one, div_le_iff₀ (Real.rpow_pos_of_pos hN₀ _)]
+
 /-- For nonzero dimension, a real-sign type multiplier at matching moment
 `1 ≤ p ≤ 2` works at every length exactly when it is at least `N ^ (1 - 1 / p)`. -/
 theorem forall_rademacherMoment_piLp_one_le_iff {p C : ℝ} (hp : 1 ≤ p) (hp₂ : p ≤ 2)
@@ -157,14 +168,12 @@ theorem forall_rademacherMoment_piLp_one_le_iff {p C : ℝ} (hp : 1 ≤ p) (hp�
       rademacherMoment p x ≤ C * ‖WithLp.toLp (.ofReal p) x‖) ↔
         (N : ℝ) ^ (1 - 1 / p) ≤ C := by
   have hp₀ : 0 < p := zero_lt_one.trans_le hp
-  have : Fact (1 ≤ ENNReal.ofReal p) := ⟨by simpa using ENNReal.ofReal_le_ofReal hp⟩
-  have hN₀ : (0 : ℝ) < N := Nat.cast_pos.mpr hN
+  have : Fact (1 ≤ ENNReal.ofReal p) := ⟨ENNReal.one_le_ofReal.2 hp⟩
   constructor
   · intro h
-    have hb := h N (fun i ↦ (PiLp.single 1 i (1 : 𝕜) : PiLp 1 (fun _ : Fin N ↦ 𝕜)))
-    rw [rademacherMoment_piLp_one_single hp₀.ne', norm_toLp_piLp_single_one hp₀] at hb
-    rw [Real.rpow_sub hN₀, Real.rpow_one, div_le_iff₀ (Real.rpow_pos_of_pos hN₀ _)]
-    simpa only [Fintype.card_fin] using hb
+    have hb := h N fun i ↦ PiLp.single 1 i (1 : 𝕜)
+    rw [rademacherMoment_piLp_one_single hp₀.ne', Fintype.card_fin] at hb
+    exact rpow_one_sub_one_div_le_of_le_mul_norm_single hp₀ hN hb
   · intro h n x
     exact (rademacherMoment_piLp_one_le hp hp₂ x).trans
       (by simpa only [Fintype.card_fin] using mul_le_mul_of_nonneg_right h (norm_nonneg _))
@@ -177,14 +186,12 @@ theorem forall_steinhausMoment_piLp_one_le_iff {p C : ℝ} (hp : 1 ≤ p) (hp₂
       steinhausMoment p x ≤ C * ‖WithLp.toLp (.ofReal p) x‖) ↔
         (N : ℝ) ^ (1 - 1 / p) ≤ C := by
   have hp₀ : 0 < p := zero_lt_one.trans_le hp
-  have : Fact (1 ≤ ENNReal.ofReal p) := ⟨by simpa using ENNReal.ofReal_le_ofReal hp⟩
-  have hN₀ : (0 : ℝ) < N := Nat.cast_pos.mpr hN
+  have : Fact (1 ≤ ENNReal.ofReal p) := ⟨ENNReal.one_le_ofReal.2 hp⟩
   constructor
   · intro h
-    have hb := h N (fun i ↦ (PiLp.single 1 i (1 : ℂ) : PiLp 1 (fun _ : Fin N ↦ ℂ)))
-    rw [steinhausMoment_piLp_one_single hp₀, norm_toLp_piLp_single_one hp₀] at hb
-    rw [Real.rpow_sub hN₀, Real.rpow_one, div_le_iff₀ (Real.rpow_pos_of_pos hN₀ _)]
-    simpa only [Fintype.card_fin] using hb
+    have hb := h N fun i ↦ PiLp.single 1 i (1 : ℂ)
+    rw [steinhausMoment_piLp_one_single hp₀] at hb
+    exact rpow_one_sub_one_div_le_of_le_mul_norm_single hp₀ hN hb
   · intro h n x
     exact (steinhausMoment_piLp_one_le hp hp₂ x).trans
       (by simpa only [Fintype.card_fin] using mul_le_mul_of_nonneg_right h (norm_nonneg _))
