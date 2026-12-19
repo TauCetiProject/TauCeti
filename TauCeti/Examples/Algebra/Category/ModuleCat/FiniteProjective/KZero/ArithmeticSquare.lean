@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Category.ModuleCat.FiniteProjective.KZero.MilnorBoundary.Exact
 public import TauCeti.Examples.Algebra.Category.ModuleCat.FiniteProjective.KZero.Relative
+import TauCeti.Algebra.Category.ModuleCat.FiniteProjective.KZero.MilnorBoundary.Relative
 import TauCeti.Algebra.Group.Prod
 
 /-!
@@ -62,35 +63,15 @@ theorem kZeroMap_arithmeticSquare_fst_eq_snd (x : KZero arithmeticSquare) :
   apply injective_kZeroMap
   rw [KZero.map_map, KZero.map_map, RingHom.pullback_comm_sq]
 
--- The two legs coincide, so the ratios of their images are just the image of one leg.
-private theorem boundary_eq_zero_iff (y : Additive (AlgebraicK1 (ZMod 5))) :
-    KZero.Relative.boundary π₅ y = 0 ↔ δ₅ y = 0 := by
-  obtain ⟨u, rfl⟩ := Additive.ofMul.surjective y
-  rw [KZero.Relative.exact_algebraicK1Map_boundary _ _, RingHom.milnorBoundary_ofMul_eq_zero_iff]
-  constructor
-  · rintro ⟨x, hx⟩
-    exact ⟨(x.toMul, 1), by simpa using congrArg Additive.toMul hx⟩
-  · rintro ⟨⟨a, b⟩, rfl⟩
-    exact ⟨Additive.ofMul (a / b), by simp⟩
-
-private theorem exists_boundary_inclusion :
-    ∃ i : KZero.Relative π₅ →+ KZero arithmeticSquare, Function.Injective i ∧
-      ∀ y, i (KZero.Relative.boundary π₅ y) = δ₅ y := by
-  let i := (KZero.Relative.boundary π₅).liftOfSurjective surjective_boundary
-    ⟨δ₅, fun y hy ↦ (boundary_eq_zero_iff y).mp hy⟩
-  have hi (y) : i (KZero.Relative.boundary π₅ y) = δ₅ y := by simp [i]
-  refine ⟨i, (injective_iff_map_eq_zero i).mpr ?_, hi⟩
-  intro x hx
-  obtain ⟨y, rfl⟩ := surjective_boundary x
-  exact (boundary_eq_zero_iff y).mpr ((hi y).symm.trans hx)
-
 /-- The rank and relative coordinates identify the Milnor boundary with the relative
 boundary in the second summand. -/
 theorem kZero_arithmeticSquare_relative :
     ∃ e : KZero arithmeticSquare ≃+ ℤ × KZero.Relative π₅,
       e 𝟙D = (1, 0) ∧ (∀ y, e (δ₅ y) = (0, KZero.Relative.boundary π₅ y)) ∧
       ∀ x, KZero.map p₁ x = (e x).1 • 𝟙Z := by
-  obtain ⟨i, hinj, hi⟩ := exists_boundary_inclusion
+  obtain ⟨i, hinj, hi⟩ :=
+    KZero.Relative.exists_injective_of_surjective_boundary ZMod.intCast_surjective
+      surjective_boundary
   obtain ⟨r, hr⟩ := kZero_int
   let f := (zmultiplesHom _ 𝟙D).coprod i
   have hf (n : ℤ) (y) : f (n, y) = n • 𝟙D + i y := by simp [f]
