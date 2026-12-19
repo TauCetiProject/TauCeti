@@ -11,6 +11,7 @@ import TauCeti.Analysis.Calculus.BumpFunction.Convolution
 import TauCeti.Analysis.InnerProductSpace.Trace.OpNorm
 import TauCeti.Analysis.PDE.Ellipticity.Mollification
 import TauCeti.Analysis.Sobolev.FiniteMeasure
+import TauCeti.Data.ENNReal.Holder
 import TauCeti.MeasureTheory.Function.BoundedMeanOscillation.Sarason
 
 /-!
@@ -99,25 +100,6 @@ variable {n : ℕ}
 
 local notation "E" => EuclideanSpace ℝ (Fin (n + 1))
 
-/-- For `1 < p < ∞` and every `d` there are `N ≠ 0` with `1/N < 1/(d + 1)` and an exponent
-`1 < s ≤ p` with `1/s = 1/N + 1/p`. -/
-private theorem exists_holderTriple_natCast {p : ℝ≥0∞} (hp : 1 < p) (d : ℕ) :
-    ∃ N : ℕ, N ≠ 0 ∧ (N : ℝ)⁻¹ < ((d + 1 : ℕ) : ℝ)⁻¹ ∧ ∃ s : ℝ≥0∞, 1 < s ∧ s ≤ p ∧ s ≠ ⊤ ∧
-      ENNReal.HolderTriple N p s ∧ s.toReal⁻¹ - p.toReal⁻¹ = (N : ℝ)⁻¹ := by
-  have hp0 : p ≠ 0 := (zero_lt_one.trans hp).ne'
-  obtain ⟨N₀, hN₀⟩ := ENNReal.exists_inv_nat_lt (tsub_pos_of_lt (ENNReal.inv_lt_one.2 hp)).ne'
-  have hdN : d + 1 < max N₀ (d + 2) := (Nat.lt_succ_self _).trans_le (le_max_right _ _)
-  have hN0 : max N₀ (d + 2) ≠ 0 := (Nat.zero_lt_of_lt hdN).ne'
-  have hNinv : ((max N₀ (d + 2) : ℕ) : ℝ≥0∞)⁻¹ < 1 - p⁻¹ :=
-    (ENNReal.inv_le_inv.2 (by exact_mod_cast le_max_left _ _)).trans_lt hN₀
-  have hNtop : ((max N₀ (d + 2) : ℕ) : ℝ≥0∞)⁻¹ ≠ ⊤ := ENNReal.inv_ne_top.2 (by exact_mod_cast hN0)
-  refine ⟨max N₀ (d + 2), hN0, inv_strictAnti₀ (by positivity) (by exact_mod_cast hdN),
-    _, ENNReal.one_lt_inv.2 (lt_tsub_iff_right.1 hNinv), ENNReal.inv_le_iff_inv_le.2 le_add_self,
-    ENNReal.inv_ne_top.2 ((ENNReal.inv_pos.2 (ENNReal.natCast_ne_top _)).trans_le le_self_add).ne',
-    ⟨by rw [inv_inv]⟩, ?_⟩
-  rw [← ENNReal.toReal_inv, inv_inv, ENNReal.toReal_add hNtop (ENNReal.inv_ne_top.2 hp0),
-    ENNReal.toReal_inv, ENNReal.toReal_inv, ENNReal.toReal_natCast, add_sub_cancel_right]
-
 variable {p : ℝ≥0∞} [Fact (1 ≤ p)]
 
 /-- If `u ∈ W^{2,p}(Ω)` solves `tr (A ∘ D²u) + ⟪b, ∇u⟫ + c u = f`, and its copy in `W^{2,s}(Ω)`,
@@ -141,33 +123,6 @@ private theorem ae_traceCLM_comp_ofExponentLEL_add_inner_add_mul_eq {p s : ℝ�
     value_ofExponentLEL_ae hsp 2 u] with x h₁ h₂ h₃ h₄ h₅
   rw [← h₁, h₃, h₄, h₅, ← h₂, ContinuousLinearMap.sub_comp, map_sub]
   ring
-
-/-- Given a bounded set `Ω` with `closure Ω ⊆ W`, `W` open, and `r₀ > 0`, there are a normalized
-bump of outer radius at most `r₀` with `rOut ≤ 2 rIn` and an open neighbourhood `W'` of
-`closure Ω` such that `B(y, rOut) ⊆ W` for every `y ∈ W'`. -/
-private theorem exists_contDiffBump_and_isOpen_forall_ball_subset {Ω W : Set E}
-    (hΩ : Bornology.IsBounded Ω) (hW : IsOpen W) (hΩW : closure Ω ⊆ W) {r₀ : ℝ} (hr₀ : 0 < r₀) :
-    ∃ φ : ContDiffBump (0 : E), φ.rOut ≤ 2 * φ.rIn ∧ φ.rOut ≤ r₀ ∧ ∃ W' : Set E, IsOpen W' ∧
-      closure Ω ⊆ W' ∧ ∀ y ∈ W', ball y φ.rOut ⊆ W := by
-  obtain ⟨ε, hε, hεW⟩ := hΩ.isCompact_closure.exists_cthickening_subset_open hW hΩW
-  have hρ : 0 < min (ε / 2) r₀ := lt_min (half_pos hε) hr₀
-  refine ⟨⟨min (ε / 2) r₀ / 2, min (ε / 2) r₀, half_pos hρ, half_lt_self hρ⟩,
-    (mul_div_cancel₀ _ two_ne_zero).ge,
-    min_le_right _ _, thickening (ε / 2) (closure Ω), isOpen_thickening,
-    self_subset_thickening (half_pos hε) _, fun y hy => ?_⟩
-  refine (ball_subset_thickening hy _).trans ((thickening_thickening_subset _ _ _).trans
-    ((thickening_mono ?_ _).trans ((thickening_subset_cthickening _ _).trans hεW)))
-  linarith [min_le_left (ε / 2) r₀]
-
-/-- For a function `e` with `e(δ) → 0` as `δ → 0`, a constant `D` and `δ₁ > 0`, some
-`0 < δ ≤ δ₁` has `D e(δ) ≤ 1/2`. -/
-private theorem exists_pos_le_and_mul_le_half {e : ℝ → ℝ} (he : Tendsto e (𝓝 0) (𝓝 0)) (D : ℝ)
-    {δ₁ : ℝ} (hδ₁ : 0 < δ₁) : ∃ δ, (D * e δ ≤ 1 / 2 ∧ δ ≤ δ₁) ∧ 0 < δ := by
-  have h1 : Tendsto (fun δ => D * e δ) (𝓝 0) (𝓝 0) := by simpa using he.const_mul D
-  have hev : ∀ᶠ δ in 𝓝[>] (0 : ℝ), D * e δ ≤ 1 / 2 ∧ δ ≤ δ₁ :=
-    ((h1.eventually (ge_mem_nhds (by norm_num : (0 : ℝ) < 1 / 2))).and
-      (ge_mem_nhds hδ₁)).filter_mono nhdsWithin_le_nhds
-  exact (hev.and (eventually_mem_nhdsWithin (s := Ioi (0 : ℝ)) (a := 0))).exists
 
 /-- **Changing the principal coefficient at a lower exponent.** Let `1 ≤ s ≤ p < ∞` with
 `1/s = 1/N + 1/p`, let `Ω` have finite measure, and let `u ∈ W^{2,p}(Ω)` solve
@@ -286,7 +241,7 @@ theorem
   have : IsFiniteMeasure (volume.restrict (Omega : Set E)) :=
     isFiniteMeasure_restrict.2 hΩ.measure_lt_top.ne
   -- The lower exponent `s`, with `1/s = 1/N + 1/p` and `1/N < 1/(n + 1)`.
-  obtain ⟨N, hN0, hNn, s, hs1, hsp, hs_top, hH, hδs⟩ := exists_holderTriple_natCast hp n
+  obtain ⟨N, hN0, hNn, s, hs1, hsp, hs_top, hH, hδs⟩ := ENNReal.exists_holderTriple_natCast hp n
   have : Fact (1 ≤ s) := ⟨hs1.le⟩
   -- A bump `φ` of radius at most `r₀` and an open neighbourhood `W'` of `closure Ω` with
   -- `B(y, rOut) ⊆ W` on `W'`.
@@ -313,7 +268,10 @@ theorem
   -- The constant of the Hölder inequality from `Lᵖ(Ω)` to `Lˢ(Ω)`.
   set V : ℝ := (volume (Omega : Set E) ^ (1 / s.toReal - 1 / p.toReal)).toReal
   set D : ℝ := max C₁ 0 * (|S| * (max Cs 0 * (n + 1 : ℕ)))
-  obtain ⟨δ, ⟨hDe, hδδ₁⟩, hδ⟩ := exists_pos_le_and_mul_le_half he D hδ₁
+  -- A threshold `0 < δ ≤ δ₁` with `D e(δ) ≤ 1/2`, since `D e(δ) → 0`.
+  obtain ⟨δ, ⟨hDe, hδδ₁⟩, hδ⟩ := ((((he.const_mul D).eventually_le_const
+    (by rw [mul_zero]; norm_num : D * 0 < 1 / 2)).and (ge_mem_nhds hδ₁)).filter_mono
+      nhdsWithin_le_nhds |>.and (self_mem_nhdsWithin (s := Ioi (0 : ℝ)))).exists
   refine ⟨δ, hδ, 2 * max C₁ 0 * (1 + |S| * max Cs 0 * V),
     fun {A} hAm hAΛ hell hAη {b c₀} hb hbβ hc hcκ hc0 u f hu0 heq => ?_⟩
   set Ã := φ.normed volume ⋆[lsmul ℝ ℝ, volume] A
