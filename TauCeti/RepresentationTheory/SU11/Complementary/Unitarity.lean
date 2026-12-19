@@ -9,6 +9,7 @@ public import TauCeti.Analysis.SpecialFunctions.SU11.BoostMatrixElement.Basic
 public import TauCeti.RepresentationTheory.SU11.Complementary.Weight
 import TauCeti.Algebra.Order.Field.Basic
 import TauCeti.Algebra.Ring.Parity
+import TauCeti.Analysis.SpecialFunctions.Trigonometric.Bounds
 import TauCeti.Analysis.SpecialFunctions.SU11.BoostMatrixElement.Symmetry
 import TauCeti.Analysis.SpecialFunctions.SU11.GeneratingFunction
 import TauCeti.Analysis.SpecialFunctions.SU11.Unitarity
@@ -80,7 +81,8 @@ theorem boostMatrixElement_reflect_complementaryWeight {τ : ℝ} (hτ : ∀ m :
     push_cast at h ⊢
     exact h
   have hsin : ((π / Real.sin (π * (τ + 1)) : ℝ) : ℂ) ≠ 0 :=
-    ofReal_ne_zero.2 (div_ne_zero Real.pi_ne_zero (sin_pi_mul_add_one_ne_zero hτ))
+    ofReal_ne_zero.2 (div_ne_zero Real.pi_ne_zero
+      (sin_pi_mul_ne_zero_of_forall_ne_intCast fun m h ↦ hτ (m - 1) (by push_cast; linarith)))
   have hw (k : ℤ) : (complementaryWeight τ k : ℂ) ≠ 0 :=
     ofReal_ne_zero.2 (complementaryWeight_ne_zero hτ k)
   have hs (k : ℤ) : (-1 : ℂ) ^ k ≠ 0 := zpow_ne_zero k (neg_ne_zero.2 one_ne_zero)

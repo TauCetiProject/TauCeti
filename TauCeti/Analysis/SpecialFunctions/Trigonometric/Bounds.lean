@@ -18,12 +18,13 @@ The sine of `x * π / l` is positive for real `0 < x < l` (in particular `sin (�
 real `x > 2`; for `x > 6` it exceeds `cos (π / 6) = √3 / 2`
 (`TauCeti.sqrt_three_div_two_lt_cos_pi_div`).
 The sine of `π * x` is nonzero for nonzero `x ∈ (-1, 1)`, a criterion used to detect nonflat
-Schwarz–Christoffel turns. The sine exceeds `1/2` on `(π/6, 5π/6)`, and the cosine is at least
-`1/2` on `[-π/3, π/3]` (`TauCeti.two_inv_le_cos_of_abs_le`). The sine is nonpositive
-on `[π, 2π]` and negative on `(π, 2π)`. For real `a < 1` the quantity `1 - a sin² θ` is
-positive, a bound `a sin² φ < 1` with `φ ≤ π / 2` gives `a sin² θ < 1` for `|θ| ≤ φ`, and
-`1 - k² ≤ 1 - k² sin² θ ≤ 1` for every real `k`. Jordan's inequality gives `θ ≤ π / 2 * sin θ` on
-`[0, π / 2]`, and `sin (π t) ^ 2 ≤ 4 t (1 - t)` on `[0, 1]`
+Schwarz–Christoffel turns, and for every `x` that is not an integer
+(`TauCeti.sin_pi_mul_ne_zero_of_forall_ne_intCast`). The sine exceeds `1/2` on `(π/6, 5π/6)`,
+and the cosine is at least `1/2` on `[-π/3, π/3]` (`TauCeti.two_inv_le_cos_of_abs_le`). The sine
+is nonpositive on `[π, 2π]` and negative on `(π, 2π)`. For real `a < 1` the quantity
+`1 - a sin² θ` is positive, a bound `a sin² φ < 1` with `φ ≤ π / 2` gives `a sin² θ < 1` for
+`|θ| ≤ φ`, and `1 - k² ≤ 1 - k² sin² θ ≤ 1` for every real `k`. Jordan's inequality gives
+`θ ≤ π / 2 * sin θ` on `[0, π / 2]`, and `sin (π t) ^ 2 ≤ 4 t (1 - t)` on `[0, 1]`
 (`TauCeti.sin_pi_mul_sq_le_four_mul_mul_one_sub`). Cosine is positive strictly between two
 angles in `[-π/2, π/2]`, in either orientation (`TauCeti.cos_pos_of_mem_uIoo`). On
 `(-π / 2, π / 2)` the square of the sine is less than `1`, so `sin (x / 2) ^ 2 < 1` for `|x| < π`.
@@ -226,6 +227,11 @@ theorem sin_pi_mul_ne_zero_of_mem_Ioo_of_ne_zero {x : ℝ}
     sin (π * x) ≠ 0 := by
   rw [Ne, sin_eq_zero_iff_of_lt_of_lt (by nlinarith [hx.1, pi_pos]) (by nlinarith [hx.2, pi_pos])]
   exact mul_ne_zero pi_ne_zero hx0
+
+/-- If `x` is not an integer, then `sin (π * x)` is nonzero. -/
+theorem sin_pi_mul_ne_zero_of_forall_ne_intCast {x : ℝ} (hx : ∀ m : ℤ, x ≠ m) :
+    sin (π * x) ≠ 0 :=
+  sin_ne_zero_iff.2 fun m hm ↦ hx m (mul_left_cancel₀ pi_ne_zero (hm.symm.trans (mul_comm _ _)))
 
 /-- For `0 < x < 1`, the sine of `π * x` is positive. -/
 theorem sin_pi_mul_pos_of_pos_of_lt_one {x : ℝ} (h₀ : 0 < x) (h₁ : x < 1) : 0 < sin (π * x) :=
