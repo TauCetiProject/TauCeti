@@ -51,6 +51,9 @@ exponent `1 < p < ∞` this file proves:
   threshold `δ > 0` such that for every radius `r₀ > 0` one constant serves all fields with
   `η_A(r₀) ≤ δ`. With a drift `‖b‖ ≤ β` the same holds for `p ≥ n + 1`
   (`exists_norm_le_of_traceCLM_comp_iteratedGradient_add_inner_add_mul_eq_of_vmoModulus_le_of_le`).
+  For every `1 < p < ∞`, with a drift, a single-radius estimate whose threshold depends on `r₀`
+  is in `Dirichlet/SmallMeanOscillation.lean`
+  (`exists_norm_le_of_traceCLM_comp_iteratedGradient_add_inner_add_mul_eq_of_vmoModulus_le`).
 * **The normalized threshold estimate, for `p ≥ n + 1`** (in the `TauCeti.PDE` namespace,
   `exists_mul_norm_le_of_traceCLM_comp_iteratedGradient_add_inner_add_mul_eq_of_vmoModulus_le`):
   the threshold estimate with a drift as `λ ‖u‖_{W^{2,p}(Ω)} ≤ C ‖L u‖_{Lᵖ(Ω)}`, for all `λ > 0` at
@@ -556,7 +559,9 @@ global estimate is removed by the Aleksandrov–Bakelman–Pucci estimate with a
 `p` at least the dimension `n + 1`. For every `1 < p < ∞`, with a constant depending on a whole
 VMO modulus, see
 `exists_norm_le_of_traceCLM_comp_iteratedGradient_add_inner_add_mul_eq_of_forall_vmoModulus_le`;
-for a single field of vanishing mean oscillation see
+with a threshold and a constant depending on a single radius `r₀`, see
+`exists_norm_le_of_traceCLM_comp_iteratedGradient_add_inner_add_mul_eq_of_vmoModulus_le`
+in `Dirichlet/SmallMeanOscillation.lean`; for a single field of vanishing mean oscillation see
 `TauCeti.PDE.exists_norm_le_of_traceCLM_comp_iteratedGradient_add_inner_add_mul_eq_of_memVMO`. -/
 theorem exists_norm_le_of_traceCLM_comp_iteratedGradient_add_inner_add_mul_eq_of_vmoModulus_le_of_le
     (hp : 1 < p) (hpn : ((n + 1 : ℕ) : ℝ≥0∞) ≤ p) (hp_top : p ≠ ⊤) {Omega : Opens E}
@@ -955,9 +960,14 @@ almost everywhere on `Ω`. Then every `u ∈ W^{2,p}(Ω) ∩ W^{1,p}_0(Ω)` solv
 
 `‖u‖_{W^{2,p}(Ω)} ≤ C ‖f‖_{Lᵖ(Ω)}`.
 
-The constant depends only on `Ω`, `W`, `p`, `λ`, `Λ`, `β`, `κ` and `η`. For `b = 0` and
-`p ≥ n + 1` it depends on `η` only through one radius `r₀` with `η(r₀)` below a threshold
-(`TauCeti.PDE.exists_norm_le_of_traceCLM_comp_iteratedGradient_add_mul_eq_of_vmoModulus_le`). -/
+The constant depends only on `Ω`, `W`, `p`, `λ`, `Λ`, `β`, `κ` and `η`. For every `p`, with a
+drift, it depends on the coefficients only through `η_A(r₀)` at one radius `r₀`, below a threshold
+depending on `r₀`
+(`exists_norm_le_of_traceCLM_comp_iteratedGradient_add_inner_add_mul_eq_of_vmoModulus_le`, in
+`Dirichlet/SmallMeanOscillation.lean`). For `p ≥ n + 1` the threshold does not depend on `r₀`
+(`exists_norm_le_of_traceCLM_comp_iteratedGradient_add_inner_add_mul_eq_of_vmoModulus_le_of_le`,
+and `TauCeti.PDE.exists_norm_le_of_traceCLM_comp_iteratedGradient_add_mul_eq_of_vmoModulus_le`
+for `b = 0`). -/
 theorem
     exists_norm_le_of_traceCLM_comp_iteratedGradient_add_inner_add_mul_eq_of_forall_vmoModulus_le
     (hp : 1 < p) (hp_top : p ≠ ⊤) {Omega : Opens E}
