@@ -72,22 +72,20 @@ theorem contMDiff_chartTestSection_ofSupportedIn :
     refine hev.congr_of_eventuallyEq ?_
     filter_upwards [continuous_snd.continuousAt.preimage_mem_nhds
       (c.open_source.mem_nhds hsrc)] with z hz
-    rw [e.chartTestSection_apply_of_mem c hc hce _ hz,
-      ← e.continuousLinearMapAt_apply_of_mem (R := ℝ) (hce hz),
-      e.continuousLinearMapAt_symmL (hce hz), TestFunction.coe_ofSupportedIn,
-      coe_toContDiffMapSupportedIn]
+    -- `continuousLinearMapAt_chartTestSection` reads the section back in the frame `e`.
+    rw [← e.continuousLinearMapAt_apply_of_mem (R := ℝ) (hce hz),
+      e.continuousLinearMapAt_chartTestSection c hc hce _ hz]
+    simp
   · -- Off the compact set `c.symm '' L`, every member of the family vanishes.
     have hclosed : IsClosed (c.symm '' L) :=
       (L.isCompact.image_of_continuousOn (c.continuousOn_symm.mono hL)).isClosed
-    refine ((Bundle.contMDiff_zeroSection ℝ V).comp contMDiff_snd z₀).congr_of_eventuallyEq ?_
+    refine ((0 : Cₛ^ℓ⟮I; F, V⟯).contMDiff.comp contMDiff_snd z₀).congr_of_eventuallyEq ?_
     filter_upwards [continuous_snd.continuousAt.preimage_mem_nhds
       (hclosed.isOpen_compl.mem_nhds hx)] with z hz
     by_cases hzs : z.2 ∈ c.source
     · have hcz : c z.2 ∉ (L : Set E) := fun h ↦ hz ⟨c z.2, h, c.left_inv hzs⟩
-      rw [e.chartTestSection_apply_of_mem c hc hce _ hzs, TestFunction.coe_ofSupportedIn,
-        coe_toContDiffMapSupportedIn,
-        TauCeti.NormedContDiffMapSupportedIn.zero_on_compl z.1 hcz, Pi.zero_apply, map_zero,
-        Function.comp_apply, zeroSection]
-    · rw [e.chartTestSection_apply_of_notMem c hc hce _ hzs, Function.comp_apply, zeroSection]
+      simp [e.chartTestSection_apply_of_mem c hc hce _ hzs,
+        TauCeti.NormedContDiffMapSupportedIn.zero_on_compl z.1 hcz]
+    · simp [e.chartTestSection_apply_of_notMem c hc hce _ hzs]
 
 end Bundle.Trivialization
