@@ -54,7 +54,7 @@ theorem euler_log_factor_bound {r : ℝ} (hr1 : r < 1)
     ‖Complex.log (1 - u)‖ ≤ ((1 - r)⁻¹ + 1) * ‖u‖ := by
   have hut : ‖u‖ < 1 := hu.trans_lt hr1
   have hden : 0 < 1 - r := by linarith
-  have hdenu : 0 < 1 - ‖u‖ := by linarith
+  have _hdenu : 0 < 1 - ‖u‖ := by linarith
   have hbase : ‖Complex.log (1 - u)‖ ≤ ‖u‖ ^ 2 * (1 - ‖u‖)⁻¹ / 2 + ‖u‖ := by
     simpa only [norm_neg, sub_eq_add_neg] using
       Complex.norm_log_one_add_le (z := -u) (by simpa only [norm_neg] using hut)
@@ -74,8 +74,8 @@ theorem euler_log_term_bound (b : ℕ → ℕ) {C r : ℝ} (d : ℕ)
     ‖eulerLogTerm b n z‖ ≤
       (C * ((1 - r)⁻¹ + 1)) * (((n + 1 : ℕ) : ℝ) ^ d * r ^ (n + 1)) := by
   have hC : 0 ≤ C := (Nat.cast_nonneg (b 1) : (0 : ℝ) ≤ _).trans (by simpa using hb 0)
-  have hr0 : 0 ≤ r := (norm_nonneg z).trans hz
-  have hden : 0 < 1 - r := by linarith
+  have _hr0 : 0 ≤ r := (norm_nonneg z).trans hz
+  have _hden : 0 < 1 - r := by linarith
   have hpower : ‖z ^ (n + 1)‖ ≤ r := by
     rw [norm_pow]
     exact (pow_le_of_le_one (norm_nonneg z) (hz.trans hr1.le) n.succ_ne_zero).trans hz
@@ -100,10 +100,9 @@ theorem euler_log_hasSumUniformlyOn (b : ℕ → ℕ) {C r : ℝ} (d : ℕ)
     (hb : ∀ n : ℕ, (b (n + 1) : ℝ) ≤ C * ((n + 1 : ℕ) : ℝ) ^ d) :
     HasSumUniformlyOn (eulerLogTerm b)
       (fun z : ℂ ↦ ∑' n : ℕ, eulerLogTerm b n z) {z : ℂ | ‖z‖ ≤ r} := by
-  have hC : 0 ≤ C := (Nat.cast_nonneg (b 1) : (0 : ℝ) ≤ _).trans (by simpa using hb 0)
+  have _hC : 0 ≤ C := (Nat.cast_nonneg (b 1) : (0 : ℝ) ≤ _).trans (by simpa using hb 0)
   by_cases hr0 : 0 ≤ r
-  ·
-    have hu : Summable (fun n : ℕ ↦ ((n + 1 : ℕ) : ℝ) ^ d * r ^ (n + 1)) :=
+  · have hu : Summable (fun n : ℕ ↦ ((n + 1 : ℕ) : ℝ) ^ d * r ^ (n + 1)) :=
       (summable_pow_mul_geometric_of_norm_lt_one (R := ℝ) d
         (by simpa [Real.norm_eq_abs, abs_of_nonneg hr0] using hr1)).comp_injective
           Nat.succ_injective
@@ -122,7 +121,7 @@ theorem euler_log_summableLocallyUniformlyOn (b : ℕ → ℕ) {C : ℝ} (d : �
   intro z hz
   change ‖z‖ < 1 at hz
   let r : ℝ := (‖z‖ + 1) / 2
-  have hr0 : 0 ≤ r := by dsimp [r]; positivity
+  have _hr0 : 0 ≤ r := by dsimp [r]; positivity
   have hr1 : r < 1 := by dsimp [r]; linarith
   have hzr : ‖z‖ < r := by dsimp [r]; linarith
   refine ⟨{w : ℂ | ‖w‖ ≤ r}, ?_,
@@ -231,8 +230,7 @@ theorem eulerReciprocal_holomorphic_ne_zero {h : ℝ} (hh : 0 < h) (b : ℕ → 
     DifferentiableOn ℂ (eulerReciprocal h b K ∘ UpperHalfPlane.ofComplex)
       {z : ℂ | 0 < z.im} ∧ ∀ τ : UpperHalfPlane, eulerReciprocal h b K τ ≠ 0 := by
   constructor
-  ·
-    have hprod := eulerProduct_differentiableOn b d hb
+  · have hprod := eulerProduct_differentiableOn b d hb
     have hopen : IsOpen {z : ℂ | ‖z‖ < 1} := isOpen_lt continuous_norm continuous_const
     have hg : DifferentiableOn ℂ (fun z : ℂ ↦
         (eulerProduct b (Function.Periodic.qParam h z))⁻¹ /
@@ -313,7 +311,7 @@ theorem eulerProduct_hasProdLocallyUniformlyOn (b : ℕ → ℕ) {C : ℝ} (d : 
   intro z hz
   change ‖z‖ < 1 at hz
   let r : ℝ := (‖z‖ + 1) / 2
-  have hr0 : 0 ≤ r := by dsimp [r]; positivity
+  have _hr0 : 0 ≤ r := by dsimp [r]; positivity
   have hr1 : r < 1 := by dsimp [r]; linarith
   have hzr : ‖z‖ < r := by dsimp [r]; linarith
   refine ⟨{w : ℂ | ‖w‖ ≤ r}, ?_, eulerProduct_tendstoUniformlyOn b d hr1 hb⟩
