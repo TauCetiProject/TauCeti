@@ -243,21 +243,26 @@ theorem developingMap_interior {n : ℕ} {R : Type*} [CommRing R] [LT R]
 theorem cast_devRayInt {R : Type*} [CommRing R] {n : ℕ} (d : ZMod n → ℤ) (z : ℤ) :
     (fun t ↦ (devRayInt d z t : R)) =
       ((devMatrixInt d z : SL(2, R)) : Matrix (Fin 2) (Fin 2) R) *ᵥ ![0, 1] := by
-  rw [devRayInt, cast_mulVec, ← Function.comp_def, Matrix.comp_vec2, Int.cast_zero, Int.cast_one]
+  rw [devRayInt, cast_mulVec]
+  congr 1
+  simpa [Function.comp_def] using Matrix.comp_vec2 (Int.cast : ℤ → R) 0 1
 
 theorem cast_devRayInt_sub_one {R : Type*} [CommRing R] {n : ℕ} (d : ZMod n → ℤ) (z : ℤ) :
     (fun t ↦ (devRayInt d (z - 1) t : R)) =
       ((devMatrixInt d z : SL(2, R)) : Matrix (Fin 2) (Fin 2) R) *ᵥ ![1, 0] := by
-  rw [devRayInt_sub_one_eq, cast_mulVec, ← Function.comp_def, Matrix.comp_vec2,
-    Int.cast_one, Int.cast_zero]
+  rw [devRayInt_sub_one_eq, cast_mulVec]
+  congr 1
+  simpa [Function.comp_def] using Matrix.comp_vec2 (Int.cast : ℤ → R) 1 0
 
 theorem cast_devRayInt_add_one {R : Type*} [CommRing R] {n : ℕ}
     (d : ZMod n → ℤ) (z : ℤ) :
     (fun t ↦ (devRayInt d (z + 1) t : R)) =
       ((devMatrixInt d z : SL(2, R)) : Matrix (Fin 2) (Fin 2) R) *ᵥ
         ![-1, -(affineWeight d (z : ZMod n) : R)] := by
-  rw [devRayInt_add_one_eq, cast_mulVec, ← Function.comp_def, Matrix.comp_vec2]
-  simp
+  rw [devRayInt_add_one_eq, cast_mulVec]
+  congr 1
+  simpa [Function.comp_def] using
+    Matrix.comp_vec2 (Int.cast : ℤ → R) (-1) (-affineWeight d z)
 
 /-- For `1 < n` and `p ∈ openStar z`, the developing map applies `devMatrixInt d z` to the
 chart coordinates of the projected point `p.proj n` at the ray `(z : ZMod n)`. -/
