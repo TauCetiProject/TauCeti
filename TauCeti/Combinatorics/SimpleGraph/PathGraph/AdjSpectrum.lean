@@ -14,6 +14,7 @@ import TauCeti.LinearAlgebra.Eigenspace.Matrix
 import TauCeti.NumberTheory.Real.GoldenRatio
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Chebyshev.RootsExtrema
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Chebyshev.Extremal
+import Mathlib.Analysis.SpecialFunctions.Trigonometric.Complex
 
 /-!
 # The adjacency spectrum of the path
@@ -31,6 +32,8 @@ exhaust the spectrum.
 ## Main results
 
 - `TauCeti.pathSinVec` : the `j`-th sine vector of `pathGraph n`.
+- `TauCeti.sum_sq_pathSinVec` : for `1 ≤ j ≤ n`, the squared norm of `pathSinVec n j` is
+  `(n + 1) / 2`.
 - `TauCeti.strictAntiOn_two_mul_cos_pi_mul_add_one_div` : the eigenvalue parametrization
   `j ↦ 2 cos (π (j + 1) / (n + 1))` is strictly antitone on its index range.
 - `SimpleGraph.adjMatrix_pathGraph_mulVec_pathSinVec` : the sine vectors are eigenvectors.
@@ -86,6 +89,49 @@ theorem pathSinVec_ne_zero {n j : ℕ} (hj0 : 1 ≤ j) (hjn : j ≤ n) : pathSin
     have : (j : ℝ) ≤ n := by exact_mod_cast hjn
     nlinarith [pi_pos]
   linarith [sin_pos_of_pos_of_lt_pi hpos hlt]
+
+/-- For `1 ≤ j ≤ n`, the sine vector `pathSinVec n j` has squared norm `(n + 1) / 2`. -/
+theorem sum_sq_pathSinVec {n j : ℕ} (hj0 : 1 ≤ j) (hjn : j ≤ n) :
+    ∑ x : Fin n, pathSinVec n j x ^ 2 = ((n : ℝ) + 1) / 2 := by
+  set θ : ℝ := π * j / (n + 1) with hθ
+  have hn1 : (0 : ℝ) < (n : ℝ) + 1 := by positivity
+  have hθpos : 0 < θ := by
+    have : (0 : ℝ) < j := by exact_mod_cast hj0
+    positivity
+  have hθlt : θ < π := by
+    rw [hθ, div_lt_iff₀ hn1]
+    have : (j : ℝ) < n + 1 := by exact_mod_cast Nat.lt_succ_of_le hjn
+    nlinarith [Real.pi_pos]
+  have hsin : 0 < sin θ := sin_pos_of_pos_of_lt_pi hθpos hθlt
+  have hcos : ∑ m ∈ range n, cos (2 * θ * (m + 1)) = -1 := by
+    have hk : ((n : ℝ) + 1) * θ = π * j := by
+      rw [hθ]; field_simp
+    have h := Real.sin_mul_sum_cos n (2 * θ) (2 * θ)
+    have h1 : (n : ℝ) * (2 * θ) / 2 = j * π - θ := by linear_combination hk
+    have h2 : ((n : ℝ) - 1) * (2 * θ) / 2 + 2 * θ = j * π := by linear_combination hk
+    have h3 : 2 * θ / 2 = θ := by ring
+    have hsum : ∑ i ∈ range n, cos (2 * θ * i + 2 * θ) =
+        ∑ m ∈ range n, cos (2 * θ * (m + 1)) :=
+      sum_congr rfl fun i _ => by congr 1; ring
+    have hsq : ((-1 : ℝ) ^ j) * (-1) ^ j = 1 := by
+      rw [← mul_pow]; norm_num
+    rw [h1, h2, h3, hsum, sin_sub, sin_nat_mul_pi, cos_nat_mul_pi, zero_mul, zero_sub] at h
+    have h' : sin θ * (∑ m ∈ range n, cos (2 * θ * (m + 1)) + 1) = 0 := by
+      linear_combination h - (sin θ) * hsq
+    rcases mul_eq_zero.mp h' with h0 | h0
+    · exact absurd h0 (by positivity)
+    · linarith
+  have hz : ∀ x : Fin n, pathSinVec n j x ^ 2 = sin (θ * (((x : ℕ) : ℝ) + 1)) ^ 2 :=
+    fun x => rfl
+  simp_rw [hz]
+  rw [Fin.sum_univ_eq_sum_range (fun m => sin (θ * ((m : ℝ) + 1)) ^ 2) n]
+  have hsq : ∀ m ∈ range n, sin (θ * ((m : ℝ) + 1)) ^ 2 =
+      1 / 2 - cos (2 * θ * (m + 1)) / 2 := by
+    intro m _
+    rw [sin_sq_eq_half_sub]; ring_nf
+  rw [sum_congr rfl hsq, sum_sub_distrib, ← sum_div, ← sum_div, hcos]
+  simp
+  ring
 
 /-- The eigenvalue parametrization of the path is strictly antitone on its index range:
 `j ↦ 2 cos (π (j + 1) / (n + 1))` decreases strictly for `j ≤ n`. The angles are the
