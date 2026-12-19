@@ -291,12 +291,18 @@ theorem loopChainToGroupAlgebra_barraudCorneaCocycle_m_prod_right
     map_finsum _ (Set.toFinite _), ← finsum_comp_equiv φ]
   refine finsum_congr fun u ↦ ?_
   obtain ⟨hu, hs, -⟩ := hX.mem_morseTrajectorySlice.1 u.property
+  -- `φ u` is the trajectory `(u, q)` of the product.
+  have hz : ((u : M), (q : N)) ∈ (hX.prod hY).morseTrajectorySlice ((p : M), (q : N))
+      ((p' : M), (q : N)) :=
+    hX.morseTrajectorySlice_prod_right hY q.property p p' ▸ Set.mem_image_of_mem _ u.property
+  rw [show φ u = ⟨_, hz⟩ from
+    Subtype.ext (hX.coe_morseTrajectorySliceProdRightEquiv_apply hY q.property u)]
   rw [MonoidAlgebra.mapDomainRingHom_apply, MonoidAlgebra.mapDomain_single, hS hPQ, hS₁ hpp',
     Equiv.apply_symm_apply, Equiv.apply_symm_apply]
   congr 1
   · -- The class of the image of the trajectory has coordinates its class in `Y₁` and `1`.
     refine (congrArg (·⁻¹) (hX.fromPath_cast_map_trajectoryPathClass_prod_right hY u
-      (φ u).property (hθ (e.symm (p, q))) (hθ (e.symm (p', q))))).trans ?_
+      hz (hθ (e.symm (p, q))) (hθ (e.symm (p', q))))).trans ?_
     rw [← map_inv, Prod.inv_mk, inv_one, MonoidHom.comp_apply, MonoidHom.inl_apply,
       MulEquiv.coe_toMonoidHom]
   · exact congrArg _ (trajectorySign_prod_right (hX := hX) (hY := hY)
@@ -364,12 +370,18 @@ theorem loopChainToGroupAlgebra_barraudCorneaCocycle_m_prod_left
     map_finsum _ (Set.toFinite _), smul_finsum' _ (Set.toFinite _), ← finsum_comp_equiv φ]
   refine finsum_congr fun w ↦ ?_
   obtain ⟨hu, hs, -⟩ := hY.mem_morseTrajectorySlice.1 w.property
+  -- `φ w` is the trajectory `(p, w)` of the product.
+  have hz : ((p : M), (w : N)) ∈ (hX.prod hY).morseTrajectorySlice ((p : M), (q : N))
+      ((p : M), (q' : N)) :=
+    hX.morseTrajectorySlice_prod_left hY p.property q q' ▸ Set.mem_image_of_mem _ w.property
+  rw [show φ w = ⟨_, hz⟩ from
+    Subtype.ext (hX.coe_morseTrajectorySliceProdLeftEquiv_apply hY p.property w)]
   rw [MonoidAlgebra.mapDomainRingHom_apply, MonoidAlgebra.mapDomain_single,
     MonoidAlgebra.smul_single, hS hPQ, hS₂ hqq', Equiv.apply_symm_apply, Equiv.apply_symm_apply]
   congr 1
   · -- The class of the image of the trajectory has coordinates `1` and its class in `Y₂`.
     refine (congrArg (·⁻¹) (hX.fromPath_cast_map_trajectoryPathClass_prod_left hY w
-      (φ w).property (hθ (e.symm (p, q))) (hθ (e.symm (p, q'))))).trans ?_
+      hz (hθ (e.symm (p, q))) (hθ (e.symm (p, q'))))).trans ?_
     rw [← map_inv, Prod.inv_mk, inv_one, MonoidHom.comp_apply, MonoidHom.inr_apply,
       MulEquiv.coe_toMonoidHom]
   · refine (congrArg (Int.cast : ℤ → R) (trajectorySign_prod_left (hX := hX) (hY := hY)

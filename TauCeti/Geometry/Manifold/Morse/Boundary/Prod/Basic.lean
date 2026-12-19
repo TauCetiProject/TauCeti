@@ -242,9 +242,6 @@ theorem morseTrajectorySlice_prod_right {y : N} (hy : y ∈ criticalPoints 𝓘(
 
 /-- The trajectories of `Y` from `q` to `q'` as the trajectories of the product field `(X, Y)` from
 `(x, q)` to `(x, q')`, for a critical point `x` of `f` (`morseTrajectorySlice_prod_left`). -/
--- The body is exposed: the trajectory of the product attached to `w` must reduce to `(x, w)`, the
--- point at which the path classes and transports of the product are computed.
-@[expose]
 noncomputable def morseTrajectorySliceProdLeftEquiv {x : M} (hx : x ∈ criticalPoints 𝓘(ℝ, E) f)
     (q q' : N) :
     hY.morseTrajectorySlice q q' ≃ (hX.prod hY).morseTrajectorySlice (x, q) (x, q') :=
@@ -256,12 +253,10 @@ noncomputable def morseTrajectorySliceProdLeftEquiv {x : M} (hx : x ∈ critical
 theorem coe_morseTrajectorySliceProdLeftEquiv_apply {x : M}
     (hx : x ∈ criticalPoints 𝓘(ℝ, E) f) {q q' : N} (w : hY.morseTrajectorySlice q q') :
     (hX.morseTrajectorySliceProdLeftEquiv hY hx q q' w : M × N) = (x, (w : N)) :=
-  rfl
+  (rfl)
 
 /-- The trajectories of `X` from `p` to `p'` as the trajectories of the product field `(X, Y)` from
 `(p, y)` to `(p', y)`, for a critical point `y` of `g` (`morseTrajectorySlice_prod_right`). -/
--- The body is exposed for the same reason as that of `morseTrajectorySliceProdLeftEquiv`.
-@[expose]
 noncomputable def morseTrajectorySliceProdRightEquiv {y : N}
     (hy : y ∈ criticalPoints 𝓘(ℝ, E') g) (p p' : M) :
     hX.morseTrajectorySlice p p' ≃ (hX.prod hY).morseTrajectorySlice (p, y) (p', y) :=
@@ -273,7 +268,7 @@ noncomputable def morseTrajectorySliceProdRightEquiv {y : N}
 theorem coe_morseTrajectorySliceProdRightEquiv_apply {y : N}
     (hy : y ∈ criticalPoints 𝓘(ℝ, E') g) {p p' : M} (x : hX.morseTrajectorySlice p p') :
     (hX.morseTrajectorySliceProdRightEquiv hY hy p p' x : M × N) = ((x : M), y) :=
-  rfl
+  (rfl)
 
 omit hX hY in
 /-- **No trajectory of index one moves both components.** For Morse–Smale `X` and `Y`, if the
