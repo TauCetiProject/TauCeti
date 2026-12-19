@@ -68,9 +68,10 @@ namespace PeriodPair
 variable (L : PeriodPair)
 
 /-- The **sigma product** `σ_D(z) = ∏_w σ(z - w) ^ D(w)` of a divisor `D`, the product over the
-support of `D`; for `D = 0` it is `1`. Its divisor is `D` repeated periodically
+support of `D`. For `D = 0` it is `1`. Its order at `z` is the sum of multiplicities modulo `Λ`
 (`PeriodPair.meromorphicOrderAt_sigmaProduct`). At a point `z` with `z - w ∈ Λ` for some `w` with
-`D(w) < 0` its value is `0`, by the convention `0⁻¹ = 0`; such points are poles. -/
+`D(w) < 0` its value is `0` by the convention `0⁻¹ = 0`. Such a point is a pole only when the
+sum of multiplicities is negative. -/
 def sigmaProduct (D : ℂ →₀ ℤ) (z : ℂ) : ℂ :=
   D.prod fun w n ↦ L.weierstrassSigma (z - w) ^ n
 
@@ -78,16 +79,34 @@ theorem sigmaProduct_def (D : ℂ →₀ ℤ) (z : ℂ) :
     L.sigmaProduct D z = D.prod fun w n ↦ L.weierstrassSigma (z - w) ^ n :=
   (rfl)
 
+@[simp]
+theorem sigmaProduct_zero : L.sigmaProduct 0 = 1 := by
+  funext z
+  simp [sigmaProduct_def]
+
+@[simp]
+theorem sigmaProduct_single (w : ℂ) (n : ℤ) (z : ℂ) :
+    L.sigmaProduct (Finsupp.single w n) z = L.weierstrassSigma (z - w) ^ n := by
+  rw [sigmaProduct_def, Finsupp.prod_single_index (by simp)]
+
+/-- Addition of divisors multiplies sigma products away from zeros of the factors.
+At a zero, opposite nonzero exponents can cancel on the left while both factors vanish. -/
+theorem sigmaProduct_add (D E : ℂ →₀ ℤ) (z : ℂ)
+    (h : ∀ w ∈ D.support ∪ E.support, L.weierstrassSigma (z - w) ≠ 0) :
+    L.sigmaProduct (D + E) z = L.sigmaProduct D z * L.sigmaProduct E z := by
+  simp only [sigmaProduct_def]
+  exact Finsupp.prod_add_index (by simp) fun w hw _ _ ↦ zpow_add₀ (h w hw) _ _
+
+theorem sigmaProduct_neg (D : ℂ →₀ ℤ) :
+    L.sigmaProduct (-D) = (L.sigmaProduct D)⁻¹ := by
+  funext z
+  simp [sigmaProduct_def, Finsupp.prod, zpow_neg, Finset.prod_inv_distrib]
+
 /-- The sigma product is the product of the functions `z ↦ σ(z - w) ^ D(w)`. -/
 theorem sigmaProduct_eq_prod (D : ℂ →₀ ℤ) :
     L.sigmaProduct D = ∏ w ∈ D.support, (fun z ↦ L.weierstrassSigma (z - w)) ^ D w := by
   ext z
   simp [sigmaProduct_def, Finsupp.prod]
-
-/-- `z ↦ σ(z - w)` is analytic everywhere. -/
-theorem analyticAt_weierstrassSigma_sub (w z : ℂ) :
-    AnalyticAt ℂ (fun u ↦ L.weierstrassSigma (u - w)) z := by
-  simpa [sub_eq_add_neg] using L.analyticAt_weierstrassSigma_mul_add 1 (-w) z
 
 /-- The sigma product is meromorphic on `ℂ`. -/
 theorem meromorphic_sigmaProduct (D : ℂ →₀ ℤ) : Meromorphic (L.sigmaProduct D) := by
@@ -133,9 +152,8 @@ theorem sigmaProduct_add_coe {D : ℂ →₀ ℤ} (hD : (D.sum fun _ n ↦ n) = 
     simpa [Finsupp.sum] using congrArg (fun n : ℤ ↦ (n : ℂ)) hD
   have hsum : ∑ w ∈ D.support, (D w : ℂ) * (B + η * (z - w)) =
       -(η * ∑ w ∈ D.support, (D w : ℂ) * w) := by
-    rw [Finset.sum_congr rfl fun w _ ↦ show (D w : ℂ) * (B + η * (z - w)) =
-        (B + η * z) * D w - η * (D w * w) by ring, Finset.sum_sub_distrib, ← Finset.mul_sum,
-      ← Finset.mul_sum, hD', mul_zero, zero_sub]
+    simp only [mul_sub, ← add_sub_assoc, mul_left_comm (D _ : ℂ) η,
+      Finset.sum_sub_distrib, ← Finset.sum_mul, ← Finset.mul_sum, hD', zero_mul, zero_sub]
   simp only [sigmaProduct_def, Finsupp.prod, Finsupp.sum, hterm, Finset.prod_mul_distrib,
     ← exp_sum, hsum]
 
@@ -148,6 +166,7 @@ theorem isEllipticFunction_exp_mul_sigmaProduct {D : ℂ →₀ ℤ} (hD : (D.su
     (L.meromorphic_sigmaProduct D z), fun l hl z ↦ ?_⟩
   -- The multiplier is `exp(η(s) l - η(l) s) = 1`, by Legendre's relation.
   have h := L.exp_quasiPeriod_mul_sub_quasiPeriod_mul s ⟨l, hl⟩
+  -- Reduce the coercion of the lattice element ⟨l, hl⟩ to l.
   simp only at h
   rw [L.sigmaProduct_add_coe hD z ⟨l, hl⟩, hs, ← mul_assoc, ← exp_add,
     show L.quasiPeriod s * (z + l) + -(L.quasiPeriod ⟨l, hl⟩ * s) =
