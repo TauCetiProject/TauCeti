@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Distribution.Sobolev
 public import TauCeti.Analysis.Distribution.SchwartzSpace.Fourier
 public import TauCeti.Analysis.Fourier.RieszDerivative.L2
+public import TauCeti.Analysis.Sobolev.BesselPotential.ComplexOrder
 import TauCeti.Analysis.Sobolev.BesselPotential.Multiplication
 
 /-!
@@ -16,7 +17,9 @@ import TauCeti.Analysis.Sobolev.BesselPotential.Multiplication
 The order-`s` Bessel derivative `SchwartzMap.besselDeriv s` is the Fourier multiplier with symbol
 `⟨ξ⟩ ^ s = (1 + ‖ξ‖ ^ 2) ^ (s / 2)` on Schwartz space. It is Mathlib's Bessel potential
 `TemperedDistribution.besselPotential` restricted to Schwartz functions
-(`SchwartzMap.besselPotential_toTemperedDistributionCLM_eq_besselDeriv`), so with Mathlib's
+(`SchwartzMap.besselPotential_toTemperedDistributionCLM_eq_besselDeriv`) and the real-order case of
+the complex-order Bessel potential `SchwartzMap.besselPotentialCLM`
+(`SchwartzMap.besselPotentialCLM_ofReal_eq_besselDeriv`), so with Mathlib's
 normalization of the Fourier transform it is `(1 - (2π)⁻² Δ) ^ (s / 2)`, not `(1 - Δ) ^ (s / 2)`.
 Unlike the Riesz derivative `SchwartzMap.rieszDeriv`, whose symbol `(2π‖ξ‖) ^ s` is singular at the
 origin, the Bessel derivative maps Schwartz space to itself at every real order, and the `H^{s,p}`
@@ -28,6 +31,8 @@ norm of a Schwartz function `f` is the `Lᵖ` norm of `J^s f`.
   Schwartz space.
 * `SchwartzMap.fourier_besselDeriv_apply`: on the Fourier side, `J^s` is multiplication by
   `⟨ξ⟩ ^ s`.
+* `SchwartzMap.besselPotentialCLM_ofReal_eq_besselDeriv`: `J^s` is the complex-order Bessel
+  potential at the real order `s`.
 * `SchwartzMap.besselDeriv_zero`, `SchwartzMap.besselDeriv_besselDeriv`: `J⁰ = 1` and
   `J^s J^t = J^{s + t}`.
 * `SchwartzMap.besselDeriv_two`: `J² = 1 - (2π)⁻² Δ`.
@@ -80,6 +85,11 @@ theorem fourier_besselDeriv_apply (s : ℝ) (f : 𝓢(E, F)) (ξ : E) :
 theorem besselPotential_toTemperedDistributionCLM_eq_besselDeriv (s : ℝ) (f : 𝓢(E, F)) :
     besselPotential E F s (f : 𝓢'(E, F)) = (besselDeriv s f : 𝓢'(E, F)) :=
   besselPotential_toTemperedDistributionCLM_eq s f
+
+/-- At a real order `s`, the complex-order Bessel potential is the Bessel derivative. -/
+theorem besselPotentialCLM_ofReal_eq_besselDeriv (s : ℝ) :
+    besselPotentialCLM (E := E) (F := F) (s : ℂ) = besselDeriv s :=
+  besselPotentialCLM_ofReal s
 
 /-- Bessel derivatives commute with the Laplacian: `J^s (Δ f) = Δ (J^s f)`. -/
 theorem besselDeriv_laplacian (s : ℝ) (f : 𝓢(E, F)) :
