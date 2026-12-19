@@ -62,6 +62,9 @@ not treated in this file.
   a torus is charting if it is Zariski-locally everything; hence `h_R` is charting in itself for an
   algebra `R` étale over a torus, for instance the torus
   (`TauCeti.FunctorOfPoints.isChartingSubfunctor_top_yoneda_obj_away_prod_X`).
+* `TauCeti.FunctorOfPoints.EtaleChart.ofIso`: a chart carried along an isomorphism of presheaves;
+  and `TauCeti.FunctorOfPoints.EtaleChart.isChartingSubfunctor_top`: a presheaf with a chart étale
+  over a torus whose locus is everything is charting in itself.
 
 ## References
 
@@ -337,6 +340,47 @@ theorem EtaleChart.isChartingSubfunctor_locus {F : (CommAlgCat.{u} k)ᵒᵖᵒ�
     IsChartingSubfunctor c.locus :=
   ⟨h, fun _ _ hP ↦ hP d c hc _ c.locusCorepresentableBy⟩
 
+/-- A presheaf with an étale chart whose coordinates are units and whose locus is everything is
+charting in itself. -/
+theorem EtaleChart.isChartingSubfunctor_top {F : (CommAlgCat.{u} k)ᵒᵖᵒᵖ ⥤ Type u} {d : ℕ}
+    (c : EtaleChart F d) (hc : ∀ i, IsUnit (c.coord i)) (h : c.locus = ⊤) :
+    IsChartingSubfunctor (⊤ : Subfunctor F) := by
+  have := c.isChartingSubfunctor_locus hc (by
+    rw [h]
+    exact Subfunctor.isZariskiLocallyTop_top.mono fun _ _ _ ↦
+      (Subfunctor.mem_whiskerLeft_obj_iff _ _ _).2 (Set.mem_univ _))
+  rwa [h] at this
+
+/-- An étale chart carried along an isomorphism of presheaves `F ≅ G`: the same algebra and
+coordinates, with the point moved along the isomorphism. -/
+@[expose] noncomputable def EtaleChart.ofIso {F G : (CommAlgCat.{u} k)ᵒᵖᵒᵖ ⥤ Type u} {d : ℕ}
+    (c : EtaleChart F d) (e : F ≅ G) : EtaleChart G d where
+  R := c.R
+  coord := c.coord
+  etale_aeval := c.etale_aeval
+  pt := e.hom.app _ c.pt
+  isOpenImmersion := by
+    rw [← yonedaEquiv_symm_naturality_right]
+    exact c.isOpenImmersion.comp (.of_isIso _)
+
+/-- Carrying a chart along an isomorphism keeps its coordinates. -/
+@[simp]
+lemma EtaleChart.ofIso_coord {F G : (CommAlgCat.{u} k)ᵒᵖᵒᵖ ⥤ Type u} {d : ℕ}
+    (c : EtaleChart F d) (e : F ≅ G) : (c.ofIso e).coord = c.coord :=
+  rfl
+
+/-- A chart whose locus is everything still covers everything when carried along an
+isomorphism. -/
+lemma EtaleChart.locus_ofIso_eq_top {F G : (CommAlgCat.{u} k)ᵒᵖᵒᵖ ⥤ Type u} {d : ℕ}
+    (c : EtaleChart F d) (e : F ≅ G) (h : c.locus = ⊤) : (c.ofIso e).locus = ⊤ := by
+  refine top_le_iff.1 fun X y _ ↦ ?_
+  obtain ⟨φ, hφ⟩ := c.mem_locus_obj_iff.1 (h ▸ Set.mem_univ (e.inv.app X y) :
+    e.inv.app X y ∈ c.locus.obj (op (op X.unop.unop)))
+  refine (EtaleChart.mem_locus_obj_iff _).2 ⟨φ, ?_⟩
+  change G.map φ.op.op (e.hom.app _ c.pt) = y
+  rw [← NatTrans.naturality_apply, hφ]
+  exact e.inv_hom_id_app_apply X y
+
 /-! ### Charts of affine schemes -/
 
 section Yoneda
@@ -472,12 +516,8 @@ theorem hasAtlas_yoneda_obj_of_span_eq_top {s : Set R} (hspan : Ideal.span s = �
 through coordinates that are units of `R` (étale over a torus) is charting in itself. -/
 theorem isChartingSubfunctor_top_yoneda_obj (x : Fin d → R)
     (hx : (MvPolynomial.aeval (R := k) x).toRingHom.Etale) (hu : ∀ i, IsUnit (x i)) :
-    IsChartingSubfunctor (⊤ : Subfunctor (yoneda.obj (op R))) := by
-  have := (EtaleChart.ofEtale R x hx).isChartingSubfunctor_locus hu (by
-    rw [EtaleChart.locus_ofEtale]
-    exact Subfunctor.isZariskiLocallyTop_top.mono fun _ _ _ ↦
-      (Subfunctor.mem_whiskerLeft_obj_iff _ _ _).2 (Set.mem_univ _))
-  rwa [EtaleChart.locus_ofEtale] at this
+    IsChartingSubfunctor (⊤ : Subfunctor (yoneda.obj (op R))) :=
+  (EtaleChart.ofEtale R x hx).isChartingSubfunctor_top hu (EtaleChart.locus_ofEtale R x hx)
 
 end Yoneda
 
@@ -491,21 +531,31 @@ theorem hasAtlas_yoneda_obj_mvPolynomial (d : ℕ) :
     rw [MvPolynomial.aeval_X_left]
     exact RingHom.Etale.of_bijective Function.bijective_id)
 
+/-- The coordinates `X₁, …, X_d` make the ring of Laurent polynomials
+`k[X₁, …, X_d][1/(X₁ ⋯ X_d)]` étale over the polynomial ring in `d` variables. -/
+theorem etale_aeval_away_prod_X (d : ℕ) :
+    (MvPolynomial.aeval (R := k) fun i ↦ algebraMap (MvPolynomial (Fin d) k)
+      (Localization.Away (∏ i, MvPolynomial.X i : MvPolynomial (Fin d) k))
+      (MvPolynomial.X i)).toRingHom.Etale := by
+  let p : MvPolynomial (Fin d) k := ∏ i, MvPolynomial.X i
+  have : MvPolynomial.aeval (R := k)
+      (fun i ↦ algebraMap (MvPolynomial (Fin d) k) (Localization.Away p) (MvPolynomial.X i)) =
+      IsScalarTower.toAlgHom k (MvPolynomial (Fin d) k) (Localization.Away p) :=
+    MvPolynomial.algHom_ext fun i ↦ by simp
+  rw [this]
+  exact RingHom.etale_algebraMap.2 (Algebra.Etale.of_isLocalizationAway p)
+
+/-- The coordinates `X₁, …, X_d` are units of the ring of Laurent polynomials. -/
+theorem isUnit_away_prod_X (d : ℕ) (i : Fin d) :
+    IsUnit (algebraMap (MvPolynomial (Fin d) k)
+      (Localization.Away (∏ i, MvPolynomial.X i : MvPolynomial (Fin d) k)) (MvPolynomial.X i)) :=
+  IsLocalization.Away.isUnit_of_dvd _ (Finset.dvd_prod_of_mem _ (Finset.mem_univ i))
+
 /-- The functor of points of the ring of Laurent polynomials `k[X₁, …, X_d][1/(X₁ ⋯ X_d)]`, the
 torus of dimension `d`, is charting in itself. -/
 theorem isChartingSubfunctor_top_yoneda_obj_away_prod_X (d : ℕ) :
     IsChartingSubfunctor (⊤ : Subfunctor (yoneda.obj (op (CommAlgCat.of k
-      (Localization.Away (∏ i, MvPolynomial.X i : MvPolynomial (Fin d) k)))))) := by
-  let p : MvPolynomial (Fin d) k := ∏ i, MvPolynomial.X i
-  let L := Localization.Away p
-  refine isChartingSubfunctor_top_yoneda_obj _
-    (fun i ↦ algebraMap (MvPolynomial (Fin d) k) L (MvPolynomial.X i)) ?_ fun i ↦ ?_
-  · have : MvPolynomial.aeval (R := k)
-        (fun i ↦ algebraMap (MvPolynomial (Fin d) k) L (MvPolynomial.X i)) =
-        IsScalarTower.toAlgHom k (MvPolynomial (Fin d) k) L :=
-      MvPolynomial.algHom_ext fun i ↦ by simp
-    rw [this]
-    exact RingHom.etale_algebraMap.2 (Algebra.Etale.of_isLocalizationAway p)
-  · exact IsLocalization.Away.isUnit_of_dvd p (Finset.dvd_prod_of_mem _ (Finset.mem_univ i))
+      (Localization.Away (∏ i, MvPolynomial.X i : MvPolynomial (Fin d) k)))))) :=
+  isChartingSubfunctor_top_yoneda_obj _ _ (etale_aeval_away_prod_X d) (isUnit_away_prod_X d)
 
 end TauCeti.FunctorOfPoints

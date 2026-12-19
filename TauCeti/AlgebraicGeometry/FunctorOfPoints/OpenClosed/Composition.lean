@@ -245,13 +245,6 @@ theorem IsOpenSubfunctor.image_ι {G : Subfunctor F} (hG : IsOpenSubfunctor G)
       (hI B φ).2 (top_le_iff.1 (h.ge.trans (Ideal.map_mono hTI)))
     exact ⟨_, image_ι_mpr hH hkey (fun t ht ↦ ht) φ hyG h, rfl⟩
 
-/-- The identity of a presheaf is an open immersion: its range is all of `F`. -/
-theorem IsOpenImmersion.id : IsOpenImmersion (𝟙 F) where
-  injective _ _ _ h := h
-  isOpenSubfunctor_range := by
-    rw [Subfunctor.range_id]
-    exact isOpenSubfunctor_top
-
 /-- An isomorphism of presheaves is an open immersion: it is bijective, with range all of `G`. -/
 theorem IsOpenImmersion.of_isIso {G : (CommAlgCat.{u} R)ᵒᵖᵒᵖ ⥤ Type u} (p : F ⟶ G) [IsIso p] :
     IsOpenImmersion p where
@@ -259,6 +252,10 @@ theorem IsOpenImmersion.of_isIso {G : (CommAlgCat.{u} R)ᵒᵖᵒᵖ ⥤ Type u}
   isOpenSubfunctor_range := by
     rw [Subfunctor.range_eq_top]
     exact isOpenSubfunctor_top
+
+/-- The identity of a presheaf is an open immersion: its range is all of `F`. -/
+theorem IsOpenImmersion.id : IsOpenImmersion (𝟙 F) :=
+  .of_isIso _
 
 /-- A composite of open immersions is an open immersion. The open immersion `p` identifies `F'`
 with the open subfunctor `range p` of `F`, and the range of `q ≫ p` with the open subfunctor of
