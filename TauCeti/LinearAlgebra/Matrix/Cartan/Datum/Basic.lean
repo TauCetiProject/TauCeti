@@ -45,6 +45,9 @@ uses it, and the lattices of root data are the case of free `ℤ`-modules of fin
 ## Main results
 
 * `TauCeti.CartanDatum.cartan_eq_zero_iff`: the zero pattern of the Cartan matrix is symmetric.
+* `TauCeti.CartanDatum.ne_of_cartan_ne_two`: an entry other than `2` is off the diagonal.
+* `TauCeti.CartanDatum.cartan_pair_cases_of_mul_lt_four`: the six pairs `(aᵢⱼ, aⱼᵢ)` with
+  `aᵢⱼ aⱼᵢ < 4`.
 * `TauCeti.CartanDatum.pairing_reflection_coreflection`: the two reflections preserve the pairing.
 * `TauCeti.CartanDatum.coreflection_simpleTorus`:
   `sᵢ(dⱼ hⱼ) = dⱼ hⱼ − aᵢⱼ dᵢ hᵢ`, by symmetrizability.
@@ -148,6 +151,31 @@ lemma cartan_mul_cartan_nonneg (i j : ι) : 0 ≤ D.cartan i j * D.cartan j i :=
   rcases eq_or_ne i j with rfl | hij
   · simp
   · exact mul_nonneg_of_nonpos_of_nonpos (D.cartan_nonpos hij) (D.cartan_nonpos hij.symm)
+
+/-- An entry `aᵢⱼ ≠ 2` of the Cartan matrix is off the diagonal, since `aᵢᵢ = 2`. -/
+theorem ne_of_cartan_ne_two {i j : ι} (h : D.cartan i j ≠ 2) : i ≠ j := by
+  rintro rfl; exact h (D.cartan_apply_self i)
+
+/-- The pairs `(aᵢⱼ, aⱼᵢ)` of off-diagonal Cartan entries with `aᵢⱼ aⱼᵢ < 4`: the types
+`A₁ × A₁`, `A₂`, `B₂` (both ways round) and `G₂` (both ways round). -/
+theorem cartan_pair_cases_of_mul_lt_four {i j : ι} (h4 : D.cartan i j * D.cartan j i < 4) :
+    (D.cartan i j = 0 ∧ D.cartan j i = 0) ∨ (D.cartan i j = -1 ∧ D.cartan j i = -1) ∨
+      (D.cartan i j = -2 ∧ D.cartan j i = -1) ∨ (D.cartan i j = -1 ∧ D.cartan j i = -2) ∨
+      (D.cartan i j = -3 ∧ D.cartan j i = -1) ∨ (D.cartan i j = -1 ∧ D.cartan j i = -3) := by
+  have hij : i ≠ j := by rintro rfl; rw [D.cartan_apply_self] at h4; omega
+  have hz := D.cartan_eq_zero_iff i j
+  have h1 := D.cartan_nonpos hij
+  have h2 := D.cartan_nonpos hij.symm
+  generalize D.cartan i j = a at *
+  generalize D.cartan j i = b at *
+  by_cases ha : a = 0
+  · exact Or.inl ⟨ha, hz.mp ha⟩
+  have hb : b ≠ 0 := fun hb => ha (hz.mpr hb)
+  have ha' : a ≤ -1 := by omega
+  have hb' : b ≤ -1 := by omega
+  have : -3 ≤ a := by nlinarith
+  have : -3 ≤ b := by nlinarith
+  interval_cases a <;> interval_cases b <;> omega
 
 /-! ### Simple reflections -/
 
