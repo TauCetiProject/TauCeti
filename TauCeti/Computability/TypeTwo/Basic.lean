@@ -36,6 +36,7 @@ length bounds.
 ## Main results
 
 * `TauCeti.TypeTwo.join_mem_cylinder`: streams agreeing below `m` have joins agreeing below `2 m`.
+* `TauCeti.TypeTwo.le_prefixCode`: a prefix code of length `m` is at least `m`.
 * `TauCeti.TypeTwo.prefixCode_eq_iff`: equal length-`m` prefix codes are agreement below `m`.
 * `TauCeti.TypeTwo.eq_and_mem_cylinder_of_prefixCode_eq`: equal prefix codes have equal lengths.
 * `TauCeti.TypeTwo.continuous_iff_forall_exists_cylinder`: a map into Baire space is continuous
@@ -80,6 +81,11 @@ def prefixCode (x : ℕ → ℕ) (m : ℕ) : ℕ :=
 /-- The prefix code is the code of the list of the first `m` entries. -/
 theorem prefixCode_def (x : ℕ → ℕ) (m : ℕ) : prefixCode x m = Encodable.encode (PiNat.res x m) :=
   (rfl)
+
+/-- A prefix code of length `m` is at least `m`. -/
+theorem le_prefixCode (x : ℕ → ℕ) (m : ℕ) : m ≤ prefixCode x m :=
+  calc m = (PiNat.res x m).length := (PiNat.res_length x m).symm
+    _ ≤ Encodable.encode (PiNat.res x m) := Encodable.length_le_encode _
 
 /-- Two streams have the same length-`m` prefix code exactly when they agree below `m`. -/
 theorem prefixCode_eq_iff {x y : ℕ → ℕ} {m : ℕ} :

@@ -31,7 +31,7 @@ rationals.
 
 The file also records that distinct points of a sequence space eventually have distinct initial
 segments, uniformly over an injective finite family (`PiNat.eventually_injective_res`), and that an
-initial segment is the reversed range mapped by the sequence (`PiNat.res_eq_map_range`).
+initial segment is the reversed range mapped by the sequence (`PiNat.res_eq_map_reverse_range`).
 
 ## Main results
 
@@ -46,7 +46,7 @@ initial segment is the reversed range mapped by the sequence (`PiNat.res_eq_map_
   cylinder lies in that cylinder.
 * `PiNat.eventually_injective_res`: the initial segments of an injective finite family of
   sequences are pairwise distinct from some length on.
-* `PiNat.res_eq_map_range`: `PiNat.res f m` is the reversed range below `m` mapped by `f`.
+* `PiNat.res_eq_map_reverse_range`: `PiNat.res f m` is the reversed range below `m` mapped by `f`.
 
 ## References
 
@@ -197,11 +197,11 @@ theorem eventually_injective_res {ι β : Type*} [Finite ι] {a : ι → ℕ →
 
 /-- The initial segment `PiNat.res f m`, newest first, is the reversed range below `m` mapped by
 `f`. -/
-theorem res_eq_map_range {α : Type*} (f : ℕ → α) :
+theorem res_eq_map_reverse_range {α : Type*} (f : ℕ → α) :
     ∀ m, PiNat.res f m = (List.range m).reverse.map f
   | 0 => rfl
   | m + 1 => by
-    rw [PiNat.res_succ, res_eq_map_range f m, List.range_succ, List.reverse_append]
+    rw [PiNat.res_succ, res_eq_map_reverse_range f m, List.range_succ, List.reverse_append]
     simp
 
 end PiNat

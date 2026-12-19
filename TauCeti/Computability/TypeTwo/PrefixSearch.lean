@@ -7,8 +7,6 @@ module
 
 public import TauCeti.Computability.SingleOracle.Code
 public import TauCeti.Computability.TypeTwo.Basic
-import Mathlib.Computability.Partrec
-import Mathlib.Computability.Primrec.List
 import TauCeti.Topology.MetricSpace.PiNat
 import TauCeti.Computability.SingleOracle.Staged.Search
 
@@ -61,24 +59,15 @@ private def searchFrom (n k : ℕ) (L : List ℕ) : ℕ → ℕ → Option ℕ
   | 0, _ => none
   | fuel + 1, m => searchStep n k L m (searchFrom n k L fuel (m + 1))
 
-private theorem getD_map_range {O : ℕ → ℕ} {k j : ℕ} (hj : j < k) :
-    ((List.range k).map O).getD j 0 = O j := by
-  simp [List.getD_eq_getElem?_getD, hj]
-
-/-- The code of a length-`m` prefix is at least `m`, and so is its pairing with any `n`. -/
-private theorem le_pair_encode_res (n : ℕ) (x : ℕ → ℕ) (m : ℕ) :
-    m ≤ Nat.pair n (Encodable.encode (PiNat.res x m)) :=
-  calc m = (PiNat.res x m).length := (PiNat.res_length x m).symm
-    _ ≤ Encodable.encode (PiNat.res x m) := Encodable.length_le_encode _
-    _ ≤ Nat.pair n (Encodable.encode (PiNat.res x m)) := Nat.right_le_pair n _
-
 variable {p x : ℕ → ℕ} {n k : ℕ}
 
 /-- On the answers of `join p x`, a visible prefix has the advice address of its prefix code. -/
 private theorem adviceAddress_eq {m : ℕ} (hm : 2 * m ≤ k) :
     adviceAddress n ((List.range k).map (join p x)) m = 2 * Nat.pair n (prefixCode x m) := by
-  rw [adviceAddress, prefixCode_def, PiNat.res_eq_res.2 fun i hi => by
-    rw [getD_map_range (by omega), join_two_mul_add_one]]
+  rw [adviceAddress, prefixCode_def, (PiNat.res_eq_res (y := x)).2 fun i hi => by
+    have hi' : 2 * i + 1 < k := by omega
+    simp only [List.getD_eq_getElem?_getD, List.getElem?_map, List.getElem?_range hi',
+      Option.map_some, Option.getD_some, join_two_mul_add_one]]
 
 /-- When the advice address of a prefix is visible, the answer read there is the advice entry of
 the prefix. -/
@@ -88,10 +77,14 @@ private theorem getD_adviceAddress {m : ℕ}
       p (Nat.pair n (prefixCode x m)) := by
   -- an address is at least twice the length of its prefix, so the prefix is visible too
   have hm : 2 * m ≤ k := by
-    have := le_pair_encode_res n (fun i => ((List.range k).map (join p x)).getD (2 * i + 1) 0) m
+    have := (le_prefixCode (fun i => ((List.range k).map (join p x)).getD (2 * i + 1) 0) m).trans
+      (Nat.right_le_pair n _)
+    rw [prefixCode_def] at this
     rw [adviceAddress] at hA
     omega
-  rw [getD_map_range hA, adviceAddress_eq hm, join_two_mul]
+  simp only [List.getD_eq_getElem?_getD, List.getElem?_map, List.getElem?_range hA,
+    Option.map_some, Option.getD_some]
+  rw [adviceAddress_eq hm, join_two_mul]
 
 /-- **Soundness of the bounded search.** A result of the search from `m₀` on the answers of
 `join p x` is the first positive entry at or after `m₀`, minus one. -/
@@ -125,18 +118,16 @@ private theorem searchFrom_eq_some {m : ℕ} (hpos : 0 < p (Nat.pair n (prefixCo
   | fuel + 1, m₀, h₀, hf => by
     -- the prefix code of length `m₀` is at least `m₀`, so its address bounds `2 * m₀`
     have h2 : 2 * m₀ ≤ k := by
-      have := le_pair_encode_res n x m₀
-      rw [← prefixCode_def] at this
+      have := (le_prefixCode x m₀).trans (Nat.right_le_pair n _)
       have := hA m₀ h₀
       omega
     have hadd : adviceAddress n ((List.range k).map (join p x)) m₀ < k := by
       rw [adviceAddress_eq h2]
       exact hA m₀ h₀
-    rw [searchFrom, searchStep, ite_eq_left_of_eq_true _ _ (eq_true ⟨h2, hadd⟩),
-      getD_adviceAddress hadd]
+    rw [searchFrom, searchStep, getD_adviceAddress hadd]
     rcases eq_or_lt_of_le h₀ with rfl | hlt
-    · rw [ite_eq_left_of_eq_true _ _ (eq_true hpos)]
-    · rw [hzero m₀ hlt, ite_eq_right_of_eq_false _ _ (eq_false (lt_irrefl 0))]
+    · simp [h2, hadd, hpos]
+    · simp only [h2, hadd, and_self, ↓reduceIte, hzero m₀ hlt, lt_irrefl]
       exact searchFrom_eq_some hpos hzero hA (by omega) (by omega)
 
 /-- The search stage `k` of the prefix-search program: the bounded search on the first `k` answers.
@@ -147,14 +138,6 @@ private def prefixSearchStep (q : ℕ × ℕ × List ℕ) : Option ℕ :=
 private theorem prefixSearchStep_def (n k : ℕ) (L : List ℕ) :
     prefixSearchStep (n, k, L) = searchFrom n k L (k + 1) 0 :=
   (rfl)
-
-/-- At each prefix length the first positive entry is unique. -/
-private theorem eq_of_first_pos {E : ℕ → ℕ} {m m' : ℕ} (hm : 0 < E m) (hz : ∀ i < m, E i = 0)
-    (hm' : 0 < E m') (hz' : ∀ i < m', E i = 0) : m = m' := by
-  rcases lt_trichotomy m m' with h | h | h
-  · exact absurd (hz' m h) hm.ne'
-  · exact h
-  · exact absurd (hz m' h) hm'.ne'
 
 /-- **The unbounded search, correct.** If the entry at prefix length `m` is the first positive one,
 the search over all stages returns it minus one. -/
@@ -172,8 +155,7 @@ private theorem rfindOpt_prefixSearchStep_eq_some {m : ℕ}
   have hK : prefixSearchStep (n, K, (List.range K).map (join p x)) =
       some (p (Nat.pair n (prefixCode x m)) - 1) := by
     rw [prefixSearchStep_def]
-    have := le_pair_encode_res n x m
-    rw [← prefixCode_def] at this
+    have := (le_prefixCode x m).trans (Nat.right_le_pair n _)
     have := hA m le_rfl
     exact searchFrom_eq_some hpos hzero hA (Nat.zero_le _) (by omega)
   have ha : (Nat.rfindOpt fun k => prefixSearchStep (n, k, (List.range k).map (join p x))).Dom :=
@@ -182,8 +164,9 @@ private theorem rfindOpt_prefixSearchStep_eq_some {m : ℕ}
   obtain ⟨k, hk⟩ := Nat.rfindOpt_spec (Part.get_mem ha)
   rw [prefixSearchStep_def] at hk
   obtain ⟨m', -, hpos', hzero', hv⟩ := searchFrom_sound hk
-  obtain rfl := eq_of_first_pos (E := fun i => p (Nat.pair n (prefixCode x i))) hpos hzero hpos'
-    fun i hi => hzero' i (Nat.zero_le _) hi
+  -- the first positive entry is unique
+  obtain rfl : m = m' := le_antisymm (not_lt.1 fun h => hpos'.ne' (hzero m' h))
+    (not_lt.1 fun h => hpos.ne' (hzero' m (Nat.zero_le _) h))
   exact hv ▸ Part.get_mem ha
 
 /-- **The unbounded search diverges** when every entry along the prefixes vanishes. -/
@@ -202,7 +185,7 @@ private theorem primrec_answerPrefix :
   (Primrec.list_map (Primrec.list_reverse.comp (Primrec.list_range.comp Primrec.snd))
     ((Primrec.list_getD 0).comp (Primrec.fst.comp Primrec.fst)
       (Primrec.succ.comp (Primrec.nat_mul.comp (Primrec.const 2) Primrec.snd))).to₂).of_eq
-    fun a => (PiNat.res_eq_map_range _ a.2).symm
+    fun a => (PiNat.res_eq_map_reverse_range _ a.2).symm
 
 private theorem primrec_adviceAddress :
     Primrec fun q : ℕ × List ℕ × ℕ => adviceAddress q.1 q.2.1 q.2.2 :=
@@ -228,8 +211,9 @@ private theorem searchBack_eq (n k : ℕ) (L : List ℕ) :
   | 0, _ => rfl
   | j + 1, hj => by
     have ih := searchBack_eq n k L j (by omega)
-    rw [searchBack_succ, ih, show k + 1 - (j + 1) = k - j by omega, searchFrom_succ,
-      show k - j + 1 = k + 1 - j by omega]
+    have h₁ : k + 1 - (j + 1) = k - j := by omega
+    have h₂ : k - j + 1 = k + 1 - j := by omega
+    rw [searchBack_succ, ih, h₁, searchFrom_succ, h₂]
 
 private theorem prefixSearchStep_eq_searchBack (q : ℕ × ℕ × List ℕ) :
     prefixSearchStep q = searchBack q.1 q.2.1 q.2.2 (q.2.1 + 1) := by

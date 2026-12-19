@@ -36,5 +36,5 @@ example : ∃ e : Code, ∀ (x : ℕ → ℕ) n,
   have := he (fun k => if k = Nat.pair n (prefixCode x 1) then 5
     else if k = Nat.pair n (prefixCode x 2) then 7 else 0) x n 1 (by simp) fun i hi => by
       obtain rfl : i = 0 := by omega
-      simp [hne (show 0 ≠ 1 by decide), hne (show 0 ≠ 2 by decide)]
+      simp [hne (i := 0) (j := 1) (by decide), hne (i := 0) (j := 2) (by decide)]
   simpa using this
