@@ -49,7 +49,7 @@ near `closedBall x r`, in dimension `n`,
 
 For a nonnegative test function `φ` and a small radius `r`, write `V = μ(ball 0 r)`. The
 sub-mean-value inequality gives `φ y (∫_{ball y r} u - V u y) ≥ 0` for almost every `y`. Integrating
-and exchanging the order of integration, which is a pairing of a convolution with the normalized
+and exchanging the order of integration, which is a pairing of a convolution with the
 indicator of a ball (`MeasureTheory.integral_mul_setIntegral_ball_eq`),
 
 `0 ≤ ∫ φ (∫_{ball · r} u - V u) = ∫ u (∫_{ball · r} φ - V φ)`.
