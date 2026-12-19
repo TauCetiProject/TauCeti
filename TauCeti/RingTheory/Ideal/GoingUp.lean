@@ -231,9 +231,9 @@ theorem Prime.dvd_of_algebraMap_dvd_algebraMap_pow {B A : Type*} [CommRing B] [C
     (h : algebraMap B A p ∣ algebraMap B A d ^ n) : p ∣ d := by
   -- A prime ideal of `A` above the prime ideal `(p)` of `B` contains `d`.
   have hP : (Ideal.span {p}).IsPrime := (Ideal.span_singleton_prime hp.ne_zero).2 hp
-  have hker := Ideal.comap_bot_le_of_injective (I := Ideal.span {p}) (algebraMap B A)
-    (FaithfulSMul.algebraMap_injective B A)
-  obtain ⟨Q, -, hQ, hQp⟩ := Ideal.exists_ideal_over_prime_of_isIntegral (Ideal.span {p}) ⊥ hker
-  have hpQ : p ∈ Q.under B := hQp ▸ Ideal.mem_span_singleton_self p
-  rw [← Ideal.mem_span_singleton, ← hQp]
+  obtain ⟨⟨Q, hQ, hQp⟩⟩ := Ideal.nonempty_primesOver (S := A) (Ideal.span {p})
+  have hpQ : p ∈ Q.under B := by
+    rw [← hQp.over]
+    exact Ideal.mem_span_singleton_self p
+  rw [← Ideal.mem_span_singleton, hQp.over]
   exact hQ.mem_of_pow_mem n (Q.mem_of_dvd h hpQ)
