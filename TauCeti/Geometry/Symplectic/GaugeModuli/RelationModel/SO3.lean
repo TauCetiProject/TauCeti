@@ -270,6 +270,12 @@ theorem relationModuliSO3EquivCenterTwistQuotient_relationModuliToSO3 (p : relat
       Quotient.mk _ p :=
   isQuotientMap_relationModuliToSO3.orbitRelQuotientHomeomorph_symm_apply _ p
 
+@[simp]
+theorem relationModuliSO3EquivCenterTwistQuotient_mk_relationSetToSO3 (x : relationSet 2 ζ g) :
+    relationModuliSO3EquivCenterTwistQuotient ζ g (Quotient.mk _ (relationSetToSO3 ζ g x)) =
+      Quotient.mk _ (Quotient.mk _ x) :=
+  relationModuliSO3EquivCenterTwistQuotient_relationModuliToSO3 (Quotient.mk _ x)
+
 /-- The quotient of `relationModuli 2 ζ g` by the central twists is Hausdorff, the twist group
 being finite. -/
 instance instT2SpaceCenterTwistQuotientRelationModuli (ζ : ℂ) (g : ℕ) :
