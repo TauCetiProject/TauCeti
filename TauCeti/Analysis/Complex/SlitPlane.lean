@@ -542,6 +542,31 @@ theorem inv_mem_slitPlane_iff {z : ℂ} : z⁻¹ ∈ slitPlane ↔ z ∈ slitPla
   · have hn : 0 < normSq z := normSq_pos.mpr hz
     simp only [hz, or_false, div_pos_iff_of_pos_right hn]
 
+/-- `1 - z / (z - 1) = (1 - z)⁻¹` for `z ≠ 1`. -/
+theorem one_sub_div_sub_one {z : ℂ} (hz : 1 - z ≠ 0) :
+    1 - z / (z - 1) = (1 - z)⁻¹ := by
+  have h : z - 1 ≠ 0 := sub_ne_zero.mpr (sub_ne_zero.mp hz).symm
+  field_simp
+  ring
+
+/-- The map `z ↦ z / (z - 1)` sends the cut plane `1 - z ∈ slitPlane` into itself. -/
+theorem one_sub_div_sub_one_mem_slitPlane {z : ℂ} (hz : 1 - z ∈ slitPlane) :
+    1 - z / (z - 1) ∈ slitPlane := by
+  rwa [one_sub_div_sub_one (slitPlane_ne_zero hz), inv_mem_slitPlane_iff]
+
+/-- `1 - z` lies in the slit plane when `-z` does. -/
+theorem one_sub_mem_slitPlane_of_neg_mem_slitPlane {z : ℂ} (hz : -z ∈ slitPlane) :
+    1 - z ∈ slitPlane := by
+  simpa [neg_add_eq_sub] using TauCeti.add_ofReal_mem_slitPlane hz zero_le_one
+
+/-- `1 - z⁻¹` lies in the slit plane when `-z` does. -/
+theorem one_sub_inv_mem_slitPlane_of_neg_mem_slitPlane {z : ℂ} (hz : -z ∈ slitPlane) :
+    1 - z⁻¹ ∈ slitPlane := by
+  rw [TauCeti.one_sub_inv_mem_slitPlane_iff]
+  rintro ⟨t, ht, rfl⟩
+  rw [← ofReal_neg, ofReal_mem_slitPlane] at hz
+  linarith [ht.1]
+
 /-- A complex number lies in the slit plane if and only if no nonnegative real translate
 vanishes. -/
 theorem mem_slitPlane_iff_add_ofReal_ne_zero {z : ℂ} :

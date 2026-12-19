@@ -9,6 +9,7 @@ public import TauCeti.Analysis.SpecialFunctions.Hypergeometric.PrincipalBranch
 import Mathlib.Analysis.Complex.AbsMax
 import Mathlib.Topology.Algebra.Module.Cardinality
 import TauCeti.Analysis.Complex.SlitPlane
+import TauCeti.Analysis.SpecialFunctions.Gamma.Reciprocal.Reflection
 import TauCeti.Analysis.SpecialFunctions.Hypergeometric.EulerIntegral.EulerTransformation
 import TauCeti.Analysis.SpecialFunctions.Hypergeometric.SolutionPairs.Basic
 import TauCeti.Analysis.SpecialFunctions.Pow.Complex
@@ -60,7 +61,7 @@ follows from the neighbouring values of `c` by the maximum principle.
 Adapted from B. Braams, `lean-DLMF` (<https://github.com/bjbraams/lean-DLMF>), files
 `DLMF/Hypergeometric/PrincipalConnections.lean` and
 `DLMF/Hypergeometric/Solutions/Connections.lean`, with the second coefficient found from the
-derivative instead of the limit at `z = 0`; the jump is new here.
+limit of the scaled derivative `(1 - z)^(1 - (c - a - b)) 𝐅′(z)` at `z = 1`. The jump is new here.
 -/
 
 public section
@@ -92,17 +93,6 @@ theorem regularizedGaussHypergeometric_euler (a b c z : ℂ) :
     simp only [regularizedGaussHypergeometric_eq_regularizedGaussHGFun _ _ _ hw']
     exact regularizedGaussHGFun_euler a b c hw'
 
-/-- `1 - z / (z - 1) = (1 - z)⁻¹` for `z ≠ 1`. -/
-private theorem one_sub_div_sub_one (hz : 1 - z ≠ 0) : 1 - z / (z - 1) = (1 - z)⁻¹ := by
-  have h : z - 1 ≠ 0 := fun h => hz (by linear_combination -h)
-  field_simp
-  ring
-
-/-- The map `z ↦ z / (z - 1)` sends the cut plane `1 - z ∈ slitPlane` into itself. -/
-theorem one_sub_div_sub_one_mem_slitPlane (hz : 1 - z ∈ slitPlane) :
-    1 - z / (z - 1) ∈ slitPlane := by
-  rwa [one_sub_div_sub_one (slitPlane_ne_zero hz), inv_mem_slitPlane_iff]
-
 /-- **Pfaff's transformation** (DLMF 15.8.1) on the cut plane, for all complex `a`, `b`, `c`:
 `𝐅(a, b; c; z) = (1 - z)^{-a} 𝐅(a, c - b; c; z / (z - 1))`. -/
 theorem regularizedGaussHypergeometric_pfaff (a b c : ℂ) {z : ℂ} (hz : 1 - z ∈ slitPlane) :
@@ -111,7 +101,7 @@ theorem regularizedGaussHypergeometric_pfaff (a b c : ℂ) {z : ℂ} (hz : 1 - z
   have hg : AnalyticOnNhd ℂ
       (fun w => (1 - w) ^ (-a) * regularizedGaussHypergeometric a (c - b) c (w / (w - 1)))
       {w | 1 - w ∈ slitPlane} := fun w hw => by
-    have hw₁ : w - 1 ≠ 0 := fun h => slitPlane_ne_zero hw (by linear_combination -h)
+    have hw₁ : w - 1 ≠ 0 := sub_ne_zero.mpr (sub_ne_zero.mp (slitPlane_ne_zero hw)).symm
     exact ((analyticAt_const.sub analyticAt_id).cpow analyticAt_const hw).mul
       ((analyticOnNhd_regularizedGaussHypergeometric _ _ _ _
         (one_sub_div_sub_one_mem_slitPlane hw)).comp
@@ -131,16 +121,6 @@ theorem regularizedGaussHypergeometric_pfaff (a b c : ℂ) {z : ℂ} (hz : 1 - z
   exact regularizedGaussHGFun_pfaff_of_re_lt_half a b c hw' hw₂
 
 /-! ### The connection formula at `1` on the unit disks -/
-
-/-- The sine factor of the connection formulas as a product of reciprocal Gamma functions. -/
-private theorem sin_pi_mul_div_pi (s : ℂ) (h₀ : 0 < s.re) (h₁ : s.re < 1) :
-    sin (π * s) / π * (Gamma s * Gamma (1 - s)) = 1 := by
-  have hΓ : Gamma s * Gamma (1 - s) ≠ 0 :=
-    mul_ne_zero (Gamma_ne_zero_of_re_pos h₀) (Gamma_ne_zero_of_re_pos (by simpa using h₁))
-  rw [Gamma_mul_Gamma_one_sub] at hΓ ⊢
-  have hs : sin (π * s) ≠ 0 := fun h => hΓ (by simp [h])
-  have hπ : (π : ℂ) ≠ 0 := ofReal_ne_zero.mpr Real.pi_ne_zero
-  field_simp
 
 /-- The function `w ↦ 𝐅(a, b; c; 1 - w)` is differentiable for `‖1 - w‖ < 1`. -/
 private theorem hasDerivAt_regularizedGaussHGFun_one_sub (a b c : ℂ) (hz : ‖1 - z‖ < 1) :
@@ -198,10 +178,11 @@ private theorem IsConnection.left {A B : ℂ} (h : IsConnection a b c A B)
     (((tendsto_one_sub_cpow h₀).mul
       (tendsto_regularizedGaussHGFun_one_sub (c - a) (c - b) (c - a - b + 1))).const_mul
         B)).mono_left (nhdsWithin_le_nhds (s := lens))
-  rw [zero_mul, mul_zero, add_zero, show a + b - c + 1 = 1 - (c - a - b) by ring] at hR
+  have hparam : a + b - c + 1 = 1 - (c - a - b) := by ring
+  rw [zero_mul, mul_zero, add_zero, hparam] at hR
   refine tendsto_nhds_unique (hR.congr' ?_) hF
   filter_upwards [self_mem_nhdsWithin] with z hz
-  rw [h z hz, show a + b - c + 1 = 1 - (c - a - b) by ring]
+  rw [h z hz, hparam]
 
 /-- The derivative of the representation, multiplied by `(1 - z) ^ (1 - (c - a - b))`. -/
 private theorem IsConnection.deriv {A B : ℂ} (h : IsConnection a b c A B) (hz : z ∈ lens) :
@@ -220,9 +201,8 @@ private theorem IsConnection.deriv {A B : ℂ} (h : IsConnection a b c A B) (hz 
   have hL := (hasDerivAt_regularizedGaussHGFun a b c hz₀).unique (hR.congr_of_eventuallyEq
     (by filter_upwards [(Metric.isOpen_ball.inter Metric.isOpen_ball).mem_nhds hz] with w hw
         using h w hw))
-  rw [regularizedGaussHGFun_euler (a + 1) (b + 1) (c + 1) hz₀,
-    show c + 1 - (a + 1) - (b + 1) = c - a - b - 1 by ring, add_sub_add_right_eq_sub,
-    add_sub_add_right_eq_sub] at hL
+  rw [regularizedGaussHGFun_euler (a + 1) (b + 1) (c + 1) hz₀] at hL
+  simp only [add_sub_add_right_eq_sub, show c - a - (b + 1) = c - a - b - 1 by ring] at hL
   have e₁ : (1 - z) ^ (1 - (c - a - b)) * (1 - z) ^ (c - a - b - 1) = 1 := by
     rw [← cpow_add _ _ hne, sub_add_sub_cancel, sub_self, cpow_zero]
   have e₂ : (1 - z) ^ (1 - (c - a - b)) * (1 - z) ^ (c - a - b) = 1 - z := by
@@ -287,12 +267,9 @@ private theorem regularizedGaussHGFun_connection_one_of_re (hz : z ∈ lens)
   have hΓ₁ : Gamma (1 - (c - a - b)) ≠ 0 := Gamma_ne_zero_of_re_pos (by simpa using h₁)
   rw [mul_inv_eq_iff_eq_mul₀ hΓ₁, div_eq_mul_inv] at hA
   rw [mul_inv_eq_iff_eq_mul₀ hΓ₀] at hB
-  rw [hAB z hz, hA, hB]
-  linear_combination ((Gamma (c - a) * Gamma (c - b))⁻¹ *
-      regularizedGaussHGFun a b (a + b - c + 1) (1 - z) -
-    (1 - z) ^ (c - a - b) * (Gamma a * Gamma b)⁻¹ *
-      regularizedGaussHGFun (c - a) (c - b) (c - a - b + 1) (1 - z)) *
-    sin_pi_mul_div_pi (c - a - b) h₀ h₁
+  rw [hAB z hz, hA, hB, ← inv_Gamma_mul_inv_Gamma_one_sub]
+  field_simp
+  ring
 
 /-- **DLMF 15.8.4** for the series: for all complex `a`, `b`, `c` and `‖z‖ < 1`, `‖1 - z‖ < 1`,
 the function `𝐅(a, b; c; z)` times `sin (π (c - a - b)) / π` is a combination of two functions of
@@ -340,8 +317,7 @@ theorem regularizedGaussHypergeometric_connection_one (a b c : ℂ) {z : ℂ} (h
         (1 - z) ^ (c - a - b) * (Gamma a * Gamma b)⁻¹ *
           regularizedGaussHypergeometric (c - a) (c - b) (c - a - b + 1) (1 - z) := by
   have hhalf : ((1 / 2 : ℝ) : ℂ) ∈ slitPlane ∩ {w | 1 - w ∈ slitPlane} :=
-    ⟨ofReal_mem_slitPlane.mpr (by norm_num), by
-      rw [mem_ofPred, ← ofReal_one, ← ofReal_sub, ofReal_mem_slitPlane]; norm_num⟩
+    by norm_num [mem_slitPlane_iff]
   have hconn : IsPreconnected (slitPlane ∩ {w : ℂ | 1 - w ∈ slitPlane}) :=
     (((starConvex_ofReal_slitPlane (by norm_num)).inter
       (starConvex_ofReal_setOf_one_sub_mem_slitPlane (by norm_num))).isPathConnected
@@ -393,18 +369,6 @@ theorem regularizedGaussHypergeometric_connection_one_sub_inv (a b c : ℂ) {z :
     show c - a - b + 1 - (c - b) = 1 - a by ring, neg_sub]
   ring
 
-/-- `1 - z` lies in the slit plane when `-z` does. -/
-theorem one_sub_mem_slitPlane_of_neg_mem_slitPlane (hz : -z ∈ slitPlane) : 1 - z ∈ slitPlane := by
-  simpa [neg_add_eq_sub] using TauCeti.add_ofReal_mem_slitPlane hz zero_le_one
-
-/-- `1 - z⁻¹` lies in the slit plane when `-z` does. -/
-theorem one_sub_inv_mem_slitPlane_of_neg_mem_slitPlane (hz : -z ∈ slitPlane) :
-    1 - z⁻¹ ∈ slitPlane := by
-  rw [TauCeti.one_sub_inv_mem_slitPlane_iff]
-  rintro ⟨t, ht, rfl⟩
-  rw [← ofReal_neg, ofReal_mem_slitPlane] at hz
-  linarith [ht.1]
-
 /-- **DLMF 15.8.3**: for all complex `a`, `b`, `c` and for `-z` in the slit plane, the connection
 of `𝐅(a, b; c; z)` with functions of `(1 - z)⁻¹`. Where `b - a` is an integer both sides are
 `0`. -/
@@ -420,37 +384,23 @@ theorem regularizedGaussHypergeometric_connection_inv_one_sub (a b c : ℂ) {z :
   have hw₁ := one_sub_div_sub_one hne
   have hw : z / (z - 1) ∈ slitPlane := by
     have h : z / (z - 1) = (1 - z⁻¹)⁻¹ := by
-      rw [← inv_inj, inv_inv, inv_div, sub_div, one_div,
-        div_self (neg_ne_zero.mp (slitPlane_ne_zero hz))]
+      have hz₀ := neg_ne_zero.mp (slitPlane_ne_zero hz)
+      have hz₂ : z - 1 ≠ 0 := sub_ne_zero.mpr (sub_ne_zero.mp hne).symm
+      field_simp
     rw [h, inv_mem_slitPlane_iff]
     exact one_sub_inv_mem_slitPlane_of_neg_mem_slitPlane hz
   have h := regularizedGaussHypergeometric_connection_one a (c - b) c hw
     (one_sub_div_sub_one_mem_slitPlane hz₁)
-  rw [hw₁, show c - a - (c - b) = b - a by ring, show a + (c - b) - c + 1 = a - b + 1 by ring,
-    sub_sub_cancel, inv_cpow _ _ (slitPlane_arg_ne_pi hz₁), ← cpow_neg, neg_sub,
-    regularizedGaussHypergeometric_comm (c - a)] at h
+  have hpow : ((1 - z)⁻¹) ^ (b - a) = (1 - z) ^ (a - b) := by
+    rw [inv_cpow _ _ (slitPlane_arg_ne_pi hz₁), ← cpow_neg, neg_sub]
+  simp only [hw₁, show c - a - (c - b) = b - a by ring,
+    show a + (c - b) - c + 1 = a - b + 1 by ring, sub_sub_cancel, hpow] at h
+  rw [regularizedGaussHypergeometric_comm (c - a)] at h
   have hp : (1 - z) ^ (-b) = (1 - z) ^ (-a) * (1 - z) ^ (a - b) := by
     rw [← cpow_add _ _ hne]
     ring_nf
   rw [regularizedGaussHypergeometric_pfaff a b c hz₁, hp]
   linear_combination (1 - z) ^ (-a) * h
-
-/-- The principal powers of `-z`, `1 - z⁻¹` and `1 - z = -z (1 - z⁻¹)` are compatible when `-z` is
-in the slit plane. -/
-theorem neg_cpow_mul_one_sub_inv_cpow (hz : -z ∈ slitPlane) (p : ℂ) :
-    (-z) ^ p * (1 - z⁻¹) ^ p = (1 - z) ^ p := by
-  have hz₀ : z ≠ 0 := neg_ne_zero.mp (slitPlane_ne_zero hz)
-  have hne := slitPlane_ne_zero (one_sub_mem_slitPlane_of_neg_mem_slitPlane hz)
-  have hi := one_sub_inv_mem_slitPlane_of_neg_mem_slitPlane hz
-  have h := one_sub_inv_cpow hne p
-  have harg : 1 - (1 - z)⁻¹ = (1 - z⁻¹)⁻¹ := by
-    have hne' : z - 1 ≠ 0 := fun h => hne (by linear_combination -h)
-    field_simp
-    ring
-  rw [harg, inv_cpow _ _ (slitPlane_arg_ne_pi hi), sub_sub_cancel_left, cpow_neg,
-    inv_eq_iff_eq_inv, mul_inv, inv_inv] at h
-  have hpow : (-z) ^ p ≠ 0 := fun h => slitPlane_ne_zero hz (cpow_eq_zero_iff _ _ |>.1 h).1
-  rw [h, ← mul_assoc, mul_inv_cancel₀ hpow, one_mul]
 
 /-- **DLMF 15.8.2**: for all complex `a`, `b`, `c` and for `-z` in the slit plane, the connection
 of `𝐅(a, b; c; z)` with functions of `z⁻¹`. Where `b - a` is an integer both sides are `0`. -/
@@ -487,12 +437,16 @@ private noncomputable def jump (a b c w w' : ℂ) : ℂ :=
           exp ((c - a - b) * π * I) * w' ^ (c - a - b) *
             regularizedGaussHypergeometric (c - a) (c - b) (c - a - b + 1) (-w')))
 
+private theorem mem_slitPlane_pair_of_im_ne_zero {v : ℂ} (hv : v.im ≠ 0) :
+    v ∈ slitPlane ∧ 1 - v ∈ slitPlane := by
+  simp [mem_slitPlane_iff, hv]
+
 private theorem sub_eq_jump {w w' : ℂ} (hs : sin (π * (c - a - b)) ≠ 0) (hw : 0 < w.im)
     (hw' : w'.im < 0) :
     regularizedGaussHypergeometric a b c (1 + w) - regularizedGaussHypergeometric a b c (1 + w') =
       jump a b c w w' := by
-  have hmem {v : ℂ} (hv : v.im ≠ 0) : 1 + v ∈ slitPlane ∧ 1 - (1 + v) ∈ slitPlane := by
-    simp [mem_slitPlane_iff, hv]
+  have hmem {v : ℂ} (hv : v.im ≠ 0) :=
+    mem_slitPlane_pair_of_im_ne_zero (v := 1 + v) (by simpa)
   have h := regularizedGaussHypergeometric_connection_one a b c (hmem hw.ne').1 (hmem hw.ne').2
   have h' := regularizedGaussHypergeometric_connection_one a b c (hmem hw'.ne).1 (hmem hw'.ne).2
   have harg : 0 < arg w := lt_of_le_of_ne (arg_nonneg_iff.mpr hw.le) fun h => by
@@ -500,9 +454,8 @@ private theorem sub_eq_jump {w w' : ℂ} (hs : sin (π * (c - a - b)) ≠ 0) (hw
     exact hw.ne' h.2
   rw [sub_add_cancel_left, TauCeti.neg_cpow_of_arg_pos harg] at h
   rw [sub_add_cancel_left, TauCeti.neg_cpow_of_arg_nonpos (arg_neg_iff.mpr hw').le] at h'
-  have hπ : (π : ℂ) ≠ 0 := ofReal_ne_zero.mpr Real.pi_ne_zero
-  rw [jump, ← mul_right_inj' (div_ne_zero hs hπ), ← mul_assoc (sin _ / _), div_mul_div_cancel₀ hπ,
-    div_self hs, one_mul]
+  unfold jump
+  rw [← inv_div, eq_inv_mul_iff_mul_eq₀ (div_ne_zero hs (by simp))]
   linear_combination h - h'
 
 private theorem jump_self (hs : sin (π * (c - a - b)) ≠ 0) (w : ℂ) :
@@ -565,12 +518,11 @@ private theorem exists_sphere_sin_ne_zero (a b c : ℂ) :
     ℝ).exists_between one_pos
   refine ⟨r, hr₀, fun c' hc' hs => hr ?_⟩
   obtain ⟨n, hn⟩ := sin_eq_zero_iff.mp hs
-  have hπ : (π : ℂ) ≠ 0 := ofReal_ne_zero.mpr Real.pi_ne_zero
   refine ⟨n, ?_⟩
   rw [← Metric.mem_sphere.mp hc']
   simp only
   congr 1
-  apply mul_left_cancel₀ hπ
+  apply mul_left_cancel₀ (show (π : ℂ) ≠ 0 by simp)
   linear_combination -hn
 
 /-- **The jump across the cut** (DLMF 15.2.3): for all complex `a`, `b`, `c` and real `x > 1`, the
@@ -592,7 +544,8 @@ theorem tendsto_regularizedGaussHypergeometric_jump (a b c : ℂ) {x : ℝ} (hx 
     (Metric.dist_mem_uniformity (half_pos hδ))
   rw [nhdsWithin_univ] at hv
   filter_upwards [self_mem_nhdsWithin, nhdsWithin_le_nhds hv] with ε hε hεv
-  have hmem {t : ℝ} (ht : t ≠ 0) : 1 - (x + t * I) ∈ slitPlane := by simp [mem_slitPlane_iff, ht]
+  have hmem {t : ℝ} (ht : t ≠ 0) : 1 - (x + t * I) ∈ slitPlane :=
+    (mem_slitPlane_pair_of_im_ne_zero (by simpa)).2
   have hc := ((isEulerContinuation_iff _).1 isEulerContinuation_regularizedGaussHypergeometric).2.1
   have hD : Differentiable ℂ fun c => regularizedGaussHypergeometric a b c (x + ε * I) -
       regularizedGaussHypergeometric a b c (x - ε * I) :=

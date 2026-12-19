@@ -72,6 +72,23 @@ theorem one_sub_inv_cpow {z : ℂ} (hz : z ≠ 0) (p : ℂ) :
       constructor <;> linarith [pi_pos, arg_le_pi (((x - 1) / x : ℝ) : ℂ),
         arg_nonneg_iff.mpr (le_of_eq (ofReal_im ((x - 1) / x)).symm)]
 
+/-- The principal powers of `-z`, `1 - z⁻¹` and `1 - z = -z (1 - z⁻¹)` are compatible when `-z` is
+in the slit plane. -/
+theorem neg_cpow_mul_one_sub_inv_cpow {z : ℂ} (hz : -z ∈ slitPlane) (p : ℂ) :
+    (-z) ^ p * (1 - z⁻¹) ^ p = (1 - z) ^ p := by
+  have hz₀ : z ≠ 0 := neg_ne_zero.mp (slitPlane_ne_zero hz)
+  have hne := slitPlane_ne_zero (one_sub_mem_slitPlane_of_neg_mem_slitPlane hz)
+  have hi := one_sub_inv_mem_slitPlane_of_neg_mem_slitPlane hz
+  have h := one_sub_inv_cpow hne p
+  have harg : 1 - (1 - z)⁻¹ = (1 - z⁻¹)⁻¹ := by
+    have hne' : z - 1 ≠ 0 := sub_ne_zero.mpr (sub_ne_zero.mp hne).symm
+    field_simp
+    ring
+  have heq : (1 - z⁻¹) ^ p = ((-z) ^ p)⁻¹ * (1 - z) ^ p := by
+    simpa only [harg, inv_cpow _ _ (slitPlane_arg_ne_pi hi), sub_sub_cancel_left, cpow_neg,
+      mul_inv, inv_inv] using congrArg Inv.inv h
+  exact (eq_inv_mul_iff_mul_eq₀ (cpow_ne_zero_iff.mpr (.inl (slitPlane_ne_zero hz)))).mp heq
+
 /-- The derivative of `w ↦ w^s u(w⁻¹)` at a point `z` of the slit plane where `u` is
 differentiable at `z⁻¹`: it is `z^{s−1} (s u(z⁻¹) − z⁻¹ u′(z⁻¹))`. -/
 theorem hasDerivAt_cpow_mul_comp_inv {s z : ℂ} {u : ℂ → ℂ} (hz : z ∈ slitPlane)
