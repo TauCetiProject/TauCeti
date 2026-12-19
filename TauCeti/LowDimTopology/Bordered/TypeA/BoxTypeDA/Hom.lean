@@ -296,18 +296,6 @@ theorem typeABoxHom_add [CharP R 2] (f g : UngradedAInfinityRightModuleHom Mm Mm
     rw [add_map, typeABoxHom_map, typeABoxHom_map, typeABoxHom_map,
       P.typeABoxMapOfHom_add f g hM hM' hf hg n]
 
-omit [Fintype Y] [DecidableEq Y] in
-/-- A row vector supported at `0` with values in `M × {0}` has the corresponding row vector with
-values in `M` as its first components. -/
-private theorem single_zero_prodMk_zero_apply {N : Type*} [AddCommGroup N] {n : ℕ} (ψ : Y → M)
-    (x : Fin (n + 1)) (y : Y) :
-    (Pi.single (0 : Fin (n + 1)) (fun y => (ψ y, (0 : N))) : Fin (n + 1) → Y → M × N) x y =
-      ((Pi.single (0 : Fin (n + 1)) ψ : Fin (n + 1) → Y → M) x y, 0) := by
-  by_cases hx : x = 0
-  · subst hx
-    simp
-  · simp [hx, Prod.zero_eq_mk]
-
 /-- The operations of the matrix module over the generators of `P` and `0, …, n` of the mapping cone
 of `h`, along the block matrix of `a₁, …, aₙ`, vanish with those of the mapping cone. -/
 private theorem matrixAct_cone_blockMatrix_eq_zero (h : UngradedAInfinityRightModuleHom Mm Mm')
@@ -340,9 +328,11 @@ theorem typeABoxHom_comp [CharP R 2] (g : UngradedAInfinityRightModuleHom Mm' Mm
     ← P.twistedDifferential_blockMatrix_single_zero_apply _ hKf,
     ← P.twistedDifferential_blockMatrix_single_apply_last _ hKg]
   rw [← Prod.snd_sum, ← Finset.sum_apply, ← Finset.sum_apply, ← map_sum, Finset.univ_sum_single]
-  -- Read the iterated matrix modules as matrix modules over `Y × {0, …, n}`.
+  -- Read the iterated matrix modules as matrix modules over `Y × {0, …, n}`, and the row vectors
+  -- supported at `0` with values in `M × {0}` through their first components.
   simp only [UngradedAInfinityRightModule.twistedDifferential_matrix_matrix_apply,
-    single_zero_prodMk_zero_apply, Prod.mk.eta]
+    Pi.single_op (fun _ (ψ : Y → M) y => (ψ y, (0 : M'))) (fun _ => rfl),
+    Pi.single_op (fun _ (ψ : Y → M) y => (ψ y, (0 : M''))) (fun _ => rfl), Prod.mk.eta]
   exact snd_twistedDifferential_cone_comp (K := Kf + Kg + Kgf) _ g f
     (fun k hk => P.matrixAct_cone_blockMatrix_eq_zero f hKf a (by omega))
     (fun k hk => P.matrixAct_cone_blockMatrix_eq_zero g hKg a (by omega))
@@ -473,12 +463,8 @@ noncomputable def typeABoxHomotopyId [CharP R 2] (f : UngradedAInfinityRightModu
     (hH : ∃ K, ∀ k, K ≤ k → H.map k = 0) :
     Homotopy ((P.typeABoxHom g hM' hM hg).comp (P.typeABoxHom f hM hM' hf))
       (UngradedAInfinityRightModuleHom.id (P.typeABoxModule Mm hM)) :=
-  have hgf : ∃ K, ∀ k, K ≤ k → (g.comp f).map k = 0 :=
-    let ⟨K₁, hK₁⟩ := hf
-    let ⟨K₂, hK₂⟩ := hg
-    ⟨K₁ + K₂, fun _ hk => g.comp_map_eq_zero f hK₁ hK₂ hk⟩
-  have hid : ∃ K, ∀ k, K ≤ k → (UngradedAInfinityRightModuleHom.id Mm).map k = 0 :=
-    ⟨1, fun _ hk => id_map_eq_zero (by omega)⟩
+  have hgf := exists_forall_ge_comp_map_eq_zero hf hg
+  have hid := exists_forall_ge_id_map_eq_zero (Mm := Mm)
   (UngradedAInfinityRightModuleHom.Homotopy.ofEq
       (P.typeABoxHom_comp g f hM hM' hM hf hg hgf).symm).trans
     ((P.typeABoxHomotopy H hM hM hgf hid hH).trans
@@ -494,9 +480,8 @@ theorem typeABoxHomotopyId_map [CharP R 2] (f : UngradedAInfinityRightModuleHom 
     (hf : ∃ K, ∀ k, K ≤ k → f.map k = 0) (hg : ∃ K, ∀ k, K ≤ k → g.map k = 0)
     (hH : ∃ K, ∀ k, K ≤ k → H.map k = 0) (n : ℕ) :
     (P.typeABoxHomotopyId f g H hM hM' hf hg hH).map n =
-      (P.typeABoxHomotopy H hM hM ⟨hf.choose + hg.choose, fun _ hk =>
-        g.comp_map_eq_zero f hf.choose_spec hg.choose_spec hk⟩
-        ⟨1, fun _ hk => id_map_eq_zero (by omega)⟩ hH).map n := by
+      (P.typeABoxHomotopy H hM hM (exists_forall_ge_comp_map_eq_zero hf hg)
+        exists_forall_ge_id_map_eq_zero hH).map n := by
   simp [typeABoxHomotopyId]
 
 end TypeDAStructure

@@ -33,8 +33,8 @@ modules with type `DA` bimodules are an example
 
 The mapping cone of a morphism of bounded modules whose components vanish from some arity on is
 itself bounded (`TauCeti.UngradedAInfinityRightModuleHom.exists_forall_ge_cone_act_eq_zero`), as
-such constructions require; so are sums of bounded morphisms and the morphism `(id, h)` of a
-homotopy whose components vanish from some arity on.
+such constructions require; so are the identity, sums and composites of bounded morphisms, and the
+morphism `(id, h)` of a homotopy whose components vanish from some arity on.
 
 ## Main definitions
 
@@ -45,9 +45,11 @@ homotopy whose components vanish from some arity on.
 
 * `TauCeti.UngradedAInfinityRightModuleHom.exists_forall_ge_cone_act_eq_zero`: the mapping cone of
   a bounded morphism of bounded modules is bounded.
-* `TauCeti.UngradedAInfinityRightModuleHom.exists_forall_ge_add_map_eq_zero` and
+* `TauCeti.UngradedAInfinityRightModuleHom.exists_forall_ge_add_map_eq_zero`,
+  `TauCeti.UngradedAInfinityRightModuleHom.exists_forall_ge_comp_map_eq_zero` and
   `TauCeti.UngradedAInfinityRightModuleHom.Homotopy.exists_forall_ge_toConeHom_map_eq_zero`: the
-  sum of bounded morphisms, and the morphism `(id, h)` of a bounded homotopy, are bounded.
+  sum and the composite of bounded morphisms, and the morphism `(id, h)` of a bounded homotopy, are
+  bounded.
 
 ## References
 
@@ -91,6 +93,20 @@ theorem exists_forall_ge_add_map_eq_zero (hf : ∃ K, ∀ k, K ≤ k → f.map k
   let ⟨K, hK⟩ := hf
   let ⟨K', hK'⟩ := hg
   ⟨K + K', fun k hk => add_map_eq_zero (hK k (by omega)) (hK' k (by omega))⟩
+
+/-- If the components of `f` and of `g` vanish from some arity on, so do those of `g ∘ f`. -/
+theorem exists_forall_ge_comp_map_eq_zero [CharP R 2] {M'' : Type*} [AddCommGroup M'']
+    [Module R M''] {Mm'' : UngradedAInfinityRightModule d M''}
+    {f : UngradedAInfinityRightModuleHom Mm Mm'} {g : UngradedAInfinityRightModuleHom Mm' Mm''}
+    (hf : ∃ K, ∀ k, K ≤ k → f.map k = 0) (hg : ∃ K, ∀ k, K ≤ k → g.map k = 0) :
+    ∃ K, ∀ k, K ≤ k → (g.comp f).map k = 0 :=
+  let ⟨K, hK⟩ := hf
+  let ⟨K', hK'⟩ := hg
+  ⟨K + K', fun _ hk => g.comp_map_eq_zero f hK hK' hk⟩
+
+/-- The components of the identity morphism vanish from some arity on. -/
+theorem exists_forall_ge_id_map_eq_zero [CharP R 2] : ∃ K, ∀ k, K ≤ k → (id Mm).map k = 0 :=
+  ⟨1, fun _ hk => id_map_eq_zero (by omega)⟩
 
 namespace Homotopy
 
