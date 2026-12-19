@@ -83,9 +83,6 @@ Invariance of holonomy under homotopies of loops is proved in
   a connection is flat exactly when its horizontal distribution is involutive.
 * `TauCeti.PrincipalBundle.IsConnectionForm.exists_isHorizontalSectionOn_of_gaugeCurvature_eq_zero`:
   a flat connection has a horizontal local section through every point.
-* `eqOn_of_isHorizontalSectionOn`, in the namespace `TauCeti.PrincipalBundle.IsConnectionForm`:
-  two horizontal local sections agreeing at a point of a preconnected open set in both of their
-  domains agree on it.
 * `gaugeCurvature_eq_zero_iff_forall_exists_isHorizontalSectionOn`, in the namespace
   `TauCeti.PrincipalBundle.IsConnectionForm`: a connection is flat exactly when it has horizontal
   local sections through every point.
@@ -182,25 +179,6 @@ theorem gaugeCurvature_val_eq_zero (hs : IsHorizontalSectionOn A s U)
 end IsHorizontalSectionOn
 
 namespace IsConnectionForm
-
-section Uniqueness
-
-variable [∀ b, MulAction Gᵐᵒᵖ (P b)] [PrincipalBundle G P]
-
-/-- **Uniqueness of horizontal local sections.** Two horizontal local sections of a connection form
-which agree at a point of a preconnected open set contained in both of their domains agree on that
-set. -/
-theorem eqOn_of_isHorizontalSectionOn (hA : IsConnectionForm A)
-    {s s' : B → ManifoldTotalSpace G P} {U U' V : Set B} (hs : IsHorizontalSectionOn A s U)
-    (hs' : IsHorizontalSectionOn A s' U') (hV : IsOpen V) (hVc : IsPreconnected V) (hVU : V ⊆ U)
-    (hVU' : V ⊆ U') {b : B} (hb : b ∈ V) (h : s b = s' b) : EqOn s s' V :=
-  hA.eqOn_of_mfderiv_mem_horizontalDistribution hV hVc
-    ((hs.contMDiffOn.mono hVU).mdifferentiableOn (by simp))
-    ((hs'.contMDiffOn.mono hVU').mdifferentiableOn (by simp))
-    (fun c hc ↦ by rw [hs.proj_apply c (hVU hc), hs'.proj_apply c (hVU' hc)])
-    (fun c hc ↦ hs.mfderiv_mem c (hVU hc)) (fun c hc ↦ hs'.mfderiv_mem c (hVU' hc)) hb h
-
-end Uniqueness
 
 variable [∀ b, MulAction Gᵐᵒᵖ (P b)] [PrincipalBundle G P] [FiniteDimensional ℝ EB]
   [FiniteDimensional ℝ EG] [IB.Boundaryless] [IG.Boundaryless]
