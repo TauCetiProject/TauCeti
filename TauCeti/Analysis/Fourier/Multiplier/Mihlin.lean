@@ -9,7 +9,7 @@ public import TauCeti.Analysis.Fourier.Multiplier.Basic
 public import TauCeti.Analysis.Normed.Module.SteinhausSum.Basic
 public import TauCeti.MeasureTheory.Measure.Lebesgue.DyadicCube.Whitney
 import Mathlib.Analysis.Calculus.Deriv.Add
-import TauCeti.MeasureTheory.Measure.Lebesgue.EqHaar
+import TauCeti.MeasureTheory.Measure.Haar.EuclideanSpace
 
 /-!
 # Isotropic Mihlin bounds for operator-valued symbols
@@ -25,12 +25,17 @@ cubes and across the cuts are allowed. For each `A` and each frequency `ξ`, the
 varies the single dyadic scale `k` with `ξ` fixed. The empty set of coordinates gives the symbol
 itself.
 
-This is the class of symbols in the operator-valued Mihlin multiplier theorem on UMD spaces of
-Hytönen, van Neerven, Veraar and Weis. The derivatives are bundled as a family
-`D : Finset ι → ℝᵈ → 𝓛(X, Y)` with `D ∅ = m` and the coordinate derivative identities
-`∂ᵢ D A = D (insert i A)` for `i ∉ A` at regular points (`TauCeti.IsMihlinFamily`).
+This is a piecewise, orbitwise variant of the Mihlin class in the operator-valued Mihlin
+multiplier theorem on UMD spaces of Hytönen, van Neerven, Veraar and Weis (Definition 5.5.9 there).
+That class asks for smooth symbols off the origin and R-bounds the weighted derivatives over all
+`ξ ≠ 0` at once; here the R-bounds are taken along each dyadic orbit separately, and the symbol
+and its derivatives may jump across the faces of the Whitney cubes and across the cuts.
 
-The class is preserved by sums and complex multiples, with the bounds `B + D` and `‖c‖ B`.
+The derivatives are bundled as a family `D : Finset ι → ℝᵈ → 𝓛(X, Y)` with `D ∅ = m` and the
+coordinate derivative identities `∂ᵢ D A = D (insert i A)` for `i ∉ A` at regular points
+(`TauCeti.IsMihlinFamily`).
+
+The class is preserved by sums and complex multiples, with the bounds `B + B'` and `‖c‖ B`.
 Precomposition with a common dyadic dilation and
 reflections of the coordinates, `ξ ↦ (2ʲ σᵢ ξᵢ)ᵢ` with `|σᵢ| = 1`, preserves each Mihlin bound,
 since it permutes the open Whitney cubes and the weights `‖ξ‖∞^|A|` absorb the chain-rule
@@ -258,7 +263,7 @@ theorem mihlinBound_of_sign_eq {p : ℝ} {m : EuclideanSpace ℝ ι → X →L[�
     -- unless `ξ` has nonzero coordinates.
     have hsign (k : ℤ) (i : ι) :
         SignType.sign (ξ i) = SignType.sign (((2 : ℝ) ^ k • ξ) i) := by
-      rw [PiLp.smul_apply, smul_eq_mul, sign_mul, sign_pos (zpow_pos two_pos k), one_mul]
+      simp [sign_mul, sign_pos, zpow_pos]
     split_ifs with hA
     · by_cases hξ : ∀ i, ξ i ≠ 0
       · refine (radBound_singleton p (m ξ)).mono ?_ (hB ξ hξ)
@@ -419,13 +424,15 @@ private theorem IsMihlinFamily.comp_two_zpow_mul_mul {p : ℝ}
       refine ⟨_, ⟨k, by simpa [hLsmul] using hreg hk, rfl⟩, ?_⟩
       have hnorm : ‖WithLp.ofLp (L ((2 : ℝ) ^ k • ξ))‖ =
           (2 : ℝ) ^ j * ‖WithLp.ofLp ((2 : ℝ) ^ k • ξ)‖ := norm_two_zpow_mul_mul hσ _
+      have hscalar (r : ℝ) : (∏ i ∈ A, (2 : ℝ) ^ j * σ i) * r ^ A.card =
+          (∏ i ∈ A, σ i) * ((2 : ℝ) ^ j * r) ^ A.card := by
+        rw [Finset.prod_mul_distrib, Finset.prod_const, mul_pow]
+        ring
       dsimp only
-      rw [← hLsmul, hnorm, Complex.coe_smul, smul_smul, smul_smul, Finset.prod_mul_distrib,
-        Finset.prod_const, mul_pow]
-      ring_nf
+      simp only [← hLsmul, hnorm, Complex.coe_smul, smul_smul]
+      rw [← hscalar, mul_comm]
     · have h1 : ‖((∏ i ∈ A, σ i : ℝ) : ℂ)‖₊ = 1 := by
-        rw [← NNReal.coe_inj, coe_nnNorm, Complex.norm_real, Real.norm_eq_abs,
-          Finset.abs_prod, Finset.prod_eq_one fun i _ ↦ hσ i, NNReal.coe_one]
+        simp [← NNReal.coe_inj, hσ]
       rw [h1, one_mul]
 
 /-- **Dilations and reflections.** Precomposing a symbol with the dilation by a power `2 ^ j` and
