@@ -344,10 +344,9 @@ theorem _root_.IntermediateField.linearDisjoint_adjoin_simple_of_minpoly_mem_lif
     have hb : (k⟮x⟯).val ∘ bK.basis = fun i : Fin bK.dim ↦ x ^ (i : ℕ) := by
       funext i
       simp only [Function.comp_apply, PowerBasis.basis_eq_pow, map_pow, bK,
-        adjoin.powerBasis_gen]
-      rfl
+        adjoin.powerBasis_gen, IntermediateField.coe_val, AdjoinSimple.coe_gen]
     have hdim : bK.dim = (minpoly k' x).natDegree := by
-      change (minpoly k x).natDegree = (minpoly k' x).natDegree
+      simp only [bK, adjoin.powerBasis_dim]
       rw [← minpoly.map_algebraMap hxk h, Polynomial.natDegree_map]
     rw [hb, hdim]
     exact linearIndependent_pow (K := k') x

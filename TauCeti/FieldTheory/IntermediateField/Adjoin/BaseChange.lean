@@ -206,7 +206,7 @@ theorem adjoinSimpleBaseChangeEquiv_tmul {x : E} (hx : IsIntegral F x)
     (a : F) (b : k⟮x⟯) :
     adjoinSimpleBaseChangeEquiv hx hgen h (a ⊗ₜ[k] b) = algebraMap F E a * (b : E) := by
   rw [adjoinSimpleBaseChangeEquiv, AlgEquiv.ofBijective_apply]
-  exact Algebra.TensorProduct.lift_tmul _ _ (fun _ _ ↦ Commute.all _ _) _ _
+  simp [Algebra.TensorProduct.productLeftAlgHom]
 
 /-- The inverse sends an element of the descended simple field to the right tensor factor. -/
 @[simp]

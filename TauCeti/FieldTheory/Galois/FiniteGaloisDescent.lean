@@ -9,7 +9,6 @@ public import TauCeti.FieldTheory.Minpoly.Lifts
 public import TauCeti.FieldTheory.IntermediateField.Adjoin.Basic
 public import TauCeti.FieldTheory.IntermediateField.LinearDisjoint
 public import Mathlib.FieldTheory.Galois.Basic
-public import TauCeti.FieldTheory.IntermediateField.Adjoin.BaseChange
 
 import TauCeti.FieldTheory.Normal.Closure
 import Mathlib.FieldTheory.SplittingField.IsSplittingField
@@ -38,6 +37,7 @@ an infinite cyclotomic tower; see Brinon–Conrad, *CMI summer school notes on p
 * `TauCeti.isGalois_adjoin_simple_of_minpoly_mem_lifts`: Galois descent in a general tower.
 * `TauCeti.exists_isGalois_adjoin_simple_of_iSup_eq_top`: finite Galois descent with degree
   preservation at all containing stages.
+
 The proofs use finite polynomial coefficient descent and linear disjointness from the
 corresponding intermediate-field modules. The associated scalar extension isomorphism is in
 `TauCeti.FieldTheory.IntermediateField.Adjoin.BaseChange`, and trace compatibility is in
