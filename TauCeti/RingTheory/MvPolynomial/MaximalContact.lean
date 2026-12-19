@@ -31,12 +31,12 @@ formulas in `TauCeti.RingTheory.Ideal.AffineBlowup.PDeriv`) says that for `m ∈
 differentiating along `Xₘ` after the substitution is `Xₚ` times the substitution of the
 derivative. Hence, if the substitution of `f` is `Xₚ ^ d` times its controlled transform `f'`,
 then `Xₚ ^ (d - j) ∂ʲf'/∂Xₘʲ` is the substitution of `∂ʲf/∂Xₘʲ` for `j ≤ d`
-(`TauCeti.pow_sub_mul_iterate_pderiv_of_coordinateBlowupSubst_eq`). For `j = d` the `d`-th
-derivative of `f'` at a point of the chart is the `d`-th derivative of `f` at the image point,
-so the maximal-contact hypotheses hold for `(f', d)` at every point over `a` where `f'` reaches
-order `d`, and the new contact hypersurface `∂ᵏf'/∂Xₘᵏ` is the controlled transform of `(z, 1)`:
-`Xₚ ∂ᵏf'/∂Xₘᵏ` is the substitution of `z`
-(`TauCeti.orderAt_iterate_pderiv_eq_one_of_coordinateBlowupSubst_eq`).
+(`TauCeti.pow_sub_mul_iterate_pderiv_of_coordinateBlowupSubst_eq`). For `j = k` this says that
+`Xₚ ∂ᵏf'/∂Xₘᵏ` is the substitution of `z`, so the new contact hypersurface `∂ᵏf'/∂Xₘᵏ` is the
+controlled transform of `(z, 1)`. For `j = d` the `d`-th derivative of `f'` at a point of the
+chart is the `d`-th derivative of `f` at the image point, so the maximal-contact hypotheses hold
+for `(f', d)` at every point over `a` where `f'` reaches order `d`: there `∂ᵏf'/∂Xₘᵏ` again has
+order one (`TauCeti.orderAt_iterate_pderiv_eq_one_of_coordinateBlowupSubst_eq`).
 If `m` is outside the centre, as for the blowup of an intersection of two boundary hypersurfaces
 transverse to `Xₘ`, differentiation along `Xₘ` commutes with the substitution, and the pure
 pullback of `f`, without division, keeps the hypotheses
