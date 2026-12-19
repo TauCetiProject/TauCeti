@@ -42,15 +42,17 @@ This is the first half of the backward error analysis of the method, whose secon
 ## Implementation notes
 
 The logarithm is Mathlib's `NormedSpace.log`, so `log(1 + G)` is written `log (e^{-X} r_m(X))`.
-No hypothesis `ρ(X) < ν_m` on the poles of `r_m` is needed: if `q_mm(X)` is not invertible then
-`r_m(X) = 0`, so `G = -1` and `ρ(G) = 1` in a nonzero algebra.
+As printed, [HA, Lemma 5.1] puts `A` itself in `Ω_m` and omits the factor `2ˢ` in `ΔA`; the
+condition is on `2⁻ˢ A`, and the factor is needed. The source's second condition `ρ(X) < ν_m` on
+the poles of `r_m` is dropped: if `q_mm(X)` is not invertible then `r_m(X) = 0`, so `G = -1` and
+`ρ(G) = 1` in a nonzero algebra.
 
 ## References
 
 * N. J. Higham, *Functions of Matrices: Theory and Computation*, SIAM, 2008, Thm. 10.19, p. 242,
   and (10.29)–(10.31), p. 243.
-* A. H. Al-Mohy and N. J. Higham, *A new scaling and squaring algorithm for the matrix
-  exponential*, SIAM J. Matrix Anal. Appl. 31 (2009), 970–989, Lemma 5.1.
+* [HA] N. J. Higham and A. H. Al-Mohy, *Computing matrix functions*, Acta Numerica 19 (2010),
+  159–208, Lemma 5.1 and (5.4), p. 177.
 -/
 
 public section
@@ -102,7 +104,9 @@ variable {𝔸 : Type*} [NormedRing 𝔸] [NormedAlgebra ℂ 𝔸] [CompleteSpac
 
 /-- **Scaling and squaring is exact for a perturbed argument.** Put `X = 2⁻ˢ A` and
 `G = e^{-X} r_m(X) - 1`. If `ρ(G) < 1`, then `r_m(X)^(2ˢ) = e^(A + ΔA)` with
-`ΔA = 2ˢ log(1 + G) = 2ˢ log(e^{-X} r_m(X))`, and `ΔA` commutes with `A`. -/
+`ΔA = 2ˢ log(1 + G) = 2ˢ log(e^{-X} r_m(X))`, and `ΔA` commutes with `A`.
+This is Higham and Al-Mohy, Acta Numerica 19 (2010), Lemma 5.1 and (5.4), p. 177, with the
+corrections described in the implementation notes. -/
 theorem padeApprox_pow_eq_exp (m s : ℕ) (A : 𝔸)
     (h : spectralRadius ℂ
       (exp (-(((2 : ℂ) ^ s)⁻¹ • A)) * padeApprox m (((2 : ℂ) ^ s)⁻¹ • A) - 1) < 1) :

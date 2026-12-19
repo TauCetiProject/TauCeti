@@ -70,10 +70,9 @@ private theorem le_radius_logOneAddSmulSeries (u : 𝔸) {r : ℝ≥0}
     (r := (r : ℝ)⁻¹) (by rwa [← one_div, lt_div_iff₀ hr0'])
   refine FormalMultilinearSeries.le_radius_of_bound _ C fun n ↦ ?_
   have hc : ‖((-1) ^ (n + 1) / n : ℂ)‖ ≤ 1 := by
-    rw [norm_div, norm_pow, norm_neg, norm_one, one_pow, Complex.norm_natCast]
     rcases n.eq_zero_or_pos with rfl | hn
     · simp
-    · exact div_le_one_of_le₀ (by exact_mod_cast hn) (Nat.cast_nonneg _)
+    · simpa using inv_le_one_of_one_le₀ (by exact_mod_cast hn : (1 : ℝ) ≤ n)
   calc ‖logOneAddSmulSeries u n‖ * (r : ℝ) ^ n
       ≤ ‖u ^ n‖ * (r : ℝ) ^ n := by
         gcongr

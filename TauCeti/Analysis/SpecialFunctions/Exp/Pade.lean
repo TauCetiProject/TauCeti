@@ -42,7 +42,8 @@ vanishes to order at least `k + m + 1` at `0`.
 * `PowerSeries.IsBakerPade.eq_padeNum_and_eq_padeDen`, `TauCeti.eq_padeNum_of_le_analyticOrderAt`:
   uniqueness of the normalized pair.
 * `TauCeti.padeDen_eq_padeNum_comp_neg_X`: `q_km(z) = p_mk(-z)`.
-* `TauCeti.le_analyticOrderAt_exp_neg_mul_padeNum_div_padeDen_sub_one`,
+* `TauCeti.analyticAt_exp_neg_mul_padeNum_div_padeDen_sub_one`,
+  `TauCeti.le_analyticOrderAt_exp_neg_mul_padeNum_div_padeDen_sub_one`,
   `TauCeti.padeResidualCoeff_eq_zero`: the residual `e^{-z} r_m(z) - 1` of the diagonal
   approximant `r_m = p_mm / q_mm` vanishes to order `2m + 1` at `0`, so its Taylor coefficients
   `cᵢ` vanish for `i ≤ 2m`. These coefficients control the backward error of scaling and squaring.
@@ -339,6 +340,13 @@ theorem padeResidualCoeff_def (m i : ℕ) : padeResidualCoeff m i =
     iteratedDeriv i (fun z ↦ exp (-z) * ((padeNum m m).eval z / (padeDen m m).eval z) - 1) 0 /
       (i.factorial : ℂ) := (rfl)
 
+/-- The residual `e^{-z} r_m(z) - 1` of the diagonal approximant is analytic at `0`. -/
+theorem analyticAt_exp_neg_mul_padeNum_div_padeDen_sub_one (m : ℕ) :
+    AnalyticAt ℂ (fun z ↦ exp (-z) * ((padeNum m m).eval z / (padeDen m m).eval z) - 1) 0 :=
+  ((analyticAt_cexp.comp analyticAt_id.neg).mul
+    ((AnalyticOnNhd.eval_polynomial _ 0 trivial).div (AnalyticOnNhd.eval_polynomial _ 0 trivial)
+      (by simp))).sub analyticAt_const
+
 /-- The residual `e^{-z} r_m(z) - 1` of the diagonal approximant vanishes to order at least
 `2m + 1` at `0`. -/
 theorem le_analyticOrderAt_exp_neg_mul_padeNum_div_padeDen_sub_one (m : ℕ) :
@@ -368,12 +376,8 @@ theorem le_analyticOrderAt_exp_neg_mul_padeNum_div_padeDen_sub_one (m : ℕ) :
 
 /-- **The residual coefficients vanish to order `2m`**: `cᵢ = 0` for `i ≤ 2m`. -/
 theorem padeResidualCoeff_eq_zero {m i : ℕ} (hi : i ≤ 2 * m) : padeResidualCoeff m i = 0 := by
-  have han : AnalyticAt ℂ
-      (fun z ↦ exp (-z) * ((padeNum m m).eval z / (padeDen m m).eval z) - 1) 0 :=
-    ((analyticAt_cexp.comp analyticAt_id.neg).mul
-      ((AnalyticOnNhd.eval_polynomial _ 0 trivial).div (AnalyticOnNhd.eval_polynomial _ 0 trivial)
-        (by simp))).sub analyticAt_const
-  rw [padeResidualCoeff_def, (natCast_le_analyticOrderAt_iff_iteratedDeriv_eq_zero han).1
+  rw [padeResidualCoeff_def, (natCast_le_analyticOrderAt_iff_iteratedDeriv_eq_zero
+    (analyticAt_exp_neg_mul_padeNum_div_padeDen_sub_one m)).1
     (le_analyticOrderAt_exp_neg_mul_padeNum_div_padeDen_sub_one m) i (by omega), zero_div]
 
 end TauCeti
