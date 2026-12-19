@@ -44,10 +44,10 @@ with `ω_G ≅ O_C ⧸ p^{1/2}` has degree `1/2`, although `ω_G` has no finite 
 * `AddValuation.groupSchemeDegree_le_of_surjective`: over a Bézout ring, a closed subgroup has
   degree at most that of the group.
 * `AddValuation.groupSchemeDegree_le_add_of_isShortExact`: over a valuation ring,
-  `deg H ≤ deg H' + deg H''` for a short exact sequence `1 → H' → H → H'' → 1`. Equality, the
-  additivity of the degree, would also need `ω_{H''} → ω_H` to be injective, which the right
-  exactness of `ω_{H''} → ω_H → ω_{H'} → 0` does not give: over `𝔽_p`, for
-  `1 → μ_p → μ_{p²} → μ_p → 1`, the map `ω_{μ_p} → ω_{μ_{p²}}` is zero.
+  `deg H ≤ deg H' + deg H''` for a short exact sequence `1 → H' → H → H'' → 1`. Fargues proves
+  equality, the additivity of the degree, over the ring of integers of a valued extension of
+  `ℚ_p`, using the co-Lie complex; it is not proved here, because the right exact conormal
+  sequence `ω_{H''} → ω_H → ω_{H'} → 0` alone gives only this inequality.
 * `AddValuation.groupSchemeDegree_eq_of_isShortExact_of_etale`: an étale quotient does not change
   the degree.
 * `AddValuation.groupSchemeDegree_ne_top`: over a valuation ring, for `v` infinite only at zero,
@@ -260,9 +260,9 @@ theorem groupSchemeDegree_ne_top_of_charZero [CharZero R] (hsupp : ∀ x, v x = 
 
 /-- **Fargues's degree is subadditive in short exact sequences.** Over a valuation ring, for `v`
 nonnegative on `R`, a short exact sequence `1 → H' → H → H'' → 1` of finite locally free
-commutative group schemes over `Spec R` gives `deg H ≤ deg H' + deg H''`. It comes from the right
-exact sequence `ω_{H''} → ω_H → ω_{H'} → 0` of conormal modules, whose first map need not be
-injective. -/
+commutative group schemes over `Spec R` gives `deg H ≤ deg H' + deg H''`. Over the ring of
+integers of a valued extension of `ℚ_p`, Fargues shows that equality holds; only the inequality is
+proved here. -/
 theorem groupSchemeDegree_le_add_of_isShortExact (hv : ∀ x, 0 ≤ v x)
     {H' H H'' : FiniteLocallyFreeCommAffineGroupSchemeCat (CommRingCat.of R)} {i : H' ⟶ H}
     {π : H ⟶ H''}
