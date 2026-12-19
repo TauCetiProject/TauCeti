@@ -455,15 +455,12 @@ theorem signedMorseBoundaryCoeff_sphereHeight_sq_add_smul_sphereHeight_eq_one_or
       (p : sphere (0 : E) 1) = manifoldMorseIndex (𝓡 n) (sphereHeight u ^ 2 + t • sphereHeight v)
         (q : sphere (0 : E) 1) + 1 := by
     omega
-  obtain ⟨y, hy⟩ := ncard_eq_one.1
-    (ncard_morseTrajectorySlice_sphereHeight_sq_add_smul_sphereHeight huv ht₀ ht₂ hn hX hp h2)
-  have hs : hX.morseTrajectorySlice (p : sphere (0 : E) 1) q = {y} := by rwa [hq]
-  have hmem := (mem_morseTrajectorySlice _).1 (hs.symm ▸ mem_singleton y)
-  rw [signedMorseBoundaryCoeff_of_morseIndex_eq_add_one hpq, signedTrajectoryCount_def, hs,
-    finsum_mem_singleton]
-  exact trajectorySign_eq_one_or_eq_neg_one (𝔬.coord_mfderiv_chart p) (𝔬.coord_mfderiv_chart q)
+  have h1 : (hX.morseTrajectorySlice (p : sphere (0 : E) 1) q).ncard = 1 := by
+    rw [hq]
+    exact ncard_morseTrajectorySlice_sphereHeight_sq_add_smul_sphereHeight huv ht₀ ht₂ hn hX hp h2
+  exact signedMorseBoundaryCoeff_eq_one_or_eq_neg_one_of_ncard_eq_one
     (isMorseSmale_sphereHeight_sq_add_smul_sphereHeight huv ht₀ ht₂ hX)
-    (isMorse_sphereHeight_sq_add_smul_sphereHeight_of_lt huv ht₀ ht₂) ⟨hmem.1, hmem.2.1⟩
+    (isMorse_sphereHeight_sq_add_smul_sphereHeight_of_lt huv ht₀ ht₂) hpq h1
 
 /-- **The other boundary coefficients vanish.** For `n ≥ 2`, any adapted pseudo-gradient and any
 orientations, the coefficient of `q` in the integral boundary of `p` is zero unless `p` is a
