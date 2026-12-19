@@ -295,6 +295,14 @@ diagonal. -/
 theorem bruhatPartialOrder_lt : cs.bruhatPartialOrder.lt u w ↔ cs.BruhatLE u w ∧ u ≠ w :=
   @lt_iff_le_and_ne W cs.bruhatPartialOrder u w
 
+/-- Length is strictly increasing for the Bruhat partial order. -/
+theorem bruhatPartialOrder_length_strictMono :
+    letI := cs.bruhatPartialOrder
+    StrictMono cs.length := by
+  intro u v h
+  obtain ⟨huv, hne⟩ := cs.bruhatPartialOrder_lt.mp h
+  exact huv.length_lt_of_ne hne
+
 /-! ### The subword description -/
 
 section
@@ -530,6 +538,12 @@ theorem left_mem_interval_toFinset {u v : W} (huv : cs.BruhatLE u v) :
   simp only [Set.Finite.mem_toFinset, Set.mem_ofPred_eq]
   exact ⟨cs.bruhatLE_refl u, huv⟩
 
+/-- The upper endpoint belongs to every nonempty finite Bruhat interval. -/
+theorem right_mem_interval_toFinset {u v : W} (huv : cs.BruhatLE u v) :
+    v ∈ (cs.interval_finite u v).toFinset := by
+  simp only [Set.Finite.mem_toFinset, Set.mem_ofPred_eq]
+  exact ⟨huv, cs.bruhatLE_refl v⟩
+
 variable [DecidableEq W] in
 /-- Removing the lower endpoint of a finite Bruhat interval leaves comparable pairs with
 strictly smaller length difference to the upper endpoint. -/
@@ -553,6 +567,17 @@ noncomputable def bruhatLocallyFiniteOrder :
     LocallyFiniteOrder W := by
   letI := cs.bruhatPartialOrder
   exact LocallyFiniteOrder.ofFiniteIcc (fun u v => cs.interval_finite u v)
+
+/-- Finite intervals of the Bruhat partial order are the native Bruhat intervals. -/
+theorem bruhatLocallyFiniteOrder_Icc (u v : W) :
+    letI := cs.bruhatPartialOrder
+    letI := cs.bruhatLocallyFiniteOrder
+    Finset.Icc u v = (cs.interval_finite u v).toFinset := by
+  let _ := cs.bruhatPartialOrder
+  let _ := cs.bruhatLocallyFiniteOrder
+  ext x
+  simp only [Finset.mem_Icc, Set.Finite.mem_toFinset, Set.mem_ofPred_eq]
+  rw [← cs.bruhatPartialOrder_le]
 
 section
 
