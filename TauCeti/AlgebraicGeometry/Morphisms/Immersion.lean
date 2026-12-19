@@ -32,6 +32,9 @@ The construction uses Mathlib's `Scheme.Hom.liftCoborder`, `IsOpenImmersion.lift
 `IsClosedImmersion.lift`, and the ideal-sheaf formula `Scheme.Hom.ker_comp`, through
 `Scheme.Hom.ker_comp_of_isSchemeTheoreticallyDominant`.
 
+The equalizer immersion also shows that every residue-field point together detects equality
+of morphisms from a reduced scheme (`Scheme.Hom.ext_of_forall_fromSpecResidueField_eq`).
+
 For a quasi-compact immersion `i`, the ideal sheaf of the closed immersion `i.liftCoborder` into
 the open `i.coborderRange` is the restriction of the ideal sheaf `ker i`
 (`Scheme.Hom.ker_liftCoborder`). The underlying set of `i.coborderRange` is `coborder (Set.range i)`
@@ -54,6 +57,22 @@ namespace AlgebraicGeometry.Scheme.Hom
 universe u
 
 variable {W X Y Z : Scheme.{u}}
+
+/-- Morphisms out of a reduced scheme agree if they agree at every residue-field point.
+The target need not be separated: the equalizer is a surjective immersion. -/
+theorem ext_of_forall_fromSpecResidueField_eq [IsReduced X] {f g : X ⟶ Y}
+    (h : ∀ x : X, X.fromSpecResidueField x ≫ f = X.fromSpecResidueField x ≫ g) : f = g := by
+  let i := Limits.equalizer.ι f g
+  have hi : Surjective i := by
+    constructor
+    intro x
+    refine ⟨Limits.equalizer.lift (X.fromSpecResidueField x) (h x) default, ?_⟩
+    rw [← Scheme.Hom.comp_apply, Limits.equalizer.lift_ι, Scheme.fromSpecResidueField_apply]
+  have : IsClosedImmersion i := .of_isPreimmersion (Limits.equalizer.ι f g) (by
+    rw [Set.range_eq_univ.mpr hi.surj]
+    exact isClosed_univ)
+  have : IsIso i := isIso_of_isClosedImmersion_of_surjective i
+  exact (cancel_epi i).mp (Limits.equalizer.condition f g)
 
 /-- A factorization through an immersion exists uniquely if it exists after a
 surjective, scheme-theoretically dominant morphism. -/
