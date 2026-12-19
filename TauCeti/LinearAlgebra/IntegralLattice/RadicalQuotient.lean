@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.IntegralLattice.Even
+public import TauCeti.LinearAlgebra.IntegralLattice.Restriction
 public import TauCeti.LinearAlgebra.IntegralLattice.Signature
 
 /-!
@@ -35,6 +36,10 @@ lattice, while its null index vanishes.
 * `TauCeti.IntegralLattice.radicalQuotientMap_surjective`: the quotient map on carriers
   is surjective.
 * `TauCeti.IntegralLattice.radicalQuotientMap_eq_zero_iff`: the map discards exactly the radical.
+* `TauCeti.IntegralLattice.radicalQuotientIsometryEquiv`: an isometry of rational forms
+  descends to an isometry of radical quotients.
+* `TauCeti.IntegralLattice.Isometry.radicalQuotient`: an integral-lattice isometry descends to
+  an integral-lattice isometry of radical quotients, with `Isometry.radicalQuotient_mk`.
 * `TauCeti.IntegralLattice.form_radicalQuotientMap`: preservation of the rational form.
 * `TauCeti.IntegralLattice.integralForm_radicalQuotientMap`: preservation of the integral form.
 * `TauCeti.IntegralLattice.radicalQuotient_norm_mk`: preservation of the rational norm.
@@ -49,6 +54,10 @@ lattice, while its null index vanishes.
 * `TauCeti.IntegralLattice.sigNeg_radicalQuotient`: preservation of the negative index.
 * `TauCeti.IntegralLattice.signature_radicalQuotient`: the quotient signature is
   `(n₊, 0, n₋)`.
+* `TauCeti.IntegralLattice.restrictRadicalQuotientMap`: the canonical surjection from a
+  restricted submodule to its radical quotient, with `coe_restrictRadicalQuotientMap_apply`,
+  `restrictRadicalQuotientMap_eq_zero_iff`, `restrictRadicalQuotientMap_surjective`, and
+  `integralForm_restrictRadicalQuotientMap`.
 -/
 
 public section
@@ -155,6 +164,59 @@ theorem radicalQuotientMap_eq_zero_iff (x : L) :
   rw [Subtype.ext_iff]
   simp only [radicalQuotientMap_apply, Submodule.coe_zero, Submodule.Quotient.mk_eq_zero]
 
+section Isometry
+
+variable {W : Type*} [AddCommGroup W] [Module ℚ W]
+
+/-- An isometry of rational forms descends to an isometry of their radical quotients. -/
+noncomputable def radicalQuotientIsometryEquiv (L : IntegralLattice V) {M : IntegralLattice W}
+    (e : L.form.IsometryEquiv M.form) :
+    L.radicalQuotient.form.IsometryEquiv M.radicalQuotient.form where
+  toLinearEquiv := Submodule.Quotient.equiv _ _ e.toLinearEquiv (map_radical_of_isometryEquiv e)
+  map_app' x y := by
+    obtain ⟨x, rfl⟩ := Submodule.Quotient.mk_surjective _ x
+    obtain ⟨y, rfl⟩ := Submodule.Quotient.mk_surjective _ y
+    -- Expose the linear equivalence used by the bilinear isometry's structure fields.
+    change M.radicalQuotient.form (Submodule.Quotient.equiv _ _ _ (map_radical_of_isometryEquiv e)
+      (Submodule.Quotient.mk x)) (Submodule.Quotient.equiv _ _ _ (map_radical_of_isometryEquiv e)
+      (Submodule.Quotient.mk y)) = _
+    simpa only [radicalQuotient_form, Submodule.Quotient.equiv_apply, Submodule.mapQ_apply,
+      radicalQuotientForm_mk, LinearEquiv.coe_toLinearMap,
+      LinearMap.BilinForm.IsometryEquiv.coe_toLinearEquiv] using e.map_app y x
+
+/-- The induced rational isometry sends a class to the class of the image of its representative. -/
+@[simp]
+theorem radicalQuotientIsometryEquiv_mk (L : IntegralLattice V) {M : IntegralLattice W}
+    (e : L.form.IsometryEquiv M.form) (x : V) :
+    L.radicalQuotientIsometryEquiv e (Submodule.Quotient.mk x) = Submodule.Quotient.mk (e x) :=
+  (rfl)
+
+/-- An integral-lattice isometry descends to an integral-lattice isometry of radical quotients. -/
+noncomputable def Isometry.radicalQuotient {L : IntegralLattice V} {M : IntegralLattice W}
+    (e : Isometry L M) : Isometry L.radicalQuotient M.radicalQuotient where
+  toIsometryEquiv := L.radicalQuotientIsometryEquiv e.toIsometryEquiv
+  map_carrier := by
+    ext z
+    simp only [Submodule.mem_map, LinearEquiv.coe_toLinearMap, LinearEquiv.restrictScalars_apply,
+      radicalQuotient_carrier, mem_radicalQuotientCarrier_iff]
+    constructor
+    · rintro ⟨_, ⟨x, hx, rfl⟩, rfl⟩
+      exact ⟨e x, (e.apply_mem_carrier_iff x).2 hx,
+        (radicalQuotientIsometryEquiv_mk _ _ _).symm⟩
+    · rintro ⟨y, hy, rfl⟩
+      obtain ⟨x, rfl⟩ := e.toLinearEquiv.surjective y
+      exact ⟨_, ⟨x, (e.apply_mem_carrier_iff x).1 hy, rfl⟩,
+        radicalQuotientIsometryEquiv_mk _ _ _⟩
+
+/-- The descended isometry sends a class to the class of the image of its representative. -/
+@[simp]
+theorem Isometry.radicalQuotient_mk {L : IntegralLattice V} {M : IntegralLattice W}
+    (e : Isometry L M) (x : V) :
+    e.radicalQuotient (Submodule.Quotient.mk x) = Submodule.Quotient.mk (e x) :=
+  radicalQuotientIsometryEquiv_mk _ _ _
+
+end Isometry
+
 /-- The radical quotient map preserves the rational bilinear form. -/
 theorem form_radicalQuotientMap (x y : L) :
     L.radicalQuotient.form (L.radicalQuotientMap x) (L.radicalQuotientMap y) = L.form x y :=
@@ -244,6 +306,49 @@ theorem signature_radicalQuotient :
     rw [← L.radicalQuotient.radical_eq_bot_iff_sigNull_eq_zero]
     exact L.radical_radicalQuotient_eq_bot
   simp only [signature, L.sigPos_radicalQuotient, L.sigNeg_radicalQuotient, hnull]
+
+section Restrict
+
+open TensorProduct
+
+/-- The canonical surjection from a submodule of an integral lattice to the radical quotient of
+the restricted lattice. -/
+noncomputable def restrictRadicalQuotientMap (L : IntegralLattice V) (S : Submodule ℤ L) :
+    S →ₗ[ℤ] (L.restrict S).radicalQuotient :=
+  (L.restrict S).radicalQuotientMap.comp (L.restrictCarrierEquiv S).toLinearMap
+
+/-- Evaluation rule for `restrictRadicalQuotientMap`. -/
+@[simp]
+theorem coe_restrictRadicalQuotientMap_apply (L : IntegralLattice V) (S : Submodule ℤ L)
+    (x : S) :
+    (L.restrictRadicalQuotientMap S x : (ℚ ⊗[ℤ] S) ⧸ (L.restrict S).radical) =
+      Submodule.Quotient.mk (1 ⊗ₜ[ℤ] x) := by
+  simp [restrictRadicalQuotientMap]
+
+/-- An element of a submodule maps to zero in the restricted radical quotient iff its unit pure
+tensor lies in the restricted radical. -/
+@[simp]
+theorem restrictRadicalQuotientMap_eq_zero_iff (L : IntegralLattice V) (S : Submodule ℤ L)
+    (x : S) :
+    L.restrictRadicalQuotientMap S x = 0 ↔ (1 : ℚ) ⊗ₜ[ℤ] x ∈ (L.restrict S).radical := by
+  simp [restrictRadicalQuotientMap]
+
+/-- The canonical map from a submodule to its restricted radical quotient is surjective. -/
+theorem restrictRadicalQuotientMap_surjective (L : IntegralLattice V) (S : Submodule ℤ L) :
+    Function.Surjective (L.restrictRadicalQuotientMap S) :=
+  (L.restrict S).radicalQuotientMap_surjective.comp (L.restrictCarrierEquiv S).surjective
+
+/-- The canonical map from a submodule to its restricted radical quotient preserves the integral
+bilinear form. -/
+@[simp]
+theorem integralForm_restrictRadicalQuotientMap (L : IntegralLattice V) (S : Submodule ℤ L)
+    (x y : S) :
+    (L.restrict S).radicalQuotient.integralForm
+        (L.restrictRadicalQuotientMap S x) (L.restrictRadicalQuotientMap S y) =
+      L.integralForm x y := by
+  simp [restrictRadicalQuotientMap]
+
+end Restrict
 
 end IntegralLattice
 
