@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Normed.Module.Alternating.Uncurry.Fin
 public import TauCeti.Analysis.Normed.Module.Alternating.Curry
+import TauCeti.Data.Fin.Tuple.Basic
 import TauCeti.GroupTheory.Perm.Basic
 public import TauCeti.LinearAlgebra.Alternating.Uncurry.Fin
 
@@ -42,6 +43,8 @@ be combined with other permutation sums, such as those defining wedge products.
   maps, over any nontrivially normed field.
 * `ContinuousAlternatingMap.sum_neg_one_pow_smul_apply_vecCons_removeNth`: the same identity
   evaluated on a family of vectors.
+* `ContinuousAlternatingMap.alternatizeUncurryFin_apply_vecCons`: the alternatization on a family
+  with a distinguished first vector.
 * `ContinuousAlternatingMap.alternatizeUncurryFin_compContinuousLinearMap`: alternatization
   commutes with pullback along a continuous linear map.
 * `ContinuousAlternatingMap.alternatizeUncurryFin_fderivCompContinuousLinearMap_comp_apply`: the
@@ -276,5 +279,21 @@ theorem sum_neg_one_pow_smul_apply_vecCons_removeNth (ω : E [⋀^Fin (n + 1)]�
   simp only [AlternatingMap.alternatizeUncurryFin_apply, LinearMap.alternatingDerivation_apply,
     LinearMap.comp_apply, AlternatingMap.curryLeft_apply_apply] at h
   simpa [← Int.cast_smul_eq_zsmul 𝕜] using h
+
+/-- The alternatization of `f` on a family `(e, v₀, …, vₙ)` with a distinguished first vector:
+`f e v - ∑ᵢ (-1)ⁱ f(vᵢ)(e, v₀, …, v̂ᵢ, …, vₙ)`. -/
+theorem alternatizeUncurryFin_apply_vecCons (f : E →L[𝕜] E [⋀^Fin (n + 1)]→L[𝕜] F) (e : E)
+    (v : Fin (n + 1) → E) :
+    alternatizeUncurryFin f (Matrix.vecCons e v) = f e v -
+      ∑ i : Fin (n + 1), (-1 : 𝕜) ^ (i : ℕ) • f (v i) (Matrix.vecCons e (i.removeNth v)) := by
+  -- `Matrix.vecCons` is `Fin.cons`, so `Fin.removeNth_succ_cons` applies.
+  have hrem (i : Fin (n + 1)) :
+      Fin.removeNth i.succ (Matrix.vecCons e v) = Matrix.vecCons e (i.removeNth v) :=
+    Fin.removeNth_succ_cons i e v
+  rw [alternatizeUncurryFin_apply, Fin.sum_univ_succ]
+  simp only [Fin.val_zero, pow_zero, one_smul, Matrix.cons_val_zero, Fin.removeNth_zero,
+    Fin.tail_vecCons, Fin.val_succ, pow_succ, Matrix.cons_val_succ, hrem, mul_neg_one, neg_smul,
+    ← Int.cast_smul_eq_zsmul 𝕜, Int.cast_pow, Int.cast_neg, Int.cast_one, Finset.sum_neg_distrib,
+    sub_eq_add_neg]
 
 end ContinuousAlternatingMap

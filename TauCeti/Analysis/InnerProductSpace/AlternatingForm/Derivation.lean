@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.InnerProductSpace.AlternatingForm
 import TauCeti.Analysis.InnerProductSpace.Orthonormal.Alternating
 import TauCeti.Analysis.Normed.Module.Alternating.Uncurry.Fin
-import TauCeti.Data.Fin.Tuple.Basic
 
 /-!
 # Exterior multiplication on vectors and the derivation of a symmetric endomorphism
@@ -85,8 +84,9 @@ theorem wedgeCovector_apply_vecCons (u e : V) {k : ℕ} (β : V [⋀^Fin (k + 1)
     wedgeCovector u (k + 1) β (Matrix.vecCons e v) = ⟪u, e⟫ * β v -
       ∑ i : Fin (k + 1),
         (-1 : ℝ) ^ (i : ℕ) * (⟪u, v i⟫ * β (Matrix.vecCons e (i.removeNth v))) := by
-  rw [wedgeCovector_apply_eq_sum, Fin.sum_univ_succ]
-  simp [Matrix.vecCons, Fin.removeNth_succ_cons, pow_succ, Finset.sum_neg_distrib, sub_eq_add_neg]
+  rw [← alternatizeUncurryFin_innerSL_smulRight,
+    ContinuousAlternatingMap.alternatizeUncurryFin_apply_vecCons]
+  simp only [ContinuousLinearMap.smulRight_apply, innerSL_apply_apply, smul_apply, smul_eq_mul]
 
 /-- **The variation of exterior multiplication along a family of vectors**: replacing the vectors
 `wₚ` one at a time by `zₚ` and summing, `ε_u β` varies through the covector factor `⟪u, wⱼ⟫` and

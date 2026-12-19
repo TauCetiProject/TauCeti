@@ -290,9 +290,7 @@ theorem leviCivitaConnection_extDerivWedgeₗ_apply (f : C^∞⟮I, M; ℝ⟯) {
       rw [extDerivWedgeₗ_apply_eq_wedgeCovector, wedgeCovector_apply_eq_sum]
       simp only [hrem]
   simp only [trivial_apply, hfun] at hC
-  -- `hC` is stated for the function `y ↦ (df ∧ β)(y)(W y)` in the trivial bundle, defeq to the
-  -- real-valued function of `mvfderiv_sum_inner_mul_apply`.
-  erw [mvfderiv_sum_inner_mul_apply f β hWd u] at hC
+  rw [mvfderiv_sum_inner_mul_apply f β hWd u] at hC
   -- The derivatives `∇_u Wⱼ` of the extensions cancel.
   rw [extDerivWedgeₗ_apply_eq_wedgeCovector, sum_wedgeCovector_apply_update
     (Manifold.mgradient I f x) (β.val x) (fun i ↦ W i x)
