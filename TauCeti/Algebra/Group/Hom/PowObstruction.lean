@@ -45,7 +45,8 @@ theorem pow_ne_of_not_dvd_toAdd {G : Type*} [Monoid G] (v : G →* Multiplicativ
 
 /-- Let `ζ` have finite order, and let every factor `a i` with `i ≠ j` and nonzero weight `k i` have
 valuation zero, that is, `v (a i) = 1`. If `p` does not divide `k j` times the valuation of `a j`,
-then `ζ ^ t * ∏ i ∈ s, a i ^ k i` is not a `p`-th power. -/
+then `ζ ^ t * ∏ i ∈ s, a i ^ k i` is not a `p`-th power. The index `j` must lie in `s`, since the
+empty product is a `p`-th power. -/
 theorem pow_ne_zpow_mul_prod_zpow {G ι : Type*} [CommGroup G] (v : G →* Multiplicative ℤ) {p : ℕ}
     {ζ : G} (hζ : IsOfFinOrder ζ) (t : ℤ) {s : Finset ι} {a : ι → G} {k : ι → ℤ} {j : ι}
     (hj : j ∈ s) (ha : ∀ i ∈ s, i ≠ j → k i ≠ 0 → v (a i) = 1)
