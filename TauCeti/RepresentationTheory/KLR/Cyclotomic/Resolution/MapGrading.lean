@@ -12,7 +12,7 @@ public import TauCeti.RepresentationTheory.KLR.Cyclotomic.Resolution.ReverseMap
 public import TauCeti.RepresentationTheory.KLR.ResolutionIntertwiner.Grading
 public import TauCeti.RepresentationTheory.KLR.Cyclotomic.Resolution.Content.Basic
 import TauCeti.RepresentationTheory.KLR.Sequence
-import TauCeti.Data.Fin.Basic
+import TauCeti.Logic.Equiv.Fin.Rotate
 
 /-!
 # Degrees of the cyclotomic resolution maps
