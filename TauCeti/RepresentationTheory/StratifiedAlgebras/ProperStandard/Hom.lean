@@ -35,17 +35,6 @@ section Lift
 variable (N : ModuleCat.{v} R)
   (h : D.supportedOn {j | j < i} (ModuleCat.of R (Module.jacobson R N)))
 
-/-- Descent along the comparison to a target with strictly lower radical. -/
-noncomputable def properStandardLift (g : standardQuotient D.P i ⟶ N) :
-    properStandard D i ⟶ N :=
-  (existsUnique_properStandardπ_comp_eq D i h g).choose
-
-/-- Precomposing a descended morphism recovers the original morphism. -/
-@[reassoc (attr := simp)]
-theorem properStandardπ_lift (g : standardQuotient D.P i ⟶ N) :
-    properStandardπ D i ≫ properStandardLift D i N h g = g :=
-  (existsUnique_properStandardπ_comp_eq D i h g).choose_spec.1
-
 /-- Precomposition with the comparison is an additive equivalence on Hom groups
 when the radical of the target is supported strictly below the label. -/
 noncomputable def properStandardHomEquiv :

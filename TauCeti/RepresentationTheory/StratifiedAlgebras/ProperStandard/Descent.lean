@@ -67,10 +67,10 @@ theorem properStandardMap_eq_zero_iff (h : j ≤ i)
   rw [← comp_eq_zero_iff_of_epi (properStandardπ D i), properStandardπ_map]
   constructor
   · intro hf
-    rw [← properStandardπ_head, ← Category.assoc, hf, zero_comp]
+    rw [← properStandardπ_properStandardHead, ← Category.assoc, hf, zero_comp]
   · intro hf
     apply eq_zero_of_comp_properStandardHead D j (not_lt_of_ge h)
-    rwa [Category.assoc, properStandardπ_head]
+    rwa [Category.assoc, properStandardπ_properStandardHead]
 
 /-- On the diagonal this is the nonunit test for a standard. Between different labels
 in the stratum every map is killed. -/
@@ -113,7 +113,7 @@ theorem properStandardHeadEndEquiv_properStandardEndHom (i : I) (f : End (standa
       standardHeadEndHom D i le_rfl f := by
   apply End.ext
   apply (cancel_epi (standardHead D i le_rfl)).1
-  rw [standardHead_standardHeadEndHom_asHom, ← properStandardπ_head]
+  rw [standardHead_standardHeadEndHom_asHom, ← properStandardπ_properStandardHead]
   simp only [Category.assoc, properStandardHead_properStandardHeadEndEquiv_asHom,
     properStandardEndHom_asHom, properStandardπ_map_assoc]
 

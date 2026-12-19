@@ -35,7 +35,7 @@ noncomputable def properStandardHead : properStandard D i ⟶ D.L i :=
 
 /-- The comparison induces the identity on the chosen simple heads. -/
 @[reassoc (attr := simp)]
-theorem properStandardπ_head :
+theorem properStandardπ_properStandardHead :
     properStandardπ D i ≫ properStandardHead D i = standardHead D i le_rfl := by
   apply ModuleCat.hom_ext
   rw [ModuleCat.hom_comp, properStandardπ_hom]
@@ -43,15 +43,15 @@ theorem properStandardπ_head :
 
 instance : Epi (properStandardHead D i) := by
   have : Epi (properStandardπ D i ≫ properStandardHead D i) := by
-    rw [properStandardπ_head]
+    rw [properStandardπ_properStandardHead]
     infer_instance
   exact epi_of_epi (properStandardπ D i) _
 
 /-- The labelled projective still covers the proper standard. -/
-theorem isProjectiveCover_properStandard :
+theorem isProjectiveCover_standardQuotientπ_comp_properStandardπ :
     IsProjectiveCover (standardQuotientπ D.P i ≫ properStandardπ D i).hom := by
   have h := D.cover i
-  rw [← standardQuotientπ_standardHead D i le_rfl, ← properStandardπ_head,
+  rw [← standardQuotientπ_standardHead D i le_rfl, ← properStandardπ_properStandardHead,
     ← Category.assoc, ModuleCat.hom_comp] at h
   exact h.of_comp ((ModuleCat.epi_iff_surjective _).1 inferInstance)
 
@@ -59,7 +59,7 @@ theorem isProjectiveCover_properStandard :
 theorem isSuperfluous_ker_properStandardHead :
     IsSuperfluous (LinearMap.ker (properStandardHead D i).hom) := by
   have h := (isSuperfluous_ker_standardHead D i le_rfl).map (properStandardπ D i).hom
-  rwa [← properStandardπ_head, ModuleCat.hom_comp, LinearMap.ker_comp,
+  rwa [← properStandardπ_properStandardHead, ModuleCat.hom_comp, LinearMap.ker_comp,
     Submodule.map_comap_eq_of_surjective ((ModuleCat.epi_iff_surjective _).1 inferInstance)] at h
 
 /-- The simple head is an essential quotient of the proper standard. -/

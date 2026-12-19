@@ -51,7 +51,7 @@ theorem isIso_properStandardπ_iff_hom :
   · intro h j _ hij f hf
     apply (comp_eq_zero_iff_of_mono (properStandardπ D i)).1
     apply eq_zero_of_comp_properStandardHead D i (not_lt_of_ge hij)
-    rwa [Category.assoc, properStandardπ_head]
+    rwa [Category.assoc, properStandardπ_properStandardHead]
   · intro h
     rw [isIso_properStandardπ_iff_supportedOn_jacobson, D.supportedOn_iff]
     intro j hj g
