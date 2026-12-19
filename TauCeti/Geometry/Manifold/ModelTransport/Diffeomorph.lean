@@ -35,7 +35,7 @@ Smoothness of maps out of `M` is unchanged as well
 `Diffeomorph.contMDiff_chartedSpaceComp_left_iff`). For instance, a model with corners described as
 a subset of `ℂ` can be compared with Mathlib's native half-spaces in this way.
 
-A diffeomorphism out of a product manifold `H × H'` is also one out of the model `ModelProd H H'`
+A diffeomorphism out of a product manifold `H × G` is also one out of the model `ModelProd H G`
 charted over itself, the chart structure of charts of manifolds modelled on `I.prod J`
 (`Diffeomorph.toModelProd`). The two charted spaces are equal (`chartedSpaceSelf_prod`) but not
 definitionally so.

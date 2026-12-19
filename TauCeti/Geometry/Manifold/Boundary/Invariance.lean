@@ -8,7 +8,6 @@ module
 public import Mathlib.Geometry.Manifold.Instances.Real
 public import TauCeti.AlgebraicTopology.Singular.InvarianceOfDomain
 public import TauCeti.Geometry.Manifold.IsManifold.Interior.Boundary
-public import TauCeti.Geometry.Manifold.ModelTransport.Homeomorph
 
 /-!
 # Topological invariance of the boundary of a manifold
@@ -48,9 +47,6 @@ boundary; over `ℂ` the real invariance of domain applies after restricting sca
   of the interiors, compatibly with identities, inverses and composites
   (`Homeomorph.restrictInterior_refl`, `Homeomorph.restrictInterior_symm`,
   `Homeomorph.restrictInterior_trans`).
-* `Homeomorph.interior_chartedSpaceComp` and `Homeomorph.boundary_chartedSpaceComp`: changing the
-  model of a charted space along a homeomorphism of models on spaces of the same finite dimension
-  keeps its interior and its boundary.
 
 As a consequence, let `A` be a subset of a finite-dimensional real normed space `E`, and let `φ` be
 a homeomorphism from an open subset of `A` onto an open subset of the half-space model
@@ -357,35 +353,5 @@ theorem restrictInterior_trans {P : Type*} [TopologicalSpace P] [ChartedSpace H 
     (e.trans e').restrictInterior I = (e.restrictInterior I).trans (e'.restrictInterior I) := by
   ext x
   simp
-
-section ChartedSpaceComp
-
-variable {E E' H H' : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
-  [NormedAddCommGroup E'] [NormedSpace ℝ E'] [FiniteDimensional ℝ E'] [TopologicalSpace H]
-  [TopologicalSpace H'] (I : ModelWithCorners ℝ E H) (I' : ModelWithCorners ℝ E' H')
-  (Φ : H ≃ₜ H') (M : Type*) [TopologicalSpace M] [ChartedSpace H M]
-
-/-- **Interior points do not depend on the model.** Changing the model of `M` along a
-homeomorphism `Φ : H ≃ₜ H'` of models on spaces of the same finite dimension keeps the interior:
-the identity of `M` compares the two charted spaces, and interior points are invariant under
-partial homeomorphisms. -/
-theorem interior_chartedSpaceComp (hEE' : finrank ℝ E' = finrank ℝ E) :
-    letI := Φ.chartedSpaceComp M
-    I'.interior M = I.interior M := by
-  let := Φ.chartedSpaceComp M
-  ext x
-  exact (Homeomorph.refl M).toOpenPartialHomeomorph.isInteriorPoint_iff I' I hEE' (mem_univ x)
-
-/-- **Boundary points do not depend on the model.** Changing the model of `M` along a
-homeomorphism `Φ : H ≃ₜ H'` of models on spaces of the same finite dimension keeps the
-boundary. -/
-theorem boundary_chartedSpaceComp (hEE' : finrank ℝ E' = finrank ℝ E) :
-    letI := Φ.chartedSpaceComp M
-    I'.boundary M = I.boundary M := by
-  let := Φ.chartedSpaceComp M
-  rw [← ModelWithCorners.compl_interior, ← ModelWithCorners.compl_interior,
-    Φ.interior_chartedSpaceComp I I' M hEE']
-
-end ChartedSpaceComp
 
 end Homeomorph
