@@ -213,6 +213,22 @@ theorem coe_morseBrokenTrajectorySpaceNegHomeomorph_symm_apply {x y : M}
         (Set.equivOfEq (neg_preimage_Ioo_neg_neg c (f y) (f x))).symm :=
   (rfl)
 
+variable {c} in
+/-- A broken trajectory of `X` read backwards twice, a broken trajectory of `-(-X)` on the levels
+`-(-c)`, has the same records as the trajectory, indexed along the equality of the two sets of
+levels, `(-(-c)) ⁻¹' Ioo ((-(-f)) y) ((-(-f)) x) = c ⁻¹' Ioo (f y) (f x)`. -/
+theorem coe_morseBrokenTrajectorySpaceNegHomeomorph_morseBrokenTrajectorySpaceNegHomeomorph
+    {x y : M} (w : hX.morseBrokenTrajectorySpace c x y) :
+    ((hX.neg hf).morseBrokenTrajectorySpaceNegHomeomorph hf.neg (-c) y x
+        (hX.morseBrokenTrajectorySpaceNegHomeomorph hf c x y w) :
+        (-(-c)) ⁻¹' Ioo ((-(-f)) y) ((-(-f)) x) → M) =
+      (w : c ⁻¹' Ioo (f y) (f x) → M) ∘ Set.equivOfEq (by simp only [neg_neg]) := by
+  rw [coe_morseBrokenTrajectorySpaceNegHomeomorph_apply,
+    coe_morseBrokenTrajectorySpaceNegHomeomorph_apply]
+  -- Reindexing along two `Set.equivOfEq` maps is reindexing along one: each only changes the
+  -- stated index set, not the index, so the two sides agree definitionally.
+  rfl
+
 /-- **Reading backwards preserves the boundary.** A broken trajectory of `X` from `x` to `y` is
 unbroken exactly when its backward reading, a broken trajectory of `-X` from `y` to `x`, is
 unbroken (`TauCeti.IsAdaptedPseudoGradient.mem_morseTrajectoryRecords_neg`). -/

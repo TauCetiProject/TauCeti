@@ -66,11 +66,6 @@ private theorem exp_neg_sq_div_four_mul_exp (x y : ℂ) :
   congr 1
   ring
 
-/-- `e^{±w²/4} e^{∓w²/4} = 1`. -/
-private theorem exp_sq_div_four_mul_exp_neg_sq_div_four (w : ℂ) :
-    exp (w ^ 2 / 4) * exp (-w ^ 2 / 4) = 1 := by
-  rw [← exp_add, show w ^ 2 / 4 + -w ^ 2 / 4 = 0 by ring, exp_zero]
-
 /-- **The addition theorem DLMF 12.13.1**: for all complex `a`, `x`, `y`,
 `U(a, x + y) = e^{xy/2 + y²/4} ∑_m (−y)^m/m! · U(a − m, x)`. -/
 theorem hasSum_parabolicCylinderU_add (a x y : ℂ) :

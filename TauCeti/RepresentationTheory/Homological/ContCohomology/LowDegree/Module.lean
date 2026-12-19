@@ -26,6 +26,7 @@ so that the explicit groups, not a copy of them, carry the `R`-module structure.
   homomorphism into the additive endomorphisms.
 * `TauCeti.ContCohomology.H1.instModule` and `TauCeti.ContCohomology.H2.instModule`: `H¹(G, M)`
   and `H²(G, M)` are `R`-modules.
+* `Subgroup.explicitRes1Linear`: restriction in first cohomology is a linear map.
 
 ## Main results
 
@@ -33,6 +34,7 @@ so that the explicit groups, not a copy of them, carry the `R`-module structure.
   as the coefficient map of `r • ·`.
 * `TauCeti.ContCohomology.H1.smul_mk` and `TauCeti.ContCohomology.H2.smul_mk`: a scalar acts on
   the class of a cocycle as on the cocycle.
+* `TauCeti.ContCohomology.H1.isScalarTower`: first cohomology inherits a coefficient scalar tower.
 * `TauCeti.ContCohomology.smul_mem_Z1`, `smul_mem_B1`, `smul_mem_Z2`, `smul_mem_B2`: cocycles and
   coboundaries are stable under the scalars. They are proved from the cocycle and coboundary
   identities, so that, like `B1`, `Z1`, `Z2` and `B2` themselves, they need no multiplication on
@@ -230,5 +232,63 @@ theorem H2.smul_mk (r : R) (z : Z2 G M) :
       (cochainsMap2_smul r (z : G × G → M)))))
 
 end Instances
+
+section Scalars
+
+variable {G M : Type*} [Monoid G] [TopologicalSpace G]
+  [AddCommGroup M] [TopologicalSpace M] [IsTopologicalAddGroup M]
+  [DistribMulAction G M] [ContinuousSMul G M]
+
+variable {k L : Type*} [Semiring k] [Semiring L] [SMul k L] [Module k M] [Module L M]
+  [IsScalarTower k L M] [SMulCommClass G k M] [SMulCommClass G L M]
+  [ContinuousConstSMul k M] [ContinuousConstSMul L M]
+
+/-- The coefficient scalar tower induces the corresponding scalar tower on first cohomology. -/
+instance (priority := 100) H1.isScalarTower : IsScalarTower k L (H1 G M) where
+  smul_assoc a b x := by
+    induction x using QuotientAddGroup.induction_on with
+    | H c =>
+      rw [H1.smul_mk, H1.smul_mk, H1.smul_mk]
+      apply congrArg (fun z : Z1 G M ↦ (z : H1 G M))
+      apply Subtype.ext
+      funext g
+      exact smul_assoc a b (c.val g)
+
+end Scalars
+
+section Restriction
+
+variable {G M : Type*} [Group G] [TopologicalSpace G]
+  [AddCommGroup M] [TopologicalSpace M] [IsTopologicalAddGroup M]
+  [DistribMulAction G M] [ContinuousSMul G M]
+
+variable {k : Type*} [Semiring k] [Module k M] [SMulCommClass G k M] [ContinuousConstSMul k M]
+
+/-- Restriction of first cohomology commutes with the coefficient scalars. -/
+@[simp]
+theorem _root_.Subgroup.explicitRes1_smul (U : Subgroup G) (a : k) (x : H1 G M) :
+    explicitRes1 G M U (a • x) = a • explicitRes1 G M U x := by
+  induction x using QuotientAddGroup.induction_on with
+  | H c =>
+    rw [H1.smul_mk, explicitRes1_mk, explicitRes1_mk, H1.smul_mk]
+    apply congrArg (fun z : Z1 U M ↦ (z : H1 U M))
+    apply Subtype.ext
+    funext g
+    simp only [cocyclesMap1_apply, AddMonoidHom.id_apply, Pi.smul_apply]
+
+/-- Restriction in degree one, as a linear map over the coefficient semiring. -/
+noncomputable def _root_.Subgroup.explicitRes1Linear (U : Subgroup G) : H1 G M →ₗ[k] H1 U M where
+  toFun := explicitRes1 G M U
+  map_add' := map_add (explicitRes1 G M U)
+  map_smul' := U.explicitRes1_smul
+
+/-- The linear restriction map sends a cohomology class to its usual restriction. -/
+@[simp]
+theorem _root_.Subgroup.explicitRes1Linear_apply (U : Subgroup G) (x : H1 G M) :
+    U.explicitRes1Linear (k := k) x = explicitRes1 G M U x := by
+  rw [Subgroup.explicitRes1Linear]
+  rfl
+
+end Restriction
 
 end TauCeti.ContCohomology

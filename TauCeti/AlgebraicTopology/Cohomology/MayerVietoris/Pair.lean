@@ -71,6 +71,12 @@ cochains (`SSetPair.quasiIso_cochainComplexMap`).
   `TopCat.isIso_homologyMap_cochainComplexMap_smallSingularSubcomplexPairToUnion`: for `U` and `V`
   open in `U ∪ V`, the cochains of `X` relative to its singular simplices lying in `U` or in `V`
   compute the cohomology of `(X, U ∪ V)`.
+* `TopCat.quasiIso_cochainComplexMap_smallSingularSubcomplexToUnion_of_homotopyEquivalences` and
+  `TopCat.quasiIso_cochainComplexMap_smallSingularSubcomplexPairToUnion_of_quasiIso`: the same for
+  any `U` and `V` whose small chains include into the chains of `U ∪ V` by a chain homotopy
+  equivalence, such as the preimages of two subcomplexes under a Serre fibration;
+  `TopCat.homotopyEquivalences_chainComplexMap_smallSingularSubcomplex_ι_of_eq` transports such an
+  equivalence from a subspace `W = U ∪ V`.
 * `SSetPair.mayerVietorisCochainδ_comp_homologyMap_cochainComplexπ`: the quotient maps from ambient
   to relative chains carry the relative cochain Mayer–Vietoris connecting morphism of a square of
   pairs of simplicial sets to the absolute one of its square of ambient simplicial sets.
@@ -339,6 +345,47 @@ variable {C : Type u} [Category.{v} C] [HasCoproducts.{w} C] [Abelian C] (R : C)
 
 /-! ### The small-chain comparison on cochains -/
 
+/-- Transport of a chain homotopy equivalence of small chains along an equality of subspaces, from
+the preimages of `U` and `V` in a subspace `W` equal to `U ∪ V` to their traces on `U ∪ V`, the
+form taken by
+`TopCat.quasiIso_cochainComplexMap_smallSingularSubcomplexToUnion_of_homotopyEquivalences`. -/
+lemma homotopyEquivalences_chainComplexMap_smallSingularSubcomplex_ι_of_eq {U V W : Set X}
+    (hW : W = U ∪ V)
+    (h : HomologicalComplex.homotopyEquivalences _ _ (SSet.chainComplexMap
+      ((of W).smallSingularSubcomplex ![Subtype.val ⁻¹' U, Subtype.val ⁻¹' V]).ι R)) :
+    HomologicalComplex.homotopyEquivalences _ _ (SSet.chainComplexMap
+      ((of ↥(U ∪ V)).smallSingularSubcomplex
+        (fun i ↦ ofHom (ContinuousMap.subtypeVal (U ∪ V)) ⁻¹' ![U, V] i)).ι R) := by
+  subst hW
+  have hfam : (fun i ↦ ofHom (ContinuousMap.subtypeVal (U ∪ V)) ⁻¹' ![U, V] i) =
+      ![Subtype.val ⁻¹' U, Subtype.val ⁻¹' V] := by
+    funext i
+    fin_cases i <;> ext <;> simp
+  rwa [hfam]
+
+/-- **Excisive couples compute the cohomology of their union.** If the inclusion into the singular
+chains of `U ∪ V` of the chains of its singular simplices lying in the trace of `U` or in the trace
+of `V` is a chain homotopy equivalence, then restricting cochains of `U ∪ V` to the singular
+simplices of `X` lying in `U` or in `V` is a quasi-isomorphism. -/
+lemma quasiIso_cochainComplexMap_smallSingularSubcomplexToUnion_of_homotopyEquivalences
+    (U V : Set X)
+    (h : HomologicalComplex.homotopyEquivalences _ _ (SSet.chainComplexMap
+      ((of ↥(U ∪ V)).smallSingularSubcomplex
+        (fun i ↦ ofHom (ContinuousMap.subtypeVal (U ∪ V)) ⁻¹' ![U, V] i)).ι R)) :
+    QuasiIso (SSet.cochainComplexMap (R := R) (k := k) (M := M)
+      (smallSingularSubcomplexToUnion U V)) := by
+  obtain ⟨e, he⟩ := exists_iso_comp_smallSingularSubcomplexToUnion U V
+  have hq : QuasiIso (SSet.cochainComplexMap (R := R) (k := k) (M := M)
+      ((of ↥(U ∪ V)).smallSingularSubcomplex
+        (fun i ↦ ofHom (ContinuousMap.subtypeVal (U ∪ V)) ⁻¹' ![U, V] i)).ι) :=
+    (HomologicalComplex.mem_quasiIso_iff _).1 <| homotopyEquivalences_le_quasiIso _ _ _
+      (homotopyEquivalences_linearYonedaFunctor_map k M h)
+  rw [← he, SSet.cochainComplexMap_comp] at hq
+  have : IsIso (SSet.cochainComplexMap (R := R) (k := k) (M := M) e.hom) :=
+    ⟨SSet.cochainComplexMap e.inv, by simp [← SSet.cochainComplexMap_comp],
+      by simp [← SSet.cochainComplexMap_comp]⟩
+  exact quasiIso_of_comp_right _ (SSet.cochainComplexMap e.hom)
+
 /-- The singular simplices of `X` lying in `U` or in `V` compute the cohomology of `U ∪ V`, by the
 small-chain theorem for the cover of `U ∪ V` by `U` and `V`, which only needs to be open in
 `U ∪ V`. -/
@@ -346,7 +393,6 @@ lemma quasiIso_cochainComplexMap_smallSingularSubcomplexToUnion (U V : Set X)
     (hU : IsOpen ((↑) ⁻¹' U : Set ↥(U ∪ V))) (hV : IsOpen ((↑) ⁻¹' V : Set ↥(U ∪ V))) :
     QuasiIso (SSet.cochainComplexMap (R := R) (k := k) (M := M)
       (smallSingularSubcomplexToUnion U V)) := by
-  obtain ⟨e, he⟩ := exists_iso_comp_smallSingularSubcomplexToUnion U V
   have hcover : ∀ i, IsOpen (ofHom (ContinuousMap.subtypeVal (U ∪ V)) ⁻¹' ![U, V] i) := by
     intro i
     fin_cases i
@@ -354,28 +400,21 @@ lemma quasiIso_cochainComplexMap_smallSingularSubcomplexToUnion (U V : Set X)
   have hcov : ⋃ i, ofHom (ContinuousMap.subtypeVal (U ∪ V)) ⁻¹' ![U, V] i = Set.univ := by
     rw [← Set.preimage_iUnion, Set.iUnion_vecCons_pair]
     exact Set.eq_univ_of_forall fun x ↦ x.property
-  -- Restricting cochains to the small simplices of `U ∪ V` is an isomorphism on cohomology.
-  have hq : QuasiIso (SSet.cochainComplexMap (R := R) (k := k) (M := M)
-      ((of ↥(U ∪ V)).smallSingularSubcomplex
-        (fun i ↦ ofHom (ContinuousMap.subtypeVal (U ∪ V)) ⁻¹' ![U, V] i)).ι) :=
-    TauCeti.quasiIso_cochainComplexMap_smallSingularSubcomplex_ι R k M _ hcover hcov
-  rw [← he, SSet.cochainComplexMap_comp] at hq
-  have : IsIso (SSet.cochainComplexMap (R := R) (k := k) (M := M) e.hom) :=
-    ⟨SSet.cochainComplexMap e.inv, by simp [← SSet.cochainComplexMap_comp],
-      by simp [← SSet.cochainComplexMap_comp]⟩
-  exact quasiIso_of_comp_right _ (SSet.cochainComplexMap e.hom)
+  exact quasiIso_cochainComplexMap_smallSingularSubcomplexToUnion_of_homotopyEquivalences R k M
+    U V ⟨TauCeti.smallSingularChainHomotopyEquiv R _ hcover hcov,
+      TauCeti.smallSingularChainHomotopyEquiv_hom R _ hcover hcov⟩
 
 /-- The cohomology of `X` relative to its singular simplices lying in `U` or in `V` is that of
-`(X, U ∪ V)`, by the small-chain theorem for the cover of `U ∪ V` by `U` and `V`, which only needs
-to be open in `U ∪ V`. -/
-lemma quasiIso_cochainComplexMap_smallSingularSubcomplexPairToUnion (U V : Set X)
-    (hU : IsOpen ((↑) ⁻¹' U : Set ↥(U ∪ V))) (hV : IsOpen ((↑) ⁻¹' V : Set ↥(U ∪ V))) :
+`(X, U ∪ V)` as soon as the singular simplices of `X` lying in `U` or in `V` compute the cohomology
+of `U ∪ V`: the two pairs have the same ambient simplicial set. -/
+lemma quasiIso_cochainComplexMap_smallSingularSubcomplexPairToUnion_of_quasiIso (U V : Set X)
+    (h : QuasiIso (SSet.cochainComplexMap (R := R) (k := k) (M := M)
+      (smallSingularSubcomplexToUnion U V))) :
     QuasiIso (SSetPair.cochainComplexMap (R := R) (k := k) (M := M)
       (smallSingularSubcomplexPairToUnion U V)) := by
   have : QuasiIso (SSet.cochainComplexMap (R := R) (k := k) (M := M)
       (smallSingularSubcomplexPairToUnion U V).left) := by
-    rw [smallSingularSubcomplexPairToUnion_left]
-    exact quasiIso_cochainComplexMap_smallSingularSubcomplexToUnion R k M U V hU hV
+    rwa [smallSingularSubcomplexPairToUnion_left]
   have : QuasiIso (SSet.cochainComplexMap (R := R) (k := k) (M := M)
       (smallSingularSubcomplexPairToUnion U V).right) := by
     have : IsIso (SSet.chainComplexMap (smallSingularSubcomplexPairToUnion U V).right R) := by
@@ -386,6 +425,16 @@ lemma quasiIso_cochainComplexMap_smallSingularSubcomplexPairToUnion (U V : Set X
       Functor.map_isIso (linearYonedaFunctor k M) _
     exact quasiIso_of_isIso _
   exact SSetPair.quasiIso_cochainComplexMap _
+
+/-- The cohomology of `X` relative to its singular simplices lying in `U` or in `V` is that of
+`(X, U ∪ V)`, by the small-chain theorem for the cover of `U ∪ V` by `U` and `V`, which only needs
+to be open in `U ∪ V`. -/
+lemma quasiIso_cochainComplexMap_smallSingularSubcomplexPairToUnion (U V : Set X)
+    (hU : IsOpen ((↑) ⁻¹' U : Set ↥(U ∪ V))) (hV : IsOpen ((↑) ⁻¹' V : Set ↥(U ∪ V))) :
+    QuasiIso (SSetPair.cochainComplexMap (R := R) (k := k) (M := M)
+      (smallSingularSubcomplexPairToUnion U V)) :=
+  quasiIso_cochainComplexMap_smallSingularSubcomplexPairToUnion_of_quasiIso R k M U V
+    (quasiIso_cochainComplexMap_smallSingularSubcomplexToUnion R k M U V hU hV)
 
 /-- For `U` and `V` open in `U ∪ V`, restricting cochains of `(X, U ∪ V)` to the chains of `X`
 relative to its singular simplices lying in `U` or in `V` is an isomorphism on cohomology. -/

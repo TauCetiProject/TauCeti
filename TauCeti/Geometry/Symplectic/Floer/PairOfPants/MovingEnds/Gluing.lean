@@ -399,18 +399,20 @@ theorem movingEndFarCutoff_movingEndChart_eq_one {e : Option ι}
     rw [movingEndFarCutoff_some_movingEndChart_some (ha i rfl)]
     exact endCutoff_positiveEndChart_eq_one zero (by linarith)
 
-/-- The derivative of the cutoff of an end vanishes beyond the height `4` of the end. -/
+/-- The derivative of the cutoff of an end vanishes below the height `2` and beyond the height `4`
+of the end. -/
 theorem fderiv_movingEndFarCutoff_movingEndChart_eq_zero {e : Option ι}
-    (ha : ∀ i, e = some i → a i ≠ 0) {ζ : ℝ × ℝ} (hζ : 4 ≤ ζ.1) :
+    (ha : ∀ i, e = some i → a i ≠ 0) {ζ : ℝ × ℝ} (hζ : ζ.1 ≤ 2 ∨ 4 ≤ ζ.1) :
     fderiv ℝ (movingEndFarCutoff c a e) (movingEndChart c a e ζ) = 0 := by
+  have hζ' : ζ.1 ≤ 3 - 1 ∨ 3 + 1 ≤ ζ.1 := hζ.imp (fun h ↦ by linarith) fun h ↦ by linarith
   cases e with
   | none =>
     rw [movingEndFarCutoff_none, movingEndChart_none]
-    exact fderiv_endCutoff_positiveEndChart_eq_zero inf (Or.inr (by linarith))
+    exact fderiv_endCutoff_positiveEndChart_eq_zero inf hζ'
   | some i =>
     rw [fderiv_movingEndFarCutoff_some, movingEndChart_some,
       ← realChart_add_mul_positiveEndChart_zero, realChart_sub_div_realChart_add_mul (ha i rfl),
-      fderiv_endCutoff_positiveEndChart_eq_zero zero (T := 3) (ζ := ζ) (Or.inr (by linarith)),
+      fderiv_endCutoff_positiveEndChart_eq_zero zero (T := 3) (ζ := ζ) hζ',
       ContinuousLinearMap.zero_comp]
 
 /-- **The derivative of the cutoff of an end decays like the inverse distance to its center**:
@@ -526,7 +528,7 @@ theorem transferCoeff_movingEndFarCutoff_of_four_le {e : Option ι}
   · rw [movingEndBandChart_chart]
     exact movingEndFarCutoff_movingEndChart_eq_one ha hζ
   · rw [movingEndBandChart_chart]
-    exact fderiv_movingEndFarCutoff_movingEndChart_eq_zero ha hζ
+    exact fderiv_movingEndFarCutoff_movingEndChart_eq_zero ha (.inr hζ)
 
 /-- If the discs `|w - c i| < |a i| / 2` are pairwise disjoint and contained in the disc
 `|w| ≤ 2 exp (2π)`, the cutoff of an end is supported on the sphere minus the centers away from
