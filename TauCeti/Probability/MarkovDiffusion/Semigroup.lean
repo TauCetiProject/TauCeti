@@ -9,11 +9,11 @@ public import TauCeti.Analysis.InnerProductSpace.LaxMilgram
 public import TauCeti.Analysis.Semigroups.Generation.Form
 public import TauCeti.Probability.MarkovDiffusion.DirichletForm
 import TauCeti.Analysis.InnerProductSpace.LinearPMap.SelfAdjoint
+import TauCeti.Analysis.InnerProductSpace.Variational.Form.Operator
 import TauCeti.Analysis.Semigroups.Dissipative.Hilbert
 import TauCeti.Analysis.Semigroups.Generator.ExponentialShift
 import TauCeti.Analysis.Semigroups.Generator.Symmetric
 import TauCeti.Analysis.Semigroups.Generator.Uniqueness
-import TauCeti.LinearAlgebra.LinearPMap.Basic
 import TauCeti.Topology.Algebra.Module.LinearPMap.Resolvent.Shift
 
 /-!
@@ -230,20 +230,6 @@ theorem eq_semigroup_iff_generator_eq {S : StronglyContinuousSemigroup (Lp ℝ 2
   rw [← semigroup_generator]
   exact StronglyContinuousSemigroup.generator_injective.eq_iff.symm
 
-/-- For `x ∈ 𝒟(L)`, the inner product of the form space `𝒟(ℰ)`, with norm
-`(ℰ(u, u) + ‖u‖₂²) ^ (1 / 2)`, is `⟪x, v⟫_{𝒟(ℰ)} = ⟪x - L x, v⟫`. -/
-private theorem inner_toFormSpace_eq_inner_sub_generator (x : T.generator.domain)
-    (v : T.closedDirichletForm.FormSpace 1 (T.isAdmissibleShift_closedDirichletForm one_pos)) :
-    innerSL ℝ (T.closedDirichletForm.toFormSpace _ ⟨x, domain_generator_le x.property⟩) v =
-      ⟪(x : Lp ℝ 2 T.μ) - T.generator x,
-        T.closedDirichletForm.inclusion (T.isAdmissibleShift_closedDirichletForm one_pos) v⟫_ℝ := by
-  obtain ⟨v, rfl⟩ := (T.closedDirichletForm.toFormSpace _).surjective v
-  rw [innerSL_apply_apply, SemiboundedForm.inner_toFormSpace, SemiboundedForm.shiftedInner_def,
-    closedDirichletForm_form_eq_neg_inner_generator, SemiboundedForm.inclusion_toFormSpace,
-    inner_sub_left]
-  simp only [RCLike.ofReal_real_eq_id, id_eq, one_mul]
-  ring
-
 /-- **`P_t` is the shifted semigroup of the form `ℰ + ⟪·, ·⟫`.** The inner product of the form
 space `𝒟(ℰ)` is the coercive form `ℰ(u, v) + ⟪u, v⟫`, whose semigroup along the inclusion
 `𝒟(ℰ) → L²(μ)` (`IsCoercive.formSemigroup`) is `e^{-t} P_t`; so `P_t` is its exponential shift by
@@ -254,34 +240,37 @@ theorem semigroup_eq_expShift_formSemigroup :
           (T.isAdmissibleShift_closedDirichletForm one_pos))).formSemigroup
         (T.closedDirichletForm.denseRange_inclusion _
           dense_domain_closedDirichletForm)).toStronglyContinuousSemigroup.expShift (-1) := by
-  set hB := TauCeti.isCoercive_innerSL (V := T.closedDirichletForm.FormSpace 1
-    (T.isAdmissibleShift_closedDirichletForm one_pos))
-  set hJ := T.closedDirichletForm.denseRange_inclusion
-    (T.isAdmissibleShift_closedDirichletForm one_pos) dense_domain_closedDirichletForm
-  set S := (hB.formSemigroup hJ).toStronglyContinuousSemigroup
-  -- `L` is a restriction of the generator `𝒜 + 1` of the shifted semigroup, and `2 - L` is
-  -- surjective while `2 - (𝒜 + 1)` is injective, so the two generators agree.
-  have hle : T.generator ≤ (S.expShift (-1)).generator := by
-    rw [StronglyContinuousSemigroup.generator_expShift, hB.formSemigroup_generator hJ]
-    refine ⟨fun x hx ↦ ?_, fun x y hxy ↦ ?_⟩
-    · rw [LinearPMap.subScalar_domain]
-      exact (hB.mem_formGenerator_domain_iff).2 ⟨_, _,
-        SemiboundedForm.inclusion_toFormSpace _ _ _,
-        inner_toFormSpace_eq_inner_sub_generator ⟨x, hx⟩⟩
-    -- The form generator `𝒜` sends `y = x` to `L x - x`, so `(𝒜 + 1) y = L x`.
-    have h := (hB.formGenerator_apply_eq_iff hJ
-      ⟨y, by simpa only [LinearPMap.subScalar_domain] using y.property⟩ (T.generator x - y)).2
-      ⟨_, (SemiboundedForm.inclusion_toFormSpace _ _
-        ⟨(x : Lp ℝ 2 T.μ), domain_generator_le x.property⟩).trans hxy, fun v ↦ by
-          rw [inner_toFormSpace_eq_inner_sub_generator x v, ← hxy, neg_sub]⟩
-    rw [LinearPMap.subScalar_apply, h]
-    module
-  have hb : (S.expShift (-1)).HasGrowthBound 1 1 := by
-    simpa using (hB.formSemigroup hJ).hasGrowthBound.expShift (lambda := -1)
-  have h2 := (T.isMDissipative_generator).mem_continuousResolventSet two_pos
-  exact (eq_semigroup_iff_generator_eq.2 (eq_of_le_of_smul_sub_surjective_of_injective hle
-    (smul_sub_bijective h2).surjective
-    ((S.expShift (-1)).smul_sub_generator_injective hb one_lt_two)).symm).symm
+  set hα := T.isAdmissibleShift_closedDirichletForm (α := 1) one_pos
+  set hB := TauCeti.isCoercive_innerSL (V := T.closedDirichletForm.FormSpace 1 hα)
+  set hJ := T.closedDirichletForm.denseRange_inclusion hα dense_domain_closedDirichletForm
+  set e := T.closedDirichletForm.toFormSpace hα
+  -- The inner product of the form space is `ℰ` shifted by `⟪·, ·⟫`, so the operator `𝐄`
+  -- represented by `ℰ` is the form operator `-𝒜 - 1` of this coercive form.
+  have hBQ : ∀ u v, innerSL ℝ u v = (T.closedDirichletForm.formCLM hα : _ →L[ℝ] _ →L[ℝ] ℝ) u v +
+      1 * ⟪T.closedDirichletForm.inclusion hα u, T.closedDirichletForm.inclusion hα v⟫_ℝ := by
+    intro u v
+    obtain ⟨u, rfl⟩ := e.surjective u
+    obtain ⟨v, rfl⟩ := e.surjective v
+    rw [innerSL_apply_apply, SemiboundedForm.inner_toFormSpace, SemiboundedForm.shiftedInner_def,
+      SemiboundedForm.formCLM_toFormSpace, SemiboundedForm.inclusion_toFormSpace,
+      SemiboundedForm.inclusion_toFormSpace, RCLike.ofReal_real_eq_id, id_eq]
+  have hop : T.closedDirichletForm.operator dense_domain_closedDirichletForm =
+      hB.formOperator (T.closedDirichletForm.inclusion hα) 1 :=
+    hB.eq_formOperator_of_mem_graph_iff hJ hBQ fun ⟨x, h⟩ ↦ by
+      rw [SemiboundedForm.mem_graph_operator_iff]
+      refine e.toEquiv.exists_congr fun u ↦ and_congr ?_ (e.toEquiv.forall_congr fun v ↦ ?_)
+      · simp only [e, LinearEquiv.coe_toEquiv, SemiboundedForm.inclusion_toFormSpace]
+      · simp only [e, LinearEquiv.coe_toEquiv, SemiboundedForm.inclusion_toFormSpace]
+        exact iff_of_eq (congrArg (· = _) (SemiboundedForm.formCLM_toFormSpace _ hα u v).symm)
+  -- So `L = -(-𝒜 - 1) = 𝒜 + 1`, the generator of the shifted semigroup `e^{t} S_t`.
+  refine (eq_semigroup_iff_generator_eq.2 ?_).symm
+  rw [StronglyContinuousSemigroup.generator_expShift,
+    hB.formSemigroup_generator hJ, generator_def, hop, IsCoercive.formOperator_def]
+  refine LinearPMap.ext (by simp only [LinearPMap.subScalar_domain, LinearPMap.neg_domain])
+    fun x hx hx' ↦ ?_
+  rw [LinearPMap.neg_apply, LinearPMap.subScalar_apply, LinearPMap.subScalar_apply,
+    LinearPMap.neg_apply]
+  module
 
 variable (T) in
 /-- **The semigroup is symmetric**: every `P_t` is a self-adjoint operator on `L²(μ)`. -/
