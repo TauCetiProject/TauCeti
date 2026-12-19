@@ -60,7 +60,8 @@ preservation of `RadBound` under pointwise closed absolutely convex hulls
 * `TauCeti.RadBound.norm_le`: every operator in a family with `RadBound p S C` (`0 < p`) has
   operator norm at most `C`.
 * `TauCeti.radBound_singleton`: a singleton `{T}` has Rademacher `p`-bound `‖T‖₊`.
-* `TauCeti.RadBound.add` and `TauCeti.RadBound.comp`: sum and composition rules for `RadBound`.
+* `TauCeti.RadBound.add`, `TauCeti.RadBound.comp` and `TauCeti.RadBound.smul`: sum, composition
+  and scaling rules for `RadBound`.
 * `TauCeti.radBound_of_closedAbsConvexHull_image`: pointwise closed absolutely convex hulls
   preserve a uniform Rademacher `p`-bound for `1 ≤ p`.
 
@@ -441,6 +442,19 @@ theorem RadBound.comp {p : ℝ} {S : Set (Y →L[ℂ] Z)} {T : Set (X →L[ℂ] 
     _ ≤ C₁ * (C₂ * steinhausMoment p x) :=
         mul_le_mul_of_nonneg_left (hT n B₂ x hB₂) C₁.coe_nonneg
     _ = ((C₁ * C₂ : ℝ≥0) : ℝ) * steinhausMoment p x := by push_cast; ring
+
+open scoped Pointwise in
+/-- Scaling rule for Rademacher `p`-bounds: multiplying every operator of a family by a complex
+scalar `c` multiplies its bound by `‖c‖`. -/
+theorem RadBound.smul {p : ℝ} {S : Set (X →L[ℂ] Y)} {C : ℝ≥0} (h : RadBound p S C) (c : ℂ) :
+    RadBound p (c • S) (‖c‖₊ * C) := by
+  intro n T x hT
+  choose B hB hEq using fun j => Set.mem_smul_set.mp (hT j)
+  have hfun : (fun j => T j (x j)) = fun j => c • B j (x j) := by
+    ext j
+    simp [← hEq j]
+  rw [hfun, steinhausMoment_smul, NNReal.coe_mul, coe_nnNorm, mul_assoc]
+  exact mul_le_mul_of_nonneg_left (h n B x hB) (norm_nonneg c)
 
 private lemma absConvex_sublevel_update {p : ℝ} (hp : 1 ≤ p) {n : ℕ} (y : Fin n → Y)
     (j : Fin n) (M : ℝ) :
