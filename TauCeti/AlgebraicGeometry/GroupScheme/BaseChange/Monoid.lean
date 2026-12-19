@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.BaseChangeSection
+public import TauCeti.CategoryTheory.Comma.Over.Pullback
+import TauCeti.CategoryTheory.Monoidal.Cartesian.Over.MonHom
 
 /-!
 # Base change of a monoid scheme with the base as the first factor
@@ -107,6 +109,60 @@ theorem baseChangeMonObj_mul_left_snd :
   · simp only [Category.assoc, Over.μ_pullback_left_fst_snd, Over.tensorHom_left,
       pullback.map, pullback.lift_snd, pullback.lift_snd_assoc, Over.mk_hom,
       Over.isoMk_inv_left, pullbackSymmetry_inv_comp_fst]
+
+/-- The point of `G` underlying a product of points of `S' ×_S G` is the product of the
+underlying points. -/
+@[simp]
+theorem baseChangePointToBase_mul {T : Over S'} (x y : T ⟶ Over.mk (pullback.fst g G.hom)) :
+    baseChangePointToBase G.hom g (x * y) =
+      HMul.hMul (α := (Over.map g).obj T ⟶ G) (β := (Over.map g).obj T ⟶ G)
+        (baseChangePointToBase G.hom g x) (baseChangePointToBase G.hom g y) := by
+  ext
+  simp only [baseChangePointToBase_left, Hom.mul_def, Over.comp_left, Category.assoc,
+    baseChangeMonObj_mul_left_snd, Over.lift_left]
+  rw [← Category.assoc]
+  congr 1
+  apply pullback.hom_ext <;> simp
+
+/-- The point of `G` underlying the unit point of `S' ×_S G` is the unit point. -/
+@[simp]
+theorem baseChangePointToBase_one {T : Over S'} :
+    baseChangePointToBase G.hom g (1 : T ⟶ Over.mk (pullback.fst g G.hom)) =
+      (1 : (Over.map g).obj T ⟶ G) := by
+  ext
+  simp only [baseChangePointToBase_left, Hom.one_def, Over.comp_left, Category.assoc,
+    baseChangeMonObj_one_left_snd, Over.toUnit_left, Over.map_obj_hom]
+
+/-- The left-ordered base change of a monoid-scheme homomorphism preserves the monoid laws. -/
+instance _root_.AlgebraicGeometry.Scheme.Hom.isMonHom_pullbackLeftHom {H : Over S}
+    [MonObj H] (f : G ⟶ H) [IsMonHom f] :
+    IsMonHom (Over.pullbackLeftHom g f) where
+  one_hom := by
+    apply Over.OverMorphism.ext
+    apply pullback.hom_ext
+    · simp
+    · simp [Category.assoc]
+  mul_hom := by
+    let f' := Over.pullbackLeftHom g f
+    let pG := pullback.map _ _ _ _ (pullback.snd g G.hom) (pullback.snd g G.hom) g
+      pullback.condition pullback.condition
+    let pH := pullback.map _ _ _ _ (pullback.snd g H.hom) (pullback.snd g H.hom) g
+      pullback.condition pullback.condition
+    have hproducts : pG ≫ (f ⊗ₘ f).left = (f' ⊗ₘ f').left ≫ pH := by
+      apply pullback.hom_ext <;> simp [pG, pH, f', Over.tensorHom_left]
+    have hm : μ[G].left ≫ f.left = (f ⊗ₘ f).left ≫ μ[H].left := by
+      simpa only [Over.tensorHom_left] using Over.mul_hom_left f
+    apply Over.OverMorphism.ext
+    apply pullback.hom_ext
+    · simp [Over.tensorHom_left]
+    · calc
+        _ = pG ≫ ((f ⊗ₘ f).left ≫ μ[H].left) := by
+          simpa only [Over.comp_left, Category.assoc, Over.pullbackLeftHom_left,
+            Over.pullbackLeftMap_snd, baseChangeMonObj_mul_left_snd_assoc, pG] using
+            congrArg (pG ≫ ·) hm
+        _ = _ := by
+          simpa only [Over.comp_left, Category.assoc, baseChangeMonObj_mul_left_snd, pH, f']
+            using congrArg (· ≫ μ[H].left) hproducts
 
 variable {S'' : Scheme.{u}}
 

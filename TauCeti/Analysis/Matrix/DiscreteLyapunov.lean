@@ -14,7 +14,7 @@ import TauCeti.Topology.Algebra.TopologicallyNilpotent.Star
 import TauCeti.Topology.Instances.Matrix
 
 /-!
-# Powers of a matrix that strictly decreases a positive semidefinite form
+# Discrete Lyapunov equations and matrix stability
 
 Let `A` be a positive semidefinite matrix over `ℝ` or `ℂ`, with quadratic form
 `q x = re (star x ⬝ᵥ A *ᵥ x)`, and let `G` be a square matrix with `A - Gᴴ * A * G` positive
@@ -40,8 +40,15 @@ form `x ↦ star x ⬝ᵥ A *ᵥ x` decreases along each orbit to its value `0` 
 of Stein's theorem is the step that proves the Householder–John theorem in the direction from
 convergence to positive definiteness.
 
+For positive semidefinite `A`, a weaker condition on the decrement still constrains
+individual eigenvectors. If `A - Gᴴ * A * G = Kᴴ * H * K + Eᴴ * E` with `H` positive
+definite, then both `K` and `E` annihilate every eigenvector of `G` whose eigenvalue
+has modulus at least one.
+
 ## Main results
 
+* `Matrix.mulVec_eq_zero_of_stein_of_one_le_norm`: the kernel constraint for a
+  positive semidefinite decrement.
 * `Matrix.isTopologicallyNilpotent_of_posDef_sub_conjTranspose_mul_mul`: if `A` is positive
   semidefinite and `A - Gᴴ * A * G` is positive definite, then `G ^ k → 0`.
 * `IsTopologicallyNilpotent.isHermitian_of_isHermitian_sub_conjTranspose_mul_mul`: over a
@@ -66,6 +73,32 @@ open scoped ComplexOrder
 namespace Matrix
 
 variable {ι 𝕜 : Type*} [Fintype ι] [RCLike 𝕜]
+
+/-- Suppose `X` is positive semidefinite, `H` is positive definite and
+`X = Dᴴ * X * D + Kᴴ * H * K + Eᴴ * E`. Then both `K` and `E` annihilate every
+eigenvector of `D` whose eigenvalue has modulus at least one. -/
+theorem mulVec_eq_zero_of_stein_of_one_le_norm {m p : Type*} [Fintype m] [Fintype p]
+    {D X : Matrix ι ι 𝕜} {H : Matrix m m 𝕜} {K : Matrix m ι 𝕜} {E : Matrix p ι 𝕜}
+    {v : ι → 𝕜} {μ : 𝕜} (hX : X.PosSemidef) (hH : H.PosDef)
+    (he : X = Dᴴ * X * D + Kᴴ * H * K + Eᴴ * E)
+    (hv : D *ᵥ v = μ • v) (hm : 1 ≤ ‖μ‖) : K *ᵥ v = 0 ∧ E *ᵥ v = 0 := by
+  have hμ : 1 ≤ μ * star μ := by
+    have hnorm : (1 : ℝ) ≤ ‖μ‖ ^ 2 := one_le_pow₀ hm
+    simpa only [RCLike.star_def, RCLike.mul_conj, RCLike.ofReal_pow, RCLike.ofReal_one] using
+      (RCLike.ofReal_le_ofReal (K := 𝕜)).mpr hnorm
+  have h := congrArg (fun M : Matrix ι ι 𝕜 ↦ star v ⬝ᵥ M *ᵥ v) he
+  simp only [add_mulVec, dotProduct_add, star_dotProduct_conjTranspose_mul_mul_mulVec,
+    star_dotProduct_conjTranspose_mul_mulVec, hv, mulVec_smul, star_smul_dotProduct_smul] at h
+  have hle := le_mul_of_one_le_left (hX.dotProduct_mulVec_nonneg v) hμ
+  have hk := hH.posSemidef.dotProduct_mulVec_nonneg (K *ᵥ v)
+  have hc := dotProduct_star_self_nonneg (E *ᵥ v)
+  constructor
+  · by_contra hn
+    exact (hle.trans_lt ((lt_add_of_pos_right _ (hH.dotProduct_mulVec_pos hn)).trans_le
+      (le_add_of_nonneg_right hc))).ne h
+  · by_contra hn
+    exact ((hle.trans (le_add_of_nonneg_right hk)).trans_lt
+      (lt_add_of_pos_right _ (dotProduct_star_self_pos_iff.mpr hn))).ne h
 
 /-- If `A` is positive semidefinite and `A - Gᴴ * A * G` is positive definite, then the powers of
 `G` tend to zero: the form `x ↦ re (star x ⬝ᵥ A *ᵥ x)` strictly decreases under `G`, and this

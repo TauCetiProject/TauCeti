@@ -81,6 +81,9 @@ triviality of `ψ₀` on the elements `z + conj z` (`TauCeti.WeilData.selfDualAd
   conjugate, the indicator of every coset `z + t B_S` of a scaled box lies in that span.
 * `TauCeti.WeilData.schrodingerCombination_single`: a single coefficient gives a multiple of one
   Schrödinger translate of the box indicator.
+* `TauCeti.WeilData.schrodingerCombination_mul_comp`: along `e : n₁ ⊕ n₂ ≃ n`, the product
+  `Ψ₁(x₁) Ψ₂(x₂)` of two combinations is the combination with the joined translates and the
+  products of the coefficients (`TauCeti.WeilData.mul_comp_mem_range_schrodingerCombination`).
 
 ## Provenance
 
@@ -553,5 +556,56 @@ theorem indicator_scaledIntegralBox_sub_mem_span
   simp only [← sub_eq_add_neg] at h
   rw [← range_schrodingerCombination]
   exact W.mem_range_schrodingerCombination hc h
+
+section Products
+
+variable {n₁ n₂ : Type*} [Fintype n₁] [Fintype n₂] {e : n₁ ⊕ n₂ ≃ n}
+
+/-- Schrödinger operators act factorwise on products of functions: with `y = (y₁, y₂)` joined
+along `e`, `ρ(y₁) Ψ₁ (x₁) · ρ(y₂) Ψ₂ (x₂) = ρ(y) (Ψ₁ ⊠ Ψ₂) (x)`. -/
+theorem schrodingerAct_mul_schrodingerAct_comp (a : FiniteAdeleRing (𝓞 E) E)
+    (y₁ : n₁ → FiniteAdeleRing (𝓞 E) E) (y₂ : n₂ → FiniteAdeleRing (𝓞 E) E)
+    (Ψ₁ : (n₁ → FiniteAdeleRing (𝓞 E) E) → ℂ) (Ψ₂ : (n₂ → FiniteAdeleRing (𝓞 E) E) → ℂ)
+    (x : n → FiniteAdeleRing (𝓞 E) E) :
+    W.schrodingerAct a y₁ Ψ₁ (x ∘ e ∘ Sum.inl) * W.schrodingerAct a y₂ Ψ₂ (x ∘ e ∘ Sum.inr) =
+      W.schrodingerAct a (Sum.elim y₁ y₂ ∘ e.symm)
+        (fun x ↦ Ψ₁ (x ∘ e ∘ Sum.inl) * Ψ₂ (x ∘ e ∘ Sum.inr)) x := by
+  have hdot : star (Sum.elim y₁ y₂ ∘ e.symm) ⬝ᵥ (2 • x + Sum.elim y₁ y₂ ∘ e.symm) =
+      star y₁ ⬝ᵥ (2 • (x ∘ e ∘ Sum.inl) + y₁) + star y₂ ⬝ᵥ (2 • (x ∘ e ∘ Sum.inr) + y₂) := by
+    simp [dotProduct, ← e.sum_comp]
+  have hx₁ : x ∘ e ∘ Sum.inl + y₁ = (x + Sum.elim y₁ y₂ ∘ e.symm) ∘ e ∘ Sum.inl := by ext; simp
+  have hx₂ : x ∘ e ∘ Sum.inr + y₂ = (x + Sum.elim y₁ y₂ ∘ e.symm) ∘ e ∘ Sum.inr := by ext; simp
+  simp only [schrodingerAct_apply, hdot, mul_add, AddChar.map_add_eq_mul, hx₁, hx₂,
+    Circle.coe_mul]
+  ring
+
+/-- The product `Ψ₁(x₁) Ψ₂(x₂)` of two combinations of translates of the box is the combination of
+the translates by the joined vectors, with the products of the coefficients. -/
+theorem schrodingerCombination_mul_comp (c₁ : (n₁ → FiniteAdeleRing (𝓞 E) E) →₀ ℂ)
+    (c₂ : (n₂ → FiniteAdeleRing (𝓞 E) E) →₀ ℂ) (x : n → FiniteAdeleRing (𝓞 E) E) :
+    W.schrodingerCombination S c₁ (x ∘ e ∘ Sum.inl) *
+        W.schrodingerCombination S c₂ (x ∘ e ∘ Sum.inr) =
+      W.schrodingerCombination S (c₁.sum fun y₁ a₁ ↦ c₂.sum fun y₂ a₂ ↦
+        Finsupp.single (Sum.elim y₁ y₂ ∘ e.symm) (a₁ * a₂)) x := by
+  simp only [map_finsuppSum, schrodingerCombination_single]
+  simp only [schrodingerCombination_apply, Finsupp.sum, Finset.sum_apply, Pi.smul_apply,
+    smul_eq_mul]
+  simp_rw [Finset.sum_mul, Finset.mul_sum]
+  refine Finset.sum_congr rfl fun y₁ _ ↦ Finset.sum_congr rfl fun y₂ _ ↦ ?_
+  rw [mul_mul_mul_comm, schrodingerAct_mul_schrodingerAct_comp]
+  simp only [OpenAddSubgroup.coe_toAddSubgroup, indicator_integralBox_comp]
+
+/-- `Θ(x) = Ψ₁(x₁) Ψ₂(x₂)` is Schwartz–Bruhat above `S` if `Ψ₁` and `Ψ₂` are. -/
+theorem mul_comp_mem_range_schrodingerCombination
+    {Ψ₁ : (n₁ → FiniteAdeleRing (𝓞 E) E) → ℂ} {Ψ₂ : (n₂ → FiniteAdeleRing (𝓞 E) E) → ℂ}
+    (h₁ : Ψ₁ ∈ LinearMap.range (W.schrodingerCombination S))
+    (h₂ : Ψ₂ ∈ LinearMap.range (W.schrodingerCombination S)) :
+    (fun x : n → FiniteAdeleRing (𝓞 E) E ↦ Ψ₁ (x ∘ e ∘ Sum.inl) * Ψ₂ (x ∘ e ∘ Sum.inr)) ∈
+      LinearMap.range (W.schrodingerCombination S) := by
+  obtain ⟨c₁, rfl⟩ := h₁
+  obtain ⟨c₂, rfl⟩ := h₂
+  exact ⟨_, funext fun x ↦ (W.schrodingerCombination_mul_comp c₁ c₂ x).symm⟩
+
+end Products
 
 end TauCeti.WeilData

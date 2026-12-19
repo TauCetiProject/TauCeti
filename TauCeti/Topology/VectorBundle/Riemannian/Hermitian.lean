@@ -288,7 +288,7 @@ theorem exists_eventually_norm_le_mul_norm_symm (e : Trivialization F (π F E)) 
     have h₀ : 1 < (C' + 1) * ‖e.symm x₀ u‖ := by
       have h₁ := (hC' x₀ rfl u).2
       rw [mem_sphere_zero_iff_norm.1 hu] at h₁
-      have h₂ : (0 : ℝ) ≤ C' := C'.property
+      have h₂ : (0 : ℝ) ≤ C' := C'.val_nonneg
       nlinarith [norm_nonneg (e.symm x₀ u)]
     exact ((continuous_const.mul continuous_id).continuousAt.comp hcont).eventually
       (lt_mem_nhds h₀)

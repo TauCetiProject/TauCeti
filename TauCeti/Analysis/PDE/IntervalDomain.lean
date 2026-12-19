@@ -37,6 +37,9 @@ endpoint values.
 * `TauCeti.PDE.coe_intervalDomain_eq_ball`: the interval domain is a ball of the line, and
   `TauCeti.PDE.coe_intervalDomain_sub_add_eq_ball` writes every ball of the line as an interval
   domain.
+* `TauCeti.PDE.forall_starConvex_intervalDomain`, `TauCeti.PDE.closure_intervalDomain`: the
+  interval domain is star-shaped with respect to every point of that ball, and its closure is the
+  closed ball.
 * `TauCeti.PDE.gradient_comp_apply_zero`: the gradient of `x ↦ g (x 0)` is `g' (x 0)` along the
   unit vector.
 * `TauCeti.PDE.holderOnWith_lineEquiv_comp_ofLp_zero`: a Hölder function of the reals, read at
@@ -244,6 +247,21 @@ theorem coe_intervalDomain_sub_add_eq_ball (x₀ : EuclideanSpace ℝ (Fin 1)) (
       Metric.ball x₀ r := by
   rw [coe_intervalDomain_eq_ball, show (x₀ 0 - r + (x₀ 0 + r)) / 2 = x₀ 0 by ring,
     show (x₀ 0 + r - (x₀ 0 - r)) / 2 = r by ring, lineEquiv_ofLp_zero]
+
+/-- The interval domain `(a, b)` is star-shaped with respect to every point of the ball of radius
+`(b - a) / 2` about the midpoint, since it is that ball. -/
+theorem forall_starConvex_intervalDomain :
+    ∀ y ∈ Metric.ball (lineEquiv ((a + b) / 2)) ((b - a) / 2),
+      StarConvex ℝ y (intervalDomain a b : Set (EuclideanSpace ℝ (Fin 1))) := by
+  rw [coe_intervalDomain_eq_ball]
+  exact fun y hy => (convex_ball _ _).starConvex hy
+
+/-- For `a < b`, the closure of the interval domain `(a, b)` is the closed ball of radius
+`(b - a) / 2` about the midpoint. -/
+theorem closure_intervalDomain (hab : a < b) :
+    closure (intervalDomain a b : Set (EuclideanSpace ℝ (Fin 1))) =
+      Metric.closedBall (lineEquiv ((a + b) / 2)) ((b - a) / 2) := by
+  rw [coe_intervalDomain_eq_ball, closure_ball _ (half_pos (sub_pos.2 hab)).ne']
 
 /-- `TauCeti.PDE.lineEquiv` maps `[x₀ 0 - r, x₀ 0 + r]` into `B(x₀, ρ)` when `r < ρ`. -/
 theorem mapsTo_lineEquiv_Icc_ball (x₀ : EuclideanSpace ℝ (Fin 1)) {r ρ : ℝ} (hrρ : r < ρ) :

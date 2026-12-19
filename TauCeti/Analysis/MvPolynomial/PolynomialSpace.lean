@@ -11,11 +11,9 @@ public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.Analysis.Calculus.Gradient.Basic
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.MeasureTheory.Measure.OpenPos
-public import TauCeti.RingTheory.MvPolynomial.RestrictTotalDegree
+public import TauCeti.RingTheory.MvPolynomial.Evaluation.BoundedDegree
 import Mathlib.Analysis.Analytic.Uniqueness
 import Mathlib.Analysis.Calculus.ContDiff.Operations
-import Mathlib.FieldTheory.Finite.Polynomial
-import TauCeti.Algebra.MvPolynomial.Degrees
 import TauCeti.Algebra.MvPolynomial.PDeriv
 import TauCeti.Analysis.MvPolynomial.Jacobian
 
@@ -23,7 +21,8 @@ import TauCeti.Analysis.MvPolynomial.Jacobian
 # Bounded-degree polynomial functions on Euclidean space
 
 `TauCeti.polynomialsDegLE ι m` is the subspace of real functions on `EuclideanSpace ℝ ι`
-represented by multivariate polynomials of total degree at most `m`. Evaluation is injective,
+represented by multivariate polynomials of total degree at most `m`. It is the special case of
+`TauCeti.polynomialsDegLEVia` with the standard Euclidean coordinates. Evaluation is injective,
 so this space is linearly equivalent to the corresponding formal polynomial space and has
 dimension `(m + Fintype.card ι).choose (Fintype.card ι)`.
 
@@ -110,12 +109,16 @@ theorem polynomialEvalₗ_injective : Function.Injective (polynomialEvalₗ ι) 
 
 /-- The subspace of real polynomial functions of total degree at most `m`. -/
 def polynomialsDegLE (m : ℕ) : Submodule ℝ (EuclideanSpace ℝ ι → ℝ) :=
-  (restrictTotalDegree ι ℝ m).map (polynomialEvalₗ ι)
+  polynomialsDegLEVia (EuclideanSpace.equiv ι ℝ) m
+
+/-- Euclidean polynomials use the standard coordinate map. -/
+theorem polynomialsDegLE_eq_polynomialsDegLEVia (m : ℕ) :
+    polynomialsDegLE ι m = polynomialsDegLEVia (EuclideanSpace.equiv ι ℝ) m := (rfl)
 
 /-- The polynomial function space is the image of formal bounded-degree polynomials. -/
 theorem polynomialsDegLE_def (m : ℕ) :
-    polynomialsDegLE ι m = (restrictTotalDegree ι ℝ m).map (polynomialEvalₗ ι) :=
-  (rfl)
+    polynomialsDegLE ι m = (restrictTotalDegree ι ℝ m).map (polynomialEvalₗ ι) := by
+  rw [polynomialsDegLE_eq_polynomialsDegLEVia, polynomialsDegLEVia_def, polynomialEvalₗ]
 
 /-- Membership is precisely representability by a polynomial of bounded total degree. -/
 theorem mem_polynomialsDegLE_iff {m : ℕ} {f : EuclideanSpace ℝ ι → ℝ} :
@@ -136,13 +139,14 @@ theorem polynomialEvalₗ_mem_polynomialsDegLE_iff (m : ℕ) (p : MvPolynomial �
 
 /-- Increasing the total-degree bound enlarges the polynomial function space. -/
 theorem polynomialsDegLE_mono : Monotone (polynomialsDegLE ι) :=
-  fun _ _ h ↦ Submodule.map_mono (restrictTotalDegree_mono ι ℝ h)
+  polynomialsDegLEVia_mono (EuclideanSpace.equiv ι ℝ)
 
 /-- Formal bounded-degree polynomials and the functions they represent are linearly
 equivalent. -/
 def restrictTotalDegreeEquivPolynomialsDegLE (m : ℕ) :
     restrictTotalDegree ι ℝ m ≃ₗ[ℝ] polynomialsDegLE ι m :=
-  Submodule.equivMapOfInjective (polynomialEvalₗ ι) (polynomialEvalₗ_injective ι) _
+  (Submodule.equivMapOfInjective (polynomialEvalₗ ι) (polynomialEvalₗ_injective ι) _).trans
+    (LinearEquiv.ofEq _ _ (polynomialsDegLE_def ι m).symm)
 
 @[simp]
 theorem coe_restrictTotalDegreeEquivPolynomialsDegLE (m : ℕ) (p : restrictTotalDegree ι ℝ m) :
@@ -153,8 +157,8 @@ theorem coe_restrictTotalDegreeEquivPolynomialsDegLE (m : ℕ) (p : restrictTota
 @[simp]
 theorem polynomialEvalₗ_restrictTotalDegreeEquivPolynomialsDegLE_symm (m : ℕ)
     (f : polynomialsDegLE ι m) :
-    polynomialEvalₗ ι ((restrictTotalDegreeEquivPolynomialsDegLE ι m).symm f) = f :=
-  Submodule.map_equivMapOfInjective_symm_apply _ _ _ _
+    polynomialEvalₗ ι ((restrictTotalDegreeEquivPolynomialsDegLE ι m).symm f) = f := by
+  rw [← coe_restrictTotalDegreeEquivPolynomialsDegLE, LinearEquiv.apply_symm_apply]
 
 @[simp]
 theorem polynomialEvalₗ_C (c : ℝ) :
@@ -171,9 +175,8 @@ theorem polynomialEvalₗ_X (i : ι) :
 /-- Every constant function belongs to every nonnegative degree bound. -/
 @[simp]
 theorem const_mem_polynomialsDegLE (m : ℕ) (c : ℝ) :
-    (fun _ : EuclideanSpace ℝ ι ↦ c) ∈ polynomialsDegLE ι m := by
-  rw [← polynomialEvalₗ_C ι c, polynomialEvalₗ_mem_polynomialsDegLE_iff]
-  simp
+    (fun _ : EuclideanSpace ℝ ι ↦ c) ∈ polynomialsDegLE ι m :=
+  const_mem_polynomialsDegLEVia (c := EuclideanSpace.equiv ι ℝ) c
 
 /-- A coordinate function belongs exactly when the degree bound is positive. -/
 @[simp]
@@ -244,33 +247,15 @@ variable {ι}
 /-- The product of two polynomial functions has degree at most the sum of their degree bounds. -/
 theorem mul_mem_polynomialsDegLE {m k : ℕ} {f g : EuclideanSpace ℝ ι → ℝ}
     (hf : f ∈ polynomialsDegLE ι m) (hg : g ∈ polynomialsDegLE ι k) :
-    f * g ∈ polynomialsDegLE ι (m + k) := by
-  obtain ⟨p, hp, rfl⟩ := (mem_polynomialsDegLE_iff ι).1 hf
-  obtain ⟨q, hq, rfl⟩ := (mem_polynomialsDegLE_iff ι).1 hg
-  exact (mem_polynomialsDegLE_iff ι).2
-    ⟨p * q, (totalDegree_mul p q).trans (add_le_add hp hq), by
-      ext x; simp only [Pi.mul_apply, polynomialEvalₗ_apply, MvPolynomial.eval_mul]⟩
+    f * g ∈ polynomialsDegLE ι (m + k) :=
+  mul_mem_polynomialsDegLEVia (c := EuclideanSpace.equiv ι ℝ) hf hg
 
 /-- A finite product of polynomial functions has degree at most the sum of their degree bounds. -/
 theorem finset_prod_mem_polynomialsDegLE {α : Type*} (s : Finset α)
     {d : α → ℕ} {f : α → EuclideanSpace ℝ ι → ℝ}
     (hf : ∀ a ∈ s, f a ∈ polynomialsDegLE ι (d a)) :
-    (∏ a ∈ s, f a) ∈ polynomialsDegLE ι (∑ a ∈ s, d a) := by
-  classical
-  have hrep : ∀ a, ∃ p : MvPolynomial ι ℝ,
-      a ∈ s → p.totalDegree ≤ d a ∧ polynomialEvalₗ ι p = f a := fun a ↦ by
-    by_cases ha : a ∈ s
-    · obtain ⟨p, hp, hpe⟩ := (mem_polynomialsDegLE_iff ι).1 (hf a ha)
-      exact ⟨p, fun _ ↦ ⟨hp, hpe⟩⟩
-    · exact ⟨1, fun h ↦ absurd h ha⟩
-  choose p hp using hrep
-  refine (mem_polynomialsDegLE_iff ι).2 ⟨∏ a ∈ s, p a,
-    (MvPolynomial.totalDegree_finsetProd s p).trans
-      (Finset.sum_le_sum fun a ha ↦ (hp a ha).1), ?_⟩
-  ext x
-  simp only [Finset.prod_apply, polynomialEvalₗ_apply, MvPolynomial.eval_prod]
-  exact Finset.prod_congr rfl fun a ha ↦ by
-    simpa [polynomialEvalₗ_apply] using congrFun (hp a ha).2 x
+    (∏ a ∈ s, f a) ∈ polynomialsDegLE ι (∑ a ∈ s, d a) :=
+  prod_mem_polynomialsDegLEVia (c := EuclideanSpace.equiv ι ℝ) s hf
 
 /-- A finite product of coordinate projections indexed by `S : Finset α` has total degree at most
 `S.card`. -/
@@ -283,14 +268,14 @@ theorem prod_coord_mem_polynomialsDegLE {α : Type*} (S : Finset α) (I : α →
 
 /-- The `n`-th power of a polynomial function of degree at most `m` has degree at most `n * m`. -/
 theorem pow_mem_polynomialsDegLE {m : ℕ} {f : EuclideanSpace ℝ ι → ℝ}
-    (hf : f ∈ polynomialsDegLE ι m) (n : ℕ) : f ^ n ∈ polynomialsDegLE ι (n * m) := by
-  simpa using finset_prod_mem_polynomialsDegLE (Finset.range n) fun _ _ ↦ hf
+    (hf : f ∈ polynomialsDegLE ι m) (n : ℕ) : f ^ n ∈ polynomialsDegLE ι (n * m) :=
+  pow_mem_polynomialsDegLEVia (c := EuclideanSpace.equiv ι ℝ) hf n
 
 end Operations
 
 /-- Bounded-degree polynomial functions form a finite-dimensional space. -/
 instance [Finite ι] (m : ℕ) : FiniteDimensional ℝ (polynomialsDegLE ι m) :=
-  inferInstanceAs (Module.Finite ℝ ((restrictTotalDegree ι ℝ m).map (polynomialEvalₗ ι)))
+  inferInstanceAs (Module.Finite ℝ (polynomialsDegLEVia (EuclideanSpace.equiv ι ℝ) m))
 
 /-- The dimension of polynomial functions of total degree at most `m` is the number of
 monomials of that degree or less. -/
@@ -328,14 +313,11 @@ theorem comp_mem_polynomialsDegLE {m d : ℕ} {q : EuclideanSpace ℝ κ → ℝ
     (hq : q ∈ polynomialsDegLE κ m) {F : EuclideanSpace ℝ ι → EuclideanSpace ℝ κ}
     (hF : ∀ j, (fun x ↦ F x j) ∈ polynomialsDegLE ι d) :
     q ∘ F ∈ polynomialsDegLE ι (m * d) := by
-  obtain ⟨p, hp, rfl⟩ := (mem_polynomialsDegLE_iff κ).1 hq
-  choose g hg hgF using fun j ↦ (mem_polynomialsDegLE_iff ι).1 (hF j)
-  refine (mem_polynomialsDegLE_iff ι).2 ⟨aeval g p,
-    (totalDegree_aeval_le p fun j _ ↦ hg j).trans (Nat.mul_le_mul_right d hp), ?_⟩
-  ext x
-  have hC : (eval fun i ↦ x i).comp C = RingHom.id ℝ := RingHom.ext fun _ ↦ eval_C _
-  have hx (j : κ) : eval (fun i ↦ x i) (g j) = F x j := congrFun (hgF j) x
-  simp [aeval_def, eval_eval₂, hC, hx]
+  rw [polynomialsDegLE_eq_polynomialsDegLEVia] at hq ⊢
+  refine comp_mem_polynomialsDegLEVia hq F ?_
+  intro j
+  rw [polynomialsDegLE_eq_polynomialsDegLEVia] at hF
+  simpa using hF j
 
 /-- Each coordinate of an affine map between Euclidean spaces is a polynomial function of total
 degree at most `1`. -/

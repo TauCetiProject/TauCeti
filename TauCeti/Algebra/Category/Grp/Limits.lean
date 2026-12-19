@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Category.Grp.Limits
+public import Mathlib.CategoryTheory.Limits.Final.Type
 
 /-!
 # Limits of groups and additive groups
@@ -14,12 +15,15 @@ Mathlib's `GrpCat.sectionsGroup` makes the sections of a functor `F : J ⥤ GrpC
 the pointwise operations. This file records these operations and their additive analogues.
 A natural transformation
 also induces `GrpCat.sectionsMap`, bundling Mathlib’s `Functor.sectionsFunctor` with the
-pointwise group laws.
+pointwise group laws, and precomposition with a functor induces `GrpCat.sectionsPrecomp`, bundling
+Mathlib's `Functor.sectionsPrecomp`.
 
 ## Main results
 
 * `GrpCat.sections_mul_val`: the value of a product of sections is the product of the values.
 * `GrpCat.sections_inv_val`: the value of the inverse of a section is the inverse of its value.
+* `GrpCat.sectionsMulEquivOfIsInitial`: at an initial object, the compatible sections are the
+  group of values there.
 * `GrpCat.existsUnique_sections_iff`: exactness of `1 → A → B → Q` objectwise gives exactness
   of `1 → sections A → sections B → sections Q`.
 -/
@@ -83,6 +87,72 @@ lemma sectionsMap_id : sectionsMap (𝟙 F) = MonoidHom.id _ := by ext s U; rfl
 @[to_additive (attr := simp)]
 lemma sectionsMap_comp (α : F ⟶ G) (β : G ⟶ H) :
     sectionsMap (α ≫ β) = (sectionsMap β).comp (sectionsMap α) := by ext s U; rfl
+
+/-- The homomorphism restricting compatible sections along a functor `u`. -/
+@[to_additive /-- The homomorphism restricting compatible sections along a functor `u`. -/]
+def sectionsPrecomp {K : Type*} [Category* K] (u : K ⥤ J) :
+    (F ⋙ forget GrpCat).sections →* ((u ⋙ F) ⋙ forget GrpCat).sections where
+  toFun := u.sectionsPrecomp
+  map_one' := by ext k; rfl
+  map_mul' s t := by ext k; rfl
+
+/-- The restriction of a section along `u` takes at `k` the value of the section at `u k`. -/
+@[to_additive (attr := simp)
+/-- The restriction of a section along `u` takes at `k` the value of the section at `u k`. -/]
+lemma sectionsPrecomp_apply {K : Type*} [Category* K] (u : K ⥤ J)
+    (s : (F ⋙ forget GrpCat).sections) (k : K) :
+    (sectionsPrecomp u s).val k = s.val (u.obj k) := (rfl)
+
+/-- Restricting sections along the identity functor does nothing. -/
+@[to_additive (attr := simp)
+/-- Restricting sections along the identity functor does nothing. -/]
+lemma sectionsPrecomp_id : sectionsPrecomp (F := F) (𝟭 J) = MonoidHom.id _ := by ext s k; rfl
+
+/-- Restricting sections along a composite functor is restricting along each in turn. -/
+@[to_additive (attr := simp)
+/-- Restricting sections along a composite functor is restricting along each in turn. -/]
+lemma sectionsPrecomp_comp {K L : Type*} [Category* K] [Category* L] (v : L ⥤ K) (u : K ⥤ J) :
+    sectionsPrecomp (F := F) (v ⋙ u) = (sectionsPrecomp v).comp (sectionsPrecomp u) := by
+  ext s k; rfl
+
+/-- Restricting sections along a functor commutes with the maps induced by a natural
+transformation. -/
+@[to_additive
+/-- Restricting sections along a functor commutes with the maps induced by a natural
+transformation. -/]
+lemma sectionsMap_whiskerLeft_sectionsPrecomp {K : Type*} [Category* K] (u : K ⥤ J) (α : F ⟶ G)
+    (s : (F ⋙ forget GrpCat).sections) :
+    sectionsMap (Functor.whiskerLeft u α) (sectionsPrecomp u s) =
+      sectionsPrecomp u (sectionsMap α s) := by
+  ext k
+  simp
+
+/-- At an initial object `i`, taking the value at `i` is an isomorphism from the group of
+compatible sections of `F` to `F i`: the section with value `g` at `i` takes at `j` the image of
+`g` along the unique arrow `i ⟶ j`. This is Mathlib's bijection `Limits.Types.isLimitEquivSections`
+for the limit cone `Limits.limitOfDiagramInitial`, with the group laws. -/
+@[to_additive /-- At an initial object `i`, taking the value at `i` is an isomorphism from the
+group of compatible sections of `F` to `F i`: the section with value `g` at `i` takes at `j` the
+image of `g` along the unique arrow `i ⟶ j`. -/]
+noncomputable def sectionsMulEquivOfIsInitial {i : J} (hi : Limits.IsInitial i) :
+    (F ⋙ forget GrpCat).sections ≃* F.obj i where
+  __ := (Limits.Types.isLimitEquivSections
+    (Limits.limitOfDiagramInitial hi (F ⋙ forget GrpCat))).symm
+  map_mul' _ _ := rfl
+
+/-- The isomorphism `sectionsMulEquivOfIsInitial` takes the value of a section at `i`. -/
+@[to_additive (attr := simp)
+/-- The isomorphism `sectionsAddEquivOfIsInitial` takes the value of a section at `i`. -/]
+lemma sectionsMulEquivOfIsInitial_apply {i : J} (hi : Limits.IsInitial i)
+    (s : (F ⋙ forget GrpCat).sections) : sectionsMulEquivOfIsInitial hi s = s.val i := (rfl)
+
+/-- The section with value `g` at the initial object `i` takes at `j` the image of `g` along the
+unique arrow `i ⟶ j`. -/
+@[to_additive (attr := simp)
+/-- The section with value `g` at the initial object `i` takes at `j` the image of `g` along the
+unique arrow `i ⟶ j`. -/]
+lemma sectionsMulEquivOfIsInitial_symm_apply_val {i : J} (hi : Limits.IsInitial i) (g : F.obj i)
+    (j : J) : ((sectionsMulEquivOfIsInitial hi).symm g).val j = F.map (hi.to j) g := (rfl)
 
 /-- Exactness of `1 → A(C) → B(C) → Q(C)` on compatible sections: a section of `B` maps to the
 unit section of `Q` if and only if it comes from a unique section of `A`, provided `1 → A → B → Q`

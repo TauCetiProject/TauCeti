@@ -42,6 +42,7 @@ the summation index. The weighted sum is again a single binomial coefficient,
 * `Nat.add_three_choose_three`: `C(n + 3, 3) = C(n + 1, 3) + (n + 1)²`.
 * `Nat.two_mul_choose_two_add_mul`: `2 C(a, 2) + ab = a(a + b - 1)`, and its form
   `Nat.two_mul_choose_two_add_mul_sub`: `2 C(i, 2) + i (n - i) = (n - 1) i` for `i ≤ n`.
+* `Nat.sq_eq_add_two_mul_choose_two`: `n² = n + 2 C(n, 2)`.
 * `Nat.add_choose_two_add_choose_two`: `C(m + i, 2) + C(i, 2) = (m + i - 1) i + C(m, 2)`.
 * `Nat.pow_three_sub_self_eq_mul_choose_two`: `g³ - g = (2g + 2) · C(g, 2)`.
 * `Nat.six_mul_choose_three`, `Nat.twentyFour_mul_choose_four`: the closed forms
@@ -141,6 +142,13 @@ theorem two_mul_choose_two_add_mul (a b : ℕ) : 2 * a.choose 2 + a * b = a * (a
   · have := add_one_mul_choose_eq a 1
     simp only [choose_one_right, Nat.add_right_comm a 1 b, Nat.add_sub_cancel] at this ⊢
     linarith
+
+/-- The ordered pairs from `n` elements consist of `n` diagonal pairs and two orderings
+of each unordered pair of distinct elements. -/
+theorem sq_eq_add_two_mul_choose_two (n : ℕ) : n ^ 2 = n + 2 * n.choose 2 := by
+  have h := two_mul_choose_two_add_mul n 1
+  simp only [mul_one, Nat.add_sub_cancel, ← sq] at h
+  omega
 
 /-- `2 C(i, 2) + i (n - i) = (n - 1) i` for `i ≤ n`, that is `i(i-1) + i(n-i) = i(n-1)`. -/
 theorem two_mul_choose_two_add_mul_sub {n i : ℕ} (hi : i ≤ n) :

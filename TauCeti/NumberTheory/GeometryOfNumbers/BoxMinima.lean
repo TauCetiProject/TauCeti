@@ -99,7 +99,7 @@ theorem successiveMin_eq_of_crosspolytope_subset_of_subset_box (ha : ∀ j, 0 < 
       rw [mul_left_comm]
       exact mul_le_of_le_one_right ht (hbox hyK k)
     have hz₁ : |(z : ℝ)| < 1 := by
-      rw [hz, map_smul, Finsupp.smul_apply, smul_eq_mul, abs_mul, abs_of_nonneg ht]
+      rw [hz, map_smul, smul_apply, smul_eq_mul, abs_mul, abs_of_nonneg ht]
       by_contra! h
       nlinarith [ha k]
     rw [← hz, Int.cast_eq_zero.2 (Int.abs_lt_one_iff.1 (by exact_mod_cast hz₁))]

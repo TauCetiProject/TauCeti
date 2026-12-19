@@ -127,6 +127,32 @@ theorem rootVector_mem (P : Pinning R H r)
       Derivation.adjointWeightSpace P.torus.coordinateMap.hom (Multiplicative.ofAdd α.val) :=
   (P.rootSpaceEquiv α 1).property
 
+/-- The trivialization of a simple root space sends a scalar `c` to the multiple `c • X_α` of the
+chosen root vector. -/
+theorem coe_rootSpaceEquiv_apply (P : Pinning R H r)
+    (α : {α // P.torus.IsSimpleRoot P.borel α}) (c : R) :
+    (P.rootSpaceEquiv α c : Module.Dual R (Bialgebra.CotangentSpace R H)) =
+      c • P.rootVector α := by
+  rw [rootVector_def, ← Submodule.coe_smul, ← map_smul, smul_eq_mul, mul_one]
+
+/-- A chosen root vector is a free generator of its root space: distinct scalars give distinct
+multiples of it. -/
+theorem smul_rootVector_injective (P : Pinning R H r)
+    (α : {α // P.torus.IsSimpleRoot P.borel α}) :
+    Function.Injective fun c : R ↦ c • P.rootVector α := fun a b h ↦
+  (P.rootSpaceEquiv α).injective <| Subtype.ext <| by
+    rw [coe_rootSpaceEquiv_apply, coe_rootSpaceEquiv_apply]
+    exact h
+
+/-- Equal pinnings have the same root vector at every simple root. The index types of the two
+families of root vectors depend on the pinnings, so the root vectors are compared at a character
+which is a simple root for both. -/
+theorem rootVector_congr {P Q : Pinning R H r} (h : P = Q) (α : ULift.{u} (Fin r) →₀ ℤ)
+    (hP : P.torus.IsSimpleRoot P.borel α) (hQ : Q.torus.IsSimpleRoot Q.borel α) :
+    P.rootVector ⟨α, hP⟩ = Q.rootVector ⟨α, hQ⟩ := by
+  subst h
+  rfl
+
 /-- **Pinnings are determined by their torus, Borel subgroup and root vectors.** The simple roots
 indexing the root vectors are read off from the torus and the Borel subgroup, so they agree once
 these do. -/

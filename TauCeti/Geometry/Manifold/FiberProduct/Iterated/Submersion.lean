@@ -665,17 +665,14 @@ theorem iteratedFiberProductOneDiffeomorph_symm_apply (z : Y) :
 transverse fibre product `{p : Y × Y // π p.1 = π p.2}` via `y ↦ (y₀, y₁)`. -/
 noncomputable def iteratedFiberProductTwoDiffeomorph :
     letI := iteratedFiberProductChartedSpace hn hπ 1
-    letI := transverseFiberProductChartedSpace hn hπ.contMDiff hπ.contMDiff
-      (fun p _ ↦ transverse_of_isSubmersion_right hn hπ p)
+    letI := hπ.fiberPairsChartedSpace hn
     IteratedFiberProduct π 2 ≃ₘ^n⟮
       𝓘(ℝ, Fin ((1 + 1) * finrank ℝ EY - 1 * finrank ℝ EM) → ℝ),
       𝓘(ℝ, Fin (finrank ℝ EY + finrank ℝ EY - finrank ℝ EM) → ℝ)⟯
       {p : Y × Y // π p.1 = π p.2} := by
   letI := iteratedFiberProductChartedSpace hn hπ 1
-  letI := transverseFiberProductChartedSpace hn hπ.contMDiff hπ.contMDiff
-    (fun p _ ↦ transverse_of_isSubmersion_right hn hπ p)
-  have hemb := isSmoothEmbedding_coe_transverseFiberProduct hn hπ.contMDiff hπ.contMDiff
-    (fun p _ ↦ transverse_of_isSubmersion_right hn hπ p)
+  letI := hπ.fiberPairsChartedSpace hn
+  have hemb := hπ.isSmoothEmbedding_coe_fiberPairs hn
   refine
     { toFun := fun y ↦ ⟨(IteratedFiberProduct.eval 0 y, IteratedFiberProduct.eval 1 y),
         IteratedFiberProduct.map_eval_eq y 0 1⟩
@@ -696,8 +693,7 @@ noncomputable def iteratedFiberProductTwoDiffeomorph :
 @[simp]
 theorem coe_iteratedFiberProductTwoDiffeomorph_apply (y : IteratedFiberProduct π 2) :
     letI := iteratedFiberProductChartedSpace hn hπ 1
-    letI := transverseFiberProductChartedSpace hn hπ.contMDiff hπ.contMDiff
-      (fun p _ ↦ transverse_of_isSubmersion_right hn hπ p)
+    letI := hπ.fiberPairsChartedSpace hn
     (iteratedFiberProductTwoDiffeomorph hn hπ y : Y × Y) =
       (IteratedFiberProduct.eval 0 y, IteratedFiberProduct.eval 1 y) := (rfl)
 
@@ -707,8 +703,7 @@ theorem coe_iteratedFiberProductTwoDiffeomorph_apply (y : IteratedFiberProduct �
 theorem coe_iteratedFiberProductTwoDiffeomorph_symm_apply
     (p : {p : Y × Y // π p.1 = π p.2}) :
     letI := iteratedFiberProductChartedSpace hn hπ 1
-    letI := transverseFiberProductChartedSpace hn hπ.contMDiff hπ.contMDiff
-      (fun p _ ↦ transverse_of_isSubmersion_right hn hπ p)
+    letI := hπ.fiberPairsChartedSpace hn
     ((iteratedFiberProductTwoDiffeomorph hn hπ).symm p : Fin 2 → Y) = ![p.val.1, p.val.2] := (rfl)
 
 /-- Canonical `C^n` diffeomorphism `Y^[m + 2] ≃ₘ^n Y^[m + 1] ×_M Y` identifying the

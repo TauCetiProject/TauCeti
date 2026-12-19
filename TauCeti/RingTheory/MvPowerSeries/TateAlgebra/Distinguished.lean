@@ -163,7 +163,7 @@ private theorem coeff_optionElim_prod_triangularFamily [Nontrivial R] {α : σ �
     Finsupp.some_optionElim]
   rcases hm.eq_or_lt with rfl | h
   · rw [← hP.natDegree_eq, hP.monic.coeff_natDegree, MvPolynomial.coeff_one]
-    simp [eq_comm]
+    simp
   · rw [Polynomial.coeff_eq_zero_of_natDegree_lt (hP.natDegree_eq ▸ h)]
     simp [h.ne']
 
@@ -210,7 +210,7 @@ theorem norm_coeff_triangularFamily_le {u : R} (hu : ‖u‖ ≤ 1) (α : σ →
     rw [h, MvPolynomial.coeff_X, MvPolynomial.coeff_X_pow]
     -- The monomials `X (some i)` and `X none ^ α i` have disjoint supports.
     split_ifs with h1 h2 h2 <;> simp [hu]
-    have := congrArg (fun f : Option σ →₀ ℕ ↦ f (some i)) (h1.trans h2.symm)
+    have := congrArg (fun f : Option σ →₀ ℕ ↦ f (some i)) (h1.symm.trans h2)
     simp at this
 
 end

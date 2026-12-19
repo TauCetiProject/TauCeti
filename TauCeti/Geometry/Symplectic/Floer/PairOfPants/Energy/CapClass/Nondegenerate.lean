@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Energy.CapClass
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.ExponentialDecay.Manifold
-import TauCeti.Analysis.Calculus.FDeriv.Prod
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Energy.Asymptotic
 
 /-!
@@ -35,11 +34,12 @@ exponentially fast, to the stationary cylinder over a `1`-periodic orbit `ξ_q` 
 orbit is smooth, since `F_q` is
 (`TauCeti.SymplecticForm.contDiff_of_hasDerivAt_hamiltonianVectorField`); it stays in the target
 of `φ_q`, as a limit of points of the compact set `φ_q(B_q)`; and its derivative is the
-Hamiltonian vector field along it, the derivative of the stationary cylinder
-(`exists_contDiff_forall_eventually_norm_sub_add_norm_fderiv_sub_le_endChart_of_cylindrical`). These
-are the end hypotheses of the energy identity at cap classes; on the output end they are read with
-the height reversed, which does not change the distance of the derivative to that of a stationary
-cylinder (`TauCeti.norm_fderiv_comp_neg_fst_sub_snd_smulRight`).
+Hamiltonian vector field along it, the derivative of the stationary cylinder. These are the end
+hypotheses of the energy identity at cap classes: on the input ends they are
+`exists_contDiff_eventually_norm_sub_add_norm_fderiv_sub_le_endChart_of_ne_inf`, and on the output
+end, read with the height reversed, which does not change the distance of the derivative to that
+of a stationary cylinder (`TauCeti.norm_fderiv_comp_neg_fst_sub_snd_smulRight`), they are
+`exists_contDiff_eventually_norm_sub_add_norm_fderiv_sub_le_endChart_inf`.
 
 **The energy at cap classes.** Let `γ₀`, `γ₁`, `γ` be the loops in `M` to which the end loops of
 `u` converge, and `κ₀`, `κ₁`, `κ` cap classes of them. Then
@@ -88,11 +88,11 @@ variable {M : Type*} [TopologicalSpace M] [ChartedSpace G M]
   {J : ∀ z, AlmostComplexStructure (TangentSpace I (u z))}
 
 /-- The ends of a Floer pair of pants that are cylindrical and nondegenerate in symplectic charts
-satisfy the end hypotheses of the energy identity at cap classes: by
-`exists_contDiff_forall_eventually_norm_sub_add_norm_fderiv_sub_le_endChart_of_cylindrical`, there
-are smooth `1`-periodic loops `ξ_q` in the targets of the charts to which the ends converge in `C¹`.
-On the input ends the height is `s`; on the output end it is `-s` and the derivative is taken in
-the reflected coordinates. -/
+satisfy the end hypotheses of the energy identity at cap classes: there are smooth `1`-periodic
+loops `ξ_q` in the targets of the charts to which the ends converge in `C¹`. On the input ends the
+height is `s` (`exists_contDiff_eventually_norm_sub_add_norm_fderiv_sub_le_endChart_of_ne_inf`); on
+the output end it is `-s` and the derivative is taken in the reflected coordinates
+(`exists_contDiff_eventually_norm_sub_add_norm_fderiv_sub_le_endChart_inf`). -/
 private theorem exists_endHypotheses_of_cylindrical
     (hω : ω.IsNondegenerate)
     (hKH : ∀ q w x, T₀ ≤ q.endSign * (q.endCoord w).re →
@@ -149,23 +149,33 @@ private theorem exists_endHypotheses_of_cylindrical
         ∀ ε > 0, ∀ᶠ s in atTop, ∀ t, ‖φ .inf (u (endChart .inf (-s, t))) - ξ .inf t‖ +
           ‖fderiv ℝ (fun z : ℝ × ℝ ↦ φ .inf (u (endChart .inf (-z.1, z.2)))) (s, t) -
             (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight (deriv (ξ .inf) t)‖ ≤ ε := by
-  obtain ⟨ξ, hξ⟩ :=
-    hω.exists_contDiff_forall_eventually_norm_sub_add_norm_fderiv_sub_le_endChart_of_cylindrical hKH
-      hH hHs hu hfloer hE hs₀ hB huB hJ hJt φ hBφ hφ hHH' hH' hH'per hJJ' hW hJ' hJ'per hBW hL hnd
-  obtain ⟨hξ₀, hp₀, -, ht₀, hsrc₀, hconv₀⟩ := hξ .zero
-  obtain ⟨hξ₁, hp₁, -, ht₁, hsrc₁, hconv₁⟩ := hξ .one
-  obtain ⟨hξ', hp, -, ht, hsrc, hconv⟩ := hξ .inf
-  refine ⟨ξ, ⟨hξ₀, hp₀, ht₀, by simpa using hsrc₀, by simpa using hconv₀⟩,
-    ⟨hξ₁, hp₁, ht₁, by simpa using hsrc₁, by simpa using hconv₁⟩, hξ', hp, ht,
-    by simpa using hsrc, fun ε hε ↦ (hconv ε hε).mono fun s hs t ↦ ?_⟩
-  -- Reversing the height does not change the distance of the derivative to that of a stationary
-  -- cylinder.
-  have h₁ := norm_fderiv_comp_neg_fst_sub_snd_smulRight (u := φ .inf ∘ u ∘ endChart .inf)
-    (z := (s, t)) (deriv (ξ .inf) t)
-  have h₂ := hs t
-  simp only [comp_apply] at h₁
-  rw [Puncture.endSign_inf, neg_one_mul] at h₂
-  linarith
+  -- Read each end off the one-end decay theorem, in the coordinates of the energy identity.
+  obtain ⟨ξ₀, hξ₀, hp₀, -, -, ht₀, hsrc₀, hconv₀⟩ :=
+    hω.exists_contDiff_eventually_norm_sub_add_norm_fderiv_sub_le_endChart_of_ne_inf
+      (r := .zero) (by decide) (hKH .zero) (hH .zero) (hHs .zero) hu hfloer hE hs₀ (hB .zero)
+      (huB .zero) (fun s t hs ↦ by
+        have h := hJ .zero s t hs
+        rwa [Puncture.endSign_zero, one_mul] at h) (hJt .zero) (φ .zero) (hBφ .zero)
+      (hφ .zero) (hHH' .zero) (hH' .zero) (hH'per .zero) (hJJ' .zero) (hW .zero) (hJ' .zero)
+      (hJ'per .zero) (hBW .zero) (hL .zero) (hnd .zero)
+  obtain ⟨ξ₁, hξ₁, hp₁, -, -, ht₁, hsrc₁, hconv₁⟩ :=
+    hω.exists_contDiff_eventually_norm_sub_add_norm_fderiv_sub_le_endChart_of_ne_inf
+      (r := .one) (by decide) (hKH .one) (hH .one) (hHs .one) hu hfloer hE hs₀ (hB .one)
+      (huB .one) (fun s t hs ↦ by
+        have h := hJ .one s t hs
+        rwa [Puncture.endSign_one, one_mul] at h) (hJt .one) (φ .one) (hBφ .one)
+      (hφ .one) (hHH' .one) (hH' .one) (hH'per .one) (hJJ' .one) (hW .one) (hJ' .one)
+      (hJ'per .one) (hBW .one) (hL .one) (hnd .one)
+  obtain ⟨ξ', hξ', hp, -, -, ht, hsrc, hconv⟩ :=
+    hω.exists_contDiff_eventually_norm_sub_add_norm_fderiv_sub_le_endChart_inf (hKH .inf)
+      (hH .inf) (hHs .inf) hu hfloer hE hs₀ (hB .inf) (huB .inf)
+      (fun s t hs ↦ by
+        have h := hJ .inf s t hs
+        rwa [Puncture.endSign_inf, neg_one_mul] at h) (hJt .inf) (φ .inf) (hBφ .inf) (hφ .inf)
+      (hHH' .inf) (hH' .inf) (hH'per .inf) (hJJ' .inf) (hW .inf) (hJ' .inf) (hJ'per .inf)
+      (hBW .inf) (hL .inf) (hnd .inf)
+  exact ⟨fun q ↦ Puncture.rec ξ₀ ξ₁ ξ' q, ⟨hξ₀, hp₀, ht₀, hsrc₀, hconv₀⟩,
+    ⟨hξ₁, hp₁, ht₁, hsrc₁, hconv₁⟩, hξ', hp, ht, hsrc, hconv⟩
 
 end Ends
 
@@ -190,8 +200,9 @@ Hamiltonians `H_q`. Let `u` be a smooth solution of the Floer equation `(du - X_
 whose energy density, symplectic area density and curvature term are integrable over `S`, and
 whose loops along the input ends `0`, `1` and the output end converge to loops `γ₀`, `γ₁` and `γ`.
 Suppose that its ends are cylindrical and nondegenerate in symplectic charts, as in
-`exists_contDiff_forall_eventually_norm_sub_add_norm_fderiv_sub_le_endChart_of_cylindrical`, with
-smooth Hamiltonians `F_q` in the charts. Then for cap classes `κ₀`, `κ₁`, `κ` of these loops
+`exists_contDiff_eventually_norm_sub_add_norm_fderiv_sub_le_endChart_of_ne_inf` and
+`exists_contDiff_eventually_norm_sub_add_norm_fderiv_sub_le_endChart_inf`, with smooth
+Hamiltonians `F_q` in the charts. Then for cap classes `κ₀`, `κ₁`, `κ` of these loops
 
 `∫_S E = A_{H₀}(γ₀, κ₀) + A_{H₁}(γ₁, κ₁) - A_{H_∞}(γ, κ) + a((κ₀ ⊔_u κ₁) -ᵥ κ) - ∫_S R_K(u)`,
 

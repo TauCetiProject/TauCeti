@@ -5,11 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Data.Finset.BooleanAlgebra
 public import Mathlib.Logic.Equiv.Fintype
 import Mathlib.Data.Set.Finite.Basic
 
 /-!
-# Permutations of pairs of finite subsets
+# Equivalences of finite subsets
+
+Relabelling indices transports complements and the range of a family restricted to a finset.
 
 Two ordered pairs of finite subsets with equal individual and intersection cardinalities
 lie in the same permutation orbit. This gives the
@@ -19,7 +22,20 @@ depend only on the size of their intersection.
 
 public section
 
+/-- Relabelling a finset transports its complement by the same equivalence. -/
+theorem Equiv.compl_finsetCongr {α β : Type*} [Fintype α] [Fintype β] [DecidableEq α]
+    [DecidableEq β] (e : α ≃ β) (s : Finset α) :
+    (e.finsetCongr s)ᶜ = (sᶜ).map e.toEmbedding := by
+  ext
+  simp
+
 namespace Finset
+
+/-- Restricting a family to a relabelled finset gives the range of the reindexed family
+on the original finset. -/
+theorem image_coe_map {α β γ : Type*} (s : Finset α) (e : α ↪ β) (f : β → γ) :
+    f '' (s.map e : Set β) = Set.range ((f ∘ e) ∘ (Subtype.val : ↥s → α)) := by
+  rw [coe_map, ← Set.image_comp, Set.range_comp, Subtype.range_coe]
 
 variable {α : Type*} [DecidableEq α]
 

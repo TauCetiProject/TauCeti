@@ -46,6 +46,9 @@ Let `(R, R⁺)` be a perfect complete Hausdorff Tate Huber pair of characteristi
 
 * `TauCeti.Perfectoid.untilt.pair`: the untilt as a `Huber.Pair A` with plus ring `A⁺`.
 * `TauCeti.Perfectoid.untilt.tiltPlusEquiv`: the ring isomorphism `A♭⁺ ≃+* R⁺`.
+* `TauCeti.Perfectoid.untilt.tiltPairHom`, `TauCeti.Perfectoid.untilt.tiltPairHomSymm`:
+  `untilt.tiltEquiv` and its inverse as mutually inverse morphisms of Huber pairs
+  `(A♭, A♭⁺) ⇄ (R, R⁺)`.
 * `TauCeti.Perfectoid.untilt.preTiltEquiv`: the ring isomorphism `PreTilt A⁺ p ≃+* R⁺` (when
   `p` is not a unit in `A⁺`).
 
@@ -382,6 +385,52 @@ theorem coe_tiltPlusEquiv_symm [hξ : Fact ξ.IsPrimitive] (a : P.plus) :
   apply (tiltEquiv (p := p) (P := P) (ξ := ξ)).injective
   rw [(tiltEquiv (p := p) (P := P) (ξ := ξ)).apply_symm_apply, ← coe_tiltPlusEquiv,
     (tiltPlusEquiv (p := p) (P := P) (ξ := ξ)).apply_symm_apply]
+
+/-- The identification `tiltEquiv : A♭ ≃+* R` as a morphism of Huber pairs
+`(A♭, A♭⁺) → (R, R⁺)`. -/
+noncomputable def tiltPairHom [hξ : Fact ξ.IsPrimitive] :
+    Pair.Hom ((pair hξ.out).tilt (p := p)) P where
+  toRingHom := (tiltEquiv (p := p) (P := P) (ξ := ξ)).toRingHom
+  continuous_toRingHom := isHomeomorph_tiltEquiv.continuous
+  map_mem_plus y hy := (mem_tilt_plus_iff y).mp hy
+
+/-- The inverse of `tiltEquiv` as a morphism of Huber pairs `(R, R⁺) → (A♭, A♭⁺)`. -/
+noncomputable def tiltPairHomSymm [hξ : Fact ξ.IsPrimitive] :
+    Pair.Hom P ((pair hξ.out).tilt (p := p)) where
+  toRingHom := (tiltEquiv (p := p) (P := P) (ξ := ξ)).symm.toRingHom
+  continuous_toRingHom :=
+    ((Equiv.isHomeomorph_iff _).mp (isHomeomorph_tiltEquiv (p := p) (P := P) (ξ := ξ))).2
+  map_mem_plus x hx := (mem_tilt_plus_iff _).mpr <| by
+    simpa using hx
+
+/-- The underlying ring homomorphism of `tiltPairHom` is `tiltEquiv`. -/
+@[simp]
+theorem toRingHom_tiltPairHom [Fact ξ.IsPrimitive] :
+    (tiltPairHom (p := p) (P := P) (ξ := ξ)).toRingHom =
+      (tiltEquiv (p := p) (P := P) (ξ := ξ)).toRingHom :=
+  (rfl)
+
+/-- The underlying ring homomorphism of `tiltPairHomSymm` is the inverse of `tiltEquiv`. -/
+@[simp]
+theorem toRingHom_tiltPairHomSymm [Fact ξ.IsPrimitive] :
+    (tiltPairHomSymm (p := p) (P := P) (ξ := ξ)).toRingHom =
+      (tiltEquiv (p := p) (P := P) (ξ := ξ)).symm.toRingHom :=
+  (rfl)
+
+/-- Composing `tiltPairHom` with `tiltPairHomSymm` gives the identity morphism of `(R, R⁺)`. -/
+@[simp]
+theorem tiltPairHom_comp_tiltPairHomSymm [Fact ξ.IsPrimitive] :
+    (tiltPairHom (p := p) (P := P) (ξ := ξ)).comp tiltPairHomSymm = Pair.Hom.id P := by
+  ext x
+  simp
+
+/-- Composing `tiltPairHomSymm` with `tiltPairHom` gives the identity morphism of `(A♭, A♭⁺)`. -/
+@[simp]
+theorem tiltPairHomSymm_comp_tiltPairHom [hξ : Fact ξ.IsPrimitive] :
+    (tiltPairHomSymm (p := p) (P := P) (ξ := ξ)).comp tiltPairHom =
+      Pair.Hom.id ((pair hξ.out).tilt (p := p)) := by
+  ext y
+  simp
 
 /-- **Identification of `PreTilt A⁺ p` with `R⁺`**, assuming `p` is not a unit in `A⁺`. -/
 noncomputable def preTiltEquiv [hξ : Fact ξ.IsPrimitive]

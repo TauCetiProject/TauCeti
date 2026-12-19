@@ -27,6 +27,9 @@ A pseudo-torsor `X` under `G` has a **difference morphism** `TauCeti.ModObj.diff
 sending `(x, y)` to the unique `g` with `g • x = y` (`TauCeti.ModObj.lift_diff_smul`,
 `TauCeti.ModObj.eq_lift_diff_iff`). It needs no point of `X`; a point `β` of `X` over `T`
 identifies the points of `X` over `T` with those of `G` (`TauCeti.ModObj.diffEquiv`).
+A global point `x` of a pseudo-torsor trivialises it: the orbit morphism `g ↦ g • x` is an
+isomorphism `G ≅ X` (`TauCeti.isIso_orbitMap`), equivariant for the action of `G` on itself by
+multiplication (`TauCeti.isModHom_orbitMap`).
 
 These constructions apply in particular to group schemes acting on schemes over a
 base. All identities are identities of morphisms, rather than only of global points.
@@ -174,6 +177,25 @@ theorem diffEquiv_comp {T T' : C} (g : T' ⟶ T) (β x : T ⟶ X) :
   rw [diffEquiv_apply, diffEquiv_apply, comp_lift_assoc]
 
 end ModObj
+
+/-- **A global point trivialises a pseudo-torsor**: for an action of `G` on `X` for which
+`(g, x) ↦ (g • x, x)` is an isomorphism, the orbit morphism `g ↦ g • x` of a global point `x` is
+an isomorphism `G ≅ X`. On points it is the inverse of the change of origin
+`TauCeti.ModObj.diffEquiv`. -/
+instance isIso_orbitMap [IsIso (ModObj.leftSMul G X)] (x : 𝟙_ C ⟶ X) :
+    IsIso (orbitMap G x) := by
+  rw [isIso_iff_yoneda_map_bijective]
+  intro T
+  convert (ModObj.diffEquiv G (toUnit T ≫ x)).symm.bijective using 1
+  ext g
+  exact comp_orbitMap G g x
+
+/-- For a monoid acting on itself by multiplication, the orbit morphism of a global point of an
+acted-on object is equivariant. The self-action is any `ModObj G G` whose action morphism is the
+multiplication, such as `ModObj.regular G`. -/
+theorem isModHom_orbitMap [ModObj G G] (h : γ[G,G] = μ[G]) (x : 𝟙_ C ⟶ X) :
+    IsModHom G (orbitMap G x) where
+  smul_hom := by rw [h, mul_orbitMap, selfLeftAction_actionHomRight]
 
 end Monoid
 

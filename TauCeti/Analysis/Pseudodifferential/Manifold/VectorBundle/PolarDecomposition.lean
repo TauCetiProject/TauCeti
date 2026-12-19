@@ -10,7 +10,7 @@ public import TauCeti.Analysis.InnerProductSpace.Polar.Bounded
 public import TauCeti.Analysis.InnerProductSpace.Polar.Finite
 public import TauCeti.Analysis.InnerProductSpace.Positive.SquareRoot
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Index
-public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.SymbolQuantization
+public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Symbol.Quantization
 import TauCeti.Analysis.InnerProductSpace.FunctionalCalculusComparison
 import TauCeti.Analysis.InnerProductSpace.Polar.Smooth
 import TauCeti.Analysis.Normed.Operator.Banach
@@ -300,10 +300,9 @@ private theorem exists_contDiffOn_polarFactor_frameMatrix
   have hfinF : ∀ x, FiniteDimensional ℂ (F x) := fun x ↦ VectorBundle.finiteDimensional ℂ W F x
   -- A cutoff `φ` equal to `1` near `x₀` and supported in the base sets of the preferred
   -- trivializations `t`, `t'` at `x₀`, and the matrix `A` of `s` where `φ = 1`.
-  obtain ⟨φ, hφt, hφ1⟩ := ContMDiffMap.exists_tsupport_subset_eventually_eq_one
-    (I := 𝓘(ℝ, CoordinateSpace n)) (n := ∞)
-    (((trivializationAt V E x₀).open_baseSet.inter (trivializationAt W F x₀).open_baseSet).mem_nhds
-      ⟨FiberBundle.mem_baseSet_trivializationAt' x₀, FiberBundle.mem_baseSet_trivializationAt' x₀⟩)
+  obtain ⟨φ, hφt, hφ1⟩ :=
+    ContMDiffMap.exists_tsupport_subset_baseSet_trivializationAt_eventually_eq_one
+      (I := 𝓘(ℝ, CoordinateSpace n)) (n := ∞) V E W F x₀
   obtain ⟨A, hA, hAs⟩ := exists_contDiffOn_frameMatrix hs he hφt
   set O := (e.target ∩ e.symm ⁻¹' {x | φ x = 1}) ×ˢ {η : CoordinateSpace n | η ≠ 0}
   have hUt : ∀ x, φ x = 1 → x ∈ (trivializationAt V E x₀).baseSet ∩

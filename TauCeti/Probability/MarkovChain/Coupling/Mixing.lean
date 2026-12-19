@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Probability.MarkovChain.Coupling.Basic
 public import TauCeti.Probability.MarkovChain.Mixing
+import TauCeti.MeasureTheory.Measure.TotalVariation.Coupling
 
 /-!
 # Mixing bounds from Markovian couplings
@@ -19,12 +20,22 @@ so is the distance to stationarity `κ.tvToStationary π t`. For a coalescing co
 (`ProbabilityTheory.Kernel.coalescingCoupling`) the probability of differing at time `t` is the
 probability that the coupling time exceeds `t`.
 
+A grand coupling runs the chains from all starting states on one probability space at once. Seen
+at time `t`, it is a random self-map `X` of the state space whose value `X x` at each state has law
+`(κ ^ t) x`. The distance between starts is then at most the probability that `X` is not
+constant, that is, that the chains from some two states differ at time `t`. For a grand coupling
+whose chains stay together once they meet, this is the probability that some two of them have not
+met by time `t`. The forward and backward compositions of a random mapping representation are such
+random maps, which is how this bound reaches coupling from the past.
+
 ## Main statements
 
 * `ProbabilityTheory.Kernel.tvBetweenStarts_le_of_isMarkovCoupling`: the bound on the distance
   between starts.
 * `ProbabilityTheory.Kernel.tvToStationary_le_of_isMarkovCoupling`: the bound on the distance to
   stationarity.
+* `ProbabilityTheory.Kernel.tvBetweenStarts_le_measureReal_exists_apply_ne`: the bound on the
+  distance between starts by a grand coupling.
 
 ## References
 
@@ -72,5 +83,26 @@ theorem tvToStationary_le_of_isMarkovCoupling [Finite α] [MeasurableSingletonCl
     exact ⟨fun y => ⟨(hrow y).trans hmass⟩⟩
   exact (tvToStationary_le_tvBetweenStarts κ hπ).trans
     (tvBetweenStarts_le_of_isMarkovCoupling hη h)
+
+/-- **Grand coupling bound on the distance between starts.** Let `X` be a random self-map of `α`
+whose value at each state `x` has law `(κ ^ t) x`, for instance the chains of `κ` started from all
+states, driven by common randomness and observed at time `t`. Then the worst-case distance between
+the `t`-step laws of `κ` is at most the mass of the event that `X` is not constant (its probability
+when `P` is a probability measure). For an infinite measure `P` the left side is `0`. -/
+theorem tvBetweenStarts_le_measureReal_exists_apply_ne {Ω : Type*} [MeasurableSpace Ω]
+    {P : Measure Ω} {X : Ω → α → α}
+    (hX : ∀ x, AEMeasurable (fun ω => X ω x) P) (hlaw : ∀ x, P.map (fun ω => X ω x) = (κ ^ t) x) :
+    κ.tvBetweenStarts t ≤ P.real {ω | ∃ x y, X ω x ≠ X ω y} := by
+  rw [tvBetweenStarts_def]
+  refine Real.iSup_le (fun z => ?_) measureReal_nonneg
+  rw [← hlaw z.1, ← hlaw z.2]
+  by_cases hP : IsFiniteMeasure P
+  · have hsub : {ω | X ω z.1 ≠ X ω z.2} ⊆ {ω | ∃ x y, X ω x ≠ X ω y} :=
+      fun ω hω => ⟨z.1, z.2, hω⟩
+    linarith [TauCeti.tvDist_map_le_two_mul_measureReal_ne (hX z.1) (hX z.2),
+      measureReal_mono (μ := P) hsub]
+  · rw [tvDist_of_not_isFiniteMeasure_left
+      fun h => hP ((Measure.isFiniteMeasure_map_iff (hX z.1)).mp h), zero_div]
+    exact measureReal_nonneg
 
 end ProbabilityTheory.Kernel

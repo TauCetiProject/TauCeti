@@ -9,6 +9,9 @@ public import Mathlib.Data.Nat.Factorization.Defs
 public import Mathlib.RingTheory.DiscreteValuationRing.Basic
 public import Mathlib.RingTheory.LocalRing.ResidueField.Defs
 public import Mathlib.RingTheory.Polynomial.Eisenstein.Basic
+public import TauCeti.Analysis.Convex.Sequence.Envelope
+import Mathlib.Data.ENat.Lattice
+import Mathlib.Data.ENat.Monoid
 import Mathlib.RingTheory.LocalRing.ResidueField.Basic
 import TauCeti.Algebra.CharP.Lemmas
 import TauCeti.RingTheory.DiscreteValuationRing.Basic
@@ -37,13 +40,17 @@ condition `\bar v_p(h) ≤ j` is written `¬ (p ^ (j + 1) ∣ h ∧ p ^ (j + 1) 
 `h = 0`. In the local-field setting the indices satisfy `i_0 ≥ i_1 ≥ ⋯ ≥ i_ν = 0`; for separable
 `L/K` the first index `i_0 = d(L/K) - n + 1` is the height `H(L/K)`. The indices bound the
 ramification polygon of `φ` from above at the powers `p^j`, `j ≤ ν`, with equality at its vertices
-among these powers.
+among these powers. On the `p`-adic scale, for separable `L/K`, their lower convex envelope
+`i^*`, the lower convex envelope of the points `(p ^ j, i_j)`, is then the ramification polygon on
+`[1, p ^ ν]`, from which the rams are read.
 
 ## Main definitions
 
 * `TauCeti.indexOfInseparabilityAt φ j`: the auxiliary index `i_j^π`.
 * `TauCeti.indexOfInseparability φ j`: the `j`-th index of inseparability `i_j`, equal to `⊤` for
   `j > ν`.
+* `TauCeti.indexOfInseparabilityEnvelope φ`: the lower convex envelope `i^*` of the points
+  `(p ^ j, i_j)`.
 
 ## Main results
 
@@ -54,6 +61,8 @@ among these powers.
 * `TauCeti.indexOfInseparability_eq_zero_iff`: for an Eisenstein polynomial of positive degree,
   `i_j = 0` exactly at `j = ν`; in particular `0 = i_ν < i_{ν-1}`.
 * `TauCeti.indexOfInseparability_X_pow_sub_C`: `i_j = (ν - j) n v(p)` for `X ^ n - π`.
+* `TauCeti.le_indexOfInseparabilityEnvelope_iff`: a convex height sequence lies below `i^*`
+  exactly when it lies below every point `(p ^ j, i_j)`.
 
 ## References
 
@@ -293,5 +302,63 @@ theorem indexOfInseparability_X_pow_sub_C {π : R} (hπ : Irreducible π) {n : �
           ENat.top_sub_natCast]
       rw [hat, top_add]
       exact le_top
+
+/-! ### The envelope on the `p`-adic scale -/
+
+/-- The **envelope of the indices of inseparability** `i^*` of `φ : R[X]`: the lower convex
+envelope (`TauCeti.lowerConvexEnvelope`) of the points `(p ^ j, i_j)`, where `p` is the residue
+characteristic. The height sequence it envelops is `i_j` at the abscissa `p ^ j` (the least such
+`i_j` if several exponents give the same abscissa) and `⊤` at every abscissa that is not a power
+of `p`. -/
+def indexOfInseparabilityEnvelope (φ : R[X]) : ℕ → WithTop ℝ :=
+  lowerConvexEnvelope fun x ↦
+    (⨅ j : {j : ℕ // ringChar (ResidueField R) ^ j = x}, indexOfInseparability φ j).map
+      ((↑) : ℕ → ℝ)
+
+/-- Unfolding `TauCeti.indexOfInseparabilityEnvelope`. -/
+theorem indexOfInseparabilityEnvelope_def (φ : R[X]) :
+    indexOfInseparabilityEnvelope φ =
+      lowerConvexEnvelope fun x ↦
+        (⨅ j : {j : ℕ // ringChar (ResidueField R) ^ j = x}, indexOfInseparability φ j).map
+          ((↑) : ℕ → ℝ) :=
+  (rfl)
+
+/-- The points `(p ^ j, i_j)` have nonnegative heights, so they admit a lower convex envelope. -/
+private theorem isAdmissible_indexOfInseparability_points (φ : R[X]) :
+    IsAdmissible fun x ↦
+      (⨅ j : {j : ℕ // ringChar (ResidueField R) ^ j = x}, indexOfInseparability φ j).map
+        ((↑) : ℕ → ℝ) :=
+  isAdmissible_iff.mpr ⟨0, 0, fun _ ↦ by simp⟩
+
+/-- The envelope `i^*` is convex. -/
+theorem isConvexSeq_indexOfInseparabilityEnvelope (φ : R[X]) :
+    IsConvexSeq (indexOfInseparabilityEnvelope φ) :=
+  isConvexSeq_lowerConvexEnvelope _
+
+/-- The envelope `i^*` lies below each point: `i^*(p ^ j) ≤ i_j`. -/
+theorem indexOfInseparabilityEnvelope_pow_le (φ : R[X]) (j : ℕ) :
+    indexOfInseparabilityEnvelope φ (ringChar (ResidueField R) ^ j) ≤
+      (indexOfInseparability φ j).map ((↑) : ℕ → ℝ) :=
+  (lowerConvexEnvelope_le (isAdmissible_indexOfInseparability_points φ) _).trans
+    (ENat.map_natCast_strictMono.monotone (iInf_le (fun i : {i : ℕ //
+      ringChar (ResidueField R) ^ i = ringChar (ResidueField R) ^ j} ↦
+        indexOfInseparability φ i) ⟨j, rfl⟩))
+
+/-- **The universal property of `i^*`**: a convex height sequence lies below the envelope of the
+indices of inseparability exactly when it lies below every point `(p ^ j, i_j)`. -/
+theorem le_indexOfInseparabilityEnvelope_iff {g : ℕ → WithTop ℝ} (hg : IsConvexSeq g) :
+    g ≤ indexOfInseparabilityEnvelope φ ↔
+      ∀ j, g (ringChar (ResidueField R) ^ j) ≤ (indexOfInseparability φ j).map ((↑) : ℕ → ℝ) := by
+  refine ⟨fun h j ↦ (h _).trans (indexOfInseparabilityEnvelope_pow_le φ j), fun h ↦ ?_⟩
+  rw [indexOfInseparabilityEnvelope_def,
+    le_lowerConvexEnvelope_iff (isAdmissible_indexOfInseparability_points φ) hg]
+  intro x
+  rcases isEmpty_or_nonempty {j : ℕ // ringChar (ResidueField R) ^ j = x} with hx | hx
+  · simp
+  · obtain ⟨⟨j, rfl⟩, hj⟩ := ENat.exists_eq_iInf
+      fun j : {j : ℕ // ringChar (ResidueField R) ^ j = x} ↦ indexOfInseparability φ j
+    beta_reduce
+    rw [← hj]
+    exact h j
 
 end TauCeti

@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.SpecialFunctions.Jacobi.Basic
 public import TauCeti.Analysis.SpecialFunctions.SU11.BoostMatrixElement.Basic
-import TauCeti.Analysis.SpecialFunctions.Hypergeometric.QuadraticTransformation
+import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Quadratic.Transformation
 import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Gauss
 import TauCeti.Analysis.SpecialFunctions.SU11.BoostMatrixElement.JacobiFunction
 

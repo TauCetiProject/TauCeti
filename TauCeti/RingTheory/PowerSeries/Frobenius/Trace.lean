@@ -77,7 +77,7 @@ theorem leftMulMatrix_frobeniusBasis_apply (f : R⟦X⟧) (i j : Fin p) :
   let := frobeniusAlgebra R p
   rw [Algebra.leftMulMatrix_eq_repr_mul, frobeniusBasis_apply]
   conv_lhs => rw [← frobeniusAssembly_frobeniusBasis_repr p hp f, frobeniusAssembly_apply]
-  rw [Finset.sum_mul, map_sum, Finset.sum_apply']
+  rw [Finset.sum_mul, map_sum, sum_apply]
   refine Finset.sum_congr rfl fun k _ ↦ ?_
   rw [mul_comm ((1 + X) ^ k.val), mul_assoc, ← pow_add,
     frobeniusBasis_repr_frobeniusSubst_mul, frobeniusBasis_repr_one_add_X_pow]

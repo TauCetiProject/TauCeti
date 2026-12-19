@@ -70,9 +70,11 @@ the circuit class `[ℝ / pℤ]` and the orientation of `N₃`, and `f = 𝟙 ×
   (`TauCeti.SmoothMappingTorus.isCharacteristic_two_smul_sub`);
 * for the basis `(aₛ, aₜ) = ([ds], [dt])` of `H¹((ℝ / pℤ) × Y_φ; ℤ)`
   (`TauCeti.MappingTorus.integralBasisAddCircleProd`) and `t = aₛ ⌣ aₜ`, `t · t = 0`
-  (`TauCeti.SmoothMappingTorus.cupPairing_integralCup_integralBasisAddCircleProd_self`) and
+  (`TauCeti.SmoothMappingTorus.cupPairing_integralCup_integralBasisAddCircleProd_self`),
   `pr₂^* v · t = ⟨v ⌣ [dt], y⟩`
-  (`TauCeti.SmoothMappingTorus.cupPairing_snd_integralCup_integralBasisAddCircleProd`).
+  (`TauCeti.SmoothMappingTorus.cupPairing_snd_integralCup_integralBasisAddCircleProd`), and
+  classes pulled back from `Y_φ` pair to zero, `pr₂^* v · pr₂^* v' = 0`
+  (`TauCeti.SmoothMappingTorus.cupPairing_snd_snd_addCircleProd`).
 
 For `y = [Y_φ]` and `v` pairing to one with the fibre class, `⟨v ⌣ [dt], [Y_φ]⟩ = ±1`
 (`TauCeti.MappingTorus.singularCupPairing_baseClass_eq_one_or_eq_neg_one`), and reversing the
@@ -198,6 +200,21 @@ section Integral
 /- Pullbacks of integral classes are taken in integral cohomology, which carries the `ℤ`-linear
 structure `CategoryTheory.Linear.preadditiveIntLinear`. -/
 attribute [local instance 1200] Linear.preadditiveIntLinear
+
+/-- **`pr₂^* v · pr₂^* v' = 0` on `(ℝ / pℤ) × Y_φ`.** For a compact oriented four-manifold
+`f : N → (ℝ / pℤ) × Y_φ` with `f_*[N]_ℤ = [ℝ / pℤ] × y` for a class `y ∈ H₃(Y_φ; ℤ)`, two classes
+of `H²(Y_φ; ℤ)` pulled back to the product pair to zero. -/
+theorem cupPairing_snd_snd_addCircleProd
+    (v v' : (TopCat.of (MappingTorus φ)).integralCohomology 2) :
+    o.cupPairing hn f 2 rfl
+        (TopCat.singularCohomologyMap (CartesianMonoidalCategory.snd (TopCat.of (AddCircle p))
+          (TopCat.of (MappingTorus φ))) 2 v)
+        (TopCat.singularCohomologyMap (CartesianMonoidalCategory.snd (TopCat.of (AddCircle p))
+          (TopCat.of (MappingTorus φ))) 2 v') = 0 := by
+  rw [HomologicalOrientation.cupPairing_apply_eq_singularCupPairing,
+    hf.trans (TopCat.singularHomologyCrossBilinear_apply ℤ _ _ 1 3 4 rfl _ _),
+    TopCat.integralCohomologyEquiv_naturality, TopCat.integralCohomologyEquiv_naturality]
+  exact TopCat.singularCupPairing_snd_snd_addCircle_singularHomologyCross _ _ _
 
 variable [PathConnectedSpace F]
   [Module.Free ℤ ((((singularChainComplexFunctor (ModuleCat.{0} ℤ)).obj

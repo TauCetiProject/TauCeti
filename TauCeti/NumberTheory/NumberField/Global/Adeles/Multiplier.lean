@@ -63,7 +63,8 @@ The multiplier satisfies the following laws, which pass to every `Δ_χ`:
   `glMultiplier_map_mul_mul_map`, `glMultiplier_eq_one_of_mem`,
   `glMultiplier_map_mul_diagGL_mul_map`, `glMultiplier_inv`, `glMultiplier_transpose`,
   `glMultiplier_map`, `glMultiplier_reindexGL`, `glMultiplier_fromBlocksGL` and
-  `glMultiplier_cutGL_mul_cutGL_one_sub`.
+  `glMultiplier_cutGL_mul_cutGL_one_sub`, with its Weil-data-free index form
+  `relIndex_comap_cutGL_mul_cutGL_one_sub`.
 
 ## References
 
@@ -320,5 +321,27 @@ theorem glMultiplier_cutGL_mul_cutGL_one_sub {e : 𝔸ᶠ[E]} (he : IsIdempotent
   simp only [map_one, mul_one, one_mul] at h₁ h₂
   rw [(hu₁.cutGL_mul_cutGL_one_sub he heS hu₂).glMultiplier_eq, h₁.glMultiplier_eq,
     h₂.glMultiplier_eq, map_mul, QuotientGroup.mk_mul]
+
+/-- **The lattice index along complementary idempotents.** For `a`, `b` as in
+`glMultiplier_cutGL_mul_cutGL_one_sub`, `[Ôⁿ : Ôⁿ ∩ (ab)⁻¹Ôⁿ]` is the product of their indices. -/
+theorem relIndex_comap_cutGL_mul_cutGL_one_sub {e : 𝔸ᶠ[E]} (he : IsIdempotentElem e)
+    (g₁ g₂ : GL n 𝔸ᶠ[E]) :
+    ((piIntegralAdeles (𝓞 E) E n).comap (((he.cutGL g₁ * he.one_sub.cutGL g₂ : GL n 𝔸ᶠ[E]) :
+      Matrix n n 𝔸ᶠ[E])).mulVecLin.toAddMonoidHom).relIndex (piIntegralAdeles (𝓞 E) E n) =
+      ((piIntegralAdeles (𝓞 E) E n).comap ((he.cutGL g₁ : GL n 𝔸ᶠ[E]) :
+        Matrix n n 𝔸ᶠ[E]).mulVecLin.toAddMonoidHom).relIndex (piIntegralAdeles (𝓞 E) E n) *
+      ((piIntegralAdeles (𝓞 E) E n).comap ((he.one_sub.cutGL g₂ : GL n 𝔸ᶠ[E]) :
+        Matrix n n 𝔸ᶠ[E]).mulVecLin.toAddMonoidHom).relIndex (piIntegralAdeles (𝓞 E) E n) := by
+  obtain ⟨u₁, hu₁⟩ := exists_isSaturating g₁
+  obtain ⟨u₂, hu₂⟩ := exists_isSaturating g₂
+  have heS := mem_integralAdeles_of_isIdempotentElem he
+  have h_one : IsSaturating (integralAdeles (𝓞 E) E) (1 : GL n 𝔸ᶠ[E]) 1 :=
+    isSaturating_one_of_mem (by rw [Units.val_one]; exact one_mem _)
+  have h₁ := (hu₁.cutGL_mul_cutGL_one_sub he heS h_one).genIndex_det_eq_relIndex_comap
+  have h₂ := (h_one.cutGL_mul_cutGL_one_sub he heS hu₂).genIndex_det_eq_relIndex_comap
+  simp only [map_one, mul_one, one_mul] at h₁ h₂
+  have h := (hu₁.cutGL_mul_cutGL_one_sub he heS hu₂).genIndex_det_eq_relIndex_comap
+  rw [map_mul, Units.val_mul, map_mul, h₁, h₂] at h
+  exact_mod_cast h.symm
 
 end NumberField.FiniteAdeleRing

@@ -9,6 +9,9 @@ public import Mathlib.Analysis.Normed.Group.RadialFunction
 public import TauCeti.Analysis.PDE.Yamabe.Bubble.Homogeneous
 public import TauCeti.Analysis.PDE.Yamabe.Bubble.SobolevQuotient
 public import TauCeti.Analysis.PDE.Yamabe.SharpSobolev
+public import TauCeti.Analysis.Sobolev.Homogeneous.H1
+import TauCeti.Analysis.Sobolev.Homogeneous.Diamagnetic
+import TauCeti.MeasureTheory.Function.Lp.Norm
 
 /-!
 # The ground state `W` of the energy-critical equations
@@ -45,7 +48,9 @@ inequality, that inequality takes the form
 `(∫ |u| ^ pₙ) ^ (2 / pₙ) ‖∇W‖₂² ≤ (∫ W ^ pₙ) ^ (2 / pₙ) ‖∇u‖₂²`
 
 for every real `u` in the homogeneous space `D^{1,2}` (`TauCeti.D1p0`), to which `W` itself
-belongs in every dimension `n > 2`, although it is square integrable only for `n > 4`.
+belongs in every dimension `n > 2`, although it is square integrable only for `n > 4`. Through
+the diamagnetic inequality `|∇|f|| ≤ |∇f|` the same inequality holds, with the same constant, for
+every complex `f` in the homogeneous space `\dot H^1` (`TauCeti.HomogeneousH1`).
 
 ## Main declarations
 
@@ -65,6 +70,8 @@ belongs in every dimension `n > 2`, although it is square integrable only for `n
 * `TauCeti.Yamabe.exists_sobolevEmbeddingL_ae_eq_groundStateW`: `W` lies in `D^{1,2}`.
 * `TauCeti.Yamabe.rpow_integral_sobolevEmbeddingL_mul_kineticEnergyW_le`:
   the sharp Sobolev inequality normalized by `W`.
+* `TauCeti.Yamabe.rpow_integral_norm_sobolevEmbeddingL_mul_kineticEnergyW_le`: the same
+  inequality for complex `f ∈ \dot H^1`.
 
 ## References
 
@@ -458,5 +465,39 @@ theorem rpow_integral_sobolevEmbeddingL_mul_kineticEnergyW_le
             (2 / criticalExponent (finrank ℝ E)) :=
         mul_le_mul_of_nonneg_right hu hM
     _ = _ := by ring
+
+
+/-- **The sharp Sobolev inequality on complex `\dot H^1`**, normalized by `W`: in dimension
+`n > 2`, every `f ∈ \dot H^1(E)` satisfies
+`(∫ |f| ^ pₙ) ^ (2 / pₙ) ‖∇W‖₂² ≤ (∫ W ^ pₙ) ^ (2 / pₙ) ‖∇f‖₂²`, with the constant of the real
+inequality `TauCeti.Yamabe.rpow_integral_sobolevEmbeddingL_mul_kineticEnergyW_le`. The modulus
+`|f|` lies in the real space `D^{1,2}` with no larger gradient
+(`TauCeti.HomogeneousH1.exists_sobolevEmbeddingTopL_ae_eq_norm`), and the real inequality applies
+to it. -/
+theorem rpow_integral_norm_sobolevEmbeddingL_mul_kineticEnergyW_le
+    (hn : 2 < finrank ℝ E) (f : HomogeneousH1 E) :
+    (∫ x, ‖HomogeneousH1.sobolevEmbeddingL (inv_ofReal_criticalExponent_add_inv_eq_inv hn) f x‖ ^
+        criticalExponent (finrank ℝ E)) ^ (2 / criticalExponent (finrank ℝ E)) *
+        kineticEnergyW E ≤
+      (∫ x, groundStateW E x ^ criticalExponent (finrank ℝ E)) ^
+          (2 / criticalExponent (finrank ℝ E)) * ‖f‖ ^ 2 := by
+  obtain ⟨w, hw, -, hwf⟩ := HomogeneousH1.exists_sobolevEmbeddingTopL_ae_eq_norm
+    ENNReal.ofReal_ne_top (inv_ofReal_criticalExponent_add_inv_eq_inv hn) f
+  have h := rpow_integral_sobolevEmbeddingL_mul_kineticEnergyW_le hn w
+  rw [D1p0.coeFn_sobolevEmbeddingTopL] at hw
+  have hint : ∫ x, |D1p0.sobolevEmbeddingL (inv_ofReal_criticalExponent_add_inv_eq_inv hn) w x| ^
+        criticalExponent (finrank ℝ E) =
+      ∫ x, ‖HomogeneousH1.sobolevEmbeddingL (inv_ofReal_criticalExponent_add_inv_eq_inv hn) f x‖ ^
+        criticalExponent (finrank ℝ E) :=
+    integral_congr_ae (hw.mono fun x hx ↦ by simp only [hx, abs_norm])
+  have hgrad : ∫ x, ‖w.val x‖ ^ 2 = ‖w‖ ^ 2 := by
+    rw [← Submodule.norm_coe, ← Lp.integral_norm_sq_eq_norm_sq]
+    simp only [Opens.coe_top, Measure.restrict_univ]
+  have hM : 0 ≤ (∫ x, groundStateW E x ^ criticalExponent (finrank ℝ E)) ^
+      (2 / criticalExponent (finrank ℝ E)) :=
+    Real.rpow_nonneg (integral_nonneg fun x ↦
+      (Real.rpow_pos_of_pos (groundStateW_pos (by omega) x) _).le) _
+  rw [hint, hgrad] at h
+  exact h.trans (mul_le_mul_of_nonneg_left (pow_le_pow_left₀ (norm_nonneg _) hwf 2) hM)
 
 end TauCeti.Yamabe

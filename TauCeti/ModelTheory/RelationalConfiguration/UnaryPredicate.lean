@@ -267,6 +267,10 @@ countably many, so its coding space on a countable carrier is Polish. -/
 instance (n : ℕ) : Subsingleton (unaryPredicateLanguage.Relations n) :=
   ⟨fun R S => by cases R; cases S; rfl⟩
 
+/-- `unaryPredicateLanguage` has no nullary relation symbols. -/
+instance : IsEmpty (unaryPredicateLanguage.Relations 0) :=
+  ⟨by rintro ⟨⟩⟩
+
 /-- `unaryPredicateLanguage` has no relation symbols of arity two or more. -/
 instance (n : ℕ) : IsEmpty (unaryPredicateLanguage.Relations (n + 2)) :=
   ⟨by rintro ⟨⟩⟩
@@ -280,11 +284,8 @@ variable {V : Type w}
 /-- Every atom of `unaryPredicateLanguage` is `P(v)` for its argument `v`. -/
 theorem exists_eq_atom_unaryPredicateSymb (a : Atom unaryPredicateLanguage V) :
     ∃ v, a = atom unaryPredicateSymb ![v] := by
-  induction a using Atom.induction_atom with
-  | h R x =>
-    cases R
-    -- `unaryPredicateSymb` is by definition the symbol `pred` that `cases` produced.
-    exact ⟨x 0, congrArg (atom unaryPredicateSymb) (funext fun i => by fin_cases i; rfl)⟩
+  obtain ⟨R, v, rfl⟩ := Atom.exists_eq_atom_of_unary a
+  exact ⟨v, by rw [Subsingleton.elim R unaryPredicateSymb]⟩
 
 /-- Configurations of `unaryPredicateLanguage` are determined by their coded subsets. -/
 theorem codeSet_unaryPredicateSymb_injective :

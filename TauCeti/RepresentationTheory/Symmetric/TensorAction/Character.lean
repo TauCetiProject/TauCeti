@@ -15,21 +15,24 @@ import TauCeti.LinearAlgebra.PiTensorProduct.Trace
 # The character of a permutation of tensor factors
 
 A permutation `σ` of a finite type `ι` acts on the tensor power `M^{⊗ι} = ⨂[k] _ : ι, M` of a
-vector space of dimension `N` by permuting the tensor factors,
+free module over a commutative ring `k` by permuting the tensor factors,
 `PiTensorProduct.reindexRepresentation`. By `PiTensorProduct.trace_reindex`, its character is
 
 `χ(σ) = N ^ c(σ)`,
 
-where `c(σ) = Multiset.card σ.fullCycleType` is the number of cycles of `σ`, fixed points
-included.
+where `N = finrank k M` and `c(σ) = Multiset.card σ.fullCycleType` counts all cycles of `σ`,
+fixed points included. In infinite rank the character is zero for nonempty `ι`. For empty `ι`
+it is `1`, even when `M` is zero.
 
 Twisting by a linear character `χ`, such as the sign character
 (`PiTensorProduct.signReindexRepresentation`) or one of its powers, multiplies the character by
-`χ(σ)`. With the character in hand, Mathlib's identification of the character average with the
-dimension of the invariants turns into a formula for the invariants of `W ⊗ M^{⊗ι} ⊗ χ`, and for the
-dimension of the space of `S_ι`-equivariant maps from `M^{⊗ι} ⊗ χ` to `W`, for any
-finite-dimensional representation `W` of the symmetric group over a field in which `(#ι)!` is
-nonzero:
+`χ(σ)` by `Representation.char_charTwist`.
+
+For the character averages, let `k` be a field in which `(#ι)!` is nonzero and `M` and `W`
+finite-dimensional, with `W` a representation of the symmetric group. Mathlib's identification of
+the character average with the dimension of the invariants gives a formula for the invariants of
+`W ⊗ M^{⊗ι} ⊗ χ` and for the dimension of the space of `S_ι`-equivariant maps from `M^{⊗ι} ⊗ χ`
+to `W`:
 
 `dim (W ⊗ M^{⊗ι} ⊗ χ)^{S_ι} = (1 / (#ι)!) ∑_σ χ_W(σ) · χ(σ) · N ^ c(σ)`.
 
@@ -61,14 +64,14 @@ open scoped TensorProduct Nat
 
 namespace PiTensorProduct
 
-section Field
+section CommRing
 
-variable {k M ι : Type*} [Field k] [AddCommGroup M] [Module k M] [FiniteDimensional k M]
+variable {k M ι : Type*} [CommRing k] [AddCommGroup M] [Module k M] [Module.Free k M]
   [Fintype ι] [DecidableEq ι]
 
 /-- **The character of the permutation action on a tensor power**: a permutation `σ` of the
-factors of the tensor power of an `N`-dimensional space has character `N ^ c(σ)`, where `c(σ)` is
-the number of cycles of `σ`, fixed points included. -/
+factors of the tensor power of a free module `M` has character `N ^ c(σ)`, where `N = finrank k M`
+and `c(σ)` is the number of cycles of `σ`, fixed points included. -/
 @[simp]
 theorem char_reindexRepresentation (σ : Equiv.Perm ι) :
     (reindexRepresentation k M ι).character σ =
@@ -76,7 +79,7 @@ theorem char_reindexRepresentation (σ : Equiv.Perm ι) :
   rw [Representation.character, reindexRepresentation_apply, trace_reindex]
 
 /-- **The character of the sign-twisted permutation action on a tensor power** is the sign times
-`N ^ c(σ)`, where `c(σ)` is the number of cycles of `σ`, fixed points included. -/
+`N ^ c(σ)`, where `N = finrank k M` and `c(σ)` counts all cycles of `σ`, including fixed points. -/
 @[simp]
 theorem char_signReindexRepresentation (σ : Equiv.Perm ι) :
     (signReindexRepresentation k M ι).character σ =
@@ -84,6 +87,12 @@ theorem char_signReindexRepresentation (σ : Equiv.Perm ι) :
   rw [Representation.character, signReindexRepresentation_apply, map_smul, trace_reindex,
     smul_eq_mul]
 
+end CommRing
+
+section Field
+
+variable {k M ι : Type*} [Field k] [AddCommGroup M] [Module k M] [FiniteDimensional k M]
+  [Fintype ι] [DecidableEq ι]
 variable {W : Type*} [AddCommGroup W] [Module k W] [FiniteDimensional k W]
 
 /-- **The invariants of `W ⊗ M^{⊗ι} ⊗ χ`.** Let `W` be a finite-dimensional representation of the

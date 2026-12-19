@@ -72,6 +72,8 @@ Linear isometries commute with the Gram-Schmidt process, normalized or not.
   smoothness statements, with at-point, on-set and global versions for the normalized process.
 * `LinearIsometry.map_gramSchmidt`, `LinearIsometry.map_gramSchmidtNormed` — a linear isometry
   maps the (normalized) Gram-Schmidt frame of a family to that of its image.
+* `InnerProductSpace.gramSchmidt_comp_orderIso` — reindexing a family along an order isomorphism
+  commutes with `gramSchmidt`.
 -/
 
 public section
@@ -91,7 +93,7 @@ theorem _root_.Module.Basis.repr_gramSchmidt_self_eq_one (b : Basis ι 𝕜 E) (
     b.repr (gramSchmidt 𝕜 b i) i = 1 := by
   have h := congrArg (fun x ↦ b.repr x i) (gramSchmidt_def'' 𝕜 (b : ι → E) i)
   simp only [Basis.repr_self, Finsupp.single_eq_same, map_add, map_sum, map_smul,
-    Finsupp.add_apply, Finsupp.coe_finsetSum, Finset.sum_apply, Finsupp.smul_apply,
+    add_apply, FunLike.coe_sum, Finset.sum_apply, smul_apply,
     smul_eq_mul] at h
   rw [Finset.sum_eq_zero (fun j hj ↦ ?_), add_zero] at h
   · exact h.symm
@@ -153,6 +155,18 @@ variable {𝕜 E : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [InnerProductSpac
 variable {ι : Type*} [LinearOrder ι] [LocallyFiniteOrderBot ι]
 
 attribute [local instance] IsWellOrder.toHasWellFounded
+
+/-- Reindexing a family along an order isomorphism commutes with Gram–Schmidt. -/
+@[simp]
+theorem gramSchmidt_comp_orderIso {ι' : Type*} [LinearOrder ι'] [LocallyFiniteOrderBot ι']
+    (e : ι ≃o ι') (f : ι' → E) (i : ι) :
+    gramSchmidt 𝕜 (f ∘ e) i = gramSchmidt 𝕜 f (e i) := by
+  induction i using WellFoundedLT.induction with
+  | ind i ih =>
+    simp only [gramSchmidt_def 𝕜 _ i, gramSchmidt_def 𝕜 _ (e i), Function.comp_apply]
+    congr 1
+    exact Finset.sum_equiv e.toEquiv (fun _ ↦ by simp) fun j hj ↦ by
+      rw [ih j (Finset.mem_Iio.mp hj), OrderIso.coe_toEquiv]
 
 /-- The Gram–Schmidt residual paired with its original input has squared norm. -/
 @[simp]

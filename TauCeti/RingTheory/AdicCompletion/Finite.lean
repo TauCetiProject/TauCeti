@@ -110,7 +110,8 @@ variable (M)
 /-- Every free module over an `I`-adically separated ring is `I`-adically separated. -/
 theorem IsHausdorff.of_free [IsHausdorff I R] [Module.Free R M] : IsHausdorff I M :=
   .of_injective I
-    (LinearMap.pi fun i ↦ Finsupp.lapply i ∘ₗ (Module.Free.chooseBasis R M).repr.toLinearMap)
+    (LinearMap.pi fun i ↦
+      FunLike.evalLinearMap _ _ i ∘ₗ (Module.Free.chooseBasis R M).repr.toLinearMap)
     fun _ _ h ↦ (Module.Free.chooseBasis R M).repr.injective (Finsupp.ext fun i ↦ congrFun h i)
 
 /-- Over an `I`-adically separated domain, every finite torsion-free module is

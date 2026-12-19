@@ -19,6 +19,10 @@ Representations of an affine group scheme represented by a Hopf algebra are como
 coordinate Hopf algebra. The file provides the core definition, the regular right comodule of a
 coalgebra over itself, and the basic morphism API.
 
+A functional whose contractions on the two factors of comultiplication agree defines a
+comodule endomorphism. This gives the compatibility needed for the action of a central
+point on a comodule over a coordinate Hopf algebra.
+
 ## Main definitions
 
 * `TauCeti.Comodule`: a right comodule over a coalgebra.
@@ -26,6 +30,8 @@ coalgebra over itself, and the basic morphism API.
 * `TauCeti.Comodule.instSelf`: the regular right comodule of a coalgebra over itself.
 * `TauCeti.Comodule.coactComponent`: the component of a coaction selected by a linear
   functional on the coalgebra.
+* `LinearMap.coactComponentEndOfCentral`: a coaction component bundled as a comodule
+  endomorphism when the two contractions agree.
 
 ## References
 
@@ -388,3 +394,42 @@ end Hom
 end Comodule
 
 end TauCeti
+
+namespace LinearMap
+
+open TauCeti (Comodule)
+open TauCeti.Comodule (coactComponent coact_coactComponent rTensor_coactComponent_coact)
+
+variable {R C M : Type*} [CommSemiring R] [AddCommMonoid C] [Module R C]
+  [Coalgebra R C] [AddCommMonoid M] [Module R M] [Comodule R C M]
+
+/-- A functional whose left and right contractions of comultiplication agree
+defines an endomorphism of every right comodule. -/
+@[expose] noncomputable def coactComponentEndOfCentral (q : C →ₗ[R] R)
+    (h : (TensorProduct.lid R C).toLinearMap ∘ₗ q.rTensor C ∘ₗ Coalgebra.comul =
+      tensorComponent (M := C) q ∘ₗ Coalgebra.comul) : Comodule.Hom R C M M where
+  toLinearMap := coactComponent q
+  map_coact := by
+    rw [← LinearMap.rTensor_def]
+    apply LinearMap.ext
+    intro m
+    simp only [LinearMap.comp_apply]
+    rw [rTensor_coactComponent_coact, coact_coactComponent, h]
+
+/-- The underlying linear map of the endomorphism is the selected coaction component. -/
+@[simp]
+theorem coactComponentEndOfCentral_toLinearMap (q : C →ₗ[R] R)
+    (h : (TensorProduct.lid R C).toLinearMap ∘ₗ q.rTensor C ∘ₗ Coalgebra.comul =
+      tensorComponent (M := C) q ∘ₗ Coalgebra.comul) :
+    (q.coactComponentEndOfCentral (M := M) h).toLinearMap = coactComponent q :=
+  rfl
+
+/-- Applying the endomorphism to a vector gives the selected coaction component. -/
+@[simp]
+theorem coactComponentEndOfCentral_apply (q : C →ₗ[R] R)
+    (h : (TensorProduct.lid R C).toLinearMap ∘ₗ q.rTensor C ∘ₗ Coalgebra.comul =
+      tensorComponent (M := C) q ∘ₗ Coalgebra.comul) (m : M) :
+    q.coactComponentEndOfCentral h m = coactComponent q m :=
+  rfl
+
+end LinearMap

@@ -6,8 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.DirectSum.Decomposition
+public import Mathlib.Algebra.GradedMonoid
 public import Mathlib.Algebra.Ring.NegOnePow
 public import Mathlib.Data.ZMod.IntUnitsPower
+public import Mathlib.RingTheory.Ideal.Span
 public import TauCeti.Algebra.CharP.Invertible
 
 /-!
@@ -37,6 +39,8 @@ In a (possibly nonunital, nonassociative) ring `A` equipped with a family of hom
   satisfies `a * a = -(a * a)`.
 * `TauCeti.mul_self_eq_zero_of_negOnePow_odd`: when `2` is invertible, an element whose square is
   fixed by the Koszul sign of an odd degree squares to zero.
+* `TauCeti.isTwoSided_span_of_mul_eq_negOnePow_smul_mul`: in a `ℤ`-graded graded-commutative
+  ring, the left ideal spanned by homogeneous elements is two-sided.
 -/
 
 public section
@@ -98,5 +102,27 @@ theorem mul_self_eq_zero_of_negOnePow_odd {K B : Type*} [Semiring K] [Invertible
     (ha : a * a = (n * n).negOnePow • (a * a)) : a * a = 0 :=
   eq_zero_of_eq_neg_of_invertible_two (R := K) <| by
     rwa [Int.negOnePow_mul_self, Int.negOnePow_odd _ hn, Units.neg_smul, one_smul] at ha
+
+/-- In a `ℤ`-graded ring which is graded-commutative with the Koszul signs
+`a * b = (-1) ^ (p * q) • (b * a)`, the left ideal spanned by homogeneous elements is two-sided:
+a homogeneous generator times a homogeneous element is, up to sign, that element times the
+generator. -/
+theorem isTwoSided_span_of_mul_eq_negOnePow_smul_mul {A σ : Type*} [Ring A] [SetLike σ A]
+    [AddSubmonoidClass σ A] {𝒜 : ℤ → σ} [Decomposition 𝒜]
+    (hcomm : ∀ {p q : ℤ} {a b : A}, a ∈ 𝒜 p → b ∈ 𝒜 q → a * b = (p * q).negOnePow • (b * a))
+    {s : Set A} (hs : ∀ a ∈ s, SetLike.IsHomogeneousElem 𝒜 a) : (Ideal.span s).IsTwoSided where
+  mul_mem_of_left {a} b ha := by
+    induction b using Decomposition.inductionOn 𝒜 with
+    | zero => simp
+    | @homogeneous q b =>
+      induction ha using Submodule.span_induction with
+      | mem a ha =>
+        obtain ⟨p, hp⟩ := hs a ha
+        rw [hcomm hp b.property, Units.smul_def]
+        exact zsmul_mem (Ideal.mul_mem_left _ _ (Ideal.subset_span ha)) _
+      | zero => simp
+      | add a a' _ _ ha ha' => simpa only [add_mul] using add_mem ha ha'
+      | smul r a _ ha => simpa only [smul_eq_mul, mul_assoc] using Ideal.mul_mem_left _ r ha
+    | add b b' hb hb' => simpa only [mul_add] using add_mem hb hb'
 
 end TauCeti

@@ -52,6 +52,8 @@ also contains every element of `K₀` that is trivial at all the `wᵢ`.
 
 ## Main results
 
+* `TauCeti.integralAdelicUnitaryGroup.residuePi_integralAdelicUnitaryGroupEquiv`: the reduction
+  of an integral unitary matrix in `K₀` is its reduction as a matrix over `Ô`.
 * `TauCeti.integralAdelicUnitaryGroup.exists_mem_supportedOn_residuePi_eq`,
   `TauCeti.integralAdelicUnitaryGroup.residuePi_surjective`: for any family of places pairwise
   distinct and pairwise non-conjugate, the reduction is surjective, already on the elements
@@ -202,6 +204,19 @@ theorem residuePi_apply {σ : Type*} (w : σ → HeightOneSpectrum (𝓞 E))
     (g : integralAdelicUnitaryGroup E ι) (i : σ) :
     residuePi E ι w g i = residueProj E ι (w i) g :=
   (rfl)
+
+open FiniteAdeleRing in
+/-- The reduction at a family of places of an integral unitary matrix `a` over `Ô`, read in
+`K₀`, is its reduction as a matrix over `Ô`. -/
+@[simp]
+theorem residuePi_integralAdelicUnitaryGroupEquiv {σ : Type*}
+    (w : σ → HeightOneSpectrum (𝓞 E)) (a : unitarySubgroup (GL ι (integralAdeles (𝓞 E) E))) :
+    residuePi E ι w (integralAdelicUnitaryGroupEquiv E ι a) =
+      integralGLResiduePi E ι w a := by
+  funext i
+  rw [integralGLResiduePi_apply, residuePi_apply,
+    residueProj_apply,
+    integralProj_integralAdelicUnitaryGroupEquiv]
 
 open FiniteAdeleRing in
 /-- For a family with finite range, the kernel of reduction is the principal level of the product

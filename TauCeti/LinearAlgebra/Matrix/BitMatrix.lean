@@ -8,7 +8,7 @@ module
 public import Mathlib.Algebra.CharP.Two
 public import Mathlib.Data.ZMod.Basic
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
-public import TauCeti.Data.Nat.BitField
+public import TauCeti.Data.Nat.Bit.Field
 import TauCeti.Algebra.CharP.Two
 import TauCeti.Data.Nat.Bitwise
 

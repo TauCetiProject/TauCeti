@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RepresentationTheory.Character.Charpoly
+public import TauCeti.RepresentationTheory.Character.Charpoly.Basic
 public import TauCeti.RepresentationTheory.CharacterTable.Cyclotomic.FieldOfValues
 public import TauCeti.RepresentationTheory.CharacterTable.Cyclotomic.PowerTwist
 public import TauCeti.RepresentationTheory.CharacterTable.Glauberman.CanonicalExtension.Basic

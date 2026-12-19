@@ -27,6 +27,9 @@ nonzero coefficient.
 
 ## Main results
 
+* `TauCeti.exists_sum_smul_eq_zero_of_smul_mem_span`: a common nonzero multiplier for the first
+  `s.card + 1` terms gives a relation of order at most `s.card` when the multiples lie in the
+  span of `s`.
 * `TauCeti.not_linearIndependent_iff_exists_last_ne_zero`: a sequence is linearly dependent iff it
   satisfies a relation with nonzero last coefficient.
 * `TauCeti.not_linearIndependent_of_forall_exists_smul_mem_span`: an infinite family whose members
@@ -81,5 +84,28 @@ theorem not_linearIndependent_iff_exists_last_ne_zero {R M : Type*} [Ring R] [Ad
         simp [hj]
   · rintro ⟨n, p, hp, h⟩ hli
     exact hp (Fintype.linearIndependent_iff.mp (hli.comp _ Fin.val_injective) p h (Fin.last n))
+
+/-- Over an integral domain, if a nonzero scalar carries the first `#s + 1` vectors of a sequence
+into the span of a finite set `s`, then the sequence satisfies a relation
+`∑ i ≤ n, pᵢ • vᵢ = 0` with `n ≤ #s` and nonzero last coefficient. -/
+theorem exists_sum_smul_eq_zero_of_smul_mem_span {R M : Type*} [CommRing R] [IsDomain R]
+    [AddCommGroup M] [Module R M] (s : Finset M) {v : ℕ → M} {c : R} (hc : c ≠ 0)
+    (h : ∀ i ≤ s.card, c • v i ∈ Submodule.span R (s : Set M)) :
+    ∃ n ≤ s.card, ∃ p : Fin (n + 1) → R, p (Fin.last n) ≠ 0 ∧ ∑ i, p i • v i = 0 := by
+  classical
+  -- The `#s + 1` vectors `c • vᵢ` in the span of `s` are linearly dependent.
+  have hdep : ¬LinearIndependent R fun i : Fin (s.card + 1) ↦ c • v i := fun hli ↦ by
+    have := linearIndependent_le_span' _ hli (s : Set M) (by
+      rintro _ ⟨i, rfl⟩
+      exact h i (Nat.lt_succ_iff.1 i.isLt))
+    simp at this
+  obtain ⟨g, hg, i, hi⟩ := Fintype.not_linearIndependent_iff.1 hdep
+  have hne : (fun i ↦ g i * c) ≠ 0 := fun h0 ↦ hi (by simpa [hc] using congrFun h0 i)
+  have hrel : ∑ i : Fin (s.card + 1), (g i * c) • v i = 0 := by simpa [mul_smul] using hg
+  obtain ⟨n, p, hp, hn, hsum⟩ := exists_last_ne_zero_of_ne_zero
+    (P := fun N (q : Fin (N + 1) → R) ↦ N ≤ s.card ∧ ∑ i, q i • v i = 0)
+    (fun N q hlast ⟨_hN, hq⟩ ↦ ⟨by omega, by simpa [Fin.sum_univ_castSucc, hlast] using hq⟩)
+    hne ⟨le_rfl, hrel⟩
+  exact ⟨n, hn, p, hp, hsum⟩
 
 end TauCeti

@@ -36,6 +36,7 @@ with the diagonal torus, since `exp(itJ_x) = exp(i(π/2)J_z) exp(itJ_y) exp(-i(�
 * `TauCeti.SU2.lieMatrixX_eq`, `TauCeti.SU2.lieMatrixY_eq`, `TauCeti.SU2.raisingMatrix_eq`,
   `TauCeti.SU2.loweringMatrix_eq`: the relations `i J_x = (i / 2) (J₋ + J₊)`,
   `i J_y = (1 / 2) (J₊ - J₋)` and `J_± = J_x ± i J_y`.
+* `TauCeti.SU2.loweringMatrix_eq_submatrix`: `J₋` is `J₊` with the order of the basis reversed.
 * `TauCeti.SU2.commutator_lieMatrixX_lieMatrixY`, `TauCeti.SU2.commutator_lieMatrixY_lieMatrixZ`,
   `TauCeti.SU2.commutator_lieMatrixZ_lieMatrixX`: the commutation relations.
 * `TauCeti.SU2.casimir_lieMatrix`: the Casimir operator is the scalar `-j (j + 1)`.
@@ -43,6 +44,10 @@ with the diagonal torus, since `exp(itJ_x) = exp(i(π/2)J_z) exp(itJ_y) exp(-i(�
   `TauCeti.SU2.hasDerivAt_matrixElement_mul_eulerMiddle`,
   `TauCeti.SU2.hasDerivAt_matrixElement_mul_torusExp`: the right derivatives of the matrix
   elements at a point `g` of the group, as `D(g)` times the matrices above.
+* `TauCeti.SU2.hasDerivAt_matrixElement_eulerMiddle_sum_mul_lieMatrixY`,
+  `TauCeti.SU2.hasDerivAt_matrixElement_eulerMiddle_sum_lieMatrixY_mul`: along the one-parameter
+  subgroup `eulerMiddle t = exp(itJ_y)` the matrix elements solve `D' = D (i J_y) = (i J_y) D`
+  at every `t`.
 
 ## References
 
@@ -422,5 +427,75 @@ theorem hasDerivAt_matrixElement_mul_torusExp (i k : Fin (d + 1)) (g : SU2) :
     HasDerivAt (fun t ↦ matrixElement d i k (g * torusExp (t / 2)))
       (∑ μ, matrixElement d i μ g * lieMatrixZ d μ k) 0 :=
   hasDerivAt_matrixElement_mul_of_hasDerivAt d (hasDerivAt_matrixElement_torusExp d) i k g
+
+/-- **The matrix elements along `eulerMiddle t = exp(itJ_y)`** solve the linear equation
+`D' = D (i J_y)` at every `t`. -/
+theorem hasDerivAt_matrixElement_eulerMiddle_sum_mul_lieMatrixY (i k : Fin (d + 1)) (s : ℝ) :
+    HasDerivAt (fun t ↦ matrixElement d i k (eulerMiddle t))
+      (∑ μ, matrixElement d i μ (eulerMiddle s) * lieMatrixY d μ k) s := by
+  have h := hasDerivAt_matrixElement_mul_eulerMiddle d i k (eulerMiddle s)
+  simp only [← eulerMiddle_add] at h
+  convert HasDerivAt.comp_const_add (-s) s (by rwa [neg_add_cancel]) using 3
+  rw [add_neg_cancel_left]
+
+/-- **The matrix elements along `eulerMiddle t = exp(itJ_y)`** also solve the linear equation
+`D' = (i J_y) D` at every `t`, the one-parameter subgroup being commutative. -/
+theorem hasDerivAt_matrixElement_eulerMiddle_sum_lieMatrixY_mul (i k : Fin (d + 1)) (s : ℝ) :
+    HasDerivAt (fun t ↦ matrixElement d i k (eulerMiddle t))
+      (∑ μ, lieMatrixY d i μ * matrixElement d μ k (eulerMiddle s)) s := by
+  have h : HasDerivAt (fun t ↦ matrixElement d i k (eulerMiddle t * eulerMiddle s))
+      (∑ μ, lieMatrixY d i μ * matrixElement d μ k (eulerMiddle s)) 0 := by
+    simp only [matrixElement_mul]
+    exact HasDerivAt.fun_sum fun μ _ ↦ (hasDerivAt_matrixElement_eulerMiddle d i μ).mul_const _
+  simp only [← eulerMiddle_add, add_comm _ s] at h
+  convert HasDerivAt.comp_const_add (-s) s (by rwa [neg_add_cancel]) using 3
+  rw [add_neg_cancel_left]
+
+/-! ### Sums against the ladder matrices -/
+
+/-- Row sums against the raising matrix: `Σ_j (J₊)_{kj} X_j = √(k (d + 1 - k)) X_{k-1}`, for a
+sequence `X` indexed by natural numbers; both sides are `0` at `k = 0`. -/
+theorem sum_raisingMatrix_mul (X : ℕ → ℂ) (k : Fin (d + 1)) :
+    ∑ j : Fin (d + 1), raisingMatrix d k j * X j =
+      Real.sqrt (((k : ℕ) * (d + 1 - k) : ℕ) : ℝ) * X (k - 1) := by
+  obtain ⟨_ | k, hk⟩ := k
+  · simp [raisingMatrix_apply]
+  · rw [Fintype.sum_eq_single ⟨k, by omega⟩ fun j hj ↦ ?_]
+    · simp only [raisingMatrix_apply, ite_true, Nat.add_sub_cancel,
+        show d + 1 - (k + 1) = d - k by omega]
+      push_cast
+      ring_nf
+    · rw [raisingMatrix_apply,
+        ite_eq_right fun h ↦ (hj (Fin.ext (Nat.add_right_cancel h).symm)).elim, zero_mul]
+
+/-- Column sums against the raising matrix: `Σ_k X_k (J₊)_{ki} = √((i + 1) (d - i)) X_{i+1}`,
+for a sequence `X` indexed by natural numbers; both sides are `0` at `i = d`. -/
+theorem sum_mul_raisingMatrix (X : ℕ → ℂ) (i : Fin (d + 1)) :
+    ∑ k : Fin (d + 1), X k * raisingMatrix d k i =
+      Real.sqrt ((((i : ℕ) + 1) * (d - i) : ℕ) : ℝ) * X (i + 1) := by
+  rcases lt_or_ge (i : ℕ) d with hi | hi
+  · rw [Fintype.sum_eq_single ⟨i + 1, by omega⟩ fun j hj ↦ ?_]
+    · simp only [raisingMatrix_apply, ite_true]
+      push_cast
+      ring_nf
+    · rw [raisingMatrix_apply, ite_eq_right fun h ↦ (hj (Fin.ext h)).elim, mul_zero]
+  · rw [Nat.sub_eq_zero_of_le hi]
+    refine (Finset.sum_eq_zero fun j _ ↦ ?_).trans (by simp)
+    rw [raisingMatrix_apply, ite_eq_right fun h ↦ absurd h (by omega), mul_zero]
+
+/-- The lowering matrix is the raising matrix with the order of the basis reversed. -/
+theorem loweringMatrix_eq_submatrix :
+    loweringMatrix d = (raisingMatrix d).submatrix Fin.revPerm Fin.revPerm := by
+  ext k j
+  have hk := k.isLt
+  have hj := j.isLt
+  simp only [loweringMatrix_apply, Matrix.submatrix_apply, Fin.revPerm_apply, raisingMatrix_apply,
+    Fin.val_rev]
+  by_cases h : (k : ℕ) + 1 = j
+  · rw [ite_eq_left h, ite_eq_left (by omega), show d - (d + 1 - (j + 1)) = j by omega,
+      show d + 1 - (j + 1) = d - j by omega]
+    push_cast
+    ring_nf
+  · rw [ite_eq_right h, ite_eq_right (by omega)]
 
 end TauCeti.SU2

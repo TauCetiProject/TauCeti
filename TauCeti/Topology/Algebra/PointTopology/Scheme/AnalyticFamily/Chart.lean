@@ -195,14 +195,14 @@ theorem exists_openPartialHomeomorph_sectionValue {x : Points (R := K) f} {U : X
     Algebra.IsStandardSmoothOfRelativeDimension.exists_openPartialHomeomorph_apply ⟨b, rfl, hyt⟩
   -- transport the chart of the affine points of `W` along the open embedding into `X(K)`
   have hc := isOpenEmbedding_chartPoint (R := K) f (.of K Γ(X, W)) hW.fromSpec hi
-  refine ⟨e.lift_openEmbedding hc, ?_, fun z hz ↦ ?_, fun w hw ↦ ?_⟩
-  · rw [OpenPartialHomeomorph.lift_openEmbedding_source]
+  refine ⟨e.liftOpenEmbedding hc, ?_, fun z hz ↦ ?_, fun w hw ↦ ?_⟩
+  · rw [OpenPartialHomeomorph.liftOpenEmbedding_source]
     exact Set.mem_image_of_mem _ hxe
-  · rw [OpenPartialHomeomorph.lift_openEmbedding_source] at hz
+  · rw [OpenPartialHomeomorph.liftOpenEmbedding_source] at hz
     obtain ⟨a, -, rfl⟩ := hz
-    rw [OpenPartialHomeomorph.lift_openEmbedding_apply, he, sectionValue_chartPoint f hW hWU hi]
-  · rw [OpenPartialHomeomorph.lift_openEmbedding_target] at hw
-    rw [OpenPartialHomeomorph.lift_openEmbedding_symm, chartPoint_eq_map_comp_homEquivAlgHom_symm]
+    rw [OpenPartialHomeomorph.liftOpenEmbedding_apply, he, sectionValue_chartPoint f hW hWU hi]
+  · rw [OpenPartialHomeomorph.liftOpenEmbedding_target] at hw
+    rw [OpenPartialHomeomorph.liftOpenEmbedding_symm, chartPoint_eq_map_comp_homEquivAlgHom_symm]
     exact (isAnalyticFamilyAt_homEquivAlgHom_symm_iff.mpr (han w hw)).map hW.fromSpec hi
 
 /-- **Analytic charts on a smooth curve.** On a scheme smooth of relative dimension one over

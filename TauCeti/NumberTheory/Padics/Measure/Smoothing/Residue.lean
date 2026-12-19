@@ -188,8 +188,8 @@ theorem finiteProjection_sub_natCast_sub_of_smoothing (μ : D(ℤ_[p], R)) {a : 
   have h := congrArg
     (fun ν ↦ finiteProjection ⟨PadicInt.toZModPow m, PadicInt.continuous_toZModPow m⟩ ν r)
     (map_addRight_natCast_sub_self_of_smoothing μ hμ)
-  simp only [map_sub, map_sum, map_nsmul, finiteProjection_map, Finsupp.sub_apply,
-    Finset.sum_apply', Finsupp.smul_apply, finiteProjection_dirac, Finsupp.single_apply,
+  simp only [map_sub, map_sum, map_nsmul, finiteProjection_map, sub_apply,
+    sum_apply, smul_apply, finiteProjection_dirac, Finsupp.single_apply,
     ContinuousMap.coe_mk, map_natCast, map_zero] at h
   rw [finiteProjection_apply, ← hfib, ← finiteProjection_apply, h, sum_boole, nsmul_eq_mul]
   simp [eq_comm]

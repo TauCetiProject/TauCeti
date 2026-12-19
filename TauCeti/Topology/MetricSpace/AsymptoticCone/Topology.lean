@@ -172,6 +172,20 @@ def asymptoticConeNormalize (hcomparison : RayComparison p)
     (asymptoticConeNormalize hcomparison a).val =
       asymptoticConeDilation hcomparison (asymptoticConeRadius hcomparison a.val)⁻¹ a.val := (rfl)
 
+/-- A point in the unit slice has positive radius. -/
+theorem asymptoticConeRadius_pos_of_unitSlice (hcomparison : RayComparison p)
+    (z : AsymptoticConeUnitSlice p hcomparison) :
+    0 < asymptoticConeRadius hcomparison z.val := by
+  rw [z.property]
+  exact zero_lt_one
+
+/-- Normalization fixes points in the unit slice. -/
+@[simp] theorem asymptoticConeNormalize_unitSlice (hcomparison : RayComparison p)
+    (z : AsymptoticConeUnitSlice p hcomparison) (hz : 0 < asymptoticConeRadius hcomparison z.val) :
+    asymptoticConeNormalize hcomparison ⟨z.val, hz⟩ = z := by
+  apply Subtype.ext
+  simp only [asymptoticConeNormalize_val, z.property, inv_one, asymptoticConeDilation_one]
+
 /-- Normalization to unit radius is continuous away from the cone vertex. -/
 theorem continuous_asymptoticConeNormalize (hcomparison : RayComparison p) :
     Continuous (asymptoticConeNormalize hcomparison) := by

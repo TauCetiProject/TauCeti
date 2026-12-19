@@ -46,6 +46,15 @@ monomial at `a`. -/
     s.laurentChart (AddMonoidAlgebra.single a r) = r • (s.chart.monomial a : B) :=
   BasedChart.untwistedEquiv_apply_single _ _ _ _
 
+/-- Changing coefficients along `ψ : R' →+* R` and evaluating in a Laurent chart sends a scalar
+`r` to `ψ r`. -/
+theorem laurentChart_mapRingHom_algebraMap {R' : Type*} [CommSemiring R'] (s : Seed c row 1 B)
+    (ψ : R' →+* R) (r : R') :
+    s.laurentChart (AddMonoidAlgebra.mapRingHom (I →₀ ℤ) ψ (algebraMap R' (LaurentRing R' I) r)) =
+      algebraMap R B (ψ r) := by
+  rw [← RingHom.comp_apply (AddMonoidAlgebra.mapRingHom (I →₀ ℤ) ψ),
+    AddMonoidAlgebra.mapRingHom_comp_algebraMap, RingHom.comp_apply, AlgHom.commutes]
+
 /-- The Laurent chart sends each variable to the corresponding seed coordinate. -/
 @[simp] theorem laurentChart_X (s : Seed c row 1 B) (i : I) :
     s.laurentChart (X i) = (s.chart.monomial (Finsupp.single i 1) : B) := by

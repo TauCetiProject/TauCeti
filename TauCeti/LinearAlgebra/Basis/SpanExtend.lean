@@ -23,7 +23,13 @@ More generally, in any (possibly infinite-dimensional) space `V`, a finite-dimen
 (`LinearIndependent.exists_basis_sumElim_of_span_eq` and
 `LinearIndependent.exists_sumElim_mem_of_span_eq`).
 
+For an arbitrary spanning family, a basis can retain all indices in a prescribed
+independent subset. This statement has no finiteness assumption.
+
 ## Main results
+
+* `LinearIndepOn.exists_basis_of_span_range_eq_top` extends the prescribed set of
+  indices to a basis drawn from the same family.
 
 * `LinearIndependent.exists_basis_sumElim_of_span_eq_top`: completes a finite linearly independent
   family `y : ι → V` to a `Module.Basis (ι ⊕ Fin n') K V` using vectors from a spanning set `S`.
@@ -151,3 +157,16 @@ theorem exists_sumElim_mem_of_span_eq {W : Submodule K V} [Module.Finite K W] {S
 end Submodule
 
 end LinearIndependent
+
+/-- In a vector space, extract an indexed basis from a spanning family
+while retaining any prescribed linearly independent subset of its indices. -/
+theorem LinearIndepOn.exists_basis_of_span_range_eq_top {ι K V : Type*} [DivisionRing K]
+    [AddCommGroup V] [Module K V] {v : ι → V} {s : Set ι}
+    (hi : LinearIndepOn K v s) (hv : Submodule.span K (Set.range v) = ⊤) :
+    ∃ (t : Set ι) (b : Module.Basis t K V), s ⊆ t ∧ ∀ i : t, v i = b i := by
+  classical
+  let t := hi.extend (Set.subset_univ s)
+  let b : Module.Basis t K V :=
+    Module.Basis.mk (hi.linearIndepOn_extend (Set.subset_univ s)).linearIndependent_restrict
+      (by rw [Set.range_domRestrict, hi.span_image_extend_eq_span_image, Set.image_univ, hv])
+  exact ⟨t, b, hi.subset_extend (Set.subset_univ s), fun i ↦ by simp [b]⟩

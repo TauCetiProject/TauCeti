@@ -48,8 +48,8 @@ from row `i` upwards.  As soon as `(i, j + 1)` is a cell of `μ` there are `μ.c
 (`TauCeti.YoungTableau.card_garnirSet`) while they occupy only the `μ.colLen j` rows of column `j`,
 so the relation applies
 (`TauCeti.YoungTableau.asAlgebraHom_antisymmetrizerOn_garnirSet_polytabloid_eq_zero`).
-Those are the sets the straightening algorithm uses at a cell `(i, j)` where the rows of the
-tableau fail to increase.  Their two halves are described here as well:
+The relation holds at every such cell. Once the columns increase, straightening uses it where
+the label at `(i, j)` exceeds the one at `(i, j + 1)`. The two halves are described here as well:
 `TauCeti.YoungTableau.garnirSetLeft` names the column-`j` half, and a permutation supported in the
 set preserves the columns of `t` exactly when it maps that half onto itself
 (`TauCeti.YoungTableau.mem_colSubgroup_iff_image_garnirSetLeft_eq`), which is the classical
@@ -61,8 +61,8 @@ representative: for `h ∈ H`, the sign of `h` in `sgn(gh)` cancels its sign on 
 The full sum is therefore `|H|` times the shuffle sum. Over `ℤ`, the tabloid module is free
 and `|H|` is positive, so the shuffle sum vanishes. Mapping the integer tabloid coefficients
 into any commutative ring preserves this unscaled relation, even when `|H|` becomes zero.
-The identity coset contributes exactly `e_t`: at a Garnir set this writes `e_t` as the negative
-sum over the other shuffles, with no division.
+The identity coset contributes exactly `e_t`, so the relation writes `e_t` as the negative sum
+over the other shuffles, with no division.
 
 ## Main definitions
 
@@ -85,8 +85,14 @@ sum over the other shuffles, with no division.
 * `TauCeti.YoungTableau.mem_colSubgroup_iff_image_garnirSetLeft_eq`: the permutations of a Garnir
   set internal to its halves are those preserving its left half.
 * `TauCeti.YoungTableau.sum_garnirShuffleTerm_eq_zero`: the integral unscaled Garnir relation.
-* `TauCeti.YoungTableau.polytabloid_eq_neg_sum_garnirShuffleTerm`: the relation at a Garnir set,
-  with the identity coset isolated.
+* `TauCeti.YoungTableau.polytabloid_eq_neg_sum_garnirShuffleTerm`: the unscaled relation with
+  the identity coset isolated.
+* `TauCeti.YoungTableau.polytabloid_mem_span_polytabloid_relabel`: if `X` has more than `r`
+  labels, each in a column of length at most `r`, then `e_t` lies in the span of the `e_{σt}`
+  for permutations `σ` supported in `X` that do not preserve the columns of `t`.
+* `TauCeti.YoungTableau.polytabloid_mem_span_polytabloid_relabel_garnirSet`: when `(i, j + 1) ∈ μ`,
+  the same span statement holds for `garnirSet t i j`, using permutations that exchange labels
+  between its two halves.
 
 ## References
 
@@ -424,21 +430,60 @@ theorem sum_garnirShuffleTerm_eq_zero (t : YoungTableau μ) {X : Finset (Fin μ.
         monoidAlgebraScalarMap_polytabloid]
   simpa only [map_sum, hmap, map_zero] using congrArg (monoidAlgebraScalarMap ℤ R _) hℤ
 
-/-- At a Garnir set the identity coset has coefficient one, so the polytabloid is the negative
-sum of the remaining shuffles, with integral coefficients. -/
-theorem polytabloid_eq_neg_sum_garnirShuffleTerm (t : YoungTableau μ) {i j : ℕ}
-    (h : (i, j + 1) ∈ μ) [Fintype (GarnirShuffle t (garnirSet t i j))]
-    [DecidableEq (GarnirShuffle t (garnirSet t i j))] :
+/-- If `X` has more labels than the rows available to them, the identity coset contributes
+`e_t` once, so `e_t` is the negative sum of the remaining signed shuffle terms. -/
+theorem polytabloid_eq_neg_sum_garnirShuffleTerm (t : YoungTableau μ) {X : Finset (Fin μ.card)}
+    {r : ℕ} (hX : ∀ k ∈ X, μ.colLen (colIndex t k) ≤ r) (hcard : r < X.card)
+    [Fintype (GarnirShuffle t X)] [DecidableEq (GarnirShuffle t X)] :
     polytabloid (R := R) t =
-      -∑ q ∈ Finset.univ.erase (QuotientGroup.mk 1 : GarnirShuffle t (garnirSet t i j)),
-        garnirShuffleTerm (R := R) t (garnirSet t i j) q := by
-  have hsum := sum_garnirShuffleTerm_eq_zero (R := R) t (X := garnirSet t i j)
-    (fun _ hk => colLen_colIndex_le_colLen_of_mem_garnirSet hk)
-    (by rw [card_garnirSet t h]; exact Nat.lt_succ_self _)
+      -∑ q ∈ Finset.univ.erase (QuotientGroup.mk 1 : GarnirShuffle t X),
+        garnirShuffleTerm (R := R) t X q := by
+  have hsum := sum_garnirShuffleTerm_eq_zero (R := R) t hX hcard
   rw [← Finset.add_sum_erase _ _
-    (Finset.mem_univ (QuotientGroup.mk 1 : GarnirShuffle t (garnirSet t i j)))] at hsum
+    (Finset.mem_univ (QuotientGroup.mk 1 : GarnirShuffle t X))] at hsum
   simpa only [garnirShuffleTerm_mk, Subgroup.coe_one, map_one, Units.val_one, Int.cast_one,
     relabel_one, one_smul] using (eq_neg_of_add_eq_zero_left hsum)
+
+/-! ## The straightening step -/
+
+/-- **The straightening step, in the abstract.**  Under the hypotheses of the Garnir relation, the
+polytabloid of `t` lies in the span of the polytabloids of the relabelings `σt` for the
+permutations `σ` that are supported in `X` and do **not** preserve the columns of `t`. -/
+theorem polytabloid_mem_span_polytabloid_relabel (t : YoungTableau μ) {X : Finset (Fin μ.card)}
+    {r : ℕ} (hX : ∀ k ∈ X, μ.colLen (colIndex t k) ≤ r) (hcard : r < X.card) :
+    polytabloid (R := R) t ∈ Submodule.span R
+      ((fun σ => polytabloid (R := R) (relabel σ t)) ''
+        {σ : Equiv.Perm (Fin μ.card) | (∀ k ∉ X, σ k = k) ∧ σ ∉ colSubgroup t}) := by
+  classical
+  let := Fintype.ofFinite (GarnirShuffle t X)
+  rw [polytabloid_eq_neg_sum_garnirShuffleTerm (R := R) t hX hcard]
+  refine neg_mem (Submodule.sum_mem _ fun q hq => ?_)
+  obtain ⟨g, rfl⟩ := QuotientGroup.mk_surjective q
+  have hfix : ∀ k ∉ X, g.val k = k := by
+    simpa only [Set.mem_compl_iff, Finset.mem_coe, Equiv.Perm.smul_def] using
+      (mem_fixingSubgroup_iff _).mp g.property
+  have hcol : g.val ∉ colSubgroup t := fun h =>
+    (Finset.mem_erase.mp hq).1 (QuotientGroup.mk_eq_one_iff.mpr (Subgroup.mem_subgroupOf.mpr h))
+  rw [garnirShuffleTerm_mk]
+  exact Submodule.smul_mem _ _ (Submodule.subset_span ⟨g.val, ⟨hfix, hcol⟩, rfl⟩)
+
+/-- **The straightening step.**  As soon as `(i, j + 1)` is a cell of `μ`, the polytabloid of `t`
+lies in the span of the polytabloids of the relabelings `σt` by the permutations `σ` that
+are supported in the Garnir set of `t` at `(i, j)` and do not preserve the columns of `t`.
+By `TauCeti.YoungTableau.mem_colSubgroup_iff_image_garnirSetLeft_eq`, these are exactly the
+supported permutations that move a label between the two halves of the set.
+
+The relation needs no ordering hypothesis. Straightening uses it once the columns increase,
+at an adjacent row descent from `(i, j)` to `(i, j + 1)`. Then every such exchange strictly
+decreases the word of column indices read in increasing order of labels. -/
+theorem polytabloid_mem_span_polytabloid_relabel_garnirSet (t : YoungTableau μ) {i j : ℕ}
+    (h : (i, j + 1) ∈ μ) :
+    polytabloid (R := R) t ∈ Submodule.span R
+      ((fun σ => polytabloid (R := R) (relabel σ t)) ''
+        {σ : Equiv.Perm (Fin μ.card) | (∀ k ∉ garnirSet t i j, σ k = k) ∧ σ ∉ colSubgroup t}) :=
+  polytabloid_mem_span_polytabloid_relabel (R := R) t
+    (fun _ hk => colLen_colIndex_le_colLen_of_mem_garnirSet hk)
+    (by rw [card_garnirSet t h]; exact Nat.lt_succ_self _)
 
 end YoungTableau
 

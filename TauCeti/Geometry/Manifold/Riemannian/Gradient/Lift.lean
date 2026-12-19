@@ -21,6 +21,8 @@ kernel of `dμ_x`, the preimage of least length. This file calls it the **gradie
 `TauCeti.Manifold.gradientLift I μ w x`, and sets it to `0` when `w` is not in the image of `dμ_x`.
 For a real-valued `μ` and `w = 1` it is `grad μ / |grad μ|²` wherever the gradient is nonzero, and
 in general it is a linear combination of the gradients of the coordinates of `μ`.
+For a real-valued target and any `r`, `TauCeti.Manifold.gradientLift_real_eq_smul`
+gives the formula `(r * ‖grad μ‖⁻²) • grad μ`, which vanishes at critical points.
 
 * **Characterization.** A vector `u` orthogonal to `ker dμ_x` with `dμ_x u = w` is the gradient
   lift (`TauCeti.Manifold.eq_gradientLift`). The gradient lift is always orthogonal to `ker dμ_x`
@@ -124,6 +126,24 @@ omit [FiniteDimensional ℝ E] in
 @[simp]
 theorem gradientLift_zero : gradientLift I μ 0 x = 0 :=
   (eq_gradientLift (Submodule.zero_mem _) (map_zero _)).symm
+
+/-- In a real target, the lift of `r` is the gradient scaled by `r / ‖∇f‖²`.
+At a critical point the lift is zero. -/
+theorem gradientLift_real_eq_smul [IsManifold I 1 M] {f : M → ℝ} (r : ℝ) :
+    gradientLift I f r x = (r * (‖mgradient I f x‖ ^ 2)⁻¹) • mgradient I f x := by
+  by_cases hx : mgradient I f x = 0
+  · have hd := mgradient_eq_zero_iff.1 hx
+    rw [hx, smul_zero]
+    rcases eq_or_ne r 0 with rfl | hr
+    · exact gradientLift_zero
+    exact gradientLift_eq_zero_of_not_exists fun ⟨v, _, hv⟩ ↦
+      hr (by simpa only [hd, zero_apply] using hv.symm)
+  symm
+  refine eq_gradientLift ((Submodule.mem_orthogonal _ _).2 fun v hv ↦ ?_) ?_
+  · have hdf : mvfderiv I f x v = 0 := LinearMap.mem_ker.1 hv
+    rw [real_inner_smul_right, inner_mgradient_right, hdf, mul_zero]
+  · rw [map_smul, smul_eq_mul, mvfderiv_apply_mgradient, real_inner_self_eq_norm_sq]
+    field_simp [norm_ne_zero_iff.2 hx]
 
 omit [FiniteDimensional ℝ E] in
 /-- The gradient lift of `w` is orthogonal to the kernel of `dμ_x`. -/

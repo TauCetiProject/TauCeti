@@ -46,10 +46,11 @@ map of a holomorphic equation, see `TauCeti.Analysis.Complex.ImplicitFunction`.
 * `HasStrictFDerivAt.exists_nhds_bijOn_jointImplicitFunctionOfProdDomain`: given `S ∈ 𝓝 u`,
   provides neighbourhoods `U ∈ 𝓝 u` (`U ⊆ S`) and `V ∈ 𝓝 (u.1, f u)` where `(z, v) ↦ (z, f (z, v))`
   and `(z, w) ↦ (z, ψ (z, w))` are mutually inverse bijections.
-* `HasStrictFDerivAt.eventuallyEq_jointImplicitFunctionOfProdDomain` and
-  `HasStrictFDerivAt.eventuallyEq_jointImplicitFunctionOfProdDomain_of_continuousAt`: local
+* `HasStrictFDerivAt.eventuallyEq_jointImplicitFunctionOfProdDomain`,
+  `HasStrictFDerivAt.eventuallyEq_jointImplicitFunctionOfProdDomain_of_continuousAt` and
+  `HasStrictFDerivAt.eventuallyEq_jointImplicitFunctionOfProdDomain_of_continuousWithinAt`: local
   uniqueness of `ψ`, from a left-inverse identity, or from a right-inverse identity together with
-  continuity and the value at the base point.
+  continuity and the value at the base point, near the base point or within a set.
 * `HasStrictFDerivAt.hasStrictFDerivAt_jointImplicitFunctionOfProdDomain`: the derivative of `ψ`
   at `(u.1, f u)` is `(z, w) ↦ ∂₂f(u)⁻¹ (w - ∂₁f(u) z)`.
 * `HasStrictFDerivAt.contDiffAt_jointImplicitFunctionOfProdDomain` and
@@ -211,6 +212,22 @@ theorem eventuallyEq_jointImplicitFunctionOfProdDomain
   rw [jointImplicitFunctionOfProdDomain_def]
   exact congrArg Prod.snd hp
 
+/-- **Local uniqueness of the joint implicit function**, right-inverse form within a set: a
+function `φ`, continuous within `s` at `(u.1, f u)` with value `u.2` there and with
+`f (z, φ (z, w)) = w` for `(z, w)` in `s` near `(u.1, f u)`, agrees with `ψ` on `s` near
+`(u.1, f u)`. -/
+theorem eventuallyEq_jointImplicitFunctionOfProdDomain_of_continuousWithinAt
+    (dfu : HasStrictFDerivAt f f'u u) (if₂u : (f'u ∘L .inr 𝕜 E₁ E₂).IsInvertible)
+    {φ : E₁ × F → E₂} {s : Set (E₁ × F)} (hφc : ContinuousWithinAt φ s (u.1, f u))
+    (hφu : φ (u.1, f u) = u.2) (hφ : ∀ᶠ p in 𝓝[s] (u.1, f u), f (p.1, φ p) = p.2) :
+    φ =ᶠ[𝓝[s] (u.1, f u)] dfu.jointImplicitFunctionOfProdDomain if₂u := by
+  have htendsto : Tendsto (fun p : E₁ × F ↦ ((p.1, φ p), p.2)) (𝓝[s] (u.1, f u))
+      (𝓝 (u, f u)) := by
+    simpa [hφu] using ((continuousWithinAt_fst.prodMk hφc).prodMk continuousWithinAt_snd).tendsto
+  filter_upwards [htendsto.eventually
+    (dfu.eventually_apply_eq_iff_jointImplicitFunctionOfProdDomain if₂u), hφ] with p hp hφp
+  exact (hp.1 hφp).symm
+
 /-- **Local uniqueness of the joint implicit function**, right-inverse form: a function `φ`,
 continuous at `(u.1, f u)` with value `u.2` there and with `f (z, φ (z, w)) = w` near
 `(u.1, f u)`, agrees with `ψ` near `(u.1, f u)`. -/
@@ -219,13 +236,9 @@ theorem eventuallyEq_jointImplicitFunctionOfProdDomain_of_continuousAt
     {φ : E₁ × F → E₂} (hφc : ContinuousAt φ (u.1, f u)) (hφu : φ (u.1, f u) = u.2)
     (hφ : ∀ᶠ p in 𝓝 (u.1, f u), f (p.1, φ p) = p.2) :
     φ =ᶠ[𝓝 (u.1, f u)] dfu.jointImplicitFunctionOfProdDomain if₂u := by
-  have hcont : ContinuousAt (fun p : E₁ × F ↦ ((p.1, φ p), p.2)) (u.1, f u) :=
-    (continuous_fst.continuousAt.prodMk hφc).prodMk continuous_snd.continuousAt
-  have htendsto : Tendsto (fun p : E₁ × F ↦ ((p.1, φ p), p.2)) (𝓝 (u.1, f u)) (𝓝 (u, f u)) := by
-    simpa [hφu] using hcont.tendsto
-  filter_upwards [htendsto.eventually
-    (dfu.eventually_apply_eq_iff_jointImplicitFunctionOfProdDomain if₂u), hφ] with p hp hφp
-  exact (hp.1 hφp).symm
+  rw [← nhdsWithin_univ] at hφ ⊢
+  exact dfu.eventuallyEq_jointImplicitFunctionOfProdDomain_of_continuousWithinAt if₂u
+    hφc.continuousWithinAt hφu hφ
 
 /-- The joint implicit function is strictly differentiable at `(u.1, f u)`, with derivative
 `(z, w) ↦ ∂₂f(u)⁻¹ (w - ∂₁f(u) z)`. -/

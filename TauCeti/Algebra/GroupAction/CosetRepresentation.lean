@@ -32,7 +32,8 @@ representations, without assuming `H` normal or of finite index:
   (`Equiv.exists_conj_permutationRepresentation_quotient_apply_eq_iff`).
 * **Transport along homomorphisms and right cosets.** Pointwise action preserves index
   (`Subgroup.index_smul` in `TauCeti.GroupTheory.Index.Map`), giving the `ConjAct G`-subaction
-  `Subgroup.ofIndex` (with orbit identification `Subgroup.orbitOfIndexEquiv`) transported across
+  `Subgroup.ofIndex` (with orbit identification `Subgroup.orbitOfIndexEquiv`, and equality of
+  orbits as conjugacy, `Subgroup.ofIndex_mk_eq_mk_iff`) transported across
   `φ : G ≃* G'` by `MulEquiv.ofIndexEquiv`, `MulEquiv.ofIndexEquiv_conjAct_smul`, and
   `MulEquiv.orbitRelQuotientOfIndexEquiv`; see also
   `Equiv.permutationRepresentation_congrComapOfSurjectiveMk`,
@@ -95,6 +96,15 @@ def orbitOfIndexEquiv {n : ℕ} (H : ofIndex G n) :
     exact MulAction.mem_orbit_iff.mpr ⟨c, Subtype.ext hc⟩⟩
   left_inv _ := rfl
   right_inv _ := rfl
+
+/-- Two subgroups of index `n` lie in the same orbit of the conjugation action exactly when one is
+the image of the other under conjugation by an element of `G`. -/
+theorem ofIndex_mk_eq_mk_iff {n : ℕ} {H K : ofIndex G n} :
+    (Quotient.mk'' H : MulAction.orbitRel.Quotient (ConjAct G) (ofIndex G n)) = Quotient.mk'' K ↔
+      ∃ g : G, H.val.map (MulAut.conj g).toMonoidHom = K.val := by
+  rw [eq_comm, Quotient.eq'', MulAction.orbitRel_apply, SubMulAction.mem_orbit_subMul_iff,
+    TauCeti.mem_orbit_conjAct_iff]
+  simp only [MulEquiv.toMonoidHom_eq_coe]
 
 /-! ### Equivariant coset bijections for conjugate subgroups -/
 

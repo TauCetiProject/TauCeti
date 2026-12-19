@@ -243,7 +243,7 @@ theorem coe_msymmBasis [DecidableEq σ] (ν : {ν : n.Partition // ν.parts.card
     refine (Module.Basis.repr_self _ ν).trans (Finsupp.ext fun ξ => ?_).symm
     rw [msymmBasis_repr_apply, coeff_msymm_partWeight R ν.val ξ.val ξ.property,
         Finsupp.single_apply]
-    exact if_congr (Subtype.ext_iff.symm.trans eq_comm) rfl rfl
+    exact if_congr Subtype.ext_iff.symm rfl rfl
   exact congrArg Subtype.val ((msymmBasis σ R n).repr.injective h)
 
 /-- **The Kostka numbers are the coordinates of a Schur polynomial in the monomial basis**, which

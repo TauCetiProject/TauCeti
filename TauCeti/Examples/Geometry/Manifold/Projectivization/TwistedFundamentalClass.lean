@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 import TauCeti.AlgebraicTopology.Cellular.RealProjective.Orientation
-import TauCeti.Geometry.Manifold.Orientation.Cover.LivesOver
+import TauCeti.Geometry.Manifold.Orientation.Cover.PullbackClass
 
 /-!
 # The orientation-twisted fundamental class of the real projective plane
@@ -20,6 +20,15 @@ the two orientation factors of the twisted local homology `H₂(ℝP², ℝP² �
 (`TauCeti.Manifold.OrientationCover.twistedLocalContraction`) sends the localization of
 `[ℝP²]_or` to `1`, although no untwisted class of `ℝP²` is nonzero there.
 
+The orientation double cover `π : S² → ℝP²` of the nonorientable `ℝP²` is the double cover by the
+sphere. Its fundamental class `[S²]`, read with the coefficients `π*o` pulled back from the
+orientation local system of `ℝP²` through the tautological section of `π*o`
+(`TauCeti.Manifold.OrientationCover.pullbackCoverFundamentalClass`), lives over `[ℝP²]_or` at every
+point `b`: pushed forward to `ℝP²` it is `2 • [ℝP²]_or`, so its localization at the fibre
+`π⁻¹(b)`, read at `b`, contracts to `2`. Each of the two sheets over `b` reads `1`, so read sheet
+by sheet that localization is `(1, 1)`. Untwisted, the push-forward vanishes: `π_*[S²] = 0` in
+`H₂(ℝP²; ℤ)`.
+
 ## References
 
 * A. Hatcher, *Algebraic Topology*, Cambridge University Press, 2002, Section 3.H (the
@@ -28,8 +37,8 @@ the two orientation factors of the twisted local homology `H₂(ℝP², ℝP² �
   Applications to cotangent bundles*, arXiv:2404.07953, §2.4.
 -/
 
-open AlgebraicTopology TauCeti TauCeti.Manifold.OrientationCover
-open scoped LinearAlgebra.Projectivization
+open AlgebraicTopology TauCeti TauCeti.LocalCoefficientSystem TauCeti.Manifold.OrientationCover
+open scoped LinearAlgebra.Projectivization Manifold
 
 -- The integral top homology `H₂(ℝP²; ℤ)` vanishes, since `ℝP²` is not orientable.
 example : Subsingleton ((TopCat.toSSet.obj (TopCat.of (ℙ ℝ (Fin 3 → ℝ)))).homology
@@ -55,3 +64,37 @@ example (b : ℙ ℝ (Fin 3 → ℝ)) :
             (twistedFundamentalClass (ℙ ℝ (Fin 3 → ℝ)) (Module.finrank_fin_fun ℝ (n := 1 + 1)))) =
       1 :=
   twistedLocalContraction_fiberLocalization_twistedFundamentalClass _ b
+
+-- On the orientation double cover `S² → ℝP²`, the fundamental class `[S²]` with coefficients
+-- pulled back from the orientation local system of `ℝP²` lives over `[ℝP²]_or` at every point.
+example (b : ℙ ℝ (Fin 3 → ℝ)) :
+    ((pullback (projHom (E := Fin 2 → ℝ) (ℙ ℝ (Fin 3 → ℝ))).hom).obj
+      ((isCoveringMap_projHom (Fin 2 → ℝ) (ℙ ℝ (Fin 3 → ℝ))).signLocalSystem ℤ _
+        VectorBundleOrientationCover.proj_comp_deck)).LivesOverFundamentalClass
+      (projHom (ℙ ℝ (Fin 3 → ℝ))) b
+      (pullbackCoverFundamentalClass (ℙ ℝ (Fin 3 → ℝ)) (Module.finrank_fin_fun ℝ (n := 1 + 1))) :=
+  livesOverFundamentalClass_pullbackCoverFundamentalClass _ b
+
+-- Pushed forward to `ℝP²`, this class of `S²` is twice the twisted fundamental class.
+example :
+    (twistedHomologyMap (projHom (ℙ ℝ (Fin 3 → ℝ)))
+        ((isCoveringMap_projHom (Fin 2 → ℝ) (ℙ ℝ (Fin 3 → ℝ))).signLocalSystem ℤ _
+          VectorBundleOrientationCover.proj_comp_deck) (1 + 1)).hom
+        (pullbackCoverFundamentalClass (ℙ ℝ (Fin 3 → ℝ)) (Module.finrank_fin_fun ℝ (n := 1 + 1))) =
+      (2 : ℤ) • twistedFundamentalClass (ℙ ℝ (Fin 3 → ℝ)) (Module.finrank_fin_fun ℝ (n := 1 + 1)) :=
+  twistedHomologyMap_projHom_pullbackCoverFundamentalClass _
+
+-- Each sheet of `S²` over a point of `ℝP²` reads this class as `1`, so read sheet by sheet its
+-- localization at the fibre is `(1, 1)`.
+example (x : Manifold.OrientationCover 𝓘(ℝ, Fin 2 → ℝ) (ℙ ℝ (Fin 3 → ℝ))) :
+    sheetReading (ℙ ℝ (Fin 3 → ℝ)) (Module.finrank_fin_fun ℝ (n := 1 + 1)) x
+      (pullbackCoverFundamentalClass (ℙ ℝ (Fin 3 → ℝ)) (Module.finrank_fin_fun ℝ (n := 1 + 1))) =
+      1 :=
+  sheetReading_pullbackCoverFundamentalClass _ x
+
+-- Untwisted, the two sheets over a point cancel: `π_*[S²] = 0` in `H₂(ℝP²; ℤ)`.
+example :
+    (SSet.homologyMap (TopCat.toSSet.map (projHom (E := Fin 2 → ℝ) (ℙ ℝ (Fin 3 → ℝ))))
+        (ModuleCat.of ℤ ℤ) (1 + 1)).hom
+      (coverFundamentalClass (ℙ ℝ (Fin 3 → ℝ)) (Module.finrank_fin_fun ℝ (n := 1 + 1))) = 0 :=
+  homologyMap_projHom_coverFundamentalClass _

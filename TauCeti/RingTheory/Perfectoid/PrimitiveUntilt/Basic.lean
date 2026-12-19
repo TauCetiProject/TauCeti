@@ -347,7 +347,7 @@ section Primitive
 variable {p} [TopologicalSpace R] [IsTopologicalRing R] [IsTateRing R] [CharP R p]
   [PerfectRing R p] {P : Pair R} {ξ : WittVector p P.plus}
 
-omit [Fact p.Prime] [CharP R p] [PerfectRing R p] in
+omit [CharP R p] [PerfectRing R p] in
 /-- The zeroth Witt coordinate of a primitive element lies in the radical of `(ϖ)`, for every
 pseudouniformiser `ϖ ∈ R⁺`. -/
 theorem _root_.WittVector.IsPrimitive.coeff_zero_mem_radical (hξ : ξ.IsPrimitive) {ϖ : P.plus}

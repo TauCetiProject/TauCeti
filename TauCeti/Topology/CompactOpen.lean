@@ -34,6 +34,14 @@ Postcomposition with a closed embedding `g` is a closed embedding
 closed range of `g`, a condition closed under pointwise limits. Dually, when `X` is compact,
 postcomposition with an open embedding is an open embedding
 (`ContinuousMap.isOpenEmbedding_postcomp`): having values in an open set is an open condition.
+
+Convergence in the compact-open topology is tested pointwise on neighbourhoods: if every
+neighbourhood of each value `g y` eventually contains the values of the maps `f a` on a
+neighbourhood of `y` (continuous convergence), then `f a` converges to `g`
+(`ContinuousMap.tendsto_nhds_of_forall_exists_mem_nhds_eventually_mapsTo`), by compactness. On a
+locally compact source the converse holds as well
+(`ContinuousMap.tendsto_nhds_iff_forall_exists_mem_nhds_eventually_mapsTo`), through a compact
+neighbourhood of `y` on which `g` takes values in the interior of the given neighbourhood.
 -/
 
 public section
@@ -103,5 +111,36 @@ theorem isOpenEmbedding_postcomp [CompactSpace X] (g : C(Y, Z))
   refine ⟨isEmbedding_postcomp g hg.isEmbedding, ?_⟩
   rw [range_postcomp g hg.isInducing]
   simpa only [Set.range_subset_iff] using isOpen_setOfPred_range_subset (X := X) hg.isOpen_range
+
+/-! ### Convergence in the compact-open topology -/
+
+open Filter Topology
+
+/-- **Continuous convergence implies compact-open convergence.** If every neighbourhood `U` of
+each value `g y` contains the values of the maps `f a` on some neighbourhood of `y`, eventually
+along `l`, then `f a` converges to `g` in the compact-open topology. -/
+theorem tendsto_nhds_of_forall_exists_mem_nhds_eventually_mapsTo {α : Type*} {l : Filter α}
+    {f : α → C(Y, Z)} {g : C(Y, Z)}
+    (h : ∀ y, ∀ U ∈ 𝓝 (g y), ∃ V ∈ 𝓝 y, ∀ᶠ a in l, Set.MapsTo (f a) V U) :
+    Tendsto f l (𝓝 g) := by
+  refine tendsto_nhds_compactOpen.2 fun K hK U hU hgKU ↦ ?_
+  choose! V hV hfV using fun y (hy : y ∈ K) ↦ h y U (hU.mem_nhds (hgKU hy))
+  obtain ⟨t, htK, hKt⟩ := hK.elim_nhds_subcover V hV
+  filter_upwards [(eventually_all_finset t).2 fun y hy ↦ hfV y (htK y hy)] with a ha y hy
+  obtain ⟨z, hz, hyz⟩ := Set.mem_iUnion₂.1 (hKt hy)
+  exact ha z hz hyz
+
+/-- **On a locally compact space, compact-open convergence is continuous convergence**: `f a`
+converges to `g` exactly when every neighbourhood `U` of each value `g y` contains the values of
+the maps `f a` on some neighbourhood of `y`, eventually along `l`. -/
+theorem tendsto_nhds_iff_forall_exists_mem_nhds_eventually_mapsTo [LocallyCompactSpace Y]
+    {α : Type*} {l : Filter α} {f : α → C(Y, Z)} {g : C(Y, Z)} :
+    Tendsto f l (𝓝 g) ↔
+      ∀ y, ∀ U ∈ 𝓝 (g y), ∃ V ∈ 𝓝 y, ∀ᶠ a in l, Set.MapsTo (f a) V U := by
+  refine ⟨fun hf y U hU ↦ ?_, tendsto_nhds_of_forall_exists_mem_nhds_eventually_mapsTo⟩
+  obtain ⟨K, hK, hKU, hKc⟩ := local_compact_nhds
+    (g.continuous.continuousAt.preimage_mem_nhds (interior_mem_nhds.2 hU))
+  exact ⟨K, hK, (tendsto_nhds_compactOpen.1 hf K hKc _ isOpen_interior hKU).mono
+    fun _ ha ↦ ha.mono_right interior_subset⟩
 
 end ContinuousMap

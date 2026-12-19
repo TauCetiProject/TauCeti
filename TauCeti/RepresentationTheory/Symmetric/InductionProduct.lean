@@ -8,6 +8,8 @@ module
 public import TauCeti.RepresentationTheory.CharacterTable.External.Product
 public import TauCeti.RepresentationTheory.Induction.ClassFunction
 public import TauCeti.RepresentationTheory.Symmetric.FrobeniusCharacteristic
+public import TauCeti.RepresentationTheory.Tensor.External
+import TauCeti.RepresentationTheory.Induction.Character
 import TauCeti.RepresentationTheory.Induction.FrobeniusReciprocity
 
 /-!
@@ -38,6 +40,8 @@ union of the cycle types of its blocks, and the average splits as a product.
 
 ## Main results
 
+* `TauCeti.ofCharacter_ind_finSumPermHom_externalTensor`: the character of the representation
+  induced from `ρ ⊠ σ` along the block embedding is the induction product `χ_ρ ∘ χ_σ`.
 * `TauCeti.frobeniusCharacteristic_indClassFunction`: for a subgroup `S` of `Sₙ`, the Frobenius
   characteristic of a class function induced from `S` is the average over `S` of the power-sum
   products, `ch(Ind_S^(Sₙ) F) = (1 / |S|) ∑_(s ∈ S) F(s) p_(ρ(s))`.
@@ -119,6 +123,39 @@ theorem inductionProduct_smul_right {k : Type*} [CommSemiring k] (c : k)
   simp only [inductionProduct_def, externalProduct_smul_right, map_smul]
 
 end ClassFunction
+
+/-! ### Characters of block-induced representations -/
+
+section Character
+
+universe u
+
+variable {k : Type u} [Field k] {m n : ℕ} {V W : Type u} [AddCommGroup V] [Module k V]
+  [FiniteDimensional k V] [AddCommGroup W] [Module k W] [FiniteDimensional k W]
+
+/-- **The character of a block-induced representation is the induction product of the
+characters**: inducing the external tensor product `ρ ⊠ σ` along the block embedding
+`Equiv.Perm.finSumPermHom m n` gives the class function `χ_ρ ∘ χ_σ`. -/
+@[simp]
+theorem ofCharacter_ind_finSumPermHom_externalTensor (ρ : Representation k (Perm (Fin m)) V)
+    (σ : Representation k (Perm (Fin n)) W) :
+    ClassFunction.ofCharacter
+        (Representation.ind (Perm.finSumPermHom m n) (ρ.externalTensor σ)) =
+      ClassFunction.inductionProduct (ClassFunction.ofCharacter ρ)
+        (ClassFunction.ofCharacter σ) := by
+  have he : MonoidHom.ofInjective (Perm.finSumPermHom_injective m n) =
+      Perm.finSumPermEquivRange m n :=
+    MulEquiv.ext fun p => Subtype.ext (by
+      rw [MonoidHom.ofInjective_apply, Perm.coe_finSumPermEquivRange, Perm.finSumPermHom_apply])
+  rw [ofCharacter_ind_of_injective (Perm.finSumPermHom_injective m n), he,
+    ClassFunction.inductionProduct_def]
+  congr 2
+  refine Subtype.ext (funext fun p => ?_)
+  rw [ClassFunction.ofCharacter_apply, Representation.char_externalTensor,
+    ClassFunction.externalProduct_apply, ClassFunction.ofCharacter_apply,
+    ClassFunction.ofCharacter_apply]
+
+end Character
 
 /-! ### The Frobenius characteristic of an induced class function -/
 

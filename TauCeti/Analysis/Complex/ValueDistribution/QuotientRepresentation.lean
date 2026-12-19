@@ -17,6 +17,7 @@ import TauCeti.Analysis.Complex.Poisson.Logarithm
 import TauCeti.Analysis.Complex.ValueDistribution.Proximity.Basic
 import TauCeti.Analysis.SpecialFunctions.Integrability.PosLog
 import TauCeti.Analysis.SpecialFunctions.Log.Basic
+import TauCeti.MeasureTheory.Integral.Circle.Average
 
 /-!
 # Nevanlinna's quotient representation and its optimality
@@ -223,9 +224,7 @@ the complement of `sphere 0 |r|` (in particular on `ball 0 |r|`). -/
 lemma analyticOnNhd_quotientMultiplier {g : ℂ → ℂ} {r : ℝ}
     (hg : CircleIntegrable (fun w ↦ Real.posLog ‖g w‖) 0 r) :
     AnalyticOnNhd ℂ (TauCeti.quotientMultiplier g r) (sphere 0 |r|)ᶜ := by
-  have hg' : CircleIntegrable (fun w ↦ (Real.posLog ‖g w‖ : ℂ)) 0 r := by
-    simp only [CircleIntegrable, intervalIntegrable_iff] at hg ⊢
-    exact Complex.ofRealCLM.integrable_comp hg
+  have hg' : CircleIntegrable (fun w ↦ (Real.posLog ‖g w‖ : ℂ)) 0 r := hg.ofReal
   intro z hz
   exact (analyticAt_const.sub
     (analyticOnNhd_circleAverage_herglotzRieszKernel_smul hg' z hz)).cexp'

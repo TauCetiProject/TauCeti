@@ -41,6 +41,8 @@ condition on `M` is automatic.
 
 * `TauCeti.TateCohomology.cup_intPeriodicityClass_bijective`: cup product with the periodicity
   class of `1` is bijective in every degree, for every coefficient representation.
+* `TauCeti.TateCohomology.rightUnitor_cup_intPeriodicityClass_bijective`: the same, with the
+  target read in `Ĥʳ⁺²(G, M)` through the right unitor `M ⊗ ℤ ≅ M`.
 
 ## References
 
@@ -51,7 +53,7 @@ condition on `M` is automatic.
 
 public section
 
-open CategoryTheory Limits groupCohomology Rep.FiniteCyclicGroup
+open CategoryTheory Limits MonoidalCategory groupCohomology Rep.FiniteCyclicGroup
 
 namespace TauCeti.TateCohomology
 
@@ -94,5 +96,14 @@ theorem cup_intPeriodicityClass_bijective (M : Rep ℤ G) {r r' : ℤ} (h : r + 
       exact pow_multiplicity_dvd _ _) hS
     (natCard_groupCohomology_two_res_trivial_int S)
   exact AddSubgroup.mem_zmultiples_iff.1 (hgen ▸ AddSubgroup.mem_top y)
+
+/-- Cup product with the periodicity class `u`, read in `Ĥ*(G, M)` through the right unitor
+`M ⊗ ℤ ≅ M`, is a bijection `Ĥʳ(G, M) → Ĥʳ⁺²(G, M)` in every integer degree `r`. -/
+theorem rightUnitor_cup_intPeriodicityClass_bijective (M : Rep ℤ G) {r r' : ℤ} (h : r + 2 = r') :
+    Function.Bijective fun y : tateCohomology M r ↦
+      (tateCohomologyFunctor r').map (ρ_ M).hom
+        (cup M (Rep.trivial ℤ G ℤ) r 2 r' h y (intPeriodicityClass hg)) :=
+  ((tateCohomologyFunctor r').mapIso (ρ_ M)).toLinearEquiv.bijective.comp
+    (cup_intPeriodicityClass_bijective hg M h)
 
 end TauCeti.TateCohomology

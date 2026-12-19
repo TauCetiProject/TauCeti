@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Topology.ContinuousMap.Basic
 public import Mathlib.Topology.UnitInterval
-public import TauCeti.Data.Fin.Basic
+public import TauCeti.Data.Fin.SuccAbove
 public import TauCeti.Topology.UnitInterval.PathConnected
 
 /-!
@@ -30,7 +30,7 @@ every other coordinate are degenerate (`isDegenerate_face_of_ne`).  Together the
 exactly what makes the degenerate chains a subcomplex of the cubical chains, which is where this
 file is used.
 
-The cubical identity rests on `Fin.insertNth_insertNth` (`TauCeti.Data.Fin.Basic`), the
+The cubical identity rests on `Fin.insertNth_insertNth` (`TauCeti.Data.Fin.SuccAbove`), the
 commutation of two insertions, dual to Mathlib's `Fin.removeNth_removeNth_eq_swap`.
 
 ## Main definitions

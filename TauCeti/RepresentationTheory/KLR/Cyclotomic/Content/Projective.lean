@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Category.GradedModuleCat.CartanMap.Idempotent.Projective.DegreeZero
+public import TauCeti.Algebra.Category.GradedModuleCat.CartanMap.Induction
 public import TauCeti.RepresentationTheory.KLR.Content.GradedFinite
 public import TauCeti.RepresentationTheory.KLR.Cyclotomic.Content.IdempotentLift
 public import TauCeti.RepresentationTheory.KLR.Cyclotomic.Finite
@@ -21,6 +22,11 @@ the image `ē` of a degree-zero idempotent of `R(ν)`, and the classes of these 
 lifting input is
 `exists_isIdempotentElem_mem_contentGradedPiece_zero_contentMkAlgHom_eq`.
 
+Extension of scalars along `contentMkGradedAlgHom` sends `[R(ν)e]` to `[R^Λ(ν)ē]`,
+so these spanning classes are in its image and the induced map on projective `K₀` is
+surjective. For arbitrary colour types, apply this result to the parameters and weight
+restricted to the finite support of `ν`, as in `ContentCyclotomicQuiverHeckeAlgebra`.
+
 ## Main results
 
 * `isExhaustiveGradedIndecomposableProjectiveFamily_contentMkGradedAlgHom`: every finite graded
@@ -28,6 +34,8 @@ lifting input is
   degree-zero idempotent of `R(ν)`.
 * `span_range_laurentK0_gradedIdempotentProjective_contentMkGradedAlgHom`: the classes of these
   `R^Λ(ν)ē` span `K₀^gr(proj R^Λ(ν))` over `ℤ[q,q⁻¹]`.
+* `contentMkGradedAlgHom_gradedFiniteProjectiveModulesK0Extend_surjective`: extension of scalars
+  is surjective on fixed-content projective `K₀` for finite colour types.
 
 ## References
 
@@ -77,5 +85,14 @@ theorem span_range_laurentK0_gradedIdempotentProjective_contentMkGradedAlgHom (�
           ((contentMkGradedAlgHom P Λ ν).map_mem a.property.1))) = ⊤ :=
   span_range_laurentK0_projective_of_eq_top _
     (isExhaustiveGradedIndecomposableProjectiveFamily_contentMkGradedAlgHom ν)
+
+/-- **Every graded projective class of `R^Λ(ν)` comes from `R(ν)`.** Over a field and for
+homogeneous parameters, graded extension of scalars along the fixed-content quotient map is
+surjective on projective `K₀`: its image contains the spanning classes `[R^Λ(ν)ē]`. -/
+theorem contentMkGradedAlgHom_gradedFiniteProjectiveModulesK0Extend_surjective (ν : I →₀ ℕ) :
+    Function.Surjective
+      (contentMkGradedAlgHom P Λ (n := n) ν).gradedFiniteProjectiveModulesK0Extend :=
+  (contentMkGradedAlgHom P Λ ν).gradedFiniteProjectiveModulesK0Extend_surjective_of_span
+    (span_range_laurentK0_gradedIdempotentProjective_contentMkGradedAlgHom ν)
 
 end TauCeti.KLR.CyclotomicQuiverHeckeAlgebra

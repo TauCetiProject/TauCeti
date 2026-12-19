@@ -33,7 +33,9 @@ real `x` squares to `x` (`Complex.sq_ofReal_sqrt`, and `Complex.sq_ofReal_sqrt_t
 `Complex.mul_self_ofReal_sqrt_natCast`), so its inverse squares to `x⁻¹`
 (`Complex.inv_ofReal_sqrt_mul_self`). Together with `1 + i ≠ 0` (`Complex.one_add_I_ne_zero`),
 these at `x = 2` are the arithmetic facts behind `e^{π i / 4} = (1 + i) / √2`. It also follows
-that `i√x` squares to `-x` (`Complex.I_mul_ofReal_sqrt_sq`).
+that `i√x` squares to `-x` (`Complex.I_mul_ofReal_sqrt_sq`). On the real axis the principal
+square root of `x` is `√x` for `x ≥ 0` (`Complex.sqrt_ofReal_of_nonneg`) and `√(-x) i` for `x ≤ 0`
+(`Complex.sqrt_ofReal_of_nonpos`).
 -/
 
 public section
@@ -249,6 +251,15 @@ theorem inv_ofReal_sqrt_mul_self {x : ℝ} (hx : 0 ≤ x) : (√x : ℂ)⁻¹ * 
 theorem I_mul_ofReal_sqrt_sq {x : ℝ} (hx : 0 ≤ x) : (I * √x) ^ 2 = -x := by
   rw [mul_pow, I_sq, sq_ofReal_sqrt hx]
   ring
+
+/-- The principal square root of a nonnegative real is its real square root. -/
+theorem sqrt_ofReal_of_nonneg {x : ℝ} (hx : 0 ≤ x) : sqrt x = √x := by
+  rw [sqrt_of_nonneg (zero_le_real.2 hx), ofReal_re]
+
+/-- The principal square root of a nonpositive real `x` is `√(-x) i`. -/
+theorem sqrt_ofReal_of_nonpos {x : ℝ} (hx : x ≤ 0) : sqrt x = √(-x) * I := by
+  have h := sqrt_neg_of_nonneg (zero_le_real.2 (neg_nonneg.2 hx))
+  rwa [sqrt_ofReal_of_nonneg (neg_nonneg.2 hx), ofReal_neg, neg_neg, mul_comm] at h
 
 /-- The complex number `1 + i` is nonzero. -/
 theorem one_add_I_ne_zero : 1 + I ≠ 0 := fun h ↦ by

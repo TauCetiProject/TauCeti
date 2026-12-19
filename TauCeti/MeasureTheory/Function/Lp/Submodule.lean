@@ -88,6 +88,16 @@ theorem mem_lp_iff (f : Lp E p μ) :
       with x hx₁ hx₂ hx₃
     exact hx₁.trans ((congrArg Subtype.val hx₂).trans hx₃)
 
+/-- The class of an `Lᵖ` function lies in the target submodule exactly when the function takes
+values in the submodule almost everywhere. -/
+@[simp high]
+theorem toLp_mem_lp_iff {f : α → E} (hf : MemLp f p μ) :
+    hf.toLp f ∈ S.lp p μ ↔ ∀ᵐ x ∂μ, f x ∈ S := by
+  rw [mem_lp_iff]
+  refine Filter.eventually_congr ?_
+  filter_upwards [hf.coeFn_toLp] with x hx
+  rw [hx]
+
 /-- Closed target submodules give closed submodules of the ambient Bochner space. -/
 theorem isClosed_lp (hS : IsClosed (S : Set E)) :
     IsClosed (S.lp p μ : Set (Lp E p μ)) := by

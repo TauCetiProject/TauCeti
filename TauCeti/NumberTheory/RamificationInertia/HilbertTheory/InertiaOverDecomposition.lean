@@ -103,33 +103,41 @@ variable [IsGalois K L] [IsDedekindDomain A]
   [Algebra A 𝓞E] [IsScalarTower A 𝓞E B] [IsDedekindDomain 𝓞E]
   [P.IsMaximal]
 
-include A K L D E P in
+include A K L D E
+
+private theorem ramificationIdx_and_inertiaDeg_under_of_isDecompositionField :
+    (P.under 𝓞E).ramificationIdx 𝓞D = 1 ∧
+      (P.under 𝓞E).inertiaDeg 𝓞D = Field.finSepDegree (A ⧸ P.under A) (B ⧸ P) := by
+  have : IsDomain B := .of_faithfulSMul B L
+  have : FaithfulSMul A B := .of_field_isFractionRing A B K L
+  have : FaithfulSMul 𝓞D B := .of_field_isFractionRing 𝓞D B D L
+  constructor
+  · have : FaithfulSMul 𝓞E B := .of_field_isFractionRing 𝓞E B E L
+    have h := ramificationIdx_tower (R := 𝓞D) (P.under 𝓞E) P
+    rw [TauCeti.IsDecompositionField.ramificationIdx_eq A K L P D 𝓞D,
+      ramificationIdx_eq A K L P E 𝓞E] at h
+    exact (right_eq_mul₀ (ramificationIdx_pos A P).ne').mp h
+  · have h := inertiaDeg_tower (R := 𝓞D) (P.under 𝓞E) P
+    rw [TauCeti.IsDecompositionField.inertiaDeg_eq A K L P D 𝓞D,
+      inertiaDeg_eq_finInsepDegree A K L P E 𝓞E,
+      inertiaDeg_eq_of_isMaximal (P.under A) P, ← Field.finSepDegree_mul_finInsepDegree] at h
+    exact (Nat.eq_of_mul_eq_mul_right
+      (NeZero.pos (Field.finInsepDegree (A ⧸ P.under A) (B ⧸ P))) h).symm
+
 /-- Let `D` and `E` be the decomposition and inertia fields of `P` in `L/K`. Then `P.under 𝓞E`
 has ramification index `1` over `P.under 𝓞D`. No separability of the residue extension is
 assumed. -/
 theorem ramificationIdx_under_eq_one_of_isDecompositionField :
-    (P.under 𝓞E).ramificationIdx 𝓞D = 1 := by
-  have : IsDomain B := .of_faithfulSMul B L
-  have : FaithfulSMul 𝓞E B := .of_field_isFractionRing 𝓞E B E L
-  have h := ramificationIdx_tower (R := 𝓞D) (P.under 𝓞E) P
-  rw [IsDecompositionField.ramificationIdx_eq A K L P D 𝓞D,
-    ramificationIdx_eq A K L P E 𝓞E] at h
-  exact (right_eq_mul₀ (ramificationIdx_pos A P).ne').mp h
+    (P.under 𝓞E).ramificationIdx 𝓞D = 1 :=
+  (ramificationIdx_and_inertiaDeg_under_of_isDecompositionField A K L P D 𝓞D E 𝓞E).1
 
-include A K L D E P in
 /-- Let `D` and `E` be the decomposition and inertia fields of `P` in `L/K`. Then the inertia
 degree of `P.under 𝓞E` over `P.under 𝓞D` is the separable residue degree of `P` over
 `P.under A`. -/
 theorem inertiaDeg_under_eq_finSepDegree_of_isDecompositionField :
-    (P.under 𝓞E).inertiaDeg 𝓞D = Field.finSepDegree (A ⧸ P.under A) (B ⧸ P) := by
-  have : IsDomain B := .of_faithfulSMul B L
-  have h := inertiaDeg_tower (R := 𝓞D) (P.under 𝓞E) P
-  rw [IsDecompositionField.inertiaDeg_eq A K L P D 𝓞D, inertiaDeg_eq_finInsepDegree A K L P E 𝓞E,
-    inertiaDeg_eq_of_isMaximal (P.under A) P, ← Field.finSepDegree_mul_finInsepDegree] at h
-  exact (Nat.eq_of_mul_eq_mul_right
-    (NeZero.pos (Field.finInsepDegree (A ⧸ P.under A) (B ⧸ P))) h).symm
+    (P.under 𝓞E).inertiaDeg 𝓞D = Field.finSepDegree (A ⧸ P.under A) (B ⧸ P) :=
+  (ramificationIdx_and_inertiaDeg_under_of_isDecompositionField A K L P D 𝓞D E 𝓞E).2
 
-include A K L D E P in
 /-- Let `D` and `E` be the decomposition and inertia fields of `P` in `L/K`. When the residue
 extension of `P` over `P.under A` is separable, the inertia degree of `P.under 𝓞E` over
 `P.under 𝓞D` is the full inertia degree of `P` over `P.under A`. -/

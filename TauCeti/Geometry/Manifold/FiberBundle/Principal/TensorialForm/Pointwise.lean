@@ -39,10 +39,17 @@ are needed to test tensorial forms against each other.
   at `x` with `η_x(v) = z` (`TauCeti.PrincipalBundle.exists_adTensorialForms_one_apply_eq`): take
   `η = (π^* c) ξ` for a section `ξ` of `ad P` with `ξ(x) = z` and a real one-form `c` on the base
   with `c(dπ v) = 1`.
+* **Evaluation at a point.** Evaluation of sections of `ad P` at a point `x₀` of the total space
+  is a linear map `Ω⁰(B; ad P) → 𝔤` (`TauCeti.PrincipalBundle.evalAdTensorialForms`), surjective
+  because sections of `ad P` take every value
+  (`TauCeti.PrincipalBundle.exists_adTensorialForms_zero_apply_eq`,
+  `TauCeti.PrincipalBundle.evalAdTensorialForms_surjective`). Its kernel, the sections vanishing at
+  `x₀`, is the Lie algebra of the gauge transformations equal to `1` at `x₀`.
 
 ## Main definitions
 
 * `TauCeti.PrincipalBundle.baseFormSMul c ξ`: the tensorial form `(π^* c) ξ`.
+* `TauCeti.PrincipalBundle.evalAdTensorialForms x₀`: evaluation of sections of `ad P` at `x₀`.
 
 ## Main results
 
@@ -51,6 +58,8 @@ are needed to test tensorial forms against each other.
   bundle with a prescribed value at a point and compact support on the base.
 * `TauCeti.PrincipalBundle.exists_adTensorialForms_one_apply_eq`: over a base of positive
   dimension, a tensorial one-form takes a prescribed value on some tangent vector at a point.
+* `TauCeti.PrincipalBundle.evalAdTensorialForms_surjective`: evaluation of sections of `ad P` at a
+  point is surjective.
 
 ## References
 
@@ -254,5 +263,33 @@ theorem exists_adTensorialForms_one_apply_eq [FiniteDimensional ℝ EB] [T2Space
   convert one_smul ℝ z
   -- `ofSubsingleton ℝ _ ℝ 0 f` evaluates a one-element family at its only entry, here `dπ v`.
   exact (congrArg f hv).trans hf
+
+/-! ### Evaluation at a point -/
+
+omit [PrincipalBundle G P] in
+variable (IB IG) in
+/-- **Evaluation at a point** `x₀` of the total space of the sections of the adjoint bundle, the
+tensorial zero-forms `ξ : P → 𝔤`: the linear map `ξ ↦ ξ(x₀)`. Its kernel is the Lie algebra of the
+gauge transformations equal to `1` at `x₀`. -/
+def evalAdTensorialForms (x₀ : ManifoldTotalSpace G P) :
+    adTensorialForms G P IB IG 0 →ₗ[ℝ] EG where
+  toFun ξ := (ξ : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 0).val x₀ 0
+  map_add' _ _ := rfl
+  map_smul' _ _ := rfl
+
+omit [PrincipalBundle G P] in
+@[simp]
+theorem evalAdTensorialForms_apply (x₀ : ManifoldTotalSpace G P)
+    (ξ : adTensorialForms G P IB IG 0) :
+    evalAdTensorialForms IB IG x₀ ξ =
+      (ξ : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 0).val x₀ 0 :=
+  (rfl)
+
+/-- **Sections of the adjoint bundle take every value at a point**: evaluation at `x₀` is
+surjective. -/
+theorem evalAdTensorialForms_surjective [FiniteDimensional ℝ EB] [T2Space B]
+    (x₀ : ManifoldTotalSpace G P) : Surjective (evalAdTensorialForms IB IG x₀) := fun z ↦ by
+  obtain ⟨ξ, -, -, hξ, -⟩ := exists_adTensorialForms_zero_apply_eq (IB := IB) (IG := IG) x₀ z
+  exact ⟨ξ, hξ⟩
 
 end TauCeti.PrincipalBundle

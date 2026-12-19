@@ -36,6 +36,8 @@ every characteristic: `g` preserves the form with coefficient matrix `M` exactly
   `Matrix.mem_altRelationSet_iff`, `Matrix.image_altRelationSet` and
   `Matrix.IsAltMod.apply_mem_of_map`.
 * `Matrix.isAltMod_bot_iff`: alternating modulo `⊥` means the quadratic form vanishes.
+* `Matrix.mul_mul_transpose_apply_self`: congruence `x ↦ h * x * hᵀ` by any matrix `h` keeps the
+  diagonal of an alternating matrix (`xᵀ = -x` with zero diagonal) zero.
 -/
 
 public section
@@ -250,6 +252,15 @@ theorem isAltMod_iff_forall_dotProduct_mulVec_mem [Fintype ι] {I : Ideal S}
 theorem isAltMod_bot_iff [Fintype ι] (N : Matrix ι ι S) :
     IsAltMod ⊥ N ↔ ∀ x : ι → S, x ⬝ᵥ (N *ᵥ x) = 0 := by
   simp only [isAltMod_iff_forall_dotProduct_mulVec_mem, Ideal.mem_bot]
+
+/-- **Congruence preserves alternating matrices**: if `xᵀ = -x` and `x` has zero diagonal, then
+`h * x * hᵀ` has zero diagonal, for any matrix `h`, square or not. This is the case `⊥` of
+`Matrix.IsAltMod.transpose_mul_mul`. -/
+theorem mul_mul_transpose_apply_self [Fintype ι] (h : Matrix κ ι S) {x : Matrix ι ι S}
+    (hx : xᵀ = -x) (hx₀ : ∀ i, x i i = 0) (k : κ) : (h * x * hᵀ) k k = 0 := by
+  have hx' : IsAltMod ⊥ x := isAltMod_iff.mpr ⟨fun i ↦ by simp [hx₀], fun i j ↦ by
+    simpa [Ideal.mem_bot, add_eq_zero_iff_eq_neg] using congrFun (congrFun hx j) i⟩
+  simpa [Ideal.mem_bot] using (hx'.transpose_mul_mul hᵀ).diag_mem k
 
 end CommRing
 

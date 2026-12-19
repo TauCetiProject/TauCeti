@@ -31,6 +31,9 @@ Over a field, `1 + k a` is invertible exactly when `1 + k x` does not vanish on 
 `a` (`spectrum.isUnit_one_add_smul_iff`): for `k ≠ 0` the spectrum of `1 + k a` is the image of
 that of `a` under `x ↦ 1 + k x`.
 
+A scalar `z` lies outside the spectrum of `a` exactly when `z • 1 - a` is a unit
+(`spectrum.notMem_iff_isUnit_smul_one_sub`).
+
 An integral element over a field has finite spectrum (`IsIntegral.finite_spectrum`): its spectrum
 consists of roots of a monic annihilating polynomial. In particular every element of a
 finite-dimensional algebra over a field has finite spectrum
@@ -115,6 +118,12 @@ theorem zero_subset {R A : Type*} [Semifield R] [Ring A] [Algebra R A] :
   have hx0 : x ≠ 0 := fun h0 ↦ h (Set.mem_singleton_iff.mpr h0)
   rw [mem_iff, sub_zero] at hx
   exact hx ((isUnit_iff_ne_zero.mpr hx0).map (algebraMap R A))
+
+/-- A scalar is outside the spectrum of an element exactly when `z • 1 - a` is a unit. This is
+`spectrum.notMem_iff` with the scalar acting by `z • 1`, the form that operators come in. -/
+theorem notMem_iff_isUnit_smul_one_sub {R A : Type*} [CommSemiring R] [Ring A] [Algebra R A]
+    {a : A} {z : R} : z ∉ spectrum R a ↔ IsUnit (z • (1 : A) - a) := by
+  rw [spectrum.notMem_iff, Algebra.algebraMap_eq_smul_one]
 
 /-- Over a field, `1 + k a` is invertible exactly when `1 + k x` does not vanish on the spectrum
 of `a`. -/

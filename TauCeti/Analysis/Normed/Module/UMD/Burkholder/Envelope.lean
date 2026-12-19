@@ -336,6 +336,20 @@ theorem CubeBound.burkholderEnvelope_smul_smul_of_norm_eq_one {p : ℝ} (hp : 0 
   simpa only [ha, Real.one_rpow, one_mul] using
     hC.burkholderEnvelope_smul_of_norm_eq hp (hb.trans ha.symm) x y
 
+/-- The envelope of an admissible cube bound is nonpositive on every phase diagonal.
+This permits a transformed initial value in the martingale inequality. -/
+theorem CubeBound.burkholderEnvelope_nonpos_of_norm_eq_one {p : ℝ} (hp : 0 < p)
+    {C : ℝ≥0} (hC : CubeBound 𝕜 E (.ofReal p) C) (x : E) {c : 𝕜} (hc : ‖c‖ = 1) :
+    burkholderEnvelope 𝕜 p C x (c • x) ≤ 0 := by
+  have h := ((hC.zigzagConcave_burkholderEnvelope hp).concaveOn 0 0 hc).2
+    (mem_univ x) (mem_univ (-x)) (by norm_num : (0 : ℝ) ≤ 1 / 2)
+    (by norm_num : (0 : ℝ) ≤ 1 / 2) (by norm_num : (1 / 2 : ℝ) + 1 / 2 = 1)
+  have hneg := hC.burkholderEnvelope_smul hp (-1 : 𝕜) x (c • x)
+  simp only [neg_one_smul, norm_neg, norm_one, Real.one_rpow, one_mul] at hneg
+  simp only [smul_neg, add_neg_cancel, smul_zero, zero_add,
+    hC.burkholderEnvelope_zero hp, hneg, smul_eq_mul] at h
+  linarith
+
 /-- A cube bound is characterized by a normalized, homogeneous, separately phase-invariant
 zigzag-concave majorant, with no change in its constant. -/
 theorem burkholder_certificate {p : ℝ} (hp : 0 < p) (C : ℝ≥0) :

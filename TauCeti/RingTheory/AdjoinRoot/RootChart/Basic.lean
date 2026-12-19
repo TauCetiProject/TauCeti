@@ -268,7 +268,7 @@ theorem rootChartCoaction_repr [Nontrivial A] (b : rootChart A f n) (r s : Fin n
       if r = s then (AdjoinRoot.basisXPowSubC n f).repr b s else 0 := by
   conv_lhs => rw [← (AdjoinRoot.basisXPowSubC n f).sum_repr b]
   simp only [map_sum, map_smul, AdjoinRoot.basisXPowSubC_apply, rootChartCoaction_root_pow]
-  by_cases h : r = s <;> simp [h, Finsupp.single_apply]
+  by_cases h : r = s <;> simp [h, Finsupp.single_apply, eq_comm]
 
 /-- **Invariant coefficients.** In the monomial basis `1, t, …, tⁿ⁻¹`, an element `b` of the
 affine root chart satisfies `δ(b) = 1 ⊗ b` if and only if its coefficient of `tⁱ` vanishes for

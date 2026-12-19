@@ -28,6 +28,10 @@ projective over a local ring, hence free, and its rank is the rank of `Γ(E, V)`
 * `TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf.rankAtStalk_sections`: for an affine open
   `V`, the rank of `Γ(E, V)` at a prime `p` of `Γ(X, V)` is the rank of `E` at the corresponding
   point of `X`;
+* `TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf.rankAtStalk_sections_primeIdealOf`: the same,
+  starting from a point of `V`;
+* `TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf.forall_rankAtStalk_sections_iff`: a condition
+  on the rank of `E` can be checked on the sections of `E` over affine opens;
 * `TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf.finite_stalk` and
   `TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf.free_stalk`: `E_x` is finite and free over
   `𝒪_{X,x}`;
@@ -59,6 +63,24 @@ theorem rankAtStalk_sections {V : X.Opens} (hV : IsAffineOpen V) (p : PrimeSpect
   exact congrFun (Module.rankAtStalk_eq_of_equiv ((E.obj.fromSpecSectionsEquiv hV).trans
     (moduleSpecΓFunctor.mapIso
       ((Scheme.Modules.restrictFunctorIsoPullback hV.fromSpec).app E.obj)).toLinearEquiv)) p
+
+/-- For an affine open `V` of `X`, the rank of `E` at a point `x` of `V` is the rank of the module
+of sections `Γ(E, V)` at the prime of `Γ(X, V)` corresponding to `x`. -/
+theorem rankAtStalk_sections_primeIdealOf {V : X.Opens} (hV : IsAffineOpen V) (x : V) :
+    Module.rankAtStalk Γ(E.obj, V) (hV.primeIdealOf x) = E.rank x := by
+  rw [E.rankAtStalk_sections hV, hV.fromSpec_primeIdealOf]
+
+/-- A condition on the rank of `E` holds at every point of `X` exactly when it holds for the rank
+of the sections of `E` over every affine open, at every prime. -/
+theorem forall_rankAtStalk_sections_iff {P : ℕ → Prop} :
+    (∀ (V : X.affineOpens) p, P (Module.rankAtStalk (R := Γ(X, V)) Γ(E.obj, V) p)) ↔
+      ∀ x, P (E.rank x) := by
+  refine ⟨fun h x ↦ ?_, fun h V p ↦ ?_⟩
+  · obtain ⟨V, hV, hx, -⟩ := exists_isAffineOpen_mem_and_subset (x := x) (U := ⊤) trivial
+    rw [← E.rankAtStalk_sections_primeIdealOf hV ⟨x, hx⟩]
+    exact h ⟨V, hV⟩ _
+  · rw [E.rankAtStalk_sections V.property]
+    exact h _
 
 variable (x : X)
 
@@ -97,8 +119,7 @@ theorem finrank_stalk :
       (algebraMap Γ(X, V) (X.presheaf.stalk y)) = hV.primeIdealOf y :=
     (hV.primeIdealOf_eq_map_closedPoint y).symm
   have := Module.rankAtStalk_isBaseChange hb (IsLocalRing.closedPoint _)
-  rw [Module.rankAtStalk_eq_finrank_of_free, hp, rankAtStalk_sections E hV,
-    hV.fromSpec_primeIdealOf] at this
+  rw [Module.rankAtStalk_eq_finrank_of_free, hp, rankAtStalk_sections_primeIdealOf E hV] at this
   exact this
 
 end FiniteLocallyFreeSheaf

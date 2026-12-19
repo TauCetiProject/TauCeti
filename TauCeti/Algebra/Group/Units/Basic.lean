@@ -30,6 +30,8 @@ ambient monoid. The nonnegative half is `TauCeti.mul_pow_mul_eq_pow_succ_mul_pow
   units, then `x` is a unit.
 * `TauCeti.map_pow_toNat_eq_val_zpow`: a monoid homomorphism sending `r` to a unit `u` sends
   `r ^ k.toNat` to `u ^ k` for every integer `k ≥ 0`.
+* `Units.map_inv_eq_mul_of_map_eq_mul`: a monoid morphism that sends a unit `u` to `A u * B u`
+  sends `u⁻¹` to `B u⁻¹ * A u⁻¹`.
 * `Units.mul_mul_inv_eq_iff_eq_of_commute`: for `z` commuting with a unit `u`, the conjugate of
   `a` by `u` equals `z` exactly when `a` does.
 * `Units.map_coeHom_bijective`: `Units.map (Units.coeHom M) : Mˣˣ →* Mˣ` is bijective: it is
@@ -90,6 +92,11 @@ end TauCeti
 
 namespace Units
 
+/-- Conjugating by `b` and then by `a` gives conjugation by `a * b`. -/
+theorem conj_conj {M : Type*} [Monoid M] (a b : Mˣ) (y : M) :
+    a.val * (b.val * y * ↑(b⁻¹)) * ↑(a⁻¹) = (a * b).val * y * ↑((a * b)⁻¹) := by
+  simp only [mul_inv_rev, Units.val_mul, mul_assoc]
+
 /-- A monoid homomorphism maps a unit to another unit when it maps their values. -/
 theorem map_eq_of_val_eq {A B G : Type*} [Monoid A] [Monoid B] [FunLike G A B]
     [MonoidHomClass G A B] {g : G} {u : Aˣ} {v : Bˣ} (h : g u = v) :
@@ -101,6 +108,15 @@ theorem map_val_zpow {A B G : Type*} [Monoid A] [Monoid B] [FunLike G A B]
     [MonoidHomClass G A B] {g : G} {u : Aˣ} {v : Bˣ} (h : g u = v) (k : ℤ) :
     g ((u ^ k : Aˣ) : A) = ((v ^ k : Bˣ) : B) := by
   rw [← map_eq_of_val_eq h, ← map_zpow, Units.coe_map, MonoidHom.coe_ofClass]
+
+/-- If a monoid morphism `F` sends a unit `u` to `A u * B u`, then it sends `u⁻¹` to
+`B u⁻¹ * A u⁻¹`. -/
+theorem map_inv_eq_mul_of_map_eq_mul {G M N : Type*} [Monoid M] [Monoid N]
+    [FunLike G M N] [MonoidHomClass G M N] (F A B : G) (u : Mˣ) (h : F u = A u * B u) :
+    F ↑u⁻¹ = B ↑u⁻¹ * A ↑u⁻¹ := by
+  have hu : Units.map (F : M →* N) u = Units.map (A : M →* N) u * Units.map (B : M →* N) u :=
+    Units.ext h
+  simpa using congrArg (fun v : Nˣ => ((v⁻¹ : Nˣ) : N)) hu
 
 
 /-- `Units.map (Units.coeHom M) : Mˣˣ →* Mˣ` is bijective, being the inverse of Mathlib's

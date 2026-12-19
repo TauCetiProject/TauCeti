@@ -10,13 +10,15 @@ public import TauCeti.Analysis.Calculus.Morse.GradientFlow
 public import TauCeti.Dynamics.Flow.Stable
 -- Private: used only to recognize a differentiable curve with zero derivative as constant.
 import Mathlib.Analysis.Calculus.MeanValue
--- Private: monotonicity from the derivative, the derivative of the norm and the gradient of `-f`
--- in the energy-barrier argument.
+-- Private: monotonicity from the derivative and the gradient of `-f` in the energy-barrier
+-- argument.
 import Mathlib.Analysis.Calculus.Deriv.MeanValue
 import Mathlib.Analysis.InnerProductSpace.Calculus
 -- Private: time reversal of the integral curves of a vector field.
 import Mathlib.Analysis.ODE.Transform
 import TauCeti.Analysis.Calculus.Gradient
+-- Private: the cost of crossing an annulus, in the energy-barrier argument.
+import TauCeti.Analysis.ODE.Barrier
 import TauCeti.Dynamics.Flow.Lyapunov
 
 /-!
@@ -41,6 +43,9 @@ is nonincreasing along the whole orbit and decreases at a rate proportional to t
 annulus, so it holds for the flow of any vector field `V` with `df(V) ≤ 0` along the orbit and
 `c ‖V‖ ≤ -df(V)` on the annulus, such as the gradient of a variable metric
 (`TauCeti.Analysis.Calculus.Morse.MetricGradient.GlobalChart`).
+The same barrier confines a connecting trajectory from `p` to `q` to a ball about a point `x` near
+`p` whenever its energy `f p - f q` is less than `c` times the width of an annulus about `x` on
+which `‖∇ f‖ ≥ c`, whatever the gradient of `f` is outside that annulus.
 
 ## Main declarations
 
@@ -63,6 +68,10 @@ annulus, so it holds for the flow of any vector field `V` with `df(V) ≤ 0` alo
 * `Flow.dist_le_of_mem_stableSet_of_isIntegralCurve` and
   `Flow.dist_le_of_mem_unstableSet_of_isIntegralCurve`: the energy barrier for the trajectories of
   a vector field along which `f` decreases at a rate proportional to the speed.
+* `IsIntegralCurve.dist_le_of_lt_add_mul`: the energy barrier for an integral curve along which
+  `f` is bounded below, from any time at which it is close to the centre at a low enough value.
+* `IsIntegralCurve.dist_le_of_sub_lt_mul`: the energy barrier for a negative gradient trajectory
+  from `p` to `q` whose energy `f p - f q` is small.
 * `Flow.IsNegativeGradient.dist_le_of_mem_stableSet` and
   `Flow.IsNegativeGradient.dist_le_of_mem_unstableSet`: the energy barrier confining stable and
   unstable trajectories that start low enough near their limit.
@@ -215,41 +224,39 @@ theorem IsNegativeGradient.reverse (hφ : IsNegativeGradient φ f) :
     simpa only [_root_.Flow.reverse_apply] using (hφ.isIntegralCurve z).comp_neg_neg_gradient
 
 omit [CompleteSpace E] in
-/-- Along an integral curve of `V`, `f + c * dist (·) x` is antitone on a time interval in whose
-interior the curve avoids `x` and `f` decreases at rate at least `c` times the speed `‖V‖`: there
-the value of `f` drops at least `c` times as fast as the curve can move away from `x`. -/
-private theorem antitoneOn_add_mul_dist {V : E → E} {γ : ℝ → E}
+/-- **An energy barrier confines the trajectories of a gradient-like field.** Let `γ` solve
+`γ' = V(γ)`, and let `f` be nonincreasing along it, bounded below there by `m`, and decreasing at
+the rate `c ‖V w‖ ≤ -df_w(V w)` on the open annulus `s < dist w x < r`. If `γ` is within distance
+`s` of `x` at the time `a`, at a value below `m + c * (r - s)`, then it stays in the closed ball of
+radius `r` about `x` at all later times: to cross the annulus it would have to lose at least
+`c * (r - s)` of `f`, more than it has to spare above `m`. -/
+theorem _root_.IsIntegralCurve.dist_le_of_lt_add_mul {V : E → E} {γ : ℝ → E}
     (hγ : IsIntegralCurve γ (fun _ w ↦ V w)) (hf : ∀ t, DifferentiableAt ℝ f (γ t))
-    {c a b : ℝ} (hc : 0 ≤ c)
-    (hann : ∀ τ ∈ Ioo a b, γ τ ≠ x ∧ c * ‖V (γ τ)‖ ≤ -fderiv ℝ f (γ τ) (V (γ τ))) :
-    AntitoneOn (fun τ ↦ f (γ τ) + c * dist (γ τ) x) (Icc a b) := by
-  simp only [dist_eq_norm]
-  apply antitoneOn_of_hasDerivWithinAt_nonpos (convex_Icc a b)
-    (f' := fun τ ↦ fderiv ℝ f (γ τ) (V (γ τ)) + c * fderiv ℝ (‖·‖) (γ τ - x) (V (γ τ)))
-  · exact ((continuous_iff_continuousAt.2 fun τ ↦
-      (hf τ).continuousAt.comp hγ.continuous.continuousAt).add
-        (continuous_const.mul ((hγ.continuous.sub continuous_const).norm))).continuousOn
-  · intro τ hτ
-    rw [interior_Icc] at hτ
-    have hnorm : HasDerivAt (fun σ ↦ ‖γ σ - x‖)
-        (fderiv ℝ (‖·‖) (γ τ - x) (V (γ τ))) τ :=
-      ((contDiffAt_norm ℝ (sub_ne_zero.2 (hann τ hτ).1)).differentiableAt
-        one_ne_zero).hasFDerivAt.comp_hasDerivAt τ ((hγ τ).sub_const x)
-    exact (((hf τ).hasFDerivAt.comp_hasDerivAt τ (hγ τ)).add
-      (hnorm.const_mul c)).hasDerivWithinAt
-  · intro τ hτ
-    rw [interior_Icc] at hτ
-    -- The derivative of the norm has operator norm at most one.
-    have hL : fderiv ℝ (‖·‖) (γ τ - x) (V (γ τ)) ≤ ‖V (γ τ)‖ :=
-      calc fderiv ℝ (‖·‖) (γ τ - x) (V (γ τ))
-          ≤ ‖fderiv ℝ (‖·‖) (γ τ - x)‖ * ‖V (γ τ)‖ :=
-            (Real.le_norm_self _).trans (ContinuousLinearMap.le_opNorm _ _)
-        _ ≤ 1 * ‖V (γ τ)‖ := by
-            gcongr
-            simpa using norm_fderiv_le_of_lipschitz ℝ (f := fun v : E ↦ ‖v‖)
-              (x₀ := γ τ - x) lipschitzWith_one_norm
-        _ = ‖V (γ τ)‖ := one_mul _
-    nlinarith [(hann τ hτ).2]
+    (hdec : ∀ t, fderiv ℝ f (γ t) (V (γ t)) ≤ 0) {s r c m a : ℝ} (hc : 0 ≤ c)
+    (hbar : ∀ w, s < dist w x → dist w x < r → c * ‖V w‖ ≤ -fderiv ℝ f w (V w))
+    (hm : ∀ t, m ≤ f (γ t)) (has : dist (γ a) x ≤ s) (hfa : f (γ a) < m + c * (r - s))
+    {t : ℝ} (ht : a ≤ t) :
+    dist (γ t) x ≤ r := by
+  have hcontD : Continuous fun τ ↦ dist (γ τ) x := hγ.continuous.dist continuous_const
+  have hanti : Antitone fun τ ↦ f (γ τ) :=
+    antitone_of_hasDerivAt_nonpos (fun τ ↦ (hf τ).hasFDerivAt.comp_hasDerivAt τ (hγ τ)) hdec
+  by_contra! hcon
+  -- `b` is the first time after `a` at which the trajectory reaches distance `r`.
+  set A : Set ℝ := {τ ∈ Icc a t | r ≤ dist (γ τ) x}
+  have hAbdd : BddBelow A := ⟨a, fun τ hτ ↦ hτ.1.1⟩
+  have hbA : sInf A ∈ A :=
+    (isClosed_Icc.inter (isClosed_le continuous_const hcontD)).csInf_mem
+      ⟨t, ⟨ht, le_rfl⟩, hcon.le⟩ hAbdd
+  set b := sInf A
+  have hbefore : ∀ τ, a ≤ τ → τ < b → dist (γ τ) x < r := fun τ h0 hτ ↦ by
+    by_contra! hh
+    exact (not_le.2 hτ) (csInf_le hAbdd ⟨⟨h0, hτ.le.trans hbA.1.2⟩, hh⟩)
+  -- Between `a` and `b` the trajectory crosses the annulus, losing `c * (r - s)` of `f`.
+  have hcross := TauCeti.mul_sub_le_sub_of_dist_le_of_le_dist hbA.1.1 hγ.continuous.continuousOn
+    (continuous_iff_continuousAt.2 fun τ ↦
+      (hf τ).continuousAt.comp hγ.continuous.continuousAt).continuousOn (hanti.antitoneOn _)
+    (fun τ _ ↦ hγ τ) (fun τ _ ↦ hf τ) hc hbar has (fun τ hτ ↦ hbefore τ hτ.1 hτ.2) hbA.2
+  linarith [hm b]
 
 omit [CompleteSpace E] in
 /-- **An energy barrier confines stable trajectories of a gradient-like field.** Let the orbit of
@@ -265,47 +272,12 @@ theorem dist_le_of_mem_stableSet_of_isIntegralCurve {V : E → E}
     (hbar : ∀ w, s < dist w x → dist w x < r → c * ‖V w‖ ≤ -fderiv ℝ f w (V w))
     (hzs : dist z x ≤ s) (hfz : f z < f x + c * (r - s)) {t : ℝ} (ht : 0 ≤ t) :
     dist (φ t z) x ≤ r := by
-  set γ : ℝ → E := fun τ ↦ φ τ z
-  have hcontD : Continuous fun τ ↦ dist (γ τ) x := hφ.continuous.dist continuous_const
-  have hγ0 : γ 0 = z := φ.map_zero_apply z
   -- Along the orbit, `f` decreases towards its limiting value `f x`.
-  have hanti : Antitone fun τ ↦ f (γ τ) :=
+  have hanti : Antitone fun τ ↦ f (φ τ z) :=
     antitone_of_hasDerivAt_nonpos (fun τ ↦ (hf τ).hasFDerivAt.comp_hasDerivAt τ (hφ τ)) hdec
-  have hlow : ∀ τ, f x ≤ f (γ τ) :=
-    hanti.le_of_tendsto (hfx.tendsto.comp (mem_stableSet.1 hz))
-  by_contra! hcon
-  -- `b` is the first time at which the trajectory reaches distance `r`.
-  set A : Set ℝ := {τ ∈ Icc 0 t | r ≤ dist (γ τ) x}
-  have hAbdd : BddBelow A := ⟨0, fun τ hτ ↦ hτ.1.1⟩
-  have hbA : sInf A ∈ A :=
-    (isClosed_Icc.inter (isClosed_le continuous_const hcontD)).csInf_mem
-      ⟨t, ⟨ht, le_rfl⟩, hcon.le⟩ hAbdd
-  set b := sInf A
-  have hbefore : ∀ τ, 0 ≤ τ → τ < b → dist (γ τ) x < r := fun τ h0 hτ ↦ by
-    by_contra! hh
-    exact (not_le.2 hτ) (csInf_le hAbdd ⟨⟨h0, hτ.le.trans hbA.1.2⟩, hh⟩)
-  -- `a` is the last time before `b` at which the trajectory is within distance `s`.
-  set B : Set ℝ := {τ ∈ Icc 0 b | dist (γ τ) x ≤ s}
-  have hBbdd : BddAbove B := ⟨b, fun τ hτ ↦ hτ.1.2⟩
-  have haB : sSup B ∈ B :=
-    (isClosed_Icc.inter (isClosed_le hcontD continuous_const)).csSup_mem
-      ⟨0, ⟨le_rfl, hbA.1.1⟩, by rw [Set.mem_ofPred_eq, hγ0]; exact hzs⟩ hBbdd
-  set a := sSup B
-  have hafter : ∀ τ, a < τ → τ ≤ b → s < dist (γ τ) x := fun τ hτ hτb ↦ by
-    by_contra! hh
-    exact (not_le.2 hτ) (le_csSup hBbdd ⟨⟨haB.1.1.trans hτ.le, hτb⟩, hh⟩)
-  -- Between `a` and `b` the trajectory crosses the annulus, losing `c * (r - s)` of `f`.
-  have hs0 : 0 ≤ s := dist_nonneg.trans hzs
-  have hF := antitoneOn_add_mul_dist hφ hf hc (x := x) (fun τ hτ ↦
-    ⟨fun hEq ↦ by linarith [hafter τ hτ.1 hτ.2.le, dist_eq_zero.2 hEq],
-      hbar _ (hafter τ hτ.1 hτ.2.le) (hbefore τ (haB.1.1.trans hτ.1.le) hτ.2)⟩)
-    ⟨le_rfl, haB.1.2⟩ ⟨haB.1.2, le_rfl⟩ haB.1.2
-  have hfa : f (γ a) ≤ f z := by
-    rw [← hγ0]
-    exact hanti haB.1.1
-  have hcb : c * r ≤ c * dist (γ b) x := mul_le_mul_of_nonneg_left hbA.2 hc
-  have hca : c * dist (γ a) x ≤ c * s := mul_le_mul_of_nonneg_left haB.2 hc
-  linarith [hlow b]
+  refine hφ.dist_le_of_lt_add_mul hf hdec hc hbar
+    (hanti.le_of_tendsto (hfx.tendsto.comp (mem_stableSet.1 hz))) ?_ ?_ ht <;>
+    rwa [φ.map_zero_apply]
 
 omit [CompleteSpace E] in
 /-- **An energy barrier confines unstable trajectories of a gradient-like field.** The
@@ -345,16 +317,10 @@ theorem IsNegativeGradient.dist_le_of_mem_stableSet (hφ : IsNegativeGradient φ
     (hz : z ∈ stableSet φ x) (hf : ∀ t, DifferentiableAt ℝ f (φ t z)) (hfx : ContinuousAt f x)
     {s r c : ℝ} (hc : 0 ≤ c) (hgrad : ∀ w, s < dist w x → dist w x < r → c ≤ ‖∇ f w‖)
     (hzs : dist z x ≤ s) (hfz : f z < f x + c * (r - s)) {t : ℝ} (ht : 0 ≤ t) :
-    dist (φ t z) x ≤ r := by
-  -- Along `-∇ f` the function decreases at the rate `‖∇ f‖ ^ 2 = ‖∇ f‖ * ‖-∇ f‖`.
-  have hrate (w : E) : -fderiv ℝ f w (-∇ f w) = ‖∇ f w‖ * ‖-∇ f w‖ := by
-    rw [map_neg, neg_neg, ← inner_gradient_left, real_inner_self_eq_norm_sq, norm_neg, sq]
-  refine dist_le_of_mem_stableSet_of_isIntegralCurve (hφ.isIntegralCurve z) hz hf hfx
-    (fun τ ↦ ?_) hc (fun w h₁ h₂ ↦ ?_) hzs hfz ht
-  · have := hrate (φ τ z)
-    nlinarith [norm_nonneg (∇ f (φ τ z)), norm_nonneg (-∇ f (φ τ z))]
-  · rw [hrate]
-    exact mul_le_mul_of_nonneg_right (hgrad w h₁ h₂) (norm_nonneg _)
+    dist (φ t z) x ≤ r :=
+  dist_le_of_mem_stableSet_of_isIntegralCurve (hφ.isIntegralCurve z) hz hf hfx
+    (fun _ ↦ TauCeti.fderiv_apply_neg_gradient_nonpos _ _) hc
+    (fun w h₁ h₂ ↦ TauCeti.mul_norm_neg_gradient_le_neg_fderiv (hgrad w h₁ h₂)) hzs hfz ht
 
 /-- **An energy barrier confines unstable trajectories.** The backward-time counterpart of
 `Flow.IsNegativeGradient.dist_le_of_mem_stableSet`: if `‖∇ f‖ ≥ c` on the open annulus
@@ -372,5 +338,26 @@ theorem IsNegativeGradient.dist_le_of_mem_unstableSet (hφ : IsNegativeGradient 
       (fun t ↦ by simpa only [_root_.Flow.reverse_apply] using (hf (-t)).neg) hfx.neg hc
       (fun w h₁ h₂ ↦ by simpa only [hneg, norm_neg] using hgrad w h₁ h₂) hzs
       (by simp only [Pi.neg_apply]; linarith) (neg_nonneg.2 ht)
+
+/-- **An energy barrier confines connecting trajectories.** Let `γ` be a negative gradient
+trajectory of `f` from `p` to `q`, along which `f` is differentiable, with `f` continuous at `p`
+and `q`, and suppose that `‖∇ f‖ ≥ c` on the open annulus `s < dist w x < r`. If `p` lies within
+distance `s` of `x` and the energy `f p - f q` of `γ` is less than `c * (r - s)`, then `γ` stays in
+the closed ball of radius `r` about `x`: it starts in the ball of radius `s`, and leaving the ball
+of radius `r` would cost more energy than it has. -/
+theorem _root_.IsIntegralCurve.dist_le_of_sub_lt_mul {γ : ℝ → E}
+    (hγ : IsIntegralCurve γ (fun _ w ↦ -∇ f w)) (hf : ∀ t, DifferentiableAt ℝ f (γ t))
+    (hfp : ContinuousAt f p) (hfq : ContinuousAt f q) (hp : Tendsto γ atBot (𝓝 p))
+    (hq : Tendsto γ atTop (𝓝 q)) {s r c : ℝ} (hc : 0 ≤ c)
+    (hgrad : ∀ w, s < dist w x → dist w x < r → c ≤ ‖∇ f w‖) (hps : dist p x < s)
+    (henergy : f p - f q < c * (r - s)) (t : ℝ) :
+    dist (γ t) x ≤ r := by
+  have hI := hγ.mem_Icc_comp_neg_gradient hf hfp hfq hp hq
+  -- A time `a ≤ t` at which `γ` is within distance `s` of `x`, close to its start `p`.
+  obtain ⟨a, has, hat⟩ := (((hp.dist tendsto_const_nhds).eventually (gt_mem_nhds hps)).and
+    (eventually_le_atBot t)).exists
+  exact hγ.dist_le_of_lt_add_mul hf (fun _ ↦ TauCeti.fderiv_apply_neg_gradient_nonpos _ _) hc
+    (fun w h₁ h₂ ↦ TauCeti.mul_norm_neg_gradient_le_neg_fderiv (hgrad w h₁ h₂))
+    (fun τ ↦ (hI τ).1) has.le (by linarith [(hI a).2]) hat
 
 end Flow

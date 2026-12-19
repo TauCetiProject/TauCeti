@@ -45,6 +45,8 @@ multiple of `ω_V(g) vac`.
 * `TauCeti.WeilData.dataWeilRep_ofFinite_eq_self`: if moreover `g ∈ K₀`, then `ω_V(g) f = f`.
 * `TauCeti.WeilData.dataWeilRep_ofFinite_dataVacuum_eq_finsum`: `ω_V(g) vac` as a sum over
   `Ôⁿ / (Ôⁿ ∩ g⁻¹Ôⁿ)`.
+* `TauCeti.WeilData.dataWeilRep_ofFinite_finHeisenbergOp_smul_dataVacuum_eq_finsum`:
+  `ω_V(g) (ϱ_f(x) (c • vac))` as `Δ_f(g⁻¹)⁻¹ • ϱ_f(g x) (Σ_q ϱ_f(g (r q)) (c • vac))`.
 * `TauCeti.WeilData.dataWeilRep_ofFinite_mem_finitePart`,
   `TauCeti.WeilData.eventually_dataWeilRep_ofFinite_eq_self`,
   `TauCeti.WeilData.exists_eq_smul_dataWeilRep_ofFinite_dataVacuum`: `𝒮_f(V)` is stable under
@@ -63,6 +65,12 @@ descends from https://github.com/lsernau/grh-lean). There `ω` integral at `S` c
 through the component of `g` on `S ∪ conj S`; here through the cut of `g_f` along `S ∪ conj S`
 (`TauCeti.finiteAdelicUnitaryGroup.cut`), and the sum over the cosets is computed with
 `MeasureTheory.card_smul_setIntegral_eq_measureReal_smul_sum`.
+
+`dataWeilRep_ofFinite_finHeisenbergOp_smul_dataVacuum_eq_finsum` is adapted from
+`New.Parameters.omega_finHeisenbergOp_intVacuum` in
+`grh/src/New/Derivatives/Vacuum/JetIntegrality.lean` of
+[grh-lean](https://github.com/lsernau/grh-lean) (commit `72fead1`, Apache 2.0, Copyright 2026
+Anthropic, PBC), generalized from the integral vacuum to any scalar multiple `c • W.dataVacuum s`.
 -/
 
 public section
@@ -290,6 +298,42 @@ theorem dataWeilRep_ofFinite_dataVacuum_eq_finsum (g : finiteAdelicUnitaryGroup 
     norm_finMultiplier_sq_eq_relIndexLattice, ← Nat.cast_smul_eq_nsmul ℂ, smul_smul,
     Complex.ofReal_natCast, div_mul_cancel₀ _
       (Nat.cast_ne_zero.2 (finiteAdelicUnitaryGroup.relIndexLattice_ne_zero g))]
+
+/-- **The Weil operator on a Heisenberg translate of a scaled vacuum**: for `g ∈ G_f`,
+`x ∈ 𝔸_fⁿ`, `c ∈ ℂ`, and representatives `r q ∈ Ôⁿ` of the classes `q ∈ Ôⁿ / (Ôⁿ ∩ g⁻¹Ôⁿ)`,
+`ω_V(g) (ϱ_f(x) (c • vac)) = Δ_f(g⁻¹)⁻¹ • ϱ_f(g x) (Σ_q ϱ_f(g (r q)) (c • vac))`. -/
+theorem dataWeilRep_ofFinite_finHeisenbergOp_smul_dataVacuum_eq_finsum
+    (g : finiteAdelicUnitaryGroup E n) (x : n → 𝔸ᶠ[E]) (c : ℂ)
+    {r : Ôⁿ ⧸ (Ôⁿ.comap
+      ((g : GL n 𝔸ᶠ[E]) : Matrix n n 𝔸ᶠ[E]).mulVecLin.toAddMonoidHom).addSubgroupOf Ôⁿ → Ôⁿ}
+    (hr : ∀ q, (r q : Ôⁿ ⧸ (Ôⁿ.comap
+      ((g : GL n 𝔸ᶠ[E]) : Matrix n n 𝔸ᶠ[E]).mulVecLin.toAddMonoidHom).addSubgroupOf Ôⁿ) = q) :
+    W.dataWeilRep s h₄ h₇ (adelicUnitaryGroup.ofFinite E s g)
+        (W.finHeisenbergOp s x (c • W.dataVacuum s)) =
+      (W.finMultiplier (g : GL n 𝔸ᶠ[E])⁻¹)⁻¹ •
+        W.finHeisenbergOp s (g • x)
+          (∑ᶠ q, W.finHeisenbergOp s (g • (r q : n → 𝔸ᶠ[E])) (c • W.dataVacuum s)) := by
+  have hcoeff : W.finMultiplier (g : GL n 𝔸ᶠ[E]) /
+      ((‖W.finMultiplier (g : GL n 𝔸ᶠ[E])‖ ^ 2 : ℝ) : ℂ) =
+      (W.finMultiplier (g : GL n 𝔸ᶠ[E])⁻¹)⁻¹ := by
+    rw [W.finMultiplier_coe_inv, Complex.ofReal_pow, ← Complex.mul_conj',
+      div_mul_cancel_left₀ (W.finMultiplier_ne_zero _)]
+  calc W.dataWeilRep s h₄ h₇ (adelicUnitaryGroup.ofFinite E s g)
+        (W.finHeisenbergOp s x (c • W.dataVacuum s))
+      = W.finHeisenbergOp s (g • x)
+          (W.dataWeilRep s h₄ h₇ (adelicUnitaryGroup.ofFinite E s g) (c • W.dataVacuum s)) := by
+        rw [dataWeilRep_finHeisenbergOp, adelicUnitaryGroup.finitePart_ofFinite]
+    _ = W.finHeisenbergOp s (g • x)
+          (c • ((W.finMultiplier (g : GL n 𝔸ᶠ[E])⁻¹)⁻¹ •
+            ∑ᶠ q, W.finHeisenbergOp s (g • (r q : n → 𝔸ᶠ[E])) (W.dataVacuum s))) := by
+        rw [map_smul, W.dataWeilRep_ofFinite_dataVacuum_eq_finsum h₄ h₇ g hr, hcoeff]
+    _ = (W.finMultiplier (g : GL n 𝔸ᶠ[E])⁻¹)⁻¹ • W.finHeisenbergOp s (g • x)
+          (c • ∑ᶠ q, W.finHeisenbergOp s (g • (r q : n → 𝔸ᶠ[E])) (W.dataVacuum s)) := by
+        rw [smul_comm c, map_smul]
+    _ = (W.finMultiplier (g : GL n 𝔸ᶠ[E])⁻¹)⁻¹ • W.finHeisenbergOp s (g • x)
+          (∑ᶠ q, W.finHeisenbergOp s (g • (r q : n → 𝔸ᶠ[E])) (c • W.dataVacuum s)) := by
+        congr 2
+        simp only [smul_finsum, map_smul]
 
 /-! ### The finite part -/
 

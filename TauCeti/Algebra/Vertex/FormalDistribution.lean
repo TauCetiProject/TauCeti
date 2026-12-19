@@ -24,6 +24,9 @@ abelian group, with no division or characteristic hypothesis.
 Every distribution killed by `(z-w)^N` has a unique expansion in these terms for `j < N`.
 The coefficient of the `j`th term is exactly `Res_z (z-w)^j c`. Applied to the commutator of
 native vertex operators, this gives the formal delta expansion of mutual locality.
+A local distribution whose coefficients eventually vanish on each integer antidiagonal is zero.
+The threshold may depend on the antidiagonal; no uniform bound or characteristic assumption
+is needed.
 No multiplication of arbitrary distributions or convergence of infinite sums is asserted.
 
 ## References
@@ -124,6 +127,35 @@ theorem eq_deltaTerm_zero_of_mulSub_eq_zero {c : FormalDistribution M}
       simpa only [h₃] using h.symm.trans (ih s)
   ext m n
   simpa using hline m (m + n)
+
+/-- A local distribution with eventually zero coefficients on every antidiagonal is zero. -/
+theorem eq_zero_of_mulSub_pow_eq_zero_of_antidiagonal_tail
+    {c : FormalDistribution M} {N : ℕ} (hc : (mulSub ^ N) c = 0)
+    (ht : ∀ s : ℤ, ∃ B : ℤ, ∀ n : ℤ, B ≤ n → c (s - n) n = 0) : c = 0 := by
+  have hfirst {d : FormalDistribution M} (hd : mulSub d = 0)
+      (htd : ∀ s : ℤ, ∃ B : ℤ, ∀ n : ℤ, B ≤ n → d (s - n) n = 0) : d = 0 := by
+    have hline (m n : ℤ) : d m n = d 0 (m + n) := by
+      simpa using congrFun (congrFun (eq_deltaTerm_zero_of_mulSub_eq_zero hd) m) n
+    ext m n
+    obtain ⟨B, hB⟩ := htd (m + n)
+    have hz : d 0 (m + n) = 0 := by
+      have h := (hline (m + n - B) B).symm.trans (hB B le_rfl)
+      simpa only [sub_add_cancel] using h
+    exact (hline m n).trans hz
+  induction N generalizing c with
+  | zero => simpa using hc
+  | succ N ih =>
+    have hnext : (mulSub ^ N) (mulSub c) = 0 := by
+      simpa [pow_succ] using hc
+    have htail : ∀ s : ℤ, ∃ B : ℤ, ∀ n : ℤ, B ≤ n →
+        mulSub c (s - n) n = 0 := by
+      intro s
+      obtain ⟨B, hB⟩ := ht (s + 1)
+      refine ⟨B, fun n hn ↦ ?_⟩
+      have h₁ : s - n + 1 = s + 1 - n := by omega
+      have h₂ : s - n = s + 1 - (n + 1) := by omega
+      rw [mulSub_apply, h₁, h₂, hB n hn, hB (n + 1) (by omega), sub_self]
+    exact hfirst (ih hnext htail) ht
 
 /-- Residues extract the coefficient of the matching delta derivative. -/
 @[simp]

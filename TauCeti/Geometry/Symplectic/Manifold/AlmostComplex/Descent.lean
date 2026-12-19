@@ -9,6 +9,7 @@ public import Mathlib.Geometry.Manifold.LocalDiffeomorph
 public import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.Pullback
 public import TauCeti.Geometry.Symplectic.Manifold.JHolomorphic
 public import TauCeti.Geometry.Symplectic.Manifold.TwoForm
+import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.Glue
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.MFDeriv
 import TauCeti.Geometry.Manifold.MFDeriv.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
@@ -22,7 +23,8 @@ structure `J` on `M` descends to `N` when it is compatible with the identificati
 makes: whenever two tangent vectors `v` at `x` and `v'` at `x'` have the same image under the
 differentials of `q`, so do `J v` and `J v'`. The descended structure
 `TauCeti.SmoothAlmostComplexStructure.descend` is then the unique almost complex structure `K` on
-`N` making every differential of `q` complex linear, `K (dq v) = dq (J v)`. Smoothness is checked
+`N` making every differential of `q` complex linear, `K (dq v) = dq (J v)`. It is the gluing
+`TauCeti.SmoothAlmostComplexStructure.glue` along the single map `q`, whose smoothness is checked
 through a smooth local inverse of `q`, so completeness of the source model space is not required.
 
 The usual source of the compatibility hypothesis is a family of deck transformations: if every
@@ -118,15 +120,9 @@ theorem mfderiv_apply_eq_of_deck
     (hvv' : mfderiv I I' q x v = mfderiv I I' q x' v') :
     mfderiv I I' q x (J x v) = mfderiv I I' q x' (J x' v') := by
   subst hgx
-  have hq := mdifferentiableAt_of_mfderiv_injective hinj
-  -- The chain rule for `q ∘ g = q` identifies `dq_x` with `dq_{g x} ∘ dg_x`.
-  have hchain (w : TangentSpace I x) :
-      mfderiv I I' q x w = mfderiv I I' q (g x) (mfderiv I I g x w) :=
-    (mfderiv_apply_mfderiv_of_eventuallyEq_comp (.of_eq hqg) hq hg w).symm
-  -- Injectivity of `dq_{g x}` identifies `v'` with `dg_x v`.
-  have hv' : v' = mfderiv I I g x v :=
-    hinj (by rw [← hvv', hchain])
-  rw [hv', hchain, hgJ]
+  exact (mfderiv_apply_eq_of_eventuallyEq_comp J J (.of_eq hqg)
+    (isPseudoholomorphicAt_iff_mfderiv.2 ⟨hg, hgJ⟩) (mdifferentiableAt_of_mfderiv_injective hinj)
+    hinj v' v hvv'.symm).symm
 
 /-- Deck transformations commuting with `J` make `J` compatible with the identifications of `q`
 along the equivalence relation they generate: if each step `R x x'` is realized by a map `g` with
@@ -161,104 +157,7 @@ variable (hq : IsLocalDiffeomorph I I' ∞ q) (hsurj : Surjective q)
     mfderiv I I' q x v = mfderiv I I' q x' v' →
       mfderiv I I' q x (J x v) = mfderiv I I' q x' (J x' v'))
 
-/-- The endomorphism `dq_x ∘ J_x ∘ dq_x⁻¹` of the tangent space at `y`, read at the chosen preimage
-`x` of `y`. Tangent spaces of `N` are all the model space, so this is an endomorphism of the tangent
-space at `y` even though it is built at `q x`. -/
-private def descendEndomorphism (y : N) : TangentSpace I' y →L[ℝ] TangentSpace I' y :=
-  (mfderiv I I' q (surjInv hsurj y)).comp ((J.toEndomorphism (surjInv hsurj y)).comp
-    (hq.mfderivToContinuousLinearEquiv (by simp) (surjInv hsurj y)).symm.toContinuousLinearMap)
-
-private theorem descendEndomorphism_apply (y : N) (w : TangentSpace I' y) :
-    descendEndomorphism hq hsurj J y w =
-      mfderiv I I' q (surjInv hsurj y) (J (surjInv hsurj y)
-        ((hq.mfderivToContinuousLinearEquiv (by simp) (surjInv hsurj y)).symm w)) :=
-  (rfl)
-
-include hJ in
-private theorem descendEndomorphism_apply_mfderiv (x : M) (v : TangentSpace I x) :
-    descendEndomorphism hq hsurj J (q x) (mfderiv I I' q x v) = mfderiv I I' q x (J x v) := by
-  set x₀ := surjInv hsurj (q x)
-  set D := hq.mfderivToContinuousLinearEquiv (by simp) x₀
-  have hx₀ : q x₀ = q x := surjInv_eq hsurj (q x)
-  have hD : mfderiv I I' q x₀ (D.symm (mfderiv I I' q x v)) = mfderiv I I' q x v := by
-    rw [← IsLocalDiffeomorph.mfderivToContinuousLinearEquiv_coe hq (by simp) x₀]
-    exact D.apply_symm_apply _
-  rw [descendEndomorphism_apply]
-  exact hJ _ v hx₀ hD
-
-include hJ in
-private theorem descendEndomorphism_comp_square (y : N) :
-    (descendEndomorphism hq hsurj J y).comp (descendEndomorphism hq hsurj J y) =
-      -ContinuousLinearMap.id ℝ _ := by
-  obtain ⟨x, rfl⟩ := hsurj y
-  ext w
-  obtain ⟨v, rfl⟩ := (hq.isInvertible_mfderiv (by simp) x).surjective w
-  simp only [ContinuousLinearMap.comp_apply, descendEndomorphism_apply_mfderiv hq hsurj J hJ,
-    apply_apply, map_neg, _root_.neg_apply, ContinuousLinearMap.id_apply]
-
 variable [FiniteDimensional ℝ E'] [IsManifold I' ∞ N]
-
-section Family
-
-variable {EΛ HΛ Λ : Type*} [NormedAddCommGroup EΛ] [NormedSpace ℝ EΛ] [TopologicalSpace HΛ]
-  {IΛ : ModelWithCorners ℝ EΛ HΛ} [TopologicalSpace Λ] [ChartedSpace HΛ Λ]
-
-/-- For a family `K λ` of `q`-compatible structures depending smoothly on a parameter in `Λ`, the
-descended endomorphisms depend smoothly on the parameter and the point. -/
-private theorem contMDiff_descendEndomorphism_family {K : Λ → SmoothAlmostComplexStructure I M}
-    (hK : ∀ (l : Λ) ⦃x x' : M⦄ (v : TangentSpace I x) (v' : TangentSpace I x'), q x = q x' →
-      mfderiv I I' q x v = mfderiv I I' q x' v' →
-        mfderiv I I' q x (K l x v) = mfderiv I I' q x' (K l x' v'))
-    (hKs : ContMDiff (IΛ.prod I) (I.prod 𝓘(ℝ, E →L[ℝ] E)) ∞
-      (fun r : Λ × M ↦ TotalSpace.mk' (E →L[ℝ] E)
-        (E := fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x) r.2
-        ((K r.1).toEndomorphism r.2))) :
-    ContMDiff (IΛ.prod I') (I'.prod 𝓘(ℝ, E' →L[ℝ] E')) ∞
-      (fun r : Λ × N ↦ TotalSpace.mk' (E' →L[ℝ] E')
-        (E := fun y : N ↦ TangentSpace I' y →L[ℝ] TangentSpace I' y) r.2
-        (descendEndomorphism hq hsurj (K r.1) r.2)) := by
-  refine (TauCeti.contMDiff_hom_bundle_prod_iff _).2 fun ⟨l₀, w₀⟩ ↦ ?_
-  obtain ⟨x₀, hx₀q⟩ := hsurj w₀.proj
-  have hx₀ := hq x₀
-  set s := hx₀.localInverse
-  -- Read near `w₀` through the local inverse `s`: `K' l w = dq (K l (ds w))`.
-  have hs : ContMDiffAt I' I ∞ s w₀.proj := hx₀q ▸ hx₀.contMDiffAt_localInverse
-  have hTs : ContMDiffAt I'.tangent I.tangent ∞ (tangentMap I' I s) w₀ :=
-    hs.contMDiffAt_tangentMap (by simp)
-  have hA : ContMDiffAt (IΛ.prod I'.tangent) (IΛ.prod I.tangent) ∞
-      (fun r : Λ × TangentBundle I' N ↦ (r.1, tangentMap I' I s r.2)) (l₀, w₀) :=
-    contMDiffAt_fst.prodMk (hTs.comp (l₀, w₀) contMDiffAt_snd)
-  have hK' : ContMDiff (IΛ.prod I.tangent) I.tangent ∞
-      (fun r : Λ × TangentBundle I M ↦ TotalSpace.mk' E r.2.proj (K r.1 r.2.proj r.2.snd)) :=
-    (hKs.comp (contMDiff_fst.prodMk ((contMDiff_proj (TangentSpace I)).comp
-      contMDiff_snd))).clm_bundle_apply contMDiff_snd
-  have hC := ((hq.contMDiff.contMDiff_tangentMap (m := ∞) (by simp)).contMDiffAt).comp (l₀, w₀)
-    ((hK' _).comp (l₀, w₀) hA)
-  refine hC.congr_of_eventuallyEq ?_
-  have hev : ∀ᶠ r : Λ × TangentBundle I' N in 𝓝 (l₀, w₀), r.2.proj ∈ hx₀.localInverse.source :=
-    ((FiberBundle.continuous_proj E' (TangentSpace I')).comp
-      continuous_snd).continuousAt.preimage_mem_nhds (hx₀.localInverse_open_source.mem_nhds (by
-        simpa only [Function.comp_apply, ← hx₀q] using hx₀.localInverse_mem_source))
-  filter_upwards [hev] with ⟨l, z, V⟩ hz
-  have hqs : q (s z) = z := hx₀.localInverse_right_inv hz
-  have key (y : M) (v : TangentSpace I y) (hy : q y = z) (hv : mfderiv I I' q y v = V) :
-      (⟨z, descendEndomorphism hq hsurj (K l) z V⟩ : TangentBundle I' N) =
-        ⟨q y, mfderiv I I' q y (K l y v)⟩ := by
-    subst hy
-    rw [← hv, descendEndomorphism_apply_mfderiv hq hsurj (K l) (hK l)]
-  exact key (s z) _ hqs (hx₀.mfderiv_apply_mfderiv_localInverse_apply (by simp) hz V)
-
-end Family
-
-include hJ in
-private theorem contMDiff_descendEndomorphism :
-    ContMDiff I' (I'.prod 𝓘(ℝ, E' →L[ℝ] E')) ∞
-      (fun y ↦ TotalSpace.mk' (E' →L[ℝ] E')
-        (E := fun y : N ↦ TangentSpace I' y →L[ℝ] TangentSpace I' y) y
-        (descendEndomorphism hq hsurj J y)) :=
-  -- This is the case of the constant family, with parameter in `N` itself.
-  (contMDiff_descendEndomorphism_family hq hsurj (IΛ := I') (K := fun _ : N ↦ J) (fun _ ↦ hJ)
-    (J.toEndomorphism.contMDiff.comp contMDiff_snd)).comp (contMDiff_id.prodMk contMDiff_id)
 
 /-- The almost complex structure on `N` induced by a smooth almost complex structure `J` on `M`
 along a surjective smooth local diffeomorphism `q : M → N`, provided that `J` respects the
@@ -266,9 +165,10 @@ identifications of `q`: tangent vectors with the same image under the differenti
 sent by `J` to vectors with the same image. It is characterized by `K (dq v) = dq (J v)`
 (`TauCeti.SmoothAlmostComplexStructure.descend_apply_mfderiv`,
 `TauCeti.SmoothAlmostComplexStructure.eq_descend_iff`). -/
-def descend : SmoothAlmostComplexStructure I' N where
-  toEndomorphism := ⟨descendEndomorphism hq hsurj J, contMDiff_descendEndomorphism hq hsurj J hJ⟩
-  square_neg := descendEndomorphism_comp_square hq hsurj J hJ
+def descend : SmoothAlmostComplexStructure I' N :=
+  glue (M := fun _ : Unit ↦ M) (q := fun _ ↦ q) (fun _ ↦ Set.univ)
+    (fun _ ↦ hq.isLocalDiffeomorphOn _) (fun y ↦ ⟨(), (hsurj y).imp fun _ hx ↦ ⟨trivial, hx⟩⟩)
+    (fun _ ↦ J) (fun _ _ _ _ _ _ hxx' v v' hvv' ↦ hJ v v' hxx' hvv') fun _ ↦ isOpen_univ
 
 /-- For a family `K λ` of `q`-compatible smooth almost complex structures depending smoothly on a
 parameter `λ` in a manifold `Λ`, the descended structures depend smoothly on the parameter:
@@ -288,38 +188,37 @@ theorem contMDiff_descend_family {EΛ HΛ Λ : Type*} [NormedAddCommGroup EΛ] [
       (fun r : Λ × N ↦ TotalSpace.mk' (E' →L[ℝ] E')
         (E := fun y : N ↦ TangentSpace I' y →L[ℝ] TangentSpace I' y) r.2
         ((descend hq hsurj (K r.1) (hK r.1)).toEndomorphism r.2)) :=
-  contMDiff_descendEndomorphism_family hq hsurj hK hKs
+  contMDiff_glue_family (M := fun _ : Unit ↦ M) (q := fun _ ↦ q) _ _ _ _ (K := fun l _ ↦ K l)
+    (fun l _ _ _ _ _ _ hxx' v v' hvv' ↦ hK l v v' hxx' hvv') fun _ ↦ hKs
 
 /-- Every differential of `q` is complex linear for `J` and its descent:
 `K (dq v) = dq (J v)`. -/
 @[simp]
 theorem descend_apply_mfderiv (x : M) (v : TangentSpace I x) :
     descend hq hsurj J hJ (q x) (mfderiv I I' q x v) = mfderiv I I' q x (J x v) :=
-  descendEndomorphism_apply_mfderiv hq hsurj J hJ x v
+  glue_apply_mfderiv (M := fun _ : Unit ↦ M) (q := fun _ ↦ q) _ _ _ _ _ _ (i := ()) trivial v
 
 /-- The descent of `J` is the only almost complex structure on `N` for which every differential of
 `q` is complex linear. -/
 theorem eq_descend_iff (K : SmoothAlmostComplexStructure I' N) :
     K = descend hq hsurj J hJ ↔
       ∀ (x : M) (v : TangentSpace I x),
-        K (q x) (mfderiv I I' q x v) = mfderiv I I' q x (J x v) := by
-  refine ⟨fun h x v ↦ by rw [h, descend_apply_mfderiv], fun h ↦ ext fun y w ↦ ?_⟩
-  obtain ⟨x, rfl⟩ := hsurj y
-  obtain ⟨v, rfl⟩ := (hq.isInvertible_mfderiv (by simp) x).surjective w
-  rw [h, descend_apply_mfderiv]
+        K (q x) (mfderiv I I' q x v) = mfderiv I I' q x (J x v) :=
+  (eq_glue_iff (M := fun _ : Unit ↦ M) (q := fun _ ↦ q) _ _ _ _ _ _ K).trans
+    ⟨fun h x ↦ h () x trivial, fun h _ x _ ↦ h x⟩
 
 /-- The map `q` is pseudoholomorphic from `J` to its descent. -/
 theorem isPseudoholomorphic_descend : IsPseudoholomorphic J (descend hq hsurj J hJ) q :=
-  isPseudoholomorphic_iff.2 fun x ↦ isPseudoholomorphicAt_iff_mfderiv.2
-    ⟨(hq x).mdifferentiableAt (by simp), fun v ↦ (descend_apply_mfderiv hq hsurj J hJ x v).symm⟩
+  isPseudoholomorphic_iff.2 fun x ↦
+    isPseudoholomorphicAt_glue (M := fun _ : Unit ↦ M) (q := fun _ ↦ q) (J := fun _ ↦ J) _ _ _ _ _
+      (i := ()) (x := x) trivial
 
 /-- The descent of `J` is the only almost complex structure on `N` for which `q` is
 pseudoholomorphic from `J`. -/
 theorem eq_descend_iff_isPseudoholomorphic (K : SmoothAlmostComplexStructure I' N) :
-    K = descend hq hsurj J hJ ↔ IsPseudoholomorphic J K q := by
-  refine ⟨fun h ↦ h ▸ isPseudoholomorphic_descend hq hsurj J hJ, fun h ↦ ?_⟩
-  exact (eq_descend_iff hq hsurj J hJ K).2 fun x v ↦
-    ((isPseudoholomorphic_iff.1 h x).mfderiv_apply_commute v).symm
+    K = descend hq hsurj J hJ ↔ IsPseudoholomorphic J K q :=
+  (eq_glue_iff_isPseudoholomorphicAt (M := fun _ : Unit ↦ M) (q := fun _ ↦ q) _ _ _ _ _ _
+    K).trans (isPseudoholomorphic_iff.trans ⟨fun h _ x _ ↦ h x, fun h x ↦ h () x trivial⟩).symm
 
 variable (σ : SmoothTwoForm I' N)
 

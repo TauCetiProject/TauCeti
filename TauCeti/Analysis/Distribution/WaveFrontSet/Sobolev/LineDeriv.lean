@@ -227,11 +227,9 @@ theorem IsMicrolocallySobolevAt.lineDerivOp {s : ℝ} {T : 𝓓'(Ω, ℂ)} {x ξ
     (∂_{v} T).IsMicrolocallySobolevAt (s - 1) x ξ := by
   have hx : x ∈ Ω := h.mem
   obtain ⟨U, hU, Γ, hΓ, hξ, hcone, hL⟩ := h.exists_nhds_cone
-  obtain ⟨ψ, hψ, hψx⟩ := exists_tsupport_subset_apply_eq (n := ⊤)
-    (inter_mem hU (Ω.isOpen.mem_nhds hx)) inter_subset_right (1 : ℂ)
+  obtain ⟨ψ, hψ, hψx⟩ := exists_tsupport_subset_apply_eq (n := ⊤) hU hx (1 : ℂ)
   exact isMicrolocallySobolevAt_iff.2 ⟨ψ, by simp [hψx], Γ, hΓ, hξ, hcone,
-    memLp_one_add_norm_sq_rpow_smul_localFourier_lineDerivOp
-      (fun φ hφ ↦ hL φ (hφ.trans inter_subset_left)) v hψ⟩
+    memLp_one_add_norm_sq_rpow_smul_localFourier_lineDerivOp hL v hψ⟩
 
 /-- An iterated derivative `∂^{m}` of order `n` of a distribution microlocally `H^s` at `(x, ξ)`
 is microlocally `H^(s - n)` there. -/
@@ -268,7 +266,7 @@ theorem IsMicrolocallySobolevAt.sum_smul_smulLeftCLM_iteratedLineDerivOp {s : �
     {T : 𝓓'(Ω, ℂ)} {x ξ : E} (h : T.IsMicrolocallySobolevAt s x ξ) {ι : Type*} (t : Finset ι)
     (c : ι → ℂ) {g : ι → E → ℝ} (hg : ∀ i, ContDiff ℝ ∞ (g i)) {n : ι → ℕ}
     (m : ∀ i, Fin (n i) → E) {k : ℕ} (hk : ∀ i ∈ t, n i ≤ k) :
-    (∑ i ∈ t, c i • Distribution.smulLeftCLM (hg i) (∂^{m i} T)).IsMicrolocallySobolevAt
+    (∑ i ∈ t, c i • Distribution.smulLeftCLM Ω ℂ ⊤ (g i) (∂^{m i} T)).IsMicrolocallySobolevAt
       (s - k) x ξ :=
   IsMicrolocallySobolevAt.sum t h.mem fun i hi ↦
     (((h.iteratedLineDerivOp (m i)).mono (by gcongr; exact hk i hi)).smulLeftCLM (hg i)).smul (c i)
@@ -280,7 +278,7 @@ orders `n i ≤ k`, satisfies `WF_(s - k)(P T) ⊆ WF_s(T)`. -/
 theorem sobolevWaveFrontSet_sum_smul_smulLeftCLM_iteratedLineDerivOp_subset (s : ℝ)
     {ι : Type*} (t : Finset ι) (c : ι → ℂ) {g : ι → E → ℝ} (hg : ∀ i, ContDiff ℝ ∞ (g i))
     {n : ι → ℕ} (m : ∀ i, Fin (n i) → E) {k : ℕ} (hk : ∀ i ∈ t, n i ≤ k) (T : 𝓓'(Ω, ℂ)) :
-    (∑ i ∈ t, c i • smulLeftCLM (hg i) (∂^{m i} T)).sobolevWaveFrontSet (s - k) ⊆
+    (∑ i ∈ t, c i • smulLeftCLM Ω ℂ ⊤ (g i) (∂^{m i} T)).sobolevWaveFrontSet (s - k) ⊆
       T.sobolevWaveFrontSet s :=
   (sobolevWaveFrontSet_sum_subset _ t _).trans <| iUnion₂_subset fun i hi ↦
     (sobolevWaveFrontSet_smul_subset _ _ _).trans <|
@@ -326,7 +324,7 @@ operator `P T = ∑ i ∈ t, c i • g i ∂^(m i) T` with smooth coefficients a
 theorem sobolevSingularSupport_sum_smul_smulLeftCLM_iteratedLineDerivOp_subset (s : ℝ)
     {ι : Type*} (t : Finset ι) (c : ι → ℂ) {g : ι → E → ℝ} (hg : ∀ i, ContDiff ℝ ∞ (g i))
     {n : ι → ℕ} (m : ∀ i, Fin (n i) → E) {k : ℕ} (hk : ∀ i ∈ t, n i ≤ k) (T : 𝓓'(Ω, ℂ)) :
-    (∑ i ∈ t, c i • smulLeftCLM (hg i) (∂^{m i} T)).sobolevSingularSupport (s - k) ⊆
+    (∑ i ∈ t, c i • smulLeftCLM Ω ℂ ⊤ (g i) (∂^{m i} T)).sobolevSingularSupport (s - k) ⊆
       T.sobolevSingularSupport s := by
   rw [← fst_image_sobolevWaveFrontSet, ← fst_image_sobolevWaveFrontSet]
   exact image_mono (sobolevWaveFrontSet_sum_smul_smulLeftCLM_iteratedLineDerivOp_subset s t c hg
@@ -338,7 +336,8 @@ theorem sobolevSingularSupport_sum_smul_smulLeftCLM_iteratedLineDerivOp_subset (
 theorem IsLocallySobolevAt.sum_smul_smulLeftCLM_iteratedLineDerivOp (hT : T.IsLocallySobolevAt s x)
     {ι : Type*} (t : Finset ι) (c : ι → ℂ) {g : ι → E → ℝ} (hg : ∀ i, ContDiff ℝ ∞ (g i))
     {n : ι → ℕ} (m : ∀ i, Fin (n i) → E) {k : ℕ} (hk : ∀ i ∈ t, n i ≤ k) :
-    (∑ i ∈ t, c i • Distribution.smulLeftCLM (hg i) (∂^{m i} T)).IsLocallySobolevAt (s - k) x :=
+    (∑ i ∈ t, c i • Distribution.smulLeftCLM Ω ℂ ⊤ (g i) (∂^{m i} T)).IsLocallySobolevAt
+      (s - k) x :=
   (isLocallySobolevAt_iff_forall_isMicrolocallySobolevAt hT.mem).2 fun ξ _ ↦
     (hT.isMicrolocallySobolevAt ξ).sum_smul_smulLeftCLM_iteratedLineDerivOp t c hg m hk
 

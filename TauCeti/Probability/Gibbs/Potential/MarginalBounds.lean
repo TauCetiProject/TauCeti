@@ -11,9 +11,11 @@ public import TauCeti.Probability.Gibbs.Potential.APriori
 # Finite-window domination for Gibbs measures
 
 If the Hamiltonian in a window lies between `-C` and `C`, the Gibbs distribution of its
-spins is bounded by `exp (2 * C)` times the normalized product of the a priori measure.
-The same bound holds for every Gibbs probability measure of the potential, since its marginal
-is the average of these conditional laws. The bound is uniform in the boundary configuration.
+spins is bounded by `exp (2 * C)` times the normalized product of the a priori measure, the
+measure `TauCeti.Potential.aprioriMarginalBound`.
+The same bound holds for every probability measure invariant under the kernel of the window, in
+particular for every Gibbs probability measure of the potential, since its marginal is the average
+of these conditional laws. The bound is uniform in the boundary configuration.
 
 ## References
 
@@ -26,8 +28,31 @@ open scoped ENNReal
 
 namespace TauCeti.Potential
 
-variable {I E : Type*} [DecidableEq I] [MeasurableSpace E]
-  {Φ : Potential I E} {ρ : Measure E} {D : Finset I}
+variable {I E : Type*} [MeasurableSpace E] {ρ : Measure E} {D : Finset I}
+
+/-- The reference bound `exp (2 * C) • ((ρ ^ D) univ)⁻¹ • ρ ^ D` for the marginal on the window `D`
+of a Gibbs distribution whose Hamiltonian in `D` is at most `C` in absolute value: `exp (2 * C)`
+times the normalized product of the a priori measure. -/
+public noncomputable def aprioriMarginalBound (ρ : Measure E) (D : Finset I) (C : ℝ) :
+    Measure (D → E) :=
+  ENNReal.ofReal (Real.exp (2 * C)) •
+    (((Measure.pi fun _ : D ↦ ρ) univ)⁻¹ • Measure.pi fun _ : D ↦ ρ)
+
+/-- The reference bound is `exp (2 * C)` times the normalized product measure. -/
+public theorem aprioriMarginalBound_def (ρ : Measure E) (D : Finset I) (C : ℝ) :
+    aprioriMarginalBound ρ D C = ENNReal.ofReal (Real.exp (2 * C)) •
+      (((Measure.pi fun _ : D ↦ ρ) univ)⁻¹ • Measure.pi fun _ : D ↦ ρ) :=
+  (rfl)
+
+/-- The reference bound is a finite measure, for every a priori measure: the product measure is
+normalized to mass at most one. -/
+public instance isFiniteMeasure_aprioriMarginalBound (C : ℝ) :
+    IsFiniteMeasure (aprioriMarginalBound ρ D C) := by
+  constructor
+  rw [aprioriMarginalBound_def, _root_.smul_apply, smul_eq_mul]
+  exact ENNReal.mul_lt_top ENNReal.ofReal_lt_top (measure_lt_top _ _)
+
+variable [DecidableEq I] {Φ : Potential I E}
 
 /-- An upper bound for the Hamiltonian on the configurations with a fixed exterior gives a
 lower bound for the partition function by a multiple of the product reference mass. -/
@@ -44,8 +69,7 @@ reference measure. -/
 public theorem map_restrict_gibbsDistributionWith_le {ω : I → E} {C : ℝ}
     (hH : ∀ ζ : D → E, |Φ.hamiltonian D (updateFinset ω D ζ)| ≤ C) :
     (Φ.gibbsDistributionWith ρ D ω).map (D.restrict (π := fun _ ↦ E)) ≤
-      ENNReal.ofReal (Real.exp (2 * C)) •
-        (((Measure.pi fun _ : D ↦ ρ) univ)⁻¹ • Measure.pi fun _ : D ↦ ρ) := by
+      aprioriMarginalBound ρ D C := by
   let P := Measure.pi fun _ : D ↦ ρ
   let c := ENNReal.ofReal (Real.exp C)
   let d := ENNReal.ofReal (Real.exp (-C))
@@ -64,7 +88,7 @@ public theorem map_restrict_gibbsDistributionWith_le {ω : I → E} {C : ℝ}
     refine withDensity_mono (ae_of_all _ fun ζ ↦
       ENNReal.ofReal_le_ofReal (Real.exp_le_exp.2 ?_))
     exact (neg_le_abs _).trans (hH ζ)
-  rw [Φ.map_restrict_gibbsDistributionWith ρ D ω]
+  rw [Φ.map_restrict_gibbsDistributionWith ρ D ω, aprioriMarginalBound_def]
   refine Measure.le_iff.2 fun A _ ↦ ?_
   rw [_root_.smul_apply, smul_eq_mul]
   have hc : c * c = ENNReal.ofReal (Real.exp (2 * C)) := by
@@ -78,6 +102,31 @@ public theorem map_restrict_gibbsDistributionWith_le {ω : I → E} {C : ℝ}
       unfold P
       ac_rfl
 
+/-- A probability measure invariant under the kernel `γ_D` of an admissible potential has the same
+finite-window marginal bound on `D` as the conditional laws, when the Hamiltonian is bounded
+uniformly in the boundary: its marginal is the average of these conditional laws. -/
+public theorem map_restrict_le_of_bind_kernel_eq [Countable I]
+    [SigmaFinite ρ] [NeZero ρ] {Γ : Type*} [Group Γ] [MulAction Γ I] [TopologicalSpace E]
+    (hΦ : Φ.IsAdmissible ρ) {μ : Measure (⊤ : Subshift Γ I E)} [IsProbabilityMeasure μ]
+    (hμ : μ.bind ((gibbsSpecificationWith Γ hΦ).kernel D) = μ) {C : ℝ}
+    (hH : ∀ x, |Φ.hamiltonian D x| ≤ C) :
+    μ.map (D.restrict (π := fun _ ↦ E) ∘ Subtype.val) ≤
+      aprioriMarginalBound ρ D C := by
+  refine Measure.le_iff.2 fun A hA ↦ ?_
+  have hD := D.measurable_restrict (X := fun _ ↦ E)
+  rw [Measure.map_apply (hD.comp measurable_subtypeVal) hA, preimage_comp]
+  have hA' := measurable_subtypeVal (hD hA) (p := fun ω ↦ ω ∈ (⊤ : Subshift Γ I E))
+  rw [← hμ, Measure.bind_apply hA'
+    ((gibbsSpecificationWith Γ hΦ).measurable_kernel D).aemeasurable]
+  simp only [gibbsSpecificationWith_kernel, gibbsKernelWith_apply_preimage]
+  calc
+    _ ≤ ∫⁻ _ : (⊤ : Subshift Γ I E), aprioriMarginalBound ρ D C A ∂μ := by
+      refine lintegral_mono fun ω ↦ ?_
+      have h := map_restrict_gibbsDistributionWith_le (ρ := ρ) (ω := ω.val)
+        (fun ζ ↦ hH (updateFinset ω.val D ζ)) A
+      rwa [Measure.map_apply hD hA] at h
+    _ = _ := by simp only [lintegral_const, measure_univ, mul_one]
+
 /-- A Gibbs probability measure has the same finite-window marginal bound as its
 conditional laws when the Hamiltonian is bounded uniformly in the boundary. -/
 public theorem map_restrict_le_of_isGibbs_gibbsSpecificationWith [Countable I]
@@ -86,22 +135,7 @@ public theorem map_restrict_le_of_isGibbs_gibbsSpecificationWith [Countable I]
     (hμ : (gibbsSpecificationWith Γ hΦ).IsGibbs μ) {C : ℝ}
     (hH : ∀ x, |Φ.hamiltonian D x| ≤ C) :
     μ.map (D.restrict (π := fun _ ↦ E) ∘ Subtype.val) ≤
-      ENNReal.ofReal (Real.exp (2 * C)) •
-        (((Measure.pi fun _ : D ↦ ρ) univ)⁻¹ • Measure.pi fun _ : D ↦ ρ) := by
-  refine Measure.le_iff.2 fun A hA ↦ ?_
-  have hD := D.measurable_restrict (X := fun _ ↦ E)
-  rw [Measure.map_apply (hD.comp measurable_subtypeVal) hA, preimage_comp]
-  have hA' := measurable_subtypeVal (hD hA) (p := fun ω ↦ ω ∈ (⊤ : Subshift Γ I E))
-  rw [← hμ.lintegral_kernel D hA']
-  simp only [gibbsSpecificationWith_kernel, gibbsKernelWith_apply_preimage]
-  let P := Measure.pi fun _ : D ↦ ρ
-  let c := (ENNReal.ofReal (Real.exp (2 * C)) • ((P univ)⁻¹ • P)) A
-  calc
-    _ ≤ ∫⁻ _ : (⊤ : Subshift Γ I E), c ∂μ := by
-      refine lintegral_mono fun ω ↦ ?_
-      have h := map_restrict_gibbsDistributionWith_le (ρ := ρ) (ω := ω.val)
-        (fun ζ ↦ hH (updateFinset ω.val D ζ)) A
-      rwa [Measure.map_apply hD hA] at h
-    _ = _ := by simp only [lintegral_const, measure_univ, mul_one, c, P]
+      aprioriMarginalBound ρ D C :=
+  map_restrict_le_of_bind_kernel_eq hΦ (hμ.bind_kernel D) hH
 
 end TauCeti.Potential

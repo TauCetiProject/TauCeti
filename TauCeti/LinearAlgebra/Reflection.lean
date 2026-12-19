@@ -10,6 +10,7 @@ public import Mathlib.LinearAlgebra.Reflection
 public import Mathlib.LinearAlgebra.LinearIndependent.Lemmas
 public import TauCeti.RingTheory.Polynomial.Chebyshev.Growth
 import Mathlib.LinearAlgebra.Matrix.SchurComplement
+import TauCeti.LinearAlgebra.Dual.Basis
 
 /-!
 # Module reflections
@@ -55,6 +56,16 @@ public section
 
 universe u v
 
+/-- The reflection `y ↦ y - f y • x` is involutive when `f x = 2`.
+This extends `Module.involutive_preReflection` to possibly noncommutative semirings. -/
+theorem LinearMap.involutive_id_sub_smulRight {R M : Type*} [Semiring R]
+    [AddCommGroup M] [Module R M]
+    {f : M →ₗ[R] R} {x : M} (h : f x = 2) :
+    Function.Involutive (LinearMap.id - f.smulRight x : M →ₗ[R] M) := by
+  intro y
+  simp only [LinearMap.sub_apply, LinearMap.id_apply, map_sub]
+  simp [h, two_smul]
+
 namespace Module
 
 variable {R : Type u} {M : Type v} [CommRing R] [AddCommGroup M] [Module R M]
@@ -85,13 +96,7 @@ theorem det_reflection [Module.Free R M] [Module.Finite R M] :
   change 1 + ∑ i, f (b i) * -(b.repr x i) = -1
   simp_rw [mul_neg, mul_comm (f (b _))]
   rw [Finset.sum_neg_distrib]
-  have hsum : ∑ i, b.repr x i * f (b i) = f x := by
-    calc
-      _ = ∑ i, f ((b.repr x i) • b i) := by
-        simp only [map_smul, smul_eq_mul]
-      _ = f (∑ i, (b.repr x i) • b i) := by rw [map_sum]
-      _ = f x := congrArg f (b.sum_repr x)
-  rw [hsum, h]
+  rw [b.sum_repr_mul_apply f x, h]
   ring
 
 include h in

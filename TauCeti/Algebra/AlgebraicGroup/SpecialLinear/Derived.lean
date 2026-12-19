@@ -9,7 +9,6 @@ public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Smooth
 public import TauCeti.Algebra.AlgebraicGroup.Derived.Perfect
 public import TauCeti.Algebra.AlgebraicGroup.Derived.Character
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Perfect
-import TauCeti.RingTheory.Smooth.GeometricallyReduced
 import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 
 /-!
@@ -54,7 +53,6 @@ theorem derivedDefiningIdeal_eq_bot :
     CommHopfAlgCat.derivedDefiningIdeal (R := k) (coordinateHopfAlgebra k n) = ⊥ := by
   classical
   let K := AlgebraicClosure k
-  let _ : IsReduced (coordinateHopfAlgebra k n) := isReduced_of_smooth k _
   obtain ⟨a, ha⟩ := Infinite.exists_notMem_finset ({0, 1, -1} : Finset K)
   have ha' : a ≠ 0 ∧ a ≠ 1 ∧ a ≠ -1 := by
     simpa only [Finset.mem_insert, Finset.mem_singleton, not_or] using ha

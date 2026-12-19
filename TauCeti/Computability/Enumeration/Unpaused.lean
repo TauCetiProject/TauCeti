@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Computability.Enumeration.Serialization
 public import TauCeti.Computability.RecursiveIn
-public import TauCeti.Data.Nat.BitIndices
+public import TauCeti.Data.Nat.Bit.Indices
 import TauCeti.Computability.Primrec.FiniteSet
 
 /-!

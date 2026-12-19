@@ -9,7 +9,7 @@ public import Mathlib.Analysis.SpecialFunctions.Bessel
 public import TauCeti.Analysis.SpecialFunctions.Bessel.I
 public import TauCeti.Analysis.SpecialFunctions.Coulomb.RegularSolution
 import TauCeti.Analysis.Analytic.OfScalars
-import TauCeti.Analysis.SpecialFunctions.Bessel.J
+import TauCeti.Analysis.SpecialFunctions.Bessel.J.Basic
 
 /-!
 # The regular Coulomb function: recurrence in `ℓ`, ladder relations and zero energy

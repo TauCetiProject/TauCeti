@@ -8,6 +8,9 @@ module
 public import Mathlib.MeasureTheory.Function.ConditionalExpectation.Real
 public import Mathlib.Order.Filter.Extr
 import TauCeti.MeasureTheory.Function.ConditionalExpectation
+import TauCeti.MeasureTheory.Function.ConditionalExpectation.CondexpL2
+import TauCeti.MeasureTheory.Function.Lp.LIntegralRpow
+import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
 
 /-!
 # Orthogonality of the conditional expectation in `L²`
@@ -19,9 +22,12 @@ integrable functions and a finite measure this gives the Pythagorean identity
 `∫ ‖f - g‖² = ∫ ‖f - μ[g | m]‖² + ∫ ‖μ[g | m] - g‖²`
 
 for every square integrable `m`-measurable `f`, so `μ[g | m]` is the best `L²` approximation of
-`g` by `m`-measurable functions. Mathlib states the projection property for classes in `L²` with
-`MeasureTheory.condExpL2`; these are the forms for functions and the pointwise conditional
-expectation `μ[g | m]`, which is how least-squares objectives in probability are written.
+`g` by `m`-measurable functions. Written with lower integrals of `‖·‖ₑ ^ 2`, the identity holds in
+`[0, ∞]` for every integrable `g` and every `m`-measurable `f`, with no square integrability: the
+left side is infinite exactly when one of the two terms on the right is. Mathlib states the
+projection property for classes in `L²` with `MeasureTheory.condExpL2`; these are the forms for
+functions and the pointwise conditional expectation `μ[g | m]`, which is how least-squares
+objectives in probability are written.
 
 Such an identity typically shows that a least-squares objective in `g(Y)` is the mean squared
 distance to a fixed `k(Y)` plus a constant; the last result turns this into the statement that the
@@ -33,6 +39,8 @@ minimizers are exactly the functions equal to `k` almost everywhere for the law 
   is orthogonal to every `m`-measurable function.
 * `TauCeti.MeasureTheory.integral_norm_sub_sq_eq_add_condExp`: the Pythagorean identity for the
   conditional expectation.
+* `TauCeti.MeasureTheory.lintegral_eNorm_sub_sq_eq_add_condExp`: the same identity in `[0, ∞]`,
+  for an integrable `g`.
 * `TauCeti.MeasureTheory.isMinOn_iff_ae_eq_of_eq_integral_add`: a functional equal to the mean
   squared distance between `g(Y)` and `k(Y)` plus a constant is minimized exactly at the functions
   equal to `k` almost everywhere for the law of `Y`.
@@ -43,6 +51,7 @@ public section
 noncomputable section
 
 open MeasureTheory
+open scoped ENNReal
 
 namespace TauCeti
 
@@ -93,6 +102,49 @@ theorem integral_norm_sub_sq_eq_add_condExp [IsFiniteMeasure μ] (hm : m ≤ mΩ
   simp_rw [hsplit]
   rw [integral_add h₁₂ (hb.integrable_norm_pow two_ne_zero), integral_add h₁ h₂,
     integral_const_mul, hcross, mul_zero, add_zero]
+
+/-- **Pythagoras for the conditional expectation, in `[0, ∞]`.** For a finite measure, an
+integrable `g` and an a.e. `m`-measurable `f`, with values in a complete real inner product space,
+`∫⁻ ‖f - g‖ₑ² = ∫⁻ ‖f - μ[g | m]‖ₑ² + ∫⁻ ‖μ[g | m] - g‖ₑ²`. No square integrability is assumed:
+the left side is infinite exactly when one of the terms on the right is. -/
+theorem lintegral_eNorm_sub_sq_eq_add_condExp [IsFiniteMeasure μ] (hm : m ≤ mΩ) {f g : Ω → E}
+    (hf : AEStronglyMeasurable[m] f μ) (hg : Integrable g μ) :
+    ∫⁻ ω, ‖f ω - g ω‖ₑ ^ 2 ∂μ =
+      ∫⁻ ω, ‖f ω - μ[g | m] ω‖ₑ ^ 2 ∂μ + ∫⁻ ω, ‖μ[g | m] ω - g ω‖ₑ ^ 2 ∂μ := by
+  have hc : AEStronglyMeasurable[m] (μ[g | m]) μ := stronglyMeasurable_condExp.aestronglyMeasurable
+  have hF : AEStronglyMeasurable[m] (f - μ[g | m]) μ := hf.sub hc
+  have hG : AEStronglyMeasurable (μ[g | m] - g) μ := (hc.mono hm).sub hg.1
+  have hFG : AEStronglyMeasurable (f - g) μ := (hf.mono hm).sub hg.1
+  have hsum : (f - μ[g | m]) + (μ[g | m] - g) = f - g := by abel
+  by_cases hfin : ∫⁻ ω, ‖f ω - g ω‖ₑ ^ 2 ∂μ < ∞
+  · -- `f - g ∈ L²`, so `f - μ[g | m] = μ[f - g | m]` and `μ[g | m] - g` are in `L²`, and the
+    -- second is conditionally centred
+    have hfg : MemLp (f - g) 2 μ := hFG.memLp_two_iff_lintegral_enorm_sq_lt_top.2 hfin
+    have hfi : Integrable f μ := by simpa using (hfg.integrable one_le_two).add hg
+    have hce : μ[f - g | m] =ᵐ[μ] f - μ[g | m] := by
+      filter_upwards [condExp_sub hfi hg m, condExp_of_aestronglyMeasurable' hm hf hfi]
+        with ω h h'
+      rw [h, Pi.sub_apply, Pi.sub_apply, h']
+    have hF₂ : MemLp (f - μ[g | m]) 2 μ := (hfg.condExp one_le_two).ae_eq hce
+    have hG₂ : MemLp (μ[g | m] - g) 2 μ := by
+      have h := hfg.sub hF₂
+      rwa [← hsum, add_sub_cancel_left] at h
+    have hG0 : μ[μ[g | m] - g | m] =ᵐ[μ] 0 := by
+      have h := condExp_neg (μ := μ) (m := m) (g - μ[g | m])
+      rw [neg_sub] at h
+      filter_upwards [h, condExp_sub_condExp (μ := μ) m g] with ω h₁ h₂
+      simp [h₁, h₂]
+    have h := eLpNorm_add_sq_eq_of_condExp_eq_zero ℝ hm hF hF₂ (hG₂.integrable one_le_two) hG₂ hG0
+    rwa [hsum, eLpNorm_two_sq_eq_lintegral hFG, eLpNorm_two_sq_eq_lintegral (hF.mono hm),
+      eLpNorm_two_sq_eq_lintegral hG] at h
+  · -- if both terms on the right were finite, then `f - g ∈ L²` and the left side would be finite
+    rw [not_lt, top_le_iff] at hfin
+    rw [hfin, eq_comm, ENNReal.add_eq_top]
+    by_contra! h
+    have hF₂ : MemLp (f - μ[g | m]) 2 μ :=
+      (hF.mono hm).memLp_two_iff_lintegral_enorm_sq_lt_top.2 h.1.lt_top
+    have hG₂ : MemLp (μ[g | m] - g) 2 μ := hG.memLp_two_iff_lintegral_enorm_sq_lt_top.2 h.2.lt_top
+    exact (hFG.memLp_two_iff_lintegral_enorm_sq_lt_top.1 (hsum ▸ hF₂.add hG₂)).ne hfin
 
 end Orthogonality
 

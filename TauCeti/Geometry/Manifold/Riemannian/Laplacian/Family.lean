@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Manifold.Riemannian.Laplacian.ChainRule
 public import TauCeti.Geometry.Manifold.Riemannian.Laplacian.Chart
 public import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.ChartGram.Family
 public import TauCeti.Geometry.Manifold.VectorField.Regularity
+import TauCeti.Analysis.Calculus.ContDiff.TimeReparametrization
 
 /-!
 # Joint continuity of scalar operators for metric families
@@ -85,5 +86,32 @@ theorem continuousOn_laplaceBeltrami_family
       (by simpa only [TangentBundle.trivializationAt_baseSet] using hq.2.2) f)
   exact (heq.continuousAt ((isOpen_univ.prod hV).mem_nhds
     ⟨mem_univ _, hp.2, mem_baseSet_trivializationAt E (TangentSpace I) p.2⟩)).continuousWithinAt
+
+open Riemannian.Tensor in
+/-- On a closed time interval, the Laplacian of a locally `C²` function is jointly
+continuous for a jointly `C¹` metric family. -/
+theorem continuousOn_laplaceBeltrami_family_Icc
+    {a b : ℝ} {U C : Set M}
+    (g : ℝ → ContMDiffRiemannianMetric I ∞ E (TangentSpace I : M → Type _))
+    (hg : ContMDiffOn (𝓘(ℝ).prod I) (I.prod 𝓘(ℝ, E →L[ℝ] E →L[ℝ] ℝ)) 1
+      (fun p : ℝ × M ↦ TotalSpace.mk' (E →L[ℝ] E →L[ℝ] ℝ)
+        (E := fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x →L[ℝ] ℝ)
+        p.2 ((g p.1).inner p.2)) (Icc a b ×ˢ U))
+    (hU : IsOpen U) (hCU : C ⊆ U)
+    {f : M → ℝ} (hf : ContMDiffOn I 𝓘(ℝ) 2 f U) :
+    ContinuousOn (fun p : ℝ × M ↦
+      let : RiemannianBundle (TangentSpace I : M → Type _) := ⟨(g p.1).toRiemannianMetric⟩
+      laplaceBeltrami I f p.2) (Icc a b ×ˢ C) := by
+  by_cases hab : a ≤ b
+  · obtain ⟨r, k, hr, hmem, hk, hright⟩ := exists_contDiff_surjOn_Icc_of_le hab
+    have hr' : ContMDiff (𝓘(ℝ).prod I) (𝓘(ℝ).prod I) 1
+        (fun p : ℝ × M ↦ (r p.1, p.2)) :=
+      ((hr.contMDiff.of_le (by simp)).comp contMDiff_fst).prodMk contMDiff_snd
+    have hg' := hg.comp hr'.contMDiffOn
+      (fun p (hp : p ∈ univ ×ˢ U) ↦ ⟨hmem p.1, hp.2⟩)
+    exact continuousOn_prod_of_comp_time hk.continuousOn hright hCU
+      (continuousOn_laplaceBeltrami_family (g ∘ r) hg' hU hf)
+  · rw [Icc_eq_empty_of_lt (lt_of_not_ge hab), empty_prod]
+    exact continuousOn_empty _
 
 end TauCeti.Manifold

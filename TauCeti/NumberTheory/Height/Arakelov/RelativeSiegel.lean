@@ -18,6 +18,7 @@ import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 import Mathlib.FieldTheory.Normal.Closure
 import Mathlib.FieldTheory.PrimitiveElement
 import Mathlib.RingTheory.Trace.Basic
+import TauCeti.RingTheory.Trace.NormalClosure
 
 /-!
 # Siegel's lemma relative to a field extension
@@ -113,7 +114,7 @@ private theorem traceRows_mulVec [Fintype ι] [DecidableEq κ] (b : Basis κ K F
         ((A *ᵥ (algebraMap K F ∘ x)) p.1) p.2 := by
   ext ⟨i, l⟩
   simp only [mulVec, dotProduct, traceRows, of_apply, Function.comp_apply, map_sum,
-    Finsupp.coe_finsetSum, Finset.sum_apply, LinearMap.BilinForm.dualBasis_repr_apply,
+    FunLike.coe_sum, Finset.sum_apply, LinearMap.BilinForm.dualBasis_repr_apply,
     Algebra.traceForm_apply]
   refine Finset.sum_congr rfl fun j _ ↦ ?_
   rw [show A i j * algebraMap K F (x j) * b l = x j • (A i j * b l) by
@@ -184,13 +185,7 @@ private theorem relativeSubspaceArakelovHeight_ker_le_prod_of_ne_zero (A : Matri
   have : NumberField L := NumberField.of_module_finite K L
   have hcard : Fintype.card (F →ₐ[K] L) = finrank K F := by
     rw [Fintype.card_congr (normalClosure.algHomEquiv K F (AlgebraicClosure F)), AlgHom.card]
-  have htr (z : F) : algebraMap K L (Algebra.trace K F z) = ∑ σ : F →ₐ[K] L, σ z := by
-    apply Subtype.val_injective
-    rw [IntermediateField.coe_sum, IntermediateField.coe_algebraMap_apply,
-      trace_eq_sum_embeddings (AlgebraicClosure F)]
-    -- `normalClosure.algHomEquiv σ` is `σ` followed by the inclusion of `L`.
-    exact (Fintype.sum_equiv (normalClosure.algHomEquiv K F (AlgebraicClosure F)) _ _
-      fun _ ↦ rfl).symm
+  have htr := normalClosure.algebraMap_trace_eq_sum K F (AlgebraicClosure F)
   have hσ (σ : F →ₐ[K] L) (y : ι → F) : height2 (σ ∘ y) = height2 y := by
     simpa [absoluteHeight2_eq] using (σ : F →+* L).absoluteHeight2_comp y
   set b := Module.finBasis K F

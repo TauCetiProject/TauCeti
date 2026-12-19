@@ -8,7 +8,10 @@ module
 public import Mathlib.Analysis.SpecialFunctions.SmoothTransition
 public import Mathlib.Geometry.Manifold.ContMDiff.Atlas
 public import Mathlib.Geometry.Manifold.ContMDiff.NormedSpace
+public import Mathlib.Geometry.Manifold.MFDeriv.Defs
+import Mathlib.Geometry.Manifold.MFDeriv.Basic
 import TauCeti.Analysis.Calculus.ContDiff.IntervalExtension
+import TauCeti.Analysis.SpecialFunctions.SmoothTransition
 import TauCeti.Geometry.Manifold.ExtChartAt
 
 /-!
@@ -26,7 +29,9 @@ Mathlib's `range I` is convex, so the segment stays in the model range.
 Curves which are constant near their endpoints can be concatenated smoothly
 (`TauCeti.curveConcat`, `ContMDiff.curveConcat`). The concatenation runs through `γ₁` on
 `[0, 1/3]` and through `γ₂` on `[2/3, 1]`, and rests at the junction point in between, so that it
-is locally a reparametrization of one of the two curves.
+is locally a reparametrization of one of the two curves. Curves that are merely regular on
+`[0, 1]` are first reparametrized by `Real.smoothTransition`, which makes them constant near their
+ends (`TauCeti.curveConcatIcc`).
 
 In a boundaryless `C^k` manifold (`k : ℕ`), a `C^k` curve on a closed real interval `[a, b]`
 extends across both endpoints to a curve that is two-sided `C^k` at every point of `[a, b]`
@@ -40,6 +45,12 @@ smooth loop vanishes is exact, with primitive the integral along smooth curves f
 * `TauCeti.curveConcat`: the concatenation of two curves `ℝ → X`.
 * `ContMDiff.curveConcat`: the concatenation of two `C^n` curves constant near the
   junction point is `C^n`.
+* `TauCeti.curveConcatIcc`: the concatenation of two curves parametrized by `[0, 1]`, after
+  reparametrizing both by `Real.smoothTransition`.
+* `ContMDiffOn.curveConcatIcc`: the concatenation of two curves that are `C^n` on `[0, 1]` and
+  meet is `C^n`.
+* `ContinuousOn.curveConcatIcc`: concatenating two continuous families of curves gives a
+  continuous family.
 * `TauCeti.eventually_exists_contMDiff_curve`: nearby points are joined by short `C^n` curves.
 * `IsPreconnected.exists_contMDiff_curve`: points of a preconnected subset, for instance of one
   connected component, are joined by `C^n` curves.
@@ -111,10 +122,109 @@ theorem curveConcat_eq_of_mem_Icc (h₁ : ∀ t, 1 ≤ t → γ₁ t = y) (h₂ 
   · rw [curveConcat_of_le h, h₁ _ (by linarith [ht.1])]
   · rw [curveConcat_of_lt h, h₂ _ (by linarith [ht.2])]
 
+/-! ### Concatenation of curves parametrized by `[0, 1]` -/
+
+/-- The concatenation of two curves `γ₁ γ₂ : ℝ → X` parametrized by `[0, 1]`: both are first
+reparametrized by `Real.smoothTransition`, which maps `ℝ` onto `[0, 1]`, is constant outside
+`[0, 1]` and has vanishing derivatives at `0` and `1`, and the results are joined by
+`TauCeti.curveConcat`. On `[0, 1]` it runs through `γ₁` on `[0, 1]` and then through `γ₂` on
+`[0, 1]`, and it only depends on the values of `γ₁` and `γ₂` on `[0, 1]`
+(`TauCeti.curveConcatIcc_congr`). When `γ₁ 1 = γ₂ 0`, it is near every parameter a
+reparametrization of `γ₁` or of `γ₂` (`TauCeti.eqOn_curveConcatIcc_left`,
+`TauCeti.eqOn_curveConcatIcc_right`), so it inherits the regularity of the two curves on
+`[0, 1]` without these needing to be constant near their ends. -/
+def curveConcatIcc (γ₁ γ₂ : ℝ → X) : ℝ → X :=
+  curveConcat (γ₁ ∘ Real.smoothTransition) (γ₂ ∘ Real.smoothTransition)
+
+/-- Up to time `1/2`, the concatenation runs through the reparametrized first curve. -/
+theorem curveConcatIcc_of_le (ht : t ≤ 2⁻¹) :
+    curveConcatIcc γ₁ γ₂ t = γ₁ (Real.smoothTransition (3 * t)) :=
+  curveConcat_of_le ht
+
+/-- After time `1/2`, the concatenation runs through the reparametrized second curve. -/
+theorem curveConcatIcc_of_lt (ht : 2⁻¹ < t) :
+    curveConcatIcc γ₁ γ₂ t = γ₂ (Real.smoothTransition (3 * t - 2)) :=
+  curveConcat_of_lt ht
+
+/-- The concatenation of two curves starts where the first one starts. -/
+@[simp]
+theorem curveConcatIcc_zero : curveConcatIcc γ₁ γ₂ 0 = γ₁ 0 := by
+  rw [curveConcatIcc_of_le (by norm_num), mul_zero, Real.smoothTransition.zero]
+
+/-- The concatenation of two curves ends where the second one ends. -/
+@[simp]
+theorem curveConcatIcc_one : curveConcatIcc γ₁ γ₂ 1 = γ₂ 1 := by
+  rw [curveConcatIcc_of_lt (by norm_num), Real.smoothTransition.one_of_one_le (by norm_num)]
+
+/-- The concatenation of two curves only depends on their values on `[0, 1]`. -/
+theorem curveConcatIcc_congr {γ₁' γ₂' : ℝ → X} (h₁ : EqOn γ₁ γ₁' (Icc 0 1))
+    (h₂ : EqOn γ₂ γ₂' (Icc 0 1)) : curveConcatIcc γ₁ γ₂ = curveConcatIcc γ₁' γ₂' := by
+  ext t
+  rcases le_or_gt t 2⁻¹ with ht | ht
+  · rw [curveConcatIcc_of_le ht, curveConcatIcc_of_le ht, h₁ (Real.smoothTransition.mem_Icc _)]
+  · rw [curveConcatIcc_of_lt ht, curveConcatIcc_of_lt ht, h₂ (Real.smoothTransition.mem_Icc _)]
+
+/-- If `γ₁` ends where `γ₂` starts, their concatenation agrees before time `2/3` with `γ₁`
+reparametrized by `t ↦ Real.smoothTransition (3 * t)`. -/
+theorem eqOn_curveConcatIcc_left (h : γ₁ 1 = γ₂ 0) :
+    EqOn (curveConcatIcc γ₁ γ₂) (fun t ↦ γ₁ (Real.smoothTransition (3 * t))) (Iio (2 / 3)) :=
+  eqOn_curveConcat_left (y := γ₁ 1)
+    (fun _ ht ↦ by rw [Function.comp_apply, Real.smoothTransition.one_of_one_le ht])
+    (fun _ ht ↦ by rw [Function.comp_apply, Real.smoothTransition.zero_of_nonpos ht, h])
+
+/-- If `γ₁` ends where `γ₂` starts, their concatenation agrees after time `1/3` with `γ₂`
+reparametrized by `t ↦ Real.smoothTransition (3 * t - 2)`. -/
+theorem eqOn_curveConcatIcc_right (h : γ₁ 1 = γ₂ 0) :
+    EqOn (curveConcatIcc γ₁ γ₂) (fun t ↦ γ₂ (Real.smoothTransition (3 * t - 2))) (Ioi (1 / 3)) :=
+  eqOn_curveConcat_right (y := γ₁ 1)
+    (fun _ ht ↦ by rw [Function.comp_apply, Real.smoothTransition.one_of_one_le ht])
+    (fun _ ht ↦ by rw [Function.comp_apply, Real.smoothTransition.zero_of_nonpos ht, h])
+
+/-- **Concatenation of continuous families of curves.** Let `f z` and `g z` be families of
+curves, jointly continuous on `U × [0, 1]`, such that `f z` ends where `g z` starts for every
+`z ∈ U`. Then the concatenations `curveConcatIcc (f z) (g z)` form a family that is jointly
+continuous on `U × ℝ`. -/
+theorem _root_.ContinuousOn.curveConcatIcc [TopologicalSpace X] {Z : Type*} [TopologicalSpace Z]
+    {f g : Z → ℝ → X} {U : Set Z} (hf : ContinuousOn (Function.uncurry f) (U ×ˢ Icc 0 1))
+    (hg : ContinuousOn (Function.uncurry g) (U ×ˢ Icc 0 1)) (hfg : ∀ z ∈ U, f z 1 = g z 0) :
+    ContinuousOn (fun p : Z × ℝ ↦ TauCeti.curveConcatIcc (f p.1) (g p.1) p.2) (U ×ˢ univ) := by
+  have hmaps (a : ℝ → ℝ) : MapsTo (fun p : Z × ℝ ↦ (p.1, Real.smoothTransition (a p.2)))
+      (U ×ˢ univ) (U ×ˢ Icc 0 1) := fun p hp ↦ ⟨hp.1, Real.smoothTransition.mem_Icc _⟩
+  have hcont {a : ℝ → ℝ} (ha : Continuous a) :
+      Continuous fun p : Z × ℝ ↦ (p.1, Real.smoothTransition (a p.2)) :=
+    continuous_fst.prodMk (Real.smoothTransition.continuous.comp (ha.comp continuous_snd))
+  have heq : (fun p : Z × ℝ ↦ TauCeti.curveConcatIcc (f p.1) (g p.1) p.2) = fun p ↦
+      if p.2 ≤ 2⁻¹ then f p.1 (Real.smoothTransition (3 * p.2))
+      else g p.1 (Real.smoothTransition (3 * p.2 - 2)) := by
+    ext p
+    split_ifs with hp
+    · exact curveConcatIcc_of_le hp
+    · exact curveConcatIcc_of_lt (not_le.1 hp)
+  rw [heq]
+  refine ContinuousOn.if (fun p hp ↦ ?_)
+    ((hf.comp (hcont (a := fun s ↦ 3 * s) (by fun_prop)).continuousOn
+      (hmaps fun s ↦ 3 * s)).mono inter_subset_left)
+    ((hg.comp (hcont (a := fun s ↦ 3 * s - 2) (by fun_prop)).continuousOn
+      (hmaps fun s ↦ 3 * s - 2)).mono inter_subset_left)
+  -- On the frontier `p.2 = 1/2`, both pieces are at the junction point `f p.1 1 = g p.1 0`.
+  have hp2 : p.2 = 2⁻¹ := frontier_le_subset_eq continuous_snd continuous_const hp.2
+  simp only [hp2]
+  rw [Real.smoothTransition.one_of_one_le (by norm_num),
+    Real.smoothTransition.zero_of_nonpos (by norm_num)]
+  exact hfg p.1 hp.1.1
+
 end Concat
 
 variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H]
   {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M]
+
+/-- A curve of nonzero regularity on an ordered open interval is manifold differentiable
+on the corresponding unordered open interval. -/
+theorem _root_.ContMDiffOn.mdifferentiableOn_uIoo_of_le {n : WithTop ℕ∞} {γ : ℝ → M}
+    {a b : ℝ} (hγ : ContMDiffOn 𝓘(ℝ) I n γ (Ioo a b)) (hn : n ≠ 0) (hab : a ≤ b) :
+    MDifferentiableOn 𝓘(ℝ) I γ (uIoo a b) := by
+  rw [uIoo_of_le hab]
+  exact hγ.mdifferentiableOn hn
 
 /-- The concatenation of two `C^n` curves, the first resting at `y` from time `1` on and the
 second resting at `y` up to time `0`, is `C^n`. -/
@@ -135,6 +245,18 @@ theorem _root_.ContMDiff.curveConcat {n : WithTop ℕ∞} {γ₁ γ₂ : ℝ →
   filter_upwards [Ioo_mem_nhds (by norm_num : (1 / 3 : ℝ) < 1 / 2)
     (by norm_num : (1 / 2 : ℝ) < 2 / 3)] with t ht
   exact (h₁ _ (by linarith [ht.1])).trans (h₂ _ (by linarith [ht.2])).symm
+
+/-- The concatenation of two curves which are `C^n` on `[0, 1]`, the first ending where the second
+starts, is `C^n` on all of `ℝ`. -/
+theorem _root_.ContMDiffOn.curveConcatIcc {n : ℕ∞} {γ₁ γ₂ : ℝ → M}
+    (hγ₁ : ContMDiffOn 𝓘(ℝ, ℝ) I n γ₁ (Icc 0 1)) (hγ₂ : ContMDiffOn 𝓘(ℝ, ℝ) I n γ₂ (Icc 0 1))
+    (h : γ₁ 1 = γ₂ 0) : ContMDiff 𝓘(ℝ, ℝ) I n (TauCeti.curveConcatIcc γ₁ γ₂) := by
+  have hρ : ContMDiff 𝓘(ℝ, ℝ) 𝓘(ℝ, ℝ) n Real.smoothTransition :=
+    Real.smoothTransition.contDiff.contMDiff
+  exact ContMDiff.curveConcat (y := γ₁ 1) (hγ₁.comp_contMDiff hρ Real.smoothTransition.mem_Icc)
+    (hγ₂.comp_contMDiff hρ Real.smoothTransition.mem_Icc)
+    (fun _ ht ↦ by rw [Function.comp_apply, Real.smoothTransition.one_of_one_le ht])
+    (fun _ ht ↦ by rw [Function.comp_apply, Real.smoothTransition.zero_of_nonpos ht, h])
 
 /-! ### Smooth path connectivity -/
 

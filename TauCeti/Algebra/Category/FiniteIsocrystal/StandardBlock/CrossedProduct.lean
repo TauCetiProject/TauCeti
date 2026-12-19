@@ -63,9 +63,9 @@ private theorem comparisonLinearEquiv_smul_basis (b : Eˣ) (hσπ : σ π = π)
       standardBlockDiagonal hπ s r x * standardBlockShift hσπ ^ (i : ℕ) := by
   classical
   let := comparisonFintype τ hg ho
-  have he (j : Fin r) : τ ^ (i : ℕ) = τ ^ (j : ℕ) ↔ i = j := by
+  have he (j : Fin r) : τ ^ (j : ℕ) = τ ^ (i : ℕ) ↔ j = i := by
     simpa only [cyclicPowEquiv_apply] using (cyclicPowEquiv τ hg ho).injective.eq_iff
-      (a := i) (b := j)
+      (a := j) (b := i)
   simp [comparisonLinearEquiv, LinearEquiv.funCongrLeft_apply, standardBlockShiftPowEquiv_apply,
     Module.Basis.equivFun_apply, cyclicPowEquiv_apply, Finsupp.single_apply, he, apply_ite]
 

@@ -174,26 +174,16 @@ theorem oneStepDefect_expEulerIncrement_const {w : E} (hU : IsEvolutionFamily U)
   rw [hU.oneStepDefect_expEulerIncrement, expEulerStep_def,
     hx.eq_add_integral hat (le_add_of_nonneg_right hh) hc, sub_self]
 
-/-- The variation-of-constants integrand of a frozen vector `w` is interval integrable on every
-step `[t, t + h]` inside `[a, c]`. -/
-private theorem intervalIntegrable_smul_apply_frozen (hU : IsEvolutionFamily U)
-    (hb : IntervalIntegrable b volume a c) (hat : a ≤ t) (hh : 0 ≤ h) (hc : t + h ≤ c) (w : E) :
-    IntervalIntegrable (fun r ↦ b r • U (t + h) r w) volume t (t + h) := by
-  have hth : t ≤ t + h := le_add_of_nonneg_right hh
-  refine hU.intervalIntegrable_smul_apply_const (hb.mono_set ?_) hth w
-  rw [uIcc_of_le (hat.trans (hth.trans hc)), uIcc_of_le hth]
-  exact Icc_subset_Icc hat hc
-
 /-- Along a mild solution, the variation-of-constants integrand of the change of the
 nonlinearity from a frozen value `F t u` is interval integrable on every step `[t, t + h]` inside
 `[a, c]`. -/
-private theorem intervalIntegrable_smul_apply_sub (hU : IsEvolutionFamily U)
+theorem intervalIntegrable_smul_apply_sub (hU : IsEvolutionFamily U)
     (hx : IsMildSolutionOn U b F x a c) (hb : IntervalIntegrable b volume a c) (hat : a ≤ t)
     (hh : 0 ≤ h) (hc : t + h ≤ c) (u : E) :
     IntervalIntegrable (fun r ↦ b r • U (t + h) r (F r (x r) - F t u)) volume t (t + h) := by
   simpa only [map_sub, smul_sub] using
     (hx.intervalIntegrable hat (le_add_of_nonneg_right hh) hc).sub
-      (intervalIntegrable_smul_apply_frozen hU hb hat hh hc (F t u))
+      (hU.intervalIntegrable_smul_apply_frozen hb hat hh hc (F t u))
 
 /-- **The error of one step.** Along a mild solution `x` on `[a, c]` with an integrable weight,
 the error of the exponential Euler step from an arbitrary state `u` at time `t` with step
@@ -208,7 +198,7 @@ theorem sub_expEulerStep_eq (hU : IsEvolutionFamily U) (hx : IsMildSolutionOn U 
   have hth : t ≤ t + h := le_add_of_nonneg_right hh
   simp_rw [map_sub, smul_sub]
   rw [integral_sub (hx.intervalIntegrable hat hth hc)
-      (intervalIntegrable_smul_apply_frozen hU hb hat hh hc (F t u)), expEulerStep_def,
+      (hU.intervalIntegrable_smul_apply_frozen hb hat hh hc (F t u)), expEulerStep_def,
     hx.eq_add_integral hat hth hc]
   abel
 

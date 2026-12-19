@@ -164,7 +164,7 @@ theorem exists_isSubduction (hb : ∀ i, b i ≠ 0) (f : MvPolynomial σ k) :
     · intro v hv
       rcases Finset.mem_union.1 (support_add hv) with hv | hv
       · exact (h.support_le v hv).trans hsub
-      · have hvu : u = v := by simpa using support_smul hv
+      · have hvu : u = v := by simpa [eq_comm] using support_smul hv
         subst v
         rw [← m.degree_aeval_monomial_one_of_ne_zero hb, hdegree]
     · exact h.irreducible

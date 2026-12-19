@@ -15,7 +15,8 @@ This file derives Busemann convexity from the CAT(0) comparison inequality
 between their points at time `t` is at most the convex combination `(1 - t) d(x, x') + t d(y, y')`
 of the distances between their endpoints. Consequently two geodesic segments with the same
 endpoints are at distance `0` at each time `t ∈ [0, 1]`, so in a CAT(0) metric space they agree
-on `[0, 1]`.
+on `[0, 1]`. For two geodesic lines, that is isometries `c, c' : ℝ → X`, Busemann convexity says
+that `t ↦ d(c t, c' t)` is a convex function on `ℝ`.
 
 ## Main statements
 
@@ -24,6 +25,8 @@ on `[0, 1]`.
   endpoints are at distance `0` at each time `t ∈ [0, 1]`.
 * `TauCeti.IsGeodesicSegment.eqOn_of_isCATZeroSpace`: two geodesic segments with the same
   endpoints in a CAT(0) metric space agree on `[0, 1]`.
+* `Isometry.convexOn_dist_of_isCATZeroSpace`: the distance `t ↦ d(c t, c' t)` between two
+  geodesic lines `c, c' : ℝ → X` is a convex function on `ℝ`.
 
 ## References
 
@@ -84,3 +87,19 @@ theorem IsGeodesicSegment.eqOn_of_isCATZeroSpace {X : Type*} [MetricSpace X] [Is
   dist_eq_zero.1 (h.dist_eq_zero_of_isCATZeroSpace h' ht)
 
 end TauCeti
+
+open Set TauCeti
+
+variable {X : Type*} [PseudoMetricSpace X] [IsCATZeroSpace X]
+
+/-- **The distance between two geodesic lines is convex.** In a CAT(0) space, for geodesic lines
+`c, c' : ℝ → X` (isometries), the function `t ↦ d(c t, c' t)` is convex on `ℝ`. -/
+theorem Isometry.convexOn_dist_of_isCATZeroSpace {c c' : ℝ → X} (hc : Isometry c)
+    (hc' : Isometry c') : ConvexOn ℝ univ fun t ↦ dist (c t) (c' t) := by
+  refine ⟨convex_univ, fun x _ y _ a b ha hb hab ↦ ?_⟩
+  obtain rfl : a = 1 - b := by linarith
+  -- Read from `x` to `y`, both lines are geodesic segments on `[0, 1]`; apply Busemann convexity
+  -- at time `b`.
+  have h := ((isGeodesicSegment_lineMap x y).comp_isometry hc).dist_le_of_isCATZeroSpace
+    ((isGeodesicSegment_lineMap x y).comp_isometry hc') ⟨hb, by linarith⟩
+  simpa only [Function.comp_apply, AffineMap.lineMap_apply_module, smul_eq_mul] using h

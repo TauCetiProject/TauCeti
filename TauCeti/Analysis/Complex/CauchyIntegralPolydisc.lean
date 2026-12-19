@@ -444,6 +444,21 @@ theorem analyticAt_iff_eventually_differentiableAt_of_finiteDimensional :
     fun h => DifferentiableOn.analyticAt_of_finiteDimensional
       (s := {w | DifferentiableAt ℂ f w}) (fun _ hw => hw.differentiableWithinAt) h⟩
 
+/-- A series of complex differentiable functions on an open subset of a finite-dimensional complex
+normed space, dominated there by a summable series of constants, is analytic there. This is the
+coordinate-free form of `TauCeti.analyticOnNhd_tsum_of_summable_norm`. -/
+theorem analyticOnNhd_tsum_of_summable_norm_of_finiteDimensional {κ : Type*} {F : κ → V → E}
+    {u : κ → ℝ} (hu : Summable u) (hF : ∀ k, DifferentiableOn ℂ (F k) s) (hs : IsOpen s)
+    (hFu : ∀ k, ∀ y ∈ s, ‖F k y‖ ≤ u k) :
+    AnalyticOnNhd ℂ (fun y => ∑' k, F k y) s := by
+  -- Transport to `Fin n → ℂ` along a basis, where the coordinate form applies.
+  let e := (Module.finBasis ℂ V).equivFunL
+  have h := analyticOnNhd_tsum_of_summable_norm hu
+    (fun k => (hF k).comp e.symm.differentiableOn (mapsTo_preimage _ _))
+    (hs.preimage e.symm.continuous) fun k y hy => hFu k _ hy
+  intro z hz
+  simpa [Function.comp_def] using (h (e z) (by simpa using hz)).comp (e.analyticAt z)
+
 /-- If `f` is analytic at `z`, then `star ∘ f ∘ star` is analytic at `star z`, for a function on
 a finite-dimensional complex normed space with conjugations. This is the analytic form of
 `DifferentiableAt.star_star`; in one variable it is `AnalyticAt.conj_conj`. -/

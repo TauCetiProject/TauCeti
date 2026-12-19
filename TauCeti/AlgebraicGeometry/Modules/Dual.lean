@@ -58,7 +58,7 @@ instance _root_.AlgebraicGeometry.Scheme.Modules.exactPairingFree
     ExactPairing
       (_root_.SheafOfModules.free (R := X.ringCatSheaf) I : X.Modules)
       (_root_.SheafOfModules.free (R := X.ringCatSheaf) I : X.Modules) :=
-  @TauCeti.SheafOfModules.exactPairingFree _ _ _ _ _ _ X.sheaf I _
+  TauCeti.SheafOfModules.exactPairingFree (R := X.sheaf) I
 
 /-- The dual-tensor comparison `𝓗om(M, 𝒪_X) ⊗ N ⟶ 𝓗om(M, N)` of a locally free `𝒪_X`-module of
 finite type is an isomorphism. -/

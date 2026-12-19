@@ -16,6 +16,7 @@ import Mathlib.RingTheory.Ideal.Nonunits
 import TauCeti.LinearAlgebra.Matrix.DotProduct
 import TauCeti.LinearAlgebra.SesquilinearForm.Isotropic
 import TauCeti.NumberTheory.NumberField.CMField.AddChar
+import TauCeti.NumberTheory.NumberField.CMField.Basic
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.TorsionClass.Card
 
 /-!

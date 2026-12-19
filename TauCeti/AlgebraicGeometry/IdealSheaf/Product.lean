@@ -13,7 +13,8 @@ import Mathlib.AlgebraicGeometry.ZariskisMainTheorem
 /-!
 # Finite products of ideal sheaves
 
-The support of a finite product of ideal sheaves is the union of their supports.
+The support of a finite product of ideal sheaves is the union of their supports, and the open
+complement of the support of a product of two is the intersection of theirs (`compl_support_mul`).
 When the supports of finitely many ideal sheaves are pairwise disjoint, their
 product equals their intersection.
 This identifies the sum of section divisors with their set-theoretic union, and of disjoint
@@ -43,6 +44,13 @@ theorem support_finset_prod {X : Scheme} {ι : Type*} (s : Finset ι) (I : ι �
 their supports. -/
 theorem coe_support_prod {X : Scheme} {ι : Type*} [Fintype ι] (I : ι → X.IdealSheafData) :
     ((∏ i, I i).support : Set X) = ⋃ i, (I i).support := by
+  simp
+
+/-- The open complement of the support of a product of two ideal sheaves is the intersection of
+the open complements of their supports. -/
+theorem compl_support_mul {X : Scheme} (I J : X.IdealSheafData) :
+    (I * J).support.compl = I.support.compl ⊓ J.support.compl := by
+  ext1
   simp
 
 /-- Two ideal sheaves generate the unit ideal sheaf together if and only if their supports are

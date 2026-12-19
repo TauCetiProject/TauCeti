@@ -34,6 +34,8 @@ This file records elementary consequences of the quadratic-map axioms.
 * `QuadraticMap.isRefl_polarBilin`: the polar bilinear map of any quadratic map is reflexive.
 * `QuadraticMap.map_add_of_mem_ker_polarBilin`: a quadratic map is additive along the kernel of
   its polar form.
+* `QuadraticMap.apply_sub_smul_of_apply_eq_zero`: translation along an isotropic direction
+  changes the value by the polar term alone.
 * `QuadraticMap.isSymm_polarBilin`: the polar bilinear form of a scalar-valued quadratic map is
   symmetric.
 * `QuadraticMap.polarBilin_smul`: the polar bilinear map commutes with scaling.
@@ -172,6 +174,20 @@ theorem map_add_of_mem_ker_polarBilin {R M P : Type*} [CommRing R] [AddCommGroup
     [AddCommGroup P] [Module R P] (Q : QuadraticMap R M P) (x : M) {y : M}
     (hy : y ∈ LinearMap.ker (polarBilin Q)) : Q (x + y) = Q x + Q y :=
   (isOrtho_polarBilin.mp (LinearMap.congr_fun hy x)).symm
+
+/-- Along an isotropic direction, a quadratic map changes by the polar term alone. -/
+theorem apply_sub_smul_of_apply_eq_zero {R M N : Type*} [CommSemiring R]
+    [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N]
+    {Q : QuadraticMap R M N} {x : M} (hx : Q x = 0) (t : M) (c : R) :
+    Q (t - c • x) = Q t - c • polar Q t x := by
+  obtain ⟨B, hB⟩ := Q.exists_companion
+  have hxx : B x x = 0 := by
+    have h := hB x x
+    rw [← two_smul R x, Q.map_smul, hx] at h
+    simpa using h.symm
+  have htx : polar Q t x = B t x := by simp [polar, hB, hx]
+  apply eq_sub_iff_add_eq.mpr
+  simpa [htx, Q.map_smul, hx, hxx] using (hB (t - c • x) (c • x)).symm
 
 /-- The polar bilinear form of a scalar-valued quadratic map is symmetric. -/
 theorem isSymm_polarBilin {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M]

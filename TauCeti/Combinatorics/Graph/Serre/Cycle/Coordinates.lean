@@ -69,7 +69,7 @@ vertex, hence contributes zero. -/
   rw [← Finsupp.linearEquivFunOnFinite_single (ZMod 2) (ZMod 2) O e 1,
     cycleBoundary_finsupp, incidenceBoundary_single, one_smul]
   ext v
-  simp [sub_eq_add_neg, CharTwo.neg_eq, Finsupp.single_apply, Pi.single_apply, eq_comm]
+  simp [sub_eq_add_neg, CharTwo.neg_eq, Finsupp.single_apply, Pi.single_apply]
 
 /-- A finite-function chain is a cycle exactly when its Finsupp coordinates are a cycle. -/
 theorem mem_cycleSpace_iff (c : O → ZMod 2) :

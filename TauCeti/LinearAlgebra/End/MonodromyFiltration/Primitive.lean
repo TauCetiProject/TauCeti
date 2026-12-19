@@ -33,7 +33,9 @@ proves the structure results that follow the existence and uniqueness of `F`
   `N ^ r : gr_{c + r} ≅ gr_{c - r}`, and of `N gr_{c + r + 2}`. For `i < c`,
   `gr_i = N gr_{i + 2}`. Iterating these two statements, with the injectivity of the powers of
   `N` above the centre, expresses each graded piece as the direct sum of the images under powers
-  of `N` of these preimages of primitive parts; only the recursive steps are stated here.
+  of `N` of these preimages of primitive parts; only the recursive steps are stated here, and
+  the iterated decomposition is in
+  `TauCeti.LinearAlgebra.End.MonodromyFiltration.Decomposition`.
 
 As in `TauCeti.LinearAlgebra.End.MonodromyFiltration.Basic`, statements about graded pieces are
 mostly expressed by equalities of submodules of `V`, without forming quotients; the graded
@@ -55,7 +57,10 @@ Jordan-chain basis.
   which is then nilpotent.
 * `Module.End.gradedPieceMap` and `Module.End.primitivePart`: the map `gr_a → gr_{a - 2}` induced
   by `N` and its kernel `P_a`, the primitive part in the lower convention.
-* `Module.End.IsMonodromyFiltration.gradedPiece_mapOfLE_pow_bijective`: `N ^ r` induces a
+* `Module.End.gradedPiecePowMap`: the map `gr_a → gr_{a - 2 k}` induced by `N ^ k`, and
+  `Module.End.comap_gradedPiecePowMap_primitivePart`: the preimage of the primitive part
+  `P_{a - 2 k}` under it is the kernel of `N ^ (k + 1) : gr_a → gr_{a - 2 k - 2}`.
+* `Module.End.IsMonodromyFiltration.gradedPiecePowMap_bijective`: `N ^ r` induces a
   bijection `gr_{c + r} → gr_{c - r}`.
 * `Module.End.IsMonodromyFiltration.inf_comap_pow_of_le` and
   `Module.End.IsMonodromyFiltration.inf_comap_of_lt`: `N ^ k` is injective on `gr_i` for
@@ -187,6 +192,66 @@ theorem mk_mem_primitivePart_iff {a : ℤ} (x : F a) :
     Submodule.Quotient.mk x ∈ N.primitivePart hF a ↔ N x ∈ F (a - 3) := by
   have ha : a - 2 - 1 = a - 3 := by omega
   rw [mem_primitivePart_iff, gradedPieceMap_mk, Submodule.Subquotient.mk_eq_zero_iff, ha]
+
+variable (N) in
+/-- The map `gr_a → gr_b`, for `b = a - 2 k`, induced by `N ^ k` on the graded pieces of a
+filtration `F` lowered by two steps by `N`. For `k = 1` it is `Module.End.gradedPieceMap`
+(`Module.End.gradedPiecePowMap_one`). -/
+noncomputable def gradedPiecePowMap (k : ℕ) {a b : ℤ} (hab : a - 2 * k = b) :
+    GradedPiece F a →ₗ[R] GradedPiece F b :=
+  GradedPiece.mapOfLE (N ^ k)
+    (map_le_iff_le_comap.1 ((map_pow_le_of_map_le hF k a).trans_eq (by rw [hab])))
+    (map_le_iff_le_comap.1 ((map_pow_le_of_map_le hF k (a - 1)).trans_eq (by
+      rw [← hab, sub_right_comm])))
+
+/-- The map induced by `N ^ k` on graded pieces sends the class of `x` to the class of
+`N ^ k x`. -/
+@[simp]
+theorem gradedPiecePowMap_mk (k : ℕ) {a b : ℤ} (hab : a - 2 * k = b) (x : F a) :
+    N.gradedPiecePowMap hF k hab (Submodule.Quotient.mk x) =
+      Submodule.Quotient.mk ⟨(N ^ k) x, by
+        rw [← hab]
+        exact map_pow_le_of_map_le hF k a (mem_map_of_mem x.property)⟩ := by
+  unfold gradedPiecePowMap
+  exact GradedPiece.mapOfLE_mk _ _ _ x
+
+/-- The map induced on graded pieces by `N ^ 0` is the identity. -/
+@[simp]
+theorem gradedPiecePowMap_zero {a : ℤ} :
+    N.gradedPiecePowMap hF 0 (a := a) (b := a) (by simp) = LinearMap.id := by
+  refine LinearMap.ext fun z => ?_
+  induction z using Submodule.Quotient.induction_on with | _ x
+  simp
+
+/-- The map induced on graded pieces by `N ^ 1` is the map induced by `N`. -/
+theorem gradedPiecePowMap_one {a : ℤ} :
+    N.gradedPiecePowMap hF 1 (a := a) (b := a - 2) (by simp) = N.gradedPieceMap hF a := by
+  refine LinearMap.ext fun z => ?_
+  induction z using Submodule.Quotient.induction_on with | _ x
+  simp
+
+/-- The maps induced on graded pieces by powers of `N` compose as the powers do. -/
+theorem gradedPiecePowMap_comp (k l : ℕ) {a b d : ℤ} (hab : a - 2 * k = b)
+    (hbd : b - 2 * l = d) :
+    (N.gradedPiecePowMap hF l hbd).comp (N.gradedPiecePowMap hF k hab) =
+      N.gradedPiecePowMap hF (l + k) (by rw [← hbd, ← hab]; push_cast; ring) := by
+  refine LinearMap.ext fun z => ?_
+  induction z using Submodule.Quotient.induction_on with | _ x
+  simp [pow_add, _root_.mul_apply_eq_comp]
+
+/-- The preimage of the primitive part `P_b` under the map `gr_a → gr_b` induced by `N ^ k` is
+the kernel of the map `gr_a → gr_{b - 2}` induced by `N ^ (k + 1)`. For a monodromy filtration
+centred at `c` and `a = c + k`, this identifies the classes at the top of the `N`-strings of
+length `k + 1`, `(N ^ k)⁻¹ P_{c - k}`, with the kernel of `N ^ (k + 1)` on `gr_{c + k}`. -/
+theorem comap_gradedPiecePowMap_primitivePart (k : ℕ) {a b : ℤ} (hab : a - 2 * k = b) :
+    (N.primitivePart hF b).comap (N.gradedPiecePowMap hF k hab) =
+      LinearMap.ker
+        (N.gradedPiecePowMap hF (k + 1) (b := b - 2) (by rw [← hab]; push_cast; ring)) := by
+  ext z
+  induction z using Submodule.Quotient.induction_on with | _ x
+  rw [mem_comap, gradedPiecePowMap_mk, mk_mem_primitivePart_iff, LinearMap.mem_ker,
+    gradedPiecePowMap_mk, Submodule.Subquotient.mk_eq_zero_iff, show b - 2 - 1 = b - 3 by ring]
+  simp [pow_succ', _root_.mul_apply_eq_comp]
 
 end GradedPiece
 
@@ -399,10 +464,10 @@ theorem primitivePart_eq_bot_of_lt (hF : N.IsMonodromyFiltration c F) {a : ℤ} 
 open TauCeti in
 /-- For a monodromy filtration centred at `c`, the map `gr_{c + r} → gr_{c - r}` induced by
 `N ^ r` is bijective. -/
-theorem gradedPiece_mapOfLE_pow_bijective (hF : N.IsMonodromyFiltration c F) (r : ℕ)
-    (h : F (c + r) ≤ (F (c - r)).comap (N ^ r))
-    (h' : F (c + r - 1) ≤ (F (c - r - 1)).comap (N ^ r)) :
-    Function.Bijective (GradedPiece.mapOfLE (N ^ r) h h') := by
+theorem gradedPiecePowMap_bijective (hF : N.IsMonodromyFiltration c F) (r : ℕ) :
+    Function.Bijective
+      (N.gradedPiecePowMap hF.map_le r (a := c + r) (b := c - r) (by ring)) := by
+  unfold gradedPiecePowMap
   rw [Function.Bijective, GradedPiece.mapOfLE_injective_iff, GradedPiece.mapOfLE_surjective_iff,
     hF.inf_comap_pow, hF.map_pow_sup]
   exact ⟨le_rfl, le_rfl⟩

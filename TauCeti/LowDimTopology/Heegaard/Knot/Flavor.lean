@@ -131,7 +131,7 @@ theorem knotInfinityAlexanderLift_apply (d : H.Generator →₀ (ZMod 2)[T;T⁻�
         by_cases hm : m = k
         · simp [hm]
         · rw [Finsupp.single_eq_of_ne (by simp; omega), Finsupp.single_eq_same]
-          simp [hm]
+          simp [Ne.symm hm]
       · simp [hy]
 
 /-- **The coefficients of `CFK^∞` in `CF^∞`.** For a chain `c` of `CFK^∞`, the coefficient of
@@ -419,7 +419,7 @@ theorem mem_ker_knotInfinityHatMap_iff {c : H.knotInfinityMinusSubmodule A} :
   have h0 := c.property
   rw [mem_knotInfinityMinusSubmodule_iff, mem_knotInfinityFiltration_iff] at h0
   rw [LinearMap.mem_ker, mem_knotInfinityFiltration_iff, Finsupp.ext_iff]
-  simp only [knotInfinityHatMap_apply, Finsupp.coe_zero, Pi.zero_apply]
+  simp only [knotInfinityHatMap_apply, FunLike.coe_zero, Pi.zero_apply]
   simp only [Set.mem_ofPred_eq] at h0 ⊢
   constructor
   · intro h g hg

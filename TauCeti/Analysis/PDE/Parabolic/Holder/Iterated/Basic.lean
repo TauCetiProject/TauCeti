@@ -216,7 +216,7 @@ uniform bounded temporal Hölder norms of those one order below (`ParabolicCkHol
         · simp only [ContinuousLinearMap.map_zero, ParabolicC2HolderSpace.timeExtension_def,
             FunLike.coe_zero, Pi.zero_apply]
           exact hasDerivWithinAt_const (x := (t : ℝ)) (s := Icc a b) (c := (0 : E [×m]→L[ℝ] F))
-        · simp only [ContinuousLinearMap.map_zero, lp.coeFn_zero, Pi.zero_apply,
+        · simp only [ContinuousLinearMap.map_zero, FunLike.coe_zero, Pi.zero_apply,
             HolderSpace.zero_apply, FunLike.coe_zero, ite_self]
         · simp only [ContinuousLinearMap.map_zero, HolderSpace.zero_apply, FunLike.coe_zero,
             Pi.zero_apply, ite_self]
@@ -229,7 +229,7 @@ uniform bounded temporal Hölder norms of those one order below (`ParabolicCkHol
         · rw [ContinuousLinearMap.map_add, ContinuousLinearMap.map_add, FunLike.coe_add,
             FunLike.coe_add, Pi.add_apply, ParabolicC2HolderSpace.timeExtension_add]
           exact (hJt r m h x t).add (hKt r m h x t)
-        · rw [ContinuousLinearMap.map_add, ContinuousLinearMap.map_add, lp.coeFn_add,
+        · rw [ContinuousLinearMap.map_add, ContinuousLinearMap.map_add, FunLike.coe_add,
             Pi.add_apply, HolderSpace.add_apply, hJs r m x t, hKs r m x t, FunLike.coe_add,
             Pi.add_apply]
           split_ifs
@@ -250,7 +250,7 @@ uniform bounded temporal Hölder norms of those one order below (`ParabolicCkHol
           rw [ContinuousLinearMap.map_smul, ContinuousLinearMap.map_smul, FunLike.coe_smul,
             FunLike.coe_smul, Pi.smul_apply]
           simpa only [ParabolicC2HolderSpace.timeExtension_def, Pi.smul_apply, Pi.smul_def] using h'
-        · rw [ContinuousLinearMap.map_smul, ContinuousLinearMap.map_smul, lp.coeFn_smul,
+        · rw [ContinuousLinearMap.map_smul, ContinuousLinearMap.map_smul, FunLike.coe_smul,
             Pi.smul_apply, HolderSpace.smul_apply, hJs r m x t, FunLike.coe_smul, Pi.smul_apply]
           split_ifs
           · rfl
@@ -475,7 +475,7 @@ theorem timeSliceL_of_ne {r m : ℕ} (h : 2 * r + m + 1 ≠ k) :
     timeSliceL (k := k) (α := α) (E := E) (F := F) (hab := hab) r m = 0 := by
   refine ContinuousLinearMap.ext fun f ↦ lp.ext (funext fun x ↦ HolderSpace.ext fun t ↦ ?_)
   rw [timeSliceL, ContinuousLinearMap.comp_apply, (isJetGraph_toJetL f).2.2.1 r m x t,
-    ite_eq_right h, zero_apply, lp.coeFn_zero, Pi.zero_apply, HolderSpace.zero_apply]
+    ite_eq_right h, zero_apply, FunLike.coe_zero, Pi.zero_apply, HolderSpace.zero_apply]
 
 /-- **Spatial derivatives.** For `2 r + m < k`, the field `D_t^r D_x^(m+1) u`, curried on the
 left, is the spatial Fréchet derivative of `D_t^r D_x^m u` on every time slice. -/
