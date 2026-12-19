@@ -158,6 +158,17 @@ theorem mem_map_positivePoints_iff_of_eqLocus {R S : Type*} [CommRing R] [CommRi
   exact D.mem_map_subsystemPoints_iff_of_degree (t.weightDegree ht)
     (fun _ => t.weightDegree_root_pos_iff ht) hf ((D.positivePoints_def S).le u.property)
 
+/-- **Integrality of positive unipotent points.** A positive unipotent point over `S` comes from
+one over `R` exactly when all its matrix entries lie in the image of `f : R →+* S`. -/
+theorem mem_map_positivePoints_iff_forall_mem_range {R S : Type*} [CommRing R] [CommRing S]
+    {f : R →+* S} {u : D.points S} (hu : u ∈ D.positivePoints S) :
+    u ∈ (D.positivePoints R).map ((D.pointsPresentation R).map (D.pointsPresentation S) f) ↔
+      ∀ r s, ((u : Matrix.GeneralLinearGroup (Fin D.dim) S) :
+        Matrix (Fin D.dim) (Fin D.dim) S) r s ∈ Set.range f := by
+  rw [D.positivePoints_def R]
+  exact D.mem_map_subsystemPoints_iff_forall_mem_range_of_degree (t.weightDegree ht)
+    (fun _ => t.weightDegree_root_pos_iff ht) ((D.positivePoints_def S).le hu)
+
 end ChevalleyDatum
 
 variable (t ht A) in

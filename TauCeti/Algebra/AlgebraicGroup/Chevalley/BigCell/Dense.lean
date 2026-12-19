@@ -33,8 +33,9 @@ a big-cell point (`ChevalleyDatum.map_genericBigCellPoint_mem_range_bigCellMul`)
 `ChevalleyDatum.ker_genericBigCellPoint`, says that `I` is exactly the ideal of regular functions
 on `GLₙ` vanishing at the generic point. Contravariantly, the big cell is
 schematically dense in `G_D` over `ℤ`, and the coordinate algebra `O(G_D)` embeds in the
-coordinate ring of `U⁻ × T × U`. In particular `O(G_D)` is an integral domain
-(`ChevalleyDatum.isDomain_coordinateHopfAlgebra`).
+coordinate ring of `U⁻ × T × U`, with the universal point of `G_D` going to the generic point
+(`ChevalleyDatum.exists_injective_map_coordinatePoint_eq_genericBigCellPoint`). In particular
+`O(G_D)` is an integral domain (`ChevalleyDatum.isDomain_coordinateHopfAlgebra`).
 
 The proof shows that the kernel `J` of evaluation at the generic point is a Hopf ideal killed by
 the generators, so `J ≤ I` by maximality of `I`; the reverse inclusion holds because the generic
@@ -772,6 +773,24 @@ embeds in the coordinate ring of the big cell `U⁻ × T × U`. -/
 instance isDomain_coordinateHopfAlgebra : IsDomain D.coordinateHopfAlgebra := by
   have : (I).toIdeal.IsPrime := D.ker_genericBigCellPoint ▸ RingHom.ker_isPrime _
   exact Ideal.Quotient.isDomain _
+
+/-- **The coordinate algebra embeds in the coordinate ring of the big cell**: an injective ring
+homomorphism from the coordinate algebra of the group scheme of `D` to `t.BigCellCoordinateRing`
+carries the universal point to the generic big-cell point. -/
+theorem exists_injective_map_coordinatePoint_eq_genericBigCellPoint :
+    ∃ Φ : D.coordinateHopfAlgebra →+* t.BigCellCoordinateRing, Function.Injective Φ ∧
+      (D.pointsPresentation _).map (D.pointsPresentation _) Φ D.coordinatePoint =
+        D.genericBigCellPoint := by
+  refine ⟨_, (injective_iff_map_eq_zero _).mpr fun y hy => ?_,
+    D.map_ofConv_mulEquiv_symm_coordinatePoint D.genericBigCellPoint⟩
+  obtain ⟨x, rfl⟩ := Ideal.Quotient.mk_surjective y
+  refine Ideal.Quotient.eq_zero_iff_mem.mpr ?_
+  -- The classifying map of the generic point on `GLₙ` factors through the quotient map.
+  rw [← D.ker_genericBigCellPoint, RingHom.mem_ker,
+    ← (D.pointsPresentation t.BigCellCoordinateRing).quotientPointsHom_mulEquiv_symm
+      (A := CommAlgCat.of ℤ t.BigCellCoordinateRing) D.genericBigCellPoint,
+    CommHopfAlgCat.quotientPointsHom_apply]
+  exact hy
 
 end ChevalleyDatum
 
