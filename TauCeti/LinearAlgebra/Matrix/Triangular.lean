@@ -586,7 +586,7 @@ theorem IsUpperTriangular.mulVec_apply_eq_zero (hA : A.IsUpperTriangular) {w : n
 
 /-- Evaluation at one diagonal entry, as an algebra homomorphism on the upper-triangular
 subalgebra. -/
-def upperTriangularDiagonalAlgHom (K R : Type*) [CommSemiring K] [Semiring R] [Algebra K R]
+def upperTriangularDiagAlgHom (K R : Type*) [CommSemiring K] [Semiring R] [Algebra K R]
     (n : Type*) [Fintype n] [LinearOrder n] (i : n) :
     blockTriangularSubalgebra K R (id : n → n) →ₐ[K] R where
   toFun := (Matrix.entryLinearMap K R i i) ∘ₗ
@@ -604,11 +604,11 @@ def upperTriangularDiagonalAlgHom (K R : Type*) [CommSemiring K] [Semiring R] [A
   commutes' r := by simp [algebraMap_matrix_apply]
 
 @[simp]
-theorem upperTriangularDiagonalAlgHom_apply (K R : Type*) [CommSemiring K] [Semiring R]
+theorem upperTriangularDiagAlgHom_apply (K R : Type*) [CommSemiring K] [Semiring R]
     [Algebra K R] (n : Type*) [Fintype n] [LinearOrder n] (i : n)
     (M : blockTriangularSubalgebra K R (id : n → n)) :
-    upperTriangularDiagonalAlgHom K R n i M = M.val i i :=
-  by simp [upperTriangularDiagonalAlgHom]
+    upperTriangularDiagAlgHom K R n i M = M.val i i :=
+  by simp [upperTriangularDiagAlgHom]
 
 /-- An entry of a product of lower- and upper-triangular matrices only involves the indices
 `k ≤ min i j`. -/

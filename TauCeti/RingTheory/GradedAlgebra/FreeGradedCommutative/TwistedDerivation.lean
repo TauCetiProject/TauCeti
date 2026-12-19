@@ -79,20 +79,20 @@ theorem existsUnique_twistedLeibniz (hx : IsFreeGradedCommutative 𝒜 x deg)
     fin_cases r <;> fin_cases c <;> simp_all [u]
   let U := Matrix.blockTriangularSubalgebra K B (id : Fin 2 → Fin 2)
   let F' : A →ₐ[K] U := F.codRestrict U fun a => htri ⟨a, Algebra.mem_top, rfl⟩
-  have hφ : (Matrix.upperTriangularDiagonalAlgHom K B (Fin 2) 0).comp F' = φ :=
+  have hφ : (Matrix.upperTriangularDiagAlgHom K B (Fin 2) 0).comp F' = φ :=
     hx.algHom_ext fun i => by simp [F', hFx, u]
-  have hψ : (Matrix.upperTriangularDiagonalAlgHom K B (Fin 2) 1).comp F' = ψ :=
+  have hψ : (Matrix.upperTriangularDiagAlgHom K B (Fin 2) 1).comp F' = ψ :=
     hx.algHom_ext fun i => by simp [F', hFx, u]
   have hF'a (a : A) : (F' a : Matrix (Fin 2) (Fin 2) B) = F a := by
     simpa only [F'] using
       AlgHom.coe_codRestrict F U (fun a => htri ⟨a, Algebra.mem_top, rfl⟩) a
   have hdiag (k : Fin 2) (g : A →ₐ[K] B)
-      (hg : (Matrix.upperTriangularDiagonalAlgHom K B (Fin 2) k).comp F' = g) (a : A) :
+      (hg : (Matrix.upperTriangularDiagAlgHom K B (Fin 2) k).comp F' = g) (a : A) :
       F a k k = g a := by
     calc
       F a k k = (F' a).val k k := congrArg (fun M => M k k) (hF'a a).symm
       _ = g a := by
-        simpa only [AlgHom.comp_apply, Matrix.upperTriangularDiagonalAlgHom_apply] using
+        simpa only [AlgHom.comp_apply, Matrix.upperTriangularDiagAlgHom_apply] using
           AlgHom.congr_fun hg a
   have hφa (a : A) : F a 0 0 = φ a := hdiag 0 φ hφ a
   have hψa (a : A) : F a 1 1 = ψ a := hdiag 1 ψ hψ a
