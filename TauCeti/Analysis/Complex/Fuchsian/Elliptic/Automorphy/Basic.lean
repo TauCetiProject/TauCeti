@@ -274,7 +274,7 @@ theorem automorphyFrame_eq_zero_iff (k : ℤ) (r : ℕ) (τ : stabilizerBall Γ 
 /-- **The frame is holomorphic** on the invariant disc: on the ambient upper half-plane it is
 `τ ↦ (τ - conj z) ^ (-k) * u ^ r` with `u` the holomorphic coordinate
 (`Subgroup.LinearizingCoordinate.mdifferentiableOn_coordinate`), and on
-`Subgroup.stabilizerBall Γ z ε` this is `Subgroup.LinearizingCoordinate.automorphyFrame`
+`MulAction.stabilizerBall Γ z ε` this is `Subgroup.LinearizingCoordinate.automorphyFrame`
 (`Subgroup.LinearizingCoordinate.automorphyFrame_eq_toEquiv_discCoordinate`). -/
 theorem mdifferentiableOn_automorphyFrame (k : ℤ) (r : ℕ) :
     MDifferentiableOn 𝓘(ℂ) 𝓘(ℂ) (fun τ : ℍ ↦ ((τ : ℂ) - conj (z : ℂ)) ^ (-k) *
