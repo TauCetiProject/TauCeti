@@ -179,9 +179,7 @@ over the balls `B(x, r)` tend to `f x` as `r → 0⁺`. -/
 theorem ae_tendsto_average_ball_of_locallyIntegrableOn [NormedSpace ℝ F] [CompleteSpace F]
     {U : Set E} (hU : IsOpen U) (hf : LocallyIntegrableOn f U μ) :
     ∀ᵐ x ∂μ, x ∈ U → Tendsto (fun r => ⨍ y in ball x r, f y ∂μ) (𝓝[>] 0) (𝓝 (f x)) := by
-  refine (TauCeti.ae_notMem_imp_of_forall_isCompact hU.isClosed_compl fun K hK hKU => ?_).mono
-    fun x hx hxU => hx (not_not.2 hxU)
-  rw [disjoint_compl_right_iff_subset] at hKU
+  refine TauCeti.ae_mem_imp_of_forall_isCompact hU fun K hK hKU => ?_
   -- Replace `f` by its restriction to a compact neighbourhood `L` of `K` inside `U`.
   obtain ⟨δ, hδ, hδU⟩ := hK.exists_cthickening_subset_open hU hKU
   set L := cthickening δ K

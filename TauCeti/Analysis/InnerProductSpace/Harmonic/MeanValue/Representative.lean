@@ -66,22 +66,6 @@ section Metric
 variable {E : Type*} [MetricSpace E] [ProperSpace E] [MeasurableSpace E]
   {μ : Measure E} {U : Set E} {ι : Type*} {l : Filter ι} {f : ι → E → ℝ} {g : E → ℝ}
 
-/-- Convergence in `L¹_loc(U)` gives convergence of the averages over every ball whose closure
-lies in `U`. -/
-private theorem tendsto_setAverage_ball_of_tendsto_setLIntegral_enorm_sub
-    (hf : ∀ i, LocallyIntegrableOn (f i) U μ) (hg : LocallyIntegrableOn g U μ)
-    (hlim : ∀ K, IsCompact K → K ⊆ U → Tendsto (fun i ↦ ∫⁻ x in K, ‖f i x - g x‖ₑ ∂μ) l (𝓝 0))
-    {x : E} {r : ℝ} (hsub : closedBall x r ⊆ U) :
-    Tendsto (fun i ↦ ⨍ z in ball x r, f i z ∂μ) l (𝓝 (⨍ z in ball x r, g z ∂μ)) := by
-  have hK := isCompact_closedBall x r
-  simp only [setAverage_eq, smul_eq_mul]
-  refine Tendsto.const_mul _ (tendsto_integral_of_L1 _
-    ((hg.integrableOn_compact_subset hsub hK).mono_set ball_subset_closedBall).aestronglyMeasurable
-    (.of_forall fun i ↦ ((hf i).integrableOn_compact_subset hsub hK).mono_set
-      ball_subset_closedBall) ?_)
-  exact tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds (hlim _ hK hsub)
-    (fun _ ↦ zero_le) fun _ ↦ lintegral_mono_set ball_subset_closedBall
-
 /-- **The super-mean-value property passes to limits in `L¹_loc`.** If the functions `f n`, locally
 integrable on the open set `U`, satisfy `⨍ z in ball x r, f n z ∂μ ≤ f n x` at almost every
 `x ∈ U` for every ball with `closedBall x r ⊆ U`, and `f n → g` in `L¹_loc(U)`, then `g` satisfies
@@ -94,9 +78,7 @@ theorem ae_setAverage_ball_le_of_tendsto_setLIntegral_enorm_sub [OpensMeasurable
     (hlim : ∀ K, IsCompact K → K ⊆ U →
       Tendsto (fun n ↦ ∫⁻ x in K, ‖f n x - g x‖ₑ ∂μ) atTop (𝓝 0)) :
     ∀ᵐ x ∂μ, x ∈ U → ∀ r, 0 < r → closedBall x r ⊆ U → ⨍ z in ball x r, g z ∂μ ≤ g x := by
-  refine (ae_notMem_imp_of_forall_isCompact hU.isClosed_compl fun K hK hKU ↦ ?_).mono
-    fun x hx hxU ↦ hx (not_not.2 hxU)
-  rw [disjoint_compl_right_iff_subset] at hKU
+  refine ae_mem_imp_of_forall_isCompact hU fun K hK hKU ↦ ?_
   -- Along a subsequence, `f n → g` almost everywhere on `K`.
   obtain ⟨φ, hφ, hae⟩ := exists_subseq_ae_tendsto_of_tendsto_setLIntegral_enorm_sub
     (μ := μ.restrict K) (u := f)
@@ -107,8 +89,9 @@ theorem ae_setAverage_ball_le_of_tendsto_setLIntegral_enorm_sub [OpensMeasurable
   filter_upwards [hae, ae_restrict_of_ae (ae_all_iff.2 hsup), ae_restrict_mem hK.measurableSet]
     with x hx hxsup hxK r hr hsub
   exact le_of_tendsto_of_tendsto'
-    ((tendsto_setAverage_ball_of_tendsto_setLIntegral_enorm_sub hf hg hlim hsub).comp
-      hφ.tendsto_atTop) hx fun j ↦ hxsup _ (hKU hxK) r hr hsub
+    ((tendsto_setAverage_of_tendsto_setLIntegral_enorm_sub hf hg hlim
+      (isCompact_closedBall x r) hsub ball_subset_closedBall).comp hφ.tendsto_atTop) hx
+    fun j ↦ hxsup _ (hKU hxK) r hr hsub
 
 /-- **Hartogs' `liminf` inequality.** Let `f i → g` in `L¹_loc(U)`, and let `a` be the limit of the
 averages of `g` over the balls `ball x r` as `r → 0⁺`, where `U` is a neighbourhood of `x`. If each
@@ -132,7 +115,8 @@ theorem le_liminf_of_tendsto_setLIntegral_enorm_sub {x : E} {a : EReal} {b : ι 
   filter_upwards [self_mem_nhdsWithin, nhdsWithin_le_nhds (eventually_closedBall_subset hx)]
     with r hr hsub
   rw [← ((continuous_coe_real_ereal.tendsto _).comp
-    (tendsto_setAverage_ball_of_tendsto_setLIntegral_enorm_sub hf hg hlim hsub)).liminf_eq]
+    (tendsto_setAverage_of_tendsto_setLIntegral_enorm_sub hf hg hlim (isCompact_closedBall x r)
+      hsub ball_subset_closedBall)).liminf_eq]
   exact liminf_le_liminf (.of_forall fun i ↦ hb i r hr hsub)
 
 end Metric
@@ -142,19 +126,6 @@ section InnerProductSpace
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E] {μ : Measure E} [μ.IsAddHaarMeasure] {f : E → ℝ}
   {U : Set E}
-
-/-- The ball means of a function with the super-mean-value property decrease with the radius. -/
-private theorem setAverage_ball_le_setAverage_ball_of_ae_setAverage_ball_le (hU : IsOpen U)
-    (hf : LocallyIntegrableOn f U μ)
-    (hsup : ∀ᵐ x ∂μ, x ∈ U → ∀ r, 0 < r → closedBall x r ⊆ U → ⨍ z in ball x r, f z ∂μ ≤ f x)
-    {y : E} {r R : ℝ} (hr : 0 < r) (hrR : r ≤ R) (hR : closedBall y R ⊆ U) :
-    ⨍ z in ball y R, f z ∂μ ≤ ⨍ z in ball y r, f z ∂μ := by
-  have hneg (s : Set E) : ⨍ z in s, -f z ∂μ = -⨍ z in s, f z ∂μ := by
-    simp only [setAverage_eq, integral_neg, smul_neg]
-  have h := setAverage_ball_le_setAverage_ball_of_ae_le_setAverage_ball (u := fun z ↦ -f z) hU
-    hf.neg (hsup.mono fun x hx hxU r hr hsub ↦ by
-      simpa only [hneg, neg_le_neg_iff] using hx hxU r hr hsub) hr hrR hR
-  simpa only [hneg, neg_le_neg_iff] using h
 
 /-- The supremum of the averages of `f` over the balls about `x` whose closures lie in `U`. For
 a function with the super-mean-value property it is the limit of these averages as the radius
