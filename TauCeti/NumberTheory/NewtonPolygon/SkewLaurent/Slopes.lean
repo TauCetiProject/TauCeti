@@ -7,8 +7,7 @@ module
 
 public import TauCeti.NumberTheory.NewtonPolygon.SkewLaurent.Basic
 public import TauCeti.NumberTheory.NewtonPolygon.Slopes
-import Mathlib.Tactic.Linarith
-import Mathlib.Tactic.Ring
+import TauCeti.Algebra.SkewMonoidAlgebra.Laurent.Support
 import TauCeti.Analysis.Convex.Sequence.Rationality
 
 /-!
@@ -79,6 +78,11 @@ private theorem coeff_shiftPoly (P : SkewMonoidAlgebra K (Multiplicative ℤ)) (
     exact Finsupp.single_eq_of_ne fun hidx ↦
       hmem ((toAdd.injective (by rw [toAdd_ofAdd]; omega) : a = ofAdd (minExp P + n)) ▸ ha)
 
+private theorem coeff_shiftPoly_of_le {P : SkewMonoidAlgebra K (Multiplicative ℤ)} {i : ℤ}
+    (hi : minExp P ≤ i) :
+    (shiftPoly P).coeff (i - minExp P).toNat = P.coeff (ofAdd i) := by
+  rw [coeff_shiftPoly, Int.toNat_of_nonneg (by omega), add_sub_cancel]
+
 private theorem minExp_eq_of_window {P : SkewMonoidAlgebra K (Multiplicative ℤ)} {a : ℤ}
     (hlo : ∀ i : ℤ, i < a → P.coeff (ofAdd i) = 0) (ha : P.coeff (ofAdd a) ≠ 0) :
     minExp P = a := by
@@ -100,9 +104,8 @@ private theorem shiftPoly_newtonPolygon_eq_top_iff
   refine ⟨fun h a ↦ ?_, fun h n ↦ by rw [coeff_shiftPoly]; exact h _⟩
   by_cases ha : a.toAdd < minExp P
   · rw [← ofAdd_toAdd a, coeff_eq_zero_of_lt_minExp ha, v.map_zero]
-  · have hle : 0 ≤ a.toAdd - minExp P := by omega
-    have := h (a.toAdd - minExp P).toNat
-    rw [coeff_shiftPoly, Int.toNat_of_nonneg hle, add_sub_cancel, ofAdd_toAdd] at this
+  · have := h (a.toAdd - minExp P).toNat
+    rw [coeff_shiftPoly_of_le (not_lt.mp ha), ofAdd_toAdd] at this
     exact this
 
 private theorem isLeast_and_isGreatest_newtonFace_of_isFiniteFace
@@ -259,7 +262,7 @@ private theorem shiftPoly_natDegree_eq {P : SkewMonoidAlgebra L (Multiplicative 
   refine Polynomial.natDegree_eq_of_le_of_coeff_ne_zero
     (Polynomial.natDegree_le_iff_coeff_eq_zero.mpr fun n hn ↦ by
       rw [coeff_shiftPoly, hm]; exact hsupp _ (.inr (by omega)))
-    (by rw [coeff_shiftPoly, hm, Int.toNat_of_nonneg (by omega), add_sub_cancel]; exact hb)
+    (by rw [← hm, coeff_shiftPoly_of_le (hm.le.trans hab)]; exact hb)
 
 /-- Newton slope multisets add under multiplication of nonzero skew Laurent operators over a
 division ring when the coefficient action preserves the valuation. -/
@@ -286,20 +289,12 @@ theorem card_newtonSlopes_le_of_window {P : SkewMonoidAlgebra L (Multiplicative 
     (P.newtonSlopes v).card ≤ (b - a).toNat := by
   by_cases hP : P = 0
   · simp [hP]
-  have hne : (P.support.image toAdd).Nonempty := by
-    by_contra he
-    have : P.support = ∅ := Finset.image_eq_empty.mp (Finset.not_nonempty_iff_eq_empty.mp he)
-    exact hP (support_eq_empty.mp this)
-  have hm : a ≤ minExp P := by
-    simp only [minExp, hne, ↓reduceDIte]
-    refine Finset.le_min' _ _ _ fun i hi ↦ ?_
-    obtain ⟨x, hx, rfl⟩ := Finset.mem_image.mp hi
-    exact not_lt.mp fun hlt ↦ mem_support_iff.mp hx (by simpa using hsupp x.toAdd (.inl hlt))
-  have hdeg : (shiftPoly P).natDegree ≤ (b - a).toNat :=
-    Polynomial.natDegree_le_iff_coeff_eq_zero.mpr fun n hn ↦ by
-      rw [coeff_shiftPoly]
-      exact hsupp _ (.inr (by omega))
-  rw [newtonSlopes, Polynomial.card_newtonSlopes _ v (fun _ ↦ v.top_iff.mp)]
+  obtain ⟨l, hl, hlo⟩ := exists_isLeast_support hP
+  obtain ⟨u, hu, hhi⟩ := exists_isGreatest_support hP
+  have hal := not_lt.mp (fun h ↦ hl (hsupp l (.inl h)))
+  have hub := not_lt.mp (fun h ↦ hu (hsupp u (.inr h)))
+  have hlu := not_lt.mp (fun h ↦ hu (hlo u h))
+  rw [card_newtonSlopes_of_window hlu (fun i h ↦ h.elim (hlo i) (hhi i)) hl hu]
   omega
 
 /-- The sum of the geometric Newton slopes (counted with multiplicity) of an operator supported
@@ -314,12 +309,12 @@ theorem sum_newtonSlopes_of_window {P : SkewMonoidAlgebra L (Multiplicative ℤ)
   have ht : (shiftPoly P).natTrailingDegree = 0 :=
     shiftPoly_natTrailingDegree_eq_zero (fun i hi ↦ hsupp i (.inl hi)) ha
   rw [newtonSlopes, Polynomial.sum_newtonSlopes _ v (fun _ ↦ v.top_iff.mp),
-    Polynomial.leadingCoeff, hd, coeff_shiftPoly, hm, Int.toNat_of_nonneg (by omega),
-    add_sub_cancel, Polynomial.trailingCoeff, ht, coeff_shiftPoly, hm, Nat.cast_zero, add_zero]
+    Polynomial.leadingCoeff, hd, ← hm, coeff_shiftPoly_of_le (hm.le.trans hab),
+    Polynomial.trailingCoeff, ht, coeff_shiftPoly, hm, Nat.cast_zero, add_zero]
 
 /-- For a valuation taking integer values on nonzero elements, every Newton slope `σ` of `P` is
 rational and its reduced denominator divides its multiplicity. -/
-theorem exists_rat_and_den_dvd_newtonSlopeMultiplicity
+theorem exists_rat_eq_and_den_dvd_newtonSlopeMultiplicity
     (hint : ∀ x : L, x ≠ 0 → ∃ z : ℤ, v x = ((z : ℝ) : WithTop ℝ))
     {P : SkewMonoidAlgebra L (Multiplicative ℤ)} {σ : ℝ} (hσ : σ ∈ P.newtonSlopes v) :
     ∃ q : ℚ, (q : ℝ) = σ ∧ q.den ∣ P.newtonSlopeMultiplicity v σ := by
@@ -363,16 +358,6 @@ theorem newtonFace_eq_singleton_of_notMem_newtonSlopes
   rw [hm, ← hlu, hl_eq] at hU
   exact Set.Subset.antisymm (fun x hx ↦ le_antisymm (hU.right hx) (hL.right hx))
     (Set.singleton_subset_iff.mpr hL.left)
-
-/-- An operator supported in `[a, b]` with nonzero endpoints whose Newton slopes all equal `γ` has
-slope multiset `replicate (b - a) γ`. -/
-theorem newtonSlopes_eq_replicate_of_forall_eq
-    {P : SkewMonoidAlgebra L (Multiplicative ℤ)} {a b : ℤ} {γ : ℝ}
-    (hab : a ≤ b) (hsupp : ∀ i : ℤ, i < a ∨ b < i → P.coeff (ofAdd i) = 0)
-    (ha : P.coeff (ofAdd a) ≠ 0) (hb : P.coeff (ofAdd b) ≠ 0)
-    (hγ : ∀ σ ∈ P.newtonSlopes v, σ = γ) :
-    P.newtonSlopes v = Multiset.replicate (b - a).toNat γ :=
-  Multiset.eq_replicate.mpr ⟨card_newtonSlopes_of_window hab hsupp ha hb, hγ⟩
 
 end DivisionRing
 

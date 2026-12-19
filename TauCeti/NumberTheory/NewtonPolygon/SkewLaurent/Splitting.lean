@@ -8,8 +8,7 @@ module
 public import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 public import TauCeti.NumberTheory.NewtonPolygon.SkewLaurent.Factorization
 public import TauCeti.NumberTheory.NewtonPolygon.SkewLaurent.Slopes
-import TauCeti.Algebra.SkewMonoidAlgebra.Division
-import TauCeti.Algebra.SkewMonoidAlgebra.Laurent.Basic
+public import TauCeti.Algebra.SkewMonoidAlgebra.Laurent.Quotient
 
 /-!
 # Formal threshold splitting of cyclic skew Laurent modules
@@ -19,10 +18,11 @@ Let `K` be a division ring with an action of `Multiplicative ℤ` by ring automo
 with nonzero constant term gives a finite-dimensional quotient `D ⧸ Ideal.span {P}` of dimension
 `n` over `K`, spanned by the classes of `1, Φ, …, Φ^(n - 1)`.
 
-Over a valuation `v : AddValuation K (WithTop ℝ)` preserved by the `ℤ`-action, skew Laurent
-operators have no zero divisors, cyclic quotients with disjoint Newton slope multisets admit only
-the zero `D`-linear map between them, and any bilateral factorization `P = Q * R = R' * Q'` with
-`R` and `Q'` having disjoint Newton slopes induces a direct-sum splitting
+Skew Laurent operators have no zero divisors. For a valuation `v : AddValuation K (WithTop ℝ)`
+preserved by the `ℤ`-action, cyclic quotients with disjoint Newton slope multisets admit only
+the zero `D`-linear map between them, and a bilateral factorization `P = Q * R = R' * Q'` with
+monic factors `Q, R, Q'` supported in their degree windows with nonzero constant terms,
+`deg Q = deg Q'`, and disjoint slopes for `R` and `Q'`, induces a direct-sum splitting
 `D ⧸ Ideal.span {P} ≃ₗ[D] (D ⧸ Ideal.span {R}) × (D ⧸ Ideal.span {Q'})`.
 
 When `v` is sequentially complete, every real number `γ` outside `P.newtonSlopes v` produces monic
@@ -50,75 +50,6 @@ variable {K : Type*} [DivisionRing K] [MulSemiringAction (Multiplicative ℤ) K]
 local notation "D" => SkewMonoidAlgebra K (Multiplicative ℤ)
 
 omit [MulSemiringAction (Multiplicative ℤ) K] in
-private theorem image_toAdd_nonempty {P : D} (hP : P ≠ 0) : (P.support.image toAdd).Nonempty :=
-  by_contra fun he ↦ hP (support_eq_empty.mp
-    (Finset.image_eq_empty.mp (Finset.not_nonempty_iff_eq_empty.mp he)))
-
-omit [MulSemiringAction (Multiplicative ℤ) K] in
-private theorem exists_isGreatest_support {P : D} (hP : P ≠ 0) :
-    ∃ u : ℤ, P.coeff (ofAdd u) ≠ 0 ∧ ∀ i : ℤ, u < i → P.coeff (ofAdd i) = 0 := by
-  have hne := image_toAdd_nonempty hP
-  refine ⟨(P.support.image toAdd).max' hne, ?_, fun i hi ↦ by_contra fun h0 ↦ ?_⟩
-  · obtain ⟨x, hx, hxe⟩ := Finset.mem_image.mp (Finset.max'_mem _ hne)
-    rw [← hxe, ofAdd_toAdd]; exact mem_support_iff.mp hx
-  · have := Finset.le_max' _ i
-      (Finset.mem_image.mpr ⟨ofAdd i, mem_support_iff.mpr h0, toAdd_ofAdd i⟩); omega
-
-omit [MulSemiringAction (Multiplicative ℤ) K] in
-private theorem exists_isLeast_support {P : D} (hP : P ≠ 0) :
-    ∃ l : ℤ, P.coeff (ofAdd l) ≠ 0 ∧ ∀ i : ℤ, i < l → P.coeff (ofAdd i) = 0 := by
-  have hne := image_toAdd_nonempty hP
-  refine ⟨(P.support.image toAdd).min' hne, ?_, fun i hi ↦ by_contra fun h0 ↦ ?_⟩
-  · obtain ⟨x, hx, hxe⟩ := Finset.mem_image.mp (Finset.min'_mem _ hne)
-    rw [← hxe, ofAdd_toAdd]; exact mem_support_iff.mp hx
-  · have := Finset.min'_le _ i
-      (Finset.mem_image.mpr ⟨ofAdd i, mem_support_iff.mpr h0, toAdd_ofAdd i⟩); omega
-
-private theorem coeff_mul_eq_of_unique {P Q : D} {a b : ℤ}
-    (huniq : ∀ x ∈ P.coeff.support, x ≠ ofAdd a → Q.coeff (x⁻¹ * ofAdd (a + b)) = 0) :
-    (P * Q).coeff (ofAdd (a + b)) = P.coeff (ofAdd a) * (ofAdd a • Q.coeff (ofAdd b)) := by
-  classical
-  rw [coeff_mul_left, Finsupp.sum]
-  by_cases hmem : ofAdd a ∈ P.coeff.support
-  · rw [Finset.sum_eq_single (ofAdd a)
-      (fun x hx hne ↦ by rw [huniq x hx hne, smul_zero, mul_zero]) (fun h ↦ absurd hmem h),
-      ← ofAdd_neg, ← ofAdd_add, neg_add_cancel_left]
-  · rw [Finsupp.notMem_support_iff.mp hmem, zero_mul, Finset.sum_eq_zero]
-    exact fun x hx ↦ by rw [huniq x hx fun h ↦ hmem (h ▸ hx), smul_zero, mul_zero]
-
-private theorem coeff_mul_eq_top {P Q : D} {a b : ℤ}
-    (hP : ∀ i : ℤ, a < i → P.coeff (ofAdd i) = 0)
-    (hQ : ∀ i : ℤ, b < i → Q.coeff (ofAdd i) = 0) :
-    (P * Q).coeff (ofAdd (a + b)) = P.coeff (ofAdd a) * (ofAdd a • Q.coeff (ofAdd b)) :=
-  coeff_mul_eq_of_unique fun x hx hne ↦ by
-    have hxa : x.toAdd ≤ a :=
-      not_lt.mp fun h ↦ Finsupp.mem_support_iff.mp hx (by simpa using hP _ h)
-    have hlt : x.toAdd < a := lt_of_le_of_ne hxa fun h ↦ hne (toAdd.injective (by simpa using h))
-    rw [← ofAdd_toAdd x, ← ofAdd_neg, ← ofAdd_add]; exact hQ _ (by omega)
-
-private theorem coeff_mul_eq_bot {P Q : D} {a b : ℤ}
-    (hP : ∀ i : ℤ, i < a → P.coeff (ofAdd i) = 0) (hQ : ∀ i : ℤ, i < b → Q.coeff (ofAdd i) = 0) :
-    (P * Q).coeff (ofAdd (a + b)) = P.coeff (ofAdd a) * (ofAdd a • Q.coeff (ofAdd b)) :=
-  coeff_mul_eq_of_unique fun x hx hne ↦ by
-    have hxa : a ≤ x.toAdd :=
-      not_lt.mp fun h ↦ Finsupp.mem_support_iff.mp hx (by simpa using hP _ h)
-    have hgt : a < x.toAdd :=
-      lt_of_le_of_ne hxa fun h ↦ hne (toAdd.injective (by simpa using h.symm))
-    rw [← ofAdd_toAdd x, ← ofAdd_neg, ← ofAdd_add]; exact hQ _ (by omega)
-
-private theorem smul_ne_zero_of_ne_zero (g : Multiplicative ℤ) {x : K} (hx : x ≠ 0) : g • x ≠ 0 :=
-  fun h0 ↦ hx (by simpa [inv_smul_smul] using congrArg (g⁻¹ • ·) h0)
-
-/-- Skew Laurent operators over a division ring have no zero divisors. -/
-instance instNoZeroDivisors : NoZeroDivisors D where
-  eq_zero_or_eq_zero_of_mul_eq_zero {P Q} hPQ := by
-    by_contra h; push Not at h
-    obtain ⟨uP, hPu, hPtop⟩ := exists_isGreatest_support h.left
-    obtain ⟨uQ, hQu, hQtop⟩ := exists_isGreatest_support h.right
-    have hc := coeff_mul_eq_top hPtop hQtop; rw [hPQ, coeff_zero] at hc
-    exact mul_ne_zero hPu (smul_ne_zero_of_ne_zero (ofAdd uP) hQu) hc.symm
-
-omit [MulSemiringAction (Multiplicative ℤ) K] in
 private theorem ne_zero_of_monic {P : D} {n : ℕ} (h : P.coeff (ofAdd (n : ℤ)) = 1) : P ≠ 0 :=
   fun h0 ↦ by rw [h0, coeff_zero] at h; exact zero_ne_one h
 
@@ -142,146 +73,6 @@ private theorem isMonicWin_mul {P Q : D} {m n : ℕ}
       hPm, hQn, smul_one, mul_one]
   · rw [← ofAdd_zero, ← add_zero (0 : ℤ), coeff_mul_eq_bot (fun _ hi ↦ hPs _ (.inl hi))
       (fun _ hi ↦ hQs _ (.inl hi)), ofAdd_zero, one_smul]; exact mul_ne_zero hP0 hQ0
-
-omit [MulSemiringAction (Multiplicative ℤ) K] in
-private theorem coeff_finset_sum {ι : Type*} (s : Finset ι) (f : ι → D)
-    (a : Multiplicative ℤ) : (∑ i ∈ s, f i).coeff a = ∑ i ∈ s, (f i).coeff a := by
-  classical
-  induction s using Finset.induction with
-  | empty => simp
-  | insert i s hi ih => simp [Finset.sum_insert hi, ih]
-
-/-! ### Two-sided window division and `K`-basis of cyclic quotients -/
-
-private theorem exists_eq_mul_add_nonneg {P : D} (hP0 : P.coeff 1 ≠ 0)
-    (hPlo : ∀ i : ℤ, i < 0 → P.coeff (ofAdd i) = 0) (m : ℕ) (f : D)
-    (hf : ∀ i : ℤ, i < -(m : ℤ) → f.coeff (ofAdd i) = 0) :
-    ∃ q g : D, f = q * P + g ∧ ∀ i : ℤ, i < 0 → g.coeff (ofAdd i) = 0 := by
-  induction m generalizing f with
-  | zero => exact ⟨0, f, by simp, fun i hi ↦ hf i (by omega)⟩
-  | succ m ih =>
-    let j : ℤ := -(m + 1 : ℤ)
-    let c : K := f.coeff (ofAdd j) * (ofAdd j • P.coeff 1)⁻¹
-    let t : D := single (ofAdd j) c
-    have hsub (i : ℤ) (hi : i < -(m : ℤ)) : (f - t * P).coeff (ofAdd i) = 0 := by
-      rw [coeff_sub, sub_apply, coeff_single_mul_ofAdd, toAdd_ofAdd]
-      by_cases he : i = j
-      · subst he; have hj := smul_ne_zero_of_ne_zero (ofAdd j) hP0
-        rw [sub_self, ofAdd_zero, show c * (ofAdd j • P.coeff 1) = f.coeff (ofAdd j) by
-          dsimp [c]; rw [mul_assoc, inv_mul_cancel₀ hj, mul_one], sub_self]
-      · rw [hf i (by omega), hPlo (i - j) (by omega), smul_zero, mul_zero, sub_self]
-    obtain ⟨q, g, hqg, hg⟩ := ih (f - t * P) hsub
-    exact ⟨q + t, g, by rw [add_mul, add_right_comm, ← hqg, sub_add_cancel], hg⟩
-
-/-- Two-sided remainder division modulo a monic operator `P` supported in `[0, n]` with nonzero
-constant term: every operator is congruent left-modulo `P` to one supported in `[0, n)`. -/
-theorem exists_eq_mul_add_window {P : D} {n : ℕ}
-    (hmonic : P.coeff (ofAdd (n : ℤ)) = 1) (hP0 : P.coeff 1 ≠ 0)
-    (hP : ∀ i : ℤ, i < 0 ∨ (n : ℤ) < i → P.coeff (ofAdd i) = 0) (f : D) :
-    ∃ q r : D, f = q * P + r ∧ ∀ i : ℤ, i < 0 ∨ (n : ℤ) ≤ i → r.coeff (ofAdd i) = 0 := by
-  obtain ⟨b, hb⟩ := (f.support.finite_toSet.image toAdd).bddBelow
-  obtain ⟨q₁, g, hfg, hg⟩ := exists_eq_mul_add_nonneg hP0 (fun i hi ↦ hP i (.inl hi)) (-b).toNat f
-    fun i hi ↦ by_contra fun h0 ↦ by
-      have := hb ⟨ofAdd i, mem_support_iff.mpr h0, toAdd_ofAdd i⟩; omega
-  obtain ⟨q₂, r, hgr, hr⟩ := exists_eq_mul_add_of_monic hmonic hP hg
-  exact ⟨q₁ + q₂, r, by rw [hfg, hgr, add_mul, add_assoc], fun i hi ↦ hr i (by omega)⟩
-
-/-- No nonzero operator supported in `[0, n)` lies in the left ideal generated by a monic
-operator `P` supported in `[0, n]` with nonzero constant term. -/
-theorem eq_zero_of_mem_span_of_window {P r : D} {n : ℕ}
-    (hmonic : P.coeff (ofAdd (n : ℤ)) = 1) (hP0 : P.coeff 1 ≠ 0)
-    (hP : ∀ i : ℤ, i < 0 ∨ (n : ℤ) < i → P.coeff (ofAdd i) = 0)
-    (hr : r ∈ Ideal.span {P})
-    (hwin : ∀ i : ℤ, i < 0 ∨ (n : ℤ) ≤ i → r.coeff (ofAdd i) = 0) : r = 0 := by
-  obtain ⟨q, hq⟩ := Ideal.mem_span_singleton'.mp hr
-  by_cases hq0 : q = 0
-  · rw [← hq, hq0, zero_mul]
-  obtain ⟨l, hql, hqlo⟩ := exists_isLeast_support hq0
-  obtain ⟨u, hqu, hqhi⟩ := exists_isGreatest_support hq0
-  have hl_ge : 0 ≤ l := not_lt.mp fun hlt ↦ by
-    have hc := coeff_mul_eq_bot hqlo (fun i hi ↦ hP i (.inl hi))
-    rw [add_zero, hq, hwin l (.inl hlt)] at hc
-    exact mul_ne_zero hql (smul_ne_zero_of_ne_zero (ofAdd l) (by rwa [ofAdd_zero])) hc.symm
-  have hu_lt : u + (n : ℤ) < (n : ℤ) := not_le.mp fun hge ↦ by
-    have hc := coeff_mul_eq_top hqhi (fun i hi ↦ hP i (.inr hi))
-    rw [hq, hwin (u + n) (.inr hge), hmonic, smul_one, mul_one] at hc; exact hqu hc.symm
-  have hlu : l ≤ u := not_lt.mp fun hlt ↦ hql (hqhi l hlt); omega
-
-private def quotientSpanFunEquiv {P : D} {n : ℕ}
-    (hmonic : P.coeff (ofAdd (n : ℤ)) = 1) (hP0 : P.coeff 1 ≠ 0)
-    (hP : ∀ i : ℤ, i < 0 ∨ (n : ℤ) < i → P.coeff (ofAdd i) = 0) :
-    (Fin n → K) ≃ₗ[K] (D ⧸ Ideal.span {P}) :=
-  let φ : (Fin n → K) →ₗ[K] (D ⧸ Ideal.span {P}) :=
-    { toFun := fun c ↦ Submodule.Quotient.mk (∑ i : Fin n, single (ofAdd (i.val : ℤ)) (c i))
-      map_add' := fun c d ↦ by
-        rw [← Submodule.Quotient.mk_add, ← Finset.sum_add_distrib]
-        exact congrArg Submodule.Quotient.mk (Finset.sum_congr rfl fun i _ ↦ single_add _ _ _)
-      map_smul' := fun k c ↦ by
-        dsimp only [Pi.smul_apply, RingHom.id_apply]
-        rw [← Submodule.Quotient.mk_smul, Finset.smul_sum]
-        refine congrArg Submodule.Quotient.mk (Finset.sum_congr rfl fun i _ ↦ ?_)
-        ext x; simp [smul_eq_mul] }
-  LinearEquiv.ofBijective φ ⟨fun c d hcd ↦ by
-    have hmem : (∑ i : Fin n, single (ofAdd (i.val : ℤ)) (c i - d i)) ∈ Ideal.span {P} := by
-      have hsub : φ (c - d) = 0 := by rw [map_sub, hcd, sub_self]
-      exact (Submodule.Quotient.mk_eq_zero _).mp hsub
-    have hwin (i : ℤ) (hi : i < 0 ∨ (n : ℤ) ≤ i) :
-        (∑ j : Fin n, single (ofAdd (j.val : ℤ)) (c j - d j)).coeff (ofAdd i) = 0 := by
-      rw [coeff_finset_sum, Finset.sum_eq_zero]
-      exact fun j _ ↦ by
-        rw [coeff_single_apply, ite_eq_right fun h ↦ by
-          have := congrArg toAdd h; simp at this; omega]
-    have h0 := eq_zero_of_mem_span_of_window hmonic hP0 hP hmem hwin
-    funext i
-    have hc := congrArg (fun x : D ↦ x.coeff (ofAdd (i.val : ℤ))) h0
-    rw [coeff_finset_sum, coeff_zero, Finset.sum_eq_single i
-      (fun j _ hji ↦ by rw [coeff_single_apply, ite_eq_right fun h ↦
-        hji (Fin.ext (Int.ofNat.inj (ofAdd.injective h.symm)))])
-      (fun hi ↦ absurd (Finset.mem_univ i) hi), coeff_single_apply, ite_eq_left rfl] at hc
-    exact sub_eq_zero.mp hc,
-  fun x ↦ by
-    obtain ⟨f, rfl⟩ := Submodule.Quotient.mk_surjective _ x
-    obtain ⟨q, r, hqr, hr⟩ := exists_eq_mul_add_window hmonic hP0 hP f
-    refine ⟨fun i ↦ r.coeff (ofAdd (i.val : ℤ)), ?_⟩
-    simp only [φ, LinearMap.coe_mk, AddHom.coe_mk, sum_single_coeff_of_window r hr, hqr,
-      Submodule.Quotient.mk_add,
-      (Submodule.Quotient.mk_eq_zero _).mpr (Ideal.mem_span_singleton'.mpr ⟨q, rfl⟩), zero_add]⟩
-
-/-- The standard `K`-basis `1, Φ, …, Φ^(n - 1)` of `D ⧸ Ideal.span {P}` for a monic operator `P`
-supported in `[0, n]` with nonzero constant term. -/
-def quotientSpanBasis {P : D} {n : ℕ}
-    (hmonic : P.coeff (ofAdd (n : ℤ)) = 1) (hP0 : P.coeff 1 ≠ 0)
-    (hP : ∀ i : ℤ, i < 0 ∨ (n : ℤ) < i → P.coeff (ofAdd i) = 0) :
-    Module.Basis (Fin n) K (D ⧸ Ideal.span {P}) :=
-  (Pi.basisFun K (Fin n)).map (quotientSpanFunEquiv hmonic hP0 hP)
-
-/-- The `i`-th element of `quotientSpanBasis` is the class of `Φ^i`. -/
-@[simp]
-theorem quotientSpanBasis_apply {P : D} {n : ℕ}
-    (hmonic : P.coeff (ofAdd (n : ℤ)) = 1) (hP0 : P.coeff 1 ≠ 0)
-    (hP : ∀ i : ℤ, i < 0 ∨ (n : ℤ) < i → P.coeff (ofAdd i) = 0) (i : Fin n) :
-    quotientSpanBasis hmonic hP0 hP i = Submodule.Quotient.mk (single (ofAdd (i.val : ℤ)) 1) := by
-  dsimp only [quotientSpanBasis, Module.Basis.map_apply, Pi.basisFun_apply, quotientSpanFunEquiv,
-    LinearEquiv.ofBijective_apply, LinearMap.coe_mk, AddHom.coe_mk]
-  refine congrArg Submodule.Quotient.mk ((Finset.sum_eq_single i (fun j _ hji ↦ ?_)
-    (fun hi ↦ absurd (Finset.mem_univ i) hi)).trans ?_)
-  · rw [Pi.basisFun_apply, Pi.single_eq_of_ne hji, single_zero]
-  · rw [Pi.basisFun_apply, Pi.single_eq_same]
-
-/-- The quotient by a monic operator supported in `[0, n]` with nonzero constant term is
-finite-dimensional over `K`. -/
-theorem finiteDimensional_quotientSpan {P : D} {n : ℕ}
-    (hmonic : P.coeff (ofAdd (n : ℤ)) = 1) (hP0 : P.coeff 1 ≠ 0)
-    (hP : ∀ i : ℤ, i < 0 ∨ (n : ℤ) < i → P.coeff (ofAdd i) = 0) :
-    FiniteDimensional K (D ⧸ Ideal.span {P}) :=
-  Module.Finite.of_basis (quotientSpanBasis hmonic hP0 hP)
-
-/-- The `K`-dimension of `D ⧸ Ideal.span {P}` equals the degree `n`. -/
-theorem finrank_quotientSpan {P : D} {n : ℕ}
-    (hmonic : P.coeff (ofAdd (n : ℤ)) = 1) (hP0 : P.coeff 1 ≠ 0)
-    (hP : ∀ i : ℤ, i < 0 ∨ (n : ℤ) < i → P.coeff (ofAdd i) = 0) :
-    Module.finrank K (D ⧸ Ideal.span {P}) = n := by
-  rw [Module.finrank_eq_card_basis (quotientSpanBasis hmonic hP0 hP), Fintype.card_fin]
 
 /-! ### Hom-orthogonality and bilateral direct-sum splitting -/
 
@@ -348,7 +139,8 @@ theorem subsingleton_linearMap_quotientSpan_of_disjoint_newtonSlopes
     exact h1
 
 /-- If a monic operator `P` factors in both orders as `P = Q * R = R' * Q'` with `R` and `Q'`
-having disjoint Newton slopes, then `D ⧸ Ideal.span {P}` splits as
+having disjoint Newton slopes, and `Q, R, Q'` monic with nonzero constant terms in their degree
+windows and `deg Q = deg Q'`, then `D ⧸ Ideal.span {P}` splits as
 `(D ⧸ Ideal.span {R}) × (D ⧸ Ideal.span {Q'})`. -/
 def quotientSpanProdEquiv {v : AddValuation K (WithTop ℝ)}
     (hv : ∀ (a : Multiplicative ℤ) (x : K), v (a • x) = v x) {P Q R R' Q' : D} {m d : ℕ}
@@ -414,7 +206,9 @@ theorem quotientSpanProdEquiv_apply_mk {v : AddValuation K (WithTop ℝ)}
     (hQ's : ∀ i : ℤ, i < 0 ∨ (m : ℤ) < i → Q'.coeff (ofAdd i) = 0)
     (hdisj : Disjoint (R.newtonSlopes v) (Q'.newtonSlopes v)) (f : D) :
     quotientSpanProdEquiv hv hQR hR'Q' hQm hQ0 hQs hRd hR0 hRs hQ'm hQ'0 hQ's hdisj
-      (Submodule.Quotient.mk f) = (Submodule.Quotient.mk f, Submodule.Quotient.mk f) := (rfl)
+      (Submodule.Quotient.mk f) = (Submodule.Quotient.mk f, Submodule.Quotient.mk f) := by
+  -- The forward map is the lift of the product of the two quotient maps.
+  exact LinearMap.prod_apply (Ideal.span {R}).mkQ (Ideal.span {Q'}).mkQ f
 
 private theorem coeff_mul_lo_zero {A B P : D} (hAB : A * B = P)
     (hAlo : ∀ i < 0, A.coeff (ofAdd i) = 0) (hA0 : A.coeff 1 ≠ 0)
@@ -432,7 +226,7 @@ private theorem coeff_mul_lo_zero_left {A B P : D} (hAB : A * B = P)
   obtain ⟨l, hAl, hAmin⟩ := exists_isLeast_support (show A ≠ 0 from fun h ↦ h0 (by simp [h]))
   have hc := coeff_mul_eq_bot hAmin hBlo
   rw [add_zero, hAB, hPlo l (lt_of_le_of_lt (not_lt.mp fun h ↦ h0 (hAmin i h)) hi),
-    ofAdd_zero] at hc; exact mul_ne_zero hAl (smul_ne_zero_of_ne_zero (ofAdd l) hB0) hc.symm
+    ofAdd_zero] at hc; exact mul_ne_zero hAl ((smul_ne_zero_iff_ne (ofAdd l)).mpr hB0) hc.symm
 
 private theorem coeff_mul_hi_zero_left {A B P : D} {d m : ℤ} (hAB : A * B = P)
     (hBhi : ∀ i, d < i → B.coeff (ofAdd i) = 0) (hBd : B.coeff (ofAdd d) ≠ 0)
@@ -443,7 +237,7 @@ private theorem coeff_mul_hi_zero_left {A B P : D} {d m : ℤ} (hAB : A * B = P)
   have hc := coeff_mul_eq_top hAmax hBhi
   have hu : m < u := lt_of_lt_of_le hi (not_lt.mp fun h ↦ h0 (hAmax i h))
   rw [hAB, hPhi (u + d) (by omega)] at hc
-  exact mul_ne_zero hAu (smul_ne_zero_of_ne_zero (ofAdd u) hBd) hc.symm
+  exact mul_ne_zero hAu ((smul_ne_zero_iff_ne (ofAdd u)).mpr hBd) hc.symm
 
 private theorem coeff_mul_hi_zero_right {A B P : D} {d m : ℤ} (hAB : A * B = P)
     (hAhi : ∀ i, d < i → A.coeff (ofAdd i) = 0) (hAd : A.coeff (ofAdd d) ≠ 0)
@@ -454,9 +248,33 @@ private theorem coeff_mul_hi_zero_right {A B P : D} {d m : ℤ} (hAB : A * B = P
   have hc := coeff_mul_eq_top hAhi hBmax
   have hu : m < u := lt_of_lt_of_le hi (not_lt.mp fun h ↦ h0 (hBmax i h))
   rw [hAB, hPhi (d + u) (by omega)] at hc
-  exact mul_ne_zero hAd (smul_ne_zero_of_ne_zero (ofAdd d) hBu) hc.symm
+  exact mul_ne_zero hAd ((smul_ne_zero_iff_ne (ofAdd d)).mpr hBu) hc.symm
 
 /-! ### Monic threshold factorizations and formal splitting -/
+
+omit [MulSemiringAction (Multiplicative ℤ) K] in
+private theorem threshold_face {v : AddValuation K (WithTop ℝ)} {P : D} {n : ℕ} {γ : ℝ}
+    (hmonic : P.coeff (ofAdd (n : ℤ)) = 1) (hP0 : P.coeff 1 ≠ 0)
+    (hP : ∀ i : ℤ, i < 0 ∨ (n : ℤ) < i → P.coeff (ofAdd i) = 0)
+    (hγ : γ ∉ P.newtonSlopes v) :
+    let d := ((P.newtonSlopes v).filter (· < γ)).card
+    d ≤ n ∧ P.newtonFace v γ = {(d : ℤ)} := by
+  set d := ((P.newtonSlopes v).filter (· < γ)).card
+  have hd_le : d ≤ n := card_newtonSlopes_of_monic (v := v) hmonic hP0 hP ▸
+    Multiset.card_le_card (Multiset.filter_le _ _)
+  have hface : P.newtonFace v γ = {(d : ℤ)} := by
+    simpa only [zero_add] using newtonFace_eq_singleton_of_notMem_newtonSlopes
+      (fun i hi ↦ hP i (.inl hi)) (by simpa [ofAdd_zero] using hP0) hγ
+  exact ⟨hd_le, hface⟩
+
+private theorem filter_newtonSlopes_mul {v : AddValuation K (WithTop ℝ)}
+    (hv : ∀ (a : Multiplicative ℤ) (x : K), v (a • x) = v x)
+    {P Q R : D} (h : Q * R = P) (hq : Q ≠ 0) (hr : R ≠ 0)
+    (p : ℝ → Prop) [DecidablePred p]
+    (hQ : ∀ σ ∈ Q.newtonSlopes v, ¬p σ) (hR : ∀ σ ∈ R.newtonSlopes v, p σ) :
+    R.newtonSlopes v = (P.newtonSlopes v).filter p := by
+  rw [← h, newtonSlopes_mul hv hq hr, Multiset.filter_add, Multiset.filter_eq_nil.mpr hQ,
+    Multiset.filter_eq_self.mpr hR, zero_add]
 
 section Complete
 
@@ -480,11 +298,7 @@ theorem exists_monic_mul_of_notMem_newtonSlopes {P : D} {n : ℕ} {γ : ℝ}
       (∀ i : ℤ, i < 0 ∨ (d : ℤ) < i → R.coeff (ofAdd i) = 0) ∧
       (∀ σ ∈ R.newtonSlopes v, σ < γ) := by
   set d := ((P.newtonSlopes v).filter (· < γ)).card
-  have hd_le : d ≤ n := card_newtonSlopes_of_monic (v := v) hmonic hP0 hP ▸
-    Multiset.card_le_card (Multiset.filter_le _ _)
-  have hface : P.newtonFace v γ = {(d : ℤ)} := by
-    simpa only [zero_add] using newtonFace_eq_singleton_of_notMem_newtonSlopes
-      (fun i hi ↦ hP i (.inl hi)) (by simpa [ofAdd_zero] using hP0) hγ
+  obtain ⟨hd_le, hface⟩ := threshold_face hmonic hP0 hP hγ
   obtain ⟨⟨Q, R⟩, ⟨hQR, hQlo, hQf, hRhi, hRd, hRf⟩, _⟩ :=
     existsUnique_mul_of_newtonFace_eq_singleton hcomplete hv P γ (d : ℤ) hface
   have hQ0 : Q.coeff 1 ≠ 0 := by
@@ -523,11 +337,7 @@ theorem exists_monic_left_mul_of_notMem_newtonSlopes {P : D} {n : ℕ} {γ : ℝ
       (∀ i : ℤ, i < 0 ∨ ((n - d : ℕ) : ℤ) < i → Q.coeff (ofAdd i) = 0) ∧
       (∀ σ ∈ Q.newtonSlopes v, γ < σ) := by
   set d := ((P.newtonSlopes v).filter (· < γ)).card
-  have hd_le : d ≤ n := card_newtonSlopes_of_monic (v := v) hmonic hP0 hP ▸
-    Multiset.card_le_card (Multiset.filter_le _ _)
-  have hface : P.newtonFace v γ = {(d : ℤ)} := by
-    simpa only [zero_add] using newtonFace_eq_singleton_of_notMem_newtonSlopes
-      (fun i hi ↦ hP i (.inl hi)) (by simpa [ofAdd_zero] using hP0) hγ
+  obtain ⟨hd_le, hface⟩ := threshold_face hmonic hP0 hP hγ
   obtain ⟨⟨R₀, Q₀⟩, ⟨hRQ, hRhi, hRf, hQlo, hQ0₁, hQf⟩, _⟩ :=
     existsUnique_left_mul_of_newtonFace_eq_singleton hcomplete hv P γ (d : ℤ) hface
   have hRlo : ∀ i < 0, R₀.coeff (ofAdd i) = 0 := fun _ hi ↦
@@ -591,13 +401,11 @@ theorem exists_quotientSpan_prodEquiv_of_notMem_newtonSlopes {P : D} {n : ℕ} {
   have hdisj : Disjoint (R.newtonSlopes v) (Q'.newtonSlopes v) :=
     Multiset.disjoint_left.mpr fun h1 h2 ↦ (hRsl _ h1).not_gt (hQ'sl _ h2)
   have hR_eq : R.newtonSlopes v = (P.newtonSlopes v).filter (· < γ) := by
-    rw [← hQR, newtonSlopes_mul hv (ne_zero_of_monic hQt) (ne_zero_of_monic hRd),
-      Multiset.filter_add, Multiset.filter_eq_nil.mpr (fun σ hσ ↦ (hQsl σ hσ).not_gt),
-      Multiset.filter_eq_self.mpr hRsl, zero_add]
+    exact filter_newtonSlopes_mul hv hQR (ne_zero_of_monic hQt) (ne_zero_of_monic hRd)
+      (· < γ) (fun σ hσ ↦ (hQsl σ hσ).not_gt) hRsl
   have hQ'_eq : Q'.newtonSlopes v = (P.newtonSlopes v).filter (γ < ·) := by
-    rw [← hR'Q', newtonSlopes_mul hv (ne_zero_of_monic hR'd) (ne_zero_of_monic hQ't),
-      Multiset.filter_add, Multiset.filter_eq_nil.mpr (fun σ hσ ↦ (hR'sl σ hσ).not_gt),
-      Multiset.filter_eq_self.mpr hQ'sl, zero_add]
+    exact filter_newtonSlopes_mul hv hR'Q' (ne_zero_of_monic hR'd) (ne_zero_of_monic hQ't)
+      (γ < ·) (fun σ hσ ↦ (hR'sl σ hσ).not_gt) hQ'sl
   exact ⟨R, Q', hRd, hR0, hRs, hR_eq, hQ't, hQ'0, hQ's, hQ'_eq,
     ⟨quotientSpanProdEquiv hv hQR hR'Q' hQt hQ0 hQs hRd hR0 hRs hQ't hQ'0 hQ's hdisj⟩⟩
 
