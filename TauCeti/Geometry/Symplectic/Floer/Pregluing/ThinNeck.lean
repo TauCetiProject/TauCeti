@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.LowEnergyNeck.Basic
 public import TauCeti.Geometry.Symplectic.Floer.Pregluing.APriori
 import TauCeti.Analysis.SpecialFunctions.Exp.Limits
+import TauCeti.Geometry.Symplectic.Floer.Compactness.SmallEnergy
 
 /-!
 # Thin necks of Floer cylinders converging to a broken trajectory
@@ -363,6 +364,27 @@ private theorem exists_pos_forall_norm_sub_le_and_integral_floerEnergyDensity_le
     hwin hw.contDiffOn (fun s _ ↦ hwper s) (fun s _ t ↦ hwK s t)
       (fun z hz ↦ hwF z ⟨mem_univ _, hz.2⟩) (sub_one_lt a)⟩
 
+/-- Closeness to an orbit `y` and an energy bound on a window `[a, b] × [0, 1]` for the translate
+`(s, t) ↦ w(s + c, t)` are the same bounds for `w` on the window `[a + c, b + c] × [0, 1]`. -/
+private theorem forall_norm_sub_le_and_integral_floerEnergyDensity_le_of_comp_add_right
+    {w : ℝ × ℝ → V} {y : ℝ → V} {ε a b c : ℝ}
+    (h : (∀ z ∈ Icc a b ×ˢ Icc 0 1, ‖w (z + (c, 0)) - y z.2‖ ≤ ε) ∧
+      ∫ z in Icc a b ×ˢ Icc 0 1,
+        ω.floerEnergyDensity (fun _ _ ↦ 0) (fun z ↦ H z.2) (fun z ↦ w (z + (c, 0))) z ≤ ε) :
+    (∀ z ∈ Icc (a + c) (b + c) ×ˢ Icc 0 1, ‖w z - y z.2‖ ≤ ε) ∧
+      ∫ z in Icc (a + c) (b + c) ×ˢ Icc 0 1,
+        ω.floerEnergyDensity (fun _ _ ↦ 0) (fun z ↦ H z.2) w z ≤ ε := by
+  obtain ⟨hclose, hE⟩ := h
+  have hpre : (fun z : ℝ × ℝ ↦ z + (c, 0)) ⁻¹' (Icc (a + c) (b + c) ×ˢ Icc 0 1) =
+      Icc a b ×ˢ Icc 0 1 := by
+    ext ⟨s, t⟩
+    simp only [mem_preimage, Prod.mk_add_mk, add_zero, mem_prod, mem_Icc, add_le_add_iff_right]
+  refine ⟨fun ⟨s, t⟩ hz ↦ ?_, ?_⟩
+  · simpa using hclose (s - c, t) (by rw [← hpre]; simpa using hz)
+  · rw [Measure.volume_eq_prod, ← (measurePreserving_add_right _ (c, 0)).setIntegral_preimage_emb
+      (MeasurableEquiv.addRight _).measurableEmbedding, hpre]
+    simpa only [floerEnergyDensity_cylindrical_comp_add_right, Measure.volume_eq_prod] using hE
+
 /-- **The neck of Floer cylinders converging to a broken trajectory is thin.** Let `H` be a `C³`
 Hamiltonian of period one in time and `J_t(y)` a family of almost complex structures of period
 one, `C²` on an open set `W ⊇ ℝ × K` and tamed by `ω` on a compact set `K`, such that the
@@ -422,12 +444,8 @@ theorem exists_eventually_norm_sub_le_and_integral_floerEnergyDensity_le_neck {�
     (fun k ↦ ((hw k).comp (contDiff_id.add contDiff_const)).contDiffOn)
     (fun k s _ ↦ by simpa only [Prod.mk_add_mk, add_zero] using hwper k (s + -R k))
     (fun k s _ t ↦ by simpa only [Prod.mk_add_mk, add_zero] using hwK k (s + -R k) t)
-    (fun k z hz ↦ by
-      have h := ω.perturbedFDeriv_comp_add_right (fun _ _ ↦ 0) (fun z ↦ H z.2) (w k) (-R k, 0) z
-      have h₂ : (z + (-R k, (0 : ℝ))).2 = z.2 := by rw [Prod.snd_add, add_zero]
-      simp only [Prod.snd_add, add_zero] at h
-      rw [h, ← h₂]
-      exact hwF k _ ⟨mem_univ _, h₂ ▸ hz.2⟩)
+    (fun k z hz ↦ isComplexLinearMap_perturbedFDeriv_comp_add_right (-R k) z
+      (hwF k _ ⟨mem_univ _, by simpa only [Prod.snd_add, add_zero] using hz.2⟩))
     (.of_forall fun _ ↦ (hwu'.tendstoLocallyUniformlyOn (s := univ)).tendsto_at (mem_univ _))
     (.of_forall fun s ↦ by
       simpa only [Prod.mk_add_mk, add_zero] using ω.tendsto_hamiltonianAction_comp_add
@@ -437,18 +455,10 @@ theorem exists_eventually_norm_sub_le_and_integral_floerEnergyDensity_le_neck {�
         simp only [Prod.mk_add_mk, add_zero, show s + 2 * R k + -R k = s + R k by ring])
     δ hδ).exists
   refine ⟨T, ?_⟩
-  filter_upwards [hT] with k ⟨hclose, hE⟩
+  filter_upwards [hT] with k hk
   -- Translate the window `[T, 2 R_k - T]` back to the neck `[-(R_k - T), R_k - T]`.
-  have hpre : (fun z : ℝ × ℝ ↦ z + (-R k, 0)) ⁻¹' (Icc (-(R k - T)) (R k - T) ×ˢ Icc 0 1) =
-      Icc T (2 * R k - T) ×ˢ Icc 0 1 := by
-    ext ⟨s, t⟩
-    simp only [mem_preimage, Prod.mk_add_mk, add_zero, mem_prod, mem_Icc]
-    constructor <;> rintro ⟨⟨h₁, h₂⟩, h₃⟩ <;> exact ⟨⟨by linarith, by linarith⟩, h₃⟩
-  refine ⟨fun ⟨s, t⟩ hz ↦ ?_, ?_⟩
-  · simpa using hclose (s + R k, t) (by rw [← hpre]; simpa using hz)
-  · rw [Measure.volume_eq_prod, ← (measurePreserving_add_right _ (-R k, 0)).setIntegral_preimage_emb
-      (MeasurableEquiv.addRight _).measurableEmbedding, hpre]
-    simpa only [floerEnergyDensity_cylindrical_comp_add_right, Measure.volume_eq_prod] using hE
+  have h := forall_norm_sub_le_and_integral_floerEnergyDensity_le_of_comp_add_right hk
+  rwa [show T + -R k = -(R k - T) by ring, show 2 * R k - T + -R k = R k - T by ring] at h
 
 /-- **The negative end of Floer cylinders converging to a broken trajectory is thin.** Let `H`, `J`
 and `K` be as in `exists_eventually_norm_sub_le_and_integral_floerEnergyDensity_le_neck`. Let `x₋`
@@ -580,12 +590,8 @@ theorem exists_eventually_norm_sub_le_and_integral_floerEnergyDensity_le_posEnd 
     (fun k ↦ ((hw k).comp (contDiff_id.add contDiff_const)).contDiffOn)
     (fun k s _ ↦ by simpa only [Prod.mk_add_mk, add_zero] using hwper k (s + R k))
     (fun k s _ t ↦ by simpa only [Prod.mk_add_mk, add_zero] using hwK k (s + R k) t)
-    (fun k z hz ↦ by
-      have h := ω.perturbedFDeriv_comp_add_right (fun _ _ ↦ 0) (fun z ↦ H z.2) (w k) (R k, 0) z
-      have h₂ : (z + (R k, (0 : ℝ))).2 = z.2 := by rw [Prod.snd_add, add_zero]
-      simp only [Prod.snd_add, add_zero] at h
-      rw [h, ← h₂]
-      exact hwF k _ ⟨mem_univ _, h₂ ▸ hz.2⟩)
+    (fun k z hz ↦ isComplexLinearMap_perturbedFDeriv_comp_add_right (R k) z
+      (hwF k _ ⟨mem_univ _, by simpa only [Prod.snd_add, add_zero] using hz.2⟩))
     (hAwp.mono fun k hk ↦ by
       simpa only [Prod.mk_add_mk, add_zero, comp_def, id] using
         hk.comp (tendsto_atTop_add_const_right _ (R k) tendsto_id))
@@ -598,19 +604,11 @@ theorem exists_eventually_norm_sub_le_and_integral_floerEnergyDensity_le_posEnd 
     δ hδ).exists
   refine ⟨T, ?_⟩
   filter_upwards [hT] with k hk b
-  obtain ⟨hclose, hE⟩ := hk (b - R k)
-  simp only [zero_add] at hclose hE
+  have hk' := hk (b - R k)
+  simp only [zero_add] at hk'
   -- Translate the window `[T, b - R_k]` back to `[R_k + T, b]`.
-  have hpre : (fun z : ℝ × ℝ ↦ z + (R k, 0)) ⁻¹' (Icc (R k + T) b ×ˢ Icc 0 1) =
-      Icc T (b - R k) ×ˢ Icc 0 1 := by
-    ext ⟨s, t⟩
-    simp only [mem_preimage, Prod.mk_add_mk, add_zero, mem_prod, mem_Icc]
-    constructor <;> rintro ⟨⟨h₁, h₂⟩, h₃⟩ <;> exact ⟨⟨by linarith, by linarith⟩, h₃⟩
-  refine ⟨fun ⟨s, t⟩ hz ↦ ?_, ?_⟩
-  · simpa using hclose (s - R k, t) (by rw [← hpre]; simpa using hz)
-  · rw [Measure.volume_eq_prod, ← (measurePreserving_add_right _ (R k, 0)).setIntegral_preimage_emb
-      (MeasurableEquiv.addRight _).measurableEmbedding, hpre]
-    simpa only [floerEnergyDensity_cylindrical_comp_add_right, Measure.volume_eq_prod] using hE
+  have h := forall_norm_sub_le_and_integral_floerEnergyDensity_le_of_comp_add_right hk'
+  rwa [add_comm T, sub_add_cancel] at h
 
 /-- **The a priori estimate for Floer cylinders converging to a broken trajectory.** Let `H` and
 `J` be as in `exists_eventually_norm_sub_le_and_integral_floerEnergyDensity_le_neck`, with every
