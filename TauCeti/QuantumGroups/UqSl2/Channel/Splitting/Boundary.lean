@@ -23,8 +23,7 @@ variable (q : ℂ) [Fact (q ≠ 0)]
 theorem nativeChannelCup_ne_zero : nativeChannelCup q ≠ 0 := by
   intro h
   have hz := congrArg (fun v => nativeChannelCoordinates q v (0, 1)) h
-  rw [nativeChannelCup_coordinates] at hz
-  simpa [channelCupCoordinates] using hz
+  simp [nativeChannelCup_coordinates, channelCupCoordinates] at hz
 
 /-- Complementarity of the actual cup line and cap kernel has the sharp eigenvalue criterion. -/
 theorem nativeChannel_isCompl_iff :
