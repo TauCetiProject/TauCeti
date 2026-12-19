@@ -88,8 +88,10 @@ comparisons of slices of two densities `f` and `g`:
 `w ↦ (z, w)` is the coefficient of the cutoff current on the fibre frame
 (`TauCeti.SeibergWitten.sliceDensity_prodMk`). When the current vanishes outside
 `X × closedBall 0 R`, the positive and negative slice measures of the normal discs are the
-measures with densities the positive and negative parts of the slices of `Θ / 2π`
-(`TauCeti.SeibergWitten.posSliceMeasure_sliceDensity_prodMk`,
+measures with densities the positive and negative parts of the slices of `Θ / 2π`, as for every
+density vanishing outside the disc (`TauCeti.SeibergWitten.posSliceMeasure_eq_withDensity`,
+`TauCeti.SeibergWitten.negSliceMeasure_eq_withDensity`,
+`TauCeti.SeibergWitten.posSliceMeasure_sliceDensity_prodMk`,
 `TauCeti.SeibergWitten.negSliceMeasure_sliceDensity_prodMk`), so their moments differ by the
 slice moments of `Θ / 2π` (`TauCeti.sliceMoment`,
 `TauCeti.SeibergWitten.integral_posSliceMeasure_sub_integral_negSliceMeasure_sliceDensity_prodMk`).
@@ -301,6 +303,27 @@ theorem posSliceMeasure_compl_closedBall : posSliceMeasure f R (closedBall 0 R)�
 theorem negSliceMeasure_compl_closedBall : negSliceMeasure f R (closedBall 0 R)ᶜ = 0 := by
   rw [negSliceMeasure_eq_posSliceMeasure_neg]
   exact posSliceMeasure_compl_closedBall
+
+/-- **The positive slice measure of a density supported on the disc.** If `f` vanishes outside the
+closed disc of radius `R`, the positive slice measure of `f` is the measure on the whole plane with
+density the positive part of `f / 2π`. -/
+theorem posSliceMeasure_eq_withDensity (hf : ∀ w ∉ closedBall (0 : ℂ) R, f w = 0) :
+    posSliceMeasure f R = volume.withDensity fun w ↦ ENNReal.ofReal (f w / (2 * π)) := by
+  rw [posSliceMeasure_def, ← withDensity_indicator measurableSet_closedBall]
+  congr 1
+  funext w
+  by_cases hw : w ∈ closedBall (0 : ℂ) R
+  · rw [indicator_of_mem hw, ENNReal.ofReal_div_of_pos (by positivity), ENNReal.ofReal_posPart,
+      ← ENNReal.ofReal_div_of_pos (by positivity)]
+  · rw [indicator_of_notMem hw, hf w hw, zero_div, ENNReal.ofReal_zero]
+
+/-- **The negative slice measure of a density supported on the disc.** If `f` vanishes outside the
+closed disc of radius `R`, the negative slice measure of `f` is the measure on the whole plane with
+density the positive part of `-f / 2π`. -/
+theorem negSliceMeasure_eq_withDensity (hf : ∀ w ∉ closedBall (0 : ℂ) R, f w = 0) :
+    negSliceMeasure f R = volume.withDensity fun w ↦ ENNReal.ofReal (-f w / (2 * π)) := by
+  rw [negSliceMeasure_eq_posSliceMeasure_neg]
+  exact posSliceMeasure_eq_withDensity fun w hw ↦ by simp [hf w hw]
 
 /-- The positive slice measure of a density integrable on the closed disc of radius `R` is
 finite. -/
@@ -650,15 +673,8 @@ theorem posSliceMeasure_sliceDensity_prodMk {z : X}
     (hΘ : ∀ w ∉ closedBall (0 : ℂ) R, cutoffCurrent χ b α (z, w) = 0) :
     posSliceMeasure (sliceDensity χ b α (Prod.mk z)) R = volume.withDensity fun w ↦
       ENNReal.ofReal (((2 * π)⁻¹ • cutoffCurrent χ b α) (z, w) ![(0, 1), (0, I)]) := by
-  rw [posSliceMeasure_def, ← withDensity_indicator measurableSet_closedBall]
-  congr 1
-  funext w
-  by_cases hw : w ∈ closedBall (0 : ℂ) R
-  · rw [indicator_of_mem hw, sliceDensity_prodMk, ENNReal.ofReal_div_of_pos (by positivity),
-      ENNReal.ofReal_posPart, ← ENNReal.ofReal_div_of_pos (by positivity)]
-    simp [div_eq_inv_mul]
-  · rw [indicator_of_notMem hw]
-    simp [hΘ w hw]
+  rw [posSliceMeasure_eq_withDensity fun w hw ↦ by simp [hΘ w hw]]
+  simp [div_eq_inv_mul]
 
 /-- **The negative slice measure is the negative part of the normalized slice.** If the cutoff
 current vanishes on the normal fibre over `z` outside the closed disc of radius `R`, the negative
@@ -668,16 +684,8 @@ theorem negSliceMeasure_sliceDensity_prodMk {z : X}
     (hΘ : ∀ w ∉ closedBall (0 : ℂ) R, cutoffCurrent χ b α (z, w) = 0) :
     negSliceMeasure (sliceDensity χ b α (Prod.mk z)) R = volume.withDensity fun w ↦
       ENNReal.ofReal (-((2 * π)⁻¹ • cutoffCurrent χ b α) (z, w) ![(0, 1), (0, I)]) := by
-  rw [negSliceMeasure_def, ← withDensity_indicator measurableSet_closedBall]
-  congr 1
-  funext w
-  by_cases hw : w ∈ closedBall (0 : ℂ) R
-  · rw [indicator_of_mem hw, sliceDensity_prodMk, ← posPart_neg,
-      ENNReal.ofReal_div_of_pos (by positivity), ENNReal.ofReal_posPart,
-      ← ENNReal.ofReal_div_of_pos (by positivity)]
-    simp [div_eq_inv_mul]
-  · rw [indicator_of_notMem hw]
-    simp [hΘ w hw]
+  rw [negSliceMeasure_eq_withDensity fun w hw ↦ by simp [hΘ w hw]]
+  simp [div_eq_inv_mul]
 
 variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
 
