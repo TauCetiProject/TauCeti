@@ -10,7 +10,7 @@ public import TauCeti.Geometry.Manifold.Projectivization.RealSphereCover
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Constructions
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Prod.Basic
 import TauCeti.Geometry.Manifold.Orientation.Pullback
-import TauCeti.Geometry.Manifold.Orientation.Sphere
+import TauCeti.Geometry.Manifold.Orientation.Sphere.Basic
 import TauCeti.Geometry.Sphere.Connected
 
 /-!
