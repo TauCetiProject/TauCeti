@@ -48,10 +48,12 @@ smooth differential forms:
   `SmoothAlmostComplexStructure.alternatingFormEquiv_symm_neg_realAlternatingDerivation_two`:
   fibrewise bivector formulas for `J.kahlerTwoForm` and
   `-J.toEndomorphism.realAlternatingDerivation`.
-* `TauCeti.SmoothAlmostComplexStructure.IsCompatibleOrientation.exists_frame` and
-  `TauCeti.SmoothAlmostComplexStructure.IsCompatibleOrientation.inner_apply_apply`: fibrewise
-  unitary frames and orthogonality for metric- and orientation-compatible smooth almost complex
-  structures on four-manifolds.
+* `TauCeti.SmoothAlmostComplexStructure.IsCompatibleOrientation.exists_frame`,
+  `TauCeti.SmoothAlmostComplexStructure.IsCompatibleOrientation.inner_apply_apply` and
+  `TauCeti.SmoothAlmostComplexStructure.IsCompatibleOrientation.`
+  `inner_almostComplexStructureAt_almostComplexStructureAt`: fibrewise unitary frames and
+  orthogonality for metric- and orientation-compatible smooth almost complex structures on
+  four-manifolds.
 
 ## References
 
@@ -300,6 +302,14 @@ theorem IsCompatibleOrientation.inner_apply_apply {J : SmoothAlmostComplexStruct
   obtain ⟨e, _, h₀, h₂⟩ := hJo.exists_frame x
   simpa only [almostComplexStructureAt_apply] using
     AlmostComplexStructure.inner_apply_apply_of_orthonormalBasis h₀ h₂ u w
+
+/-- A metric- and orientation-compatible smooth almost complex structure is fibrewise orthogonal,
+stated for the fibrewise `AlmostComplexStructure` `J.almostComplexStructureAt x`. -/
+theorem IsCompatibleOrientation.inner_almostComplexStructureAt_almostComplexStructureAt
+    {J : SmoothAlmostComplexStructure I M} {o : Manifold.Orientation I M (Fin 4)}
+    (hJo : J.IsCompatibleOrientation o) (x : M) (u w : TangentSpace I x) :
+    ⟪J.almostComplexStructureAt x u, J.almostComplexStructureAt x w⟫ = ⟪u, w⟫ := by
+  simpa only [almostComplexStructureAt_apply] using hJo.inner_apply_apply x u w
 
 end FourManifolds
 

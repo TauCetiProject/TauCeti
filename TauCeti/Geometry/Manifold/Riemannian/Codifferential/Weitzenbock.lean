@@ -25,10 +25,7 @@ and this file proves the formula in that case: in every orthonormal basis `(eᵢ
 rough Laplacian of the connection induced on two-forms
 (`CovariantDerivative.roughLaplacian`). The curvature form of a connection on a line bundle is
 closed, and a curvature equation prescribes its codifferential, so this expresses `∇*∇F` through
-the derivative of the prescribed codifferential and the curvature of the metric. On a
-four-manifold the Seiberg–Witten curvature equation prescribes `G = F + ⋆F`, and `d*F = d*G`
-because `⋆F` is coclosed, so `d d* F` may be replaced by `d d* G`
-(`TauCeti.SmoothForm.mextDerivₗ_codifferential_apply_eq_roughLaplacian_sub_of_add_hodgeStar_eq`).
+the derivative of the prescribed codifferential and the curvature of the metric.
 
 The proof combines two facts.
 
@@ -50,8 +47,6 @@ The proof combines two facts.
   codifferential of a two-form, `(∇_u d*F)(w) = -∑ᵢ ∇²F(u, eᵢ)(eᵢ, w)`.
 * `TauCeti.SmoothForm.mextDerivₗ_codifferential_apply_eq_roughLaplacian_sub`: the Weitzenböck
   formula for a closed two-form.
-* `TauCeti.SmoothForm.mextDerivₗ_codifferential_apply_eq_roughLaplacian_sub_of_add_hodgeStar_eq`:
-  the same formula on a four-manifold, with `d d* F` replaced by `d d* G` for `G = F + ⋆F`.
 
 ## References
 
@@ -200,28 +195,6 @@ theorem mextDerivₗ_codifferential_apply_eq_roughLaplacian_sub {m l : ℕ}
     roughLaplacian_continuousAlternatingMap_apply_of_mextDeriv_eq_zero _ ht hF hd' x b]
   simp only [Finset.sum_sub_distrib]
   abel
-
-/-- **The Weitzenböck formula for a closed two-form with prescribed self-dual part.** On an
-oriented Riemannian four-manifold with Levi-Civita connection `∇` and curvature `R`, let `F` be a
-closed smooth two-form with `F + ⋆F = G`. In every orthonormal basis `(eᵢ)` of `TₓM`, the rough
-Laplacian of `F` is determined by the derivative of the codifferential of `G` and by `F` itself:
-
-`(d d* G)(u, v) = (∇*∇F)(u, v)`
-`  - ∑ᵢ (F(R(eᵢ, u) eᵢ, v) + F(eᵢ, R(eᵢ, u) v) - F(R(eᵢ, v) eᵢ, u) - F(eᵢ, R(eᵢ, v) u))`. -/
-theorem mextDerivₗ_codifferential_apply_eq_roughLaplacian_sub_of_add_hodgeStar_eq
-    {m : ℕ} (o : Manifold.Orientation I M (Fin m)) (hkl : 1 + 1 + (1 + 1) = m)
-    {F G : SmoothForm I M ℝ 2} (hd : mextDerivₗ I 2 F = 0) (hG : F + hodgeStar o hkl F = G)
-    (x : M) {ι : Type*} [Fintype ι] (b : OrthonormalBasis ι ℝ (TangentSpace I x))
-    (u v : TangentSpace I x) :
-    (mextDerivₗ I 1 (codifferential o hkl G)).val x ![u, v] =
-      ((leviCivitaConnection I M).continuousAlternatingMap (Fin 2) (trivial ℝ)).roughLaplacian
-          (leviCivitaConnection I M) F.val x ![u, v] -
-        ∑ i, (F.val x ![(leviCivitaConnection I M).curvatureTensor x (b i) u (b i), v] +
-          F.val x ![b i, (leviCivitaConnection I M).curvatureTensor x (b i) u v] -
-          F.val x ![(leviCivitaConnection I M).curvatureTensor x (b i) v (b i), u] -
-          F.val x ![b i, (leviCivitaConnection I M).curvatureTensor x (b i) v u]) := by
-  rw [← codifferential_eq_of_add_hodgeStar_eq o hkl hd hG]
-  exact mextDerivₗ_codifferential_apply_eq_roughLaplacian_sub o hkl F hd x b u v
 
 end SmoothForm
 

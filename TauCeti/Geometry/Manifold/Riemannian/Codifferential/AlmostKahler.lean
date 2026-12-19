@@ -66,11 +66,11 @@ large-parameter perturbation and of the quadratic term in the spinor. Since `⋆
 (`TauCeti.SmoothForm.codifferential_eq_of_add_hodgeStar_eq`), the equation determines
 `d*F = -J₁ df + d*η`
 (`TauCeti.SmoothAlmostComplexStructure.IsCompatibleOrientation.`
-`codifferential_eq_of_add_hodgeStar_eq_funSMulₗ_kahlerTwoForm_add`). With the Weitzenböck formula
-for closed two-forms
-(`TauCeti.SmoothForm.mextDerivₗ_codifferential_apply_eq_roughLaplacian_sub_of_add_hodgeStar_eq`),
-the identity above expresses the rough Laplacian of `F` along `(v, J v)`, the Hermitian part of
-`∇*∇F`, through second derivatives of `f`, the derivative of `J` and the curvature of the metric.
+`codifferential_eq_of_add_hodgeStar_eq_funSMulₗ_kahlerTwoForm_add`). Combined with the Weitzenböck
+formula for closed two-forms
+(`TauCeti.SmoothForm.mextDerivₗ_codifferential_apply_eq_roughLaplacian_sub`), the identity above
+expresses `(∇*∇F)(v, J v)` through the Hessian of `f`, the derivative `∇J`, the term
+`(d d*η)(v, J v)` and curvature terms of the metric evaluated on `F`.
 
 ## Main results
 
@@ -129,9 +129,6 @@ theorem hodgeStar_eq_wedge_kahlerTwoForm (hJo : J.IsCompatibleOrientation o)
   refine Subtype.ext (funext fun x ↦ ?_)
   let _ := o.fact_finrank_tangentSpace x
   obtain ⟨e, he, h₀, h₂⟩ := hJo.exists_frame x
-  have hJ (u w : TangentSpace I x) :
-      ⟪J.almostComplexStructureAt x u, J.almostComplexStructureAt x w⟫ = ⟪u, w⟫ := by
-    simpa only [almostComplexStructureAt_apply] using hJo.inner_apply_apply x u w
   -- At `x` the covector `a_x` is `⟪u, ·⟫` for the vector `u` dual to it, and `(J₁ a)_x` is
   -- `⟪J u, ·⟫`.
   set u := (InnerProductSpace.toDual ℝ (TangentSpace I x)).symm
@@ -148,7 +145,8 @@ theorem hodgeStar_eq_wedge_kahlerTwoForm (hJo : J.IsCompatibleOrientation o)
     have hv : v = ![v 0] := funext fun i ↦ by fin_cases i; rfl
     rw [hv, covectorComplexStructure_apply_vec, ha, ← almostComplexStructureAt_apply]
     simpa [almostComplexStructureAt_apply] using
-      (AlmostComplexStructure.inner_apply_left hJ u (v 0)).symm
+      (AlmostComplexStructure.inner_apply_left
+        (hJo.inner_almostComplexStructureAt_almostComplexStructureAt x) u (v 0)).symm
   rw [SmoothForm.coe_hodgeStar, RoughForm.hodgeStar_apply, SmoothForm.coe_wedge_apply, ha, hJa,
     kahlerTwoForm_apply]
   exact AlmostComplexStructure.formHodgeStar_ofSubsingleton_innerSL h₀ h₂ he _ u
@@ -240,14 +238,14 @@ theorem codifferential_funSMulₗ_kahlerTwoForm (hJo : J.IsCompatibleOrientation
   refine Subtype.ext (funext fun x ↦ ?_)
   ext v
   have hv : v = ![v 0] := funext fun i ↦ by fin_cases i; rfl
-  have hJ : ∀ u w : TangentSpace I x,
-      ⟪J.almostComplexStructureAt x u, J.almostComplexStructureAt x w⟫ = ⟪u, w⟫ := by
-    simpa only [almostComplexStructureAt_apply] using hJo.inner_apply_apply x
-  -- `ι_(grad f) ω (v) = ⟪J grad f, v⟫ = -⟪grad f, J v⟫ = -df(J v) = (J₁ df)(v)`.
+  -- `ι_(grad f) ω (v) = ⟪J grad f, v⟫` and `(J₁ df)(v) = -df(J v)`.
   rw [hv, covectorComplexStructure_apply_vec, SmoothForm.coe_gradInteriorₗ,
-    RoughForm.interior_apply, kahlerTwoForm_apply_two, ← almostComplexStructureAt_apply,
-    AlmostComplexStructure.inner_apply_left hJ, almostComplexStructureAt_apply,
-    Manifold.inner_mgradient, mextDerivₗ_apply, SmoothForm.coe_ofFunction, mextDeriv_ofFunction,
+    RoughForm.interior_apply, kahlerTwoForm_apply_two]
+  -- `J` is skew-adjoint: `⟪J grad f, v⟫ = -⟪grad f, J v⟫`.
+  rw [← almostComplexStructureAt_apply, AlmostComplexStructure.inner_apply_left
+    (hJo.inner_almostComplexStructureAt_almostComplexStructureAt x), almostComplexStructureAt_apply]
+  -- `⟪grad f, J v⟫ = df(J v)`.
+  rw [Manifold.inner_mgradient, mextDerivₗ_apply, SmoothForm.coe_ofFunction, mextDeriv_ofFunction,
     ofSubsingleton_apply_apply, Matrix.cons_val_zero]
 
 /-- **The almost-Kähler identity for `d d*(f ω)` along `J`**: on an oriented Riemannian
@@ -271,21 +269,17 @@ theorem mextDerivₗ_codifferential_funSMulₗ_kahlerTwoForm_apply_self
         ⟪(leviCivitaConnection I M).hom (leviCivitaConnection I M) J.toEndomorphism x (J x v)
           (Manifold.mgradient I f x), v⟫ := by
   set σ := J.covectorComplexStructure (mextDerivₗ I 0 (SmoothForm.ofFunction f)) with hσ
-  have hJ : ∀ u w : TangentSpace I x,
-      ⟪J.almostComplexStructureAt x u, J.almostComplexStructureAt x w⟫ = ⟪u, w⟫ := by
-    simpa only [almostComplexStructureAt_apply] using hJo.inner_apply_apply x
+  have hJ := hJo.inner_almostComplexStructureAt_almostComplexStructureAt x
   -- The metric dual of `J₁ df` is `J grad f`: `(J₁ df)(w) = -df(J w) = ⟪J grad f, w⟫`.
   have hdual : RoughForm.metricDual σ.val =
       fun y ↦ J.toEndomorphism y (Manifold.mgradient I f y) := by
     funext y
     refine ext_inner_right ℝ fun w ↦ ?_
-    have hJy : ∀ u w : TangentSpace I y,
-        ⟪J.almostComplexStructureAt y u, J.almostComplexStructureAt y w⟫ = ⟪u, w⟫ := by
-      simpa only [almostComplexStructureAt_apply] using hJo.inner_apply_apply y
     rw [RoughForm.inner_metricDual, hσ, covectorComplexStructure_apply_vec, mextDerivₗ_apply,
       SmoothForm.coe_ofFunction, mextDeriv_ofFunction, ofSubsingleton_apply_apply,
       ← Manifold.inner_mgradient]
-    have h := AlmostComplexStructure.inner_apply_left hJy (Manifold.mgradient I f y) w
+    have h := AlmostComplexStructure.inner_apply_left
+      (hJo.inner_almostComplexStructureAt_almostComplexStructureAt y) (Manifold.mgradient I f y) w
     rw [almostComplexStructureAt_apply, almostComplexStructureAt_apply] at h
     rw [h, Matrix.cons_val_zero]
   -- `∇_u (J grad f) = (∇_u J) grad f + J ∇_u grad f`.
@@ -298,12 +292,17 @@ theorem mextDerivₗ_codifferential_funSMulₗ_kahlerTwoForm_apply_self
       (J.mdifferentiableAt_toEndomorphism x)
       ((Manifold.contMDiff_mgradient_infty f.contMDiff x).mdifferentiableAt (by simp)) u,
       almostComplexStructureAt_apply]
-  rw [hJo.codifferential_funSMulₗ_kahlerTwoForm hω, _root_.map_neg, Submodule.coe_neg,
-    Pi.neg_apply, _root_.neg_apply, ← hσ,
-    SmoothForm.mextDerivₗ_one_apply_eq_inner_leviCivitaConnection, hD, hD, inner_add_left,
-    inner_add_left, ← almostComplexStructureAt_apply, hJ,
-    AlmostComplexStructure.inner_apply_left hJ, ← hessian_eq_inner_leviCivitaConnection_mgradient,
-    ← hessian_eq_inner_leviCivitaConnection_mgradient, almostComplexStructureAt_apply]
+  -- `d d*(f ω) = -dσ`, and `dσ(v, J v) = ⟪∇_v σ♯, J v⟫ - ⟪∇_{J v} σ♯, v⟫`.
+  rw [hJo.codifferential_funSMulₗ_kahlerTwoForm hω, ← hσ, _root_.map_neg, Submodule.coe_neg,
+    Pi.neg_apply, _root_.neg_apply, SmoothForm.mextDerivₗ_one_apply_eq_inner_leviCivitaConnection]
+  -- Expand `∇ σ♯ = ∇ (J grad f)` by `hD`.
+  rw [hD, hD, inner_add_left, inner_add_left]
+  -- Move `J` across the inner products: `⟪J a, J v⟫ = ⟪a, v⟫` and `⟪J a, v⟫ = -⟪a, J v⟫`.
+  rw [← almostComplexStructureAt_apply, hJ, AlmostComplexStructure.inner_apply_left hJ,
+    almostComplexStructureAt_apply]
+  -- `⟪∇_u grad f, w⟫ = ∇²f(u, w)`.
+  rw [← hessian_eq_inner_leviCivitaConnection_mgradient,
+    ← hessian_eq_inner_leviCivitaConnection_mgradient]
   ring
 
 /-- **The codifferential of the curvature from the curvature equation**: on an oriented
