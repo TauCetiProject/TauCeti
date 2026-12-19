@@ -104,6 +104,19 @@ private theorem spectralCoordEquiv_symm_update (n : ℕ) (lam : Fin (n + 1) → 
   have hfWeight : Function.Injective fWeight := by
     intro j₁ j₂ h
     exact Sum.inr.inj ((spectralCoordIndexEquiv n).injective h)
+  -- Reassemble the two coordinate functions after restricting the updated vector.
+  have hcomponents (z : Fin (2 * n + 1) → ℝ) (u : Fin (n + 1) → ℝ)
+      (v : {i : Fin (n + 1) // i ≠ Fin.last n} → ℝ)
+      (hu : z ∘ fLam = u) (hv : z ∘ fWeight = v) :
+      (spectralCoordEquiv n).symm z = (u, v) := by
+    apply Prod.ext
+    · ext k
+      rw [spectralCoordEquiv_symm_fst, ← spectralCoordIndexEquiv_inl]
+      exact congrFun hu k
+    · ext j
+      rw [spectralCoordEquiv_symm_snd, ← spectralCoordIndexEquiv_inr]
+      exact congrFun hv j
+  -- The updated coordinate lies in exactly one of the two disjoint index ranges.
   cases i with
   | inl k =>
       have hLam : Function.update y (fLam k) t ∘ fLam =
@@ -118,13 +131,7 @@ private theorem spectralCoordEquiv_symm_update (n : ℕ) (lam : Fin (n + 1) → 
         simpa [y, fLam, Function.comp_def, spectralCoordEquiv_apply_left] using hLam
       have hWeight' : Function.update y (fLam k) t ∘ fWeight = q' := by
         simpa [y, fWeight, Function.comp_def, spectralCoordEquiv_apply_right] using hWeight
-      apply Prod.ext
-      · ext k'
-        rw [spectralCoordEquiv_symm_fst, ← spectralCoordIndexEquiv_inl]
-        exact congrFun hLam' k'
-      · ext j
-        rw [spectralCoordEquiv_symm_snd, ← spectralCoordIndexEquiv_inr]
-        exact congrFun hWeight' j
+      exact hcomponents _ _ _ hLam' hWeight'
   | inr j =>
       have hLam : Function.update y (fWeight j) t ∘ fLam = y ∘ fLam :=
         Function.update_comp_eq_of_forall_ne y t (by
@@ -139,13 +146,7 @@ private theorem spectralCoordEquiv_symm_update (n : ℕ) (lam : Fin (n + 1) → 
       have hWeight' : Function.update y (fWeight j) t ∘ fWeight =
           Function.update q' j t := by
         simpa [y, fWeight, Function.comp_def, spectralCoordEquiv_apply_right] using hWeight
-      apply Prod.ext
-      · ext k
-        rw [spectralCoordEquiv_symm_fst, ← spectralCoordIndexEquiv_inl]
-        exact congrFun hLam' k
-      · ext j'
-        rw [spectralCoordEquiv_symm_snd, ← spectralCoordIndexEquiv_inr]
-        exact congrFun hWeight' j'
+      exact hcomponents _ _ _ hLam' hWeight'
 
 /-- Partial derivative of `spectralMomentMap n` with respect to an eigenvalue coordinate. -/
 private theorem deriv_spectralMomentMap_lam (n : ℕ) (lam : Fin (n + 1) → ℝ)
@@ -434,7 +435,8 @@ theorem abs_det_fderiv_spectralMomentMap (n : ℕ) (lam : Fin (n + 1) → ℝ)
       rw [dite_eq_right h1, dite_eq_left h2]
       simp
   have hAdet : |A.det| = |M.det| := by
-    rw [Matrix.det_eq_neg_one_pow_mul_det_succ_last_minor A M hMsub hAzero hAlast,
+    rw [Matrix.det_eq_neg_one_pow_mul_entry_mul_det_succ_last_minor A hAzero, hMsub, hAlast,
+      mul_one,
       abs_mul, abs_pow, abs_neg, abs_one, one_pow, one_mul]
   -- Add the last column to the difference columns without changing the determinant.
   let B := augmentedSpectralJacobianMatrix n lam q
