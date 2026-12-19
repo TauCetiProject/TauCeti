@@ -316,7 +316,7 @@ private theorem star_leviMatrix_mul_mul_eq {J₀ : Matrix (κ ⊕ Unit) (κ ⊕ 
     star (leviMatrix (κ := κ) A) * splitGram ϱ J₀ * leviMatrix A = splitGram ϱ J₀ := by
   have h₁ : A⁻¹ * A = 1 := nonsing_inv_mul A hA
   have h₂ : Aᴴ * (A⁻¹)ᴴ = 1 := by rw [← conjTranspose_mul, h₁, conjTranspose_one]
-  rw [star_eq_conjTranspose, splitGram_eq_fromBlocks]
+  rw [star_eq_conjTranspose, splitGram, hyperbolicGram_eq_fromBlocks]
   simp [leviMatrix, fromBlocks_conjTranspose, fromBlocks_multiply, fromCols_mul_fromBlocks,
     fromBlocks_mul_fromRows, h₁, h₂]
 
@@ -413,7 +413,7 @@ theorem exists_mem_besselU_submatrix_besselFrame_eq {τ : R} (hτ : τ + star τ
   have hAy : A *ᵥ y = c := by
     rw [mulVec_mulVec, mul_nonsing_inv A hA.isUnit_det, one_mulVec]
   have hJ : (splitGram ϱ (middleGram (κ := κ) (n : R))).IsHermitian :=
-    isHermitian_splitGram (isHermitian_middleGram hNs)
+    isHermitian_hyperbolicGram (isHermitian_middleGram hNs)
   have hn : star ((n⁻¹ : Rˣ) : R) = (n⁻¹ : Rˣ) :=
     (IsSelfAdjoint.of_mul_eq_one (hNs : IsSelfAdjoint (n : R)) (Units.mul_inv n)).star_eq
   have hx := star_elim_dotProduct_splitGram_mulVec_elim_eq_zero (κ := κ) (N := (n : R)) y
