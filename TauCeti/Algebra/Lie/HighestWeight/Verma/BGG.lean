@@ -286,16 +286,6 @@ end Components
 
 section Augmentation
 
-/-- `L(lam)` is a `U(L)`-module through the canonical structure
-`TauCeti.UniversalEnvelopingAlgebra.asModule` of a Lie module, so that the augmentation of the BGG
-complex onto `L(lam)` is a morphism of `U(L)`-modules. -/
-noncomputable instance : Module U (irreducibleQuotient b lam) :=
-  asModule K L _
-
-/-- The `U(L)`-module structure of `L(lam)` extends its `K`-module structure. -/
-instance : IsScalarTower K U (irreducibleQuotient b lam) :=
-  isScalarTower_asModule K L _
-
 variable (b lam) in
 /-- The augmentation on the direct sum underlying the term of degree zero: the projection onto the
 summand `M(1·lam)`, followed by the chosen embedding in `M(lam)` and the projection onto `L(lam)`,
