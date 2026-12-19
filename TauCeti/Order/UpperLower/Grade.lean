@@ -18,7 +18,7 @@ element added (`LowerSet.covBy_iff_exists_insert`). Equivalently, `I ⋖ J` in `
 when `I ⋖ J` as sets (`LowerSet.coe_covBy_coe`), although the lower sets are not order-convex
 among all sets. For a finite `α` the number of elements of a lower set is therefore a grading of
 `LowerSet α`: `LowerSet.instGradeMinOrderNat` makes it a `GradeMinOrder ℕ`, with
-`grade ℕ I = (I : Set α).ncard` (`LowerSet.grade`).
+`grade ℕ I = (I : Set α).ncard` (`LowerSet.grade_eq`).
 
 Under this grading a maximal chain `∅ = I₀ ⋖ I₁ ⋖ ⋯ ⋖ Iₙ = α` of lower sets adds the elements of
 `α` one at a time, in the order of a linear extension of `α`, so chains of lower sets with
@@ -84,6 +84,6 @@ noncomputable instance instGradeMinOrderNat : GradeMinOrder ℕ (LowerSet α) wh
 
 /-- The grade of a lower set of a finite poset is its number of elements. -/
 @[simp]
-protected theorem grade (I : LowerSet α) : _root_.grade ℕ I = (I : Set α).ncard := (rfl)
+theorem grade_eq (I : LowerSet α) : grade ℕ I = (I : Set α).ncard := (rfl)
 
 end LowerSet

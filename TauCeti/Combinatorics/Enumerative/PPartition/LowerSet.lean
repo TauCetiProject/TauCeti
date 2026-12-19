@@ -120,7 +120,7 @@ private theorem mem_initialLowerSet {w : Fin (Fintype.card Q) ≃ Q} (hw : Stric
 private theorem grade_initialLowerSet {w : Fin (Fintype.card Q) ≃ Q} (hw : StrictMono w.symm)
     {a : ℕ} (ha : a ≤ Fintype.card Q) : grade ℕ (initialLowerSet hw a) = a := by
   classical
-  rw [LowerSet.grade, Set.ncard_eq_toFinset_card']
+  rw [LowerSet.grade_eq, Set.ncard_eq_toFinset_card']
   have : (initialLowerSet hw a : Set Q).toFinset = univ.filter fun x => (w.symm x : ℕ) < a := by
     ext x
     simp [mem_initialLowerSet]
