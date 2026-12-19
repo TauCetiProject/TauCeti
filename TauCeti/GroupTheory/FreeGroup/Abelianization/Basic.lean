@@ -116,8 +116,7 @@ theorem commutator_le_ker_iff_commute {ι K : Type*} [Group K] (φ : FreeGroup �
   constructor
   · intro h i j
     apply φ.commutatorElement_mem_ker_iff.mp
-    exact h (commutator_eq_closure (FreeGroup ι) ▸
-      Subgroup.subset_closure (commutator_mem_commutatorSet _ _))
+    exact h (Subgroup.commutator_mem_commutator (Subgroup.mem_top _) (Subgroup.mem_top _))
   · intro hφ
     have h := TauCeti.commutator_closure_closure_le
       (X := Set.range (@FreeGroup.of ι)) (Y := Set.range (@FreeGroup.of ι)) (N := φ.ker)

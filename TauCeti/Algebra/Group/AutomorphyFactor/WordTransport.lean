@@ -110,7 +110,7 @@ theorem existsUnique_automorphyFactor_presentedGroup_iff {rels : Set (FreeGroup 
   apply Equiv.ext
   intro x
   simp only [T, FreeGroup.lift_toPerm_apply, Equiv.Perm.one_apply, q]
-  rw [PresentedGroup.mk_eq_one_iff.mpr (Subgroup.subset_normalClosure hr), one_smul]
+  rw [PresentedGroup.one_of_mem hr, one_smul]
 
 /-- The commuting squares characterize cocycles on any abelianization of a free group. -/
 theorem existsUnique_automorphyFactor_iff_of_isAbelianization (q : FreeGroup ι →* G)
