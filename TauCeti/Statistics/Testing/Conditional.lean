@@ -100,10 +100,12 @@ theorem integral_le_integral_exponentialFamilyMeasure_of_condExp_ae_eq {ν : Mea
   have hm : MeasurableSpace.comap S inferInstance ≤ ‹MeasurableSpace X› := hS.comap_le
   -- The law at `p` is the law at `p₀` tilted by `w = δ T + ⟪ξ, S⟫`.
   let w : X → ℝ := fun x ↦ δ * T x + ⟪ξ, S x⟫
-  obtain ⟨hPp, hw⟩ : exponentialFamilyMeasure ν (fun x ↦ WithLp.toLp 2 (T x, S x)) p =
-      μ.tilted w ∧ Integrable (fun x ↦ exp (w x)) μ := by
-    simpa only [Real.inner_apply] using
-      exponentialFamilyMeasure_prodMk_eq_tilted_and_integrable hp₀ hp
+  have hwx (x : X) : ⟪p - p₀, WithLp.toLp 2 (T x, S x)⟫ = w x := by
+    simp [w, δ, ξ, WithLp.prod_inner_apply, mul_comm]
+  have hPp : exponentialFamilyMeasure ν (fun x ↦ WithLp.toLp 2 (T x, S x)) p = μ.tilted w := by
+    rw [exponentialFamilyMeasure_eq_tilted hp₀ p, funext hwx]
+  have hw : Integrable (fun x ↦ exp (w x)) μ := by
+    simpa only [hwx] using integrable_exp_inner_sub_exponentialFamilyMeasure hp₀ hp
   -- The conditional critical value `G = e^{δ c(S) + ⟪ξ, S⟫}` is a function of `S`.
   have hG : AEStronglyMeasurable[MeasurableSpace.comap S inferInstance]
       (fun x ↦ exp (δ * c (S x) + ⟪ξ, S x⟫)) μ :=
