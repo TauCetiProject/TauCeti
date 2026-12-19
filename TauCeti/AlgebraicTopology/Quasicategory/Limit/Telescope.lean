@@ -59,8 +59,9 @@ Proposition 4.4.2.7.
 * `SSet.coslice.Telescope.forall_isColimit_map_iff`: a map that preserves the colimit cocones of a
   telescope preserves the colimits of `p` exactly when it preserves those of the diagram of cone
   points.
-* `SSet.coslice.isColimit_map_of_iSup_eq_top`: a map that preserves the colimits of the stages and
-  of all diagrams indexed by the infinite spine preserves the colimits of `p`.
+* `SSet.coslice.isColimit_map_of_iSup_eq_top`: if every stage has a colimit, a map that preserves
+  the colimits of the stages and of all diagrams indexed by the infinite spine preserves the
+  colimits of `p`.
 
 ## References
 
