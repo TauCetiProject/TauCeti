@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.Cluster.ExchangeMatrix.CartanCompanion
 public import TauCeti.LinearAlgebra.RootSystem.FiniteType.Diagram
-public import TauCeti.Combinatorics.SimpleGraph.Connectivity.Connected
+public import Mathlib.Combinatorics.SimpleGraph.Connectivity.Connected
 
 import TauCeti.Algebra.Cluster.ExchangeMatrix.Symmetrizer
 
@@ -67,11 +67,3 @@ theorem apply_eq_zero_of_connectedComponentMk_ne (h : B.IsSkewSymmetrizer s) {i 
   h.apply_eq_zero_of_not_reachable fun hr ↦ hij (SimpleGraph.ConnectedComponent.sound hr)
 
 end Matrix.IsSkewSymmetrizer
-
-/-- Relabelling the exchange matrix preserves connectivity of its Cartan diagram. -/
-theorem Matrix.connected_diagramGraph_cartanCompanion_submatrix_iff {K₁ K₂ : Type*}
-    [DecidableEq K₁] [DecidableEq K₂] (B₂ : Matrix K₂ K₂ ℤ) (e : K₁ ≃ K₂) :
-    (diagramGraph (B₂.submatrix e e).cartanCompanion).Connected ↔
-      (diagramGraph B₂.cartanCompanion).Connected := by
-  rw [Matrix.cartanCompanion_submatrix B₂ e.injective, diagramGraph_submatrix e.injective]
-  exact (SimpleGraph.Iso.comap e _).connected_iff

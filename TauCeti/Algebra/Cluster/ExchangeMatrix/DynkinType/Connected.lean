@@ -49,13 +49,6 @@ variable {K K₁ K₂ : Type*} [DecidableEq K] [DecidableEq K₁] [DecidableEq K
   {B : Matrix K K ℤ} {s : K → ℤ} {B₁ : Matrix K₁ K₁ ℤ} {s₁ : K₁ → ℤ}
   {B₂ : Matrix K₂ K₂ ℤ} {s₂ : K₂ → ℤ}
 
-private theorem isFiniteType_of_dynkin {M : Matrix K K ℤ} {t : DynkinType}
-    (e : K ≃ Fin t.rank)
-    (h : M.cartanCompanion = t.cartanMatrixᵀ.submatrix e e) :
-    TauCeti.IsFiniteType M.cartanCompanion := by
-  rw [h]
-  exact t.isFiniteType_cartanMatrix.transpose.submatrix e.injective
-
 private theorem eq_of_cartanCompanion_eq_transpose
     (h : B.IsSkewSymmetrizer s)
     {t₁ t₂ : DynkinType} (ht₁ : t₁.Valid) (ht₂ : t₂.Valid)
@@ -73,8 +66,8 @@ private theorem eq_of_cartanCompanion_eq_transpose
   let M₂ := matrixMutationWord (Function.Embedding.refl K) B w₂
   have hM₁ : M₁.cartanCompanion = t₁.cartanMatrixᵀ.submatrix e₁ e₁ := by ext i j; exact hw₁ i j
   have hM₂ : M₂.cartanCompanion = t₂.cartanMatrixᵀ.submatrix e₂ e₂ := by ext i j; exact hw₂ i j
-  have hft₁ := isFiniteType_of_dynkin (M := M₁) e₁ hM₁
-  have hft₂ := isFiniteType_of_dynkin (M := M₂) e₂ hM₂
+  have hft₁ := t₁.isFiniteType_of_eq_cartanMatrix_transpose_submatrix e₁.toEmbedding hM₁
+  have hft₂ := t₂.isFiniteType_of_eq_cartanMatrix_transpose_submatrix e₂.toEmbedding hM₂
   obtain ⟨u, hM₂_word⟩ : M₂ ∈ Set.range (matrixMutationWord (Function.Embedding.refl K) M₁) := by
     rw [hM₁def, range_matrixMutationWord_matrixMutationWord]
     exact ⟨w₂, rfl⟩
@@ -98,7 +91,7 @@ theorem existsUnique_dynkinType_of_connected (h : B.IsSkewSymmetrizable)
     ∃! t : DynkinType, t.Valid ∧ ∃ (w : List K) (e : K ≃ Fin t.rank),
       ∀ i j, (matrixMutationWord (Function.Embedding.refl K) B w).cartanCompanion i j =
         t.cartanMatrixᵀ (e i) (e j) := by
-  obtain ⟨s, h⟩ := h
+  obtain ⟨s, h⟩ := isSkewSymmetrizable_iff.mp h
   obtain ⟨w, hw⟩ := hft
   have hconn_w : (diagramGraph
       (matrixMutationWord (Function.Embedding.refl K) B w).cartanCompanionᵀ).Connected := by
@@ -182,7 +175,9 @@ theorem dynkinTypeOfConnected_submatrix (e : K₁ ≃ K₂) (h : B₂.IsSkewSymm
     (hft : ∃ w : List K₂, TauCeti.IsFiniteType
       (matrixMutationWord (Function.Embedding.refl K₂) B₂ w).cartanCompanion) :
     (h.submatrix e).dynkinTypeOfConnected
-        ((connected_diagramGraph_cartanCompanion_submatrix_iff B₂ e).mpr hconn)
+        (by
+          rw [Matrix.cartanCompanion_submatrix B₂ e.injective, diagramGraph_submatrix e.injective]
+          exact (SimpleGraph.Iso.comap e _).connected_iff.mpr hconn)
         ((exists_isFiniteType_cartanCompanion_matrixMutationWord_submatrix_iff e B₂).mpr hft) =
       h.dynkinTypeOfConnected hconn hft := by
   obtain ⟨w, e₂, he₂⟩ := h.exists_matrixMutationWord_dynkinTypeOfConnected hconn hft
@@ -212,7 +207,8 @@ private theorem exists_equiv_matrixMutationWord_eq_of_dynkinType_eq
     ext i j
     rw [hw₁ i j, Matrix.submatrix_apply, hw₂ (e i) (e j)]
     simp [e]
-  have hM₁_ft := isFiniteType_of_dynkin (M := M₁) e₁ (Matrix.ext hw₁)
+  have hM₁_ft := t.isFiniteType_of_eq_cartanMatrix_transpose_submatrix e₁.toEmbedding
+    (M := M₁.cartanCompanion) (Matrix.ext hw₁)
   obtain ⟨u, hu⟩ := exists_matrixMutationWord_submatrix_eq_of_cartanCompanion_eq
     (h₁.matrixMutationWord w₁) ((h₂.matrixMutationWord w₂).submatrix e) hcomp hM₁_ft
   have hr := (range_matrixMutationWord_eq_image_submatrix_iff e M₁ M₂).mpr ⟨u, hu⟩
@@ -245,7 +241,7 @@ theorem exists_equiv_matrixMutationWord_eq_iff_dynkinTypeOfConnected_eq
     rw [← heq] at hex
     obtain ⟨w₂, e₂, hw₂⟩ := hex
     exact exists_equiv_matrixMutationWord_eq_of_dynkinType_eq
-      h₁.choose_spec h₂.choose_spec
+      (isSkewSymmetrizable_iff.mp h₁).choose_spec (isSkewSymmetrizable_iff.mp h₂).choose_spec
       e₁ hw₁ e₂ hw₂
 
 /-- Two connected finite-type skew-symmetrizable matrices have the same mutation class up to

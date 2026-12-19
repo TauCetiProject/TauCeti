@@ -182,9 +182,12 @@ section SkewSymmetrizable
 variable [Ring R] [PartialOrder R]
 
 /-- A matrix is skew-symmetrizable if it admits a positive skew-symmetrizer. -/
-@[expose]
 def IsSkewSymmetrizable {K : Type*} (B : Matrix K K R) : Prop :=
   ∃ s, B.IsSkewSymmetrizer s
+
+/-- Skew-symmetrizability is equivalent to the existence of a positive symmetrizer. -/
+theorem isSkewSymmetrizable_iff {K : Type*} {B : Matrix K K R} :
+    B.IsSkewSymmetrizable ↔ ∃ s, B.IsSkewSymmetrizer s := Iff.rfl
 
 theorem IsSkewSymmetrizer.isSkewSymmetrizable {K : Type*} {B : Matrix K K R}
     {s : K → R} (h : B.IsSkewSymmetrizer s) : B.IsSkewSymmetrizable := ⟨s, h⟩
@@ -192,17 +195,18 @@ theorem IsSkewSymmetrizer.isSkewSymmetrizable {K : Type*} {B : Matrix K K R}
 /-- Negation preserves skew-symmetrizability. -/
 protected theorem IsSkewSymmetrizable.neg {K : Type*} {B : Matrix K K R}
     (h : B.IsSkewSymmetrizable) : (-B).IsSkewSymmetrizable :=
-  h.choose_spec.neg.isSkewSymmetrizable
+  (isSkewSymmetrizable_iff.mp h).choose_spec.neg.isSkewSymmetrizable
 
 /-- A block diagonal sum of skew-symmetrizable matrices is skew-symmetrizable. -/
 protected theorem IsSkewSymmetrizable.fromBlocks {K₁ K₂ : Type*}
     {B₁ : Matrix K₁ K₁ R} {B₂ : Matrix K₂ K₂ R} (h₁ : B₁.IsSkewSymmetrizable)
     (h₂ : B₂.IsSkewSymmetrizable) : (Matrix.fromBlocks B₁ 0 0 B₂).IsSkewSymmetrizable :=
-  (h₁.choose_spec.fromBlocks h₂.choose_spec).isSkewSymmetrizable
+  ((isSkewSymmetrizable_iff.mp h₁).choose_spec.fromBlocks
+    (isSkewSymmetrizable_iff.mp h₂).choose_spec).isSkewSymmetrizable
 
 protected theorem IsSkewSymmetrizable.submatrix {K K' : Type*} {B : Matrix K K R}
     (h : B.IsSkewSymmetrizable) (e : K' → K) : (B.submatrix e e).IsSkewSymmetrizable :=
-  (h.choose_spec.submatrix e).isSkewSymmetrizable
+  ((isSkewSymmetrizable_iff.mp h).choose_spec.submatrix e).isSkewSymmetrizable
 
 end SkewSymmetrizable
 

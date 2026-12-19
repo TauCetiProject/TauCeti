@@ -106,7 +106,7 @@ protected theorem _root_.Matrix.IsSkewSymmetrizer.matrixMutationWord {B : Matrix
 protected theorem _root_.Matrix.IsSkewSymmetrizable.matrixMutationWord
     {B : Matrix K K ℤ} (h : B.IsSkewSymmetrizable) (w : List K) :
     (matrixMutationWord (Function.Embedding.refl K) B w).IsSkewSymmetrizable :=
-  (h.choose_spec.matrixMutationWord w).isSkewSymmetrizable
+  ((Matrix.isSkewSymmetrizable_iff.mp h).choose_spec.matrixMutationWord w).isSkewSymmetrizable
 
 section ClassEquiv
 
