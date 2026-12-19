@@ -139,13 +139,13 @@ private theorem floerOperator_corrected_eq_zero {z : ℝ × ℝ} (hz : z ∈ cap
     (fun z ↦ (chartCoeff z).1 • ω.correction J Ks Kt u z)
     (fun z ↦ (chartCoeff z).2 • ω.correction J Ks Kt u z) hKs hKt
   refine h.trans ?_
-  simp only [correction, LinearMap.coe_toContinuousLinearMap']
+  simp only [correction, LinearMap.coe_toContinuousLinearMap', map_smul]
   set F := ω.floerOperator (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt u z
   -- `(a₁ + a₂ J) (a₁ F - a₂ J F) = (a₁² + a₂²) F`.
   have key := (J z (u z)).smul_add_smul_apply_smul_sub_smul (chartCoeff z).1 (chartCoeff z).2 F
-  rw [sub_sub, sub_eq_zero, map_smul, map_smul, smul_comm (chartCoeff z).1,
-    smul_comm (chartCoeff z).2, ← smul_add, key, smul_smul,
-    inv_mul_cancel₀ (chartCoeff_sq_add_sq_ne_zero hz), one_smul]
+  -- Dividing it by `a₁² + a₂² ≠ 0` gives the goal.
+  linear_combination (norm := module) -(((chartCoeff z).1 ^ 2 + (chartCoeff z).2 ^ 2)⁻¹ • key) -
+    inv_mul_cancel₀ (chartCoeff_sq_add_sq_ne_zero hz) • F
 
 /-- Off the set where the map fails the Floer equation, the corrected data are the data. -/
 private theorem correctedKs_eq {z : ℝ × ℝ}
