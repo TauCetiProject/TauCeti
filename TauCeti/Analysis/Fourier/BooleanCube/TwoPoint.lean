@@ -5,17 +5,16 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Normed.Module.Basic
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.Basic.Real.ConjExponents
 public import TauCeti.Analysis.Fourier.BooleanCube.Norm
 import Mathlib.Analysis.Convex.SpecificFunctions.Basic
 import Mathlib.Analysis.MeanInequalities
-import Mathlib.Analysis.Normed.Module.Convex
 import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
 import TauCeti.Algebra.Order.Ring.Abs
 import TauCeti.Analysis.Analytic.Binomial
 import TauCeti.Analysis.Convex.Majorization
+import TauCeti.Analysis.Normed.Module.Convex
 import TauCeti.Analysis.SpecialFunctions.Pow.Real
 import TauCeti.RingTheory.Binomial
 
@@ -41,8 +40,6 @@ hypercontractive inequality on the cube, and the base of its proof by induction 
   `a + b χ` for the Walsh character `χ` of one coordinate is `twoPointNorm p a b`.
 * `TauCeti.mul_add_mul_le_twoPointNorm_mul_twoPointNorm`: Hölder's inequality for two points.
 * `TauCeti.twoPointNorm_mul_le`: **Bonami's two-point inequality**.
-* `TauCeti.norm_add_smul_le_of_abs_le`: for `|ρ| ≤ 1`, the norm of `x + ρ • y` is at most the
-  convex combination `(1 + ρ) / 2 * ‖x + y‖ + (1 - ρ) / 2 * ‖x - y‖`.
 * `TauCeti.isLittleO_twoPointNorm_one_sub`: the second-order expansion
   `twoPointNorm p 1 t = 1 + (p - 1) / 2 * t ^ 2 + o(t ^ 2)` for `p ≠ 0`.
 * `TauCeti.twoPointNorm_mul_le_iff`: for `1 ≤ p ≤ q` and `0 ≤ ρ`, the two-point inequality holds
@@ -443,18 +440,6 @@ theorem twoPointNorm_mul_le {p q ρ : ℝ} (hpq : p ≤ q) (hq : 1 < q)
     _ ≤ twoPointNorm 2 a (τ * b) := twoPointNorm_mul_le_of_two_le le_rfl hq₂ hσ a (τ * b)
     _ ≤ twoPointNorm p a b :=
         twoPointNorm_mul_le_of_le_two hp₂ le_rfl one_lt_two (by rw [hτ]; linarith) a b
-
-/-- For `|ρ| ≤ 1` the vector `x + ρ • y` is the convex combination of `x + y` and `x - y` with
-weights `(1 + ρ) / 2` and `(1 - ρ) / 2`, so its norm is at most the same convex combination of
-their norms. Applied to `-ρ`, it bounds `‖x - ρ • y‖`. -/
-lemma norm_add_smul_le_of_abs_le {E : Type*} [SeminormedAddCommGroup E] [NormedSpace ℝ E]
-    {ρ : ℝ} (hρ : |ρ| ≤ 1) (x y : E) :
-    ‖x + ρ • y‖ ≤ (1 + ρ) / 2 * ‖x + y‖ + (1 - ρ) / 2 * ‖x - y‖ := by
-  obtain ⟨hρ₁, hρ₂⟩ := abs_le.1 hρ
-  have h : x + ρ • y = ((1 + ρ) / 2) • (x + y) + ((1 - ρ) / 2) • (x - y) := by module
-  rw [h]
-  exact convexOn_univ_norm.2 (Set.mem_univ _) (Set.mem_univ _) (by linarith) (by linarith)
-    (by ring)
 
 /-! ### Sharpness of the two-point inequality -/
 

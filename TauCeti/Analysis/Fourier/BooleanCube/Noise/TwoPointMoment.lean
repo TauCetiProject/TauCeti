@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Normed.Module.Basic
 public import TauCeti.Analysis.Fourier.BooleanCube.TwoPoint
 import Mathlib.Analysis.Normed.Module.RCLike.Real
+import TauCeti.Analysis.Normed.Module.Convex
 
 /-!
 # The vector-valued two-point inequality
