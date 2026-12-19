@@ -38,6 +38,8 @@ the `i`-th variable the separated product with the `i`-th factor replaced by its
 * `TauCeti.fderiv_sum_comp_eval_eq_zero_iff`: the critical points of a separated sum.
 * `TauCeti.sum_smul_proj_apply`: the covector `∑ i, a i • dzᵢ` is `v ↦ a ⬝ᵥ v`.
 * `TauCeti.sum_apply_single_smul_proj`: every covector `L` on `ι → 𝕜` is `∑ i, L eᵢ • dzᵢ`.
+* `ContinuousLinearMap.coe_eq_sum_mul_apply_single`: the same, pointwise:
+  `L v = ∑ i, v i * L eᵢ`.
 * `TauCeti.fderiv_sum_apply_single`: the partial derivatives of the coordinate sum are all `1`.
 * `TauCeti.hasFDerivAt_prod_comp_eval`, `TauCeti.fderiv_prod_comp_eval_apply_single`: the derivative
   of a separated product `z ↦ ∏ i, φ i (z i)`, whose partial derivative in the `i`-th variable
@@ -107,6 +109,14 @@ theorem sum_apply_single_smul_proj [DecidableEq ι] (L : (ι → 𝕜) →L[𝕜
   refine Finset.sum_congr rfl fun j _ ↦ ?_
   rw [mul_comm, smul_eq_mul, ContinuousLinearMap.coe_coe]
   exact congrArg (fun w ↦ v j * L w) (funext fun i ↦ by simp [Pi.single_apply, eq_comm])
+
+/-- **Covectors in coordinates, pointwise.** A continuous linear functional `L` on `ι → 𝕜` maps
+`v` to `∑ⱼ vⱼ L(eⱼ)`. -/
+theorem _root_.ContinuousLinearMap.coe_eq_sum_mul_apply_single [DecidableEq ι]
+    (L : (ι → 𝕜) →L[𝕜] 𝕜) : ⇑L = fun v ↦ ∑ j, v j * L (Pi.single j 1) := by
+  ext v
+  conv_lhs => rw [← sum_apply_single_smul_proj L]
+  simp [mul_comm]
 
 /-- The derivative of the separated sum `z ↦ ∑ i, φ i (z i)` at `y` is `∑ i, φ i' (y i) • dzᵢ`. -/
 theorem hasFDerivAt_sum_comp_eval {φ' : ι → 𝕜} (hφ : ∀ i, HasDerivAt (φ i) (φ' i) (y i)) :

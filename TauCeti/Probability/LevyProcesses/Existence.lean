@@ -152,13 +152,6 @@ private lemma charFun_eq_integral_cexp (μ : Measure ℝ) (a : ℝ) :
     charFun μ a = ∫ x, cexp (↑(x * a) * I) ∂μ := by
   simp_rw [charFun_apply_real, ofReal_mul, mul_comm (a : ℂ)]
 
-/-- A continuous linear functional on `ι → ℝ` in coordinates. -/
-private lemma coe_strongDual_pi_eq_sum {ι : Type*} [Fintype ι] [DecidableEq ι]
-    (L : StrongDual ℝ (ι → ℝ)) : ⇑L = fun v ↦ ∑ i, v i * L (Pi.single i 1) := by
-  ext v
-  conv_lhs => rw [← sum_apply_single_smul_proj L]
-  simp [mul_comm]
-
 namespace LevyTriplet
 
 variable (T : LevyTriplet)
@@ -219,7 +212,7 @@ private lemma isProjectiveMeasureFamily_fdLaw :
   rw [charFunDual_apply, charFunDual_apply,
     integral_map (Finset.measurable_restrict₂ (X := fun _ : ℝ≥0 ↦ ℝ) hJI).aemeasurable
       (Continuous.aestronglyMeasurable (by fun_prop))]
-  rw [coe_strongDual_pi_eq_sum L]
+  rw [L.coe_eq_sum_mul_apply_single]
   simp only [Finset.restrict₂_def]
   rw [T.integral_cexp_fdLaw J (fun j : J ↦ j)]
   exact (T.integral_cexp_fdLaw I (fun j : J ↦ ⟨j, hJI j.property⟩) _).symm
@@ -368,12 +361,12 @@ private lemma hasIndepIncrements_pathLaw :
   intro L
   rw [charFunDual_apply,
     integral_map (by fun_prop) (Continuous.aestronglyMeasurable (by fun_prop)),
-    coe_strongDual_pi_eq_sum L, T.integral_cexp_sum_sub_pathLaw hmono hdisj]
+    L.coe_eq_sum_mul_apply_single, T.integral_cexp_sum_sub_pathLaw hmono hdisj]
   refine Finset.prod_congr rfl fun k _ ↦ ?_
   rw [← T.charFun_map_sub_pathLaw (hmono k), charFunDual_apply, charFun_eq_integral_cexp]
   congr 1 with x
   rw [ContinuousLinearMap.comp_apply, ContinuousLinearMap.single_apply,
-    coe_strongDual_pi_eq_sum L]
+    L.coe_eq_sum_mul_apply_single]
   simp [Pi.single_apply]
 
 /-- The increment `ω (s + t) - ω s` has the law of `ω t` under `T.pathLaw`. -/
