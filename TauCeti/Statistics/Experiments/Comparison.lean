@@ -7,7 +7,8 @@ module
 
 public import TauCeti.Statistics.Experiments.Risk
 import Mathlib.Analysis.SpecialFunctions.Sigmoid
-import TauCeti.MeasureTheory.Measure.WithDensity
+import Mathlib.MeasureTheory.Integral.DominatedConvergence
+import TauCeti.MeasureTheory.Measure.Decomposition.CommonDensity
 import TauCeti.Probability.Kernel.RandomizationCompactness
 import TauCeti.Statistics.Decision.FiniteGame
 
@@ -247,7 +248,7 @@ theorem isMoreInformative_iff_isGarbling {Θ X Y : Type*} [Countable Θ] [Measur
   have hsmul (K : Kernel X unitInterval) (θ : Θ) : K ∘ₘ (c θ • P θ) = c θ • (K ∘ₘ P θ) := by
     simpa only [ENNReal.smul_def] using Measure.comp_smul (c θ : ℝ≥0∞)
   obtain ⟨K, hK, hKe⟩ := exists_comp_eq_of_tendsto (P := fun θ ↦ c θ • P θ)
-    (ν := fun θ ↦ c θ • (Q θ).map e) hu hP (κ := κ) fun θ f ↦ by
+    (ν := fun θ ↦ c θ • (Q θ).map e) hu hP (κ := κ) (l := atTop) fun θ f ↦ by
       have hf := f.continuous.measurable
       have hlim : Tendsto (fun n ↦ ∫ y, f (s n y) ∂Q θ) atTop (𝓝 (∫ y, f (e y) ∂Q θ)) := by
         refine tendsto_integral_of_dominated_convergence (fun _ ↦ ‖f‖)
