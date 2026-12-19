@@ -45,8 +45,8 @@ Galois cohomology of `ℂ_p`, whose Galois group `Γ_K` is identified with an op
 * `TauCeti.apply_mem_cyclotomicTower`: the automorphisms of `L/K` map `K(μ_{p^∞})` into itself.
 * `TauCeti.cyclotomicTower_eq_iSup`, `TauCeti.mem_cyclotomicTower_iff`: `K(μ_{p^∞})` is the
   increasing union of the levels `K(μ_{p^n})`.
-* `TauCeti.restrictScalars_cyclotomicTower`: for an intermediate field `E` of `L/K`, `E(μ_{p^∞})`
-  is the compositum of `E` and `K(μ_{p^∞})`.
+* `TauCeti.restrictScalars_cyclotomicTower_eq_sup`: for an intermediate field `E` of `L/K`,
+  `E(μ_{p^∞})` is the compositum of `E` and `K(μ_{p^∞})`.
 * `TauCeti.algebraMap_coeff_minpoly_mem_cyclotomicTower`: over any field `F`, the minimal
   polynomial of a root of unity of `p`-power order has its coefficients in `K(μ_{p^∞})`.
 * `TauCeti.isGalois_cyclotomicTower`, `TauCeti.isAbelianGalois_cyclotomicTower`: `K(μ_{p^∞})` is
@@ -58,6 +58,8 @@ Galois cohomology of `ℂ_p`, whose Galois group `Γ_K` is identified with an op
   pointwise form.
 * `TauCeti.range_cyclotomicTowerCharacter`: the image of `cyclotomicTowerCharacter` is that of the
   cyclotomic character of the absolute Galois group of `K`.
+* `TauCeti.neZero_natCast_of_hasEnoughRootsOfUnity`: `n` is nonzero in every subfield of a field
+  with a primitive `n`-th root of unity.
 * `TauCeti.isOpen_range_cyclotomicTowerCharacter`: for `K` finite over `ℚ_p` the image is open.
 * `TauCeti.isOpen_range_cyclotomicTowerCharacter_of_numberField`: the same holds for number fields.
 
@@ -134,7 +136,7 @@ theorem coe_cyclotomicTower :
 variable {K} in
 /-- **Base change of `K(μ_{p^∞})` is a compositum.** For an intermediate field `E` of `L/K`,
 `E(μ_{p^∞})`, viewed over `K`, is the compositum of `E` and `K(μ_{p^∞})`. -/
-theorem restrictScalars_cyclotomicTower (E : IntermediateField K L) :
+theorem restrictScalars_cyclotomicTower_eq_sup (E : IntermediateField K L) :
     (cyclotomicTower p E L).restrictScalars K = E ⊔ cyclotomicTower p K L := by
   rw [cyclotomicTower_def, cyclotomicTower_def, restrictScalars_adjoin_eq_sup]
 
@@ -222,6 +224,14 @@ instance isAbelianGalois_cyclotomicTower : IsAbelianGalois K (cyclotomicTower p 
   IsCyclotomicExtension.isAbelianGalois (Set.range (p ^ · : ℕ → ℕ)) K _
 
 end Cyclotomic
+
+/-- If `L` contains a primitive `n`-th root of unity, then `n` is nonzero in every subfield `K`
+of `L`. -/
+theorem neZero_natCast_of_hasEnoughRootsOfUnity (n : ℕ) [NeZero n] [HasEnoughRootsOfUnity L n] :
+    NeZero (n : K) := by
+  obtain ⟨ζ, hζ⟩ := HasEnoughRootsOfUnity.exists_isPrimitiveRoot L n
+  have := hζ.neZero'
+  exact .of_map (algebraMap K L) (neZero := by rwa [map_natCast])
 
 section Character
 
@@ -329,11 +339,7 @@ absolute Galois group of `K`**, for every `L` containing all roots of unity of `
 theorem range_cyclotomicTowerCharacter [∀ i, HasEnoughRootsOfUnity L (p ^ i)] :
     (cyclotomicTowerCharacter p K L).range = (localCyclotomicCharacter p K).range := by
   have : NeZero p := ⟨(Fact.out : p.Prime).ne_zero⟩
-  -- `p` is invertible in `K` since `L` contains a primitive `p`-th root of unity.
-  have : NeZero (p : K) := by
-    obtain ⟨ζ, hζ⟩ := HasEnoughRootsOfUnity.exists_isPrimitiveRoot L (p ^ 1)
-    have := (pow_one p ▸ hζ).neZero'
-    exact .of_map (algebraMap K L) (neZero := by rwa [map_natCast])
+  have : NeZero (p : K) := pow_one p ▸ neZero_natCast_of_hasEnoughRootsOfUnity K L (p ^ 1)
   -- The towers in `L` and in `AlgebraicClosure K` are isomorphic over `K`, so their characters
   -- have equal images.
   obtain ⟨e⟩ := IsCyclotomicExtension.nonempty_algEquiv_adjoin_of_isSepClosed

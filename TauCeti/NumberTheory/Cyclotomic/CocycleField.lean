@@ -25,8 +25,8 @@ with `0 < d` and `2 ≤ d` when `p = 2`; for odd `p` and `K` a number field cont
 
 If moreover `K / F` is normal and the values of `x` on `Gal(Ω/K)` have no nonzero quotient on which
 `Gal(Ω/F)` acts trivially, the intersection is `K` itself, whatever the exponent of `V`: the
-compositum `K ⊔ F(μ_{p^∞})` is `K(μ_{p^∞})` (`TauCeti.restrictScalars_cyclotomicTower`), and
-`F(μ_{p^∞}) / F` is abelian.
+compositum `K ⊔ F(μ_{p^∞})` is `K(μ_{p^∞})` (`TauCeti.restrictScalars_cyclotomicTower_eq_sup`),
+and `F(μ_{p^∞}) / F` is abelian.
 
 ## Main results
 
@@ -79,7 +79,7 @@ theorem cocycleField_inf_cyclotomicTower_eq_bot [IsGalois K Ω] [Normal F K] (x 
   -- `K(μ_{p^∞})` is the compositum of `K` with the abelian extension `F(μ_{p^∞})` of `F`.
   have h : extendScalars (le_sup_left : K ≤ K ⊔ cyclotomicTower p F Ω) = cyclotomicTower p K Ω :=
     restrictScalars_injective F (by rw [extendScalars_restrictScalars,
-      restrictScalars_cyclotomicTower])
+      restrictScalars_cyclotomicTower_eq_sup])
   rw [← h]
   exact K.cocycleField_inf_extendScalars_sup_eq_bot hV _ x hx
 

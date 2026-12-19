@@ -362,11 +362,7 @@ exactly when `K` contains a primitive `p ^ n`-th root of unity.** -/
 theorem range_cyclotomicTowerCharacter_le_unitsPrincipal_iff (n : ℕ) :
     (cyclotomicTowerCharacter p K L).range ≤ unitsPrincipal p n ↔
       ∃ ζ : K, IsPrimitiveRoot ζ (p ^ n) := by
-  -- `p` is invertible in `K` since `L` contains a primitive `p`-th root of unity.
-  have : NeZero (p : K) := by
-    obtain ⟨ζ, hζ⟩ := HasEnoughRootsOfUnity.exists_isPrimitiveRoot L (p ^ 1)
-    have := (pow_one p ▸ hζ).neZero'
-    exact .of_map (algebraMap K L) (neZero := by rwa [map_natCast])
+  have : NeZero (p : K) := pow_one p ▸ neZero_natCast_of_hasEnoughRootsOfUnity K L (p ^ 1)
   rw [range_cyclotomicTowerCharacter, range_localCyclotomicCharacter_le_unitsPrincipal_iff]
 
 omit [∀ i, HasEnoughRootsOfUnity L (p ^ i)] in
@@ -401,7 +397,7 @@ theorem cyclotomicZpExtension_eq_top {d : ℕ} (hd : 0 < d) (hd₂ : p = 2 → 2
   rw [cyclotomicZpExtension_def, cyclotomicTorsionSubgroup_eq_bot hd hd₂ hmu,
     IntermediateField.fixedField_bot]
 
-/-- **`K(μ_{p^∞})` is a `ℤ_p`-extension of a field containing `μ_p`.** Let `K` contain a primitive
+/-- **When `K(μ_{p^∞}) / K` is a `ℤ_p`-extension.** Let `K` contain a primitive
 `p ^ d`-th root of unity, with `0 < d` and `2 ≤ d` when `p = 2`. Then `K(μ_{p^∞}) / K` is a
 `ℤ_p`-extension exactly when `K` does not contain primitive roots of unity of every `p`-power order.
 For a number field this always holds
@@ -436,11 +432,12 @@ theorem nonempty_zpExtension_cyclotomicTower_iff {d : ℕ} (hd : 0 < d) (hd₂ :
     obtain ⟨E⟩ := (nonempty_zpExtension_cyclotomicZpExtension_iff p K L).mpr hne
     exact ⟨E.ofAlgEquiv ((equivOfEq (cyclotomicZpExtension_eq_top hd hd₂ hmu)).trans topEquiv)⟩
 
-/-- **A `ℤ_p`-extension `K(μ_{p^∞}) / K` forces `μ_p ⊆ K`.** Every automorphism of a
-`ℤ_p`-extension is a `(p - 1)`-th power, so it acts trivially on the `p`-th roots of unity, whose
-automorphism group `(ℤ/pℤ)ˣ` has order `p - 1`. -/
+/-- **A `ℤ_p`-extension `K(μ_{p^∞}) / K` forces `μ_p ⊆ K`.** If `K(μ_{p^∞}) / K` carries a
+`ℤ_p`-extension structure, then `K` contains a primitive `p`-th root of unity. -/
 theorem ZpExtension.exists_isPrimitiveRoot (E : ZpExtension p K (cyclotomicTower p K L)) :
     ∃ ζ : K, IsPrimitiveRoot ζ p := by
+  -- Every automorphism of a `ℤ_p`-extension is a `(p - 1)`-th power, so its character is
+  -- `≡ 1 mod p`, as `(ℤ/pℤ)ˣ` has order `p - 1`.
   have hp := (Fact.out : p.Prime)
   suffices h : (cyclotomicTowerCharacter p K L).range ≤ unitsPrincipal p 1 by
     simpa using (range_cyclotomicTowerCharacter_le_unitsPrincipal_iff p K L 1).mp h
