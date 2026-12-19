@@ -12,6 +12,7 @@ import Mathlib.Analysis.Convex.SpecificFunctions.Basic
 import Mathlib.Analysis.MeanInequalities
 import Mathlib.Analysis.Normed.Module.HahnBanach
 import Mathlib.Analysis.Normed.Module.WeakDual
+import Mathlib.Analysis.RCLike.ContinuousMap
 import TauCeti.Analysis.Normed.Order.PositiveLinearMap
 import TauCeti.MeasureTheory.Integral.RieszMarkovKakutani.Compact
 import TauCeti.Topology.ContinuousMap.Compact
@@ -66,15 +67,6 @@ namespace ContinuousLinearMap
 
 variable {K 𝕜 E : Type*} [TopologicalSpace K] [CompactSpace K] [RCLike 𝕜]
   [SeminormedAddCommGroup E] [NormedSpace 𝕜 E]
-
-/-- The algebra map `C(K, ℝ) → C(K, 𝕜)` induced by the inclusion `ℝ → 𝕜`. -/
-private abbrev ofRealCM : C(K, ℝ) →ₐ[ℝ] C(K, 𝕜) :=
-  (RCLike.ofRealAm (K := 𝕜)).compLeftContinuous ℝ RCLike.continuous_ofReal
-
-omit [CompactSpace K] in
-private theorem ofRealCM_apply (g : C(K, ℝ)) (t : K) :
-    (ofRealCM (𝕜 := 𝕜) g) t = (g t : 𝕜) := by
-  simp [ofRealCM, AlgHom.compLeftContinuous]
 
 /-- The pointwise norm of a continuous function, as a real continuous function. -/
 private abbrev normCM (h : C(K, 𝕜)) : C(K, ℝ) :=
@@ -133,11 +125,13 @@ private theorem sum_rpow_le_of_forall_sum_le {T : C(K, 𝕜) →L[𝕜] E} {r A 
 private def testFunctional (T : C(K, 𝕜) →L[𝕜] E) (r : ℝ) {n : ℕ} (f : Fin n → C(K, 𝕜))
     (y : Fin n → StrongDual 𝕜 E) : C(K, ℝ) →ₗ[ℝ] ℝ where
   toFun g := (∑ i, ‖T (f i)‖ ^ r)⁻¹ *
-    ∑ i, ‖T (f i)‖ ^ r / ‖T (f i)‖ * RCLike.re (y i (T (ofRealCM g * f i)))
+    ∑ i, ‖T (f i)‖ ^ r / ‖T (f i)‖ * RCLike.re (y i (T (g.realToRCLike 𝕜 * f i)))
   map_add' g₁ g₂ := by
-    simp only [map_add, add_mul, RCLike.re.map_add, mul_add, Finset.sum_add_distrib]
+    simp only [← ContinuousMap.realToRCLikeStarAlgHom_apply, map_add, add_mul,
+      RCLike.re.map_add, mul_add, Finset.sum_add_distrib]
   map_smul' c g := by
-    simp only [map_smul, smul_mul_assoc, RCLike.real_smul_eq_coe_smul (K := 𝕜) c,
+    simp only [← ContinuousMap.realToRCLikeStarAlgHom_apply, map_smul, smul_mul_assoc,
+      RCLike.real_smul_eq_coe_smul (K := 𝕜) c,
       smul_eq_mul, RCLike.re_ofReal_mul, RingHom.id_apply, Finset.mul_sum]
     exact Finset.sum_congr rfl fun i _ ↦ by ring
 
@@ -151,27 +145,28 @@ products `g fᵢ`. -/
 private theorem testFunctional_le (hr : 1 ≤ r) (hy : ∀ i, ‖y i‖ ≤ 1)
     (hS : 0 < ∑ i, ‖T (f i)‖ ^ r) (g : C(K, ℝ)) :
     testFunctional T r f y g ≤
-      ((∑ i, ‖T (ofRealCM g * f i)‖ ^ r) / ∑ i, ‖T (f i)‖ ^ r) ^ r⁻¹ := by
+      ((∑ i, ‖T (g.realToRCLike 𝕜 * f i)‖ ^ r) / ∑ i, ‖T (f i)‖ ^ r) ^ r⁻¹ := by
   set S := ∑ i, ‖T (f i)‖ ^ r
-  set B := ∑ i, ‖T (ofRealCM g * f i)‖ ^ r
-  have hre (i : Fin n) : RCLike.re (y i (T (ofRealCM g * f i))) ≤ ‖T (ofRealCM g * f i)‖ :=
+  set B := ∑ i, ‖T (g.realToRCLike 𝕜 * f i)‖ ^ r
+  have hre (i : Fin n) : RCLike.re (y i (T (g.realToRCLike 𝕜 * f i))) ≤
+      ‖T (g.realToRCLike 𝕜 * f i)‖ :=
     (RCLike.re_le_norm _).trans ((le_opNorm _ _).trans (mul_le_of_le_one_left (norm_nonneg _)
       (hy i)))
   have hB : 0 ≤ B := Finset.sum_nonneg fun _ _ ↦ by positivity
   -- Weighted Hölder with weights `aᵢ ^ r` applied to `bᵢ / aᵢ`, where `aᵢ = ‖T fᵢ‖` and
   -- `bᵢ = ‖T (g fᵢ)‖`; the terms with `aᵢ = 0` vanish on both sides.
   have hHolder := Real.inner_le_weight_mul_Lp_of_nonneg Finset.univ hr
-    (fun i ↦ ‖T (f i)‖ ^ r) (fun i ↦ ‖T (ofRealCM g * f i)‖ / ‖T (f i)‖)
+    (fun i ↦ ‖T (f i)‖ ^ r) (fun i ↦ ‖T (g.realToRCLike 𝕜 * f i)‖ / ‖T (f i)‖)
     (fun _ ↦ by positivity) fun _ ↦ by positivity
-  have hterm (i : Fin n) : ‖T (f i)‖ ^ r * (‖T (ofRealCM g * f i)‖ / ‖T (f i)‖) ^ r ≤
-      ‖T (ofRealCM g * f i)‖ ^ r := by
+  have hterm (i : Fin n) : ‖T (f i)‖ ^ r * (‖T (g.realToRCLike 𝕜 * f i)‖ / ‖T (f i)‖) ^ r ≤
+      ‖T (g.realToRCLike 𝕜 * f i)‖ ^ r := by
     rcases (norm_nonneg (T (f i))).eq_or_lt with h0 | hpos
     · rw [← h0, Real.zero_rpow (by linarith), zero_mul]
       positivity
     · rw [Real.div_rpow (norm_nonneg _) hpos.le, mul_div_cancel₀ _ (by positivity)]
-  have hsum : ∑ i, ‖T (f i)‖ ^ r / ‖T (f i)‖ * RCLike.re (y i (T (ofRealCM g * f i))) ≤
+  have hsum : ∑ i, ‖T (f i)‖ ^ r / ‖T (f i)‖ * RCLike.re (y i (T (g.realToRCLike 𝕜 * f i))) ≤
       S ^ (1 - r⁻¹) * B ^ r⁻¹ := calc
-    _ ≤ ∑ i, ‖T (f i)‖ ^ r * (‖T (ofRealCM g * f i)‖ / ‖T (f i)‖) :=
+    _ ≤ ∑ i, ‖T (f i)‖ ^ r * (‖T (g.realToRCLike 𝕜 * f i)‖ / ‖T (f i)‖) :=
       Finset.sum_le_sum fun i _ ↦ by
         rw [div_mul_eq_mul_div, mul_div_assoc]
         exact mul_le_mul_of_nonneg_left (div_le_div_of_nonneg_right (hre i) (norm_nonneg _))
@@ -190,9 +185,9 @@ private theorem testFunctional_le (hr : 1 ≤ r) (hy : ∀ i, ‖y i‖ ≤ 1)
 private theorem testFunctional_one (hr : 0 < r) (hy : ∀ i, y i (T (f i)) = ‖T (f i)‖)
     (hS : 0 < ∑ i, ‖T (f i)‖ ^ r) :
     testFunctional T r f y 1 = 1 := by
-  have h (i : Fin n) : ‖T (f i)‖ ^ r / ‖T (f i)‖ * RCLike.re (y i (T (ofRealCM (𝕜 := 𝕜) 1 * f i))) =
-      ‖T (f i)‖ ^ r := by
-    rw [map_one, one_mul, hy i, RCLike.ofReal_re]
+  have h (i : Fin n) : ‖T (f i)‖ ^ r / ‖T (f i)‖ *
+      RCLike.re (y i (T ((1 : C(K, ℝ)).realToRCLike 𝕜 * f i))) = ‖T (f i)‖ ^ r := by
+    rw [← ContinuousMap.realToRCLikeStarAlgHom_apply, map_one, one_mul, hy i, RCLike.ofReal_re]
     rcases (norm_nonneg (T (f i))).eq_or_lt with h0 | hpos
     · rw [← h0, Real.zero_rpow hr.ne', zero_div, zero_mul]
     · exact div_mul_cancel₀ _ hpos.ne'
@@ -206,8 +201,8 @@ private theorem testFunctional_le_mul_norm (hr : 1 ≤ r) {A : ℝ}
     (hS : 0 < ∑ i, ‖T (f i)‖ ^ r) (g : C(K, ℝ)) :
     testFunctional T r f y g ≤ (A / ∑ i, ‖T (f i)‖ ^ r) ^ r⁻¹ * ‖g‖ := by
   have hr0 : 0 < r := zero_lt_one.trans_le hr
-  have hpt (t : K) : ∑ i, ‖(ofRealCM (𝕜 := 𝕜) g * f i) t‖ ≤ ‖g‖ := by
-    simp only [mul_apply, ofRealCM_apply, norm_mul, RCLike.norm_ofReal,
+  have hpt (t : K) : ∑ i, ‖(g.realToRCLike 𝕜 * f i) t‖ ≤ ‖g‖ := by
+    simp only [mul_apply, ContinuousMap.realToRCLike_apply, norm_mul, RCLike.norm_ofReal,
       ← Finset.mul_sum]
     exact (mul_le_of_le_one_right (abs_nonneg _) (hf t)).trans (by
       simpa [Real.norm_eq_abs] using g.norm_coe_le_norm t)
@@ -241,14 +236,14 @@ private theorem rpow_add_mul_max_testFunctional_le (hr : 1 ≤ r) {A : ℝ}
   have hr0 : 0 < r := zero_lt_one.trans_le hr
   set S := ∑ i, ‖T (f i)‖ ^ r
   set g : C(K, ℝ) := 1 - normCM h
-  set B := ∑ i, ‖T (ofRealCM g * f i)‖ ^ r
+  set B := ∑ i, ‖T (g.realToRCLike 𝕜 * f i)‖ ^ r
   have hht (t : K) : ‖h t‖ ≤ 1 := (h.norm_coe_le_norm t).trans hh
   -- The family `(h, (1 - |h|) fᵢ)` is admissible.
   have hmem : ‖T h‖ ^ r + B ∈ powerSums T r := by
-    refine ⟨n + 1, Fin.cons h fun i ↦ ofRealCM g * f i, fun t ↦ ?_, by
+    refine ⟨n + 1, Fin.cons h fun i ↦ g.realToRCLike 𝕜 * f i, fun t ↦ ?_, by
       simp [Fin.sum_univ_succ, B]⟩
     simp only [Fin.sum_univ_succ, Fin.cons_zero, Fin.cons_succ, mul_apply,
-      ofRealCM_apply, norm_mul, RCLike.norm_ofReal, ← Finset.mul_sum, g,
+      ContinuousMap.realToRCLike_apply, norm_mul, RCLike.norm_ofReal, ← Finset.mul_sum, g,
       sub_apply, one_apply, ContinuousMap.coe_mk,
       abs_of_nonneg (sub_nonneg.2 (hht t))]
     nlinarith [hf t, hht t]
