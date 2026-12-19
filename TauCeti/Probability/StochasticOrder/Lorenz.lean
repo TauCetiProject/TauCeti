@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Convex.Function
 public import TauCeti.Probability.StochasticOrder.Dispersive
 import TauCeti.Analysis.Convex.Primitive
 import TauCeti.Probability.Distributions.Dirac
+import TauCeti.Probability.Quantile.Integral
 import TauCeti.Probability.Quantile.Map
 
 /-!
@@ -91,8 +92,7 @@ theorem lorenzOrderLE_def : LorenzOrderLE μ ν ↔
 Bochner integral of a function that is not integrable is `0`. -/
 theorem lorenzOrderLE_iff : LorenzOrderLE μ ν ↔
     0 < ∫ x, x ∂μ ∧ 0 < ∫ x, x ∂ν ∧ ∀ u ∈ Icc (0 : ℝ) 1, lorenzCurve ν u ≤ lorenzCurve μ u :=
-  ⟨fun h ↦ h.2.2, fun h ↦ ⟨not_imp_comm.1 integral_undef h.1.ne',
-    not_imp_comm.1 integral_undef h.2.1.ne', h⟩⟩
+  ⟨fun h ↦ h.2.2, fun h ↦ ⟨.of_integral_ne_zero h.1.ne', .of_integral_ne_zero h.2.1.ne', h⟩⟩
 
 /-- Unfolds the Gini index. -/
 theorem giniIndex_def (μ : Measure ℝ) :
@@ -117,11 +117,6 @@ theorem LorenzOrderLE.trans (hμν : LorenzOrderLE μ ν) (hνρ : LorenzOrderLE
 theorem lorenzCurve_zero (μ : Measure ℝ) : lorenzCurve μ 0 = 0 := by
   simp [lorenzCurve_def]
 
-/-- The quantile function of an integrable law is integrable on `[0, 1]`. -/
-private theorem integrableOn_quantile_Icc [IsProbabilityMeasure μ] (hμ : Integrable id μ) :
-    IntegrableOn μ.quantile (Icc 0 1) :=
-  (integrableOn_Icc_iff_integrableOn_Ioo).2 ((Measure.integrableOn_quantile_iff μ).2 hμ)
-
 /-- The Lorenz curve of a law whose mean exists and is not `0` takes the value `1` at `1`. -/
 theorem lorenzCurve_one [IsProbabilityMeasure μ] (hμ : ∫ x, x ∂μ ≠ 0) : lorenzCurve μ 1 = 1 := by
   rw [lorenzCurve_def, integral_Ioc_eq_integral_Ioo, Measure.setIntegral_quantile_eq_integral,
@@ -132,7 +127,7 @@ theorem continuousOn_lorenzCurve (μ : Measure ℝ) [IsProbabilityMeasure μ] :
     ContinuousOn (lorenzCurve μ) (Icc 0 1) := by
   by_cases hμ : Integrable id μ
   · exact (continuousOn_const.mul (intervalIntegral.continuousOn_primitive
-      (integrableOn_quantile_Icc hμ))).congr fun u _ ↦ lorenzCurve_def μ u
+      (Measure.integrableOn_quantile_Icc μ hμ))).congr fun u _ ↦ lorenzCurve_def μ u
   · have h0 : ∫ x, x ∂μ = 0 := integral_undef hμ
     exact continuousOn_const.congr fun u _ ↦ by rw [lorenzCurve_def, h0, inv_zero, zero_mul]
 
@@ -141,22 +136,30 @@ theorem continuousOn_lorenzCurve (μ : Measure ℝ) [IsProbabilityMeasure μ] :
 theorem convexOn_lorenzCurve [IsProbabilityMeasure μ] (hpos : 0 < ∫ x, x ∂μ) :
     ConvexOn ℝ (Icc 0 1) (lorenzCurve μ) ∧ lorenzCurve μ 0 = 0 ∧ lorenzCurve μ 1 = 1 := by
   refine ⟨?_, lorenzCurve_zero μ, lorenzCurve_one hpos.ne'⟩
-  have hint := integrableOn_quantile_Icc (not_imp_comm.1 integral_undef hpos.ne')
+  have hint := Measure.integrableOn_quantile_Icc μ (.of_integral_ne_zero hpos.ne')
   refine (((Measure.monotoneOn_quantile μ).convexOn_intervalIntegral
     ((intervalIntegrable_iff_integrableOn_Icc_of_le zero_le_one).2 hint)).smul
     (inv_nonneg.2 hpos.le)).congr fun u hu ↦ ?_
   rw [lorenzCurve_def, ← intervalIntegral.integral_of_le hu.1]
   exact smul_eq_mul _ _
 
-/-- The Lorenz curve of a law with nonnegative mean lies below the diagonal. -/
+/-- The Lorenz curve of a law with nonnegative mean lies below the diagonal on `[0, ∞)`. Beyond
+`1` it stays at its value at `1`, since the quantile function vanishes at levels above `1`. -/
 theorem lorenzCurve_le_self [IsProbabilityMeasure μ] (hμ : 0 ≤ ∫ x, x ∂μ) {u : ℝ}
-    (hu : u ∈ Icc (0 : ℝ) 1) : lorenzCurve μ u ≤ u := by
+    (hu : 0 ≤ u) : lorenzCurve μ u ≤ u := by
   obtain h0 | hpos := hμ.eq_or_lt
   · rw [lorenzCurve_def, ← h0, inv_zero, zero_mul]
-    exact hu.1
+    exact hu
   obtain ⟨hconv, h0, h1⟩ := convexOn_lorenzCurve hpos
-  simpa [h0, h1] using hconv.2 (left_mem_Icc.2 zero_le_one) (right_mem_Icc.2 zero_le_one)
-    (sub_nonneg.2 hu.2) hu.1 (sub_add_cancel 1 u)
+  rcases le_total u 1 with hu1 | hu1
+  · simpa [h0, h1] using hconv.2 (left_mem_Icc.2 zero_le_one) (right_mem_Icc.2 zero_le_one)
+      (sub_nonneg.2 hu1) hu (sub_add_cancel 1 u)
+  · have hQ : ∫ v in Ioc 0 u, μ.quantile v = ∫ v in Ioc 0 1, μ.quantile v :=
+      setIntegral_eq_of_subset_of_forall_sdiff_eq_zero measurableSet_Ioc
+        (Ioc_subset_Ioc_right hu1) fun v hv ↦
+          Measure.quantile_of_one_lt μ (not_le.1 fun h ↦ hv.2 ⟨hv.1.1, h⟩)
+    rw [lorenzCurve_def, hQ, ← lorenzCurve_def, h1]
+    exact hu1
 
 /-- The Lorenz curve of a point mass at `a ≠ 0` is the diagonal. -/
 theorem lorenzCurve_dirac {a u : ℝ} (ha : a ≠ 0) (hu : u ∈ Icc (0 : ℝ) 1) :
@@ -203,15 +206,15 @@ theorem lorenzOrderLE_map_const_mul_right [IsProbabilityMeasure ν] {c : ℝ} (h
 `(-∞, 0]`, where the star order is read in its cross-multiplied form. -/
 theorem StarOrderLE.lorenzOrderLE_of_integral_pos [IsProbabilityMeasure μ] [IsProbabilityMeasure ν]
     (h : StarOrderLE μ ν) (hμ : 0 < ∫ x, x ∂μ) (hν : 0 < ∫ x, x ∂ν) : LorenzOrderLE μ ν := by
-  have hμi : Integrable id μ := not_imp_comm.1 integral_undef hμ.ne'
-  have hνi : Integrable id ν := not_imp_comm.1 integral_undef hν.ne'
+  have hμi : Integrable id μ := .of_integral_ne_zero hμ.ne'
+  have hνi : Integrable id ν := .of_integral_ne_zero hν.ne'
   refine lorenzOrderLE_iff.2 ⟨hμ, hν, fun u hu ↦ ?_⟩
   -- The integrals of the quantile function over `(0, u)` and `(u, 1)` add up to the mean.
   have hsub₁ : Ioo 0 u ⊆ Ioo (0 : ℝ) 1 := Ioo_subset_Ioo_right hu.2
   have hsub₂ : Ioo u 1 ⊆ Ioo (0 : ℝ) 1 := Ioo_subset_Ioo_left hu.1
   have hsplit {ρ : Measure ℝ} [IsProbabilityMeasure ρ] (hρ : Integrable id ρ) :
       ∫ x, x ∂ρ = (∫ v in Ioo 0 u, ρ.quantile v) + ∫ v in Ioo u 1, ρ.quantile v := by
-    have hint := integrableOn_quantile_Icc hρ
+    have hint := Measure.integrableOn_quantile_Icc ρ hρ
     rw [← Measure.setIntegral_quantile_eq_integral, ← integral_Ioc_eq_integral_Ioo,
       ← integral_Ioc_eq_integral_Ioo, ← integral_Ioc_eq_integral_Ioo,
       ← Ioc_union_Ioc_eq_Ioc hu.1 hu.2,
@@ -263,52 +266,6 @@ theorem LorenzOrderLE.giniIndex_le [IsProbabilityMeasure μ] [IsProbabilityMeasu
   rw [giniIndex_def, giniIndex_def]
   linarith
 
-/-- The mean of the smaller of two independent draws, through the quantile function `Q`:
-`∫ min(x, y) d(μ ⊗ μ) = 2 ∫_0^1 ∫_(0,u] Q(v) dv du`. -/
-private theorem integral_min_prod_self_eq [IsProbabilityMeasure μ] (hμ : Integrable id μ) :
-    ∫ z, min z.1 z.2 ∂(μ.prod μ) =
-      2 * ∫ u in Ioo (0 : ℝ) 1, ∫ v in Ioc 0 u, μ.quantile v := by
-  set U : Measure ℝ := volume.restrict (Ioo 0 1) with hUdef
-  set Q := μ.quantile
-  have hmp := (Measure.measurePreserving_quantile μ).prod (Measure.measurePreserving_quantile μ)
-  have hQ : Integrable Q U := (Measure.integrableOn_quantile_iff μ).2 hμ
-  -- The smaller of `Q s` and `Q t` is `Q s` for `s ≤ t` and `Q t` for `t < s`.
-  set F : ℝ × ℝ → ℝ := {p | p.1 ≤ p.2}.indicator fun p ↦ Q p.1
-  set G : ℝ × ℝ → ℝ := {p | p.2 < p.1}.indicator fun p ↦ Q p.2
-  have hFi : Integrable F (U.prod U) :=
-    (hQ.comp_fst U).indicator (measurableSet_le measurable_fst measurable_snd)
-  have hGi : Integrable G (U.prod U) :=
-    (hQ.comp_snd U).indicator (measurableSet_lt measurable_snd measurable_fst)
-  have hF : ∫ p, F p ∂(U.prod U) = ∫ u, (∫ v in Ioc 0 u, Q v) ∂U := by
-    rw [integral_prod_symm _ hFi]
-    refine setIntegral_congr_fun measurableSet_Ioo fun u hu ↦ ?_
-    calc ∫ s, F (s, u) ∂U = ∫ s, (Iic u).indicator Q s ∂U := rfl
-      _ = ∫ v in Ioc 0 u, Q v := by
-        rw [integral_indicator measurableSet_Iic, Measure.restrict_restrict measurableSet_Iic]
-        congr 2
-        ext v
-        exact ⟨fun hv ↦ ⟨hv.2.1, hv.1⟩, fun hv ↦ ⟨hv.2, hv.1, hv.2.trans_lt hu.2⟩⟩
-  have hG : ∫ p, G p ∂(U.prod U) = ∫ u, (∫ v in Ioc 0 u, Q v) ∂U := by
-    rw [integral_prod _ hGi]
-    refine setIntegral_congr_fun measurableSet_Ioo fun u hu ↦ ?_
-    calc ∫ t, G (u, t) ∂U = ∫ t, (Iio u).indicator Q t ∂U := rfl
-      _ = ∫ v in Ioc 0 u, Q v := by
-        rw [integral_indicator measurableSet_Iio, Measure.restrict_restrict measurableSet_Iio,
-          integral_Ioc_eq_integral_Ioo]
-        congr 2
-        ext v
-        exact ⟨fun hv ↦ ⟨hv.2.1, hv.1⟩, fun hv ↦ ⟨hv.2, hv.1, hv.2.trans hu.2⟩⟩
-  calc ∫ z, min z.1 z.2 ∂(μ.prod μ) = ∫ p, min (Q p.1) (Q p.2) ∂(U.prod U) := by
-        rw [← hmp.map_eq, integral_map hmp.aemeasurable (by fun_prop)]
-        rfl
-    _ = ∫ p, (F p + G p) ∂(U.prod U) := by
-        rw [hUdef, Measure.prod_restrict]
-        refine setIntegral_congr_fun (measurableSet_Ioo.prod measurableSet_Ioo) fun p hp ↦ ?_
-        obtain h | h := le_or_gt p.1 p.2
-        · simp [F, G, h, Measure.monotoneOn_quantile μ hp.1 hp.2 h, Q]
-        · simp [F, G, h, Measure.monotoneOn_quantile μ hp.2 hp.1 h.le, Q]
-    _ = 2 * ∫ u, (∫ v in Ioc 0 u, Q v) ∂U := by rw [integral_add hFi hGi, hF, hG, two_mul]
-
 /-- **The mean absolute difference through the quantile function**: for an integrable law with
 quantile function `Q`, `∫ |x - y| d(μ ⊗ μ) = 2 ∫ x dμ - 4 ∫_0^1 ∫_(0,u] Q(v) dv du`. -/
 theorem integral_abs_sub_prod_self_eq [IsProbabilityMeasure μ] (hμ : Integrable id μ) :
@@ -323,7 +280,7 @@ theorem integral_abs_sub_prod_self_eq [IsProbabilityMeasure μ] (hμ : Integrabl
   have hmin : Integrable (fun z : ℝ × ℝ ↦ 2 * min z.1 z.2) (μ.prod μ) := (h₁.inf h₂).const_mul 2
   simp_rw [habs]
   rw [integral_sub hsum hmin, integral_add h₁ h₂, integral_const_mul,
-    integral_min_prod_self_eq hμ, integral_fun_fst (fun x : ℝ ↦ x),
+    Measure.integral_min_prod_self_eq μ hμ, integral_fun_fst (fun x : ℝ ↦ x),
     integral_fun_snd (fun x : ℝ ↦ x)]
   simp only [probReal_univ, one_smul]
   ring
@@ -333,7 +290,7 @@ absolute difference of two independent draws, divided by twice the mean. The for
 law whose mean exists and is not `0`. -/
 theorem giniIndex_eq_integral_abs_sub [IsProbabilityMeasure μ] (hμ : ∫ x, x ∂μ ≠ 0) :
     giniIndex μ = (∫ z, |z.1 - z.2| ∂(μ.prod μ)) / (2 * ∫ x, x ∂μ) := by
-  rw [integral_abs_sub_prod_self_eq (not_imp_comm.1 integral_undef hμ), giniIndex_def]
+  rw [integral_abs_sub_prod_self_eq (.of_integral_ne_zero hμ), giniIndex_def]
   simp_rw [lorenzCurve_def]
   rw [intervalIntegral.integral_const_mul, intervalIntegral.integral_of_le zero_le_one,
     integral_Ioc_eq_integral_Ioo]
