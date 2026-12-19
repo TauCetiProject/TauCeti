@@ -6,9 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.GroupWithZero.Associated
+public import Mathlib.RingTheory.IntegralClosure.Algebra.Basic
 public import Mathlib.RingTheory.Localization.Away.Basic
 public import Mathlib.RingTheory.Multiplicity
 import TauCeti.GroupTheory.MonoidLocalization.Away
+import TauCeti.RingTheory.Ideal.GoingUp
 
 /-!
 # Units of localizations away from primes and products of primes
@@ -36,6 +38,8 @@ divides `x`.
   away from a regular element associated to a finite product of primes.
 * `IsLocalization.Away.algebraMap_isUnit_iff_dvd_of_prime`: a prime becomes a unit in the
   localization away from `x` exactly when it divides `x`.
+* `IsLocalization.Away.isUnit_algebraMap_iff_dvd`: in the localization of an integral extension of
+  `B` away from `d ∈ B`, a prime element of `B` is a unit exactly when it divides `d`.
 * `IsLocalization.Away.exists_unit_mul_zpow_of_prime` and
   `IsLocalization.Away.isUnit_iff_exists_unit_mul_zpow_of_prime`: the units of a localization away
   from a regular prime `p` are the `u * p ^ k` with `u ∈ Rˣ` and `k ∈ ℤ`.
@@ -143,3 +147,20 @@ theorem associated_iff_associated_algebraMap_and_emultiplicity_eq (hp : Prime p)
   exact ⟨u, mul_right_cancel₀ (pow_ne_zero a hp.ne_zero) key⟩
 
 end Prime
+
+namespace IsLocalization.Away
+
+variable {B A : Type*} [CommRing B] [CommRing A] [Algebra B A] [Algebra.IsIntegral B A]
+  [FaithfulSMul B A] {p d : B}
+
+variable (d) (R : Type*) [CommRing R] [Algebra A R] [IsLocalization.Away (algebraMap B A d) R]
+
+/-- Let `R` be the localization of an integral extension `A` of `B` away from `d ∈ B`. A prime
+element `p` of `B` is a unit in `R` exactly when it divides `d`. -/
+theorem isUnit_algebraMap_iff_dvd (hp : Prime p) :
+    IsUnit (algebraMap A R (algebraMap B A p)) ↔ p ∣ d := by
+  rw [algebraMap_isUnit_iff (algebraMap B A d)]
+  exact ⟨fun ⟨_, hn⟩ ↦ hp.dvd_of_algebraMap_dvd_algebraMap_pow hn,
+    fun h ↦ ⟨1, by simpa only [pow_one] using map_dvd (algebraMap B A) h⟩⟩
+
+end IsLocalization.Away

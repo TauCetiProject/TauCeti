@@ -8,7 +8,7 @@ module
 public import Mathlib.NumberTheory.NumberField.Basic
 public import Mathlib.RingTheory.AdicCompletion.Basic
 public import Mathlib.RingTheory.Localization.Away.Basic
-import TauCeti.RingTheory.AdicCompletion.LocalizationAway
+import TauCeti.RingTheory.AdicCompletion.Localization.Away
 
 /-!
 # Prime-adic completions of localized rings of integers
