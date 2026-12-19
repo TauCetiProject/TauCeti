@@ -261,6 +261,9 @@ theorem nondegenerate_radicalQuotient : L.radicalQuotient.form.Nondegenerate := 
   rw [radicalQuotient_form]
   exact L.nondegenerate_radicalQuotientForm
 
+instance : L.radicalQuotient.IsNondegenerate :=
+  ⟨L.nondegenerate_radicalQuotient⟩
+
 /-- The radical of the quotient lattice is trivial. -/
 @[simp]
 theorem radical_radicalQuotient_eq_bot : L.radicalQuotient.radical = ⊥ := by

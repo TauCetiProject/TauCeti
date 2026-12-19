@@ -159,10 +159,13 @@ variable {K V : Type*} [CommSemiring K] [AddCommMonoid V] [Module K V]
 /-- An isotropic vector belongs to the orthogonal complement of its span. -/
 theorem self_mem_orthogonal_span_singleton (B : LinearMap.BilinForm K V) {δ : V}
     (h0 : B δ δ = 0) : δ ∈ B.orthogonal (K ∙ δ) := by
-  simpa [LinearMap.BilinForm.orthogonal] using h0
+  apply mem_orthogonal_iff.mpr
+  intro z hz
+  obtain ⟨k, rfl⟩ := Submodule.mem_span_singleton.mp hz
+  simp [h0]
 
 /-- A vector orthogonal to the span of a pair is orthogonal to the first generator. -/
-theorem orthogonal_span_pair_le_orthogonal_span_singleton (B : LinearMap.BilinForm K V) (δ e : V) :
+theorem orthogonal_span_range_le_orthogonal_span_singleton (B : LinearMap.BilinForm K V) (δ e : V) :
     B.orthogonal (Submodule.span K (Set.range ![δ, e])) ≤ B.orthogonal (K ∙ δ) :=
   B.orthogonal_le ((Submodule.span_singleton_le_iff_mem δ _).mpr
     (Submodule.subset_span ⟨0, rfl⟩))

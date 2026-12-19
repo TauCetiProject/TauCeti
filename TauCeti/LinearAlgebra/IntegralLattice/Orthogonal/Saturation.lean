@@ -12,7 +12,6 @@ public import TauCeti.LinearAlgebra.IntegralLattice.Gram
 public import TauCeti.LinearAlgebra.IntegralLattice.Restriction
 
 import TauCeti.LinearAlgebra.BilinearForm.Orthogonal
-import TauCeti.LinearAlgebra.IntegralLattice.Index
 
 import TauCeti.Algebra.Module.Lattice
 
@@ -25,8 +24,7 @@ When `L` is nondegenerate:
 
 * `L.restrict S^⊥` is nondegenerate if and only if `L.restrict S` is nondegenerate;
 * the double orthogonal `S^⊥⊥` is the saturation of `S` in `L`, i.e., the set of vectors
-  `w ∈ L` such that `k • w ∈ S` for some nonzero integer `k`;
-* the quotient `S^⊥⊥ / S` identifies with the torsion submodule `Tor(L / S)`.
+  `w ∈ L` such that `k • w ∈ S` for some nonzero integer `k`.
 
 ## Main results
 
@@ -36,8 +34,6 @@ When `L` is nondegenerate:
 * `TauCeti.IntegralLattice.disjoint_orthogonal_of_restrict_isNondegenerate`: a nondegenerate
   sublattice is disjoint from its orthogonal complement.
 * `TauCeti.IntegralLattice.mem_orthogonal_orthogonal_iff`: `w ∈ S^⊥⊥ ↔ ∃ k ≠ 0, k • w ∈ S`.
-* `TauCeti.IntegralLattice.natCard_orthogonal_orthogonal_quotient_eq_natCard_torsion`:
-  `#(S^⊥⊥ / S) = #Tor(L / S)`.
 
 ## References
 
@@ -144,15 +140,5 @@ theorem orthogonal_orthogonal_eq_saturation (L : IntegralLattice V) [L.IsNondege
   ext w
   simp only [mem_orthogonal_orthogonal_iff, Submodule.mem_saturation_iff,
     mem_nonZeroDivisors_iff_ne_zero]
-
-/-- The saturation index `[S^⊥⊥ : S]` equals `#Tor(L / S)`. -/
-theorem natCard_orthogonal_orthogonal_quotient_eq_natCard_torsion (L : IntegralLattice V)
-    [L.IsNondegenerate] (S : Submodule ℤ L) :
-    Nat.card (L.integralForm.orthogonal (L.integralForm.orthogonal S) ⧸
-        S.submoduleOf (L.integralForm.orthogonal (L.integralForm.orthogonal S))) =
-      Nat.card (Submodule.torsion ℤ (L ⧸ S)) := by
-  rw [L.orthogonal_orthogonal_eq_saturation]
-  rw [Submodule.torsion]
-  exact (S.natCard_quotient_submoduleOf _).trans (S.relIndex_saturation (nonZeroDivisors ℤ))
 
 end TauCeti.IntegralLattice

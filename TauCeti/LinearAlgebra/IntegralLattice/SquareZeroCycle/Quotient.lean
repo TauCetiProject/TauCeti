@@ -23,7 +23,7 @@ index of the projection equals the original saturation index of the cycle.
 * E. Looijenga, *Rational surfaces with an anti-canonical cycle*, Ann. of Math. (2) 114 (1981),
   267–322.
 * R. Friedman, *On the geometry of anticanonical pairs*, arXiv:1502.02560 (2015).
-* M. Gross, (P). Hacking, and S. Keel, *Moduli of surfaces with an anti-canonical cycle*,
+* M. Gross, P. Hacking, and S. Keel, *Moduli of surfaces with an anti-canonical cycle*,
   Compos. Math. 151 (2015), 265–291.
 -/
 
@@ -40,87 +40,84 @@ namespace SquareZeroCycle
 variable {V : Type u} [AddCommGroup V] [Module ℚ V] {L : IntegralLattice V}
   {n : ℕ} [NeZero n] (C : SquareZeroCycle L n)
 
-local notation "P" => L.integralForm.orthogonal (ℤ ∙ C.nullClass)
+local notation "P" => C.nullOrthogonal
 
--- The defining equation transports membership across the module boundary:
--- `nullOrthogonal` is opaque here, whereas the isotropic quotient uses the explicit orthogonal.
 /-- The radical quotient `E` of `L.restrict δ^⊥`. When `L` is nondegenerate
 (`ker_isotropicQuotientMap`), `E` identifies with `δ^⊥ / ℤδ`. -/
-noncomputable abbrev quotientLattice :
+noncomputable abbrev isotropicQuotientLattice :
     IntegralLattice ((ℚ ⊗[ℤ] P) ⧸ (L.restrict P).radical) :=
-  L.isotropicQuotient C.nullClass
+  (L.restrict P).radicalQuotient
 
 /-- The canonical projection `δ^⊥ →ₗ[ℤ] E`, whose kernel is `ℤδ` when `L` is nondegenerate. -/
-noncomputable abbrev quotientMap : P →ₗ[ℤ] C.quotientLattice :=
-  L.isotropicQuotientMap C.nullClass
+noncomputable abbrev isotropicQuotientMap : P →ₗ[ℤ] C.isotropicQuotientLattice :=
+  L.restrictRadicalQuotientMap P
 
-theorem integralForm_quotientMap (x y : P) :
-    C.quotientLattice.integralForm (C.quotientMap x) (C.quotientMap y) = L.integralForm x y :=
-  L.integralForm_restrictRadicalQuotientMap P x y
+/-- The component vector regarded as an element of `δ^⊥`. -/
+noncomputable def compInP (i : ZMod n) : P :=
+  ⟨C.comp i, C.comp_mem_nullOrthogonal i⟩
 
-theorem quotientMap_nullClass :
-    C.quotientMap ⟨C.nullClass,
-        L.integralForm.self_mem_orthogonal_span_singleton C.integralForm_nullClass_self⟩ =
-      0 :=
-  L.isotropicQuotientMap_self C.integralForm_nullClass_self
+/-- The null class regarded as an element of `δ^⊥`. -/
+noncomputable def nullClassInP : P :=
+  ⟨C.nullClass, C.spanSubmodule_le_nullOrthogonal C.nullClass_mem_spanSubmodule⟩
 
-instance instIsNondegenerateQuotientLattice : C.quotientLattice.IsNondegenerate :=
-  L.instIsNondegenerateIsotropicQuotient C.nullClass
+@[simp] theorem isotropicQuotientMap_nullClassInP : C.isotropicQuotientMap C.nullClassInP = 0 := by
+  apply (L.restrictRadicalQuotientMap_eq_zero_iff_forall P _).mpr
+  intro y
+  exact (L.isSymm_integralForm.eq _ _).trans ((C.mem_nullOrthogonal_iff _).mp y.property)
 
-/-! ## The cycle sublattice `Mbar ≅ -A_{n-1}` and the image `R` of `K = M^⊥` in `E` -/
+/-! ## The images `Mbar` of `M` and `R` of `K = M^⊥` in `E` -/
 
 /-- The image `Dbar_i` of the `i`-th cycle component in `E`. -/
-noncomputable def quotientComp (i : ZMod n) : C.quotientLattice :=
-  C.quotientMap
-    ⟨C.comp i, C.nullOrthogonal_def ▸ C.comp_mem_nullOrthogonal i⟩
+noncomputable def isotropicQuotientComp (i : ZMod n) : C.isotropicQuotientLattice :=
+  C.isotropicQuotientMap (C.compInP i)
 
-theorem quotientComp_def (i : ZMod n) :
-    C.quotientComp i = C.quotientMap
-      ⟨C.comp i, C.nullOrthogonal_def ▸ C.comp_mem_nullOrthogonal i⟩ := by
-  rw [quotientComp]
+theorem isotropicQuotientComp_def (i : ZMod n) :
+    C.isotropicQuotientComp i = C.isotropicQuotientMap (C.compInP i) := by
+  rw [isotropicQuotientComp]
 
-@[simp] theorem sum_quotientComp : ∑ i : ZMod n, C.quotientComp i = 0 := by
-  have hsum : (∑ i : ZMod n, (⟨C.comp i, C.nullOrthogonal_def ▸ C.comp_mem_nullOrthogonal i⟩ : P)) =
-      ⟨C.nullClass,
-        L.integralForm.self_mem_orthogonal_span_singleton C.integralForm_nullClass_self⟩ := by
+@[simp] theorem sum_isotropicQuotientComp : ∑ i : ZMod n, C.isotropicQuotientComp i = 0 := by
+  have hsum : (∑ i : ZMod n, C.compInP i) =
+      C.nullClassInP := by
     apply Subtype.ext
-    simpa only [Submodule.coe_sum, Subtype.coe_mk] using C.nullClass_def.symm
-  simp only [C.quotientComp_def, ← map_sum, hsum, C.quotientMap_nullClass]
+    simpa only [Submodule.coe_sum, compInP, nullClassInP, Subtype.coe_mk] using C.nullClass_def.symm
+  simp only [C.isotropicQuotientComp_def, ← map_sum, hsum]
+  exact C.isotropicQuotientMap_nullClassInP
 
-@[simp] theorem integralForm_quotientComp (i j : ZMod n) :
-    C.quotientLattice.integralForm (C.quotientComp i) (C.quotientComp j) =
+@[simp] theorem integralForm_isotropicQuotientComp (i j : ZMod n) :
+    C.isotropicQuotientLattice.integralForm
+      (C.isotropicQuotientComp i) (C.isotropicQuotientComp j) =
       L.integralForm (C.comp i) (C.comp j) :=
   L.integralForm_restrictRadicalQuotientMap P _ _
 
 /-- The sublattice `Mbar = ∑ ℤ Dbar_i` inside `E`. -/
-noncomputable def quotientCycle : Submodule ℤ C.quotientLattice :=
-  Submodule.span ℤ (Set.range C.quotientComp)
+noncomputable def isotropicQuotientCycle : Submodule ℤ C.isotropicQuotientLattice :=
+  Submodule.span ℤ (Set.range C.isotropicQuotientComp)
 
 /-- The projected cycle sublattice is the span of the projected component vectors. -/
-theorem quotientCycle_eq_span :
-    C.quotientCycle = Submodule.span ℤ (Set.range C.quotientComp) := (rfl)
+theorem isotropicQuotientCycle_eq_span :
+    C.isotropicQuotientCycle = Submodule.span ℤ (Set.range C.isotropicQuotientComp) := (rfl)
 
-@[simp] theorem quotientComp_mem_quotientCycle (i : ZMod n) :
-    C.quotientComp i ∈ C.quotientCycle :=
+@[simp] theorem isotropicQuotientComp_mem_isotropicQuotientCycle (i : ZMod n) :
+    C.isotropicQuotientComp i ∈ C.isotropicQuotientCycle :=
   Submodule.subset_span ⟨i, rfl⟩
 
-/-- `Mbar` is the image of `M` under `quotientMap`. -/
-theorem quotientCycle_eq_map :
-    C.quotientCycle = (C.spanSubmodule.comap (P).subtype).map C.quotientMap := by
+/-- `Mbar` is the image of `M` under `isotropicQuotientMap`. -/
+theorem isotropicQuotientCycle_eq_map :
+    C.isotropicQuotientCycle = (C.spanSubmodule.comap (P).subtype).map C.isotropicQuotientMap := by
   have hspan : C.spanSubmodule.comap (P).subtype =
       Submodule.span ℤ (Set.range fun i ↦
-        (⟨C.comp i, C.nullOrthogonal_def ▸ C.comp_mem_nullOrthogonal i⟩ : P)) := by
+        C.compInP i) := by
     apply Submodule.map_injective_of_injective (P).injective_subtype
     rw [Submodule.map_comap_subtype, inf_eq_right.mpr
-      (C.nullOrthogonal_def ▸ C.spanSubmodule_le_nullOrthogonal),
+      C.spanSubmodule_le_nullOrthogonal,
       Submodule.map_span, ← Set.range_comp]
     exact C.spanSubmodule_def
   rw [hspan, Submodule.map_span, ← Set.range_comp]
-  exact C.quotientCycle_eq_span
+  exact C.isotropicQuotientCycle_eq_span
 
 /-- An isotropic vector in the cycle span maps to zero in the ambient quotient. -/
-private theorem quotientMap_eq_zero_of_self_pairing {x : P}
-    (hx : x.val ∈ C.spanSubmodule) (h : L.integralForm x x = 0) : C.quotientMap x = 0 := by
+private theorem isotropicQuotientMap_eq_zero_of_self_pairing {x : P}
+    (hx : x.val ∈ C.spanSubmodule) (h : L.integralForm x x = 0) : C.isotropicQuotientMap x = 0 := by
   let y : C.spanSubmodule := ⟨x, hx⟩
   have hy : C.toCycleQuotient y = 0 := by
     by_contra hn
@@ -134,16 +131,15 @@ private theorem quotientMap_eq_zero_of_self_pairing {x : P}
   have hmem : y ∈ LinearMap.ker C.toCycleQuotient := hy
   rw [C.ker_toCycleQuotient, Submodule.mem_comap, Submodule.mem_span_singleton] at hmem
   obtain ⟨k, hk⟩ := hmem
-  have heq : x = k • (⟨C.nullClass,
-        L.integralForm.self_mem_orthogonal_span_singleton C.integralForm_nullClass_self⟩ : P) :=
+  have heq : x = k • C.nullClassInP :=
     Subtype.ext hk.symm
-  rw [heq, map_smul, C.quotientMap_nullClass, smul_zero]
+  rw [heq, map_smul, C.isotropicQuotientMap_nullClassInP, smul_zero]
 
 /-- The sublattice generated by the projected components is nondegenerate. -/
-instance instIsNondegenerateRestrictQuotientCycle :
-    (C.quotientLattice.restrict C.quotientCycle).IsNondegenerate := by
-  let E := C.quotientLattice
-  let N := C.quotientCycle
+instance instIsNondegenerateRestrictIsotropicQuotientCycle :
+    (C.isotropicQuotientLattice.restrict C.isotropicQuotientCycle).IsNondegenerate := by
+  let E := C.isotropicQuotientLattice
+  let N := C.isotropicQuotientCycle
   refine ⟨(nondegenerate_integralForm_iff _).mp
     ((E.restrict N).isSymm_integralForm.isRefl.nondegenerate_iff_separatingLeft.mpr ?_)⟩
   intro z hz
@@ -151,65 +147,71 @@ instance instIsNondegenerateRestrictQuotientCycle :
   have hw := hz (E.restrictCarrierEquiv N w)
   rw [integralForm_restrictCarrierEquiv] at hw
   refine (E.restrictCarrierEquiv N).map_eq_zero_iff.mpr (Subtype.ext ?_)
-  have hm : w.val ∈ C.quotientCycle := w.property
-  rw [C.quotientCycle_eq_map] at hm
+  have hm : w.val ∈ C.isotropicQuotientCycle := w.property
+  rw [C.isotropicQuotientCycle_eq_map] at hm
   obtain ⟨x, hx, he⟩ := hm
-  rw [← he, C.integralForm_quotientMap] at hw
-  exact he.symm.trans (C.quotientMap_eq_zero_of_self_pairing hx hw)
+  rw [← he, L.integralForm_restrictRadicalQuotientMap P] at hw
+  exact he.symm.trans (C.isotropicQuotientMap_eq_zero_of_self_pairing hx hw)
 
 /-- The image `R` of `K = M^⊥` in `E`. When `L` is nondegenerate, `R` identifies with `K / ℤδ`. -/
-noncomputable def quotientOrthogonal : Submodule ℤ C.quotientLattice :=
-  (C.cycleOrthogonal.comap (P).subtype).map C.quotientMap
+noncomputable def isotropicQuotientOrthogonal : Submodule ℤ C.isotropicQuotientLattice :=
+  (C.cycleOrthogonal.comap (P).subtype).map C.isotropicQuotientMap
 
 /-- `R` is the image of `K` under the projection from `δ^⊥` to `E`. -/
-theorem quotientOrthogonal_eq_map :
-    C.quotientOrthogonal =
-      (C.cycleOrthogonal.comap (P).subtype).map C.quotientMap := (rfl)
+theorem isotropicQuotientOrthogonal_eq_map :
+    C.isotropicQuotientOrthogonal =
+      (C.cycleOrthogonal.comap (P).subtype).map C.isotropicQuotientMap := (rfl)
 
 /-- The image `R` of `K = M^⊥` in `E` equals the orthogonal complement `Mbar^⊥` of `Mbar` in `E`.
 When `L` is nondegenerate, this identifies `K / ℤδ` with `Mbar^⊥`. -/
-theorem quotientOrthogonal_eq_orthogonal :
-    C.quotientOrthogonal = C.quotientLattice.integralForm.orthogonal C.quotientCycle := by
+theorem isotropicQuotientOrthogonal_eq_orthogonal :
+    C.isotropicQuotientOrthogonal =
+      C.isotropicQuotientLattice.integralForm.orthogonal C.isotropicQuotientCycle := by
   ext w
-  rw [C.quotientOrthogonal_eq_map, LinearMap.BilinForm.mem_orthogonal_iff]
+  rw [C.isotropicQuotientOrthogonal_eq_map, LinearMap.BilinForm.mem_orthogonal_iff]
   constructor
   · rintro ⟨⟨x, hx⟩, hxk, rfl⟩ m hm
-    rw [quotientCycle_eq_map] at hm
+    rw [isotropicQuotientCycle_eq_map] at hm
     obtain ⟨⟨y, hy⟩, hym, rfl⟩ := hm
-    rw [C.quotientLattice.isSymm_integralForm.eq, C.integralForm_quotientMap]
+    rw [C.isotropicQuotientLattice.isSymm_integralForm.eq,
+      L.integralForm_restrictRadicalQuotientMap P]
     have hxk' : x ∈ C.cycleOrthogonal := Submodule.mem_comap.mp hxk
     rw [C.cycleOrthogonal_def] at hxk'
     exact (L.isSymm_integralForm.eq x y).trans (hxk' y (Submodule.mem_comap.mp hym))
   · intro hw
     obtain ⟨⟨x, hx⟩, rfl⟩ := L.restrictRadicalQuotientMap_surjective P w
     refine ⟨⟨x, hx⟩, (C.mem_cycleOrthogonal_iff x).mpr fun i ↦ ?_, rfl⟩
-    rw [← C.integralForm_quotientMap
-      ⟨C.comp i, C.nullOrthogonal_def ▸ C.comp_mem_nullOrthogonal i⟩ ⟨x, hx⟩]
-    exact hw (C.quotientComp i) (C.quotientComp_mem_quotientCycle i)
+    exact (L.integralForm_restrictRadicalQuotientMap P (C.compInP i) ⟨x, hx⟩).symm.trans
+      (hw (C.isotropicQuotientComp i) (C.isotropicQuotientComp_mem_isotropicQuotientCycle i))
 
-@[simp] theorem mem_quotientOrthogonal_iff (w : C.quotientLattice) :
-    w ∈ C.quotientOrthogonal ↔
-      ∀ i : ZMod n, C.quotientLattice.integralForm (C.quotientComp i) w = 0 := by
-  rw [C.quotientOrthogonal_eq_orthogonal, quotientCycle]
+@[simp] theorem mem_isotropicQuotientOrthogonal_iff (w : C.isotropicQuotientLattice) :
+    w ∈ C.isotropicQuotientOrthogonal ↔
+      ∀ i : ZMod n, C.isotropicQuotientLattice.integralForm (C.isotropicQuotientComp i) w = 0 := by
+  rw [C.isotropicQuotientOrthogonal_eq_orthogonal, isotropicQuotientCycle]
   exact LinearMap.BilinForm.mem_orthogonal_span_range_iff
 
-/-- `Mbar` and `R` are disjoint in `E` because `Mbar` is negative definite. -/
-theorem disjoint_quotientCycle_quotientOrthogonal :
-    Disjoint C.quotientCycle C.quotientOrthogonal := by
-  rw [C.quotientOrthogonal_eq_orthogonal]
-  exact C.quotientLattice.disjoint_orthogonal_of_restrict_isNondegenerate C.quotientCycle
+/-- `Mbar` and `R = Mbar^⊥` are disjoint in `E`. -/
+theorem disjoint_isotropicQuotientCycle_isotropicQuotientOrthogonal :
+    Disjoint C.isotropicQuotientCycle C.isotropicQuotientOrthogonal := by
+  rw [C.isotropicQuotientOrthogonal_eq_orthogonal]
+  exact C.isotropicQuotientLattice.disjoint_orthogonal_of_restrict_isNondegenerate
+    C.isotropicQuotientCycle
 
 /-- `R = Mbar^⊥` is nondegenerate. -/
-instance instIsNondegenerateRestrictQuotientOrthogonal :
-    (C.quotientLattice.restrict C.quotientOrthogonal).IsNondegenerate := by
-  rw [C.quotientOrthogonal_eq_orthogonal]
-  exact (C.quotientLattice.isNondegenerate_restrict_orthogonal_iff C.quotientCycle).mpr
-    C.instIsNondegenerateRestrictQuotientCycle
+instance instIsNondegenerateRestrictIsotropicQuotientOrthogonal :
+    (C.isotropicQuotientLattice.restrict C.isotropicQuotientOrthogonal).IsNondegenerate := by
+  rw [C.isotropicQuotientOrthogonal_eq_orthogonal]
+  exact (C.isotropicQuotientLattice.isNondegenerate_restrict_orthogonal_iff
+    C.isotropicQuotientCycle).mpr
+    C.instIsNondegenerateRestrictIsotropicQuotientCycle
 
 /-- Projecting the cycle to the ambient quotient preserves the saturation index. -/
-theorem natCard_torsion_quotientCycle [L.IsNondegenerate] :
-    Nat.card (Submodule.torsion ℤ (C.quotientLattice ⧸ C.quotientCycle)) = C.saturationIndex := by
-  rw [C.quotientCycle_eq_map, C.saturationIndex_def]
+theorem natCard_torsion_isotropicQuotientCycle [L.IsNondegenerate] :
+    Nat.card (Submodule.torsion ℤ (C.isotropicQuotientLattice ⧸ C.isotropicQuotientCycle)) =
+      C.saturationIndex := by
+  rw [C.isotropicQuotientCycle_eq_map, C.saturationIndex_def]
+  unfold isotropicQuotientMap isotropicQuotientLattice
+  rw [C.nullOrthogonal_def]
   exact L.natCard_torsion_quotient_isotropicQuotient C.isPrimitive_nullClass C.spanSubmodule
     C.nullClass_mem_spanSubmodule (C.nullOrthogonal_def ▸ C.spanSubmodule_le_nullOrthogonal)
 

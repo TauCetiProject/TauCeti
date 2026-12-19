@@ -47,7 +47,7 @@ noncomputable def doubleHyperbolicPlaneCycle :
     isPrimitive_sum := by
       have hsum : (∑ i : ZMod 2, if i = 0 then v0 else v1) =
           orthogonalSumInl hyperbolicPlane hyperbolicPlane e := by
-        simp [ZMod.sum_univ_two, v0, v1, map_sub]
+        simp only [ZMod.sum_univ_two, v0, v1, map_sub, ite_true, one_ne_zero, ite_false]
         abel
       rw [hsum]
       exact isPrimitive_def.mpr
