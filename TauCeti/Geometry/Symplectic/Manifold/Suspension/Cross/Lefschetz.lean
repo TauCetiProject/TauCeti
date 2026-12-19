@@ -30,7 +30,7 @@ homotopic to `ψ`, such as a degenerate area-preserving map of which `ψ` is a p
 of the counts `Gr(χ c)` over the classes of period `a ≥ 0` is the coefficient of `tᵃ` in the
 Lefschetz zeta function `ζ_f = exp (∑_{n ≥ 1} L(fⁿ) tⁿ / n)` of `f`
 (`TauCeti.SmoothMappingTorus.`
-`finsum_configurationCount_isEmbeddedPseudoholomorphicImage_eq_coeff_lefschetzZeta`).
+`finsum_configurationCount_isEmbeddedPseudoholomorphicImage_circleCrossHom_eq_coeff_lefschetzZeta`).
 Classes of equal period, such as the torsion classes, are summed over, not separated. When `M`
 is connected and oriented and `f` has degree one, as an orientation-preserving map does, `ζ_f` is
 the homology determinant formula
