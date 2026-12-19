@@ -13,10 +13,12 @@ public import Mathlib.Order.Filter.ZeroAndBoundedAtFilter
 # Complex shifts of Laurent germs at a cusp
 
 This file isolates the local analytic calculation behind the boundary condition for a
-vector-valued modular function.  If a meromorphic germ has leading term `a₀ * q ^ n₀`, then
-multiplication by the complex shift `exp (2 * π * I * r * τ / h)` changes its exponential rate
-from `n₀` to `n₀ + r`.  In particular, boundedness is controlled by the real part of this actual
-complex exponent.  The zero germ is kept separate, since it has no finite leading exponent.
+vector-valued modular function.  All criteria concern `Im τ → ∞` inside the closed width-`h`
+period strip `atImInftyInStrip h`, where `h` is the cusp width.  If a meromorphic germ has leading
+term `a₀ * q ^ n₀`, then multiplication by the complex shift
+`exp (2 * π * I * r * τ / h)` changes its exponential rate from `n₀` to `n₀ + r`.  In particular,
+boundedness is controlled by the real part of this actual complex exponent.  The zero germ is
+kept separate, since it has no finite leading exponent.
 -/
 
 open scoped Topology
@@ -57,7 +59,8 @@ def HasLaurentLeadingOrZero (g : ℂ → ℂ) (n₀ : ℤ) (a₀ : ℂ) : Prop :
 def complexShiftCuspPullback (h : ℝ) (r : ℂ) (g : ℂ → ℂ) (τ : ℂ) : ℂ :=
   Complex.exp (2 * (Real.pi : ℂ) * I * r * τ / h) * g (Periodic.qParam h τ)
 
-/-- Exact Laurent leading data already supplies Mathlib's meromorphic normal form. -/
+/-- Exact Laurent leading data supplies Mathlib's meromorphic normal form with the additional
+hypothesis `hg0 : g 0 = 0 ^ n₀ * a₀`. -/
 theorem HasExactLaurentLeading.meromorphicNFAt {g : ℂ → ℂ} {n₀ : ℤ} {a₀ : ℂ}
     (hg : HasExactLaurentLeading g n₀ a₀)
     (hg0 : g 0 = (0 : ℂ) ^ n₀ * a₀) : MeromorphicNFAt g 0 := by
@@ -123,8 +126,7 @@ theorem norm_complexShiftMonomial (h : ℝ) (s τ : ℂ) :
     sub_self, zero_sub, neg_mul]
   ring_nf
 
-/-- The imaginary axis goes to infinity inside the standard period strip.  It is the test path
-used for the necessary directions of the cusp criteria. -/
+/-- The imaginary axis tends to infinity inside the standard closed period strip. -/
 theorem tendsto_I_mul_atTop_atImInftyInStrip {h : ℝ} (hh : 0 < h) :
     Tendsto (fun y : ℝ ↦ I * y) atTop (atImInftyInStrip h) := by
   apply tendsto_inf.2
@@ -366,9 +368,8 @@ theorem boundedAtFilter_complexShiftMonomial_iff {h : ℝ} (hh : 0 < h) (s : ℂ
     (fun _ : ℂ ↦ (1 : ℝ))) ↔ 0 ≤ s.re
   rw [Real.isBigO_exp_comp_one, isBoundedUnder_complexShiftRealExponent_iff hh]
 
-/-- Exact leading data reduces the shifted germ to one exponential with exponent `n₀ + r`,
-times an analytic unit converging to the actual leading coefficient.  This is the source-level
-bridge from a meromorphic Laurent germ to the cusp-boundary estimates. -/
+/-- An exact leading germ is eventually a shifted exponential with exponent `n₀ + r` times an
+analytic unit whose cusp pullback tends to the actual leading coefficient. -/
 theorem HasExactLaurentLeading.eventuallyEq_shiftedUnit {g : ℂ → ℂ} {n₀ : ℤ} {a₀ : ℂ}
     (hg : HasExactLaurentLeading g n₀ a₀) {h : ℝ} (hh : 0 < h) (r : ℂ) :
     ∃ u : ℂ → ℂ,
@@ -437,7 +438,7 @@ theorem HasExactLaurentLeading.boundedAtFilter_complexShiftCuspPullback_iff
   simpa [m, shiftedLaurentRate] using hb
 
 /-- A nonzero exact Laurent leading term whose actual exponent lies on the real boundary cannot
-tend to zero.  The imaginary-axis path already detects its nonzero limiting norm. -/
+tend to zero. -/
 theorem HasExactLaurentLeading.not_tendsto_complexShiftCuspPullback_zero_of_rate_eq_zero
     {g : ℂ → ℂ} {n₀ : ℤ} {a₀ : ℂ} (hg : HasExactLaurentLeading g n₀ a₀)
     {h : ℝ} (hh : 0 < h) (r : ℂ) (hrate : shiftedLaurentRate n₀ r = 0) :
@@ -557,8 +558,7 @@ theorem HasExactLaurentLeading.tendsto_boundary_phase_sequences
 
 /-- **Exact finite-limit boundary criterion.** On the boundary where the real part of the
 actual exponent is zero, a finite cusp limit exists exactly when the entire complex exponent
-is zero.  The reverse implication uses the two explicit diverging-height sequences above,
-whose phases are respectively `1` and `-1`. -/
+is zero. -/
 theorem HasExactLaurentLeading.exists_tendsto_complexShiftCuspPullback_iff
     {g : ℂ → ℂ} {n₀ : ℤ} {a₀ : ℂ} (hg : HasExactLaurentLeading g n₀ a₀)
     {h : ℝ} (hh : 0 < h) (r : ℂ) (hrate : shiftedLaurentRate n₀ r = 0) :
@@ -581,8 +581,7 @@ theorem HasExactLaurentLeading.exists_tendsto_complexShiftCuspPullback_iff
   · intro hs
     exact ⟨a₀, hg.tendsto_complexShiftCuspPullback_of_exponent_eq_zero hh r hs⟩
 
-/-- The finite-coordinate shifted pullback, retaining an independent complex shift and actual
-integer leading exponent in every coordinate. -/
+/-- The coordinatewise pullback `complexShiftCuspPullback h (r i) (g i)`. -/
 def complexShiftCuspVector {ι : Type*} (h : ℝ) (r : ι → ℂ)
     (g : ι → ℂ → ℂ) (τ : ℂ) : ι → ℂ :=
   fun i ↦ complexShiftCuspPullback h (r i) (g i) τ
