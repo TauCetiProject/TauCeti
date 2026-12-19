@@ -560,26 +560,6 @@ theorem hopfLinkAlexanderGrading_sub_hopfLinkAlexanderGrading
   fin_cases q <;> fin_cases a <;> fin_cases c <;>
     simp [hopfLinkWs, hopfLinkZs] at hD ⊢ <;> omega
 
-/-- The power of `U_q` along a bigon containing the `w` of the component `q`, from a generator
-of Alexander grading `0` to one of Alexander grading `1` on it. -/
-private theorem pow_toNat_one_add_max_sub_max {M : Type*} [Monoid M] (x : M) (s : ℤ) :
-    x ^ (1 + max (-s) 0 - max (1 - s) 0).toNat = if 1 ≤ s then x else 1 := by
-  split_ifs with h
-  · have hpow : (1 + max (-s) 0 - max (1 - s) 0).toNat = 1 := by omega
-    simp [hpow]
-  · have hpow : (1 + max (-s) 0 - max (1 - s) 0).toNat = 0 := by omega
-    simp [hpow]
-
-/-- The power of `U_q` along a bigon containing the `z` of the component `q`, from a generator
-of Alexander grading `1` to one of Alexander grading `0` on it. -/
-private theorem pow_toNat_max_sub_max {M : Type*} [Monoid M] (x : M) (s : ℤ) :
-    x ^ (max (1 - s) 0 - max (-s) 0).toNat = if 1 ≤ s then 1 else x := by
-  split_ifs with h
-  · have hpow : (max (1 - s) 0 - max (-s) 0).toNat = 0 := by omega
-    simp [hpow]
-  · have hpow : (max (1 - s) 0 - max (-s) 0).toNat = 1 := by omega
-    simp [hpow]
-
 /-- **The generalized Floer coefficients of the Hopf link.** The differential of `A⁻(H, s)` sends
 `x₀` to `U₁^{e₁} x₁ + U₂^{e₂} x₃` and `x₂` to `U₂^{1 - e₂} x₁ + U₁^{1 - e₁} x₃`, where `e_q` is
 `1` when `s_q ≥ 1` and `0` otherwise, and vanishes on `x₁` and `x₃`. -/
@@ -588,11 +568,16 @@ theorem linkSurgeryCoefficient_hopfLink (s : Fin 2 → ℤ) (a c : Fin 4) :
         (hopfLinkGenerator _ a) (hopfLinkGenerator _ c) =
       ![![0, if 1 ≤ s 0 then X 0 else 1, 0, if 1 ≤ s 1 then X 1 else 1], ![0, 0, 0, 0],
         ![0, if 1 ≤ s 1 then 1 else X 1, 0, if 1 ≤ s 0 then 1 else X 0], ![0, 0, 0, 0]] a c := by
+  -- The exponent of `U_q` along a bigon containing the `w`, respectively the `z`, of the
+  -- component `q`, between generators of Alexander gradings `0` and `1` on it.
+  have hw (t : ℤ) : (1 + max (-t) 0 - max (1 - t) 0).toNat = if 1 ≤ t then 1 else 0 := by
+    split_ifs <;> omega
+  have hz (t : ℤ) : (max (1 - t) 0 - max (-t) 0).toNat = if 1 ≤ t then 0 else 1 := by
+    split_ifs <;> omega
   fin_cases a <;> fin_cases c <;>
     simp [-Set.mem_insert_iff, -Set.mem_singleton_iff, linkSurgeryCoefficient_def,
       minusDomains_hopfLink_eq_empty, finsum_mem_pair_hopfLink, finsum_mem_singleton,
-      Fin.prod_univ_two, hopfLinkWs, CharTwo.add_self_eq_zero, pow_toNat_one_add_max_sub_max,
-      pow_toNat_max_sub_max]
+      Fin.prod_univ_two, hopfLinkWs, CharTwo.add_self_eq_zero, hw, hz, pow_ite]
 
 /-- **The generalized Floer complexes of the Hopf link are chain complexes**: for every `s`, the
 differential of `A⁻(H, s)` squares to zero. -/
