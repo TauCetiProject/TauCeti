@@ -42,8 +42,8 @@ basepoint lies in the region `1`.
 `TauCeti.HeegaardTripleRegionSystem.twoHandleTriple p` records this data; for `p = 1` the three
 curves are, up to translation, the three lines of `TauCeti.HeegaardTripleRegionSystem.torusTriple`,
 with `β` and `γ` oriented the other way and the regions labelled differently.
-As for the other region systems, the identification of the labels with the complementary regions
-of the three curves is geometric and is not formalized here.
+The labels are those of the complementary regions of the three curves on the torus
+(`TauCeti.LowDimTopology.Heegaard.Triple.TwoHandle.Region`).
 
 **Triangle domains.** A domain `D : Fin (p + 2) → ℤ` is a triangle domain with corners `x`, `y`,
 `w_i` exactly when its second differences `D(t) - 2 D(t + 1) + D(t + 2)`, `t < p`, vanish except
@@ -277,6 +277,78 @@ def twoHandleTriple : HeegaardTripleRegionSystem 1 Unit Unit (Fin p) (Fin (p + 2
 /-- The basepoint of `twoHandleTriple p` lies in the region `1`. -/
 @[simp]
 theorem twoHandleTriple_basepoint (z : Unit) : (twoHandleTriple p).basepoint z = 1 := by
+  simp [twoHandleTriple]
+
+/-- The `α`-arc from `x` to `w_0` has the region `0` on its left. -/
+@[simp]
+theorem twoHandleTriple_alphaLeft_inl (u : Unit) : (twoHandleTriple p).alphaLeft (.inl u) = 0 := by
+  cases u
+  simp [twoHandleTriple]
+
+/-- The `α`-arc starting at `w_m` has the region `m + 1` on its left. -/
+@[simp]
+theorem twoHandleTriple_alphaLeft_inr (m : Fin p) :
+    (twoHandleTriple p).alphaLeft (.inr m) = m.succ.castSucc := by
+  simp [twoHandleTriple]
+
+/-- The `α`-arc from `x` to `w_0` has the region `1` on its right. -/
+@[simp]
+theorem twoHandleTriple_alphaRight_inl (u : Unit) :
+    (twoHandleTriple p).alphaRight (.inl u) = 1 := by
+  cases u
+  simp [twoHandleTriple]
+
+/-- The `α`-arc starting at `w_m` has the region `m + 2` on its right. -/
+@[simp]
+theorem twoHandleTriple_alphaRight_inr (m : Fin p) :
+    (twoHandleTriple p).alphaRight (.inr m) = m.succ.succ := by
+  simp [twoHandleTriple]
+
+/-- The `β`-arc from `x` to `y` has the region `1` on its left. -/
+@[simp]
+theorem twoHandleTriple_betaLeft_inl (u : Unit) : (twoHandleTriple p).betaLeft (.inl u) = 1 :=
+  (rfl)
+
+/-- The `β`-arc from `y` to `x` has the region `0` on its left. -/
+@[simp]
+theorem twoHandleTriple_betaLeft_inr (u : Unit) : (twoHandleTriple p).betaLeft (.inr u) = 0 :=
+  (rfl)
+
+/-- The `β`-arc from `x` to `y` has the region `p + 1` on its right. -/
+@[simp]
+theorem twoHandleTriple_betaRight_inl (u : Unit) :
+    (twoHandleTriple p).betaRight (.inl u) = Fin.last (p + 1) :=
+  (rfl)
+
+/-- The `β`-arc from `y` to `x` has the region `p` on its right. -/
+@[simp]
+theorem twoHandleTriple_betaRight_inr (u : Unit) :
+    (twoHandleTriple p).betaRight (.inr u) = (Fin.last p).castSucc :=
+  (rfl)
+
+/-- The `γ`-arc from `y` to `w_0` has the region `1` on its left. -/
+@[simp]
+theorem twoHandleTriple_gammaLeft_inl (u : Unit) : (twoHandleTriple p).gammaLeft (.inl u) = 1 := by
+  cases u
+  simp [twoHandleTriple]
+
+/-- The `γ`-arc starting at `w_m` has the region `m + 2` on its left. -/
+@[simp]
+theorem twoHandleTriple_gammaLeft_inr (m : Fin p) :
+    (twoHandleTriple p).gammaLeft (.inr m) = m.succ.succ := by
+  simp [twoHandleTriple]
+
+/-- The `γ`-arc from `y` to `w_0` has the region `0` on its right. -/
+@[simp]
+theorem twoHandleTriple_gammaRight_inl (u : Unit) :
+    (twoHandleTriple p).gammaRight (.inl u) = 0 := by
+  cases u
+  simp [twoHandleTriple]
+
+/-- The `γ`-arc starting at `w_m` has the region `m + 1` on its right. -/
+@[simp]
+theorem twoHandleTriple_gammaRight_inr (m : Fin p) :
+    (twoHandleTriple p).gammaRight (.inr m) = m.succ.castSucc := by
   simp [twoHandleTriple]
 
 /-- The generator of the diagram `(α, γ)` of `twoHandleTriple p` at the point `w_i`. -/
