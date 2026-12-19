@@ -748,3 +748,17 @@ theorem eq_zero_of_eq_const [Subgroup.IsFiniteRelIndex Γ 𝒮ℒ]
     (Subgroup.HasDetOne.det_eq hγ.2) hc
 
 end TauCeti.ModularForm
+
+namespace TauCeti.ModularForm
+
+/-- Pointwise sums preserve local scalar covariance of a common weight. -/
+theorem add_slash_eqOn_of_slash_eqOn {u : ℤ} {F G : ℍ → ℂ} {γ : SL(2, ℤ)}
+    {U : Set ℍ} (hF : Set.EqOn (F ∣[u] γ) F U)
+    (hG : Set.EqOn (G ∣[u] γ) G U) :
+    Set.EqOn ((F + G) ∣[u] γ) (F + G) U := by
+  intro z hz
+  rw [SlashAction.add_slash]
+  simp only [Pi.add_apply]
+  rw [hF hz, hG hz]
+
+end TauCeti.ModularForm

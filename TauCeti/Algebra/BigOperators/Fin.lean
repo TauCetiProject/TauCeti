@@ -874,3 +874,17 @@ theorem sum_univ_finset_one {A : Type*} [AddCommMonoid A] (f : Finset (Fin 1) �
   rw [h, Finset.sum_pair (by simp)]
 
 end Fin
+
+namespace Fin
+
+/-- Splits adjacent coefficient contributions into the two boundary terms and the shifted
+interior sum.  This is the single canonical reindexing identity used by operator composition. -/
+theorem sum_add_shift {A : Type*} [AddCommMonoid A] {r : ℕ}
+    (a b : Fin (r + 1) → A) :
+    ∑ j, (a j + b j) =
+      a 0 + ∑ j : Fin r, (b j.castSucc + a j.succ) + b (Fin.last r) := by
+  rw [Finset.sum_add_distrib, Fin.sum_univ_succ, Fin.sum_univ_castSucc,
+    Finset.sum_add_distrib]
+  simp only [add_assoc, add_left_comm, add_comm]
+
+end Fin
