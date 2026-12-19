@@ -98,4 +98,11 @@ theorem flat_sections_iff [M.IsQuasicoherent] (hU : IsAffineOpen U) :
     Module.Flat R Γ(M, U) ↔ ∀ x : U, Module.Flat R (M.presheaf.stalk x) :=
   ⟨fun _ x ↦ flat_stalk_of_flat_sections R M hU x, flat_sections_of_flat_stalk R M hU⟩
 
+/-- Flatness of sections passes to a smaller affine open by restriction to its stalks. -/
+theorem flat_sections_of_le [M.IsQuasicoherent] {V : X.Opens}
+    (hU : IsAffineOpen U) (hV : IsAffineOpen V) (hVU : V ≤ U) [Module.Flat R Γ(M, U)] :
+    Module.Flat R Γ(M, V) :=
+  (flat_sections_iff R M hV).mpr fun x ↦ (flat_sections_iff R M hU).mp inferInstance
+    ⟨x, hVU x.property⟩
+
 end AlgebraicGeometry.Scheme.Modules

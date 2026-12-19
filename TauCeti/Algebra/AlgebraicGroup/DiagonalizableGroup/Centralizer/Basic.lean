@@ -374,10 +374,9 @@ private theorem comp_pointConjugationAlgHom_inv_eq_of_comp_eq {g : WithConv (H �
     π.toAlgHom.comp (HopfAlgebra.pointConjugationAlgHom g⁻¹) =
         (π.toAlgHom.comp (HopfAlgebra.pointConjugationAlgHom g)).comp
           (HopfAlgebra.pointConjugationAlgHom g⁻¹) := by rw [hg]
-    _ = π.toAlgHom.comp (HopfAlgebra.pointConjugationAlgHom (g⁻¹ * g)) := by
-      rw [AlgHom.comp_assoc, HopfAlgebra.pointConjugationAlgHom_mul]
     _ = π.toAlgHom := by
-      rw [inv_mul_cancel, HopfAlgebra.pointConjugationAlgHom_one, AlgHom.comp_id]
+      rw [AlgHom.comp_assoc, HopfAlgebra.pointConjugationAlgHom_comp_pointConjugationAlgHom_inv,
+        AlgHom.comp_id]
 
 /-- A rational point of the centralizer normalizes the diagonalizable subgroup. -/
 theorem mem_normalizerPoints_of_centralizerHopfIdeal_le_ker (hπ : Function.Surjective π)

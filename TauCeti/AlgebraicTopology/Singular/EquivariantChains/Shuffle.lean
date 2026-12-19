@@ -30,8 +30,9 @@ and on a coefficient object `L`, and let `φ₁ : G →* G₁` and `φ₂ : G �
 
 `C(X₁, S₁; L₁) ⊗ C(X₂, S₂; L₂) ⟶ C(X₁ × X₂, S₁ × X₂ ∪ X₁ × S₂; L₁ ⊗ L₂) ⟶ C(P; L)`
 
-of the shuffle map, the coefficient map of `c` and the chain map of `m`. If `c` and `m` are
-equivariant for `g ↦ (φ₁ g, φ₂ g)`, so is this composite
+of the shuffle map, the coefficient map of `c` and the chain map of `m`. It is natural in maps of
+the two pairs and of `P` compatible with `m` (`TopPair.shufflePairMap_naturality`). If `c` and
+`m` are equivariant for `g ↦ (φ₁ g, φ₂ g)`, so is this composite
 (`TopPair.shufflePairMap_diagonalChainAction_map`). An invariant chain is invariant under the image
 of `G` (`TopPair.limit_π_comp_eqToHom_comp_diagonalChainAction`), so the composite is invariant on
 invariant chains (`TopPair.limit_π_tensor_shufflePairMap_comp_diagonalChainAction`) and induces the
@@ -57,6 +58,7 @@ pairs of the factors (`TauCeti.Topology.ImplicitAtlas.PartialComplex.Prod`).
 
 ## Main results
 
+* `TopPair.shufflePairMap_naturality`: naturality of `TopPair.shufflePairMap` in maps of pairs.
 * `TopPair.shufflePairMap_diagonalChainAction_map`: equivariance of `TopPair.shufflePairMap`.
 * `TopPair.limit_π_tensor_shufflePairMap_comp_diagonalChainAction`: on invariant chains,
   `TopPair.shufflePairMap` lands in the invariant chains.
@@ -166,6 +168,33 @@ theorem shufflePairMap_def (c : R₁ ⊗ R₂ ⟶ R)
           CartesianMonoidalCategory.snd X₁ X₂ ⁻¹' S₂))) ≫
       singularChainComplexMap m R :=
   (rfl)
+
+/-- **Naturality of `TopPair.shufflePairMap` in maps of pairs**: maps of pairs
+`f₁ : (X₁, S₁) ⟶ (X₁', S₁')` and `f₂ : (X₂, S₂) ⟶ (X₂', S₂')` and `τ : P ⟶ P'` with
+`m ≫ τ = (f₁ × f₂) ≫ m'` intertwine `TopPair.shufflePairMap S₁ S₂ c m` with
+`TopPair.shufflePairMap S₁' S₂' c m'`. -/
+@[reassoc]
+theorem shufflePairMap_naturality {X₁' X₂' : TopCat.{w}} {S₁' : Set X₁'} {S₂' : Set X₂'}
+    {P' : TopPair.{w}} (f₁ : X₁ ⟶ X₁') (hf₁ : Set.MapsTo f₁ S₁ S₁') (f₂ : X₂ ⟶ X₂')
+    (hf₂ : Set.MapsTo f₂ S₂ S₂') (c : R₁ ⊗ R₂ ⟶ R)
+    (m : ofSubset (CartesianMonoidalCategory.fst X₁ X₂ ⁻¹' S₁ ∪
+      CartesianMonoidalCategory.snd X₁ X₂ ⁻¹' S₂) ⟶ P)
+    (m' : ofSubset (CartesianMonoidalCategory.fst X₁' X₂' ⁻¹' S₁' ∪
+      CartesianMonoidalCategory.snd X₁' X₂' ⁻¹' S₂') ⟶ P') (τ : P ⟶ P')
+    (h : m ≫ τ =
+      ofSubsetMap (f₁ ⊗ₘ f₂) (TopCat.mapsTo_tensorHom_preimage_union f₁ f₂ hf₁ hf₂) ≫ m') :
+    (singularChainComplexMap (ofSubsetMap f₁ hf₁) R₁ ⊗ₘ
+        singularChainComplexMap (ofSubsetMap f₂ hf₂) R₂) ≫ shufflePairMap S₁' S₂' c m' =
+      shufflePairMap S₁ S₂ c m ≫ singularChainComplexMap τ R := by
+  -- The maps of pairs pass through the shuffle map by its naturality in pairs, and the map
+  -- `f₁ × f₂` then through the coefficient map of `c`, a natural transformation.
+  rw [shufflePairMap_def, shufflePairMap_def, TopCat.shufflePair_naturality_assoc,
+    Category.assoc, Category.assoc, ← singularChainComplexMap_comp, h,
+    singularChainComplexMap_comp]
+  congr 1
+  rw [← Category.assoc, ← Category.assoc]
+  congr 1
+  exact ((SSetPair.chainComplexFunctor C).map c).naturality (toSSetPair.map _)
 
 end Map
 

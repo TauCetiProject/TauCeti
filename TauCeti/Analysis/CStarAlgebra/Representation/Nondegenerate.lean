@@ -46,8 +46,9 @@ with unitary multipliers `U_s` are obtained from nondegenerate representations o
 * `NonUnitalStarAlgHom.multiplierExtension`: the extension to the multiplier algebra, with its
   characterizing identities `multiplierExtension_mul_eq_fst` and
   `mul_multiplierExtension_eq_snd`, the uniqueness statement
-  `eq_multiplierExtension_of_apply_coe`, and the strong-limit formula
-  `tendsto_multiplierExtension_apply`.
+  `eq_multiplierExtension_of_apply_coe`, the strong-limit formula
+  `tendsto_multiplierExtension_apply`, and `mapsTo_multiplierExtension`: a closed set invariant
+  under `π` is invariant under `π'`.
 * `NonUnitalStarAlgHom.isNondegenerate_of_subsingleton_space`,
   `NonUnitalStarAlgHom.not_isNondegenerate_of_subsingleton_domain`,
   `NonUnitalStarAlgHom.isNondegenerate_conjStarAlgEquiv_comp_iff`: degenerate-carrier edge cases
@@ -207,6 +208,19 @@ theorem tendsto_multiplierExtension_apply {l : Filter A} [l.NeBot] {C : ℝ}
     (fun a => by simpa only [one_mul] using norm_apply_le π a) hπ
   rw [← (eq_multiplierExtension_iff hπ).2 hT]
   exact hlim ξ
+
+/-- A closed set invariant under every operator of a nondegenerate representation is invariant
+under its multiplier extension. -/
+theorem mapsTo_multiplierExtension {S : Set H} (hS : IsClosed S)
+    (h : ∀ a, Set.MapsTo (π a) S S) (m : 𝓜(ℂ, A)) :
+    Set.MapsTo (π.multiplierExtension hπ m) S S := by
+  let := CStarAlgebra.spectralOrder A
+  have := CStarAlgebra.spectralOrderedRing A
+  have hl := CStarAlgebra.increasingApproximateUnit A
+  have := hl.neBot
+  exact fun ξ hξ => hS.mem_of_tendsto
+    (tendsto_multiplierExtension_apply hπ hl.eventually_norm hl.tendsto_mul_right m ξ)
+    (.of_forall fun e => h (m.fst e) hξ)
 
 /-- Strict continuity of a norm-bounded family of multipliers gives strong continuity of its image
 under the multiplier extension: if `x ↦ u x * a` is norm continuous for every `a` and

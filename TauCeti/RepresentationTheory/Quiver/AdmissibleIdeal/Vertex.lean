@@ -1,0 +1,69 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.RingTheory.LocalRing.RingHom.Basic
+public import TauCeti.RepresentationTheory.Quiver.AdmissibleIdeal.Radical.Basic
+public import TauCeti.RingTheory.Idempotents.Corner.Jacobson
+import TauCeti.RepresentationTheory.Quiver.PathAlgebra.Augmentation
+
+/-!
+# Local vertex corners in a bound quiver algebra
+
+For a bound quiver algebra over a commutative ring, the coefficient of the trivial path at a
+vertex defines a retraction from its corner to the base ring. The kernel consists of elements
+supported in positive path lengths and lies in the Jacobson radical. Thus the corner is local
+exactly when the base ring is local. In particular the vertex idempotents give a complete
+orthogonal family with local corners over any field, even if there are infinitely many arrows.
+
+The argument combines `TauCeti.PathAlgebra.quotientTrivialCoeff` with
+`IsIdempotentElem.mem_jacobson_corner_iff`.
+-/
+
+public section
+
+namespace TauCeti.IsAdmissibleIdeal
+
+open PathAlgebra
+
+universe u v w
+
+variable {k : Type w} {Q : Type u} [CommRing k] [Quiver.{v} Q] [Finite Q]
+variable {I : Ideal (pathAlgebra k Q)} [I.IsTwoSided]
+
+/-- The corner of a bound quiver algebra at the image of a vertex idempotent is local if
+and only if the coefficient ring is local. -/
+theorem isLocalRing_corner_mk_vertexIdempotent_iff (h : IsAdmissibleIdeal I) (i : Q) :
+    IsLocalRing (IsIdempotentElem.map (vertexIdempotent_mul_self (k := k) i)
+      (Ideal.Quotient.mk I)).Corner ↔ IsLocalRing k := by
+  classical
+  let e := Ideal.Quotient.mk I (vertexIdempotent k i)
+  have he : IsIdempotentElem e :=
+    IsIdempotentElem.map (vertexIdempotent_mul_self (k := k) i) (Ideal.Quotient.mk I)
+  let π := quotientTrivialCoeff h.le_arrowIdeal
+  let φ := (Pi.evalAlgHom k (fun _ : Q ↦ k) i).comp π
+  have hφ : φ e = 1 := by simp [φ, π, e]
+  let f := he.restrictCorner φ hφ
+  have hf : Function.LeftInverse f (algebraMap k he.Corner) := fun r ↦ by simp
+  constructor
+  · intro hloc
+    have : IsLocalHom (algebraMap k he.Corner) := isLocalHom_of_leftInverse f hf
+    exact (algebraMap k he.Corner).domain_isLocalRing
+  · intro hloc
+    have : IsLocalHom f.toRingHom := by
+      refine Ring.isLocalHom_of_ker_le_jacobson hf.surjective fun x hx ↦ ?_
+      rw [he.mem_jacobson_corner_iff]
+      -- A corner element has no trivial coordinates away from its vertex.
+      have hx₀ : π x.val i = 0 := by simpa [f, φ, RingHom.mem_ker] using hx
+      have hxπ : π x.val = 0 := by
+        rw [quotientTrivialCoeff_eq_single_of_vertexIdempotent_mul h.le_arrowIdeal i
+          (he.mul_corner_val x), hx₀, Pi.single_zero]
+      apply h.map_arrowIdeal_le_jacobson
+      rw [← ker_quotientTrivialCoeff h.le_arrowIdeal, RingHom.mem_ker, RingHom.coe_coe]
+      exact hxπ
+    exact f.toRingHom.domain_isLocalRing
+
+end TauCeti.IsAdmissibleIdeal

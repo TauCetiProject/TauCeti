@@ -96,9 +96,10 @@ theorem exists_pos_forall_le_sphereIntegral_parametric [CompactSpace M] [T2Space
     exists_pos_forall_ofReal_le_lintegral_eval₂_of_ne_parametric hU hCU hC hJ hJt isCompact_univ
   refine ⟨κ, hκ, fun p hp u hu hhol hnc ↦ ?_⟩
   -- Read `u` on the plane, `w(s, t) = u(s + it)`: a smooth solution of `∂ₜw = J p (w) ∂ₛw`.
+  have huw (z : ℂ) : u z = u (Complex.equivRealProdCLM.symm (Complex.equivRealProdCLM z)) := by
+    rw [ContinuousLinearEquiv.symm_apply_apply]
   have hws : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 3 fun y ↦ u (Complex.equivRealProdCLM.symm y) :=
-    (hu.of_le (by norm_cast)).comp (OnePoint.contMDiff_coe_real.comp
-      (Complex.equivRealProdCLM.symm : (ℝ × ℝ) →L[ℝ] ℂ).contMDiff)
+    contMDiff_of_onePoint_of_forall_eq (hu.of_le (by norm_cast)) huw
   have hCR := hhol.mfderiv_coe_equivRealProdCLM_symm_stdComplexLineImag
   -- The plane is dense in the Riemann sphere, so `w` is not constant.
   have hne :
@@ -110,8 +111,6 @@ theorem exists_pos_forall_le_sphereIntegral_parametric [CompactSpace M] [T2Space
         simpa only [ContinuousLinearEquiv.symm_apply_apply] using
           h (Complex.equivRealProdCLM c) (Complex.equivRealProdCLM 0)
     rw [hconst z, hconst z']
-  have huw (z : ℂ) : u z = u (Complex.equivRealProdCLM.symm (Complex.equivRealProdCLM z)) := by
-    rw [ContinuousLinearEquiv.symm_apply_apply]
   have hnonneg (y : ℝ × ℝ) := (hJt p hp).eval₂_mfderiv_nonneg (hCR y)
   -- The area of the class of `u` is the area of its plane, which quantization bounds below.
   rw [sphereIntegral_eq_integral_eval₂_of_forall_eq hω hu

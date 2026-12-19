@@ -10,6 +10,7 @@ public import TauCeti.LinearAlgebra.Determinant.Dual
 public import TauCeti.LinearAlgebra.Determinant.Pi.Basic
 public import TauCeti.LinearAlgebra.Pi.Map
 public import TauCeti.LinearAlgebra.Pi.Prod
+import TauCeti.LinearAlgebra.PiTensorProduct.Dual
 
 /-!
 # Determinant lines of finite families of maps
@@ -69,6 +70,8 @@ isomorphism orients the product once the pieces are ordered.
 
 * `LinearMap.detLineEquivProdDual`: `det f ≃ det (ker f × (coker f)^*)`, with value
   `LinearMap.coe_detLineEquivProdDual_tmul`.
+* `LinearMap.map_fst_coe_detLineEquivProdDual`: for an onto map it is the identification
+  `det f ≃ det (ker f)` (`LinearMap.detLineEquivOfSurjective`), read in the first factor.
 * `LinearMap.piKerProdDualEquiv`: `∀ i, ker (f i) × (coker (f i))^* ≃
   ker (piMap f) × (coker (piMap f))^*`.
 * `LinearMap.detLinePiMapOrderedEquiv`: for an enumeration `e` of the index set,
@@ -80,6 +83,9 @@ isomorphism orients the product once the pieces are ordered.
 * `LinearMap.detLinePiMapEquiv`: for maps of even index, the order-free isomorphism
   `det (piMap f) ≃ ⨂ᵢ det (f i)`, equal to the ordered one of every enumeration
   (`LinearMap.detLinePiMapEquiv_eq_detLinePiMapOrderedEquiv`).
+* `LinearMap.detLinePiMapOrderedEquiv_symm_tprod_ne_zero`,
+  `LinearMap.detLinePiMapEquiv_symm_tprod_ne_zero`: they take tensor products of nonzero elements to
+  nonzero elements.
 * `LinearMap.coe_detLineEquivProdDual_detLinePiMapEquiv_symm_tprod`: the permutation law for maps
   of even index, its inverse on pure tensors as an exterior product in the order of any
   enumeration.
@@ -148,6 +154,36 @@ theorem coe_detLineEquivProdDual_detLineEquivOfBijective_symm_one (hf : Function
       (by rw [TauCeti.detLineDualEquiv_ιMulti_ιMulti, Matrix.det_isEmpty]),
     coe_detLineEquivProdDual_tmul]
   simp [ExteriorAlgebra.ιMulti_apply, finrank_ker_eq_zero_of_injective hf.1, hc]
+
+variable {f} in
+/-- **`LinearMap.detLineEquivProdDual` of an onto map.** For an onto map `f`, the cokernel is zero,
+and the identification `det f ≃ det (ker f × (coker f)^*)` (`LinearMap.detLineEquivProdDual`),
+read in the exterior algebra of `ker f` through the first projection, is the identification
+`det f ≃ det (ker f)` (`LinearMap.detLineEquivOfSurjective`). -/
+theorem map_fst_coe_detLineEquivProdDual (hf : Function.Surjective f) (x : f.detLine) :
+    ExteriorAlgebra.map (fst K (ker f) (Dual K (N ⧸ range f)))
+        (f.detLineEquivProdDual x : ExteriorAlgebra K (ker f × Dual K (N ⧸ range f))) =
+      (detLineEquivOfSurjective hf x : ExteriorAlgebra K (ker f)) := by
+  have hc := finrank_quotient_range_eq_zero_of_surjective hf
+  have hd : finrank K (Dual K (N ⧸ range f)) = 0 := by rw [Subspace.dual_finrank_eq, hc]
+  induction x using TensorProduct.inductionOn with
+  | add x y hx hy => simp only [map_add, Submodule.coe_add, hx, hy]
+  | tmul a φ =>
+    -- Write `a` and the functional `φ` on the cokernel line through exterior products of bases;
+    -- the dual of the zero cokernel contributes the empty exterior product.
+    obtain ⟨b, rfl⟩ := (TauCeti.detLineDualEquiv K (N ⧸ range f)).surjective φ
+    obtain ⟨s, rfl⟩ := (Module.finBasis K (ker f)).exists_smul_ιMulti_eq a
+    obtain ⟨t, rfl⟩ := (Module.finBasis K (Dual K (N ⧸ range f))).exists_smul_ιMulti_eq b
+    have : IsEmpty (Fin (finrank K (N ⧸ range f))) := by rw [hc]; infer_instance
+    rw [map_smul, smul_tmul_smul, map_smul, map_smul, Submodule.coe_smul, map_smul,
+      coe_detLineEquivProdDual_tmul, ExteriorAlgebra.map_apply_ιMulti,
+      detLineEquivOfSurjective_tmul_ιMulti hf _ _ 0, TauCeti.detLineDualEquiv_ιMulti_ιMulti,
+      Matrix.det_isEmpty, one_smul, Submodule.coe_smul, exteriorPower.ιMulti_apply_coe]
+    congr 1
+    convert TauCeti.ExteriorAlgebra.ιMulti_append_of_eq_zero_right hd (finBasis K (ker f)) 0
+      using 2
+    funext i
+    induction i using Fin.addCases <;> simp
 
 end Single
 
@@ -234,6 +270,12 @@ theorem coe_detLineEquivProdDual_detLinePiMapOrderedEquiv_symm_tprod (e : Fin n 
   rw [detLineEquivProdDual_detLinePiMapOrderedEquiv_symm_tprod, LinearEquiv.coe_detLineCongr,
     TauCeti.coe_detLinePiOrderedEquiv_tprod]
 
+/-- The ordered splitting of the determinant line of a coordinatewise map takes the tensor product
+of nonzero elements of the determinant lines of the factors back to a nonzero element. -/
+theorem detLinePiMapOrderedEquiv_symm_tprod_ne_zero (e : Fin n ≃ ι) {x : (i : ι) → (f i).detLine}
+    (hx : ∀ i, x i ≠ 0) : (detLinePiMapOrderedEquiv f e).symm (⨂ₜ[K] i, x i) ≠ 0 :=
+  (LinearEquiv.map_ne_zero_iff _).2 (PiTensorProduct.tprod_ne_zero hx)
+
 /-- **The permutation law of ordered determinant lines of maps.** Listing the maps in the order
 `e (σ 0), …, e (σ (n - 1))` instead of `e 0, …, e (n - 1)` multiplies the ordered determinant
 isomorphism by the Koszul sign `σ.koszulSign` of the numbers `dim ker (f i) + dim coker (f i)`,
@@ -293,6 +335,15 @@ theorem detLinePiMapEquiv_eq_detLinePiMapOrderedEquiv
     detLinePiMapEquiv f h = detLinePiMapOrderedEquiv f e := by
   rw [detLinePiMapEquiv, detLinePiMapOrderedEquiv,
     TauCeti.detLinePiEquiv_eq_detLinePiOrderedEquiv K _ _ e]
+
+/-- The order-free splitting of the determinant line of a coordinatewise map of even index takes
+the tensor product of nonzero elements of the determinant lines of the factors back to a nonzero
+element. -/
+theorem detLinePiMapEquiv_symm_tprod_ne_zero
+    (h : ∀ i, Even (finrank K (ker (f i)) + finrank K (N i ⧸ range (f i))))
+    {x : (i : ι) → (f i).detLine} (hx : ∀ i, x i ≠ 0) :
+    (detLinePiMapEquiv f h).symm (⨂ₜ[K] i, x i) ≠ 0 :=
+  (LinearEquiv.map_ne_zero_iff _).2 (PiTensorProduct.tprod_ne_zero hx)
 
 /-- **The permutation law for maps of even index.** The inverse of `LinearMap.detLinePiMapEquiv`
 sends `⨂ᵢ xᵢ` to the element of `det (piMap f) ≃ det (ker × coker^*)` which, in the exterior

@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.ExtChartAt.ExtendTrans
+public import TauCeti.Geometry.Manifold.VectorBundle.BaseSetChart
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.FrameCover
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.TestFunction
 public import TauCeti.Geometry.Manifold.PartitionOfUnity.ChartCutoffs
@@ -52,11 +52,6 @@ of these pieces over the cutoffs meeting `K`
   the chart recovers `ψ • s`.
 * `TauCeti.ChartCutoffs.sum_chartTestSection_chartLocalization`: a section supported in a compact
   set is the sum of the chart extensions of its localizations along chart cutoffs.
-* `TauCeti.baseSetChart`: the chart at a point restricted to the base set of the trivialization
-  there and read in the model space, with `TauCeti.coe_baseSetChart`,
-  `TauCeti.eqOn_baseSetChart_extChartAt` and its target `TauCeti.baseSetChart_target`. On a
-  manifold modelled on the normed space itself it lies in the maximal atlas
-  (`TauCeti.baseSetChart_mem_maximalAtlas`).
 * `TauCeti.exists_chart_source_subset_baseSet`: on a boundaryless manifold, every point lies in a
   smooth chart into the model space with smooth inverse, inside the base set of the trivialization
   at that point.
@@ -298,89 +293,7 @@ variable {E H M F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   (V : M → Type*) [∀ x, TopologicalSpace (V x)] [TopologicalSpace (TotalSpace F V)]
   [FiberBundle F V]
 
-section BaseSetChart
-
-variable [I.Boundaryless]
-
-variable (I F) in
-/-- The chart at `x`, restricted to the base set of the trivialization at `x` and read in the model
-space: an open partial homeomorphism onto an open subset of `E` since the model is boundaryless. -/
-def baseSetChart (x : M) : OpenPartialHomeomorph M E :=
-  ((chartAt H x).restr (trivializationAt F V x).baseSet).extendTrans I (Homeomorph.refl E)
-
-/-- The source of `baseSetChart F I V x` is the part of the chart source over the base set. -/
-theorem baseSetChart_source (x : M) :
-    (baseSetChart F I V x).source = (chartAt H x).source ∩ (trivializationAt F V x).baseSet := by
-  rw [baseSetChart, OpenPartialHomeomorph.extendTrans_source,
-    OpenPartialHomeomorph.restr_source' _ _ (trivializationAt F V x).open_baseSet]
-
-/-- As a function, `baseSetChart F I V x` is the extended chart at `x`. -/
-theorem coe_baseSetChart (x : M) : ⇑(baseSetChart F I V x) = extChartAt I x := by
-  rw [baseSetChart, OpenPartialHomeomorph.coe_extendTrans_refl, OpenPartialHomeomorph.extend_coe,
-    extChartAt_coe, OpenPartialHomeomorph.restr_apply]
-
-/-- `baseSetChart F I V x` agrees with the extended chart at `x` on its source, the form in which
-restrictions of the extended chart at `x` are taken as hypotheses. -/
-theorem eqOn_baseSetChart_extChartAt (x : M) :
-    EqOn (baseSetChart F I V x) (extChartAt I x) (baseSetChart F I V x).source :=
-  fun y _ ↦ congrFun (coe_baseSetChart V x) y
-
-/-- The extended chart at `x` inverts `baseSetChart F I V x` on its target. -/
-theorem extChartAt_baseSetChart_symm (x : M) {z : E} (hz : z ∈ (baseSetChart F I V x).target) :
-    extChartAt I x ((baseSetChart F I V x).symm z) = z := by
-  rw [← coe_baseSetChart (F := F) V x, (baseSetChart F I V x).right_inv hz]
-
-/-- The target of `baseSetChart F I V x` is the part of the target of the extended chart at `x`
-whose preimage lies over the base set of the trivialization at `x`. -/
-theorem baseSetChart_target (x : M) :
-    (baseSetChart F I V x).target =
-      (extChartAt I x).target ∩ (extChartAt I x).symm ⁻¹' (trivializationAt F V x).baseSet := by
-  ext z
-  constructor
-  · intro hz
-    have hs := (baseSetChart F I V x).map_target hz
-    rw [baseSetChart_source, ← extChartAt_source I] at hs
-    rw [← extChartAt_baseSetChart_symm V x hz]
-    refine ⟨(extChartAt I x).map_source hs.1, ?_⟩
-    rw [mem_preimage, (extChartAt I x).left_inv hs.1]
-    exact hs.2
-  · rintro ⟨hz, hzb⟩
-    have hs : (extChartAt I x).symm z ∈ (baseSetChart F I V x).source := by
-      rw [baseSetChart_source, ← extChartAt_source I]
-      exact ⟨(extChartAt I x).map_target hz, hzb⟩
-    rw [← (extChartAt I x).right_inv hz, ← eqOn_baseSetChart_extChartAt V x hs]
-    exact (baseSetChart F I V x).map_source hs
-
-/-- The point `x` lies in the source of `baseSetChart F I V x`. -/
-theorem mem_baseSetChart_source (x : M) : x ∈ (baseSetChart F I V x).source := by
-  rw [baseSetChart_source]
-  exact ⟨mem_chart_source H x, FiberBundle.mem_baseSet_trivializationAt' x⟩
-
-/-- The source of `baseSetChart F I V x` lies in the base set of the trivialization at `x`. -/
-theorem baseSetChart_source_subset (x : M) :
-    (baseSetChart F I V x).source ⊆ (trivializationAt F V x).baseSet := by
-  rw [baseSetChart_source]
-  exact inter_subset_right
-
-omit [I.Boundaryless] in
-private theorem restr_chartAt_mem_maximalAtlas {n : ℕ∞ω} [IsManifold I n M] (x : M) :
-    (chartAt H x).restr (trivializationAt F V x).baseSet ∈ IsManifold.maximalAtlas I n M :=
-  restr_mem_maximalAtlas _ (IsManifold.chart_mem_maximalAtlas x)
-    (trivializationAt F V x).open_baseSet
-
-/-- `baseSetChart F I V x` is smooth on its source. -/
-theorem contMDiffOn_baseSetChart {n : ℕ∞ω} [IsManifold I n M] (x : M) :
-    ContMDiffOn I 𝓘(ℝ, E) n (baseSetChart F I V x) (baseSetChart F I V x).source :=
-  OpenPartialHomeomorph.contMDiffOn_extendTrans _ (restr_chartAt_mem_maximalAtlas V x)
-    contDiff_id.contDiffOn
-
-/-- The inverse of `baseSetChart F I V x` is smooth on its target. -/
-theorem contMDiffOn_baseSetChart_symm {n : ℕ∞ω} [IsManifold I n M] (x : M) :
-    ContMDiffOn 𝓘(ℝ, E) I n (baseSetChart F I V x).symm (baseSetChart F I V x).target :=
-  OpenPartialHomeomorph.contMDiffOn_extendTrans_symm _ (restr_chartAt_mem_maximalAtlas V x)
-    contDiff_id.contDiffOn
-
-variable (I F) in
+variable (I F) [I.Boundaryless] in
 /-- On a boundaryless Hausdorff `σ`-compact manifold with finite-dimensional model, there are chart
 cutoffs whose chart at each point `x` has its source in the base set of the trivialization at
 `x`. -/
@@ -390,8 +303,6 @@ theorem ChartCutoffs.exists_source_subset_baseSet {n : ℕ∞} [FiniteDimensiona
       ∀ x, (A.chart x).source ⊆ (trivializationAt F V x).baseSet :=
   ChartCutoffs.exists_source_subset (fun x ↦ (trivializationAt F V x).open_baseSet)
     (FiberBundle.mem_baseSet_trivializationAt' ·)
-
-end BaseSetChart
 
 variable (I F) in
 /-- On a boundaryless manifold, every point `x` lies in the source of a smooth chart into the
@@ -454,25 +365,3 @@ theorem ChartTestData.chartTestSection_def (p : ChartTestData I F V n) :
 end ChartTestData
 
 end ContMDiffSection
-
-namespace TauCeti
-
-variable {E M F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-  [TopologicalSpace M] [ChartedSpace E M] [TopologicalSpace F]
-  (V : M → Type*) [∀ x, TopologicalSpace (V x)] [TopologicalSpace (TotalSpace F V)]
-  [FiberBundle F V]
-
-/-- On a manifold modelled on the normed space `E` itself, `baseSetChart F 𝓘(ℝ, E) V x` belongs to
-the maximal atlas: it is the chart at `x` restricted to the base set of the trivialization at
-`x`. -/
-theorem baseSetChart_mem_maximalAtlas {n : ℕ∞ω} [IsManifold 𝓘(ℝ, E) n M] (x : M) :
-    baseSetChart F 𝓘(ℝ, E) V x ∈ IsManifold.maximalAtlas 𝓘(ℝ, E) n M :=
-  (contDiffGroupoid n 𝓘(ℝ, E)).mem_maximalAtlas_of_eqOnSource
-    (e := (chartAt E x).restr (trivializationAt F V x).baseSet)
-    ⟨by rw [baseSetChart_source,
-      OpenPartialHomeomorph.restr_source' _ _ (trivializationAt F V x).open_baseSet],
-      fun y _ ↦ by simp [coe_baseSetChart]⟩
-    (restr_mem_maximalAtlas _ (IsManifold.chart_mem_maximalAtlas x)
-      (trivializationAt F V x).open_baseSet)
-
-end TauCeti

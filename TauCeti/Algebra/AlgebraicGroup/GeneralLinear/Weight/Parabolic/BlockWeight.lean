@@ -35,6 +35,8 @@ All declarations below are in the `TauCeti.GeneralLinear` namespace.
   weights and their decreasing-weight criterion.
 * `standardWeight_compl_singleton_lt_iff`: the label `{a}ᶜ` separates the coordinates `≤ a`
   from the coordinates `> a`.
+* `standardWeight_lt_iff_exists_orderEmbOfFin`: the weights of `J` drop exactly across a step
+  `{0, …, a}`, `a ∉ J`, of the standard partial flag.
 * `standardWeight_map_revPerm_lt_iff`: reversing the label reverses the order of the weights.
 * `standardWeight_castSucc_eq_succ_iff`: adjacent weights are equal exactly at the selected
   indices.
@@ -146,6 +148,24 @@ theorem standardWeight_compl_singleton_lt_iff (a : Fin n) (i j : Fin (n + 1)) :
     exact ⟨hbi, hjb⟩
   · rintro ⟨hi, hj⟩
     exact ⟨a, hj, hi, rfl⟩
+
+/-- **The weight of a standard parabolic separates the steps of its flag.** List the indices
+`a ∉ J` in increasing order as `a₀ < a₁ < ⋯`. The standard weight of `J` drops from `j` to `i`
+exactly when some step `{0, …, a_l}` of the standard partial flag contains `j` but not `i`. -/
+theorem standardWeight_lt_iff_exists_orderEmbOfFin (J : Finset (Fin n)) (i j : Fin (n + 1)) :
+    standardWeight J i < standardWeight J j ↔
+      ∃ l : Fin Jᶜ.card, i ∉ Finset.Iic (Jᶜ.orderEmbOfFin rfl l).castSucc ∧
+        j ∈ Finset.Iic (Jᶜ.orderEmbOfFin rfl l).castSucc := by
+  rw [standardWeight_lt_iff]
+  simp only [Finset.mem_Iic, Fin.le_def, Fin.val_castSucc, not_le]
+  constructor
+  · rintro ⟨a, hja, hai, haJ⟩
+    obtain ⟨l, rfl⟩ : a ∈ Set.range (Jᶜ.orderEmbOfFin rfl) := by
+      rw [Finset.range_orderEmbOfFin]
+      simpa using haJ
+    exact ⟨l, hai, hja⟩
+  · rintro ⟨l, hi, hj⟩
+    exact ⟨_, hj, hi, Finset.mem_compl.mp (Finset.orderEmbOfFin_mem _ _ l)⟩
 
 /-- Equal weights on adjacent coordinates recover exactly the chosen label. -/
 @[simp]
@@ -281,7 +301,7 @@ theorem standardWeightParabolicOrderEmbedding_apply [Nontrivial R] (J : Finset (
 
 section Field
 
-variable (k : Type u) [Field k] [Nontrivial kˣ]
+variable (k : Type u) [Field k]
 
 /-- The selected simple reflections are those represented by the adjacent indices in `J`. -/
 theorem weightParabolicSimple_standardWeight (J : Finset (Fin n)) :

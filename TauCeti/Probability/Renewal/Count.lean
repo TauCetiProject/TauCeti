@@ -194,13 +194,25 @@ lemma renewalCountNat_comp {Ω' : Type*} (f : Ω' → Ω) (t : ℝ≥0) (ω : Ω
 
 variable {T} [MeasurableSpace Ω]
 
+open scoped Classical in
+/-- The natural-valued count is jointly measurable in the time and the sample point. -/
+@[fun_prop]
+lemma measurable_uncurry_renewalCountNat (hT : ∀ n, Measurable (T n)) :
+    Measurable (Function.uncurry (renewalCountNat T)) := by
+  have h : Function.uncurry (renewalCountNat T) = fun p : ℝ≥0 × Ω ↦
+      if Tendsto (fun n ↦ arrival T n p.2) atTop atTop then
+        ⌊(Function.uncurry (renewalCount T) p).toReal⌋₊ else 0 :=
+    funext fun p ↦ renewalCountNat_def T p.1 p.2
+  rw [h]
+  exact Measurable.ite ((measurableSet_tendsto atTop (measurable_arrival hT)).preimage
+    measurable_snd) (measurable_uncurry_renewalCount hT).ennreal_toReal.nat_floor
+    measurable_const
+
 /-- The natural-valued count is measurable. -/
 @[fun_prop]
 lemma measurable_renewalCountNat (hT : ∀ n, Measurable (T n)) (t : ℝ≥0) :
-    Measurable (renewalCountNat T t) := by
-  simp only [funext (renewalCountNat_def T t)]
-  exact Measurable.ite (measurableSet_tendsto atTop (measurable_arrival hT))
-    (measurable_renewalCount hT t).ennreal_toReal.nat_floor measurable_const
+    Measurable (renewalCountNat T t) :=
+  (measurable_uncurry_renewalCountNat hT).comp measurable_prodMk_left
 
 variable {P : Measure Ω}
 

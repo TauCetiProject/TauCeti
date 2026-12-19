@@ -63,8 +63,8 @@ private theorem a2_coordinates (D : ChevalleyDatum (.A 2) ht) (R : Type*) [CommR
             typeA2HighestRootIndex_mem_posRoots_rational _⟩) = (1, 1) := by
   have h01 : (DynkinType.A 2).simpleIndex ht 0 ≠ (DynkinType.A 2).simpleIndex ht 1 :=
     ((DynkinType.A 2).simpleIndex_injective ht).ne (by decide)
-  refine ⟨Prod.ext (D.simpleRootCoordinate_simpleIndex R 0 _) ?_,
-    Prod.ext ?_ (D.simpleRootCoordinate_simpleIndex R 1 _), Prod.ext ?_ ?_⟩
+  refine ⟨Prod.ext (D.simpleRootCoordinate_rootSubgroupPoints_simpleIndex R 0 _) ?_,
+    Prod.ext ?_ (D.simpleRootCoordinate_rootSubgroupPoints_simpleIndex R 1 _), Prod.ext ?_ ?_⟩
   all_goals apply (D.simpleRootCoordinate_eq_one_iff R _ _).mpr
   · exact D.rootSubgroupPoints_mem_puncturedPositivePoints R
       ⟨simpleIndex_mem_posRoots 0, h01⟩ _
