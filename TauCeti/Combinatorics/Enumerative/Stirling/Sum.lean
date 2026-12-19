@@ -19,11 +19,9 @@ The multiplicative form needs only a nonassociative semiring.
 
 ## Provenance
 
-This construction generalizes the original formalization in
-[PR #58967](https://github.com/TauCetiProject/TauCeti/pull/58967), specifically its
-`TauCeti/Analysis/ODE/Complex/EulerOperator.lean` and
-`TauCeti/Combinatorics/Enumerative/Stirling.lean` modules. The Euler operator and Stirling expansion
-are extracted here into reusable calculus and combinatorics APIs.
+This file extracts and generalizes the second-kind Stirling summation identity from
+`TauCeti/Combinatorics/Enumerative/Stirling.lean` in
+[PR #58967](https://github.com/TauCetiProject/TauCeti/pull/58967).
 
 -/
 
