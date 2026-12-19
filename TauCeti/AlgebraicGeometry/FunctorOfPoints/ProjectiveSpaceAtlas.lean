@@ -30,8 +30,8 @@ standard charts form an atlas of dimension `d` (`TauCeti.FunctorOfPoints.HasAtla
 * `TauCeti.CommAlgCat.projSpace.isSeparated`: projective space indexed by any `ι` is separated;
   the parallel for the functor on rings is `TauCeti.projSpace.exists_ideal_map_eq_map_iff_le_ker`.
 * `TauCeti.CommAlgCat.projSpace.affineChart k i`: the `i`-th standard chart, an étale chart of
-  dimension `d`, with `affineChart_R`, `affineChart_coord` and `affineChart_pt`; its locus is the locus
-  where the `i`-th coordinate is a unit
+  dimension `d`, with `affineChart_R`, `affineChart_coord` and `affineChart_pt`; its locus is
+  the locus where the `i`-th coordinate is a unit
   (`TauCeti.CommAlgCat.projSpace.mem_locus_affineChart_obj_iff`).
 * `TauCeti.CommAlgCat.projSpace.hasAtlas`: the standard charts form an atlas of dimension `d`.
 
@@ -141,7 +141,8 @@ lemma affineChart_coord (i : Fin (d + 1)) : (affineChart (k := k) i).coord = MvP
 /-- The point of the `i`-th standard chart has coordinate `1` in place `i` and the variables
 elsewhere. -/
 @[simp]
-lemma affineChart_pt (i : Fin (d + 1)) : (affineChart (k := k) i).pt = affinePoint i MvPolynomial.X :=
+lemma affineChart_pt (i : Fin (d + 1)) :
+    (affineChart (k := k) i).pt = affinePoint i MvPolynomial.X :=
   rfl
 
 /-- A point `[v]` lies in the locus of the `i`-th standard chart exactly when its `i`-th
