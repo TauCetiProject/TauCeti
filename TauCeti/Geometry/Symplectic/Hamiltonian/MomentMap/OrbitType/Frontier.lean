@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.Cotangent.Bundle.Induced.Level
 public import TauCeti.Geometry.Symplectic.Cotangent.Bundle.Induced.NormalForm
+public import TauCeti.Geometry.Symplectic.Cotangent.Bundle.Induced.OrbitPreimage
 public import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.OrbitType.Linear
 public import TauCeti.RepresentationTheory.Stabilizer
 import TauCeti.Algebra.GroupAction.DiagonalOrbits
@@ -81,7 +82,12 @@ steps above do not depend on the set of moment values considered either; they ar
 the preimage of an arbitrary set `S ⊆ 𝔤*` of moment values
 (`TauCeti.CotangentBundle.mem_closure_setOf_apply_mem_and_stabilizer_eq_map_conj`), and give the
 frontier condition at the coadjoint-fixed value `ν` for `S = {ν}`. For `S = O` they need, near the
-orbit of `p`, a normal form carrying `μ⁻¹(O)` into `G ×_K ({0} × μ_V⁻¹(0))`.
+orbit of `p`, a normal form carrying `μ⁻¹(O)` onto `G ×_K ({0} × μ_V⁻¹(0))`. When `O` is locally
+closed in `𝔤*` and `G` is σ-compact, the normal form can be chosen so
+(`TauCeti.CotangentBundle.exists_partialDiffeomorph_apply_mem_range_orbitMap_iff`), and this gives
+the frontier condition for the orbit-type pieces of `μ⁻¹(O)` near the orbit of `p`
+(`exists_isOpen_forall_mem_closure_setOf_apply_mem_range_orbitMap_and_stabilizer_eq_map_conj`, in
+the namespace `TauCeti.CotangentBundle`).
 
 ## The most singular piece, under weaker hypotheses
 
@@ -126,6 +132,9 @@ The declarations are in the namespace `TauCeti.CotangentBundle`.
   frontier condition in the local model for the preimage of the coadjoint orbit of `ν`.
 * `mem_closure_setOf_apply_mem_and_stabilizer_eq_map_conj`: the transport of a frontier condition
   in the local model to `M`, through an equivariant chart carrying `μ` to `μ_Y`.
+* `exists_isOpen_forall_mem_closure_setOf_apply_mem_range_orbitMap_and_stabilizer_eq_map_conj`:
+  the frontier condition near the orbit of `p` in `M`, for the preimage `μ⁻¹(O)` of a locally
+  closed coadjoint orbit.
 * `balancedProductInducedMomentMap_eq_and_exists_stabilizer_smul_eq_iff`: the piece of type `(K)`
   of the level of the local model is `G ×_K ({0} × V^K)`.
 * `setOf_balancedProductInducedMomentMap_eq_and_exists_stabilizer_smul_eq_subset_closure`: the
@@ -138,8 +147,9 @@ The declarations are in the namespace `TauCeti.CotangentBundle`.
 ## References
 
 * L. Bates and E. Lerman, *Proper group actions and symplectic stratified spaces*, Pacific J.
-  Math. 181 (1997), 201–229, Proposition 13, Corollary 14 and Theorem 15 (the frontier condition
-  for the strata of the reduced space, from the local model).
+  Math. 181 (1997), 201–229, p. 8 (reduction at a locally closed coadjoint orbit), Proposition 13,
+  Corollary 14 and Theorem 15 (the frontier condition for the strata of the reduced space, from
+  the local model).
 * R. Sjamaar and E. Lerman, *Stratified symplectic spaces and reduction*, Ann. of Math. (2) 134
   (1991), 375–422, Section 5 (the orbit-type strata of the zero level).
 -/
@@ -414,6 +424,69 @@ theorem exists_isOpen_forall_mem_closure_setOf_stabilizer_eq_map_conj
     Φ.toOpenPartialHomeomorph hΦG hΦμ hK
     (fun g _ _ hu hv ↦ mk_mem_closure_setOf_balancedProductInducedMomentMap_eq_and_stabilizer_eq
       (𝔪 := 𝔪) (hfK := hfK) hμ hω hP hu hv g (hν g)) hx₀ hx hv hΦx₀ hΦx hconj
+
+include hf hfK hσK hμ in
+/-- **The frontier condition near an orbit, at a locally closed coadjoint orbit.** Under the
+hypotheses of the Marle–Guillemin–Sternberg normal form at `p`
+(`TauCeti.CotangentBundle.exists_partialDiffeomorph_balancedProductInducedMomentMap_eq`), with `G`
+σ-compact, let the coadjoint orbit `O` of the moment value `ν = μ(p)` be locally closed in `𝔤*`,
+let `𝔤_ν + 𝔮 = 𝔤`, and let `R` vanish on `𝔮`; the value `ν` need not be fixed by the coadjoint
+action. Then `p` has a `G`-invariant open neighbourhood `U` such that, for points `x₀` and `x` of
+the preimage `μ⁻¹(O)` in `U` with `G_x` conjugate to `G_p`, the point `x` lies in the closure of
+the orbit-type piece of `x₀` in `μ⁻¹(O)`, the points `y` of `μ⁻¹(O)` with `G_y` conjugate to
+`G_{x₀}`. For `x = p` this says that `p` lies in the closure of every orbit-type piece of
+`μ⁻¹(O)` meeting `U`. -/
+theorem exists_isOpen_forall_mem_closure_setOf_apply_mem_range_orbitMap_and_stabilizer_eq_map_conj
+    [SigmaCompactSpace G] [TopologicalSpace (Module.Dual ℝ (GroupLieAlgebra I G))]
+    [IsModuleTopology ℝ (Module.Dual ℝ (GroupLieAlgebra I G))]
+    {σ : SmoothTwoForm IM M} {μ : M → Module.Dual ℝ (GroupLieAlgebra I G)} (hσc : σ.IsClosed)
+    (hσ : ∀ g : G, SmoothForm.mpullback (fun x : M ↦ g • x)
+      (ContMDiffSMul.contMDiff_const_smul (I := I) g) σ = σ)
+    (hμM : σ.IsEquivariantMomentMap μ) (hnd : (σ.bilinFormAt p).Nondegenerate)
+    (hνp : μ p = (ν : E →ₗ[ℝ] ℝ))
+    (hK : (K : Set G) = stabilizer G p)
+    (hj : ∀ m, P (j m) = m) (hP𝔮 : ∀ q ∈ 𝔮, P q = 0) (hR𝔮 : ∀ q ∈ 𝔮, R q = 0)
+    (hC : IsCompl (LinearMap.range (K.subtype.groupLieAlgebraMap 𝓘(ℝ, F) I).toLinearMap)
+      (LinearMap.range (j.coprod 𝔮.subtype)))
+    (hjν : ∀ (m : 𝔪) (ζ : GroupLieAlgebra I G), ν (⁅j m, ζ⁆ : GroupLieAlgebra I G) = 0)
+    (h𝔮 : Codisjoint (lieAnnihilator ℝ (GroupLieAlgebra I G)
+      (M := Module.Dual ℝ (GroupLieAlgebra I G)) (ν : E →ₗ[ℝ] ℝ)).toSubmodule 𝔮)
+    (hO : IsLocallyClosed
+      (Set.range ((Lie.coadjointRepresentation ℝ I G).orbitMap (ν : E →ₗ[ℝ] ℝ))))
+    (e : ((𝔪 × Module.Dual ℝ 𝔪) × (𝔮 × V)) ≃ₗ[ℝ] TangentSpace IM p)
+    (he : ∀ x y, σ.eval₂ p (e x) (e y) = y.1.2 x.1.1 - x.1.2 y.1.1 +
+      ν (⁅(x.2.1 : GroupLieAlgebra I G), y.2.1⁆ : GroupLieAlgebra I G) + ωV x.2.2 y.2.2)
+    (he𝔪 : ∀ m, e ((m, 0), (0, 0)) = InfinitesimalAction.fundamental I G IM M (j m) p)
+    (he𝔮 : ∀ q : 𝔮, e ((0, 0), (q, 0)) = InfinitesimalAction.fundamental I G IM M q p)
+    (heK : ∀ (k : K) (a : StrongDual ℝ 𝔪) (v : V),
+      e ((0, ((k • a : StrongDual ℝ 𝔪) : 𝔪 →ₗ[ℝ] ℝ)), (0, k • v)) =
+        mfderiv IM IM (fun x : M ↦ (k : G) • x) p (e ((0, (a : 𝔪 →ₗ[ℝ] ℝ)), (0, v)))) :
+    ∃ U : Set M, IsOpen U ∧ p ∈ U ∧ (∀ g : G, ∀ x ∈ U, g • x ∈ U) ∧
+      ∀ x₀ ∈ U, μ x₀ ∈ Set.range ((Lie.coadjointRepresentation ℝ I G).orbitMap (ν : E →ₗ[ℝ] ℝ)) →
+        ∀ x ∈ U, μ x ∈ Set.range ((Lie.coadjointRepresentation ℝ I G).orbitMap (ν : E →ₗ[ℝ] ℝ)) →
+        (∃ g : G, stabilizer G x = (stabilizer G p).map (MulAut.conj g).toMonoidHom) →
+        x ∈ closure {y | μ y ∈ Set.range
+            ((Lie.coadjointRepresentation ℝ I G).orbitMap (ν : E →ₗ[ℝ] ℝ)) ∧
+          ∃ g : G, stabilizer G y = (stabilizer G x₀).map (MulAut.conj g).toMonoidHom} := by
+  let _ := BalancedProduct.rightTranslationChartedSpace K (StrongDual ℝ 𝔪 × V) I
+    𝓘(ℝ, StrongDual ℝ 𝔪 × V) F
+  have := BalancedProduct.isManifold_rightTranslation (K := K) (Z := StrongDual ℝ 𝔪 × V)
+    (I := I) (IZ := 𝓘(ℝ, StrongDual ℝ 𝔪 × V)) (F := F)
+  -- Near the orbit of `p`, the normal form carries `μ⁻¹(O)` onto `G ×_K ({0} × μ_V⁻¹(0))`.
+  obtain ⟨Φ, hp, -, -, hΦG, -, hΦμ, hΦO⟩ := exists_partialDiffeomorph_apply_mem_range_orbitMap_iff
+    (hf := hf) (hfK := hfK) (hσK := hσK) (hμ := hμ) hσc hσ hμM hnd hνp hK hj hP𝔮 hR𝔮 hC hjν h𝔮 hO
+    e he he𝔪 he𝔮 heK
+  have hω (k : K) : ∀ u w : V, ωV (k • u) (k • w) = ωV u w :=
+    (mpullback_smul_localModelForm_eq_iff (F := F) ωV k).1 (hσK k)
+  have hP : Surjective P := fun m ↦ ⟨j m, hj m⟩
+  refine ⟨Φ.source, Φ.open_source, hp, fun g x hx ↦ (hΦG g x hx).1,
+    fun x₀ hx₀ hx₀O x hx hxO hconj ↦ ?_⟩
+  obtain ⟨g₀, v, hv, hΦx₀⟩ := (hΦO x₀ hx₀).1 hx₀O
+  obtain ⟨g, u, -, hΦx⟩ := (hΦO x hx).1 hxO
+  exact mem_closure_setOf_apply_mem_and_stabilizer_eq_map_conj hfK Φ.toOpenPartialHomeomorph hΦG
+    hΦμ hK (fun g _ _ hu hv ↦
+      mk_mem_closure_setOf_balancedProductInducedMomentMap_mem_range_orbitMap_and_stabilizer_eq
+        (𝔪 := 𝔪) (hfK := hfK) hμ hω hP hu hv g) hx₀ hx hv hΦx₀ hΦx hconj
 
 end Manifold
 
