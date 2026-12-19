@@ -8,9 +8,12 @@ module
 public import TauCeti.AlgebraicGeometry.AffineSpace.CoordinateHyperplane
 public import Mathlib.AlgebraicGeometry.Morphisms.Etale
 public import TauCeti.AlgebraicGeometry.IdealSheaf.SmoothRelativeCodimension
+public import TauCeti.AlgebraicGeometry.NormalCrossings.Basic
 public import TauCeti.AlgebraicGeometry.NormalCrossings.Strict
 public import TauCeti.AlgebraicGeometry.Scheme.Regular.Scheme
+import Mathlib.AlgebraicGeometry.Morphisms.UniversallyOpen
 import TauCeti.AlgebraicGeometry.IdealSheaf.Comap
+import TauCeti.AlgebraicGeometry.IdealSheaf.Extension
 import TauCeti.AlgebraicGeometry.IdealSheaf.SubschemeMap
 import TauCeti.AlgebraicGeometry.Morphisms.FinitePresentation.SourceDescent
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.PureRelativeDimension
@@ -46,19 +49,37 @@ Over a regular scheme `S`, relative strict normal crossings implies the absolute
 `AlgebraicGeometry.Scheme.IdealSheafData.IsStrictNormalCrossings`. Over a perfect field `k`, the
 two notions coincide on regular schemes locally of finite type over `k`.
 
+Allowing branches to cross themselves, an ideal sheaf `D` on `X` is a *relative normal crossings
+divisor* over `f : X ⟶ S` (`AlgebraicGeometry.Scheme.IdealSheafData.IsRelativeNormalCrossings`)
+if it becomes relatively strict normal crossings after base change along some surjective étale
+morphism `u : X' ⟶ X`. This notion is stable under smooth pullback on `X` and arbitrary base
+change on `S`, satisfies étale descent and étale locality on quasi-compact support, implies the
+absolute `AlgebraicGeometry.Scheme.IdealSheafData.IsNormalCrossings` over a regular base, and
+agrees with it over a perfect field.
+
 ## Main declarations
 
 * `AlgebraicGeometry.AffineSpace.coordHyperplaneSNCData`: the family of hyperplanes indexed by
   a finite set of coordinates.
 * `AlgebraicGeometry.AffineSpace.isRelativeStrictNormalCrossings_prod_coordHyperplane`: products of
   distinct coordinate hyperplanes are relatively strict normal crossings over `S`.
-* `AlgebraicGeometry.Scheme.SNCData.IsRelativeTransverse` and
-  `AlgebraicGeometry.Scheme.IdealSheafData.IsRelativeStrictNormalCrossings`: relative
-  transversality and relative strict normal crossings divisors over a base scheme.
+* `AlgebraicGeometry.Scheme.SNCData.IsRelativeTransverse`,
+  `AlgebraicGeometry.Scheme.IdealSheafData.IsRelativeStrictNormalCrossings`, and
+  `AlgebraicGeometry.Scheme.IdealSheafData.IsRelativeNormalCrossings`: relative transversality,
+  relative strict normal crossings, and relative normal crossings divisors over a base scheme.
+* `AlgebraicGeometry.Scheme.IdealSheafData.isRelativeStrictNormalCrossings_sigma` and
+  `isRelativeStrictNormalCrossings_sigma_iff`: finite disjoint unions of relative strict normal
+  crossings divisors.
 * `AlgebraicGeometry.Scheme.SNCData.IsRelativeTransverse.comap`, `.baseChange`, and
   `.of_etale_surjective`: stability and étale descent of relative transversality.
-* `AlgebraicGeometry.Scheme.IdealSheafData.IsRelativeStrictNormalCrossings.isStrictNormalCrossings`
-  and `isRelativeStrictNormalCrossings_iff_isStrictNormalCrossings_of_perfectField`.
+* `AlgebraicGeometry.Scheme.IdealSheafData.IsRelativeNormalCrossings.comap`, `.baseChange`,
+  `isRelativeNormalCrossings_iff_of_finite_family_of_etale`, and
+  `isRelativeNormalCrossings_of_forall_exists_etale`: stability and étale descent of relative
+  normal crossings.
+* `AlgebraicGeometry.Scheme.IdealSheafData.IsRelativeStrictNormalCrossings.isStrictNormalCrossings`,
+  `isRelativeStrictNormalCrossings_iff_isStrictNormalCrossings_of_perfectField`,
+  `IsRelativeNormalCrossings.isNormalCrossings`, and
+  `isRelativeNormalCrossings_iff_isNormalCrossings_of_perfectField`.
 
 ## References
 
@@ -398,6 +419,251 @@ theorem IsRelativeStrictNormalCrossings.baseChange {S' : Scheme.{u}} {D : X.Idea
   obtain ⟨-, C, rfl, hC⟩ := hD
   exact ⟨inferInstance, C.comap (pullback.fst f g), (C.divisor_comap _).symm, hC.baseChange g⟩
 
+section Coproduct
+
+private theorem smoothOfRelativeDimension_preimage_comp {Y Z : Scheme.{u}}
+    (j : Y ⟶ Z) [IsOpenImmersion j] (U : Z.Opens) (h : Z ⟶ S) (d : ℕ)
+    [SmoothOfRelativeDimension d (U.ι ≫ h)] :
+    SmoothOfRelativeDimension d ((j ⁻¹ᵁ U).ι ≫ j ≫ h) := by
+  have heq : (j ⁻¹ᵁ U).ι ≫ j ≫ h = (j.resLE U _ le_rfl) ≫ U.ι ≫ h := by
+    rw [Scheme.Hom.resLE_comp_ι_assoc]
+  have : IsOpenImmersion (j.resLE U _ le_rfl) :=
+    MorphismProperty.of_isPullback (j.isPullback_resLE_of_eq U rfl).flip inferInstance
+  rw [heq]
+  simpa only [zero_add] using
+    (inferInstance : SmoothOfRelativeDimension (0 + d) ((j.resLE U _ le_rfl) ≫ U.ι ≫ h))
+
+private theorem isRelativeTransverse_sigmaSNCData {ι : Type u} [Fintype ι] (X : ι → Scheme.{u})
+    (C : ∀ i, (X i).SNCData) {f : (∐ X) ⟶ S} [Smooth f]
+    (hC : ∀ i, (C i).IsRelativeTransverse (Sigma.ι X i ≫ f)) :
+    (sigmaSNCData X C).IsRelativeTransverse f := by
+  classical
+  intro J hJ; dsimp only [sigmaSNCData] at J; obtain ⟨p₀, hp₀⟩ := hJ
+  by_cases hmix : ∃ p ∈ J, p.1 ≠ p₀.1
+  · have htop : (sigmaSNCData X C).stratum J = ⊤ :=
+      ext_of_comap_openCover (sigmaOpenCover X) fun i ↦ by
+        rw [comap_top]; by_cases hi : p₀.1 = i
+        · exact comap_stratum_sigmaSNCData_of_ne X C (let ⟨p, hp, hpi⟩ := hmix; ⟨p, hp, hi ▸ hpi⟩)
+        · exact comap_stratum_sigmaSNCData_of_ne X C ⟨p₀, hp₀, hi⟩
+    have : IsEmpty ((sigmaSNCData X C).stratum J).subscheme := htop ▸ inferInstance
+    refine (isSmoothOfRelativeCodimension_iff _ _ _).mpr ⟨?_, fun y ↦ IsEmpty.elim this y⟩
+    have : SmoothOfRelativeDimension 0 (((sigmaSNCData X C).stratum J).subschemeι ≫ f) :=
+      IsZariskiLocalAtSource.of_forall_exists_ι_comp fun y ↦ IsEmpty.elim this y
+    infer_instance
+  · push Not at hmix
+    let J' := J.preimage (@Sigma.mk _ (fun j ↦ (C j).ι) p₀.1) sigma_mk_injective.injOn
+    have hcard : J'.card = J.card := by
+      rw [Finset.card_preimage, Finset.filter_true_of_mem]; simpa [Set.range_sigmaMk] using hmix
+    have hcomap := comap_stratum_sigmaSNCData_of_all_eq X C p₀.1 hmix
+    let I := (sigmaSNCData X C).stratum J; let I' := (C p₀.1).stratum J'
+    let g := subschemeMap I' I (Sigma.ι X p₀.1) (le_map_iff_comap_le.mpr hcomap.le)
+    have : IsIso g := I.isIso_subschemeMap_of_comap_eq _ hcomap
+      (support_stratum_sigmaSNCData_subset_range X C hp₀)
+    have hcomp : g ≫ I.subschemeι ≫ f = I'.subschemeι ≫ Sigma.ι X p₀.1 ≫ f := by
+      rw [← Category.assoc, subschemeMap_subschemeι, Category.assoc]
+    obtain ⟨_, hdim'⟩ := (isSmoothOfRelativeCodimension_iff _ _ _).mp
+      (hC p₀.1 J' ⟨p₀.2, Finset.mem_preimage.mpr hp₀⟩)
+    have : Smooth (I.subschemeι ≫ f) := by
+      rw [show I.subschemeι ≫ f = inv g ≫ I'.subschemeι ≫ Sigma.ι X p₀.1 ≫ f by
+        rw [← hcomp, IsIso.inv_hom_id_assoc]]; infer_instance
+    refine I.isSmoothOfRelativeCodimension_of_local_dimensions f fun y U₁ V₁ n m hy₁ hy₂ _ _ ↦ ?_
+    let y' := inv g y; have hy : g y' = y := by rw [← Scheme.Hom.comp_apply, IsIso.inv_hom_id]; simp
+    obtain ⟨U', n', m', hyU', hn', hm', hnm'⟩ := hdim' y'
+    have := smoothOfRelativeDimension_preimage_comp (Sigma.ι X p₀.1) U₁ f n
+    have := smoothOfRelativeDimension_preimage_comp g V₁ (I.subschemeι ≫ f) m; rw [hcomp] at this
+    have h₁ : I'.subschemeι y' ∈ Sigma.ι X p₀.1 ⁻¹ᵁ U₁ := by
+      rw [Scheme.Hom.mem_preimage, ← subschemeMap_apply_subschemeι
+        (le_map_iff_comap_le.mpr hcomap.le), hy]; exact hy₁
+    let f₀ := Sigma.ι X p₀.1 ≫ f
+    have : Smooth (U'.ι ≫ f₀) := SmoothOfRelativeDimension.smooth n' _
+    have : Smooth ((Sigma.ι X p₀.1 ⁻¹ᵁ U₁).ι ≫ f₀) := SmoothOfRelativeDimension.smooth n _
+    have : Smooth ((I'.subschemeι ⁻¹ᵁ U').ι ≫ I'.subschemeι ≫ f₀) :=
+      SmoothOfRelativeDimension.smooth m' _
+    have : Smooth ((g ⁻¹ᵁ V₁).ι ≫ I'.subschemeι ≫ f₀) := SmoothOfRelativeDimension.smooth m _
+    have := f₀.relativeDimension_eq_of_mem (n₁ := n) (n₂ := n') h₁ hyU'
+    have := (I'.subschemeι ≫ f₀).relativeDimension_eq_of_mem (n₁ := m) (n₂ := m')
+      (by rwa [Scheme.Hom.mem_preimage, hy]) (I'.subschemeι.mem_preimage.mpr hyU'); omega
+
+/-- **Finite disjoint unions of relative strict normal crossings divisors are relatively strict
+normal crossings.** -/
+theorem isRelativeStrictNormalCrossings_sigma {ι : Type*} [Finite ι] (X : ι → Scheme.{u})
+    {f : (∐ X) ⟶ S} {D : (∐ X).IdealSheafData}
+    (hD : ∀ i, (D.comap (Sigma.ι X i)).IsRelativeStrictNormalCrossings (Sigma.ι X i ≫ f)) :
+    D.IsRelativeStrictNormalCrossings f := by
+  let e := equivShrink.{u} ι; let X' : Shrink.{u} ι → Scheme.{u} := X ∘ e.symm
+  let iso : ∐ X' ≅ ∐ X := Sigma.reindex e.symm X
+  have := Finite.of_equiv ι e; have : Fintype (Shrink.{u} ι) := Fintype.ofFinite _
+  have hD' : ∀ j, ((D.comap iso.hom).comap (Sigma.ι X' j)).IsRelativeStrictNormalCrossings
+      (Sigma.ι X' j ≫ iso.hom ≫ f) := fun j ↦ by
+    have hι : Sigma.ι X' j ≫ iso.hom = Sigma.ι X (e.symm j) := Sigma.ι_reindex_hom _ _ _
+    rw [← comap_comp, hι, ← Category.assoc, hι]; exact hD (e.symm j)
+  have : IsZariskiLocalAtSource @Smooth.{u} := HasRingHomProperty.instIsZariskiLocalAtSource
+  have hsm' : Smooth (iso.hom ≫ f) :=
+    IsZariskiLocalAtSource.of_openCover (sigmaOpenCover X') fun j ↦ (hD' j).smooth
+  simp only [isRelativeStrictNormalCrossings_iff] at hD'
+  choose _ C hCdiv hCtrans using hD'
+  have hSNC' : (D.comap iso.hom).IsRelativeStrictNormalCrossings (iso.hom ≫ f) :=
+    ⟨hsm', sigmaSNCData X' C, ext_of_comap_openCover (sigmaOpenCover X') fun j ↦
+      (hCdiv j).trans (comap_divisor_sigmaSNCData X' C j).symm,
+      isRelativeTransverse_sigmaSNCData X' C hCtrans⟩
+  simpa only [← comap_comp, ← Category.assoc, Iso.inv_hom_id, Category.id_comp, comap_id] using
+    hSNC'.comap iso.inv
+
+/-- **Finite disjoint unions characterize relative strict normal crossings divisors.** -/
+theorem isRelativeStrictNormalCrossings_sigma_iff {ι : Type*} [Finite ι] (X : ι → Scheme.{u})
+    {f : (∐ X) ⟶ S} {D : (∐ X).IdealSheafData} :
+    D.IsRelativeStrictNormalCrossings f ↔
+      ∀ i, (D.comap (Sigma.ι X i)).IsRelativeStrictNormalCrossings (Sigma.ι X i ≫ f) :=
+  ⟨fun h i ↦ h.comap (Sigma.ι X i), isRelativeStrictNormalCrossings_sigma X⟩
+
+end Coproduct
+
+/-! ### Relative normal crossings divisors -/
+
+/-- An ideal sheaf `D` on `X` is a *relative normal crossings divisor* over `f : X ⟶ S` if there
+is a surjective étale morphism `u : X' ⟶ X` such that `D.comap u` is a relative strict normal
+crossings divisor over `u ≫ f`. Unlike relative strict normal crossings, a component of `D` may
+cross itself (for example, an irreducible nodal curve on a smooth surface). -/
+def IsRelativeNormalCrossings (D : X.IdealSheafData) (f : X ⟶ S) : Prop :=
+  ∃ (X' : Scheme.{u}) (u : X' ⟶ X),
+    Etale u ∧ Surjective u ∧ (D.comap u).IsRelativeStrictNormalCrossings (u ≫ f)
+
+theorem isRelativeNormalCrossings_iff {D : X.IdealSheafData} (f : X ⟶ S) :
+    D.IsRelativeNormalCrossings f ↔
+      ∃ (X' : Scheme.{u}) (u : X' ⟶ X),
+        Etale u ∧ Surjective u ∧ (D.comap u).IsRelativeStrictNormalCrossings (u ≫ f) :=
+  Iff.rfl
+
+/-- **Every relative strict normal crossings divisor is relative normal crossings.** -/
+theorem IsRelativeStrictNormalCrossings.isRelativeNormalCrossings {D : X.IdealSheafData}
+    {f : X ⟶ S} (hD : D.IsRelativeStrictNormalCrossings f) : D.IsRelativeNormalCrossings f :=
+  ⟨X, 𝟙 X, inferInstance, inferInstance, by simpa only [comap_id, Category.id_comp] using hD⟩
+
+/-- **The empty divisor is relative normal crossings** along any smooth morphism. -/
+@[simp]
+theorem isRelativeNormalCrossings_top (f : X ⟶ S) [Smooth f] :
+    (⊤ : X.IdealSheafData).IsRelativeNormalCrossings f :=
+  (isRelativeStrictNormalCrossings_top f).isRelativeNormalCrossings
+
+/-- The source morphism of a relative normal crossings divisor is smooth. -/
+theorem IsRelativeNormalCrossings.smooth {D : X.IdealSheafData} {f : X ⟶ S}
+    (hD : D.IsRelativeNormalCrossings f) : Smooth f := by
+  obtain ⟨X', u, _, _, hSNC⟩ := hD
+  have := hSNC.smooth; have := LocallyOfFinitePresentation.of_comp_surjective u f
+  exact Smooth.of_comp_surjective u f
+
+/-- Over an étale morphism, the only relative normal crossings divisor is the empty divisor. -/
+theorem IsRelativeNormalCrossings.eq_top_of_etale {D : X.IdealSheafData} {f : X ⟶ S}
+    (hD : D.IsRelativeNormalCrossings f) [Etale f] : D = ⊤ := by
+  obtain ⟨X', u, _, _, hSNC⟩ := hD
+  have htop : D.comap u = ⊤ := hSNC.eq_top_of_etale
+  rw [← support_eq_bot_iff, eq_bot_iff]; intro x hx
+  obtain ⟨x', rfl⟩ := u.surjective x
+  have hx' : x' ∈ (D.comap u).support := (support_comap D u).symm ▸ hx
+  rw [htop, support_top] at hx'; exact hx'.elim
+
+/-- **Relative normal crossings divisors pull back along smooth morphisms** (in particular, along
+étale morphisms and open immersions). -/
+theorem IsRelativeNormalCrossings.comap {Y : Scheme.{u}} {D : X.IdealSheafData} {f : X ⟶ S}
+    (hD : D.IsRelativeNormalCrossings f) (v : Y ⟶ X) [Smooth v] :
+    (D.comap v).IsRelativeNormalCrossings (v ≫ f) := by
+  obtain ⟨X', u, _, _, hSNC⟩ := hD
+  refine ⟨pullback v u, pullback.fst v u, inferInstance, inferInstance, ?_⟩
+  rw [← comap_comp, pullback.condition, comap_comp, ← Category.assoc, pullback.condition,
+    Category.assoc]; exact hSNC.comap (pullback.snd v u)
+
+/-- **Relative normal crossings divisors are stable under arbitrary base change** on the base
+scheme, including arbitrary field extensions. -/
+theorem IsRelativeNormalCrossings.baseChange {S' : Scheme.{u}} {D : X.IdealSheafData}
+    {f : X ⟶ S} (hD : D.IsRelativeNormalCrossings f) (g : S' ⟶ S) :
+    (D.comap (pullback.fst f g)).IsRelativeNormalCrossings (pullback.snd f g) := by
+  obtain ⟨X', u, _, _, hSNC⟩ := hD
+  let p := pullback.fst f g; let e := pullbackRightPullbackFstIso f g u
+  have hpb := (hSNC.baseChange g).comap e.hom
+  refine ⟨pullback u p, pullback.snd u p, inferInstance, inferInstance, ?_⟩
+  rw [← comap_comp, pullbackRightPullbackFstIso_hom_fst f g u, ← comap_comp, pullback.condition,
+    comap_comp, pullbackRightPullbackFstIso_hom_snd f g u] at hpb; exact hpb
+
+section Cover
+
+private theorem isRelativeNormalCrossings_of_finite_family_of_etale_of_union_range_eq_univ
+    {ι : Type*} [Finite ι] {U : ι → Scheme.{u}} {f : X ⟶ S}
+    (u : ∀ i, U i ⟶ X) [∀ i, Etale (u i)] (hcov : ⋃ i, Set.range (u i) = Set.univ)
+    {D : X.IdealSheafData} (hD : ∀ i, (D.comap (u i)).IsRelativeNormalCrossings (u i ≫ f)) :
+    D.IsRelativeNormalCrossings f := by
+  simp only [isRelativeNormalCrossings_iff] at hD
+  choose V g hgE hgS hgSNC using hD
+  let q : (∐ V) ⟶ X := Sigma.desc fun i ↦ g i ≫ u i
+  have : IsZariskiLocalAtSource @Etale.{u} := HasRingHomProperty.instIsZariskiLocalAtSource
+  have hqS : Surjective q := Surjective.sigmaDesc_of_union_range_eq_univ <| by
+    simpa only [fun i ↦ range_eq_range_of_surjective _ _ (g i) rfl] using hcov
+  refine ⟨∐ V, q, IsZariskiLocalAtSource.sigmaDesc fun _ ↦ inferInstance, hqS,
+    isRelativeStrictNormalCrossings_sigma V fun i ↦ ?_⟩
+  rw [← comap_comp, Sigma.ι_comp_desc, comap_comp, ← Category.assoc, Sigma.ι_comp_desc,
+    Category.assoc]; exact hgSNC i
+
+/-- A finite family of étale morphisms whose images cover the support detects relative normal
+crossings divisors. -/
+theorem isRelativeNormalCrossings_of_finite_family_of_etale {ι : Type*} [Finite ι]
+    {U : ι → Scheme.{u}} {f : X ⟶ S} [Smooth f] (u : ∀ i, U i ⟶ X) [∀ i, Etale (u i)]
+    {D : X.IdealSheafData} (hcov : (D.support : Set X) ⊆ ⋃ i, Set.range (u i))
+    (hD : ∀ i, (D.comap (u i)).IsRelativeNormalCrossings (u i ≫ f)) :
+    D.IsRelativeNormalCrossings f := by
+  let W : X.Opens := D.support.compl
+  let g : ∀ i : Option ι, i.elim W.toScheme U ⟶ X | none => W.ι | some i => u i
+  have : ∀ i, Etale (g i) := fun
+    | none => (inferInstance : Etale W.ι) | some i => ‹∀ i, Etale (u i)› i
+  refine isRelativeNormalCrossings_of_finite_family_of_etale_of_union_range_eq_univ g ?_ ?_
+  · apply Set.eq_univ_of_univ_subset
+    rw [Set.iUnion_option, show Set.range (g none) = (D.support : Set X)ᶜ from W.range_ι,
+      ← Set.compl_union_self (D.support : Set X)]
+    exact Set.union_subset_union_right (D.support : Set X)ᶜ hcov
+  · rintro (_ | i)
+    · change (D.comap W.ι).IsRelativeNormalCrossings (W.ι ≫ f)
+      rw [(D.comap_eq_top_iff W.ι).mpr W.ι_preimage_self]; exact isRelativeNormalCrossings_top _
+    · exact hD i
+
+/-- A divisor on a smooth `S`-scheme is relative normal crossings iff its inverse image along each
+member of a finite étale family covering its support is relative normal crossings. -/
+theorem isRelativeNormalCrossings_iff_of_finite_family_of_etale {ι : Type*} [Finite ι]
+    {U : ι → Scheme.{u}} {f : X ⟶ S} [Smooth f] (u : ∀ i, U i ⟶ X) [∀ i, Etale (u i)]
+    {D : X.IdealSheafData} (hcov : (D.support : Set X) ⊆ ⋃ i, Set.range (u i)) :
+    D.IsRelativeNormalCrossings f ↔ ∀ i, (D.comap (u i)).IsRelativeNormalCrossings (u i ≫ f) :=
+  ⟨fun h i ↦ h.comap (u i), isRelativeNormalCrossings_of_finite_family_of_etale u hcov⟩
+
+/-- Relative normal crossings descends along an étale morphism whose image contains the support. -/
+theorem IsRelativeNormalCrossings.of_etale_of_support_subset_range {Y : Scheme.{u}}
+    {D : Y.IdealSheafData} {f : Y ⟶ S} [Smooth f] (u : X ⟶ Y) [Etale u]
+    (hcov : (D.support : Set Y) ⊆ Set.range u)
+    (hD : (D.comap u).IsRelativeNormalCrossings (u ≫ f)) : D.IsRelativeNormalCrossings f :=
+  isRelativeNormalCrossings_of_finite_family_of_etale (fun _ : Unit ↦ u)
+    (fun _ hx ↦ Set.mem_iUnion.mpr ⟨(), hcov hx⟩) (fun _ ↦ hD)
+
+/-- Relative normal crossings can be checked after pullback along an étale morphism whose image
+contains the support. -/
+theorem isRelativeNormalCrossings_comap_iff_of_etale_of_support_subset_range {Y : Scheme.{u}}
+    {D : Y.IdealSheafData} {f : Y ⟶ S} [Smooth f] (u : X ⟶ Y) [Etale u]
+    (hcov : (D.support : Set Y) ⊆ Set.range u) :
+    (D.comap u).IsRelativeNormalCrossings (u ≫ f) ↔ D.IsRelativeNormalCrossings f :=
+  ⟨IsRelativeNormalCrossings.of_etale_of_support_subset_range u hcov, fun h ↦ h.comap u⟩
+
+/-- An ideal sheaf with quasi-compact support on a smooth `S`-scheme is relative normal crossings
+if it is étale locally relative normal crossings around each point of its support. -/
+theorem isRelativeNormalCrossings_of_forall_exists_etale {D : X.IdealSheafData} {f : X ⟶ S}
+    [Smooth f] (hcomp : IsCompact (D.support : Set X))
+    (hD : ∀ x : D.support, ∃ (U : Scheme.{u}) (u : U ⟶ X),
+      Etale u ∧ (x : X) ∈ Set.range u ∧ (D.comap u).IsRelativeNormalCrossings (u ≫ f)) :
+    D.IsRelativeNormalCrossings f := by
+  choose U u huE hxu huNC using hD
+  obtain ⟨s, hs⟩ := hcomp.elim_finite_subcover (fun x ↦ Set.range (u x))
+    (fun x ↦ (u x).isOpenMap.isOpen_range) fun x hx ↦ Set.mem_iUnion.mpr ⟨⟨x, hx⟩, hxu ⟨x, hx⟩⟩
+  refine isRelativeNormalCrossings_of_finite_family_of_etale (ι := s) (fun i ↦ u i.val)
+    (fun x hx ↦ by
+      obtain ⟨y, hy, hyx⟩ := Set.mem_iUnion₂.mp (hs hx)
+      exact Set.mem_iUnion.mpr ⟨⟨y, hy⟩, hyx⟩) fun i ↦ huNC i.val
+
+end Cover
+
 end IdealSheafData
 
 end AlgebraicGeometry.Scheme
@@ -528,6 +794,20 @@ theorem IsRelativeStrictNormalCrossings.isStrictNormalCrossings {D : X.IdealShea
   exact IdealSheafData.isStrictNormalCrossings_iff.mpr
     ⟨C, rfl, fun x _ ↦ inferInstance, hC.isTransverse⟩
 
+/-- The source of a relative normal crossings divisor over a regular scheme is regular. -/
+theorem IsRelativeNormalCrossings.isRegular {D : X.IdealSheafData} {f : X ⟶ S}
+    [TauCeti.AlgebraicGeometry.IsRegular S] (hD : D.IsRelativeNormalCrossings f) :
+    TauCeti.AlgebraicGeometry.IsRegular X := have := hD.smooth; IsRegular.of_smooth f
+
+/-- **Relative normal crossings implies absolute normal crossings** when the base scheme is
+regular. -/
+theorem IsRelativeNormalCrossings.isNormalCrossings {D : X.IdealSheafData}
+    {f : X ⟶ S} [TauCeti.AlgebraicGeometry.IsRegular S]
+    (hD : D.IsRelativeNormalCrossings f) : D.IsNormalCrossings := by
+  obtain ⟨X', u, _, _, hSNC⟩ := hD
+  exact isNormalCrossings_iff.mpr
+    ⟨X', u, inferInstance, inferInstance, hSNC.isStrictNormalCrossings⟩
+
 end IdealSheafData
 
 section PerfectField
@@ -565,6 +845,21 @@ theorem IdealSheafData.isRelativeStrictNormalCrossings_iff_isStrictNormalCrossin
   · obtain ⟨C, rfl, -, hC⟩ := IdealSheafData.isStrictNormalCrossings_iff.mp hD
     exact ⟨f.smooth_of_isRegularLocalRing_stalk, C, rfl,
       (C.isRelativeTransverse_iff_isTransverse_of_perfectField f).mpr hC⟩
+
+/-- **Over a perfect field, relative and absolute normal crossings coincide** on regular schemes
+locally of finite type. -/
+theorem IdealSheafData.isRelativeNormalCrossings_iff_isNormalCrossings_of_perfectField
+    [PerfectField k] (D : X.IdealSheafData)
+    [∀ x : X, IsRegularLocalRing (X.presheaf.stalk x)] :
+    D.IsRelativeNormalCrossings f ↔ D.IsNormalCrossings := by
+  have : IsLocallyNoetherian X := LocallyOfFiniteType.isLocallyNoetherian f
+  refine ⟨fun hD ↦ hD.isNormalCrossings, fun hD ↦ ?_⟩
+  obtain ⟨X', u, _, _, hSNC⟩ := IdealSheafData.isNormalCrossings_iff.mp hD
+  have : Smooth f := f.smooth_of_isRegularLocalRing_stalk; have : Smooth (u ≫ f) := inferInstance
+  have := TauCeti.AlgebraicGeometry.IsRegular.of_smooth (u ≫ f)
+  exact ⟨X', u, inferInstance, inferInstance,
+    (isRelativeStrictNormalCrossings_iff_isStrictNormalCrossings_of_perfectField (u ≫ f)
+      (D.comap u)).mpr hSNC⟩
 
 end PerfectField
 
