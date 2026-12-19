@@ -46,6 +46,8 @@ well-founded, monotone and stable strict order.
   stable relation is monotone or stable.
 * `TauCeti.isMonotoneTermRel_flip_rewrites`,
   `TauCeti.isStableTermRel_flip_rewrites`: rewriting is monotone and stable.
+* `TauCeti.IsStableTermRel.varFinset_subset_of_rel`: in a stable strict order with the subterm
+  property, a term below another has no variable outside the other.
 * `TauCeti.Rewrites.varFinset_subset`,
   `TauCeti.Rewrites.functionsIn_subset`:
   when the right side of each rule has no variable outside its left side, a rewrite step creates
@@ -61,7 +63,7 @@ well-founded, monotone and stable strict order.
   results in proof theory*, Annals of Pure and Applied Logic 53 (1991), 199-260: Definitions 11.7
   and 11.9, Lemma 11.10.
 * N. Dershowitz, *Termination of rewriting*, Journal of Symbolic Computation 3 (1987), 69-116:
-  Theorem 5 and its Corollary, Theorem 6, Definition 9.
+  Lemma 2, Theorem 5 and its Corollary, Theorem 6, Definition 9.
 -/
 
 public section
@@ -192,6 +194,23 @@ theorem rel_var_iff_mem_varFinset_and_ne
 
 end
 
+/-- In a transitive relation with the subterm property, a variable of a term is the term itself or
+lies below it. -/
+theorem HasSubtermProperty.var_eq_or_rel_of_mem_varFinset [DecidableEq α] [IsTrans (L.Term α) r]
+    (hsub : HasSubtermProperty r) {t : L.Term α} {x : α} (hx : x ∈ t.varFinset) :
+    var x = t ∨ r (var x) t := by
+  induction t with
+  | var y =>
+    simp only [varFinset, Finset.mem_singleton] at hx
+    exact .inl (congrArg var hx)
+  | func f ts ih =>
+    simp only [varFinset, Finset.mem_biUnion, Finset.mem_univ, true_and] at hx
+    obtain ⟨i, hi⟩ := hx
+    refine .inr ?_
+    rcases ih i hi with h | h
+    · exact h ▸ hsub.rel_func f ts i
+    · exact _root_.trans h (hsub.rel_func f ts i)
+
 /-- The transitive closure of a monotone relation is monotone. -/
 theorem IsMonotoneTermRel.transGen (h : IsMonotoneTermRel r) : IsMonotoneTermRel (TransGen r) :=
   fun f ts i s hs => by
@@ -228,6 +247,28 @@ theorem Rewrites.varFinset_subset [DecidableEq α]
     rcases eq_or_ne j i with rfl | hji
     · simpa using ih.trans hj
     · simpa [hji] using hj
+
+/-- In a stable strict order with the subterm property, a term below another has no variable
+outside the other (Dershowitz 1987, Lemma 2). -/
+theorem IsStableTermRel.varFinset_subset_of_rel [DecidableEq α] [IsStrictOrder (L.Term α) r]
+    (hstab : IsStableTermRel r) (hsub : HasSubtermProperty r) {s t : L.Term α} (h : r s t) :
+    s.varFinset ⊆ t.varFinset := by
+  intro x hx
+  by_contra hxt
+  -- Substituting `t` for `x` fixes `t` and makes `t` a subterm of the image of `s`.
+  let σ := Function.update (var : α → L.Term α) x t
+  have ht : t.subst σ = t := by
+    rw [subst_congr (g := var) fun a ha => Function.update_of_ne (ne_of_mem_of_not_mem ha hxt) _ _,
+      subst_var]
+  have hst := isStableTermRel_iff.1 hstab s t σ h
+  rw [ht] at hst
+  have hσ : (var x).subst σ = t := by simp [σ]
+  rcases hsub.var_eq_or_rel_of_mem_varFinset hx with hs | hs
+  · rw [← hs, hσ] at hst
+    exact irrefl _ hst
+  · have hts := isStableTermRel_iff.1 hstab _ _ σ hs
+    rw [hσ] at hts
+    exact irrefl _ (_root_.trans hts hst)
 
 /-- If every variable of the right side of each rule occurs in its left side, every function
 symbol of the result of a rewrite step occurs in the rewritten term or in the right side of a

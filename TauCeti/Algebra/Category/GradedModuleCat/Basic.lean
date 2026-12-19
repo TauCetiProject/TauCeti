@@ -449,6 +449,9 @@ def shiftFunctorEquivalence (n : ℤ) : GradedModuleCat.{v} 𝒜 ≌ GradedModul
 theorem shiftFunctorEquivalence_functor (n : ℤ) :
     (shiftFunctorEquivalence 𝒜 n).functor = shiftFunctor n := (rfl)
 
+instance (n : ℤ) : (shiftFunctor (𝒜 := 𝒜) n).IsEquivalence :=
+  (shiftFunctorEquivalence 𝒜 n).isEquivalence_functor
+
 /-- The inverse functor of the internal-shift equivalence is shift by `-n`. -/
 @[simp]
 theorem shiftFunctorEquivalence_inverse (n : ℤ) :

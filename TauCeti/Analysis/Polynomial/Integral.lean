@@ -33,6 +33,8 @@ exactness of interpolatory quadrature rules on polynomials of degree `< #s`.
   interval-integrable function.
 * `Polynomial.integral_mul_eval_eq_zero_of_moments`: vanishing monomial moments imply
   vanishing pairings with degree-bounded polynomials.
+* `Polynomial.sum_mul_eval_eq_integral_eval`: a quadrature rule for a locally finite measure that
+  is exact on the monomials of degree `< n` is exact on every polynomial of degree `< n`.
 * `Polynomial.integral_eval_mul_eval_derivative`: the integral of a polynomial times its derivative.
 * `Polynomial.integral_eval_pos`: a nonzero polynomial that is nonnegative on `[a, b]`, `a < b`,
   has positive integral over `[a, b]`.
@@ -94,6 +96,20 @@ theorem integral_mul_eval_eq_zero_of_moments {m : ℕ} {a b : ℝ} {μ : Measure
   have hzero := (LinearMap.forall_mem_degreeLT_map_eq_zero_iff
     (intervalIntegralMulEval hu)).2 (fun i hi ↦ by simpa using h i hi)
   simpa using hzero p hp
+
+open MeasureTheory in
+/-- A quadrature rule with nodes `v i` and weights `w i`, `i ∈ s`, that integrates the monomials
+`x ^ q`, `q < n`, exactly over `[a, b]` for a locally finite measure `μ` integrates every real
+polynomial of degree less than `n` exactly. The nodes may coincide. -/
+theorem sum_mul_eval_eq_integral_eval {ι : Type*} {s : Finset ι} {w v : ι → ℝ} {a b : ℝ} {n : ℕ}
+    {μ : Measure ℝ} [IsLocallyFiniteMeasure μ]
+    (h : ∀ q < n, ∑ i ∈ s, w i * v i ^ q = ∫ x in a..b, x ^ q ∂μ) {p : ℝ[X]}
+    (hp : p.degree < n) : ∑ i ∈ s, w i * p.eval (v i) = ∫ x in a..b, p.eval x ∂μ := by
+  have hzero := (LinearMap.forall_mem_degreeLT_map_eq_zero_iff
+    ((∑ i ∈ s, w i • leval (v i)) - intervalIntegralMulEval
+      (intervalIntegrable_const (μ := μ) (a := a) (b := b) (c := (1 : ℝ))))).2
+    (fun q hq ↦ by simp [h q hq]) p (mem_degreeLT.2 hp)
+  simpa [sub_eq_zero] using hzero
 
 /-- `∫ₐᵇ W W' = (W(b)² - W(a)²) / 2` for a real polynomial `W`. -/
 theorem integral_eval_mul_eval_derivative (W : ℝ[X]) (a b : ℝ) :

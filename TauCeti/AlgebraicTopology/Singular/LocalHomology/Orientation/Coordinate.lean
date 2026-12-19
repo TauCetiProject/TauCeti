@@ -33,7 +33,7 @@ turns the first kind of orientation into the second.
   (`TauCeti.localOrientationOfCoordinate`). It is minus the class of every path in `W` crossing
   `x` in the direction in which `g` increases
   (`TauCeti.coe_localOrientationOfCoordinate_eq_neg_pathPairHom`), the convention of
-  `TauCeti.coe_localOrientationOfOrientedChart_refl_eq_neg_pathPairHom` for `ℝ` itself, and the
+  `TauCeti.coe_realLocalOrientation_eq_neg_pathPairHom` for `ℝ` itself, and the
   class of every path crossing `x` in the direction in which `g` decreases
   (`TauCeti.coe_localOrientationOfCoordinate_eq_pathPairHom`). Reversing the coordinate reverses
   the local orientation (`TauCeti.localOrientationOfCoordinate_neg`).
@@ -85,12 +85,6 @@ noncomputable section
 open CategoryTheory Set Topology Module Metric unitInterval
 
 namespace TauCeti
-
-/-- The positive local orientation of `ℝ` at `t`, the one selected by the identity chart and the
-orientation in which `1` is positive. -/
-private abbrev realLocalOrientation (t : ℝ) : LocalOrientation ℝ t 1 :=
-  (OpenPartialHomeomorph.refl ℝ).localOrientationOfOrientedChart
-    (OpenPartialHomeomorph.mem_refl_source t) (Basis.singleton (Fin 1) ℝ).orientation (by simp)
 
 variable {M E : Type} [TopologicalSpace M] [NormedAddCommGroup E] [NormedSpace ℝ E]
   [ChartedSpace E M] (hE : finrank ℝ E = 1) {W : Set M} {g : M → ℝ}
@@ -188,7 +182,7 @@ theorem coe_localOrientationOfCoordinate_eq_neg_pathPairHom (hW : IsOpen W)
     IsOpenEmbedding.coe_localOrientationEquiv_symm]
   -- `erw`: the positive local orientation of `ℝ` is stated at `W.domRestrict g ⟨x, hx⟩`, which
   -- is `g x` only after unfolding `Set.domRestrict`.
-  have hR := coe_localOrientationOfOrientedChart_refl_eq_neg_pathPairHom
+  have hR := coe_realLocalOrientation_eq_neg_pathPairHom
     ⟨fun t ↦ g (γ t), hg.comp_continuous γ.continuous hγ⟩ h₀ h₁
   erw [hR]
   exact (congrArg _ (map_neg _ _)).trans (map_neg _ _)
@@ -208,7 +202,7 @@ theorem coe_localOrientationOfCoordinate_eq_pathPairHom (hW : IsOpen W)
     localOrientationOfCoordinate, IsOpenEmbedding.coe_localOrientationEquiv,
     IsOpenEmbedding.coe_localOrientationEquiv_symm]
   -- `erw`: as for an upward crossing.
-  have hR := coe_localOrientationOfOrientedChart_refl_eq_pathPairHom
+  have hR := coe_realLocalOrientation_eq_pathPairHom
     ⟨fun t ↦ g (γ t), hg.comp_continuous γ.continuous hγ⟩ h₀ h₁
   erw [hR]
 

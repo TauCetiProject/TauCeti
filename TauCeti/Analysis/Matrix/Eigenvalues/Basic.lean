@@ -602,6 +602,11 @@ theorem PosSemidef.eigenvalues₀_fromBlocks_zero₁₁_zero₁₂_zero₂₁ {m
   · exact Finset.prod_congr rfl fun j _ ↦ by simp [hg]
   · simp [hg]
 
+/-- A Hermitian matrix with a positive lower bound on its eigenvalues is positive definite. -/
+theorem IsHermitian.posDef_of_le_eigenvalues (hA : A.IsHermitian) {c : ℝ} (hc : 0 < c)
+    (hle : ∀ i, c ≤ hA.eigenvalues i) : A.PosDef :=
+  hA.posDef_iff_eigenvalues_pos.mpr fun i ↦ hc.trans_le (hle i)
+
 /-- A Hermitian matrix is positive definite exactly when all its sorted eigenvalues are
 positive. -/
 theorem IsHermitian.posDef_iff_eigenvalues₀_pos (hA : A.IsHermitian) :

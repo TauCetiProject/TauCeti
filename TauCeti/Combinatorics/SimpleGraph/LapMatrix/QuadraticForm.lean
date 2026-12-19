@@ -39,6 +39,10 @@ in the proofs of the discrete nodal domain theorems of Davies, Leydold and Stadl
 * `SimpleGraph.mul_dotProduct_mulVec_lapMatrix_mul`: the quadratic form of `L` at a product.
 * `SimpleGraph.mul_dotProduct_mulVec_lapMatrix_mul_of_lapMatrix_mulVec_eq_smul`: the quadratic
   form of `L` at the product of a vector with an eigenvector of `L`.
+* `SimpleGraph.lapMatrix_mulVec_indicator_apply_of_mem`,
+  `SimpleGraph.lapMatrix_mulVec_indicator_apply_of_notMem`: the Laplacian of the indicator vector
+  of `S` counts the neighbours of a vertex on the other side of the cut between `S` and its
+  complement.
 * `SimpleGraph.dotProduct_mulVec_lapMatrix_indicator`: the quadratic form of `L` at the
   indicator vector of `S` is the number of edges from `S` to its complement.
 
@@ -129,24 +133,36 @@ theorem mul_dotProduct_mulVec_lapMatrix_mul_of_lapMatrix_mulVec_eq_smul {R : Typ
     exact sum_congr rfl fun v _ ↦ by simp only [Pi.mul_apply]; ring
   rw [mul_dotProduct_mulVec_lapMatrix_mul, hθ]
 
+/-- At a vertex `v` of `S`, the Laplacian of the indicator vector of `S` is the number of
+neighbours of `v` outside `S`. -/
+theorem lapMatrix_mulVec_indicator_apply_of_mem {R : Type*} [NonAssocRing R] {S : Finset V}
+    {v : V} (hv : v ∈ S) :
+    (G.lapMatrix R *ᵥ (S : Set V).indicator 1) v = (#{w ∈ Sᶜ | G.Adj v w} : R) := by
+  rw [lapMatrix_mulVec_apply']
+  calc ∑ w ∈ G.neighborFinset v, ((S : Set V).indicator 1 v - (S : Set V).indicator 1 w : R)
+      = ∑ w ∈ G.neighborFinset v, if w ∉ S then (1 : R) else 0 :=
+        sum_congr rfl fun w _ ↦ by by_cases hw : w ∈ S <;> simp [hv, hw]
+    _ = _ := by
+      rw [sum_boole]
+      congr 2
+      ext w
+      simp [and_comm]
+
+/-- At a vertex `v` outside `S`, the Laplacian of the indicator vector of `S` is minus the number
+of neighbours of `v` in `S`. -/
+theorem lapMatrix_mulVec_indicator_apply_of_notMem {R : Type*} [NonAssocRing R] {S : Finset V}
+    {v : V} (hv : v ∉ S) :
+    (G.lapMatrix R *ᵥ (S : Set V).indicator 1) v = -(#{w ∈ S | G.Adj v w} : R) := by
+  rw [lapMatrix_mulVec_apply, Set.indicator_of_notMem (mod_cast hv), mul_zero, zero_sub]
+  simp [Set.indicator_apply, neighborFinset_eq_filter, filter_inter]
+
 /-- **The Laplacian quadratic form counts a cut.** Over any ring, the quadratic form of the
 Laplacian at the indicator vector of a vertex set `S` is the number of edges from `S` to its
 complement. -/
 theorem dotProduct_mulVec_lapMatrix_indicator {R : Type*} [NonAssocRing R] (S : Finset V) :
     (S : Set V).indicator 1 ⬝ᵥ (G.lapMatrix R *ᵥ (S : Set V).indicator 1) =
       (#(G.interedges S Sᶜ) : R) := by
-  have hrow (x : V) (hx : x ∈ S) :
-      (G.lapMatrix R *ᵥ (S : Set V).indicator 1) x = (#{y ∈ Sᶜ | G.Adj x y} : R) := by
-    rw [lapMatrix_mulVec_apply']
-    calc ∑ y ∈ G.neighborFinset x, ((S : Set V).indicator 1 x - (S : Set V).indicator 1 y : R)
-        = ∑ y ∈ G.neighborFinset x, if y ∉ S then (1 : R) else 0 :=
-          sum_congr rfl fun y _ ↦ by by_cases hy : y ∈ S <;> simp [hx, hy]
-      _ = _ := by
-        rw [sum_boole]
-        congr 2
-        ext y
-        simp [and_comm]
   rw [indicator_one_dotProduct, card_interedges_eq_sum, Nat.cast_sum]
-  exact sum_congr rfl hrow
+  exact sum_congr rfl fun _ hv ↦ G.lapMatrix_mulVec_indicator_apply_of_mem hv
 
 end SimpleGraph

@@ -31,14 +31,26 @@ glued from cocycles:
   its glued bundle has a global `C^n` section, that is, when the glued bundle is trivial.
 
 Every principal bundle arises in this way. For a family `e i` of trivializations of the atlas of a
-`C^n` principal bundle `P` with base sets `U i`, the transition functions
-`(e i).coordChange (e j) b 1` form a `C^n` cocycle on `U`
-(`TauCeti.isContMDiffGroupCocycle_coordChange`), and when the `U i` cover `B` the bundle glued from
-it is equivariantly and `C^n`-isomorphic to `P`
+`C^n` principal bundle `P` whose base sets contain the members `U i` of a cover, the transition
+functions `(e i).coordChange (e j) b 1` form a `C^n` cocycle on `U`
+(`TauCeti.isContMDiffGroupCocycle_coordChange`), and when the `U i` are open and cover `B` the
+bundle glued from it is equivariantly and `C^n`-isomorphic to `P`
 (`TauCeti.exists_equivariant_fiberBundleCoreOfGroupCocycle_coordChange`). Hence two principal
-bundles trivialized over the same open cover are isomorphic exactly when their transition cocycles
-have the same class in the nonabelian Čech `H¹` of the cover
+bundles trivialized over the members of the same open cover are isomorphic exactly when their
+transition cocycles have the same class in the nonabelian Čech `H¹` of the cover
 (`TauCeti.NonabelianCechH1.mk_coordChange_eq_mk_coordChange_iff_exists_equivariant`).
+
+The base sets need only contain the members of the cover, so the atlas of a bundle need not be
+indexed by the cover: any cover each of whose members lies in the base set of some trivialization
+of the atlas will do. The class of the transition cocycle is then an invariant of the bundle. It
+does not depend on the chosen trivializations: two families of trivializations of `P` over the
+members of `U` have cohomologous transition cocycles, the `0`-cochain being the transition functions
+`(e' i).coordChange (e i) b 1` between them
+(`TauCeti.isContMDiffCohomologous_coordChange`,
+`TauCeti.NonabelianCechH1.mk_coordChange_eq_mk_coordChange`). And it is compatible with
+refinement: for a refinement `V k ⊆ U (τ k)`, the refinement map sends the class of `P` on `U` to
+its class on `V`, computed from any family of trivializations over the members of `V`
+(`TauCeti.NonabelianCechH1.refine_mk_coordChange`).
 
 ## References
 
@@ -222,45 +234,94 @@ variable {P : B → Type*} [TopologicalSpace (TotalSpace G P)] [∀ b, Topologic
   [FiberBundle G P] [∀ b, MulAction Gᵐᵒᵖ (P b)] [PrincipalBundle G P]
   [ContMDiffFiberBundle n G P IB IG]
   (e : ι → Trivialization G (π G P)) [∀ i, MemTrivializationAtlas (e i)] {U : ι → Set B}
-  (heU : ∀ i, (e i).baseSet = U i)
+  (heU : ∀ i, U i ⊆ (e i).baseSet)
 
 include heU
 
 variable (IB IG n) in
 /-- **The transition functions of a principal bundle form a cocycle.** For a family `e i` of
-trivializations of the atlas of a `C^n` principal bundle, the transition functions
-`(i, j, b) ↦ (e i).coordChange (e j) b 1` are a `C^n` cocycle on the cover `U` by the base sets
-`U i = (e i).baseSet`. By `Bundle.Trivialization.coordChange_eq_mul` they determine all coordinate
-changes: `(e i).coordChange (e j) b g = (e i).coordChange (e j) b 1 * g`. -/
+trivializations of the atlas of a `C^n` principal bundle whose base sets contain the members `U i`
+of a cover, the transition functions `(i, j, b) ↦ (e i).coordChange (e j) b 1` are a `C^n` cocycle
+on `U`. By `Bundle.Trivialization.coordChange_eq_mul` they determine all coordinate changes:
+`(e i).coordChange (e j) b g = (e i).coordChange (e j) b 1 * g`. -/
 theorem isContMDiffGroupCocycle_coordChange :
     IsContMDiffGroupCocycle IB IG n U fun i j b ↦ (e i).coordChange (e j) b 1 where
-  mul_eq i j k b hb := by
-    simp only [← heU] at hb
-    exact (e i).coordChange_one_mul_coordChange_one (e j) (e k) hb.1.1 hb.1.2 hb.2
-  contMDiffOn i j := (ContMDiffFiberBundle.contMDiffOn_coordChange (e i) (e j)).comp
-    (contMDiff_id.prodMk contMDiff_const).contMDiffOn fun _ hb ↦
-      ⟨by simpa only [heU, id_eq] using hb, mem_univ _⟩
+  mul_eq i j k _ hb :=
+    (e i).coordChange_one_mul_coordChange_one (e j) (e k) (heU i hb.1.1) (heU j hb.1.2)
+      (heU k hb.2)
+  contMDiffOn i j := (ContMDiffFiberBundle.contMDiffOn_coordChange_apply (e i) (e j) 1).mono
+    fun _ hb ↦ ⟨heU i hb.1, heU j hb.2⟩
 
-variable [LieGroup IG n G] [ContinuousMul G] (indexAt : B → ι)
+section Independence
+
+variable (e' : ι → Trivialization G (π G P)) [∀ i, MemTrivializationAtlas (e' i)]
+  (he'U : ∀ i, U i ⊆ (e' i).baseSet)
+
+include he'U
+
+variable (IB IG n) in
+/-- **The transition cocycle does not depend on the trivializations.** Two families `e i` and
+`e' i` of trivializations of the atlas of the same `C^n` principal bundle over the members of a
+cover `U` have `C^n`-cohomologous transition cocycles: the `0`-cochain is the family of transition
+functions `b ↦ (e' i).coordChange (e i) b 1` from the charts `e' i` to the charts `e i`. -/
+theorem isContMDiffCohomologous_coordChange :
+    IsContMDiffCohomologous IB IG n U (fun i j b ↦ (e i).coordChange (e j) b 1)
+      fun i j b ↦ (e' i).coordChange (e' j) b 1 := by
+  refine isContMDiffCohomologous_iff.2
+    ⟨fun i b ↦ (e' i).coordChange (e i) b 1, fun i ↦ ?_, fun i j b hb ↦ ?_⟩
+  · exact (ContMDiffFiberBundle.contMDiffOn_coordChange_apply (e' i) (e i) 1).mono
+      fun _ hb ↦ ⟨he'U i hb, heU i hb⟩
+  rw [(e' j).coordChange_one_inv (e j) (he'U j hb.2) (heU j hb.2), mul_assoc,
+    (e' i).coordChange_one_mul_coordChange_one (e i) (e j) (he'U i hb.1) (heU i hb.1) (heU j hb.2),
+    (e' i).coordChange_one_mul_coordChange_one (e j) (e' j) (he'U i hb.1) (heU j hb.2)
+      (he'U j hb.2)]
+
+/-- **The class of the transition cocycle does not depend on the trivializations.** Two families
+of trivializations of the atlas of the same `C^n` principal bundle over the members of a cover `U`
+give transition cocycles with the same class in the nonabelian Čech `H¹` of `U`. -/
+theorem NonabelianCechH1.mk_coordChange_eq_mk_coordChange [LieGroup IG n G] :
+    mk (fun i j b ↦ (e i).coordChange (e j) b 1)
+        (isContMDiffGroupCocycle_coordChange IB IG n e heU) =
+      mk (fun i j b ↦ (e' i).coordChange (e' j) b 1)
+        (isContMDiffGroupCocycle_coordChange IB IG n e' he'U) :=
+  mk_eq_mk_iff.2 (isContMDiffCohomologous_coordChange IB IG n e heU e' he'U)
+
+end Independence
+
+/-- **Refinement maps transition classes to transition classes.** Let `e i` be trivializations of
+the atlas of a `C^n` principal bundle over the members of a cover `U`, and `f k` trivializations
+of its atlas over the members of a cover `V` refining `U` along `V k ⊆ U (τ k)`. The refinement
+map sends the class of the transition cocycle of `e` on `U` to the class of the transition cocycle
+of `f` on `V`. -/
+theorem NonabelianCechH1.refine_mk_coordChange [LieGroup IG n G] {κ : Type*}
+    {V : κ → Set B} (τ : κ → ι) (hτ : ∀ k, V k ⊆ U (τ k)) (f : κ → Trivialization G (π G P))
+    [∀ k, MemTrivializationAtlas (f k)] (hfV : ∀ k, V k ⊆ (f k).baseSet) :
+    refine τ hτ (mk (fun i j b ↦ (e i).coordChange (e j) b 1)
+        (isContMDiffGroupCocycle_coordChange IB IG n e heU)) =
+      mk (fun k l b ↦ (f k).coordChange (f l) b 1)
+        (isContMDiffGroupCocycle_coordChange IB IG n f hfV) := by
+  rw [refine_mk]
+  exact mk_coordChange_eq_mk_coordChange (fun k ↦ e (τ k)) (fun k ↦ (hτ k).trans (heU (τ k))) f
+    hfV
+
+variable [LieGroup IG n G] [ContinuousMul G] (hU : ∀ i, IsOpen (U i)) (indexAt : B → ι)
   (hindex : ∀ b, b ∈ U (indexAt b))
 
 /-- **A principal bundle is glued from its transition cocycle.** For a family `e i` of
-trivializations of the atlas of a `C^n` principal bundle `P` whose base sets cover `B`, the map
-sending the point with fibre coordinate `v` in chart `indexAt b` of the bundle glued from the
-transition cocycle to `(e (indexAt b)).symm b v` is a `G`-equivariant isomorphism onto `P`, which
-is `C^n` for the charts through the fibre. -/
+trivializations of the atlas of a `C^n` principal bundle `P` over the members `U i` of an open
+cover of `B`, the map sending the point with fibre coordinate `v` in chart `indexAt b` of the
+bundle glued from the transition cocycle to `(e (indexAt b)).symm b v` is a `G`-equivariant
+isomorphism onto `P`, which is `C^n` for the charts through the fibre. -/
 theorem exists_equivariant_fiberBundleCoreOfGroupCocycle_coordChange :
     ∃ ψ : ∀ b, G ≃ P b, (∀ b v g, ψ b (v * g) = op g • ψ b v) ∧
       ContMDiff (IB.prod IG) (IB.prod IG) n
         (fiberwiseMap (F := G) (F' := G)
           (E := (fiberBundleCoreOfGroupCocycle U (fun i j b ↦ (e i).coordChange (e j) b 1)
-            (isContMDiffGroupCocycle_coordChange IB IG n e heU).mul_eq G
-            (fun i ↦ heU i ▸ (e i).open_baseSet) indexAt hindex
+            (isContMDiffGroupCocycle_coordChange IB IG n e heU).mul_eq G hU indexAt hindex
             (isContMDiffGroupCocycle_coordChange IB IG n e heU).continuousOn).Fiber)
           (E' := P) fun b ↦ ψ b) := by
   have hcoc := isContMDiffGroupCocycle_coordChange IB IG n e heU
-  have hU (i : ι) : IsOpen (U i) := heU i ▸ (e i).open_baseSet
-  have hindex' (b : B) : b ∈ (e (indexAt b)).baseSet := (heU _).symm ▸ hindex b
+  have hindex' (b : B) : b ∈ (e (indexAt b)).baseSet := heU _ (hindex b)
   let Z := fiberBundleCoreOfGroupCocycle U (fun i j b ↦ (e i).coordChange (e j) b 1) hcoc.mul_eq G
     hU indexAt hindex hcoc.continuousOn
   have := contMDiffFiberBundle_fiberBundleCoreOfGroupCocycle n IB IG G _ _ hcoc.mul_eq hU indexAt
@@ -278,7 +339,7 @@ theorem exists_equivariant_fiberBundleCoreOfGroupCocycle_coordChange :
         (Z.localTriv β ((homeomorph G Z.Fiber).symm y))))
       ((homeomorph G Z.Fiber).symm ⁻¹' (Z.localTriv β).source) :=
     (contMDiffOn_trivialization_symm (e β)).comp (contMDiffOn_trivialization (Z.localTriv β))
-      fun y hy ↦ (e β).mem_target.2 (by simpa [Z, heU] using hy)
+      fun y hy ↦ (e β).mem_target.2 (heU β (by simpa [Z] using hy))
   have hopen : IsOpen ((homeomorph G Z.Fiber).symm ⁻¹' (Z.localTriv β).source) :=
     (Z.localTriv β).open_source.preimage (homeomorph G Z.Fiber).symm.continuous
   refine (hsmooth.contMDiffAt (hopen.mem_nhds (by simpa [Z] using hindex b₀))).congr_of_eventuallyEq
@@ -286,7 +347,8 @@ theorem exists_equivariant_fiberBundleCoreOfGroupCocycle_coordChange :
   -- The fibres of the glued bundle are `G`.
   obtain ⟨⟨b, (v : G)⟩, rfl⟩ := (homeomorph G Z.Fiber).surjective y
   simp only [mem_preimage, Homeomorph.symm_apply_apply, FiberBundleCore.mem_localTriv_source, Z,
-    fiberBundleCoreOfGroupCocycle_localTriv_baseSet, ← heU] at hy
+    fiberBundleCoreOfGroupCocycle_localTriv_baseSet] at hy
+  replace hy := heU β hy
   have hα := hindex' b
   -- The glued chart `β` reads `(e α).coordChange (e β) b v`, which `(e β)⁻¹` sends to `(e α)⁻¹ v`.
   rw [fiberwiseMap_homeomorph (E := Z.Fiber) (E' := P)
@@ -299,14 +361,15 @@ theorem exists_equivariant_fiberBundleCoreOfGroupCocycle_coordChange :
 variable {Q : B → Type*} [TopologicalSpace (TotalSpace G Q)] [∀ b, TopologicalSpace (Q b)]
   [FiberBundle G Q] [∀ b, MulAction Gᵐᵒᵖ (Q b)] [PrincipalBundle G Q]
   [ContMDiffFiberBundle n G Q IB IG] (e' : ι → Trivialization G (π G Q))
-  [∀ i, MemTrivializationAtlas (e' i)] (he'U : ∀ i, (e' i).baseSet = U i)
+  [∀ i, MemTrivializationAtlas (e' i)] (he'U : ∀ i, U i ⊆ (e' i).baseSet)
 
+include hU in
 omit indexAt hindex in
 /-- **Nonabelian Čech `H¹` classifies principal bundles trivialized over a cover.** Let `P` and `Q`
 be `C^n` principal `G`-bundles with families `e i` and `e' i` of trivializations of their atlases
-over the same open cover `U` of `B`. Then `P` and `Q` are isomorphic, by a `G`-equivariant
-isomorphism over `B` which is `C^n` for the charts through the fibre, exactly when their transition
-cocycles have the same class in the nonabelian Čech `H¹` of `U`. -/
+over the members of the same open cover `U` of `B`. Then `P` and `Q` are isomorphic, by a
+`G`-equivariant isomorphism over `B` which is `C^n` for the charts through the fibre, exactly when
+their transition cocycles have the same class in the nonabelian Čech `H¹` of `U`. -/
 theorem NonabelianCechH1.mk_coordChange_eq_mk_coordChange_iff_exists_equivariant
     (hcov : ∀ b, ∃ i, b ∈ U i) :
     mk (fun i j b ↦ (e i).coordChange (e j) b 1)
@@ -316,7 +379,6 @@ theorem NonabelianCechH1.mk_coordChange_eq_mk_coordChange_iff_exists_equivariant
       ∃ φ : ∀ b, P b ≃ Q b, (∀ b (g : G) p, φ b (op g • p) = op g • φ b p) ∧
         ContMDiff (IB.prod IG) (IB.prod IG) n (fiberwiseMap (F := G) (F' := G) fun b ↦ φ b) := by
   choose indexAt hindex using hcov
-  have hU (i : ι) : IsOpen (U i) := heU i ▸ (e i).open_baseSet
   have hcoc := isContMDiffGroupCocycle_coordChange IB IG n e heU
   have hcoc' := isContMDiffGroupCocycle_coordChange IB IG n e' he'U
   let Z := fiberBundleCoreOfGroupCocycle U _ hcoc.mul_eq G hU indexAt hindex hcoc.continuousOn
@@ -324,10 +386,10 @@ theorem NonabelianCechH1.mk_coordChange_eq_mk_coordChange_iff_exists_equivariant
   -- Both bundles are glued from their transition cocycles.
   obtain ⟨ψ, hψ, hψs⟩ :=
     exists_equivariant_fiberBundleCoreOfGroupCocycle_coordChange (IB := IB) (IG := IG) (n := n) e
-      heU indexAt hindex
+      heU hU indexAt hindex
   obtain ⟨ψ', hψ', hψ's⟩ :=
     exists_equivariant_fiberBundleCoreOfGroupCocycle_coordChange (IB := IB) (IG := IG) (n := n) e'
-      he'U indexAt hindex
+      he'U hU indexAt hindex
   have hψinv : ContMDiff (IB.prod IG) (IB.prod IG) n
       (fiberwiseMap (F := G) (F' := G) (E := P) (E' := Z.Fiber) fun b ↦ (ψ b).symm) :=
     PrincipalBundle.contMDiff_symm_of_equivariant (P := Z.Fiber) (fun b ↦ ψ b)

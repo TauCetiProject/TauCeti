@@ -13,7 +13,6 @@ public import TauCeti.Geometry.Manifold.Morse.Stable.Continuation.Space
 import TauCeti.Geometry.Manifold.Morse.Stable.Broken.Face.Basic
 import TauCeti.Geometry.Manifold.Morse.Stable.Continuation.Rigid
 import TauCeti.Topology.Homeomorph.Closure
-import TauCeti.Topology.Order.OrderClosed
 
 /-!
 # The boundary of the continuation and parametrized spaces in low dimension
@@ -165,7 +164,7 @@ private theorem lt_apply_of_mem (j₁ : (-c₁) ⁻¹' Iio ((-f₁) r)) : f₁ r
 
 /-- On an unbroken half-trajectory of `X₁` arriving at `r`, the point on the level `c₁ j₁` is the
 point of the `X₁`-orbit of its end on that level. -/
-private theorem lowerLevelPoint_eq_apply_of_mem_morseUnstableRecords_neg
+theorem lowerLevelPoint_eq_apply_of_mem_morseUnstableRecords_neg
     (hX₁ : IsAdaptedPseudoGradient f₁ X₁) (hf₁ : IsMorse 𝓘(ℝ, E) f₁)
     {j₁ : (-c₁) ⁻¹' Iio ((-f₁) r)} {v : M × ((-c₁) ⁻¹' Iio ((-f₁) r) → M)}
     (hv : v ∈ (hX₁.neg hf₁).morseUnstableRecords r (((-c₁) ⁻¹' Iio ((-f₁) r)).domRestrict (-c₁))) :
@@ -174,24 +173,6 @@ private theorem lowerLevelPoint_eq_apply_of_mem_morseUnstableRecords_neg
   rw [hX₁.lowerLevelPoint_eq_upperLevelPoint_neg hf₁
     ((hX₁.stableSet_eq_unstableSet_neg hf₁ r).symm ▸ hy) (lt_apply_of_mem j₁), hv j₁]
   simp only [Set.domRestrict_apply, Pi.neg_apply]
-
-omit [FiniteDimensional ℝ E] [T2Space M] in
-/-- Levels of the two families just below `f₀ p` and just above `f₁ r`: the level `c₀ j₀` lies
-above every critical value of `f₀` below `f₀ p`, and the level `c₁ j₁` below every critical value
-of `f₁` above `f₁ r`. -/
-private theorem exists_levels (hf₀ : IsMorse 𝓘(ℝ, E) f₀) (hf₁ : IsMorse 𝓘(ℝ, E) f₁)
-    (hdense₀ : Iio (f₀ p) ⊆ closure (range c₀)) (hdense₁ : Ioi (f₁ r) ⊆ closure (range c₁)) :
-    ∃ (j₀ : c₀ ⁻¹' Iio (f₀ p)) (j₁ : (-c₁) ⁻¹' Iio ((-f₁) r)),
-      (∀ x ∈ criticalPoints 𝓘(ℝ, E) f₀, f₀ x < f₀ p → f₀ x < c₀ j₀) ∧
-        ∀ x ∈ criticalPoints 𝓘(ℝ, E) f₁, f₁ r < f₁ x → c₁ j₁ < f₁ x := by
-  obtain ⟨c, hcp, hgap⟩ := hf₀.exists_lt_forall_lt (f₀ p)
-  obtain ⟨c', hcr, hgap'⟩ := hf₁.exists_gt_forall_gt (f₁ r)
-  obtain ⟨i₀, hi₀⟩ := exists_mem_Ioo_of_Ioo_subset_closure_range hcp (Ioo_subset_Iio_self.trans
-    hdense₀)
-  obtain ⟨i₁, hi₁⟩ := exists_mem_Ioo_of_Ioo_subset_closure_range hcr (Ioo_subset_Ioi_self.trans
-    hdense₁)
-  exact ⟨⟨i₀, hi₀.2⟩, ⟨i₁, neg_lt_neg hi₁.1⟩, fun x hx hxp ↦ (hgap x hx hxp).trans hi₀.1,
-    fun x hx hrx ↦ hi₁.2.trans (hgap' x hx hrx)⟩
 
 end Levels
 
@@ -570,7 +551,8 @@ theorem isCollared_morseContinuationSpaceBoundary [Countable ι]
     IsCollared (Subtype.val : hX₀.morseContinuationSpaceBoundary (.id M) hX₁ hf₁ c₀ c₁ p r →
       hX₀.morseContinuationSpace (.id M) hX₁ hf₁ c₀ c₁ p r) := by
   -- Two levels of the families, just below `f₀ p` and just above `f₁ r`.
-  obtain ⟨j₀, j₁, hgap₀, hgap₁⟩ := exists_levels hf₀ hf₁ hdense₀ hdense₁
+  obtain ⟨j₀, hgap₀⟩ := hf₀.exists_mem_preimage_Iio_forall_lt_of_subset_closure_range hdense₀
+  obtain ⟨j₁, hgap₁⟩ := hf₁.exists_mem_preimage_neg_Iio_forall_gt_of_subset_closure_range hdense₁
   -- Transport the collar of the records of broken configurations along the reading of the levels.
   obtain ⟨Ψ, -, hΨB⟩ := h.exists_homeomorph_morseContinuationSpace_closure_pairRecords h₀ h₁ hf₀
     hc₀ hc₁ hind hgap₀ hgap₁
@@ -1004,7 +986,8 @@ theorem isCollared_morseParametrizedSpaceBoundary [Countable ι]
     IsCollared (Subtype.val : hX₀.morseParametrizedSpaceBoundary Φ hX₁ hf₁ c₀ c₁ p r →
       hX₀.morseParametrizedSpace Φ hX₁ hf₁ c₀ c₁ p r) := by
   -- Two levels of the families, just below `f₀ p` and just above `f₁ r`.
-  obtain ⟨j₀, j₁, hgap₀, hgap₁⟩ := exists_levels hf₀ hf₁ hdense₀ hdense₁
+  obtain ⟨j₀, hgap₀⟩ := hf₀.exists_mem_preimage_Iio_forall_lt_of_subset_closure_range hdense₀
+  obtain ⟨j₁, hgap₁⟩ := hf₁.exists_mem_preimage_neg_Iio_forall_gt_of_subset_closure_range hdense₁
   -- Transport the collar of the records of the ends along the reading of the levels.
   obtain ⟨Θ, -, hΘB⟩ := h.exists_homeomorph_morseParametrizedSpace_closure_parametrizedRecords
     h₀ h₁ hf₀ hΦF hF hG hGF hFG hedge hc₀ hc₁ hind hgap₀ hgap₁
@@ -1024,7 +1007,8 @@ theorem finite_morseParametrizedSpaceBoundary [Countable ι]
     (hdense₀ : Iio (f₀ p) ⊆ closure (range c₀)) (hdense₁ : Ioi (f₁ r) ⊆ closure (range c₁))
     (hind : manifoldMorseIndex 𝓘(ℝ, E) f₀ p = manifoldMorseIndex 𝓘(ℝ, E) f₁ r) :
     (hX₀.morseParametrizedSpaceBoundary Φ hX₁ hf₁ c₀ c₁ p r).Finite := by
-  obtain ⟨j₀, j₁, hgap₀, hgap₁⟩ := exists_levels hf₀ hf₁ hdense₀ hdense₁
+  obtain ⟨j₀, hgap₀⟩ := hf₀.exists_mem_preimage_Iio_forall_lt_of_subset_closure_range hdense₀
+  obtain ⟨j₁, hgap₁⟩ := hf₁.exists_mem_preimage_neg_Iio_forall_gt_of_subset_closure_range hdense₁
   obtain ⟨Θ, -, hΘB⟩ := h.exists_homeomorph_morseParametrizedSpace_closure_parametrizedRecords
     h₀ h₁ hf₀ hΦF hF hG hGF hFG hedge hc₀ hc₁ hind hgap₀ hgap₁
   -- The reading carries the boundary injectively into the finitely many records of the ends.

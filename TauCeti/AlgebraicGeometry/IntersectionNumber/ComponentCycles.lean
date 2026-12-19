@@ -20,14 +20,29 @@ one-cycles on the special fibre.
 vector to this cycle, including negative coefficients.
 
 The vertical-cycle pairing with the line bundle of another vertical divisor is computed by
-the special-fibre intersection matrix. Thus the matrix's negative semidefiniteness and its
-description of isotropic vectors apply to actual intersections of vertical divisors and cycles.
-The total space need not be a scheme over the residue field.
+the special-fibre intersection matrix. The total space need not be a scheme over the residue field.
+On a proper regular model this makes the pairing of vertical divisors with vertical one-cycles a
+symmetric bilinear form whose self-intersections `D²` are nonpositive. When the special fibre is
+connected, `D² = 0` exactly for the rational multiples of the special fibre, and these are also
+exactly the vertical divisors pairing to zero with every vertical one-cycle.
+
+## Main results
+
+* `AlgebraicGeometry.Scheme.Hom.verticalCycleIntersectionNumber_eq_dotProduct`: the pairing of the
+  divisor `Σⱼ wⱼ Cⱼ` with the cycle `Σᵢ vᵢ Cᵢ` is `vᵀ A w` for the intersection matrix `A`.
+* `AlgebraicGeometry.Scheme.Hom.verticalCycleIntersectionNumber_comm`: the pairing of vertical
+  divisors is symmetric.
+* `AlgebraicGeometry.Scheme.Hom.verticalCycleIntersectionNumber_self_nonpos`: `D² ≤ 0`.
+* `AlgebraicGeometry.Scheme.Hom.verticalCycleIntersectionNumber_self_eq_zero_iff`: for a connected
+  special fibre, `D² = 0` exactly when `D` is a rational multiple of the special fibre.
+* `AlgebraicGeometry.Scheme.Hom.forall_verticalCycleIntersectionNumber_eq_zero_iff`: for a
+  connected special fibre, the radical of the pairing consists of the rational multiples of the
+  special fibre.
 
 ## References
 
-* Q. Liu, *Algebraic Geometry and Arithmetic Curves*, Section 9.1.
-* The Stacks Project, Section 55.9, Tag 0C5Y.
+* Q. Liu, *Algebraic Geometry and Arithmetic Curves*, Section 9.1, Theorem 9.1.23.
+* The Stacks Project, Section 55.9, Tags 0C5Y and 0C5X.
 -/
 
 public section
@@ -159,6 +174,8 @@ theorem specialFiberComponentCycleLinear_injective :
           ⟨closure {((i : CodimensionOnePoint X) : X)}, isClosed_closure⟩).subscheme))) h
   simpa only [specialFiberComponentCycleLinear_coeff] using hcoeff
 
+section ProperSpecialFiber
+
 variable [IsProper ((specialFiber R toBase).left ↘ Spec (.of (ResidueField R)))]
 
 omit hdim in
@@ -241,5 +258,97 @@ theorem verticalCycleIntersectionNumber_eq_dotProduct (v w) :
   apply Finset.sum_congr rfl
   intro j _
   exact mul_comm _ _
+
+end ProperSpecialFiber
+
+variable [TauCeti.AlgebraicGeometry.IsRegular X]
+
+/-- Over the integers, the intersection matrix is its own integer cast. -/
+private theorem specialFiberIntersectionMatrix_map_intCast :
+    (toBase.specialFiberIntersectionMatrix hη).map (Int.cast : ℤ → ℤ) =
+      toBase.specialFiberIntersectionMatrix hη :=
+  Matrix.ext fun _ _ ↦ Int.cast_id
+
+section Pairing
+
+variable [IsProper toBase] (hX : ∀ x : X, coheight x ≤ 2)
+include hX
+
+/-- **The intersection pairing of vertical divisors is symmetric.** Let `X` be a regular
+Noetherian integral scheme, proper over a local ring `R` of dimension at most one, with all points
+of codimension at most two, generic point away from the closed point, and one-dimensional
+special-fibre components `Cᵢ`. For vertical
+divisors `D = Σᵢ vᵢ Cᵢ` and `E = Σᵢ wᵢ Cᵢ`, pairing the line bundle `𝒪_X(E)` with the one-cycle
+of `D` gives the same integer as pairing `𝒪_X(D)` with the one-cycle of `E`: `(E · D) = (D · E)`.
+-/
+theorem verticalCycleIntersectionNumber_comm (v w) :
+    toBase.verticalCycleIntersectionNumber (toBase.verticalLineBundleLinear hη w)
+        (toBase.specialFiberComponentCycleLinear hη hdim v) =
+      toBase.verticalCycleIntersectionNumber (toBase.verticalLineBundleLinear hη v)
+        (toBase.specialFiberComponentCycleLinear hη hdim w) := by
+  have h₁ := toBase.finiteDimensional_cohomology_one_subscheme_closure_singleton hX
+  rw [verticalCycleIntersectionNumber_eq_dotProduct, verticalCycleIntersectionNumber_eq_dotProduct,
+    Matrix.dotProduct_mulVec, ← Matrix.mulVec_transpose,
+    (toBase.specialFiberIntersectionMatrix_isSymm hX hη h₁).eq, dotProduct_comm]
+
+variable [Flat toBase] {π : R} (hπ : maximalIdeal R = Ideal.span {π})
+include hπ
+
+/-- **Vertical divisors have nonpositive self-intersection.** Under the hypotheses of
+`AlgebraicGeometry.Scheme.Hom.verticalCycleIntersectionNumber_comm`, if moreover `X` is flat over
+`R` and the maximal ideal of `R` is principal, then every vertical divisor `D = Σᵢ vᵢ Cᵢ`, with
+integer coefficients of either sign, has `D² = (𝒪_X(D) · D) ≤ 0`
+([Stacks, Tag 0C5X](https://stacks.math.columbia.edu/tag/0C5X); Liu, Theorem 9.1.23). -/
+theorem verticalCycleIntersectionNumber_self_nonpos (v) :
+    toBase.verticalCycleIntersectionNumber (toBase.verticalLineBundleLinear hη v)
+        (toBase.specialFiberComponentCycleLinear hη hdim v) ≤ 0 := by
+  have h₁ := toBase.finiteDimensional_cohomology_one_subscheme_closure_singleton hX
+  rw [verticalCycleIntersectionNumber_eq_dotProduct,
+    ← toBase.specialFiberIntersectionMatrix_map_intCast hη]
+  exact toBase.dotProduct_mulVec_specialFiberIntersectionMatrix_nonpos hX hη h₁ hπ v
+
+/-- **The vertical divisors of self-intersection zero.** Under the hypotheses of
+`AlgebraicGeometry.Scheme.Hom.verticalCycleIntersectionNumber_self_nonpos`, if the special fibre
+is connected then a vertical divisor `D = Σᵢ vᵢ Cᵢ` has `D² = 0` exactly when its coefficients are
+proportional to the multiplicities `mᵢ` of the components, `mⱼ vᵢ = mᵢ vⱼ` for all `i` and `j`,
+that is, when `D` is a rational multiple of the special fibre `Σᵢ mᵢ Cᵢ`
+([Stacks, Tag 0C5X](https://stacks.math.columbia.edu/tag/0C5X); Liu, Theorem 9.1.23). -/
+theorem verticalCycleIntersectionNumber_self_eq_zero_iff
+    (hconn : _root_.IsPreconnected (toBase ⁻¹' {closedPoint R})) (v) :
+    toBase.verticalCycleIntersectionNumber (toBase.verticalLineBundleLinear hη v)
+        (toBase.specialFiberComponentCycleLinear hη hdim v) = 0 ↔
+      ∀ i j : (toBase.finite_setOf_base_eq_closedPoint
+          (toBase.maximalIdeal_ne_bot_of_base_ne_closedPoint hη) hη).toFinset,
+        (toBase.specialFiberMultiplicity π j : ℤ) * v i =
+          toBase.specialFiberMultiplicity π i * v j := by
+  have h₁ := toBase.finiteDimensional_cohomology_one_subscheme_closure_singleton hX
+  rw [verticalCycleIntersectionNumber_eq_dotProduct,
+    ← toBase.specialFiberIntersectionMatrix_map_intCast hη]
+  simpa only [Int.cast_natCast] using
+    toBase.dotProduct_mulVec_specialFiberIntersectionMatrix_eq_zero_iff hX hη h₁ hπ hconn v
+
+/-- **The radical of the intersection pairing on vertical divisors.** Under the hypotheses of
+`AlgebraicGeometry.Scheme.Hom.verticalCycleIntersectionNumber_self_nonpos`, if the special fibre
+is connected then a vertical divisor `D = Σᵢ vᵢ Cᵢ` meets every vertical one-cycle `Σᵢ wᵢ Cᵢ` with
+intersection number zero exactly when it is a rational multiple of the special fibre: its
+coefficients satisfy `mⱼ vᵢ = mᵢ vⱼ` for all `i` and `j`. By
+`AlgebraicGeometry.Scheme.Hom.verticalCycleIntersectionNumber_comm`, the same holds with the roles
+of the divisor and the cycle exchanged. -/
+theorem forall_verticalCycleIntersectionNumber_eq_zero_iff
+    (hconn : _root_.IsPreconnected (toBase ⁻¹' {closedPoint R})) (v) :
+    (∀ w, toBase.verticalCycleIntersectionNumber (toBase.verticalLineBundleLinear hη v)
+        (toBase.specialFiberComponentCycleLinear hη hdim w) = 0) ↔
+      ∀ i j : (toBase.finite_setOf_base_eq_closedPoint
+          (toBase.maximalIdeal_ne_bot_of_base_ne_closedPoint hη) hη).toFinset,
+        (toBase.specialFiberMultiplicity π j : ℤ) * v i =
+          toBase.specialFiberMultiplicity π i * v j := by
+  have h := toBase.specialFiberIntersectionMatrix_mulVec_eq_zero_iff hX hη hπ hconn v
+  simp only [specialFiberIntersectionMatrix_map_intCast] at h
+  simp only [verticalCycleIntersectionNumber_eq_dotProduct, ← h]
+  refine ⟨fun hw ↦ funext fun i ↦ ?_, fun hv w ↦ by rw [hv, dotProduct_zero]⟩
+  classical
+  simpa using hw (Pi.single i 1)
+
+end Pairing
 
 end AlgebraicGeometry.Scheme.Hom

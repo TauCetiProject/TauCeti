@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.InnerProductSpace.LeastSquares.Basic
 public import TauCeti.Analysis.Matrix.Normal
 public import TauCeti.LinearAlgebra.Matrix.Krylov
+import TauCeti.Algebra.Polynomial.DivX
 import TauCeti.LinearAlgebra.Matrix.Nonsingular.Inverse
 
 /-!
@@ -182,17 +183,12 @@ theorem IsGMRESIterate.norm_sub_mulVec_le_norm_aeval_mulVec (hx : IsGMRESIterate
     {p : 𝕜[X]} (hpk : p.natDegree ≤ k) (hp0 : p.eval 0 = 1) :
     ‖WithLp.toLp 2 (b - A *ᵥ x)‖ ≤ ‖WithLp.toLp 2 (aeval A p *ᵥ (b - A *ᵥ x₀))‖ := by
   -- Write `p = 1 - X q` with `q = -p.divX` of degree less than `k`.
-  have hp : 1 - X * -p.divX = p := by
-    conv_rhs => rw [← X_mul_divX_add p]
-    simp [coeff_zero_eq_eval_zero, hp0, add_comm]
   have hq : (-p.divX).degree < k := by
-    rw [degree_neg, degree_lt_iff_coeff_zero]
-    intro m hm
-    rw [coeff_divX]
-    exact coeff_eq_zero_of_natDegree_lt (by omega)
+    rw [degree_neg]
+    exact degree_divX_lt_of_natDegree_le hpk
   have hy := hx.2 (x₀ + aeval A (-p.divX) *ᵥ (b - A *ᵥ x₀))
     (by simpa using aeval_mulVec_mem_krylov (A := A) (r := b - A *ᵥ x₀) hq)
-  rwa [sub_mulVec_add, sub_mulVec_aeval_mulVec, hp] at hy
+  rwa [sub_mulVec_add, sub_mulVec_aeval_mulVec, X_mul, one_sub_neg_divX_mul_X hp0] at hy
 
 /-- **The bound for normal matrices.** Let `A` be a normal complex matrix and `x` a `k`-th
 minimal residual iterate. If a polynomial `p` of degree at most `k` with `p(0) = 1` satisfies

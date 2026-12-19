@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Data.ZMod.Basic
-public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Orientation.Corners
+public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Orientation.Corners.Basic
 
 /-!
 # Reduction of the orientation local system modulo `2`

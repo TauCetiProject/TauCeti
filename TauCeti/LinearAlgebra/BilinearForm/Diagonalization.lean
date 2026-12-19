@@ -130,17 +130,12 @@ theorem iIsOrtho.equivalent_weightedSumSquares
     B.toQuadraticMap.Equivalent
       (QuadraticMap.weightedSumSquares R (fun i ↦ B (b i) (b i))) := by
   refine ⟨{ b.equivFun with map_app' := fun x ↦ ?_ }⟩
-  have hx : B x x = ∑ i, b.repr x i * (b.repr x i * B (b i) (b i)) := by
-    calc B x x = B (∑ i, b.repr x i • b i) x := by rw [b.sum_repr]
-      _ = _ := by
-        rw [map_sum, LinearMap.sum_apply]
-        exact Finset.sum_congr rfl fun i _ ↦ by
-          rw [map_smul, LinearMap.smul_apply, hb.apply_basis_left, smul_eq_mul]
-  simp only [QuadraticMap.weightedSumSquares_apply, BilinMap.toQuadraticMap_apply, hx]
+  simp only [QuadraticMap.weightedSumSquares_apply, BilinMap.toQuadraticMap_apply,
+    hb.apply_self_eq_sum_sq x]
   exact Finset.sum_congr rfl fun i _ ↦ by
     simp only [LinearMap.toFun_eq_coe, LinearEquiv.coe_toLinearMap, Module.Basis.equivFun_apply,
       smul_eq_mul]
-    ring
+    rw [mul_comm, pow_two]
 
 open LinearMap (BilinForm)
 open Module

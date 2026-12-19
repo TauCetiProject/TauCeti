@@ -67,20 +67,10 @@ theorem baseChangeExp_mul_baseChangeExp_of_lie_eq
       baseChangeExp (ρ (ι R y)) M hMy v *
         baseChangeExp (ρ (ι R z)) M hMz ((c : A) * (u * v)) *
         baseChangeExp (ρ (ι R x)) M hMx u := by
-  have hcomm := mul_eq_mul_add_zsmul_of_lie_eq ρ hxy
-  have hxcz := (commute_of_lie_eq_zero ρ hxz).smul_right c
-  have hycz := (commute_of_lie_eq_zero ρ hyz).smul_right c
-  by_cases hx : IsNilpotent (ρ (ι R x))
-  · have hnil : IsNilpotent (ρ (ι R z)) := by
-      by_cases hc : c = 0
-      · exact hz hc
-      -- The commutator is nilpotent, and we can divide by c in the rational target.
-      have hcQ : (c : ℚ) ≠ 0 := Int.cast_ne_zero.mpr hc
-      have h := (Associative.isNilpotent_of_commutator_eq hcomm hxcz hycz hx).smul ((c : ℚ)⁻¹)
-      simpa only [← Int.cast_smul_eq_zsmul ℚ, inv_smul_smul₀ hcQ] using h
-    have hcM := fun n => Associative.dividedPower_zsmul_smul_mem c _ M (hMz n)
-    rw [← baseChangeExp_zsmul c M hMz hcM hnil]
-    exact baseChangeExp_mul_baseChangeExp_of_commutator_eq M hcomm hxcz hycz hMx hMy hcM u v
-  · rw [baseChangeExp_eq_zero_of_not_isNilpotent hx, zero_mul, mul_zero]
+  rw [← baseChangeExp_zsmul c M hMz hz]
+  exact baseChangeExp_mul_baseChangeExp_of_commutator_eq M
+    (mul_eq_mul_add_zsmul_of_lie_eq ρ hxy)
+    ((commute_of_lie_eq_zero ρ hxz).smul_right c)
+    ((commute_of_lie_eq_zero ρ hyz).smul_right c) hMx hMy _ u v
 
 end TauCeti.UniversalEnvelopingAlgebra

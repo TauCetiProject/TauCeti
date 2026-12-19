@@ -46,6 +46,7 @@ of a basis vector `e` it does not use multiplies it by `a` and raises its size b
 * `TauCeti.fittingIdeal_zero_le_annihilator`: `Fitt₀(M) ≤ Ann(M)`.
 * `TauCeti.annihilator_mul_fittingIdeal_succ_le`: `Ann(M) · Fitt_{k + 1}(M) ≤ Fitt_k(M)`.
 * `TauCeti.annihilator_pow_mul_fittingIdeal_add_le`: `Ann(M) ^ j · Fitt_{j + k}(M) ≤ Fitt_k(M)`.
+* `Matrix.minorsIdeal_range_smul_one`: the maximal minors of `c • 1` generate `(c ^ card ι)`.
 
 ## References
 
@@ -328,5 +329,14 @@ theorem fittingIdeal_coker_zero_eq_span_det (A : Matrix ι ι R) :
     TauCeti.fittingIdeal R ((ι → R) ⧸ LinearMap.range A.mulVecLin) 0 = Ideal.span {A.det} := by
   exact A.fittingIdeal_zero_eq_span_det_of_ker_eq_range
     (Submodule.mkQ_surjective _) (Submodule.ker_mkQ _)
+
+/-- The maximal minors of the scalar matrix `c • 1` generate the principal ideal
+`(c ^ Fintype.card ι)`. -/
+theorem minorsIdeal_range_smul_one (c : R) :
+    (LinearMap.range (c • 1 : Matrix ι ι R).mulVecLin).minorsIdeal (Fintype.card ι) =
+      Ideal.span {c ^ Fintype.card ι} := by
+  nontriviality R
+  simpa [Matrix.det_mulVecLin, Matrix.det_smul] using
+    LinearMap.minorsIdeal_range_finrank_eq_span_det (c • 1 : Matrix ι ι R).mulVecLin
 
 end Matrix

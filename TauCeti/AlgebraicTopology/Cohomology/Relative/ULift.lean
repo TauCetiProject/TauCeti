@@ -17,7 +17,10 @@ integral constructions use the coefficients `ℤ`. For a topological pair `P`,
 `TopPair.uliftIntCoeffMap` changes both the chain coefficients and the values of `Hⁿ(P; ULift ℤ)`
 to `ℤ` along the isomorphism `ULift ℤ ≅ ℤ` (`TauCeti.uliftIntIso`). It is an isomorphism and
 commutes with the maps induced by maps of pairs
-(`TopPair.singularCohomologyMap_comp_uliftIntCoeffMap`).
+(`TopPair.singularCohomologyMap_comp_uliftIntCoeffMap`). Followed by the map to absolute
+cohomology, it agrees with reading only the values in `ℤ`, once the chains are read back with
+coefficients `ULift ℤ`
+(`TopPair.uliftIntCoeffMap_comp_singularCohomologyπ_comp_singularCohomologyChainCoefficientMap`).
 -/
 
 public section
@@ -64,6 +67,27 @@ theorem singularCohomologyMap_comp_uliftIntCoeffMap {P' : TopPair.{0}} (g : P �
   -- The two sides differ only in writing the coefficients `ℤ` of the last map as
   -- `𝟙_ (ModuleCat ℤ)` or as `ModuleCat.of ℤ ℤ`, which are equal by definition.
   rfl
+
+/-- **Integral coefficients and absolute cohomology.** Changing a class of `Hⁿ(P; ULift ℤ)` to
+integral coefficients, forgetting it to absolute cohomology and reading the chains back with
+coefficients `ULift ℤ` is forgetting it to absolute cohomology and reading its values in `ℤ`. -/
+@[reassoc]
+theorem uliftIntCoeffMap_comp_singularCohomologyπ_comp_singularCohomologyChainCoefficientMap :
+    P.uliftIntCoeffMap n ≫
+        P.singularCohomologyπ (𝟙_ (ModuleCat.{0} ℤ)) ℤ (𝟙_ (ModuleCat.{0} ℤ)) n ≫
+          P.fst.singularCohomologyChainCoefficientMap ℤ (ModuleCat.of ℤ ℤ) uliftIntIso.hom n =
+      P.singularCohomologyπ (ModuleCat.of ℤ (ULift.{0} ℤ)) ℤ (ModuleCat.of ℤ (ULift.{0} ℤ)) n ≫
+        P.fst.singularCohomologyValueMap ℤ uliftIntIso.hom n := by
+  rw [uliftIntCoeffMap_def, Category.assoc]
+  -- The coefficients `ℤ` are written `𝟙_ (ModuleCat ℤ)` in the statement and `ModuleCat.of ℤ ℤ` in
+  -- the lemma; they are equal by definition, but `rw` does not match one against the other.
+  erw [singularCohomologyπ_comp_singularCohomologyChainCoefficientMap P ℤ (ModuleCat.of ℤ ℤ)
+    uliftIntIso.hom n]
+  rw [homologyMap_linearYonedaObjMap_comp_singularCohomologyChainCoefficientMap_assoc P ℤ
+      uliftIntIso.hom uliftIntIso.hom n,
+    ← singularCohomologyChainCoefficientMap_comp_assoc, Iso.hom_inv_id,
+    singularCohomologyChainCoefficientMap_id, Category.id_comp,
+    ← singularCohomologyπ_comp_homologyMap_linearYonedaObjMap]
 
 /-- The change to integral coefficients is an isomorphism, with inverse the change back along
 `ℤ ≅ ULift ℤ`. -/

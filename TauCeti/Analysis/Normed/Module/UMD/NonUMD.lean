@@ -15,12 +15,14 @@ import TauCeti.Topology.ContinuousMap.ZeroAtInfty.Discrete
 import TauCeti.Analysis.Normed.Lp.Dual
 import TauCeti.Topology.ContinuousMap.ZeroAtInfty.Dual
 import Mathlib.Data.Nat.Log
+import Mathlib.Analysis.Normed.Lp.LpEquiv
 
 /-!
 # Supremum-norm blocks obstruct unconditional martingale differences
 
-The optimal real-sign cube constant of a finite supremum-norm space with `N` coordinates
-is at least `⌊log₂ N⌋ / 2`, at every nonzero exponent. Consequently a seminormed space containing
+The optimal cube constant of a finite real or complex scalar supremum-norm space with `N`
+coordinates is at least `⌊log₂ N⌋ / 2`, at every nonzero exponent. On a finite index, scalar
+`ℓ¹` has the same constant at the conjugate exponent. Consequently a seminormed space containing
 all finite real supremum-norm spaces with uniformly bounded distortion has infinite cube
 constant. Completeness of the ambient space is unnecessary.
 
@@ -61,12 +63,17 @@ theorem CubeBound.div_two_le_of_pow_le_card {ι : Type*} [Fintype ι]
   simpa only [paleyWalshProcess_finiteWordBits] using
     cubeBound_iff.mp (h.of_linearIsometry T) n v c hc
 
-/-- The optimal cube constant of a finite real supremum-norm space grows at least
+/-- The optimal cube constant of a finite real or complex supremum-norm space grows at least
 logarithmically with its number of coordinates. The empty index gives the lower bound zero. -/
-theorem log_div_two_le_beta_pi {ι : Type*} [Fintype ι] {p : ℝ≥0∞} (hp : p ≠ 0) :
-    (Nat.log 2 (Fintype.card ι) : ℝ≥0∞) / 2 ≤ beta ℝ (ι → ℝ) p := by
+theorem log_div_two_le_beta_pi {𝕜 ι : Type*} [RCLike 𝕜] [Fintype ι] {p : ℝ≥0∞} (hp : p ≠ 0) :
+    (Nat.log 2 (Fintype.card ι) : ℝ≥0∞) / 2 ≤ beta 𝕜 (ι → 𝕜) p := by
   by_cases hi : Fintype.card ι = 0
   · simp [hi]
+  -- The real space embeds isometrically, so it suffices to treat real scalars.
+  let L : (ι → ℝ) →ₗᵢ[ℝ] (ι → 𝕜) :=
+    { LinearMap.piMap (fun _ ↦ (RCLike.ofRealLI : ℝ →ₗᵢ[ℝ] 𝕜).toLinearMap) with
+      norm_map' x := by simp [Pi.norm_def, RCLike.ofRealLI_apply] }
+  refine le_trans ?_ ((L.beta_le p).trans beta_real_le)
   apply le_beta_iff.mpr
   intro C hC
   have h := hC.div_two_le_of_pow_le_card hp (Nat.pow_log_le_self 2 hi)
@@ -97,21 +104,19 @@ exponent, over either real or complex scalars. -/
 @[simp] theorem beta_zeroAtInfty_eq_top {𝕜 ι : Type*} [RCLike 𝕜] [TopologicalSpace ι]
     [DiscreteTopology ι] [Infinite ι] {p : ℝ≥0∞} (hp : p ≠ 0) :
     beta 𝕜 C₀(ι, 𝕜) p = ∞ := by
-  have hr : beta ℝ C₀(ι, 𝕜) p = ∞ := by
-    apply beta_eq_top_of_linfty_blocks hp 1
-    intro n
-    let e : Fin n ↪ ι := Fin.valEmbedding.trans (Infinite.natEmbedding ι)
-    have he : Topology.IsOpenEmbedding e :=
-      .of_continuous_injective_isOpenMap continuous_of_discreteTopology e.injective
-        (fun _ _ ↦ isOpen_discrete _)
-    let L : (Fin n → ℝ) →ₗᵢ[ℝ] (Fin n → 𝕜) :=
-      { LinearMap.piMap (fun _ ↦ (RCLike.ofRealLI : ℝ →ₗᵢ[ℝ] 𝕜).toLinearMap) with
-        norm_map' x := by simp [Pi.norm_def, RCLike.ofRealLI_apply] }
-    let T := ((ZeroAtInftyContinuousMap.extendZeroₗᵢ ℝ he).comp
-      (ZeroAtInftyContinuousMap.equivFunOnFintype ℝ 𝕜).symm.toLinearIsometry).comp L
-    refine ⟨T.toLinearMap, fun x ↦ ⟨(T.norm_map x).ge, ?_⟩⟩
-    simp
-  exact top_unique (hr.symm.trans_le beta_real_le)
+  refine ENNReal.eq_top_of_forall_nnreal_le fun r ↦ ?_
+  obtain ⟨n, hn⟩ := exists_nat_ge (r * 2)
+  -- The supremum-norm space on `2 ^ n` points embeds isometrically by extension by zero.
+  let e : Fin (2 ^ n) ↪ ι := Fin.valEmbedding.trans (Infinite.natEmbedding ι)
+  have he : Topology.IsOpenEmbedding e :=
+    .of_continuous_injective_isOpenMap continuous_of_discreteTopology e.injective
+      (fun _ _ ↦ isOpen_discrete _)
+  let T := (ZeroAtInftyContinuousMap.extendZeroₗᵢ 𝕜 he).comp
+    (ZeroAtInftyContinuousMap.equivFunOnFintype 𝕜 𝕜).symm.toLinearIsometry
+  refine le_trans ?_ ((log_div_two_le_beta_pi hp).trans (T.beta_le p))
+  rw [Fintype.card_fin, Nat.log_pow one_lt_two,
+    ENNReal.le_div_iff_mul_le (.inl two_ne_zero) (.inl ENNReal.ofNat_ne_top)]
+  exact_mod_cast hn
 
 /-- Bounded scalar families on an infinite index have infinite cube constant at every
 nonzero exponent, over either real or complex scalars. -/
@@ -121,6 +126,13 @@ nonzero exponent, over either real or complex scalars. -/
   have : DiscreteTopology ι := ⟨rfl⟩
   exact top_unique ((beta_zeroAtInfty_eq_top (𝕜 := 𝕜) (ι := ι) hp).symm.trans_le
     ((ZeroAtInftyContinuousMap.toLpInfty 𝕜).beta_le p))
+
+/-- On a finite index, scalar `ℓ¹` and the scalar supremum-norm space have the same optimal
+cube constant at conjugate exponents, over either real or complex scalars. -/
+theorem beta_lp_one_eq_beta_pi {𝕜 ι : Type*} [RCLike 𝕜] [Fintype ι] {p q : ℝ≥0∞}
+    [p.HolderConjugate q] : beta 𝕜 (lp (fun _ : ι ↦ 𝕜) 1) q = beta 𝕜 (ι → 𝕜) p := by
+  rw [← beta_dual (q := p), ← (lp.dualEquiv 𝕜 ι ∞ 1 (by simp)).beta_eq p]
+  exact ((lpPiLpₗᵢ (fun _ : ι ↦ 𝕜) 𝕜).trans (PiLp.equivₗᵢ (𝕜 := 𝕜) _)).beta_eq p
 
 /-- Absolutely summable scalar families on an infinite index have infinite cube constant
 for every exponent from one through infinity, over either real or complex scalars. -/

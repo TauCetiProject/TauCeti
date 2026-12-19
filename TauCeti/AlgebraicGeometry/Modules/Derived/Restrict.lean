@@ -26,6 +26,8 @@ derived categories; the following comparisons identify iterated restrictions wit
   comparison `(K|_Y)|_X ≅ K|_X` induced by `Scheme.Modules.restrictFunctorComp` and
   `Scheme.Modules.restrictFunctorCongr`, with its values on complexes, on complexes in the
   homotopy category, and on sheaves placed in one degree.
+* `Scheme.Hom.restrictIsoDerivedRestrict`: an isomorphism `P ≅ E|_Y` of a complex with a derived
+  restriction restricts along `X ⟶ Y` to an isomorphism `P|_X ≅ E|_X`.
 * `Scheme.derivedRestrictId X`: derived restriction along the identity of `X` is the identity.
 * `Scheme.Hom.derivedRestrictComp_associativity`: for three composable open immersions the two
   comparisons of the threefold restriction with the restriction along the composite agree;
@@ -174,6 +176,20 @@ instance : NatTrans.CommShift (derivedRestrictComp f g h w).hom ℤ := by
   infer_instance
 
 end
+
+/-- For open immersions `g : Y ⟶ Z`, `φ : X ⟶ Y` and `k : X ⟶ Z` with `φ ≫ g = k`, an
+isomorphism of a complex `P` with the derived restriction of `E` along `g` restricts along `φ`
+to an isomorphism of `P|_X` with the derived restriction of `E` along `k`: the composite of
+`Functor.mapDerivedCategoryFactors`, the derived restriction of the given isomorphism, and
+`derivedRestrictComp`. -/
+noncomputable def restrictIsoDerivedRestrict (g : Y ⟶ Z) [IsOpenImmersion g] (φ : X ⟶ Y)
+    [IsOpenImmersion φ] (k : X ⟶ Z) [IsOpenImmersion k] (hk : φ ≫ g = k)
+    {E : DerivedCategory Z.Modules} {P : CochainComplex Y.Modules ℤ}
+    (e : Q.obj P ≅ g.derivedRestrict.obj E) :
+    Q.obj (((Modules.restrictFunctor φ).mapHomologicalComplex (.up ℤ)).obj P) ≅
+      k.derivedRestrict.obj E :=
+  ((Modules.restrictFunctor φ).mapDerivedCategoryFactors.app P).symm ≪≫
+    φ.derivedRestrict.mapIso e ≪≫ (derivedRestrictComp φ g k hk).app E
 
 /-- Associativity of the comparisons of derived restrictions: for open immersions
 `f : X ⟶ Y`, `g : Y ⟶ Z`, `h : Z ⟶ T`, the comparison `((K|_Z)|_Y)|_X ≅ K|_X` built by first

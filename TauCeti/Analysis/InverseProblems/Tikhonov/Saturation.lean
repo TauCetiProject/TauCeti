@@ -52,15 +52,6 @@ namespace TauCeti
 
 variable (K : X →L[𝕜] Y)
 
-/-- The exact-data error `w = R_α K x - x` of Tikhonov regularization solves
-`α w + K* K w = -α x`, whenever `α I + K* K` is invertible. -/
-theorem smul_add_adjoint_apply_tikhonov_sub {α : ℝ}
-    (hA : IsUnit ((α : 𝕜) • (1 : X →L[𝕜] X) + adjoint K ∘L K)) (x : X) :
-    (α : 𝕜) • (tikhonov K α (K x) - x) + adjoint K (K (tikhonov K α (K x) - x)) =
-      -((α : 𝕜) • x) := by
-  rw [smul_sub, map_sub, map_sub, ← smul_tikhonov_add_adjoint_apply K hA (K x)]
-  abel
-
 /-- For `α > 0`, `z_α = α⁻¹ (x - R_α K x)` solves `α z_α + K* K z_α = x`: it is
 `(α + K* K)⁻¹ x`. -/
 theorem smul_add_adjoint_apply_inv_smul_sub_tikhonov {α : ℝ} (hα : 0 < α) (x : X) :

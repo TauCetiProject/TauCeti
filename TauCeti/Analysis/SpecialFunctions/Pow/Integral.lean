@@ -160,6 +160,18 @@ theorem lintegral_ofReal_rpow_Ioo (hs : -1 < s) {a : ℝ} (ha : 0 ≤ a) :
     ← intervalIntegral.integral_of_le ha, integral_rpow (Or.inl hs), Real.zero_rpow hs1.ne',
     sub_zero]
 
+/-- The lower integral over `(0, a)` of `ENNReal.ofReal (t ^ b) ^ p`, for real exponents
+`b` and `p`, is `a ^ (b * p + 1) / (b * p + 1)` when `-1 < b * p` and `0 ≤ a`. -/
+theorem lintegral_ofReal_rpow_rpow_Ioo {b p a : ℝ} (h : -1 < b * p) (ha : 0 ≤ a) :
+    ∫⁻ t in Ioo (0 : ℝ) a, ENNReal.ofReal (t ^ b) ^ p =
+      ENNReal.ofReal (a ^ (b * p + 1) / (b * p + 1)) := by
+  calc _ = ∫⁻ t in Ioo (0 : ℝ) a, ENNReal.ofReal (t ^ (b * p)) := by
+        apply setLIntegral_congr_fun measurableSet_Ioo
+        intro t ht
+        dsimp only
+        rw [ENNReal.ofReal_rpow_of_pos (Real.rpow_pos_of_pos ht.1 _), ← Real.rpow_mul ht.1.le]
+    _ = _ := lintegral_ofReal_rpow_Ioo h ha
+
 /-- The lower integral of `t ^ s` over a bounded interval `(0, a)` diverges for `s ≤ -1` and
 `0 < a`: the power is not integrable at the origin. Together with
 `TauCeti.lintegral_ofReal_rpow_Ioo` this says that the integral is finite exactly when `-1 < s`. -/
