@@ -6,21 +6,30 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.AlgebraicTopology.SimplicialSet.Dimension
+public import TauCeti.AlgebraicTopology.Quasicategory.HasLimits
 public import TauCeti.AlgebraicTopology.Quasicategory.Limit.Basic
 import Mathlib.AlgebraicTopology.SimplicialSet.Monomorphisms
 import TauCeti.AlgebraicTopology.Quasicategory.Limit.Coproduct
 import TauCeti.AlgebraicTopology.Quasicategory.Limit.ShapePushout
+import TauCeti.AlgebraicTopology.Quasicategory.Limit.Telescope
 import TauCeti.AlgebraicTopology.SimplicialSet.Skeleton
 
 /-!
-# Colimits of bounded-dimensional simplicial diagrams
+# Colimits from pushouts and coproducts
 
 In a quasicategory with pushouts and coproducts indexed by `w`-small types, every diagram on a
-finite-dimensional simplicial set whose simplices form a `w`-small type has a colimit. The
-indexing universe `w` is independent of the target's universe.
-The skeletal induction uses the pushout attaching all the cells of one dimension at once.
-The comparison of colimits across that pushout and across coproducts of shapes follows
-Lurie, *Higher Topos Theory*, Proposition 4.4.2.6.
+simplicial set whose simplices form a `w`-small type has a colimit (`SSet.exists_isColimit`), so
+the quasicategory has colimits of size `w`
+(`SSet.hasColimitsOfSize_of_pushouts_and_coproducts`). The indexing universe `w` is independent of
+the target's universe.
+
+The skeletal induction uses the pushout attaching all the cells of one dimension at once, and
+gives the colimits of the bounded-dimensional diagrams (`SSet.exists_isColimit_of_hasDimensionLT`).
+For a shape of unbounded dimension, the colimits of the restrictions to the skeleta form a mapping
+telescope, whose diagram of cone points is indexed by the infinite spine, of dimension `< 2`
+(`SSet.coslice.exists_isColimit_of_iSup_eq_top`).
+The comparison of colimits across that pushout, across coproducts of shapes and along the
+telescope follows Lurie, *Higher Topos Theory*, Proposition 4.4.2.6.
 -/
 
 public section
@@ -115,5 +124,35 @@ theorem exists_isColimit_of_hasDimensionLT [Small.{w} (Σ m : ℕ, K _⦋m⦌)] 
   rw [skeleton_eq_top_of_hasDimensionLT] at h
   exact (coslice.exists_isColimit_iff_of_isIso (Subcomplex.topIso K).hom (𝟙 X)
     (by simp only [Subcomplex.topIso_hom, Category.comp_id])).1 h
+
+include hpush hsum in
+/-- **Colimits from pushouts and coproducts** (HTT, Proposition 4.4.2.6). In a quasicategory with
+pushouts and `w`-small coproducts, every diagram on a `w`-small simplicial set has a colimit. -/
+theorem exists_isColimit [Small.{w} (Σ m : ℕ, K _⦋m⦌)] (p : K ⟶ X) :
+    ∃ c, coslice.IsColimit p c :=
+  -- The restrictions to the skeleta have colimits, and so does the diagram of their cone points,
+  -- indexed by the infinite spine of dimension `< 2`.
+  coslice.exists_isColimit_of_iSup_eq_top K.iSup_skeleton
+    (fun n ↦ exists_isColimit_skeleton hpush hsum n p)
+    (fun s ↦ exists_isColimit_of_hasDimensionLT hpush hsum 2 s)
+
+end SSet
+
+namespace SSet
+
+/-- **A quasicategory with pushouts and `w`-small coproducts has all colimits of size `w`**
+(HTT, Proposition 4.4.2.6). -/
+theorem hasColimitsOfSize_of_pushouts_and_coproducts {C : SSet.{max w u}} [Quasicategory C]
+    (hpush : ∀ (q : (Λ[2, 0] : SSet.{max w u}) ⟶ C), ∃ c, coslice.IsColimit q c)
+    (hsum : ∀ (I : Type (max w u)) [Small.{w} I]
+      (q : (∐ fun _ : I ↦ (Δ[0] : SSet.{max w u})) ⟶ C), ∃ c, coslice.IsColimit q c) :
+    C.HasColimitsOfSize.{w} :=
+  ⟨fun K p ↦
+    -- `uliftFunctor` applies `ULift` levelwise, so its `m`-simplices are by definition
+    -- `ULift (K _⦋m⦌)`, which `Equiv.ulift` identifies with the `w`-small `K _⦋m⦌`.
+    have : Small.{w} (Σ m : ℕ, (uliftFunctor.{u}.obj K) _⦋m⦌) :=
+      small_map (Equiv.sigmaCongrRight fun m ↦
+        (Equiv.ulift : (uliftFunctor.{u}.obj K) _⦋m⦌ ≃ K _⦋m⦌))
+    exists_isColimit hpush hsum p⟩
 
 end SSet

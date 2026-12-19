@@ -59,9 +59,9 @@ operator.
   multiplies the volume by `det f`; `LinearMap.sesqVolume_comp`: precomposing the first argument
   multiplies it by `σ (det f)`; `LinearMap.sesqVolume_smul`: scaling the form by `c` multiplies
   it by `c ^ n`.
-* `LinearMap.apply_det_mul_det_of_apply_eq_mul`: **the determinant norm identity**: a similitude
-  `g` with multiplier `ν` of a form whose volume is not a zero divisor has
-  `σ (det g) * det g = ν ^ finrank R M`.
+* `LinearMap.apply_det_mul_det_of_similitude`: **the determinant norm identity**: a similitude
+  `g` with multiplier `ν` of a form whose volume is right regular has
+  `σ (det g) * det g = ν ^ finrank R M • 1`. The multiplier may come from any monoid acting on `R`.
 * `LinearMap.isUnit_sesqVolume_iff`, `LinearMap.sesqVolume_ne_zero_iff`: the volume is
   invertible exactly when the Gram matrix of a basis is.
 * `LinearMap.IsSymm.apply_sesqVolume`: the volume of a Hermitian form is fixed by `σ`.
@@ -69,7 +69,7 @@ operator.
 ## References
 
 * A. Ichino and K. Prasanna, *Hodge classes and the Jacquet–Langlands correspondence*, §5.1
-  and §5.2, Definition 5.2.
+  and §5.2, Proposition 5.1 and Definition 5.2.
 -/
 
 public section
@@ -209,18 +209,23 @@ theorem apply_det_mul_det_mul_sesqVolume_of_apply_eq_mul [Module.Free R M]
   rw [← this]
   ring
 
-/-- **The determinant norm identity for similitudes.** If an endomorphism `g` of a finite free
-module scales `B` by `ν`, that is `B (g x) (g y) = ν * B x y`, and the volume of `B` is not a zero
-divisor, then `σ (det g) * det g = ν ^ finrank R M`. Over a field the hypothesis says that the
-Gram matrix of `B` in a basis is invertible (`LinearMap.sesqVolume_ne_zero_iff`); for a Hermitian
+/-- **The determinant norm identity for similitudes.** If an endomorphism `f` of a finite free
+module scales `H` by `ν`, that is `H (f x) (f y) = ν • H x y`, and the volume of `H` is right
+regular, then `σ (det f) * det f = ν ^ finrank R M • 1`. Over a field the hypothesis says that the
+Gram matrix of `H` in a basis is invertible (`LinearMap.sesqVolume_ne_zero_iff`); for a Hermitian
 form over a quadratic extension `E/F` with Galois involution `σ`, this is
-`N_{E/F} (det g) = ν ^ finrank E M`. -/
-theorem apply_det_mul_det_of_apply_eq_mul [Module.Free R M] {B : M →ₛₗ[σ] M →ₗ[R] R}
-    {g : M →ₗ[R] M} {ν : R} (hg : ∀ x y, B (g x) (g y) = ν * B x y)
-    {d : ⋀[R]^(Module.finrank R M) M ≃ₗ[R] R} (hd : B.sesqVolume d ∈ nonZeroDivisors R) :
-    σ (LinearMap.det g) * LinearMap.det g = ν ^ Module.finrank R M :=
-  (mul_cancel_right_mem_nonZeroDivisors hd).1
-    (apply_det_mul_det_mul_sesqVolume_of_apply_eq_mul hg d)
+`N_{E/F} (det f) = ν ^ finrank E M`. The multiplier may come from any monoid acting on `R`. -/
+theorem apply_det_mul_det_of_similitude [Module.Free R M] {H : M →ₛₗ[σ] M →ₗ[R] R}
+    {vol : ⋀[R]^(Module.finrank R M) M ≃ₗ[R] R} (hvol : IsRightRegular (H.sesqVolume vol))
+    {S : Type*} [Monoid S] [DistribMulAction S R] [IsScalarTower S R R]
+    {f : M →ₗ[R] M} {ν : S} (hf : ∀ x y, H (f x) (f y) = ν • H x y) :
+    σ (LinearMap.det f) * LinearMap.det f = ν ^ Module.finrank R M • (1 : R) := by
+  rw [mul_comm]
+  apply hvol
+  have h := sesqExteriorPower_map_map_of_similitude (ν := ν) hf (Module.finrank R M)
+    (vol.symm 1) (vol.symm 1)
+  simpa only [sesqVolume_def, f.map_exteriorPower_finrank_eq_det_smul, LinearMap.smul_apply,
+    LinearMap.id_apply, map_smulₛₗ, RingHom.id_apply, smul_eq_mul, mul_assoc, smul_one_mul] using h
 
 section Field
 
