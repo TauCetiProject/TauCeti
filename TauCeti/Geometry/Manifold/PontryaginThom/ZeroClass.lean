@@ -350,11 +350,7 @@ theorem singularCap_singularCohomologyπ_singularCohomologyMap_ofSubsetMap (h : 
       ((TopPair.ofSubset (X := TopCat.of V) {(0 : V)}ᶜ).singularKronecker k (p + 1) γ o : k) •
         ((singularHomologyFunctor (ModuleCat.{w} k) q).obj L).map
           (TopCat.ofHom ⟨f, h.continuous⟩) x := by
-  have := isIso_singularCohomologyMap_onePointThomPairIncl (R := R) (k := k)
-    (N := 𝟙_ (ModuleCat.{w} k)) V (p + 1)
-  obtain ⟨u, rfl⟩ := (ConcreteCategory.bijective_of_isIso
-    (TopPair.singularCohomologyMap (R := R) (k := k) (M := 𝟙_ (ModuleCat.{w} k))
-      (onePointThomPairIncl V) (p + 1))).2 γ
+  obtain ⟨u, rfl⟩ := exists_singularCohomologyMap_onePointThomPairIncl_eq V γ
   rw [h.singularCohomologyMap_ofSubsetMap_onePointThomPairIncl g hg₀ hg,
     h.singularCohomologyπ_singularCohomologyMap_pontryaginThomCollapsePairMap]
   exact h.singularCap_pontryaginThomCollapse u o x z hz

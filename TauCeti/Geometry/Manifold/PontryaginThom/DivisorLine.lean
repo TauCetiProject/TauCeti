@@ -609,13 +609,9 @@ theorem lineFirstChernClass_eq_lineFirstChernClass_tubeDivisorCore [Finite ι] {
       lineFirstChernClass ℂ (tubeDivisorCore h hd hZ m).Fiber (finrank_self ℂ) := by
   have := Fintype.ofFinite ι
   -- A class `θ` restricting to the generator exists by excision onto the finite part of `ℂ⁺`.
-  have := isIso_singularCohomologyMap_onePointThomPairIncl
-    (R := ModuleCat.of ℤ (ULift.{0} ℤ)) (k := ℤ) (N := ModuleCat.of ℤ (ULift.{0} ℤ)) ℂ 2
-  set θ := (inv (TopPair.singularCohomologyMap (onePointThomPairIncl ℂ) 2)).hom
+  obtain ⟨θ, hθ⟩ := exists_singularCohomologyMap_onePointThomPairIncl_eq
+    (R := ModuleCat.of ℤ (ULift.{0} ℤ)) (N := ModuleCat.of ℤ (ULift.{0} ℤ)) ℂ
     (Complex.orientation.localCohomologyClass Complex.finrank_real_complex)
-  have hθ : TopPair.singularCohomologyMap (onePointThomPairIncl ℂ) 2 θ =
-      Complex.orientation.localCohomologyClass Complex.finrank_real_complex := by
-    rw [← ModuleCat.comp_apply, IsIso.inv_hom_id, ModuleCat.id_apply]
   rw [lineFirstChernClass_eq_sum_nsmul_pontryaginThomCollapse hs h
     (pairwise_disjoint_range_of_isFramedTube h hd) hs₀ hW hZW hWZ e hWe u g hu hg m hsug hgτ θ hθ,
     lineFirstChernClass_tubeDivisorCore h hd hZ m θ hθ]

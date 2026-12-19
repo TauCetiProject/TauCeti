@@ -514,11 +514,7 @@ theorem _root_.TauCeti.exists_isFundamentalClass_singularCap_sum_zsmul_pontryagi
     exists_singularKronecker_eq_one_and_singularCap_sum_zsmul Linear.preadditiveIntLinear h w hn hz
   -- The class `θ` is determined by its restriction to `(ℂ, ℂ ∖ {0})`, by excision onto the finite
   -- part of `ℂ⁺`.
-  have := isIso_singularCohomologyMap_onePointThomPairIncl
-    (R := ModuleCat.of ℤ (ULift.{0} ℤ)) (k := ℤ) (N := ModuleCat.of ℤ (ULift.{0} ℤ)) ℂ 2
-  obtain rfl : θ' = θ := (ConcreteCategory.bijective_of_isIso
-    (TopPair.singularCohomologyMap (R := ModuleCat.of ℤ (ULift.{0} ℤ)) (k := ℤ)
-      (M := ModuleCat.of ℤ (ULift.{0} ℤ)) (onePointThomPairIncl ℂ) 2)).1
+  obtain rfl : θ' = θ := singularCohomologyMap_onePointThomPairIncl_injective ℂ 2
     (((Orientation.eq_localCohomologyClass_iff _ _ _).2 hθ').trans hθ.symm)
   exact hcap
 
