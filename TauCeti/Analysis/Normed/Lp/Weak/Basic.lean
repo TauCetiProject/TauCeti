@@ -271,9 +271,8 @@ theorem weakLpNorm_top (x : ι → E) :
 /-- **Hölder duality for weak norms.** A combination of a finite family has norm at most
 its weak `L^q` norm times the `Lᵖ` norm of the coefficients, for conjugate exponents. -/
 theorem norm_sum_smul_le_weakLpNorm_mul {p q : ℝ≥0∞} [Fact (1 ≤ q)]
-    (hpq : p.HolderConjugate q) (x : ι → E) (c : ι → 𝕜) :
+    [p.HolderConjugate q] (x : ι → E) (c : ι → 𝕜) :
     ‖∑ i, c i • x i‖ ≤ weakLpNorm (𝕜 := 𝕜) q x * ‖WithLp.toLp p c‖ := by
-  let := hpq
   have : Fact (1 ≤ p) := ⟨ENNReal.HolderConjugate.one_le p q⟩
   refine norm_le_dual_bound (𝕜 := 𝕜) _ (by positivity) fun f ↦ ?_
   calc
@@ -294,7 +293,7 @@ theorem norm_sum_smul_le_weakLpNorm_mul {p q : ℝ≥0∞} [Fact (1 ≤ q)]
 most the weak `L¹` norm of the family. -/
 theorem norm_sum_smul_le_weakLpNorm_one (x : ι → E) {c : ι → 𝕜} (hc : ∀ i, ‖c i‖ ≤ 1) :
     ‖∑ i, c i • x i‖ ≤ weakLpNorm (𝕜 := 𝕜) 1 x := by
-  refine (norm_sum_smul_le_weakLpNorm_mul (p := ∞) inferInstance x c).trans
+  refine (norm_sum_smul_le_weakLpNorm_mul (p := ∞) (q := 1) x c).trans
     (mul_le_of_le_one_right (apply_nonneg _ _) ?_)
   rw [PiLp.norm_eq_ciSup]
   exact Real.iSup_le hc zero_le_one
@@ -315,7 +314,7 @@ theorem weakLpNorm_one_le_iff (x : ι → E) {C : ℝ} :
 weak `L²` norm of the family times the Euclidean norm of the coefficients. -/
 theorem norm_sum_smul_le_weakLpNorm_two_mul (x : ι → E) (c : ι → 𝕜) :
     ‖∑ i, c i • x i‖ ≤ weakLpNorm (𝕜 := 𝕜) 2 x * ‖WithLp.toLp 2 c‖ :=
-  norm_sum_smul_le_weakLpNorm_mul inferInstance x c
+  norm_sum_smul_le_weakLpNorm_mul (p := 2) (q := 2) x c
 
 end RCLike
 
