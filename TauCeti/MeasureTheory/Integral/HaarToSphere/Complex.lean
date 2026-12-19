@@ -35,7 +35,8 @@ those over the period `(0, 2π]`.
   `∫⁻ u ∈ S¹, f u ∂volume.toSphere = ∫⁻ θ in (0, 2π], f (exp (θ i))`.
 * `TauCeti.erealIntegral_toSphere_eq_erealIntegral_circleMap`: the same for the extended-real
   integral `MeasureTheory.erealIntegral` of every `f : ℂ → EReal`.
-* `TauCeti.toSphere_real_univ_eq_two_mul_pi`: the unit circle has length `2π`.
+* `TauCeti.toSphere_univ_eq_ofReal_two_mul_pi`, `TauCeti.toSphere_real_univ_eq_two_mul_pi`: the
+  unit circle has length `2π`, in `ℝ≥0∞` and in `ℝ`.
 -/
 
 public section
@@ -48,7 +49,7 @@ namespace TauCeti
 local instance : Fact (0 < 2 * π) := ⟨two_pi_pos⟩
 
 /-- The unit circle of `ℂ` has mass `2π` for the surface measure `volume.toSphere`. -/
-private theorem toSphere_univ_eq_ofReal_two_mul_pi :
+theorem toSphere_univ_eq_ofReal_two_mul_pi :
     (volume : Measure ℂ).toSphere univ = ENNReal.ofReal (2 * π) := by
   rw [toSphere_volume_apply_univ, Complex.finrank_real_complex]
   norm_num
@@ -60,6 +61,9 @@ theorem lintegral_toSphere_eq_lintegral_circleMap (f : ℂ → ℝ≥0∞) :
     ∫⁻ u : sphere (0 : ℂ) 1, f u ∂(volume : Measure ℂ).toSphere =
       ∫⁻ θ in Ioc 0 (2 * π), f (circleMap 0 1 θ) := by
   let h : AddCircle (2 * π) ≃ₜ sphere (0 : ℂ) 1 := AddCircle.homeomorphCircle'
+  -- `Circle` is by definition the subtype `sphere (0 : ℂ) 1`, so `h` is `homeomorphCircle'` itself
+  -- and its values coerce to `ℂ` as the values of `Circle.exp` do (`homeomorphCircle'_apply_mk`).
+  have hcoe (t : ℝ) : ((h t : sphere (0 : ℂ) 1) : ℂ) = Circle.exp t := rfl
   have hh : AddCircle.haarAddCircle.map h = Probability.uniformSphereMeasure ℂ :=
     Probability.map_homeomorphCircle'_haarAddCircle
   -- The surface measure is `2π` times the uniform law, the image of Haar probability on angles.
@@ -70,9 +74,7 @@ theorem lintegral_toSphere_eq_lintegral_circleMap (f : ℂ → ℝ≥0∞) :
   rw [hmeas, h.measurableEmbedding.lintegral_map,
     ← AddCircle.lintegral_preimage (2 * π) 0, zero_add]
   refine setLIntegral_congr_fun measurableSet_Ioc fun θ _ ↦ ?_
-  rw [circleMap_zero, Complex.ofReal_one, one_mul, ← Circle.coe_exp,
-    ← AddCircle.homeomorphCircle'_apply_mk]
-  rfl
+  rw [hcoe, Circle.coe_exp, circleMap_zero, Complex.ofReal_one, one_mul]
 
 /-- **The surface measure of the unit circle of `ℂ` is arc length**, for extended-real functions:
 the extended-real integral of a function `f : ℂ → EReal` over the unit circle against
