@@ -291,3 +291,20 @@ theorem diagonal_pairSigns {A : Type*} [NonAssocRing A] [DecidableEq R] [Decidab
   rw [pairSigns_apply, Units.val_mul, Int.cast_mul]
 
 end TauCeti
+
+namespace Matrix
+
+open scoped Kronecker
+
+/-- Kronecker product as a biadditive map. -/
+def kroneckerAddMonoidHom {R m n : Type*}
+    {m' n' : Type*} [NonUnitalNonAssocSemiring R] :
+    Matrix m n R →+ Matrix m' n' R →+ Matrix (m × m') (n × n') R :=
+  LinearMap.toAddMonoidHom'.comp
+    (Matrix.kroneckerMapBilinear (LinearMap.mul ℕ R)).toAddMonoidHom
+
+@[simp] theorem kroneckerAddMonoidHom_apply {R m n : Type*}
+    {m' n' : Type*} [NonUnitalNonAssocSemiring R]
+    (A : Matrix m n R) (B : Matrix m' n' R) : kroneckerAddMonoidHom A B = A ⊗ₖ B := (rfl)
+
+end Matrix
