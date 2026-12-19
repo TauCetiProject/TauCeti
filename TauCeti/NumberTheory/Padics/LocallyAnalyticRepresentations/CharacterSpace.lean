@@ -30,7 +30,7 @@ of standard parabolics:
 * for a block map `b : Fin n → κ` onto `r` blocks, the characters smooth up to twists by the block
   determinants, `Hom_sm(T(K), E) + ∑ᵢ {ψᵢ ∘ detᵢ}`, have dimension `n + r d`;
 * for an embedding `σ : K → E`, the locally `σ`-analytic characters of `T(K)`, the tuples of locally
-  `σ`-analytic characters of `Kˣ` (`TauCeti.sigmaAnalyticAddHom`), that are smooth up to twists by
+  `σ`-analytic characters of `Kˣ` (`AlgHom.sigmaAnalyticAddHom`), that are smooth up to twists by
   the block determinants have dimension `n + r`; for a single block this is the space
   `Hom_{σ,g′}(T(K), E) = Hom_{g′}(T(K), E) ∩ Hom_σ(T(K), E)`, of dimension `n + 1`. Here
   `g′ = 𝔰𝔩_n` is the derived Lie algebra of `𝔤𝔩_n`, and `Hom_{g′}(T(K), E)`, the characters whose
@@ -96,12 +96,12 @@ theorem finrank_pi_ker_addLogDeriv_sup_range_funLeft_inf_pi_sigmaAnalyticAddHom 
     [Fintype ι] [Fintype κ] {b : ι → κ} (hb : Function.Surjective b) (σ : K →ₐ[ℚ_[p]] E) :
     finrank E ↥((Submodule.pi univ (fun _ ↦ LinearMap.ker (addLogDeriv p K E)) ⊔
       LinearMap.range (LinearMap.funLeft E (continuousAddHom (Additive Kˣ) E E) b)) ⊓
-        Submodule.pi univ fun _ ↦ sigmaAnalyticAddHom σ) =
+        Submodule.pi univ fun _ ↦ σ.sigmaAnalyticAddHom) =
       Fintype.card ι + Fintype.card κ := by
   have := finite_continuousAddHom_units p K E
-  rw [Submodule.pi_sup_range_funLeft_inf_pi (ker_addLogDeriv_le_sigmaAnalyticAddHom σ),
-    Submodule.finrank_pi_sup_map_funLeft (ker_addLogDeriv_le_sigmaAnalyticAddHom σ) hb,
-    finrank_ker_addLogDeriv K E, finrank_sigmaAnalyticAddHom]
+  rw [Submodule.pi_sup_range_funLeft_inf_pi σ.ker_addLogDeriv_le_sigmaAnalyticAddHom,
+    Submodule.finrank_pi_sup_map_funLeft σ.ker_addLogDeriv_le_sigmaAnalyticAddHom hb,
+    finrank_ker_addLogDeriv K E, σ.finrank_sigmaAnalyticAddHom]
   omega
 
 end TauCeti
