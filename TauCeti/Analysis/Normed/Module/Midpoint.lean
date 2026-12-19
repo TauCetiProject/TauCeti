@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Normed.Module.Basic
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
+public import Mathlib.LinearAlgebra.AffineSpace.Midpoint
 import Mathlib.Tactic.Linarith
 
 /-!
@@ -24,7 +25,8 @@ namespace TauCeti
 powers of its endpoints' norms. -/
 theorem norm_midpoint_rpow_le {E : Type*} [SeminormedAddCommGroup E] [NormedSpace ℝ E]
     (x y : E) {r : ℝ} (hr : 0 ≤ r) :
-    ‖(2⁻¹ : ℝ) • (x + y)‖ ^ r ≤ ‖x‖ ^ r + ‖y‖ ^ r := by
+    ‖midpoint ℝ x y‖ ^ r ≤ ‖x‖ ^ r + ‖y‖ ^ r := by
+  rw [midpoint_eq_smul_add, invOf_eq_inv]
   have hle : ‖(2⁻¹ : ℝ) • (x + y)‖ ≤ max ‖x‖ ‖y‖ := by
     rw [norm_smul, norm_inv, Real.norm_two]
     linarith [norm_add_le x y, le_max_left ‖x‖ ‖y‖, le_max_right ‖x‖ ‖y‖]

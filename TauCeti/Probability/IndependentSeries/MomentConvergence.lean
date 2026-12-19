@@ -80,7 +80,7 @@ private theorem unifIntegrable_norm_partialSum_sub_rpow
     dsimp only [R]
     module
   exact ENNReal.ofReal_le_ofReal (by
-    simpa only [hmid, norm_neg] using
+    simpa only [midpoint_eq_smul_add, invOf_eq_inv, hmid, norm_neg] using
       TauCeti.norm_midpoint_rpow_le (S ω) (R n ω) ENNReal.toReal_nonneg)
 
 /-- Independent symmetric partial sums converging in probability to an `Lᵖ` random vector
