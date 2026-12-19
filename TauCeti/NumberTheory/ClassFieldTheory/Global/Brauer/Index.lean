@@ -58,6 +58,22 @@ universe u
 
 namespace TauCeti.ClassFieldTheory
 
+/-- An extension splits a class killed by `n` if its local degrees above the finite support
+are multiples of `n` and the extended class has trivial archimedean invariants. -/
+theorem brBaseChange_eq_zero_of_dvd_finrank_adicCompletion (K L : Type) [Field K] [NumberField K]
+    [Field L] [NumberField L] [Algebra K L] {n : ℕ} {x : Br K} (hx : n • x = 0)
+    (hloc : ∀ w : HeightOneSpectrum (𝓞 L), w.under (𝓞 K) ∈ brauerSupport K x →
+      n ∣ Module.finrank ((w.under (𝓞 K)).adicCompletion K) (w.adicCompletion L))
+    (hinf : ∀ w, infiniteInvAt L w (brBaseChange K L x) = 0) : brBaseChange K L x = 0 := by
+  rw [← one_nsmul (brBaseChange K L x), nsmul_eq_zero_iff_forall_finiteInvAt_infiniteInvAt]
+  simp only [one_nsmul]
+  refine ⟨fun w ↦ ?_, hinf⟩
+  rw [finiteInvAt_brBaseChange K L (w.under (𝓞 K)) w]
+  by_cases hv : w.under (𝓞 K) ∈ brauerSupport K x
+  · rw [← map_nsmul, addOrderOf_dvd_iff_nsmul_eq_zero.mp
+      ((addOrderOf_dvd_of_nsmul_eq_zero hx).trans (hloc w hv)), map_zero]
+  · rw [finiteInvAt_eq_zero_of_notMem_brauerSupport K hv, nsmul_zero]
+
 /-- **A Brauer class of a number field killed by `n ≥ 1` is split by an extension of degree `n`.**
 The extension is not asserted to be Galois. -/
 theorem exists_finrank_eq_and_brBaseChange_eq_zero (K : Type) [Field K] [NumberField K] {n : ℕ}
@@ -68,23 +84,18 @@ theorem exists_finrank_eq_and_brBaseChange_eq_zero (K : Type) [Field K] [NumberF
     NumberField.exists_forall_finrank_adicCompletion_eq K (brauerSupport K x) hn
   refine ⟨L, inferInstance, inferInstance, inferInstance, hL, ?_⟩
   have hxL : n • brBaseChange K L x = 0 := by rw [← map_nsmul, hx, map_zero]
-  -- By the Hasse principle over `L`, it is enough that every local invariant vanishes.
-  rw [← one_nsmul (brBaseChange K L x), nsmul_eq_zero_iff_forall_finiteInvAt_infiniteInvAt]
-  simp only [one_nsmul]
-  refine ⟨fun w ↦ ?_, fun w ↦ ?_⟩
-  · rw [finiteInvAt_brBaseChange K L (w.under (𝓞 K)) w]
-    by_cases hv : w.under (𝓞 K) ∈ brauerSupport K x
-    · rw [hloc _ hv w, ← map_nsmul, hx, map_zero]
-    · rw [finiteInvAt_eq_zero_of_notMem_brauerSupport K hv, nsmul_zero]
-  · rcases Nat.even_or_odd n with heven | hodd
-    · have := hreal heven
-      exact infiniteInvAt_eq_zero_of_isComplex L w (IsTotallyComplex.isComplex w) _
-    · -- The invariant at `w` is killed by the coprime integers `n` and `2`.
-      have h2 := AddSubgroup.torsionBy.nsmul_iff.1
-        (infiniteInvAt_mem_torsionBy_two L w (brBaseChange K L x))
-      have hn' : n • infiniteInvAt L w (brBaseChange K L x) = 0 := by
-        rw [← map_nsmul, hxL, map_zero]
-      exact (nsmul_eq_zero_iff_of_coprime hodd.coprime_two_right).mp ⟨hn', h2⟩
+  refine brBaseChange_eq_zero_of_dvd_finrank_adicCompletion K L hx
+    (fun w hv ↦ (hloc _ hv w).symm.dvd) ?_
+  intro w
+  rcases Nat.even_or_odd n with heven | hodd
+  · have := hreal heven
+    exact infiniteInvAt_eq_zero_of_isComplex L w (IsTotallyComplex.isComplex w) _
+  · -- The invariant at `w` is killed by the coprime integers `n` and `2`.
+    have h2 := AddSubgroup.torsionBy.nsmul_iff.1
+      (infiniteInvAt_mem_torsionBy_two L w (brBaseChange K L x))
+    have hn' : n • infiniteInvAt L w (brBaseChange K L x) = 0 := by
+      rw [← map_nsmul, hxL, map_zero]
+    exact (nsmul_eq_zero_iff_of_coprime hodd.coprime_two_right).mp ⟨hn', h2⟩
 
 end TauCeti.ClassFieldTheory
 
@@ -103,11 +114,8 @@ private theorem index_dvd_orderOf_of_type {K : Type} [Field K] [NumberField K]
   obtain ⟨L, _, _, _, hL, hsplit⟩ := exists_finrank_eq_and_brBaseChange_eq_zero K hpos
     (brauerGroupEquivBr K (.ofMul (mk A)))
     (by rw [← map_nsmul, ← ofMul_pow, pow_orderOf_eq_one, ofMul_one, map_zero])
-  let σ : L →ₐ[K] SeparableClosure K := IsSepClosed.lift
-  rw [brBaseChange_eq_brRes K L σ, ← brauerGroupEquivBr_baseChange,
-    map_eq_zero_iff _ (brauerGroupEquivBr L).injective, ofMul_eq_zero] at hsplit
   rw [BrauerGroup.index_mk, ← hL]
-  exact ((mk_mem_ker_baseChange_iff_isSplittingField K L).1 hsplit).index_dvd_finrank
+  exact ((brBaseChange_brauerGroupEquivBr_mk_eq_zero_iff A).mp hsplit).index_dvd_finrank
 
 variable {K : Type u} [Field K]
 
@@ -184,5 +192,12 @@ finite-dimensional central simple algebra over a number field is its index. -/
 theorem orderOf_mk_eq_index (A : CSA.{u, u} K) :
     orderOf (TauCeti.BrauerGroup.mk A) = TauCeti.Algebra.index K A :=
   (BrauerGroup.orderOf_eq_index _).trans (BrauerGroup.index_mk A)
+
+/-- The additive order of the cohomological Brauer class of a central simple algebra
+over a number field equals its index. -/
+theorem addOrderOf_brauerGroupEquivBr_mk_eq_index (A : CSA.{u, u} K) :
+    addOrderOf (TauCeti.ClassFieldTheory.brauerGroupEquivBr K
+      (.ofMul (TauCeti.BrauerGroup.mk A))) = TauCeti.Algebra.index K A := by
+  rw [AddEquiv.addOrderOf_eq, addOrderOf_ofMul_eq_orderOf, orderOf_mk_eq_index]
 
 end CSA

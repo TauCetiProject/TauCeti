@@ -101,6 +101,15 @@ variable {Λ Λ' : AddSubgroup ℂ} [DiscreteTopology Λ] [DiscreteTopology Λ']
 
 /-! ### Cyclic covers -/
 
+/-- Continuity of scalar multiplication on the Sobolev `(0,1)`-forms of a torus, found once here.
+Searching for it from scratch takes most of the default synthesis budget, so without this shortcut
+the algebra structure of their continuous endomorphisms, used to evaluate polynomials at a deck
+translation, would not be found in a statement. -/
+local instance (Λ : AddSubgroup ℂ) [DiscreteTopology Λ]
+    (A : FiniteBundleAtlas ℂ (ℂ ⧸ Λ) ℂ (Trivial (ℂ ⧸ Λ) ℂ)) (p : ℝ≥0∞) [Fact (1 ≤ p)] (k : ℕ) :
+    ContinuousConstSMul ℝ (zeroOneSobolevSections A volume p k) :=
+  inferInstance
+
 /-- On a cover of a torus by a torus, translation by a deck transformation `a` of order dividing
 `n` is an endomorphism of order dividing `n` of the Sobolev sections and of the `(0,1)`-forms. -/
 private theorem pow_compDiffeomorphL_constVAdd_eq_one {a : ℂ ⧸ Λ'} {n : ℕ} (hna : n • a = 0) :
@@ -206,16 +215,17 @@ private theorem detLineSign_restrictEigenspace_one_eq_detLineSign (hΛ : Λ' ≤
       eigenspace (τF : Module.End ℝ (zeroOneSobolevSections A' volume p 0)) 1)
     (hqν : ∀ x, ν' x = ν (AddSubgroup.quotientMapOfLE hΛ x))
     (hqμ : ∀ x, μ' x = μ (AddSubgroup.quotientMapOfLE hΛ x)) (hp : 1 < p) (hp_top : p ≠ ⊤) :
-    (((isComplexLinearMap_torusCauchyRiemannSobolevL A' (ν := fun _ ↦ 0) contMDiff_const
-      p).restrictEigenspace hJE hJF hAτ 1).canonicalDetLineOrientation
-        ((isFredholm_torusCauchyRiemannSobolevL A' (ν := fun _ ↦ 0) (μ := fun _ ↦ 0)
-          contMDiff_const contMDiff_const p hp hp_top).restrictEigenspace_one hτE hτF hAτ)
-        ((isCompactOperator_torusCauchyRiemannSobolevL_sub_torusCauchyRiemannSobolevL A' hν' p hμ'
-          contMDiff_const contMDiff_const hp_top).restrictEigenspace_sub hAτ hBτ 1)).detLineSign =
+    (isComplexLinearMap_torusCauchyRiemannSobolevL A' (ν := fun _ ↦ 0) contMDiff_const
+      p).restrictEigenspaceOneDetLineSign hτE hτF hJE hJF
+        (isFredholm_torusCauchyRiemannSobolevL A' (ν := fun _ ↦ 0) (μ := fun _ ↦ 0)
+          contMDiff_const contMDiff_const p hp hp_top)
+        (isCompactOperator_torusCauchyRiemannSobolevL_sub_torusCauchyRiemannSobolevL A' hν' p hμ'
+          contMDiff_const contMDiff_const hp_top) hAτ hBτ =
       (torusCanonicalDetLineOrientation A hν hμ hp hp_top).detLineSign := by
   have hq := AddSubgroup.isLocalDiffeomorph_quotientMapOfLE Λ' hΛ (I := 𝓘(ℝ, ℂ)) (n := ∞)
   have hqs := AddSubgroup.quotientMapOfLE_surjective hΛ
-  rw [torusCanonicalDetLineOrientation_eq_canonicalDetLineOrientation_zero]
+  rw [IsComplexLinearMap.restrictEigenspaceOneDetLineSign_def,
+    torusCanonicalDetLineOrientation_eq_canonicalDetLineOrientation_zero]
   exact IsComplexLinearMap.detLineSign_canonicalDetLineOrientation_restrictEigenspace_one_eq
     (J := SobolevSection.almostComplexStructure A' volume p 1)
     (J' := zeroOneSobolevSections.almostComplexStructure A' volume p 0)
@@ -273,16 +283,16 @@ private theorem detLineSign_torusCanonicalDetLineOrientation_eq_restrictEigenspa
     (hBc : Function.Bijective ((torusCauchyRiemannSobolevL A' hν' hμ' p).restrictEigenspace hBτ
       (-1))) (hp : 1 < p) (hp_top : p ≠ ⊤) :
     (torusCanonicalDetLineOrientation A' hν' hμ' hp hp_top).detLineSign =
-      (((isComplexLinearMap_torusCauchyRiemannSobolevL A' (ν := fun _ ↦ 0) contMDiff_const
-        p).restrictEigenspace hJE hJF hAτ 1).canonicalDetLineOrientation
-          ((isFredholm_torusCauchyRiemannSobolevL A' (ν := fun _ ↦ 0) (μ := fun _ ↦ 0)
-            contMDiff_const contMDiff_const p hp hp_top).restrictEigenspace_one hτE hτF hAτ)
-          ((isCompactOperator_torusCauchyRiemannSobolevL_sub_torusCauchyRiemannSobolevL A' hν' p
-            hμ' contMDiff_const contMDiff_const hp_top).restrictEigenspace_sub hAτ hBτ
-              1)).detLineSign := by
+      (isComplexLinearMap_torusCauchyRiemannSobolevL A' (ν := fun _ ↦ 0) contMDiff_const
+        p).restrictEigenspaceOneDetLineSign hτE hτF hJE hJF
+          (isFredholm_torusCauchyRiemannSobolevL A' (ν := fun _ ↦ 0) (μ := fun _ ↦ 0)
+            contMDiff_const contMDiff_const p hp hp_top)
+          (isCompactOperator_torusCauchyRiemannSobolevL_sub_torusCauchyRiemannSobolevL A' hν' p
+            hμ' contMDiff_const contMDiff_const hp_top) hAτ hBτ := by
   subst hτE_def hτF_def
   -- The complex structures `K = f(σ)` on the `-1`-eigenspaces of `τ`, which commute with `τ`.
-  rw [torusCanonicalDetLineOrientation_eq_canonicalDetLineOrientation_zero]
+  rw [IsComplexLinearMap.restrictEigenspaceOneDetLineSign_def,
+    torusCanonicalDetLineOrientation_eq_canonicalDetLineOrientation_zero]
   exact IsComplexLinearMap.detLineSign_canonicalDetLineOrientation_eq_restrictEigenspace_one hτE
     hτF hJE hJF
     (isComplexLinearMap_torusCauchyRiemannSobolevL A' (ν := fun _ ↦ 0) contMDiff_const p)

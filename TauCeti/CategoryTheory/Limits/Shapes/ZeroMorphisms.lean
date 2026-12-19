@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.CategoryTheory.Limits.Shapes.ZeroMorphisms
+public import Mathlib.CategoryTheory.Limits.Preserves.Shapes.Zero
 
 /-!
 # Zero morphisms: induced maps on quotients and faithful functors
@@ -50,5 +50,12 @@ theorem isZero_of_isZero_obj {C : Type u} [Category.{v} C] [HasZeroMorphisms C]
     {D : Type u'} [Category.{v'} D] (F : C ⥤ D) [F.Faithful] {X : C} (hX : IsZero (F.obj X)) :
     IsZero X :=
   (IsZero.iff_id_eq_zero X).2 (F.map_injective (hX.eq_of_src _ _))
+
+/-- A faithful functor preserving zero morphisms preserves and reflects zero objects. -/
+@[simp]
+theorem isZero_obj_iff {C : Type u} [Category.{v} C] [HasZeroMorphisms C]
+    {D : Type u'} [Category.{v'} D] [HasZeroMorphisms D] (F : C ⥤ D)
+    [F.Faithful] [F.PreservesZeroMorphisms] (X : C) : IsZero (F.obj X) ↔ IsZero X :=
+  ⟨F.isZero_of_isZero_obj, F.map_isZero⟩
 
 end CategoryTheory.Functor
