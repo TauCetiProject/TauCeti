@@ -113,7 +113,9 @@ noncomputable def automorphyFiniteRankCoreDiffeomorph
       (ContinuousLinearMap.id 𝕜 (Fin r → 𝕜))
       fun b ⟨x, v⟩ ↦ by
         rw [hp.automorphyFiniteRankCoreHomeomorph_apply J hJ ⟨x, v⟩]
-        exact (hp.automorphyFiniteRankCore_trivializationAt_snd J hJ b x v).symm
+        simpa only [VectorBundleCore.trivializationAt, ← VectorBundleCore.localTrivAt_def,
+          (hp.automorphyFiniteRankCore J hJ).indexAt_eq, ContinuousLinearMap.id_apply] using
+          (hp.automorphyFiniteRankCore_trivializationAt_snd J hJ b x v).symm
   contMDiff_invFun :=
     (hp.automorphyFiniteRankCore J hJ).contMDiff_of_trivializationAt_snd
       (hp.automorphyFiniteRankCoreHomeomorph J hJ).symm
@@ -121,7 +123,9 @@ noncomputable def automorphyFiniteRankCoreDiffeomorph
       (ContinuousLinearMap.id 𝕜 (Fin r → 𝕜))
       fun b ⟨x, v⟩ ↦ by
         rw [hp.automorphyFiniteRankCoreHomeomorph_symm_apply J hJ ⟨x, v⟩]
-        exact (hp.automorphyFiniteRankCore_trivializationAt_snd J hJ b x v)
+        simpa only [VectorBundleCore.trivializationAt, ← VectorBundleCore.localTrivAt_def,
+          (hp.automorphyFiniteRankCore J hJ).indexAt_eq, ContinuousLinearMap.id_apply] using
+          (hp.automorphyFiniteRankCore_trivializationAt_snd J hJ b x v)
 
 @[simp] theorem automorphyFiniteRankCoreDiffeomorph_apply
     {r : ℕ} (J : AutomorphyFactor G E ((Fin r → 𝕜) →L[𝕜] Fin r → 𝕜)ˣ)
@@ -275,8 +279,9 @@ noncomputable def automorphyContMDiffHomEquiv {r s : ℕ}
     ((hp.automorphyHomEquiv J (fun g ↦ (hJ g).continuous)
       K (fun g ↦ (hK g).continuous)).left_inv a.toHom)
   right_inv H := Subtype.ext <| congrArg Subtype.val
-    ((hp.automorphyHomEquiv J (fun g ↦ (hJ g).continuous) K (fun g ↦ (hK g).continuous))
-      .apply_symm_apply ⟨H.val, H.property.1.continuous, H.property.2⟩)
+    ((hp.automorphyHomEquiv J (fun g ↦ (hJ g).continuous)
+      K (fun g ↦ (hK g).continuous)).apply_symm_apply
+      ⟨H.val, H.property.1.continuous, H.property.2⟩)
 
 /-- The smooth and continuous morphism correspondences give the same upstairs operator. -/
 @[simp] theorem automorphyContMDiffHomEquiv_apply_coe {r s : ℕ}
