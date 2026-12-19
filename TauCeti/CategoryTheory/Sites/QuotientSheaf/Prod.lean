@@ -35,6 +35,8 @@ pullback squares is a pullback square (`CategoryTheory.IsPullback.prodMap`).
   of `U × U'` to the pair of the classes of its components.
 * `TauCeti.CategoryTheory.quotientSheaf.toProd`: the comparison map
   `(U × U')/(R × R') ⟶ U/R × U'/R'`, the factorisation of `prodπ` through the quotient sheaf.
+* `TauCeti.CategoryTheory.quotientSheaf.prodIso`: the comparison map as an isomorphism, for
+  equivalence relations.
 
 ## Main results
 
@@ -146,14 +148,16 @@ instance quotientSheaf.epi_prodπ : Epi (quotientSheaf.prodπ.{w} J s t s' t') :
 
 /-- For equivalence relations `(t, s)` on `U` and `(t', s')` on `U'`, the product pair
 `(t × t', s × s')` gives the kernel pair `h_{R × R'} ⇉ h_{U × U'}` of `prodπ`. -/
-theorem quotientSheaf.isKernelPair_prodπ (h : IsEquivalenceRelation t s)
-    (h' : IsEquivalenceRelation t' s') :
+theorem quotientSheaf.isKernelPair_prodπ [IsEquivalenceRelation t s]
+    [IsEquivalenceRelation t' s'] :
     IsKernelPair (quotientSheaf.prodπ.{w} J s t s' t')
       (J.uliftYoneda.{w}.map (prod.map t t')) (J.uliftYoneda.{w}.map (prod.map s s')) := by
   have hk : IsKernelPair (quotientSheaf.π.{w} J s t)
-      (J.uliftYoneda.{w}.map t) (J.uliftYoneda.{w}.map s) := quotientSheaf.kernelPair h
+      (J.uliftYoneda.{w}.map t) (J.uliftYoneda.{w}.map s) :=
+      quotientSheaf.kernelPair ‹IsEquivalenceRelation t s›
   have hk' : IsKernelPair (quotientSheaf.π.{w} J s' t')
-      (J.uliftYoneda.{w}.map t') (J.uliftYoneda.{w}.map s') := quotientSheaf.kernelPair h'
+      (J.uliftYoneda.{w}.map t') (J.uliftYoneda.{w}.map s') :=
+      quotientSheaf.kernelPair ‹IsEquivalenceRelation t' s'›
   exact IsPullback.of_iso' (IsPullback.prodMap hk hk')
     (asIso (prodComparison J.uliftYoneda.{w} R R')) (asIso (prodComparison J.uliftYoneda.{w} U U'))
     (asIso (prodComparison J.uliftYoneda.{w} U U')) (Iso.refl _)
@@ -163,8 +167,31 @@ theorem quotientSheaf.isKernelPair_prodπ (h : IsEquivalenceRelation t s)
 
 /-- **Binary products of quotient sheaves.** For equivalence relations `(t, s)` on `U` and
 `(t', s')` on `U'`, the natural map `(U × U')/(R × R') ⟶ U/R × U'/R'` is an isomorphism. -/
-theorem quotientSheaf.isIso_toProd (h : IsEquivalenceRelation t s)
-    (h' : IsEquivalenceRelation t' s') : IsIso (quotientSheaf.toProd.{w} J s t s' t') :=
-  quotientSheaf.isIso_desc_of_isKernelPair _ (quotientSheaf.isKernelPair_prodπ J s t s' t' h h')
+instance quotientSheaf.isIso_toProd [IsEquivalenceRelation t s] [IsEquivalenceRelation t' s'] :
+    IsIso (quotientSheaf.toProd.{w} J s t s' t') :=
+  quotientSheaf.isIso_desc_of_isKernelPair _ (quotientSheaf.isKernelPair_prodπ J s t s' t')
+
+/-- **Binary products of quotient sheaves**, as an isomorphism: for equivalence relations `(t, s)`
+on `U` and `(t', s')` on `U'`, the quotient sheaf `(U × U')/(R × R')` is `U/R × U'/R'`. -/
+noncomputable def quotientSheaf.prodIso [IsEquivalenceRelation t s] [IsEquivalenceRelation t' s'] :
+    quotientSheaf.{w} J (prod.map s s') (prod.map t t') ≅
+      quotientSheaf.{w} J s t ⨯ quotientSheaf.{w} J s' t' :=
+  asIso (quotientSheaf.toProd.{w} J s t s' t')
+
+/-- The projection onto `(U × U')/(R × R')`, followed by `quotientSheaf.prodIso`, is `prodπ`. -/
+@[reassoc (attr := simp)]
+theorem quotientSheaf.π_prodIso_hom [IsEquivalenceRelation t s] [IsEquivalenceRelation t' s'] :
+    quotientSheaf.π.{w} J (prod.map s s') (prod.map t t') ≫
+        (quotientSheaf.prodIso.{w} J s t s' t').hom =
+      quotientSheaf.prodπ.{w} J s t s' t' :=
+  quotientSheaf.π_toProd J s t s' t'
+
+/-- The map `prodπ`, followed by the inverse of `quotientSheaf.prodIso`, is the projection onto
+`(U × U')/(R × R')`. -/
+@[reassoc (attr := simp)]
+theorem quotientSheaf.prodπ_prodIso_inv [IsEquivalenceRelation t s] [IsEquivalenceRelation t' s'] :
+    quotientSheaf.prodπ.{w} J s t s' t' ≫ (quotientSheaf.prodIso.{w} J s t s' t').inv =
+      quotientSheaf.π.{w} J (prod.map s s') (prod.map t t') :=
+  (Iso.comp_inv_eq _).2 (quotientSheaf.π_prodIso_hom J s t s' t').symm
 
 end TauCeti.CategoryTheory
