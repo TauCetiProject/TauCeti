@@ -37,8 +37,8 @@ variable {L : Type*} [DivisionRing L] [MulSemiringAction (Multiplicative ℤ) L]
 local notation "D" => SkewMonoidAlgebra L (Multiplicative ℤ)
 
 /-- Any nonzero element of least support width in a left ideal generates that ideal. -/
-theorem eq_span_singleton_of_minimalFor_supportWidth {I : Ideal D} {Q : D}
-    (hQmin : MinimalFor (fun P : D ↦ P ∈ I ∧ P ≠ 0) supportWidth Q) :
+theorem eq_span_singleton_of_minimalFor_degWidth {I : Ideal D} {Q : D}
+    (hQmin : MinimalFor (fun P : D ↦ P ∈ I ∧ P ≠ 0) degWidth Q) :
     I = Submodule.span D {Q} := by
   obtain ⟨hQI, hQ0⟩ := hQmin.prop
   obtain ⟨u, hmonic, hwin, h₀⟩ := exists_unit_mul_monic hQ0
@@ -51,7 +51,7 @@ theorem eq_span_singleton_of_minimalFor_supportWidth {I : Ideal D} {Q : D}
   have hr0 : r = 0 := by
     by_contra hr_ne
     exact hQmin.not_lt ⟨hrI, hr_ne⟩
-      ((eq_zero_or_supportWidth_lt_of_window_zero hr).resolve_left hr_ne)
+      ((eq_zero_or_degWidth_lt_of_window_zero hr).resolve_left hr_ne)
   rw [hr0, add_zero] at hqr
   rw [Submodule.mem_span_singleton]
   exact ⟨q * (u : D), by rw [smul_eq_mul, mul_assoc, hqr]⟩
@@ -65,7 +65,7 @@ instance instIsPrincipalIdealRingLaurent : IsPrincipalIdealRing D where
     · rw [hI]
       exact bot_isPrincipal
     obtain ⟨Q, hQmin⟩ := exists_minimalFor_of_wellFoundedLT (fun Q : D ↦ Q ∈ I ∧ Q ≠ 0)
-      supportWidth (Submodule.exists_mem_ne_zero_of_ne_bot hI)
-    exact ⟨⟨Q, eq_span_singleton_of_minimalFor_supportWidth hQmin⟩⟩
+      degWidth (Submodule.exists_mem_ne_zero_of_ne_bot hI)
+    exact ⟨⟨Q, eq_span_singleton_of_minimalFor_degWidth hQmin⟩⟩
 
 end SkewMonoidAlgebra
