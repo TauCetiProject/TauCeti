@@ -46,10 +46,10 @@ namespace IncidenceAlgebra
 open Classical in
 /-- The boolean case: if `t` is the join of the atoms of `[s, t]`, then `[s, t]` is isomorphic to
 the subsets of the set `A` of atoms (`Finset.IccOrderIsoIccOfCovBy`), so `μ(s, t) = (-1) ^ #A`. -/
-private theorem mu_eq_neg_one_pow_of_forall {L : Type*} [DistribLattice L]
-    [LocallyFiniteOrder L] [DecidableEq L] {s t : L} (hst : s ≤ t)
+private theorem mu_eq_neg_one_pow_of_forall {L 𝕜 : Type*} [DistribLattice L]
+    [LocallyFiniteOrder L] [DecidableEq L] [Ring 𝕜] {s t : L} (hst : s ≤ t)
     (h : ∀ u ∈ Icc s t, (∀ a, s ⋖ a → a ≤ t → a ≤ u) → u = t) :
-    mu ℤ s t = (-1) ^ #{a ∈ Icc s t | s ⋖ a} := by
+    mu 𝕜 s t = (-1) ^ #{a ∈ Icc s t | s ⋖ a} := by
   have hA (a : L) : a ∈ {a ∈ Icc s t | s ⋖ a} ↔ s ⋖ a ∧ a ≤ t := by
     rw [mem_filter, mem_Icc, and_comm, and_congr_right_iff]
     exact fun hsa => and_iff_right hsa.le
@@ -61,9 +61,9 @@ open Classical in
 /-- *The Möbius function of a distributive lattice*: for `s ≤ t` in a locally finite
 distributive lattice, `μ(s, t) = (-1) ^ k` if `t` is the join of the `k` atoms of `[s, t]` (every
 `u ∈ [s, t]` lying above each `a` with `s ⋖ a ≤ t` is `t`), and `μ(s, t) = 0` otherwise. -/
-theorem mu_distribLattice {L : Type*} [DistribLattice L] [LocallyFiniteOrder L] [DecidableEq L]
-    {s t : L} (hst : s ≤ t) :
-    mu ℤ s t = if ∀ u ∈ Icc s t, (∀ a, s ⋖ a → a ≤ t → a ≤ u) → u = t
+theorem mu_distribLattice {L 𝕜 : Type*} [DistribLattice L] [LocallyFiniteOrder L]
+    [DecidableEq L] [Ring 𝕜] {s t : L} (hst : s ≤ t) :
+    mu 𝕜 s t = if ∀ u ∈ Icc s t, (∀ a, s ⋖ a → a ≤ t → a ≤ u) → u = t
       then (-1) ^ #{a ∈ Icc s t | s ⋖ a} else 0 := by
   split_ifs with h
   · exact mu_eq_neg_one_pow_of_forall hst h
