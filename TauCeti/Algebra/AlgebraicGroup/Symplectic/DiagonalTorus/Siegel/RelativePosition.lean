@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Symplectic.DiagonalTorus.Siegel.KostantSequence
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Symplectic.Diagonal.Normalizer
-public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Symplectic.IsotropicFlag.Basic
 import Mathlib.LinearAlgebra.Transvection.Basic
 import TauCeti.LinearAlgebra.Basis.CoordinateSubspace
 import TauCeti.LinearAlgebra.LinearIndependent.SpanEq
@@ -18,13 +17,15 @@ import TauCeti.LinearAlgebra.LinearIndependent.SpanEq
 Let `e_0, …, e_{2m-1}` be a basis of a module `V`, numbered from `0` as in
 `TauCeti.Symplectic.siegelWeylPerm` (the index `k` here is `k + 1` in the numbering of Boxer and
 Pilloni). Let `L₀` be the span of the upper half `e_m, …, e_{2m-1}` and `E_i` the span of
-`e_m, …, e_{m+i-1}`, so that `0 = E_0 ⊂ E_1 ⊂ ⋯ ⊂ E_m = L₀` (`TauCeti.Symplectic.siegelFlag`).
+`e_m, …, e_{m+i-1}`, so that `0 = E_0 ⊂ E_1 ⊂ ⋯ ⊂ E_m = L₀` (`Module.Basis.siegelFlag`).
 In the convention of Boxer and Pilloni the Siegel parabolic `P` stabilizes `L₀`, the Borel
 subgroup `B` stabilizes every `E_i`, and a Weyl element `w` has lifts `n` moving each line through
 `e_k` to the line through `e_{w k}`. For `x = p n b` in the Bruhat cell `P n B` of `w`, the
 subspace `L_x = x⁻¹ L₀` meets the flag in the dimensions given by Kostant's sequence
 (`TauCeti.Symplectic.siegelKostantSequence`): `dim (L_x ∩ E_i) = a_i(w)`. These dimensions are
-the same at every point of the cell, while `L_x` itself varies along it.
+the same at every point of the cell, while `L_x` itself can vary along it: on the cell of the
+identity `L_x = L₀` is constant, whereas in genus one `L_x` varies along the cell of the
+nontrivial Weyl element.
 
 The general statement is about linear automorphisms `p`, `n` and `b` of a module over a semiring
 with the strong rank condition: `p` stabilizes `L₀`, `n` moves each `e_k` into the line of
@@ -34,18 +35,20 @@ self-dual order of `TauCeti.Symplectic.siegelBasis`, as its Weyl element does.
 
 ## Main definitions
 
-* `TauCeti.Symplectic.siegelFlag`: the subspaces `E_i` of a basis, with `E_m = L₀`.
+* `Module.Basis.siegelFlag`: the subspaces `E_i` of a basis, with `E_m = L₀`.
 * `TauCeti.Symplectic.siegelBasis`: the standard basis of `k^{2m}` in the self-dual order.
 
 ## Main results
 
+* `Module.Basis.mem_siegelFlag_iff` and `Module.Basis.finrank_siegelFlag`: `E_i` consists of the
+  vectors whose coordinates vanish outside `m, …, m + i - 1`, and has dimension `min i m`.
 * `TauCeti.Symplectic.finrank_comap_mul_mul_inf_siegelFlag`: `dim (x⁻¹ L₀ ∩ E_i) = a_i(w)` for
   `x = p n b`.
 * `TauCeti.Symplectic.finrank_comap_mulVecLin_mul_mul_inf_siegelFlag`: the same for invertible
   matrices `p` and `b` and a symplectic matrix `n` normalizing the diagonal torus.
 * `TauCeti.Symplectic.comap_mul_mul_siegelFlag_of_apply_mem_span_singleton_self`: on the cell of
   the identity, `L_x = L₀`.
-* `TauCeti.Symplectic.comap_mul_mul_siegelFlag_inf_siegelFlag_one_of_ne_one` and
+* `TauCeti.Symplectic.comap_mul_mul_siegelFlag_inf_siegelFlag_one_eq_bot_of_ne_one` and
   `TauCeti.Symplectic.exists_comap_mul_siegelFlag_ne`: in genus one, `L_x` meets `E₁` only in `0`
   along the cell of the nontrivial Weyl element, although `L_x` varies along it.
 * `TauCeti.Symplectic.comap_siegelFlag_two_inf_siegelFlag_of_siegelWeylPerm_eq_swap`: in genus two,
@@ -60,6 +63,89 @@ public section
 
 open Module Submodule
 
+/-! ### The Siegel flag of a basis -/
+
+namespace Module.Basis
+
+variable {m : ℕ} {R V : Type*} [Semiring R] [AddCommMonoid V] [Module R V]
+
+section Flag
+
+variable (e : Basis (Fin (m + m)) R V)
+
+/-- **The Siegel flag** of a basis `e` numbered by `0, …, 2m - 1`: `E_i` is the span of
+`e_m, …, e_{m+i-1}`. It is `0` for `i = 0`, and the span `L₀` of `e_m, …, e_{2m-1}` for
+`i ≥ m`. -/
+noncomputable def siegelFlag (i : ℕ) : Submodule R V :=
+  span R (e '' {k | m ≤ (k : ℕ) ∧ (k : ℕ) < m + i})
+
+/-- `E_i` is the span of the `e_k` with `m ≤ k < m + i`. -/
+theorem siegelFlag_eq_span (i : ℕ) :
+    e.siegelFlag i = span R (e '' {k | m ≤ (k : ℕ) ∧ (k : ℕ) < m + i}) :=
+  (rfl)
+
+/-- `E_i` is the span of the `e_{m+j}` with `j < i`. -/
+theorem siegelFlag_eq_span_image_addNat (i : ℕ) :
+    e.siegelFlag i = span R (e '' ((Fin.addNat · m) '' {j : Fin m | (j : ℕ) < i})) := by
+  rw [siegelFlag_eq_span]
+  congr 2
+  ext k
+  constructor
+  · rintro ⟨hk, hki⟩
+    exact ⟨⟨k - m, by omega⟩, by simp only [Set.mem_ofPred_eq]; omega,
+      Fin.ext (by rw [Fin.val_addNat, Fin.val_mk]; omega)⟩
+  · rintro ⟨j, hj, rfl⟩
+    simp only [Set.mem_ofPred_eq, Fin.val_addNat] at hj ⊢
+    omega
+
+/-- **Membership in `E_i`**: a vector lies in `E_i` if and only if its coordinates vanish outside
+`m, …, m + i - 1`. -/
+theorem mem_siegelFlag_iff {i : ℕ} {v : V} :
+    v ∈ e.siegelFlag i ↔ ∀ k : Fin (m + m), ((k : ℕ) < m ∨ m + i ≤ k) → e.repr v k = 0 := by
+  rw [siegelFlag_eq_span, e.mem_span_image, Set.subset_def]
+  refine forall_congr' fun k ↦ ?_
+  rw [Finset.mem_coe, Finsupp.mem_support_iff, Set.mem_ofPred_eq, not_imp_comm, not_and_or,
+    not_le, not_lt]
+
+/-- The first subspace of the flag is `E_0 = 0`. -/
+@[simp]
+theorem siegelFlag_zero : e.siegelFlag 0 = ⊥ := by
+  simp [siegelFlag_eq_span_image_addNat]
+
+/-- The subspaces `E_i` increase with `i`. -/
+theorem siegelFlag_mono : Monotone e.siegelFlag := fun i j hij ↦ by
+  rw [siegelFlag_eq_span, siegelFlag_eq_span]
+  exact span_mono (Set.image_mono fun k hk ↦ ⟨hk.1, hk.2.trans_le (Nat.add_le_add_left hij m)⟩)
+
+/-- The flag stops at `L₀`: `E_i = E_m` for every `i ≥ m`. -/
+theorem siegelFlag_of_le {i : ℕ} (h : m ≤ i) : e.siegelFlag i = e.siegelFlag m := by
+  refine le_antisymm ?_ (e.siegelFlag_mono h)
+  rw [siegelFlag_eq_span, siegelFlag_eq_span]
+  exact span_mono (Set.image_mono fun k hk ↦ ⟨hk.1, k.isLt⟩)
+
+/-- **The dimension of `E_i`** is `min i m`. -/
+theorem finrank_siegelFlag [StrongRankCondition R] (i : ℕ) :
+    finrank R (e.siegelFlag i) = min i m := by
+  rw [siegelFlag_eq_span_image_addNat, e.linearIndependent.finrank_span_image,
+    Set.ncard_image_of_injective _ (Fin.strictMono_addNat m).injective, min_comm,
+    ← Fin.card_filter_val_lt, ← Set.ncard_coe_finset, Finset.coe_filter_univ]
+
+/-- **Intersection dimensions on the cell of the identity**: `L₀` meets `E_i` in dimension `i`. -/
+theorem finrank_siegelFlag_inf_siegelFlag [StrongRankCondition R] (i : Fin (m + 1)) :
+    finrank R ↥(e.siegelFlag m ⊓ e.siegelFlag i) = i := by
+  rw [inf_eq_right.mpr (e.siegelFlag_mono i.is_le), finrank_siegelFlag, min_eq_left i.is_le]
+
+end Flag
+
+/-- In genus one, `E₁` is the line through `e₁`. -/
+theorem siegelFlag_one_one (e : Basis (Fin (1 + 1)) R V) : e.siegelFlag 1 = R ∙ e 1 := by
+  rw [siegelFlag_eq_span, ← Set.image_singleton]
+  congr 2
+  ext k
+  fin_cases k <;> simp
+
+end Module.Basis
+
 namespace TauCeti.Symplectic
 
 universe u
@@ -70,38 +156,30 @@ variable {m : ℕ}
 
 section Flag
 
-variable {R V : Type*} [Semiring R] [AddCommMonoid V] [Module R V]
-
-/-- **The Siegel flag** of a basis `e` numbered by `0, …, 2m - 1`: `E_i` is the span of
-`e_m, …, e_{m+i-1}`. It is `0` for `i = 0`, and the span `L₀` of `e_m, …, e_{2m-1}` for
-`i ≥ m`. -/
-noncomputable def siegelFlag (e : Basis (Fin (m + m)) R V) (i : ℕ) : Submodule R V :=
-  span R (e '' {k | m ≤ (k : ℕ) ∧ (k : ℕ) < m + i})
-
-variable {e : Basis (Fin (m + m)) R V}
+variable {R V : Type*} [Semiring R] [AddCommMonoid V] [Module R V] {e : Basis (Fin (m + m)) R V}
 
 /-- **Independence of the parabolic representative**: if `p` stabilizes `L₀`, then
 `(p x)⁻¹ L₀ = x⁻¹ L₀`. -/
 theorem comap_mul_siegelFlag {p : V ≃ₗ[R] V}
-    (hp : (siegelFlag e m).comap (p : V →ₗ[R] V) = siegelFlag e m) (x : V ≃ₗ[R] V) :
-    (siegelFlag e m).comap ((p * x : V ≃ₗ[R] V) : V →ₗ[R] V) =
-      (siegelFlag e m).comap (x : V →ₗ[R] V) := by
+    (hp : (e.siegelFlag m).comap (p : V →ₗ[R] V) = e.siegelFlag m) (x : V ≃ₗ[R] V) :
+    (e.siegelFlag m).comap ((p * x : V ≃ₗ[R] V) : V →ₗ[R] V) =
+      (e.siegelFlag m).comap (x : V →ₗ[R] V) := by
   rw [LinearEquiv.coe_toLinearMap_mul, Module.End.mul_eq_comp, comap_comp, hp]
 
 /-- **Moving along the Borel subgroup**: if `b` stabilizes `E_i`, then
 `(x b)⁻¹ L₀ ∩ E_i = b⁻¹ (x⁻¹ L₀ ∩ E_i)`. -/
 theorem comap_mul_inf_siegelFlag (x : V ≃ₗ[R] V) {b : V ≃ₗ[R] V} {i : ℕ}
-    (hb : (siegelFlag e i).comap (b : V →ₗ[R] V) = siegelFlag e i) :
-    (siegelFlag e m).comap ((x * b : V ≃ₗ[R] V) : V →ₗ[R] V) ⊓ siegelFlag e i =
-      ((siegelFlag e m).comap (x : V →ₗ[R] V) ⊓ siegelFlag e i).comap (b : V →ₗ[R] V) := by
+    (hb : (e.siegelFlag i).comap (b : V →ₗ[R] V) = e.siegelFlag i) :
+    (e.siegelFlag m).comap ((x * b : V ≃ₗ[R] V) : V →ₗ[R] V) ⊓ e.siegelFlag i =
+      ((e.siegelFlag m).comap (x : V →ₗ[R] V) ⊓ e.siegelFlag i).comap (b : V →ₗ[R] V) := by
   rw [comap_inf, hb, LinearEquiv.coe_toLinearMap_mul, Module.End.mul_eq_comp, comap_comp]
 
 /-- **Constancy along the Borel subgroup**: if `b` stabilizes `E_i`, then `(x b)⁻¹ L₀` meets `E_i`
 in the same dimension as `x⁻¹ L₀`. -/
 theorem finrank_comap_mul_inf_siegelFlag (x : V ≃ₗ[R] V) {b : V ≃ₗ[R] V} {i : ℕ}
-    (hb : (siegelFlag e i).comap (b : V →ₗ[R] V) = siegelFlag e i) :
-    finrank R ↥((siegelFlag e m).comap ((x * b : V ≃ₗ[R] V) : V →ₗ[R] V) ⊓ siegelFlag e i) =
-      finrank R ↥((siegelFlag e m).comap (x : V →ₗ[R] V) ⊓ siegelFlag e i) := by
+    (hb : (e.siegelFlag i).comap (b : V →ₗ[R] V) = e.siegelFlag i) :
+    finrank R ↥((e.siegelFlag m).comap ((x * b : V ≃ₗ[R] V) : V →ₗ[R] V) ⊓ e.siegelFlag i) =
+      finrank R ↥((e.siegelFlag m).comap (x : V →ₗ[R] V) ⊓ e.siegelFlag i) := by
   rw [comap_mul_inf_siegelFlag x hb, comap_equiv_eq_map_symm, LinearEquiv.finrank_map_eq]
 
 /-- **The subspace `L_n` of a Weyl representative**: if an injective linear map `n` moves each
@@ -110,8 +188,8 @@ upper half. -/
 theorem comap_siegelFlag_of_apply_mem_span_singleton (w : (diagonalRootDatum.{u} m).weylGroup)
     {n : V →ₗ[R] V} (hn : Function.Injective n)
     (hnw : ∀ k, n (e k) ∈ R ∙ e (siegelWeylPerm.{u} m w k)) :
-    (siegelFlag e m).comap n = span R (e '' {k | m ≤ (siegelWeylPerm.{u} m w k : ℕ)}) := by
-  rw [siegelFlag, e.comap_span_image_of_apply_mem_span_singleton e hn hnw]
+    (e.siegelFlag m).comap n = span R (e '' {k | m ≤ (siegelWeylPerm.{u} m w k : ℕ)}) := by
+  rw [e.siegelFlag_eq_span, e.comap_span_image_of_apply_mem_span_singleton e hn hnw]
   congr 2
   ext k
   simp
@@ -121,34 +199,25 @@ each `e_k` into the line of `e_{w k}`, then `n⁻¹ L₀` meets `E_i` in dimensi
 theorem finrank_comap_inf_siegelFlag_of_apply_mem_span_singleton [StrongRankCondition R]
     (w : (diagonalRootDatum.{u} m).weylGroup) {n : V →ₗ[R] V} (hn : Function.Injective n)
     (hnw : ∀ k, n (e k) ∈ R ∙ e (siegelWeylPerm.{u} m w k)) (i : Fin (m + 1)) :
-    finrank R ↥((siegelFlag e m).comap n ⊓ siegelFlag e i) = siegelKostantSequence.{u} m w i := by
-  rw [comap_siegelFlag_of_apply_mem_span_singleton w hn hnw, siegelFlag,
-    ← e.linearIndependent.span_image_inter, e.linearIndependent.finrank_span_image]
+    finrank R ↥((e.siegelFlag m).comap n ⊓ e.siegelFlag i) = siegelKostantSequence.{u} m w i := by
+  rw [inf_comm, comap_siegelFlag_of_apply_mem_span_singleton w hn hnw,
+    e.siegelFlag_eq_span_image_addNat, ← e.linearIndependent.span_image_inter,
+    e.linearIndependent.finrank_span_image]
   -- Count the `j < i` with `w (m + j)` in the upper half through the indices `m + j`.
-  rw [siegelKostantSequence_eq_card_filter, ← Set.ncard_coe_finset, Finset.coe_filter_univ,
-    ← Set.ncard_image_of_injective _ (Fin.addNatEmb (n := m) m).injective]
-  congr 1
-  ext k
-  simp only [Set.mem_inter_iff, Set.mem_ofPred_eq, Set.mem_image, Fin.addNatEmb_apply]
-  constructor
-  · rintro ⟨h, hk, hki⟩
-    obtain ⟨j, rfl⟩ : ∃ j : Fin m, j.addNat m = k :=
-      ⟨⟨k - m, by omega⟩, Fin.ext (by rw [Fin.val_addNat, Fin.val_mk]; omega)⟩
-    rw [Fin.val_addNat] at hki
-    exact ⟨j, ⟨by omega, h⟩, rfl⟩
-  · rintro ⟨j, ⟨hj, h⟩, rfl⟩
-    rw [Fin.val_addNat]
-    exact ⟨h, by omega, by omega⟩
+  rw [← Set.image_inter_preimage,
+    Set.ncard_image_of_injective _ (Fin.strictMono_addNat m).injective, Set.preimage_ofPred_eq,
+    ← Set.ofPred_and, siegelKostantSequence_eq_card_filter, ← Set.ncard_coe_finset,
+    Finset.coe_filter_univ]
 
 /-- **Kostant's sequence as intersection dimensions.** Let `p` stabilize `L₀`, let `n` move each
 `e_k` into the line of `e_{w k}`, and let `b` stabilize `E_i`. Then `x = p n b` has
 `dim (x⁻¹ L₀ ∩ E_i) = a_i(w)`. -/
 theorem finrank_comap_mul_mul_inf_siegelFlag [StrongRankCondition R]
     (w : (diagonalRootDatum.{u} m).weylGroup) {p n b : V ≃ₗ[R] V}
-    (hp : (siegelFlag e m).comap (p : V →ₗ[R] V) = siegelFlag e m)
+    (hp : (e.siegelFlag m).comap (p : V →ₗ[R] V) = e.siegelFlag m)
     (hn : ∀ k, n (e k) ∈ R ∙ e (siegelWeylPerm.{u} m w k)) (i : Fin (m + 1))
-    (hb : (siegelFlag e i).comap (b : V →ₗ[R] V) = siegelFlag e i) :
-    finrank R ↥((siegelFlag e m).comap ((p * n * b : V ≃ₗ[R] V) : V →ₗ[R] V) ⊓ siegelFlag e i) =
+    (hb : (e.siegelFlag i).comap (b : V →ₗ[R] V) = e.siegelFlag i) :
+    finrank R ↥((e.siegelFlag m).comap ((p * n * b : V ≃ₗ[R] V) : V →ₗ[R] V) ⊓ e.siegelFlag i) =
       siegelKostantSequence.{u} m w i := by
   rw [finrank_comap_mul_inf_siegelFlag _ hb, comap_mul_siegelFlag hp]
   exact finrank_comap_inf_siegelFlag_of_apply_mem_span_singleton w (n := (n : V →ₗ[R] V))
@@ -157,16 +226,6 @@ theorem finrank_comap_mul_mul_inf_siegelFlag [StrongRankCondition R]
 end Flag
 
 /-! ### Monomial symplectic matrices -/
-
-/-- The weight of a coordinate line in the self-dual order: the line labelled `(a, t)` has weight
-`eₐ` for `t = false` and `-eₐ` for `t = true`. -/
-theorem siegelWeight_flagOrder_signedCoordinateEquiv (a : Fin m) (t : Bool) :
-    siegelWeight.{u} m (GLSymplecticFin.IsotropicFlag.flagOrder m
-        (GLSymplecticFin.signedCoordinateEquiv m (a, t))) =
-      Finsupp.single (ULift.up a) (if t then -1 else 1) := by
-  cases t
-  · simp [GLSymplecticFin.IsotropicFlag.flagOrder_castAdd, siegelWeight_castAdd]
-  · simp [GLSymplecticFin.IsotropicFlag.flagOrder_addNat, siegelWeight_addNat]
 
 section Basis
 
@@ -190,34 +249,6 @@ end Basis
 section Monomial
 
 variable {k : Type*} [CommRing k] [IsCancelMulZero k] (c : kˣ) (hc : c ≠ c⁻¹)
-
-/-- **The permutation of a Weyl element is the permutation of the coordinate lines** by its
-normalizer class, read in the self-dual order. -/
-theorem siegelWeylPerm_diagonalNormalizerQuotientMulEquivWeylGroup_flagOrder
-    (q : Subgroup.normalizerQuotient (GLSymplecticFin.diagonalTorus k m)) (i : Fin (m + m)) :
-    siegelWeylPerm.{u} m (diagonalNormalizerQuotientMulEquivWeylGroup.{u} m c hc q)
-        (GLSymplecticFin.IsotropicFlag.flagOrder m i) =
-      GLSymplecticFin.IsotropicFlag.flagOrder m
-        (GLSymplecticFin.diagonalNormalizerQuotientPerm c hc q i) := by
-  set W := GLSymplecticFin.diagonalNormalizerQuotientMulEquivWreathProduct c hc q
-  obtain ⟨⟨a, t⟩, rfl⟩ := (GLSymplecticFin.signedCoordinateEquiv m).surjective i
-  -- The class moves the line `(a, t)` to the line `(W.right a, W.left (W.right a) t)`.
-  have hW (t : Bool) : GLSymplecticFin.diagonalNormalizerQuotientPerm c hc q
-      (GLSymplecticFin.signedCoordinateEquiv m (a, t)) =
-        GLSymplecticFin.signedCoordinateEquiv m (W.right a, W.left (W.right a) t) :=
-    (GLSymplecticFin.signedCoordinateEquiv_diagonalNormalizerQuotientMulEquivWreathProduct_apply
-      c hc q (a, t)).symm
-  have hW₀ := hW false
-  rw [GLSymplecticFin.signedCoordinateEquiv_false] at hW₀
-  apply siegelWeight_injective.{u}
-  rw [siegelWeight_siegelWeylPerm, siegelWeight_flagOrder_signedCoordinateEquiv, hW,
-    siegelWeight_flagOrder_signedCoordinateEquiv,
-    diagonalNormalizerQuotientMulEquivWeylGroup_smul_single c hc q hW₀]
-  -- A permutation `σ` of `Bool` satisfies `σ t = xor (σ false) t`.
-  congr 1
-  generalize W.left (W.right a) = σ
-  revert σ t
-  decide
 
 /-- **Monomial symplectic matrices move the basis by their Weyl element**: an element `n` of the
 normalizer of the diagonal torus of `Sp_{2m}` sends `e_j` into the line of `e_{w j}`, for `w` the
@@ -248,14 +279,14 @@ matrices stabilizing `L₀` and `E_i` for the basis `TauCeti.Symplectic.siegelBa
 theorem finrank_comap_mulVecLin_mul_mul_inf_siegelFlag {p b : GL (Fin (m + m)) k}
     (n : Subgroup.normalizer
       (GLSymplecticFin.diagonalTorus k m : Set (GLSymplecticFin m k)))
-    (hp : (siegelFlag (siegelBasis k m) m).comap
-      (p : Matrix (Fin (m + m)) (Fin (m + m)) k).mulVecLin = siegelFlag (siegelBasis k m) m)
+    (hp : ((siegelBasis k m).siegelFlag m).comap
+      (p : Matrix (Fin (m + m)) (Fin (m + m)) k).mulVecLin = (siegelBasis k m).siegelFlag m)
     (i : Fin (m + 1))
-    (hb : (siegelFlag (siegelBasis k m) i).comap
-      (b : Matrix (Fin (m + m)) (Fin (m + m)) k).mulVecLin = siegelFlag (siegelBasis k m) i) :
-    finrank k ↥((siegelFlag (siegelBasis k m) m).comap
+    (hb : ((siegelBasis k m).siegelFlag i).comap
+      (b : Matrix (Fin (m + m)) (Fin (m + m)) k).mulVecLin = (siegelBasis k m).siegelFlag i) :
+    finrank k ↥(((siegelBasis k m).siegelFlag m).comap
         ((p * ((n : GLSymplecticFin m k) : GL (Fin (m + m)) k) * b : GL (Fin (m + m)) k) :
-          Matrix (Fin (m + m)) (Fin (m + m)) k).mulVecLin ⊓ siegelFlag (siegelBasis k m) i) =
+          Matrix (Fin (m + m)) (Fin (m + m)) k).mulVecLin ⊓ (siegelBasis k m).siegelFlag i) =
       siegelKostantSequence.{u} m (diagonalNormalizerQuotientMulEquivWeylGroup.{u} m c hc
         (n : Subgroup.normalizerQuotient (GLSymplecticFin.diagonalTorus k m))) i := by
   have : Nontrivial k := nontrivial_of_ne _ _ (Units.val_injective.ne hc)
@@ -285,39 +316,24 @@ variable {R V : Type*} [Semiring R] [AddCommMonoid V] [Module R V]
 `x⁻¹ L₀ = L₀`. -/
 theorem comap_mul_mul_siegelFlag_of_apply_mem_span_singleton_self
     {e : Basis (Fin (m + m)) R V} {p n b : V ≃ₗ[R] V}
-    (hp : (siegelFlag e m).comap (p : V →ₗ[R] V) = siegelFlag e m) (hn : ∀ k, n (e k) ∈ R ∙ e k)
-    (hb : (siegelFlag e m).comap (b : V →ₗ[R] V) = siegelFlag e m) :
-    (siegelFlag e m).comap ((p * n * b : V ≃ₗ[R] V) : V →ₗ[R] V) = siegelFlag e m := by
-  have hn' : (siegelFlag e m).comap (n : V →ₗ[R] V) = siegelFlag e m := by
+    (hp : (e.siegelFlag m).comap (p : V →ₗ[R] V) = e.siegelFlag m) (hn : ∀ k, n (e k) ∈ R ∙ e k)
+    (hb : (e.siegelFlag m).comap (b : V →ₗ[R] V) = e.siegelFlag m) :
+    (e.siegelFlag m).comap ((p * n * b : V ≃ₗ[R] V) : V →ₗ[R] V) = e.siegelFlag m := by
+  have hn' : (e.siegelFlag m).comap (n : V →ₗ[R] V) = e.siegelFlag m := by
     rw [comap_siegelFlag_of_apply_mem_span_singleton (1 : (diagonalRootDatum.{0} m).weylGroup)
-      (n := (n : V →ₗ[R] V)) n.injective (by simpa using hn), siegelFlag]
+      (n := (n : V →ₗ[R] V)) n.injective (by simpa using hn), e.siegelFlag_eq_span]
     congr 2
     ext k
     simp
   rw [LinearEquiv.coe_toLinearMap_mul, Module.End.mul_eq_comp, comap_comp, comap_mul_siegelFlag hp,
     hn', hb]
 
-/-- **Intersection dimensions on the cell of the identity**: `L₀` meets `E_i` in dimension `i`. -/
-theorem finrank_siegelFlag_inf_siegelFlag [StrongRankCondition R] (e : Basis (Fin (m + m)) R V)
-    (i : Fin (m + 1)) : finrank R ↥(siegelFlag e m ⊓ siegelFlag e i) = i := by
-  have h := finrank_comap_inf_siegelFlag_of_apply_mem_span_singleton (e := e)
-    (1 : (diagonalRootDatum.{0} m).weylGroup) (n := LinearMap.id) Function.injective_id
-    (fun k ↦ by simp [mem_span_singleton_self]) i
-  rwa [comap_id, siegelKostantSequence_one_apply] at h
-
-/-- In genus one, `E₁` is the line through `e₁`. -/
-theorem siegelFlag_one_one (e : Basis (Fin (1 + 1)) R V) : siegelFlag e 1 = R ∙ e 1 := by
-  rw [siegelFlag, ← Set.image_singleton]
-  congr 2
-  ext k
-  fin_cases k <;> simp
-
 /-- **Genus one, at a Weyl representative**: a lift `n` of the nontrivial Weyl element has
 `n⁻¹ L₀ = R e₀`. -/
 theorem comap_siegelFlag_one_of_ne_one {e : Basis (Fin (1 + 1)) R V}
     {w : (diagonalRootDatum.{u} 1).weylGroup} (hw : w ≠ 1) {n : V →ₗ[R] V}
     (hn : Function.Injective n) (hnw : ∀ k, n (e k) ∈ R ∙ e (siegelWeylPerm.{u} 1 w k)) :
-    (siegelFlag e 1).comap n = R ∙ e 0 := by
+    (e.siegelFlag 1).comap n = R ∙ e 0 := by
   rw [comap_siegelFlag_of_apply_mem_span_singleton w hn hnw, siegelWeylPerm_one_eq_swap hw,
     ← Set.image_singleton]
   congr 2
@@ -326,14 +342,14 @@ theorem comap_siegelFlag_one_of_ne_one {e : Basis (Fin (1 + 1)) R V}
 
 /-- **Genus one, along the cell**: for `x = p n b` with `n` a lift of the nontrivial Weyl element,
 `x⁻¹ L₀` meets `E₁ = R e₁` only in `0`. -/
-theorem comap_mul_mul_siegelFlag_inf_siegelFlag_one_of_ne_one {e : Basis (Fin (1 + 1)) R V}
-    {w : (diagonalRootDatum.{u} 1).weylGroup} (hw : w ≠ 1) {p n b : V ≃ₗ[R] V}
-    (hp : (siegelFlag e 1).comap (p : V →ₗ[R] V) = siegelFlag e 1)
+theorem comap_mul_mul_siegelFlag_inf_siegelFlag_one_eq_bot_of_ne_one
+    {e : Basis (Fin (1 + 1)) R V} {w : (diagonalRootDatum.{u} 1).weylGroup} (hw : w ≠ 1)
+    {p n b : V ≃ₗ[R] V} (hp : (e.siegelFlag 1).comap (p : V →ₗ[R] V) = e.siegelFlag 1)
     (hn : ∀ k, n (e k) ∈ R ∙ e (siegelWeylPerm.{u} 1 w k))
-    (hb : (siegelFlag e 1).comap (b : V →ₗ[R] V) = siegelFlag e 1) :
-    (siegelFlag e 1).comap ((p * n * b : V ≃ₗ[R] V) : V →ₗ[R] V) ⊓ siegelFlag e 1 = ⊥ := by
-  have h0 : (R ∙ e 0) ⊓ siegelFlag e 1 = ⊥ := by
-    rw [siegelFlag_one_one, ← Set.image_singleton (f := e), ← Set.image_singleton (f := e),
+    (hb : (e.siegelFlag 1).comap (b : V →ₗ[R] V) = e.siegelFlag 1) :
+    (e.siegelFlag 1).comap ((p * n * b : V ≃ₗ[R] V) : V →ₗ[R] V) ⊓ e.siegelFlag 1 = ⊥ := by
+  have h0 : (R ∙ e 0) ⊓ e.siegelFlag 1 = ⊥ := by
+    rw [e.siegelFlag_one_one, ← Set.image_singleton (f := e), ← Set.image_singleton (f := e),
       ← e.linearIndependent.span_image_inter]
     simp
   rw [comap_mul_inf_siegelFlag _ hb, comap_mul_siegelFlag hp,
@@ -346,13 +362,13 @@ the transvection `b` fixing `e₁` and sending `e₀` to `e₀ + e₁` stabilize
 theorem exists_comap_mul_siegelFlag_ne {R V : Type*} [Ring R] [Nontrivial R] [AddCommGroup V]
     [Module R V] {e : Basis (Fin (1 + 1)) R V} {w : (diagonalRootDatum.{u} 1).weylGroup}
     (hw : w ≠ 1) {n : V ≃ₗ[R] V} (hn : ∀ k, n (e k) ∈ R ∙ e (siegelWeylPerm.{u} 1 w k)) :
-    ∃ b : V ≃ₗ[R] V, (siegelFlag e 1).comap (b : V →ₗ[R] V) = siegelFlag e 1 ∧
-      (siegelFlag e 1).comap ((n * b : V ≃ₗ[R] V) : V →ₗ[R] V) ≠
-        (siegelFlag e 1).comap (n : V →ₗ[R] V) := by
+    ∃ b : V ≃ₗ[R] V, (e.siegelFlag 1).comap (b : V →ₗ[R] V) = e.siegelFlag 1 ∧
+      (e.siegelFlag 1).comap ((n * b : V ≃ₗ[R] V) : V →ₗ[R] V) ≠
+        (e.siegelFlag 1).comap (n : V →ₗ[R] V) := by
   have h01 : e.coord 0 (e 1) = 0 := by simp
   refine ⟨LinearEquiv.transvection h01, ?_, fun h ↦ ?_⟩
   · ext v
-    rw [mem_comap, siegelFlag_one_one, LinearEquiv.coe_toLinearMap,
+    rw [mem_comap, e.siegelFlag_one_one, LinearEquiv.coe_toLinearMap,
       LinearEquiv.transvection.apply,
       Submodule.add_mem_iff_left _ (smul_mem _ _ (mem_span_singleton_self _))]
   · rw [LinearEquiv.coe_toLinearMap_mul, Module.End.mul_eq_comp, comap_comp,
@@ -372,7 +388,7 @@ theorem comap_siegelFlag_two_of_siegelWeylPerm_eq_swap {e : Basis (Fin (2 + 2)) 
     {w : (diagonalRootDatum.{u} 2).weylGroup} (hw : siegelWeylPerm.{u} 2 w = Equiv.swap 0 3)
     {n : V →ₗ[R] V} (hn : Function.Injective n)
     (hnw : ∀ k, n (e k) ∈ R ∙ e (siegelWeylPerm.{u} 2 w k)) :
-    (siegelFlag e 2).comap n = span R {e 0, e 2} := by
+    (e.siegelFlag 2).comap n = span R {e 0, e 2} := by
   rw [comap_siegelFlag_of_apply_mem_span_singleton w hn hnw, hw, ← Set.image_pair]
   congr 2
   ext k
@@ -384,8 +400,8 @@ theorem comap_siegelFlag_two_inf_siegelFlag_of_siegelWeylPerm_eq_swap
     {e : Basis (Fin (2 + 2)) R V} {w : (diagonalRootDatum.{u} 2).weylGroup}
     (hw : siegelWeylPerm.{u} 2 w = Equiv.swap 0 3) {n : V →ₗ[R] V} (hn : Function.Injective n)
     (hnw : ∀ k, n (e k) ∈ R ∙ e (siegelWeylPerm.{u} 2 w k)) {i : ℕ} (hi : 0 < i) :
-    (siegelFlag e 2).comap n ⊓ siegelFlag e i = R ∙ e 2 := by
-  rw [comap_siegelFlag_of_apply_mem_span_singleton w hn hnw, hw, siegelFlag,
+    (e.siegelFlag 2).comap n ⊓ e.siegelFlag i = R ∙ e 2 := by
+  rw [comap_siegelFlag_of_apply_mem_span_singleton w hn hnw, hw, e.siegelFlag_eq_span,
     ← e.linearIndependent.span_image_inter, ← Set.image_singleton]
   congr 2
   ext k
