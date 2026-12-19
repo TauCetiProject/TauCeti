@@ -27,9 +27,11 @@ that map also requires the separate global theorem that a nonzero rational funct
 order at only finitely many codimension-one points; no finiteness assumption is hidden here.
 
 Elementary facts about `Scheme.ord` itself are recorded first, alongside Mathlib's
-`Scheme.ord_one` and `Scheme.ord_inv`: orders are invariant under dominant open immersions, in
-particular isomorphisms, of schemes (`Scheme.ord_functionFieldMap`). A rational function that
-restricts to a unit on an affine open has order zero there
+`Scheme.ord_one` and `Scheme.ord_inv`: orders are invariant under dominant morphisms inducing an
+isomorphism of local rings at the point
+(`AlgebraicGeometry.Scheme.Hom.ord_functionFieldMap_of_isIso_stalkMap`), in particular under
+dominant open immersions and isomorphisms.
+A rational function that restricts to a unit on an affine open has order zero there
 (`AlgebraicGeometry.Scheme.Hom.ord_eq_zero_of_functionFieldMap_eq_algebraMap`).
 A function regular on `U` has nonnegative order at every point of `U`
 (`Scheme.ord_germToFunctionField_nonneg`), that
@@ -67,28 +69,34 @@ noncomputable section
 namespace Scheme
 
 open CategoryTheory in
-/-- **Orders of vanishing are local.** For a dominant open immersion `f : W ⟶ X` of locally
-Noetherian integral schemes (for instance an isomorphism), the order of the pullback `f^* g` of a
-rational function `g` at a point `w` is the order of `g` at `f w`: the map of local rings
-`𝒪_{X,f w} ⟶ 𝒪_{W,w}` is an isomorphism compatible with `f^*`, and lengths are invariant under
-ring isomorphisms (`TauCeti.Ring.ordFrac_map_of_ringEquiv`). -/
+/-- **Orders of vanishing are local.** Let `f : W ⟶ X` be a dominant morphism of locally
+Noetherian integral schemes inducing an isomorphism of local rings `𝒪_{X,f w} ⟶ 𝒪_{W,w}` at a
+point `w`. Then the order at `w` of the pullback `f^* g` of a rational function `g` is the order of
+`g` at `f w`: the isomorphism of local rings is compatible with `f^*`, and lengths are invariant
+under ring isomorphisms (`TauCeti.Ring.ordFrac_map_of_ringEquiv`). -/
 @[simp]
-lemma ord_functionFieldMap {W : Scheme.{u}} [IsIntegral W] [IsLocallyNoetherian W] (f : W ⟶ X)
-    [IsOpenImmersion f] [IsDominant f] (g : X.functionField) (w : W) :
+lemma _root_.AlgebraicGeometry.Scheme.Hom.ord_functionFieldMap_of_isIso_stalkMap
+    {W : Scheme.{u}} [IsIntegral W] [IsLocallyNoetherian W] (f : W ⟶ X) [IsDominant f]
+    {w : W} [IsIso (f.stalkMap w)]
+    (g : X.functionField) :
     W.ord (f.functionFieldMap g) w = X.ord g (f w) := by
+  let e := (asIso (f.stalkMap w)).commRingCatIsoToRingEquiv
+  -- Isomorphic local rings have the same dimension, so `w` and `f w` have the same codimension.
+  have hco : Order.coheight w = Order.coheight (f w) := by
+    have h := ringKrullDim_eq_of_ringEquiv e
+    rw [ringKrullDim_stalk_eq_coheight, ringKrullDim_stalk_eq_coheight] at h
+    exact_mod_cast h.symm
   by_cases hw : Order.coheight w = 1
-  · have hfw : Order.coheight (f w) = 1 := (coheight_eq_of_isOpenImmersion f).trans hw
+  · have hfw : Order.coheight (f w) = 1 := hco.symm.trans hw
     rw [AlgebraicGeometry.Scheme.ord_eq_ordHom_of_coheight_eq_one hw,
       AlgebraicGeometry.Scheme.ord_eq_ordHom_of_coheight_eq_one hfw]
     congr 2
     have := krullDimLE_of_coheight_le hw.le
     have := krullDimLE_of_coheight_le hfw.le
-    exact TauCeti.Ring.ordFrac_map_of_ringEquiv
-      (asIso (f.stalkMap w)).commRingCatIsoToRingEquiv f.functionFieldMap.hom
+    exact TauCeti.Ring.ordFrac_map_of_ringEquiv e f.functionFieldMap.hom
       (f.functionFieldMap_algebraMap_stalk w) g
   · rw [AlgebraicGeometry.Scheme.ord_eq_zero_of_coheight_neq_one hw,
-      AlgebraicGeometry.Scheme.ord_eq_zero_of_coheight_neq_one
-        (by rwa [coheight_eq_of_isOpenImmersion f])]
+      AlgebraicGeometry.Scheme.ord_eq_zero_of_coheight_neq_one (by rwa [← hco])]
 
 open CategoryTheory in
 /-- A rational function whose pullback to an affine open is a unit of its coordinate ring has
@@ -100,7 +108,7 @@ theorem _root_.AlgebraicGeometry.Scheme.Hom.ord_eq_zero_of_functionFieldMap_eq_a
     {x : X} (hx : x ∈ Set.range j) : X.ord f x = 0 := by
   have := isLocallyNoetherian_of_isOpenImmersion j
   obtain ⟨y, rfl⟩ := hx
-  rw [← ord_functionFieldMap j, hf, ← germToFunctionField_ΓSpecIso_inv]
+  rw [← j.ord_functionFieldMap_of_isIso_stalkMap, hf, ← germToFunctionField_ΓSpecIso_inv]
   exact _root_.AlgebraicGeometry.Scheme.ord_of_isUnit
     (ha.map (_root_.AlgebraicGeometry.Scheme.ΓSpecIso (.of A)).inv.hom) (x := y) trivial
 
