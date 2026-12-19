@@ -138,11 +138,7 @@ vectors.** -/
 theorem ker_eq_span_singleton (h : IsBirthDeathPoint f x) {v : E}
     (hv : fderiv ℝ (fderiv ℝ f) x v = 0) (hv0 : v ≠ 0) :
     (fderiv ℝ (fderiv ℝ f) x).ker = ℝ ∙ v :=
-  have : FiniteDimensional ℝ (fderiv ℝ (fderiv ℝ f) x).ker :=
-    Module.finite_of_finrank_pos (by rw [h.finrank_ker]; exact one_pos)
-  (Submodule.eq_of_le_of_finrank_le
-    ((Submodule.span_singleton_le_iff_mem _ _).2 (LinearMap.mem_ker.2 hv))
-    (by rw [h.finrank_ker, finrank_span_singleton hv0])).symm
+  eq_span_singleton_of_mem_of_finrank_eq_one h.finrank_ker (LinearMap.mem_ker.2 hv) hv0
 
 /-- At a birth–death point every vector of the kernel of the Hessian is a multiple of any nonzero
 kernel vector `v`. -/
