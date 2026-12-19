@@ -11,7 +11,7 @@ public import Mathlib.RingTheory.Length
 
 import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 import Mathlib.RingTheory.LocalRing.ResidueField.Basic
-import TauCeti.LinearAlgebra.Matrix.Polynomial
+import TauCeti.LinearAlgebra.Matrix.Polynomial.Basic
 import TauCeti.RingTheory.DiscreteValuationRing.Length
 import TauCeti.RingTheory.DiscreteValuationRing.Polynomial
 import TauCeti.RingTheory.Length

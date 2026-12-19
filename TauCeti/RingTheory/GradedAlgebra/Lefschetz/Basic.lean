@@ -19,7 +19,8 @@ import TauCeti.LinearAlgebra.LinearMap.Comp
 For a degree-one class `ℓ` and a degree functional `deg` in top degree `r`, the Lefschetz
 map for `2 * q ≤ r` is `powMul ℓ q (r - q) h`, where `h : q ≤ r - q`. Its signed
 pairing is `form ℓ deg r q`. The Hodge–Riemann relations require positivity only on
-`primitive ℓ r q`, including in the middle degree.
+`primitive ℓ r q`, including in the middle degree. There the form is independent of
+the class by `form_eq_of_two_mul_eq`, although the primitive subspace can vary.
 
 We use multiplicative homogeneous pieces. For the decomposition and signature criterion
 we assume that every degree-zero vector is primitive, as holds when `ℓ ^ (r + 1) = 0`.
@@ -185,6 +186,13 @@ theorem form_def (r q : ℕ) :
     form ℓ deg r q x y = (-1 : K) ^ q * deg ((ℓ : R) ^ (r - 2 * q) * (x.val * y.val)) := by
   simp only [form_def, LinearMap.smul_apply, smul_eq_mul, domRestrict₁₂_apply, compr₂_apply,
     LinearMap.mul_apply', LinearMap.comp_apply, mulLeft_apply]
+
+variable {deg} in
+/-- In the middle degree the signed form is independent of the degree-one class. -/
+theorem form_eq_of_two_mul_eq (h : 2 * q = r) (ℓ ℓ' : A 1) :
+    form ℓ deg r q = form ℓ' deg r q := by
+  ext x y
+  simp only [form_apply, ← h, Nat.sub_self, pow_zero]
 
 variable [SetLike.GradedMul A]
 
