@@ -6,10 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Constructions.Polish.Basic
+public import TauCeti.SetTheory.Descriptive.BorelColoring
 import TauCeti.MeasureTheory.Constructions.Polish.Analytic
 
 /-!
-# Invariant Lusin separation
+# Invariant Lusin separation and invariant independent supersets
 
 Lusin's separation theorem (`MeasureTheory.AnalyticSet.measurablySeparable`) separates two
 disjoint analytic sets by a Borel set. This file proves its invariant form: for an equivalence
@@ -26,6 +27,11 @@ as a Borel set has analytic saturation under an analytic relation) from the satu
 so on; the union of these countably many Borel sets is Borel, and it is invariant because each
 stage contains the saturation of the previous one.
 
+The same alternation with saturation gives invariant independent supersets. For `E ≤ F`, the
+`E`-saturation of a set independent for `F ∖ E` is still independent for `F ∖ E`, so alternating
+the Kechris–Solecki–Todorcevic lemma (`SetRel.exists_measurableSet_isIndependent_superset`) with
+`E`-saturation puts an analytic independent set inside an `E`-invariant Borel independent set.
+
 Countable families of measurable sets of `Quotient E` separating its points are how the classes of
 `E` are separated by invariant Borel sets, so this is the input for showing that an equivalence
 relation is smooth by separating its classes, for instance that a closed equivalence relation on a
@@ -38,6 +44,9 @@ Polish space is smooth.
   disjoint images are measurably separable.
 * `Setoid.exists_invariant_measurableSet_separating`: the same separation stated in the space: an
   `E`-invariant measurable set (Borel, for the Borel σ-algebra) contains `A` and misses `B`.
+* `Setoid.exists_invariant_measurableSet_isIndependent_superset`: for `E ≤ F`, `E` bi-analytic and
+  `F` analytic, an analytic set independent for `F ∖ E` lies in an `E`-invariant Borel set
+  independent for `F ∖ E`.
 
 ## References
 
@@ -45,6 +54,8 @@ Polish space is smooth.
   Springer, 1995, Theorem 14.7 (the Lusin separation theorem).
 * S. Gao, *Invariant Descriptive Set Theory*, CRC Press, 2009 (separation by invariant Borel
   sets for analytic equivalence relations, by alternating separation and saturation).
+* B. D. Miller, *Lecture III: the Harrington–Kechris–Louveau theorem* (2009), p. 1, Propositions 1
+  and 2 (invariant separation and invariant independent supersets).
 -/
 
 public section
@@ -93,6 +104,67 @@ private theorem measurablySeparable_image_quotientMk_of_borelSpace [MeasurableSp
     exact disjoint_iUnion_right.2 fun n ↦ (f^[n] ⟨T₀, hT₀, hT₀B⟩).property.2.symm
   · rw [measurableSet_quotient, Quotient.mk''_eq_mk, hsat]
     exact MeasurableSet.iUnion fun n ↦ (f^[n] ⟨T₀, hT₀, hT₀B⟩).property.1
+
+omit [TopologicalSpace X] [T2Space X] in
+/-- The saturation of a set independent for `F ∖ E` is still independent for `F ∖ E`, when
+`E ≤ F`: `E`-equivalent points have the same `F`-relations and the same `E`-relations. -/
+private theorem isIndependent_preimage_image_quotientMk {E F : Setoid X} (hEF : E ≤ F)
+    {A : Set X} (hA : SetRel.IsIndependent {p : X × X | F p.1 p.2 ∧ ¬ E p.1 p.2} A) :
+    SetRel.IsIndependent {p : X × X | F p.1 p.2 ∧ ¬ E p.1 p.2}
+      (Quotient.mk E ⁻¹' (Quotient.mk E '' A)) := by
+  rw [SetRel.isIndependent_iff] at hA ⊢
+  rintro x ⟨a, ha, hxa⟩ y ⟨b, hb, hyb⟩ ⟨hFxy, hExy⟩
+  have hxa : E a x := Quotient.exact hxa
+  have hyb : E b y := Quotient.exact hyb
+  refine hA ha hb ⟨F.trans (hEF hxa) (F.trans hFxy (F.symm (hEF hyb))), fun hab => hExy ?_⟩
+  exact E.trans (E.symm hxa) (E.trans hab hyb)
+
+/-- **Invariant independent supersets** (Miller, Proposition 2). Let `E ≤ F` be equivalence
+relations on a Hausdorff space with its Borel σ-algebra, with `E` bi-analytic and `F` analytic.
+An analytic set independent for `F ∖ E` lies in an `E`-invariant Borel set independent for
+`F ∖ E`. -/
+theorem exists_invariant_measurableSet_isIndependent_superset [MeasurableSpace X]
+    [BorelSpace X] {E F : Setoid X} (hE : AnalyticSet {p : X × X | E p.1 p.2})
+    (hEc : AnalyticSet {p : X × X | ¬ E p.1 p.2}) (hF : AnalyticSet {p : X × X | F p.1 p.2})
+    (hEF : E ≤ F) {A : Set X} (hA : AnalyticSet A)
+    (hind : SetRel.IsIndependent {p : X × X | F p.1 p.2 ∧ ¬ E p.1 p.2} A) :
+    ∃ B, MeasurableSet B ∧ Quotient.mk E ⁻¹' (Quotient.mk E '' B) = B ∧ A ⊆ B ∧
+      SetRel.IsIndependent {p : X × X | F p.1 p.2 ∧ ¬ E p.1 p.2} B := by
+  set G : SetRel X X := {p : X × X | F p.1 p.2 ∧ ¬ E p.1 p.2}
+  have hG : AnalyticSet G := hF.inter hEc
+  -- One step: a set with analytic saturation, independent for `G`, has its saturation inside a
+  -- Borel set independent for `G`.
+  have step (S : Set X) (hS : AnalyticSet (Quotient.mk E ⁻¹' (Quotient.mk E '' S)))
+      (hSG : G.IsIndependent S) : ∃ T, MeasurableSet T ∧
+        Quotient.mk E ⁻¹' (Quotient.mk E '' S) ⊆ T ∧ G.IsIndependent T := by
+    obtain ⟨T, hT, hST, hTG⟩ := SetRel.exists_measurableSet_isIndependent_superset hG hS
+      (isIndependent_preimage_image_quotientMk hEF hSG)
+    exact ⟨T, hT, hST, hTG⟩
+  -- Iterate the step on Borel sets, starting from `A`; Borel sets have analytic saturations.
+  obtain ⟨T₀, hT₀, hAT₀, hT₀G⟩ := step A (hE.preimage_image_quotientMk hA) hind
+  choose next hnext hsub hind' using fun T : {T : Set X // MeasurableSet T ∧ G.IsIndependent T} ↦
+    step T.val (hE.preimage_image_quotientMk_measurableSet T.property.1) T.property.2
+  let f := fun T ↦ (⟨next T, hnext T, hind' T⟩ :
+    {T : Set X // MeasurableSet T ∧ G.IsIndependent T})
+  let T n := (f^[n] ⟨T₀, hT₀, hT₀G⟩).val
+  have hTsucc (n : ℕ) : Quotient.mk E ⁻¹' (Quotient.mk E '' T n) ⊆ T (n + 1) := by
+    simp only [T, Function.iterate_succ_apply']
+    exact hsub _
+  have hmono : Monotone T :=
+    monotone_nat_of_le_succ fun n ↦ (subset_preimage_image _ _).trans (hTsucc n)
+  -- The union of the stages is invariant, as each stage contains the saturation of the last.
+  have hsat : Quotient.mk E ⁻¹' (Quotient.mk E '' ⋃ n, T n) = ⋃ n, T n := by
+    refine (subset_preimage_image _ _).antisymm' ?_
+    rw [image_iUnion, preimage_iUnion]
+    exact iUnion_subset fun n ↦ (hTsucc n).trans (subset_iUnion T (n + 1))
+  refine ⟨⋃ n, T n, MeasurableSet.iUnion fun n ↦ (f^[n] ⟨T₀, hT₀, hT₀G⟩).property.1, hsat,
+    (subset_preimage_image _ A).trans (hAT₀.trans (subset_iUnion T 0)), ?_⟩
+  -- Two points of the union lie in a common stage, which is independent.
+  refine SetRel.isIndependent_iff.2 fun x hx y hy => ?_
+  obtain ⟨i, hxi⟩ := mem_iUnion.1 hx
+  obtain ⟨j, hyj⟩ := mem_iUnion.1 hy
+  exact SetRel.isIndependent_iff.1 (f^[max i j] ⟨T₀, hT₀, hT₀G⟩).property.2
+    (hmono (le_max_left i j) hxi) (hmono (le_max_right i j) hyj)
 
 variable [MeasurableSpace X] [OpensMeasurableSpace X]
 
