@@ -20,9 +20,14 @@ sequence on cubical chains of `E' → B`, on every page from the first one on
 **every** Brown model `M` at `b` (`TauCeti.BrownModel`) is isomorphic to that Serre spectral
 sequence from the second page `E₂` on, page `3` in Mathlib's numbering
 (`TauCeti.BrownModel.exists_forall_isIso_hom_cubicalSerreSpectralSequence`), whatever its
-generators, such as the critical points of a Morse function. When `p` is a Serre fibration, the
-same holds for the Serre spectral sequence of `p` on singular chains
+generators in `Type`, such as the critical points of a Morse function. When `p` is a Serre
+fibration, the same holds for the Serre spectral sequence of `p` on singular chains
 (`TauCeti.BrownModel.exists_forall_isIso_hom_serreSpectralSequence`).
+
+The spaces `E` and `B`, the ring `R` and the generators of `M` all live in `Type`: the Serre
+spectral sequences are spectral sequences in `ModuleCat.{0} R`, while the index spectral sequence
+of a model whose generators lie in a universe `v` is one in `ModuleCat.{v} R`, so the two can only
+be compared when `v = 0`.
 
 The comparison runs through Brown's model of `C`. Any two Brown models at `b` are homologous
 (`TauCeti.BrownModel.exists_rowFiniteHomologous_homotopy`), and over the chains on the Moore loops,
@@ -36,11 +41,15 @@ in general, since the first page of the index spectral sequence is a sum over th
 
 This is the comparison of spectral sequences in the fibration theorem of Barraud, Damian,
 Humilière and Oancea (BDHO Theorem 7.2.1) for every Brown model. The isomorphism is not claimed to
-be induced by the fibration comparison of `M` itself. For the DG Morse complex of any Morse
-function, with no condition on the indices of its critical points, apply these results to its
-Brown model `TauCeti.IsAdaptedPseudoGradient.morseBrownModel`: the dot-notation term
+be induced by the fibration comparison of `M` itself. For the DG Morse complex of a Morse
+function on a manifold in `Type` with base in `Type`, with no condition on the indices of its
+critical points, apply these results to its Brown model
+`TauCeti.IsAdaptedPseudoGradient.morseBrownModel`: the dot-notation term
 `(hX.morseBrownModel h hf hc hdense hθ K Γ hε).exists_forall_isIso_hom_serreSpectralSequence`
-applied to `τ hW hp`, and likewise for the cubical version.
+applied to `τ hW hp`, and likewise for the cubical version. This Morse case is conditional on the
+hypothesis `hε` of `TauCeti.IsAdaptedPseudoGradient.morseBrownModel`, that the path-loop
+augmentation of the evaluated Latour cells is a quasi-isomorphism, which is not discharged in
+general.
 
 ## Main results
 
