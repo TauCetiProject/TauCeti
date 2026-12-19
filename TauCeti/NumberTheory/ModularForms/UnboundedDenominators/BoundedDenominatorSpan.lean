@@ -178,12 +178,12 @@ theorem laurentQExpansion_pnat_mul {N : ℕ+} (hf : IsBoundedDenominatorGenerato
 /-- A generator of `R₂N` is a generator of `R₂dN`. -/
 theorem pnat_mul {N : ℕ+} (hf : IsBoundedDenominatorGenerator N f) (d : ℕ+) :
     IsBoundedDenominatorGenerator ((d : ℕ) * N) f := by
-  have hexp := hf.laurentQExpansion_pnat_mul d
+  have hbd := TauCeti.UpperHalfPlane.hasBoundedDenominators_laurentQExpansion_pnat_mul_iff
+    (R := ℤ) hf.periodic hf.meromorphicAt_cuspFunction d
   obtain ⟨H, hfin, hH, hHN, hfH, hfd⟩ := hf
   refine ⟨H, hfin, hH, hHN.trans ⟨d, by ring⟩, hfH, ?_⟩
-  rw [Nat.cast_mul] at hexp
-  rw [Nat.cast_mul, hexp, LaurentSeries.hasBoundedDenominators_expand_iff]
-  exact hfd
+  rw [show (2 * (((d : ℕ) * N : ℕ) : ℝ)) = (d : ℕ) * (2 * (N : ℝ)) by push_cast; ring]
+  exact hbd.mpr hfd
 
 end IsBoundedDenominatorGenerator
 
