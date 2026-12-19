@@ -21,9 +21,9 @@ We use Mathlib's `biproduct.map`, `biproduct.lift`, `biproduct.desc`, `biproduct
 `CategoryTheory.HomOrthogonal.matrixDecompositionLinearEquiv`, while retaining the model's native
 basis types in arbitrary universes.
 
-The inverse equivalence is also computed on arbitrary objects using chosen native finite simple
-decompositions. Its unit identifies the chosen model carriers, and its counit supplies these
-decompositions directly on the inverse objects. Both use the same native coordinate map.
+The public coordinate equivalence is opaque. Its forward and inverse characteristic equations
+identify the realization of native matrices, while its component criterion determines equality
+by scalar entries.
 
 ## References
 
@@ -375,146 +375,6 @@ theorem equivalence_functor : (equivalence P S hS).functor = functor P S := (rfl
 instance : (equivalence P S hS).functor.Linear R := by
   rw [equivalence_functor]
   infer_instance
-
-/-- Inverse mapping in chosen simple decompositions is the native coordinate map.
-The public functor equality transports the decomposition carriers explicitly. -/
-theorem inverse_map_coordinates {U V : C} {X Y : Model P}
-    (e : (equivalence P S hS).functor.obj X ≅ U)
-    (d : (equivalence P S hS).functor.obj Y ≅ V) (g : U ⟶ V) :
-    (((equivalence P S hS).inverse.mapIso e).symm ≪≫
-      ((equivalence P S hS).unitIso.app X).symm).inv ≫ (equivalence P S hS).inverse.map g ≫
-      (((equivalence P S hS).inverse.mapIso d).symm ≪≫
-      ((equivalence P S hS).unitIso.app Y).symm).hom =
-        coordinatesLinearEquiv P S hS.bijective_algebraMap hS.homOrthogonal X Y
-          (eqToHom (Functor.congr_obj (equivalence_functor P S hS) X).symm ≫
-            e.hom ≫ g ≫ d.inv ≫
-              eqToHom (Functor.congr_obj (equivalence_functor P S hS) Y)) := by
-  have hm : (equivalence P S hS).functor.map
-      (coordinatesLinearEquiv P S hS.bijective_algebraMap hS.homOrthogonal X Y
-        (eqToHom (Functor.congr_obj (equivalence_functor P S hS) X).symm ≫
-          e.hom ≫ g ≫ d.inv ≫
-            eqToHom (Functor.congr_obj (equivalence_functor P S hS) Y))) =
-        e.hom ≫ g ≫ d.inv := by
-    rw [Functor.congr_hom (equivalence_functor P S hS),
-      functor_map_coordinatesLinearEquiv]
-    simp [Category.assoc]
-  -- Use the components of the standard mapped isomorphisms and equivalence unit.
-  -- No reconstruction-specific wrapper of this pure equivalence construction is retained.
-  simp only [Iso.trans_inv, Iso.trans_hom, Iso.symm_inv, Iso.symm_hom,
-    Functor.mapIso_inv, Functor.mapIso_hom]
-  simp only [Category.assoc]
-  rw [← Functor.map_comp_assoc, ← Functor.map_comp_assoc]
-  simp only [Category.assoc]
-  conv_lhs => rw [← hm]
-  rw [Equivalence.inv_fun_map]
-  simp [Category.assoc]
-
-/-- Direct coordinates on actual inverse carriers, using the counit and the public
-functor equality to transport to the realization carriers. -/
-theorem inverse_map_native_coordinates {U V : C} (g : U ⟶ V) :
-    (equivalence P S hS).inverse.map g =
-      coordinatesLinearEquiv P S hS.bijective_algebraMap hS.homOrthogonal
-        ((equivalence P S hS).inverse.obj U) ((equivalence P S hS).inverse.obj V)
-        (eqToHom (Functor.congr_obj (equivalence_functor P S hS)
-          ((equivalence P S hS).inverse.obj U)).symm ≫
-          (equivalence P S hS).counitIso.hom.app U ≫ g ≫
-          (equivalence P S hS).counitIso.inv.app V ≫
-          eqToHom (Functor.congr_obj (equivalence_functor P S hS)
-            ((equivalence P S hS).inverse.obj V))) := by
-  apply (equivalence P S hS).functor.map_injective
-  rw [Equivalence.fun_inv_map, Functor.congr_hom (equivalence_functor P S hS),
-    functor_map_coordinatesLinearEquiv]
-  simp [Category.assoc]
-
-/-- The inverse recovers each scalar entry through the counit and explicit carrier transport. -/
-theorem inverse_map_native_entry {U V : C} (g : U ⟶ V) (a : ι)
-    (x : ((equivalence P S hS).inverse.obj U).basis a)
-    (y : ((equivalence P S hS).inverse.obj V).basis a) :
-    (equivalence P S hS).inverse.map g a x y • 𝟙 (S a) =
-      incl P S ((equivalence P S hS).inverse.obj U) a x ≫
-        eqToHom (Functor.congr_obj (equivalence_functor P S hS)
-          ((equivalence P S hS).inverse.obj U)).symm ≫
-        (equivalence P S hS).counitIso.hom.app U ≫ g ≫
-        (equivalence P S hS).counitIso.inv.app V ≫
-        eqToHom (Functor.congr_obj (equivalence_functor P S hS)
-          ((equivalence P S hS).inverse.obj V)) ≫
-        proj P S ((equivalence P S hS).inverse.obj V) a y := by
-  rw [inverse_map_native_coordinates]
-  simpa only [Category.assoc] using
-    coordinatesLinearEquiv_apply_smul_id P S hS.bijective_algebraMap hS.homOrthogonal
-      (eqToHom (Functor.congr_obj (equivalence_functor P S hS)
-        ((equivalence P S hS).inverse.obj U)).symm ≫
-        (equivalence P S hS).counitIso.hom.app U ≫ g ≫
-        (equivalence P S hS).counitIso.inv.app V ≫
-        eqToHom (Functor.congr_obj (equivalence_functor P S hS)
-          ((equivalence P S hS).inverse.obj V))) a x y
-
-/-- A matrix on the inverse carriers is recovered exactly when all scalar components agree
-through the counit and the public functor equality. -/
-theorem inverse_map_native_eq_iff {U V : C} (g : U ⟶ V)
-    (f : (equivalence P S hS).inverse.obj U ⟶ (equivalence P S hS).inverse.obj V) :
-    (equivalence P S hS).inverse.map g = f ↔
-      ∀ a (x : ((equivalence P S hS).inverse.obj U).basis a)
-        (y : ((equivalence P S hS).inverse.obj V).basis a),
-        incl P S ((equivalence P S hS).inverse.obj U) a x ≫
-          eqToHom (Functor.congr_obj (equivalence_functor P S hS)
-            ((equivalence P S hS).inverse.obj U)).symm ≫
-          (equivalence P S hS).counitIso.hom.app U ≫ g ≫
-          (equivalence P S hS).counitIso.inv.app V ≫
-          eqToHom (Functor.congr_obj (equivalence_functor P S hS)
-            ((equivalence P S hS).inverse.obj V)) ≫
-          proj P S ((equivalence P S hS).inverse.obj V) a y = f a x y • 𝟙 (S a) := by
-  rw [inverse_map_native_coordinates]
-  simpa only [Category.assoc] using
-    coordinatesLinearEquiv_eq_iff P S hS.bijective_algebraMap hS.homOrthogonal
-      (eqToHom (Functor.congr_obj (equivalence_functor P S hS)
-        ((equivalence P S hS).inverse.obj U)).symm ≫
-        (equivalence P S hS).counitIso.hom.app U ≫ g ≫
-        (equivalence P S hS).counitIso.inv.app V ≫
-        eqToHom (Functor.congr_obj (equivalence_functor P S hS)
-          ((equivalence P S hS).inverse.obj V))) f
-
-/-- Coordinates of the genuine inverse counit at a forward object recover the equivalence
-unit, using the public functor equality on both source and target carriers. -/
-theorem coordinatesLinearEquiv_counitInv_app_functor (X : Model P) :
-    coordinatesLinearEquiv P S hS.bijective_algebraMap hS.homOrthogonal X
-      ((equivalence P S hS).inverse.obj ((equivalence P S hS).functor.obj X))
-      (eqToHom (Functor.congr_obj (equivalence_functor P S hS) X).symm ≫
-        (equivalence P S hS).counitIso.inv.app ((equivalence P S hS).functor.obj X) ≫
-        eqToHom (Functor.congr_obj (equivalence_functor P S hS)
-          ((equivalence P S hS).inverse.obj ((equivalence P S hS).functor.obj X)))) =
-      (equivalence P S hS).unitIso.hom.app X := by
-  let := (fullyFaithful P S hS.bijective_algebraMap hS.homOrthogonal).faithful
-  apply (functor P S).map_injective
-  rw [functor_map_coordinatesLinearEquiv]
-  have h := (equivalence P S hS).counitInv_app_functor X
-  rw [Functor.congr_hom (equivalence_functor P S hS)] at h
-  simpa only [Category.assoc, eqToHom_trans_assoc, eqToHom_trans, eqToHom_refl,
-    Category.id_comp, Category.comp_id] using congrArg
-    (fun g ↦ eqToHom (Functor.congr_obj (equivalence_functor P S hS) X).symm ≫ g ≫
-      eqToHom (Functor.congr_obj (equivalence_functor P S hS)
-        ((equivalence P S hS).inverse.obj ((equivalence P S hS).functor.obj X)))) h
-
-/-- Coordinates of the genuine counit at a forward object recover the inverse equivalence
-unit, with explicit public transport of the actual inverse carrier. -/
-theorem coordinatesLinearEquiv_counit_app_functor (X : Model P) :
-    coordinatesLinearEquiv P S hS.bijective_algebraMap hS.homOrthogonal
-      ((equivalence P S hS).inverse.obj ((equivalence P S hS).functor.obj X)) X
-      (eqToHom (Functor.congr_obj (equivalence_functor P S hS)
-          ((equivalence P S hS).inverse.obj ((equivalence P S hS).functor.obj X))).symm ≫
-        (equivalence P S hS).counitIso.hom.app ((equivalence P S hS).functor.obj X) ≫
-        eqToHom (Functor.congr_obj (equivalence_functor P S hS) X)) =
-      (equivalence P S hS).unitIso.inv.app X := by
-  let := (fullyFaithful P S hS.bijective_algebraMap hS.homOrthogonal).faithful
-  apply (functor P S).map_injective
-  rw [functor_map_coordinatesLinearEquiv]
-  have h := (equivalence P S hS).counit_app_functor X
-  rw [Functor.congr_hom (equivalence_functor P S hS)] at h
-  simpa only [Category.assoc, eqToHom_trans_assoc, eqToHom_trans, eqToHom_refl,
-    Category.id_comp, Category.comp_id] using congrArg
-    (fun g ↦ eqToHom (Functor.congr_obj (equivalence_functor P S hS)
-        ((equivalence P S hS).inverse.obj ((equivalence P S hS).functor.obj X))).symm ≫ g ≫
-      eqToHom (Functor.congr_obj (equivalence_functor P S hS) X)) h
 
 end Reconstruction
 
