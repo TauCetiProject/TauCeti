@@ -424,11 +424,15 @@ theorem totallyBounded_ballAverage_of_lintegral_le {S : Set (E → F)} {s : Set 
       _ = ∫⁻ x, ‖u x‖ₑ ∂mu := eLpNorm_one_eq_lintegral_eNorm (hint u hu).aestronglyMeasurable
       _ ≤ M := hbdd u hu
   · -- The relative volume of the symmetric difference of a ball and its translate tends to `0`.
+    have hpre (h : E) : (fun x => x + h) ⁻¹' ball (0 : E) r = ball (-h) r := by
+      ext x
+      simp [mem_ball, dist_eq_norm, sub_neg_eq_add]
+    have hsd : Filter.Tendsto (fun h : E => mu (ball (-h) r ∆ ball 0 r)) (𝓝 0) (𝓝 0) := by
+      simpa only [hpre] using tendsto_measure_preimage_add_right_symmDiff (mu := mu)
+        (s := ball 0 r) measurableSet_ball measure_ball_lt_top.ne
     have hlim : Filter.Tendsto (fun h : E => (mu (ball (0 : E) r))⁻¹ *
         mu (ball (-h) r ∆ ball 0 r) * M) (𝓝 0) (𝓝 0) := by
-      simpa using ENNReal.Tendsto.mul_const
-        (ENNReal.Tendsto.const_mul (tendsto_measure_ball_neg_symmDiff_ball (mu := mu) r)
-          (Or.inr hV)) (Or.inr hM)
+      simpa using ENNReal.Tendsto.mul_const (ENNReal.Tendsto.const_mul hsd (Or.inr hV)) (Or.inr hM)
     obtain ⟨δ, hδ, hδε⟩ := Metric.eventually_nhds_iff.1 ((tendsto_order.1 hlim).2 ε hε)
     refine ⟨δ, hδ, fun g ⟨u, hu, hg⟩ h hh => ?_⟩
     have hcomp : (fun x => g (x + h) - g x) =ᵐ[mu]

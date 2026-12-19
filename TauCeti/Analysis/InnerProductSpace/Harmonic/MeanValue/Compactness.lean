@@ -23,16 +23,16 @@ when, at almost every `x ∈ U`,
 
 `⨍ z in ball x r, f z ∂μ ≤ f x` whenever `closedBall x r ⊆ U`.
 
-Superharmonic functions have it. This file proves that a family of such functions which is bounded
-in `L¹_loc(U)` is relatively compact in `L¹_loc(U)`: its restrictions to every compact `K ⊆ U`
-form a totally bounded subset of `L¹(K)`
-(`TauCeti.totallyBounded_of_setLIntegral_le_of_ae_setAverage_ball_le`), and every sequence of
-such functions bounded in `L¹_loc(U)` has a subsequence converging in `L¹_loc(U)`
+This file proves that a family of such functions which is bounded in `L¹_loc(U)` is relatively
+compact in `L¹_loc(U)`: its restrictions to every compact `K ⊆ U` form a totally bounded subset of
+`L¹(K)` (`TauCeti.totallyBounded_of_setLIntegral_le_of_ae_setAverage_ball_le`), and every sequence
+of such functions bounded in `L¹_loc(U)` has a subsequence converging in `L¹_loc(U)`
 (`TauCeti.exists_subseq_tendsto_setLIntegral_enorm_sub_of_ae_setAverage_ball_le`). This is the
-compactness half of Hartogs' lemma: for a sequence of superharmonic functions locally uniformly
-bounded below whose ball means are locally bounded, as the Hartogs dichotomy
-`TauCeti.forall_eventually_lt_or_exists_strictMono_ballMean_le` provides along a subsequence, it
-gives a further subsequence converging in `L¹_loc(U)`.
+compactness half of Hartogs' lemma. It applies to a sequence of real-valued superharmonic
+functions once they are known to be locally integrable, to satisfy the Lebesgue mean-value
+inequality above and to be bounded in `L¹_loc(U)`; the bounds on ball means from the Hartogs
+dichotomy `TauCeti.forall_eventually_lt_or_exists_strictMono_ballMean_le` are one source of the
+last hypothesis, but are not translated into it here.
 
 ## The argument
 
@@ -91,8 +91,7 @@ private theorem ballAverage_indicator_cthickening {f : E → ℝ} {δ r t : ℝ}
   have hball : closedBall x r ⊆ cthickening t K :=
     (closedBall_subset_cthickening hx r).trans ((cthickening_cthickening_subset hr hδ K).trans
       (cthickening_mono (by linarith) K))
-  rw [ballAverage_apply, ballAverage_apply]
-  exact setAverage_congr_fun measurableSet_ball (Eventually.of_forall fun y hy =>
+  exact ballAverage_congr_fun (Eventually.of_forall fun y hy =>
     indicator_of_mem (hball (ball_subset_closedBall hy)) f)
 
 omit [ProperSpace E] [BorelSpace E] [μ.IsAddHaarMeasure] in
@@ -139,10 +138,8 @@ theorem setLIntegral_enorm_sub_ballAverage_le_of_ae_setAverage_ball_le {f : E �
     one_mul δ.toNNReal⁻¹ ▸
       NNReal.isometry_coe.lipschitzWith.comp (lipschitzWith_thickenedIndicator hδ K)
   set g : E → ℝ := fun x => ψ x * (F x - ballAverage μ r F x)
-  have hg : Integrable g μ := by
-    refine (hF.sub ?_).bdd_mul hψlip.continuous.aestronglyMeasurable (.of_forall hψ1)
-    exact memLp_one_iff_integrable.1
-      (memLp_ballAverage (memLp_one_iff_integrable.2 hF) le_rfl ENNReal.one_ne_top)
+  have hg : Integrable g μ :=
+    (hF.sub hF.ballAverage).bdd_mul hψlip.continuous.aestronglyMeasurable (.of_forall hψ1)
   have hg0 : 0 ≤ᵐ[μ] g := by
     filter_upwards [hle] with x hx
     by_cases hxt : x ∈ thickening δ K
@@ -180,7 +177,7 @@ private theorem totallyBounded_restrict_ballAverage_indicator {S : Set (E → �
     (hS f hf).integrable_indicator hL.measurableSet
   refine totallyBounded_restrict_of_forall_eqOn (g := id) hK ?_ (fun _ _ _ _ => rfl) ?_
   · rintro _ ⟨f, hf, rfl⟩
-    exact memLp_ballAverage (memLp_one_iff_integrable.2 (hFint f hf)) le_rfl ENNReal.one_ne_top
+    exact memLp_one_iff_integrable.2 (hFint f hf).ballAverage
   refine (totallyBounded_ballAverage_of_lintegral_le (S := L.indicator '' S) hL.isBounded
     (by rintro _ ⟨f, hf, rfl⟩; exact hFint f hf)
     (by rintro _ ⟨f, -, rfl⟩; exact .of_forall fun x hx => indicator_of_notMem hx f)
@@ -219,9 +216,9 @@ theorem totallyBounded_of_setLIntegral_le_of_ae_setAverage_ball_le {S : Set (E �
   refine ⟨_, totallyBounded_restrict_ballAverage_indicator hK.measurableSet hK.cthickening
     (fun f hf => (hS f hf).integrableOn_compact_subset hρU hK.cthickening) hM r,
     fun g ⟨f, hf, hg⟩ => ?_⟩
-  have hmemK := ((memLp_ballAverage (r := r) (memLp_one_iff_integrable.2
-    (((hS f hf).integrableOn_compact_subset hρU hK.cthickening).integrable_indicator
-      isClosed_cthickening.measurableSet)) le_rfl ENNReal.one_ne_top)).restrict K
+  have hmemK := (memLp_one_iff_integrable.2
+    ((((hS f hf).integrableOn_compact_subset hρU hK.cthickening).integrable_indicator
+      isClosed_cthickening.measurableSet).ballAverage (r := r))).restrict K
   refine ⟨hmemK.toLp _, ⟨_, ⟨f, hf, rfl⟩, hmemK.coeFn_toLp⟩, hεd ?_⟩
   rw [← edist_lt_ofReal, Lp.edist_def, eLpNorm_one_eq_lintegral_eNorm
     ((Lp.aestronglyMeasurable g).sub (Lp.aestronglyMeasurable _))]
