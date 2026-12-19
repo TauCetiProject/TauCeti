@@ -366,24 +366,6 @@ private lemma card_points (hP : G.IsGeneralizedPolygon 4) (hc : G.HasOrder c s t
 
 end Count
 
-section Subtype
-
-variable [Fintype V]
-
-/-- The common neighbours of two points in the point graph, counted in `G`. -/
-private lemma card_commonNeighbors_pointGraph (x y : {v // c v = false}) :
-    Fintype.card ((G.pointGraph c false).commonNeighbors x y) =
-      #{v | G.dist x v = 2 ∧ G.dist y v = 2} := by
-  rw [← Set.toFinset_card, ← Finset.card_filter_subtype_of_imp
-    (fun v ↦ G.dist x v = 2 ∧ G.dist y v = 2)
-    (fun v hv ↦ (c.eq_of_dist_eq_two hv.1).symm.trans x.property)]
-  congr 1
-  ext z
-  simp only [Set.mem_toFinset, mem_commonNeighbors, pointGraph_adj, mem_filter, mem_univ,
-    true_and]
-
-end Subtype
-
 /-! ### The point graph is strongly regular -/
 
 variable [Fintype V] [DecidableRel G.Adj] {s t : ℕ}
@@ -394,11 +376,8 @@ theorem isSRGWith_pointGraph (hP : G.IsGeneralizedPolygon 4) (hc : G.HasOrder c 
     (G.pointGraph c false).IsSRGWith ((s + 1) * (s * t + 1)) (s * (t + 1)) (s - 1) (t + 1) where
   card := by rw [Fintype.card_subtype]; exact card_points hP hc
   regular x := by
-    rw [← card_neighborFinset_eq_degree, neighborFinset_eq_filter,
-      ← card_dist_eq_two hP hc x.property]
-    simp only [pointGraph_adj]
-    exact Finset.card_filter_subtype_of_imp (fun v ↦ G.dist x v = 2)
-      (fun v hv ↦ (c.eq_of_dist_eq_two hv).symm.trans x.property)
+    rw [degree_pointGraph]
+    exact card_dist_eq_two hP hc x.property
   of_adj x y h := by
     rw [card_commonNeighbors_pointGraph,
       card_inter_of_dist_eq_two hP hc x.property (pointGraph_adj.1 h)]

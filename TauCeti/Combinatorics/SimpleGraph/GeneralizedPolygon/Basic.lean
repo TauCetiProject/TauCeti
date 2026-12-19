@@ -10,6 +10,7 @@ public import Mathlib.Combinatorics.SimpleGraph.Diam
 public import Mathlib.Combinatorics.SimpleGraph.Girth
 public import TauCeti.Combinatorics.SimpleGraph.Metric
 public import TauCeti.Combinatorics.SimpleGraph.Bipartite.Basic
+import TauCeti.Data.Finset.Card
 
 /-!
 # Generalized polygons
@@ -107,6 +108,36 @@ theorem HasOrder.swap (h : G.HasOrder c s t) :
     cases hcv : c v <;> simp [hcv]
 
 end HasOrder
+
+section PointGraphCount
+
+open Finset TauCeti
+
+variable [Fintype V] {c : G.Coloring Bool} {b : Bool}
+
+/-- The common neighbours of two vertices in the point graph are the vertices at distance `2`
+from both in `G`. -/
+theorem card_commonNeighbors_pointGraph (x y : {v // c v = b}) :
+    Fintype.card ((G.pointGraph c b).commonNeighbors x y) =
+      #{v | G.dist x v = 2 ∧ G.dist y v = 2} := by
+  rw [← Set.toFinset_card, ← Finset.card_filter_subtype_of_imp
+    (fun v ↦ G.dist x v = 2 ∧ G.dist y v = 2)
+    (fun v hv ↦ (c.eq_of_dist_eq_two hv.1).symm.trans x.property)]
+  congr 1
+  ext z
+  simp only [Set.mem_toFinset, mem_commonNeighbors, pointGraph_adj, mem_filter, mem_univ,
+    true_and]
+
+/-- The degree of a vertex in the point graph is the number of vertices at distance `2` from it
+in `G`. -/
+theorem degree_pointGraph (x : {v // c v = b}) :
+    (G.pointGraph c b).degree x = #{v | G.dist x v = 2} := by
+  rw [← card_neighborFinset_eq_degree, neighborFinset_eq_filter]
+  simp only [pointGraph_adj]
+  exact Finset.card_filter_subtype_of_imp (fun v ↦ G.dist x v = 2)
+    (fun v hv ↦ (c.eq_of_dist_eq_two hv).symm.trans x.property)
+
+end PointGraphCount
 
 namespace IsGeneralizedPolygon
 
