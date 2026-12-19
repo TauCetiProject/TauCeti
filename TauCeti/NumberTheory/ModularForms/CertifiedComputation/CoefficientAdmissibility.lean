@@ -18,27 +18,19 @@ certificate. No analytic expansion, effective cutoff or error-constant existence
 is asserted.
 -/
 public section
-namespace TauCeti
+namespace Complex
 
-
-
-/-- Exact prefix signs and whole-tail domination imply nonnegative real parts at every degree.
-Integrality and reality are independent of this implication. -/
-theorem coefficient_re_nonneg_of_prefix_and_tail {ι : Type*}
-    (c : ι → ℤ → ℂ) (cutoff : ι → ℤ) (main error : ∀ i n, cutoff i < n → ℝ)
-    (hprefix : ∀ i n, n ≤ cutoff i → 0 ≤ (c i n).re)
-    (herror : ∀ i n (hn : cutoff i < n),
-      ‖c i n - (main i n hn : ℂ)‖ ≤ error i n hn)
-    (hdominance : ∀ i n (hn : cutoff i < n), error i n hn ≤ main i n hn) :
-    ∀ i n, 0 ≤ (c i n).re := by
-  intro i n
-  by_cases hc : n ≤ cutoff i
-  · exact hprefix i n hc
-  have htail : cutoff i < n := lt_of_not_ge hc
-  have hr := Complex.re_le_norm ((main i n htail : ℂ) - c i n)
+/-- A complex number within distance `m` of the real number `m` has nonnegative real part. -/
+theorem re_nonneg_of_norm_sub_ofReal_le {z : ℂ} {m : ℝ} (h : ‖z - m‖ ≤ m) :
+    0 ≤ z.re := by
+  have hr := Complex.re_le_norm ((m : ℂ) - z)
   rw [norm_sub_rev] at hr
   simp only [Complex.sub_re, Complex.ofReal_re] at hr
-  linarith [herror i n htail, hdominance i n htail]
+  linarith
+
+end Complex
+
+namespace TauCeti
 
 /-- Natural-valued coefficients are certified by zeros below `lower`, natural witnesses
 on the inclusive prefix, and integer-valued tails with dominating main terms.
@@ -106,14 +98,15 @@ theorem ComplexCoefficientTailCertificate.forall_exists_intCast_eq {ι : Type*}
 theorem ComplexCoefficientTailCertificate.forall_re_nonneg {ι : Type*}
     {c : ι → ℤ → ℂ} (s : ComplexCoefficientTailCertificate c) :
     ∀ i n, 0 ≤ (c i n).re := by
-  apply coefficient_re_nonneg_of_prefix_and_tail c s.cutoff s.main s.error
-  · intro i n hc
-    by_cases hl : n < s.lower i
+  intro i n
+  by_cases hc : n ≤ s.cutoff i
+  · by_cases hl : n < s.lower i
     · simp [s.eq_zero_of_lt_lower i n hl]
     obtain ⟨a, ha⟩ := s.prefix_exists_natCast i n (le_of_not_gt hl) hc
     simp [ha]
-  · exact s.tail_norm_sub_main_le_error
-  · exact s.tail_error_le_main
+  exact Complex.re_nonneg_of_norm_sub_ofReal_le
+    ((s.tail_norm_sub_main_le_error i n (lt_of_not_ge hc)).trans
+      (s.tail_error_le_main i n (lt_of_not_ge hc)))
 /-- Every coefficient of `c` is the cast of a natural number. -/
 theorem ComplexCoefficientTailCertificate.forall_exists_natCast_eq {ι : Type*}
     {c : ι → ℤ → ℂ} (s : ComplexCoefficientTailCertificate c) :
@@ -135,7 +128,7 @@ theorem ComplexCoefficientTailCertificate.forall_im_eq_zero {ι : Type*}
   simp [hz]
 /-- Pointwise equality of coefficient families transports a certificate from `c` to `d`,
 keeping its data unchanged. -/
-@[expose] def ComplexCoefficientTailCertificate.transport {ι : Type*} {c d : ι → ℤ → ℂ}
+def ComplexCoefficientTailCertificate.transport {ι : Type*} {c d : ι → ℤ → ℂ}
     (s : ComplexCoefficientTailCertificate c) (h : ∀ i n, d i n = c i n) :
     ComplexCoefficientTailCertificate d where
   lower := s.lower
@@ -217,12 +210,14 @@ variable {ι : Type*} {c d : ι → ℤ → ℂ}
 @[simp] theorem transport_cutoff : (s.transport h).cutoff = s.cutoff := by
   rfl
 /-- Equality transport preserves the dependent main data on the tail. -/
-@[simp] theorem transport_main (i : ι) (n : ℤ) (hn : (s.transport h).cutoff i < n) :
-    (s.transport h).main i n hn = s.main i n hn := by
+@[simp] theorem transport_main (i : ι) (n : ℤ) (hn : s.cutoff i < n) :
+    (s.transport h).main i n (by simpa only [transport_cutoff] using hn) =
+      s.main i n hn := by
   rfl
 /-- Equality transport preserves the dependent error data on the tail. -/
-@[simp] theorem transport_error (i : ι) (n : ℤ) (hn : (s.transport h).cutoff i < n) :
-    (s.transport h).error i n hn = s.error i n hn := by
+@[simp] theorem transport_error (i : ι) (n : ℤ) (hn : s.cutoff i < n) :
+    (s.transport h).error i n (by simpa only [transport_cutoff] using hn) =
+      s.error i n hn := by
   rfl
 end ComplexCoefficientTailCertificate
 
