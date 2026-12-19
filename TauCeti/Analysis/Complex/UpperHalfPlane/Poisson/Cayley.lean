@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Complex.UpperHalfPlane.Cayley
 public import TauCeti.Analysis.Complex.UpperHalfPlane.Poisson.Basic
 public import Mathlib.MeasureTheory.Integral.CircleAverage
+import TauCeti.Analysis.Complex.UpperHalfPlane.Poisson.Covariance
 import Mathlib.MeasureTheory.Function.JacobianOneDim
 import TauCeti.Analysis.SpecialFunctions.Complex.CircleMap
 
@@ -20,6 +21,12 @@ line. Under it, the circle average of `h ∘ inverseCayleyCoord` over the unit c
 integral `∫ P(i, x) h(x) dx` at `i` (`TauCeti.circleAverage_comp_inverseCayleyCoord`), and
 circle integrability of `h ∘ inverseCayleyCoord` gives integrability of `h` for the Poisson measure
 `dx / (1 + x ^ 2)` (`TauCeti.integrable_upperHalfPlanePoissonMeasure_of_circleIntegrable`).
+
+At an arbitrary pole `z` in the upper half-plane, the affine coordinate
+`z.re + z.im * inverseCayleyCoord` gives the Poisson integral at `z`
+(`TauCeti.circleAverage_comp_affine_inverseCayleyCoord`), and circle integrability is equivalent
+to integrability of the Poisson-weighted data
+(`TauCeti.circleIntegrable_comp_affine_inverseCayleyCoord_iff`).
 
 For a finite circle measure `μ`, the real part of its Herglotz transform at the Cayley point
 `(z - i) / (z + i)` is the Poisson representation `μ {1} Im z + π P[ν](z)`, where
@@ -75,6 +82,67 @@ theorem integrable_upperHalfPlanePoissonMeasure_of_circleIntegrable {h : ℝ →
   rw [abs_of_pos (by positivity)]
   congr 1
   ring
+
+/-- **Circle integrability in affine Cayley coordinates.** Moving the pole from `i` to `z`
+transports circle integrability to integrability against the Poisson kernel at `z`. -/
+theorem circleIntegrable_comp_affine_inverseCayleyCoord_iff {h : ℝ → E} {z : ℂ}
+    (hz : 0 < z.im) :
+    CircleIntegrable (fun w ↦ h (z.re + z.im * inverseCayleyCoord w)) 0 1 ↔
+      Integrable (fun x ↦ upperHalfPlanePoissonKernel z x • h x) := by
+  have haff : Function.Bijective (fun x : ℝ ↦ z.re + z.im * x) :=
+    ((Equiv.mulLeft₀ z.im hz.ne').trans (Equiv.addLeft z.re)).bijective
+  have hcov (x : ℝ) :
+      z.im • (upperHalfPlanePoissonKernel z (z.re + z.im * x) • h (z.re + z.im * x)) =
+        upperHalfPlanePoissonKernel I x • h (z.re + z.im * x) := by
+    have hc := upperHalfPlanePoissonKernel_add_mul z.re hz.ne' I x
+    rw [Complex.re_add_im] at hc
+    rw [hc, smul_smul]
+    simp [hz.ne']
+  have ha := integrableOn_image_iff_integrableOn_abs_deriv_smul MeasurableSet.univ
+    (fun x _ ↦ (((hasDerivAt_id x).const_mul z.im).const_add z.re).hasDerivWithinAt)
+    haff.injective.injOn (fun x ↦ upperHalfPlanePoissonKernel z x • h x)
+  simp only [id_eq, mul_one, image_univ, haff.surjective.range_eq, integrableOn_univ,
+    abs_of_pos hz, hcov] at ha
+  rw [ha]
+  have hc := integrableOn_image_iff_integrableOn_abs_deriv_smul MeasurableSet.univ
+    (fun x _ ↦ (hasDerivAt_cayleyAngle x).hasDerivWithinAt) cayleyAngle_injective.injOn
+    (fun θ ↦ h (z.re + z.im * inverseCayleyCoord (circleMap 0 1 θ)))
+  simp only [image_univ, range_cayleyAngle, integrableOn_univ, circleMap_zero_one,
+    exp_cayleyAngle_mul_I, inverseCayleyCoord_cayley, ofReal_re] at hc
+  rw [circleIntegrable_def, intervalIntegrable_iff_integrableOn_Ioc_of_le two_pi_pos.le,
+    integrableOn_Ioc_iff_integrableOn_Ioo]
+  simp only [circleMap_zero_one]
+  rw [hc]
+  have heq : (fun x ↦ |2 * (1 + x ^ 2)⁻¹| • h (z.re + z.im * x)) =
+      fun x ↦ (2 * π) • (upperHalfPlanePoissonKernel I x • h (z.re + z.im * x)) := by
+    ext x
+    rw [upperHalfPlanePoissonKernel_I, smul_smul, abs_of_pos (by positivity)]
+    congr 1
+    field_simp
+  rw [heq]
+  exact integrable_smul_iff (f := fun x ↦ upperHalfPlanePoissonKernel I x •
+    h (z.re + z.im * x)) (ne_of_gt two_pi_pos)
+
+/-- **The Cayley change of variables at any pole.** The affine inverse Cayley coordinate
+`z.re + z.im * inverseCayleyCoord` transports circle averages to Poisson integrals at `z`. -/
+theorem circleAverage_comp_affine_inverseCayleyCoord (h : ℝ → E) {z : ℂ}
+    (hz : 0 < z.im) :
+    circleAverage (fun w ↦ h (z.re + z.im * inverseCayleyCoord w)) 0 1 =
+      ∫ x, upperHalfPlanePoissonKernel z x • h x := by
+  rw [circleAverage_comp_inverseCayleyCoord (fun x ↦ h (z.re + z.im * x))]
+  have haff : Function.Bijective (fun x : ℝ ↦ z.re + z.im * x) :=
+    ((Equiv.mulLeft₀ z.im hz.ne').trans (Equiv.addLeft z.re)).bijective
+  have ha := integral_image_eq_integral_abs_deriv_smul MeasurableSet.univ
+    (fun x _ ↦ (((hasDerivAt_id x).const_mul z.im).const_add z.re).hasDerivWithinAt)
+    haff.injective.injOn (fun x ↦ upperHalfPlanePoissonKernel z x • h x)
+  simp only [id_eq, mul_one, image_univ, haff.surjective.range_eq, Measure.restrict_univ] at ha
+  rw [ha]
+  apply integral_congr_ae
+  filter_upwards [] with x
+  have hc := upperHalfPlanePoissonKernel_add_mul z.re hz.ne' I x
+  rw [Complex.re_add_im] at hc
+  rw [abs_of_pos hz, hc, smul_smul]
+  simp [hz.ne']
 
 /-- The imaginary Cayley Herglotz expression is the Poisson representation with linear
 coefficient equal to the mass of the missing boundary point, and with measure
