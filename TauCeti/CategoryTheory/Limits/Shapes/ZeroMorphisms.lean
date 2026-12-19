@@ -18,7 +18,10 @@ A faithful functor out of a category with zero morphisms reflects zero objects
 (`CategoryTheory.Functor.isZero_of_isZero_obj`): if `F.obj X` is a zero object then `F` sends
 `𝟙 X` and `0` to the same morphism, so `𝟙 X = 0`. This complements Mathlib's
 `CategoryTheory.Limits.IsZero.of_full_of_faithful_of_isZero`, which asks for fullness instead of
-zero morphisms in the source.
+zero morphisms in the source. If the functor also preserves zero morphisms, it preserves and
+reflects zero objects (`CategoryTheory.Functor.isZero_obj_iff`). With Mathlib's lemma for the
+functor and for its inverse, an equivalence preserves and reflects zero objects with no zero
+morphisms at all (`CategoryTheory.Functor.isZero_obj_iff_of_isEquivalence`).
 -/
 
 public section
@@ -57,5 +60,12 @@ theorem isZero_obj_iff {C : Type u} [Category.{v} C] [HasZeroMorphisms C]
     {D : Type u'} [Category.{v'} D] [HasZeroMorphisms D] (F : C ⥤ D)
     [F.Faithful] [F.PreservesZeroMorphisms] (X : C) : IsZero (F.obj X) ↔ IsZero X :=
   ⟨F.isZero_of_isZero_obj, F.map_isZero⟩
+
+/-- An equivalence of categories sends an object to a zero object exactly when it is one. Unlike
+`CategoryTheory.Functor.isZero_obj_iff`, this asks for no zero morphisms. -/
+theorem isZero_obj_iff_of_isEquivalence {C : Type u} [Category.{v} C] {D : Type u'}
+    [Category.{v'} D] (F : C ⥤ D) [F.IsEquivalence] (X : C) : IsZero (F.obj X) ↔ IsZero X :=
+  ⟨IsZero.of_full_of_faithful_of_isZero F X, fun h ↦
+    IsZero.of_full_of_faithful_of_isZero F.inv _ (h.of_iso (F.asEquivalence.unitIso.symm.app X))⟩
 
 end CategoryTheory.Functor

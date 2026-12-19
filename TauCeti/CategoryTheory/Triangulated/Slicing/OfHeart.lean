@@ -5,20 +5,15 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.CategoryTheory.ObjectProperty.Slice
 public import TauCeti.CategoryTheory.Triangulated.Slicing.TStructure
 
 /-!
 # The slicing with a given heart
 
-Let `A` be a property of objects of a pretriangulated category `C`. Its *slices* are the
-properties of objects `A.slice φ` indexed by real phases `φ`: for an integer `n` the slice
-`A.slice n` is the shifted property `A⟦n - 1⟧`, made of the objects `X` with `X⟦1 - n⟧ ∈ A`
-together with the zero objects, and the slices of non-integer phases consist of the zero objects.
-With this indexing `A` is the slice of phase `1`, matching the convention that the objects of the
-heart of a stability condition have phases in `(0, 1]`. The slices of the heart of a t-structure
-are the slices of its slicing (`CategoryTheory.Triangulated.TStructure.slicing`).
-
-Bridgeland's Lemma 3.2 characterizes the hearts of bounded t-structures by two conditions on `A`:
+Let `A` be a property of objects of a pretriangulated category `C`, with its phase slices
+`A.slice φ` (`CategoryTheory.ObjectProperty.slice`). Bridgeland's Lemma 3.2 characterizes the
+hearts of bounded t-structures by two conditions on `A`:
 
 * (a) `Hom(X⟦k₁⟧, Y⟦k₂⟧) = 0` for `X, Y ∈ A` and integers `k₁ > k₂`;
 * (b) every nonzero object `E` has a finite filtration `E₀ ⟶ E₁ ⟶ ⋯ ⟶ Eₙ = E`, with `E₀` a
@@ -27,32 +22,27 @@ Bridgeland's Lemma 3.2 characterizes the hearts of bounded t-structures by two c
 
 Condition (b) says that every object has a Harder–Narasimhan filtration with respect to the slices
 of `A`: the nonzero factors of such a filtration have integer phases `kᵢ + 1`. Condition (a) is the
-hom-vanishing axiom of a slicing for the slices of `A`, and they always satisfy its shift axiom. So
-for an isomorphism-closed `A` the two conditions make the slices of `A` a slicing
+hom-vanishing axiom of a slicing for the slices of `A`, and the slices of an isomorphism-closed `A`
+satisfy its shift axiom. So for such an `A` the two conditions make the slices of `A` a slicing
 `TauCeti.Slicing.ofHeart A ha hb`. Its objects with phases in a set containing exactly one integer
-`n` form the slice `A.slice n`, so that when `C` is triangulated, the heart of its t-structure at
-`a` is the slice `A.slice (⌊a⌋ + 1)`, and at `0` it is `A` itself when `A` contains the zero
-objects.
-Since the t-structures of a slicing are bounded, this is the direction of Lemma 3.2 from the two
-conditions to a bounded t-structure; both directions together are
+`n` form the slice `A.slice n`, so that for `[IsTriangulated C]` the heart of its t-structure at
+`a` is the slice `A.slice (⌊a⌋ + 1)`, and at any `a ∈ [0, 1)` it is `A` itself when `A` contains
+the zero objects. Since the t-structures of a slicing are bounded, this is the direction of
+Lemma 3.2 from the two conditions to a bounded t-structure; both directions together are
 `CategoryTheory.Triangulated.TStructure.exists_bounded_heart_eq_iff`.
 
 ## Main definitions
 
-* `CategoryTheory.ObjectProperty.slice`: the phase slices of a property of objects.
-* `TauCeti.Slicing.ofHeart`: the slicing with slices `A.slice`, for `A` satisfying (a) and (b).
+* `TauCeti.Slicing.ofHeart`: the slicing with slices `A.slice`, for an isomorphism-closed `A`
+  satisfying (a) and (b).
 
 ## Main results
 
-* `CategoryTheory.ObjectProperty.slice_intCast`, `CategoryTheory.ObjectProperty.slice_one`: the
-  slice of an integer phase `n` is `A` shifted by `n - 1`, and the slice of phase `1` is `A`.
-* `CategoryTheory.ObjectProperty.slice_shift_one_iff`,
-  `CategoryTheory.ObjectProperty.slice_hom_eq_zero`: the shift axiom of a slicing, and the
-  hom-vanishing axiom under condition (a).
 * `TauCeti.Slicing.interval_ofHeart`: the objects of `TauCeti.Slicing.ofHeart A ha hb` with phases
   in a set whose one integer is `n` form `A.slice n`.
-* `TauCeti.Slicing.heart_tStructure_ofHeart`, `TauCeti.Slicing.heart_tStructure_zero_ofHeart`: the
-  heart of its t-structure at `a` is `A.slice (⌊a⌋ + 1)`, and at `0` it is `A`.
+* `TauCeti.Slicing.heart_tStructure_ofHeart`, `TauCeti.Slicing.heart_tStructure_ofHeart_of_mem_Ico`:
+  the heart of its t-structure at `a` is `A.slice (⌊a⌋ + 1)`, and at any `a ∈ [0, 1)` it is `A`,
+  for `[A.ContainsZero]`.
 
 ## References
 
@@ -61,108 +51,6 @@ conditions to a bounded t-structure; both directions together are
 -/
 
 public section
-
-namespace CategoryTheory.ObjectProperty
-
-open Limits Pretriangulated ZeroObject
-
-section Slice
-
-variable {C : Type*} [Category* C] [HasShift C ℤ] (A : ObjectProperty C)
-
-/-- The phase slices of a property of objects `A`, indexed by real phases, with `A` the slice of
-phase `1`. For an integer `n`, `A.slice n` is the property `A` shifted by `n - 1`: the objects `X`
-with `X⟦1 - n⟧ ∈ A`, together with the zero objects (`slice_intCast`). For a phase that is not an
-integer it consists of the zero objects (`slice_iff_isZero`). -/
-def slice (φ : ℝ) : ObjectProperty C :=
-  fun X ↦ IsZero X ∨ ∃ n : ℤ, (n : ℝ) = φ ∧ A (X⟦1 - n⟧)
-
-/-- An object lies in `A.slice φ` when it is zero, or when `φ` is an integer `n` and
-`X⟦1 - n⟧ ∈ A`. -/
-lemma slice_def (φ : ℝ) (X : C) :
-    A.slice φ X ↔ IsZero X ∨ ∃ n : ℤ, (n : ℝ) = φ ∧ A (X⟦1 - n⟧) :=
-  Iff.rfl
-
-instance [A.IsClosedUnderIsomorphisms] (φ : ℝ) : (A.slice φ).IsClosedUnderIsomorphisms where
-  of_iso e := by
-    rintro (hX | ⟨n, hn, h⟩)
-    · exact Or.inl (hX.of_iso e.symm)
-    · exact Or.inr ⟨n, hn, A.prop_of_iso ((shiftFunctor C (1 - n)).mapIso e) h⟩
-
-instance [HasZeroObject C] (φ : ℝ) : (A.slice φ).ContainsZero where
-  exists_zero := ⟨0, isZero_zero C, Or.inl (isZero_zero C)⟩
-
-/-- A slice of `A` of a phase that is not an integer consists of the zero objects. -/
-lemma slice_iff_isZero {φ : ℝ} (hφ : ∀ n : ℤ, (n : ℝ) ≠ φ) (X : C) :
-    A.slice φ X ↔ IsZero X := by
-  refine ⟨?_, Or.inl⟩
-  rintro (hX | ⟨n, hn, -⟩)
-  · exact hX
-  · exact absurd hn (hφ n)
-
-/-- A slice of `A` which holds a nonzero object has integer phase. -/
-lemma exists_intCast_eq_of_slice {φ : ℝ} {X : C} (h : A.slice φ X) (hX : ¬ IsZero X) :
-    ∃ n : ℤ, (n : ℝ) = φ :=
-  (h.resolve_left hX).imp fun _ h ↦ h.1
-
-/-- For an integer phase `n`, the slice `A.slice n` is `A` shifted by `n - 1`: an object `X` lies
-in it exactly when `X⟦1 - n⟧ ∈ A`. -/
-lemma slice_intCast [A.IsClosedUnderIsomorphisms] [A.ContainsZero] (n : ℤ) :
-    A.slice n = A.shift (1 - n) := by
-  ext X
-  rw [prop_shift_iff]
-  refine ⟨?_, fun h ↦ Or.inr ⟨n, rfl, h⟩⟩
-  rintro (hX | ⟨m, hm, h⟩)
-  · exact A.prop_of_isZero (IsZero.of_full_of_faithful_of_isZero (shiftFunctor C (-(1 - n))) _
-      (hX.of_iso (shiftShiftNeg X (1 - n))))
-  · obtain rfl : m = n := mod_cast hm
-    exact h
-
-/-- The slice of phase `1` of `A` is `A`. -/
-@[simp]
-lemma slice_one [A.IsClosedUnderIsomorphisms] [A.ContainsZero] : A.slice 1 = A := by
-  rw [← Int.cast_one, slice_intCast, sub_self, shift_zero]
-
-/-- The shift axiom of a slicing for the slices of `A`:
-`X⟦1⟧ ∈ A.slice (φ + 1) ↔ X ∈ A.slice φ`. -/
-lemma slice_shift_one_iff [A.IsClosedUnderIsomorphisms] (φ : ℝ) (X : C) :
-    A.slice (φ + 1) (X⟦(1 : ℤ)⟧) ↔ A.slice φ X := by
-  have hZ : IsZero (X⟦(1 : ℤ)⟧) ↔ IsZero X :=
-    ⟨IsZero.of_full_of_faithful_of_isZero (shiftFunctor C (1 : ℤ)) X, fun h ↦
-      IsZero.of_full_of_faithful_of_isZero (shiftFunctor C (-1 : ℤ)) _
-        (h.of_iso (shiftShiftNeg X (1 : ℤ)))⟩
-  refine or_congr hZ ⟨?_, ?_⟩
-  · rintro ⟨n, hn, h⟩
-    refine ⟨n - 1, by push_cast; linarith, ?_⟩
-    rwa [← prop_shift_iff A (1 - (n - 1)) X, ← A.shift_shift 1 (1 - n) _ (by lia), prop_shift_iff,
-      prop_shift_iff]
-  · rintro ⟨n, hn, h⟩
-    refine ⟨n + 1, by push_cast; linarith, ?_⟩
-    rwa [← prop_shift_iff A (1 - (n + 1)) (X⟦(1 : ℤ)⟧),
-      ← prop_shift_iff (A.shift (1 - (n + 1))) 1 X, A.shift_shift 1 (1 - (n + 1)) (1 - n) (by lia),
-      prop_shift_iff]
-
-variable [HasZeroMorphisms C]
-
-/-- Under Bridgeland's condition (a) on `A`, that `Hom(X⟦k₁⟧, Y⟦k₂⟧) = 0` for `X, Y ∈ A` and
-integers `k₁ > k₂`, there are no nonzero morphisms from an object of a slice of `A` to an object of
-a slice of smaller phase: the hom-vanishing axiom of a slicing. -/
-lemma slice_hom_eq_zero
-    (ha : ∀ ⦃k₁ k₂ : ℤ⦄, k₂ < k₁ → ∀ ⦃X Y : C⦄, A X → A Y → ∀ f : X⟦k₁⟧ ⟶ Y⟦k₂⟧, f = 0)
-    ⦃φ₁ φ₂ : ℝ⦄ (h : φ₂ < φ₁) ⦃X Y : C⦄ (hX : A.slice φ₁ X) (hY : A.slice φ₂ Y) (f : X ⟶ Y) :
-    f = 0 := by
-  rcases hX with hX | ⟨n₁, rfl, hX⟩
-  · exact hX.eq_of_src _ _
-  rcases hY with hY | ⟨n₂, rfl, hY⟩
-  · exact hY.eq_of_tgt _ _
-  have := ha (k₁ := -(1 - n₁)) (k₂ := -(1 - n₂)) (by have : n₂ < n₁ := mod_cast h; lia) hX hY
-    ((shiftShiftNeg X (1 - n₁)).hom ≫ f ≫ (shiftShiftNeg Y (1 - n₂)).inv)
-  simpa using congrArg (fun g ↦ (shiftShiftNeg X (1 - n₁)).inv ≫ g ≫ (shiftShiftNeg Y (1 - n₂)).hom)
-    this
-
-end Slice
-
-end CategoryTheory.ObjectProperty
 
 namespace TauCeti.Slicing
 
@@ -193,17 +81,10 @@ lemma ofHeart_P : (ofHeart A ha hb).P = A.slice := (rfl)
 /-- The objects of `TauCeti.Slicing.ofHeart A ha hb` with phases in a set `I` whose one integer is
 `n` form the slice `A.slice n`. -/
 theorem interval_ofHeart {I : Set ℝ} {n : ℤ} (hn : (n : ℝ) ∈ I)
-    (hI : ∀ m : ℤ, (m : ℝ) ∈ I → m = n) : (ofHeart A ha hb).interval I = A.slice n := by
-  rw [← ofHeart_P A ha hb, ← interval_singleton]
-  refine le_antisymm (fun X hX ↦ ?_)
-    ((ofHeart A ha hb).interval_mono (singleton_subset_iff.2 hn))
-  obtain ⟨F, hF⟩ := (ofHeart A ha hb).interval_iff.1 hX
-  refine (ofHeart A ha hb).interval_iff.2 ⟨F, fun i ↦ ?_⟩
-  obtain ⟨m, hm⟩ := A.exists_intCast_eq_of_slice
-    (by simpa only [ofHeart_P] using F.mem_factor i) (F.not_isZero_factor i)
-  have hmI := hF i
-  rw [← hm] at hmI
-  rw [mem_singleton_iff, ← hm, hI m hmI]
+    (hI : ∀ m : ℤ, (m : ℝ) ∈ I → m = n) : (ofHeart A ha hb).interval I = A.slice n :=
+  interval_eq_P_of_forall _ hn fun ψ hψ _ hX hX0 ↦ by
+    obtain ⟨m, rfl⟩ := A.exists_intCast_eq_of_slice hX hX0
+    rw [hI m hψ]
 
 section TStructure
 
@@ -221,11 +102,11 @@ theorem heart_tStructure_ofHeart (a : ℝ) :
       push_cast; linarith [hm.1]⟩
     lia
 
-/-- For `A` containing the zero objects, the heart of the t-structure at `0` of
+/-- For `A` containing the zero objects, the heart of the t-structure at any `a ∈ [0, 1)` of
 `TauCeti.Slicing.ofHeart A ha hb` is `A`: so `A` is the heart of a bounded t-structure. -/
-theorem heart_tStructure_zero_ofHeart [A.ContainsZero] :
-    ((ofHeart A ha hb).tStructure 0).heart = A := by
-  rw [heart_tStructure_ofHeart, Int.floor_zero, zero_add, Int.cast_one, slice_one]
+theorem heart_tStructure_ofHeart_of_mem_Ico [A.ContainsZero] {a : ℝ} (h : a ∈ Ico 0 1) :
+    ((ofHeart A ha hb).tStructure a).heart = A := by
+  rw [heart_tStructure_ofHeart, Int.floor_eq_zero_iff.2 h, zero_add, Int.cast_one, slice_one]
 
 end TStructure
 

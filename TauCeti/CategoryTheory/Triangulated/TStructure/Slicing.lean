@@ -19,7 +19,8 @@ With this indexing the heart is the slice of phase `1`, matching the convention 
 the heart of a stability condition have phases in `(0, 1]`.
 
 The heart satisfies the two conditions of Bridgeland's Lemma 3.2. There are no nonzero morphisms
-`X⟦k₁⟧ ⟶ Y⟦k₂⟧` for `X` and `Y` in the heart and integers `k₁ > k₂`. When `t` is bounded, every
+`X⟦k₁⟧ ⟶ Y⟦k₂⟧` for `X` and `Y` in the heart and integers `k₁ > k₂`
+(`CategoryTheory.Triangulated.TStructure.hom_eq_zero_of_heart`). When `t` is bounded, every
 object `X` has a Harder–Narasimhan filtration with respect to the slices of the heart: the
 filtration by the truncations `τ_{< m} X`, whose nonzero factors are the shifted cohomology
 objects of `X`. So a bounded t-structure gives a slicing `t.slicing`, Bridgeland's slicing of a
@@ -33,7 +34,7 @@ t-structures `(t.slicing ht).tStructure a`, these come back to `t` with its degr
 the heart at `a` is the slice of the one integer phase `⌊a⌋ + 1` in `(a, a + 1]`, the t-structure
 at any `a ∈ [0, 1)` is `t` itself, and `a ↦ (t.slicing ht).tStructure a` is not injective.
 
-Conversely, in a triangulated category an isomorphism-closed property of objects containing the
+Conversely, for `[IsTriangulated C]` an isomorphism-closed property of objects containing the
 zero objects and satisfying the two conditions is the heart of a bounded t-structure, the
 t-structure at `0` of the slicing `TauCeti.Slicing.ofHeart`. Both directions together are
 Bridgeland's Lemma 3.2, `CategoryTheory.Triangulated.TStructure.exists_bounded_heart_eq_iff`.
@@ -47,8 +48,6 @@ Bridgeland's Lemma 3.2, `CategoryTheory.Triangulated.TStructure.exists_bounded_h
 
 * `CategoryTheory.Triangulated.TStructure.heart_slice_intCast_iff`: the slice of the heart of an
   integer phase `n` is made of the objects that are both `≤ 1 - n` and `≥ 1 - n`.
-* `CategoryTheory.Triangulated.TStructure.hom_eq_zero_of_heart`: `Hom(X⟦k₁⟧, Y⟦k₂⟧) = 0` for `X`
-  and `Y` in the heart and `k₁ > k₂`.
 * `CategoryTheory.Triangulated.TStructure.exists_hnFiltration_slice`: an object `X` with
   `X ≥ a` and `X ≤ b` has a Harder–Narasimhan filtration with respect to the slices of the heart
   with phases in `[1 - b, 1 - a]`.
@@ -68,7 +67,7 @@ Bridgeland's Lemma 3.2, `CategoryTheory.Triangulated.TStructure.exists_bounded_h
 ## References
 
 * Tom Bridgeland, *Stability conditions on triangulated categories*, Ann. of Math. 166 (2007),
-  Lemma 3.2, and §5, Proposition 5.3.
+  Lemma 3.2, and §5, proof of Proposition 5.3.
 -/
 
 public section
@@ -87,16 +86,6 @@ lemma heart_slice_intCast_iff (n : ℤ) (X : C) :
     t.heart.slice n X ↔ t.IsLE X (1 - n) ∧ t.IsGE X (1 - n) := by
   rw [ObjectProperty.slice_intCast, ObjectProperty.prop_shift_iff, mem_heart_iff,
     t.isLE_shift_iff X (1 - n) (1 - n) 0, t.isGE_shift_iff X (1 - n) (1 - n) 0]
-
-/-- Bridgeland's condition (a) of Lemma 3.2 for the heart of a t-structure: there are no nonzero
-morphisms `X⟦k₁⟧ ⟶ Y⟦k₂⟧` for `X` and `Y` in the heart and integers `k₁ > k₂`. -/
-lemma hom_eq_zero_of_heart ⦃k₁ k₂ : ℤ⦄ (h : k₂ < k₁) ⦃X Y : C⦄ (hX : t.heart X)
-    (hY : t.heart Y) (f : X⟦k₁⟧ ⟶ Y⟦k₂⟧) : f = 0 := by
-  obtain ⟨_, _⟩ := (t.mem_heart_iff X).1 hX
-  obtain ⟨_, _⟩ := (t.mem_heart_iff Y).1 hY
-  have := t.isLE_shift X 0 k₁ (-k₁)
-  have := t.isGE_shift Y 0 k₂ (-k₂)
-  exact t.zero f (-k₁) (-k₂) (neg_lt_neg h)
 
 /-- The induction behind `exists_hnFiltration_slice`, on a bound `k` for the length `b - a + 1` of
 the range of degrees. -/
@@ -153,10 +142,10 @@ lemma nonempty_hnFiltration_heart_slice {E : C} (hE : t.bounded E) :
   obtain ⟨F, -⟩ := t.exists_hnFiltration_slice E a b
   exact ⟨F⟩
 
-/-- The slicing of a bounded t-structure `t` (Bridgeland, Lemma 3.2, and §5, Proposition 5.3): its
-slices are the slices `t.heart.slice` of the heart, so that the slice of an integer phase `n` is
-the shifted heart `t.heart⟦n - 1⟧`, the slice of phase `1` is the heart, and the slices of
-non-integer phases are zero. -/
+/-- The slicing of a bounded t-structure `t` (Bridgeland, Lemma 3.2, and §5, proof of
+Proposition 5.3): its slices are the slices `t.heart.slice` of the heart, so that the slice of an
+integer phase `n` is the shifted heart `t.heart⟦n - 1⟧`, the slice of phase `1` is the heart, and
+the slices of non-integer phases are zero. -/
 def slicing (ht : ∀ X, t.bounded X) : Slicing C :=
   .ofHeart t.heart t.hom_eq_zero_of_heart fun E ↦ t.nonempty_hnFiltration_heart_slice (ht E)
 
@@ -194,8 +183,7 @@ itself. -/
 theorem tStructure_slicing_of_mem_Ico {a : ℝ} (ha : a ∈ Set.Ico 0 1) :
     (t.slicing ht).tStructure a = t :=
   eq_of_heart_le _ ((t.slicing ht).bounded_tStructure a) (by
-    rw [heart_tStructure_slicing, Int.floor_eq_zero_iff.2 ha, zero_add, Int.cast_one,
-      ObjectProperty.slice_one])
+    rw [slicing_def, Slicing.heart_tStructure_ofHeart_of_mem_Ico _ _ _ ha])
 
 /-- For the slicing of a bounded t-structure `t`, the t-structure at the fractional part of any
 `a` is `t`. -/
@@ -226,7 +214,7 @@ theorem not_injective_tStructure_slicing : ¬ Function.Injective (t.slicing ht).
 
 end TStructure
 
-/-- **Bridgeland's Lemma 3.2.** In a triangulated category, an isomorphism-closed property of
+/-- **Bridgeland's Lemma 3.2.** For `[IsTriangulated C]`, an isomorphism-closed property of
 objects `A` containing the zero objects is the heart of a bounded t-structure exactly when
 (a) `Hom(X⟦k₁⟧, Y⟦k₂⟧) = 0` for `X, Y ∈ A` and integers `k₁ > k₂`, and (b) every object has a
 Harder–Narasimhan filtration with respect to the slices `A.slice` of `A`: a finite filtration by
@@ -238,7 +226,7 @@ theorem exists_bounded_heart_eq_iff [IsTriangulated C] (A : ObjectProperty C)
       (∀ ⦃k₁ k₂ : ℤ⦄, k₂ < k₁ → ∀ ⦃X Y : C⦄, A X → A Y → ∀ f : X⟦k₁⟧ ⟶ Y⟦k₂⟧, f = 0) ∧
         ∀ E : C, Nonempty (HNFiltration A.slice E) := by
   refine ⟨?_, fun ⟨ha, hb⟩ ↦ ⟨_, (Slicing.ofHeart A ha hb).bounded_tStructure 0,
-    Slicing.heart_tStructure_zero_ofHeart A ha hb⟩⟩
+    Slicing.heart_tStructure_ofHeart_of_mem_Ico A ha hb ⟨le_rfl, zero_lt_one⟩⟩⟩
   rintro ⟨t, ht, rfl⟩
   exact ⟨t.hom_eq_zero_of_heart, fun E ↦ t.nonempty_hnFiltration_heart_slice (ht E)⟩
 
