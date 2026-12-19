@@ -42,6 +42,9 @@ centralizers, are compared under inclusion, conjugation and homomorphisms.
 * J. S. Milne, *Algebraic Groups* (2017), Proposition 2.37 and Section 5.
 * D. H. Collingwood and W. M. McGovern, *Nilpotent Orbits in Semisimple Lie Algebras*,
   Van Nostrand Reinhold, 1993, §6.1, for component groups of centralizers.
+* `componentGroupConjugationEquiv_mk` and
+  `componentGroupConjugationEquiv_quotient_rationalComponentMap` are adapted from the closed
+  Tau Ceti pull request https://github.com/TauCetiProject/TauCeti/pull/24762.
 -/
 
 public section
