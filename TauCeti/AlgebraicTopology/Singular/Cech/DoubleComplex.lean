@@ -186,6 +186,14 @@ def openCoverSingularTotalInclusion (p q n : ℕ)
       (openCoverSingularTotal U R).X n :=
   HomologicalComplex₂.ιTotal (openCoverSingularBicomplex U R) (ComplexShape.down ℕ) p q n h
 
+/-- The summand inclusion is the inclusion `HomologicalComplex₂.ιTotal` of the total complex. -/
+theorem openCoverSingularTotalInclusion_eq_ιTotal (p q n : ℕ)
+    (h : ComplexShape.π (ComplexShape.down ℕ) (ComplexShape.down ℕ)
+      (ComplexShape.down ℕ) (p, q) = n) :
+    openCoverSingularTotalInclusion U R p q n h =
+      (openCoverSingularBicomplex U R).ιTotal (ComplexShape.down ℕ) p q n h :=
+  (rfl)
+
 /-- The total differential after inclusion of a bidegree summand is the sum of its signed
 horizontal and vertical contributions. -/
 theorem openCoverSingularTotalInclusion_d (p q n : ℕ)
