@@ -75,8 +75,8 @@ theorem ramificationIdealSheaf_blowupToBase_of_smoothOfRelativeDimension
   have : IsRegular X := IsRegular.of_smooth (X ↘ Spec (.of k))
   exact ramificationIdealSheaf_blowupToBase_vanishingIdeal_closure_singleton k hp (h.2 p hp)
 
-/-- The canonical class of a smooth surface gains one exceptional class at a closed point
-when the blowup is smooth. -/
+/-- At a closed point of a smooth variety of dimension `d`, a smooth blowup adds
+`d - 1` copies of the exceptional divisor to the pullback of the canonical class. -/
 theorem mk_canonicalBundle_blowup_of_smooth (k : Type u) [Field k]
     {Z : Scheme.{u}} [Z.Over (Spec (.of k))]
     {d : ℕ} [SmoothOfRelativeDimension d (Z ↘ Spec (.of k))] {p : Z} (hp : IsClosed ({p} : Set Z))

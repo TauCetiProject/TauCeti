@@ -41,7 +41,7 @@ The canonical class `K = 𝒪(-3)` has self-intersection 9.
 
 * `TauCeti.AlgebraicGeometry.Chow.classIntersectionNumber_canonicalBundle_self_projectivePlane`
   computes `K² = 9`.
-* `TauCeti.AlgebraicGeometry.Chow.finrank_picard_add_classIntersectionNumber_canonicalBundle_self_projectivePlane`
+* `finrank_picard_add_classIntersectionNumber_canonicalBundle_self_projectivePlane`
   gives `rank Pic(ℙ²) + K² = 10`.
 
 * `TauCeti.AlgebraicGeometry.Chow.classIntersectionNumber_zpow_twistingSheaf_one`:
@@ -191,7 +191,8 @@ theorem classIntersectionNumber_canonicalBundle_self_projectivePlane (hV : Modul
   norm_num [intersectionNumber_twistingSheaf hV]
 
 /-- On `ℙ²`, `rank Pic(ℙ²) + K_{ℙ²}² = 10`. -/
-theorem finrank_picard_add_classIntersectionNumber_canonicalBundle_self_projectivePlane (hV : Module.finrank k V = 3) :
+theorem finrank_picard_add_classIntersectionNumber_canonicalBundle_self_projectivePlane
+    (hV : Module.finrank k V = 3) :
     haveI := smoothOfRelativeDimension_proj_of_finrank_eq_succ (k := k) (d := 2) hV
     (Module.finrank ℤ (Additive (LineBundleClass (Proj (homogeneousSubmodule k V)))) : ℤ) +
       classIntersectionNumber k (Proj (homogeneousSubmodule k V))

@@ -322,7 +322,8 @@ theorem classIntersectionNumber_canonicalBundle_self_of_centreResidueDegree_eq_o
   rw [hK, hT.classIntersectionNumber_picardHom k]; simp [hdeg]
 
 /-- **Invariance of `rank Pic + K²` under rational-centre point blow-ups.** -/
-theorem finrank_picard_add_classIntersectionNumber_canonicalBundle_self_of_centreResidueDegree_eq_one
+theorem
+  finrank_picard_add_classIntersectionNumber_canonicalBundle_self_of_centreResidueDegree_eq_one
     [SmoothOfRelativeDimension 2 (X ↘ Spec (.of k))] [X.IsProjectiveOver k] [IsIntegral X]
     [Module.Finite ℤ (Additive (LineBundleClass X))] {T : BlowupTower X n Y}
     (hT : IsRegularPointTower X T) [Y.Over (Spec (.of k))]
