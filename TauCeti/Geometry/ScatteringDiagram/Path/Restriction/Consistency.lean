@@ -43,7 +43,7 @@ private theorem wallPathProduct_restrict_loop
     (hp : p.vertices.map val = b.val :: (List.ofFn v).concat b.val) :
     p.wallPathProduct (ν ∘ f) (label ∘ f) (fun j j' he => hcomm (f j) (f j') he) = 1 := by
   obtain ⟨ε, hε, hstable⟩ := p.exists_pos_wallPathProduct_eq_of_forall₂_dist_lt
-    (fun j => (hpoly (f j)).isClosed) (ν ∘ f) hν (label ∘ f)
+    (ν ∘ f) hν (label ∘ f)
     (fun j j' he => hcomm (f j) (f j') he)
   obtain ⟨w, hw, hdist⟩ :=
     (dense_admissibleInteriorVertices hpoly hdim n b.notMem b.notMem).exists_dist_lt v hε
