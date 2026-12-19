@@ -25,9 +25,9 @@ and sine transforms
 
 `fourierCos f ξ = 2 ∫₀^∞ cos (2πxξ) f x dx` and `fourierSin f ξ = 2 ∫₀^∞ sin (2πxξ) f x dx`.
 
-With this normalization they are the Fourier transform `𝓕` of the even extension of `f` and `i`
-times the Fourier transform of its odd extension. Both are Bochner integrals, hence `0` at every
-frequency where the integrand is not integrable.
+With this normalization, for `f` integrable on `(0, ∞)`, they are the Fourier transform `𝓕` of the
+even extension of `f` and `i` times the Fourier transform of its odd extension. Both are Bochner
+integrals, hence `0` at every frequency where the integrand is not integrable.
 
 ## Main definitions
 
@@ -45,8 +45,10 @@ frequency where the integrand is not integrable.
   `TauCeti.tendsto_fourierCos_cocompact` and their sine forms: for `f` integrable on `(0, ∞)` the
   transforms are bounded by `2 ∫₀^∞ ‖f‖`, continuous, and tend to `0` at infinity.
 * `TauCeti.fourierCos_comp_mul_left`, `TauCeti.fourierSin_comp_mul_left`: dilations.
-* `TauCeti.fourierCos_add`, `TauCeti.fourierCos_sub`, `TauCeti.fourierCos_neg_fun`,
-  `TauCeti.fourierCos_const_mul` and their sine forms: linearity.
+* `TauCeti.integrableOn_ofReal_cos_mul`, `TauCeti.integrableOn_ofReal_sin_mul`: for `f`
+  integrable on `(0, ∞)` the integrands of the transforms are integrable there.
+* `TauCeti.fourierCos_zero_fun`, `TauCeti.fourierCos_add`, `TauCeti.fourierCos_sub`,
+  `TauCeti.fourierCos_neg_fun`, `TauCeti.fourierCos_const_mul` and their sine forms: linearity.
 * `TauCeti.fourierCos_cosineConvolution`: **the cosine convolution theorem**, and
   `TauCeti.fourierCos_sineConvolution`, its form for a product of two sine transforms.
 * `TauCeti.fourierCos_exp_neg`, `TauCeti.fourierSin_exp_neg`: the transforms of `e^{-2πax}` for
@@ -117,6 +119,18 @@ theorem fourierCos_neg (f : ℝ → ℂ) (ξ : ℝ) : fourierCos f (-ξ) = fouri
 theorem fourierSin_neg (f : ℝ → ℂ) (ξ : ℝ) : fourierSin f (-ξ) = -fourierSin f ξ := by
   simp [fourierSin_def, integral_neg]
 
+/-- The cosine transform of the zero function vanishes. -/
+@[simp]
+theorem fourierCos_zero_fun : fourierCos 0 = 0 := by
+  ext ξ
+  simp [fourierCos_def]
+
+/-- The sine transform of the zero function vanishes. -/
+@[simp]
+theorem fourierSin_zero_fun : fourierSin 0 = 0 := by
+  ext ξ
+  simp [fourierSin_def]
+
 /-- The cosine transform depends only on the values of the function almost everywhere on
 `(0, ∞)`. -/
 theorem fourierCos_congr_ae (h : f =ᵐ[volume.restrict (Ioi 0)] g) :
@@ -157,29 +171,32 @@ theorem fourierSin_comp_mul_left {c : ℝ} (hc : 0 < c) (f : ℝ → ℂ) (ξ : 
 
 /-! ### Linearity -/
 
-/-- The integrand `k x * f x` of either transform, with a real kernel of modulus at most `1`, is
-integrable on `(0, ∞)` when `f` is. -/
-private theorem integrableOn_ofReal_mul (hf : IntegrableOn f (Ioi 0)) {k : ℝ → ℝ}
-    (hk : Continuous k) (hk1 : ∀ x, |k x| ≤ 1) :
-    IntegrableOn (fun x ↦ (k x : ℂ) * f x) (Ioi 0) :=
+/-- The integrand of the cosine transform at `ξ` is integrable on `(0, ∞)` when `f` is. -/
+theorem integrableOn_ofReal_cos_mul (hf : IntegrableOn f (Ioi 0)) (ξ : ℝ) :
+    IntegrableOn (fun x ↦ (Real.cos (2 * π * x * ξ) : ℂ) * f x) (Ioi 0) :=
   Integrable.bdd_mul (c := 1) hf (by fun_prop) (.of_forall fun x ↦ by
     rw [norm_real, Real.norm_eq_abs]
-    exact hk1 x)
+    exact Real.abs_cos_le_one _)
+
+/-- The integrand of the sine transform at `ξ` is integrable on `(0, ∞)` when `f` is. -/
+theorem integrableOn_ofReal_sin_mul (hf : IntegrableOn f (Ioi 0)) (ξ : ℝ) :
+    IntegrableOn (fun x ↦ (Real.sin (2 * π * x * ξ) : ℂ) * f x) (Ioi 0) :=
+  Integrable.bdd_mul (c := 1) hf (by fun_prop) (.of_forall fun x ↦ by
+    rw [norm_real, Real.norm_eq_abs]
+    exact Real.abs_sin_le_one _)
 
 /-- The cosine transform is additive on functions integrable on `(0, ∞)`. -/
 theorem fourierCos_add (hf : IntegrableOn f (Ioi 0)) (hg : IntegrableOn g (Ioi 0)) (ξ : ℝ) :
     fourierCos (f + g) ξ = fourierCos f ξ + fourierCos g ξ := by
   rw [fourierCos_def, fourierCos_def, fourierCos_def, ← mul_add,
-    ← integral_add (integrableOn_ofReal_mul hf (by fun_prop) fun _ ↦ Real.abs_cos_le_one _)
-      (integrableOn_ofReal_mul hg (by fun_prop) fun _ ↦ Real.abs_cos_le_one _)]
+    ← integral_add (integrableOn_ofReal_cos_mul hf ξ) (integrableOn_ofReal_cos_mul hg ξ)]
   simp only [Pi.add_apply, mul_add]
 
 /-- The sine transform is additive on functions integrable on `(0, ∞)`. -/
 theorem fourierSin_add (hf : IntegrableOn f (Ioi 0)) (hg : IntegrableOn g (Ioi 0)) (ξ : ℝ) :
     fourierSin (f + g) ξ = fourierSin f ξ + fourierSin g ξ := by
   rw [fourierSin_def, fourierSin_def, fourierSin_def, ← mul_add,
-    ← integral_add (integrableOn_ofReal_mul hf (by fun_prop) fun _ ↦ Real.abs_sin_le_one _)
-      (integrableOn_ofReal_mul hg (by fun_prop) fun _ ↦ Real.abs_sin_le_one _)]
+    ← integral_add (integrableOn_ofReal_sin_mul hf ξ) (integrableOn_ofReal_sin_mul hg ξ)]
   simp only [Pi.add_apply, mul_add]
 
 /-- The cosine transform of `-f` is `-fourierCos f`. -/
@@ -242,11 +259,6 @@ private theorem integrable_sign_mul_comp_abs (hf : IntegrableOn f (Ioi 0)) :
     Integrable fun x : ℝ ↦ (Real.sign x : ℂ) * f |x| := by
   simpa only [real_smul] using hf.integrable_sign_smul_comp_abs
 
-/-- The odd extension of a function is odd. -/
-private theorem odd_sign_mul_comp_abs (f : ℝ → ℂ) :
-    Function.Odd fun x : ℝ ↦ (Real.sign x : ℂ) * f |x| := fun x ↦ by
-  simp only [Real.sign_neg, abs_neg, ofReal_neg, neg_mul]
-
 /-- The cosine transform of a function integrable on `(0, ∞)` is the Fourier transform of its even
 extension. -/
 theorem fourierCos_eq_fourier (hf : IntegrableOn f (Ioi 0)) (ξ : ℝ) :
@@ -261,7 +273,9 @@ theorem fourierCos_eq_fourier (hf : IntegrableOn f (Ioi 0)) (ξ : ℝ) :
 its odd extension. -/
 theorem fourierSin_eq_fourier (hf : IntegrableOn f (Ioi 0)) (ξ : ℝ) :
     fourierSin f ξ = I * 𝓕 (fun x : ℝ ↦ (Real.sign x : ℂ) * f |x|) ξ := by
-  rw [← (odd_sign_mul_comp_abs f).fourierSin_eq_fourier (integrable_sign_mul_comp_abs hf)]
+  have hodd : Function.Odd fun x : ℝ ↦ (Real.sign x : ℂ) * f |x| := by
+    simpa only [real_smul] using odd_sign_smul_comp_abs f
+  rw [← hodd.fourierSin_eq_fourier (integrable_sign_mul_comp_abs hf)]
   refine congrFun (fourierSin_congr_ae ?_) ξ
   filter_upwards [ae_restrict_mem measurableSet_Ioi] with x hx
   rw [abs_of_pos hx, Real.sign_of_pos hx, ofReal_one, one_mul]

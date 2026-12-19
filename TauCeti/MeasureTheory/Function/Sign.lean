@@ -16,8 +16,9 @@ import Mathlib.MeasureTheory.Group.Integral
 The real sign function is measurable, so it can be composed with measurable real-valued
 parameters even at their zeros.
 
-The odd extension `x ↦ sign x • f |x|` of a function `f` that is integrable on `(0, ∞)` is
-integrable on the real line (`MeasureTheory.IntegrableOn.integrable_sign_smul_comp_abs`).
+The odd extension `x ↦ sign x • f |x|` of a function `f` is odd (`TauCeti.odd_sign_smul_comp_abs`),
+and it is integrable on the real line when `f` is integrable on `(0, ∞)`
+(`MeasureTheory.IntegrableOn.integrable_sign_smul_comp_abs`).
 
 `MeasureTheory.IntegrableOn.integrable_sign_smul_comp_abs` is adapted from B. Braams, `lean-SFIT`
 (<https://github.com/bjbraams/lean-SFIT>), file `SFIT/Fourier/Basic/CosineSine.lean`.
@@ -35,6 +36,11 @@ theorem measurable_real_sign : Measurable Real.sign := by
   unfold Real.sign
   exact Measurable.ite (by measurability) measurable_const
     (Measurable.ite (by measurability) measurable_const measurable_const)
+
+/-- The odd extension `x ↦ sign x • f |x|` of a function `f` on the real line is odd. -/
+theorem odd_sign_smul_comp_abs {E : Type*} [AddCommGroup E] [Module ℝ E] (f : ℝ → E) :
+    Function.Odd fun x : ℝ ↦ Real.sign x • f |x| := fun x ↦ by
+  simp only [Real.sign_neg, abs_neg, neg_smul]
 
 end TauCeti
 
