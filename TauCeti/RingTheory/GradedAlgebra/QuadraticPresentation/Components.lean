@@ -61,6 +61,12 @@ def presentationBaseEquiv : S ≃ₐ[k] G.piece 0 := by
 theorem coe_presentationBaseEquiv (s : S) :
     (presentationBaseEquiv e h₀ s : A) = e (base R s) := (rfl)
 
+@[simp]
+theorem base_presentationBaseEquiv_symm (a : G.piece 0) :
+    base R ((presentationBaseEquiv e h₀).symm a) = e.symm a := by
+  apply e.injective
+  rw [← coe_presentationBaseEquiv e h₀, AlgEquiv.apply_symm_apply, AlgEquiv.apply_symm_apply]
+
 omit [SetLike.GradedMonoid G.piece] in
 /-- The presented generators identify with the degree-one piece. -/
 def presentationGeneratorEquiv : V ≃ₗ[k] G.piece 1 := by
@@ -78,6 +84,14 @@ omit [SetLike.GradedMonoid G.piece] in
 @[simp]
 theorem coe_presentationGeneratorEquiv (v : V) :
     (presentationGeneratorEquiv e h₁ v : A) = e (ι R v) := (rfl)
+
+omit [SetLike.GradedMonoid G.piece] in
+@[simp]
+theorem ι_presentationGeneratorEquiv_symm (a : G.piece 1) :
+    ι R ((presentationGeneratorEquiv e h₁).symm a) = e.symm a := by
+  apply e.injective
+  rw [← coe_presentationGeneratorEquiv e h₁, LinearEquiv.apply_symm_apply,
+    AlgEquiv.apply_symm_apply]
 
 theorem presentationGeneratorEquiv_smul (s : S) (v : V) :
     presentationGeneratorEquiv e h₁ (s • v) =
