@@ -35,6 +35,7 @@ spectrum of a distance-regular graph to the tridiagonal intersection matrix with
   preconnected graph and `A_1 = A`.
 * `SimpleGraph.distAdjMatrix_eq_zero`: `A_i = 0` for `i > diam` on a graph of finite diameter.
 * `SimpleGraph.sum_distAdjMatrix`: `A_0 + ⋯ + A_d = J` on a graph of finite diameter `d`.
+* `SimpleGraph.trace_distAdjMatrix`: `A_0` has trace `|V|` and `A_i` has trace `0` for `i ≠ 0`.
 * `SimpleGraph.IsDistanceRegular.adjMatrix_mul_distAdjMatrix_apply`: on a distance-regular graph
   the entry of `A A_j` at `(x, y)` is the intersection number `intersectionCount (dist x y) j`.
 * `SimpleGraph.IsDistanceRegular.adjMatrix_mul_distAdjMatrix`: **the distance recurrence**.
@@ -104,6 +105,14 @@ theorem sum_distAdjMatrix [AddCommMonoidWithOne R] (hG : G.ediam ≠ ⊤) :
     ∑ i ∈ range (G.diam + 1), G.distAdjMatrix R i = Matrix.of fun _ _ ↦ 1 := by
   ext x y
   simp [Matrix.sum_apply, Nat.lt_succ_iff.2 (dist_le_diam hG)]
+
+/-- The trace of the distance-`i` matrix is the number of vertices for `i = 0` and `0`
+otherwise, since every vertex is at distance `0` from itself. -/
+theorem trace_distAdjMatrix [Fintype V] [AddCommMonoidWithOne R] (i : ℕ) :
+    (G.distAdjMatrix R i).trace = if i = 0 then (Fintype.card V : R) else 0 := by
+  split_ifs with h
+  · simp [Matrix.trace, h]
+  · simp [Matrix.trace, Ne.symm h]
 
 namespace IsDistanceRegular
 
