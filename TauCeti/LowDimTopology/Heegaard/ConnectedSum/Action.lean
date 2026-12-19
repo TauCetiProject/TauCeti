@@ -92,27 +92,27 @@ variable [Fintype Point] (r₀ : Region)
 
 /-- A curve of the original diagram crosses no new arc of the connected sum with `S¹ × S²`, and its
 intersection number with the `α`-part of the boundary of a domain is that with the old regions. -/
-theorem alphaBoundaryPairing_sumCircleTimesSphere_elim_zero (c : Point → ℤ)
+theorem elim_zero_dotProduct_sumCircleTimesSphere_alphaBoundary (c : Point → ℤ)
     (D : Region ⊕ Fin 2 → ℤ) :
-    (H.sumCircleTimesSphere r₀).alphaBoundaryPairing (Sum.elim c 0) D =
-      H.alphaBoundaryPairing c (D ∘ Sum.inl) := by
-  simp [alphaBoundaryPairing_def, Fintype.sum_sum_type]
+    Sum.elim c 0 ⬝ᵥ (H.sumCircleTimesSphere r₀).alphaBoundary D =
+      c ⬝ᵥ H.alphaBoundary (D ∘ Sum.inl) := by
+  simp [dotProduct, alphaBoundary_apply, Fintype.sum_sum_type]
 
 /-- A curve of the original diagram crosses no new arc of the connected sum with `S¹ × S²`, and its
 intersection number with the `β`-part of the boundary of a domain is that with the old regions. -/
-theorem betaBoundaryPairing_sumCircleTimesSphere_elim_zero (c : Point → ℤ)
+theorem elim_zero_dotProduct_sumCircleTimesSphere_betaBoundary (c : Point → ℤ)
     (D : Region ⊕ Fin 2 → ℤ) :
-    (H.sumCircleTimesSphere r₀).betaBoundaryPairing (Sum.elim c 0) D =
-      H.betaBoundaryPairing c (D ∘ Sum.inl) := by
-  simp [betaBoundaryPairing_def, Fintype.sum_sum_type]
+    Sum.elim c 0 ⬝ᵥ (H.sumCircleTimesSphere r₀).betaBoundary D =
+      c ⬝ᵥ H.betaBoundary (D ∘ Sum.inl) := by
+  simp [dotProduct, betaBoundary_apply, Fintype.sum_sum_type]
 
 /-- The crossing data of the **curves of the original diagram** in the connected sum with
 `S¹ × S²`: they cross no new arc. -/
 def sumCircleTimesSphereDualCyclesInl : H.dualCycles →+ (H.sumCircleTimesSphere r₀).dualCycles :=
   (inlChain.comp H.dualCycles.subtype).codRestrict _ fun γ => mem_dualCycles_iff.mpr fun D => by
     rw [AddMonoidHom.comp_apply, inlChain_fst, inlChain_snd,
-      alphaBoundaryPairing_sumCircleTimesSphere_elim_zero,
-      betaBoundaryPairing_sumCircleTimesSphere_elim_zero]
+      elim_zero_dotProduct_sumCircleTimesSphere_alphaBoundary,
+      elim_zero_dotProduct_sumCircleTimesSphere_betaBoundary]
     exact mem_dualCycles_iff.mp γ.property _
 
 @[simp]
@@ -126,17 +126,17 @@ variable [DecidableEq Point]
 
 /-- A curve crossing only the new `α`-arc starting at `p`, once, from `r₀` into the bigon `B₁`,
 meets the `α`-part of the boundary of a domain `D` in `D(B₁) - D(r₀)` points. -/
-theorem alphaBoundaryPairing_sumCircleTimesSphere_single (D : Region ⊕ Fin 2 → ℤ) :
-    (H.sumCircleTimesSphere r₀).alphaBoundaryPairing (Pi.single (Sum.inr 0) 1) D =
+theorem single_dotProduct_sumCircleTimesSphere_alphaBoundary (D : Region ⊕ Fin 2 → ℤ) :
+    Pi.single (Sum.inr 0) 1 ⬝ᵥ (H.sumCircleTimesSphere r₀).alphaBoundary D =
       D (Sum.inr 0) - D (Sum.inl r₀) := by
-  simp [alphaBoundaryPairing_def, Pi.single_apply]
+  simp [alphaBoundary_apply]
 
 /-- A curve crossing only the new `β`-arc starting at `p`, once, from the bigon `B₁` into `r₀`,
 meets the `β`-part of the boundary of a domain `D` in `D(r₀) - D(B₁)` points. -/
-theorem betaBoundaryPairing_sumCircleTimesSphere_single (D : Region ⊕ Fin 2 → ℤ) :
-    (H.sumCircleTimesSphere r₀).betaBoundaryPairing (Pi.single (Sum.inr 0) 1) D =
+theorem single_dotProduct_sumCircleTimesSphere_betaBoundary (D : Region ⊕ Fin 2 → ℤ) :
+    Pi.single (Sum.inr 0) 1 ⬝ᵥ (H.sumCircleTimesSphere r₀).betaBoundary D =
       D (Sum.inl r₀) - D (Sum.inr 0) := by
-  simp [betaBoundaryPairing_def, Pi.single_apply]
+  simp [betaBoundary_apply]
 
 /-- The crossing data of the **curve dual to the new `α`-curve** of the connected sum with
 `S¹ × S²`: it crosses the new `α`-arc starting at `p` from `r₀` into the bigon `B₁`, leaves `B₁`
@@ -144,8 +144,8 @@ across the new `β`-arc starting at `p`, and returns to its start through the tu
 `α`-curve once and represents the generator of `H₁(S¹ × S²)`. -/
 def sumCircleTimesSphereDualCycle : (H.sumCircleTimesSphere r₀).dualCycles :=
   ⟨(Pi.single (Sum.inr 0) 1, Pi.single (Sum.inr 0) 1), mem_dualCycles_iff.mpr fun D => by
-    rw [alphaBoundaryPairing_sumCircleTimesSphere_single,
-      betaBoundaryPairing_sumCircleTimesSphere_single, sub_add_sub_cancel', sub_self]⟩
+    rw [single_dotProduct_sumCircleTimesSphere_alphaBoundary,
+      single_dotProduct_sumCircleTimesSphere_betaBoundary, sub_add_sub_cancel', sub_self]⟩
 
 @[simp]
 theorem coe_sumCircleTimesSphereDualCycle :
@@ -211,7 +211,7 @@ theorem hatCurveCoefficient_sumCircleTimesSphereDualCycle [DecidableEq Point]
     refine finsum_mem_of_eqOn_zero ?_
     rintro _ ⟨E, hE, rfl⟩
     have hz := (mem_hatDomains_iff.mp hE).2.1 z₀
-    simp [alphaBoundaryPairing_sumCircleTimesSphere_single, ← hz₀, hz]
+    simp [← hz₀, hz]
   fin_cases i <;> fin_cases j <;> simp only [Fin.zero_eta, Fin.mk_one, Fin.isValue]
   · simpa using hself 0
   · by_cases hxy : x = y
@@ -219,8 +219,8 @@ theorem hatCurveCoefficient_sumCircleTimesSphereDualCycle [DecidableEq Point]
       rw [hatCurveCoefficient_def,
         hN.hatDomains_sumCircleTimesSphere_zero_one_self r₀ ⟨z₀, hz₀⟩ hW x,
         finsum_mem_pair (sum_elim_zero_single_zero_ne_one (Region := Region)),
-        coe_sumCircleTimesSphereDualCycle, alphaBoundaryPairing_sumCircleTimesSphere_single,
-        alphaBoundaryPairing_sumCircleTimesSphere_single]
+        coe_sumCircleTimesSphereDualCycle, single_dotProduct_sumCircleTimesSphere_alphaBoundary,
+        single_dotProduct_sumCircleTimesSphere_alphaBoundary]
       simp
     · simp [hN.hatCurveCoefficient_sumCircleTimesSphere_zero_one_of_ne ⟨z₀, hz₀⟩ _ hxy, hxy]
   · simp [H.hatCurveCoefficient_sumCircleTimesSphere_one_zero ⟨z₀, hz₀⟩]
@@ -245,7 +245,9 @@ theorem hatCurveCoefficient_sumCircleTimesSphereDualCyclesInl (hr₀ : r₀ ∈ 
         H.hatCurveCoefficient χ γ x y := by
     rw [hatCurveCoefficient_def, H.hatDomains_sumCircleTimesSphere_self r₀ hr₀,
       finsum_mem_image fun E _ E' _ h => by simpa using congrArg (· ∘ Sum.inl) h]
-    simp [hatCurveCoefficient_def, alphaBoundaryPairing_sumCircleTimesSphere_elim_zero]
+    simp only [coe_sumCircleTimesSphereDualCyclesInl,
+      elim_zero_dotProduct_sumCircleTimesSphere_alphaBoundary]
+    simp [hatCurveCoefficient_def]
   fin_cases i <;> fin_cases j <;> simp only [Fin.zero_eta, Fin.mk_one, Fin.isValue]
   · simpa using hself 0
   · -- From `p` to `q` the counted domains are bigons, whose boundaries the old curve misses.
@@ -253,8 +255,10 @@ theorem hatCurveCoefficient_sumCircleTimesSphereDualCyclesInl (hr₀ : r₀ ∈ 
     · subst hxy
       rw [hatCurveCoefficient_def, hN.hatDomains_sumCircleTimesSphere_zero_one_self r₀ hr₀ hW x,
         finsum_mem_pair (sum_elim_zero_single_zero_ne_one (Region := Region)),
-        coe_sumCircleTimesSphereDualCyclesInl, alphaBoundaryPairing_sumCircleTimesSphere_elim_zero,
-        alphaBoundaryPairing_sumCircleTimesSphere_elim_zero, Sum.elim_comp_inl, Sum.elim_comp_inl]
+        coe_sumCircleTimesSphereDualCyclesInl,
+        elim_zero_dotProduct_sumCircleTimesSphere_alphaBoundary,
+        elim_zero_dotProduct_sumCircleTimesSphere_alphaBoundary, Sum.elim_comp_inl,
+        Sum.elim_comp_inl]
       simp
     · simp [hN.hatCurveCoefficient_sumCircleTimesSphere_zero_one_of_ne hr₀ _ hxy]
   · simp [H.hatCurveCoefficient_sumCircleTimesSphere_one_zero hr₀]

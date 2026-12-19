@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Group.Subgroup.Basic
+public import Mathlib.Data.Matrix.Mul
 public import Mathlib.GroupTheory.QuotientGroup.Defs
 public import TauCeti.LowDimTopology.Heegaard.Domain
 import Mathlib.Tactic.Abel
@@ -39,10 +40,12 @@ the class of a cycle in `α ∪ β`, nothing is lost for it.
 
 Dually, a closed curve on the surface in general position is recorded by its signed numbers of
 crossings with the `α`- and `β`-arcs. Its intersection numbers with the `α`- and `β`-parts of
-the boundary of a domain are `TauCeti.HeegaardRegionSystem.alphaBoundaryPairing` and
-`TauCeti.HeegaardRegionSystem.betaBoundaryPairing`, and the crossing data of closed curves are
-the `1`-cycles of the dual graph, `TauCeti.HeegaardRegionSystem.dualCycles`. They act on the hat
-complex in `TauCeti.LowDimTopology.Heegaard.Curve.Action`.
+the boundary of a domain `D` are the dot products `c.1 ⬝ᵥ H.alphaBoundary D` and
+`c.2 ⬝ᵥ H.betaBoundary D` of its crossing data `c` with
+`TauCeti.HeegaardRegionSystem.alphaBoundary` and `TauCeti.HeegaardRegionSystem.betaBoundary`,
+and the crossing data of closed curves are the `1`-cycles of the dual graph,
+`TauCeti.HeegaardRegionSystem.dualCycles`. They act on the hat complex in
+`TauCeti.LowDimTopology.Heegaard.Curve.Action`.
 
 ## Main definitions
 
@@ -52,9 +55,6 @@ complex in `TauCeti.LowDimTopology.Heegaard.Curve.Action`.
 * `TauCeti.HeegaardRegionSystem.curveCycles`: the `1`-chains that are combinations of whole
   `α`- and `β`-curves.
 * `TauCeti.HeegaardRegionSystem.arcRelations`: boundaries of domains plus whole curves.
-* `TauCeti.HeegaardRegionSystem.alphaBoundaryPairing`,
-  `TauCeti.HeegaardRegionSystem.betaBoundaryPairing`: the intersection numbers of a curve with
-  the `α`- and `β`-parts of the boundary of a domain.
 * `TauCeti.HeegaardRegionSystem.dualCycles`: the crossing data of closed curves, the cycles of the
   dual graph.
 * `TauCeti.HeegaardRegionSystem.inlChain`: old `1`-chains, extended by zero on the new arcs of
@@ -234,78 +234,28 @@ section DualCycles
 
 variable [Fintype Point]
 
-/-- The intersection number `⟨c, ∂D ∩ α⟩` of a curve crossing the `α`-arc starting at `p`
-exactly `c p` times, counted with sign, with the `α`-part of the boundary of a domain `D`:
-`∑_p c p (D(left of p) - D(right of p))`. -/
-def alphaBoundaryPairing (c : Point → ℤ) (D : Region → ℤ) : ℤ :=
-  ∑ p, c p * H.alphaBoundary D p
-
-/-- The intersection number `⟨c, ∂D ∩ β⟩` of a curve crossing the `β`-arc starting at `p`
-exactly `c p` times, counted with sign, with the `β`-part of the boundary of a domain `D`:
-`∑_p c p (D(left of p) - D(right of p))`. -/
-def betaBoundaryPairing (c : Point → ℤ) (D : Region → ℤ) : ℤ :=
-  ∑ p, c p * H.betaBoundary D p
-
-theorem alphaBoundaryPairing_def (c : Point → ℤ) (D : Region → ℤ) :
-    H.alphaBoundaryPairing c D = ∑ p, c p * (D (H.alphaLeft p) - D (H.alphaRight p)) := by
-  simp only [alphaBoundaryPairing, alphaBoundary_apply]
-
-theorem betaBoundaryPairing_def (c : Point → ℤ) (D : Region → ℤ) :
-    H.betaBoundaryPairing c D = ∑ p, c p * (D (H.betaLeft p) - D (H.betaRight p)) := by
-  simp only [betaBoundaryPairing, betaBoundary_apply]
-
-@[simp]
-theorem alphaBoundaryPairing_zero_left (D : Region → ℤ) : H.alphaBoundaryPairing 0 D = 0 := by
-  simp [alphaBoundaryPairing]
-
-@[simp]
-theorem alphaBoundaryPairing_zero_right (c : Point → ℤ) : H.alphaBoundaryPairing c 0 = 0 := by
-  simp [alphaBoundaryPairing]
-
-theorem alphaBoundaryPairing_add_left (c c' : Point → ℤ) (D : Region → ℤ) :
-    H.alphaBoundaryPairing (c + c') D = H.alphaBoundaryPairing c D + H.alphaBoundaryPairing c' D :=
-  by simp [alphaBoundaryPairing, add_mul, Finset.sum_add_distrib]
-
-theorem alphaBoundaryPairing_neg_left (c : Point → ℤ) (D : Region → ℤ) :
-    H.alphaBoundaryPairing (-c) D = -H.alphaBoundaryPairing c D := by
-  simp [alphaBoundaryPairing]
-
-@[simp]
-theorem betaBoundaryPairing_zero_left (D : Region → ℤ) : H.betaBoundaryPairing 0 D = 0 := by
-  simp [betaBoundaryPairing]
-
-@[simp]
-theorem betaBoundaryPairing_zero_right (c : Point → ℤ) : H.betaBoundaryPairing c 0 = 0 := by
-  simp [betaBoundaryPairing]
-
-theorem betaBoundaryPairing_add_left (c c' : Point → ℤ) (D : Region → ℤ) :
-    H.betaBoundaryPairing (c + c') D = H.betaBoundaryPairing c D + H.betaBoundaryPairing c' D := by
-  simp [betaBoundaryPairing, add_mul, Finset.sum_add_distrib]
-
-theorem betaBoundaryPairing_neg_left (c : Point → ℤ) (D : Region → ℤ) :
-    H.betaBoundaryPairing (-c) D = -H.betaBoundaryPairing c D := by
-  simp [betaBoundaryPairing]
-
 /-- The **crossing data of closed curves**: the pairs `c` of signed numbers of crossings with the
 `α`-arcs and with the `β`-arcs, each arc indexed by its starting point, that pair to zero with the
-boundary of every domain, `⟨c.1, ∂D ∩ α⟩ + ⟨c.2, ∂D ∩ β⟩ = 0`. Taking for `D` a single region, this
+boundary of every domain, `⟨c.1, ∂D ∩ α⟩ + ⟨c.2, ∂D ∩ β⟩ = 0`. Here the intersection number
+`⟨c.1, ∂D ∩ α⟩ = ∑_p c.1 p (D(left of p) - D(right of p))` of a curve crossing the `α`-arc starting
+at `p` exactly `c.1 p` times with the `α`-part of the boundary of `D` is the dot product
+`c.1 ⬝ᵥ H.alphaBoundary D`, and similarly on the `β`-arcs. Taking for `D` a single region, this
 says that the curve enters every region as often as it leaves it. These are the `1`-cycles of the
 dual graph of the diagram, whose vertices are the regions and whose edges cross the arcs, and each
 of them is the crossing data of a closed oriented multicurve in general position. -/
 def dualCycles : AddSubgroup ((Point → ℤ) × (Point → ℤ)) where
-  carrier := {c | ∀ D, H.alphaBoundaryPairing c.1 D + H.betaBoundaryPairing c.2 D = 0}
+  carrier := {c | ∀ D, c.1 ⬝ᵥ H.alphaBoundary D + c.2 ⬝ᵥ H.betaBoundary D = 0}
   add_mem' {c c'} hc hc' D := by
-    rw [Prod.fst_add, Prod.snd_add, alphaBoundaryPairing_add_left, betaBoundaryPairing_add_left,
-      add_add_add_comm, hc D, hc' D, add_zero]
+    rw [Prod.fst_add, Prod.snd_add, add_dotProduct, add_dotProduct, add_add_add_comm, hc D, hc' D,
+      add_zero]
   zero_mem' D := by simp
   neg_mem' {c} hc D := by
-    rw [Prod.fst_neg, Prod.snd_neg, alphaBoundaryPairing_neg_left, betaBoundaryPairing_neg_left,
-      ← neg_add, hc D, neg_zero]
+    rw [Prod.fst_neg, Prod.snd_neg, neg_dotProduct, neg_dotProduct, ← neg_add, hc D, neg_zero]
 
 variable {H} in
 @[simp]
 theorem mem_dualCycles_iff {c : (Point → ℤ) × (Point → ℤ)} :
-    c ∈ H.dualCycles ↔ ∀ D, H.alphaBoundaryPairing c.1 D + H.betaBoundaryPairing c.2 D = 0 :=
+    c ∈ H.dualCycles ↔ ∀ D, c.1 ⬝ᵥ H.alphaBoundary D + c.2 ⬝ᵥ H.betaBoundary D = 0 :=
   Iff.rfl
 
 end DualCycles

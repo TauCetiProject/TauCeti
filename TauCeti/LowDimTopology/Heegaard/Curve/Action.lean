@@ -38,9 +38,9 @@ curves and their intersection numbers with boundaries of domains come from
   oriented multicurve.
 * **Intersection numbers.** The intersection number of a curve crossing the `α`-arc starting at
   `p` exactly `c p` times with `∂D ∩ α` is
-  `⟨c, ∂D ∩ α⟩ = ∑_p c p (D(left of p) - D(right of p))`
-  (`TauCeti.HeegaardRegionSystem.alphaBoundaryPairing`), and similarly on the `β`-arcs
-  (`TauCeti.HeegaardRegionSystem.betaBoundaryPairing`).
+  `⟨c, ∂D ∩ α⟩ = ∑_p c p (D(left of p) - D(right of p))`, the dot product
+  `c ⬝ᵥ H.alphaBoundary D` with `TauCeti.HeegaardRegionSystem.alphaBoundary`, and similarly on
+  the `β`-arcs with `TauCeti.HeegaardRegionSystem.betaBoundary`.
 * **The action.** The coefficient of `A_γ` from `x` to `y` is the sum, modulo two, of the
   intersection numbers `⟨γ, ∂D ∩ α⟩` over the domains `D` counted by the hat differential
   (`TauCeti.HeegaardRegionSystem.hatCurveCoefficient`), and `A_γ` is the linear map on the hat
@@ -107,14 +107,15 @@ boundaries of the domains `D` counted by the hat differential from `x` to `y`
 for an infinite set of domains the coefficient is `0`, by the convention of `finsum`. -/
 noncomputable def hatCurveCoefficient (χ : Region → ℤ) (γ : H.dualCycles) (x y : H.Generator) :
     ZMod 2 :=
-  ∑ᶠ D ∈ H.hatDomains χ x y, (H.alphaBoundaryPairing (γ : (Point → ℤ) × (Point → ℤ)).1 D : ZMod 2)
+  ∑ᶠ D ∈ H.hatDomains χ x y,
+    (((γ : (Point → ℤ) × (Point → ℤ)).1 ⬝ᵥ H.alphaBoundary D : ℤ) : ZMod 2)
 
 variable {χ : Region → ℤ} {x y : H.Generator}
 
 theorem hatCurveCoefficient_def (γ : H.dualCycles) :
     H.hatCurveCoefficient χ γ x y =
       ∑ᶠ D ∈ H.hatDomains χ x y,
-        (H.alphaBoundaryPairing (γ : (Point → ℤ) × (Point → ℤ)).1 D : ZMod 2) :=
+        (((γ : (Point → ℤ) × (Point → ℤ)).1 ⬝ᵥ H.alphaBoundary D : ℤ) : ZMod 2) :=
   (rfl)
 
 /-- The action of a curve has coefficient zero from `x` to `y` when no domain from `x` to `y` is
@@ -129,7 +130,7 @@ theorem WeaklyAdmissible.hatCurveCoefficient_add (hW : H.WeaklyAdmissible) (γ �
     H.hatCurveCoefficient χ (γ + γ') x y =
       H.hatCurveCoefficient χ γ x y + H.hatCurveCoefficient χ γ' x y := by
   simp only [hatCurveCoefficient_def, AddSubgroup.coe_add, Prod.fst_add,
-    alphaBoundaryPairing_add_left, Int.cast_add]
+    add_dotProduct, Int.cast_add]
   exact finsum_mem_add_distrib (hW.finite_hatDomains χ x y)
 
 variable (H) in
