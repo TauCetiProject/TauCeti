@@ -11,6 +11,7 @@ public import Mathlib.RingTheory.Finiteness.Small
 public import Mathlib.RepresentationTheory.Character
 public import Mathlib.RepresentationTheory.Rep.Res
 public import TauCeti.RepresentationTheory.Subrepresentation
+import TauCeti.LinearAlgebra.Trace.Basic
 
 /-!
 # Finite-dimensional representations
@@ -26,8 +27,8 @@ statement about the object it started from.
 commutative-ring instance with the same underlying construction. It preserves addition of
 intertwiners over any ring, by `FDRep.forget₂_additive`.
 
-It also records the character of a trivial representation, the constant `finrank`, in both the
-`Representation` and the `FDRep.of` spellings in which consumers meet it.
+It also records the character of a trivial representation on a free module of any rank, the
+constant `finrank`, and its `FDRep.of` specialization to a line over a field.
 
 An object of `FDRep k G` carries a module in the universe of `k`, so `FDRep.of` accepts a
 representation only when its carrier already lies there. A module-finite carrier is however always
@@ -68,8 +69,8 @@ of `Representation.Equiv` apply to isomorphic objects.
 
 ## Main statements
 
-* `Representation.char_trivial`: the character of a trivial representation is the dimension of its
-  carrier, whence `FDRep.character_of_trivial` for the trivial representation on `k` itself.
+* `Representation.char_trivial`: the character of a trivial representation on a free module is
+  its `finrank`, whence `FDRep.character_of_trivial` for the trivial representation on `k` itself.
 * `Representation.char_prod`: the character is additive on products of representations, the
   unbundled counterpart of `FDRep.char_biprod`.
 * `Subrepresentation.char_add_eq_of_isCompl`: the character is additive on complementary
@@ -120,15 +121,13 @@ universe u v w
 
 namespace Representation
 
-/-- **The character of a trivial representation is the dimension of its carrier**: every group
-element acts as the identity, whose trace is that dimension. -/
+/-- **The character of a trivial representation on a free module is its `finrank`**: every monoid
+element acts as the identity, whose trace is zero in infinite rank. -/
 @[simp]
-theorem char_trivial {k : Type u} {G : Type v} {V : Type w} [Field k] [Monoid G] [AddCommGroup V]
-    [Module k V] [FiniteDimensional k V] (g : G) :
-    (trivial k G V).character g = Module.finrank k V := by
-  have hone : trivial k G V g = 1 :=
-    LinearMap.ext fun v => by rw [trivial_apply, _root_.one_apply_eq_self]
-  rw [character, hone, LinearMap.trace_one]
+theorem char_trivial {k : Type u} {G : Type v} {V : Type w} [CommRing k] [Monoid G]
+    [AddCommGroup V] [Module k V] [Module.Free k V] (g : G) :
+    (trivial k G V).character g = Module.finrank k V :=
+  LinearMap.trace_id_eq_finrank
 
 /-- **The character is additive on products of representations.** This is the unbundled counterpart
 of `FDRep.char_biprod`, and it is what reads a splitting `ρ ≃ ρ₁ × ρ₂` -- the shape
