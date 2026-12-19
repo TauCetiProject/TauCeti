@@ -218,9 +218,9 @@ theorem LipschitzOnWith.abs_eval_derivative_sum_smul_bernsteinPolynomial_le {f :
       ⟨by positivity, div_le_one_of_le₀ (by exact_mod_cast hk) hn'.le⟩
     rw [← Real.dist_eq]
     refine (hf.dist_le_mul _ (hnode hν) _ (hnode hν.le)).trans_eq ?_
+    have hsub : ((ν + 1 : ℕ) / n : ℝ) - ν / n = 1 / n := by push_cast; ring
     have hdist : dist ((ν + 1 : ℕ) / n : ℝ) (ν / n) = 1 / n := by
-      rw [Real.dist_eq, show ((ν + 1 : ℕ) / n : ℝ) - ν / n = 1 / n by push_cast; ring,
-        abs_of_pos (by positivity)]
+      rw [Real.dist_eq, hsub, abs_of_pos (by positivity)]
     rw [hdist, mul_one_div]
   refine (bernsteinPolynomial.abs_eval_derivative_sum_smul_le
     (c := fun ν : ℕ ↦ f (ν / n)) hc hx).trans_eq ?_
@@ -252,9 +252,10 @@ theorem LipschitzOnWith.exists_polynomial_abs_sub_le_and_abs_derivative_le {F : 
   have hf : LipschitzOnWith (K * ℓ.toNNReal) (fun y ↦ F (a + ℓ * y)) (Set.Icc 0 1) :=
     LipschitzOnWith.of_dist_le_mul fun y hy z hz ↦ by
       refine (hF.dist_le_mul _ (hmem hy) _ (hmem hz)).trans_eq ?_
+      -- the affine map scales distances by `ℓ`
+      have hsub : a + ℓ * y - (a + ℓ * z) = ℓ * (y - z) := by ring
       have hdist : dist (a + ℓ * y) (a + ℓ * z) = ℓ * dist y z := by
-        rw [Real.dist_eq, Real.dist_eq, show a + ℓ * y - (a + ℓ * z) = ℓ * (y - z) by ring,
-          abs_mul, abs_of_pos hℓ0]
+        rw [Real.dist_eq, Real.dist_eq, hsub, abs_mul, abs_of_pos hℓ0]
       rw [hdist, hK]
       ring
   let p (n : ℕ) : ℝ[X] :=
