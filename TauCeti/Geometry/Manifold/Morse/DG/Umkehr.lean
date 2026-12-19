@@ -47,8 +47,12 @@ The Umkehr map inherits the properties of the cochain pullback:
   augmentation, it is a quasi-isomorphism (`IsMorseSmale.quasiIso_dgMorseComplexUmkehrHom_id`): in
   DG Morse homology `id_!` is an isomorphism. That it is the identity map is a stronger statement,
   proved in `TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.homologyMap_dgMorseComplexUmkehrHom_id`
-  over a coefficient ring whose only unit is `1`, such as `ZMod 2`, when the DG Morse complex with
-  coefficients in the loop chains is a Brown model.
+  under the hypotheses of the identity law of direct maps,
+  `TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.homologyMap_dgMorseComplexDirectMap_id`: the
+  coefficient ring has `1` as its only unit, as `ZMod 2` does; the continuation chain system
+  represents fundamental classes of the continuation spaces; and the DG Morse complex with
+  coefficients in the loop chains is a Brown model, through a cell chain system on the Latour cells
+  representing classes fundamental at the minima.
 
 The Morse function on each side is the negative of the one whose cochains are pulled back, and its
 chain system is the backward reading of a chain system of that function, because this is the form

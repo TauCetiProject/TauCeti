@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.AlgebraicTopology.DGLocalSystem.TwistedPullbackId
 public import TauCeti.Geometry.Manifold.Morse.DG.DirectMap.TotalSpace
 public import TauCeti.Geometry.Manifold.Morse.DG.Umkehr
 
@@ -193,33 +194,10 @@ theorem nonempty_parametrizedCocycle_morseDirectCocycle_id_refl [Subsingleton R�
       Finsupp.single_apply]
     exact if_congr eq_comm rfl rfl
 
-variable (hX S) in
-/-- The identity matrix, as a continuation cocycle from the Barraud–Cornea cochain cocycle to its
-image under `C_*(Ω id)`, which is the same cocycle. -/
-private noncomputable def reflCochainCocycle :
-    ContinuationCocycle (hX.barraudCorneaCochainCocycle hf hdense hθ hc S)
-      ((hX.barraudCorneaCochainCocycle hf hdense hθ hc S).map
-        (loopChainMap R (.id Y) (ContinuousMap.id_apply y₀))) where
-  ν := (1 : Matrix _ _ _)
-  mem_graded z x := by
-    simpa only [ContinuationCocycle.refl_ν] using
-      (ContinuationCocycle.refl (loopChain_isDGAlgebra Y y₀ R).map_one_eq_zero
-        (hX.barraudCorneaCochainCocycle hf hdense hθ hc S)).mem_graded z x
-  continuation z x := by
-    rw [loopChainMap_id, TwistingCocycle.map_id]
-    simpa only [ContinuationCocycle.refl_ν] using
-      (ContinuationCocycle.refl (loopChain_isDGAlgebra Y y₀ R).map_one_eq_zero
-        (hX.barraudCorneaCochainCocycle hf hdense hθ hc S)).continuation z x
-
-omit [Countable ι] in
-/-- The entries of `reflCochainCocycle` are those of the identity matrix. -/
-private theorem reflCochainCocycle_ν :
-    (reflCochainCocycle hX hf hc hdense hθ S).ν = (1 : Matrix _ _ _) :=
-  rfl
-
 /-- A parametrized cocycle from the direct cocycle of the identity to the identity cocycle,
 transposed and carried back by the reversal of loops: a parametrized cocycle from the cochain
-continuation cocycle of the identity to `reflCochainCocycle`. -/
+continuation cocycle of the identity to the identity matrix, from the Barraud–Cornea cochain cocycle
+to its image under `C_*(Ω id)`, which is the same cocycle. -/
 private noncomputable def morseDirectCochainParametrizedCocycleId
     (η : ParametrizedCocycle
       (hX.morseDirectCocycle (ContinuousMap.id M) hX h h hf hf hc hc hdense hdense hθ hθ hθ
@@ -229,55 +207,35 @@ private noncomputable def morseDirectCochainParametrizedCocycleId
     ParametrizedCocycle
       (hX.morseDirectCochainCocycle (ContinuousMap.id M) hX h h hf hf hc hc hdense hdense hθ hθ hθ
         (ContinuousMap.id Y) (ContinuousMap.id_apply y₀) H Tm T)
-      (reflCochainCocycle hX hf hc hdense hθ S) :=
+      (ContinuationCocycle.ofEq (loopChain_isDGAlgebra Y y₀ R).map_one_eq_zero
+        (by rw [loopChainMap_id, TwistingCocycle.map_id])) :=
   let η' := (η.transpose (G := cubicalChainInternalGrading (MooreLoopSpace Y y₀) R)).map
     (loopChainOpReversal Y y₀ R)
   { h := η'.h
     mem_graded := η'.mem_graded
     parametrized := fun z x ↦ by
       have h' := η'.parametrized z x
-      simp only [ContinuationCocycle.map_ν, ContinuationCocycle.transpose_ν, map_zsmul_unit,
-        loopChainOpReversal_op] at h'
-      rw [hX.morseDirectCochainCocycle_ν (ContinuousMap.id M) hX h h hf hf hc hc hdense hdense hθ hθ
-        hθ (ContinuousMap.id Y) (ContinuousMap.id_apply y₀) H Tm T z x, reflCochainCocycle_ν]
+      -- The transposed identity matrix, read through the reversal of loops, is the identity matrix.
+      have hκ : (((ContinuationCocycle.refl (loopChain_isDGAlgebra Y y₀ R).map_one_eq_zero
+          (hX.barraudCorneaCocycle hf hdense hθ hc S)).transpose
+            (G := cubicalChainInternalGrading (MooreLoopSpace Y y₀) R)).map
+              (loopChainOpReversal Y y₀ R)).ν z x =
+          (1 : Matrix _ _ (loopChainAlgebra Y y₀ R)) z x := by
+        -- `transpose_refl` is stated for cocycles graded by `InternalGrading.piece`, which is the
+        -- grading of the loop chains only after unfolding, so `rw` does not find it and `erw` is
+        -- used.
+        erw [ContinuationCocycle.transpose_refl]
+        rw [ContinuationCocycle.map_refl, ContinuationCocycle.refl_ν]
       -- `h'` contains the direct cocycle of the identity, whose hypothesis `θ (id x) = y₀` is
       -- supplied by `hθ`; this is type-correct only after unfolding `ContinuousMap.id`, so `rw`
       -- does not find the Kronecker entry of `h'`, and `erw` is used.
-      erw [ContinuationCocycle.transpose_ν] at h'
-      -- The transposed Kronecker entry, read through the reversal of loops, is the Kronecker entry.
-      have hκ : (InternalGrading.quadraticExponent ((manifoldMorseIndex 𝓘(ℝ, E) f x : ℤ) -
-            manifoldMorseIndex 𝓘(ℝ, E) f z)).negOnePow •
-          GradedOpposite.unop (cubicalChainInternalGrading (MooreLoopSpace Y y₀) R)
-            (loopChainReversal Y y₀ R ((1 : Matrix _ _ (loopChainAlgebra Y y₀ R)) x z)) =
-          (1 : Matrix _ _ (loopChainAlgebra Y y₀ R)) z x := by
-        by_cases hxz : x = z
-        · subst hxz
-          simp
-        · simp [Matrix.one_apply_ne hxz, Matrix.one_apply_ne (Ne.symm hxz)]
-      rw [ContinuationCocycle.refl_ν, map_zsmul_unit, loopChainOpReversal_op, hκ] at h'
-      rw [loopChainMap_id, TwistingCocycle.map_id, barraudCorneaCochainCocycle_def]
+      erw [hκ] at h'
+      simp only [ContinuationCocycle.map_ν, ContinuationCocycle.transpose_ν, map_zsmul_unit,
+        loopChainOpReversal_op] at h'
+      rw [hX.morseDirectCochainCocycle_ν (ContinuousMap.id M) hX h h hf hf hc hc hdense hdense hθ hθ
+        hθ (ContinuousMap.id Y) (ContinuousMap.id_apply y₀) H Tm T z x, ContinuationCocycle.ofEq_ν,
+        loopChainMap_id, TwistingCocycle.map_id, barraudCorneaCochainCocycle_def]
       exact h' }
-
-omit [Countable ι] in
-/-- The continuation map of `reflCochainCocycle`, followed by the identification of the
-coefficients pulled back along the identity, is the morphism of DG Morse cochain complexes induced
-by `𝓕 ≅ id^* 𝓕`. -/
-private theorem reflCochainCocycle_continuationHom_comp (𝓕 : DGLocalSystem Y y₀ R) :
-    (reflCochainCocycle hX hf hc hdense hθ S).continuationHom 𝓕.isDGRightModule ≫
-        ((hX.barraudCorneaCochainCocycle hf hdense hθ hc
-          S).twistedCochainComplexRestrictScalarsObjIso
-            (loopChainMap R (.id Y) (ContinuousMap.id_apply y₀)) 𝓕).inv =
-      (hX.dgMorseCochainComplexFunctor hf hdense hθ hc S).map
-        ((DGLocalSystem.pullbackId R).inv.app 𝓕) := by
-  refine TwistingCocycle.twistedCochainComplex_hom_ext _ _ fun n a ↦ ?_
-  rw [HomologicalComplex.comp_f, ModuleCat.hom_comp, LinearMap.comp_apply,
-    TwistingCocycle.twistedCochainComplexXEquiv_twistedCochainComplexRestrictScalarsObjIso_inv_f,
-    ContinuationCocycle.continuationHom_f_apply, reflCochainCocycle_ν, continuationMap_kronecker,
-    LinearMap.id_apply, dgMorseCochainComplexFunctor_map,
-    TwistingCocycle.twistedCochainComplexXEquiv_twistedCochainComplexMap_f_apply]
-  funext x
-  rw [Function.comp_apply, LinearEquiv.symm_apply_eq,
-    DGLocalSystem.restrictScalarsEquiv_pullbackId_inv_app_apply]
 
 include K Γ hε in
 /-- **The DG Morse cochain pullback along the identity is homotopic to the identity.** Over a
@@ -310,8 +268,9 @@ theorem nonempty_homotopy_dgMorseCochainPullbackHom_id [Subsingleton Rˣ]
   obtain ⟨η⟩ := nonempty_parametrizedCocycle_morseDirectCocycle_id_refl h hf hc hdense hθ H Tm T K
     Γ hε hT hμT hμ hΓ
   rw [hX.dgMorseCochainPullbackHom_def (ContinuousMap.id M) hX h h hf hf hc hc hdense hdense hθ hθ
-    hθ (ContinuousMap.id Y) (ContinuousMap.id_apply y₀) H Tm T 𝓕,
-    ← reflCochainCocycle_continuationHom_comp]
+    hθ (ContinuousMap.id Y) (ContinuousMap.id_apply y₀) H Tm T 𝓕, dgMorseCochainComplexFunctor_map,
+    ← ContinuationCocycle.continuationHom_ofEq_comp_twistedCochainComplexRestrictScalarsObjIso_inv _
+      (by rw [loopChainMap_id, TwistingCocycle.map_id])]
   exact ⟨(((morseDirectCochainParametrizedCocycleId h hf hc hdense hθ H Tm T η).homotopy
     𝓕.isDGRightModule).compRight _).symm⟩
 
