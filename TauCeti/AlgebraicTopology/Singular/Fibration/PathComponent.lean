@@ -102,7 +102,7 @@ variable (p) in
 /-- The total space of the pullback of `p` along the characteristic map of a cell `j` of a
 subcomplex `S` of `C` is that of its pullback along the characteristic map of the same cell of
 `C`. -/
-private def cellDiskPullbackSubcomplexHomeomorph (S : Subcomplex C) (k : ℕ)
+def cellDiskPullbackSubcomplexHomeomorph (S : Subcomplex C) (k : ℕ)
     (j : cell (S : Set B) k) :
     (cellDiskPullbackPair p (S : Set B) k j).fst ≃ₜ (cellDiskPullbackPair p C k j.val).fst :=
   (Homeomorph.refl _).subtype fun x ↦ by
@@ -113,12 +113,14 @@ variable (p) in
 /-- The pullback of `p` along the characteristic map of a cell `j` of a subcomplex `S` of `C` is
 its pullback along the characteristic map of the same cell of `C`. Both pairs are relative to the
 part over the boundary sphere of the same disk, so their second components agree by `Iff.rfl`. -/
-private def cellDiskPullbackPairSubcomplexIso (S : Subcomplex C) (k : ℕ)
+def cellDiskPullbackPairSubcomplexIso (S : Subcomplex C) (k : ℕ)
     (j : cell (S : Set B) k) :
     cellDiskPullbackPair p (S : Set B) k j ≅ cellDiskPullbackPair p C k j.val :=
   TopPair.ofSubsetIso (cellDiskPullbackSubcomplexHomeomorph p S k j) fun _ ↦ Iff.rfl
 
-private lemma coe_cellDiskPullbackPairSubcomplexIso_hom_fst_apply (S : Subcomplex C) (k : ℕ)
+/-- The identification of the pullbacks along a cell of `S` and along the same cell of `C` is the
+identity on points. -/
+lemma coe_cellDiskPullbackPairSubcomplexIso_hom_fst_apply (S : Subcomplex C) (k : ℕ)
     (j : cell (S : Set B) k) (x : (cellDiskPullbackPair p (S : Set B) k j).fst) :
     (TopPair.Hom.fst (cellDiskPullbackPairSubcomplexIso p S k j).hom x).val = x.val :=
   congrArg Subtype.val ((congrArg (fun f ↦ TopPair.Hom.fst f x)
@@ -128,18 +130,38 @@ private lemma coe_cellDiskPullbackPairSubcomplexIso_hom_fst_apply (S : Subcomple
 variable (p) in
 /-- The inclusion `(p⁻¹(Sᵏ), p⁻¹(Sᵏ⁻¹)) ⟶ (p⁻¹(Xᵏ), p⁻¹(Xᵏ⁻¹))` of the pair of consecutive preimages
 of skeleta of a subcomplex `S` of `C` into that of `C`. -/
-private def preimageSkeletonPairSubcomplexMap (S : Subcomplex C) (k : ℕ) :
+def preimageSkeletonPairSubcomplexMap (S : Subcomplex C) (k : ℕ) :
     preimageSkeletonPair p (S : Set B) k ⟶ preimageSkeletonPair p C k :=
   TopPair.ofInclusionMap _ _
     ⟨Set.inclusion (preimage_mono (skeletonLT_subcomplex_subset S _)), continuous_inclusion _⟩
     fun _ hx ↦ skeletonLT_subcomplex_subset S _ hx
 
-private lemma coe_preimageSkeletonPairSubcomplexMap_fst_apply (S : Subcomplex C) (k : ℕ)
+/-- The inclusion of the preimages of the skeleta of `S` into those of `C` is the identity on
+points. -/
+lemma coe_preimageSkeletonPairSubcomplexMap_fst_apply (S : Subcomplex C) (k : ℕ)
     (y : (preimageSkeletonPair p (S : Set B) k).fst) :
     (TopPair.Hom.fst (preimageSkeletonPairSubcomplexMap p S k) y).val = y.val := by
   unfold preimageSkeletonPairSubcomplexMap
   exact (congrArg Subtype.val (TopPair.ofInclusionMap_fst_apply _ _ y)).trans
     (Set.coe_inclusion (preimage_mono (skeletonLT_subcomplex_subset S _)) y)
+
+/-- The projection from the pullback of `p` along the characteristic map of a cell `j` of a
+subcomplex `S` of `C`, followed by the inclusion of the preimages of the skeleta of `S` into those
+of `C`, is the projection from the pullback along the same cell of `C`: both send a point to its
+point of `E`. -/
+@[reassoc]
+lemma cellDiskPullbackPairMap_comp_preimageSkeletonPairSubcomplexMap (S : Subcomplex C) (k : ℕ)
+    (j : cell (S : Set B) k) :
+    cellDiskPullbackPairMap p (S : Set B) k j ≫ preimageSkeletonPairSubcomplexMap p S k =
+      (cellDiskPullbackPairSubcomplexIso p S k j).hom ≫ cellDiskPullbackPairMap p C k j.val :=
+  TopPair.hom_ext_of_fst _ (by
+    ext x
+    apply Subtype.ext
+    rw [TopPair.Hom.fst_comp, TopPair.Hom.fst_comp]
+    refine (coe_preimageSkeletonPairSubcomplexMap_fst_apply S k _).trans
+      ((coe_cellDiskPullbackPairMap_fst_apply k j x).trans ?_)
+    refine Eq.trans ?_ (coe_cellDiskPullbackPairMap_fst_apply (C := C) k j.val _).symm
+    exact (congrArg Prod.snd (coe_cellDiskPullbackPairSubcomplexIso_hom_fst_apply S k j x)).symm)
 
 /-- On the first page, the morphism of Serre spectral sequences from a subcomplex `S` of `C` to `C`
 carries the leg of a cell `j` of `S` to the leg of the same cell of `C`. -/
@@ -167,22 +189,12 @@ private lemma firstPageCellLeg_comp_subcomplexMap (S : Subcomplex C) (k m : ℕ)
       (monotone_preimageSkeleton (C := C) p) (𝟙 E) hS (Int.le_add_one le_rfl))
     (fun x ↦ (coe_preimageSkeletonPairSubcomplexMap_fst_apply S k x).trans
       ((filteredSpaceStepMap_fst_apply _ _ (𝟙 E) hS _ _).trans (by simp)).symm) m
-  -- Both projections from the pullback over `j` to the pair of `C` send a point to its point of
-  -- `E`.
-  have h₃ : cellDiskPullbackPairMap p (S : Set B) k j ≫ incl =
-      (cellDiskPullbackPairSubcomplexIso p S k j).hom ≫ cellDiskPullbackPairMap p C k j.val :=
-    TopPair.hom_ext_of_fst _ (by
-      ext x
-      apply Subtype.ext
-      rw [TopPair.Hom.fst_comp, TopPair.Hom.fst_comp]
-      refine (coe_preimageSkeletonPairSubcomplexMap_fst_apply S k _).trans
-        ((coe_cellDiskPullbackPairMap_fst_apply k j x).trans ?_)
-      refine Eq.trans ?_ (coe_cellDiskPullbackPairMap_fst_apply (C := C) k j.val _).symm
-      exact (congrArg Prod.snd (coe_cellDiskPullbackPairSubcomplexIso_hom_fst_apply S k j x)).symm)
   simp only [firstPageCellLeg, Category.assoc]
   rw [h₁, ← Category.assoc (eqToHom _), ← h₂]
   simp only [Category.assoc]
-  rw [← TopPair.singularHomologyMap_comp_assoc, h₃, TopPair.singularHomologyMap_comp_assoc]
+  rw [← TopPair.singularHomologyMap_comp_assoc,
+    cellDiskPullbackPairMap_comp_preimageSkeletonPairSubcomplexMap,
+    TopPair.singularHomologyMap_comp_assoc]
 
 end Subcomplex
 
