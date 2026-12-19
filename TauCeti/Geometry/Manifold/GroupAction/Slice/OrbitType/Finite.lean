@@ -8,10 +8,12 @@ module
 public import TauCeti.Geometry.Manifold.GroupAction.Slice.OrbitType
 
 import TauCeti.Geometry.Lie.Subgroup.DescendingChain
+import TauCeti.GroupTheory.GroupAction.Stabilizer.Basic
 import TauCeti.GroupTheory.GroupAction.Stabilizer.DistribMulAction
 import TauCeti.GroupTheory.GroupAction.Stabilizer.GroupWithZero
 import TauCeti.Topology.Algebra.ConstMulAction
 import TauCeti.Topology.Algebra.ProperAction.Basic
+import TauCeti.Topology.Compactness.Compact
 
 /-!
 # A linear action of a compact Lie group has finitely many orbit types
@@ -29,9 +31,9 @@ at `p`, and the orbit-type pieces of that model are cut out by the orbit types o
 of `K` on `V`, of which there are finitely many.
 
 **Proof.** By induction on `K` among the compact subgroups of `K`, which are well-founded
-(`TauCeti.Lie.wellFoundedLT_isCompact`); the statement for a compact subgroup `L` concerns the
-stabilizers `L ⊓ K_v` of the restricted action. Let `W` be a linear complement of the fixed vectors
-`V^L`. For `u ∈ V^L` and `w ∈ W` the stabilizer in `L` of `u + w` is that of `w`
+(`ModelWithCorners.wellFoundedLT_isCompact`); the statement for a compact subgroup `L` concerns
+the stabilizers `L ⊓ K_v` of the restricted action. Let `W` be a linear complement of the fixed
+vectors `V^L`. For `u ∈ V^L` and `w ∈ W` the stabilizer in `L` of `u + w` is that of `w`
 (`MulAction.stabilizer_add_eq_right_of_mem_fixedPoints`), and scaling does not change stabilizers
 (`MulAction.stabilizer_smul_eq_right₀`). So apart from `L` itself every orbit type of `L` is that
 of a vector of the unit sphere `S` of `W`, which is compact. A point `s ∈ S` is not fixed by `L`,
@@ -39,7 +41,7 @@ so its stabilizer `L_s` is a smaller compact subgroup. Near `s` the stabilizer o
 conjugate in `L` to a subgroup of `L_s`
 (`ProperSMul.exists_isOpen_forall_exists_stabilizer_smul_le`), hence it is the stabilizer in `L_s`
 of a translate, and by induction there are finitely many of those. Finitely many such
-neighbourhoods cover `S`.
+neighbourhoods cover `S` (`IsCompact.exists_forall_of_forall_exists_eventually`).
 
 The action is only assumed to be by continuous additive maps; these are automatically `ℝ`-linear.
 
@@ -66,33 +68,6 @@ namespace TauCeti
 
 attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField
 
-section Cover
-
-variable {K V : Type*} [Group K] [MulAction K V]
-
-/-- The stabilizer of `y` for the restricted action of a subgroup `L`, as a subgroup of `K`, is
-`L ⊓ K_y`. -/
-private theorem map_subtype_stabilizer (L : Subgroup K) (y : V) :
-    (stabilizer L y).map L.subtype = L ⊓ stabilizer K y := by
-  rw [← stabilizer_subgroupOf, Subgroup.subgroupOf_map_subtype, inf_comm]
-
-/-- If the points of a neighbourhood of each point of a compact set `S` have only finitely many
-orbit types for a subgroup `L`, then so do the points of `S`. -/
-private theorem exists_finite_of_isCompact [TopologicalSpace V] (L : Subgroup K) {S : Set V}
-    (hS : IsCompact S)
-    (h : ∀ s ∈ S, ∃ U ∈ 𝓝 s, ∃ t : Set (Subgroup K), t.Finite ∧
-      ∀ y ∈ U, ∃ l : L, L ⊓ stabilizer K ((l : K) • y) ∈ t) :
-    ∃ t : Set (Subgroup K), t.Finite ∧ ∀ y ∈ S, ∃ l : L, L ⊓ stabilizer K ((l : K) • y) ∈ t := by
-  choose U hU t ht hUt using h
-  obtain ⟨c, hc⟩ := hS.elim_nhds_subcover' U hU
-  refine ⟨⋃ x ∈ c, t x x.property, c.finite_toSet.biUnion fun x _ ↦ ht x x.property,
-    fun y hy ↦ ?_⟩
-  obtain ⟨x, hxc, hyx⟩ := mem_iUnion₂.1 (hc hy)
-  obtain ⟨l, hl⟩ := hUt x x.property y hyx
-  exact ⟨l, mem_iUnion₂.2 ⟨x, hxc, hl⟩⟩
-
-end Cover
-
 section Linear
 
 variable {K V : Type*} [Group K] [AddCommGroup V] [Module ℝ V] [DistribMulAction K V]
@@ -104,8 +79,8 @@ private theorem inf_stabilizer_smul_add_eq {L : Subgroup K} {u : V} (hu : u ∈ 
     (l : L) (w : V) {c : ℝ} (hc : c ≠ 0) :
     L ⊓ stabilizer K ((l : K) • (u + w)) = L ⊓ stabilizer K ((l : K) • c • w) := by
   have hlu : (l : K) • u = u := hu l
-  rw [smul_add, hlu, ← map_subtype_stabilizer, ← Subgroup.smul_def,
-    stabilizer_add_eq_right_of_mem_fixedPoints hu, map_subtype_stabilizer, smul_comm,
+  rw [smul_add, hlu, ← Subgroup.map_subtype_stabilizer, ← Subgroup.smul_def,
+    stabilizer_add_eq_right_of_mem_fixedPoints hu, Subgroup.map_subtype_stabilizer, smul_comm,
     stabilizer_smul_eq_right₀ hc, Subgroup.smul_def]
 
 end Linear
@@ -121,12 +96,11 @@ include I in
 stabilizer `L_s = L ⊓ K_s` has only finitely many orbit types. Then the points near `s` have only
 finitely many orbit types for `L`: near `s` every stabilizer is conjugate in `L` to a subgroup of
 `L_s`, hence equal to the stabilizer in `L_s` of a translate. -/
-private theorem exists_mem_nhds_finite (L : Subgroup K) (hL : IsCompact (L : Set K)) (s : V)
+private theorem exists_finset_eventually (L : Subgroup K) (hL : IsCompact (L : Set K)) (s : V)
     (ih : ∃ t : Set (Subgroup K), t.Finite ∧ ∀ v : V,
       ∃ l : (L ⊓ stabilizer K s : Subgroup K),
         L ⊓ stabilizer K s ⊓ stabilizer K ((l : K) • v) ∈ t) :
-    ∃ U ∈ 𝓝 s, ∃ t : Set (Subgroup K), t.Finite ∧
-      ∀ y ∈ U, ∃ l : L, L ⊓ stabilizer K ((l : K) • y) ∈ t := by
+    ∃ t : Finset (Subgroup K), ∀ᶠ y in 𝓝 s, ∃ l : L, L ⊓ stabilizer K ((l : K) • y) ∈ t := by
   have : T2Space K := I.t2Space_of_lieGroup ∞
   have : CompactSpace L := isCompact_iff_compactSpace.mp hL
   -- The compact subgroup `L` is a Lie group acting smoothly and properly on `V`.
@@ -142,7 +116,7 @@ private theorem exists_mem_nhds_finite (L : Subgroup K) (hL : IsCompact (L : Set
   obtain ⟨U, hU, hsU, -, hUs⟩ := ProperSMul.exists_isOpen_forall_exists_stabilizer_smul_le
     𝓘(ℝ, (Lie.lieSubalgebraOfSubgroup (I := I) L).toSubmodule) 𝓘(ℝ, V) (G := L) s
   obtain ⟨t, ht, hst⟩ := ih
-  refine ⟨U, hU.mem_nhds hsU, t, ht, fun y hy ↦ ?_⟩
+  refine ⟨ht.toFinset, mem_of_superset (hU.mem_nhds hsU) fun y hy ↦ ?_⟩
   obtain ⟨l, hl⟩ := hUs y hy
   obtain ⟨l', hl'⟩ := hst (l • y)
   have hl'L : (l' : K) ∈ L := l'.property.1
@@ -155,10 +129,10 @@ private theorem exists_mem_nhds_finite (L : Subgroup K) (hL : IsCompact (L : Set
       stabilizer_smul_eq_stabilizer_map_conj (⟨l', hl'L⟩ : L) s]
     exact Subgroup.map_mono hl
   have hle' : L ⊓ stabilizer K ((l' : K) • (l : K) • y) ≤ L ⊓ stabilizer K s := by
-    simpa only [map_subtype_stabilizer, Subgroup.smul_def] using
+    simpa only [Subgroup.map_subtype_stabilizer, Subgroup.smul_def] using
       Subgroup.map_mono (f := L.subtype) hle
   rw [Subgroup.smul_def] at hl'
-  rw [Subgroup.coe_mul, mul_smul]
+  rw [ht.mem_toFinset, Subgroup.coe_mul, mul_smul]
   rwa [inf_right_comm, inf_eq_left.2 (hle'.trans inf_le_right)] at hl'
 
 include I in
@@ -167,6 +141,7 @@ there is a finite set of subgroups of `K` containing, for every `v ∈ V`, the s
 in `L` of some translate `w = l • v`, `l ∈ L`. -/
 private theorem exists_finite_inf_stabilizer (L : Subgroup K) (hL : IsCompact (L : Set K)) :
     ∃ t : Set (Subgroup K), t.Finite ∧ ∀ v : V, ∃ l : L, L ⊓ stabilizer K ((l : K) • v) ∈ t := by
+  classical
   have : T2Space K := I.t2Space_of_lieGroup ∞
   have : IsTopologicalGroup K := topologicalGroup_of_lieGroup I ∞
   have : ContinuousSMul K V := ContMDiffSMul.continuousSMul (I := I) (I' := 𝓘(ℝ, V)) ∞
@@ -176,16 +151,14 @@ private theorem exists_finite_inf_stabilizer (L : Subgroup K) (hL : IsCompact (L
   suffices h : ∀ L : {L : Subgroup K // IsCompact (L : Set K)}, ∃ t : Set (Subgroup K),
       t.Finite ∧ ∀ v : V, ∃ l : L.val, L.val ⊓ stabilizer K ((l : K) • v) ∈ t from h ⟨L, hL⟩
   intro L
-  induction L using (Lie.wellFoundedLT_isCompact I K).induction with
+  induction L using (I.wellFoundedLT_isCompact K).induction with
   | _ L ih =>
   obtain ⟨L, hL⟩ := L
   have : CompactSpace L := isCompact_iff_compactSpace.mp hL
   -- The fixed vectors `V^L` form a subspace; let `W` be a complement.
   obtain ⟨W, hW⟩ := Submodule.exists_isCompl (Representation.ofDistribMulAction ℝ L V).invariants
   have hfix {u : V} : u ∈ (Representation.ofDistribMulAction ℝ L V).invariants ↔
-      u ∈ fixedPoints L V := by
-    simp only [Representation.mem_invariants, Representation.ofDistribMulAction_apply_apply,
-      mem_fixedPoints]
+      u ∈ fixedPoints L V := Iff.rfl
   have hsup (v : V) : ∃ u ∈ fixedPoints L V, ∃ w ∈ W, u + w = v := by
     obtain ⟨u, hu, w, hw, huw⟩ := Submodule.mem_sup.1 (hW.sup_eq_top ▸ Submodule.mem_top (x := v))
     exact ⟨u, hfix.1 hu, w, hw, huw⟩
@@ -195,25 +168,27 @@ private theorem exists_finite_inf_stabilizer (L : Subgroup K) (hL : IsCompact (L
   set S := (W : Set V) ∩ Metric.sphere 0 1
   have hS : IsCompact S :=
     (isCompact_sphere 0 1).inter_left (Submodule.isClosed_of_finiteDimensional W)
-  obtain ⟨t, ht, hSt⟩ := exists_finite_of_isCompact L hS fun s hs ↦ by
-    have hsc : IsClosed (stabilizer K s : Set K) :=
-      isClosed_stabilizer (continuous_id.smul continuous_const)
+  obtain ⟨t, hSt⟩ := hS.exists_forall_of_forall_exists_eventually (r := (· ≤ ·))
+      (p := fun (t : Finset (Subgroup K)) y ↦ ∃ l : L, L ⊓ stabilizer K ((l : K) • y) ∈ t)
+      (fun _ _ hab _ ⟨l, hl⟩ ↦ ⟨l, hab hl⟩) fun s hs ↦ by
     -- `s ≠ 0` lies in `W`, so it is not fixed by `L`, and `L_s` is a smaller compact subgroup.
-    have hlt : (⟨L ⊓ stabilizer K s, hL.inter_right hsc⟩ : {L : Subgroup K //
-        IsCompact (L : Set K)}) < ⟨L, hL⟩ := by
+    have hlt : (⟨L ⊓ stabilizer K s, hL.inter_right (isClosed_stabilizer
+        (continuous_id.smul continuous_const))⟩ : {L : Subgroup K // IsCompact (L : Set K)}) <
+        ⟨L, hL⟩ := by
       refine Subtype.mk_lt_mk.2 (lt_of_le_of_ne inf_le_left fun h ↦ ?_)
       have hs0 : s = 0 := hinf hs.1 fun l ↦ (inf_eq_left.1 h l.property : (l : K) • s = s)
       simp [S, hs0] at hs
-    exact exists_mem_nhds_finite (I := I) L hL s (ih _ hlt)
+    exact (exists_finset_eventually (I := I) L hL s (ih _ hlt)).imp fun _ h ↦
+      nhdsWithin_le_nhds h
   -- Every other orbit type is `L`, that of the fixed vectors.
-  refine ⟨insert L t, ht.insert L, fun v ↦ ?_⟩
+  refine ⟨insert L t, t.finite_toSet.insert L, fun v ↦ ?_⟩
   obtain ⟨u, hu, w, hw, rfl⟩ := hsup v
   rcases eq_or_ne w 0 with rfl | hw0
   · refine ⟨1, mem_insert_iff.2 (Or.inl (inf_eq_left.2 fun l hl ↦ ?_))⟩
     simpa [Subgroup.smul_def] using hu ⟨l, hl⟩
   have hws : ‖w‖⁻¹ • w ∈ S := ⟨W.smul_mem _ hw, by simp [norm_smul, hw0]⟩
   obtain ⟨l, hl⟩ := hSt _ hws
-  refine ⟨l, mem_insert_of_mem _ ?_⟩
+  refine ⟨l, mem_insert_of_mem _ (Finset.mem_coe.2 ?_)⟩
   rwa [inf_stabilizer_smul_add_eq hu l w (inv_ne_zero (norm_ne_zero_iff.2 hw0))]
 
 include I in

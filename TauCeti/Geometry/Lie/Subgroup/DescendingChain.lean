@@ -16,9 +16,9 @@ import TauCeti.Topology.Algebra.Group.Connected
 
 In a finite-dimensional real Lie group `G`, every strictly decreasing sequence of compact subgroups
 is finite: the compact subgroups, ordered by inclusion, are well-founded
-(`TauCeti.Lie.wellFoundedLT_isCompact`). This is what makes induction on compact subgroups
-possible, for instance over the stabilizers of a compact group action, which are compact and shrink
-near a point.
+(`ModelWithCorners.wellFoundedLT_isCompact`). This is what makes induction on compact subgroups
+possible, for instance over the stabilizers of a compact group action, which are compact and
+shrink near a point.
 
 **Proof.** Along a decreasing sequence `K₀ ≥ K₁ ≥ ⋯` the dimensions of the Lie algebras
 `Lie(Kₙ)` decrease, so from some index `N` on they are all equal, and then `Lie(Kₘ) = Lie(K_N)` for
@@ -33,8 +33,8 @@ Compactness is needed: in the additive group `ℝ`, the closed subgroups `2ⁿ �
 
 ## Main results
 
-* `TauCeti.Lie.wellFoundedLT_isCompact`: the compact subgroups of a finite-dimensional real Lie
-  group satisfy the descending chain condition.
+* `ModelWithCorners.wellFoundedLT_isCompact`: the compact subgroups of a finite-dimensional real
+  Lie group satisfy the descending chain condition.
 
 ## References
 
@@ -58,7 +58,8 @@ include I in
 /-- **The descending chain condition for compact subgroups.** The compact subgroups of a
 finite-dimensional real Lie group, ordered by inclusion, are well-founded: there is no infinite
 strictly decreasing sequence of them. -/
-theorem wellFoundedLT_isCompact : WellFoundedLT {K : Subgroup G // IsCompact (K : Set G)} := by
+theorem _root_.ModelWithCorners.wellFoundedLT_isCompact :
+    WellFoundedLT {K : Subgroup G // IsCompact (K : Set G)} := by
   have : T2Space G := I.t2Space_of_lieGroup ∞
   have : IsTopologicalGroup G := topologicalGroup_of_lieGroup I ∞
   refine RelEmbedding.wellFounded_iff_isEmpty.2 ⟨fun f ↦ ?_⟩
