@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Topology.Algebra.Group.Quotient
 public import TauCeti.GroupTheory.Coset.Basic
+public import TauCeti.GroupTheory.QuotientGroup.LiftPeriodic
 
 /-!
 # Continuous periodic functions read on representatives
@@ -14,12 +15,15 @@ public import TauCeti.GroupTheory.Coset.Basic
 A continuous function `g` on a topological group `G` that is invariant under right multiplication
 by a subgroup `s` gives a continuous function `q ↦ g q.out` on `G ⧸ s`, where `q.out` is the chosen
 representative of `q`: it agrees with `g` on the cosets (`QuotientGroup.apply_out_mk`), and `G ⧸ s`
-carries the quotient topology.
+carries the quotient topology. For the same reason the function `QuotientGroup.liftPeriodic s g hg`
+that `g` induces on `G ⧸ s` is continuous.
 
 ## Main results
 
 * `QuotientGroup.continuous_apply_out`, `QuotientAddGroup.continuous_apply_out`: continuity of
   `q ↦ g q.out`.
+* `QuotientGroup.continuous_liftPeriodic`, `QuotientAddGroup.continuous_liftPeriodic`: continuity
+  of the induced function.
 -/
 
 public section
@@ -37,5 +41,13 @@ theorem continuous_apply_out {g : G → α} (hg_cont : Continuous g)
     Continuous fun q : G ⧸ s ↦ g (Quotient.out q) :=
   (isQuotientMap_mk s).continuous_iff.2 <| by
     simpa only [Function.comp_def, apply_out_mk hg] using hg_cont
+
+/-- The function induced on `G ⧸ s` by a continuous function invariant under right multiplication
+by `s` is continuous. -/
+@[to_additive /-- The function induced on `G ⧸ s` by a continuous `s`-periodic function is
+continuous. -/]
+theorem continuous_liftPeriodic {g : G → α} (hg_cont : Continuous g)
+    (hg : ∀ a, ∀ v ∈ s, g (a * v) = g a) : Continuous (liftPeriodic s g hg) :=
+  (isQuotientMap_mk s).continuous_iff.2 <| by rwa [liftPeriodic_comp_mk]
 
 end QuotientGroup
