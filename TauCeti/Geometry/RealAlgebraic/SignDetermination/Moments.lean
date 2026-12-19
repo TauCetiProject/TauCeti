@@ -21,7 +21,8 @@ two-sided inverse `signInverse` has the Lagrange coefficients as entries.
 The full ternary moment matrix `fullMatrix` has one row per exponent word and one
 column per sign word. It is the Kronecker power of `signMatrix`: `fullMatrix_sum`
 splits it along a disjoint union of coordinate sets, `fullMatrix_fin_succ` along the
-first coordinate, and it is `signMatrix` for one coordinate; with no coordinates it
+first coordinate (and `fullMatrix_submatrix_cons` restricts this to extensions of chosen rows
+and columns), and it is `signMatrix` for one coordinate; with no coordinates it
 is the one-by-one matrix with entry `1`. Its tensor inverse `fullInverse` is the same
 Kronecker power of `signInverse`, and is both a left and a right inverse;
 `fullInverse_mulVec` recovers occurrence counts from all sign moments, including when
@@ -109,6 +110,14 @@ omit [DecidableEq J] in
 @[simp, grind =]
 theorem fullMatrix_apply (e : J → Fin 3) (σ : J → SignType) :
     fullMatrix J e σ = ∏ j, (σ j : ℚ) ^ (e j).val := (rfl)
+
+omit [DecidableEq J] in
+/-- The moment matrix of exponent rows and sign columns, with entries `∏ j, σ_j ^ e_j`, is the
+restriction of the full ternary moment matrix to those rows and columns. -/
+theorem of_prod_pow_eq_fullMatrix_submatrix {I C : Type*} (rows : I → J → Fin 3)
+    (columns : C → J → SignType) :
+    (Matrix.of fun i c => ∏ j, (columns c j : ℚ) ^ (rows i j).val) =
+      (fullMatrix J).submatrix rows columns := (rfl)
 
 omit [DecidableEq J] in
 @[simp, grind =]
@@ -203,6 +212,18 @@ theorem fullMatrix_fin_succ (n : ℕ) :
       (Fin.consEquiv fun _ => Fin 3).symm (Fin.consEquiv fun _ => SignType).symm := by
   ext e σ
   simp [Fin.prod_univ_succ, Fin.tail]
+
+/-- **Kronecker form of a candidate matrix.** Restricting `fullMatrix` to the three
+extensions of some rows and of some columns, with the new coordinate first, gives the
+Kronecker product of `signMatrix` with the old restriction. -/
+theorem fullMatrix_submatrix_cons {n : ℕ} {E C : Type*} (rows : E → Fin n → Fin 3)
+    (cols : C → Fin n → SignType) :
+    (fullMatrix (Fin (n + 1))).submatrix
+        (fun p : Fin 3 × E => Fin.cons (α := fun _ => Fin 3) p.1 (rows p.2))
+        (fun p : SignType × C => Fin.cons (α := fun _ => SignType) p.1 (cols p.2)) =
+      signMatrix ⊗ₖ (fullMatrix (Fin n)).submatrix rows cols := by
+  ext ⟨e, i⟩ ⟨σ, c⟩
+  simp [Matrix.kroneckerMap_apply, Fin.prod_univ_succ]
 
 /-- Splitting off the first coordinate, the tensor inverse is the Kronecker product of the
 one-coordinate inverse with the tensor inverse of the remaining coordinates. -/

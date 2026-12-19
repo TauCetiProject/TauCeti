@@ -29,9 +29,11 @@ identification with the continuous dual
 The coadjoint action is jointly continuous (`TauCeti.Lie.continuous_coadjointRepresentation_apply`)
 and `𝔤*` is locally compact, so this is the open mapping theorem for orbits of σ-compact groups
 (`TauCeti.isEmbedding_iff_isLocallyClosed_range`). For a compact group every coadjoint orbit is
-compact, hence closed. A noncompact group can have orbits that are locally closed but not closed:
-the coadjoint orbit of a nonzero nilpotent element of `𝔰𝔩(2, ℝ)` is one half of the punctured
-nilpotent cone, which is open in its closure, so its orbit map is an embedding
+compact, hence closed
+(`Module.Dual.isClosed_range_orbitMap_coadjointRepresentation_of_compactSpace`). A noncompact
+group can have orbits that are locally closed but not closed: the coadjoint orbit of a nonzero
+nilpotent element of `𝔰𝔩(2, ℝ)` is one half of the punctured nilpotent cone, which is open in its
+closure, so its orbit map is an embedding
 (`Matrix.SpecialLinearGroup.isEmbedding_orbitMap_coadjointRepresentation_tracePairing_single`).
 
 ## References
@@ -99,5 +101,17 @@ theorem isEmbedding_homeomorph_comp_orbitMap_coadjointRepresentation_iff [SigmaC
   refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
   · simpa only [← e.preimage_symm] using h.preimage e.symm.continuous
   · simpa only [e.preimage_image] using h.preimage e.continuous
+
+/-- **The coadjoint orbits of a compact group are closed.** For a compact real Lie group `G` and
+the module topology on `𝔤*`, the coadjoint orbit of `ν`, the image of the orbit map
+`[g] ↦ Ad*_g ν`, is compact, hence closed. -/
+theorem isClosed_range_orbitMap_coadjointRepresentation_of_compactSpace [CompactSpace G]
+    (ν : Module.Dual ℝ (GroupLieAlgebra I G)) :
+    IsClosed (Set.range ((coadjointRepresentation ℝ I G).orbitMap ν)) := by
+  have : T2Space (Module.Dual ℝ (GroupLieAlgebra I G)) :=
+    ModuleTopology.t2Space (Module.finBasis ℝ _)
+  rw [Representation.range_orbitMap]
+  exact (isCompact_range (continuous_coadjointRepresentation_apply.comp
+    (continuous_id.prodMk continuous_const))).isClosed
 
 end Module.Dual
