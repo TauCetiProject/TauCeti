@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.ModularForms.SiegelFunction.Transform
 public import Mathlib.NumberTheory.ModularForms.CongruenceSubgroups
 import TauCeti.Algebra.BigOperators.ZPow
+import TauCeti.Data.Nat.GCD
 import TauCeti.Data.ZMod.Two
 import TauCeti.LinearAlgebra.Matrix.RationalVector
 import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Basic
@@ -45,6 +46,8 @@ For modular units one additionally excludes integral parameters.
 
 * `TauCeti.ModularForm.siegelFunction_div_pow_smul_of_mem_Gamma`: `g_{a/N}^{12N / gcd(6, N)}`
   is invariant under `Γ(N)`.
+* `TauCeti.ModularForm.siegelFunction_div_pow_eq_of_intCast_eq`: `g_{a/N}^{12N / gcd(6, N)}`
+  depends only on `a` modulo `N`.
 * `TauCeti.ModularForm.prod_siegelFunction_div_zpow_smul_eq_zpow_mul`: under the quadratic
   relations, `∏ g_{aᵢ/N}^{mᵢ}` is multiplied by `ε ^ ∑ mᵢ` under `γ ∈ Γ(N)`.
 * `TauCeti.ModularForm.pow_twelve_div_gcd_eq_one_of_mem_Gamma`: the multiplier of `γ ∈ Γ(N)`
@@ -128,18 +131,34 @@ theorem siegelFunction_div_pow_smul_of_mem_Gamma {N : ℕ}
     (a : Fin 2 → ℤ) {γ : SL(2, ℤ)} (hγ : γ ∈ CongruenceSubgroup.Gamma N) (τ : ℍ) :
     siegelFunction (fun i ↦ (a i : ℝ) / N) ↑(γ • τ) ^ (12 * N / Nat.gcd 6 N) =
       siegelFunction (fun i ↦ (a i : ℝ) / N) τ ^ (12 * N / Nat.gcd 6 N) := by
-  have hg : Nat.gcd 6 N ∣ N := Nat.gcd_dvd_right 6 N
-  have hexponent : 12 * N / Nat.gcd 6 N = 12 * (N / Nat.gcd 6 N) :=
-    Nat.mul_div_assoc 12 hg
-  rw [hexponent]
-  refine siegelFunction_div_pow_twelve_mul_smul_of_mem_Gamma a _ ?_ hγ τ
-  obtain ⟨m, hm⟩ := Nat.gcd_dvd_left 6 N
-  refine ⟨m, ?_⟩
-  calc
-    6 * (N / Nat.gcd 6 N) = (Nat.gcd 6 N * m) * (N / Nat.gcd 6 N) :=
-      congrArg (· * (N / Nat.gcd 6 N)) hm
-    _ = (Nat.gcd 6 N * (N / Nat.gcd 6 N)) * m := by ring
-    _ = N * m := by rw [Nat.mul_div_cancel' hg]
+  rw [Nat.mul_div_assoc 12 (Nat.gcd_dvd_right 6 N)]
+  exact siegelFunction_div_pow_twelve_mul_smul_of_mem_Gamma a _
+    ⟨_, (Nat.mul_div_gcd_eq_div_gcd_mul 6 N).trans (mul_comm _ _)⟩ hγ τ
+
+/-- **`g_{a/N}^{12N / gcd(6, N)}` depends only on `a` modulo `N`**: if the integral vectors `a`
+and `b` are congruent modulo `N`, then `g_{a/N}` and `g_{b/N}` differ by a root of unity killed
+by the exponent `12N / gcd(6, N)`. -/
+theorem siegelFunction_div_pow_eq_of_intCast_eq {N : ℕ} {a b : Fin 2 → ℤ}
+    (hab : ∀ i, (a i : ZMod N) = b i) (τ : ℍ) :
+    siegelFunction (fun i ↦ (a i : ℝ) / N) τ ^ (12 * N / Nat.gcd 6 N) =
+      siegelFunction (fun i ↦ (b i : ℝ) / N) τ ^ (12 * N / Nat.gcd 6 N) := by
+  rcases eq_or_ne N 0 with rfl | hN
+  · simp
+  -- `a = b + N s` for an integral vector `s`
+  choose s hs using fun i ↦ (ZMod.intCast_eq_intCast_iff_dvd_sub (b i) (a i) N).mp (hab i).symm
+  have hr : (fun i ↦ (a i : ℝ) / N) = (fun i ↦ (b i : ℝ) / N) + fun i ↦ (s i : ℝ) := by
+    funext i
+    have hsi : (a i : ℝ) = b i + N * s i := by exact_mod_cast (sub_eq_iff_eq_add'.mp (hs i))
+    rw [Pi.add_apply, hsi]
+    field_simp
+  obtain ⟨t, ht⟩ : ∃ t : ℕ, 6 * (N / Nat.gcd 6 N) = t * N :=
+    ⟨_, Nat.mul_div_gcd_eq_div_gcd_mul 6 N⟩
+  rw [hr, Nat.mul_div_assoc 12 (Nat.gcd_dvd_right 6 N)]
+  refine siegelFunction_add_intCast_pow_twelve_mul _ s _ (fun i ↦ ⟨t * b i, ?_⟩) τ.im_pos
+  have hm' : (6 * (N / Nat.gcd 6 N : ℕ) : ℝ) = t * N := by exact_mod_cast ht
+  rw [hm']
+  push_cast
+  field_simp
 
 /-! ### Products of Siegel functions and the quadratic relations -/
 

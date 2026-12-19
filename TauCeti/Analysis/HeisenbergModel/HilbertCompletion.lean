@@ -33,6 +33,8 @@ instance. Its completion `TauCeti.ReproducingModel.HilbertCompletion` is the com
   `L¹` norm of the model.
 * `TauCeti.ReproducingModel.completionIsometry`: the linear isometry of the completion that
   extends an operator of the model preserving `⟨·, ·⟩`.
+* `TauCeti.ReproducingModel.extendIsometry`: the linear isometry of the completion into a Hilbert
+  space that extends a linear map of the model turning `⟨·, ·⟩` into the inner product.
 
 ## Main results
 
@@ -48,6 +50,8 @@ instance. Its completion `TauCeti.ReproducingModel.HilbertCompletion` is the com
   `TauCeti.ReproducingModel.completionIsometry_toHilbertCompletion`: bounded operators out of the
   completion are determined on the model, and `completionIsometry T` sends
   `toHilbertCompletion v` to `toHilbertCompletion (T v)`.
+* `TauCeti.ReproducingModel.extendIsometry_toHilbertCompletion`: `extendIsometry T` sends
+  `toHilbertCompletion v` to `T v`.
 -/
 
 public noncomputable section
@@ -187,17 +191,39 @@ theorem ext_toHilbertCompletion {X : Type*} [NormedAddCommGroup X] [NormedSpace 
   DFunLike.coe_injective <| denseRange_toHilbertCompletion.equalizer A.continuous B.continuous
     (funext h)
 
+section Extend
+
+variable {X : Type*} [NormedAddCommGroup X] [InnerProductSpace ℂ X] [CompleteSpace X]
+
+/-- The extension to the Hilbert space completion of a linear map `T` of the model into a Hilbert
+space `X` with `⟪T v, T w⟫ = ⟨v, w⟩`: the linear isometry of the completion into `X` sending
+`toHilbertCompletion v` to `T v` (`TauCeti.ReproducingModel.extendIsometry_toHilbertCompletion`).
+-/
+def extendIsometry (T : ReproducingModel β μ e →ₗ[ℂ] X)
+    (hT : ∀ v w, ⟪T v, T w⟫_ℂ = innerSL v w) : HilbertCompletion β μ e →ₗᵢ[ℂ] X :=
+  ((T ∘ₗ toPreHilbert.symm.toLinearMap).isometryOfInner fun v w ↦ by
+      obtain ⟨v, rfl⟩ := toPreHilbert.surjective v
+      obtain ⟨w, rfl⟩ := toPreHilbert.surjective w
+      simpa using hT v w).fromCompletion
+
+/-- The extension of a linear map `T` with `⟪T v, T w⟫ = ⟨v, w⟩` sends `toHilbertCompletion v` to
+`T v`. -/
+@[simp]
+theorem extendIsometry_toHilbertCompletion (T : ReproducingModel β μ e →ₗ[ℂ] X)
+    (hT : ∀ v w, ⟪T v, T w⟫_ℂ = innerSL v w) (v : ReproducingModel β μ e) :
+    extendIsometry T hT (toHilbertCompletion v) = T v := by
+  rw [toHilbertCompletion_apply, extendIsometry, LinearIsometry.fromCompletion_apply_coe]
+  simp
+
+end Extend
+
 /-- The extension to the Hilbert space completion of a linear operator `T` of the model that
 preserves `⟨·, ·⟩`: the linear isometry of the completion sending `toHilbertCompletion v` to
 `toHilbertCompletion (T v)` (`TauCeti.ReproducingModel.completionIsometry_toHilbertCompletion`). -/
 def completionIsometry (T : ReproducingModel β μ e →ₗ[ℂ] ReproducingModel β μ e)
     (hT : ∀ v w, innerSL (T v) (T w) = innerSL v w) :
     HilbertCompletion β μ e →ₗᵢ[ℂ] HilbertCompletion β μ e :=
-  ((toPreHilbert.toLinearMap ∘ₗ T ∘ₗ toPreHilbert.symm.toLinearMap).isometryOfInner
-    fun v w ↦ by
-      obtain ⟨v, rfl⟩ := toPreHilbert.surjective v
-      obtain ⟨w, rfl⟩ := toPreHilbert.surjective w
-      simpa using hT v w).completion
+  extendIsometry (toHilbertCompletion ∘ₗ T) fun v w ↦ by simpa using hT v w
 
 /-- The extension of an operator `T` that preserves `⟨·, ·⟩` sends `toHilbertCompletion v` to
 `toHilbertCompletion (T v)`. -/
@@ -206,8 +232,7 @@ theorem completionIsometry_toHilbertCompletion
     (T : ReproducingModel β μ e →ₗ[ℂ] ReproducingModel β μ e)
     (hT : ∀ v w, innerSL (T v) (T w) = innerSL v w) (v : ReproducingModel β μ e) :
     completionIsometry T hT (toHilbertCompletion v) = toHilbertCompletion (T v) := by
-  rw [toHilbertCompletion_apply, completionIsometry, LinearIsometry.completion_apply_coe]
-  simp [toHilbertCompletion_apply]
+  simp [completionIsometry]
 
 end ReproducingModel
 

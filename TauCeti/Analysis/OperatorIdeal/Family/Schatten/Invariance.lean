@@ -7,8 +7,10 @@ module
 
 public import TauCeti.Analysis.OperatorIdeal.Family.Schatten.Scale
 public import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Rank
+import TauCeti.Analysis.Normed.Operator.Compact.Interpolation
 import TauCeti.Analysis.OperatorIdeal.ApproximationNumber.Adjoint
 import TauCeti.Analysis.OperatorIdeal.ApproximationNumber.Compact
+import TauCeti.Analysis.OperatorIdeal.ApproximationNumber.MinMax
 
 /-!
 # Ideal property and invariances of the extended Schatten gauge
@@ -31,7 +33,10 @@ Together with the inequality `aₙ(V X W) ≤ ‖V‖ aₙ(X) ‖W‖` and the a
 * `‖U X W†‖_p = ‖X‖_p` for isometries `U`, `W`, in particular `‖U X U†‖_p = ‖X‖_p`
   (`TauCeti.schattenGauge_linearIsometry_comp_comp_adjoint`): `X = U†(U X W†)W`;
 * finite-rank operators lie in every `S_p` (`TauCeti.schattenGauge_lt_top_of_rank_le`), their
-  approximation numbers vanishing from the rank on.
+  approximation numbers vanishing from the rank on;
+* if the Gram operator `X† X` lies in `S_p`, then `X` lies in `S_q` for every `q ≥ 2p`
+  (`TauCeti.mem_finiteSubmodule_schattenOperatorGauge_of_adjoint_comp_self_mem`), since
+  `aₙ(X)² ≤ aₙ(X† X)`.
 
 The corresponding statements for the Schatten classes are
 `TauCeti.comp_comp_mem_finiteSubmodule_schattenOperatorGauge`,
@@ -241,6 +246,29 @@ theorem adjoint_mem_finiteSubmodule_schattenOperatorGauge_iff (X : E →L[𝕜] 
       X ∈ (schattenOperatorGauge p E F).finiteSubmodule := by
   simp only [OperatorGauge.mem_finiteSubmodule, schattenOperatorGauge_apply,
     schattenGauge_adjoint]
+
+/-- **Square-root estimate.** If the Gram operator `X† X` lies in `S_p`, then `X` lies in `S_q`
+for every `q ≥ 2p`. -/
+theorem mem_finiteSubmodule_schattenOperatorGauge_of_adjoint_comp_self_mem {q : ℝ≥0∞}
+    [Fact (1 ≤ q)] (hpq : 2 * p ≤ q) {X : E →L[𝕜] F}
+    (hX : X† ∘L X ∈ (schattenOperatorGauge p E E).finiteSubmodule) :
+    X ∈ (schattenOperatorGauge q E F).finiteSubmodule := by
+  -- The approximation numbers satisfy `aₙ(X)² ≤ aₙ(X† X)`.
+  have hsq := sq_singularValue_le_singularValue_adjoint_comp_self X
+  by_cases hp : p = ∞
+  · subst hp
+    obtain rfl : q = ∞ := top_le_iff.1 (by simpa using hpq)
+    rw [mem_finiteSubmodule_schattenOperatorGauge_top_iff] at hX ⊢
+    exact hX.of_adjoint_comp_self
+  have : Fact (1 ≤ 2 * p) :=
+    ⟨(Fact.out : 1 ≤ p).trans (le_mul_of_one_le_left zero_le (by norm_num))⟩
+  refine finiteSubmodule_schattenOperatorGauge_le_of_le 𝕜 (2 * p) E F hpq ?_
+  rw [mem_finiteSubmodule_schattenOperatorGauge_iff p hp] at hX
+  rw [mem_finiteSubmodule_schattenOperatorGauge_iff (2 * p)
+    (ENNReal.mul_ne_top ENNReal.ofNat_ne_top hp)]
+  refine NNReal.summable_of_le (fun n ↦ ?_) hX
+  rw [ENNReal.toReal_mul, ENNReal.toReal_ofNat, NNReal.rpow_mul, NNReal.rpow_ofNat]
+  exact NNReal.rpow_le_rpow (hsq n) ENNReal.toReal_nonneg
 
 /-! ### Two-sided multiplication on a Schatten class -/
 

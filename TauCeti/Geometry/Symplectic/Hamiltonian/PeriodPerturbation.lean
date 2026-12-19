@@ -13,6 +13,7 @@ import TauCeti.Analysis.Calculus.FDeriv.Perturbation
 import TauCeti.Dynamics.PeriodicPts.Finite
 import TauCeti.Dynamics.PeriodicPts.LocalPerturbation
 import TauCeti.Dynamics.PeriodicPts.Persistence
+import TauCeti.Geometry.Manifold.MFDeriv.FixedPoint.Persistence
 import TauCeti.LinearAlgebra.BilinearForm.Isometry
 
 /-!
@@ -350,21 +351,14 @@ theorem exists_forall_isNondegenerateFixedPt_iterate_comp {φ : V → V} (hφ : 
     exact hnd x (Or.inr ⟨hx, mem_iUnion₂.2 ⟨z, hz, ball_subset_closedBall hxz⟩⟩) hfix
   · exact hnd x (Or.inl ⟨hx, hxt⟩) hfix
 
-
-/-! ### All periods up to a cutoff -/
-
-/-- Every point of `K` fixed by some `g^[j]`, `1 ≤ j ≤ n`, is a nondegenerate fixed point of every
-`g^[k]`, `1 ≤ k ≤ N`, that fixes it. -/
-private def NondegenerateUpTo (g : V → V) (K : Set V) (N n : ℕ) : Prop :=
-  ∀ k ∈ Finset.Icc 1 N, ∀ x ∈ K, IsFixedPt g^[k] x → (∃ j ∈ Finset.Icc 1 n, IsFixedPt g^[j] x) →
-    IsNondegenerateFixedPt 𝓘(ℝ, V) g^[k] x
-
 end TauCeti.SymplecticForm
 
 namespace TauCeti
 
 open Filter Function Metric Set Topology SymplecticForm
 open scoped _root_.Manifold
+
+/-! ### All periods up to a cutoff -/
 
 /-- Twisting finitely many periodic orbits of an area-preserving map of the plane. Let `p i` be
 finitely many points of period `k` of `g` in the open set `U`, on pairwise distinct orbits of least
@@ -432,32 +426,6 @@ private theorem exists_isPerturbation_forall_isNondegenerateFixedPt {g : ℂ →
   exact ((Module.End.isUnit_iff _).1
     ((LinearMap.isUnit_iff_isUnit_det _).2 (isUnit_iff_ne_zero.2 (hBdet m hm)))).1
 
-/-- If the periods at most `n` through `K` are nondegenerate in all covers up to period `N`, and
-so are the orbits of least period `n + 1`, then the periods at most `n + 1` are. -/
-private theorem nondegenerateUpTo_succ {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
-    {g : V → V} {K : Set V} {N n : ℕ}
-    (hP : NondegenerateUpTo g K N n)
-    (hcov : ∀ x ∈ K, IsFixedPt g^[n + 1] x → (∀ j ∈ Finset.Icc 1 n, ¬IsFixedPt g^[j] x) →
-      ∀ m ≠ 0, IsNondegenerateFixedPt 𝓘(ℝ, V) g^[(n + 1) * m] x) :
-    NondegenerateUpTo g K N (n + 1) := by
-  rintro k hk x hxK hfix ⟨j, hj, hjx⟩
-  by_cases hsmall : ∃ j ∈ Finset.Icc 1 n, IsFixedPt g^[j] x
-  · exact hP k hk x hxK hfix hsmall
-  simp only [not_exists, not_and] at hsmall
-  obtain rfl : j = n + 1 := by
-    rw [Finset.mem_Icc] at hj
-    by_contra hne
-    exact hsmall j (Finset.mem_Icc.2 ⟨hj.1, by omega⟩) hjx
-  -- The least period of `x` is `n + 1`, so `k` is a multiple of it.
-  have hmp : minimalPeriod g x = n + 1 := by
-    have hpos : 0 < minimalPeriod g x := IsPeriodicPt.minimalPeriod_pos (n := n + 1) n.succ_pos hjx
-    have hle : minimalPeriod g x ≤ n + 1 :=
-      Nat.le_of_dvd n.succ_pos (IsPeriodicPt.minimalPeriod_dvd (n := n + 1) hjx)
-    by_contra hne
-    exact hsmall _ (Finset.mem_Icc.2 ⟨hpos, by omega⟩) (isPeriodicPt_minimalPeriod g x)
-  obtain ⟨m, rfl⟩ : n + 1 ∣ k := hmp ▸ IsPeriodicPt.minimalPeriod_dvd (n := k) hfix
-  exact hcov x hxK hjx hsmall m (by rintro rfl; simp at hk)
-
 /-- The twisting step on the plane. Let `g` be area preserving, with the points of `K` of period
 at most `n` nondegenerate in all covers up to period `N`, and all points of `K` of period `n + 1`
 nondegenerate. Localized twists at one point of each orbit of least period `n + 1` through `K` make
@@ -466,11 +434,12 @@ private theorem exists_twist {g : ℂ → ℂ} (hg : ContDiff ℝ 1 g)
     (hgω : ∀ x u v, stdComplexSymplecticForm (fderiv ℝ g x u) (fderiv ℝ g x v) =
       stdComplexSymplecticForm u v)
     {K U : Set ℂ} (hK : IsCompact K) (hU : IsOpen U) (hKU : K ⊆ U) {N n : ℕ} (hnN : n + 1 ≤ N)
-    (hP : NondegenerateUpTo g K N n)
+    (hP : IsNondegenerateCoversUpToPeriod 𝓘(ℝ, ℂ) g K N n)
     (hQ : ∀ x ∈ K, IsFixedPt g^[n + 1] x → IsNondegenerateFixedPt 𝓘(ℝ, ℂ) g^[n + 1] x)
     {ε : ℝ} (hε : 0 < ε) :
     ∃ ψ, IsPerturbation stdComplexSymplecticForm U ψ ∧ (∀ y, ‖g (ψ y) - g y‖ ≤ ε) ∧
-      (∀ y, ‖fderiv ℝ (g ∘ ψ) y - fderiv ℝ g y‖ ≤ ε) ∧ NondegenerateUpTo (g ∘ ψ) K N (n + 1) := by
+      (∀ y, ‖fderiv ℝ (g ∘ ψ) y - fderiv ℝ g y‖ ≤ ε) ∧
+        IsNondegenerateCoversUpToPeriod 𝓘(ℝ, ℂ) (g ∘ ψ) K N (n + 1) := by
   classical
   -- The points `F` of period `n + 1` in `K`, and the points `O` of their orbits, are finitely many.
   set F := fixedPoints g^[n + 1] ∩ K
@@ -488,7 +457,8 @@ private theorem exists_twist {g : ℂ → ℂ} (hg : ContDiff ℝ 1 g)
   -- `δ`-small perturbations keep the earlier periods and create no new points of period `n + 1`.
   obtain ⟨δ, ⟨hδP, hδF⟩, hδ⟩ :=
     (((hK.eventually_forall_isNondegenerateFixedPt_iterate_of_exists_isFixedPt hg
-      (by omega : n ≤ N) hP).and (hK.eventually_forall_fixedPoints_iterate_inter_eq hg (n + 1)
+      (by omega : n ≤ N) (isNondegenerateCoversUpToPeriod_iff.1 hP)).and
+        (hK.eventually_forall_fixedPoints_iterate_inter_eq hg (n + 1)
         hQ)).and self_mem_nhdsWithin).exists
   obtain ⟨ψ, hψ, h₀, h₁, hψO, hnd⟩ := exists_isPerturbation_forall_isNondegenerateFixedPt hg hgω
     n.succ_pos (fun i ↦ (hpS i).1.1) (hFfin.biUnion fun x _ ↦ (finite_Iio _).image _)
@@ -508,8 +478,9 @@ private theorem exists_twist {g : ℂ → ℂ} (hg : ContDiff ℝ 1 g)
     (fun y ↦ (h₀ y).trans (min_le_left _ _)) (fun y ↦ (h₁ y).trans (min_le_left _ _))
     fun x hx ↦ (hg₂F hx (n + 1)).trans hx.1
   refine ⟨ψ, hψ, fun y ↦ (h₀ y).trans (min_le_right _ _), fun y ↦ (h₁ y).trans (min_le_right _ _),
-    nondegenerateUpTo_succ (hδP _ hg₂ (fun y ↦ (h₀ y).trans (min_le_left _ _))
-      (fun y ↦ (h₁ y).trans (min_le_left _ _))) fun x hxK hfix hsmall m hm ↦ ?_⟩
+    isNondegenerateCoversUpToPeriod_succ (isNondegenerateCoversUpToPeriod_iff.2 (hδP _ hg₂
+      (fun y ↦ (h₀ y).trans (min_le_left _ _)) (fun y ↦ (h₁ y).trans (min_le_left _ _))))
+      fun x hxK hfix hsmall m hm _ ↦ ?_⟩
   -- A point `x` of least period `n + 1` for `g ∘ ψ` lies on the orbit of some `p i`.
   have hxF : x ∈ F := hF₂ ▸ ⟨hfix, hxK⟩
   have hxS : x ∈ S := ⟨hxF, fun j hj hjn hjx ↦ hsmall j (Finset.mem_Icc.2 ⟨hj, by omega⟩)
@@ -528,9 +499,11 @@ private theorem exists_step {g : ℂ → ℂ} (hg : ContDiff ℝ 1 g)
     (hgω : ∀ x u v, stdComplexSymplecticForm (fderiv ℝ g x u) (fderiv ℝ g x v) =
       stdComplexSymplecticForm u v)
     {K U : Set ℂ} (hK : IsCompact K) (hU : IsOpen U) (hKU : K ⊆ U) {N n : ℕ} (hnN : n + 1 ≤ N)
-    (hP : NondegenerateUpTo g K N n) {ε : ℝ} (hε : 0 < ε) :
+    (hP : IsNondegenerateCoversUpToPeriod 𝓘(ℝ, ℂ) g K N n) {ε : ℝ} (hε : 0 < ε) :
     ∃ ψ, IsPerturbation stdComplexSymplecticForm U ψ ∧ (∀ y, ‖g (ψ y) - g y‖ ≤ ε) ∧
-      (∀ y, ‖fderiv ℝ (g ∘ ψ) y - fderiv ℝ g y‖ ≤ ε) ∧ NondegenerateUpTo (g ∘ ψ) K N (n + 1) := by
+      (∀ y, ‖fderiv ℝ (g ∘ ψ) y - fderiv ℝ g y‖ ≤ ε) ∧
+        IsNondegenerateCoversUpToPeriod 𝓘(ℝ, ℂ) (g ∘ ψ) K N (n + 1) := by
+  rw [isNondegenerateCoversUpToPeriod_iff] at hP
   -- Perturbations `δ`-close to `g` keep the periods at most `n`.
   obtain ⟨δ, hδP, hδ⟩ := ((hK.eventually_forall_isNondegenerateFixedPt_iterate_of_exists_isFixedPt
     hg (by omega : n ≤ N) hP).and self_mem_nhdsWithin).exists
@@ -545,8 +518,9 @@ private theorem exists_step {g : ℂ → ℂ} (hg : ContDiff ℝ 1 g)
   obtain ⟨ψ₂, hψ₂, h₂₀, h₂₁, hP₂⟩ := exists_twist hg₁
     (fun x ↦ stdComplexSymplecticForm.apply_fderiv_comp (hg.differentiable one_ne_zero _)
       (hψ₁d x) (hgω _) (hψ₁ω x))
-    hK hU hKU hnN (hδP _ (hg₁.differentiable one_ne_zero) (fun y ↦ (h₁₀ y).trans (min_le_left _ _))
-      fun y ↦ (h₁₁ y).trans (min_le_left _ _)) hQ (half_pos hε)
+    hK hU hKU hnN (isNondegenerateCoversUpToPeriod_iff.2 (hδP _ (hg₁.differentiable one_ne_zero)
+      (fun y ↦ (h₁₀ y).trans (min_le_left _ _)) fun y ↦ (h₁₁ y).trans (min_le_left _ _))) hQ
+    (half_pos hε)
   obtain ⟨h₀, h₁⟩ := norm_sub_and_norm_fderiv_sub_le_of_add_le
     (fun y ↦ (h₁₀ y).trans (min_le_right _ _)) (fun y ↦ (h₁₁ y).trans (min_le_right _ _)) h₂₀ h₂₁
     (add_halves ε).le
@@ -554,18 +528,18 @@ private theorem exists_step {g : ℂ → ℂ} (hg : ContDiff ℝ 1 g)
 
 /-- The induction over the periods on the plane: for every `n ≤ N` an arbitrarily `C¹`-small
 perturbation makes the periods at most `n` nondegenerate in all covers up to period `N`. -/
-private theorem exists_nondegenerateUpTo {φ : ℂ → ℂ} (hφ : ContDiff ℝ 1 φ)
+private theorem exists_isNondegenerateCoversUpToPeriod {φ : ℂ → ℂ} (hφ : ContDiff ℝ 1 φ)
     (hφω : ∀ x u v, stdComplexSymplecticForm (fderiv ℝ φ x u) (fderiv ℝ φ x v) =
       stdComplexSymplecticForm u v)
     {K U : Set ℂ} (hK : IsCompact K) (hU : IsOpen U) (hKU : K ⊆ U) {N : ℕ} (n : ℕ) (hn : n ≤ N)
     {ε : ℝ} (hε : 0 < ε) :
     ∃ ψ, IsPerturbation stdComplexSymplecticForm U ψ ∧ (∀ y, ‖φ (ψ y) - φ y‖ ≤ ε) ∧
-      (∀ y, ‖fderiv ℝ (φ ∘ ψ) y - fderiv ℝ φ y‖ ≤ ε) ∧ NondegenerateUpTo (φ ∘ ψ) K N n := by
+      (∀ y, ‖fderiv ℝ (φ ∘ ψ) y - fderiv ℝ φ y‖ ≤ ε) ∧
+        IsNondegenerateCoversUpToPeriod 𝓘(ℝ, ℂ) (φ ∘ ψ) K N n := by
   induction n generalizing ε with
   | zero =>
-    refine ⟨id, isPerturbation_id _ U, by simp [hε.le], by simp [hε.le], ?_⟩
-    rintro k - x - - ⟨j, hj, -⟩
-    simp at hj
+    exact ⟨id, isPerturbation_id _ U, by simp [hε.le], by simp [hε.le],
+      isNondegenerateCoversUpToPeriod_zero _ _ _⟩
   | succ n ih =>
     obtain ⟨ψ₀, hψ₀, h₀₀, h₀₁, hP₀⟩ := ih (by omega) (half_pos hε)
     have hψ₀d : Differentiable ℝ ψ₀ := hψ₀.1.differentiable (by simp)
@@ -597,9 +571,9 @@ theorem exists_forall_mem_Icc_isNondegenerateFixedPt_iterate_comp {φ : ℂ → 
       (∀ y, ‖φ (ψ y) - φ y‖ ≤ ε) ∧ (∀ y, ‖fderiv ℝ (φ ∘ ψ) y - fderiv ℝ φ y‖ ≤ ε) ∧
       ∀ k ∈ Finset.Icc 1 N, ∀ x ∈ K, IsFixedPt (φ ∘ ψ)^[k] x →
         IsNondegenerateFixedPt 𝓘(ℝ, ℂ) (φ ∘ ψ)^[k] x := by
-  obtain ⟨ψ, hψ, h₀, h₁, hnd⟩ := exists_nondegenerateUpTo hφ hφω hK hU hKU N le_rfl hε
+  obtain ⟨ψ, hψ, h₀, h₁, hnd⟩ := exists_isNondegenerateCoversUpToPeriod hφ hφω hK hU hKU N le_rfl hε
   obtain ⟨hψs, hψω, hψc, hψU, hψH⟩ := stdComplexSymplecticForm.isPerturbation_iff.1 hψ
   exact ⟨ψ, hψs, hψω, hψc, hψU, hψH, h₀, h₁, fun k hk x hx hfix ↦
-    hnd k hk x hx hfix ⟨k, hk, hfix⟩⟩
+    isNondegenerateCoversUpToPeriod_iff.1 hnd k hk x hx hfix ⟨k, hk, hfix⟩⟩
 
 end TauCeti

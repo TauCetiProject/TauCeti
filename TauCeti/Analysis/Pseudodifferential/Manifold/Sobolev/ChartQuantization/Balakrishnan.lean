@@ -21,9 +21,10 @@ calculus of Grubb and Seeley, these parametrices are chart quantizations
 (`TauCeti.chartSobolevQuantization`) of weakly parameter-dependent symbols `Bᵢ(r)`
 (`TauCeti.WeakParameterSymbol`), evaluated at the reciprocal parameters `r = -t⁻¹`.
 
-This file moves Balakrishnan's integral through the chart quantization: if the `Bᵢ` decay in the
-parameter (`TauCeti.WeakParameterSymbol.HasParameterDecay`) and vanish at the positions outside
-compact sets, then the chart quantization of their Balakrishnan integrals `B_σ(Bᵢ)`
+This file moves Balakrishnan's integral through the chart quantization: if the `Bᵢ`, whose sets
+`Rᵢ` of reciprocal parameters may differ from chart to chart, decay in the parameter
+(`TauCeti.WeakParameterSymbol.HasParameterDecay`) and vanish at the positions outside compact
+sets, then the chart quantization of their Balakrishnan integrals `B_σ(Bᵢ)`
 (`TauCeti.WeakParameterSymbol.balakrishnanIntegral`), symbols of order `m - d σ`, is
 
 `P Op(B_σ(B)) Q = (sin (π σ) / π) ∫₀^∞ t ^ (-σ - 1) P Op(B(-t⁻¹)) Q dt`
@@ -73,31 +74,31 @@ namespace WeakParameterSymbol
 variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpace n) M]
   [T2Space M] {ι : Type*} [Fintype ι] {e : ι → OpenPartialHomeomorph M (CoordinateSpace n)}
   (he : ∀ i, e i ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
-  (φ θ ψ : ∀ i, 𝓓(⟨(e i).target, (e i).open_target⟩, ℝ)) {R : Opens ℂ} {d m σ : ℝ}
-  (hR : ∀ t : ℝ, t < 0 → (t : ℂ) ∈ R) (hσ0 : 0 < σ) (hσ1 : σ < 1)
+  (φ θ ψ : ∀ i, 𝓓(⟨(e i).target, (e i).open_target⟩, ℝ)) {R : ι → Opens ℂ} {d m σ : ℝ}
+  (hR : ∀ i, ∀ t : ℝ, t < 0 → (t : ℂ) ∈ R i) (hσ0 : 0 < σ) (hσ1 : σ < 1)
 
 /-- **The chart quantization of a Balakrishnan integral, between fixed operators.** Let `Bᵢ` be
-weakly parameter-dependent symbols of frequency order `m` and anisotropy `d` whose sets of
-reciprocal parameters contain the open negative real axis, which decay in the parameter and vanish
-at the positions outside compact sets `Kᵢ`, and let `0 < σ < 1`, `m < m'` and `m - d ≤ m'`. For
-bounded operators `P : H^{s - m'}(M) → G` and `Q : G' → H^s(M)`, the chart quantization of the
-Balakrishnan integrals `B_σ(Bᵢ)` (`TauCeti.WeakParameterSymbol.balakrishnanIntegral`), of order
-`m - d σ ≤ m'`, satisfies
+weakly parameter-dependent symbols of frequency order `m` and anisotropy `d` whose sets `Rᵢ` of
+reciprocal parameters, which may differ from chart to chart, contain the open negative real axis,
+which decay in the parameter and vanish at the positions outside compact sets `Kᵢ`, and let
+`0 < σ < 1`, `m < m'` and `m - d ≤ m'`. For bounded operators `P : H^{s - m'}(M) → G` and
+`Q : G' → H^s(M)`, the chart quantization of the Balakrishnan integrals `B_σ(Bᵢ)`
+(`TauCeti.WeakParameterSymbol.balakrishnanIntegral`), of order `m - d σ ≤ m'`, satisfies
 
 `P Op(B_σ(B)) Q = (sin (π σ) / π) ∫₀^∞ t ^ (-σ - 1) P Op(B(-t⁻¹)) Q dt`,
 
 a Bochner integral of operators `G' → G`. -/
 theorem comp_chartSobolevQuantization_balakrishnanIntegral_comp
     {G G' : Type*} [NormedAddCommGroup G] [NormedSpace ℂ G] [CompleteSpace G]
-    [NormedAddCommGroup G'] [NormedSpace ℂ G'] {B : ι → WeakParameterSymbol n R ℂ ℂ d m}
+    [NormedAddCommGroup G'] [NormedSpace ℂ G'] {B : ∀ i, WeakParameterSymbol n (R i) ℂ ℂ d m}
     (hB : ∀ i, (B i).HasParameterDecay) {m' : ℝ} (hm' : m < m') (hmd : m - d ≤ m')
     (K : ι → Compacts (CoordinateSpace n))
     (hBK : ∀ i, ∀ x ∉ K i, ∀ ξ r, (B i).coefficient (x, ξ) r = 0) (s : ℝ)
     (P : chartSobolevSpace he φ (s - m') →L[ℂ] G) (Q : G' →L[ℂ] chartSobolevSpace he φ s) :
     P ∘L chartSobolevQuantization he φ θ ψ
         (fun i ↦ Symbol.inclusion (m' := m') (by nlinarith)
-          (balakrishnanIntegral hR hσ0 hσ1 (hB i)))
-        (fun i ↦ (hasCompactSpatialSupport_balakrishnanIntegral hR hσ0 hσ1 (hB i)
+          (balakrishnanIntegral (hR i) hσ0 hσ1 (hB i)))
+        (fun i ↦ (hasCompactSpatialSupport_balakrishnanIntegral (hR i) hσ0 hσ1 (hB i)
           (K i).isCompact (hBK i)).inclusion (by nlinarith)) s ∘L Q =
       (Real.sin (Real.pi * σ) / Real.pi) • ∫ t in Ioi (0 : ℝ), t ^ (-σ - 1) •
         (P ∘L chartSobolevQuantization he φ θ ψ
@@ -105,8 +106,8 @@ theorem comp_chartSobolevQuantization_balakrishnanIntegral_comp
           (fun i ↦ ((B i).hasCompactSpatialSupport_eval (K i).isCompact (hBK i) _).inclusion
             hm'.le) s ∘L Q) :=
   comp_chartSobolevQuantization_comp_eq_smul_integral he φ θ ψ s
-    (fun i ↦ integrableOn_smul_quantizeSobolev_eval hR hσ0 hσ1 (hB i) hm' hmd (K i) (hBK i) s)
-    (fun i ↦ quantizeSobolev_balakrishnanIntegral hR hσ0 hσ1 (hB i) hm' hmd (K i) (hBK i) s) P Q
+    (fun i ↦ integrableOn_smul_quantizeSobolev_eval (hR i) hσ0 hσ1 (hB i) hm' hmd (K i) (hBK i) s)
+    (fun i ↦ quantizeSobolev_balakrishnanIntegral (hR i) hσ0 hσ1 (hB i) hm' hmd (K i) (hBK i) s) P Q
 
 end WeakParameterSymbol
 
