@@ -50,9 +50,10 @@ vector space.
 * `TauCeti.IsAdaptedPseudoGradient.eq_or_mfderiv_eq_zero_of_reflTransGen` and
   `TauCeti.IsAdaptedPseudoGradient.finite_setOf_reflTransGen`: the points reached from `p` by
   chains of trajectories are `p` and finitely many critical points.
-* `IsMorseSmale.manifoldMorseIndex_lt_of_reflTransGen` (in the namespace
-  `TauCeti.IsAdaptedPseudoGradient`): the Morse index strictly decreases along chains of
-  trajectories.
+* `IsMorseSmale.manifoldMorseIndex_lt_of_reflTransGen` and
+  `IsMorseSmale.manifoldMorseIndex_le_of_reflTransGen` (in the namespace
+  `TauCeti.IsAdaptedPseudoGradient`): the Morse index strictly decreases along nonconstant chains
+  of trajectories, so it does not increase along any chain.
 * `TauCeti.IsAdaptedPseudoGradient.existsUnique_flow_eq_of_mem_unstableSet_inter_stableSet`: a
   trajectory from `a` to `b` crosses each value strictly between `f b` and `f a` exactly once.
 * `TauCeti.IsAdaptedPseudoGradient.existsUnique_flow_eq_midpoint_of_mem_unstableSet_inter_stableSet`
@@ -284,6 +285,17 @@ theorem IsMorseSmale.manifoldMorseIndex_lt_of_reflTransGen {hX : IsAdaptedPseudo
     manifoldMorseIndex 𝓘(ℝ, E) f q < manifoldMorseIndex 𝓘(ℝ, E) f p :=
   hpq.lt_of_forall_ne (fun _ _ hbc hbc' ↦ h.manifoldMorseIndex_lt hf hbc'
     (flowsTo_iff.1 hbc)) hqp
+
+omit hX in
+/-- **The Morse index does not increase along chains of trajectories.** Under the Morse–Smale
+condition, if a chain of trajectories runs from `p` to `q`, then `ind q ≤ ind p`. -/
+theorem IsMorseSmale.manifoldMorseIndex_le_of_reflTransGen {hX : IsAdaptedPseudoGradient f X}
+    (h : hX.IsMorseSmale) (hf : IsMorse 𝓘(ℝ, E) f) {p q : M}
+    (hpq : Relation.ReflTransGen hX.FlowsTo p q) :
+    manifoldMorseIndex 𝓘(ℝ, E) f q ≤ manifoldMorseIndex 𝓘(ℝ, E) f p := by
+  rcases eq_or_ne q p with rfl | hqp
+  · exact le_rfl
+  · exact (h.manifoldMorseIndex_lt_of_reflTransGen hf hpq hqp).le
 
 /-- **A trajectory crosses each intermediate level exactly once.** Along a trajectory from a
 critical point `a` to a critical point `b` with `f b < f a`, the function `f` strictly decreases
