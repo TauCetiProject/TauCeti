@@ -93,9 +93,7 @@ theorem invChartDiffeomorph_symm_coe_units (n : ℕ∞ω) (w : 𝕜ˣ) :
 @[simp]
 theorem chartAt_inftyComplZero :
     chartAt 𝕜 (inftyComplZero (𝕜 := 𝕜)) inftyComplZero = 0 := by
-  -- The open-subset chart is the restriction of the sphere chart and agrees at its centre.
-  change chartAt 𝕜 (inftyComplZero (𝕜 := 𝕜)).val inftyComplZero.val = 0
-  simp
+  simp [TopologicalSpace.Opens.chartAt_eq, OpenPartialHomeomorph.subtypeRestr_def]
 
 /-- Near `0`, the inverse of the preferred chart on `complZero 𝕜` at infinity agrees with the
 inverse of `invChartDiffeomorph n`. -/

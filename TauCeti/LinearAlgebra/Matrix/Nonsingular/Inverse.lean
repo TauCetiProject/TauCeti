@@ -104,6 +104,15 @@ theorem isUnit_map_iff (f : F) [IsLocalHom f] (A : Matrix n n R) :
     IsUnit (A.map f) ↔ IsUnit A := by
   rw [isUnit_iff_isUnit_det, isUnit_iff_isUnit_det, isUnit_det_map_iff]
 
+/-- Twisted intertwiners for a common coefficient map compose by matrix multiplication. -/
+theorem map_mul_intertwiner {R ι κ μ : Type*} [CommRing R]
+    [Fintype ι] [Fintype κ] [Fintype μ] (σ : R →+* R)
+    {A : Matrix ι ι R} {B : Matrix κ κ R} {C : Matrix μ μ R}
+    {X : Matrix κ ι R} {Y : Matrix μ κ R}
+    (h₁ : X.map σ * A = B * X) (h₂ : Y.map σ * B = C * Y) :
+    (Y * X).map σ * A = C * (Y * X) := by
+  rw [Matrix.map_mul, Matrix.mul_assoc, h₁, ← Matrix.mul_assoc, h₂, Matrix.mul_assoc]
+
 /-- In a twisted intertwining equation `H.map f * A = B * H`, replacing `H` by its nonsingular
 inverse interchanges the two coefficient matrices (handling singular `H` via `H⁻¹ = 0`). -/
 theorem map_nonsing_inv_mul_eq_of_map_mul_eq {G : Type*} [FunLike G R R] [RingHomClass G R R]

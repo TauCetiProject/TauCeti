@@ -84,12 +84,11 @@ private theorem exists_germ_representative {ι κ : Type*} [Fintype ι] [Fintype
     filter_upwards [hev] with z hz
     have hz' : f.map (Pi.evalRingHom _ z) = (l * fq * r).map (Pi.evalRingHom _ z) := Matrix.ext hz
     rw [Matrix.map_mul, Matrix.map_mul] at hz'
-    -- Evaluating the matrix of representative functions recovers its original matrix at `z`.
-    change f₀ z = L.map (fun g ↦ g.finitePart z) * f₀ ((q : ℂ) * z) *
-      R.map (fun g ↦ g.finitePart z) at hz'
-    exact hz'
+    simpa [f, fq, l, r, Matrix.map_map, Function.comp_def] using hz'
 
-private theorem exists_meromorphic_extension {ι κ : Type*} [Fintype ι] [Fintype κ]
+/-- A meromorphic matrix near zero satisfying a contracting two-sided dilation equation
+extends entrywise to a meromorphic matrix on the whole plane. -/
+theorem _root_.TauCeti.exists_meromorphicAt_extension_of_eq_mul_comp_mul {ι κ : Type*} [Fintype ι] [Fintype κ]
     {q : ℂˣ} (hq : ‖(q : ℂ)‖ < 1)
     {l : ℂ → Matrix κ κ ℂ} {r : ℂ → Matrix ι ι ℂ} {f₀ : ℂ → Matrix κ ι ℂ}
     (hl : ∀ z i j, _root_.MeromorphicAt (fun w ↦ l w i j) z)
@@ -144,15 +143,14 @@ theorem existsUnique_of_germ_zero_eq_mul_map_mul {ι κ : Type*} [Fintype ι] [F
     ∃! H : Matrix κ ι (MeromorphicFunction ℂ),
       H.map germAtZero = H₀ ∧ H = L * H.map (rescalePlane q) * R := by
   obtain ⟨f₀, _, hmk, hf₀, heq⟩ := exists_germ_representative L R H₀ hH₀
-  obtain ⟨f, hf, hf_mero⟩ := exists_meromorphic_extension hq
+  obtain ⟨f, hf, hf_mero⟩ :=
+    exists_meromorphicAt_extension_of_eq_mul_comp_mul hq
     (fun z i j ↦ meromorphicAt_iff_meromorphicAt.1 ((L i j).meromorphicAt_finitePart z))
     (fun z i j ↦ meromorphicAt_iff_meromorphicAt.1 ((R i j).meromorphicAt_finitePart z)) hf₀ heq
   let H : Matrix κ ι (MeromorphicFunction ℂ) :=
     Matrix.of fun i j ↦ ofMeromorphic fun z ↦ meromorphicAt_iff_meromorphicAt.2 (hf_mero z i j)
   have hH_germ : H.map germAtZero = H₀ := Matrix.ext fun i j ↦ by
-    -- Expose the entry defined by `Matrix.of` so the germ lemma can see `ofMeromorphic`.
-    change germAtZero (ofMeromorphic fun z ↦ meromorphicAt_iff_meromorphicAt.2 (hf_mero z i j)) =
-      H₀ i j
+    simp only [Matrix.map_apply, H, Matrix.of_apply]
     rw [germAtZero_ofMeromorphic (fun w ↦ f w i j) (fun z ↦ hf_mero z i j),
       ← hmk i j, meromorphicGerms.mk_eq_mk_iff]
     exact (hf.filter_mono nhdsWithin_le_nhds).mono fun _ hw ↦ congrArg (fun M ↦ M i j) hw
@@ -186,15 +184,6 @@ theorem horizontalAtInfty_restrictRatFuncComplZero {ι κ : Type*} [Fintype ι] 
       (B.map restrictRatFuncComplZero).map germAtInfty * H := by
   rwa [Matrix.map_map, Matrix.map_map, ← AlgHom.coe_comp,
     germAtInfty_comp_restrictRatFuncComplZero]
-
-/-- Twisted intertwiners for a common coefficient map compose by matrix multiplication. -/
-theorem _root_.Matrix.map_mul_intertwiner {R ι κ μ : Type*} [CommRing R]
-    [Fintype ι] [Fintype κ] [Fintype μ] (σ : R →+* R)
-    {A : Matrix ι ι R} {B : Matrix κ κ R} {C : Matrix μ μ R}
-    {X : Matrix κ ι R} {Y : Matrix μ κ R}
-    (h₁ : X.map σ * A = B * X) (h₂ : Y.map σ * B = C * Y) :
-    (Y * X).map σ * A = C * (Y * X) := by
-  rw [Matrix.map_mul, Matrix.mul_assoc, h₁, ← Matrix.mul_assoc, h₂, Matrix.mul_assoc]
 
 /-! ### Horizontal extension from `0` to `ℂ` -/
 
