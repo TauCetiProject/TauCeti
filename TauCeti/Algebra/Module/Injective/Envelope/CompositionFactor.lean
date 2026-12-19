@@ -1,0 +1,96 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Algebra.Module.Injective.Envelope.Basic
+public import TauCeti.RingTheory.CompositionSeries.Additivity
+import TauCeti.Algebra.Module.Injective.Hom
+import TauCeti.Algebra.Module.LinearMap.Defs
+import TauCeti.RingTheory.SimpleModule.Essential
+
+/-!
+# Detecting composition factors by injective envelopes
+
+Let `e : S →ₗ[R] I` be the injective envelope of a simple module. A module `M` admits a
+nonzero map to `I` exactly when some submodule of `M` surjects onto `S`. Indeed, every nonzero
+image in `I` contains the simple essential submodule `LinearMap.range e`, and injectivity extends
+a map from a submodule to all of `M`. For finite-length `M` this detects whether the Jordan–Hölder
+multiplicity of `S` in `M` is nonzero.
+
+The extension step uses `Module.Injective.out` in the universe of `I`. We require only that
+`M` be small in that universe, which is automatic for modules in the same universe.
+-/
+
+public section
+
+namespace TauCeti
+
+universe w
+
+variable {R : Type*} [Ring R] {S : Type*} [AddCommGroup S] [Module R S]
+  {I : Type w} [AddCommGroup I] [Module R I] {e : S →ₗ[R] I}
+
+private theorem exists_ne_zero_of_surjective_from_submodule [Module.Injective R I] (he : e ≠ 0)
+    {M : Type*} [AddCommMonoid M] [Module R M] [Small.{w} M]
+    {N : Submodule R M} {q : N →ₗ[R] S} (hq : Function.Surjective q) :
+    ∃ f : M →ₗ[R] I, f ≠ 0 :=
+  exists_ne_zero_of_submodule (mt (LinearMap.comp_eq_zero_iff_of_surjective hq e).mp he)
+
+/-- A nonzero map from a composition factor to an injective module gives a nonzero map
+from the finite-length module in which it occurs. -/
+theorem exists_ne_zero_of_jordanHolderMultiplicity_ne_zero [Module.Injective R I] (he : e ≠ 0)
+    {M : Type*} [AddCommGroup M] [Module R M] [Small.{w} M]
+    [IsNoetherian R M] [IsArtinian R M] (h : jordanHolderMultiplicity R M S ≠ 0) :
+    ∃ f : M →ₗ[R] I, f ≠ 0 := by
+  have : IsSimpleModule R S := by
+    by_contra hn
+    exact h (jordanHolderMultiplicity_eq_zero_of_not_isSimpleModule S hn)
+  obtain ⟨N, q, hq⟩ := jordanHolderMultiplicity_ne_zero_iff_exists_surjective_from_submodule.mp h
+  exact exists_ne_zero_of_surjective_from_submodule he hq
+
+variable [IsSimpleModule R S]
+
+/-- A nonzero map to an essential extension of a simple detects that composition factor.
+This implication needs neither injectivity of the target nor a size bound on the source. -/
+theorem IsEssential.jordanHolderMultiplicity_ne_zero_of_ne_zero
+    (h : IsEssential (LinearMap.range e)) {M : Type*} [AddCommGroup M] [Module R M]
+    [IsNoetherian R M] [IsArtinian R M] {f : M →ₗ[R] I} (hf : f ≠ 0) :
+    jordanHolderMultiplicity R M S ≠ 0 :=
+  jordanHolderMultiplicity_ne_zero_iff_exists_surjective_from_submodule.mpr
+    (h.exists_surjective_from_submodule_of_ne_zero hf)
+
+namespace IsInjectiveEnvelope
+
+variable (he : IsInjectiveEnvelope e)
+
+include he
+
+/-- A simple module `S` is a quotient of a submodule of `M` exactly when `M` admits a
+nonzero map to the injective envelope of `S`. No finiteness assumption is needed. -/
+theorem exists_surjective_from_submodule_iff_exists_ne_zero (M : Type*) [AddCommMonoid M]
+    [Module R M] [Small.{w} M] :
+    (∃ (N : Submodule R M) (q : N →ₗ[R] S), Function.Surjective q) ↔
+      ∃ f : M →ₗ[R] I, f ≠ 0 := by
+  constructor
+  · rintro ⟨N, q, hq⟩
+    have := IsSimpleModule.nontrivial R S
+    have := he.moduleInjective
+    exact exists_ne_zero_of_surjective_from_submodule
+      (LinearMap.ne_zero_of_injective he.injective) hq
+  · rintro ⟨f, hf⟩
+    exact he.isEssential_range.exists_surjective_from_submodule_of_ne_zero hf
+
+/-- A simple module occurs in a finite-length module `M` exactly when `M` admits a nonzero
+map to the simple module's injective envelope. -/
+theorem jordanHolderMultiplicity_ne_zero_iff_exists_ne_zero (M : Type*) [AddCommGroup M]
+    [Module R M] [Small.{w} M] [IsNoetherian R M] [IsArtinian R M] :
+    jordanHolderMultiplicity R M S ≠ 0 ↔ ∃ f : M →ₗ[R] I, f ≠ 0 :=
+  jordanHolderMultiplicity_ne_zero_iff_exists_surjective_from_submodule.trans
+    (he.exists_surjective_from_submodule_iff_exists_ne_zero M)
+
+end IsInjectiveEnvelope
+
+end TauCeti

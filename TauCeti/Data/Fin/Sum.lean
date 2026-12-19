@@ -220,6 +220,16 @@ theorem val_finSumFinInterleaveEquiv_inr {k : ℕ} (t : Fin k) :
     (finSumFinInterleaveEquiv k (.inr t) : ℕ) = 2 * t + 1 :=
   (rfl)
 
+/-- The left summand occupies the even positions of the interleaving. -/
+theorem finSumFinInterleaveEquiv_inl_eq {k : ℕ} (t : Fin k) :
+    finSumFinInterleaveEquiv k (.inl t) = ⟨2 * t, by omega⟩ :=
+  (rfl)
+
+/-- The right summand occupies the odd positions of the interleaving. -/
+theorem finSumFinInterleaveEquiv_inr_eq {k : ℕ} (t : Fin k) :
+    finSumFinInterleaveEquiv k (.inr t) = ⟨2 * t + 1, by omega⟩ :=
+  (rfl)
+
 /-- The step after the even position `2 * t` is the odd position `2 * t + 1`. -/
 theorem finRotate_finSumFinInterleaveEquiv_inl {k : ℕ} (t : Fin k) :
     finRotate (2 * k) (finSumFinInterleaveEquiv k (.inl t)) =

@@ -107,7 +107,7 @@ theorem matrixOfLaurentCoeffs_eq_sum (F : ℤ →₀ Matrix m n K) :
   apply Matrix.ext
   intro i j
   simp only [meromorphicLaurentCoeff_apply, Matrix.smul_apply, smul_eq_mul, Matrix.map_apply,
-    map_mul, map_zpow₀, laurentSeries_coordinate, ← RatFunc.single_zpow, AlgHom.commutes,
+    map_mul, laurentSeries_coordinate_zpow, AlgHom.commutes,
     LaurentSeries.algebraMap_apply, HahnSeries.C_apply, HahnSeries.coeff_mul_single_zero,
     HahnSeries.coeff_single]
   split_ifs <;> simp
@@ -128,8 +128,8 @@ theorem meromorphicLaurentCoeff_matrixOfLaurentCoeffs_mul {l : Type*} [Fintype n
   rw [matrixOfLaurentCoeffs_eq_sum, Matrix.sum_mul, meromorphicLaurentCoeff_sum]
   refine Finset.sum_congr rfl fun d _ ↦ Matrix.ext fun i j ↦ ?_
   simp only [Matrix.smul_mul, meromorphicLaurentCoeff_apply, Matrix.smul_apply,
-    smul_eq_mul, Matrix.mul_apply, Matrix.map_apply, map_sum, map_mul, map_zpow₀,
-    laurentSeries_coordinate, ← RatFunc.single_zpow, AlgHom.commutes,
+    smul_eq_mul, Matrix.mul_apply, Matrix.map_apply, map_sum, map_mul,
+    laurentSeries_coordinate_zpow, AlgHom.commutes,
     LaurentSeries.algebraMap_apply, HahnSeries.C_apply, HahnSeries.coeff_sum,
     HahnSeries.coeff_single_mul, one_mul, HahnSeries.single_zero_mul_eq_smul, HahnSeries.coeff_smul]
 
@@ -202,5 +202,69 @@ theorem matrixOfLaurentCoeffs_mapRange_reindex {m' n' : Type*} (e₁ : m ≃ m')
     Finsupp.support_mapRange_of_injective _ _ (Matrix.reindex e₁ e₂).injective]
   ext i j
   simp [Matrix.sum_apply, Finsupp.mapRange_apply, Matrix.reindex_apply]
+
+variable {α β : Type*}
+
+/-- Evaluate a tuple of `(n - m).toNat` coefficient matrices in Laurent degrees
+`-n ≤ ℓ < -m`. When `n ≤ m`, the empty tuple maps to zero. -/
+def blockLaurentPolyToGerm (m n : ℤ) :
+    (Fin (n - m).toNat → Matrix α β K) →ₗ[K] Matrix α β (meromorphicGerms K 0) :=
+  matrixOfLaurentCoeffs.comp <|
+    (Finsupp.lmapDomain (Matrix α β K) K fun r : Fin (n - m).toNat ↦ (r : ℤ) - n).comp
+      (Finsupp.linearEquivFunOnFinite K (Matrix α β K) _).symm.toLinearMap
+
+/-- Evaluation of `blockLaurentPolyToGerm` as a finite sum. -/
+theorem blockLaurentPolyToGerm_apply (m n : ℤ) (u : Fin (n - m).toNat → Matrix α β K) :
+    blockLaurentPolyToGerm m n u = ∑ r : Fin (n - m).toNat,
+      coordinate (0 : K) ^ ((r : ℤ) - n) • (u r).map (algebraMap K _) := by
+  simp only [blockLaurentPolyToGerm, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+    Finsupp.lmapDomain_apply, Finsupp.mapDomain_fintype, map_sum,
+    Finsupp.linearEquivFunOnFinite_symm_apply, matrixOfLaurentCoeffs_single]
+
+/-- The coefficient matrix of an interval polynomial in the degree indexed by `r`. -/
+@[simp↓]
+theorem meromorphicLaurentCoeff_blockLaurentPolyToGerm_fin (m n : ℤ)
+    (u : Fin (n - m).toNat → Matrix α β K) (r : Fin (n - m).toNat) :
+    (blockLaurentPolyToGerm m n u).meromorphicLaurentCoeff ((r : ℤ) - n) = u r := by
+  simp only [blockLaurentPolyToGerm, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+    Finsupp.lmapDomain_apply, meromorphicLaurentCoeff_matrixOfLaurentCoeffs]
+  rw [Finsupp.mapDomain_apply_of_injective (fun a b h ↦ Fin.ext (by omega)),
+    Finsupp.linearEquivFunOnFinite_symm_apply]
+
+/-- Coefficient matrices of an interval polynomial vanish outside its interval. -/
+@[simp↓]
+theorem meromorphicLaurentCoeff_blockLaurentPolyToGerm_eq_zero {m n : ℤ}
+    (u : Fin (n - m).toNat → Matrix α β K) {ℓ : ℤ} (hℓ : ¬(-n ≤ ℓ ∧ ℓ < -m)) :
+    (blockLaurentPolyToGerm m n u).meromorphicLaurentCoeff ℓ = 0 := by
+  simp only [blockLaurentPolyToGerm, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+    Finsupp.lmapDomain_apply, meromorphicLaurentCoeff_matrixOfLaurentCoeffs]
+  refine Finsupp.mapDomain_of_notMem_range _ _ ?_
+  rintro ⟨r, hr⟩
+  dsimp only at hr
+  have := r.isLt
+  exact hℓ (by omega)
+
+/-- A matrix germ supported in the interval is recovered by evaluating its coefficient tuple. -/
+theorem _root_.Matrix.blockLaurentPolyToGerm_meromorphicLaurentCoeff {m n : ℤ}
+    (Y : Matrix α β (meromorphicGerms K 0))
+    (hY : ∀ ℓ : ℤ, ¬(-n ≤ ℓ ∧ ℓ < -m) → Y.meromorphicLaurentCoeff ℓ = 0) :
+    blockLaurentPolyToGerm m n (fun r ↦ Y.meromorphicLaurentCoeff ((r : ℤ) - n)) = Y := by
+  refine meromorphicLaurentCoeff_injective (funext fun ℓ ↦ ?_)
+  by_cases hℓ : -n ≤ ℓ ∧ ℓ < -m
+  · let r : Fin (n - m).toNat := ⟨(ℓ + n).toNat, by omega⟩
+    have hdegree : (r : ℤ) - n = ℓ := by dsimp [r]; omega
+    exact hdegree ▸ meromorphicLaurentCoeff_blockLaurentPolyToGerm_fin m n _ r
+  · rw [meromorphicLaurentCoeff_blockLaurentPolyToGerm_eq_zero _ hℓ, hY ℓ hℓ]
+
+/-- A matrix germ lies in the range of `blockLaurentPolyToGerm m n` exactly when every
+coefficient matrix outside `-n ≤ ℓ < -m` is zero. -/
+theorem mem_range_blockLaurentPolyToGerm_iff {m n : ℤ} (Y : Matrix α β (meromorphicGerms K 0)) :
+    Y ∈ LinearMap.range (blockLaurentPolyToGerm m n) ↔
+      ∀ ℓ : ℤ, ¬(-n ≤ ℓ ∧ ℓ < -m) → Y.meromorphicLaurentCoeff ℓ = 0 := by
+  constructor
+  · rintro ⟨u, rfl⟩ ℓ hℓ
+    exact meromorphicLaurentCoeff_blockLaurentPolyToGerm_eq_zero u hℓ
+  · intro hY
+    exact ⟨_, Y.blockLaurentPolyToGerm_meromorphicLaurentCoeff hY⟩
 
 end TauCeti.meromorphicGerms

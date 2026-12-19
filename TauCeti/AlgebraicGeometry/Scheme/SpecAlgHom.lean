@@ -1,7 +1,7 @@
 /-
 Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: The Tau Ceti contributors
+Authors: The Tau Ceti contributors, Richard Eager
 -/
 module
 
@@ -18,7 +18,10 @@ This is Mathlib's naturality square `AlgebraicGeometry.Scheme.ΓSpecIso_naturali
 For commutative `R`-algebras `A` and `B`, an `R`-algebra homomorphism `f : A →ₐ[R] B` commutes with
 the structure maps, `f ∘ algebraMap R A = algebraMap R B`. Hence `Spec f : Spec B ⟶ Spec A`
 commutes with the structure morphisms to `Spec R`. In particular, for a scalar tower `R → S → T`
-the structure morphisms `Spec T ⟶ Spec S ⟶ Spec R` compose to `Spec T ⟶ Spec R`.
+the structure morphisms `Spec T ⟶ Spec S ⟶ Spec R` compose to `Spec T ⟶ Spec R`. Hence, for a
+morphism `X ⟶ Y` over `Spec R`, an `A`-point of `Y` over `Spec R` and an `A`-algebra `B` whose
+`R`-algebra structure is compatible with `R → A → B`, every lift `Spec B ⟶ X` of the induced
+`B`-point lies over `Spec R` through `Spec.algebraMap R B`.
 
 ## Main declarations
 
@@ -30,6 +33,11 @@ the structure morphisms `Spec T ⟶ Spec S ⟶ Spec R` compose to `Spec T ⟶ Sp
   `R`-algebra homomorphisms (such as `A →ₐ[R] B` or `A ≃ₐ[R] B`).
 * `AlgebraicGeometry.Spec.algebraMap_comp_algebraMap`: for a scalar tower `R → S → T`, the
   structure morphisms compose, `Spec T ⟶ Spec S ⟶ Spec R` is `Spec T ⟶ Spec R`.
+* `AlgebraicGeometry.Spec.comp_hom_eq_algebraMap_of_comp_eq`: over an `A`-algebra `B` with a
+  compatible `R`-algebra structure, a lift of an `A`-point through a morphism over `Spec R` lies
+  over `Spec R` through `Spec.algebraMap R B`.
+
+The lemma on lifts is adapted from Richard Eager's `Grassmannians.Refinement.Family`.
 -/
 
 public section
@@ -85,5 +93,16 @@ theorem algebraMap_comp_algebraMap (R S T : Type u) [CommRing R] [CommRing S] [C
     [Algebra R S] [Algebra S T] [Algebra R T] [IsScalarTower R S T] :
     Spec.algebraMap S T ≫ Spec.algebraMap R S = Spec.algebraMap R T := by
   rw [← Spec.map_comp, ← CommRingCat.ofHom_comp, ← IsScalarTower.algebraMap_eq]
+
+/-- Let `f : X ⟶ Y` be a morphism over `Spec R`, `y` an `A`-point of `Y` over `Spec R`, and `B`
+an `A`-algebra whose `R`-algebra structure is compatible with `R → A → B`. A lift `b` of `y`
+through `f` lies over `Spec R` through the canonical map: `b ≫ X.hom = Spec.algebraMap R B`. -/
+theorem comp_hom_eq_algebraMap_of_comp_eq {R A B : Type u} [CommRing R] [CommRing A]
+    [CommRing B] [Algebra R A] [Algebra R B] [Algebra A B] [IsScalarTower R A B]
+    {X Y : Over (Spec (.of R))} (f : X ⟶ Y) (y : Over.mk (Spec.algebraMap R A) ⟶ Y)
+    (b : Spec (.of B) ⟶ X.left) (hb : b ≫ f.left = Spec.algebraMap A B ≫ y.left) :
+    b ≫ X.hom = Spec.algebraMap R B := by
+  rw [← Over.w f, reassoc_of% hb, Over.w y]
+  simp only [Over.mk_hom, algebraMap_comp_algebraMap]
 
 end AlgebraicGeometry.Spec

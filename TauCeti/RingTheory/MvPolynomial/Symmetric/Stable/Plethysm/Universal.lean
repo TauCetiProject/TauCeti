@@ -27,12 +27,20 @@ of coefficients, and for special λ-rings `B` that are `A`-algebras whose struct
 commutes with the λ-operations. With `B = Λ_A` this is the associativity `(f[g])[h] = f[g[h]]` for
 symmetric functions over `A`.
 
+As an application, the Adams operations of a special λ-ring commute with its λ-operations,
+`ψⁿ (λᵐ x) = λᵐ (ψⁿ x)` for `n ≥ 1`. In `Λ_ℤ` the Adams operation `ψⁿ` is the substitution
+`xᵢ ↦ xᵢⁿ` in every finite alphabet, which commutes with the λ-operations, and the identity
+transfers along the morphism `Λ_ℤ → B` with value `x` at `e₁`. So each `ψⁿ`, `n ≥ 1`, is an
+endomorphism of the special λ-ring.
+
 ## Main definitions
 
 * `TauCeti.SymmetricFunction.plethysmHom`: the plethysm `f ↦ f[g]` with an element of a special
   λ-ring, as a morphism of pre-λ structures.
 * `TauCeti.PreLambdaStructure.IsSpecial.symmetricFunctionHomEquiv`: for a special λ-ring `B`,
   morphisms `Λ_ℤ → B` correspond to elements of `B`, by evaluation at `e₁`.
+* `TauCeti.PreLambdaStructure.IsSpecial.adamsHom`: an Adams operation `ψⁿ`, `n ≥ 1`, of a special
+  λ-ring, as a morphism of pre-λ structures.
 
 ## Main results
 
@@ -40,12 +48,14 @@ symmetric functions over `A`.
   `(λⁿ f)[g] = λⁿ(f[g])`.
 * `TauCeti.SymmetricFunction.plethysm_plethysm`, `TauCeti.SymmetricFunction.plethysm_plethysm_int`:
   `(f[g])[h] = f[g[h]]`.
+* `TauCeti.PreLambdaStructure.IsSpecial.adams_lambda`: `ψⁿ (λᵐ x) = λᵐ (ψⁿ x)` for `n ≥ 1`.
 
 ## References
 
 * [I. G. Macdonald, *Symmetric Functions and Hall Polynomials*][macdonald1995], Chapter I,
   Section 8.
 * D. Knutson, *λ-rings and the representation theory of the symmetric group*, Chapter I.
+* C. A. Weibel, *The K-book*, §II.4, pp. 93–94.
 -/
 
 public noncomputable section
@@ -140,6 +150,39 @@ theorem comp_symmetricFunctionHomEquiv_symm {B' : Type*} [CommRing B']
     (g : B) :
     φ.comp (h.symmetricFunctionHomEquiv.symm g) = h'.symmetricFunctionHomEquiv.symm (φ g) :=
   symmetricFunction_binomial_int_hom_ext <| by simp
+
+/-- **The Adams operations of a special λ-ring commute with the λ-operations**:
+`ψⁿ (λᵐ x) = λᵐ (ψⁿ x)` for `n ≥ 1`. -/
+theorem adams_lambda (h : Λ'.IsSpecial) {n : ℕ} (hn : n ≠ 0) (m : ℕ) (x : B) :
+    Λ'.adams n (Λ'.lambda m x) = Λ'.lambda m (Λ'.adams n x) := by
+  have : NeZero n := ⟨hn⟩
+  -- transfer the identity in `Λ_ℤ`, where `ψⁿ` is a morphism, along the morphism `φ` with value
+  -- `x` at `e₁`
+  set φ := h.symmetricFunctionHomEquiv.symm x
+  have hx : φ (DirectSum.of _ 1 (stableEsymm ℤ 1)) = x := by
+    simpa only [symmetricFunctionHomEquiv_apply] using
+      h.symmetricFunctionHomEquiv.apply_symm_apply x
+  calc Λ'.adams n (Λ'.lambda m x)
+      = φ ((symmetricFunction (binomial ℤ)).adams n
+          ((symmetricFunction (binomial ℤ)).lambda m (DirectSum.of _ 1 (stableEsymm ℤ 1)))) := by
+        rw [PreLambdaHom.map_adams, PreLambdaHom.map_lambda, hx]
+    _ = φ ((symmetricFunction (binomial ℤ)).lambda m
+          ((symmetricFunction (binomial ℤ)).adams n (DirectSum.of _ 1 (stableEsymm ℤ 1)))) := by
+        congr 1
+        simpa only [coe_symmetricFunctionAdams, symmetricFunction_binomial_int_adams_apply] using
+          (symmetricFunctionAdams (binomial ℤ) n).map_lambda m (DirectSum.of _ 1 (stableEsymm ℤ 1))
+    _ = Λ'.lambda m (Λ'.adams n x) := by
+        rw [PreLambdaHom.map_lambda, PreLambdaHom.map_adams, hx]
+
+/-- **An Adams operation of a special λ-ring**, `ψⁿ` for `n ≥ 1`, as an endomorphism of pre-λ
+structures. -/
+def adamsHom (h : Λ'.IsSpecial) {n : ℕ} (hn : n ≠ 0) : PreLambdaHom Λ' Λ' where
+  __ := h.adamsRingHom hn
+  map_lambda' m x := by simpa using h.adams_lambda hn m x
+
+@[simp]
+theorem coe_adamsHom (h : Λ'.IsSpecial) {n : ℕ} (hn : n ≠ 0) : ⇑(h.adamsHom hn) = Λ'.adams n :=
+  h.coe_adamsRingHom hn
 
 end PreLambdaStructure.IsSpecial
 

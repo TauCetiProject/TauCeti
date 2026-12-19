@@ -107,7 +107,7 @@ open Floer
 
 variable {E G M F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [TopologicalSpace G] {I : ModelWithCorners ℝ E G} [I.Boundaryless] [TopologicalSpace M]
-  [ChartedSpace G M] [IsManifold I ⊤ M] [CompactSpace M] [NormedAddCommGroup F]
+  [ChartedSpace G M] [IsManifold I (⊤ : ℕ∞) M] [CompactSpace M] [NormedAddCommGroup F]
   [NormedSpace ℝ F] {ω : SmoothTwoForm I M} {e : M → F}
 
 omit [FiniteDimensional ℝ E] [I.Boundaryless] [CompactSpace M] [NormedSpace ℝ F] in
@@ -829,7 +829,7 @@ private theorem comp_mul_eq_smul_endAngularForm_endPuncture {K : ℂ → M → �
   · rw [movingEndCenter_some]
     exact comp_mul_eq_smul_endAngularForm_of_cylindricalEndLift_zero (hKH i) hT hT₀ hw x
 
-omit [FiniteDimensional ℝ E] [I.Boundaryless] [IsManifold I ⊤ M] [CompactSpace M] in
+omit [FiniteDimensional ℝ E] [I.Boundaryless] [IsManifold I (⊤ : ℕ∞) M] [CompactSpace M] in
 /-- **The structures on the ends, read through their affine maps.** If `J` is `J_i(t)` beyond
 `T₀` on the input end `i`, read through its end lift `z ↦ c i + a i φ₀(z)`, and `J_∞(t)` beyond
 `T₀` on the output end, read through `φ_∞`, then beyond every `T ≥ T₀` it is `J_j(t)` on every end

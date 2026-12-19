@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.IntegralLattice.RadicalQuotient
 public import TauCeti.LinearAlgebra.IntegralLattice.RootLattice.Dynkin
+public import TauCeti.LinearAlgebra.IntegralLattice.RootLattice.TypeA.ZeroSum
 public import TauCeti.LinearAlgebra.IntegralLattice.Scaling
 public import TauCeti.LinearAlgebra.RootSystem.AffineDynkinType.Deletion
 import TauCeti.LinearAlgebra.RootSystem.AffineDynkinType.PositiveSemidefinite
@@ -68,6 +69,9 @@ the Picard lattice.
   `TauCeti.AffineDynkinType.determinant_rootLattice`: it is degenerate, with determinant `0`.
 * `TauCeti.AffineDynkinType.radicalQuotientIsometry`: the radical quotient is isometric to the
   finite root lattice.
+* `TauCeti.AffineDynkinType.radicalQuotientIsometry_mk_single_bourbakiNode`,
+  `TauCeti.AffineDynkinType.negRadicalQuotientIsometry_mk_single_bourbakiNode`: image of the
+  `bourbakiNode i`-th affine simple root under the radical-quotient isometries.
 * `TauCeti.AffineDynkinType.determinant_radicalQuotient_rootLattice`: the determinant of the
   radical quotient is the determinant of the finite Cartan matrix.
 * `TauCeti.AffineDynkinType.negRadicalQuotientIsometry`,
@@ -75,6 +79,8 @@ the Picard lattice.
   `TauCeti.AffineDynkinType.discriminant_radicalQuotient_neg_rootLattice`: the negated lattice
   has the negative definite finite root lattice as radical quotient, with discriminant the
   absolute value of the determinant of the finite Cartan matrix.
+* `TauCeti.AffineDynkinType.finiteTypeAIsometryZeroSum`: the finite root lattice underlying
+  affine `Aₘ` is isometric to `zeroSumLattice m`.
 
 ## References
 
@@ -450,6 +456,17 @@ theorem radicalQuotientIsometry_symm_apply (ht : t.Valid) (x : Fin t.finiteType.
       Submodule.Quotient.mk (Function.extend t.bourbakiNode x 0) :=
   radicalQuotientIsometryAux_symm_apply ht _ _ _ _ _ _ x
 
+/-- The radical-quotient isometry sends the `bourbakiNode i`-th affine simple root to the `i`-th
+finite simple root. -/
+theorem radicalQuotientIsometry_mk_single_bourbakiNode (ht : t.Valid)
+    (i : Fin t.finiteType.rank) :
+    radicalQuotientIsometry ht (Submodule.Quotient.mk (Pi.single (t.bourbakiNode i) 1)) =
+      Pi.single i 1 := by
+  rw [radicalQuotientIsometry_mk]
+  funext j
+  simp [Pi.single_apply, (bourbakiNode_injective ht).eq_iff,
+    (bourbakiNode_ne_affineNode ht i).symm]
+
 /-- The determinant of the radical quotient of the affine root lattice is the determinant of the
 Cartan matrix of the finite type it extends. -/
 theorem determinant_radicalQuotient_rootLattice (ht : t.Valid) :
@@ -521,6 +538,15 @@ theorem negRadicalQuotientIsometry_symm_apply (ht : t.Valid) (x : Fin t.finiteTy
       Submodule.Quotient.mk (Function.extend t.bourbakiNode x 0) :=
   radicalQuotientIsometryAux_symm_apply ht _ _ _ _ _ _ x
 
+/-- The negated radical-quotient isometry sends the `bourbakiNode i`-th affine simple root to the
+`i`-th finite simple root. -/
+theorem negRadicalQuotientIsometry_mk_single_bourbakiNode (ht : t.Valid)
+    (i : Fin t.finiteType.rank) :
+    negRadicalQuotientIsometry ht (Submodule.Quotient.mk (Pi.single (t.bourbakiNode i) 1)) =
+      Pi.single i 1 := by
+  simpa only [negRadicalQuotientIsometry_mk, radicalQuotientIsometry_mk] using
+    radicalQuotientIsometry_mk_single_bourbakiNode ht i
+
 /-- The radical quotient of the negated affine root lattice is negative definite. -/
 theorem isNegDef_radicalQuotient_neg_rootLattice (ht : t.Valid) :
     (-t.rootLattice).radicalQuotient.IsNegDef :=
@@ -533,6 +559,39 @@ theorem discriminant_radicalQuotient_neg_rootLattice (ht : t.Valid) :
     (-t.rootLattice).radicalQuotient.discriminant = t.finiteType.cartanMatrix.det.natAbs := by
   rw [(negRadicalQuotientIsometry ht).discriminant_eq, discriminant_neg, discriminant_def,
     DynkinType.determinant_rootLattice]
+
+/-- The finite root lattice underlying affine `Aₘ` is isometric to the zero-sum coordinate
+lattice `Aₘ`. -/
+noncomputable def finiteTypeAIsometryZeroSum (m : ℕ) :
+    Isometry ((A m).finiteType.rootLattice (A m).isSimplyLaced_finiteType)
+      (zeroSumLattice m) :=
+  (Isometry.ofEq (DynkinType.rootLattice_A m (A m).isSimplyLaced_finiteType)).trans
+    (typeAIsometryZeroSumLattice m)
+
+/-- The isometry from the finite root lattice of affine `Aₘ` to the zero-sum coordinate model
+acts by `typeAIsometryZeroSumLattice`. -/
+@[simp]
+theorem finiteTypeAIsometryZeroSum_apply (m : ℕ) (x : Fin m → ℚ) :
+    finiteTypeAIsometryZeroSum m x = typeAIsometryZeroSumLattice m x :=
+  by
+    -- Fix the intermediate isometry explicitly because its source uses the Dynkin rank.
+    let h := DynkinType.rootLattice_A m (A m).isSimplyLaced_finiteType
+    exact (Isometry.trans_apply (Isometry.ofEq h) (typeAIsometryZeroSumLattice m) x).trans
+      (congrArg (typeAIsometryZeroSumLattice m) (Isometry.ofEq_apply h x))
+
+/-- The negated affine type-A quotient followed by the zero-sum isometry sends affine node
+`i.succ` to the simple root `eᵢ - eᵢ₊₁`. -/
+theorem negRadicalQuotientIsometry_trans_finiteTypeAIsometryZeroSum_mk_single {m : ℕ}
+    (ht : (A m).Valid) (i : Fin m) :
+    ((negRadicalQuotientIsometry ht).trans ((finiteTypeAIsometryZeroSum m).smul (-1)))
+      (Submodule.Quotient.mk (Pi.single i.succ 1)) = zeroSumSimpleRoot m i := by
+  have hnode : (A m).bourbakiNode i = i.succ := congrFun (bourbakiNode_A m) i
+  have hsingle : (Pi.single i 1 : Fin m → ℚ) = typeASimpleRoot m i := by
+    simp only [typeASimpleRoot_eq_basisFun, Pi.basisFun_apply]
+  -- The scaled quotient and the underlying lattice have definitionally equal carriers.
+  erw [Isometry.trans_apply, Isometry.smul_apply, ← hnode,
+    negRadicalQuotientIsometry_mk_single_bourbakiNode ht i, finiteTypeAIsometryZeroSum_apply,
+    hsingle, typeAIsometryZeroSumLattice_typeASimpleRoot]
 
 /-! ### Examples
 

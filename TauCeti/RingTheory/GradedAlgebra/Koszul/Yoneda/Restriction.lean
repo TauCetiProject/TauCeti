@@ -28,7 +28,7 @@ public noncomputable section
 namespace TauCeti.InternalGrading
 
 open GradedModuleCat CategoryTheory MulOpposite _root_.DirectSum
-open scoped FirstLetter
+open scoped DegreeZeroRight
 
 universe u v
 variable {k : Type v} {A : Type u} [CommRing k] [Ring A] [Algebra k A]
@@ -52,7 +52,7 @@ private theorem mem_relation_iff (z : G.firstLetterStrand 1) :
   (RelativeQuadraticAlgebra.mem_rightRelations_iff _ z).trans (G.mem_degreeTwoRelations_iff z)
 
 /-- Restrict the action on the kernel from the opposite algebra to its degree-zero subring. -/
-local instance syzygyRight : Module S₀ᵐᵒᵖ L := FirstLetter.rightBaseModule G L
+local instance syzygyRight : Module S₀ᵐᵒᵖ L := DegreeZeroRight.rightBaseModule G L
 
 private def relationInclusion : R →ₗ[S₀ᵐᵒᵖ] L where
   toFun r := G.quadraticSyzygy ⟨r.val, (mem_relation_iff G r.val).1 r.prop⟩
@@ -61,26 +61,27 @@ private def relationInclusion : R →ₗ[S₀ᵐᵒᵖ] L where
     -- The kernel inherits addition from the induced module.
     change (G.quadraticSyzygy _).val = (G.quadraticSyzygy _).val + (G.quadraticSyzygy _).val
     simp only [G.quadraticSyzygy_val]
-    exact (G.firstLetterInclusion 1).map_add r.val s.val
+    exact (RightInduced.inclusion G (G.piece 1) 1).map_add r.val s.val
   map_smul' b r := by
     apply Subtype.ext
     -- The restricted action on the kernel multiplies by the same scalar in the algebra.
     change (G.quadraticSyzygy _).val = op b.unop.val • (G.quadraticSyzygy _).val
     rw [G.quadraticSyzygy_val, G.quadraticSyzygy_val]
-    exact G.firstLetterInclusion_op_smul b r.val
+    exact RightInduced.inclusion_op_smul G (G.piece 1) b r.val
 
 private theorem relationInclusion_injective : Function.Injective (relationInclusion G) := by
   intro r s h
   have he := congrArg (fun x : L => x.val) h
   simp only [relationInclusion, LinearMap.coe_mk, AddHom.coe_mk, G.quadraticSyzygy_val] at he
   apply Subtype.ext
-  rw [← G.firstLetterProjection_inclusion 1 r.val, he, G.firstLetterProjection_inclusion]
+  rw [← RightInduced.projection_inclusion G (G.piece 1) 1 r.val, he,
+    RightInduced.projection_inclusion G (G.piece 1)]
 
 private def relationPart (x : L) : R :=
-  ⟨G.firstLetterProjection 1 (π₂ x).val, by
+  ⟨RightInduced.projection G (G.piece 1) 1 (π₂ x).val, by
     obtain ⟨z, hz, he⟩ := (G.mem_kernelObj_firstPresentationMap_piece_iff 1 (π₂ x)).1
       (homogeneousComponent_mem _ _ _)
-    rw [← he, G.firstLetterProjection_inclusion]
+    rw [← he, RightInduced.projection_inclusion G (G.piece 1)]
     exact (mem_relation_iff G z).2 hz⟩
 
 private theorem relationInclusion_relationPart (x : L) :
@@ -90,7 +91,7 @@ private theorem relationInclusion_relationPart (x : L) :
   apply Subtype.ext
   simp only [relationInclusion, LinearMap.coe_mk, AddHom.coe_mk, G.quadraticSyzygy_val,
     relationPart]
-  rw [← he, G.firstLetterProjection_inclusion]
+  rw [← he, RightInduced.projection_inclusion G (G.piece 1)]
 
 variable (hn : ∀ p < 0, G.piece p = ⊥)
 
@@ -103,7 +104,7 @@ private theorem relationPart_smul (a : Aᵐᵒᵖ) (x : L) :
     (fun _ => G.kernelObj_firstPresentationMap_piece_eq_bot_of_lt hn)
   apply relationInclusion_injective G
   rw [map_smul, relationInclusion_relationPart, relationInclusion_relationPart,
-    h, FirstLetter.rightBaseModule_smul, unop_op]
+    h, DegreeZeroRight.rightBaseModule_smul, unop_op]
   congr 1
   exact unop_injective (G.unop_decompose_opposite 0 a)
 
@@ -156,7 +157,7 @@ private def restrictRelation (g : L ⟶ Y₂) : R →ₗ[S₀ᵐᵒᵖ] S₀ whe
   map_smul' b r := by
     apply (G.rightHeadCoordinate hn).injective
     rw [LinearEquiv.apply_symm_apply, (relationInclusion G).map_smul,
-      FirstLetter.rightBaseModule_smul,
+      DegreeZeroRight.rightBaseModule_smul,
       g.hom.map_smul, RingHom.id_apply, MulOpposite.smul_eq_mul_unop, G.rightHeadCoordinate_mul,
       LinearEquiv.apply_symm_apply]
 

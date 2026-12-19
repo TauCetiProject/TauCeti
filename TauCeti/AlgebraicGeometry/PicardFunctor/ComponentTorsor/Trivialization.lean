@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.AlgebraicGeometry.PicardFunctor.Degree.Translation
 public import TauCeti.AlgebraicGeometry.PicardFunctor.Period
 
 /-!
@@ -62,20 +63,9 @@ section Trivialization
 variable {f d} (x : 𝟙_ (Over S) ⟶ picardComponent f d)
 
 /-- The **trivialisation of `Picᵈ_{X/S}` by a section** `x` over `S`: the isomorphism
-`a ↦ a + x` from `Pic⁰_{X/S}` onto `Picᵈ_{X/S}`, the orbit morphism of `x` for the action of
-`Pic⁰_{X/S}` by tensor product of line-bundle classes. -/
+`a ↦ a + x` from `Pic⁰_{X/S}` onto `Picᵈ_{X/S}`, obtained by translating by the class of `x`. -/
 def picardComponentTrivialization : picardComponent f 0 ≅ picardComponent f d :=
-  asIso (orbitMap (picardComponent f 0) x)
-
-theorem picardComponentTrivialization_hom :
-    (picardComponentTrivialization x).hom = orbitMap (picardComponent f 0) x := by
-  rw [picardComponentTrivialization, asIso_hom]
-
-/-- The trivialisation of `Picᵈ_{X/S}` by a section `x` is equivariant for the action of
-`Pic⁰_{X/S}`. -/
-instance isModHom_picardComponentTrivialization_hom :
-    IsModHom (picardComponent f 0) (picardComponentTrivialization x).hom :=
-  isModHom_orbitMap _ (picardComponentSMul_zero f) x
+  picardComponentTranslateIso f 0 d (zero_add d) ((picardComponentRepresentableBy f d).homEquiv x)
 
 -- Not `@[simp]`, like the other `(picardComponentRepresentableBy f d).homEquiv` lemmas in
 -- `ComponentTorsor/Basic.lean`: `simp` rewrites the type of the sections of `Picᵈ_{X/S}` by
@@ -89,8 +79,29 @@ theorem picardComponentRepresentableBy_homEquiv_comp_picardComponentTrivializati
         (a ≫ (picardComponentTrivialization x).hom)).val =
       ((picardComponentRepresentableBy f 0).homEquiv a).val +
         ((picardComponentRepresentableBy f d).homEquiv (toUnit T ≫ x)).val := by
-  rw [picardComponentTrivialization_hom, comp_orbitMap,
+  rw [picardComponentTrivialization,
+    picardComponentRepresentableBy_homEquiv_comp_picardComponentTranslateIso_hom,
+    relativePicardDegreeTranslateIso_hom_app_val,
+    (picardComponentRepresentableBy f d).homEquiv_comp]
+  have hT : Over.mkIdTerminal.from T = toUnit T := Over.mkIdTerminal.hom_ext _ _
+  simp only [unop_op, hT, Subfunctor.toFunctor_map, TypeCat.ofHom_apply]
+
+/-- Translation by `x` from the degree-zero component is the orbit morphism of `x`. -/
+theorem picardComponentTrivialization_hom :
+    (picardComponentTrivialization x).hom = orbitMap (picardComponent f 0) x := by
+  apply (picardComponentRepresentableBy f d).homEquiv.injective
+  apply Subtype.ext
+  rw [← Category.id_comp (picardComponentTrivialization x).hom,
+    picardComponentRepresentableBy_homEquiv_comp_picardComponentTrivialization_hom_val,
+    ← Category.id_comp (orbitMap (picardComponent f 0) x), comp_orbitMap,
     picardComponentRepresentableBy_homEquiv_smul_val]
+
+/-- The trivialisation of `Picᵈ_{X/S}` by a section `x` is equivariant for the action of
+`Pic⁰_{X/S}`. -/
+instance isModHom_picardComponentTrivialization_hom :
+    IsModHom (picardComponent f 0) (picardComponentTrivialization x).hom := by
+  rw [picardComponentTrivialization_hom]
+  exact isModHom_orbitMap _ (picardComponentSMul_zero f) x
 
 /-- The trivialisation of `Picᵈ_{X/S}` by a section `x` sends the unit section of `Pic⁰_{X/S}`
 to `x`. Not `@[simp]`: `simp` unfolds the unit section `η` of `Pic⁰_{X/S}` through its
