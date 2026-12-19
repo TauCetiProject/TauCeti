@@ -52,7 +52,7 @@ theorem isHorn_empty : (∅ : Clause V).IsHorn := by
 
 /-- A singleton clause is Horn. -/
 @[simp]
-theorem isHorn_singleton (l : Std.Sat.Literal V) : ({l} : Clause V).IsHorn := by
+theorem isHorn_singleton (l : Literal V) : ({l} : Clause V).IsHorn := by
   refine isHorn_iff.mpr ?_
   intro v w hv hw
   exact congrArg Prod.fst ((Finset.mem_singleton.mp hv).trans
