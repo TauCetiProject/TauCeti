@@ -163,11 +163,7 @@ theorem mpullback_graph_exactPrequantumConnectionForm (g : C^∞⟮I, M; 𝓡 1,
     SmoothForm.mpullback_id, LinearMap.id_apply]
   congr 1
   -- On `dt`, this is the Maurer–Cartan form of the circle along `g`.
-  refine SmoothBundleForm.ext_eval₁ fun x v ↦ ?_
-  simp only [SmoothForm.coe_mapCoeff, RoughForm.mapCoeff_apply]
-  rw [SmoothForm.mpullback_apply_one, ContMDiffMap.leftMaurerCartanForm_apply_mfderiv_circle]
-  exact (DFunLike.congr_fun (ContinuousLinearMap.toSpanSingleton_apply_map_one ℝ _ :
-    ι₁ = mfderiv 𝓘(ℝ) (𝓡 1) Circle.exp 0) _).symm
+  rw [g.mpullback_leftMaurerCartanForm_circle, coe_circleGroupLieAlgebraEquiv_symm]
 
 variable {θ ℏ} in
 /-- **The principal potential.** Along the unit section `x ↦ (x, 1)`, the exact prequantum
@@ -193,10 +189,7 @@ theorem gaugeCurvature_exactPrequantumConnectionForm {β : 𝔲₁ →L[ℝ] �
       SmoothForm.mpullback (ManifoldTotalSpace.proj Circle (Bundle.Trivial M Circle))
         (ManifoldTotalSpace.contMDiff_proj ∞ Circle (Bundle.Trivial M Circle) I (𝓡 1))
         (SmoothForm.mapCoeff ι₁ (ℏ⁻¹ • σ)) := by
-  have hβ0 : β = 0 := ContinuousLinearMap.ext fun a ↦ ContinuousLinearMap.ext fun b ↦
-    (hβ a b).trans (trivial_lie_zero (GroupLieAlgebra (𝓡 1) Circle)
-      (GroupLieAlgebra (𝓡 1) Circle) a b)
-  subst hβ0
+  obtain rfl := Lie.eq_zero_of_forall_eq_lie_of_isMulCommutative hβ
   have htriv := PrincipalBundle.gaugeCurvature_trivialConnectionForm (B := M) (IB := I) hβ
   rw [gaugeCurvature_zero_bracket] at htriv
   rw [gaugeCurvature_zero_bracket, exactPrequantumConnectionForm_def, map_sub, htriv,

@@ -46,6 +46,8 @@ rotations of the phase space of a planar mechanical system.
   `ι_* ξ = Im (ι_* ξ) i`, so `ξ` generates the vector field `v ↦ Im (ι_* ξ) • i v`.
 * `TauCeti.mfderiv_circleExp_imCircleLieAlgebra`: `ξ = Im (ι_* ξ) ξ₀` for the generator `ξ₀` of
   `t ↦ exp (t i)`, so the Lie algebra of the circle is the line spanned by `ξ₀`.
+* `TauCeti.circleGroupLieAlgebraEquiv`: the linear isomorphism `ξ ↦ Im (ι_* ξ)` from the Lie
+  algebra of the circle onto `ℝ`, with inverse `t ↦ t ξ₀`.
 * `TauCeti.InfinitesimalAction.orbitTangent_fundamental_circle`,
   `TauCeti.InfinitesimalAction.finrank_orbitTangent_fundamental_circle`: the orbit tangent space
   at `v` is the real span of `i v`, a line when `v ≠ 0`.
@@ -164,13 +166,65 @@ theorem mvfderiv_coe_circle_eq_smul_I (ξ : GroupLieAlgebra (𝓡 1) Circle) :
 
 /-- **The generator spans the Lie algebra of the circle.** Every element `ξ` of the Lie algebra of
 the circle is `Im (ι_* ξ)` times the generator of `t ↦ exp (t i)`, so `t ↦ t ξ₀` and
-`TauCeti.imCircleLieAlgebra` are inverse linear isomorphisms between `ℝ` and the Lie algebra. -/
+`TauCeti.imCircleLieAlgebra` are inverse linear isomorphisms between `ℝ` and the Lie algebra
+(`TauCeti.circleGroupLieAlgebraEquiv`). -/
 theorem mfderiv_circleExp_imCircleLieAlgebra (ξ : GroupLieAlgebra (𝓡 1) Circle) :
     mfderiv 𝓘(ℝ) (𝓡 1) Circle.exp 0 (imCircleLieAlgebra ξ) = ξ := by
   -- Both sides are tangent vectors at `1`; compare their images in `ℂ`.
   refine injective_mvfderiv_subtypeVal_sphere (E := ℂ) (n := 1) (1 : Circle) ?_
   refine (mvfderiv_coe_mfderiv_circleExp_apply _).trans ?_
+  -- The goal reads `imCircleLieAlgebra ξ` as a tangent vector of `ℝ` and `ξ` as a tangent vector
+  -- of the circle, so `rw [Complex.real_smul]` does not match it syntactically. The empty
+  -- ascription elaborates the chain against the goal up to these definitional identifications.
   exact ((Complex.real_smul ..).symm.trans (mvfderiv_coe_circle_eq_smul_I ξ).symm :)
+
+/-- The map `t ↦ t ξ₀`, for the generator `ξ₀` of `t ↦ exp (t i)`, is the derivative of
+`Circle.exp` at `0`. The tangent space of `ℝ` at `0` is `ℝ`, and the tangent space of the circle at
+`exp 0 = 1` is its Lie algebra, whose model space is `EuclideanSpace ℝ (Fin 1)`; both
+identifications hold by definition, which is what lets the two sides be compared. -/
+theorem toSpanSingleton_mfderiv_circleExp_one :
+    ContinuousLinearMap.toSpanSingleton ℝ (M₁ := EuclideanSpace ℝ (Fin 1))
+        (mfderiv 𝓘(ℝ) (𝓡 1) Circle.exp 0 (1 : ℝ)) =
+      mfderiv 𝓘(ℝ) (𝓡 1) Circle.exp 0 :=
+  ContinuousLinearMap.toSpanSingleton_apply_map_one ℝ _
+
+/-- **The Lie algebra of the circle is the real line.** The coordinate `ξ ↦ Im (ι_* ξ)`
+(`TauCeti.imCircleLieAlgebra`) is a linear isomorphism from the Lie algebra of the circle onto `ℝ`,
+with inverse `t ↦ t ξ₀` for the generator `ξ₀` of `t ↦ exp (t i)`. It is stated on the model
+space `EuclideanSpace ℝ (Fin 1)` of `GroupLieAlgebra (𝓡 1) Circle`, the coefficient space of the
+Lie-algebra-valued forms, so that it can change the coefficients of forms. -/
+def circleGroupLieAlgebraEquiv : EuclideanSpace ℝ (Fin 1) ≃L[ℝ] ℝ :=
+  .ofContinuousLinearMap (LinearMap.toContinuousLinearMap imCircleLieAlgebra)
+    (ContinuousLinearMap.toSpanSingleton ℝ (M₁ := EuclideanSpace ℝ (Fin 1))
+      (mfderiv 𝓘(ℝ) (𝓡 1) Circle.exp 0 (1 : ℝ)))
+    -- `t ξ₀` has coordinate `t`, since `ξ₀` has coordinate `1`.
+    (ContinuousLinearMap.ext_ring <|
+      (congrArg imCircleLieAlgebra (one_smul ℝ (mfderiv 𝓘(ℝ) (𝓡 1) Circle.exp 0 (1 : ℝ)))).trans
+        imCircleLieAlgebra_mfderiv_circleExp)
+    (ContinuousLinearMap.ext fun ξ ↦
+      (DFunLike.congr_fun toSpanSingleton_mfderiv_circleExp_one (imCircleLieAlgebra ξ)).trans
+        (mfderiv_circleExp_imCircleLieAlgebra ξ))
+
+/-- The coordinate of `ξ` in the Lie algebra of the circle is `Im (ι_* ξ)`. -/
+@[simp]
+theorem circleGroupLieAlgebraEquiv_apply (ξ : GroupLieAlgebra (𝓡 1) Circle) :
+    circleGroupLieAlgebraEquiv ξ = imCircleLieAlgebra ξ :=
+  (rfl)
+
+/-- The element of the Lie algebra of the circle with coordinate `t` is `t ξ₀`, for the generator
+`ξ₀` of `t ↦ exp (t i)`. -/
+@[simp]
+theorem circleGroupLieAlgebraEquiv_symm_apply (t : ℝ) :
+    circleGroupLieAlgebraEquiv.symm t = t • mfderiv 𝓘(ℝ) (𝓡 1) Circle.exp 0 (1 : ℝ) :=
+  (rfl)
+
+/-- As a continuous linear map, the inverse of the coordinate of the Lie algebra of the circle is
+`t ↦ t ξ₀`, for the generator `ξ₀` of `t ↦ exp (t i)`. -/
+theorem coe_circleGroupLieAlgebraEquiv_symm :
+    (circleGroupLieAlgebraEquiv.symm : ℝ →L[ℝ] EuclideanSpace ℝ (Fin 1)) =
+      ContinuousLinearMap.toSpanSingleton ℝ (M₁ := EuclideanSpace ℝ (Fin 1))
+        (mfderiv 𝓘(ℝ) (𝓡 1) Circle.exp 0 (1 : ℝ)) :=
+  (rfl)
 
 /-- **The fundamental vector fields of the circle are rotations.** The element `ξ` of the Lie
 algebra of the circle generates the vector field `v ↦ Im (ι_* ξ) • i v` on a complex normed

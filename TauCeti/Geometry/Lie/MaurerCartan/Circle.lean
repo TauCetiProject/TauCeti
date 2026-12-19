@@ -31,7 +31,8 @@ gauge transformations with values in the circle, or in a central circle of a lar
 
 * `ContMDiffMap.leftMaurerCartanForm_apply_mfderiv_circle`: `θ (dw (v)) = d(exp)_0 (λ_w (v))`.
 * `ContMDiffMap.mpullback_leftMaurerCartanForm_circle`: as forms, `w^* θ = λ_w ξ` for the
-  generator `ξ = d(exp)_0 (1)`.
+  generator `ξ = d(exp)_0 (1)`, that is `λ_w` read in the Lie algebra through
+  `TauCeti.circleGroupLieAlgebraEquiv`.
 
 ## References
 
@@ -97,15 +98,14 @@ theorem leftMaurerCartanForm_apply_mfderiv_circle (w : C^∞⟮IM, M; 𝓡 1, Ci
 `w⁻¹ dw = i λ_w`, times the generator `ξ` of `t ↦ exp (i t)`. -/
 theorem mpullback_leftMaurerCartanForm_circle (w : C^∞⟮IM, M; 𝓡 1, Circle⟯) :
     SmoothForm.mpullback w w.contMDiff (leftMaurerCartanForm (𝓡 1) Circle) =
-      SmoothForm.mapCoeff (ContinuousLinearMap.toSpanSingleton ℝ (M₁ := EuclideanSpace ℝ (Fin 1))
-        (mfderiv 𝓘(ℝ) (𝓡 1) Circle.exp 0 (1 : ℝ))) w.circleLogDeriv := by
+      SmoothForm.mapCoeff
+        (TauCeti.circleGroupLieAlgebraEquiv.symm : ℝ →L[ℝ] EuclideanSpace ℝ (Fin 1))
+        w.circleLogDeriv := by
+  rw [TauCeti.coe_circleGroupLieAlgebraEquiv_symm]
   refine SmoothBundleForm.ext_eval₁ fun y v ↦ ?_
   simp only [SmoothForm.coe_mapCoeff, RoughForm.mapCoeff_apply]
   rw [SmoothForm.mpullback_apply_one, w.leftMaurerCartanForm_apply_mfderiv_circle]
-  exact (DFunLike.congr_fun (ContinuousLinearMap.toSpanSingleton_apply_map_one ℝ _ :
-    ContinuousLinearMap.toSpanSingleton ℝ (M₁ := EuclideanSpace ℝ (Fin 1))
-        (mfderiv 𝓘(ℝ) (𝓡 1) Circle.exp 0 (1 : ℝ)) =
-      mfderiv 𝓘(ℝ) (𝓡 1) Circle.exp 0) _).symm
+  exact (DFunLike.congr_fun TauCeti.toSpanSingleton_mfderiv_circleExp_one _).symm
 
 end ContMDiffMap
 
