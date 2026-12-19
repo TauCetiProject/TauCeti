@@ -150,6 +150,25 @@ theorem continuous_atomInformation_ofReal :
       rw [← log_lt_iff_lt_exp hq0] at hq
       linarith
 
+open Filter Topology in
+/-- Atom information is continuous, including at mass zero.
+It vanishes on the interval from one to infinity. -/
+theorem continuous_atomInformation : Continuous atomInformation := by
+  refine continuous_iff_continuousAt.mpr fun p ↦ ?_
+  by_cases hp : p = ∞
+  · subst p
+    have hc : ContinuousAt (fun _ : ℝ≥0∞ ↦ (0 : ℝ≥0∞)) ∞ := continuousAt_const
+    apply hc.congr
+    filter_upwards [lt_mem_nhds ENNReal.one_lt_top] with q hq
+    rw [atomInformation_of_ne_zero (zero_lt_one.trans hq).ne']
+    by_cases htop : q = ∞
+    · simp [htop]
+    have h : 1 ≤ q.toReal := by simpa using ENNReal.toReal_mono htop hq.le
+    exact (ENNReal.ofReal_of_nonpos (neg_nonpos.mpr (Real.log_nonneg h))).symm
+  apply (continuous_atomInformation_ofReal.continuousAt.comp (ENNReal.continuousAt_toReal hp)).congr
+  filter_upwards [gt_mem_nhds (lt_top_iff_ne_top.mpr hp)] with q hq
+  exact congrArg atomInformation (ENNReal.ofReal_toReal hq.ne)
+
 /-- For `p ≥ 0`, `p` times the information of `p` is `negMulLog p`. -/
 theorem ofReal_mul_atomInformation_ofReal {p : ℝ} (hp : 0 ≤ p) :
     ENNReal.ofReal p * atomInformation (ENNReal.ofReal p) = ENNReal.ofReal (negMulLog p) := by
@@ -189,6 +208,11 @@ noncomputable def conditionalLabelEntropy (μ : Measure X) [IsFiniteMeasure μ] 
 theorem conditionalLabelEntropy_def (a : X → Y) (b : X → Z) :
     conditionalLabelEntropy μ a b = ∫⁻ x, atomInformation (condDistrib a b μ (b x) {a x}) ∂μ :=
   (rfl)
+
+/-- Every pair of labels on the empty space has zero conditional entropy. -/
+@[simp] theorem conditionalLabelEntropy_of_isEmpty [IsEmpty X] (a : X → Y) (b : X → Z) :
+    conditionalLabelEntropy μ a b = 0 := by
+  simp [conditionalLabelEntropy_def, Measure.eq_zero_of_isEmpty μ]
 
 /-- The information of the atom `{a x}` under the conditional distribution of `a` given `b = b x`,
 the integrand of `conditionalLabelEntropy`, is almost everywhere measurable in `x`. -/
