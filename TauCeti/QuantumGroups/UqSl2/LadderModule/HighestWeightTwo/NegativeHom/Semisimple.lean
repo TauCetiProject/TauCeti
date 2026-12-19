@@ -388,8 +388,8 @@ theorem semisimple_lifting (hr : q ^ 2 = -1)
     {N P : Type*} [AddCommGroup N] [AddCommGroup P]
     [Module (Module.End (UqSl2 q) (LadderModule q 2 1))ᵐᵒᵖ N]
     [Module (Module.End (UqSl2 q) (LadderModule q 2 1))ᵐᵒᵖ P]
-    (f : (LadderModule q 2 1 →ₗ[UqSl2 q] LadderModule q 0 (-1)) →ₗ[
-      (Module.End (UqSl2 q) (LadderModule q 2 1))ᵐᵒᵖ] N) (hf : Function.Surjective f)
+    (f : (LadderModule q 2 1 →ₗ[UqSl2 q] LadderModule q 0 (-1))
+      →ₗ[(Module.End (UqSl2 q) (LadderModule q 2 1))ᵐᵒᵖ] N) (hf : Function.Surjective f)
     (g : P →ₗ[(Module.End (UqSl2 q) (LadderModule q 2 1))ᵐᵒᵖ] N) :
     ∃ h : P →ₗ[(Module.End (UqSl2 q) (LadderModule q 2 1))ᵐᵒᵖ]
       (LadderModule q 2 1 →ₗ[UqSl2 q] LadderModule q 0 (-1)), f.comp h = g ∧
@@ -477,7 +477,7 @@ theorem rootLine_source_action
     (x • rootLineCharacterEquiv q hr z hz c).val =
       (sourceScalarEquiv q (by rw [hr]; norm_num) x.unop * c) •
         (coordinateEquiv q hr).symm z := by
-  let instCharacter := (characterModule q (by rw [hr]; norm_num))
+  let := (characterModule q (by rw [hr]; norm_num))
   rw [← LinearEquiv.map_smul, rootLine_character_apply]
   rfl
 
@@ -510,8 +510,7 @@ theorem simple_submodule_equivalence
 /-- Every arbitrary line map respects actual source precomposition on its native Hom vector. -/
 theorem line_map_source
     (z w : Fin 2 → ℂ)
-    (f : rootLine q hr z →ₗ[
-      (Module.End (UqSl2 q) (LadderModule q 2 1))ᵐᵒᵖ]
+    (f : rootLine q hr z →ₗ[(Module.End (UqSl2 q) (LadderModule q 2 1))ᵐᵒᵖ]
       rootLine q hr w)
     (x : (Module.End (UqSl2 q) (LadderModule q 2 1))ᵐᵒᵖ)
     (v : rootLine q hr z) :

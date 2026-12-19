@@ -133,7 +133,7 @@ theorem moduleEnd_matrix_action (hr : q ^ 2 = -1)
     coordinateEquiv q hr (T h) =
       (rootModuleEndMatrixEquiv q hr T).mulVec
         (coordinateEquiv q hr h) := by
-  letI : Fact (q ^ 2 ≠ 1) := ⟨by rw [hr]; norm_num⟩
+  let : Fact (q ^ 2 ≠ 1) := ⟨by rw [hr]; norm_num⟩
   change coordinateEquiv q hr (T h) =
     (moduleEndMatrixEquiv q hr T).mulVec (coordinateEquiv q hr h)
   let E := coordinateEquiv q hr
