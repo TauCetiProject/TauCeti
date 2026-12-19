@@ -85,7 +85,7 @@ private theorem eval_lineRestriction (p : MvPolynomial (Fin n) ℝ)
     (η ζ : EuclideanSpace ℝ (Fin n)) (u : ℝ) :
     (lineRestriction p η ζ).eval u = MvPolynomial.eval (fun i ↦ (ζ + u • η) i) p := by
   rw [lineRestriction, MvPolynomial.eval_aeval_C_add_C_mul_X]
-  congr 1
+  rw [WithLp.ofLp_add, WithLp.ofLp_smul]
 
 /-- The **axial profile** `∑_{j ≡ l (2)} g_j tʲ (1 - t²)^{(l - j)/2}` of `p`, where `g_j` are
 the coefficients of the restriction of `p` to the line `ζ + u η`. -/
@@ -256,7 +256,7 @@ private theorem eq_smul_zonalHarmonic_of_eval_eq (hn : 2 ≤ n) (hη : ‖η‖ 
       (MvPolynomial.normSq (Fin n) ℝ - linearForm η ^ 2) = 0 := by
     refine MvPolynomial.funext fun x ↦ ?_
     obtain ⟨y, rfl⟩ : ∃ y : EuclideanSpace ℝ (Fin n), (fun i ↦ y i) = x :=
-      ⟨WithLp.toLp 2 x, rfl⟩
+      ⟨WithLp.toLp 2 x, WithLp.ofLp_toLp 2 x⟩
     simp only [map_mul, map_sub, map_pow, MvPolynomial.smul_eval, MvPolynomial.eval_normSq,
       eval_linearForm, map_zero, ← EuclideanSpace.real_norm_sq_eq]
     by_cases hy : ⟪η, y⟫_ℝ ^ 2 < ‖y‖ ^ 2
