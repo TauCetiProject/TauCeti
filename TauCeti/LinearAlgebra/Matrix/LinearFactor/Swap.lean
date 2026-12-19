@@ -91,18 +91,17 @@ theorem factorSwap_def (X Y : Matrix n n K) :
 @[simp] theorem factorSwap_snd (X Y : Matrix n n K) :
     (factorSwap X Y).2 = Y - (sylvesterSol Y X)⁻¹ := (rfl)
 
-private noncomputable def swapUnit {X Y : Matrix n n K} (h : CanSwap X Y) : (Matrix n n K)ˣ :=
-  nonsingInvUnit (sylvesterSol Y X) (isUnit_iff_ne_zero.2 h.det_sylvesterSol_ne_zero)
-
--- The value of nonsingInvUnit is the given matrix. The inverse projection then follows
--- from Matrix.coe_units_inv without another swap-specific lemma.
-@[simp] private theorem coe_swapUnit {X Y : Matrix n n K} (h : CanSwap X Y) :
-    (swapUnit h : Matrix n n K) = sylvesterSol Y X := (rfl)
-
 /-- The normalized Sylvester solution is invertible on the swap domain. -/
 theorem CanSwap.isUnit_sylvesterSol {X Y : Matrix n n K} (h : CanSwap X Y) :
     IsUnit (sylvesterSol Y X) :=
-  coe_swapUnit h ▸ (swapUnit h).isUnit
+  (isUnit_iff_isUnit_det _).2 (isUnit_iff_ne_zero.2 h.det_sylvesterSol_ne_zero)
+
+private noncomputable def swapUnit {X Y : Matrix n n K} (h : CanSwap X Y) : (Matrix n n K)ˣ :=
+  h.isUnit_sylvesterSol.unit
+
+@[simp] private theorem coe_swapUnit {X Y : Matrix n n K} (h : CanSwap X Y) :
+    (swapUnit h : Matrix n n K) = sylvesterSol Y X :=
+  h.isUnit_sylvesterSol.unit_spec
 
 private theorem swapUnit_spec {X Y : Matrix n n K} (h : CanSwap X Y) :
     Y * (swapUnit h : Matrix n n K) - (swapUnit h : Matrix n n K) * X = 1 := by
