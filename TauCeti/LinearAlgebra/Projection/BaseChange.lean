@@ -21,8 +21,20 @@ base change of the projection onto `p` is the identity on `p_A` and zero on `q_A
 `M_A` with coordinates `(a, z)` in the base change of the basis `(u₁, u₂)` of `M` is the sum of the
 points of `p_A` and `q_A` with coordinates `a` and `z`.
 
+For an idempotent endomorphism `e` of a module over a commutative semiring, scalar extension of the
+range of `e` is the range of the scalar extension of `e`. This needs neither flatness nor finite
+generation.
+
+## Main definitions
+
+* `LinearMap.idempotentRangeBaseChangeEquiv`: the equivalence
+  `B ⊗[A] range e ≃ₗ[B] range (e.baseChange B)` for an idempotent `e`.
+
 ## Main results
 
+* `LinearMap.idempotentRangeBaseChangeEquiv_apply` and
+  `LinearMap.idempotentRangeBaseChangeEquiv_symm_apply`: the two maps of that equivalence are the
+  scalar extensions of the inclusion of `range e` and of `e.rangeRestrict`.
 * `Submodule.baseChange_projectionOnto_baseChange_subtype`,
   `Submodule.baseChange_projectionOnto_baseChange_subtype_eq_zero`: the base change of the
   projection onto `p` along `q` is the identity on `p_A` and zero on `q_A` (simp lemmas, the base
@@ -34,6 +46,60 @@ points of `p_A` and `q_A` with coordinates `a` and `z`.
 -/
 
 public section
+
+namespace LinearMap
+
+open scoped TensorProduct
+
+variable {A M : Type*} [CommSemiring A] [AddCommMonoid M] [Module A M]
+  (e : M →ₗ[A] M) (B : Type*) [Semiring B] [Algebra A B]
+
+/-- For an idempotent endomorphism `e`, scalar extension to an `A`-algebra `B` gives the
+`B`-linear equivalence `B ⊗[A] range e ≃ₗ[B] range (e.baseChange B)`. The forward map is
+induced by the inclusion of `range e`. The inverse map is induced by `e.rangeRestrict`. -/
+def idempotentRangeBaseChangeEquiv (he : IsIdempotentElem e) :
+    B ⊗[A] range e ≃ₗ[B] range (e.baseChange B) := by
+  have hid : e.rangeRestrict ∘ₗ (range e).subtype = id :=
+    ext fun y ↦ Subtype.ext (((isProj_range_iff_isIdempotentElem e).2 he).map_id y y.property)
+  have hincl (x : B ⊗[A] M) :
+      (range e).subtype.baseChange B (e.rangeRestrict.baseChange B x) = e.baseChange B x := by
+    rw [← comp_apply, ← baseChange_comp, subtype_comp_rangeRestrict]
+  have hproj (x : B ⊗[A] range e) :
+      e.rangeRestrict.baseChange B ((range e).subtype.baseChange B x) = x := by
+    rw [← comp_apply, ← baseChange_comp, hid, baseChange_id, id_apply]
+  have hbase : IsIdempotentElem (e.baseChange B) := by
+    rw [IsIdempotentElem, ← baseChange_mul, he.eq]
+  refine LinearEquiv.ofLinearMap
+    (((range e).subtype.baseChange B).codRestrict (range (e.baseChange B)) fun x ↦
+      ⟨(range e).subtype.baseChange B x, by rw [← hincl, hproj]⟩)
+    (e.rangeRestrict.baseChange B ∘ₗ (range (e.baseChange B)).subtype) ?_ ?_
+  · refine ext fun y ↦ Subtype.ext ?_
+    exact (hincl y).trans (((isProj_range_iff_isIdempotentElem _).2 hbase).map_id y y.property)
+  · exact ext hproj
+
+/-- The forward map of `LinearMap.idempotentRangeBaseChangeEquiv` is the scalar extension of the
+inclusion of `range e`. -/
+@[simp]
+theorem idempotentRangeBaseChangeEquiv_apply (he : IsIdempotentElem e) (x : B ⊗[A] range e) :
+    (idempotentRangeBaseChangeEquiv e B he x : B ⊗[A] M) = (range e).subtype.baseChange B x :=
+  (rfl)
+
+/-- The forward map of `LinearMap.idempotentRangeBaseChangeEquiv` sends `b ⊗ₜ y` to
+`b ⊗ₜ (y : M)`. -/
+theorem idempotentRangeBaseChangeEquiv_apply_tmul (he : IsIdempotentElem e) (b : B)
+    (y : range e) :
+    (idempotentRangeBaseChangeEquiv e B he (b ⊗ₜ[A] y) : B ⊗[A] M) = b ⊗ₜ[A] (y : M) := by
+  simp
+
+/-- The inverse map of `LinearMap.idempotentRangeBaseChangeEquiv` is the scalar extension of
+`e.rangeRestrict`. -/
+@[simp]
+theorem idempotentRangeBaseChangeEquiv_symm_apply (he : IsIdempotentElem e)
+    (x : range (e.baseChange B)) :
+    (idempotentRangeBaseChangeEquiv e B he).symm x = e.rangeRestrict.baseChange B x :=
+  (rfl)
+
+end LinearMap
 
 open Module TensorProduct
 
