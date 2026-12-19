@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.Meromorphic.DifferenceEquation.NegativeSlope
 public import TauCeti.Analysis.Meromorphic.LaurentSeries.Matrix
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.Triangular
-import Mathlib.Data.Fintype.Order
+import TauCeti.Data.Int.Bounds
 import TauCeti.LinearAlgebra.Matrix.DegreeComponent.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Kronecker
 import TauCeti.LinearAlgebra.Matrix.Kronecker.Basic
@@ -390,12 +390,6 @@ private theorem slope_gap_induction {ι : Type*} (μ : ι → ℤ) (P : ι → �
     rcases slope_gap_step hij with h | h
     · exact ih i j h
     · exact step n ih i j h
-
-/-- A natural number bounds all differences of slopes on a finite index type. -/
-theorem exists_slope_gap_bound {ι : Type*} [Finite ι] (μ : ι → ℤ) :
-    ∃ N : ℕ, ∀ i j, μ j - μ i ≤ N := by
-  obtain ⟨N, hbound⟩ := Finite.exists_le fun p : ι × ι ↦ (μ p.2 - μ p.1).toNat
-  exact ⟨N, fun i j ↦ (Int.self_le_toNat _).trans (Int.ofNat_le.mpr (hbound (i, j)))⟩
 
 section NormalForm
 

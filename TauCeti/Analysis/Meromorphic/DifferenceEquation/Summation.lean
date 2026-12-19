@@ -10,6 +10,8 @@ public import TauCeti.Analysis.Meromorphic.DifferenceEquation.BlockEquation
 public import TauCeti.Analysis.Meromorphic.DifferenceEquation.PoleBound
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Block.Basic
 import TauCeti.Algebra.GroupWithZero.Basic
+import TauCeti.Data.Int.Bounds
+import TauCeti.LinearAlgebra.Matrix.Block
 import TauCeti.LinearAlgebra.Matrix.DegreeComponent.Basic
 import TauCeti.LinearAlgebra.Matrix.Diagonal
 import TauCeti.LinearAlgebra.Matrix.RaisesDegree
@@ -61,6 +63,13 @@ def scaleRowsBySlopeEval (μ : m → ℤ) (C : Matrix m m K) (z : K) : Matrix m 
 /-- Entrywise formula for `scaleRowsBySlopeEval`. -/
 @[simp] theorem scaleRowsBySlopeEval_apply (μ : m → ℤ) (C : Matrix m m K) (z : K) (i j : m) :
     scaleRowsBySlopeEval μ C z i j = C i j * z ^ (-μ i) := (rfl)
+
+/-- Slope scaling is left multiplication by the diagonal of negative slope powers. -/
+theorem scaleRowsBySlopeEval_eq_diagonal_mul [Fintype m] [DecidableEq m]
+    (μ : m → ℤ) (C : Matrix m m K) (z : K) :
+    scaleRowsBySlopeEval μ C z = diagonal (fun i ↦ z ^ (-μ i)) * C := by
+  ext i j
+  simp [mul_comm]
 
 /-- If `C` is block upper triangular for `μ`, then so is `scaleRowsBySlopeEval μ C z`. -/
 theorem blockTriangular_scaleRowsBySlopeEval (μ : m → ℤ) {C : Matrix m m K}
@@ -136,16 +145,13 @@ theorem coe_sum_smul_coordinate_zpow {𝕜 ι : Type*} [NontriviallyNormedField 
     ((∑ r ∈ s, u r • meromorphicGerms.coordinate (0 : 𝕜) ^ (n r) :
         meromorphicGerms 𝕜 0) : Filter.Germ (𝓝[≠] (0 : 𝕜)) 𝕜) =
       ↑(fun z : 𝕜 ↦ ∑ r ∈ s, u r * z ^ (n r)) := by
-  classical
-  induction s using Finset.induction_on with
-  | empty =>
-    simp only [Finset.sum_empty, ZeroMemClass.coe_zero]
-    exact Filter.Germ.coe_zero.symm
-  | insert a s ha ih =>
-    rw [Finset.sum_insert ha, Subring.coe_add, coe_meromorphicGerms_smul_coordinate_zpow, ih,
-      ← Filter.Germ.coe_add]
-    exact Filter.Germ.coe_eq.mpr (Filter.Eventually.of_forall fun z ↦ by
-      simp [Finset.sum_insert ha])
+  rw [AddSubmonoidClass.coe_finsetSum]
+  simp_rw [coe_meromorphicGerms_smul_coordinate_zpow]
+  have h := map_sum (Filter.Germ.coeRingHom (R := 𝕜) (𝓝[≠] (0 : 𝕜)))
+    (fun r ↦ fun z : 𝕜 ↦ u r * z ^ n r) s
+  rw [Filter.Germ.coe_coeRingHom] at h
+  refine h.symm.trans ?_
+  exact congrArg (Filter.Germ.coeRingHom _) (funext fun z ↦ Finset.sum_apply _ _ _)
 
 /-- The entries of the graded model are meromorphic at zero. -/
 theorem meromorphicAt_scaleRowsBySlopeEval {𝕜 : Type*} [NontriviallyNormedField 𝕜]
@@ -277,12 +283,12 @@ private theorem toSquareBlock_thetaConjSystem (q : ℂˣ) {μ : m → ℤ} (c : 
     (thetaConjSystem q μ c A z).toSquareBlock μ a = (c : ℂ) ^ (-a) • (leviDiagBlock hC a).val := by
   ext i j
   have hij : μ i.val = μ j.val := i.property.trans j.property.symm
-  rw [Matrix.toSquareBlock_def, Matrix.toBlock_apply, thetaConjSystem, Matrix.of_apply,
-    ite_eq_left hij.le, hA_diag i.val j.val hij, scaleRowsBySlopeEval_apply, i.property, j.property,
+  simp only [Matrix.toBlock_apply, thetaConjSystem, Matrix.of_apply,
+    ite_eq_left le_rfl, hA_diag i.val j.val hij, scaleRowsBySlopeEval_apply, i.property, j.property,
     sub_self, Int.toNat_zero, pow_zero, mul_one, Matrix.smul_apply, smul_eq_mul,
     leviDiagBlock_val_apply]
   have hzz : z ^ a * z ^ (-a) = 1 := by
-    simpa only [neg_neg] using _root_.zpow_neg_mul_zpow_self (-a) hz
+    rw [← zpow_add₀ hz, add_neg_cancel, zpow_zero]
   linear_combination (c : ℂ) ^ (-a) * C.val i.val j.val * hzz
 
 private theorem commute_diagonal_of_mem_leviSubgroup {μ : m → ℤ} {C : GL m ℂ}
@@ -303,7 +309,7 @@ private theorem diagonal_theta_inv_mul_A_mul_diagonal_theta {q : ℂˣ} {μ : m 
     (hA_tri : (A z).BlockTriangular μ) :
     diagonal (fun i ↦ multTheta (q : ℂ) ((q : ℂ) * z / c) ^ (-μ i)) * A z *
         diagonal (fun k ↦ multTheta (q : ℂ) (z / c) ^ μ k) = thetaConjSystem q μ c A z := by
-  have hz0 := ((mem_admissibleDomain_iff _ _ _).mp hz).1
+  have hz0 := (ne_zero_of_mem_admissibleDomain hz)
   have hθ := multTheta_div_ne_zero_of_mem_admissibleDomain hz
   ext i k; simp only [Matrix.diagonal_mul, Matrix.mul_diagonal, thetaConjSystem, Matrix.of_apply]
   by_cases h : μ i ≤ μ k
@@ -324,7 +330,7 @@ private theorem diagonal_theta_inv_rescale_mul_zpow {q : ℂˣ} {μ : m → ℤ}
   · subst h
     simp only [Matrix.diagonal_mul_diagonal, Matrix.diagonal_apply_eq, multTheta_shift_zpow hz0]
     have hzz : z ^ μ i * z ^ (-μ i) = 1 := by
-      simpa only [neg_neg] using _root_.zpow_neg_mul_zpow_self (-μ i) hz0
+      rw [← zpow_add₀ hz0, add_neg_cancel, zpow_zero]
     linear_combination (c : ℂ) ^ (-μ i) * multTheta (q : ℂ) (z / c) ^ (-μ i) * hzz
   · simp [h]
 
@@ -337,18 +343,16 @@ private theorem thetaConj_gauge_lhs {q : ℂˣ} {μ : m → ℤ} {c : ℂˣ} {C 
       diagonal (fun i ↦ multTheta (q : ℂ) ((q : ℂ) * z / c) ^ μ i) * (H ((q : ℂ) * z) * C.val) *
         diagonal (fun i ↦ (c : ℂ) ^ (-μ i)) *
         diagonal (fun i ↦ multTheta (q : ℂ) (z / c) ^ (-μ i)) := by
-  have hz0 := ((mem_admissibleDomain_iff _ _ _).mp hz).1
+  have hz0 := (ne_zero_of_mem_admissibleDomain hz)
   have hθq := multTheta_div_ne_zero_of_mem_admissibleDomain
-    ((mul_mem_admissibleDomain_iff (Units.ne_zero q) (Units.ne_zero c)).mpr hz)
+    (mul_mem_admissibleDomain hz)
   have hF : F ((q : ℂ) * z) =
       diagonal (fun i ↦ multTheta (q : ℂ) ((q : ℂ) * z / c) ^ μ i) * H ((q : ℂ) * z) *
         diagonal (fun i ↦ multTheta (q : ℂ) ((q : ℂ) * z / c) ^ (-μ i)) := by
-    rw [hHqz, Matrix.mul_assoc, diag_zpow_mul_diag_neg_zpow _ _ fun _ ↦ hθq, Matrix.mul_one]
-  have hA₀ : scaleRowsBySlopeEval μ C.val z = diagonal (fun i ↦ z ^ (-μ i)) * C.val := by
-    ext i j; simp [mul_comm]
+    rw [hHqz, Matrix.mul_assoc, diagonal_zpow_mul_diagonal_neg_zpow _ _ fun _ ↦ hθq, Matrix.mul_one]
   have hc1 := commute_diagonal_of_mem_leviSubgroup hC (fun a ↦ multTheta (q : ℂ) (z / c) ^ (-a))
   have hc2 := commute_diagonal_of_mem_leviSubgroup hC (fun a ↦ (c : ℂ) ^ (-a))
-  rw [hF, hA₀]
+  rw [hF, scaleRowsBySlopeEval_eq_diagonal_mul]
   simp only [Matrix.mul_assoc]
   rw [← Matrix.mul_assoc (diagonal fun i ↦ multTheta (q : ℂ) ((q : ℂ) * z / c) ^ (-μ i)),
     diagonal_theta_inv_rescale_mul_zpow hz0]
@@ -368,24 +372,24 @@ private theorem thetaConj_gauge_iff {q : ℂˣ} {μ : m → ℤ} {c : ℂˣ} {C 
         thetaConjSystem q μ c A z * H z * diagonal (fun j ↦ (c : ℂ) ^ μ j) := by
   have hθ := multTheta_div_ne_zero_of_mem_admissibleDomain hz
   have hθq := multTheta_div_ne_zero_of_mem_admissibleDomain
-    ((mul_mem_admissibleDomain_iff (Units.ne_zero q) (Units.ne_zero c)).mpr hz)
+    (mul_mem_admissibleDomain hz)
   let Dθ (w : ℂ) : Matrix m m ℂ := diagonal (fun i ↦ multTheta (q : ℂ) (w / c) ^ μ i)
   let Dθi (w : ℂ) : Matrix m m ℂ := diagonal (fun i ↦ multTheta (q : ℂ) (w / c) ^ (-μ i))
   let Dc : Matrix m m ℂ := diagonal (fun i ↦ (c : ℂ) ^ μ i)
   let Dci : Matrix m m ℂ := diagonal (fun i ↦ (c : ℂ) ^ (-μ i))
   have hDθi (w : ℂ) (hw : multTheta (q : ℂ) (w / c) ≠ 0) : Dθi w * Dθ w = 1 :=
-    diag_neg_zpow_mul_diag_zpow _ _ fun _ ↦ hw
-  have hDc : Dc * Dci = 1 := diag_zpow_mul_diag_neg_zpow _ _ fun _ ↦ Units.ne_zero c
-  have hDci : Dci * Dc = 1 := diag_neg_zpow_mul_diag_zpow _ _ fun _ ↦ Units.ne_zero c
+    diagonal_neg_zpow_mul_diagonal_zpow _ _ fun _ ↦ hw
+  have hDc : Dc * Dci = 1 := diagonal_zpow_mul_diagonal_neg_zpow _ _ fun _ ↦ Units.ne_zero c
+  have hDci : Dci * Dc = 1 := diagonal_neg_zpow_mul_diagonal_zpow _ _ fun _ ↦ Units.ne_zero c
   have hLHS : F ((q : ℂ) * z) * scaleRowsBySlopeEval μ C.val z =
       Dθ ((q : ℂ) * z) * (H ((q : ℂ) * z) * C.val) * Dci * Dθi z :=
     thetaConj_gauge_lhs hC hz hHqz
   have hRHS : A z * F z = Dθ ((q : ℂ) * z) * (thetaConjSystem q μ c A z * H z) * Dθi z := by
     have hFz : F z = Dθ z * H z * Dθi z := by
-      rw [hHz, Matrix.mul_assoc, diag_zpow_mul_diag_neg_zpow _ _ fun _ ↦ hθ, Matrix.mul_one]
+      rw [hHz, Matrix.mul_assoc, diagonal_zpow_mul_diagonal_neg_zpow _ _ fun _ ↦ hθ, Matrix.mul_one]
     calc
       A z * F z = (Dθ ((q : ℂ) * z) * Dθi ((q : ℂ) * z)) * A z * (Dθ z * H z * Dθi z) := by
-        rw [diag_zpow_mul_diag_neg_zpow _ _ fun _ ↦ hθq, Matrix.one_mul, hFz]
+        rw [diagonal_zpow_mul_diagonal_neg_zpow _ _ fun _ ↦ hθq, Matrix.one_mul, hFz]
       _ = Dθ ((q : ℂ) * z) * ((Dθi ((q : ℂ) * z) * A z * Dθ z) * H z) * Dθi z := by
             simp only [Matrix.mul_assoc]
       _ = Dθ ((q : ℂ) * z) * (thetaConjSystem q μ c A z * H z) * Dθi z := by
@@ -421,11 +425,8 @@ private theorem toBlock_thetaConj_diff (q : ℂˣ) {μ : m → ℤ} {c : ℂˣ} 
       D₁.toBlock (fun p ↦ μ p = a) (fun t ↦ μ t = b) * (leviDiagBlock hC b).val -
         ((c : ℂ) ^ (b - a) • (leviDiagBlock hC a).val) *
           D₂.toBlock (fun p ↦ μ p = a) (fun t ↦ μ t = b) := by
-  have hsub (M N : Matrix m m ℂ) : (M - N).toBlock (fun p ↦ μ p = a) (fun t ↦ μ t = b) =
-      M.toBlock (fun p ↦ μ p = a) (fun t ↦ μ t = b) -
-        N.toBlock (fun p ↦ μ p = a) (fun t ↦ μ t = b) := Matrix.ext fun _ _ ↦ by simp
-  have hdiag_bt : (diagonal (fun k ↦ (c : ℂ) ^ μ k)).BlockTriangular μ := fun _ _ hij ↦
-    Matrix.diagonal_apply_ne _ (fun h ↦ hij.ne (congrArg μ h.symm))
+  have hdiag_bt : (diagonal (fun k ↦ (c : ℂ) ^ μ k)).BlockTriangular μ :=
+    Matrix.blockTriangular_diagonal _
   have hsuppt (p t : m) (hpt : μ t - μ p < b - a) : (thetaConjSystem q μ c A z * D₂) p t = 0 := by
     rw [Matrix.mul_apply]; exact Finset.sum_eq_zero fun k _ ↦ by
       by_cases hpk : μ k < μ p
@@ -437,7 +438,7 @@ private theorem toBlock_thetaConj_diff (q : ℂˣ) {μ : m → ℤ} {c : ℂˣ} 
     · subst h; simp [p.property]
     · simp [h, Subtype.coe_ne_coe.mpr h]
   have hC_bt := mem_blockTriangularGroup_iff.mp (leviSubgroup_le_blockTriangularGroup hC)
-  rw [hsub, hC_bt.toBlock_mul_of_left_support a b hD₁,
+  rw [Matrix.toBlock_sub, hC_bt.toBlock_mul_of_left_support a b hD₁,
     hdiag_bt.toBlock_mul_of_left_support a b hsuppt,
     (blockTriangular_thetaConjSystem q μ c A z).toBlock_mul_of_right_support a b hD₂,
     hsq, toSquareBlock_thetaConjSystem q c hC hz hA_diag a]
@@ -491,7 +492,7 @@ private theorem eq_of_thetaConj_gauge_eq {q : ℂˣ} (hq : ‖(q : ℂ)‖ < 1) 
             (differentiableOn_const _)).sub
             (DifferentiableOn.fun_sum fun t _ ↦ (differentiableOn_const _).mul (hX_diff t s))
         · intro u hu
-          have hu0 := ((mem_admissibleDomain_iff _ _ _).mp hu).1
+          have hu0 := (ne_zero_of_mem_admissibleDomain hu)
           have hblk := toBlock_thetaConj_diff q (c := c) hC hu0 (hA_diag u hu)
             (D₁ := H₁ ((q : ℂ) * u) - H₂ ((q : ℂ) * u)) (D₂ := H₁ u - H₂ u) a b
             (fun p t hpt ↦
@@ -527,16 +528,16 @@ theorem eqOn_of_hasSlopePoleBound_of_rescale_mul_eq (q c : ℂˣ) {μ : m → �
     have hD_eq (z : ℂ) (hz : z ∈ admissibleDomain (q : ℂ) (c : ℂ)) :
         (H₁ ((q : ℂ) * z) - H₂ ((q : ℂ) * z)) * C.val =
           thetaConjSystem q μ c A z * (H₁ z - H₂ z) * diagonal (fun j ↦ (c : ℂ) ^ μ j) := by
-      have hqz := (mul_mem_admissibleDomain_iff (Units.ne_zero q) (Units.ne_zero c)).mpr hz
+      have hqz := mul_mem_admissibleDomain hz
       rw [Matrix.sub_mul,
         (thetaConj_gauge_iff hC hz (hA_tri z hz) (hH₁_eq z hz) (hH₁_eq _ hqz)).mp (h₁ z hz),
         (thetaConj_gauge_iff hC hz (hA_tri z hz) (hH₂_eq z hz) (hH₂_eq _ hqz)).mp (h₂ z hz),
         Matrix.mul_sub, Matrix.sub_mul]
-    obtain ⟨N, hN⟩ := meromorphicGerms.exists_slope_gap_bound μ
+    obtain ⟨N, hN⟩ := exists_slope_gap_bound μ
     intro z hz
     have hHz : H₁ z = H₂ z := Matrix.ext fun i j ↦
       eq_of_thetaConj_gauge_eq hq hC hc hA_diag hH₁_bu hH₂_bu hH₁_diff hH₂_diff hD_eq
-        N z ((mem_admissibleDomain_iff _ _ _).mp hz).1 i j
+        N z (ne_zero_of_mem_admissibleDomain hz) i j
         (hN i j)
     ext i j
     have hij := congrArg (fun M : Matrix m m ℂ ↦ M i j)
@@ -669,7 +670,7 @@ theorem exists_hasSlopePoleBound_rescale_mul_eq {q : ℂˣ} (hq : ‖(q : ℂ)�
     ∃ F : ℂ → Matrix m m ℂ, HasSlopePoleBound q μ c F ∧
       ∀ z ∈ admissibleDomain (q : ℂ) (c : ℂ),
         F ((q : ℂ) * z) * scaleRowsBySlopeEval μ C.val z = A z * F z := by
-  obtain ⟨N, hN⟩ := meromorphicGerms.exists_slope_gap_bound μ
+  obtain ⟨N, hN⟩ := exists_slope_gap_bound μ
   obtain ⟨H, hH_bu, hH_diff, hH_eq⟩ := exists_holomorphic_thetaConj_upto hq hC hc hA_diff hA_diag N
   let F (z : ℂ) : Matrix m m ℂ := Matrix.of fun i j ↦
     if μ i < μ j then H z i j / multTheta (q : ℂ) (z / c) ^ (μ j - μ i).toNat
@@ -687,8 +688,8 @@ theorem exists_hasSlopePoleBound_rescale_mul_eq {q : ℂˣ} (hq : ‖(q : ℂ)�
     · rw [ite_eq_right h.not_gt, blockUnitriangular_iff_forall_le.mp (hH_bu z) i j h]
       by_cases heq : i = j <;> simp [heq, mul_comm]
   refine ⟨F, hasSlopePoleBound_of_diagonal_mul_eq (fun z _ ↦ hF_bu z) hH_diff hF_int, fun z hz ↦ ?_⟩
-  have hz0 := ((mem_admissibleDomain_iff _ _ _).mp hz).1
-  have hqz := (mul_mem_admissibleDomain_iff (Units.ne_zero q) (Units.ne_zero c)).mpr hz
+  have hz0 := (ne_zero_of_mem_admissibleDomain hz)
+  have hqz := mul_mem_admissibleDomain hz
   exact (thetaConj_gauge_iff hC hz (hA_tri z hz0) (hF_int z hz) (hF_int _ hqz)).mpr
     (Matrix.ext fun i j ↦ hH_eq z hz0 i j
       (hN i j))
@@ -710,12 +711,23 @@ variable (hA_diag : ∀ z ≠ 0, ∀ i j, μ i = μ j → A z i j = scaleRowsByS
 /-- The canonical meromorphic summation gauge `F_c` from `scaleRowsBySlopeEval μ C.val` to `A`
 along an admissible direction `c`, unique on `admissibleDomain q c`. -/
 def summationGauge : ℂ → Matrix m m ℂ :=
-  (exists_hasSlopePoleBound_rescale_mul_eq hq c hC hc hA_diff hA_tri hA_diag).choose
+  fun z ↦ by
+    classical
+    exact if z ∈ admissibleDomain (q : ℂ) (c : ℂ) then
+      (exists_hasSlopePoleBound_rescale_mul_eq hq c hC hc hA_diff hA_tri hA_diag).choose z
+    else 1
+
+/-- The canonical extension is the identity off the admissible domain. -/
+@[simp] theorem summationGauge_of_notMem {z : ℂ}
+    (hz : z ∉ admissibleDomain (q : ℂ) (c : ℂ)) :
+    summationGauge hq c hC hc hA_diff hA_tri hA_diag z = 1 := by
+  simp [summationGauge, hz]
 
 /-- `summationGauge` satisfies the slope pole bound for `(q, μ, c)`. -/
 theorem hasSlopePoleBound_summationGauge :
     HasSlopePoleBound q μ c (summationGauge hq c hC hc hA_diff hA_tri hA_diag) :=
-  (exists_hasSlopePoleBound_rescale_mul_eq hq c hC hc hA_diff hA_tri hA_diag).choose_spec.1
+  (exists_hasSlopePoleBound_rescale_mul_eq hq c hC hc hA_diff hA_tri hA_diag).choose_spec.1.congr
+    fun _ hz ↦ by simp [summationGauge, hz]
 
 /-- `summationGauge` satisfies `F_c(qz) * scaleRowsBySlopeEval μ C.val z = A(z) * F_c(z)`
 on `admissibleDomain q c`. -/
@@ -723,7 +735,9 @@ theorem summationGauge_rescale_mul {z : ℂ} (hz : z ∈ admissibleDomain (q : �
     summationGauge hq c hC hc hA_diff hA_tri hA_diag ((q : ℂ) * z) *
         scaleRowsBySlopeEval μ C.val z =
       A z * summationGauge hq c hC hc hA_diff hA_tri hA_diag z :=
-  (exists_hasSlopePoleBound_rescale_mul_eq hq c hC hc hA_diff hA_tri hA_diag).choose_spec.2 z hz
+  by
+    simpa only [summationGauge, ite_eq_left hz, ite_eq_left (mul_mem_admissibleDomain hz)] using
+      (exists_hasSlopePoleBound_rescale_mul_eq hq c hC hc hA_diff hA_tri hA_diag).choose_spec.2 z hz
 
 /-- Uniqueness characterization of `summationGauge` on `admissibleDomain q c`. -/
 theorem eqOn_summationGauge {F : ℂ → Matrix m m ℂ} (hF : HasSlopePoleBound q μ c F)
@@ -732,21 +746,32 @@ theorem eqOn_summationGauge {F : ℂ → Matrix m m ℂ} (hF : HasSlopePoleBound
     Set.EqOn F (summationGauge hq c hC hc hA_diff hA_tri hA_diag)
       (admissibleDomain (q : ℂ) (c : ℂ)) :=
   eqOn_of_hasSlopePoleBound_of_rescale_mul_eq q c hC hc
-    (fun z hz ↦ hA_tri z ((mem_admissibleDomain_iff _ _ _).mp hz).1)
-    (fun z hz ↦ hA_diag z ((mem_admissibleDomain_iff _ _ _).mp hz).1)
+    (fun z hz ↦ hA_tri z (ne_zero_of_mem_admissibleDomain hz))
+    (fun z hz ↦ hA_diag z (ne_zero_of_mem_admissibleDomain hz))
     hF (hasSlopePoleBound_summationGauge hq c hC hc hA_diff hA_tri hA_diag)
     hFeq (fun _ hz ↦ summationGauge_rescale_mul hq c hC hc hA_diff hA_tri hA_diag hz)
 
-/-- The canonical summation gauge of the graded model is the identity on `admissibleDomain q c`. -/
-theorem summationGauge_scaleRowsBySlopeEval_eqOn_one :
-    Set.EqOn
-      (summationGauge (A := scaleRowsBySlopeEval μ C.val) hq c hC hc
+/-- The normalization outside the admissible domain makes the gauge globally unique. -/
+theorem eq_summationGauge {F : ℂ → Matrix m m ℂ} (hF : HasSlopePoleBound q μ c F)
+    (hFeq : ∀ z ∈ admissibleDomain (q : ℂ) (c : ℂ),
+      F ((q : ℂ) * z) * scaleRowsBySlopeEval μ C.val z = A z * F z)
+    (hoff : ∀ z ∉ admissibleDomain (q : ℂ) (c : ℂ), F z = 1) :
+    F = summationGauge hq c hC hc hA_diff hA_tri hA_diag := by
+  funext z
+  by_cases hz : z ∈ admissibleDomain (q : ℂ) (c : ℂ)
+  · exact eqOn_summationGauge hq c hC hc hA_diff hA_tri hA_diag hF hFeq hz
+  · rw [hoff z hz, summationGauge_of_notMem _ _ _ _ _ _ _ hz]
+
+/-- The canonical summation gauge of the graded model is identically one. -/
+@[simp] theorem summationGauge_scaleRowsBySlopeEval :
+    (summationGauge (A := scaleRowsBySlopeEval μ C.val) hq c hC hc
         (differentiableOn_scaleRowsBySlopeEval μ C.val)
         (fun z _ ↦ blockTriangular_scaleRowsBySlopeEval μ
           (mem_blockTriangularGroup_iff.mp (leviSubgroup_le_blockTriangularGroup hC)) z)
         (fun _ _ _ _ _ ↦ rfl))
-      (fun _ ↦ 1) (admissibleDomain (q : ℂ) (c : ℂ)) :=
-  (eqOn_summationGauge hq c hC hc _ _ _ (hasSlopePoleBound_one q μ c) (fun _ _ ↦ by simp)).symm
+      = (fun _ ↦ 1) :=
+  (eq_summationGauge hq c hC hc _ _ _ (hasSlopePoleBound_one q μ c)
+    (fun _ _ ↦ by simp) (fun _ _ ↦ rfl)).symm
 
 /-- On `admissibleDomain q c₁`, `summationGauge` depends only on the class of `c` modulo `q^ℤ`. -/
 theorem summationGauge_eqOn_of_quotientGroup_mk_eq {c₁ c₂ : ℂˣ}
@@ -783,12 +808,13 @@ theorem hasSlopePoleBound_summationGauge_mul_inv :
 /-- For two systems `A₁` and `A₂` sharing the same graded model, `F₂ * F₁⁻¹` gauges `A₁` to `A₂`
 on `admissibleDomain q c`. -/
 theorem summationGauge_mul_inv_rescale_mul {z : ℂ} (hz : z ∈ admissibleDomain (q : ℂ) (c : ℂ)) :
-    let F₁ := summationGauge hq c hC hc hA₁_diff hA₁_tri hA₁_diag
-    let F₂ := summationGauge hq c hC hc hA₂_diff hA₂_tri hA₂_diag
-    (F₂ ((q : ℂ) * z) * (F₁ ((q : ℂ) * z))⁻¹) * A₁ z = A₂ z * (F₂ z * (F₁ z)⁻¹) := by
+    (summationGauge hq c hC hc hA₂_diff hA₂_tri hA₂_diag ((q : ℂ) * z) *
+      (summationGauge hq c hC hc hA₁_diff hA₁_tri hA₁_diag ((q : ℂ) * z))⁻¹) * A₁ z =
+      A₂ z * (summationGauge hq c hC hc hA₂_diff hA₂_tri hA₂_diag z *
+        (summationGauge hq c hC hc hA₁_diff hA₁_tri hA₁_diag z)⁻¹) := by
   let F₁ := summationGauge hq c hC hc hA₁_diff hA₁_tri hA₁_diag
   let F₂ := summationGauge hq c hC hc hA₂_diff hA₂_tri hA₂_diag
-  have hqz := (mul_mem_admissibleDomain_iff (Units.ne_zero q) (Units.ne_zero c)).mpr hz
+  have hqz := mul_mem_admissibleDomain hz
   have hF₁ : HasSlopePoleBound q μ c F₁ :=
     hasSlopePoleBound_summationGauge hq c hC hc hA₁_diff hA₁_tri hA₁_diag
   have h1 : F₁ ((q : ℂ) * z) * scaleRowsBySlopeEval μ C.val z = A₁ z * F₁ z :=
@@ -804,7 +830,7 @@ theorem summationGauge_mul_inv_rescale_mul {z : ℂ} (hz : z ∈ admissibleDomai
       simpa only [Matrix.mul_assoc] using hm
     rwa [Matrix.nonsing_inv_mul _ (hF₁.blockUnitriangular hqz).isUnit_det, Matrix.one_mul,
       eq_comm] at hm'
-  dsimp only; rw [Matrix.mul_assoc, hinv, ← Matrix.mul_assoc, h2, Matrix.mul_assoc]
+  rw [Matrix.mul_assoc, hinv, ← Matrix.mul_assoc, h2, Matrix.mul_assoc]
 
 /-- Any pole-bounded gauge from `A₁` to `A₂` (sharing the same graded model) agrees with
 `F₂ * F₁⁻¹` on `admissibleDomain q c`. -/
@@ -857,6 +883,15 @@ theorem birkhoffGuentherSummationGauge_rescale_mul
         scaleRowsBySlopeEval μ C.val z =
       birkhoffGuentherEval μ C.val u z * birkhoffGuentherSummationGauge hq c hC hc u z :=
   summationGauge_rescale_mul hq c hC hc _ _ _ hz
+
+/-- A pole-bounded gauge to a normal form agrees with its canonical summation gauge. -/
+theorem eqOn_birkhoffGuentherSummationGauge
+    (u : meromorphicGerms.BirkhoffGuentherParam μ ℂ) {G : ℂ → Matrix m m ℂ}
+    (hG : HasSlopePoleBound q μ c G)
+    (hGeq : ∀ z ∈ admissibleDomain (q : ℂ) (c : ℂ),
+      G ((q : ℂ) * z) * scaleRowsBySlopeEval μ C.val z = birkhoffGuentherEval μ C.val u z * G z) :
+    Set.EqOn G (birkhoffGuentherSummationGauge hq c hC hc u) (admissibleDomain (q : ℂ) (c : ℂ)) :=
+  eqOn_summationGauge hq c hC hc _ _ _ hG hGeq
 
 /-- Between two Birkhoff–Guenther normal forms `u` and `v` with the same graded part `(μ, C)`,
 any pole-bounded gauge agrees with `F_{v, c} * F_{u, c}⁻¹` on `admissibleDomain q c`. -/

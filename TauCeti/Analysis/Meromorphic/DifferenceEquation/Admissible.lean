@@ -232,6 +232,15 @@ theorem mul_mem_admissibleDomain_iff {q c z : 𝕜} (hq₀ : q ≠ 0) (hc : c �
   · rw [mul_div_assoc, multTheta_mul_left hq₀ (div_ne_zero hz hc), mul_ne_zero_iff]
     exact ⟨inv_ne_zero (div_ne_zero hz hc), hθ⟩
 
+/-- The admissible domain excludes zero. -/
+theorem ne_zero_of_mem_admissibleDomain {q c z : 𝕜} (hz : z ∈ admissibleDomain q c) : z ≠ 0 :=
+  ((mem_admissibleDomain_iff q c z).mp hz).1
+
+/-- Dilation by a unit preserves the admissible domain of a unit direction. -/
+theorem mul_mem_admissibleDomain {q c : 𝕜ˣ} {z : 𝕜}
+    (hz : z ∈ admissibleDomain (q : 𝕜) (c : 𝕜)) : (q : 𝕜) * z ∈ admissibleDomain (q : 𝕜) (c : 𝕜) :=
+  (mul_mem_admissibleDomain_iff q.ne_zero c.ne_zero).mpr hz
+
 /-- The domain `admissibleDomain q c` depends only on the class of `c` in
 `𝕜ˣ ⧸ Subgroup.zpowers q`. -/
 theorem admissibleDomain_eq_of_quotientGroup_mk_eq {q : 𝕜ˣ} {c₁ c₂ : 𝕜ˣ}

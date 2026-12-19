@@ -693,3 +693,8 @@ public theorem det_toSquareBlock_diagonal_mulSingle {m β R : Type*} [Fintype m]
     simp [this]
 
 end Matrix
+
+/-- Restricting to a block commutes with subtraction. -/
+@[simp] public theorem Matrix.toBlock_sub {R m n : Type*} [Sub R] (A B : Matrix m n R)
+    (p : m → Prop) (q : n → Prop) : (A - B).toBlock p q = A.toBlock p q - B.toBlock p q :=
+  Matrix.ext fun _ _ ↦ by simp
