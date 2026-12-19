@@ -76,6 +76,9 @@ composes it with the homeomorphism of `Sᵏ` induced by `A⁻¹`
   tube `(x, v) ↦ (x, e v)` around the slice `S × {e 0}` of `S × F`.
 * `TauCeti.isLocalHomeomorphOn_pontryaginThomCollapse_comp`: the collapse along a map
   is a local homeomorphism where the normal coordinate of the map is.
+* `TauCeti.pontryaginThomCollapse_comp_of_apply_eq`: a map carrying a tube `τ'` to a tube `τ`
+  fibre by fibre, and pulling the image of `τ` back into that of `τ'`, pulls the collapse of `τ`
+  back to the collapse of `τ'`.
 * `TauCeti.pontryaginThomCollapseMap`: the collapse as a continuous map.
 * `TauCeti.pontryaginThomCollapseMap_homotopicRel`: isotopic tubes have collapses homotopic
   relative to the points outside every tube of the isotopy.
@@ -145,6 +148,15 @@ theorem pontryaginThomCollapse_eq_coe_iff (hτ : Injective τ) {m : M} {v : V} :
     pontryaginThomCollapse τ m = v ↔ ∃ x, τ (x, v) = m := by
   rw [pontryaginThomCollapse, onePointCollapse_eq_coe_iff hτ]
   exact ⟨fun ⟨⟨x, _⟩, hw, hm⟩ ↦ ⟨x, hw ▸ hm⟩, fun ⟨x, hm⟩ ↦ ⟨(x, v), rfl, hm⟩⟩
+
+/-- **Naturality of the Pontryagin–Thom collapse.** Let `g : M' → M` carry the tube `τ'` to the
+tube `τ` fibre by fibre, `g (τ' (x, v)) = τ (φ x, v)`, and pull the image of `τ` back into the
+image of `τ'`. Then collapsing along `τ` after `g` is collapsing along `τ'`. -/
+theorem pontryaginThomCollapse_comp_of_apply_eq {S' M' : Type*} {τ' : S' × V → M'}
+    (hτ : Injective τ) (hτ' : Injective τ') {g : M' → M} {φ : S' → S}
+    (hg : ∀ x v, g (τ' (x, v)) = τ (φ x, v)) (hpre : g ⁻¹' range τ ⊆ range τ') :
+    pontryaginThomCollapse τ ∘ g = pontryaginThomCollapse τ' :=
+  onePointCollapse_comp_of_comp_eq (φ := Prod.map φ id) hτ hτ' (funext fun q ↦ hg q.1 q.2) hpre
 
 /-- Near a point where a map reads in the tube as `τ ∘ g`, its Pontryagin–Thom collapse is the
 normal coordinate `Prod.snd ∘ g` followed by the inclusion `V → OnePoint V`. -/
