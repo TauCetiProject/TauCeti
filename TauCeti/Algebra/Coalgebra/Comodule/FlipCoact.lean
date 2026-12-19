@@ -128,8 +128,8 @@ variable {W : Type*} [AddCommMonoid W] [Module k W] [Comodule k C W]
 @[simp]
 theorem map_flipCoact_apply (f : Hom k C V W) (m : V) :
     f.toLinearMap.lTensor C (flipCoact m) = flipCoact (f m) := by
-  rw [flipCoact_apply, flipCoact_apply, LinearMap.lTensor_comm, ← map_coact_apply]
-  rfl
+  rw [flipCoact_apply, flipCoact_apply, LinearMap.lTensor_comm, LinearMap.rTensor_def,
+    ← map_coact_apply]
 
 /-- A comodule morphism commutes with `flipCoact`, as an equality of linear maps. -/
 @[simp]
