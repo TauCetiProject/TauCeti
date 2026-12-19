@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.InformationTheory.Hamming.Junta
-import Mathlib.Algebra.Module.Submodule.EqLocus
 import TauCeti.Data.Fintype.BigOperators
 
 /-!
@@ -24,39 +23,41 @@ open Finset
 
 variable {ι α : Type*} [Fintype ι] [DecidableEq ι] [Fintype α] [DecidableEq α]
 
-/-- A fixed pattern on `S` leaves exactly the coordinates outside `S` free. -/
-theorem Finset.card_hamming_cylinder (S : Finset ι) (u : ι → α) :
-    #{x : ι → α | ∀ i ∈ S, x i = u i} = Fintype.card α ^ (Fintype.card ι - #S) := by
-  simpa only [Fintype.piFinset_univ, Finset.card_univ, prod_const, Finset.card_univ_sdiff] using
-    Fintype.card_filter_piFinset_forall_eq_of_forall_mem
-      (fun _ : ι ↦ (univ : Finset α)) S (a := fun i _ ↦ u i) (fun _ _ ↦ mem_univ _)
-
 namespace TauCeti
 
 /-- Matching the full-space sum up to a common factor for all functions in the `t`-junta
 space is equivalent to matching the cylinder counts for all patterns on exactly `t` coordinates.
-In the orthogonal array application the factor is the fraction of words in `Y`. -/
-theorem sum_eq_mul_sum_of_mem_juntaSpan_iff {R : Type*} [CommSemiring R]
+In the real-valued orthogonal array application the factor is the fraction of words in `Y`. -/
+theorem sum_eq_mul_sum_of_mem_juntaSpan_iff {R : Type*} [Semiring R]
     {t : ℕ} (ht : t ≤ Fintype.card ι) (Y : Finset (ι → α)) (c : R) :
     (∀ f ∈ juntaSpan R (ι := ι) (α := α) t, ∑ x ∈ Y, f x = c * ∑ x, f x) ↔
       ∀ (S : Finset ι), #S = t → ∀ u : ι → α,
         (#{x ∈ Y | ∀ i ∈ S, x i = u i} : R) =
           c * (Fintype.card α : R) ^ (Fintype.card ι - t) := by
   classical
-  let L (s : Finset (ι → α)) : ((ι → α) → R) →ₗ[R] R := ∑ x ∈ s, LinearMap.proj x
-  have hL (f : (ι → α) → R) :
-      f ∈ LinearMap.eqLocus (L Y) (c • L univ) ↔ ∑ x ∈ Y, f x = c * ∑ x, f x := by
-    simp [L, Finset.sum_apply]
-  calc
-    _ ↔ juntaSpan R (ι := ι) (α := α) t ≤ LinearMap.eqLocus (L Y) (c • L univ) := by
-      simp only [IsMemLE.le_iff_mem_imp_mem, hL]
-    _ ↔ _ := by
-      rw [juntaSpan_eq_span_indicator_of_le_card (by simpa using ht), Submodule.span_le]
-      constructor
-      · intro h S hS u
-        simpa [hL, Set.indicator_apply, sum_boole, card_hamming_cylinder, hS]
-          using h ⟨S, hS, u, rfl⟩
-      · rintro h _ ⟨S, hS, u, rfl⟩
-        simpa [hL, Set.indicator_apply, sum_boole, card_hamming_cylinder, hS] using h S hS u
+  rw [juntaSpan_eq_span_indicator_of_le_card (by simpa using ht)]
+  constructor
+  · intro h S hS u
+    simpa [Set.indicator_apply, sum_boole, card_filter_forall_mem_eq_pow, hS]
+      using h _ (Submodule.subset_span ⟨S, hS, u, rfl⟩)
+  · intro h f hf
+    have hmul : ∀ r : R, r * ∑ x ∈ Y, f x = c * (r * ∑ x, f x) := by
+      induction hf using Submodule.span_induction with
+      | mem g hg =>
+        obtain ⟨S, hS, u, rfl⟩ := hg
+        intro r
+        -- Both cylinder counts are natural casts and commute with every scalar.
+        simp only [Set.indicator_apply, Set.mem_ofPred_eq, Pi.one_apply, sum_boole,
+          card_filter_forall_mem_eq_pow, hS, Nat.cast_pow]
+        rw [(Nat.cast_commute _ r).symm.eq, h S hS u, mul_assoc,
+          ((Nat.cast_commute (Fintype.card α) r).pow_left _).eq]
+      | zero => simp
+      | add g k _ _ hg hk =>
+        intro r
+        simp only [Pi.add_apply, sum_add_distrib, mul_add, hg r, hk r]
+      | smul a g _ hg =>
+        intro r
+        simpa only [Pi.smul_apply, smul_eq_mul, ← mul_sum, mul_assoc] using hg (r * a)
+    simpa only [one_mul] using hmul 1
 
 end TauCeti
