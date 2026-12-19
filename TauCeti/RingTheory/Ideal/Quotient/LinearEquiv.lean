@@ -34,8 +34,8 @@ to `R` as a left `R`-module exactly when `I = ⊥`. -/
 theorem nonempty_quotient_linearEquiv_self_iff : Nonempty ((R ⧸ I) ≃ₗ[R] R) ↔ I = ⊥ := by
   refine ⟨fun ⟨e⟩ ↦ ?_, fun hI ↦ ⟨Submodule.quotEquivOfEqBot I hI⟩⟩
   obtain ⟨b, hb⟩ := Submodule.Quotient.mk_surjective I (e.symm 1)
-  have hmk (x : R) : e (Submodule.Quotient.mk x) = x * e (Submodule.Quotient.mk 1) :=
-    map_quotient_mk_eq_smul_map_mk_one e x
+  have hmk (x : R) : e (Submodule.Quotient.mk x) = x * e (Submodule.Quotient.mk 1) := by
+    rw [TauCeti.map_quotient_mk_eq_smul_map_mk_one e x, smul_eq_mul]
   have hba : b * e (Submodule.Quotient.mk 1) = 1 := by
     have := congrArg e hb
     rwa [hmk, e.apply_symm_apply] at this

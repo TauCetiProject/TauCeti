@@ -13,8 +13,8 @@ public import Mathlib.RingTheory.Ideal.Span
 # Quotients by left and two-sided ideals
 
 A linear map or equivalence from the quotient by a left ideal is determined by its value on the
-class of `1` (`map_quotient_mk_eq_smul_map_mk_one` and
-`map_idealQuotient_mk_eq_smul_map_one`).
+class of `1` (`TauCeti.map_quotient_mk_eq_smul_map_mk_one` and
+`TauCeti.map_idealQuotient_mk_eq_smul_map_one`).
 
 For a two-sided ideal `I` of a ring `R` and an element `x ∈ R`, the fibre of the quotient map
 `Ideal.Quotient.mk I : R →+* R ⧸ I` over `Ideal.Quotient.mk I x` is the coset `x + I`
@@ -29,7 +29,7 @@ residue modulo the principal ideal `(a)` if and only if `a ∣ x - y`
 
 public section
 
-section
+namespace TauCeti
 
 variable {R M : Type*} [Ring R] [AddCommMonoid M] [Module R M] {J : Ideal R}
 
@@ -49,7 +49,7 @@ theorem map_idealQuotient_mk_eq_smul_map_one [J.IsTwoSided] {F : Type*}
   simpa only [Ideal.Quotient.mk_eq_mk, map_one] using
     map_quotient_mk_eq_smul_map_mk_one (J := J) f r
 
-end
+end TauCeti
 
 namespace Ideal.Quotient
 
