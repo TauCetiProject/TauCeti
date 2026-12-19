@@ -265,6 +265,34 @@ theorem movingEndsWeight_mul_norm_sq_le {z : ℝ × ℝ}
   norm_num at h
   exact h
 
+/-- **The weight near `∞`.** The cylindrical weight `ρ` of a sphere with moving input ends
+satisfies `ρ(w) |w|² → |ι| + 1` as `w → ∞`: each term `|w|² / |w - c i|²` tends to `1`, and so does
+`|w|² / (1 + |w|²)`. -/
+theorem tendsto_movingEndsWeight_mul_norm_sq_cobounded (c : ι → ℂ) :
+    Tendsto (fun w : ℂ ↦ movingEndsWeight c (Complex.equivRealProdCLM w) * ‖w‖ ^ 2)
+      (Bornology.cobounded ℂ) (𝓝 (Fintype.card ι + 1)) := by
+  have hinv : Tendsto (fun w : ℂ ↦ w⁻¹) (Bornology.cobounded ℂ) (𝓝 0) := tendsto_inv₀_cobounded
+  -- Each term `(|1 - c i w⁻¹|²)⁻¹` tends to `1`, and so does `(1 + |w⁻¹|²)⁻¹`.
+  have hterm (i : ι) : Tendsto (fun w : ℂ ↦ (‖1 - c i * w⁻¹‖ ^ 2)⁻¹) (Bornology.cobounded ℂ)
+      (𝓝 1) := by
+    simpa using (((tendsto_const_nhds (x := (1 : ℂ))).sub
+      (hinv.const_mul (c i))).norm.pow 2).inv₀ (by simp)
+  have hlast : Tendsto (fun w : ℂ ↦ (1 + ‖w⁻¹‖ ^ 2)⁻¹) (Bornology.cobounded ℂ) (𝓝 1) := by
+    simpa using ((tendsto_const_nhds (x := (1 : ℝ))).add (hinv.norm.pow 2)).inv₀ (by simp)
+  have h := (tendsto_finsetSum Finset.univ fun i _ ↦ hterm i).add hlast
+  simp only [Finset.sum_const, Finset.card_univ, nsmul_eq_mul, mul_one] at h
+  refine h.congr' ((Bornology.eventually_ne_cobounded 0).mono fun w hw ↦ ?_)
+  have hw' : ‖w‖ ≠ 0 := norm_ne_zero_iff.2 hw
+  simp only [movingEndsWeight_apply, ContinuousLinearEquiv.symm_apply_apply, add_mul,
+    Finset.sum_mul]
+  congr 1
+  · refine Finset.sum_congr rfl fun i _ ↦ ?_
+    rw [show 1 - c i * w⁻¹ = (w - c i) / w by field_simp, norm_div, div_pow, inv_div,
+      div_eq_inv_mul]
+  · rw [norm_inv]
+    field_simp
+    ring
+
 /-- **The weight near the output end.** At a point `w ≠ 0` with `2 |c i| ≤ |w|` for every center,
 the cylindrical weight of the sphere with moving input ends is at most `4 |ι| + 1` times the
 cylindrical weight `TauCeti.Floer.cylindricalWeight` of the pair of pants. -/
