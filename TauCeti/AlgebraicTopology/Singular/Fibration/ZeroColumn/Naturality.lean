@@ -51,12 +51,9 @@ lemma fiberHomologyToPreimageSkeletonZero_naturality (q : ℕ) (y : skeletonObj 
       f.preimageMap hf {y.val} ≫ fiberToPreimageSkeletonZero p' C y.property := by
     ext x
     apply Subtype.ext
-    dsimp only [g]
-    rw [TopCat.Hom.preimagePairMap_fst]
-    exact (TopCat.Hom.coe_preimageMap_apply f hf _ _).trans
-      ((congrArg f (coe_fiberToPreimageSkeletonZero_apply y.property x)).trans
-        ((coe_fiberToPreimageSkeletonZero_apply y.property _).trans
-          (TopCat.Hom.coe_preimageMap_apply f hf _ x)).symm)
+    simp only [g, TopCat.Hom.preimagePairMap_fst, ConcreteCategory.comp_apply]
+    rw [TopCat.Hom.coe_preimageMap_apply, coe_fiberToPreimageSkeletonZero_apply,
+      coe_fiberToPreimageSkeletonZero_apply, TopCat.Hom.coe_preimageMap_apply]
   let H := (AlgebraicTopology.singularHomologyFunctor (ModuleCat.{u} R) q).obj (ModuleCat.of R R)
   have hmap := congrArg H.map h
   rw [Functor.map_comp, Functor.map_comp] at hmap
