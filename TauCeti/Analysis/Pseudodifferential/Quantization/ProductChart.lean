@@ -115,9 +115,7 @@ theorem quantizeSchwartzValue_comp_prodMap_fstL_comp_linearIsometryEquiv_smulLef
   have hχ : (fun z ↦ ψ (e z).fst * θ' (e z).snd).HasTemperateGrowth :=
     (contDiff_and_hasCompactSupport_mul e hψ hψc hθ' hθ'c).2.hasTemperateGrowth
       (contDiff_and_hasCompactSupport_mul e hψ hψc hθ' hθ'c).1
-  obtain ⟨C, -, hC⟩ := a.exists_bound_coefficient_slice (e z).fst
-  rw [quantizeSchwartzValue_comp_prodMap_fstL_comp_linearIsometryEquiv e
-    (a.continuous_coefficient_slice _).aestronglyMeasurable hC]
+  rw [quantizeSchwartzValue_comp_prodMap_fstL_comp_linearIsometryEquiv e a]
   -- The slice of `ρ u` at `y` is `θ'(y) ψ v(·, y)`.
   have hslice : SchwartzMap.withLpSliceLeftCLM ℂ (e z).snd
       (SchwartzMap.compCLMOfContinuousLinearEquiv ℂ e.symm.toContinuousLinearEquiv
@@ -218,9 +216,7 @@ theorem quantizeSchwartzValue_comp_prodMap_sndL_comp_linearIsometryEquiv_smulLef
   have hχ : (fun z ↦ θ' (e z).fst * ψ (e z).snd).HasTemperateGrowth :=
     (contDiff_and_hasCompactSupport_mul e hθ' hθ'c hψ hψc).2.hasTemperateGrowth
       (contDiff_and_hasCompactSupport_mul e hθ' hθ'c hψ hψc).1
-  obtain ⟨C, -, hC⟩ := b.exists_bound_coefficient_slice (e z).snd
-  rw [quantizeSchwartzValue_comp_prodMap_sndL_comp_linearIsometryEquiv e
-    (b.continuous_coefficient_slice _).aestronglyMeasurable hC]
+  rw [quantizeSchwartzValue_comp_prodMap_sndL_comp_linearIsometryEquiv e b]
   -- The slice of `ρ u` at `x` is `θ'(x) ψ v(x, ·)`.
   have hslice : SchwartzMap.withLpSliceRightCLM ℂ (e z).fst
       (SchwartzMap.compCLMOfContinuousLinearEquiv ℂ e.symm.toContinuousLinearEquiv
@@ -293,38 +289,6 @@ theorem exists_eLpNorm_smul_fourier_mul_smul_quantizeSchwartzValue_sub_conicLift
     · rw [mul_right_comm, hθθ' h, Pi.one_apply, mul_one]
   simp_rw [hT, ← smul_sub]
   exact hest χ f hε hR₁ hR u
-
-/-! ### Uncut lifts of a symbol -/
-
-/-- `TauCeti.quantizeSchwartzValue_comp_prodMap_fstL_comp_linearIsometryEquiv` for a symbol: in the
-coordinates `e`, the uncut lift of `a` along the first coordinate acts on `u` by `Op(a)` on the
-slice of `u` at the second coordinate. -/
-theorem quantizeSchwartzValue_comp_prodMap_fstL_comp_linearIsometryEquiv (a : Symbol n V W m)
-    (u : 𝓢(CoordinateSpace N, V)) (z : CoordinateSpace N) :
-    quantizeSchwartzValue (a.coefficient ∘
-        ((fstL 2 ℝ _ _).comp e.toContinuousLinearEquiv.toContinuousLinearMap).prodMap
-          ((fstL 2 ℝ _ _).comp e.toContinuousLinearEquiv.toContinuousLinearMap)) u z =
-      quantizeSchwartzValue a.coefficient (SchwartzMap.withLpSliceLeftCLM ℂ (e z).snd
-        (SchwartzMap.compCLMOfContinuousLinearEquiv ℂ e.symm.toContinuousLinearEquiv u))
-        (e z).fst := by
-  obtain ⟨C, -, hC⟩ := a.exists_bound_coefficient_slice (e z).fst
-  exact TauCeti.quantizeSchwartzValue_comp_prodMap_fstL_comp_linearIsometryEquiv e
-    (a.continuous_coefficient_slice _).aestronglyMeasurable hC u
-
-/-- `TauCeti.quantizeSchwartzValue_comp_prodMap_sndL_comp_linearIsometryEquiv` for a symbol: in the
-coordinates `e`, the uncut lift of `b` along the second coordinate acts on `u` by `Op(b)` on the
-slice of `u` at the first coordinate. -/
-theorem quantizeSchwartzValue_comp_prodMap_sndL_comp_linearIsometryEquiv (b : Symbol n' V W m)
-    (u : 𝓢(CoordinateSpace N, V)) (z : CoordinateSpace N) :
-    quantizeSchwartzValue (b.coefficient ∘
-        ((sndL 2 ℝ _ _).comp e.toContinuousLinearEquiv.toContinuousLinearMap).prodMap
-          ((sndL 2 ℝ _ _).comp e.toContinuousLinearEquiv.toContinuousLinearMap)) u z =
-      quantizeSchwartzValue b.coefficient (SchwartzMap.withLpSliceRightCLM ℂ (e z).fst
-        (SchwartzMap.compCLMOfContinuousLinearEquiv ℂ e.symm.toContinuousLinearEquiv u))
-        (e z).snd := by
-  obtain ⟨C, -, hC⟩ := b.exists_bound_coefficient_slice (e z).snd
-  exact TauCeti.quantizeSchwartzValue_comp_prodMap_sndL_comp_linearIsometryEquiv e
-    (b.continuous_coefficient_slice _).aestronglyMeasurable hC u
 
 end Symbol
 
