@@ -22,7 +22,7 @@ def mulAddMonoidHom {R m n l : Type*}
     [NonUnitalNonAssocSemiring R] [Fintype n] :
     Matrix m n R →+ Matrix n l R →+ Matrix m l R :=
   LinearMap.toAddMonoidHom'.comp
-    (Matrix.mulLinearMap ℕ).toAddMonoidHom
+    (mulLinearMap ℕ).toAddMonoidHom
 
 @[simp] theorem mulAddMonoidHom_apply {R m n l : Type*}
     [NonUnitalNonAssocSemiring R] [Fintype n]

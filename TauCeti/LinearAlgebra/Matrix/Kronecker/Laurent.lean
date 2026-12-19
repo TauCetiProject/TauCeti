@@ -29,7 +29,7 @@ def laurentKronecker {m' n' : Type*} [NonUnitalNonAssocSemiring R]
   laurentConv Matrix.kroneckerAddMonoidHom F G
 
 theorem laurentKronecker_eq_laurentConv {m' n' : Type*} [NonUnitalNonAssocSemiring R]
-    (F :
+    (F : ℤ →₀ Matrix m n R) (G : ℤ →₀ Matrix m' n' R) :
     F.laurentKronecker G = laurentConv Matrix.kroneckerAddMonoidHom F G := (rfl)
 
 theorem laurentKronecker_def {m' n' : Type*} [NonUnitalNonAssocSemiring R]

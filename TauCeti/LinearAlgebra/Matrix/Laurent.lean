@@ -27,7 +27,7 @@ def laurentMatrixMul [NonUnitalNonAssocSemiring R] [Fintype n]
   laurentConv Matrix.mulAddMonoidHom F G
 
 theorem laurentMatrixMul_eq_laurentConv [NonUnitalNonAssocSemiring R] [Fintype n]
-    (F :
+    (F : ℤ →₀ Matrix m n R) (G : ℤ →₀ Matrix n l R) :
     F.laurentMatrixMul G = laurentConv Matrix.mulAddMonoidHom F G := (rfl)
 
 theorem laurentMatrixMul_def [NonUnitalNonAssocSemiring R] [Fintype n]
