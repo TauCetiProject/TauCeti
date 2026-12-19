@@ -346,35 +346,36 @@ theorem IsGeodesicCurve.exists_parallel {γ : ℝ → M} (hγ : IsGeodesicCurve 
   exact (hP (n t) t (Ioo_subset_Icc_self (hcover t))).2
 
 omit [I.Boundaryless] [T2Space M] in
-/-- The inner product of two parallel fields with differentiable lifts on a preconnected parameter
-set is constant. -/
+/-- The inner product of two fields with lifts differentiable on a preconnected parameter set and
+covariant derivative vanishing there is constant. -/
 theorem inner_eq_of_parallel_of_isPreconnected {s : Set ℝ} (hs : IsPreconnected s)
     {γ : ℝ → M} {P Q : ∀ t, TangentSpace I (γ t)}
-    (hPsmooth : ∀ t ∈ s, MDifferentiableAt 𝓘(ℝ) I.tangent
-      (fun t ↦ TotalSpace.mk' E (γ t) (P t)) t)
-    (hQsmooth : ∀ t ∈ s, MDifferentiableAt 𝓘(ℝ) I.tangent
-      (fun t ↦ TotalSpace.mk' E (γ t) (Q t)) t)
-    (hPpar : ∀ t ∈ s, alongCurve (leviCivitaConnection I M) γ P t = 0)
-    (hQpar : ∀ t ∈ s, alongCurve (leviCivitaConnection I M) γ Q t = 0)
+    (hPsmooth : MDifferentiableOn 𝓘(ℝ) I.tangent
+      (fun t ↦ TotalSpace.mk' E (γ t) (P t)) s)
+    (hQsmooth : MDifferentiableOn 𝓘(ℝ) I.tangent
+      (fun t ↦ TotalSpace.mk' E (γ t) (Q t)) s)
+    (hPpar : ∀ t ∈ s, alongCurveWithin (leviCivitaConnection I M) γ P s t = 0)
+    (hQpar : ∀ t ∈ s, alongCurveWithin (leviCivitaConnection I M) γ Q s t = 0)
     {a b : ℝ} (ha : a ∈ s) (hb : b ∈ s) :
     inner ℝ (P a) (Q a) = inner ℝ (P b) (Q b) := by
-  have hγd : ∀ t ∈ s, MDifferentiableAt 𝓘(ℝ) I γ t := by
-    intro t ht
-    have hproj := Bundle.contMDiff_proj (F := E) (fun x : M ↦ TangentSpace I x) (IB := I) (n := ∞)
-    have h := (hproj.mdifferentiableAt (by simp)).comp t (hPsmooth t ht)
-    have hfun : (TotalSpace.proj ∘ (fun u ↦ TotalSpace.mk' E (γ u) (P u))) = γ := rfl
+  have hproj : MDifferentiableOn I.tangent I
+      (fun v : TotalSpace E (TangentSpace I) => v.proj) univ :=
+    fun v _ ↦ ((Bundle.contMDiff_proj (F := E) (fun x : M ↦ TangentSpace I x) (IB := I) (n := ∞))
+      v).mdifferentiableAt (by simp) |>.mdifferentiableWithinAt
+  have hγd : MDifferentiableOn 𝓘(ℝ) I γ s := by
+    have h := hproj.comp hPsmooth (by intro t _; exact mem_univ _)
+    have hfun : ((fun v : TotalSpace E (TangentSpace I) => v.proj) ∘
+        (fun u ↦ TotalSpace.mk' E (γ u) (P u))) = γ := rfl
     rwa [hfun] at h
-  have hPcoord : ∀ t ∈ s, DifferentiableAt ℝ
-      (TauCeti.Manifold.sectionCoord ℝ (F := E) γ P (γ t)) t :=
-    fun t ht ↦ TauCeti.Manifold.differentiableAt_sectionCoord γ P
-      (hPsmooth t ht)
-      (FiberBundle.mem_baseSet_trivializationAt E (TangentSpace I) (γ t))
-  have hQcoord : ∀ t ∈ s, DifferentiableAt ℝ
-      (TauCeti.Manifold.sectionCoord ℝ (F := E) γ Q (γ t)) t :=
-    fun t ht ↦ TauCeti.Manifold.differentiableAt_sectionCoord γ Q
-      (hQsmooth t ht)
-      (FiberBundle.mem_baseSet_trivializationAt E (TangentSpace I) (γ t))
-  exact (isMetricCompatible_leviCivitaConnection I).inner_eq_of_alongCurve_eq_zero
+  have hPcoord : ∀ t ∈ s, DifferentiableWithinAt ℝ
+      (TauCeti.Manifold.sectionCoord ℝ (F := E) γ P (γ t)) s t :=
+    fun t ht ↦ TauCeti.Manifold.differentiableWithinAt_sectionCoord (γ := γ) (W := P) (x := γ t)
+      (hPsmooth t ht) (FiberBundle.mem_baseSet_trivializationAt E (TangentSpace I) (γ t))
+  have hQcoord : ∀ t ∈ s, DifferentiableWithinAt ℝ
+      (TauCeti.Manifold.sectionCoord ℝ (F := E) γ Q (γ t)) s t :=
+    fun t ht ↦ TauCeti.Manifold.differentiableWithinAt_sectionCoord (γ := γ) (W := Q) (x := γ t)
+      (hQsmooth t ht) (FiberBundle.mem_baseSet_trivializationAt E (TangentSpace I) (γ t))
+  exact (isMetricCompatible_leviCivitaConnection I).inner_eq_of_alongCurveWithin_eq_zero
     hs hγd hPcoord hQcoord hPpar hQpar ha hb
 
 omit [I.Boundaryless] [T2Space M] in
@@ -389,8 +390,11 @@ theorem inner_eq_of_parallel {γ : ℝ → M} {P Q : ∀ t, TangentSpace I (γ t
     (s t : ℝ) :
     inner ℝ (P s) (Q s) = inner ℝ (P t) (Q t) :=
   inner_eq_of_parallel_of_isPreconnected isPreconnected_univ
-    (fun u _ ↦ hPsmooth u) (fun u _ ↦ hQsmooth u)
-    (fun u _ ↦ hPpar u) (fun u _ ↦ hQpar u) (mem_univ s) (mem_univ t)
+    (fun u _ ↦ (hPsmooth u).mdifferentiableWithinAt)
+    (fun u _ ↦ (hQsmooth u).mdifferentiableWithinAt)
+    (fun u _ ↦ by simpa only [alongCurveWithin_univ] using hPpar u)
+    (fun u _ ↦ by simpa only [alongCurveWithin_univ] using hQpar u)
+    (mem_univ s) (mem_univ t)
 
 omit [I.Boundaryless] [T2Space M] in
 /-- The inner product of two smooth parallel fields along `γ` is constant, taking the conjunction

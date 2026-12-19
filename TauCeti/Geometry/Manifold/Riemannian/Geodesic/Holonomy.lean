@@ -140,22 +140,32 @@ private theorem IsGeodesicCurve.holonomy_apply_basis (hγ : IsGeodesicCurve I γ
   exact TauCeti.cast_orthonormalBasis_apply hper (hγ.parallelFrameAt 1) i
 
 /-- **Universal property of the holonomy**: it maps `P 0` to the transported endpoint `hper ▸ P 1`
-of every field `P` with differentiable lift and vanishing covariant derivative on `[0, 1]`. -/
+of every field `P` whose lift is differentiable on `[0, 1]` and whose covariant derivative
+vanishes there. -/
 theorem IsGeodesicCurve.holonomy_apply_eq_parallel (hγ : IsGeodesicCurve I γ) (hper : γ 1 = γ 0)
     {P : ∀ t, TangentSpace I (γ t)}
-    (hP : ∀ t ∈ Icc (0 : ℝ) 1,
-      MDifferentiableAt 𝓘(ℝ) I.tangent
-        (fun t ↦ TotalSpace.mk' E (γ t) (P t)) t ∧
-      alongCurve (leviCivitaConnection I M) γ P t = 0) :
+    (hP : MDifferentiableOn 𝓘(ℝ) I.tangent
+        (fun t ↦ TotalSpace.mk' E (γ t) (P t)) (Icc (0 : ℝ) 1) ∧
+      ∀ t ∈ Icc (0 : ℝ) 1,
+        alongCurveWithin (leviCivitaConnection I M) γ P (Icc (0 : ℝ) 1) t = 0) :
     hγ.holonomy hper (P 0) = (hper ▸ P 1 : TangentSpace I (γ 0)) := by
   have hinner (i : Fin (Module.finrank ℝ E)) :
       inner ℝ (P 0) (hγ.parallelFrameAt 0 i) = inner ℝ (P 1) (hγ.parallelFrameAt 1 i) :=
     inner_eq_of_parallel_of_isPreconnected isPreconnected_Icc
       (P := P) (Q := fun t ↦ hγ.parallelFrameAt t i)
-      (fun t ht ↦ (hP t ht).1)
-      (fun t _ ↦ (hγ.parallelFrameAt_smooth i t).mdifferentiableAt (by simp))
-      (fun t ht ↦ (hP t ht).2)
-      (fun t _ ↦ hγ.parallelFrameAt_parallel i t)
+      hP.1
+      (fun t _ ↦ ((hγ.parallelFrameAt_smooth i t).mdifferentiableAt
+        (by simp)).mdifferentiableWithinAt)
+      hP.2
+      (fun t ht => by
+        rw [alongCurveWithin_eq_alongCurve (leviCivitaConnection I M) γ
+          (fun s ↦ hγ.parallelFrameAt s i)
+          (uniqueDiffOn_Icc (by norm_num : (0 : ℝ) < 1) t ht)
+          (hγ.contMDiff_infty.mdifferentiable (by simp) t)
+          (TauCeti.Manifold.differentiableAt_sectionCoord γ _
+            ((hγ.parallelFrameAt_smooth i t).mdifferentiableAt (by simp))
+            (FiberBundle.mem_baseSet_trivializationAt E (TangentSpace I) (γ t)))]
+        exact hγ.parallelFrameAt_parallel i t)
       (left_mem_Icc.mpr (by norm_num : (0 : ℝ) ≤ 1))
       (right_mem_Icc.mpr (by norm_num : (0 : ℝ) ≤ 1))
   let b : Module.Basis (Fin (Module.finrank ℝ E)) ℝ (TangentSpace I (γ 0)) :=
@@ -184,9 +194,21 @@ theorem IsGeodesicCurve.holonomy_curveVelocity_of_endpoint (hγ : IsGeodesicCurv
     (hper : γ 1 = γ 0)
     (hvel : hper ▸ curveVelocity I γ 1 = curveVelocity I γ 0) :
     hγ.holonomy hper (curveVelocity I γ 0) = curveVelocity I γ 0 := by
-  have h := hγ.holonomy_apply_eq_parallel hper (P := curveVelocity I γ)
-    (fun t _ ↦ ⟨(hγ.contMDiffAt_curveVelocity_and_alongCurve_eq_zero t).1.mdifferentiableAt
-      (by simp), (hγ.contMDiffAt_curveVelocity_and_alongCurve_eq_zero t).2⟩)
+  have hvelmd : MDifferentiableOn 𝓘(ℝ) I.tangent
+      (fun t ↦ TotalSpace.mk' E (γ t) (curveVelocity I γ t)) (Icc (0 : ℝ) 1) :=
+    fun t _ ↦ ((hγ.contMDiffAt_curveVelocity_and_alongCurve_eq_zero t).1.mdifferentiableAt
+      (by simp)).mdifferentiableWithinAt
+  have hvelpar : ∀ t ∈ Icc (0 : ℝ) 1,
+      alongCurveWithin (leviCivitaConnection I M) γ (curveVelocity I γ) (Icc (0 : ℝ) 1) t = 0 := by
+    intro t ht
+    rw [alongCurveWithin_eq_alongCurve (leviCivitaConnection I M) γ (curveVelocity I γ)
+      (uniqueDiffOn_Icc (by norm_num : (0 : ℝ) < 1) t ht)
+      (hγ.contMDiff_infty.mdifferentiable (by simp) t)
+      (TauCeti.Manifold.differentiableAt_sectionCoord γ _
+        ((hγ.contMDiffAt_curveVelocity_and_alongCurve_eq_zero t).1.mdifferentiableAt (by simp))
+        (FiberBundle.mem_baseSet_trivializationAt E (TangentSpace I) (γ t)))]
+    exact (hγ.contMDiffAt_curveVelocity_and_alongCurve_eq_zero t).2
+  have h := hγ.holonomy_apply_eq_parallel hper (P := curveVelocity I γ) ⟨hvelmd, hvelpar⟩
   rw [h, hvel]
 
 /-! ### The loop path and its lift to the orientation cover -/

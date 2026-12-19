@@ -80,7 +80,15 @@ theorem exists_parallel_normal_field_of_holonomy
   have hHV : hγ.holonomy hγ1 v = hγ1 ▸ V 1 := by
     rw [← hV0]
     exact hγ.holonomy_apply_eq_parallel hγ1
-      (fun t _ ↦ ⟨(hVpar t).1.mdifferentiableAt (by simp), (hVpar t).2⟩)
+      ⟨fun t _ ↦ ((hVpar t).1.mdifferentiableAt (by simp)).mdifferentiableWithinAt,
+       fun t ht => by
+         rw [alongCurveWithin_eq_alongCurve (leviCivitaConnection I M) γ V
+           (uniqueDiffOn_Icc (by norm_num : (0 : ℝ) < 1) t ht)
+           (hγ.contMDiff_infty.mdifferentiable (by simp) t)
+           (TauCeti.Manifold.differentiableAt_sectionCoord γ V
+             ((hVpar t).1.mdifferentiableAt (by simp))
+             (FiberBundle.mem_baseSet_trivializationAt E (TangentSpace I) (γ t)))]
+         exact (hVpar t).2⟩
   -- `V` is the parallel extension of `v`; its norm and its inner product with the velocity are
   -- constant, and `H v = v` gives the endpoint condition.
   -- The squared norm of `V` is constant and positive, so `V` never vanishes.
