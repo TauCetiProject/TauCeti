@@ -279,8 +279,7 @@ theorem prod_norm_sub_two_mul_natCast_le_of_le (z : ℂ) {k d : ℕ} (hkd : k �
   linarith [norm_nonneg z]
 
 /-- The coefficient bounds `TauCeti.prod_norm_sub_two_mul_natCast_le`, summed over all subsets
-of a finite type of size `d`, are at most `(‖z‖ + d) ^ d`: each set's product is at most
-`(‖z‖ + d - 1) ^ |A|`, and the binomial theorem sums these bounds. -/
+of a finite type of size `d`, are at most `(‖z‖ + d) ^ d`. -/
 theorem sum_prod_range_norm_sub_two_mul_le {ι : Type*} [Fintype ι] (z : ℂ) :
     ∑ A : Finset ι, ∏ k ∈ Finset.range A.card, ‖z - 2 * k‖ ≤
       (‖z‖ + Fintype.card ι) ^ Fintype.card ι := by
@@ -323,9 +322,7 @@ theorem norm_pow_mul_norm_iteratedFDeriv_normCpow_mul_I_apply_comp_le
 
 /-- The sum of the homogeneous mixed-derivative bounds over a finite orthonormal family
 is at most `(|s| + d)^d`, where `d` is the size of that family. Each subset is enumerated
-by `Finset.equivFin`; each summand is bounded by its coefficient product, and
-`TauCeti.sum_prod_range_norm_sub_two_mul_le` sums these products. The empty subset
-contributes the modulus of the symbol itself. -/
+by `Finset.equivFin`. The empty subset contributes the modulus of the symbol itself. -/
 theorem sum_norm_pow_mul_norm_iteratedFDeriv_normCpow_mul_I_apply_le
     {ι : Type*} [Fintype ι]
     (s : ℝ) (e : ι → E) (he : Orthonormal ℝ e) {x : E} (hx : x ≠ 0) :
