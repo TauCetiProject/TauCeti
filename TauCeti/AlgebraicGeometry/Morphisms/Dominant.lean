@@ -5,10 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.AlgebraicGeometry.FunctionField
 public import Mathlib.AlgebraicGeometry.Morphisms.Separated
-public import Mathlib.AlgebraicGeometry.Stalk
 public import Mathlib.AlgebraicGeometry.PullbackCarrier
+public import TauCeti.AlgebraicGeometry.Scheme.GenericPoint.Defs
 import TauCeti.Topology.Sober
 
 /-!
@@ -29,10 +28,10 @@ the generic point. Into a separated target nothing more is needed: the generic p
 reduced irreducible scheme, so a morphism into a separated scheme is determined by what it does to
 the generic point, and a dominant one by its pullback of rational functions.
 
-## Main definitions
+The generic stalk morphism used below is defined in
+`TauCeti.AlgebraicGeometry.Scheme.GenericPoint.Defs`.
 
-* `AlgebraicGeometry.Scheme.fromSpecFunctionField` is the canonical map
-  from the spectrum of the generic stalk to an irreducible scheme.
+## Main definitions
 
 * `AlgebraicGeometry.Scheme.Hom.functionFieldMap`: the pullback `K(Y) ⟶ K(X)` of rational
   functions along a dominant morphism `f : X ⟶ Y` of irreducible schemes.
@@ -43,13 +42,6 @@ the generic point, and a dominant one by its pullback of rational functions.
   isomorphism on generic stalks gives a map from the spectrum of the base's generic stalk.
 
 ## Main results
-
-* `TauCeti.AlgebraicGeometry.Scheme.genericPoint_mem`: the generic point of an irreducible scheme
-  lies in every nonempty open subset;
-* `TauCeti.AlgebraicGeometry.Scheme.fromSpecStalk_preimage_eq_top`: the preimage under
-  `Spec 𝒪_{X,x} ⟶ X` of an open containing `x` is everything.
-* `Scheme.fromSpecFunctionField_app` computes the germ map on nonempty opens, and
-  `Scheme.fromSpecFunctionField_preimage` identifies their preimage with the whole spectrum.
 
 * `AlgebraicGeometry.IsDominant.of_isPullback_of_isOpenMap` and
   `AlgebraicGeometry.IsDominant.pullback_fst_of_isOpenMap`: base change of a dominant morphism
@@ -131,64 +123,6 @@ the generic point, and a dominant one by its pullback of rational functions.
 public section
 
 open CategoryTheory TopologicalSpace
-
-open AlgebraicGeometry
-namespace TauCeti.AlgebraicGeometry.Scheme
-
-universe u
-
-variable {X : Scheme.{u}} [IrreducibleSpace X]
-
-/-- The generic point of an irreducible scheme lies in every nonempty open subset. -/
-theorem genericPoint_mem (U : X.Opens) [Nonempty U] : genericPoint X ∈ U :=
-  ((genericPoint_spec X).mem_open_set_iff U.isOpen).mpr (by simpa using ‹Nonempty U›)
-
-/-- The preimage under `Spec 𝒪_{X,x} ⟶ X` of an open containing `x` is all of `Spec 𝒪_{X,x}`: every
-point of `Spec 𝒪_{X,x}` specializes to the closed point, which lies over `x`. -/
-theorem fromSpecStalk_preimage_eq_top {X : Scheme.{u}} {x : X} {U : X.Opens} (hx : x ∈ U) :
-    X.fromSpecStalk x ⁻¹ᵁ U = ⊤ :=
-  top_le_iff.mp fun y _ ↦ (IsLocalRing.specializes_closedPoint y).mem_open
-    (X.fromSpecStalk x ⁻¹ᵁ U).isOpen
-    ((Scheme.Hom.mem_preimage _).mpr (by rwa [Scheme.fromSpecStalk_closedPoint]))
-
-end TauCeti.AlgebraicGeometry.Scheme
-
-namespace AlgebraicGeometry.Scheme
-
-open TauCeti.AlgebraicGeometry.Scheme (genericPoint_mem fromSpecStalk_preimage_eq_top)
-
-universe u
-
-/-- The canonical morphism `Spec K(X) ⟶ X` from the spectrum of the function field of an
-irreducible scheme, that is, the morphism from the spectrum of the stalk at the generic point. -/
-noncomputable def fromSpecFunctionField (X : Scheme.{u}) [IrreducibleSpace X] :
-    Spec X.functionField ⟶ X :=
-  X.fromSpecStalk (genericPoint X)
-
-/-- The canonical generic point map is the stalk morphism at the generic point. -/
-theorem fromSpecFunctionField_def (X : Scheme.{u}) [IrreducibleSpace X] :
-    fromSpecFunctionField X = X.fromSpecStalk (genericPoint X) := (rfl)
-
-variable (X : Scheme.{u}) [IrreducibleSpace X]
-
-/-- On a nonempty open subset, the morphism `Spec K(X) ⟶ X` acts on sections by the germ map to
-the function field. -/
-theorem fromSpecFunctionField_app (U : X.Opens) [Nonempty U] :
-    (fromSpecFunctionField X).app U =
-      X.germToFunctionField U ≫ (Scheme.ΓSpecIso X.functionField).inv ≫
-        (Spec X.functionField).presheaf.map (homOfLE le_top).op := by
-  rw [fromSpecFunctionField_def]
-  exact Scheme.fromSpecStalk_app (genericPoint_mem U)
-
-/-- The morphism `Spec K(X) ⟶ X` pulls every nonempty open subset back to the whole of
-`Spec K(X)`, its source having a single point, which maps to the generic point. -/
-@[simp]
-theorem fromSpecFunctionField_preimage (U : X.Opens) [Nonempty U] :
-    (fromSpecFunctionField X) ⁻¹ᵁ U = ⊤ := by
-  rw [fromSpecFunctionField_def]
-  exact fromSpecStalk_preimage_eq_top (genericPoint_mem U)
-
-end AlgebraicGeometry.Scheme
 
 namespace AlgebraicGeometry
 
@@ -575,7 +509,7 @@ theorem functionFieldEquiv_comp [IrreducibleSpace Z] (f : X ⟶ Y) (g : Y ⟶ Z)
     (f ≫ g).functionFieldEquiv = g.functionFieldEquiv.trans f.functionFieldEquiv :=
   RingEquiv.ext fun a ↦ by simp
 
-open AlgebraicGeometry.Scheme (fromSpecFunctionField)
+open AlgebraicGeometry.Scheme (fromSpecFunctionField fromSpecFunctionField_def)
 
 /-- The morphism `Spec K(X) ⟶ Y` induced by a dominant `p : Y ⟶ X` that is an
 isomorphism on generic stalks. -/
@@ -598,7 +532,7 @@ theorem fromBaseFunctionField_def (p : Y ⟶ X) [IsDominant p]
 theorem fromBaseFunctionField_comp (p : Y ⟶ X) [IsDominant p]
     [IsIso p.functionFieldMap] :
     fromBaseFunctionField p ≫ p = fromSpecFunctionField X := by
-  simp only [Category.assoc, fromBaseFunctionField, fromSpecFunctionField,
+  simp only [Category.assoc, fromBaseFunctionField, fromSpecFunctionField_def,
     ← Spec.map_comp_assoc,
     ← p.SpecMap_functionFieldMap_fromSpecStalk, IsIso.hom_inv_id, Spec.map_id, Category.id_comp]
 
@@ -608,7 +542,7 @@ theorem fromBaseFunctionField_comp_comp [IrreducibleSpace Z]
     (q : Z ⟶ Y) (p : Y ⟶ X) [IsDominant q] [IsDominant p]
     [IsIso q.functionFieldMap] [IsIso p.functionFieldMap] :
     fromBaseFunctionField (q ≫ p) ≫ q = fromBaseFunctionField p := by
-  simp only [Category.assoc, fromBaseFunctionField, fromSpecFunctionField,
+  simp only [Category.assoc, fromBaseFunctionField, fromSpecFunctionField_def,
     ← Spec.map_comp_assoc,
     ← q.SpecMap_functionFieldMap_fromSpecStalk, functionFieldMap_comp, IsIso.inv_comp,
     IsIso.hom_inv_id_assoc]
@@ -634,7 +568,7 @@ theorem stalkClosedPointTo_comp_ofHom_of_specMap_comp_eq (f : X ⟶ Y) [IsDomina
   refine Spec.map_injective ?_
   rw [← cancel_mono (X.fromSpecStalk x), Spec.map_comp, Category.assoc,
     Scheme.Spec_stalkClosedPointTo_fromSpecStalk, hl, fromBaseFunctionField_def,
-    fromSpecFunctionField,
+    fromSpecFunctionField_def,
     ← X.SpecMap_stalkSpecializes_fromSpecStalk (genericPoint_specializes x),
     ← Spec.map_comp_assoc]
   -- The stalk algebra at x is defined by specialization from x to the generic point.

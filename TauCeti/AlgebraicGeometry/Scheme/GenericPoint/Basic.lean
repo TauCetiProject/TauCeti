@@ -5,12 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.AlgebraicGeometry.FunctionField
 public import Mathlib.AlgebraicGeometry.Morphisms.QuasiCompact
 public import Mathlib.AlgebraicGeometry.Morphisms.Separated
-public import Mathlib.AlgebraicGeometry.Stalk
 public import Mathlib.RingTheory.Valuation.ValuationRing
 public import TauCeti.AlgebraicGeometry.Morphisms.Dominant
+public import TauCeti.AlgebraicGeometry.Scheme.GenericPoint.Defs
 public import TauCeti.AlgebraicGeometry.Scheme.LocalSpectrum
 public import TauCeti.Topology.NoetherianSpace.ClosedPoints
 
@@ -20,6 +19,9 @@ import TauCeti.Topology.KrullDimension.Basic
 
 /-!
 # Generic points of schemes and the specialization order
+
+The generic stalk morphism and its open-set formulas are in
+`TauCeti.AlgebraicGeometry.Scheme.GenericPoint.Defs`.
 
 The points of a scheme are ordered by specialization: `x ≤ y` when `y` generizes `x`. On an
 irreducible scheme the generic point generizes every point, so it is maximal for this order, and
