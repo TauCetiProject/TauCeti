@@ -1069,10 +1069,10 @@ theorem _root_.ContDiffAt.deriv_and_deriv_deriv_comp_quadratic_prod {V W : Type*
   have hf' : ContDiffAt 𝕜 2 f (γ 0) := hγ0 ▸ hf
   have hγc : ContDiffAt 𝕜 2 γ 0 := by fun_prop
   constructor
-  · rw [show (fun σ : 𝕜 ↦ f (x + σ • ξ + σ ^ 2 • ν, y)) = f ∘ γ from rfl,
-      fderiv_comp_deriv _ (hf'.differentiableAt two_ne_zero) (hγc.differentiableAt two_ne_zero),
-      hγ0, hdγ]
-    simp
+  · have h := fderiv_comp_deriv _ (hf'.differentiableAt two_ne_zero)
+      (hγc.differentiableAt two_ne_zero)
+    rw [hγ0, hdγ] at h
+    simpa [γ, Function.comp_def] using h
   · have h := iteratedDeriv_two_comp hf' hγc
     rw [iteratedDeriv_succ, iteratedDeriv_one, h2γ, hdγ, hγ0] at h
     simpa [γ, Function.comp_def] using h

@@ -108,8 +108,8 @@ variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace
 
 /-- Along the momentum line `s ↦ p + s • η` through the momentum `p` at `x ∈ U` of an interior point
 `y` of `V`, the points `cExp c V x (p + s • η)` lie in the interior of `V` with momentum `p + s • η`
-for small `s`, and the second derivative of the cost in the source direction `ξ` is a `C²` function
-of `s`. -/
+for small `s`, the cost is `C⁴` there, and the second derivative of the cost in the source direction
+`ξ` is a `C²` function of `s`. -/
 private theorem exists_pos_cExp_line (hU : IsOpen U) (hc : ContDiffOn ℝ 4 c (U ×ˢ interior V))
     (htw : ∀ x ∈ U, InjOn (fun y ↦ fderiv ℝ (fun x' ↦ c (x', y)) x) V)
     (hnd : ∀ x ∈ U, ∀ y ∈ interior V,
@@ -118,7 +118,8 @@ private theorem exists_pos_cExp_line (hU : IsOpen U) (hc : ContDiffOn ℝ 4 c (U
     ∃ δ : ℝ, 0 < δ ∧ (∀ s : ℝ, |s| < δ →
       cExp c V x (-fderiv ℝ (fun x' ↦ c (x', y)) x + s • η) ∈ interior V ∧
       -fderiv ℝ (fun x' ↦ c (x', cExp c V x (-fderiv ℝ (fun x' ↦ c (x', y)) x + s • η))) x =
-        -fderiv ℝ (fun x' ↦ c (x', y)) x + s • η) ∧
+        -fderiv ℝ (fun x' ↦ c (x', y)) x + s • η ∧
+      ContDiffAt ℝ 4 c (x, cExp c V x (-fderiv ℝ (fun x' ↦ c (x', y)) x + s • η))) ∧
       ContDiffAt ℝ 2 (fun s : ℝ ↦ deriv (deriv fun t : ℝ ↦
         c (x + t • ξ, cExp c V x (-fderiv ℝ (fun x' ↦ c (x', y)) x + s • η))) 0) 0 := by
   obtain ⟨hT, hTev⟩ := contDiffAt_cExp_of_contDiffOn (n := 3) (by norm_num) hU isOpen_interior
@@ -131,9 +132,9 @@ private theorem exists_pos_cExp_line (hU : IsOpen U) (hc : ContDiffOn ℝ 4 c (U
     by rw [zero_smul, add_zero]; exact hT.of_le (by norm_num)
   obtain ⟨δ, hδ, hZ⟩ := Metric.eventually_nhds_iff.1 (hlt.eventually hTev)
   have hZ' (s : ℝ) (hs : |s| < δ) := hZ (by rwa [Real.dist_eq, sub_zero])
-  refine ⟨δ, hδ, hZ', ?_⟩
   have hcz (s : ℝ) (hs : |s| < δ) : ContDiffAt ℝ 4 c (x, cExp c V x (p + s • η)) :=
-    hc.contDiffAt (prod_mem_nhds (hU.mem_nhds hx) (isOpen_interior.mem_nhds (hZ' s hs).1))
+    hc.contDiffAt ((hU.prod isOpen_interior).mem_nhds ⟨hx, (hZ' s hs).1⟩)
+  refine ⟨δ, hδ, fun s hs ↦ ⟨(hZ' s hs).1, (hZ' s hs).2, hcz s hs⟩, ?_⟩
   have hZc : ContDiffAt ℝ 2 (fun s : ℝ ↦ (x, cExp c V x (p + s • η))) 0 :=
     contDiffAt_const.prodMk
       (hT0.comp (g := fun w : E × StrongDual ℝ E ↦ cExp c V w.1 w.2) 0 hl.contDiffAt)
@@ -148,47 +149,48 @@ private theorem exists_pos_cExp_line (hU : IsOpen U) (hc : ContDiffOn ℝ 4 c (U
 
 omit [CompleteSpace E] [CompleteSpace F] in
 /-- **Loeper's principle to second order.** Let `x ∈ U`, and let the momenta `p + s • η` at `x`,
-`|s| ≤ τ`, be the momenta of the points `Z s = cExp c V x (p + s • η)` of `V`. The `c`-segment from
-`Z (-τ)` to `Z τ` passes through `Z 0` at time `1 / 2`, so Loeper's principle at the source points
-`x + σ • ξ + σ ^ 2 • ν` compares, to second order in `σ`, the costs to `Z (-τ)`, `Z τ` and `Z 0`. -/
+`|s| ≤ τ`, be the momenta of the points `Z s = cExp c V x (p + s • η)` of `interior V` at which `c`
+is `C²`. The `c`-segment from `Z (-τ)` to `Z τ` passes through `Z 0` at time `1 / 2`, so Loeper's
+principle at the source points `x + σ • ξ + σ ^ 2 • ν` compares, to second order in `σ`, the costs
+to `Z (-τ)`, `Z τ` and `Z 0`. -/
 private theorem SatisfiesLoeperMaximumPrinciple.min_deriv_deriv_le (hU : IsOpen U)
-    (hc : ContDiffOn ℝ 2 c (U ×ˢ interior V)) (h : SatisfiesLoeperMaximumPrinciple c U V)
+    (h : SatisfiesLoeperMaximumPrinciple c U V)
     {x : E} (hx : x ∈ U) {p η : StrongDual ℝ E} {ξ : E} (hηξ : η ξ = 0) (ν : E) {τ : ℝ}
     (hτ : 0 ≤ τ) (hZ : ∀ s ∈ Icc (-τ) τ, cExp c V x (p + s • η) ∈ interior V ∧
-      -fderiv ℝ (fun x' ↦ c (x', cExp c V x (p + s • η))) x = p + s • η) :
+      -fderiv ℝ (fun x' ↦ c (x', cExp c V x (p + s • η))) x = p + s • η ∧
+      ContDiffAt ℝ 2 c (x, cExp c V x (p + s • η))) :
     min (deriv (deriv fun σ : ℝ ↦ c (x + σ • ξ + σ ^ 2 • ν, cExp c V x (p + (-τ) • η))) 0)
       (deriv (deriv fun σ : ℝ ↦ c (x + σ • ξ + σ ^ 2 • ν, cExp c V x (p + τ • η))) 0) ≤
     deriv (deriv fun σ : ℝ ↦ c (x + σ • ξ + σ ^ 2 • ν, cExp c V x (p + (0 : ℝ) • η))) 0 := by
   have hm : -τ ∈ Icc (-τ) τ ∧ τ ∈ Icc (-τ) τ ∧ (0 : ℝ) ∈ Icc (-τ) τ :=
     ⟨⟨le_rfl, by linarith⟩, ⟨by linarith, le_rfl⟩, ⟨by linarith, hτ⟩⟩
-  have hcz (s : ℝ) (hs : s ∈ Icc (-τ) τ) : ContDiffAt ℝ 2 c (x, cExp c V x (p + s • η)) :=
-    hc.contDiffAt (prod_mem_nhds (hU.mem_nhds hx) (isOpen_interior.mem_nhds (hZ s hs).1))
   have hcurve (s : ℝ) (hs : s ∈ Icc (-τ) τ) :
-      ContDiffAt ℝ 2 (fun σ : ℝ ↦ c (x + σ • ξ + σ ^ 2 • ν, cExp c V x (p + s • η))) 0 :=
-    (show (x + (0 : ℝ) • ξ + (0 : ℝ) ^ 2 • ν, cExp c V x (p + s • η)) =
-      (x, cExp c V x (p + s • η)) by simp) ▸ hcz s hs |>.comp (g := c) 0 (by fun_prop)
+      ContDiffAt ℝ 2 (fun σ : ℝ ↦ c (x + σ • ξ + σ ^ 2 • ν, cExp c V x (p + s • η))) 0 := by
+    have h0 : ContDiffAt ℝ 2 c (x + (0 : ℝ) • ξ + (0 : ℝ) ^ 2 • ν, cExp c V x (p + s • η)) := by
+      simpa using (hZ s hs).2.2
+    exact h0.comp (g := c) 0 (by fun_prop)
   have hd1 (s : ℝ) (hs : s ∈ Icc (-τ) τ) :
       deriv (fun σ : ℝ ↦ c (x + σ • ξ + σ ^ 2 • ν, cExp c V x (p + s • η))) 0 = -p ξ := by
-    rw [((hcz s hs).deriv_and_deriv_deriv_comp_quadratic_prod ξ ν).1,
-      ((hcz s hs).differentiableAt two_ne_zero).fderiv_apply_mk_zero ξ,
-      neg_eq_iff_eq_neg.1 (hZ s hs).2]
+    rw [((hZ s hs).2.2.deriv_and_deriv_deriv_comp_quadratic_prod ξ ν).1,
+      ((hZ s hs).2.2.differentiableAt two_ne_zero).fderiv_apply_mk_zero ξ,
+      neg_eq_iff_eq_neg.1 (hZ s hs).2.1]
     simp [hηξ]
   have hseg : segment ℝ (-fderiv ℝ (fun x' ↦ c (x', cExp c V x (p + (-τ) • η))) x)
       (-fderiv ℝ (fun x' ↦ c (x', cExp c V x (p + τ • η))) x) ⊆
       (fun y ↦ -fderiv ℝ (fun x' ↦ c (x', y)) x) '' V := by
-    rw [(hZ _ hm.1).2, (hZ _ hm.2.1).2, segment_eq_image]
+    rw [(hZ _ hm.1).2.1, (hZ _ hm.2.1).2.1, segment_eq_image]
     rintro _ ⟨θ, hθ, rfl⟩
     have hs : (2 * θ - 1) * τ ∈ Icc (-τ) τ := ⟨by nlinarith [hθ.1, hθ.2], by nlinarith [hθ.1, hθ.2]⟩
-    exact ⟨_, interior_subset (hZ _ hs).1, (hZ _ hs).2.trans (by module)⟩
+    exact ⟨_, interior_subset (hZ _ hs).1, (hZ _ hs).2.1.trans (by module)⟩
   have hmid : cSegment c V x (cExp c V x (p + (-τ) • η)) (cExp c V x (p + τ • η)) (1 / 2) =
       cExp c V x (p + (0 : ℝ) • η) := by
-    rw [cSegment_def, (hZ _ hm.1).2, (hZ _ hm.2.1).2]
+    rw [cSegment_def, (hZ _ hm.1).2.1, (hZ _ hm.2.1).2.1]
     congr 1
     module
+  have hcont : Continuous fun σ : ℝ ↦ x + σ • ξ + σ ^ 2 • ν := by fun_prop
   have hxσ : ∀ᶠ σ : ℝ in 𝓝 0, x + σ • ξ + σ ^ 2 • ν ∈ U :=
-    (show Continuous fun σ : ℝ ↦ x + σ • ξ + σ ^ 2 • ν by fun_prop).continuousAt.eventually_mem
-      (by simpa using hU.mem_nhds hx)
-  refine min_deriv_deriv_le_of_eventually (hcurve _ hm.1) (hcurve _ hm.2.1) (hcurve _ hm.2.2) ?_
+    hcont.continuousAt.eventually_mem (by simpa using hU.mem_nhds hx)
+  refine (hcurve _ hm.1).min_deriv_deriv_le_of_eventually (hcurve _ hm.2.1) (hcurve _ hm.2.2) ?_
     ((hd1 _ hm.1).trans (hd1 _ hm.2.2).symm) ((hd1 _ hm.2.1).trans (hd1 _ hm.2.2).symm)
   filter_upwards [hxσ] with σ hσ
   have := h x hx _ (interior_subset (hZ _ hm.1).1) _ (interior_subset (hZ _ hm.2.1).1) hseg _ hσ
@@ -225,22 +227,20 @@ theorem SatisfiesLoeperMaximumPrinciple.satisfiesWeakMTW (hU : IsOpen U)
     field_simp
   have hG (s : ℝ) (hs : |s| < δ) : deriv (deriv fun σ : ℝ ↦
       c (x + σ • ξ + σ ^ 2 • ν, cExp c V x (p + s • η))) 0 = g s - (2 * p ν + s * deriv g 0) := by
-    have hcz : ContDiffAt ℝ 2 c (x, cExp c V x (p + s • η)) :=
-      (hc.contDiffAt (prod_mem_nhds (hU.mem_nhds hx)
-        (isOpen_interior.mem_nhds (hZ s hs).1))).of_le (by norm_num)
+    have hcz : ContDiffAt ℝ 2 c (x, cExp c V x (p + s • η)) := (hZ s hs).2.2.of_le (by norm_num)
     have e1 : g s = fderiv ℝ (fderiv ℝ c) (x, cExp c V x (p + s • η)) (ξ, 0) (ξ, 0) := by
       simpa [← Prod.zero_eq_mk] using (hcz.deriv_and_deriv_deriv_comp_quadratic_prod ξ 0).2
     have e2 : fderiv ℝ c (x, cExp c V x (p + s • η)) (ν, 0) = -(p ν + s * η ν) := by
       rw [(hcz.differentiableAt two_ne_zero).fderiv_apply_mk_zero ν,
-        neg_eq_iff_eq_neg.1 (hZ s hs).2]
+        neg_eq_iff_eq_neg.1 (hZ s hs).2.1]
       simp
-    rw [(hcz.deriv_and_deriv_deriv_comp_quadratic_prod ξ ν).2, e1,
-      show ((2 : ℝ) • ν, (0 : F)) = (2 : ℝ) • (ν, (0 : F)) by simp, map_smul, smul_eq_mul]
+    have h2ν : ((2 : ℝ) • ν, (0 : F)) = (2 : ℝ) • (ν, (0 : F)) := by simp
+    rw [(hcz.deriv_and_deriv_deriv_comp_quadratic_prod ξ ν).2, e1, h2ν, map_smul, smul_eq_mul]
     linear_combination 2 * e2 - s * hην
-  refine deriv_deriv_nonpos_of_forall_min_le hgc hδ fun τ hτ hτδ ↦ ?_
-  have hZ' (s : ℝ) (hs : s ∈ Icc (-τ) τ) := hZ s (abs_lt.2 ⟨by linarith [hs.1], by linarith [hs.2]⟩)
-  have := SatisfiesLoeperMaximumPrinciple.min_deriv_deriv_le hU (hc.of_le (by norm_num)) h hx
-    hηξ ν hτ hZ'
+  refine hgc.deriv_deriv_nonpos_of_forall_min_le hδ fun τ hτ hτδ ↦ ?_
+  have := h.min_deriv_deriv_le hU hx hηξ ν hτ fun s hs ↦
+    let hs' := hZ s (abs_lt.2 ⟨by linarith [hs.1], by linarith [hs.2]⟩)
+    ⟨hs'.1, hs'.2.1, hs'.2.2.of_le (by norm_num)⟩
   rw [hG _ (by rwa [abs_neg, abs_of_nonneg hτ]), hG _ (by rwa [abs_of_nonneg hτ]),
     hG _ (by simpa using hδ)] at this
   simp only [zero_sub, zero_add, zero_mul, add_zero] at this ⊢

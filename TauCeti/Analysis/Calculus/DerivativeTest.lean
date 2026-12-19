@@ -63,9 +63,9 @@ ForTauCeti formalization, with topology compatibility repairs by Riccardo Brasca
   derivative just to the right of `x₀`.
 * `TauCeti.eventually_lt_of_deriv_deriv_pos`, `TauCeti.eventually_gt_of_deriv_deriv_neg`: the
   strict second-derivative tests.
-* `TauCeti.min_deriv_deriv_le_of_eventually`: a local comparison by a minimum implies the
+* `ContDiffAt.min_deriv_deriv_le_of_eventually`: a local comparison by a minimum implies the
   corresponding comparison of second derivatives.
-* `TauCeti.deriv_deriv_nonpos_of_forall_min_le`: a symmetric local comparison against
+* `ContDiffAt.deriv_deriv_nonpos_of_forall_min_le`: a symmetric local comparison against
   the tangent line forces a nonpositive second derivative.
 * `TauCeti.sign_deriv_eq_sign_sub`, `TauCeti.strictAntiOn_Iic_of_deriv_ne_zero`,
   `TauCeti.strictMonoOn_Ici_of_deriv_ne_zero`: global sign of `deriv f` and strict monotonicity on
@@ -292,7 +292,7 @@ theorem eventually_gt_of_deriv_deriv_neg {f : ℝ → ℝ} {x₀ : ℝ} (hf : de
 
 /-- If `min (a σ - a x₀) (b σ - b x₀) ≤ v σ - v x₀` near `x₀`, for functions that are
 `C²` at `x₀` with the same derivative there, then `min (a'' x₀) (b'' x₀) ≤ v'' x₀`. -/
-theorem min_deriv_deriv_le_of_eventually {a b v : ℝ → ℝ} {x₀ : ℝ}
+theorem _root_.ContDiffAt.min_deriv_deriv_le_of_eventually {a b v : ℝ → ℝ} {x₀ : ℝ}
     (ha : ContDiffAt ℝ 2 a x₀)
     (hb : ContDiffAt ℝ 2 b x₀) (hv : ContDiffAt ℝ 2 v x₀)
     (h : ∀ᶠ σ in 𝓝 x₀, min (a σ - a x₀) (b σ - b x₀) ≤ v σ - v x₀)
@@ -317,14 +317,14 @@ theorem min_deriv_deriv_le_of_eventually {a b v : ℝ → ℝ} {x₀ : ℝ}
 
 /-- If `min (g (x₀ - τ) + τ * g' x₀) (g (x₀ + τ) - τ * g' x₀) ≤ g x₀` for all small `τ ≥ 0`,
 where `g` is `C²` at `x₀`, then `g'' x₀ ≤ 0`. -/
-theorem deriv_deriv_nonpos_of_forall_min_le {g : ℝ → ℝ} {x₀ : ℝ} (hg : ContDiffAt ℝ 2 g x₀)
-    {δ : ℝ} (hδ : 0 < δ) (h : ∀ τ, 0 ≤ τ → τ < δ →
+theorem _root_.ContDiffAt.deriv_deriv_nonpos_of_forall_min_le {g : ℝ → ℝ} {x₀ : ℝ}
+    (hg : ContDiffAt ℝ 2 g x₀) {δ : ℝ} (hδ : 0 < δ) (h : ∀ τ, 0 ≤ τ → τ < δ →
       min (g (x₀ - τ) + τ * deriv g x₀) (g (x₀ + τ) - τ * deriv g x₀) ≤ g x₀) :
     deriv (deriv g) x₀ ≤ 0 := by
   set G : ℝ → ℝ := fun s ↦ g (x₀ + s) - s * deriv g x₀
+  have hg0 : ContDiffAt ℝ 2 g (x₀ + 0) := by rwa [add_zero]
   have hshift : ContDiffAt ℝ 2 (fun s : ℝ ↦ g (x₀ + s)) 0 :=
-    (show ContDiffAt ℝ 2 g (x₀ + 0) by simpa using hg).comp 0
-      (contDiffAt_const.add contDiffAt_id)
+    hg0.comp 0 (contDiffAt_const.add contDiffAt_id)
   have hGc : ContDiffAt ℝ 2 G 0 := hshift.sub (by fun_prop)
   have hG1 : deriv G 0 = 0 := by
     rw [deriv_fun_sub (hshift.differentiableAt two_ne_zero) (by fun_prop),
@@ -349,10 +349,10 @@ theorem deriv_deriv_nonpos_of_forall_min_le {g : ℝ → ℝ} {x₀ : ℝ} (hg :
     · have := h (-σ) (neg_nonneg.2 h0) (by rw [abs_lt] at hσ; linarith)
       simp only [G, add_zero, zero_mul, sub_zero, neg_zero] at this ⊢
       rcases min_le_iff.1 this with h' | h'
-      · exact min_le_of_left_le (by rw [show x₀ + σ = x₀ - -σ by ring]; linarith)
+      · exact min_le_of_left_le (by rw [← sub_neg_eq_add]; linarith)
       · exact min_le_of_right_le (by linarith)
   have hGc' : ContDiffAt ℝ 2 G (-0) := by rwa [neg_zero]
-  have key := min_deriv_deriv_le_of_eventually (b := fun σ ↦ G (-σ)) (v := fun _ ↦ G 0) hGc
+  have key := hGc.min_deriv_deriv_le_of_eventually (b := fun σ ↦ G (-σ)) (v := fun _ ↦ G 0)
     (hGc'.comp (f := fun σ : ℝ ↦ -σ) 0 contDiff_neg.contDiffAt) contDiffAt_const
     hev (by simp [hG1]) (by simp [deriv_comp_neg, hG1])
   rw [hneg, deriv_deriv_comp_mul_left, mul_zero, hG2] at key

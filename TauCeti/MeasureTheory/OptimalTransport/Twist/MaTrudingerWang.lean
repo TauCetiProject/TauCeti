@@ -75,7 +75,7 @@ which changes neither condition.
 
 ## Main statements
 
-* `TauCeti.mtwTensor_eq_iteratedFDerivAlong` — for a `C⁴` cost and a twice differentiable
+* `ContDiffAt.mtwTensor_eq_iteratedFDerivAlong` — for a `C⁴` cost and a twice differentiable
   momentum-line curve, the tensor is minus the fourth directional derivative plus its
   acceleration correction;
 * `TauCeti.mtwTensor_smul_left` and `TauCeti.mtwTensor_smul_right` — the tensor is homogeneous of
@@ -137,9 +137,9 @@ omit [Nonempty Y] in
 near `0` and acceleration `z₂` at `0`. Then `mtwTensor c V x y ξ η` equals minus the sum of the
 fourth directional derivative along `[(0, Z' 0), (0, Z' 0), (ξ, 0), (ξ, 0)]` and the third
 directional derivative along `[(0, z₂), (ξ, 0), (ξ, 0)]`. -/
-theorem mtwTensor_eq_iteratedFDerivAlong {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
-    {c : E × F → ℝ} {V : Set F} {x : E} {y : F} {ξ : E} {η : StrongDual ℝ E} {Z' : ℝ → F}
-    {z₂ : F} (hc : ContDiffAt ℝ 4 c (x, y))
+theorem _root_.ContDiffAt.mtwTensor_eq_iteratedFDerivAlong {F : Type*} [NormedAddCommGroup F]
+    [NormedSpace ℝ F] {c : E × F → ℝ} {V : Set F} {x : E} {y : F} {ξ : E} {η : StrongDual ℝ E}
+    {Z' : ℝ → F} {z₂ : F} (hc : ContDiffAt ℝ 4 c (x, y))
     (hZ : ∀ᶠ r in 𝓝 0,
       HasDerivAt (fun r ↦ cExp c V x (-fderiv ℝ (fun x' ↦ c (x', y)) x + r • η)) (Z' r) r)
     (hZ' : HasDerivAt Z' z₂ 0) (hZ0 : cExp c V x (-fderiv ℝ (fun x' ↦ c (x', y)) x) = y) :

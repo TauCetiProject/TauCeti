@@ -63,10 +63,10 @@ respect to the target for the swapped cost `fun z ↦ c z.swap`.
   inverse of the momentum map on its image, and, for a twisted cost, a left inverse on `V`;
 * `TauCeti.hasStrictFDerivAt_cExp` — the derivative of the `c`-exponential of a twisted
   nondegenerate cost is minus the inverse of the mixed derivative;
-* `TauCeti.contDiffAt_cExp` and `TauCeti.eventually_cExp_mem_and_neg_fderiv_cExp` — the
+* `TauCeti.contDiffAt_cExp` and `ContDiffAt.eventually_cExp_mem_and_neg_fderiv_cExp` — the
   `c`-exponential of a `C^(n + 1)` (`n ≠ 0`) twisted nondegenerate cost is `C^n` jointly in the
   source point and the momentum, and inverts the momentum map nearby;
-* `TauCeti.fderiv_cExp_neg_fderiv_fderiv` — the derivative of the joint `c`-exponential at
+* `ContDiffAt.fderiv_cExp_neg_fderiv_fderiv` — the derivative of the joint `c`-exponential at
   `(x, -Dₓ c (x, y))` in the momentum direction `-D²ₓᵧ c (x, y) vy` is `vy`;
 * `TauCeti.contDiffAt_cExp_of_contDiffOn` — joint `C^n` smoothness (`n ≠ 0`) and local momentum
   inversion when the cost is `C^(n + 1)` and nondegenerate on an open product contained in its
@@ -347,7 +347,7 @@ theorem contDiffAt_cExp [CompleteSpace E] {n : WithTop ℕ∞} (hn : n ≠ 0)
 /-- For a `C²` cost twisted on `V` near `x` and nondegenerate at `(x, y)` with `y` in the interior
 of `V`, every pair `(x', p)` near `(x, -Dₓ c (x, y))` has a `c`-exponential in `V` whose momentum
 at `x'` is `p`. -/
-theorem eventually_cExp_mem_and_neg_fderiv_cExp [CompleteSpace E]
+theorem _root_.ContDiffAt.eventually_cExp_mem_and_neg_fderiv_cExp [CompleteSpace E]
     (hc : ContDiffAt ℝ 2 c (x, y))
     (hnd : (fderiv ℝ (fun y' ↦ fderiv ℝ (fun x' ↦ c (x', y')) x) y).IsInvertible)
     (htw : ∀ᶠ x' in 𝓝 x, InjOn (fun y' ↦ fderiv ℝ (fun x'' ↦ c (x'', y')) x') V) (hV : V ∈ 𝓝 y) :
@@ -366,7 +366,8 @@ theorem eventually_cExp_mem_and_neg_fderiv_cExp [CompleteSpace E]
 twisted on `V` near `x` and nondegenerate at `(x, y)` with `y` in the interior of `V`, the
 derivative of `(x', p) ↦ cExp c V x' p` at `(x, -Dₓ c (x, y))` in the momentum direction
 `-D²ₓᵧ c (x, y) vy` is `vy`. -/
-theorem fderiv_cExp_neg_fderiv_fderiv [CompleteSpace E] (hc : ContDiffAt ℝ 2 c (x, y))
+theorem _root_.ContDiffAt.fderiv_cExp_neg_fderiv_fderiv [CompleteSpace E]
+    (hc : ContDiffAt ℝ 2 c (x, y))
     (hnd : (fderiv ℝ (fun y' ↦ fderiv ℝ (fun x' ↦ c (x', y')) x) y).IsInvertible)
     (htw : ∀ᶠ x' in 𝓝 x, InjOn (fun y' ↦ fderiv ℝ (fun x'' ↦ c (x'', y')) x') V)
     (hV : V ∈ 𝓝 y) (vy : F) :
@@ -388,9 +389,8 @@ theorem fderiv_cExp_neg_fderiv_fderiv [CompleteSpace E] (hc : ContDiffAt ℝ 2 c
   have hid : (fun y' ↦ cExp c V (k y').1 (k y').2) =ᶠ[𝓝 y] id := by
     filter_upwards [hV, (continuousAt_const.prodMk continuousAt_id).eventually
       (hc.eventually (by simp))] with y' hy' hcy'
-    have hfl := fderiv_slice_left ((show ContDiffAt ℝ 2 c (x, y') from hcy').differentiableAt
-      two_ne_zero)
-    simp only [k, id]
+    have hfl := fderiv_slice_left (hcy'.differentiableAt two_ne_zero)
+    simp only [k, id_eq] at hfl ⊢
     rw [← hfl]
     exact cExp_neg_fderiv htw.self_of_nhds hy'
   have h := ((hT.hasFDerivAt.comp y hk).congr_of_eventuallyEq hid.symm).unique (hasFDerivAt_id y)
@@ -420,10 +420,10 @@ theorem contDiffAt_cExp_of_contDiffOn [CompleteSpace E] {n : WithTop ℕ∞} (hn
   have htw' := eventually_of_mem (hU.mem_nhds hx) htw
   obtain ⟨ψ, hψ, hψc, hψf⟩ := exists_eventuallyEq_cExp hn hc' (hnd x hx y hy) htw' hV
   have hT := hψc.congr_of_eventuallyEq hψ
-  have hmem := hT.continuousAt.eventually_mem
-    (show W ∈ 𝓝 (cExp c V x (-fderiv ℝ (fun x' ↦ c (x', y)) x)) by
-      rw [cExp_neg_fderiv (htw x hx) (hWV hy)]
-      exact hW.mem_nhds hy)
+  have hW' : W ∈ 𝓝 (cExp c V x (-fderiv ℝ (fun x' ↦ c (x', y)) x)) := by
+    rw [cExp_neg_fderiv (htw x hx) (hWV hy)]
+    exact hW.mem_nhds hy
+  have hmem := hT.continuousAt.eventually_mem hW'
   refine ⟨hT, ?_⟩
   filter_upwards [hψ, hψf, hmem] with z hz hzf hzW
   exact ⟨hzW, by rw [hz]; exact hzf⟩
@@ -459,9 +459,11 @@ theorem contDiffAt_and_hasDerivAt_cExp_add_smul [CompleteSpace E] {n : WithTop �
   obtain ⟨hT, hTev⟩ := contDiffAt_cExp_of_contDiffOn hn0 hU hW hWV hc htw hnd hx hy
   have hpt (τ' : ℝ) : (x, p₀) + τ' • ((0 : E), Δp) = (x, p₀ + τ' • Δp) := by simp
   rw [hmom] at hT hTev
-  obtain ⟨hj1, hj2⟩ := (show ContDiffAt ℝ 2 (fun w : E × StrongDual ℝ E ↦ cExp c V w.1 w.2)
-    ((x, p₀) + τ • ((0 : E), Δp)) by rw [hpt]; exact hT.of_le hn)
-      |>.hasDerivAt_comp_add_smul_and_fderiv_apply
+  have hT2 : ContDiffAt ℝ 2 (fun w : E × StrongDual ℝ E ↦ cExp c V w.1 w.2)
+      ((x, p₀) + τ • ((0 : E), Δp)) := by
+    rw [hpt]
+    exact hT.of_le hn
+  obtain ⟨hj1, hj2⟩ := hT2.hasDerivAt_comp_add_smul_and_fderiv_apply
   simp only [hpt] at hj1 hj2
   refine ⟨hT, ?_, hj2⟩
   have hl : Continuous fun τ' : ℝ ↦ (x, p₀ + τ' • Δp) := by fun_prop

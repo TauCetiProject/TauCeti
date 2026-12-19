@@ -477,10 +477,11 @@ theorem apply_self_le_of_nonpos_on_ker {E : Type*} [NormedAddCommGroup E] [Norme
   have hξ' : η ξ' = 0 := by simp [ξ', hw1]
   have hd : ξ = ξ' + η ξ • w := by simp [ξ']
   have hexp : A ξ ξ = A ξ' ξ' + η ξ * (A ξ w + A w ξ') := by
-    rw [show A ξ ξ = A (ξ' + η ξ • w) (ξ' + η ξ • w) by rw [← hd],
-      show A ξ w = A (ξ' + η ξ • w) w by rw [← hd]]
-    simp only [map_add, map_smul, add_apply, smul_apply, smul_eq_mul]
-    ring
+    calc A ξ ξ = A (ξ' + η ξ • w) (ξ' + η ξ • w) := by rw [← hd]
+      _ = A ξ' ξ' + η ξ * (A (ξ' + η ξ • w) w + A w ξ') := by
+          simp only [map_add, map_smul, add_apply, smul_apply, smul_eq_mul]
+          ring
+      _ = A ξ' ξ' + η ξ * (A ξ w + A w ξ') := by rw [← hd]
   have hηξ : |η ξ| * ‖w‖ ≤ 2 * ‖ξ‖ :=
     calc |η ξ| * ‖w‖ ≤ ‖η‖ * ‖ξ‖ * (2 / ‖η‖) := by
           gcongr
