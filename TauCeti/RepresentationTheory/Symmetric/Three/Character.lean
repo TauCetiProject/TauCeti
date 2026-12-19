@@ -64,7 +64,7 @@ variable (K : Type*) [CommRing K]
 /-- **`χ_{V₃}(1) = 2`.** -/
 theorem char_standardRepresentation_fin_three_one :
     (standardRepresentation K (Fin 3)).character 1 = 2 := by
-  rw [char_standardRepresentation_fin_three, if_pos rfl]
+  rw [char_standardRepresentation_fin_three, ite_eq_left rfl]
 
 /-- **`χ_{V₃}(σ) = 0`** for the transposition `σ = (0 1)`, which fixes one point. -/
 theorem char_standardRepresentation_fin_three_swap :
@@ -110,6 +110,7 @@ private theorem coe_symmetricGroupThreeDiffBasis_apply (i : Fin 2) :
   rw [symmetricGroupThreeDiffBasis, Basis.reindex_apply, Equiv.symm_symm,
     finSuccAboveEquiv_last_apply, Basis.map_apply, LinearEquiv.coe_ofEq_apply,
     Basis.coe_sumCoordsKerBasis_apply, MonoidAlgebra.basis_apply, MonoidAlgebra.basis_apply]
+  rfl
 
 /-- `σ` exchanges `x` and `y`. -/
 private theorem standardRepresentation_swap_symmetricGroupThreeDiffBasis (i : Fin 2) :
@@ -148,9 +149,9 @@ private theorem trace_symmetricPower_standardRepresentation_fin_three_swap (n : 
   rw [LinearMap.trace_eq_natCard_of_apply_basis_eq (symmetricGroupThreeDiffBasis.symmetricPower n)
     (π := fun s => s.map (Equiv.swap 0 1)) ?_, Nat.card_eq_fintype_card, Fintype.card_subtype]
   intro s
-  rw [Representation.symmetricPower_apply,
-    symmetricGroupThreeDiffBasis.map_symmetricPower_apply_eq_symmetricPower_map _ _ _
-      standardRepresentation_swap_symmetricGroupThreeDiffBasis]
+  rw [Representation.symmetricPower_apply]
+  apply Basis.map_symmetricPower_apply_eq_symmetricPower_map
+  exact standardRepresentation_swap_symmetricGroupThreeDiffBasis
 
 /-- The diagonal coefficient of `τ` on `Symⁿ V₃` at the monomial indexed by `Sym.ofFn p` is the
 sum, over the orderings `q` of `p`, of the products of the matrix coefficients of `τ` at `q, p`. -/
