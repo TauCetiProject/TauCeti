@@ -11,10 +11,8 @@ public import Mathlib.LinearAlgebra.BilinearForm.Orthogonal
 public import TauCeti.LinearAlgebra.IntegralLattice.Gram
 public import TauCeti.LinearAlgebra.IntegralLattice.Restriction
 
-import TauCeti.Algebra.Module.Torsion.Basic
 import TauCeti.LinearAlgebra.BilinearForm.Orthogonal
 import TauCeti.LinearAlgebra.IntegralLattice.Index
-import TauCeti.LinearAlgebra.Quotient.Basic
 
 import TauCeti.Algebra.Module.Lattice
 
@@ -23,8 +21,7 @@ import TauCeti.Algebra.Module.Lattice
 
 For an integral lattice `L` and a submodule `S ≤ L`, the rational span of the orthogonal
 complement `S^⊥` inside `L` equals the rational orthogonal complement of `ℚ ⊗ S`.
-The quotient `L / S^⊥` is torsion-free, so for `M ≤ S^⊥` the torsion of `L / M` is computed
-inside `S^⊥ / M`. When `L` is nondegenerate:
+When `L` is nondegenerate:
 
 * `L.restrict S^⊥` is nondegenerate if and only if `L.restrict S` is nondegenerate;
 * the double orthogonal `S^⊥⊥` is the saturation of `S` in `L`, i.e., the set of vectors

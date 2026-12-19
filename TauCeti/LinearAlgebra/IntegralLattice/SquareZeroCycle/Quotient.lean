@@ -7,7 +7,6 @@ module
 
 public import TauCeti.LinearAlgebra.IntegralLattice.SquareZeroCycle.Basic
 public import TauCeti.LinearAlgebra.IntegralLattice.Orthogonal.Isotropic.Quotient
-import TauCeti.Data.ZMod.Two
 import TauCeti.LinearAlgebra.IntegralLattice.Gram
 import TauCeti.LinearAlgebra.IntegralLattice.Orthogonal.Saturation
 
@@ -215,56 +214,5 @@ theorem natCard_torsion_quotientCycle [L.IsNondegenerate] :
     C.nullClass_mem_spanSubmodule (C.nullOrthogonal_def ▸ C.spanSubmodule_le_nullOrthogonal)
 
 end SquareZeroCycle
-
-/-! ## Concrete witnesses -/
-
-/-- A single vector `e₁` in `U` forms a `(-2)`-cycle of length `1` (`D_0² = 0`). -/
-noncomputable def hyperbolicPlaneCycle : SquareZeroCycle hyperbolicPlane 1 where
-  comp _ := hyperbolicPlaneBasis 0
-  integralForm_comp i j := by
-    fin_cases i; fin_cases j; rw [integralForm_hyperbolicPlaneBasis_apply]; decide
-  isPrimitive_sum := by simpa using (hyperbolicPlaneBasis.isPrimitive 0)
-
-/-- The sole component of the cycle in `U` is the first hyperbolic basis vector. -/
-@[simp] theorem hyperbolicPlaneCycle_comp (i : ZMod 1) :
-    hyperbolicPlaneCycle.comp i = hyperbolicPlaneBasis 0 := (rfl)
-
-/-- In `U ⊕ U`, `(0, e₂ - f₂)` and `(e₁, f₂ - e₂)` form a `(-2)`-cycle of length `2`. -/
-noncomputable def doubleHyperbolicPlaneCycle :
-    SquareZeroCycle (hyperbolicPlane.orthogonalSum hyperbolicPlane) 2 :=
-  let e := hyperbolicPlaneBasis 0; let f := hyperbolicPlaneBasis 1
-  let v0 := orthogonalSumInr hyperbolicPlane hyperbolicPlane (e - f)
-  let v1 := orthogonalSumInl hyperbolicPlane hyperbolicPlane e +
-    orthogonalSumInr hyperbolicPlane hyperbolicPlane (f - e)
-  { comp := fun i ↦ if i = 0 then v0 else v1
-    integralForm_comp i j := by
-      rcases i.eq_zero_or_eq_one with rfl | rfl <;>
-        rcases j.eq_zero_or_eq_one with rfl | rfl <;>
-        simp +decide [v0, v1, e, f, integralForm_orthogonalSum]
-    isPrimitive_sum := by
-      have hsum : (∑ i : ZMod 2, if i = 0 then v0 else v1) =
-          orthogonalSumInl hyperbolicPlane hyperbolicPlane e := by
-        simp [ZMod.sum_univ_two, v0, v1, map_sub]
-        abel
-      rw [hsum]
-      exact isPrimitive_def.mpr
-        ⟨(hyperbolicPlaneBasis.coord 0).comp (orthogonalSumFst hyperbolicPlane hyperbolicPlane), by
-          simp [e, Basis.coord_apply, Basis.repr_self, Finsupp.single_eq_same]⟩ }
-
-/-- The first component of the cycle in `U ⊕ U` is `(0, e₂ - f₂)`. -/
-@[simp] theorem doubleHyperbolicPlaneCycle_comp_zero :
-    doubleHyperbolicPlaneCycle.comp 0 =
-      orthogonalSumInr hyperbolicPlane hyperbolicPlane
-        (hyperbolicPlaneBasis 0 - hyperbolicPlaneBasis 1) := by
-  simp [doubleHyperbolicPlaneCycle]
-
-/-- The second component of the cycle in `U ⊕ U` is `(e₁, f₂ - e₂)`. -/
-@[simp] theorem doubleHyperbolicPlaneCycle_comp_one :
-    doubleHyperbolicPlaneCycle.comp 1 =
-      orthogonalSumInl hyperbolicPlane hyperbolicPlane (hyperbolicPlaneBasis 0) +
-        orthogonalSumInr hyperbolicPlane hyperbolicPlane
-          (hyperbolicPlaneBasis 1 - hyperbolicPlaneBasis 0) := by
-  have h : (1 : ZMod 2) ≠ 0 := by decide
-  simp [doubleHyperbolicPlaneCycle, h]
 
 end TauCeti.IntegralLattice
