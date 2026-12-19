@@ -202,7 +202,8 @@ theorem finrank_quotientModelSpace_ker_toPermHom
   have h₂ := h.finrank_vectorSpan_range_add_finrank_lieSubalgebraOfSubgroup_ker hσ
   -- The Lie algebra of `G` is its model space, and a Lie subalgebra has the dimension of its
   -- underlying submodule.
-  have h₃ : Module.finrank ℝ (GroupLieAlgebra I G) = Module.finrank ℝ E := rfl
+  have h₃ : Module.finrank ℝ (GroupLieAlgebra I G) = Module.finrank ℝ E :=
+    finrank_tangentSpace (1 : G)
   have h₄ : Module.finrank ℝ
       (Lie.lieSubalgebraOfSubgroup (I := I) (toPermHom G M).ker).toSubmodule =
         Module.finrank ℝ (Lie.lieSubalgebraOfSubgroup (I := I) (toPermHom G M).ker) := rfl

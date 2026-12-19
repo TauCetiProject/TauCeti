@@ -24,45 +24,46 @@ torus data and with kernel the subtorus `T_s` of the face
 (`TauCeti.SmoothTwoForm.HamiltonianTorusData.exists_hamiltonianTorusData_preimage_facetFace`,
 `TauCeti.SmoothTwoForm.HamiltonianTorusData.coe_ker_toPermHom_preimage_facetFace`).
 
-This file shows that `Z_s` is then a symplectic toric manifold for the effective quotient
-`G ⧸ T_s`, and computes its symplectic volume.
+This file proves the remaining facts that make `Z_s` a symplectic toric manifold for the
+effective quotient `G ⧸ T_s`, connectedness and dimension, and computes its symplectic volume. All
+theorem names below are in the namespace `TauCeti.SmoothTwoForm`.
 
-* **Connectedness.** `Z_s` is connected
-  (`TauCeti.SmoothTwoForm.IsMomentMap.isConnected_preimage_facetFace`): the face is
-  convex, and the moment map of a compact torus action has connected fibres, so it pulls back
+* **Connectedness.** `Z_s` is connected (`IsMomentMap.isConnected_preimage_facetFace`): the face
+  is convex, and the moment map of a compact torus action has connected fibres, so it pulls back
   connected subsets of its image to connected sets.
 * **Dimension.** The moment image `μ(Z_s) = F_s` has dimension `dim G - #s`
-  (`TauCeti.SmoothTwoForm.IsMomentMap.finrank_vectorSpan_range_comp_val_preimage_facetFace`).
+  (`IsMomentMap.finrank_vectorSpan_range_comp_val_preimage_facetFace_add_ncard`).
   This is the dimension of the effective quotient of any Hamiltonian torus action on `Z_s` with
-  moment map `μ|_{Z_s}`
-  (`TauCeti.SmoothTwoForm.IsMomentMap.finrank_quotientModelSpace_ker_toPermHom`), and half the
+  moment map `μ|_{Z_s}` (`IsMomentMap.finrank_quotientModelSpace_ker_toPermHom`), and half the
   dimension of `Z_s`, so the effective quotient acts on `Z_s` as on a symplectic toric manifold.
 * **Volume.** Hence the symplectic volume of `Z_s` is `(2π)^(dim G - #s)` times the volume of the
   moment polytope of the effective quotient `G ⧸ K`, for the Lebesgue measure normalized by its
-  period lattice
-  (`TauCeti.SmoothTwoForm.IsMomentMap.liouvilleMeasure_univ_preimage_facetFace`). For the
-  action of `G` restricted to `Z_s` the kernel `K` is `T_s`. For an edge, `#s = dim G - 1`, this
-  says that the area of the preimage is `2π` times the length of the moment segment of the circle
-  `G ⧸ T_s`, measured with its period lattice.
+  period lattice (`IsMomentMap.liouvilleMeasure_univ_preimage_facetFace_eq_mul_dualMeasure`).
+  For the action of `G` restricted to `Z_s` the kernel `K` is `T_s`. For an edge,
+  `#s = dim G - 1`, this says that the area of the preimage is `2π` times the length of the moment
+  segment of the circle `G ⧸ T_s`, measured with its period lattice.
 
 The moment map `ν` of `G ⧸ T_s` on `Z_s` is determined up to a constant by `ν x ∘ dπ = μ x - μ x₀`,
 where `dπ` is the differential of the projection `G → G ⧸ T_s`
-(`TauCeti.SmoothTwoForm.HamiltonianTorusData.existsUnique_quotientKerToPermHom`). The theorem
-`TauCeti.SmoothTwoForm.HamiltonianTorusData.exists_liouvilleMeasure_univ_preimage_facetFace`
-assembles the submanifold structure of `Z_s`, this moment map and the volume formula.
+(`HamiltonianTorusData.existsUnique_quotientKerToPermHom`). The theorem
+`HamiltonianTorusData.exists_liouvilleMeasure_univ_preimage_facetFace_eq_mul_dualMeasure`
+assembles the submanifold structure of `Z_s`, this moment map and the volume formula; together
+with connectedness, the dimension count and the kernel `T_s` above, these are the properties of a
+symplectic toric manifold for `G ⧸ T_s`.
 
 ## Main results
 
-* `TauCeti.SmoothTwoForm.IsMomentMap.isConnected_preimage_facetFace`: the preimage of a nonempty
-  face is connected.
-* `TauCeti.SmoothTwoForm.IsMomentMap.finrank_vectorSpan_range_comp_val_preimage_facetFace`: its
-  moment image has dimension `dim G - #s`.
-* `TauCeti.SmoothTwoForm.IsMomentMap.liouvilleMeasure_univ_preimage_facetFace`: the
-  symplectic volume of the preimage of a face, for every symplectic form on it carrying
-  Hamiltonian torus data with moment map `μ|_{Z_s}`.
-* `TauCeti.SmoothTwoForm.HamiltonianTorusData.exists_liouvilleMeasure_univ_preimage_facetFace`:
-  the preimage of a face of a symplectic toric manifold, with its restricted form, is a symplectic
-  toric manifold for `G ⧸ T_s`, with this volume.
+All in the namespace `TauCeti.SmoothTwoForm`:
+
+* `IsMomentMap.isConnected_preimage_facetFace`: the preimage of a nonempty face is connected.
+* `IsMomentMap.finrank_vectorSpan_range_comp_val_preimage_facetFace_add_ncard`: its moment image
+  has dimension `dim G - #s`.
+* `IsMomentMap.liouvilleMeasure_univ_preimage_facetFace_eq_mul_dualMeasure`: the symplectic volume
+  of the preimage of a face, for every symplectic form on it carrying Hamiltonian torus data with
+  moment map `μ|_{Z_s}`.
+* `HamiltonianTorusData.exists_liouvilleMeasure_univ_preimage_facetFace_eq_mul_dualMeasure`: the
+  preimage of a face of a symplectic toric manifold, with its restricted form, carries Hamiltonian
+  torus data for `G` and, through the descended moment map, for `G ⧸ K`, with this volume.
 
 ## References
 
@@ -96,6 +97,16 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
 
 namespace IsMomentMap
 
+omit [I.Boundaryless] [T2Space M] [PreconnectedSpace M] [T2Space G] [IsTopologicalGroup G]
+  [CompactSpace G] in
+/-- **The preimage of a face of the moment polytope is compact.** The moment map of a smooth
+action on a compact manifold is continuous, and a face is closed. -/
+theorem isCompact_preimage_facetFace
+    (h : σ.IsMomentMap (InfinitesimalAction.fundamental I G 𝓘(ℝ, E') M) μ) :
+    IsCompact ((fun y ↦ (LinearMap.toContinuousLinearMap (μ y) : StrongDual ℝ E)) ⁻¹'
+      Toric.facetFace i u c s) :=
+  ((Toric.isClosed_facetFace s).preimage h.contMDiff_toContinuousLinearMap.continuous).isCompact
+
 omit [T2Space G] [IsTopologicalGroup G] in
 /-- **The preimage of a face of the moment polytope is connected.** Let a compact commutative Lie
 group `G` act smoothly on a compact connected symplectic manifold `(M, σ)` without boundary,
@@ -121,7 +132,7 @@ commutative Lie group `G` act smoothly on a compact connected symplectic manifol
 boundary, preserving `σ`, with moment map `μ`, and suppose that the moment polytope is the Delzant
 polytope of a facet presentation `c j ≤ ⟨y, i (u j)⟩` in an integral lattice. Then on the preimage
 `Z_s` of a nonempty face `F_s`, the restricted moment map has image of dimension `dim G - #s`. -/
-theorem finrank_vectorSpan_range_comp_val_preimage_facetFace [Finite ι]
+theorem finrank_vectorSpan_range_comp_val_preimage_facetFace_add_ncard [Finite ι]
     (h : σ.IsMomentMap (InfinitesimalAction.fundamental I G 𝓘(ℝ, E') M) μ)
     (hσ : σ.IsSymplectic)
     (hG : ∀ g : G, SmoothForm.mpullback (fun x : M ↦ g • x)
@@ -164,7 +175,8 @@ of `σ` does when `M` is a symplectic toric manifold
 Then for every moment map `ν` of the effective quotient `G ⧸ K` of the action on `Z_s`, the
 symplectic volume of `Z_s` is `(2π)ⁿ` times the volume of `conv ν(Z_s)`, for the Lebesgue measure
 normalized by the period lattice of `G ⧸ K`. -/
-theorem liouvilleMeasure_univ_preimage_facetFace [ConnectedSpace G] [Finite ι]
+theorem liouvilleMeasure_univ_preimage_facetFace_eq_mul_dualMeasure [ConnectedSpace G]
+    [Finite ι]
     (h : σ.IsMomentMap (InfinitesimalAction.fundamental I G 𝓘(ℝ, E') M) μ)
     (hσ : σ.IsSymplectic)
     (hG : ∀ g : G, SmoothForm.mpullback (fun x : M ↦ g • x)
@@ -200,8 +212,7 @@ theorem liouvilleMeasure_univ_preimage_facetFace [ConnectedSpace G] [Finite ι]
         Toric.facetFace i u c s)).ker))] :
     haveI : CompactSpace ((fun y ↦ (LinearMap.toContinuousLinearMap (μ y) : StrongDual ℝ E)) ⁻¹'
         Toric.facetFace i u c s) :=
-      isCompact_iff_compactSpace.1 ((Toric.isClosed_facetFace s).preimage
-        h.contMDiff_toContinuousLinearMap.continuous).isCompact
+      isCompact_iff_compactSpace.1 h.isCompact_preimage_facetFace
     letI := Subgroup.quotientChartedSpaceOfIsClosed I hK
     haveI := Subgroup.lieGroup_quotientOfIsClosed (I := I) hK
     haveI : IsClosed ((MulAction.toPermHom G ((fun y ↦ (LinearMap.toContinuousLinearMap (μ y) :
@@ -233,9 +244,9 @@ theorem liouvilleMeasure_univ_preimage_facetFace [ConnectedSpace G] [Finite ι]
       (h.isConnected_preimage_facetFace hσ hG hΔ hs)
   have : CompactSpace ((fun y ↦ (LinearMap.toContinuousLinearMap (μ y) : StrongDual ℝ E)) ⁻¹'
       Toric.facetFace i u c s) :=
-    isCompact_iff_compactSpace.1 ((Toric.isClosed_facetFace s).preimage
-      h.contMDiff_toContinuousLinearMap.continuous).isCompact
-  have hdim := h.finrank_vectorSpan_range_comp_val_preimage_facetFace hσ hG hi hD hΔ hs
+    isCompact_iff_compactSpace.1 h.isCompact_preimage_facetFace
+  have hdim :=
+    h.finrank_vectorSpan_range_comp_val_preimage_facetFace_add_ncard hσ hG hi hD hΔ hs
   intro ν hν
   exact hτμ.liouvilleMeasure_univ_eq_mul_dualMeasure_quotientKerToPermHom (n := n) hτ (by omega) hK
     hν
@@ -244,20 +255,27 @@ end IsMomentMap
 
 namespace HamiltonianTorusData
 
-/-- **The preimage of a face is a symplectic toric manifold.** Let a torus `G` act smoothly and
-effectively on a compact connected symplectic manifold `(M, σ)` without boundary, with Hamiltonian
-torus data and moment map `μ`, and with `dim M = 2 dim G`. Suppose that the moment polytope is the
-Delzant polytope of a facet presentation `c j ≤ ⟨y, i (u j)⟩` in an integral lattice, and let
-`n = dim G - #s` for a nonempty face `F_s`. Then the preimage `Z_s = μ⁻¹(F_s)` is a smooth manifold,
-modelled on any subspace `L` of dimension `2n` of the model of `M`, whose inclusion is a symplectic
-submanifold embedding and on which `G` acts smoothly with Hamiltonian torus data for the restricted
-form `σ|_{Z_s}` and moment map `μ|_{Z_s}`. Its effective quotient `G ⧸ K`, whose kernel `K` is the
-subtorus `T_s` of the face
+/-- **Hamiltonian torus data and volume of the preimage of a face.** Let a torus `G` act smoothly
+and effectively on a compact connected symplectic manifold `(M, σ)` without boundary, with
+Hamiltonian torus data and moment map `μ`, and with `dim M = 2 dim G`. Suppose that the moment
+polytope is the Delzant polytope of a facet presentation `c j ≤ ⟨y, i (u j)⟩` in an integral
+lattice, and let `n = dim G - #s` for a nonempty face `F_s`. Then the preimage `Z_s = μ⁻¹(F_s)` is
+a smooth manifold, modelled on any subspace `L` of dimension `2n` of the model of `M`, whose
+inclusion is a symplectic submanifold embedding and on which `G` acts smoothly with Hamiltonian
+torus data for the restricted form `σ|_{Z_s}` and moment map `μ|_{Z_s}`. Its effective quotient
+`G ⧸ K`, whose kernel `K` is the subtorus `T_s` of the face
 (`TauCeti.SmoothTwoForm.HamiltonianTorusData.coe_ker_toPermHom_preimage_facetFace`), acts with
 Hamiltonian torus data whose moment map `ν` satisfies `ν x ∘ dπ = μ x - μ x₀` for a base point
 `x₀`, and the symplectic volume of `Z_s` is `(2π)ⁿ` times the volume of `conv ν(Z_s)`, for the
-Lebesgue measure normalized by the period lattice of `G ⧸ K`. -/
-theorem exists_liouvilleMeasure_univ_preimage_facetFace [ConnectedSpace G] [Finite ι]
+Lebesgue measure normalized by the period lattice of `G ⧸ K`.
+
+The remaining properties of a symplectic toric manifold for `G ⧸ K` are separate results, in the
+namespace `TauCeti.SmoothTwoForm.IsMomentMap`: `Z_s` is connected
+(`isConnected_preimage_facetFace`), and `G ⧸ K` has dimension `n`
+(`finrank_quotientModelSpace_ker_toPermHom` with
+`finrank_vectorSpan_range_comp_val_preimage_facetFace_add_ncard`). -/
+theorem exists_liouvilleMeasure_univ_preimage_facetFace_eq_mul_dualMeasure [ConnectedSpace G]
+    [Finite ι]
     [FaithfulSMul G M] (h : σ.HamiltonianTorusData μ) (hσ : σ.IsSymplectic)
     (hdim : finrank ℝ E' = 2 * finrank ℝ E) (hi : Toric.IsIntegralLattice i)
     (hD : Toric.IsDelzant i u c)
@@ -317,8 +335,7 @@ theorem exists_liouvilleMeasure_univ_preimage_facetFace [ConnectedSpace G] [Fini
             haveI : Fact (finrank ℝ L = 2 * n) := ⟨hL⟩
             haveI : CompactSpace ((fun y ↦ (LinearMap.toContinuousLinearMap (μ y) :
                 StrongDual ℝ E)) ⁻¹' Toric.facetFace i u c s) :=
-              isCompact_iff_compactSpace.1 ((Toric.isClosed_facetFace s).preimage
-                h.toIsMomentMap.contMDiff_toContinuousLinearMap.continuous).isCompact
+              isCompact_iff_compactSpace.1 h.toIsMomentMap.isCompact_preimage_facetFace
             SmoothTwoForm.liouvilleMeasure n
                 (SmoothForm.mpullback Subtype.val hZ.isSmoothEmbedding.contMDiff σ) univ =
               ENNReal.ofReal (2 * Real.pi) ^ n *
@@ -354,8 +371,8 @@ theorem exists_liouvilleMeasure_univ_preimage_facetFace [ConnectedSpace G] [Fini
     ((fun y ↦ (LinearMap.toContinuousLinearMap (μ y) : StrongDual ℝ E)) ⁻¹'
       Toric.facetFace i u c s)).ker)) := ⟨rfl⟩
   have : Fact (finrank ℝ L = 2 * n) := ⟨hL⟩
-  exact ⟨ν, hν, hνμ, h.toIsMomentMap.liouvilleMeasure_univ_preimage_facetFace hσ h.mpullback_smul
-    hi hD hΔ hs hsymp hT hn hK hν⟩
+  exact ⟨ν, hν, hνμ, h.toIsMomentMap.liouvilleMeasure_univ_preimage_facetFace_eq_mul_dualMeasure
+    hσ h.mpullback_smul hi hD hΔ hs hsymp hT hn hK hν⟩
 
 end HamiltonianTorusData
 
