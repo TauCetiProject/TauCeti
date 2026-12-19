@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.Monoidal.Pivotal.GlobalDim
-public import TauCeti.CategoryTheory.Monoidal.Rigid.IteratedDual
+public import TauCeti.CategoryTheory.Monoidal.Rigid.DualFunctor
 public import TauCeti.CategoryTheory.Monoidal.Rigid.Preadditive
 public import TauCeti.CategoryTheory.Monoidal.Rigid.Simple
 public import TauCeti.CategoryTheory.Semisimple.Basic
@@ -179,6 +179,27 @@ section Linear
 
 variable [Preadditive C] [MonoidalPreadditive C]
 
+/-- Compatible double-dual inverse maps have the same trace on isomorphic objects. -/
+theorem doubleDualTrace_rightAdjointMate_iso
+    {C : Type u} [Category.{v} C] [MonoidalCategory C] [RightRigidCategory C]
+    {X Y : C} (e : X ≅ Y) (b : (Xᘁ : C)ᘁ ⟶ X) (c : (Yᘁ : C)ᘁ ⟶ Y)
+    (h : e.homᘁᘁ ≫ c = b ≫ e.hom) :
+    doubleDualTrace (bᘁ) = doubleDualTrace (cᘁ) := by
+  have hb : b = e.homᘁᘁ ≫ c ≫ e.inv := by
+    rw [← Category.assoc, h, Category.assoc, Iso.hom_inv_id, Category.comp_id]
+  rw [hb]
+  simp only [comp_rightAdjointMate, Category.assoc]
+  rw [doubleDualTrace_comm]
+  simp only [← Category.assoc, ← comp_rightAdjointMate, Iso.inv_hom_id, rightAdjointMate_id,
+    Category.id_comp]
+
+/-- Taking the right adjoint mate twice preserves the double-dual trace. -/
+theorem doubleDualTrace_rightAdjointMate_rightAdjointMate
+    {C : Type u} [Category.{v} C] [MonoidalCategory C] [RightRigidCategory C]
+    {X : C} (b : X ⟶ (Xᘁ : C)ᘁ) :
+    doubleDualTrace (bᘁᘁ) = doubleDualTrace b := by
+  simpa using (doubleDualTrace_comm b (𝟙 ((Xᘁ : C)ᘁ))).symm
+
 /-- The trace is additive. -/
 @[simp]
 theorem doubleDualTrace_add {X : C} (b c : X ⟶ (Xᘁ : C)ᘁ) :
@@ -256,6 +277,44 @@ theorem squaredNorm_congr (R : Type w) [CommSemiring R] [Preadditive C] [Linear 
   simp only [rightAdjointMate_smul, doubleDualTrace_smul, Linear.comp_smul, Linear.smul_comp,
     smul_smul]
   rw [← Linear.smul_comp, ← doubleDualTrace_smul, mul_comm, hrs]
+
+/-- The comparison induced on the right dual has the same squared norm. -/
+theorem squaredNorm_rightAdjointMate_symm
+    {C : Type u} [Category.{v} C] [MonoidalCategory C] [RightRigidCategory C]
+    {X : C} (a : X ≅ (Xᘁ : C)ᘁ) : squaredNorm a.symm.rightAdjointMate = squaredNorm a := by
+  rw [squaredNorm_def, Iso.rightAdjointMate_hom, Iso.rightAdjointMate_inv,
+    doubleDualTrace_rightAdjointMate_rightAdjointMate, squaredNorm_def, scalar_comm]
+  simp only [Iso.symm_hom, Iso.symm_inv]
+
+/-- The unit comparison of the double-dual functor has unit trace. -/
+@[simp] theorem doubleDualTrace_doubleRightDualFunctor_ε
+    {C : Type u} [Category.{v} C] [MonoidalCategory C] [RightRigidCategory C] :
+    doubleDualTrace (ε (doubleRightDualFunctor C)) = 𝟙 (𝟙_ C) := by
+  -- The double-dual functor unit has an opaque functor-object codomain. Unfold
+  -- the trace and unit map at their concrete iterated-dual carrier before pairing.
+  erw [doubleDualTrace_def, doubleRightDualFunctor_ε]
+  -- Move the right mate across evaluation and cancel the chosen right-dual transport.
+  erw [comp_whiskerRight, Category.assoc, ExactPairing.rightMate_comp_evaluation,
+    ← whisker_exchange_assoc, ExactPairing.rightDualIso_inv_whiskerRight_evaluation,
+    ← Category.assoc, ExactPairing.coevaluation_comp_whiskerLeft_rightDualIso_hom]
+  -- The remaining coevaluation/evaluation are the canonical unit pairing.
+  erw [ExactPairing.unit_coevaluation, ExactPairing.unit_evaluation, Iso.inv_hom_id]
+
+/-- The mate of the inverse unit comparison also has unit trace. -/
+@[simp] theorem doubleDualTrace_rightAdjointMate_doubleRightDualFunctor_η
+    {C : Type u} [Category.{v} C] [MonoidalCategory C] [RightRigidCategory C] :
+    doubleDualTrace (@rightAdjointMate C _ _ _ _
+      (RightRigidCategory.rightDual _) (RightRigidCategory.rightDual _)
+      (η (doubleRightDualFunctor C))) = 𝟙 (𝟙_ C) := by
+  -- The mate uses the explicitly selected RightRigidCategory dual instances.
+  -- Expand its trace and the inverse unit comparison at the concrete carrier.
+  erw [doubleDualTrace_rightAdjointMate, doubleRightDualFunctor_η]
+  -- Move coevaluation through the right mate, then cancel the chosen dual transport.
+  erw [MonoidalCategory.whiskerLeft_comp, ← Category.assoc, ← Category.assoc,
+    ExactPairing.coevaluation_comp_rightMate, Category.assoc, Category.assoc,
+    ← whisker_exchange_assoc, ExactPairing.rightDualIso_inv_whiskerRight_evaluation,
+    ← Category.assoc, ExactPairing.coevaluation_comp_whiskerLeft_rightDualIso_hom,
+    ExactPairing.unit_coevaluation, ExactPairing.unit_evaluation, Iso.inv_hom_id]
 
 end RightRigid
 
@@ -519,65 +578,6 @@ theorem normGlobalDim_eq_globalDim [RigidCategory C] [PivotalCategory C]
     (fun S ↦ (bijective_algebraMap_end_of_simple k S.repr).2) a
 
 end GlobalDim
-
-/-- Compatible double-dual inverse maps have the same trace on isomorphic objects. -/
-theorem doubleDualTrace_rightAdjointMate_iso
-    {C : Type u} [Category.{v} C] [MonoidalCategory C] [RightRigidCategory C]
-    {X Y : C} (e : X ≅ Y) (b : (Xᘁ : C)ᘁ ⟶ X) (c : (Yᘁ : C)ᘁ ⟶ Y)
-    (h : e.homᘁᘁ ≫ c = b ≫ e.hom) :
-    doubleDualTrace (bᘁ) = doubleDualTrace (cᘁ) := by
-  have hb : b = e.homᘁᘁ ≫ c ≫ e.inv := by
-    rw [← Category.assoc, h, Category.assoc, Iso.hom_inv_id, Category.comp_id]
-  rw [hb]
-  simp only [comp_rightAdjointMate, Category.assoc]
-  rw [doubleDualTrace_comm]
-  simp only [← Category.assoc, ← comp_rightAdjointMate, Iso.inv_hom_id, rightAdjointMate_id,
-    Category.id_comp]
-
-/-- Taking the right adjoint mate twice preserves the double-dual trace. -/
-theorem doubleDualTrace_rightAdjointMate_rightAdjointMate
-    {C : Type u} [Category.{v} C] [MonoidalCategory C] [RightRigidCategory C]
-    {X : C} (b : X ⟶ (Xᘁ : C)ᘁ) :
-    doubleDualTrace (bᘁᘁ) = doubleDualTrace b := by
-  simpa using (doubleDualTrace_comm b (𝟙 ((Xᘁ : C)ᘁ))).symm
-
-/-- The comparison induced on the right dual has the same squared norm. -/
-theorem squaredNorm_rightAdjointMate_symm
-    {C : Type u} [Category.{v} C] [MonoidalCategory C] [RightRigidCategory C]
-    {X : C} (a : X ≅ (Xᘁ : C)ᘁ) : squaredNorm a.symm.rightAdjointMate = squaredNorm a := by
-  rw [squaredNorm_def, Iso.rightAdjointMate_hom, Iso.rightAdjointMate_inv,
-    doubleDualTrace_rightAdjointMate_rightAdjointMate, squaredNorm_def, scalar_comm]
-  simp only [Iso.symm_hom, Iso.symm_inv]
-
-/-- The unit comparison of the double-dual functor has unit trace. -/
-@[simp] theorem doubleDualTrace_doubleRightDualFunctor_ε
-    {C : Type u} [Category.{v} C] [MonoidalCategory C] [RightRigidCategory C] :
-    doubleDualTrace (ε (doubleRightDualFunctor C)) = 𝟙 (𝟙_ C) := by
-  -- The double-dual functor unit has an opaque functor-object codomain. Unfold
-  -- the trace and unit map at their concrete iterated-dual carrier before pairing.
-  erw [doubleDualTrace_def, doubleRightDualFunctor_ε]
-  -- Move the right mate across evaluation and cancel the chosen right-dual transport.
-  erw [comp_whiskerRight, Category.assoc, ExactPairing.rightMate_comp_evaluation,
-    ← whisker_exchange_assoc, ExactPairing.rightDualIso_inv_whiskerRight_evaluation,
-    ← Category.assoc, ExactPairing.coevaluation_comp_whiskerLeft_rightDualIso_hom]
-  -- The remaining coevaluation/evaluation are the canonical unit pairing.
-  erw [ExactPairing.unit_coevaluation, ExactPairing.unit_evaluation, Iso.inv_hom_id]
-
-/-- The mate of the inverse unit comparison also has unit trace. -/
-@[simp] theorem doubleDualTrace_rightAdjointMate_doubleRightDualFunctor_η
-    {C : Type u} [Category.{v} C] [MonoidalCategory C] [RightRigidCategory C] :
-    doubleDualTrace (@rightAdjointMate C _ _ _ _
-      (RightRigidCategory.rightDual _) (RightRigidCategory.rightDual _)
-      (η (doubleRightDualFunctor C))) = 𝟙 (𝟙_ C) := by
-  -- The mate uses the explicitly selected RightRigidCategory dual instances.
-  -- Expand its trace and the inverse unit comparison at the concrete carrier.
-  erw [doubleDualTrace_rightAdjointMate, doubleRightDualFunctor_η]
-  -- Move coevaluation through the right mate, then cancel the chosen dual transport.
-  erw [MonoidalCategory.whiskerLeft_comp, ← Category.assoc, ← Category.assoc,
-    ExactPairing.coevaluation_comp_rightMate, Category.assoc, Category.assoc,
-    ← whisker_exchange_assoc, ExactPairing.rightDualIso_inv_whiskerRight_evaluation,
-    ← Category.assoc, ExactPairing.coevaluation_comp_whiskerLeft_rightDualIso_hom,
-    ExactPairing.unit_coevaluation, ExactPairing.unit_evaluation, Iso.inv_hom_id]
 
 section TracePairing
 

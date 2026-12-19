@@ -70,11 +70,11 @@ class Multilinear (Φ : (∀ j, C j) ⥤ D) : Prop where
 /-- Evaluating a tuple at the unique index is multilinear. -/
 instance instMultilinearEval [Unique J] (j : J) : (Pi.eval C j).Multilinear R where
   map_update_add := by
-    intros; rename_i f i g h
+    intro _ X Y f i g h
     obtain rfl := Subsingleton.elim i j
     simp [Pi.eval]
   map_update_smul := by
-    intros; rename_i f i r g
+    intro _ X Y f i r g
     obtain rfl := Subsingleton.elim i j
     simp [Pi.eval]
 

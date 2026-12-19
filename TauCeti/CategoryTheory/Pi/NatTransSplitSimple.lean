@@ -339,3 +339,23 @@ theorem finite_natTrans [Finite J] (hS : ∀ j, IsSplitSimpleFamily R (S j))
   Module.Finite.equiv (natTransEquiv Φ Ψ hS).symm
 
 end TauCeti.IsSplitSimpleFamily
+
+namespace TauCeti.IsSplitSimpleFamily
+
+/-- Natural transformations between linear functors are determined on a split simple family. -/
+theorem natTrans_ext {R : Type*} [CommSemiring R] {C : Type*} [Category C]
+    [Preadditive C] [Linear R C] [HasFiniteBiproducts C] {ι : Type*} {S : ι → C}
+    (hS : IsSplitSimpleFamily R S) {D : Type*} [Category D] [Preadditive D] [Linear R D]
+    {F G : C ⥤ D} [F.Additive] [G.Additive] [F.Linear R] [G.Linear R] (α β : F ⟶ G)
+    (h : ∀ i, α.app (S i) = β.app (S i)) : α = β := by
+  have hpi : Functor.whiskerLeft (Pi.eval (fun _ : Unit ↦ C) ()) α =
+      Functor.whiskerLeft (Pi.eval (fun _ : Unit ↦ C) ()) β := by
+    apply (natTransEquiv _ _ (fun _ : Unit ↦ hS)).injective
+    funext s
+    -- Restriction evaluates the whiskered transformations at the tuple S ∘ s.
+    simpa only [natTransEquiv_apply, Functor.whiskerLeft_app, Pi.eval_obj] using h (s ())
+  apply NatTrans.ext
+  funext X
+  exact congrArg (fun t ↦ t.app (fun _ : Unit ↦ X)) hpi
+
+end TauCeti.IsSplitSimpleFamily

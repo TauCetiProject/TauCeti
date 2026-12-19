@@ -237,20 +237,12 @@ theorem eq_traceBalancedFourthDualNatIso
     a = traceBalancedFourthDualNatIso k := by
   apply Iso.ext
   let : Limits.HasFiniteBiproducts C := CategoryTheory.Abelian.hasFiniteBiproducts
-  have h : Functor.whiskerLeft (Pi.eval (fun _ : Unit ↦ C) ()) a.hom =
-      Functor.whiskerLeft (Pi.eval (fun _ : Unit ↦ C) ())
-        (traceBalancedFourthDualNatIso k).hom := by
-    apply (IsSplitSimpleFamily.natTransEquiv _ _
-      (fun _ : Unit ↦ isSplitSimpleFamily_simpleClasses k)).injective
-    funext s
-    rw [IsSplitSimpleFamily.natTransEquiv_apply, IsSplitSimpleFamily.natTransEquiv_apply]
-    change a.hom.app (s ()).repr = (traceBalancedFourthDualNatIso k).hom.app (s ()).repr
-    rw [traceBalancedFourthDualNatIso_hom_app_simple, ← Iso.app_hom]
-    exact congrArg Iso.hom
-      (eq_traceBalancedFourthDualIso k (s ()).repr (a.app (s ()).repr) (ha (s ())))
-  apply NatTrans.ext
-  funext X
-  exact congrArg (fun t ↦ t.app (fun _ : Unit ↦ X)) h
+  apply IsSplitSimpleFamily.natTrans_ext (isSplitSimpleFamily_simpleClasses k)
+  intro S
+  have : Simple ((𝟭 C).obj S.repr) := by
+    simpa only [Functor.id_obj] using (inferInstance : Simple S.repr)
+  rw [traceBalancedFourthDualNatIso_hom_app_simple, ← Iso.app_hom]
+  exact congrArg Iso.hom (eq_traceBalancedFourthDualIso k S.repr (a.app S.repr) (ha S))
 
 /-- For any simple-object comparison, its two trace scalars characterize the fourth-dual map. -/
 theorem traceBalancedFourthDualIso_hom_of_comparison_trace (X : C) [Simple X]
@@ -273,10 +265,12 @@ theorem traceBalancedFourthDualIso_hom_of_comparison_trace (X : C) [Simple X]
   have hβ0 : β ≠ 0 := doubleDualTrace_scalar_ne_zero k X b β hβ.symm
   have hγ' : γ = r * β := by
     apply smul_left_injective k (id_ne_zero (𝟙_ C))
+    -- Identify the typed iterated-dual maps with their functor-object components.
     change γ • 𝟙 (𝟙_ C) = (r * β) • 𝟙 (𝟙_ C)
     rw [← hγ, hhom, doubleDualTrace_smul, hβ.symm, smul_smul]
   have hδ' : δ = s := by
     apply smul_left_injective k (id_ne_zero (𝟙_ C))
+    -- Identify the typed iterated-dual maps with their functor-object components.
     change δ • 𝟙 (𝟙_ C) = s • 𝟙 (𝟙_ C)
     rw [← hδ, hinv, rightAdjointMate_smul, doubleDualTrace_smul]
     simp [b]
@@ -402,6 +396,7 @@ theorem traceBalancedFourthDualNatIso_app_rightDual (X : C) :
   apply Iso.ext
   -- The mate isomorphism exposes its component through the dual-functor aliases.
   erw [Iso.rightAdjointMate_hom, Iso.symm_hom]
+  -- Identify the typed iterated-dual maps with their functor-object components.
   change (traceBalancedFourthDualNatIso k (C := C)).hom.app (Xᘁ : C) =
     ((traceBalancedFourthDualNatIso k (C := C)).inv.app X)ᘁ
   exact fourthDualNatIsoOfDoubleDual_hom_app_rightDual (normalizedDoubleDualNatIso k) X
