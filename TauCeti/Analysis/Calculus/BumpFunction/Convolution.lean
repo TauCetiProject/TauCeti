@@ -13,6 +13,7 @@ import TauCeti.Analysis.Calculus.BumpFunction.Normed
 import TauCeti.Analysis.Calculus.BumpFunction.Rescale
 import TauCeti.Analysis.Calculus.ContDiff.Convolution
 import TauCeti.Analysis.Convolution.Holder
+import TauCeti.Analysis.Normed.Module.Ball
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
 import TauCeti.MeasureTheory.Integral.Bochner.Convergence
 import TauCeti.MeasureTheory.Measure.Haar.Unimodular
@@ -30,7 +31,9 @@ For uniformly continuous functions, this upgrades the pointwise convergence of M
 `ContDiffBump.convolution_tendsto_right_of_continuous` to uniform convergence, and allows
 simultaneous approximation of the derivatives of a compactly supported smooth function.
 For translation-invariant measures, mollifying a locally integrable function gives a smooth one
-(`ContDiffBump.contDiff_normed_convolution`).
+(`ContDiffBump.contDiff_normed_convolution`); for a function locally integrable on an open set,
+the mollification is smooth at every point whose closed ball of radius `ρ.rOut` lies in the set
+(`ContDiffBump.contDiffAt_normed_convolution`).
 Normalized-bump convolution also preserves an almost-everywhere bound on a function
 (`ContDiffBump.norm_normed_convolution_le`), almost-everywhere membership in a closed convex set
 (`ContDiffBump.normed_convolution_mem_of_convex`), and its Lipschitz constant, since it averages
@@ -283,6 +286,24 @@ theorem contDiff_normed_convolution [μ.IsAddLeftInvariant] (ρ : ContDiffBump (
       (ball_subset_closedBall ht)).ge).trans_lt hfin).ne
   have : μ.IsNegInvariant := Measure.isNegInvariant_of_isAddRightInvariant μ
   exact (ρ.hasCompactSupport_normed' μ).contDiff_convolution_left (lsmul ℝ ℝ) ρ.contDiff_normed hg
+
+/-- Mollification smooths a function that is only locally integrable on an open set `U`, at every
+point `x` whose closed ball of radius `ρ.rOut` lies in `U`: near `x` the mollification only reads
+the function on a compact subset of `U`. -/
+theorem contDiffAt_normed_convolution [μ.IsAddLeftInvariant] (ρ : ContDiffBump (0 : G))
+    {U : Set G} (hU : IsOpen U) (hg : LocallyIntegrableOn g U μ) {x : G}
+    (hx : closedBall x ρ.rOut ⊆ U) {n : ℕ∞} :
+    ContDiffAt ℝ n (ρ.normed μ ⋆[lsmul ℝ ℝ, μ] g) x := by
+  obtain ⟨δ, hδ, hδU⟩ := TauCeti.exists_pos_closedBall_add_subset hU ρ.rOut_pos.le hx
+  have hgK : Integrable ((closedBall x (δ + ρ.rOut)).indicator g) μ :=
+    (hg.integrableOn_compact_subset hδU (isCompact_closedBall _ _)).integrable_indicator
+      measurableSet_closedBall
+  refine (ρ.contDiff_normed_convolution hgK.locallyIntegrable).contDiffAt.congr_of_eventuallyEq ?_
+  filter_upwards [ball_mem_nhds x hδ] with y hy
+  refine ρ.normed_convolution_eq_of_eqOn fun z hz ↦ (Set.indicator_of_mem ?_ g).symm
+  rw [mem_ball] at hy
+  exact ball_subset_closedBall <|
+    ball_subset_ball' (by linarith : ρ.rOut + dist y x ≤ δ + ρ.rOut) hz
 
 /-- On a product `X × G`, multiplying a function `H` that is continuous on `X × ball 0 δ` and
 vanishes there outside `k × G` (with `k` compact) by a normalized bump of outer radius below `δ` in
