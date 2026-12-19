@@ -532,6 +532,30 @@ theorem relativePicardToFppfSheaf_app_mem_relativePicardDegreeFppfSubfunctor_of_
   (relativePicardToFppfSheaf_app_mem_relativePicardDegreeFppfSubfunctor_iff f _).2
     fun _ _ _ ξ ↦ by simpa using relativePicardFiberDegree_abelMap_app_of_mem f ξ hD
 
+/-- The Abel map takes a relative effective divisor of degree `d` to its line-bundle class in
+the degree-`d` component of the relative Picard sheaf. -/
+def abelMapOfDegreeToPicardDegreeFppf (d : ℕ) :
+    (relativeEffectiveCartierDegreeSubfunctor f d).toFunctor ⋙ uliftFunctor.{u + 1} ⟶
+      (relativePicardDegreeFppfSubfunctor f d).toFunctor :=
+  Subfunctor.lift
+    (Functor.whiskerRight (relativeEffectiveCartierDegreeSubfunctor f d).ι uliftFunctor.{u + 1} ≫
+      abelMap f ≫ relativePicardToFppfSheafOfMul f) (by
+    rintro T _ ⟨⟨D⟩, rfl⟩
+    -- Evaluate the lifted inclusion before applying the fibre degree calculation.
+    change (relativePicardToFppfSheafOfMul f).app T
+      ((abelMap f).app T (ULift.up D.val)) ∈ _
+    rw [abelMap_app_apply, relativePicardToFppfSheafOfMul_app_mk]
+    exact relativePicardToFppfSheaf_app_mem_relativePicardDegreeFppfSubfunctor_of_mem f D.property)
+
+/-- In the full Picard sheaf, the degree-`d` Abel map gives the class of the divisor. -/
+-- Evaluate the lifted divisor before simplifying its subtype and functor application.
+@[simp↓]
+lemma abelMapOfDegreeToPicardDegreeFppf_app_val {d : ℕ} {T : (Over S)ᵒᵖ}
+    (D : (relativeEffectiveCartierDegreeSubfunctor f d).toFunctor.obj T) :
+    ((abelMapOfDegreeToPicardDegreeFppf f d).app T (ULift.up D)).val =
+      (relativePicardToFppfSheafOfMul f).app T ((abelMap f).app T (ULift.up D.val)) :=
+  (rfl)
+
 /-- **`Picᵈ_{X/S}` has a section over `X`.** Over the test scheme `X ⟶ S`, the diagonal is a
 section of `X ×_S X ⟶ X`, and `d` times the class of its graph, a relative effective Cartier
 divisor of degree one, lies in `Picᵈ_{X/S}(X)`. -/
