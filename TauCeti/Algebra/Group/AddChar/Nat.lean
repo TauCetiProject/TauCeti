@@ -6,9 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Group.AddChar
+public import Mathlib.Algebra.BigOperators.Finsupp.Basic
 public import Mathlib.Algebra.Group.Finsupp
-import Mathlib.Data.Finsupp.SMul
 import Mathlib.Algebra.Group.Nat.Hom
+import TauCeti.Data.Finsupp.Multiset
 
 /-!
 # Bicharacters on the natural numbers
@@ -16,9 +17,12 @@ import Mathlib.Algebra.Group.Nat.Hom
 A value at the pair `(1, 1)` determines a multiplicative bicharacter on two copies of
 the additive monoid of natural numbers.
 
-On multidegrees `I →₀ ℕ`, two bicharacters whose values on simple degrees are mutually inverse
-after transposition are mutually inverse after transposition on all multidegrees
-(`AddChar.apply_swap_mul_apply_eq_one_of_single`).
+On multidegrees `I →₀ ℕ`, any matrix `χ` is the matrix of values on simple degrees of the
+bicharacter `AddChar.finsuppBichar χ`. Two bicharacters whose values on simple degrees are
+mutually inverse after transposition are mutually inverse after transposition on all
+multidegrees (`AddChar.apply_swap_mul_apply_eq_one_of_single`); in particular this holds for
+bicharacters with values a symmetric matrix and its pointwise inverse
+(`AddChar.apply_swap_mul_apply_eq_one_of_mul_eq_one`).
 -/
 
 public section
@@ -44,6 +48,36 @@ theorem natBichar_one : natBichar (1 : M) = 1 := by
   ext j i
   simp
 
+/-- The bicharacter on multidegrees with values `χ i j` on simple degrees,
+`finsuppBichar χ m n = ∏ i j, χ i j ^ (m i * n j)`. -/
+noncomputable def finsuppBichar {I : Type*} (χ : I → I → M) :
+    AddChar (I →₀ ℕ) (AddChar (I →₀ ℕ) M) where
+  toFun m :=
+    { toFun := fun n => m.prod fun i a => n.prod fun j b => χ i j ^ (a * b)
+      map_zero_eq_one' := by simp
+      map_add_eq_mul' := fun n n' => by
+        rw [← Finsupp.prod_mul]
+        exact Finsupp.prod_congr fun i _ =>
+          Finsupp.prod_add_index' (fun j => by simp) fun j b b' => by rw [mul_add, pow_add] }
+  map_zero_eq_one' := by ext n; simp
+  map_add_eq_mul' m m' := by
+    ext n
+    rw [_root_.mul_apply]
+    exact Finsupp.prod_add_index' (h := fun i a => n.prod fun j b => χ i j ^ (a * b))
+      (fun i => by simp) fun i a a' => by
+        rw [← Finsupp.prod_mul]
+        exact Finsupp.prod_congr fun j _ => by rw [add_mul, pow_add]
+
+/-- The bicharacter of a matrix as a product over the supports of the two multidegrees. -/
+theorem finsuppBichar_apply {I : Type*} (χ : I → I → M) (m n : I →₀ ℕ) :
+    finsuppBichar χ m n = m.prod fun i a => n.prod fun j b => χ i j ^ (a * b) := (rfl)
+
+/-- The bicharacter of a matrix takes the value `χ i j` on the simple degrees `i` and `j`. -/
+@[simp]
+theorem finsuppBichar_single_single {I : Type*} (χ : I → I → M) (i j : I) :
+    finsuppBichar χ (Finsupp.single i 1) (Finsupp.single j 1) = χ i j := by
+  simp [finsuppBichar_apply]
+
 /-- Two bicharacters on multidegrees whose values on simple degrees are mutually inverse, after
 transposition, are mutually inverse on all multidegrees: `ψ' n m * ψ m n = 1`. -/
 theorem apply_swap_mul_apply_eq_one_of_single {I R : Type*} [CommMonoid R]
@@ -51,19 +85,26 @@ theorem apply_swap_mul_apply_eq_one_of_single {I R : Type*} [CommMonoid R]
     (h : ∀ i j, ψ' (Finsupp.single j 1) (Finsupp.single i 1) *
       ψ (Finsupp.single i 1) (Finsupp.single j 1) = 1) (m n : I →₀ ℕ) :
     ψ' n m * ψ m n = 1 := by
-  have hs (i : I) (k : ℕ) : Finsupp.single i k = k • Finsupp.single i 1 := by simp
-  induction m using Finsupp.induction_linear with
-  | zero => simp [map_zero_eq_one]
-  | add m m' hm hm' =>
-    rw [map_add_eq_mul, map_add_eq_mul, _root_.mul_apply, mul_mul_mul_comm, hm, hm', one_mul]
-  | single i k =>
-    induction n using Finsupp.induction_linear with
+  have hs (i : I) (n : I →₀ ℕ) : ψ' n (Finsupp.single i 1) * ψ (Finsupp.single i 1) n = 1 := by
+    induction n using Finsupp.induction_add_single_one with
     | zero => simp [map_zero_eq_one]
-    | add n n' hn hn' =>
-      rw [map_add_eq_mul, _root_.mul_apply, map_add_eq_mul, mul_mul_mul_comm, hn, hn', one_mul]
-    | single j l =>
-      rw [hs i k, hs j l]
-      simp only [map_nsmul_eq_pow, _root_.pow_apply, ← pow_mul, mul_comm l k, ← mul_pow, h i j,
-        one_pow]
+    | add_single_one j n hn =>
+      simp only [map_add_eq_mul, _root_.mul_apply]
+      rw [mul_mul_mul_comm, hn, h i j, one_mul]
+  induction m using Finsupp.induction_add_single_one with
+  | zero => simp [map_zero_eq_one]
+  | add_single_one i m hm =>
+    simp only [map_add_eq_mul, _root_.mul_apply]
+    rw [mul_mul_mul_comm, hm, hs, one_mul]
+
+/-- Bicharacters on multidegrees with values a symmetric matrix `χ` and its pointwise inverse `χ'`
+on simple degrees are mutually inverse after transposition. -/
+theorem apply_swap_mul_apply_eq_one_of_mul_eq_one {I R : Type*} [CommMonoid R]
+    {χ χ' : I → I → R} (hχ : ∀ i j, χ i j = χ j i) (hinv : ∀ i j, χ' i j * χ i j = 1)
+    {ψ ψ' : AddChar (I →₀ ℕ) (AddChar (I →₀ ℕ) R)}
+    (hψ : ∀ i j, ψ (Finsupp.single i 1) (Finsupp.single j 1) = χ i j)
+    (hψ' : ∀ i j, ψ' (Finsupp.single i 1) (Finsupp.single j 1) = χ' i j) (m n : I →₀ ℕ) :
+    ψ n m * ψ' m n = 1 :=
+  apply_swap_mul_apply_eq_one_of_single (fun i j => by rw [hψ, hψ', hχ j i, mul_comm, hinv]) m n
 
 end AddChar

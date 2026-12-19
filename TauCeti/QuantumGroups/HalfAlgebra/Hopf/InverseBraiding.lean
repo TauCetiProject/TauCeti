@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Algebra.Group.AddChar.Nat
 public import TauCeti.QuantumGroups.HalfAlgebra.Hopf
-public import TauCeti.QuantumGroups.HalfAlgebra.InverseBraiding
 
 /-!
 # The braided coproducts for inverse braidings
@@ -50,21 +49,14 @@ variable (ψ ψ' : AddChar (I →₀ ℕ) (AddChar (I →₀ ℕ) R))
 variable (hψ : ∀ i j, ψ (Finsupp.single i 1) (Finsupp.single j 1) = χ i j)
 variable (hψ' : ∀ i j, ψ' (Finsupp.single i 1) (Finsupp.single j 1) = χ' i j)
 
-omit [DecidableEq I] in
-include hχ hinv hψ hψ' in
-/-- Bicharacters `ψ` and `ψ'` with values `χ` and its pointwise inverse `χ'` on simple degrees are
-mutually inverse after transposition. -/
-theorem bicharacter_swap_mul_eq_one (m n : I →₀ ℕ) : ψ n m * ψ' m n = 1 :=
-  AddChar.apply_swap_mul_apply_eq_one_of_single
-    (fun i j => by rw [hψ, hψ', hχ j i, mul_comm, hinv]) m n
-
 /-- **The braiding between the inverse braided squares.** The algebra map
 `a ⊗ b ↦ ψ(|a|, |b|)⁻¹ e(b) ⊗ e(a)` from the square braided by `ψ` to the square braided by `ψ'`,
 where `e` is the comparison of the halves. It is the comparison of the halves in each factor
 (`BraidedTensorProduct.map`) followed by the braided swap (`BraidedTensorProduct.comm`). -/
 def halfBraidedFlip :
     BraidedTensorProduct R ℋ ℋ ψ →ₐ[R] BraidedTensorProduct R ℋ' ℋ' ψ' :=
-  (comm ℋ' ℋ' fun i j => bicharacter_swap_mul_eq_one hχ hinv ψ ψ' hψ hψ' i j).comp
+  (comm ℋ' ℋ' fun i j =>
+      AddChar.apply_swap_mul_apply_eq_one_of_mul_eq_one hχ hinv hψ hψ' i j).comp
     (map ψ (halfEquivInvGraded hχ hχ' hinv) (halfEquivInvGraded hχ hχ' hinv))
 
 /-- The braiding sends a pure tensor `a ⊗ b` to `(1 ⊗ e a)(e b ⊗ 1)` in the other square. -/

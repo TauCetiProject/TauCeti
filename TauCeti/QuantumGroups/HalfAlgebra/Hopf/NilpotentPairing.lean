@@ -171,7 +171,8 @@ private theorem mul_right_tmul_of_mem {m n μ ν : I →₀ ℕ} {y y' : Half χ
     halfNilpotentPairing_apply, hsymm y, hsymm y']
   by_cases h : μ = n ∧ ν = m
   · obtain ⟨rfl, rfl⟩ := h
-    rw [← mul_assoc, bicharacter_swap_mul_eq_one hχ hinv ψ ψ' hψ hψ' μ ν, one_mul, mul_comm]
+    rw [← mul_assoc, AddChar.apply_swap_mul_apply_eq_one_of_mul_eq_one hχ hinv hψ hψ' μ ν, one_mul,
+      mul_comm]
   · have ha' := halfEquivInv_mem_halfGradedPiece hχ hχ' hinv ha
     have hb' := halfEquivInv_mem_halfGradedPiece hχ hχ' hinv hb
     rcases not_and_or.mp h with h | h
@@ -179,7 +180,6 @@ private theorem mul_right_tmul_of_mem {m n μ ν : I →₀ ℕ} {y y' : Half χ
     · simp [halfPairingWithNorms_eq_zero_of_mem_halfGradedPiece_of_ne χ' hχ' c h hb' hy]
 
 omit [Module.Projective R (Half χ' hχ')] in
-include hψ' in
 /-- **The pairing is adjoint to the coproduct of the positive half.** For homogeneous `y, y′` of
 degrees `m, n`, `χ(m, n) p(x, y y′) = Σ p(x₁, y′) p(x₂, y)`, where `r₊(x) = Σ x₁ ⊗ x₂`. -/
 theorem halfNilpotentPairing_mul_right (x : Half χ hχ) {m n : I →₀ ℕ} {y y' : Half χ' hχ'}
@@ -190,19 +190,20 @@ theorem halfNilpotentPairing_mul_right (x : Half χ hχ) {m n : I →₀ ℕ} {y
         (halfComul χ hχ ψ hψ x).toTensorProduct) := by
   have : Module.Projective R (Half χ' hχ') :=
     .of_equiv' (halfEquivInv hχ hχ' hinv).toLinearEquiv
+  let ψ' := AddChar.finsuppBichar χ'
+  have hψ' : ∀ i j, ψ' (Finsupp.single i 1) (Finsupp.single j 1) = χ' i j :=
+    AddChar.finsuppBichar_single_single χ'
   rw [halfNilpotentPairing_apply, (isSymm_halfPairingWithNorms χ' hχ' c).eq,
     halfPairingWithNorms_mul_left χ' hχ' c ψ' hψ', halfComul_halfEquivInv hχ hχ' hinv ψ ψ' hψ hψ']
-  induction halfComul χ hχ ψ hψ x using BraidedTensorProduct.inductionOn with
-  | add z z' hz hz' => simp only [map_add, toTensorProduct_add, mul_add, hz, hz']
-  | tmul a b =>
-    induction a using DirectSum.Decomposition.inductionOn ℋ with
-    | zero => simp
-    | add a a' ha ha' => simp only [add_tmul, map_add, toTensorProduct_add, mul_add, ha, ha']
-    | @homogeneous μ a =>
-      induction b using DirectSum.Decomposition.inductionOn ℋ with
-      | zero => simp
-      | add b b' hb hb' => simp only [tmul_add, map_add, toTensorProduct_add, mul_add, hb, hb']
-      | @homogeneous ν b =>
-        exact mul_right_tmul_of_mem hχ hχ' hinv c ψ ψ' hψ hψ' hy hy' a.property b.property
+  have h := LinearMap.congr_fun (linearMap_ext_of_mem ℋ ℋ ψ
+    (f := LinearMap.mulLeft R (ψ m n) ∘ₗ LinearMap.BilinForm.tmul B' B' (y ⊗ₜ[R] y') ∘ₗ
+      (ofLinearEquiv ℋ' ℋ' ψ').symm.toLinearMap ∘ₗ
+      (halfBraidedFlip hχ hχ' hinv ψ ψ' hψ hψ').toLinearMap)
+    (g := LinearMap.mul' R R ∘ₗ TensorProduct.map ((halfNilpotentPairing hχ hχ' hinv c).flip y')
+      ((halfNilpotentPairing hχ hχ' hinv c).flip y) ∘ₗ (ofLinearEquiv ℋ ℋ ψ).symm.toLinearMap)
+    fun _ _ a ha b hb => by
+      simpa using mul_right_tmul_of_mem hχ hχ' hinv c ψ ψ' hψ hψ' hy hy' ha hb)
+    (halfComul χ hχ ψ hψ x)
+  simpa using h
 
 end TauCeti
