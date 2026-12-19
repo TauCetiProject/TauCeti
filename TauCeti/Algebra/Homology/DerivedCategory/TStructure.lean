@@ -32,8 +32,8 @@ heart with the objects of `C`.
   and the truncation `τ_{≥q} τ_{<q+1} X` is `Hᵠ(X)` placed in degree `q`
   (`DerivedCategory.truncGETruncLTIsoSingleFunctor`), naturally in `X`
   (`DerivedCategory.truncGETruncLTIsoSingleFunctor_hom_naturality`), which bundles into the natural
-  isomorphism `DerivedCategory.truncGETruncLTIsoHomologyFunctorCompSingleFunctor`. This is the
-  identification of the `t`-cohomology objects of `X` with its cohomology, which computes the
+  isomorphism `TauCeti.DerivedCategory.truncGETruncLTIsoHomologyFunctorCompSingleFunctor`. This is
+  the identification of the `t`-cohomology objects of `X` with its cohomology, which computes the
   first page of the spectral sequence of the truncations of `X`.
 
 ## References
@@ -244,6 +244,14 @@ lemma truncGETruncLTIsoSingleFunctor_hom_naturality {X X' : DerivedCategory C} (
     Category.assoc, isoSingleFunctorHomology_hom_naturality_assoc, ← Functor.map_comp,
     homologyTruncGETruncLTIso_hom_naturality]
 
+end DerivedCategory
+
+open DerivedCategory DerivedCategory.TStructure
+
+namespace TauCeti.DerivedCategory
+
+variable {C : Type u} [Category.{v} C] [Abelian C] [HasDerivedCategory.{w} C]
+
 /-- The composite truncation `τ_{≥q} τ_{<q+1}` is the cohomology `Hᵠ` placed in degree `q`,
 naturally: the components are `truncGETruncLTIsoSingleFunctor`. -/
 noncomputable def truncGETruncLTIsoHomologyFunctorCompSingleFunctor (q : ℤ) :
@@ -263,4 +271,4 @@ lemma truncGETruncLTIsoHomologyFunctorCompSingleFunctor_inv_app (q : ℤ) (X : D
       (truncGETruncLTIsoSingleFunctor X q).inv :=
   (rfl)
 
-end DerivedCategory
+end TauCeti.DerivedCategory
