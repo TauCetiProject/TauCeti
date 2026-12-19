@@ -48,6 +48,7 @@ of Valiant's class `VNP` that sum over permutations.
   covering the support of `K` has the zero pattern of `K`.
 * `Matrix.permIndicator`: the permutation-matrix indicator of a square matrix;
   `Matrix.permIndicator_of_ite_mem` evaluates it at the indicator matrix of a set of positions.
+* `Matrix.permIndicator_permMatrix`: the indicator is `1` at a permutation matrix.
 * `Matrix.sum_permIndicator_mul`: weighting a sum over the `0`/`1` matrices by the indicator keeps
   only the permutation matrices.
 -/
@@ -242,12 +243,20 @@ theorem permIndicator_of_ite_mem (T : Finset (ι × ι)) :
   · ext a
     simp [hτ]
 
+/-- The permutation-matrix indicator is `1` at a permutation matrix. -/
+@[simp]
+theorem permIndicator_permMatrix (σ : Perm ι) : (σ.permMatrix A).permIndicator = 1 := by
+  have h : σ.permMatrix A = of fun a t ↦ if (a, t) ∈ ({p | σ p.1 = p.2} : Finset (ι × ι)) then
+      (1 : A) else 0 := ext fun a t ↦ by simp [PEquiv.toMatrix_apply]
+  rw [h, permIndicator_of_ite_mem, ite_eq_left_iff]
+  exact fun hn ↦ absurd ⟨σ⁻¹, fun a t ↦ by simp [Perm.inv_def, eq_symm_apply]⟩ hn
+
 /-- Summing `permIndicator · G` over the `0`/`1` matrices keeps exactly the permutation
-matrices: the sum is that of `G` at the matrices `(a, t) ↦ [a = τ t]` of the permutations `τ`. -/
+matrices: the sum is that of `G` at the permutation matrices `τ.permMatrix A`. -/
 theorem sum_permIndicator_mul (G : Matrix ι ι A → A) :
     ∑ T : Finset (ι × ι), (of fun a t ↦ if (a, t) ∈ T then (1 : A) else 0).permIndicator *
         G (of fun a t ↦ if (a, t) ∈ T then 1 else 0) =
-      ∑ τ : Perm ι, G (of fun a t ↦ if a = τ t then 1 else 0) := by
+      ∑ τ : Perm ι, G (τ.permMatrix A) := by
   let graph : Perm ι → Finset (ι × ι) := fun τ ↦ {p | p.1 = τ p.2}
   have hgraph : ∀ T : Finset (ι × ι),
       (∃ τ : Perm ι, ∀ a t, (a, t) ∈ T ↔ a = τ t) ↔ T ∈ univ.image graph := fun T ↦ by
@@ -263,8 +272,10 @@ theorem sum_permIndicator_mul (G : Matrix ι ι A → A) :
       simp [graph]
     simpa [graph] using hmem
   simp only [permIndicator_of_ite_mem, hgraph, ite_mul, one_mul, zero_mul]
-  rw [← sum_filter, filter_mem_eq_inter, univ_inter, sum_image fun τ₁ _ τ₂ _ h ↦ hinj h]
-  simp [graph]
+  rw [← sum_filter, filter_mem_eq_inter, univ_inter, sum_image fun τ₁ _ τ₂ _ h ↦ hinj h,
+    ← Equiv.sum_comp (Equiv.inv (Perm ι))]
+  refine sum_congr rfl fun τ _ ↦ congrArg G (ext fun a t ↦ ?_)
+  simp [graph, PEquiv.toMatrix_apply, eq_symm_apply]
 
 end PermIndicator
 

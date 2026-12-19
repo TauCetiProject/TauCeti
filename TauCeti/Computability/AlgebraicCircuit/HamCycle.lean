@@ -115,9 +115,9 @@ private theorem sum_hcTerm (x : Fin (k + 2) → Fin (k + 2) → A) :
     E 0 0 * ∏ t, ∑ a, ∑ b, E a t * E b (finRotate (k + 2) t) * x a b
   simp only [Matrix.of_apply] at h
   simp only [hcTerm]
-  rw [h, Matrix.hamCycleSum_eq_sum_finRotate, sum_filter]
+  rw [h, ← Equiv.sum_comp (Equiv.inv _), Matrix.hamCycleSum_eq_sum_finRotate, sum_filter]
   refine sum_congr rfl fun τ _ ↦ ?_
-  simp [ite_mul, eq_comm]
+  simp [PEquiv.toMatrix_apply, Perm.inv_def, eq_symm_apply, ite_mul, eq_comm]
 
 variable {R : Type v} [CommRing R]
 
