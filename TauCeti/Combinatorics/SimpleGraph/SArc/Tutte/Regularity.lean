@@ -323,7 +323,7 @@ private theorem step_arc_fixed [G.LocallyFinite] (h3 : G.IsRegularOfDegree 3) {s
       have hidx : (Fin.last s).castSucc.rev = (⟨1, by omega⟩ : Fin (s + 1)).castSucc := by
         ext; simp [Fin.rev]
       rw [hidx, Fin.snoc_castSucc, hv]
-      congr 1; ext; simp [Fin.rev]
+      congr 1
     · intro i; simp only [Fin.init]
       generalize i.castSucc.rev = k
       refine Fin.lastCases ?_ (fun j => ?_) k
@@ -337,10 +337,7 @@ private theorem step_arc_fixed [G.LocallyFinite] (h3 : G.IsRegularOfDegree 3) {s
     have hφv : φ v = v := fixes_neighbor_last_of_not_succ h3 hs1 hs hns hb hφb (hbu.symm ▸ huv)
     refine ⟨fun i => Fin.snoc (α := fun _ => V) b v i.succ, hv_ext.tail,
       by simp [Fin.succ_last, Fin.snoc_last], fun i => ?_⟩
-    generalize i.succ = k
-    refine Fin.lastCases ?_ (fun j => ?_) k
-    · simp [hφv]
-    · simp [hφb]
+    refine Fin.lastCases (by simp [hφv]) (fun j => by simp [hφb]) i.succ
 
 /-- A connected cubic `s`-arc-transitive graph that is not `(s + 1)`-arc-transitive is
 `s`-arc-regular. -/

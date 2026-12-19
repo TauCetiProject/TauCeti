@@ -64,7 +64,7 @@ private theorem h_inv_conj (k : ℤ) : F.h⁻¹ * F.a k * F.h = F.a (k - 1) := b
     _ = F.a (k - 1) := by group
 
 private theorem zpow_h_conj (n k : ℤ) : F.h ^ n * F.a k * (F.h ^ n)⁻¹ = F.a (k + n) := by
-  induction n using Int.induction_on with
+  induction n using Int.induction_on generalizing k with
   | zero => simp
   | succ n ih =>
     rw [zpow_add, zpow_one, mul_inv_rev]
@@ -85,10 +85,11 @@ private theorem zpow_h_conj_c (n k : ℤ) : F.h ^ n * F.c k * (F.h ^ n)⁻¹ = F
   have ha1 := F.zpow_h_conj n k
   have ha2 := F.zpow_h_conj n (k + m)
   rw [show k + m + n = k + n + m by ring] at ha2
-  calc F.h ^ n * F.c k * (F.h ^ n)⁻¹
-      = (F.h ^ n * F.a k * (F.h ^ n)⁻¹) * (F.h ^ n * F.a (k + m) * (F.h ^ n)⁻¹) *
-        (F.h ^ n * F.a k * (F.h ^ n)⁻¹) * (F.h ^ n * F.a (k + m) * (F.h ^ n)⁻¹) := by
-          simp [c]; group
+  set g := F.h ^ n
+  calc g * F.c k * g⁻¹
+      = (g * F.a k * g⁻¹) * (g * F.a (k + m) * g⁻¹) *
+        (g * F.a k * g⁻¹) * (g * F.a (k + m) * g⁻¹) := by
+          simp only [c]; group
     _ = F.c (k + n) := by rw [ha1, ha2]; rfl
 
 private theorem c_ne_one (k : ℤ) : F.c k ≠ 1 := by
@@ -99,7 +100,7 @@ private theorem c_ne_one (k : ℤ) : F.c k ≠ 1 := by
     exact h1.symm
   apply F.comm_m_ne
   have hmul := congrArg (fun g => g * F.a m * F.a 0) h0
-  simp only [c, one_mul, mul_assoc] at hmul
+  simp only [c, zero_add, one_mul, mul_assoc] at hmul
   rw [← mul_assoc (F.a m) (F.a m), F.sq m, one_mul,
       ← mul_assoc (F.a 0) (F.a 0), F.sq 0, mul_one] at hmul
   exact hmul
@@ -238,8 +239,8 @@ private theorem exists_word_of_mem_closure {l r : ℤ} (hlr : r - l < m)
       (∀ i ∈ L, i ∈ Set.Icc l r) ∧ g = (L.map F.a).prod) ?_ ?_ ?_ ?_ hg
   · rintro _ ⟨i, hi, rfl⟩; exact ⟨[i], by simp, by simpa using hi, by simp⟩
   · exact ⟨[], by simp, by simp, by simp⟩
-  · rintro u v _ _ ⟨Lu, hLu_p, hLu_m, rfl⟩ ⟨Lv, hLv_p, hLv_m, rfl⟩
-    clear hg
+  · rintro u v hu hv ⟨Lu, hLu_p, hLu_m, rfl⟩ ⟨Lv, hLv_p, hLv_m, rfl⟩
+    clear hg hu hv
     induction Lu with
     | nil => exact ⟨Lv, hLv_p, hLv_m, by simp⟩
     | cons x xs ih =>
@@ -274,9 +275,9 @@ private theorem not_mem_word_of_comm {l r k q : ℤ} (hlr : r - l < m)
     q ∉ L := by
   intro hq_in
   let L' := toggle q L
-  have hL'_m : ∀ i ∈ L', i ∈ Set.Icc l r ∧ i ≠ q := fun i hi => by
-    rcases (mem_toggle_iff hLp).1 hi with ⟨hiL, hne'⟩ | ⟨rfl, hnot⟩
-    · exact ⟨hLm i hiL, hne'⟩
+  have hL'_m : ∀ i ∈ L', i ∈ L ∧ i ≠ q := fun i hi => by
+    rcases (mem_toggle_iff hLp).1 hi with h | ⟨rfl, hnot⟩
+    · exact h
     · exact absurd hq_in hnot
   have hk_w : F.a k * (L'.map F.a).prod = (L'.map F.a).prod * F.a k := by
     have hw : (L'.map F.a).prod ∈ Subgroup.closure (F.a '' {i | i ∈ L ∧ i ≠ q}) := by
@@ -285,12 +286,8 @@ private theorem not_mem_word_of_comm {l r k q : ℤ} (hlr : r - l < m)
       | nil => simp
       | cons x xs ih =>
         simp only [List.map_cons, List.prod_cons]
-        have hx : x ∈ toggle q L := List.mem_cons_self ..
-        have hx' : x ∈ L ∧ x ≠ q := by
-          rcases (mem_toggle_iff hLp).1 hx with h | ⟨rfl, hnot⟩
-          · exact h
-          · exact absurd hq_in hnot
-        exact Subgroup.mul_mem _ (Subgroup.subset_closure ⟨x, hx', rfl⟩)
+        exact Subgroup.mul_mem _
+          (Subgroup.subset_closure ⟨x, hL'_m x (List.mem_cons_self ..), rfl⟩)
           (ih (fun i hi => hL'_m i (List.mem_cons_of_mem x hi)))
     refine Subgroup.closure_induction (p := fun g _ => F.a k * g = g * F.a k) ?_ ?_ ?_ ?_ hw
     · rintro _ ⟨i, ⟨hiL, hneq⟩, rfl⟩; exact F.comm_lt _ _ (hother i hiL hneq)
@@ -326,6 +323,7 @@ private theorem comm_k_ne (k : ℤ) : F.a k * F.a (k + m) ≠ F.a (k + m) * F.a 
 
 private theorem comm_zero_m_add_one_mem :
     F.a 0 * F.a (m + 1) * F.a 0 * F.a (m + 1) ∈ Subgroup.closure (F.a '' Set.Icc 2 (m - 1)) := by
+  have hmg := F.hm_ge; have hml := F.hm_le
   set d := F.a 0 * F.a (m + 1) * F.a 0 * F.a (m + 1)
   have hd_mem : d ∈ Subgroup.closure (F.a '' Set.Icc 1 (m : ℤ)) := by
     simpa [d] using F.comm_mem 0 (m + 1) (by omega) (by omega)
@@ -388,6 +386,7 @@ private theorem conj_c_by_comm_inv {k : ℤ} (hcomm_km : F.a k * F.a m = F.a m *
 
 private theorem c_zero_mem_inner :
     F.c 0 ∈ Subgroup.closure (F.a '' Set.Icc 2 (m - 2)) := by
+  have hmg := F.hm_ge; have hml := F.hm_le
   have hc0_mem : F.c 0 ∈ Subgroup.closure (F.a '' Set.Icc 1 (m - 1)) := by
     simpa [c] using F.comm_mem 0 m (by omega) (by omega)
   have hd_mem := F.comm_zero_m_add_one_mem
@@ -458,6 +457,7 @@ private theorem c_zero_mem_inner :
 
 /-- The commutator `a 0 * a m * a 0 * a m` equals `a (m - 2)` and `2 * m = s + 1`. -/
 theorem comm_zero_m_eq : 2 * m = s + 1 ∧ F.c 0 = F.a (m - 2) := by
+  have hmg := F.hm_ge; have hml := F.hm_le; have h2m := F.h2m
   have hc0_mem := F.c_zero_mem_inner
   obtain ⟨L, hLp, hLm, hc0_eq⟩ := F.exists_word_of_mem_closure (l := 2) (r := m - 2)
     (by omega) hc0_mem
@@ -486,9 +486,9 @@ theorem comm_zero_m_eq : 2 * m = s + 1 ∧ F.c 0 = F.a (m - 2) := by
             rcases List.mem_cons.1 hi with rfl | hi'
             · exact ⟨le_rfl, hp.2⟩
             · have := hrest_m i hi'; exact ⟨by omega, this.2⟩
-        refine (F.comm_closure (fun i hi => ?_) hd_mem).symm
-        exact F.comm_closure (fun k hk => F.comm_lt _ _ (by
-          rw [abs_lt]; have := hi.1; have := hi.2; have := hk.1; have := hk.2; omega)) hc0_p
+        refine F.comm_closure (fun i hi => ?_) hd_mem
+        exact (F.comm_closure (fun k hk => F.comm_lt _ _ (by
+          rw [abs_lt]; have := hi.1; have := hi.2; have := hk.1; have := hk.2; omega)) hc0_p).symm
       have hcomm_pm_c0 : F.a (p + m) * F.c 0 = F.c 0 * F.a (p + m) :=
         F.comm_conj_by_a <| F.conj_c_by_comm_inv
           (F.comm_lt _ _ (by rw [abs_lt]; have := hp.1; have := hp.2; omega)) hd_m hd_c0
@@ -513,13 +513,14 @@ private def rev : TutteInvFamily Γ s m where
   a := fun k => F.a (-k)
   h := F.h⁻¹
   h_conj := fun k => by
-    have := F.h_inv_conj (-k)
-    rwa [inv_inv, show -k - 1 = -(k + 1) by ring] at this
+    rw [inv_inv]
+    simpa [show -(k + 1) = -k - 1 by ring] using F.h_inv_conj (-k)
   sq := fun k => F.sq (-k)
   hm_ge := F.hm_ge
   hm_le := F.hm_le
   h2m := F.h2m
-  comm_lt := fun i j hij => F.comm_lt (-i) (-j) (by simpa [abs_sub_comm] using hij)
+  comm_lt := fun i j hij => F.comm_lt (-i) (-j) (by
+    rwa [show -i - -j = -(i - j) by ring, abs_neg])
   comm_m_ne := fun h => F.comm_k_ne (-m) (by simpa using h.symm)
   comm_mem := fun k j hj1 hj2 => by
     have h1 := F.comm_mem (-k - j) j hj1 hj2
@@ -560,7 +561,9 @@ theorem eq_four_and_seven (hinj : ∀ i j : ℤ, 0 < |i - j| → |i - j| ≤ s �
   have hm_ne : m ≠ 4 := fun h => hne ⟨h, by omega⟩
   have hdiff : 0 < |(-2 : ℤ) - -(m - 2 : ℤ)| ∧ |(-2 : ℤ) - -(m - 2 : ℤ)| ≤ s := by
     have := F.hm_ge; have := F.hm_le
-    rw [abs_pos, abs_le]; omega
+    rw [show (-2 : ℤ) - -(m - 2 : ℤ) = (m : ℤ) - 4 by ring]
+    rw [abs_of_pos (by omega)]
+    omega
   exact hinj (-2) (-(m - 2 : ℤ)) hdiff.1 hdiff.2 h1
 
 end TutteInvFamily
