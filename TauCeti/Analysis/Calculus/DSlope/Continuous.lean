@@ -31,6 +31,10 @@ These are the analytic inputs Dixon's proof of the homology Cauchy theorem needs
   `dslope (dslope f a) b` for `f` continuous and differentiable at the distinct points `a`, `b`.
 * `TauCeti.dslope_dslope_dslope_zero_apply` — closed form of the third divided difference at `0`
   in terms of the limit of the second one, with no continuity hypothesis.
+* `TauCeti.eqOn_of_sub_smul_eq_sub_smul` — functions continuous on an open set that agree after
+  multiplication by `t - c` agree on the whole set.
+* `DifferentiableOn.dslope` — on an open set, divided differences of a holomorphic function are
+  holomorphic, whether or not the base point lies in the set.
 * `TauCeti.deriv_dslope_bounded_on_compact` — for holomorphic `f`, a uniform bound on
   `‖deriv (dslope f c) w‖` for `c` in a compact subset of `U` and `w` near a point of `U`.
 
@@ -110,6 +114,18 @@ theorem dslope_dslope_dslope_zero_apply {q : 𝕜 → 𝕜} {M C : 𝕜}
   rw [dslope_of_ne _ hw, slope_def_field, hD₂0, sub_zero, hD₂w w hw, hD₁w w hw]
   field_simp
 
+/-- **Cancelling a linear factor.** Let `F` be a `𝕜`-module with a Hausdorff topology (no
+continuity of the operations is needed). Two functions `𝕜 → F` continuous on an open set `U` that
+agree on `U` after multiplication by `t - c` agree on all of `U`, also at `c`. This is the
+uniqueness of the continuous factor `dslope f c` in `f t - f c = (t - c) • dslope f c t`. -/
+theorem eqOn_of_sub_smul_eq_sub_smul {F : Type*} [AddCommMonoid F] [Module 𝕜 F]
+    [TopologicalSpace F] [T2Space F] {U : Set 𝕜} (hU : IsOpen U) {g h : 𝕜 → F}
+    (hg : ContinuousOn g U) (hh : ContinuousOn h U) {c : 𝕜}
+    (hgh : ∀ t ∈ U, (t - c) • g t = (t - c) • h t) : EqOn g h U :=
+  EqOn.of_subset_closure (s := U ∩ {c}ᶜ)
+    (fun t ht ↦ smul_right_injective F (sub_ne_zero.2 ht.2) (hgh t ht.1)) hg hh inter_subset_left
+    ((dense_compl_singleton c).open_subset_closure_inter hU)
+
 end NontriviallyNormedField
 
 section RCLike
@@ -162,6 +178,15 @@ end RCLike
 section Complex
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] [CompleteSpace E] {f : ℂ → E}
+
+/-- **Holomorphy of divided differences.** For `f` complex differentiable on an open set `U`, the
+divided difference `dslope f c` is complex differentiable on `U` for every `c : ℂ`: by the
+removable singularity theorem when `c ∈ U`, and as a difference quotient when `c ∉ U`. -/
+theorem _root_.DifferentiableOn.dslope {U : Set ℂ} (hU : IsOpen U) (hf : DifferentiableOn ℂ f U)
+    (c : ℂ) : DifferentiableOn ℂ (dslope f c) U := by
+  by_cases hc : c ∈ U
+  · exact (Complex.differentiableOn_dslope (hU.mem_nhds hc)).2 hf
+  · exact (differentiableOn_dslope_of_notMem hc).2 hf
 
 /-- **Uniform bound on `deriv (dslope f c) w`.** For `f` complex differentiable on an open set `U`,
 with `c` ranging over a compact subset of `U` and `w` over a small ball around a point `w₀ ∈ U`,
