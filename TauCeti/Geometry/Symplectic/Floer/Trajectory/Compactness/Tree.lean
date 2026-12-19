@@ -32,8 +32,12 @@ This file proves that, when every frozen structure `J(z, ·)` is a smooth almost
 a further subsequence carries at every bubbling point `z ∈ Z` a bubble tree of mass `m z`
 (`TauCeti.SmoothTwoForm.IsBubbleTree`) for the structure `J(z, ·)` frozen at `z`: a finite tree of
 `J(z, ·)`-holomorphic spheres of finite area, found by rescaling the solutions at `z` level by
-level, with a mass gap. So the energy lost at a bubbling point is the mass of the tree attached
-there. All names below are in the namespace `TauCeti.SmoothTwoForm.IsNondegenerate`.
+level, with a mass gap. The mass of the tree at `z` is the mass `m z` that the energy theorem finds
+lost there, and the tree is built from its concentration at `z`. As recorded in
+`TauCeti.Geometry.Symplectic.Floer.Rescaling.Tree`, a bubble tree does not record that no energy is
+lost on the necks between its levels, so the energy identity, that the areas of the spheres of the
+tree add up to `m z`, is not proved here. All names below are in the namespace
+`TauCeti.SmoothTwoForm.IsNondegenerate`.
 
 * `exists_pos_forall_exists_isBubbleTree_subseq_off_finset_translates_of_ends_Icc`: solutions on
   the bands `σₖ ≤ s ≤ τₖ`, as on the necks of a neck-stretching family read at moving heights.
