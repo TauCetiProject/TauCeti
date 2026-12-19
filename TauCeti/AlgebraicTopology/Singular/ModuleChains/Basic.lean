@@ -42,6 +42,7 @@ sum of the coefficients of a `0`-chain, natural and vanishing on boundaries.
   homology of `singularChains k`.
 * `ContinuousMap.singularHomologyMap_eq_singularHomologyFunctor_map`: the induced linear map is
   the map of the singular homology functor.
+* `TauCeti.flat_singularChains_X`: the singular chain modules over a commutative ring are flat.
 * `TauCeti.subsingleton_singularChains_homology_iff_of_isIso`: a homology isomorphism identifies
   the vanishing of the homology of the chains of its source and target.
 * `TauCeti.singularChains_linearMap_ext`, `TauCeti.singularChains_addMonoidHom_ext`: linear maps,
@@ -76,6 +77,12 @@ variable (k : Type u) [Ring k]
 /-- The **simplicial singular chain complex** functor with coefficients in the ring `k`. -/
 abbrev singularChains : TopCat.{u} ⥤ ChainComplex (ModuleCat.{u} k) ℕ :=
   (singularChainComplexFunctor (ModuleCat.{u} k)).obj (ModuleCat.of k k)
+
+/-- The singular chain modules `Cₙ(X; R)` with coefficients in a commutative ring `R` are flat
+`R`-modules (`SSet.flat_chainComplex_X`). -/
+instance flat_singularChains_X (R : Type u) [CommRing R] (X : TopCat.{u}) (n : ℕ) :
+    Module.Flat R (((singularChains R).obj X).X n) :=
+  SSet.flat_chainComplex_X (TopCat.toSSet.obj X) (ModuleCat.of R R) n
 
 /-- Singular homology with coefficients in `k` is, by definition, the homology of the simplicial
 singular chains `singularChains k`. -/

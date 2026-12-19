@@ -12,6 +12,7 @@ public import Mathlib.LinearAlgebra.PerfectPairing.Basic
 public import Mathlib.LinearAlgebra.SymplecticGroup
 import TauCeti.LinearAlgebra.BilinearForm.LinearIndependent
 import TauCeti.LinearAlgebra.BilinearForm.Orthogonal
+import TauCeti.LinearAlgebra.BilinearForm.Restrict
 import TauCeti.LinearAlgebra.Dimension.Basis
 import TauCeti.LinearAlgebra.Matrix.BilinearForm
 import TauCeti.LinearAlgebra.PerfectPairing.Basis
@@ -418,8 +419,7 @@ omit hnd in
 the finite-dimensional ambient space. -/
 theorem IsAlt.finrank_ker_mod_two : finrank K (LinearMap.ker B) % 2 = finrank K V % 2 := by
   obtain ⟨W, hW⟩ := (LinearMap.ker B).exists_isCompl
-  have hAlt : (B.restrict W).IsAlt := fun x ↦ by
-    simpa only [BilinForm.restrict_apply, LinearMap.domRestrict_apply] using hB.self_eq_zero (x : V)
+  have hAlt := hB.restrict W
   obtain ⟨n, hn⟩ := hAlt.even_finrank (hB.isRefl.nondegenerate_restrict_of_isCompl_ker hW.symm)
   have hsum := Submodule.finrank_add_eq_of_isCompl hW
   lia
@@ -438,8 +438,7 @@ theorem IsAlt.exists_basis_apply_eq_J_inl_zero_eq {e : V} (he : e ≠ 0) :
   have hfe : B ((B w e)⁻¹ • w) e = 1 := by
     rw [map_smul, LinearMap.smul_apply, smul_eq_mul, inv_mul_cancel₀ hw]
   -- A symplectic basis of the orthogonal complement of the hyperbolic pair.
-  have hZ : (B.restrict (B.orthogonal (span K {e, (B w e)⁻¹ • w}))).IsAlt :=
-    fun z => hB.self_eq_zero z
+  have hZ := hB.restrict (B.orthogonal (span K {e, (B w e)⁻¹ • w}))
   obtain ⟨m, c, hc⟩ :=
     hZ.exists_basis_toMatrix_eq_J (hB.restrict_nondegenerate_orthogonal_span_pair hfe hnd)
   have hc' : ∀ x y, B (c x) (c y) = Matrix.J (Fin m) K x y := fun x y => by

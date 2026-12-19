@@ -10,7 +10,7 @@ public import Mathlib.Geometry.Manifold.Algebra.SMul
 public import Mathlib.Geometry.Manifold.MFDeriv.SpecificFunctions
 public import TauCeti.Geometry.Manifold.FiberBundle.Basic
 public import TauCeti.Topology.FiberBundle.Principal.Basic
-import TauCeti.Geometry.Manifold.Algebra.SMul
+import TauCeti.Geometry.Manifold.Algebra.SMul.Basic
 import TauCeti.Topology.FiberBundle.Trivialization
 
 /-!
@@ -256,7 +256,7 @@ theorem contMDiff_op_smul :
 
 /-- Each element of `Gᵐᵒᵖ` acts on `ManifoldTotalSpace G P` by a `C^n` map (`ContMDiffConstSMul`),
 so right translation by any `g : G` is `C^n` (packaged as a diffeomorphism by
-`Diffeomorph.constSmul` in `TauCeti.Geometry.Manifold.Algebra.SMul`). -/
+`Diffeomorph.constSmul` in `TauCeti.Geometry.Manifold.Algebra.SMul.Basic`). -/
 instance instContMDiffConstSMul :
     ContMDiffConstSMul (IB.prod IG) n Gᵐᵒᵖ (ManifoldTotalSpace G P) :=
   contMDiff_op_smul.contMDiffConstSMul_op

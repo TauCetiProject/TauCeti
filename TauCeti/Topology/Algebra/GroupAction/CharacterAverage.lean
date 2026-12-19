@@ -11,6 +11,7 @@ public import Mathlib.Topology.TietzeExtension
 public import TauCeti.RepresentationTheory.Compact.Averaging
 public import TauCeti.Topology.Algebra.GroupAction.OrbitTrivialization
 import Mathlib.Analysis.Complex.Tietze
+import TauCeti.GroupTheory.GroupAction.Free
 
 /-!
 # Character averages and local triviality of free torus actions
@@ -114,14 +115,9 @@ variable {T : Type*} {X : Type u} {Y : Type v} [Group T] [TopologicalSpace T] [C
 whole normal Hausdorff space: the orbit map identifies the group with a closed subset. -/
 theorem exists_continuousMap_apply_smul_eq_of_stabilizer_eq_bot {x₀ : X}
     (hx₀ : stabilizer T x₀ = ⊥) (h : C(T, Y)) : ∃ f : C(X, Y), ∀ t : T, f (t • x₀) = h t := by
-  have hinj : Function.Injective fun t : T ↦ t • x₀ := fun s t hst ↦ by
-    have : t⁻¹ * s ∈ stabilizer T x₀ := by
-      rw [mem_stabilizer_iff, mul_smul, inv_smul_eq_iff]
-      exact hst
-    rw [hx₀, Subgroup.mem_bot, inv_mul_eq_one] at this
-    exact this.symm
   have hemb : IsClosedEmbedding fun t : T ↦ t • x₀ :=
-    (continuous_id.smul continuous_const).isClosedEmbedding hinj
+    (continuous_id.smul continuous_const).isClosedEmbedding
+      (smul_left_injective_of_stabilizer_eq_bot hx₀)
   obtain ⟨f, hf⟩ := ContinuousMap.exists_extension hemb h
   exact ⟨f, fun t ↦ DFunLike.congr_fun hf t⟩
 

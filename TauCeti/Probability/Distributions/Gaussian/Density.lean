@@ -43,7 +43,8 @@ form into the one of `S⁻¹`.
 The real-valued density is continuous in the observation
 (`continuous_multivariateGaussianPDFReal`). For a positive covariance determinant the shifted
 and scaled density has a positive lower bound on each ball
-(`exists_pos_le_multivariateGaussianPDFReal_of_norm_le`).
+(`exists_pos_le_multivariateGaussianPDFReal_of_norm_le`), so a measure that integrates it is
+finite on balls (`measure_norm_le_lt_top_of_integrable_multivariateGaussianPDFReal`).
 
 ## Main definitions
 
@@ -231,6 +232,15 @@ theorem exists_pos_le_multivariateGaussianPDFReal_of_norm_le
   intro x hx
   exact isMinOn_iff.mp ha x
     (by simpa only [Metric.mem_closedBall, dist_zero_right] using hx.trans (le_max_left R 0))
+
+/-- When the covariance determinant is positive, a measure against which the Gaussian likelihood
+`x ↦ φ(y - c • x)` is integrable is finite on every ball. -/
+theorem measure_norm_le_lt_top_of_integrable_multivariateGaussianPDFReal
+    {μ : Measure (EuclideanSpace ℝ ι)} (hdet : 0 < S.det) {c : ℝ} {m y : EuclideanSpace ℝ ι}
+    (hint : Integrable (fun x ↦ multivariateGaussianPDFReal m S (y - c • x)) μ) (R : ℝ) :
+    μ {x | ‖x‖ ≤ R} < ∞ := by
+  obtain ⟨ε, hε, hle⟩ := exists_pos_le_multivariateGaussianPDFReal_of_norm_le hdet c R m y
+  exact (measure_mono fun x hx ↦ hle x hx).trans_lt (hint.measure_ge_lt_top hε)
 
 /-- The real-valued density is nonnegative at every covariance parameter. At a negative
 determinant the real power `S.det ^ (-1/2)` vanishes, so the density is `0` there. -/

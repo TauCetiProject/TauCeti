@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.CategoryTheory.Linear.Basic
 public import Mathlib.CategoryTheory.Preadditive.Yoneda.Basic
 public import Mathlib.CategoryTheory.Shift.Basic
 public import TauCeti.Algebra.Category.Grp.Products
@@ -24,6 +25,14 @@ objects. It is closed under finite coproducts, retracts and additive shifts.
 
 A small coproduct with infinitely many nonzero summands cannot be compact, since its identity
 has infinitely many nonzero projections.
+
+In an `R`-linear category, power torsion of maps from a compact object passes to coproducts:
+if every map from `G` to each summand is killed by a power of `f`, so is every map from `G` into
+the coproduct. Moreover, let `N` be an object and `s` the shift of the countable coproduct
+`∐ N` of copies of `N`, which sends the copy indexed by `i` to the copy indexed by `i + 1`.
+If `𝟙 - f • s` is an isomorphism, then every map from a compact object to `N` is killed by a power
+of `f`: the inverse sends the copy of a map `φ` in the first summand to the family of the
+`f ^ n • φ`, which has finite support.
 
 ## References
 
@@ -244,6 +253,78 @@ theorem not_isCompactForCoproducts_sigma {J : Type v} (X : J → C) [HasCoproduc
   simp only [a, IsCompactForCoproducts.sigmaComparisonAddEquiv_symm_apply,
     Category.id_comp] at hzero
   simpa using congrArg (Sigma.ι X j ≫ ·) hzero
+
+section Torsion
+
+variable {R : Type*} [Semiring R] [Linear R C] {G : C}
+
+/-- If every map from a compact object `G` to each summand of a coproduct is killed by a power of
+`f`, then so is every map from `G` into the coproduct. -/
+theorem IsCompactForCoproducts.exists_pow_smul_eq_zero_sigma (hG : IsCompactForCoproducts G)
+    {J : Type v} {X : J → C} [HasCoproduct X] (f : R)
+    (hX : ∀ j (a : G ⟶ X j), ∃ n : ℕ, f ^ n • a = 0) (a : G ⟶ ∐ X) :
+    ∃ n : ℕ, f ^ n • a = 0 := by
+  classical
+  obtain ⟨b, rfl⟩ := (hG.sigmaComparisonAddEquiv X).surjective a
+  induction b using DirectSum.induction_on with
+  | zero => exact ⟨0, by simp⟩
+  | of j g =>
+    obtain ⟨n, hn⟩ := hX j g
+    exact ⟨n, by rw [hG.sigmaComparisonAddEquiv_of, ← Linear.smul_comp, hn, zero_comp]⟩
+  | add b c hb hc =>
+    obtain ⟨m, hm⟩ := hb
+    obtain ⟨n, hn⟩ := hc
+    refine ⟨m + n, ?_⟩
+    rw [map_add, smul_add, pow_add, mul_smul (f ^ m) (f ^ n) (hG.sigmaComparisonAddEquiv X c), hn,
+      smul_zero, add_zero, pow_mul_comm, mul_smul, hm, smul_zero]
+
+/-- Let `s` be the shift of the countable coproduct of copies of `N`, sending the copy indexed by
+`i` to the copy indexed by `i + 1`. If `𝟙 - f • s` is an isomorphism, then every map from a compact
+object to `N` is killed by a power of `f`. -/
+theorem IsCompactForCoproducts.exists_pow_smul_eq_zero_of_isIso (hG : IsCompactForCoproducts G)
+    {N : C} [HasCoproduct fun _ : ULift.{v} ℕ ↦ N] (f : R)
+    [IsIso (𝟙 (∐ fun _ : ULift.{v} ℕ ↦ N) -
+      f • Sigma.desc fun i : ULift.{v} ℕ ↦ Sigma.ι (fun _ : ULift.{v} ℕ ↦ N) ⟨i.down + 1⟩)]
+    (φ : G ⟶ N) : ∃ n : ℕ, f ^ n • φ = 0 := by
+  classical
+  let X : ULift.{v} ℕ → C := fun _ ↦ N
+  let s : ∐ X ⟶ ∐ X := Sigma.desc fun i ↦ Sigma.ι X ⟨i.down + 1⟩
+  -- `ψ` solves `ψ - f • (ψ ≫ s) = φ ≫ ι₀`, so its coordinates are the maps `f ^ j • φ`.
+  let ψ : G ⟶ ∐ X := φ ≫ Sigma.ι X ⟨0⟩ ≫ inv (𝟙 (∐ X) - f • s)
+  have hψ : ψ = φ ≫ Sigma.ι X ⟨0⟩ + f • (ψ ≫ s) := by
+    have h : ψ ≫ (𝟙 (∐ X) - f • s) = φ ≫ Sigma.ι X ⟨0⟩ := by
+      simp only [ψ, Category.assoc, IsIso.inv_hom_id, Category.comp_id]
+    rw [Preadditive.comp_sub, Category.comp_id, Linear.comp_smul] at h
+    rw [← h, sub_add_cancel]
+  have hs₀ : s ≫ Sigma.π X ⟨0⟩ = 0 := Sigma.hom_ext _ _ fun i ↦ by
+    simp [s, Sigma.ι_π_of_ne X (b := ⟨i.down + 1⟩) (c := ⟨0⟩) (by simp)]
+  have hs : ∀ j : ℕ, s ≫ Sigma.π X ⟨j + 1⟩ = Sigma.π X ⟨j⟩ := fun j ↦
+    Sigma.hom_ext _ _ fun i ↦ by
+      by_cases h : i.down = j
+      · obtain ⟨i⟩ := i
+        subst h
+        simp [s, X]
+      · rw [Sigma.ι_comp_desc_assoc, Sigma.ι_π_of_ne X (b := ⟨i.down + 1⟩) (c := ⟨j + 1⟩)
+          (by simpa using h), Sigma.ι_π_of_ne X (b := i) (c := ⟨j⟩)
+          (fun h' ↦ h (congrArg ULift.down h'))]
+  have hcoord : ∀ j : ℕ, ψ ≫ Sigma.π X ⟨j⟩ = f ^ j • φ := by
+    intro j
+    induction j with
+    | zero =>
+      rw [hψ, Preadditive.add_comp, Linear.smul_comp, Category.assoc, Category.assoc, hs₀]
+      simp [X]
+    | succ j ih =>
+      rw [hψ, Preadditive.add_comp, Linear.smul_comp, Category.assoc, Category.assoc, hs, ih,
+        Sigma.ι_π_of_ne X (b := ⟨0⟩) (c := ⟨j + 1⟩) (by simp), comp_zero, zero_add, pow_succ',
+        mul_smul]
+  -- By compactness, only finitely many coordinates of `ψ` are nonzero.
+  obtain ⟨⟨j⟩, hj⟩ :=
+    Infinite.exists_notMem_finset ((hG.sigmaComparisonAddEquiv X).symm ψ).support
+  refine ⟨j, ?_⟩
+  rw [← hcoord, ← hG.sigmaComparisonAddEquiv_symm_apply X]
+  exact DFinsupp.notMem_support_iff.1 hj
+
+end Torsion
 
 end TauCeti
 
