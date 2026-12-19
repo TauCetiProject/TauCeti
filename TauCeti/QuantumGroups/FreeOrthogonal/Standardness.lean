@@ -41,7 +41,7 @@ noncomputable def compactFundamental (q : ℝ) : Matrix (Fin 2) (Fin 2) ℂ :=
   !![0, -(Real.sqrt q : ℂ); (Real.sqrt q : ℂ)⁻¹, 0]
 
 /-- The entries of the compact fundamental matrix. -/
-@[simp] theorem compactFundamental_def (q : ℝ) :
+theorem compactFundamental_def (q : ℝ) :
     compactFundamental q = !![0, -(Real.sqrt q : ℂ); (Real.sqrt q : ℂ)⁻¹, 0] := (rfl)
 
 /-- The compact fundamental matrix has conjugate square `-1` for positive parameters. -/
@@ -50,14 +50,15 @@ theorem compactFundamental_mul_map_star (q : ℝ) (hq : 0 < q) :
   have hs : (Real.sqrt q : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr (Real.sqrt_pos.mpr hq).ne'
   ext i j
   fin_cases i <;> fin_cases j
-  all_goals simp [Matrix.mul_apply, Fin.sum_univ_two, Matrix.map_apply, hs]
+  all_goals simp [compactFundamental_def, Matrix.mul_apply, Fin.sum_univ_two,
+    Matrix.map_apply, hs]
 
 /-- The compact fundamental matrix vanishes at nonpositive real parameters. -/
 theorem compactFundamental_eq_zero_of_nonpos (q : ℝ) (hq : q ≤ 0) :
     compactFundamental q = 0 := by
   have hs : Real.sqrt q = 0 := Real.sqrt_eq_zero_of_nonpos hq
   ext i j
-  fin_cases i <;> fin_cases j <;> simp [hs]
+  fin_cases i <;> fin_cases j <;> simp [compactFundamental_def, hs]
 
 end Matrix
 
@@ -91,8 +92,8 @@ private theorem compactFundamental_gram (q : ℝ) (hq : 0 ≤ q) :
     exact_mod_cast Real.sq_sqrt hq
   have hinv : (Real.sqrt q : ℂ)⁻¹ ^ 2 = (q : ℂ)⁻¹ := by rw [inv_pow, hsq]
   constructor <;> ext i j <;> fin_cases i <;> fin_cases j
-  all_goals simp [Matrix.mul_apply, Fin.sum_univ_two, Matrix.conjTranspose_apply,
-    ← sq, hsq, hinv]
+  all_goals simp [Matrix.compactFundamental_def, Matrix.mul_apply, Fin.sum_univ_two,
+    Matrix.conjTranspose_apply, ← sq, hsq, hinv]
 
 private theorem compactFundamental_left_trace (q : ℝ) (hq : 0 ≤ q) :
     inner ℂ (Matrix.compactFundamental q).cupVector
