@@ -735,27 +735,13 @@ theorem exists_holderOnWith_iteratedFDeriv_two_closedBall_inter_of_graph_of_le_m
   obtain ⟨C, hC⟩ := hest hR hρR
   refine ⟨C, fun {a x₀ lam} hlam hx₀ hEll hEll' hL hM {U u N K V} hU hBU hu hu0 hN0 hN1 hN2 hV
     hK => ?_⟩
-  have hlamR : (0 : ℝ) < lam := hlam
-  have hinv : (0 : ℝ) < (lam : ℝ)⁻¹ := inv_pos.2 hlamR
+  obtain ⟨h1, h2, h3, h4⟩ := inv_smul_coefficients_of_le_mul (s := {x₀}) hlam
+    (fun z hz => by rwa [mem_singleton_iff.1 hz]) (fun z hz => by rwa [mem_singleton_iff.1 hz])
+    hL hM
   -- `L u` for the coefficients `a / λ` is `L u / λ`, with Hölder constant `K / λ`.
-  have hLu : (fun x => ∑ i, ∑ j, ((lam : ℝ)⁻¹ • a) x i j • fderiv ℝ (fderiv ℝ u) x
-      (EuclideanSpace.single i 1) (EuclideanSpace.single j 1)) =
-      (lam : ℝ)⁻¹ • fun x => ∑ i, ∑ j, a x i j • fderiv ℝ (fderiv ℝ u) x
-        (EuclideanSpace.single i 1) (EuclideanSpace.single j 1) := by
-    ext x
-    simp only [Pi.smul_apply, Matrix.smul_apply, smul_eq_mul, Finset.mul_sum, mul_assoc]
   have hK₁ := hK.smul (lam : ℝ)⁻¹
-  rw [← hLu, ← NNReal.coe_inv, NNReal.nnNorm_eq, ← div_eq_mul_inv] at hK₁
-  refine hC (a := (lam : ℝ)⁻¹ • a) hx₀ (fun ξ => ?_) (fun ξ => ?_)
-    (fun i j => ((hL i j).smul _).mono_const
-      (mul_nnnorm_inv_le_of_le_mul hlamR (by push_cast; exact le_rfl)))
-    (fun x hx i j => ?_) hU hBU hu hu0 hN0 hN1 hN2 hV hK₁
-  · simp only [Pi.smul_apply, Matrix.toQuadraticForm'_smul, _root_.smul_apply, smul_eq_mul,
-      one_mul]
-    exact (le_inv_mul_iff₀ hlamR).2 (hEll ξ)
-  · simp only [Pi.smul_apply, Matrix.toQuadraticForm'_smul, _root_.smul_apply, smul_eq_mul]
-    exact (inv_mul_le_iff₀' hlamR).2 ((hEll' ξ).trans_eq (by ring))
-  · simp only [Pi.smul_apply, Matrix.smul_apply, smul_eq_mul, abs_mul, abs_of_pos hinv]
-    exact (inv_mul_le_iff₀' hlamR).2 (hM x hx i j)
+  rw [← sum_smul_fderiv_fderiv_smul_coefficients, ← NNReal.coe_inv, NNReal.nnNorm_eq,
+    ← div_eq_mul_inv] at hK₁
+  exact hC hx₀ (h1 x₀ rfl) (h2 x₀ rfl) h3 h4 hU hBU hu hu0 hN0 hN1 hN2 hV hK₁
 
 end TauCeti.PDE
