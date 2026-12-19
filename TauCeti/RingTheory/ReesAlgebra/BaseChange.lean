@@ -415,10 +415,12 @@ theorem baseChangeHom_injective_of_flat_of_injective
             Polynomial.smul_eq_C_mul, Polynomial.map_mul, Polynomial.map_C, Polynomial.map_map,
             ← IsScalarTower.algebraMap_eq P B B', ← mul_assoc, mul_comm (Polynomial.C b') _,
             ← Polynomial.C_mul]
-        refine hL.trans ?_
-        -- Evaluate the composite through `P'` before combining the scalar factors.
-        change _ = (E (ψ (b' ⊗ₜ (b ⊗ₜ f))) : B'[X])
-        rw [hE, coe_baseChangeHom_tmul, coe_baseChangeHom_tmul, one_smul,
+        simp only [LinearMap.comp_apply, AlgHom.toLinearMap_apply, Subalgebra.coe_val,
+          LinearEquiv.coe_toLinearMap]
+        rw [hE]
+        simp only [ψ, TensorProduct.AlgebraTensorModule.congr_tmul, LinearEquiv.refl_apply,
+          AlgEquiv.toLinearEquiv_apply, baseChangeEquivOfInjective_apply]
+        rw [hL, coe_baseChangeHom_tmul, coe_baseChangeHom_tmul, one_smul,
           Polynomial.smul_eq_C_mul, Polynomial.map_map, ← IsScalarTower.algebraMap_eq P P' B',
           Algebra.smul_def]
   exact fun x y hxy ↦ E.injective (Subtype.val_injective ((LinearMap.congr_fun hEq x).symm.trans
