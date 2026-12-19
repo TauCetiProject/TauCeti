@@ -46,6 +46,8 @@ the polynomial read as a power series (`MvPowerSeries.toAdicCompletionAlgEquiv_s
 
 * `MvPolynomial.adicCompletionFinsuppEquiv_of`: it extends reading polynomial chains as functions
   to power series.
+* `MvPolynomial.adicCompletionFinsuppEquiv_symm_coe`: its inverse reads functions to power series
+  with polynomial values as polynomial chains in the completion.
 * `MvPolynomial.adicCompletionFinsuppEquiv_apply`: its coordinates, as completions of the
   coordinate projections.
 * `MvPolynomial.adicCompletionFinsuppEquiv_map`,
@@ -108,8 +110,17 @@ theorem adicCompletionFinsuppEquiv_of (p : ι →₀ MvPolynomial σ R) :
   rw [adicCompletionFinsuppEquiv_apply, AdicCompletion.map_of]
   exact toAdicCompletionAlgEquiv_symm_of (p i)
 
+/-- The inverse of the identification sends a polynomial chain, read as a function to power
+series, to its image in the completion. -/
+@[simp]
+theorem adicCompletionFinsuppEquiv_symm_coe (p : ι →₀ MvPolynomial σ R) :
+    (adicCompletionFinsuppEquiv σ R ι).symm (fun i => (p i : MvPowerSeries σ R)) =
+      AdicCompletion.of (idealOfVars σ R) _ p := by
+  rw [LinearEquiv.symm_apply_eq, adicCompletionFinsuppEquiv_of]
+
 /-- The image of the basis vector `single i 1` is the basis vector `Pi.single i 1`. -/
-private theorem adicCompletionFinsuppEquiv_of_single [DecidableEq ι] (i : ι) :
+@[simp]
+theorem adicCompletionFinsuppEquiv_of_single [DecidableEq ι] (i : ι) :
     adicCompletionFinsuppEquiv σ R ι (AdicCompletion.of _ _ (Finsupp.single i 1)) =
       Pi.single i 1 := by
   rw [adicCompletionFinsuppEquiv_of, coe_finsupp_single, MvPolynomial.coe_one]
@@ -123,10 +134,11 @@ private theorem eq_sum_smul_of_single [Fintype ι]
   classical
   apply (adicCompletionFinsuppEquiv σ R ι).injective
   rw [map_sum]
-  simp only [LinearEquiv.map_smulₛₗ, adicCompletionFinsuppEquiv_of_single]
+  simp only [LinearEquiv.map_smulₛₗ, adicCompletionFinsuppEquiv_of_single, RingHom.coe_coe,
+    AlgEquiv.coe_toRingEquiv, AlgEquiv.symm_apply_apply]
   funext j
-  simp [-toAdicCompletionAlgEquiv_symm_apply, -toAdicCompletionAlgEquiv_apply, Finset.sum_apply,
-    Pi.single_apply]
+  simp only [Finset.sum_apply, Pi.smul_apply, Pi.single_apply, smul_eq_mul, mul_ite, mul_one,
+    mul_zero, Finset.sum_ite_eq, Finset.mem_univ, ite_true]
 
 /-- **Completed maps are the maps over power series.** The identification carries the completion
 of a polynomial linear map `f` between finite free modules to `f.toMvPowerSeries`, the map with
@@ -138,10 +150,11 @@ theorem adicCompletionFinsuppEquiv_map [Fintype ι] {κ : Type*} [Finite κ]
       f.toMvPowerSeries (adicCompletionFinsuppEquiv σ R ι x) := by
   conv_lhs => rw [eq_sum_smul_of_single x]
   simp only [map_sum, map_smul, AdicCompletion.map_of, LinearEquiv.map_smulₛₗ,
-    adicCompletionFinsuppEquiv_of]
+    adicCompletionFinsuppEquiv_of, RingHom.coe_coe, AlgEquiv.coe_toRingEquiv,
+    AlgEquiv.symm_apply_apply]
   funext y
-  simp [-toAdicCompletionAlgEquiv_symm_apply, -toAdicCompletionAlgEquiv_apply,
-    LinearMap.toMvPowerSeries_apply, mul_comm]
+  simp only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul, LinearMap.toMvPowerSeries_apply,
+    mul_comm]
 
 /-- The inverse of the identification intertwines `f.toMvPowerSeries` with the completion of `f`:
 the completed maps between the completions of finite free polynomial modules are the maps with the

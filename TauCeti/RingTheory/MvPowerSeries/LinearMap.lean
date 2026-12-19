@@ -82,8 +82,9 @@ theorem denseRange_coe_finsupp [Finite ι] :
     DenseRange fun p : ι →₀ MvPolynomial σ R => fun x => (p x : MvPowerSeries σ R) := by
   have h := DenseRange.piMap fun _ : ι => denseRange_toMvPowerSeries (σ := σ) (R := R)
   have e : (fun p : ι →₀ MvPolynomial σ R => fun x => (p x : MvPowerSeries σ R)) =
-      Pi.map (fun _ => MvPolynomial.toMvPowerSeries) ∘ Finsupp.equivFunOnFinite :=
-    rfl
+      Pi.map (fun _ => MvPolynomial.toMvPowerSeries) ∘ Finsupp.equivFunOnFinite := by
+    funext p x
+    rw [Function.comp_apply, Pi.map_apply, Finsupp.equivFunOnFinite_apply]
   rw [DenseRange, e, Finsupp.equivFunOnFinite.surjective.range_comp]
   exact h
 
@@ -108,8 +109,8 @@ variable (f : (ι →₀ MvPolynomial σ R) →ₗ[MvPolynomial σ R] κ →₀ 
 /-- The coordinates of `f.toMvPowerSeries c`: the coordinate at `y` is the sum over `x` of the
 entry `f (single x 1) y` of the matrix of `f` times the coordinate of `c` at `x`. -/
 theorem toMvPowerSeries_apply (c : ι → MvPowerSeries σ R) (y : κ) :
-    f.toMvPowerSeries c y = ∑ x, (f (Finsupp.single x 1) y : MvPowerSeries σ R) * c x :=
-  (rfl)
+    f.toMvPowerSeries c y = ∑ x, (f (Finsupp.single x 1) y : MvPowerSeries σ R) * c x := by
+  simp only [toMvPowerSeries, Matrix.mulVecLin_apply, Matrix.mulVec, dotProduct, Matrix.of_apply]
 
 /-- **Reading over power series extends the polynomial map.** On a polynomial chain, read as a
 function to power series, `f.toMvPowerSeries` is `f`. -/
@@ -155,6 +156,7 @@ theorem toMvPowerSeries_zero :
   LinearMap.ext fun c => funext fun y => by simp [toMvPowerSeries_apply]
 
 /-- Reading over power series is additive. -/
+@[simp]
 theorem toMvPowerSeries_add
     (g : (ι →₀ MvPolynomial σ R) →ₗ[MvPolynomial σ R] κ →₀ MvPolynomial σ R) :
     (f + g).toMvPowerSeries = f.toMvPowerSeries + g.toMvPowerSeries :=

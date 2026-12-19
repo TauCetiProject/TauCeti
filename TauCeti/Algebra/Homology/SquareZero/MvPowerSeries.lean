@@ -77,11 +77,8 @@ theorem toMvPowerSeriesHomologyEquiv_mk_coe (hd : d ∘ₗ d = 0) {z : ι →₀
     toMvPowerSeriesHomologyEquiv hd
         (Submodule.Quotient.mk ⟨fun x => (z x : MvPowerSeries σ R), hz'⟩) =
       AdicCompletion.of (idealOfVars σ R) (d.homology hd) (Submodule.Quotient.mk ⟨z, hz⟩) := by
-  have he : (adicCompletionFinsuppEquiv σ R ι).symm (fun x => (z x : MvPowerSeries σ R)) =
-      AdicCompletion.of _ _ z := by
-    rw [LinearEquiv.symm_apply_eq, adicCompletionFinsuppEquiv_of]
   rw [toMvPowerSeriesHomologyEquiv, LinearEquiv.trans_apply, LinearEquiv.homologyEquiv_mk]
-  simp_rw [he]
+  simp_rw [adicCompletionFinsuppEquiv_symm_coe]
   exact homologyAdicCompletionEquiv_mk_of _ hd hz _
 
 end LinearMap
