@@ -26,7 +26,7 @@ semicircle on the first copy and to its conjugate on the second copy. The two se
 * `TauCeti.BoundaryDouble.iccHomeomorphCircle_inr`: the second copy goes to the conjugate, the
   lower unit semicircle.
 * `TauCeti.BoundaryDouble.iccHomeomorphCircle_inl_bot`,
-  `TauCeti.BoundaryDouble.coe_iccHomeomorphCircle_inl_top`: the endpoints go to `1` and `-1`.
+  `TauCeti.BoundaryDouble.iccHomeomorphCircle_inl_top`: the endpoints go to `1` and `-1`.
 
 ## References
 
@@ -157,8 +157,9 @@ theorem iccHomeomorphCircle_inl_bot : iccHomeomorphCircle a b (inl ⊥) = 1 := b
 
 /-- The right endpoint `b` goes to `-1`. -/
 @[simp]
-theorem coe_iccHomeomorphCircle_inl_top : (iccHomeomorphCircle a b (inl ⊤) : ℂ) = -1 := by
+theorem iccHomeomorphCircle_inl_top : iccHomeomorphCircle a b (inl ⊤) = -1 := by
   have hab : b - a ≠ 0 := (sub_pos.2 Fact.out).ne'
+  apply Circle.ext
   rw [coe_iccHomeomorphCircle_inl, Icc.coe_top, mul_div_assoc, div_self hab]
   norm_num
 
