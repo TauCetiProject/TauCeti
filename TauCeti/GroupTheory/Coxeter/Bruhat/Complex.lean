@@ -17,9 +17,10 @@ of `W`, with maps `f u w : C w → C u`. For signs `ε u w`, the map
 `CoxeterSystem.bruhatDifferential` goes from the direct sum of the `C w` over the elements of
 length `i + 1` to the direct sum over the elements of length `i`. Its component `C w → C u` is
 `ε u w • f u w` when `u ≤ w` in the Bruhat order, and zero otherwise. If the maps compose along the
-Bruhat order and the signs are balanced (`CoxeterSystem.IsBalancedSign`), two consecutive
-differentials compose to zero: the two elements between `u` and `w` with `ℓ w = ℓ u + 2`
-contribute with opposite signs.
+chains `u ≤ v ≤ w` of consecutive lengths and the signs are balanced
+(`CoxeterSystem.IsBalancedSign`), two consecutive differentials compose to zero: the two elements
+between `u` and `w` with `ℓ w = ℓ u + 2` contribute with opposite signs
+(`CoxeterSystem.IsBalancedSign.sum_mul_eq_zero`).
 
 This is the shape of the Bernstein–Gelfand–Gelfand resolution, where `C w` is the Verma module of
 highest weight `w·lam`.
@@ -49,7 +50,7 @@ open scoped DirectSum
 
 namespace CoxeterSystem
 
-variable {B W A : Type*} [Group W] {M : CoxeterMatrix B} (cs : CoxeterSystem M W) [Ring A]
+variable {B W A : Type*} [Group W] {M : CoxeterMatrix B} (cs : CoxeterSystem M W) [Semiring A]
   {C : W → Type*} [∀ w, AddCommGroup (C w)] [∀ w, Module A (C w)]
 
 local prefix:100 "ℓ" => cs.length
@@ -115,10 +116,11 @@ theorem component_bruhatDifferential_lof [DecidableEq {w : W // ℓ w = i + 1}]
     rintro rfl
     exact h (cs.mem_bruhatLevel.mp hv)
 
-/-- **The Bruhat complex is a complex.** If the maps compose along the Bruhat order and the signs
-are balanced, two consecutive differentials compose to zero. -/
+/-- **The Bruhat complex is a complex.** If the maps compose along the chains `u ≤ v ≤ w` of
+consecutive lengths and the signs are balanced, two consecutive differentials compose to zero. -/
 theorem bruhatDifferential_comp_bruhatDifferential (hε : cs.IsBalancedSign ε)
-    (hf : ∀ ⦃u v w⦄, cs.BruhatLE u v → cs.BruhatLE v w → f u v ∘ₗ f v w = f u w) (i : ℕ) :
+    (hf : ∀ ⦃u v w⦄, cs.BruhatLE u v → cs.BruhatLE v w → ℓ v = ℓ u + 1 → ℓ w = ℓ v + 1 →
+      f u v ∘ₗ f v w = f u w) (i : ℕ) :
     cs.bruhatDifferential f ε i ∘ₗ cs.bruhatDifferential f ε (i + 1) = 0 := by
   classical
   refine DirectSum.linearMap_ext A fun w ↦ LinearMap.ext fun x ↦ ?_
@@ -142,7 +144,8 @@ theorem bruhatDifferential_comp_bruhatDifferential (hε : cs.IsBalancedSign ε)
       Finset.sum_smul]
     refine Finset.sum_congr rfl fun v hv ↦ ?_
     rw [Finset.mem_filter, mem_bruhatLevel] at hv
-    rw [← hf hv.2 hv.1, LinearMap.comp_apply]
+    rw [← hf hv.2 hv.1 (by rw [v.property, u.property]) (by rw [w.property, v.property]),
+      LinearMap.comp_apply]
   · simp only [mem_bruhatLevel, Finset.mem_filter]
     exact ⟨fun h ↦ ⟨⟨h.1, h.2⟩, h.2.trans h.1⟩, fun h ↦ h.1⟩
 

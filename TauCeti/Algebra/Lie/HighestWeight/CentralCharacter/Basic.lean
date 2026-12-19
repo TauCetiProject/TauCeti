@@ -7,8 +7,10 @@ module
 
 public import TauCeti.Algebra.Lie.HighestWeight.Casimir
 public import TauCeti.Algebra.Lie.HighestWeight.Verma
--- Non-public: the eigenvector criterion appears only inside proofs.
+-- Non-public: the injectivity of Verma homomorphisms, infinitesimal characters and the eigenvector
+-- criterion appear only inside proofs.
 import TauCeti.Algebra.Lie.HighestWeight.Verma.Hom
+import TauCeti.Algebra.Lie.UniversalEnveloping.InfinitesimalCharacter.Basic
 import TauCeti.Algebra.Lie.Weights.Eigenvector
 
 /-!
@@ -241,18 +243,21 @@ theorem vermaCentralCharacter_casimirElement :
 
 /-! ### Homomorphisms between Verma modules -/
 
-/-- **A nonzero homomorphism between Verma modules preserves the central character**: the image of
-the generator of `M(mu)` is a highest weight vector of weight `mu` in `M(lam)`, on which the centre
-acts through both `chi_mu` and `chi_lam`. -/
+/-- **A nonzero homomorphism between Verma modules preserves the central character.** The centre
+acts on each Verma module `M(nu)` through `chi_nu`, a nonzero homomorphism `M(mu) → M(lam)` is
+injective (`TauCeti.VermaModule.injective_of_ne_zero`), and a nonzero module has only one
+infinitesimal character (`TauCeti.UniversalEnvelopingAlgebra.HasInfinitesimalCharacter.eq`). -/
 theorem VermaModule.vermaCentralCharacter_eq_of_ne_zero {mu : Dual K H}
     {φ : VermaModule b mu →ₗ⁅K,L⁆ VermaModule b lam} (hφ : φ ≠ 0) :
     vermaCentralCharacter b mu = vermaCentralCharacter b lam := by
-  have hv := (isHighestWeightVector_vermaGenerator b mu).map φ fun h ↦
-    hφ (VermaModule.hom_ext (by rw [h, zero_apply]))
-  have hl := isHighestWeightVector_vermaGenerator b lam
-  ext u
-  exact hv.vermaCentralCharacter_eq_of_representation_eq_smul
-    (hl.representation_eq_vermaCentralCharacter_smul_of_lieSpan_eq_top
-      (UniversalEnvelopingAlgebra.lieSpan_cyclicGenerator_eq_top _) u _)
+  -- The centre acts on `M(nu)` through `chi_nu`, as it does on the generator.
+  have h (nu : Dual K H) : UniversalEnvelopingAlgebra.HasInfinitesimalCharacter K L
+      (VermaModule b nu) (vermaCentralCharacter b nu) :=
+    UniversalEnvelopingAlgebra.hasInfinitesimalCharacter_iff.mpr fun z m ↦ by
+      rw [UniversalEnvelopingAlgebra.centralAction_apply]
+      exact (isHighestWeightVector_vermaGenerator b nu)
+        |>.representation_eq_vermaCentralCharacter_smul_of_lieSpan_eq_top
+          (UniversalEnvelopingAlgebra.lieSpan_cyclicGenerator_eq_top _) z m
+  exact (h mu).eq ((h lam).of_injective φ (VermaModule.injective_of_ne_zero hφ))
 
 end TauCeti

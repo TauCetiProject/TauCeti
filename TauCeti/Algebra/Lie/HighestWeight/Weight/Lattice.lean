@@ -8,7 +8,9 @@ module
 public import Mathlib.Algebra.CharP.Invertible
 public import TauCeti.Algebra.Lie.HighestWeight.Basic
 public import TauCeti.Algebra.Lie.Weights.WeightLattice
+public import TauCeti.LinearAlgebra.RootSystem.Weyl.DotAction
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.Vector
+import TauCeti.LinearAlgebra.RootSystem.Weyl.DominantIntegral
 
 /-!
 # The Weyl vector and dominance through the coroot pairings
@@ -18,8 +20,8 @@ characteristic zero, let `H` be a splitting Cartan subalgebra and let `b` be a b
 system. `TauCeti/Algebra/Lie/Weights/WeightLattice.lean` builds the integral weight lattice
 `TauCeti.integralWeightLattice H` and the integer coroot pairings
 `TauCeti.coweightPairing lam i = ⟨lam, αᵢ^∨⟩`; this file adds what the highest-weight theory needs
-of them, namely the Weyl vector `ρ` of `b`, the integrality of the positive root cone, and the
-reading of dominance through those integers.
+of them, namely the Weyl vector `ρ` of `b`, the integrality of the positive root cone and of the
+translates of a weight under the Weyl group, and the reading of dominance through those integers.
 
 The Weyl vector pairs to `1` with every simple coroot, so it is a dominant integral weight and in
 particular lies in the lattice. Dominance itself becomes an inequality *between integers*:
@@ -38,11 +40,16 @@ with no order none of this can be said about the values in `K` at all.
   one.
 * `TauCeti.isIntegralWeight_of_mem_posRootCone`: the positive root cone consists of integral
   weights.
+* `TauCeti.IsIntegralWeight.weylGroup_smul` and `TauCeti.IsIntegralWeight.dotAction`: the Weyl
+  group preserves integral weights, through its linear action and through its dot action.
 * `TauCeti.isDominantIntegral_iff_isIntegralWeight_and_forall_coweightPairing_nonneg`: a weight
   is dominant exactly when it is integral and its simple coroot pairings are nonnegative
   integers.
 * `TauCeti.IsDominantIntegral.coweightPairing_add_weylVector_pos`: the `ρ`-shift of a dominant
   integral weight has *strictly* positive simple coroot pairings.
+* `TauCeti.IsDominantIntegral.exists_coroot'_dotAction_add_weylVector_eq`: for a dominant integral
+  weight `lam` and a positive root `β` that `v⁻¹` makes negative, the coroot of `β` takes a natural
+  number value on `(s_β v)·lam + ρ`.
 
 ## References
 
@@ -119,6 +126,33 @@ theorem isIntegralWeight_of_mem_posRootCone {u : Dual K H}
   rw [← mem_integralWeightLattice_iff]
   exact sum_mem fun i _ ↦ nsmul_mem (root_mem_integralWeightLattice i) _
 
+/-! ### The Weyl group and the dot action -/
+
+/-- **The Weyl group preserves integral weights.** A simple reflection moves an integral weight by
+an integer multiple of a root, and the reflections generate the Weyl group. -/
+theorem IsIntegralWeight.weylGroup_smul {lam : Dual K H} (hlam : IsIntegralWeight lam)
+    (w : (IsKilling.rootSystem H).weylGroup) : IsIntegralWeight (w • lam) := by
+  obtain ⟨g, hg⟩ := w
+  induction hg using RootPairing.weylGroup.induction generalizing lam with
+  | mem i =>
+    obtain ⟨n, hn⟩ := hlam.exists_int_apply_coroot (i : Weight K H L)
+    rw [Subgroup.smul_def, RootPairing.Equiv.reflection_smul, RootPairing.reflection_apply,
+      rootSystem_coroot'_apply, IsKilling.rootSystem_coroot_apply, hn, Int.cast_smul_eq_zsmul K]
+    exact hlam.sub ((mem_integralWeightLattice_iff.mp (root_mem_integralWeightLattice i)).zsmul n)
+  | one => simpa using hlam
+  | mul a c ha hc iha ihc =>
+    rw [← Submonoid.mk_mul_mk _ _ _ ha hc, mul_smul]
+    exact iha (ihc hlam)
+
+/-- **The dot translates of an integral weight are integral**: `w·lam` is `w lam` minus a sum of
+roots (`TauCeti.dotAction_eq_smul_sub_sum`). -/
+theorem IsIntegralWeight.dotAction {lam : Dual K H} (hlam : IsIntegralWeight lam)
+    (w : (IsKilling.rootSystem H).weylGroup) :
+    IsIntegralWeight (dotAction (IsKilling.rootSystem H) b w lam) := by
+  rw [dotAction_eq_smul_sub_sum]
+  exact (hlam.weylGroup_smul w).sub
+    (mem_integralWeightLattice_iff.mp (sum_mem fun i _ ↦ root_mem_integralWeightLattice i))
+
 /-! ### Dominance through the coroot pairings -/
 
 /-- **A dominant integral weight has nonnegative pairings against every positive coroot**, not
@@ -157,5 +191,37 @@ theorem IsDominantIntegral.coweightPairing_add_weylVector_pos [Invertible (2 : K
     0 < coweightPairing (lam + weylVector (IsKilling.rootSystem H) b) i := by
   rw [coweightPairing_add_weylVector hlam.isIntegralWeight hi]
   exact Int.lt_add_one_iff.mpr (hlam.coweightPairing_nonneg hi)
+
+/-! ### Dot translates of a dominant integral weight -/
+
+/-- Let `lam` be dominant integral, and let `β` be a positive root that `v⁻¹` makes negative. Then
+the coroot of `β` takes a natural number value on `(s_β v)·lam + ρ`. -/
+theorem IsDominantIntegral.exists_coroot'_dotAction_add_weylVector_eq {lam : Dual K H}
+    (hlam : IsDominantIntegral b lam) {β : H.root} {v : (IsKilling.rootSystem H).weylGroup}
+    (hv : β ∈ inversions (IsKilling.rootSystem H) b v⁻¹) :
+    ∃ n : ℕ, (IsKilling.rootSystem H).coroot' β
+      (dotAction (IsKilling.rootSystem H) b (RootPairing.weylGroup.ofIdx _ β * v) lam +
+        weylVector (IsKilling.rootSystem H) b) = (n : K) := by
+  let := (IsKilling.rootSystem H).indexNeg
+  have hx : ∀ i ∈ b.support, ∃ n : ℕ, (IsKilling.rootSystem H).coroot' i
+      (lam + weylVector (IsKilling.rootSystem H) b) = (n : K) + 1 := fun i hi ↦ by
+    obtain ⟨n, hn⟩ := isDominantIntegral_iff_forall_coroot'.mp hlam i hi
+    exact ⟨n, by rw [coroot'_add_weylVector _ b hi, hn]⟩
+  -- `v⁻¹ β` is a negative root, so `-v⁻¹ β` is positive.
+  have hneg : -(IsKilling.rootSystem H).weylGroupToPerm v⁻¹ β ∈ posRoots _ b := by
+    rw [mem_posRoots, RootPairing.Base.IsPos.neg_iff_not]
+    exact ((mem_inversions _ b _ β).mp hv).2
+  obtain ⟨n, hn⟩ := exists_coroot'_eq_natCast_add_one_of_mem_posRoots hx hneg
+  refine ⟨n + 1, ?_⟩
+  have hv' : (IsKilling.rootSystem H).coroot' β (v • (lam + weylVector _ b)) =
+      (IsKilling.rootSystem H).coroot' ((IsKilling.rootSystem H).weylGroupToPerm v⁻¹ β)
+        (lam + weylVector _ b) := by
+    have h := RootPairing.coroot'_weylGroupToPerm_smul (IsKilling.rootSystem H) v
+      ((IsKilling.rootSystem H).weylGroupToPerm v⁻¹ β) (lam + weylVector _ b)
+    rwa [← Equiv.Perm.mul_apply, ← map_mul, mul_inv_cancel, map_one, Equiv.Perm.one_apply] at h
+  rw [RootPairing.indexNeg_neg, RootPairing.coroot'_reflectionPerm_self, LinearMap.neg_apply] at hn
+  rw [dotAction_add_weylVector, mul_smul, RootPairing.weylGroup.ofIdx_smul,
+    RootPairing.Equiv.reflection_smul, RootPairing.coroot'_reflection_self, hv', hn,
+    Nat.cast_succ]
 
 end TauCeti

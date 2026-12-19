@@ -108,7 +108,7 @@ theorem orderOf_simple (i : B) : orderOf (cs.simple i) = 2 :=
 cannot repeat a simple reflection twice in a row. -/
 theorem length_le_one [Subsingleton B] (w : W) : cs.length w ≤ 1 := by
   obtain ⟨ω, hω, rfl⟩ := cs.exists_isReduced w
-  replace hω : cs.length (cs.wordProd ω) = ω.length := hω
+  rw [IsReduced] at hω
   rcases ω with _ | ⟨i, _ | ⟨j, ω⟩⟩
   · simp
   · simp

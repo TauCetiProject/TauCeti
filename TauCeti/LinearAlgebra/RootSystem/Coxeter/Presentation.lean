@@ -52,6 +52,10 @@ in it deletes a letter.
 * `TauCeti.weylCoxeterSystem_simple` and `TauCeti.weylCoxeterSystem_wordProd`: the simple
   reflections of the Coxeter system are the simple root reflections.
 * `TauCeti.length_weylCoxeterSystem_ofIdx`: a simple root reflection has length one.
+* `TauCeti.length_weylCoxeterSystem_eq_one_iff_of_subsingleton` and
+  `TauCeti.isEmpty_length_weylCoxeterSystem_eq_add_two_of_subsingleton`: for a base with at most
+  one simple root `αᵢ`, the reflection `sᵢ` is the only element of length one, and no element is
+  longer.
 * `TauCeti.length_weylCoxeterSystem_eq`: the Coxeter length of a Weyl-group element is its number of
   inversions.
 * `TauCeti.isReduced_weylCoxeterSystem_iff`: a word is reduced exactly when the element it spells
@@ -192,6 +196,21 @@ theorem weylCoxeterSystem_simple (i : b.support) :
 theorem length_weylCoxeterSystem_ofIdx {i : ι} (hi : i ∈ b.support) :
     (weylCoxeterSystem P b).length (RootPairing.weylGroup.ofIdx P i) = 1 := by
   rw [← weylCoxeterSystem_simple P b ⟨i, hi⟩, CoxeterSystem.length_simple]
+
+/-- **The Weyl group in rank one.** For a base with at most one simple root `αᵢ`, an element of the
+Weyl group has length one exactly when it is the simple reflection `sᵢ`. -/
+theorem length_weylCoxeterSystem_eq_one_iff_of_subsingleton [Subsingleton b.support]
+    (i : b.support) {w : P.weylGroup} :
+    (weylCoxeterSystem P b).length w = 1 ↔ w = RootPairing.weylGroup.ofIdx P i := by
+  refine ⟨fun hw ↦ ?_, fun hw ↦ by rw [hw, length_weylCoxeterSystem_ofIdx P b i.property]⟩
+  obtain ⟨j, rfl⟩ := (CoxeterSystem.length_eq_one_iff _).mp hw
+  rw [Subsingleton.elim j i, weylCoxeterSystem_simple]
+
+/-- For a base with at most one simple root, no element of the Weyl group has length two or more:
+every element has length at most one (`CoxeterSystem.length_le_one`). -/
+theorem isEmpty_length_weylCoxeterSystem_eq_add_two_of_subsingleton [Subsingleton b.support]
+    (k : ℕ) : IsEmpty {w : P.weylGroup // (weylCoxeterSystem P b).length w = k + 2} :=
+  ⟨fun ⟨w, hw⟩ ↦ by have := (weylCoxeterSystem P b).length_le_one w; omega⟩
 
 /-- A word in the simple reflections of the Coxeter system of the Weyl group spells the same
 element as the word in the simple root reflections. -/
