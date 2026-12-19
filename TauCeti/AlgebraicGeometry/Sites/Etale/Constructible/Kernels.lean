@@ -22,7 +22,8 @@ assertions to kernels and cokernels of finite lisse sheaves.
 The closure instances use Mathlib's `ObjectProperty` API, so kernels and cokernels in the full
 subcategory of constructible sheaves are created by its inclusion into all module sheaves.
 These closure properties are part of the weak Serre condition used to form constructible
-derived categories; closure under extensions is a separate assertion.
+derived categories; closure under extensions is proved in
+`TauCeti.AlgebraicGeometry.Sites.Etale.Constructible.Extensions`.
 
 ## References
 

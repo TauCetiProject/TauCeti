@@ -26,7 +26,9 @@ This is the compactness behind fixed-point arguments on sets of matrices such as
 Reindexing rows and columns along one equivalence preserves and reflects the Loewner order.
 Congruence by a rectangular matrix preserves the Loewner order. If the spectra of two Hermitian
 matrices lie in an interval `[a, b]`, then both lie between `a • 1` and `b • 1`, hence so does each
-convex combination of them, whose spectrum therefore lies in `[a, b]` as well.
+convex combination of them, whose spectrum therefore lies in `[a, b]` as well. A scalar lower bound
+`c ≤ A` of a Hermitian matrix places its spectrum in every upper set containing `c`, and the least
+eigenvalue is such a bound.
 
 ## Main statements
 
@@ -36,8 +38,14 @@ convex combination of them, whose spectrum therefore lies in `[a, b]` as well.
 * `Matrix.conjTranspose_mul_mul_le_conjTranspose_mul_mul`: rectangular congruence is monotone.
 * `Matrix.exists_le_mul_eq_mul_smul`: a positive semidefinite matrix has a majorant preserving
   the range of a given isometry, with prescribed scaling of its compression.
+* `Matrix.IsHermitian.le_of_re_star_dotProduct_mulVec_le`: a Hermitian matrix `A` is at most `B`
+  in the Loewner order when `RCLike.re (star x ⬝ᵥ A *ᵥ x) ≤ RCLike.re (star x ⬝ᵥ B *ᵥ x)` for all
+  vectors `x`.
 * `Matrix.IsHermitian.spectrum_one_sub_smul_add_smul_subset`: the real spectrum of a convex
   combination of Hermitian matrices whose spectra lie in an interval lies in that interval.
+* `Matrix.IsHermitian.exists_mem_algebraMap_le`: the least eigenvalue is a scalar lower bound.
+* `Matrix.IsHermitian.spectrum_subset_of_algebraMap_le`: a scalar lower bound `c ≤ B` places the
+  spectrum of `B` in every upper set containing `c`.
 -/
 
 public section
@@ -78,6 +86,18 @@ theorem exists_le_mul_eq_mul_smul {m n 𝕜 : Type*} [RCLike 𝕜] [Fintype m] [
         match_scalars <;> field_simp <;> ring
     _ = V * ((1 + s ^ 2) • (Vᴴ * A * V)) := by
         simp only [hP, Matrix.mul_assoc, Matrix.mul_smul]
+
+/-- Two Hermitian matrices over `𝕜` satisfy `A ≤ B` in the Loewner order if the real part of the
+quadratic form of `A` is bounded by that of `B` on every vector. -/
+theorem IsHermitian.le_of_re_star_dotProduct_mulVec_le {n 𝕜 : Type*} [RCLike 𝕜] [Fintype n]
+    {A B : Matrix n n 𝕜} (hA : A.IsHermitian) (hB : B.IsHermitian)
+    (h : ∀ x : n → 𝕜, RCLike.re (star x ⬝ᵥ A *ᵥ x) ≤ RCLike.re (star x ⬝ᵥ B *ᵥ x)) :
+    A ≤ B := by
+  have hH : (B - A).IsHermitian := hB.sub hA
+  refine Matrix.le_iff.mpr (Matrix.PosSemidef.of_dotProduct_mulVec_nonneg hH fun x ↦ ?_)
+  exact RCLike.nonneg_iff.mpr
+    ⟨by simpa only [Matrix.sub_mulVec, dotProduct_sub, map_sub, sub_nonneg] using h x,
+      hH.im_star_dotProduct_mulVec_self x⟩
 
 variable {n 𝕜 : Type*} [RCLike 𝕜] [Finite n]
 
@@ -159,5 +179,26 @@ theorem IsHermitian.spectrum_one_sub_smul_add_smul_subset [Fintype n] [Decidable
   exact hI.out (hs a ha) (hs b hb)
     ⟨(algebraMap_le_iff_le_spectrum (ha := hC.isSelfAdjoint)).1 hlo x hx,
       (le_algebraMap_iff_spectrum_le (ha := hC.isSelfAdjoint)).1 hhi x hx⟩
+
+section Spectrum
+
+omit [Finite n]
+variable [Fintype n] [DecidableEq n]
+
+/-- A Hermitian matrix over a nonempty index type dominates a scalar from every set containing its
+spectrum, namely its least eigenvalue. -/
+theorem IsHermitian.exists_mem_algebraMap_le [Nonempty n] {A : Matrix n n 𝕜} (hA : A.IsHermitian)
+    {I : Set ℝ} (hAI : spectrum ℝ A ⊆ I) : ∃ c ∈ I, algebraMap ℝ (Matrix n n 𝕜) c ≤ A := by
+  obtain ⟨c, hc, hmin⟩ := Set.exists_min_image _ id A.finite_real_spectrum
+    (ContinuousFunctionalCalculus.spectrum_nonempty A hA.isSelfAdjoint)
+  exact ⟨c, hAI hc, algebraMap_le_of_le_spectrum hmin hA.isSelfAdjoint⟩
+
+/-- A Hermitian matrix dominating a scalar from an upper set `I` of `ℝ` has its spectrum in `I`. -/
+theorem IsHermitian.spectrum_subset_of_algebraMap_le {B : Matrix n n 𝕜} (hB : B.IsHermitian)
+    {I : Set ℝ} (hI : IsUpperSet I) {c : ℝ} (hc : c ∈ I)
+    (h : algebraMap ℝ (Matrix n n 𝕜) c ≤ B) : spectrum ℝ B ⊆ I := fun x hx ↦
+  hI ((algebraMap_le_iff_le_spectrum hB.isSelfAdjoint).1 h x hx) hc
+
+end Spectrum
 
 end Matrix

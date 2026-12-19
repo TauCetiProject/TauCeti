@@ -16,6 +16,7 @@ import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import TauCeti.Analysis.Calculus.FDeriv.LevelSet
 import TauCeti.Analysis.Calculus.IntervalIntegral.ParametricPrimitive
 import TauCeti.Analysis.Complex.OperatorNorm
+import TauCeti.Analysis.SpecialFunctions.BarTent
 
 /-!
 # The integrated maximum principle on the cylinder
@@ -82,31 +83,6 @@ namespace TauCeti
 
 /-! ### The cutoff functions -/
 
-/-- The tent function on `[a', b']`: `x ↦ max 0 (min (x - a') (b' - x))`. -/
-private def tent (a' b' x : ℝ) : ℝ :=
-  max 0 (min (x - a') (b' - x))
-
-private theorem continuous_tent (a' b' : ℝ) : Continuous (tent a' b') := by
-  unfold tent
-  fun_prop
-
-private theorem tent_nonneg (a' b' x : ℝ) : 0 ≤ tent a' b' x :=
-  le_max_left _ _
-
-private theorem tent_eq_zero_of_le {a' b' x : ℝ} (h : x ≤ a') : tent a' b' x = 0 :=
-  max_eq_left ((min_le_left _ _).trans (by linarith))
-
-private theorem mem_Ioo_of_tent_ne_zero {a' b' x : ℝ} (h : tent a' b' x ≠ 0) :
-    a' < x ∧ x < b' := by
-  by_contra hx
-  apply h
-  rcases not_and_or.mp hx with hx | hx
-  · exact tent_eq_zero_of_le (not_lt.mp hx)
-  · exact max_eq_left ((min_le_right _ _).trans (by linarith [not_lt.mp hx]))
-
-private theorem tent_pos {a' b' x : ℝ} (h₁ : a' < x) (h₂ : x < b') : 0 < tent a' b' x :=
-  lt_max_of_lt_right (lt_min (by linarith) (by linarith))
-
 /-- The primitive `x ↦ ∫_{a'}^x f` of a function vanishing on `(-∞, a']` vanishes there too. -/
 private theorem primitive_eq_zero {f : ℝ → ℝ} {a' x : ℝ} (hf : ∀ τ ≤ a', f τ = 0)
     (hx : x ≤ a') : ∫ τ in a'..x, f τ = 0 := by
@@ -144,9 +120,9 @@ variable {G θs θt κ : ℂ → ℝ} {Ψ : ℝ → ℝ} {a b : ℝ}
 /-- The integrand `φ(G) |∇G|² + ψ(G) (∂ₛ θₜ - ∂ₜ θₛ) - ∂ₛκ Φ(G)` of the integral identity, for the
 tent `φ` on `[a', b']`, its primitive `ψ` and the primitive `Φ` of `φ Ψ`. -/
 private def imIntegrand (G θs θt κ : ℂ → ℝ) (Ψ : ℝ → ℝ) (a' b' : ℝ) (w : ℂ) : ℝ :=
-  tent a' b' (G w) * (fderiv ℝ G w 1 ^ 2 + fderiv ℝ G w I ^ 2) +
-    (∫ τ in a'..G w, tent a' b' τ) * (fderiv ℝ θt w 1 - fderiv ℝ θs w I) -
-    fderiv ℝ κ w 1 * ∫ τ in a'..G w, tent a' b' τ * Ψ τ
+  barTent (a', b') (G w) * (fderiv ℝ G w 1 ^ 2 + fderiv ℝ G w I ^ 2) +
+    (∫ τ in a'..G w, barTent (a', b') τ) * (fderiv ℝ θt w 1 - fderiv ℝ θs w I) -
+    fderiv ℝ κ w 1 * ∫ τ in a'..G w, barTent (a', b') τ * Ψ τ
 
 private theorem continuous_imIntegrand (hG : ContDiff ℝ 1 G) (hθs : ContDiff ℝ 1 θs)
     (hθt : ContDiff ℝ 1 θt) (hκ : ContDiff ℝ 1 κ) (hΨ : Continuous Ψ) (a' b' : ℝ) :
@@ -155,10 +131,10 @@ private theorem continuous_imIntegrand (hG : ContDiff ℝ 1 G) (hθs : ContDiff 
   have hdθs := hθs.continuous_fderiv one_ne_zero
   have hdθt := hθt.continuous_fderiv one_ne_zero
   have hdκ := hκ.continuous_fderiv one_ne_zero
-  have hψ := ((continuous_tent a' b').contDiff_primitive a').continuous
-  have hΦ := (((continuous_tent a' b').mul hΨ).contDiff_primitive a').continuous
+  have hψ := ((continuous_barTent (a', b')).contDiff_primitive a').continuous
+  have hΦ := (((continuous_barTent (a', b')).mul hΨ).contDiff_primitive a').continuous
   unfold imIntegrand
-  exact ((((continuous_tent a' b').comp hG.continuous).mul
+  exact ((((continuous_barTent (a', b')).comp hG.continuous).mul
     (((hdG.clm_apply continuous_const).pow 2).add ((hdG.clm_apply continuous_const).pow 2))).add
     ((hψ.comp hG.continuous).mul
       ((hdθt.clm_apply continuous_const).sub (hdθs.clm_apply continuous_const)))).sub
@@ -168,17 +144,17 @@ private theorem continuous_imIntegrand (hG : ContDiff ℝ 1 G) (hθs : ContDiff 
 `G > a`. -/
 private theorem neg_fderiv_mul_primitive_nonneg {a' b' : ℝ} (ha' : a ≤ a') (hb' : b' ≤ b)
     (hκΨ : ∀ w, a < G w → ∀ x, a < x → x < b → Ψ x * fderiv ℝ κ w 1 ≤ 0) (w : ℂ) :
-    0 ≤ -(fderiv ℝ κ w 1 * ∫ τ in a'..G w, tent a' b' τ * Ψ τ) := by
+    0 ≤ -(fderiv ℝ κ w 1 * ∫ τ in a'..G w, barTent (a', b') τ * Ψ τ) := by
   rcases le_or_gt (G w) a' with h | h
-  · rw [primitive_eq_zero (fun τ hτ ↦ by rw [tent_eq_zero_of_le hτ, zero_mul]) h, mul_zero,
-      neg_zero]
+  · rw [primitive_eq_zero (fun τ hτ ↦ by rw [barTent_eq_zero_iff.2 (.inl hτ), zero_mul]) h,
+      mul_zero, neg_zero]
   · rw [← intervalIntegral.integral_const_mul, ← intervalIntegral.integral_neg]
     refine intervalIntegral.integral_nonneg h.le fun τ _ ↦ ?_
-    by_cases hτ : tent a' b' τ = 0
+    by_cases hτ : barTent (a', b') τ = 0
     · simp [hτ]
-    · obtain ⟨h₁, h₂⟩ := mem_Ioo_of_tent_ne_zero hτ
+    · obtain ⟨h₁, h₂⟩ := barTent_pos_iff.1 ((barTent_nonneg _ _).lt_of_ne' hτ)
       have hτΨ := hκΨ w (by linarith) τ (by linarith) (by linarith)
-      nlinarith [tent_nonneg a' b' τ]
+      nlinarith [barTent_nonneg (a', b') τ]
 
 /-- The integrand is nonnegative when `a ≤ a'`, `b' ≤ b`, the curl is nonnegative where `G > a`,
 and `Ψ(x) ∂ₛκ(w) ≤ 0` for `x` in the band `(a, b)` and `G w > a`. -/
@@ -188,38 +164,38 @@ private theorem imIntegrand_nonneg {a' b' : ℝ} (ha' : a ≤ a') (hb' : b' ≤ 
     0 ≤ imIntegrand G θs θt κ Ψ a' b' w := by
   unfold imIntegrand
   rw [sub_eq_add_neg]
-  refine add_nonneg (add_nonneg (mul_nonneg (tent_nonneg _ _ _) (by positivity)) ?_)
+  refine add_nonneg (add_nonneg (mul_nonneg (barTent_nonneg _ _) (by positivity)) ?_)
     (neg_fderiv_mul_primitive_nonneg ha' hb' hκΨ w)
   rcases le_or_gt (G w) a' with h | h
-  · rw [primitive_eq_zero (fun τ hτ ↦ tent_eq_zero_of_le hτ) h, zero_mul]
-  · exact mul_nonneg (intervalIntegral.integral_nonneg h.le fun τ _ ↦ tent_nonneg _ _ _)
+  · rw [primitive_eq_zero (fun τ hτ ↦ barTent_eq_zero_iff.2 (.inl hτ)) h, zero_mul]
+  · exact mul_nonneg (intervalIntegral.integral_nonneg h.le fun τ _ ↦ barTent_nonneg _ _)
       (hcurl w (by linarith))
 
 /-- The flux `ψ(G) θₜ - κ Φ(G)` in the direction `s`, for the primitive `ψ` of the tent on
 `[a', b']` and the primitive `Φ` of the tent times `Ψ`. -/
 private def imFluxS (G θt κ : ℂ → ℝ) (Ψ : ℝ → ℝ) (a' b' : ℝ) (w : ℂ) : ℝ :=
-  (∫ τ in a'..G w, tent a' b' τ) * θt w - κ w * ∫ τ in a'..G w, tent a' b' τ * Ψ τ
+  (∫ τ in a'..G w, barTent (a', b') τ) * θt w - κ w * ∫ τ in a'..G w, barTent (a', b') τ * Ψ τ
 
 /-- The flux `-ψ(G) θₛ` in the direction `t`. -/
 private def imFluxT (G θs : ℂ → ℝ) (a' b' : ℝ) (w : ℂ) : ℝ :=
-  -((∫ τ in a'..G w, tent a' b' τ) * θs w)
+  -((∫ τ in a'..G w, barTent (a', b') τ) * θs w)
 
 private theorem contDiff_imFluxS (hG : ContDiff ℝ 1 G) (hθt : ContDiff ℝ 1 θt)
     (hκ : ContDiff ℝ 1 κ) (hΨ : Continuous Ψ) (a' b' : ℝ) :
     ContDiff ℝ 1 (imFluxS G θt κ Ψ a' b') := by
   unfold imFluxS
-  exact ((((continuous_tent a' b').contDiff_primitive a').comp hG).mul hθt).sub
-    (hκ.mul ((((continuous_tent a' b').mul hΨ).contDiff_primitive a').comp hG))
+  exact ((((continuous_barTent (a', b')).contDiff_primitive a').comp hG).mul hθt).sub
+    (hκ.mul ((((continuous_barTent (a', b')).mul hΨ).contDiff_primitive a').comp hG))
 
 private theorem contDiff_imFluxT (hG : ContDiff ℝ 1 G) (hθs : ContDiff ℝ 1 θs) (a' b' : ℝ) :
     ContDiff ℝ 1 (imFluxT G θs a' b') := by
   unfold imFluxT
-  exact ((((continuous_tent a' b').contDiff_primitive a').comp hG).mul hθs).neg
+  exact ((((continuous_barTent (a', b')).contDiff_primitive a').comp hG).mul hθs).neg
 
 /-- The flux in the direction `s` vanishes where `G ≤ a'`. -/
 private theorem imFluxS_eq_zero {a' b' : ℝ} {w : ℂ} (hw : G w ≤ a') :
     imFluxS G θt κ Ψ a' b' w = 0 := by
-  have hφ0 : ∀ τ ≤ a', tent a' b' τ = 0 := fun τ hτ ↦ tent_eq_zero_of_le hτ
+  have hφ0 : ∀ τ ≤ a', barTent (a', b') τ = 0 := fun τ hτ ↦ barTent_eq_zero_iff.2 (.inl hτ)
   rw [imFluxS, primitive_eq_zero hφ0 hw,
     primitive_eq_zero (fun τ hτ ↦ by rw [hφ0 τ hτ, zero_mul]) hw, zero_mul, mul_zero, sub_zero]
 
@@ -233,8 +209,8 @@ private theorem fderiv_imFluxS_add_fderiv_imFluxT (hG : ContDiff ℝ 1 G) (hθs 
     {a' b' : ℝ} (ha' : a ≤ a') (hb' : b' ≤ b) (w : ℂ) :
     fderiv ℝ (imFluxS G θt κ Ψ a' b') w 1 + fderiv ℝ (imFluxT G θs a' b') w I =
       imIntegrand G θs θt κ Ψ a' b' w := by
-  set φ := tent a' b'
-  have hφc : Continuous φ := continuous_tent a' b'
+  set φ := barTent (a', b')
+  have hφc : Continuous φ := continuous_barTent (a', b')
   have hGd : HasFDerivAt G (fderiv ℝ G w) w := (hG.differentiable one_ne_zero w).hasFDerivAt
   have hψd := (hφc.integral_hasStrictDerivAt a' (G w)).hasDerivAt.comp_hasFDerivAt w hGd
   have hΦd := ((hφc.mul hΨ).integral_hasStrictDerivAt a' (G w)).hasDerivAt.comp_hasFDerivAt w hGd
@@ -252,7 +228,7 @@ private theorem fderiv_imFluxS_add_fderiv_imFluxT (hG : ContDiff ℝ 1 G) (hθs 
   · simp only [φ] at hφw ⊢
     rw [hφw]
     ring
-  · obtain ⟨h₁, h₂⟩ := mem_Ioo_of_tent_ne_zero hφw
+  · obtain ⟨h₁, h₂⟩ := barTent_pos_iff.1 ((barTent_nonneg _ _).lt_of_ne' hφw)
     obtain ⟨hs, ht⟩ := hcollar w (by linarith) (by linarith)
     rw [hs, ht]
     simp only [φ]
@@ -321,10 +297,11 @@ private theorem imIntegrand_pos {a' b' : ℝ} (ha' : a ≤ a') (hb' : b' ≤ b)
     rw [ContinuousLinearMap.apply_eq_re_smul_one_add_im_smul_I, h1, hI]
     simp
   unfold imIntegrand
-  have hψ : 0 ≤ (∫ τ in a'..G w, tent a' b' τ) * (fderiv ℝ θt w 1 - fderiv ℝ θs w I) :=
-    mul_nonneg (intervalIntegral.integral_nonneg h₁.le fun τ _ ↦ tent_nonneg _ _ _)
+  have hψ : 0 ≤ (∫ τ in a'..G w, barTent (a', b') τ) * (fderiv ℝ θt w 1 - fderiv ℝ θs w I) :=
+    mul_nonneg (intervalIntegral.integral_nonneg h₁.le fun τ _ ↦ barTent_nonneg _ _)
       (hcurl w (by linarith))
-  nlinarith [mul_pos (tent_pos h₁ h₂) hgrad, neg_fderiv_mul_primitive_nonneg ha' hb' hκΨ w]
+  have hφ : 0 < barTent (a', b') (G w) := barTent_pos_iff.2 ⟨h₁, h₂⟩
+  nlinarith [mul_pos hφ hgrad, neg_fderiv_mul_primitive_nonneg ha' hb' hκΨ w]
 
 /-- **The integrated maximum principle on the cylinder.** Let `G : ℂ → ℝ` be a `C¹` function,
 `θ = θₛ ds + θₜ dt` a `C¹` one-form on the plane, with `G` and `θₛ` periodic under `w ↦ w + i`, and

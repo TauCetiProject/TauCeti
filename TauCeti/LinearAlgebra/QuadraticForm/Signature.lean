@@ -77,8 +77,12 @@ as the positive (negative) index.
   a form back along a surjective linear map preserves both indices of inertia.
 * `QuadraticForm.sigPos_prod` and `QuadraticForm.sigNeg_prod`: the indices of
   inertia are additive under orthogonal products.
+* `QuadraticForm.posDef_of_sigPos_eq_finrank`: in finite dimension, a positive index equal
+  to the dimension implies positive-definiteness.
 * `QuadraticForm.posDef_iff_sigNeg_eq_zero_and_radical_eq_bot`: positive-definiteness
   is characterized by vanishing negative index and trivial radical.
+* `QuadraticForm.posDef_iff_sigPos_sub_sigNeg_eq_finrank`: in finite dimension, the positive
+  index minus the negative index equals the dimension exactly for positive-definite forms.
 * `QuadraticForm.sigPos_add_sigNeg_of_nondegenerate`: the two indices of inertia of a
   nondegenerate quadratic form add up to the dimension.
 * `Matrix.sigPos_add_sigNeg_toQuadraticForm'`: the two indices of inertia of the quadratic form
@@ -580,6 +584,25 @@ theorem sigPos_eq_finrank_of_posDef {Q : _root_.QuadraticForm K M} (hQ : Q.PosDe
     sigPos Q = Module.finrank K M := by
   simpa only [sigNeg_eq_zero_of_posDef hQ, add_zero] using sigPos_add_sigNeg_of_nondegenerate Q
     (QuadraticMap.nondegenerate_iff_radical_eq_bot.2 hQ.anisotropic.radical_eq_bot)
+
+/-- A quadratic form on a finite-dimensional vector space is positive definite if its
+positive index is the dimension. -/
+theorem posDef_of_sigPos_eq_finrank {Q : _root_.QuadraticForm K M}
+    (h : sigPos Q = Module.finrank K M) : Q.PosDef := by
+  rw [posDef_iff_sigNeg_eq_zero_and_radical_eq_bot, ← Submodule.finrank_eq_zero]
+  have := sigPos_add_sigNeg_add_radical (Q := Q)
+  omega
+
+/-- In finite dimension a quadratic form is positive definite exactly when its signature
+equals the dimension. -/
+theorem posDef_iff_sigPos_sub_sigNeg_eq_finrank (Q : _root_.QuadraticForm K M) :
+    Q.PosDef ↔ (sigPos Q : ℤ) - sigNeg Q = Module.finrank K M := by
+  constructor
+  · intro h
+    rw [sigPos_eq_finrank_of_posDef h, sigNeg_eq_zero_of_posDef h, Nat.cast_zero, sub_zero]
+  · intro h
+    have hb := sigPos_le_finrank Q
+    exact posDef_of_sigPos_eq_finrank (by omega)
 
 /-- A nondegenerate quadratic form vanishing on two complementary subspaces `A` and `B` has
 positive index of inertia `dim A`; swapping the roles gives `dim A = dim B`. For example, the real

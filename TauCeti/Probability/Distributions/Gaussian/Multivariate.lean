@@ -562,9 +562,8 @@ theorem _root_.ProbabilityTheory.HasGaussianLaw.hasLaw_multivariateGaussian
     {X : Ω → EuclideanSpace ℝ ι} {m : EuclideanSpace ℝ ι} {S : Matrix ι ι ℝ}
     (hX : HasGaussianLaw X P) (hm : ∫ ω, X ω ∂P = m) (hS : HasCrossCov P X X S) :
     HasLaw X (multivariateGaussian m S) P := by
-  have := hX.isProbabilityMeasure
   have := hX.isGaussian_map
-  have hcov : covMatrix (P.map X) = S := (hS.eq_covMatrix_map hX.memLp_two).symm
+  have hcov : covMatrix (P.map X) = S := (hS.eq_covMatrix_map hX.aemeasurable).symm
   have hmean : ∫ x, x ∂P.map X = m := by
     rw [integral_map hX.aemeasurable (by fun_prop), hm]
   refine ⟨hX.aemeasurable, ?_⟩
