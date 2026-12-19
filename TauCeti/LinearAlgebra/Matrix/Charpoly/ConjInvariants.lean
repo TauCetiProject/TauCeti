@@ -116,7 +116,9 @@ theorem eval_charpolyCoeffAlgHom {Z : Matrix n n R} (Q : MvPolynomial (Fin (Fint
   congr 1
   refine MvPolynomial.ringHom_ext (fun r ↦ by simp) fun i ↦ ?_
   simp only [eval₂Hom_X', eval_X]
-  exact Matrix.charpoly.univ_coeff_eval₂Hom n (RingHom.id R) (fun p ↦ Z p.1 p.2) i
+  have hZ : Matrix.of (fun p : n × n ↦ Z p.1 p.2).curry = Z := by ext; rfl
+  have h := Matrix.charpoly.univ_coeff_eval₂Hom n (RingHom.id R) (fun p ↦ Z p.1 p.2) i
+  rwa [Matrix.charpoly.univ, coe_eval₂Hom, eval₂_id, hZ] at h
 
 /-- Polynomials in the characteristic polynomial coefficients are conjugation invariant. -/
 theorem charpolyCoeffAlgHom_mem_conjInvariants (Q : MvPolynomial (Fin (Fintype.card n)) R) :
