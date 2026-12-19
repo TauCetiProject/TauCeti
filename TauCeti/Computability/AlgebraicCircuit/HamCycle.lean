@@ -35,7 +35,7 @@ sum of their product over the `e_{a t}` is the sum of `∏_t x_{τ t, τ (t + 1)
 permutations `τ` fixing `0`, which is the Hamiltonian cycle sum by
 `Matrix.hamCycleSum_eq_sum_finRotate`. For `n ≤ 1` the witness is `0`. The witness has
 `2 n²` variables, total degree at most `2 n (n + 1) + 3 n + 1`, and a circuit with at most
-`32 (n + 1) ^ 3` gates (counted with `Matrix.computes_permIndicator`, `Finset.computes_sum` and
+`32 (n + 1) ^ 3` gates (counted with `TauCeti.computes_permIndicator`, `Finset.computes_sum` and
 `Finset.computes_prod`), so the bound `32 (X + 1) ^ 3` witnesses it in `VP R`.
 
 ## Main declarations
@@ -126,7 +126,7 @@ private theorem computes_hcTerm {V : Type*} {E x : Fin (k + 2) → Fin (k + 2) �
     (hE : ∀ a t, Computes (E a t) 1) (hx : ∀ a b, Computes (x a b) 1) :
     Computes (hcTerm E x) (32 * (k + 3) ^ 3) := by
   rw [hcTerm]
-  have hPM := Matrix.computes_permIndicator (M := Matrix.of E) hE
+  have hPM := computes_permIndicator (M := Matrix.of E) hE
   rw [Fintype.card_fin] at hPM
   have hcyc : Computes (E 0 0 * ∏ t, ∑ a, ∑ b, E a t * E b (finRotate (k + 2) t) * x a b)
       ((k + 2) * ((k + 2) * (6 * (k + 2) + 2) + 2) + 3) := by

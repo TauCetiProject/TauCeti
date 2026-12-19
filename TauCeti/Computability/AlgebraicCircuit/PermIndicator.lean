@@ -17,12 +17,12 @@ The permutation-matrix indicator `Matrix.permIndicator` of a square matrix of po
 at a `0`/`1` matrix, `1` at the permutation matrices and `0` elsewhere; witnesses of Valiant's
 class `VNP` that sum over permutations multiply by it. This file bounds its size and degree for
 such witnesses: over `m` indices, with every entry a variable or a constant, it is computed with
-`12 (m + 1) ^ 3` gates (`Matrix.computes_permIndicator`), and with entries of total degree at
+`12 (m + 1) ^ 3` gates (`TauCeti.computes_permIndicator`), and with entries of total degree at
 most one it has total degree at most `2 m (m + 1)` (`Matrix.totalDegree_permIndicator_le`).
 
 ## Main declarations
 
-* `Matrix.computes_permIndicator`: a gate count for the permutation-matrix indicator.
+* `TauCeti.computes_permIndicator`: a gate count for the permutation-matrix indicator.
 * `Matrix.totalDegree_permIndicator_le`: a total degree bound for the permutation-matrix
   indicator.
 -/
@@ -31,9 +31,9 @@ public section
 
 open MvPolynomial Finset TauCeti
 
-namespace Matrix
-
 variable {ι V R : Type*} [Fintype ι] [DecidableEq ι] [CommRing R]
+
+namespace TauCeti
 
 /-- One row or column factor `∑_t F t ∏_{u ≠ t} (1 - F u)` of `Matrix.permIndicator`, over
 `m` inputs `F t`, is computed with `m (6 m + 4) + 1` gates. -/
@@ -50,6 +50,26 @@ private theorem computes_sum_mul_prod_erase_one_sub {F : ι → MvPolynomial V R
   simp only [sum_const, smul_eq_mul]
   omega
 
+/-- Over `m` indices, the permutation-matrix indicator of a matrix whose entries are variables
+or constants is computed with `12 (m + 1) ^ 3` gates. -/
+theorem computes_permIndicator {M : Matrix ι ι (MvPolynomial V R)}
+    (hM : ∀ a t, Computes (M a t) 1) :
+    Computes M.permIndicator (12 * (Fintype.card ι + 1) ^ 3) := by
+  rw [Matrix.permIndicator_apply]
+  -- The product of the row factors, and that of the column factors.
+  have hprod : ∀ F : ι → ι → MvPolynomial V R, (∀ a t, Computes (F a t) 1) →
+      Computes (∏ a, ∑ t, F a t * ∏ u ∈ univ.erase t, (1 - F a u))
+        (Fintype.card ι * (Fintype.card ι * (6 * Fintype.card ι + 4) + 2) + 1) := fun F hF ↦
+    ((univ : Finset ι).computes_prod
+      (t := fun _ ↦ Fintype.card ι * (6 * Fintype.card ι + 4) + 1) fun a _ ↦
+        computes_sum_mul_prod_erase_one_sub (hF a)).mono (by simp [card_univ])
+  refine ((hprod M hM).mul (hprod (fun t a ↦ M a t) fun t a ↦ hM a t)).mono ?_
+  nlinarith [sq_nonneg (Fintype.card ι)]
+
+end TauCeti
+
+namespace Matrix
+
 /-- A row or column factor of `Matrix.permIndicator` over `m` inputs has total degree at most
 `m + 1` when its inputs have degree at most one. -/
 private theorem totalDegree_sum_mul_prod_erase_one_sub_le {F : ι → MvPolynomial V R}
@@ -62,22 +82,6 @@ private theorem totalDegree_sum_mul_prod_erase_one_sub_le {F : ι → MvPolynomi
     · simp
   have := (totalDegree_mul (F t) _).trans (add_le_add (hF t) hprod)
   omega
-
-/-- Over `m` indices, the permutation-matrix indicator of a matrix whose entries are variables
-or constants is computed with `12 (m + 1) ^ 3` gates. -/
-theorem computes_permIndicator {M : Matrix ι ι (MvPolynomial V R)}
-    (hM : ∀ a t, Computes (M a t) 1) :
-    Computes M.permIndicator (12 * (Fintype.card ι + 1) ^ 3) := by
-  rw [permIndicator_apply]
-  -- The product of the row factors, and that of the column factors.
-  have hprod : ∀ F : ι → ι → MvPolynomial V R, (∀ a t, Computes (F a t) 1) →
-      Computes (∏ a, ∑ t, F a t * ∏ u ∈ univ.erase t, (1 - F a u))
-        (Fintype.card ι * (Fintype.card ι * (6 * Fintype.card ι + 4) + 2) + 1) := fun F hF ↦
-    ((univ : Finset ι).computes_prod
-      (t := fun _ ↦ Fintype.card ι * (6 * Fintype.card ι + 4) + 1) fun a _ ↦
-        computes_sum_mul_prod_erase_one_sub (hF a)).mono (by simp [card_univ])
-  refine ((hprod M hM).mul (hprod (fun t a ↦ M a t) fun t a ↦ hM a t)).mono ?_
-  nlinarith [sq_nonneg (Fintype.card ι)]
 
 /-- Over `m` indices, the permutation-matrix indicator of a matrix whose entries have total
 degree at most one has total degree at most `2 m (m + 1)`. -/
