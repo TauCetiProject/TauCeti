@@ -38,8 +38,8 @@ inverses pull the pullback back to it.
 In particular the restriction of a `C^m` distribution to an open subset, its pullback along the
 inclusion, is `C^m` (`TauCeti.IsContMDiffDistribution.comap_mfderiv_subtypeVal`), and a map
 carrying `D` onto `D'` restricts to one carrying the restriction of `D` onto that of `D'`
-(`TauCeti.mem_comap_mfderiv_subtypeVal_iff_of_comp_eq`). The same holds for a map between open
-subsets that carries `D` onto `D'` and is not a restriction of a map `M → N`
+(`TauCeti.mem_comap_mfderiv_subtypeVal_iff_of_comp_eq`). The same holds for any map between open
+subsets that carries `D` onto `D'`, whether or not it is the restriction of a map `M → N`
 (`TauCeti.mem_comap_mfderiv_subtypeVal_iff`).
 The differential of a local diffeomorphism `f` at `x` carries `D x` onto `D' (f x)` exactly when
 `D x` is the preimage of `D' (f x)` (`IsLocalDiffeomorphAt.map_mfderiv_eq`,

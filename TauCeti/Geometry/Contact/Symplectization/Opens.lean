@@ -13,8 +13,7 @@ import TauCeti.Geometry.Manifold.DifferentialForm.Naturality
 import TauCeti.Geometry.Symplectic.Cotangent.Bundle.Opens
 
 /-!
-# Restricting the symplectization of a contact structure to an open subset, and lifting local
-contactomorphisms
+# Symplectizations over open subsets and lifts of local contactomorphisms
 
 Let `ξ` be a contact structure on a finite-dimensional manifold `M`, with annihilator line
 `ξ⁰ ⊂ T*M`, tautological one-form `θ_z(v) = z(dπ v)`
@@ -297,7 +296,8 @@ private theorem mpullback_annihilatorOpensDiffeomorph_comp_annihilatorLiouvilleF
     A.contMDiff A.symm_apply_apply).eq_iff
   rw [hθ, ← hξ'.mpullback_annihilatorOpensDiffeomorph_annihilatorLiouvilleForm U',
     SmoothForm.mpullback_mpullback, SmoothForm.mpullback_mpullback]
-  exact Iff.rfl
+  -- The two sides now differ only in how the composite `Subtype.val ∘ C ∘ G' ∘ A⁻¹` is bracketed.
+  simp only [Function.comp_assoc]
 
 /-- **The lift of a local contactomorphism preserves the tautological one-form.** Let `Ψ` be a
 diffeomorphism from an open subset `U` of `M` onto an open subset `U'` of `N` whose differential
