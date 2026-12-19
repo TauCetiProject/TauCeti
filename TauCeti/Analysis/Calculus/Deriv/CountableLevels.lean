@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Calculus.Deriv.Basic
+import Mathlib.Analysis.Calculus.Deriv.Add
 import Mathlib.Analysis.Calculus.Deriv.Inverse
 import Mathlib.Topology.Compactness.Lindelof
 import Mathlib.Topology.DiscreteSubset
@@ -48,6 +49,16 @@ theorem countable_setOf_mem_and_deriv_ne_zero (θ : 𝕜 → E) {S : Set E} (hS 
     {t | θ t ∈ S ∧ deriv θ t ≠ 0}.Countable := by
   refine (hS.biUnion (fun c _ ↦ countable_setOf_eq_and_deriv_ne_zero θ c)).mono fun t ht ↦ ?_
   exact mem_iUnion.mpr ⟨θ t, mem_iUnion.mpr ⟨ht.1, ⟨rfl, ht.2⟩⟩⟩
+
+/-- Two functions have equal derivatives at all but countably many points of contact
+where both are differentiable. More generally their difference can lie in any countable
+set of levels. -/
+theorem countable_setOf_sub_mem_and_deriv_ne (f g : 𝕜 → E) {S : Set E} (hS : S.Countable) :
+    {t | f t - g t ∈ S ∧ DifferentiableAt 𝕜 f t ∧ DifferentiableAt 𝕜 g t ∧
+      deriv f t ≠ deriv g t}.Countable := by
+  refine (countable_setOf_mem_and_deriv_ne_zero (f - g) hS).mono ?_
+  rintro t ⟨ht, hf, hg, hne⟩
+  exact ⟨ht, by rw [deriv_sub hf hg]; exact sub_ne_zero.mpr hne⟩
 
 end TauCeti
 
