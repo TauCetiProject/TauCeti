@@ -52,7 +52,7 @@ open scoped RealInnerProductSpace Topology
 namespace TauCeti
 
 variable {X E : Type*} [MeasurableSpace X] [NormedAddCommGroup E] [InnerProductSpace ℝ E]
-  [MeasurableSpace E] [BorelSpace E] [SecondCountableTopology E] [CompleteSpace E]
+  [MeasurableSpace E] [BorelSpace E] [SecondCountableTopology E]
 
 /-- **Completeness of natural exponential families.** The natural statistic `T` is complete for
 the family laws `exponentialFamilyMeasure ν T η` with natural parameter `η` in a subset `U` of the
