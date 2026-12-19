@@ -9,11 +9,11 @@ public import Mathlib.Analysis.SpecialFunctions.Arsinh
 public import TauCeti.Analysis.Complex.UpperHalfPlane.Geodesic.Angle
 public import TauCeti.Analysis.Complex.UpperHalfPlane.PSL.Length
 
-import TauCeti.Analysis.Complex.Fuchsian.ProperAction
+import TauCeti.Analysis.Complex.Fuchsian.Elliptic.TorsionFree
+import TauCeti.Analysis.Complex.UpperHalfPlane.Geodesic.Rotation
 import TauCeti.Analysis.Complex.UpperHalfPlane.Stabilizer
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.ConjAct
-import TauCeti.LinearAlgebra.Matrix.Trace.FinTwo
-import TauCeti.Topology.Algebra.ConstMulAction.TorsionFree
+import TauCeti.Analysis.SpecialFunctions.Trigonometric.MatrixFinTwo.RotatedDilation
 
 /-!
 # Length bounds for intersecting hyperbolic axes
@@ -40,9 +40,7 @@ then forces the trace to be at most minus two.
 
 * The argument follows the intersecting-axis calculation in
   [CollarInequality.lean](https://github.com/shuxuezhuyi/lean-low-dimensional-topology/blob/32410dd4a6d25ba4f63e21e4a71680a7dfb45d85/LowDimensionalTopology/External/PaperLib/Geometry/Hyperbolic/CollarInequality.lean#L517),
-  and the elliptic exclusion in
-  [TwoGeneratorFree.lean](https://github.com/shuxuezhuyi/lean-low-dimensional-topology/blob/32410dd4a6d25ba4f63e21e4a71680a7dfb45d85/LowDimensionalTopology/External/PaperLib/Analysis/Complex/Fuchsian/TwoGeneratorFree.lean#L186).
-  Both are distributed under Apache 2.0 and adapted there from
+  distributed under Apache 2.0 and adapted there from
   [Google DeepMind formal-papers](https://github.com/google-deepmind/formal-papers/tree/e40841e338ca701766205118b02a9f4339ceef94/PaperLib).
 -/
 
@@ -52,80 +50,6 @@ open Matrix.ProjectiveSpecialLinearGroup Matrix.SpecialLinearGroup UpperHalfPlan
 open scoped MatrixGroups commutatorElement
 
 namespace TauCeti.UpperHalfPlane
-
-private theorem two_le_abs_trace_of_mem (Γ : Subgroup PSL(2, ℝ))
-    [DiscreteTopology Γ] [IsMulTorsionFree Γ] {A : SL(2, ℝ)} (hA : (A : PSL(2, ℝ)) ∈ Γ) :
-    2 ≤ |Matrix.trace (A : Matrix (Fin 2) (Fin 2) ℝ)| := by
-  by_contra! h
-  have hell : (mapGL ℝ A).IsElliptic := (Matrix.isElliptic_iff_abs_trace_lt_two A.det_coe).2 h
-  let z : ℍ := UpperHalfPlane.fixedPt (mapGL ℝ A) hell
-  have hz : (A : PSL(2, ℝ)) • z = z := by
-    rw [UpperHalfPlane.pslMk_smul, ← mapGL_smul]
-    exact (UpperHalfPlane.gl_smul_eq_self_iff_eq_fixedPt (by simp) hell).2 rfl
-  let a : Γ := ⟨(A : PSL(2, ℝ)), hA⟩
-  have hfree := ProperlyDiscontinuousSMul.isCancelSMul_of_isMulTorsionFree (G := Γ) (X := ℍ)
-  have ha : a = 1 := isCancelSMul_iff_eq_one_of_smul_eq.mp hfree a z hz
-  have hA1 : (A : PSL(2, ℝ)) = 1 := congrArg Subtype.val ha
-  rw [QuotientGroup.eq_one_iff, mem_center_iff_eq_one_or_eq_neg_one] at hA1
-  rcases hA1 with rfl | rfl <;> norm_num [Matrix.trace_fin_two] at h
-
-private theorem sin_sq_geodesicAngle_one_rotation (φ : ℝ) :
-    Real.sin (geodesicAngle 1 ↑(rotation φ)) ^ 2 = Real.sin (2 * φ) ^ 2 := by
-  have hcos : Real.cos (geodesicAngle 1 ↑(rotation φ)) = Real.cos (2 * φ) := by
-    rw [geodesicAngle_comm, geodesicAngle_eq_abs_arg, Real.cos_abs, velocity_one,
-      velocity_rotation_zero, Real.exp_zero, Complex.ofReal_one, mul_one,
-      mul_div_cancel_left₀ _ Complex.I_ne_zero]
-    rw [show 2 * (φ : ℂ) * Complex.I = ((2 * φ : ℝ) : ℂ) * Complex.I by push_cast; ring,
-      Complex.cos_arg (Complex.exp_ne_zero _), Complex.exp_ofReal_mul_I_re,
-      Complex.norm_exp_ofReal_mul_I, div_one]
-  linarith [Real.sin_sq_add_cos_sq (geodesicAngle 1 ↑(rotation φ)),
-    Real.sin_sq_add_cos_sq (2 * φ), congrArg (· ^ 2) hcos]
-
-private theorem range_geodesicLine_mul_rotation_of_sin_two_mul_eq_zero (p : PSL(2, ℝ))
-    {φ : ℝ} (hφ : Real.sin (2 * φ) = 0) :
-    Set.range (geodesicLine (p * ↑(rotation φ))) = Set.range (geodesicLine p) := by
-  rw [Real.sin_two_mul, mul_assoc, mul_eq_zero, or_iff_right two_ne_zero, mul_eq_zero] at hφ
-  rcases hφ with hs | hc
-  · obtain h | h := Real.sin_eq_zero_iff_cos_eq.mp hs
-    · rw [show rotation φ = 1 by
-            ext i j
-            fin_cases i <;> fin_cases j <;> simp [coe_rotation, hs, h],
-        QuotientGroup.mk_one, mul_one]
-    · rw [show rotation φ = -1 by
-            ext i j
-            fin_cases i <;> fin_cases j <;> simp [coe_rotation, hs, h],
-        Matrix.ProjectiveSpecialLinearGroup.mk_neg, QuotientGroup.mk_one, mul_one]
-  · obtain h | h := Real.cos_eq_zero_iff_sin_eq.mp hc
-    · rw [show rotation φ = rotation (Real.pi / 2) by
-            ext i j
-            fin_cases i <;> fin_cases j <;> simp [coe_rotation, hc, h],
-        pslMk_rotation_pi_div_two, range_geodesicLine_mul_pslS]
-    · rw [show rotation φ = -rotation (Real.pi / 2) by
-            ext i j
-            fin_cases i <;> fin_cases j <;> simp [coe_rotation, hc, h],
-        Matrix.ProjectiveSpecialLinearGroup.mk_neg, pslMk_rotation_pi_div_two,
-        range_geodesicLine_mul_pslS]
-
-private theorem trace_commutatorElement_dilation_rotation (s t φ : ℝ) :
-    Matrix.trace (↑⁅dilation s, rotation φ * dilation t * (rotation φ)⁻¹⁆ :
-      Matrix (Fin 2) (Fin 2) ℝ) =
-      2 - 4 * (Real.sinh (s / 2) * Real.sinh (t / 2) * Real.sin (2 * φ)) ^ 2 := by
-  rw [trace_commutatorElement_dilation, conj_dilation_apply_zero_one,
-    conj_dilation_apply_one_zero, Real.sin_two_mul, Real.sinh_eq, Real.sinh_eq]
-  simp only [coe_rotation, Matrix.of_apply, Matrix.cons_val', Matrix.cons_val_zero,
-    Matrix.cons_val_one, Matrix.cons_val_fin_one]
-  ring
-
-private theorem conj_dilation_mul_dilation (p : PSL(2, ℝ)) (s t : ℝ) :
-    (p * ↑(dilation t)) * ↑(dilation s) * (p * ↑(dilation t))⁻¹ =
-      p * ↑(dilation s) * p⁻¹ := by
-  have h : Commute (↑(dilation t) : PSL(2, ℝ)) ↑(dilation s) := by
-    rw [Commute, SemiconjBy, ← QuotientGroup.mk_mul, ← QuotientGroup.mk_mul,
-      ← dilation_add, ← dilation_add, add_comm t s]
-  calc
-    _ = p * ((↑(dilation t) : PSL(2, ℝ)) * ↑(dilation s) *
-        (↑(dilation t) : PSL(2, ℝ))⁻¹) * p⁻¹ := by group
-    _ = _ := by rw [h.eq]; group
 
 private theorem two_le_abs_trace_crossing_commutator
     {Γ : Subgroup PSL(2, ℝ)} [DiscreteTopology Γ] [IsMulTorsionFree Γ]
@@ -142,14 +66,10 @@ private theorem two_le_abs_trace_crossing_commutator
     simp only [X, QuotientGroup.mk_mul, QuotientGroup.mk_inv, hP]
     group
   have hmem : (↑(P * ⁅dilation s₁, X⁆ * P⁻¹) : PSL(2, ℝ)) ∈ Γ := by
-    rw [conjugate_commutatorElement]
-    change (QuotientGroup.mk' _ _) ∈ Γ
-    rw [map_commutatorElement]
-    change ⁅((P * dilation s₁ * P⁻¹ : SL(2, ℝ)) : PSL(2, ℝ)),
-      ((P * X * P⁻¹ : SL(2, ℝ)) : PSL(2, ℝ))⁆ ∈ Γ
-    rw [hA₁, hA₂, commutatorElement_def]
-    exact Γ.mul_mem (Γ.mul_mem (Γ.mul_mem hg₁ hg₂) (Γ.inv_mem hg₁)) (Γ.inv_mem hg₂)
-  have habs := two_le_abs_trace_of_mem Γ hmem
+    rw [conjugate_commutatorElement, ← QuotientGroup.mk'_apply, map_commutatorElement]
+    simp only [QuotientGroup.mk'_apply, hA₁, hA₂]
+    exact Γ.commutator_le_self (Subgroup.commutator_mem_commutator hg₁ hg₂)
+  have habs := Γ.two_le_abs_trace_of_mem_of_isMulTorsionFree hmem
   rw [trace_mul_mul_inv] at habs
   dsimp only [X] at habs
   rw [trace_commutatorElement_dilation_rotation] at habs
@@ -170,8 +90,8 @@ theorem one_le_sinh_half_translationLength_mul_sinh_half_translationLength_mul_s
     (hdistinct : Set.range (geodesicLine p₁) ≠ Set.range (geodesicLine p₂)) :
     1 ≤ Real.sinh (translationLength g₁ / 2) * Real.sinh (translationLength g₂ / 2) *
       Real.sin (geodesicAngle (p₁ * ↑(dilation t₁)) (p₂ * ↑(dilation t₂))) := by
-  let q₁ : PSL(2, ℝ) := p₁ * ↑(dilation t₁)
-  let q₂ : PSL(2, ℝ) := p₂ * ↑(dilation t₂)
+  set q₁ : PSL(2, ℝ) := p₁ * ↑(dilation t₁)
+  set q₂ : PSL(2, ℝ) := p₂ * ↑(dilation t₂)
   have hq₁ : q₁ * ↑(dilation s₁) * q₁⁻¹ = g₁ :=
     (conj_dilation_mul_dilation p₁ s₁ t₁).trans h₁.symm
   have hq₂ : q₂ * ↑(dilation s₂) * q₂⁻¹ = g₂ :=
@@ -194,8 +114,7 @@ theorem one_le_sinh_half_translationLength_mul_sinh_half_translationLength_mul_s
     simpa only [mul_one] using
       (congrArg (fun θ ↦ Real.sin θ ^ 2) hangle).trans (sin_sq_geodesicAngle_one_rotation φ)
   have habs := two_le_abs_trace_crossing_commutator hg₁ hg₂ hq₁ (by rwa [← hq₂_eq])
-  rw [h₁, h₂, translationLength_conj_dilation, translationLength_conj_dilation]
-  change 1 ≤ Real.sinh (|s₁| / 2) * Real.sinh (|s₂| / 2) * Real.sin (geodesicAngle q₁ q₂)
+  simp only [h₁, h₂, translationLength_conj, translationLength_dilation]
   have hsq : (Real.sinh (s₁ / 2) * Real.sinh (s₂ / 2) * Real.sin (2 * φ)) ^ 2 =
       (Real.sinh (|s₁| / 2) * Real.sinh (|s₂| / 2) * Real.sin (geodesicAngle q₁ q₂)) ^ 2 := by
     have abs_half (s : ℝ) : |s / 2| = |s| / 2 := by
@@ -228,11 +147,9 @@ theorem two_mul_arsinh_inv_sinh_le_translationLength
     2 * Real.arsinh (1 / Real.sinh (B / 2)) ≤ translationLength g₁ := by
   have h := one_le_sinh_half_translationLength_mul_sinh_half_translationLength_mul_sin
     hg₁ hg₂ h₁ h₂ hs₁ hs₂ hcross hdistinct
-  have hlen₁ : 0 ≤ translationLength g₁ := by
-    rw [h₁, translationLength_conj_dilation]
-    exact abs_nonneg _
+  have hlen₁ := g₁.translationLength_nonneg
   have hlen₂ : 0 < translationLength g₂ := by
-    rw [h₂, translationLength_conj_dilation]
+    rw [h₂, translationLength_conj, translationLength_dilation]
     exact abs_pos.mpr hs₂
   have hBpos := Real.sinh_pos_iff.mpr (half_pos (hlen₂.trans_le hB))
   have hm : 0 ≤ Real.sinh (translationLength g₁ / 2) * Real.sinh (translationLength g₂ / 2) :=
