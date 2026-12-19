@@ -19,6 +19,8 @@ directions, by `FreeCommGroup.freeCommGroupEquivMultiplicative` and by the inver
 `FreeAddCommGroup.freeAddCommGroupEquivAdditive`; these two identifications agree.
 
 ## Main results
+* `FreeCommGroup.equivFinsupp` identifies the multiplicative group with finitely supported
+  integer functions. `FreeCommGroup.equivFinsupp_of` sends each generator to its unit vector.
 
 * `FreeAddCommGroup.instHasUniqueDiv`: a free abelian group has unique division.
 * `FreeAddCommGroup.freeAddCommGroupEquivAdditive_symm_ofMul`: the two identifications of

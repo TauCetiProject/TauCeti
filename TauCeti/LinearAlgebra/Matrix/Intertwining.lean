@@ -11,6 +11,8 @@ public import Mathlib.Data.Matrix.Mul
 # Matrix intertwining relations
 
 A rectangular matrix intertwining two square matrices also intertwines their powers.
+`map_mul_eq_mul_of_mul_eq_one` shows that taking a two-sided inverse reverses the direction
+of a twisted intertwining relation.
 -/
 
 public section

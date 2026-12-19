@@ -136,7 +136,7 @@ theorem existsUnique_timeTransport_iff_of_surjective {ι G τ : Type*} [Group G]
 
 /-- Time-transport cocycles on `PresentedGroup rels` extending generator data exist uniquely iff
 generators are horizontal and every relator has trivial transport. -/
-theorem existsUnique_presentedTimeTransport_iff {ι τ : Type*} {rels : Set (FreeGroup ι)}
+theorem existsUnique_timeTransport_presentedGroup_iff {ι τ : Type*} {rels : Set (FreeGroup ι)}
     [MulAction (PresentedGroup rels) τ] {n : ℕ} (σ : R →+* R) (A : τ → GL (Fin n) R)
     (B : ι → τ → GL (Fin n) R) :
     (∃! C : AutomorphyFactor (PresentedGroup rels) τ (GL (Fin n) R),
@@ -300,7 +300,7 @@ theorem reverseFamily_apply {τ : Type*} {n : ℕ} (σ : R ≃+* R) (A : τ → 
   rfl
 
 /-- Reversal preserves time-transport cocycles with the exact same transport matrices `B`. -/
-theorem isTimeTransport_reverse_iff {G τ : Type*} [Monoid G] [MulAction G τ] {n : ℕ}
+theorem isTimeTransport_reverseFamily_iff {G τ : Type*} [Monoid G] [MulAction G τ] {n : ℕ}
     (σ : R ≃+* R) (A : τ → GL (Fin n) R) (B : AutomorphyFactor G τ (GL (Fin n) R)) :
     IsTimeTransport (σ.symm : R →+* R) (reverseFamily σ A) B ↔
       IsTimeTransport (σ : R →+* R) A B :=
@@ -316,7 +316,7 @@ functor of the reversed family. -/
 theorem IsTimeTransport.toFunctor_reverse {G τ : Type*} [Monoid G] [MulAction G τ] {n : ℕ}
     (σ : R ≃+* R) {A : τ → GL (Fin n) R} {B : AutomorphyFactor G τ (GL (Fin n) R)}
     (hB : IsTimeTransport (σ : R →+* R) A B) :
-    hB.toFunctor ⋙ reverse σ = ((isTimeTransport_reverse_iff σ A B).mpr hB).toFunctor :=
+    hB.toFunctor ⋙ reverse σ = ((isTimeTransport_reverseFamily_iff σ A B).mpr hB).toFunctor :=
   CategoryTheory.Functor.hext
     (fun a ↦ by simp only [Functor.comp_obj, IsTimeTransport.toFunctor_obj, reverse_obj_eq,
       reverseFamily_apply])

@@ -20,6 +20,7 @@ namespace CategoryTheory.ActionCategory
 
 variable {G X H : Type*} [Group G] [MulAction G X] [Group H]
 
+/-- Uncurrying `curry F` with the law `curry_apply_right` recovers the original functor `F`. -/
 @[simp]
 theorem uncurry_curry (F : ActionCategory G X ⥤ SingleObj H) :
     uncurry (curry F) (curry_apply_right _) = F := by

@@ -243,7 +243,7 @@ theorem reverseMatrix_rescale {ι : Type*} [Fintype ι] [DecidableEq ι] (A : GL
         ((TauCeti.RatFunc.rescale q⁻¹).toRingEquiv : RatFunc K →+* RatFunc K) :
         Matrix _ _ (RatFunc K) →* Matrix _ _ (RatFunc K))
           A)⁻¹ := by
-  rw [reverseMatrix_eq, TauCeti.RatFunc.rescale_symm_toRingEquiv]
+  rw [reverseMatrix_eq, TauCeti.RatFunc.rescale_toRingEquiv_symm]
 
 /-- Over `RatFunc K` with `q`-rescaling, spatial reversal replaces `A(z)` by `A(q⁻¹ z)⁻¹`. -/
 theorem reverse_obj_rescale
