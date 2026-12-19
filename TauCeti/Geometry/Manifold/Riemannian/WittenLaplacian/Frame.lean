@@ -176,8 +176,8 @@ theorem wittenHessianEnd_apply [T2Space M] (o : Manifold.Orientation I M (Fin m)
       (zero_add m) (SmoothForm.ofFunction f)) x
     rw [SmoothForm.ofFunction_apply_zero] at hΔ
     have h₀ (i j : ι) : (wedgeCovector (b i) (k + 1) a).curryLeft (b j) = 0 := by
-      rw [(wedgeCovector (b i) (k + 1) a).eq_zero_of_finrank_lt (by rw [Fintype.card_fin]; omega)]
-      rfl
+      rw [(wedgeCovector (b i) (k + 1) a).eq_zero_of_finrank_lt (by rw [Fintype.card_fin]; omega),
+        ContinuousAlternatingMap.curryLeft_zero, zero_apply]
     have h₁ (i j : ι) : wedgeCovector (b i) k (a.curryLeft (b j)) = ⟪b j, b i⟫ • a := by
       rw [← ContinuousAlternatingMap.curryLeftFlipL_apply_apply]
       exact wedgeCovector_curryLeftFlipL_of_eq_finrank _ _ hm a
@@ -186,8 +186,7 @@ theorem wittenHessianEnd_apply [T2Space M] (o : Manifold.Orientation I M (Fin m)
     classical
     simp only [h₀, h₁, sub_zero, smul_smul, ← Finset.sum_smul, b.inner_eq_ite, mul_ite, mul_one,
       mul_zero, Finset.sum_ite_eq', Finset.mem_univ, ite_true]
-    rw [Manifold.laplaceBeltrami_def, Manifold.divergence_eq_sum_inner I _ x b]
-    simp only [I.hessian_eq_inner_leviCivitaConnection_mgradient]
+    rw [Manifold.laplaceBeltrami_eq_sum_hessian I _ x b]
   obtain ⟨α, rfl⟩ := SmoothForm.exists_val_eq x a
   have hkl' : k + 1 + 1 + l = m := by omega
   -- `K_f α = (ι_G dα + d ι_G α) + (d^*(df ∧ α) + df ∧ d^* α)`; the derivatives of `α` cancel.

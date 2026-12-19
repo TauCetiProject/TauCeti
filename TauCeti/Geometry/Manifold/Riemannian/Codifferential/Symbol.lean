@@ -271,9 +271,8 @@ theorem coe_gradInteriorₗ (f : C^∞⟮I, M; ℝ⟯) (β : SmoothForm I M ℝ 
 
 /-- At a point, `ι_(grad f) β` is the contraction of `β` with the gradient of `f` there. -/
 theorem gradInteriorₗ_apply (f : C^∞⟮I, M; ℝ⟯) (β : SmoothForm I M ℝ (k + 1)) (x : M) :
-    (gradInteriorₗ f k β).val x = (β.val x).curryLeft (Manifold.mgradient I f x) := by
-  ext v
-  rw [coe_gradInteriorₗ, RoughForm.interior_apply, ContinuousAlternatingMap.curryLeft_apply_apply]
+    (gradInteriorₗ f k β).val x = (β.val x).curryLeft (Manifold.mgradient I f x) :=
+  RoughForm.interior_apply_eq_curryLeft _ β.val x
 
 /-- **The Leibniz rule for the codifferential** as an identity of smooth forms:
 `d*(f β) = f d*β - ι_(grad f) β`. -/

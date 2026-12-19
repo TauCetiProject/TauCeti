@@ -11,7 +11,7 @@ import TauCeti.Analysis.InnerProductSpace.Orthonormal.Sum
 import TauCeti.Geometry.Manifold.Riemannian.Codifferential.LeviCivita
 
 /-!
-# Witten's frame formula for the Hessian term on one-forms
+# The Hessian term of the Witten Laplacian on one-forms
 
 Let `M` be an oriented Riemannian manifold of positive dimension and `f` a smooth function on `M`.
 The Witten Laplacian is `Δ_t = Δ + t K_f + t² |df|²` (`TauCeti.wittenLaplacian_apply`), where the
