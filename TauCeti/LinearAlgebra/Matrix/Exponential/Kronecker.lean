@@ -39,7 +39,7 @@ theorem isNilpotentLog_kronecker {m A : Type*} [Fintype m] [DecidableEq m]
     rw [← map_one R, ← map_sub]
     exact hY.map R
   have hc := commute_kroneckerOneAlgHom_oneKroneckerAlgHom A X Y
-  have hmul := kroneckerOneAlgHom_mul_oneKroneckerAlgHom A (IsNilpotent.exp X) (IsNilpotent.exp Y)
+  have hmul := kroneckerOneAlgHom_mul_oneKroneckerAlgHom A X Y
   rw [← hmul, IsNilpotent.log_mul_of_commute hc h₁ h₂, ← IsNilpotent.map_log hX L,
     ← IsNilpotent.map_log hY R]
   simp [L, R]
@@ -52,12 +52,8 @@ theorem isNilpotentExp_kronecker_add {m A : Type*} [Fintype m] [DecidableEq m]
     IsNilpotent.exp (X ⊗ₖ 1 + 1 ⊗ₖ Y) = IsNilpotent.exp X ⊗ₖ IsNilpotent.exp Y := by
   let L := kroneckerOneAlgHom A m (α := A) (m := n)
   let R := oneKroneckerAlgHom A m (α := A) (m := n)
-  have hc : Commute (L X) (R Y) := by
-    simpa [L, R] using commute_kronecker_one_one_kronecker X Y
-  have hmul : L (IsNilpotent.exp X) * R (IsNilpotent.exp Y) =
-      IsNilpotent.exp X ⊗ₖ IsNilpotent.exp Y := by
-    simpa [L, R] using
-      (kronecker_eq_kronecker_one_mul_one_kronecker (IsNilpotent.exp X) (IsNilpotent.exp Y)).symm
+  have hc := commute_kroneckerOneAlgHom_oneKroneckerAlgHom A X Y
+  have hmul := kroneckerOneAlgHom_mul_oneKroneckerAlgHom A (IsNilpotent.exp X) (IsNilpotent.exp Y)
   rw [← hmul, IsNilpotent.map_exp hX L, IsNilpotent.map_exp hY R,
     ← IsNilpotent.exp_add_of_commute hc (hX.map L) (hY.map R)]
   simp [L, R]
