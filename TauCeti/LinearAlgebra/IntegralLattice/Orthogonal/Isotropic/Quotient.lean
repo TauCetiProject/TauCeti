@@ -183,7 +183,8 @@ theorem map_restrictMap_radical_orthogonal_span_singleton (L : IntegralLattice V
     L.range_restrictMap_orthogonal_span_singleton δ
   have horth : L.form.orthogonal (LinearMap.range f) = D := by
     rw [hrange, L.form.orthogonal_orthogonal L.form_nondegenerate L.isSymm.isRefl]
-  show (L.restrict S).radical.map f = D
+  -- Fold the restricted map and rational line back to the local names used by horth.
+  change (L.restrict S).radical.map f = D
   ext v
   rw [← horth, Submodule.mem_map, LinearMap.BilinForm.mem_orthogonal_iff]
   constructor
