@@ -38,15 +38,16 @@ these charges determine `c`, and computes `c` from them.
 * **Charges are constant along a connected core.** A path in `S` moves one normal disc to another
   through discs meeting the core only at their centres, so when `S` is path-connected every
   normal disc has the same charge (`TauCeti.IsFramedTube.relativeCharge_normalDisc_eq`).
-* **The Thom class of the tube has charge one.** Let `θ` be a class of `(ℂ⁺, ℂ⁺ ∖ 0)` restricting
+* **The Thom class of the tube has charge one.** Assume now that `S` is compact and `Y` Hausdorff,
+  so that the collapse below is defined. Let `θ` be a class of `(ℂ⁺, ℂ⁺ ∖ 0)` restricting
   to the generator of `H²(ℂ, ℂ ∖ {0}; ℤ)` selected by the complex orientation, and
   `c_τ : (Y, Y ∖ f(S)) → (ℂ⁺, ℂ⁺ ∖ 0)` the Pontryagin–Thom collapse of the tube. Then `c_τ^* θ`
   has charge `1` on every normal disc
   (`TauCeti.IsFramedTube.relativeCharge_singularCohomologyMap_pontryaginThomCollapsePairMap`),
   since the collapse reads on the normal disc as the inclusion of the unit disc into `ℂ`.
 
-Consequently, for a path-connected `S`, every class of `H²(Y, Y ∖ f(S); ℤ)` is its charge on any
-normal disc times the Thom class `c_τ^* θ`
+Consequently, for a compact path-connected `S` and a Hausdorff `Y`, every class of
+`H²(Y, Y ∖ f(S); ℤ)` is its charge on any normal disc times the Thom class `c_τ^* θ`
 (`TauCeti.IsFramedTube.eq_relativeCharge_normalDisc_smul`).
 
 **Finitely many tubes.** Let `τ i : S i × ℂ → Y` be framed tubes around path-connected compact
@@ -62,12 +63,12 @@ of one tube miss the other cores. So every `c ∈ H²(Y, Y ∖ Z; ℤ)` is
 the absolute Thom classes of the tubes
 (`TauCeti.singularCohomologyπ_eq_sum_relativeCharge_normalDisc_smul`).
 
-This is meant to be applied, but is not yet applied here, to a complex line bundle with a section
-whose zero set is `Z`, given framed tubes as above around the components of `Z`: the relative Euler
-class of the section has as charges the zero charges of the section
-(`ContinuousMap.sectionZeroCharge_eq_relativeCharge`), and its image in `H²(Y; ℤ)` is the Euler
-class. Combining these would express the Euler class as the sum of the Thom classes of the tubes,
-each weighted by the winding number of the section around the corresponding component.
+For a complex line bundle with a section whose zero set is `Z`, given framed tubes as above around
+the components of `Z`, the relative Euler class of the section has as charges the zero charges of
+the section (`ContinuousMap.sectionZeroCharge_eq_relativeCharge`), and its image in `H²(Y; ℤ)` is
+the Euler class. Combining this with the results above expresses the Euler class as the sum of the
+Thom classes of the tubes, each weighted by the winding number of the section around the
+corresponding component.
 
 ## References
 
