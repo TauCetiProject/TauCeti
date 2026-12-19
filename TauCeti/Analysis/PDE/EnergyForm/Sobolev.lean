@@ -298,16 +298,19 @@ theorem memLp_energyIntegrand_mass_sub_const
 
 /-- A measurable principal coefficient satisfying the upper bound
 `|ηᵀ a(x) ξ| ≤ Λ ‖η‖ ‖ξ‖` on `Ω` gives an essentially bounded energy integrand
-with zero drift and mass. -/
-theorem memLp_energyIntegrand_zero_zero_of_abs_le (hLam : 0 ≤ Lam)
+with zero drift and mass. No sign of `Λ` is needed: the bound also holds with `max Λ 0`. -/
+theorem memLp_energyIntegrand_zero_zero_of_abs_le
     (ha : AEStronglyMeasurable a (mu.restrict Omega))
     (ha_bound : ∀ x ∈ (Omega : Set (EuclideanSpace ℝ ι)), ∀ eta xi : EuclideanSpace ℝ ι,
       |eta ⬝ᵥ (a x *ᵥ xi)| ≤ Lam * ‖eta‖ * ‖xi‖) :
     MemLp (fun x => energyIntegrand (a x)
       ((0 : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι) x) ((0 : EuclideanSpace ℝ ι → ℝ) x)) ⊤
       (mu.restrict Omega) :=
-  memLp_energyIntegrand_of_bounds (beta := 0) (gamma := 0) hLam ha aestronglyMeasurable_const
-    aestronglyMeasurable_const ha_bound (fun _ _ => by simp) (fun _ _ => by simp)
+  memLp_energyIntegrand_of_bounds (beta := 0) (gamma := 0) (le_max_right Lam 0) ha
+    aestronglyMeasurable_const aestronglyMeasurable_const
+    (fun x hx eta xi => (ha_bound x hx eta xi).trans (mul_le_mul_of_nonneg_right
+      (mul_le_mul_of_nonneg_right (le_max_left Lam 0) (norm_nonneg eta)) (norm_nonneg xi)))
+    (fun _ _ => by simp) (fun _ _ => by simp)
 
 /-- Measurable coefficients whose matrix bilinear forms have norm at most `Λ` on `Ω` define an
 essentially bounded field of drift- and mass-free energy integrands on `Ω`. -/

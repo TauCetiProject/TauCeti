@@ -345,16 +345,18 @@ theorem IsGalerkinSolution.norm_value_sub_sq_le (hLam : 0 ≤ Lam)
     ‖W1p.value ((u : W1p mu Omega 2) - (uh : W1p mu Omega 2))‖ ^ 2 ≤
       Lam * (‖W1p.gradient ((u : W1p mu Omega 2) - (uh : W1p mu Omega 2))‖ *
         ‖W1p.gradient ((z : W1p mu Omega 2) - (w : W1p mu Omega 2))‖) := by
-  have hcoeff := memLp_energyIntegrand_zero_zero_of_abs_le hLam ha ha_bound
-  simp only [← Submodule.coe_sub] at hz ⊢
+  have hcoeff := memLp_energyIntegrand_zero_zero_of_abs_le ha ha_bound
+  have hsub : ((u - uh : W1p0 mu Omega 2) : W1p mu Omega 2) =
+      (u : W1p mu Omega 2) - (uh : W1p mu Omega 2) := Submodule.coe_sub _ u uh
+  rw [← hsub] at hz ⊢
   refine hz.norm_value_sq_le_of_energyFormH1_eq_zero hLam hcoeff ha_bound ?_
-  rw [Submodule.coe_sub]
+  rw [hsub]
   exact huh.energyFormH1_sub_eq_zero hcoeff hu hw
 
 /-- **The Aubin–Nitsche estimate for an energy-orthogonal error.** Let the principal coefficient
 `a` satisfy `|ηᵀ a(x) ξ| ≤ Λ ‖η‖ ‖ξ‖` on `Ω`, and let `e ∈ H¹₀(Ω)` satisfy `a(e, w) = 0` for every
-`w` in a subspace `V_h`. Suppose that `δ ≥ 0` and that the adjoint problem `-div(aᵀ ∇z) = e` has a
-weak solution `z ∈ H¹₀(Ω)` and some `w ∈ V_h` with `‖∇(z - w)‖ ≤ δ ‖e‖`. Then
+`w` in a subspace `V_h`. Suppose that the adjoint problem `-div(aᵀ ∇z) = e` has a weak solution
+`z ∈ H¹₀(Ω)` and some `w ∈ V_h` with `‖∇(z - w)‖ ≤ δ ‖e‖`. Then
 
 `‖e‖_{L²} ≤ Λ δ ‖∇e‖`.
 
@@ -368,7 +370,6 @@ theorem norm_value_le_of_dualApproximation (hLam : 0 ≤ Lam)
       |eta ⬝ᵥ (a x *ᵥ xi)| ≤ Lam * ‖eta‖ * ‖xi‖)
     {e : W1p0 mu Omega 2}
     (he : ∀ w ∈ Vh, energyFormH1 a 0 0 (e : W1p mu Omega 2) (w : W1p mu Omega 2) = 0)
-    (hdelta : 0 ≤ delta)
     (hdual : ∃ z : W1p0 mu Omega 2,
       IsWeakSolutionDirichlet (fun x => (a x)ᵀ) 0 0 (W1p.value (e : W1p mu Omega 2)) z ∧
         ∃ w ∈ Vh, ‖W1p.gradient ((z : W1p mu Omega 2) - (w : W1p mu Omega 2))‖ ≤
@@ -377,8 +378,10 @@ theorem norm_value_le_of_dualApproximation (hLam : 0 ≤ Lam)
   obtain ⟨z, hz, w, hw, hzw⟩ := hdual
   have hsq := hz.norm_value_sq_le_of_energyFormH1_eq_zero hLam hcoeff ha_bound (he w hw)
   rcases (norm_nonneg (W1p.value (e : W1p mu Omega 2))).eq_or_lt with h0 | hpos
-  · rw [← h0]
-    exact mul_nonneg (mul_nonneg hLam hdelta) (norm_nonneg _)
+  · -- `‖e‖_{L²} = 0` forces `e = 0`, since a Sobolev function is determined by its value.
+    have he0 : (e : W1p mu Omega 2) = 0 :=
+      W1p.ext_value (by rw [map_zero]; exact norm_eq_zero.1 h0.symm)
+    simp only [he0, map_zero, norm_zero, mul_zero, le_refl]
   · -- `‖e‖² ≤ Λ ‖∇e‖ δ ‖e‖` with `‖e‖ > 0`.
     refine le_of_mul_le_mul_right ?_ hpos
     rw [← sq]
@@ -391,8 +394,8 @@ theorem norm_value_le_of_dualApproximation (hLam : 0 ≤ Lam)
 
 /-- **The Aubin–Nitsche estimate for the Dirichlet problem.** Let the principal coefficient `a`
 be measurable on `Ω` with `|ηᵀ a(x) ξ| ≤ Λ ‖η‖ ‖ξ‖` there, let `u ∈ H¹₀(Ω)` be a weak solution of
-`-div(a ∇u) = f` and `u_h` a Galerkin solution in a subspace `V_h`. Suppose that `δ ≥ 0` and
-that for every `g ∈ L²(Ω)` the adjoint problem `-div(aᵀ ∇z) = g` has a weak solution
+`-div(a ∇u) = f` and `u_h` a Galerkin solution in a subspace `V_h`. Suppose that for every
+`g ∈ L²(Ω)` the adjoint problem `-div(aᵀ ∇z) = g` has a weak solution
 `z ∈ H¹₀(Ω)` and some `w ∈ V_h` with `‖∇(z - w)‖ ≤ δ ‖g‖`. Then
 
 `‖u - u_h‖_{L²} ≤ Λ δ ‖∇(u - u_h)‖`.
@@ -405,16 +408,17 @@ theorem IsGalerkinSolution.norm_value_sub_le_of_dualApproximation (hLam : 0 ≤ 
     (ha_bound : ∀ x ∈ (Omega : Set (EuclideanSpace ℝ ι)), ∀ eta xi : EuclideanSpace ℝ ι,
       |eta ⬝ᵥ (a x *ᵥ xi)| ≤ Lam * ‖eta‖ * ‖xi‖)
     (hu : IsWeakSolutionDirichlet a 0 0 f u) (huh : IsGalerkinSolution a 0 0 f Vh uh)
-    (hdelta : 0 ≤ delta)
     (hdual : ∀ g : Lp ℝ 2 (mu.restrict Omega), ∃ z : W1p0 mu Omega 2,
       IsWeakSolutionDirichlet (fun x => (a x)ᵀ) 0 0 g z ∧
         ∃ w ∈ Vh, ‖W1p.gradient ((z : W1p mu Omega 2) - (w : W1p mu Omega 2))‖ ≤ delta * ‖g‖) :
     ‖W1p.value ((u : W1p mu Omega 2) - (uh : W1p mu Omega 2))‖ ≤
       Lam * delta * ‖W1p.gradient ((u : W1p mu Omega 2) - (uh : W1p mu Omega 2))‖ := by
-  have hcoeff := memLp_energyIntegrand_zero_zero_of_abs_le hLam ha ha_bound
-  simp only [← Submodule.coe_sub]
-  refine norm_value_le_of_dualApproximation hLam hcoeff ha_bound (fun w hw => ?_) hdelta (hdual _)
-  rw [Submodule.coe_sub]
+  have hcoeff := memLp_energyIntegrand_zero_zero_of_abs_le ha ha_bound
+  have hsub : ((u - uh : W1p0 mu Omega 2) : W1p mu Omega 2) =
+      (u : W1p mu Omega 2) - (uh : W1p mu Omega 2) := Submodule.coe_sub _ u uh
+  rw [← hsub]
+  refine norm_value_le_of_dualApproximation hLam hcoeff ha_bound (fun w hw => ?_) (hdual _)
+  rw [hsub]
   exact huh.energyFormH1_sub_eq_zero hcoeff hu hw
 
 variable (mu Omega a) in
@@ -451,7 +455,7 @@ theorem HasAdjointH2Regularity.mono {Creg Creg' : ℝ} (h : HasAdjointH2Regulari
 
 /-- **The Aubin–Nitsche estimate for an energy-orthogonal error under `H²` regularity of the adjoint
 problem.** Let the principal coefficient `a` satisfy `|ηᵀ a(x) ξ| ≤ Λ ‖η‖ ‖ξ‖` on `Ω`, let the
-adjoint problem have `H²` regularity with constant `C_reg ≥ 0`, and let `e ∈ H¹₀(Ω)` satisfy
+adjoint problem have `H²` regularity with constant `C_reg`, and let `e ∈ H¹₀(Ω)` satisfy
 `a(e, w) = 0` for every `w` in a subspace `V_h`. Suppose that `ε ≥ 0` and that for every
 `w ∈ H²(Ω)` whose first-order part `z` lies in `H¹₀(Ω)` some `v ∈ V_h` has
 `‖∇(z - v)‖ ≤ ε |w|_{H²(Ω)}`. Then `‖e‖_{L²} ≤ Λ ε C_reg ‖∇e‖`. -/
@@ -464,14 +468,14 @@ theorem HasAdjointH2Regularity.norm_value_le {Creg eps : ℝ}
       |eta ⬝ᵥ (a x *ᵥ xi)| ≤ Lam * ‖eta‖ * ‖xi‖)
     {e : W1p0 mu Omega 2}
     (he : ∀ w ∈ Vh, energyFormH1 a 0 0 (e : W1p mu Omega 2) (w : W1p mu Omega 2) = 0)
-    (hCreg : 0 ≤ Creg) (heps : 0 ≤ eps)
+    (heps : 0 ≤ eps)
     (happrox : ∀ (w : Wkp mu Omega 2 2) (z : W1p0 mu Omega 2),
       Wkp.firstOrder 1 w = (z : W1p mu Omega 2) →
         ∃ v ∈ Vh, ‖W1p.gradient ((z : W1p mu Omega 2) - (v : W1p mu Omega 2))‖ ≤
           eps * Wkp.seminorm 2 2 le_rfl w) :
     ‖W1p.value (e : W1p mu Omega 2)‖ ≤
       Lam * (eps * Creg) * ‖W1p.gradient (e : W1p mu Omega 2)‖ := by
-  refine norm_value_le_of_dualApproximation hLam hcoeff ha_bound he (mul_nonneg heps hCreg) ?_
+  refine norm_value_le_of_dualApproximation hLam hcoeff ha_bound he ?_
   obtain ⟨z, hz, w, hwz, hw⟩ := hasAdjointH2Regularity_iff.1 hreg (W1p.value (e : W1p mu Omega 2))
   obtain ⟨v, hv, hzv⟩ := happrox w z hwz
   refine ⟨z, hz, v, hv, hzv.trans ?_⟩
@@ -480,7 +484,7 @@ theorem HasAdjointH2Regularity.norm_value_le {Creg eps : ℝ}
 
 /-- **The Aubin–Nitsche estimate under `H²` regularity of the adjoint problem.** Let the principal
 coefficient `a` be measurable on `Ω` with `|ηᵀ a(x) ξ| ≤ Λ ‖η‖ ‖ξ‖` there, and let the adjoint
-problem have `H²` regularity with constant `C_reg ≥ 0`. Let `u ∈ H¹₀(Ω)` be a weak solution of
+problem have `H²` regularity with constant `C_reg`. Let `u ∈ H¹₀(Ω)` be a weak solution of
 `-div(a ∇u) = f` and `u_h` a Galerkin solution in a subspace `V_h`. Suppose that `ε ≥ 0` and that
 for every `w ∈ H²(Ω)` whose first-order part `z` lies in `H¹₀(Ω)` some `v ∈ V_h` has
 `‖∇(z - v)‖ ≤ ε |w|_{H²(Ω)}`. Then
@@ -493,7 +497,7 @@ theorem IsGalerkinSolution.norm_value_sub_le_of_hasAdjointH2Regularity (hLam : 0
     (ha_bound : ∀ x ∈ (Omega : Set (EuclideanSpace ℝ ι)), ∀ eta xi : EuclideanSpace ℝ ι,
       |eta ⬝ᵥ (a x *ᵥ xi)| ≤ Lam * ‖eta‖ * ‖xi‖)
     (hu : IsWeakSolutionDirichlet a 0 0 f u) (huh : IsGalerkinSolution a 0 0 f Vh uh)
-    {Creg eps : ℝ} (hCreg : 0 ≤ Creg) (heps : 0 ≤ eps)
+    {Creg eps : ℝ} (heps : 0 ≤ eps)
     (hreg : HasAdjointH2Regularity mu Omega a Creg)
     (happrox : ∀ (w : Wkp mu Omega 2 2) (z : W1p0 mu Omega 2),
       Wkp.firstOrder 1 w = (z : W1p mu Omega 2) →
@@ -501,10 +505,12 @@ theorem IsGalerkinSolution.norm_value_sub_le_of_hasAdjointH2Regularity (hLam : 0
           eps * Wkp.seminorm 2 2 le_rfl w) :
     ‖W1p.value ((u : W1p mu Omega 2) - (uh : W1p mu Omega 2))‖ ≤
       Lam * (eps * Creg) * ‖W1p.gradient ((u : W1p mu Omega 2) - (uh : W1p mu Omega 2))‖ := by
-  have hcoeff := memLp_energyIntegrand_zero_zero_of_abs_le hLam ha ha_bound
-  simp only [← Submodule.coe_sub]
-  refine hreg.norm_value_le hLam hcoeff ha_bound (fun w hw => ?_) hCreg heps happrox
-  rw [Submodule.coe_sub]
+  have hcoeff := memLp_energyIntegrand_zero_zero_of_abs_le ha ha_bound
+  have hsub : ((u - uh : W1p0 mu Omega 2) : W1p mu Omega 2) =
+      (u : W1p mu Omega 2) - (uh : W1p mu Omega 2) := Submodule.coe_sub _ u uh
+  rw [← hsub]
+  refine hreg.norm_value_le hLam hcoeff ha_bound (fun w hw => ?_) heps happrox
+  rw [hsub]
   exact huh.energyFormH1_sub_eq_zero hcoeff hu hw
 
 end Duality

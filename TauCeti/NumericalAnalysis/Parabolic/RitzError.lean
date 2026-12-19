@@ -8,6 +8,7 @@ module
 public import TauCeti.NumericalAnalysis.Galerkin.DirichletProblem
 public import TauCeti.NumericalAnalysis.Parabolic.Projection
 import TauCeti.Analysis.Normed.Operator.Coercive
+import TauCeti.Analysis.Sobolev.W1p.ConnectedComponents
 
 /-!
 # The Ritz projection error for the Dirichlet form
@@ -36,6 +37,11 @@ approximated at order `2`. No bound on `Ω` is needed, because only seminorms ap
 * `TauCeti.dirichletForm_apply_eq_inner`: `a(u, v) = ⟪∇u, ∇v⟫`; hence `a` is symmetric
   (`TauCeti.dirichletForm_comm`), `a(u, u) = ‖∇u‖²` (`TauCeti.dirichletForm_self`) and
   `|a(u, v)| ≤ ‖∇u‖ ‖∇v‖` (`TauCeti.abs_dirichletForm_le`).
+* `TauCeti.dirichletForm_self_nonneg`, `TauCeti.dirichletForm_self_eq_zero_iff`,
+  `TauCeti.dirichletForm_self_pos`: `a(u, u) ≥ 0`, with equality only for `u = 0` when `d ≥ 1`.
+* `TauCeti.HasApproximationOrder.mono_const`, `.mono_order`, `.mono_submodule`: approximation order
+  passes to larger constants, to smaller orders and to larger trial spaces; its gradient part is
+  `TauCeti.HasApproximationOrder.exists_mul_norm_gradient_sub_le`.
 * `TauCeti.IsRitzProjection.norm_gradient_sub_le`: Céa's lemma for the Dirichlet form,
   `‖∇(R w - w)‖ ≤ ‖∇(w - χ)‖` for every `χ ∈ S`.
 * `TauCeti.exists_ritz_error_le`: the Ritz projection error estimate.
@@ -103,6 +109,24 @@ theorem dirichletForm_self (u : W1p0 volume Ω 2) :
     dirichletForm Ω u u = ‖W1p.gradient (u : W1p volume Ω 2)‖ ^ 2 := by
   rw [dirichletForm_apply_eq_inner, real_inner_self_eq_norm_sq]
 
+/-- The Dirichlet form is nonnegative on the diagonal: `0 ≤ a(u, u)`. -/
+theorem dirichletForm_self_nonneg (u : W1p0 volume Ω 2) : 0 ≤ dirichletForm Ω u u := by
+  rw [dirichletForm_self]
+  positivity
+
+/-- **The Dirichlet form is positive definite** on `H¹₀(Ω)` in dimension at least one:
+`a(u, u) = 0` only for `u = 0`, since an element of `H¹₀(Ω)` with zero gradient vanishes. -/
+theorem dirichletForm_self_eq_zero_iff [NeZero d] (u : W1p0 volume Ω 2) :
+    dirichletForm Ω u u = 0 ↔ u = 0 := by
+  refine ⟨fun h ↦ W1p0.eq_zero_of_gradient_eq_zero ENNReal.ofNat_ne_top ?_, fun h ↦ by simp [h]⟩
+  rwa [dirichletForm_self, sq_eq_zero_iff, norm_eq_zero] at h
+
+/-- The Dirichlet form is positive on the nonzero elements of `H¹₀(Ω)`, in dimension at least
+one. -/
+theorem dirichletForm_self_pos [NeZero d] {u : W1p0 volume Ω 2} (hu : u ≠ 0) :
+    0 < dirichletForm Ω u u :=
+  (dirichletForm_self_nonneg u).lt_of_ne' ((dirichletForm_self_eq_zero_iff u).not.2 hu)
+
 variable (Ω) in
 /-- The family `S h ⊆ H¹₀(Ω)`, `0 < h < 1`, has **approximation order** `r` with constant `C`:
 every `w ∈ H¹₀(Ω)` whose value is that of some `ws ∈ H^s(Ω)`, `1 ≤ s ≤ r`, has `χ ∈ S h` with
@@ -124,22 +148,41 @@ theorem hasApproximationOrder_iff {r : ℕ} {C : ℝ} {S : ℝ → Submodule ℝ
           C * h ^ s * Wkp.seminorm s s le_rfl ws :=
   Iff.rfl
 
-/-- The gradient part of approximation order `r`, with the nonnegative constant `max C 0`:
-`h ‖∇(w - χ)‖ ≤ max C 0 · h^s |ws|_{H^s}` for some `χ ∈ S h`. -/
+/-- Approximation order is monotone in the constant: order `r` with constant `C` gives order `r`
+with every larger constant `C'`. -/
+theorem HasApproximationOrder.mono_const {r : ℕ} {C C' : ℝ}
+    {S : ℝ → Submodule ℝ (W1p0 volume Ω 2)} (hS : HasApproximationOrder Ω r C S) (hC : C ≤ C') :
+    HasApproximationOrder Ω r C' S := by
+  intro h hh s hs1 hsr w ws hws
+  obtain ⟨χ, hχ, hb⟩ := hS h hh s hs1 hsr w ws hws
+  exact ⟨χ, hχ, hb.trans (mul_le_mul_of_nonneg_right
+    (mul_le_mul_of_nonneg_right hC (pow_nonneg hh.1.le s)) (apply_nonneg _ _))⟩
+
+/-- Approximation order is antitone in the order: order `r` gives every order `r' ≤ r`. -/
+theorem HasApproximationOrder.mono_order {r r' : ℕ} {C : ℝ}
+    {S : ℝ → Submodule ℝ (W1p0 volume Ω 2)} (hS : HasApproximationOrder Ω r C S) (hr : r' ≤ r) :
+    HasApproximationOrder Ω r' C S :=
+  fun h hh s hs1 hsr ↦ hS h hh s hs1 (hsr.trans hr)
+
+/-- Approximation order is monotone in the trial spaces: it passes from `S` to any family `S'`
+with `S h ≤ S' h` for `0 < h < 1`. -/
+theorem HasApproximationOrder.mono_submodule {r : ℕ} {C : ℝ}
+    {S S' : ℝ → Submodule ℝ (W1p0 volume Ω 2)} (hS : HasApproximationOrder Ω r C S)
+    (hSS' : ∀ h ∈ Ioo (0 : ℝ) 1, S h ≤ S' h) : HasApproximationOrder Ω r C S' := by
+  intro h hh s hs1 hsr w ws hws
+  obtain ⟨χ, hχ, hb⟩ := hS h hh s hs1 hsr w ws hws
+  exact ⟨χ, hSS' h hh hχ, hb⟩
+
+/-- The gradient part of approximation order `r`: `h ‖∇(w - χ)‖ ≤ C h^s |ws|_{H^s}` for some
+`χ ∈ S h`. -/
 theorem HasApproximationOrder.exists_mul_norm_gradient_sub_le {r : ℕ} {C : ℝ}
     {S : ℝ → Submodule ℝ (W1p0 volume Ω 2)} (hS : HasApproximationOrder Ω r C S) {h : ℝ}
     (hh : h ∈ Ioo (0 : ℝ) 1) (s : ℕ) (hs1 : 1 ≤ s) (hsr : s ≤ r) (w : W1p0 volume Ω 2)
     (ws : Wkp volume Ω 2 s) (hws : Wkp.value s ws = W1p.value (w : W1p volume Ω 2)) :
     ∃ χ ∈ S h, h * ‖W1p.gradient ((w : W1p volume Ω 2) - (χ : W1p volume Ω 2))‖ ≤
-      max C 0 * h ^ s * Wkp.seminorm s s le_rfl ws := by
+      C * h ^ s * Wkp.seminorm s s le_rfl ws := by
   obtain ⟨χ, hχ, hb⟩ := hS h hh s hs1 hsr w ws hws
-  refine ⟨χ, hχ, ?_⟩
-  have h0 := norm_nonneg (W1p.value ((w : W1p volume Ω 2) - (χ : W1p volume Ω 2)))
-  have h1 : C * h ^ s * Wkp.seminorm s s le_rfl ws ≤
-      max C 0 * h ^ s * Wkp.seminorm s s le_rfl ws :=
-    mul_le_mul_of_nonneg_right
-      (mul_le_mul_of_nonneg_right (le_max_left C 0) (pow_nonneg hh.1.le s)) (apply_nonneg _ _)
-  linarith
+  exact ⟨χ, hχ, (le_add_of_nonneg_left (norm_nonneg _)).trans hb⟩
 
 /-- **Céa's lemma for the Dirichlet form.** The gradient of the Ritz projection error is at most
 that of `w - χ`, for every `χ` in the trial space: `‖∇(R w - w)‖ ≤ ‖∇(w - χ)‖`. This is
@@ -182,8 +225,8 @@ theorem exists_ritz_error_le {r : ℕ} (hr : 2 ≤ r) {C Creg : ℝ}
   set K := max Creg 0
   refine ⟨(Cp * K + 1) * Cp, by positivity, fun h hh s hs1 hsr w ws hws Rw hR => ?_⟩
   have hh0 : 0 < h := hh.1
-  have happrox := hS.exists_mul_norm_gradient_sub_le hh
-  set e : W1p volume Ω 2 := (Rw : W1p volume Ω 2) - (w : W1p volume Ω 2)
+  have happrox := (hS.mono_const (le_max_left C 0)).exists_mul_norm_gradient_sub_le hh
+  set e : W1p volume Ω 2 := (Rw : W1p volume Ω 2) - (w : W1p volume Ω 2) with he_def
   -- The gradient bound: Céa's lemma and approximation at order `s`.
   obtain ⟨χ, hχ, hχb⟩ := happrox s hs1 hsr w ws hws
   have hgrad : h * ‖W1p.gradient e‖ ≤ Cp * h ^ s * Wkp.seminorm s s le_rfl ws :=
@@ -191,12 +234,14 @@ theorem exists_ritz_error_le {r : ℕ} (hr : 2 ≤ r) {C Creg : ℝ}
   -- The `L²` bound: duality with the dual solution approximated at order `2`.
   have hL2 : ‖W1p.value e‖ ≤ 1 * (Cp * h * K) * ‖W1p.gradient e‖ := by
     rw [dirichletForm_def] at hR
-    simp only [e, ← Submodule.coe_sub]
+    have he : e = ((Rw - w : W1p0 volume Ω 2) : W1p volume Ω 2) :=
+      he_def.trans (Submodule.coe_sub _ Rw w).symm
+    rw [he]
     refine (hreg.mono (le_max_left Creg 0)).norm_value_le (Vh := S h) (e := Rw - w) zero_le_one
       (memLp_energyIntegrand_const_zero_zero 1) (fun x hx ↦
         (uniformlyEllipticOn_const_one_one (Ω : Set (EuclideanSpace ℝ (Fin d)))).upper_bound hx)
       (fun v hv ↦ (energyFormH1L0_apply _ _ _).symm.trans (hR.apply_sub_eq_zero hv))
-      (le_max_right _ _) (by positivity) fun ws2 z hz ↦ ?_
+      (by positivity) fun ws2 z hz ↦ ?_
     obtain ⟨v, hv, hb⟩ := happrox 2 one_le_two hr z ws2 (by rw [← hz, Wkp.value_firstOrder])
     refine ⟨v, hv, le_of_mul_le_mul_left (hb.trans_eq ?_) hh0⟩
     ring
