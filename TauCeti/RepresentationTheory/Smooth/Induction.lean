@@ -50,7 +50,7 @@ function supported on `H * K` with value `σ h v` on `h * K`.
 * `TauCeti.SmoothRep.resIndHomEquiv_apply_hom_hom_apply_val_val` and
   `TauCeti.SmoothRep.resIndHomEquiv_symm_apply`: the two directions of Frobenius reciprocity,
   `f ↦ (v ↦ (g ↦ f (π g v)))` and composition with evaluation at `1`.
-* `TauCeti.SmoothRep.indFunctor_hom_hom_apply_val_val_eq_one`: a morphism to
+* `TauCeti.SmoothRep.indFunctor_hom_hom_apply_val_val_eq_ρ_apply_val_val_one`: a morphism to
   `Ind_H^G σ` is determined by its values at `1`.
 * `TauCeti.SmoothRep.resIndHomEquiv_symm_comp` and `TauCeti.SmoothRep.resIndHomEquiv_comp`:
   naturality of Frobenius reciprocity in `π` and in `σ`.
@@ -146,6 +146,13 @@ theorem indFunctor_map_hom_hom_apply_val_val {X Y : SmoothRep.{max v w} A H} (f 
 theorem indFunctor_obj_ρ_apply_val_val (X : SmoothRep.{max v w} A H) (g : G)
     (f : ((indFunctor A H).obj X).obj) (x : G) :
     ((((indFunctor A H).obj X).obj.ρ g) f).val.val x = f.val.val (x * g) := (rfl)
+
+/-- A morphism `φ` to a smooth induction is determined by its values at `1`: the value of `φ x` at
+`g` is the value of `φ (π g x)` at `1`. -/
+theorem indFunctor_hom_hom_apply_val_val_eq_ρ_apply_val_val_one {X : SmoothRep.{max v w} A G}
+    {Y : SmoothRep.{max v w} A H} (φ : X ⟶ (indFunctor A H).obj Y) (x : X.obj) (g : G) :
+    (φ.hom.hom x).val.val g = (φ.hom.hom (X.obj.ρ g x)).val.val 1 := by
+  rw [Rep.hom_comm_apply, indFunctor_obj_ρ_apply_val_val, one_mul]
 
 /-- Two vectors of `Ind_H^G σ` are equal if they are equal as functions on `G`. -/
 @[ext]
@@ -247,14 +254,6 @@ theorem resIndHomEquiv_symm_apply_hom_apply {X : SmoothRep.{max v w} A G}
     ((resIndHomEquiv X Y).symm F).hom x = (F.hom.hom x).val.val 1 := by
   rw [resIndHomEquiv, Equiv.symm_trans_apply, Adjunction.homEquiv_counit]
   simp
-
-/-- A morphism `φ` to a smooth induction is determined by its values at `1`: the value of `φ x` at
-`g` is the value of `φ (π g x)` at `1`. -/
-theorem indFunctor_hom_hom_apply_val_val_eq_one {X : SmoothRep.{max v w} A G}
-    {Y : SmoothRep.{max v w} A H} (φ : X ⟶ (indFunctor.{u, v, w} A H).obj Y) (x : X.obj) (g : G) :
-    (φ.hom.hom x).val.val g = (φ.hom.hom (X.obj.ρ g x)).val.val 1 := by
-  rw [← resIndHomEquiv_symm_apply_hom_apply, ← resIndHomEquiv_apply_hom_hom_apply_val_val,
-    Equiv.apply_symm_apply]
 
 /-- Frobenius reciprocity is natural in the representation `π` of `G`. -/
 theorem resIndHomEquiv_symm_comp {X' X : SmoothRep.{max v w} A G} {Y : SmoothRep.{max v w} A H}

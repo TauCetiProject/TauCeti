@@ -187,7 +187,7 @@ theorem indCompIndIso_hom_app_hom_hom_apply_val_val (h : K ≤ H)
     (g : G) :
     (((indCompIndIso.{u, v, w} A h).hom.app W).hom.hom F).val.val g = (F.val.val g).val.val 1 := by
   -- Both values are the values at `1` for the translate of `F` by `g`.
-  have h₁ := indFunctor_hom_hom_apply_val_val_eq_one
+  have h₁ := indFunctor_hom_hom_apply_val_val_eq_ρ_apply_val_val_one
     (X := (indFunctor.{u, v, w} A H).obj ((indFunctor.{u, v, w} A (K.subgroupOf H)).obj W))
     (Y := (resFunctor.{max v w} A
       (Subgroup.subgroupOfContinuousMulEquivOfLe h).symm.toContinuousMonoidHom).obj W)
