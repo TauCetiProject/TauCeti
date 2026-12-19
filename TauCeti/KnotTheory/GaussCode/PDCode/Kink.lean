@@ -8,7 +8,7 @@ module
 public import TauCeti.KnotTheory.GaussCode.Kink
 public import TauCeti.KnotTheory.GaussCode.PDCode.Basic
 public import TauCeti.KnotTheory.PDCode.Oriented.Reidemeister.Equivalence
-import TauCeti.Data.Fin.Basic
+import TauCeti.Logic.Equiv.Fin.Rotate
 
 /-!
 # Kinks in Gauss codes are first Reidemeister moves
