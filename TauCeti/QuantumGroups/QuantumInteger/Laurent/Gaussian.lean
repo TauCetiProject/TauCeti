@@ -42,48 +42,46 @@ namespace TauCeti
 
 variable {K : Type*} [Field K]
 
-private theorem two_mul_choose_two (k : ℕ) : (2 * k.choose 2 : ℤ) = k * (k - 1) := by
-  induction k with
-  | zero => simp
-  | succ k ih =>
-    rw [Nat.choose_succ_succ', Nat.choose_one_right]
-    push_cast
-    linear_combination ih
-
 /-- **Comparison of the two parameters**: `[n k]_(v²) = v^(k(n-k)) [n choose k]_v` for every integer
 `n`, where the right side is the signed Laurent Gaussian at `v`. -/
 theorem signedGaussianBinomial_sq (v : Kˣ) (n : ℤ) (k : ℕ) :
     signedGaussianBinomial (v ^ 2) n k =
       (v : K) ^ (k * (n - k) : ℤ) * laurentEval v (signedLaurentQuantumBinomial n k) := by
   have hv := v.ne_zero
-  obtain ⟨m, rfl | rfl⟩ : ∃ m : ℕ, n = m ∨ n = -((m : ℤ) + 1) := by
-    rcases n with m | m
-    · exact ⟨m, .inl rfl⟩
-    · exact ⟨m, .inr (Int.negSucc_eq m)⟩
-  · rw [signedGaussianBinomial_natCast, signedLaurentQuantumBinomial_natCast,
-      laurentEval_laurentQuantumBinomial, Units.val_pow_eq_pow_val, gaussianBinomial_sq hv]
+  rcases n with m | m
+  · rw [Int.ofNat_eq_natCast, signedGaussianBinomial_natCast,
+      signedLaurentQuantumBinomial_natCast, laurentEval_laurentQuantumBinomial,
+      Units.val_pow_eq_pow_val, gaussianBinomial_sq hv]
     rcases le_or_gt k m with h | h
     · rw [← Nat.cast_sub h, ← Nat.cast_mul, zpow_natCast]
     · simp [quantumBinomial_eq_zero_of_lt _ h]
-  · have hexp : (v : K) ^ (k * (-((m : ℤ) + 1) - k) : ℤ) =
+  · have hchoose : (2 * k.choose 2 : ℤ) = k * (k - 1) := by
+      rcases k with _ | k
+      · simp
+      · have h := Nat.two_mul_choose_two (k + 1)
+        rw [Nat.add_sub_cancel] at h
+        rw [Nat.cast_succ, add_sub_cancel_right]
+        exact_mod_cast h
+    have hexp : (v : K) ^ (k * (-((m : ℤ) + 1) - k) : ℤ) =
         ((v : K) ^ 2) ^ (-((m + 1) * k + k.choose 2 : ℤ)) * (v : K) ^ (k * m) := by
       rw [← zpow_natCast (v : K) 2, ← zpow_mul, ← zpow_natCast (v : K) (k * m), ← zpow_add₀ hv]
       congr 1
       push_cast
-      linear_combination two_mul_choose_two k
-    rw [signedGaussianBinomial_neg_succ, signedLaurentQuantumBinomial_neg_succ, map_mul, map_pow,
-      map_neg, map_one, laurentEval_laurentQuantumBinomial, Units.val_zpow_eq_zpow_val,
+      linear_combination hchoose
+    rw [Int.negSucc_eq, signedGaussianBinomial_neg_succ, signedLaurentQuantumBinomial_neg_succ,
+      map_mul, map_pow, map_neg, map_one, laurentEval_laurentQuantumBinomial,
+      Units.val_zpow_eq_zpow_val,
       Units.val_pow_eq_pow_val, gaussianBinomial_sq hv, Nat.add_sub_cancel, hexp]
     ring
 
 /-- **The `q`-Lucas theorem for an integer upper index.** Let `ζ` be a primitive `m`-th root of
 unity in a field, `n₀ < m` and `k₀ < m`. Then for every integer `n₁` and natural number `k₁`,
-`[n₁ m + n₀ k₁ m + k₀]_ζ = binom(n₁, k₁) [n₀ k₀]_ζ`, where `binom(n₁, k₁)` is
-`Ring.choose n₁ k₁`. -/
+`[n₁ m + n₀ k₁ m + k₀]_ζ = binom(n₁, k₁) [n₀ k₀]_ζ`. The factor `binom(n₁, k₁)` is the integer
+`Ring.choose n₁ k₁`, cast to the field as in `TauCeti.signedGaussianBinomial_one`. -/
 theorem signedGaussianBinomial_mul_add_mul_add {ζ : Kˣ} {m : ℕ} (hζ : IsPrimitiveRoot (ζ : K) m)
     (n₁ : ℤ) (k₁ : ℕ) {n₀ k₀ : ℕ} (hn₀ : n₀ < m) (hk₀ : k₀ < m) :
-    signedGaussianBinomial ζ (n₁ * m + n₀) (k₁ * m + k₀) =
-      (Ring.choose n₁ k₁ : ℤ) * gaussianBinomial (ζ : K) n₀ k₀ := by
+    signedGaussianBinomial ζ (n₁ * m + n₀) (k₁ * m + k₀ : ℕ) =
+      ((Ring.choose n₁ k₁ : ℤ) : K) * gaussianBinomial (ζ : K) n₀ k₀ := by
   -- Both sides are compared in an algebraic closure, where `ζ` has a square root `v`.
   let f := algebraMap K (AlgebraicClosure K)
   refine f.injective ?_
@@ -92,16 +90,21 @@ theorem signedGaussianBinomial_mul_add_mul_add {ζ : Kˣ} {m : ℕ} (hζ : IsPri
     rintro rfl
     exact (map_ne_zero f).2 ζ.ne_zero (by simpa using hw.symm)
   let v := Units.mk0 w hw0
-  have hv : v ^ 2 = Units.map (f : K →* AlgebraicClosure K) ζ := Units.ext (by simpa [v] using hw)
+  have hw' : (v : AlgebraicClosure K) ^ 2 = f ζ := by simpa [v] using hw
+  have hv : v ^ 2 = Units.map (f : K →* AlgebraicClosure K) ζ := Units.ext (by simpa using hw')
   have hprim : IsPrimitiveRoot ((v : AlgebraicClosure K) ^ 2) m := by
-    rw [show (v : AlgebraicClosure K) ^ 2 = f ζ from hw]
+    rw [hw']
     exact hζ.map_of_injective f.injective
-  have hpow (e : ℤ) : (v : AlgebraicClosure K) ^ (2 * m * e : ℤ) = 1 := by
-    rw [zpow_mul, zpow_mul, zpow_natCast, zpow_ofNat, hprim.pow_eq_one, one_zpow]
+  -- As `v ^ (2 * m) = 1`, a power of `v` only depends on the exponent modulo `2 * m`.
+  have hpow {a b : ℤ} (hab : (2 * m : ℤ) ∣ a - b) :
+      (v : AlgebraicClosure K) ^ a = (v : AlgebraicClosure K) ^ b := by
+    obtain ⟨e, he⟩ := hab
+    rw [show a = 2 * m * e + b by linear_combination he, zpow_add₀ v.ne_zero, zpow_mul, zpow_mul,
+      zpow_natCast, zpow_ofNat, hprim.pow_eq_one, one_zpow, one_mul]
   have hG := gaussianBinomial_sq v.ne_zero n₀ k₀
   rw [map_signedGaussianBinomial, map_mul, map_intCast, map_gaussianBinomial, ← hv,
     signedGaussianBinomial_sq, laurentEval_signedLaurentQuantumBinomial_mul_add_mul_add hprim n₁ k₁
-      hn₀ hk₀, show f ζ = (v : AlgebraicClosure K) ^ 2 from hw.symm, hG]
+      hn₀ hk₀, ← hw', hG]
   rcases le_or_gt k₀ n₀ with h | h
   · obtain ⟨c, hc⟩ : ∃ c : ℤ, (k₁ : ℤ) * (1 - k₁) = 2 * c := by
       obtain ⟨c, hc⟩ := Int.even_mul_pred_self k₁
@@ -110,9 +113,8 @@ theorem signedGaussianBinomial_mul_add_mul_add {ζ : Kˣ} {m : ℕ} (hζ : IsPri
           (((k₁ * m + k₀ : ℕ) : ℤ) * (n₁ * m + n₀ - (k₁ * m + k₀ : ℕ))) *
         (v : AlgebraicClosure K) ^ ((m : ℤ) * (k₁ * n₀ - n₁ * k₀) + (n₁ + 1) * k₁ * m ^ 2) =
         (v : AlgebraicClosure K) ^ (k₀ * (n₀ - k₀)) := by
-      rw [← zpow_add₀ v.ne_zero, ← zpow_natCast, ← one_mul (_ ^ ((k₀ * (n₀ - k₀) : ℕ) : ℤ)),
-        ← hpow (m * (k₁ * n₁ + c) + k₁ * (n₀ - k₀)), ← zpow_add₀ v.ne_zero]
-      congr 1
+      rw [← zpow_add₀ v.ne_zero, ← zpow_natCast]
+      refine hpow ⟨m * (k₁ * n₁ + c) + k₁ * (n₀ - k₀), ?_⟩
       push_cast [Nat.cast_sub h]
       linear_combination (m : ℤ) ^ 2 * hc
     rw [← hexp]
