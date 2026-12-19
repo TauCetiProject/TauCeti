@@ -292,9 +292,10 @@ theorem HasShiftedCuspGerm.eventually_isCuspRep_shiftedSerreCuspGerm
     (hF : HasShiftedCuspGerm n r f v₀) (k : ℤ) (j : ℕ) :
     ∀ᶠ q in 𝓝[≠] (0 : ℂ), q ∈ Complex.slitPlane →
       IsCuspRep n r (serreIter k j f) (shiftedSerreCuspGerm k n r v₀ j) q := by
+  rcases (hasShiftedCuspGerm_iff n r f v₀).mp hF with ⟨hv₀, hrep₀⟩
   induction j with
   | zero =>
-      filter_upwards [hF.2] with q hq
+      filter_upwards [hrep₀] with q hq
       intro _
       simpa using hq
   | succ j ih =>
@@ -303,7 +304,7 @@ theorem HasShiftedCuspGerm.eventually_isCuspRep_shiftedSerreCuspGerm
       have hnear := eventually_nhdsNE_eventually_nhds_iff.mpr ih
       have han : ∀ᶠ q in 𝓝[≠] (0 : ℂ),
           AnalyticAt ℂ (shiftedSerreCuspGerm k n r v₀ j) q :=
-        (analyticAt_shiftedSerreCuspGerm_zero (k := k) hF.1 j).eventually_analyticAt.filter_mono
+        (analyticAt_shiftedSerreCuspGerm_zero (k := k) hv₀ j).eventually_analyticAt.filter_mono
           nhdsWithin_le_nhds
       have hball : ∀ᶠ q : ℂ in 𝓝[≠] 0, ‖q‖ < 1 := by
         filter_upwards [nhdsWithin_le_nhds
@@ -372,6 +373,7 @@ theorem HasCuspCoefficientGerms.of_disc {s : ℕ} {b : Fin s → ℍ → ℂ}
     (hrep : ∀ j q, ‖q‖ < 1 → q ≠ 0 →
       _root_.UpperHalfPlane.cuspFunction 1 (b j) q = β j q) :
     HasCuspCoefficientGerms b b0 β := by
+  apply (hasCuspCoefficientGerms_iff b b0 β).mpr
   refine ⟨hβ, hβ0, fun j => ?_⟩
   filter_upwards [self_mem_nhdsWithin,
     nhdsWithin_le_nhds (Metric.ball_mem_nhds (0 : ℂ) zero_lt_one)] with q hq₀ hq
@@ -416,6 +418,7 @@ private theorem actual_cusp_monic_eventually_zero_on_pos
     (fun x : ℝ => shiftedSerreCuspGerm k n r v₀ s x +
       ∑ j : Fin s, β j x * shiftedSerreCuspGerm k n r v₀ j.val x) =ᶠ[
       nhdsWithin 0 (Set.Ioi 0)] 0 := by
+  rcases (hasCuspCoefficientGerms_iff b b₀ β).mp hb with ⟨_, _, hb_rep⟩
   have hqNE := (Complex.tendsto_ofReal_nhdsGT_nhdsNE 0)
   have hpos : ∀ᶠ x : ℝ in nhdsWithin 0 (Set.Ioi 0), 0 < x := self_mem_nhdsWithin
   have hs : ∀ᶠ (x : ℝ) in nhdsWithin 0 (Set.Ioi 0),
@@ -429,7 +432,7 @@ private theorem actual_cusp_monic_eventually_zero_on_pos
       (hF.eventually_isCuspRep_shiftedSerreCuspGerm k j.val))
   have hbs : ∀ᶠ (x : ℝ) in nhdsWithin 0 (Set.Ioi 0), ∀ j : Fin s,
       _root_.UpperHalfPlane.cuspFunction 1 (b j) x = β j x :=
-    Filter.eventually_all.mpr (fun j => hqNE.eventually (hb.2.2 j))
+    Filter.eventually_all.mpr (fun j => hqNE.eventually (hb_rep j))
   have heqs := hqNE.eventually heq
   filter_upwards [hpos, hs, hjs, hbs, heqs] with x hx hs hjs hbs heqs
   have hx₀ : (x : ℂ) ≠ 0 := by simpa using (ne_of_gt hx : x ≠ 0)
@@ -447,12 +450,14 @@ private theorem actual_cusp_monic_eq_zero_at_cusp
         (_root_.UpperHalfPlane.ofComplex (Function.Periodic.invQParam 1 q)) = 0) :
     shiftedSerreCuspGerm k n r v₀ s 0 +
       ∑ j : Fin s, β j 0 * shiftedSerreCuspGerm k n r v₀ j.val 0 = 0 := by
+  rcases (hasShiftedCuspGerm_iff n r f v₀).mp hF with ⟨hv₀, _⟩
+  rcases (hasCuspCoefficientGerms_iff b b₀ β).mp hb with ⟨hb_an, _, _⟩
   let E : ℂ → ℂ := fun q => shiftedSerreCuspGerm k n r v₀ s q +
     ∑ j : Fin s, β j q * shiftedSerreCuspGerm k n r v₀ j.val q
   have hEcont : ContinuousAt E 0 := by
     have hvcont (j : ℕ) : ContinuousAt (shiftedSerreCuspGerm k n r v₀ j) 0 :=
-      (analyticAt_shiftedSerreCuspGerm_zero (k := k) hF.1 j).continuousAt
-    have hbcont (j : Fin s) : ContinuousAt (β j) 0 := (hb.1 j).continuousAt
+      (analyticAt_shiftedSerreCuspGerm_zero (k := k) hv₀ j).continuousAt
+    have hbcont (j : Fin s) : ContinuousAt (β j) 0 := (hb_an j).continuousAt
     dsimp only [E]
     fun_prop
   have hq : Filter.Tendsto (fun x : ℝ ↦ (x : ℂ))
@@ -479,9 +484,10 @@ theorem serreIndicialPolynomial_eq_zero_of_monicSerreOperator_eq_zero (k n : ℤ
       monicSerreOperator s b (fun j ↦ serreIter k j f)
         (_root_.UpperHalfPlane.ofComplex (Function.Periodic.invQParam 1 q)) = 0) :
     serreIndicialPolynomial k s b0 ((n : ℂ) + r) = 0 := by
+  rcases (hasCuspCoefficientGerms_iff b b0 β).mp hb with ⟨_, hb_zero, _⟩
   have hE0 := actual_cusp_monic_eq_zero_at_cusp hF hb heq
   have hfactor (j : ℕ) := shiftedSerreCuspGerm_apply_zero k n r v₀ j
-  simp only [hb.2.1, hfactor] at hE0
+  simp only [hb_zero, hfactor] at hE0
   have hmul : serreIndicialPolynomial k s b0 ((n : ℂ) + r) * v₀ 0 = 0 := by
     rw [serreIndicialPolynomial, add_mul, Finset.sum_mul]
     convert hE0 using 1
