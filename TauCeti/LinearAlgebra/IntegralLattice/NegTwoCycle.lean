@@ -326,7 +326,8 @@ theorem isUnimodular_quotientLattice (hL : L.IsUnimodular) : C.quotientLattice.I
 /-- When `L` is nondegenerate, `rank E + 2 = rank L`. -/
 theorem finrank_quotientLattice_add_two [L.IsNondegenerate] :
     Module.finrank ℤ C.quotientLattice + 2 = Module.finrank ℤ L :=
-  L.finrank_isotropicQuotient_add_two C.isPrimitive_nullVector.ne_zero C.integralForm_nullVector_self
+  L.finrank_isotropicQuotient_add_two C.isPrimitive_nullVector.ne_zero
+    C.integralForm_nullVector_self
 
 /-! ## The cycle sublattice `Mbar ≅ -A_{n-1}` and the image `R` of `K = M^⊥` in `E` -/
 
