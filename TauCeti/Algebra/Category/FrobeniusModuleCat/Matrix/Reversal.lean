@@ -150,7 +150,9 @@ def reverseReverseIso (A : MatrixDifferenceSystem (σ : R →+* R)) :
 /-- The identity matrices comparing double reversal with the identity are natural. -/
 def reverseReverseNatIso : reverse σ ⋙ reverse σ.symm ≅ 𝟭 _ :=
   NatIso.ofComponents (reverseReverseIso σ) fun {A B} f ↦ hom_ext (by
-    simp [comp_val, reverse_reverse_map_val])
+    change (((reverse σ.symm).map ((reverse σ).map f)) ≫ (reverseReverseIso σ B).hom).val =
+      ((reverseReverseIso σ A).hom ≫ f).val
+    simp)
 
 /-- Spatial reversal is an equivalence with inverse reversal for the inverse automorphism. -/
 -- The component equalities below already require the functor and inverse to reduce
@@ -162,7 +164,9 @@ def reverseReverseNatIso : reverse σ ⋙ reverse σ.symm ≅ 𝟭 _ :=
   unitIso := (reverseReverseNatIso σ).symm
   counitIso := reverseReverseNatIso σ.symm
   functor_unitIso_comp A := hom_ext (by
-    simp [reverseReverseNatIso, comp_val, id_val])
+    change (((reverse σ).map (reverseReverseIso σ A).inv) ≫
+      (reverseReverseIso σ.symm ((reverse σ).obj A)).hom).val = (𝟙 ((reverse σ).obj A)).val
+    simp)
 
 instance : (reverse σ).IsEquivalence := (reverseEquivalence σ).isEquivalence_functor
 
