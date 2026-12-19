@@ -336,6 +336,18 @@ theorem isIso_singularCohomologyMap_onePointThomPairIncl {C : Type*} [Category.{
     (isClosed_singleton (x := ((0 : V) : OnePoint V))).isOpen_compl
     (fun _ hx ↦ ⟨0, (not_not.1 hx).symm⟩) n
 
+/-- **Every class of `(V, V ∖ 0)` extends to `(V⁺, V⁺ ∖ 0)`.** For a `T₁` space `V`, every class of
+`(V, V ∖ 0)` is the restriction of a class of `(V⁺, V⁺ ∖ 0)`, by excision onto the finite part of
+`V⁺` (`TauCeti.isIso_singularCohomologyMap_onePointThomPairIncl`). -/
+theorem exists_singularCohomologyMap_onePointThomPairIncl_eq {k : Type w} [CommRing k]
+    {R N : ModuleCat.{w} k} (V : Type w) [TopologicalSpace V] [T1Space V] [Zero V] {n : ℕ}
+    (γ : (TopPair.ofSubset (X := TopCat.of V) {(0 : V)}ᶜ).singularCohomology R k N n) :
+    ∃ θ : (onePointThomPair V).singularCohomology R k N n,
+      TopPair.singularCohomologyMap (onePointThomPairIncl V) n θ = γ :=
+  have := isIso_singularCohomologyMap_onePointThomPairIncl (R := R) (k := k) (N := N) V n
+  (ConcreteCategory.bijective_of_isIso
+    (TopPair.singularCohomologyMap (R := R) (k := k) (M := N) (onePointThomPairIncl V) n)).2 γ
+
 /-- **A Thom class dual to a generator of the fibre.** Let `V` be a real normed space of finite
 dimension `d` and `o` a generator of `H_d(V, V ∖ 0; k)`. There is a class `u ∈ Hᵈ(V⁺, V⁺ ∖ 0; k)`
 whose restriction to `(V, V ∖ 0)` has Kronecker pairing `1` with `o`, such as the class of
