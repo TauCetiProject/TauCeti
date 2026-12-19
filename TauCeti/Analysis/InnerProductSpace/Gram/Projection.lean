@@ -34,9 +34,17 @@ finite-dimensionality hypothesis is needed, and either family may be empty.
   `gram 𝕜 (fun i ↦ K'.starProjection (v i) - K.starProjection (v i))`.
 * `Matrix.det_gram_sumElim_eq_mul_det_gram_starProjection`: if `span (range u) = W`, then
   `det (gram (Sum.elim u v)) = det (gram u) * det (gram (fun j ↦ Wᗮ.starProjection (v j)))`.
+* `Matrix.det_gram_sumElim_eq_mul_infDist_sq`: for one extra vector `g`,
+  `det (gram (v, g)) = det (gram v) * dist (g, span v) ^ 2`.
+* `Matrix.iInf_norm_sub_sum_smul_sq`: `dist (g, span v) ^ 2` is the least value of
+  `‖g - ∑ i, c i • v i‖ ^ 2`.
 
 ## References
 
+* R. A. DeVore and G. G. Lorentz, *Constructive Approximation*, Grundlehren der mathematischen
+  Wissenschaften 303, Springer, 1993, Chapter 11, Proposition 5.3, p. 346.
+* J. M. Borwein and T. Erdélyi, *Polynomials and Polynomial Inequalities*, Graduate Texts in
+  Mathematics 161, Springer, 1995, §4.2, E.2 a], p. 176.
 * T. Horesh and Y. Karasik, *Equidistribution of primitive lattices in ℝⁿ*, Q. J. Math. 74
   (2023), 1253–1294, Proposition B.4, p. 1290.
 -/
@@ -98,5 +106,40 @@ theorem det_gram_sumElim_eq_mul_det_gram_starProjection (u : ι → E) (v : κ �
       (Wᗮ.starProjection_apply_mem (v j))
   rw [hchange, det_gram_sum_smul_of_det_eq_one hdet, gram_sumElim, horth, conjTranspose_zero,
     det_fromBlocks_zero₂₁]
+
+end Matrix
+
+namespace Matrix
+
+variable {𝕜 E ι : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [InnerProductSpace 𝕜 E] [Fintype ι]
+
+/-- **Gram determinant and distance** (DeVore–Lorentz, Chapter 11, Proposition 5.3; Borwein–Erdélyi,
+§4.2, E.2 a]). For a finite family `v` and a vector `g`, the Gram determinant of `(v, g)` is the
+Gram determinant of `v` times the squared distance from `g` to the span of `v`. For a linearly
+dependent family `v` both sides are `0`. -/
+theorem det_gram_sumElim_eq_mul_infDist_sq [DecidableEq ι] (v : ι → E) (g : E) :
+    (gram 𝕜 (Sum.elim v fun _ : Unit ↦ g)).det =
+      (gram 𝕜 v).det * ((Metric.infDist g (span 𝕜 (Set.range v) : Set E) ^ 2 : ℝ) : 𝕜) := by
+  have : FiniteDimensional 𝕜 (span 𝕜 (Set.range v)) :=
+    FiniteDimensional.span_of_finite 𝕜 (Set.finite_range v)
+  rw [det_gram_sumElim_eq_mul_det_gram_starProjection v (fun _ : Unit ↦ g) rfl]
+  congr 1
+  rw [det_unique, gram_apply, inner_self_eq_norm_sq_to_K, starProjection_orthogonal_val,
+    ← dist_eq_norm, dist_starProjection_eq_infDist]
+  norm_cast
+
+/-- The squared distance from `g` to the span of a finite family `v` is the least value of
+`‖g - ∑ i, c i • v i‖ ^ 2` over the coefficients `c`. -/
+theorem iInf_norm_sub_sum_smul_sq (v : ι → E) (g : E) :
+    ⨅ c : ι → 𝕜, ‖g - ∑ i, c i • v i‖ ^ 2 =
+      Metric.infDist g (span 𝕜 (Set.range v) : Set E) ^ 2 := by
+  set K := span 𝕜 (Set.range v)
+  have : FiniteDimensional 𝕜 K := FiniteDimensional.span_of_finite 𝕜 (Set.finite_range v)
+  obtain ⟨c₀, hc₀⟩ := (mem_span_range_iff_exists_fun 𝕜).1 (K.starProjection_apply_mem g)
+  refine le_antisymm ((ciInf_le ⟨0, Set.forall_mem_range.2 fun _ ↦ by positivity⟩ c₀).trans ?_)
+    (le_ciInf fun c ↦ pow_le_pow_left₀ Metric.infDist_nonneg ?_ 2)
+  · rw [hc₀, ← dist_eq_norm, dist_starProjection_eq_infDist]
+  · rw [← dist_eq_norm]
+    exact Metric.infDist_le_dist_of_mem (sum_mem fun i _ ↦ smul_mem _ _ (subset_span ⟨i, rfl⟩))
 
 end Matrix
