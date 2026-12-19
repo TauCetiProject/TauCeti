@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Pregluing.Convergence
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Pregluing.Surjectivity
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Pregluing.ThinNeck
+import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
 import TauCeti.Analysis.SpecialFunctions.Exp.Limits
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart.FloerOperator
 
@@ -60,7 +61,7 @@ in `R`, the surjectivity of gluing for pairs of pants (`TauCeti.SymplecticForm.`
 `exists_pos_forall_eventually_exists_rightInverse_ae_eq_orthonormalJet_sub_preglueEnd`) says that
 the `w_k` are eventually the solutions that the gluing construction attaches to small kernel
 elements (`TauCeti.SymplecticForm.`
-`exists_pos_eventually_exists_rightInverse_ae_eq_orthonormalJet_sub_preglueEnd_of_tendsto`).
+`exists_pos_forall_eventually_exists_rightInverse_ae_eq_orthonormalJet_sub_preglueEnd_of_tendsto`).
 
 The target is a symplectic vector space.
 
@@ -70,7 +71,7 @@ In the namespace `TauCeti.SymplecticForm`:
 
 * `eventually_memLp_and_tendsto_eLpNorm_orthonormalJet_sub_preglueEnd_of_tendsto`: the
   orthonormal jets of `w_k - w_{R_k}` tend to zero in `Lᵖ(S, ρ ds dt)`.
-* `exists_pos_eventually_exists_rightInverse_ae_eq_orthonormalJet_sub_preglueEnd_of_tendsto`:
+* `exists_pos_forall_eventually_exists_rightInverse_ae_eq_orthonormalJet_sub_preglueEnd_of_tendsto`:
   Floer pairs of pants converging to a broken pair of pants are eventually glued solutions.
 
 ## References
@@ -226,37 +227,36 @@ theorem eventually_memLp_and_tendsto_eLpNorm_orthonormalJet_sub_preglueEnd_of_te
   set C' := max (max C 0) (max C₀ 0)
   have hC : max C 0 ≤ C' := le_max_left _ _
   have hC₀ : max C₀ 0 ≤ C' := le_max_right _ _
-  have hle {C₁ κ₁ d : ℝ} (hC₁ : max C₁ 0 ≤ C') (hκ₁ : min κ κ₀ ≤ κ₁) (hd : 0 ≤ d) :
-      C₁ * exp (-(κ₁ * d)) ≤ C' * exp (-(min κ κ₀ * d)) :=
-    (mul_le_mul_of_nonneg_right (le_max_left C₁ 0) (exp_pos _).le).trans
-      (mul_le_mul hC₁ (exp_le_exp.2 (neg_le_neg (mul_le_mul_of_nonneg_right hκ₁ hd)))
-        (exp_pos _).le ((le_max_right C 0).trans hC))
-  have hle' {C₁ κ₁ d : ℝ} (hC₁ : max C₁ 0 ≤ C') (hκ₁ : min κ κ₀ ≤ κ₁) (hd : d ≤ 0) :
-      C₁ * exp (κ₁ * d) ≤ C' * exp (min κ κ₀ * d) := by
-    simpa only [mul_neg, neg_neg] using hle (d := -d) hC₁ hκ₁ (neg_nonneg.2 hd)
   exact Floer.eventually_memLp_and_tendsto_eLpNorm_orthonormalJet_sub_preglueEnd (xp := xp)
     (y := y) (T₁ := ρ) hpt (lt_min hκ hκ₀) hR
     (ω.contDiff_one_of_hasDerivAt_hamiltonianVectorField ((hH q).of_le (by norm_num)) hx) hxper
     hu hv hvp (fun k ↦ (hw k).of_le (by norm_num)) hwu hdwu hwv hdwv
     (by filter_upwards [hux, eventually_ge_atTop 0] with s hs hs0 t ht
-        simpa only [(hx t).deriv] using (hs t ht).trans (hle hC₀ (min_le_right _ _) hs0))
+        simpa only [(hx t).deriv] using
+          (hs t ht).trans (mul_exp_neg_mul_le_mul_exp_neg_mul hC₀ (min_le_right _ _) hs0))
     (fun r hr ↦ by
       filter_upwards [huy r hr, eventually_ge_atTop 0] with s hs hs0 t ht
-      simpa only [(hy r hr t).deriv] using (hs t ht).trans (hle hC₀ (min_le_right _ _) hs0))
+      simpa only [(hy r hr t).deriv] using
+        (hs t ht).trans (mul_exp_neg_mul_le_mul_exp_neg_mul hC₀ (min_le_right _ _) hs0))
     (by filter_upwards [hvx, eventually_le_atBot 0] with s hs hs0 t ht
-        simpa only [(hx t).deriv] using (hs t ht).trans (hle' hC₀ (min_le_right _ _) hs0))
+        simpa only [(hx t).deriv] using
+          (hs t ht).trans (mul_exp_mul_le_mul_exp_mul hC₀ (min_le_right _ _) hs0))
     (by filter_upwards [hvxp, eventually_ge_atTop 0] with s hs hs0 t ht
-        simpa only [(hxp t).deriv] using (hs t ht).trans (hle hC₀ (min_le_right _ _) hs0))
+        simpa only [(hxp t).deriv] using
+          (hs t ht).trans (mul_exp_neg_mul_le_mul_exp_neg_mul hC₀ (min_le_right _ _) hs0))
     (by filter_upwards [hwx] with k hk s hs t ht
         simpa only [(hx t).deriv] using
-          (hk s hs t ht).trans (hle hC (min_le_left _ _) (by linarith)))
+          (hk s hs t ht).trans
+            (mul_exp_neg_mul_le_mul_exp_neg_mul hC (min_le_left _ _) (by linarith)))
     (by filter_upwards [hwxp] with k hk s hs t ht
         simpa only [(hxp t).deriv] using
-          (hk s hs t ht).trans (hle hC (min_le_left _ _) (by linarith)))
+          (hk s hs t ht).trans
+            (mul_exp_neg_mul_le_mul_exp_neg_mul hC (min_le_left _ _) (by linarith)))
     (fun r hr ↦ by
       filter_upwards [hwy r hr] with k hk s hs t ht
       simpa only [(hy r hr t).deriv] using
-        (hk s hs t ht).trans (hle hC (min_le_left _ _) (by linarith)))
+        (hk s hs t ht).trans
+          (mul_exp_neg_mul_le_mul_exp_neg_mul hC (min_le_left _ _) (by linarith)))
 
 /-- **Floer pairs of pants converging to a broken pair of pants are glued solutions.** Let `H` be
 period-one Hamiltonians with `H_r` jointly `C³`, and let `(J, K_s, K_t)` be Floer data on `S` which
@@ -284,7 +284,8 @@ component `ξ - Q (D_{w_{R_k}} ξ)` has norm at most `ε`, `w_{R_k} + ξ` solves
 the orthonormal frame, and `ξ` is the only such solution of norm at most `r` with that kernel
 component. For `ε ≤ r / 2`, `w_k` is thus the solution that the gluing construction attaches to a
 kernel element of norm at most `r / 2`. -/
-theorem exists_pos_eventually_exists_rightInverse_ae_eq_orthonormalJet_sub_preglueEnd_of_tendsto
+theorem
+    exists_pos_forall_eventually_exists_rightInverse_ae_eq_orthonormalJet_sub_preglueEnd_of_tendsto
     (q : Puncture) {H : Puncture → ℝ → V → ℝ} (hH : ∀ r, ContDiff ℝ 3 (uncurry (H r)))
     (hHper : ∀ r, Periodic (H r) 1) {J : ℝ × ℝ → V → AlmostComplexStructure V}
     {Je : Puncture → ℝ → V → AlmostComplexStructure V} (hW : IsOpen W)
