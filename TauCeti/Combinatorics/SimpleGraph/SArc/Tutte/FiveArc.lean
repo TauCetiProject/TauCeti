@@ -127,7 +127,6 @@ private theorem exists_shunt [G.LocallyFinite] (hG : G.Connected) (h3 : G.IsRegu
     induction n with
     | zero => simp
     | succ n ih =>
-      have hn' : n < s := by omega
       have hstep : h (α ⟨n, by omega⟩) = α ⟨n + 1, hn⟩ := by
         have h1 := congrFun hh ⟨n, by omega⟩
         have h2 : β ⟨n, by omega⟩ = α ⟨n + 1, hn⟩ :=
