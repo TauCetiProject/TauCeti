@@ -73,25 +73,19 @@ theorem apply_rotation_rotation_self (hg : ∀ v w, ω v (J w) = ⟪v, w⟫) (θ
   rw [apply_rotation_rotation hg]
   simp
 
-/-- The rotation `R_θ = cos θ + sin θ J`, as a linear symplectomorphism of `(V, ω)` for `J`
-compatible with `ω`. Its inverse is the rotation `cos θ - sin θ J`. -/
-private noncomputable def rotationEquiv (J : AlmostComplexStructure V) (θ : ℝ) : V ≃ₗ[ℝ] V :=
-  .ofLinearMap (J.rotation (cos θ, sin θ)).toLinearMap ((-J).rotation (cos θ, sin θ)).toLinearMap
-    (by
-      ext v
-      simpa using congrArg (· v) (J.rotation_comp_rotation_neg (c := (cos θ, sin θ))
-        (cos_sq_add_sin_sq θ)))
-    (by
-      ext v
-      simpa using congrArg (· v) (J.rotation_neg_comp_rotation (c := (cos θ, sin θ))
-        (cos_sq_add_sin_sq θ)))
-
 /-- For `J` compatible with `ω`, the rotation `R_θ` carries a Lagrangian subspace to a Lagrangian
 subspace. -/
 theorem IsLagrangian.map_rotation (hg : ∀ v w, ω v (J w) = ⟪v, w⟫) (hL : ω.IsLagrangian L)
-    (θ : ℝ) : ω.IsLagrangian (L.map (J.rotation (cos θ, sin θ) : V →ₗ[ℝ] V)) :=
-  (IsSymplectomorphism.isLagrangian_map_iff (e := rotationEquiv J θ)
-    (isSymplectomorphism_iff.2 (apply_rotation_rotation_self hg θ))).2 hL
+    (θ : ℝ) : ω.IsLagrangian (L.map (J.rotation (cos θ, sin θ) : V →ₗ[ℝ] V)) := by
+  have h := (IsSymplectomorphism.isLagrangian_map_iff (ω' := ω)
+    (e := (J.rotationEquiv (c := (cos θ, sin θ)) (cos_sq_add_sin_sq θ)).toLinearEquiv)
+    (isSymplectomorphism_iff.2 fun v w ↦ by
+      simpa only [ContinuousLinearEquiv.coe_toLinearEquiv,
+        AlmostComplexStructure.rotationEquiv_apply] using
+        apply_rotation_rotation_self hg θ v w)).2 hL
+  convert h using 2
+  ext v
+  simp
 
 /-- **Few angles rotate one isotropic subspace onto another.** Let `J` be compatible with `ω` and
 let `L₀` and `L₁` be isotropic subspaces. In every half-open interval

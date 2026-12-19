@@ -10,7 +10,6 @@ public import TauCeti.Analysis.Sobolev.Strip.Slicing.TrajectoryOperator
 public import TauCeti.Geometry.Symplectic.JHolomorphic.StripSobolev
 public import TauCeti.Geometry.Symplectic.Lagrangian.Rotation
 import TauCeti.Analysis.Normed.Operator.Banach
-import TauCeti.Analysis.ODE.DysonSeries
 import TauCeti.Analysis.Sobolev.Strip.Frame
 import TauCeti.Geometry.Symplectic.AlmostComplex.Rotation
 import TauCeti.Analysis.Calculus.FDeriv.Prod
@@ -41,11 +40,11 @@ interval (`TauCeti.SymplecticForm.IsIsotropic.exists_mem_Ioo_disjoint_map_rotati
 
 * **The Sobolev realization.** In the frame `e^{-θ t J} = cos (θ t) - sin (θ t) J`, which is the
   identity at `t = 0` and carries `R_θ L₁` to `L₁` at `t = 1`, reading sections is an isomorphism
-  `W^{1,2}(L₀, R_θ L₁) ≃ W^{1,2}(L₀, L₁)` (`TauCeti.StripSobolev.frameSobolevEquiv`). Since
+  `W^{1,2}(L₀, R_θ L₁) ≃ W^{1,2}(L₀, L₁)` (`TauCeti.StripSobolev.frameEquiv`). Since
   `∂t e^{-θ t J} = -θ J e^{-θ t J}`, it carries `∂s + J ∂t` at the transverse boundary conditions
   `L₀` and `R_θ L₁` to `∂s + J ∂t - θ` at `L₀` and `L₁`, followed by the frame. So
   `∂s + J ∂t - θ` is an isomorphism on `W^{1,2}_L(ℝ × [0, 1], V)`
-  (`TauCeti.StripSobolev.isInvertible_jetOperator_firstOrderJetCoeff_neg_smul_id`).
+  (`TauCeti.StripSobolev.isInvertible_jetOperator_firstOrderJetCoeff_comp_subtypeL`).
 * **The trajectory realization.** The coefficient `S₀ = -θ J` is `J`-symmetric, and the boundary
   value problem `w' + θ J w = f`, `w 0 ∈ L₀`, `w 1 ∈ L₁` is uniquely solvable, since its solutions
   of `w' = -θ J w` are `w t = e^{-θ t J} w 0` and `e^{-θ J} L₀` is transverse to `L₁`. So the
@@ -81,7 +80,7 @@ the cylinder and of the Fredholm theory of cylinder operators through paths of l
 
 ## Main results
 
-* `TauCeti.StripSobolev.isInvertible_jetOperator_firstOrderJetCoeff_neg_smul_id`: if `R_θ L₁` is
+* `TauCeti.StripSobolev.isInvertible_jetOperator_firstOrderJetCoeff_comp_subtypeL`: if `R_θ L₁` is
   transverse to `L₀`, then `∂s + J ∂t - θ` is an isomorphism on `W^{1,2}_L(ℝ × [0, 1], V)`.
 * `TauCeti.StripSobolev.surjective_sliceH1L`: at Lagrangian boundary conditions, every path in
   `L²(ℝ, H1 L₀ L₁) ∩ W^{1,2}(ℝ, L²((0, 1], V))` is the path of slices of a section of
@@ -130,21 +129,13 @@ section Gauge
 variable (K : AlmostComplexStructure V) (θ : ℝ)
 
 /-- The frame `(s, t) ↦ cos (θ t) + sin (θ t) K` of the strip is smooth. -/
-private theorem contDiff_rotation_cos_sin :
-    ContDiff ℝ 2 fun z : ℝ × ℝ ↦ K.rotation (cos (θ * z.2), sin (θ * z.2)) := by
-  simp only [AlmostComplexStructure.rotation_def]
-  exact ((contDiff_cos.comp (contDiff_const.mul contDiff_snd)).smul contDiff_const).add
-    ((contDiff_sin.comp (contDiff_const.mul contDiff_snd)).smul contDiff_const)
-
-/-- The frame `(s, t) ↦ cos (θ t) + sin (θ t) K` is bounded by `1 + ‖K‖`. -/
-private theorem norm_rotation_cos_sin_le (z : ℝ × ℝ) :
-    ‖K.rotation (cos (θ * z.2), sin (θ * z.2))‖ ≤
-      1 + ‖LinearMap.toContinuousLinearMap K.toLinearMap‖ :=
-  K.norm_rotation_le (cos_sq_add_sin_sq _)
+private theorem contDiff_rotation_cos_sin_snd :
+    ContDiff ℝ 2 fun z : ℝ × ℝ ↦ K.rotation (cos (θ * z.2), sin (θ * z.2)) :=
+  (K.contDiff_rotation_cos_sin θ).comp contDiff_snd
 
 /-- The derivative of the frame `(s, t) ↦ cos (θ t) + sin (θ t) K` in the direction `(a, b)` is
 `b θ K (cos (θ t) + sin (θ t) K)`. -/
-private theorem fderiv_rotation_cos_sin_apply (z a : ℝ × ℝ) :
+private theorem fderiv_rotation_cos_sin_snd_apply (z a : ℝ × ℝ) :
     fderiv ℝ (fun z : ℝ × ℝ ↦ K.rotation (cos (θ * z.2), sin (θ * z.2))) z a =
       a.2 • θ • (LinearMap.toContinuousLinearMap K.toLinearMap).comp
         (K.rotation (cos (θ * z.2), sin (θ * z.2))) := by
@@ -154,21 +145,19 @@ private theorem fderiv_rotation_cos_sin_apply (z a : ℝ × ℝ) :
 
 /-- The derivative of the frame `(s, t) ↦ cos (θ t) + sin (θ t) K` is bounded by
 `|θ| ‖K‖ (1 + ‖K‖)`. -/
-private theorem norm_fderiv_rotation_cos_sin_le (z : ℝ × ℝ) :
+private theorem norm_fderiv_rotation_cos_sin_snd_le (z : ℝ × ℝ) :
     ‖fderiv ℝ (fun z : ℝ × ℝ ↦ K.rotation (cos (θ * z.2), sin (θ * z.2))) z‖ ≤
       |θ| * (‖LinearMap.toContinuousLinearMap K.toLinearMap‖ *
-        (1 + ‖LinearMap.toContinuousLinearMap K.toLinearMap‖)) := by
-  refine ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun a ↦ ?_
-  have h₁ : ‖a.2‖ ≤ ‖a‖ := norm_snd_le a
-  have h₂ := (ContinuousLinearMap.opNorm_comp_le (LinearMap.toContinuousLinearMap K.toLinearMap)
-    (K.rotation (cos (θ * z.2), sin (θ * z.2)))).trans
-    (mul_le_mul_of_nonneg_left (norm_rotation_cos_sin_le K θ z) (norm_nonneg _))
-  rw [fderiv_rotation_cos_sin_apply, norm_smul, norm_smul, Real.norm_eq_abs θ]
-  calc ‖a.2‖ * (|θ| * ‖(LinearMap.toContinuousLinearMap K.toLinearMap).comp
-          (K.rotation (cos (θ * z.2), sin (θ * z.2)))‖)
-      ≤ ‖a‖ * (|θ| * (‖LinearMap.toContinuousLinearMap K.toLinearMap‖ *
-          (1 + ‖LinearMap.toContinuousLinearMap K.toLinearMap‖))) := by gcongr
-    _ = _ := by ring
+        (1 + ‖LinearMap.toContinuousLinearMap K.toLinearMap‖)) :=
+  (norm_fderiv_comp_snd_le (fun t ↦ K.rotation (cos (θ * t), sin (θ * t))) z).trans <| by
+    rw [← norm_deriv_eq_norm_fderiv]
+    exact K.norm_deriv_rotation_cos_sin_le θ z.2
+
+/-- The frame `(s, t) ↦ cos (θ t) + sin (θ t) K` is essentially bounded on the strip. -/
+private theorem memLp_rotation_cos_sin_snd :
+    MemLp (fun z : ℝ × ℝ ↦ K.rotation (cos (θ * z.2), sin (θ * z.2))) ∞ stripMeasure :=
+  memLp_top_of_bound (contDiff_rotation_cos_sin_snd K θ).continuous.aestronglyMeasurable _
+    (ae_of_all _ fun _ ↦ K.norm_rotation_le (cos_sq_add_sin_sq _))
 
 variable {K θ} in
 /-- In the frame `e^{-θ t J} = cos (θ t) - sin (θ t) J`, the operator `∂s + J ∂t - θ` reads as
@@ -180,8 +169,8 @@ private theorem firstOrderJetCoeff_comp_frameJetCoeff_rotation (z : ℝ × ℝ) 
       (frameJetCoeff (fun z : ℝ × ℝ ↦ (-J).rotation (cos (θ * z.2), sin (θ * z.2))) z) =
       ((-J).rotation (cos (θ * z.2), sin (θ * z.2))).comp (cauchyRiemannJetCoeff J) := by
   refine ContinuousLinearMap.ext fun v ↦ ?_
-  simp only [ContinuousLinearMap.comp_apply, frameJetCoeff_apply, fderiv_rotation_cos_sin_apply,
-    firstOrderJetCoeff_apply, cauchyRiemannJetCoeff_apply]
+  simp only [ContinuousLinearMap.comp_apply, frameJetCoeff_apply,
+    fderiv_rotation_cos_sin_snd_apply, firstOrderJetCoeff_apply, cauchyRiemannJetCoeff_apply]
   simp [J.apply_add, J.apply_smul, J.apply_apply]
   module
 
@@ -195,7 +184,7 @@ operator `∂s + J ∂t - θ` is an isomorphism from `W^{1,2}_L(ℝ × [0, 1], V
 Cauchy–Riemann operator `∂s + J ∂t` at the transverse boundary conditions `L₀` and `R_θ L₁`,
 followed by the frame. Such angles exist in every interval
 (`TauCeti.SymplecticForm.IsIsotropic.exists_mem_Ioo_disjoint_map_rotation`). -/
-theorem isInvertible_jetOperator_firstOrderJetCoeff_neg_smul_id
+theorem isInvertible_jetOperator_firstOrderJetCoeff_comp_subtypeL
     (hg : ∀ v w, ω v (J w) = ⟪v, w⟫) (hL₀ : ω.IsLagrangian L₀) (hL₁ : ω.IsLagrangian L₁) {θ : ℝ}
     (hθ : Disjoint L₀ (L₁.map (J.rotation (cos θ, sin θ) : V →ₗ[ℝ] V))) :
     ((jetOperator 2 stripMeasure fun _ ↦ firstOrderJetCoeff
@@ -215,21 +204,21 @@ theorem isInvertible_jetOperator_firstOrderJetCoeff_neg_smul_id
     simpa [Ψ, F₁] using Submodule.mem_map_of_mem (f := (J.rotation (cos θ, sin θ) : V →ₗ[ℝ] V)) hv
   have hΦ₁ (s : ℝ) : Set.MapsTo (Φ (s, 1)) F₁ L₁ := by
     rintro _ ⟨w, hw, rfl⟩
-    have h := congrArg (· w) (J.rotation_neg_comp_rotation (c := (cos θ, sin θ))
-      (cos_sq_add_sin_sq θ))
-    simp only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.id_apply] at h
     simp only [Φ, mul_one, ContinuousLinearMap.coe_coe]
-    rwa [h]
-  set E := frameSobolevEquiv (p := 2) (contDiff_rotation_cos_sin (-J) θ) hΦ₀ hΦ₁
-    (norm_rotation_cos_sin_le (-J) θ) (norm_fderiv_rotation_cos_sin_le (-J) θ)
-    (contDiff_rotation_cos_sin J θ) hΨ₀ hΨ₁ (norm_rotation_cos_sin_le J θ)
-    (norm_fderiv_rotation_cos_sin_le J θ) hΨΦ hΦΨ
-  have hΦm : MemLp Φ ∞ stripMeasure :=
-    memLp_top_of_bound (contDiff_rotation_cos_sin (-J) θ).continuous.aestronglyMeasurable _
-      (ae_of_all _ (norm_rotation_cos_sin_le (-J) θ))
-  have hΨm : MemLp Ψ ∞ stripMeasure :=
-    memLp_top_of_bound (contDiff_rotation_cos_sin J θ).continuous.aestronglyMeasurable _
-      (ae_of_all _ (norm_rotation_cos_sin_le J θ))
+    rwa [J.rotation_neg_rotation_apply (c := (cos θ, sin θ)) (cos_sq_add_sin_sq θ)]
+  have hST : ∀ ξ ∈ testSection L₀ F₁, (fun w ↦ Φ w (ξ w)) ∈ testSection L₀ L₁ :=
+    fun _ ↦ frame_mem_testSection_of_mapsTo (contDiff_rotation_cos_sin_snd (-J) θ) hΦ₀ hΦ₁
+  have hTS : ∀ η ∈ testSection L₀ L₁, (fun w ↦ Ψ w (η w)) ∈ testSection L₀ F₁ :=
+    fun _ ↦ frame_mem_testSection_of_mapsTo (contDiff_rotation_cos_sin_snd J θ) hΨ₀ hΨ₁
+  have hΦB (z : ℝ × ℝ) : ‖Φ z‖ ≤ 1 + ‖LinearMap.toContinuousLinearMap (-J).toLinearMap‖ :=
+    (-J).norm_rotation_le (cos_sq_add_sin_sq _)
+  have hΨB (z : ℝ × ℝ) : ‖Ψ z‖ ≤ 1 + ‖LinearMap.toContinuousLinearMap J.toLinearMap‖ :=
+    J.norm_rotation_le (cos_sq_add_sin_sq _)
+  set E := frameEquiv (p := 2) (contDiff_rotation_cos_sin_snd (-J) θ) hST hΦB
+    (norm_fderiv_rotation_cos_sin_snd_le (-J) θ) (contDiff_rotation_cos_sin_snd J θ) hTS hΨB
+    (norm_fderiv_rotation_cos_sin_snd_le J θ) hΨΦ hΦΨ
+  have hΦm : MemLp Φ ∞ stripMeasure := memLp_rotation_cos_sin_snd (-J) θ
+  have hΨm : MemLp Ψ ∞ stripMeasure := memLp_rotation_cos_sin_snd J θ
   have hN := memLp_top_const (μ := stripMeasure) (firstOrderJetCoeff
     (LinearMap.toContinuousLinearMap J.toLinearMap) (-θ • ContinuousLinearMap.id ℝ V))
   have hCR := memLp_top_const (μ := stripMeasure) (cauchyRiemannJetCoeff J)
@@ -238,9 +227,9 @@ theorem isInvertible_jetOperator_firstOrderJetCoeff_neg_smul_id
         (LinearMap.toContinuousLinearMap J.toLinearMap) (-θ • ContinuousLinearMap.id ℝ V)).comp
       (H1 L₀ L₁).subtypeL).comp (E : H1 L₀ F₁ →L[ℝ] H1 L₀ L₁) =
       (Lp.operatorMultiplication 2 (hΦm.toLp Φ)).comp (cauchyRiemann J L₀ F₁) := by
-    rw [coe_frameSobolevEquiv, jetOperator_comp_subtypeL_comp_frameSobolevL
-        (contDiff_rotation_cos_sin (-J) θ) hΦ₀ hΦ₁ (norm_rotation_cos_sin_le (-J) θ)
-        (norm_fderiv_rotation_cos_sin_le (-J) θ) hN,
+    rw [coe_frameEquiv, jetOperator_comp_subtypeL_comp_frameL
+        (contDiff_rotation_cos_sin_snd (-J) θ) hST hΦB (norm_fderiv_rotation_cos_sin_snd_le (-J) θ)
+        hN,
       funext firstOrderJetCoeff_comp_frameJetCoeff_rotation,
       jetOperator_comp_eq_operatorMultiplication_comp hΦm hCR]
     ext1 x
@@ -251,21 +240,6 @@ theorem isInvertible_jetOperator_firstOrderJetCoeff_neg_smul_id
     (isInvertible_cauchyRiemann hg hL₀ (hL₁.map_rotation hg θ) hθ)
 
 /-! ### Slicing is onto -/
-
-/-- The propagator of `w' = -θ J w` is the rotation `cos θ - sin θ J` at time one. -/
-private theorem dysonSeriesLeft_neg_smul_one (θ : ℝ) :
-    dysonSeriesLeft (fun _ ↦ -θ • LinearMap.toContinuousLinearMap J.toLinearMap) 1 =
-      (-J).rotation (cos θ, sin θ) := by
-  have h := eq_dysonSeriesLeft_mul (p := fun _ ↦ -θ • LinearMap.toContinuousLinearMap J.toLinearMap)
-    continuous_const (f := fun t ↦ (-J).rotation (cos (θ * t), sin (θ * t))) (fun t ↦ by
-      convert (-J).hasDerivAt_rotation_cos_sin θ t using 1
-      ext v
-      simp) 1
-  have h0 : (-J).rotation (cos (θ * 0), sin (θ * 0)) = 1 := by
-    ext v
-    simp
-  rw [h0, mul_one, mul_one] at h
-  exact h.symm
 
 /-- The trajectory realization `u ↦ (ι ∘ u)' + J (u' + θ J u)` of `∂s + J ∂t - θ` is an isomorphism
 when the rotated subspace `R_θ L₁` is transverse to `L₀`: the coefficient `-θ J` is `J`-symmetric,
@@ -294,17 +268,19 @@ private theorem isInvertible_domainTrajectoryOperator_neg_smul (hg : ∀ v w, ω
       simp [S₀, inner_smul_left, inner_smul_right])
     (PathSobolev.isInvertible_boundaryValueOperator (memLp_top_const S₀).coeFn_toLp
       continuous_const ?_ hdim)
-  rw [dysonSeriesLeft_neg_smul_one]
+  -- The propagator of `w' = -θ J w` at time one is the rotation `cos θ - sin θ J`.
+  have hS₀ : (fun _ : ℝ ↦ S₀) = fun _ ↦ θ • LinearMap.toContinuousLinearMap (-J).toLinearMap := by
+    funext
+    ext v
+    simp [S₀]
+  rw [hS₀, (-J).dysonSeriesLeft_smul_eq_rotation, mul_one]
   -- Rotating back by `R_{-θ}` carries `L₀ ∩ R_θ L₁ = 0` to `R_{-θ} L₀ ∩ L₁ = 0`.
   have hinv : ((-J).rotation (cos θ, sin θ) : V →ₗ[ℝ] V).comp
-      (J.rotation (cos θ, sin θ) : V →ₗ[ℝ] V) = LinearMap.id := by
-    refine LinearMap.ext fun v ↦ ?_
-    simpa using congrArg (· v) (J.rotation_neg_comp_rotation (c := (cos θ, sin θ))
-      (cos_sq_add_sin_sq θ))
+      (J.rotation (cos θ, sin θ) : V →ₗ[ℝ] V) = LinearMap.id :=
+    LinearMap.ext (J.rotation_neg_rotation_apply (c := (cos θ, sin θ)) (cos_sq_add_sin_sq θ))
   have hinj : Function.Injective ((-J).rotation (cos θ, sin θ) : V →ₗ[ℝ] V) :=
-    Function.LeftInverse.injective (g := J.rotation (cos θ, sin θ)) fun v ↦ by
-      simpa using congrArg (· v) (J.rotation_comp_rotation_neg (c := (cos θ, sin θ))
-        (cos_sq_add_sin_sq θ))
+    Function.LeftInverse.injective (g := J.rotation (cos θ, sin θ))
+      (J.rotation_rotation_neg_apply (c := (cos θ, sin θ)) (cos_sq_add_sin_sq θ))
   have h := Submodule.disjoint_map hinj hθ
   rwa [← Submodule.map_comp, hinv, Submodule.map_id] at h
 
@@ -329,7 +305,7 @@ theorem surjective_sliceH1L (hg : ∀ v w, ω v (J w) = ⟪v, w⟫) (hL₀ : ω.
   have hT : Function.Injective T := ((ContinuousLinearMap.isInvertible_iff_bijective (f := T)).1
     (isInvertible_domainTrajectoryOperator_neg_smul hg hL₀ hL₁ hθ)).1
   have hD := ((ContinuousLinearMap.isInvertible_iff_bijective).1
-    (isInvertible_jetOperator_firstOrderJetCoeff_neg_smul_id hg hL₀ hL₁ hθ)).2
+    (isInvertible_jetOperator_firstOrderJetCoeff_comp_subtypeL hg hL₀ hL₁ hθ)).2
   obtain ⟨x, hx⟩ := hD ((sliceLpEquiv (E := V) (p := 2) ENNReal.ofNat_ne_top).symm (T u))
   refine ⟨x, hT ?_⟩
   -- The trajectory operator of the path of slices of `x` is the path of slices of
