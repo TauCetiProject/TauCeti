@@ -146,7 +146,7 @@ namespace Matrix
 
 open TauCeti
 
-variable [Fintype ι] {A : Matrix κ ι ℤ} {g x : ι → ℤ}
+variable [Fintype ι] {A : Matrix κ ι ℤ} {c g h x : ι → ℤ}
 
 variable (A) in
 /-- The *Graver basis* of an integer matrix `A`: the nonzero moves `g` of `A` (`A *ᵥ g = 0`)
@@ -164,6 +164,16 @@ theorem ne_zero_of_mem_graverBasis (hg : g ∈ A.graverBasis) : g ≠ 0 := hg.1
 
 /-- Graver elements are moves of `A`. -/
 theorem mulVec_eq_zero_of_mem_graverBasis (hg : g ∈ A.graverBasis) : A *ᵥ g = 0 := hg.2.1
+
+/-- The zero vector is not a Graver element. -/
+@[simp]
+theorem zero_notMem_graverBasis : (0 : ι → ℤ) ∉ A.graverBasis :=
+  fun h0 => ne_zero_of_mem_graverBasis h0 rfl
+
+/-- Graver elements are conformally minimal: a nonzero move `h ⊑ g` of `A` equals `g`. -/
+theorem eq_of_isConformal_of_mem_graverBasis (hg : g ∈ A.graverBasis) (h0 : h ≠ 0)
+    (hA : A *ᵥ h = 0) (hhg : IsConformal h g) : h = g :=
+  hg.2.2 h h0 hA hhg
 
 /-- The Graver basis is closed under negation. -/
 @[simp]
@@ -198,14 +208,8 @@ theorem graverBasis_finite : A.graverBasis.Finite := by
     (WellQuasiOrderedLE.finite_of_isAntichain ?_) posNegParts_injective.injOn
   rintro _ ⟨h, hh, rfl⟩ _ ⟨g, hg, rfl⟩ hne hle
   exact hne (congrArg posNegParts
-    (hg.2.2 h (ne_zero_of_mem_graverBasis hh) (mulVec_eq_zero_of_mem_graverBasis hh)
-      (posNegParts_le_iff.1 hle)))
-
-/-- The sum of the absolute values of the entries of `x` vanishes only for `x = 0`. -/
-private theorem sum_natAbs_pos_of_ne_zero {x : ι → ℤ} (hx : x ≠ 0) :
-    0 < ∑ j, (x j).natAbs :=
-  Nat.pos_of_ne_zero fun h0 => hx <| funext fun j =>
-    Int.natAbs_eq_zero.1 <| Finset.sum_eq_zero_iff.1 h0 j (Finset.mem_univ j)
+    (eq_of_isConformal_of_mem_graverBasis hg (ne_zero_of_mem_graverBasis hh)
+      (mulVec_eq_zero_of_mem_graverBasis hh) (posNegParts_le_iff.1 hle)))
 
 /-- Every move `x` of `A` is the sum of a multiset of Graver elements of `A`, each conformal to
 `x`. -/
@@ -221,12 +225,18 @@ theorem exists_graverBasis_multiset_sum_eq (hx : A *ᵥ x = 0) :
   · exact ⟨{x}, by simpa using ⟨hG, IsConformal.refl x⟩, Multiset.sum_singleton x⟩
   obtain ⟨h, hh0, hhA, hhx, hne⟩ :
       ∃ h, h ≠ 0 ∧ A *ᵥ h = 0 ∧ IsConformal h x ∧ h ≠ x := by
-    simpa [mem_graverBasis_iff, hx0, hx] using hG
+    by_contra hmin
+    push Not at hmin
+    exact hG (mem_graverBasis_iff.2 ⟨hx0, hx, hmin⟩)
   have hsum : ∑ j, (h j).natAbs + ∑ j, ((x - h) j).natAbs = n := by
     rw [← hn, ← Finset.sum_add_distrib]
     exact Finset.sum_congr rfl fun j _ => hhx.natAbs_add_natAbs_sub j
-  have hpos := sum_natAbs_pos_of_ne_zero hh0
-  have hpos' := sum_natAbs_pos_of_ne_zero (sub_ne_zero.2 hne.symm)
+  -- The sum of the absolute values of the entries of a nonzero vector is positive.
+  have hpos (y : ι → ℤ) (hy : y ≠ 0) : 0 < ∑ j, (y j).natAbs :=
+    Nat.pos_of_ne_zero fun h0 => hy <| funext fun j =>
+      Int.natAbs_eq_zero.1 <| Finset.sum_eq_zero_iff.1 h0 j (Finset.mem_univ j)
+  have := hpos h hh0
+  have := hpos (x - h) (sub_ne_zero.2 hne.symm)
   obtain ⟨s, hs, hs'⟩ := ih _ (by omega) hhA rfl
   obtain ⟨t, ht, ht'⟩ :=
     ih _ (by omega) (show A *ᵥ (x - h) = 0 by rw [mulVec_sub, hx, hhA, sub_zero]) rfl
@@ -246,7 +256,7 @@ def circuits : Set (ι → ℤ) :=
     ∀ d : ℤ, (∀ j, d ∣ c j) → IsUnit d}
 
 /-- The defining condition of the circuits. -/
-theorem mem_circuits_iff {c : ι → ℤ} : c ∈ A.circuits ↔ c ≠ 0 ∧ A *ᵥ c = 0 ∧
+theorem mem_circuits_iff : c ∈ A.circuits ↔ c ≠ 0 ∧ A *ᵥ c = 0 ∧
     (∀ h, h ≠ 0 → A *ᵥ h = 0 → Function.support h ⊆ Function.support c →
       Function.support h = Function.support c) ∧
     ∀ d : ℤ, (∀ j, d ∣ c j) → IsUnit d :=
@@ -254,13 +264,36 @@ theorem mem_circuits_iff {c : ι → ℤ} : c ∈ A.circuits ↔ c ≠ 0 ∧ A *
 
 /-- The set of circuits is closed under negation. -/
 @[simp]
-theorem neg_mem_circuits_iff {c : ι → ℤ} : -c ∈ A.circuits ↔ c ∈ A.circuits := by
+theorem neg_mem_circuits_iff : -c ∈ A.circuits ↔ c ∈ A.circuits := by
   simp only [mem_circuits_iff, ne_eq, neg_eq_zero, mulVec_neg, Function.support_neg, Pi.neg_apply,
     dvd_neg]
 
+/-- Circuits are nonzero. -/
+theorem ne_zero_of_mem_circuits (hc : c ∈ A.circuits) : c ≠ 0 := hc.1
+
+/-- The zero vector is not a circuit. -/
+@[simp]
+theorem zero_notMem_circuits : (0 : ι → ℤ) ∉ A.circuits :=
+  fun h0 => ne_zero_of_mem_circuits h0 rfl
+
+/-- Circuits are moves of `A`. -/
+theorem mulVec_eq_zero_of_mem_circuits (hc : c ∈ A.circuits) : A *ᵥ c = 0 := hc.2.1
+
+/-- Circuits have minimal support: a nonzero move of `A` whose support lies in that of a circuit
+`c` has the same support as `c`. -/
+theorem support_eq_of_mem_circuits (hc : c ∈ A.circuits) (h0 : h ≠ 0) (hA : A *ᵥ h = 0)
+    (hsupp : Function.support h ⊆ Function.support c) :
+    Function.support h = Function.support c :=
+  hc.2.2.1 h h0 hA hsupp
+
+/-- Circuits are primitive: a common divisor of the entries of a circuit is a unit. -/
+theorem isUnit_of_dvd_of_mem_circuits (hc : c ∈ A.circuits) {d : ℤ} (hd : ∀ j, d ∣ c j) :
+    IsUnit d :=
+  hc.2.2.2 d hd
+
 /-- A move `h` of `A` with the same support as a circuit `c` is proportional to it:
 `c j * h k = h j * c k` for all `j` and `k`. -/
-private theorem mul_eq_mul_of_mem_circuits {c h : ι → ℤ} (hc : c ∈ A.circuits) (hA : A *ᵥ h = 0)
+theorem mul_eq_mul_of_mem_circuits (hc : c ∈ A.circuits) (hA : A *ᵥ h = 0)
     (hsupp : Function.support h = Function.support c) (j k : ι) :
     c j * h k = h j * c k := by
   -- The move `w = c j • h - h j • c` vanishes at `j` and outside the support of `c`.
@@ -270,48 +303,63 @@ private theorem mul_eq_mul_of_mem_circuits {c h : ι → ℤ} (hc : c ∈ A.circ
     rw [hcj, hhj, zero_mul, zero_mul]
   set w := c j • h - h j • c with hw
   have hwA : A *ᵥ w = 0 := by
-    rw [hw, mulVec_sub, mulVec_smul, mulVec_smul, hA, hc.2.1, smul_zero, smul_zero, sub_zero]
+    rw [hw, mulVec_sub, mulVec_smul, mulVec_smul, hA, mulVec_eq_zero_of_mem_circuits hc,
+      smul_zero, smul_zero, sub_zero]
   have hwsupp : Function.support w ⊆ Function.support c := fun i hi => by
     by_contra hci
     have hhi : h i = 0 := by rwa [← Function.notMem_support, hsupp]
     rw [Function.notMem_support] at hci
-    exact hi (by simp [hw, hhi, hci])
+    exact Function.mem_support.1 hi (by
+      rw [hw, Pi.sub_apply, Pi.smul_apply, Pi.smul_apply, smul_eq_mul, smul_eq_mul, hhi, hci,
+        mul_zero, mul_zero, sub_zero])
   by_contra hne
   have hw0 : w ≠ 0 := fun h0 => hne (by
     have := congrFun h0 k
     simp only [hw, Pi.sub_apply, Pi.smul_apply, smul_eq_mul, Pi.zero_apply] at this
     exact sub_eq_zero.1 this)
   have hj : j ∉ Function.support w := by
-    simp [hw, mul_comm]
-  exact hj ((hc.2.2.1 w hw0 hwA hwsupp).symm ▸ hcj)
+    rw [Function.notMem_support, hw, Pi.sub_apply, Pi.smul_apply, Pi.smul_apply, smul_eq_mul,
+      smul_eq_mul, mul_comm, sub_self]
+  exact hj (by
+    rw [support_eq_of_mem_circuits hc hw0 hwA hwsupp]
+    exact Function.mem_support.2 hcj)
+
+/-- A move `h` of `A` with the same support as a circuit `c` is an integer multiple of `c`. -/
+theorem exists_eq_smul_of_mem_circuits (hc : c ∈ A.circuits) (hA : A *ᵥ h = 0)
+    (hsupp : Function.support h = Function.support c) : ∃ t : ℤ, h = t • c := by
+  obtain ⟨j, hj⟩ := Function.support_nonempty_iff.2 (ne_zero_of_mem_circuits hc)
+  have hprop := mul_eq_mul_of_mem_circuits hc hA hsupp j
+  -- `c j` divides `h j * c k` for every `k`, hence `h j` times the gcd of the entries of `c`,
+  -- which is a unit as `c` is primitive.
+  obtain ⟨t, ht⟩ : c j ∣ h j := by
+    have hunit : IsUnit (Finset.univ.gcd c) :=
+      isUnit_of_dvd_of_mem_circuits hc fun k => Finset.gcd_dvd (Finset.mem_univ k)
+    have : c j ∣ Finset.univ.gcd fun k => h j * c k :=
+      Finset.dvd_gcd fun k _ => ⟨h k, (hprop k).symm⟩
+    rw [(Finset.gcd_mul_left' Finset.univ c (h j)).dvd_iff_dvd_right] at this
+    exact hunit.dvd_mul_right.1 this
+  refine ⟨t, funext fun k => mul_left_cancel₀ (Function.mem_support.1 hj) ?_⟩
+  rw [hprop k, ht, Pi.smul_apply, smul_eq_mul, mul_assoc]
 
 /-- Every circuit of `A` lies in the Graver basis of `A`. -/
 theorem circuits_subset_graverBasis : A.circuits ⊆ A.graverBasis := by
   intro c hc
-  refine ⟨hc.1, hc.2.1, fun h h0 hA hhc => ?_⟩
-  have hsupp := hc.2.2.1 h h0 hA hhc.support_subset
-  obtain ⟨j, hj⟩ := Function.ne_iff.1 hc.1
-  have hhj : h j ≠ 0 := by
-    rwa [← Function.mem_support, hsupp, Function.mem_support]
-  have hprop := mul_eq_mul_of_mem_circuits hc hA hsupp j
-  -- `c j` divides `h j * c k` for every `k`, hence `h j` times the gcd of the entries of `c`,
-  -- which is a unit as `c` is primitive.
-  have hdvd : c j ∣ h j := by
-    have hunit : IsUnit (Finset.univ.gcd c) :=
-      hc.2.2.2 _ fun k => Finset.gcd_dvd (Finset.mem_univ k)
-    have : c j ∣ Finset.univ.gcd fun k => h j * c k :=
-      Finset.dvd_gcd fun k _ => ⟨h k, (hprop k).symm⟩
-    rw [(Finset.gcd_mul_left' Finset.univ c (h j)).dvd_iff_dvd_right] at this
-    exact (hunit.dvd_mul_right).1 this
-  -- So `|c j| ≤ |h j| ≤ |c j|`, and as `h j` and `c j` have the same sign, `h j = c j`.
-  have hcj : h j = c j := by
-    have hle := Nat.le_of_dvd (Int.natAbs_pos.2 hhj) (Int.natAbs_dvd_natAbs.2 hdvd)
-    have hmul := (hhc j).1
-    have habs := (hhc j).2
-    rw [mul_nonneg_iff] at hmul
-    rw [Int.abs_eq_natAbs, Int.abs_eq_natAbs] at habs
-    omega
-  funext k
-  exact mul_left_cancel₀ hj (by rw [hprop k, hcj])
+  refine ⟨ne_zero_of_mem_circuits hc, mulVec_eq_zero_of_mem_circuits hc, fun h h0 hA hhc => ?_⟩
+  obtain ⟨t, rfl⟩ := exists_eq_smul_of_mem_circuits hc hA
+    (support_eq_of_mem_circuits hc h0 hA hhc.support_subset)
+  -- Compare `t • c ⊑ c` at a coordinate `j` with `c j ≠ 0`: the sign condition gives `0 ≤ t`
+  -- and the absolute value condition gives `|t| ≤ 1`, while `t ≠ 0` as `t • c ≠ 0`.
+  obtain ⟨j, hj⟩ := Function.support_nonempty_iff.2 (ne_zero_of_mem_circuits hc)
+  have hcj : c j ≠ 0 := Function.mem_support.1 hj
+  obtain ⟨hmul, habs⟩ := isConformal_iff.1 hhc j
+  rw [Pi.smul_apply, smul_eq_mul, mul_assoc] at hmul
+  rw [Pi.smul_apply, smul_eq_mul, Int.abs_eq_natAbs, Int.abs_eq_natAbs, Int.natAbs_mul] at habs
+  have hnonneg : 0 ≤ t := nonneg_of_mul_nonneg_left hmul (mul_self_pos.2 hcj)
+  have hle : t.natAbs ≤ 1 :=
+    Nat.le_of_mul_le_mul_right (by rw [one_mul]; exact_mod_cast habs) (Int.natAbs_pos.2 hcj)
+  have ht0 : t ≠ 0 := by
+    rintro rfl
+    exact h0 (zero_smul ℤ c)
+  rw [show t = 1 by omega, one_smul]
 
 end Matrix
