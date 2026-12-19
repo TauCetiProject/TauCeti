@@ -15,7 +15,7 @@ For an action `α : G →* MulAut H`, a crossed cocycle is a function `c` satisf
 `c (g * h) = c g * α g (c h)`. For a free group, arbitrary generator values extend uniquely
 to a crossed cocycle through the semidirect product `H ⋊[α] G`. This extension lets callers
 evaluate the cocycle on a word from its generator values. The generator values also describe
-the pullback along a homomorphism of free groups, the gauge action and the change of
+the pullback along a homomorphism from a free group, the gauge action and the change of
 coefficients.
 
 ## Main results
@@ -23,15 +23,10 @@ coefficients.
 * `TauCeti.CrossedCocycle.ofFreeGroup`: extends a family of generator values to a crossed cocycle.
 * `TauCeti.CrossedCocycle.ext_freeGroup`: generator values determine a free-group crossed cocycle.
 * `TauCeti.CrossedCocycle.freeGroupEquiv`: evaluation at the generators gives an equivalence.
-* `TauCeti.CrossedCocycle.freeGroupEquiv_comap`: the generator values of the pullback along a
-  homomorphism of free groups.
-* `TauCeti.CrossedCocycle.comap_eq_ofFreeGroup`: the pullback is the extension of its generator
-  values.
-* `TauCeti.CrossedCocycle.freeGroupEquiv_smul`: the generator values of a gauge transform.
-* `TauCeti.CrossedCocycle.ofFreeGroup_smul`: gauge acts on the extension by acting on the
+* `TauCeti.CrossedCocycle.comap_eq_ofFreeGroup`: the pullback along a homomorphism from a free group
+  is the extension of its generator values.
+* `TauCeti.CrossedCocycle.smul_ofFreeGroup`: gauge acts on the extension by acting on the
   generator values.
-* `TauCeti.CrossedCocycle.freeGroupEquiv_map`: the generator values after a change of
-  coefficients.
 * `TauCeti.CrossedCocycle.ofFreeGroup_comp`: the extension commutes with a change of
   coefficients.
 
@@ -106,21 +101,15 @@ theorem ofFreeGroup_freeGroupEquiv (c : CrossedCocycle α) :
   rw [← freeGroupEquiv_symm_apply]
   exact Equiv.symm_apply_apply freeGroupEquiv c
 
-/-! ### Pullback along a homomorphism of free groups -/
+/-! ### Pullback along a homomorphism from a free group -/
 
 section Comap
 
-variable {J : Type*}
+variable {G J : Type*} [Group G] {β : G →* MulAut H}
 
-/-- The generator values of the pullback of `c` along a homomorphism `v` of free groups are the
-values of `c` on the images of the generators. -/
-theorem freeGroupEquiv_comap (c : CrossedCocycle α) (v : FreeGroup J →* FreeGroup I) (j : J) :
-    freeGroupEquiv (c.comap v) j = c (v (FreeGroup.of j)) := by
-  rw [freeGroupEquiv_apply, comap_apply]
-
-/-- The pullback of a crossed cocycle along a homomorphism of free groups is the extension of the
-values of the cocycle on the images of the generators. -/
-theorem comap_eq_ofFreeGroup (c : CrossedCocycle α) (v : FreeGroup J →* FreeGroup I) :
+/-- The pullback of a crossed cocycle along a homomorphism `v` from a free group is the extension of
+the values of the cocycle on the images of the generators. -/
+theorem comap_eq_ofFreeGroup (c : CrossedCocycle β) (v : FreeGroup J →* G) :
     c.comap v = ofFreeGroup fun j ↦ c (v (FreeGroup.of j)) :=
   ext_freeGroup fun j ↦ by simp
 
@@ -128,14 +117,9 @@ end Comap
 
 /-! ### Gauge -/
 
-/-- The generator values of a gauge transform of `c` by `h`. -/
-theorem freeGroupEquiv_smul (h : H) (c : CrossedCocycle α) (i : I) :
-    freeGroupEquiv (h • c) i = h * freeGroupEquiv c i * (α (FreeGroup.of i) h)⁻¹ :=
-  (rfl)
-
 /-- Gauge by `h` sends the extension of the generator values `x` to the extension of the
 generator values `i ↦ h * x i * (α (of i) h)⁻¹`. -/
-theorem ofFreeGroup_smul (h : H) (x : I → H) :
+theorem smul_ofFreeGroup (h : H) (x : I → H) :
     h • ofFreeGroup (α := α) x = ofFreeGroup fun i ↦ h * x i * (α (FreeGroup.of i) h)⁻¹ :=
   ext_freeGroup fun i ↦ by simp
 
@@ -145,13 +129,6 @@ section Map
 
 variable {H' : Type*} [Group H'] {α' : FreeGroup I →* MulAut H'}
   (f : H →* H') (hf : ∀ g x, f (α g x) = α' g (f x))
-
-/-- The generator values of `c.map f hf` are the images under `f` of the generator values
-of `c`. -/
-theorem freeGroupEquiv_map (c : CrossedCocycle α) :
-    freeGroupEquiv (c.map f hf) = f ∘ freeGroupEquiv c := by
-  ext i
-  rw [Function.comp_apply, freeGroupEquiv_apply, freeGroupEquiv_apply, map_apply]
 
 /-- Extending the images under `f` of generator values is the change of coefficients of the
 extension. -/
