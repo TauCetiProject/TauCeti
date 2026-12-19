@@ -5,7 +5,7 @@ Authors: Axel Delaval, Jie Xu, Shitan Xu
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.Cohomology.FiberVanishing
+public import TauCeti.AlgebraicGeometry.Cohomology.Fiber.Vanishing
 public import TauCeti.AlgebraicGeometry.Curves.Cohomology.HighDegree.Basic
 public import TauCeti.AlgebraicGeometry.LineBundle.Pullback
 import Mathlib.RingTheory.Spectrum.Prime.FreeLocus

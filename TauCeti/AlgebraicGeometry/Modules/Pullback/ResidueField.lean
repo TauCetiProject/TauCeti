@@ -26,7 +26,7 @@ pullback `ι^* M` are the fibre `κ(x) ⊗_{𝒪_{X,x}} M_x` of `M` at `x`, as `
 The map `κ(x) ⊗_{𝒪_{X,x}} M_x → Γ(Spec κ(x), ι^* M)` is defined without choices, from the
 pullback of local sections. It is bijective because on an affine open `U ∋ x` both sides are the
 base change `κ(x) ⊗_{Γ(X, U)} Γ(M, U)`: the target by the affine computation of sections of a
-pullback (`Scheme.Hom.pullbackSectionsEquiv`), the source because `M_x` is the base change
+pullback (`Scheme.Hom.pullbackSectionsLELinearEquiv`), the source because `M_x` is the base change
 `𝒪_{X,x} ⊗_{Γ(X, U)} Γ(M, U)` (`Scheme.Modules.isBaseChange_germₗ`). Both computations use that
 `ι` sends a function near `x` to its value at `x` (`Scheme.fromSpecResidueField_appLE`).
 
@@ -130,7 +130,7 @@ private local instance isScalarTower_section_fibre : IsScalarTower Γ(X, U) (X.r
 
 private local instance algebraSectionPreimage :
     Algebra Γ(X, U) Γ(Spec (X.residueField y), X.fromSpecResidueField y ⁻¹ᵁ U) :=
-  ((X.fromSpecResidueField y).app U).hom.toAlgebra
+  ((X.fromSpecResidueField y).appLE U (X.fromSpecResidueField y ⁻¹ᵁ U) le_rfl).hom.toAlgebra
 
 private lemma isAffineOpen_preimage : IsAffineOpen (X.fromSpecResidueField y ⁻¹ᵁ U) := by
   rw [fromSpecResidueField_preimage_eq_top (y : X) y.property]
@@ -152,7 +152,8 @@ private def residueFieldEquivPreimage :
         -- `ι` acts on `r` as the global function given by its value at `y`.
         have h := (Iso.eq_comp_inv _).2
           (fromSpecResidueField_app_residueFieldSectionsIso_hom (y : X) y.property)
-        rw [Algebra.smul_def, Algebra.smul_def, RingHom.id_apply, map_mul]
+        simp only [Algebra.smul_def, RingHom.id_apply, map_mul,
+          Scheme.Hom.algebraMap_appLE_self_toAlgebra]
         exact congrArg (· * _) (ConcreteCategory.congr_hom h r).symm }
     (ConcreteCategory.bijective_of_isIso (X.residueFieldSectionsIso (y : X) y.property).inv)
 
@@ -162,17 +163,18 @@ private lemma residueFieldEquivPreimage_apply (c : X.residueField y) :
   rw [residueFieldEquivPreimage, LinearEquiv.ofBijective_apply, LinearMap.coe_mk, AddHom.coe_mk,
     residueFieldSectionsIso_inv, CommRingCat.comp_apply]
 
-/-- Sections of `ι^* M` over `ι⁻¹ U` as the base change `Γ(Spec κ(y), ι⁻¹ U) ⊗_{Γ(X, U)} Γ(M, U)`,
-which is Mathlib's `Scheme.Hom.pullbackSectionsEquiv`. -/
+/-- Sections of `ι^* M` over `ι⁻¹ U` as the base change
+`Γ(Spec κ(y), ι⁻¹ U) ⊗_{Γ(X, U)} Γ(M, U)`. -/
 private def preimageSectionsEquiv [M.IsQuasicoherent] (hU : IsAffineOpen U) :
     Γ(Spec (X.residueField y), X.fromSpecResidueField y ⁻¹ᵁ U) ⊗[Γ(X, U)] Γ(M, U) ≃ₗ[Γ(Spec
       (X.residueField y), X.fromSpecResidueField y ⁻¹ᵁ U)]
       Γ((pullback (X.fromSpecResidueField y)).obj M, X.fromSpecResidueField y ⁻¹ᵁ U) :=
-  (X.fromSpecResidueField y).pullbackSectionsEquiv M hU (isAffineOpen_preimage y)
+  (X.fromSpecResidueField y).pullbackSectionsLELinearEquiv M hU (isAffineOpen_preimage y)
+    le_rfl (fun _ ↦ rfl)
 
 /-- Restriction from `⊤` to `ι⁻¹ U = ⊤` turns `c ⊗ m ↦ c • ι^* m` into the base change
-computation of `Scheme.Hom.pullbackSectionsEquiv`, after `κ(y) ≅ Γ(Spec κ(y), ι⁻¹ U)` on the left
-tensor factor. -/
+computation of `Scheme.Hom.pullbackSectionsLELinearEquiv`, after `κ(y) ≅ Γ(Spec κ(y), ι⁻¹ U)`
+on the left tensor factor. -/
 private lemma map_liftBaseChange_eq [M.IsQuasicoherent] (hU : IsAffineOpen U)
     (f : Γ(M, U) →ₗ[Γ(X, U)] Γ((pullback (X.fromSpecResidueField y)).obj M, ⊤))
     (hf : ∀ m, f m = Scheme.Hom.pullbackSectionsLE (X.fromSpecResidueField y) M U ⊤
@@ -190,14 +192,15 @@ private lemma map_liftBaseChange_eq [M.IsQuasicoherent] (hU : IsAffineOpen U)
         ← Functor.map_comp, Functor.map_apply_eq_self]
     have h2 : preimageSectionsEquiv M y hU (1 ⊗ₜ m) =
         (X.fromSpecResidueField y).pullbackSections M U m :=
-      (X.fromSpecResidueField y).pullbackSectionsEquiv_one_tmul M hU (isAffineOpen_preimage y) m
+      (X.fromSpecResidueField y).pullbackSectionsLELinearEquiv_one_tmul M hU
+        (isAffineOpen_preimage y) (fun _ ↦ rfl) m
     -- Both sides are `c • ι^* m`, after writing `c ⊗ m = c • (1 ⊗ m)` on the right.
     rw [LinearEquiv.rTensor_tmul,
       TensorProduct.tmul_eq_smul_one_tmul (residueFieldEquivPreimage y c)]
     simp [h1, h2, residueField_smul_fibre, residueFieldEquivPreimage_apply]
 
 /-- On an affine open `U ∋ y`, the base change `κ(y) ⊗_{Γ(X, U)} Γ(M, U)` maps bijectively onto
-the sections of `ι^* M` by `c ⊗ m ↦ c • ι^* m`; this is `Scheme.Hom.pullbackSectionsEquiv`,
+the sections of `ι^* M` by `c ⊗ m ↦ c • ι^* m`; this is `Scheme.Hom.pullbackSectionsLELinearEquiv`,
 transported along `Γ(Spec κ(y), ι⁻¹ U) = Γ(Spec κ(y), ⊤) ≅ κ(y)`. -/
 private lemma bijective_liftBaseChange_pullbackSectionsLE [M.IsQuasicoherent]
     (hU : IsAffineOpen U)

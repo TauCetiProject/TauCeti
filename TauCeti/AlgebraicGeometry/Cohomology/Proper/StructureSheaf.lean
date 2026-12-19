@@ -195,23 +195,18 @@ theorem isIso_app_of_flat_of_geometricallyReduced_of_geometricallyConnected
   -- Over the affine open `U ≅ Spec Γ(S, U)`, apply the affine case to `f⁻¹ U`.
   let W := f ⁻¹ᵁ U
   let A := Γ(S, U)
-  let : W.toScheme.Over (Spec (.of A)) := ⟨f.resLE U W le_rfl ≫ hU.isoSpec.hom⟩
-  -- `W ⟶ Spec A` is the restriction `f ∣_ U` followed by an isomorphism.
-  have hP (P : MorphismProperty Scheme.{u}) [P.RespectsIso] (h : P (f ∣_ U)) :
-      P (W.toScheme ↘ Spec (.of A)) := by
-    -- The structure morphism of the local `Over` instance is this composite by definition.
-    change P (f.resLE U W le_rfl ≫ hU.isoSpec.hom)
-    rw [resLE_eq_morphismRestrict f, P.cancel_right_of_respectsIso]
-    exact h
-  have : IsProper (W.toScheme ↘ Spec (.of A)) := hP @IsProper inferInstance
-  have : Flat (W.toScheme ↘ Spec (.of A)) := hP @Flat inferInstance
+  let := f.preimageOverAffineOpen hU
+  have : IsProper (W.toScheme ↘ Spec (.of A)) :=
+    f.property_preimageOverAffineOpen hU @IsProper inferInstance
+  have : Flat (W.toScheme ↘ Spec (.of A)) :=
+    f.property_preimageOverAffineOpen hU @Flat inferInstance
   -- Instance search does not find `RespectsIso` from stability under base change for these two.
   have : GeometricallyReduced (W.toScheme ↘ Spec (.of A)) :=
     have := MorphismProperty.IsStableUnderBaseChange.respectsIso (P := @GeometricallyReduced)
-    hP _ inferInstance
+    f.property_preimageOverAffineOpen hU @GeometricallyReduced inferInstance
   have : GeometricallyConnected (W.toScheme ↘ Spec (.of A)) :=
     have := MorphismProperty.IsStableUnderBaseChange.respectsIso (P := @GeometricallyConnected)
-    hP _ inferInstance
+    f.property_preimageOverAffineOpen hU @GeometricallyConnected inferInstance
   have : IsNoetherianRing A := IsLocallyNoetherian.component_noetherian ⟨U, hU⟩
   have hb :=
     baseRingToGlobalSections_bijective_of_flat_of_geometricallyReduced_of_geometricallyConnected

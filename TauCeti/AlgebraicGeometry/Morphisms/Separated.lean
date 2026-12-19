@@ -160,6 +160,12 @@ theorem Scheme.IsSeparated.of_isSeparated (f : X ⟶ S) [IsSeparated f] [S.IsSep
     X.IsSeparated :=
   ⟨by rw [← terminal.comp_from f]; infer_instance⟩
 
+/-- The preimage of an affine open under a separated morphism is separated. -/
+theorem Scheme.Hom.isSeparated_preimage_of_isAffineOpen {X S : Scheme.{u}} (f : X ⟶ S)
+    [IsSeparated f] {U : S.Opens} (hU : IsAffineOpen U) : (f ⁻¹ᵁ U).toScheme.IsSeparated := by
+  have : IsAffine U.toScheme := hU
+  exact Scheme.IsSeparated.of_isSeparated (f ∣_ U)
+
 /-- **Separatedness descends along universally closed surjections**: if `f ≫ g` is separated and
 `f : Y ⟶ X` is universally closed and surjective, then `g : X ⟶ S` is separated. Indeed `f ≫ Δ_g`
 is the diagonal of `f ≫ g` followed by the universally closed map `f ×_S f`, so the diagonal `Δ_g`

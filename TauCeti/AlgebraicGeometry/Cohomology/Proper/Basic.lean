@@ -7,14 +7,18 @@ module
 
 public import TauCeti.AlgebraicGeometry.Cohomology.Proper.Induction
 public import Mathlib.AlgebraicGeometry.Morphisms.Proper
+public import TauCeti.AlgebraicGeometry.Cohomology.Module.Base
 public import TauCeti.AlgebraicGeometry.LineBundle.Basic
+public import TauCeti.AlgebraicGeometry.Modules.BaseStalk
+public import TauCeti.AlgebraicGeometry.Restrict
 import TauCeti.AlgebraicGeometry.Chow
 import TauCeti.AlgebraicGeometry.Cohomology.HigherDirectImage.RelativeProjective
-import TauCeti.AlgebraicGeometry.Cohomology.Module.Base
 import TauCeti.AlgebraicGeometry.Cohomology.ProjectiveSpace.Finite
 import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.TwistingSheaf.Comparison
 import TauCeti.AlgebraicGeometry.Cohomology.PushforwardAcyclic.Linear
 import TauCeti.AlgebraicGeometry.Modules.FiniteType
+import TauCeti.AlgebraicGeometry.Morphisms.QuasiCompact
+import TauCeti.AlgebraicGeometry.Morphisms.Separated
 import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.TwistingSheaf.LocalTriviality
 
 /-!
@@ -41,6 +45,13 @@ comparisons for Noetherian induction.
 * `AlgebraicGeometry.Scheme.Modules.finrank_cohomology_zero_pos_iff_of_isProper`: over a field, a
   coherent module has a nonzero global section exactly when its zeroth cohomology has positive
   dimension.
+* `AlgebraicGeometry.Scheme.Hom.finite_cohomology_preimageOverAffineOpen`: coherent cohomology on
+  the preimage of an affine open of a locally Noetherian base is finite over the chart ring for a
+  proper morphism. The compactness and separation of the preimage follow separately from
+  `compactSpace_preimage_of_isAffineOpen` and `isSeparated_preimage_of_isAffineOpen`.
+* `AlgebraicGeometry.Scheme.Hom.affineChartHypotheses_of_isProper`: a proper family with
+  finitely presented, base-flat coefficients satisfies the affine cohomology hypotheses on
+  each affine chart of a locally Noetherian base.
 * `AlgebraicGeometry.Scheme.Hom.finite_app_of_isProper`: for a proper morphism to a locally
   Noetherian scheme, `Γ(Y, U) ⟶ Γ(X, f⁻¹ U)` is finite on every affine open `U`. This gives the
   finiteness of the relative normalization of a proper morphism.
@@ -141,18 +152,65 @@ namespace AlgebraicGeometry.Scheme.Hom
 
 open Scheme.Modules
 
+/-- A finitely presented module on a proper family over a locally Noetherian base has finite
+cohomology over the coordinate ring of each affine chart. -/
+theorem finite_cohomology_preimageOverAffineOpen {X S : Scheme.{u}} (f : X ⟶ S)
+    [IsProper f] [IsLocallyNoetherian S] (M : X.Modules) [M.IsFinitePresentation]
+    {U : S.Opens} (hU : IsAffineOpen U) (n : ℕ) :
+    let := f.preimageOverAffineOpen hU
+    Module.Finite Γ(S, U) (Cohomology ((Scheme.Modules.pullback (f ⁻¹ᵁ U).ι).obj M) n) := by
+  intro
+  let R := Γ(S, U)
+  let W := f ⁻¹ᵁ U
+  have : IsProper (W.toScheme ↘ Spec (.of R)) :=
+    f.property_preimageOverAffineOpen hU @IsProper inferInstance
+  have : IsNoetherianRing R := IsLocallyNoetherian.component_noetherian ⟨U, hU⟩
+  exact finite_cohomology_of_isProper R ((Scheme.Modules.pullback W.ι).obj M) n
+
+/-- The conditions on the restriction of a family and its coefficients to an affine chart
+used by the affine cohomology and base-change theorems. -/
+structure AffineChartHypotheses {X S : Scheme.{u}} (f : X ⟶ S) (M : X.Modules)
+    {U : S.Opens} (hU : IsAffineOpen U) : Prop where
+  /-- The chart ring is Noetherian. -/
+  isNoetherianRing : IsNoetherianRing Γ(S, U)
+  /-- The inverse image of the chart is compact. -/
+  compactSpace : CompactSpace (f ⁻¹ᵁ U)
+  /-- The inverse image of the chart is separated. -/
+  isSeparated : (f ⁻¹ᵁ U).toScheme.IsSeparated
+  /-- The restricted coefficient stalks are flat over the chart ring. -/
+  flatStalks : let := f.preimageOverAffineOpen hU
+    ∀ x : (f ⁻¹ᵁ U).toScheme, Module.Flat Γ(S, U)
+      (((Scheme.Modules.pullback (f ⁻¹ᵁ U).ι).obj M).presheaf.stalk x)
+  /-- Cohomology of the restricted coefficients is finite over the chart ring. -/
+  finiteCohomology : let := f.preimageOverAffineOpen hU
+    ∀ n, Module.Finite Γ(S, U) (Cohomology ((Scheme.Modules.pullback (f ⁻¹ᵁ U).ι).obj M) n)
+
+/-- On an affine chart of a locally Noetherian base, a proper family with finitely
+presented base-flat coefficients satisfies `AffineChartHypotheses`. -/
+theorem affineChartHypotheses_of_isProper {X S : Scheme.{u}} (f : X ⟶ S)
+    [IsProper f] [IsLocallyNoetherian S] (M : X.Modules) [M.IsFinitePresentation]
+    {U : S.Opens} (hU : IsAffineOpen U)
+    (hM : ∀ x : X,
+      letI : Module (S.presheaf.stalk (f x)) (M.presheaf.stalk x) :=
+        Module.compHom _ (f.stalkMap x).hom
+      Module.Flat (S.presheaf.stalk (f x)) (M.presheaf.stalk x)) :
+    f.AffineChartHypotheses M hU where
+  isNoetherianRing := IsLocallyNoetherian.component_noetherian ⟨U, hU⟩
+  compactSpace := f.compactSpace_preimage_of_isAffineOpen hU
+  isSeparated := f.isSeparated_preimage_of_isAffineOpen hU
+  flatStalks x := (M.flat_stalk_iff_flat_stalk_pullback_preimageOverAffineOpen f hU x).mp
+    (hM ((f ⁻¹ᵁ U).ι x))
+  finiteCohomology := f.finite_cohomology_preimageOverAffineOpen M hU
+
 /-- On an affine open of a locally Noetherian target, a proper morphism induces a finite map
 from the ring of sections to the ring of sections on its inverse image. -/
 theorem finite_app_of_isProper {X Y : Scheme.{u}} (f : X ⟶ Y) [IsProper f]
     [IsLocallyNoetherian Y] {U : Y.Opens} (hU : IsAffineOpen U) : (f.app U).hom.Finite := by
   let V := f ⁻¹ᵁ U
   let R := Γ(Y, U)
-  let : V.toScheme.Over (Spec (.of R)) := ⟨f.resLE U V le_rfl ≫ hU.isoSpec.hom⟩
-  have : IsProper (f.resLE U V le_rfl) := by
-    rw [resLE_eq_morphismRestrict]
-    infer_instance
+  let := f.preimageOverAffineOpen hU
   have : IsProper (V.toScheme ↘ Spec (.of R)) :=
-    inferInstanceAs (IsProper (f.resLE U V le_rfl ≫ hU.isoSpec.hom))
+    f.property_preimageOverAffineOpen hU @IsProper inferInstance
   have : IsNoetherianRing R := IsLocallyNoetherian.component_noetherian ⟨U, hU⟩
   have hfin := finite_baseRingToGlobalSections_of_isProper R (X := V.toScheme)
   have he : baseRingToGlobalSections R V.toScheme = (f.app U ≫ V.topIso.inv).hom :=

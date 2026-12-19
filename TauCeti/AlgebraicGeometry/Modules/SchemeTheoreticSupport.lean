@@ -207,15 +207,19 @@ theorem isIso_unit_app_of_ker_ideal_le_annihilator (i : Z ⟶ X) [IsClosedImmers
     (U := fun U : X.affineOpens ↦ U.val) (fun U ↦ U.property) (iSup_affineOpens_eq_top X) fun U ↦ ?_
   have hU : IsAffineOpen U.val := U.property
   have hV := hU.preimage i
-  let := (i.app U).hom.toAlgebra
+  let := (i.appLE U (i ⁻¹ᵁ U) le_rfl).hom.toAlgebra
   -- `Γ(X, U) → Γ(Z, i⁻¹ U)` is surjective with kernel `i.ker(U)`, which annihilates `Γ(M, U)`.
+  have hmap : algebraMap Γ(X, U) Γ(Z, i ⁻¹ᵁ U) = (i.app U).hom := by
+    rw [Scheme.Hom.algebraMap_appLE_self_toAlgebra]
   have hb := TensorProduct.mk_one_bijective_of_ker_le_annihilator (R := Γ(X, U))
-    (S := Γ(Z, i ⁻¹ᵁ U)) (M := Γ(M, U)) (i.app_surjective U hU)
-    ((i.ker_apply U).ge.trans (h U))
+    (S := Γ(Z, i ⁻¹ᵁ U)) (M := Γ(M, U)) (hmap ▸ i.app_surjective U hU)
+    (by rw [hmap, ← i.ker_apply U]; exact h U)
   -- Pulling back sections over `U` is `s ↦ 1 ⊗ s` followed by the affine base-change comparison.
-  let e := i.pullbackSectionsEquiv M hU hV
+  let e := i.pullbackSectionsLELinearEquiv M hU hV le_rfl (fun _ ↦ rfl)
   have key : e.symm ∘ i.pullbackSections M U = TensorProduct.mk Γ(X, U) Γ(Z, i ⁻¹ᵁ U) Γ(M, U) 1 :=
-    funext fun s ↦ i.pullbackSectionsEquiv_symm_pullbackSections M hU hV s
+    funext fun s ↦ by
+      simpa only [e, Function.comp_apply, TensorProduct.mk_apply] using
+        i.pullbackSectionsLELinearEquiv_symm_pullbackSections M hU hV (fun _ ↦ rfl) s
   have hp : Function.Bijective (i.pullbackSections M U) :=
     (e.symm.bijective.of_comp_iff' _).mp (key ▸ hb)
   -- `Scheme.Hom.pullbackSections` is the unit on sections over `U`.

@@ -14,7 +14,7 @@ public import TauCeti.AlgebraicGeometry.LineBundle.NonvanishingLocus
 import TauCeti.AlgebraicGeometry.BaseChangeSection
 import TauCeti.AlgebraicGeometry.LineBundle.AlongSection
 import TauCeti.AlgebraicGeometry.Cohomology.Genus.GeometricallyIntegral
-import TauCeti.AlgebraicGeometry.Cohomology.FiberVanishing
+import TauCeti.AlgebraicGeometry.Cohomology.Fiber.Vanishing
 import TauCeti.AlgebraicGeometry.Cohomology.Grauert
 import TauCeti.AlgebraicGeometry.Cohomology.Proper.Basic
 import TauCeti.AlgebraicGeometry.Fibers.Composition
@@ -478,21 +478,15 @@ theorem pullback_ι_eq_one_of_isAffineOpen [IsReduced S] [IsLocallyNoetherian S]
   let R := Γ(S, U)
   have : IsNoetherianRing R := IsLocallyNoetherian.component_noetherian ⟨U, hU⟩
   let Y := (π ⁻¹ᵁ U).toScheme
-  let : Y.Over (Spec (.of R)) := ⟨π ∣_ U ≫ hU.isoSpec.hom⟩
-  -- The structure morphism of `Y` over `Spec R` is the one given just above.
-  have hY : (Y ↘ Spec (.of R)) = π ∣_ U ≫ hU.isoSpec.hom := rfl
-  have : IsProper (Y ↘ Spec (.of R)) := by
-    rw [hY]
-    infer_instance
-  have : Flat (Y ↘ Spec (.of R)) := by
-    rw [hY]
-    infer_instance
+  let := π.preimageOverAffineOpen hU
+  have hY : (Y ↘ Spec (.of R)) = π ∣_ U ≫ hU.isoSpec.hom := π.preimageOverAffineOpen_over hU
+  have : IsProper (Y ↘ Spec (.of R)) := π.property_preimageOverAffineOpen hU @IsProper inferInstance
+  have : Flat (Y ↘ Spec (.of R)) :=
+    π.property_preimageOverAffineOpen hU @Flat inferInstance
   have : GeometricallyIntegral (Y ↘ Spec (.of R)) := by
-    rw [hY]
     have := MorphismProperty.IsStableUnderBaseChange.respectsIso
       (P := (@GeometricallyIntegral : MorphismProperty Scheme.{u}))
-    exact MorphismProperty.RespectsIso.postcomp
-      (@GeometricallyIntegral : MorphismProperty Scheme.{u}) _ _ inferInstance
+    exact π.property_preimageOverAffineOpen hU @GeometricallyIntegral inferInstance
   have hUe := (preimage_preimage_of_comp_eq_id π he U).ge
   let eU : Spec (.of R) ⟶ Y := hU.isoSpec.inv ≫ e.resLE (π ⁻¹ᵁ U) U hUe
   have hres : e.resLE (π ⁻¹ᵁ U) U hUe ≫ π ∣_ U = 𝟙 _ := by
@@ -510,7 +504,9 @@ theorem pullback_ι_eq_one_of_isAffineOpen [IsReduced S] [IsLocallyNoetherian S]
     have hw : (Limits.pullback.fst (Y ↘ Spec (.of R)) b ≫ (π ⁻¹ᵁ U).ι) ≫ π =
         Limits.pullback.snd _ b ≫ b' := by
       have hc : Limits.pullback.fst (Y ↘ Spec (.of R)) b ≫ π ∣_ U ≫ hU.isoSpec.hom =
-          Limits.pullback.snd _ b ≫ b := Limits.pullback.condition
+          Limits.pullback.snd _ b ≫ b := by
+        simpa only [Category.assoc, hY] using
+          (Limits.pullback.condition (f := Y ↘ Spec (.of R)) (g := b))
       simp only [b', Category.assoc, ← morphismRestrict_ι]
       rw [← reassoc_of% hc, Iso.hom_inv_id_assoc]
     rw [LineBundleClass.pullback_comp, ← Limits.pullback.lift_fst _ _ hw,

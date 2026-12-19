@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Homology.ModuleCat.FiberVanishing
 public import TauCeti.AlgebraicGeometry.Cohomology.Cech.FiniteProjective
 public import TauCeti.AlgebraicGeometry.Cohomology.FlatBaseChange
 import TauCeti.Algebra.Category.ModuleCat.ExtendScalars.Kernel
+import TauCeti.AlgebraicGeometry.AffineScheme.Basic
 
 /-!
 # Cohomology vanishing on every fibre
@@ -34,7 +35,12 @@ closed point `m` and `M_m` for the pullback of `M` to it. Fix a degree `n` and s
   A global section on which a functional takes the value one has nonzero pullback over any
   nontrivial target ring (`pullbackSections_ne_zero_of_forall_subsingleton_cohomology_one_fiber`).
 
-All declarations are in the namespace `TauCeti.AlgebraicGeometry`.
+For an affine open of the base of a scheme morphism,
+`AlgebraicGeometry.Scheme.Hom.SubsingletonCohomologyAtChartClosedPoints`
+expresses the vanishing test on the scheme-theoretic fibres over closed points in the chosen
+chart. The lemma `subsingletonCohomologyAtChartClosedPoints_iff` gives the
+closed-point formulation. The comparison with affine pullbacks along residue fields is
+`subsingleton_cohomology_fiber_iff_subsingleton_cohomology_pullback_residueField`.
 
 For a family of curves, vanishing of `H¹` on every closed fibre therefore makes `H⁰` locally free
 with formation commuting with every base change, over any Noetherian base. Grauert's theorem
@@ -248,3 +254,37 @@ theorem pullbackSections_basis_ne_zero_of_forall_subsingleton_cohomology_one_fib
     M hM hfin H hvan (b i) (b.coord i) (by simp)
 
 end TauCeti.AlgebraicGeometry
+
+namespace AlgebraicGeometry.Scheme.Hom
+
+variable {X S : Scheme.{u}} (f : X ⟶ S) (M : X.Modules) {U : S.Opens}
+
+/-- Degree-`n` cohomology vanishes on the scheme-theoretic fibres over the closed
+points of the affine open. -/
+abbrev SubsingletonCohomologyAtChartClosedPoints (hU : IsAffineOpen U)
+    (n : ℕ) : Prop :=
+  ∀ (I : Ideal Γ(S, U)) [I.IsMaximal],
+    Subsingleton (Cohomology ((Scheme.Modules.pullback
+      (f.fiberι (hU.fromSpec ⟨I, inferInstance⟩))).obj M) n)
+
+/-- The affine vanishing test is equivalent to vanishing over all points closed in the open. -/
+theorem subsingletonCohomologyAtChartClosedPoints_iff (hU : IsAffineOpen U)
+    (n : ℕ) :
+    f.SubsingletonCohomologyAtChartClosedPoints M hU n ↔
+      ∀ x : U, IsClosed ({x} : Set U) →
+        Subsingleton (Cohomology ((Scheme.Modules.pullback (f.fiberι x.val)).obj M) n) := by
+  constructor
+  · intro h x hx
+    let p := hU.primeIdealOf x
+    have : p.asIdeal.IsMaximal := (hU.isClosed_singleton_iff_primeIdealOf_isMaximal x).mp hx
+    have he : hU.fromSpec ⟨p.asIdeal, inferInstance⟩ = x.val := hU.fromSpec_primeIdealOf x
+    have hv := h p.asIdeal
+    rw [he] at hv
+    exact hv
+  · intro h I hI
+    let p : PrimeSpectrum Γ(S, U) := ⟨I, inferInstance⟩
+    let x : U := ⟨hU.fromSpec p, hU.fromSpec_mem p⟩
+    refine h x ((hU.isClosed_singleton_iff_primeIdealOf_isMaximal x).mpr ?_)
+    simpa only [x, hU.primeIdealOf_fromSpec] using hI
+
+end AlgebraicGeometry.Scheme.Hom

@@ -17,7 +17,9 @@ import TauCeti.AlgebraicGeometry.Scheme.Opens
 import TauCeti.RingTheory.Flat.IsBaseChange
 import TauCeti.RingTheory.TensorProduct.IsBaseChange
 import TauCeti.Algebra.Category.ModuleCat.ChangeOfRings
+import TauCeti.LinearAlgebra.TensorProduct.Cyclic
 import Mathlib.RingTheory.TensorProduct.IsBaseChangePi
+
 /-!
 # Base change of quasicoherent sections
 
@@ -30,12 +32,12 @@ sections of the pullback over the inverse image.
 For a cartesian square over `Spec S ⟶ Spec R`, the same section map exhibits sections on the
 inverse image as the base change from `R` to `S`. This is the affine-cover input for cohomology
 and base change. The module structures remain caller parameters, including at the top open.
-Use `pullbackSectionsEquiv` for extension of scalars along the coordinate-ring map, and
+Use `pullbackSectionsLELinearEquiv` for extension of scalars along the coordinate-ring map, and
 `isBaseChange_pullbackSections` for extension along the original base-ring map `R ⟶ S`.
 More generally, for affine opens `U` and `V ≤ g⁻¹ U`, pulling back sections and restricting them
 to `V` is a base change along `Γ(X, U) → Γ(Y, V)`, even when `g⁻¹ U` is not affine
-(`isBaseChange_pullbackSectionsLE`); this is the case of the cartesian-square statement below with
-identity vertical maps.
+(`isBaseChange_pullbackSectionsLE`). This affine comparison also supplies the equivalence used
+in the cartesian-square proof below.
 
 When `R → S` is flat, the same holds over every quasi-compact quasi-separated open `U`, which is
 flat base change for the sections of a quasicoherent sheaf
@@ -73,10 +75,15 @@ scalars gives a map of presheaves of `R'`-modules `R' ⊗_R Γ(M, -) ⟶ Γ(g^* 
   scheme over a field.
 * `AlgebraicGeometry.Scheme.Hom.isBaseChange_pullbackSections`: base change of sections over an
   affine open, along any base-ring map.
+* `AlgebraicGeometry.Scheme.Hom.pullbackUnit_app_top_fromSpecSectionsEquiv`: the unit on the
+  affine spectrum of a chart agrees with pulling back the original section and restricting to
+  the target chart.
 * `AlgebraicGeometry.Scheme.Hom.isBaseChange_pullbackSectionsLE`: for affine opens `U` and
   `V ≤ g⁻¹ U`, sections over `V` of the pullback are the base change along `Γ(X, U) → Γ(Y, V)`;
   `AlgebraicGeometry.Scheme.Hom.isBaseChange_app_pullbackSectionsLE_of_isIso` transports this
   along a morphism `g^* M ⟶ N` inducing an isomorphism on sections over `V`.
+* `AlgebraicGeometry.Scheme.Hom.pullbackSectionsLELinearEquiv`: the affine section equivalence
+  for a caller-specified algebra structure whose scalar map is the section ring map.
 * `AlgebraicGeometry.Scheme.Hom.flat_sectionsBase_pullback`: flatness of the sections over an
   affine open survives every base change.
 * `AlgebraicGeometry.Scheme.Hom.liftBaseChange_pullbackSectionsBaseLinear_injective`: for flat
@@ -125,115 +132,163 @@ private lemma chartPullback_unit_inv (s : Γ(M, U)) :
   exact congrArg (fun a ↦ a.app ⊤ (M.fromSpecSectionsEquiv hU s))
     ((restrictFunctorIsoPullback hU.fromSpec).app M).hom_inv_id
 end AlgebraicGeometry.Scheme.Modules
-namespace AlgebraicGeometry.Scheme.Modules
-variable {X Y : Scheme.{u}} (g : Y ⟶ X) (M : X.Modules) {U : X.Opens}
-  (hU : IsAffineOpen U) (hV : IsAffineOpen (g ⁻¹ᵁ U))
-private def chartPullbackIso :
-    ((pullback g).obj M).restrict hV.fromSpec ≅
-      (pullback (Spec.map (g.app U))).obj (M.restrict hU.fromSpec) := by
-  have hc : Spec.map (g.app U) ≫ hU.fromSpec = hV.fromSpec ≫ g := by
-    simpa only [Scheme.Hom.appLE_eq_app] using
-      IsAffineOpen.SpecMap_appLE_fromSpec g hU hV le_rfl
-  exact (restrictFunctorIsoPullback hV.fromSpec).app _ ≪≫
-    (pullbackComp hV.fromSpec g).app M ≪≫
-    (pullbackCongr hc.symm).app M ≪≫
-    ((pullbackComp (Spec.map (g.app U)) hU.fromSpec).app M).symm ≪≫
-    (pullback (Spec.map (g.app U))).mapIso ((restrictFunctorIsoPullback hU.fromSpec).app M).symm
-private lemma chartPullbackIso_unit (s : Γ(M, U)) :
-    (chartPullbackIso g M hU hV).hom.app ⊤
-      (((pullback g).obj M).fromSpecSectionsEquiv hV (Scheme.Hom.pullbackSections g M U s)) =
-      Scheme.Hom.pullbackSectionsLE (Spec.map (g.app U)) (M.restrict hU.fromSpec)
-        ⊤ ⊤ (by simp) (M.fromSpecSectionsEquiv hU s) := by
-  simp only [chartPullbackIso, Iso.trans_hom, Iso.symm_hom, Hom.comp_app,
-    ConcreteCategory.comp_apply, Functor.mapIso_hom, Iso.app_hom, Iso.app_inv]
-  rw [chartPullback_unit]
-  rw [← Scheme.Hom.pullbackSectionsLE_self g M U s]
-  rw [Scheme.Hom.pullbackSectionsLE_comp_hom]
-  rw [Scheme.Hom.pullbackSectionsLE_congr]
-  rw [Scheme.Hom.pullbackSectionsLE_comp]
-  · rw [Scheme.Hom.pullbackSectionsLE_naturality, chartPullback_unit_inv]
+
+namespace AlgebraicGeometry.Scheme.Hom
+
+variable {X Y : Scheme.{u}} (g : Y ⟶ X) (M : X.Modules)
+
+/-- The pullback unit on a section of an affine chart agrees with pulling the section back
+along `g`, restricting to the target chart, and applying the comparison of pullbacks. -/
+theorem pullbackUnit_app_top_fromSpecSectionsEquiv {U : X.Opens} (hU : IsAffineOpen U)
+    {V : Y.Opens} (hV : IsAffineOpen V) (hVU : V ≤ g ⁻¹ᵁ U) (s : Γ(M, U)) :
+    let k := g.appLE U V hVU
+    let c := (restrictFunctorIsoPullback hV.fromSpec).app ((pullback g).obj M) ≪≫
+      (pullbackCompIsoOfCommSq ⟨(IsAffineOpen.SpecMap_appLE_fromSpec g hU hV hVU).symm⟩).app M ≪≫
+      (pullback (Spec.map k)).mapIso ((restrictFunctorIsoPullback hU.fromSpec).app M).symm
+    ((pullbackPushforwardAdjunction (Spec.map k)).unit.app
+        (M.restrict hU.fromSpec)).app ⊤ (M.fromSpecSectionsEquiv hU s) =
+      c.hom.app ⊤ (((pullback g).obj M).fromSpecSectionsEquiv hV
+        (g.pullbackSectionsLE M U V hVU s)) := by
+  intro k c
+  rw [← pullbackSections_apply, ← pullbackSectionsLE_top]
+  simp only [c, Iso.trans_hom, Iso.symm_hom, Scheme.Modules.Hom.comp_app,
+    ConcreteCategory.comp_apply, Functor.mapIso_hom, Iso.app_hom, Iso.app_inv,
+    pullbackCompIsoOfCommSq_hom_app]
+  rw [chartPullback_unit, pullbackSectionsLE_comp_hom, pullbackSectionsLE_congr]
+  rw [pullbackSectionsLE_comp]
+  · rw [pullbackSectionsLE_naturality, chartPullback_unit_inv]
   · exact hU.fromSpec_preimage_self.ge
-  · simp
-/-- If an open and its inverse image are affine, sections of a quasicoherent pullback
-are the extension of the original section module along the map of coordinate rings.
-No flatness or finiteness hypothesis is required. -/
-def _root_.AlgebraicGeometry.Scheme.Hom.pullbackSectionsEquiv [M.IsQuasicoherent] :
-    (ModuleCat.extendScalars (g.app U).hom).obj (.of Γ(X, U) Γ(M, U)) ≃ₗ[Γ(Y, g ⁻¹ᵁ U)]
-      Γ((pullback g).obj M,g ⁻¹ᵁ U) := by
-  let eM := M.fromSpecSectionsEquiv hU
-  let eP := ((pullback g).obj M).fromSpecSectionsEquiv hV
-  let eQ := ((moduleSpecΓFunctor (R := Γ(Y, g ⁻¹ᵁ U))).mapIso
-    (chartPullbackIso g M hU hV)).toLinearEquiv
-  let e := (g.app U).moduleSpecΓPullbackIso (M.restrict hU.fromSpec)
-  letI := (g.app U).hom.toAlgebra
-  exact (eM.baseChange Γ(X, U) Γ(Y, g ⁻¹ᵁ U)).trans
-    (e.toLinearEquiv.trans (eQ.symm.trans eP.symm))
-end AlgebraicGeometry.Scheme.Modules
-namespace AlgebraicGeometry.Scheme.Modules
-variable {X Y : Scheme.{u}} (g : Y ⟶ X) (M : X.Modules) {U : X.Opens}
-  (hU : IsAffineOpen U) (hV : IsAffineOpen (g ⁻¹ᵁ U)) [M.IsQuasicoherent]
--- These equations remain named rewrites: normalization of the scalar-extension carrier
--- can change the tensor presentation before simp matches, especially in the inverse equation.
-/-- The affine section comparison sends `1 ⊗ s` to the pullback of `s`. -/
-lemma _root_.AlgebraicGeometry.Scheme.Hom.pullbackSectionsEquiv_one_tmul (s : Γ(M, U)) :
-    Scheme.Hom.pullbackSectionsEquiv g M hU hV ((1 : Γ(Y, g ⁻¹ᵁ U)) ⊗ₜ[Γ(X, U), (g.app U).hom] s) =
-      Scheme.Hom.pullbackSections g M U s := by
-  let := (g.app U).hom.toAlgebra
-  let eM := M.fromSpecSectionsEquiv hU
-  let eP := ((pullback g).obj M).fromSpecSectionsEquiv hV
-  let eQ := ((moduleSpecΓFunctor (R := Γ(Y, g ⁻¹ᵁ U))).mapIso
-    (chartPullbackIso g M hU hV)).toLinearEquiv
-  let e := (g.app U).moduleSpecΓPullbackIso (M.restrict hU.fromSpec)
+
+variable [M.IsQuasicoherent]
+
+/-- **Base change of sections over affine opens inside the inverse image.** For affine opens `U`
+of `X` and `V ≤ g⁻¹ U` of `Y`, and `M` quasi-coherent, pulling back sections along `g` and
+restricting them to `V` exhibits `Γ(V, g^* M)` as the base change
+`Γ(Y, V) ⊗[Γ(X, U)] Γ(U, M)` along `g.appLE U V hVU`. The inverse image `g⁻¹ U` need not be affine.
+The `Γ(X, U)`-algebra structure on `Γ(Y, V)`, which must be
+given by `g.appLE U V hVU`, the `Γ(X, U)`-module structure on `Γ(V, g^* M)` and the linear map
+are caller parameters. -/
+theorem isBaseChange_pullbackSectionsLE {U : X.Opens} (hU : IsAffineOpen U) {V : Y.Opens}
+    (hV : IsAffineOpen V) (hVU : V ≤ g ⁻¹ᵁ U) [Algebra Γ(X, U) Γ(Y, V)]
+    (hA : ∀ r, algebraMap Γ(X, U) Γ(Y, V) r = g.appLE U V hVU r)
+    [Module Γ(X, U) Γ((pullback g).obj M, V)]
+    [IsScalarTower Γ(X, U) Γ(Y, V) Γ((pullback g).obj M, V)]
+    (φ : Γ(M, U) →ₗ[Γ(X, U)] Γ((pullback g).obj M, V))
+    (hφ : ∀ s, φ s = g.pullbackSectionsLE M U V hVU s) : IsBaseChange Γ(Y, V) φ := by
+  obtain rfl : ‹Algebra Γ(X, U) Γ(Y, V)› = (g.appLE U V hVU).hom.toAlgebra :=
+    Algebra.algebra_ext _ _ hA
+  let k := g.appLE U V hVU
+  let := k.hom.toAlgebra
+  -- Compare the two pulled-back modules on `Spec Γ(Y, V)` using the affine charts.
+  let c : ((pullback g).obj M).restrict hV.fromSpec ≅
+      (pullback (Spec.map k)).obj (M.restrict hU.fromSpec) :=
+    (restrictFunctorIsoPullback hV.fromSpec).app _ ≪≫
+      (pullbackCompIsoOfCommSq ⟨(IsAffineOpen.SpecMap_appLE_fromSpec g hU hV hVU).symm⟩).app M ≪≫
+      (pullback (Spec.map k)).mapIso ((restrictFunctorIsoPullback hU.fromSpec).app M).symm
+  let eM : Γ(M, U) ≃ₗ[Γ(X, U)] moduleSpecΓFunctor.obj (M.restrict hU.fromSpec) :=
+    M.fromSpecSectionsEquiv hU
+  let eP : Γ((pullback g).obj M, V) ≃ₗ[Γ(Y, V)]
+      moduleSpecΓFunctor.obj (((pullback g).obj M).restrict hV.fromSpec) :=
+    ((pullback g).obj M).fromSpecSectionsEquiv hV
+  let eQ := ((moduleSpecΓFunctor (R := Γ(Y, V))).mapIso c).toLinearEquiv
+  let e := (ModuleCat.extendScalarsAlgebraMapIso (S := Γ(Y, V))
+    (moduleSpecΓFunctor.obj (M.restrict hU.fromSpec))).symm ≪≫
+      k.moduleSpecΓPullbackIso (M.restrict hU.fromSpec)
+  let eT : Γ(Y, V) ⊗[Γ(X, U)] moduleSpecΓFunctor.obj (M.restrict hU.fromSpec) ≃ₗ[Γ(Y, V)]
+      moduleSpecΓFunctor.obj ((pullback (Spec.map k)).obj (M.restrict hU.fromSpec)) :=
+    e.toLinearEquiv
+  -- Transport the affine tensor equivalence along the section and pullback comparisons.
+  -- Its unit-tensor formula is the chart pullback unit identity.
+  refine IsBaseChange.of_equiv ((eM.baseChange Γ(X, U) Γ(Y, V)).trans
+    (eT.trans (eQ.symm.trans eP.symm))) fun s ↦ ?_
+  rw [hφ]
   apply eP.injective
   apply eQ.injective
-  have hc : eQ (eP (Scheme.Hom.pullbackSectionsEquiv g M hU hV
-        ((1 : Γ(Y, g ⁻¹ᵁ U)) ⊗ₜ[Γ(X, U), (g.app U).hom] s))) =
-      e.toLinearEquiv ((1 : Γ(Y, g ⁻¹ᵁ U)) ⊗ₜ[Γ(X, U), (g.app U).hom] eM s) := by
-    dsimp only [Scheme.Hom.pullbackSectionsEquiv]
-    erw [LinearEquiv.trans_apply, LinearEquiv.trans_apply, LinearEquiv.trans_apply,
-      LinearEquiv.apply_symm_apply, LinearEquiv.apply_symm_apply,
-      LinearEquiv.baseChange_tmul]
-    rfl
-  have hu := (g.app U).moduleSpecΓPullback_app_one_tmul
-    (M.restrict hU.fromSpec) (eM s)
-  rw [← CommRingCat.Hom.moduleSpecΓPullbackIso_hom] at hu
-  have hu' := (Iso.toLinearEquiv_apply e
-    ((1 : Γ(Y, g ⁻¹ᵁ U)) ⊗ₜ[Γ(X, U), (g.app U).hom] eM s)).trans hu
-  refine hc.trans (hu'.trans ?_)
-  -- The section functor changes module structures but its underlying map is evaluation.
-  change ((pullbackPushforwardAdjunction (Spec.map (g.app U))).unit.app
-    (M.restrict hU.fromSpec)).app ⊤ (M.fromSpecSectionsEquiv hU s) =
-    (chartPullbackIso g M hU hV).hom.app ⊤
-      (((pullback g).obj M).fromSpecSectionsEquiv hV (Scheme.Hom.pullbackSections g M U s))
-  convert! (chartPullbackIso_unit g M hU hV s).symm using 1
-  erw [Scheme.Hom.pullbackSectionsLE_apply]
-  simp only [Scheme.Hom.pullbackSections_apply]
-  simp
-  rfl
-/-- The inverse affine comparison takes a pulled-back section to `1 ⊗ s`. -/
-lemma _root_.AlgebraicGeometry.Scheme.Hom.pullbackSectionsEquiv_symm_pullbackSections
+  simp only [LinearEquiv.trans_apply, LinearEquiv.apply_symm_apply, LinearEquiv.baseChange_tmul,
+    eQ, Iso.toLinearEquiv_apply, Functor.mapIso_hom, moduleSpecΓFunctor_map_apply]
+  -- The tensor equivalence is the linear equivalence of the module isomorphism `e`.
+  refine (Iso.toLinearEquiv_apply e ((1 : Γ(Y, V)) ⊗ₜ[Γ(X, U)] eM s)).trans ?_
+  simp only [e, Iso.trans_hom, Iso.symm_hom, ConcreteCategory.comp_apply,
+    CommRingCat.Hom.moduleSpecΓPullbackIso_hom]
+  rw [ModuleCat.extendScalarsAlgebraMapIso_inv_tmul]
+  refine (k.moduleSpecΓPullback_app_one_tmul (M.restrict hU.fromSpec) (eM s)).trans ?_
+  exact g.pullbackUnit_app_top_fromSpecSectionsEquiv M hU hV hVU s
+
+/-- The affine base-change equivalence for sections of the pullback along `g.appLE U V hVU`. -/
+def pullbackSectionsLELinearEquiv {U : X.Opens} (hU : IsAffineOpen U) {V : Y.Opens}
+    (hV : IsAffineOpen V) (hVU : V ≤ g ⁻¹ᵁ U) [Algebra Γ(X, U) Γ(Y, V)]
+    (hA : ∀ r, algebraMap Γ(X, U) Γ(Y, V) r = g.appLE U V hVU r) :
+    Γ(Y, V) ⊗[Γ(X, U)] Γ(M, U) ≃ₗ[Γ(Y, V)] Γ((pullback g).obj M, V) := by
+  let := Module.compHom Γ((pullback g).obj M, V) (algebraMap Γ(X, U) Γ(Y, V))
+  have : IsScalarTower Γ(X, U) Γ(Y, V) Γ((pullback g).obj M, V) :=
+    IsScalarTower.of_compHom _ _ _
+  exact (g.isBaseChange_pullbackSectionsLE M hU hV hVU hA
+    (g.pullbackSectionsLELinear M hVU hA)
+    (g.pullbackSectionsLELinear_apply M hVU hA)).equiv
+
+/-- The affine section equivalence sends a pure tensor to a scalar times a pulled-back section. -/
+@[simp] theorem pullbackSectionsLELinearEquiv_tmul {U : X.Opens} (hU : IsAffineOpen U)
+    {V : Y.Opens} (hV : IsAffineOpen V) (hVU : V ≤ g ⁻¹ᵁ U) [Algebra Γ(X, U) Γ(Y, V)]
+    (hA : ∀ r, algebraMap Γ(X, U) Γ(Y, V) r = g.appLE U V hVU r)
+    (a : Γ(Y, V)) (s : Γ(M, U)) :
+    g.pullbackSectionsLELinearEquiv M hU hV hVU hA (a ⊗ₜ[Γ(X, U)] s) =
+      a • g.pullbackSectionsLE M U V hVU s := by
+  let := Module.compHom Γ((pullback g).obj M, V) (algebraMap Γ(X, U) Γ(Y, V))
+  have : IsScalarTower Γ(X, U) Γ(Y, V) Γ((pullback g).obj M, V) :=
+    IsScalarTower.of_compHom _ _ _
+  rw [pullbackSectionsLELinearEquiv, IsBaseChange.equiv_tmul, pullbackSectionsLELinear_apply]
+
+/-- Over the whole inverse image, the affine equivalence sends `1 ⊗ s` to the pulled-back
+section. -/
+theorem pullbackSectionsLELinearEquiv_one_tmul {U : X.Opens} (hU : IsAffineOpen U)
+    (hV : IsAffineOpen (g ⁻¹ᵁ U)) [Algebra Γ(X, U) Γ(Y, g ⁻¹ᵁ U)]
+    (hA : ∀ r, algebraMap Γ(X, U) Γ(Y, g ⁻¹ᵁ U) r = g.appLE U (g ⁻¹ᵁ U) le_rfl r)
     (s : Γ(M, U)) :
-    (g.pullbackSectionsEquiv M hU hV).symm (g.pullbackSections M U s) =
-      (1 : Γ(Y, g ⁻¹ᵁ U)) ⊗ₜ[Γ(X, U), (g.app U).hom] s := by
-  have h := congrArg (g.pullbackSectionsEquiv M hU hV).symm
-    (g.pullbackSectionsEquiv_one_tmul M hU hV s)
-  erw [LinearEquiv.symm_apply_apply] at h
-  exact h.symm
-include hU hV in
+    g.pullbackSectionsLELinearEquiv M hU hV le_rfl hA (1 ⊗ₜ[Γ(X, U)] s) =
+      g.pullbackSections M U s := by
+  rw [pullbackSectionsLELinearEquiv_tmul, one_smul, pullbackSectionsLE_self]
+
+/-- The inverse affine section equivalence sends a pulled-back section to the tensor with one. -/
+@[simp] theorem pullbackSectionsLELinearEquiv_symm_pullbackSectionsLE {U : X.Opens}
+    (hU : IsAffineOpen U) {V : Y.Opens} (hV : IsAffineOpen V) (hVU : V ≤ g ⁻¹ᵁ U)
+    [Algebra Γ(X, U) Γ(Y, V)]
+    (hA : ∀ r, algebraMap Γ(X, U) Γ(Y, V) r = g.appLE U V hVU r) (s : Γ(M, U)) :
+    (g.pullbackSectionsLELinearEquiv M hU hV hVU hA).symm (g.pullbackSectionsLE M U V hVU s) =
+      (1 : Γ(Y, V)) ⊗ₜ[Γ(X, U)] s := by
+  let := Module.compHom Γ((pullback g).obj M, V) (algebraMap Γ(X, U) Γ(Y, V))
+  have : IsScalarTower Γ(X, U) Γ(Y, V) Γ((pullback g).obj M, V) :=
+    IsScalarTower.of_compHom _ _ _
+  rw [pullbackSectionsLELinearEquiv, ← pullbackSectionsLELinear_apply g M hVU hA s,
+    IsBaseChange.equiv_symm_apply]
+
+/-- On the full inverse image, the inverse affine section equivalence sends an ordinary
+pulled-back section to the tensor with one. -/
+@[simp] theorem pullbackSectionsLELinearEquiv_symm_pullbackSections {U : X.Opens}
+    (hU : IsAffineOpen U) (hV : IsAffineOpen (g ⁻¹ᵁ U)) [Algebra Γ(X, U) Γ(Y, g ⁻¹ᵁ U)]
+    (hA : ∀ r, algebraMap Γ(X, U) Γ(Y, g ⁻¹ᵁ U) r = g.appLE U (g ⁻¹ᵁ U) le_rfl r)
+    (s : Γ(M, U)) :
+    (g.pullbackSectionsLELinearEquiv M hU hV le_rfl hA).symm (g.pullbackSections M U s) =
+      (1 : Γ(Y, g ⁻¹ᵁ U)) ⊗ₜ[Γ(X, U)] s := by
+  rw [← pullbackSectionsLE_self]
+  exact g.pullbackSectionsLELinearEquiv_symm_pullbackSectionsLE M hU hV le_rfl hA s
+
 /-- If a single section `m₀` generates `Γ(U, M)` over `Γ(X, U)`, then its pullback generates
 `Γ(g⁻¹ U, g^* M)` over `Γ(Y, g⁻¹ U)`, when `U` and `g⁻¹ U` are affine. -/
-theorem _root_.AlgebraicGeometry.Scheme.Hom.span_singleton_pullbackSections_eq_top
+theorem span_singleton_pullbackSections_eq_top {U : X.Opens}
+    (hU : IsAffineOpen U) (hV : IsAffineOpen (g ⁻¹ᵁ U))
     {m₀ : Γ(M, U)} (h : Submodule.span Γ(X, U) {m₀} = ⊤) :
     Submodule.span Γ(Y, g ⁻¹ᵁ U) {g.pullbackSections M U m₀} = ⊤ := by
   -- The extension of scalars of the cyclic module `Γ(U, M)` is generated by `1 ⊗ m₀`.
+  let := (g.appLE U (g ⁻¹ᵁ U) le_rfl).hom.toAlgebra
+  let e := g.pullbackSectionsLELinearEquiv M hU hV le_rfl (fun _ ↦ rfl)
   refine eq_top_iff.mpr fun x _ ↦ Submodule.mem_span_singleton.mpr ?_
-  obtain ⟨y, rfl⟩ := (g.pullbackSectionsEquiv M hU hV).surjective x
-  obtain ⟨b, rfl⟩ := Submodule.mem_span_singleton.mp
-    ((ModuleCat.ExtendScalars.span_singleton_one_tmul_eq_top (g.app U).hom
-      (M := .of Γ(X, U) Γ(M, U)) h).ge (Submodule.mem_top (x := y)))
-  exact ⟨b, (((g.pullbackSectionsEquiv M hU hV).map_smul b _).trans
-    (congrArg (b • ·) (g.pullbackSectionsEquiv_one_tmul M hU hV m₀))).symm⟩
-end AlgebraicGeometry.Scheme.Modules
+  obtain ⟨y, rfl⟩ := e.surjective x
+  obtain ⟨b, rfl⟩ := TensorProduct.exists_eq_tmul_of_span_singleton_eq_top h y
+  rw [TensorProduct.tmul_eq_smul_one_tmul]
+  have he : e (1 ⊗ₜ m₀) = g.pullbackSections M U m₀ :=
+    g.pullbackSectionsLELinearEquiv_one_tmul M hU hV (fun _ ↦ rfl) m₀
+  exact ⟨b, ((e.map_smul b _).trans (congrArg (b • ·) he)).symm⟩
+end AlgebraicGeometry.Scheme.Hom
 namespace AlgebraicGeometry.Scheme.Hom
 
 /-- Over affine opens, a morphism out of a pulled-back module is bijective on sections if
@@ -350,25 +405,27 @@ theorem isBaseChange_pullbackSections [M.IsQuasicoherent]
   let : Algebra S Γ(Y, g ⁻¹ᵁ U) :=
     ((Y.baseRingToStructurePresheaf S).app (op (g ⁻¹ᵁ U))).hom.toAlgebra
   intro _ _ _ _ _ _
-  let : Algebra Γ(X, U) Γ(Y, g ⁻¹ᵁ U) := (g.app U).hom.toAlgebra
+  let : Algebra Γ(X, U) Γ(Y, g ⁻¹ᵁ U) := (g.appLE U _ le_rfl).hom.toAlgebra
   let : Algebra R Γ(Y, g ⁻¹ᵁ U) :=
     ((g.app U).hom.comp (algebraMap R Γ(X, U))).toAlgebra
-  have : IsScalarTower R Γ(X, U) Γ(Y, g ⁻¹ᵁ U) := .of_algebraMap_eq' rfl
+  have hA (r : Γ(X, U)) : algebraMap Γ(X, U) Γ(Y, g ⁻¹ᵁ U) r = g.app U r := by
+    rw [Scheme.Hom.algebraMap_appLE_self_toAlgebra]
+  have : IsScalarTower R Γ(X, U) Γ(Y, g ⁻¹ᵁ U) :=
+    g.isScalarTower_of_algebraMap_eq_app U hA
   have := Scheme.Modules.isScalarTower_baseRingToStructurePresheaf_app g U H.toCommSq
   have := IsScalarTower.to₁₃₄ R S Γ(Y, g ⁻¹ᵁ U) Γ((pullback g).obj M, g ⁻¹ᵁ U)
   have : Algebra.IsPushout R S Γ(X, U) Γ(Y, g ⁻¹ᵁ U) :=
-    CommRingCat.isPushout_iff_isPushout.mp
-      (Scheme.isPushout_baseRingToStructurePresheaf_of_isAffineOpen H hU)
+    H.algebraIsPushout_baseRingToStructurePresheaf_of_isAffineOpen hU hA
   have : IsAffineHom g := MorphismProperty.of_isPullback H.flip inferInstance
-  let e : Γ(Y, g ⁻¹ᵁ U) ⊗[Γ(X, U)] Γ(M, U) ≃ₗ[Γ(Y, g ⁻¹ᵁ U)]
-      Γ((pullback g).obj M, g ⁻¹ᵁ U) := g.pullbackSectionsEquiv M hU (hU.preimage g)
+  let e := g.pullbackSectionsLELinearEquiv M hU (hU.preimage g) le_rfl (fun _ ↦ rfl)
   refine IsBaseChange.of_equiv
     ((Algebra.IsPushout.cancelBaseChange R S Γ(X, U) Γ(Y, g ⁻¹ᵁ U) Γ(M, U)).symm.trans
       (e.restrictScalars S)) ?_
   intro s
   simp only [LinearEquiv.trans_apply, LinearEquiv.restrictScalars_apply,
     Algebra.IsPushout.cancelBaseChange_symm_tmul, map_one]
-  exact g.pullbackSectionsEquiv_one_tmul M hU (hU.preimage g) s
+  dsimp only [e]
+  rw [pullbackSectionsLELinearEquiv_one_tmul, pullbackSectionsBaseLinear_apply]
 /-- **Flat sections stay flat after base change.** If the sections of a quasi-coherent sheaf `M`
 over an affine open `U` of `X` form a flat `R`-module, then for every base change `Y = X ×_R S`
 along a ring map `R → S`, the sections of the pullback `g^* M` over `g⁻¹ U` form a flat
@@ -887,36 +944,6 @@ namespace AlgebraicGeometry.Scheme.Hom
 
 variable {X Y : Scheme.{u}} (g : Y ⟶ X) (M : X.Modules) [M.IsQuasicoherent]
 
-/-- **Base change of sections over affine opens inside the inverse image.** For affine opens `U`
-of `X` and `V ≤ g⁻¹ U` of `Y`, and `M` quasi-coherent, pulling back sections along `g` and
-restricting them to `V` exhibits `Γ(V, g^* M)` as the base change
-`Γ(Y, V) ⊗[Γ(X, U)] Γ(U, M)` along `g.appLE U V hVU`. Unlike `pullbackSectionsEquiv`, the inverse
-image `g⁻¹ U` need not be affine. The `Γ(X, U)`-algebra structure on `Γ(Y, V)`, which must be
-given by `g.appLE U V hVU`, the `Γ(X, U)`-module structure on `Γ(V, g^* M)` and the linear map
-are caller parameters. -/
-theorem isBaseChange_pullbackSectionsLE {U : X.Opens} (hU : IsAffineOpen U) {V : Y.Opens}
-    (hV : IsAffineOpen V) (hVU : V ≤ g ⁻¹ᵁ U) [Algebra Γ(X, U) Γ(Y, V)]
-    (hA : ∀ r, algebraMap Γ(X, U) Γ(Y, V) r = g.appLE U V hVU r)
-    [Module Γ(X, U) Γ((pullback g).obj M, V)]
-    [IsScalarTower Γ(X, U) Γ(Y, V) Γ((pullback g).obj M, V)]
-    (φ : Γ(M, U) →ₗ[Γ(X, U)] Γ((pullback g).obj M, V))
-    (hφ : ∀ s, φ s = g.pullbackSectionsLE M U V hVU s) : IsBaseChange Γ(Y, V) φ := by
-  obtain rfl : ‹Algebra Γ(X, U) Γ(Y, V)› = (g.appLE U V hVU).hom.toAlgebra :=
-    Algebra.algebra_ext _ _ hA
-  -- Apply the base change theorem for cartesian squares to the square with identity verticals.
-  -- Its statement lets the identities act on functions through `(𝟙 _).appLE`, so the two
-  -- corresponding scalar towers are supplied explicitly.
-  have h := @isBaseChange_pullbackSectionsLEBaseLinear _ _ _ _ _ _ _ g M _
-    (IsPullback.id_vert g) U hU V hV hVU U le_rfl hU V (by simpa using hVU) _ _ _
-    (@IsScalarTower.of_algebraMap_smul _ _ _ _ _
-      (Scheme.Hom.appLE (𝟙 X) U U le_rfl).hom.toAlgebra _ _
-      fun r s ↦ by rw [RingHom.algebraMap_toAlgebra, appLE_eq_id_of_eq_id rfl _ le_rfl]; rfl)
-    (@IsScalarTower.of_algebraMap_smul _ _ _ _ _
-      (Scheme.Hom.appLE (𝟙 Y) V V le_rfl).hom.toAlgebra _ _
-      fun r s ↦ by rw [RingHom.algebraMap_toAlgebra, appLE_eq_id_of_eq_id rfl _ le_rfl]; rfl) _
-  convert h using 1
-  exact LinearMap.ext hφ
-
 /-- Pullback of sections to affine opens `U` and `V ≤ g⁻¹ U` is injective whenever the scalar-unit
 map `m ↦ 1 ⊗ m` into `Γ(Y, V) ⊗[Γ(X, U)] Γ(M, U)` is injective. -/
 theorem pullbackSectionsLE_injective_of_tensorProduct_mk_injective
@@ -927,14 +954,10 @@ theorem pullbackSectionsLE_injective_of_tensorProduct_mk_injective
   let := Module.compHom Γ((pullback g).obj M, V) (algebraMap Γ(X, U) Γ(Y, V))
   have : IsScalarTower Γ(X, U) Γ(Y, V) Γ((pullback g).obj M, V) :=
     IsScalarTower.of_compHom _ _ _
-  let φ : Γ(M, U) →ₗ[Γ(X, U)] Γ((pullback g).obj M, V) :=
-    { toFun := g.pullbackSectionsLE M U V hVU
-      map_add' := map_add _
-      map_smul' r s := by
-        rw [RingHom.id_apply, (g.pullbackSectionsLE M U V hVU).map_smulₛₗ, ← hA r,
-          algebraMap_smul] }
-  have hφ := g.isBaseChange_pullbackSectionsLE M hU hV hVU hA φ (fun _ ↦ rfl)
-  exact (LinearMap.injective_iff_tensorProduct_mk_injective hφ.liftBaseChange_injective).mpr hinj
+  have hφ := g.isBaseChange_pullbackSectionsLE M hU hV hVU hA
+    (g.pullbackSectionsLELinear M hVU hA) (g.pullbackSectionsLELinear_apply M hVU hA)
+  simpa only [Function.Injective, pullbackSectionsLELinear_apply] using
+    (LinearMap.injective_iff_tensorProduct_mk_injective hφ.liftBaseChange_injective).mpr hinj
 
 -- Adapted from roed-math/TauCeti-w2-fresh, lookahead/StableReduction/relative-ampleness,
 -- commit efa6fc8f3735.
@@ -967,7 +990,7 @@ theorem pullbackSections_injective {U : X.Opens} (hU : IsAffineOpen U)
     (hV : IsAffineOpen (g ⁻¹ᵁ U)) (h : (g.app U).hom.FaithfullyFlat) :
     Function.Injective (g.pullbackSections M U) := by
   have hf : (g.appLE U (g ⁻¹ᵁ U) le_rfl).hom.FaithfullyFlat := by
-    simpa only [appLE_eq_app] using h
+    rwa [Scheme.Hom.appLE_eq_app]
   intro s t hst
   apply g.pullbackSectionsLE_injective M hU hV le_rfl hf
   rw [g.pullbackSectionsLE_self M U s, g.pullbackSectionsLE_self M U t, hst]
@@ -1006,17 +1029,17 @@ theorem isBaseChange_app_pullbackSectionsLE_of_isIso {N : Y.Modules}
   let : Module Γ(X, U) Γ((pullback g).obj M, V) := Module.compHom _ (algebraMap Γ(X, U) Γ(Y, V))
   have : IsScalarTower Γ(X, U) Γ(Y, V) Γ((pullback g).obj M, V) :=
     .of_algebraMap_smul fun _ _ ↦ rfl
-  let ψ : Γ(M, U) →ₗ[Γ(X, U)] Γ((pullback g).obj M, V) :=
-    { toFun := g.pullbackSectionsLE M U V hVU
-      map_add' := map_add _
-      map_smul' r s := ((g.pullbackSectionsLE M U V hVU).map_smulₛₗ r s).trans
-        (congrArg (· • _) (hA r).symm) }
+  let ψ := g.pullbackSectionsLELinear M hVU hA
   let e : Γ((pullback g).obj M, V) ≃ₗ[Γ(Y, V)] Γ(N, V) :=
     LinearEquiv.ofBijective (α.appₗ V)
       (by rw [Scheme.Modules.Hom.coe_appₗ]; exact ConcreteCategory.bijective_of_isIso (α.app V))
   exact (IsBaseChange.iff_of_equiv_comm (.refl _ _) e
-    (LinearMap.ext fun s ↦ (hφ s).trans (Scheme.Modules.Hom.appₗ_apply α V _).symm)).mp
-    (g.isBaseChange_pullbackSectionsLE M hU hV hVU hA ψ fun _ ↦ rfl)
+    (LinearMap.ext fun s ↦ by
+      simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.refl_apply,
+        LinearEquiv.restrictScalars_apply, ψ, pullbackSectionsLELinear_apply]
+      exact (hφ s).trans (Scheme.Modules.Hom.appₗ_apply α V _).symm)).mp
+    (g.isBaseChange_pullbackSectionsLE M hU hV hVU hA ψ
+      (g.pullbackSectionsLELinear_apply M hVU hA))
 
 end AlgebraicGeometry.Scheme.Hom
 

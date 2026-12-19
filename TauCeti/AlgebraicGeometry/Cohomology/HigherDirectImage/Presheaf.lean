@@ -28,9 +28,9 @@ quasi-coherence.
 The comparison with sheafification is natural in the coefficient module, and so is the
 resulting map from the presheaf to `Rⁿ f_* M` (`higherDirectImagePresheafToSheaf`); maps out of
 `Rⁿ f_* M` are determined by their restrictions along it
-(`higherDirectImagePresheafToSheaf_hom_ext`). In degree
-zero the presheaf is the underlying presheaf of the ordinary direct image. The
-comparison with cohomology is natural in coefficient modules
+(`higherDirectImagePresheafToSheaf_hom_ext`). See `HigherDirectImage/Zero.lean` for the
+comparison with the ordinary direct image in degree zero. The comparison with cohomology
+is natural in coefficient modules
 (`higherDirectImagePresheafToPresheafIso_naturality`) and uses the flasque abelian
 resolution underlying an injective resolution of modules.
 
@@ -41,7 +41,7 @@ resolution underlying an injective resolution of modules.
 
 public section
 
-open CategoryTheory Limits TopologicalSpace AlgebraicGeometry Functor
+open CategoryTheory Limits TopologicalSpace AlgebraicGeometry Functor Opposite
 
 universe u
 
@@ -62,14 +62,27 @@ abbrev higherDirectImagePresheaf (n : ℕ) :
     (Scheme.Modules.pushforward f ⋙ Scheme.Modules.toPresheafOfModules Y)
   (Scheme.Modules.pushforward f ⋙ Scheme.Modules.toPresheafOfModules Y).rightDerived n
 
-/-- In degree zero the module cohomology presheaf is the underlying presheaf of
-the ordinary pushforward. -/
-def higherDirectImagePresheafZeroIso :
-    f.higherDirectImagePresheaf 0 ≅
-      Scheme.Modules.pushforward f ⋙ Scheme.Modules.toPresheafOfModules Y :=
-  letI := Functor.additive_of_preserves_binary_products
-    (Scheme.Modules.pushforward f ⋙ Scheme.Modules.toPresheafOfModules Y)
-  (Scheme.Modules.pushforward f ⋙ Scheme.Modules.toPresheafOfModules Y).rightDerivedZeroIsoSelf
+private def pushforwardToPresheafSheafificationIso :
+    (Scheme.Modules.pushforward f ⋙ Scheme.Modules.toPresheafOfModules Y) ⋙
+      PresheafOfModules.sheafification (𝟙 Y.ringCatSheaf.obj) ≅
+      (𝟭 X.Modules) ⋙ Scheme.Modules.pushforward f :=
+  let ε := asIso (PresheafOfModules.sheafificationAdjunction (𝟙 Y.ringCatSheaf.obj)).counit
+  Functor.associator _ _ _ ≪≫ Functor.isoWhiskerLeft _ ε ≪≫
+    Functor.rightUnitor _ ≪≫ (Functor.leftUnitor _).symm
+
+private lemma pushforwardToPresheafSheafificationIso_hom_app (M : X.Modules) :
+    (pushforwardToPresheafSheafificationIso f).hom.app M =
+      (PresheafOfModules.sheafificationAdjunction (𝟙 Y.ringCatSheaf.obj)).counit.app
+        ((Scheme.Modules.pushforward f).obj M) := by
+  let P := Scheme.Modules.pushforward f
+  let adj := PresheafOfModules.sheafificationAdjunction (𝟙 Y.ringCatSheaf.obj)
+  let ε := asIso adj.counit
+  have hW : (P.isoWhiskerLeft ε).hom.app M = adj.counit.app (P.obj M) :=
+    congrArg (fun t ↦ t.app M) (Functor.isoWhiskerLeft_hom P ε)
+  dsimp only [pushforwardToPresheafSheafificationIso, Iso.trans_hom, NatTrans.comp_app,
+    Functor.associator_hom_app, Functor.rightUnitor_hom_app, Iso.symm_hom,
+    Functor.leftUnitor_inv_app]
+  exact (Category.id_comp _).trans ((Category.comp_id _).trans hW)
 
 /-- Sheafifying the module cohomology presheaf recovers the higher direct image,
 naturally in the coefficient module, including its `𝒪_Y`-module structure. -/
@@ -85,14 +98,42 @@ def higherDirectImagePresheafSheafificationIso (n : ℕ) :
     (PresheafOfModules.sheafification (𝟙 Y.ringCatSheaf.obj)).additive_of_preserves_binary_products
   letI : a.PreservesHomology := inferInstanceAs
     ((PresheafOfModules.sheafification (𝟙 Y.ringCatSheaf.obj)).PreservesHomology)
-  let ε := asIso (PresheafOfModules.sheafificationAdjunction
-    (𝟙 Y.ringCatSheaf.obj)).counit
   exact Functor.rightDerivedCompIso
     (Scheme.Modules.pushforward f ⋙ Scheme.Modules.toPresheafOfModules Y) a
     (𝟭 X.Modules) (Scheme.Modules.pushforward f)
-    (Functor.associator _ _ _ ≪≫ Functor.isoWhiskerLeft _ ε ≪≫
-      Functor.rightUnitor _ ≪≫ (Functor.leftUnitor _).symm) n ≪≫
+    (pushforwardToPresheafSheafificationIso f) n ≪≫
     Functor.leftUnitor _
+
+/-- In degree zero, the sheafification comparison sends the canonical derived map
+to the canonical derived map on sheaves via the sheafification counit. -/
+theorem map_toRightDerivedZero_comp_higherDirectImagePresheafSheafificationIso_hom (M : X.Modules) :
+    let P := Scheme.Modules.pushforward f
+    let F := P ⋙ Scheme.Modules.toPresheafOfModules Y
+    let adj := PresheafOfModules.sheafificationAdjunction (𝟙 Y.ringCatSheaf.obj)
+    let a : Y.PresheafOfModules ⥤ Y.Modules :=
+      PresheafOfModules.sheafification (𝟙 Y.ringCatSheaf.obj)
+    let : P.Additive := P.additive_of_preserves_binary_products
+    let : F.Additive := F.additive_of_preserves_binary_products
+    a.map (F.toRightDerivedZero.app M) ≫
+      (f.higherDirectImagePresheafSheafificationIso 0).hom.app M =
+        adj.counit.app (P.obj M) ≫ P.toRightDerivedZero.app M := by
+  dsimp only
+  let P := Scheme.Modules.pushforward f
+  let F := P ⋙ Scheme.Modules.toPresheafOfModules Y
+  let a : Y.PresheafOfModules ⥤ Y.Modules :=
+    PresheafOfModules.sheafification (𝟙 Y.ringCatSheaf.obj)
+  let : P.Additive := P.additive_of_preserves_binary_products
+  let : F.Additive := F.additive_of_preserves_binary_products
+  let : a.Additive :=
+    (PresheafOfModules.sheafification (𝟙 Y.ringCatSheaf.obj)).additive_of_preserves_binary_products
+  let : a.PreservesHomology := inferInstanceAs
+    ((PresheafOfModules.sheafification (𝟙 Y.ringCatSheaf.obj)).PreservesHomology)
+  have h0 := F.map_toRightDerivedZero_app_comp_rightDerivedCompIso_hom_app a (𝟭 X.Modules) P
+    (pushforwardToPresheafSheafificationIso f) M
+  simp only [higherDirectImagePresheafSheafificationIso, Iso.trans_hom, NatTrans.comp_app,
+    Functor.leftUnitor_hom_app]
+  exact h0.trans (congrArg (· ≫ P.toRightDerivedZero.app M)
+    (pushforwardToPresheafSheafificationIso_hom_app f M))
 
 /-- The map from the presheaf of modules `V ↦ Hⁿ(f⁻¹ V, M)` to its sheafification `Rⁿ f_* M`,
 natural in `M`. -/
@@ -134,11 +175,9 @@ theorem higherDirectImagePresheafToSheaf_mem_W (q : ℕ) (M : X.Modules) :
 `V ↦ Hⁿ(f⁻¹ V, M)` along `higherDirectImagePresheafToSheaf`. -/
 lemma higherDirectImagePresheafToSheaf_hom_ext {n : ℕ} {M : X.Modules} {S : Y.Modules}
     {α β : (f.higherDirectImage n).obj M ⟶ S}
-    (h : (f.higherDirectImagePresheafToSheaf n).app M ≫
-        (SheafOfModules.forget _ ⋙ PresheafOfModules.restrictScalars (𝟙 Y.ringCatSheaf.obj)).map α =
-      (f.higherDirectImagePresheafToSheaf n).app M ≫
-        (SheafOfModules.forget _ ⋙ PresheafOfModules.restrictScalars (𝟙 Y.ringCatSheaf.obj)).map
-          β) :
+    (h : ∀ (U : Y.Opens) (s : ((f.higherDirectImagePresheaf n).obj M).obj (.op U)),
+      α.app U (((f.higherDirectImagePresheafToSheaf n).app M).app (.op U) s) =
+        β.app U (((f.higherDirectImagePresheafToSheaf n).app M).app (.op U) s)) :
     α = β := by
   let adj := PresheafOfModules.sheafificationAdjunction (𝟙 Y.ringCatSheaf.obj)
   -- Transposing `e ≫ γ` along the sheafification adjunction gives the restriction of `γ`.
@@ -152,8 +191,12 @@ lemma higherDirectImagePresheafToSheaf_hom_ext {n : ℕ} {M : X.Modules} {S : Y.
     (adj.homEquiv_unit _ _ _).trans ((congrArg _ (Functor.map_comp _ _ _)).trans
       ((Category.assoc _ _ _).symm.trans
         (congrArg (· ≫ _) (f.higherDirectImagePresheafToSheaf_app n M).symm)))
-  exact (cancel_epi ((f.higherDirectImagePresheafSheafificationIso n).hom.app M)).mp
-    ((adj.homEquiv _ _).injective ((key α).trans (h.trans (key β).symm)))
+  apply (cancel_epi ((f.higherDirectImagePresheafSheafificationIso n).hom.app M)).mp
+  apply (adj.homEquiv _ _).injective
+  refine (key α).trans (Eq.trans ?_ (key β).symm)
+  ext ⟨U⟩ s
+  simp only [PresheafOfModules.comp_app, ConcreteCategory.comp_apply]
+  exact h U s
 
 /-- Forgetting the module structure of the module cohomology presheaf gives the
 usual cohomology presheaf `U ↦ Hⁿ(f⁻¹ U, M)`. This comparison respects restriction
@@ -234,6 +277,138 @@ lemma higherDirectImagePresheafToPresheafIso_def (M : X.Modules) (n : ℕ) :
         ((whiskeringLeft Y.Opensᵒᵖ X.Opensᵒᵖ AddCommGrpCat.{u}).obj (Opens.map f.base).op).mapIso
           ((injectiveResolution M).cohomologyPresheafIso n) :=
   (rfl)
+
+/-- The complex `f_* P` of presheaves of modules on `Y`, for the chosen injective resolution `P` of
+`M`, whose homology is the presheaf `V ↦ Hⁿ(f⁻¹ V, M)`. -/
+private abbrev modComplex (M : X.Modules) : CochainComplex Y.PresheafOfModules ℕ :=
+  ((Modules.pushforward f ⋙ Modules.toPresheafOfModules Y).mapHomologicalComplex _).obj
+    (injectiveResolution M).cocomplex
+
+/-- The complex of abelian presheaves underlying the chosen injective resolution of `M`. -/
+private abbrev abComplex (M : X.Modules) : CochainComplex (X.Opensᵒᵖ ⥤ AddCommGrpCat.{u}) ℕ :=
+  ((sheafToPresheaf _ AddCommGrpCat.{u}).mapHomologicalComplex _).obj
+    (((toSheaf X).mapHomologicalComplex _).obj (injectiveResolution M).cocomplex)
+
+/-- Precomposition with taking preimages under `f`. -/
+private abbrev preimageWhisker :
+    (X.Opensᵒᵖ ⥤ AddCommGrpCat.{u}) ⥤ (Y.Opensᵒᵖ ⥤ AddCommGrpCat.{u}) :=
+  (whiskeringLeft Y.Opensᵒᵖ X.Opensᵒᵖ AddCommGrpCat.{u}).obj (Opens.map f.base).op
+
+/-- The cycles of `f_* P`, without their scalars, are the cycles of `P` on preimages. -/
+private abbrev cyclesComparison (M : X.Modules) (n : ℕ) :
+    (PresheafOfModules.toPresheaf Y.ringCatSheaf.obj).obj ((modComplex f M).cycles n) ⟶
+      (preimageWhisker f).obj ((abComplex M).cycles n) :=
+  (((modComplex f M).sc n).mapCyclesIso (PresheafOfModules.toPresheaf Y.ringCatSheaf.obj)).inv ≫
+    HomologicalComplex.cyclesMap
+      ((pushforwardSectionsComplexIso f).hom.app (injectiveResolution M).cocomplex) n ≫
+    (((abComplex M).sc n).mapCyclesIso (preimageWhisker f)).hom
+
+/-- On homology classes, the comparison with cohomology is the class of the corresponding cycle of
+the resolution. -/
+private lemma homologyπ_comp_higherDirectImagePresheafToPresheafIso_hom (M : X.Modules) (n : ℕ) :
+    letI := Functor.additive_of_preserves_binary_products
+      (Modules.pushforward f ⋙ Modules.toPresheafOfModules Y)
+    (PresheafOfModules.toPresheaf Y.ringCatSheaf.obj).map ((modComplex f M).homologyπ n) ≫
+      (PresheafOfModules.toPresheaf Y.ringCatSheaf.obj).map
+        ((injectiveResolution M).isoRightDerivedObj
+          (Modules.pushforward f ⋙ Modules.toPresheafOfModules Y) n).inv ≫
+      (f.higherDirectImagePresheafToPresheafIso M n).hom =
+    cyclesComparison f M n ≫ (preimageWhisker f).map
+      ((abComplex M).homologyπ n ≫ ((injectiveResolution M).cohomologyPresheafIso n).hom) := by
+  let := Functor.additive_of_preserves_binary_products
+      (Modules.pushforward f ⋙ Modules.toPresheafOfModules Y)
+  let t := PresheafOfModules.toPresheaf Y.ringCatSheaf.obj
+  let Kmod := modComplex f M
+  let W := preimageWhisker f
+  have hG : t.map ((injectiveResolution M).isoRightDerivedObj
+      (Modules.pushforward f ⋙ Modules.toPresheafOfModules Y) n).inv ≫
+      (f.higherDirectImagePresheafToPresheafIso M n).hom =
+      (t.mapHomologicalComplexCompHomologyFunctorIso _ n).inv.app Kmod ≫
+      (HomologicalComplex.homologyFunctor _ _ n).map
+        ((pushforwardSectionsComplexIso f).hom.app (injectiveResolution M).cocomplex) ≫
+      (W.mapHomologicalComplexCompHomologyFunctorIso _ n).hom.app _ ≫
+      W.map ((injectiveResolution M).cohomologyPresheafIso n).hom := by
+    rw [higherDirectImagePresheafToPresheafIso_def]
+    simp only [Iso.trans_hom, Iso.app_hom, Iso.symm_hom, Functor.mapIso_hom]
+    rw [← Category.assoc, ← Functor.map_comp, Iso.inv_hom_id]
+    exact (congrArg (· ≫ _) (t.map_id _)).trans (Category.id_comp _)
+  rw [hG, t.map_homologyπ_comp_mapHomologicalComplexCompHomologyFunctorIso_inv_app_assoc]
+  -- `pushforwardSectionsComplexIso` relates `t` applied to `f_* P` and `W` applied to `P` only up
+  -- to unfolding `mapHomologicalComplex`, so the naturality rewrites need `erw`; the final `rfl`
+  -- unfolds the abbreviation `cyclesComparison`.
+  erw [HomologicalComplex.homologyπ_naturality_assoc,
+    W.homologyπ_comp_mapHomologicalComplexCompHomologyFunctorIso_hom_app_assoc]
+  rw [Functor.map_comp]
+  rfl
+
+/-- On cycles, the comparison of cycles followed by the inclusion of cycles of `P` is the inclusion
+of cycles of `f_* P`. -/
+private lemma cyclesComparison_comp_iCycles (M : X.Modules) (n : ℕ) :
+    cyclesComparison f M n ≫ (preimageWhisker f).map ((abComplex M).iCycles n) =
+      (PresheafOfModules.toPresheaf Y.ringCatSheaf.obj).map ((modComplex f M).iCycles n) := by
+  let t := PresheafOfModules.toPresheaf Y.ringCatSheaf.obj
+  let Kmod := modComplex f M
+  let Kab := abComplex M
+  let W := preimageWhisker f
+  have b2 : HomologicalComplex.cyclesMap
+        ((pushforwardSectionsComplexIso f).hom.app (injectiveResolution M).cocomplex) n ≫
+        ((W.mapHomologicalComplex _).obj Kab).iCycles n =
+      ((t.mapHomologicalComplex _).obj Kmod).iCycles n :=
+    (HomologicalComplex.cyclesMap_i _ n).trans
+      ((congrArg (_ ≫ ·) (pushforwardSectionsComplexIso_hom_app_f f _ n)).trans
+        (Category.comp_id _))
+  -- Reassociate and apply `mapCyclesIso_hom_comp_map_iCycles`, `b2` and
+  -- `mapCyclesIso_inv_comp_iCycles`. The objects between
+  -- the factors agree only up to unfolding `mapHomologicalComplex` (the cycles of `t` applied to
+  -- `f_* P` versus `W` applied to `P`), so `rw [Category.assoc]` fails with a motive type error and
+  -- the chain is built by hand.
+  refine (Category.assoc _ _ _).trans ((congrArg (_ ≫ ·) ((Category.assoc _ _ _).trans
+    (congrArg (_ ≫ ·) (W.mapCyclesIso_hom_comp_map_iCycles _ n Kab)))).trans ?_)
+  exact (congrArg (((Kmod.sc n).mapCyclesIso t).inv ≫ ·) b2).trans
+    (t.mapCyclesIso_inv_comp_iCycles _ n Kmod)
+
+/-- **Classes of cycles.** Let `P` be the injective resolution of `M` used to construct the presheaf
+`V ↦ Hⁿ(f⁻¹ V, M)`, so that its sections over `V` are the homology of the complex `Γ(f⁻¹ V, P)`.
+The comparison with cohomology sends the homology class of a cycle `s ∈ Γ(f⁻¹ V, Pⁿ)` to the class
+of `s` in `Hⁿ(f⁻¹ V, M)` (`CategoryTheory.Sheaf.H'.resolutionClass`). -/
+lemma higherDirectImagePresheafToPresheafIso_hom_app_homologyπ (M : X.Modules) (n : ℕ)
+    (V : Y.Opens)
+    (z : ((((Modules.pushforward f ⋙ Modules.toPresheafOfModules Y).mapHomologicalComplex
+        _).obj (injectiveResolution M).cocomplex).cycles n).obj (.op V)) :
+    letI := Functor.additive_of_preserves_binary_products
+      (Modules.pushforward f ⋙ Modules.toPresheafOfModules Y)
+    (f.higherDirectImagePresheafToPresheafIso M n).hom.app (.op V)
+        (((injectiveResolution M).isoRightDerivedObj
+          (Modules.pushforward f ⋙ Modules.toPresheafOfModules Y) n).inv.app (.op V)
+          (((((Modules.pushforward f ⋙ Modules.toPresheafOfModules Y).mapHomologicalComplex
+            _).obj (injectiveResolution M).cocomplex).homologyπ n).app (.op V) z)) =
+      CategoryTheory.Sheaf.H'.resolutionClass
+        (K := ((toSheaf X).mapHomologicalComplex _).obj (injectiveResolution M).cocomplex)
+        ((toSheaf X).map ((injectiveResolution M).ι.f 0))
+        (CochainComplex.map_augmentation_comp_d (toSheaf X)
+          (injectiveResolution M).ι_f_zero_comp_complex_d)
+        (CochainComplex.map_augmentation_exact (toSheaf X) (injectiveResolution M).exact₀)
+        (CochainComplex.map_exactAt_succ (toSheaf X) (injectiveResolution M).cocomplex_exactAt_succ)
+        (f ⁻¹ᵁ V)
+        (((((Modules.pushforward f ⋙ Modules.toPresheafOfModules Y).mapHomologicalComplex
+          _).obj (injectiveResolution M).cocomplex).iCycles n).app (.op V) z) (by
+          have h := ConcreteCategory.congr_hom
+            (congrArg (fun φ ↦ PresheafOfModules.Hom.app φ (.op V))
+            ((((Modules.pushforward f ⋙ Modules.toPresheafOfModules Y).mapHomologicalComplex
+              _).obj (injectiveResolution M).cocomplex).iCycles_d n (n + 1))) z
+          exact h) := by
+  have e1 := ConcreteCategory.congr_hom
+    (NatTrans.congr_app (homologyπ_comp_higherDirectImagePresheafToPresheafIso_hom f M n) (op V)) z
+  have e2 := ConcreteCategory.congr_hom
+    (NatTrans.congr_app (cyclesComparison_comp_iCycles f M n) (op V)) z
+  simp only [NatTrans.comp_app] at e1 e2
+  -- The middle `rfl` only splits the composite `W.map (homologyπ ≫ cohomologyPresheafIso.hom)`
+  -- evaluated at `op V`, which is evaluation at `op (f ⁻¹ᵁ V)`, into its two factors.
+  refine e1.trans (Eq.trans (b := ((injectiveResolution M).cohomologyPresheafIso n).hom.app
+    (op (f ⁻¹ᵁ V)) (((abComplex M).homologyπ n).app (op (f ⁻¹ᵁ V))
+      ((cyclesComparison f M n).app (op V) z))) rfl ?_)
+  rw [(injectiveResolution M).cohomologyPresheafIso_hom_app_homologyπ_apply]
+  congr 1
 
 /-- The identification of `V ↦ Hⁿ(f⁻¹ V, M)` with cohomology is natural in `M`, on elements. -/
 lemma higherDirectImagePresheafToPresheafIso_hom_app_map {M N : X.Modules} (φ : M ⟶ N)

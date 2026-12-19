@@ -7,6 +7,7 @@ module
 
 public import Mathlib.AlgebraicGeometry.Modules.Sheaf
 public import Mathlib.AlgebraicGeometry.Morphisms.Flat
+public import TauCeti.AlgebraicGeometry.Scheme.Opens
 
 /-!
 # Global-functions actions on sheaves of modules
@@ -37,8 +38,8 @@ actions on coordinate rings; over a fixed base `Spec R`,
 `Scheme.Modules.isScalarTower_baseRingToStructurePresheaf_appLE` gives the scalar tower
 `R → Γ(Y, V) → Γ(X, U)` for opens `U ≤ f⁻¹ V`. For a cartesian square and an affine open,
 `Scheme.isPushout_baseRingToStructurePresheaf_of_isAffineOpen` and
-`Scheme.algebraIsPushout_baseRingToStructurePresheaf_of_isAffineOpen` identify those rings as the
-pushout over the original base rings.
+`IsPullback.algebraIsPushout_baseRingToStructurePresheaf_of_isAffineOpen` identify those rings as
+the pushout over the original base rings.
 
 For a scheme `X` over `Spec k`, `Scheme.algebraOfOver` makes the sections of the structure
 sheaf over each open a `k`-algebra through `Scheme.baseRingToStructurePresheaf`, compatibly with
@@ -619,33 +620,55 @@ variable {R S : Type u} [CommRing R] [CommRing S] [Algebra R S]
   {X Y : Scheme.{u}} [X.Over (Spec (.of R))] [Y.Over (Spec (.of S))]
   {g : Y ⟶ X}
 
+/-- Pullback on the full inverse image makes the source coordinate ring an intermediate
+algebra for the composed base-ring map. The algebra on the inverse-image ring may be
+presented using either `app` or `appLE`. -/
+theorem _root_.AlgebraicGeometry.Scheme.Hom.isScalarTower_of_algebraMap_eq_app
+    {R : Type u} [CommRing R] {X Y : Scheme.{u}} (g : Y ⟶ X) (U : X.Opens)
+    [Algebra R Γ(X, U)] [Algebra Γ(X, U) Γ(Y, g ⁻¹ᵁ U)]
+    (hA : ∀ r, algebraMap Γ(X, U) Γ(Y, g ⁻¹ᵁ U) r = g.app U r) :
+    letI : Algebra R Γ(Y, g ⁻¹ᵁ U) :=
+      ((g.app U).hom.comp (algebraMap R Γ(X, U))).toAlgebra
+    IsScalarTower R Γ(X, U) Γ(Y, g ⁻¹ᵁ U) := by
+  let : Algebra R Γ(Y, g ⁻¹ᵁ U) :=
+    ((g.app U).hom.comp (algebraMap R Γ(X, U))).toAlgebra
+  exact IsScalarTower.of_algebraMap_eq fun r ↦ (hA (algebraMap R Γ(X, U) r)).symm
+
 /-- In a cartesian square over affine bases, the coordinate rings of an affine open `U` and its
-inverse image `g⁻¹ U` form an algebra pushout `Algebra.IsPushout R S Γ(X, U) Γ(Y, g ⁻¹ᵁ U)`. -/
-theorem algebraIsPushout_baseRingToStructurePresheaf_of_isAffineOpen
+inverse image `g⁻¹ U` form an algebra pushout. The coordinate-ring algebra may use either
+presentation of the pullback map on sections. -/
+theorem
+    _root_.CategoryTheory.IsPullback.algebraIsPushout_baseRingToStructurePresheaf_of_isAffineOpen
     (H : IsPullback g (Y ↘ Spec (.of S)) (X ↘ Spec (.of R))
       (Spec.map (CommRingCat.ofHom (algebraMap R S))))
-    {U : X.Opens} (hU : IsAffineOpen U) :
+    {U : X.Opens} (hU : IsAffineOpen U)
+    [A : Algebra Γ(X, U) Γ(Y, g ⁻¹ᵁ U)]
+    (hA : ∀ r, algebraMap Γ(X, U) Γ(Y, g ⁻¹ᵁ U) r = g.app U r) :
     letI : Algebra R Γ(X, U) := ((X.baseRingToStructurePresheaf R).app (op U)).hom.toAlgebra
     letI : Algebra S Γ(Y, g ⁻¹ᵁ U) :=
       ((Y.baseRingToStructurePresheaf S).app (op (g ⁻¹ᵁ U))).hom.toAlgebra
-    letI : Algebra Γ(X, U) Γ(Y, g ⁻¹ᵁ U) := (g.app U).hom.toAlgebra
     letI : Algebra R Γ(Y, g ⁻¹ᵁ U) :=
       ((g.app U).hom.comp (algebraMap R Γ(X, U))).toAlgebra
-    haveI : IsScalarTower R Γ(X, U) Γ(Y, g ⁻¹ᵁ U) := .of_algebraMap_eq' rfl
+    haveI : IsScalarTower R Γ(X, U) Γ(Y, g ⁻¹ᵁ U) :=
+      g.isScalarTower_of_algebraMap_eq_app U hA
     haveI : IsScalarTower R S Γ(Y, g ⁻¹ᵁ U) :=
       Scheme.Modules.isScalarTower_baseRingToStructurePresheaf_app g U H.toCommSq
     Algebra.IsPushout R S Γ(X, U) Γ(Y, g ⁻¹ᵁ U) := by
   let : Algebra R Γ(X, U) := ((X.baseRingToStructurePresheaf R).app (op U)).hom.toAlgebra
   let : Algebra S Γ(Y, g ⁻¹ᵁ U) :=
     ((Y.baseRingToStructurePresheaf S).app (op (g ⁻¹ᵁ U))).hom.toAlgebra
-  let : Algebra Γ(X, U) Γ(Y, g ⁻¹ᵁ U) := (g.app U).hom.toAlgebra
   let : Algebra R Γ(Y, g ⁻¹ᵁ U) :=
     ((g.app U).hom.comp (algebraMap R Γ(X, U))).toAlgebra
-  have : IsScalarTower R Γ(X, U) Γ(Y, g ⁻¹ᵁ U) := .of_algebraMap_eq' rfl
+  have : IsScalarTower R Γ(X, U) Γ(Y, g ⁻¹ᵁ U) :=
+    g.isScalarTower_of_algebraMap_eq_app U hA
   have : IsScalarTower R S Γ(Y, g ⁻¹ᵁ U) :=
     Scheme.Modules.isScalarTower_baseRingToStructurePresheaf_app g U H.toCommSq
-  exact CommRingCat.isPushout_iff_isPushout.mp
-    (isPushout_baseRingToStructurePresheaf_of_isAffineOpen H hU)
+  have hRing : CommRingCat.ofHom (algebraMap Γ(X, U) Γ(Y, g ⁻¹ᵁ U)) = g.app U := by
+    ext r
+    exact hA r
+  apply CommRingCat.isPushout_iff_isPushout.mp
+  rw [hRing]
+  exact Scheme.isPushout_baseRingToStructurePresheaf_of_isAffineOpen H hU
 
 end AlgebraicGeometry.Scheme
 

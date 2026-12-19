@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.Modules.Pullback.Basic
 public import TauCeti.AlgebraicGeometry.Modules.Sections
 import TauCeti.AlgebraicGeometry.Modules.Sheaf
+import TauCeti.Algebra.Module.LinearMap.CompHom
 
 /-!
 # Pullback of local sections
@@ -226,6 +227,24 @@ lemma pullbackSectionsLE_apply (s : Γ(M, U)) :
     pullbackSectionsLE g M U V hV s =
       ((pullback g).obj M).presheaf.map (homOfLE hV).op (g.pullbackSections M U s) :=
   (rfl)
+/-- Pullback of sections to an open `V` over `U`, as a linear map over `Γ(X, U)`.
+The algebra on `Γ(Y, V)` has to be the one induced by `g.appLE U V hVU`. -/
+def pullbackSectionsLELinear {U : X.Opens} {V : Y.Opens} (hVU : V ≤ g ⁻¹ᵁ U)
+    [Algebra Γ(X, U) Γ(Y, V)] (hA : ∀ r, algebraMap Γ(X, U) Γ(Y, V) r = g.appLE U V hVU r)
+    [Module Γ(X, U) Γ((pullback g).obj M, V)]
+    [IsScalarTower Γ(X, U) Γ(Y, V) Γ((pullback g).obj M, V)] :
+    Γ(M, U) →ₗ[Γ(X, U)] Γ((pullback g).obj M, V) :=
+  (g.pullbackSectionsLE M U V hVU).toLinearMapOfCompHom
+    (fun r m ↦ by rw [← hA r, algebraMap_smul])
+
+/-- The linear pullback of a section is the underlying pullback of that section. -/
+@[simp] theorem pullbackSectionsLELinear_apply {U : X.Opens} {V : Y.Opens} (hVU : V ≤ g ⁻¹ᵁ U)
+    [Algebra Γ(X, U) Γ(Y, V)] (hA : ∀ r, algebraMap Γ(X, U) Γ(Y, V) r = g.appLE U V hVU r)
+    [Module Γ(X, U) Γ((pullback g).obj M, V)]
+    [IsScalarTower Γ(X, U) Γ(Y, V) Γ((pullback g).obj M, V)] (s : Γ(M, U)) :
+    g.pullbackSectionsLELinear M hVU hA s = g.pullbackSectionsLE M U V hVU s := by
+  simp [pullbackSectionsLELinear]
+
 /-- Pullback to a smaller open commutes with restriction of the section in the target. -/
 lemma pullbackSectionsLE_map {U' : X.Opens} (i : U' ⟶ U) (hV' : V ≤ g ⁻¹ᵁ U') (s : Γ(M, U)) :
     pullbackSectionsLE g M U' V hV' (M.presheaf.map i.op s) = pullbackSectionsLE g M U V hV s := by

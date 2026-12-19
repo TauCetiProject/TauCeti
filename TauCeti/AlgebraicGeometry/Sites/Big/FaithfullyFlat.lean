@@ -30,7 +30,7 @@ The proof computes sections over affine `S`-schemes. For a morphism `f : T ⟶ T
 `S`-schemes, the restriction map identifies `Γ(T, h^* F)` with the extension of scalars
 `Γ(T, 𝒪) ⊗_{Γ(T', 𝒪)} Γ(T', h'^* F)` (`AlgebraicGeometry.Scheme.Modules.bigSectionsBaseChange`),
 by the affine base change of quasi-coherent sections
-`AlgebraicGeometry.Scheme.Hom.pullbackSectionsEquiv`. For `A = Γ(T, 𝒪) → A' = Γ(T', 𝒪)`
+`AlgebraicGeometry.Scheme.Hom.pullbackSectionsLELinearEquiv`. For `A = Γ(T, 𝒪) → A' = Γ(T', 𝒪)`
 faithfully flat and `M = Γ(T, h^* F)`, the sheaf condition along `f` is then compared, through
 the test scheme `Spec (A' ⊗_A A')` and its two projections to `T'`, with the exactness of the
 Amitsur sequence `M → A' ⊗_A M ⇉ A' ⊗_A (A' ⊗_A M)`
@@ -53,7 +53,6 @@ Amitsur sequence `M → A' ⊗_A M ⇉ A' ⊗_A (A' ⊗_A M)`
 public section
 
 open CategoryTheory TensorProduct
-open scoped ChangeOfRings
 
 universe u
 
@@ -67,46 +66,61 @@ scalars of `Γ(T', h'^* F)` along `f^♯ : Γ(T', 𝒪) ⟶ Γ(T, 𝒪)`. The eq
 `a` times the restriction of `s` along `f` (`bigSectionsBaseChange_tmul`). -/
 noncomputable def bigSectionsBaseChange {T T' : Over S} (f : T ⟶ T') [IsAffine T.left]
     [IsAffine T'.left] :
-    (ModuleCat.extendScalars f.left.appTop.hom).obj
-        (.of Γ(T'.left, ⊤) Γ((pullback T'.hom).obj F, ⊤)) ≃ₗ[Γ(T.left, ⊤)]
-      Γ((pullback T.hom).obj F, ⊤) :=
-  -- The open `f.left ⁻¹ᵁ ⊤` is `⊤` by definition; the ascription records the module over `⊤`.
-  ((f.left.pullbackSectionsEquiv ((pullback T'.hom).obj F) (isAffineOpen_top _)
-    (by rw [Hom.preimage_top]; exact isAffineOpen_top _)).trans
+    let := f.left.appTop.hom.toAlgebra
+    Γ(T.left, ⊤) ⊗[Γ(T'.left, ⊤)] Γ((pullback T'.hom).obj F, ⊤) ≃ₗ[Γ(T.left, ⊤)]
+      Γ((pullback T.hom).obj F, ⊤) := by
+  let g := f.left
+  let M := (pullback T'.hom).obj F
+  let := g.appTop.hom.toAlgebra
+  have hA (r : Γ(T'.left, ⊤)) :
+      algebraMap Γ(T'.left, ⊤) Γ(T.left, ⊤) r = g.appLE ⊤ ⊤ g.preimage_top.ge r := by
+    have h := g.appLE_eq_app (U := ⊤)
+    simp only [Scheme.Hom.preimage_top] at h
+    rw [h]
+    -- The algebra structure is defined by `g.appTop.hom`, whose underlying map is `g.app ⊤`
+    -- after identifying the preimage of the top open with the top open of the source.
+    rfl
+  exact (g.pullbackSectionsLELinearEquiv M (isAffineOpen_top _) (isAffineOpen_top _)
+    g.preimage_top.ge hA).trans
     (sectionsLinearEquiv ((pullbackComp f.left T'.hom).app F ≪≫
-      (pullbackCongr (Over.w f)).app F) (f.left ⁻¹ᵁ ⊤)) :)
+      (pullbackCongr (Over.w f)).app F) ⊤)
 
--- These equations stay named rewrites, as for `Scheme.Hom.pullbackSectionsEquiv_one_tmul`:
--- normalising the carrier of the scalar extension can change the tensor before `simp` matches.
+/-- `bigSectionsBaseChange` sends `a ⊗ s` to `a` times the restriction of `s` along `f`. -/
+@[simp] lemma bigSectionsBaseChange_tmul {T T' : Over S} (f : T ⟶ T') [IsAffine T.left]
+    [IsAffine T'.left] (a : Γ(T.left, ⊤)) (s : Γ((pullback T'.hom).obj F, ⊤)) :
+    let := f.left.appTop.hom.toAlgebra
+    bigSectionsBaseChange F f (a ⊗ₜ[Γ(T'.left, ⊤)] s) =
+      a • bigSectionsRestrict F f s := by
+  simp only [bigSectionsBaseChange, LinearEquiv.trans_apply,
+    Scheme.Hom.pullbackSectionsLELinearEquiv_tmul,
+    Scheme.Hom.pullbackSectionsLE_top,
+    sectionsLinearEquiv_apply, bigSectionsRestrict_apply]
+  exact Hom.app_smul _ _ _
+
 /-- `bigSectionsBaseChange` sends `1 ⊗ s` to the restriction of `s` along `f`. -/
 lemma bigSectionsBaseChange_one_tmul {T T' : Over S} (f : T ⟶ T') [IsAffine T.left]
     [IsAffine T'.left] (s : Γ((pullback T'.hom).obj F, ⊤)) :
-    bigSectionsBaseChange F f ((1 : Γ(T.left, ⊤)) ⊗ₜ[Γ(T'.left, ⊤), f.left.appTop.hom] s) =
-      bigSectionsRestrict F f s := by
-  have h := f.left.pullbackSectionsEquiv_one_tmul ((pullback T'.hom).obj F) (isAffineOpen_top _)
-    (by rw [Hom.preimage_top]; exact isAffineOpen_top _) s
-  exact (congrArg (sectionsLinearEquiv ((pullbackComp f.left T'.hom).app F ≪≫
-      (pullbackCongr (Over.w f)).app F) _) h).trans
-    ((sectionsLinearEquiv_apply _ _ _).trans (bigSectionsRestrict_apply F f s).symm)
+    let := f.left.appTop.hom.toAlgebra
+    bigSectionsBaseChange F f ((1 : Γ(T.left, ⊤)) ⊗ₜ[Γ(T'.left, ⊤)] s) =
+      bigSectionsRestrict F f s :=
+  (bigSectionsBaseChange_tmul F f 1 s).trans (one_smul _ _)
 
-/-- `bigSectionsBaseChange` sends `a ⊗ s` to `a` times the restriction of `s` along `f`. -/
-lemma bigSectionsBaseChange_tmul {T T' : Over S} (f : T ⟶ T') [IsAffine T.left]
-    [IsAffine T'.left] (a : Γ(T.left, ⊤)) (s : Γ((pullback T'.hom).obj F, ⊤)) :
-    bigSectionsBaseChange F f (a ⊗ₜ[Γ(T'.left, ⊤), f.left.appTop.hom] s) =
-      a • bigSectionsRestrict F f s := by
-  have h := ModuleCat.ExtendScalars.smul_tmul (f := f.left.appTop.hom)
-    (M := .of Γ(T'.left, ⊤) Γ((pullback T'.hom).obj F, ⊤)) a 1 s
-  rw [mul_one] at h
-  exact (congrArg (bigSectionsBaseChange F f) h.symm).trans
-    (((bigSectionsBaseChange F f).map_smul a _).trans
-      (congrArg (a • ·) (bigSectionsBaseChange_one_tmul F f s)))
+/-- The inverse comparison sends a restricted section to `1 ⊗ s`. -/
+@[simp]
+lemma bigSectionsBaseChange_symm_restrict {T T' : Over S} (f : T ⟶ T') [IsAffine T.left]
+    [IsAffine T'.left] (s : Γ((pullback T'.hom).obj F, ⊤)) :
+    let := f.left.appTop.hom.toAlgebra
+    (bigSectionsBaseChange F f).symm (bigSectionsRestrict F f s) =
+      (1 : Γ(T.left, ⊤)) ⊗ₜ[Γ(T'.left, ⊤)] s := by
+  rw [← bigSectionsBaseChange_one_tmul F f s, LinearEquiv.symm_apply_apply]
 
 /-- Restricting `a ⊗ s` further along `g : T₀ ⟶ T` gives `g^♯ a` times the restriction of `s`
 along `g ≫ f`. -/
 lemma bigSectionsRestrict_bigSectionsBaseChange_tmul {T₀ T T' : Over S} (g : T₀ ⟶ T)
     (f : T ⟶ T') [IsAffine T.left] [IsAffine T'.left] (a : Γ(T.left, ⊤))
     (s : Γ((pullback T'.hom).obj F, ⊤)) :
-    bigSectionsRestrict F g (bigSectionsBaseChange F f (a ⊗ₜ[Γ(T'.left, ⊤), f.left.appTop.hom] s)) =
+    let := f.left.appTop.hom.toAlgebra
+    bigSectionsRestrict F g (bigSectionsBaseChange F f (a ⊗ₜ[Γ(T'.left, ⊤)] s)) =
       g.left.appTop a • bigSectionsRestrict F (g ≫ f) s :=
   (congrArg (bigSectionsRestrict F g) (bigSectionsBaseChange_tmul F f a s)).trans
     (((bigSectionsRestrict F g).map_smulₛₗ a _).trans
@@ -123,17 +137,17 @@ private theorem lTensor_mk_one_sub_mk_one_eq_zero_of_bigSectionsRestrict_eq {T T
     letI := f.left.appTop.hom.toAlgebra
     ∀ (κ : Γ(Z.left, ⊤) →+* Γ(T'.left, ⊤) ⊗[Γ(T.left, ⊤)] Γ(T'.left, ⊤)),
       (∀ a, κ (g₁.left.appTop a) = a ⊗ₜ 1) → (∀ a, κ (g₂.left.appTop a) = 1 ⊗ₜ a) →
-      ∀ y : (ModuleCat.extendScalars f.left.appTop.hom).obj
-          (.of Γ(T.left, ⊤) Γ((pullback T.hom).obj F, ⊤)),
+      ∀ y : Γ(T'.left, ⊤) ⊗[Γ(T.left, ⊤)] Γ((pullback T.hom).obj F, ⊤),
         bigSectionsRestrict F g₁ (bigSectionsBaseChange F f y) =
           bigSectionsRestrict F g₂ (bigSectionsBaseChange F f y) →
         (TauCeti.Amitsur.d₀ Γ(T'.left, ⊤) Γ((pullback T.hom).obj F, ⊤))
-          (y : Γ(T'.left, ⊤) ⊗[Γ(T.left, ⊤)] Γ((pullback T.hom).obj F, ⊤)) = 0 := by
+          y = 0 := by
   algebraize [f.left.appTop.hom]
   intro κ hκ₁ hκ₂ y₀ hy₀
   let A := Γ(T.left, ⊤)
   let A' := Γ(T'.left, ⊤)
   let M := Γ((pullback T.hom).obj F, ⊤)
+  let : Algebra A Γ(Z.left, ⊤) := (g₁ ≫ f).left.appTop.hom.toAlgebra
   -- Sections over `T'` and over `Z` are scalar extensions of `M`. The map `J` reads sections over
   -- `Z`, that is `Γ(Z, 𝒪) ⊗_A M`, in the last term `A' ⊗_A (A' ⊗_A M)` of the Amitsur sequence.
   let e := bigSectionsBaseChange F f
@@ -145,14 +159,12 @@ private theorem lTensor_mk_one_sub_mk_one_eq_zero_of_bigSectionsRestrict_eq {T T
         simp
   have hJ₀ (c : Γ(Z.left, ⊤)) (m : M) : J₀ c m = TensorProduct.assoc A A' A' M (κ c ⊗ₜ m) :=
     rfl
-  let J : (ModuleCat.extendScalars (g₁ ≫ f).left.appTop.hom).obj (.of A M) →+
-      A' ⊗[A] (A' ⊗[A] M) :=
+  let J : Γ(Z.left, ⊤) ⊗[A] M →+ A' ⊗[A] (A' ⊗[A] M) :=
     TensorProduct.liftAddHom J₀ fun r (c : Γ(Z.left, ⊤)) m ↦ by
       have hr : κ ((g₁ ≫ f).left.appTop r) = algebraMap A (A' ⊗[A] A') r :=
         (hκ₁ (f.left.appTop r)).trans
           (Algebra.TensorProduct.algebraMap_apply (R := A) (A := A') (B := A') r).symm
-      -- `r` acts on the scalar extension through `(g₁ ≫ f)^♯`, by definition of
-      -- `ModuleCat.restrictScalars`.
+      -- The algebra structure for the sections over `Z` is given by `(g₁ ≫ f)^♯`.
       calc _ = TensorProduct.assoc A A' A' M (κ ((g₁ ≫ f).left.appTop r * c) ⊗ₜ m) := rfl
         _ = TensorProduct.assoc A A' A' M ((r • κ c) ⊗ₜ m) := by
           rw [map_mul, hr, ← Algebra.smul_def]
@@ -162,7 +174,7 @@ private theorem lTensor_mk_one_sub_mk_one_eq_zero_of_bigSectionsRestrict_eq {T T
   have key (g : Z ⟶ T') (hgf : g ≫ f = g₁ ≫ f) (L : A' ⊗[A] M →ₗ[A] A' ⊗[A] (A' ⊗[A] M))
       (hL : ∀ (a : A') (m : M),
         TensorProduct.assoc A A' A' M (κ (g.left.appTop a) ⊗ₜ m) = L (a ⊗ₜ m))
-      (y : (ModuleCat.extendScalars f.left.appTop.hom).obj (.of A M)) :
+      (y : A' ⊗[A] M) :
       J (eZ.symm (bigSectionsRestrict F g (e y))) = L y := by
     induction y using TensorProduct.inductionOn with
     | tmul a m =>
@@ -181,9 +193,8 @@ private theorem lTensor_mk_one_sub_mk_one_eq_zero_of_bigSectionsRestrict_eq {T T
   have key₂ := key g₂ hg.symm (TensorProduct.mk A A' (A' ⊗[A] M) 1) fun a m ↦
     (congrArg (fun c ↦ TensorProduct.assoc A A' A' M (c ⊗ₜ m)) (hκ₂ a)).trans
       (TensorProduct.assoc_tmul 1 a m)
-  let y' : A' ⊗[A] M := y₀
   rw [TauCeti.Amitsur.d₀_def]
-  exact (LinearMap.sub_apply _ _ y').trans (sub_eq_zero.mpr ((key₁ y₀).symm.trans
+  exact (LinearMap.sub_apply _ _ y₀).trans (sub_eq_zero.mpr ((key₁ y₀).symm.trans
       ((congrArg (fun x ↦ J (eZ.symm x)) hy₀).trans (key₂ y₀))))
 
 /-- **Faithfully flat descent of sections along a map of affine schemes.** For a quasi-coherent
@@ -197,7 +208,6 @@ theorem isSheafFor_bigPresheaf_singleton_of_flat_of_surjective {T T' : Over S} (
   have hφ : f.left.appTop.hom.FaithfullyFlat :=
     (Flat.flat_and_surjective_iff_faithfullyFlat_of_isAffine f.left).mp ⟨‹_›, ‹_›⟩
   algebraize [f.left.appTop.hom]
-  let A := Γ(T.left, ⊤)
   let A' := Γ(T'.left, ⊤)
   let M := Γ((pullback T.hom).obj F, ⊤)
   obtain ⟨Z, _, g₁, g₂, κ, hg, hκ₁, hκ₂⟩ := TauCeti.AlgebraicGeometry.exists_affine_pair_comp_eq f
@@ -208,9 +218,8 @@ theorem isSheafFor_bigPresheaf_singleton_of_flat_of_surjective {T T' : Over S} (
   intro x hx
   obtain ⟨y, rfl⟩ := e.surjective x
   -- Compatibility on `Z` places `y` in the kernel of the Amitsur differential, so `y = 1 ⊗ m`.
-  let y' : A' ⊗[A] M := y
   have hy := hamitsur y (hx g₁ g₂ hg)
-  obtain ⟨m, hm⟩ := (Module.FaithfullyFlat.exact_mk_one_lTensor_sub_mk_one A' M y').mp hy
+  obtain ⟨m, hm⟩ := (Module.FaithfullyFlat.exact_mk_one_lTensor_sub_mk_one A' M y).mp hy
   have hxm : bigSectionsRestrict F f m = e y :=
     (bigSectionsBaseChange_one_tmul F f m).symm.trans (congrArg e hm)
   refine ⟨m, hxm, fun (m' : M) hm' ↦ ?_⟩

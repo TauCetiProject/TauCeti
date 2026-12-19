@@ -197,13 +197,12 @@ theorem isClosed_setOf_pullback_fiberι_eq_one {X : Scheme.{u}} (c : LineBundleC
   -- Over the affine open `U ≅ Spec Γ(S, U)`, compare with the affine case through the restriction
   -- of `f` to `f⁻¹ U`, which is the base change of `f` along `Spec Γ(S, U) ≅ U ⊆ S`.
   let e := U.property.isoSpec
-  let g : (f ⁻¹ᵁ U.val).toScheme ⟶ Spec (.of Γ(S, U.val)) := f ∣_ U.val ≫ e.hom
-  have H : IsPullback (f ⁻¹ᵁ U.val).ι g f U.property.fromSpec :=
-    IsAffineOpen.isPullback_morphismRestrict_isoSpec f U.property
+  have H := U.property.isPullback_morphismRestrict_isoSpec f
   have : IsNoetherianRing Γ(S, U.val) := IsLocallyNoetherian.component_noetherian U
-  let : (f ⁻¹ᵁ U.val).toScheme.Over (Spec (.of Γ(S, U.val))) := ⟨g⟩
+  let := f.preimageOverAffineOpen U.property
+  rw [← f.preimageOverAffineOpen_over U.property] at H
   have : IsProper ((f ⁻¹ᵁ U.val).toScheme ↘ Spec (.of Γ(S, U.val))) :=
-    MorphismProperty.of_isPullback H inferInstance
+    f.property_preimageOverAffineOpen U.property @IsProper inferInstance
   have : Flat ((f ⁻¹ᵁ U.val).toScheme ↘ Spec (.of Γ(S, U.val))) :=
     MorphismProperty.of_isPullback H inferInstance
   have : GeometricallyIntegral ((f ⁻¹ᵁ U.val).toScheme ↘ Spec (.of Γ(S, U.val))) :=

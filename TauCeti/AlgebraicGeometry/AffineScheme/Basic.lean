@@ -5,13 +5,11 @@ Authors: The Tau Ceti contributors, Axel Delaval, Jie Xu, Shitan Xu
 -/
 module
 
-public import Mathlib.AlgebraicGeometry.AffineScheme
-public import Mathlib.AlgebraicGeometry.Morphisms.Affine
 public import Mathlib.AlgebraicGeometry.Properties
 public import Mathlib.AlgebraicGeometry.QuasiAffine
-public import Mathlib.CategoryTheory.Sites.Spaces
 public import Mathlib.RingTheory.Ideal.Pointwise
-import TauCeti.AlgebraicGeometry.Restrict
+public import TauCeti.AlgebraicGeometry.Restrict
+public import TauCeti.AlgebraicGeometry.Scheme.Opens
 import TauCeti.RingTheory.Ideal.Maps
 import TauCeti.RingTheory.Localization.Tower
 
@@ -173,6 +171,16 @@ theorem IsAffineOpen.primeIdealOf_fromSpec {X : Scheme.{u}} {U : X.Opens} (hU : 
     (q : PrimeSpectrum Γ(X, U)) (hq : hU.fromSpec q ∈ U) :
     hU.primeIdealOf ⟨hU.fromSpec q, hq⟩ = q :=
   hU.fromSpec.isOpenEmbedding.injective (hU.fromSpec_primeIdealOf ⟨_, hq⟩)
+
+/-- A point closed in an affine open corresponds exactly to a maximal ideal of its sections. -/
+theorem IsAffineOpen.isClosed_singleton_iff_primeIdealOf_isMaximal {X : Scheme.{u}}
+    {U : X.Opens} (hU : IsAffineOpen U) (x : U) :
+    IsClosed ({x} : Set U) ↔ (hU.primeIdealOf x).asIdeal.IsMaximal := by
+  let e : U ≃ₜ PrimeSpectrum Γ(X, U) := hU.isoSpec.hom.homeomorph
+  have he : e '' ({x} : Set U) = {hU.primeIdealOf x} := Set.image_singleton
+  exact (e.isClosedEmbedding.isClosed_iff_image_isClosed.trans
+    (Iff.of_eq (congrArg IsClosed he))).trans
+      (hU.primeIdealOf x).isClosed_singleton_iff_isMaximal
 
 /-- The global sections of the inverse of `X ≅ Spec Γ(X, ⊤)`, for an affine scheme `X`. -/
 theorem Scheme.isoSpec_inv_appTop (X : Scheme.{u}) [IsAffine X] :
@@ -497,13 +505,24 @@ lemma Scheme.Hom.ΓSpecIso_inv_comp_resLE_isoSpec_appLE {Z B : Scheme.{u}} (k : 
 `f⁻¹ U` of `X` along `Spec Γ(Y', V) ⟶ Spec Γ(Y, U)`. -/
 lemma _root_.CategoryTheory.IsPullback.isPullback_resLE_preimage
     {X Y X' Y' : Scheme.{u}} {f : X ⟶ Y} {g : Y' ⟶ Y} {f' : X' ⟶ Y'} {g' : X' ⟶ X}
-    (H : IsPullback g' f' f g) {U : Y.Opens} (hU : IsAffineOpen U) {V : Y'.Opens}
-    (hV : IsAffineOpen V) (hVU : V ≤ g ⁻¹ᵁ U) (hle : f' ⁻¹ᵁ V ≤ g' ⁻¹ᵁ f ⁻¹ᵁ U) :
-    IsPullback (g'.resLE (f ⁻¹ᵁ U) (f' ⁻¹ᵁ V) hle)
-      (f'.resLE V (f' ⁻¹ᵁ V) le_rfl ≫ hV.isoSpec.hom) (f.resLE U (f ⁻¹ᵁ U) le_rfl ≫ hU.isoSpec.hom)
-      (Spec.map (g.appLE U V hVU)) :=
-  (Scheme.Hom.isPullback_resLE H hVU le_rfl (inf_eq_right.2 hle).symm).paste_vert
-    (IsPullback.of_vert_isIso ⟨(Scheme.Opens.toSpecΓ_SpecMap_appLE g U V hVU).symm⟩)
+    (H : IsPullback g' f' f g) {U : Y.Opens} (hU : IsAffineOpen U)
+    {V : Y'.Opens} (hV : IsAffineOpen V) (hVU : V ≤ g ⁻¹ᵁ U) :
+    let := (g.appLE U V hVU).hom.toAlgebra
+    let := f.preimageOverAffineOpen hU
+    let := f'.preimageOverAffineOpen hV
+    IsPullback (g'.resLE (f ⁻¹ᵁ U) (f' ⁻¹ᵁ V) (H.toCommSq.preimage_le_preimage_of_le hVU))
+      ((f' ⁻¹ᵁ V).toScheme ↘ Spec (.of Γ(Y', V)))
+      ((f ⁻¹ᵁ U).toScheme ↘ Spec (.of Γ(Y, U)))
+      (Spec.map (CommRingCat.ofHom (algebraMap Γ(Y, U) Γ(Y', V)))) := by
+  intro _ _ _
+  have : IsIso V.toSpecΓ := by rw [← hV.isoSpec_hom]; infer_instance
+  have : IsIso U.toSpecΓ := by rw [← hU.isoSpec_hom]; infer_instance
+  rw [f.preimageOverAffineOpen_over hU, f'.preimageOverAffineOpen_over hV,
+    RingHom.algebraMap_toAlgebra, CommRingCat.ofHom_hom]
+  simpa only [Scheme.Hom.resLE_eq_morphismRestrict, IsAffineOpen.isoSpec_hom] using
+    (Scheme.Hom.isPullback_resLE H hVU le_rfl
+      (Scheme.Hom.preimage_eq_preimage_inf_of_comp_eq H.w hVU)).paste_vert
+      (IsPullback.of_vert_isIso ⟨(Scheme.Opens.toSpecΓ_SpecMap_appLE g U V hVU).symm⟩)
 
 /-- Reading a function on an affine open chart `ι : Spec A ⟶ X` as an element of `A` and
 mapping it along `φ : A ⟶ A'` is the same as restricting it to the image `V` of `Spec A'` and
@@ -564,19 +583,36 @@ theorem Scheme.ΓSpecIso_appIso_hom_appLE {X : Scheme.{u}} {R A : CommRingCat.{u
   rw [show Scheme.Hom.appLE _ ⊤ ⊤ e = Scheme.Hom.appTop _ from Scheme.Hom.appLE_eq_app _,
     Scheme.ΓSpecIso_naturality, Iso.inv_hom_id_assoc]
 
+/-- The affine opens contained in the inverse images of the members of an open cover form a
+basis for the source of a scheme morphism. -/
+theorem Scheme.Hom.isBasis_range_affineOpens_le_preimage_of_iSup_eq_top {S S' : Scheme.{u}}
+    (g : S' ⟶ S)
+    {ι : Type*} (U : ι → S.Opens) (hcov : ⨆ i, U i = ⊤) :
+    TopologicalSpace.Opens.IsBasis (Set.range fun i :
+      Σ i : ι, {V : S'.affineOpens // (V : S'.Opens) ≤ g ⁻¹ᵁ U i} ↦
+        (i.2.val : S'.Opens)) := by
+  refine TopologicalSpace.Opens.isBasis_iff_nbhd.mpr fun {V x} hx ↦ ?_
+  have hgx : g x ∈ ⨆ i, U i := by simp [hcov]
+  obtain ⟨i, hi⟩ := TopologicalSpace.Opens.mem_iSup.mp hgx
+  obtain ⟨_, ⟨W, hW, rfl⟩, hxW, hWV⟩ :=
+    S'.isBasis_affineOpens.exists_subset_of_mem_open (⟨hx, hi⟩ : x ∈ V ⊓ g ⁻¹ᵁ U i)
+      (V ⊓ g ⁻¹ᵁ U i).isOpen
+  exact ⟨W, ⟨⟨i, ⟨⟨W, hW⟩, fun y hy ↦ (hWV hy).2⟩⟩, rfl⟩, hxW, fun y hy ↦ (hWV hy).1⟩
+
 /-- For a morphism `g : S' ⟶ S`, the affine opens of `S'` contained in the preimage of an affine
 open of `S` form a basis of the topology of `S'`. -/
 theorem Scheme.Hom.isBasis_range_affineOpens_le_preimage {S S' : Scheme.{u}} (g : S' ⟶ S) :
     TopologicalSpace.Opens.IsBasis (Set.range fun i :
       {p : S'.affineOpens × S.affineOpens // (p.1 : S'.Opens) ≤ g ⁻¹ᵁ p.2} ↦
         (i.val.1 : S'.Opens)) := by
-  refine TopologicalSpace.Opens.isBasis_iff_nbhd.mpr fun {U x} hx ↦ ?_
-  obtain ⟨_, ⟨V, hV, rfl⟩, hxV, -⟩ :=
-    S.isBasis_affineOpens.exists_subset_of_mem_open (Set.mem_univ (g x)) isOpen_univ
-  obtain ⟨_, ⟨U', hU', rfl⟩, hxU', hU'U⟩ :=
-    S'.isBasis_affineOpens.exists_subset_of_mem_open (⟨hx, hxV⟩ : x ∈ U ⊓ g ⁻¹ᵁ V)
-      (U ⊓ g ⁻¹ᵁ V).isOpen
-  exact ⟨U', ⟨⟨(⟨U', hU'⟩, ⟨V, hV⟩), fun y hy ↦ (hU'U hy).2⟩, rfl⟩, hxU', fun y hy ↦ (hU'U hy).1⟩
+  convert g.isBasis_range_affineOpens_le_preimage_of_iSup_eq_top
+    (fun U : S.affineOpens ↦ U.val) (iSup_affineOpens_eq_top S) using 1
+  ext W
+  constructor
+  · rintro ⟨⟨⟨V, U⟩, hVU⟩, rfl⟩
+    exact ⟨⟨U, V, hVU⟩, rfl⟩
+  · rintro ⟨⟨U, V, hVU⟩, rfl⟩
+    exact ⟨⟨(V, U), hVU⟩, rfl⟩
 
 /-- If a scheme morphism induces the topology on its source, the preimages of affine opens in
 the target form a basis for the source. -/
