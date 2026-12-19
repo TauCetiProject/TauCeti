@@ -313,9 +313,7 @@ theorem eventually_memLp_and_tendsto_eLpNorm_orthonormalJet_sub_preglueEnd {ι :
       thricePuncturedSphereReal := (hR.eventually (eventually_ge_atTop 1)).mono fun k hk ↦
     (hw k).sub (contDiffOn_preglueEnd hx hxp hu hv hvp hk)
   have hFm : ∀ᶠ k in l, AEStronglyMeasurable (F k) μ := hfc.mono fun k hk ↦
-    ((ConformalSobolev.continuousOn_orthonormalJet isWeight_cylindricalWeight
-      hk).aestronglyMeasurable isOpen_thricePuncturedSphereReal.measurableSet).mono_ac
-      ConformalSobolev.areaMeasure_absolutelyContinuous
+    ConformalSobolev.aestronglyMeasurable_orthonormalJet isWeight_cylindricalWeight hk
   -- On each end the `Lᵖ(S)` norms tend to zero, by the transfer along the end chart.
   have hend (r : Puncture) : Tendsto (fun k ↦
       eLpNorm ({z | 1 < (positiveEndCoord r z).1}.indicator (F k)) p μ) l (𝓝 0) := by
@@ -323,8 +321,7 @@ theorem eventually_memLp_and_tendsto_eLpNorm_orthonormalJet_sub_preglueEnd {ι :
       p hp₀ hκ hR hx hxp hu hv hvp hw hwu hdwu hwv hdwv hux huy hvx hvxp hwx hwxp hwy)
       (Or.inr (ENNReal.ofReal_ne_top (r := 5 * π * (5 * π + 2))))
     rw [mul_zero] at hc
-    refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds hc
-      (.of_forall fun _ ↦ bot_le) ?_
+    refine tendsto_nhds_bot_mono hc ?_
     filter_upwards [hfc, hFm] with k hk hkm
     exact eLpNorm_indicator_orthonormalJet_le r hp zero_le_one hkm fun ζ hζ ↦
       (contDiffAt_positiveEndChart_of_contDiffOn hk (one_pos.trans hζ)).differentiableAt

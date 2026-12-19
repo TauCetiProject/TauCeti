@@ -433,9 +433,9 @@ private theorem jet_sub_preglue_sub_eq (x : ℝ → V) (U v W : ℝ × ℝ → V
   rw [he, jet_comp_add_right]
   exact congrArg _ (sub_eq_add_neg ζ (R, 0)).symm
 
-/-- **The jet of `w - w_R` on the glued end, pointwise.** Read in the positive end chart of the
-glued end, the pre-glued pair of pants is `ζ ↦ preglue x U v R (ζ - (R, 0))`, for the reading `U`
-of the pair of pants: it is `U` up to the height `R - 1` and `v(s - 2R, t)` beyond `R + 1`. Let `W`
+/-- **The jet of `w - w_R` on the glued end, pointwise.** Read in an end chart of the glued end,
+the translated pre-glued map is `ζ ↦ preglue x U v R (ζ - (R, 0))`, for the reading `U` of the
+broken piece: it is `U` up to the height `R - 1` and `v(s - 2R, t)` beyond `R + 1`. Let `W`
 be within `ε` of `U` in `C¹` on the window `[T₀, T]` above the height `0 ≤ T₀ < T`, and within `ε`
 of `v(s - 2R, t)` on the window `|s - 2R| ≤ T`. Let `U` and `v` converge to the orbits at the
 rates `C e^{-κ |s|}` beyond distance `T` from their ends, and let `W` be within

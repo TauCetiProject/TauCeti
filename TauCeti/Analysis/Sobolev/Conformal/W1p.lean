@@ -220,6 +220,13 @@ theorem continuousOn_orthonormalJet (hρ : IsWeight U ρ) (hξ : ContDiffOn ℝ 
   exact hξ.continuousOn.prodMk ((hs.smul (hd.clm_apply continuousOn_const)).prodMk
     (hs.smul (hd.clm_apply continuousOn_const)))
 
+/-- The orthonormal jet of a map that is `C¹` on `U` is almost everywhere strongly measurable for
+the area measure. -/
+theorem aestronglyMeasurable_orthonormalJet (hρ : IsWeight U ρ) (hξ : ContDiffOn ℝ 1 ξ U) :
+    AEStronglyMeasurable (orthonormalJet ρ ξ) (areaMeasure U ρ) :=
+  ((continuousOn_orthonormalJet hρ hξ).aestronglyMeasurable hρ.isOpen.measurableSet).mono_ac
+    areaMeasure_absolutelyContinuous
+
 /-- The orthonormal jet of a test section is continuous. -/
 theorem continuous_orthonormalJet (hρ : IsWeight U ρ) (hξ : ξ ∈ testSection V U) :
     Continuous (orthonormalJet ρ ξ) := by
