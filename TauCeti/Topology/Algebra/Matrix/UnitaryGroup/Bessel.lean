@@ -176,7 +176,7 @@ theorem continuous_frameOrbitPoint [IsTopologicalRing R] {T : Matrix (κ ⊕ Uni
 omit [T1Space R] in
 /-- The sum `σ(γ)` of the entries just above the diagonal of the frame block is continuous. -/
 @[fun_prop]
-theorem continuous_besselSimpleRootSum [IsTopologicalRing R]
+theorem continuous_besselSimpleRootSum [ContinuousAdd R]
     (T : Matrix (κ ⊕ Unit) (κ ⊕ Unit) R) :
     Continuous (besselSimpleRootSum : unitaryGroupOf (splitGram ϱ T) → R) := by
   simp_rw [funext besselSimpleRootSum_def]
