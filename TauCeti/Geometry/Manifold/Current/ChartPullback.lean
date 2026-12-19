@@ -12,6 +12,7 @@ import TauCeti.Geometry.Manifold.DifferentialForm.Chart
 import TauCeti.Geometry.Manifold.VectorBundle.Section.ChartLocalization
 import TauCeti.Geometry.Manifold.DifferentialForm.Continuity
 import TauCeti.Geometry.Manifold.DifferentialForm.Regularity
+import TauCeti.Topology.VectorBundle.ContinuousAlternatingMap
 
 /-!
 # Localized coordinate pullbacks of manifold test forms
@@ -223,18 +224,11 @@ theorem formEquiv_chartExtendCLM_apply_of_mem (φ : 𝓓(extChartTargetOpens I x
     baseSetChart_source_subset V x ((formChart_source x).ge hy)
   rw [formEquiv_chartExtendCLM, chartExtendFormCLM_apply_of_mem x φ hy,
     Trivialization.symmL_apply (R := ℝ) _ hyf]
-  rw [FiberBundle.trivializationAt_continuousAlternatingMap]
   have hb : y ∈ (trivializationAt E (TangentSpace I : M → Type _) x).baseSet := by
     rwa [TangentBundle.trivializationAt_baseSet, ← extChartAt_source I]
-  -- The bundle trivialization is the promoted alternating-map pretrivialization;
-  -- its inverse is definitionally the same map, with no separate projection lemma.
-  change (Pretrivialization.continuousAlternatingMap ℝ (Fin k)
-    (trivializationAt E (TangentSpace I : M → Type _) x)
-    (trivializationAt ℝ (fun _ : M ↦ ℝ) x)).symm y (φ (extChartAt I x y)) = _
-  rw [Pretrivialization.continuousAlternatingMap_symm_apply' ⟨hb, by simp⟩,
+  rw [FiberBundle.trivializationAt_continuousAlternatingMap_symm_apply x hb,
     TangentBundle.continuousLinearMapAt_trivializationAt
       (by simpa only [extChartAt_source] using hy)]
-  simp [Trivial.fiberBundle_trivializationAt']
 
 /-- The extension is zero off the chart source. -/
 theorem formEquiv_chartExtendCLM_apply_of_notMem (φ : 𝓓(extChartTargetOpens I x, A))
