@@ -165,8 +165,11 @@ def reverseReverseNatIso : reverse σ ⋙ reverse σ.symm ≅ 𝟭 _ :=
     (reverseReverseNatIso σ).inv.app A = (reverseReverseIso σ A).inv := (rfl)
 
 private theorem reverseReverseIso_hom_mul_inv (A : MatrixDifferenceSystem (σ : R →+* R)) :
-    (reverseReverseIso σ.symm ((reverse σ).obj A)).hom.val *
-      (reverseReverseIso σ A).inv.val = (1 : Matrix (Fin A.size) (Fin A.size) R) := by
+    let x : Matrix (Fin A.size) (Fin A.size) R :=
+      (reverseReverseIso σ.symm ((reverse σ).obj A)).hom.val
+    let y : Matrix (Fin A.size) (Fin A.size) R :=
+      (reverseReverseIso σ A).inv.val
+    x * y = 1 := by
   simp only [reverseReverseIso_hom_val, reverseReverseIso_inv_val]
   exact Matrix.one_mul (1 : Matrix (Fin A.size) (Fin A.size) R)
 
