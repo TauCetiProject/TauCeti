@@ -265,19 +265,6 @@ private theorem sweep_eventuallyEq_sweptTorus_comp {Φ : Diffeotopy J ∞ M} {γ
     circleLoop, AddCircle.coe_equivIco_one_apply_coe, h1, h2, collarReal, collarTime_apply,
     projIcc_of_mem _ ⟨hz.1.1.le, hz.1.2.le⟩]
 
-/-- Pulling a two-form on the torus back along the quotient map `ℝ × ℝ → ℝ / ℤ × ℝ / ℤ` leaves its
-value on the standard frame unchanged, since the quotient map has derivative the identity. -/
-private theorem mpullback_prodMap_coe_apply
-    (β : RoughForm (𝓘(ℝ).prod 𝓘(ℝ)) (UnitAddCircle × UnitAddCircle) ℝ 2) (z : ℝ × ℝ) :
-    mpullback 𝓘(ℝ, ℝ × ℝ) (𝓘(ℝ).prod 𝓘(ℝ))
-        (Prod.map ((↑) : ℝ → UnitAddCircle) ((↑) : ℝ → UnitAddCircle)) β z ![(1, 0), (0, 1)] =
-      β ((z.1 : UnitAddCircle), (z.2 : UnitAddCircle)) ![((1 : ℝ), (0 : ℝ)), (0, 1)] := by
-  obtain ⟨a, b⟩ := z
-  rw [mpullback_apply, AddCircle.mfderiv_prodMap_coe, Prod.map_apply]
-  -- The identity derivative fixes each vector of the frame; the tangent spaces of `ℝ × ℝ` and of
-  -- the torus are type synonyms of `ℝ × ℝ`, so the module structure is named explicitly.
-  exact congrArg (β _) (funext fun i ↦ ContinuousLinearMap.id_apply (R₁ := ℝ) (M₁ := ℝ × ℝ) _)
-
 variable [IsManifold J ∞ M]
 
 /-- The pullback of a form along the swept torus, read on `ℝ × ℝ`, is its pullback along the swept
@@ -293,7 +280,8 @@ private theorem mpullback_sweptTorus_apply_coe {Φ : Diffeotopy J ∞ M}
   have hT := contMDiff_sweptTorus hΦ hγ h01
   have hpm := (AddCircle.isLocalDiffeomorph_prodMap_coe 1 1 ∞).contMDiff
   rw [SmoothForm.coe_mpullback, mpullback_comp_at ((hpm z).mdifferentiableAt (by simp))
-    ((hT _).mdifferentiableAt (by simp)), mpullback_prodMap_coe_apply]
+    ((hT _).mdifferentiableAt (by simp))]
+  exact (AddCircle.mpullback_prodMap_coe_apply _ z _).symm
 
 /-- **The swept square is the swept torus.** For a loop `φ` of diffeomorphisms and a smooth loop
 `γ`, the integral of a two-form over the square swept out by `γ ∘ c` under the collared loop
