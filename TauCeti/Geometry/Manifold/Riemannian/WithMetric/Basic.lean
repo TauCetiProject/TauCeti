@@ -392,6 +392,23 @@ theorem mfderiv_comp_ofWithMetric (u : M → M') (x : WithMetric g) :
   · rw [mfderiv_zero_of_not_mdifferentiableAt h, ContinuousLinearMap.zero_comp,
       mfderiv_zero_of_not_mdifferentiableAt (mdifferentiableAt_comp_ofWithMetric_iff.not.2 h)]
 
+/-- Viewing a map on the copies with specified metrics preserves its differential
+on model tangent vectors. -/
+theorem mfderiv_toWithMetric_comp_ofWithMetric_apply
+    {m : ℕ∞ω} [IsManifold I' 1 M']
+    (h : ContMDiffRiemannianMetric I' m E' (fun y : M' ↦ TangentSpace I' y))
+    {u : M → M'} (x : WithMetric g)
+    (v : TangentSpace I x) :
+    mfderiv I I' (toWithMetric h ∘ (u ∘ ofWithMetric)) x v = mfderiv I I' u x.ofWithMetric v := by
+  have hcomp := Diffeomorph.mfderiv_diffeomorph_comp (K := I) (diffeomorph h 1).symm
+    one_ne_zero (u ∘ ofWithMetric) x
+  rw [coe_diffeomorph_symm (g := h) 1] at hcomp
+  rw [hcomp]
+  simp only [ContinuousLinearMap.comp_apply, mfderiv_comp_ofWithMetric, mfderiv_ofWithMetric_apply,
+    mfderiv_toWithMetric_apply]
+  -- The tangent spaces over both metric copies are definitionally the model spaces.
+  rfl
+
 /-- The differential of a vector-valued function pulls back along `ofWithMetric`, without
 any differentiability hypothesis on the function. -/
 theorem mvfderiv_comp_ofWithMetric {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
