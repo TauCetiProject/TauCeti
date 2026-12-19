@@ -70,6 +70,7 @@ noncomputable def inducedCoact : A ⊗[B] M →ₗ[R] (A ⊗[B] M) ⊗[R] H :=
     (coactLinearMap B A hB).rTensor M).restrictScalars R
 
 /-- The coaction of `a ⊗ m` is the image of the coaction of `a` under the map `a' ↦ a' ⊗ m`. -/
+@[simp]
 theorem inducedCoact_tmul (a : A) (m : M) :
     inducedCoact M hB (a ⊗ₜ[B] m) =
       (((TensorProduct.mk B A M).flip m).restrictScalars R).rTensor H
@@ -156,9 +157,12 @@ theorem inducedCoact_lTensor (f : M →ₗ[B] M') (x : A ⊗[B] M) :
   induction x with
   | add x y hx hy => simp only [map_add, hx, hy]
   | tmul a m =>
-    rw [LinearMap.lTensor_tmul, inducedCoact_tmul, inducedCoact_tmul,
-      ← LinearMap.rTensor_comp_apply]
-    congr 2
+    -- `f` commutes with the maps `a ↦ a ⊗ m` and `a ↦ a ⊗ f m`.
+    have h : ((TensorProduct.mk B A M').flip (f m)).restrictScalars R =
+        (f.lTensor A).restrictScalars R ∘ₗ ((TensorProduct.mk B A M).flip m).restrictScalars R :=
+      LinearMap.ext fun a ↦ (LinearMap.lTensor_tmul A f a m).symm
+    rw [LinearMap.lTensor_tmul, inducedCoact_tmul, inducedCoact_tmul, h,
+      LinearMap.rTensor_comp_apply]
 
 /-- The elements `1 ⊗ m` of `A ⊗[B] M` are coinvariant. -/
 theorem one_tmul_mem_coinvariants (m : M) :
