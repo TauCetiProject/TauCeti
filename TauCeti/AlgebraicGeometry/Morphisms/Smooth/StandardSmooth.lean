@@ -74,6 +74,11 @@ namespace AlgebraicGeometry.Scheme.Hom
 
 universe u
 
+/-- The morphism has a standard smooth affine chart of relative dimension `d` at `x`. -/
+abbrev HasStandardSmoothChart {X S : Scheme.{u}} (f : X ⟶ S) (d : ℕ) (x : X) : Prop :=
+  ∃ (W : S.Opens) (_ : IsAffineOpen W) (V : X.Opens) (_ : IsAffineOpen V) (_ : x ∈ V)
+    (e : V ≤ f ⁻¹ᵁ W), (f.appLE W V e).hom.IsStandardSmoothOfRelativeDimension d
+
 /-- Around every point, a smooth morphism has an affine chart on which it is standard smooth of
 some relative dimension `m`. -/
 theorem exists_isStandardSmoothOfRelativeDimension_of_smooth {X Y : Scheme.{u}} (f : X ⟶ Y)
@@ -123,8 +128,7 @@ shrunk to affine opens `y ∈ W` and `V` with `V ⊆ f⁻¹(W)` and `s⁻¹(V) =
 the relative dimension of the chart. -/
 theorem exists_isStandardSmoothOfRelativeDimension_of_section {X S : Scheme.{u}}
     (s : S ⟶ X) {f : X ⟶ S} {d : ℕ} (hs : s ≫ f = 𝟙 S) {y : S}
-    (hchart : ∃ (W : S.Opens) (_ : IsAffineOpen W) (V : X.Opens) (_ : IsAffineOpen V) (_ : s y ∈ V)
-      (e : V ≤ f ⁻¹ᵁ W), (f.appLE W V e).hom.IsStandardSmoothOfRelativeDimension d) :
+    (hchart : HasStandardSmoothChart f d (s y)) :
     ∃ (W : S.affineOpens) (V : X.affineOpens) (_ : y ∈ W.val) (e : V.val ≤ f ⁻¹ᵁ W.val)
       (_ : s ⁻¹ᵁ V.val = W.val), (f.appLE W V e).hom.IsStandardSmoothOfRelativeDimension d := by
   obtain ⟨W₂, hW₂, V₂, hV₂, hxV₂, e₂, h₂⟩ := hchart
