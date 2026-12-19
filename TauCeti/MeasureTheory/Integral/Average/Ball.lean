@@ -44,6 +44,10 @@ The key step is that a continuous function lying below such a `t` almost everywh
 average below the mean of `t` (`ContinuousMap.setAverage_le_ballMean_of_ae_le`); its proof
 approximates `min φ t` from below by continuous functions (`TauCeti.lscApproxAux`) and uses
 monotone convergence.
+
+On a finite-dimensional real normed space with an additive Haar measure, ball means are
+invariant under the homotheties `y ↦ c + t • y`, which multiply the radius by `‖t‖`
+(`TauCeti.ballMean_comp_add_smul`).
 -/
 
 public section
@@ -610,5 +614,46 @@ theorem _root_.LowerSemicontinuous.ballMean (hs : LowerSemicontinuous s) (r : �
   exact hlt.trans_le (havg ▸ ψ.setAverage_le_ballMean (μ := μ) hψ)
 
 end Translation
+
+section Homothety
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [MeasurableSpace E] [BorelSpace E]
+  [FiniteDimensional ℝ E] {μ : Measure E} [μ.IsAddHaarMeasure]
+
+/-- **Ball means under a homothety.** For an additive Haar measure and `t ≠ 0`, the mean of
+`y ↦ s (c + t • y)` over the ball of radius `r` about `x` is the mean of `s` over the image ball,
+of radius `‖t‖ * r` about `c + t • x`. Continuous minorants correspond under the homothety, and
+their averages agree (`TauCeti.ballAverage_comp_add_smul`). -/
+theorem ballMean_comp_add_smul (s : E → EReal) (c : E) {t : ℝ} (ht : t ≠ 0) (x : E) (r : ℝ) :
+    ballMean (fun y ↦ s (c + t • y)) x r μ = ballMean s (c + t • x) (‖t‖ * r) μ := by
+  have ht' : 0 < ‖t‖ := norm_pos_iff.2 ht
+  have hdist (y : E) : dist (c + t • y) (c + t • x) = ‖t‖ * dist y x := by
+    rw [dist_add_left, dist_smul₀]
+  have havg (φ : C(E, ℝ)) : ⨍ y in ball x r, φ (c + t • y) ∂μ =
+      ⨍ z in ball (c + t • x) (‖t‖ * r), φ z ∂μ := by
+    simpa only [ballAverage_apply] using ballAverage_comp_add_smul (mu := μ) φ c ht r x
+  refine le_antisymm (ballMean_le fun φ hφ ↦ ?_) (ballMean_le fun ψ hψ ↦ ?_)
+  · -- A minorant `φ` on the small ball is `ψ (c + t • ·)` for a minorant `ψ` on the image ball.
+    let ψ : C(E, ℝ) := φ.comp ⟨fun z ↦ t⁻¹ • (z - c), by fun_prop⟩
+    have hψφ (y : E) : ψ (c + t • y) = φ y := by
+      simp [ψ, inv_smul_smul₀ ht]
+    have hψ : ∀ z ∈ closedBall (c + t • x) (‖t‖ * r), (ψ z : EReal) ≤ s z := by
+      intro z hz
+      have hz' : z = c + t • (t⁻¹ • (z - c)) := by rw [smul_inv_smul₀ ht, add_sub_cancel]
+      rw [hz', mem_closedBall, hdist] at hz
+      rw [hz', hψφ]
+      exact hφ _ (mem_closedBall.2 (le_of_mul_le_mul_left hz ht'))
+    have := ψ.setAverage_le_ballMean (μ := μ) hψ
+    rwa [← havg, funext hψφ] at this
+  · -- A minorant `ψ` on the image ball gives the minorant `ψ (c + t • ·)` on the small ball.
+    let φ : C(E, ℝ) := ψ.comp ⟨fun y ↦ c + t • y, by fun_prop⟩
+    have hφ : ∀ y ∈ closedBall x r, (φ y : EReal) ≤ s (c + t • y) := fun y hy ↦
+      hψ _ (mem_closedBall.2 ((hdist y).trans_le
+        (mul_le_mul_of_nonneg_left (mem_closedBall.1 hy) ht'.le)))
+    have := φ.setAverage_le_ballMean (μ := μ) hφ
+    simp only [φ, ContinuousMap.comp_apply, ContinuousMap.coe_mk] at this
+    rwa [havg] at this
+
+end Homothety
 
 end TauCeti
