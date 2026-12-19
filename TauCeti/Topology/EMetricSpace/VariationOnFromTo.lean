@@ -483,9 +483,9 @@ theorem continuous_variationOnFromTo_unitInterval {p : C(I, M)}
     simpa only [unitInterval.univ_eq_Icc] using hcont
   simpa only [continuousOn_univ] using hcont'
 
+omit [PseudoEMetricSpace M] in
 /-- A finite-length unit-interval path factors through its cumulative variation by a `1`-Lipschitz
 map, with the endpoint values of the path. -/
-omit [PseudoEMetricSpace M] in
 theorem exists_lipschitzOnWith_one_comp_variationOnFromTo_eq_unitInterval [MetricSpace M]
     {p : C(I, M)} (hfin : eVariationOn p univ < ⊤) :
     ∃ g : ℝ → M,
