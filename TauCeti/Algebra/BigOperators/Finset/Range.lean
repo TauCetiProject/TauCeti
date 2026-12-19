@@ -605,6 +605,21 @@ theorem sum_sum_range_eq_of_eq_zero_right {N : Type*} [AddCommMonoid N] {b K : �
       exact sum_eq_zero fun d _ ↦ hg p d (Or.inl hp)
   rw [← outer, ← sum_congr rfl fun p _ ↦ inner p]
 
+/-- Shrinking a double range sum whose summands vanish outside the smaller square. -/
+theorem sum_sum_range_eq_of_eq_zero {α : Type*} [AddCommMonoid α] {N M : ℕ}
+    (hNM : N ≤ M) (f : ℕ → ℕ → α) (hf : ∀ i j, N ≤ i ∨ N ≤ j → f i j = 0) :
+    ∑ i ∈ range M, ∑ j ∈ range M, f i j = ∑ i ∈ range N, ∑ j ∈ range N, f i j := by
+  calc
+    _ = ∑ i ∈ range M, ∑ j ∈ range (M + 1), f i j := by
+      refine sum_congr rfl fun i _ ↦ ?_
+      rw [sum_range_succ, hf i M (Or.inr hNM), add_zero]
+    _ = ∑ i ∈ range N, ∑ j ∈ range (N + 1), f i j :=
+      (sum_sum_range_eq_of_eq_zero_right hNM f fun i j hij ↦
+        hf i j (hij.imp_right Nat.le_of_lt)).symm
+    _ = _ := by
+      refine sum_congr rfl fun i _ ↦ ?_
+      rw [sum_range_succ, hf i N (Or.inr le_rfl), add_zero]
+
 /-- A sum of alternating pairs, evaluated at an index `j = 2a + s + 1` of the first kind: only the
 `a`-th term contributes, and it equals `f (2a + s)`. -/
 theorem sum_range_ite_pair_of_eq_add_one {M : Type*} [AddCommGroup M] (f : ℕ → M)

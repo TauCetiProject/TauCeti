@@ -179,6 +179,14 @@ theorem val_monomial_mul_monomial_eq_smul_mul (M : BasedChart u Λ B) (hΛ : Λ.
   simpa only [eval_monomial, map_mul, map_smul] using
     congrArg M.eval (QuantumTorus.monomial_mul_monomial_eq_smul_mul hΛ a b)
 
+/-- Conjugating a normalized monomial by another rescales it by the corresponding
+quasi-commutation scalar. -/
+theorem val_monomial_mul_monomial_mul_inv_eq_smul (M : BasedChart u Λ B) (hΛ : Λ.IsAlt)
+    (a b : L) :
+    (M.monomial a : B) * (M.monomial b : B) * ((M.monomial a)⁻¹ : Bˣ) =
+      ((u ^ (2 * Λ a b) : Rˣ) : R) • (M.monomial b : B) := by
+  rw [M.val_monomial_mul_monomial_eq_smul_mul hΛ, smul_mul_assoc, Units.mul_inv_cancel_right]
+
 /-- Alternation gives the usual quasi-commutation factor in the group of units. -/
 theorem monomial_mul_monomial_eq_map_mul (M : BasedChart u Λ B) (hΛ : Λ.IsAlt) (a b : L) :
     M.monomial a * M.monomial b =

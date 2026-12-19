@@ -12,6 +12,7 @@ import Mathlib.Analysis.Normed.Module.HahnBanach
 import Mathlib.Geometry.Manifold.MFDeriv.SpecificFunctions
 import Mathlib.Topology.Algebra.Module.FiniteDimension
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
+import TauCeti.Geometry.Manifold.MFDeriv.Basic
 import TauCeti.Topology.ContinuousMap.Separation
 
 /-!
@@ -35,7 +36,8 @@ and bound compact hulls, and the identity is a global coordinate. A complex mani
 dimension zero is Stein, since there every function is holomorphic and the hull of a set is the
 set itself. Conversely, holomorphic functions on a compact complex manifold without boundary are
 locally constant, so a compact Stein manifold without boundary is finite; for instance the Riemann
-sphere is not Stein.
+sphere is not Stein. For the same reason no nonempty compact complex manifold without boundary and
+of positive dimension admits a map with everywhere injective differential into a Stein manifold.
 The separation axiom also forces every Stein manifold to be Hausdorff.
 
 ## Main declarations
@@ -64,6 +66,8 @@ The separation axiom also forces every Stein manifold to be Hausdorff.
 * `TauCeti.IsSteinManifold.t2Space`: a Stein manifold is Hausdorff.
 * `TauCeti.IsSteinManifold.finite_of_compactSpace`: a compact Stein manifold without boundary is
   finite.
+* `TauCeti.not_forall_injective_mfderiv_of_compactSpace`: a nonempty compact complex manifold
+  without boundary and of positive dimension has no holomorphic immersion into a Stein manifold.
 
 ## References
 
@@ -439,5 +443,27 @@ theorem isSteinManifold_iff_exists_fin_mdifferentiable_injective_mfderiv [Finite
     IsSteinManifold.exists_fin_mdifferentiable_injective_mfderiv⟩,
     fun ⟨hconv, hsep, hdiff⟩ ↦
       IsSteinManifold.of_exists_fin_mdifferentiable_injective_mfderiv hconv hsep hdiff⟩
+
+/-- **No compact positive-dimensional complex manifold immerses holomorphically into a Stein
+manifold.** Let `M` be a nonempty compact boundaryless `C¹` complex manifold modelled on a
+nontrivial complex normed space `E`, and let `Y` be a Stein manifold. Then no map `f : M → Y` has
+everywhere injective complex differential, even without assuming properness or injectivity of `f`.
+In particular, `M` admits no proper holomorphic embedding into any Stein manifold such as
+`Fin N → ℂ`. -/
+theorem not_forall_injective_mfderiv_of_compactSpace [Nontrivial E] [I.Boundaryless]
+    [IsManifold I 1 M] [CompactSpace M] [Nonempty M]
+    {F H' Y : Type*} [NormedAddCommGroup F] [NormedSpace ℂ F] [TopologicalSpace H']
+    {J : ModelWithCorners ℂ F H'} [TopologicalSpace Y] [ChartedSpace H' Y] [IsSteinManifold J Y]
+    (f : M → Y) : ¬ ∀ x, Injective (mfderiv I J f x) := by
+  intro hdf
+  obtain ⟨x₀⟩ := ‹Nonempty M›
+  have hf : MDifferentiable I J f := fun x ↦ mdifferentiableAt_of_mfderiv_injective (hdf x)
+  obtain ⟨G, hG, hG_inj⟩ :=
+    IsSteinManifold.exists_mdifferentiable_injective_mfderiv (I := J) (f x₀)
+  have hconst : G ∘ f =ᶠ[𝓝 x₀] fun _ ↦ G (f x₀) :=
+    (IsLocallyConstant.iff_eventually_eq _).1 (hG.comp hf).isLocallyConstant x₀
+  have hzero : mfderiv I 𝓘(ℂ, F) (G ∘ f) x₀ = 0 :=
+    hconst.mfderiv_eq.trans mfderiv_const
+  exact mfderiv_ne_zero_of_injective (injective_mfderiv_comp hG_inj (hdf x₀)) hzero
 
 end TauCeti

@@ -53,7 +53,8 @@ the moment map `μ_T = dι^* ∘ μ` of the action of `T`
   (`LinearMap.exists_symm_posDef_apply_comp_eq`).
 * **Conjugation into `𝔱`.** Let `x` be critical for `f`. Every adjoint orbit meets the Lie algebra
   of `T` (`TauCeti.Lie.IsMaximalTorus.exists_Ad_mem_lieSubalgebraOfSubgroup`), so for some `g`
-  the element `K (μ (g • x)) = Ad_g (K (μ x))` is `dι η` for some `η ∈ 𝔱`, and `y = g • x` is
+  the element `K (μ (g • x)) = Ad_g (K (μ x))` is `dι η` for some `η ∈ 𝔱`
+  (`TauCeti.SmoothTwoForm.IsEquivariantMomentMap.exists_smul_apply_mem_range`), and `y = g • x` is
   again critical.
 * **Criticality for the torus.** Since `σ` is nondegenerate, `y` is critical for `f` exactly when
   `(K (μ y))_M y = 0` (`TauCeti.SmoothTwoForm.IsMomentMap.mem_criticalPoints_momentNormSq_iff`).
@@ -69,11 +70,16 @@ the moment map `μ_T = dι^* ∘ μ` of the action of `T`
 
 ## Main results
 
-The first two are in the namespace `TauCeti.SmoothTwoForm.IsEquivariantMomentMap`.
+All but the last are in the namespace `TauCeti.SmoothTwoForm.IsEquivariantMomentMap`.
 
 * `finite_image_mk_orbitRel_criticalPoints_momentNormSq`: on the critical set of `‖μ‖²`, the
   moment map meets only finitely many coadjoint orbits.
 * `finite_image_momentNormSq_criticalPoints`: `‖μ‖²` has finitely many critical values.
+* `exists_smul_apply_mem_range`: every orbit of `G` contains a point `y` with `K (μ y)` in the
+  Lie algebra of a given maximal torus.
+* `mvfderiv_momentNormSq_comp_subtype`: at a point `y` with `K (μ y) = dι η` and
+  `L (μ y ∘ dι) = η`, `‖μ‖²` has the differential of the norm square `⟨μ_T, L μ_T⟩` of the
+  restricted moment map.
 * `TauCeti.IsRootPlaneDecomposition.finite_image_chamberMap_criticalPoints_momentNormSq`: the
   chamber map takes finitely many values on the critical set of `‖μ‖²`.
 
@@ -138,6 +144,28 @@ theorem mem_criticalPoints_momentNormSq_comp_subtype
   exact (h.toIsMomentMap.mem_criticalPoints_momentNormSq_iff hK
     (hσ.nondegenerate_bilinFormAt _)).1 hy
 
+/-- **The norm square of a moment map agrees to first order with that of a subgroup.** Let `μ` be
+an equivariant moment map and `K : 𝔤* → 𝔤` symmetric. Let a subgroup `T` of `G` carry a Lie group
+structure whose inclusion `ι` is differentiable at `1`, and let `L : 𝔱* → 𝔱` be symmetric. At a
+point `y` with `K (μ y) = dι η` and `L (μ y ∘ dι) = η`, the norm square `⟨μ_T, L μ_T⟩` of the
+restricted moment map `μ_T = μ ∘ dι` has the same differential as `‖μ‖² = ⟨μ, K μ⟩`: both are
+twice the differential of the component of `μ` along `K (μ y) = dι η`. -/
+theorem mvfderiv_momentNormSq_comp_subtype (h : σ.IsEquivariantMomentMap μ)
+    (hK : ∀ ν ν' : Dual ℝ (GroupLieAlgebra I G), ν (K ν') = ν' (K ν))
+    {F HF : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
+    [TopologicalSpace HF]
+    {J : ModelWithCorners ℝ F HF} {T : Subgroup G} [ChartedSpace HF T] [LieGroup J ∞ T]
+    [ContMDiffSMul J I' ∞ T M] (hι : MDifferentiableAt J I (Subtype.val : T → G) 1)
+    {L : Dual ℝ (GroupLieAlgebra J T) →ₗ[ℝ] GroupLieAlgebra J T}
+    (hL : ∀ l l' : Dual ℝ (GroupLieAlgebra J T), l (L l') = l' (L l)) {y : M}
+    {η : GroupLieAlgebra J T} (hη : T.subtype.groupLieAlgebraMap J I η = K (μ y))
+    (hLη : L ((μ y) ∘ₗ (T.subtype.groupLieAlgebraMap J I).toLinearMap) = η) :
+    mvfderiv I' (momentNormSq (fun x ↦ (μ x) ∘ₗ (T.subtype.groupLieAlgebraMap J I).toLinearMap) L)
+      y = mvfderiv I' (momentNormSq μ K) y := by
+  rw [(h.comp_subtype hι).toIsMomentMap.mvfderiv_momentNormSq hL,
+    h.toIsMomentMap.mvfderiv_momentNormSq hK, hLη, ← hη]
+  simp
+
 /-- **The norm square of an equivariant moment map is invariant.** If `μ` is
 coadjoint-equivariant and `K : 𝔤* → 𝔤` is `Ad`-equivariant, then `‖μ‖² = ⟨μ, K μ⟩` is invariant
 under `G`. -/
@@ -148,6 +176,34 @@ theorem momentNormSq_smul (h : σ.IsEquivariantMomentMap μ)
   TauCeti.momentNormSq_smul (ρ := adjointRepresentation ℝ I G)
     (by simpa only [coadjointRepresentation_def] using h.apply_smul)
     (by simpa only [coadjointRepresentation_def] using hKG) g x
+
+attribute [local instance] ContMDiffMul.boundarylessManifold in
+/-- **Conjugation into a maximal torus.** For an equivariant moment map `μ` and an `Ad`-equivariant
+`K : 𝔤* → 𝔤`, every orbit of `G` contains a point `y` at which `K (μ y)` lies in the Lie algebra
+`dι 𝔱` of a given maximal torus `T`: every adjoint orbit meets `𝔱`, and
+`K (μ (g • x)) = Ad_g (K (μ x))`. -/
+theorem exists_smul_apply_mem_range [CompactSpace G] [T2Space G]
+    (h : σ.IsEquivariantMomentMap μ)
+    (hKG : ∀ (g : G) (ν : Dual ℝ (GroupLieAlgebra I G)),
+      K (coadjointRepresentation ℝ I G g ν) = adjointRepresentation ℝ I G g (K ν))
+    {T : Subgroup G} (hT : IsMaximalTorus T)
+    (d : EmbeddedLieSubgroupData I T (lieSubalgebraOfSubgroup (I := I) T).toSubmodule) (x : M) :
+    let _ := d.chartedSpace
+    ∃ g : G, K (μ (g • x)) ∈ LinearMap.range (T.subtype.groupLieAlgebraMap
+      𝓘(ℝ, (lieSubalgebraOfSubgroup (I := I) T).toSubmodule) I).toLinearMap := by
+  intro _
+  let e := leftInvariantDerivationLieEquivGroupLieAlgebra (I := I) (G := G)
+    (ContMDiffMul.isInteriorPoint (I := I) (n := ∞) (by simp) (1 : G))
+  obtain ⟨g, hg⟩ := hT.exists_Ad_mem_lieSubalgebraOfSubgroup (I := I) (e.symm (K (μ x)))
+  have hKy : K (μ (g • x)) = e (Ad (I := I) g (e.symm (K (μ x)))) := by
+    rw [h.apply_smul, hKG, leftInvariantDerivationLieEquivGroupLieAlgebra_Ad,
+      LieEquiv.apply_symm_apply, adjointRepresentation_apply, tangentAd_apply]
+  have hr := d.range_groupLieAlgebraMap_subtype
+  dsimp only at hr
+  refine ⟨g, ?_⟩
+  rw [hKy, hr, LieSubalgebra.mem_toSubmodule]
+  -- `e` and the evaluation map in `hr` differ only in the proof that `1` is an interior point.
+  exact ⟨_, hg, rfl⟩
 
 variable [I'.Boundaryless] [I.Boundaryless] [CompactSpace G] [T2Space G] [T2Space M]
   [CompactSpace M]
@@ -195,18 +251,7 @@ private theorem exists_finite_forall_exists_apply_smul_mem (h : σ.IsEquivariant
       ((K.injOn_comp_setOf_apply_mem_range hKpos).mono inter_subset_left),
     fun x hx ↦ ?_⟩
   -- Conjugate `K (μ x)` into the Lie algebra of `T`.
-  let e := leftInvariantDerivationLieEquivGroupLieAlgebra (I := I) (G := G)
-    (ContMDiffMul.isInteriorPoint (I := I) (n := ∞) (by simp) (1 : G))
-  obtain ⟨g, hg⟩ := hT.exists_Ad_mem_lieSubalgebraOfSubgroup (I := I) (e.symm (K (μ x)))
-  obtain ⟨η, hη⟩ : K (μ (g • x)) ∈ LinearMap.range Φ.toLinearMap := by
-    have hKy : K (μ (g • x)) = e (Ad (I := I) g (e.symm (K (μ x)))) := by
-      rw [h.apply_smul, hKG, leftInvariantDerivationLieEquivGroupLieAlgebra_Ad,
-        LieEquiv.apply_symm_apply, adjointRepresentation_apply, tangentAd_apply]
-    have hr := d.range_groupLieAlgebraMap_subtype
-    dsimp only at hr
-    rw [hKy, hr, LieSubalgebra.mem_toSubmodule]
-    -- `e` and the evaluation map in `hr` differ only in the proof that `1` is an interior point.
-    exact ⟨_, hg, rfl⟩
+  obtain ⟨g, η, hη⟩ := h.exists_smul_apply_mem_range hKG hT d x
   -- `g • x` is again critical, as `‖μ‖²` is invariant.
   have hy : g • x ∈ criticalPoints I' (momentNormSq μ K) :=
     (smul_mem_criticalPoints_iff (J := I) (n := ∞) (by simp) (h.momentNormSq_smul hKG g)).2 hx

@@ -556,6 +556,30 @@ theorem laurentQExpansion_div (hf : MeromorphicAt (cuspFunction h f) 0)
 
 /-! ### Convergence and the `q`-expansion principle -/
 
+/-- **Convergence after clearing a prescribed pole bound.** If `k` bounds the pole order of a
+periodic function at the cusp, then sufficiently high in the upper half-plane the ordinary
+power series obtained by shifting its Laurent coefficients by `k` sums to `𝕢 ^ k * f`.
+
+Unlike `hasSum_laurentQExpansion`, this statement retains the supplied cutoff `k`; in particular,
+its coefficient of degree `k` is the constant Laurent coefficient. -/
+theorem hasSum_laurentQExpansion_natCast_sub (hh : 0 < h)
+    (hfper : Periodic (f ∘ ofComplex) h) (hf : MeromorphicAt (cuspFunction h f) 0) {k : ℕ}
+    (hk : ((-k : ℤ) : WithTop ℤ) ≤ meromorphicOrderAt (cuspFunction h f) 0) :
+    ∀ᶠ τ : ℍ in atImInfty,
+      HasSum (fun n : ℕ ↦
+        (laurentQExpansion h f).coeff ((n : ℤ) - k) * 𝕢 h τ ^ n)
+        (𝕢 h τ ^ k * f τ) := by
+  obtain ⟨r, hr, hrF⟩ := (analyticAt_cuspFunction_qParam_pow_mul hf hk).exists_ball_analyticOnNhd
+  have hFper := periodic_qParam_pow_mul_comp_ofComplex hfper k
+  filter_upwards [(qParam_tendsto_atImInfty hh).eventually (Metric.ball_mem_nhds 0 hr)] with τ hτ
+  have hsum := Complex.hasSum_taylorSeries_on_ball hrF.differentiableOn hτ
+  rw [eq_cuspFunction τ hh.ne' hFper] at hsum
+  convert hsum using 1
+  funext n
+  rw [laurentQExpansion_coeff_natCast_sub hh hf hk, qExpansion_coeff]
+  simp only [smul_eq_mul]
+  ring
+
 /-- **Convergence of the Laurent `q`-expansion.** A periodic function whose cusp function is
 meromorphic at `0` is the sum of its Laurent `q`-expansion sufficiently high in the upper
 half-plane. -/
@@ -563,28 +587,13 @@ theorem hasSum_laurentQExpansion (hh : 0 < h) (hfper : Periodic (f ∘ ofComplex
     (hf : MeromorphicAt (cuspFunction h f) 0) :
     ∀ᶠ τ : ℍ in atImInfty,
       HasSum (fun n : ℤ ↦ (laurentQExpansion h f).coeff n * 𝕢 h τ ^ n) (f τ) := by
-  set k := cuspPoleOrder h f
+  let k := cuspPoleOrder h f
   have hk := neg_cuspPoleOrder_le h f
-  obtain ⟨r, hr, hrF⟩ := (analyticAt_cuspFunction_qParam_pow_mul hf hk).exists_ball_analyticOnNhd
-  have hFper := periodic_qParam_pow_mul_comp_ofComplex hfper k
-  filter_upwards [(qParam_tendsto_atImInfty hh).eventually (Metric.ball_mem_nhds 0 hr)] with τ hτ
-  have hq : 𝕢 h τ ≠ 0 := Periodic.qParam_ne_zero _
-  have hsum := Complex.hasSum_taylorSeries_on_ball hrF.differentiableOn hτ
-  rw [eq_cuspFunction τ hh.ne' hFper] at hsum
-  have hsum' : HasSum
-      (fun n : ℕ ↦ (laurentQExpansion h f).coeff ((n : ℤ) - k) * 𝕢 h τ ^ ((n : ℤ) - k)) (f τ) := by
-    convert hsum.mul_left (𝕢 h τ ^ k)⁻¹ using 1
-    · funext n
-      rw [laurentQExpansion_coeff_natCast_sub hh hf hk, qExpansion_coeff, zpow_sub₀ hq]
-      simp only [sub_zero, smul_eq_mul, zpow_natCast]
-      field_simp
-    · field_simp
-  have hinj : Injective fun n : ℕ ↦ (n : ℤ) - k := fun a b hab ↦ by simpa using hab
-  refine (hinj.hasSum_iff fun m hm ↦ ?_).mp hsum'
-  have hm' : m < -k := by
-    by_contra! H
-    exact hm ⟨(m + k).toNat, by simp only; omega⟩
-  rw [laurentQExpansion_coeff_eq_zero_of_lt_neg hk hm', zero_mul]
+  filter_upwards [hasSum_laurentQExpansion_natCast_sub (k := k) hh hfper hf hk] with τ hsum
+  apply (TauCeti.hasSum_int_iff_natCast_sub fun j hj ↦ by
+    rw [laurentQExpansion_coeff_eq_zero_of_lt_neg hk hj, zero_mul]).mpr
+  apply (TauCeti.hasSum_mul_zpow_natCast_sub_iff (Periodic.qParam_ne_zero _) (k : ℤ)).mpr
+  simpa only [zpow_natCast, mul_comm (𝕢 h τ ^ k)] using hsum
 
 /-- **The constant term as a limit.** A periodic function whose cusp function is meromorphic at
 `0` and whose Laurent `q`-expansion has no negative powers tends at `i∞` to the constant

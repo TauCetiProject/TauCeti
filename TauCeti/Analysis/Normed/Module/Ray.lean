@@ -8,15 +8,19 @@ module
 public import Mathlib.Analysis.Normed.Group.Basic
 public import Mathlib.Analysis.Normed.Module.Ray
 public import TauCeti.LinearAlgebra.Ray
+import TauCeti.Analysis.Convex.Topology
 
 /-!
-# Rays chained along a partition, normed form
+# Norm estimates and partitions of rays
 
 `TauCeti.sameRay_of_partition` chains ray relations along a finite ordered partition of an
 interval in a linear order, provided a map `w` vanishes at a point of the interval only if it
 vanishes at every earlier point. For a map into a normed additive group, this vanishing condition
 follows from monotonicity of the norm. No compatibility between the norm and scalar
 multiplication is needed.
+
+For vectors on distinct rays, the norm of the difference of nonnegative multiples controls the
+sum of the coefficients, with a constant depending only on the two vectors.
 
 In a real normed space, the segment between two points of a ray keeps any lower bound on the norm
 of its ends, since the norm is additive along a ray (`SameRay.norm_add`).
@@ -25,6 +29,8 @@ of its ends, since the norm is additive along a ray (`SameRay.norm_add`).
 
 * `TauCeti.sameRay_of_partition_of_monotoneOn_norm`: rays chain through a partition when the norm
   is nondecreasing.
+* `TauCeti.exists_mul_add_le_norm_sub_of_not_sameRay`: distinct rays have a uniform
+  lower bound for differences of nonnegative multiples.
 * `SameRay.le_norm_smul_add_smul`: a convex combination of two points of a ray of norm at least
   `r` has norm at least `r`.
 -/
@@ -51,6 +57,37 @@ theorem sameRay_of_partition_of_monotoneOn_norm {k : ℕ} (τ : Fin (k + 2) → 
     SameRay R (w t) (w (τ (Fin.last (k + 1)))) :=
   sameRay_of_partition τ hτ hpiece (fun _ hs _ hu hsu hu0 ↦ by simpa [hu0] using hmono hs hu hsu)
     ht
+
+section Separation
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+
+/-- The difference of nonnegative multiples of vectors on distinct rays has norm bounded
+below by a positive constant times the sum of the coefficients.
+
+Adapted from Ayush Khaitan's Meeks–Yau corner formalization. -/
+theorem exists_mul_add_le_norm_sub_of_not_sameRay {v₁ v₂ : E} (h : ¬ SameRay ℝ v₁ v₂) :
+    ∃ m > 0, ∀ a b : ℝ, 0 ≤ a → 0 ≤ b → m * (a + b) ≤ ‖a • v₁ - b • v₂‖ := by
+  obtain ⟨z, hz, hmin⟩ := (isCompact_segment ℝ v₁ (-v₂)).exists_isMinOn
+    ⟨v₁, left_mem_segment ℝ v₁ (-v₂)⟩ continuous_norm.continuousOn
+  have hz0 : z ≠ 0 := by
+    intro heq
+    have hr : SameRay ℝ (-v₁) (-v₂) := by
+      simpa [heq] using mem_segment_iff_sameRay.1 hz
+    exact h hr.of_neg
+  refine ⟨‖z‖, norm_pos_iff.2 hz0, fun a b ha hb ↦ ?_⟩
+  rcases eq_or_lt_of_le (add_nonneg ha hb) with hab | hab
+  · rw [← hab, mul_zero]
+    exact norm_nonneg _
+  have hv : (a / (a + b)) • v₁ + (b / (a + b)) • (-v₂) ∈ segment ℝ v₁ (-v₂) :=
+    mem_segment_iff_div.2 ⟨a, b, ha, hb, hab, rfl⟩
+  have heq : a • v₁ - b • v₂ =
+      (a + b) • ((a / (a + b)) • v₁ + (b / (a + b)) • (-v₂)) := by
+    simp [smul_add, smul_smul, mul_div_cancel₀, hab.ne', sub_eq_add_neg]
+  rw [heq, norm_smul, Real.norm_eq_abs, abs_of_pos hab]
+  exact (mul_comm _ _).trans_le (mul_le_mul_of_nonneg_left (hmin hv) hab.le)
+
+end Separation
 
 end TauCeti
 
