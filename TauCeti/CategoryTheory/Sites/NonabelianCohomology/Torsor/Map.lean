@@ -7,6 +7,7 @@ module
 
 public import TauCeti.CategoryTheory.Sites.NonabelianCohomology.ContractedProduct
 public import TauCeti.CategoryTheory.Sites.NonabelianCohomology.Torsor.Automorphisms
+public import TauCeti.CategoryTheory.Sites.NonabelianCohomology.Torsor.Equivalence
 
 /-!
 # Extension of translations along a homomorphism
@@ -15,6 +16,11 @@ The extension functor `Torsor.mapFunctor` from `ContractedProduct` sends a trans
 identity exactly when the translating section lies in the kernel. This supplies the automorphisms
 in lifting fibres.
 The proof uses the naturality of `Torsor.toMap` and its equivariance.
+
+Along an isomorphism `α : G ≅ H`, the extension functor is isomorphic to the change of group
+`Torsor.ofIsoFunctor α` of `Torsor.Equivalence`, which keeps the underlying sheaf
+(`Torsor.mapFunctorIsoOfIsoFunctor`). Hence extension along an isomorphism is an equivalence of
+categories of torsors (`Torsor.isEquivalence_mapFunctor`).
 
 The contracted product convention is that of Giraud, *Cohomologie non abélienne*, III §1.3.
 -/
@@ -62,5 +68,31 @@ lemma mapFunctor_map_translationHom_eq_id_iff [∀ U, IsMulCommutative (G.obj.ob
     refine (key U p).trans ?_
     rw [hU]
     exact one_smul _ _
+
+/-- Extension of the structure group along an isomorphism `α : G ≅ H` is the change of group
+`Torsor.ofIsoFunctor α`, which keeps the underlying sheaf: the component at `P` is the morphism
+`P ×^G H ⟶ P` induced by the identity of the sheaf of `P`. -/
+def mapFunctorIsoOfIsoFunctor (α : G ≅ H) : mapFunctor α.hom ≅ ofIsoFunctor α :=
+  NatIso.ofComponents
+    (fun P ↦ @asIso _ _ _ _ (P.mapLift (R := ofIso α P) (𝟙 P.sheaf) fun U g p ↦
+      (congrArg (· • p) (congrArg (fun ψ : G ⟶ G ↦ ψ.hom.app U g) α.hom_inv_id)).symm)
+      (IsGroupoid.all_isIso _))
+    fun {P _} f ↦ map_hom_ext <| (toMap_mapFunctor_map_assoc _ _ _).trans <|
+      (congrArg (f.hom ≫ ·) (toMap_mapLift _ _)).trans <| (Category.comp_id _).trans <|
+        (Category.id_comp _).symm.trans
+          (P.toMap_mapLift_assoc (R := ofIso α P) (𝟙 P.sheaf) _ _).symm
+
+/-- The component of `mapFunctorIsoOfIsoFunctor α` at `P` is the identity on the image of `P` in
+`P ×^G H`. -/
+@[simp, reassoc]
+lemma toMap_mapFunctorIsoOfIsoFunctor_hom_app (α : G ≅ H) (P : Torsor G) :
+    P.toMap α.hom ≫ ((mapFunctorIsoOfIsoFunctor α).hom.app P).hom = 𝟙 P.sheaf :=
+  P.toMap_mapLift (R := ofIso α P) (𝟙 P.sheaf) _
+
+/-- Extension of the structure group along an isomorphism of sheaves of groups is an equivalence
+of categories of torsors. -/
+instance isEquivalence_mapFunctor (φ : G ⟶ H) [IsIso φ] : (mapFunctor φ).IsEquivalence :=
+  have : (ofIsoFunctor (asIso φ)).IsEquivalence := (congr (asIso φ)).isEquivalence_functor
+  Functor.isEquivalence_of_iso (mapFunctorIsoOfIsoFunctor (asIso φ)).symm
 
 end CategoryTheory.Sheaf.Torsor
