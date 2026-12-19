@@ -25,8 +25,11 @@ namespace NumericalModularData
 
 /-- Raw numerical input with a distinguished unit label and specified duality. -/
 structure NumericalInput (r : ℕ) where
+  /-- The S matrix in the fixed complex embedding. -/
   S : Matrix (Fin r) (Fin r) ℂ
+  /-- The diagonal twist entries, with their original signs and values. -/
   twists : Fin r → ℂ
+  /-- The specified charge-conjugation permutation. -/
   dual : Equiv.Perm (Fin r)
 
 variable {r : ℕ} [NeZero r]
