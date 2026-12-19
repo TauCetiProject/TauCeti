@@ -38,19 +38,6 @@ theorem floor_scaled_lt {x t : ℝ} (hx : x ≤ 1) (ht : t < 1) (n : ℕ) :
   have h2 : (2 : ℝ) ≤ q := by exact_mod_cast (show 2 ≤ q from hq)
   exact mul_lt_mul_of_pos_right (by linarith) (by positivity)
 
-/-- Equal grid cells force the shifted coordinates to differ by less than one cell. -/
-theorem abs_sub_lt_of_floor_eq {x y t u : ℝ} (hu : 0 < u)
-    (hx : 0 ≤ x + t) (hy : 0 ≤ y + t)
-    (h : ⌊(y + t) * u⌋₊ = ⌊(x + t) * u⌋₊) :
-    |y - x| < u⁻¹ := by
-  have hxl := Nat.floor_le (mul_nonneg hx hu.le)
-  have hxu := Nat.lt_floor_add_one ((x + t) * u)
-  have hyl := Nat.floor_le (mul_nonneg hy hu.le)
-  have hyu := Nat.lt_floor_add_one ((y + t) * u)
-  rw [h] at hyl hyu
-  rw [← one_div, lt_div_iff₀ hu, ← abs_of_pos hu, ← abs_mul, abs_lt]
-  constructor <;> linarith
-
 include hq in
 /-- A point farther from the grid than its perturbation stays in its cell. -/
 theorem floor_eq_of_mesh_margin {x y t r : ℝ} (hx : x ≤ 1) (ht : t < 1) {n : ℕ}
