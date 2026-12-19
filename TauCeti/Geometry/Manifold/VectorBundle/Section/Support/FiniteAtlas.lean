@@ -103,17 +103,16 @@ theorem withSeminorms_finiteAtlasSeminorm_supportedIn {κ : Type*}
       .induced Subtype.val (frameTopology (I := I) (n := k) e' U' hU')
     WithSeminorms fun _ : Unit ↦
       (finiteAtlasSeminorm e U hU c K k le_rfl).comp (supportedIn I F k V C).subtype := by
-  -- The finite-atlas seminorm is continuous for the finer frame topology.
-  have h₁ : @Continuous _ _ (frameTopology (I := I) (n := k) e U hU) _
-      (finiteAtlasSeminorm e U hU c K k le_rfl) :=
+  -- The finite-atlas seminorm is continuous for the finer frame topology `τ`, hence for the
+  -- topology `τC'` that the coarser frame topology `τ'` induces on the sections supported in `C`.
+  let τ := frameTopology (I := I) (n := k) e U hU
+  let τ' := frameTopology (I := I) (n := k) e' U' hU'
+  let τC' : TopologicalSpace (supportedIn I F k V C) := .induced Subtype.val τ'
+  have h₁ : Continuous[τ, _] (finiteAtlasSeminorm e U hU c K k le_rfl) :=
     continuous_finiteAtlasSeminorm e U hU c K k le_rfl
-  have h₂ : @Continuous _ _ (.induced Subtype.val (frameTopology (I := I) (n := k) e' U' hU')) _
+  have h₂ : Continuous[τC', _]
       ((finiteAtlasSeminorm e U hU c K k le_rfl).comp (supportedIn I F k V C).subtype) :=
-    @Continuous.comp _ _ _ (.induced Subtype.val (frameTopology (I := I) (n := k) e' U' hU'))
-      (frameTopology (I := I) (n := k) e U hU) _ _ _ h₁
-      (@Continuous.comp _ _ _ (.induced Subtype.val (frameTopology (I := I) (n := k) e' U' hU'))
-        (frameTopology (I := I) (n := k) e' U' hU') (frameTopology (I := I) (n := k) e U hU) _ _
-        (continuous_id_of_le hle) continuous_induced_dom)
+    @Continuous.comp _ _ _ τC' τ _ _ _ h₁ (continuous_le_rng hle continuous_induced_dom)
   let _ := frameTopology (I := I) (n := k) e' U' hU'
   let _ : TopologicalSpace (supportedIn I F k V C) := .induced Subtype.val inferInstance
   have hp : WithSeminorms ((frameSeminormFamily (I := I) (n := k) e' U' hU').comp

@@ -8,7 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.Flow.Persistence
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.Evaluation
 public import TauCeti.Topology.VectorBundle.ZeroSection
-import TauCeti.Geometry.Manifold.ExtChartAt.CompactCover
+import TauCeti.Geometry.Manifold.ExtChartAt
 import TauCeti.Geometry.Manifold.Flow.Complete
 import TauCeti.Geometry.Manifold.Flow.Locality
 import TauCeti.Geometry.Manifold.PartitionOfUnity.Compact
@@ -60,8 +60,9 @@ and has no transverse section, so it is never nondegenerate.
 
 On a compact manifold every `C¹` field is complete, and the space of `C^k` fields is itself a Banach
 space for a finite-atlas `C^k` norm (`ContMDiffSection.finiteAtlasNormedAddCommGroup`). There the
-closed-orbit solutions `Φ_t(x) = x` in any compact window `S` of pairs `(t, x)`, which need not stay
-in a compact subset of `M` for other fields, are nondegenerate on an open set of fields
+closed-orbit solutions `Φ_t(x) = x` in any compact window `S` of pairs `(t, x)`, with no condition
+on the orbit segment from `x` to `Φ_t(x)` (unlike the windows above, which confine it to a compact
+set `K`), are nondegenerate on an open set of fields
 (`TauCeti.isOpen_setOf_forall_not_hasEigenvalue_returnDerivative`), and so are the closed orbits
 through a compact set with return time at most `A`
 (`TauCeti.isOpen_setOf_forall_not_hasEigenvalue_returnDerivative_period_le`).
@@ -205,48 +206,47 @@ theorem isOpen_setOf_forall_mapsTo_velocity_mem_not_hasEigenvalue_returnDerivati
           ¬(returnDerivative X g t x).HasEigenvalue 1} := by
   have : LocallyCompactSpace H := I.locallyCompactSpace
   have hk' : (1 : ℕ∞ω) ≤ k := by exact_mod_cast hk
-  refine (@isOpen_iff_mem_nhds _ (frameTopology (I := I) (n := k) e U hU) _).2 fun X₀ hX₀ ↦ ?_
+  -- The frame topology `τ` of the given frame system.
+  let τ := frameTopology (I := I) (n := k) e U hU
+  refine (@isOpen_iff_mem_nhds _ τ _).2 fun X₀ hX₀ ↦ ?_
   -- A smooth cutoff `χ` equal to `1` near `K`, with compact support, covered by finitely many
   -- compact chart pieces drawn from the frame system.
   obtain ⟨χ, hχc, hχ1⟩ := hK.exists_contMDiffMap_one_nhds_hasCompactSupport I
   let χk : C^k⟮I, M; 𝓘(ℝ), ℝ⟯ := ⟨χ, χ.contMDiff.of_le (by exact_mod_cast le_top)⟩
   obtain ⟨N, r, c, Kc, hKC⟩ :=
     exists_finite_compact_chart_cover_of_isCompact (I := I) hχc U fun y _ ↦ hcover y
+  -- The fields supported in `tsupport χ` carry the topology `τC` induced by the frame topology `τr`
+  -- of the finite subsystem indexed by `r`, which is coarser than `τ`.
+  let τr := frameTopology (I := I) (n := k) (fun i ↦ e (r i)) (fun i ↦ U (r i)) fun i ↦ hU (r i)
+  let τC : TopologicalSpace (supportedIn I E k (TangentSpace (M := M) I) (_root_.tsupport χ)) :=
+    .induced Subtype.val τr
+  have hτ : τ ≤ τr := frameTopology_le_of_cover e U hU hcover (fun i ↦ e (r i))
+    (fun i ↦ U (r i)) fun i ↦ hU (r i)
   -- The perturbation `χ (X - X₀)` is supported in `tsupport χ` and depends continuously on `X`.
   let Ψ (X : Cₛ^k⟮I; E, TangentSpace (M := M) I⟯) :
       supportedIn I E k (TangentSpace (M := M) I) (_root_.tsupport χ) :=
     ⟨χk • (X - X₀), mem_supportedIn.2 ((tsupport_smul_function_subset χk _).trans
       inter_subset_left)⟩
-  have h₁ : @Continuous _ _ (frameTopology (I := I) (n := k) e U hU)
-      (frameTopology (I := I) (n := k) e U hU) fun X ↦ χk • (X - X₀) := by
-    let _ := frameTopology (I := I) (n := k) e U hU
+  have h₁ : Continuous[τ, τ] fun X ↦ χk • (X - X₀) := by
+    let _ := τ
     have := isTopologicalAddGroup_frameTopology (I := I) (n := k) e U hU
     exact (continuous_smul_function_frameTopology e U hU χk).comp
       (continuous_id.sub continuous_const)
-  have hΨ : @Continuous _ _ (frameTopology (I := I) (n := k) e U hU) (.induced Subtype.val
-      (frameTopology (I := I) (n := k) (fun i ↦ e (r i)) (fun i ↦ U (r i)) fun i ↦ hU (r i))) Ψ :=
-    continuous_induced_rng.2 <| @Continuous.comp _ _ _ (frameTopology (I := I) (n := k) e U hU)
-      (frameTopology (I := I) (n := k) e U hU)
-      (frameTopology (I := I) (n := k) (fun i ↦ e (r i)) (fun i ↦ U (r i)) fun i ↦ hU (r i))
-      (fun X ↦ χk • (X - X₀)) id (continuous_id_of_le (frameTopology_le_of_cover e U hU hcover
-        (fun i ↦ e (r i)) (fun i ↦ U (r i)) fun i ↦ hU (r i))) h₁
+  have hΨ : Continuous[τ, τC] Ψ := continuous_induced_rng.2 (continuous_le_rng hτ h₁)
   have hΨ0 : Ψ X₀ = 0 := Subtype.ext (by simp [Ψ])
   have hev := eventually_forall_mapsTo_velocity_mem_add_supportedIn k hk (fun i ↦ e (r i))
     (fun i ↦ U (r i)) (fun i ↦ hU (r i)) (isClosed_tsupport χ) hKC hK hL hX₀
-  have hlim := (@Continuous.tendsto _ _ (frameTopology (I := I) (n := k) e U hU) (.induced
-    Subtype.val (frameTopology (I := I) (n := k) (fun i ↦ e (r i)) (fun i ↦ U (r i))
-      fun i ↦ hU (r i))) Ψ hΨ X₀).mono_right (congrArg (@nhds _ (.induced Subtype.val
-        (frameTopology (I := I) (n := k) (fun i ↦ e (r i)) (fun i ↦ U (r i))
-          fun i ↦ hU (r i)))) hΨ0).le
+  have hlim : Tendsto Ψ (@nhds _ τ X₀) (@nhds _ τC 0) := hΨ0 ▸ @Continuous.tendsto _ _ τ τC Ψ hΨ X₀
   filter_upwards [hlim.eventually hev] with X hX
   -- Near `K`, where `χ = 1`, the field `X₀ + χ (X - X₀)` is `X`.
   refine forall_mapsTo_velocity_mem_of_eqOn
     (Y := fun y ↦ X₀ y + (Ψ X : Cₛ^k⟮I; E, TangentSpace (M := M) I⟯) y) (X.contMDiff.of_le hk')
     ((X₀ + (Ψ X : Cₛ^k⟮I; E, TangentSpace (M := M) I⟯)).contMDiff.of_le hk') hK
     isOpen_interior (subset_interior_iff_mem_nhdsSet.2 hχ1) (fun y hy ↦ ?_) hX
-  have hy1 : χ y = 1 := interior_subset hy
+  have hy1 : χk y = 1 := by
+    simpa only [χk, ContMDiffMap.coeFn_mk, mem_ofPred_eq] using interior_subset hy
   simp only [Ψ, ContMDiffSection.smul_apply, coe_sub, Pi.sub_apply]
-  rw [show (χk : M → ℝ) y = 1 from hy1, one_smul, add_sub_cancel]
+  rw [hy1, one_smul, add_sub_cancel]
 
 end CompactWindow
 
