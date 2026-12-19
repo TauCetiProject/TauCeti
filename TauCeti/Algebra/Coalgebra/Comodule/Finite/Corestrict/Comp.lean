@@ -30,10 +30,10 @@ For example, restriction of representations along a map of finite sets is such a
   `TauCeti.FGComoduleCat.corestrictCongr_hom_app_toLinearMap`,
   `TauCeti.FGComoduleCat.corestrictCongr_inv_app_toLinearMap`: the same for the inverse and for
   `corestrictCongr`.
-* `TauCeti.FGComoduleCat.corestrictCompIso_associativity`: associativity coherence of
+* `CoalgHom.corestrictCompIso_associativity`: associativity coherence of
   `CoalgHom.corestrictCompIso`.
-* `TauCeti.FGComoduleCat.corestrictCompIso_id_left`,
-  `TauCeti.FGComoduleCat.corestrictCompIso_id_right`: unit coherence of
+* `CoalgHom.corestrictCompIso_id_left`,
+  `CoalgHom.corestrictCompIso_id_right`: unit coherence of
   `CoalgHom.corestrictCompIso` and `corestrictId`.
 
 ## References
@@ -103,6 +103,22 @@ theorem corestrictId_inv_app_toLinearMap (V : FGComoduleCat.{u, v, x} R C) :
     ((corestrictId R C).inv.app V).hom.toLinearMap = LinearMap.id :=
   (rfl)
 
+end FGComoduleCat
+
+end TauCeti
+
+namespace CoalgHom
+
+open TauCeti TauCeti.FGComoduleCat
+
+universe u v w x y
+
+variable {R : Type u} [CommSemiring R]
+variable {C : Type v} {D : Type w} {E : Type y}
+variable [AddCommMonoid C] [Module R C] [Coalgebra R C]
+variable [AddCommMonoid D] [Module R D] [Coalgebra R D]
+variable [AddCommMonoid E] [Module R E] [Coalgebra R E]
+
 /-- Associativity coherence: the two isomorphisms from three successive corestrictions to
 corestriction along the triple composite agree. -/
 theorem corestrictCompIso_associativity {F : Type*} [AddCommMonoid F] [Module R F] [Coalgebra R F]
@@ -113,7 +129,10 @@ theorem corestrictCompIso_associativity {F : Type*} [AddCommMonoid F] [Module R 
         (corestrict h) ≫ ((g.comp f).corestrictCompIso h).inv ≫
         (corestrictCongr (CoalgHom.comp_assoc h g f).symm).hom := by
   refine NatTrans.ext (funext fun V ↦ hom_ext_toLinearMap ?_)
-  -- All components are the identity on the underlying module.
+  -- Corestriction keeps the carrier, so each natural isomorphism here has the identity map of the
+  -- carrier of `V` as its component. `corestrictCongr` is `eqToIso` along
+  -- `CoalgHom.comp_assoc`, which holds by definition, so it also reduces to the identity.
+  -- Both sides are `LinearMap.id`.
   rfl
 
 /-- Left unit coherence: corestriction along the identity followed by corestriction along `f`
@@ -123,7 +142,10 @@ theorem corestrictCompIso_id_left (f : C →ₗc[R] D) :
         (Functor.leftUnitor _).hom =
       ((CoalgHom.id R C).corestrictCompIso f).inv ≫ (corestrictCongr (CoalgHom.comp_id f)).hom := by
   refine NatTrans.ext (funext fun V ↦ hom_ext_toLinearMap ?_)
-  -- All components are the identity on the underlying module.
+  -- Corestriction keeps the carrier, so each natural isomorphism here has the identity map of the
+  -- carrier of `V` as its component. `corestrictCongr` is `eqToIso` along
+  -- `CoalgHom.comp_id`, which holds by definition, so it also reduces to the identity.
+  -- Both sides are `LinearMap.id`.
   rfl
 
 /-- Right unit coherence: corestriction along `f` followed by corestriction along the identity
@@ -133,9 +155,10 @@ theorem corestrictCompIso_id_right (f : C →ₗc[R] D) :
         (Functor.rightUnitor _).hom =
       (f.corestrictCompIso (CoalgHom.id R D)).inv ≫ (corestrictCongr (CoalgHom.id_comp f)).hom := by
   refine NatTrans.ext (funext fun V ↦ hom_ext_toLinearMap ?_)
-  -- All components are the identity on the underlying module.
+  -- Corestriction keeps the carrier, so each natural isomorphism here has the identity map of the
+  -- carrier of `V` as its component. `corestrictCongr` is `eqToIso` along
+  -- `CoalgHom.id_comp`, which holds by definition, so it also reduces to the identity.
+  -- Both sides are `LinearMap.id`.
   rfl
 
-end FGComoduleCat
-
-end TauCeti
+end CoalgHom
