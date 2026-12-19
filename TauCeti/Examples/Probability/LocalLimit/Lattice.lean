@@ -31,12 +31,10 @@ example (X : ℕ → Ω → ℤ) (hident : ∀ i, IdentDistrib (X i) (X 0) P P)
       |√(n : ℝ) * P.real {ω | ∑ i ∈ Finset.range n, X i ω = k} -
           gaussianPDFReal 0 (Var[fun ω ↦ (X 0 ω : ℝ); P]).toNNReal
             ((k - n * P[fun ω ↦ (X 0 ω : ℝ)]) / √(n : ℝ))| ≤ ε := by
-  have hreal : HasLaw (fun ω ↦ (X 0 ω : ℝ)) Ber((1 : ℝ), -1, p) P := by
-    refine ⟨(measurable_of_countable _).comp_aemeasurable (hident 0).aemeasurable_fst, ?_⟩
-    rw [show (fun ω ↦ (X 0 ω : ℝ)) = (Int.cast : ℤ → ℝ) ∘ X 0 from rfl,
-      ← AEMeasurable.map_map_of_aemeasurable (measurable_of_countable _).aemeasurable
-        (hident 0).aemeasurable_fst, hlaw, map_bernoulliMeasure]
-    simp
+  have hreal : HasLaw (fun ω ↦ (X 0 ω : ℝ)) Ber((1 : ℝ), -1, p) P :=
+    (⟨Measurable.of_discrete.aemeasurable, by simp [map_bernoulliMeasure]⟩ :
+      HasLaw (Int.cast : ℤ → ℝ) Ber((1 : ℝ), -1, p) Ber((1 : ℤ), -1, p)).fun_comp
+        ⟨(hident 0).aemeasurable_fst, hlaw⟩
   have hX : MemLp (fun ω ↦ (X 0 ω : ℝ)) 2 P :=
     hreal.memLp ((memLp_two_iff_integrable_sq aestronglyMeasurable_id).2
       (integrable_bernoulliMeasure _ _ _ _))
