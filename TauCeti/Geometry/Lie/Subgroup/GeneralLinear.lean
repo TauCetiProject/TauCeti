@@ -19,7 +19,8 @@ whole exponential line stays in `G`. For closed `G` the coordinate equivalence
 The identification shows that the set is closed under addition and matrix commutators.
 
 Inverse-transpose stability of `G` implies transpose stability of its linear Lie algebra, without
-a closedness hypothesis.
+a closedness hypothesis. If the Lie algebra commutes with a matrix on an invariant quotient,
+then the identity component of a closed subgroup commutes with it on that quotient.
 -/
 
 public section
@@ -29,6 +30,15 @@ open scoped Matrix Matrix.Norms.Operator
 noncomputable section
 
 variable {n : Type*} [Fintype n] [DecidableEq n]
+
+/-- The difference between a conjugate and the original matrix acts on a transformed vector
+by the commutator of the two matrices on the original vector. -/
+theorem Matrix.GeneralLinearGroup.conj_sub_mulVec_mulVec {R : Type*} [Ring R]
+    (g : Matrix.GeneralLinearGroup n R) (y : Matrix n n R) (w : n → R) :
+    (g.val * y * (↑(g⁻¹) : Matrix n n R) - y) *ᵥ (g.val *ᵥ w) =
+      g.val *ᵥ y *ᵥ w - y *ᵥ g.val *ᵥ w := by
+  rw [Matrix.sub_mulVec]
+  simp only [Matrix.mulVec_mulVec, Units.inv_mul_cancel_right]
 
 namespace Subgroup
 
@@ -54,7 +64,8 @@ variable {ι : Type*} [Fintype ι] [DecidableEq ι] {H : Subgroup (GeneralLinear
 
 /-- A matrix commutes with each element of the identity component
 modulo `W` on `V` if it commutes with each Lie algebra element there. -/
-theorem commutator_mulVec_mem_of_lie (hH : IsClosed (H : Set (GeneralLinearGroup ι ℝ)))
+theorem commutator_mulVec_mem_of_commutator_mem
+    (hH : IsClosed (H : Set (GeneralLinearGroup ι ℝ)))
     (hu : u ∈ H.ambientConnectedComponentOfOne)
     (hv : ∀ g ∈ H, ∀ v ∈ V, g.val *ᵥ v ∈ V)
     (hw : ∀ g ∈ H, ∀ v ∈ W, g.val *ᵥ v ∈ W)
@@ -75,7 +86,6 @@ theorem commutator_mulVec_mem_of_lie (hH : IsClosed (H : Set (GeneralLinearGroup
     (mem_P_iff _).mpr (hc x hx)
   have h := (mem_P_iff _).mp (conj_sub_mem_of_commutator_mem hH hu hp hx)
   have hm := W.neg_mem (h _ (hv _ (H.ambientConnectedComponentOfOne_le hu) _ hv'))
-  rw [mulVec_mulVec, sub_mul, Units.inv_mul_cancel_right] at hm
-  simpa only [sub_mulVec, neg_sub, ← mulVec_mulVec] using hm
+  simpa only [GeneralLinearGroup.conj_sub_mulVec_mulVec, neg_sub] using hm
 
 end Subgroup

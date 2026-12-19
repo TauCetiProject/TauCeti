@@ -50,7 +50,9 @@ noncomputable def ucsLinearLieSubalgebraBracketRadical
 /-- The filtration begins with the zero space. -/
 @[simp] theorem ucsLinearLieSubalgebraBracketRadical_zero
     (H : Subgroup (GeneralLinearGroup ι ℝ)) :
-    ucsLinearLieSubalgebraBracketRadical H 0 = ⊥ := (rfl)
+    ucsLinearLieSubalgebraBracketRadical H 0 = ⊥ := by
+  simp only [ucsLinearLieSubalgebraBracketRadical, LieSubmodule.ucs_zero,
+    LieSubmodule.bot_toSubmodule]
 
 /-- Each matrix in the bracket with the radical lowers the filtration by one step. -/
 theorem mem_ucsLinearLieSubalgebraBracketRadical_succ :

@@ -49,7 +49,7 @@ theorem commutator_mulVec_mem_ucsLinearLieSubalgebraBracketRadical
       s.val * x * (↑(s⁻¹) : Matrix ι ι ℝ) ∈ linearLieSubalgebraBracketRadical H := by
     have hx' := linearLieSubalgebraRadical_le H (linearLieSubalgebraBracketRadical_le H hx)
     exact (Submodule.sub_mem_iff_left _ hx).mp (hc x hx')
-  refine commutator_mulVec_mem_of_lie (s := s.val)
+  refine commutator_mulVec_mem_of_commutator_mem (s := s.val)
     (V := ucsLinearLieSubalgebraBracketRadical H (i + 1))
     (W := ucsLinearLieSubalgebraBracketRadical H i) hH hu
     (fun _ hg _ h ↦ mulVec_mem_ucsLinearLieSubalgebraBracketRadical hg h)
@@ -58,7 +58,7 @@ theorem commutator_mulVec_mem_ucsLinearLieSubalgebraBracketRadical
   have hm := (ucsLinearLieSubalgebraBracketRadical H i).neg_mem
     (mem_ucsLinearLieSubalgebraBracketRadical_succ.mp
       (mulVec_mem_ucsLinearLieSubalgebraBracketRadical_of_conj hs hw) _ (hc x hx))
-  rw [mulVec_mulVec, sub_mul, Units.inv_mul_cancel_right] at hm
-  simpa only [← neg_mulVec, neg_sub] using hm
+  rw [GeneralLinearGroup.conj_sub_mulVec_mulVec, neg_sub] at hm
+  simpa only [sub_mulVec, mulVec_mulVec] using hm
 
 end Subgroup
