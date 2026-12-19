@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Category.ModuleCat.SpanSingleton
+public import TauCeti.CategoryTheory.Linear.Basic
 public import Mathlib.Algebra.Category.ModuleCat.Monoidal.Basic
 public import Mathlib.CategoryTheory.Enriched.Ordinary.Basic
 public import Mathlib.CategoryTheory.Linear.Basic
@@ -31,10 +32,6 @@ namespace CategoryTheory.Linear
 variable (R : Type u) [CommRing R] (C : Type uC) [Category.{u} C]
 variable [Preadditive C] [Linear R C]
 
-private theorem composition_tmul (X Y Z : C) (f : X ⟶ Y) (g : Y ⟶ Z) :
-    (TensorProduct.lift (Linear.comp (S := R) X Y Z)) (f ⊗ₜ[R] g) = f ≫ g := by
-  rw [TensorProduct.lift.tmul, Linear.comp_apply, Linear.leftComp_apply]
-
 /-- Enrich a linear category in modules, using its ordinary morphism modules and composition. -/
 @[expose, instance_reducible]
 noncomputable def moduleCatEnrichedCategory : EnrichedCategory (ModuleCat.{u} R) C where
@@ -54,7 +51,7 @@ noncomputable def moduleCatEnrichedCategory : EnrichedCategory (ModuleCat.{u} R)
     -- `ofHom` application remains hidden behind the dependent hom carrier after the rewrites.
     change (TensorProduct.lift (Linear.comp (S := R) X X Y))
       ((LinearMap.toSpanSingleton R (X ⟶ X) (𝟙 X) 1) ⊗ₜ[R] f) = f
-    simp only [LinearMap.toSpanSingleton_apply_one, composition_tmul, Category.id_comp]
+    simp only [LinearMap.toSpanSingleton_apply_one, lift_comp_tmul, Category.id_comp]
   comp_id X Y := by
     apply ModuleCat.hom_ext
     ext f
@@ -68,7 +65,7 @@ noncomputable def moduleCatEnrichedCategory : EnrichedCategory (ModuleCat.{u} R)
     -- The remaining coercion is exactly `ModuleCat.ofHom` evaluated on a pure tensor.
     change (TensorProduct.lift (Linear.comp (S := R) X Y Y))
       (f ⊗ₜ[R] (LinearMap.toSpanSingleton R (Y ⟶ Y) (𝟙 Y) 1)) = f
-    simp only [LinearMap.toSpanSingleton_apply_one, composition_tmul, Category.comp_id]
+    simp only [LinearMap.toSpanSingleton_apply_one, lift_comp_tmul, Category.comp_id]
   assoc W X Y Z := by
     apply ModuleCat.MonoidalCategory.tensor_ext₃
     intro f g h
@@ -92,7 +89,7 @@ noncomputable def moduleCatEnrichedCategory : EnrichedCategory (ModuleCat.{u} R)
       ((TensorProduct.lift (Linear.comp (S := R) W X Y)) (f ⊗ₜ[R] g) ⊗ₜ[R] h) =
       (TensorProduct.lift (Linear.comp (S := R) W X Z))
         (f ⊗ₜ[R] (TensorProduct.lift (Linear.comp (S := R) X Y Z)) (g ⊗ₜ[R] h))
-    simp only [composition_tmul, Category.assoc]
+    simp only [lift_comp_tmul, Category.assoc]
 
 /-- The enriched hom-object is the ordinary morphism module. -/
 @[simp]
@@ -116,7 +113,7 @@ theorem moduleCatEnrichedCategory_eComp_hom_tmul {X Y Z : C} (f : X ⟶ Y) (g : 
   -- `eComp` has a dependent enriched-hom codomain, so expose that boundary before using the
   -- source-level tensor computation lemma.
   change (TensorProduct.lift (Linear.comp (S := R) X Y Z)) (f ⊗ₜ[R] g) = f ≫ g
-  exact composition_tmul R C X Y Z f g
+  exact lift_comp_tmul (S := R) f g
 
 /-- The module enrichment of a linear category recovers its original ordinary morphisms. -/
 @[expose, instance_reducible]
@@ -162,7 +159,7 @@ noncomputable def moduleCatEnrichedOrdinaryCategory :
       (TensorProduct.lift (Linear.comp (S := R) X Y Z))
         ((LinearMap.toSpanSingleton R (X ⟶ Y) f) 1 ⊗ₜ[R]
           (LinearMap.toSpanSingleton R (Y ⟶ Z) g) 1)
-    simp only [LinearMap.toSpanSingleton_apply_one, composition_tmul]
+    simp only [LinearMap.toSpanSingleton_apply_one, lift_comp_tmul]
 
 /-- The ordinary-to-enriched hom equivalence sends a morphism to its span-singleton map. -/
 @[simp]
@@ -243,7 +240,7 @@ noncomputable def moduleCatEnriched (F : C ⥤ D) [Functor.Additive F]
           (S := R) X Y Z)) (f ⊗ₜ[R] g)) =
             (TensorProduct.lift (CategoryTheory.Linear.comp
               (S := R) (F.obj X) (F.obj Y) (F.obj Z))) (F.map f ⊗ₜ[R] F.map g)
-        simp only [CategoryTheory.Linear.composition_tmul, F.map_comp] }
+        simp only [CategoryTheory.Linear.lift_comp_tmul, F.map_comp] }
 
 variable (F : C ⥤ D) [Functor.Additive F] [Functor.Linear R F]
 
