@@ -456,18 +456,8 @@ operator of `(J, K_s, K_t)` along `u` is Fredholm, of index
 
 `ind D_u = n - CZ(H, y)`.
 
-The negative plane given by `H` is the positive plane given by the reversed Hamiltonian
-`H∨(t, y) = -H(-t, y)` (`TauCeti.Floer.PSSPlane.perturbation_negative`), whose end lift is that of
-the negative plane after the reflection `z ↦ -z`
-(`TauCeti.Floer.PSSPlane.cylindricalEndLift_negative`), so that along it the end of `u` is the
-reversed orbit `y∨(t) = y(-t)` of `H∨`. The suspension of `H∨` is Lipschitz
-(`lipschitzWith_timeDependentHamiltonianSuspension_reverse`), and its orbits in `K` are
-nondegenerate, being those of `H` run backwards
-(`isNondegenerateFixedPt_timeDependentHamiltonianFlow_reverse`). So the index is `n + CZ(H∨, y∨)`
-by
-`isFredholm_floerConformalSobolevOperator_and_index_eq_finrank_add_orbitConleyZehnderIndex`, and
-`CZ(H∨, y∨) = -CZ(H, y)` (`orbitConleyZehnderIndex_comp_neg`). The two plane indices add up to
-`2n`, the index of the sphere obtained by gluing a positive and a negative plane along `y`. -/
+The two plane indices add up to `2n`, the index of the sphere obtained by gluing a positive and a
+negative plane along `y`. -/
 theorem isFredholm_floerConformalSobolevOperator_and_index_eq_finrank_sub_orbitConleyZehnderIndex
     {H : ℝ → F → ℝ} (hH : Periodic H 1) (hHs : ContDiff ℝ 4 (uncurry H)) {L : ℝ≥0}
     (hL : LipschitzWith L ((imInnerSymplecticForm F).timeDependentHamiltonianSuspension H))
@@ -529,10 +519,7 @@ theorem isFredholm_floerConformalSobolevOperator_and_index_eq_finrank_sub_orbitC
     obtain ⟨s, t⟩ := ζ
     have hφ : realChart negative.cylindricalEndLift (-s, -t) =
         realChart positive.cylindricalEndLift (s, t) := by
-      rw [TauCeti.Complex.realChart_mk, TauCeti.Complex.realChart_mk, cylindricalEndLift_negative]
-      congr 2
-      push_cast
-      ring
+      simp [TauCeti.Complex.realChart_apply, cylindricalEndLift_negative, ← map_neg]
     rw [← hφ]
     exact hur (-s, -t) (by simpa using hζ)
   obtain ⟨hD, hind⟩ :=
