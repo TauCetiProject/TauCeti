@@ -8,7 +8,7 @@ module
 public import TauCeti.Algebra.Lie.HighestWeight.Module
 public import TauCeti.Algebra.Lie.UniversalEnveloping.Density
 public import TauCeti.Algebra.Lie.BaseChange.Irreducible
-import TauCeti.Algebra.Lie.Weights.Eigenvector
+import TauCeti.Algebra.Lie.HighestWeight.Endomorphism
 
 /-!
 # Scalar endomorphisms and absolute irreducibility of highest weight modules
@@ -33,7 +33,8 @@ public section
 
 namespace TauCeti
 
-open LieAlgebra LieModule Module
+-- `TauCeti.LieModule` exists in the imports, so the root namespace is named explicitly.
+open LieAlgebra _root_.LieModule Module
 open scoped TensorProduct
 
 variable {K L M : Type*} [Field K] [CharZero K] [LieRing L] [LieAlgebra K L]
@@ -47,17 +48,9 @@ multiple of the identity, over the original split field. -/
 theorem IsHighestWeightVector.existsUnique_endomorphism_eq_smul
     (hv : IsHighestWeightVector b lam v) (hgen : LieSubmodule.lieSpan K L {v} = ⊤)
     (f : M →ₗ⁅K,L⁆ M) : ∃! c : K, f = c • LieModuleHom.id := by
-  have hmem : f v ∈ (genWeightSpace M (lam : H → K) : Submodule K M) :=
-    mem_genWeightSpace_of_forall_lie_eq_smul fun x => by
-      rw [← f.map_lie, hv.lie_eq_smul, map_smul]
-  rw [genWeightSpace_eq_span_singleton_of_isHighestWeightVector_of_lieSpan_eq_top hv hgen,
-    Submodule.mem_span_singleton] at hmem
-  obtain ⟨c, hc⟩ := hmem
-  have hf : f = c • LieModuleHom.id :=
-    LieModuleHom.ext_of_lieSpan_eq_top hgen (by simpa using hc.symm)
-  refine ⟨c, hf, fun d hd => ?_⟩
-  exact smul_left_injective K hv.ne_zero
-    ((congrArg (fun g : M →ₗ⁅K,L⁆ M => g v) hd).symm.trans hc.symm)
+  obtain ⟨c, hf⟩ := hv.exists_eq_smul_id hgen f
+  refine ⟨c, hf, fun d hd => smul_left_injective K hv.ne_zero ?_⟩
+  simpa [hf] using (congrArg (fun g : M →ₗ⁅K,L⁆ M => g v) hd).symm
 
 /-- On a finite-dimensional irreducible highest weight module over a split field, the
 universal enveloping algebra realizes every linear operator. -/
