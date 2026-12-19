@@ -19,7 +19,8 @@ import TauCeti.CategoryTheory.Comma.Over
 For morphisms of schemes `j : Y ⟶ X` and `f : X ⟶ S` and a point `s` of `S`, the
 scheme-theoretic fibre `(j ≫ f)⁻¹(s) = Y ×_S Spec κ(s)` maps to the fibre `f⁻¹(s)` over
 `Spec κ(s)`, and this map is the base change of `j` along the embedding `f⁻¹(s) ⟶ X` of the
-fibre. Hence a closed immersion `j` induces closed immersions of fibres. This is how properties
+fibre. If `j` is surjective or integral, so is the induced map of fibres.
+A closed immersion `j` likewise induces closed immersions of fibres. This is how properties
 tested on the fibres of `f` restrict to closed subschemes of `X`.
 
 The file also records that properness and smoothness of a given relative dimension
@@ -41,6 +42,9 @@ pass from the fibres over `S` to the fibres over `Y`.
   (`Scheme.Hom.fiberCompMap_fiberToSpecResidueField`);
 * `AlgebraicGeometry.Scheme.Hom.isPullback_fiberCompMap`: the square formed by
   `fiberCompMap j f s`, `j` and the two fibre embeddings is cartesian;
+* `AlgebraicGeometry.Scheme.Hom.surjective_fiberCompMap` and
+  `AlgebraicGeometry.Scheme.Hom.isIntegralHom_fiberCompMap`: the map of fibres inherits
+  surjectivity and integrality, respectively, from `j`.
 * `AlgebraicGeometry.Scheme.Hom.isProper_fiberToSpecResidueField` and
   `AlgebraicGeometry.Scheme.Hom.smoothOfRelativeDimension_fiberToSpecResidueField`: properness
   and smoothness of a given relative dimension pass to the residue-field fibres; likewise for
@@ -154,6 +158,16 @@ theorem isPullback_fiberCompMap (j : Y ⟶ X) (f : X ⟶ S) (s : S) :
 `f`. -/
 instance isClosedImmersion_fiberCompMap (j : Y ⟶ X) [IsClosedImmersion j] (f : X ⟶ S) (s : S) :
     IsClosedImmersion (j.fiberCompMap f s) :=
+  MorphismProperty.of_isPullback (isPullback_fiberCompMap j f s).flip ‹_›
+
+/-- A surjection `j` induces surjections from the fibres of `j ≫ f` onto those of `f`. -/
+instance surjective_fiberCompMap (j : Y ⟶ X) [Surjective j] (f : X ⟶ S) (s : S) :
+    Surjective (j.fiberCompMap f s) :=
+  MorphismProperty.of_isPullback (isPullback_fiberCompMap j f s).flip ‹_›
+
+/-- An integral morphism `j` induces integral maps from the fibres of `j ≫ f` to those of `f`. -/
+instance isIntegralHom_fiberCompMap (j : Y ⟶ X) [IsIntegralHom j] (f : X ⟶ S) (s : S) :
+    IsIntegralHom (j.fiberCompMap f s) :=
   MorphismProperty.of_isPullback (isPullback_fiberCompMap j f s).flip ‹_›
 
 open Scheme.IdealSheafData in
