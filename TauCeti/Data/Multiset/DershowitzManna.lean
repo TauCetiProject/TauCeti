@@ -40,6 +40,12 @@ The proofs reduce to Mathlib's accessibility results for `Relation.CutExpand`
 general fact `Relation.reflTransGen_cutExpand_add` proved here, which replaces the members of a
 multiset one at a time by members below them, and `Acc.not_rel_self` from
 `TauCeti.Logic.Relation`, that an accessible element is not related to itself.
+
+The decomposition of a Dershowitz–Manna step into single-member steps (induction on the replaced
+submultiset, splitting off the members below its head with `Multiset.filter`), and the converse
+for the transitive closures, adapt the proof of `Multiset.wellFounded_isDershowitzMannaLT` in
+Mathlib's `Mathlib/Data/Multiset/DershowitzManna.lean` by Haitian Wang and Malvin Gattinger, which
+is in turn inspired by the theorem `mOrd_wf` of the Coq library CoLoR.
 -/
 
 public section
