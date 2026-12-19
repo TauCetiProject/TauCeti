@@ -269,6 +269,16 @@ theorem preimage_closedBall_dilation {e : E → E} {δ : ℝ≥0} (hδ : 0 < δ)
   rw [Set.mem_preimage, Metric.mem_closedBall, Metric.mem_closedBall, le_div_iff₀ hδ', mul_comm,
     ← dist_dilation he, hx]
 
+/-- A dilation `e z = δ z` with `δ > 0` pulls `ball x ρ` back to `ball (δ⁻¹ x) (ρ / δ)`. -/
+theorem preimage_ball_dilation {e : E → E} {δ : ℝ≥0} (hδ : 0 < δ)
+    (he : ∀ z, e z = (δ : ℝ) • z) (x : E) (ρ : ℝ) :
+    e ⁻¹' Metric.ball x ρ = Metric.ball ((δ : ℝ)⁻¹ • x) (ρ / δ) := by
+  have hδ' : (0 : ℝ) < δ := hδ
+  have hx : e ((δ : ℝ)⁻¹ • x) = x := by rw [he, smul_inv_smul₀ hδ'.ne']
+  ext y
+  rw [Set.mem_preimage, Metric.mem_ball, Metric.mem_ball, lt_div_iff₀ hδ', mul_comm,
+    ← dist_dilation he, hx]
+
 end TauCeti
 
 namespace HolderOnWith

@@ -153,26 +153,21 @@ private theorem exists_holderOnWith_iteratedFDeriv_two_closedBall_half_inter_of_
   set x₁ : E := (δ : ℝ)⁻¹ • x₀
   set c₂ : ℝ := c₀ / δ
   have hx₁ : e x₁ = x₀ := by rw [he, smul_inv_smul₀ hδ'.ne']
-  have hdist := dist_dilation he
   have hinner : ∀ y, ⟪e y, ν⟫_ℝ = δ * ⟪y, ν⟫_ℝ := fun y => by rw [he, real_inner_smul_left]
   have hle : ∀ y, c₀ ≤ ⟪e y, ν⟫_ℝ ↔ c₂ ≤ ⟪y, ν⟫_ℝ := fun y => by
     rw [hinner, div_le_iff₀' hδ']
   have hlt : ∀ y, c₀ < ⟪e y, ν⟫_ℝ ↔ c₂ < ⟪y, ν⟫_ℝ := fun y => by
     rw [hinner, div_lt_iff₀' hδ']
-  have hmB : ∀ {ρ : ℝ} {y : E}, y ∈ ball x₁ ρ → e y ∈ ball x₀ (δ * ρ) := fun {ρ y} hy => by
-    rw [mem_ball, ← hx₁, hdist]
-    rw [mem_ball] at hy
-    exact mul_lt_mul_of_pos_left hy hδ'
+  have hmB : MapsTo e (ball x₁ 1) (ball x₀ δ) := by
+    rw [mapsTo_iff_subset_preimage, preimage_ball_dilation hδ he, div_self hδ'.ne']
   have hmBle : MapsTo e (ball x₁ 1 ∩ {y | c₂ ≤ ⟪y, ν⟫_ℝ}) (ball x₀ δ ∩ {x | c₀ ≤ ⟪x, ν⟫_ℝ}) :=
-    fun y hy => ⟨by simpa using hmB hy.1, (hle y).2 hy.2⟩
+    hmB.inter_inter fun y => (hle y).2
   have hmBlt : MapsTo e (ball x₁ 1 ∩ {y | c₂ < ⟪y, ν⟫_ℝ}) (ball x₀ δ ∩ {x | c₀ < ⟪x, ν⟫_ℝ}) :=
-    fun y hy => ⟨by simpa using hmB hy.1, (hlt y).2 hy.2⟩
+    hmB.inter_inter fun y => (hlt y).2
   have hmC : MapsTo e (closedBall x₁ 1 ∩ {y | c₂ ≤ ⟪y, ν⟫_ℝ})
-      (closedBall x₀ δ ∩ {x | c₀ ≤ ⟪x, ν⟫_ℝ}) := fun y hy => by
-    refine ⟨?_, (hle y).2 hy.2⟩
-    rw [mem_closedBall, ← hx₁, hdist]
-    have := mem_closedBall.1 hy.1
-    nlinarith
+      (closedBall x₀ δ ∩ {x | c₀ ≤ ⟪x, ν⟫_ℝ}) := by
+    refine MapsTo.inter_inter ?_ fun y => (hle y).2
+    rw [mapsTo_iff_subset_preimage, preimage_closedBall_dilation hδ he, div_self hδ'.ne']
   have hpre : e ⁻¹' (closedBall x₀ (δ / 2) ∩ {x | c₀ ≤ ⟪x, ν⟫_ℝ}) =
       closedBall x₁ (1 / 2) ∩ {y | c₂ ≤ ⟪y, ν⟫_ℝ} := by
     rw [preimage_inter, preimage_closedBall_dilation hδ he, div_right_comm, div_self hδ'.ne']
@@ -211,7 +206,7 @@ private theorem exists_holderOnWith_iteratedFDeriv_two_closedBall_half_inter_of_
         _ ≤ (M : ℝ) := by exact_mod_cast hMcM)
     (U := e ⁻¹' U) (u := u ∘ e) (hU.preimage e.continuous)
     (fun y hy => hBU (hmBle hy)) (hu.comp e.contDiff.contDiffOn (mapsTo_preimage e U))
-    (fun y hy hyν => hu0 (e y) (by simpa using hmB hy)
+    (fun y hy hyν => hu0 (e y) (hmB hy)
       (by rw [hinner, hyν]; simp only [c₂]; field_simp))
     (fun y hy => (Real.norm_eq_abs _).symm.trans_le (hb0 y hy)) hb1 hb2 hVv hKv
   -- Back to `u`: precompose with `e⁻¹`, which costs `δ^{-2-α}`.

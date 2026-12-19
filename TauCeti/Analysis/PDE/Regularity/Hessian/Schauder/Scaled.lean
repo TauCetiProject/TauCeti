@@ -147,16 +147,11 @@ private theorem exists_holderOnWith_iteratedFDeriv_two_closedBall_half_of_mul_rp
   have he : ∀ y, e y = (δ : ℝ) • y := fun y => by simp [e, Units.smul_def]
   set x₁ : E := (δ : ℝ)⁻¹ • x₀
   have hx₁ : e x₁ = x₀ := by rw [he, smul_inv_smul₀ hδ'.ne']
-  have hdist := dist_dilation he
   have hlip := lipschitzWith_dilation he
-  have hmB : MapsTo e (ball x₁ 1) (ball x₀ δ) := fun y hy => by
-    rw [mem_ball, ← hx₁, hdist]
-    rw [mem_ball] at hy
-    nlinarith
-  have hmC : MapsTo e (closedBall x₁ 1) (closedBall x₀ δ) := fun y hy => by
-    rw [mem_closedBall, ← hx₁, hdist]
-    rw [mem_closedBall] at hy
-    nlinarith
+  have hmB : MapsTo e (ball x₁ 1) (ball x₀ δ) := by
+    rw [mapsTo_iff_subset_preimage, preimage_ball_dilation hδ he, div_self hδ'.ne']
+  have hmC : MapsTo e (closedBall x₁ 1) (closedBall x₀ δ) := by
+    rw [mapsTo_iff_subset_preimage, preimage_closedBall_dilation hδ he, div_self hδ'.ne']
   have hpre : e ⁻¹' closedBall x₀ (δ / 2) = closedBall x₁ (1 / 2) := by
     rw [preimage_closedBall_dilation hδ he, div_right_comm, div_self hδ'.ne']
   -- The bounds for `v = u ∘ e`, which scale with `δ`, and the operator applied to `v`, which is
