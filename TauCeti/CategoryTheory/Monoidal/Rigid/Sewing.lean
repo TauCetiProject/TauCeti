@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.CategoryTheory.Monoidal.Braided.Basic
 public import Mathlib.CategoryTheory.Monoidal.Rigid.Basic
 
 /-!
@@ -37,15 +36,17 @@ pants does. Sewing a functional `G` on `A ⊗ Y` into its first input
 
 `(A ⊗ W) ⊗ Z ≅ A ⊗ (W ⊗ Z) ⟶ A ⊗ (Y ⊗ X) ⊗ (W ⊗ Z) ≅ (A ⊗ Y) ⊗ ((X ⊗ W) ⊗ Z) ⟶ 𝟙`.
 
-In a braided category, sewing `G` into the second input of a functional `F` on `(W ⊗ X) ⊗ Z`
-(`TauCeti.ExactPairing.sewingSnd`) first moves `A` in front of `W` by the braiding, and reads `F` on
-`(X ⊗ W) ⊗ Z` through the inverse braiding. Sewing the functional of `T : A ⟶ X` into the first or
+Sewing `G` into the second input of a functional `F` on `(W ⊗ X) ⊗ Z`
+(`TauCeti.ExactPairing.sewingSnd`) inserts the coevaluation after `A`, in the place of the second
+input, and needs no braiding. Sewing the functional of `T : A ⟶ X` into the first or
 second input of `F` is `(T ▷ W) ▷ Z ≫ F` or `(W ◁ T) ▷ Z ≫ F`
 (`TauCeti.ExactPairing.sewingFst_whiskerRight_comp_evaluation`,
 `TauCeti.ExactPairing.sewingSnd_whiskerRight_comp_evaluation`), so the evaluation is a unit for
 both. Sewing at different ends commutes: sewing into an input commutes with sewing at the output
 (`TauCeti.ExactPairing.sewingFst_sewing`, `TauCeti.ExactPairing.sewingSnd_sewing`), and sewing
-into the two inputs commutes (`TauCeti.ExactPairing.sewingFst_sewingSnd`).
+into the two inputs commutes (`TauCeti.ExactPairing.sewingFst_sewingSnd`). Sewing a sewn
+functional `sewing G' G` into an input is sewing `G` and then `G'` into that input
+(`TauCeti.ExactPairing.sewingFst_sewing_left`, `TauCeti.ExactPairing.sewingSnd_sewing_left`).
 
 ## Main definitions
 
@@ -70,6 +71,8 @@ into the two inputs commutes (`TauCeti.ExactPairing.sewingFst_sewingSnd`).
   morphism into an input composes with that morphism on that input.
 * `TauCeti.ExactPairing.sewingFst_sewing`, `TauCeti.ExactPairing.sewingSnd_sewing` and
   `TauCeti.ExactPairing.sewingFst_sewingSnd`: sewing at different ends commutes.
+* `TauCeti.ExactPairing.sewingFst_sewing_left` and `TauCeti.ExactPairing.sewingSnd_sewing_left`:
+  sewing a sewn functional into an input is sewing its pieces into that input in turn.
 
 ## References
 
@@ -244,24 +247,35 @@ theorem sewingFst_sewing {Y' X' V : C} [ExactPairing Y' X'] (G : A ⊗ Y ⟶ �
   simp only [sewingFst_whiskerRight_comp_evaluation, sewing_whiskerLeft_comp_evaluation]
   exact (whisker_exchange_assoc _ _ _).symm
 
-end Input
-
-section InputBraided
-
-variable [BraidedCategory C] {W : C}
+/-- **Sewing a sewn functional into the first input.** For an exact pairing `(Y', X')` and
+functionals `G'` on `A ⊗ Y'`, `G` on `X' ⊗ Y` and `F` on `(X ⊗ W) ⊗ Z`, sewing the sewing of `G'`
+and `G` into the first input of `F` gives the same functional on `(A ⊗ W) ⊗ Z` as sewing `G` into
+the first input of `F` and then `G'` into the first input of the result. -/
+theorem sewingFst_sewing_left {Y' X' : C} [ExactPairing Y' X'] (G' : A ⊗ Y' ⟶ 𝟙_ C)
+    (G : X' ⊗ Y ⟶ 𝟙_ C) (F : (X ⊗ W) ⊗ Z ⟶ 𝟙_ C) :
+    sewingFst (sewing G' G) F = sewingFst G' (sewingFst G F) := by
+  obtain ⟨T', rfl⟩ := exists_eq_whiskerRight_comp_evaluation (X := X') G'
+  obtain ⟨T, rfl⟩ := exists_eq_whiskerRight_comp_evaluation (X := X) G
+  rw [sewing_whiskerRight_comp_evaluation, ← Category.assoc, ← comp_whiskerRight,
+    sewingFst_whiskerRight_comp_evaluation, sewingFst_whiskerRight_comp_evaluation,
+    sewingFst_whiskerRight_comp_evaluation]
+  simp only [comp_whiskerRight, Category.assoc]
 
 /-- **Sewing into the second input.** For a functional `F` on `(W ⊗ X) ⊗ Z`, whose inputs are
-`W` and `X`, and a functional `G` on `A ⊗ Y`, the functional on `(W ⊗ A) ⊗ Z` that moves `A` in
-front of `W` by the braiding, sews `G` into the first input of `F` read on `(X ⊗ W) ⊗ Z` through
-the inverse braiding, and so inserts the coevaluation `𝟙 ⟶ Y ⊗ X` in the place of the second
-input (`TauCeti.ExactPairing.sewingFst`). In a symmetric monoidal category of graded objects the
-two braidings carry the Koszul sign of moving `W` past `A` and past `X`. -/
+`W` and `X`, and a functional `G` on `A ⊗ Y`, the functional on `(W ⊗ A) ⊗ Z` that inserts the
+coevaluation `𝟙 ⟶ Y ⊗ X` after `A`, in the place of the second input, applies `G` on `A ⊗ Y` and
+then `F`:
+`(W ⊗ A) ⊗ Z ≅ (W ⊗ (A ⊗ 𝟙)) ⊗ Z ⟶ (W ⊗ (A ⊗ (Y ⊗ X))) ⊗ Z ≅ (W ⊗ ((A ⊗ Y) ⊗ X)) ⊗ Z ⟶`
+`(W ⊗ (𝟙 ⊗ X)) ⊗ Z ≅ (W ⊗ X) ⊗ Z ⟶ 𝟙`.
+The morphism `A ⟶ X` in the second input is the transpose of `G` along the pairing
+(`CategoryTheory.tensorRightHomEquiv`). -/
 def sewingSnd (G : A ⊗ Y ⟶ 𝟙_ C) (F : (W ⊗ X) ⊗ Z ⟶ 𝟙_ C) : (W ⊗ A) ⊗ Z ⟶ 𝟙_ C :=
-  (β_ W A).hom ▷ Z ≫ sewingFst G ((β_ W X).inv ▷ Z ≫ F)
+  (W ◁ ((ρ_ A).inv ≫ A ◁ η_ Y X ≫ (α_ A Y X).inv ≫ G ▷ X ≫ (λ_ X).hom)) ▷ Z ≫ F
 
-/-- Sewing into the second input is sewing into the first input, up to the braidings. -/
+/-- Sewing into the second input applies the transpose of `G` in the second input of `F`. -/
 lemma sewingSnd_def (G : A ⊗ Y ⟶ 𝟙_ C) (F : (W ⊗ X) ⊗ Z ⟶ 𝟙_ C) :
-    sewingSnd G F = (β_ W A).hom ▷ Z ≫ sewingFst G ((β_ W X).inv ▷ Z ≫ F) :=
+    sewingSnd G F =
+      (W ◁ ((ρ_ A).inv ≫ A ◁ η_ Y X ≫ (α_ A Y X).inv ≫ G ▷ X ≫ (λ_ X).hom)) ▷ Z ≫ F :=
   (rfl)
 
 /-- **Sewing the functional of a morphism into the second input.** Sewing the functional
@@ -270,9 +284,19 @@ lemma sewingSnd_def (G : A ⊗ Y ⟶ 𝟙_ C) (F : (W ⊗ X) ⊗ Z ⟶ 𝟙_ C) 
 @[simp]
 theorem sewingSnd_whiskerRight_comp_evaluation (T : A ⟶ X) (F : (W ⊗ X) ⊗ Z ⟶ 𝟙_ C) :
     sewingSnd (T ▷ Y ≫ ε_ Y X) F = (W ◁ T) ▷ Z ≫ F := by
-  rw [sewingSnd_def, sewingFst_whiskerRight_comp_evaluation, ← comp_whiskerRight_assoc,
-    ← comp_whiskerRight_assoc, ← BraidedCategory.braiding_naturality_right, Category.assoc,
-    Iso.hom_inv_id, Category.comp_id]
+  -- Pull `T` below the coevaluation; the remaining zigzag of `(Y, X)` is the identity of `X`.
+  have h : (ρ_ A).inv ≫ A ◁ η_ Y X ≫ (α_ A Y X).inv ≫ (T ▷ Y ≫ ε_ Y X) ▷ X ≫ (λ_ X).hom = T :=
+    calc
+      _ = 𝟙 _ ⊗≫ (A ◁ η_ Y X ≫ T ▷ (Y ⊗ X)) ⊗≫ ε_ Y X ▷ X ⊗≫ 𝟙 _ := by
+        monoidal
+      _ = 𝟙 _ ⊗≫ (T ▷ 𝟙_ _ ≫ X ◁ η_ Y X) ⊗≫ ε_ Y X ▷ X ⊗≫ 𝟙 _ := by
+        rw [whisker_exchange]
+      _ = T ⊗≫ (X ◁ η_ Y X ⊗≫ ε_ Y X ▷ X) ⊗≫ 𝟙 _ := by
+        monoidal
+      _ = T := by
+        rw [CategoryTheory.ExactPairing.coevaluation_evaluation'']
+        monoidal
+  rw [sewingSnd_def, h]
 
 /-- **The evaluation is a unit for sewing into the second input.** -/
 @[simp]
@@ -291,6 +315,20 @@ theorem sewingSnd_sewing {Y' X' V : C} [ExactPairing Y' X'] (G : A ⊗ Y ⟶ �
   simp only [sewingSnd_whiskerRight_comp_evaluation, sewing_whiskerLeft_comp_evaluation]
   exact (whisker_exchange_assoc _ _ _).symm
 
+/-- **Sewing a sewn functional into the second input.** For an exact pairing `(Y', X')` and
+functionals `G'` on `A ⊗ Y'`, `G` on `X' ⊗ Y` and `F` on `(W ⊗ X) ⊗ Z`, sewing the sewing of `G'`
+and `G` into the second input of `F` gives the same functional on `(W ⊗ A) ⊗ Z` as sewing `G` into
+the second input of `F` and then `G'` into the second input of the result. -/
+theorem sewingSnd_sewing_left {Y' X' : C} [ExactPairing Y' X'] (G' : A ⊗ Y' ⟶ 𝟙_ C)
+    (G : X' ⊗ Y ⟶ 𝟙_ C) (F : (W ⊗ X) ⊗ Z ⟶ 𝟙_ C) :
+    sewingSnd (sewing G' G) F = sewingSnd G' (sewingSnd G F) := by
+  obtain ⟨T', rfl⟩ := exists_eq_whiskerRight_comp_evaluation (X := X') G'
+  obtain ⟨T, rfl⟩ := exists_eq_whiskerRight_comp_evaluation (X := X) G
+  rw [sewing_whiskerRight_comp_evaluation, ← Category.assoc, ← comp_whiskerRight,
+    sewingSnd_whiskerRight_comp_evaluation, sewingSnd_whiskerRight_comp_evaluation,
+    sewingSnd_whiskerRight_comp_evaluation]
+  simp only [whiskerLeft_comp, comp_whiskerRight, Category.assoc]
+
 /-- **Sewing into the two inputs commutes.** For exact pairings `(Y, X)` and `(Y', X')`, a
 functional `F` on `(X ⊗ X') ⊗ Z` and functionals `G` on `A ⊗ Y` and `G'` on `A' ⊗ Y'`, sewing `G`
 into the first input and `G'` into the second input of `F`, in either order, gives the same
@@ -304,7 +342,7 @@ theorem sewingFst_sewingSnd {A' Y' X' : C} [ExactPairing Y' X'] (G : A ⊗ Y ⟶
     ← comp_whiskerRight_assoc]
   rw [whisker_exchange]
 
-end InputBraided
+end Input
 
 end ExactPairing
 

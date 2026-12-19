@@ -67,8 +67,8 @@ read as a chain map `X ⊗ W ⟶ B` by the same identification. Sewing at its ou
 above with `A = X ⊗ W`. Sewing a functional `G` on `A ⊗ X∨` into its first input
 (`TauCeti.linearHomComplexSewingFst`) inserts the coevaluation `R[0] ⟶ X∨ ⊗ X` between `A` and
 `W ⊗ B∨`; sewing into the second input of a functional on `(W ⊗ X) ⊗ B∨`
-(`TauCeti.linearHomComplexSewingSnd`) inserts it in the place of the second input, moving `A` and
-`X` past `W` by the Koszul interchange. These are `TauCeti.ExactPairing.sewingFst` and
+(`TauCeti.linearHomComplexSewingSnd`) inserts it after `A`, in the place of the second input. These
+are `TauCeti.ExactPairing.sewingFst` and
 `TauCeti.ExactPairing.sewingSnd` along the braided pairing `(X∨, X)`. The operator of the sewing is
 the operator of `G` on that input followed by the operator of `F`
 (`TauCeti.linearHomComplexTensorDualHomEquiv_linearHomComplexSewingFst`,
@@ -77,7 +77,10 @@ or the output of a second product into an input of a pair of pants composes the 
 identity functional is a unit for both, and sewing at different ends commutes
 (`TauCeti.linearHomComplexSewingFst_linearHomComplexSewing`,
 `TauCeti.linearHomComplexSewingSnd_linearHomComplexSewing`,
-`TauCeti.linearHomComplexSewingFst_linearHomComplexSewingSnd`).
+`TauCeti.linearHomComplexSewingFst_linearHomComplexSewingSnd`). Sewing a sewn functional into an
+input is sewing its pieces into that input in turn
+(`TauCeti.linearHomComplexSewingFst_linearHomComplexSewing_left`,
+`TauCeti.linearHomComplexSewingSnd_linearHomComplexSewing_left`).
 
 ## Main definitions
 
@@ -113,6 +116,9 @@ identity functional is a unit for both, and sewing at different ends commutes
 * `TauCeti.linearHomComplexSewingFst_linearHomComplexSewing`,
   `TauCeti.linearHomComplexSewingSnd_linearHomComplexSewing` and
   `TauCeti.linearHomComplexSewingFst_linearHomComplexSewingSnd`: sewing at different ends commutes.
+* `TauCeti.linearHomComplexSewingFst_linearHomComplexSewing_left` and
+  `TauCeti.linearHomComplexSewingSnd_linearHomComplexSewing_left`: sewing a sewn functional into an
+  input is sewing its pieces into that input in turn.
 
 ## References
 
@@ -213,6 +219,17 @@ theorem linearHomComplexTensorDualHomEquiv_whiskerRight_comp_linearHomComplexRig
   rw [← linearHomComplexTensorDualHomEquiv_symm_apply_eq_whiskerRight_comp,
     Equiv.apply_symm_apply]
 
+/-- **Naturality in the source.** Precomposing a functional `F` on `A ⊗ B∨` with `f ▷ B∨`, for a
+chain map `f : A' ⟶ A`, precomposes its operator with `f`. -/
+theorem linearHomComplexTensorDualHomEquiv_whiskerRight_comp
+    {A' : CochainComplex (ModuleCat.{v} R) ℤ} (f : A' ⟶ A) (F : A ⊗ linearDual R B ⟶ 𝟙_ _) :
+    linearHomComplexTensorDualHomEquiv R A' B (f ▷ linearDual R B ≫ F) =
+      f ≫ linearHomComplexTensorDualHomEquiv R A B F := by
+  obtain ⟨S, rfl⟩ := (linearHomComplexTensorDualHomEquiv R A B).symm.surjective F
+  rw [Equiv.apply_symm_apply, linearHomComplexTensorDualHomEquiv_symm_apply_eq_whiskerRight_comp,
+    ← Category.assoc, ← comp_whiskerRight,
+    linearHomComplexTensorDualHomEquiv_whiskerRight_comp_linearHomComplexRightEvaluation]
+
 /-- **The identity functional is the right evaluation.** The functional on `A ⊗ A∨` whose operator
 is the identity of `A` is the right evaluation `a ⊗ φ ↦ (-1)^p φ(a)`, not the evaluation. -/
 @[simp]
@@ -311,13 +328,9 @@ theorem linearHomComplexTensorDualHomEquiv_linearHomComplexSewing
     linearHomComplexTensorDualHomEquiv R A C (linearHomComplexSewing F G) =
       linearHomComplexTensorDualHomEquiv R A B F ≫ linearHomComplexTensorDualHomEquiv R B C G := by
   obtain ⟨T, rfl⟩ := (linearHomComplexTensorDualHomEquiv R A B).symm.surjective F
-  obtain ⟨S, rfl⟩ := (linearHomComplexTensorDualHomEquiv R B C).symm.surjective G
-  rw [Equiv.apply_symm_apply, Equiv.apply_symm_apply,
-    linearHomComplexTensorDualHomEquiv_symm_apply_eq_whiskerRight_comp T,
+  rw [Equiv.apply_symm_apply, linearHomComplexTensorDualHomEquiv_symm_apply_eq_whiskerRight_comp,
     linearHomComplexSewing_whiskerRight_comp_linearHomComplexRightEvaluation,
-    linearHomComplexTensorDualHomEquiv_symm_apply_eq_whiskerRight_comp, ← Category.assoc,
-    ← comp_whiskerRight,
-    linearHomComplexTensorDualHomEquiv_whiskerRight_comp_linearHomComplexRightEvaluation]
+    linearHomComplexTensorDualHomEquiv_whiskerRight_comp]
 
 /-- **Sewing with the identity functional on the left.** Sewing the right evaluation of `B`, the
 identity functional on `B ⊗ B∨`, with a functional `G` on `B ⊗ C∨` gives `G`. -/
@@ -410,25 +423,21 @@ theorem linearHomComplexTensorDualHomEquiv_linearHomComplexSewingFst
       linearHomComplexTensorDualHomEquiv R A X G ▷ W ≫
         linearHomComplexTensorDualHomEquiv R (X ⊗ W) B F := by
   obtain ⟨T, rfl⟩ := (linearHomComplexTensorDualHomEquiv R A X).symm.surjective G
-  obtain ⟨S, rfl⟩ := (linearHomComplexTensorDualHomEquiv R (X ⊗ W) B).symm.surjective F
-  rw [Equiv.apply_symm_apply, Equiv.apply_symm_apply,
-    linearHomComplexTensorDualHomEquiv_symm_apply_eq_whiskerRight_comp T,
+  rw [Equiv.apply_symm_apply, linearHomComplexTensorDualHomEquiv_symm_apply_eq_whiskerRight_comp,
     linearHomComplexSewingFst_whiskerRight_comp_linearHomComplexRightEvaluation,
-    linearHomComplexTensorDualHomEquiv_symm_apply_eq_whiskerRight_comp, ← Category.assoc,
-    ← comp_whiskerRight,
-    linearHomComplexTensorDualHomEquiv_whiskerRight_comp_linearHomComplexRightEvaluation]
+    linearHomComplexTensorDualHomEquiv_whiskerRight_comp]
 
 /-- **Sewing into the second input.** For a functional `F` on `(W ⊗ X) ⊗ B∨`, the functional of an
 operation with inputs `W` and `X` and output `B`, and a functional `G` on `A ⊗ X∨`, the functional
 on `(W ⊗ A) ⊗ B∨` that inserts the coevaluation `R[0] ⟶ X∨ ⊗ X` of the braided pairing
-`(X∨, X)` in the place of the second input, moving `A` and `X` past `W` by the Koszul interchange,
-and applies `G ⊗ F`. This is `TauCeti.ExactPairing.sewingSnd` along that pairing. Its operator is
+`(X∨, X)` after `A`, in the place of the second input, applies `G` on `A ⊗ X∨` and then `F`.
+This is `TauCeti.ExactPairing.sewingSnd` along that pairing. Its operator is
 the operator of `G` on the second factor followed by the operator of `F`
 (`TauCeti.linearHomComplexTensorDualHomEquiv_linearHomComplexSewingSnd`). -/
 noncomputable def linearHomComplexSewingSnd (G : A ⊗ linearDual R X ⟶ 𝟙_ _)
     (F : (W ⊗ X) ⊗ linearDual R B ⟶ 𝟙_ _) : (W ⊗ A) ⊗ linearDual R B ⟶ 𝟙_ _ :=
   @ExactPairing.sewingSnd _ _ _ A (linearDual R X) X (linearDual R B)
-    (@exactPairing_swap _ _ _ _ X (linearDual R X) (exactPairingLinearHomComplex X)) _ W G F
+    (@exactPairing_swap _ _ _ _ X (linearDual R X) (exactPairingLinearHomComplex X)) W G F
 
 /-- Sewing into the second input of a functional on `(W ⊗ X) ⊗ B∨` is the sewing into the second
 input along the braided exact pairing `(X∨, X)`. -/
@@ -436,7 +445,7 @@ lemma linearHomComplexSewingSnd_def (G : A ⊗ linearDual R X ⟶ 𝟙_ _)
     (F : (W ⊗ X) ⊗ linearDual R B ⟶ 𝟙_ _) :
     linearHomComplexSewingSnd G F =
       @ExactPairing.sewingSnd _ _ _ A (linearDual R X) X (linearDual R B)
-        (@exactPairing_swap _ _ _ _ X (linearDual R X) (exactPairingLinearHomComplex X)) _ W G F :=
+        (@exactPairing_swap _ _ _ _ X (linearDual R X) (exactPairingLinearHomComplex X)) W G F :=
   (rfl)
 
 /-- **Sewing the functional of an operator into the second input.** Sewing the functional
@@ -471,13 +480,9 @@ theorem linearHomComplexTensorDualHomEquiv_linearHomComplexSewingSnd
       W ◁ linearHomComplexTensorDualHomEquiv R A X G ≫
         linearHomComplexTensorDualHomEquiv R (W ⊗ X) B F := by
   obtain ⟨T, rfl⟩ := (linearHomComplexTensorDualHomEquiv R A X).symm.surjective G
-  obtain ⟨S, rfl⟩ := (linearHomComplexTensorDualHomEquiv R (W ⊗ X) B).symm.surjective F
-  rw [Equiv.apply_symm_apply, Equiv.apply_symm_apply,
-    linearHomComplexTensorDualHomEquiv_symm_apply_eq_whiskerRight_comp T,
+  rw [Equiv.apply_symm_apply, linearHomComplexTensorDualHomEquiv_symm_apply_eq_whiskerRight_comp,
     linearHomComplexSewingSnd_whiskerRight_comp_linearHomComplexRightEvaluation,
-    linearHomComplexTensorDualHomEquiv_symm_apply_eq_whiskerRight_comp, ← Category.assoc,
-    ← comp_whiskerRight,
-    linearHomComplexTensorDualHomEquiv_whiskerRight_comp_linearHomComplexRightEvaluation]
+    linearHomComplexTensorDualHomEquiv_whiskerRight_comp]
 
 /-- **Sewing into the first input commutes with sewing at the output.** For functionals `G` on
 `A ⊗ X∨`, `F` on `(X ⊗ W) ⊗ B∨` and `H` on `B ⊗ C∨`, sewing `G` into the first input of `F` and
@@ -504,6 +509,34 @@ theorem linearHomComplexSewingSnd_linearHomComplexSewing {C : CochainComplex (Mo
   let := @exactPairing_swap _ _ _ _ X (linearDual R X) (exactPairingLinearHomComplex X)
   let := @exactPairing_swap _ _ _ _ B (linearDual R B) (exactPairingLinearHomComplex B)
   ExactPairing.sewingSnd_sewing G F H
+
+/-- **Sewing a sewn functional into the first input.** For functionals `G'` on `A ⊗ X'∨`, `G` on
+`X' ⊗ X∨` and `F` on `(X ⊗ W) ⊗ B∨`, sewing the sewing of `G'` and `G` into the first input of `F`
+gives the same functional on `(A ⊗ W) ⊗ B∨` as sewing `G` into the first input of `F` and then `G'`
+into the first input of the result. -/
+theorem linearHomComplexSewingFst_linearHomComplexSewing_left
+    {X' : CochainComplex (ModuleCat.{v} R) ℤ} [IsIso (linearHomComplexDualTensor R X' X')]
+    (G' : A ⊗ linearDual R X' ⟶ 𝟙_ _) (G : X' ⊗ linearDual R X ⟶ 𝟙_ _)
+    (F : (X ⊗ W) ⊗ linearDual R B ⟶ 𝟙_ _) :
+    linearHomComplexSewingFst (linearHomComplexSewing G' G) F =
+      linearHomComplexSewingFst G' (linearHomComplexSewingFst G F) :=
+  let := @exactPairing_swap _ _ _ _ X (linearDual R X) (exactPairingLinearHomComplex X)
+  let := @exactPairing_swap _ _ _ _ X' (linearDual R X') (exactPairingLinearHomComplex X')
+  ExactPairing.sewingFst_sewing_left G' G F
+
+/-- **Sewing a sewn functional into the second input.** For functionals `G'` on `A ⊗ X'∨`, `G` on
+`X' ⊗ X∨` and `F` on `(W ⊗ X) ⊗ B∨`, sewing the sewing of `G'` and `G` into the second input of `F`
+gives the same functional on `(W ⊗ A) ⊗ B∨` as sewing `G` into the second input of `F` and then
+`G'` into the second input of the result. -/
+theorem linearHomComplexSewingSnd_linearHomComplexSewing_left
+    {X' : CochainComplex (ModuleCat.{v} R) ℤ} [IsIso (linearHomComplexDualTensor R X' X')]
+    (G' : A ⊗ linearDual R X' ⟶ 𝟙_ _) (G : X' ⊗ linearDual R X ⟶ 𝟙_ _)
+    (F : (W ⊗ X) ⊗ linearDual R B ⟶ 𝟙_ _) :
+    linearHomComplexSewingSnd (linearHomComplexSewing G' G) F =
+      linearHomComplexSewingSnd G' (linearHomComplexSewingSnd G F) :=
+  let := @exactPairing_swap _ _ _ _ X (linearDual R X) (exactPairingLinearHomComplex X)
+  let := @exactPairing_swap _ _ _ _ X' (linearDual R X') (exactPairingLinearHomComplex X')
+  ExactPairing.sewingSnd_sewing_left G' G F
 
 /-- **Sewing into the two inputs commutes.** For functionals `F` on `(X ⊗ X') ⊗ B∨`, `G` on
 `A ⊗ X∨` and `G'` on `A' ⊗ X'∨`, sewing `G` into the first input and `G'` into the second input of
