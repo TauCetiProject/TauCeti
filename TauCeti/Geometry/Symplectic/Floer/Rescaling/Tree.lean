@@ -9,7 +9,6 @@ public import TauCeti.Geometry.Symplectic.Floer.Rescaling.Level
 import Mathlib.Topology.Algebra.Module.Cardinality
 import TauCeti.Geometry.Symplectic.Floer.Manifold.Germ
 import TauCeti.Geometry.Symplectic.Floer.Tameness
-import TauCeti.Geometry.Symplectic.Hamiltonian.Manifold
 import TauCeti.Order.Filter.AtTopBot
 import TauCeti.Topology.Algebra.Module.AddSMul
 import TauCeti.Topology.Algebra.Order.Field
@@ -780,22 +779,18 @@ theorem exists_strictMono_forall_mem_exists_isBubbleTree_of_contMDiff (hω : ω.
       ContDiffOn ℝ 2 (ω.hamiltonianVectorFieldInChartAt α K) (U ×ˢ (extChartAt I α).target) :=
     (hω.contDiffOn_hamiltonianVectorFieldInChartAt (n := 2) (fun _ _ _ ↦ hK.contMDiffAt) α).mono
       (prod_mono (subset_univ _) subset_rfl)
+  -- Over every compact set `D` of the domain, on the compact manifold `M`, the structures are
+  -- uniformly tame and the pushforwards of the Hamiltonian vector fields are bounded.
+  have hcB {D : Set (ℝ × ℝ)} (hD : IsCompact D) :=
+    hω.exists_pos_forall_mul_norm_mvfderiv_sq_le_and_norm_le hD
+      (fun α ↦ (hJ α).continuousOn.mono (prod_mono (subset_univ _) subset_rfl)) (fun z _ ↦ hJt z)
+      (fun _ _ _ ↦ hKs.contMDiffAt.of_le (by norm_num))
+      (fun _ _ _ ↦ hKt.contMDiffAt.of_le (by norm_num)) he
   refine hω.exists_strictMono_forall_mem_exists_isBubbleTree
     (fun x ↦ he.mdifferentiableAt one_ne_zero) he_inj hU
     (fun α ↦ (hJ α).mono (prod_mono (subset_univ _) subset_rfl)) (hX hKs) (hX hKt)
-    (fun z _ ↦ hJt z) (fun D hD _ ↦ ?_) (fun D hD _ ↦ ?_) hu hfl hint hZU hJ₀ hf hm hm₀
-  · -- Uniform tameness over the compact set `D` of the domain and the compact manifold `M`.
-    exact (hω.exists_pos_forall_mul_norm_mvfderiv_sq_le hD isCompact_univ
-      (fun α _ ↦ (hJ α).continuousOn.mono (prod_mono (subset_univ _) subset_rfl))
-      (fun z _ x _ ↦ hJt z x) he).imp
-      fun _ ⟨hc, hJc⟩ ↦ ⟨hc, fun z hz x ↦ hJc z hz x (mem_univ x)⟩
-  · -- Bounds on the pushforwards of the Hamiltonian vector fields over `D`.
-    obtain ⟨Bs, hBs⟩ := hω.exists_forall_norm_mvfderiv_hamiltonianVectorField_le_of_isCompact hD
-      he fun _ _ _ ↦ hKs.contMDiffAt.of_le (by norm_num)
-    obtain ⟨Bt, hBt⟩ := hω.exists_forall_norm_mvfderiv_hamiltonianVectorField_le_of_isCompact hD
-      he fun _ _ _ ↦ hKt.contMDiffAt.of_le (by norm_num)
-    exact ⟨max Bs Bt, fun z hz x ↦
-      ⟨(hBs z hz x).trans (le_max_left _ _), (hBt z hz x).trans (le_max_right _ _)⟩⟩
+    (fun z _ ↦ hJt z) (fun D hD _ ↦ (hcB hD).imp fun _ ⟨hc, _, hJc, _⟩ ↦ ⟨hc, hJc⟩)
+    (fun D hD _ ↦ have ⟨_, _, B, _, hB⟩ := hcB hD; ⟨B, hB⟩) hu hfl hint hZU hJ₀ hf hm hm₀
 
 end IsNondegenerate
 
