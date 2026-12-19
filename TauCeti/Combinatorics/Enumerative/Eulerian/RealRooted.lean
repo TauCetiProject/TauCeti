@@ -11,8 +11,8 @@ public import TauCeti.Algebra.Polynomial.NormalPolynomial
 public import TauCeti.Combinatorics.Enumerative.Eulerian
 import Mathlib.Analysis.Calculus.LocalExtr.Polynomial
 import TauCeti.Algebra.Polynomial.Homogenize.Evaluation
-import TauCeti.Algebra.Polynomial.LinearFactor.Derivative
-import TauCeti.Algebra.Polynomial.LinearFactor.Roots
+import TauCeti.Algebra.Polynomial.Derivative
+import TauCeti.Algebra.Polynomial.Roots
 import Mathlib.Tactic.Ring
 
 /-!
