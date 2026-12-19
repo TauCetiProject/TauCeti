@@ -30,6 +30,10 @@ trailing bound variables under `Sum.elim` and `Fin.snoc`.
 `FirstOrder.Language.Term.realize_liftSubst` express the valuation of substituted and
 lifted-substitution terms under `Sum.elim`.
 
+`FirstOrder.Language.Formula.realize_iff_of_forall_finset` says that two parameter families agree
+on all formulas once they agree on all formulas over every finite subfamily, since a formula has
+finitely many free variables.
+
 `FirstOrder.Language.Formula.realize_all` characterizes realization of a formula `∀'φ`, with `φ`
 in one bound variable, as realization of `φ` at every value of the bound variable.
 
@@ -144,6 +148,19 @@ theorem realize_update_of_notMem_freeVarFinset [DecidableEq α] {n : ℕ}
     (fun hxa : x = a => ha (hxa ▸ hx)) m v) xs
 
 end BoundedFormula
+
+/-- Two parameter families agree on all formulas once they agree on all formulas over every
+finite subfamily, since a formula has finitely many free variables. -/
+theorem Formula.realize_iff_of_forall_finset {L : Language} {ι M N : Type*} [L.Structure M]
+    [L.Structure N] {a : ι → N} {b : ι → M}
+    (h : ∀ (s : Finset ι) (φ : L.Formula s), φ.Realize (a ∘ (↑)) ↔ φ.Realize (b ∘ (↑)))
+    (φ : L.Formula ι) : φ.Realize a ↔ φ.Realize b := by
+  classical
+  have := h φ.freeVarFinset (φ.restrictFreeVar id)
+  unfold Formula.Realize at this ⊢
+  rwa [BoundedFormula.realize_restrictFreeVar (f := id) (v := a ∘ Subtype.val) a fun _ => rfl,
+    BoundedFormula.realize_restrictFreeVar (f := id) (v := b ∘ Subtype.val) b fun _ => rfl]
+    at this
 
 /-- A formula `∀'φ`, with `φ` in one bound variable, holds exactly when `φ` holds at every value
 of the bound variable. -/
