@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Localization.Away.Basic
+import Mathlib.Tactic.Ring
 
 /-!
 # Fixed points of a ring map on a localization away from an eigenvector
@@ -20,7 +21,7 @@ and `f` lies in an eigenspace of that power for a unit scalar.
 
 * `TauCeti.ringHom_apply_eq_self_iff_of_away`: an element `y` of `A` is fixed by `τ` if and only
   if `y * f ^ k = x` in `A` for some `k` and some `x` with `σ x = u ^ k * x`.
-* `TauCeti.exists_eigen_pow_iff_of_away`: this description for `f ^ a` and the unit `u ^ a`
+* `TauCeti.exists_eigenvector_pow_iff`: for `a ≠ 0`, this description for `f ^ a` and `u ^ a`
   gives the same elements as the description for `f` and `u`.
 
 ## References
@@ -35,12 +36,12 @@ namespace TauCeti
 
 variable {R A : Type*} [CommRing R] [CommRing A] [Algebra R A]
 
-/-- Let `A` be the localization of `R` away from a non-zero-divisor `f` with `σ f = u * f` for a
+/-- Let `A` be the localization of `R` away from an element `f` with `σ f = u * f` for a
 unit `u`, and let `τ` lift `σ` to `A`. Then `τ y = y` if and only if `y * f ^ k = x` for some `k`
 and some `x : R` with `σ x = u ^ k * x`. -/
 theorem ringHom_apply_eq_self_iff_of_away (f : R) [IsLocalization.Away f A] (σ : R →+* R)
     (τ : A →+* A) (hτ : ∀ r, τ (algebraMap R A r) = algebraMap R A (σ r)) {u : Rˣ}
-    (hσ : σ f = u * f) (hf : f ∈ nonZeroDivisors R) (y : A) :
+    (hσ : σ f = u * f) (y : A) :
     τ y = y ↔ ∃ (k : ℕ) (x : R), σ x = (u : R) ^ k * x ∧ y * algebraMap R A f ^ k =
       algebraMap R A x := by
   -- `τ` multiplies the `k`-th power of the image of `f` by the image of `u ^ k`
@@ -55,13 +56,19 @@ theorem ringHom_apply_eq_self_iff_of_away (f : R) [IsLocalization.Away f A] (σ 
   constructor
   · intro h
     obtain ⟨k, x, hx⟩ := IsLocalization.Away.surj f y
-    refine ⟨k, x, ?_, hx⟩
-    have hM : Submonoid.powers f ≤ nonZeroDivisors R := Submonoid.powers_le.2 hf
-    apply IsLocalization.injective A hM
     have h1 := congrArg τ hx
     rw [map_mul, h, key, hτ] at h1
-    rw [map_mul, ← hx, ← h1]
-    ring
+    have h2 : algebraMap R A (σ x) = algebraMap R A ((u : R) ^ k * x) := by
+      rw [map_mul, ← hx, ← h1]
+      ring
+    -- The two numerators agree after multiplication by a power of `f`.
+    obtain ⟨⟨_, n, rfl⟩, hn⟩ := (IsLocalization.eq_iff_exists (Submonoid.powers f) A).1 h2
+    refine ⟨n + k, f ^ n * x, ?_, ?_⟩
+    · calc σ (f ^ n * x) = (u : R) ^ n * (f ^ n * σ x) := by rw [map_mul, map_pow, hσ]; ring
+        _ = (u : R) ^ n * (f ^ n * ((u : R) ^ k * x)) := by rw [hn]
+        _ = (u : R) ^ (n + k) * (f ^ n * x) := by ring
+    · rw [map_mul, ← hx, map_pow]
+      ring
   · rintro ⟨k, x, hx, hy⟩
     have h1 := congrArg τ hy
     rw [map_mul, key, hτ, hx, map_mul] at h1
@@ -69,21 +76,24 @@ theorem ringHom_apply_eq_self_iff_of_away (f : R) [IsLocalization.Away f A] (σ 
     rw [h1, ← hy]
     ring
 
-/-- For `a : ℕ`, the description of the `τ`-fixed elements of `A` through `f ^ a` and `u ^ a`
-agrees with the description through `f` and `u`, when `A` is the localization away from both
-`f` and `f ^ a`. -/
-theorem exists_eigen_pow_iff_of_away (f : R) (a : ℕ) [IsLocalization.Away f A]
-    [IsLocalization.Away (f ^ a) A] (σ : R →+* R) (τ : A →+* A)
-    (hτ : ∀ r, τ (algebraMap R A r) = algebraMap R A (σ r)) {u : Rˣ}
-    (hσ : σ f = u * f) (hf : f ∈ nonZeroDivisors R) (y : A) :
-    (∃ (k : ℕ) (x : R), σ x = ((u ^ a : Rˣ) : R) ^ k * x ∧
+/-- **Powers of the eigenvector.** Let `σ f = u * f` and `a ≠ 0`. The elements `y` of an `R`-algebra
+with `y * f ^ k = x` for some `k` and some `x` with `σ x = u ^ k * x` are the same for `f ^ a` and
+`u ^ a` as for `f` and `u`. -/
+theorem exists_eigenvector_pow_iff {R A : Type*} [CommSemiring R] [CommSemiring A] [Algebra R A]
+    (σ : R →+* R) {f u : R} (hσ : σ f = u * f) {a : ℕ} (ha : a ≠ 0) (y : A) :
+    (∃ (k : ℕ) (x : R), σ x = (u ^ a) ^ k * x ∧
       y * algebraMap R A (f ^ a) ^ k = algebraMap R A x) ↔
-    ∃ (k : ℕ) (x : R), σ x = (u : R) ^ k * x ∧
-      y * algebraMap R A f ^ k = algebraMap R A x := by
-  have hσa : σ (f ^ a) = ((u ^ a : Rˣ) : R) * f ^ a := by
-    rw [map_pow, hσ, mul_pow, Units.val_pow_eq_pow_val]
-  have hfa : f ^ a ∈ nonZeroDivisors R := pow_mem hf a
-  exact (ringHom_apply_eq_self_iff_of_away (f ^ a) σ τ hτ hσa hfa y).symm.trans
-    (ringHom_apply_eq_self_iff_of_away f σ τ hτ hσ hf y)
+    ∃ (k : ℕ) (x : R), σ x = u ^ k * x ∧ y * algebraMap R A f ^ k = algebraMap R A x := by
+  constructor
+  · rintro ⟨k, x, hx, hy⟩
+    exact ⟨a * k, x, by rw [hx, pow_mul], by rw [← hy, map_pow, pow_mul]⟩
+  · rintro ⟨k, x, hx, hy⟩
+    obtain ⟨b, rfl⟩ := Nat.exists_eq_add_one_of_ne_zero ha
+    -- The fraction `x / f ^ k` is also `f ^ (b * k) * x / f ^ ((b + 1) * k)`.
+    refine ⟨k, f ^ (b * k) * x, ?_, ?_⟩
+    · rw [map_mul, map_pow, hσ, hx]
+      ring
+    · rw [map_mul, ← hy, map_pow, map_pow]
+      ring
 
 end TauCeti
