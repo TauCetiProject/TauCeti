@@ -8,7 +8,7 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Pow.Complex
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 public import TauCeti.Analysis.SpecialFunctions.Heun.Function
-import TauCeti.Analysis.SpecialFunctions.Integrability.Cpow
+import Mathlib.Analysis.SpecialFunctions.Gamma.Beta
 import TauCeti.Analysis.SpecialFunctions.Pow.Complex
 import TauCeti.Analysis.SpecialFunctions.Pow.Deriv
 
@@ -136,8 +136,8 @@ theorem integral_ofReal_cpow_mul_one_sub_cpow_mul_const_sub_cpow_mul_mul_eq_zero
     .mul (fun t ht ↦ (continuousAt_const_sub_ofReal_cpow_const (ha t ht) _).continuousWithinAt)
       ((hcont hfa).mul (hcont hga))
   have hint := intervalIntegral.integral_eq_sub_of_hasDerivAt_of_le zero_le_one hP hderiv
-    (by simpa only [mul_assoc] using
-      (intervalIntegrable_zero_one_ofReal_cpow_mul_one_sub_cpow_mul hγ hδ hρ).const_mul (q - q'))
+    (by simpa only [mul_assoc] using ((betaIntegral_convergent hγ hδ).mul_continuousOn
+      (by rwa [uIcc_of_le zero_le_one])).const_mul (q - q'))
   have h0 : P 0 = 0 := by simp [P, zero_cpow (ne_zero_of_re_pos hγ)]
   have h1 : P 1 = 0 := by simp [P, zero_cpow (ne_zero_of_re_pos hδ)]
   rw [h0, h1, sub_zero, intervalIntegral.integral_const_mul] at hint
