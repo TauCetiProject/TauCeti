@@ -11,7 +11,6 @@ public import Mathlib.Topology.Algebra.Module.Equiv.Prod
 public import TauCeti.Topology.PiCurry
 import Mathlib.Algebra.Order.Group.Pointwise.Interval
 import Mathlib.Order.Interval.Set.Pi
-import TauCeti.LinearAlgebra.Pi
 
 /-!
 # Continuous linear regrouping of coordinate families
@@ -45,8 +44,7 @@ coordinatewise, so coordinate calculations can use both the homeomorphism and th
 Over an empty index type, `ContinuousLinearMap.piMap T` is a continuous linear equivalence
 between zero spaces (`ContinuousLinearMap.piMap_eq_of_isEmpty`), and
 `ContinuousLinearMap.piCongrLeft_symm_comp_piMap` reindexes a product operator along an
-equivalence of index types; `LinearMap.piCongrLeft_symm_piMap_apply` reindexes the values of a
-coordinatewise linear map in the same way.
+equivalence of index types.
 -/
 
 public section
@@ -325,24 +323,6 @@ theorem piCongrLeft_symm_comp_piMap (e : ι' ≃ ι) (T : ∀ i, E i →L[R] F i
 end Reindex
 
 end ContinuousLinearMap
-
-namespace LinearMap
-
-variable {R S : Type*} [Semiring R] [Semiring S] {ι ι' : Type*} {E W : ι → Type*}
-variable [∀ i, AddCommMonoid (E i)] [∀ i, TopologicalSpace (E i)] [∀ i, Module R (E i)]
-variable [∀ i, AddCommMonoid (W i)] [∀ i, Module R (W i)] [∀ i, Module S (W i)]
-
-/-- Reindexing along `e : ι' ≃ ι` turns the value of a coordinatewise linear map
-`LinearMap.piMap g` into the value of the coordinatewise map of the reindexed family. The target
-may be reindexed over any scalars `S`, for instance over `ℂ` for real-linear maps into complex
-spaces. -/
-theorem piCongrLeft_symm_piMap_apply (e : ι' ≃ ι) (g : ∀ i, E i →ₗ[R] W i) (x : ∀ i, E i) :
-    (LinearEquiv.piCongrLeft S W e).symm (piMap g x) =
-      piMap (fun i' ↦ g (e i')) ((ContinuousLinearEquiv.piCongrLeft R E e).symm x) := by
-  ext i'
-  simp
-
-end LinearMap
 
 namespace TauCeti
 
