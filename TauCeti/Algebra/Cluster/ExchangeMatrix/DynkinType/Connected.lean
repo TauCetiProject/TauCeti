@@ -39,10 +39,6 @@ public section
 
 open scoped _root_.Matrix
 
-/-- A matrix is skew-symmetrizable if it admits a positive integral skew-symmetrizer. -/
-def Matrix.IsSkewSymmetrizable {K : Type*} (B : Matrix K K ℤ) : Prop :=
-  ∃ s, B.IsSkewSymmetrizer s
-
 namespace Matrix.IsSkewSymmetrizable
 
 section ConnectedClassification
@@ -55,10 +51,9 @@ variable {K K₁ K₂ : Type*} [DecidableEq K] [DecidableEq K₁] [DecidableEq K
 
 private theorem isFiniteType_of_dynkin {M : Matrix K K ℤ} {t : DynkinType}
     (e : K ≃ Fin t.rank)
-    (h : ∀ i j, M.cartanCompanion i j = t.cartanMatrixᵀ (e i) (e j)) :
+    (h : M.cartanCompanion = t.cartanMatrixᵀ.submatrix e e) :
     TauCeti.IsFiniteType M.cartanCompanion := by
-  have hm : M.cartanCompanion = t.cartanMatrixᵀ.submatrix e e := by ext i j; exact h i j
-  rw [hm]
+  rw [h]
   exact t.isFiniteType_cartanMatrix.transpose.submatrix e.injective
 
 private theorem eq_of_cartanCompanion_eq_transpose
@@ -78,12 +73,14 @@ private theorem eq_of_cartanCompanion_eq_transpose
   let M₂ := matrixMutationWord (Function.Embedding.refl K) B w₂
   have hM₁ : M₁.cartanCompanion = t₁.cartanMatrixᵀ.submatrix e₁ e₁ := by ext i j; exact hw₁ i j
   have hM₂ : M₂.cartanCompanion = t₂.cartanMatrixᵀ.submatrix e₂ e₂ := by ext i j; exact hw₂ i j
-  have hft₁ := isFiniteType_of_dynkin (M := M₁) e₁ hw₁
-  have hft₂ := isFiniteType_of_dynkin (M := M₂) e₂ hw₂
-  have hM₂_word : matrixMutationWord (Function.Embedding.refl K) M₁ (w₁.reverse ++ w₂) = M₂ := by
-    rw [matrixMutationWord_append]; simp [M₁, M₂]
+  have hft₁ := isFiniteType_of_dynkin (M := M₁) e₁ hM₁
+  have hft₂ := isFiniteType_of_dynkin (M := M₂) e₂ hM₂
+  obtain ⟨u, hM₂_word⟩ : M₂ ∈ Set.range (matrixMutationWord (Function.Embedding.refl K) M₁) := by
+    unfold M₁
+    rw [range_matrixMutationWord_matrixMutationWord]
+    exact ⟨w₂, rfl⟩
   have hdet_eq := (h.matrixMutationWord w₁).det_cartanCompanion_matrixMutationWord_eq hft₁
-    (w₁.reverse ++ w₂) (hM₂_word ▸ hft₂.isAcyclic_diagramGraph)
+    u (hM₂_word ▸ hft₂.isAcyclic_diagramGraph)
   rw [hM₂_word, hM₁, hM₂, Matrix.det_submatrix_equiv_self e₁,
     Matrix.det_submatrix_equiv_self e₂, Matrix.det_transpose, Matrix.det_transpose] at hdet_eq
   exact DynkinType.eq_of_valid_of_rank_eq_of_det_eq_of_occCount_eq ht₁ ht₂
@@ -157,25 +154,6 @@ theorem dynkinTypeOfConnected_eq_of_valid (h : B.IsSkewSymmetrizable)
     h.dynkinTypeOfConnected hconn hft = t :=
   ((h.existsUnique_dynkinType_of_connected hconn hft).choose_spec.2 t ⟨ht, w, e, he⟩).symm
 
-theorem of_matrixMutationWord (h : B.IsSkewSymmetrizable) (w : List K) :
-    (matrixMutationWord (Function.Embedding.refl K) B w).IsSkewSymmetrizable :=
-  ⟨_, h.choose_spec.matrixMutationWord w⟩
-
-omit [DecidableEq K₁] [DecidableEq K₂] in
-theorem of_submatrix (h : B₂.IsSkewSymmetrizable) (e : K₁ → K₂) :
-    (B₂.submatrix e e).IsSkewSymmetrizable :=
-  ⟨_, h.choose_spec.submatrix e⟩
-
-theorem connected_diagramGraph_cartanCompanion_submatrix_iff (e : K₁ ≃ K₂) :
-    (diagramGraph (B₂.submatrix e e).cartanCompanion).Connected ↔
-      (diagramGraph B₂.cartanCompanion).Connected := by
-  rw [cartanCompanion_submatrix B₂ e.injective, diagramGraph_submatrix e.injective]
-  exact (SimpleGraph.Iso.comap e _).connected_iff
-
-theorem connected_matrixMutationWord_iff (h : B.IsSkewSymmetrizable) (w : List K) :
-    (diagramGraph (matrixMutationWord (Function.Embedding.refl K) B w).cartanCompanion).Connected ↔
-      (diagramGraph B.cartanCompanion).Connected :=
-  h.choose_spec.connected_diagramGraph_cartanCompanion_matrixMutationWord_iff w
 
 /-- Mutating a connected finite-type exchange matrix preserves its Dynkin type. -/
 @[simp]
@@ -185,15 +163,19 @@ theorem dynkinTypeOfConnected_matrixMutationWord (h : B.IsSkewSymmetrizable)
       (matrixMutationWord (Function.Embedding.refl K) B w).cartanCompanion)
     (u : List K) :
     (h.of_matrixMutationWord u).dynkinTypeOfConnected
-        ((h.connected_matrixMutationWord_iff u).mpr hconn)
+        ((h.choose_spec.connected_diagramGraph_cartanCompanion_matrixMutationWord_iff u).mpr hconn)
         ((exists_isFiniteType_cartanCompanion_matrixMutationWord_matrixMutationWord_iff B u).mpr
           hft) =
       h.dynkinTypeOfConnected hconn hft := by
   obtain ⟨w, e, he⟩ := h.exists_matrixMutationWord_dynkinTypeOfConnected hconn hft
+  obtain ⟨v, hv⟩ : matrixMutationWord (Function.Embedding.refl K) B w ∈ Set.range
+      (matrixMutationWord (Function.Embedding.refl K)
+        (matrixMutationWord (Function.Embedding.refl K) B u)) := by
+    rw [range_matrixMutationWord_matrixMutationWord]
+    exact ⟨w, rfl⟩
   refine (h.of_matrixMutationWord u).dynkinTypeOfConnected_eq_of_valid _ _
-    (h.valid_dynkinTypeOfConnected hconn hft) (u.reverse ++ w) e fun i j ↦ ?_
-  rw [matrixMutationWord_append, matrixMutationWord_matrixMutationWord_reverse]
-  exact he i j
+    (h.valid_dynkinTypeOfConnected hconn hft) v e fun i j ↦ ?_
+  rw [hv, he]
 
 /-- Simultaneous relabelling along an equivalence preserves `dynkinTypeOfConnected`. -/
 @[simp]
@@ -214,18 +196,17 @@ theorem dynkinTypeOfConnected_submatrix (e : K₁ ≃ K₂) (h : B₂.IsSkewSymm
 
 private theorem exists_equiv_matrixMutationWord_eq_of_dynkinType_eq
     (h₁ : B₁.IsSkewSymmetrizer s₁) (h₂ : B₂.IsSkewSymmetrizer s₂)
-    {t₁ t₂ : DynkinType} (heq : t₁ = t₂)
-    {w₁ : List K₁} (e₁ : K₁ ≃ Fin t₁.rank)
+    {t : DynkinType}
+    {w₁ : List K₁} (e₁ : K₁ ≃ Fin t.rank)
     (hw₁ : ∀ i j,
       (matrixMutationWord (Function.Embedding.refl K₁) B₁ w₁).cartanCompanion i j =
-        t₁.cartanMatrixᵀ (e₁ i) (e₁ j))
-    {w₂ : List K₂} (e₂ : K₂ ≃ Fin t₂.rank)
+        t.cartanMatrixᵀ (e₁ i) (e₁ j))
+    {w₂ : List K₂} (e₂ : K₂ ≃ Fin t.rank)
     (hw₂ : ∀ i j,
       (matrixMutationWord (Function.Embedding.refl K₂) B₂ w₂).cartanCompanion i j =
-        t₂.cartanMatrixᵀ (e₂ i) (e₂ j)) :
+        t.cartanMatrixᵀ (e₂ i) (e₂ j)) :
     ∃ (e : K₁ ≃ K₂) (w : List K₂),
       B₁ = (matrixMutationWord (Function.Embedding.refl K₂) B₂ w).submatrix e e := by
-  subst t₂
   let e : K₁ ≃ K₂ := e₁.trans e₂.symm
   let M₁ := matrixMutationWord (Function.Embedding.refl K₁) B₁ w₁
   let M₂ := matrixMutationWord (Function.Embedding.refl K₂) B₂ w₂
@@ -233,13 +214,13 @@ private theorem exists_equiv_matrixMutationWord_eq_of_dynkinType_eq
     ext i j
     rw [hw₁ i j, Matrix.submatrix_apply, hw₂ (e i) (e j)]
     simp [e]
-  have hM₁_ft := isFiniteType_of_dynkin (M := M₁) e₁ hw₁
+  have hM₁_ft := isFiniteType_of_dynkin (M := M₁) e₁ (Matrix.ext hw₁)
   obtain ⟨u, hu⟩ := exists_matrixMutationWord_submatrix_eq_of_cartanCompanion_eq
     (h₁.matrixMutationWord w₁) ((h₂.matrixMutationWord w₂).submatrix e) hcomp hM₁_ft
-  refine ⟨e, w₂ ++ u ++ w₁.reverse.map e, ?_⟩
-  rw [matrixMutationWord_append, matrixMutationWord_append,
-    ← matrixMutationWord_submatrix (row' := Function.Embedding.refl K₁) (g := e) e.injective
-      (fun _ ↦ rfl), ← hu, matrixMutationWord_matrixMutationWord_reverse]
+  have hr := (range_matrixMutationWord_eq_image_submatrix_iff e M₁ M₂).mpr ⟨u, hu⟩
+  unfold M₁ M₂ at hr
+  rw [range_matrixMutationWord_matrixMutationWord, range_matrixMutationWord_matrixMutationWord] at hr
+  exact ⟨e, (range_matrixMutationWord_eq_image_submatrix_iff e B₁ B₂).mp hr⟩
 
 /-- **Connected finite-type classification modulo mutation and relabelling.**
 Two connected finite-type skew-symmetrizable matrices are related by a mutation word and
@@ -257,14 +238,16 @@ theorem exists_equiv_matrixMutationWord_eq_iff_dynkinTypeOfConnected_eq
   constructor
   · rintro ⟨e, w, rfl⟩
     exact ((h₂.of_matrixMutationWord w).dynkinTypeOfConnected_submatrix e
-      ((h₂.connected_matrixMutationWord_iff w).mpr hc₂)
+      ((h₂.choose_spec.connected_diagramGraph_cartanCompanion_matrixMutationWord_iff w).mpr hc₂)
       ((exists_isFiniteType_cartanCompanion_matrixMutationWord_matrixMutationWord_iff B₂ w).mpr
         hft₂)).trans (h₂.dynkinTypeOfConnected_matrixMutationWord hc₂ hft₂ w)
   · intro heq
     obtain ⟨w₁, e₁, hw₁⟩ := h₁.exists_matrixMutationWord_dynkinTypeOfConnected hc₁ hft₁
-    obtain ⟨w₂, e₂, hw₂⟩ := h₂.exists_matrixMutationWord_dynkinTypeOfConnected hc₂ hft₂
+    have hex := h₂.exists_matrixMutationWord_dynkinTypeOfConnected hc₂ hft₂
+    rw [← heq] at hex
+    obtain ⟨w₂, e₂, hw₂⟩ := hex
     exact exists_equiv_matrixMutationWord_eq_of_dynkinType_eq h₁.choose_spec h₂.choose_spec
-      heq e₁ hw₁ e₂ hw₂
+      e₁ hw₁ e₂ hw₂
 
 /-- Two connected finite-type skew-symmetrizable matrices have the same mutation class up to
 simultaneous relabelling iff their Dynkin types coincide. -/

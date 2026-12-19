@@ -703,3 +703,14 @@ end Stages
 end ExchangeMatrix
 
 end TauCeti
+
+/-- A matrix is skew-symmetrizable if it admits a positive integral skew-symmetrizer. -/
+def Matrix.IsSkewSymmetrizable {K : Type*} (B : Matrix K K ℤ) : Prop :=
+  ∃ s, B.IsSkewSymmetrizer s
+
+theorem Matrix.IsSkewSymmetrizer.isSkewSymmetrizable {K : Type*} {B : Matrix K K ℤ}
+    {s : K → ℤ} (h : B.IsSkewSymmetrizer s) : B.IsSkewSymmetrizable := ⟨s, h⟩
+
+theorem Matrix.IsSkewSymmetrizable.of_submatrix {K K' : Type*} {B : Matrix K K ℤ}
+    (h : B.IsSkewSymmetrizable) (e : K' → K) : (B.submatrix e e).IsSkewSymmetrizable :=
+  (h.choose_spec.submatrix e).isSkewSymmetrizable

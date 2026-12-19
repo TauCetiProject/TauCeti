@@ -166,3 +166,15 @@ theorem supp_connectedComponentEquivMatrixMutationWord_symm (h : B.IsSkewSymmetr
 end Components
 
 end Matrix.IsSkewSymmetrizer
+
+theorem Matrix.IsSkewSymmetrizable.of_matrixMutationWord {K : Type*} [DecidableEq K]
+    {B : Matrix K K ℤ} (h : B.IsSkewSymmetrizable) (w : List K) :
+    (matrixMutationWord (Function.Embedding.refl K) B w).IsSkewSymmetrizable :=
+  (h.choose_spec.matrixMutationWord w).isSkewSymmetrizable
+
+theorem Matrix.connected_diagramGraph_cartanCompanion_submatrix_iff {K₁ K₂ : Type*}
+    [DecidableEq K₁] [DecidableEq K₂] {B₂ : Matrix K₂ K₂ ℤ} (e : K₁ ≃ K₂) :
+    (diagramGraph (B₂.submatrix e e).cartanCompanion).Connected ↔
+      (diagramGraph B₂.cartanCompanion).Connected := by
+  rw [cartanCompanion_submatrix B₂ e.injective, diagramGraph_submatrix e.injective]
+  exact (SimpleGraph.Iso.comap e _).connected_iff
