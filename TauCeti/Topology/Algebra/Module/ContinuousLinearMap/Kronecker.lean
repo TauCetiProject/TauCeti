@@ -13,6 +13,7 @@ public import Mathlib.Logic.Equiv.Fin.Basic
 public import TauCeti.LinearAlgebra.TensorProduct.Basis
 public import TauCeti.Topology.Algebra.Module.Equiv.Fin
 import TauCeti.Logic.Equiv.Fin.Basic
+public import TauCeti.Logic.Equiv.Fin.ProdFin
 
 /-!
 # Kronecker products of operators on finite coordinates
@@ -195,8 +196,7 @@ def kroneckerAssoc (m n p : ℕ) : (Fin (m * n * p) → R) ≃L[R] (Fin (m * (n 
 /-- The symmetry isomorphism of Kronecker coordinates, moving the entry at `(i, j)` to
 `(j, i)`. -/
 def kroneckerComm (m n : ℕ) : (Fin (m * n) → R) ≃L[R] (Fin (n * m) → R) :=
-  (piCongrLeft R (fun _ ↦ R)
-    (finProdFinEquiv.symm.trans ((Equiv.prodComm _ _).trans finProdFinEquiv))).symm
+  (piCongrLeft R (fun _ ↦ R) TauCeti.finMulCommEquiv).symm
 
 /-- The left unit isomorphism of Kronecker coordinates, reading the entry at `(0, j)` as the
 `j`th coordinate. -/
@@ -214,19 +214,19 @@ variable {R} {m n p : ℕ}
     (k : Fin p) :
     kroneckerAssoc R m n p v (finProdFinEquiv (i, finProdFinEquiv (j, k))) =
       v (finProdFinEquiv (finProdFinEquiv (i, j), k)) :=
-  congrArg v ((Equiv.symm_apply_eq _).mpr (TauCeti.finProdFinEquiv_assoc m n p i j k).symm)
+  congrArg v (Fin.finCongr_mul_assoc_symm_apply i j k)
 
 @[simp] theorem kroneckerComm_apply (v : Fin (m * n) → R) (i : Fin m) (j : Fin n) :
     kroneckerComm R m n v (finProdFinEquiv (j, i)) = v (finProdFinEquiv (i, j)) :=
-  congrArg v (by simp)
+  congrArg v (Fin.finMulCommEquiv_finProdFinEquiv j i)
 
 @[simp] theorem kroneckerLid_apply (v : Fin (1 * n) → R) (j : Fin n) :
     kroneckerLid R n v j = v (finProdFinEquiv (0, j)) :=
-  congrArg v ((Equiv.symm_apply_eq _).mpr (TauCeti.finProdFinEquiv_zero_left n j).symm)
+  congrArg v (Fin.finCongr_one_mul_symm_apply j)
 
 @[simp] theorem kroneckerRid_apply (v : Fin (n * 1) → R) (i : Fin n) :
     kroneckerRid R n v i = v (finProdFinEquiv (i, 0)) :=
-  congrArg v ((Equiv.symm_apply_eq _).mpr (TauCeti.finProdFinEquiv_zero_right n i).symm)
+  congrArg v (Fin.finCongr_mul_one_symm_apply i)
 
 /-- `kroneckerLid` reindexes coordinates along `1 * n = n`. -/
 theorem kroneckerLid_eq_piCongrLeft_finCongr (n : ℕ) :
@@ -240,9 +240,7 @@ theorem kroneckerRid_eq_piCongrLeft_finCongr (n : ℕ) :
     kroneckerRid R n = piCongrLeft R (fun _ : Fin n ↦ R) (finCongr (Nat.mul_one n)) := by
   ext v i
   rw [kroneckerRid_apply, piCongrLeft_finCongr_apply]
-  congr 1
-  ext
-  simp [finProdFinEquiv]
+  exact congrArg v (Fin.finCongr_mul_one_symm_apply i).symm
 
 @[simp] theorem kroneckerAssoc_symm_apply (v : Fin (m * (n * p)) → R) (i : Fin m) (j : Fin n)
     (k : Fin p) :

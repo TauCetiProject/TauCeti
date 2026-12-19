@@ -169,6 +169,10 @@ theorem mk_finProdFinEquiv {k l n : ℕ} {i : Fin l} (c : Fin n) (hi : (i : ℕ)
       finProdFinEquiv (⟨i, hi⟩, c) :=
   Fin.ext (by simp [finProdFinEquiv_apply_val])
 
+end TauCeti
+
+namespace Nat
+
 /-- Flattening a triple index through `finProdFinEquiv` is associative up to `finCongr`. -/
 theorem finProdFinEquiv_assoc (m n l : ℕ) (a : Fin m) (b : Fin n) (c : Fin l) :
     finCongr (Nat.mul_assoc m n l) (finProdFinEquiv (finProdFinEquiv (a, b), c)) =
@@ -188,6 +192,37 @@ theorem finProdFinEquiv_zero_right (n : ℕ) (a : Fin n) :
     finCongr (Nat.mul_one n) (finProdFinEquiv (a, (0 : Fin 1))) = a := by
   ext
   simp [finProdFinEquiv_apply_val]
+
+end Nat
+
+namespace Fin
+
+theorem finCongr_mul_assoc_symm_apply {m n l : ℕ} (a : Fin m) (b : Fin n) (c : Fin l) :
+    (finCongr (Nat.mul_assoc m n l)).symm (finProdFinEquiv (a, finProdFinEquiv (b, c))) =
+      finProdFinEquiv (finProdFinEquiv (a, b), c) :=
+  (Equiv.symm_apply_eq _).mpr (Nat.finProdFinEquiv_assoc m n l a b c).symm
+
+theorem finCongr_one_mul_symm_apply {n : ℕ} (a : Fin n) :
+    (finCongr (Nat.one_mul n)).symm a = finProdFinEquiv ((0 : Fin 1), a) :=
+  (Equiv.symm_apply_eq _).mpr (Nat.finProdFinEquiv_zero_left n a).symm
+
+theorem finCongr_mul_one_symm_apply {n : ℕ} (a : Fin n) :
+    (finCongr (Nat.mul_one n)).symm a = finProdFinEquiv (a, (0 : Fin 1)) :=
+  (Equiv.symm_apply_eq _).mpr (Nat.finProdFinEquiv_zero_right n a).symm
+
+/-- Unflattening a triple commutes with regrouping the three index sets. -/
+theorem prodAssoc_symm_finProdFinEquiv_symm {m n l : ℕ} (i : Fin (m * (n * l))) :
+    (Equiv.prodAssoc _ _ _).symm
+        (Prod.map id finProdFinEquiv.symm (finProdFinEquiv.symm i)) =
+      Prod.map finProdFinEquiv.symm id
+        (finProdFinEquiv.symm ((finCongr (Nat.mul_assoc m n l)).symm i)) := by
+  obtain ⟨⟨a, bc⟩, rfl⟩ := finProdFinEquiv.surjective i
+  obtain ⟨⟨b, c⟩, rfl⟩ := finProdFinEquiv.surjective bc
+  simp [finCongr_mul_assoc_symm_apply]
+
+end Fin
+
+namespace TauCeti
 
 /-- For two blocks of equal length, exchanging the blocks reverses the concatenated order. -/
 theorem finSumFinRevEquiv_swap {k n : ℕ} (h : k + k = n) (x : Fin k ⊕ Fin k) :
