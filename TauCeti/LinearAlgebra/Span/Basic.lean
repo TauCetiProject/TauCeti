@@ -16,6 +16,7 @@ import Mathlib.Algebra.Algebra.Basic
 import Mathlib.Algebra.Field.Basic
 import Mathlib.Algebra.Module.Torsion.Field
 import Mathlib.Data.Fintype.BigOperators
+import Mathlib.LinearAlgebra.Basis.VectorSpace
 import Mathlib.Order.UpperLower.Basic
 import TauCeti.Algebra.Module.Equiv.Basic
 
@@ -506,19 +507,12 @@ namespace Submodule
 
 /-- For a nonzero vector `v`, a submodule `t` is a coatom not containing `v` if and only if
 `t` is a complement of the line `K ∙ v`. -/
-theorem isCoatom_and_notMem_iff_isCompl_span_singleton {K V : Type*} [Field K]
+theorem isCoatom_and_notMem_iff_isCompl_span_singleton {K V : Type*} [DivisionRing K]
     [AddCommGroup V] [Module K V] {v : V} (hv : v ≠ 0) (t : Submodule K V) :
     (IsCoatom t ∧ v ∉ t) ↔ IsCompl (K ∙ v) t := by
   refine ⟨fun ⟨htop, hvt⟩ ↦ (isCompl_span_singleton_of_isCoatom_of_notMem htop hvt).symm,
     fun h ↦ ?_⟩
-  have hatom : IsAtom (K ∙ v) :=
-    ⟨by simp [hv], fun p hp ↦ eq_bot_iff.2 fun x hx ↦ by
-      obtain ⟨c, rfl⟩ := mem_span_singleton.1 (hp.le hx)
-      by_contra hc
-      have hc0 : c ≠ 0 := by rintro rfl; exact hc (by simp)
-      exact hp.not_ge ((span_singleton_le_iff_mem v p).2
-        (by simpa [inv_smul_smul₀ hc0] using p.smul_mem c⁻¹ hx))⟩
-  exact ⟨h.isAtom_iff_isCoatom.1 hatom,
+  exact ⟨h.isAtom_iff_isCoatom.1 (nonzero_span_atom v hv),
     fun hvt ↦ hv (disjoint_iff_inf_le.1 h.disjoint ⟨mem_span_singleton_self v, hvt⟩)⟩
 
 end Submodule

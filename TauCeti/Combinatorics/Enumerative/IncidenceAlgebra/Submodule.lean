@@ -137,12 +137,12 @@ namespace TauCeti
 `m` over a field with `q` elements: `μ(W, W') = (-1) ^ m * q ^ (m choose 2)`. The interval is a
 poset in its own right; a locally finite order on it exists only when `W' / W` is
 finite-dimensional, so no such hypothesis is needed. -/
-theorem mu_Icc_submodule {K V : Type*} [Field K] [AddCommGroup V] [Module K V]
+theorem mu_Icc_submodule {K V 𝕜 : Type*} [Field K] [AddCommGroup V] [Module K V] [Ring 𝕜]
     {W W' : Submodule K V} (h : W ≤ W')
     [LocallyFiniteOrder (Set.Icc W W')] [DecidableEq (Set.Icc W W')] :
-    mu ℤ (⟨W, le_rfl, h⟩ : Set.Icc W W') ⟨W', h, le_rfl⟩ =
+    mu 𝕜 (⟨W, le_rfl, h⟩ : Set.Icc W W') ⟨W', h, le_rfl⟩ =
       (-1) ^ Module.finrank K (W' ⧸ W.submoduleOf W') *
-        (Nat.card K : ℤ) ^ (Module.finrank K (W' ⧸ W.submoduleOf W')).choose 2 := by
+        (Nat.card K : 𝕜) ^ (Module.finrank K (W' ⧸ W.submoduleOf W')).choose 2 := by
   classical
   -- The correspondence theorem identifies `[W, W']` with the subspaces of `W' / W`.
   let e := Submodule.iccOrderIsoQuotientOfMapEq (W.submoduleOf W')
