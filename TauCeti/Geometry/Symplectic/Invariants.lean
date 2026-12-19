@@ -11,6 +11,7 @@ public import TauCeti.Geometry.Symplectic.AlmostComplex.Invariants
 public import TauCeti.Geometry.Symplectic.Lagrangian.Basic
 public import TauCeti.Geometry.Symplectic.PolarCompatible
 public import TauCeti.RepresentationTheory.Coinvariants.Semisimple
+public import TauCeti.RepresentationTheory.Continuous.Intertwining
 
 import TauCeti.RepresentationTheory.Coinvariants
 import TauCeti.RepresentationTheory.Subrepresentation.Semisimple
@@ -82,6 +83,8 @@ vectors again form a symplectic subspace
   representation of a compact group form a symplectic subspace.
 * `TauCeti.SymplecticForm.isSymplectic_invariants_comp_subtype`: so do the fixed vectors of each of
   its subgroups.
+* `TauCeti.SymplecticForm.isSymplectic_invariants_ofDistribMulAction`: the same for a continuous
+  linear action of a compact group given as a `DistribMulAction`.
 
 ## References
 
@@ -281,6 +284,20 @@ theorem isSymplectic_invariants (hπ : Continuous π) (hω : ∀ g u v, ω (π g
     ω.IsSymplectic π.toRepresentation.invariants := by
   obtain ⟨J, hJ, hπJ⟩ := ω.exists_compatible_forall_isComplexLinearMap π hπ hω
   exact Tames.isSymplectic_invariants hJ.tames hπJ
+
+/-- **The fixed vectors of a compact group of linear symplectic maps form a symplectic
+subspace**, for a continuous linear action given as a `DistribMulAction`: the subspace of vectors
+fixed by every element of a compact group `G` acting continuously and linearly on `E`, preserving
+`ω`, is symplectic. -/
+theorem isSymplectic_invariants_ofDistribMulAction [DistribMulAction G E] [SMulCommClass G ℝ E]
+    [ContinuousSMul G E] (hω : ∀ (g : G) (u v : E), ω (g • u) (g • v) = ω u v) :
+    ω.IsSymplectic (Representation.ofDistribMulAction ℝ G E).invariants := by
+  have hπ : Continuous (Representation.ofDistribMulAction ℝ G E).toContRepresentation :=
+    continuous_clm_apply.2 fun v ↦ by
+      simp only [Representation.toContRepresentation_apply,
+        Representation.ofDistribMulAction_apply_apply]
+      fun_prop
+  simpa using isSymplectic_invariants hπ fun g u v ↦ by simpa using hω g u v
 
 end Compact
 

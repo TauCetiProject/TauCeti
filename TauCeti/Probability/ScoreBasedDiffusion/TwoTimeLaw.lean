@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.DenoisingDiffusion.Tweedie
-public import TauCeti.Probability.ScoreBasedDiffusion.Denoiser
+public import TauCeti.Probability.ScoreBasedDiffusion.Denoiser.Basic
 public import TauCeti.Probability.ScoreBasedDiffusion.NoisingPath
 import Mathlib.MeasureTheory.Integral.Prod
 import Mathlib.Probability.Kernel.Composition.IntegralCompProd
