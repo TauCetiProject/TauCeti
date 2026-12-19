@@ -307,13 +307,13 @@ noncomputable def liftContinuousMap {Z : Type*} [TopologicalSpace Z] (z₀ : Z)
     liftContinuousMap z₀ g hg x = lift z₀ (fun q r ↦ g (q, r)) hg x := (rfl)
 
 /-- Evaluating `OpenCone.liftContinuousMap` at the apex. -/
-@[simp] theorem liftContinuousMap_apex {Z : Type*} [TopologicalSpace Z] (z₀ : Z)
+theorem liftContinuousMap_apex {Z : Type*} [TopologicalSpace Z] (z₀ : Z)
     (g : C(X × NNReal, Z)) (hg : ∀ q, g (q, 0) = z₀) :
     liftContinuousMap z₀ g hg (apex X) = z₀ :=
   lift_apex z₀ (fun q r ↦ g (q, r)) hg
 
 /-- Evaluating `OpenCone.liftContinuousMap` on a cone ray `mk q r`. -/
-@[simp] theorem liftContinuousMap_mk {Z : Type*} [TopologicalSpace Z] (z₀ : Z)
+theorem liftContinuousMap_mk {Z : Type*} [TopologicalSpace Z] (z₀ : Z)
     (g : C(X × NNReal, Z)) (hg : ∀ q, g (q, 0) = z₀) (q : X)
     (r : NNReal) : liftContinuousMap z₀ g hg (mk q r) = g (q, r) :=
   lift_mk z₀ (fun q r ↦ g (q, r)) hg q r
