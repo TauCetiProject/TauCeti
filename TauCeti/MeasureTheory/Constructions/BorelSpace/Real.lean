@@ -20,6 +20,10 @@ does not apply to it. The distance is nevertheless Borel measurable, because tru
 subtraction is. This lets the Wasserstein distance be used for laws on `[0, ∞]`, such as the
 distribution of an extended-valued random variable.
 
+## Real truncation regions
+
+The sets `{y | ε < |x - y|}` and `{t | ε < |t|}` are Borel measurable.
+
 ## Uniform real grids
 
 Each half-open real grid cell is Borel measurable, so it can be used in
@@ -50,6 +54,14 @@ theorem ENNReal.measurable_edist : Measurable fun z : ℝ≥0∞ × ℝ≥0∞ �
   fun_prop
 
 namespace Real
+
+/-- The truncation region about the origin is measurable. -/
+theorem measurableSet_lt_abs (ε : ℝ) : MeasurableSet {t : ℝ | ε < |t|} :=
+  measurableSet_lt measurable_const (by fun_prop)
+
+/-- The truncation region about `x` is measurable. -/
+theorem measurableSet_lt_abs_sub (ε x : ℝ) : MeasurableSet {y : ℝ | ε < |x - y|} :=
+  measurableSet_lt measurable_const (by fun_prop)
 
 /-- Each half-open interval cell of a real grid is Borel measurable. -/
 @[simp, measurability]

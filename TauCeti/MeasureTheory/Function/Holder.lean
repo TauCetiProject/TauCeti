@@ -8,8 +8,11 @@ module
 public import Mathlib.Analysis.InnerProductSpace.Basic
 public import Mathlib.MeasureTheory.Function.Holder
 public import Mathlib.MeasureTheory.Integral.IntegrableOn
+public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 public import TauCeti.MeasureTheory.Function.Lp.One
 import Mathlib.Analysis.InnerProductSpace.Continuous
+import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
+import TauCeti.MeasureTheory.Constructions.BorelSpace.Real
 import TauCeti.MeasureTheory.Function.Lp.Norm
 
 /-!
@@ -36,6 +39,8 @@ integration-by-parts arguments:
 * `MeasureTheory.MemLp.integrable_inner_apply_mul_inner_apply`: a product `⟪a, A v⟫ ⟪b, B w⟫` of
   matrix coefficients of operator fields `A ∈ Lᵖ` and `B ∈ L^q` with Hölder conjugate exponents is
   integrable.
+* `MeasureTheory.MemLp.integrableOn_inv_smul`: by Young's inequality, a function `f` in `Lᵖ` on
+  the real line, `1 ≤ p < ∞`, gives an integrable `t⁻¹ • f t` on `{t | ε < |t|}`, `ε > 0`.
 * `ContinuousLinearMap.lpPairing_mul_eq_integral`: the Hölder pairing
   `ContinuousLinearMap.lpPairing` of the multiplication of a complete normed algebra is the
   integral of the product.
@@ -215,6 +220,45 @@ theorem MemLp.integrable_norm_mul_norm_mul_norm {E F G : Type*} [NormedAddCommGr
     Integrable (fun x ↦ ‖w x‖ * (‖g x‖ * ‖f x‖)) μ :=
   (memLp_one_iff_integrable.1 (hg.norm.mul (hw.norm.mul hf.norm (r := s)))).congr
     (ae_of_all _ fun x ↦ by simp only [Pi.mul_apply]; ring)
+
+open Set Pointwise in
+/-- A function in `Lᵖ` on the real line, `1 ≤ p < ∞`, divided by the variable, is integrable away
+from the origin: for `p = 1` the factor `t⁻¹` is bounded there, and for `p > 1` Young's inequality
+bounds the product by `|t| ^ (-q) / q + ‖f t‖ ^ p / p`, `q` the conjugate exponent. -/
+theorem MemLp.integrableOn_inv_smul {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    {f : ℝ → E} {p : ℝ≥0∞} {ε : ℝ} (hf : MemLp f p) (hp : 1 ≤ p) (hp' : p ≠ ∞) (hε : 0 < ε) :
+    IntegrableOn (fun t ↦ t⁻¹ • f t) {t : ℝ | ε < |t|} := by
+  have hS := Real.measurableSet_lt_abs ε
+  have hmeas : AEStronglyMeasurable (fun t ↦ t⁻¹ • f t) (volume.restrict {t : ℝ | ε < |t|}) :=
+    (measurable_inv.aestronglyMeasurable.smul hf.aestronglyMeasurable).restrict
+  rcases hp.eq_or_lt with rfl | hp1
+  · -- For `p = 1` the kernel is bounded by `ε⁻¹`.
+    refine ((memLp_one_iff_integrable.1 hf).norm.const_mul ε⁻¹).integrableOn.mono' hmeas ?_
+    refine ae_restrict_of_forall_mem hS fun t ht ↦ ?_
+    rw [norm_smul, norm_inv, Real.norm_eq_abs]
+    exact mul_le_mul_of_nonneg_right (inv_anti₀ hε (le_of_lt ht)) (norm_nonneg _)
+  · -- For `p > 1` use Young's inequality with the conjugate exponent `q`.
+    have hpR : 1 < p.toReal := by
+      simpa using (ENNReal.toReal_lt_toReal ENNReal.one_ne_top hp').2 hp1
+    have hpq := Real.HolderConjugate.conjExponent hpR
+    set q := Real.conjExponent p.toReal
+    have hIoi : IntegrableOn (fun t : ℝ ↦ |t| ^ (-q)) (Ioi ε) :=
+      (integrableOn_Ioi_rpow_of_lt (neg_lt_neg hpq.symm.lt) hε).congr_fun
+        (fun t ht ↦ by rw [abs_of_pos (hε.trans ht)]) measurableSet_Ioi
+    have hker : IntegrableOn (fun t : ℝ ↦ |t| ^ (-q)) {t : ℝ | ε < |t|} := by
+      have hunion : {t : ℝ | ε < |t|} = Ioi ε ∪ -Ioi ε := by
+        ext t
+        simp only [mem_ofPred_eq, lt_abs, mem_union, mem_Ioi, Set.mem_neg]
+      rw [hunion]
+      exact hIoi.union (by simpa only [abs_neg] using hIoi.comp_neg)
+    have hpow := (hf.integrable_norm_rpow (zero_lt_one.trans hp1).ne' hp').integrableOn
+      (s := {t : ℝ | ε < |t|})
+    refine ((hker.div_const q).add (hpow.div_const p.toReal)).mono' hmeas ?_
+    refine ae_restrict_of_forall_mem hS fun t _ ↦ ?_
+    have h := Real.young_inequality_of_nonneg (inv_nonneg.2 (abs_nonneg t)) (norm_nonneg (f t))
+      hpq.symm
+    rwa [Real.inv_rpow (abs_nonneg t), ← Real.rpow_neg (abs_nonneg t), ← Real.norm_eq_abs,
+      ← norm_inv, ← norm_smul] at h
 
 end MeasureTheory
 
