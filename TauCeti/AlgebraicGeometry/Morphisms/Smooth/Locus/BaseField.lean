@@ -44,6 +44,8 @@ theorem mem_smoothLocus_iff_formallySmooth_stalk (x : X) :
       algebraMap k (X.presheaf.stalk x) := by
     rw [algebraMap_stalk_eq_baseRingToStalk, baseRingToStalk_eq_stalkMap_comp]
     ext r
+    -- Unfolding `e`, `RingEquiv.trans` and `commRingCatIsoToRingEquiv` gives the composite
+    -- below; the self-algebra map in `e₀.commutes` is the identity.
     exact congrArg ((Hom.stalkMap (X ↘ Spec (.of k)) x).hom ∘ (Spec.stalkIso (.of k) p).inv.hom)
       (e₀.commutes r)
   rw [Hom.mem_smoothLocus, ← RingHom.formallySmooth_algebraMap, ← he]
@@ -56,13 +58,7 @@ theorem genericPoint_mem_smoothLocus_of_formallySmooth_functionField [IsIntegral
     [Algebra.FormallySmooth k X.functionField] :
     genericPoint X ∈ (X ↘ Spec (.of k)).smoothLocus := by
   rw [mem_smoothLocus_iff_formallySmooth_stalk]
-  -- The two canonical base algebra structures are identified by their maps on spectra.
-  have h := (X.fromSpecStalk_comp_over (k := k) (genericPoint X)).symm.trans
-    (X.fromSpecStalk_genericPoint_comp_over (k := k))
-  have he := Spec.map_injective h
-  have ha : stalkBaseAlgebra k X (genericPoint X) = functionFieldBaseAlgebra k X :=
-    Algebra.algebra_ext _ _ (fun r ↦ ConcreteCategory.congr_hom he r)
-  rw [ha]
+  rw [stalkBaseAlgebra_genericPoint]
   infer_instance
 
 end TauCeti.AlgebraicGeometry.Scheme
