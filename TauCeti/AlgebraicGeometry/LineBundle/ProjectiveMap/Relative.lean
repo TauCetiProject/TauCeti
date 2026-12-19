@@ -77,6 +77,8 @@ theorem eqToHom_relativeEvaluation :
 theorem epi_relativeEvaluation
     (hL : (LineBundleClass.mk L).IsRelativelyGloballyGenerated f) :
     Epi (L.relativeEvaluation f) := by
+  -- Instance search does not identify the underlying sheaf category of the natural
+  -- isomorphism with `X.Modules`. Supply the component instances in `X.Modules` explicitly.
   have hc : Epi (C := X.Modules) ((pullbackPushforwardAdjunction f).counit.app L.obj) :=
     hL.epi_counit
   have hi : IsIso (C := X.Modules) ((QuasicoherentSheaf.pullbackCompιIso f).hom.app
@@ -124,17 +126,6 @@ noncomputable def relativeProjectiveMapTwistIso :
   letI := L.epi_relativeEvaluation f hL
   exact projectiveBundle.classifyingMapTwistIso f ⟨(pushforward f).obj L.obj, inferInstance⟩ L
     (L.relativeEvaluation f)
-
-/-- The relative twist comparison is the comparison for the classifying map of evaluation,
-after identifying the morphisms by `relativeProjectiveMap_def`. -/
-theorem relativeProjectiveMapTwistIso_def :
-    letI := L.epi_relativeEvaluation f hL
-    L.relativeProjectiveMapTwistIso f hL =
-      (by
-        rw [relativeProjectiveMap_def]
-        exact projectiveBundle.classifyingMapTwistIso f
-          ⟨(pushforward f).obj L.obj, inferInstance⟩ L (L.relativeEvaluation f)) :=
-  (rfl)
 
 /-- The morphism of the relative linear system pulls the tautological quotient back to evaluation,
 under the canonical identification of its quotient line with `L`. -/
