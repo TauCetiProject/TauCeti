@@ -170,7 +170,8 @@ lemma cohomologyPullback_eq (n : ℕ) :
 degree. -/
 lemma quasiIso_cochainComplexPullback_of_isIso (h : ∀ n, IsIso (cohomologyPullback f L n)) :
     QuasiIso (cochainComplexPullback f L) :=
-  (quasiIso_iff _).2 fun n ↦ (quasiIsoAt_iff_isIso_homologyMap _ n).2 (h n)
+  (quasiIso_iff _).2 fun n ↦
+    (quasiIsoAt_iff_isIso_homologyMap _ n).2 (cohomologyPullback_eq f L n ▸ h n)
 
 /-- Pullback on cohomology is natural in the local coefficient system. -/
 @[reassoc]

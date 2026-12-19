@@ -95,15 +95,8 @@ isomorphism. -/
 theorem isIso_directCohomologyMap_of_homotopyInverse (g : Q ⟶ P)
     (H : TopPair.Homotopic (f ≫ g) (𝟙 P)) (K : TopPair.Homotopic (g ≫ f) (𝟙 Q)) (n : ℕ) :
     IsIso (directCohomologyMap f L n) :=
-  isIso_directCohomologyMap_of_homotopyEquiv f L
-    { toFun := (Hom.fst f).hom
-      invFun := (Hom.fst g).hom
-      left_inv := ⟨H.some.fst⟩
-      right_inv := ⟨K.some.fst⟩ }
-    { toFun := (Hom.snd f).hom
-      invFun := (Hom.snd g).hom
-      left_inv := ⟨H.some.snd⟩
-      right_inv := ⟨K.some.snd⟩ } rfl rfl n
+  isIso_directCohomologyMap_of_homotopyEquiv f L (homotopyEquivFst f g H K)
+    (homotopyEquivSnd f g H K) (homotopyEquivFst_toFun f g H K) (homotopyEquivSnd_toFun f g H K) n
 
 /-- An isomorphism of pairs induces isomorphisms on relative cohomology with values in a local
 system, with the source system pulled back along its ambient component. -/
