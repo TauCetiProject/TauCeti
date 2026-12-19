@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.CappedCylinder
-public import TauCeti.Geometry.Symplectic.Floer.Pregluing.DomainDependent.Gluing
+public import TauCeti.Geometry.Symplectic.Floer.Pregluing.DomainDependent.Ends
 
 /-!
 # Glued solutions at the output end of the pair of pants capped at `1`
@@ -49,8 +49,9 @@ right inverses `Q_u` and `Q_v`. For a gluing parameter `R` the pre-glued map `w_
   equal.
 
 All three are instances of the gluing theorems for a Floer cylinder at the negative end of
-domain-dependent data in `TauCeti.Geometry.Symplectic.Floer.Pregluing.DomainDependent.Gluing`,
-such as `TauCeti.SymplecticForm.exists_eventually_exists_floerOperator_eq_zero_preglue_comp_sub`,
+domain-dependent data in `TauCeti.Geometry.Symplectic.Floer.Pregluing.DomainDependent.Gluing`
+and `TauCeti.Geometry.Symplectic.Floer.Pregluing.DomainDependent.Ends`, such as
+`TauCeti.SymplecticForm.exists_eventually_exists_floerOperator_eq_zero_preglue_comp_sub`,
 for the capped data, which are smooth jointly in the cylinder point and the target point for
 neck lengths `L > 4` (`TauCeti.Floer.contDiff_uncurry_cappedCylinderComponent`), of period one in
 `t` (`TauCeti.Floer.periodic_cappedCylinderComponent`) and cylindrical for `s ≤ -3`
