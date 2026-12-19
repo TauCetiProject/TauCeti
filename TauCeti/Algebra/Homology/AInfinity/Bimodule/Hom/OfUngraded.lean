@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Homology.AInfinity.Bimodule.Hom.ForgetGrading
 public import TauCeti.Algebra.Homology.AInfinity.Bimodule.OfUngraded
+import TauCeti.Algebra.BigOperators.Fin.Split
 import TauCeti.Algebra.CharP.Two
 
 /-!
@@ -156,15 +157,10 @@ theorem IsIntGraded.comp [CharP R 2] (hg : g.IsIntGraded 𝒜 ℬ ℳ' ℳ'')
     (hf.map_mem (d := fun k : Fin (i - r) ↦ d ⟨r + k, by omega⟩)
       (e := fun k : Fin s ↦ e ⟨k, by omega⟩) (fun _ ↦ ha _) hx fun _ ↦ hb _)
     fun _ ↦ hb _
+  convert h using 2
   -- Split the degrees of the left inputs after the first `r` and those of the right inputs after
   -- the first `s`.
-  have hsplit {n k : ℕ} (c : Fin n → ℤ) (hk : k ≤ n) :
-      ∑ l, c l = ∑ l : Fin k, c ⟨l, by omega⟩ + ∑ l : Fin (n - k), c ⟨k + l, by omega⟩ := by
-    rw [← Fin.sum_congr' c (Nat.add_sub_cancel' hk), Fin.sum_univ_add]
-    refine congrArg₂ (· + ·) ?_ ?_ <;>
-      exact Finset.sum_congr rfl fun l _ ↦ congrArg c (Fin.ext (by simp))
-  convert h using 2
-  rw [hsplit d hr, hsplit e hs]
+  rw [Fin.sum_univ_eq_sum_add_sum_of_le d hr, Fin.sum_univ_eq_sum_add_sum_of_le e hs]
   push_cast [Nat.cast_sub hr, Nat.cast_sub hs]
   ring
 
@@ -215,23 +211,17 @@ private theorem taylor_comp_bicofreeLift (f : UngradedAInfinityBimoduleHom Mm Mm
         (Mm.toAInfinityBimodule h𝒜 hℬ G hG).barDifferential :=
   TensorWords.linearMap_ext_threefold R A fun i j a x b ↦ by
     have hf := AInfinityBimodule.taylorOfMultilinear_tmul_of_tprod f.map
-    -- The operations of the graded bimodule are those of the ungraded bimodule.
-    have hact : (Mm.toAInfinityBimodule h𝒜 hℬ G hG).ungradedAct = Mm.act := by
-      rw [← AInfinityBimodule.toUngradedAInfinityBimodule_act_eq,
-        UngradedAInfinityBimodule.toUngradedAInfinityBimodule_toAInfinityBimodule]
-    have hact' : (Mm'.toAInfinityBimodule h𝒜 hℬ G' hG').ungradedAct = Mm'.act := by
-      rw [← AInfinityBimodule.toUngradedAInfinityBimodule_act_eq,
-        UngradedAInfinityBimodule.toUngradedAInfinityBimodule_toAInfinityBimodule]
     rw [LinearMap.comp_apply, LinearMap.comp_apply,
       (Mm.toAInfinityBimodule h𝒜 hℬ G hG).apply_barDifferential_tmul_of_tprod_of_charTwo
         fun i j a b x ↦ hf i j a b x,
       TensorWords.of_tprod_eq_subword, TensorWords.of_tprod_eq_subword,
-      AInfinityBimoduleHom.bicofreeLift_tmul_subword]
+      Comodule.bicofreeLift_tmul_subword]
     simp only [map_sum, zero_add]
     rw [← ungradedBimoduleComp_eq_sum_sum_subword
       (fun i j a b y ↦
         (Mm'.toAInfinityBimodule h𝒜 hℬ G' hG').taylor_tmul_of_tprod_of_charTwo i j a y b)
-      fun i j a b x ↦ hf i j a b x, hact, hact']
+      fun i j a b x ↦ hf i j a b x, UngradedAInfinityBimodule.toAInfinityBimodule_ungradedAct,
+      UngradedAInfinityBimodule.toAInfinityBimodule_ungradedAct]
     -- In characteristic two the relation of `f` moves the composite terms of the target
     -- operations after `f` to the other side unchanged.
     rw [← sub_eq_zero, sub_eq_add_neg, neg_eq_self_of_charTwo R, ← f.stasheff i j a b x]

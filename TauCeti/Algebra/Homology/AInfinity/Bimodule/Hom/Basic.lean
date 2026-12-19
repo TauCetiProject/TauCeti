@@ -70,6 +70,29 @@ structure AInfinityBimoduleHom (MM : AInfinityBimodule AA BB M)
   barDifferential_comp_barMap :
     NN.barDifferential ∘ₗ barHom.toLinearMap = barHom.toLinearMap ∘ₗ MM.barDifferential
 
+namespace Comodule
+
+/-- The bicofree lift of a Taylor map `φ` on a block of an ambient tuple of `A`, a module element
+and a block of an ambient tuple of `B`: both blocks are deconcatenated and `φ` takes the inner
+pieces. No sign appears: the bicofree lift only deconcatenates. -/
+theorem bicofreeLift_tmul_subword (φ : (TensorWords R A ⊗[R] M) ⊗[R] TensorWords R B →ₗ[R] N)
+    {n : ℕ} (z : Fin n → A) (a l : ℕ) (x : M) {n' : ℕ} (y : Fin n' → B) (c k : ℕ) :
+    (Comodule.bicofreeLift φ).toLinearMap
+        ((TensorWords.subword R z a l ⊗ₜ x) ⊗ₜ TensorWords.subword R y c k) =
+      ∑ q ∈ Finset.range (k + 1), ∑ p ∈ Finset.range (l + 1),
+        (TensorWords.subword R z a p ⊗ₜ
+            φ ((TensorWords.subword R z (a + p) (l - p) ⊗ₜ x) ⊗ₜ
+              TensorWords.subword R y c q)) ⊗ₜ
+          TensorWords.subword R y (c + q) (k - q) := by
+  rw [Comodule.bicofreeLift_toLinearMap]
+  simp only [LinearMap.comp_apply, Comodule.cofreeCoact_tmul, TensorWords.comul_eq_deconcatenation,
+    TensorWords.deconcatenation_subword, TensorProduct.tmul_sum, map_sum,
+    TensorProduct.assoc_symm_tmul, LinearMap.rTensor_tmul, Comodule.leftCoactRTensor_tmul,
+    Comodule.leftCofreeCoact_tmul, TensorProduct.sum_tmul, TensorProduct.assoc_tmul,
+    LinearMap.lTensor_tmul]
+
+end Comodule
+
 namespace AInfinityBimoduleHom
 
 open AInfinityBimodule
@@ -109,25 +132,6 @@ theorem barMap_eq_bicofreeLift (f : AInfinityBimoduleHom MM NN) :
   simpa only [taylor_def, taylorProj_def, LinearMap.comp_assoc] using
     (congrArg Comodule.Hom.toLinearMap h).symm
 
-/-- The bicofree lift of a Taylor map `φ` on a block of an ambient tuple of `A`, a module element
-and a block of an ambient tuple of `B`: both blocks are deconcatenated and `φ` takes the inner
-pieces. No sign appears: the bicofree lift only deconcatenates. -/
-theorem bicofreeLift_tmul_subword (φ : (TensorWords R A ⊗[R] M) ⊗[R] TensorWords R B →ₗ[R] N)
-    {n : ℕ} (z : Fin n → A) (a l : ℕ) (x : M) {n' : ℕ} (y : Fin n' → B) (c k : ℕ) :
-    (Comodule.bicofreeLift φ).toLinearMap
-        ((TensorWords.subword R z a l ⊗ₜ x) ⊗ₜ TensorWords.subword R y c k) =
-      ∑ q ∈ Finset.range (k + 1), ∑ p ∈ Finset.range (l + 1),
-        (TensorWords.subword R z a p ⊗ₜ
-            φ ((TensorWords.subword R z (a + p) (l - p) ⊗ₜ x) ⊗ₜ
-              TensorWords.subword R y c q)) ⊗ₜ
-          TensorWords.subword R y (c + q) (k - q) := by
-  rw [Comodule.bicofreeLift_toLinearMap]
-  simp only [LinearMap.comp_apply, Comodule.cofreeCoact_tmul, TensorWords.comul_eq_deconcatenation,
-    TensorWords.deconcatenation_subword, TensorProduct.tmul_sum, map_sum,
-    TensorProduct.assoc_symm_tmul, LinearMap.rTensor_tmul, Comodule.leftCoactRTensor_tmul,
-    Comodule.leftCofreeCoact_tmul, TensorProduct.sum_tmul, TensorProduct.assoc_tmul,
-    LinearMap.lTensor_tmul]
-
 /-- The bar map of a morphism on a block of an ambient tuple of `A`, a module element and a block
 of an ambient tuple of `B`: both blocks are deconcatenated and the Taylor map takes the inner
 pieces. No sign appears: the bar map is the bicofree lift of the Taylor map, which only
@@ -140,7 +144,7 @@ theorem barMap_tmul_subword (f : AInfinityBimoduleHom MM NN) {n : ℕ} (z : Fin 
             f.taylor ((TensorWords.subword R z (a + p) (l - p) ⊗ₜ x) ⊗ₜ
               TensorWords.subword R y c q)) ⊗ₜ
           TensorWords.subword R y (c + q) (k - q) := by
-  rw [barMap_eq_bicofreeLift, bicofreeLift_tmul_subword]
+  rw [barMap_eq_bicofreeLift, Comodule.bicofreeLift_tmul_subword]
 
 /-- Bimodule morphisms are determined by their bar maps. -/
 theorem barMap_injective : Function.Injective (barMap : AInfinityBimoduleHom MM NN → _) := by
