@@ -23,8 +23,9 @@ finite extension of `ℚ_p`, the completed group algebra `O[[Γ]]` is reduced
 (`TauCeti.completedGroupAlgebra.instIsReduced`). This holds whatever the torsion
 of `Γ`: for a profinite abelian group `Γ` with nontrivial finite torsion subgroup `Δ`, `O[[Γ]]` is
 not a domain, but it has no nonzero nilpotents. It fails in positive characteristic, where
-`𝔽_p[ℤ/p] ≅ 𝔽_p[T] ⧸ (T ^ p)` is not reduced, and for noncommutative finite groups, whose group
-algebras over `ℚ` contain matrix algebras.
+`𝔽_p[ℤ/p] ≅ 𝔽_p[T] ⧸ (T ^ p)` is not reduced. Commutativity of `Γ` cannot be dropped in general
+either: `ℚ[S₃] ≅ ℚ × ℚ × M₂(ℚ)` has nonzero nilpotents (although some noncommutative finite groups,
+such as the quaternion group, do have reduced rational group algebras).
 
 ## Main results
 
