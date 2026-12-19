@@ -15,7 +15,8 @@ The four basis images and four inverse coordinates below use the existing
 `clebschGordanEquiv` at a generic parameter. The degree-two channel has highest
 vector v₀ ⊗ v₀, and the degree-zero channel has normalized highest vector
 v₀ ⊗ v₁ − δ q (v₁ ⊗ v₀), whose leading coefficient is 1.
-These formulas give the explicit dimension check 4 = 3 + 1.
+The formulas compute the images of the channel basis and the inverse
+coordinates in the degree-two and degree-zero channels.
 
 ## References
 
@@ -32,52 +33,66 @@ section GenericImages
 open Module BialgebraModule LadderModule
 variable (q : ℂ) [Fact (q ≠ 0)] (ε δ : ℤˣ)
 
-omit [Fact (q ≠ 0)] in
-@[simp] private theorem vec_zero_basis (m : ℕ) (γ : ℤˣ) :
-    vec q m γ 0 = basis q m γ 0 := by
-  simpa using vec_coe (0 : Fin (m + 1))
-
-omit [Fact (q ≠ 0)] in
-@[simp] private theorem vec_one_basis (m : ℕ) (γ : ℤˣ) (hm : 1 ≤ m) :
-    vec q m γ 1 = basis q m γ 1 := by
-  simpa [Fin.val_ofNat, Nat.mod_eq_of_lt (show 1 < m + 1 by omega)] using
-    vec_coe (1 : Fin (m + 1))
-
-omit [Fact (q ≠ 0)] in
-@[simp] private theorem vec_two_basis (m : ℕ) (γ : ℤˣ) (hm : 2 ≤ m) :
-    vec q m γ 2 = basis q m γ 2 := by
-  simpa [Fin.val_ofNat, Nat.mod_eq_of_lt (show 2 < m + 1 by omega)] using
-    vec_coe (2 : Fin (m + 1))
-
-
 /-- The highest vector of the degree-two channel is the tensor of highest vectors. -/
+@[simp] theorem clebschGordanInclusion_one_one_basis_zero_zero
+    (hq : IsGenericQuantumParameter q) :
+    (DFunLike.coe (F := LadderModule q 2 (ε * δ) →ₗ[UqSl2 q] _)
+      (clebschGordanInclusion (m := 1) (n := 1) (ε := ε) (δ := δ) hq 0))
+      (basis q 2 (ε * δ) 0) =
+        tmul ℂ (UqSl2 q) (basis q 1 ε 0) (basis q 1 δ 0) := by
+  have hzero : clebschGordanInclusion (m := 1) (n := 1) (ε := ε) (δ := δ) hq 0
+      (vec q 2 (ε * δ) 0) = clebschGordanVector q 1 ε 1 δ 0 := by
+    simpa using clebschGordanInclusion_vec_zero (m := 1) (n := 1) (ε := ε) (δ := δ) hq 0
+  simpa only [(show vec q 2 (ε * δ) 0 = basis q 2 (ε * δ) 0 from
+      vec_coe (q := q) (m := 2) (ε := ε * δ) (0 : Fin 3)),
+    (show vec q 1 ε 0 = basis q 1 ε 0 from vec_coe (q := q) (m := 1) (ε := ε) (0 : Fin 2)),
+    (show vec q 1 δ 0 = basis q 1 δ 0 from vec_coe (q := q) (m := 1) (ε := δ) (0 : Fin 2))]
+    using hzero.trans (clebschGordanVector_zero (q := q) 1 ε 1 δ)
+
+/-- The equiv form of the canonical inclusion image. -/
 theorem clebschGordanEquiv_one_one_single_zero_zero
     (hq : IsGenericQuantumParameter q) :
     clebschGordanEquiv (m := 1) (n := 1) (ε := ε) (δ := δ) hq
       (Pi.single 0 (basis q 2 (ε * δ) 0)) =
         tmul ℂ (UqSl2 q) (basis q 1 ε 0) (basis q 1 δ 0) := by
-  rw [clebschGordanEquiv_single]
-  have hzero : clebschGordanInclusion (m := 1) (n := 1) (ε := ε) (δ := δ) hq 0
-      (vec q 2 (ε * δ) 0) = clebschGordanVector q 1 ε 1 δ 0 := by
-    simpa using clebschGordanInclusion_vec_zero (m := 1) (n := 1) (ε := ε) (δ := δ) hq 0
-  simpa only [vec_zero_basis] using hzero.trans (clebschGordanVector_zero (q := q) 1 ε 1 δ)
+  simpa only [clebschGordanEquiv_single] using
+    clebschGordanInclusion_one_one_basis_zero_zero q ε δ hq
 
 /-- The degree-zero channel uses the normalized highest vector with leading coefficient 1. -/
+@[simp] theorem clebschGordanInclusion_one_one_basis_one_zero
+    (hq : IsGenericQuantumParameter q) :
+    (DFunLike.coe (F := LadderModule q 0 (ε * δ) →ₗ[UqSl2 q] _)
+      (clebschGordanInclusion (m := 1) (n := 1) (ε := ε) (δ := δ) hq 1))
+      (basis q 0 (ε * δ) 0) =
+        tmul ℂ (UqSl2 q) (basis q 1 ε 0) (basis q 1 δ 1) -
+          ((δ : ℂ) * q) • tmul ℂ (UqSl2 q) (basis q 1 ε 1) (basis q 1 δ 0) := by
+  have hone : clebschGordanInclusion (m := 1) (n := 1) (ε := ε) (δ := δ) hq 1
+      (vec q 0 (ε * δ) 0) = clebschGordanVector q 1 ε 1 δ 1 :=
+    clebschGordanInclusion_vec_zero (m := 1) (n := 1) (ε := ε) (δ := δ) hq (1 : Fin 2)
+  simp only [(show vec q 0 (ε * δ) 0 = basis q 0 (ε * δ) 0 from
+      vec_coe (q := q) (m := 0) (ε := ε * δ) (0 : Fin 1))] at hone
+  rw [hone, clebschGordanVector_def]
+  norm_num [Finset.sum_range_succ, clebschGordanCoeff_succ,
+    quantumInteger_one hq.sub_inv_ne_zero,
+      (show vec q 1 (ε) 0 = basis q 1 (ε) 0 from
+      vec_coe (q := q) (m := 1) (ε := ε) (0 : Fin 2)),
+    (show vec q 1 (ε) 1 = basis q 1 (ε) 1 from
+      vec_coe (q := q) (m := 1) (ε := ε) (1 : Fin 2)),
+    (show vec q 1 (δ) 0 = basis q 1 (δ) 0 from
+      vec_coe (q := q) (m := 1) (ε := δ) (0 : Fin 2)),
+    (show vec q 1 (δ) 1 = basis q 1 (δ) 1 from
+      vec_coe (q := q) (m := 1) (ε := δ) (1 : Fin 2))]
+  simp [sub_eq_add_neg]
+
+/-- The equiv form of the canonical inclusion image. -/
 theorem clebschGordanEquiv_one_one_single_one_zero
     (hq : IsGenericQuantumParameter q) :
     clebschGordanEquiv (m := 1) (n := 1) (ε := ε) (δ := δ) hq
       (Pi.single 1 (basis q 0 (ε * δ) 0)) =
         tmul ℂ (UqSl2 q) (basis q 1 ε 0) (basis q 1 δ 1) -
           ((δ : ℂ) * q) • tmul ℂ (UqSl2 q) (basis q 1 ε 1) (basis q 1 δ 0) := by
-  rw [clebschGordanEquiv_single]
-  have hone : clebschGordanInclusion (m := 1) (n := 1) (ε := ε) (δ := δ) hq 1
-      (vec q 0 (ε * δ) 0) = clebschGordanVector q 1 ε 1 δ 1 :=
-    clebschGordanInclusion_vec_zero (m := 1) (n := 1) (ε := ε) (δ := δ) hq (1 : Fin 2)
-  simp only [vec_zero_basis] at hone
-  rw [hone, clebschGordanVector_def]
-  norm_num [Finset.sum_range_succ, clebschGordanCoeff_succ,
-    quantumInteger_one hq.sub_inv_ne_zero, vec_zero_basis, vec_one_basis]
-  simp [sub_eq_add_neg]
+  simpa only [clebschGordanEquiv_single] using
+    clebschGordanInclusion_one_one_basis_one_zero q ε δ hq
 
 end GenericImages
 
@@ -87,33 +102,51 @@ open Module BialgebraModule LadderModule
 variable (q : ℂ) [Fact (q ≠ 0)] (ε δ : ℤˣ)
 
 /-- The middle vector of the highest-weight-two channel has its prescribed inverse-q term. -/
+@[simp] theorem clebschGordanInclusion_one_one_basis_zero_one (hq : IsGenericQuantumParameter q) :
+    (DFunLike.coe (F := LadderModule q 2 (ε * δ) →ₗ[UqSl2 q] _)
+      (clebschGordanInclusion (m := 1) (n := 1) (ε := ε) (δ := δ) hq 0))
+      (basis q 2 (ε * δ) 1) =
+        tmul ℂ (UqSl2 q) (basis q 1 ε 0) (basis q 1 δ 1) +
+          ((δ : ℂ) * q⁻¹) • tmul ℂ (UqSl2 q) (basis q 1 ε 1) (basis q 1 δ 0) := by
+  have h := (clebschGordanInclusion (m := 1) (n := 1) (ε := ε) (δ := δ) hq 0).map_smul
+    (f q) (basis q 2 (ε * δ) 0)
+  rw [f_smul_basis] at h
+  norm_num only [Fin.val_zero, Fin.val_one] at h
+  simp only [quantumInteger_one hq.sub_inv_ne_zero, one_smul] at h
+  have hzero := clebschGordanEquiv_one_one_single_zero_zero q ε δ hq
+  rw [clebschGordanEquiv_single] at hzero
+  rw [hzero] at h
+  simpa [(show vec q 2 (ε * δ) 1 = basis q 2 (ε * δ) 1 from
+    vec_coe (q := q) (m := 2) (ε := ε * δ) (1 : Fin 3)),
+    (show vec q 1 (ε) 0 = basis q 1 (ε) 0 from
+      vec_coe (q := q) (m := 1) (ε := ε) (0 : Fin 2)),
+    (show vec q 1 (ε) 1 = basis q 1 (ε) 1 from
+      vec_coe (q := q) (m := 1) (ε := ε) (1 : Fin 2)),
+    (show vec q 1 (δ) 0 = basis q 1 (δ) 0 from
+      vec_coe (q := q) (m := 1) (ε := δ) (0 : Fin 2)),
+    (show vec q 1 (δ) 1 = basis q 1 (δ) 1 from
+      vec_coe (q := q) (m := 1) (ε := δ) (1 : Fin 2)), smul_tmul', tmul_smul,
+    quantumInteger_one hq.sub_inv_ne_zero, zpow_neg, add_comm] using h
+
+/-- The equiv form of the canonical inclusion image. -/
 theorem clebschGordanEquiv_one_one_single_zero_one (hq : IsGenericQuantumParameter q) :
     clebschGordanEquiv (m := 1) (n := 1) (ε := ε) (δ := δ) hq
       (Pi.single 0 (basis q 2 (ε * δ) 1)) =
         tmul ℂ (UqSl2 q) (basis q 1 ε 0) (basis q 1 δ 1) +
           ((δ : ℂ) * q⁻¹) • tmul ℂ (UqSl2 q) (basis q 1 ε 1) (basis q 1 δ 0) := by
-  rw [clebschGordanEquiv_single]
-  have h := (clebschGordanInclusion (m := 1) (n := 1) (ε := ε) (δ := δ) hq 0).map_smul
-    (f q) (basis q 2 (ε * δ) 0)
-  rw [f_smul_basis] at h
-  norm_num at h
-  simp only [quantumInteger_one hq.sub_inv_ne_zero, one_smul] at h
-  have hzero := clebschGordanEquiv_one_one_single_zero_zero q ε δ hq
-  rw [clebschGordanEquiv_single] at hzero
-  rw [hzero] at h
-  simpa [vec_zero_basis, vec_one_basis, smul_tmul', tmul_smul,
-    quantumInteger_one hq.sub_inv_ne_zero, zpow_neg, add_comm] using h
+  simpa only [clebschGordanEquiv_single] using
+    clebschGordanInclusion_one_one_basis_zero_one q ε δ hq
 
 /-- The bottom vector of the highest-weight-two channel retains the second sign. -/
-theorem clebschGordanEquiv_one_one_single_zero_two (hq : IsGenericQuantumParameter q) :
-    clebschGordanEquiv (m := 1) (n := 1) (ε := ε) (δ := δ) hq
-      (Pi.single 0 (basis q 2 (ε * δ) 2)) =
+@[simp] theorem clebschGordanInclusion_one_one_basis_zero_two (hq : IsGenericQuantumParameter q) :
+    (DFunLike.coe (F := LadderModule q 2 (ε * δ) →ₗ[UqSl2 q] _)
+      (clebschGordanInclusion (m := 1) (n := 1) (ε := ε) (δ := δ) hq 0))
+      (basis q 2 (ε * δ) 2) =
         (δ : ℂ) • tmul ℂ (UqSl2 q) (basis q 1 ε 1) (basis q 1 δ 1) := by
-  rw [clebschGordanEquiv_single]
   have h := (clebschGordanInclusion (m := 1) (n := 1) (ε := ε) (δ := δ) hq 0).map_smul
     (f q) (basis q 2 (ε * δ) 1)
   rw [f_smul_basis] at h
-  norm_num at h
+  norm_num only [Fin.val_zero, Fin.val_one] at h
   have hfirst := clebschGordanEquiv_one_one_single_zero_one q ε δ hq
   rw [clebschGordanEquiv_single] at hfirst
   rw [hfirst] at h
@@ -122,13 +155,27 @@ theorem clebschGordanEquiv_one_one_single_zero_two (hq : IsGenericQuantumParamet
         ((δ : ℂ) * q⁻¹) • tmul ℂ (UqSl2 q) (basis q 1 ε 1) (basis q 1 δ 0)) =
       quantumInteger q 2 • ((δ : ℂ) •
         tmul ℂ (UqSl2 q) (basis q 1 ε 1) (basis q 1 δ 1)) := by
-    simp [smul_add, smul_comm (f q), quantumInteger_one hq.sub_inv_ne_zero, vec_one_basis,
+    simp [smul_add, smul_comm (f q), quantumInteger_one hq.sub_inv_ne_zero,
+      (show vec q 1 (ε) 1 = basis q 1 (ε) 1 from
+      vec_coe (q := q) (m := 1) (ε := ε) (1 : Fin 2)),
+      (show vec q 1 (δ) 1 = basis q 1 (δ) 1 from
+      vec_coe (q := q) (m := 1) (ε := δ) (1 : Fin 2)),
       smul_tmul', tmul_smul, quantumInteger_two hq.sub_inv_ne_zero, add_smul, zpow_neg,
       smul_smul, mul_comm]
-  rw [haction] at h
+  rw [haction, LinearMapClass.map_smul_of_tower] at h
+  rw [(show vec q 2 (ε * δ) 2 = basis q 2 (ε * δ) 2 from
+    vec_coe (q := q) (m := 2) (ε := ε * δ) (2 : Fin 3))] at h
   have hne : quantumInteger q 2 ≠ 0 := quantumInteger_ne_zero hq (by norm_num)
   have hh := congrArg (fun z => (quantumInteger q 2)⁻¹ • z) h
   simpa only [smul_smul, ← mul_assoc, inv_mul_cancel₀ hne, one_mul, one_smul] using hh
+
+/-- The equiv form of the canonical inclusion image. -/
+theorem clebschGordanEquiv_one_one_single_zero_two (hq : IsGenericQuantumParameter q) :
+    clebschGordanEquiv (m := 1) (n := 1) (ε := ε) (δ := δ) hq
+      (Pi.single 0 (basis q 2 (ε * δ) 2)) =
+        (δ : ℂ) • tmul ℂ (UqSl2 q) (basis q 1 ε 1) (basis q 1 δ 1) := by
+  simpa only [clebschGordanEquiv_single] using
+    clebschGordanInclusion_one_one_basis_zero_two q ε δ hq
 
 end GenericLowering
 
