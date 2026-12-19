@@ -27,6 +27,11 @@ scales `ε` that merely converge and centres `x → z₀` in any pseudometric sp
 radius `ε r` about `x` eventually do for some small `r`
 (`TauCeti.exists_mem_Ioc_eventually_ball_mul_subset_ball`).
 
+A dilation `e z = δ z` with `δ ≥ 0` multiplies distances by `δ` (`TauCeti.dist_dilation`), so it
+is `δ`-Lipschitz (`TauCeti.lipschitzWith_dilation`), and for `δ > 0` it pulls `closedBall x ρ`
+and `ball x ρ` back to the closed ball and the ball of radius `ρ / δ` about `δ⁻¹ x`
+(`TauCeti.preimage_closedBall_dilation`, `TauCeti.preimage_ball_dilation`).
+
 The ball of radius `‖z - z₀‖ / 2` about a point `z ≠ z₀` stays away from `z₀` and within
 `2 ‖z - z₀‖` of it (`TauCeti.ball_half_norm_sub_subset`), and the ball of radius `‖z‖ / 2` about
 `z` lies outside the closed ball of radius `‖z‖ / 2` about `0`
@@ -147,6 +152,43 @@ theorem exists_mem_Ioc_eventually_ball_mul_subset_ball {X ι : Type*} [PseudoMet
     (tendsto_iff_dist_tendsto_zero.1 hx).add (hε.mul_const r)
   filter_upwards [hlim.eventually (gt_mem_nhds hlt)] with n hn
   exact ball_subset_ball' (by linarith)
+
+section Dilation
+
+open scoped NNReal
+
+/-- **Distances under a dilation.** If `e z = δ z` with `δ ≥ 0`, then `e` multiplies distances
+by `δ`. -/
+theorem dist_dilation {e : E → E} {δ : ℝ≥0} (he : ∀ z, e z = (δ : ℝ) • z) (y z : E) :
+    dist (e y) (e z) = δ * dist y z := by
+  rw [he, he, dist_smul₀, Real.norm_of_nonneg δ.coe_nonneg]
+
+/-- A dilation `e z = δ z` with `δ ≥ 0` is `δ`-Lipschitz. -/
+theorem lipschitzWith_dilation {e : E → E} {δ : ℝ≥0} (he : ∀ z, e z = (δ : ℝ) • z) :
+    LipschitzWith δ e :=
+  LipschitzWith.of_dist_le_mul fun y z ↦ (dist_dilation he y z).le
+
+/-- A dilation `e z = δ z` with `δ > 0` pulls `closedBall x ρ` back to
+`closedBall (δ⁻¹ x) (ρ / δ)`. -/
+theorem preimage_closedBall_dilation {e : E → E} {δ : ℝ≥0} (hδ : 0 < δ)
+    (he : ∀ z, e z = (δ : ℝ) • z) (x : E) (ρ : ℝ) :
+    e ⁻¹' closedBall x ρ = closedBall ((δ : ℝ)⁻¹ • x) (ρ / δ) := by
+  have hδ' : (0 : ℝ) < δ := hδ
+  have hx : e ((δ : ℝ)⁻¹ • x) = x := by rw [he, smul_inv_smul₀ hδ'.ne']
+  ext y
+  rw [mem_preimage, mem_closedBall, mem_closedBall, le_div_iff₀ hδ', mul_comm,
+    ← dist_dilation he, hx]
+
+/-- A dilation `e z = δ z` with `δ > 0` pulls `ball x ρ` back to `ball (δ⁻¹ x) (ρ / δ)`. -/
+theorem preimage_ball_dilation {e : E → E} {δ : ℝ≥0} (hδ : 0 < δ)
+    (he : ∀ z, e z = (δ : ℝ) • z) (x : E) (ρ : ℝ) :
+    e ⁻¹' ball x ρ = ball ((δ : ℝ)⁻¹ • x) (ρ / δ) := by
+  have hδ' : (0 : ℝ) < δ := hδ
+  have hx : e ((δ : ℝ)⁻¹ • x) = x := by rw [he, smul_inv_smul₀ hδ'.ne']
+  ext y
+  rw [mem_preimage, mem_ball, mem_ball, lt_div_iff₀ hδ', mul_comm, ← dist_dilation he, hx]
+
+end Dilation
 
 end Seminormed
 
