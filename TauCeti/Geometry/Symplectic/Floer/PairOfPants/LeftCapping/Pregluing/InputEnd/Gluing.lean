@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.LeftCapping.Pregluin
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.LeftCapping.W1p
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Pregluing.Gluing
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.LeftCapping.Pregluing.Error
+import TauCeti.Geometry.Symplectic.Floer.PairOfPants.LeftCapping.Pregluing.W1p
 import TauCeti.Geometry.Symplectic.Floer.Sobolev.Conformal.Newton.Family
 
 /-!
@@ -77,10 +78,17 @@ contains, missing only the point `0`.
   the bound in `Lᵖ(ℂ ∖ {1}, ρ_c ds dt)` (in the namespace `TauCeti.Floer`,
   `memLp_and_eLpNorm_inv_sqrt_smul_le_of_ae_eq_inv_smul_indicator_of_cappedDomain`).
 
-The target is a symplectic vector space. The uniformly bounded right inverses on
-`W^{1,p}_0(ℂ ∖ {1})`, `p > 2`, are a hypothesis: on `W^{1,2}_0(ℂ ∖ {1})` they are, in the namespace
-`TauCeti.SymplecticForm`,
-`exists_eventually_exists_rightInverse_floerConformalSobolevOperator_preglueEnd_of_cappedDomain`.
+The target is a symplectic vector space.
+
+**Regular pieces.** The uniformly bounded right inverses on `W^{1,p}_0(ℂ ∖ {1})`, `p > 2`, hold
+when `u` and `v` are regular: if `D_u : W^{1,p}_0(ℂ ∖ {1}) → Lᵖ(ℂ ∖ {1}, ρ_c ds dt)` and
+`D_v : W^{1,p}(ℝ × S¹) → Lᵖ` have bounded right inverses, then so does `D_{w_R}` for every large
+`R`, with a bound independent of `R` (in the namespace `TauCeti.SymplecticForm`,
+`exists_eventually_exists_rightInverse_floerConformalW1pOperator_preglueEnd_of_cappedDomain`). So
+gluing a Floer cylinder into the input end of a regular solution on the capped surface gives
+classical solutions near the pre-glued maps
+(`exists_eventually_exists_floerOperator_eq_zero_preglueEnd_of_cappedDomain_of_regular`, in the
+same namespace).
 
 ## Main results
 
@@ -92,6 +100,9 @@ In the namespace `TauCeti.SymplecticForm`:
   uniformly bounded right inverses, it is within `C' e^{-κ R}` of a weak solution.
 * `exists_eventually_exists_floerOperator_eq_zero_preglueEnd_of_cappedDomain`: for `C^ℓ` data, it
   is within `C' e^{-κ R}` of a classical `C^ℓ` solution.
+* `exists_eventually_exists_floerOperator_eq_zero_preglueEnd_of_cappedDomain_of_regular`: the
+  same conclusion when `u` and `v` are regular, their linearized operators on `W^{1,p}` having
+  bounded right inverses.
 
 ## References
 
@@ -387,6 +398,107 @@ theorem exists_eventually_exists_floerOperator_eq_zero_preglueEnd_of_cappedDomai
     (fun _ ↦ hG) (fun _ ↦ hG'K) (fun _ ↦ hG'L) (fun _ ↦ hKs) (fun _ ↦ hKt) hQ
   filter_upwards [eventually_ge_atTop 1] with R hR1
   exact contDiffOn_preglueEnd_one_cappedDomain hxℓ hxp hv hvp hR1 hu
+
+/-- **Gluing a Floer cylinder into the input end of a regular solution on the capped surface.**
+Under the hypotheses of `exists_eventually_exists_floerOperator_eq_zero_preglueEnd_of_cappedDomain`,
+with the end structures `J_e(t)` of class `C¹` and of period one, the data equal to `J_e` and the
+pair-of-pants datum beyond a height `T₀ ≥ 2` of the input end, and essentially bounded coefficients
+of the linearized operators along `u` and `v`, suppose instead of uniformly bounded right inverses
+along the pre-glued maps that `u` and `v` are regular: the linearized operators
+`D_u : W^{1,p}_0(ℂ ∖ {1}) → Lᵖ(ℂ ∖ {1}, ρ_c ds dt)` of the cylindrical metric of the capped surface
+and `D_v : W^{1,p}(ℝ × S¹) → Lᵖ` have bounded right inverses. Then for every large `R` there is a
+map `w`, of class `C^ℓ` on the capped surface, which solves the Floer equation at every point of
+the capped surface and lies within `C' e^{-κ R}` of the pre-glued map `w_R = preglueEnd 1 x u v R`
+at every point of the plane. -/
+theorem exists_eventually_exists_floerOperator_eq_zero_preglueEnd_of_cappedDomain_of_regular
+    (ω : SymplecticForm V) {ℓ : ℕ∞} (hℓ : 1 ≤ ℓ) (hH : ∀ q, Periodic (H q) 1)
+    (hHs : ContDiff ℝ (ℓ + 1) (uncurry (H one)))
+    (hJe : ContDiff ℝ 1 fun p : ℝ × V ↦ (Je p.1 p.2).toLinearMap.toContinuousLinearMap)
+    (hJep : Periodic Je 1) (hT₀ : 2 ≤ T₀)
+    (hJeq : ∀ ζ : ℝ × ℝ, T₀ ≤ ζ.1 → J (positiveEndChart one ζ) = Je ζ.2)
+    (hK : ∀ ζ : ℝ × ℝ, T₀ ≤ ζ.1 →
+      Ks (positiveEndChart one ζ) = (fun y ↦ pairOfPantsPerturbation H
+        (Complex.equivRealProdCLM.symm (positiveEndChart one ζ)) y 1) ∧
+      Kt (positiveEndChart one ζ) = fun y ↦ pairOfPantsPerturbation H
+        (Complex.equivRealProdCLM.symm (positiveEndChart one ζ)) y Complex.I)
+    {x : ℝ → V} (hx : ∀ t, HasDerivAt x (ω.hamiltonianVectorField (H one t) (x t)) t)
+    (hxp : Periodic x 1) {u v : ℝ × ℝ → V} (hu : ContDiffOn ℝ ℓ u cappedDomain)
+    (huF : ∀ z ∈ cappedDomain,
+      ω.floerOperator (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt u z = 0)
+    (hv : ContDiff ℝ ℓ v) (hvp : ∀ s, Periodic (fun t ↦ v (s, t)) 1)
+    (hvF : ∀ z, ω.floerOperator (fun p y ↦ (Je p.2 y).toLinearMap.toContinuousLinearMap)
+      (fun _ _ ↦ 0) (fun p ↦ H one p.2) v z = 0)
+    {C κ : ℝ} (hκ : 0 < κ)
+    (hux : ∀ᶠ s in atTop, ∀ t ∈ Icc (0 : ℝ) 1,
+      ‖(u ∘ positiveEndChart one) (s, t) - x t‖ ≤ C * exp (-(κ * s)))
+    (hdux : ∀ᶠ s in atTop, ∀ t ∈ Icc (0 : ℝ) 1,
+      ‖fderiv ℝ (u ∘ positiveEndChart one) (s, t) - (snd ℝ ℝ ℝ).smulRight
+        (ω.hamiltonianVectorField (H one t) (x t))‖ ≤ C * exp (-(κ * s)))
+    (hvx : ∀ᶠ s in atBot, ∀ t ∈ Icc (0 : ℝ) 1, ‖v (s, t) - x t‖ ≤ C * exp (κ * s))
+    (hdvx : ∀ᶠ s in atBot, ∀ t ∈ Icc (0 : ℝ) 1,
+      ‖fderiv ℝ v (s, t) - (snd ℝ ℝ ℝ).smulRight
+        (ω.hamiltonianVectorField (H one t) (x t))‖ ≤ C * exp (κ * s))
+    {B : ℝ} (huB : ∀ z ∈ cappedDomain,
+      ‖(√(cappedCylindricalWeight z))⁻¹ • fderiv ℝ u z‖ ≤ B)
+    (hvB : ∀ z, ‖fderiv ℝ v z‖ ≤ B) {Bv : ℝ}
+    (hvBv : ∀ ζ, ‖ω.floerJetCoeff (fun p y ↦ (Je p.2 y).toLinearMap.toContinuousLinearMap)
+      (fun _ _ ↦ 0) (fun p ↦ H one p.2) v ζ‖ ≤ Bv)
+    (hM : MemLp (ω.floerConformalJetCoeff cappedCylindricalWeight
+      (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt u) ∞
+        (volume.restrict cappedDomain))
+    {p : ℝ≥0∞} [Fact (1 ≤ p)] (hp : 2 < p) (hpt : p ≠ ∞)
+    {J' : ℝ × ℝ → V → V →L[ℝ] V →L[ℝ] V} {G' : ℝ × ℝ → V → V →L[ℝ] V}
+    (hJℓ : ContDiffOn ℝ ℓ (uncurry fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
+      (cappedDomain ×ˢ univ))
+    (hKsℓ : ContDiffOn ℝ (ℓ + 1) (uncurry Ks) (cappedDomain ×ˢ univ))
+    (hKtℓ : ContDiffOn ℝ (ℓ + 1) (uncurry Kt) (cappedDomain ×ˢ univ))
+    (hJ'c : ContinuousOn (uncurry J') (cappedDomain ×ˢ univ))
+    (hG'c : ContinuousOn (uncurry G') (cappedDomain ×ˢ univ))
+    {CJ : ℝ} {K L M N : ℝ≥0}
+    (hJC : ∀ z y, ‖(J z y).toLinearMap.toContinuousLinearMap‖ ≤ CJ)
+    (hJ : ∀ z y, HasFDerivAt (fun y ↦ (J z y).toLinearMap.toContinuousLinearMap) (J' z y) y)
+    (hJ'K : ∀ z y, ‖J' z y‖ ≤ K) (hJ'L : ∀ z, LipschitzWith M (J' z))
+    (hG : ∀ z y, HasFDerivAt (ω.floerConformalZerothOrder cappedCylindricalWeight
+      (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt z) (G' z y) y)
+    (hG'K : ∀ z y, ‖G' z y‖ ≤ L) (hG'L : ∀ z, LipschitzWith N (G' z))
+    (hKs : ∀ z y, DifferentiableAt ℝ (ω.hamiltonianVectorField (Ks z)) y)
+    (hKt : ∀ z y, DifferentiableAt ℝ (ω.hamiltonianVectorField (Kt z)) y)
+    {Qu : Lp V p (areaMeasure cappedDomain cappedCylindricalWeight) →L[ℝ]
+      W1p V cappedDomain cappedCylindricalWeight p}
+    (hQu : (ω.floerConformalW1pOperator cappedDomain cappedCylindricalWeight p
+      (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt u).comp Qu =
+        ContinuousLinearMap.id ℝ _)
+    {Qv : Lp V p StripSobolev.stripMeasure →L[ℝ] CylinderSobolev.W1p V p}
+    (hQv : (ω.floerSobolevOperator p (fun p y ↦ (Je p.2 y).toLinearMap.toContinuousLinearMap)
+      (fun _ _ ↦ 0) (fun p ↦ H one p.2) v).comp Qv = ContinuousLinearMap.id ℝ _) :
+    ∃ C', ∀ᶠ R in atTop, ∃ w : ℝ × ℝ → V, ContDiffOn ℝ ℓ w cappedDomain ∧
+      (∀ z ∈ cappedDomain,
+        ω.floerOperator (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt w z = 0) ∧
+      ∀ z, ‖w z - preglueEnd one x u v R z‖ ≤ C' * exp (-(κ * R)) := by
+  have hℓ' : ((1 : ℕ∞) : WithTop ℕ∞) ≤ ℓ := by exact_mod_cast hℓ
+  have h2 : ((2 : ℕ∞) : WithTop ℕ∞) ≤ ℓ + 1 := by
+    have : (2 : ℕ∞) ≤ ℓ + 1 := by
+      calc (2 : ℕ∞) = 1 + 1 := by norm_num
+        _ ≤ ℓ + 1 := by gcongr
+    exact_mod_cast this
+  have hS (z) (hz : z ∈ cappedDomain) (y : V) : cappedDomain ×ˢ univ ∈ 𝓝 (z, y) :=
+    prod_mem_nhds (isOpen_cappedDomain.mem_nhds hz) univ_mem
+  -- Beyond the height `T₀ ≥ 2` of the input end, the end chart stays in the capped surface, where
+  -- `u` solves the Floer equation.
+  have hmem {ζ : ℝ × ℝ} (hζ : T₀ ≤ ζ.1) : positiveEndChart one ζ ∈ cappedDomain :=
+    thricePuncturedSphereReal_subset_cappedDomain
+      (positiveEndChart_mem_thricePuncturedSphereReal (by linarith))
+  -- The regular pieces give uniformly bounded right inverses along the pre-glued maps.
+  obtain ⟨C₁, hQ⟩ :=
+    exists_eventually_exists_rightInverse_floerConformalW1pOperator_preglueEnd_of_cappedDomain ω
+      hH (hHs.of_le h2) hJe hJep (fun z hz y ↦ (hJℓ.contDiffAt (hS z hz y)).of_le hℓ') hT₀ hJeq
+      (fun z hz y ↦ (hKsℓ.contDiffAt (hS z hz y)).of_le h2)
+      (fun z hz y ↦ (hKtℓ.contDiffAt (hS z hz y)).of_le h2) hK hx hxp (hu.of_le hℓ')
+      (fun ζ hζ ↦ (ω.floerOperator_eq_zero_iff J Ks Kt u _).1 (huF _ (hmem hζ))) (hv.of_le hℓ')
+      hvp hvF hvBv hκ hux hdux hvx hdvx hM hp.le hpt hQu hQv
+  exact exists_eventually_exists_floerOperator_eq_zero_preglueEnd_of_cappedDomain ω hℓ (hH one)
+    hHs hJe.continuous hJeq hK hx hxp hu huF hv hvp hvF hκ hux hdux hvx hdvx huB hvB hp hpt hJℓ
+    hKsℓ hKtℓ hJ'c hG'c hJC hJ hJ'K hJ'L hG hG'K hG'L hKs hKt hQ
 
 end SymplecticForm
 

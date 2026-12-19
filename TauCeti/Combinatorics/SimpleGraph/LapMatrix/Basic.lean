@@ -23,8 +23,9 @@ For a regular graph, the kernel of the Laplacian is the adjacency eigenspace at 
 For a connected graph, the real Laplacian kernel is the line spanned by the all-ones vector
 (`SimpleGraph.Connected.ker_mulVecLin_lapMatrix_eq_span`); so for a connected `k`-regular graph
 the adjacency eigenspace at `k` is that line
-(`SimpleGraph.Connected.eigenspace_adjMatrix_eq_span`), and every eigenvector for the degree
-is constant (`SimpleGraph.IsRegularOfDegree.eq_of_mem_eigenspace_adjMatrix`).
+(`SimpleGraph.Connected.eigenspace_adjMatrix_eq_span`).
+For a preconnected graph, a symmetric real matrix `M` with `L M = 0` has all entries equal
+(`SimpleGraph.Preconnected.eq_of_lapMatrix_mul_eq_zero`).
 The trace of the Laplacian is twice the number of edges
 (`SimpleGraph.trace_lapMatrix_eq_twice_card_edges`), which feeds the Laplacian eigenvalue sum.
 The per-edge matrix `Sym2.edgeLapMatrix` is the outer product of the difference of the endpoint
@@ -118,17 +119,6 @@ theorem IsRegularOfDegree.eigenspace_adjMatrix_eq_ker_lapMatrix
   simp only [Module.End.mem_eigenspace_iff, LinearMap.mem_ker, mulVecLin_apply,
     lapMatrix, h.degMatrix_eq R, sub_mulVec, natCast_mulVec, sub_eq_zero, eq_comm]
 
-omit [DecidableEq V] in
-/-- In a connected `k`-regular graph, every adjacency eigenvector for `k` is constant. -/
-theorem IsRegularOfDegree.eq_of_mem_eigenspace_adjMatrix {G : SimpleGraph V}
-    [DecidableRel G.Adj] {k : ℕ} (h : G.IsRegularOfDegree k) (hc : G.Connected) {v : V → ℝ}
-    (hv : v ∈ Module.End.eigenspace (G.adjMatrix ℝ).mulVecLin (k : ℝ)) (x y : V) :
-    v x = v y := by
-  classical
-  rw [h.eigenspace_adjMatrix_eq_ker_lapMatrix, LinearMap.mem_ker, mulVecLin_apply,
-    lapMatrix_mulVec_eq_zero_iff_forall_reachable] at hv
-  exact hv x y (hc.preconnected x y)
-
 /-- The kernel of the real Laplacian of a connected graph is the line spanned by the all-ones
 vector. -/
 theorem Connected.ker_mulVecLin_lapMatrix_eq_span {G : SimpleGraph V} [DecidableRel G.Adj]
@@ -150,6 +140,19 @@ theorem Connected.eigenspace_adjMatrix_eq_span {G : SimpleGraph V} [DecidableRel
     Module.End.eigenspace (G.adjMatrix ℝ).mulVecLin (k : ℝ) = ℝ ∙ (1 : V → ℝ) := by
   classical
   rw [hk.eigenspace_adjMatrix_eq_ker_lapMatrix, hG.ker_mulVecLin_lapMatrix_eq_span]
+
+/-- A symmetric real matrix annihilated on the left by a preconnected graph's Laplacian
+has equal entries. -/
+theorem Preconnected.eq_of_lapMatrix_mul_eq_zero {G : SimpleGraph V} [DecidableRel G.Adj]
+    (hG : G.Preconnected) {M : Matrix V V ℝ} (hM : M.IsSymm) (h : G.lapMatrix ℝ * M = 0)
+    (u v x y : V) : M u v = M x y := by
+  -- Each column of `M` is in the kernel of `L`, hence constant; symmetry makes the rows constant.
+  have hcol (i j w : V) : M i w = M j w := by
+    have hw := congrArg (fun N ↦ N.col w) h
+    simp only [col_mul_eq_mulVec_col, col_zero, Pi.zero_apply] at hw
+    simpa only [col_apply] using
+      (lapMatrix_mulVec_eq_zero_iff_forall_reachable G).1 hw i j (hG i j)
+  rw [hcol u x v, ← hM.apply x v, hcol v y x, hM.apply]
 
 /-- For a `d`-regular graph, the Laplacian is `d` times the identity minus adjacency. -/
 theorem IsRegularOfDegree.lapMatrix_eq (R : Type*) [AddGroupWithOne R]

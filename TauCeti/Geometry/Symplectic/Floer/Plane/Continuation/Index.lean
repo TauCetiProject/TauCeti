@@ -10,7 +10,7 @@ public import TauCeti.Geometry.Symplectic.Floer.Plane.Pregluing
 public import TauCeti.Geometry.Symplectic.Floer.Plane.Sobolev.EndLift
 public import TauCeti.Geometry.Symplectic.Floer.Plane.Sobolev.Gluing.Index
 import TauCeti.Analysis.Sobolev.Conformal.BandChart.Restriction
-import TauCeti.Geometry.Symplectic.Floer.Plane.Pregluing.Linearization
+import TauCeti.Geometry.Symplectic.Floer.Plane.Continuation.Pregluing
 import TauCeti.Geometry.Symplectic.Floer.Sobolev.Conformal
 import TauCeti.MeasureTheory.Function.Holder
 import TauCeti.Topology.UniformSpace.UniformConvergence.Translate
@@ -186,44 +186,22 @@ theorem floerConformalJetCoeff_continuationPerturbation_preglueEnd_comp_transfer
       (endRotation (Je ζ.2) ζ.2).comp
         (ω.floerJetCoeff (fun p _ ↦ (Je p.2).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0)
           (continuationHomotopy G H) v (ζ.1 - 2 * R, ζ.2)) := by
-  -- At `φ(ζ)` the datum is the perturbation of the Hamiltonian frozen at the height `ζ.1`.
-  set Hf : ℝ → V → ℝ := fun t y ↦ continuationHomotopy G H (ζ.1 - 2 * R, t) y
-  have hHf : Periodic Hf 1 := fun t ↦ funext fun y ↦
-    congrFun (continuationHomotopy_add_one hG hH (ζ.1 - 2 * R) t) y
-  have hHfs : ContDiff ℝ 2 (uncurry Hf) :=
-    (contDiff_uncurry_continuationHomotopy hGs hHs).comp
-      ((contDiff_const.prodMk contDiff_fst).prodMk contDiff_snd)
-  have hσ : positive.endSign * (positive.endCoord
-      (Complex.equivRealProdCLM.symm (realChart positive.cylindricalEndLift ζ))).re = ζ.1 := by
-    rw [endSign_positive, one_mul, re_endCoord_realChart_cylindricalEndLift]
-  have hdata (w : ℂ) : (fun y ↦ positive.continuationPerturbation G H (2 * R)
-      (Complex.equivRealProdCLM.symm (realChart positive.cylindricalEndLift ζ)) y w) =
-      fun y ↦ positive.perturbation Hf
-        (Complex.equivRealProdCLM.symm (realChart positive.cylindricalEndLift ζ)) y w := by
-    rw [continuationPerturbation_eq_perturbation, hσ]
-  rw [ω.floerConformalJetCoeff_congr_data _ _
-    (Ks' := fun z y ↦ positive.perturbation Hf (Complex.equivRealProdCLM.symm z) y 1)
-    (Kt' := fun z y ↦ positive.perturbation Hf (Complex.equivRealProdCLM.symm z) y Complex.I)
-    rfl (hdata 1) (hdata Complex.I)]
-  -- Read in the end lift, the operator of the plane is the rotated operator of the end datum,
-  -- with no error term since `J_e` does not depend on the target point.
-  have key := ω.norm_floerConformalJetCoeff_endLift_comp_transferCoeff_sub_le hHf hHfs
-    (Je := fun t _ ↦ Je t) (by linarith) (hJeq ζ hζ.le) hw
+  -- Read in the end lift, the operator of the plane is the rotated operator of the translated
+  -- continuation datum, with no error term since `J_e` does not depend on the target point.
+  have key := norm_floerConformalJetCoeff_continuationPerturbation_comp_transferCoeff_sub_le ω hG
+    hH hGs hHs R (Je := fun t _ ↦ Je t) (by linarith) (hJeq ζ hζ.le) hw
   simp only [fderiv_const_apply, norm_zero, mul_zero, zero_mul] at key
   rw [sub_eq_zero.1 (norm_le_zero_iff.1 key)]
   congr 1
   -- Beyond `T₀` the map `w_R ∘ φ` is the translate `v(s - 2R, t)`.
   have hv : preglueEnd x u v R ∘ realChart positive.cylindricalEndLift =ᶠ[𝓝 ζ]
-      fun ζ' ↦ v (ζ'.1 - 2 * R, ζ'.2) :=
+      fun ζ' ↦ v (ζ' - (2 * R, 0)) :=
     (continuousAt_const.eventually_lt continuous_fst.continuousAt hζ).mono fun ζ' hζ' ↦
-      preglueEnd_realChart_of_le hvp (by linarith) hux hvx hR (le_of_lt hζ')
-  have hadd (w : ℝ × ℝ) : w + (-(2 * R), 0) = (w.1 - 2 * R, w.2) :=
-    Prod.ext (by simp [sub_eq_add_neg]) (by simp)
-  rw [← hadd, ← ω.floerJetCoeff_comp_add_right, floerJetCoeff_def, floerJetCoeff_def,
-    ω.floerLinearizationCoeff_congr_of_eventuallyEq _ _ _ hv]
-  simp only [hadd]
-  -- The frozen Hamiltonian is the continuation homotopy at `ζ`.
-  exact congrArg _ (ω.floerLinearizationCoeff_congr_data _ rfl rfl rfl)
+      (preglueEnd_realChart_of_le hvp (by linarith) hux hvx hR (le_of_lt hζ')).trans
+        (congrArg v (Prod.ext rfl (sub_zero _).symm))
+  rw [ω.floerJetCoeff_congr_of_eventuallyEq _ _ _ hv]
+  exact ω.floerJetCoeff_translate_comp_sub (fun t _ ↦ (Je t).toLinearMap.toContinuousLinearMap)
+    (continuationHomotopy G H) v (2 * R) ζ
 
 /-- **The coefficient field along the pre-glued plane is essentially bounded.** Let `G`, `H` be
 period-one, jointly `C²` Hamiltonians, let the structures `J` be `C¹` and, beyond the height

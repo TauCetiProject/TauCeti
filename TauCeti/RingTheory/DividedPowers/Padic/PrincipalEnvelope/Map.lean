@@ -5,11 +5,11 @@ Authors: Codex
 -/
 module
 
+public import TauCeti.RingTheory.Localization.Away.Basic
 public import TauCeti.RingTheory.DividedPowers.Padic.PrincipalEnvelope
 public import TauCeti.RingTheory.DividedPowers.Padic.PrincipalEnvelope.CompletedDividedPowers
 
 import TauCeti.Topology.Algebra.Nonarchimedean.AdicTopology.Basic
-import Mathlib.Algebra.GroupWithZero.Units.Lemmas
 import TauCeti.NumberTheory.Padics.FractionField
 import TauCeti.RingTheory.DividedPowers.DPMorphism
 
@@ -87,15 +87,13 @@ variable {p : ℕ} [Fact p.Prime]
   {ξ : A} {η : B} {ζ : C}
 
 private theorem map_dp_aux (f : A →+* B)
-    (F : Localization.Away (p : A) →+* Localization.Away (p : B))
-    (hF : ∀ a : A, F (algebraMap A _ a) = algebraMap B _ (f a))
     (h : algebraMap B (periodPDEnvelope p B η) (f ξ) ∈ periodPDEnvelope.pdIdeal p B η)
     (n : ℕ) :
-    F (periodPDEnvelope.dp p A ξ n) =
+    Localization.awayNatCastMap p f (periodPDEnvelope.dp p A ξ n) =
       ((periodPDEnvelope.dividedPowers p B η).dpow n
         (algebraMap B (periodPDEnvelope p B η) (f ξ)) : Localization.Away (p : B)) := by
-  simp only [periodPDEnvelope.coe_dp, map_mul, map_pow, hF,
-    (PadicInt.isUnit_factorial_localizationAway p A n).map_ringInverse F, map_natCast,
+  simp only [periodPDEnvelope.coe_dp, map_inverse_factorial_mul_pow,
+    Localization.awayNatCastMap_algebraMap,
     periodPDEnvelope.coe_dividedPowers_dpow p B η n h, Subalgebra.coe_algebraMap]
 
 /-- A base-ring map whose image of `ξ` belongs to the base-compatible divided-power ideal
@@ -104,26 +102,21 @@ not preserve the distinguished ideal `(ξ)`. -/
 def mapPeriodPDEnvelopeOfMem (f : A →+* B)
     (h : algebraMap B (periodPDEnvelope p B η) (f ξ) ∈ periodPDEnvelope.pdIdeal p B η) :
     periodPDEnvelope p A ξ →+* periodPDEnvelope p B η := by
-  let F : Localization.Away (p : A) →+* Localization.Away (p : B) :=
-    IsLocalization.map (M := Submonoid.powers (p : A))
-      (T := Submonoid.powers (p : B)) _ f (by
-      rintro x ⟨n, rfl⟩
-      exact ⟨n, by simp⟩)
-  refine (F.comp (periodPDEnvelope p A ξ).val.toRingHom).codRestrict
+  refine ((Localization.awayNatCastMap p f).comp (periodPDEnvelope p A ξ).val.toRingHom).codRestrict
     (periodPDEnvelope p B η).toSubring fun ⟨x, hx⟩ ↦ ?_
   -- Induct on the ambient element, independently of its membership proof in the envelope.
-  suffices F x ∈ periodPDEnvelope p B η from this
+  suffices Localization.awayNatCastMap p f x ∈ periodPDEnvelope p B η from this
   rw [periodPDEnvelope_eq_adjoin] at hx
   induction hx using Algebra.adjoin_induction with
   | mem y hy =>
     obtain ⟨n, rfl⟩ := hy
     dsimp only
-    rw [← periodPDEnvelope.coe_dp p A ξ n,
-      map_dp_aux f F (fun a ↦ IsLocalization.map_eq _ a) h n]
+    rw [← periodPDEnvelope.coe_dp p A ξ n, map_dp_aux f h n]
     exact ((periodPDEnvelope.dividedPowers p B η).dpow n
       (algebraMap B (periodPDEnvelope p B η) (f ξ))).property
   | algebraMap a =>
-    simpa only [F, IsLocalization.map_eq] using (periodPDEnvelope p B η).algebraMap_mem (f a)
+    simpa only [Localization.awayNatCastMap_algebraMap] using
+      (periodPDEnvelope p B η).algebraMap_mem (f a)
   | add x y _ _ hx hy => simpa only [map_add] using (periodPDEnvelope p B η).add_mem hx hy
   | mul x y _ _ hx hy => simpa only [map_mul] using (periodPDEnvelope p B η).mul_mem hx hy
 
@@ -133,10 +126,7 @@ theorem coe_mapPeriodPDEnvelopeOfMem (f : A →+* B)
     (h : algebraMap B (periodPDEnvelope p B η) (f ξ) ∈ periodPDEnvelope.pdIdeal p B η)
     (x : periodPDEnvelope p A ξ) :
     (f.mapPeriodPDEnvelopeOfMem h x : Localization.Away (p : B)) =
-      IsLocalization.map (M := Submonoid.powers (p : A))
-        (T := Submonoid.powers (p : B)) _ f (by
-          rintro y ⟨n, rfl⟩
-          exact ⟨n, by simp⟩) (x : Localization.Away (p : A)) := (rfl)
+      Localization.awayNatCastMap p f (x : Localization.Away (p : A)) := (rfl)
 
 /-- The generalized envelope map extends the given map on the base ring. -/
 @[simp]
@@ -144,7 +134,8 @@ theorem mapPeriodPDEnvelopeOfMem_algebraMap (f : A →+* B)
     (h : algebraMap B (periodPDEnvelope p B η) (f ξ) ∈ periodPDEnvelope.pdIdeal p B η) (a : A) :
     f.mapPeriodPDEnvelopeOfMem h (algebraMap A _ a) = algebraMap B _ (f a) := by
   apply Subtype.val_injective
-  simp only [coe_mapPeriodPDEnvelopeOfMem, Subalgebra.coe_algebraMap, IsLocalization.map_eq]
+  simp only [coe_mapPeriodPDEnvelopeOfMem, Subalgebra.coe_algebraMap,
+    Localization.awayNatCastMap_algebraMap]
 
 /-- The image of `ξ^n/n!` is the divided power of the image of `ξ`. -/
 @[simp]
@@ -154,7 +145,7 @@ theorem mapPeriodPDEnvelopeOfMem_dp (f : A →+* B)
       (periodPDEnvelope.dividedPowers p B η).dpow n (algebraMap B _ (f ξ)) := by
   apply Subtype.val_injective
   rw [coe_mapPeriodPDEnvelopeOfMem]
-  exact map_dp_aux f _ (fun a ↦ IsLocalization.map_eq _ a) h n
+  exact map_dp_aux f h n
 
 /-- If a sub-divided-power ideal contains `p` and the image of `ξ`, the generalized
 map sends the base-compatible divided-power ideal into it. -/
@@ -196,10 +187,7 @@ def mapPeriodPDEnvelope (f : A →+* B) (h : η ∣ f ξ) :
 theorem coe_mapPeriodPDEnvelope (f : A →+* B) (h : η ∣ f ξ)
     (x : periodPDEnvelope p A ξ) :
     (f.mapPeriodPDEnvelope h x : Localization.Away (p : B)) =
-      IsLocalization.map (M := Submonoid.powers (p : A))
-        (T := Submonoid.powers (p : B)) _ f (by
-          rintro y ⟨n, rfl⟩
-          exact ⟨n, by simp⟩) (x : Localization.Away (p : A)) :=
+      Localization.awayNatCastMap p f (x : Localization.Away (p : A)) :=
   f.coe_mapPeriodPDEnvelopeOfMem _ x
 
 /-- The induced map agrees with `f` on the base ring. -/

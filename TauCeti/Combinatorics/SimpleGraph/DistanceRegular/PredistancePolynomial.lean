@@ -9,6 +9,7 @@ public import TauCeti.Combinatorics.SimpleGraph.Spectrum
 import Mathlib.Algebra.Order.BigOperators.Group.Multiset
 import Mathlib.LinearAlgebra.Lagrange
 import TauCeti.Combinatorics.SimpleGraph.AdjMatrix.PerronFrobenius
+import TauCeti.Combinatorics.SimpleGraph.AdjMatrix.Regular
 import TauCeti.Combinatorics.SimpleGraph.Spectrum.Polynomial
 
 /-!
@@ -605,26 +606,16 @@ theorem sum_aeval_predistancePolynomial {k : ℕ} (hc : G.Connected)
   have hcount := hk.count_adjSpectrum_eq_one hc
   have hkS : (k : ℝ) ∈ S := Multiset.mem_toFinset.2 (Multiset.count_pos.1 (by omega))
   have hn : (Fintype.card V : ℝ) ≠ 0 := Nat.cast_ne_zero.2 Fintype.card_ne_zero
-  -- the polynomial `L` of degree `< #S` with `L(k) = n` that vanishes at the other eigenvalues
-  set L := C (Fintype.card V : ℝ) * Lagrange.basis S id (k : ℝ) with hL
-  have hLθ (θ : ℝ) (hθ : θ ∈ G.adjSpectrum) (hθk : θ ≠ k) : L.eval θ = 0 := by
-    have h := Lagrange.eval_basis_of_ne (v := id) (Ne.symm hθk) (Multiset.mem_toFinset.2 hθ)
-    rw [id] at h
-    rw [hL, eval_mul, h, mul_zero]
-  have hLk : L.eval (k : ℝ) = Fintype.card V := by
-    have h := Lagrange.eval_basis_self (v := id) (Set.injOn_id _) hkS
-    rw [id] at h
-    rw [hL, eval_mul, h, eval_C, mul_one]
-  -- `⟨L, q⟩ = q(k)` for every `q`, since `k` is a simple eigenvalue, so `L` is the sum of the `p_i`
+  -- `G.hoffmanPolynomial k` has degree `< #S`, equals `n` at `k`, and vanishes on other eigenvalues
+  set L := G.hoffmanPolynomial k
   have hLq (q : ℝ[X]) : G.spectralPairing L q = q.eval (k : ℝ) := by
     rw [spectralPairing_eq_sum_adjSpectrum, hk.sum_map_adjSpectrum_eq_of_eq_zero hc
-      fun θ hθ hθk ↦ by rw [hLθ θ hθ hθk, zero_mul], hLk, mul_div_cancel_left₀ _ hn]
+      fun θ hθ hθk ↦ by rw [G.eval_hoffmanPolynomial_of_mem_adjSpectrum hθ hθk, zero_mul],
+      G.eval_hoffmanPolynomial_self, mul_div_cancel_left₀ _ hn]
   have hdeg : L.natDegree < #S := by
-    refine (natDegree_C_mul_le _ _).trans_lt ?_
-    rw [Lagrange.natDegree_basis (Set.injOn_id _) hkS]
-    have : 0 < #S := Finset.card_pos.2 ⟨_, hkS⟩
-    omega
+    rw [G.natDegree_hoffmanPolynomial, Finset.card_erase_of_mem hkS]
+    exact Nat.sub_lt (Finset.card_pos.2 ⟨_, hkS⟩) one_pos
   rw [← map_sum, G.sum_predistancePolynomial_eq_of_spectralPairing hdeg fun i _ ↦ hLq _]
-  exact hk.aeval_adjMatrix_eq_of_eval hc hLk hLθ
+  exact (hc.ones_eq_aeval_hoffmanPolynomial hk).symm
 
 end SimpleGraph

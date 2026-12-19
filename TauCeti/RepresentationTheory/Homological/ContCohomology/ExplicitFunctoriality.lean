@@ -40,7 +40,10 @@ The constructions
 to additive equivalences on explicit `H¹` and `H²`, and `explicitCoeff1_bijective` and
 `explicitCoeff2_bijective` record that a bijective equivariant homomorphism of discrete coefficient
 modules induces bijections, and `explicitCoeff1_explicitCoeff1_eq_zero` that coefficient maps
-with zero composite compose to zero on `H¹`. The lemmas `explicitCoeff1_eq_nsmul` and
+with zero composite compose to zero on `H¹`. The lemma `explicitCoeff1_eq_zero_iff` tests
+whether the image of a cocycle is a coboundary, and `explicitCoeff1_rightInverse` shows that
+a coefficient-map right inverse induces a right inverse on `H¹`.
+The lemmas `explicitCoeff1_eq_nsmul` and
 `explicitCoeff2_eq_nsmul` identify coefficient maps given by multiplication by a natural number,
 while `explicitCoeff2_eq_card_nsmul` records that the norm of a finite normal subgroup `N`, as a
 coefficient map, acts on `H²` as multiplication by `#N`.
@@ -809,6 +812,22 @@ theorem explicitCoeff1_mk {N : Type uN} [AddCommGroup N] [TopologicalSpace N]
         (fun g m => f.map_smul g m) c : H1 G N) :=
   explicitMap1_mk G M G N _ _ _ _ c
 
+/-- A class dies under a coefficient map exactly when its image cochain is a coboundary. -/
+theorem explicitCoeff1_eq_zero_iff {N : Type uN} [AddCommGroup N] [TopologicalSpace N]
+    [IsTopologicalAddGroup N] [DistribMulAction G N] [ContinuousSMul G N]
+    (f : M →+[G] N) (hf : Continuous f) (c : Z1 G M) :
+    explicitCoeff1 G M f hf (c : H1 G M) = 0 ↔
+      ∃ n : N, ∀ g : G, g • n - n = f ((c : G → M) g) := by
+  rw [explicitCoeff1_mk, H1pi_eq_zero_iff]
+  constructor
+  · intro hmem
+    obtain ⟨n, hn⟩ := mem_B1_iff.1 hmem
+    exact ⟨n, fun g => (hn g).trans (cocyclesMap1_apply G M G N (ContinuousMonoidHom.id G)
+      (f : M →+ N) hf (fun g m => f.map_smul g m) c g)⟩
+  · rintro ⟨n, hn⟩
+    exact mem_B1_iff.2 ⟨n, fun g => (hn g).trans (cocyclesMap1_apply G M G N
+      (ContinuousMonoidHom.id G) (f : M →+ N) hf (fun g m => f.map_smul g m) c g).symm⟩
+
 /-- A coefficient map on explicit `H¹` is the compatible-pair pullback along the identity of the
 group, the degree-one counterpart of
 `TauCeti.ContCohomology.explicitCoeff0_eq_explicitMap0`. -/
@@ -893,6 +912,18 @@ theorem explicitCoeff1_comp {N : Type uN} [AddCommGroup N] [TopologicalSpace N]
     (fun g m => f.map_smul g m) G P (ContinuousMonoidHom.id G) q hq
     (fun g n => q.map_smul g n) (fun g m => (q.comp f).map_smul g m) using 1 <;>
     ext <;> rfl
+
+/-- A right inverse of an equivariant coefficient map induces a right inverse on explicit `H¹`. -/
+theorem explicitCoeff1_rightInverse {N : Type uN} [AddCommGroup N] [TopologicalSpace N]
+    [IsTopologicalAddGroup N] [DistribMulAction G N] [ContinuousSMul G N]
+    (f : M →+[G] N) (s : N →+[G] M) (hf : Continuous f) (hs : Continuous s)
+    (hfs : Function.RightInverse s f) :
+    Function.RightInverse (explicitCoeff1 G N s hs) (explicitCoeff1 G M f hf) := by
+  intro x
+  rw [← AddMonoidHom.comp_apply, ← explicitCoeff1_comp]
+  exact (explicitCoeff1_eq_nsmul G N (f.comp s) (hf.comp hs) (k := 1)
+    (fun n ↦ by simpa only [DistribMulActionHom.comp_apply, one_smul] using hfs n) x).trans
+    (one_smul ℕ x)
 
 /-- **Coefficient maps with zero composite compose to zero on explicit `H¹`**: if `q ∘ f = 0`
 on coefficients, then the map `explicitCoeff1 q` kills the image of `explicitCoeff1 f`. -/

@@ -47,6 +47,8 @@ principal minors of order `n`.
   `det A * det (A * D - C * B)` if `A` and `C` commute.
 * `Matrix.det_fromBlocks_of_commute`: `det [[A, B], [C, D]] = det (A * D - C * B)` if `A` and `C`
   commute.
+* `Matrix.det_fromBlocks_one_one_one_neg_one`: `det [[1, 1], [1, -1]] = (-2)ⁿ` with square blocks
+  of size `n`.
 * `Matrix.det_fromBlocks_single₁₂_single₂₁`: the determinant of a block matrix whose off-diagonal
   blocks each have a single entry on the diagonal.
 * `Matrix.det_fromBlocks_single₁₁_single₂₂`: the determinant of a block matrix whose diagonal blocks
@@ -148,6 +150,14 @@ theorem det_fromBlocks_of_commute {A B C D : Matrix l l R} (hAC : Commute A C) :
   have heval := congrArg (Polynomial.evalRingHom 0) hpoly
   rw [RingHom.map_det, RingHom.map_det, map_sub, map_mul, map_mul] at heval
   simpa only [RingHom.mapMatrix_apply, fromBlocks_map, hA, hmap] using heval
+
+/-- The determinant of the block matrix `[[1, 1], [1, -1]]` with square blocks of size `n` is
+`(-2)ⁿ`. -/
+theorem det_fromBlocks_one_one_one_neg_one :
+    (fromBlocks 1 1 1 (-1) : Matrix (l ⊕ l) (l ⊕ l) R).det = (-2 : R) ^ Fintype.card l := by
+  have hblock : (1 : Matrix l l R) * (-1) - 1 * 1 = (-2 : R) • 1 := by
+    rw [Matrix.one_mul, Matrix.one_mul, neg_smul, two_smul, neg_add_rev, sub_eq_add_neg]
+  rw [det_fromBlocks_of_commute (Commute.refl _), hblock, det_smul, det_one, mul_one]
 
 /-! ### Block matrices with single-entry blocks -/
 

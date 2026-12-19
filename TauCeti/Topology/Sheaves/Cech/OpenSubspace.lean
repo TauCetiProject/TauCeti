@@ -43,11 +43,12 @@ the structure map of the colimit defining compact supports, over all compact `K 
 
 (`TopologicalSpace.Opens.compactSupportCechCohomologyExtend`). In Pardon's theory of virtual
 fundamental cycles it is the comparison `Hⁿ_c(W; F) ⟶ Hⁿ_c(X; j_! F)` for a sheaf `F` on `W`, read
-through `(j_! F)|_W ≅ F`, and Pardon's Lemma A.4.7 says that it is then an isomorphism; that is
-not proved here. It is not an isomorphism for an arbitrary presheaf `P`: the compact subsets of
-`X` meeting `X ∖ W` contribute to `Hⁿ_c(X; P)` and not to `Hⁿ_c(W; P|_W)`. For the constant sheaf
-`ℤ` on `X = [0, 1]` and `W = (0, 1)`, the source is `ℤ` in degree `1` and the target is `ℤ` in
-degree `0`.
+through `(j_! F)|_W ≅ F`, and Pardon's Lemma A.4.7 says that it is then an isomorphism; on a
+locally compact Hausdorff space it is, for every sheaf of modules whose stalks vanish outside `W`
+(`TopologicalSpace.Opens.isIso_compactSupportCechCohomologyExtend`). It is not an isomorphism for
+an arbitrary presheaf `P`: the compact subsets of `X` meeting `X ∖ W` contribute to `Hⁿ_c(X; P)`
+and not to `Hⁿ_c(W; P|_W)`. For the constant sheaf `ℤ` on `X = [0, 1]` and `W = (0, 1)`, the
+source is `ℤ` in degree `1` and the target is `ℤ` in degree `0`.
 
 ## Main definitions
 
@@ -68,6 +69,9 @@ degree `0`.
 * `compactSupportCechCohomologyι_app_comp_compactSupportCechCohomologyExtend` (in the namespace
   `TopologicalSpace.Opens`): on the classes supported in a compact `K ⊆ W`, extension by zero is
   the inverse of restriction followed by the structure map of `j K`.
+* `supportedCechCohomology_map_app_comp_supportedCechCohomologyRestrictIso_inv` (in the
+  namespace `TopologicalSpace.Opens`): for compact subsets `K ⊆ K'` of `W`, enlarging the support
+  from `K` to `K'` on `W` is enlarging it from `j K` to `j K'` on `X`.
 * `TopologicalSpace.Opens.compactSupportCechCohomologyExtend_naturality`: extension by zero is
   natural in the presheaf.
 
@@ -297,7 +301,7 @@ variable [T2Space X]
 /-- For compact subsets `K ⊆ K'` of `W`, enlarging the support from `K` to `K'` on `W` is
 enlarging it from `j K` to `j K'` on `X`, through the restriction isomorphisms. -/
 @[reassoc]
-private theorem supportedCechCohomology_map_app_comp_supportedCechCohomologyRestrictIso_inv
+theorem supportedCechCohomology_map_app_comp_supportedCechCohomologyRestrictIso_inv
     {K K' : Compacts ((Opens.toTopCat X).obj W)} (h : K ⟶ K') :
     ((supportedCechCohomology ((Opens.toTopCat X).obj W) A n).map
           ((Compacts.toClosedsFunctor _).map h)).app
@@ -338,7 +342,7 @@ def compactSupportCechCohomologyExtend :
 /-- On the classes supported in a compact subset `K` of `W`, extension by zero is the inverse of
 the excision isomorphism `Hⁿ_{j K}(X; P) ≅ Hⁿ_K(W; P|_W)` followed by the structure map of the
 compact subset `j K` of `X`. -/
-@[reassoc (attr := simp)]
+@[reassoc (attr := simp), elementwise nosimp]
 theorem compactSupportCechCohomologyι_app_comp_compactSupportCechCohomologyExtend
     (K : Compacts ((Opens.toTopCat X).obj W)) :
     (compactSupportCechCohomologyι _ A n K).app (W.isOpenEmbedding.isOpenMap.functor.op ⋙ P) ≫

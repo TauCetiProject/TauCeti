@@ -21,7 +21,10 @@ import Mathlib.Data.Rat.Cast.Order
 
 * `Finset.card_div_fintype_card_mem_Icc`: the normalized cardinality of a finset is in
   the unit interval, by the density bounds in `Mathlib.Data.Finset.Density`.
-
+* `Finset.card_compl_of_card_eq`: in a finite type with `m + n` elements, the complement of an
+  `m`-element finset has `n` elements.
+* `Equiv.card_image_comp_inl`: the left block of a bijection `e : α ⊕ β ≃ γ` occupies
+  `Fintype.card α` elements of `γ`.
 * `Finset.card_filter_eq_of_forall_ne`: two maps on a finite type whose fibers over every value
   other than `c` have equal cardinalities also have fibers of equal cardinality over `c`.
 * `Finset.two_le_card_filter_eq_of_no_singleton_fiber_on` and
@@ -85,6 +88,17 @@ theorem card_div_fintype_card_mem_Icc {α K : Type*} [Fintype α]
     (s.card : K) / Fintype.card α ∈ Set.Icc 0 1 := by
   rw [← nnratCast_dens]
   exact ⟨NNRat.cast_nonneg _, NNRat.cast_le_one.mpr s.dens_le_one⟩
+
+/-- In a finite type with `m + n` elements, the complement of an `m`-element finset has `n`
+elements. -/
+theorem card_compl_of_card_eq {α : Type*} [Fintype α] [DecidableEq α] {m n : ℕ} {s : Finset α}
+    (hα : Fintype.card α = m + n) (h : #s = m) : #sᶜ = n := by
+  rw [card_compl, hα, h, Nat.add_sub_cancel_left]
+
+/-- The left block of a bijection `e : α ⊕ β ≃ γ` occupies `Fintype.card α` elements of `γ`. -/
+theorem _root_.Equiv.card_image_comp_inl {α β γ : Type*} [Fintype α] [DecidableEq γ]
+    (e : α ⊕ β ≃ γ) : #(univ.image (e ∘ Sum.inl)) = Fintype.card α := by
+  rw [card_image_of_injective _ (e.injective.comp Sum.inl_injective), card_univ]
 
 /-- If two maps on a finite type take every value other than `c` equally often, then they also
 take the value `c` equally often. -/

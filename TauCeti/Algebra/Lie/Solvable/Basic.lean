@@ -143,6 +143,22 @@ theorem isSolvable_of_isSolvable_map (h₁ : IsSolvable ↥(I ⊓ f.ker))
   rw [derivedSeries_eq_bot_iff, derivedSeriesOfIdeal_add]
   exact le_bot_iff.mp ((derivedSeriesOfIdeal_mono hle l).trans hl.le)
 
+variable {f} in
+/-- A surjective Lie homomorphism maps the radical into the target radical. -/
+theorem map_radical_le_of_surjective (hf : Function.Surjective f) :
+    (radical R L).map f ≤ radical R L' := by
+  rw [LieIdeal.map_le_iff_le_comap]
+  refine sSup_le fun I hI ↦ ?_
+  have : IsSolvable ↥I := hI
+  exact (LieIdeal.map_le_iff_le_comap).mp (le_sSup (isSolvable_map f I hf))
+
+variable {f} in
+/-- A surjective Lie homomorphism preserves the bracket with the solvable radical. -/
+theorem map_lie_radical_le_of_surjective (hf : Function.Surjective f) :
+    LieIdeal.map f ⁅(⊤ : LieIdeal R L), radical R L⁆ ≤ ⁅(⊤ : LieIdeal R L'), radical R L'⁆ :=
+  (LieIdeal.map_bracket_le f).trans
+    (LieSubmodule.mono_lie le_top (map_radical_le_of_surjective hf))
+
 /-- A surjective Lie homomorphism with solvable kernel carries the solvable radical onto the
 solvable radical. -/
 theorem radical_map_eq (h : Function.Surjective f)
@@ -150,18 +166,13 @@ theorem radical_map_eq (h : Function.Surjective f)
   have hmap : ∀ J : LieIdeal R L', (J.comap f).map f = J := fun J => by
     rw [map_comap_eq (f.isIdealMorphism_of_surjective h),
       f.idealRange_eq_top_of_surjective h, top_inf_eq]
-  refine le_antisymm ?_ ?_
-  · rw [LieIdeal.map_le_iff_le_comap]
-    refine sSup_le fun I hI ↦ ?_
-    have : IsSolvable ↥I := hI
-    exact (LieIdeal.map_le_iff_le_comap).mp (le_sSup (isSolvable_map f I h))
-  · refine sSup_le fun J hJ ↦ ?_
-    have hJ' : IsSolvable ↥J := hJ
-    have hcomap : IsSolvable ↥(J.comap f) :=
-      isSolvable_of_isSolvable_map f _ (le_solvable_ideal_solvable inf_le_right hker)
-        (by rw [hmap]; exact hJ')
-    calc J = (J.comap f).map f := (hmap J).symm
-      _ ≤ (radical R L).map f := map_mono (le_sSup hcomap)
+  refine le_antisymm (map_radical_le_of_surjective h) (sSup_le fun J hJ ↦ ?_)
+  have hJ' : IsSolvable ↥J := hJ
+  have hcomap : IsSolvable ↥(J.comap f) :=
+    isSolvable_of_isSolvable_map f _ (le_solvable_ideal_solvable inf_le_right hker)
+      (by rw [hmap]; exact hJ')
+  calc J = (J.comap f).map f := (hmap J).symm
+    _ ≤ (radical R L).map f := map_mono (le_sSup hcomap)
 
 /-! ### Ideals inside an ideal -/
 

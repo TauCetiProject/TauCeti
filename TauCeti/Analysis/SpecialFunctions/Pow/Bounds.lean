@@ -210,7 +210,8 @@ a bound on a product of ordered successive minima bounds each minimum.
   product-seminorm corollary `‖p.1‖ ^ (1 - x) * ‖p.2‖ ^ x ≤ ‖p‖`, and right-continuity at `ε = 0`
   of `(M₀ + ε) ^ (1 - θ) * (M₁ + ε) ^ θ * C` for `θ ∈ [0, 1]`.
 * `TauCeti.rpow_neg_one_add_div_le`: `(1 + u / q) ^ (-q) ≤ (1 + u / p) ^ (-p)` for `0 ≤ u` and
-  `0 < p ≤ q`.
+  `0 < p ≤ q`, and its consequence `TauCeti.one_add_div_pow_le_one_add_div_pow`:
+  `(1 + u / p) ^ p ≤ (1 + u / q) ^ q` for natural numbers `p ≤ q`.
 * `Fin.le_rpow_inv_of_prod_le_of_monotone`: `aᵢ ≤ V ^ (1 / (n - i))` for a monotone sequence
   `a : Fin n → ℝ` of terms at least `1` with `∏ⱼ aⱼ ≤ V`.
 -/
@@ -944,6 +945,16 @@ theorem rpow_neg_one_add_div_le {u p q : ℝ} (hu : 0 ≤ u) (hp : 0 < p) (hpq :
           rw [← Real.rpow_mul (by positivity), div_mul_cancel₀ q hp.ne']
   rw [Real.rpow_neg (by positivity), Real.rpow_neg (by positivity)]
   exact inv_anti₀ (Real.rpow_pos_of_pos (by positivity) p) hpow
+
+/-- For `u ≥ 0`, the sequence `(1 + u / p) ^ p` is monotone in the natural number `p`. -/
+theorem one_add_div_pow_le_one_add_div_pow {u : ℝ} (hu : 0 ≤ u) {p q : ℕ} (hpq : p ≤ q) :
+    (1 + u / p) ^ p ≤ (1 + u / q) ^ q := by
+  rcases Nat.eq_zero_or_pos p with rfl | hp
+  · simpa using one_le_pow₀ (le_add_of_nonneg_right (by positivity : 0 ≤ u / q))
+  have hp' : (0 : ℝ) < p := Nat.cast_pos.2 hp
+  have h := rpow_neg_one_add_div_le hu hp' (Nat.cast_le.2 hpq)
+  simp only [Real.rpow_neg_natCast, zpow_neg, zpow_natCast] at h
+  exact (inv_le_inv₀ (by positivity) (by positivity)).1 h
 
 end TauCeti
 

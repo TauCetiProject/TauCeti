@@ -12,7 +12,7 @@ import TauCeti.AlgebraicGeometry.Curves.Degree.Basic
 import TauCeti.AlgebraicGeometry.Curves.Differentials
 import TauCeti.AlgebraicGeometry.Curves.Genus.BaseChange
 import TauCeti.AlgebraicGeometry.Curves.Genus.DegreeOne
-import TauCeti.AlgebraicGeometry.Curves.HighDegree
+import TauCeti.AlgebraicGeometry.Curves.Cohomology.HighDegree.Basic
 import TauCeti.AlgebraicGeometry.Geometrically.GlobalSections
 import TauCeti.AlgebraicGeometry.Curves.Degree.RationalPoint
 import Mathlib.Algebra.Ring.Int.Parity
