@@ -443,16 +443,35 @@ theorem discriminantGauge_mul_slash_eq_sum {r : ℕ} (m k : ℤ)
 def cuspPrefactor (n : ℤ) (r q : ℂ) : ℂ :=
   Complex.exp (2 * Real.pi * Complex.I * r * Function.Periodic.invQParam 1 q) * q ^ n
 
+/-- The scalar cusp prefactor in the logarithmic coordinate. -/
+theorem cuspPrefactor_def (n : ℤ) (r q : ℂ) :
+    cuspPrefactor n r q =
+      Complex.exp (2 * Real.pi * Complex.I * r * Function.Periodic.invQParam 1 q) * q ^ n := by
+  rfl
+
 /-- At `q` in the punctured unit disc, the value of `F` at the canonical lift equals
 `cuspPrefactor n r q * v q`. -/
-abbrev IsCuspRep (n : ℤ) (r : ℂ) (F : ℍ → ℂ) (v : ℂ → ℂ) (q : ℂ) : Prop :=
+def IsCuspRep (n : ℤ) (r : ℂ) (F : ℍ → ℂ) (v : ℂ → ℂ) (q : ℂ) : Prop :=
   ∀ (hq : ‖q‖ < 1) (hq0 : q ≠ 0),
     F (TauCeti.UpperHalfPlane.invQParamUpperHalfPlaneOfNormLtOne 1 zero_lt_one q hq hq0) =
       cuspPrefactor n r q * v q
 
+/-- Characterize a cusp representation without unfolding its implementation. -/
+theorem isCuspRep_iff (n : ℤ) (r : ℂ) (F : ℍ → ℂ) (v : ℂ → ℂ) (q : ℂ) :
+    IsCuspRep n r F v q ↔ ∀ (hq : ‖q‖ < 1) (hq0 : q ≠ 0),
+      F (TauCeti.UpperHalfPlane.invQParamUpperHalfPlaneOfNormLtOne
+        1 zero_lt_one q hq hq0) = cuspPrefactor n r q * v q :=
+  Iff.rfl
+
 /-- An actual function with a shifted convergent width-one cusp germ. -/
 def HasShiftedCuspGerm (n : ℤ) (r : ℂ) (F : ℍ → ℂ) (v : ℂ → ℂ) : Prop :=
   AnalyticAt ℂ v 0 ∧ ∀ᶠ q in 𝓝[≠] (0 : ℂ), IsCuspRep n r F v q
+
+/-- Characterize an analytic shifted germ by its local cusp representation. -/
+theorem hasShiftedCuspGerm_iff (n : ℤ) (r : ℂ) (F : ℍ → ℂ) (v : ℂ → ℂ) :
+    HasShiftedCuspGerm n r F v ↔
+      AnalyticAt ℂ v 0 ∧ ∀ᶠ q in 𝓝[≠] (0 : ℂ), IsCuspRep n r F v q :=
+  Iff.rfl
 
 private theorem hasDerivAt_cuspPrefactor (n : ℤ) (r : ℂ) {q : ℂ}
     (hq : q ∈ Complex.slitPlane) :
