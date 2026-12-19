@@ -193,7 +193,7 @@ theorem crossingDegree_comm (i j : I) : A.crossingDegree i j = A.crossingDegree 
 theorem crossingDegree_self (i : I) : A.crossingDegree i i = -2 * A.symmetrizer i := by
   simp [crossingDegree, SymmetrizableDatum.symmetrizedMatrix_apply, mul_comm]
 
-/-- The content-weighted crossing degree is the symmetrized Cartan pairing. -/
+/-- The content-weighted crossing degree is minus the symmetrized Cartan pairing. -/
 theorem weight_crossingDegree (β : I →₀ ℕ) (c : I) :
     Finsupp.weight (fun j => A.crossingDegree j c) β =
       -(A.symmetrizer c : ℤ) * β.sum (fun j m => A.cartan c j * m) := by

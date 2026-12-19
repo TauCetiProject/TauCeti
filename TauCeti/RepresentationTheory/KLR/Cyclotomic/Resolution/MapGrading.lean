@@ -158,23 +158,23 @@ theorem resolutionDifferentialDegree_eq_symmetrizer_mul (β : I →₀ ℕ) (c :
   simp only [nsmul_eq_mul]
   ring
 
-private theorem selected_differential_mem (β : I →₀ ℕ) (c : I) :
-    blockMap P 0 1 (β.degree + 1) (by omega) (contentIdempotent (Finsupp.single c 1)) *
-        blockMap P 1 β.degree (β.degree + 1) (by omega) (contentIdempotent β) *
-        (cyclotomicFactor P Λ β.degree * resolutionCrossingWord P β.degree) ∈
-      gradedPiece P (β.degree + 1) (resolutionDifferentialDegree A Λ β c) := by
+private theorem selected_differential_mem (n : ℕ) (β : I →₀ ℕ) (c : I) :
+    blockMap P 0 1 (n + 1) (by omega) (contentIdempotent (Finsupp.single c 1)) *
+        blockMap P 1 n (n + 1) (by omega) (contentIdempotent β) *
+        (cyclotomicFactor P Λ n * resolutionCrossingWord P n) ∈
+      gradedPiece P (n + 1) (resolutionDifferentialDegree A Λ β c) := by
   classical
   -- Transport the consecutive-block expansion to the differential's strand count.
-  have hsum (m : ℕ) (h : 1 + β.degree = m) :
+  have hsum (m : ℕ) (h : 1 + n = m) :
       blockMap P 0 1 m (by omega) (contentIdempotent (Finsupp.single c 1)) *
-          blockMap P 1 β.degree m (by omega) (contentIdempotent β) =
+          blockMap P 1 n m (by omega) (contentIdempotent β) =
         ∑ i : Fin 1 → I with content i = Finsupp.single c 1,
-          ∑ j : Fin β.degree → I with content j = β,
+          ∑ j : Fin n → I with content j = β,
             e (P := P) (Fin.append i j ∘ Fin.cast h.symm) := by
     subst m
     simpa only [Fin.cast_refl, Function.comp_id, concatIdempotent_def, concat_tmul] using
-      concatIdempotent_eq_sum P 1 β.degree (Finsupp.single c 1) β
-  rw [hsum _ (Nat.add_comm 1 β.degree), Finset.sum_mul]
+      concatIdempotent_eq_sum P 1 n (Finsupp.single c 1) β
+  rw [hsum _ (Nat.add_comm 1 n), Finset.sum_mul]
   apply Submodule.sum_mem
   intro i hi
   rw [Finset.sum_mul]
@@ -183,34 +183,34 @@ private theorem selected_differential_mem (β : I →₀ ℕ) (c : I) :
   have hi0 : i 0 = c := apply_eq_of_content_eq_single (Finset.mem_filter.mp hi).2 0
   have hs := sum_comp_eq_weight_of_content_eq (Finset.mem_filter.mp hj).2
     (fun t => A.crossingDegree t c)
-  have hzero : (Fin.append i j ∘ Fin.cast (Nat.add_comm β.degree 1)) 0 = c := by
+  have hzero : (Fin.append i j ∘ Fin.cast (Nat.add_comm n 1)) 0 = c := by
     simpa only [Fin.append_left_eq_cons, Function.comp_apply, Fin.cast_cast, Fin.cast_refl, id_eq,
       Fin.cons_zero] using hi0
-  have hsucc (r : Fin β.degree) :
-      (Fin.append i j ∘ Fin.cast (Nat.add_comm β.degree 1)) r.succ = j r := by
+  have hsucc (r : Fin n) :
+      (Fin.append i j ∘ Fin.cast (Nat.add_comm n 1)) r.succ = j r := by
     simp only [Fin.append_left_eq_cons, Function.comp_apply, Fin.cast_cast, Fin.cast_refl, id_eq,
       Fin.cons_succ]
   simpa only [resolutionDifferentialDegree_def, hzero, hsucc, hs] using
     e_mul_cyclotomicFactor_mul_resolutionCrossingWord_mem_gradedPiece P Λ
-      (Fin.append i j ∘ Fin.cast (Nat.add_comm β.degree 1))
+      (Fin.append i j ∘ Fin.cast (Nat.add_comm n 1))
 
 variable [Fact P.IsHomogeneous]
 
 /-- On a homogeneous source element, first projecting to `(c, β)` and applying the
 resolution differential raises degree by `resolutionDifferentialDegree A Λ β c`. -/
-theorem resolutionDifferential_blockContentProjection_mem_grading_piece
+theorem resolutionDifferential_blockContentProjection_mem_grading_piece {n : ℕ}
     (β : I →₀ ℕ) (c : I) {d : ℤ}
-    {x : BlockCyclotomicModule P Λ 1 β.degree (β.degree + 1) (by omega)}
-    (hx : x ∈ (grading P Λ 1 β.degree (β.degree + 1) (by omega)).piece d) :
-    resolutionDifferential P Λ β.degree
-        (blockContentProjection P Λ 1 β.degree (β.degree + 1) (by omega) β
+    {x : BlockCyclotomicModule P Λ 1 n (n + 1) (by omega)}
+    (hx : x ∈ (grading P Λ 1 n (n + 1) (by omega)).piece d) :
+    resolutionDifferential P Λ n
+        (blockContentProjection P Λ 1 n (n + 1) (by omega) β
           (b := 0) (l := 1) (by omega) (.inr (by omega)) (Finsupp.single c 1) x) ∈
-      (grading P Λ 0 β.degree (β.degree + 1) (by omega)).piece
+      (grading P Λ 0 n (n + 1) (by omega)).piece
         (d + resolutionDifferentialDegree A Λ β c) := by
   obtain ⟨z, hz, rfl⟩ := (mem_grading_piece_iff P Λ _ _ _ _).mp hx
   rw [blockContentProjection_mk, resolutionDifferential_mk]
-  simpa only [mul_assoc] using mk_mem_grading_piece P Λ 0 β.degree (β.degree + 1) _
-    (SetLike.mul_mem_graded hz (selected_differential_mem P Λ β c))
+  simpa only [mul_assoc] using mk_mem_grading_piece P Λ 0 n (n + 1) _
+    (SetLike.mul_mem_graded hz (selected_differential_mem P Λ n β c))
 
 end TauCeti.KLR.BlockCyclotomicModule
 
@@ -250,7 +250,7 @@ theorem resolutionIntertwinerMapDegree_eq_weight_add (β : I →₀ ℕ) (c : I)
     · simp [resolutionIntertwinerMapDegree_def, Finsupp.weight_single,
         A.resolutionIntertwinerDegree_of_ne (Ne.symm hj), A.crossingDegree_comm c j, hj]
 
-/-- The two resolution shifts add to the degree of their polynomial scalar composite. -/
+/-- The differential and reverse-map degrees sum to `2d_c(⟨h_c, Λ − β⟩ + 2β_c)`. -/
 theorem resolutionDifferentialDegree_add_resolutionIntertwinerMapDegree
     (Λ : I → ℕ) (β : I →₀ ℕ) (c : I) :
     resolutionDifferentialDegree A Λ β c + resolutionIntertwinerMapDegree A β c =
@@ -262,23 +262,23 @@ theorem resolutionDifferentialDegree_add_resolutionIntertwinerMapDegree
 
 variable {A} {k : Type*} [Fintype I] [CommRing k] (P : Parameters A k) (Λ : I → ℕ)
 
-private theorem selected_intertwiner_mem (β : I →₀ ℕ) (c : I) :
-    blockMap P β.degree 1 (β.degree + 1) (by omega) (contentIdempotent (Finsupp.single c 1)) *
-        blockMap P 0 β.degree (β.degree + 1) (by omega) (contentIdempotent β) *
-        resolutionIntertwinerWord P β.degree (by omega) ∈
-      gradedPiece P (β.degree + 1) (resolutionIntertwinerMapDegree A β c) := by
+private theorem selected_intertwiner_mem (n : ℕ) (β : I →₀ ℕ) (c : I) :
+    blockMap P n 1 (n + 1) (by omega) (contentIdempotent (Finsupp.single c 1)) *
+        blockMap P 0 n (n + 1) (by omega) (contentIdempotent β) *
+        resolutionIntertwinerWord P n (by omega) ∈
+      gradedPiece P (n + 1) (resolutionIntertwinerMapDegree A β c) := by
   classical
   have hsum :
-      blockMap P β.degree 1 (β.degree + 1) (by omega) (contentIdempotent (Finsupp.single c 1)) *
-          blockMap P 0 β.degree (β.degree + 1) (by omega) (contentIdempotent β) =
-        ∑ i : Fin β.degree → I with content i = β,
+      blockMap P n 1 (n + 1) (by omega) (contentIdempotent (Finsupp.single c 1)) *
+          blockMap P 0 n (n + 1) (by omega) (contentIdempotent β) =
+        ∑ i : Fin n → I with content i = β,
           ∑ j : Fin 1 → I with content j = Finsupp.single c 1,
             e (P := P) (Fin.append i j) := by
-    rw [← (commute_blockMap (P := P) (a := 0) (b := β.degree)
-      (n := β.degree) (n' := 1) (m := β.degree + 1) (by omega) (by omega)
+    rw [← (commute_blockMap (P := P) (a := 0) (b := n)
+      (n := n) (n' := 1) (m := n + 1) (by omega) (by omega)
       (by omega) _ _).eq]
     simpa only [concatIdempotent_def, concat_tmul] using
-      concatIdempotent_eq_sum P β.degree 1 β (Finsupp.single c 1)
+      concatIdempotent_eq_sum P n 1 β (Finsupp.single c 1)
   rw [hsum, Finset.sum_mul]
   apply Submodule.sum_mem
   intro i hi
@@ -296,18 +296,18 @@ variable [Fact P.IsHomogeneous]
 
 /-- On a homogeneous element, cutting to right content `(β,c)` and applying the reverse
 resolution map adds the content-dependent reverse-map degree. -/
-theorem resolutionIntertwinerMap_blockContentProjection_mem_grading_piece
+theorem resolutionIntertwinerMap_blockContentProjection_mem_grading_piece {n : ℕ}
     (β : I →₀ ℕ) (c : I) {d : ℤ}
-    {x : BlockCyclotomicModule P Λ 0 β.degree (β.degree + 1) (by omega)}
-    (hx : x ∈ (grading P Λ 0 β.degree (β.degree + 1) (by omega)).piece d) :
-    resolutionIntertwinerMap P Λ β.degree
-        (blockContentProjection P Λ 0 β.degree (β.degree + 1) (by omega) β
-          (b := β.degree) (l := 1) (by omega) (.inl (by omega)) (Finsupp.single c 1) x) ∈
-      (grading P Λ 1 β.degree (β.degree + 1) (by omega)).piece
+    {x : BlockCyclotomicModule P Λ 0 n (n + 1) (by omega)}
+    (hx : x ∈ (grading P Λ 0 n (n + 1) (by omega)).piece d) :
+    resolutionIntertwinerMap P Λ n
+        (blockContentProjection P Λ 0 n (n + 1) (by omega) β
+          (b := n) (l := 1) (by omega) (.inl (by omega)) (Finsupp.single c 1) x) ∈
+      (grading P Λ 1 n (n + 1) (by omega)).piece
         (d + resolutionIntertwinerMapDegree A β c) := by
   obtain ⟨z, hz, rfl⟩ := (mem_grading_piece_iff P Λ _ _ _ _).mp hx
   rw [blockContentProjection_mk, resolutionIntertwinerMap_mk]
-  simpa only [mul_assoc] using mk_mem_grading_piece P Λ 1 β.degree (β.degree + 1) _
-    (SetLike.mul_mem_graded hz (selected_intertwiner_mem P β c))
+  simpa only [mul_assoc] using mk_mem_grading_piece P Λ 1 n (n + 1) _
+    (SetLike.mul_mem_graded hz (selected_intertwiner_mem P n β c))
 
 end TauCeti.KLR.BlockCyclotomicModule
