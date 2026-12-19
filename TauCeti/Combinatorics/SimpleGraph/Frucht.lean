@@ -23,8 +23,9 @@ Every finite group is the automorphism group of a finite cubic graph in the same
 Given a group `Γ` and a family `s : Fin m → Γ`, we build a 3-regular graph on `(18 + 10m)|Γ|`
 vertices. Each group element `g : Γ` owns a chain of `L = 6 + 3m` triangles
 `T₀(g), …, T_{L-1}(g)` with vertices `a, b, c` linked by `b_i(g) ~ a_{i+1}(g)`, an anchor edge
-`a₀(g) ~ c₂(g)`, two auxiliary vertices `z₁(g)` (adjacent to `c₀(g), c₃(g), b_{L-1}(g)`) and
-`z₂(g)` (adjacent to `c₁(g), c₄(g), c_{L-1}(g)`), and `m` connector vertices `w_k(g)` (adjacent
+`a₀(g) ~ c₂(g)`, two auxiliary vertices `z₁(g)` (adjacent to `c₀(g), c₃(g), b_{L-1}(g)`)
+and `z₂(g)` (adjacent to `c₁(g), c₄(g), c_{L-1}(g)`), and `m` connector vertices `w_k(g)`
+(adjacent
 to `c_{5+3k}(g)`, `c_{6+3k}(g)`, and `c_{7+3k}(g * s k)`).
 
 Every vertex has degree `3`, and the only triangles are the blocks `T_i(g)`. Because `T₂(g)` is
@@ -202,8 +203,7 @@ lemma extNbr_eq_tri_symm {i j : Fin (6 + 3 * m)} {p q : TriPos} {g h : Γ}
     | succ k => cases heq; exact extNbr_lt_b s k hn g
   · dsimp only [extNbr] at heq
     split_ifs at heq with hlt
-    · cases heq; rfl
-    · cases heq
+    cases heq; rfl
   · match n, hn, heq with
     | 0, _, heq => cases heq
     | 1, _, heq => cases heq
@@ -224,8 +224,7 @@ lemma extNbr_ne_same_tri {i j : Fin (6 + 3 * m)} {p q : TriPos} {g h : Γ}
     | succ k => simp only [extNbr, Vert.tri.injEq, Fin.ext_iff] at heq; omega
   · dsimp only [extNbr] at heq
     split_ifs at heq with hlt
-    · simp only [Vert.tri.injEq, Fin.ext_iff] at heq; omega
-    · cases heq
+    simp only [Vert.tri.injEq, Fin.ext_iff] at heq; omega
   · match n, hn, heq with
     | 0, _, heq => cases heq
     | 1, _, heq => cases heq
@@ -283,7 +282,7 @@ lemma extNbr_eq_z1_iff (i : Fin (6 + 3 * m)) (p : TriPos) (h g : Γ) :
     split_ifs with hlt
     · simp only [false_iff, not_and, not_or]
       intro _
-      exact ⟨fun ⟨_, hc⟩ => by cases hc, fun ⟨_, hc⟩ => by cases hc, fun ⟨hi, _⟩ => by omega⟩
+      exact ⟨fun _ hc => by cases hc, fun _ hc => by cases hc, fun hi _ => by omega⟩
     · constructor
       · rintro ⟨⟩; exact ⟨rfl, Or.inr (Or.inr ⟨by omega, rfl⟩)⟩
       · rintro ⟨rfl, _⟩; rfl
@@ -335,9 +334,8 @@ lemma extNbr_eq_z2_iff (i : Fin (6 + 3 * m)) (p : TriPos) (h g : Γ) :
       · constructor
         · rintro ⟨⟩; exact ⟨rfl, rfl, Or.inr (Or.inr (by omega))⟩
         · rintro ⟨rfl, _, _⟩; rfl
-      · constructor
-        · intro heq; split_ifs at heq <;> cases heq
-        · rintro ⟨_, _, hi | hi | hi⟩ <;> omega
+      · exact ⟨False.elim, fun ⟨_, _, hi⟩ => by rcases hi with hi | hi | hi <;> omega⟩
+      · exact ⟨False.elim, fun ⟨_, _, hi⟩ => by rcases hi with hi | hi | hi <;> omega⟩
 
 lemma adj_z2_iff (g : Γ) (v : Vert Γ m) :
     (fruchtGraph s).Adj (.z2 g) v ↔
@@ -382,11 +380,13 @@ lemma extNbr_eq_w_iff (i : Fin (6 + 3 * m)) (p : TriPos) (h : Γ) (k : Fin m) (g
       · simp only [Vert.w.injEq, Fin.ext_iff, true_and]
         constructor
         · rintro ⟨hk, rfl⟩
-          exact Or.inr (Or.inr ⟨by omega, by rw [inv_mul_cancel_right]⟩)
+          have hk' : (⟨r / 3, by omega⟩ : Fin m) = k := Fin.ext hk
+          exact Or.inr (Or.inr ⟨by omega, by rw [hk', inv_mul_cancel_right]⟩)
         · rintro (⟨hi, _⟩ | ⟨hi, _⟩ | ⟨hi, rfl⟩)
           · omega
           · omega
-          · exact ⟨by omega, mul_inv_cancel_right g (s k)⟩
+          · have hk' : (⟨r / 3, by omega⟩ : Fin m) = k := Fin.ext (by omega)
+            exact ⟨by omega, by rw [hk', mul_inv_cancel_right]⟩
       · simp only [Vert.w.injEq, Fin.ext_iff, true_and]
         constructor
         · rintro ⟨hk, rfl⟩
@@ -612,7 +612,7 @@ lemma inTriangle_iff_isTri (v : Vert Γ m) :
           (by rw [extNbr_three_c]; exact id) huw
       · exact not_adj_of_extNbr_nonTri s (by simp [Fin.ext_iff]; omega)
           (by rw [extNbr_three_c]; exact id) huw
-      · exact not_adj_of_extNbr_nonTri s (by simp [Fin.ext_iff]; omega)
+      · exact not_adj_of_extNbr_nonTri s (by simp [Fin.ext_iff])
           (by rw [extNbr_last_b]; exact id) huw
       · exact not_adj_of_extNbr_nonTri s (by simp [Fin.ext_iff]; omega)
           (by rw [extNbr_last_b]; exact id) huw
@@ -848,7 +848,8 @@ lemma map_tri_two_b_ne_a (g : Γ)
     (show φ.symm (.tri ⟨1, by omega⟩ .b (grpMap φ g)) = .tri ⟨3, by omega⟩ .a g by
       simp [← he1])
   subst j; subst h
-  have he2 : φ.symm (.tri ⟨0, by omega⟩ .b (grpMap φ g)) = extNbr s ⟨3, by omega⟩ r g := by
+  have he2 : φ.symm (.tri ⟨0, by omega⟩ .b (grpMap φ g)) =
+      extNbr s ⟨3, by omega⟩ r g := by
     have := map_extNbr φ.symm hφ'; rwa [extNbr_one_a] at this
   obtain ⟨j₀, r₀, h₀, hφ₀⟩ := map_tri_exists φ.symm ⟨0, by omega⟩ .a (grpMap φ g)
   cases r with
@@ -883,15 +884,16 @@ lemma map_tri_two_b_ne_c (g : Γ)
   obtain ⟨j, r, h, hφ'⟩ := map_tri_exists φ.symm ⟨0, by omega⟩ .b (grpMap φ g)
   have ⟨hj, hh⟩ := map_tri_same_block φ.symm hφ'
     (show φ.symm (.tri ⟨0, by omega⟩ .a (grpMap φ g)) = .tri ⟨3, by omega⟩ .a g by
-      simp [← he1])
+      rw [← he1]; simp)
   subst j; subst h
-  have he2 : φ.symm (.tri ⟨1, by omega⟩ .a (grpMap φ g)) = extNbr s ⟨3, by omega⟩ r g := by
+  have he2 : φ.symm (.tri ⟨1, by omega⟩ .a (grpMap φ g)) =
+      extNbr s ⟨3, by omega⟩ r g := by
     have := map_extNbr φ.symm hφ'; rwa [extNbr_zero_b] at this
   obtain ⟨j₁, r₁, h₁, hφ₁⟩ := map_tri_exists φ.symm ⟨1, by omega⟩ .b (grpMap φ g)
   cases r with
   | a =>
     have heq : φ.symm (.tri ⟨0, by omega⟩ .a (grpMap φ g)) =
-        φ.symm (.tri ⟨0, by omega⟩ .b (grpMap φ g)) := by rw [hφ']; simp [← he1]
+        φ.symm (.tri ⟨0, by omega⟩ .b (grpMap φ g)) := by rw [hφ', ← he1]; simp
     cases φ.symm.injective heq
   | b =>
     rw [extNbr_three_b] at he2
@@ -1178,7 +1180,7 @@ cubic graph in the same universe. -/
 theorem exists_cubic_aut_mulEquiv (Γ' : Type u) [Group Γ'] [Finite Γ'] :
     ∃ (V : Type u) (_ : Fintype V) (X : _root_.SimpleGraph V),
       (∀ v, (X.neighborSet v).ncard = 3) ∧ Nonempty ((X ≃g X) ≃* Γ') := by
-  letI : Fintype Γ' := Fintype.ofFinite Γ'
+  let _ : Fintype Γ' := Fintype.ofFinite Γ'
   let e : Fin (Fintype.card Γ') ≃ Γ' := (Fintype.equivFin Γ').symm
   refine ⟨Frucht.Vert Γ' (Fintype.card Γ'), inferInstance, Frucht.fruchtGraph e,
     Frucht.fruchtGraph_ncard_neighborSet e,
