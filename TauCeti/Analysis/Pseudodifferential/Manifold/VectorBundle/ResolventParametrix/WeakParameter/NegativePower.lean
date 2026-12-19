@@ -212,57 +212,22 @@ private theorem exists_smul_eq_sum_of_hasParameterDecay
             ((e i).sectionCutoffPushforwardSchwartz (he i) (t i) (φ i)
               (((e i).symm_image_tsupport_subset_source (φ i)).trans (hE i)) u)) ∧
           r • L r hr u = ∑ i, (t i).chartCutoffSection (he i) (hE i) (θ i) (w i) := by
-  choose b hb using fun i ↦ WeakParameterSymbol.hasParameterDecay_iff.1
-    ((hC i).comp_right (WeakParameterSymbol.ofSymbol (R := R i) (d := d) (Symbol.ofSpatial
-      (fun x ↦ ψ₁ i x • ContinuousLinearMap.id ℂ V) ((ψ₁ i).contDiff.smul contDiff_const))))
+  choose b hbK hbq using fun i ↦ ((hC i).comp_right (WeakParameterSymbol.ofSymbol (R := R i)
+    (d := d) (Symbol.ofSpatial (fun x ↦ ψ₁ i x • ContinuousLinearMap.id ℂ V)
+      ((ψ₁ i).contDiff.smul contDiff_const)))).exists_quantizeSchwartzValue_eq_smul
+    (K := tsupport (ψ₁ i)) fun r x hx ξ ↦
+      WeakParameterSymbol.coefficient_toSymbol_ofSymbol_ofSpatial_comp_eq_zero_of_notMem_tsupport
+        (ψ₁ i).contDiff _ r.property hx ξ
   refine ⟨b, fun i x hx ξ r ↦ ?_, fun r hr u ↦ ?_⟩
-  · rw [hb, WeakParameterSymbol.coefficient_ofSymbol_ofSpatial_comp_eq_zero_of_notMem_tsupport
-      (ψ₁ i).contDiff _ hx, smul_zero]
+  · by_cases hr : r ∈ R i
+    · simpa using hbK i ⟨r, hr⟩ x hx ξ
+    · exact (b i).coefficient_of_notMem _ r hr
   obtain ⟨w, hw, hG⟩ := hL r hr u
   refine ⟨fun i ↦ r • w i, fun i ↦ ?_, ?_⟩
-  · -- The symbol `bᵢ(r)` is `r` times the symbol `ψ₁ᵢ Cᵢ(r)`.
-    have hcoef : ((b i).eval r).coefficient = r • (((WeakParameterSymbol.ofSymbol (Symbol.ofSpatial
-        (fun x ↦ ψ₁ i x • ContinuousLinearMap.id ℂ V) ((ψ₁ i).contDiff.smul contDiff_const))).comp
-          (C i)).toSymbol (hr i)).coefficient :=
-      funext fun q ↦ by
-        rw [WeakParameterSymbol.coefficient_eval, hb, Pi.smul_apply,
-          WeakParameterSymbol.coefficient_toSymbol]
-    funext y
-    rw [smul_apply, hw i, hcoef, quantizeSchwartzValue_smul_left]
+  · funext y
+    rw [smul_apply, hw i, (b i).eval_eq_toSymbol (hr i), hbq i ⟨r, hr i⟩, Pi.smul_apply]
   · rw [hG, Finset.smul_sum]
     exact Finset.sum_congr rfl fun i _ ↦ ((t i).chartCutoffSection_smul (he i) (hE i) _ r _).symm
-
-variable {Φ ρ₀} in
-/-- **Parametrices decaying in the parameter gain `d` orders.** If `r L u` is, for every smooth
-section `u`, the sum over the charts of the sections `tᵢ⁻¹ ((θᵢ wᵢ) ∘ eᵢ)` of the Schwartz functions
-`wᵢ = Op(Bᵢ) (φᵢ · tᵢ(u ∘ eᵢ⁻¹))`, for symbols `Bᵢ` of order `-d` with compact spatial support, then
-`-r L` satisfies the a priori estimate `H⁰(M; E) → H^d(M; E)` on smooth sections. -/
-private theorem exists_norm_sectionChartReading_neg_smul_le
-    (hΦ : ∀ x, ∑ j, (c j).cutoffPullback (hc j) (Φ j) 1 x = 1)
-    (hρΦ : ∀ j, ∀ y ∈ tsupport (Φ j), ρ₀ j ((c j).symm y) = 1) {B : ι → Symbol n V V (0 + 0 - d)}
-    (hB : ∀ i, (B i).HasCompactSpatialSupport) {r : ℂ}
-    {L : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯}
-    (hL : ∀ u : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯, ∃ w : ι → 𝓢(CoordinateSpace n, V),
-      (∀ i, ⇑(w i) = quantizeSchwartzValue (B i).coefficient
-        ((e i).sectionCutoffPushforwardSchwartz (he i) (t i) (φ i)
-          (((e i).symm_image_tsupport_subset_source (φ i)).trans (hE i)) u)) ∧
-      r • L u = ∑ i, (t i).chartCutoffSection (he i) (hE i) (θ i) (w i)) :
-    ∃ C, ∀ v, ‖sectionChartReading hc Φ s₀ ρ₀ hρ₀ b₀ d (((-r) • L) v)‖ ≤
-      C * ‖sectionChartReading hc Φ s₀ ρ₀ hρ₀ b₀ 0 v‖ := by
-  choose C _ hC using fun i ↦
-    exists_norm_sectionChartReading_chartCutoffSection_quantizeSchwartzValue_le (hc := hc)
-      (Φ := Φ) (s₀ := s₀) (hρ₀ := hρ₀) (b₀ := b₀) hΦ hρΦ (he i) (hE i) (φ i) (θ i)
-      (m := 0 + 0 - d) 0
-  refine ⟨∑ i, C i * ‖(B i).quantizeSobolev (hB i) 0‖, fun v ↦ ?_⟩
-  obtain ⟨w, hw, hG⟩ := hL v
-  rw [LinearMap.smul_apply, neg_smul, map_neg, norm_neg, hG, map_sum, Finset.sum_mul]
-  refine (norm_sum_le _ _).trans (Finset.sum_le_sum fun i _ ↦ ?_)
-  have hd : ‖sectionChartReading hc Φ s₀ ρ₀ hρ₀ b₀ d
-      ((t i).chartCutoffSection (he i) (hE i) (θ i) (w i))‖ =
-      ‖sectionChartReading hc Φ s₀ ρ₀ hρ₀ b₀ (0 - (0 + 0 - d))
-        ((t i).chartCutoffSection (he i) (hE i) (θ i) (w i))‖ := by
-    rw [show (0 : ℝ) - (0 + 0 - d) = d by ring]
-  exact hd ▸ hC i _ (hB i) v (w i) (hw i)
 
 variable {Φ ρ₀} in
 /-- **The resolvent parametrix on smooth sections.** For a spectral parameter `z` whose reciprocal
@@ -280,11 +245,15 @@ theorem sectionChartSobolevResolventParametrix_toSectionChartSobolevSpace
   obtain ⟨b, hbK, hb⟩ := exists_smul_eq_sum_of_hasParameterDecay he hE φ ψ₁ θ
     (fun i ↦ WeakParameterSymbol.hasParameterDecay_rightNormalizedResolventParametrix (hp i) N) _
     (exists_sectionPatchedRightNormalizedResolventParametrix_eq_sum he hE φ ψ₁ θ hp N)
+  obtain ⟨C, hC⟩ := exists_norm_sectionChartReading_sum_chartCutoffSection_toSymbol_le
+    (hρ₀ := hρ₀) (b₀ := b₀) hΦ hρΦ he hE φ θ b
+    (fun i r x hx ξ ↦ by rw [WeakParameterSymbol.coefficient_toSymbol, hbK i x hx]) 0
   rw [sectionChartSobolevResolventParametrix, dite_eq_left hz]
-  exact LinearMap.rangeClosureExtension_toRangeClosure
-    (exists_norm_sectionChartReading_neg_smul_le hc s₀ hρ₀ b₀ he hE φ θ hΦ hρΦ
-      (fun i ↦ (b i).hasCompactSpatialSupport_eval (ψ₁ i).hasCompactSupport.isCompact (hbK i) _)
-      (hb z⁻¹ hz)) u
+  refine LinearMap.rangeClosureExtension_toRangeClosure ⟨C, fun v ↦ ?_⟩ u
+  obtain ⟨w, hw, hG⟩ := hb z⁻¹ hz v
+  have h := hC z⁻¹ hz v w fun i ↦ by rw [hw i, (b i).eval_eq_toSymbol (hz i)]
+  rwa [LinearMap.smul_apply, neg_smul, map_neg, norm_neg, hG,
+    ← show (0 : ℝ) - (0 + 0 - d) = d by ring]
 
 variable {Φ ρ₀} in
 /-- **Differences of two parametrices.** Suppose that on smooth sections, the operators
