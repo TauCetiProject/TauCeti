@@ -14,23 +14,25 @@ import Mathlib.MeasureTheory.Function.LpSeminorm.CompareExp
 import TauCeti.Analysis.Normed.Module.Ball.Retraction.ContinuousMap
 import TauCeti.Analysis.SpecialFunctions.Pow.Integral
 import TauCeti.Analysis.SumIntegralComparisons
+import TauCeti.Topology.Instances.ENNReal
 
 /-!
 # Lorentz domination and mixed domination of operators on `C(K)`
 
-For `1 ≤ q < ∞` and a measure `μ`, the *tail integral* of a function `u ≥ 0`,
+For `1 ≤ q < ∞` and a measure `μ`, the *tail integral* of an a.e. measurable function `u ≥ 0`,
 `D_q(u) = ∫₀^∞ μ {u > t} ^ (1 / q) dt`, is the normalized Lorentz gauge `‖u‖_{q, 1} / q`. By
 Hölder's inequality on the interval `(0, ‖u‖_∞]`, outside which the distribution function
 vanishes, it is dominated by the *mixed norm* `‖u‖₁ ^ (1 / q) ‖u‖_∞ ^ (1 - 1 / q)`
 (`TauCeti.setLIntegral_measure_rpow_le_lintegral_rpow_mul_essSup_rpow`). The two are not
-comparable in the other direction, but for operators on continuous functions they give the same
-estimates. For a bounded operator `T : C(K, E) → X` on a compact space and a constant `C`, the
-estimates
+comparable in the other direction in general when `q > 1`; at `q = 1` they coincide. For operators
+on continuous functions they give the same estimates. For a bounded operator `T : C(K, E) → X`
+on a compact space and a constant `C`, the estimates
 
 * `‖T f‖ ≤ C D_q(‖f‖)` for every continuous `f`, and
 * `‖T f‖ ≤ C ‖f‖₁ ^ (1 / q) ‖f‖_∞ ^ (1 - 1 / q)` for every continuous `f`,
 
-with `L¹` taken against `μ` and `‖f‖_∞` the supremum norm, are equivalent
+with `L¹` taken against `μ` and `‖f‖_∞` the supremum norm, are equivalent when the measurable
+structure on `K` makes open sets measurable
 (`ContinuousLinearMap.forall_eNorm_apply_le_mul_setLIntegral_iff`). For the converse, cut `f` at
 the heights `j h` by radial retractions. The layer of `f` between `j h` and `(j + 1) h` is
 continuous, has supremum norm at most `h` and `L¹` norm at most `h μ {‖f‖ > j h}`. The mixed
@@ -111,8 +113,8 @@ theorem setLIntegral_measure_rpow_le_lintegral_rpow_mul_essSup_rpow {u : α → 
   have hmeas : AEStronglyMeasurable (fun t ↦ φ t ^ (1 / q)) (volume.restrict (Ioc 0 M.toReal)) :=
     ((Antitone.measurable fun _ _ hst ↦ measure_mono fun _ hx ↦
       (ENNReal.ofReal_le_ofReal hst).trans_lt hx).pow_const _).aestronglyMeasurable
-  have hHolder := eLpNorm_le_eLpNorm_mul_rpow_measure_univ
-    (show (1 : ℝ≥0∞) ≤ ENNReal.ofReal q by simpa using hq) hmeas
+  have hHolder := eLpNorm_le_eLpNorm_mul_rpow_measure_univ (p := 1) (q := ENNReal.ofReal q)
+    (by simpa using hq) hmeas
   simp only [eLpNorm_one_eq_lintegral_eNorm hmeas, eLpNorm_eq_lintegral_rpow_eNorm_toReal
       (by simpa using hq0) ENNReal.ofReal_ne_top hmeas, ENNReal.toReal_ofReal hq0.le,
     Measure.restrict_apply_univ, Real.volume_Ioc, sub_zero, ENNReal.ofReal_toReal hM,
@@ -131,7 +133,7 @@ namespace ContinuousLinearMap
 open ContinuousMap (radialRetraction eNorm_radialRetraction_le
   eNorm_radialRetraction_sub_radialRetraction_apply_le)
 
-variable {K E 𝕜 X : Type*} [TopologicalSpace K] [CompactSpace K] [NormedAddCommGroup E]
+variable {K E 𝕜 X : Type*} [TopologicalSpace K] [CompactSpace K] [SeminormedAddCommGroup E]
   [NormedSpace ℝ E] [MeasurableSpace K] [NontriviallyNormedField 𝕜] [NormedSpace 𝕜 E]
   [SeminormedAddCommGroup X] [NormedSpace 𝕜 X]
 
@@ -173,17 +175,21 @@ private theorem eNorm_apply_le_add_of_forall_le (T : C(K, E) →L[𝕜] X) {μ :
     (f : C(K, E)) {h : ℝ≥0} (hh : 0 < h) :
     ‖T f‖ₑ ≤ ‖T‖ₑ * h +
       C * ∫⁻ t in Ioi (0 : ℝ), μ {x | ENNReal.ofReal t < ‖f x‖ₑ} ^ (1 / q) := by
-  -- The retractions of `f` at the heights `(j + 1) h`; the last one is `f` itself.
+  -- The last retraction agrees with `f` up to seminorm zero, which `T` preserves.
   set F : ℕ → C(K, E) := fun j ↦ radialRetraction ((j + 1) * h) f
   set n := ⌈‖f‖ / h⌉₊
-  have hFn : F n = f := by
-    ext x
-    rw [ContinuousMap.radialRetraction_apply]
-    refine TauCeti.radialRetraction_of_norm_le ((f.norm_coe_le_norm x).trans ?_)
-    have := Nat.le_ceil (‖f‖ / (h : ℝ))
-    rw [div_le_iff₀ (NNReal.coe_pos.2 hh)] at this
-    push_cast
-    nlinarith [(NNReal.coe_nonneg h)]
+  have hFn : Inseparable f (F n) := by
+    rw [Metric.inseparable_iff, dist_eq_norm, ContinuousMap.norm_eq_iSup_norm]
+    have hx (x : K) : ‖(f - F n) x‖ = 0 := by
+      rw [sub_apply, ContinuousMap.radialRetraction_apply,
+        TauCeti.norm_sub_radialRetraction (NNReal.coe_nonneg _),
+        max_eq_right (sub_nonpos.2 ((f.norm_coe_le_norm x).trans ?_))]
+      have := Nat.le_ceil (‖f‖ / (h : ℝ))
+      rw [div_le_iff₀ (NNReal.coe_pos.2 hh)] at this
+      push_cast
+      nlinarith [NNReal.coe_nonneg h]
+    simp only [sub_apply] at hx
+    simp [hx]
   have hlayer (j : ℕ) : ‖T (F (j + 1) - F j)‖ₑ ≤
       C * (ENNReal.ofReal h * μ {x | ENNReal.ofReal ((j + 1) * h) < ‖f x‖ₑ} ^ (1 / q)) := by
     have hle : ((j + 1 : ℝ≥0) * h) ≤ (((j + 1 : ℕ) : ℝ≥0) + 1) * h := by
@@ -197,7 +203,8 @@ private theorem eNorm_apply_le_add_of_forall_le (T : C(K, E) →L[𝕜] X) {μ :
       ← ENNReal.ofReal_coe_nnreal (p := (j + 1) * h)]
     simp
   calc ‖T f‖ₑ = ‖T (F 0) + ∑ j ∈ Finset.range n, T (F (j + 1) - F j)‖ₑ := by
-        rw [← map_sum, Finset.sum_range_sub, ← map_add, add_sub_cancel, hFn]
+        rw [← map_sum, Finset.sum_range_sub, ← map_add, add_sub_cancel]
+        exact (hFn.map T.continuous).eNorm_eq_eNorm
     _ ≤ ‖T (F 0)‖ₑ + ∑ j ∈ Finset.range n, ‖T (F (j + 1) - F j)‖ₑ :=
         (eNorm_add_le _ _).trans (by gcongr; exact eNorm_sum_le _ _)
     _ ≤ ‖T‖ₑ * h + C * ∑' j : ℕ,
@@ -220,23 +227,16 @@ private theorem eNorm_apply_le_add_of_forall_le (T : C(K, E) →L[𝕜] X) {μ :
 on a compact space, `μ` a measure on `K`, `1 ≤ q` and `C ∈ [0, ∞]`. If
 `‖T g‖ ≤ C ‖g‖₁ ^ (1 / q) ‖g‖_∞ ^ (1 - 1 / q)` for every continuous `g`, with `L¹` taken against
 `μ` and `‖g‖_∞` the supremum norm, then `‖T f‖ ≤ C ∫₀^∞ μ {‖f‖ > t} ^ (1 / q) dt` for every
-continuous `f`. The right side is `C ‖f‖_{q, 1} / q`. -/
+continuous `f`. When `f` is a.e. strongly measurable with respect to `μ`, the right side is
+`C ‖f‖_{q, 1} / q`. -/
 theorem eNorm_apply_le_mul_setLIntegral_of_forall_le (T : C(K, E) →L[𝕜] X) (μ : Measure K)
     {q : ℝ} (hq : 1 ≤ q) {C : ℝ≥0∞}
     (hT : ∀ g : C(K, E), ‖T g‖ₑ ≤ C * (∫⁻ x, ‖g x‖ₑ ∂μ) ^ (1 / q) * ‖g‖ₑ ^ (1 - 1 / q))
     (f : C(K, E)) :
     ‖T f‖ₑ ≤ C * ∫⁻ t in Ioi (0 : ℝ), μ {x | ENNReal.ofReal t < ‖f x‖ₑ} ^ (1 / q) := by
-  refine ENNReal.le_of_forall_pos_le_add fun ε hε _ ↦ ?_
-  -- Choose the step so small that the lowest layer costs at most `ε`.
-  have hpos : 0 < ‖T‖₊ + 1 := by positivity
-  refine (eNorm_apply_le_add_of_forall_le T hq hT f (div_pos hε hpos)).trans ?_
-  rw [add_comm]
-  gcongr
-  rw [eNorm_eq_nnNorm, ← ENNReal.coe_mul, ENNReal.coe_le_coe, mul_div_assoc']
-  refine div_le_of_le_mul₀ hpos.le zero_le ?_
-  rw [mul_comm]
-  gcongr
-  exact le_add_of_nonneg_right zero_le_one
+  refine ENNReal.le_of_forall_pos_le_add_ofReal_mul (C := ‖T‖ₑ) eNorm_ne_top fun ε hε ↦ ?_
+  simpa [ENNReal.ofReal, add_comm, mul_comm] using
+    eNorm_apply_le_add_of_forall_le T hq hT f (Real.toNNReal_pos.mpr hε)
 
 /-- **Lorentz domination and mixed domination are equivalent** for a bounded operator
 `T : C(K, E) → X` on a compact space. For a measure `μ` on `K`, `1 ≤ q` and `C ∈ [0, ∞]`, the

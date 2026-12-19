@@ -354,20 +354,6 @@ theorem radialRetraction_min_norm (r : ℝ) (x : E) :
         radialRetraction_of_norm_pos_of_norm_le h0 h]
 
 /-- For nonnegative radii `s ≤ r`, the radial retractions of `x` at `r` and at `s` differ by a
-vector of norm at most `min ‖x‖ r`: the difference is the part of `x` between the heights `s`
-and `r`. -/
-theorem norm_radialRetraction_sub_radialRetraction_le {s : ℝ} (hs : 0 ≤ s) (hsr : s ≤ r)
-    (x : E) : ‖radialRetraction r x - radialRetraction s x‖ ≤ min ‖x‖ r := by
-  have h1 : min 1 (s / ‖x‖) ≤ min 1 (r / ‖x‖) :=
-    min_le_min_left _ (div_le_div_of_nonneg_right hsr (norm_nonneg x))
-  have h0 : 0 ≤ min 1 (s / ‖x‖) := le_min zero_le_one (div_nonneg hs (norm_nonneg x))
-  rw [← norm_radialRetraction (hs.trans hsr) x, radialRetraction_def, radialRetraction_def,
-    ← sub_smul, norm_smul, norm_smul, Real.norm_of_nonneg (sub_nonneg.2 h1),
-    Real.norm_of_nonneg (h0.trans h1)]
-  gcongr
-  linarith
-
-/-- For nonnegative radii `s ≤ r`, the radial retractions of `x` at `r` and at `s` differ by a
 vector of norm exactly `min ‖x‖ r - min ‖x‖ s`: the part of `x` between the heights `s` and
 `r`. -/
 theorem norm_radialRetraction_sub_radialRetraction {s : ℝ} (hs : 0 ≤ s) (hsr : s ≤ r)
@@ -379,6 +365,14 @@ theorem norm_radialRetraction_sub_radialRetraction {s : ℝ} (hs : 0 ≤ s) (hsr
       Real.norm_of_nonneg (le_min zero_le_one (div_nonneg ht (norm_nonneg x)))]
   rw [radialRetraction_def, radialRetraction_def, ← sub_smul, norm_smul,
     Real.norm_of_nonneg (sub_nonneg.2 h1), sub_mul, hscale (hs.trans hsr), hscale hs]
+
+/-- For nonnegative radii `s ≤ r`, the radial retractions of `x` at `r` and at `s` differ by a
+vector of norm at most `min ‖x‖ r`: the difference is the part of `x` between the heights `s`
+and `r`. -/
+theorem norm_radialRetraction_sub_radialRetraction_le {s : ℝ} (hs : 0 ≤ s) (hsr : s ≤ r)
+    (x : E) : ‖radialRetraction r x - radialRetraction s x‖ ≤ min ‖x‖ r := by
+  rw [norm_radialRetraction_sub_radialRetraction hs hsr]
+  exact sub_le_self _ (le_min (norm_nonneg x) hs)
 
 /-- The centred radial retraction takes values in its closed ball. -/
 theorem centeredRadialRetraction_mem_closedBall {x₀ : E} (hr : 0 ≤ r) (x : E) :
