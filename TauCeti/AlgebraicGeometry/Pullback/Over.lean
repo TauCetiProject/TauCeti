@@ -38,6 +38,8 @@ relative smooth dimension, and geometric connectedness from `f`.
   morphism of schemes preserves `LocallyOfFiniteType` on structure morphisms in `Over`.
 * `TauCeti.AlgebraicGeometry.compactSpace_over_pullback_obj_left`: base change along a
   quasi-compact morphism of schemes preserves `CompactSpace` on underlying schemes in `Over`.
+* The scoped diagram-object instances transfer compactness and quasi-separatedness to the
+  underlying diagrams of slice schemes, including after base change.
 * `Over.Hom.pullbackMapLeftIsoMorphismRestrict` compares base change along an open immersion
   with restriction via `Scheme.Hom.morphismRestrictArrowIso`.
 * `Over.Hom.isIso_pullback_map_iff_of_isOpenImmersion` applies this comparison to isomorphisms.
@@ -206,6 +208,39 @@ instance compactSpace_over_pullback_obj_left {S S' : Scheme.{u}} (f : S' ⟶ S) 
     CompactSpace ((Over.pullback f).obj Y).left := by
   dsimp only [Over.pullback, Over.mk_left]
   exact QuasiCompact.compactSpace_of_compactSpace (pullback.fst Y.hom f)
+
+/-- Base change along a quasi-separated morphism preserves quasi-separatedness of the
+underlying scheme of an object of the slice. -/
+instance quasiSeparatedSpace_over_pullback_obj_left {S S' : Scheme.{u}}
+    (f : S' ⟶ S) [QuasiSeparated f] (Y : Over S) [QuasiSeparatedSpace Y.left] :
+    QuasiSeparatedSpace ((Over.pullback f).obj Y).left := by
+  dsimp only [Over.pullback, Over.mk_left]
+  exact quasiSeparatedSpace_of_quasiSeparated (pullback.fst Y.hom f)
+
+/-- Forgetting the structure morphisms preserves compactness at a stage of a slice diagram. -/
+scoped instance compactSpace_comp_over_forget_obj {I : Type*} [Category I] {S : Scheme.{u}}
+    (D : I ⥤ Over S) (i : I) [CompactSpace (D.obj i).left] :
+    CompactSpace ((D ⋙ Over.forget S).obj i) :=
+  inferInstanceAs (CompactSpace (D.obj i).left)
+
+/-- Forgetting the structure morphisms preserves quasi-separatedness at a stage. -/
+scoped instance quasiSeparatedSpace_comp_over_forget_obj {I : Type*} [Category I] {S : Scheme.{u}}
+    (D : I ⥤ Over S) (i : I) [QuasiSeparatedSpace (D.obj i).left] :
+    QuasiSeparatedSpace ((D ⋙ Over.forget S).obj i) :=
+  inferInstanceAs (QuasiSeparatedSpace (D.obj i).left)
+
+/-- Base change by a quasi-compact morphism preserves compactness at a stage. -/
+scoped instance compactSpace_comp_over_pullback_forget_obj {I : Type*} [Category I]
+    {S X : Scheme.{u}} (f : X ⟶ S) [QuasiCompact f] (D : I ⥤ Over S) (i : I)
+    [CompactSpace (D.obj i).left] : CompactSpace ((D ⋙ Over.pullback f ⋙ Over.forget X).obj i) :=
+  compactSpace_over_pullback_obj_left f (D.obj i)
+
+/-- Base change by a quasi-separated morphism preserves quasi-separatedness at a stage. -/
+scoped instance quasiSeparatedSpace_comp_over_pullback_forget_obj {I : Type*} [Category I]
+    {S X : Scheme.{u}} (f : X ⟶ S) [QuasiSeparated f] (D : I ⥤ Over S) (i : I)
+    [QuasiSeparatedSpace (D.obj i).left] :
+    QuasiSeparatedSpace ((D ⋙ Over.pullback f ⋙ Over.forget X).obj i) :=
+  quasiSeparatedSpace_over_pullback_obj_left f (D.obj i)
 
 end AlgebraicGeometry
 
