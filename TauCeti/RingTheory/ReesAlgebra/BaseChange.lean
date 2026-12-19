@@ -320,9 +320,14 @@ private theorem coeff_idealOfVarsTruncPow {A σ : Type*} [CommRing A] (n : ℕ)
     LinearEquiv.apply_symm_apply, Submodule.subtype_apply, Finsupp.restrictDom_apply,
     Finsupp.filter_apply, Set.mem_ofPred_eq]
 
+private noncomputable def rawReesSum (A σ : Type*) [CommRing A] :
+    (MvPolynomial σ A)[X] →ₗ[A] (MvPolynomial σ A)[X] :=
+  Polynomial.lsum fun m ↦ (Polynomial.monomial m).restrictScalars A ∘ₗ idealOfVarsTruncPow A σ m
+
 private lemma coeff_rawReesSum {A σ : Type*} [CommRing A] (f : (MvPolynomial σ A)[X]) (n : ℕ) :
-    (f.sum fun m c ↦ Polynomial.monomial m (idealOfVarsTruncPow A σ m c)).coeff n =
-      idealOfVarsTruncPow A σ n (f.coeff n) := by
+    (rawReesSum A σ f).coeff n = idealOfVarsTruncPow A σ n (f.coeff n) := by
+  -- Evaluate Polynomial.lsum before restricting the codomain to the Rees algebra.
+  change (f.sum fun m c ↦ Polynomial.monomial m (idealOfVarsTruncPow A σ m c)).coeff n = _
   rw [Polynomial.coeff_sum, Polynomial.sum_def]
   simp only [Polynomial.coeff_monomial, Finsupp.single_apply, Finset.sum_ite_eq]
   split_ifs with hn
@@ -332,22 +337,24 @@ private lemma coeff_rawReesSum {A σ : Type*} [CommRing A] (f : (MvPolynomial σ
 private noncomputable def idealOfVarsReesRetraction (A σ : Type*) [CommRing A] :
     (MvPolynomial σ A)[X] →ₗ[A] reesAlgebra (MvPolynomial.idealOfVars σ A) :=
   LinearMap.codRestrict ((reesAlgebra (MvPolynomial.idealOfVars σ A)).toSubmodule.restrictScalars A)
-    (Polynomial.lsum fun m ↦ (Polynomial.monomial m).restrictScalars A ∘ₗ
-      idealOfVarsTruncPow A σ m) fun f ↦ by
-    -- Mathlib has no Polynomial.lsum_apply lemma, so evaluate the linear sum by definition.
-    change (f.sum fun m c ↦ Polynomial.monomial m (idealOfVarsTruncPow A σ m c)) ∈
-      reesAlgebra (MvPolynomial.idealOfVars σ A)
-    rw [mem_reesAlgebra_iff]
+    (rawReesSum A σ) fun f ↦ by
+    rw [Submodule.restrictScalars_mem, Subalgebra.mem_toSubmodule, mem_reesAlgebra_iff]
     intro n
     rw [coeff_rawReesSum, MvPolynomial.mem_pow_idealOfVars_iff']
     intro d hd
     simp only [coeff_idealOfVarsTruncPow, ite_eq_right (Nat.not_le.mpr hd)]
 
+private lemma idealOfVarsReesRetraction_coe {A σ : Type*} [CommRing A]
+    (f : (MvPolynomial σ A)[X]) :
+    (idealOfVarsReesRetraction A σ f : (MvPolynomial σ A)[X]) = rawReesSum A σ f :=
+  -- Coercion forgets the membership proof supplied to LinearMap.codRestrict.
+  rfl
+
 private lemma idealOfVarsReesRetraction_coe_coeff {A σ : Type*} [CommRing A]
     (f : (MvPolynomial σ A)[X]) (n : ℕ) :
     (idealOfVarsReesRetraction A σ f : (MvPolynomial σ A)[X]).coeff n =
-      idealOfVarsTruncPow A σ n (f.coeff n) :=
-  coeff_rawReesSum f n
+      idealOfVarsTruncPow A σ n (f.coeff n) := by
+  rw [idealOfVarsReesRetraction_coe, coeff_rawReesSum]
 
 /-- If `P'` is the base change of `MvPolynomial σ A` along `A → A'`, for example
 `MvPolynomial σ A'`, then the Rees comparison for the ideal of the origin is injective

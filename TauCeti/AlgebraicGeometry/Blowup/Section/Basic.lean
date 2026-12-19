@@ -108,12 +108,11 @@ private lemma exists_affineOpen_etale_mvPolynomial_ker_eq {d : ℕ} (hs : s ≫ 
     (s.ker.map_ideal_basicOpen V r).symm
   rw [hmap_open, ker_ideal_eq_ker_appLE s V.property hsV]
   refine (Ideal.map_eq_map_of_isUnit_of_smul_le (algebraMap Γ(X, V) Γ(X, V'))
+    (K := RingHom.ker (s.appLE V.val W.val hsV.ge).hom)
     (IsLocalization.Away.algebraMap_isUnit r) hle ?_).trans (Ideal.map_map _ _)
-  change _ ≤ (RingHom.ker (s.appLE V.val W.val hsV.ge).hom).map (algebraMap Γ(X, V) Γ(X, V'))
   rw [← ker_ideal_eq_ker_appLE s V.property hsV, ← hmap_open,
-    ker_ideal_eq_ker_appLE s V'.property hsV', Ideal.map_map, Ideal.map_le_iff_le_comap]
-  change _ ≤ Ideal.comap ((s.appLE V'.val W.val hsV'.ge).hom.comp
-    ((algebraMap Γ(X, V) Γ(X, V')).comp g.toRingHom)) ⊥
+    ker_ideal_eq_ker_appLE s V'.property hsV', Ideal.map_map, Ideal.map_le_iff_le_comap,
+    RingHom.ker_eq_comap_bot, Ideal.comap_comap]
   rw [MvPolynomial.idealOfVars, Ideal.span_le]; rintro _ ⟨i, rfl⟩
   exact (congrArg (fun ψ : Γ(X, V) ⟶ Γ(S, W) ↦ ψ.hom (g (MvPolynomial.X i)))
     (Scheme.Hom.map_appLE s hsV'.ge (homOfLE hleV).op)).trans (hgX i)
