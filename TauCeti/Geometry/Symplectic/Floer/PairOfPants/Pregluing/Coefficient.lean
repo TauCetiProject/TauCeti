@@ -501,43 +501,35 @@ theorem memLp_endModelRotation_and_floerJetCoeff_of_contDiff (ω : SymplecticFor
       (continuous_endUnitTangent q)).aestronglyMeasurable
   · linarith [hJb ζ]
 
-/-- **Exponential bounds on `[0, 1]` give uniform convergence.** If `U = u ∘ φ'_q` and `v`, of
-period one in `t`, converge to the orbit `x` in `C¹` at the exponential rate `κ > 0` on
-`t ∈ [0, 1]`, as `s → ∞` and `s → -∞` respectively, then they and their derivatives converge
-uniformly in `t ∈ ℝ`. -/
-theorem tendstoUniformly_positiveEndChart_and_cylinder_of_exp_bounds (ω : SymplecticForm V)
-    {H : Puncture → ℝ → V → ℝ} (hH : ∀ q, Periodic (H q) 1) {q : Puncture} {x : ℝ → V}
-    (hxp : Periodic x 1) {u v : ℝ × ℝ → V} (hvp : ∀ s, Periodic (fun t ↦ v (s, t)) 1)
+/-- **Exponential bounds on `[0, 1]` give uniform convergence.** If maps `U` and `v` of period one
+in `t` converge in `C¹` to an orbit `x` of a Hamiltonian `H` of period one, at the exponential rate
+`κ > 0` on `t ∈ [0, 1]`, as `s → ∞` and `s → -∞` respectively, then they and their derivatives
+converge uniformly in `t ∈ ℝ`. Typically `U` is a map read in an end chart, such as `u ∘ φ'_q`. -/
+theorem tendstoUniformly_and_cylinder_of_exp_bounds (ω : SymplecticForm V)
+    {H : ℝ → V → ℝ} (hH : Periodic H 1) {x : ℝ → V} (hxp : Periodic x 1) {U v : ℝ × ℝ → V}
+    (hUp : ∀ s, Periodic (fun t ↦ U (s, t)) 1) (hvp : ∀ s, Periodic (fun t ↦ v (s, t)) 1)
     {C κ : ℝ} (hκ : 0 < κ)
-    (hux' : ∀ᶠ s in atTop, ∀ t ∈ Icc (0 : ℝ) 1,
-      ‖(u ∘ positiveEndChart q) (s, t) - x t‖ ≤ C * Real.exp (-(κ * s)))
-    (hdux' : ∀ᶠ s in atTop, ∀ t ∈ Icc (0 : ℝ) 1,
-      ‖fderiv ℝ (u ∘ positiveEndChart q) (s, t) - (snd ℝ ℝ ℝ).smulRight
-        (ω.hamiltonianVectorField (positiveEndHamiltonian H q t) (x t))‖ ≤
-          C * Real.exp (-(κ * s)))
+    (hUx' : ∀ᶠ s in atTop, ∀ t ∈ Icc (0 : ℝ) 1, ‖U (s, t) - x t‖ ≤ C * Real.exp (-(κ * s)))
+    (hdUx' : ∀ᶠ s in atTop, ∀ t ∈ Icc (0 : ℝ) 1,
+      ‖fderiv ℝ U (s, t) - (snd ℝ ℝ ℝ).smulRight (ω.hamiltonianVectorField (H t) (x t))‖ ≤
+        C * Real.exp (-(κ * s)))
     (hvx' : ∀ᶠ s in atBot, ∀ t ∈ Icc (0 : ℝ) 1, ‖v (s, t) - x t‖ ≤ C * Real.exp (κ * s))
     (hdvx' : ∀ᶠ s in atBot, ∀ t ∈ Icc (0 : ℝ) 1,
-      ‖fderiv ℝ v (s, t) - (snd ℝ ℝ ℝ).smulRight
-        (ω.hamiltonianVectorField (positiveEndHamiltonian H q t) (x t))‖ ≤ C * Real.exp (κ * s)) :
-    TendstoUniformly (fun s t ↦ (u ∘ positiveEndChart q) (s, t)) x atTop ∧
-      TendstoUniformly (fun s t ↦ fderiv ℝ (u ∘ positiveEndChart q) (s, t))
-        (fun t ↦ (snd ℝ ℝ ℝ).smulRight
-          (ω.hamiltonianVectorField (positiveEndHamiltonian H q t) (x t))) atTop ∧
+      ‖fderiv ℝ v (s, t) - (snd ℝ ℝ ℝ).smulRight (ω.hamiltonianVectorField (H t) (x t))‖ ≤
+        C * Real.exp (κ * s)) :
+    TendstoUniformly (fun s t ↦ U (s, t)) x atTop ∧
+      TendstoUniformly (fun s t ↦ fderiv ℝ U (s, t))
+        (fun t ↦ (snd ℝ ℝ ℝ).smulRight (ω.hamiltonianVectorField (H t) (x t))) atTop ∧
       TendstoUniformly (fun s t ↦ v (s, t)) x atBot ∧
       TendstoUniformly (fun s t ↦ fderiv ℝ v (s, t))
-        (fun t ↦ (snd ℝ ℝ ℝ).smulRight
-          (ω.hamiltonianVectorField (positiveEndHamiltonian H q t) (x t))) atBot := by
-  have hH'p : Periodic (positiveEndHamiltonian H q) 1 := periodic_positiveEndHamiltonian (hH q)
-  have hgp : Periodic (fun t ↦ (snd ℝ ℝ ℝ).smulRight
-      (ω.hamiltonianVectorField (positiveEndHamiltonian H q t) (x t))) 1 := fun t ↦ by
-    simp only [hH'p t, hxp t]
-  have hUp : ∀ s, Periodic (fun t ↦ (u ∘ positiveEndChart q) (s, t)) 1 := fun s t ↦ by
-    simp only [Function.comp_apply, positiveEndChart_add_one]
+        (fun t ↦ (snd ℝ ℝ ℝ).smulRight (ω.hamiltonianVectorField (H t) (x t))) atBot := by
+  have hgp : Periodic (fun t ↦ (snd ℝ ℝ ℝ).smulRight (ω.hamiltonianVectorField (H t) (x t))) 1 :=
+    fun t ↦ by simp only [hH t, hxp t]
   have hctop := Real.tendsto_const_mul_exp_neg_mul_atTop C hκ
   have hcbot := Real.tendsto_const_mul_exp_mul_atBot C hκ
-  exact ⟨Periodic.tendstoUniformly_of_forall_mem_Icc_norm_sub_le one_pos hUp hxp hctop hux',
+  exact ⟨Periodic.tendstoUniformly_of_forall_mem_Icc_norm_sub_le one_pos hUp hxp hctop hUx',
     Periodic.tendstoUniformly_of_forall_mem_Icc_norm_sub_le one_pos
-      (fderiv_add_snd_of_periodic_snd hUp) hgp hctop hdux',
+      (fderiv_add_snd_of_periodic_snd hUp) hgp hctop hdUx',
     Periodic.tendstoUniformly_of_forall_mem_Icc_norm_sub_le one_pos hvp hxp hcbot hvx',
     Periodic.tendstoUniformly_of_forall_mem_Icc_norm_sub_le one_pos
       (fderiv_add_snd_of_periodic_snd hvp) hgp hcbot hdvx'⟩
@@ -721,6 +713,64 @@ theorem exists_jetOperator_smul_endModelRotation_comp_floerJetCoeff_comp_eq_id
         one_smul, endModelRotation_comp_endModelRotation_neg])
     (by rwa [floerSobolevOperator_def] at hQv)⟩
 
+/-- **The glued coefficient field on a domain, from pointwise closeness.** Let `ρ` be a weight on a
+set `U` of the plane, let `(J, K_s, K_t)` be `C²` data on `U`, let the map `w` be `C¹` on `U`, let
+`M` be essentially bounded by `B_M` on `U`, and let `S` be a function on `U`. Suppose that at
+almost every point `z` of `U` the coefficient field for `ρ` of `(J, K_s, K_t)` along `w` is within
+`2 (min δ 1 / 2)` of `M z` if `S z < R`, and has norm at most `2 (B_N + min δ 1 / 2)` if
+`S z ≥ R`, and that `T` is within `min δ 1 / 2` of `N(s - 2R, t)` at every point `(s, t)` with
+`s ≥ R` and `t ∈ [0, 1]`. Then the coefficient field along `w` is essentially bounded on `U` by
+`max (B_M + 1) (2 (B_N + 1))` and within `δ` of `M` where `S < R`, and `T` is within `δ` of
+`N(s - 2R, t)` beyond `R` almost everywhere on the strip. Each end at which a map is pre-glued
+supplies the pointwise estimates, with `S` the coordinate of the end along it. -/
+theorem memLp_and_ae_floerConformalJetCoeff_of_ae_norm_le (ω : SymplecticForm V)
+    {U : Set (ℝ × ℝ)} {ρ : ℝ × ℝ → ℝ} (hρ : ConformalSobolev.IsWeight U ρ)
+    {J : ℝ × ℝ → V → AlmostComplexStructure V}
+    (hJ : ∀ z ∈ U, ∀ y, ContDiffAt ℝ 1
+      (fun p : (ℝ × ℝ) × V ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap) (z, y))
+    {Ks Kt : ℝ × ℝ → V → ℝ} (hKs : ∀ z ∈ U, ∀ y, ContDiffAt ℝ 2 (uncurry Ks) (z, y))
+    (hKt : ∀ z ∈ U, ∀ y, ContDiffAt ℝ 2 (uncurry Kt) (z, y)) {w : ℝ × ℝ → V}
+    (hw : ContDiffOn ℝ 1 w U) {M : ℝ × ℝ → V × V × V →L[ℝ] V} {BM : ℝ}
+    (hMae : ∀ᵐ z ∂volume.restrict U, ‖M z‖ ≤ BM) {S : ℝ × ℝ → ℝ} {R BN δ : ℝ}
+    (hpt : ∀ᵐ z ∂volume.restrict U,
+      (S z < R → ‖ω.floerConformalJetCoeff ρ
+          (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt w z - M z‖ ≤
+            2 * (min δ 1 / 2)) ∧
+      (R ≤ S z → ‖ω.floerConformalJetCoeff ρ
+          (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt w z‖ ≤
+            2 * (BN + min δ 1 / 2)))
+    {T N : ℝ × ℝ → V × V × V →L[ℝ] V}
+    (hT : ∀ ζ : ℝ × ℝ, R ≤ ζ.1 → ζ.2 ∈ Icc (0 : ℝ) 1 →
+      ‖T ζ - N (ζ.1 - 2 * R, ζ.2)‖ ≤ min δ 1 / 2) :
+    MemLp (ω.floerConformalJetCoeff ρ
+        (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt w) ∞ (volume.restrict U) ∧
+    (∀ᵐ z ∂volume.restrict U, ‖ω.floerConformalJetCoeff ρ
+        (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt w z‖ ≤
+          max (BM + 1) (2 * (BN + 1))) ∧
+    (∀ᵐ z ∂volume.restrict U, S z < R →
+      ‖ω.floerConformalJetCoeff ρ
+          (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt w z - M z‖ ≤ δ) ∧
+    (∀ᵐ ζ ∂StripSobolev.stripMeasure, R ≤ ζ.1 → ‖T ζ - N (ζ.1 - 2 * R, ζ.2)‖ ≤ δ) := by
+  have hδ : 0 ≤ min δ 1 / 2 := (norm_nonneg _).trans (hT (R, 0) le_rfl ⟨le_rfl, zero_le_one⟩)
+  -- The coefficient field along `w` is continuous on `U`, and bounded.
+  have hM'B : ∀ᵐ z ∂volume.restrict U, ‖ω.floerConformalJetCoeff ρ
+      (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt w z‖ ≤
+        max (BM + 1) (2 * (BN + 1)) := by
+    filter_upwards [hMae, hpt] with z hMz hz
+    rcases lt_or_ge (S z) R with h | h
+    · refine le_max_of_le_left ?_
+      linarith [norm_le_norm_add_norm_sub' (ω.floerConformalJetCoeff ρ
+        (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt w z) (M z),
+        hz.1 h, min_le_right δ 1]
+    · exact le_max_of_le_right ((hz.2 h).trans (by linarith [min_le_right δ 1]))
+  have hM'c := ω.continuousOn_floerConformalJetCoeff hρ
+    (J := fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) (Ks := Ks) (Kt := Kt) (u := w)
+    (fun z hz ↦ hJ z hz _) (fun z hz ↦ hKs z hz _) (fun z hz ↦ hKt z hz _) hw
+  exact ⟨memLp_top_of_bound (hM'c.aestronglyMeasurable hρ.isOpen.measurableSet) _ hM'B, hM'B,
+    hpt.mono fun z hz hzR ↦ (hz.1 hzR).trans (by linarith [min_le_left δ 1]),
+    (ae_restrict_mem (MeasurableSet.univ.prod measurableSet_Icc)).mono fun ζ hζ hζR ↦
+      (hT ζ hζR hζ.2).trans (by linarith [min_le_left δ 1])⟩
+
 /-- **The glued coefficient field on a domain, from closeness in the end chart.** Let `ρ` be a
 weight on a set `U` of the plane with `r √ρ ≥ 1` on the end chart beyond the height `R - 1` of the
 end `q`, such as the cylindrical weight on `S`. Let `(J, K'_s, K'_t)` be `C²` data on `U` agreeing
@@ -784,37 +834,14 @@ theorem memLp_and_ae_floerConformalJetCoeff_preglueEnd_of_chart (ω : Symplectic
           (positiveEndChart q ζ)).comp
             ((positiveEndBandChart q).transferCoeff ρ (fun _ ↦ 1) ζ) -
         N (ζ.1 - 2 * R, ζ.2)‖ ≤ δ) := by
-  have hpt (z : ℝ × ℝ) (hz : z ∈ U) (hzc : Complex.equivRealProdCLM.symm z ≠ q.endCenter) :=
-    norm_floerConformalJetCoeff_preglueEnd_le_of_chart ω (by positivity : 0 ≤ min δ 1 / 2) hρ1
-      hK' hRn hNb hz hzc
-  have hUm := hρ.isOpen.measurableSet
   -- Almost every point of `U` is not the center of the end.
   have hc : ∀ᵐ z ∂volume.restrict U, Complex.equivRealProdCLM.symm z ≠ q.endCenter :=
     ae_restrict_of_ae ((Complex.ae_forall_equivRealProdCLM_symm_ne fun _ : Unit ↦ q.endCenter).mono
       fun z hz ↦ hz ())
-  -- The coefficient field along `w_R` is continuous on `U`, and bounded.
-  have hM'B : ∀ᵐ z ∂volume.restrict U,
-      ‖ω.floerConformalJetCoeff ρ
-        (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks' Kt' (preglueEnd q x u v R) z‖ ≤
-        max (BM + 1) (2 * (BN + 1)) := by
-    filter_upwards [ae_restrict_mem hUm, hMae, hc] with z hz hMz hzc
-    rcases lt_or_ge (positiveEndCoord q z).1 R with h | h
-    · refine le_max_of_le_left ?_
-      linarith [norm_le_norm_add_norm_sub' (ω.floerConformalJetCoeff ρ
-        (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks' Kt' (preglueEnd q x u v R) z)
-        (ω.floerConformalJetCoeff ρ
-          (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt u z),
-        (hpt z hz hzc).1 h, min_le_right δ 1]
-    · exact le_max_of_le_right (((hpt z hz hzc).2 h).trans (by linarith [min_le_right δ 1]))
-  have hM'c := ω.continuousOn_floerConformalJetCoeff hρ
-    (J := fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) (Ks := Ks') (Kt := Kt')
-    (u := preglueEnd q x u v R) (fun z hz ↦ hJ z hz _) (fun z hz ↦ hKs' z hz _)
-    (fun z hz ↦ hKt' z hz _) hw
-  refine ⟨memLp_top_of_bound (hM'c.aestronglyMeasurable hUm) _ hM'B, hM'B, ?_,
-    (ae_restrict_mem (MeasurableSet.univ.prod measurableSet_Icc)).mono fun ζ hζ hζR ↦
-      ((hRn ζ (by linarith) hζ.2).2 hζR).trans (by linarith [min_le_left δ 1])⟩
-  filter_upwards [ae_restrict_mem hUm, hc] with z hz hzc hzR
-  exact ((hpt z hz hzc).1 hzR).trans (by linarith [min_le_left δ 1])
+  refine ω.memLp_and_ae_floerConformalJetCoeff_of_ae_norm_le hρ hJ hKs' hKt' hw hMae ?_
+    fun ζ hζR hζ ↦ (hRn ζ (by linarith) hζ).2 hζR
+  filter_upwards [ae_restrict_mem hρ.isOpen.measurableSet, hc] with z hz hzc
+  exact norm_floerConformalJetCoeff_preglueEnd_le_of_chart ω (by positivity) hρ1 hK' hRn hNb hz hzc
 
 /-- **Beyond the neck the pre-glued pair of pants reads as the translated cylinder.** If `x` and
 `v` have period one in `t`, `R ≥ 0` and `ζ.1 > R + 1`, then along `w_R = preglueEnd q x u v R`
@@ -1028,8 +1055,9 @@ theorem exists_forall_pos_eventually_floerConformalJetCoeff_preglueEnd_glued_of_
   have huq (ζ : ℝ × ℝ) (hζ : T₀ ≤ ζ.1) : ContDiffAt ℝ 1 u (positiveEndChart q ζ) :=
     contDiffAt_positiveEndChart_of_contDiffOn hu (by linarith)
   obtain ⟨hUx, hdUx, hvx, hdvx⟩ :=
-    tendstoUniformly_positiveEndChart_and_cylinder_of_exp_bounds ω hH hxp hvp hκ hux' hdux' hvx'
-      hdvx'
+    tendstoUniformly_and_cylinder_of_exp_bounds ω (periodic_positiveEndHamiltonian (hH q)) hxp
+      (U := u ∘ positiveEndChart q) (fun s t ↦ congrArg u (positiveEndChart_add_one q s t)) hvp hκ
+      hux' hdux' hvx' hdvx'
   have hMG := tendstoUniformlyOn_floerConformalJetCoeff_comp_transferCoeff ω hH hHs hJq hJeq hK hx
     huq hF hUx hdUx
   -- For `s ≤ 0` the cylinder datum is the end datum `H'_q(t) dt`.

@@ -214,8 +214,9 @@ theorem exists_forall_pos_eventually_floerConformalJetCoeff_preglueEnd_glued_of_
   have hρ := floerConformalJetCoeff_movingEndsWeight_comp_transferCoeff ω c
     (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
   obtain ⟨hUx, hdUx, hvx, hdvx⟩ :=
-    tendstoUniformly_positiveEndChart_and_cylinder_of_exp_bounds ω hH hxp hvp hκ hux' hdux' hvx'
-      hdvx'
+    tendstoUniformly_and_cylinder_of_exp_bounds ω (periodic_positiveEndHamiltonian (hH inf)) hxp
+      (U := u ∘ positiveEndChart inf) (fun s t ↦ congrArg u (positiveEndChart_add_one inf s t))
+      hvp hκ hux' hdux' hvx' hdvx'
   obtain ⟨hRot, -, hFv⟩ := memLp_endModelRotation_and_floerJetCoeff ω hHs hJq hv hvB
   obtain ⟨BM, hMae⟩ : ∃ BM, ∀ᵐ z ∂volume.restrict
       {z : ℝ × ℝ | ∀ i, Complex.equivRealProdCLM.symm z ≠ c i},
