@@ -409,8 +409,7 @@ theorem next_lift_comp (hV : V ≠ ⊤) (S : ZariskiStage X V n) :
 @[simp]
 theorem next_center (hV : V ≠ ⊤) (S : ZariskiStage X V n) :
     S.centerIdeal.blowupToBase (S.next hV).center = S.center := by
-  change S.centerIdeal.blowupToBase (S.nextLift hV (closedPoint (CommRingCat.of V))) = S.center
-  rw [← Scheme.Hom.comp_apply, S.nextLift_comp_blowupToBase, center_eq]
+  exact congrArg (fun f ↦ f (closedPoint (CommRingCat.of V))) (S.nextLift_comp_blowupToBase hV)
 
 
 theorem stalkSubringOver_next (hV : V ≠ ⊤) (S : ZariskiStage X V n)
