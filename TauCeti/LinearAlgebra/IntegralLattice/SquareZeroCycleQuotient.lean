@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.IntegralLattice.SquareZeroCycle
 public import TauCeti.LinearAlgebra.IntegralLattice.Orthogonal.Isotropic.Quotient
+import TauCeti.Data.ZMod.Two
 import TauCeti.LinearAlgebra.IntegralLattice.Gram
 import TauCeti.LinearAlgebra.IntegralLattice.Orthogonal.Saturation
 
@@ -23,7 +24,7 @@ index of the projection equals the original saturation index of the cycle.
 * E. Looijenga, *Rational surfaces with an anti-canonical cycle*, Ann. of Math. (2) 114 (1981),
   267–322.
 * R. Friedman, *On the geometry of anticanonical pairs*, arXiv:1502.02560 (2015).
-* M. Gross, P. Hacking, and S. Keel, *Moduli of surfaces with an anti-canonical cycle*,
+* M. Gross, (P). Hacking, and S. Keel, *Moduli of surfaces with an anti-canonical cycle*,
   Compos. Math. 151 (2015), 265–291.
 -/
 
@@ -42,11 +43,11 @@ variable {V : Type u} [AddCommGroup V] [Module ℚ V] {L : IntegralLattice V}
 
 local notation "P" => L.integralForm.orthogonal (ℤ ∙ C.nullClass)
 
-private theorem spanSubmodule_le_perp : C.spanSubmodule ≤ P := by
+theorem spanSubmodule_le_perp : C.spanSubmodule ≤ P := by
   rw [← C.nullOrthogonal_def]
   exact C.spanSubmodule_le_nullOrthogonal
 
-private theorem comp_mem_perp (i : ZMod n) : C.comp i ∈ P :=
+theorem comp_mem_perp (i : ZMod n) : C.comp i ∈ P :=
   C.spanSubmodule_le_perp (C.comp_mem_spanSubmodule i)
 
 /-- The radical quotient `E` of `L.restrict δ^⊥`. When `L` is nondegenerate
@@ -107,11 +108,11 @@ theorem quotientCycle_eq_span :
 
 /-- `Mbar` is the image of `M` under `quotientMap`. -/
 theorem quotientCycle_eq_map :
-    C.quotientCycle = (C.spanSubmodule.comap P.subtype).map C.quotientMap := by
-  have hspan : C.spanSubmodule.comap P.subtype =
+    C.quotientCycle = (C.spanSubmodule.comap (P).subtype).map C.quotientMap := by
+  have hspan : C.spanSubmodule.comap (P).subtype =
       Submodule.span ℤ (Set.range fun i ↦
         (⟨C.comp i, C.comp_mem_perp i⟩ : P)) := by
-    apply Submodule.map_injective_of_injective P.injective_subtype
+    apply Submodule.map_injective_of_injective (P).injective_subtype
     rw [Submodule.map_comap_subtype, inf_eq_right.mpr C.spanSubmodule_le_perp,
       Submodule.map_span, ← Set.range_comp]
     exact C.spanSubmodule_def
@@ -158,12 +159,12 @@ instance instIsNondegenerateRestrictQuotientCycle :
 
 /-- The image `R` of `K = M^⊥` in `E`. When `L` is nondegenerate, `R` identifies with `K / ℤδ`. -/
 noncomputable def quotientOrthogonal : Submodule ℤ C.quotientLattice :=
-  (C.cycleOrthogonal.comap P.subtype).map C.quotientMap
+  (C.cycleOrthogonal.comap (P).subtype).map C.quotientMap
 
 /-- `R` is the image of `K` under the projection from `δ^⊥` to `E`. -/
 theorem quotientOrthogonal_eq_map :
     C.quotientOrthogonal =
-      (C.cycleOrthogonal.comap P.subtype).map C.quotientMap := (rfl)
+      (C.cycleOrthogonal.comap (P).subtype).map C.quotientMap := (rfl)
 
 /-- The image `R` of `K = M^⊥` in `E` equals the orthogonal complement `Mbar^⊥` of `Mbar` in `E`.
 When `L` is nondegenerate, this identifies `K / ℤδ` with `Mbar^⊥`. -/
@@ -236,13 +237,13 @@ noncomputable def doubleHyperbolicPlaneCycle :
     orthogonalSumInr hyperbolicPlane hyperbolicPlane (f - e)
   { comp := fun i ↦ if i = 0 then v0 else v1
     integralForm_comp i j := by
-      fin_cases i <;> fin_cases j <;>
-        simp [v0, v1, e, f, integralForm_orthogonalSum] <;> decide
+      rcases i.eq_zero_or_eq_one with rfl | rfl <;>
+        rcases j.eq_zero_or_eq_one with rfl | rfl <;>
+        simp [v0, v1, e, f, integralForm_orthogonalSum, ZMod.add_one_eq_iff_ne] <;> decide
     isPrimitive_sum := by
       have hsum : (∑ i : ZMod 2, if i = 0 then v0 else v1) =
           orthogonalSumInl hyperbolicPlane hyperbolicPlane e := by
-        rw [Fin.sum_univ_two]
-        simp [v0, v1, map_sub]
+        simp [ZMod.sum_univ_two, v0, v1, map_sub]
         abel
       rw [hsum]
       exact isPrimitive_def.mpr
