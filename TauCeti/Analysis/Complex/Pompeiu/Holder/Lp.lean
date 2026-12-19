@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Complex.Pompeiu.Pointwise
 import Mathlib.MeasureTheory.Function.LpSeminorm.LpNorm
 import Mathlib.Tactic.TypeStar
+import TauCeti.Basic.Real.ConjExponents
 import TauCeti.MeasureTheory.Integral.Bochner.Basic
 
 /-!
@@ -35,24 +36,6 @@ open scoped ENNReal
 
 namespace TauCeti
 
-private theorem conjExponent_lt_two {p : ℝ} (hp : 2 < p) : Real.conjExponent p < 2 := by
-  rw [Real.conjExponent, div_lt_iff₀ (by linarith)]
-  linarith
-
-/-- The planar Cauchy integrand of compactly supported `Lᵖ` data is integrable at each pole
-for every finite `p > 2`. -/
-theorem _root_.HasCompactSupport.integrable_sub_inv_smul_of_memLp
-    {F : Type*} [NormedAddCommGroup F] [NormedSpace ℂ F] {f : ℂ → F}
-    (hc : HasCompactSupport f) {p : ℝ} (hp : 2 < p)
-    (hf : MemLp f (ENNReal.ofReal p) volume) (z : ℂ) :
-    Integrable (fun x ↦ (z - x)⁻¹ • f x) volume := by
-  let q := Real.conjExponent p
-  have hpq : p.HolderConjugate q := Real.HolderConjugate.conjExponent (by linarith)
-  let : (ENNReal.ofReal p).HolderConjugate (ENNReal.ofReal q) := hpq.ennrealOfReal
-  obtain ⟨R, hR⟩ := hc.isCompact.isBounded.subset_closedBall (0 : ℂ)
-  exact TauCeti.integrable_sub_inv_smul_of_memLp
-    (ENNReal.ofReal_lt_ofNat.2 (conjExponent_lt_two hp)) hf ((subset_tsupport f).trans hR) z
-
 /-- **Global Hölder estimate for the planar Cauchy transform.** For `p > 2` and `Lᵖ` data,
 the Hölder exponent is `1 - 2 / p` under the native Bochner integral convention. The constant
 depends only on `p`. Compact support gives separately the integrability of each Cauchy integrand
@@ -65,8 +48,10 @@ theorem exists_nonneg_norm_cauchyTransform_sub_le {p : ℝ} (hp : 2 < p) :
   let q := Real.conjExponent p
   have hpq : p.HolderConjugate q := Real.HolderConjugate.conjExponent (by linarith)
   let : (ENNReal.ofReal q).HolderConjugate (ENNReal.ofReal p) := hpq.symm.ennrealOfReal
-  let K := lpNorm (fun x : ℂ ↦ (0 - x)⁻¹ - (1 - x)⁻¹) (ENNReal.ofReal q) volume
-  have hC : 0 ≤ Real.pi⁻¹ * K := mul_nonneg (by positivity) lpNorm_nonneg
+  set K := lpNorm (fun x : ℂ ↦ (0 - x)⁻¹ - (1 - x)⁻¹) (ENNReal.ofReal q) volume with hK
+  have hC : 0 ≤ Real.pi⁻¹ * K := by
+    rw [hK]
+    exact mul_nonneg (by positivity) lpNorm_nonneg
   refine ⟨Real.pi⁻¹ * K, hC, ?_⟩
   intro F _ _ f hf z w
   rcases eq_or_ne z w with rfl | hzw
@@ -75,7 +60,7 @@ theorem exists_nonneg_norm_cauchyTransform_sub_le {p : ℝ} (hp : 2 < p) :
       (Real.rpow_nonneg (by positivity) _)
   have hmeas (a : ℂ) : AEStronglyMeasurable (fun x ↦ (a - x)⁻¹ • f x) volume :=
     ((measurable_const.sub measurable_id).inv.aestronglyMeasurable).smul hf.aestronglyMeasurable
-  have hk := memLp_sub_inv_sub_inv hpq.symm.lt (conjExponent_lt_two hp) z w
+  have hk := memLp_sub_inv_sub_inv hpq.symm.lt (Real.conjExponent_lt_two hp) z w
   have hsub := TauCeti.MeasureTheory.enorm_integral_sub_integral_le_lintegral_enorm_sub
     (hmeas z) (hmeas w)
   simp only [← sub_smul] at hsub
@@ -93,9 +78,9 @@ theorem exists_nonneg_norm_cauchyTransform_sub_le {p : ℝ} (hp : 2 < p) :
     linarith
   rw [cauchyTransform_apply, cauchyTransform_apply, ← smul_sub, norm_pi_inv_smul]
   refine (mul_le_mul_of_nonneg_left hbound (inv_nonneg.mpr Real.pi_pos.le)).trans_eq ?_
-  rw [eLpNorm_sub_inv_sub_inv hzw, ENNReal.toReal_mul, ENNReal.toReal_ofReal (by positivity),
-    ENNReal.toReal_ofReal hpq.symm.nonneg, hexp, toReal_eLpNorm, toReal_eLpNorm]
-  simp only [K]
+  rw [eLpNorm_sub_inv_sub_inv hzw]
+  simp only [ENNReal.toReal_mul, ENNReal.toReal_ofReal hpq.symm.nonneg, hexp,
+    ENNReal.toReal_ofReal (Real.rpow_nonneg (norm_nonneg _) _), toReal_eLpNorm, ← hK]
   ring
 
 end TauCeti

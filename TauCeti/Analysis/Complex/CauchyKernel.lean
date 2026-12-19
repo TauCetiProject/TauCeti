@@ -311,18 +311,24 @@ private theorem integrableOn_norm_sub_inv_sub_inv_one_rpow_compl {q : ℝ} (hq :
     have h := norm_sub_le (1 : ℂ) (1 - x)
     rw [sub_sub_cancel, norm_one] at h
     linarith
-  have hbound : ‖(0 - x)⁻¹ - (1 - x)⁻¹‖ ≤ 2 * (‖x‖ ^ (2 : ℕ))⁻¹ := by
-    rw [inv_sub_inv (sub_ne_zero.mpr hx₀.symm) (sub_ne_zero.mpr hx₁.symm),
-      show 1 - x - (0 - x) = (1 : ℂ) by ring, norm_div, norm_one, norm_mul,
-      norm_sub_rev 0 x, sub_zero]
-    have hpos : 0 < ‖1 - x‖ := by linarith
-    rw [← div_eq_mul_inv, div_le_div_iff₀ (mul_pos hxpos hpos) (by positivity), pow_two]
-    nlinarith [mul_nonneg (norm_nonneg x) (sub_nonneg.mpr hhalf)]
+  have hnum : 1 - x - (0 - x) = (1 : ℂ) := by ring
+  have hpos : 0 < ‖1 - x‖ := by linarith
+  have hbound : ‖(0 - x)⁻¹ - (1 - x)⁻¹‖ ≤ 2 * (‖x‖ ^ (2 : ℕ))⁻¹ := calc
+    _ = 1 / (‖x‖ * ‖1 - x‖) := by
+      rw [inv_sub_inv (sub_ne_zero.mpr hx₀.symm) (sub_ne_zero.mpr hx₁.symm), hnum]
+      simp
+    _ ≤ _ := by
+      rw [← div_eq_mul_inv]
+      apply (div_le_div_iff₀ (mul_pos hxpos hpos) (by positivity)).2
+      nlinarith [mul_nonneg hxpos.le (sub_nonneg.mpr hhalf)]
   rw [Real.norm_of_nonneg (by positivity), Real.norm_of_nonneg (by positivity)]
   refine (Real.rpow_le_rpow (norm_nonneg _) hbound (by linarith)).trans_eq ?_
-  rw [Real.mul_rpow (by norm_num) (by positivity), Real.inv_rpow (by positivity),
-    ← Real.rpow_neg (by positivity), ← Real.rpow_natCast_mul (by positivity)]
-  norm_num
+  have hbase : (‖x‖ ^ (2 : ℕ))⁻¹ = ‖x‖ ^ (-2 : ℝ) := by
+    rw [Real.rpow_neg hxpos.le]
+    norm_num
+  rw [hbase]
+  simp only [Real.mul_rpow (by norm_num : (0 : ℝ) ≤ 2) (Real.rpow_nonneg hxpos.le _),
+    ← Real.rpow_mul hxpos.le]
 
 private theorem memLp_sub_inv_sub_inv_zero_one {q : ℝ} (hq₁ : 1 < q) (hq₂ : q < 2) :
     MemLp (fun x : ℂ ↦ (0 - x)⁻¹ - (1 - x)⁻¹) (ENNReal.ofReal q) volume := by
@@ -353,20 +359,20 @@ theorem eLpNorm_sub_inv_sub_inv {z w : ℂ} (hzw : z ≠ w) (q : ℝ≥0∞) :
     eLpNorm (fun x : ℂ ↦ (z - x)⁻¹ - (w - x)⁻¹) q volume =
       ENNReal.ofReal (‖z - w‖ ^ (2 / q.toReal - 1)) *
         eLpNorm (fun x : ℂ ↦ (0 - x)⁻¹ - (1 - x)⁻¹) q volume := by
-  let a := w - z
-  let r := ‖a‖
-  let c : ℂ := a⁻¹ * (r : ℂ)
+  set a := w - z with ha_def
+  set r := ‖a‖ with hr_def
+  set c : ℂ := a⁻¹ * (r : ℂ) with hc_def
   let u : ℂ → ℂ := fun x ↦ (0 - x)⁻¹ - (1 - x)⁻¹
   let v : ℂ → ℂ := c • (u ∘ (c • ·))
-  have ha : a ≠ 0 := sub_ne_zero.mpr hzw.symm
-  have hr : 0 < r := norm_pos_iff.2 ha
+  have ha : a ≠ 0 := by rw [ha_def]; exact sub_ne_zero.mpr hzw.symm
+  have hr : 0 < r := by rw [hr_def]; exact norm_pos_iff.2 ha
   have hc : ‖c‖ = 1 := by
-    rw [show c = a⁻¹ * (r : ℂ) from rfl, norm_mul, norm_inv, Complex.norm_real,
-      Real.norm_of_nonneg hr.le]
-    exact inv_mul_cancel₀ hr.ne'
+    suffices ‖a‖⁻¹ * r = 1 by
+      simpa only [hc_def, norm_mul, norm_inv, Complex.norm_real, Real.norm_of_nonneg hr.le]
+        using this
+    rw [← hr_def, inv_mul_cancel₀ hr.ne']
   have hcoef : r⁻¹ • c = a⁻¹ := by
-    rw [Complex.real_smul, Complex.ofReal_inv]
-    dsimp [c]
+    rw [Complex.real_smul, Complex.ofReal_inv, hc_def]
     rw [mul_comm a⁻¹ (r : ℂ), ← mul_assoc,
       inv_mul_cancel₀ (Complex.ofReal_ne_zero.mpr hr.ne'), one_mul]
   have hfun : (fun x : ℂ ↦ (z - x)⁻¹ - (w - x)⁻¹) =
@@ -379,7 +385,7 @@ theorem eLpNorm_sub_inv_sub_inv {z w : ℂ} (hzw : z ≠ w) (q : ℝ≥0∞) :
       ring
     have hw : w - x = a * (1 - a⁻¹ * (x - z)) := by
       rw [mul_sub, mul_one, ← mul_assoc, mul_inv_cancel₀ ha, one_mul]
-      dsimp [a]
+      rw [ha_def]
       ring
     simp only [one_mul, Real.rpow_neg_one, v, Pi.smul_apply, Function.comp_apply]
     rw [harg, ← smul_assoc, hcoef, smul_eq_mul, mul_sub]
@@ -393,7 +399,7 @@ theorem eLpNorm_sub_inv_sub_inv {z w : ℂ} (hzw : z ≠ w) (q : ℝ≥0∞) :
       ← ofReal_norm, hc, ENNReal.ofReal_one, one_mul]
   rw [hfun, Measure.eLpNorm_smul_comp_inv_smul_sub volume v zero_le_one hr (-1) z q, hv,
     one_mul, Complex.finrank_real_complex, Nat.cast_ofNat]
-  have hrev : r = ‖z - w‖ := norm_sub_rev w z
+  have hrev : r = ‖z - w‖ := by rw [hr_def, ha_def, norm_sub_rev w z]
   rw [hrev, add_comm (-1), ← sub_eq_add_neg]
 
 /-- For `1 < q < 2`, the difference of any two planar Cauchy kernels is in `L^q`. -/
