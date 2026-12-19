@@ -321,24 +321,23 @@ section Admissible
 
 variable {p : Fin n → Point} {hp : ∀ j, H.beta (p j) = j}
 
-/-- A nonnegative triply periodic domain of the push-off triple which vanishes on the regions of
-`H` is zero: it is a sum of thin annuli, and the `j`-th annulus has multiplicity `-1` on the bigon
-of its finger and `1` on the piece starting at `θⱼ¹`. -/
+/-- **A triply periodic domain of the push-off triple vanishes** when its restriction to the
+regions of `H` does and it is nonnegative on the bigons and on the pieces starting at the points
+`θⱼ¹`: what is left is a sum of thin annuli, and the coefficient of the `j`-th annulus is the
+multiplicity on the piece starting at `θⱼ¹` and minus that on the bigon starting at `θⱼ⁰`. -/
 theorem eq_zero_of_mem_triplyPeriodicDomains_pushOffTriple
     {P : Region ⊕ (Point ⊕ Fin n × Fin 2) → ℤ}
     (hP : P ∈ (H.pushOffTriple p hp).triplyPeriodicDomains) (hinl : P ∘ Sum.inl = 0)
-    (hnonneg : ∀ R, 0 ≤ P R) : P = 0 := by
+    (h₀ : ∀ j, 0 ≤ P (.inr (.inr (j, 0)))) (h₁ : ∀ j, 0 ≤ P (.inr (.inr (j, 1)))) : P = 0 := by
   have hdec := eq_comp_add_sum_of_mem_triplyPeriodicDomains_pushOffTriple hP
   rw [hinl] at hdec
-  -- The coefficient of the `j`-th annulus is the multiplicity of `P` on the piece starting at
-  -- `θⱼ¹` and minus that on the bigon starting at `θⱼ⁰`, so it vanishes.
   have hc (j : Fin n) : (H.pushOffTriple p hp).gammaBoundary P (.inl (j, 1)) = 0 := by
-    have h₀ := congrFun hdec (.inr (.inr (j, 0)))
-    have h₁ := congrFun hdec (.inr (.inr (j, 1)))
+    have e₀ := congrFun hdec (.inr (.inr (j, 0)))
+    have e₁ := congrFun hdec (.inr (.inr (j, 1)))
     simp only [Pi.add_apply, Function.comp_apply, Pi.zero_apply, zero_add,
       sum_smul_pushOffStrip_sub_pushOffBigon_inr_inr_zero,
-      sum_smul_pushOffStrip_sub_pushOffBigon_inr_inr_one] at h₀ h₁
-    linarith [hnonneg (.inr (.inr (j, 0))), hnonneg (.inr (.inr (j, 1)))]
+      sum_smul_pushOffStrip_sub_pushOffBigon_inr_inr_one] at e₀ e₁
+    linarith [h₀ j, h₁ j]
   simpa [hc] using hdec
 
 /-- **The push-off triple is weakly admissible exactly when `H` is.** A nonnegative triply
@@ -360,7 +359,8 @@ theorem weaklyAdmissible_pushOffTriple_iff :
     rw [pushOffTriple_doublyPeriodicDomains_eq_triplyPeriodicDomains] at hP
     exact eq_zero_of_mem_triplyPeriodicDomains_pushOffTriple hP
       (h _ (comp_inl_mem_periodicDomains_of_mem_triplyPeriodicDomains_pushOffTriple hP) fun r =>
-        hnonneg (.inl r)) hnonneg
+        hnonneg (.inl r))
+      (fun _ => hnonneg _) fun _ => hnonneg _
 
 end Admissible
 

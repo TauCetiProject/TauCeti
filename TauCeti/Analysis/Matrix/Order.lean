@@ -38,6 +38,9 @@ eigenvalue is such a bound.
 * `Matrix.conjTranspose_mul_mul_le_conjTranspose_mul_mul`: rectangular congruence is monotone.
 * `Matrix.exists_le_mul_eq_mul_smul`: a positive semidefinite matrix has a majorant preserving
   the range of a given isometry, with prescribed scaling of its compression.
+* `Matrix.IsHermitian.le_of_re_star_dotProduct_mulVec_le`: a Hermitian matrix `A` is at most `B`
+  in the Loewner order when `RCLike.re (star x ⬝ᵥ A *ᵥ x) ≤ RCLike.re (star x ⬝ᵥ B *ᵥ x)` for all
+  vectors `x`.
 * `Matrix.IsHermitian.spectrum_one_sub_smul_add_smul_subset`: the real spectrum of a convex
   combination of Hermitian matrices whose spectra lie in an interval lies in that interval.
 * `Matrix.IsHermitian.exists_mem_algebraMap_le`: the least eigenvalue is a scalar lower bound.
@@ -83,6 +86,18 @@ theorem exists_le_mul_eq_mul_smul {m n 𝕜 : Type*} [RCLike 𝕜] [Fintype m] [
         match_scalars <;> field_simp <;> ring
     _ = V * ((1 + s ^ 2) • (Vᴴ * A * V)) := by
         simp only [hP, Matrix.mul_assoc, Matrix.mul_smul]
+
+/-- Two Hermitian matrices over `𝕜` satisfy `A ≤ B` in the Loewner order if the real part of the
+quadratic form of `A` is bounded by that of `B` on every vector. -/
+theorem IsHermitian.le_of_re_star_dotProduct_mulVec_le {n 𝕜 : Type*} [RCLike 𝕜] [Fintype n]
+    {A B : Matrix n n 𝕜} (hA : A.IsHermitian) (hB : B.IsHermitian)
+    (h : ∀ x : n → 𝕜, RCLike.re (star x ⬝ᵥ A *ᵥ x) ≤ RCLike.re (star x ⬝ᵥ B *ᵥ x)) :
+    A ≤ B := by
+  have hH : (B - A).IsHermitian := hB.sub hA
+  refine Matrix.le_iff.mpr (Matrix.PosSemidef.of_dotProduct_mulVec_nonneg hH fun x ↦ ?_)
+  exact RCLike.nonneg_iff.mpr
+    ⟨by simpa only [Matrix.sub_mulVec, dotProduct_sub, map_sub, sub_nonneg] using h x,
+      hH.im_star_dotProduct_mulVec_self x⟩
 
 variable {n 𝕜 : Type*} [RCLike 𝕜] [Finite n]
 

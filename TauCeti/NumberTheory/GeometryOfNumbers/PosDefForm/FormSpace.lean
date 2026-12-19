@@ -120,6 +120,13 @@ theorem stdBasis_repr_apply (x : FormSpace A) (i : Fin n) :
 theorem inner_stdBasis (i j : Fin n) : ⟪stdBasis A i, stdBasis A j⟫_ℝ = A.val i j := by
   simp [inner_eq_pairing, pairing_apply]
 
+/-- The inner product of `x ∈ FormSpace A` with the `i`-th standard basis vector is the `i`-th
+coordinate of `Ax`. -/
+theorem inner_stdBasis_right (x : FormSpace A) (i : Fin n) :
+    ⟪x, stdBasis A i⟫_ℝ = (A.val *ᵥ toCoords A x) i := by
+  rw [inner_eq_pairing, pairing_eq_mulVec_dotProduct, toCoords_stdBasis, dotProduct_single,
+    mul_one]
+
 /-- The Gram matrix of the standard basis of `FormSpace A` is `A`. -/
 @[simp]
 theorem gram_stdBasis : Matrix.gram ℝ (stdBasis A) = A.val := by
