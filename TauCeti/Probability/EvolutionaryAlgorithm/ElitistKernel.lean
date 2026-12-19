@@ -9,8 +9,8 @@ public import Mathlib.InformationTheory.Hamming
 public import Mathlib.Order.Interval.Finset.Fin
 public import Mathlib.Probability.Distributions.Bernoulli
 public import Mathlib.Probability.Kernel.Basic
+public import Mathlib.Probability.ProductMeasure
 public import Mathlib.Probability.UniformOn
-public import TauCeti.MeasureTheory.Constructions.Pi
 
 /-!
 # Bit strings, mutation masks and the elitist mutation chain
@@ -274,12 +274,12 @@ theorem bitFlipMask_real_apply_singleton (p : I) (m : Fin n → Bool) :
 /-- With rate `1` every bit is flipped. -/
 @[simp]
 theorem bitFlipMask_one (n : ℕ) : bitFlipMask n 1 = Measure.dirac fun _ => true := by
-  rw [bitFlipMask, bernoulliMeasure_one, Measure.pi_dirac]
+  rw [bitFlipMask, bernoulliMeasure_one, ← Measure.infinitePi_eq_pi, Measure.infinitePi_dirac]
 
 /-- With rate `0` no bit is flipped. -/
 @[simp]
 theorem bitFlipMask_zero (n : ℕ) : bitFlipMask n 0 = Measure.dirac fun _ => false := by
-  rw [bitFlipMask, bernoulliMeasure_zero, Measure.pi_dirac]
+  rw [bitFlipMask, bernoulliMeasure_zero, ← Measure.infinitePi_eq_pi, Measure.infinitePi_dirac]
 
 /-- Random local search: the law of the mask that flips exactly one bit, chosen uniformly. It is a
 probability measure for `n ≥ 1`. -/
