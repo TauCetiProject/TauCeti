@@ -33,8 +33,8 @@ explicit witness for Hilbert's Theorem 90.
   `d`, then for every `x` there exists `z` with `z + x * τ z ≠ 0`.
 * `TauCeti.exists_ne_zero_mul_apply_eq_of_apply_mul_self_eq_one`: if `τ x * x = 1`, then
   `x * τ y = y` for some `y ≠ 0`.
-* `Units.div_map_eq_of_map_mul_eq_one`: if `σ u * u = 1` and the unit `w` has the value `1 + u`,
-  then `w / σ w = u`.
+* `Units.div_map_eq_of_apply_mul_self_eq_one`: if `σ u * u = 1` and the unit `w` has the
+  value `1 + u`, then `w / σ w = u`.
 
 ## References
 
@@ -86,8 +86,9 @@ theorem mem_normOneSubgroup {σ : S →+* S} {c : Sˣ} : c ∈ normOneSubgroup �
 
 /-- For a ring endomorphism `σ`, a unit `u` with `σ u * u = 1`, and a unit `w` with value
 `1 + u`, the quotient `w / σ w` equals `u`. -/
-theorem _root_.Units.div_map_eq_of_map_mul_eq_one {S : Type*} [Semiring S] (u : Sˣ) (σ : S →+* S)
-    (hu : σ u * u = 1) (w : Sˣ) (hw : (w : S) = 1 + u) : w / Units.map (σ : S →* S) w = u := by
+theorem _root_.Units.div_map_eq_of_apply_mul_self_eq_one {S : Type*} [Semiring S] (u : Sˣ)
+    (σ : S →+* S) (hu : σ u * u = 1) (w : Sˣ) (hw : (w : S) = 1 + u) :
+    w / Units.map (σ : S →* S) w = u := by
   have hu' : (u : S) * σ u = 1 := by rw [← Units.inv_eq_of_mul_eq_one_left hu, Units.mul_inv]
   rw [div_eq_iff_eq_mul, Units.ext_iff]
   simp [hw, mul_add, hu', add_comm]
