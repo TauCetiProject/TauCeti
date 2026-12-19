@@ -13,8 +13,8 @@ public import TauCeti.RepresentationTheory.KLR.Cyclotomic.Content.DividedPower.I
 Divided-power induction sends the sequence projective `R^Λ(β)e(j)` to the left ideal
 of the concatenated idempotent `e(j) ⊗ e(i^(m))`. For homogeneous parameters the resulting
 isomorphism raises degrees by `dᵢ choose(m,2)`, the normalization of `Fᵢ^(m)`.
-This identifies the projectives obtained by applying divided-power functors to word
-projectives with their diagrammatic descriptions. The maps are multiplication on tensors
+This identifies `Fᵢ^(m)` applied to a sequence projective `R^Λ(β)e(j)` with the projective
+of the word `j i^(m)`. The maps are multiplication on tensors
 and insertion of the source idempotent in the inverse direction.
 
 All results hold over arbitrary commutative coefficient rings, including zero cyclotomic
