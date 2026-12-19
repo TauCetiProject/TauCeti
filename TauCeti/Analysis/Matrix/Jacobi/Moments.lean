@@ -350,7 +350,7 @@ private theorem symmJacobi_pow_eq_of_eq_lt {n : ℕ} {a a' : Fin (n + 1) → ℝ
   induction m generalizing i with
   | zero => simp
   | succ m ih =>
-      rw [symmJacobi_pow_succ_apply_zero, symmJacobi_pow_succ_apply_zero]
+      rw [symmJacobi_pow_succ_apply, symmJacobi_pow_succ_apply]
       have h1 : a i * (symmJacobi a b ^ m) i 0 = a' i * (symmJacobi a' b' ^ m) i 0 := by
         by_cases hmi : m < i.val
         · rw [symmJacobi_pow_apply_zero_of_lt a b m hmi,
@@ -425,7 +425,7 @@ private theorem symmJacobi_pow_sub_even {n : ℕ} {a a' : Fin (n + 1) → ℝ} {
   induction m generalizing i with
   | zero => omega
   | succ m ih =>
-      rw [symmJacobi_pow_succ_apply_zero a' b', symmJacobi_pow_succ_apply_zero a b]
+      rw [symmJacobi_pow_succ_apply a' b' _ _ 0, symmJacobi_pow_succ_apply a b _ _ 0]
       have hprev : (symmJacobi a' b' ^ m) i 0 = (symmJacobi a b ^ m) i 0 :=
         (symmJacobi_pow_eq_of_eq_lt m i
           (fun j hj => ha j (by omega)) (fun j hj => hb j (by omega))).symm
@@ -476,7 +476,7 @@ private theorem symmJacobi_pow_sub_odd {n : ℕ} {a a' : Fin (n + 1) → ℝ} {b
   induction m generalizing i with
   | zero => omega
   | succ m ih =>
-      rw [symmJacobi_pow_succ_apply_zero a' b', symmJacobi_pow_succ_apply_zero a b]
+      rw [symmJacobi_pow_succ_apply a' b' _ _ 0, symmJacobi_pow_succ_apply a b _ _ 0]
       have hin : i.val < n := by omega
       have hai : a' i = a i := (ha i hik).symm
       have hprev : (symmJacobi a' b' ^ m) i 0 = (symmJacobi a b ^ m) i 0 :=
@@ -713,6 +713,31 @@ theorem toMatrix'_fderiv_jacobiMomentMap_apply_odd (n : ℕ) (a : Fin (n + 1) �
 
 /-- **Jacobian determinant of the Jacobi moment map**: at `x = jacobiCoordEquiv n (a, b)`, the
 Fréchet derivative is lower triangular with determinant `2 ^ n * ∏ j, b j ^ (4 * (n - j) - 1)`. -/
+private theorem prod_prefix_sq_mul {M : Type*} [CommMonoid M] (n : ℕ) (c : M)
+    (b : Fin n → M) :
+    (∏ k : Fin (n + 1), (∏ j ∈ Finset.univ.filter (fun j : Fin n => j.val < k.val), b j) ^ 2) *
+      (∏ k : Fin n,
+        c * (∏ j ∈ Finset.univ.filter (fun j : Fin n => j.val < k.val), b j) ^ 2 * b k) =
+      c ^ n * ∏ j : Fin n, b j ^ (4 * (n - j.val) - 1) := by
+  have hsplit : ∏ k : Fin n,
+      (c * (∏ j ∈ Finset.univ.filter (fun j : Fin n => j.val < k.val), b j) ^ 2 * b k) =
+      c ^ n * (∏ k : Fin n, (∏ j ∈ Finset.univ.filter (fun j : Fin n => j.val < k.val), b j) ^ 2) *
+        ∏ k : Fin n, b k := by
+    simp_rw [Finset.prod_mul_distrib, Finset.prod_const, Finset.card_univ, Fintype.card_fin]
+  rw [hsplit, Fin.prod_prefix_pow_succ b 2, Fin.prod_prefix_pow b 2]
+  calc
+    (∏ j : Fin n, b j ^ (2 * (n - j.val))) *
+        (c ^ n * (∏ j : Fin n, b j ^ (2 * (n - 1 - j.val))) * ∏ j : Fin n, b j)
+      = c ^ n * ((∏ j : Fin n, b j ^ (2 * (n - j.val))) *
+          (∏ j : Fin n, b j ^ (2 * (n - 1 - j.val))) * ∏ j : Fin n, b j) := by ac_rfl
+    _ = c ^ n * ∏ j : Fin n, b j ^ (4 * (n - j.val) - 1) := by
+        congr 1
+        rw [← Finset.prod_mul_distrib, ← Finset.prod_mul_distrib]
+        refine Finset.prod_congr rfl fun j _ => ?_
+        rw [← pow_add, ← pow_succ]
+        congr 1
+        omega
+
 theorem det_fderiv_jacobiMomentMap (n : ℕ) (a : Fin (n + 1) → ℝ) (b : Fin n → ℝ) :
     (fderiv ℝ (jacobiMomentMap n) (jacobiCoordEquiv n (a, b))).det =
       2 ^ n * ∏ j : Fin n, b j ^ (4 * (n - j.val) - 1) := by
@@ -738,7 +763,7 @@ theorem det_fderiv_jacobiMomentMap (n : ℕ) (a : Fin (n + 1) → ℝ) (b : Fin 
       finSuccSumFinInterleaveEquiv n (.inr k) = ⟨2 * k.val + 1, by omega⟩ :=
     Fin.ext (val_finSuccSumFinInterleaveEquiv_inr k)
   simp only [heven, hodd, hdiag_even, hdiag_odd]
-  exact Fin.prod_prefix_sq_mul n 2 b
+  exact prod_prefix_sq_mul n 2 b
 
 /-! ### Bijectivity of the spectral chart and injectivity of the spectral moment map -/
 
@@ -767,7 +792,8 @@ theorem image_jacobiSpectralChart_jacobiDomain (n : ℕ) :
     rw [← hq', ← hz_eq]
     exact hz
   · rintro ⟨hlam, hq'⟩
-    obtain ⟨a, b, hb, hlam_eq, hq_eq⟩ := exists_symmJacobi_of_strictAnti_weights hlam
+    obtain ⟨a, b, hb, hlam_eq, hq_eq⟩ :=
+      exists_jacobiEigenvalues_eq_and_jacobiSpectralWeight_eq hlam
       (dirichletChart_pos hq') (sum_dirichletChart (Fin.last n) q')
     refine ⟨(a, b), hb, Prod.ext hlam_eq (funext fun j => ?_)⟩
     dsimp only [jacobiSpectralChart]

@@ -13,6 +13,7 @@ import Mathlib.Analysis.Calculus.Deriv.Pi
 import Mathlib.Analysis.Calculus.LineDeriv.Basic
 import Mathlib.Analysis.Calculus.FDeriv.Pi
 import Mathlib.Analysis.Calculus.MeanValue
+import Mathlib.Analysis.Calculus.Deriv.Prod
 import TauCeti.Analysis.Calculus.LineDeriv.Basic
 import TauCeti.Analysis.Normed.Module.FiniteDimension
 
@@ -69,13 +70,10 @@ theorem toMatrix'_fderiv_apply {ι κ : Type*} [Fintype ι] [DecidableEq ι] [Fi
     LinearMap.toMatrix' (fderiv ℝ f x : (ι → ℝ) →ₗ[ℝ] (κ → ℝ)) r j =
       deriv (fun t => f (Function.update x j t) r) (x j) := by
   let : Fintype κ := Fintype.ofFinite κ
-  have hfx : HasFDerivAt f (fderiv ℝ f x) (Function.update x j (x j)) := by
-    simpa [Function.update_eq_self] using hf.hasFDerivAt
-  have hcomp := HasFDerivAt.comp_hasDerivAt (l := f)
-    (f := fun t => Function.update x j t) (x j) hfx (hasDerivAt_update x j (x j))
-  have hcoord := (ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : κ => ℝ) r).hasFDerivAt
-    |>.comp_hasDerivAt (x j) hcomp
-  simpa [LinearMap.toMatrix'_apply, Function.comp_def] using hcoord.deriv.symm
+  have hslice :=
+    (hf.hasFDerivAt.hasLineDerivAt (Pi.single j 1)).hasDerivAt_update
+  simpa [LinearMap.toMatrix'_apply] using
+    (hasDerivAt_pi.mp hslice r).deriv.symm
 
 variable {ι G : Type*} [Fintype ι] [DecidableEq ι] [NormedAddCommGroup G] [NormedSpace ℝ G]
 

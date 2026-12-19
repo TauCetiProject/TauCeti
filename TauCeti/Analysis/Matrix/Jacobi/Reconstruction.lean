@@ -27,9 +27,10 @@ entries `b k = ‖gramSchmidt ℝ w (k + 1)‖ / ‖gramSchmidt ℝ w k‖`, and
 
 ## Main results
 
-* `TauCeti.exists_symmJacobi_of_strictAnti_weights`: surjectivity of the spectral-data map
-  `(a, b) ↦ (jacobiEigenvalues a b, jacobiSpectralWeight a b)` from positive-subdiagonal Jacobi
-  matrices onto strictly decreasing spectra and strictly positive probability weights.
+* `TauCeti.exists_jacobiEigenvalues_eq_and_jacobiSpectralWeight_eq`: surjectivity of the
+  spectral-data map `(a, b) ↦ (jacobiEigenvalues a b, jacobiSpectralWeight a b)` from
+  positive-subdiagonal Jacobi matrices onto strictly decreasing spectra and strictly positive
+  probability weights.
 
 This module extracts and adapts the formalization from
 [TauCetiProject/TauCeti#43456](https://github.com/TauCetiProject/TauCeti/pull/43456).
@@ -217,7 +218,8 @@ private theorem gramSchmidt_tridiagonal {lam q : Fin (n + 1) → ℝ} (i j : Fin
 /-- **Spectral reconstruction for Jacobi matrices**: every strictly decreasing tuple of eigenvalues
 `lam` and positive spectral weight vector `q` summing to `1` are realized by a Jacobi matrix with
 strictly positive subdiagonal entries. -/
-theorem exists_symmJacobi_of_strictAnti_weights {lam q : Fin (n + 1) → ℝ}
+theorem exists_jacobiEigenvalues_eq_and_jacobiSpectralWeight_eq
+    {lam q : Fin (n + 1) → ℝ}
     (hlam : StrictAnti lam) (hq : ∀ k, 0 < q k) (hsum : ∑ k, q k = 1) :
     ∃ (a : Fin (n + 1) → ℝ) (b : Fin n → ℝ),
       (∀ k, 0 < b k) ∧

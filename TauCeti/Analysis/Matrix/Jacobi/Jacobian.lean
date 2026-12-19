@@ -35,7 +35,8 @@ restricted to `TauCeti.spectralDomain n`.
   `TauCeti.toMatrix'_fderiv_spectralMomentMap_apply_weight`: entries of its derivative matrix.
 * `TauCeti.abs_det_fderiv_spectralMomentMap`:
   `|(fderiv ℝ (spectralMomentMap n) y).det| = |∏ k, q k| * ∏ i < j, (lam i - lam j) ^ 4`.
-* `TauCeti.lintegral_jacobi_eq_lintegral_spectral`: Lebesgue integral change-of-variables identity
+* `TauCeti.setLIntegral_jacobiDomain_eq_setLIntegral_spectralDomain`: Lebesgue integral
+  change-of-variables identity
   between Jacobi and spectral chart coordinates.
 * `TauCeti.map_jacobiSpectralChart_withDensity`: pushforward presentation of restricted Lebesgue
   measure on `TauCeti.spectralDomain n`.
@@ -457,7 +458,7 @@ private theorem jacobi_div_spectral_jacobian {n : ℕ} {a : Fin (n + 1) → ℝ}
 for any `ℝ≥0∞`-valued function `h` on spectral chart coordinates, its integral over
 `spectralDomain n` equals the weighted integral of `h ∘ jacobiSpectralChart n` over
 `jacobiDomain n` with Jacobian weight `2 ^ n * (∏ k, q k) / (∏ j, b j)`. -/
-theorem lintegral_jacobi_eq_lintegral_spectral (n : ℕ)
+theorem setLIntegral_jacobiDomain_eq_setLIntegral_spectralDomain (n : ℕ)
     (h : (Fin (n + 1) → ℝ) × ({i : Fin (n + 1) // i ≠ Fin.last n} → ℝ) → ℝ≥0∞) :
     ∫⁻ p in jacobiDomain n,
         ENNReal.ofReal (2 ^ n * (∏ k : Fin (n + 1), jacobiSpectralWeight p.1 p.2 k) /
@@ -563,7 +564,7 @@ theorem map_jacobiSpectralChart_withDensity (n : ℕ) :
           (jacobiSpectralChart n p) ∂(volume.prod volume) := by
     refine setLIntegral_congr_fun (measurableSet_jacobiDomain n) fun p _ => ?_
     by_cases hps : jacobiSpectralChart n p ∈ s <;> simp [one, hps]
-  rw [hind, lintegral_jacobi_eq_lintegral_spectral n (s.indicator one),
+  rw [hind, setLIntegral_jacobiDomain_eq_setLIntegral_spectralDomain n (s.indicator one),
     lintegral_indicator_one hs, Measure.restrict_apply hs]
 
 end TauCeti

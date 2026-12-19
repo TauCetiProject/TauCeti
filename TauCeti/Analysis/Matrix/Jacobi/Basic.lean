@@ -15,6 +15,7 @@ import TauCeti.Analysis.Matrix.Eigenvalues.Basic
 import TauCeti.Analysis.Matrix.Eigenvalues.Continuous
 import TauCeti.Analysis.Matrix.Eigenvalues.Jacobi
 import TauCeti.Analysis.Matrix.SpectralMeasure.Vector
+import TauCeti.LinearAlgebra.Matrix.Trace.TransposeMul
 import TauCeti.LinearAlgebra.Matrix.MulVec.Basic
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Roots
 import TauCeti.Algebra.BigOperators.Fin
@@ -277,15 +278,11 @@ private theorem sum_sq_symmJacobi_col [CommSemiring R] (a : Fin (n + 1) → R) (
 /-- The trace of the square of a Jacobi matrix is `∑ i, a i ^ 2 + 2 * ∑ k, b k ^ 2`. -/
 theorem trace_symmJacobi_sq [CommSemiring R] (a : Fin (n + 1) → R) (b : Fin n → R) :
     ((symmJacobi a b) ^ 2).trace = ∑ i, a i ^ 2 + 2 * ∑ k, b k ^ 2 := by
-  have hdiag : ∀ i : Fin (n + 1), ((symmJacobi a b) ^ 2) i i =
-      ∑ j : Fin (n + 1), symmJacobi a b j i ^ 2 := fun i => by
-    rw [sq, Matrix.mul_apply]
-    refine Finset.sum_congr rfl fun j _ => ?_
-    have hsym : symmJacobi a b i j = symmJacobi a b j i := by
-      simpa [transpose_apply] using congrFun (congrFun (symmJacobi_transpose a b) j) i
-    rw [hsym, sq]
-  simp only [Matrix.trace, Matrix.diag_apply, hdiag, sum_sq_symmJacobi_col,
-    Finset.sum_add_distrib]
+  rw [sq]
+  nth_rewrite 1 [← symmJacobi_transpose a b]
+  rw [Matrix.trace_transpose_mul_eq_sum]
+  rw [Finset.sum_comm]
+  simp_rw [← pow_two, sum_sq_symmJacobi_col, Finset.sum_add_distrib]
   have h1 : ∑ i : Fin (n + 1), (if h : i.val < n then b ⟨i.val, h⟩ ^ 2 else 0) =
       ∑ k : Fin n, b k ^ 2 := by
     rw [Fin.sum_univ_castSucc]
@@ -367,27 +364,25 @@ theorem det_jacobiKrylovMatrix [CommRing R] (a : Fin (n + 1) → R) (b : Fin n �
   simp only [jacobiKrylovMatrix, of_apply, symmJacobi_pow_apply_zero_self]
   simpa using Fin.prod_prefix_pow_succ b 1
 
-end Krylov
-
-/-- Entrywise expansion of `(J ^ (m + 1)) i 0` using the tridiagonal structure of `J`. -/
-theorem symmJacobi_pow_succ_apply_zero {n : ℕ} (a : Fin (n + 1) → ℝ) (b : Fin n → ℝ)
-    (m : ℕ) (i : Fin (n + 1)) :
-    (symmJacobi a b ^ (m + 1)) i 0 =
-      a i * (symmJacobi a b ^ m) i 0 +
+/-- Entrywise expansion of `(J ^ (m + 1)) i j` using the tridiagonal structure of `J`. -/
+theorem symmJacobi_pow_succ_apply [Semiring R] (a : Fin (n + 1) → R) (b : Fin n → R)
+    (m : ℕ) (i j : Fin (n + 1)) :
+    (symmJacobi a b ^ (m + 1)) i j =
+      a i * (symmJacobi a b ^ m) i j +
       (if h : i.val < n then
-        b ⟨i.val, h⟩ * (symmJacobi a b ^ m) ⟨i.val + 1, by omega⟩ 0 else 0) +
+        b ⟨i.val, h⟩ * (symmJacobi a b ^ m) ⟨i.val + 1, by omega⟩ j else 0) +
       (if h : 0 < i.val then
-        b ⟨i.val - 1, by omega⟩ * (symmJacobi a b ^ m) ⟨i.val - 1, by omega⟩ 0 else 0) := by
+        b ⟨i.val - 1, by omega⟩ * (symmJacobi a b ^ m) ⟨i.val - 1, by omega⟩ j else 0) := by
   rw [pow_succ', Matrix.mul_apply]
-  have hterm : ∀ r : Fin (n + 1), symmJacobi a b i r * (symmJacobi a b ^ m) r 0 =
-      (if r = i then a i * (symmJacobi a b ^ m) i 0 else 0) +
+  have hterm : ∀ r : Fin (n + 1), symmJacobi a b i r * (symmJacobi a b ^ m) r j =
+      (if r = i then a i * (symmJacobi a b ^ m) i j else 0) +
       (if h : i.val < n then
         if r = ⟨i.val + 1, by omega⟩ then
-          b ⟨i.val, h⟩ * (symmJacobi a b ^ m) ⟨i.val + 1, by omega⟩ 0 else 0 else 0) +
+          b ⟨i.val, h⟩ * (symmJacobi a b ^ m) ⟨i.val + 1, by omega⟩ j else 0 else 0) +
       (if h : 0 < i.val then
         if r = ⟨i.val - 1, by omega⟩ then
           b ⟨i.val - 1, by omega⟩ *
-            (symmJacobi a b ^ m) ⟨i.val - 1, by omega⟩ 0 else 0 else 0) := by
+            (symmJacobi a b ^ m) ⟨i.val - 1, by omega⟩ j else 0 else 0) := by
     intro r
     rw [symmJacobi_apply]
     split_ifs <;>
@@ -395,10 +390,10 @@ theorem symmJacobi_pow_succ_apply_zero {n : ℕ} (a : Fin (n + 1) → ℝ) (b : 
       first
       | omega
       | (simp only [add_zero]; exact congrArg (a i * ·)
-          (congrArg (fun j => (symmJacobi a b ^ m) j 0) (Fin.ext (by omega))))
+          (congrArg (fun r => (symmJacobi a b ^ m) r j) (Fin.ext (by omega))))
       | (simp only [zero_add, add_zero]; exact congrArg₂ (· * ·)
           (congrArg b (Fin.ext (by omega)))
-          (congrArg (fun j => (symmJacobi a b ^ m) j 0) (Fin.ext (by omega))))
+          (congrArg (fun r => (symmJacobi a b ^ m) r j) (Fin.ext (by omega))))
       | simp
   simp_rw [hterm, Finset.sum_add_distrib]
   congr 1
@@ -410,6 +405,8 @@ theorem symmJacobi_pow_succ_apply_zero {n : ℕ} (a : Fin (n + 1) → ℝ) (b : 
   · by_cases h : 0 < i.val
     · rw [dite_eq_left h]; simp_rw [dite_eq_left h]; simp
     · rw [dite_eq_right h]; simp_rw [dite_eq_right h]; simp
+
+end Krylov
 
 /-! ### Simplicity of eigenvalues and spectral weights -/
 
@@ -632,7 +629,7 @@ private theorem list_prod_sub_smul_eq_aeval (a : Fin (n + 1) → ℝ) (b : Fin n
   rw [← hfin, List.prod_toFinset _ hnd]
 
 /-- The spectral weight is the Lagrange interpolation ratio, including at repeated eigenvalues. -/
-theorem jacobiSpectralWeight_eq_aeval (a : Fin (n + 1) → ℝ) (b : Fin n → ℝ)
+theorem jacobiSpectralWeight_eq_aeval_div (a : Fin (n + 1) → ℝ) (b : Fin n → ℝ)
     (k : Fin (n + 1)) :
     jacobiSpectralWeight a b k =
       (Polynomial.aeval (symmJacobi a b)
@@ -661,7 +658,7 @@ private theorem jacobiSpectralWeight_apply (a : Fin (n + 1) → ℝ) (b : Fin n 
           fun j => symmJacobi a b - jacobiEigenvalues a b j •
             (1 : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ)).prod) 0 0 /
         ∏ j ∈ Finset.univ.erase k, (jacobiEigenvalues a b k - jacobiEigenvalues a b j) := by
-  rw [jacobiSpectralWeight_eq_aeval, ← list_prod_sub_smul_eq_aeval]
+  rw [jacobiSpectralWeight_eq_aeval_div, ← list_prod_sub_smul_eq_aeval]
 
 private theorem jacobiSpectralWeight_eq_sq_basis {a : Fin (n + 1) → ℝ} {b : Fin n → ℝ}
     (hb : ∀ j, b j ≠ 0) (k : Fin (n + 1)) :
