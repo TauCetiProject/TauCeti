@@ -347,14 +347,6 @@ namespace Bialgebra
 
 variable {R A : Type*} [CommRing R] [CommRing A] [HopfAlgebra R A]
 
-/-- Precomposition with the antipode of `A` maps distributions of order at most `n` to
-distributions of order at most `n`. -/
-theorem toConv_comp_antipode_mem_distributions {n : ℕ} {μ : ConvolutionDual R A}
-    (hμ : μ ∈ distributions R A n) :
-    toConv (μ.ofConv ∘ₗ HopfAlgebraStruct.antipode R) ∈ distributions R A n :=
-  mem_distributions_iff.2 fun _ hx ↦
-    mem_distributions_iff.1 hμ _ (HopfAlgebra.antipode_mem_augmentationIdeal_pow hx)
-
 variable (R A) in
 /-- The antipode of the algebra of distributions: precomposition with the antipode of `A`, the
 push-forward of distributions along the inversion of the group scheme. -/
@@ -362,7 +354,8 @@ noncomputable def distributionAlgebraAntipode :
     distributionAlgebra R A →ₗ[R] distributionAlgebra R A where
   toFun μ := ⟨toConv ((μ : ConvolutionDual R A).ofConv ∘ₗ HopfAlgebraStruct.antipode R), by
     obtain ⟨n, hn⟩ := mem_distributionAlgebra_iff.1 μ.property
-    exact mem_distributionAlgebra_iff.2 ⟨n, toConv_comp_antipode_mem_distributions hn⟩⟩
+    exact mem_distributionAlgebra_iff.2 ⟨n, AlgHom.toConv_comp_mem_distributions _
+      AlgHom.counitAlgHom_comp_antipodeAlgHom hn⟩⟩
   map_add' _ _ := Subtype.ext <| ofConv_injective <| LinearMap.ext fun _ ↦ by simp
   map_smul' _ _ := Subtype.ext <| ofConv_injective <| LinearMap.ext fun _ ↦ by simp
 
@@ -377,7 +370,28 @@ theorem ofConv_distributionAlgebraAntipode_apply (μ : distributionAlgebra R A) 
 theorem distributionAlgebraAntipode_mem_distributions {n : ℕ} {μ : distributionAlgebra R A}
     (hμ : (μ : ConvolutionDual R A) ∈ distributions R A n) :
     (distributionAlgebraAntipode R A μ : ConvolutionDual R A) ∈ distributions R A n :=
-  toConv_comp_antipode_mem_distributions hμ
+  (HopfAlgebra.antipodeAlgHom R A).toConv_comp_mem_distributions
+    AlgHom.counitAlgHom_comp_antipodeAlgHom hμ
+
+/-- Let `f` and `g` be linear endomorphisms of the distributions given by precomposition with
+linear endomorphisms `p` and `q` of `A`. Multiplying the legs of a tensor of distributions after
+applying `f ⊗ g` evaluates its exterior product at `(p ⊗ q) (Δ a)`. -/
+private theorem ofConv_mul'_map {f g : distributionAlgebra R A →ₗ[R] distributionAlgebra R A}
+    {p q : A →ₗ[R] A}
+    (hf : ∀ μ a, (f μ : ConvolutionDual R A).ofConv a = (μ : ConvolutionDual R A).ofConv (p a))
+    (hg : ∀ μ a, (g μ : ConvolutionDual R A).ofConv a = (μ : ConvolutionDual R A).ofConv (q a))
+    (t : distributionAlgebra R A ⊗[R] distributionAlgebra R A) (a : A) :
+    ((LinearMap.mul' R (distributionAlgebra R A) (TensorProduct.map f g t) :
+        distributionAlgebra R A) : ConvolutionDual R A).ofConv a =
+      (distributionAlgebraTensor R A A t : ConvolutionDual R (A ⊗[R] A)).ofConv
+        (TensorProduct.map p q (Coalgebra.comul (R := R) a)) := by
+  induction t with
+  | tmul μ ν =>
+    simp only [TensorProduct.map_tmul, LinearMap.mul'_apply, MulMemClass.coe_mul,
+      LinearMap.convMul_apply, coe_distributionAlgebraTensor_tmul]
+    generalize CoalgebraStruct.comul (R := R) a = w
+    induction w using TensorProduct.inductionOn <;> simp [*]
+  | add s t hs ht => simp_all
 
 /-- Multiplying the legs of a tensor of distributions after applying the antipode to the left leg
 evaluates its exterior product at `(S ⊗ id) (Δ a)`. -/
@@ -387,14 +401,8 @@ private theorem ofConv_mul'_rTensor_distributionAlgebraAntipode
         ((distributionAlgebraAntipode R A).rTensor _ t) : distributionAlgebra R A) :
           ConvolutionDual R A).ofConv a =
       (distributionAlgebraTensor R A A t : ConvolutionDual R (A ⊗[R] A)).ofConv
-        ((HopfAlgebraStruct.antipode R).rTensor A (Coalgebra.comul (R := R) a)) := by
-  induction t with
-  | tmul μ ν =>
-    rw [LinearMap.rTensor_tmul, LinearMap.mul'_apply, MulMemClass.coe_mul, LinearMap.convMul_apply,
-      coe_distributionAlgebraTensor_tmul]
-    generalize CoalgebraStruct.comul (R := R) a = w
-    induction w using TensorProduct.inductionOn <;> simp_all
-  | add s t hs ht => simp_all
+        ((HopfAlgebraStruct.antipode R).rTensor A (Coalgebra.comul (R := R) a)) :=
+  ofConv_mul'_map (fun _ _ ↦ rfl) (fun _ _ ↦ rfl) t a
 
 /-- Multiplying the legs of a tensor of distributions after applying the antipode to the right leg
 evaluates its exterior product at `(id ⊗ S) (Δ a)`. -/
@@ -404,14 +412,8 @@ private theorem ofConv_mul'_lTensor_distributionAlgebraAntipode
         ((distributionAlgebraAntipode R A).lTensor _ t) : distributionAlgebra R A) :
           ConvolutionDual R A).ofConv a =
       (distributionAlgebraTensor R A A t : ConvolutionDual R (A ⊗[R] A)).ofConv
-        ((HopfAlgebraStruct.antipode R).lTensor A (Coalgebra.comul (R := R) a)) := by
-  induction t with
-  | tmul μ ν =>
-    rw [LinearMap.lTensor_tmul, LinearMap.mul'_apply, MulMemClass.coe_mul, LinearMap.convMul_apply,
-      coe_distributionAlgebraTensor_tmul]
-    generalize CoalgebraStruct.comul (R := R) a = w
-    induction w using TensorProduct.inductionOn <;> simp_all
-  | add s t hs ht => simp_all
+        ((HopfAlgebraStruct.antipode R).lTensor A (Coalgebra.comul (R := R) a)) :=
+  ofConv_mul'_map (fun _ _ ↦ rfl) (fun _ _ ↦ rfl) t a
 
 variable [∀ n, Module.Finite R (A ⧸ AugmentationIdeal R A ^ (n + 1))]
   [∀ n, Module.Projective R (A ⧸ AugmentationIdeal R A ^ (n + 1))]
