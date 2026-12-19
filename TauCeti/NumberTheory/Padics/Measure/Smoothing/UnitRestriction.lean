@@ -8,7 +8,9 @@ module
 public import TauCeti.NumberTheory.Padics.Measure.AmiceOperators
 public import TauCeti.NumberTheory.Padics.Measure.Smoothing.Moments
 public import TauCeti.NumberTheory.Padics.Measure.Translation
+import TauCeti.NumberTheory.Padics.Measure.FrobeniusTrace
 import TauCeti.NumberTheory.Padics.PadicInt.Basic
+import TauCeti.RingTheory.PowerSeries.Binomial.Basic
 
 /-!
 # The smoothed Bernoulli measure on the units and its inverse-weight numerator
@@ -34,15 +36,21 @@ Up to the smoothing factor `1 - a ^ (k + 1)` and the sign `(-1) ^ k`, these are 
 supported on `ℤ_pˣ`, and it is the numerator of the zeta pseudomeasure `ζ_p`: on `ℤ_pˣ`,
 `ν_a = (δ_a - 1) ζ_p`.
 
-The invariance `ψ μ_a = μ_a` is proved on Amice transforms. Since `ψ` is semilinear,
-`ψ ((1 + T) ^ (p a) F) = (1 + T) ^ a ψ F` (`TauCeti.psiSeries_one_add_X_pow_mul_mul`), the series
-`ψ F_a` satisfies `((1 + T) ^ a - 1) ψ F_a = ψ (((1 + T) ^ (p a) - 1) F_a)`. Writing
-`(1 + T) ^ (p a) - 1 = S ((1 + T) ^ a - 1)` with `S = ∑_{j < p} (1 + T) ^ (a j)`, the right side is
-`ψ (S f_a) - a ψ S = ψ f_(p a) - a = f_a - a`, because `ψ` kills `(1 + T) ^ (a j)` for `0 < j < p`.
-By uniqueness of the smoothing series, `ψ F_a = F_a`. No inverse of `T` is used.
+The invariance `ψ μ_a = μ_a` is proved on Amice transforms, for the binomial smoothing series
+`F_u` of every unit `u` of `ℤ_p`, with `X q_u F_u = q_u - u` and `X q_u = (1 + T) ^ u - 1`; the
+natural parameter `a` is the special case `u = a`. Since `ψ` is semilinear,
+`ψ ((1 + T) ^ (p u) F) = (1 + T) ^ u ψ F` (`TauCeti.psiSeries_binomialSeries_mul_mul`), the
+series `ψ F_u` satisfies `((1 + T) ^ u - 1) ψ F_u = ψ (((1 + T) ^ (p u) - 1) F_u)`. Writing
+`(1 + T) ^ (p u) - 1 = S ((1 + T) ^ u - 1)` with `S = ∑_{j < p} (1 + T) ^ (j u)`, the right side is
+`ψ (S q_u) - u ψ S = ψ q_(p u) - u = q_u - u`: `ψ` kills `(1 + T) ^ (j u)` for `0 < j < p`, and
+`ψ q_(p u) = q_u` follows from `q_(p u) = f_p · q_u((1 + T) ^ p - 1)` and the projection formula
+`TauCeti.psiSeries_phi_mul`. By uniqueness of the smoothing series, `ψ F_u = F_u`. No inverse of
+`T` is used.
 
 ## Main results
 
+* `TauCeti.psiSeries_binomialCyclotomicSeries_mul`: `ψ q_(p u) = q_u` for every `u ∈ ℤ_p`.
+* `TauCeti.psiSeries_binomialSmoothingSeries`: `ψ F_u = F_u` for every unit `u` of `ℤ_p`.
 * `TauCeti.psiSeries_cyclotomicSeries_mul`: `ψ f_(p a) = f_a`.
 * `TauCeti.psiSeries_smoothingSeries`: `ψ F_a = F_a`.
 * `AbstractMeasure.psiMeasure_eq_self_of_smoothing`: `ψ μ_a = μ_a`.
@@ -71,54 +79,67 @@ namespace TauCeti
 
 open AbstractMeasure
 
-/-- `ψ` kills every natural power `(1 + T) ^ (a j)` with `0 < j < p` when `p ∤ a`, so it sends the
-sum of these powers over `j < p` to `1`. -/
-private theorem psiSeries_sum_one_add_X_pow_mul {a : ℕ} (ha : ¬p ∣ a) :
-    psiSeries p (∑ j ∈ range p, ((1 + X : ℤ_[p]⟦X⟧) ^ a) ^ j) = 1 := by
+/-- `ψ` kills every power `(1 + T) ^ (j u)` with `0 < j < p` when `u` is a unit of `ℤ_p`, so it
+sends the sum of these powers over `j < p` to `1`. -/
+private theorem psiSeries_sum_binomialSeries_pow {u : ℤ_[p]} (hu : IsUnit u) :
+    psiSeries p (∑ j ∈ range p, binomialSeries ℤ_[p] u ^ j) = 1 := by
   have hp := (Fact.out : p.Prime)
   rw [map_sum, sum_eq_single_of_mem 0 (mem_range.2 hp.pos)]
   · simp
   · intro j hj hj0
-    rw [← pow_mul, psiSeries_one_add_X_pow, ite_eq_right_iff]
-    exact fun h ↦ ((hp.dvd_mul.1 h).elim ha
-      fun h ↦ hj0 (Nat.eq_zero_of_dvd_of_lt h (mem_range.1 hj))).elim
+    rw [← binomialPow_one_add_X, pow_binomialPow (by simp), binomialPow_one_add_X,
+      psiSeries_binomialSeries_of_not_dvd]
+    -- the side condition `¬ p ∣ j • u`
+    rw [nsmul_eq_mul, hu.dvd_mul_right, ← pow_one (p : ℤ_[p]), PadicInt.pow_p_dvd_natCast_iff,
+      pow_one]
+    exact fun h ↦ hj0 (Nat.eq_zero_of_dvd_of_lt h (mem_range.1 hj))
+
+/-- `ψ` sends the binomial cyclotomic series `q_(p u)` to `q_u`, for every `u ∈ ℤ_p`. -/
+theorem psiSeries_binomialCyclotomicSeries_mul (u : ℤ_[p]) :
+    psiSeries p (binomialCyclotomicSeries ℤ_[p] ((p : ℤ_[p]) * u)) =
+      binomialCyclotomicSeries ℤ_[p] u := by
+  -- `q_(p u) = f_p · q_u((1 + T) ^ p - 1)`, and `ψ f_p = 1`
+  have hp : psiSeries p (cyclotomicSeries p) = 1 := by
+    simpa [cyclotomicSeries_def] using psiSeries_sum_binomialSeries_pow (p := p) isUnit_one
+  rw [binomialCyclotomicSeries_mul, binomialSeries_nat, binomialCyclotomicSeries_natCast,
+    mul_comm, psiSeries_phi_mul, hp, mul_one]
 
 /-- `ψ` sends the cyclotomic series `f_(p a)` to `f_a`. -/
 theorem psiSeries_cyclotomicSeries_mul (a : ℕ) :
     psiSeries p (cyclotomicSeries (p * a)) = cyclotomicSeries a := by
-  have hp : psiSeries p (cyclotomicSeries p) = 1 := by
-    simpa [cyclotomicSeries_def] using psiSeries_sum_one_add_X_pow_mul (p := p) (a := 1)
-      (Nat.Prime.not_dvd_one Fact.out)
-  induction a with
-  | zero => simp
-  | succ a ih =>
-    rw [mul_add_one, cyclotomicSeries_def, sum_range_add, ← cyclotomicSeries_def, map_add, ih]
-    simp_rw [pow_add, ← mul_sum, ← cyclotomicSeries_def]
-    rw [psiSeries_one_add_X_pow_mul_mul, hp, mul_one, cyclotomicSeries_succ]
+  have h := psiSeries_binomialCyclotomicSeries_mul (p := p) (a : ℤ_[p])
+  rwa [← Nat.cast_mul, binomialCyclotomicSeries_natCast, binomialCyclotomicSeries_natCast] at h
+
+/-- **`ψ` fixes the binomial smoothing series**: for a unit `u` of `ℤ_p`, `ψ F_u = F_u`. -/
+theorem psiSeries_binomialSmoothingSeries {u : ℤ_[p]} (hu : IsUnit (algebraMap ℤ_[p] ℤ_[p] u)) :
+    psiSeries p (binomialSmoothingSeries u hu) = binomialSmoothingSeries u hu := by
+  set F := binomialSmoothingSeries u hu
+  set S : ℤ_[p]⟦X⟧ := ∑ j ∈ range p, binomialSeries ℤ_[p] u ^ j
+  -- `(1 + T) ^ (p u) - 1 = S ((1 + T) ^ u - 1)`, hence `q_(p u) = S q_u`
+  have hS : S * (binomialSeries ℤ_[p] u - 1) = binomialSeries ℤ_[p] ((p : ℤ_[p]) * u) - 1 := by
+    rw [geom_sum_mul, ← binomialPow_one_add_X, pow_binomialPow (by simp), binomialPow_one_add_X,
+      nsmul_eq_mul]
+  have hSq : S * binomialCyclotomicSeries ℤ_[p] u =
+      binomialCyclotomicSeries ℤ_[p] ((p : ℤ_[p]) * u) := X_mul_cancel <| by
+    rw [mul_left_comm, X_mul_binomialCyclotomicSeries, hS, X_mul_binomialCyclotomicSeries]
+  -- multiplying the defining equation `((1 + T) ^ u - 1) F = q_u - u` of `F` by `S`
+  have hF := binomialSmoothingSeries_spec u hu
+  rw [Algebra.algebraMap_self, RingHom.id_apply] at hF
+  have hSF : (binomialSeries ℤ_[p] ((p : ℤ_[p]) * u) - 1) * F =
+      binomialCyclotomicSeries ℤ_[p] ((p : ℤ_[p]) * u) - C u * S := by
+    rw [← hS, ← hSq, ← X_mul_binomialCyclotomicSeries]
+    linear_combination S * hF
+  -- apply `ψ`: it is semilinear for `(1 + T) ^ (p u)`, sends `q_(p u)` to `q_u` and `S` to `1`
+  rw [eq_binomialSmoothingSeries_iff, X_mul_binomialCyclotomicSeries, Algebra.algebraMap_self,
+    RingHom.id_apply, sub_one_mul, ← psiSeries_binomialSeries_mul_mul, ← map_sub, ← sub_one_mul,
+    hSF, map_sub, psiSeries_binomialCyclotomicSeries_mul, ← smul_eq_C_mul, map_smul,
+    psiSeries_sum_binomialSeries_pow (by simpa using hu), smul_eq_C_mul, mul_one]
 
 /-- **`ψ` fixes the smoothing series**: for `a` prime to `p`, `ψ F_a = F_a`. -/
 theorem psiSeries_smoothingSeries {a : ℕ} (ha : IsUnit (a : ℤ_[p])) :
     psiSeries p (smoothingSeries a ha) = smoothingSeries a ha := by
-  set F := smoothingSeries a ha
-  set S : ℤ_[p]⟦X⟧ := ∑ j ∈ range p, ((1 + X) ^ a) ^ j
-  -- `(1 + T) ^ (p a) - 1 = S ((1 + T) ^ a - 1)`, hence `f_(p a) = S f_a`
-  have hS : S * ((1 + X) ^ a - 1) = (1 + X) ^ (p * a) - 1 := by
-    rw [geom_sum_mul, ← pow_mul, Nat.mul_comm a p]
-  have hSf : S * cyclotomicSeries a = cyclotomicSeries (p * a) := X_mul_cancel <| by
-    rw [mul_left_comm, X_mul_cyclotomicSeries, hS, X_mul_cyclotomicSeries]
-  -- semilinearity of `ψ`: `ψ (((1 + T) ^ (p a) - 1) G) = ((1 + T) ^ a - 1) ψ G`
-  have hψ (G : ℤ_[p]⟦X⟧) :
-      psiSeries p (((1 + X) ^ (p * a) - 1) * G) = ((1 + X) ^ a - 1) * psiSeries p G := by
-    rw [sub_one_mul, map_sub, psiSeries_one_add_X_pow_mul_mul, sub_one_mul]
-  -- `ψ S = 1`, as `ψ` kills `(1 + T) ^ (a j)` for `0 < j < p`
-  have hψS : psiSeries p S = 1 :=
-    psiSeries_sum_one_add_X_pow_mul (PadicInt.isUnit_natCast_iff.1 ha)
-  -- multiplying the defining equation of `F` by `S`
-  have hSF : ((1 + X) ^ (p * a) - 1) * F = cyclotomicSeries (p * a) - (a : ℤ_[p]) • S := by
-    rw [← hS, ← hSf, ← X_mul_cyclotomicSeries, smul_eq_C_mul]
-    linear_combination S * smoothingSeries_spec a ha
-  rw [eq_smoothingSeries_iff, X_mul_cyclotomicSeries, ← hψ, hSF, map_sub, map_smul,
-    psiSeries_cyclotomicSeries_mul, hψS, smul_eq_C_mul, mul_one]
+  have h := psiSeries_binomialSmoothingSeries (p := p) (u := (a : ℤ_[p])) (by simpa using ha)
+  rwa [binomialSmoothingSeries_natCast] at h
 
 end TauCeti
 
