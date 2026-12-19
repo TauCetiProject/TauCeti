@@ -26,7 +26,7 @@ show how this notion sits between injectivity and multiple covering.
   area `3` (`sphereIntegral_fubiniStudyForm_nodalCubic`).
 * **The double line** `z ↦ [1 : z² : 0]` is the line `z ↦ [1 : z : 0]` composed with the power map
   `z ↦ z²` of the sphere (`doubleLine_eq_line_comp`). The line is injective
-  (`injective_line`), hence simple (`isSimpleSphere_line`), and the double line is not
+  (`line_injective`), hence simple (`isSimpleSphere_line`), and the double line is not
   (`not_isSimpleSphere_doubleLine`), as it factors through a map of degree `2`; accordingly its
   class has area `2`, twice the area `1` of the line (`sphereIntegral_fubiniStudyForm_doubleLine`,
   `sphereIntegral_fubiniStudyForm_line`). The simple factor of the double line is the line itself.
@@ -235,7 +235,7 @@ theorem doubleLine_eq_line_comp : doubleLine = line ∘ OnePoint.map fun z : ℂ
     fin_cases j <;> simp [doubleLinePoly, linePoly]
 
 /-- **The line is injective**: distinct points of the sphere have distinct images. -/
-theorem injective_line : Injective line := by
+theorem line_injective : Injective line := by
   -- A finite point `z` and `∞` have distinct images: the first coordinate of `[1 : z : 0]` is
   -- nonzero while that of `[0 : 1 : 0]` vanishes.
   have hinf (z : ℂ) : line ∞ ≠ line z := by
@@ -264,8 +264,8 @@ theorem injective_line : Injective line := by
 
 /-- **The line is simple**: it is injective. -/
 theorem isSimpleSphere_line : IsSimpleSphere line :=
-  isSimpleSphere_of_injOn (z := ∞) Filter.univ_mem injective_line.injOn
-    fun _ hw ↦ injective_line hw
+  isSimpleSphere_of_injOn (z := ∞) Filter.univ_mem line_injective.injOn
+    fun _ hw ↦ line_injective hw
 
 /-- **The double line is not simple**: it factors through the power map `z ↦ z²` of the sphere,
 of degree `2`, over the simple line. -/

@@ -63,7 +63,7 @@ local instance : IsManifold 𝓘(ℝ, Fin 2 → ℂ) ∞ (ℙ ℂ (Fin 3 → ℂ
 
 /-- The preimage of every point of the line `z ↦ [1 : z : 0]` of `ℂℙ²` is a single point. -/
 theorem preimage_singleton_line (z : OnePoint ℂ) : line ⁻¹' {line z} = {z} :=
-  injective_line.preimage_singleton z
+  line_injective.preimage_singleton z
 
 /-- **The regular points of the line are injective points**: since the line is injective, a point
 of `ℂℙ¹` is an injective point of the line `z ↦ [1 : z : 0]` of `ℂℙ²` exactly when the line is
@@ -71,7 +71,7 @@ immersed there. -/
 theorem isInjectivePoint_line_iff (z : OnePoint ℂ) :
     IsInjectivePoint 𝓘(ℝ, ℂ) 𝓘(ℝ, Fin 2 → ℂ) line z ↔
       Injective (mfderiv 𝓘(ℝ, ℂ) 𝓘(ℝ, Fin 2 → ℂ) line z) :=
-  injective_line.isInjectivePoint_iff
+  line_injective.isInjectivePoint_iff
 
 /-- **The line of `ℂℙ²` is somewhere injective**: it is a simple holomorphic sphere
 (`TauCeti.Examples.SimpleSphere.isSimpleSphere_line`), and simple spheres have injective points. -/
