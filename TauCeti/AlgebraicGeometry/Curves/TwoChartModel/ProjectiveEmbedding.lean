@@ -7,7 +7,6 @@ module
 
 public import TauCeti.AlgebraicGeometry.Curves.TwoChartModel.Classification
 public import TauCeti.AlgebraicGeometry.Curves.TwoChartModel.SectionRing
-public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveOver.Basic
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.SymmetricAlgebra.Basic
 import TauCeti.FieldTheory.FunctionField.RiemannRoch.Pencil
 
@@ -40,8 +39,10 @@ Since the two-chart model does not depend on the transcendental function it is b
 (`TauCeti.AlgebraicGeometry.twoChartModel.isoOfAlgEquiv`), **every two-chart model is
 projective**: it is a closed subscheme over `k` of a projective space `Proj (Sym_k V)` with `V`
 finite-dimensional. Every regular proper curve over `k` is the two-chart model of its function
-field (`AlgebraicGeometry.Scheme.isoTwoChartModel`), so every regular proper curve is projective
-as well: it is projective over `k` in the sense of `AlgebraicGeometry.Scheme.IsProjectiveOver`.
+field (`AlgebraicGeometry.Scheme.isoTwoChartModel`), so this embeds every regular proper curve,
+by the complete linear system of the pole divisor of a power of a transcendental function. That
+every proper curve, regular or not, is projective is
+`AlgebraicGeometry.Scheme.isProjectiveOver_of_isCurveOver`, proved without the two-chart model.
 
 ## Main definitions
 
@@ -58,8 +59,6 @@ as well: it is projective over `k` in the sense of `AlgebraicGeometry.Scheme.IsP
   `Spec k`.
 * `TauCeti.AlgebraicGeometry.twoChartModel.exists_isClosedImmersion_proj`: **the two-chart
   model of a function field is projective**.
-* `AlgebraicGeometry.Scheme.isProjectiveOver_of_isCurveOver`: **a regular proper curve is
-  projective** over `k`, in the sense of `AlgebraicGeometry.Scheme.IsProjectiveOver`.
 
 ## References
 
@@ -167,25 +166,3 @@ theorem exists_isClosedImmersion_proj {x : F} (hx : Transcendental k x) :
 end AlgebraicGeometry.twoChartModel
 
 end TauCeti
-
-namespace AlgebraicGeometry.Scheme
-
-open TauCeti TauCeti.AlgebraicGeometry
-
-universe u
-
-variable {k : Type u} [Field k] (X : Scheme.{u}) [X.Over (Spec (.of k))] [X.IsCurveOver k]
-  [∀ y : CodimensionOnePoint X, IsDiscreteValuationRing (X.presheaf.stalk (y : X))]
-
-/-- **A regular proper curve is projective**: if `X` is a curve over `k` whose codimension-one
-local rings are discrete valuation rings, then `X` is a closed subscheme, over `k`, of the
-projective space `Proj (Sym_k V)` of a finite-dimensional `k`-vector space `V`. No hypothesis on
-the constants of the function field `k(X)` is needed. -/
-instance isProjectiveOver_of_isCurveOver : X.IsProjectiveOver k := by
-  have hF := IsCurveOver.isFunctionField (k := k) (X := X)
-  obtain ⟨x, hx⟩ := hF.exists_transcendental
-  obtain ⟨V, hV, f, hf, hfk⟩ := twoChartModel.exists_isClosedImmersion_proj hF hx
-  exact ⟨⟨V, inferInstance, inferInstance, hV, (X.isoTwoChartModel hx.ne_zero hx).hom ≫ f,
-    inferInstance, inferInstance⟩⟩
-
-end AlgebraicGeometry.Scheme
