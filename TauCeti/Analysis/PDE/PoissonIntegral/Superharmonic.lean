@@ -9,8 +9,8 @@ public import TauCeti.Analysis.InnerProductSpace.Harmonic.Superharmonic
 public import TauCeti.Analysis.PDE.PoissonIntegral.Ball
 import TauCeti.Analysis.InnerProductSpace.Harmonic.MinimumPrinciple
 import TauCeti.Data.EReal.Operations
+import TauCeti.MeasureTheory.Integral.Lebesgue.CompactlySupported
 import TauCeti.Topology.Instances.EReal
-import TauCeti.Topology.Semicontinuity.CompactlySupported
 
 /-!
 # The Poisson inequality for superharmonic functions on the unit ball
@@ -130,37 +130,36 @@ theorem IsSuperharmonicOn.lintegral_ballPoissonKernel_mul_toENNReal_sub_le (hn :
         ENNReal.ofReal (ballPoissonKernel n x y) * (s y - c).toENNReal ∂volume.toSphere ≤
       (s x - c).toENNReal := by
   have hxn : ‖x‖ < 1 := mem_ball_zero_iff.1 hx
-  obtain ⟨g, hg_mono, hg_sup⟩ :=
-    (hs.lowerSemicontinuous_toENNReal_sub_sphere hΩ c).exists_compactlySupported_monotone_iSup_eq
-  have hK := continuous_ballPoissonKernel_on_sphere (n := n) x
-  -- Monotone convergence reduces the claim to the continuous approximants `g k`.
-  simp_rw [← hg_sup, ENNReal.mul_iSup]
-  rw [lintegral_iSup (f := fun k (y : sphere (0 : EuclideanSpace ℝ (Fin n)) 1) ↦
-      ENNReal.ofReal (ballPoissonKernel n x y) * (g k y : ℝ≥0∞))
-    (fun k ↦ (ENNReal.measurable_ofReal.comp hK.measurable).mul
-      (g k).continuous.measurable.coe_nnreal_ennreal)
-    fun i j hij y ↦ by dsimp only; gcongr; exact hg_mono hij y]
-  refine iSup_le fun k ↦ ?_
-  have hgk : ∀ y, ((g k y : ℝ≥0) : ℝ≥0∞) ≤ (s y - c).toENNReal :=
-    fun y ↦ hg_sup y ▸ le_iSup (fun j ↦ (g j y : ℝ≥0∞)) k
-  have hgc : Continuous fun y : sphere (0 : EuclideanSpace ℝ (Fin n)) 1 ↦ (g k y : ℝ) :=
-    NNReal.continuous_coe.comp (g k).continuous
-  have hgi : Integrable (fun y : sphere (0 : EuclideanSpace ℝ (Fin n)) 1 ↦ (g k y : ℝ))
+  have hK := ENNReal.measurable_ofReal.comp
+    (continuous_ballPoissonKernel_on_sphere (n := n) x).measurable
+  have hlsc := hs.lowerSemicontinuous_toENNReal_sub_sphere hΩ c
+  -- Against the density `K(x, ·)`, the lower integral of the lower semicontinuous `(s - c)⁺` is
+  -- the supremum over the compactly supported continuous `g ≤ (s - c)⁺`.
+  have hwd (f : sphere (0 : EuclideanSpace ℝ (Fin n)) 1 → ℝ≥0∞) (hf : Measurable f) :
+      ∫⁻ y, f y ∂(volume.toSphere.withDensity fun y ↦ ENNReal.ofReal (ballPoissonKernel n x y)) =
+        ∫⁻ y, ENNReal.ofReal (ballPoissonKernel n x y) * f y ∂volume.toSphere :=
+    lintegral_withDensity_eq_lintegral_mul _ hK hf
+  rw [← hwd _ hlsc.measurable, hlsc.lintegral_eq_iSup_lintegral_compactlySupported]
+  refine iSup₂_le fun g hgk ↦ ?_
+  rw [hwd (fun y ↦ (g y : ℝ≥0∞)) (map_continuous g).measurable.coe_nnreal_ennreal]
+  have hgc : Continuous fun y : sphere (0 : EuclideanSpace ℝ (Fin n)) 1 ↦ (g y : ℝ) :=
+    NNReal.continuous_coe.comp (map_continuous g)
+  have hgi : Integrable (fun y : sphere (0 : EuclideanSpace ℝ (Fin n)) 1 ↦ (g y : ℝ))
       volume.toSphere :=
     hgc.integrable_of_hasCompactSupport (.of_compactSpace _)
-  -- The Poisson integral of the continuous minorant `c + g k` lies below `s`.
+  -- The Poisson integral of the continuous minorant `c + g` lies below `s`.
   have hP := hs.ballPoissonIntegral_le_of_continuous hn hΩ (continuous_const.add hgc)
     (fun y ↦ EReal.coe_add_le_of_le_toENNReal_sub (hc y) (hgk y)) hx
-  have hPc : ballPoissonIntegral (fun y ↦ c + (g k y : ℝ)) x - c =
-      ∫ y, ballPoissonKernel n x y * (g k y : ℝ) ∂volume.toSphere := by
-    rw [ballPoissonIntegral_sub_const hn (g := fun y ↦ c + (g k y : ℝ))
+  have hPc : ballPoissonIntegral (fun y ↦ c + (g y : ℝ)) x - c =
+      ∫ y, ballPoissonKernel n x y * (g y : ℝ) ∂volume.toSphere := by
+    rw [ballPoissonIntegral_sub_const hn (g := fun y ↦ c + (g y : ℝ))
       ((integrable_const c).add hgi) hxn c]
     simp only [add_sub_cancel_left]
-  have hlint : ∫⁻ y, ENNReal.ofReal (ballPoissonKernel n x y) * (g k y : ℝ≥0∞) ∂volume.toSphere =
-      ENNReal.ofReal (ballPoissonIntegral (fun y ↦ c + (g k y : ℝ)) x - c) := by
+  have hlint : ∫⁻ y, ENNReal.ofReal (ballPoissonKernel n x y) * (g y : ℝ≥0∞) ∂volume.toSphere =
+      ENNReal.ofReal (ballPoissonIntegral (fun y ↦ c + (g y : ℝ)) x - c) := by
     rw [hPc, ofReal_integral_eq_lintegral_ofReal (integrable_ballPoissonKernel_mul hgi)
       (.of_forall fun y ↦ mul_nonneg (ballPoissonKernel_pos_on_sphere x hxn y).le
-        (g k y).coe_nonneg)]
+        (g y).coe_nonneg)]
     refine lintegral_congr fun y ↦ ?_
     rw [ENNReal.ofReal_mul (ballPoissonKernel_pos_on_sphere x hxn y).le,
       ENNReal.ofReal_coe_nnreal]
