@@ -56,7 +56,7 @@ onto the components (`TauCeti.torusPushOffRegionEquiv`). The quotient map `ℝ²
 on each band, and a band between two strictly ordered continuous graphs over an interval is
 homeomorphic to an open rectangle (`TauCeti.regionBetweenHomeomorph`), so every region is an open
 disc (`TauCeti.nonempty_homeomorph_torusPushOffRegion_ball`). This is the topology behind the Euler
-measure one that the Maslov index computations of
+characteristic one that the Maslov index computations of
 `TauCeti.LowDimTopology.Heegaard.Triple.PushOff.Torus` assign to every region.
 
 **Incidences.** The labels of `torusPushOffTriple` are those of the torus. Along `α`, oriented by
