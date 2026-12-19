@@ -7,11 +7,9 @@ module
 
 public import Mathlib.Algebra.Category.ModuleCat.Basic
 public import Mathlib.Algebra.Homology.HomologicalComplex
-public import Mathlib.Algebra.Lie.DirectSum
 public import TauCeti.Algebra.Lie.HighestWeight.Verma.Bruhat
 public import TauCeti.GroupTheory.Coxeter.Bruhat.Complex
 import Mathlib.Data.Int.Order.Units
-import TauCeti.Algebra.Lie.DirectSum
 
 /-!
 # The Bernstein–Gelfand–Gelfand complex
@@ -437,7 +435,7 @@ theorem IsDominantIntegral.exact_bggComplex_d_bggAugmentation (hlam : IsDominant
     have h : (hlam.bggComplex hε).d 1 0 = _ := hlam.bggComplex_d hε 0
     simp only [h, ModuleCat.hom_comp, ModuleCat.hom_ofHom, Iso.toLinearMap_toLinearEquiv,
       eqToIso.hom, LinearMap.comp_assoc]
-    rfl
+    rw [Iso.toLinearEquiv_symm, Iso.toLinearMap_toLinearEquiv, Iso.symm_hom, eqToIso.inv]
   have ha : (hlam.bggAugmentation hε).hom = bggAugmentationAux b lam ∘ₗ
       ((eqToIso (hlam.bggComplex_X hε 0)).toLinearEquiv : _ →ₗ[U] _) := by
     rw [bggAugmentation, ModuleCat.hom_comp, ModuleCat.hom_ofHom, Iso.toLinearMap_toLinearEquiv,
