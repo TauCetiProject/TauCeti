@@ -212,7 +212,7 @@ lemma extNbr_eq_tri_symm {i j : Fin (6 + 3 * m)} {p q : TriPos} {g h : Γ}
     | 4, _, heq => cases heq
     | k + 5, _, heq =>
       dsimp only [extNbr] at heq
-      split_ifs at heq <;> cases heq
+      split_ifs at heq
 
 lemma extNbr_ne_same_tri {i j : Fin (6 + 3 * m)} {p q : TriPos} {g h : Γ}
     (heq : extNbr s i p g = .tri j q h) : i ≠ j := by
@@ -233,7 +233,7 @@ lemma extNbr_ne_same_tri {i j : Fin (6 + 3 * m)} {p q : TriPos} {g h : Γ}
     | 4, _, heq => cases heq
     | k + 5, _, heq =>
       dsimp only [extNbr] at heq
-      split_ifs at heq <;> cases heq
+      split_ifs at heq
 
 /-- Adjacency relation of the cubic Frucht graph. -/
 def fruchtAdj (u v : Vert Γ m) : Prop :=
@@ -280,9 +280,12 @@ lemma extNbr_eq_z1_iff (i : Fin (6 + 3 * m)) (p : TriPos) (h g : Γ) :
   · cases n <;> simp [extNbr]
   · dsimp only [extNbr]
     split_ifs with hlt
-    · simp only [false_iff, not_and, not_or]
-      intro _
-      exact ⟨fun _ hc => by cases hc, fun _ hc => by cases hc, fun hi _ => by omega⟩
+    · constructor
+      · intro heq; cases heq
+      · rintro ⟨_, ⟨_, hc⟩ | ⟨_, hc⟩ | ⟨hi, _⟩⟩
+        · cases hc
+        · cases hc
+        · omega
     · constructor
       · rintro ⟨⟩; exact ⟨rfl, Or.inr (Or.inr ⟨by omega, rfl⟩)⟩
       · rintro ⟨rfl, _⟩; rfl
@@ -385,7 +388,7 @@ lemma extNbr_eq_w_iff (i : Fin (6 + 3 * m)) (p : TriPos) (h : Γ) (k : Fin m) (g
         · rintro (⟨hi, _⟩ | ⟨hi, _⟩ | ⟨hi, rfl⟩)
           · omega
           · omega
-          · have hk' : (⟨r / 3, by omega⟩ : Fin m) = k := Fin.ext (by omega)
+          · have hk' : (⟨r / 3, by omega⟩ : Fin m) = k := Fin.ext (by dsimp; omega)
             exact ⟨by omega, by rw [hk', mul_inv_cancel_right]⟩
       · simp only [Vert.w.injEq, Fin.ext_iff, true_and]
         constructor
