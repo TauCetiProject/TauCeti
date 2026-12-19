@@ -15,8 +15,9 @@ import Mathlib.Algebra.Group.Pointwise.Set.Basic
 
 Let `G` be a group and let `α i : G →* G` be a family of group endomorphisms indexed by `i`.
 For two families `a b : ι → G`, the twisted transporter is the set of `t : G` with
-`a i * α i t = t * b i` for all `i`. Equivalently, `t` carries `a i` to `b i` under the
-`α i`-twisted conjugation, for all `i`.
+`a i * α i t = t * b i` for all `i`. Equivalently, the twisted conjugate `t⁻¹ * a i * α i t`
+(`MonoidHom.twistedConjugate`) is `b i` for all `i`. In terms of the action
+`MonoidHom.twistedConjAction (α i)`, this says `t • b i = a i`.
 
 Transporters multiply and invert like the morphisms of a groupoid whose objects are the families
 `ι → G`. The automorphisms of `a` form a subgroup of `G`, the twisted centralizer of `a`. A
@@ -53,8 +54,9 @@ namespace TauCeti
 
 variable {G ι : Type*} [Group G] {α : ι → G →* G} {a b c : ι → G}
 
-/-- The twisted transporter from `a` to `b` along `α`: the elements `t` that carry `a i` to `b i`
-under the `α i`-twisted conjugation, for every index `i`. -/
+/-- The twisted transporter from `a` to `b` along `α`: the elements `t` whose twisted conjugate
+`t⁻¹ * a i * α i t` of `a i` is `b i`, for every index `i`. For the action
+`MonoidHom.twistedConjAction (α i)`, this says `t • b i = a i`. -/
 def twistedTransporter (α : ι → G →* G) (a b : ι → G) : Set G :=
   ⋂ i, (α i).twistedConjugate (a i) ⁻¹' {b i}
 
