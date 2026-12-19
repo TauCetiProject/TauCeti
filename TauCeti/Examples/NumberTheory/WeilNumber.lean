@@ -30,15 +30,20 @@ private theorem monic_sq_sub (R : Type*) [CommRing R] :
     (X ^ 2 - 4 * X + 5 : R[X]).Monic := by
   monicity!
 
+/-- The value of `X ^ 2 - 4 * X + 5` at a complex number. -/
+private theorem aeval_sq_sub (R : Type*) [CommRing R] [Algebra R ℂ] (z : ℂ) :
+    aeval z (X ^ 2 - 4 * X + 5 : R[X]) = z ^ 2 - 4 * z + 5 := by
+  simp [map_ofNat]
+
 /-- A root of `X ^ 2 - 4 * X + 5` is a `5`-Weil number of weight `1`. -/
 private theorem isPrimeWeilNumber_of_sq_sub {z : ℂ} (hz : z ^ 2 - 4 * z + 5 = 0) :
     IsPrimeWeilNumber 5 1 z := by
   refine IsWeilNumber.isPrimeWeilNumber ?_ ⟨X ^ 2 - 4 * X + 5, monic_sq_sub ℤ, by
-    simpa [map_ofNat] using hz⟩
+    rw [← aeval_def, aeval_sq_sub, hz]⟩
   refine IsWeilNumber.of_aeval_eq_zero (P := X ^ 2 - 4 * X + 5) (by norm_num)
-    (monic_sq_sub ℚ).ne_zero (by simpa [map_ofNat] using hz) fun w hw ↦ ?_
-  have hw' : w ^ 2 - 4 * w + 5 = 0 := by
-    simpa [map_ofNat] using (mem_aroots.1 hw).2
+    (monic_sq_sub ℚ).ne_zero (by rw [aeval_sq_sub, hz]) fun w hw ↦ ?_
+  have hw' : w ^ 2 - 4 * w + 5 = 0 :=
+    (aeval_sq_sub ℚ w).symm.trans (mem_aroots.1 hw).2
   have hnorm : ‖w‖ = √5 :=
     norm_eq_sqrt_of_sq_sub_mul_add_eq_zero (t := 4) (by norm_num) (by simpa using hw')
   rw [hnorm, Real.sqrt_eq_rpow]

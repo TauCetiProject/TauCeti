@@ -42,6 +42,7 @@ characteristic `p` are `p`-Weil numbers.
 ## Main results
 
 * `TauCeti.IsPrimeWeilNumber.unique`: the weight is unique.
+* `TauCeti.isIntegral_int_map_iff`: field homomorphisms preserve and reflect algebraic integers.
 * `TauCeti.isPrimeWeilNumber_map_iff`: field homomorphisms preserve and reflect `l`-Weil
   numbers.
 * `TauCeti.IsPrimeWeilNumber.of_aeval_minpoly_eq_zero`: Galois conjugates of an `l`-Weil number
@@ -110,16 +111,20 @@ end IsPrimeWeilNumber
 theorem not_isPrimeWeilNumber_zero : ¬IsPrimeWeilNumber l w (0 : K) :=
   fun h ↦ h.ne_zero rfl
 
+/-- Field homomorphisms preserve and reflect algebraic integers. -/
+theorem isIntegral_int_map_iff {E E' F : Type*} [Field E] [Field E'] [FunLike F E E']
+    [RingHomClass F E E'] (f : F) {x : E} : IsIntegral ℤ (f x) ↔ IsIntegral ℤ x :=
+  isIntegral_algHom_iff (f : E →+* E').toIntAlgHom (f : E →+* E').injective
+
 /-- Field homomorphisms preserve and reflect `l`-Weil numbers. In particular the predicate does
 not depend on the field containing `α`. -/
 @[simp]
 theorem isPrimeWeilNumber_map_iff {F : Type*} [FunLike F K L] [RingHomClass F K L] (f : F) :
     IsPrimeWeilNumber l w (f α) ↔ IsPrimeWeilNumber l w α := by
-  have hint (x : K) : IsIntegral ℤ (f x) ↔ IsIntegral ℤ x :=
-    isIntegral_algHom_iff (f : K →+* L).toIntAlgHom (f : K →+* L).injective
   have hmul (n : ℕ) (x : K) : (l : L) ^ n * f x = f ((l : K) ^ n * x) := by
     rw [map_mul, map_pow, map_natCast]
-  simp only [isPrimeWeilNumber_iff, isWeilNumber_map_iff, ← map_inv₀, hmul, hint]
+  simp only [isPrimeWeilNumber_iff, isWeilNumber_map_iff, ← map_inv₀, hmul,
+    isIntegral_int_map_iff f]
 
 namespace IsPrimeWeilNumber
 
@@ -159,11 +164,6 @@ theorem inv (h : IsPrimeWeilNumber l w α) : IsPrimeWeilNumber l (-w) α⁻¹ :=
 
 end IsPrimeWeilNumber
 
-/-- A homomorphism of fields preserves and reflects algebraic integers. -/
-private theorem isIntegral_int_map_iff {F E : Type*} [Field F] [Field E] (f : F →+* E) {x : F} :
-    IsIntegral ℤ (f x) ↔ IsIntegral ℤ x :=
-  isIntegral_algHom_iff f.toIntAlgHom f.injective
-
 /-- **An algebraic integer that is a Weil `l`-number is an `l`-Weil number.** For an embedding `σ`
 into `ℂ`, the number `l ^ w / σ α` is the complex conjugate of `σ α`, so it is an algebraic
 integer. Hence `α` is a unit at every finite place not above `l`. -/
@@ -176,7 +176,7 @@ theorem IsWeilNumber.isPrimeWeilNumber (h : IsWeilNumber l w α) (hα : IsIntegr
   rw [← ha, isWeilNumber_map_iff] at h
   rw [← ha, isPrimeWeilNumber_map_iff]
   have haℤ : IsIntegral ℤ a :=
-    (isIntegral_int_map_iff (IntermediateField.val ℚ⟮α⟯ : ℚ⟮α⟯ →+* K)).1 (ha.symm ▸ hα)
+    (isIntegral_int_map_iff (IntermediateField.val ℚ⟮α⟯)).1 (ha.symm ▸ hα)
   have : FiniteDimensional ℚ ℚ⟮α⟯ := IntermediateField.adjoin.finiteDimensional hαℚ
   -- `convert` identifies the two `ℚ`-algebra structures on `ℚ⟮α⟯`.
   have : Algebra.IsAlgebraic ℚ ℚ⟮α⟯ := by
