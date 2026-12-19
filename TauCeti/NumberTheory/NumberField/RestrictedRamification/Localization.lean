@@ -84,14 +84,14 @@ def localization (X : TopRep k (galoisGroupS K (SeparableClosure K) S)) (n : ℕ
     continuousCohomology n X ⟶
       continuousCohomology n (TopRep.res (localToGaloisGroupS K S v τ :
         AbsoluteGaloisGroup (v.adicCompletion K) →* galoisGroupS K (SeparableClosure K) S) X) :=
-  ContinuousCohomology.map (localToGaloisGroupS K S v τ) (𝟙 _) n
+  ContinuousCohomology.resMap (localToGaloisGroupS K S v τ) (𝟙 _) n
 
 -- Not `@[simp]`: `localization` is the intended normal form, and this lemma unfolds it.
-/-- The defining equation of `localization`: it is `ContinuousCohomology.map` for the compatible
+/-- The defining equation of `localization`: it is `ContinuousCohomology.resMap` for the compatible
 pair consisting of the decomposition map and the identity of the coefficients. -/
 theorem localization_def (X : TopRep k (galoisGroupS K (SeparableClosure K) S)) (n : ℕ) :
     localization S v τ X n =
-      ContinuousCohomology.map (localToGaloisGroupS K S v τ) (𝟙 _) n :=
+      ContinuousCohomology.resMap (localToGaloisGroupS K S v τ) (𝟙 _) n :=
   (rfl)
 
 /-- **The localisation map is natural in the coefficients.** -/
@@ -102,7 +102,7 @@ theorem localization_comp_coeffMap {X Y : TopRep k (galoisGroupS K (SeparableClo
         AbsoluteGaloisGroup (v.adicCompletion K) →* galoisGroupS K (SeparableClosure K) S)).map f)
         n =
       coeffMap f n ≫ localization S v τ Y n :=
-  map_comp_coeffMap _ (𝟙 _) (𝟙 _) f _ (by simp) n
+  resMap_comp_coeffMap _ (𝟙 _) (𝟙 _) f _ (by simp) n
 
 /-- **Changing the embedding.** Replacing `τ` by `τ ∘ g` for `g ∈ G_K` conjugates the
 decomposition map by the image `g_S` of `g` in `G_{K,S}` (`localToGaloisGroupS_comp`); the
@@ -115,7 +115,7 @@ theorem localization_comp_coeffMap_resConjHom
         coeffMap (resConjHom X (restrictionS K (SeparableClosure K) S g)
           (localToGaloisGroupS_comp K S v τ g)) n =
       localization S v τ X n :=
-  map_comp_coeffMap_resConjHom X _ _ _ _ n
+  resMap_comp_coeffMap_resConjHom X _ _ _ _ n
 
 /-- **The kernel of the localisation map does not depend on the embedding**: a class of
 `Hⁿ(G_{K,S}, X)` localises to zero along `τ'` exactly when it does along `τ`. -/
@@ -140,7 +140,8 @@ theorem localization_hom_apply_mem_range_infl (hv : v ∉ S)
         (TopRep.res (localToGaloisGroupS K S v τ :
           AbsoluteGaloisGroup (v.adicCompletion K) →* galoisGroupS K (SeparableClosure K) S) X)
           n).hom.toLinearMap :=
-  range_map_le_range_infl _ _ (fun _ hg ↦ localToGaloisGroupS_eq_one_of_mem_inertia K hv τ hg) X n
+  range_resMap_le_range_infl _ _ (fun _ hg ↦ localToGaloisGroupS_eq_one_of_mem_inertia K hv τ hg) X
+      n
     ⟨x, rfl⟩
 
 end TauCeti.RestrictedRamification

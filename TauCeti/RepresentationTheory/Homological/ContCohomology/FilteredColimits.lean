@@ -90,20 +90,20 @@ variable {J : Type w'} [Category.{w} J] {X : J ⥤ SmoothDiscreteTopRep.{v, u, u
 
 /-- The transition maps of the diagram followed by the legs of the cocone are the legs, on the
 coinduced resolutions. -/
-private theorem resolutionMap_ι_app_map_apply {i j : J} (f : i ⟶ j) (m : ℕ)
+private theorem resolutionResMap_ι_app_map_apply {i j : J} (f : i ⟶ j) (m : ℕ)
     (y : (TopRep.resolutionX (X.obj i).obj m).V) :
-    (resolutionMap (ContinuousMonoidHom.id G) (c.ι.app j).hom m).hom
-        ((resolutionMap (ContinuousMonoidHom.id G) (X.map f).hom m).hom y) =
-      (resolutionMap (ContinuousMonoidHom.id G) (c.ι.app i).hom m).hom y :=
-  resolutionMap_id_apply_of_comp_eq _ _ (congrArg (·.hom) (c.w f)) m y
+    (resolutionResMap (ContinuousMonoidHom.id G) (c.ι.app j).hom m).hom
+        ((resolutionResMap (ContinuousMonoidHom.id G) (X.map f).hom m).hom y) =
+      (resolutionResMap (ContinuousMonoidHom.id G) (c.ι.app i).hom m).hom y :=
+  resolutionResMap_id_apply_of_comp_eq _ _ (congrArg (·.hom) (c.w f)) m y
 
 /-- The transition maps of the diagram compose, on the coinduced resolutions. -/
-private theorem resolutionMap_map_comp_apply {i j l : J} (f : i ⟶ j) (g : j ⟶ l) (m : ℕ)
+private theorem resolutionResMap_map_comp_apply {i j l : J} (f : i ⟶ j) (g : j ⟶ l) (m : ℕ)
     (y : (TopRep.resolutionX (X.obj i).obj m).V) :
-    (resolutionMap (ContinuousMonoidHom.id G) (X.map g).hom m).hom
-        ((resolutionMap (ContinuousMonoidHom.id G) (X.map f).hom m).hom y) =
-      (resolutionMap (ContinuousMonoidHom.id G) (X.map (f ≫ g)).hom m).hom y :=
-  resolutionMap_id_apply_of_comp_eq _ _ (congrArg (·.hom) (X.map_comp f g).symm) m y
+    (resolutionResMap (ContinuousMonoidHom.id G) (X.map g).hom m).hom
+        ((resolutionResMap (ContinuousMonoidHom.id G) (X.map f).hom m).hom y) =
+      (resolutionResMap (ContinuousMonoidHom.id G) (X.map (f ≫ g)).hom m).hom y :=
+  resolutionResMap_id_apply_of_comp_eq _ _ (congrArg (·.hom) (X.map_comp f g).symm) m y
 
 variable [CompactSpace G]
   (hc : IsColimit ((smoothDiscreteι k G ⋙ forget (TopRep k G)).mapCocone c))
@@ -111,10 +111,10 @@ include hc
 
 /-- **Descent of resolution elements.** Every element of the coinduced resolution
 `C(G, C(G, …, colim_j X_j))` comes from some stage of the diagram. -/
-private theorem exists_resolutionMap_eq [IsFiltered J] :
+private theorem exists_resolutionResMap_eq [IsFiltered J] :
     ∀ (m : ℕ) (x : (TopRep.resolutionX c.pt.obj m).V),
       ∃ (j : J) (y : (TopRep.resolutionX (X.obj j).obj m).V),
-        (resolutionMap (ContinuousMonoidHom.id G) (c.ι.app j).hom m).hom y = x
+        (resolutionResMap (ContinuousMonoidHom.id G) (c.ι.app j).hom m).hom y = x
   | 0, x => Types.jointly_surjective_of_isColimit hc x
   | m + 1, x => by
     have := c.pt.property.discreteTopology
@@ -123,26 +123,27 @@ private theorem exists_resolutionMap_eq [IsFiltered J] :
     -- each point of which comes from some stage
     have : Finite (Set.range x') := (isCompact_range x'.continuous).finite_of_discrete.to_subtype
     have := Fintype.ofFinite (Set.range x')
-    choose j y hy using fun v : Set.range x' ↦ exists_resolutionMap_eq m v.val
+    choose j y hy using fun v : Set.range x' ↦ exists_resolutionResMap_eq m v.val
     -- a common stage for the finitely many values
     classical
     obtain ⟨l, hl⟩ := IsFiltered.sup_objs_exists (Finset.univ.image j)
     have a (v : Set.range x') : j v ⟶ l := (hl (Finset.mem_image_of_mem j (Finset.mem_univ v))).some
     -- the lift sends `g` to the transported lift of the value `x' g`
     let lift : Set.range x' → (TopRep.resolutionX (X.obj l).obj m).V := fun v ↦
-      (resolutionMap (ContinuousMonoidHom.id G) (X.map (a v)).hom m).hom (y v)
+      (resolutionResMap (ContinuousMonoidHom.id G) (X.map (a v)).hom m).hom (y v)
     refine ⟨l, ⟨lift ∘ Set.rangeFactorization x',
       continuous_of_discreteTopology.comp (x'.continuous.subtype_mk _)⟩,
       ContinuousMap.ext fun g ↦ ?_⟩
-    exact (resolutionMap_ι_app_map_apply (a _) m _).trans (hy ⟨x' g, g, rfl⟩)
+    exact (resolutionResMap_ι_app_map_apply (a _) m _).trans (hy ⟨x' g, g, rfl⟩)
 
 /-- **Vanishing descends through the colimit.** An element of the coinduced resolution
 `C(G, C(G, …, X_j))` whose image in `C(G, C(G, …, colim_j X_j))` vanishes already vanishes at some
 deeper stage of the diagram. -/
-private theorem exists_resolutionMap_eq_zero [IsFilteredOrEmpty J] :
+private theorem exists_resolutionResMap_eq_zero [IsFilteredOrEmpty J] :
     ∀ (m : ℕ) {j : J} (y : (TopRep.resolutionX (X.obj j).obj m).V),
-      (resolutionMap (ContinuousMonoidHom.id G) (c.ι.app j).hom m).hom y = 0 →
-        ∃ (l : J) (f : j ⟶ l), (resolutionMap (ContinuousMonoidHom.id G) (X.map f).hom m).hom y = 0
+      (resolutionResMap (ContinuousMonoidHom.id G) (c.ι.app j).hom m).hom y = 0 →
+        ∃ (l : J) (f : j ⟶ l),
+            (resolutionResMap (ContinuousMonoidHom.id G) (X.map f).hom m).hom y = 0
   | 0, j, y, hy => by
     have h : (c.ι.app j).hom.hom y = (c.ι.app j).hom.hom 0 :=
       hy.trans (map_zero (c.ι.app j).hom.hom).symm
@@ -154,19 +155,20 @@ private theorem exists_resolutionMap_eq_zero [IsFilteredOrEmpty J] :
     let y' : C(G, (TopRep.resolutionX (X.obj j).obj m).V) := y
     -- the finitely many values of `y'` each vanish at some deeper stage
     have : Finite (Set.range y') := (isCompact_range y'.continuous).finite_of_discrete.to_subtype
-    choose l f hf using fun v : Set.range y' ↦ exists_resolutionMap_eq_zero m v.val (by
+    choose l f hf using fun v : Set.range y' ↦ exists_resolutionResMap_eq_zero m v.val (by
       obtain ⟨g, hg⟩ := v.property
-      -- the value at `g` of the image of `y'` is the image of `y' g`, by `resolutionMap_succ_apply`
-      have h : (resolutionMap (ContinuousMonoidHom.id G) (c.ι.app j).hom m).hom (y' g) = 0 :=
+      -- the value at `g` of the image of `y'` is the image of `y' g`, by
+      -- `resolutionResMap_succ_apply`
+      have h : (resolutionResMap (ContinuousMonoidHom.id G) (c.ι.app j).hom m).hom (y' g) = 0 :=
         DFunLike.congr_fun hy g
       exact hg ▸ h)
     -- and so they vanish at one common deeper stage
     obtain ⟨l', f', a, ha⟩ := IsFiltered.wideSpan f
     refine ⟨l', f', ContinuousMap.ext fun g ↦ ?_⟩
-    have h := congrArg (resolutionMap (ContinuousMonoidHom.id G) (X.map (a ⟨y' g, g, rfl⟩)).hom
+    have h := congrArg (resolutionResMap (ContinuousMonoidHom.id G) (X.map (a ⟨y' g, g, rfl⟩)).hom
       m).hom (hf ⟨y' g, g, rfl⟩)
-    rw [resolutionMap_map_comp_apply, ha, map_zero] at h
-    -- `h` is the value at `g` of the image of `y`, by `resolutionMap_succ_apply`
+    rw [resolutionResMap_map_comp_apply, ha, map_zero] at h
+    -- `h` is the value at `g` of the image of `y`, by `resolutionResMap_succ_apply`
     exact h
 
 /-- **Descent of homogeneous cochains.** Every homogeneous cochain with values in the colimit is
@@ -174,8 +176,8 @@ the image of a homogeneous cochain at some stage of the diagram. -/
 private theorem exists_cochainsMap_f_eq [IsFiltered J] (n : ℕ)
     (x : (TopRep.homogeneousCochains c.pt.obj).X n) :
     ∃ (j : J) (y : (TopRep.homogeneousCochains (X.obj j).obj).X n),
-      (cochainsMap (ContinuousMonoidHom.id G) (c.ι.app j).hom).f n y = x := by
-  obtain ⟨j, y, hy⟩ := exists_resolutionMap_eq hc (n + 1) x.val
+      (cochainsResMap (ContinuousMonoidHom.id G) (c.ι.app j).hom).f n y = x := by
+  obtain ⟨j, y, hy⟩ := exists_resolutionResMap_eq hc (n + 1) x.val
   let Y := TopRep.resolutionX (X.obj j).obj (n + 1)
   let := TopRep.distribMulAction Y
   -- the lift `y` has a finite orbit, since `G` is compact and the stabilizers are open
@@ -189,29 +191,31 @@ private theorem exists_cochainsMap_f_eq [IsFiltered J] (n : ℕ)
     (isCompact_range hcont).finite_of_discrete.to_subtype
   -- each difference `g • y - y` vanishes in the colimit, since `x` is invariant
   choose l f hf using fun v : Set.range fun g : G ↦ Y.ρ g y ↦
-    exists_resolutionMap_eq_zero hc (n + 1) (v.val - y) (by
+    exists_resolutionResMap_eq_zero hc (n + 1) (v.val - y) (by
       obtain ⟨g, hg⟩ := v.property
       rw [← hg, map_sub, sub_eq_zero]
       exact (TopRep.hom_comm_apply _ g y).trans
         ((congrArg _ hy).trans ((x.property g).trans hy.symm)))
   -- so at a common deeper stage the image of `y` is invariant
   obtain ⟨l', f', a, ha⟩ := IsFiltered.wideSpan f
-  refine ⟨l', ⟨(resolutionMap (ContinuousMonoidHom.id G) (X.map f').hom (n + 1)).hom y,
+  refine ⟨l', ⟨(resolutionResMap (ContinuousMonoidHom.id G) (X.map f').hom (n + 1)).hom y,
     fun g ↦ ?_⟩, Subtype.ext ?_⟩
-  · have h := congrArg (resolutionMap (ContinuousMonoidHom.id G)
+  · have h := congrArg (resolutionResMap (ContinuousMonoidHom.id G)
       (X.map (a ⟨Y.ρ g y, g, rfl⟩)).hom (n + 1)).hom (hf ⟨Y.ρ g y, g, rfl⟩)
-    rw [resolutionMap_map_comp_apply, ha, map_sub, map_zero, sub_eq_zero] at h
+    rw [resolutionResMap_map_comp_apply, ha, map_sub, map_zero, sub_eq_zero] at h
     exact (TopRep.hom_comm_apply _ g y).symm.trans h
-  · exact (resolutionMap_ι_app_map_apply f' (n + 1) y).trans hy
+  · exact (coe_cochainsResMap_f_apply _ _ n _).trans
+      ((resolutionResMap_ι_app_map_apply f' (n + 1) y).trans hy)
 
 /-- A homogeneous cochain at some stage whose image in the colimit vanishes already vanishes at
 some deeper stage of the diagram. -/
 private theorem exists_cochainsMap_f_eq_zero [IsFilteredOrEmpty J] (n : ℕ) {j : J}
     (y : (TopRep.homogeneousCochains (X.obj j).obj).X n)
-    (hy : (cochainsMap (ContinuousMonoidHom.id G) (c.ι.app j).hom).f n y = 0) :
-    ∃ (l : J) (f : j ⟶ l), (cochainsMap (ContinuousMonoidHom.id G) (X.map f).hom).f n y = 0 := by
-  obtain ⟨l, f, hf⟩ := exists_resolutionMap_eq_zero hc (n + 1) y.val (congrArg Subtype.val hy)
-  exact ⟨l, f, Subtype.ext hf⟩
+    (hy : (cochainsResMap (ContinuousMonoidHom.id G) (c.ι.app j).hom).f n y = 0) :
+    ∃ (l : J) (f : j ⟶ l), (cochainsResMap (ContinuousMonoidHom.id G) (X.map f).hom).f n y = 0 := by
+  obtain ⟨l, f, hf⟩ := exists_resolutionResMap_eq_zero hc (n + 1) y.val
+    ((coe_cochainsResMap_f_apply _ _ n y).symm.trans (congrArg Subtype.val hy))
+  exact ⟨l, f, Subtype.ext ((coe_cochainsResMap_f_apply _ _ n y).trans hf)⟩
 
 end Descent
 
@@ -255,14 +259,14 @@ theorem exists_coeffMap_eq_of_isColimit [IsFiltered J] {n : ℕ}
   obtain ⟨z, rfl⟩ := K.homologyπ_surjective n x
   -- lift a representing cocycle to some stage
   obtain ⟨j, y, hy⟩ := exists_cochainsMap_f_eq hc n (K.iCycles n z)
-  set ιj := cochainsMap (ContinuousMonoidHom.id G) (c.ι.app j).hom
+  set ιj := cochainsResMap (ContinuousMonoidHom.id G) (c.ι.app j).hom
   -- its differential vanishes in the colimit, hence at a deeper stage
   have hd : ιj.f (n + 1) (((X.obj j).obj.homogeneousCochains.d n (n + 1)).hom y) = 0 := by
     have h := ConcreteCategory.congr_hom (ιj.comm n (n + 1)) y
     simp only [ConcreteCategory.comp_apply] at h
     exact h.symm.trans ((congrArg _ hy).trans (K.d_iCycles_apply (n + 1) z))
   obtain ⟨l, f, hf⟩ := exists_cochainsMap_f_eq_zero hc (n + 1) _ hd
-  set tf := cochainsMap (ContinuousMonoidHom.id G) (X.map f).hom
+  set tf := cochainsResMap (ContinuousMonoidHom.id G) (X.map f).hom
   have hdl : ((X.obj l).obj.homogeneousCochains.d n (n + 1)).hom (tf.f n y) = 0 := by
     have h := ConcreteCategory.congr_hom (tf.comm n (n + 1)) y
     simp only [ConcreteCategory.comp_apply] at h
@@ -271,10 +275,10 @@ theorem exists_coeffMap_eq_of_isColimit [IsFiltered J] {n : ℕ}
   refine ⟨l, (X.obj l).obj.homogeneousCochains.homologyπ n
     ((X.obj l).obj.homogeneousCochains.cyclesMkOfEq _ (n + 1) (CochainComplex.next ℕ n) hdl), ?_⟩
   rw [coeffMap_def]
-  refine (map_π_apply _ _ n _).trans (congrArg (K.homologyπ n).hom (K.iCycles_injective n ?_))
-  refine (iCycles_cocyclesMap_apply _ _ n _).trans ?_
+  refine (resMap_π_apply _ _ n _).trans (congrArg (K.homologyπ n).hom (K.iCycles_injective n ?_))
+  refine (iCycles_cocyclesResMap_apply _ _ n _).trans ?_
   rw [HomologicalComplex.iCycles_cyclesMkOfEq]
-  exact (cochainsMap_id_apply_of_comp_eq _ _ (congrArg (·.hom) (c.w f)) n y).trans hy
+  exact (cochainsResMap_id_apply_of_comp_eq _ _ (congrArg (·.hom) (c.w f)) n y).trans hy
 
 /-- **Vanishing descends.** For a compact group `G` and a filtered diagram of smooth discrete
 representations whose cocone `c` is a colimit on underlying sets, a class of `Hⁿ(G, X_j)` whose
@@ -289,7 +293,7 @@ theorem exists_coeffMap_eq_zero_of_isColimit [IsFilteredOrEmpty J] {n : ℕ} {j 
   obtain ⟨m, hm⟩ : ∃ m, (ComplexShape.up ℕ).prev n = m := ⟨_, rfl⟩
   -- the image of the cocycle is the coboundary of some cochain `w` in the colimit
   rw [coeffMap_def] at hy
-  obtain ⟨w, hw⟩ := (K.homologyπ_eq_zero_iff n hm).1 ((map_π_apply _ _ n z).symm.trans hy)
+  obtain ⟨w, hw⟩ := (K.homologyπ_eq_zero_iff n hm).1 ((resMap_π_apply _ _ n z).symm.trans hy)
   -- which comes from some stage `j'`
   obtain ⟨j', w', hw'⟩ := exists_cochainsMap_f_eq hc m w
   -- at a common stage `i`, the difference of the cocycle and the coboundary of `w'` vanishes in
@@ -297,37 +301,37 @@ theorem exists_coeffMap_eq_zero_of_isColimit [IsFilteredOrEmpty J] {n : ℕ} {j 
   set i := IsFiltered.max j j'
   set a := IsFiltered.leftToMax j j'
   set b := IsFiltered.rightToMax j j'
-  set ta := cochainsMap (ContinuousMonoidHom.id G) (X.map a).hom
-  set tb := cochainsMap (ContinuousMonoidHom.id G) (X.map b).hom
-  set ιi := cochainsMap (ContinuousMonoidHom.id G) (c.ι.app i).hom
+  set ta := cochainsResMap (ContinuousMonoidHom.id G) (X.map a).hom
+  set tb := cochainsResMap (ContinuousMonoidHom.id G) (X.map b).hom
+  set ιi := cochainsResMap (ContinuousMonoidHom.id G) (c.ι.app i).hom
   have hd :
       ιi.f n (((X.obj i).obj.homogeneousCochains.d m n).hom (tb.f m w')) = (K.d m n).hom w := by
     have h := ConcreteCategory.congr_hom (ιi.comm m n) (tb.f m w')
     simp only [ConcreteCategory.comp_apply] at h
     exact h.symm.trans (congrArg _
-      ((cochainsMap_id_apply_of_comp_eq _ _ (congrArg (·.hom) (c.w b)) m w').trans hw'))
+      ((cochainsResMap_id_apply_of_comp_eq _ _ (congrArg (·.hom) (c.w b)) m w').trans hw'))
   have hz : ιi.f n (ta.f n ((X.obj j).obj.homogeneousCochains.iCycles n z)) = (K.d m n).hom w :=
-    (cochainsMap_id_apply_of_comp_eq _ _ (congrArg (·.hom) (c.w a)) n _).trans
-      ((iCycles_cocyclesMap_apply _ _ n z).symm.trans
+    (cochainsResMap_id_apply_of_comp_eq _ _ (congrArg (·.hom) (c.w a)) n _).trans
+      ((iCycles_cocyclesResMap_apply _ _ n z).symm.trans
         ((congrArg (K.iCycles n) hw.symm).trans (K.iCycles_toCycles_apply m w)))
   obtain ⟨l, f, hf⟩ := exists_cochainsMap_f_eq_zero hc n
     (ta.f n ((X.obj j).obj.homogeneousCochains.iCycles n z) -
       ((X.obj i).obj.homogeneousCochains.d m n).hom (tb.f m w'))
     (by rw [map_sub, hz, hd, sub_self])
-  set tf := cochainsMap (ContinuousMonoidHom.id G) (X.map f).hom
+  set tf := cochainsResMap (ContinuousMonoidHom.id G) (X.map f).hom
   rw [map_sub, sub_eq_zero] at hf
   -- there the transported cocycle is the coboundary of the transported `w'`
   refine ⟨l, a ≫ f, ?_⟩
   rw [coeffMap_def]
-  refine (map_π_apply _ _ n z).trans
+  refine (resMap_π_apply _ _ n z).trans
     (((X.obj l).obj.homogeneousCochains.homologyπ_eq_zero_iff n hm).2
       ⟨tf.f m (tb.f m w'), HomologicalComplex.iCycles_injective _ n ?_⟩)
   refine (HomologicalComplex.iCycles_toCycles_apply _ m _).trans
-    (Eq.trans ?_ (iCycles_cocyclesMap_apply _ _ n z).symm)
+    (Eq.trans ?_ (iCycles_cocyclesResMap_apply _ _ n z).symm)
   have h := ConcreteCategory.congr_hom (tf.comm m n) (tb.f m w')
   simp only [ConcreteCategory.comp_apply] at h
   exact h.trans (hf.symm.trans
-    (cochainsMap_id_apply_of_comp_eq _ _ (congrArg (·.hom) (X.map_comp a f).symm) n _))
+    (cochainsResMap_id_apply_of_comp_eq _ _ (congrArg (·.hom) (X.map_comp a f).symm) n _))
 
 /-- **Equality descends.** For a compact group `G` and a filtered diagram of smooth discrete
 representations whose cocone `c` is a colimit on underlying sets, two classes at two stages with

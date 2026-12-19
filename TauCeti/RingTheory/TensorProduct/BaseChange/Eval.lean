@@ -53,6 +53,7 @@ theorem includeRight_algebraMap_X (a : R) :
   let := Algebra.compHom R (evalRingHom a)
   rw [includeRight.commutes]
   simp [Algebra.compHom_algebraMap_apply, algebraMap_apply]
+  rfl
 
 /-- The canonical map `x ↦ 1 ⊗ₜ[R[X]] x` into the evaluation base change `R ⊗[R[X]] A` is
 surjective. -/

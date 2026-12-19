@@ -101,7 +101,7 @@ theorem smoothTensorInducedGradedResolutionFunctor_map_differential :
 
 /-- The coefficient map carries the tensor-induced augmentation to the augmentation of the
 mapped coefficients. -/
-private theorem resolutionMap_augmentation [LinearOrder (G ⧸ U)]
+private theorem TauCeti.ContinuousCohomology.resolutionResMap_augmentation [LinearOrder (G ⧸ U)]
     (hA : ∀ a : A.obj.V, a + a = 0) (hB : ∀ b : B.obj.V, b + b = 0)
     (x : ((toSmoothDiscrete R G).obj
       (DiscreteRep.tensorInduced U hU s ((ofSmoothDiscrete R U).obj A))).obj.V) :
@@ -161,7 +161,7 @@ theorem coeffMap_smoothTensorInducedDiagonalClass
     (isHomogeneous_smoothTensorInducedGradedResolutionFunctor_map U hU s f)
     (congrArg (fun g ↦ g.hom)
       (smoothTensorInducedGradedResolutionFunctor_map_differential U hU s f))
-    (resolutionMap_augmentation U hU s f hA hB) _ _ _).trans ?_
+    (TauCeti.ContinuousCohomology.resolutionResMap_augmentation U hU s f hA hB) _ _ _).trans ?_
   congr 1
   exact smoothTensorInducedGradedResolutionFunctor_map_hom_hom_apply_tprod U hU s f
     (fun _ ↦ z)

@@ -47,14 +47,14 @@ with their smooth discrete topology. -/
 noncomputable def inducedShapiroMap (n : ℕ) :
     continuousCohomology n (algebraicIndAsSmooth.{max u v, v, 0} R G U A).obj ⟶
       continuousCohomology n A.obj :=
-  _root_.ContinuousCohomology.map (ContinuousMonoidHom.subgroupSubtype U.toSubgroup)
+  _root_.ContinuousCohomology.resMap (ContinuousMonoidHom.subgroupSubtype U.toSubgroup)
     (algebraicIndCounit.{max u v, v, 0} R G U A) n
 
 /-- The compatible pair defining induced Shapiro consists of subgroup inclusion and the
 induced evaluation counit. -/
 theorem inducedShapiroMap_def (n : ℕ) :
     inducedShapiroMap.{u, v} U A n =
-      _root_.ContinuousCohomology.map (ContinuousMonoidHom.subgroupSubtype U.toSubgroup)
+      _root_.ContinuousCohomology.resMap (ContinuousMonoidHom.subgroupSubtype U.toSubgroup)
         (algebraicIndCounit.{max u v, v, 0} R G U A) n := (rfl)
 
 /-- The finite-index induction/coinduction comparison intertwines their canonical continuous
@@ -63,7 +63,7 @@ Shapiro maps in every degree. -/
 theorem coeffMap_algebraicIndCoindIso_comp_algebraicShapiroMap (n : ℕ) :
     coeffMap (algebraicIndCoindIso.{max u v, v, 0} R G U A).hom.hom n ≫ algebraicShapiroMap U A n =
       inducedShapiroMap.{u, v} U A n := by
-  have h := map_comp_coeffMap (ContinuousMonoidHom.subgroupSubtype U.toSubgroup)
+  have h := resMap_comp_coeffMap (ContinuousMonoidHom.subgroupSubtype U.toSubgroup)
     (algebraicIndCounit.{max u v, v, 0} R G U A) (TopRep.ofHom (algebraicCoindCounit R G U A))
     (algebraicIndCoindIso.{max u v, v, 0} R G U A).hom.hom (𝟙 A.obj)
     ((algebraicIndCounit_def R G U A).symm.trans (Category.comp_id _).symm) n
@@ -126,7 +126,7 @@ variable {A}
 theorem inducedShapiroMap_naturality (f : A ⟶ B) (n : ℕ) :
     coeffMap (algebraicIndMap.{max u v, v, 0} R G U f).hom n ≫ inducedShapiroMap.{u, v} U B n =
       inducedShapiroMap.{u, v} U A n ≫ coeffMap f.hom n := by
-  exact (map_comp_coeffMap (ContinuousMonoidHom.subgroupSubtype U.toSubgroup)
+  exact (resMap_comp_coeffMap (ContinuousMonoidHom.subgroupSubtype U.toSubgroup)
     (algebraicIndCounit.{max u v, v, 0} R G U A) (algebraicIndCounit.{max u v, v, 0} R G U B)
     (algebraicIndMap.{max u v, v, 0} R G U f).hom f.hom
     (algebraicIndCounit_naturality R G U f) n).symm

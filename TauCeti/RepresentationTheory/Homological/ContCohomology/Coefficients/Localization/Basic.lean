@@ -72,10 +72,10 @@ variable {k : Type*} [Ring k] [TopologicalSpace k] (S : Submonoid k)
 
 /-- If a single `s ∈ S` kills the kernel of `f`, it kills the kernel of the map induced by `f` on
 every term of the coinduced resolution. -/
-private theorem exists_smul_eq_zero_of_resolutionMap_eq_zero
+private theorem exists_smul_eq_zero_of_resolutionResMap_eq_zero
     (hker : ∃ s ∈ S, ∀ a, f.hom a = 0 → s • a = 0) :
     ∃ s ∈ S, ∀ (n : ℕ) (a : (resolutionX X n).V),
-      (resolutionMap (ContinuousMonoidHom.id G) f n).hom a = 0 → s • a = 0 := by
+      (resolutionResMap (ContinuousMonoidHom.id G) f n).hom a = 0 → s • a = 0 := by
   obtain ⟨s, hs, h⟩ := hker
   refine ⟨s, hs, fun n ↦ ?_⟩
   induction n with
@@ -83,18 +83,18 @@ private theorem exists_smul_eq_zero_of_resolutionMap_eq_zero
   | succ n ih =>
     intro F hF
     exact ContinuousMap.ext fun g ↦ ih (F g)
-      ((resolutionMap_succ_apply (ContinuousMonoidHom.id G) f n F g).symm.trans congr($hF g))
+      ((resolutionResMap_succ_apply (ContinuousMonoidHom.id G) f n F g).symm.trans congr($hF g))
 
 variable [CompactSpace G]
 
 /-- If `f` lifts continuous maps from compact spaces up to `S`, so does the map it induces on
 every term of the coinduced resolution of a compact group. -/
-private theorem exists_resolutionMap_eq_smul
+private theorem exists_resolutionResMap_eq_smul
     (hlift : ∀ (Z : Type v) [TopologicalSpace Z] [CompactSpace Z] (y : C(Z, Y.V)),
       ∃ s ∈ S, ∃ x : C(Z, X.V), ∀ z, f.hom (x z) = s • y z) (n : ℕ)
     (Z : Type v) [TopologicalSpace Z] [CompactSpace Z] (y : C(Z, (resolutionX Y n).V)) :
     ∃ s ∈ S, ∃ x : C(Z, (resolutionX X n).V),
-      ∀ z, (resolutionMap (ContinuousMonoidHom.id G) f n).hom (x z) = s • y z := by
+      ∀ z, (resolutionResMap (ContinuousMonoidHom.id G) f n).hom (x z) = s • y z := by
   induction n generalizing Z with
   | zero => exact hlift Z y
   | succ n ih =>
@@ -103,7 +103,8 @@ private theorem exists_resolutionMap_eq_smul
       (ContinuousMap.uncurry (y : C(Z, C(G, (resolutionX Y n).V))))
     exact ⟨s, hs, (x.curry : C(Z, C(G, (resolutionX X n).V))), fun z ↦
       ContinuousMap.ext fun g ↦
-        (resolutionMap_succ_apply (ContinuousMonoidHom.id G) f n (x.curry z) g).trans (hx (z, g))⟩
+        (resolutionResMap_succ_apply (ContinuousMonoidHom.id G) f n (x.curry z) g).trans (hx (z,
+            g))⟩
 
 variable {S f}
 
@@ -113,17 +114,17 @@ theorem exists_cochainsMap_eq_smul (hker : ∃ s ∈ S, ∀ a, f.hom a = 0 → s
     (hlift : ∀ (Z : Type v) [TopologicalSpace Z] [CompactSpace Z] (y : C(Z, Y.V)),
       ∃ s ∈ S, ∃ x : C(Z, X.V), ∀ z, f.hom (x z) = s • y z) (n : ℕ)
     (y : (homogeneousCochains Y).X n) :
-    ∃ s ∈ S, ∃ x, (cochainsMap (ContinuousMonoidHom.id G) f).f n x = s • y := by
-  set r := resolutionMap (ContinuousMonoidHom.id G) f (n + 1)
-  obtain ⟨s, hs, x, hx⟩ := exists_resolutionMap_eq_smul S f hlift (n + 1) PUnit
+    ∃ s ∈ S, ∃ x, (cochainsResMap (ContinuousMonoidHom.id G) f).f n x = s • y := by
+  set r := resolutionResMap (ContinuousMonoidHom.id G) f (n + 1)
+  obtain ⟨s, hs, x, hx⟩ := exists_resolutionResMap_eq_smul S f hlift (n + 1) PUnit
     (ContinuousMap.const _ y.val)
-  obtain ⟨s₀, hs₀, h₀⟩ := exists_smul_eq_zero_of_resolutionMap_eq_zero S f hker
+  obtain ⟨s₀, hs₀, h₀⟩ := exists_smul_eq_zero_of_resolutionResMap_eq_zero S f hker
   set F := x PUnit.unit
   have hF : r.hom F = s • y.val := hx PUnit.unit
   -- the lift `F` need not be invariant, but `g • F - F` lies in the kernel
   have hinv : ∀ g : G, (resolutionX X (n + 1)).ρ g (s₀ • F) = s₀ • F := fun g ↦ by
     have hρ : r.hom ((resolutionX X (n + 1)).ρ g F) = (resolutionX Y (n + 1)).ρ g (r.hom F) :=
-      resolutionMap_ρ_apply (ContinuousMonoidHom.id G) f (n + 1) g F
+      resolutionResMap_ρ_apply (ContinuousMonoidHom.id G) f (n + 1) g F
     have h := h₀ (n + 1) ((resolutionX X (n + 1)).ρ g F - F) (by
       rw [map_sub, hρ, hF, _root_.map_smul, y.property g, sub_self])
     rw [smul_sub, sub_eq_zero] at h
@@ -131,7 +132,7 @@ theorem exists_cochainsMap_eq_smul (hker : ∃ s ∈ S, ∀ a, f.hom a = 0 → s
   refine ⟨s₀ * s, S.mul_mem hs₀ hs, ⟨s₀ • F, hinv⟩, Subtype.ext ?_⟩
   -- a homogeneous cochain is an invariant element of the resolution, and `cochainsMap` acts on
   -- its underlying element through `r`
-  refine (coe_cochainsMap_f_apply (ContinuousMonoidHom.id G) f n ⟨s₀ • F, hinv⟩).trans ?_
+  refine (coe_cochainsResMap_f_apply (ContinuousMonoidHom.id G) f n ⟨s₀ • F, hinv⟩).trans ?_
   rw [Submodule.coe_smul, _root_.map_smul, hF, smul_smul]
 
 /-- **Classes lift up to `S`.** Under the two lifting hypotheses on `f`, every class of
@@ -143,10 +144,10 @@ theorem exists_coeffMap_eq_smul (hker : ∃ s ∈ S, ∀ a, f.hom a = 0 → s �
     ∃ s ∈ S, ∃ a, (coeffMap f n).hom a = s • c := by
   set K := homogeneousCochains Y
   set KX := homogeneousCochains X
-  set φ := cochainsMap (ContinuousMonoidHom.id G) f
+  set φ := cochainsResMap (ContinuousMonoidHom.id G) f
   obtain ⟨z, rfl⟩ := K.homologyπ_surjective n c
   obtain ⟨s, hs, x, hx⟩ := exists_cochainsMap_eq_smul hker hlift n (K.iCycles n z)
-  obtain ⟨s₀, hs₀, h₀⟩ := exists_smul_eq_zero_of_resolutionMap_eq_zero S f hker
+  obtain ⟨s₀, hs₀, h₀⟩ := exists_smul_eq_zero_of_resolutionResMap_eq_zero S f hker
   -- the coboundary of `x` maps to `s • d z = 0`, so it is killed by `s₀`
   have hd : φ.f (n + 1) ((KX.d n (n + 1)).hom x) = 0 := by
     have h := ConcreteCategory.congr_hom (φ.comm n (n + 1)) x
@@ -155,15 +156,15 @@ theorem exists_coeffMap_eq_smul (hker : ∃ s ∈ S, ∀ a, f.hom a = 0 → s �
   have hdx : (KX.d n (n + 1)).hom (s₀ • x) = 0 := by
     rw [_root_.map_smul]
     exact Subtype.ext (h₀ (n + 2) _
-      ((coe_cochainsMap_f_apply (ContinuousMonoidHom.id G) f (n + 1)
+      ((coe_cochainsResMap_f_apply (ContinuousMonoidHom.id G) f (n + 1)
         ((KX.d n (n + 1)).hom x)).symm.trans (congrArg Subtype.val hd)))
   refine ⟨s₀ * s, S.mul_mem hs₀ hs,
     KX.homologyπ n (KX.cyclesMkOfEq (s₀ • x) (n + 1) (CochainComplex.next ℕ n) hdx), ?_⟩
   rw [coeffMap_def]
-  refine (map_π_apply _ _ n _).trans ?_
+  refine (resMap_π_apply _ _ n _).trans ?_
   rw [mul_smul, ← _root_.map_smul (K.homologyπ n).hom, ← _root_.map_smul (K.homologyπ n).hom]
   refine congrArg (K.homologyπ n).hom (K.iCycles_injective n ?_)
-  refine (iCycles_cocyclesMap_apply _ _ n _).trans ?_
+  refine (iCycles_cocyclesResMap_apply _ _ n _).trans ?_
   rw [HomologicalComplex.iCycles_cyclesMkOfEq, _root_.map_smul, _root_.map_smul,
     _root_.map_smul, hx]
 
@@ -176,26 +177,26 @@ theorem exists_smul_eq_zero_of_coeffMap_eq_zero (hker : ∃ s ∈ S, ∀ a, f.ho
     ∃ s ∈ S, s • a = 0 := by
   set K := homogeneousCochains Y
   set KX := homogeneousCochains X
-  set φ := cochainsMap (ContinuousMonoidHom.id G) f
+  set φ := cochainsResMap (ContinuousMonoidHom.id G) f
   obtain ⟨z, rfl⟩ := KX.homologyπ_surjective n a
   obtain ⟨m, hm⟩ : ∃ m, (ComplexShape.up ℕ).prev n = m := ⟨_, rfl⟩
   rw [coeffMap_def] at ha
   -- the image of the cocycle is the coboundary of some cochain `w`, whose multiple lifts to `u`
-  obtain ⟨w, hw⟩ := (K.homologyπ_eq_zero_iff n hm).1 ((map_π_apply _ _ n z).symm.trans ha)
+  obtain ⟨w, hw⟩ := (K.homologyπ_eq_zero_iff n hm).1 ((resMap_π_apply _ _ n z).symm.trans ha)
   obtain ⟨s, hs, u, hu⟩ := exists_cochainsMap_eq_smul hker hlift m w
-  obtain ⟨s₀, hs₀, h₀⟩ := exists_smul_eq_zero_of_resolutionMap_eq_zero S f hker
+  obtain ⟨s₀, hs₀, h₀⟩ := exists_smul_eq_zero_of_resolutionResMap_eq_zero S f hker
   -- `s • z - d u` maps to zero, so it is killed by `s₀`
   have hzero : φ.f n (s • KX.iCycles n z - (KX.d m n).hom u) = 0 := by
     have h := ConcreteCategory.congr_hom (φ.comm m n) u
     simp only [ConcreteCategory.comp_apply] at h
     have hc : φ.f n (KX.iCycles n z) =
-        K.iCycles n (cocyclesMap (ContinuousMonoidHom.id G) f n z) :=
-      (iCycles_cocyclesMap_apply _ _ n z).symm
+        K.iCycles n (cocyclesResMap (ContinuousMonoidHom.id G) f n z) :=
+      (iCycles_cocyclesResMap_apply _ _ n z).symm
     rw [map_sub, _root_.map_smul, ← h, hu, _root_.map_smul, hc, ← hw,
       K.iCycles_toCycles_apply, sub_self]
   have h0 : s₀ • (s • KX.iCycles n z - (KX.d m n).hom u) = 0 :=
     Subtype.ext (h₀ (n + 1) _
-      ((coe_cochainsMap_f_apply (ContinuousMonoidHom.id G) f n
+      ((coe_cochainsResMap_f_apply (ContinuousMonoidHom.id G) f n
         (s • KX.iCycles n z - (KX.d m n).hom u)).symm.trans (congrArg Subtype.val hzero)))
   rw [smul_sub, sub_eq_zero] at h0
   refine ⟨s₀ * s, S.mul_mem hs₀ hs, ?_⟩

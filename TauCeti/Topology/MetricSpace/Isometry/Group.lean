@@ -75,7 +75,7 @@ namespace Isometry
 protected theorem iterate {α : Type*} [PseudoEMetricSpace α] {f : α → α} (hf : Isometry f) :
     ∀ n : ℕ, Isometry f^[n]
   | 0 => isometry_id
-  | n + 1 => (hf.iterate n).comp hf
+  | n + 1 => by simpa only [Function.iterate_succ] using (hf.iterate n).comp hf
 
 /-- The integer powers of an isometric permutation are isometries. -/
 protected theorem zpow {α : Type*} [PseudoEMetricSpace α] {f : Equiv.Perm α} (hf : Isometry f) :

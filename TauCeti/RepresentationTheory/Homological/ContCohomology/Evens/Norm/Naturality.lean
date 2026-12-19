@@ -162,7 +162,7 @@ private theorem map_coeffMap_smoothTensorInducedDiagonalClass
       smoothTensorInducedPairHom U.isOpen' V.isOpen' φ hψ he s (ofSmoothDiscretePair F) ≫ Q)
     {n : ℕ} (z : (TopRep.homogeneousCochains X.obj).X n)
     (hz : ((TopRep.homogeneousCochains X.obj).d n (n + 1)).hom z = 0) :
-    _root_.ContinuousCohomology.map φ f (Fintype.card (G ⧸ U.toSubgroup) * n)
+    _root_.ContinuousCohomology.resMap φ f (Fintype.card (G ⧸ U.toSubgroup) * n)
         (ContinuousCohomology.coeffMap P (Fintype.card (G ⧸ U.toSubgroup) * n)
           (smoothTensorInducedDiagonalClass.{0, u, u} U.toSubgroup U.isOpen'
             (s.map (φ : H →* G) e he) X hX (X.obj.cochainToGradedResolution n z)
@@ -174,7 +174,7 @@ private theorem map_coeffMap_smoothTensorInducedDiagonalClass
         (ContinuousCohomology.coeffMap Q (Fintype.card (H ⧸ V.toSubgroup) * n)
           (smoothTensorInducedDiagonalClass.{0, u, u} V.toSubgroup V.isOpen' s Y hY
             (Y.obj.cochainToGradedResolution n
-              (((_root_.ContinuousCohomology.cochainsMap ψ F).f n).hom z))
+              (((_root_.ContinuousCohomology.cochainsResMap ψ F).f n).hom z))
             (Y.obj.cochainToGradedResolution_mem n _)
             (Y.obj.cochainToGradedResolution_invariant n _)
             (by rw [TopRep.gradedResolutionDifferential_cochainToGradedResolution,
@@ -183,7 +183,7 @@ private theorem map_coeffMap_smoothTensorInducedDiagonalClass
   -- Pulling back along `φ` commutes with pushing the tensor-induced coefficients forward.
   refine (ConcreteCategory.comp_apply _ _ _).symm.trans <|
     (ConcreteCategory.congr_hom
-      (TauCeti.ContinuousCohomology.map_comp_coeffMap φ _ f P Q hsq _).symm _).trans
+      (TauCeti.ContinuousCohomology.resMap_comp_coeffMap φ _ f P Q hsq _).symm _).trans
       ((ConcreteCategory.comp_apply _ _ _).trans ?_)
   -- The norm of a cocycle is natural in the group.
   rw [map_smoothTensorInducedDiagonalClass.{0, u, u} U.isOpen' V.isOpen' φ hψ he s F hX hY]
@@ -209,7 +209,7 @@ theorem trivialF2Map_evensNorm {n : ℕ} (x : continuousCohomology n (trivialF2 
   obtain ⟨z, hz, rfl⟩ := TopRep.exists_cochainClass_eq x
   let s : V.toSubgroup.LeftTransversal := default
   rw [evensNorm_cochainClass U (s.map (φ : H →* G) e he), trivialF2Map_def ψ,
-    TauCeti.ContinuousCohomology.map_cochainClass, evensNorm_cochainClass V s,
+    TauCeti.ContinuousCohomology.resMap_cochainClass, evensNorm_cochainClass V s,
     tensorNormCocycleClass_def, tensorNormCocycleClass_def, trivialF2Map_def]
   exact map_coeffMap_smoothTensorInducedDiagonalClass φ ψ hψ he s
     (X := coeffs U.toSubgroup) (Y := coeffs V.toSubgroup) _ (trivialF2_add_self U.toSubgroup)
@@ -301,12 +301,12 @@ degree `[H : V] n` to `[G : U] n`. For `φ` a quotient map this is compatibility
 for `φ` the identity it is naturality in the coefficient ring. -/
 theorem map_evensNormCharTwo {n : ℕ}
     (x : continuousCohomology n (ofDiscreteModule ℤ U.toSubgroup A)) :
-    _root_.ContinuousCohomology.map φ
+    _root_.ContinuousCohomology.resMap φ
         (ofDiscreteModulePair (φ : H →* G) f.toAddMonoidHom.toIntLinearMap hf)
         (Fintype.card (G ⧸ U.toSubgroup) * n) (U.evensNormCharTwo A hA x) =
       (ContinuousCohomology.degreeCast (ofDiscreteModule ℤ H B)
         (by rw [Fintype.card_congr e])).hom
-        (V.evensNormCharTwo B hB (_root_.ContinuousCohomology.map ψ
+        (V.evensNormCharTwo B hB (_root_.ContinuousCohomology.resMap ψ
           (ofDiscreteModulePair (ψ : V.toSubgroup →* U.toSubgroup)
             f.toAddMonoidHom.toIntLinearMap
             -- The public statement cannot name the private `map_smul_restrict`.
@@ -315,7 +315,7 @@ theorem map_evensNormCharTwo {n : ℕ}
   obtain ⟨z, hz, rfl⟩ := TopRep.exists_cochainClass_eq x
   let s : V.toSubgroup.LeftTransversal := default
   rw [evensNormCharTwo_cochainClass U A hA (s.map (φ : H →* G) e he),
-    TauCeti.ContinuousCohomology.map_cochainClass, evensNormCharTwo_cochainClass V B hB s]
+    TauCeti.ContinuousCohomology.resMap_cochainClass, evensNormCharTwo_cochainClass V B hB s]
   -- The carrier of `ofDiscreteModule ℤ K A` is `A` by definition, so `hA` and `hB` are the
   -- characteristic-two hypotheses on the coefficients of the tensor inductions.
   exact map_coeffMap_smoothTensorInducedDiagonalClass φ ψ hψ he s

@@ -15,7 +15,7 @@ Let `φ : H →ₜ* G` be a continuous homomorphism of topological groups, `P : 
 coefficient pairing of topological `G`-representations and `P' : TopPairing X' Y' Z'` one of
 topological `H`-representations. Morphisms `fX : res φ X ⟶ X'`, `fY : res φ Y ⟶ Y'` and
 `fZ : res φ Z ⟶ Z'` intertwining the two pairings, `fZ (P.bil x y) = P'.bil (fX x) (fY y)`, make
-the maps `ContinuousCohomology.map φ f` of the three compatible pairs multiplicative for the cup
+the maps `ContinuousCohomology.resMap φ f` of the three compatible pairs multiplicative for the cup
 products of `TauCeti.TopPairing.cup`:
 
 ```text
@@ -25,12 +25,12 @@ map φ fZ (a ⌣ b) = map φ fX a ⌣ map φ fY b.
 The identity is available at every level of the construction, not only on cohomology classes:
 on the coinduced resolution, for the Alexander–Whitney pairing `TauCeti.TopPairing.resolutionCup`
 and the map `F ↦ f ∘ F ∘ φ` of the compatible pair; on homogeneous cochains, for
-`TauCeti.TopPairing.cupCochain` and `ContinuousCohomology.cochainsMap`; and on cocycles, for
-`TauCeti.TopPairing.cupCocycles` and `ContinuousCohomology.cocyclesMap`. Arguments that work with
+`TauCeti.TopPairing.cupCochain` and `ContinuousCohomology.cochainsResMap`; and on cocycles, for
+`TauCeti.TopPairing.cupCocycles` and `ContinuousCohomology.cocyclesResMap`. Arguments that work with
 explicit representatives can therefore compare the images of a cup product and the cup product of
 the images before passing to classes.
 
-The three named instances of `ContinuousCohomology.map` give the three compatibilities of the cup
+The three named instances of `ContinuousCohomology.resMap` give the three compatibilities of the cup
 product with the change-of-group and change-of-coefficient maps: restriction to a subgroup,
 inflation from a quotient, and a coefficient map. In each, the second pairing is supplied
 together with its defining relation to the first, since restriction leaves the coefficient map
@@ -39,7 +39,7 @@ objects. The restricted pairing `TauCeti.TopPairing.res` is the canonical choice
 
 ## Main results
 
-* `TauCeti.TopPairing.resolutionCup_resolutionMap`, `TauCeti.TopPairing.cupCochain_cochainsMap`,
+* `TauCeti.TopPairing.resolutionCup_resolutionResMap`, `TauCeti.TopPairing.cupCochain_cochainsMap`,
   `TauCeti.TopPairing.cupCocycles_cocyclesMap`: naturality on the resolution, on homogeneous
   cochains and on cocycles.
 * `TauCeti.TopPairing.cup_map`: **naturality of the cup product in compatible pairs**.
@@ -84,65 +84,70 @@ variable {R : Type u} [CommRing R] [TopologicalSpace R]
 include hpair
 
 /-- The pointwise pairing is natural in compatible pairs. -/
-theorem pointwise_resolutionMap : ∀ (n k : ℕ) (hk : k = n) (x : X.V)
+theorem pointwise_resolutionResMap : ∀ (n k : ℕ) (hk : k = n) (x : X.V)
     (F : (TopRep.resolutionX Y n).V),
-    (resolutionMap φ fZ k) (P.pointwise n k hk (x, F)) =
-      P'.pointwise n k hk (fX x, (resolutionMap φ fY n) F)
+    (TauCeti.ContinuousCohomology.resolutionResMap φ fZ k) (P.pointwise n k hk (x, F)) =
+      P'.pointwise n k hk (fX x, (TauCeti.ContinuousCohomology.resolutionResMap φ fY n) F)
   | 0, 0, _, x, F => by
     rw [pointwise_zero_apply, pointwise_zero_apply]
     exact hpair x F
   | n + 1, k + 1, hk, x, F => ContinuousMap.ext fun h ↦ by
-    rw [ContinuousCohomology.resolutionMap_succ_apply, pointwise_succ_apply, pointwise_succ_apply,
-      ContinuousCohomology.resolutionMap_succ_apply]
-    exact pointwise_resolutionMap n k (Nat.succ.inj hk) x (F (φ h))
+    rw [TauCeti.ContinuousCohomology.resolutionResMap_succ_apply, pointwise_succ_apply,
+        pointwise_succ_apply,
+      TauCeti.ContinuousCohomology.resolutionResMap_succ_apply]
+    exact pointwise_resolutionResMap n k (Nat.succ.inj hk) x (F (φ h))
 
 /-- **The Alexander–Whitney pairing on the resolution is natural in compatible pairs**: the map
 `F ↦ f ∘ F ∘ φ` induced on the resolution takes `a ⌣ b` to the pairing of the images. -/
-theorem resolutionCup_resolutionMap : ∀ (m n k : ℕ) (hk : k = n + m)
+theorem resolutionCup_resolutionResMap : ∀ (m n k : ℕ) (hk : k = n + m)
     (a : (TopRep.resolutionX X (m + 1)).V) (b : (TopRep.resolutionX Y (n + 1)).V),
-    (resolutionMap φ fZ (k + 1)) (P.resolutionCup m n k hk (a, b)) =
+    (TauCeti.ContinuousCohomology.resolutionResMap φ fZ (k + 1)) (P.resolutionCup m n k hk (a, b)) =
       P'.resolutionCup m n k hk
-        ((resolutionMap φ fX (m + 1)) a, (resolutionMap φ fY (n + 1)) b)
+        ((TauCeti.ContinuousCohomology.resolutionResMap φ fX (m + 1)) a,
+            (TauCeti.ContinuousCohomology.resolutionResMap φ fY (n + 1)) b)
   -- The induced map acts pointwise on the values and by precomposition on the arguments; both
   -- commute with the Alexander–Whitney formula, so the identity is checked argument by argument
   -- along the recursion defining `resolutionCup`.
   | 0, n, k, hk, a, b => ContinuousMap.ext fun h ↦ by
-    simp only [ContinuousCohomology.resolutionMap_succ_apply φ fZ,
-      ContinuousCohomology.resolutionMap_succ_apply φ fX,
-      ContinuousCohomology.resolutionMap_succ_apply φ fY, P.resolutionCup_zero_apply,
-      P'.resolutionCup_zero_apply, P.pointwise_resolutionMap P' φ fX fY fZ hpair,
-      resolutionMap_zero]
+    simp only [TauCeti.ContinuousCohomology.resolutionResMap_succ_apply φ fZ,
+      TauCeti.ContinuousCohomology.resolutionResMap_succ_apply φ fX,
+      TauCeti.ContinuousCohomology.resolutionResMap_succ_apply φ fY, P.resolutionCup_zero_apply,
+      P'.resolutionCup_zero_apply, P.pointwise_resolutionResMap P' φ fX fY fZ hpair,
+      TauCeti.ContinuousCohomology.resolutionResMap_zero]
   | m + 1, n, k + 1, hk, a, b => ContinuousMap.ext fun h ↦ by
-    rw [ContinuousCohomology.resolutionMap_succ_apply, resolutionCup_succ_apply,
-      resolutionCup_succ_apply, ContinuousCohomology.resolutionMap_succ_apply]
-    exact resolutionCup_resolutionMap m n k (Nat.succ.inj hk) (a (φ h)) b
+    rw [TauCeti.ContinuousCohomology.resolutionResMap_succ_apply, resolutionCup_succ_apply,
+      resolutionCup_succ_apply, TauCeti.ContinuousCohomology.resolutionResMap_succ_apply]
+    exact resolutionCup_resolutionResMap m n k (Nat.succ.inj hk) (a (φ h)) b
 
 /-- The resolution pairing in degree `m + n` is natural in compatible pairs. -/
-theorem resolutionCupPairing_resolutionMap (m n : ℕ) (a : (TopRep.resolution'X X m).V)
+theorem resolutionCupPairing_resolutionResMap (m n : ℕ) (a : (TopRep.resolution'X X m).V)
     (b : (TopRep.resolution'X Y n).V) :
-    (resolutionMap φ fZ (m + n + 1)) (P.resolutionCupPairing m n a b) =
-      P'.resolutionCupPairing m n ((resolutionMap φ fX (m + 1)) a)
-        ((resolutionMap φ fY (n + 1)) b) := by
+    (TauCeti.ContinuousCohomology.resolutionResMap φ fZ (m + n + 1)) (P.resolutionCupPairing m n a
+        b) =
+      P'.resolutionCupPairing m n ((TauCeti.ContinuousCohomology.resolutionResMap φ fX (m + 1)) a)
+        ((TauCeti.ContinuousCohomology.resolutionResMap φ fY (n + 1)) b) := by
   rw [resolutionCupPairing_apply, resolutionCupPairing_apply]
-  exact P.resolutionCup_resolutionMap P' φ fX fY fZ hpair m n (m + n) _ a b
+  exact P.resolutionCup_resolutionResMap P' φ fX fY fZ hpair m n (m + n) _ a b
 
 /-- **The cup product of homogeneous cochains is natural in compatible pairs.** -/
 theorem cupCochain_cochainsMap (m n : ℕ) (a : (TopRep.homogeneousCochains X).X m)
     (b : (TopRep.homogeneousCochains Y).X n) :
-    (cochainsMap φ fZ).f (m + n) (P.cupCochain m n a b) =
-      P'.cupCochain m n ((cochainsMap φ fX).f m a) ((cochainsMap φ fY).f n b) := by
+    (cochainsResMap φ fZ).f (m + n) (P.cupCochain m n a b) =
+      P'.cupCochain m n ((cochainsResMap φ fX).f m a) ((cochainsResMap φ fY).f n b) := by
   apply Subtype.ext
-  rw [ContinuousCohomology.coe_cochainsMap_f_apply, coe_cupCochain, coe_cupCochain,
-    ContinuousCohomology.coe_cochainsMap_f_apply, ContinuousCohomology.coe_cochainsMap_f_apply]
-  exact P.resolutionCupPairing_resolutionMap P' φ fX fY fZ hpair m n a.val b.val
+  rw [ContinuousCohomology.coe_cochainsResMap_f_apply, coe_cupCochain, coe_cupCochain,
+    ContinuousCohomology.coe_cochainsResMap_f_apply,
+        ContinuousCohomology.coe_cochainsResMap_f_apply]
+  exact P.resolutionCupPairing_resolutionResMap P' φ fX fY fZ hpair m n a.val b.val
 
 /-- **The cup product of cocycles is natural in compatible pairs.** -/
 theorem cupCocycles_cocyclesMap (m n : ℕ) (a : cocycles X m) (b : cocycles Y n) :
-    cocyclesMap φ fZ (m + n) (P.cupCocycles m n a b) =
-      P'.cupCocycles m n (cocyclesMap φ fX m a) (cocyclesMap φ fY n b) := by
+    cocyclesResMap φ fZ (m + n) (P.cupCocycles m n a b) =
+      P'.cupCocycles m n (cocyclesResMap φ fX m a) (cocyclesResMap φ fY n b) := by
   apply (TopRep.homogeneousCochains Z').iCycles_injective (m + n)
-  rw [ContinuousCohomology.iCycles_cocyclesMap_apply, iCycles_cupCocycles, iCycles_cupCocycles,
-    ContinuousCohomology.iCycles_cocyclesMap_apply, ContinuousCohomology.iCycles_cocyclesMap_apply]
+  rw [ContinuousCohomology.iCycles_cocyclesResMap_apply, iCycles_cupCocycles, iCycles_cupCocycles,
+    ContinuousCohomology.iCycles_cocyclesResMap_apply,
+        ContinuousCohomology.iCycles_cocyclesResMap_apply]
   exact P.cupCochain_cochainsMap P' φ fX fY fZ hpair m n _ _
 
 /-- **Naturality of the cup product in compatible pairs** (NSW (1.4.2)): for a continuous
@@ -150,13 +155,13 @@ homomorphism `φ : H →ₜ* G` and morphisms `fX`, `fY`, `fZ` of the coefficien
 pairings `P` and `P'`, the induced maps on continuous cohomology satisfy
 `map φ fZ (a ⌣ b) = map φ fX a ⌣ map φ fY b`. -/
 theorem cup_map (m n : ℕ) (a : continuousCohomology m X) (b : continuousCohomology n Y) :
-    _root_.ContinuousCohomology.map φ fZ (m + n) (P.cup m n a b) =
-      P'.cup m n (_root_.ContinuousCohomology.map φ fX m a)
-        (_root_.ContinuousCohomology.map φ fY n b) := by
+    _root_.ContinuousCohomology.resMap φ fZ (m + n) (P.cup m n a b) =
+      P'.cup m n (_root_.ContinuousCohomology.resMap φ fX m a)
+        (_root_.ContinuousCohomology.resMap φ fY n b) := by
   obtain ⟨a, rfl⟩ := (TopRep.homogeneousCochains X).homologyπ_surjective m a
   obtain ⟨b, rfl⟩ := (TopRep.homogeneousCochains Y).homologyπ_surjective n b
-  rw [cup_π, ContinuousCohomology.map_π_apply, ContinuousCohomology.map_π_apply,
-    ContinuousCohomology.map_π_apply, cup_π]
+  rw [cup_π, ContinuousCohomology.resMap_π_apply, ContinuousCohomology.resMap_π_apply,
+    ContinuousCohomology.resMap_π_apply, cup_π]
   exact congrArg _ (P.cupCocycles_cocyclesMap P' φ fX fY fZ hpair m n a b)
 
 end Map
@@ -201,11 +206,11 @@ theorem cupCochain_cochainsMap_right_id {X' Z' : TopRep.{max v w} R G} (P' : Top
     (f : X ⟶ X') (h : Z ⟶ Z')
     (hcompat : ∀ (x : X.V) (y : Y.V), h (P.bil x y) = P'.bil (f x) y) (m n : ℕ)
     (a : (TopRep.homogeneousCochains X).X m) (b : (TopRep.homogeneousCochains Y).X n) :
-    (cochainsMap (ContinuousMonoidHom.id G) h).f (m + n) (P.cupCochain m n a b) =
-      P'.cupCochain m n ((cochainsMap (ContinuousMonoidHom.id G) f).f m a) b := by
+    (cochainsResMap (ContinuousMonoidHom.id G) h).f (m + n) (P.cupCochain m n a b) =
+      P'.cupCochain m n ((cochainsResMap (ContinuousMonoidHom.id G) f).f m a) b := by
   have := P.cupCochain_cochainsMap P' (ContinuousMonoidHom.id G) f (𝟙 Y) h
     (fun x y ↦ (hcompat x y).trans (congrArg (P'.bil (f x)) (TopRep.id_apply Y y).symm)) m n a b
-  rw [cochainsMap_id] at this
+  rw [cochainsResMap_id] at this
   simpa only [HomologicalComplex.id_f, ConcreteCategory.id_apply] using this
 
 /-- Naturality of the cup product of homogeneous cochains in the coefficients of the right factor
@@ -216,11 +221,11 @@ theorem cupCochain_cochainsMap_left_id {Y' Z' : TopRep.{max v w} R G} (P' : TopP
     (g : Y ⟶ Y') (h : Z ⟶ Z')
     (hcompat : ∀ (x : X.V) (y : Y.V), h (P.bil x y) = P'.bil x (g y)) (m n : ℕ)
     (a : (TopRep.homogeneousCochains X).X m) (b : (TopRep.homogeneousCochains Y).X n) :
-    (cochainsMap (ContinuousMonoidHom.id G) h).f (m + n) (P.cupCochain m n a b) =
-      P'.cupCochain m n a ((cochainsMap (ContinuousMonoidHom.id G) g).f n b) := by
+    (cochainsResMap (ContinuousMonoidHom.id G) h).f (m + n) (P.cupCochain m n a b) =
+      P'.cupCochain m n a ((cochainsResMap (ContinuousMonoidHom.id G) g).f n b) := by
   have := P.cupCochain_cochainsMap P' (ContinuousMonoidHom.id G) (𝟙 X) g h
     (fun x y ↦ (hcompat x y).trans (congrArg (P'.bil · (g y)) (TopRep.id_apply X x).symm)) m n a b
-  rw [cochainsMap_id] at this
+  rw [cochainsResMap_id] at this
   simpa only [HomologicalComplex.id_f, ConcreteCategory.id_apply] using this
 
 /-- **Restriction preserves cup products** (NSW (1.5.3)(i)): for a subgroup `S ≤ G` and a pairing

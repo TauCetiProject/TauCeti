@@ -343,17 +343,17 @@ theorem isCompl_ker_projr_range_inr :
   -- underlying linear equivalence, so this is Mathlib's product complement, transported
   have hker : LieSubmodule.toSubmodule (projr ψ).ker =
       Submodule.comap (toProdl ψ : (K ⋊⁅ψ⁆ L) →ₗ[R] K × L)
-        (LinearMap.range (LinearMap.inl R K L)) := by
+        (Submodule.fst R K L) := by
     ext z
-    simp [Prod.ext_iff, eq_comm]
+    simp
   have hrange : (inr ψ).range.toSubmodule =
       Submodule.comap (toProdl ψ : (K ⋊⁅ψ⁆ L) →ₗ[R] K × L)
-        (LinearMap.range (LinearMap.inr R K L)) := by
+        (Submodule.snd R K L) := by
     ext z
     rw [LieSubalgebra.mem_toSubmodule, mem_range_inr]
-    simp [eq_comm]
+    simp
   rw [hker, hrange]
-  exact (Submodule.orderIsoMapComap (toProdl ψ)).symm.isCompl LinearMap.isCompl_range_inl_inr
+  exact (Submodule.orderIsoMapComap (toProdl ψ)).symm.isCompl (Submodule.isCompl_fst_snd R K L)
 
 /-- Every external semidirect sum is reconstructed by the internal recognition theorem applied to
 the kernel of `projr` and the range of `inr`.  Nothing is lost by stating a splitting hypothesis in

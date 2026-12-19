@@ -11,6 +11,7 @@ public import TauCeti.Geometry.Toric.Delzant.Quotient.Manifold
 public import TauCeti.Topology.FiberBundle.Associated.Section
 public import TauCeti.Topology.VectorBundle.Associated.Circle.Character
 import TauCeti.Algebra.AddCircle
+import TauCeti.Analysis.Complex.Circle.BigOperators
 import TauCeti.Geometry.Toric.Algebraic.Lattice.Basic
 import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
 import TauCeti.Topology.Algebra.MulAction.LeftToRight
@@ -139,9 +140,7 @@ theorem prod_facetCharacter_zpow_eq_one (hi : IsIntegralLattice i) (m : N →+ �
   have hθ' : θ.val = Multiplicative.ofAdd fun k ↦ (t k : AddCircle (2 * π)) := by
     rw [ht, ofAdd_toAdd]
   -- `Circle.exp` takes sums to products.
-  have hprod := congrArg Additive.toMul
-    (map_sum Circle.expHom (fun j ↦ (m (u j) : ℝ) * -t j) Finset.univ)
-  simp only [Circle.expHom_apply, Function.comp_apply, toMul_sum, toMul_ofMul] at hprod
+  have hprod := Circle.exp_sum Finset.univ (fun j ↦ (m (u j) : ℝ) * -t j)
   simp only [prod_apply, ContinuousMonoidHom.zpow_apply,
     one_apply, facetCharacter_apply, hθ', torusCoordinateCharacter_ofAdd_coe,
     ← Circle.exp_intCast_mul]

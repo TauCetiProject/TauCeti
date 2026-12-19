@@ -83,11 +83,11 @@ theorem graphClass_ne_zero_of_explicitGraphClass [LocallyCompactSpace G] (U : Op
     (hU : U.toSubgroup.index = 2) (α : U.toSubgroup →* Multiplicative (ZMod 2))
     (hα : Continuous α) (hne : explicitGraphClass U hU α hα ≠ 0) :
     graphClass U hU α hα ≠ 0 := by
-  rw [graphClass_eq_explicitGraphClass]
-  exact addEquiv_eqToHom_ne_zero
+  have h := addEquiv_eqToHom_ne_zero
     (congrArg (continuousCohomology 2) (ofDiscreteModule_trivialF2 G))
     (explicitH2AddEquivContinuousCohomology G (trivialF2 G).V)
     (explicitGraphClass U hU α hα) hne
+  rwa [← graphClass_eq_explicitGraphClass] at h
 
 /-- An involution detected by a character and fixed by conjugation by an element outside the
 index-two subgroup makes the canonical continuous Evens graph class nonzero. -/

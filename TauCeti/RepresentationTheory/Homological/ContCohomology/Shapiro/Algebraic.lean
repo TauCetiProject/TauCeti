@@ -53,14 +53,14 @@ equipped with their smooth discrete topology. -/
 noncomputable def algebraicShapiroMap (n : ℕ) :
     continuousCohomology n (algebraicCoindAsSmooth R G U A).obj ⟶
       continuousCohomology n A.obj :=
-  _root_.ContinuousCohomology.map (ContinuousMonoidHom.subgroupSubtype U.toSubgroup)
+  _root_.ContinuousCohomology.resMap (ContinuousMonoidHom.subgroupSubtype U.toSubgroup)
     (TopRep.ofHom (algebraicCoindCounit R G U A)) n
 
 /-- The defining compatible pair of the algebraic Shapiro map is subgroup inclusion together
 with the algebraic evaluation counit. -/
 theorem algebraicShapiroMap_def (n : ℕ) :
     algebraicShapiroMap U A n =
-      _root_.ContinuousCohomology.map (ContinuousMonoidHom.subgroupSubtype U.toSubgroup)
+      _root_.ContinuousCohomology.resMap (ContinuousMonoidHom.subgroupSubtype U.toSubgroup)
         (TopRep.ofHom (algebraicCoindCounit R G U A)) n := (rfl)
 
 /-- Coefficient transport from topological to algebraic coinduction intertwines the canonical
@@ -69,7 +69,7 @@ continuous Shapiro maps in every degree. -/
 theorem coeffMap_topologicalCoindIsoAlgebraic_comp_algebraicShapiroMap (n : ℕ) :
     coeffMap (topologicalCoindIsoAlgebraic R G U A).hom.hom n ≫
         algebraicShapiroMap U A n = shapiroMapTopRep U.toSubgroup A n := by
-  have h := map_comp_coeffMap (ContinuousMonoidHom.subgroupSubtype U.toSubgroup)
+  have h := resMap_comp_coeffMap (ContinuousMonoidHom.subgroupSubtype U.toSubgroup)
     (TopRep.ofHom (coindCounit R G U.toSubgroup A))
     (TopRep.ofHom (algebraicCoindCounit R G U A))
     (topologicalCoindIsoAlgebraic R G U A).hom.hom (𝟙 A.obj)

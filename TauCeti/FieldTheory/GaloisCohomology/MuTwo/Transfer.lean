@@ -37,7 +37,7 @@ agreement of the two dictionaries; corestriction also uses its naturality in the
 Finally, the map `TauCeti.h2MuToUnits : H²(G_K, 𝔽₂) → H²(G_K, (Kˢ)ˣ)` induced by `μ₂ ⊆ (Kˢ)ˣ`
 commutes with restriction, `TauCeti.galoisRes` on the source and `TauCeti.galoisResUnits` on the
 target. Both composites are compatible-pair maps along `G_L → G_K`
-(`TauCeti.ContinuousCohomology.map_comp_coeffMap`), and their coefficient maps agree because both
+(`TauCeti.ContinuousCohomology.resMap_comp_coeffMap`), and their coefficient maps agree because both
 send the nontrivial element of `𝔽₂` to `-1`.
 
 ## Main results
@@ -298,8 +298,8 @@ private theorem resFunctor_map_comp_ofDiscreteModulePair :
   rw [TopRep.comp_apply, TopRep.comp_apply, TopRep.comp_apply]
   refine (ofDiscreteModulePair_hom_apply _ (unitsCoeffMap K L σ).toIntLinearMap _ _).trans ?_
   -- `TopRep.resFunctor` keeps the underlying function of a morphism: its `map` is
-  -- `TopRep.ofHom` of `ContIntertwiningMap.restrict`, which `simp` reads off.
-  simp only [TopRep.hom_ofHom, ContIntertwiningMap.restrict_apply]
+  -- `TopRep.resMap`, acting by `ContIntertwiningMap.restrict`, which `simp` reads off.
+  simp only [TopRep.resMap_hom, ContIntertwiningMap.restrict_apply]
   rw [TopRep.comp_apply, kummerCoeffIsoTrivialF2_inv_apply, kummerCoeffIsoTrivialF2_inv_apply,
     kummerCoeffToUnits_hom_apply, kummerCoeffToUnits_hom_apply, TopRep.eqToHom_hom_apply,
     kummerCoeffEquiv_symm_apply, kummerCoeffEquiv_symm_apply,
@@ -319,7 +319,7 @@ theorem galoisRes_comp_h2MuToUnits :
   rw [galoisRes_eq_map, galoisSubgroup_comp_eq_fixingSubgroup_comp]
   simp only [h2MuToUnits_def, h2KummerToUnits_def, ← ContinuousCohomology.coeffMap_comp,
     galoisResUnits_def, trivialF2Map_def]
-  exact ContinuousCohomology.map_comp_coeffMap _ _ _ _ _
+  exact ContinuousCohomology.resMap_comp_coeffMap _ _ _ _ _
     (resFunctor_map_comp_ofDiscreteModulePair K L σ) 2
 
 /-- **Compatibility of `TauCeti.h2MuToUnits` with restriction**: for `x ∈ H²(G_K, 𝔽₂)`, the image

@@ -318,14 +318,14 @@ theorem trivialF2Map_cochainClass_inhomogeneousCochain1 (φ : H →ₜ* G) (f : 
       (inhomogeneousCochain1 (f ∘ φ) (hf.comp φ.continuous)) = 0) :
     trivialF2Map φ 1 ((trivialF2 G).cochainClass 1 (inhomogeneousCochain1 f hf) hd) =
       (trivialF2 H).cochainClass 1 (inhomogeneousCochain1 (f ∘ φ) (hf.comp φ.continuous)) hd' := by
-  rw [cochainClass_def, trivialF2Map_def, TauCeti.ContinuousCohomology.map_π_apply,
+  rw [cochainClass_def, trivialF2Map_def, TauCeti.ContinuousCohomology.resMap_π_apply,
     ← cochainClass_iCycles]
   congr 1
   apply Subtype.ext
   ext h₀ h₁
   -- The coefficient map of `trivialF2Map` is the transport between the two trivial objects, which
   -- is the identity on the decoded values.
-  rw [TauCeti.ContinuousCohomology.iCycles_cocyclesMap_one_apply φ _ _
+  rw [TauCeti.ContinuousCohomology.iCycles_cocyclesResMap_one_apply φ _ _
       ((trivialF2Equiv G).trans (trivialF2Equiv H).symm).toAddMonoidHom fun m => ?_,
     HomologicalComplex.iCycles_cyclesMkOfEq, inhomogeneousCochain1_apply,
     inhomogeneousCochain1_apply]

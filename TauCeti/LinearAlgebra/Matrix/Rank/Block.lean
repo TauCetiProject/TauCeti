@@ -57,7 +57,10 @@ theorem eRank_fromBlocks_zero₁₂_zero₂₁ [IsDomain R] (A : Matrix m p R) (
     ext (j | j) i <;> simp [e]
   have h := rank_sup_add_rank_inf_eq ((span R (range A.col)).map (LinearMap.inl R (m → R) (n → R)))
     ((span R (range D.col)).map (LinearMap.inr R (m → R) (n → R)))
-  rw [(LinearMap.disjoint_inl_inr.mono LinearMap.map_le_range LinearMap.map_le_range).eq_bot,
+  have hdisj : Disjoint (LinearMap.inl R (m → R) (n → R)).range
+      (LinearMap.inr R (m → R) (n → R)).range := by
+    simpa using Submodule.disjoint_fst_snd R (m → R) (n → R)
+  rw [(hdisj.mono LinearMap.map_le_range LinearMap.map_le_range).eq_bot,
     rank_bot, add_zero, ← hcol, LinearEquiv.rank_map_eq] at h
   have hA := congrArg Cardinal.toENat
     (equivMapOfInjective (LinearMap.inl R (m → R) (n → R)) LinearMap.inl_injective

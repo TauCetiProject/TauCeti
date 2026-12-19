@@ -43,7 +43,7 @@ coefficient module vanishing passes to the closure
 (`TauCeti.ContinuousCohomology.ResolutionVanishesOn.closure`). When the compact set is the
 closure of a subgroup of a profinite `G`, the neighbourhood contains an open subgroup, so the
 vanishing holds on an open subgroup containing the subgroup itself, for any subgroup
-(`TauCeti.ContinuousCohomology.exists_openSubgroup_le_resolutionMap_subgroupSubtype_eq_zero` in
+(`TauCeti.ContinuousCohomology.exists_openSubgroup_le_resolutionResMap_subgroupSubtype_eq_zero` in
 `ClosedSubgroup.lean`). This is how cohomological statements about a subgroup descend to the open
 subgroups containing it.
 -/
