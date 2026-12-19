@@ -27,7 +27,9 @@ is affine in `t` between two such times (`timeInterp_eq_of_mem_Icc`); at `t = 0`
 one step (`timeInterp_eq_of_le`, `timeInterp_eq_of_natCast_mul_le`). It is linear in the
 sequence `v` (`timeInterp_zero`, `timeInterp_add`, `timeInterp_neg`, `timeInterp_sub`,
 `timeInterp_smul`, `map_timeInterp`), and jointly continuous in `(t, x)`
-(`continuous_uncurry_timeInterp`).
+(`continuous_uncurry_timeInterp`). Its increment over `q` cells in the direction `eᵢ` is
+`h ∑_{l < q}` of the space-time interpolant of the forward difference quotients `D₊ᵢ v m`
+(`timeInterp_add_natCast_mul_smul_single_sub`).
 Through it the iterates of a difference scheme become functions on `[0, N k] × ℝⁿ`.
 
 Bounds on the values, on the forward differences in space and on the increments in time make the
@@ -194,6 +196,19 @@ theorem continuous_uncurry_timeInterp [TopologicalSpace E] [ContinuousAdd E]
   exact ((continuous_polygonalInterpolation 0 k N).comp
     ((hv.comp continuous_snd).prodMk continuous_fst)).congr
       fun p ↦ (timeInterp_def h k N v p.1 p.2).symm
+
+/-- **Shift identity in space and time.**
+`U(t, x + q h eᵢ) − U(t, x) = h ∑_{l < q} Wᵢ(t, x + l h eᵢ)` for the space-time interpolant `U` of
+`v m` and the space-time interpolant `Wᵢ` of `D₊ᵢ (v m)`. -/
+theorem timeInterp_add_natCast_mul_smul_single_sub (h k : ℝ) (M : ℕ)
+    (v : ℕ → (Fin n → ℤ) → E) (i : Fin n) (q : ℕ) (t : ℝ) (x : EuclideanSpace ℝ (Fin n)) :
+    timeInterp h k M v t (x + (q * h) • EuclideanSpace.single i 1) - timeInterp h k M v t x =
+      h • ∑ l ∈ Finset.range q, timeInterp h k M (fun m ↦ fwdQuotFun h (Pi.single i 1) (v m)) t
+        (x + (l * h) • EuclideanSpace.single i 1) := by
+  simp only [timeInterp_def, polygonalInterpolation_def, ← Finset.sum_sub_distrib, ← smul_sub,
+    interp_add_natCast_mul_smul_single_sub, Finset.smul_sum]
+  rw [Finset.sum_comm]
+  exact Finset.sum_congr rfl fun _ _ ↦ Finset.sum_congr rfl fun _ _ ↦ smul_comm _ _ _
 
 end Module
 

@@ -17,6 +17,11 @@ as tag are allowed. This specializes
 `MeasureTheory.VectorMeasure.tendsto_sum_tagged_Ioc` to the signed measure associated to
 restricted Lebesgue measure. In stochastic change-of-variables arguments it identifies the ordinary
 time term after centering the quadratic increments.
+
+The left Riemann sums `δ ∑_{i < ⌊s/δ⌋} f (i δ)` on the uniform grid of step `δ` are the special
+case `ContinuousOn.tendsto_smul_sum_range_floor`; they arise when a lattice approximation with
+mesh `δ → 0` is summed along a coordinate direction. Uniformly vanishing errors in the summands
+do not change the limit (`tendsto_smul_sum_range_floor_of_norm_lt`).
 -/
 
 public section
@@ -103,3 +108,89 @@ theorem ContinuousOn.tendsto_sum_tagged_sub_smul_toNNReal
     (fun k ↦ congrArg NNReal.toReal (h₀ k)) (fun k ↦ congrArg NNReal.toReal (hn k))
     (fun k i hi ↦ ⟨NNReal.coe_le_coe.mpr (hξ k i hi).1,
       NNReal.coe_le_coe.mpr (hξ k i hi).2⟩) hmesh hδ
+
+/-- **Left Riemann sums on a uniform grid.** For `f` continuous on `[0, s]`, the sums
+`δ ∑_{i < ⌊s/δ⌋} f (i δ)` converge to `∫₀ˢ f` as the step `δ` tends to `0` through positive
+values. -/
+theorem ContinuousOn.tendsto_smul_sum_range_floor
+    {E ι : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
+    {f : ℝ → E} {s : ℝ} (hs : 0 ≤ s) (hf : ContinuousOn f (Icc 0 s))
+    {l : Filter ι} {δ : ι → ℝ} (hδ : ∀ᶠ k in l, 0 < δ k) (hδ0 : Tendsto δ l (𝓝 0)) :
+    Tendsto (fun k ↦ δ k • ∑ i ∈ Finset.range ⌊s / δ k⌋₊, f (i * δ k)) l
+      (𝓝 (∫ x in 0..s, f x)) := by
+  -- Replace `δ` by a step `δ'` that is positive everywhere and eventually equal to `δ`.
+  set δ' : ι → ℝ := fun k ↦ if 0 < δ k then δ k else 1
+  have hδ' (k : ι) : 0 < δ' k := by
+    by_cases h : 0 < δ k <;> simp [δ', h]
+  have heq : δ' =ᶠ[l] δ := hδ.mono fun k hk ↦ by simp [δ', hk]
+  refine Tendsto.congr' (f₁ := fun k ↦ δ' k • ∑ i ∈ Finset.range ⌊s / δ' k⌋₊, f (i * δ' k))
+    (heq.mono fun k hk ↦ by simp only [hk]) ?_
+  have hq (k : ι) : (⌊s / δ' k⌋₊ : ℝ) * δ' k ≤ s :=
+    (le_div_iff₀ (hδ' k)).1 (Nat.floor_le (div_nonneg hs (hδ' k).le))
+  have hq' (k : ι) : s < (⌊s / δ' k⌋₊ + 1 : ℝ) * δ' k :=
+    (div_lt_iff₀ (hδ' k)).1 (Nat.lt_floor_add_one _)
+  have hτ (k : ι) (i : ℕ) (hi : i ≤ ⌊s / δ' k⌋₊) : min (i * δ' k) s = i * δ' k :=
+    min_eq_left ((mul_le_mul_of_nonneg_right (by exact_mod_cast hi) (hδ' k).le).trans (hq k))
+  have htag := hf.tendsto_sum_tagged_sub_smul (l := l) (n := fun k ↦ ⌊s / δ' k⌋₊ + 1)
+    (τ := fun k i ↦ min (i * δ' k) s) (ξ := fun k i ↦ i * δ' k)
+    (fun k ↦ Monotone.monotoneOn (fun (i j : ℕ) hij ↦ min_le_min_right _
+      (mul_le_mul_of_nonneg_right (by exact_mod_cast hij) (hδ' k).le)) _)
+    (fun k ↦ by simp [hs]) (fun k ↦ min_eq_right (by exact_mod_cast (hq' k).le))
+    (fun k i hi ↦ ⟨min_le_left _ _, le_min
+      (mul_le_mul_of_nonneg_right (by exact_mod_cast Nat.le_succ i) (hδ' k).le)
+      (by rw [← hτ k i (Nat.lt_succ_iff.1 hi)]; exact min_le_right _ _)⟩)
+    (fun k i hi ↦ by
+      rw [hτ k i (Nat.lt_succ_iff.1 hi)]
+      have := min_le_left (((i + 1 : ℕ) : ℝ) * δ' k) s
+      push_cast at this ⊢
+      linarith) (hδ0.congr' heq.symm)
+  -- The tagged sum exceeds the left Riemann sum by the last term `(s − ⌊s/δ⌋ δ) • f (⌊s/δ⌋ δ)`.
+  obtain ⟨M, hM⟩ := isCompact_Icc.exists_bound_of_continuousOn hf
+  have hlast : Tendsto (fun k ↦ (s - ⌊s / δ' k⌋₊ * δ' k) • f (⌊s / δ' k⌋₊ * δ' k)) l (𝓝 0) := by
+    refine squeeze_zero_norm (a := fun k ↦ δ' k * M) (fun k ↦ ?_)
+      (by simpa using (hδ0.congr' heq.symm).mul_const M)
+    rw [norm_smul, Real.norm_of_nonneg (sub_nonneg.2 (hq k))]
+    have := hq' k
+    exact mul_le_mul (by linarith) (hM _ ⟨mul_nonneg (Nat.cast_nonneg _) (hδ' k).le, hq k⟩)
+      (norm_nonneg _) (hδ' k).le
+  refine (sub_zero (∫ x in 0..s, f x) ▸ htag.sub hlast).congr fun k ↦ ?_
+  have he : min (((⌊s / δ' k⌋₊ + 1 : ℕ) : ℝ) * δ' k) s = s :=
+    min_eq_right (by push_cast; exact (hq' k).le)
+  rw [Finset.sum_range_succ, hτ k _ le_rfl, he, add_sub_cancel_right, Finset.smul_sum]
+  refine Finset.sum_congr rfl fun i hi ↦ ?_
+  have hi := Finset.mem_range.1 hi
+  rw [hτ k (i + 1) hi, hτ k i hi.le]
+  congr 1
+  push_cast
+  ring
+
+/-- **Vanishing error of a uniform Riemann sum.** If the errors `e k i`, `i < ⌊s/δ⌋₊`, become
+uniformly small, then `δ ∑_{i < ⌊s/δ⌋} e k i → 0`, since `|δ| ⌊s/δ⌋₊ ≤ |s|` for every step `δ`.
+Together with `ContinuousOn.tendsto_smul_sum_range_floor` this lets a Riemann sum be perturbed by
+uniformly vanishing errors. -/
+theorem tendsto_smul_sum_range_floor_of_norm_lt {E ι : Type*} [SeminormedAddCommGroup E]
+    [NormedSpace ℝ E] {s : ℝ} {l : Filter ι} {δ : ι → ℝ} {e : ι → ℕ → E}
+    (he : ∀ ε > 0, ∀ᶠ k in l, ∀ i < ⌊s / δ k⌋₊, ‖e k i‖ < ε) :
+    Tendsto (fun k ↦ δ k • ∑ i ∈ Finset.range ⌊s / δ k⌋₊, e k i) l (𝓝 0) := by
+  refine Metric.tendsto_nhds.2 fun ε hε ↦ (he (ε / (|s| + 1)) (by positivity)).mono
+    fun k hk ↦ ?_
+  rw [dist_zero_right, norm_smul, Real.norm_eq_abs]
+  -- The number of summands is at most `|s| / |δ|`.
+  have hq : |δ k| * ⌊s / δ k⌋₊ ≤ |s| := by
+    rcases le_or_gt (s / δ k) 0 with h | h
+    · simp [Nat.floor_of_nonpos h]
+    · calc |δ k| * ⌊s / δ k⌋₊ ≤ |δ k| * (s / δ k) :=
+            mul_le_mul_of_nonneg_left (Nat.floor_le h.le) (abs_nonneg _)
+        _ = |δ k * (s / δ k)| := by rw [abs_mul, abs_of_pos h]
+        _ ≤ |s| := by rw [mul_div_cancel₀ s (fun h0 ↦ by simp [h0] at h)]
+  have hsum : ‖∑ i ∈ Finset.range ⌊s / δ k⌋₊, e k i‖ ≤ ⌊s / δ k⌋₊ * (ε / (|s| + 1)) :=
+    (norm_sum_le _ _).trans ((Finset.sum_le_card_nsmul _ _ _ fun i hi ↦
+      (hk i (Finset.mem_range.1 hi)).le).trans_eq (by rw [Finset.card_range, nsmul_eq_mul]))
+  calc |δ k| * ‖∑ i ∈ Finset.range ⌊s / δ k⌋₊, e k i‖
+      ≤ |δ k| * (⌊s / δ k⌋₊ * (ε / (|s| + 1))) := mul_le_mul_of_nonneg_left hsum (abs_nonneg _)
+    _ ≤ |s| * (ε / (|s| + 1)) := by
+        rw [← mul_assoc]
+        gcongr
+    _ < ε := by
+        rw [mul_div_assoc', div_lt_iff₀ (by positivity)]
+        nlinarith [abs_nonneg s]

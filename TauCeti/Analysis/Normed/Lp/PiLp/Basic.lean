@@ -37,7 +37,9 @@ coordinate of positive norm has positive `Lᵖ` norm for every `p`
 
 For `p ≥ 1`, the `Lᵖ` distance dominates the sup distance, and the `Lᵖ` norm the sup norm
 (`PiLp.norm_ofLp_le`). In the other direction, the `L²`
-distance is at most the square root of the number of coordinates times the sup distance.
+distance is at most the square root of the number of coordinates times the sup distance, so a
+vector of `L²` norm greater than `√(card ι) R` has a coordinate of norm greater than `R`
+(`PiLp.exists_lt_norm_of_sqrt_card_mul_lt_norm`).
 These estimates give inclusions between balls in the two metrics. The corresponding
 Cauchy–Schwarz estimate bounds the sum of coordinate norms by `√(card ι)` times the `L²` norm;
 conversely, for `p ≥ 1` the `Lᵖ` norm is at most the sum of coordinate norms
@@ -539,6 +541,21 @@ coordinate vector. -/
 theorem norm_le_sqrt_card_mul_norm_ofLp (x : PiLp 2 β) :
     ‖x‖ ≤ Real.sqrt (Fintype.card ι) * ‖WithLp.ofLp x‖ := by
   simpa only [dist_zero_right, WithLp.ofLp_zero] using dist_le_sqrt_card_mul_dist_ofLp x 0
+
+/-- A vector of `L²` norm greater than `√(card ι) R` has a coordinate of norm greater than `R`:
+a point outside the ball of radius `√(card ι) R` lies outside the cube `‖x‖_∞ ≤ R`. -/
+theorem exists_lt_norm_of_sqrt_card_mul_lt_norm {R : ℝ} {x : PiLp 2 β}
+    (hx : Real.sqrt (Fintype.card ι) * R < ‖x‖) : ∃ i, R < ‖x i‖ := by
+  rcases lt_or_ge R 0 with hR | hR
+  · rcases isEmpty_or_nonempty ι with hι | ⟨⟨i⟩⟩
+    · have h := norm_le_sqrt_card_mul_norm_ofLp x
+      rw [Fintype.card_eq_zero, Nat.cast_zero, Real.sqrt_zero, zero_mul] at h hx
+      exact absurd hx h.not_gt
+    · exact ⟨i, hR.trans_le (norm_nonneg _)⟩
+  by_contra! H
+  refine hx.not_ge ((norm_le_sqrt_card_mul_norm_ofLp x).trans ?_)
+  gcongr
+  exact (pi_norm_le_iff_of_nonneg hR).2 H
 
 end SeminormedAddCommGroup
 

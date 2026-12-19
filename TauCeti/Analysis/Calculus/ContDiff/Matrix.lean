@@ -14,6 +14,7 @@ public import TauCeti.Analysis.Calculus.ContDiff.BoundedDerivatives
 public import TauCeti.LinearAlgebra.Matrix.UpperEntries
 import Mathlib.LinearAlgebra.Matrix.Bilinear
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Mul
+import TauCeti.Analysis.Calculus.IteratedFDeriv.Prod
 
 /-!
 # Smoothness of determinants, adjugates and products
@@ -49,6 +50,11 @@ Matrix multiplication on arrays of entries is a continuous bilinear map
 (`TauCeti.matrixMulCLM`), so the product of two matrix-valued maps that are smooth with bounded
 derivatives entrywise is again smooth with bounded derivatives entrywise
 (`TauCeti.matrix_mul_mem_smoothBoundedDerivatives`).
+
+The entries of the slices `y ↦ P (t, y)` of a `C^n` matrix-valued map on a product are `C^n`
+(`ContDiff.matrix_apply_prodMk`), with iterated derivatives bounded by the joint ones
+(`ContDiff.norm_iteratedFDeriv_matrix_apply_prodMk_le`); this is how bounds on the derivatives of
+the coefficients of an evolution equation pass to its time slices.
 -/
 
 public section
@@ -214,6 +220,44 @@ theorem AnalyticAt.matrix_apply {F m o : Type*} [NormedAddCommGroup F] [NormedSp
     [Fintype m] [Fintype o] {M : E → Matrix m o F} {x : E} (hM : AnalyticAt 𝕜 M x) (i : m)
     (j : o) : AnalyticAt 𝕜 (fun y ↦ M y i j) x :=
   analyticAt_pi_iff.1 (analyticAt_pi_iff.1 hM i) j
+
+section Slice
+
+variable {F : Type*} [NormedAddCommGroup F] [NormedSpace 𝕜 F] {l m : Type*} [Fintype l]
+  [Fintype m] {P : E × F → Matrix l m 𝕜}
+
+/-- The entries of the slices `y ↦ P (t, y)` of a `C^n` matrix-valued map `P` are `C^n`. -/
+theorem ContDiff.matrix_apply_prodMk (hP : ContDiff 𝕜 n fun p ↦ Matrix.of.symm (P p)) (t : E)
+    (i : l) (j : m) : ContDiff 𝕜 n fun y ↦ P (t, y) i j := by
+  have h := (contDiff_pi.1 (contDiff_pi.1 hP i) j).comp (contDiff_const (c := t).prodMk contDiff_id)
+  simpa only [Function.comp_def, Matrix.of_symm_apply, id] using h
+
+/-- The iterated derivatives of order `k ≤ n` of an entry of a slice `y ↦ P (t, y)` of a `C^n`
+matrix-valued map `P` are bounded by the joint iterated derivatives of `P`. -/
+theorem ContDiff.norm_iteratedFDeriv_matrix_apply_prodMk_le
+    (hP : ContDiff 𝕜 n fun p ↦ Matrix.of.symm (P p)) (k : ℕ) (hk : k ≤ n) (t : E) (y : F) (i : l)
+    (j : m) : ‖iteratedFDeriv 𝕜 k (fun y ↦ P (t, y) i j) y‖ ≤
+      ‖iteratedFDeriv 𝕜 k (fun p ↦ Matrix.of.symm (P p)) (t, y)‖ := by
+  set L : (l → m → 𝕜) →L[𝕜] 𝕜 := (ContinuousLinearMap.proj (R := 𝕜) (φ := fun _ : m ↦ 𝕜) j).comp
+    (ContinuousLinearMap.proj (φ := fun _ : l ↦ m → 𝕜) i)
+  have hL : ‖L‖ ≤ 1 := L.opNorm_le_bound zero_le_one fun v ↦ by
+    simpa [L] using (norm_le_pi_norm (v i) j).trans (norm_le_pi_norm v i)
+  have hs : ContDiff 𝕜 n fun y ↦ Matrix.of.symm (P (t, y)) :=
+    hP.comp (contDiff_const.prodMk contDiff_id)
+  have he : (fun y ↦ P (t, y) i j) = L ∘ fun y ↦ Matrix.of.symm (P (t, y)) := by
+    funext y
+    simp only [L, Function.comp_apply, ContinuousLinearMap.comp_apply,
+      ContinuousLinearMap.proj_apply, Matrix.of_symm_apply]
+  calc ‖iteratedFDeriv 𝕜 k (fun y ↦ P (t, y) i j) y‖
+      = ‖iteratedFDeriv 𝕜 k (L ∘ fun y ↦ Matrix.of.symm (P (t, y))) y‖ := by rw [he]
+    _ ≤ ‖L‖ * ‖iteratedFDeriv 𝕜 k (fun y ↦ Matrix.of.symm (P (t, y))) y‖ :=
+      L.norm_iteratedFDeriv_comp_left hs.contDiffAt hk
+    _ ≤ 1 * ‖iteratedFDeriv 𝕜 k (fun p ↦ Matrix.of.symm (P p)) (t, y)‖ := by
+      gcongr
+      exact hP.contDiffAt.norm_iteratedFDeriv_prod_right_le k hk
+    _ = _ := one_mul _
+
+end Slice
 
 namespace TauCeti
 

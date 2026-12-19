@@ -33,7 +33,8 @@ nonnegative and sum to `1` (`sum_interpWeight`), so:
 * it is equivariant under the lattice translations: `interp h (τ_d v) x = interp h v (x + h d)`
   for every lattice direction `d` (`interp_translate`, and `interp_shift` for states), hence
   `(interp h v (x + h d) − interp h v x)/h = interp h (D₊_d v) x` (`interp_fwdQuotFun`, and
-  `interp_fwdQuot` for states);
+  `interp_fwdQuot` for states); summing, the increment over `q` cells in the direction `eᵢ` is
+  `h ∑_{l < q} interp h (D₊ᵢ v) (x + l h eᵢ)` (`interp_add_natCast_mul_smul_single_sub`);
 * if `v` vanishes outside the box `|jᵢ| ≤ J`, then `interp h v` vanishes outside the box
   `|xᵢ| ≤ h (J + 1)` (`interp_eq_zero_of_lt_abs`).
 
@@ -341,13 +342,38 @@ theorem norm_interp_le {E : Type*} [SeminormedAddCommGroup E] [NormedSpace ℝ E
 
 /-- The interpolant of a forward difference quotient is the difference quotient of the
 interpolant: `interp h (D₊_d w) x = (interp h w (x + h d) − interp h w x)/h`. -/
-theorem interp_fwdQuotFun (h : ℝ) (d : Fin n → ℤ) (w : (Fin n → ℤ) → Fin N → ℝ)
-    (x : EuclideanSpace ℝ (Fin n)) :
+theorem interp_fwdQuotFun {E : Type*} [AddCommGroup E] [Module ℝ E] (h : ℝ) (d : Fin n → ℤ)
+    (w : (Fin n → ℤ) → E) (x : EuclideanSpace ℝ (Fin n)) :
     interp h (fwdQuotFun h d w) x =
       h⁻¹ • (interp h w (x + WithLp.toLp 2 fun i ↦ h * d i) - interp h w x) := by
   rcases eq_or_ne h 0 with rfl | hh
   · simp [fwdQuotFun_eq_translate]
   · rw [fwdQuotFun_eq_translate, interp_smul, interp_sub, interp_translate hh]
+
+/-- **Shift identity.** The increment of the interpolant over `q` cells in the direction `eᵢ` is
+`h` times the sum of the interpolants of `D₊ᵢ v` over these cells. -/
+theorem interp_add_natCast_mul_smul_single_sub {E : Type*} [AddCommGroup E] [Module ℝ E]
+    (h : ℝ) (v : (Fin n → ℤ) → E) (i : Fin n) (q : ℕ) (x : EuclideanSpace ℝ (Fin n)) :
+    interp h v (x + (q * h) • EuclideanSpace.single i 1) - interp h v x =
+      h • ∑ l ∈ Finset.range q,
+        interp h (fwdQuotFun h (Pi.single i 1) v) (x + (l * h) • EuclideanSpace.single i 1) := by
+  rcases eq_or_ne h 0 with rfl | hh
+  · simp
+  have he (y : EuclideanSpace ℝ (Fin n)) :
+      y + WithLp.toLp 2 (fun j ↦ h * ((Pi.single i 1 : Fin n → ℤ) j : ℝ)) =
+        y + h • EuclideanSpace.single i 1 := by
+    congr 1
+    ext j
+    by_cases hj : j = i <;> simp [hj]
+  have hstep (l : ℕ) : x + (l * h) • EuclideanSpace.single i 1 + h • EuclideanSpace.single i 1 =
+      x + ((l + 1 : ℕ) * h) • EuclideanSpace.single i 1 := by
+    rw [add_assoc, ← add_smul]
+    push_cast
+    ring_nf
+  simp only [interp_fwdQuotFun, he, hstep, ← Finset.smul_sum, smul_smul, mul_inv_cancel₀ hh,
+    one_smul]
+  rw [Finset.sum_range_sub (fun l : ℕ ↦ interp h v (x + (l * h) • EuclideanSpace.single i 1)) q]
+  simp
 
 /-- Interpolation of states is equivariant under the lattice shifts:
 `interp h (τ_d v) x = interp h v (x + h d)`. -/
