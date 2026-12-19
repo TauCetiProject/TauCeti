@@ -11,6 +11,7 @@ public import Mathlib.Algebra.Algebra.Subalgebra.Pi
 public import Mathlib.Algebra.Algebra.Subalgebra.Prod
 public import Mathlib.Algebra.Central.Basic
 public import Mathlib.LinearAlgebra.Dimension.Finrank
+public import Mathlib.RingTheory.FiniteType
 public import Mathlib.RingTheory.Noetherian.Basic
 
 import Mathlib.Algebra.Algebra.Subalgebra.Tower
@@ -57,6 +58,12 @@ central subalgebra provides. Transport of the center along an algebra equivalenc
   applications of the generalized Krull intersection theorem.
 * `Subalgebra.instFieldCenter` makes the center of a division algebra a field, transferring
   Mathlib's field structure on `Subring.center`.
+* `Subalgebra.finiteType_center_of_finite` proves that the center is finite type over a
+  Noetherian base when the ambient algebra is module-finite over a finite-type central
+  subalgebra. `Subalgebra.finite_over_center_and_finiteType_center_of_finite` combines this
+  with finiteness of the ambient algebra over the whole center, and
+  `Subalgebra.finite_over_center_and_finiteType_center_of_range` allows the finite-type
+  subalgebra to be supplied through its range.
 -/
 
 public section
@@ -158,6 +165,39 @@ transfers unchanged. -/
 instance instFieldCenter {R D : Type*} [CommSemiring R] [DivisionRing D] [Algebra R D] :
     Field (center R D) :=
   inferInstanceAs (Field (Subring.center D))
+
+/-- A module-finite algebra over a finite-type central subalgebra has finite-type center. -/
+theorem finiteType_center_of_finite {R A : Type*} [CommRing R] [Ring A] [Algebra R A]
+    (S : Subalgebra R (center R A)) [IsNoetherianRing R] [Algebra.FiniteType R S]
+    [Module.Finite S A] : Algebra.FiniteType R (center R A) := by
+  let : IsNoetherianRing S := Algebra.FiniteType.isNoetherianRing R S
+  let : IsNoetherian S A := isNoetherian_of_isNoetherianRing_of_finite S A
+  have : Module.Finite S (center R A) := finite_center_of_isNoetherian S
+  exact Algebra.FiniteType.trans (S := S) inferInstance inferInstance
+
+/-- A module-finite algebra over a finite-type central subalgebra is module-finite over its
+center, whose algebra over the base is also finite type. -/
+theorem finite_over_center_and_finiteType_center_of_finite {R A : Type*}
+    [CommRing R] [Ring A] [Algebra R A]
+    (S : Subalgebra R (center R A)) [IsNoetherianRing R] [Algebra.FiniteType R S]
+    [Module.Finite S A] :
+    Module.Finite (center R A) A ∧ Algebra.FiniteType R (center R A) :=
+  ⟨finite_over_center_of_finite S, finiteType_center_of_finite S⟩
+
+universe w
+
+variable {R A : Type*} [CommRing R] [Ring A] [Algebra R A]
+  {B : Type w} [CommRing B] [Algebra R B]
+
+/-- Finiteness over the range of a finite-type algebra in the centre gives both finiteness
+conclusions over the full centre. The domain need not be a unital subalgebra of any larger
+categorical centre: this permits restriction to finitely many active Bernstein blocks. -/
+theorem finite_over_center_and_finiteType_center_of_range [IsNoetherianRing R]
+    (φ : B →ₐ[R] center R A) [Algebra.FiniteType R B] [Module.Finite φ.range A] :
+    Module.Finite (center R A) A ∧ Algebra.FiniteType R (center R A) := by
+  have : Algebra.FiniteType R φ.range :=
+    Algebra.FiniteType.of_surjective φ.rangeRestrict φ.rangeRestrict_surjective
+  exact finite_over_center_and_finiteType_center_of_finite φ.range
 
 end Subalgebra
 
