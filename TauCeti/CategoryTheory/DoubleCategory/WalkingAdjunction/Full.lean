@@ -7,6 +7,8 @@ module
 
 public import TauCeti.CategoryTheory.DoubleCategory.WalkingAdjunction.Simplex
 public import TauCeti.CategoryTheory.DoubleCategory.WalkingAdjunction.Generation
+import TauCeti.CategoryTheory.Bicategory.Strict.Basic
+import TauCeti.CategoryTheory.Bicategory.Basic
 
 /-!
 # Fullness of the simplex realization
@@ -30,6 +32,35 @@ namespace TauCeti.WalkingAdjunction
 
 open CategoryTheory Bicategory Opposite Simplicial
 
+private theorem resolutionStage_eq_fg_loopPow_id_comp (n m : ℕ) :
+    ((plusComonad.resolutionStage (n + m)).obj (op (𝟙 plus))).unop =
+      ((f ≫ g).loopPow n ≫ 𝟙 plus) ≫ (f ≫ g).loopPow m := by
+  rw [plusComonad_resolutionStage_obj, Strict.comp_id, loopPow_comp_loopPow]
+
+private theorem resolutionStage_eq_fg_loopPow_comp (n m : ℕ) :
+    ((plusComonad.resolutionStage (n + m + 1)).obj (op (𝟙 plus))).unop =
+      ((f ≫ g).loopPow n ≫ (f ≫ g)) ≫ (f ≫ g).loopPow m := by
+  rw [plusComonad_resolutionStage_obj, loopPow_comp_self, loopPow_comp_loopPow]
+  congr 1
+  omega
+
+private theorem resolutionStage_eq_fg_loopPow_f_gf_g_comp (n m : ℕ) :
+    ((plusComonad.resolutionStage (n + m + 2)).obj (op (𝟙 plus))).unop =
+      (((f ≫ g).loopPow n ≫ f) ≫ (g ≫ f)) ≫ (g ≫ (f ≫ g).loopPow m) := by
+  rw [plusComonad_resolutionStage_obj, fg_loopPow_comp_f_comp_gf,
+    fg_loopPow_comp_f_comp_g_comp_fg_loopPow]
+  congr 1
+  omega
+
+private theorem resolutionStage_eq_fg_loopPow_f_id_g_comp (n m : ℕ) :
+    ((plusComonad.resolutionStage (n + m + 1)).obj (op (𝟙 plus))).unop =
+      (((f ≫ g).loopPow n ≫ f) ≫ 𝟙 minus) ≫ (g ≫ (f ≫ g).loopPow m) := by
+  rw [plusComonad_resolutionStage_obj, Strict.comp_id, fg_loopPow_comp_f_comp_g_comp_fg_loopPow]
+
+private theorem plusComonad_map_unop {X Y : (plus ⟶ plus)ᵒᵖ} (α : X ⟶ Y) :
+    (plusComonad.map α).unop = (α.unop ▷ f) ▷ g :=
+  (congrArg (fun β ↦ (plusComonad.map β).unop) α.op_unop.symm).trans (plusComonad_map α.unop)
+
 /-- A resolution coface inserts the unit between the indicated powers of `f,g`,
 up to the equalities of its free path boundaries. -/
 theorem resolutionFace_heq_unit (n m : ℕ) :
@@ -37,39 +68,43 @@ theorem resolutionFace_heq_unit (n m : ℕ) :
       (((f ≫ g).loopPow n ◁ unit) ▷ (f ≫ g).loopPow m) := by
   induction m with
   | zero =>
+    have h0 : (⟨0, by omega⟩ : Fin (n + 0 + 1)) = 0 := Fin.ext rfl
+    rw [h0]
     refine HEq.trans (b :=
       (((plusComonad.resolutionStage n).obj (op (𝟙 plus))).unop) ◁ unit) ?_ ?_
-    · erw [CategoryTheory.Comonad.resolutionFace_zero_app, plusComonad_ε_app]
+    · have hε : ∀ X : (plus ⟶ plus)ᵒᵖ,
+          (plusComonad.ε.app X).unop = (ρ_ X.unop).inv ≫ X.unop ◁ unit ≫ (α_ X.unop f g).inv := by
+        rintro ⟨p⟩
+        exact plusComonad_ε_app p
+      rw [CategoryTheory.Comonad.resolutionFace_zero_app]
+      refine (heq_of_eq (hε ((plusComonad.resolutionStage n).obj (op (𝟙 plus))))).trans ?_
       simp only [Strict.rightUnitor_eqToIso, Strict.associator_eqToIso, eqToIso.inv]
-      erw [eqToHom_comp_heq_iff, comp_eqToHom_heq_iff]
-      rfl
-    · rw [plusComonad_resolutionStage_obj]
-      erw [Quiver.Path.loopPow_zero]
-      erw [whiskerRight_id]
-      simp only [Strict.rightUnitor_eqToIso, eqToIso.hom, eqToIso.inv]
-      simp only [heq_eqToHom_comp_iff, heq_comp_eqToHom_iff]
-      rfl
+      exact (eqToHom_comp_heq _ _).trans (comp_eqToHom_heq _ _)
+    · rw [plusComonad_resolutionStage_obj, loopPow_zero, whiskerRight_id]
+      simp only [Strict.rightUnitor_eqToIso, eqToIso.hom, eqToIso.inv,
+        heq_eqToHom_comp_iff, heq_comp_eqToHom_iff, heq_eq_eq]
   | succ m ih =>
-    -- Normalize the dependent finite index before using the recursive resolution formula.
-    change ((plusComonad.resolutionFace (n + m + 1)
-      (⟨m, by omega⟩ : Fin (n + m + 1)).succ).app (op (𝟙 plus))).unop ≍ _
+    have hs : (⟨m + 1, by omega⟩ : Fin (n + (m + 1) + 1)) =
+        (⟨m, by omega⟩ : Fin (n + m + 1)).succ := Fin.ext rfl
+    rw [hs]
     refine HEq.trans (b :=
       (((((f ≫ g).loopPow n ◁ unit) ▷ (f ≫ g).loopPow m) ▷ f) ▷ g)) ?_ ?_
-    · erw [CategoryTheory.Comonad.resolutionFace_succ_app, plusComonad_map]
-      -- Equality of free paths is checked by length; congruence uses the cell induction hypothesis.
-      congr 2
-      all_goals
-        apply WalkingAdjunctionQuiver.length_injective
-        try simp only [Bicategory.postcomp_obj, Functor.op_obj, Opposite.unop_op]
-        rw [plusComonad_resolutionStage_obj]
-        dsimp only [CategoryStruct.comp, CategoryStruct.id]
-        simp [Quiver.Path.length_comp, TauCeti.WalkingAdjunction.f, TauCeti.WalkingAdjunction.g,
-            Nat.add_mul, Nat.add_assoc, Nat.add_comm]
-    · erw [Quiver.Path.loopPow_succ]
-      erw [whiskerRight_comp_symm, whiskerRight_comp_symm]
-      simp only [Strict.associator_eqToIso, eqToIso.hom, eqToIso.inv]
-      simp only [eqToHom_comp_heq_iff, comp_eqToHom_heq_iff]
-      rfl
+    · have hface : ((plusComonad.resolutionFace (n + (m + 1))
+          ((⟨m, by omega⟩ : Fin (n + m + 1)).succ)).app (op (𝟙 plus))).unop =
+          (((plusComonad.resolutionFace (n + m) ⟨m, by omega⟩).app (op (𝟙 plus))).unop ▷ f) ▷ g :=
+        (congrArg Quiver.Hom.unop (CategoryTheory.Comonad.resolutionFace_succ_app
+          plusComonad (n + m) ⟨m, by omega⟩ (op (𝟙 plus)))).trans (plusComonad_map_unop _)
+      refine (heq_of_eq hface).trans ?_
+      refine Bicategory.whiskerRight_heq rfl rfl rfl ?_ ?_ HEq.rfl ?_
+      · exact heq_of_eq (congrArg (· ≫ f) (resolutionStage_eq_fg_loopPow_id_comp n m))
+      · exact heq_of_eq (congrArg (· ≫ f) (resolutionStage_eq_fg_loopPow_comp n m))
+      · exact Bicategory.whiskerRight_heq rfl rfl rfl
+          (heq_of_eq (resolutionStage_eq_fg_loopPow_id_comp n m))
+          (heq_of_eq (resolutionStage_eq_fg_loopPow_comp n m)) HEq.rfl ih
+    · refine (Bicategory.whiskerRight_comp_heq _ f g).trans ?_
+      refine (Bicategory.whiskerRight_comp_heq _ ((f ≫ g).loopPow m) (f ≫ g)).trans ?_
+      exact Bicategory.whiskerRight_heq rfl rfl rfl HEq.rfl HEq.rfl
+        (heq_of_eq (loopPow_comp_self (f ≫ g) m)) HEq.rfl
 
 /-- A resolution codegeneracy applies the counit between the indicated powers of `f,g`,
 up to the equalities of its free path boundaries. -/
@@ -78,39 +113,49 @@ theorem resolutionDegeneracy_heq_counit (n m : ℕ) :
       ((((f ≫ g).loopPow n ≫ f) ◁ counit) ▷ (g ≫ (f ≫ g).loopPow m)) := by
   induction m with
   | zero =>
+    have h0 : (⟨0, by omega⟩ : Fin (n + 0 + 1)) = 0 := Fin.ext rfl
+    rw [h0]
     refine HEq.trans (b :=
       (((((plusComonad.resolutionStage n).obj (op (𝟙 plus))).unop) ≫ f) ◁ counit) ▷ g)
       ?_ ?_
-    · erw [CategoryTheory.Comonad.resolutionDegeneracy_zero_app, plusComonad_δ_app]
+    · have hδ : ∀ X : (plus ⟶ plus)ᵒᵖ,
+          (plusComonad.δ.app X).unop =
+            ((α_ (X.unop ≫ f) g f).hom ≫ (X.unop ≫ f) ◁ counit ≫ (ρ_ (X.unop ≫ f)).hom) ▷ g := by
+        rintro ⟨p⟩
+        exact plusComonad_δ_app p
+      rw [CategoryTheory.Comonad.resolutionDegeneracy_zero_app]
+      refine (heq_of_eq (hδ ((plusComonad.resolutionStage n).obj (op (𝟙 plus))))).trans ?_
       simp only [comp_whiskerRight, Strict.associator_eqToIso, Strict.rightUnitor_eqToIso,
         eqToIso.hom, eqToHom_whiskerRight]
-      erw [eqToHom_comp_heq_iff, comp_eqToHom_heq_iff]
-      rfl
+      exact (eqToHom_comp_heq _ _).trans (comp_eqToHom_heq _ _)
     · rw [plusComonad_resolutionStage_obj]
-      erw [Quiver.Path.loopPow_zero]
-      rfl
+      exact Bicategory.whiskerRight_heq rfl rfl rfl HEq.rfl HEq.rfl
+        (heq_of_eq ((congrArg (g ≫ ·) (loopPow_zero (f ≫ g))).trans (Strict.comp_id g)).symm)
+        HEq.rfl
   | succ m ih =>
-    -- Normalize the dependent finite index before using the recursive resolution formula.
-    change ((plusComonad.resolutionDegeneracy (n + m + 1)
-      (⟨m, by omega⟩ : Fin (n + m + 1)).succ).app (op (𝟙 plus))).unop ≍ _
+    have hs : (⟨m + 1, by omega⟩ : Fin (n + (m + 1) + 1)) =
+        (⟨m, by omega⟩ : Fin (n + m + 1)).succ := Fin.ext rfl
+    rw [hs]
     refine HEq.trans (b :=
       ((((((f ≫ g).loopPow n ≫ f) ◁ counit) ▷ (g ≫ (f ≫ g).loopPow m)) ▷ f) ▷ g)) ?_ ?_
-    · erw [CategoryTheory.Comonad.resolutionDegeneracy_succ_app, plusComonad_map]
-      -- Equality of free paths is checked by length; congruence uses the cell induction hypothesis.
-      congr 2
-      all_goals
-        apply WalkingAdjunctionQuiver.length_injective
-        simp only [Bicategory.postcomp_obj, Functor.op_obj, Opposite.unop_op]
-        rw [plusComonad_resolutionStage_obj]
-        dsimp only [CategoryStruct.comp, CategoryStruct.id]
-        simp [Quiver.Path.length_comp, TauCeti.WalkingAdjunction.f, TauCeti.WalkingAdjunction.g,
-          Nat.add_mul, Nat.add_assoc, Nat.add_comm]
-        omega
-    · erw [Quiver.Path.loopPow_succ]
-      erw [whiskerRight_comp_symm, whiskerRight_comp_symm]
-      simp only [Strict.associator_eqToIso, eqToIso.hom, eqToIso.inv]
-      simp only [eqToHom_comp_heq_iff, comp_eqToHom_heq_iff]
-      congr 1
+    · have hdeg : ((plusComonad.resolutionDegeneracy (n + (m + 1))
+          ((⟨m, by omega⟩ : Fin (n + m + 1)).succ)).app (op (𝟙 plus))).unop =
+          (((plusComonad.resolutionDegeneracy (n + m)
+            ⟨m, by omega⟩).app (op (𝟙 plus))).unop ▷ f) ▷ g :=
+        (congrArg Quiver.Hom.unop (CategoryTheory.Comonad.resolutionDegeneracy_succ_app
+          plusComonad (n + m) ⟨m, by omega⟩ (op (𝟙 plus)))).trans (plusComonad_map_unop _)
+      refine (heq_of_eq hdeg).trans ?_
+      refine Bicategory.whiskerRight_heq rfl rfl rfl ?_ ?_ HEq.rfl ?_
+      · exact heq_of_eq (congrArg (· ≫ f) (resolutionStage_eq_fg_loopPow_f_gf_g_comp n m))
+      · exact heq_of_eq (congrArg (· ≫ f) (resolutionStage_eq_fg_loopPow_f_id_g_comp n m))
+      · exact Bicategory.whiskerRight_heq rfl rfl rfl
+          (heq_of_eq (resolutionStage_eq_fg_loopPow_f_gf_g_comp n m))
+          (heq_of_eq (resolutionStage_eq_fg_loopPow_f_id_g_comp n m)) HEq.rfl ih
+    · refine (Bicategory.whiskerRight_comp_heq _ f g).trans ?_
+      refine (Bicategory.whiskerRight_comp_heq _ (g ≫ (f ≫ g).loopPow m) (f ≫ g)).trans ?_
+      exact Bicategory.whiskerRight_heq rfl rfl rfl HEq.rfl HEq.rfl
+        (heq_of_eq ((Strict.assoc g ((f ≫ g).loopPow m) (f ≫ g)).trans
+          (congrArg (g ≫ ·) (loopPow_comp_self (f ≫ g) m)))) HEq.rfl
 
 variable (W : MorphismProperty (plus ⟶ plus))
   (hW : ∀ {X Y : AugmentedSimplexCategory} (β : X ⟶ Y), W (plusSimplex.map β))
@@ -125,11 +170,11 @@ private theorem face_mem (n : ℕ) (i : Fin (n + 1)) :
     subst i
     have h : plusSimplex.map (WithInitial.starInitial.to (WithInitial.incl.obj ⦋0⦌)) =
         ((plusComonad.resolutionFace 0 0).app (op (𝟙 plus))).unop := by
-      rw [plusSimplex_map_homTo]
-      erw [CategoryTheory.Comonad.resolutionCounit_succ_app,
-        CategoryTheory.Comonad.resolutionCounit_zero_app,
-        CategoryTheory.unop_comp, CategoryTheory.unop_id, Category.id_comp,
+      rw [plusSimplex_map_homTo, ← CategoryTheory.Comonad.simplicialResolutionAugmentation_app,
+        CategoryTheory.Comonad.simplicialResolutionAugmentation_app_zero,
         CategoryTheory.Comonad.resolutionFace_zero_app]
+      -- `resolutionStage 0` is `𝟭`, so the two counit components are identical.
+      rfl
     rw [← h]
     exact hW _
   | succ n =>
@@ -137,20 +182,11 @@ private theorem face_mem (n : ℕ) (i : Fin (n + 1)) :
     exact hW _
 
 private theorem unit_mem (n m : ℕ) :
-    W (((f ≫ g).loopPow n ◁ unit) ▷ (f ≫ g).loopPow m) := by
-  refine W.of_eq (face_mem W hW (n + m) ⟨m, by omega⟩) ?_ ?_ ?_
-  · apply WalkingAdjunctionQuiver.length_injective
-    rw [plusComonad_resolutionStage_obj]
-    dsimp only [CategoryStruct.comp, CategoryStruct.id]
-    simp [Quiver.Path.length_comp, TauCeti.WalkingAdjunction.f, TauCeti.WalkingAdjunction.g,
-      Nat.add_mul]
-  · apply WalkingAdjunctionQuiver.length_injective
-    rw [plusComonad_resolutionStage_obj]
-    dsimp only [CategoryStruct.comp, CategoryStruct.id]
-    simp [Quiver.Path.length_comp, TauCeti.WalkingAdjunction.f, TauCeti.WalkingAdjunction.g,
-      Nat.add_mul, Nat.add_assoc, Nat.add_comm]
-    omega
-  · exact (conj_eqToHom_iff_heq' _ _ _ _).2 (resolutionFace_heq_unit n m).symm
+    W (((f ≫ g).loopPow n ◁ unit) ▷ (f ≫ g).loopPow m) :=
+  W.of_eq (face_mem W hW (n + m) ⟨m, by omega⟩)
+    (resolutionStage_eq_fg_loopPow_id_comp n m)
+    (resolutionStage_eq_fg_loopPow_comp n m)
+    ((conj_eqToHom_iff_heq' _ _ _ _).2 (resolutionFace_heq_unit n m).symm)
 
 private theorem counit_mem (n m : ℕ) :
     W ((((f ≫ g).loopPow n ≫ f) ◁ counit) ▷ (g ≫ (f ≫ g).loopPow m)) := by
@@ -158,59 +194,37 @@ private theorem counit_mem (n m : ℕ) :
       (op (𝟙 plus))).unop) := by
     rw [← plusSimplex_map_σ]
     exact hW _
-  refine W.of_eq hmem ?_ ?_ ?_
-  · apply WalkingAdjunctionQuiver.length_injective
-    rw [plusComonad_resolutionStage_obj]
-    dsimp only [CategoryStruct.comp, CategoryStruct.id]
-    simp [Quiver.Path.length_comp, TauCeti.WalkingAdjunction.f, TauCeti.WalkingAdjunction.g,
-      Nat.add_mul, Nat.add_assoc, Nat.add_comm]
-    omega
-  · apply WalkingAdjunctionQuiver.length_injective
-    rw [plusComonad_resolutionStage_obj]
-    dsimp only [CategoryStruct.comp, CategoryStruct.id]
-    simp [Quiver.Path.length_comp, TauCeti.WalkingAdjunction.f, TauCeti.WalkingAdjunction.g,
-      Nat.add_mul, Nat.add_assoc, Nat.add_comm]
-    omega
-  · exact (conj_eqToHom_iff_heq' _ _ _ _).2 (resolutionDegeneracy_heq_counit n m).symm
+  exact W.of_eq hmem
+    (resolutionStage_eq_fg_loopPow_f_gf_g_comp n m)
+    (resolutionStage_eq_fg_loopPow_f_id_g_comp n m)
+    ((conj_eqToHom_iff_heq' _ _ _ _).2 (resolutionDegeneracy_heq_counit n m).symm)
 
 private theorem eq_top [W.IsMultiplicative] : W = ⊤ := by
   apply MorphismProperty.eq_top_of_walkingAdjunction_generators
   · intro l r
-    obtain ⟨n, hn⟩ := (WalkingAdjunctionQuiver.pathEquiv .plus .plus).symm.surjective l
-    obtain ⟨m, hm⟩ := (WalkingAdjunctionQuiver.pathEquiv .plus .plus).symm.surjective r
-    have hn' : (f ≫ g).loopPow n = l := by
-      apply WalkingAdjunctionQuiver.length_injective
-      rw [← hn, WalkingAdjunctionQuiver.pathEquiv_symm_apply,
-        WalkingAdjunctionQuiver.length_normalPath]
-      dsimp only [CategoryStruct.comp]
-      simp [TauCeti.WalkingAdjunction.f, TauCeti.WalkingAdjunction.g, Nat.mul_comm]
-    have hm' : (f ≫ g).loopPow m = r := by
-      apply WalkingAdjunctionQuiver.length_injective
-      rw [← hm, WalkingAdjunctionQuiver.pathEquiv_symm_apply,
-        WalkingAdjunctionQuiver.length_normalPath]
-      dsimp only [CategoryStruct.comp]
-      simp [TauCeti.WalkingAdjunction.f, TauCeti.WalkingAdjunction.g, Nat.mul_comm]
-    cases hn'
-    cases hm'
+    obtain ⟨n, rfl⟩ : ∃ n, (f ≫ g).loopPow n = l :=
+      ⟨l.length / 2, (plusLoop_eq_fg_loopPow _).symm.trans
+        ((WalkingAdjunctionQuiver.normalPath_plus_plus _).symm.trans
+          (@Quiver.Path.walkingAdjunction_normalPath_length_div_two .plus .plus l))⟩
+    obtain ⟨m, rfl⟩ : ∃ m, (f ≫ g).loopPow m = r :=
+      ⟨r.length / 2, (plusLoop_eq_fg_loopPow _).symm.trans
+        ((WalkingAdjunctionQuiver.normalPath_plus_plus _).symm.trans
+          (@Quiver.Path.walkingAdjunction_normalPath_length_div_two .plus .plus r))⟩
     exact unit_mem W hW n m
   · intro l r
-    obtain ⟨n, hn⟩ := (WalkingAdjunctionQuiver.pathEquiv .plus .minus).symm.surjective l
-    obtain ⟨m, hm⟩ := (WalkingAdjunctionQuiver.pathEquiv .minus .plus).symm.surjective r
-    have hn' : (f ≫ g).loopPow n ≫ f = l := by
-      apply WalkingAdjunctionQuiver.length_injective
-      rw [← hn, WalkingAdjunctionQuiver.pathEquiv_symm_apply,
-        WalkingAdjunctionQuiver.length_normalPath]
-      dsimp only [CategoryStruct.comp]
-      simp [TauCeti.WalkingAdjunction.f, TauCeti.WalkingAdjunction.g, Nat.mul_comm]
-    have hm' : g ≫ (f ≫ g).loopPow m = r := by
-      apply WalkingAdjunctionQuiver.length_injective
-      rw [← hm, WalkingAdjunctionQuiver.pathEquiv_symm_apply,
-        WalkingAdjunctionQuiver.length_normalPath]
-      dsimp only [CategoryStruct.comp]
-      simp [Quiver.Path.length_comp, TauCeti.WalkingAdjunction.f, TauCeti.WalkingAdjunction.g,
-        Nat.mul_comm, Nat.add_comm]
-    cases hn'
-    cases hm'
+    obtain ⟨n, rfl⟩ : ∃ n, (f ≫ g).loopPow n ≫ f = l :=
+      ⟨l.length / 2, (congrArg (· ≫ f) (plusLoop_eq_fg_loopPow _).symm).trans
+        ((Quiver.Path.comp_toPath_eq_cons (V := WalkingAdjunctionQuiver.Obj)
+            (WalkingAdjunctionQuiver.plusLoop _) WalkingAdjunctionQuiver.Arrow.f).trans
+          ((WalkingAdjunctionQuiver.normalPath_plus_minus _).symm.trans
+            (@Quiver.Path.walkingAdjunction_normalPath_length_div_two .plus .minus l)))⟩
+    obtain ⟨m, rfl⟩ : ∃ m, g ≫ (f ≫ g).loopPow m = r :=
+      ⟨r.length / 2, ((gf_loopPow_comp_g _).symm.trans
+          (congrArg (· ≫ g) (minusLoop_eq_gf_loopPow _).symm)).trans
+        ((Quiver.Path.comp_toPath_eq_cons (V := WalkingAdjunctionQuiver.Obj)
+            (WalkingAdjunctionQuiver.minusLoop _) WalkingAdjunctionQuiver.Arrow.g).trans
+          ((WalkingAdjunctionQuiver.normalPath_minus_plus _).symm.trans
+            (@Quiver.Path.walkingAdjunction_normalPath_length_div_two .minus .plus r)))⟩
     exact counit_mem W hW n m
 
 omit hW in

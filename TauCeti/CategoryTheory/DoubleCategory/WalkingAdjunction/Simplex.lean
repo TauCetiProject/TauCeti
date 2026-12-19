@@ -94,15 +94,11 @@ theorem plusComonad_resolutionStage_obj (n : ℕ) :
       (f ≫ g).loopPow n := by
   induction n with
   | zero =>
-    rw [CategoryTheory.Comonad.resolutionStage_zero]
-    -- Paths and objects retain the presentation wrapper.
-    erw [Quiver.Path.loopPow_zero]
-    rfl
+    rw [CategoryTheory.Comonad.resolutionStage_zero, Functor.id_obj, unop_op, loopPow_zero]
   | succ n ih =>
-    rw [CategoryTheory.Comonad.resolutionStage_succ]
-    -- The functor iterates have opposite path object types.
-    erw [Functor.comp_obj, plusComonad_obj, ih, Quiver.Path.loopPow_succ]
-    exact Quiver.Path.comp_assoc _ _ _
+    rw [CategoryTheory.Comonad.resolutionStage_succ, Functor.comp_obj,
+      ← op_unop ((plusComonad.resolutionStage n).obj (op (𝟙 plus))),
+      plusComonad_obj, ih, fg_loopPow_comp_f_comp_g]
 
 /-- Realize an augmented simplex map as a cell between powers of `f,g`.
 The empty ordinal is sent to the empty path. The body is exposed so the
@@ -129,9 +125,7 @@ theorem plusSimplex_obj_ofCard (n : ℕ) :
       (f ≫ g).loopPow n := by
   cases n with
   | zero =>
-    rw [TauCeti.AugmentedSimplexCategory.ofCard_zero, plusSimplex_obj_star]
-    erw [Quiver.Path.loopPow_zero]
-    rfl
+    rw [TauCeti.AugmentedSimplexCategory.ofCard_zero, plusSimplex_obj_star, loopPow_zero]
   | succ n => exact plusSimplex_obj_of n
 
 /-- Nonempty cofaces realize to the iterated insertions of the generating unit. -/
@@ -168,10 +162,8 @@ unitor and associator transports for its boundary. -/
 theorem plusSimplex_map_unit :
     plusSimplex.map (WithInitial.starInitial.to (WithInitial.incl.obj ⦋0⦌)) =
       (ρ_ (𝟙 plus)).inv ≫ (𝟙 plus) ◁ unit ≫ (α_ (𝟙 plus) f g).inv := by
-  rw [plusSimplex_map_homTo, CategoryTheory.Comonad.resolutionCounit_succ_app,
-    CategoryTheory.Comonad.resolutionCounit_zero_app]
-  -- Remove opposite composition before computing the adjunction component.
-  erw [CategoryTheory.unop_comp, CategoryTheory.unop_id, Category.id_comp]
+  rw [plusSimplex_map_homTo, ← CategoryTheory.Comonad.simplicialResolutionAugmentation_app,
+    CategoryTheory.Comonad.simplicialResolutionAugmentation_app_zero]
   exact plusComonad_ε_app (𝟙 plus)
 
 /-- The first codegeneracy removes the middle `g,f` with the generating
@@ -188,14 +180,12 @@ theorem plusSimplex_map_counit :
 @[simp]
 theorem length_plusSimplex_obj (X : AugmentedSimplexCategory) :
     (plusSimplex.obj X).length = 2 * X.card := by
-  have hfg : (f ≫ g).length = 2 := (rfl)
   cases X with
-  | star => rw [plusSimplex_obj_star]; rfl
+  | star => rw [plusSimplex_obj_star, length_id, _root_.AugmentedSimplexCategory.card_star]
   | of X =>
     obtain ⟨n⟩ := X
-    rw [plusSimplex_obj_of]
-    erw [Quiver.Path.length_loopPow, hfg]
-    simp [Nat.mul_comm]
+    rw [plusSimplex_obj_of, length_fg_loopPow, _root_.AugmentedSimplexCategory.card_of,
+      SimplexCategory.len_mk]
 
 /-- The simplex realization is bijective on objects: every endopath at `plus`
 is a unique power of the generating monad. -/
@@ -213,8 +203,8 @@ theorem plusSimplex_obj_bijective : Function.Bijective plusSimplex.obj := by
     refine ⟨TauCeti.AugmentedSimplexCategory.ofCard (p.length / 2), ?_⟩
     apply WalkingAdjunctionQuiver.length_injective
     rw [length_plusSimplex_obj, TauCeti.AugmentedSimplexCategory.card_ofCard]
-    have h := p.walkingAdjunction_length_mod_two
-    erw [ite_eq_left rfl] at h
+    have h := @Quiver.Path.walkingAdjunction_length_mod_two .plus .plus p
+    simp only [↓reduceIte] at h
     omega
 
 end TauCeti.WalkingAdjunction
