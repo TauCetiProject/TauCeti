@@ -30,10 +30,11 @@ nonempty. This is the ideal construction used before the intersection-degree
 and stabilizer estimates in the additive-group/torus multiplicity argument.
 Those estimates and the full-rank theorem are not proved here.
 
-At a minimal prime transverse to the invariant direction, containment of
-`I(A, N + M)` in that prime forces local intersection multiplicity of
-`I(A, N)` at least `M + 1`. This follows by identifying its prolongations
-along the invariant direction with the ideals of higher derivative budget.
+At a minimal prime transverse to the invariant direction whose residue field
+has characteristic zero, containment of `I(A, N + M)` in that prime forces
+local intersection multiplicity of `I(A, N)` at least `M + 1`. This follows by
+identifying its prolongations along the invariant direction with the ideals
+of higher derivative budget.
 
 ## References
 
