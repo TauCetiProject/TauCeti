@@ -83,10 +83,8 @@ is derived from this scalar-endomorphism condition by `TauCeti.normGlobalDim_con
   dimension by `TauCeti.normGlobalDim_eq_globalDim_of_surjective` under the scalar-endomorphism
   condition; `TauCeti.normGlobalDim_congr` and `TauCeti.normGlobalDim_eq_globalDim` derive the
   algebraically closed field case;
-* `TauCeti.sum_coevaluation_comp_normalizedExactPairing_evaluation` and
-  `TauCeti.sum_coevaluation_comp_normalizedExactPairing_evaluation_comp_inv`: the coevaluations
-  followed by the normalized evaluations, summed over the simple classes, give `globalDim C`,
-  and give `𝟙 (𝟙_ C)` after composition with its inverse when `globalDim C` is invertible.
+* `TauCeti.sum_coevaluation_comp_normalizedExactPairing_evaluation`: the coevaluations followed
+  by the normalized evaluations, summed over the simple classes, give `globalDim C`.
 
 ## References
 
@@ -513,14 +511,5 @@ theorem sum_coevaluation_comp_normalizedExactPairing_evaluation :
   rw [← normGlobalDim_def C (fun S : SimpleClasses C ↦ normalizedDoubleDualIso k S.repr)]
   exact normGlobalDim_eq_globalDim C k (fun S ↦ normalizedDoubleDualIso k S.repr)
 
-/-- When `globalDim C` is invertible, the sum of coevaluations followed by normalized evaluations,
-composed with its inverse, is `𝟙 (𝟙_ C)`. -/
-theorem sum_coevaluation_comp_normalizedExactPairing_evaluation_comp_inv
-    [IsIso (globalDim C)] :
-    (∑ S : SimpleClasses C,
-      η_ S.repr (S.reprᘁ : C) ≫
-        @ExactPairing.evaluation C _ _ (S.reprᘁ : C) S.repr
-          (normalizedExactPairing k S.repr)) ≫ inv (globalDim C) = 𝟙 (𝟙_ C) := by
-  rw [sum_coevaluation_comp_normalizedExactPairing_evaluation k, IsIso.hom_inv_id]
 
 end TauCeti
