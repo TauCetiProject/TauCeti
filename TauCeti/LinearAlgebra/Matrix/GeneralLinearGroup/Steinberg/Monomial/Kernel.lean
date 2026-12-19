@@ -8,7 +8,7 @@ module
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Steinberg.Monomial.Symbol
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Steinberg.Permutation
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Steinberg.Symbol.NormalClosure
-import TauCeti.Data.Fin.Basic
+import TauCeti.Data.Fin.PartialProd
 import TauCeti.GroupTheory.QuotientGroup.KerEquiv
 
 /-!

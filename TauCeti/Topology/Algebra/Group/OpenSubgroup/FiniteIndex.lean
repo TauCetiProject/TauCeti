@@ -54,6 +54,7 @@ This needs no compactness.
 * `Subgroup.relIndex_ne_zero_of_isOpen_of_isCompact`: an open subgroup has finite index in every
   compact subgroup; `Subgroup.isFiniteRelIndex_of_isOpen_of_isCompact` is the same fact as a
   `Subgroup.IsFiniteRelIndex` statement.
+* `Subgroup.Commensurable.of_isCompact_of_isOpen`: two compact open subgroups are commensurable.
 * `Subgroup.Commensurable.commensurator_eq_top_of_isCompact_of_isOpen`: a compact open subgroup is
   commensurated by every element of the group.
 * `OpenSubgroup.finiteIndex_comap`: the preimage of an open subgroup of finite index under a
@@ -112,6 +113,16 @@ theorem Subgroup.isFiniteRelIndex_of_isOpen_of_isCompact {G : Type*} [Group G]
     [TopologicalSpace G] [SeparatelyContinuousMul G] {U U' : Subgroup G}
     (hU' : IsOpen (U' : Set G)) (hU : IsCompact (U : Set G)) : U'.IsFiniteRelIndex U :=
   ⟨relIndex_ne_zero_of_isOpen_of_isCompact hU' hU⟩
+
+/-- **Compact open subgroups are commensurable.** Each of `U` and `V` is open, so it has finite
+index in the other, which is compact. -/
+@[to_additive /-- **Compact open additive subgroups are commensurable.** Each of `U` and `V` is
+open, so it has finite index in the other, which is compact. -/]
+theorem Subgroup.Commensurable.of_isCompact_of_isOpen {G : Type*} [Group G] [TopologicalSpace G]
+    [SeparatelyContinuousMul G] {U V : Subgroup G} (hUc : IsCompact (U : Set G))
+    (hUo : IsOpen (U : Set G)) (hVc : IsCompact (V : Set G)) (hVo : IsOpen (V : Set G)) :
+    U.Commensurable V :=
+  ⟨isFiniteRelIndex_of_isOpen_of_isCompact hUo hVc, isFiniteRelIndex_of_isOpen_of_isCompact hVo hUc⟩
 
 open scoped Pointwise in
 /-- **A compact open subgroup is commensurated by every element.** Each conjugate `g U g⁻¹` is
