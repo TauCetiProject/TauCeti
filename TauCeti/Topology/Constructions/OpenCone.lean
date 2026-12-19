@@ -49,7 +49,8 @@ namespace OpenCone
 variable {X : Type u}
 
 /-- The apex of the open topological cone `OpenCone X`. -/
-def apex (X : Type u) : OpenCone X := Pushout.inr (openConeZeroSection X) (openConeApexMap X) PUnit.unit
+def apex (X : Type u) : OpenCone X :=
+  Pushout.inr (openConeZeroSection X) (openConeApexMap X) PUnit.unit
 
 /-- The point of `OpenCone X` at base `q : X` and height `r : NNReal`. -/
 def mk (q : X) (r : NNReal) : OpenCone X := Pushout.inl (openConeZeroSection X) (openConeApexMap X)
@@ -253,7 +254,8 @@ instance : ContinuousSMul NNReal (OpenCone X) where
     rw [Homeomorph.prodSumDistrib.symm.isQuotientMap.continuous_iff, continuous_sum_dom]
     constructor
     · change Continuous (fun p : NNReal × PUnit.{u + 1} ↦ p.1 • apex X)
-      simp
+      simp only [smul_apex]
+      exact continuous_const
     · change Continuous (fun p : NNReal × X × NNReal ↦ p.1 • mk p.2.1 p.2.2)
       simp only [smul_mk]
       exact continuous_mk.comp (continuous_snd.fst.prodMk (continuous_fst.mul continuous_snd.snd))
