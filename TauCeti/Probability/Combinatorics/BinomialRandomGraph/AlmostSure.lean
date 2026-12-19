@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.ModelTheory.Graph.BoundedExtension
-public import TauCeti.ModelTheory.Graph.Random
 public import TauCeti.Probability.Combinatorics.BinomialRandomGraph.Extension
 public import Mathlib.MeasureTheory.OuterMeasure.BorelCantelli
 public import Mathlib.Probability.HasLaw
