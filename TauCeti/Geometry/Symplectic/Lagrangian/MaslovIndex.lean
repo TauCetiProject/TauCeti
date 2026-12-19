@@ -132,6 +132,10 @@ def symm (Λ : ω.LagrangianPath) : ω.LagrangianPath where
 theorem symm_apply (Λ : ω.LagrangianPath) (t : I) : Λ.symm t = Λ (σ t) :=
   (rfl)
 
+@[simp]
+theorem symm_symm (Λ : ω.LagrangianPath) : Λ.symm.symm = Λ :=
+  ext fun t ↦ by simp
+
 end LagrangianPath
 
 end Path

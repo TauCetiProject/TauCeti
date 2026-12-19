@@ -120,8 +120,8 @@ private theorem apply_eq_neg_im_sum {b : Basis (ι ⊕ ι) ℝ V}
       (complexToRealPi ι).symm (b.repr v) i).im := by
   have h := LinearMap.BilinForm.apply_eq_dotProduct_toMatrix_mulVec b ω.toBilinForm u v
   rw [hb] at h
-  -- The coercion of `ω` to a function is `ω.toBilinForm` by definition; no lemma restates it.
-  change ω.toBilinForm u v = _
+  -- `ω u v` elaborates to the beta-redex `(fun u v ↦ ω.toBilinForm u v) u v`.
+  beta_reduce
   rw [h]
   simp [J, dotProduct, Fintype.sum_sum_type, complexToRealPi_symm_apply,
     mulVec, Matrix.one_apply, Complex.mul_im, Finset.sum_add_distrib]
@@ -185,9 +185,9 @@ private def graphCoordEquiv {b : Basis (ι ⊕ ι) ℝ V}
         fun q ↦ ?_
       have h := mem_unitaryGroup_iff_inner_toEuclideanCLM.1
         (diagonalStraightening_mem_unitaryGroup (n := ι)) (graphCoord b p) (graphCoord b q)
-      -- Nondegeneracy is stated for `toBilinForm`, which is the coercion of the form by definition.
-      change (twistedProd ω ω) p q = 0
-      rw [← im_inner_graphCoord ω hb, ← h]
+      -- Nondegeneracy is stated for `toBilinForm`; `twistedProd ω ω p q` is its beta-redex.
+      refine (im_inner_graphCoord ω hb p q).symm.trans ?_
+      rw [← h]
       rw [graphCoordStraightened_apply] at hp
       simp [hp]
     refine ⟨hinj, (LinearMap.injective_iff_surjective_of_finrank_eq_finrank ?_).1 hinj⟩
@@ -249,19 +249,30 @@ theorem conleyZehnderIndex_eq_neg_pairMaslovIndex_graphLagrangianPath {A B : V �
   obtain ⟨m, b, hb⟩ := ω.isAlt.exists_basis_toMatrix_eq_J ω.nondegenerate
   have h1 : ∀ u v, ω ((LinearMap.id : V →ₗ[ℝ] V) u) ((LinearMap.id : V →ₗ[ℝ] V) v) = ω u v :=
     fun _ _ ↦ rfl
+  -- The unitary graph frames of the matrices of `Ψ` frame the images of its graphs.
+  have hgraph : ∀ t, ((ω.matrixPath hb Ψ hΨ).map GLSymplectic.continuous_graphUnitaryFrame t :
+      Matrix (Fin m ⊕ Fin m) (Fin m ⊕ Fin m) ℂ).realImage =
+        (ω.graphLagrangianPath Ψ hΨ t).map
+          (graphCoordEquiv ω hb : V × V →ₗ[ℝ] EuclideanSpace ℂ (Fin m ⊕ Fin m)) := fun t ↦ by
+    rw [Path.map_coe, Function.comp_apply, matrixPath_apply, graphLagrangianPath_apply]
+    exact realImage_graphUnitaryFrame_toGLSymplectic ω hb _ (hΨ t)
+  -- The unitary graph frame of the identity frames the image of the diagonal.
+  have hdiag : ∀ t, ((Path.refl (GLSymplectic.graphUnitaryFrame
+      (ω.toGLSymplectic hb LinearMap.id h1))) t :
+        Matrix (Fin m ⊕ Fin m) (Fin m ⊕ Fin m) ℂ).realImage =
+          (LagrangianPath.const (twistedProd ω ω) (isLagrangian_diagonal ω) t).map
+            (graphCoordEquiv ω hb : V × V →ₗ[ℝ] EuclideanSpace ℂ (Fin m ⊕ Fin m)) := fun t ↦ by
+    rw [Path.refl_apply, LagrangianPath.const_apply]
+    exact realImage_graphUnitaryFrame_toGLSymplectic ω hb _ h1
+  -- The Souriau map of the graph frame of the identity is `1`.
+  have hsouriau : (GLSymplectic.graphUnitaryFrame (1 : GLSymplectic (Fin m) ℝ) :
+      Matrix (Fin m ⊕ Fin m) (Fin m ⊕ Fin m) ℂ) *
+        (GLSymplectic.graphUnitaryFrame (1 : GLSymplectic (Fin m) ℝ) :
+          Matrix (Fin m ⊕ Fin m) (Fin m ⊕ Fin m) ℂ)ᵀ = 1 := by
+    simpa [coe_souriau] using congrArg Subtype.val GLSymplectic.souriau_graphUnitaryFrame_one
   rw [ω.conleyZehnderIndex_eq hb Ψ hΨ, GLSymplectic.conleyZehnderIndex_def,
-    LagrangianPath.pairMaslovIndex_eq (ω.graphLagrangianPath Ψ hΨ)
-      (LagrangianPath.const (twistedProd ω ω) (isLagrangian_diagonal ω)) (graphCoordEquiv ω hb)
-      (isSymplectomorphism_graphCoordEquiv ω hb)
-      ((ω.matrixPath hb Ψ hΨ).map GLSymplectic.continuous_graphUnitaryFrame)
-      (Path.refl (GLSymplectic.graphUnitaryFrame (ω.toGLSymplectic hb LinearMap.id h1)))
-      (fun t ↦ by
-        simpa only [Path.map_coe, Function.comp_apply, matrixPath_apply,
-          graphLagrangianPath_apply] using realImage_graphUnitaryFrame_toGLSymplectic ω hb _ (hΨ t))
-      fun t ↦ by
-        simpa only [Path.refl_apply, LagrangianPath.const_apply, LinearEquiv.refl_toLinearMap] using
-          realImage_graphUnitaryFrame_toGLSymplectic ω hb _ h1,
-    toGLSymplectic_id, pairMaslovIndex_refl _ _ (by
-      simpa [coe_souriau] using congrArg Subtype.val GLSymplectic.souriau_graphUnitaryFrame_one)]
+    LagrangianPath.pairMaslovIndex_eq _ _ (graphCoordEquiv ω hb)
+      (isSymplectomorphism_graphCoordEquiv ω hb) _ _ hgraph hdiag,
+    toGLSymplectic_id, pairMaslovIndex_refl _ _ hsouriau]
 
 end TauCeti.SymplecticForm
