@@ -690,11 +690,6 @@ theorem exists_eventually_exists_floerOperator_eq_zero_preglueEnd_of_associativi
       {z : ℝ × ℝ | ∀ i, Complex.equivRealProdCLM.symm z ≠
         associativityCenter (Real.exp (-(2 * π * L)) / 4) τ i} ×ˢ univ ∈ 𝓝 (z, y) :=
     prod_mem_nhds ((isWeight_movingEndsWeight _).isOpen.mem_nhds hz) univ_mem
-  -- Beyond the height `1` the output end misses the centers, which lie in the disc `|w| ≤ 3 / 2`.
-  have hc (i : Fin 3) :
-      ‖associativityCenter (Real.exp (-(2 * π * L)) / 4) τ i‖ ≤ 2 * exp (2 * π) :=
-    (norm_associativityCenter_le_of_nonneg (by linarith) τ i).trans
-      (by linarith [add_one_le_exp (2 * π), pi_pos])
   -- The regular pieces give uniformly bounded right inverses along the pre-glued maps.
   obtain ⟨C₁, hQ⟩ :=
     exists_eventually_exists_rightInverse_floerConformalW1pOperator_preglueEnd_of_associativity ω
@@ -703,7 +698,7 @@ theorem exists_eventually_exists_floerOperator_eq_zero_preglueEnd_of_associativi
       (le_max_right R₁ 3) (fun ζ hζ ↦ hJoutq ζ ((le_max_left R₁ 3).trans hζ)) hx hxp
       (hu.of_le hℓ')
       (fun ζ hζ ↦ (ω.floerOperator_eq_zero_iff J _ _ u _).1 (huF _ fun i ↦
-        equivRealProdCLM_symm_positiveEndChart_inf_ne hc
+        equivRealProdCLM_symm_positiveEndChart_inf_ne_associativityCenter (by linarith) τ
           (by linarith [le_max_right R₁ 3]) i))
       (hv.of_le hℓ') hvp hvF hvBv hκ hux hdux hvx hdvx hM hp.le hpt hQu hQv
   exact exists_eventually_exists_floerOperator_eq_zero_preglueEnd_of_associativity ω hℓ hL τ hH
