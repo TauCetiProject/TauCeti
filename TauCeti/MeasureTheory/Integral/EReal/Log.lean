@@ -17,13 +17,13 @@ import TauCeti.Analysis.SpecialFunctions.Log.ENNRealLog.Basic
 On a nontrivial finite-dimensional real normed space with an additive Haar measure, the kernel
 `z ↦ log ‖z - a‖`, written `z ↦ ENNReal.log ‖z - a‖ₑ` so that it takes the value `-∞` at its pole
 `a`, has a finite extended-real integral `MeasureTheory.erealIntegral` over every compact set,
-equal to the Lebesgue integral of `log ‖z - a‖`: the value `-∞` is taken only on the null set
+equal to the Bochner integral of `log ‖z - a‖`: the value `-∞` is taken only on the null set
 `{a}`, and `log ‖z - a‖` is locally integrable (`TauCeti.locallyIntegrable_log_norm_sub`).
 
 ## Main declarations
 
 * `TauCeti.erealIntegral_restrict_log_enorm_sub`: the integral of the kernel over a compact set is
-  the Lebesgue integral of `log ‖z - a‖`.
+  the Bochner integral of `log ‖z - a‖`.
 -/
 
 public section
@@ -32,10 +32,11 @@ open MeasureTheory Set
 
 namespace TauCeti
 
-/-- **The logarithmic kernel is locally integrable.** On a nontrivial finite-dimensional space
-with an additive Haar measure, the integral of `z ↦ log ‖z - a‖`, with the value `-∞` at `a`, over
-a compact set is the finite Lebesgue integral of `log ‖z - a‖`: the value `-∞` is taken only on a
-null set, and `log ‖z - a‖` is locally integrable. -/
+/-- **The extended-real integral of the logarithmic kernel over a compact set.** On a nontrivial
+finite-dimensional space with an additive Haar measure, the extended-real integral of
+`z ↦ log ‖z - a‖`, with the value `-∞` at `a`, over a compact set `K` equals the Bochner integral
+`∫ z in K, log ‖z - a‖ ∂μ`. The proof uses that the value `-∞` is taken only on a null set and that
+`log ‖z - a‖` is locally integrable (`TauCeti.locallyIntegrable_log_norm_sub`). -/
 theorem erealIntegral_restrict_log_enorm_sub {E : Type*} [NormedAddCommGroup E]
     [NormedSpace ℝ E] [FiniteDimensional ℝ E] [Nontrivial E] [MeasurableSpace E] [BorelSpace E]
     {μ : Measure E} [μ.IsAddHaarMeasure] (a : E) {K : Set E} (hK : IsCompact K) :

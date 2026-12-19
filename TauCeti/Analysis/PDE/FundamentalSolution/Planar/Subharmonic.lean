@@ -20,10 +20,10 @@ import TauCeti.MeasureTheory.Integral.HaarToSphere.Complex
 
 In the plane `ℂ`, the logarithmic kernel `z ↦ log ‖z - a‖`, extended by `-∞` at its pole `a`, is
 the basic example of an upper semicontinuous subharmonic function with values in `[-∞, ∞)`: off the
-pole, `-(2π)⁻¹` times it is the planar Newtonian kernel `TauCeti.planarNewtonianKernel`, the
-fundamental solution of `-Δ`. It is written here as
-`z ↦ ENNReal.log ‖z - a‖ₑ`, which is continuous into `EReal`, equal to `log ‖z - a‖` off the pole
-and to `⊥` at the pole.
+pole, `-(2π)⁻¹` times it is the planar Newtonian kernel translated to `a`,
+`z ↦ TauCeti.planarNewtonianKernel (z - a)`, the fundamental solution of `-Δ` with pole `a`. It is
+written here as `z ↦ ENNReal.log ‖z - a‖ₑ`, which is continuous into `EReal`, equal to
+`log ‖z - a‖` off the pole and to `⊥` at the pole.
 
 Its integral over the circle of radius `r > 0` about `x`, against the surface measure
 `volume.toSphere` with which `TauCeti.ESubharmonicOn` is defined, is
