@@ -21,10 +21,10 @@ self-adjoint operator with that adjoint product. For positive `A`, its squared n
 original-domain vector equals the original real diagonal form. Domain membership and the
 spectral norm formula are available independently of positivity of `A`.
 
-The bounded-commutant results below isolate the square-root descent used in the normal
-polar-decomposition step: once the bounded polar partial isometry intertwines `N†N` with
-itself, it also intertwines `|N| = sqrt(N†N)` with itself, including preservation of the
-full square-root domain.
+For a self-adjoint `A`, every bounded operator that intertwines `A` with itself also
+intertwines `A.sqrtPosPart` with itself. When `A` is positive, `A` and `A.sqrtPosPart`
+have the same bounded commutant, including domain preservation and action equality on
+their full domains.
 
 ## References
 
@@ -249,9 +249,8 @@ theorem _root_.IsSelfAdjoint.existsUnique_sqrtPosPart {A : H →ₗ.[ℂ] H}
   exact (hA.sqrtPosPart_eq_of_adjointComp_eq hQ.1 hQ.2.1 hQ.2.2).symm
 
 /-- A bounded operator intertwining a self-adjoint operator also intertwines its positive-part
-square root. No positivity hypothesis on the original operator is needed. In the normal
-polar-decomposition application, this is the descent from intertwining `N†N` to intertwining
-`|N| = sqrt(N†N)`, including preservation of the full square-root domain. -/
+square root, including preservation of the full square-root domain. No positivity hypothesis
+on the original operator is needed. -/
 theorem _root_.IsSelfAdjoint.intertwines_sqrtPosPart_of_intertwines {A : H →ₗ.[ℂ] H}
     (hA : IsSelfAdjoint A) (X : H →L[ℂ] H) (h : A.Intertwines A X) :
     (A.sqrtPosPart hA).Intertwines (A.sqrtPosPart hA) X := by
