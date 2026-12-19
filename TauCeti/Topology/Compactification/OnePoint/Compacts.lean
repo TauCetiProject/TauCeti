@@ -47,6 +47,15 @@ lemma mem_onePointPreimage {K : Compacts (OnePoint Z)} {x : M} :
     x ∈ onePointPreimage Z K ↔ ∃ h : x ∈ Z, ((⟨x, h⟩ : Z) : OnePoint Z) ∈ K :=
   Iff.rfl
 
+/-- A point of `Z` lies in the trace `K ∩ Z` exactly when it lies in `K`. -/
+lemma coe_mem_onePointPreimage {K : Compacts (OnePoint Z)} {z : Z} :
+    (z : M) ∈ onePointPreimage Z K ↔ (z : OnePoint Z) ∈ K :=
+  ⟨fun ⟨_, h⟩ ↦ h, fun h ↦ ⟨z.property, h⟩⟩
+
+/-- The trace `K ∩ Z` lies in `Z`. -/
+lemma onePointPreimage_subset (K : Compacts (OnePoint Z)) : onePointPreimage Z K ⊆ Z :=
+  fun _ h ↦ h.1
+
 /-- The trace `K ∩ Z` is the image in `M` of the preimage of `K` in `Z`. -/
 lemma onePointPreimage_eq_image (K : Compacts (OnePoint Z)) :
     onePointPreimage Z K = Subtype.val '' (((↑) : Z → OnePoint Z) ⁻¹' (K : Set (OnePoint Z))) := by

@@ -103,7 +103,7 @@ theorem isHomotopyKSheaf_localChainKPresheaf_onePointPreimage [T2Space M]
   obtain ⟨L, hL, hLT⟩ := K.exists_mem_compactNhds_disjoint hT'.isClosed <| by
     rw [Set.disjoint_left]
     rintro _ hzK ⟨z, hzT, rfl⟩
-    exact Set.disjoint_left.1 hTK hzT (mem_onePointPreimage.2 ⟨z.property, hzK⟩)
+    exact Set.disjoint_left.1 hTK hzT (coe_mem_onePointPreimage.2 hzK)
   refine ⟨L, hL, Set.disjoint_left.2 fun x hxT hxL ↦ ?_⟩
   obtain ⟨hxZ, hxL⟩ := mem_onePointPreimage.1 hxL
   exact Set.disjoint_left.1 hLT hxL ⟨⟨x, hxZ⟩, hxT, rfl⟩
