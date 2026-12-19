@@ -179,6 +179,17 @@ theorem peterssonForm_self_eq_zero_iff (F : V.BoundedAutomorphicFunction) :
     integral_eq_zero_iff_of_nonneg (fun _ ↦ by positivity) hint]
   simp [Filter.EventuallyEq]
 
+-- `Γ_V` is countable with measurable singletons, so inversion on it is measurable. These are
+-- stated directly, since instance search reaches them only slowly.
+attribute [local instance] OpensMeasurableSpace.toMeasurableSingletonClass
+
+omit [IsFiniteMeasure ν] in
+private theorem measurableInv_rationalPoints [Countable V.rationalPoints] :
+    MeasurableInv V.rationalPoints :=
+  ⟨measurable_of_countable _⟩
+
+attribute [local instance] measurableInv_rationalPoints
+
 /-- Right translation by `G_f` preserves the Petersson product over `Γ_V \ G(s)`: the product
 taken against `ν = Γ_V.cutoffMeasure μ` (`Subgroup.cutoffMeasure`), the measure computing integrals
 over `Γ_V \ G(s)`, for a right invariant `μ` on `G(s)` such that `ν` is finite. -/
@@ -195,11 +206,6 @@ theorem peterssonForm_boundedAutomorphicRepresentation [MeasurableMul₂ (adelic
     coe_boundedAutomorphicRepresentation_apply, rightRegular_apply]
   have : MeasurableSMul₂ V.rationalPoints (adelicUnitaryGroup E s) :=
     ⟨measurable_fst.subtypeVal.mul measurable_snd⟩
-  -- `Γ_V` is countable with measurable singletons, so inversion on it is measurable; stated
-  -- directly, since instance search reaches it only slowly.
-  have : MeasurableSingletonClass (adelicUnitaryGroup E s) :=
-    OpensMeasurableSpace.toMeasurableSingletonClass
-  have : MeasurableInv V.rationalPoints := ⟨measurable_of_countable _⟩
   refine (identDistrib_cutoffMeasure_mul_right (adelicUnitaryGroup.ofFinite E s a)
     (by fun_prop : Measurable fun g ↦ conj (F g) * F' g) fun γ g ↦ ?_).integral_eq
   simp only [Subgroup.smul_def, smul_eq_mul, F.rationalPoint_mul γ.property,
@@ -222,11 +228,6 @@ theorem petersson_comp_mul_right [MeasurableMul₂ (adelicUnitaryGroup E s)]
         (fun g ↦ F' (g * x⁻¹)) := by
   have : MeasurableSMul₂ V.rationalPoints (adelicUnitaryGroup E s) :=
     ⟨measurable_fst.subtypeVal.mul measurable_snd⟩
-  -- `Γ_V` is countable with measurable singletons, so inversion on it is measurable; stated
-  -- directly, since instance search reaches it only slowly.
-  have : MeasurableSingletonClass (adelicUnitaryGroup E s) :=
-    OpensMeasurableSpace.toMeasurableSingletonClass
-  have : MeasurableInv V.rationalPoints := ⟨measurable_of_countable _⟩
   have hinv (γ : V.rationalPoints) (g : adelicUnitaryGroup E s) :
       conj (F (γ • g)) * F' (γ • g * x⁻¹) = conj (F g) * F' (g * x⁻¹) := by
     simp only [Subgroup.smul_def, smul_eq_mul, mul_assoc, hF_inv _ γ.property,

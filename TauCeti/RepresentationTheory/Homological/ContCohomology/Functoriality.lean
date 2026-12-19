@@ -137,6 +137,9 @@ coinduction along `φ` of the map one degree down. -/
 theorem resolutionResMap_succ (f : TopRep.res (φ : H →* G) X ⟶ Y) (n : ℕ) :
     resolutionResMap φ f (n + 1) =
       ofHom (ContRepresentation.coind₁ResMap φ (resolutionResMap φ f n).hom) :=
+  -- By `resolutionXRes_succ` and `resolutionMap_succ` both factors are `ofHom`s of `coind₁` maps.
+  -- Their composite is the `coind₁ResMap` of the composite `F ↦ f ∘ (F ∘ φ)` by definition:
+  -- `coind₁ResMap` and `coind₁Map` both act by postcomposition.
   rfl
 
 /-- At the identity of `G`, the map of a compatible pair on the coinduced resolutions is Mathlib's
