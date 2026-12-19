@@ -116,15 +116,6 @@ variable {M : Type*} [AddCommGroup M] [Module R M]
   [IsScalarTower R (NilHeckeAlgebra R n ⊗[R] NilHeckeAlgebra R m) M]
 
 omit [Module R M] [IsScalarTower R (NilHeckeAlgebra R n ⊗[R] NilHeckeAlgebra R m) M] in
-/-- Elements of the two blocks act on a module over their tensor product by commuting
-operators. -/
-private theorem one_tmul_smul_tmul_one_smul (a : NilHeckeAlgebra R n) (b : NilHeckeAlgebra R m)
-    (v : M) :
-    ((1 : NilHeckeAlgebra R n) ⊗ₜ[R] b) • (a ⊗ₜ[R] (1 : NilHeckeAlgebra R m)) • v =
-      (a ⊗ₜ[R] (1 : NilHeckeAlgebra R m)) • ((1 : NilHeckeAlgebra R n) ⊗ₜ[R] b) • v := by
-  simp only [← mul_smul, Algebra.TensorProduct.tmul_mul_tmul, one_mul, mul_one]
-
-omit [Module R M] [IsScalarTower R (NilHeckeAlgebra R n ⊗[R] NilHeckeAlgebra R m) M] in
 /-- The first block acts on dot polynomials in the first block through its polynomial
 representation, on a vector killed by the crossings of the first block. -/
 private theorem polynomialRepresentation_tmul_one_smul (a : NilHeckeAlgebra R n)
@@ -134,11 +125,11 @@ private theorem polynomialRepresentation_tmul_one_smul (a : NilHeckeAlgebra R n)
       (a ⊗ₜ[R] (1 : NilHeckeAlgebra R m)) •
         (polynomialMap R n p ⊗ₜ[R] (1 : NilHeckeAlgebra R m)) • w := by
   let _ := moduleLeft (k := R) (A := NilHeckeAlgebra R n) (B := NilHeckeAlgebra R m) M
-  -- Read the hypothesis through the restricted action, which is the action of pure tensors.
-  have hw' : ∀ r : Fin (n - 1), d (R := R) r • w = 0 := hw
+  have hw' : ∀ r : Fin (n - 1), d (R := R) r • w = 0 := fun r ↦ by
+    rw [smul_moduleLeft]; exact hw r
   have h := (polynomialLift n w hw').map_smul a p
   rw [smul_eq_polynomialRepresentation, polynomialLift_apply, polynomialLift_apply] at h
-  exact h
+  simpa only [smul_moduleLeft] using h
 
 omit [Module R M] [IsScalarTower R (NilHeckeAlgebra R n ⊗[R] NilHeckeAlgebra R m) M] in
 /-- The second block acts on dot polynomials in the second block through its polynomial
@@ -150,11 +141,11 @@ private theorem one_tmul_polynomialRepresentation_smul (b : NilHeckeAlgebra R m)
       ((1 : NilHeckeAlgebra R n) ⊗ₜ[R] b) •
         ((1 : NilHeckeAlgebra R n) ⊗ₜ[R] polynomialMap R m q) • w := by
   let _ := moduleRight (k := R) (A := NilHeckeAlgebra R n) (B := NilHeckeAlgebra R m) M
-  -- Read the hypothesis through the restricted action, which is the action of pure tensors.
-  have hw' : ∀ r : Fin (m - 1), d (R := R) r • w = 0 := hw
+  have hw' : ∀ r : Fin (m - 1), d (R := R) r • w = 0 := fun r ↦ by
+    rw [smul_moduleRight]; exact hw r
   have h := (polynomialLift m w hw').map_smul b q
   rw [smul_eq_polynomialRepresentation, polynomialLift_apply, polynomialLift_apply] at h
-  exact h
+  simpa only [smul_moduleRight] using h
 
 variable (v : M)
   (hd₁ : ∀ r : Fin (n - 1), (d (R := R) r ⊗ₜ[R] (1 : NilHeckeAlgebra R m)) • v = 0)
@@ -169,13 +160,14 @@ private def firstLift : PolynomialCoinvariant R (Fin n) →ₗ[R] M :=
   letI := moduleLeft (k := R) (A := NilHeckeAlgebra R n) (B := NilHeckeAlgebra R m) M
   haveI := moduleLeftIsScalarTower (k := R) (A := NilHeckeAlgebra R n)
     (B := NilHeckeAlgebra R m) M
-  (coinvariantLift n v hd₁ hs₁).restrictScalars R
+  (coinvariantLift n v (fun r ↦ by rw [smul_moduleLeft]; exact hd₁ r)
+    (fun s hs h₀ ↦ by rw [smul_moduleLeft]; exact hs₁ s hs h₀)).restrictScalars R
 
 private theorem firstLift_mk (p : MvPolynomial (Fin n) R) :
     firstLift v hd₁ hs₁ (mk R (Fin n) p) =
-      (polynomialMap R n p ⊗ₜ[R] (1 : NilHeckeAlgebra R m)) • v :=
-  letI := moduleLeft (k := R) (A := NilHeckeAlgebra R n) (B := NilHeckeAlgebra R m) M
-  coinvariantLift_mk v hd₁ hs₁ p
+      (polynomialMap R n p ⊗ₜ[R] (1 : NilHeckeAlgebra R m)) • v := by
+  let _ := moduleLeft (k := R) (A := NilHeckeAlgebra R n) (B := NilHeckeAlgebra R m) M
+  rw [firstLift, LinearMap.restrictScalars_apply, coinvariantLift_mk, smul_moduleLeft]
 
 /-- The second-block lift `[q] ↦ (1 ⊗ q(x)) w`. -/
 private def secondLift (w : M)
@@ -186,7 +178,8 @@ private def secondLift (w : M)
   letI := moduleRight (k := R) (A := NilHeckeAlgebra R n) (B := NilHeckeAlgebra R m) M
   haveI := moduleRightIsScalarTower (k := R) (A := NilHeckeAlgebra R n)
     (B := NilHeckeAlgebra R m) M
-  (coinvariantLift m w hd hs).restrictScalars R
+  (coinvariantLift m w (fun r ↦ by rw [smul_moduleRight]; exact hd r)
+    (fun s hs' h₀ ↦ by rw [smul_moduleRight]; exact hs s hs' h₀)).restrictScalars R
 
 private theorem secondLift_mk (w : M)
     (hd : ∀ r : Fin (m - 1), ((1 : NilHeckeAlgebra R n) ⊗ₜ[R] d (R := R) r) • w = 0)
@@ -194,9 +187,9 @@ private theorem secondLift_mk (w : M)
       ((1 : NilHeckeAlgebra R n) ⊗ₜ[R] polynomialMap R m s) • w = 0)
     (q : MvPolynomial (Fin m) R) :
     secondLift w hd hs (mk R (Fin m) q) =
-      ((1 : NilHeckeAlgebra R n) ⊗ₜ[R] polynomialMap R m q) • w :=
-  letI := moduleRight (k := R) (A := NilHeckeAlgebra R n) (B := NilHeckeAlgebra R m) M
-  coinvariantLift_mk w hd hs q
+      ((1 : NilHeckeAlgebra R n) ⊗ₜ[R] polynomialMap R m q) • w := by
+  let _ := moduleRight (k := R) (A := NilHeckeAlgebra R n) (B := NilHeckeAlgebra R m) M
+  rw [secondLift, LinearMap.restrictScalars_apply, coinvariantLift_mk, smul_moduleRight]
 
 /-- The values of the first-block lift are killed by everything killing `v` in the second
 block. -/
@@ -205,7 +198,7 @@ private theorem one_tmul_smul_firstLift {b : NilHeckeAlgebra R m}
     (c : PolynomialCoinvariant R (Fin n)) :
     ((1 : NilHeckeAlgebra R n) ⊗ₜ[R] b) • firstLift v hd₁ hs₁ c = 0 := by
   obtain ⟨p, rfl⟩ := mk_surjective c
-  rw [firstLift_mk, one_tmul_smul_tmul_one_smul, hb, smul_zero]
+  rw [firstLift_mk, ← tmul_one_smul_one_tmul_smul_comm, hb, smul_zero]
 
 /-- The bilinear map `([p], [q]) ↦ (p(x) ⊗ q(x)) v` on the two coinvariant modules. -/
 private def outerCoinvariantBilin :
@@ -243,7 +236,7 @@ private theorem outerCoinvariantBilin_left (a : NilHeckeAlgebra R n)
       TensorProduct.lift.tmul, outerCoinvariantBilin_mk_mk, outerCoinvariantBilin_mk_mk]
     have h := polynomialRepresentation_tmul_one_smul a p
       (w := ((1 : NilHeckeAlgebra R n) ⊗ₜ[R] polynomialMap R m q) • v)
-      fun r ↦ by rw [← one_tmul_smul_tmul_one_smul, hd₁ r, smul_zero]
+      fun r ↦ by rw [tmul_one_smul_one_tmul_smul_comm, hd₁ r, smul_zero]
     simpa only [← mul_smul, Algebra.TensorProduct.tmul_mul_tmul, one_mul, mul_one] using h
 
 private theorem outerCoinvariantBilin_right (b : NilHeckeAlgebra R m)
@@ -262,7 +255,7 @@ private theorem outerCoinvariantBilin_right (b : NilHeckeAlgebra R m)
       TensorProduct.lift.tmul, outerCoinvariantBilin_mk_mk, outerCoinvariantBilin_mk_mk]
     have h := one_tmul_polynomialRepresentation_smul b q
       (w := (polynomialMap R n p ⊗ₜ[R] (1 : NilHeckeAlgebra R m)) • v)
-      fun r ↦ by rw [one_tmul_smul_tmul_one_smul, hd₂ r, smul_zero]
+      fun r ↦ by rw [← tmul_one_smul_one_tmul_smul_comm, hd₂ r, smul_zero]
     simpa only [← mul_smul, Algebra.TensorProduct.tmul_mul_tmul, one_mul, mul_one] using h
 
 variable (n m) in
@@ -286,6 +279,13 @@ theorem outerCoinvariantLift_mk_tmul_mk
       (polynomialMap R n p ⊗ₜ[R] polynomialMap R m q) • v := by
   rw [outerCoinvariantLift, linearMapOfFactors_apply, TensorProduct.lift.tmul,
     outerCoinvariantBilin_mk_mk]
+
+/-- The lift out of the outer coinvariant module sends the generator `1 ⊗ 1` to `v`. -/
+@[simp]
+theorem outerCoinvariantLift_one_tmul_one :
+    outerCoinvariantLift n m v hd₁ hd₂ hs₁ hs₂ (1 ⊗ₜ[R] 1) = v := by
+  rw [← map_one (mk R (Fin n)), ← map_one (mk R (Fin m)), outerCoinvariantLift_mk_tmul_mk,
+    map_one, map_one, ← Algebra.TensorProduct.one_def, one_smul]
 
 end Lift
 
@@ -354,13 +354,7 @@ theorem exists_iso_shiftObj_outerCoinvariantModule
   let φ := outerCoinvariantLift n m v hd₁ hd₂
     (fun _ hs h₀ ↦ polynomialMap_tmul_one_smul_eq_zero_of_simple M hs h₀ v)
     (fun _ hs h₀ ↦ one_tmul_polynomialMap_smul_eq_zero_of_simple M hs h₀ v)
-  have hφ : φ (1 ⊗ₜ[K] 1) = v := by
-    have h := outerCoinvariantLift_mk_tmul_mk (n := n) (m := m) v hd₁ hd₂
-      (fun _ hs h₀ ↦ polynomialMap_tmul_one_smul_eq_zero_of_simple M hs h₀ v)
-      (fun _ hs h₀ ↦ one_tmul_polynomialMap_smul_eq_zero_of_simple M hs h₀ v) 1 1
-    rwa [map_one, map_one, map_one, map_one,
-      ← Algebra.TensorProduct.one_def (A := NilHeckeAlgebra K n) (B := NilHeckeAlgebra K m),
-      one_smul] at h
+  have hφ : φ (1 ⊗ₜ[K] 1) = v := outerCoinvariantLift_one_tmul_one ..
   let ψ : (outerCoinvariantModule K n m).shiftObj e ⟶ M := GradedModuleCat.ofHom φ <|
     LinearMap.isHomogeneous_def.2 fun q y hy ↦ by
       rw [GradedModuleCat.mem_shiftObj_piece_iff] at hy
@@ -371,7 +365,7 @@ theorem exists_iso_shiftObj_outerCoinvariantModule
       rw [← hφ, ← LinearMap.mem_ker, h]
       exact Submodule.mem_top
   have : Epi ψ := epi_of_ne_zero_to_simple fun h ↦ hv₀ <| by
-    simpa [ψ, hφ] using LinearMap.congr_fun (congrArg GradedModuleCat.Hom.hom h) (1 ⊗ₜ[K] 1)
+    simpa [ψ, φ] using LinearMap.congr_fun (congrArg GradedModuleCat.Hom.hom h) (1 ⊗ₜ[K] 1)
   have : IsIso ψ := isIso_of_mono_of_epi ψ
   exact ⟨e, ⟨(asIso ψ).symm⟩⟩
 
