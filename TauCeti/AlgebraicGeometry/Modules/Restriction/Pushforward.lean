@@ -172,6 +172,18 @@ def _root_.AlgebraicGeometry.Scheme.restrictPushforwardPresheaf (X : Scheme.{u})
     erw [← Functor.map_comp]
     rfl)
 
+/-- Restricting the direct image on an open along the identity inclusion is the identity. -/
+@[simp]
+theorem restrictPushforwardMap_refl (V : X.Opens) :
+    restrictPushforwardMap (le_refl V) = 𝟙 (V.restrictPushforward) :=
+  X.restrictPushforwardPresheaf.map_id (op V)
+
+/-- Restriction maps of restricted direct images compose along nested opens. -/
+@[simp, reassoc]
+theorem restrictPushforwardMap_comp {U V W : X.Opens} (h : V ≤ U) (h' : W ≤ V) :
+    restrictPushforwardMap h ≫ restrictPushforwardMap h' = restrictPushforwardMap (h'.trans h) :=
+  (X.restrictPushforwardPresheaf.map_comp (homOfLE h).op (homOfLE h').op).symm
+
 /-- At an open, the endofunctor restricts to the open and pushes forward. -/
 @[simp]
 theorem restrictPushforwardPresheaf_obj (V : X.Opensᵒᵖ) :
