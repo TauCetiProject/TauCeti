@@ -43,7 +43,8 @@ private theorem nativeChannelCup_eq_clebschGordanVector_one_of_sq_ne_one
     fun h => hq ((sub_inv_eq_zero_iff (Fact.out : q ≠ 0)).mp h)
   rw [clebschGordanVector_one_eq_nativeChannelBasis, quantumInteger_one hd]
   have hs := (nativeChannelBasis q).sum_repr (nativeChannelCup q)
-  simpa [Fintype.sum_prod_type, Fin.sum_univ_two, nativeChannelCup_coordinates, neg_smul]
+  simpa [Fintype.sum_prod_type, Fin.sum_univ_two, nativeChannelBasis_repr_nativeChannelCup,
+    neg_smul]
     using hs.symm
 
 /-- At q² = 1, the coefficient −q[1]_q/[1]_q is zero, leaving the pure tensor b₀₁. -/
@@ -61,7 +62,7 @@ theorem nativeChannelCup_eq_clebschGordanVector_one_iff :
   · intro h hq
     have hc := congrFun (congrArg ((nativeChannelBasis q).equivFun) h) (1, 0)
     simp only [Basis.equivFun_apply] at hc
-    rw [nativeChannelCup_coordinates, clebschGordanVector_one_of_sq_eq_one q hq] at hc
+    rw [nativeChannelBasis_repr_nativeChannelCup, clebschGordanVector_one_of_sq_eq_one q hq] at hc
     simp only [Basis.repr_self] at hc
     have hz : q = 0 := by
       simpa using hc

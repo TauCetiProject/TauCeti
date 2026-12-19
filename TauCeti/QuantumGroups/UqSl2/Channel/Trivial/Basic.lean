@@ -59,7 +59,7 @@ theorem nativeChannelCupMap_injective : Function.Injective (nativeChannelCupMap 
   intro z w h
   apply (trivialEquiv ℂ (UqSl2 q)).injective
   have hc := congrArg (fun v => (nativeChannelBasis q).repr v (0, 1)) h
-  simpa [nativeChannelCupMap_apply, map_smul, nativeChannelCup_coordinates] using hc
+  simpa [nativeChannelCupMap_apply, map_smul, nativeChannelBasis_repr_nativeChannelCup] using hc
 
 /-- Cap composed with cup is multiplication by q² + 1. -/
 @[simp] theorem nativeChannelCapMap_cupMap (z : Trivial ℂ (UqSl2 q)) :

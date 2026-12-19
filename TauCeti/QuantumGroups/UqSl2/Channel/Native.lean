@@ -58,7 +58,7 @@ theorem nativeChannelCap_apply (x : NativeChannelTensor q) :
       q * (nativeChannelBasis q).equivFun x (1, 0) := (rfl)
 
 /-- The invariant tensor has coordinates 1 at (0, 1), −q at (1, 0), and zero elsewhere. -/
-@[simp] theorem nativeChannelCup_coordinates :
+@[simp] theorem nativeChannelBasis_repr_nativeChannelCup :
     ⇑((nativeChannelBasis q).repr (nativeChannelCup q)) =
       fun p => !![0, 1; -q, 0] p.1 p.2 := by
   ext ⟨i, j⟩
@@ -75,46 +75,9 @@ theorem nativeChannelCap_apply (x : NativeChannelTensor q) :
 /-- The cap evaluated on the cup is q² + 1. -/
 @[simp] theorem nativeChannelCap_cup :
     nativeChannelCap q (nativeChannelCup q) = q ^ 2 + 1 := by
-  simp only [nativeChannelCap_apply, Basis.equivFun_apply, nativeChannelCup_coordinates,
+  simp only [nativeChannelCap_apply, Basis.equivFun_apply, nativeChannelBasis_repr_nativeChannelCup,
     Matrix.of_apply, Matrix.cons_val_zero, Matrix.cons_val_one]
   ring
-
-private theorem nativeChannelCup_e :
-    e q • nativeChannelCup q = 0 := by
-  simp [nativeChannelCup, nativeChannelBasis_apply, e_smul_tmul,
-    LadderModule.e_smul_basis, LadderModule.k_smul_basis, LadderModule.vec_zero, smul_sub,
-    smul_comm (e q), ← smul_tmul', smul_smul, mul_comm]
-
-private theorem nativeChannelCup_f :
-    f q • nativeChannelCup q = 0 := by
-  simp [nativeChannelCup, nativeChannelBasis_apply, f_smul_tmul,
-    LadderModule.f_smul_basis, LadderModule.kInv_smul_basis, LadderModule.vec_one, smul_sub,
-    smul_comm (f q), ← smul_tmul', smul_smul, mul_comm]
-
-private theorem nativeChannelCup_k :
-    k q • nativeChannelCup q = nativeChannelCup q := by
-  simp [nativeChannelCup, nativeChannelBasis_apply, k_smul_tmul,
-    LadderModule.k_smul_basis, smul_sub,
-    smul_comm (k q), ← smul_tmul', smul_smul, (Fact.out : q ≠ 0)]
-
-private theorem nativeChannelCup_kInv :
-    kInv q • nativeChannelCup q = nativeChannelCup q := by
-  simp [nativeChannelCup, nativeChannelBasis_apply, kInv_smul_tmul,
-    LadderModule.kInv_smul_basis, smul_sub,
-    smul_comm (kInv q), ← smul_tmul', smul_smul, (Fact.out : q ≠ 0)]
-
-/-- Every quantum-group element acts on the invariant tensor through its counit. -/
-theorem smul_nativeChannelCup (x : UqSl2 q) :
-    x • nativeChannelCup q = counit q x • nativeChannelCup q := by
-  induction x using UqSl2.induction with
-  | algebraMap c => simp [algebraMap_smul]
-  | generator g =>
-    cases g <;> simp [ nativeChannelCup_e q, nativeChannelCup_f q,
-      nativeChannelCup_k q, nativeChannelCup_kInv q]
-  | add x y hx hy => simp [add_smul, hx, hy]
-  | mul x y hx hy =>
-    rw [mul_smul, hy, smul_comm x (counit q y) (nativeChannelCup q),
-      hx, smul_smul, map_mul, mul_comm]
 
 /-- The four generators act on the tensor basis through the coproduct. -/
 private theorem generator_smul_nativeChannelBasis (g : Generator) (i j : Fin 2) :
@@ -137,6 +100,20 @@ private theorem generator_smul_nativeChannelBasis (g : Generator) (i j : Fin 2) 
       k_smul_tmul, kInv_smul_tmul, LadderModule.e_smul_basis,
       LadderModule.f_smul_basis, LadderModule.k_smul_basis, LadderModule.kInv_smul_basis,
       LadderModule.vec_zero, LadderModule.vec_one, ← smul_tmul', smul_smul, mul_comm]
+
+/-- Every quantum-group element acts on the invariant tensor through its counit. -/
+theorem smul_nativeChannelCup (x : UqSl2 q) :
+    x • nativeChannelCup q = counit q x • nativeChannelCup q := by
+  induction x using UqSl2.induction with
+  | algebraMap c => simp [algebraMap_smul]
+  | generator g =>
+    rw [nativeChannelCup, smul_sub, smul_comm (generator q g),
+      generator_smul_nativeChannelBasis, generator_smul_nativeChannelBasis]
+    cases g <;> simp [smul_smul, mul_comm, (Fact.out : q ≠ 0)]
+  | add x y hx hy => simp [add_smul, hx, hy]
+  | mul x y hx hy =>
+    rw [mul_smul, hy, smul_comm x (counit q y) (nativeChannelCup q),
+      hx, smul_smul, map_mul, mul_comm]
 
 private theorem nativeChannelCap_generator (g : Generator) :
     (nativeChannelCap q).comp (Algebra.lsmul ℂ ℂ (NativeChannelTensor q) (generator q g)) =
