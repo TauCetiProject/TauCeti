@@ -58,6 +58,19 @@ theorem tendsto_eLpNorm_partialSum_sub_of_finsetSum_le_mul
     exact partialSum_sub_partialSum Z hnm ω
   simpa only [heq] using hcomp (Finset.Ico n m)
 
+/-- A uniform comparison on finite subsums transfers convergence to a nonzero target
+moment and gives moment membership of the limit if each summand has that moment. -/
+theorem memLp_and_tendsto_eLpNorm_partialSum_sub_of_finsetSum_le_mul
+    (hZ : ∀ i, MemLp (Z i) q μ) (hp : p ≠ 0) (hq : q ≠ 0) (C : ℝ≥0)
+    (hcomp : ∀ s : Finset ℕ, eLpNorm (fun ω ↦ ∑ i ∈ s, Z i ω) q μ ≤
+      C * eLpNorm (fun ω ↦ ∑ i ∈ s, Z i ω) p μ)
+    (h : Tendsto (fun n ↦ eLpNorm (partialSum Z n - S) p μ) atTop (𝓝 0)) :
+    MemLp S q μ ∧ Tendsto (fun n ↦ eLpNorm (partialSum Z n - S) q μ) atTop (𝓝 0) := by
+  have ht := tendsto_eLpNorm_partialSum_sub_of_finsetSum_le_mul
+    (fun i ↦ (hZ i).aestronglyMeasurable) hp C hcomp h
+  exact ⟨memLp_of_tendsto_eLpNorm_sub hq
+    (.of_forall fun n ↦ memLp_partialSum (fun i _ ↦ hZ i)) ht, ht⟩
+
 end TauCeti.Probability
 
 namespace ProbabilityTheory.iIndepFun
@@ -68,7 +81,7 @@ variable {Ω E : Type*} [MeasurableSpace Ω] [NormedAddCommGroup E] [NormedSpace
 /-- A real-sign series converging in one positive finite moment converges in every
 positive finite moment, with its specified limit in the corresponding `Lᵖ` space.
 This includes quasi-norm exponents below one and incomplete target spaces. -/
-theorem memLp_and_tendsto_eLpNorm_partialSum_rademacher
+theorem memLp_and_tendsto_eLpNorm_partialSum_rademacherMeasure
     (hi : iIndepFun a μ) (ha : ∀ i, HasLaw (a i) TauCeti.Probability.rademacherMeasure μ)
     (x : ℕ → E) (hp : 0 < p) (hq : 0 < q)
     (h : Tendsto (fun n ↦ eLpNorm
@@ -80,22 +93,19 @@ theorem memLp_and_tendsto_eLpNorm_partialSum_rademacher
     simpa only [Function.comp_def, ContinuousLinearMap.toSpanSingleton_apply] using
       (ContinuousLinearMap.toSpanSingleton ℝ (x i)).comp_memLp'
         ((ha i).memLp_rademacherMeasure (.ofReal q))
-  have ht := TauCeti.Probability.tendsto_eLpNorm_partialSum_sub_of_finsetSum_le_mul
-    (q := .ofReal q)
-    (fun i ↦ (hZ i).aestronglyMeasurable) (ENNReal.ofReal_pos.mpr hp).ne'
+  apply TauCeti.Probability.memLp_and_tendsto_eLpNorm_partialSum_sub_of_finsetSum_le_mul
+    hZ (ENNReal.ofReal_pos.mpr hp).ne' (ENNReal.ofReal_pos.mpr hq).ne'
     (TauCeti.kahaneConst p q) (fun s ↦ ?_) h
-  · exact ⟨memLp_of_tendsto_eLpNorm_sub (ENNReal.ofReal_pos.mpr hq).ne'
-      (.of_forall fun n ↦ TauCeti.Probability.memLp_partialSum (fun i _ ↦ hZ i)) ht, ht⟩
-  · have he (r : ℝ) (hr : 0 < r) :
-        eLpNorm (fun ω ↦ ∑ i ∈ s, a i ω • x i) (.ofReal r) μ =
-          ENNReal.ofReal (TauCeti.rademacherMoment r (fun i : s ↦ x i)) := by
-      simpa only [← Finset.sum_coe_sort s, Finset.restrict_def] using
-        (hi.restrict s).eLpNorm_sum_smul_eq_ofReal_rademacherMoment
-          (fun i ↦ ha i) hr (fun i ↦ x i)
-    rw [he q hq, he p hp, ← ENNReal.ofReal_coe_nnreal,
-      ← ENNReal.ofReal_mul (NNReal.coe_nonneg _)]
-    exact ENNReal.ofReal_le_ofReal
-      (TauCeti.rademacherMoment_le_kahaneConst_mul hp hq (fun i : s ↦ x i))
+  have he (r : ℝ) (hr : 0 < r) :
+      eLpNorm (fun ω ↦ ∑ i ∈ s, a i ω • x i) (.ofReal r) μ =
+        ENNReal.ofReal (TauCeti.rademacherMoment r (fun i : s ↦ x i)) := by
+    simpa only [← Finset.sum_coe_sort s, Finset.restrict_def] using
+      (hi.restrict s).eLpNorm_sum_smul_eq_ofReal_rademacherMoment
+        (fun i ↦ ha i) hr (fun i ↦ x i)
+  rw [he q hq, he p hp, ← ENNReal.ofReal_coe_nnreal,
+    ← ENNReal.ofReal_mul (NNReal.coe_nonneg _)]
+  exact ENNReal.ofReal_le_ofReal
+    (TauCeti.rademacherMoment_le_kahaneConst_mul hp hq (fun i : s ↦ x i))
 
 /-- A standard real Gaussian series converging in one positive finite moment converges
 in every positive finite moment, and its limit has all those moments. The vector space
@@ -111,14 +121,11 @@ theorem memLp_and_tendsto_eLpNorm_partialSum_gaussianReal
     simpa only [Function.comp_def, ContinuousLinearMap.toSpanSingleton_apply] using
       (ContinuousLinearMap.toSpanSingleton ℝ (x i)).comp_memLp'
         ((ha i).memLp (memLp_id_gaussianReal' (.ofReal q) ENNReal.ofReal_ne_top))
-  have ht := TauCeti.Probability.tendsto_eLpNorm_partialSum_sub_of_finsetSum_le_mul
-    (q := .ofReal q)
-    (fun i ↦ (hZ i).aestronglyMeasurable) (ENNReal.ofReal_pos.mpr hp).ne'
+  apply TauCeti.Probability.memLp_and_tendsto_eLpNorm_partialSum_sub_of_finsetSum_le_mul
+    hZ (ENNReal.ofReal_pos.mpr hp).ne' (ENNReal.ofReal_pos.mpr hq).ne'
     (TauCeti.kahaneConst p q) (fun s ↦ ?_) h
-  · exact ⟨memLp_of_tendsto_eLpNorm_sub (ENNReal.ofReal_pos.mpr hq).ne'
-      (.of_forall fun n ↦ TauCeti.Probability.memLp_partialSum (fun i _ ↦ hZ i)) ht, ht⟩
-  · simpa only [← Finset.sum_coe_sort s, Finset.restrict_def] using
-      (hi.restrict s).eLpNorm_sum_smul_gaussianReal_le_kahaneConst_mul
-        (fun i ↦ ha i) hp (fun i ↦ x i)
+  simpa only [← Finset.sum_coe_sort s, Finset.restrict_def] using
+    (hi.restrict s).eLpNorm_sum_smul_gaussianReal_le_kahaneConst_mul
+      (fun i ↦ ha i) hp (fun i ↦ x i)
 
 end ProbabilityTheory.iIndepFun
