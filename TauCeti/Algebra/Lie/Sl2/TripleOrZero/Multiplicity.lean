@@ -107,11 +107,8 @@ theorem isotypicMultiplicity_eq_finrank_ker_toEnd_e_inf_eigenspace (t : IsSl2Tri
       finrank K
         (LinearMap.ker (toEnd K L M e) ⊓ (toEnd K L M h).eigenspace (n : K) : Submodule K M) := by
   have h₁ := t.isotypicMultiplicity_add_finrank_eigenspace (K := K) (M := M) n
-  have h₂ := t.finrank_ker_toEnd_e_inf_eigenspace_add_finrank_eigenspace_add_two (K := K)
-    (M := M) (μ := (n : K)) fun m hm ↦ by
-      have : ((n + 2 + m : ℕ) : K) = 0 := by push_cast; linear_combination hm
-      simp only [Nat.cast_eq_zero] at this
-      omega
+  have h₂ := t.finrank_ker_toEnd_e_inf_eigenspace_add_finrank_eigenspace_add_two_natCast
+    (K := K) (M := M) n
   omega
 
 /-- **The restriction along the zero triple is `dim M` copies of `V(0)`.** For a zero-inclusive

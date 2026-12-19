@@ -28,14 +28,17 @@ zero.
 
 Specialised to integer weights `j`, `e` maps `M_j` onto `M_(j + 2)` for `j ≥ -1` and injectively
 for `j ≤ -1`, dually `f` maps `M_j` onto `M_(j - 2)` for `j ≤ 1` and injectively for `j ≥ 1`,
-and in the adjoint grading `⁅e, L(0)⁆ = L(2)`. For `n : ℕ`, the powers `eⁿ` and `fⁿ` are
-bijections between `M_(-n)` and `M_n` (the hard Lefschetz property of
-`TauCeti/Algebra/Lie/Sl2/Lefschetz.lean`), and `M_n` is spanned by its primitive vectors, those
-killed by `e`, together with `f M_(n+2)`. These are the statements about the
-grading of a triple used in comparing two triples with the same neutral element: the lowering
+and in the adjoint grading `⁅e, L(0)⁆ = L(2)`. These are the statements about the grading of a
+triple used in comparing two triples with the same neutral element: the lowering
 element is determined by the other two, and the raising element is reached from any other choice
 by the centraliser of `h`, whose orbit map at `e` has differential `x ↦ ⁅x, e⁆` from `L(0)` onto
 `L(2)`.
+
+For `n : ℕ`, the powers `eⁿ` and `fⁿ` are bijections between `M_(-n)` and `M_n` (the hard
+Lefschetz property of `TauCeti/Algebra/Lie/Sl2/Lefschetz.lean`), and `M_n` is spanned by its
+primitive vectors, those killed by `e`, together with `f M_(n+2)`. These results feed the
+nondegeneracy of the form on primitive vectors in
+`TauCeti/Algebra/Lie/Sl2/TripleOrZero/InvariantForm.lean`.
 
 ## Main results
 
@@ -252,6 +255,20 @@ theorem finrank_ker_toEnd_e_inf_eigenspace_add_finrank_eigenspace_add_two
       End.zero_eigenspace_eq_bot (μ := μ + 2) (by simpa using hμ 0), finrank_bot, add_zero]
   · exact (t.isSl2Triple hh).finrank_ker_toEnd_e_inf_eigenspace_add_finrank_eigenspace_add_two hμ
 
+/-- At a natural weight `n`, the dimension of the primitive vectors plus the dimension of
+`M_(n + 2)` is the dimension of `M_n`: the raising operator is surjective at these weights. -/
+theorem finrank_ker_toEnd_e_inf_eigenspace_add_finrank_eigenspace_add_two_natCast
+    (t : IsSl2TripleOrZero h e f) (n : ℕ) :
+    finrank K
+        (LinearMap.ker (toEnd K L M e) ⊓ (toEnd K L M h).eigenspace (n : K) : Submodule K M) +
+        finrank K ((toEnd K L M h).eigenspace ((n : K) + 2)) =
+      finrank K ((toEnd K L M h).eigenspace (n : K)) := by
+  apply t.finrank_ker_toEnd_e_inf_eigenspace_add_finrank_eigenspace_add_two
+  intro m hm
+  have : ((n + 2 + m : ℕ) : K) = 0 := by push_cast; linear_combination hm
+  simp only [Nat.cast_eq_zero] at this
+  omega
+
 /-- **A primitive vector of weight `n` is killed by `f^(n + 1)`.** A vector of weight `n : ℕ`
 killed by `e` generates a copy of `V(n)`, of which `fⁿ` reaches the lowest weight vector. -/
 theorem toEnd_f_pow_succ_apply_eq_zero (t : IsSl2TripleOrZero h e f) {n : ℕ} {u : M}
@@ -309,11 +326,8 @@ theorem eigenspace_eq_ker_toEnd_e_inf_eigenspace_sup_map_toEnd_f (t : IsSl2Tripl
       (LinearMap.ker (toEnd K L M e) ⊓ (toEnd K L M h).eigenspace (n : K)) ⊔
         ((toEnd K L M h).eigenspace ((n : K) + 2)).map (toEnd K L M f) := by
   -- `dim P + dim M_(n+2) = dim M_n`, as `e` maps `M_n` onto `M_(n+2)`.
-  have hPdim := t.finrank_ker_toEnd_e_inf_eigenspace_add_finrank_eigenspace_add_two (K := K)
-    (M := M) (μ := (n : K)) fun m hm ↦ by
-      have : ((n + 2 + m : ℕ) : K) = 0 := by push_cast; linear_combination hm
-      simp only [Nat.cast_eq_zero] at this
-      omega
+  have hPdim := t.finrank_ker_toEnd_e_inf_eigenspace_add_finrank_eigenspace_add_two_natCast
+    (K := K) (M := M) n
   set P := LinearMap.ker (toEnd K L M e) ⊓ (toEnd K L M h).eigenspace (n : K)
   set Q := ((toEnd K L M h).eigenspace ((n : K) + 2)).map (toEnd K L M f)
   have hQ : Q ≤ (toEnd K L M h).eigenspace (n : K) := by
