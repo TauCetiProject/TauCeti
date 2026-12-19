@@ -60,6 +60,8 @@ def mk (q : X) (r : NNReal) : OpenCone X := Pushout.inl (openConeZeroSection X) 
 @[simp] theorem mk_zero (q : X) : mk q 0 = apex X :=
   types_congr_hom (Pushout.condition (openConeZeroSection X) (openConeApexMap X)) q
 
+-- Both equations below use the quotient implementation of Pushout. The two inclusions
+-- wrap the corresponding sum injections followed by Quot.mk.
 private theorem quot_mk_inl (qr : X × NNReal) :
     Quot.mk (Pushout.Rel (openConeZeroSection X) (openConeApexMap X)) (.inl qr) =
       mk qr.1 qr.2 := rfl
@@ -196,10 +198,10 @@ noncomputable instance : MulAction NNReal (OpenCone X) where
 @[simp] theorem height_eq_zero_iff (x : OpenCone X) : height x = 0 ↔ x = apex X := by
   induction x <;> simp
 
-@[simp] theorem zero_smul (x : OpenCone X) : (0 : NNReal) • x = apex X := by
+@[simp] protected theorem zero_smul (x : OpenCone X) : (0 : NNReal) • x = apex X := by
   induction x <;> simp
 
-@[simp] theorem map_smul {Y : Type*} (f : X → Y) (a : NNReal) (x : OpenCone X) :
+@[simp] protected theorem map_smul {Y : Type*} (f : X → Y) (a : NNReal) (x : OpenCone X) :
     map f (a • x) = a • map f x := by
   induction x <;> simp
 
@@ -248,17 +250,25 @@ theorem continuous_height : Continuous (height (X := X)) := by
 theorem continuous_mk : Continuous (fun qr : X × NNReal ↦ mk qr.1 qr.2) :=
   continuous_iff.mp continuous_id
 
+@[continuity, fun_prop]
+theorem _root_.Continuous.openConeMk {Y : Type*} [TopologicalSpace Y] {f : Y → X}
+    {g : Y → NNReal} (hf : Continuous f) (hg : Continuous g) :
+    Continuous (fun y ↦ mk (f y) (g y)) :=
+  continuous_mk.comp (hf.prodMk hg)
+
 instance : ContinuousSMul NNReal (OpenCone X) where
   continuous_smul := by
     apply (isQuotientMap_sumElim_apex_mk X).continuous_lift_prod_right
     rw [Homeomorph.prodSumDistrib.symm.isQuotientMap.continuous_iff, continuous_sum_dom]
+    -- Expose the two composites through prodSumDistrib and the quotient map. Their
+    -- nested projections hide the apex and ray constructors from the smul simp lemmas.
     constructor
     · change Continuous (fun p : NNReal × PUnit.{u + 1} ↦ p.1 • apex X)
       simp only [smul_apex]
       exact continuous_const
     · change Continuous (fun p : NNReal × X × NNReal ↦ p.1 • mk p.2.1 p.2.2)
       simp only [smul_mk]
-      exact continuous_mk.comp (continuous_snd.fst.prodMk (continuous_fst.mul continuous_snd.snd))
+      exact continuous_snd.fst.openConeMk (continuous_fst.mul continuous_snd.snd)
 
 @[continuity, fun_prop]
 theorem continuous_map {Y : Type*} [TopologicalSpace Y] {f : X → Y} (hf : Continuous f) :
