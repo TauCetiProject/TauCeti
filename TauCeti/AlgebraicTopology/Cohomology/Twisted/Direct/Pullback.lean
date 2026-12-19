@@ -109,6 +109,15 @@ lemma cochainComplexPullback_coefficient_naturality
     eqToHom_trans_assoc, eqToHom_refl, Category.id_comp, ← Functor.map_comp_assoc,
     cochainsPullback_coefficient_naturality]
 
+/-- In each degree, pullback of cochain complexes is natural in the local coefficient system. -/
+@[reassoc, elementwise]
+lemma cochainComplexPullback_coefficient_naturality_f
+    {K : LocalCoefficientSystem.{u, v, w} R Y} (η : L ⟶ K) (n : ℕ) :
+    (cochainComplexCoefficientMap η).f n ≫ (cochainComplexPullback f K).f n =
+      (cochainComplexPullback f L).f n ≫
+        (cochainComplexCoefficientMap ((pullback f.hom).map η)).f n :=
+  HomologicalComplex.congr_hom (cochainComplexPullback_coefficient_naturality f L η) n
+
 /-- Pullback of cochain complexes along the identity is the canonical coefficient map. -/
 @[simp]
 lemma cochainComplexPullback_id (L : LocalCoefficientSystem.{u, v, w} R X) :
@@ -125,6 +134,15 @@ lemma cochainComplexPullback_comp (g : Y ⟶ Z) (L : LocalCoefficientSystem.{u, 
   simp only [cochainComplexPullback_eq, cochainComplexCoefficientMap_eq, Category.assoc,
     eqToHom_trans_assoc, eqToHom_refl, Category.id_comp, ← Functor.map_comp_assoc,
     cochainsPullback_comp]
+
+/-- In each degree, pullback of cochain complexes respects composition. -/
+@[reassoc, elementwise]
+lemma cochainComplexPullback_comp_f (g : Y ⟶ Z) (L : LocalCoefficientSystem.{u, v, w} R Z)
+    (n : ℕ) :
+    (cochainComplexPullback (f ≫ g) L).f n ≫
+        (cochainComplexCoefficientMap ((pullbackCompIso f.hom g.hom).hom.app L)).f n =
+      (cochainComplexPullback g L).f n ≫ (cochainComplexPullback f ((pullback g.hom).obj L)).f n :=
+  HomologicalComplex.congr_hom (cochainComplexPullback_comp f g L) n
 
 variable {f} in
 /-- Restricting cochains along `g` and then along `f` is restricting them along a map `h` equal to
@@ -147,9 +165,8 @@ theorem cochainComplexPullback_comp_f_eq_zero {g : Y ⟶ Z} {h : X ⟶ Z} (hfg :
     (hc : (cochainComplexPullback g L).f n c = 0) :
     (cochainComplexPullback h L).f n c = 0 := by
   subst hfg
-  have e := ConcreteCategory.congr_hom
-    (HomologicalComplex.congr_hom (cochainComplexPullback_comp f g L) n) c
-  simp only [HomologicalComplex.comp_f, ConcreteCategory.comp_apply, hc, map_zero] at e
+  have e := cochainComplexPullback_comp_f_apply f g L n c
+  rw [hc, map_zero] at e
   exact (ModuleCat.mono_iff_injective _).1 (inferInstanceAs (Mono
     ((cochainComplexCoefficientMap ((pullbackCompIso f.hom g.hom).hom.app L)).f n)))
       (e.trans (map_zero _).symm)
