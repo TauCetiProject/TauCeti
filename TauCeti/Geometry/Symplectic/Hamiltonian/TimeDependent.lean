@@ -612,8 +612,7 @@ theorem isNondegenerateFixedPt_timeDependentHamiltonianFlow_comp_add_right
     (hnd : IsNondegenerateFixedPt 𝓘(ℝ, V) (omega.timeDependentHamiltonianFlow H hX 0 1) (x 0)) :
     IsNondegenerateFixedPt 𝓘(ℝ, V)
       (omega.timeDependentHamiltonianFlow (fun t ↦ H (t + a)) hX' 0 1) (x a) := by
-  have hH' : ContDiff ℝ 2 (uncurry fun t ↦ H (t + a)) :=
-    hH.comp ((contDiff_fst.add contDiff_const).prodMk contDiff_snd)
+  have hH' : ContDiff ℝ 2 (uncurry fun t ↦ H (t + a)) := hH.uncurry_comp_add_right a
   have hy (t : ℝ) : HasDerivAt (fun t ↦ x (t + a))
       (omega.hamiltonianVectorField (H (t + a)) (x (t + a))) t := (hx (t + a)).comp_add_const t a
   set S : ℝ → V →L[ℝ] V := fun t ↦ fderiv ℝ (omega.hamiltonianVectorField (H t)) (x t) with hS
@@ -621,32 +620,25 @@ theorem isNondegenerateFixedPt_timeDependentHamiltonianFlow_comp_add_right
     (continuous_iff_continuousAt.2 fun t ↦ (hx t).continuousAt)
   have hper : Periodic S 1 := fun t ↦ by simp only [hS, hHp t, hxp t]
   have hd := omega.differentiable_timeDependentHamiltonianFlow hX' hH' 0 1 (x a)
-  -- Along the rotated orbit the derivative of the time-one map is `Ψ(a) Ψ(1) Ψ(a)⁻¹`.
+  -- Along the rotated orbit the derivative of the time-one map is the return map of the
+  -- translated path `r ↦ S (a + r)`.
   have hfd := omega.fderiv_timeDependentHamiltonianFlow_eq_dysonSeriesLeft hX' hH' hy 0 1
   simp only [zero_add, sub_zero] at hfd
-  have hΨ : dysonSeriesLeft (fun r ↦ S (r + a)) 1 =
-      dysonSeriesLeft S a * (dysonSeriesLeft S 1 * dysonSeries (-S) a) := by
-    simp_rw [add_comm _ a]
-    exact dysonSeriesLeft_comp_const_add_of_periodic hSc hper a
   refine isNondegenerateFixedPt_iff.2 ⟨?_, hd.mdifferentiableAt, fun v hv ↦ ?_⟩
   · -- The rotated orbit returns to `x(a)` at time one.
     have h := omega.eq_timeDependentHamiltonianFlow _ hX' hy 0 1
     simp only [zero_add] at h
     rw [IsFixedPt, ← h, add_comm, hxp a]
   · rw [hd.hasFDerivAt.hasMFDerivAt.mfderiv, hfd] at hv
-    -- Read in `V`, the vector `v` is fixed by `Ψ(a) Ψ(1) Ψ(a)⁻¹`.
-    suffices h : ∀ w : V,
-        (dysonSeriesLeft S a * (dysonSeriesLeft S 1 * dysonSeries (-S) a)) w = w → w = 0 from
-      h v (hΨ ▸ hv)
-    intro w hw
-    -- So `Ψ(1)` fixes `Ψ(a)⁻¹ w`, which vanishes since `x` is nondegenerate.
-    have hw' : dysonSeriesLeft S 1 (dysonSeries (-S) a w) = dysonSeries (-S) a w := by
-      have h := congrArg (dysonSeries (-S) a : V →L[ℝ] V) hw
-      rwa [← mul_apply_eq_comp, ← mul_assoc, dysonSeries_neg_mul_dysonSeriesLeft hSc, one_mul,
-        mul_apply_eq_comp] at h
-    have h0 := omega.eq_zero_of_dysonSeriesLeft_apply_eq_self hX hH hx hnd hw'
-    rw [← one_apply_eq_self (F := V →L[ℝ] V) w, ← dysonSeriesLeft_mul_dysonSeries_neg hSc a,
-      mul_apply_eq_comp, h0, map_zero]
+    -- Read in `V`, the vector `v` is fixed by the return map of `r ↦ S (a + r)`.
+    change dysonSeriesLeft (fun r ↦ S (r + a)) 1 v = v at hv
+    simp only [add_comm _ a] at hv
+    -- So `Ψ(1)` fixes `Ψ(a)⁻¹ v`, which vanishes since `x` is nondegenerate.
+    have h0 := omega.eq_zero_of_dysonSeriesLeft_apply_eq_self hX hH hx hnd
+      ((dysonSeriesLeft_comp_const_add_apply_eq_self_iff_of_periodic hSc hper a v).1 hv)
+    -- Then `v = Ψ(a) Ψ(a)⁻¹ v = 0`; the zeros of `V` and of its tangent space agree by `rfl`.
+    rw [← dysonSeriesLeft_apply_dysonSeries_neg_apply hSc a v, h0, map_zero]
+    rfl
 
 end Nondegenerate
 

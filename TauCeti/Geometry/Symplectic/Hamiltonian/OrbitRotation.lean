@@ -34,7 +34,7 @@ of linear symplectic maps from the identity, so the index of `Ψ_a` is that of `
 of the path `s ↦ Ψ_{s a}(1)` of their return maps
 (`TauCeti.SymplecticForm.conleyZehnderIndex_eq_add_of_forall_eq_one`). These return maps are the
 conjugates `Ψ(s a) Ψ(1) Ψ(s a)⁻¹` of `Ψ(1)`, so the eigenvalue `1` keeps its multiplicity along
-that path (`Module.End.finrank_eigenspace_comp_comm`), and its index vanishes
+that path (`Module.End.finrank_eigenspace_comp_comp_of_comp_eq_id`), and its index vanishes
 (`TauCeti.SymplecticForm.conleyZehnderIndex_eq_zero_of_finrank_eigenspace_eq`).
 
 On a manifold, the corresponding statements on one-periodic orbits and their nondegeneracy are in
@@ -74,8 +74,7 @@ index: `CZ(H_a, x_a) = CZ(H, x)`. So the grading of a generator of the Floer com
 depend on where its asymptotic marker starts the orbit. -/
 theorem orbitConleyZehnderIndex_comp_add_right (hH : ContDiff ℝ 2 (uncurry H))
     (hHp : Periodic H 1) (hx : Continuous x) (hxp : Periodic x 1) (a : ℝ) :
-    ω.orbitConleyZehnderIndex (H := fun t ↦ H (t + a))
-        (hH.comp ((contDiff_fst.add contDiff_const).prodMk contDiff_snd))
+    ω.orbitConleyZehnderIndex (H := fun t ↦ H (t + a)) (hH.uncurry_comp_add_right a)
         (hx.comp (continuous_add_const a)) =
       ω.orbitConleyZehnderIndex hH hx := by
   set S : ℝ → V →L[ℝ] V := fun t ↦ fderiv ℝ (ω.hamiltonianVectorField (H t)) (x t) with hS
@@ -92,8 +91,7 @@ theorem orbitConleyZehnderIndex_comp_add_right (hH : ContDiff ℝ 2 (uncurry H))
   have h₀ (t : I) : F (0, t) = ω.linearizedFlowPath hH hx t := by
     simp [F, hS]
   have h₁ (t : I) : F (1, t) = ω.linearizedFlowPath (H := fun t ↦ H (t + a))
-      (hH.comp ((contDiff_fst.add contDiff_const).prodMk contDiff_snd))
-      (hx.comp (continuous_add_const a)) t :=
+      (hH.uncurry_comp_add_right a) (hx.comp (continuous_add_const a)) t :=
     (by simp [F, hS, add_comm a] : F (1, t) = dysonSeriesLeft
       (fun r ↦ fderiv ℝ (ω.hamiltonianVectorField (H (r + a))) (x (r + a))) t).trans
       (ω.linearizedFlowPath_apply _ _ t).symm
@@ -112,13 +110,11 @@ theorem orbitConleyZehnderIndex_comp_add_right (hH : ContDiff ℝ 2 (uncurry H))
       fun s ↦ ?_
     have hs : β s = dysonSeriesLeft S (s * a) * (dysonSeriesLeft S 1 * dysonSeries (-S) (s * a)) :=
       dysonSeriesLeft_comp_const_add_of_periodic hSc hper _
-    rw [hs, ContinuousLinearMap.toLinearMap_mul, Module.End.mul_eq_comp,
-      ← Module.End.finrank_eigenspace_comp_comm _ _ isUnit_one, ← Module.End.mul_eq_comp,
-      ← ContinuousLinearMap.toLinearMap_mul, mul_assoc, dysonSeries_neg_mul_dysonSeriesLeft hSc,
-      mul_one]
+    rw [hs]
+    exact Module.End.finrank_eigenspace_comp_comp_of_comp_eq_id _
+      (LinearMap.ext <| dysonSeries_neg_apply_dysonSeriesLeft_apply hSc _) isUnit_one
   have key := ω.conleyZehnderIndex_eq_add_of_forall_eq_one (ω.linearizedFlowPath hH hx)
-    (ω.linearizedFlowPath (H := fun t ↦ H (t + a))
-      (hH.comp ((contDiff_fst.add contDiff_const).prodMk contDiff_snd))
+    (ω.linearizedFlowPath (H := fun t ↦ H (t + a)) (hH.uncurry_comp_add_right a)
       (hx.comp (continuous_add_const a))) β F hF h₀ h₁ (fun _ ↦ rfl)
     fun s ↦ dysonSeriesLeft_zero _
   refine (ω.orbitConleyZehnderIndex_def _ _).trans ?_

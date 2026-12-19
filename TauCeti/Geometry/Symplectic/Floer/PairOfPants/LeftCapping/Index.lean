@@ -338,7 +338,7 @@ index_floerConformalSobolevOperator_cappedExchange_one_eq_orbitConleyZehnderInde
     exact ω.isNondegenerateFixedPt_timeDependentHamiltonianFlow_comp_add_right hXy hXm
       (hH₃.of_le (by norm_num)) (hH inf) hyper hy hndy
   rw [index_floerConformalSobolevOperator_cappedExchange_one_eq_orbitConleyZehnderIndex_sub ω hω hH
-    hHs (hH₃.comp ((contDiff_fst.add contDiff_const).prodMk contDiff_snd)) hHone hL hXm hXp hxm
+    hHs (hH₃.uncurry_comp_add_right _) hHone hL hXm hXp hxm
     (hyper.add_const (1 / 2)) hndm hxp hxpper hndp hJ hJc hJRp hJRm hu huy hδy huxp hδp hM hJu hJB
     hud hF]
   -- Rotating the time origin by half a period does not change the index of the orbit.

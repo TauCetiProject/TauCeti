@@ -77,6 +77,9 @@ one-parameter automorphism groups of C⋆-algebras.
   solution is periodic exactly when its initial value is fixed by the propagator over one period.
 * `TauCeti.dysonSeriesLeft_add_natCast_mul_apply_of_eq_smul`: more generally, if the initial
   value lies in the `ε`-eigenspace of `Γ d ^ n`, the solution is twisted by `ε` along `n d`.
+* `TauCeti.dysonSeriesLeft_comp_const_add_apply_eq_self_iff_of_periodic`: the fixed vectors of
+  the return map of the translated path `s ↦ M (a + s)` are the images under `Γ a` of those of the
+  return map of `M`.
 * `TauCeti.apply_dysonSeriesLeft_apply_dysonSeriesLeft`: the propagator of a continuous path
   that is skew for a continuous bilinear map `B` preserves `B`.
 * `TauCeti.apply_dysonSeries_neg_apply`: the inverse of such a propagator is its adjoint for
@@ -717,6 +720,32 @@ theorem periodic_dysonSeriesLeft_apply_iff {M : ℝ → X →L[ℝ] X} (hM : Con
   refine ⟨fun h => by simpa [dysonSeriesLeft_zero] using h 0, fun h t => ?_⟩
   simpa using dysonSeriesLeft_add_natCast_mul_apply_of_eq_smul hM hper (n := 1) (ε := 1)
     (by simpa using h) t
+
+/-- The inverse propagator undoes the propagator: `Γ(t)⁻¹ (Γ t x) = x`, where
+`Γ = dysonSeriesLeft M` and `Γ(t)⁻¹ = dysonSeries (-M) t`. -/
+theorem dysonSeries_neg_apply_dysonSeriesLeft_apply {M : ℝ → X →L[ℝ] X} (hM : Continuous M)
+    (t : ℝ) (x : X) : dysonSeries (-M) t (dysonSeriesLeft M t x) = x := by
+  rw [← mul_apply_eq_comp, dysonSeries_neg_mul_dysonSeriesLeft hM, one_apply_eq_self]
+
+/-- The propagator undoes the inverse propagator: `Γ t (Γ(t)⁻¹ x) = x`, where
+`Γ = dysonSeriesLeft M` and `Γ(t)⁻¹ = dysonSeries (-M) t`. -/
+theorem dysonSeriesLeft_apply_dysonSeries_neg_apply {M : ℝ → X →L[ℝ] X} (hM : Continuous M)
+    (t : ℝ) (x : X) : dysonSeriesLeft M t (dysonSeries (-M) t x) = x := by
+  rw [← mul_apply_eq_comp, dysonSeriesLeft_mul_dysonSeries_neg hM, one_apply_eq_self]
+
+/-- **Fixed vectors of the return map of a translated periodic path.** For a continuous path `M`
+of period `d`, a vector `w` is fixed by the return map `Γₐ d` of the translated path
+`s ↦ M (a + s)` exactly when `Γ(a)⁻¹ w` is fixed by the return map `Γ d` of `M`, where
+`Γ = dysonSeriesLeft M` and `Γ(a)⁻¹ = dysonSeries (-M) a`. This is the conjugation
+`Γₐ d = Γ a * Γ d * Γ(a)⁻¹` (`TauCeti.dysonSeriesLeft_comp_const_add_of_periodic`) read on fixed
+vectors. -/
+theorem dysonSeriesLeft_comp_const_add_apply_eq_self_iff_of_periodic {M : ℝ → X →L[ℝ] X}
+    (hM : Continuous M) {d : ℝ} (hper : Function.Periodic M d) (a : ℝ) (w : X) :
+    dysonSeriesLeft (fun s => M (a + s)) d w = w ↔
+      dysonSeriesLeft M d (dysonSeries (-M) a w) = dysonSeries (-M) a w := by
+  rw [dysonSeriesLeft_comp_const_add_of_periodic hM hper, mul_apply_eq_comp, mul_apply_eq_comp]
+  refine ⟨fun h ↦ ?_, fun h ↦ by rw [h, dysonSeriesLeft_apply_dysonSeries_neg_apply hM]⟩
+  rw [← dysonSeries_neg_apply_dysonSeriesLeft_apply hM a (dysonSeriesLeft M d _), h]
 
 /-- **The propagator of a skew path preserves the bilinear form.** If `M` is a continuous path of
 bounded operators with `B (M r u) w + B u (M r w) = 0`, then the propagator of
