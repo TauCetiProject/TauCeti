@@ -15,6 +15,7 @@ public import TauCeti.AlgebraicTopology.SimplicialSet.Cochains.Basic
 public import TauCeti.AlgebraicTopology.SimplicialSet.TopAdj
 public import TauCeti.CategoryTheory.Subobject.Cokernel
 import TauCeti.Algebra.Homology.Embedding.ExtendSubobject
+import TauCeti.CategoryTheory.Subobject.FactorThru
 
 /-!
 # The cohomology spectral sequence of a filtered space
@@ -1320,20 +1321,16 @@ lemma filteredSpaceCohomologySpectralSequenceMap_comp_coefficientMap :
       ((singularCochainFiltration R k M X' (p - 1)).arrow ≫
         extendMap (TopCat.singularCochainComplexMap g) ComplexShape.embeddingUpNat ≫
           extendMap (((TopCat.toSSet.obj Y).chainComplex R).linearYonedaObjMap k φ)
-            ComplexShape.embeddingUpNat) := fun p ↦ by
-    rw [← Category.assoc, ← Subobject.factorThru_arrow _ _
-      (factors_singularCochainFiltration R k M g hg (p - 1)), Category.assoc]
-    exact Subobject.factors_of_factors_right _
+            ComplexShape.embeddingUpNat) := fun p ↦
+    Subobject.factors_comp_of_factors (factors_singularCochainFiltration R k M g hg (p - 1))
       (factors_singularCochainFiltration_linearYonedaObjMap R k φ (p - 1))
   have h₂ : ∀ p, (singularCochainFiltration R k M' X (p - 1)).Factors
       ((singularCochainFiltration R k M X' (p - 1)).arrow ≫
         extendMap (((TopCat.toSSet.obj Y').chainComplex R).linearYonedaObjMap k φ)
             ComplexShape.embeddingUpNat ≫
           extendMap (TopCat.singularCochainComplexMap g) ComplexShape.embeddingUpNat) :=
-    fun p ↦ by
-    rw [← Category.assoc, ← Subobject.factorThru_arrow _ _
-      (factors_singularCochainFiltration_linearYonedaObjMap R k φ (p - 1)), Category.assoc]
-    exact Subobject.factors_of_factors_right _
+    fun p ↦ Subobject.factors_comp_of_factors
+      (factors_singularCochainFiltration_linearYonedaObjMap R k φ (p - 1))
       (factors_singularCochainFiltration R k M' g hg (p - 1))
   rw [filteredSpaceCohomologySpectralSequenceMap, filteredSpaceCohomologySpectralSequenceMap,
     filteredSpaceCohomologySpectralSequenceCoefficientMap,
