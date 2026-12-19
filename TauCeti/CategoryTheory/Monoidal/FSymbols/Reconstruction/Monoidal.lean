@@ -5,403 +5,30 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.CategoryTheory.Monoidal.FSymbols.Model.Linear
+public import TauCeti.CategoryTheory.Monoidal.FSymbols.Reconstruction.Basic
 public import TauCeti.CategoryTheory.Monoidal.FSymbols.Extraction
+public import TauCeti.CategoryTheory.Monoidal.FSymbols.Model.Linear
 public import TauCeti.CategoryTheory.Monoidal.Linear
 
-public import TauCeti.CategoryTheory.Linear.FullyFaithful
-public import TauCeti.CategoryTheory.Monoidal.FSymbols.Model.Basic
-
 /-!
-# Monoidal reconstruction from a split simple family
+# Monoidal reconstruction from extracted fusion bases
 
-The category underlying an F-symbol model is linearly equivalent to any category with the
-corresponding split simple family. An object is realized as the biproduct of its basis vectors,
-and a matrix entry acts by the corresponding scalar endomorphism. The entry formulas give the
-linear functor's action on the summands used to build its tensor structure from fusion bases.
-
-For the actual extracted datum `φ.fSymbols hS`, the chosen fusion vectors define the unit and
-tensor comparison maps. `tensoratorIso` is invertible on arbitrary model objects, and the
-proved naturality, associativity, and two unit laws give `extractedCoreMonoidal` and
-`extractedMonoidal`. Associativity uses the existing extraction identity for the inverse
-F-matrix; no compatibility with an unrelated F-symbol datum is assumed.
-
-`extractedEquivalenceMonoidal` supplies the forward structure on the original linear
-equivalence. Mathlib's `Equivalence.inverseMonoidal` then gives its original inverse and
-unit/counit monoidal compatibilities. The native simple tensor bases consumed below are
-constructed in the existing `FSymbols.Tensor` module.
-
-We use Mathlib's `biproduct.map`, `biproduct.lift`, `biproduct.desc`, `biproduct.lift_desc`, and
-`biproductBiproductIso`. These give the same block decomposition as
-`CategoryTheory.HomOrthogonal.matrixDecompositionLinearEquiv`, while retaining the model's native
-basis types in arbitrary universes.
-
-The public coordinate equivalence is a `def`, characterized by its forward and inverse equations.
-These identify the realization of native matrices, while its component criterion determines
-equality by scalar entries.
-
-## References
-
-* A. Kitaev, *Anyons in an exactly solved model and beyond*, Ann. Physics 321 (2006),
-  Appendix E, §E.7.1, Definition E.17 and equation (257), for the graded model and multiplicity
-  spaces. See §E.7.3, Definition E.25, for the tensor functor.
+The chosen fusion vectors define the tensor and unit comparisons of the linear reconstruction
+functor from Reconstruction.Basic. The general tensorator is invertible and satisfies naturality
+and both unit laws. For the actual extracted datum, its associativity gives extractedMonoidal
+and the original linear equivalence's forward monoidal structure. Mathlib's
+Equivalence.inverseMonoidal supplies the original inverse and unit/counit compatibilities.
 -/
 
-public section
-
-noncomputable section
-
-open CategoryTheory CategoryTheory.Limits
-
-namespace TauCeti.FSymbols
-
-universe u v w z
-
-variable {ι : Type u} [Fintype ι] [DecidableEq ι]
-variable {R : Type v} [CommRing R] {N : FusionRules ι} (P : PreFSymbols R N)
-variable {C : Type w} [Category.{z} C] [Preadditive C] [Linear R C]
-variable [HasFiniteBiproducts C] (S : ι → C)
-
-namespace Reconstruction
-
-/-- Realize a model object by one copy of `S a` for every basis vector of grade `a`.
-This abbreviation retains the native basis carriers for the biproduct component API. -/
-private abbrev rawObj (X : Model P) : C := ⨁ fun a ↦ ⨁ fun _ : X.basis a ↦ S a
-
-/-- Realize a matrix morphism by its scalar entries on each grade. -/
-private def map {X Y : Model P} (f : X ⟶ Y) : rawObj P S X ⟶ rawObj P S Y :=
-  biproduct.map fun a ↦ biproduct.desc fun x ↦ biproduct.lift fun y ↦ f a x y • 𝟙 (S a)
-
-@[simp]
-private theorem map_id (X : Model P) : map P S (𝟙 X) = 𝟙 (rawObj P S X) := by
-  ext b y a x : 4
-  by_cases h : a = b
-  · subst b
-    by_cases hxy : x = y
-    · subst y
-      simp [rawObj, map, Category.assoc]
-    · simp [rawObj, map, Category.assoc, hxy]
-  · simp [rawObj, map, Category.assoc, h]
-
-@[simp]
-private theorem map_comp {X Y Z : Model P} (f : X ⟶ Y) (g : Y ⟶ Z) :
-    map P S (f ≫ g) = map P S f ≫ map P S g := by
-  ext b y a x : 4
-  by_cases h : a = b
-  · subst b
-    simp [rawObj, map, Category.assoc, Matrix.mul_apply, biproduct.lift_desc_assoc,
-      Linear.smul_comp, smul_smul, Finset.sum_smul, Preadditive.sum_comp]
-  · simp [rawObj, map, Category.assoc, h]
-
-/-- The realization functor from the F-symbol model to the category containing the family. -/
-def functor : Model P ⥤ C where
-  obj := rawObj P S
-  map := map P S
-  map_id := map_id P S
-  map_comp := map_comp P S
-
-/-- The inclusion of the copy of `S a` indexed by the basis vector `x`. -/
-def incl (X : Model P) (a : ι) (x : X.basis a) : S a ⟶ (functor P S).obj X :=
-  biproduct.ι (fun _ : X.basis a ↦ S a) x ≫
-    biproduct.ι (fun a ↦ ⨁ fun _ : X.basis a ↦ S a) a
-
-/-- The projection to the copy of `S a` indexed by the basis vector `x`. -/
-def proj (X : Model P) (a : ι) (x : X.basis a) : (functor P S).obj X ⟶ S a :=
-  biproduct.π (fun a ↦ ⨁ fun _ : X.basis a ↦ S a) a ≫
-    biproduct.π (fun _ : X.basis a ↦ S a) x
-
-/-- Maps between realized objects are determined by all their native matrix components. -/
-@[ext]
-theorem hom_ext {X Y : Model P}
-    {f g : (functor P S).obj X ⟶ (functor P S).obj Y}
-    (h : ∀ a b (x : X.basis a) (y : Y.basis b),
-      incl P S X a x ≫ f ≫ proj P S Y b y =
-        incl P S X a x ≫ g ≫ proj P S Y b y) : f = g := by
-  -- Expose the nested biproducts in the types of the maps before applying extensionality.
-  dsimp only [functor, rawObj] at f g
-  apply biproduct.hom_ext (f := fun b ↦ ⨁ fun _ : Y.basis b ↦ S b)
-  intro b
-  apply biproduct.hom_ext (f := fun _ : Y.basis b ↦ S b)
-  intro y
-  apply biproduct.hom_ext' (f := fun a ↦ ⨁ fun _ : X.basis a ↦ S a)
-  intro a
-  apply biproduct.hom_ext' (f := fun _ : X.basis a ↦ S a)
-  intro x
-  -- Expose the biproduct carriers in composition instances so associativity matches.
-  dsimp (config := { instances := true }) only [incl, proj, functor, rawObj] at h ⊢
-  simpa only [Category.assoc] using h a b x y
-
-private theorem hom_ext_of_entry {X Y : Model P}
-    {f g : (functor P S).obj X ⟶ (functor P S).obj Y}
-    (hoff : ∀ a b, a ≠ b → ∀ (x : X.basis a) (y : Y.basis b),
-      incl P S X a x ≫ f ≫ proj P S Y b y =
-        incl P S X a x ≫ g ≫ proj P S Y b y)
-    (h : ∀ a (x : X.basis a) (y : Y.basis a),
-      incl P S X a x ≫ f ≫ proj P S Y a y =
-        incl P S X a x ≫ g ≫ proj P S Y a y) : f = g := by
-  apply hom_ext P S
-  intro a b x y
-  by_cases hab : a = b
-  · subst b
-    exact h a x y
-  · exact hoff a b hab x y
-
-/-- The realized object is the iterated biproduct of the copies of `S a` in each grade. -/
-theorem functor_obj (X : Model P) :
-    (functor P S).obj X = ⨁ fun a ↦ ⨁ fun _ : X.basis a ↦ S a := (rfl)
-
-/-- Realization sends each matrix entry to its scalar endomorphism. -/
-@[reassoc (attr := simp)]
-theorem functor_map_entry {X Y : Model P} (f : X ⟶ Y) (a : ι)
-    (x : X.basis a) (y : Y.basis a) :
-    incl P S X a x ≫ (functor P S).map f ≫ proj P S Y a y =
-      f a x y • 𝟙 (S a) := by
-  simp [incl, proj, functor, map, Category.assoc]
-
-/-- Realization has zero components between distinct grades. -/
-@[reassoc (attr := simp)]
-theorem functor_map_entry_of_ne {X Y : Model P} (f : X ⟶ Y) {a b : ι}
-    (h : a ≠ b) (x : X.basis a) (y : Y.basis b) :
-    incl P S X a x ≫ (functor P S).map f ≫ proj P S Y b y = 0 := by
-  simp [incl, proj, functor, map, Category.assoc, h]
-
-/-- Inclusions and projections in a fixed grade are the coordinate Kronecker deltas. -/
-@[reassoc (attr := simp)]
-theorem incl_comp_proj (X : Model P) (a : ι) (x y : X.basis a) :
-    incl P S X a x ≫ proj P S X a y =
-      if x = y then 𝟙 (S a) else 0 := by
-  have h := functor_map_entry P S (𝟙 X) a x y
-  rw [(functor P S).map_id] at h
-  simpa only [Category.id_comp, Model.id_apply, Matrix.one_apply,
-    ite_smul, one_smul, zero_smul] using h
-
-/-- Inclusions and projections from distinct grades have zero composite. -/
-@[reassoc (attr := simp)]
-theorem incl_comp_proj_of_ne (X : Model P) {a b : ι} (h : a ≠ b)
-    (x : X.basis a) (y : X.basis b) :
-    incl P S X a x ≫ proj P S X b y = 0 := by
-  have h' := functor_map_entry_of_ne P S (𝟙 X) h x y
-  rw [(functor P S).map_id] at h'
-  simpa only [Category.id_comp] using h'
-
-/-- The native basis inclusions and projections resolve the identity of a realized object. -/
-@[simp]
-theorem sum_proj_comp_incl (X : Model P) :
-    ∑ a, ∑ x : X.basis a, proj P S X a x ≫ incl P S X a x =
-      𝟙 ((functor P S).obj X) := by
-  -- The additive structures in these sums depend on the realized object carriers.
-  dsimp (config := { instances := true }) only [incl, proj, functor, rawObj]
-  calc
-    _ = ∑ a, biproduct.π (fun a ↦ ⨁ fun _ : X.basis a ↦ S a) a ≫
-        (∑ x : X.basis a, biproduct.π (fun _ : X.basis a ↦ S a) x ≫
-          biproduct.ι (fun _ : X.basis a ↦ S a) x) ≫
-        biproduct.ι (fun a ↦ ⨁ fun _ : X.basis a ↦ S a) a := by
-      simp only [Preadditive.comp_sum, Preadditive.sum_comp, Category.assoc]
-    _ = _ := by simp
-
-/-- Realization acts on a basis inclusion by the corresponding row of its matrix. -/
-@[reassoc]
-theorem incl_comp_functor_map {X Y : Model P} (f : X ⟶ Y) (a : ι) (x : X.basis a) :
-    incl P S X a x ≫ (functor P S).map f =
-      ∑ y : Y.basis a, f a x y • incl P S Y a y := by
-  -- The additive structures in these sums depend on the realized object carriers.
-  dsimp (config := { instances := true }) only [incl, proj, functor, rawObj]
-  simp [map, biproduct.lift_eq, Category.assoc, Preadditive.sum_comp,
-    Linear.smul_comp]
-
-/-- Realization acts on a basis projection by the corresponding column of its matrix. -/
-@[reassoc]
-theorem functor_map_comp_proj {X Y : Model P} (f : X ⟶ Y) (a : ι) (y : Y.basis a) :
-    (functor P S).map f ≫ proj P S Y a y =
-      ∑ x : X.basis a, f a x y • proj P S X a x := by
-  -- The additive structures in these sums depend on the realized object carriers.
-  dsimp (config := { instances := true }) only [incl, proj, functor, rawObj]
-  simp [map, biproduct.desc_eq, Category.assoc, Preadditive.comp_sum,
-    Preadditive.sum_comp, Linear.comp_smul]
-
-instance : (functor P S).Additive where
-  map_add {X Y} f g := by
-    apply hom_ext_of_entry P S
-    · intro a b hab x y
-      simp [Preadditive.comp_add, Preadditive.add_comp, hab]
-    · intro a x y
-      simp [Preadditive.comp_add, Preadditive.add_comp, add_smul]
-
-instance : (functor P S).Linear R where
-  map_smul f r := by
-    apply hom_ext_of_entry P S
-    · intro a b hab x y
-      simp [Linear.comp_smul, Linear.smul_comp, hab]
-    · intro a x y
-      simp [Linear.comp_smul, Linear.smul_comp, smul_smul]
-
-/-- The realization of the model's simple object in grade `a` is `S a`. -/
-def simpleIso (a : ι) : (functor P S).obj (Model.simple P a) ≅ S a where
-  hom := proj P S (Model.simple P a) a default
-  inv := incl P S (Model.simple P a) a default
-  hom_inv_id := by
-    apply hom_ext P S
-    intro b c x y
-    obtain rfl := Model.eq_of_simple_basis x
-    obtain rfl := Model.eq_of_simple_basis y
-    simp [Category.assoc, Subsingleton.elim x default, Subsingleton.elim y default]
-  inv_hom_id := by
-    rw [incl_comp_proj]
-    exact ite_eq_left rfl
-
-@[simp]
-theorem simpleIso_hom (a : ι) :
-    (simpleIso P S a).hom = proj P S (Model.simple P a) a default := (rfl)
-
-@[simp]
-theorem simpleIso_inv (a : ι) :
-    (simpleIso P S a).inv = incl P S (Model.simple P a) a default := (rfl)
-
-variable (hEnd : ∀ a, Function.Bijective (algebraMap R (End (S a))))
-variable (hOrth : HomOrthogonal S)
-
-private def coordinates (X Y : Model P) :
-    ((functor P S).obj X ⟶ (functor P S).obj Y) → (X ⟶ Y) :=
-  fun g a x y ↦ homPairingOfBijective (hEnd a) _ (incl P S X a x) (g ≫ proj P S Y a y)
-
-private theorem coordinates_map {X Y : Model P} (f : X ⟶ Y) :
-    coordinates P S hEnd X Y ((functor P S).map f) = f := by
-  ext a x y
-  apply (homPairingOfBijective_eq_iff _ _ _).2
-  exact functor_map_entry P S f a x y
-
-include hOrth in
-private theorem map_coordinates {X Y : Model P} (g : (functor P S).obj X ⟶ (functor P S).obj Y) :
-    (functor P S).map (coordinates P S hEnd X Y g) = g := by
-  apply hom_ext_of_entry P S
-  · intro a b hab x y
-    rw [functor_map_entry_of_ne P S _ hab]
-    exact (hOrth.eq_zero hab _).symm
-  · intro a x y
-    rw [functor_map_entry]
-    exact homPairingOfBijective_smul_id _ _
-
-/-- Realization is fully faithful when the family has scalar endomorphisms and is orthogonal.
-The chosen preimage retains the model's native basis carriers. -/
-def fullyFaithful : (functor P S).FullyFaithful :=
-  { preimage := fun {X Y} g ↦ coordinates P S hEnd X Y g
-    map_preimage := fun {_ _} g ↦ map_coordinates P S hEnd hOrth g
-    preimage_map := fun {_ _} f ↦ coordinates_map P S hEnd f }
-
-/-- The native matrix coordinates of a morphism between realized objects, given by the inverse of
-`Functor.homLinearEquiv` on the caller's chosen basis carriers. Use the characteristic lemmas
-`functor_map_coordinatesLinearEquiv`, `coordinatesLinearEquiv_functor_map`,
-`coordinatesLinearEquiv_symm_apply`, and `coordinatesLinearEquiv_eq_iff` as its public API. -/
-def coordinatesLinearEquiv (X Y : Model P) :
-    ((functor P S).obj X ⟶ (functor P S).obj Y) ≃ₗ[R] (X ⟶ Y) :=
-  letI := (fullyFaithful P S hEnd hOrth).full
-  letI := (fullyFaithful P S hEnd hOrth).faithful
-  ((functor P S).homLinearEquiv R X Y).symm
-
-/-- Evaluate a native matrix coordinate by pairing the corresponding inclusion and projection. -/
-theorem coordinatesLinearEquiv_apply {X Y : Model P}
-    (g : (functor P S).obj X ⟶ (functor P S).obj Y) (a : ι)
-    (x : X.basis a) (y : Y.basis a) :
-    coordinatesLinearEquiv P S hEnd hOrth X Y g a x y =
-      homPairingOfBijective (hEnd a) _ (incl P S X a x) (g ≫ proj P S Y a y) := by
-  let := (fullyFaithful P S hEnd hOrth).full
-  symm
-  apply (homPairingOfBijective_eq_iff _ _ _).2
-  simpa only [coordinatesLinearEquiv, Functor.homLinearEquiv_symm_apply,
-    Functor.map_preimage] using
-    functor_map_entry P S ((functor P S).preimage g) a x y
-
-/-- An entry of the coordinate matrix is characterized by the corresponding scalar component. -/
-theorem coordinatesLinearEquiv_apply_smul_id {X Y : Model P}
-    (g : (functor P S).obj X ⟶ (functor P S).obj Y) (a : ι)
-    (x : X.basis a) (y : Y.basis a) :
-    coordinatesLinearEquiv P S hEnd hOrth X Y g a x y • 𝟙 (S a) =
-      incl P S X a x ≫ g ≫ proj P S Y a y := by
-  rw [coordinatesLinearEquiv_apply]
-  exact homPairingOfBijective_smul_id _ _
-
-/-- Mapping the native coordinates recovers the original morphism. -/
-@[simp]
-theorem functor_map_coordinatesLinearEquiv {X Y : Model P}
-    (g : (functor P S).obj X ⟶ (functor P S).obj Y) :
-    (functor P S).map (coordinatesLinearEquiv P S hEnd hOrth X Y g) = g := by
-  let := (fullyFaithful P S hEnd hOrth).full
-  let := (fullyFaithful P S hEnd hOrth).faithful
-  simpa only [coordinatesLinearEquiv, Functor.homLinearEquiv_apply] using
-    ((functor P S).homLinearEquiv R X Y).apply_symm_apply g
-
-/-- Coordinates of a realized model morphism recover that morphism. -/
-@[simp]
-theorem coordinatesLinearEquiv_functor_map {X Y : Model P} (f : X ⟶ Y) :
-    coordinatesLinearEquiv P S hEnd hOrth X Y ((functor P S).map f) = f := by
-  let := (fullyFaithful P S hEnd hOrth).full
-  let := (fullyFaithful P S hEnd hOrth).faithful
-  simpa only [coordinatesLinearEquiv, Functor.homLinearEquiv_apply] using
-    ((functor P S).homLinearEquiv R X Y).symm_apply_apply f
-
-/-- The inverse native coordinate equivalence realizes a matrix by the reconstruction functor. -/
-@[simp]
-theorem coordinatesLinearEquiv_symm_apply {X Y : Model P} (f : X ⟶ Y) :
-    (coordinatesLinearEquiv P S hEnd hOrth X Y).symm f = (functor P S).map f := by
-  apply (coordinatesLinearEquiv P S hEnd hOrth X Y).injective
-  simp only [LinearEquiv.apply_symm_apply, coordinatesLinearEquiv_functor_map]
-
-/-- Coordinates equal a model matrix exactly when all scalar components agree. -/
-theorem coordinatesLinearEquiv_eq_iff {X Y : Model P}
-    (g : (functor P S).obj X ⟶ (functor P S).obj Y) (f : X ⟶ Y) :
-    coordinatesLinearEquiv P S hEnd hOrth X Y g = f ↔
-      ∀ a (x : X.basis a) (y : Y.basis a),
-        incl P S X a x ≫ g ≫ proj P S Y a y = f a x y • 𝟙 (S a) := by
-  constructor
-  · rintro rfl a x y
-    exact (coordinatesLinearEquiv_apply_smul_id P S hEnd hOrth g a x y).symm
-  · intro h
-    ext a x y
-    rw [coordinatesLinearEquiv_apply]
-    apply (homPairingOfBijective_eq_iff _ _ _).2
-    exact h a x y
-
-variable (hS : IsSplitSimpleFamily R S)
-
-include hS in
-private theorem essSurj : (functor P S).EssSurj where
-  mem_essImage Y := by
-    classical
-    obtain ⟨κ, _, f, ⟨e⟩⟩ := hS.exists_iso_biproduct Y
-    let X : Model P := ⟨fun a ↦ ULift.{u} {k : κ // f k = a}⟩
-    let t : (Σ a, X.basis a) ≃ κ :=
-      (Equiv.sigmaCongrRight fun _ ↦ Equiv.ulift).trans (Equiv.sigmaFiberEquiv f)
-    refine ⟨X, ⟨?_ ≪≫ e.symm⟩⟩
-    exact biproductBiproductIso X.basis (fun a _ ↦ S a) ≪≫
-      biproduct.whiskerEquiv t (fun p ↦ eqToIso (congrArg S p.2.down.property))
-
-/-- The `R`-linear equivalence realizing the F-symbol model in a category with a split simple
-family. Its underlying functor sends each basis vector in grade `a` to a copy of `S a`. -/
-def equivalence : Model P ≌ C := by
-  letI := (fullyFaithful P S hS.bijective_algebraMap hS.homOrthogonal).full
-  letI := (fullyFaithful P S hS.bijective_algebraMap hS.homOrthogonal).faithful
-  letI := essSurj P S hS
-  letI : (functor P S).IsEquivalence := {}
-  exact (functor P S).asEquivalence
-
-@[simp]
-theorem equivalence_functor : (equivalence P S hS).functor = functor P S := (rfl)
-
-instance : (equivalence P S hS).functor.Linear R := by
-  rw [equivalence_functor]
-  infer_instance
-
-end Reconstruction
-
-end TauCeti.FSymbols
-
 /-!
-# Canonical tensor and unit comparison on simple pairs
+# Canonical tensor and unit comparisons
 
-The simple-pair tensorator is the sum of chosen fusion vectors followed by native model
-inclusions. Its comparison with the actual functor matrix action realizes every standard channel.
-The unit comparison uses the actual model unit and simple-object identifications. These
-comparisons do not assume a monoidal-functor instance or an independent basis compatibility.
+The general tensorator on arbitrary model objects is the sum of chosen fusion vectors followed
+by native model inclusions. Its inclusion formula `tensorator_incl` identifies each pair of model
+summands with those fusion vectors. On simple pairs, comparison with the actual functor matrix
+realizes every standard channel. The unit comparison uses the actual model unit and simple-object
+identifications. These comparisons do not assume a monoidal-functor instance or an independent
+basis compatibility.
 -/
 
 public section
@@ -433,17 +60,52 @@ theorem tensorator_incl (X Y : Model P) (a b : ι) (x : X.basis a) (y : Y.basis 
         incl P S (Model.tensorObj X Y) c ⟨a, b, x, y, i⟩ := by
   classical
   simp only [tensorator, Preadditive.comp_sum, ← Category.assoc, tensorHom_comp_tensorHom]
-  -- The realized carrier is the nested biproduct; expose its additive instances so the
-  -- biproduct Kronecker formulas simplify the four independent projection indices together.
-  dsimp (config := { instances := true }) only [incl, proj, functor, rawObj]
-  simp only [Category.assoc, biproduct.ι_π, biproduct.ι_π_assoc, comp_dite, dite_comp,
-    tensor_dite, dite_tensor, comp_zero, zero_comp,
-    MonoidalPreadditive.zero_tensor, MonoidalPreadditive.tensor_zero,
-    Finset.sum_dite_irrel, Finset.sum_dite_eq,
-    Finset.mem_univ, ite_true, eqToHom_refl, Category.id_comp,
-    Finset.sum_const_zero]
-  simp only [tensorHom_id, id_whiskerRight, Category.id_comp]
+  rw [Finset.sum_eq_single a]
+  · rw [Finset.sum_eq_single x]
+    · rw [Finset.sum_eq_single b]
+      · rw [Finset.sum_eq_single y]
+        · simp only [incl_comp_proj, ite_true, tensorHom_id, id_whiskerRight, Category.id_comp]
+        · intro y' _ hne
+          simp only [incl_comp_proj, ite_eq_right (Ne.symm hne),
+            MonoidalPreadditive.tensor_zero, zero_comp, Finset.sum_const_zero]
+        · simp
+      · intro b' _ hne
+        simp only [incl_comp_proj_of_ne P S Y (Ne.symm hne),
+          MonoidalPreadditive.tensor_zero, zero_comp, Finset.sum_const_zero]
+      · simp
+    · intro x' _ hne
+      simp only [incl_comp_proj, ite_eq_right (Ne.symm hne),
+        MonoidalPreadditive.zero_tensor, zero_comp, Finset.sum_const_zero]
+    · simp
+  · intro a' _ hne
+    simp only [incl_comp_proj_of_ne P S X (Ne.symm hne),
+      MonoidalPreadditive.zero_tensor, zero_comp, Finset.sum_const_zero]
+  · simp
 
+omit [MonoidalPreadditive C] in
+/-- A simple pair has one basis vector in each of its two supported grades. -/
+private theorem tensorator_simple_pair (a b : ι) :
+    tensorator P S φ (Model.simple P a) (Model.simple P b) =
+      ∑ c, ∑ i : Fin (N.N a b c),
+        (proj P S (Model.simple P a) a default ⊗ₘ
+          proj P S (Model.simple P b) b default) ≫ φ.basis a b c i ≫
+            incl P S (Model.tensorObj (Model.simple P a) (Model.simple P b)) c
+              ⟨a, b, default, default, i⟩ := by
+  classical
+  rw [tensorator, Finset.sum_eq_single a]
+  · simp only [Fintype.sum_unique]
+    rw [Finset.sum_eq_single b]
+    · simp only [Fintype.sum_unique]
+    · intro b' _ hne
+      let := Model.isEmpty_simple_basis (P := P) hne
+      simp
+    · simp
+  · intro a' _ hne
+    let := Model.isEmpty_simple_basis (P := P) hne
+    simp
+  · simp
+
+omit [MonoidalPreadditive C] in
 /-- The native matrix action of reconstruction sends each chosen channel to its fusion vector. -/
 theorem tensorator_comp_simpleTensorBasis (a b c : ι) (i : Fin (N.N a b c)) :
     tensorator P S φ (Model.simple P a) (Model.simple P b) ≫
@@ -453,7 +115,10 @@ theorem tensorator_comp_simpleTensorBasis (a b c : ι) (i : Fin (N.N a b c)) :
   apply (cancel_epi ((simpleIso P S a).inv ⊗ₘ (simpleIso P S b).inv)).1
   simp only [← Category.assoc, tensorHom_comp_tensorHom, Iso.inv_hom_id,
     tensorHom_id, id_whiskerRight, Category.id_comp]
-  rw [simpleIso_inv, simpleIso_inv, tensorator_incl]
+  rw [tensorator_simple_pair]
+  simp only [Preadditive.comp_sum, ← Category.assoc, simpleIso_inv,
+    tensorHom_comp_tensorHom, incl_comp_proj, ite_true, tensorHom_id,
+    id_whiskerRight, Category.id_comp]
   simp only [Preadditive.sum_comp, Category.assoc, simpleIso_hom]
   have hentry (j : Fin (N.N a b c)) :
       incl P S (Model.tensorObj (Model.simple P a) (Model.simple P b)) c
@@ -486,6 +151,7 @@ theorem tensorator_comp_simpleTensorBasis (a b c : ι) (i : Fin (N.N a b c)) :
 def unitComparisonIso : 𝟙_ C ≅ (functor P S).obj (𝟙_ (Model P)) :=
   φ.unitIso ≪≫ (simpleIso P S N.unit).symm
 
+omit [MonoidalPreadditive C] in
 /-- The left normalized channel compares the actual model and family unitors. -/
 theorem tensorator_simple_unitLeft (a : ι) :
     tensorator P S φ (Model.simple P N.unit) (Model.simple P a) ≫
@@ -496,6 +162,7 @@ theorem tensorator_simple_unitLeft (a : ι) :
   rw [← Model.simpleTensorBasis_unitLeft (P := P) a, tensorator_comp_simpleTensorBasis,
     φ.basis_unitLeft]
 
+omit [MonoidalPreadditive C] in
 /-- The right normalized channel compares the actual model and family unitors. -/
 theorem tensorator_simple_unitRight (a : ι) :
     tensorator P S φ (Model.simple P a) (Model.simple P N.unit) ≫
@@ -558,8 +225,6 @@ def tensoratorSimpleHomEquiv (a b c : ι) :
     ((φ.basis a b c).map (Linear.homCongr R
       (tensorIso (simpleIso P S a) (simpleIso P S b)).symm (Iso.refl _))).repr.symm
 
-variable [MonoidalPreadditive C]
-
 /-- The coordinate identification is precomposition by the actual canonical tensorator. -/
 theorem tensoratorSimpleHomEquiv_apply (a b c : ι)
     (g : (functor P S).obj (Model.tensorObj (Model.simple P a) (Model.simple P b)) ⟶ S c) :
@@ -614,22 +279,30 @@ theorem isIso_tensorator_simple (a b : ι) : IsIso (tensorator P S φ
   exact ⟨g, hleft, hright⟩
 
 /-- The canonical simple-pair comparison with its two-sided inverse. -/
-@[expose, simps! hom]
 def tensoratorSimpleIso (a b : ι) :
     (functor P S).obj (Model.simple P a) ⊗ (functor P S).obj (Model.simple P b) ≅
       (functor P S).obj (Model.tensorObj (Model.simple P a) (Model.simple P b)) := by
   letI := isIso_tensorator_simple P S φ hS a b
   exact asIso (tensorator P S φ (Model.simple P a) (Model.simple P b))
 
+/-- The canonical simple-pair comparison has the actual general tensorator as its hom. -/
+@[simp]
+theorem tensoratorSimpleIso_hom (a b : ι) :
+    (tensoratorSimpleIso P S φ hS a b).hom =
+      tensorator P S φ (Model.simple P a) (Model.simple P b) := by
+  let := isIso_tensorator_simple P S φ hS a b
+  change (asIso (tensorator P S φ (Model.simple P a) (Model.simple P b))).hom = _
+  exact asIso_hom _
+
 end TauCeti.FSymbols.Reconstruction
 
 /-!
-# Tensor comparison on arbitrary model objects
+# Tensor-map extensionality and naturality
 
-The general tensorator uses the actual realized-object projections and native
-tensor inclusions. Its inclusion formula identifies each pair of model summands
-with the corresponding chosen fusion vectors. This supplies the component API
-for proving naturality and invertibility on arbitrary objects.
+The inclusion extensionality lemmas `mapped_incl_hom_ext` and `tensor_hom_ext` determine maps from
+realized model objects and their tensor products. The formula `incl_comp_functor_map_tensorHom`
+computes the entry action of a mapped model tensor morphism. These results prove
+`tensorator_naturality` on arbitrary model objects.
 -/
 
 public section
@@ -992,29 +665,17 @@ variable {ι : Type u} [Fintype ι] [DecidableEq ι]
   {C : Type w} [Category.{z} C] [Preadditive C] [Linear R C]
   [HasFiniteBiproducts C] [MonoidalCategory C]
   (S : ι → C) (φ : FusionBasis R S N)
-end TauCeti.FSymbols.Reconstruction
-
-public section
-noncomputable section
-open CategoryTheory CategoryTheory.Limits CategoryTheory.MonoidalCategory
-open scoped MonoidalCategory
-namespace TauCeti.FSymbols.Reconstruction
-universe u v w z
-variable {ι : Type u} [Fintype ι] [DecidableEq ι]
-  {R : Type v} [CommRing R] {N : FusionRules ι} (P : PreFSymbols R N)
-  {C : Type w} [Category.{z} C] [Preadditive C] [Linear R C]
-  [HasFiniteBiproducts C] [MonoidalCategory C]
-  (S : ι → C) (φ : FusionBasis R S N)
 /-- The unit comparison realizes the chosen simple-family unit isomorphism. -/
 @[reassoc]
-theorem unitComparison_comp_simpleIso :
+theorem unitComparisonIso_hom_comp_simpleIso_hom :
     (unitComparisonIso P S φ).hom ≫ (simpleIso P S N.unit).hom = φ.unitIso.hom := by
   simp only [unitComparisonIso, Iso.trans_hom, Iso.symm_hom,
     Category.assoc, Iso.inv_hom_id, Category.comp_id]
 variable [MonoidalPreadditive C]
 
+omit [MonoidalPreadditive C] in
 /-- The actual left unit axiom on a simple model object. -/
-@[reassoc (attr := simp)]
+@[reassoc]
 theorem tensorator_simple_left_unitality (a : ι) :
     ((unitComparisonIso P S φ).hom ▷ (functor P S).obj (Model.simple P a)) ≫
       tensorator P S φ (Model.simple P N.unit) (Model.simple P a) ≫
@@ -1024,12 +685,13 @@ theorem tensorator_simple_left_unitality (a : ι) :
   simp only [Category.assoc]
   rw [tensorator_simple_unitLeft]
   simp only [tensorHom_def, Category.assoc]
-  rw [← comp_whiskerRight_assoc, unitComparison_comp_simpleIso,
+  rw [← comp_whiskerRight_assoc, unitComparisonIso_hom_comp_simpleIso_hom,
     ← whisker_exchange_assoc, ← comp_whiskerRight_assoc, Iso.hom_inv_id]
   simpa only [id_whiskerRight, Category.id_comp] using
     (leftUnitor_naturality (simpleIso P S a).hom)
+omit [MonoidalPreadditive C] in
 /-- The actual right unit axiom on a simple model object. -/
-@[reassoc (attr := simp)]
+@[reassoc]
 theorem tensorator_simple_right_unitality (a : ι) :
     ((functor P S).obj (Model.simple P a) ◁ (unitComparisonIso P S φ).hom) ≫
       tensorator P S φ (Model.simple P a) (Model.simple P N.unit) ≫
@@ -1046,7 +708,7 @@ theorem tensorator_simple_right_unitality (a : ι) :
         ((simpleIso P S a).hom ▷ (functor P S).obj (Model.simple P N.unit)) =
       ((simpleIso P S a).hom ▷ 𝟙_ C) ≫ (S a ◁ (unitComparisonIso P S φ).hom) from
         whisker_exchange (simpleIso P S a).hom ((unitComparisonIso P S φ).hom)),
-    Category.assoc, ← whiskerLeft_comp_assoc, unitComparison_comp_simpleIso,
+    Category.assoc, ← whiskerLeft_comp_assoc, unitComparisonIso_hom_comp_simpleIso_hom,
     ← whiskerLeft_comp_assoc, Iso.hom_inv_id]
   simpa only [whiskerLeft_id, Category.id_comp] using
     (rightUnitor_naturality (simpleIso P S a).hom)
