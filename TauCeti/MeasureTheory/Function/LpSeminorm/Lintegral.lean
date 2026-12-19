@@ -32,8 +32,9 @@ bound `‖k x‖ ^ q ≤ t ^ (q - p) ‖f x‖ ^ p` with `t = ‖f‖_p` integra
 divides the seminorm by `c`: `eLpNorm (‖f‖ₑ / c) p μ = eLpNorm f p μ / c`
 (`MeasureTheory.eLpNorm_enorm_div_const`).
 
-For `0 < p ≤ q < ∞`, the same identification turns a comparison `‖f‖_q ≤ K ‖f‖_p` of seminorms
-into the inequality `∫⁻ ‖f‖ₑ ^ q ≤ K ^ q (∫⁻ ‖f‖ₑ ^ p) ^ (q / p)` between lintegrals of powers
+For finite nonzero exponents `p` and `q`, the same identification turns a comparison
+`‖f‖_q ≤ K ‖f‖_p` of seminorms into the inequality
+`∫⁻ ‖f‖ₑ ^ q ≤ K ^ q (∫⁻ ‖f‖ₑ ^ p) ^ (q / p)` between lintegrals of powers
 (`MeasureTheory.eLpNorm_le_mul_eLpNorm_iff_lintegral_rpow`).
 
 Consequently a function in `Lᵖ` for `p ≠ 0` is finite almost everywhere
@@ -227,17 +228,17 @@ theorem eLpNorm_le_liminf_of_ae_le_liminf {p : ℝ≥0∞} {h : ℕ → α → �
   · exact le_iInf fun k ↦ le_iInf fun hbk ↦
       iInf_le_of_le k (iInf_le_of_le (hab.trans hbk) le_rfl)
 
-/-- For `0 < p ≤ q < ∞`, the comparison `‖f‖_q ≤ K ‖f‖_p` of extended `Lᵖ` seminorms is the
-inequality `∫⁻ ‖f‖ₑ ^ q ≤ K ^ q (∫⁻ ‖f‖ₑ ^ p) ^ (q / p)` between lintegrals of powers. -/
+/-- For finite nonzero exponents `p` and `q`, the comparison `‖f‖_q ≤ K ‖f‖_p` of extended `Lᵖ`
+seminorms is the inequality `∫⁻ ‖f‖ₑ ^ q ≤ K ^ q (∫⁻ ‖f‖ₑ ^ p) ^ (q / p)` between lintegrals of
+powers. -/
 theorem eLpNorm_le_mul_eLpNorm_iff_lintegral_rpow {f : α → ε} (hf : AEStronglyMeasurable f μ)
-    {p q : ℝ≥0∞} (hp : 0 < p) (hpq : p ≤ q) (hq : q ≠ ∞) (K : ℝ≥0∞) :
+    {p q : ℝ≥0∞} (hp0 : p ≠ 0) (hp : p ≠ ∞) (hq0 : q ≠ 0) (hq : q ≠ ∞) (K : ℝ≥0∞) :
     eLpNorm f q μ ≤ K * eLpNorm f p μ ↔
       ∫⁻ a, ‖f a‖ₑ ^ q.toReal ∂μ ≤
         K ^ q.toReal * (∫⁻ a, ‖f a‖ₑ ^ p.toReal ∂μ) ^ (q.toReal / p.toReal) := by
-  have hp' : p ≠ ∞ := ne_top_of_le_ne_top hq hpq
-  have hr : 0 < q.toReal := ENNReal.toReal_pos (hp.trans_le hpq).ne' hq
-  rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal hp.ne' hp' hf,
-    eLpNorm_eq_lintegral_rpow_eNorm_toReal (hp.trans_le hpq).ne' hq hf, one_div, one_div,
+  have hr : 0 < q.toReal := ENNReal.toReal_pos hq0 hq
+  rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal hp0 hp hf,
+    eLpNorm_eq_lintegral_rpow_eNorm_toReal hq0 hq hf, one_div, one_div,
     ENNReal.rpow_inv_le_iff hr, ENNReal.mul_rpow_of_nonneg _ _ hr.le, ← ENNReal.rpow_mul,
     inv_mul_eq_div]
 

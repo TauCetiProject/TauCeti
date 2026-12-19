@@ -91,7 +91,8 @@ theorem MomentBound.eLpNorm_sum_smul_le [SigmaFinite ν] {E : Type*} [Seminormed
   have hT : MeasurePreserving T (Measure.pi fun _ ↦ ν) (Measure.pi fun _ ↦ ν) :=
     measurePreserving_arrowCongr' _ _ e (MeasurableEquiv.refl 𝕜) fun _ ↦ MeasurePreserving.id ν
   -- `T` moves the coordinates along `e`.
-  have hT_apply (z : ι → 𝕜) (j : Fin (Fintype.card ι)) : T z j = z (e.symm j) := rfl
+  have hT_apply (z : ι → 𝕜) (j : Fin (Fintype.card ι)) : T z j = z (e.symm j) := by
+    simp [T, MeasurableEquiv.arrowCongr', Equiv.arrowCongr']
   have heq (r : ℝ≥0∞) : eLpNorm (fun z : ι → 𝕜 ↦ ∑ i, z i • x i) r (Measure.pi fun _ ↦ ν) =
       eLpNorm (fun w : Fin (Fintype.card ι) → 𝕜 ↦ ∑ j, w j • x (e.symm j)) r
         (Measure.pi fun _ ↦ ν) := by

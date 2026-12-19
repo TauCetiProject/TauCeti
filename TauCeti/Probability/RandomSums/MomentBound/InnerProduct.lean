@@ -58,7 +58,8 @@ private theorem eLpNorm_sum_smul_le_of_forall_scalar_euclidean
   classical
   have hp' : p ≠ ∞ := ne_top_of_le_ne_top hq hpq
   have hs : 0 < p.toReal := ENNReal.toReal_pos hp.ne' hp'
-  have hr : 0 < q.toReal := ENNReal.toReal_pos (hp.trans_le hpq).ne' hq
+  have hq0 : q ≠ 0 := (hp.trans_le hpq).ne'
+  have hr : 0 < q.toReal := ENNReal.toReal_pos hq0 hq
   have hS : Continuous fun z : ι → 𝕜 ↦ ∑ i, z i • y i := by fun_prop
   rcases isEmpty_or_nonempty κ with hκ | ⟨⟨k⟩⟩
   · have hS0 : (fun z : ι → 𝕜 ↦ ∑ i, z i • y i) = 0 := funext fun z ↦ Subsingleton.elim _ _
@@ -74,7 +75,8 @@ private theorem eLpNorm_sum_smul_le_of_forall_scalar_euclidean
   have hctop := (Probability.lintegral_eNorm_inner_rpow_stdGaussian_lt_top (𝕜 := 𝕜) e hr.le).ne
   have hF : Measurable fun w : EuclideanSpace 𝕜 κ × (ι → 𝕜) ↦ ‖⟪w.1, ∑ i, w.2 i • y i⟫_𝕜‖ₑ :=
     by fun_prop
-  refine (eLpNorm_le_mul_eLpNorm_iff_lintegral_rpow hS.aestronglyMeasurable hp hpq hq K).2
+  refine (eLpNorm_le_mul_eLpNorm_iff_lintegral_rpow hS.aestronglyMeasurable hp.ne' hp' hq0 hq
+    K).2
     (lintegral_rpow_le_of_lintegral_rpow_eq_mul hF hs (ENNReal.toReal_mono hq hpq) hc0 hctop
       (fun z ↦ Probability.lintegral_eNorm_inner_rpow_stdGaussian he _ _) fun g ↦ ?_)
   -- For fixed `g`, the test function is the norm of the scalar sum `∑ i, z i • ⟪g, y i⟫`.
@@ -82,7 +84,7 @@ private theorem eLpNorm_sum_smul_le_of_forall_scalar_euclidean
     simp [inner_sum, inner_smul_right]
   simpa only [hinner] using (eLpNorm_le_mul_eLpNorm_iff_lintegral_rpow
     (by fun_prop : Continuous fun z : ι → 𝕜 ↦ ∑ i, z i • ⟪g, y i⟫_𝕜).aestronglyMeasurable
-    hp hpq hq K).1 (hK _)
+    hp.ne' hp' hq0 hq K).1 (hK _)
 
 /-- In an inner-product space, a moment comparison for random sums under the product measure
 `Measure.pi (fun _ ↦ ν)` that holds for every scalar family indexed by `ι` holds for every family
