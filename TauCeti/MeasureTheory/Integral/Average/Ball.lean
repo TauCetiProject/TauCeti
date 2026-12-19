@@ -129,6 +129,13 @@ theorem ballMean_le_coe_setAverage_of_ae_le {g : E → ℝ} (hg : IntegrableOn g
       filter_upwards [h, ae_restrict_mem measurableSet_ball] with y hy hyB
       exact EReal.coe_le_coe_iff.1 ((hφ y (ball_subset_closedBall hyB)).trans hy)
 
+/-- The ball mean of a real constant over a ball of positive radius is that constant. -/
+@[simp]
+theorem ballMean_const [μ.IsOpenPosMeasure] (c : ℝ) (hr : 0 < r) :
+    ballMean (fun _ ↦ (c : EReal)) x r μ = c := by
+  rw [continuousOn_const.ballMean_coe_eq_setAverage,
+    setAverage_const (measure_ball_pos μ x hr).ne' measure_ball_lt_top.ne]
+
 /-- Subtracting continuous real data translates the extended mean by the ordinary average.
 This applies even when the extended mean is infinite. -/
 theorem _root_.ContinuousOn.ballMean_sub_coe {f : E → ℝ} (hf : ContinuousOn f (closedBall x r)) :
