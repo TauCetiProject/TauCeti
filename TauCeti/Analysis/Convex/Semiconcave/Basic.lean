@@ -9,10 +9,15 @@ public import Mathlib.Analysis.Calculus.FDeriv.Defs
 public import Mathlib.Analysis.Convex.Strong.Basic
 public import Mathlib.Analysis.InnerProductSpace.Defs
 public import Mathlib.Topology.MetricSpace.HausdorffDistance
+public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
+public import Mathlib.Topology.EMetricSpace.Lipschitz
 public import Mathlib.Topology.Semicontinuity.Basic
+import Mathlib.Analysis.Calculus.ContDiff.RCLike
 import Mathlib.Analysis.Calculus.Deriv.Abs
+import Mathlib.Analysis.Convex.Continuous
 import Mathlib.Analysis.Convex.Strong.InnerProductSpace
 import Mathlib.Analysis.InnerProductSpace.Basic
+import Mathlib.Analysis.InnerProductSpace.Calculus
 import Mathlib.Analysis.Normed.Module.RCLike.Real
 import TauCeti.Analysis.Convex.Midpoint.Basic
 import TauCeti.Analysis.Convex.Strong
@@ -43,13 +48,15 @@ that `-(u - C / 2 ‖·‖ ^ 2)` is midpoint convex, which Jensen's theorem
   with constant `2`.
 * `TauCeti.strongConcaveOn_univ_norm_sq_iff`: `‖x‖ ^ 2` is semiconcave with constant `C` exactly
   when `2 ≤ C`.
+* `StrongConcaveOn.locallyLipschitzOn_interior`, `StrongConcaveOn.locallyLipschitzOn`: in finite
+  dimension, a semiconcave function is locally Lipschitz on the interior of its domain.
 * `TauCeti.strongConcaveOn_univ_min_neg_add_sq` and `TauCeti.not_differentiableAt_min_neg_add_sq`:
   on `ℝ`, `min x (-x) + x ^ 2` is semiconcave with constant `2` and not differentiable at `0`.
 
 Algebraic closure properties (sums, nonnegative multiples, pointwise infima) and the second-order
 criterion for twice differentiable functions are in `TauCeti.Analysis.Convex.Strong`.
-The Fréchet superdifferential of a semiconcave function, its local Lipschitz continuity and
-Alexandrov's theorem for it are in `TauCeti.Analysis.Convex.Semiconcave.Superdifferential`.
+The Fréchet superdifferential of a semiconcave function, its differentiability and Alexandrov's
+theorem for it are in `TauCeti.Analysis.Convex.Semiconcave.Superdifferential`.
 
 ## References
 
@@ -218,6 +225,28 @@ theorem strongConcaveOn_univ_norm_sq_iff [Nontrivial E] :
   · simpa using (strongConcaveOn_univ_norm_sub_sq (0 : E)).mono h
 
 end InnerProductSpace
+
+section FiniteDimensional
+
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+  {s : Set E} {u : E → ℝ} {m : ℝ}
+
+/-- A function with `StrongConcaveOn s m u` on a finite-dimensional real inner product space is
+locally Lipschitz on the interior of `s`. -/
+theorem _root_.StrongConcaveOn.locallyLipschitzOn_interior (hu : StrongConcaveOn s m u) :
+    LocallyLipschitzOn (interior s) u := by
+  have hv := (strongConcaveOn_iff_convex.1 hu).locallyLipschitzOn_interior
+  have hq : LocallyLipschitzOn (interior s) fun y : E ↦ m / 2 * ‖y‖ ^ 2 :=
+    (contDiff_const.mul (contDiff_norm_sq ℝ)).locallyLipschitz.locallyLipschitzOn
+  simpa using hv.sub hq
+
+/-- A function with `StrongConcaveOn s m u` on an open subset `s` of a finite-dimensional real
+inner product space is locally Lipschitz on `s`. -/
+theorem _root_.StrongConcaveOn.locallyLipschitzOn (hu : StrongConcaveOn s m u) (hs : IsOpen s) :
+    LocallyLipschitzOn s u := by
+  simpa [hs.interior_eq] using hu.locallyLipschitzOn_interior
+
+end FiniteDimensional
 
 /-- On `ℝ`, `min x (-x) + x ^ 2` is semiconcave with constant `2`: it is the sum of the concave
 function `-|x|` and of `x ^ 2`. It is not differentiable at `0`
