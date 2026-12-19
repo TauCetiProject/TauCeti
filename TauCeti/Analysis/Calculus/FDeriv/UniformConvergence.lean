@@ -1,13 +1,16 @@
 /-
 Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Axel Delaval, Zhiyuan Zhang, Leheng Chen
+Authors: Axel Delaval, Zhiyuan Zhang, Leheng Chen, The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.Analysis.Calculus.FDeriv.Comp
 public import Mathlib.Analysis.Calculus.FDeriv.Congr
+public import Mathlib.Topology.UniformSpace.LocallyUniformConvergence
 public import Mathlib.Topology.UniformSpace.UniformConvergence
+import Mathlib.Analysis.Normed.Group.Bounded
 
 /-!
 # Uniform derivative convergence after composition
@@ -15,6 +18,11 @@ public import Mathlib.Topology.UniformSpace.UniformConvergence
 Uniform derivative convergence remains uniform after composition with a fixed differentiable
 map whose derivative is bounded on the set in question. A right inverse gives the identity
 as limiting derivative. No completeness is required.
+
+Consequently, if maps `w k` converge to `u` in `C¹` locally uniformly on an open set `U`, then
+their compositions with a `C¹` map `φ` converge in `C¹` uniformly on every compact set `K` that
+`φ` sends into `U`
+(`TendstoLocallyUniformlyOn.eventually_forall_norm_comp_sub_add_norm_sub_le`).
 
 ## References
 
@@ -74,3 +82,37 @@ theorem TendstoUniformlyOn.fderiv_comp_of_rightInverse
   refine (h.fderiv_comp hg hs hB).congr_right fun x hx ↦ ?_
   dsimp only
   rw [← _root_.fderiv_comp x (hf x hx) (hg x hx), (hfg x hx).fderiv_eq, fderiv_id]
+
+/-- **`C¹` convergence read in a chart.** If `w k → u` in `C¹` locally uniformly on an open set
+`U`, then for a `C¹` map `φ` sending a compact set `K` into `U`, `w k ∘ φ → u ∘ φ` in `C¹`
+uniformly on `K`: eventually the values and the derivatives are together within `ε` on `K`. -/
+theorem TendstoLocallyUniformlyOn.eventually_forall_norm_comp_sub_add_norm_sub_le
+    {𝕜 E F G ι : Type*} [NontriviallyNormedField 𝕜]
+    [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedAddCommGroup F] [NormedSpace 𝕜 F]
+    [NormedAddCommGroup G] [NormedSpace 𝕜 G] {l : Filter ι} {U : Set F} {w : ι → F → G}
+    {u : F → G} (hwu : TendstoLocallyUniformlyOn w u l U)
+    (hdwu : TendstoLocallyUniformlyOn (fun k ↦ fderiv 𝕜 (w k)) (fderiv 𝕜 u) l U)
+    (hU : IsOpen U) (hu : DifferentiableOn 𝕜 u U) (hw : ∀ k, DifferentiableOn 𝕜 (w k) U)
+    {φ : E → F} (hφ : ContDiff 𝕜 1 φ) {K : Set E} (hK : IsCompact K) (hKU : MapsTo φ K U)
+    {ε : ℝ} (hε : 0 < ε) :
+    ∀ᶠ k in l, ∀ x ∈ K, ‖(w k ∘ φ) x - (u ∘ φ) x‖ +
+      ‖fderiv 𝕜 (w k ∘ φ) x - fderiv 𝕜 (u ∘ φ) x‖ ≤ ε := by
+  have hφK : IsCompact (φ '' K) := hK.image hφ.continuous
+  have hd {f : F → G} (hf : DifferentiableOn 𝕜 f U) {x : E} (hx : x ∈ K) :
+      DifferentiableAt 𝕜 f (φ x) :=
+    hf.differentiableAt (hU.mem_nhds (hKU hx))
+  have hdφ (x : E) (_ : x ∈ K) : DifferentiableAt 𝕜 φ x := hφ.differentiable one_ne_zero x
+  obtain ⟨M, hM⟩ := hK.exists_bound_of_continuousOn
+    (hφ.continuous_fderiv one_ne_zero).continuousOn
+  have hD := ((tendstoLocallyUniformlyOn_iff_tendstoUniformlyOn_of_compact hφK).1
+    (hdwu.mono hKU.image_subset)).fderiv_comp hdφ (.of_forall fun k _ hx ↦ hd (hw k) hx) hM
+  filter_upwards [Metric.tendstoUniformlyOn_iff.1
+      ((tendstoLocallyUniformlyOn_iff_tendstoUniformlyOn_of_compact hφK).1
+        (hwu.mono hKU.image_subset)) (ε / 2) (half_pos hε),
+    Metric.tendstoUniformlyOn_iff.1 hD (ε / 2) (half_pos hε)] with k h₁ h₂ x hx
+  have hA := h₁ _ (mem_image_of_mem φ hx)
+  have hB := h₂ x hx
+  rw [dist_comm, dist_eq_norm] at hA hB
+  rw [← fderiv_comp x (hd hu hx) (hdφ x hx)] at hB
+  rw [Function.comp_apply, Function.comp_apply]
+  linarith
