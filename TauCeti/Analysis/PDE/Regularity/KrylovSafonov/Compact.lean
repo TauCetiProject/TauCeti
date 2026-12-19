@@ -86,31 +86,6 @@ private structure HarnackDatum (Ω : Set (EuclideanSpace ℝ ι)) (κ : ℝ) whe
   nonneg : ∀ᵐ x ∂volume.restrict Ω, 0 ≤ u x
   memLp : MemLp f (Fintype.card ι) (volume.restrict Ω)
 
-omit [DecidableEq ι] in
-/-- A function that lies locally in `W^{2,n}` near every point of an open set `Ω` and is
-nonnegative almost everywhere in `Ω` has a nonnegative precise representative on `Ω`. -/
-private theorem preciseRepresentative_nonneg_of_wkpLoc {Ω : Set (EuclideanSpace ℝ ι)}
-    (hΩ : IsOpen Ω) {u : EuclideanSpace ℝ ι → ℝ}
-    (hloc : ∀ K ⊆ Ω, IsCompact K → ∃ (V : Opens (EuclideanSpace ℝ ι))
-      (v : Wkp volume V (Fintype.card ι) 2), K ⊆ V ∧
-      (Wkp.value 2 v : EuclideanSpace ℝ ι → ℝ) =ᵐ[volume.restrict V] u)
-    (hnonneg : ∀ᵐ x ∂volume.restrict Ω, 0 ≤ u x) {z : EuclideanSpace ℝ ι} (hz : z ∈ Ω) :
-    0 ≤ preciseRepresentative volume u z := by
-  obtain ⟨V, v, hzV, hvu⟩ := hloc {z} (singleton_subset_iff.2 hz) isCompact_singleton
-  have hzV : z ∈ V := singleton_subset_iff.1 hzV
-  have hn : (Module.finrank ℝ (EuclideanSpace ℝ ι) : ℝ≥0∞) < 2 * Fintype.card ι := by
-    have h : 1 ≤ Fintype.card ι := by exact_mod_cast (Fact.out : (1 : ℝ≥0∞) ≤ Fintype.card ι)
-    rw [finrank_euclideanSpace]
-    exact_mod_cast (by omega : Fintype.card ι < 2 * Fintype.card ι)
-  -- Near `z`, `ū` is the precise representative of `v`, which is continuous on `V`.
-  rw [preciseRepresentative_congr_ae_nhds (V.isOpen.mem_nhds hzV) hvu.symm]
-  have hvū := Wkp.ae_eq_preciseRepresentative 2 v
-  refine ContinuousOn.le_of_ae_le (μ := volume) (V.isOpen.inter hΩ) continuousOn_const
-    ((Wkp.continuousOn_preciseRepresentative hn v).mono inter_subset_left) ?_ z ⟨hzV, hz⟩
-  filter_upwards [ae_restrict_of_ae_restrict_of_subset inter_subset_left (hvu.symm.trans hvū),
-    ae_restrict_of_ae_restrict_of_subset inter_subset_right hnonneg] with x hx hx0
-  exact hx ▸ hx0
-
 /-- The precise representative of the solution of a Harnack datum is nonnegative on `Ω`. -/
 private theorem HarnackDatum.preciseRepresentative_nonneg {Ω : Opens (EuclideanSpace ℝ ι)}
     {κ : ℝ} (d : HarnackDatum (Ω : Set (EuclideanSpace ℝ ι)) κ) {z : EuclideanSpace ℝ ι}

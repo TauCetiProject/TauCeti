@@ -203,11 +203,33 @@ omit [DecidableEq ι] in
 /-- In dimension `n ≥ 1`, the exponent `n` of `W^{2,n}` exceeds half the dimension, so the precise
 representative of a `W^{2,n}` function is continuous
 (`TauCeti.Wkp.continuousOn_preciseRepresentative`). -/
-private theorem finrank_lt_two_mul_card [Fact (1 ≤ (Fintype.card ι : ℝ≥0∞))] :
+theorem finrank_lt_two_mul_card [Fact (1 ≤ (Fintype.card ι : ℝ≥0∞))] :
     (Module.finrank ℝ (EuclideanSpace ℝ ι) : ℝ≥0∞) < 2 * Fintype.card ι := by
   have h : 1 ≤ Fintype.card ι := by exact_mod_cast (Fact.out : (1 : ℝ≥0∞) ≤ Fintype.card ι)
   rw [finrank_euclideanSpace]
   exact_mod_cast (by omega : Fintype.card ι < 2 * Fintype.card ι)
+
+omit [DecidableEq ι] in
+/-- A function that lies locally in `W^{2,n}` near every point of an open set `Ω` and is
+nonnegative almost everywhere in `Ω` has a nonnegative precise representative on `Ω`. -/
+theorem preciseRepresentative_nonneg_of_wkpLoc [Fact (1 ≤ (Fintype.card ι : ℝ≥0∞))]
+    {Ω : Set (EuclideanSpace ℝ ι)} (hΩ : IsOpen Ω) {u : EuclideanSpace ℝ ι → ℝ}
+    (hloc : ∀ K ⊆ Ω, IsCompact K → ∃ (V : Opens (EuclideanSpace ℝ ι))
+      (v : Wkp volume V (Fintype.card ι) 2), K ⊆ V ∧
+      (Wkp.value 2 v : EuclideanSpace ℝ ι → ℝ) =ᵐ[volume.restrict V] u)
+    (hnonneg : ∀ᵐ x ∂volume.restrict Ω, 0 ≤ u x) {z : EuclideanSpace ℝ ι} (hz : z ∈ Ω) :
+    0 ≤ preciseRepresentative volume u z := by
+  obtain ⟨V, v, hzV, hvu⟩ := hloc {z} (singleton_subset_iff.2 hz) isCompact_singleton
+  have hzV : z ∈ V := singleton_subset_iff.1 hzV
+  -- Near `z`, `ū` is the precise representative of `v`, which is continuous on `V`.
+  rw [preciseRepresentative_congr_ae_nhds (V.isOpen.mem_nhds hzV) hvu.symm]
+  have hvū := Wkp.ae_eq_preciseRepresentative 2 v
+  refine ContinuousOn.le_of_ae_le (μ := volume) (V.isOpen.inter hΩ) continuousOn_const
+    ((Wkp.continuousOn_preciseRepresentative (finrank_lt_two_mul_card (ι := ι)) v).mono
+      inter_subset_left) ?_ z ⟨hzV, hz⟩
+  filter_upwards [ae_restrict_of_ae_restrict_of_subset inter_subset_left (hvu.symm.trans hvū),
+    ae_restrict_of_ae_restrict_of_subset inter_subset_right hnonneg] with x hx hx0
+  exact hx ▸ hx0
 
 /-- **Power decay of the superlevel sets of a strong supersolution** (Gilbarg–Trudinger,
 Section 9.7; Caffarelli–Cabré, Lemma 4.6). Let `κ > 0`. There are constants `C > 0`, `ε > 0` and
@@ -741,10 +763,9 @@ theorem exists_preciseRepresentative_le_mul_add_of_abs_sum_mul_iteratedGradient_
   have hū : (Wkp.value 2 u : EuclideanSpace ℝ ι → ℝ) =ᵐ[volume.restrict Ω] ū :=
     Wkp.ae_eq_preciseRepresentative 2 u
   -- `ū ≥ 0` on the ball: there it is continuous and nonnegative almost everywhere.
-  have hū0 : ∀ z ∈ ball x₀ (2 * r), 0 ≤ ū z :=
-    ContinuousOn.le_of_ae_le (f := fun _ ↦ 0) isOpen_ball continuousOn_const (hcont.mono hΩ) (by
-      filter_upwards [hnonneg, ae_restrict_of_ae_restrict_of_subset hΩ hū] with z hz hz'
-      exact hz' ▸ hz)
+  have hū0 : ∀ z ∈ ball x₀ (2 * r), 0 ≤ ū z := fun _ ↦
+    preciseRepresentative_nonneg_of_wkpLoc isOpen_ball
+      (fun _ hK _ ↦ ⟨Ω, u, hK.trans hΩ, EventuallyEq.rfl⟩) hnonneg
   have hr : 0 < r := pos_of_mem_ball hx
   have hlam : 0 < lam := ha.pos
   set F := (eLpNorm f (Fintype.card ι) (volume.restrict (ball x₀ (2 * r)))).toReal
@@ -940,11 +961,11 @@ private theorem exists_eLpNorm_ball_le_of_lt_of_wkpLoc
   have hwcont : ContinuousOn w V :=
     Wkp.continuousOn_preciseRepresentative (finrank_lt_two_mul_card (ι := ι)) v
   -- `w ≥ 0` on `B(c, 2 s)`: there it is continuous and equal to `u ≥ 0` almost everywhere.
-  have hw0 : ∀ x ∈ ball c (2 * s), 0 ≤ w x :=
-    ContinuousOn.le_of_ae_le (f := fun _ ↦ 0) isOpen_ball continuousOn_const (hwcont.mono hBV)
-      (by filter_upwards [ae_restrict_of_ae_restrict_of_subset hBB hnonneg, hvu,
-            ae_restrict_of_ae_restrict_of_subset hBV hw] with x hx hvx hwx
-          rwa [← hwx, hvx])
+  have hw0 : ∀ x ∈ ball c (2 * s), 0 ≤ w x := fun _ ↦
+    preciseRepresentative_nonneg_of_wkpLoc isOpen_ball
+      (fun _ hK _ ↦ ⟨V, v, hK.trans hBV, EventuallyEq.rfl⟩) (by
+        filter_upwards [ae_restrict_of_ae_restrict_of_subset hBB hnonneg, hvu] with x hx hvx
+        rwa [hvx])
   have hsub : closedBall c s ⊆ ball c (2 * s) := closedBall_subset_ball (by linarith)
   have h := H v hBV (ha.mono_set hBB) hLam hwcont hw hw0 hv z hz
   rw [hū (hsub hz), eLpNorm_congr_ae (ae_restrict_of_forall_mem measurableSet_ball
