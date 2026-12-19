@@ -12,7 +12,6 @@ public import Mathlib.GroupTheory.QuotientGroup.Basic
 public import Mathlib.Order.Quotient
 public import TauCeti.Algebra.Order.Group.Subgroup
 import Mathlib.Algebra.Group.Subgroup.Order
-import Mathlib.Algebra.Order.Ring.Abs
 
 /-!
 # Convex subgroups of ordered groups
@@ -447,19 +446,24 @@ theorem mem_of_mabs_le_mabs {H : ConvexSubgroup Γ} {x h : Γ} (hh : h ∈ H)
   · simpa using inv_mem (H.convex (one_mem H) habs (Left.one_le_inv_iff.2 h1)
       ((inv_le_mabs x).trans hx))
 
+/-- **Convex subgroups are saturated.** A convex subgroup containing a nonzero integer power of
+`g` contains `g`. -/
+theorem mem_of_zpow_mem {H : ConvexSubgroup Γ} {g : Γ} {n : ℤ} (hg : g ^ n ∈ H) (hn : n ≠ 0) :
+    g ∈ H := by
+  have key : ∀ {m : ℕ}, m ≠ 0 → g ^ m ∈ H → g ∈ H := fun {m} hm hgm ↦ by
+    rcases le_total 1 g with h1 | h1
+    · exact mem_of_one_le_le hgm h1 (le_self_pow h1 hm)
+    · refine inv_mem_iff.mp (mem_of_one_le_le (inv_mem hgm) (Left.one_le_inv_iff.2 h1) ?_)
+      rw [← inv_pow]
+      exact le_self_pow (Left.one_le_inv_iff.2 h1) hm
+  obtain ⟨m, rfl | rfl⟩ := Int.eq_nat_or_neg n <;>
+    exact key (by simpa using hn) (by simpa using hg)
+
 end TotalOrder
 
 section OrderedCommGroup
 
 variable {Γ : Type*} [CommGroup Γ] [LinearOrder Γ] [IsOrderedMonoid Γ]
-
-/-- **Convex subgroups are saturated.** A convex subgroup containing a nonzero integer power of
-`g` contains `g`. -/
-theorem mem_of_zpow_mem {H : ConvexSubgroup Γ} {g : Γ} {n : ℤ} (hg : g ^ n ∈ H) (hn : n ≠ 0) :
-    g ∈ H := by
-  refine mem_of_mabs_le_mabs hg ?_
-  rw [mabs_zpow, Int.abs_eq_natAbs, zpow_natCast]
-  exact le_self_pow (one_le_mabs g) (Int.natAbs_ne_zero.mpr hn)
 
 /-! ### The largest convex subgroup avoiding an element -/
 
