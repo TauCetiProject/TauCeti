@@ -56,6 +56,9 @@ In polar coordinates, `Im (z ^ m) = |z|^m sin(m arg z)` for every integer `m`.
 * `Complex.exists_arg_div_add_arg_eq`: in general `arg (x / y) + arg y` is `arg x` up to a multiple
   of `2π`.
 * `Complex.arg_pos_of_im_pos`: a point of the open upper half-plane has positive argument.
+* `Complex.arg_pos_iff`: a complex number has positive argument exactly when it lies in the open
+  upper half-plane or on the negative real axis.
+* `Complex.arg_add_pos`: the sum of two complex numbers of positive argument has positive argument.
 * `Complex.ne_zero_of_im_pos`: a point of the open upper half-plane is nonzero.
 * `Complex.arg_div_of_im_pos`: if `0 < x.im` and `0 < y.im`, then `arg (x / y) = arg x - arg y`.
 * `Complex.im_div_sub_ofReal_neg`: if `0 < z.im` and `0 < r`, then `z / (z - r)` has
@@ -203,6 +206,25 @@ theorem exists_arg_div_add_arg_eq {x y : ℂ} (hx₀ : x ≠ 0) (hy₀ : y ≠ 0
 /-- A point of the open upper half-plane has positive argument. -/
 theorem arg_pos_of_im_pos {z : ℂ} (hz : 0 < z.im) : 0 < arg z :=
   (arg_nonneg_iff.2 hz.le).lt_of_ne' fun h ↦ hz.ne' (arg_eq_zero_iff.1 h).2
+
+/-- A complex number has positive argument exactly when it lies in the open upper half-plane or on
+the negative real axis. -/
+theorem arg_pos_iff {z : ℂ} : 0 < arg z ↔ 0 < z.im ∨ z.im = 0 ∧ z.re < 0 := by
+  refine ⟨fun h ↦ ?_, ?_⟩
+  · rcases (arg_nonneg_iff.1 h.le).lt_or_eq with him | him
+    · exact .inl him
+    · exact .inr ⟨him.symm, not_le.1 fun hre ↦ h.ne' (arg_eq_zero_iff.2 ⟨hre, him.symm⟩)⟩
+  · rintro (h | ⟨him, hre⟩)
+    · exact arg_pos_of_im_pos h
+    · rw [arg_eq_pi_iff.2 ⟨hre, him⟩]
+      exact Real.pi_pos
+
+/-- The sum of two complex numbers of positive argument has positive argument: the semi-closed
+upper half-plane is closed under addition. -/
+theorem arg_add_pos {z w : ℂ} (hz : 0 < arg z) (hw : 0 < arg w) : 0 < arg (z + w) := by
+  rw [arg_pos_iff] at hz hw ⊢
+  rw [add_im, add_re]
+  grind
 
 /-- Every point in the open upper half-plane is nonzero. -/
 theorem ne_zero_of_im_pos {z : ℂ} (hz : 0 < z.im) : z ≠ 0 := by
