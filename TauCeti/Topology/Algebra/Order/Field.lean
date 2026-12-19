@@ -54,7 +54,7 @@ topological monoid.
   above.
 * `TauCeti.tendsto_mul_nhdsGT_zero` — along eventually positive scales `ε → ε₀` and scales
   `ε' → 0⁺`, the products `ε ε'` tend to `0⁺`.
-* `TauCeti.eventually_mul_le_mul_of_tendsto_div` — if `ε / κ → 0⁺` and `κ` is eventually
+* `TauCeti.eventually_mul_le_mul_of_tendsto_div` — if `ε / κ → 0` and `κ` is eventually
   positive, then `K ε ≤ r κ` eventually, for any `K` and any `r > 0`.
 * `TauCeti.exists_one_lt_pow_mul_lt` — a strict bound persists after multiplication by a fixed
   natural power of a factor greater than one.
@@ -194,14 +194,14 @@ theorem tendsto_mul_nhdsGT_zero {𝕜 ι : Type*} [MulZeroClass 𝕜] [Preorder 
   filter_upwards [hε, hε'.eventually self_mem_nhdsWithin] with n h₁ h₂
   exact mul_pos h₁ h₂
 
-/-- **Comparing scales.** If `εₙ / κₙ` tends to `0` from above and `κₙ` is eventually positive,
+/-- **Comparing scales.** If `εₙ / κₙ` tends to `0` and `κₙ` is eventually positive,
 then `K εₙ` is eventually at most `r κₙ`, for any `K` and any `r > 0`. With `κₙ = 1` this says
 that `K εₙ` is eventually at most `r` when `εₙ → 0⁺`. -/
 theorem eventually_mul_le_mul_of_tendsto_div {𝕜 ι : Type*} [Field 𝕜] [LinearOrder 𝕜]
     [IsStrictOrderedRing 𝕜] [TopologicalSpace 𝕜] [OrderTopology 𝕜] {l : Filter ι} {ε κ : ι → 𝕜}
-    (hεκ : Tendsto (fun n ↦ ε n / κ n) l (𝓝[>] 0)) (hκ : ∀ᶠ n in l, 0 < κ n) (K : 𝕜) {r : 𝕜}
+    (hεκ : Tendsto (fun n ↦ ε n / κ n) l (𝓝 0)) (hκ : ∀ᶠ n in l, 0 < κ n) (K : 𝕜) {r : 𝕜}
     (hr : 0 < r) : ∀ᶠ n in l, K * ε n ≤ r * κ n := by
-  filter_upwards [((tendsto_nhds_of_tendsto_nhdsWithin hεκ).const_mul K).eventually_le_const
+  filter_upwards [(hεκ.const_mul K).eventually_le_const
     (by rwa [mul_zero]), hκ] with n hn hκn
   calc K * ε n = K * (ε n / κ n) * κ n := by field_simp
     _ ≤ r * κ n := mul_le_mul_of_nonneg_right hn hκn.le

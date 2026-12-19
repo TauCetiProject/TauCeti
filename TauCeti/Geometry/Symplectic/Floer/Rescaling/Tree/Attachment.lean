@@ -71,7 +71,7 @@ neck energy.** Under the
 hypotheses on the data of
 `IsNondegenerate.exists_pos_forall_eventually_setIntegral_annulus_lt_of_floer`, there is `δ > 0`
 with the following property. Let `uₙ` be eventually `C³` solutions of the Floer equation on open
-sets `Ωₙ ⊆ D`, let `w ↦ uₙ(sₙ + εₙ w)` be rescalings with `εₙ > 0` converging, let a level at `w₀`
+sets `Ωₙ ⊆ D`, let `w ↦ uₙ(sₙ + εₙ w)` be rescalings with `εₙ > 0`, let a level at `w₀`
 of these rescalings have composed centres `cₙ = sₙ + εₙ s'ₙ`, composed scales `κₙ = εₙ ε'ₙ`,
 bubbling points `Z` and sphere `v`, and let a level at a point `z` of the rescalings at `cₙ` by
 `κₙ`, such as a bubbling point `z ∈ Z` of a bubble tree, have centres `s''ₙ`, scales `ε''ₙ` and
@@ -94,14 +94,14 @@ theorem IsNondegenerate.exists_pos_forall_eq_of_isBubbleLevel
     (hJc : ∀ z ∈ D, ∀ x v, c * ‖mvfderiv I e x v‖ ^ 2 ≤ hω.symplecticFormAt x v (J z x v))
     (hBs : ∀ z ∈ D, ∀ x, ‖mvfderiv I e x (ω.hamiltonianVectorField (Ks z) x)‖ ≤ B)
     (hBt : ∀ z ∈ D, ∀ x, ‖mvfderiv I e x (ω.hamiltonianVectorField (Kt z) x)‖ ≤ B) :
-    ∃ δ > 0, ∀ ⦃u : ℕ → ℝ × ℝ → M⦄ ⦃Ω : ℕ → Set (ℝ × ℝ)⦄ ⦃s : ℕ → ℝ × ℝ⦄ ⦃ε : ℕ → ℝ⦄ ⦃ε₀ : ℝ⦄
+    ∃ δ > 0, ∀ ⦃u : ℕ → ℝ × ℝ → M⦄ ⦃Ω : ℕ → Set (ℝ × ℝ)⦄ ⦃s : ℕ → ℝ × ℝ⦄ ⦃ε : ℕ → ℝ⦄
       ⦃w₀ : ℝ × ℝ⦄ ⦃ε' : ℕ → ℝ⦄ ⦃s' : ℕ → ℝ × ℝ⦄ ⦃Z : Finset (ℝ × ℝ)⦄ ⦃v : ℝ × ℝ → M⦄ ⦃q : M⦄
       ⦃m' : ℝ × ℝ → ℝ⦄ ⦃a : ℝ⦄ ⦃z : ℝ × ℝ⦄ ⦃ε'' : ℕ → ℝ⦄ ⦃s'' : ℕ → ℝ × ℝ⦄
       ⦃Z'' : Finset (ℝ × ℝ)⦄ ⦃v'' : ℝ × ℝ → M⦄ ⦃q'' : M⦄ ⦃m'' : ℝ × ℝ → ℝ⦄ ⦃a'' ρ : ℝ⦄,
       IsBubbleLevel ω Ks Kt J₀ e u s ε w₀ ε' s' Z v q m' a →
       IsBubbleLevel ω Ks Kt J₀ e u (fun n ↦ s n + ε n • s' n) (fun n ↦ ε n * ε' n) z ε'' s''
         Z'' v'' q'' m'' a'' →
-      (∀ᶠ n in atTop, 0 < ε n) → Tendsto ε atTop (𝓝 ε₀) → 0 < ρ →
+      (∀ᶠ n in atTop, 0 < ε n) → 0 < ρ →
       (∀ᶠ n in atTop, IsOpen (Ω n)) → (∀ᶠ n in atTop, Ω n ⊆ D) →
       (∀ᶠ n in atTop, ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 3 (u n) (Ω n)) →
       (∀ᶠ n in atTop, ∀ y ∈ Ω n, IsComplexLinearMap (AlmostComplexStructure.product ℝ)
@@ -130,11 +130,11 @@ theorem IsNondegenerate.exists_pos_forall_eq_of_isBubbleLevel
   obtain ⟨δ, hδ, h⟩ :=
     hω.exists_pos_forall_eq_of_tendsto_rescale_of_floer_nested he he_inj hV hD hDV hJ hXs hXt hJt
       hc hJc hBs hBt
-  refine ⟨δ, hδ, fun u Ω s ε ε₀ w₀ ε' s' Z v q m' a z ε'' s'' Z'' v'' q'' m'' a'' ρ hpar hch hε hε₀
-    hρ hΩ hΩD hu hfl hAΩ hE hin hout ↦ ?_⟩
-  -- The composed scales `κₙ = εₙ ε'ₙ` of the parent tend to `0⁺`.
-  have hκ := hpar.tendsto_mul_scale hε hε₀
-  have hκ0 : ∀ᶠ n in atTop, 0 < ε n * ε' n := hκ self_mem_nhdsWithin
+  refine ⟨δ, hδ, fun u Ω s ε w₀ ε' s' Z v q m' a z ε'' s'' Z'' v'' q'' m'' a'' ρ hpar hch hε hρ hΩ
+    hΩD hu hfl hAΩ hE hin hout ↦ ?_⟩
+  -- The composed scales `κₙ = εₙ ε'ₙ` of the parent are eventually positive.
+  have hκ0 : ∀ᶠ n in atTop, 0 < ε n * ε' n :=
+    (hε.and (hpar.tendsto_scale self_mem_nhdsWithin)).mono fun n h ↦ mul_pos h.1 h.2
   -- Near `z`, the points of the plane other than `z` are not bubbling points of the parent.
   have hZ : ∀ᶠ y in 𝓝[≠] z, y ∉ (Z : Set (ℝ × ℝ)) := by
     have h₁ : ∀ᶠ y in 𝓝 z, y ∉ ((Z.erase z : Finset (ℝ × ℝ)) : Set (ℝ × ℝ)) :=
@@ -142,12 +142,8 @@ theorem IsNondegenerate.exists_pos_forall_eq_of_isBubbleLevel
     filter_upwards [nhdsWithin_le_nhds h₁, self_mem_nhdsWithin] with y hy (hyz : y ≠ z) hyZ
     exact hy (by simp [hyZ, hyz])
   have hequiv : Tendsto equivRealProdCLM (𝓝[≠] (equivRealProdCLM.symm z)) (𝓝[≠] z) := by
-    refine tendsto_nhdsWithin_of_tendsto_nhds_of_eventually_within _ ?_ ?_
-    · simpa using (equivRealProdCLM.continuous.tendsto (equivRealProdCLM.symm z)).mono_left
-        nhdsWithin_le_nhds
-    · filter_upwards [self_mem_nhdsWithin] with y (hy : y ≠ equivRealProdCLM.symm z)
-      rw [mem_compl_iff, mem_singleton_iff]
-      exact fun hyz ↦ hy (by rw [← hyz, ContinuousLinearEquiv.symm_apply_apply])
+    simpa [Tendsto] using (equivRealProdCLM.toHomeomorph.map_punctured_nhds_eq
+      (equivRealProdCLM.symm z)).le
   -- Near infinity, the points of the plane are not bubbling points of the child.
   have hZ'' : ∀ᶠ w in cocompact ℂ, equivRealProdCLM w ∉ (Z'' : Set (ℝ × ℝ)) :=
     equivRealProdCLM.toHomeomorph.isClosedEmbedding.tendsto_cocompact

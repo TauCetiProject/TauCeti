@@ -190,8 +190,9 @@ private theorem eventually_eventually_mul_sq_lt_of_annulus_subset {ι : Type*} {
     ∀ᶠ r in 𝓝[>] 0, ∀ᶠ n in l, (r * κ n) ^ 2 < a := by
   obtain ⟨C, hC⟩ := hD.subset_closedBall 0
   have hK : ∀ᶠ n in l, κ n ≤ C / (2 * ρ) := by
-    filter_upwards [hκ, hΩD, hAΩ, eventually_mul_le_mul_of_tendsto_div hεκ hκ 1
-      (by positivity : 0 < 8 * ρ)] with n hκn hΩDn hAΩn hεn
+    filter_upwards [hκ, hΩD, hAΩ, eventually_mul_le_mul_of_tendsto_div
+      (tendsto_nhds_of_tendsto_nhdsWithin hεκ) hκ 1 (by positivity : 0 < 8 * ρ)]
+      with n hκn hΩDn hAΩn hεn
     -- The points `sₙ ± 2ρ κₙ` of the annulus lie in `D`, so their real parts are at most `C`.
     have hre (x : ℝ) (hx : |x| = 2 * (ρ * κ n)) : |(s n + x).re| ≤ C := by
       have hx' : ‖s n + x - s n‖ = 2 * (ρ * κ n) := by
@@ -252,7 +253,8 @@ private theorem forall_eventually_dist_lt_annulus_of_forall_eventually_dist_lt_n
   have hsz : ∀ᶠ n in l, ‖(κ n)⁻¹ • (s n - c' n) - z₀‖ < r / 4 :=
     (tendsto_iff_norm_sub_tendsto_zero.1 hs).eventually (gt_mem_nhds (by positivity))
   filter_upwards [hr, hzn, hsz, hκ,
-    eventually_mul_le_mul_of_tendsto_div hεκ hκ (2 * R) (by positivity : 0 < r / 4)]
+    eventually_mul_le_mul_of_tendsto_div (tendsto_nhds_of_tendsto_nhdsWithin hεκ) hκ (2 * R)
+      (by positivity : 0 < r / 4)]
     with n hn hzn hszn hκn hRεn w hw
   -- The point `c'ₙ + κₙ z` lies in the middle of the neck, whose image has diameter less than
   -- `ε' / 3`.
@@ -306,7 +308,8 @@ private theorem eq_of_forall_eventually_dist_lt_annulus_nested [MetricSpace F] {
   have hconv := hRg.eventually (ball_mem_nhds _ (by positivity : 0 < d / 3))
   have hεκ' : ∀ᶠ n in l, 0 < ε n / κ n := hεκ self_mem_nhdsWithin
   obtain ⟨n, hn, hcn, hεn, hεκn, hκn⟩ :=
-    (hr.and (hconv.and ((eventually_mul_le_mul_of_tendsto_div hεκ hκ (2 * R)
+    (hr.and (hconv.and ((eventually_mul_le_mul_of_tendsto_div
+      (tendsto_nhds_of_tendsto_nhdsWithin hεκ) hκ (2 * R)
       (by positivity : 0 < 3 * r / 4)).and (hεκ'.and hκ)))).exists
   have hεpos : 0 < ε n := (div_pos_iff_of_pos_right hκn).1 hεκn
   -- The point `sₙ + εₙ · 2R` lies at the inner end of the middle of the neck.
@@ -706,7 +709,7 @@ theorem IsNondegenerate.exists_pos_forall_eventually_setIntegral_annulus_lt_of_f
   filter_upwards [hout η' hη'0, Ioo_mem_nhdsGT hρ, eventually_eventually_mul_sq_lt_of_annulus_subset
     hD.isBounded hρ hεκ hκ hΩD hAΩ (lt_min hη'0 hδ)] with r hr hrρ hr2
   filter_upwards [hR, hr, hΩ, hΩD, hu, hfl, hAΩ, hE, hκ, hr2, hεκ self_mem_nhdsWithin,
-    eventually_mul_le_mul_of_tendsto_div hεκ hκ R hrρ.1]
+    eventually_mul_le_mul_of_tendsto_div (tendsto_nhds_of_tendsto_nhdsWithin hεκ) hκ R hrρ.1]
     with n hRn hrn hΩn hΩDn hun hfln hAΩn hEn hκn hb2 (hεκn : 0 < ε n / κ n) hRrn
   have hεn : 0 < ε n := (div_pos_iff_of_pos_right hκn).1 hεκn
   have hR0 : 0 < R * ε n := mul_pos (by linarith) hεn
