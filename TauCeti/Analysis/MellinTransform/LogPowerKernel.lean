@@ -51,8 +51,9 @@ a product of two nonnegative, convex, nonincreasing functions when `a ≥ 0` and
   at `1` for `m ≥ 2`.
 * `TauCeti.support_logPowerKernel`: for `m ≥ 2` the support is `(0, 1)`.
 * `TauCeti.logPowerKernel_nonneg`, `TauCeti.logPowerKernel_pos`: positivity.
-* `TauCeti.antitoneOn_logPowerKernel`, `TauCeti.convexOn_logPowerKernel`: monotonicity and
-  convexity on `(0, ∞)` for `a ≥ 0`.
+* `TauCeti.antitoneOn_logPowerKernel`: the kernel is nonincreasing on `(0, ∞)` for `a ≥ 0`.
+* `TauCeti.convexOn_logPowerKernel`: the kernel is convex on `(0, ∞)` for `a ≥ 0` and `m ≥ 2`.
+* `TauCeti.continuousOn_logPowerKernel`: the kernel is continuous on `(0, ∞)` for `m ≥ 2`.
 * `TauCeti.hasMellin_logPowerKernel`: the Mellin transform is `(s - a)^{-m}` for `Re s > a`.
 * `Complex.verticalIntegrable_inv_sub_pow`: `(s - c)^{-m}` is integrable on the vertical line
   `Re s = σ` for `m ≥ 2` and `σ ≠ Re c`.
@@ -136,8 +137,8 @@ theorem logPowerKernel_of_one_lt (hx : 1 < x) : logPowerKernel a m x = 0 :=
 /-- For `m ≥ 2` the kernel vanishes at `1`. -/
 @[simp]
 theorem logPowerKernel_one (hm : 2 ≤ m) : logPowerKernel a m 1 = 0 := by
-  rw [logPowerKernel_of_mem_Ioc (right_mem_Ioc.mpr one_pos), Real.log_one, neg_zero,
-    zero_pow (by omega), mul_zero, zero_div]
+  rw [logPowerKernel_of_mem_Ioc (right_mem_Ioc.mpr one_pos)]
+  simp [zero_pow (by omega : m - 1 ≠ 0)]
 
 /-- The kernel is nonnegative. -/
 theorem logPowerKernel_nonneg (a : ℝ) (m : ℕ) (x : ℝ) : 0 ≤ logPowerKernel a m x := by
@@ -191,8 +192,8 @@ private theorem eqOn_rpow_mul_max_neg_log_pow (hm : 2 ≤ m) :
       max_eq_left (neg_nonneg.mpr (Real.log_nonpos hx.le hx1))]
   · dsimp only
     rw [logPowerKernel_of_one_lt (not_le.mp hx1),
-      max_eq_right (neg_nonpos.mpr (Real.log_nonneg (not_le.mp hx1).le)), zero_pow (by omega),
-      mul_zero, zero_div]
+      max_eq_right (neg_nonpos.mpr (Real.log_nonneg (not_le.mp hx1).le))]
+    simp [zero_pow (by omega : m - 1 ≠ 0)]
 
 /-- For `a ≥ 0` and `m ≥ 2` the kernel is convex on `(0, ∞)`. -/
 theorem convexOn_logPowerKernel (ha : 0 ≤ a) (hm : 2 ≤ m) :
@@ -245,7 +246,7 @@ private theorem cpow_smul_logPowerKernel (s : ℂ) {t : ℝ} (ht : t ∈ Ioc 0 1
 theorem hasMellin_logPowerKernel (hm : m ≠ 0) {s : ℂ} (hs : a < s.re) :
     HasMellin (fun x ↦ (logPowerKernel a m x : ℂ)) s ((s - a) ^ m)⁻¹ := by
   have hp : -1 < (s - a - 1).re := by
-    rw [sub_re, sub_re, ofReal_re, one_re]
+    simp only [sub_re, ofReal_re, one_re]
     linarith
   have hind : (fun x ↦ (logPowerKernel a m x : ℂ)) = (Ioc 0 1).indicator fun x ↦
       ((x ^ (-a) * (-Real.log x) ^ (m - 1) / (m - 1).factorial : ℝ) : ℂ) := by
@@ -262,12 +263,9 @@ theorem hasMellin_logPowerKernel (hm : m ≠ 0) {s : ℂ} (hs : a < s.re) :
     setIntegral_congr_fun measurableSet_Ioc fun t ht ↦ cpow_smul_logPowerKernel s ht,
     integral_const_mul, Complex.integral_cpow_mul_log_pow_Ioc_zero_one hp,
     show s - a - 1 + 1 = s - a by ring, Nat.sub_add_cancel (Nat.one_le_iff_ne_zero.mpr hm)]
-  have hf : ((m - 1).factorial : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero _)
-  have hsign : ((-1 : ℂ) ^ (m - 1)) * (-1) ^ (m - 1) = 1 := by
-    rw [← mul_pow, neg_one_mul, neg_neg, one_pow]
-  calc _ = ((-1 : ℂ) ^ (m - 1) * (-1) ^ (m - 1)) * (((m - 1).factorial : ℂ) /
-        ((m - 1).factorial : ℂ)) * ((s - a) ^ m)⁻¹ := by ring
-    _ = ((s - a) ^ m)⁻¹ := by rw [hsign, div_self hf, one_mul, one_mul]
+  -- `((-1) ^ (m - 1)) ^ 2 = ((-1) ^ 2) ^ (m - 1) = 1`
+  field_simp
+  simp [pow_right_comm _ (m - 1) 2]
 
 /-- Mellin inversion for the kernel: for `m ≥ 2`, `σ > a` and `x > 0`, the inverse Mellin
 transform of `(s - a)^{-m}` on the line `Re s = σ` is `I_{a,m}(x)`. -/
