@@ -60,7 +60,7 @@ theorem fixedPoints_range_specialLinearAut :
 
 /-- Over any commutative ring, the normalizer of the long-root SL₃ is the setwise
 stabilizer of the split quadratic subalgebra. -/
-theorem normalizer_range_specialLinearAut :
+theorem normalizer_range_specialLinearAut_eq_stabilizer :
     Subgroup.normalizer (specialLinearAut (R := R)).range =
       stabilizer (automorphismGroup R (Octonion R)) (diagonalSubalgebra R : Set (Octonion R)) := by
   rw [← fixedPoints_range_specialLinearAut]
@@ -73,13 +73,14 @@ theorem normalizer_range_specialLinearAut_eq_range_specialLinearSemidirectAut
     [NoZeroDivisors R] :
     Subgroup.normalizer (specialLinearAut (R := R)).range =
       (specialLinearSemidirectAut (R := R)).range :=
-  normalizer_range_specialLinearAut.trans range_specialLinearSemidirectAut_eq_stabilizer.symm
+  normalizer_range_specialLinearAut_eq_stabilizer.trans
+    range_specialLinearSemidirectAut_eq_stabilizer.symm
 
 /-- Two families in the long-root SL₃ are simultaneously conjugate by its normalizer
 exactly when they are simultaneously conjugate in SL₃, possibly after applying the
 pinned graph automorphism to the entire first family. In particular the choice of
 duality is uniform across the elements of a parameter. -/
-theorem exists_conj_specialLinearAut_of_mem_normalizer_iff [NoZeroDivisors R] {Γ : Type*}
+theorem exists_mem_normalizer_conj_specialLinearAut_iff [NoZeroDivisors R] {Γ : Type*}
     (ρ σ : Γ → SpecialLinearGroup (Fin 3) R) :
     (∃ g ∈ Subgroup.normalizer (specialLinearAut (R := R)).range,
       ∀ γ, MulAut.conj g (specialLinearAut (ρ γ)) = specialLinearAut (σ γ)) ↔

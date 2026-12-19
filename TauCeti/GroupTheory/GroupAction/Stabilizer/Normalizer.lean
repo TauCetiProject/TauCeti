@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Pointwise.Stabilizer
 public import Mathlib.GroupTheory.GroupAction.FixingSubgroup
 import Mathlib.GroupTheory.GroupAction.SubMulAction.OfFixingSubgroup
+import TauCeti.GroupTheory.GroupAction.FixedPoints
 
 /-!
 # Normalizers from fixed points
@@ -25,16 +26,10 @@ variable {G X : Type*} [Group G] [MulAction G X]
 /-- Every element normalizing a subgroup preserves its fixed points setwise. -/
 public theorem normalizer_le_stabilizer_fixedPoints (H : Subgroup G) (X : Type*)
     [MulAction G X] : normalizer H ≤ stabilizer G (fixedPoints H X) := by
-  have preserve (g : G) (hg : g ∈ normalizer H) {x : X} (hx : x ∈ fixedPoints H X) :
-      g • x ∈ fixedPoints H X := by
-    refine mem_fixedPoints.mpr fun h => ?_
-    have hm := (mem_normalizer_iff''.mp hg h).mp h.property
-    have he := mem_fixedPoints.mp hx ⟨_, hm⟩
-    rw [Subgroup.smul_def, mul_smul, mul_smul, inv_smul_eq_iff] at he
-    rw [Subgroup.smul_def, he]
   intro g hg
-  refine mem_stabilizer_set.mpr fun x => ⟨fun hx => ?_, preserve g hg⟩
-  simpa using preserve g⁻¹ (inv_mem hg) hx
+  refine mem_stabilizer_set.mpr fun x =>
+    ⟨fun hx => ?_, TauCeti.smul_mem_fixedPoints_of_mem_normalizer hg⟩
+  simpa using TauCeti.smul_mem_fixedPoints_of_mem_normalizer (inv_mem hg) hx
 
 /-- If the fixed points of a subgroup have that very subgroup as pointwise stabilizer,
 their setwise stabilizer is its normalizer. -/
