@@ -8,29 +8,33 @@ module
 public import TauCeti.LinearAlgebra.Determinant.DirectSum
 public import TauCeti.LinearAlgebra.Orientation.Matching
 import TauCeti.LinearAlgebra.Determinant.Prod
+import TauCeti.LinearAlgebra.ExteriorPower.Basis
 import TauCeti.LinearAlgebra.Prod.Shear
 
 /-!
 # The matching map of a splitting and its determinant
 
-Let `i : U → V` and `j : S → V` be linear maps whose sum `U × S → V`, `(u, s) ↦ i u + j s`, is
-bijective, so that `V` splits as `i(U) ⊕ j(S)`. The **matching map** of the splitting is
+Let `i : U → V` and `j : S → V` be linear maps. The **matching map** of `i` and `j` is
 
 `U × V × S → V × V`, `(u, v, s) ↦ (i u - v, v - j s)`
 
 (`LinearMap.matchingMap`, from `TauCeti.LinearAlgebra.Orientation.Matching`). It is bijective
-exactly when the splitting is (`LinearMap.bijective_matchingMap_iff`), and this file computes the
-sign by which it acts on determinant lines. Orient `V` by the splitting,
-`x = (i + j)_*(a ∧ c)` for `a ∈ det U` and `c ∈ det S`, the orientation of `U` followed by that
-of `S`. Orient the source by `a ∧ x ∧ c`, in the order `U`, `V`, `S`, and the target by `x ∧ x`.
-Then the matching map sends `a ∧ x ∧ c` to
-`(-1) ^ (dim U * dim S)` times `x ∧ x`
-(`LinearMap.detLineMap_matchingMap_detLineProdEquiv_tmul`). When `V` has even dimension, as the
-tangent space of a symplectic manifold does, `dim S ≡ dim U` modulo two and the sign is
-`(-1) ^ dim U` (`LinearMap.detLineMap_matchingMap_detLineProdEquiv_tmul_of_even`).
+exactly when `(u, s) ↦ i u + j s` is (`LinearMap.bijective_matchingMap_iff`), that is, when `V`
+splits as `i(U) ⊕ j(S)`, and this file computes the map it induces on determinant lines. For
+`a ∈ det U`, `x ∈ det V` and `c ∈ det S`, let `y = (i + j)_*(a ∧ c)`. Then the matching map sends
+`a ∧ x ∧ c`, in the order `U`, `V`, `S`, to `(-1) ^ (dim U * dim S)` times `y ∧ x`
+(`LinearMap.detLineMap_matchingMap_detLineProdEquiv_tmul`). Both sides vanish when the matching
+map is not bijective. When `V` has even dimension, as the tangent space of a symplectic manifold
+does, `dim S ≡ dim U` modulo two and the sign is `(-1) ^ dim U`
+(`LinearMap.detLineMap_matchingMap_detLineProdEquiv_tmul_of_even`). In particular, when `V` is
+oriented by the splitting, `x = y`, the matching map sends `a ∧ x ∧ c` to `(-1) ^ dim U` times
+`x ∧ x`. This refines the orientation sign of `Orientation.linearMapSign_matchingMap`, stated
+over linearly ordered fields, to an identity of determinant lines over any field.
 
-The proof writes `(u, v, s)` as `(u, (u', s'), s)` through the splitting. Reordering to
-`((u, s'), (u', s))` exchanges the blocks `u'` and `s'`, which costs `(-1) ^ (dim U * dim S)`
+In the bijective case both sides are linear in `a`, `x` and `c`, and the determinant lines have
+dimension one, so it suffices to take `x = y`. The proof then writes `(u, v, s)` as
+`(u, (u', s'), s)` through the splitting. Reordering to `((u, s'), (u', s))` exchanges the
+blocks `u'` and `s'`, which costs `(-1) ^ (dim U * dim S)`
 (`TauCeti.detLineCongr_prodComm_detLineProdEquiv`); the matching map is then
 `((u, s'), (u', s)) ↦ ((u - u', -s'), (u', s' - s))` read through the splitting on both factors,
 and this endomorphism of `(U × S) × (U × S)` has determinant one: on the coordinates in `U` it is
@@ -52,8 +56,8 @@ identity: `(-1) ^ k * (-1) ^ (k - n) * (-1) ^ n = 1` for every `k`.
 
 ## Main results
 
-* `LinearMap.detLineMap_matchingMap_detLineProdEquiv_tmul`: it sends `a ∧ x ∧ c` to
-  `(-1) ^ (dim U * dim S)` times `x ∧ x`, for `x` the orientation of `V` given by the splitting.
+* `LinearMap.detLineMap_matchingMap_detLineProdEquiv_tmul`: the matching map sends `a ∧ x ∧ c` to
+  `(-1) ^ (dim U * dim S)` times `(i + j)_*(a ∧ c) ∧ x`.
 * `LinearMap.detLineMap_matchingMap_detLineProdEquiv_tmul_of_even`: the sign is `(-1) ^ dim U`
   when `V` has even dimension.
 
@@ -101,8 +105,8 @@ private def matchingReorder : (U × (U × S) × S) ≃ₗ[K] ((U × S) × (U × 
       (LinearEquiv.prodAssoc K U S (U × S)).symm)
 
 private theorem matchingReorder_apply (p : U × (U × S) × S) :
-    matchingReorder K U S p = ((p.1, p.2.1.2), (p.2.1.1, p.2.2)) :=
-  (rfl)
+    matchingReorder K U S p = ((p.1, p.2.1.2), (p.2.1.1, p.2.2)) := by
+  simp [matchingReorder]
 
 variable [FiniteDimensional K U] [FiniteDimensional K S]
 
@@ -131,39 +135,47 @@ private theorem detLineCongr_matchingReorder (a a' : TauCeti.detLine K U)
         (a ⊗ₜ detLineProdEquiv K (U × S) S (detLineProdEquiv K U S (a' ⊗ₜ c') ⊗ₜ c))) =
       (-1 : K) ^ (finrank K U * finrank K S) • detLineProdEquiv K (U × S) (U × S)
         (detLineProdEquiv K U S (a ⊗ₜ c') ⊗ₜ detLineProdEquiv K U S (a' ⊗ₜ c)) := by
-  -- Exchange `u'` and `s'`.
-  have h₁ : ((LinearEquiv.refl K U).prodCongr
-      ((LinearEquiv.prodComm K U S).prodCongr (LinearEquiv.refl K S))).detLineCongr
-        (detLineProdEquiv K U ((U × S) × S)
-          (a ⊗ₜ detLineProdEquiv K (U × S) S (detLineProdEquiv K U S (a' ⊗ₜ c') ⊗ₜ c))) =
-      (-1 : K) ^ (finrank K U * finrank K S) • detLineProdEquiv K U ((S × U) × S)
-        (a ⊗ₜ detLineProdEquiv K (S × U) S (detLineProdEquiv K S U (c' ⊗ₜ a') ⊗ₜ c)) := by
-    rw [detLineCongr_prodCongr_detLineProdEquiv, congr_tmul, LinearEquiv.detLineCongr_refl,
-      LinearEquiv.refl_apply, detLineCongr_prodCongr_detLineProdEquiv, congr_tmul,
-      LinearEquiv.detLineCongr_refl, LinearEquiv.refl_apply,
-      detLineCongr_prodComm_detLineProdEquiv, comm_tmul, ← smul_tmul', map_smul, tmul_smul,
-      map_smul]
   -- Reassociate `((s', u'), s)` to `(s', (u', s))`.
-  have h₂ := detLineCongr_prodAssoc_detLineProdEquiv (K := K) (U := S) (V := U) (W := S)
+  have h₁ := detLineCongr_prodAssoc_detLineProdEquiv (K := K) (U := S) (V := U) (W := S)
     ((c' ⊗ₜ a') ⊗ₜ c)
-  simp only [rTensor_tmul, lTensor_tmul, assoc_tmul, LinearEquiv.coe_toLinearMap] at h₂
-  -- Reassociate `(u, (s', y))` to `((u, s'), y)`.
-  have h₃ := detLineCongr_prodAssoc_detLineProdEquiv (K := K) (U := U) (V := S) (W := U × S)
-    ((a ⊗ₜ c') ⊗ₜ detLineProdEquiv K U S (a' ⊗ₜ c))
-  simp only [rTensor_tmul, lTensor_tmul, assoc_tmul, LinearEquiv.coe_toLinearMap] at h₃
-  rw [matchingReorder, LinearEquiv.detLineCongr_trans, LinearEquiv.trans_apply, h₁,
-    LinearEquiv.detLineCongr_trans, LinearEquiv.trans_apply, map_smul, map_smul,
+  -- Reassociate `(u, (s', y))` back to `((u, s'), y)`.
+  have h₂ : (LinearEquiv.prodAssoc K U S (U × S)).symm.detLineCongr
+      (detLineProdEquiv K U (S × U × S)
+        (a ⊗ₜ detLineProdEquiv K S (U × S) (c' ⊗ₜ detLineProdEquiv K U S (a' ⊗ₜ c)))) =
+      detLineProdEquiv K (U × S) (U × S)
+        (detLineProdEquiv K U S (a ⊗ₜ c') ⊗ₜ detLineProdEquiv K U S (a' ⊗ₜ c)) := by
+    rw [← LinearEquiv.detLineCongr_symm, LinearEquiv.symm_apply_eq]
+    simpa only [rTensor_tmul, lTensor_tmul, assoc_tmul, LinearEquiv.coe_toLinearMap] using
+      (detLineCongr_prodAssoc_detLineProdEquiv (K := K) (U := U) (V := S) (W := U × S)
+        ((a ⊗ₜ c') ⊗ₜ detLineProdEquiv K U S (a' ⊗ₜ c))).symm
+  simp only [rTensor_tmul, lTensor_tmul, assoc_tmul, LinearEquiv.coe_toLinearMap] at h₁
+  -- Exchange `u'` and `s'`, which costs the sign, then apply the two reassociations.
+  simp only [matchingReorder, LinearEquiv.detLineCongr_trans, LinearEquiv.trans_apply,
     detLineCongr_prodCongr_detLineProdEquiv, congr_tmul, LinearEquiv.detLineCongr_refl,
-    LinearEquiv.refl_apply, h₂, ← h₃, ← LinearEquiv.detLineCongr_symm,
-    LinearEquiv.symm_apply_apply]
+    LinearEquiv.refl_apply, detLineCongr_prodComm_detLineProdEquiv, comm_tmul, ← smul_tmul',
+    tmul_smul, map_smul, h₁, h₂]
+
+/-- A map of determinant lines induced by a map that is not bijective is zero: between lines, a
+nonzero map is bijective, and then so is the map it is induced by
+(`LinearMap.detLineMap_bijective_iff`). -/
+private theorem detLineMap_eq_zero_of_not_bijective {X Y : Type*} [AddCommGroup X] [Module K X]
+    [AddCommGroup Y] [Module K Y] [FiniteDimensional K X] [FiniteDimensional K Y]
+    {f : X →ₗ[K] Y} (h : finrank K X = finrank K Y) (hf : ¬ Function.Bijective f) :
+    f.detLineMap h = 0 := by
+  by_contra hne
+  have hX := TauCeti.finrank_detLine K X
+  have hY := TauCeti.finrank_detLine K Y
+  have : FiniteDimensional K (TauCeti.detLine K X) := Module.finite_of_finrank_eq_succ hX
+  have : FiniteDimensional K (TauCeti.detLine K Y) := Module.finite_of_finrank_eq_succ hY
+  have hs := surjective_of_ne_zero_of_finrank_eq_one hY hne
+  exact hf ((detLineMap_bijective_iff f h).1
+    ⟨(injective_iff_surjective_of_finrank_eq_finrank (hX.trans hY.symm)).2 hs, hs⟩)
 
 variable [FiniteDimensional K V]
 
-/-- **The determinant of the matching map.** Let `(u, s) ↦ i u + j s` be bijective, and let `x` be
-the orientation of `V` given by the splitting, the image of `a ∧ c` for `a ∈ det U` and
-`c ∈ det S`. Then the matching map `(u, v, s) ↦ (i u - v, v - j s)` sends `a ∧ x ∧ c`, in the order
-`U`, `V`, `S`, to `(-1) ^ (dim U * dim S)` times `x ∧ x`. -/
-theorem detLineMap_matchingMap_detLineProdEquiv_tmul {i : U →ₗ[K] V} {j : S →ₗ[K] V}
+/-- The matching map of a splitting, with `V` oriented by the splitting: it sends `a ∧ x ∧ c` to
+`(-1) ^ (dim U * dim S)` times `x ∧ x`, for `x` the image of `a ∧ c`. -/
+private theorem detLineMap_matchingMap_splitting {i : U →ₗ[K] V} {j : S →ₗ[K] V}
     (hij : Function.Bijective (i.coprod j)) (h : finrank K (U × V × S) = finrank K (V × V))
     (a : TauCeti.detLine K U) (c : TauCeti.detLine K S) :
     (matchingMap i j).detLineMap h (detLineProdEquiv K U (V × S) (a ⊗ₜ detLineProdEquiv K V S
@@ -191,8 +203,7 @@ theorem detLineMap_matchingMap_detLineProdEquiv_tmul {i : U →ₗ[K] V} {j : S 
   have hΦ : Φ.detLineCongr (detLineProdEquiv K U (V × S)
       (a ⊗ₜ detLineProdEquiv K V S (e.detLineCongr w ⊗ₜ c))) =
       detLineProdEquiv K U ((U × S) × S) (a ⊗ₜ detLineProdEquiv K (U × S) S (w ⊗ₜ c)) := by
-    rw [detLineCongr_prodCongr_detLineProdEquiv, congr_tmul, LinearEquiv.detLineCongr_refl,
-      LinearEquiv.refl_apply, detLineCongr_prodCongr_detLineProdEquiv, congr_tmul,
+    simp only [Φ, detLineCongr_prodCongr_detLineProdEquiv, congr_tmul,
       LinearEquiv.detLineCongr_refl, LinearEquiv.refl_apply, ← LinearEquiv.detLineCongr_symm,
       LinearEquiv.symm_apply_apply]
   have hΦr := Φ.finrank_eq
@@ -201,28 +212,56 @@ theorem detLineMap_matchingMap_detLineProdEquiv_tmul {i : U →ₗ[K] V} {j : S 
   rw [hL, detLineMap_comp _ _ hE (hΦr.trans hQ), detLineMap_comp _ _ rfl (hΦr.trans hQ),
     detLineMap_comp _ _ hQ hΦr]
   simp only [coe_comp, Function.comp_apply, LinearEquiv.detLineMap_toLinearMap,
-    LinearEquiv.coe_toLinearMap, detLineMap_apply_eq_det_smul, det_matchingCore, one_smul]
-  rw [hΦ, detLineCongr_matchingReorder, map_smul, detLineCongr_prodCongr_detLineProdEquiv,
+    LinearEquiv.coe_toLinearMap, detLineMap_apply_eq_det_smul, det_matchingCore, one_smul, hΦ,
+    w, detLineCongr_matchingReorder, map_smul, detLineCongr_prodCongr_detLineProdEquiv,
     congr_tmul]
 
-/-- **The determinant of the matching map in even dimension.** When `V` has even dimension, the
-matching map of a splitting `U ⊕ S = V` sends `a ∧ x ∧ c` to `(-1) ^ dim U` times `x ∧ x`. -/
-theorem detLineMap_matchingMap_detLineProdEquiv_tmul_of_even {i : U →ₗ[K] V} {j : S →ₗ[K] V}
-    (hij : Function.Bijective (i.coprod j)) (hV : Even (finrank K V))
-    (h : finrank K (U × V × S) = finrank K (V × V)) (a : TauCeti.detLine K U)
+/-- **The determinant of the matching map.** For linear maps `i : U → V` and `j : S → V` and
+`a ∈ det U`, `x ∈ det V` and `c ∈ det S`, the matching map `(u, v, s) ↦ (i u - v, v - j s)` sends
+`a ∧ x ∧ c`, in the order `U`, `V`, `S`, to `(-1) ^ (dim U * dim S)` times `y ∧ x`, where `y` is
+the image of `a ∧ c` under `(u, s) ↦ i u + j s`. Both sides vanish when this map is not bijective
+(`LinearMap.bijective_matchingMap_iff`). When `x` is the orientation `y` of `V` given by a
+splitting, the right side is `(-1) ^ (dim U * dim S)` times `x ∧ x`. -/
+theorem detLineMap_matchingMap_detLineProdEquiv_tmul (i : U →ₗ[K] V) (j : S →ₗ[K] V)
+    (hUS : finrank K (U × S) = finrank K V) (h : finrank K (U × V × S) = finrank K (V × V))
+    (a : TauCeti.detLine K U) (x : TauCeti.detLine K V) (c : TauCeti.detLine K S) :
+    (matchingMap i j).detLineMap h
+        (detLineProdEquiv K U (V × S) (a ⊗ₜ detLineProdEquiv K V S (x ⊗ₜ c))) =
+      (-1 : K) ^ (finrank K U * finrank K S) • detLineProdEquiv K V V
+        ((i.coprod j).detLineMap hUS (detLineProdEquiv K U S (a ⊗ₜ c)) ⊗ₜ x) := by
+  by_cases hij : Function.Bijective (i.coprod j)
+  · have hy : (i.coprod j).detLineMap hUS =
+        (LinearEquiv.ofBijective _ hij).detLineCongr.toLinearMap := by
+      rw [← LinearEquiv.detLineMap_toLinearMap _ hUS]
+      congr 1
+    -- Write `a`, `c` and `x` as multiples of `a₀`, `c₀` and the image of `a₀ ∧ c₀`.
+    obtain ⟨α, rfl⟩ := (Module.finBasis K U).exists_smul_ιMulti_eq a
+    obtain ⟨γ, rfl⟩ := (Module.finBasis K S).exists_smul_ιMulti_eq c
+    obtain ⟨y, rfl⟩ := (LinearEquiv.ofBijective _ hij).detLineCongr.surjective x
+    obtain ⟨r, rfl⟩ := exists_eq_smul_detLineShortExactEquiv LinearMap.inl_injective
+      Function.Exact.inl_snd LinearMap.snd_surjective y
+    simp only [← detLineProdEquiv_def, hy, LinearEquiv.coe_toLinearMap, ← smul_tmul', tmul_smul,
+      map_smul, detLineMap_matchingMap_splitting hij h, smul_smul]
+    congr 1
+    ring
+  · simp [detLineMap_eq_zero_of_not_bijective h (mt (bijective_matchingMap_iff i j).1 hij),
+      detLineMap_eq_zero_of_not_bijective hUS hij]
+
+/-- **The determinant of the matching map in even dimension.** When `V` has even dimension
+`dim U + dim S`, the matching map sends `a ∧ x ∧ c` to `(-1) ^ dim U` times `y ∧ x`, where `y` is
+the image of `a ∧ c` under `(u, s) ↦ i u + j s`. -/
+theorem detLineMap_matchingMap_detLineProdEquiv_tmul_of_even (i : U →ₗ[K] V) (j : S →ₗ[K] V)
+    (hUS : finrank K (U × S) = finrank K V) (h : finrank K (U × V × S) = finrank K (V × V))
+    (hV : Even (finrank K V)) (a : TauCeti.detLine K U) (x : TauCeti.detLine K V)
     (c : TauCeti.detLine K S) :
-    (matchingMap i j).detLineMap h (detLineProdEquiv K U (V × S) (a ⊗ₜ detLineProdEquiv K V S
-        ((LinearEquiv.ofBijective _ hij).detLineCongr (detLineProdEquiv K U S (a ⊗ₜ c)) ⊗ₜ
-          c))) =
+    (matchingMap i j).detLineMap h
+        (detLineProdEquiv K U (V × S) (a ⊗ₜ detLineProdEquiv K V S (x ⊗ₜ c))) =
       (-1 : K) ^ finrank K U • detLineProdEquiv K V V
-        ((LinearEquiv.ofBijective _ hij).detLineCongr (detLineProdEquiv K U S (a ⊗ₜ c)) ⊗ₜ
-          (LinearEquiv.ofBijective _ hij).detLineCongr (detLineProdEquiv K U S (a ⊗ₜ c))) := by
-  rw [detLineMap_matchingMap_detLineProdEquiv_tmul hij h]
+        ((i.coprod j).detLineMap hUS (detLineProdEquiv K U S (a ⊗ₜ c)) ⊗ₜ x) := by
+  rw [detLineMap_matchingMap_detLineProdEquiv_tmul i j hUS h]
   congr 1
   -- `dim U + dim S = dim V` is even, so `dim U * dim S` and `dim U` have the same parity.
-  have hdim : finrank K U + finrank K S = finrank K V := by
-    rw [← finrank_prod, (LinearEquiv.ofBijective _ hij).finrank_eq]
-  rw [← hdim, Nat.even_add] at hV
+  rw [← hUS, finrank_prod, Nat.even_add] at hV
   rcases Nat.even_or_odd (finrank K U) with hU | hU
   · rw [(hU.mul_right _).neg_one_pow, hU.neg_one_pow]
   · rw [(hU.mul (Nat.not_even_iff_odd.1 fun hS ↦ Nat.not_even_iff_odd.2 hU (hV.2 hS))).neg_one_pow,
