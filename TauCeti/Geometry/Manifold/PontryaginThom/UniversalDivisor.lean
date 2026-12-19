@@ -116,7 +116,10 @@ theorem lineFirstChernClass_tubeDivisorCore_tubeSlice_eq_of_joined {p q : P} (hp
   let γ := hpq.somePath
   have h' := fun i ↦ (h i).tubeBaseChange (hT i) γ.continuous
   have hd' := pairwise_disjoint_range_tubeBaseChange hT hd γ
-  -- The slices at the ends of the path are the restrictions of the pulled-back family.
+  -- The slices at the ends of the path are the restrictions of the pulled-back family to its
+  -- fibres, since the slice of `tubeBaseChange (T i) γ` at `t` is the slice of `T i` at `γ t`
+  -- (`tubeSlice_tubeBaseChange`). The bodies of `tubeSlice` and `tubeBaseChange` are not exposed,
+  -- so this identification of the divisor lines is a rewrite rather than definitional.
   have hend (t : unitInterval) (p : P) (ht : γ t = p) :
       TopCat.singularCohomologyMap (TopCat.ofHom ⟨fun x : X ↦ (x, t), by fun_prop⟩) 2
           (lineFirstChernClass ℂ
@@ -126,13 +129,14 @@ theorem lineFirstChernClass_tubeDivisorCore_tubeSlice_eq_of_joined {p q : P} (hp
           (tubeDivisorCore (fun i ↦ (h i).tubeSlice (hT i) p)
             (pairwise_disjoint_range_tubeSlice hT hd p)
             (isClosed_iUnion_range_of_isFramedTube fun i ↦ (h i).tubeSlice (hT i) p) m).Fiber
-          (finrank_self ℂ) :=
-    singularCohomologyMap_lineFirstChernClass_tubeDivisorCore h' hd' _ m
-      (fun i ↦ (h i).tubeSlice (hT i) p) _ _ (φ := fun _ x ↦ (x, t))
-      (fun i x v ↦ by simp [ht]) fun i x hx ↦ by
-        rw [range_tubeBaseChange (hT i)] at hx
-        rw [range_tubeSlice (hT i)]
-        simpa [ht] using hx
+          (finrank_self ℂ) := by
+    subst ht
+    rw [show tubeDivisorCore (fun i ↦ (h i).tubeSlice (hT i) (γ t)) _ _ m =
+        tubeDivisorCore (fun i ↦ (h' i).tubeSlice snd_tubeBaseChange t)
+          (pairwise_disjoint_range_tubeSlice (fun _ ↦ snd_tubeBaseChange) hd' t) _ m by
+      simp only [tubeSlice_tubeBaseChange]]
+    exact singularCohomologyMap_prodMk_lineFirstChernClass_tubeDivisorCore h'
+      (fun _ ↦ snd_tubeBaseChange) hd' m t
   rw [← hend 0 p γ.source, ← hend 1 q γ.target]
   -- The inclusions of `X × {0}` and `X × {1}` are homotopic.
   let H : TopCat.Homotopy
