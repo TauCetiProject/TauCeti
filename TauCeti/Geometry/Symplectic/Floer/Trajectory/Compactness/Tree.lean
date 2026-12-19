@@ -53,6 +53,10 @@ and their energy densities, of period one in `t`, are integrable there because t
 period. The attachment of the trees to the limit and the assembly of the levels and their trees
 into one stable limit configuration are not treated here.
 
+The proof follows the one for Floer pairs of pants,
+`exists_pos_forall_exists_isBubbleTree_subseq_off_finset_of_cylindrical` (in the same namespace, in
+`TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.Bubble.Tree`).
+
 ## References
 
 * A. Floer, *Symplectic fixed points and holomorphic spheres*, Comm. Math. Phys. **120** (1989),
