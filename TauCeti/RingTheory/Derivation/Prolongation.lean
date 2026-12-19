@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Length
+public import TauCeti.RingTheory.Derivation.Ideal
 public import TauCeti.RingTheory.Derivation.Localization
 public import TauCeti.RingTheory.Derivation.MinimalPrime
 import Mathlib.RingTheory.Ideal.MinimalPrime.Localization
@@ -105,17 +106,10 @@ theorem prolongation_top (D : Derivation R A A) (N : ℕ) : D.prolongation ⊤ N
 /-- A derivative of an element of the `N`-th prolongation lies in the next one. -/
 theorem apply_mem_prolongation_succ (D : Derivation R A A) {I : Ideal A} {N : ℕ} {x : A}
     (hx : x ∈ D.prolongation I N) : D x ∈ D.prolongation I (N + 1) := by
-  have hle := D.prolongation_mono (I := I) le_rfl (Nat.le_succ N)
-  induction hx using Submodule.span_induction with
-  | mem x hx =>
-    obtain ⟨f, hf, k, hk, rfl⟩ := hx
-    simpa only [Function.iterate_succ_apply'] using
-      D.iterate_mem_prolongation hf (Nat.succ_le_succ hk)
-  | zero => simp
-  | add x y _ _ hx hy => simpa only [map_add] using Ideal.add_mem _ hx hy
-  | smul a x hx ih =>
-    simpa only [smul_eq_mul, D.leibniz, mul_comm x (D a)] using
-      Ideal.add_mem _ (Ideal.mul_mem_left _ a ih) (Ideal.mul_mem_left _ (D a) (hle hx))
+  refine D.apply_mem_of_mem_span (D.prolongation_mono le_rfl (Nat.le_succ N)) ?_ hx
+  rintro _ ⟨f, hf, k, hk, rfl⟩
+  simpa only [Function.iterate_succ_apply'] using
+    D.iterate_mem_prolongation hf (Nat.succ_le_succ hk)
 
 /-- One more prolongation adjoins the derivatives of the preceding ideal. -/
 theorem prolongation_succ (D : Derivation R A A) (I : Ideal A) (N : ℕ) :
@@ -150,17 +144,10 @@ theorem prolongation_map (D : Derivation R A A) (E : Derivation S B B) (φ : A �
     · refine sup_le le_sup_left (Ideal.span_le.mpr ?_)
       rintro _ ⟨x, hx, rfl⟩
       simp only [SetLike.mem_coe] at hx ⊢
-      induction hx using Submodule.span_induction with
-      | mem y hy =>
-        obtain ⟨a, ha, rfl⟩ := hy
-        rw [← h a]
-        exact Submodule.mem_sup_right (Ideal.mem_map_of_mem φ (Ideal.subset_span ⟨a, ha, rfl⟩))
-      | zero => simp
-      | add x y _ _ hx hy => simpa only [map_add] using Ideal.add_mem _ hx hy
-      | smul a x hx ih =>
-        rw [smul_eq_mul, E.leibniz]
-        exact Ideal.add_mem _ (Ideal.mul_mem_left _ a ih)
-          (Ideal.mul_mem_right _ _ (Submodule.mem_sup_left hx))
+      refine E.apply_mem_of_mem_span le_sup_left ?_ hx
+      rintro _ ⟨a, ha, rfl⟩
+      rw [← h a]
+      exact Submodule.mem_sup_right (Ideal.mem_map_of_mem φ (Ideal.subset_span ⟨a, ha, rfl⟩))
     · refine sup_le le_sup_left ?_
       rw [Ideal.map_le_iff_le_comap, Ideal.span_le]
       rintro _ ⟨x, hx, rfl⟩

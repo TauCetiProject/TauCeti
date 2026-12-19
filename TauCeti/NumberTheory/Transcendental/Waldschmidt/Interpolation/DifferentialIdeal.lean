@@ -300,18 +300,12 @@ theorem waldschmidtDerivation_mem_waldschmidtDifferentialTranslateIdeal_succ
     waldschmidtDerivation Q ∈ waldschmidtDifferentialTranslateIdeal α b F A (N + 1) := by
   have hle := waldschmidtDifferentialTranslateIdeal_mono α b F (A := A) Subset.rfl
     (Nat.le_succ N)
-  induction hQ using Submodule.span_induction with
-  | mem Q hQ =>
-    obtain ⟨s, hs, k, hk, rfl⟩ := hQ
-    rw [waldschmidtDerivation_waldschmidtTranslate]
-    exact Function.iterate_succ_apply' waldschmidtDerivation k F ▸
-      waldschmidtTranslate_iterate_mem_waldschmidtDifferentialTranslateIdeal α b F hs
-        (Nat.succ_le_succ hk)
-  | zero => simp
-  | add Q P _ _ hQ hP => simpa only [map_add] using Ideal.add_mem _ hQ hP
-  | smul P Q hQ ih =>
-    rw [smul_eq_mul, Derivation.leibniz]
-    exact Ideal.add_mem _ (Ideal.mul_mem_left _ _ ih) (Ideal.mul_mem_right _ _ (hle hQ))
+  refine waldschmidtDerivation.apply_mem_of_mem_span hle ?_ hQ
+  rintro _ ⟨s, hs, k, hk, rfl⟩
+  rw [waldschmidtDerivation_waldschmidtTranslate]
+  exact Function.iterate_succ_apply' waldschmidtDerivation k F ▸
+    waldschmidtTranslate_iterate_mem_waldschmidtDifferentialTranslateIdeal α b F hs
+      (Nat.succ_le_succ hk)
 
 /-- Prolonging a differential-translation ideal adds the derivative budgets, without
 changing the translation set. -/
