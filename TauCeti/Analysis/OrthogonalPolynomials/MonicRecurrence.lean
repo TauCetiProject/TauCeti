@@ -202,12 +202,19 @@ theorem recB_orthonormal (μ : Measure ℝ) (n : ℕ) : recB μ (orthonormal μ)
   · rw [← h, mul_zero, div_zero, div_zero]
   · exact mul_div_mul_left _ _ (pow_ne_zero 2 (inv_ne_zero (Real.sqrt_pos.2 h).ne'))
 
-/-- For an orthogonality measure, the coefficient `c_{n+1}` of the orthonormal system is
-`√β_{n+1}`. -/
-theorem recC_orthonormal (hμ : IsOrthogonalityMeasure μ) (n : ℕ) :
+/-- The coefficient `c_{n+1}` of the orthonormal system is `√β_{n+1}`, for every measure. -/
+theorem recC_orthonormal (μ : Measure ℝ) (n : ℕ) :
     recC μ (orthonormal μ) (n + 1) = √(beta μ (n + 1)) := by
-  rw [recC_succ, (orthonormal_spec hμ).2.1, (orthonormal_spec hμ).2.1, mul_one, div_one,
-    recA_orthonormal]
+  -- `h_k` of the orthonormal system is `1` if `h_k ≠ 0` for the monic system, and `0` otherwise
+  have hN (k : ℕ) : normSq μ (orthonormal μ) k = normSq μ (monic μ) k / normSq μ (monic μ) k := by
+    rw [normSq_def, orthonormal_def, pairing_C_mul_left, pairing_C_mul_right, ← normSq_def,
+      ← mul_assoc, ← mul_inv, Real.mul_self_sqrt (normSq_nonneg _ _ _), inv_mul_eq_div]
+  rw [recC_succ, recA_orthonormal, hN, hN, beta_succ]
+  rcases eq_or_ne (normSq μ (monic μ) (n + 1)) 0 with h | h
+  · rw [h, zero_div, zero_div, Real.sqrt_zero, zero_mul, zero_div]
+  rcases eq_or_ne (normSq μ (monic μ) n) 0 with h' | h'
+  · rw [h', div_zero, div_zero, Real.sqrt_zero, zero_mul, zero_div]
+  · rw [div_self h, div_self h', mul_one, div_one]
 
 /-- **The orthonormal recurrence** (Gautschi, Theorem 1.29; DLMF 18.2.11_7–18.2.11_8). For an
 orthogonality measure, the orthonormal polynomials `q_n` satisfy
@@ -216,7 +223,7 @@ theorem X_mul_orthonormal (hμ : IsOrthogonalityMeasure μ) (n : ℕ) :
     X * orthonormal μ 0 = C √(beta μ 1) * orthonormal μ 1 + C (alpha μ 0) * orthonormal μ 0 ∧
       X * orthonormal μ (n + 1) = C √(beta μ (n + 2)) * orthonormal μ (n + 2) +
         C (alpha μ (n + 1)) * orthonormal μ (n + 1) + C √(beta μ (n + 1)) * orthonormal μ n := by
-  simpa only [recA_orthonormal, recB_orthonormal, recC_orthonormal hμ] using
+  simpa only [recA_orthonormal, recB_orthonormal, recC_orthonormal μ] using
     X_mul_eq_recurrence hμ (orthonormal_spec hμ).1 n
 
 /-- For an orthogonality measure, the orthonormal polynomial of degree `1` is
