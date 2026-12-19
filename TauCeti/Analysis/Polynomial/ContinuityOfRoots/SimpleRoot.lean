@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Polynomial.ContinuityOfRoots.Basic
+import TauCeti.Analysis.Polynomial.L1Norm
 
 /-!
 # Simple roots move Lipschitz continuously
@@ -46,8 +47,6 @@ holds: `X ^ 2 - x` has roots `± √x`.
 * `Polynomial.Monic.exists_forall_exists_mem_roots_norm_sub_le_mul_norm_eval`: near a monic
   polynomial with a simple root `w₀`, every monic polynomial `g` of the same degree has a root
   within `C ‖g (w₀)‖` of `w₀`.
-* `Polynomial.Monic.norm_eval_sub_eval_le`: the difference of the values of two monic polynomials
-  of the same degree is bounded by the differences of their lower coefficients.
 * `Polynomial.Monic.exists_forall_exists_mem_roots_norm_sub_le_mul`: the same with `C η` for
   coefficients within `η` of those of `f`.
 * `Polynomial.exists_forall_exists_mem_roots_norm_sub_le_mul_dist`: a simple root of a family of
@@ -65,26 +64,7 @@ open Filter Metric Topology
 
 namespace Polynomial
 
-variable {K : Type*} [NormedField K]
-
-/-- **The values of two monic polynomials of the same degree.** For monic `f` and `g` of degree `n`
-and every `x`, `‖g (x) - f (x)‖ ≤ ∑_{i < n} ‖g_i - f_i‖ ‖x‖ ^ i`: the leading coefficients
-cancel. -/
-theorem Monic.norm_eval_sub_eval_le {f g : K[X]} (hf : f.Monic) (hg : g.Monic)
-    (hdeg : g.natDegree = f.natDegree) (x : K) :
-    ‖g.eval x - f.eval x‖ ≤
-      ∑ i ∈ Finset.range f.natDegree, ‖g.coeff i - f.coeff i‖ * ‖x‖ ^ i := by
-  -- Expand both values over `range (n + 1)`; the leading terms are both `x ^ n` and cancel.
-  have hg₁ : g.coeff f.natDegree = 1 := hdeg ▸ hg.coeff_natDegree
-  have hsum : g.eval x - f.eval x =
-      ∑ i ∈ Finset.range f.natDegree, (g.coeff i - f.coeff i) * x ^ i := by
-    rw [eval_eq_sum_range' (n := f.natDegree + 1) (by omega),
-      eval_eq_sum_range' (n := f.natDegree + 1) (by omega)]
-    simp [Finset.sum_range_succ, hg₁, hf.coeff_natDegree, sub_mul]
-  rw [hsum]
-  exact (norm_sum_le _ _).trans (Finset.sum_le_sum fun i _ ↦ by rw [norm_mul, norm_pow])
-
-variable [IsAlgClosed K] [ProperSpace K]
+variable {K : Type*} [NormedField K] [IsAlgClosed K] [ProperSpace K]
 
 /-- **A simple root has a nearby root of every nearby monic polynomial, at a distance linear in
 the value there.** Let `w₀` be a simple root of a monic polynomial `f`. There are `δ > 0` and
