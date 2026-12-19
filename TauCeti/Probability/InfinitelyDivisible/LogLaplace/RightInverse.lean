@@ -93,8 +93,6 @@ theorem continuousOn_logLaplace
     ContinuousOn (logLaplace μ) (Ici 0) := by
   rcases eq_zero_or_neZero μ with rfl | hμ
   · exact (continuousOn_const (c := (0 : ℝ))).congr fun s _ ↦ by simp [logLaplace_def]
-  have hψ : logLaplace μ = fun u ↦ Real.log (mgf id μ (-u)) :=
-    funext fun u ↦ by rw [logLaplace_def, cgf]
   intro s hs
   have hmgf : ContinuousWithinAt (fun u ↦ mgf id μ (-u)) (Ici 0) s := by
     have hc := continuousOn_mgf_Icc (X := id) (μ := μ) (a := -(s + 1)) (b := 0)
@@ -105,7 +103,7 @@ theorem continuousOn_logLaplace
     refine hc'.mono_of_mem_nhdsWithin ?_
     rw [← Ici_inter_Iic]
     exact inter_mem_nhdsWithin _ (Iic_mem_nhds (by linarith))
-  rw [hψ]
+  rw [funext (logLaplace_eq_log_mgf μ)]
   exact hmgf.log (mgf_pos' hμ.out (hint s hs)).ne'
 
 /-- If `μ` charges `(-∞, 0)` and `e^{-s x}` is `μ`-integrable for all `s ≥ 0`, then the Laplace
@@ -130,7 +128,8 @@ theorem tendsto_logLaplace_atTop
   have hchernoff : μ.real (Iic (-ε)) ≤ Real.exp (-(ε * s)) * mgf id μ (-s) := by
     convert measure_le_le_exp_mul_mgf (X := id) (μ := μ) (-ε) (neg_nonpos.2 hs) (hint s hs)
       using 3
-    · rfl
+    · ext x
+      simp
     · ring
   have hlower : Real.exp (ε * s) * μ.real (Iic (-ε)) ≤ mgf id μ (-s) :=
     calc Real.exp (ε * s) * μ.real (Iic (-ε))
@@ -141,7 +140,7 @@ theorem tendsto_logLaplace_atTop
       = Real.log (Real.exp (ε * s) * μ.real (Iic (-ε))) := by
         rw [Real.log_mul (Real.exp_pos _).ne' hm.ne', Real.log_exp, id]
     _ ≤ Real.log (mgf id μ (-s)) := Real.log_le_log (by positivity) hlower
-    _ = logLaplace μ s := by rw [logLaplace_def, cgf]
+    _ = logLaplace μ s := (logLaplace_eq_log_mgf μ s).symm
 
 /-- **Growth of the Laplace exponent.** When `e^{-s x}` is `μ`-integrable for all `s ≥ 0`, the
 Laplace exponent tends to `+∞` iff `μ` charges `(-∞, 0)`. Otherwise `e^{-s x} ≤ 1` `μ`-almost
@@ -158,7 +157,7 @@ theorem tendsto_logLaplace_atTop_iff
     exact hneg
   obtain ⟨s, hlt, hs⟩ :=
     ((h.eventually_gt_atTop (μ.real univ)).and (eventually_ge_atTop 0)).exists
-  rw [logLaplace_def, cgf] at hlt
+  rw [logLaplace_eq_log_mgf] at hlt
   refine hlt.not_ge ((Real.log_le_self mgf_nonneg).trans ?_)
   calc mgf id μ (-s) ≤ ∫ _, (1 : ℝ) ∂μ :=
         integral_mono_ae (hint s hs) (integrable_const 1) (hle.mono fun x hx ↦
@@ -310,7 +309,7 @@ theorem logLaplaceRightInv_zero_pos_iff :
       logLaplace_logLaplaceRightInv hint hneg le_rfl, Real.exp_zero]
   have hlt := Probability.mgf_lt_one_of_mgf_eq_one hnot (half_pos hpos) (half_lt_self hpos) hc
   rw [mgf_neg] at hlt
-  rw [logLaplace_def, cgf, ← Real.log_one]
+  rw [logLaplace_eq_log_mgf, ← Real.log_one]
   exact Real.log_lt_log (mgf_pos (hint (c / 2) (half_pos hpos).le)) hlt
 
 end RightInverse

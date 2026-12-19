@@ -12,9 +12,9 @@ import Mathlib.Analysis.Convex.SpecificFunctions.Basic
 import Mathlib.Analysis.Convex.Deriv
 import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
-import Mathlib.MeasureTheory.Integral.MeanInequalities
 import Mathlib.Probability.Moments.MGFAnalytic
 import TauCeti.MeasureTheory.Integral.Bochner.Fatou
+import TauCeti.MeasureTheory.Integral.MeanInequalities
 import TauCeti.Probability.Moments.IntegrableExpMul
 
 /-!
@@ -93,23 +93,18 @@ theorem convexOn_cgf : ConvexOn ℝ (integrableExpSet X μ) (cgf X μ) := by
   have hofReal {u : ℝ} (hu : u ∈ integrableExpSet X μ) :
       ENNReal.ofReal (mgf X μ u) = ∫⁻ ω, ENNReal.ofReal (exp (u * X ω)) ∂μ :=
     ofReal_integral_eq_lintegral_ofReal hu (.of_forall fun _ ↦ (exp_pos _).le)
-  have heq (ω : Ω) : ENNReal.ofReal (exp (s * X ω)) ^ a * ENNReal.ofReal (exp (t * X ω)) ^ b =
-      ENNReal.ofReal (exp ((a • s + b • t) * X ω)) := by
-    rw [ENNReal.ofReal_rpow_of_nonneg (exp_pos _).le ha,
-      ENNReal.ofReal_rpow_of_nonneg (exp_pos _).le hb, ← ENNReal.ofReal_mul (by positivity),
-      ← exp_mul, ← exp_mul, ← exp_add, smul_eq_mul, smul_eq_mul]
-    congr 2
-    ring
+  have hX {u : ℝ} (hu : u ∈ integrableExpSet X μ) : AEMeasurable (fun ω ↦ u * X ω) μ :=
+    hu.aemeasurable.log.congr (.of_forall fun ω ↦ log_exp _)
   have hholder : ENNReal.ofReal (mgf X μ (a • s + b • t)) ≤
       ENNReal.ofReal (mgf X μ s ^ a * mgf X μ t ^ b) :=
     calc ENNReal.ofReal (mgf X μ (a • s + b • t))
-        = ∫⁻ ω, ENNReal.ofReal (exp (s * X ω)) ^ a * ENNReal.ofReal (exp (t * X ω)) ^ b ∂μ := by
+        = ∫⁻ ω, ENNReal.ofReal (exp (a * (s * X ω) + b * (t * X ω))) ∂μ := by
           rw [hofReal hu]
-          exact lintegral_congr fun ω ↦ (heq ω).symm
+          exact lintegral_congr fun ω ↦ by rw [smul_eq_mul, smul_eq_mul, add_mul, mul_assoc,
+            mul_assoc]
       _ ≤ (∫⁻ ω, ENNReal.ofReal (exp (s * X ω)) ∂μ) ^ a *
             (∫⁻ ω, ENNReal.ofReal (exp (t * X ω)) ∂μ) ^ b :=
-          ENNReal.lintegral_mul_norm_pow_le hs.aemeasurable.ennreal_ofReal
-            ht.aemeasurable.ennreal_ofReal ha hb hab
+          lintegral_ofReal_exp_mul_add_mul_le (hX hs) (hX ht) ha hb hab
       _ = ENNReal.ofReal (mgf X μ s ^ a * mgf X μ t ^ b) := by
           rw [← hofReal hs, ← hofReal ht, ENNReal.ofReal_rpow_of_nonneg mgf_nonneg ha,
             ENNReal.ofReal_rpow_of_nonneg mgf_nonneg hb,
