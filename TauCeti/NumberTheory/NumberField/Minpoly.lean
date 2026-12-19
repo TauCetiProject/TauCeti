@@ -8,6 +8,7 @@ module
 public import Mathlib.NumberTheory.NumberField.Basic
 import Mathlib.FieldTheory.Minpoly.IsIntegrallyClosed
 public import Mathlib.NumberTheory.NumberField.InfinitePlace.Embeddings
+import TauCeti.FieldTheory.Minpoly.Dvd
 import TauCeti.RingTheory.Adjoin.Polynomial.Basic
 import TauCeti.RingTheory.Polynomial.Eisenstein.Basic
 
@@ -148,10 +149,8 @@ theorem minpoly_int_eq_X_pow_sub_C (hθ : θ ^ n = m) (hm : Squarefree m) (hu : 
     minpoly ℤ θ = X ^ n - C m := by
   have hn := ne_zero_of_pow_eq hθ hu
   have haeval : aeval θ (X ^ n - C m) = 0 := by simp [hθ]
-  exact eq_of_monic_of_associated (minpoly.monic θ.isIntegral)
-    (monic_X_pow_sub_C m hn) <| (minpoly.irreducible θ.isIntegral).associated_of_dvd
-      (irreducible_X_pow_sub_C_of_squarefree hm hu hn)
-      (minpoly.isIntegrallyClosed_dvd θ.isIntegral haeval)
+  exact ((monic_X_pow_sub_C m hn).eq_minpoly_of_irreducible_of_aeval_eq_zero
+    (irreducible_X_pow_sub_C_of_squarefree hm hu hn) haeval).symm
 
 /-- **A radical of full degree generates the field.** In a number field of degree `n`, an
 algebraic integer whose `n`-th power is a squarefree non-unit integer generates the field over

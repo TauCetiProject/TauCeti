@@ -11,6 +11,7 @@ import Mathlib.NumberTheory.NumberField.Cyclotomic.Basic
 import TauCeti.FieldTheory.GaloisGroups.Cubic
 import TauCeti.NumberTheory.NumberField.Index.PureCubic
 import TauCeti.RingTheory.AdjoinRoot.Basic
+import TauCeti.RingTheory.Localization.Away.Basic
 
 /-!
 # Examples of the trace inversion condition
@@ -155,15 +156,10 @@ example : ¬ TraceInversion (AdjoinRoot (X ^ 3 - C (2 : ℚ))) 36 ∧
 -- `Δ = 108` gives the coefficient ring `ℤ[∛2][1/6]`.
 example {𝒪 R : Type*} [CommRing 𝒪] [CommRing R] [Algebra 𝒪 R]
     [IsLocalization.Away (algebraMap ℤ 𝒪 6) R] : IsLocalization.Away (algebraMap ℤ 𝒪 108) R := by
-  have h6 : IsUnit (algebraMap 𝒪 R (algebraMap ℤ 𝒪 6)) :=
-    IsLocalization.Away.algebraMap_isUnit _
-  have h3 : IsUnit (algebraMap 𝒪 R (algebraMap ℤ 𝒪 3)) :=
-    IsLocalization.Away.isUnit_of_dvd (algebraMap ℤ 𝒪 6) (map_dvd _ (by norm_num))
-  have h18 : IsUnit (algebraMap 𝒪 R (algebraMap ℤ 𝒪 18)) := by
-    rw [show (18 : ℤ) = 3 * 6 by norm_num, map_mul, map_mul]
-    exact h3.mul h6
-  rw [show (108 : ℤ) = 18 * 6 by norm_num, map_mul]
-  exact IsLocalization.Away.mul_of_isUnit' _ _ h18
+  -- `108 ∣ 6³` and `6 ∣ 108`.
+  exact IsLocalization.Away.of_dvd_pow_of_dvd_pow (x := algebraMap ℤ 𝒪 6) (m := 3) (n := 1)
+    (by rw [← map_pow]; exact map_dvd _ (by norm_num))
+    (by rw [← map_pow]; exact map_dvd _ (by norm_num))
 
 -- The coefficient ring `ℤ[∛2][1/108]` has rank three over `ℤ[1/108]`.
 example {A R : Type*} [CommRing A] [Algebra ℤ A] [CommRing R]
