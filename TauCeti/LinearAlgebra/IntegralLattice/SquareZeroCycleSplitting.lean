@@ -329,8 +329,10 @@ noncomputable def spanPerpIsometry :
     Isometry C.cycleQuotientLattice (L.restrict (S.spanPerp.map S.perp.subtype)) :=
   restrictRadicalQuotientIsometry (Submodule.map_le_iff_le_comap.mpr le_rfl)
     (L.isCompl_comap_ker_restrictRadicalQuotientMap C.nullClass_mem_spanSubmodule
-      (fun x ↦ by rw [← LinearMap.mem_ker, ← show C.toCycleQuotient = _ from rfl,
-        C.ker_toCycleQuotient]; exact Iff.rfl)
+      (fun x ↦ by
+        change C.toCycleQuotient x = 0 ↔ _
+        rw [← LinearMap.mem_ker, C.ker_toCycleQuotient]
+        exact Iff.rfl)
       (S.spanPerp.map S.perp.subtype) (L.integralForm S.e)
       S.integralForm_e_delta (fun _ ⟨y, _, hyx⟩ ↦ hyx ▸ (S.mem_perp_iff.mp y.property).2)
       (fun u ↦ ⟨S.projPerp u, S.projPerp_mem_spanPerp u.property,

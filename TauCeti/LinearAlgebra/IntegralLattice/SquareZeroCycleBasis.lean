@@ -35,8 +35,9 @@ theorem cycleQuotientBasis_apply (k : Fin (n - 1)) :
   rw [cycleQuotientBasis, Isometry.carrierBasisEquiv_apply, Basis.map_apply,
     Isometry.carrierEquiv_symm, LinearEquiv.apply_symm_apply]
   apply Subtype.ext
-  rw [Isometry.coe_carrierEquiv_apply, C.cycleQuotientIsometryNegZeroSum_apply_comp,
-    coe_zeroSumSimpleRootBasis_apply]
+  rw [Isometry.coe_carrierEquiv_apply]
+  exact (coe_zeroSumSimpleRootBasis_apply _ k).trans
+    (C.cycleQuotientIsometryNegZeroSum_apply_comp k).symm
 
 /-- The cycle pairing in the component basis is the negative Cartan matrix. -/
 @[simp] theorem gramMatrix_cycleQuotientBasis :
