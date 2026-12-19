@@ -7,10 +7,10 @@ module
 
 public import Mathlib.MeasureTheory.Function.AbsolutelyContinuous
 public import TauCeti.Analysis.OptimalControl.Basic
-import Mathlib.MeasureTheory.Integral.IntervalIntegral.LebesgueDifferentiationThm
 import TauCeti.Analysis.ODE.NonlinearCaratheodory.Basic
 import TauCeti.MeasureTheory.Integral.CompactControl
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.AbsolutelyContinuousFun
+import TauCeti.MeasureTheory.Integral.IntervalIntegral.Primitive
 
 /-!
 # Existence, uniqueness and Grönwall estimates for controlled trajectories
@@ -121,12 +121,11 @@ theorem absolutelyContinuousOnInterval (h : P.IsAdmissiblePair t x α y) (ht : t
 theorem ae_hasDerivAt (h : P.IsAdmissiblePair t x α y) :
     ∀ᵐ s, s ∈ Ioo t P.T → HasDerivAt y (P.f (y s) (α s)) s := by
   rcases le_or_gt t P.T with ht | ht
-  · filter_upwards [(h.intervalIntegrable_f ⟨le_rfl, ht⟩ ⟨ht, le_rfl⟩).ae_hasDerivAt_integral]
-      with s hs hsI
-    have hsI' : s ∈ uIcc t P.T := by rw [uIcc_of_le ht]; exact Ioo_subset_Icc_self hsI
-    refine ((hs hsI' t left_mem_uIcc).const_add x).congr_of_eventuallyEq ?_
-    filter_upwards [Ioo_mem_nhds hsI.1 hsI.2] with r hr
-    exact h.eq_integral r (Ioo_subset_Icc_self hr)
+  · have hd := TauCeti.intervalIntegral.ae_hasDerivAt_of_forall_eq_add_integral ht y
+      (h.intervalIntegrable_f ⟨le_rfl, ht⟩ ⟨ht, le_rfl⟩) fun s hs ↦ by
+        rw [h.apply_initial ht]; exact h.eq_integral s hs
+    rw [ae_restrict_iff' measurableSet_Icc] at hd
+    filter_upwards [hd] with s hs hsI using hs (Ioo_subset_Icc_self hsI)
   · exact ae_of_all _ fun s hs ↦ absurd (hs.1.trans hs.2) ht.not_gt
 
 end IsAdmissiblePair
