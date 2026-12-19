@@ -409,18 +409,15 @@ theorem next_lift_comp (hV : V ≠ ⊤) (S : ZariskiStage X V n) :
 @[simp]
 theorem next_center (hV : V ≠ ⊤) (S : ZariskiStage X V n) :
     S.centerIdeal.blowupToBase (S.next hV).center = S.center := by
-  -- The next stage lift has codomain the blowup after reducing the tower projection.
-  erw [center_eq, ← Scheme.Hom.comp_apply, S.next_lift_comp, center_eq]
+  change S.centerIdeal.blowupToBase (S.nextLift hV (closedPoint (CommRingCat.of V))) = S.center
+  rw [← Scheme.Hom.comp_apply, S.nextLift_comp_blowupToBase, center_eq]
+
 
 theorem stalkSubringOver_next (hV : V ≠ ⊤) (S : ZariskiStage X V n)
     [IsIntegral S.centerIdeal.blowup] [IsModification S.centerIdeal.blowupToBase] :
     stalkSubringOver (S.next hV).tower.toBase (S.next hV).center =
       stalkSubringOver (S.centerIdeal.blowupToBase ≫ S.tower.toBase) (S.next hV).center := by
-  let q := S.centerIdeal.blowupToBase ≫ S.tower.toBase
-  have : IsDominant q := by unfold q; infer_instance
-  have : IsIso q.functionFieldMap := by unfold q; infer_instance
-  exact stalkSubringOver_congr (S.next_toBase hV) _ (hq := inferInstanceAs (IsDominant q))
-    (iq := inferInstanceAs (IsIso q.functionFieldMap))
+  exact stalkSubringOver_congr (S.next_toBase hV) _
 
 /-- Monotonicity of `stalkSubringOver` from stage `S` to `S.next`. -/
 theorem stalkSubringOver_le_next (hV : V ≠ ⊤) (S : ZariskiStage X V n) :
@@ -503,8 +500,6 @@ theorem stalkSubringOver_zariskiStage_zero :
       stalkSubringOver (𝟙 X) (l₀ (closedPoint (CommRingCat.of V))) := by
   rw [← zariskiStage_zero_center hV l₀ hl₀]
   exact stalkSubringOver_congr (zariskiStage_zero_toBase hV l₀ hl₀) _
-    (hq := inferInstanceAs (IsDominant (𝟙 X)))
-    (iq := inferInstanceAs (IsIso (functionFieldMap (𝟙 X))))
 
 /-- Monotonicity of the center local rings along the Zariski blowup tower. -/
 theorem stalkSubringOver_zariskiStage_mono :

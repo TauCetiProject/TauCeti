@@ -56,8 +56,8 @@ theorem stalkSubringOver_def [IrreducibleSpace Y] (p : Y ⟶ X) [IsDominant p]
     p.stalkSubringOver y = (p.stalkToBaseFunctionField y).range := (rfl)
 
 theorem stalkSubringOver_congr [IrreducibleSpace Y] {p q : Y ⟶ X} [IsDominant p]
-    [hq : IsDominant q]
-    [IsIso p.functionFieldMap] [iq : IsIso q.functionFieldMap]
+    {hq : IsDominant q}
+    [IsIso p.functionFieldMap] {iq : IsIso q.functionFieldMap}
     (h : p = q) (y : Y) :
     p.stalkSubringOver y = q.stalkSubringOver y := by subst q; rfl
 
@@ -185,11 +185,12 @@ theorem coe_ringHom_mem_stalkSubringOver_of_specMap_comp {Y' : Scheme.{u}} [Irre
     dsimp only [m]
     rw [Category.assoc, Category.assoc, IsIso.inv_hom_id_assoc,
       Scheme.germ_stalkClosedPointTo_Spec, Iso.inv_hom_id_assoc]
-  have hcomp : m ≫ CommRingCat.ofHom (algebraMap (Y'.presheaf.stalk (c w)) Y'.functionField) ≫
+  have hcomp : m ≫ CommRingCat.ofHom (algebraMap
+      (Y'.presheaf.stalk ((Spec.map (CommRingCat.ofHom ψ) ≫ c) (closedPoint (CommRingCat.of V))))
+      Y'.functionField) ≫
       inv p'.functionFieldMap =
       CommRingCat.ofHom ψ ≫ CommRingCat.ofHom (algebraMap V X.functionField) := by
-    -- The stalk at c w is the stalk at the image of the closed point under Spec.map ψ ≫ c.
-    erw [← p'.stalkClosedPointTo_comp_of_specMap_eq _ _ hl', ← Category.assoc, hm]
+    rw [← p'.stalkClosedPointTo_comp_of_specMap_eq _ _ hl', ← Category.assoc, hm]
   refine ⟨m z, (stalkToBaseFunctionField_apply _ _ _).trans ?_⟩
   have hval := ConcreteCategory.congr_hom hcomp z
   simp only [ConcreteCategory.comp_apply, CommRingCat.hom_ofHom,
