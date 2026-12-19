@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Topology.Covering.AutomorphyBundle.Exactness
 public import TauCeti.Algebra.Group.AutomorphyFactor.ZPowers
 public import TauCeti.Analysis.Complex.UpperHalfPlane.PeriodPair.Uniformization
 public import TauCeti.Geometry.Manifold.Instances.UnitsOfNormedAlgebra
@@ -21,6 +22,12 @@ on `E_q = ℂˣ ⧸ Subgroup.zpowers q` attached to a holomorphic invertible mat
 sections and morphisms with equivariant holomorphic data upstairs, classifies isomorphisms by
 holomorphic gauge equivalence, gives tensor/dual/determinant comparisons, descends fibrewise
 exactness, and compares the generator reversal `q ↦ q⁻¹` with `z ↦ (B (q⁻¹ * z))⁻¹`.
+
+## References
+
+* J. Sauloy, *Galois theory of fuchsian q-difference equations* (2003), §§1.2, 2.3.
+* M. van der Put and M. Reversat, *Galois theory of q-difference equations* (2007),
+  Theorem 3.8 and the construction of the associated bundle.
 -/
 
 public section
@@ -49,7 +56,7 @@ private theorem automorphyContMDiffCore_eq {r : ℕ}
   subst hJK; rfl
 
 /-- Holomorphy of `B` implies holomorphy of every component of `AutomorphyFactor.ofZPowers hq B`. -/
-theorem contMDiff_ofZPowers_q (hq : ¬ IsOfFinOrder q) {r : ℕ}
+theorem contMDiff_ofZPowers (hq : ¬ IsOfFinOrder q) {r : ℕ}
     (B : ℂˣ → ((Fin r → ℂ) →L[ℂ] Fin r → ℂ)ˣ)
     (hB : ContMDiff 𝓘(ℂ) 𝓘(ℂ, (Fin r → ℂ) →L[ℂ] Fin r → ℂ) ω fun z ↦ (B z).val) :
     ∀ g, ContMDiff 𝓘(ℂ) 𝓘(ℂ, (Fin r → ℂ) →L[ℂ] Fin r → ℂ) ω
@@ -60,14 +67,22 @@ theorem contMDiff_ofZPowers_q (hq : ¬ IsOfFinOrder q) {r : ℕ}
   exact AutomorphyFactor.contMDiff_ofZPowers hq B hB
 
 /-- The holomorphic finite-rank vector bundle `V_B` on `ℂˣ ⧸ Subgroup.zpowers q` attached to `B`. -/
-@[expose, implicit_reducible]
+@[expose]
 noncomputable def qBundle (hq : ¬ IsOfFinOrder q) {r : ℕ}
     (B : ℂˣ → ((Fin r → ℂ) →L[ℂ] Fin r → ℂ)ˣ)
     (hB : ContMDiff 𝓘(ℂ) 𝓘(ℂ, (Fin r → ℂ) →L[ℂ] Fin r → ℂ) ω fun z ↦ (B z).val) :
     ContMDiffFiniteRankBundleCore 𝓘(ℂ) ω (ℂˣ ⧸ Subgroup.zpowers q) :=
   (isQuotientCoveringMap_quotientMk q).automorphyContMDiffCore 𝓘(ℂ) ω
     (AutomorphyFactor.ofZPowers hq B) (Subgroup.zpowers q).isLocalDiffeomorph_quotientMk
-    (contMDiff_ofZPowers_q q hq B hB)
+    (contMDiff_ofZPowers q hq B hB)
+
+theorem qBundle_def (hq : ¬ IsOfFinOrder q) {r : ℕ}
+    (B : ℂˣ → ((Fin r → ℂ) →L[ℂ] Fin r → ℂ)ˣ)
+    (hB : ContMDiff 𝓘(ℂ) 𝓘(ℂ, (Fin r → ℂ) →L[ℂ] Fin r → ℂ) ω fun z ↦ (B z).val) :
+    qBundle q hq B hB =
+  (isQuotientCoveringMap_quotientMk q).automorphyContMDiffCore 𝓘(ℂ) ω
+    (AutomorphyFactor.ofZPowers hq B) (Subgroup.zpowers q).isLocalDiffeomorph_quotientMk
+    (contMDiff_ofZPowers q hq B hB) := rfl
 
 /-- Sections of `qBundle q hq B hB` correspond to maps `s` with `s (q * z) = (B z).val (s z)`. -/
 noncomputable def qBundleSectionEquiv (hq : ¬ IsOfFinOrder q) {r : ℕ}
@@ -76,8 +91,31 @@ noncomputable def qBundleSectionEquiv (hq : ¬ IsOfFinOrder q) {r : ℕ}
     (∀ x, (qBundle q hq B hB).toCore.core.Fiber x) ≃
       {s : ℂˣ → Fin r → ℂ // ∀ z : ℂˣ, s (q * z) = (B z).val (s z)} :=
   ((isQuotientCoveringMap_quotientMk q).automorphySectionEquiv (AutomorphyFactor.ofZPowers hq B)
-      (fun g ↦ (contMDiff_ofZPowers_q q hq B hB g).continuous)).toEquiv.trans <|
+      (fun g ↦ (contMDiff_ofZPowers q hq B hB g).continuous)).toEquiv.trans <|
     Equiv.subtypeEquivRight fun _ ↦ AutomorphyFactor.mem_sections_ofZPowers_iff hq B
+
+@[simp] theorem qBundleSectionEquiv_apply_coe (hq : ¬ IsOfFinOrder q) {r : ℕ}
+    (B : ℂˣ → ((Fin r → ℂ) →L[ℂ] Fin r → ℂ)ˣ)
+    (hB : ContMDiff 𝓘(ℂ) 𝓘(ℂ, (Fin r → ℂ) →L[ℂ] Fin r → ℂ) ω fun z ↦ (B z).val)
+    (σ : ∀ x, (qBundle q hq B hB).toCore.core.Fiber x) (z : ℂˣ) :
+    (qBundleSectionEquiv q hq B hB σ).val z =
+      ((((isQuotientCoveringMap_quotientMk q).automorphyCore (AutomorphyFactor.ofZPowers hq B)
+        (fun g ↦ (contMDiff_ofZPowers q hq B hB g).continuous)).localTriv z)
+          ⟨QuotientGroup.mk z, σ (QuotientGroup.mk z)⟩).2 :=
+  (isQuotientCoveringMap_quotientMk q).automorphySectionEquiv_apply_coe
+    (AutomorphyFactor.ofZPowers hq B) (fun g ↦ (contMDiff_ofZPowers q hq B hB g).continuous) σ z
+
+@[simp] theorem qBundleSectionEquiv_symm_apply (hq : ¬ IsOfFinOrder q) {r : ℕ}
+    (B : ℂˣ → ((Fin r → ℂ) →L[ℂ] Fin r → ℂ)ˣ)
+    (hB : ContMDiff 𝓘(ℂ) 𝓘(ℂ, (Fin r → ℂ) →L[ℂ] Fin r → ℂ) ω fun z ↦ (B z).val)
+    (f : {s : ℂˣ → Fin r → ℂ // ∀ z : ℂˣ, s (q * z) = (B z).val (s z)})
+    (x : ℂˣ ⧸ Subgroup.zpowers q) :
+    (qBundleSectionEquiv q hq B hB).symm f x =
+      f.val (Function.surjInv (isQuotientCoveringMap_quotientMk q).surjective x) := by
+  erw [qBundleSectionEquiv, Equiv.symm_trans_apply, LinearEquiv.coe_toEquiv_symm,
+    IsQuotientCoveringMap.automorphySectionEquiv_symm_apply,
+    IsQuotientCoveringMap.automorphyCore_indexAt]
+  rfl
 
 /-- A section of `qBundle q hq B hB` is holomorphic iff its equivariant lift is holomorphic. -/
 theorem contMDiff_qBundle_section_iff (hq : ¬ IsOfFinOrder q) {r : ℕ}
@@ -88,7 +126,7 @@ theorem contMDiff_qBundle_section_iff (hq : ¬ IsOfFinOrder q) {r : ℕ}
         (fun x ↦ TotalSpace.mk' (Fin (qBundle q hq B hB).toCore.rank → ℂ) x (σ x)) ↔
       ContMDiff 𝓘(ℂ) 𝓘(ℂ, Fin r → ℂ) ω (qBundleSectionEquiv q hq B hB σ).val := by
   let hp := isQuotientCoveringMap_quotientMk q
-  let hJ := contMDiff_ofZPowers_q q hq B hB
+  let hJ := contMDiff_ofZPowers q hq B hB
   have := hp.isContMDiff_automorphyCore (AutomorphyFactor.ofZPowers hq B)
     (fun g ↦ (hJ g).continuous) (Subgroup.zpowers q).isLocalDiffeomorph_quotientMk hJ
   exact hp.contMDiff_section_automorphyFiniteRankCore_iff (IE := 𝓘(ℂ)) (IB := 𝓘(ℂ)) (n := ω)
@@ -107,7 +145,7 @@ noncomputable def qBundleHomEquiv (hq : ¬ IsOfFinOrder q) {r s : ℕ}
   ((isQuotientCoveringMap_quotientMk q).automorphyContMDiffHomEquiv 𝓘(ℂ) ω
       (AutomorphyFactor.ofZPowers hq B) (AutomorphyFactor.ofZPowers hq C)
       (Subgroup.zpowers q).isLocalDiffeomorph_quotientMk
-      (contMDiff_ofZPowers_q q hq B hB) (contMDiff_ofZPowers_q q hq C hC)).trans <|
+      (contMDiff_ofZPowers q hq B hB) (contMDiff_ofZPowers q hq C hC)).trans <|
     Equiv.subtypeEquivRight fun H ↦ and_congr_right fun _ ↦ by
       simpa only [AutomorphyFactor.ofZPowers_gen, smul_eq_mul] using
         AutomorphyFactor.forall_zpowers_comp_eq_iff
@@ -121,13 +159,49 @@ noncomputable def qBundleHomEquiv (hq : ¬ IsOfFinOrder q) {r s : ℕ}
     (a : qBundle q hq B hB ⟶ qBundle q hq C hC) :
     (qBundleHomEquiv q hq B C hB hC a).val =
       ((isQuotientCoveringMap_quotientMk q).automorphyHomEquiv
-        (AutomorphyFactor.ofZPowers hq B) (fun g ↦ (contMDiff_ofZPowers_q q hq B hB g).continuous)
-        (AutomorphyFactor.ofZPowers hq C) (fun g ↦ (contMDiff_ofZPowers_q q hq C hC g).continuous)
+        (AutomorphyFactor.ofZPowers hq B) (fun g ↦ (contMDiff_ofZPowers q hq B hB g).continuous)
+        (AutomorphyFactor.ofZPowers hq C) (fun g ↦ (contMDiff_ofZPowers q hq C hC g).continuous)
         a.toHom).val :=
   (isQuotientCoveringMap_quotientMk q).automorphyContMDiffHomEquiv_apply_coe 𝓘(ℂ) ω
     (AutomorphyFactor.ofZPowers hq B) (AutomorphyFactor.ofZPowers hq C)
     (Subgroup.zpowers q).isLocalDiffeomorph_quotientMk
-    (contMDiff_ofZPowers_q q hq B hB) (contMDiff_ofZPowers_q q hq C hC) a
+    (contMDiff_ofZPowers q hq B hB) (contMDiff_ofZPowers q hq C hC) a
+
+@[simp] theorem qBundleHomEquiv_symm_apply (hq : ¬ IsOfFinOrder q) {r s : ℕ}
+    (B : ℂˣ → ((Fin r → ℂ) →L[ℂ] Fin r → ℂ)ˣ) (C : ℂˣ → ((Fin s → ℂ) →L[ℂ] Fin s → ℂ)ˣ)
+    (hB : ContMDiff 𝓘(ℂ) 𝓘(ℂ, (Fin r → ℂ) →L[ℂ] Fin r → ℂ) ω fun z ↦ (B z).val)
+    (hC : ContMDiff 𝓘(ℂ) 𝓘(ℂ, (Fin s → ℂ) →L[ℂ] Fin s → ℂ) ω fun z ↦ (C z).val)
+    (F : {H : ℂˣ → (Fin r → ℂ) →L[ℂ] Fin s → ℂ //
+        ContMDiff 𝓘(ℂ) 𝓘(ℂ, (Fin r → ℂ) →L[ℂ] Fin s → ℂ) ω H ∧
+        ∀ z : ℂˣ, (H (q * z)).comp (B z).val = (C z).val.comp (H z)})
+    (x : ℂˣ ⧸ Subgroup.zpowers q) :
+    ((qBundleHomEquiv q hq B C hB hC).symm F).toHom.fiberMap x =
+      F.val (Function.surjInv (isQuotientCoveringMap_quotientMk q).surjective x) := by
+  erw [qBundleHomEquiv, Equiv.symm_trans_apply,
+    IsQuotientCoveringMap.automorphyContMDiffHomEquiv_symm_apply_toHom,
+    IsQuotientCoveringMap.automorphyHomEquiv_symm_apply_fiberMap]
+  rfl
+
+@[simp↓] theorem qBundleHomEquiv_id (hq : ¬ IsOfFinOrder q) {r : ℕ}
+    (B : ℂˣ → ((Fin r → ℂ) →L[ℂ] Fin r → ℂ)ˣ)
+    (hB : ContMDiff 𝓘(ℂ) 𝓘(ℂ, (Fin r → ℂ) →L[ℂ] Fin r → ℂ) ω fun z ↦ (B z).val) :
+    (qBundleHomEquiv q hq B B hB hB (𝟙 _)).val = fun _ ↦ ContinuousLinearMap.id ℂ _ := by
+  rw [qBundleHomEquiv_apply_coe]
+  exact (isQuotientCoveringMap_quotientMk q).automorphyHomEquiv_id _ _
+
+@[simp] theorem qBundleHomEquiv_comp (hq : ¬ IsOfFinOrder q) {r s t : ℕ}
+    (B : ℂˣ → ((Fin r → ℂ) →L[ℂ] Fin r → ℂ)ˣ) (C : ℂˣ → ((Fin s → ℂ) →L[ℂ] Fin s → ℂ)ˣ)
+    (hB : ContMDiff 𝓘(ℂ) 𝓘(ℂ, (Fin r → ℂ) →L[ℂ] Fin r → ℂ) ω fun z ↦ (B z).val)
+    (hC : ContMDiff 𝓘(ℂ) 𝓘(ℂ, (Fin s → ℂ) →L[ℂ] Fin s → ℂ) ω fun z ↦ (C z).val)
+    (D : ℂˣ → ((Fin t → ℂ) →L[ℂ] Fin t → ℂ)ˣ)
+    (hD : ContMDiff 𝓘(ℂ) 𝓘(ℂ, (Fin t → ℂ) →L[ℂ] Fin t → ℂ) ω fun z ↦ (D z).val)
+    (a : qBundle q hq B hB ⟶ qBundle q hq C hC) (b : qBundle q hq C hC ⟶ qBundle q hq D hD)
+    (z : ℂˣ) :
+    (qBundleHomEquiv q hq B D hB hD (a ≫ b)).val z =
+      ((qBundleHomEquiv q hq C D hC hD b).val z).comp
+        ((qBundleHomEquiv q hq B C hB hC a).val z) := by
+  simp only [qBundleHomEquiv_apply_coe]
+  exact (isQuotientCoveringMap_quotientMk q).automorphyHomEquiv_comp _ _ _ _ a.toHom b.toHom z
 
 /-- A holomorphic gauge `u` gives an isomorphism `V_B ≅ V_{z ↦ u (q * z) * B z * (u z)⁻¹}`. -/
 noncomputable def qBundleGaugeIso (hq : ¬ IsOfFinOrder q) {r : ℕ}
@@ -145,8 +219,10 @@ noncomputable def qBundleGaugeIso (hq : ¬ IsOfFinOrder q) {r : ℕ}
   have := hp.contMDiffConstSMul
     ((Subgroup.zpowers q).isLocalDiffeomorph_quotientMk (I := 𝓘(ℂ)) (n := ω))
   hp.automorphyChangeFrameIso (AutomorphyFactor.ofZPowers hq B)
-    (Subgroup.zpowers q).isLocalDiffeomorph_quotientMk (contMDiff_ofZPowers_q q hq B hB) u hu ≪≫
-    eqToIso (automorphyContMDiffCore_eq q (AutomorphyFactor.ofZPowers_changeFrame hq B u) _ _)
+    (Subgroup.zpowers q).isLocalDiffeomorph_quotientMk (contMDiff_ofZPowers q hq B hB) u hu ≪≫
+    eqToIso (automorphyContMDiffCore_eq q (AutomorphyFactor.ofZPowers_changeFrame hq B u)
+      (AutomorphyFactor.contMDiff_changeFrame (AutomorphyFactor.ofZPowers hq B)
+         (contMDiff_ofZPowers q hq B hB) u hu) _)
 
 /-- Two rank-`r` bundles `V_B` and `V_C` are isomorphic iff `B` and `C` are holomorphically
 gauge-equivalent. -/
@@ -158,7 +234,7 @@ theorem nonempty_qBundle_iso_iff (hq : ¬ IsOfFinOrder q) {r : ℕ}
       ∃ u : ℂˣ → ((Fin r → ℂ) →L[ℂ] Fin r → ℂ)ˣ,
         (ContMDiff 𝓘(ℂ) 𝓘(ℂ, (Fin r → ℂ) →L[ℂ] Fin r → ℂ) ω fun z ↦ (u z).val) ∧
         ∀ z : ℂˣ, C z = u (q * z) * B z * (u z)⁻¹ := by
-  unfold qBundle
+  rw [qBundle_def, qBundle_def]
   rw [(isQuotientCoveringMap_quotientMk q).nonempty_automorphyContMDiffCore_iso_iff]
   refine exists_congr fun u ↦ and_congr_right fun _ ↦ ?_
   rw [AutomorphyFactor.ofZPowers_changeFrame, AutomorphyFactor.eq_ofZPowers_iff]
@@ -172,12 +248,12 @@ noncomputable def qBundleTensorIso (hq : ¬ IsOfFinOrder q) {r s : ℕ}
     qBundle q hq B hB ⊗ qBundle q hq C hC ≅
       qBundle q hq (fun z ↦ (AutomorphyFactor.ofZPowers hq B).tensor
           (AutomorphyFactor.ofZPowers hq C) ⟨q, Subgroup.mem_zpowers q⟩ z)
-        ((AutomorphyFactor.contMDiff_tensor _ _ (contMDiff_ofZPowers_q q hq B hB)
-          (contMDiff_ofZPowers_q q hq C hC)) ⟨q, Subgroup.mem_zpowers q⟩) :=
+        ((AutomorphyFactor.contMDiff_tensor _ _ (contMDiff_ofZPowers q hq B hB)
+          (contMDiff_ofZPowers q hq C hC)) ⟨q, Subgroup.mem_zpowers q⟩) :=
   (isQuotientCoveringMap_quotientMk q).automorphyContMDiffCoreTensorIso
     (Subgroup.zpowers q).isLocalDiffeomorph_quotientMk
     (AutomorphyFactor.ofZPowers hq B) (AutomorphyFactor.ofZPowers hq C)
-    (contMDiff_ofZPowers_q q hq B hB) (contMDiff_ofZPowers_q q hq C hC) ≪≫
+    (contMDiff_ofZPowers q hq B hB) (contMDiff_ofZPowers q hq C hC) ≪≫
     eqToIso (automorphyContMDiffCore_eq q (AutomorphyFactor.ext_zpowers fun _ ↦ by simp) _ _)
 
 /-- Canonical holomorphic isomorphism `V_B^* ≅ V_{(B⁻¹)ᵀ}`. -/
@@ -186,11 +262,11 @@ noncomputable def qBundleDualIso (hq : ¬ IsOfFinOrder q) {r : ℕ}
     (hB : ContMDiff 𝓘(ℂ) 𝓘(ℂ, (Fin r → ℂ) →L[ℂ] Fin r → ℂ) ω fun z ↦ (B z).val) :
     (qBundle q hq B hB).dual ≅
       qBundle q hq (fun z ↦ (AutomorphyFactor.ofZPowers hq B).dual ⟨q, Subgroup.mem_zpowers q⟩ z)
-        ((AutomorphyFactor.contMDiff_dual _ (contMDiff_ofZPowers_q q hq B hB))
+        ((AutomorphyFactor.contMDiff_dual _ (contMDiff_ofZPowers q hq B hB))
           ⟨q, Subgroup.mem_zpowers q⟩) :=
   (isQuotientCoveringMap_quotientMk q).automorphyContMDiffCoreDualIso
     (Subgroup.zpowers q).isLocalDiffeomorph_quotientMk
-    (AutomorphyFactor.ofZPowers hq B) (contMDiff_ofZPowers_q q hq B hB) ≪≫
+    (AutomorphyFactor.ofZPowers hq B) (contMDiff_ofZPowers q hq B hB) ≪≫
     eqToIso (automorphyContMDiffCore_eq q (AutomorphyFactor.ext_zpowers fun _ ↦ by simp) _ _)
 
 /-- Canonical holomorphic isomorphism `det(V_B) ≅ V_{det B}`. -/
@@ -200,11 +276,11 @@ noncomputable def qBundleDetIso (hq : ¬ IsOfFinOrder q) {r : ℕ}
     (⟨(qBundle q hq B hB).toCore.det, inferInstance⟩ :
         ContMDiffFiniteRankBundleCore 𝓘(ℂ) ω (ℂˣ ⧸ Subgroup.zpowers q)) ≅
       qBundle q hq (fun z ↦ (AutomorphyFactor.ofZPowers hq B).det ⟨q, Subgroup.mem_zpowers q⟩ z)
-        ((AutomorphyFactor.contMDiff_det _ (contMDiff_ofZPowers_q q hq B hB))
+        ((AutomorphyFactor.contMDiff_det _ (contMDiff_ofZPowers q hq B hB))
           ⟨q, Subgroup.mem_zpowers q⟩) :=
   (isQuotientCoveringMap_quotientMk q).automorphyContMDiffCoreDetIso
     (Subgroup.zpowers q).isLocalDiffeomorph_quotientMk
-    (AutomorphyFactor.ofZPowers hq B) (contMDiff_ofZPowers_q q hq B hB) ≪≫
+    (AutomorphyFactor.ofZPowers hq B) (contMDiff_ofZPowers q hq B hB) ≪≫
     eqToIso (automorphyContMDiffCore_eq q (AutomorphyFactor.ext_zpowers fun _ ↦ by simp) _ _)
 
 /-- Fibrewise injectivity of a `q`-bundle morphism matches pointwise injectivity upstairs. -/
@@ -215,7 +291,7 @@ theorem injective_fiberMap_qBundle_iff (hq : ¬ IsOfFinOrder q) {r s : ℕ}
     (a : qBundle q hq B hB ⟶ qBundle q hq C hC) :
     (∀ x, Function.Injective (a.toHom.fiberMap x)) ↔
       ∀ z, Function.Injective ((qBundleHomEquiv q hq B C hB hC a).val z) := by
-  simpa only [qBundleHomEquiv_apply_coe] using
+  simpa only [qBundleHomEquiv_apply_coe] using!
     (isQuotientCoveringMap_quotientMk q).injective_fiberMap_iff_automorphyHomEquiv
       (AutomorphyFactor.ofZPowers hq B) _ (AutomorphyFactor.ofZPowers hq C) _ a.toHom
 
@@ -227,7 +303,7 @@ theorem surjective_fiberMap_qBundle_iff (hq : ¬ IsOfFinOrder q) {r s : ℕ}
     (a : qBundle q hq B hB ⟶ qBundle q hq C hC) :
     (∀ x, Function.Surjective (a.toHom.fiberMap x)) ↔
       ∀ z, Function.Surjective ((qBundleHomEquiv q hq B C hB hC a).val z) := by
-  simpa only [qBundleHomEquiv_apply_coe] using
+  simpa only [qBundleHomEquiv_apply_coe] using!
     (isQuotientCoveringMap_quotientMk q).surjective_fiberMap_iff_automorphyHomEquiv
       (AutomorphyFactor.ofZPowers hq B) _ (AutomorphyFactor.ofZPowers hq C) _ a.toHom
 
@@ -243,12 +319,16 @@ theorem range_fiberMap_eq_ker_qBundle_iff (hq : ¬ IsOfFinOrder q) {r s t : ℕ}
         LinearMap.ker (b.toHom.fiberMap x).toLinearMap) ↔
       ∀ z, LinearMap.range ((qBundleHomEquiv q hq B C hB hC a).val z).toLinearMap =
         LinearMap.ker ((qBundleHomEquiv q hq C D hC hD b).val z).toLinearMap := by
-  simpa only [qBundleHomEquiv_apply_coe] using
+  simpa only [qBundleHomEquiv_apply_coe] using!
     (isQuotientCoveringMap_quotientMk q).range_fiberMap_eq_ker_iff_automorphyHomEquiv
       (AutomorphyFactor.ofZPowers hq B) _ (AutomorphyFactor.ofZPowers hq C) _
       (AutomorphyFactor.ofZPowers hq D) _ a.toHom b.toHom
 
-private theorem isLocalDiffeomorph_quotientInv [DiscreteTopology (Subgroup.zpowers q⁻¹)] :
+local instance discreteZpowersInv : DiscreteTopology (Subgroup.zpowers q⁻¹) := by
+  rw [Subgroup.zpowers_inv]
+  infer_instance
+
+private theorem isLocalDiffeomorph_quotientInv :
     IsLocalDiffeomorph 𝓘(ℂ) 𝓘(ℂ) ω
       (QuotientGroup.quotientMulEquivOfEq (Subgroup.zpowers_inv (g := q))) := fun y ↦ by
   obtain ⟨z, rfl⟩ := QuotientGroup.mk_surjective y
@@ -259,7 +339,7 @@ private theorem isLocalDiffeomorph_quotientInv [DiscreteTopology (Subgroup.zpowe
     ((Subgroup.zpowers q⁻¹).isLocalDiffeomorph_quotientMk z)
 
 /-- Canonical biholomorphism `ℂˣ ⧸ Subgroup.zpowers q⁻¹ ≃ₘ^ω ℂˣ ⧸ Subgroup.zpowers q`. -/
-noncomputable def quotientZPowersInvDiffeomorph [DiscreteTopology (Subgroup.zpowers q⁻¹)] :
+noncomputable def quotientZPowersInvDiffeomorph :
     (ℂˣ ⧸ Subgroup.zpowers q⁻¹) ≃ₘ^ω⟮𝓘(ℂ), 𝓘(ℂ)⟯ (ℂˣ ⧸ Subgroup.zpowers q) :=
   (isLocalDiffeomorph_quotientInv q).diffeomorphOfBijective
     (QuotientGroup.quotientMulEquivOfEq (Subgroup.zpowers_inv (g := q))).bijective
@@ -290,26 +370,19 @@ private noncomputable def automorphyPullback_subgroupEq {S₁ S₂ : Subgroup �
       hp₁.automorphyFiniteRankCore_localTriv_baseSet])
     (FiniteRankBundleCore.rankCongr ℂ (by simp))
     fun i j x _ _ ↦ by
-      have h : ∀ {m n : ℕ} (hm : m = n) (g : (Fin m → ℂ) →L[ℂ] Fin m → ℂ)
-          (g' : (Fin n → ℂ) →L[ℂ] Fin n → ℂ), HEq g g' →
-          (FiniteRankBundleCore.rankCongr ℂ hm : (Fin m → ℂ) →L[ℂ] Fin n → ℂ).comp g =
-            g'.comp (FiniteRankBundleCore.rankCongr ℂ hm : (Fin m → ℂ) →L[ℂ] Fin n → ℂ) := by
-        intro m n hm g g' hg; subst hm; cases hg
-        have hv : ∀ v : Fin m → ℂ, FiniteRankBundleCore.rankCongr ℂ (rfl : m = m) v = v :=
-          fun v ↦ funext fun k ↦ by simp [FiniteRankBundleCore.rankCongr_apply]
-        ext v k; simp [hv]
-      refine h _ _ _ (by simp only [FiniteRankBundleCore.coordChange_pullback, hf_id]; rfl)
+      refine FiniteRankBundleCore.rankCongr_eq_comp _ _ _ (by
+        simp only [FiniteRankBundleCore.coordChange_pullback, hf_id]; rfl)
 
 /-- Replacing `q` by `q⁻¹` pulls back `V_B` to `V_{z ↦ (B (q⁻¹ * z))⁻¹}`. -/
-noncomputable def qBundleInvIso [DiscreteTopology (Subgroup.zpowers q⁻¹)] (hq : ¬ IsOfFinOrder q)
+noncomputable def qBundleInvIso (hq : ¬ IsOfFinOrder q)
     {r : ℕ} (B : ℂˣ → ((Fin r → ℂ) →L[ℂ] Fin r → ℂ)ˣ)
     (hB : ContMDiff 𝓘(ℂ) 𝓘(ℂ, (Fin r → ℂ) →L[ℂ] Fin r → ℂ) ω fun z ↦ (B z).val) :
     letI : ((isQuotientCoveringMap_quotientMk q).automorphyFiniteRankCore
         (AutomorphyFactor.ofZPowers hq B)
-        fun g ↦ (contMDiff_ofZPowers_q q hq B hB g).continuous).core.IsContMDiff 𝓘(ℂ) ω :=
+        fun g ↦ (contMDiff_ofZPowers q hq B hB g).continuous).core.IsContMDiff 𝓘(ℂ) ω :=
       (isQuotientCoveringMap_quotientMk q).isContMDiff_automorphyFiniteRankCore
         (AutomorphyFactor.ofZPowers hq B) (Subgroup.zpowers q).isLocalDiffeomorph_quotientMk
-        (contMDiff_ofZPowers_q q hq B hB)
+        (contMDiff_ofZPowers q hq B hB)
     (⟨(qBundle q hq B hB).toCore.pullback
         ⟨quotientZPowersInvDiffeomorph q, (quotientZPowersInvDiffeomorph q).continuous⟩,
       FiniteRankBundleCore.isContMDiff_pullback_of_contMDiff _
@@ -320,7 +393,7 @@ noncomputable def qBundleInvIso [DiscreteTopology (Subgroup.zpowers q⁻¹)] (hq
           (hB.comp ((contMDiff_const (c := q⁻¹)).mul contMDiff_id))) :=
   automorphyPullback_subgroupEq (Subgroup.zpowers_inv (g := q))
     (AutomorphyFactor.ofZPowers (isOfFinOrder_inv_iff.not.mpr hq) (fun z ↦ (B (q⁻¹ * z))⁻¹))
-    (AutomorphyFactor.ofZPowers hq B) (AutomorphyFactor.ofZPowers_inv hq B) _ _
+    (AutomorphyFactor.ofZPowers hq B) (AutomorphyFactor.ofZPowers_zpowers_inv hq B) _ _
     (isQuotientCoveringMap_quotientMk q⁻¹) (isQuotientCoveringMap_quotientMk q)
     (quotientZPowersInvDiffeomorph q) fun z ↦
       (congrFun (IsLocalDiffeomorph.coe_diffeomorphOfBijective (isLocalDiffeomorph_quotientInv q)

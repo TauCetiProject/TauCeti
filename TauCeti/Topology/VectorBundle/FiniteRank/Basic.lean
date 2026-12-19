@@ -93,6 +93,17 @@ theorem rankCongr_apply (𝕜 : Type*) [NontriviallyNormedField 𝕜] {m n : ℕ
     rankCongr 𝕜 h v i = v (Fin.cast h.symm i) := by
   simp [rankCongr, ContinuousLinearEquiv.piCongrLeft, Equiv.piCongrLeft_apply_eq_cast]
 
+/-- Rank transport intertwines heterogeneously equal endomorphisms. -/
+theorem rankCongr_eq_comp {𝕜 : Type*} [NontriviallyNormedField 𝕜] {m n : ℕ}
+    (h : m = n) (f : (Fin m → 𝕜) →L[𝕜] Fin m → 𝕜) (g : (Fin n → 𝕜) →L[𝕜] Fin n → 𝕜)
+    (hfg : HEq f g) :
+    (rankCongr 𝕜 h : (Fin m → 𝕜) →L[𝕜] Fin n → 𝕜).comp f =
+      g.comp (rankCongr 𝕜 h : (Fin m → 𝕜) →L[𝕜] Fin n → 𝕜) := by
+  subst h; cases hfg
+  have hv : ∀ v : Fin m → 𝕜, rankCongr 𝕜 (rfl : m = m) v = v :=
+    fun v ↦ funext fun i ↦ by simp [rankCongr_apply]
+  ext v k; simp [hv]
+
 /-- To prove a property of point-indexed cores, one may assume the chosen index function
 is definitionally the identity. This avoids unpacking the fields of `VectorBundleCore`. -/
 @[elab_as_elim] theorem induction_on {motive : FiniteRankBundleCore 𝕜 B → Prop}
