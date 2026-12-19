@@ -571,7 +571,8 @@ theorem dsupport_gridCubeCurrent_subset_gridSkeleton (ε : ℝ) (I : Fin k ↪ F
   refine (dsupport_gridCubeCurrent_subset ε I z Ω).trans ?_
   rintro _ ⟨s, -, rfl⟩
   have hk : k ≤ n := by simpa using Fintype.card_le_of_embedding I
-  refine ⟨(Finset.univ.map I)ᶜ, by rw [card_compl_map_univ]; omega, fun m hm ↦ ?_⟩
+  refine ⟨(Finset.univ.map I)ᶜ, by simp only [card_compl_map_univ, Fintype.card_fin]; omega,
+    fun m hm ↦ ?_⟩
   rw [coordPlaneMap_apply_of_notMem_range (mem_compl_map_univ_iff.1 hm), PiLp.toLp_apply]
   exact AddSubgroup.mul_intCast_mem_zmultiples ε (z m)
 

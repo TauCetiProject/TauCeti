@@ -11,6 +11,8 @@ public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 import Mathlib.LinearAlgebra.FreeModule.Finite.Matrix
 import Mathlib.LinearAlgebra.Dimension.Localization
 import Mathlib.LinearAlgebra.Dimension.StrongRankCondition
+import TauCeti.LinearAlgebra.Basis.Basic
+import TauCeti.LinearAlgebra.Span.Basic
 
 /-!
 # Rank and finrank lemmas for linear maps
@@ -101,25 +103,15 @@ theorem finrank_range_lcomp {K V W : Type*} [Field K] [AddCommGroup V] [Module K
 /-- A linear map killing the vectors `b i`, `i ∈ S`, of a finite basis `b` indexed by `ι` has range
 of dimension at most `Fintype.card ι - #S`: the range is spanned by the images of the other basis
 vectors. -/
-theorem finrank_range_le_card_sub_of_map_basis_eq_zero {R M N ι : Type*} [Ring R]
-    [StrongRankCondition R] [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N]
+theorem finrank_range_le_card_sub_of_map_basis_eq_zero {R M N ι : Type*} [Semiring R]
+    [StrongRankCondition R] [AddCommMonoid M] [Module R M] [AddCommMonoid N] [Module R N]
     [Fintype ι] (b : Module.Basis ι R M) (f : M →ₗ[R] N) (S : Finset ι)
     (hf : ∀ i ∈ S, f (b i) = 0) :
     Module.finrank R (range f) ≤ Fintype.card ι - S.card := by
   classical
-  let W := Submodule.span R (Set.range fun i : {i // i ∉ S} ↦ f (b i))
-  have h : range f ≤ W := by
-    rintro _ ⟨v, rfl⟩
-    rw [← b.sum_repr v, map_sum]
-    refine Submodule.sum_mem _ fun i _ ↦ ?_
-    rw [map_smul]
-    refine Submodule.smul_mem _ _ ?_
-    by_cases hi : i ∈ S
-    · rw [hf i hi]
-      exact W.zero_mem
-    · exact Submodule.subset_span (Set.mem_range_self (⟨i, hi⟩ : {i // i ∉ S}))
-  have : Module.Finite R W := .span_of_finite R (Set.finite_range _)
-  refine (Submodule.finrank_mono h).trans ((finrank_range_le_card _).trans_eq ?_)
+  rw [b.range_eq_span_comp f, Submodule.span_range_eq_span_range_comp_of_eq_zero (w := f ∘ b)
+    (Subtype.val : {i // i ∉ S} → ι) fun i hi ↦ hf i (by simpa using hi)]
+  refine (finrank_range_le_card _).trans_eq ?_
   rw [Fintype.card_subtype_compl, Fintype.card_coe]
 
 end LinearMap

@@ -221,7 +221,7 @@ theorem gridFaceOpens_inter_gridSkeleton_subset (hε : 0 < ε) (I : Fin k ↪ Fi
   obtain ⟨S, hS, hSy⟩ := mem_gridSkeleton.1 hyk
   have hSI := subset_compl_map_univ_of_mem_gridFaceOpens hε hy hSy
   have hSeq : S = (Finset.univ.map I)ᶜ :=
-    Finset.eq_of_subset_of_card_le hSI (by rw [card_compl_map_univ]; omega)
+    Finset.eq_of_subset_of_card_le hSI (by simp only [card_compl_map_univ, Fintype.card_fin]; omega)
   refine ⟨toLp 2 fun j ↦ y (I j) - ε * z (I j), ?_⟩
   ext m
   by_cases hm : m ∈ range I
@@ -240,7 +240,7 @@ theorem disjoint_gridFaceOpens_gridSkeleton (hε : 0 < ε) (I : Fin k ↪ Fin n)
   obtain ⟨S, hS, hSy⟩ := mem_gridSkeleton.1 hyj
   have hk : k ≤ n := by simpa using Fintype.card_le_of_embedding I
   have := Finset.card_le_card (subset_compl_map_univ_of_mem_gridFaceOpens hε hy hSy)
-  rw [card_compl_map_univ] at this
+  simp only [card_compl_map_univ, Fintype.card_fin] at this
   omega
 
 /-- Every point of the `(k + 1)`-skeleton outside the `k`-skeleton lies in the neighbourhood
