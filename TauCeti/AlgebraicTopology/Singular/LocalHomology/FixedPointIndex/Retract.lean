@@ -7,7 +7,6 @@ module
 
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.FixedPointIndex.Commutativity
 public import TauCeti.Topology.EuclideanNeighborhoodRetract
-import TauCeti.Topology.Compactness.Compact
 import TauCeti.Topology.ContinuousOn.Extension
 
 /-!
@@ -73,10 +72,7 @@ classical index, each transferred from the Euclidean one:
   inclusion of `A` and the map with its values read in `A`.
 
 **Self-maps.** The fixed-point index of a self-map `f : X → X` is its index on the open set `X`
-(`ContinuousMap.globalFixedPointIndex`). When `X` is Hausdorff and `f` has no fixed point on the
-frontier of an open set `U` with compact closure, the fixed points of `f` in `U` form a compact set
-(`ContinuousMap.isCompact_setOf_comp_subtypeVal_apply_eq`), the fixed set of the restriction of `f`
-to `U`. On a compact Hausdorff space every homotopy of self-maps
+(`ContinuousMap.globalFixedPointIndex`). On a compact Hausdorff space every homotopy of self-maps
 has a compact fixed set, so homotopic self-maps have the same index
 (`ContinuousMap.globalFixedPointIndex_eq_of_homotopic`). For maps `f : X → Y` and `g : Y → X`
 between Euclidean neighbourhood retracts, the self-maps `g ∘ f` and `f ∘ g` have the same index
@@ -184,19 +180,6 @@ theorem isCompact_setOf_transfer_apply_eq_iff (ρ : NeighborhoodRetraction X E) 
     (f : C(U, X)) : IsCompact {z | ρ.transfer f z = z} ↔ IsCompact {x | f x = x} := by
   rw [IsEmbedding.subtypeVal.isCompact_iff, image_val_setOf_transfer_apply_eq]
   exact (ρ.isEmbedding_incl.comp IsEmbedding.subtypeVal).isCompact_iff.symm
-
-/-- **Fixed points on an isolating open set form a compact set.** If a continuous self-map `F` of a
-Hausdorff space has no fixed point on the frontier of an open set `U` with compact closure, then its
-fixed points in `U` are those in the closure of `U`, and they form a compact set. -/
-theorem _root_.ContinuousMap.isCompact_setOf_comp_subtypeVal_apply_eq [T2Space X] {F : C(X, X)}
-    {U : TopologicalSpace.Opens X} (hU : IsCompact (closure (U : Set X)))
-    (hF : ∀ x ∈ frontier (U : Set X), F x ≠ x) :
-    IsCompact {x : U | F.comp U.subtypeVal x = x} := by
-  rw [IsEmbedding.subtypeVal.isCompact_iff]
-  convert hU.inter_right (isClosed_eq F.continuous continuous_id) using 1
-  ext x
-  refine ⟨fun ⟨y, hy, hyx⟩ ↦ hyx ▸ ⟨subset_closure y.property, hy⟩, fun ⟨hx, hFx⟩ ↦ ?_⟩
-  exact ⟨⟨x, Function.IsFixedPt.mem_of_mem_closure hFx U.isOpen hx hF⟩, hFx, rfl⟩
 
 /-- Reading a map through `ρ` commutes with restricting it to an open subset. -/
 theorem transfer_comp_inclusion (ρ : NeighborhoodRetraction X E) {U V : Opens X} (hVU : V ≤ U)
