@@ -7,7 +7,6 @@ module
 
 public import TauCeti.CategoryTheory.Monoidal.Pivotal.DoubleDualTensorTrace
 public import TauCeti.CategoryTheory.Monoidal.Pivotal.NormalizedDualComparison
-public import TauCeti.CategoryTheory.Monoidal.Rigid.IteratedDual
 
 /-!
 # Trace-balanced fourth-dual comparisons
@@ -210,16 +209,7 @@ theorem doubleDualTrace_rightAdjointMate_rightAdjointMate_comp_traceBalancedFour
   obtain ⟨ι, _, A, hA, _, ⟨e⟩⟩ :=
     IsFiniteSemisimpleCategory.exists_biproduct_simples X
   let (i : ι) : Simple (A i) := hA i
-  let p (i : ι) : X ⟶ A i := e.hom ≫ Limits.biproduct.π A i
-  let s (i : ι) : A i ⟶ X := Limits.biproduct.ι A i ≫ e.inv
-  have hid : (∑ i, p i ≫ s i) = 𝟙 X := by
-    calc
-      _ = e.hom ≫ (∑ i, Limits.biproduct.π A i ≫ Limits.biproduct.ι A i) ≫ e.inv := by
-        simp only [p, s, Preadditive.comp_sum, Preadditive.sum_comp, Category.assoc]
-      _ = 𝟙 X := by simp
-  have hsum : f = ∑ i, p i ≫ s i ≫ f := by
-    simp only [← Category.assoc]
-    rw [← Preadditive.sum_comp, hid, Category.id_comp]
+  have hsum := SimpleClasses.hom_eq_sum_decompProj_comp_decompIncl_comp A e f
   rw [hsum]
   simp only [rightAdjointMate_sum, doubleDualTrace_sum]
   -- The inverse component uses composite functor objects; distributing the sum needs
@@ -227,7 +217,8 @@ theorem doubleDualTrace_rightAdjointMate_rightAdjointMate_comp_traceBalancedFour
   erw [Preadditive.sum_comp, rightAdjointMate_sum, doubleDualTrace_sum]
   apply Finset.sum_congr rfl
   intro i _
-  exact fourthDual_trace_of_projection k (p i) (s i) f
+  exact fourthDual_trace_of_projection k (SimpleClasses.decompProj A e i)
+    (SimpleClasses.decompIncl A e i) f
 
 /-- The trace equations on simple classes characterize the whole natural comparison. -/
 theorem eq_traceBalancedFourthDualNatIso
@@ -236,13 +227,16 @@ theorem eq_traceBalancedFourthDualNatIso
       doubleDualTrace ((fᘁᘁ ≫ a.inv.app S.repr)ᘁ) = doubleDualTrace f) :
     a = traceBalancedFourthDualNatIso k := by
   apply Iso.ext
-  let : Limits.HasFiniteBiproducts C := CategoryTheory.Abelian.hasFiniteBiproducts
-  apply IsSplitSimpleFamily.natTrans_ext (isSplitSimpleFamily_simpleClasses k)
-  intro S
-  have : Simple ((𝟭 C).obj S.repr) := by
-    simpa only [Functor.id_obj] using (inferInstance : Simple S.repr)
-  rw [traceBalancedFourthDualNatIso_hom_app_simple, ← Iso.app_hom]
-  exact congrArg Iso.hom (eq_traceBalancedFourthDualIso k S.repr (a.app S.repr) (ha S))
+  apply TauCeti.natTrans_ext_of_simple
+  intro X hX
+  let S := SimpleClasses.classOf X
+  let e := SimpleClasses.classOfReprIso X
+  have hS : a.hom.app S.repr = (traceBalancedFourthDualNatIso k).hom.app S.repr := by
+    rw [traceBalancedFourthDualNatIso_hom_app_simple, ← Iso.app_hom]
+    exact congrArg Iso.hom (eq_traceBalancedFourthDualIso k S.repr (a.app S.repr) (ha S))
+  apply (cancel_epi ((𝟭 C).map e.hom)).1
+  rw [a.hom.naturality, hS, ← (traceBalancedFourthDualNatIso k).hom.naturality]
+
 
 /-- For any simple-object comparison, its two trace scalars characterize the fourth-dual map. -/
 theorem traceBalancedFourthDualIso_hom_of_comparison_trace (X : C) [Simple X]
@@ -265,12 +259,12 @@ theorem traceBalancedFourthDualIso_hom_of_comparison_trace (X : C) [Simple X]
   have hβ0 : β ≠ 0 := doubleDualTrace_scalar_ne_zero k X b β hβ.symm
   have hγ' : γ = r * β := by
     apply smul_left_injective k (id_ne_zero (𝟙_ C))
-    -- Identify the typed iterated-dual maps with their functor-object components.
+    -- Simplify the function application produced by scalar injectivity.
     change γ • 𝟙 (𝟙_ C) = (r * β) • 𝟙 (𝟙_ C)
     rw [← hγ, hhom, doubleDualTrace_smul, hβ.symm, smul_smul]
   have hδ' : δ = s := by
     apply smul_left_injective k (id_ne_zero (𝟙_ C))
-    -- Identify the typed iterated-dual maps with their functor-object components.
+    -- Simplify the function application produced by scalar injectivity.
     change δ • 𝟙 (𝟙_ C) = s • 𝟙 (𝟙_ C)
     rw [← hδ, hinv, rightAdjointMate_smul, doubleDualTrace_smul]
     simp [b]

@@ -6,7 +6,6 @@ Authors: Jin-Cheng Guu
 module
 
 public import TauCeti.CategoryTheory.Pi.NatTransSplitSimple
-import Mathlib.CategoryTheory.Whiskering
 public import TauCeti.CategoryTheory.Semisimple.DualBasis
 public import TauCeti.CategoryTheory.Monoidal.Pivotal.SquaredNorm
 public import TauCeti.CategoryTheory.Monoidal.Rigid.Linear
@@ -57,6 +56,24 @@ private noncomputable def normalizedDoubleDualPiInv :
     (fun _ : Unit ↦ isSplitSimpleFamily_simpleClasses k)).symm
       (fun s ↦ (normalizedDoubleDualIso k (s ()).repr).inv)
 
+private theorem normalizedDoubleDualPiHom_app (s : Unit → SimpleClasses C) :
+    (normalizedDoubleDualPiHom k).app (fun t ↦ (s t).repr) =
+      (normalizedDoubleDualIso k (s ()).repr).hom :=
+  IsSplitSimpleFamily.natTransEquiv_symm_apply_app_self
+    (Φ := (Pi.eval (fun _ : Unit ↦ C) ()))
+    (Ψ := (Pi.eval (fun _ : Unit ↦ C) () ⋙ doubleRightDualFunctor C))
+    (fun _ : Unit ↦ isSplitSimpleFamily_simpleClasses k)
+    (fun s ↦ (normalizedDoubleDualIso k (s ()).repr).hom) s
+
+private theorem normalizedDoubleDualPiInv_app (s : Unit → SimpleClasses C) :
+    (normalizedDoubleDualPiInv k).app (fun t ↦ (s t).repr) =
+      (normalizedDoubleDualIso k (s ()).repr).inv :=
+  IsSplitSimpleFamily.natTransEquiv_symm_apply_app_self
+    (Φ := (Pi.eval (fun _ : Unit ↦ C) () ⋙ doubleRightDualFunctor C))
+    (Ψ := (Pi.eval (fun _ : Unit ↦ C) ()))
+    (fun _ : Unit ↦ isSplitSimpleFamily_simpleClasses k)
+    (fun s ↦ (normalizedDoubleDualIso k (s ()).repr).inv) s
+
 private noncomputable def normalizedDoubleDualPiIso :
     Pi.eval (fun _ : Unit ↦ C) () ≅
       Pi.eval (fun _ : Unit ↦ C) () ⋙ doubleRightDualFunctor C where
@@ -67,34 +84,16 @@ private noncomputable def normalizedDoubleDualPiIso :
       (fun _ : Unit ↦ isSplitSimpleFamily_simpleClasses k)).injective
     funext s
     simp only [IsSplitSimpleFamily.natTransEquiv_apply, NatTrans.comp_app, NatTrans.id_app]
-    rw [normalizedDoubleDualPiHom, normalizedDoubleDualPiInv]
-    erw [(IsSplitSimpleFamily.natTransEquiv_symm_apply_app_self
-      (Φ := (Pi.eval (fun _ : Unit ↦ C) ()))
-      (Ψ := (Pi.eval (fun _ : Unit ↦ C) ()) ⋙ doubleRightDualFunctor C)
-      (fun _ : Unit ↦ isSplitSimpleFamily_simpleClasses k)
-      (fun s ↦ (normalizedDoubleDualIso k (s ()).repr).hom) s),
-      (IsSplitSimpleFamily.natTransEquiv_symm_apply_app_self
-        (Φ := (Pi.eval (fun _ : Unit ↦ C) ()) ⋙ doubleRightDualFunctor C)
-        (Ψ := (Pi.eval (fun _ : Unit ↦ C) ()))
-      (fun _ : Unit ↦ isSplitSimpleFamily_simpleClasses k)
-      (fun s ↦ (normalizedDoubleDualIso k (s ()).repr).inv) s)]
+    -- The evaluated Pi functor endpoints are semireducible aliases.
+    erw [normalizedDoubleDualPiHom_app, normalizedDoubleDualPiInv_app]
     exact (normalizedDoubleDualIso k (s ()).repr).hom_inv_id
   inv_hom_id := by
     apply (IsSplitSimpleFamily.natTransEquiv _ _
       (fun _ : Unit ↦ isSplitSimpleFamily_simpleClasses k)).injective
     funext s
     simp only [IsSplitSimpleFamily.natTransEquiv_apply, NatTrans.comp_app, NatTrans.id_app]
-    rw [normalizedDoubleDualPiInv, normalizedDoubleDualPiHom]
-    erw [(IsSplitSimpleFamily.natTransEquiv_symm_apply_app_self
-      (Φ := (Pi.eval (fun _ : Unit ↦ C) ()) ⋙ doubleRightDualFunctor C)
-      (Ψ := (Pi.eval (fun _ : Unit ↦ C) ()))
-      (fun _ : Unit ↦ isSplitSimpleFamily_simpleClasses k)
-      (fun s ↦ (normalizedDoubleDualIso k (s ()).repr).inv) s),
-      (IsSplitSimpleFamily.natTransEquiv_symm_apply_app_self
-        (Φ := (Pi.eval (fun _ : Unit ↦ C) ()))
-        (Ψ := (Pi.eval (fun _ : Unit ↦ C) ()) ⋙ doubleRightDualFunctor C)
-      (fun _ : Unit ↦ isSplitSimpleFamily_simpleClasses k)
-      (fun s ↦ (normalizedDoubleDualIso k (s ()).repr).hom) s)]
+    -- The evaluated Pi functor endpoints are semireducible aliases.
+    erw [normalizedDoubleDualPiInv_app, normalizedDoubleDualPiHom_app]
     exact (normalizedDoubleDualIso k (s ()).repr).inv_hom_id
 
 /-- The normalized isomorphisms on simple classes extend to the whole category. -/
@@ -108,12 +107,7 @@ theorem normalizedDoubleDualNatIso_hom_app (S : SimpleClasses C) :
       (normalizedDoubleDualIso k S.repr).hom := by
   simp only [normalizedDoubleDualNatIso, NatIso.ofComponents_hom_app, Iso.app_hom,
     normalizedDoubleDualPiIso]
-  rw [normalizedDoubleDualPiHom]
-  exact IsSplitSimpleFamily.natTransEquiv_symm_apply_app_self
-    (Φ := (Pi.eval (fun _ : Unit ↦ C) ()))
-    (Ψ := (Pi.eval (fun _ : Unit ↦ C) ()) ⋙ doubleRightDualFunctor C)
-    (fun _ : Unit ↦ isSplitSimpleFamily_simpleClasses k)
-    (fun s ↦ (normalizedDoubleDualIso k (s ()).repr).hom) (fun _ ↦ S)
+  exact normalizedDoubleDualPiHom_app k (fun _ ↦ S)
 
 /-- On each chosen representative the inverse is the normalized inverse. -/
 theorem normalizedDoubleDualNatIso_inv_app (S : SimpleClasses C) :
@@ -121,12 +115,7 @@ theorem normalizedDoubleDualNatIso_inv_app (S : SimpleClasses C) :
       (normalizedDoubleDualIso k S.repr).inv := by
   simp only [normalizedDoubleDualNatIso, NatIso.ofComponents_inv_app, Iso.app_inv,
     normalizedDoubleDualPiIso]
-  rw [normalizedDoubleDualPiInv]
-  exact IsSplitSimpleFamily.natTransEquiv_symm_apply_app_self
-    (Φ := (Pi.eval (fun _ : Unit ↦ C) ()) ⋙ doubleRightDualFunctor C)
-    (Ψ := (Pi.eval (fun _ : Unit ↦ C) ()))
-    (fun _ : Unit ↦ isSplitSimpleFamily_simpleClasses k)
-    (fun s ↦ (normalizedDoubleDualIso k (s ()).repr).inv) (fun _ ↦ S)
+  exact normalizedDoubleDualPiInv_app k (fun _ ↦ S)
 
 /-- Closing the mate of an inverse component at any simple object gives the identity. -/
 theorem doubleDualTrace_rightAdjointMate_normalizedDoubleDualNatIso_inv_app
@@ -168,10 +157,17 @@ theorem eq_normalizedDoubleDualNatIso (a : 𝟭 C ≅ doubleRightDualFunctor C)
     (ha : ∀ S : SimpleClasses C, doubleDualTrace ((a.inv.app S.repr)ᘁ) = 𝟙 (𝟙_ C)) :
     a = normalizedDoubleDualNatIso k := by
   apply Iso.ext
-  apply IsSplitSimpleFamily.natTrans_ext (isSplitSimpleFamily_simpleClasses k)
-  intro S
-  rw [normalizedDoubleDualNatIso_hom_app]
-  exact congrArg Iso.hom (eq_normalizedDoubleDualIso k (X := S.repr) (a.app S.repr) (ha S))
+  apply TauCeti.natTrans_ext_of_simple
+  intro X hX
+  let S := SimpleClasses.classOf X
+  let e := SimpleClasses.classOfReprIso X
+  have hS : a.hom.app S.repr = (normalizedDoubleDualNatIso k).hom.app S.repr := by
+    rw [normalizedDoubleDualNatIso_hom_app]
+    exact congrArg Iso.hom (eq_normalizedDoubleDualIso k (X := S.repr)
+      (a.app S.repr) (ha S))
+  apply (cancel_epi ((𝟭 C).map e.hom)).1
+  rw [a.hom.naturality, hS, ← (normalizedDoubleDualNatIso k).hom.naturality]
+
 
 end TauCeti
 
