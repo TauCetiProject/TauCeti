@@ -76,6 +76,8 @@ cosets of `stabilizer T a`, by `TauCeti.quotientStabilizerEquiv` and
   primitive group that does not act freely embeds in its automorphism group.
 * `Subgroup.isAlmostSimple_of_le_normalizer_of_isPreprimitive`: the groups between a nonabelian
   simple primitive group and its normalizer are almost simple.
+* `Subgroup.socle_eq_subgroupOf_of_le_normalizer_of_isPreprimitive`: their socle is the copy of
+  the simple primitive group.
 
 ## References
 
@@ -178,6 +180,15 @@ automorphism group of `K`. No finiteness is assumed: the order of an infinite gr
 theorem natCard_normalizer_dvd_natCard_mulAut_of_isPreprimitive (hK : ¬IsCancelSMul K Ω) :
     Nat.card (normalizer (K : Set G)) ∣ Nat.card (MulAut K) :=
   card_dvd_of_injective _ (normalizerMonoidHom_injective_of_isPreprimitive K hK)
+
+/-- Let `K` be a simple subgroup acting primitively and not freely on `Ω`, such that `K` and its
+centralizer act faithfully. Then the socle of every subgroup `H` lying between `K` and the
+normalizer of `K` is the copy of `K` in `H`, since the centralizer of `K` is trivial. -/
+theorem socle_eq_subgroupOf_of_le_normalizer_of_isPreprimitive [IsSimpleGroup K]
+    (hK : ¬IsCancelSMul K Ω) {H : Subgroup G} (hKH : K ≤ H) (hH : H ≤ normalizer (K : Set G)) :
+    socle H = K.subgroupOf H :=
+  socle_eq_subgroupOf_of_le_normalizer
+    (centralizer_eq_bot_of_isPreprimitive_of_not_isCancelSMul K hK) hKH hH
 
 variable (Ω) in
 include Ω in

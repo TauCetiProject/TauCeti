@@ -14,11 +14,15 @@ public import TauCeti.CategoryTheory.DoubleCategory.Tabulator.Basic
 In a unit-pure pseudo double category `D` (one with `(PseudoDoubleCategory.unit D).Full`), each
 loose identity `looseId a` is tabulated by `a` itself with identity legs and the identity cell
 (`TauCeti.looseIdTabulator`): a cell `Cell (looseId h) (looseId a) f g` forces `f = g` and so
-factors through `a` along `f`.
+factors through `a` along `f`. Hence every tabulator of a loose identity has equal legs
+(`TauCeti.Tabulator.left_eq_right_of_full_unit`), and both legs are isomorphisms.
 
 ## Main declarations
 
 * `TauCeti.looseIdTabulator`: the tabulator of a loose identity.
+* `TauCeti.Tabulator.left_eq_right_of_full_unit`,
+  `TauCeti.Tabulator.left_eq_uniqueUpToIso_looseIdTabulator_hom`: the legs of a tabulator of a
+  loose identity.
 
 ## References
 
@@ -76,6 +80,32 @@ theorem looseIdTabulator_cell (a : D) : (looseIdTabulator a).cell = cellId (loos
 @[simp]
 theorem looseIdTabulator_lift (a : D) {h : D} {f g : h ⟶ a}
     (θ : Cell (looseId h) (looseId a) f g) : (looseIdTabulator a).lift θ = f := (rfl)
+
+/-- In a unit-pure pseudo double category, the two legs of a tabulator of a loose identity
+agree. -/
+theorem Tabulator.left_eq_right_of_full_unit {a : D} (T : Tabulator (looseId a)) :
+    T.left = T.right :=
+  eq_of_cell_looseId T.cell
+
+/-- In a unit-pure pseudo double category, the left leg of a tabulator of a loose identity is the
+canonical isomorphism from its apex to the apex `a` of `looseIdTabulator a`. -/
+theorem Tabulator.left_eq_uniqueUpToIso_looseIdTabulator_hom {a : D} (T : Tabulator (looseId a)) :
+    T.left = (T.uniqueUpToIso (looseIdTabulator a)).hom := by
+  rw [Tabulator.uniqueUpToIso_hom, looseIdTabulator_lift]
+
+/-- In a unit-pure pseudo double category, the left leg of a tabulator of a loose identity is an
+isomorphism. -/
+instance Tabulator.isIso_left_of_full_unit {a : D} (T : Tabulator (looseId a)) :
+    IsIso T.left := by
+  rw [T.left_eq_uniqueUpToIso_looseIdTabulator_hom]
+  exact Iso.isIso_hom _
+
+/-- In a unit-pure pseudo double category, the right leg of a tabulator of a loose identity is an
+isomorphism. -/
+instance Tabulator.isIso_right_of_full_unit {a : D} (T : Tabulator (looseId a)) :
+    IsIso T.right := by
+  rw [← T.left_eq_right_of_full_unit]
+  infer_instance
 
 end Tabulator
 
