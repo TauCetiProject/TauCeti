@@ -7,7 +7,6 @@ module
 
 public import TauCeti.RingTheory.GradedAlgebra.Prod
 public import TauCeti.Algebra.Homology.DG.Algebra.Hom.Basic
-public import Mathlib.Algebra.Algebra.Operations
 public import Mathlib.LinearAlgebra.Prod
 
 /-!
