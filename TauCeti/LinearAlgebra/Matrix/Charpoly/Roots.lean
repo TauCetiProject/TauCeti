@@ -18,7 +18,7 @@ import TauCeti.Algebra.Polynomial.Reverse
 import TauCeti.LinearAlgebra.Charpoly.Inverse
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Resultant
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Reverse
-import TauCeti.LinearAlgebra.Matrix.Polynomial
+import TauCeti.LinearAlgebra.Matrix.Polynomial.Basic
 import TauCeti.RingTheory.Polynomial.Roots
 
 /-!
@@ -338,7 +338,7 @@ variable {n K : Type*} [Fintype n] [DecidableEq n] [Nonempty n] [Field K] [IsAlg
 omit [Nonempty n] [DecidableEq K] in
 /-- Over an algebraically closed field a matrix has one characteristic root
 per dimension, counted with multiplicity. -/
-theorem card_roots_charpoly_of_isAlgClosed (A : Matrix n n K) :
+@[simp] theorem card_roots_charpoly_of_isAlgClosed (A : Matrix n n K) :
     A.charpoly.roots.card = Fintype.card n := by
   rw [IsAlgClosed.card_roots_eq_natDegree, Matrix.charpoly_natDegree_eq_dim]
 

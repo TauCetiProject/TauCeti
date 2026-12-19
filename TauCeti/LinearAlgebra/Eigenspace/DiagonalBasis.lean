@@ -166,6 +166,17 @@ private theorem support_repr_sub_smul_subset [DecidableEq ι] (b : Module.Basis 
   rintro rfl
   exact hk0 (by rw [sub_self, zero_mul])
 
+/-- The eigenspaces indexed by an eigenbasis span the whole module. -/
+theorem _root_.Module.End.iSup_eigenspace_eq_top_of_basis
+    (b : Module.Basis ι K V)
+    {d : ι → K} (hb : ∀ i, f (b i) = d i • b i) :
+    (⨆ i, Module.End.eigenspace f (d i)) = ⊤ := by
+  rw [← top_le_iff, ← b.span_eq]
+  apply Submodule.span_le.mpr
+  rintro _ ⟨i, rfl⟩
+  exact (le_iSup (fun i ↦ Module.End.eigenspace f (d i)) i)
+    (Module.End.mem_eigenspace_iff.mpr (hb i))
+
 end CoordinateSubtraction
 
 section Family
@@ -255,17 +266,6 @@ theorem _root_.Module.Basis.eq_span_self_mem (b : Module.Basis ι K V)
     W = Submodule.span K {v | ∃ i : ι, b i = v ∧ v ∈ W} :=
   b.eq_span_self_mem_of_forall (κ := Unit) (f := fun _ => f) (a := fun i _ => a i)
     (fun i _ => hf i) (fun _ _ h => ha (congr_fun h ())) (fun _ => hW)
-
-/-- The eigenspaces indexed by an eigenbasis span the whole module. -/
-theorem _root_.Module.End.iSup_eigenspace_eq_top_of_basis
-    (b : Module.Basis ι K V)
-    {d : ι → K} (hb : ∀ i, f (b i) = d i • b i) :
-    (⨆ i, Module.End.eigenspace f (d i)) = ⊤ := by
-  rw [← top_le_iff, ← b.span_eq]
-  apply Submodule.span_le.mpr
-  rintro _ ⟨i, rfl⟩
-  exact (le_iSup (fun i ↦ Module.End.eigenspace f (d i)) i)
-    (Module.End.mem_eigenspace_iff.mpr (hb i))
 
 end Field
 

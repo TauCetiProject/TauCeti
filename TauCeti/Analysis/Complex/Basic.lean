@@ -24,6 +24,12 @@ half-plane is not invariant, but its mirror image meets the closed upper half-pl
 itself, since a point of the closed upper half-plane is at least as close to such a centre as to its
 mirror image
 (`TauCeti.dist_le_dist_conj_of_im_nonneg`, `TauCeti.mem_ball_of_conj_mem_ball_of_im_nonneg`).
+Consequently, for `a` in the closed upper half-plane, the Möbius map `w ↦ (w - a) / (w - conj a)`
+sends the closed upper half-plane into the closed unit disc
+(`TauCeti.norm_sub_div_sub_conj_le_one`); for nonreal `a` it sends the real axis into the unit
+circle (`TauCeti.norm_sub_div_sub_conj_of_im_eq_zero`), and for `a` in the open upper half-plane
+its denominator does not vanish on the closed upper half-plane
+(`TauCeti.sub_conj_ne_zero_of_im_nonneg`).
 Any set becomes invariant under conjugation once its mirror image is added
 (`TauCeti.conj_mem_union_preimage_conj`).
 Conjugation maps the real axis into itself
@@ -110,6 +116,8 @@ number `s ≥ 1`, then `‖s + β‖ ≥ c s` for some `c > 0` and all `s ≥ 1`
 
 The imaginary parts of a point in a ball of radius `r` around `z` have absolute value greater
 than `|z.im| - r` (`Complex.abs_im_sub_lt_abs_im_of_mem_ball`).
+The vertical segment from a point in an open disc to its projection onto the horizontal
+diameter lies in the disc (`Complex.re_add_mul_I_mem_ball`).
 A point `z` no longer than `w` has `|Im (z / w)| ≤ 1`
 (`Complex.abs_im_div_le_one_of_norm_le`).
 If `s |m|² ≤ M Im m` with `s > 0` and `M ≥ 0`, then `Im m ≤ M / s`
@@ -208,6 +216,15 @@ theorem Complex.im_le_div_of_mul_sq_norm_le_mul_im {m : ℂ} {s M : ℝ} (hs : 0
   have h : s * m.im ^ 2 ≤ M * m.im :=
     (mul_le_mul_of_nonneg_left (pow_le_pow_left₀ hm.le (Complex.im_le_norm m) 2) hs.le).trans hP
   nlinarith
+
+/-- The vertical segment from the horizontal diameter to a point of an open disk
+stays inside the disk, including the projection onto the diameter. -/
+theorem Complex.re_add_mul_I_mem_ball {a z : ℂ} {r : ℝ} (hz : z ∈ Metric.ball a r)
+    {t : ℝ} (ht : t ∈ Set.uIcc a.im z.im) : (z.re : ℂ) + t * Complex.I ∈ Metric.ball a r := by
+  rw [Metric.mem_ball, Complex.dist_eq_re_im] at hz ⊢
+  refine lt_of_le_of_lt (Real.sqrt_le_sqrt ?_) hz
+  simpa using add_le_add_right (sq_le_sq.mpr (Set.abs_sub_left_of_mem_uIcc ht))
+    ((z.re - a.re) ^ 2)
 
 /-- A complex number and its inverse lie in the open right half-plane together. -/
 theorem Complex.inv_re_pos {z : ℂ} : 0 < z⁻¹.re ↔ 0 < z.re := by
@@ -356,6 +373,30 @@ in the closed upper half-plane, then so does `z`. -/
 theorem mem_closedBall_of_conj_mem_closedBall_of_im_nonneg (hx₀ : 0 ≤ x₀.im) (hz : 0 ≤ z.im)
     (h : conj z ∈ closedBall x₀ r) : z ∈ closedBall x₀ r :=
   (dist_le_dist_conj_of_im_nonneg hz hx₀).trans (by rwa [← Complex.dist_conj_comm])
+
+/-- The mirror image `conj a` of a point `a` of the open upper half-plane differs from every point
+`w` of the closed upper half-plane. -/
+theorem sub_conj_ne_zero_of_im_nonneg {w a : ℂ} (hw : 0 ≤ w.im) (ha : 0 < a.im) :
+    w - conj a ≠ 0 := fun h ↦ by
+  have := congrArg Complex.im h
+  simp only [Complex.sub_im, Complex.conj_im, sub_neg_eq_add, Complex.zero_im] at this
+  linarith
+
+/-- The Möbius map `w ↦ (w - a) / (w - conj a)` centred at a point `a` of the closed upper
+half-plane sends the closed upper half-plane into the closed unit disc. -/
+theorem norm_sub_div_sub_conj_le_one {w a : ℂ} (hw : 0 ≤ w.im) (ha : 0 ≤ a.im) :
+    ‖(w - a) / (w - conj a)‖ ≤ 1 := by
+  rw [norm_div, ← dist_eq_norm, ← dist_eq_norm]
+  exact div_le_one_of_le₀ (dist_le_dist_conj_of_im_nonneg hw ha) dist_nonneg
+
+/-- The Möbius map `w ↦ (w - a) / (w - conj a)` centred at a nonreal point `a` sends the real
+axis into the unit circle. -/
+theorem norm_sub_div_sub_conj_of_im_eq_zero {w a : ℂ} (hw : w.im = 0) (ha : a.im ≠ 0) :
+    ‖(w - a) / (w - conj a)‖ = 1 := by
+  have hconj : ‖w - conj a‖ = ‖w - a‖ := by
+    rw [← Complex.norm_conj, map_sub, Complex.conj_conj, Complex.conj_eq_iff_im.2 hw]
+  have hne : w - a ≠ 0 := fun h ↦ ha (by simpa [hw] using (congrArg Complex.im h).symm)
+  rw [norm_div, hconj, div_self (norm_ne_zero_iff.2 hne)]
 
 /-- The union of a set `s` with its preimage under conjugation is invariant under conjugation. -/
 theorem conj_mem_union_preimage_conj {s : Set ℂ} (hz : z ∈ s ∪ conj ⁻¹' s) :
