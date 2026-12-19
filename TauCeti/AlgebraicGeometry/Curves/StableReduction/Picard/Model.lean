@@ -81,7 +81,7 @@ theorem map_specialFiberMultidegree_range_verticalLineBundleLinear :
         (M.toBase.base_genericPoint_ne_closedPoint (IsDiscreteValuationRing.not_a_field R)))).map
         (M.toBase.specialFiberMultidegree hX
           (M.toBase.base_genericPoint_ne_closedPoint (IsDiscreteValuationRing.not_a_field R))
-          hC.finiteDimensional_one).toIntLinearMap =
+          hC.specialFiberCohomologyFiniteDimensional_one).toIntLinearMap =
       (𝒯ₘ).principalDivisors :=
   M.toBase.map_specialFiberMultidegree_range_verticalLineBundleLinear hX _ hC
     TauCeti.IsDiscreteValuationRing.maximalIdeal_eq_span_exists_irreducible_choose
@@ -114,7 +114,7 @@ theorem ker_totalPicSpecialization :
     LinearMap.ker (M.totalPicSpecialization hX hC).toIntLinearMap =
       LinearMap.ker (M.toBase.specialFiberMultidegree hX
           (M.toBase.base_genericPoint_ne_closedPoint (IsDiscreteValuationRing.not_a_field R))
-          hC.finiteDimensional_one).toIntLinearMap ⊔
+          hC.specialFiberCohomologyFiniteDimensional_one).toIntLinearMap ⊔
         LinearMap.range (M.toBase.verticalLineBundleLinear
           (M.toBase.base_genericPoint_ne_closedPoint (IsDiscreteValuationRing.not_a_field R))) := by
   rw [M.totalPicSpecialization_def hX hC]

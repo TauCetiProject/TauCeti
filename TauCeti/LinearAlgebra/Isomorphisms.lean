@@ -38,9 +38,10 @@ The endomorphism of the range of `ι` induced through `LinearMap.quotKerEquivRan
 endomorphism `f` preserving `ker ι` sends `ι x` to `ι (f x)`
 (`LinearMap.quotKerEquivRange_conj_mapQ_rangeRestrict`).
 
-The file also records the value of Mathlib's third isomorphism theorem
-`Submodule.quotientQuotientEquivQuotientSup` on representatives
-(`Submodule.quotientQuotientEquivQuotientSup_mk_mk`).
+The file also records the values of Mathlib's third isomorphism theorems
+`Submodule.quotientQuotientEquivQuotient` and `Submodule.quotientQuotientEquivQuotientSup` on
+representatives (`Submodule.quotientQuotientEquivQuotient_mk`,
+`Submodule.quotientQuotientEquivQuotientSup_mk_mk`).
 
 ## References
 
@@ -151,6 +152,13 @@ end LinearMap
 namespace Submodule
 
 variable {R M : Type*} [Ring R] [AddCommGroup M] [Module R M]
+
+/-- The third isomorphism theorem `(M ⧸ S) ⧸ (T ⧸ S) ≃ M ⧸ T` sends the class of `x : M ⧸ S` to
+its image under the quotient map `M ⧸ S → M ⧸ T`. -/
+@[simp]
+theorem quotientQuotientEquivQuotient_mk (S T : Submodule R M) (h : S ≤ T) (x : M ⧸ S) :
+    quotientQuotientEquivQuotient S T h (Quotient.mk x) = mapQ S T LinearMap.id h x :=
+  quotientQuotientEquivQuotientAux_mk S T h x
 
 /-- The third isomorphism theorem `(M ⧸ S) ⧸ (T ⧸ S) ≃ M ⧸ (S ⊔ T)` sends the class of the class
 of `x` to the class of `x`. -/

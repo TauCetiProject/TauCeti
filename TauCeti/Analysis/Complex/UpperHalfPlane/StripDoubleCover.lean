@@ -27,7 +27,7 @@ holomorphically into the strip `0 < z.im < 1`, and:
 
 * `Λ` is continuous on the closed upper half-plane with `p`, `q` and `r` removed, and maps the
   real points other than `p`, `q` and `r` to the two boundary lines of the strip, according to the
-  sign of `G`;
+  sign of `G` (`TauCeti.im_log_sub_mul_sub_div_sub_div_pi_ofReal`);
 * `re (Λ w)` tends to `-∞` as `w` tends to `p` or to `r`, and to `+∞` as `w` tends to `q` or to
   infinity;
 * every point `ζ` of the strip has exactly two preimages in the upper half-plane, except the image
@@ -141,31 +141,32 @@ theorem continuousOn_log_sub_mul_sub_div_sub_div_pi {p q r : ℝ} (hq : 0 < (q -
   exact ((continuousOn_log_im_nonneg_ne_zero _ (hmaps hw)).comp (x := w)
     (continuousAt_sub_mul_sub_div_sub p r hwq).continuousWithinAt hmaps).div_const _
 
-/-- The map `w ↦ log ((w - p) * (w - r) / (w - q)) / π` sends the real points other than `p`, `q`
-and `r` to the two boundary lines of the strip: to the line `z.im = 0` where
-`(w - p) * (w - r) / (w - q)` is positive, and to the line `z.im = 1` where it is negative. -/
-theorem mapsTo_log_sub_mul_sub_div_sub_div_pi_boundary (p q r : ℝ) :
-    MapsTo (fun w : ℂ => log ((w - p) * (w - r) / (w - q)) / π)
-      ({w : ℂ | w.im = 0} \ {(p : ℂ), (q : ℂ), (r : ℂ)}) {z : ℂ | z.im = 0 ∨ z.im = 1} := by
-  rintro w ⟨hw, hwpqr⟩
-  simp only [mem_insert_iff, mem_singleton_iff, not_or] at hwpqr
-  obtain ⟨hwp, hwq, hwr⟩ := hwpqr
-  have hwre : (w.re : ℂ) = w := RCLike.re_eq_self_of_im_eq_zero hw
-  set t : ℝ := (w.re - p) * (w.re - r) / (w.re - q)
-  have ht : (w - p) * (w - r) / (w - q) = (t : ℂ) := by
-    rw [← hwre]
-    simp only [t]
+/-- At a real point `t`, the imaginary part of `log ((t - p) * (t - r) / (t - q)) / π` is `1` where
+`(t - p) * (t - r) / (t - q)` is negative and `0` elsewhere. Away from `p`, `q` and `r` this says
+which boundary line of the strip the point `t` is sent to. -/
+theorem im_log_sub_mul_sub_div_sub_div_pi_ofReal (p q r t : ℝ) :
+    (log (((t : ℂ) - p) * ((t : ℂ) - r) / ((t : ℂ) - q)) / π).im =
+      if (t - p) * (t - r) / (t - q) < 0 then 1 else 0 := by
+  have h : ((t : ℂ) - p) * ((t : ℂ) - r) / ((t : ℂ) - q) =
+      (((t - p) * (t - r) / (t - q) : ℝ) : ℂ) := by
     push_cast
     ring
-  have ht0 : t ≠ 0 := by
-    have : (t : ℂ) ≠ 0 := ht ▸ sub_mul_sub_div_sub_ne_zero hwp hwq hwr
-    exact_mod_cast this
-  simp only [mem_ofPred_eq, ht, div_ofReal_im, log_im]
-  rcases ht0.lt_or_gt with h | h
-  · right
-    rw [arg_ofReal_of_neg h, div_self Real.pi_ne_zero]
-  · left
-    rw [arg_ofReal_of_nonneg h.le, zero_div]
+  rw [h, div_ofReal_im, log_im]
+  split_ifs with hneg
+  · rw [arg_ofReal_of_neg hneg, div_self Real.pi_ne_zero]
+  · rw [arg_ofReal_of_nonneg (not_lt.mp hneg), zero_div]
+
+/-- The map `w ↦ log ((w - p) * (w - r) / (w - q)) / π` sends the real line to the two boundary
+lines of the strip: away from `p`, `q` and `r`, to the line `z.im = 0` where
+`(w - p) * (w - r) / (w - q)` is positive, and to the line `z.im = 1` where it is negative
+(`TauCeti.im_log_sub_mul_sub_div_sub_div_pi_ofReal`). -/
+theorem mapsTo_log_sub_mul_sub_div_sub_div_pi_boundary (p q r : ℝ) :
+    MapsTo (fun w : ℂ => log ((w - p) * (w - r) / (w - q)) / π) {w : ℂ | w.im = 0}
+      {z : ℂ | z.im = 0 ∨ z.im = 1} := by
+  intro w hw
+  have hwre : (w.re : ℂ) = w := RCLike.re_eq_self_of_im_eq_zero hw
+  rw [mem_ofPred_eq, ← hwre, im_log_sub_mul_sub_div_sub_div_pi_ofReal]
+  split_ifs <;> simp
 
 /-- Near any real point `a`, the function `(w - p) * (w - r) / (w - q)` is nonzero away from `a`. -/
 private theorem eventually_sub_mul_sub_div_sub_ne_zero (p q r a : ℝ) :

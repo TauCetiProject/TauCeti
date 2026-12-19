@@ -23,6 +23,18 @@ For a family tending to zero along the cofinite filter, its rearrangement tends 
 and bounds every finite product, and every finite sum, by the product or sum of the same number
 of initial terms. This supplies ordered bounds for determinants with arbitrarily indexed rows, and
 bounds the sum of a family by the sum of its rearrangement.
+
+The positive superlevel sets of a null family are finite
+(`TauCeti.finite_setOf_le_of_tendsto_cofinite_zero`).
+A nonnegative family whose positive superlevel sets are finite attains its maximum off every
+finite set with nonempty complement (`TauCeti.exists_notMem_forall_le_of_finite_superlevel`), so a
+positive such family has a decreasing enumeration, padded by zeros
+(`TauCeti.exists_antitone_enumeration`): an injection `c : ℕ ↪ ι ⊕ ℕ` whose range contains every
+`Sum.inl i`, along which `Sum.elim a 0` is antitone. Unlike the rearrangement it keeps track of
+the original indices, as needed to list the eigenvectors of a compact positive operator
+(F. Riesz and B. Sz.-Nagy, *Functional Analysis*, Ungar, 1955, §§ 93–97). The last two results are
+adapted from B. Braams, `lean-CKMA` (<https://github.com/bjbraams/lean-CKMA>),
+`CKMA/Analysis/IntegralEquation/Mercer.lean`.
 -/
 
 public section
@@ -217,6 +229,11 @@ theorem decreasingRearrangement_comp_subtypeVal {S : Set ι}
   · exact h
   · exact absurd ((key _ h₁).mp h) (lt_irrefl _)
 
+/-- A null family, for instance a summable one, has finite positive superlevel sets. -/
+theorem finite_setOf_le_of_tendsto_cofinite_zero (hr : Tendsto r cofinite (𝓝 0)) {t : ℝ}
+    (ht : 0 < t) : {i | t ≤ r i}.Finite := by
+  simpa only [Filter.eventually_cofinite, not_lt] using hr.eventually_lt_const ht
+
 /-- Every positive term of the rearrangement of a null family is an original entry. -/
 theorem exists_eq_decreasingRearrangement (hr : Tendsto r cofinite (𝓝 0)) {n : ℕ}
     (hn : 0 < decreasingRearrangement r n) : ∃ i, r i = decreasingRearrangement r n := by
@@ -257,9 +274,7 @@ theorem tendsto_decreasingRearrangement (hr : Tendsto r cofinite (𝓝 0)) :
   classical
   refine tendsto_order.mpr ⟨fun a ha ↦ Eventually.of_forall fun n ↦
     ha.trans_le (decreasingRearrangement_nonneg n), fun ε hε ↦ ?_⟩
-  have hfin : {i | ε / 2 ≤ r i}.Finite := by
-    simpa only [Filter.eventually_cofinite, not_lt] using
-      hr.eventually_lt_const (half_pos hε)
+  have hfin := finite_setOf_le_of_tendsto_cofinite_zero hr (half_pos hε)
   filter_upwards [eventually_ge_atTop hfin.toFinset.card] with n hn
   exact (decreasingRearrangement_le_of_card_le (half_pos hε).le hn
     (fun i hi ↦ le_of_lt (lt_of_not_ge (by simpa using hi)))).trans_lt (half_lt_self hε)
@@ -301,5 +316,64 @@ theorem sum_le_sum_decreasingRearrangement (hr : BddAbove (Set.range r)) (s : Fi
       rw [← sum_coe_sort s, ← g.sum_comp]
     _ ≤ ∑ k : Fin s.card, decreasingRearrangement r k := sum_le_sum fun k _ ↦ hg k
     _ = _ := Fin.sum_univ_eq_sum_range _ _
+
+/-- A nonnegative real family with finite positive superlevel sets attains its maximum on the
+complement of a finite set, whenever that complement is nonempty. -/
+theorem exists_notMem_forall_le_of_finite_superlevel {b : ι → ℝ} (hb : ∀ i, 0 ≤ b i)
+    (hfin : ∀ t, 0 < t → {i | t ≤ b i}.Finite) {s : Finset ι} (hs : ∃ i, i ∉ s) :
+    ∃ i, i ∉ s ∧ ∀ j, j ∉ s → b j ≤ b i := by
+  by_cases h : ∃ i, i ∉ s ∧ 0 < b i
+  · obtain ⟨i, hi, hip⟩ := h
+    have ht : {j | j ∉ s ∧ b i ≤ b j}.Finite := (hfin _ hip).subset fun _ hj ↦ hj.2
+    obtain ⟨m, hm, hmax⟩ := ht.exists_maximalFor b _ ⟨i, hi, le_rfl⟩
+    refine ⟨m, hm.1, fun j hj ↦ ?_⟩
+    by_contra! hlt
+    exact hlt.not_ge (hmax ⟨hj, hm.2.trans hlt.le⟩ hlt.le)
+  · push Not at h
+    obtain ⟨i, hi⟩ := hs
+    exact ⟨i, hi, fun j hj ↦ (h j hj).trans (hb i)⟩
+
+/-- **Decreasing enumeration.** The terms of a positive real family `a : ι → ℝ` with finite
+positive superlevel sets (such as a null or a summable family), padded with zeros indexed by `ℕ`,
+can be enumerated in decreasing order: there is an injection `c : ℕ ↪ ι ⊕ ℕ` meeting every
+`Sum.inl i` along which `Sum.elim a 0` is antitone. -/
+theorem exists_antitone_enumeration (a : ι → ℝ) (ha : ∀ i, 0 < a i)
+    (hfin : ∀ t, 0 < t → {i | t ≤ a i}.Finite) :
+    ∃ c : ℕ ↪ ι ⊕ ℕ, (∀ i, Sum.inl i ∈ Set.range c) ∧ Antitone (Sum.elim a (fun _ ↦ 0) ∘ c) := by
+  classical
+  let b : ι ⊕ ℕ → ℝ := Sum.elim a (fun _ ↦ 0)
+  have hb (i : ι ⊕ ℕ) : 0 ≤ b i := by cases i <;> simp [b, (ha _).le]
+  have hbfin (t : ℝ) (ht : 0 < t) : {i | t ≤ b i}.Finite := by
+    refine ((hfin t ht).image Sum.inl).subset ?_
+    rintro (i | n) hi
+    · exact ⟨i, hi, rfl⟩
+    · exact absurd hi ht.not_ge
+  choose f hf using fun s : Finset (ι ⊕ ℕ) ↦
+    exists_notMem_forall_le_of_finite_superlevel hb hbfin s.exists_notMem
+  let s : ℕ → Finset (ι ⊕ ℕ) := Nat.rec ∅ fun _ u ↦ insert (f u) u
+  let g (n : ℕ) := f (s n)
+  have hstep (n : ℕ) : s (n + 1) = insert (g n) (s n) := rfl
+  have hsmono : Monotone s :=
+    monotone_nat_of_le_succ fun n ↦ by rw [hstep]; exact subset_insert _ _
+  have hless {m n : ℕ} (h : m < n) : g m ≠ g n := by
+    intro hmn
+    have hm : g m ∈ s n :=
+      hsmono (Nat.succ_le_of_lt h) (by rw [hstep]; exact mem_insert_self _ _)
+    rw [hmn] at hm
+    exact (hf (s n)).1 hm
+  have hginj : Function.Injective g := fun m n h ↦
+    le_antisymm (le_of_not_gt fun hn ↦ hless hn h.symm) (le_of_not_gt fun hm ↦ hless hm h)
+  refine ⟨⟨g, hginj⟩, fun i ↦ ?_, fun m n h ↦
+    (hf (s m)).2 (g n) fun hn ↦ (hf (s n)).1 (hsmono h hn)⟩
+  by_contra hi
+  have hmem (n : ℕ) : Sum.inl i ∉ s n := by
+    induction n with
+    | zero => exact notMem_empty _
+    | succ n ih =>
+      rw [hstep, mem_insert]
+      exact fun h ↦ h.elim (fun he ↦ hi ⟨n, he.symm⟩) ih
+  refine (Set.infinite_range_of_injective hginj) ((hbfin _ (ha i)).subset ?_)
+  rintro _ ⟨n, rfl⟩
+  exact (hf (s n)).2 (Sum.inl i) (hmem n)
 
 end TauCeti

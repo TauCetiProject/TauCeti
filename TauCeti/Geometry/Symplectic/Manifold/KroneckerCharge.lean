@@ -83,7 +83,9 @@ charges of a Hermitian line with a framing section are the relative Euler degree
   `TauCeti.PositiveCohomologyAssignment.charge_sum_ofRelativeClass`: charges are unchanged by
   enlarging the set, and sums of assignments of relative classes are charges of one class.
 * `ContinuousMap.sectionZeroCharge_eq_relativeCharge`: the zero charge of a disc for a map to a
-  complex line bundle is the charge of the pulled-back Thom class.
+  complex line bundle is the charge of the pulled-back Thom class, and
+  `ContinuousMap.sectionZeroCharge_eq_relativeCharge_of_ne_zero` reads it along any set containing
+  the zeros.
 
 ## References
 
@@ -481,5 +483,28 @@ theorem sectionZeroCharge_eq_relativeCharge (α : C(Y, TotalSpace ℂ E)) {σ : 
     ← TopPair.singularCohomologyMap_comp_apply,
     ofSubsetMap_comp_thomPairMapOfNeZero_of_comp_eq α _ σ _ rfl fun _ hz ↦ hz]
   exact α.sectionZeroCharge_eq_kronecker_thomClass h
+
+/-- **Zero charges are charges of a relative Euler class along any set containing the zeros.** Let
+`α : Y → E` be continuous and nonzero off a set `S`. For a disc `σ` with compact `σ⁻¹(S)`, the zero
+charge of `σ` for `α` is the charge of the relative Euler class `α^* U ∈ H²(Y, Y ∖ S; ℤ)`, the
+pull-back of the Thom class along `α : (Y, Y ∖ S) ⟶ (E, E₀)`. For `S` the zero set of `α` this is
+`ContinuousMap.sectionZeroCharge_eq_relativeCharge`. -/
+theorem sectionZeroCharge_eq_relativeCharge_of_ne_zero (α : C(Y, TotalSpace ℂ E)) {S : Set Y}
+    (hS : ∀ y ∉ S, (α y).snd ≠ 0) {σ : C(𝔻, Y)} (h : IsCompact (σ ⁻¹' S)) :
+    α.sectionZeroCharge σ =
+      relativeCharge (TopPair.singularCohomologyMap (thomPairMapOfNeZero α hS) 2
+        ((VectorBundleOrientation.reindex (finCongr (by simp))
+          (VectorBundleOrientation.complex ℂ E)).thomClass Complex.finrank_real_complex)) σ h := by
+  have hZS : {y | (α y).snd = 0} ⊆ S := fun y hy ↦ by_contra fun hyS ↦ hS y hyS hy
+  -- The zeros of `α ∘ σ` form a closed subset of the compact set `σ⁻¹(S)`.
+  have hZ : IsCompact (σ ⁻¹' {y | (α y).snd = 0}) :=
+    h.of_isClosed_subset (α.continuous.isClosed_setOf_snd_eq_zero.preimage σ.continuous)
+      (preimage_mono hZS)
+  rw [α.sectionZeroCharge_eq_relativeCharge hZ,
+    ← relativeCharge_singularCohomologyMap_ofSubsetMap _ hZS hZ h,
+    ← TopPair.singularCohomologyMap_comp_apply]
+  -- Both classes pull back the Thom class; it remains to compare the maps of pairs.
+  exact congrArg (fun g ↦ relativeCharge (TopPair.singularCohomologyMap g 2 _) σ h)
+    (ofSubsetMap_comp_thomPairMapOfNeZero_of_comp_eq α _ (ContinuousMap.id Y) _ α.comp_id hS)
 
 end ContinuousMap

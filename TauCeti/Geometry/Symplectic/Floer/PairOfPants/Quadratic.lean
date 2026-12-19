@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Symplectic.Floer.Transversality.Conformal
 public import TauCeti.Geometry.Symplectic.Complex.ImInner.QuadraticHamiltonian
 import TauCeti.Analysis.Complex.HolomorphicFunctions.Lp.Covector
 import TauCeti.Geometry.Symplectic.Floer.Linearization.Quadratic
+import TauCeti.Analysis.InnerProductSpace.Calculus
 import TauCeti.Analysis.Complex.ThricePuncturedSphere.End.SmoothTransition
 import TauCeti.Analysis.SpecialFunctions.SmoothTransition.Integral
 import TauCeti.MeasureTheory.Function.L2Space.InnerSL
@@ -246,12 +247,6 @@ private theorem eqOn_zero_of_floerLinearizationAdjoint_pairOfPants_div_two_mul_n
 
 /-! ### The model operator -/
 
-omit [FiniteDimensional ℂ F] in
-/-- The quadratic Hamiltonians are smooth. -/
-private theorem contDiff_div_two_mul_norm_sq (c : Puncture → ℝ) (q : Puncture) {n : ℕ∞} :
-    ContDiff ℝ n (uncurry fun (_ : ℝ) (y : F) ↦ c q / 2 * ‖y‖ ^ 2) :=
-  contDiff_const.mul ((contDiff_norm_sq ℝ).comp contDiff_snd)
-
 omit [InnerProductSpace ℂ F] [FiniteDimensional ℂ F] in
 /-- In the positive end chart of the end `q`, the end Hamiltonian of the quadratic Hamiltonians
 `(c_q / 2) ‖y‖²` is `(±c_q / 2) ‖y‖²`, with the sign of the end. -/
@@ -271,7 +266,7 @@ theorem contDiffAt_uncurry_pairOfPantsPerturbation_div_two_mul_norm_sq (c : Punc
       (equivRealProdCLM.symm z) x v) (z, x) := by
   have hP := contDiffAt_pairOfPantsPerturbation_prod (n := n)
     (H := fun q _ (y : F) ↦ c q / 2 * ‖y‖ ^ 2) (fun _ ↦ fun _ ↦ rfl)
-    (fun q ↦ contDiff_div_two_mul_norm_sq c q) hz x
+    (fun q ↦ contDiff_uncurry_mul_norm_sq ℂ (c q / 2)) hz x
   have hm : ContDiffAt ℝ n (fun p : (ℝ × ℝ) × F ↦ (equivRealProdCLM.symm p.1, p.2)) (z, x) :=
     ((equivRealProdCLM.symm : ℝ × ℝ →L[ℝ] ℂ).contDiff.comp contDiff_fst).prodMk
       contDiff_snd |>.contDiffAt
@@ -366,7 +361,7 @@ theorem orbitConleyZehnderIndex_zero_positiveEndHamiltonian_div_two_mul_norm_sq
       -(Module.finrank ℂ F : ℝ) *
         (⌊q.endSign * c q / (2 * π)⌋ + ⌈q.endSign * c q / (2 * π)⌉ : ℤ) := by
   rw [orbitConleyZehnderIndex_congr _ hH continuous_const
-    (contDiff_div_two_mul_norm_sq (fun q ↦ q.endSign * c q) q) continuous_const
+    (contDiff_uncurry_mul_norm_sq ℂ (q.endSign * c q / 2)) continuous_const
     (positiveEndHamiltonian_div_two_mul_norm_sq c q) rfl, orbitConleyZehnderIndex_mul_norm_sq,
     div_div]
 
@@ -380,7 +375,7 @@ theorem orbitConleyZehnderIndex_zero_positiveEndHamiltonian_div_two_mul_norm_sq_
     (imInnerSymplecticForm F).orbitConleyZehnderIndex hH
         (continuous_const : Continuous fun _ : ℝ ↦ (0 : F)) = q.endSign * Module.finrank ℂ F := by
   rw [orbitConleyZehnderIndex_congr _ hH continuous_const
-    (contDiff_div_two_mul_norm_sq (fun q ↦ q.endSign * c q) q) continuous_const
+    (contDiff_uncurry_mul_norm_sq ℂ (q.endSign * c q / 2)) continuous_const
     (positiveEndHamiltonian_div_two_mul_norm_sq c q) rfl]
   -- The model is `a ‖y‖²` with `a = ±c_q / 2`, in `(-π, 0)` on the input ends and in `(0, π)` on
   -- the output end.
@@ -417,7 +412,8 @@ theorem memLp_floerConformalJetCoeff_pairOfPants_div_two_mul_norm_sq (c : Punctu
         (equivRealProdCLM.symm z) x I)
       (fun _ ↦ 0)) ∞ (volume.restrict thricePuncturedSphereReal) :=
   memLp_floerConformalJetCoeff_pairOfPants (imInnerSymplecticForm F)
-    (H := fun q _ y ↦ c q / 2 * ‖y‖ ^ 2) (fun _ _ ↦ rfl) (fun q ↦ contDiff_div_two_mul_norm_sq c q)
+    (H := fun q _ y ↦ c q / 2 * ‖y‖ ^ 2) (fun _ _ ↦ rfl)
+    (fun q ↦ contDiff_uncurry_mul_norm_sq ℂ (c q / 2))
     (J := fun _ _ ↦ AlmostComplexStructure.ofComplexModule F) (fun _ _ ↦ contDiffAt_const)
     (fun _ hz ↦ contDiffAt_uncurry_pairOfPantsPerturbation_div_two_mul_norm_sq c 1 hz 0)
     (fun _ hz ↦ contDiffAt_uncurry_pairOfPantsPerturbation_div_two_mul_norm_sq c I hz 0)
@@ -492,7 +488,7 @@ theorem isFredholm_floerConformalSobolevOperator_pairOfPants_div_two_mul_norm_sq
   -- The constant map `0` is a pair of pants asymptotic to the nondegenerate origin at each end.
   refine isFredholm_floerConformalSobolevOperator_pairOfPants (imInnerSymplecticForm F)
     (fun _ _ ↦ imInnerSymplecticForm_apply _ _) (H := fun q _ y ↦ c q / 2 * ‖y‖ ^ 2) (fun _ _ ↦ rfl)
-    (fun q ↦ contDiff_div_two_mul_norm_sq c q)
+    (fun q ↦ contDiff_uncurry_mul_norm_sq ℂ (c q / 2))
     (lipschitzWith_timeDependentHamiltonianSuspension_positiveEndHamiltonian_div_two_mul_norm_sq c)
     (x := fun _ _ ↦ 0) (hasDerivAt_zero_positiveEndHamiltonian_div_two_mul_norm_sq c)
     (fun _ _ ↦ rfl) (isNondegenerateFixedPt_zero_positiveEndHamiltonian_div_two_mul_norm_sq hc')

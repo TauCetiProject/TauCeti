@@ -66,13 +66,9 @@ theorem map_normUnits_unitFiltration_eq_of_surjective_normGradedMap (v : ℕ)
   have hclosed : IsClosed (S : Set Kˣ) :=
     ((isCompact_unitFiltration (K := L) _).image (continuous_normUnits K L)).isClosed
   -- Each successive quotient is exhausted by norms from a subgroup of the fixed source step.
-  have hstep (n : ℕ) (hn : v ≤ n) : unitFiltration K n ≤ S ⊔ unitFiltration K (n + 1) := by
-    have hindex : (((unitFiltration L (psiNat K L n)).map (Algebra.normUnits K)) ⊔
-        unitFiltration K (n + 1)).relIndex (unitFiltration K n) = 1 := by
-      rw [relIndex_normUnits_unitFiltration_sup_eq_index_range_normGradedMap,
-        MonoidHom.range_eq_top.2 (h n hn), Subgroup.index_top]
-    exact (Subgroup.relIndex_eq_one.1 hindex).trans <| sup_le_sup_right
-      (Subgroup.map_mono (unitFiltration_antitone ((psiNat_strictMono K L).monotone hn))) _
+  have hstep (n : ℕ) (hn : v ≤ n) : unitFiltration K n ≤ S ⊔ unitFiltration K (n + 1) :=
+    unitFiltration_le_map_normUnits_sup_of_surjective n ((psiNat_strictMono K L).monotone hn)
+      (h n hn)
   exact le_antisymm (map_normUnits_unitFiltration_psiNat_le K L v)
     (unitFiltration_le_of_isClosed_of_le_sup hclosed hstep)
 
@@ -180,11 +176,8 @@ private theorem NormSurj.trans {F : Type*} [Field F] [ValuativeRel F] [Topologic
       (AlgEquiv.restrictScalarsHom_injective K)] at h
     convert h.symm using 2
     exact Subtype.ext (coe_psiNat K F v)
-  have hnorm : (Algebra.normUnits K : Fˣ →* Kˣ).comp (Algebra.normUnits F : Lˣ →* Fˣ) =
-      Algebra.normUnits K :=
-    MonoidHom.ext fun y ↦ Units.ext (by simp [Algebra.norm_norm])
   rw [congrFun (psiNat_tower K F L) v, Function.comp_apply, ← hKF v hF, ← hFL _ hL,
-    Subgroup.map_map, hnorm]
+    Subgroup.map_map, Algebra.normUnits_comp_normUnits]
 
 /-- The induction step: if norm surjectivity holds for `L` over every local field over which `L`
 has smaller degree than over `K`, it holds for `L/K`. A trivial Galois group makes `L/K`

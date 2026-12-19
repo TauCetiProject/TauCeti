@@ -24,8 +24,8 @@ changes leave unchanged. When the joint law of random scalars `rᵢ` has this in
 * `ProbabilityTheory.iIndepFun.map_units_smul_eq`: the joint law of independent random
   variables is invariant under sign changes at coordinates with symmetric laws.
 * `ProbabilityTheory.iIndepFun.eLpNorm_sum_units_smul_eq_of_isNegInvariant_of_ne`:
-  sign changes preserve the norm of an independent vector sum when all but one law is
-  invariant under negation.
+  sign changes preserve the norm of an independent vector sum when every coordinate
+  whose sign differs from a reference coordinate has a law invariant under negation.
 * `TauCeti.eLpNorm_sum_units_smul_smul_eq_of_map_units_smul_eq`: if the joint law of random
   scalars is invariant under a sign change, so is the `Lᵖ` norm of a sum of vectors weighted by
   them.
@@ -71,12 +71,13 @@ variable {E : Type*} [Fintype ι] [NormedAddCommGroup E] [MeasurableSpace E]
   [BorelSpace E] {μ : Measure Ω} {Z : ι → Ω → E}
 
 /-- Sign changes preserve the extended `Lᵖ` norm of a sum of independent random vectors
-when all but one of their laws are invariant under negation. This holds for every exponent,
-including those below one and infinity, and does not require finite moments. -/
+when every coordinate whose sign differs from the sign at `j` has a law invariant
+under negation. This holds for every exponent, including those below one and infinity,
+and does not require finite moments. -/
 theorem _root_.ProbabilityTheory.iIndepFun.eLpNorm_sum_units_smul_eq_of_isNegInvariant_of_ne
     (hind : iIndepFun Z μ) (hZ : ∀ i, AEStronglyMeasurable (Z i) μ)
-    (j : ι) (hsymm : ∀ i, i ≠ j → (μ.map (Z i)).IsNegInvariant)
-    (ε : ι → ℤˣ) (p : ℝ≥0∞) :
+    (j : ι) (ε : ι → ℤˣ)
+    (hsymm : ∀ i, ε i ≠ ε j → (μ.map (Z i)).IsNegInvariant) (p : ℝ≥0∞) :
     eLpNorm (fun ω ↦ ∑ i, ε i • Z i ω) p μ = eLpNorm (fun ω ↦ ∑ i, Z i ω) p μ := by
   have := hind.isProbabilityMeasure
   let δ : ι → ℤˣ := fun i ↦ (ε j)⁻¹ * ε i
@@ -84,7 +85,7 @@ theorem _root_.ProbabilityTheory.iIndepFun.eLpNorm_sum_units_smul_eq_of_isNegInv
     ⟨AEMeasurable.of_eval (fun i ↦ (hZ i).aemeasurable),
       AEMeasurable.of_eval (fun i ↦ (hZ i).aemeasurable.const_smul (δ i)),
       (hind.map_units_smul_eq (fun i ↦ (hZ i).aemeasurable)
-        (ε := δ) (fun i hi ↦ hsymm i (by rintro rfl; simp [δ] at hi))).symm⟩
+        (ε := δ) (fun i hi ↦ hsymm i (by intro h; simp [δ, h] at hi))).symm⟩
   -- Marginal strong measurability makes summation measurable for this law, even when the
   -- ambient space is not second countable.
   have hsum : AEStronglyMeasurable (fun z : ι → E ↦ ∑ i, z i)

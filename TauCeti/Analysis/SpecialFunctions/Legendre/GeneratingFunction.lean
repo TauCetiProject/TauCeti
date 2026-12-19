@@ -14,7 +14,7 @@ import TauCeti.Analysis.Analytic.Binomial
 import TauCeti.Analysis.SpecialFunctions.Jacobi.Legendre
 import TauCeti.Analysis.SpecialFunctions.Pow.Complex
 import TauCeti.RingTheory.Polynomial.ShiftedLegendre.Rodrigues
-import TauCeti.RingTheory.PowerSeries.Binomial
+import TauCeti.RingTheory.PowerSeries.Binomial.Basic
 
 /-!
 # The generating function of the Legendre polynomials

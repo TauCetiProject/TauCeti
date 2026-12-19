@@ -99,8 +99,7 @@ theorem exists_freeProduct_freeCumulantSeries_eq {ι : Type*} [DecidableEq ι] (
   choose ψ hψ hseries using fun i => exists_polynomial_freeCumulantSeries_eq (f i) (hf i)
   refine ⟨freeProductExpectation ψ hψ, freeProductExpectation_one ψ hψ,
     isFreelyIndependentElements_ι ψ hψ (fun _ => Polynomial.X), fun i => ?_⟩
-  refine (freeCumulantSeries_congr _ _ ?_).trans (hseries i)
-  ext n
+  refine (freeCumulantSeries_congr _ _ fun n _ => ?_).trans (hseries i)
   simp only [coeff_momentSeries, ← map_pow, freeProductExpectation_ι]
 
 end TauCeti

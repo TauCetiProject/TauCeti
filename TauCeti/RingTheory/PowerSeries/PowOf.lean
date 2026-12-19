@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RingTheory.PowerSeries.Binomial
+public import TauCeti.RingTheory.PowerSeries.Binomial.Basic
 
 import TauCeti.Algebra.Module.Rat
 import TauCeti.RingTheory.PowerSeries.Exp.Subst

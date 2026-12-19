@@ -627,11 +627,13 @@ private theorem contMDiffAdditivePresheaf.π_iCycles_cyclesIso_hom (q : ℕ)
         commGroupAddCommGroupEquivalence.functor).obj (op (∏ᶜ fun j ↦ U (a j)))) a =
       (forget₂ (ModuleCat.{u} ℤ) AddCommGrpCat.{u}).map (Limits.Pi.π (fun a : Fin (q + 1) → ι ↦
         (contMDiffAdditivePresheaf IB IG ∞ B G).obj (op (∏ᶜ fun j ↦ U (a j)))) a) ≫
-        (forget₂Iso IB IG B G).hom.app _ :=
-    (Category.assoc _ _ _).trans
+      (forget₂Iso IB IG B G).hom.app _ := by
+    dsimp only [g, HomologicalComplex.comp_f]
+    rw [CategoryTheory.cechComplexFunctorMapIso_hom]
+    exact (Category.assoc _ _ _).trans
       ((_ ≫= CategoryTheory.cechComplexFunctor_map_f_π U _ (forget₂Iso IB IG B G).hom q a).trans
         ((Category.assoc _ _ _).symm.trans
-          (CategoryTheory.cechComplexFunctorMapIso_hom_app_f_π U
+          (CategoryTheory.cechComplexFunctorMap_app_f_π U
             (forget₂ (ModuleCat.{u} ℤ) AddCommGrpCat.{u})
             (contMDiffAdditivePresheaf IB IG ∞ B G) q a =≫ _)))
   exact ConcreteCategory.congr_hom ((Category.assoc _ _ _).symm.trans

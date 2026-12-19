@@ -153,10 +153,10 @@ theorem exists_gap_weightedFrameCoordinates [TauCeti.ContinuousFiberNorm F E]
       (∀ x, ∃ N : ℕ, ∀ᶠ y in 𝓝 x, ∀ v : E y, (j y v).support ⊆ Finset.range N) ∧
       (∀ (x : B) (v : E x), ∑ᶠ n, ‖j x v n‖ ^ 2 = ‖v‖ ^ 2) ∧
       ∀ x, Injective (j x) := by
-  let g := ρ.gapTrivialization e he
+  let g := ρ.gapTrivialization e
   have hg : ∀ n, {x | 0 < ρ.gapPartition n x} ⊆ (g n).baseSet := by
     intro n
-    rw [gapTrivialization_baseSet]
+    rw [ρ.gapTrivialization_baseSet e he]
   refine ⟨ρ.gapPartition.weightedFrameCoordinates g c b, ?_, ?_, ?_, ?_, ?_⟩
   · intro x v n
     rw [norm_weightedFrameCoordinates_apply_sq, gapPartition_apply]

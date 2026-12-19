@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Polynomial.RuleOfSigns
+public import Mathlib.Algebra.Polynomial.Degree.TrailingDegree
+import Mathlib.Algebra.Polynomial.Degree.SmallDegree
 import Mathlib.Data.Int.Interval
 import Mathlib.Tactic.ComputeDegree
 import Mathlib.Tactic.Linarith
@@ -21,12 +23,18 @@ A polynomial over an ordered semiring is *normal* (`Polynomial.IsNormal`, Basu�
 if its leading coefficient is positive, its coefficients `aᵢ` are nonnegative and log-concave,
 `aₖ aₖ₊₂ ≤ aₖ₊₁²`, and no zero coefficient lies between two nonzero ones. Over a linearly ordered
 commutative semiring this is equivalent (`Polynomial.isNormal_iff_mul_le`) to the conditions that
-`p ≠ 0`, the coefficients are nonnegative and `aᵢ aⱼ₊₁ ≤ aᵢ₊₁ aⱼ` for all `i ≤ j`.
+`p ≠ 0`, the coefficients are nonnegative and `aᵢ aⱼ₊₁ ≤ aᵢ₊₁ aⱼ` for all `i ≤ j`. The nonzero
+coefficients of a normal polynomial are exactly those between its trailing degree and its degree
+(`Polynomial.IsNormal.coeff_pos_iff`).
 
 Products of normal polynomials are normal (`Polynomial.IsNormal.mul`, Lemma 2.43).
 The linear and quadratic factors `X - r` for `r ≤ 0` and `X² - 2s X + (s² + t²)` for
 `s ≤ 0`, `t² ≤ 3 s²` are normal (`Polynomial.isNormal_X_sub_C` and
-`Polynomial.isNormal_X_sq_sub_C_mul_X_add_C`, Lemmas 2.41 and 2.42). For normal `A` and `x > 0`,
+`Polynomial.isNormal_X_sq_sub_C_mul_X_add_C`, Lemmas 2.41 and 2.42). More precisely, `X + c` is
+normal exactly when `c ≥ 0`, and the monic quadratic `X² + bX + c` exactly when `b ≥ 0` and
+`0 ≤ c ≤ b²` (`Polynomial.isNormal_X_add_C_iff`, `Polynomial.isNormal_X_sq_add_C_mul_X_add_C_iff`);
+powers and finite products of normal polynomials are normal (`Polynomial.IsNormal.pow`,
+`Polynomial.IsNormal.multiset_prod`, `Polynomial.IsNormal.prod`). For normal `A` and `x > 0`,
 `(X - x) A` has exactly one sign variation (`Polynomial.IsNormal.signVariations_X_sub_C_mul`,
 Proposition 2.44). These facts support sign-variation criteria obtained by factoring polynomials
 over real closed fields.
@@ -81,6 +89,20 @@ theorem IsNormal.coeff_ne_zero_of_lt_of_lt {p : R[X]} (hp : IsNormal p) {i j k :
 theorem IsNormal.ne_zero {p : R[X]} (hp : IsNormal p) : p ≠ 0 := by
   rintro rfl
   exact hp.1.ne' leadingCoeff_zero
+
+/-- The positive coefficients of a normal polynomial are exactly those between its trailing
+degree and its degree. -/
+theorem IsNormal.coeff_pos_iff {p : R[X]} (hp : IsNormal p) {n : ℕ} :
+    0 < p.coeff n ↔ p.natTrailingDegree ≤ n ∧ n ≤ p.natDegree := by
+  refine ⟨fun h ↦ ⟨natTrailingDegree_le_of_ne_zero h.ne', le_natDegree_of_ne_zero h.ne'⟩,
+    fun ⟨h₁, h₂⟩ ↦ (hp.coeff_nonneg n).lt_of_ne' ?_⟩
+  have ht : p.coeff p.natTrailingDegree ≠ 0 := trailingCoeff_eq_zero.not.2 hp.ne_zero
+  have hd : p.coeff p.natDegree ≠ 0 := hp.leadingCoeff_pos.ne'
+  rcases h₁.eq_or_lt with rfl | h₁
+  · exact ht
+  rcases h₂.eq_or_lt with rfl | h₂
+  · exact hd
+  exact hp.coeff_ne_zero_of_lt_of_lt h₁ h₂ ht hd
 
 /-- The zero polynomial is not normal. -/
 @[simp]
@@ -212,6 +234,63 @@ private theorem IsNormal.coeff_toLaurent_mul_le [LinearOrder R] [IsStrictOrdered
 
 end CommSemiring
 
+section Witnesses
+
+variable {R : Type*} [Semiring R] [LinearOrder R] [IsStrictOrderedRing R]
+
+/-- The linear polynomial `X + c` is normal exactly when `c ≥ 0`. -/
+@[simp]
+theorem isNormal_X_add_C_iff {c : R} : IsNormal (X + C c) ↔ 0 ≤ c := by
+  refine ⟨fun h ↦ by simpa using h.coeff_nonneg 0, fun hc ↦ ⟨by simp, fun k ↦ ?_, fun k ↦ ?_,
+    fun i j k hij hjk _ hk ↦ ?_⟩⟩
+  · rcases k with _ | _ | k <;> simp [coeff_X, coeff_C, hc]
+  · rcases k with _ | k <;> simp [coeff_X, coeff_C]
+  · have : k ≤ 1 := by
+      by_contra h
+      exact hk (by simp [coeff_X, coeff_C, show k ≠ 1 by omega, show k ≠ 0 by omega])
+    omega
+
+variable (R) in
+/-- The polynomial `X` is normal. -/
+@[simp]
+theorem isNormal_X : IsNormal (X : R[X]) := by
+  simpa using (isNormal_X_add_C_iff (c := (0 : R))).2 le_rfl
+
+/-- The monic quadratic polynomial `X² + bX + c` is normal exactly when `b ≥ 0` and
+`0 ≤ c ≤ b²`. -/
+@[simp]
+theorem isNormal_X_sq_add_C_mul_X_add_C_iff {b c : R} :
+    IsNormal (X ^ 2 + C b * X + C c) ↔ 0 ≤ b ∧ 0 ≤ c ∧ c ≤ b ^ 2 := by
+  set f : R[X] := X ^ 2 + C b * X + C c
+  have h0 : f.coeff 0 = c := by simp [f]
+  have h1 : f.coeff 1 = b := by simp [f]
+  have h2 : f.coeff 2 = 1 := by simp [f]
+  have h3 (k : ℕ) : f.coeff (k + 3) = 0 := by simp [f, coeff_X_pow]
+  refine ⟨fun h ↦ ⟨h1 ▸ h.coeff_nonneg 1, h0 ▸ h.coeff_nonneg 0, ?_⟩, fun ⟨hb, hc, hcb⟩ ↦
+    ⟨?_, fun k ↦ ?_, fun k ↦ ?_, fun i j k hij hjk hi hk ↦ ?_⟩⟩
+  · simpa [h0, h1, h2] using h.coeff_mul_coeff_add_two_le 0
+  · have hf : f = C 1 * X ^ 2 + C b * X + C c := by simp [f]
+    rw [hf, leadingCoeff_quadratic one_ne_zero]
+    exact one_pos
+  · rcases k with _ | _ | _ | k
+    exacts [h0 ▸ hc, h1 ▸ hb, h2 ▸ zero_le_one, (h3 k).ge]
+  · rcases k with _ | _ | k
+    · simpa [h0, h1, h2] using hcb
+    · simp [h1, h2, h3 0]
+    · simp [h3]
+  · -- the only possible internal zero is the coefficient `b`, and `0 < c ≤ b²` excludes it
+    have hk2 : k ≤ 2 := by
+      by_contra h
+      obtain ⟨k, rfl⟩ : ∃ k', k = k' + 3 := ⟨k - 3, by omega⟩
+      exact hk (h3 k)
+    obtain ⟨rfl, rfl, rfl⟩ : i = 0 ∧ j = 1 ∧ k = 2 := by omega
+    rw [h1]
+    rintro rfl
+    rw [h0] at hi
+    exact hi (le_antisymm (by simpa using hcb) hc)
+
+end Witnesses
+
 section Factors
 
 variable {R : Type*} [Ring R] [Nontrivial R]
@@ -328,6 +407,23 @@ theorem IsNormal.mul [IsStrictOrderedRing R] {p q : R[X]} (hp : IsNormal p) (hq 
   isNormal_iff_mul_le.2 ⟨mul_ne_zero hp.ne_zero hq.ne_zero,
     coeff_mul_nonneg hp.coeff_nonneg hq.coeff_nonneg,
     fun _ _ hij => hp.coeff_mul_mul_coeff_succ_le hq hij⟩
+
+/-- Powers of normal polynomials are normal. -/
+theorem IsNormal.pow [IsStrictOrderedRing R] {p : R[X]} (hp : IsNormal p) (n : ℕ) :
+    IsNormal (p ^ n) := by
+  induction n with
+  | zero => simp
+  | succ n ih => rw [pow_succ]; exact ih.mul hp
+
+/-- The product of a multiset of normal polynomials is normal. -/
+theorem IsNormal.multiset_prod [IsStrictOrderedRing R] {s : Multiset R[X]}
+    (hs : ∀ p ∈ s, IsNormal p) : IsNormal s.prod :=
+  Multiset.prod_induction _ _ (fun _ _ ↦ IsNormal.mul) isNormal_one hs
+
+/-- A finite product of normal polynomials is normal. -/
+theorem IsNormal.prod [IsStrictOrderedRing R] {ι : Type*} {s : Finset ι} {f : ι → R[X]}
+    (hs : ∀ i ∈ s, IsNormal (f i)) : IsNormal (∏ i ∈ s, f i) :=
+  Finset.prod_induction _ _ (fun _ _ ↦ IsNormal.mul) isNormal_one hs
 
 /-- A normal polynomial has no sign variation. -/
 theorem IsNormal.signVariations_eq_zero {R : Type*} [Semiring R] [LinearOrder R] {p : R[X]}

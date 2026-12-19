@@ -10,10 +10,10 @@ public import TauCeti.Analysis.PDE.GreenFunction.Representation.Basic
 public import TauCeti.Analysis.PDE.FundamentalSolution.Euclidean.DirichletBall
 public import TauCeti.Analysis.PDE.TorsionFunction.Ball
 import TauCeti.Analysis.InnerProductSpace.Harmonic.Analytic
+import TauCeti.Analysis.InnerProductSpace.Harmonic.MeanValue.Basic
 import TauCeti.Analysis.InnerProductSpace.Laplacian.ParametricIntegral
 import TauCeti.Analysis.PDE.FundamentalSolution.Euclidean.BallPotential
 import TauCeti.Analysis.PDE.FundamentalSolution.Euclidean.Distribution
-import TauCeti.Analysis.PDE.TorsionFunction.WeakSolution
 import TauCeti.MeasureTheory.Integral.Kernel.Potential
 import TauCeti.Topology.Algebra.Support
 
@@ -63,14 +63,15 @@ kernel is symmetric, and off the diagonal of the ball `|G(x, y)| ≤ |Φ(y - x)|
 acts on `L¹(B)` (`TauCeti.integrable_ballGreenKernel_mul`), and the representation for smooth data
 extends to `L²(B)`.
 
-As a check, the torsion function of the ball: the weak solution of `-Δu = 1` in `B` is
-`(1 - ‖x‖²) / (2n)` (`TauCeti.PDE.ballTorsionFunction`), so `∫_B G(x, y) dy = (1 - ‖x‖²) / (2n)`
-for almost every `x ∈ B` (`TauCeti.ae_setIntegral_ballGreenKernel_eq`); for `n = 3` this is
-`(1 - ‖x‖²) / 6`. The Newtonian potential of the ball is `1 / (n (n - 2)) + (1 - ‖x‖²) / (2n)` on
-the closed ball (`TauCeti.setIntegral_ball_newtonianKernel_sub_of_norm_sub_le`), constant on the
-sphere, so the harmonic correction of the torsion function is the constant `1 / (n (n - 2))`
-(`TauCeti.ae_setIntegral_ballGreenKernel_eq_setIntegral_newtonianKernel_sub`); in `ℝ³` the
-potential is `(3 - ‖x‖²) / 6` and the correction is `1 / 3`.
+The Green potential of the constant `1` is the torsion function of the ball, the solution
+`(1 - ‖x‖²) / (2n)` of `-Δu = 1` in `B`, `u = 0` on `∂B` (`TauCeti.PDE.ballTorsionFunction`):
+`∫_B G(x, y) dy = (1 - ‖x‖²) / (2n)` at every point of the closed ball
+(`TauCeti.setIntegral_ballGreenKernel_eq`); for `n = 3` this is `(1 - ‖x‖²) / 6`. Indeed the
+Newtonian potential of the ball is `1 / (n (n - 2)) + (1 - ‖x‖²) / (2n)` on the closed ball
+(`TauCeti.setIntegral_ball_newtonianKernel_sub_of_norm_sub_le`), constant on the sphere, and by the
+mean-value property the corrector contributes the constant `1 / (n (n - 2))`, the value of the
+potential on the sphere (`TauCeti.setIntegral_ballGreenKernel_eq_setIntegral_newtonianKernel_sub`);
+in `ℝ³` the potential is `(3 - ‖x‖²) / 6` and the correction is `1 / 3`.
 
 ## Main declarations
 
@@ -91,8 +92,8 @@ potential is `(3 - ‖x‖²) / 6` and the correction is `1 / 3`.
   representation for data of class `C²` supported in the ball.
 * `TauCeti.PDE.IsWeakSolutionDirichlet.value_ae_eq_setIntegral_ballGreenKernel_mul`: the
   representation for data in `L²(B)`.
-* `TauCeti.ae_setIntegral_ballGreenKernel_eq`: the torsion function of the ball.
-* `TauCeti.ae_setIntegral_ballGreenKernel_eq_setIntegral_newtonianKernel_sub`: it is the Newtonian
+* `TauCeti.setIntegral_ballGreenKernel_eq`: the torsion function of the ball.
+* `TauCeti.setIntegral_ballGreenKernel_eq_setIntegral_newtonianKernel_sub`: it is the Newtonian
   potential of the ball minus the constant value of that potential on the sphere.
 
 ## References
@@ -125,6 +126,22 @@ theorem integrable_ballGreenKernel_mul {g : EuclideanSpace ℝ (Fin (n + 1)) →
   obtain ⟨C, hC⟩ := exists_abs_ballGreenKernel_le (n + 1)
   exact (locallyIntegrable_newtonianKernel (n + 1)).integrable_uncurry_mul_of_abs_le
     measurableSet_ball isBounded_ball (measurable_ballGreenKernel _).aestronglyMeasurable hC hg
+
+/-- For a pole in the open unit ball, the corrector is integrable on the ball. -/
+private theorem integrableOn_ball_ballGreenCorrector {x : EuclideanSpace ℝ (Fin n)}
+    (hx : ‖x‖ < 1) : IntegrableOn (ballGreenCorrector n x) (ball 0 1) :=
+  (HarmonicOnNhd.continuousOn (harmonicOnNhd_ballGreenCorrector_closedBall hx)).integrableOn_compact
+    (isCompact_closedBall 0 1) |>.mono_set ball_subset_closedBall
+
+/-- For a pole `x` in the closed unit ball, the Green kernel `G(x, ·)` is integrable on the ball. -/
+theorem integrableOn_ballGreenKernel {x : EuclideanSpace ℝ (Fin n)} (hx : ‖x‖ ≤ 1) :
+    IntegrableOn (ballGreenKernel n x) (ball 0 1) := by
+  rcases hx.lt_or_eq with hx | hx
+  · simp_rw [funext (ballGreenKernel_def x), newtonianKernel_sub_comm n _ x]
+    exact (integrableOn_ball_newtonianKernel_sub x 0 1).sub
+      (integrableOn_ball_ballGreenCorrector hx)
+  · simp_rw [funext (ballGreenKernel_eq_zero_of_norm_eq_one_left hx)]
+    exact integrableOn_zero
 
 end Integrals
 
@@ -317,55 +334,53 @@ end Weak
 
 end PDE
 
-/-- **The torsion function of the ball.** Let `n ≠ 1`, so that the dimension `n + 1` is `1` or at
-least `3`. The Green potential of the constant `1` on the unit ball `B` of `ℝⁿ⁺¹` is
-`∫_B G(x, y) dy = (1 - ‖x‖²) / (2(n + 1))` (`TauCeti.PDE.ballTorsionFunction`) for almost every
-`x ∈ B`: it is the solution of `-Δu = 1` in `B`, `u = 0` on the sphere. In `ℝ³` (`n = 2`) this is
-`(1 - ‖x‖²) / 6`. -/
-theorem ae_setIntegral_ballGreenKernel_eq (hn : n ≠ 1) :
-    ∀ᵐ x ∂(volume.restrict (ball (0 : EuclideanSpace ℝ (Fin (n + 1))) 1)),
-      ∫ y in ball 0 1, ballGreenKernel (n + 1) x y = PDE.ballTorsionFunction (Fin (n + 1)) x := by
-  let Omega : TopologicalSpace.Opens (EuclideanSpace ℝ (Fin (n + 1))) := ⟨ball 0 1, isOpen_ball⟩
-  have hΩ : (Omega : Set (EuclideanSpace ℝ (Fin (n + 1)))) = ball 0 1 := rfl
-  have : IsFiniteMeasure (volume.restrict (Omega : Set (EuclideanSpace ℝ (Fin (n + 1))))) :=
-    isFiniteMeasure_restrict.2 measure_ball_lt_top.ne
-  have h1 : MemLp (fun _ : EuclideanSpace ℝ (Fin (n + 1)) => (1 : ℝ)) 2
-      (volume.restrict (Omega : Set (EuclideanSpace ℝ (Fin (n + 1))))) := memLp_const 1
-  obtain ⟨u, hu, -⟩ := PDE.existsUnique_isWeakSolutionDirichlet_laplacian_of_subset_ball
-    (z := 0) (R := 1) hΩ.le (h1.toLp _)
-  have hwu :=
-    (PDE.isWeakSolutionDirichlet_iff_value_ae_eq_ballTorsionFunction hΩ h1.coeFn_toLp u).1 hu
-  filter_upwards [hwu.symm.trans (hu.value_ae_eq_setIntegral_ballGreenKernel_mul hn hΩ)]
-    with x hx
-  rw [hx]
-  refine integral_congr_ae ?_
-  filter_upwards [h1.coeFn_toLp] with y hy
-  rw [hy, mul_one]
+/-! ### The torsion function -/
 
-/-- **The harmonic correction of the torsion function is a constant.** Let `n ≠ 1`, so that the
-dimension `N = n + 1` is `1` or at least `3`. The Newtonian potential `v(x) = ∫_B Gₙ(x - y) dy` of
-the unit ball `B` of `ℝᴺ` takes the constant value `1 / (N (N - 2))` on the unit sphere
-(`TauCeti.setIntegral_ball_newtonianKernel_sub_of_norm_sub_le`), so the harmonic function with
-the boundary values of `v` is this constant, and the Green potential of the constant `1`, the
-solution of `-Δu = 1` in `B`, `u = 0` on the sphere, is `v` corrected by it:
-`∫_B G(x, y) dy = v(x) - 1 / (N (N - 2))` for almost every `x ∈ B`. In `ℝ³` (`n = 2`) this reads
-`(1 - ‖x‖²) / 6 = (3 - ‖x‖²) / 6 - 1 / 3`. -/
-theorem ae_setIntegral_ballGreenKernel_eq_setIntegral_newtonianKernel_sub (hn : n ≠ 1) :
-    ∀ᵐ x ∂(volume.restrict (ball (0 : EuclideanSpace ℝ (Fin (n + 1))) 1)),
-      ∫ y in ball 0 1, ballGreenKernel (n + 1) x y =
-        (∫ y in ball 0 1, newtonianKernel (n + 1) (x - y)) -
-          (((n : ℝ) + 1) * ((n : ℝ) + 1 - 2))⁻¹ := by
-  have hn' : (n : ℝ) + 1 - 2 ≠ 0 := by
-    have : (n : ℝ) ≠ 1 := by exact_mod_cast hn
-    contrapose this
-    linarith
-  filter_upwards [ae_setIntegral_ballGreenKernel_eq hn, ae_restrict_mem measurableSet_ball]
-    with x hx hxB
-  rw [hx, PDE.ballTorsionFunction_apply, Fintype.card_fin,
-    setIntegral_ball_newtonianKernel_sub_of_norm_sub_le (by omega)
-    (by simpa using (mem_ball_zero_iff.1 hxB).le), sub_zero]
-  push_cast
+section Torsion
+
+variable {n : ℕ}
+
+/-- **The torsion function of the ball.** Let `n ≠ 2`. The Green potential of the constant `1` on
+the unit ball `B` of `ℝⁿ` is `∫_B G(x, y) dy = (1 - ‖x‖²) / (2n)`
+(`TauCeti.PDE.ballTorsionFunction`) at every point `x` of the closed ball: it is the solution of
+`-Δu = 1` in `B`, `u = 0` on the sphere. In `ℝ³` this is `(1 - ‖x‖²) / 6`. -/
+theorem setIntegral_ballGreenKernel_eq (hn : n ≠ 2) {x : EuclideanSpace ℝ (Fin n)} (hx : ‖x‖ ≤ 1) :
+    ∫ y in ball 0 1, ballGreenKernel n x y = PDE.ballTorsionFunction (Fin n) x := by
+  rcases hx.lt_or_eq with hx | hx
+  swap
+  · simp [PDE.ballTorsionFunction_apply, hx]
+  -- The corrector `φ(x, ·)` is harmonic on a neighbourhood of the closed ball, so its integral over
+  -- the ball is the measure `ω` of the ball times its value `1 / (n (n - 2) ω)` at the centre.
+  have hφ := harmonicOnNhd_ballGreenCorrector_closedBall (n := n) hx
+  have hω : volume.real (ball (0 : EuclideanSpace ℝ (Fin n)) 1) ≠ 0 := by
+    rw [measureReal_def]
+    exact (ENNReal.toReal_pos (measure_ball_pos volume 0 one_pos).ne' measure_ball_lt_top.ne).ne'
+  simp_rw [ballGreenKernel_def, newtonianKernel_sub_comm n _ x]
+  rw [integral_sub (integrableOn_ball_newtonianKernel_sub x 0 1)
+    (integrableOn_ball_ballGreenCorrector hx),
+    HarmonicOnNhd.setIntegral_ball_eq hφ, ballGreenCorrector_zero_right,
+    setIntegral_ball_newtonianKernel_sub_of_norm_sub_le hn (by rw [sub_zero]; exact hx.le),
+    PDE.ballTorsionFunction_apply]
+  simp only [Fintype.card_fin, sub_zero, smul_eq_mul]
   field_simp
   ring
+
+/-- **The harmonic correction of the torsion function is a constant.** Let `n ≠ 2`. The Newtonian
+potential `v(x) = ∫_B Φ(x - y) dy` of the unit ball `B` of `ℝⁿ` takes the constant value
+`1 / (n (n - 2))` on the unit sphere
+(`TauCeti.setIntegral_ball_newtonianKernel_sub_of_norm_sub_le`), so the harmonic function with the
+boundary values of `v` is this constant, and the Green potential of the constant `1`, the solution
+of `-Δu = 1` in `B`, `u = 0` on the sphere, is `v` corrected by it:
+`∫_B G(x, y) dy = v(x) - 1 / (n (n - 2))` on the closed ball. In `ℝ³` this reads
+`(1 - ‖x‖²) / 6 = (3 - ‖x‖²) / 6 - 1 / 3`. -/
+theorem setIntegral_ballGreenKernel_eq_setIntegral_newtonianKernel_sub (hn : n ≠ 2)
+    {x : EuclideanSpace ℝ (Fin n)} (hx : ‖x‖ ≤ 1) :
+    ∫ y in ball 0 1, ballGreenKernel n x y =
+      (∫ y in ball 0 1, newtonianKernel n (x - y)) - ((n : ℝ) * ((n : ℝ) - 2))⁻¹ := by
+  rw [setIntegral_ballGreenKernel_eq hn hx, PDE.ballTorsionFunction_apply, Fintype.card_fin,
+    setIntegral_ball_newtonianKernel_sub_of_norm_sub_le hn (by rwa [sub_zero]), sub_zero]
+  ring
+
+end Torsion
 
 end TauCeti

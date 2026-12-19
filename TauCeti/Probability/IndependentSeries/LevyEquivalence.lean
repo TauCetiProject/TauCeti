@@ -8,6 +8,7 @@ module
 public import Mathlib.MeasureTheory.Function.ConvergenceInMeasure
 public import Mathlib.Probability.Independence.Basic
 public import TauCeti.Probability.IndependentSeries.PartialSum
+import Mathlib.Topology.Algebra.Module.Basic
 import TauCeti.MeasureTheory.Function.ConvergenceInMeasure
 import TauCeti.Probability.IndependentSeries.LevyOttaviani
 
@@ -38,6 +39,9 @@ measurability of the limit is needed.
   is the resulting almost sure convergence of the series when `E` is complete.
 * `ProbabilityTheory.iIndepFun.ae_tendsto_partialSum_of_tendstoInMeasure`: if the partial sums
   of independent summands converge in probability to `g`, they converge to `g` almost surely.
+* `ProbabilityTheory.iIndepFun.ae_tendsto_partialSum_of_tendstoInMeasure_of_aestronglyMeasurable`:
+  the same implication for a.e. strongly measurable summands, without jointly measurable
+  addition on the ambient space; the limit's strong measurability follows from convergence.
 
 ## References
 
@@ -189,5 +193,58 @@ theorem ae_tendsto_partialSum_of_tendstoInMeasure (hind : iIndepFun X μ)
   obtain ⟨ns, hns, hlim⟩ := h.exists_seq_tendsto_ae
   filter_upwards [hC, hlim] with ω hωC hωlim
   exact tendsto_nhds_of_cauchySeq_of_subseq hωC hns.tendsto_atTop hωlim
+
+/-- Convergence in probability of independent partial sums implies almost sure convergence
+in an arbitrary seminormed group, for a.e. strongly measurable summands.
+No jointly measurable addition or separability assumption on the ambient space is needed. -/
+theorem ae_tendsto_partialSum_of_tendstoInMeasure_of_aestronglyMeasurable
+    {E : Type*} [SeminormedAddCommGroup E]
+    [MeasurableSpace E] [BorelSpace E] {X : ℕ → Ω → E} {g : Ω → E}
+    (hind : iIndepFun X μ) (hX : ∀ i, AEStronglyMeasurable (X i) μ)
+    (h : TendstoInMeasure μ (partialSum X) atTop g) :
+    ∀ᵐ ω ∂μ, Tendsto (fun n ↦ partialSum X n ω) atTop (𝓝 (g ω)) := by
+  have hg := h.aestronglyMeasurable
+    (fun n ↦ TauCeti.Probability.aestronglyMeasurable_partialSum (fun i _ ↦ hX i))
+  -- All representatives lie in one separable closed subgroup, viewed as a ℤ-submodule.
+  let t := Set.range (hg.mk g) ∪ ⋃ i, Set.range ((hX i).mk (X i))
+  have ht : TopologicalSpace.IsSeparable t :=
+    hg.stronglyMeasurable_mk.isSeparable_range.union
+      (.iUnion fun i ↦ (hX i).stronglyMeasurable_mk.isSeparable_range)
+  let V := (Submodule.span ℤ t).topologicalClosure
+  have hV : IsClosed (V : Set E) := Submodule.isClosed_topologicalClosure _
+  have hsep : TopologicalSpace.IsSeparable (V : Set E) := by
+    simpa only [V, Submodule.topologicalClosure_coe] using (ht.span (R := ℤ)).closure
+  have : SecondCountableTopology V := hsep.secondCountableTopology
+  have hmem : ∀ x ∈ t, x ∈ V := fun x hx ↦
+    Submodule.le_topologicalClosure _ (Submodule.subset_span hx)
+  obtain ⟨r, hr, hfix⟩ := hV.measurableSet.exists_measurable_proj ⟨0, V.zero_mem⟩
+  have hfix_ae {f : Ω → E} (hf : AEStronglyMeasurable f μ)
+      (hft : Set.range (hf.mk f) ⊆ t) : ∀ᵐ ω ∂μ, (r (f ω) : E) = f ω := by
+    filter_upwards [hf.ae_eq_mk] with ω hω
+    rw [hω]
+    exact congrArg Subtype.val (hfix ⟨_, hmem _ (hft (Set.mem_range_self ω))⟩)
+  have hx (i : ℕ) : ∀ᵐ ω ∂μ, (r (X i ω) : E) = X i ω :=
+    hfix_ae (hX i) fun _ hx ↦ Or.inr (Set.mem_iUnion.2 ⟨i, hx⟩)
+  have hgv : ∀ᵐ ω ∂μ, (r (g ω) : E) = g ω :=
+    hfix_ae hg fun _ hx ↦ Or.inl hx
+  have heq : ∀ᵐ ω ∂μ, ∀ n,
+      ((partialSum (fun i ↦ r ∘ X i) n ω : V) : E) = partialSum X n ω := by
+    filter_upwards [ae_all_iff.2 hx] with ω hω n
+    simp only [partialSum_apply, Function.comp_apply, Submodule.coe_sum, hω]
+  -- Apply Lévy in the separable subspace and transfer along its isometric inclusion.
+  have hv : TendstoInMeasure μ (partialSum (fun i ↦ r ∘ X i)) atTop (r ∘ g) := by
+    rw [tendstoInMeasure_iff_dist] at h ⊢
+    intro ε hε
+    convert h ε hε using 1
+    ext n
+    apply measure_congr
+    filter_upwards [heq, hgv] with ω hω hgω
+    simp only [Subtype.dist_eq, hω, Function.comp_apply, hgω]
+  have hiV := hind.comp (fun _ ↦ r) (fun _ ↦ hr)
+  have ha := hiV.ae_tendsto_partialSum_of_tendstoInMeasure
+    (fun i ↦ hr.comp_aemeasurable (hX i).aemeasurable) hv
+  filter_upwards [ha, heq, hgv] with ω hω heω hgω
+  simpa only [Function.comp_apply, hgω] using
+    ((continuous_subtypeVal.tendsto _).comp hω).congr' (.of_forall heω)
 
 end ProbabilityTheory.iIndepFun

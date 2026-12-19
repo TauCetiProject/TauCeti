@@ -8,6 +8,7 @@ module
 public import Mathlib.Data.ZMod.IntUnitsPower
 public import Mathlib.LinearAlgebra.Trace
 public import TauCeti.InformationTheory.Coding.Binary.CodeLoop.DiagonalExtension.Basic
+public import TauCeti.RepresentationTheory.InvariantForm
 public import TauCeti.RepresentationTheory.Irreducible.Absolute
 import Mathlib.RepresentationTheory.Maschke
 import TauCeti.RepresentationTheory.Irreducible
@@ -67,7 +68,8 @@ The following are in the namespace `TauCeti.BinaryCode.CodeLoop.DiagonalExtensio
 
 * `representation_single`: the action on the basis functions.
 * `representation_ofLoop_neg_one`: the central element `x_{-1}` acts by `-1`.
-* `representation_dotProduct_representation`: the standard bilinear form is invariant.
+* `representation_dotProduct_representation`, `isInvariantForm_representation_dotProductBilin`:
+  the standard bilinear form is invariant.
 * `trace_representation_ofLoop_neg_one`, `trace_representation_eq_zero_of_notMem_center`: the
   character is minus the number of codewords at `x_{-1}`, and vanishes off the centre.
 * `trace_representation_map`: the character is invariant under the automorphisms of the diagonal
@@ -91,7 +93,7 @@ public section
 
 namespace TauCeti.BinaryCode.CodeLoop.DiagonalExtension
 
-open Matrix Module Representation
+open Matrix Module _root_.Representation
 
 variable {ι : Type*} [Fintype ι] {C : LinearCode (ZMod 2) ι}
 
@@ -186,6 +188,13 @@ theorem representation_dotProduct_representation [Fintype C] (g : DiagonalExtens
     (f₁ f₂ : C → R) : representation R θ g f₁ ⬝ᵥ representation R θ g f₂ = f₁ ⬝ᵥ f₂ := by
   simp only [dotProduct, representation_apply, smul_mul_smul_comm, Int.units_mul_self, one_smul]
   exact Fintype.sum_equiv (Equiv.addRight g.loop.word) _ _ fun _ ↦ rfl
+
+/-- The standard bilinear form on the functions on the code is an invariant form of the monomial
+representation of the diagonal extension of a code loop: this is
+`representation_dotProduct_representation` stated with `TauCeti.Representation.IsInvariantForm`. -/
+theorem isInvariantForm_representation_dotProductBilin [Fintype C] :
+    Representation.IsInvariantForm (representation R θ) (dotProductBilin R R) :=
+  Representation.isInvariantForm_iff.mpr (representation_dotProduct_representation R θ)
 
 /-- The trace of a sign `x_{±1}` of the diagonal extension on the functions on the code is plus
 or minus the number of codewords. -/

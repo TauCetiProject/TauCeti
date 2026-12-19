@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import TauCeti.Topology.Algebra.InfiniteSum.DiscreteConvolution
+import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
 import TauCeti.Topology.Algebra.InfiniteSum.Real
 
 /-!
@@ -31,7 +32,11 @@ For summable `μ` with sum `m` the convolution powers satisfy `μ^{*(j+n)} = μ^
 (`TauCeti.convPow_add`) and `μ^{*n}` has sum `mⁿ` (`HasSum.convPow`). For nonnegative `μ` the
 return probabilities are then supermultiplicative (`TauCeti.returnProb_mul_returnProb_le`) and
 satisfy `0 ≤ p_n ≤ mⁿ`, so that `p_n^(1/n)` is bounded and `0 ≤ ρ(μ) ≤ m`
-(`TauCeti.walkSpectralRadius_nonneg`, `TauCeti.walkSpectralRadius_le`), and `p_j ^ n ≤ p_{j n}`
+(`TauCeti.walkSpectralRadius_nonneg`, `TauCeti.walkSpectralRadius_le`), and the `limsup` of the
+even roots `p_{2n}^(1/(2n))` is at most `ρ(μ)`
+(`TauCeti.limsup_returnProb_two_mul_rpow_le_walkSpectralRadius`); conversely, a bound
+`r^(2n) ≤ K p_{2n}` for all large `n` gives `r ≤ ρ(μ)`
+(`TauCeti.le_walkSpectralRadius_of_pow_le_mul_returnProb`). Moreover `p_j ^ n ≤ p_{j n}`
 (`TauCeti.pow_returnProb_le_returnProb_mul`), in particular `p_n^(1/n) ≤ p_{2n}^(1/(2n))`
 (`TauCeti.returnProb_rpow_inv_le_returnProb_two_mul_rpow_inv`). For symmetric `μ` the
 convolution powers are symmetric (`TauCeti.convPow_apply_inv`), so that
@@ -56,7 +61,7 @@ supported steps can be computed with ring powers.
 public section
 
 open Filter DiscreteConvolution
-open scoped DiscreteConvolution
+open scoped DiscreteConvolution Topology
 
 namespace TauCeti
 
@@ -237,6 +242,54 @@ theorem walkSpectralRadius_le {μ : M → ℝ} {m : ℝ} (h0 : ∀ g, 0 ≤ μ g
   limsup_le_of_le (isCoboundedUnder_le_of_le atTop fun n ↦
       Real.rpow_nonneg (returnProb_nonneg h0 n) _)
     ((eventually_ne_atTop 0).mono fun _ hn ↦ returnProb_rpow_inv_le h0 hμ hn)
+
+/-- For nonnegative summable `μ`, the `limsup` of the even roots `p_{2n}^(1/(2n))` is at most
+`ρ(μ)`, since the even times are a subsequence. -/
+theorem limsup_returnProb_two_mul_rpow_le_walkSpectralRadius {μ : M → ℝ} (h0 : ∀ g, 0 ≤ μ g)
+    (hμ : Summable μ) :
+    limsup (fun n : ℕ ↦ returnProb μ (2 * n) ^ (((2 * n : ℕ) : ℝ)⁻¹)) atTop ≤
+      walkSpectralRadius μ := by
+  rw [walkSpectralRadius_def]
+  exact Tendsto.limsup_comp_le_limsup (u := fun n : ℕ ↦ returnProb μ n ^ (n : ℝ)⁻¹)
+    (v := fun n : ℕ ↦ 2 * n) (tendsto_id.const_mul_atTop' two_pos)
+    (isCoboundedUnder_le_of_le _ fun n ↦ Real.rpow_nonneg (returnProb_nonneg h0 n) _)
+    (isBoundedUnder_returnProb_rpow h0 hμ)
+
+/-- **Lower bounds on the spectral radius.** For nonnegative summable `μ` on a monoid, if
+`r^(2n) ≤ K p_{2n}` for all large `n`, then `r ≤ ρ(μ)`. -/
+theorem le_walkSpectralRadius_of_pow_le_mul_returnProb {μ : M → ℝ}
+    (h0 : ∀ g, 0 ≤ μ g) (hμ : Summable μ) {r K : ℝ}
+    (h : ∀ᶠ n in atTop, r ^ (2 * n) ≤ K * returnProb μ (2 * n)) :
+    r ≤ walkSpectralRadius μ := by
+  rcases lt_or_ge r 0 with hr | hr
+  · exact hr.le.trans (walkSpectralRadius_nonneg h0)
+  set u : ℕ → ℝ := fun n ↦ returnProb μ n ^ (n : ℝ)⁻¹
+  -- with `K' = max K 1 > 0`, `K'^(-1/(2n)) r ≤ p_{2n}^(1/(2n))` for large `n`, and the left side
+  -- tends to `r`
+  set K' := max K 1
+  have hK' : 0 < K' := lt_max_of_lt_right one_pos
+  have hv : Tendsto (fun n : ℕ ↦ K'⁻¹ ^ (((2 * n : ℕ) : ℝ)⁻¹) * r) atTop (𝓝 r) := by
+    have h2 : Tendsto (fun n : ℕ ↦ (((2 * n : ℕ) : ℝ))⁻¹) atTop (𝓝 0) :=
+      tendsto_inv_atTop_zero.comp (tendsto_natCast_atTop_atTop.comp
+        (tendsto_id.const_mul_atTop' two_pos))
+    have hc := (Real.continuousAt_const_rpow (a := K'⁻¹) (b := 0) (by positivity)).tendsto.comp h2
+    simpa only [Real.rpow_zero, one_mul, Function.comp_def] using hc.mul_const r
+  have hle : ∀ᶠ n in atTop, K'⁻¹ ^ (((2 * n : ℕ) : ℝ)⁻¹) * r ≤ u (2 * n) :=
+    (h.and (eventually_gt_atTop 0)).mono fun n ⟨hn, hn0⟩ ↦ by
+      have hp := returnProb_nonneg h0 (2 * n)
+      rw [Real.inv_rpow hK'.le, inv_mul_le_iff₀ (by positivity)]
+      calc r = (r ^ (2 * n)) ^ (((2 * n : ℕ) : ℝ)⁻¹) :=
+            (Real.pow_rpow_inv_natCast hr (by omega)).symm
+        _ ≤ (K' * returnProb μ (2 * n)) ^ (((2 * n : ℕ) : ℝ)⁻¹) := by
+            gcongr
+            exact hn.trans (mul_le_mul_of_nonneg_right (le_max_left _ _) hp)
+        _ = _ := Real.mul_rpow hK'.le hp
+  -- `r` is at most the `limsup` along the even times, which is at most `ρ(μ)`
+  calc r = limsup (fun n : ℕ ↦ K'⁻¹ ^ (((2 * n : ℕ) : ℝ)⁻¹) * r) atTop := hv.limsup_eq.symm
+    _ ≤ limsup (fun n ↦ u (2 * n)) atTop :=
+        limsup_le_limsup hle hv.isCoboundedUnder_le ((tendsto_id.const_mul_atTop'
+          two_pos).isBoundedUnder_comp (isBoundedUnder_returnProb_rpow h0 hμ))
+    _ ≤ walkSpectralRadius μ := limsup_returnProb_two_mul_rpow_le_walkSpectralRadius h0 hμ
 
 end Monoid
 

@@ -103,6 +103,9 @@ asymptotic summation, to constructions on symbols chart by chart. These are the 
 * `TauCeti.exists_sub_sectionPatchedQuantization_mem_sectionSmoothingPseudodifferentialOperators`:
   on a σ-compact manifold, fixed locally finite charts and cutoffs exhibit every classical
   pseudodifferential operator between the bundles as a patched quantization modulo order `-∞`.
+* `TauCeti.sectionPatchedSymbolQuantization`: the sum over finitely many charts and frames of the
+  local quantizations `tᵢ⁻¹ ((θᵢ · Op(Aᵢ) (φᵢ · tᵢ(u ∘ eᵢ⁻¹))) ∘ eᵢ)` of symbols that need not be
+  classical.
 
 ## References
 
@@ -457,6 +460,87 @@ theorem exists_sub_sectionPatchedQuantization_mem_sectionSmoothingPseudodifferen
   exact ⟨a, sub_sectionPatchedQuantization_mem_sectionSmoothingPseudodifferentialOperators
     (fun i ↦ he (c i)) _ _ (fun i ↦ hE (c i)) (fun i ↦ hF (c i)) χ ψ a hP hρ' hχ ha
     (fun i y hy ↦ (hχ i).self_of_nhdsSet y hy) (fun i y hy ↦ (hψ i).self_of_nhdsSet y hy) hS⟩
+
+/-! ### Patched quantizations of symbols over finitely many charts -/
+
+/-- **The patched quantization of symbols on a bundle.** Let `eᵢ` be finitely many charts whose
+sources lie in the base sets of trivializations `tᵢ` of `E`, with cutoffs `φᵢ` and `θᵢ` in their
+targets, and let `Aᵢ` be symbols with compact spatial support, with values in the operators on the
+model fibre `V`. The complex-linear operator sends a smooth section `u` of `E` to the sum over `i`
+of the sections `tᵢ⁻¹ ((θᵢ wᵢ) ∘ eᵢ)`, extended by `0`, of the Schwartz functions
+`wᵢ = Op(Aᵢ) (φᵢ · tᵢ(u ∘ eᵢ⁻¹))`. Unlike in `TauCeti.sectionPatchedQuantization`, the charts are
+finitely many and the symbols `Aᵢ` need not be classical, as for the weakly parametric resolvent
+parametrices on a bundle (`Manifold/VectorBundle/ResolventParametrix/WeakParameter/Basic.lean`). -/
+def sectionPatchedSymbolQuantization {ι : Type*} [Fintype ι]
+    {e : ι → OpenPartialHomeomorph M (CoordinateSpace n)}
+    (he : ∀ i, e i ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
+    {t : ι → Trivialization V (π V E)} [∀ i, MemTrivializationAtlas (t i)]
+    (hE : ∀ i, (e i).source ⊆ (t i).baseSet) (φ θ : ∀ i, 𝓓(⟨(e i).target, (e i).open_target⟩, ℝ))
+    {m : ℝ} (A : ι → Symbol n V V m) (hA : ∀ i, (A i).HasCompactSpatialSupport) :
+    Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ where
+  toFun u := ∑ i, (t i).chartCutoffSection (he i) (hE i) (θ i)
+    (((hA i).hasCompactSupport_quantizeSchwartzValue ((e i).sectionCutoffPushforwardSchwartz
+      (he i) (t i) (φ i) (((e i).symm_image_tsupport_subset_source (φ i)).trans (hE i))
+        u)).toSchwartzMap (Symbol.contDiff_quantizeSchwartzValue _ _))
+  map_add' u u' := by
+    rw [← Finset.sum_add_distrib]
+    refine Finset.sum_congr rfl fun i _ ↦ ?_
+    ext x
+    by_cases hx : x ∈ (e i).source
+    · obtain ⟨C, -, hC⟩ := Symbol.exists_bound_coefficient_slice (A i) (e i x)
+      simp only [ContMDiffSection.coe_add, Pi.add_apply,
+        (t i).chartCutoffSection_apply_of_mem (he i) (hE i) _ _ hx,
+        HasCompactSupport.toSchwartzMap_toFun, map_add]
+      rw [quantizeSchwartzValue_add_right
+          (Symbol.continuous_coefficient_slice _ (e i x)).aestronglyMeasurable hC, smul_add,
+        ← (t i).symmL_apply (R := ℂ) (hE i hx), ← (t i).symmL_apply (R := ℂ) (hE i hx),
+        ← (t i).symmL_apply (R := ℂ) (hE i hx), map_add]
+    · simp [(t i).chartCutoffSection_apply_of_notMem (he i) (hE i) _ _ hx]
+  map_smul' a u := by
+    rw [RingHom.id_apply, Finset.smul_sum]
+    refine Finset.sum_congr rfl fun i _ ↦ ?_
+    ext x
+    by_cases hx : x ∈ (e i).source
+    · simp [(t i).chartCutoffSection_apply_of_mem (he i) (hE i) _ _ hx,
+        ← (t i).symmL_apply (R := ℂ) (hE i hx), quantizeSchwartzValue_smul_right,
+        smul_comm (θ i (e i x)) a]
+    · simp [(t i).chartCutoffSection_apply_of_notMem (he i) (hE i) _ _ hx]
+
+/-- The patched quantization of `Aᵢ` applied to `u` is the sum over the charts of the sections
+`tᵢ⁻¹ ((θᵢ wᵢ) ∘ eᵢ)` of the Schwartz functions `wᵢ = Op(Aᵢ) (φᵢ · tᵢ(u ∘ eᵢ⁻¹))`. -/
+theorem sectionPatchedSymbolQuantization_eq_sum {ι : Type*} [Fintype ι]
+    {e : ι → OpenPartialHomeomorph M (CoordinateSpace n)}
+    (he : ∀ i, e i ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
+    {t : ι → Trivialization V (π V E)} [∀ i, MemTrivializationAtlas (t i)]
+    (hE : ∀ i, (e i).source ⊆ (t i).baseSet) (φ θ : ∀ i, 𝓓(⟨(e i).target, (e i).open_target⟩, ℝ))
+    {m : ℝ} (A : ι → Symbol n V V m) (hA : ∀ i, (A i).HasCompactSpatialSupport)
+    (u : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) (w : ι → 𝓢(CoordinateSpace n, V))
+    (hw : ∀ i, ⇑(w i) = quantizeSchwartzValue (A i).coefficient
+      ((e i).sectionCutoffPushforwardSchwartz (he i) (t i) (φ i)
+        (((e i).symm_image_tsupport_subset_source (φ i)).trans (hE i)) u)) :
+    sectionPatchedSymbolQuantization he hE φ θ A hA u =
+      ∑ i, (t i).chartCutoffSection (he i) (hE i) (θ i) (w i) :=
+  Finset.sum_congr rfl fun i _ ↦ congrArg _ <| SchwartzMap.ext fun y ↦ by
+    rw [hw i, HasCompactSupport.toSchwartzMap_toFun]
+
+/-- The patched quantization of `Aᵢ` applied to `u` is a sum over the charts of sections
+`tᵢ⁻¹ ((θᵢ wᵢ) ∘ eᵢ)` of some Schwartz functions `wᵢ` with values `Op(Aᵢ) (φᵢ · tᵢ(u ∘ eᵢ⁻¹))`. -/
+theorem exists_sectionPatchedSymbolQuantization_eq_sum {ι : Type*} [Fintype ι]
+    {e : ι → OpenPartialHomeomorph M (CoordinateSpace n)}
+    (he : ∀ i, e i ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
+    {t : ι → Trivialization V (π V E)} [∀ i, MemTrivializationAtlas (t i)]
+    (hE : ∀ i, (e i).source ⊆ (t i).baseSet) (φ θ : ∀ i, 𝓓(⟨(e i).target, (e i).open_target⟩, ℝ))
+    {m : ℝ} (A : ι → Symbol n V V m) (hA : ∀ i, (A i).HasCompactSpatialSupport)
+    (u : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) :
+    ∃ w : ι → 𝓢(CoordinateSpace n, V),
+      (∀ i, ⇑(w i) = quantizeSchwartzValue (A i).coefficient
+        ((e i).sectionCutoffPushforwardSchwartz (he i) (t i) (φ i)
+          (((e i).symm_image_tsupport_subset_source (φ i)).trans (hE i)) u)) ∧
+      sectionPatchedSymbolQuantization he hE φ θ A hA u =
+        ∑ i, (t i).chartCutoffSection (he i) (hE i) (θ i) (w i) :=
+  ⟨fun i ↦ ((hA i).hasCompactSupport_quantizeSchwartzValue _).toSchwartzMap
+      (Symbol.contDiff_quantizeSchwartzValue _ _),
+    fun _ ↦ funext (HasCompactSupport.toSchwartzMap_toFun _ _), rfl⟩
 
 /-! ### Operators on a compact manifold -/
 

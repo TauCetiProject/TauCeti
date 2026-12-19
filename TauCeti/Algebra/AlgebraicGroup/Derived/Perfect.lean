@@ -8,7 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Derived.Abelianization
 public import Mathlib.RingTheory.Nilpotent.GeometricallyReduced
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Coinvariants.Exactness
-import TauCeti.RingTheory.FiniteType.PointSeparation
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Separation
 
 /-!
 # Perfect affine groups and commutative images
@@ -91,19 +91,10 @@ theorem derivedDefiningIdeal_eq_bot_of_commutator_eq_top
     {K : Type*} [Field K] [Algebra k K] [IsAlgClosed K]
     (hK : commutator (WithConv (H →ₐ[k] K)) = ⊤) :
     derivedDefiningIdeal (R := k) H = ⊥ := by
-  apply le_bot_iff.mp
-  rw [← HopfIdeal.toIdeal_le_toIdeal, HopfIdeal.bot_toIdeal]
-  intro x hx
-  rw [Ideal.mem_bot]
-  apply eq_of_forall_algHom_apply_eq (k := k) (K := K)
-  intro f
-  rw [map_zero]
-  have hf : WithConv.toConv f ∈ commutator (WithConv (H →ₐ[k] K)) := by
-    rw [hK]
-    trivial
-  exact (mem_quotientPointsSubgroup_iff _ _ _ _).mp
+  apply TauCeti.HopfIdeal.eq_bot_of_quotientPointsSubgroup_eq_top (K := K)
+  exact top_unique (hK.ge.trans
     (commutator_le_quotientPointsSubgroup_of_le_derivedDefiningIdeal H _ le_rfl
-      (CommAlgCat.of k K) hf) x hx
+      (CommAlgCat.of k K)))
 
 end Reduced
 

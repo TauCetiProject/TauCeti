@@ -241,6 +241,22 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   [RiemannianBundle (TangentSpace I : M → Type _)]
   [IsContMDiffRiemannianBundle I 1 E (TangentSpace I : M → Type _)] {f : M → ℝ}
 
+/-- Differentiating a scalar multiple of the gradient in direction `v` and pairing with a
+level tangent `w` gives the scalar multiple of the Hessian on `v` and `w`. -/
+theorem inner_leviCivitaConnection_smul_mgradient_of_mvfderiv_eq_zero
+    {x : M} {a : M → ℝ} (hf : ContMDiffAt I 𝓘(ℝ) 2 f x) (ha : MDiffAt a x)
+    (v w : TangentSpace I x) (hw : mvfderiv I f x w = 0) :
+    inner ℝ (CovariantDerivative.leviCivitaConnection I M (a • mgradient I f) x v) w =
+      a x * hessian I f x v w := by
+  have : IsManifold I (1 + 1) M := by
+    simpa only [one_add_one_eq_two] using (inferInstance : IsManifold I 2 M)
+  have hG : MDiffAt (T% (mgradient I f)) x :=
+    (contMDiffAt_mgradient (n := 1) hf).mdifferentiableAt (by simp)
+  rw [(CovariantDerivative.leviCivitaConnection I M).isCovariantDerivativeOnUniv.leibniz hG ha]
+  simp only [add_apply, smul_apply, ContinuousLinearMap.smulRight_apply,
+    inner_add_left, real_inner_smul_left, inner_mgradient, hw, mul_zero, add_zero,
+    I.hessian_eq_inner_leviCivitaConnection_mgradient]
+
 /-- Vanishing of the Hessian in one tangent direction makes the covariant derivative of the
 gradient vanish in that direction. -/
 theorem leviCivitaConnection_mgradient_eq_zero_of_hessian_eq_zero

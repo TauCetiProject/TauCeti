@@ -360,6 +360,41 @@ section DiagonalBlocks
 
 variable {m R α : Type*}
 
+/-- If every summand through an inner index outside `q` vanishes on the selected rows and
+columns, the block of the product is the product of the blocks through `q`. -/
+public theorem toBlock_mul_of_mul_eq_zero {n p : Type*} [Fintype n] [AddCommMonoid R] [Mul R]
+    (A : Matrix m n R) (B : Matrix n p R) (s : m → Prop) (q : n → Prop) (t : p → Prop)
+    [Fintype {j // q j}] (h : ∀ i j k, s i → ¬ q j → t k → A i j * B j k = 0) :
+    (A * B).toBlock s t = A.toBlock s q * B.toBlock q t := by
+  refine Matrix.ext fun i k ↦ ?_
+  simp only [toBlock_apply, Matrix.mul_apply]
+  exact (Fintype.sum_of_injective Subtype.val Subtype.val_injective _ _
+    (fun j hj ↦ h i j k i.property (fun hq ↦ hj ⟨⟨j, hq⟩, rfl⟩) k.property)
+    (fun _ ↦ rfl)).symm
+
+/-- Multiplication on both sides by matrices supported on the diagonal blocks restricts to
+multiplication by their respective diagonal blocks. -/
+public theorem toSquareBlock_mul_mul_of_blockDiagonal [Fintype m] [DecidableEq α]
+    [NonUnitalNonAssocSemiring R] {b : m → α} (a : α) (D C E : Matrix m m R)
+    (hD : ∀ i j, b i ≠ b j → D i j = 0) (hE : ∀ i j, b i ≠ b j → E i j = 0) :
+    (D * C * E).toSquareBlock b a =
+      D.toSquareBlock b a * C.toSquareBlock b a * E.toSquareBlock b a := by
+  let f : {i // b i = a} → m := Subtype.val
+  -- The submatrix product lemmas use the fibre inclusion as an explicit index map.
+  change (D * C * E).submatrix f f = D.submatrix f f * C.submatrix f f * E.submatrix f f
+  rw [submatrix_mul_of_injective_right (D * C) E f f f Subtype.val_injective,
+    submatrix_mul_of_injective D C f f f Subtype.val_injective]
+  · intro i j hij
+    have hj : b j = a := by
+      by_contra h
+      exact hij (hD i j (fun he ↦ h (he.symm.trans i.property)))
+    exact ⟨⟨j, hj⟩, rfl⟩
+  · intro j k hjk
+    have hj : b j = a := by
+      by_contra h
+      exact hjk (hE j k (fun he ↦ h (he.trans k.property)))
+    exact ⟨⟨j, hj⟩, rfl⟩
+
 /-- On a diagonal block, the product of two block triangular matrices is the product of their
 diagonal blocks: a term `A i k * B k j` with `b i = b j = a` vanishes unless `b k = a`. -/
 public theorem BlockTriangular.toSquareBlock_mul [Fintype m] [LinearOrder α]

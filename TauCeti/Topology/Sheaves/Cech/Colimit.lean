@@ -45,6 +45,8 @@ global sections `F(X)`.
   augmentation of the Čech complex of any point-neighborhood cover, followed by its structure map.
 * `TauCeti.Topology.cechCohomologyZeroIso_hom_naturality`: the identification in degree `0` is
   natural in the sheaf.
+* `TauCeti.Topology.exists_cechCohomologyι_app_eq_pointOpenCover`: every Čech cohomology class of
+  a presheaf of modules comes from some point-neighborhood cover.
 
 ## References
 
@@ -151,6 +153,20 @@ lemma sectionsIsoCechZero_hom_naturality {G : Sheaf (Opens.grothendieckTopology 
   exact (Sheaf.ΓNatIsoSheafSections _ _ isTerminalTop).hom.naturality_assoc f _
 
 end GlobalSections
+
+/-- **Every Čech class of a presheaf of modules comes from a point-neighborhood cover.** For a
+presheaf of modules `Q`, every degree-`n` Čech cohomology class of `Q` is the image of a homology
+class of the Čech complex of some point-neighborhood cover. This is
+`TauCeti.CategoryTheory.exists_cechCohomologyι_app_eq` for the system of point-neighborhood
+covers. -/
+-- Stated separately for an arbitrary presheaf: unifying the generic statement directly with a
+-- specific presheaf, such as the sections supported in a closed set, can time out.
+theorem exists_cechCohomologyι_app_eq_pointOpenCover {X : TopCat.{u}} {R : Type u} [Ring R]
+    (n : ℕ) (Q : (Opens X)ᵒᵖ ⥤ ModuleCat.{u} R) (y : (cechCohomology X (ModuleCat.{u} R) n).obj Q) :
+    ∃ (U : PointOpenCover X) (a : ((cechComplexFunctor U.opens).obj Q).homology n),
+      (TauCeti.CategoryTheory.cechCohomologyι PointOpenCover.toFormalCoproduct
+        (fun _ _ h ↦ h) n U).app Q a = y :=
+  TauCeti.CategoryTheory.exists_cechCohomologyι_app_eq _ _ y
 
 end TauCeti.Topology
 

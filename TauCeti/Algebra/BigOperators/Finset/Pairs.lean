@@ -76,7 +76,8 @@ by `ℕ`, and the positions of `Fin n` form the initial segment of length `n.cho
   over the increasing pairs of a finite ordinal.
 * `TauCeti.prod_prod_Ioi_three` and `TauCeti.prod_prod_Ioi_four`: the products over the increasing
   pairs of `Fin 3` and of `Fin 4`, written out.
-* `TauCeti.prod_prod_Ioi_snoc`: splits the pair product of a tuple with a final entry.
+* `TauCeti.prod_prod_Ioi_snoc` and `TauCeti.sum_sum_Ioi_snoc`: split the pair product (sum) of a
+  tuple with a final entry.
 * `TauCeti.prod_prod_Ioi_append`: the pair product of appended tuples splits into the pair
   products of each tuple and their cross terms.
 * `TauCeti.prod_prod_Ioi_append_of_mul`: the cross term for a bimultiplicative pairing
@@ -272,8 +273,24 @@ theorem prod_prod_Ioi_four {M : Type*} [CommMonoid M] (f : Fin 4 → Fin 4 → M
     ∏ i, ∏ j ∈ Ioi i, f i j = f 0 1 * f 0 2 * f 0 3 * f 1 2 * f 1 3 * f 2 3 := by
   simp [Fin.prod_univ_succ, Fin.prod_Ioi_succ, mul_assoc]
 
+/-- Reversing the finite order interchanges the arguments of a product over increasing pairs. -/
+@[to_additive /-- Reversing the finite order interchanges the arguments of a sum over
+increasing pairs. -/]
+theorem prod_prod_Ioi_rev {n : ℕ} {M : Type*} [CommMonoid M] (f : Fin n → Fin n → M) :
+    (∏ i, ∏ j ∈ Ioi i, f i j) = ∏ i : Fin n, ∏ j ∈ Ioi i, f (Fin.rev j) i.rev := by
+  rw [← Finset.prod_prod_Iio_eq_prod_prod_Ioi (fun i j : Fin n ↦ f i.rev j.rev)]
+  refine Fintype.prod_equiv Fin.revPerm _ _ fun i ↦ ?_
+  simp only [Fin.revPerm_apply, Fin.rev_rev]
+  refine Finset.prod_nbij' Fin.rev Fin.rev
+    (fun j hj ↦ mem_Iio.2 (Fin.rev_lt_rev.2 (mem_Ioi.1 hj)))
+    (fun j hj ↦ mem_Ioi.2 (by simpa using Fin.rev_lt_rev.2 (mem_Iio.1 hj)))
+    (fun _ _ ↦ Fin.rev_rev _) (fun _ _ ↦ Fin.rev_rev _) fun j _ ↦ ?_
+  rw [Fin.rev_rev]
+
 /-- A pair product on a tuple extended by a final entry splits into the old pairs and the
 pairings with that entry. -/
+@[to_additive /-- A pair sum on a tuple extended by a final entry splits into the old pairs and
+the pairings with that entry. -/]
 theorem prod_prod_Ioi_snoc {A M : Type*} [CommMonoid M] {n : ℕ}
     (f : A → A → M) (w : Fin n → A) (a : A) :
     (∏ i : Fin (n + 1), ∏ j ∈ (Ioi i : Finset (Fin (n + 1))),

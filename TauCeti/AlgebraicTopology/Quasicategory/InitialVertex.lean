@@ -37,7 +37,8 @@ an edge from an initial vertex to every vertex (`SSet.IsInitialVertex.nonempty_e
 `2`-simplex filling every triangle starting at an initial vertex
 (`SSet.IsInitialVertex.nonempty_compStruct`), and inverses of the edges between initial vertices
 (`SSet.IsInitialVertex.nonempty_invStruct`), so that initial vertices are unique up to
-equivalence. In a quasicategory, initiality is invariant under equivalence
+equivalence. An initial vertex is an initial object of the homotopy category
+(`SSet.IsInitialVertex.isInitialMk`). In a quasicategory, initiality is invariant under equivalence
 (`SSet.Edge.IsEquivalence.isInitialVertex_iff`).
 
 Terminal vertices of `X` are the initial vertices of `Xᵒᵖ`
@@ -322,7 +323,55 @@ theorem rlp_lift_map_horn₂₀ {s : (Λ[2, 0] : SSet.{u}) ⟶ Y}
   exact pullback.hom_ext (by rw [pullback.lift_fst, pullback.lift_fst, f₁])
     (by rw [pullback.lift_snd, pullback.lift_snd, f₂])
 
+/-- For a span with initial source, restriction to its two targets induces a trivial fibration
+of cocone simplicial sets. -/
+theorem rlp_map_coprod_targets_of_isInitialVertex {s : (Λ[2, 0] : SSet.{u}) ⟶ Y}
+    (hs : Y.IsInitialVertex (yonedaEquiv (stdSimplex.δ 1 ≫ horn₂₀.ι₀₁ ≫ s))) :
+    (monomorphisms SSet.{u}).rlp
+      (map (p := s) (q := horn₂₀.ιTargets ≫ s) horn₂₀.ιTargets (𝟙 Y) (by simp)) := by
+  let i₁ : Δ[0] ⟶ (Λ[2, 0] : SSet.{u}) := stdSimplex.δ 0 ≫ horn₂₀.ι₀₁
+  let i₂ : Δ[0] ⟶ (Λ[2, 0] : SSet.{u}) := stdSimplex.δ 0 ≫ horn₂₀.ι₀₂
+  let a := i₁ ≫ s
+  let b := i₂ ≫ s
+  let j := (⊥ : (Δ[0] : SSet.{u}).Subcomplex).ι
+  let e := j ≫ a
+  have h0 := isInitialOfNotNonempty (X := (⊥ : (Δ[0] : SSet.{u}).Subcomplex))
+    Subcomplex.not_nonempty_bot
+  have sq : IsPushout j j (coprod.inl : Δ[0] ⟶ (Δ[0] : SSet.{u}) ⨿ Δ[0]) coprod.inr :=
+    IsPushout.of_isColimit (isPushoutOfIsInitialIsCoproduct _ _ j j h0 (coprodIsCoprod _ _))
+  have h₁ : coprod.inl ≫ (horn₂₀.ιTargets ≫ s) ≫ 𝟙 Y = a := by simp [a, i₁]
+  have h₂ : coprod.inr ≫ (horn₂₀.ιTargets ≫ s) ≫ 𝟙 Y = b := by simp [b, i₂]
+  have hj₁ : j ≫ a ≫ 𝟙 Y = e := by simp [e]
+  have hj₂ : j ≫ b ≫ 𝟙 Y = e := h0.hom_ext _ _
+  have hp := isPullback_map_of_isPushout sq h₁ h₂ hj₁ hj₂
+  have := isIso_π e Subcomplex.not_nonempty_bot
+  have hh : IsPullback (map (p := horn₂₀.ιTargets ≫ s) (q := a) coprod.inl (𝟙 Y) h₁)
+      (map (p := horn₂₀.ιTargets ≫ s) (q := b) coprod.inr (𝟙 Y) h₂) (π a) (π b) := by
+    refine hp.of_iso (Iso.refl _) (Iso.refl _) (Iso.refl _) (asIso (π e)) ?_ ?_ ?_ ?_
+    · simp
+    · simp
+    · simp only [Iso.refl_hom, asIso_hom, Category.id_comp, map_π, Category.comp_id]
+    · simp only [Iso.refl_hom, asIso_hom, Category.id_comp, map_π, Category.comp_id]
+  let r := map (p := s) (q := horn₂₀.ιTargets ≫ s) horn₂₀.ιTargets (𝟙 Y) (by simp)
+  have hc : r ≫ hh.isoPullback.hom = pullback.lift
+      (map i₁ (𝟙 Y) (q := a) (by simp [a])) (map i₂ (𝟙 Y) (q := b) (by simp [b]))
+      (by simp only [map_π]) := by
+    apply pullback.hom_ext <;>
+      simp [r, Category.assoc, hh.isoPullback_hom_fst, hh.isoPullback_hom_snd, i₁, i₂, map_comp]
+  have hr : (monomorphisms SSet.{u}).rlp (r ≫ hh.isoPullback.hom) := by
+    rw [hc]
+    exact rlp_lift_map_horn₂₀ hs
+  exact (cancel_right_of_respectsIso (monomorphisms SSet.{u}).rlp _ _).1 hr
+
 end coslice
+
+/-- An initial vertex of the larger simplicial set lying in the section
+is initial in the retract. -/
+theorem IsInitialVertex.of_retract {X Y : SSet.{u}} {x : X _⦋0⦌}
+    (f : X ⟶ Y) (r : Y ⟶ X) (w : f ≫ r = 𝟙 X)
+    (h : Y.IsInitialVertex (f.app _ x)) : X.IsInitialVertex x :=
+  IsTerminalVertex.of_retract (opFunctor.map f) (opFunctor.map r)
+    (by rw [← Functor.map_comp, w, opFunctor.map_id]) h
 
 namespace HomotopyCategory
 
@@ -337,6 +386,37 @@ lemma edgeClass_eq_of_isInitialVertex {Q T : SSet.{u}} (q : Q ⟶ T) {a b b' : Q
     rw [Edge.id_edge, σ_naturality_apply]), Category.id_comp]
 
 end HomotopyCategory
+
+namespace IsInitialVertex
+
+open HomotopyCategory
+
+variable {x : X _⦋0⦌}
+
+/-- In the homotopy category, the class of an edge out of an initial vertex followed by a morphism
+is the class of any edge from that vertex to its target. -/
+private lemma homMk_comp_eq_homMk (hx : X.IsInitialVertex x) {a b : X.HomotopyCategory}
+    (φ : a ⟶ b) (e : X.Edge x (objEquiv a)) (e' : X.Edge x (objEquiv b)) :
+    homMk e ≫ φ = homMk e' := by
+  -- The statement for all edges out of `x`, to argue by induction on morphisms.
+  suffices ∀ {a b : X.HomotopyCategory} (φ : a ⟶ b) (e : X.Edge x (objEquiv a))
+      (e' : X.Edge x (objEquiv b)), homMk e ≫ φ = homMk e' from this φ e e'
+  intro a b φ
+  induction φ using Truncated.HomotopyCategory.hom_rec with
+  | homMk η => exact fun e e' ↦ homMk_comp_homMk (hx.nonempty_compStruct e η e').some
+  | comp f g hf hg =>
+    exact fun e e' ↦ (Category.assoc _ f g).symm.trans
+      ((congrArg (· ≫ g) (hf e (hx.nonempty_edge _).some)).trans (hg _ e'))
+
+/-- An initial vertex of a simplicial set is an initial object of its homotopy category. The
+converse fails, since the homotopy category only sees the connected components of the mapping
+spaces out of the vertex. -/
+noncomputable def isInitialMk (hx : X.IsInitialVertex x) : IsInitial (mk x) :=
+  IsInitial.ofUniqueHom (fun a ↦ homMk (hx.nonempty_edge (objEquiv a)).some) fun _ φ ↦ by
+    rw [← Category.id_comp φ, ← homMk_id]
+    exact homMk_comp_eq_homMk hx φ _ _
+
+end IsInitialVertex
 
 end SSet
 

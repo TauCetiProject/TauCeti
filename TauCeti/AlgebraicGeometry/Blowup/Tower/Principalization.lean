@@ -153,19 +153,6 @@ private theorem blowupTransform_step {I : X.IdealSheafData}
   obtain ⟨hreg, hdim, -⟩ := hI.2 _ hzI
   exact ⟨.of_ringEquiv e, (ringKrullDim_eq_of_ringEquiv e).symm.trans hdim⟩
 
-/-- The local dimension two at closed points over a regular surface point, for the blowup along
-the reduced closure of the point. -/
-private theorem ringKrullDim_stalk_eq_two [IsLocallyNoetherian X] {p : X}
-    [IsRegularLocalRing (X.presheaf.stalk p)] (hdim : ringKrullDim (X.presheaf.stalk p) = 2)
-    {z : (vanishingIdeal (X := X) ⟨closure {p}, isClosed_closure⟩).blowup}
-    (hz : IsClosed ({z} : Set (vanishingIdeal (X := X) ⟨closure {p}, isClosed_closure⟩).blowup))
-    (hzp : (vanishingIdeal (X := X) ⟨closure {p}, isClosed_closure⟩).blowupToBase z = p) :
-    ringKrullDim
-      ((vanishingIdeal (X := X) ⟨closure {p}, isClosed_closure⟩).blowup.presheaf.stalk z) = 2 := by
-  revert z
-  rw [← Scheme.ker_fromSpecResidueField_eq_vanishingIdeal p]
-  exact fun hz hzp ↦ ringKrullDim_stalk_blowup_eq_two_of_isClosed hdim hz hzp
-
 /-- **The induction step.** Blowing up a point of the support at which the ideal has order `r`
 keeps the hypotheses for the transform of order `r`. -/
 private theorem isRegularSurfaceCosupported_blowupTransform [IsLocallyNoetherian X]
@@ -191,7 +178,8 @@ private theorem isRegularSurfaceCosupported_blowupTransform [IsLocallyNoetherian
         J.support.isClosed (P.support_blowupTransform_le I r))
   by_cases hzp : P.blowupToBase z = p
   · exact ⟨isRegularLocalRing_stalk_blowup_vanishingIdeal_closure_singleton hpdim hzp,
-      ringKrullDim_stalk_eq_two hpdim (J.isClosed_singleton_of_length_stalkIdeal_lt_top hJ hz) hzp,
+      ringKrullDim_stalk_blowup_vanishingIdeal_eq_two_of_isClosed hpdim
+        (J.isClosed_singleton_of_length_stalkIdeal_lt_top hJ hz) hzp,
       hJ z hz⟩
   · exact ⟨(((hstep).2 hzp).2.2 (P.support_blowupTransform_le I r hz)).1,
       (((hstep).2 hzp).2.2 (P.support_blowupTransform_le I r hz)).2, hJ z hz⟩

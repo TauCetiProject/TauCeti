@@ -7,14 +7,15 @@ module
 
 import Mathlib.NumberTheory.LSeries.Injectivity
 public import TauCeti.NumberTheory.ModularForms.HeckeSlash.UpperTri.Depletion
-public import TauCeti.NumberTheory.ModularForms.LFunction.Basic
+public import TauCeti.NumberTheory.ModularForms.LFunction.Incomplete
 
 /-!
 # The L-function of a depleted cusp form
 
 Depletion deletes the Fourier coefficients with index divisible by `d`. The entire L-function
 of the depleted form agrees with the original exactly when all the deleted coefficients vanish.
-The two forms may have different levels, but both have strict width one at infinity.
+The two forms may have different levels, but both have strict width one at infinity. At a
+prime, the L-function of a normalized eigenform's depletion is its incomplete L-function.
 -/
 
 public section
@@ -60,3 +61,20 @@ theorem L_depletion_eq_iff {N L d : ℕ} [NeZero L] {k : ℤ}
     simpa [g] using hL
 
 end CuspForm
+
+namespace HeckeRing.GL2.Eigenform
+
+/-- The entire L-function of the prime depletion of a normalized eigenform is its L-function
+with the Euler factor at that prime removed. -/
+theorem L_depletion_eq_incompleteL {N p L : ℕ} [NeZero N] [NeZero L] [hp : Fact p.Prime]
+    {k : ℤ} (f : Eigenform N k) (hk : 0 < k) (h₁ : (qExpansion 1 f.toCuspForm).coeff 1 = 1)
+    (hNL : N * p ∣ L) (hpL : p * p ∣ L) :
+    ModularForm.L hk (CuspForm.depletion p hNL hpL f.toCuspForm) = f.incompleteL hk p := by
+  apply f.eq_incompleteL h₁ hk hp.out.ne_zero (CuspForm.differentiable_L hk _)
+    (c := (k : ℝ) / 2 + 1)
+  intro s hs
+  simpa [CuspForm.qExpansion_depletion_coeff, Nat.coprime_comm (m := p),
+    hp.out.coprime_iff_not_dvd] using
+    (CuspForm.LSeries_qExpansion_coeff_eq hk (CuspForm.depletion p hNL hpL f.toCuspForm) hs).symm
+
+end HeckeRing.GL2.Eigenform

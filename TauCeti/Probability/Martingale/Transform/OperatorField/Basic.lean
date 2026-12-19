@@ -98,6 +98,22 @@ theorem martingaleTransform_of_le (h : n ≤ a) (f : ℤ → Ω → E) (ω : Ω)
     martingaleTransform z v a f n ω = z ω (f a ω) := by
   simp [martingaleTransform_apply, Ioc_eq_empty_of_le h]
 
+/-- Before its starting time `a` the transform repeats its starting value, so its maximum up to a
+time `b ≥ a` is its maximum over `[a, b]`. -/
+theorem iSup_le_eNorm_martingaleTransform_eq_iSup_Icc (hab : a ≤ b) (f : ℤ → Ω → E) :
+    (fun ω ↦ ⨆ j ≤ b, ‖martingaleTransform z v a f j ω‖ₑ) =
+      fun ω ↦ ⨆ j ∈ Icc a b, ‖martingaleTransform z v a f j ω‖ₑ := by
+  funext ω
+  refine le_antisymm (iSup₂_le fun j hj ↦ ?_)
+    (iSup₂_mono' fun j hj ↦ ⟨j, (mem_Icc.1 hj).2, le_rfl⟩)
+  rcases le_total j a with hja | haj
+  · rw [martingaleTransform_of_le z v hja]
+    refine le_iSup₂_of_le (f := fun j (_ : j ∈ Icc a b) ↦ ‖martingaleTransform z v a f j ω‖ₑ)
+      a (left_mem_Icc.2 hab) ?_
+    rw [martingaleTransform_of_le z v le_rfl]
+  · exact le_iSup₂_of_le (f := fun j (_ : j ∈ Icc a b) ↦ ‖martingaleTransform z v a f j ω‖ₑ)
+      j (mem_Icc.2 ⟨haj, hj⟩) le_rfl
+
 variable (z v a) in
 /-- From a time `n` at or after the starting time `a`, one more step of the transform adds the
 next coefficient applied to the next difference. -/
