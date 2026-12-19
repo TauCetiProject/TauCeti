@@ -13,7 +13,8 @@ import Mathlib.Tactic.Linarith
 
 In a linearly ordered field, `x ≥ 1` gives `0 ≤ (x - 1) / (x + 1)`
 (`TauCeti.sub_one_div_add_one_nonneg`) and `x > -1` gives `(x - 1) / (x + 1) < 1`
-(`TauCeti.sub_one_div_add_one_lt_one`). The algebraic inverse identity
+(`TauCeti.sub_one_div_add_one_lt_one`); conversely `0 ≤ k < 1` gives `1 ≤ (1 + k) / (1 - k)`
+(`TauCeti.one_le_one_add_div_one_sub`). The algebraic inverse identity
 `(1 + k) / (1 - k) = x ↔ k = (x - 1) / (x + 1)` is `TauCeti.one_add_div_one_sub_eq_iff`, in
 `TauCeti/Algebra/Field/LinearFractional.lean`.
 
@@ -34,5 +35,9 @@ theorem sub_one_div_add_one_nonneg (hx : 1 ≤ x) : 0 ≤ (x - 1) / (x + 1) :=
 /-- For `-1 < x`, `(x - 1) / (x + 1)` is less than `1`. -/
 theorem sub_one_div_add_one_lt_one (hx : -1 < x) : (x - 1) / (x + 1) < 1 :=
   (div_lt_one (by linarith)).2 (by linarith)
+
+/-- For `0 ≤ k < 1`, `(1 + k) / (1 - k)` is at least `1`. -/
+theorem one_le_one_add_div_one_sub {k : α} (hk₀ : 0 ≤ k) (hk₁ : k < 1) : 1 ≤ (1 + k) / (1 - k) :=
+  (one_le_div (by linarith)).2 (by linarith)
 
 end TauCeti

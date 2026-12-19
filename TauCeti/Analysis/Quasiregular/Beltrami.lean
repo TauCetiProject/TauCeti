@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Complex.Wirtinger.LinearDistortion
 public import TauCeti.Analysis.Quasiregular.Euclidean
+import Mathlib.Analysis.SpecialFunctions.Artanh
 import TauCeti.Algebra.Field.LinearFractional
 import TauCeti.Algebra.Order.Field.CayleyTransform
 
@@ -20,8 +21,9 @@ the distortion inequality
 
 `‖A‖² ≤ K det A`,  `K = (1 + k) / (1 - k)`
 
-(`TauCeti.norm_wirtingerPartsCLM_sq_le_mul_det_iff`, in `Wirtinger/LinearDistortion.lean`), read off
-from the outer distortion of `A` (`Orientation.outerDistortion_wirtingerPartsCLM_le_iff`). For a
+(`TauCeti.norm_wirtingerPartsCLM_sq_le_mul_det_iff`, in `Wirtinger/LinearDistortion.lean`),
+equivalently the bound `K` on the outer distortion of `A`
+(`Orientation.outerDistortion_wirtingerPartsCLM_le_iff`). For a
 map `f : ℂ → ℂ` this is the pointwise inequality `‖Df(x)‖² ≤ K det Df(x)` under
 `|\bar∂f(x)| ≤ k |∂f(x)|` (`TauCeti.norm_fderiv_sq_le_mul_det_of_norm_conjWirtingerDeriv_le`),
 and a `C¹` map satisfying the Beltrami bound at every point of an open set `Ω` is `K`-quasiregular
@@ -153,14 +155,9 @@ theorem IsQuasiregularOn.isLeast_setOf_isQuasiregularOn (hf : IsQuasiregularOn K
   have hk1 := sub_one_div_add_one_lt_one (by linarith [hf.one_le] : -1 < K)
   have hk₀1 : k₀ < 1 := (hk₀_le hf).trans_lt hk1
   have hk₀ : 0 ≤ k₀ := ENNReal.toReal_nonneg
-  have h1k₀ : 0 < 1 - k₀ := sub_pos.2 hk₀1
-  -- `(1 + t) / (1 - t)` is monotone on `t < 1`.
-  have hmono {s t : ℝ} (hst : s ≤ t) (ht : t < 1) : (1 + s) / (1 - s) ≤ (1 + t) / (1 - t) := by
-    rw [div_le_div_iff₀ (by linarith) (by linarith)]
-    nlinarith
   refine ⟨?_, fun K' hf' ↦ ?_⟩
   · -- `K₀ = (1 + k₀) / (1 - k₀) ≥ 1` has `(K₀ - 1) / (K₀ + 1) = k₀`.
-    have hK₀ : 1 ≤ (1 + k₀) / (1 - k₀) := by rw [le_div_iff₀ h1k₀]; linarith
+    have hK₀ := one_le_one_add_div_one_sub hk₀ hk₀1
     have hk₀K₀ : ((1 + k₀) / (1 - k₀) - 1) / ((1 + k₀) / (1 - k₀) + 1) = k₀ :=
       ((one_add_div_one_sub_eq_iff hk₀1.ne (by linarith)).1 rfl).symm
     have hint := hf.locallyIntegrableOn_norm_pow hDu
@@ -181,7 +178,9 @@ theorem IsQuasiregularOn.isLeast_setOf_isQuasiregularOn (hf : IsQuasiregularOn K
       rwa [norm_div, div_le_iff₀ (norm_pos_iff.2 ha)] at hμ
   · have hk' := sub_one_div_add_one_lt_one (by linarith [hf'.one_le] : -1 < K')
     calc (1 + k₀) / (1 - k₀)
-        ≤ (1 + (K' - 1) / (K' + 1)) / (1 - (K' - 1) / (K' + 1)) := hmono (hk₀_le hf') hk'
+        ≤ (1 + (K' - 1) / (K' + 1)) / (1 - (K' - 1) / (K' + 1)) :=
+          Real.strictMonoOn_one_add_div_one_sub.monotoneOn ⟨by linarith, hk₀1⟩
+            ⟨by linarith [sub_one_div_add_one_nonneg hf'.one_le], hk'⟩ (hk₀_le hf')
       _ = K' :=
           (one_add_div_one_sub_eq_iff hk'.ne (by linarith [hf'.one_le] : (0 : ℝ) < K' + 1).ne').2
             rfl
@@ -199,8 +198,7 @@ example {a : ℂ} (ha : ‖a‖ < 1) (hΩ : (Ω : Set ℂ).Nonempty) :
     refine (isQuasiregularOn_iff_ae_norm_conjCoeff_le ?_
       (wirtingerPartsCLM 1 a).continuous.continuousOn hDu (locallyIntegrableOn_const _)).2
       (.of_forall fun _ ↦ ?_)
-    · rw [le_div_iff₀ (sub_pos.2 ha)]
-      linarith [norm_nonneg a]
+    · exact one_le_one_add_div_one_sub (norm_nonneg a) ha
     · simp only [LinearMap.complexCoeff_wirtingerPartsCLM, LinearMap.conjCoeff_wirtingerPartsCLM,
         norm_one, mul_one]
       refine le_of_eq ?_
