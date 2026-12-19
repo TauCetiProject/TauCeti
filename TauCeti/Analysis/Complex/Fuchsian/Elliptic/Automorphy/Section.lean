@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Complex.Fuchsian.Elliptic.Automorphy.Basic
+import TauCeti.Analysis.Complex.Fuchsian.Elliptic.Linearizing
 import TauCeti.Analysis.Complex.RootsOfUnity.TwistedDescent
 
 /-!
@@ -45,7 +46,7 @@ For a function `G` of the quotient coordinate, `Subgroup.LinearizingCoordinate.a
   for frames takes both coefficients equal to one
   (`Subgroup.LinearizingCoordinate.automorphyFrame_mul_automorphyFrame`).
 * For coefficients analytic at zero, their orders add with the correction `(r + t) / m`
-  (`analyticOrderAt_automorphyDescent_automorphySection_mul_automorphySection`).
+  in the [order formula](https://taucetiproject.github.io/TauCeti/docs/TauCeti/Analysis/Complex/Fuchsian/Elliptic/Automorphy/Section.html#Subgroup.LinearizingCoordinate.analyticOrderAt_automorphyDescent_automorphySection_mul_automorphySection).
   In particular, for `r, t < m` the correction is one exactly when `m ≤ r + t`.
 
 ## References
@@ -125,8 +126,9 @@ theorem automorphySection_mul_automorphySection (k l : ℤ) (r t : ℕ) (G H : �
     rw [← pow_mul, ← pow_add, Nat.mod_add_div]
   simp only [Pi.mul_apply, automorphySection_def, Pi.pow_apply, id_eq, neg_add,
     zpow_add₀ (coe_sub_conj_ne_zero z τ)]
-  rw [mul_mul_mul_comm, mul_mul_mul_comm _ (u ^ r), ← pow_add, hu]
-  simp only [mul_assoc, m, u]
+  linear_combination
+    ((τ : ℂ) - conj (z : ℂ)) ^ (-k) * ((τ : ℂ) - conj (z : ℂ)) ^ (-l) *
+      (G (u ^ m) * H (u ^ m)) * hu
 
 /-- In the reduced frame for the sum of the weights the product of two frames has coefficient
 a power of the quotient coordinate. -/
@@ -167,13 +169,6 @@ theorem automorphySection_smul {g : SL(2, ℝ)} (hg : (g : PSL(2, ℝ)) ∈ Γ) 
   rw [← coe_smul_stabilizerBall_of_coe_eq q rfl σ, automorphySection_coe, automorphySection_coe,
     ψ.automorphyFrame_smul k r q rfl hk, quotientCoordinate_smul, mul_assoc]
 
-private theorem quotientImage_mem_nhds : ψ.quotientImage ∈ 𝓝 (0 : ℂ) := by
-  let c : stabilizerBall Γ z ε := ⟨z, (mem_stabilizerBall Γ z ε).2 (by
-    rw [dist_self]
-    exact ψ.ε_pos)⟩
-  refine ψ.isOpen_quotientImage.mem_nhds ((ψ.mem_quotientImage_iff 0).mpr ⟨c, ?_⟩)
-  rw [quotientCoordinate_def, (ψ.coordinate_eq_zero_iff c).mpr rfl, zero_pow Nat.card_pos.ne']
-
 /-- **The coefficient of the local section with coefficient `G` is `G`** on the set of local
 quotient-coordinate values, when `r ≤ m` and `G` is continuous at zero. -/
 theorem eqOn_automorphyDescent_automorphySection (hr : r ≤ Nat.card (stabilizer Γ z))
@@ -196,9 +191,9 @@ theorem eqOn_automorphyDescent_automorphySection (hr : r ≤ Nat.card (stabilize
   rw [← hu', automorphyUntwist_coordinate, automorphySection_coe, ← mul_assoc,
     zpow_mul_automorphyFrame, quotientCoordinate_def, smul_eq_mul]
 
-/-- The order of the coefficient of a product in the reduced frame is the sum of the orders of
-the coefficients plus the integer part of the sum of the exponents divided by the stabilizer
-order. The formula includes coefficients vanishing identically near the centre. -/
+/-- For coefficients `G` and `H` analytic at zero, the order of the product coefficient in the
+reduced frame is the sum of their orders plus the integer part of `(r + t) / m`, where `m` is the
+stabilizer order. The formula includes coefficients vanishing identically near the centre. -/
 theorem analyticOrderAt_automorphyDescent_automorphySection_mul_automorphySection
     (k l : ℤ) (r t : ℕ) {H : ℂ → ℂ} (hG : AnalyticAt ℂ G 0) (hH : AnalyticAt ℂ H 0) :
     analyticOrderAt (ψ.automorphyDescent (k + l) ((r + t) % Nat.card (stabilizer Γ z))

@@ -72,24 +72,22 @@ the invariant function `u ↦ u ^ (m - r) • f u`, which vanishes at `0`. -/
 noncomputable def descendPowTwist (m r : ℕ) [NeZero m] (f : ℂ → E) : ℂ → E :=
   dslope (descendPow m fun u ↦ u ^ (m - r) • f u) 0
 
-/-- **Recovery of a coefficient continuous at zero.** Suppose that `f u = u ^ r • g (u ^ m)`
-for every `u` above a neighbourhood `s` of zero. For `r ≤ m`, multiplying by `u ^ (m - r)`
-and descending gives `w ↦ w • g w` on `s`. Thus the slopes away from zero give `g`, and
-continuity of `g` at zero identifies the derivative there. -/
+/-- Suppose `s` is a neighbourhood of zero, `r ≤ m`, and `g` is continuous at zero.
+If `f u = u ^ r • g (u ^ m)` whenever `u ^ m ∈ s`, then `descendPowTwist m r f` agrees
+with `g` on `s`. -/
 theorem eqOn_descendPowTwist_of_pow_mem {s : Set ℂ} {f g : ℂ → E}
     (hs : s ∈ 𝓝 0) (hr : r ≤ m) (hg : ContinuousAt g 0)
     (hfg : ∀ u : ℂ, u ^ m ∈ s → f u = u ^ r • g (u ^ m)) :
     EqOn g (descendPowTwist m r f) s := by
-  let F := descendPow m fun u ↦ u ^ (m - r) • f u
+  set F := descendPow m (fun u ↦ u ^ (m - r) • f u) with hFdef
   have hF (w : ℂ) (hw : w ∈ s) : F w = w • g w := by
     have hroot := Complex.cpow_nat_inv_pow w (NeZero.ne m)
-    unfold F
-    rw [descendPow_apply, hfg _ (by rwa [hroot]), smul_smul, ← pow_add,
+    rw [hFdef, descendPow_apply, hfg _ (by rwa [hroot]), smul_smul, ← pow_add,
       Nat.sub_add_cancel hr, hroot]
   have h0 : F 0 = 0 := by rw [hF _ (mem_of_mem_nhds hs), zero_smul]
   have h (w : ℂ) (hw : w ∈ s) (hw0 : w ≠ 0) : g w = slope F 0 w := by
     rw [slope_def_module, h0, hF _ hw, sub_zero, sub_zero, inv_smul_smul₀ hw0]
-  change EqOn g (dslope F 0) s
+  rw [descendPowTwist, ← hFdef]
   intro w hw
   rcases eq_or_ne w 0 with rfl | hw0
   · rw [dslope_same]
