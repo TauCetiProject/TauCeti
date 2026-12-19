@@ -17,7 +17,7 @@ A polynomial presentation `TauCeti.RationalMapPresentation σ τ R` of an affine
 Zariski-open locus where `denom ≠ 0`, whose complement is Zariski-closed
 (`RationalMapPresentation.isClosed_compl_dom`). A zero denominator gives an empty domain.
 Composition uses homogenized substitution via
-`MvPolynomial.homogenizeEquiv` and scales by `f.denom`. Over a field,
+`MvPolynomial.homogenizeEquiv` and scales by `f.denom`. Over a semifield,
 `(g.comp f).dom = {x ∈ f.dom | f.eval x ∈ g.dom}`.
 
 ## Main definitions
@@ -82,7 +82,7 @@ section Evaluation
 variable {σ τ K : Type*} [Semifield K]
 
 /-- Evaluate a rational map presentation at a point `x` as `t ↦ (num t)(x) / denom(x)`.
-Division by zero in the field makes this totalized evaluation zero outside `dom`. -/
+Division by zero in the semifield makes this totalized evaluation zero outside `dom`. -/
 noncomputable def eval (f : RationalMapPresentation σ τ K) (x : σ → K) : τ → K :=
   fun t ↦ MvPolynomial.eval x (f.num t) / MvPolynomial.eval x f.denom
 
@@ -142,7 +142,7 @@ theorem num_mem_restrictTotalDegree (g : RationalMapPresentation τ υ R) (u : �
 end Degree
 
 /-- Composition of rational map presentations by homogenized substitution into `g` with
-denominator `f.denom`, scaled by `f.denom`. Over a field,
+denominator `f.denom`, scaled by `f.denom`. Over a semifield,
 `x ∈ (g.comp f).dom ↔ x ∈ f.dom ∧ f.eval x ∈ g.dom`. -/
 noncomputable def comp {σ τ υ R : Type*} [CommSemiring R] [Fintype υ]
     (g : RationalMapPresentation τ υ R) (f : RationalMapPresentation σ τ R) :
@@ -237,11 +237,9 @@ theorem eval_comp_assoc {σ τ υ ω K : Type*} [Semifield K] [Fintype υ] [Fint
   case neg =>
     rw [eval_eq_zero_of_notMem_dom _ hx, eval_eq_zero_of_notMem_dom _ (by
       rwa [← dom_comp_assoc])]
-  have hx' := dom_comp_assoc h g f ▸ hx
   obtain ⟨hgf, _⟩ := (mem_dom_comp_iff h (g.comp f) x).1 hx
-  obtain ⟨hf, hhg⟩ := (mem_dom_comp_iff (h.comp g) f x).1 hx'
-  rw [eval_comp h _ hgf, eval_comp g f hf, eval_comp _ f hf,
-    eval_comp h g ((mem_dom_comp_iff h g _).1 hhg).1]
+  obtain ⟨hf, hg⟩ := (mem_dom_comp_iff g f x).1 hgf
+  rw [eval_comp h _ hgf, eval_comp g f hf, eval_comp _ f hf, eval_comp h g hg]
 
 end RationalMapPresentation
 
