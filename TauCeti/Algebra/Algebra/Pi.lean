@@ -11,6 +11,7 @@ public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import Mathlib.LinearAlgebra.Matrix.ToLinearEquiv
 public import Mathlib.LinearAlgebra.StdBasis
 public import Mathlib.RingTheory.Finiteness.Defs
+public import Mathlib.RingTheory.Idempotents
 public import Mathlib.RingTheory.TensorProduct.Maps
 public import Mathlib.SetTheory.Cardinal.Finite
 import Mathlib.LinearAlgebra.TensorProduct.Pi
@@ -96,6 +97,12 @@ algebra map `R → (ι → A)` of the product algebra.
   whose matrix on some basis has unit determinant is bijective.
 * `Pi.single_one_eq_algebraMap_comp`: a standard basis vector of `ι → A` is the image of a
   standard basis vector of `ι → R`.
+* `CompleteOrthogonalIdempotents.algHomPiEquiv`: algebra maps `(ι → R) →ₐ[R] A` from a finite
+  product of copies of `R` are the same as complete orthogonal families of idempotents of `A`.
+* `CompleteOrthogonalIdempotents.toAlgHomPi`: the algebra map of a complete orthogonal family.
+* `CompleteOrthogonalIdempotents.eq_of_smul_eq`, `CompleteOrthogonalIdempotents.smul_sum_smul`:
+  a module element is determined by its multiples by the idempotents, and `e i` cuts out the
+  `i`th term of a combination with coefficients `e j`.
 -/
 
 public section
@@ -440,3 +447,105 @@ theorem AlgHom.funLeft_comp {ι'' : Type*} (f₁ : ι' → ι) (f₂ : ι'' → 
 end FunLeft
 
 end TauCeti
+
+section CompleteOrthogonalIdempotents
+
+namespace CompleteOrthogonalIdempotents
+
+variable {R A B ι : Type*} [CommSemiring R] [Semiring A] [Algebra R A] [Semiring B] [Algebra R B]
+  [Fintype ι] {e : ι → A}
+
+variable (R) in
+/-- The `R`-algebra map `(ι → R) →ₐ[R] A` that sends `a` to `∑ i, e i * algebraMap R A (a i)`,
+for a complete orthogonal family of idempotents `e` of an `R`-algebra `A`.
+The idempotents `e i` need not be central. -/
+def toAlgHomPi (he : CompleteOrthogonalIdempotents e) : (ι → R) →ₐ[R] A where
+  toFun a := ∑ i, e i * algebraMap R A (a i)
+  map_one' := by simp [he.complete]
+  map_zero' := by simp
+  map_add' a b := by simp [mul_add, Finset.sum_add_distrib]
+  map_mul' a b := by
+    -- The scalars `algebraMap R A r` are central, so they move past the idempotents.
+    have key (i j : ι) (r s : R) : e i * algebraMap R A r * (e j * algebraMap R A s) =
+        e i * e j * algebraMap R A (r * s) := by
+      rw [mul_assoc, ← mul_assoc (algebraMap R A r), Algebra.commutes r (e j), map_mul]
+      simp only [mul_assoc]
+    simp only [Finset.sum_mul_sum, key, Pi.mul_apply]
+    refine Finset.sum_congr rfl fun i _ => ?_
+    rw [Finset.sum_eq_single i, (he.idem i).eq]
+    · intro j _ hj
+      rw [show e i * e j = 0 from he.ortho hj.symm, zero_mul]
+    · simp
+  commutes' r := by simp [← Finset.sum_mul, he.complete]
+
+variable (R) in
+@[simp]
+theorem toAlgHomPi_apply (he : CompleteOrthogonalIdempotents e) (a : ι → R) :
+    he.toAlgHomPi R a = ∑ i, e i * algebraMap R A (a i) := (rfl)
+
+/-- Two elements of an `A`-module are equal if every idempotent of a complete orthogonal family
+of `A` gives the same multiple of them. -/
+theorem eq_of_smul_eq {M : Type*} [AddCommMonoid M] [Module A M]
+    (he : CompleteOrthogonalIdempotents e) {v w : M} (h : ∀ i, e i • v = e i • w) : v = w :=
+  calc v = (∑ i, e i) • v := by rw [he.complete, one_smul]
+    _ = ∑ i, e i • v := Finset.sum_smul
+    _ = ∑ i, e i • w := Finset.sum_congr rfl fun i _ => h i
+    _ = w := by rw [← Finset.sum_smul, he.complete, one_smul]
+
+/-- Multiplying a combination of the `m j` with coefficients `e j` by `e i` leaves only `m i`. -/
+theorem smul_sum_smul {M : Type*} [AddCommMonoid M] [Module A M]
+    (he : CompleteOrthogonalIdempotents e) (m : ι → M) (i : ι) :
+    e i • ∑ j, e j • m j = e i • m i := by
+  rw [Finset.smul_sum, Finset.sum_eq_single i, smul_smul, (he.idem i).eq]
+  · intro j _ hj
+    rw [smul_smul, show e i * e j = 0 from he.ortho hj.symm, zero_smul]
+  · simp
+
+variable (R A ι) [DecidableEq ι]
+
+/-- Algebra maps `(ι → R) →ₐ[R] A` out of a finite product of copies of `R` correspond to complete
+orthogonal families of idempotents of `A`. The family of `f` is `fun i => f (Pi.single i 1)`. -/
+def algHomPiEquiv : ((ι → R) →ₐ[R] A) ≃ {e : ι → A // CompleteOrthogonalIdempotents e} where
+  toFun f := ⟨fun i => f (Pi.single i 1),
+    (CompleteOrthogonalIdempotents.single fun _ : ι => R).map f.toRingHom⟩
+  invFun e := e.property.toAlgHomPi R
+  left_inv f := by
+    refine AlgHom.ext fun a => ?_
+    simp only [toAlgHomPi_apply]
+    conv_rhs => rw [← Finset.univ_sum_single a, map_sum]
+    refine Finset.sum_congr rfl fun i _ => ?_
+    have h : (Pi.single i (a i) : ι → R) = a i • Pi.single i 1 := by
+      ext j
+      by_cases hj : j = i <;> simp [hj]
+    rw [h, map_smul, Algebra.smul_def]
+    exact (Algebra.commutes _ _).symm
+  right_inv e := by
+    refine Subtype.ext (funext fun i => ?_)
+    simp only [toAlgHomPi_apply]
+    rw [Finset.sum_eq_single i]
+    · simp
+    · intro j _ hj
+      simp [Pi.single_eq_of_ne hj]
+    · simp
+
+variable {R A ι}
+
+/-- The idempotent of `algHomPiEquiv` at `i` is the image of `Pi.single i 1`. -/
+@[simp]
+theorem algHomPiEquiv_apply_coe (f : (ι → R) →ₐ[R] A) (i : ι) :
+    (algHomPiEquiv R A ι f).val i = f (Pi.single i 1) := (rfl)
+
+/-- The inverse of `algHomPiEquiv` is `toAlgHomPi`. -/
+@[simp]
+theorem algHomPiEquiv_symm_apply (e : {e : ι → A // CompleteOrthogonalIdempotents e}) :
+    (algHomPiEquiv R A ι).symm e = e.property.toAlgHomPi R := (rfl)
+
+/-- Naturality of `algHomPiEquiv`: composing with an algebra map `g : A →ₐ[R] B` applies `g` to
+each idempotent. -/
+theorem algHomPiEquiv_comp_coe (g : A →ₐ[R] B) (f : (ι → R) →ₐ[R] A) :
+    (algHomPiEquiv R B ι (g.comp f)).val = g ∘ (algHomPiEquiv R A ι f).val :=
+  funext fun i => by simp
+
+end CompleteOrthogonalIdempotents
+
+end CompleteOrthogonalIdempotents
