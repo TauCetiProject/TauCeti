@@ -33,7 +33,8 @@ theorem normalizeWeights_eq_zero_of_sum_eq_zero [Fintype ι] {x : ι → R}
   funext i
   simp only [normalizeWeights_apply, hx, div_zero, Pi.zero_apply]
 
-/-- Multiplying all weights by the same nonzero scalar preserves normalized weights. -/
+/-- Over a semifield, multiplying all weights by the same nonzero scalar preserves
+normalized weights. -/
 @[simp]
 theorem normalizeWeights_const_mul {R : Type*} [Semifield R] [Fintype ι]
     {c : R} (hc : c ≠ 0) (x : ι → R) :
