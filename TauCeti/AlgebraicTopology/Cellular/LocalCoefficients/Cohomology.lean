@@ -117,6 +117,16 @@ lemma directSkeletonBaseTripleδ_def (n : ℕ) :
         (skeletonBaseTriple C n).directCohomologyδ (skeletonSystem C L (n + 1 + 1)) n (n + 1) :=
   (rfl)
 
+/-- The coefficient identification `TauCeti.skeletonPairSubspaceSystemIso` followed by
+`TauCeti.directSkeletonBaseTripleδ` is the connecting morphism of the triple `(Xⁿ⁺¹, Xⁿ, X⁻¹)`. -/
+@[reassoc (attr := simp)]
+lemma directCohomologyCoefficientMap_hom_comp_directSkeletonBaseTripleδ (n : ℕ) :
+    (skeletonBasePair C n).directCohomologyCoefficientMap
+        (skeletonPairSubspaceSystemIso C L (n + 1)).hom n ≫ directSkeletonBaseTripleδ C L n =
+      (skeletonBaseTriple C n).directCohomologyδ (skeletonSystem C L (n + 1 + 1)) n (n + 1) :=
+  TopPair.directCohomologyCoefficientMap_hom_inv_id_assoc (skeletonBasePair C n)
+    (skeletonPairSubspaceSystemIso C L (n + 1)) n _
+
 /-- The restriction `Hᵏ(Xⁿ⁺¹, X⁻¹; L) ⟶ Hᵏ(Xⁿ, X⁻¹; L)` along the inclusion of pairs, followed by
 the coefficient identification `TauCeti.skeletonPairSubspaceSystemIso`. -/
 def directCohomologySkeletonBasePairRestrict (n k : ℕ) :
@@ -142,12 +152,11 @@ triple `(Xⁿ⁺¹, Xⁿ, X⁻¹)` is zero. -/
 @[reassoc (attr := simp)]
 lemma directCohomologySkeletonBasePairRestrict_comp_directSkeletonBaseTripleδ (n : ℕ) :
     directCohomologySkeletonBasePairRestrict C L n n ≫ directSkeletonBaseTripleδ C L n = 0 := by
-  rw [directCohomologySkeletonBasePairRestrict, directSkeletonBaseTripleδ]
-  refine (Category.assoc _ _ _).trans ?_
-  -- The coefficient maps live on `skeletonBasePair C n`, which is the inner pair of the triple
-  -- only up to unfolding the pair constructors; `erw` cancels them.
-  erw [TopPair.directCohomologyCoefficientMap_hom_inv_id_assoc (skeletonBasePair C n)
-    (skeletonPairSubspaceSystemIso C L (n + 1)) n]
+  rw [directCohomologySkeletonBasePairRestrict]
+  -- The restriction ends in the triple's inner pair, which is `skeletonBasePair C n` only up to
+  -- unfolding the pair constructors, so the cancellation is applied as a term rather than by `rw`.
+  refine (Category.assoc _ _ _).trans ((_ ≫=
+    directCohomologyCoefficientMap_hom_comp_directSkeletonBaseTripleδ C L n).trans ?_)
   exact (skeletonBaseTriple C n).directCohomologyMap_innerToTotal_comp_directCohomologyδ _ n (n + 1)
 
 /-- The connecting morphism of the triple `(Xⁿ⁺¹, Xⁿ, X⁻¹)` followed by the map
@@ -195,28 +204,18 @@ lemma directCellularCoboundary_eq_directCellularOpcyclesπ_comp_directSkeletonBa
 `Hⁿ(Xⁿ, X⁻¹; L)` killed by the connecting morphism are the restrictions from `Hⁿ(Xⁿ⁺¹, X⁻¹; L)`. -/
 lemma skeletonBaseTriple_directCohomology_exact_inner (n : ℕ) :
     (ShortComplex.mk _ _
-      (directCohomologySkeletonBasePairRestrict_comp_directSkeletonBaseTripleδ C L n)).Exact := by
-  let φ : ShortComplex.mk _ _
+      (directCohomologySkeletonBasePairRestrict_comp_directSkeletonBaseTripleδ C L n)).Exact :=
+  ShortComplex.exact_of_iso
+    (S₁ := ShortComplex.mk _ _
       ((skeletonBaseTriple C n).directCohomologyMap_innerToTotal_comp_directCohomologyδ
-        (skeletonSystem C L (n + 1 + 1)) n (n + 1) rfl) ⟶
-      ShortComplex.mk _ _
-        (directCohomologySkeletonBasePairRestrict_comp_directSkeletonBaseTripleδ C L n) :=
-    { τ₁ := 𝟙 _
-      τ₂ := (skeletonBasePair C n).directCohomologyCoefficientMap
-        (skeletonPairSubspaceSystemIso C L (n + 1)).hom n
-      τ₃ := 𝟙 _
-      comm₁₂ := (Category.id_comp _).trans (directCohomologySkeletonBasePairRestrict_def C L n n)
-      comm₂₃ := by
-        dsimp only
-        unfold directSkeletonBaseTripleδ
-        exact (TopPair.directCohomologyCoefficientMap_hom_inv_id_assoc
-          (skeletonBasePair C n) (skeletonPairSubspaceSystemIso C L (n + 1)) n _).trans
-            (Category.comp_id _).symm }
-  have : Epi φ.τ₁ := inferInstanceAs (Epi (𝟙 _))
-  have : IsIso φ.τ₂ := @TopPair.isIso_directCohomologyCoefficientMap _ _
-    (skeletonBasePair C n) _ _ (skeletonPairSubspaceSystemIso C L (n + 1)).hom (Iso.isIso_hom _) n
-  have : Mono φ.τ₃ := inferInstanceAs (Mono (𝟙 _))
-  exact (ShortComplex.exact_iff_of_epi_of_isIso_of_mono φ).1
+        (skeletonSystem C L (n + 1 + 1)) n (n + 1) rfl))
+    -- `(· :)` elaborates the coefficient isomorphism on its own: against the expected type, the
+    -- cohomology of the triple's inner pair, instance search does not find its `IsIso` instance.
+    (ShortComplex.isoMk (Iso.refl _) (asIso ((skeletonBasePair C n).directCohomologyCoefficientMap
+        (skeletonPairSubspaceSystemIso C L (n + 1)).hom n) :) (Iso.refl _)
+      ((Category.id_comp _).trans (directCohomologySkeletonBasePairRestrict_def C L n n))
+      ((directCohomologyCoefficientMap_hom_comp_directSkeletonBaseTripleδ C L n).trans
+        (Category.comp_id _).symm))
     ((skeletonBaseTriple C n).directCohomology_exact_inner _ n (n + 1) rfl)
 
 /-- The cellular coboundary out of degree `n` followed by the map
@@ -231,28 +230,16 @@ lemma directCellularCoboundary_comp_directCellularOpcyclesπ (n : ℕ) :
 cochains of degree `n + 1` vanishing in `Hⁿ⁺¹(Xⁿ⁺¹, X⁻¹; L)` are the images of the connecting
 morphism. -/
 lemma skeletonBaseTriple_directCohomology_exact_outer (n : ℕ) :
-    (ShortComplex.mk _ _ (directSkeletonBaseTripleδ_comp_directCellularOpcyclesπ C L n)).Exact := by
-  let φ : ShortComplex.mk _ _
+    (ShortComplex.mk _ _ (directSkeletonBaseTripleδ_comp_directCellularOpcyclesπ C L n)).Exact :=
+  ShortComplex.exact_of_iso
+    (S₁ := ShortComplex.mk _ _
       ((skeletonBaseTriple C n).directCohomologyδ_comp_directCohomologyTotalToOuter
-        (skeletonSystem C L (n + 1 + 1)) n (n + 1) rfl) ⟶
-      ShortComplex.mk _ _ (directSkeletonBaseTripleδ_comp_directCellularOpcyclesπ C L n) :=
-    { τ₁ := (skeletonBasePair C n).directCohomologyCoefficientMap
-        (skeletonPairSubspaceSystemIso C L (n + 1)).hom n
-      τ₂ := 𝟙 _
-      τ₃ := 𝟙 _
-      comm₁₂ := by
-        dsimp only
-        unfold directSkeletonBaseTripleδ
-        exact (TopPair.directCohomologyCoefficientMap_hom_inv_id_assoc
-          (skeletonBasePair C n) (skeletonPairSubspaceSystemIso C L (n + 1)) n _).trans
-            (Category.comp_id _).symm
-      comm₂₃ := (Category.id_comp _).trans (Category.comp_id _).symm }
-  have : Epi φ.τ₁ := @IsIso.epi_of_iso _ _ _ _ _
-    (@TopPair.isIso_directCohomologyCoefficientMap _ _ (skeletonBasePair C n) _ _
-      (skeletonPairSubspaceSystemIso C L (n + 1)).hom (Iso.isIso_hom _) n)
-  have : IsIso φ.τ₂ := inferInstanceAs (IsIso (𝟙 _))
-  have : Mono φ.τ₃ := inferInstanceAs (Mono (𝟙 _))
-  exact (ShortComplex.exact_iff_of_epi_of_isIso_of_mono φ).1
+        (skeletonSystem C L (n + 1 + 1)) n (n + 1) rfl))
+    (ShortComplex.isoMk (asIso ((skeletonBasePair C n).directCohomologyCoefficientMap
+        (skeletonPairSubspaceSystemIso C L (n + 1)).hom n)) (Iso.refl _) (Iso.refl _)
+      ((directCohomologyCoefficientMap_hom_comp_directSkeletonBaseTripleδ C L n).trans
+        (Category.comp_id _).symm)
+      ((Category.id_comp _).trans (Category.comp_id _).symm))
     ((skeletonBaseTriple C n).directCohomology_exact_outer _ n (n + 1) rfl)
 
 end TauCeti

@@ -309,14 +309,6 @@ lemma directCohomologyCoefficientMap_inv_hom_id (e : L ≅ K) (n : ℕ) :
     P.directCohomologyCoefficientMap e.inv n ≫ P.directCohomologyCoefficientMap e.hom n = 𝟙 _ := by
   rw [← directCohomologyCoefficientMap_comp, e.inv_hom_id, directCohomologyCoefficientMap_id]
 
-/-- An isomorphism of local coefficient systems induces isomorphisms on relative cohomology. -/
-instance isIso_directCohomologyCoefficientMap (η : L ⟶ K) [IsIso η] (n : ℕ) :
-    IsIso (P.directCohomologyCoefficientMap η n) :=
-  ⟨P.directCohomologyCoefficientMap (inv η) n, by
-    rw [← directCohomologyCoefficientMap_comp, IsIso.hom_inv_id, directCohomologyCoefficientMap_id],
-    by rw [← directCohomologyCoefficientMap_comp, IsIso.inv_hom_id,
-      directCohomologyCoefficientMap_id]⟩
-
 /-- The map from relative to absolute cohomology is natural in the local coefficient system. -/
 @[reassoc]
 lemma directCohomologyπ_naturality_coefficient (η : L ⟶ K) (n : ℕ) :
