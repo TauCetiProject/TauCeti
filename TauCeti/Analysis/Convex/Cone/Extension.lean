@@ -10,7 +10,7 @@ public import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Basic
 public import Mathlib.Topology.Instances.Real.Lemmas
 
 /-!
-# Hahn–Banach for sublinear functions: attaining, splitting, factoring through a linear map
+# Hahn–Banach for sublinear functions and a sandwich theorem for positive relations
 
 For a sublinear function `N : E → ℝ` on a real vector space and a vector `v`, some linear
 functional bounded above by `N` agrees with `N` at `v`. This is Mathlib's
@@ -48,8 +48,9 @@ equality `∑ aᵢ xᵢ = ∑ bⱼ yⱼ` with nonnegative coefficients respects 
   `h ∘ A` with `h ≤ N`.
 * `TauCeti.exists_linearMap_sandwich_iff`: a linear functional between prescribed lower values on
   one family and upper values on another exists iff positive relations respect the values.
-* `TauCeti.exists_finsupp_sub_of_mem_span`: the span of a family is the set of differences of
-  nonnegative combinations, which gives the spanning hypothesis of the sandwich theorem.
+* `TauCeti.exists_finsupp_sub_of_mem_span`: every vector in the span of a family is a difference
+  of two nonnegative combinations of it, which gives the spanning hypothesis of the sandwich
+  theorem.
 
 ## References
 
