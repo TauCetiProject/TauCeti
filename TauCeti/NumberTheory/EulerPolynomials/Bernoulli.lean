@@ -37,9 +37,9 @@ midpoint value of the Bernoulli polynomials, gives `Eₙ(0)` through the Bernoul
   Functions*, Cambridge University Press, 2010, 24.4.19, 24.4.23 and 24.4.26, p. 590.
 * S. Roman, *The Umbral Calculus*, Academic Press, 1984, §4.2.3, p. 105.
 * B. Braams, `lean-COMB` (<https://github.com/bjbraams/lean-COMB>), `COMB/Euler/Bernoulli.lean`:
-  the statements of `euler_eq_bernoulli` and `euler_eval_zero`, the proof of the former through
-  the uniqueness of the Euler difference equation and the proof of the latter are adapted from
-  there.
+  the statements of `euler_eq_bernoulli` and `euler_eval_zero` and the proof of the latter are
+  adapted from there. Here `euler_eq_bernoulli` is derived from `euler_comp_mul_of_even` at
+  `m = 2`.
 -/
 
 public section
@@ -56,30 +56,27 @@ theorem euler_comp_mul_of_even (n : ℕ) {m : ℕ} (hm : Even m) (hm0 : m ≠ 0)
         ∑ k ∈ range m, (-1) ^ k * (bernoulli (n + 1)).comp (X + C ((k : ℚ) / m)) := by
   have hm' : (m : ℚ) ≠ 0 := Nat.cast_ne_zero.2 hm0
   set Y : ℚ[X] := C (m : ℚ)⁻¹ * X with hY
-  -- `g k = B_{n+1}((X + k)/m)`.
-  set g : ℕ → ℚ[X] := fun k => (bernoulli (n + 1)).comp (Y + C ((k : ℚ) / m))
   have hYX : Y.comp (C (m : ℚ) * X) = X := by
-    rw [hY, mul_comp, C_comp, X_comp, ← mul_assoc, ← C_mul, inv_mul_cancel₀ hm', C_1, one_mul]
+    simp only [hY, mul_comp, C_comp, X_comp, ← mul_assoc, ← C_mul, inv_mul_cancel₀ hm', C_1,
+      one_mul]
   suffices h : (-C (2 * (m : ℚ) ^ n / (n + 1)) *
       ∑ k ∈ range m, (-1) ^ k * (bernoulli (n + 1)).comp (X + C ((k : ℚ) / m))).comp Y =
         euler n by
     rw [← h, comp_assoc, hYX, comp_X]
   refine eq_euler_of_comp_X_add_one_add ?_
-  have hshift (k : ℕ) : (g k).comp (X + 1) = g (k + 1) := by
-    simp only [g, hY, comp_assoc, add_comp, mul_comp, C_comp, X_comp, Nat.cast_succ,
-      div_eq_mul_inv, C_add, C_mul, C_1]
+  -- `B_{n+1}((X + k)/m)` composed with `X + 1` is `B_{n+1}((X + k + 1)/m)`.
+  have hshift (k : ℕ) : (bernoulli (n + 1)).comp (Y.comp (X + 1) + C ((k : ℚ) / m)) =
+      (bernoulli (n + 1)).comp (Y + C (((k + 1 : ℕ) : ℚ) / m)) := by
+    simp only [hY, mul_comp, C_comp, X_comp, Nat.cast_succ, div_eq_mul_inv, C_add, C_mul, C_1]
     congr 1
     ring
-  -- The alternating sum telescopes to `g 0 - g m = -(n + 1) Yⁿ`.
-  have htel : ∑ k ∈ range m, (-1) ^ k * (g (k + 1) + g k) = -((n + 1 : ℕ) • Y ^ n) := by
-    have h := sum_range_sub' (fun k => (-1) ^ k * g k) m
-    rw [hm.neg_one_pow, one_mul, pow_zero, one_mul] at h
-    have hg0 : g 0 = (bernoulli (n + 1)).comp Y := by
-      simp only [g, Nat.cast_zero, zero_div, C_0, add_zero]
-    have hgm : g m = (bernoulli (n + 1)).comp (1 + Y) := by
-      simp only [g, div_self hm', C_1]
-      rw [add_comm Y 1]
-    rw [hgm, bernoulli_comp_one_add, add_tsub_cancel_right, hg0, sub_add_cancel_left] at h
+  -- The alternating sum telescopes to `B_{n+1}(Y) - B_{n+1}(1 + Y) = -(n + 1) Yⁿ`.
+  have htel : ∑ k ∈ range m, (-1) ^ k * ((bernoulli (n + 1)).comp (Y + C (((k + 1 : ℕ) : ℚ) / m)) +
+      (bernoulli (n + 1)).comp (Y + C ((k : ℚ) / m))) = -((n + 1 : ℕ) • Y ^ n) := by
+    have h := sum_range_sub' (fun k => (-1) ^ k * (bernoulli (n + 1)).comp (Y + C ((k : ℚ) / m))) m
+    simp only [hm.neg_one_pow, pow_zero, one_mul, Nat.cast_zero, zero_div, C_0, add_zero,
+      div_self hm', C_1, add_comm Y 1, bernoulli_comp_one_add, add_tsub_cancel_right,
+      sub_add_cancel_left] at h
     rw [← h]
     refine sum_congr rfl fun k _ => ?_
     ring
@@ -88,14 +85,8 @@ theorem euler_comp_mul_of_even (n : ℕ) {m : ℕ} (hm : Even m) (hm0 : m ≠ 0)
     push_cast
     rw [inv_pow]
     field_simp
-  have hsum : ∑ k ∈ range m, ((-1) ^ k * (bernoulli (n + 1)).comp (X + C ((k : ℚ) / m))).comp Y =
-      ∑ k ∈ range m, (-1) ^ k * g k := by
-    refine sum_congr rfl fun k _ => ?_
-    rw [mul_comp, comp_assoc, add_comp, X_comp, C_comp, pow_comp, neg_comp, one_comp]
-  rw [mul_comp, neg_comp, C_comp, sum_comp, hsum, mul_comp, neg_comp, C_comp, sum_comp]
-  simp only [mul_comp, pow_comp, neg_comp, one_comp, hshift]
-  rw [← mul_add, ← sum_add_distrib]
-  simp only [← mul_add]
+  simp only [mul_comp, neg_comp, C_comp, sum_comp, comp_assoc, add_comp, X_comp, pow_comp,
+    one_comp, hshift, ← mul_add, ← sum_add_distrib]
   rw [htel, nsmul_eq_mul, hY, mul_pow, ← C_pow]
   linear_combination X ^ n * hc
 
