@@ -440,12 +440,6 @@ theorem exists_eventually_exists_floerOperator_eq_zero_preglueAffineEnd_of_cappe
     exact_mod_cast this
   have hS (z) (hz : z ∈ cappedDomain) (y : V) : cappedDomain ×ˢ univ ∈ 𝓝 (z, y) :=
     prod_mem_nhds (isOpen_cappedDomain.mem_nhds hz) univ_mem
-  -- The capped input-exchange datum is of class `C^(ℓ+1)` on the capped surface.
-  have hKℓ (w : ℂ) : ContDiffOn ℝ (ℓ + 1)
-      (uncurry fun z x ↦ cappedExchangePerturbation H L c (Complex.equivRealProdCLM.symm z) x w)
-      (cappedDomain ×ˢ univ) := fun z hz ↦
-    (contDiffAt_uncurry_cappedExchangePerturbation hH hHs hL c (mem_cappedDomain.1 hz.1) z.2
-      w).contDiffWithinAt
   -- Beyond the height `max R₁ 2` of the recentred output end, the recentred chart stays in the
   -- capped surface, where `u` solves the Floer equation, and the data are the translated
   -- pair-of-pants data.
@@ -473,8 +467,10 @@ theorem exists_eventually_exists_floerOperator_eq_zero_preglueAffineEnd_of_cappe
       ω hH ((hHs inf).of_le h2) hc₀ hc₁ hJe hJep
       (fun z hz y ↦ (hJℓ.contDiffAt (hS z hz y)).of_le hℓ') (le_max_right R₁ 2)
       (fun ζ hζ ↦ hJeq ζ ((le_max_left R₁ 2).trans hζ))
-      (fun z hz y ↦ ((hKℓ 1).contDiffAt (hS z hz y)).of_le h2)
-      (fun z hz y ↦ ((hKℓ Complex.I).contDiffAt (hS z hz y)).of_le h2) hK hx hxp (hu.of_le hℓ')
+      (fun z hz y ↦ (contDiffAt_uncurry_cappedExchangePerturbation hH hHs hL c
+        (mem_cappedDomain.1 hz) y 1).of_le h2)
+      (fun z hz y ↦ (contDiffAt_uncurry_cappedExchangePerturbation hH hHs hL c
+        (mem_cappedDomain.1 hz) y Complex.I).of_le h2) hK hx hxp (hu.of_le hℓ')
       (fun ζ hζ ↦ (ω.floerOperator_eq_zero_iff J _ _ u _).1 (huF _ (hmem hζ))) (hv.of_le hℓ')
       hvp hvF hvBv hκ hux hdux hvx hdvx hM hp.le hpt hQu hQv
   exact exists_eventually_exists_floerOperator_eq_zero_preglueAffineEnd_of_cappedDomain ω hℓ hH
