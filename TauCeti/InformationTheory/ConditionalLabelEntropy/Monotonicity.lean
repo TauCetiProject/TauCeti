@@ -68,6 +68,22 @@ theorem conditionalLabelEntropy_anti (ha : Measurable a) (hb : Measurable b)
 variable [MeasurableSpace R] [StandardBorelSpace R] [Nonempty R]
 
 omit [MeasurableEq Y] in
+/-- Two observed labels give the same conditional entropy if their atoms agree
+almost everywhere under almost every conditional measure. -/
+theorem conditionalLabelEntropy_congr_left_of_ae {μ : Measure X} [IsFiniteMeasure μ]
+    [Nonempty X] (ha : Measurable a) (hb : Measurable b) (hd : Measurable d)
+    (h : ∀ᵐ x ∂μ, ∀ᵐ y ∂conditionalMeasure μ a x, b y = b x ↔ d y = d x) :
+    conditionalLabelEntropy μ b a = conditionalLabelEntropy μ d a := by
+  rw [conditionalLabelEntropy_eq_lintegral_mass ha hb,
+    conditionalLabelEntropy_eq_lintegral_mass ha hd]
+  apply lintegral_congr_ae
+  filter_upwards [h] with x hx
+  apply congrArg atomInformation
+  rw [conditionalMass_def, conditionalMass_def]
+  apply measure_congr
+  simpa only [eventuallyEqSet_iff, mem_preimage, mem_singleton_iff] using hx
+
+omit [MeasurableEq Y] in
 /-- Observed atoms that agree on a set of full measure have equal information. -/
 theorem conditionalLabelEntropy_congr_left {μ : Measure X} [IsFiniteMeasure μ]
     (ha : Measurable a)
@@ -76,13 +92,8 @@ theorem conditionalLabelEntropy_congr_left {μ : Measure X} [IsFiniteMeasure μ]
     conditionalLabelEntropy μ b a = conditionalLabelEntropy μ d a := by
   rcases isEmpty_or_nonempty X with hX | hX
   · simp
-  rw [conditionalLabelEntropy_eq_lintegral_mass ha hb,
-    conditionalLabelEntropy_eq_lintegral_mass ha hd]
-  apply lintegral_congr_ae
+  apply conditionalLabelEntropy_congr_left_of_ae ha hb hd
   filter_upwards [hs, ae_ae_conditionalMeasure_of_ae ha hs] with x hx hys
-  apply congrArg atomInformation
-  rw [conditionalMass_def, conditionalMass_def]
-  apply measure_congr
   filter_upwards [hys] with y hy using h x hx y hy
 
 /-- Conditional entropy is unchanged when both partitions agree on a
