@@ -9,6 +9,8 @@ public import Mathlib.Topology.MetricSpace.Bounded
 public import Mathlib.MeasureTheory.Function.LpSeminorm.TriangleInequality
 public import TauCeti.MeasureTheory.Function.Lp.LIntegralRpow
 
+import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
+
 /-!
 # Fréchet radii and barycenters
 
@@ -22,12 +24,18 @@ Fréchet barycenter is required to have finite radius and to minimize it globall
 clause prevents an identically infinite functional from making every point a barycenter. For a
 finite positive exponent, minimizing the radius is equivalent to minimizing its `p`-th power.
 For a finite weighted family of points, given as a finite weighted sum of Dirac masses, the power
-functional is the weighted sum of the powers of the distances to those points.
+functional is the weighted sum of the powers of the distances to those points. A pointwise
+inequality between powers of distances integrates to the same inequality between power functionals
+(`TauCeti.mul_frechetPower_add_le_of_forall`).
 
 For `1 ≤ p`, on a proper metric space, a probability law whose radius is finite somewhere has a
 nonempty compact set of Fréchet barycenters. The proof uses the reverse triangle inequality for
 radii: the sublevel through one finite-radius point is closed and bounded, hence compact, and
 contains every global minimizer.
+
+For a finite measure and a finite exponent `1 ≤ p`, a power functional that is finite at one point
+is finite everywhere, and its real value is continuous; this is what minimization arguments on
+spaces that are not proper use in place of compactness.
 
 At exponent `∞`, `TauCeti.chebyshevRadius` exposes the same functional as an essential supremum
 and `TauCeti.IsChebyshevCenter` gives its finite minimizers.
@@ -92,6 +100,45 @@ theorem frechetPower_sum_smul_dirac [OpensMeasurableSpace X] {ι R : Type*} [SMu
   simp only [frechetPower_def, lintegral_finsetSum_measure, lintegral_smul_measure,
     lintegral_dirac' _ hm]
 
+/-- Scaling the measure scales the Fréchet power functional. -/
+@[simp]
+theorem frechetPower_smul_measure {R : Type*} [SMul R ℝ≥0∞] [IsScalarTower R ℝ≥0∞ ℝ≥0∞]
+    (p : ℝ≥0∞) (c : R) (μ : Measure X) (x : X) :
+    frechetPower p (c • μ) x = c • frechetPower p μ x := by
+  simp only [frechetPower_def, lintegral_smul_measure]
+
+/-- The Fréchet power functional of the zero measure vanishes. -/
+@[simp]
+theorem frechetPower_zero_measure (p : ℝ≥0∞) (x : X) :
+    frechetPower p (0 : Measure X) x = 0 := by
+  simp [frechetPower_def]
+
+/-- A pointwise inequality between powers of distances, integrated against `μ`: it becomes the same
+inequality between Fréchet power functionals, the constant term picking up the total mass. -/
+theorem mul_frechetPower_add_le_of_forall [OpensMeasurableSpace X] {p : ℝ≥0∞} {μ : Measure X}
+    {a c α β : ℝ≥0∞} {m x y : X}
+    (h : ∀ w, a * edist m w ^ p.toReal + c ≤ α * edist x w ^ p.toReal + β * edist y w ^ p.toReal) :
+    a * frechetPower p μ m + c * μ univ ≤ α * frechetPower p μ x + β * frechetPower p μ y := by
+  have hmeas (z : X) : Measurable fun w ↦ edist z w ^ p.toReal :=
+    (continuous_const.edist continuous_id).measurable.pow_const _
+  simp only [frechetPower_def]
+  calc a * ∫⁻ w, edist m w ^ p.toReal ∂μ + c * μ univ
+      = ∫⁻ w, a * edist m w ^ p.toReal + c ∂μ := by
+        rw [lintegral_add_right _ measurable_const, lintegral_const,
+          lintegral_const_mul _ (hmeas m)]
+    _ ≤ ∫⁻ w, α * edist x w ^ p.toReal + β * edist y w ^ p.toReal ∂μ := lintegral_mono h
+    _ = α * ∫⁻ w, edist x w ^ p.toReal ∂μ + β * ∫⁻ w, edist y w ^ p.toReal ∂μ := by
+        rw [lintegral_add_left ((hmeas x).const_mul _), lintegral_const_mul _ (hmeas x),
+          lintegral_const_mul _ (hmeas y)]
+
+/-- For a finite positive exponent, the Fréchet power functional is infinite exactly where the
+Fréchet radius is. -/
+theorem frechetPower_eq_top_iff {p : ℝ≥0∞} (hp₀ : p ≠ 0) (hp_top : p ≠ ⊤) {x : X}
+    {μ : Measure X} (hx : AEMeasurable (fun y ↦ edist x y) μ) :
+    frechetPower p μ x = ⊤ ↔ frechetRadius p μ x = ⊤ := by
+  rw [← frechetRadius_rpow_eq_frechetPower hp₀ hp_top hx,
+    ENNReal.rpow_eq_top_iff_of_pos (ENNReal.toReal_pos hp₀ hp_top)]
+
 /-- A raw minimizer of the extended-valued Fréchet radius. If the radius is identically infinite,
 every point satisfies this predicate; use `TauCeti.IsFrechetBarycenter` when finiteness matters. -/
 def IsFrechetMinimizer (p : ℝ≥0∞) (μ : Measure X) (x : X) : Prop :=
@@ -136,6 +183,17 @@ theorem isFrechetBarycenter_iff_forall_frechetPower_le {p : ℝ≥0∞} (hp₀ :
   rw [← ENNReal.rpow_le_rpow_iff (ENNReal.toReal_pos hp₀ hp_top),
     frechetRadius_rpow_eq_frechetPower hp₀ hp_top (hm x),
     frechetRadius_rpow_eq_frechetPower hp₀ hp_top (hm z)]
+
+/-- At a finite positive exponent, a Fréchet barycenter is a point where the power functional is
+finite and minimal. -/
+theorem isFrechetBarycenter_iff_frechetPower_ne_top_and_forall_le [OpensMeasurableSpace X]
+    {p : ℝ≥0∞} (hp₀ : p ≠ 0) (hp_top : p ≠ ⊤) {μ : Measure X} {x : X} :
+    IsFrechetBarycenter p μ x ↔
+      frechetPower p μ x ≠ ⊤ ∧ ∀ z, frechetPower p μ x ≤ frechetPower p μ z := by
+  have hm (z : X) : AEMeasurable (fun y ↦ edist z y) μ :=
+    (continuous_const.edist continuous_id).measurable.aemeasurable
+  simp only [isFrechetBarycenter_iff_forall_frechetPower_le hp₀ hp_top hm,
+    ne_eq, frechetPower_eq_top_iff hp₀ hp_top (hm x)]
 
 /-! ### The essential-supremum endpoint -/
 
@@ -314,6 +372,61 @@ theorem isCompact_frechetBarycenters [ProperSpace Y] {x₀ : Y}
   exact isCompact_frechetRadius_sublevel hp μ h₀ _
 
 end Proper
+
+section FiniteMeasure
+
+variable {Y : Type u} [PseudoMetricSpace Y] [MeasurableSpace Y] [OpensMeasurableSpace Y]
+  {p : ℝ≥0∞} (hp : 1 ≤ p) (hp_top : p ≠ ⊤) (μ : Measure Y) [IsFiniteMeasure μ]
+
+include hp hp_top
+
+/-- The power functional of a nonzero finite measure is its total mass times the power of the
+Fréchet radius of its normalization. -/
+private theorem frechetPower_eq_mul_frechetRadius_rpow [NeZero μ] (x : Y) :
+    frechetPower p μ x = μ univ * frechetRadius p ((μ univ)⁻¹ • μ) x ^ p.toReal := by
+  have hp₀ : p ≠ 0 := (zero_lt_one.trans_le hp).ne'
+  rw [frechetRadius_rpow_eq_frechetPower hp₀ hp_top
+      (continuous_const.edist continuous_id).measurable.aemeasurable,
+    frechetPower_smul_measure, smul_eq_mul, ← mul_assoc,
+    ENNReal.mul_inv_cancel (NeZero.ne (μ univ)) (measure_ne_top μ univ), one_mul]
+
+/-- The power functional of a nonzero finite measure is finite exactly where the Fréchet radius of
+its normalization is. -/
+private theorem frechetPower_ne_top_iff_frechetRadius_ne_top [NeZero μ] (x : Y) :
+    frechetPower p μ x ≠ ⊤ ↔ frechetRadius p ((μ univ)⁻¹ • μ) x ≠ ⊤ := by
+  have hpos : 0 < p.toReal := ENNReal.toReal_pos (zero_lt_one.trans_le hp).ne' hp_top
+  rw [frechetPower_eq_mul_frechetRadius_rpow hp hp_top μ, ne_eq, ENNReal.mul_eq_top,
+    ENNReal.rpow_eq_top_iff_of_pos hpos]
+  simp [NeZero.ne (μ univ), measure_ne_top μ univ]
+
+/-- For a finite measure and a finite exponent `1 ≤ p`, if the Fréchet power functional is finite
+at one point, it is finite everywhere. -/
+theorem frechetPower_ne_top_of_ne_top {x₀ : Y} (h₀ : frechetPower p μ x₀ ≠ ⊤) (x : Y) :
+    frechetPower p μ x ≠ ⊤ := by
+  rcases eq_zero_or_neZero μ with rfl | hμ
+  · simp
+  rw [frechetPower_ne_top_iff_frechetRadius_ne_top hp hp_top μ] at h₀ ⊢
+  exact frechetRadius_ne_top_of_ne_top hp _ h₀ x
+
+/-- For a finite measure and a finite exponent `1 ≤ p`, if the Fréchet power functional is finite
+at one point, its real value is continuous. -/
+theorem continuous_toReal_frechetPower {x₀ : Y} (h₀ : frechetPower p μ x₀ ≠ ⊤) :
+    Continuous fun x ↦ (frechetPower p μ x).toReal := by
+  rcases eq_zero_or_neZero μ with rfl | hμ
+  · simpa using continuous_const
+  have hpos : 0 < p.toReal := ENNReal.toReal_pos (zero_lt_one.trans_le hp).ne' hp_top
+  have hR₀ := (frechetPower_ne_top_iff_frechetRadius_ne_top hp hp_top μ x₀).1 h₀
+  have hfun : (fun x ↦ (frechetPower p μ x).toReal) =
+      fun x ↦ (μ univ).toReal * (frechetRadius p ((μ univ)⁻¹ • μ) x).toReal ^ p.toReal :=
+    funext fun x ↦ by
+      rw [frechetPower_eq_mul_frechetRadius_rpow hp hp_top μ, ENNReal.toReal_mul,
+        ENNReal.toReal_rpow]
+  rw [hfun]
+  exact continuous_const.mul
+    ((lipschitzWith_one_toReal_frechetRadius hp _ hR₀).continuous.rpow_const
+      fun _ ↦ Or.inr hpos.le)
+
+end FiniteMeasure
 
 end TauCeti
 
