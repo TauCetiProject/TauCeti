@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.TensorProduct.Finiteness
-import Mathlib.Data.Fintype.Order
+import TauCeti.Algebra.Module.Submodule.Finite
 
 /-!
 # Tensor products and directed unions of submodules
@@ -42,11 +42,7 @@ theorem exists_subset_range_lTensor_subtype_of_directed [Nonempty ι] (P : ι �
     (hd : Directed (· ≤ ·) P) (hP : ⨆ i, P i = ⊤) (s : Set (A ⊗[R] M)) (hs : s.Finite) :
     ∃ i, s ⊆ LinearMap.range ((P i).subtype.lTensor A) := by
   obtain ⟨N, hN, hsN⟩ := exists_finite_submodule_right_of_setFinite s hs
-  obtain ⟨t, ht⟩ := Module.Finite.iff_fg.1 hN
-  choose f hf using fun x : t ↦
-    (Submodule.mem_iSup_of_directed P hd).1 (hP ▸ Submodule.mem_top (x := (x : M)))
-  obtain ⟨k, hk⟩ := hd.finite_le f
-  have hle : N ≤ P k := ht ▸ Submodule.span_le.2 fun x hx ↦ hk ⟨x, hx⟩ (hf ⟨x, hx⟩)
+  obtain ⟨k, hle⟩ := (Module.Finite.iff_fg.1 hN).exists_le_of_le_iSup hd (hP ▸ le_top)
   refine ⟨k, hsN.trans ?_⟩
   rw [← Submodule.subtype_comp_inclusion _ _ hle, LinearMap.lTensor_comp]
   exact LinearMap.range_comp_le_range _ _
