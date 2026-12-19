@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.CategoryTheory.MorphismProperty.LiftingProperty
 public import TauCeti.AlgebraicTopology.SimplicialSet.Discrete
 public import TauCeti.AlgebraicTopology.SimplicialSet.Join.Op
 public import TauCeti.AlgebraicTopology.SimplicialSet.Join.StdSimplex
@@ -83,8 +84,7 @@ simplicial set on these edges.
 * `SSet.coslice.forall_hasLiftingProperty_restrictionMap_iff_of_isPushout`: for maps `j : A ⟶ B`,
   `i : L ⟶ K` and `p : X ⟶ S`, the map `i` lifts against every relative coslice map for `j`
   exactly when the map `(A ⋆ K) ⨿_{A ⋆ L} (B ⋆ L) ⟶ B ⋆ K` from the pushout-join of `j` and `i`
-  lifts against `p`. It is deduced from the slice criterion
-  `SSet.slice.forall_hasLiftingProperty_restrictionMap_iff_of_isPushout` by passing to opposites.
+  lifts against `p`.
   Hence `j` lifts against every relative slice map for `i` exactly when `i` lifts against every
   relative coslice map for `j` (`SSet.slice.forall_hasLiftingProperty_restrictionMap_iff`).
 * `SSet.coslice.forall_hasLiftingProperty_map_id_iff`: the map `i` lifts against
@@ -608,6 +608,100 @@ theorem hasLiftingProperty_restrictionMap_iff_slice (i : L ⟶ K) (j : A ⟶ B) 
   (HasLiftingProperty.iff_of_arrow_iso_right i (opSliceRestrictionMapArrowIso j p τ).symm).trans
     (opEquivalence.toAdjunction.hasLiftingProperty_iff i _).symm
 
+private theorem liftsOver_op {U V : SSet.{u}} (i : L ⟶ K) (r : U ⟶ V)
+    (q : V ⟶ X.op) (v : K ⟶ X) :
+    (∀ ⦃a b⦄ (w : CommSq a i (opFunctor.map r) b),
+      b ≫ opFunctor.map q ≫ opFunctorCompOpFunctorIso.hom.app X = v → w.HasLift) ↔
+    ∀ ⦃a b⦄ (w : CommSq a (opFunctor.map i) r b), b ≫ q = opFunctor.map v → w.HasLift := by
+  let adj : opFunctor.{u} ⊣ opFunctor := opEquivalence.toAdjunction
+  have he (b : K.op ⟶ V) :
+      adj.homEquiv K V b ≫ opFunctor.map q ≫ opFunctorCompOpFunctorIso.hom.app X = v ↔
+        b ≫ q = opFunctor.map v := by
+    rw [← Category.assoc, ← adj.homEquiv_naturality_right,
+      ← (adj.homEquiv K X.op).injective.eq_iff, ← cancel_mono (opFunctorCompOpFunctorIso.hom.app X)]
+    have hn : opFunctor.map (opFunctor.map v) ≫ opFunctorCompOpFunctorIso.hom.app X =
+        opFunctorCompOpFunctorIso.hom.app K ≫ v := opFunctorCompOpFunctorIso.hom.naturality v
+    simp [Adjunction.homEquiv_unit, show adj.unit = opFunctorCompOpFunctorIso.inv from
+      opEquivalence.toAdjunction_unit, hn]
+  constructor
+  · intro H a b w hb
+    exact (w.right_adjoint_hasLift_iff adj).mp (H (w.right_adjoint adj) ((he b).2 hb))
+  · intro H a b w hb
+    apply (w.left_adjoint_hasLift_iff adj).mp
+    exact H (w.left_adjoint adj) ((he _).1 (by rwa [Equiv.apply_symm_apply]))
+
+private lemma opSliceIsoOfEq_hom_π (p : K ⟶ X) {p' : K.op ⟶ X.op}
+    (hp : p' = opFunctor.map p) :
+    (opSliceIsoOfEq p hp).hom ≫ π p =
+      opFunctor.map (slice.π p') ≫ opFunctorCompOpFunctorIso.hom.app X := by
+  subst p'
+  rw [opSliceIsoOfEq_rfl, Iso.symm_hom, opSliceIso_inv_comp_π]
+
+private theorem liftsOver_restrictionMap_iff (i : L ⟶ K) (j : A ⟶ B) (p : X ⟶ S)
+    (τ : B ⟶ X) (v : K ⟶ X) :
+    (∀ ⦃a b⦄ (w : CommSq a i (restrictionMap j p τ) b),
+      b ≫ pullback.fst _ _ ≫ π _ = v → w.HasLift) ↔
+    ∀ ⦃a b⦄ (w : CommSq a (opFunctor.map i)
+      (slice.restrictionMap (opFunctor.map j) (opFunctor.map p) (opFunctor.map τ)) b),
+      b ≫ pullback.fst _ _ ≫ slice.π _ = opFunctor.map v → w.HasLift := by
+  rw [CommSq.hasLift_iff_of_arrow_iso_right_over i (opSliceRestrictionMapArrowIso j p τ),
+    opSliceRestrictionMapArrowIso_hom_right_fst_assoc, opSliceIsoOfEq_hom_π]
+  simpa only [Functor.map_comp, Category.assoc] using
+    liftsOver_op i (slice.restrictionMap (opFunctor.map j) (opFunctor.map p) (opFunctor.map τ))
+      (pullback.fst _ _ ≫ slice.π _) v
+
+/-- The coslice test with fixed projection is the slice test on the opposite pushout.
+The projection to the second join factor becomes the projection to the first. -/
+theorem liftsOver_iff_of_isPushout {j : A ⟶ B} {i : L ⟶ K} {p : X ⟶ S}
+    {f : join A K ⟶ P} {g : join B L ⟶ P}
+    (h : IsPushout (join.map (𝟙 A) i) (join.map j (𝟙 L)) f g) {u : P ⟶ join B K}
+    (hf : f ≫ u = join.map j (𝟙 K)) (hg : g ≫ u = join.map (𝟙 B) i) (v : K ⟶ X) :
+    (∀ (τ : B ⟶ X) ⦃a b⦄ (w : CommSq a i (restrictionMap j p τ) b),
+      b ≫ pullback.fst _ _ ≫ π _ = v → w.HasLift) ↔
+    ∀ ⦃t d⦄ (w : CommSq t u p d), join.inr _ _ ≫ f ≫ t = v → w.HasLift := by
+  have h' : IsPushout (join.map (𝟙 L.op) (opFunctor.map j)) (join.map (opFunctor.map i) (𝟙 A.op))
+      ((join.opIso B L).inv ≫ opFunctor.map g) ((join.opIso A K).inv ≫ opFunctor.map f) :=
+    (h.map opFunctor).flip.of_iso (join.opIso A L) (join.opIso B L) (join.opIso A K) (Iso.refl _)
+      (by simp) (by simp) (by simp) (by simp)
+  let u' := opFunctor.map u ≫ (join.opIso B K).hom
+  have hg' : ((join.opIso B L).inv ≫ opFunctor.map g) ≫ u' =
+      join.map (opFunctor.map i) (𝟙 B.op) := by simp [u', ← Functor.map_comp_assoc, hg]
+  have hf' : ((join.opIso A K).inv ≫ opFunctor.map f) ≫ u' =
+      join.map (𝟙 K.op) (opFunctor.map j) := by simp [u', ← Functor.map_comp_assoc, hf]
+  have hp (t : P ⟶ X) :
+      join.inl K.op A.op ≫ ((join.opIso A K).inv ≫ opFunctor.map f) ≫ opFunctor.map t =
+        opFunctor.map (join.inr _ _ ≫ f ≫ t) := by
+    rw [← join.opFunctor_map_inr_comp_opIso_hom_assoc, Category.assoc, Iso.hom_inv_id_assoc,
+      Functor.map_comp, Functor.map_comp]
+  constructor
+  · intro H t d w he
+    have z : CommSq (opFunctor.map t) u' (opFunctor.map p)
+        ((join.opIso B K).inv ≫ opFunctor.map d) := ⟨by simp [u', ← Functor.map_comp, w.w]⟩
+    have : z.HasLift := by
+      refine slice.hasLift_of_hasLift_restrictionMap h' hg' hf' z fun τ ↦ ?_
+      rw [hp, he, ← opFunctor.map_preimage τ]
+      exact (liftsOver_restrictionMap_iff i j p _ v).1 (H _)
+    refine ⟨⟨⟨opFunctor.preimage ((join.opIso B K).hom ≫ z.lift), ?_, ?_⟩⟩⟩
+    · apply opFunctor.map_injective
+      rw [Functor.map_comp, Functor.map_preimage, ← Category.assoc, z.fac_left]
+    · apply opFunctor.map_injective
+      simp [z.fac_right]
+  · intro H τ
+    apply (liftsOver_restrictionMap_iff i j p τ v).2
+    intro a b w hb
+    refine slice.hasLift_restrictionMap_of_isPushout h' hg' hf' w fun {t d} z _ he ↦ ?_
+    have y : CommSq (opFunctor.preimage t) u p
+        (opFunctor.preimage ((join.opIso B K).hom ≫ d)) := by
+      constructor
+      apply opFunctor.map_injective
+      simp [z.w, u']
+    have : y.HasLift := H y (by
+      apply opFunctor.map_injective
+      rw [← hp, Functor.map_preimage, he, hb])
+    exact ⟨⟨⟨(join.opIso B K).inv ≫ opFunctor.map y.lift,
+      by simp [u', ← Functor.map_comp, y.fac_left],
+      by simp [← Functor.map_comp, y.fac_right]⟩⟩⟩
+
 /-- **Lifting problems for relative coslices are extension problems along a pushout-join.** Let
 `j : A ⟶ B`, `i : L ⟶ K` and `p : X ⟶ S`, and let `u : P ⟶ B ⋆ K` be the map induced on a pushout
 `P` of `A ⋆ K ← A ⋆ L → B ⋆ L`. Then `i` lifts against every relative coslice map
@@ -684,6 +778,21 @@ lemma rlp_map_of_rlp_monomorphisms {X Y : SSet.{u}} (p : K ⟶ X) (f : X ⟶ Y)
 end coslice
 
 namespace slice
+
+/-- Test the slice restriction map at one diagram by coslice squares with prescribed
+projection to the source. -/
+theorem hasLiftingProperty_restrictionMap_of_coslice (j : A ⟶ B) (i : L ⟶ K)
+    (p : X ⟶ S) (σ : K ⟶ X)
+    (H : ∀ (τ : B ⟶ X) ⦃a b⦄ (sq : CommSq a i (coslice.restrictionMap j p τ) b),
+      b ≫ pullback.fst _ _ ≫ coslice.π _ = σ → sq.HasLift) :
+    HasLiftingProperty j (restrictionMap i p σ) := by
+  have h := IsPushout.of_hasPushout (join.map (𝟙 A) i) (join.map j (𝟙 L))
+  have hw : join.map (𝟙 A) i ≫ join.map j (𝟙 K) = join.map j (𝟙 L) ≫ join.map (𝟙 B) i := by
+    simp [← join.map_comp]
+  refine ⟨fun {a b} sq ↦ hasLift_restrictionMap_of_isPushout h (pushout.inl_desc _ _ hw)
+    (pushout.inr_desc _ _ hw) sq fun {t d} w he _ ↦ ?_⟩
+  exact (coslice.liftsOver_iff_of_isPushout h (pushout.inl_desc _ _ hw)
+    (pushout.inr_desc _ _ hw) σ).1 H w he
 
 /-- **Lifting problems for relative slices and relative coslices correspond.** For maps
 `j : A ⟶ B`, `i : L ⟶ K` and `p : X ⟶ S`, the map `j` lifts against every relative slice map

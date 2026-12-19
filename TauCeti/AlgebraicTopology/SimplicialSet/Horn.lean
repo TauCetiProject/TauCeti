@@ -336,4 +336,14 @@ theorem quasicategory_op_iff (X : SSet.{u}) :
 instance (X : SSet.{u}) [Quasicategory X] : Quasicategory X.op :=
   (quasicategory_op_iff X).2 inferInstance
 
+/-- The last one-dimensional horn is the target vertex of the interval. -/
+noncomputable def horn.oneIso : (Δ[0] : SSet.{u}) ≅ Λ[1, 1] :=
+  have h : (0 : Fin 2) ≠ 1 := by decide
+  letI := horn.isIso_ι_one.{u} 1 0 h
+  asIso (horn.ι 1 0 h)
+
+@[reassoc (attr := simp)]
+lemma horn.oneIso_hom_ι : horn.oneIso.{u}.hom ≫ Λ[1, 1].ι = stdSimplex.δ 0 :=
+  (horn.ι_ι 1 0 (by decide))
+
 end SSet

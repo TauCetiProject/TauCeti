@@ -11,6 +11,7 @@ public import TauCeti.AlgebraicTopology.SimplicialSet.Horn
 import Mathlib.AlgebraicTopology.SimplicialSet.AnodyneExtensions.RelativeCellComplex
 import Mathlib.AlgebraicTopology.SimplicialSet.HornColimits
 import Mathlib.AlgebraicTopology.SimplicialSet.Presentable
+import Mathlib.AlgebraicTopology.SimplicialSet.HornColimits
 
 /-!
 # Left and right fibrations, left and right anodyne extensions
@@ -277,6 +278,21 @@ lemma rightAnodyneExtensions_eq_llp_rlp :
 lemma leftAnodyneExtensions.horn_ι {n : ℕ} {i : Fin (n + 1)} (hn : i < Fin.last n) :
     leftAnodyneExtensions.{u} Λ[n, i].ι :=
   le_llp_rlp _ _ (horn_ι_mem_leftHornInclusions hn)
+
+/-- The inclusion of the initial vertex in the interval is left anodyne. -/
+lemma leftAnodyneExtensions.δ_one_one :
+    leftAnodyneExtensions (stdSimplex.{u}.δ (1 : Fin 2)) := by
+  have := horn.isIso_ι_one 0 1 (by decide)
+  rw [← horn.ι_ι 0 1 (by decide), leftAnodyneExtensions.cancel_left_of_respectsIso]
+  exact leftAnodyneExtensions.horn_ι (by decide)
+
+/-- The inclusion of the first edge into a triangle is left anodyne. -/
+lemma leftAnodyneExtensions.δ_two_two :
+    leftAnodyneExtensions (stdSimplex.{u}.δ (2 : Fin 3)) := by
+  rw [← horn.ι_ι 1 2 (by decide)]
+  exact leftAnodyneExtensions.comp_mem _ _
+    (leftAnodyneExtensions.of_isPushout horn₂₁.isPushout leftAnodyneExtensions.δ_one_one)
+    (leftAnodyneExtensions.horn_ι (by decide))
 
 lemma rightAnodyneExtensions.horn_ι {n : ℕ} {i : Fin (n + 1)} (h0 : 0 < i) :
     rightAnodyneExtensions.{u} Λ[n, i].ι :=

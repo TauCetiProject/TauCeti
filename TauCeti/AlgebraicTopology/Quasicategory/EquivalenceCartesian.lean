@@ -137,23 +137,21 @@ theorem IsCartesian.exists_lift_horn_last {S : SSet.{u}} {p : X ⟶ S} {f : Edge
   -- `(∂Δ[n] ⋆ Δ[1]) ∪ (Δ[n] ⋆ Λ[1, 1])`, so the extension problem is a lifting problem of
   -- `∂Δ[n] ⟶ Δ[n]` against the trivial fibration `X_{/f} ⟶ X_{/y} ×_{S_{/p y}} S_{/p f}`.
   -- The horn `Λ[1, 1]` is the target vertex `e` of `Δ[1]`.
-  let e : Δ[0] ⟶ (Λ[1, 1] : SSet.{u}) := horn.ι 1 0 (by decide)
-  let t := stdSimplex.isTerminalObj₀.{u}.from (Λ[1, 1] : SSet)
+  let e := horn.oneIso.{u}.hom
+  let t := horn.oneIso.{u}.inv
+  have he : e ≫ Λ[1, 1].ι = stdSimplex.δ 0 := horn.oneIso_hom_ι
   have hΛ : Λ[1, 1].ι = t ≫ stdSimplex.δ 0 := by
-    rw [horn_one_ι_eq_const, stdSimplex.δ_zero_eq_const, comp_const]
-  have hte : t ≫ e = 𝟙 _ := by
-    have := horn.isIso_ι_one (1 : Fin 2) 0 (by decide)
-    rw [stdSimplex.isTerminalObj₀.hom_ext t (inv e)]
-    exact IsIso.inv_hom_id e
-  have he : e ≫ Λ[1, 1].ι = stdSimplex.δ 0 := horn.ι_ι _ _ _
+    rw [← he]
+    exact (horn.oneIso.inv_hom_id_assoc _).symm
+  have hte : t ≫ e = 𝟙 _ := horn.oneIso.inv_hom_id
   have hpush := Subcomplex.unionJoin.isPushout ∂Δ[n] Λ[1, 1]
-  have hE : (join.unionJoinBoundaryHornOneOneIso.{u} n).hom ≫ Λ[n + 2, Fin.last (n + 2)].ι =
+  have hE : (join.unionJoinBoundaryHornLastIso.{u} n 0).hom ≫ Λ[n + 2, Fin.last (n + 2)].ι =
       (Subcomplex.unionJoin ∂Δ[n] Λ[1, 1]).ι ≫ (join.stdSimplexIso.{u} n 1).hom :=
-    join.unionJoinBoundaryHornOneOneIso_hom_ι n
+    join.unionJoinBoundaryHornLastIso_hom_ι n 0
   -- Read on the pushout-join, `σ₀` consists of maps `A : ∂Δ[n] ⋆ Δ[1] ⟶ X` and
   -- `B : Δ[n] ⋆ Δ[0] ⟶ X`, cones over the edge `f` and over its target, and `τ` is a map
   -- `C : Δ[n] ⋆ Δ[1] ⟶ S`, a cone over `p f`.
-  let φ := (join.unionJoinBoundaryHornOneOneIso n).hom ≫ σ₀
+  let φ := (join.unionJoinBoundaryHornLastIso n 0).hom ≫ σ₀
   let A := Subcomplex.unionJoin.ι₁ ∂Δ[n] Λ[1, 1] ≫ φ
   let B := join.map (𝟙 _) e ≫ Subcomplex.unionJoin.ι₂ ∂Δ[n] Λ[1, 1] ≫ φ
   let C := (join.stdSimplexIso n 1).hom ≫ τ
@@ -161,7 +159,7 @@ theorem IsCartesian.exists_lift_horn_last {S : SSet.{u}} {p : X ⟶ S} {f : Edge
     simp only [φ, C, Category.assoc, hτ]
     rw [← Category.assoc, hE, Category.assoc]
   have hA : join.inr _ _ ≫ A = yonedaEquiv.symm f.edge := by
-    rw [← hσ₀, ← join.yonedaEquiv_inr_comp_unionJoinBoundaryHornOneOneIso_hom,
+    rw [← hσ₀, ← join.yonedaEquiv_inr_comp_unionJoinBoundaryHornLastIso_hom_zero,
       ← yonedaEquiv_comp, Equiv.symm_apply_apply]
     simp [A, φ]
   have hι : join.inr (Δ[n] : SSet.{u}) _ ≫ Subcomplex.unionJoin.ι₂ ∂Δ[n] Λ[1, 1] =
@@ -170,12 +168,12 @@ theorem IsCartesian.exists_lift_horn_last {S : SSet.{u}} {p : X ⟶ S} {f : Edge
     simp
   have hB : join.inr _ _ ≫ B = stdSimplex.δ 0 ≫ yonedaEquiv.symm f.edge := by
     simp only [B, join.inr_map_assoc, reassoc_of% hι, ← hA, A]
-    rw [horn.ι_ι_assoc]
+    rw [reassoc_of% he]
   have hw : join.map (𝟙 _) (stdSimplex.δ 0) ≫ A = join.map ∂Δ[n].ι (𝟙 _) ≫ B := by
     simp only [A, B]
-    rw [← horn.ι_ι (n := 0) 1 0 (by decide), ← Category.id_comp (𝟙 (∂Δ[n] : SSet)),
+    rw [← he, ← Category.id_comp (𝟙 (∂Δ[n] : SSet)),
       join.map_comp_assoc, hpush.w_assoc]
-    simp only [← join.map_comp_assoc, Category.id_comp, Category.comp_id, e]
+    simp only [← join.map_comp_assoc, Category.id_comp, Category.comp_id]
   obtain ⟨L, hL₁, hL₂, hL₃⟩ := hf.exists_lift_join A B C hA hB hw
     (by simp only [A, Category.assoc, hφ, Subcomplex.unionJoin.ι₁_ι_assoc])
     (by simp only [B, Category.assoc, hφ, Subcomplex.unionJoin.ι₂_ι_assoc, ← he,
@@ -189,7 +187,7 @@ theorem IsCartesian.exists_lift_horn_last {S : SSet.{u}} {p : X ⟶ S} {f : Edge
       simp only [B]
       rw [← join.map_comp_assoc, Category.id_comp, hte, join.map_id, Category.id_comp]
   refine ⟨(join.stdSimplexIso n 1).inv ≫ L, ?_, ?_⟩
-  · rw [← join.unionJoinBoundaryHornOneOneIso_inv_ι_assoc, hL, Iso.inv_hom_id_assoc]
+  · rw [← join.unionJoinBoundaryHornLastIso_inv_ι_zero_assoc n, hL, Iso.inv_hom_id_assoc]
   · rw [Category.assoc, hL₃, Iso.inv_hom_id_assoc]
 
 /-- **An edge `f : x ⟶ y` of a quasicategory is an equivalence exactly when the restriction of
