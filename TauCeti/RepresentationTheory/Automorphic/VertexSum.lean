@@ -62,11 +62,11 @@ def arthurVertexSum : K :=
   haveI := fun x : 𝒱 ↦ Fintype.ofFinite (𝒜 x)
   ∑ x : 𝒱, ((dualVertexBasis x (h x)).arthurTheta μ ξ)⁻¹
 
-/-- The vertex sum as a finite sum over extreme points. -/
-theorem arthurVertexSum_def :
-    haveI := (finite_extremePoints_polyhedron (f := Dual.eval ℝ E ∘ v) (c := d)).fintype
-    haveI := fun x : 𝒱 ↦ Fintype.ofFinite (𝒜 x)
-    arthurVertexSum h μ ξ = ∑ x : 𝒱, ((dualVertexBasis x (h x)).arthurTheta μ ξ)⁻¹ := (rfl)
+/-- The vertex sum for arbitrary `Fintype` instances on the vertices and their active sets. -/
+theorem arthurVertexSum_def [Fintype 𝒱] [∀ x : 𝒱, Fintype (𝒜 x)] :
+    arthurVertexSum h μ ξ = ∑ x : 𝒱, ((dualVertexBasis x (h x)).arthurTheta μ ξ)⁻¹ := by
+  unfold arthurVertexSum
+  congr!
 
 /-- **Vanishing of the vertex sum.** If the recession cone has no direction strictly
 positive on all normals, the sum of reciprocal Arthur denominators is zero at every
@@ -141,7 +141,6 @@ theorem Module.Basis.arthurVertexSum_self [Fintype ι] (b : Basis ι ℝ E) {d :
   have hg (k) : a k = b (g k) := by
     rw [dualVertexBasis_apply]
     rcases k with ⟨i | i, _⟩ <;> rfl
-  let := Fintype.ofFinite (activeSet f d x)
   have hb : Function.Bijective g := by
     refine a.bijective_of_injective b fun i j he ↦ a.injective ?_
     rw [hg, hg, he]
