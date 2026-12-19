@@ -13,8 +13,9 @@ import TauCeti.Topology.Circle.Arc
 /-!
 # Topology of Pontryagin duals
 
-Multiplication and inversion of characters are pointwise, as recorded by
-`PontryaginDual.mul_apply` and `PontryaginDual.inv_apply`. The characters mapping a compact set
+Multiplication, inversion and natural powers of characters are pointwise: the dual carries
+Mathlib's `IsMulApply`, `IsInvApply` and `IsPowApply` instances, so the generic `mul_apply`,
+`inv_apply` and `pow_apply` lemmas apply to it. The characters mapping a compact set
 into an open subset of the circle form a subbasic open set of the dual
 (`PontryaginDual.isOpen_setOfPred_mapsTo`).
 
@@ -68,13 +69,11 @@ namespace PontryaginDual
 
 variable {A : Type*} [Monoid A] [TopologicalSpace A]
 
-/-- Multiplication of characters is pointwise. -/
-@[simp]
-theorem mul_apply (χ ψ : PontryaginDual A) (a : A) : (χ * ψ) a = χ a * ψ a := (rfl)
+instance : IsMulApply (PontryaginDual A) :=
+  inferInstanceAs (IsMulApply (A →ₜ* Circle))
 
-/-- Inversion of characters is pointwise. -/
-@[simp]
-theorem inv_apply (χ : PontryaginDual A) (a : A) : χ⁻¹ a = (χ a)⁻¹ := (rfl)
+instance : IsInvApply (PontryaginDual A) :=
+  inferInstanceAs (IsInvApply (A →ₜ* Circle))
 
 instance : IsPowApply ℕ (PontryaginDual A) :=
   inferInstanceAs (IsPowApply ℕ (A →ₜ* Circle))
