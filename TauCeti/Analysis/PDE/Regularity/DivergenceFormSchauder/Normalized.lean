@@ -74,6 +74,7 @@ rescaling of the coefficients and data, or is the case `f = 0` of another normal
 ## References
 
 * D. Gilbarg, N. S. Trudinger, *Elliptic Partial Differential Equations of Second Order*,
+  Theorem 8.32 (the interior `C^{1,α}` estimate) and
   Theorem 8.33 (the global `C^{1,α}` estimate).
 -/
 
