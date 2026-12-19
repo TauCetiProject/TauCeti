@@ -128,9 +128,8 @@ variable {q} in
 lemma coe_forget_app (A : (commAlgebras q : SSet) _⦋0⦌) :
     dsimp% ((forget q).app _ A).val =
       (functors.obj₀Equiv A).hom.app _ (FinPointed.mk 1).vertex := by
-  rw [forget_def, functors.evalColor, functorsOver.coe_evalVertex_app,
-    functorsOver.obj₀Equiv_apply_hom, functors.obj₀Equiv_apply_hom]
-  exact congrArg _ (fiber.coe_basePoint _ _)
+  rw [forget_def, functors.obj₀Equiv_apply_hom, ← functorsOver.obj₀Equiv_apply_hom]
+  exact functorsOver.coe_evalVertex_basePoint_app _ A
 
 /-- The forgetful functor restricts the uncurried universal family of commutative algebra objects
 to `{⟨1⟩}`. -/
@@ -138,10 +137,8 @@ to `{⟨1⟩}`. -/
 lemma forget_ι :
     forget q ≫ (fiber q _).ι =
       lift (const (FinPointed.mk 1).vertex) (𝟙 _) ≫
-        (ihomOver.homEquiv (commAlgebras q).ι).val := by
-  rw [forget_def, functors.evalColor, functorsOver.evalVertex_ι]
-  exact congrArg (fun v ↦ lift (const v) (𝟙 _) ≫ (ihomOver.homEquiv (commAlgebras q).ι).val)
-    (fiber.coe_basePoint _ _)
+        (ihomOver.homEquiv (commAlgebras q).ι).val :=
+  functorsOver.evalVertex_basePoint_ι _
 
 variable {O : SSet.{u}} (g : O ⟶ nerve FinPointed.{u})
 
@@ -234,8 +231,7 @@ lemma coe_forget_app (A : (assocAlgebras p : SSet) _⦋0⦌) :
     dsimp% ((forget p).app _ A).val =
       (functorsOver.obj₀Equiv A).hom.app (op ⦋0⦌) (nerveEquiv.symm (Assoc.mk 1)) := by
   rw [forget_def]
-  exact (functorsOver.coe_evalVertex_app (nerveEquiv.symm (Assoc.mk 1)) _ A).trans
-    (congrArg _ (fiber.coe_basePoint _ _))
+  exact functorsOver.coe_evalVertex_basePoint_app _ A
 
 /-- The forgetful functor restricts the uncurried universal family of associative algebra objects
 to `{⟨1⟩}`. -/
@@ -244,11 +240,7 @@ lemma forget_ι :
     forget p ≫ (fiber p _).ι =
       lift (const (nerveEquiv.symm (Assoc.mk 1) : (nerve Assoc.{u}) _⦋0⦌)) (𝟙 _) ≫
         (ihomOver.homEquiv (assocAlgebras p).ι).val :=
-  (functorsOver.evalVertex_ι.{u} (q := nerveMap Assoc.toFinPointed.{u}) (p := 𝟙 _) (p' := p)
-    (nerveEquiv.symm (Assoc.mk 1))
-    (fiber.basePoint (x := nerveEquiv.symm (Assoc.mk 1)) (𝟙 _) rfl)).trans
-    (congrArg (fun v ↦ lift (const v) (𝟙 _) ≫ (ihomOver.homEquiv (assocAlgebras p).ι).val)
-      (fiber.coe_basePoint _ _))
+  functorsOver.evalVertex_basePoint_ι _
 
 end assocAlgebras
 
@@ -311,9 +303,7 @@ lemma toAssocAlgebras_comp_forget_ι [CoCartesianFibration q] :
   rw [assocAlgebras.forget_ι_assoc, ← hv, forget_ι, comp_lift_assoc, comp_const, Category.comp_id,
     h, Category.assoc, ← Category.assoc (_ ◁ _), ← ihomOver.homEquiv_comp_coe,
     homEquiv_toAssocAlgebras_ι_coe_comp, lift_whiskerRight_assoc, const_comp, hv,
-    nerveMap_app_nerveEquiv_symm]
-  -- `Assoc.toFinPointed` sends the object `⟨1⟩` of `Assoc^⊗` to the object `⟨1⟩` of `Fin_*`.
-  rfl
+    nerveMap_app_nerveEquiv_symm, Assoc.toFinPointed_obj]
 
 end commAlgebras
 

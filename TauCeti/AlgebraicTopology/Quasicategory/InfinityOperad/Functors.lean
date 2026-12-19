@@ -245,6 +245,14 @@ section
 
 variable {p q r}
 
+/-- On vertices, evaluation at a color evaluates the map of `∞`-operads at that color:
+`SSet.InfinityOperad.functorsOver.coe_evalVertex_app` at `⟨1⟩`, through `functors.obj₀Equiv`. -/
+lemma coe_evalColor_app (x : (fiber p (FinPointed.mk 1).vertex : SSet) _⦋0⦌)
+    (f : (functors p q : SSet) _⦋0⦌) :
+    dsimp% ((evalColor p q x).app _ f).val = (obj₀Equiv f).hom.app _ x.val := by
+  rw [obj₀Equiv_apply_hom, ← functorsOver.obj₀Equiv_apply_hom]
+  exact functorsOver.coe_evalVertex_app _ x f
+
 /-- Evaluating a composite of maps of `∞`-operads at a color evaluates the second map at the
 value of the first. -/
 @[simp]
@@ -253,11 +261,7 @@ lemma evalColor_comp_app (x : (fiber p (FinPointed.mk 1).vertex : SSet) _⦋0⦌
     dsimp% (evalColor p r x).app _ ((comp p q r).app _ (f, g)) =
       (evalColor q r ((evalColor p q x).app _ f)).app _ g := by
   apply Subtype.ext
-  -- On vertices, evaluation is `SSet.InfinityOperad.functorsOver.coe_evalVertex_app`.
-  rw [functorsOver.coe_evalVertex_app, functorsOver.coe_evalVertex_app,
-    functorsOver.coe_evalVertex_app, functorsOver.obj₀Equiv_apply_hom,
-    functorsOver.obj₀Equiv_apply_hom, functorsOver.obj₀Equiv_apply_hom, ← obj₀Equiv_apply_hom,
-    ← obj₀Equiv_apply_hom, ← obj₀Equiv_apply_hom, obj₀Equiv_comp_app, Hom.comp_hom,
+  rw [coe_evalColor_app, coe_evalColor_app, coe_evalColor_app, obj₀Equiv_comp_app, Hom.comp_hom,
     NatTrans.comp_app, ConcreteCategory.comp_apply]
 
 end

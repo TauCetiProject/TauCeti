@@ -215,6 +215,22 @@ lemma coe_evalVertex_app (b : O _⦋0⦌) (x : (fiber p b : SSet) _⦋0⦌)
   -- The inclusion of the subcomplex sends a vertex to its underlying vertex.
   rfl
 
+/-- Evaluation at a vertex `x` of `O'^⊗`, seen as the base point of the fibre of `p` over `b`,
+restricts the uncurried universal family of algebras to `{x}`. -/
+@[reassoc]
+lemma evalVertex_basePoint_ι {b : O _⦋0⦌} {x : X _⦋0⦌} (hx : p.app _ x = b) :
+    evalVertex q p p' b (fiber.basePoint p hx) ≫ (fiber p' b).ι =
+      lift (const x) (𝟙 _) ≫ (ihomOver.homEquiv (functorsOver q p p').ι).val := by
+  rw [evalVertex_ι, fiber.coe_basePoint]
+
+/-- On vertices, evaluation at a vertex `x` of `O'^⊗`, seen as the base point of the fibre of `p`
+over `b`, evaluates the map of `∞`-operads at `x`. -/
+lemma coe_evalVertex_basePoint_app {b : O _⦋0⦌} {x : X _⦋0⦌} (hx : p.app _ x = b)
+    (f : (functorsOver q p p' : SSet) _⦋0⦌) :
+    dsimp% ((evalVertex q p p' b (fiber.basePoint p hx)).app _ f).val =
+      (obj₀Equiv f).hom.app _ x := by
+  rw [coe_evalVertex_app, fiber.coe_basePoint]
+
 /-- Evaluating the identity at a vertex gives that vertex. -/
 @[simp]
 lemma evalVertex_id_app (b : O _⦋0⦌) (x : (fiber p b : SSet) _⦋0⦌) (a : (𝟙_ SSet.{u}) _⦋0⦌) :
