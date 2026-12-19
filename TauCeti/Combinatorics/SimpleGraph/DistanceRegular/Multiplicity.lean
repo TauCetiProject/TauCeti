@@ -31,8 +31,8 @@ This is *Biggs's formula*. The proof here does not use the eigenmatrices of the 
 
 ## Main results
 
-* `SimpleGraph.IsDistanceRegular.vecMul_intersectionMatrix_sphereCount_mul`: if `T u = θ u`, then
-  `ℓ_j = k_j u_j` satisfies `ℓ T = θ ℓ`.
+* `SimpleGraph.IsDistanceRegular.sphereCount_mul_vecMul_intersectionMatrix_eq_smul`: if
+  `T u = θ u`, then `ℓ_j = k_j u_j` satisfies `ℓ T = θ ℓ`.
 * `SimpleGraph.IsDistanceRegular.distAdjMatrix_mulVec_eq_smul`: if `T u = θ u`, `u_0 = 1` and
   `A w = θ w`, then `A_j w = k_j u_j w`.
 * `SimpleGraph.IsDistanceRegular.count_adjSpectrum`: **Biggs's formula**
@@ -60,7 +60,7 @@ include hG
 
 /-- If `T u = θ u` for the intersection matrix `T`, then `ℓ_j = k_j u_j` satisfies `ℓ T = θ ℓ`:
 weighting by the sphere sizes turns right eigenvectors of `T` into left ones. -/
-theorem vecMul_intersectionMatrix_sphereCount_mul [NonAssocSemiring R]
+theorem sphereCount_mul_vecMul_intersectionMatrix_eq_smul [NonAssocSemiring R]
     {u : Fin (G.diam + 1) → R} {θ : R} (hu : G.intersectionMatrix R *ᵥ u = θ • u) :
     (fun j : Fin (G.diam + 1) ↦ (G.sphereCount j : R) * u j) ᵥ* G.intersectionMatrix R =
       θ • fun j : Fin (G.diam + 1) ↦ (G.sphereCount j : R) * u j := by
@@ -90,7 +90,7 @@ theorem distAdjMatrix_mulVec_eq_smul [CommRing R] [NoZeroDivisors R] [CharZero R
     rw [Pi.sub_apply, Pi.zero_apply, sub_eq_zero, Pi.smul_apply, smul_eq_mul] at this
     rw [this, Pi.smul_apply, smul_eq_mul, mul_comm]
   · rw [sub_vecMul, smul_vecMul, hG.vecMul_intersectionMatrix_eq_smul hw x,
-      hG.vecMul_intersectionMatrix_sphereCount_mul hu, smul_sub, smul_comm]
+      hG.sphereCount_mul_vecMul_intersectionMatrix_eq_smul hu, smul_sub, smul_comm]
   · classical
     simp [hG.connected.preconnected.distAdjMatrix_zero, hG.sphereCount_zero, hu0]
 
