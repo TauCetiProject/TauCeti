@@ -10,6 +10,7 @@ public import Mathlib.Algebra.Category.CommAlgCat.Basic
 public import Mathlib.GroupTheory.FreeGroup.Basic
 public import Mathlib.Algebra.MvPolynomial.Eval
 public import Mathlib.RingTheory.Ideal.Quotient.Operations
+import TauCeti.RingTheory.Ideal.Maps
 
 /-!
 # Invariant functions and word relations
@@ -179,16 +180,6 @@ theorem ι_comp_eq (γ : Fin n → Γ) (g : Fin m → Fin n) (f : invariants N �
   simpa [Function.comp_def] using ι_freeGroupLift_comp_eq N φ hφ (q := q) γ (FreeGroup.of ∘ g) f h
     (by intro R x _; simpa [Function.comp_def] using pull R x)
 
-/-- A ring homomorphism with `f a = f b` has `f (a - b) = 0`, also if the target has no negation. -/
-private theorem map_sub_eq_zero_of_eq {F R S : Type*} [Ring R] [Semiring S] [FunLike F R S]
-    [RingHomClass F R S] (f : F) {a b : R} (h : f a = f b) : f (a - b) = 0 := by
-  have h1 : f (a - b) + f b = f a := by rw [← map_add, sub_add_cancel]
-  have h2 : f b + f (-b) = 0 := by rw [← map_add, add_neg_cancel, map_zero]
-  calc f (a - b) = f (a - b) + (f b + f (-b)) := by rw [h2, add_zero]
-    _ = (f (a - b) + f b) + f (-b) := (add_assoc _ _ _).symm
-    _ = f b + f (-b) := by rw [h1, h]
-    _ = 0 := h2
-
 /-- The evaluation of the polynomial variables kills all algebra and word relations. -/
 private theorem span_relation_le_ker {B : Type*} [CommSemiring B] [Algebra k B]
     (F : ∀ {n}, (Fin n → Γ) → invariants N φ hφ n →ₐ[k] B)
@@ -199,13 +190,13 @@ private theorem span_relation_le_ker {B : Type*} [CommSemiring B] [Algebra k B]
     Ideal.span {p | Relation N φ hφ q p} ≤
       RingHom.ker (aeval (R := k) fun p : Generator N φ hφ Γ => F p.2.1 p.2.2).toRingHom := by
   refine Ideal.span_le.mpr fun p hp => ?_
-  rw [SetLike.mem_coe, RingHom.mem_ker]
+  rw [SetLike.mem_coe]
   cases hp with
-  | scalar γ a => exact map_sub_eq_zero_of_eq _ (by simp)
-  | add γ f h => exact map_sub_eq_zero_of_eq _ (by simp)
-  | mul γ f h => exact map_sub_eq_zero_of_eq _ (by simp)
+  | scalar γ a => exact (RingHom.sub_mem_ker_iff_eq _).mpr (by simp)
+  | add γ f h => exact (RingHom.sub_mem_ker_iff_eq _).mpr (by simp)
+  | mul γ f h => exact (RingHom.sub_mem_ker_iff_eq _).mpr (by simp)
   | word γ t f h pull =>
-    exact map_sub_eq_zero_of_eq _ (by
+    exact (RingHom.sub_mem_ker_iff_eq _).mpr (by
       simpa only [AlgHom.toRingHom_eq_coe, RingHom.coe_coe, aeval_X] using compat γ t f h pull)
 
 /-- A compatible family of algebra homomorphisms induces an algebra homomorphism. -/
