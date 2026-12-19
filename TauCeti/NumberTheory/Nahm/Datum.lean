@@ -125,8 +125,7 @@ theorem quadraticExponent_smul_add [NeZero (2 : K)] {A : Matrix ι ι K} (hA : A
       c ^ 2 * quadraticExponent A (c⁻¹ • (A *ᵥ y + B)) 0 x + quadraticExponent A B C y := by
   rcases eq_or_ne c 0 with rfl | hc
   · simp
-  have h₁ : y ⬝ᵥ A *ᵥ x = x ⬝ᵥ A *ᵥ y := by
-    rw [dotProduct_mulVec, ← mulVec_transpose, hA.eq, dotProduct_comm]
+  have h₁ : y ⬝ᵥ A *ᵥ x = x ⬝ᵥ A *ᵥ y := hA.dotProduct_mulVec_comm
   have h₂ : A *ᵥ y ⬝ᵥ x = x ⬝ᵥ A *ᵥ y := dotProduct_comm _ _
   have h2 : (2 : K) ≠ 0 := NeZero.ne 2
   simp only [quadraticExponent_def, mulVec_add, mulVec_smul, dotProduct_add, add_dotProduct,

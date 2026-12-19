@@ -5,15 +5,18 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.NahmSeries.ResidueMajorant
-import Mathlib.Analysis.SpecialFunctions.Pow.Real
+public import TauCeti.NumberTheory.NahmSeries.AnalyticSum.ResidueMajorant
+import Mathlib.Analysis.SpecialFunctions.Log.Basic
 import Mathlib.Data.Matrix.Mul
 
 /-!
-# The residue majorant for `A = 2`, `B = 1`, `C = 11/60` and `m = 2`
+# Ingredients of the residue split for `A = 2`, `B = 1`, `C = 11/60` and `m = 2`
 
-The two residue classes modulo `2` give the linear parts `1/2` and `3/2`, and the values
-`Q(0) = 11/60` and `Q(1) = 131/60` of the quadratic exponent.
+The split `TauCeti.ofReal_residueMajorant` of the residue majorant uses the linear part and the
+value of the quadratic exponent on each residue class. For this datum, the two classes modulo `2`
+have the linear parts `1/2` and `3/2` and the values `Q(0) = 11/60` and `Q(1) = 131/60`.
+
+A last example evaluates the majorant in rank zero: for `C = 7` and `t = log 2` it is `1/128`.
 
 ## Main results
 
@@ -49,8 +52,9 @@ theorem quadraticExponent_two_one :
 /-- In rank zero with `C = 7` and `t = log 2` the majorant is `1/128` for every `m`. -/
 example (D : NahmDatum ℝ (Fin 0)) (hC : D.C = 7) (m : ℕ) :
     residueMajorant D m (Real.log 2) = 1 / 128 := by
-  rw [residueMajorant_of_isEmpty, hC, mul_comm, mul_neg, Real.exp_neg, mul_comm,
-    ← Real.rpow_def_of_pos two_pos]
-  norm_num
+  rw [residueMajorant_of_isEmpty, hC, show -Real.log 2 * 7 = Real.log (1 / 128) by
+    rw [show (1 / 128 : ℝ) = (2 ^ 7)⁻¹ by norm_num, Real.log_inv, Real.log_pow]
+    push_cast
+    ring, Real.exp_log (by norm_num)]
 
 end TauCeti.Examples
