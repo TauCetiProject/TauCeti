@@ -23,11 +23,6 @@ the adelic character of the Weil data. For integer weights `wt` and the coordina
 weight: if `x g x⁻¹` agrees in the columns of positive weight with a matrix `C` that is the
 identity at the entries `(i, l)` with `wt i ≤ min 0 (wt l)`, then `det a = det C`.
 
-## Main definitions
-
-* `TauCeti.FramedHermitianSpace.rationalCoords`: the rational coordinates `g ↦ x g x⁻¹`, a monoid
-  homomorphism.
-
 ## Main results
 
 * `TauCeti.IsotropicSplitting.smul_kVec_of_k_eq_submatrix_one`,
@@ -61,45 +56,6 @@ namespace TauCeti
 
 open ReproducingModel WeilData GlobalNumberFields
 
-namespace FramedHermitianSpace
-
-variable {E : Type} [Field E] [NumberField E] [IsCMField E] {n : Type*} [Fintype n]
-  [DecidableEq n] {s : n → ℤˣ}
-
-/-- The **rational coordinates** `g ↦ x g x⁻¹` of `G(s)`, at the infinite and at the finite
-places, a monoid homomorphism. -/
-def rationalCoords (V : FramedHermitianSpace E s) :
-    adelicUnitaryGroup E s →* Matrix n n (InfiniteAdeleRing E) × Matrix n n 𝔸ᶠ[E] where
-  toFun g :=
-    ((V.frame.1 : Matrix n n _) *
-        ((g : GL n (InfiniteAdeleRing E) × GL n 𝔸ᶠ[E]).1 : Matrix n n _) *
-          (V.frame.1 : Matrix n n _)⁻¹,
-      (V.frame.2 : Matrix n n _) *
-        ((g : GL n (InfiniteAdeleRing E) × GL n 𝔸ᶠ[E]).2 : Matrix n n _) *
-          (V.frame.2 : Matrix n n _)⁻¹)
-  map_one' := by ext1 <;> simp [mul_nonsing_inv _ (isUnits_det_units _)]
-  map_mul' g h := by
-    -- `x (g h) x⁻¹ = (x g x⁻¹) (x h x⁻¹)` in each component.
-    ext1 <;> simp [Matrix.mul_assoc, nonsing_inv_mul_cancel_left _ _ (isUnits_det_units _)]
-
-/-- The rational coordinates of `g` at the infinite places are `x_∞ g_∞ x_∞⁻¹`. -/
-theorem rationalCoords_fst (V : FramedHermitianSpace E s) (g : adelicUnitaryGroup E s) :
-    (V.rationalCoords g).1 = (V.frame.1 : Matrix n n _) *
-      ((g : GL n (InfiniteAdeleRing E) × GL n 𝔸ᶠ[E]).1 : Matrix n n _) *
-        (V.frame.1 : Matrix n n _)⁻¹ :=
-  -- This is the definition.
-  (rfl)
-
-/-- The rational coordinates of `g` at the finite places are `x_f g_f x_f⁻¹`. -/
-theorem rationalCoords_snd (V : FramedHermitianSpace E s) (g : adelicUnitaryGroup E s) :
-    (V.rationalCoords g).2 = (V.frame.2 : Matrix n n _) *
-      ((g : GL n (InfiniteAdeleRing E) × GL n 𝔸ᶠ[E]).2 : Matrix n n _) *
-        (V.frame.2 : Matrix n n _)⁻¹ :=
-  -- This is the definition.
-  (rfl)
-
-end FramedHermitianSpace
-
 namespace IsotropicSplitting
 
 variable {E : Type} [Field E] [NumberField E] [IsCMField E] {n n₀ : Type*} [Fintype n]
@@ -120,6 +76,8 @@ theorem smul_kVec_of_k_eq_submatrix_one
       ((V.rationalCoords g).1.submatrix Subtype.val Subtype.val,
         (V.rationalCoords g).2.submatrix Subtype.val Subtype.val) v) := by
   -- In each component, `G (x⁻¹ K) = (x⁻¹ K) (x G x⁻¹)₊` (`mul_inv_mul_submatrix_one_subtype`).
+  simp only [FramedHermitianSpace.rationalCoords_fst, FramedHermitianSpace.rationalCoords_snd]
+    at h_tri
   simp only [adelicUnitaryGroup.smul_eq_mulVec, kVec_apply, Prod.adelicMulVec_apply,
     FramedHermitianSpace.rationalCoords_fst, FramedHermitianSpace.rationalCoords_snd,
     infiniteSplitting_k, finiteSplitting_k, hD, ← submatrix_map,
@@ -150,6 +108,8 @@ theorem smul_coreVec_of_k_eq_submatrix_one
       (((V.rationalCoords g).2 * D.ι.map (algebraMap E 𝔸ᶠ[E]) -
         D.ι.map (algebraMap E _) * (V₀.rationalCoords g₀).2).submatrix Subtype.val id *
           (V₀.frame.2 : Matrix n₀ n₀ _))) w, ?_⟩
+  simp only [FramedHermitianSpace.rationalCoords_fst, FramedHermitianSpace.rationalCoords_snd]
+    at h_core
   simp only [adelicUnitaryGroup.smul_eq_mulVec, coreVec_apply, kVec_apply, Prod.adelicMulVec_apply,
     FramedHermitianSpace.rationalCoords_fst, FramedHermitianSpace.rationalCoords_snd,
     infiniteSplitting_ι, finiteSplitting_ι, infiniteSplitting_k, finiteSplitting_k, hD,

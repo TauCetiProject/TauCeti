@@ -80,9 +80,9 @@ theorem mul_submatrix_one_subtype {M : Matrix n n R}
       (1 : Matrix n n R).submatrix id (Subtype.val : {i // p i} → n) *
         M.submatrix Subtype.val Subtype.val := by
   ext i l
-  have h_left : (M * (1 : Matrix n n R).submatrix id Subtype.val) i l = M i l := by
-    simp [Matrix.mul_apply, Matrix.one_apply]
-  rw [h_left, submatrix_one_subtype_mul_apply]
+  -- `M K` is the submatrix of `M` on the columns in `p`, by Mathlib's `mul_submatrix_one`.
+  refine (congrFun (congrFun (mul_submatrix_one (Equiv.refl n) Subtype.val M) i) l).trans ?_
+  rw [submatrix_one_subtype_mul_apply]
   split_ifs with hi
   · -- The value of `⟨i, hi⟩ : {i // p i}` is `i`.
     rfl
