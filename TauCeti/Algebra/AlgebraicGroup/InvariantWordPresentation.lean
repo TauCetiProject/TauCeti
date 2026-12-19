@@ -21,8 +21,10 @@ generators and relations. A generator is a tuple `γ : Fin n → Γ` with a natu
 that a generator is a `k`-algebra homomorphism in `f`, and that substitution of words in the
 tuple agrees with substitution in the function, on the component of `(N ⋊ Q)ⁿ` given by `q ∘ γ`.
 
-This is the form of the algebra of excursion operators of V. Lafforgue that Fargues and Scholze use:
-a homomorphism out of it is a compatible family of homomorphisms on invariant functions.
+This is a presentation by invariant functions on points. It is meant to model the algebra of
+excursion operators of V. Lafforgue that Fargues and Scholze use. This file does not prove the
+identification with that algebra. A homomorphism out of the presentation is a compatible family of
+homomorphisms on invariant functions.
 
 ## Main results
 
@@ -31,11 +33,11 @@ a homomorphism out of it is a compatible family of homomorphisms on invariant fu
 * `TauCeti.InvariantWordAlgebra.mem_invariants`: the two conditions on an invariant function.
 * `TauCeti.InvariantWordAlgebra.Generator`: the polynomial variable index type.
 * `TauCeti.InvariantWordAlgebra.Relation`: the algebra and word relations.
-* `TauCeti.InvariantWordAlgebra`: the presented quotient algebra.
+* `TauCeti.InvariantWordAlgebra`: the presented quotient algebra, with its `CommRing` and
+  `Algebra k` instances.
 * `TauCeti.InvariantWordAlgebra.ι`: the algebra homomorphism at a tuple.
-* `TauCeti.InvariantWordAlgebra.ι_apply`: its formula on invariant functions.
-* `TauCeti.InvariantWordAlgebra.word`: compatibility with word substitution.
-* `TauCeti.InvariantWordAlgebra.reindex`: compatibility with reindexing.
+* `TauCeti.InvariantWordAlgebra.ι_freeGroupLift_comp_eq`: compatibility with word substitution.
+* `TauCeti.InvariantWordAlgebra.ι_comp_eq`: compatibility with reindexing.
 * `TauCeti.InvariantWordAlgebra.lift`: the homomorphism induced by a compatible family.
 * `TauCeti.InvariantWordAlgebra.lift_ι`: its value on generator classes.
 * `TauCeti.InvariantWordAlgebra.hom_ext`: uniqueness of maps given their generator values.
@@ -71,7 +73,7 @@ abbrev points : CommAlgCat.{u} k ⥤ GrpCat.{u} :=
   GrpCat.semidirectProductFunctor N
     ((Functor.const (CommAlgCat.{u} k)).obj (GrpCat.of Q)) φ fun _ _ a q n ↦ hφ a q n
 
-/-- Natural functions on tuples invariant under conjugation by the group of points. -/
+/-- Natural functions on tuples invariant under simultaneous conjugation by points of `N`. -/
 def invariants (n : ℕ) :
     Subalgebra k (∀ R : CommAlgCat.{u} k, (Fin n → (points N φ hφ).obj R) → R) where
   carrier := {f | (∀ {R S : CommAlgCat.{u} k} (a : R ⟶ S) x,
@@ -117,17 +119,26 @@ inductive Relation (q : Γ →* Q) : MvPolynomial (Generator N φ hφ Γ) k → 
 end InvariantWordAlgebra
 
 /-- The polynomial algebra modulo the algebra and word substitution relations. -/
-abbrev InvariantWordAlgebra (q : Γ →* Q) :=
+def InvariantWordAlgebra (q : Γ →* Q) : Type _ :=
   MvPolynomial (InvariantWordAlgebra.Generator N φ hφ Γ) k ⧸
     Ideal.span {p | InvariantWordAlgebra.Relation N φ hφ q p}
+
+instance (q : Γ →* Q) : CommRing (InvariantWordAlgebra N φ hφ q) :=
+  inferInstanceAs (CommRing (MvPolynomial (InvariantWordAlgebra.Generator N φ hφ Γ) k ⧸
+    Ideal.span {p | InvariantWordAlgebra.Relation N φ hφ q p}))
+
+instance (q : Γ →* Q) : Algebra k (InvariantWordAlgebra N φ hφ q) :=
+  inferInstanceAs (Algebra k (MvPolynomial (InvariantWordAlgebra.Generator N φ hφ Γ) k ⧸
+    Ideal.span {p | InvariantWordAlgebra.Relation N φ hφ q p}))
 
 namespace InvariantWordAlgebra
 
 variable {m n : ℕ} {q : Γ →* Q}
 
-/-- The algebra homomorphism sending an invariant function to its class at a tuple. -/
-def ι (q : Γ →* Q) (γ : Fin n → Γ) :
-    invariants N φ hφ n →ₐ[k] InvariantWordAlgebra N φ hφ q where
+/-- The class map into the quotient of the polynomial algebra. It is the body of `ι`. -/
+private def ιQuot (q : Γ →* Q) (γ : Fin n → Γ) :
+    invariants N φ hφ n →ₐ[k] MvPolynomial (Generator N φ hφ Γ) k ⧸
+      Ideal.span {p | Relation N φ hφ q p} where
   toFun f := Ideal.Quotient.mk _ (X ⟨n, γ, f⟩)
   map_mul' f h := by
     rw [← map_mul]
@@ -135,20 +146,25 @@ def ι (q : Γ →* Q) (γ : Fin n → Γ) :
   map_add' f h := by
     rw [← map_add]
     exact Ideal.Quotient.eq.mpr (Ideal.subset_span (Relation.add γ f h))
-  map_zero' := Ideal.Quotient.eq.mpr <| Ideal.subset_span <| by
-    simpa using Relation.scalar (N := N) (φ := φ) (hφ := hφ) (q := q) γ (0 : k)
-  map_one' := Ideal.Quotient.eq.mpr <| Ideal.subset_span <| by
-    simpa using Relation.scalar (N := N) (φ := φ) (hφ := hφ) (q := q) γ (1 : k)
-  commutes' a :=
-    Ideal.Quotient.eq.mpr (Ideal.subset_span (Relation.scalar γ a))
+  map_zero' := by
+    rw [← map_zero (Ideal.Quotient.mk (Ideal.span {p | Relation N φ hφ q p}))]
+    exact Ideal.Quotient.eq.mpr <| Ideal.subset_span <| by
+      simpa using Relation.scalar (N := N) (φ := φ) (hφ := hφ) (q := q) γ (0 : k)
+  map_one' := by
+    rw [← map_one (Ideal.Quotient.mk (Ideal.span {p | Relation N φ hφ q p}))]
+    exact Ideal.Quotient.eq.mpr <| Ideal.subset_span <| by
+      simpa using Relation.scalar (N := N) (φ := φ) (hφ := hφ) (q := q) γ (1 : k)
+  commutes' a := by
+    rw [← Ideal.Quotient.mk_algebraMap, MvPolynomial.algebraMap_eq]
+    exact Ideal.Quotient.eq.mpr (Ideal.subset_span (Relation.scalar γ a))
 
-/-- The class map evaluated on an invariant function is the class of its polynomial variable. -/
-theorem ι_apply (γ : Fin n → Γ) (f : invariants N φ hφ n) :
-    ι N φ hφ q γ f = Ideal.Quotient.mk _ (X ⟨n, γ, f⟩) :=
-  (rfl)
+/-- The algebra homomorphism sending an invariant function to its class at a tuple. -/
+def ι (q : Γ →* Q) (γ : Fin n → Γ) :
+    invariants N φ hφ n →ₐ[k] InvariantWordAlgebra N φ hφ q :=
+  ιQuot N φ hφ q γ
 
 /-- Compatible substitution of words preserves generator classes. -/
-theorem word (γ : Fin n → Γ) (t : Fin m → FreeGroup (Fin n))
+theorem ι_freeGroupLift_comp_eq (γ : Fin n → Γ) (t : Fin m → FreeGroup (Fin n))
     (f : invariants N φ hφ m) (h : invariants N φ hφ n)
     (pull : ∀ R (x : Fin n → (points N φ hφ).obj R), (∀ i, (x i).right = q (γ i)) →
       f.val R (FreeGroup.lift x ∘ t) = h.val R x) :
@@ -156,36 +172,56 @@ theorem word (γ : Fin n → Γ) (t : Fin m → FreeGroup (Fin n))
   Ideal.Quotient.eq.mpr (Ideal.subset_span (Relation.word γ t f h pull))
 
 /-- Compatible reindexing preserves generator classes. -/
-theorem reindex (γ : Fin n → Γ) (g : Fin m → Fin n) (f : invariants N φ hφ m)
+theorem ι_comp_eq (γ : Fin n → Γ) (g : Fin m → Fin n) (f : invariants N φ hφ m)
     (h : invariants N φ hφ n)
     (pull : ∀ R (x : Fin n → (points N φ hφ).obj R), f.val R (x ∘ g) = h.val R x) :
     ι N φ hφ q (γ ∘ g) f = ι N φ hφ q γ h := by
-  simpa [Function.comp_def] using word N φ hφ (q := q) γ (FreeGroup.of ∘ g) f h
+  simpa [Function.comp_def] using ι_freeGroupLift_comp_eq N φ hφ (q := q) γ (FreeGroup.of ∘ g) f h
     (by intro R x _; simpa [Function.comp_def] using pull R x)
 
-/-- A compatible family of algebra homomorphisms induces an algebra homomorphism. -/
-def lift {B : Type*} [CommRing B] [Algebra k B]
+/-- A ring homomorphism with `f a = f b` has `f (a - b) = 0`, also if the target has no negation. -/
+private theorem map_sub_eq_zero_of_eq {F R S : Type*} [Ring R] [Semiring S] [FunLike F R S]
+    [RingHomClass F R S] (f : F) {a b : R} (h : f a = f b) : f (a - b) = 0 := by
+  have h1 : f (a - b) + f b = f a := by rw [← map_add, sub_add_cancel]
+  have h2 : f b + f (-b) = 0 := by rw [← map_add, add_neg_cancel, map_zero]
+  calc f (a - b) = f (a - b) + (f b + f (-b)) := by rw [h2, add_zero]
+    _ = (f (a - b) + f b) + f (-b) := (add_assoc _ _ _).symm
+    _ = f b + f (-b) := by rw [h1, h]
+    _ = 0 := h2
+
+/-- The evaluation of the polynomial variables kills all algebra and word relations. -/
+private theorem span_relation_le_ker {B : Type*} [CommSemiring B] [Algebra k B]
     (F : ∀ {n}, (Fin n → Γ) → invariants N φ hφ n →ₐ[k] B)
     (compat : ∀ {m n} (γ : Fin n → Γ) (t : Fin m → FreeGroup (Fin n))
       (f : invariants N φ hφ m) (h : invariants N φ hφ n),
       (∀ R (x : Fin n → (points N φ hφ).obj R), (∀ i, (x i).right = q (γ i)) →
         f.val R (FreeGroup.lift x ∘ t) = h.val R x) → F (FreeGroup.lift γ ∘ t) f = F γ h) :
-    InvariantWordAlgebra N φ hφ q →ₐ[k] B := by
-  let ev : MvPolynomial (Generator N φ hφ Γ) k →ₐ[k] B :=
-    aeval fun p => F p.2.1 p.2.2
-  have kill : Ideal.span {p | Relation N φ hφ q p} ≤ RingHom.ker ev.toRingHom := by
-    apply Ideal.span_le.mpr
-    intro p hp
-    rw [SetLike.mem_coe, RingHom.mem_ker]
-    cases hp with
-    | scalar γ a => simp [ev]
-    | add γ f h => simp [ev]
-    | mul γ f h => simp [ev]
-    | word γ t f h pull => simp [ev, compat γ t f h pull]
-  exact Ideal.Quotient.liftₐ _ ev (fun _ hp => RingHom.mem_ker.mp (kill hp))
+    Ideal.span {p | Relation N φ hφ q p} ≤
+      RingHom.ker (aeval (R := k) fun p : Generator N φ hφ Γ => F p.2.1 p.2.2).toRingHom := by
+  refine Ideal.span_le.mpr fun p hp => ?_
+  rw [SetLike.mem_coe, RingHom.mem_ker]
+  cases hp with
+  | scalar γ a => exact map_sub_eq_zero_of_eq _ (by simp)
+  | add γ f h => exact map_sub_eq_zero_of_eq _ (by simp)
+  | mul γ f h => exact map_sub_eq_zero_of_eq _ (by simp)
+  | word γ t f h pull =>
+    exact map_sub_eq_zero_of_eq _ (by
+      simpa only [AlgHom.toRingHom_eq_coe, RingHom.coe_coe, aeval_X] using compat γ t f h pull)
+
+/-- A compatible family of algebra homomorphisms induces an algebra homomorphism. -/
+def lift {B : Type*} [CommSemiring B] [Algebra k B]
+    (F : ∀ {n}, (Fin n → Γ) → invariants N φ hφ n →ₐ[k] B)
+    (compat : ∀ {m n} (γ : Fin n → Γ) (t : Fin m → FreeGroup (Fin n))
+      (f : invariants N φ hφ m) (h : invariants N φ hφ n),
+      (∀ R (x : Fin n → (points N φ hφ).obj R), (∀ i, (x i).right = q (γ i)) →
+        f.val R (FreeGroup.lift x ∘ t) = h.val R x) → F (FreeGroup.lift γ ∘ t) f = F γ h) :
+    InvariantWordAlgebra N φ hφ q →ₐ[k] B :=
+  Ideal.Quotient.liftₐ (Ideal.span {p | Relation N φ hφ q p})
+    (aeval (R := k) fun p : Generator N φ hφ Γ => F p.2.1 p.2.2)
+    fun _ hp => RingHom.mem_ker.mp (span_relation_le_ker N φ hφ F compat hp)
 
 /-- The induced homomorphism takes each generator class to its prescribed value. -/
-@[simp] theorem lift_ι {B : Type*} [CommRing B] [Algebra k B]
+@[simp] theorem lift_ι {B : Type*} [CommSemiring B] [Algebra k B]
     (F : ∀ {n}, (Fin n → Γ) → invariants N φ hφ n →ₐ[k] B)
     (compat : ∀ {m n} (γ : Fin n → Γ) (t : Fin m → FreeGroup (Fin n))
       (f : invariants N φ hφ m) (h : invariants N φ hφ n),
@@ -193,22 +229,21 @@ def lift {B : Type*} [CommRing B] [Algebra k B]
         f.val R (FreeGroup.lift x ∘ t) = h.val R x) → F (FreeGroup.lift γ ∘ t) f = F γ h)
     (γ : Fin n → Γ) (f : invariants N φ hφ n) :
     lift N φ hφ (q := q) F compat (ι N φ hφ q γ f) = F γ f := by
-  -- Evaluate the polynomial variable representing the given tuple and function.
-  change aeval (fun p : Generator N φ hφ Γ => F p.2.1 p.2.2) (X ⟨n, γ, f⟩) = _
-  exact aeval_X _ _
+  -- The bodies of `lift` and `ι` are visible in this file: `ι` is the class of a variable and
+  -- `lift` is `Ideal.Quotient.liftₐ`, so the left side is the composite that `liftₐ_comp` computes.
+  exact (AlgHom.congr_fun (Ideal.Quotient.liftₐ_comp (Ideal.span {p | Relation N φ hφ q p})
+    (aeval (R := k) fun p : Generator N φ hφ Γ => F p.2.1 p.2.2) fun _ hp =>
+      RingHom.mem_ker.mp (span_relation_le_ker N φ hφ F compat hp)) (X ⟨n, γ, f⟩)).trans
+    (aeval_X _ _)
 
 /-- Algebra homomorphisms from the presentation agree if they agree on all generator classes. -/
-theorem hom_ext {B : Type*} [CommRing B] [Algebra k B]
+@[ext] theorem hom_ext {B : Type*} [Semiring B] [Algebra k B]
     {f g : InvariantWordAlgebra N φ hφ q →ₐ[k] B}
     (h : ∀ {n} (γ : Fin n → Γ) (a : invariants N φ hφ n),
-      f (ι N φ hφ q γ a) = g (ι N φ hφ q γ a)) : f = g := by
-  have eq : f.comp (Ideal.Quotient.mkₐ k _) = g.comp (Ideal.Quotient.mkₐ k _) := by
-    apply MvPolynomial.algHom_ext
-    intro p
-    exact h p.2.1 p.2.2
-  ext x
-  obtain ⟨p, rfl⟩ := Ideal.Quotient.mk_surjective x
-  exact DFunLike.congr_fun eq p
+      f (ι N φ hφ q γ a) = g (ι N φ hφ q γ a)) : f = g :=
+  Ideal.Quotient.algHom_ext k (I := Ideal.span {p | Relation N φ hφ q p})
+    -- The class map `ι` sends an invariant function to the class of its variable, by definition.
+    (MvPolynomial.algHom_ext fun p => h p.2.1 p.2.2)
 
 end InvariantWordAlgebra
 end
