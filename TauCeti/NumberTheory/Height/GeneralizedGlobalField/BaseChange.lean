@@ -7,7 +7,6 @@ module
 
 public import TauCeti.NumberTheory.Height.GeneralizedGlobalField.Extension
 import all Mathlib.NumberTheory.Height.Basic
-import TauCeti.Algebra.BigOperators.Finprod
 import TauCeti.Analysis.AbsoluteValue.Nonarchimedean
 import TauCeti.FieldTheory.Separable.GeometricallyReduced
 import TauCeti.RingTheory.Artinian.EquivPi
@@ -76,6 +75,7 @@ theorem finprod_extendNonarch_iSup_algebraMap [AdmissibleAbsValues K]
 variable [GeneralizedGlobalField K] [Finite ι]
 
 /-- Extending the places raises the multiplicative height of a tuple to the extension degree. -/
+@[simp]
 theorem mulHeight_algebraMap (x : ι → K) :
     letI := extendAbsValues K L
     mulHeight (algebraMap K L ∘ x) = mulHeight x ^ finrank K L := by
@@ -91,19 +91,17 @@ theorem mulHeight_algebraMap (x : ι → K) :
       ← Multiset.prod_map_pow]
     exact congrArg Multiset.prod (Multiset.map_congr rfl fun v hv ↦
       prod_map_extendArch_iSup_algebraMap L (not_isNonarchimedean_of_mem_archAbsVal hv) x)
-  · let e := (Equiv.ofInjective _ (extendNonarch_injective (K := K) L)).trans
-      (Set.equivOfEq (nonarchAbsVal_extendAbsValues (K := K) L).symm)
-    rw [← finprod_comp_equiv e, finprod_pow (hasFiniteMulSupport_iSup_nonarchAbsVal hx)]
-    refine (TauCeti.finprod_sigma _ ?_).trans (finprod_congr fun v ↦ ?_)
-    · simpa only [Function.comp_def, Function.HasFiniteMulSupport] using
-        (hasFiniteMulSupport_iSup_nonarchAbsVal hx').comp_of_injective e.injective
-    · have := isGeometricallyReduced_completion v.property
-      have : IsReduced (v.val.Completion ⊗[K] L) :=
-        TauCeti.isReduced_tensorProduct_of_isGeometricallyReduced L
-      simpa only [e, Equiv.trans_apply, Set.equivOfEq_apply, Equiv.ofInjective_apply,
-        Function.comp_apply] using finprod_extendNonarch_iSup_algebraMap L v x
+  · rw [finprod_nonarchAbsVal_extendAbsValues (K := K) L
+        (fun w ↦ ⨆ i, w ((algebraMap K L ∘ x) i)) (hasFiniteMulSupport_iSup_nonarchAbsVal hx'),
+      finprod_pow (hasFiniteMulSupport_iSup_nonarchAbsVal hx)]
+    refine finprod_congr fun v ↦ ?_
+    have := isGeometricallyReduced_completion v.property
+    have : IsReduced (v.val.Completion ⊗[K] L) :=
+      TauCeti.isReduced_tensorProduct_of_isGeometricallyReduced L
+    exact finprod_extendNonarch_iSup_algebraMap L v x
 
 /-- Extending the places multiplies the logarithmic height of a tuple by the extension degree. -/
+@[simp]
 theorem logHeight_algebraMap (x : ι → K) :
     letI := extendAbsValues K L
     logHeight (algebraMap K L ∘ x) = finrank K L * logHeight x := by
