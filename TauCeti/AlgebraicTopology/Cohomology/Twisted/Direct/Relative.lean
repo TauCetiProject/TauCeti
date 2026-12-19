@@ -122,13 +122,16 @@ theorem exists_directCochainComplexι_f_apply_eq_iff_cochainComplexPullback (n :
     (c : L.cochainComplex.X n) :
     (∃ c', (P.directCochainComplexι L).f n c' = c) ↔
       (cochainComplexPullback P.map L).f n c = 0 := by
-  refine ⟨?_, (ShortComplex.moduleCat_exact_iff _).1
-    (((HomologicalComplex.exact_iff_degreewise_exact _).1
-      (P.shortExact_directCochainComplexShortComplex L).exact) n) c⟩
-  rintro ⟨c', rfl⟩
-  rw [← ModuleCat.comp_apply, ← HomologicalComplex.comp_f,
-    directCochainComplexι_comp_cochainComplexPullback]
-  simp
+  refine ⟨?_, fun hc ↦ ?_⟩
+  · rintro ⟨c', rfl⟩
+    rw [← ModuleCat.comp_apply, ← HomologicalComplex.comp_f,
+      directCochainComplexι_comp_cochainComplexPullback]
+    simp
+  · have h := (ShortComplex.moduleCat_exact_iff _).1
+      (((HomologicalComplex.exact_iff_degreewise_exact _).1
+        (P.shortExact_directCochainComplexShortComplex L).exact) n)
+    simp only [ShortComplex.map_f, ShortComplex.map_g, HomologicalComplex.eval_map] at h
+    exact h c hc
 
 /-- **Relative cochains are the cochains vanishing on the subspace**: a cochain of `X` with values
 in `L` comes from a relative cochain of `(X, A)` exactly when it vanishes on every simplex of

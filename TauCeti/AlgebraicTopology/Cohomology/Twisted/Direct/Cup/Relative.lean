@@ -225,6 +225,7 @@ lemma cupDirect_homologyπ (p q n : ℕ) (h : p + q = n) (a : (cochainComplex L)
 
 /-- **The relative cup product in absolute cohomology**: the image of `x ⌣ β` under
 `Hⁿ(X, A; N) ⟶ Hⁿ(X; N)` is the cup product of the image of `x` with `β`. -/
+@[simp]
 theorem directCohomologyπ_directCup (p q n : ℕ) (h : p + q = n) (x : P.directCohomology L p)
     (β : K.cohomology q) :
     (P.directCohomologyπ N n).hom (P.directCup μ p q n h x β) =
@@ -239,6 +240,7 @@ theorem directCohomologyπ_directCup (p q n : ℕ) (h : p + q = n) (x : P.direct
 
 /-- **The relative cup product in absolute cohomology**: the image of `α ⌣ y` under
 `Hⁿ(X, A; N) ⟶ Hⁿ(X; N)` is the cup product of `α` with the image of `y`. -/
+@[simp]
 theorem directCohomologyπ_cupDirect (p q n : ℕ) (h : p + q = n) (α : L.cohomology p)
     (y : P.directCohomology K q) :
     (P.directCohomologyπ N n).hom (P.cupDirect μ p q n h α y) =
@@ -291,6 +293,7 @@ lemma directCupDirect_apply_eq_cupDirect (p q n : ℕ) (h : p + q = n)
 
 /-- **The cup product of two relative classes in absolute cohomology**: the image of `x ⌣ y` under
 `Hⁿ(X, A; N) ⟶ Hⁿ(X; N)` is the cup product of the images of `x` and `y`. -/
+@[simp]
 theorem directCohomologyπ_directCupDirect (p q n : ℕ) (h : p + q = n)
     (x : P.directCohomology L p) (y : P.directCohomology K q) :
     (P.directCohomologyπ N n).hom (P.directCupDirect μ p q n h x y) =
