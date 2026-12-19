@@ -11,6 +11,7 @@ import TauCeti.Analysis.Calculus.Gradient
 import TauCeti.Analysis.Calculus.IntervalIntegral.Rotation
 import TauCeti.Analysis.Calculus.MeanValue.PolynomialGrowth
 import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
+import TauCeti.Analysis.SpecialFunctions.Exp.Half
 import TauCeti.Analysis.SpecialFunctions.Integrals.Trigonometric.Basic
 import TauCeti.Analysis.SpecialFunctions.Pow.Bounds
 import TauCeti.Probability.Distributions.Gaussian.Integrable
@@ -463,7 +464,7 @@ theorem _root_.ContDiff.integral_mul_comp_stdGaussian {g : E → ℝ} (hg : Cont
     _ = _ := by
         refine setIntegral_congr_fun measurableSet_Ioi fun t _ ↦ ?_
         simp only [k]
-        rw [sq (exp (-t)), ← exp_add, ← two_mul, mul_neg]
+        rw [exp_neg_sq, neg_mul]
 
 /-- The mean of the Stein factor of a centred function is its variance: `E T_g(Z) = E g(Z)²` for a
 centred `C¹` function `g` with polynomially growing gradient. This is the covariance

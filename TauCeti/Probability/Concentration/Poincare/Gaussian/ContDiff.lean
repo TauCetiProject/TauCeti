@@ -10,7 +10,7 @@ public import Mathlib.Probability.Moments.Variance
 import TauCeti.Analysis.Calculus.Gradient
 import TauCeti.Analysis.Calculus.MeanValue.PolynomialGrowth
 import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
-import TauCeti.Analysis.SpecialFunctions.Pow.Bounds
+import TauCeti.Analysis.SpecialFunctions.Exp.Half
 import TauCeti.Probability.Distributions.Gaussian.Defect
 import TauCeti.Probability.Distributions.Gaussian.Integrable
 import TauCeti.Probability.Distributions.Gaussian.Stein.Factor
@@ -126,7 +126,7 @@ theorem _root_.ContDiff.variance_le_integral_norm_fderiv_sq_stdGaussian {f : E �
           gradient f (exp (-t) • q.1 + √(1 - exp (-(2 * t))) • q.2)⟫ ∂γ.prod γ) (Ioi 0)
         · refine setIntegral_mono_on hi ((integrableOn_exp_neg_Ioi 0).mul_const _)
             measurableSet_Ioi fun t ht ↦ ?_
-          rw [show exp (-(2 * t)) = exp (-t) ^ 2 by rw [sq, ← exp_add]; ring_nf]
+          rw [← neg_mul, ← exp_neg_sq]
           exact mul_le_mul_of_nonneg_left
             (integral_inner_gradient_le hf hC (abs_exp_neg_le_one (le_of_lt ht))) (exp_pos _).le
         · rw [integral_undef hi]

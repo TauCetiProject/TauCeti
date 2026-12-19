@@ -11,6 +11,7 @@ import Mathlib.Analysis.InnerProductSpace.Calculus
 import TauCeti.Analysis.Calculus.Gradient
 import TauCeti.Analysis.Calculus.MeanValue.PolynomialGrowth
 import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
+import TauCeti.Analysis.SpecialFunctions.Exp.Half
 import TauCeti.Analysis.SpecialFunctions.Pow.Bounds
 import TauCeti.MeasureTheory.Integral.Bochner.CauchySchwarz
 import TauCeti.MeasureTheory.Integral.MeanInequalities
@@ -79,6 +80,19 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDim
 section MehlerAverage
 
 variable {w : ℝ → ℝ} {f : E → ℝ} {C : ℝ} {m : ℕ}
+
+/-- The weight `e^{-2t} = e^{-t} e^{-t}` of a Mehler average is nonnegative. -/
+private lemma exp_neg_mul_exp_neg_nonneg (t : ℝ) : 0 ≤ exp (-t) * exp (-t) := by positivity
+
+/-- The weight `e^{-2t} = e^{-t} e^{-t}` of a Mehler average is at most `e^{-t}` for `t ≥ 0`. -/
+private lemma exp_neg_mul_exp_neg_le {t : ℝ} (ht : 0 ≤ t) : exp (-t) * exp (-t) ≤ exp (-t) :=
+  mul_le_of_le_one_left (exp_pos _).le (exp_le_one_iff.2 (by linarith))
+
+omit [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
+/-- A polynomial bound on `‖u‖` in the form taken by the Mehler-average lemmas, on `|‖u‖|`. -/
+private lemma abs_norm_le_of_norm_le {F : Type*} [NormedAddCommGroup F] {u : E → F}
+    (hu : ∀ z, ‖u z‖ ≤ C * (1 + ‖z‖) ^ m) (z : E) : |‖u z‖| ≤ C * (1 + ‖z‖) ^ m :=
+  (abs_norm _).trans_le (hu z)
 
 /-- The weighted Mehler average `∫₀^∞ w(t) E f(e^{-t} x + √(1 - e^{-2t}) Y) dt`, as an integral
 over `(0, ∞) × E`. -/
@@ -169,7 +183,7 @@ private lemma integral_mehlerAvg (hw : Measurable w) (hw0 : ∀ t, 0 ≤ w t)
         refine setIntegral_congr_fun measurableSet_Ioi fun t ht ↦ ?_
         simp_rw [integral_const_mul]
         rw [← integral_prod_symm _ (hfi t (le_of_lt ht)),
-          show exp (-(2 * t)) = exp (-t) ^ 2 by rw [sq, ← exp_add]; ring_nf,
+          ← neg_mul, ← exp_neg_sq,
           integral_comp_smul_add_sqrt_smul_stdGaussian (abs_exp_neg_le_one (le_of_lt ht))
             hf.aestronglyMeasurable]
     _ = (∫ t in Ioi 0, w t) * ∫ x, f x ∂γ := integral_mul_const _ _
@@ -274,6 +288,12 @@ section Derivative
 variable {g : E → ℝ}
 
 omit [MeasurableSpace E] [BorelSpace E] in
+/-- The derivative of the gradient of a `C²` function is continuous. -/
+private lemma continuous_fderiv_gradient_of_contDiff_two (hg : ContDiff ℝ 2 g) :
+    Continuous (fderiv ℝ (gradient g)) :=
+  (hg.gradient_right (m := 1) (by norm_num)).continuous_fderiv one_ne_zero
+
+omit [MeasurableSpace E] [BorelSpace E] in
 /-- The derivative in `x` of the integrand `e^{-t} ⟪∇g(x), ∇g(e^{-t} x + √(1 - e^{-2t}) y)⟫` of
 the Stein factor, at `p = (t, y)`. -/
 private def steinFactorDeriv (g : E → ℝ) (x : E) (p : ℝ × E) : E →L[ℝ] ℝ :=
@@ -297,7 +317,10 @@ private lemma hasFDerivAt_steinFactor_integrand (hg : ContDiff ℝ 2 g)
   have h1 : HasFDerivAt (gradient g) (fderiv ℝ (gradient g) x) x := (hd x).hasFDerivAt
   refine ((h1.inner ℝ h2).const_mul (exp (-p.1))).congr_fderiv ?_
   ext v
-  simp [steinFactorDeriv, fderivInnerCLM_apply, inner_smul_right]
+  simp only [ContinuousLinearMap.comp_smulₛₗ, RingHom.id_apply, ContinuousLinearMap.comp_id,
+    smul_apply, ContinuousLinearMap.comp_apply, ContinuousLinearMap.prod_apply,
+    fderivInnerCLM_apply, inner_smul_right, inner_gradient_left, inner_gradient_right,
+    conj_trivial, smul_eq_mul, steinFactorDeriv, smul_add, add_apply, coe_innerSL_apply]
   ring
 
 omit [MeasurableSpace E] [BorelSpace E] in
@@ -398,8 +421,7 @@ omit [MeasurableSpace E] [BorelSpace E] in
 private lemma continuous_steinFactorDeriv (hg : ContDiff ℝ 2 g) :
     Continuous (fun q : E × (ℝ × E) ↦ steinFactorDeriv g q.1 q.2) := by
   have hgc : Continuous (gradient g) := hg.continuous_gradient (by norm_num)
-  have hHc : Continuous (fderiv ℝ (gradient g)) :=
-    (hg.gradient_right (m := 1) (by norm_num)).continuous_fderiv one_ne_zero
+  have hHc := continuous_fderiv_gradient_of_contDiff_two hg
   unfold steinFactorDeriv
   fun_prop
 
@@ -493,12 +515,11 @@ private lemma norm_fderiv_gaussianSteinFactor_le (hg : ContDiff ℝ 2 g) {K : �
           (fun z ↦ ‖fderiv ℝ (gradient g) z‖) x := by
   have i1 := integrable_mehlerAvg_integrand (w := fun t ↦ exp (-t))
     (f := fun z ↦ ‖gradient g z‖) (by fun_prop) (fun t ↦ (exp_pos _).le) (fun _ _ ↦ le_rfl)
-    (by fun_prop) (fun z ↦ by rw [abs_norm]; exact hG z) x
+    (by fun_prop) (abs_norm_le_of_norm_le hG) x
   have i2 := integrable_mehlerAvg_integrand (w := fun t ↦ exp (-t) * exp (-t))
     (f := fun z ↦ ‖fderiv ℝ (gradient g) z‖) (by fun_prop)
-    (fun t ↦ (mul_pos (exp_pos _) (exp_pos _)).le)
-    (fun t ht ↦ mul_le_of_le_one_left (exp_pos _).le (exp_le_one_iff.2 (by linarith)))
-    (measurable_fderiv ℝ (gradient g)).norm (fun z ↦ by rw [abs_norm]; exact hH z) x
+    exp_neg_mul_exp_neg_nonneg (fun _ ↦ exp_neg_mul_exp_neg_le)
+    (measurable_fderiv ℝ (gradient g)).norm (abs_norm_le_of_norm_le hH) x
   rw [(hasFDerivAt_gaussianSteinFactor hg hG hH x).fderiv, mehlerAvg, mehlerAvg,
     ← integral_const_mul, ← integral_const_mul,
     ← integral_add (i1.const_mul _) (i2.const_mul _)]
@@ -523,11 +544,9 @@ private lemma integral_norm_fderiv_gaussianSteinFactor_sq_le_aux (hg : ContDiff 
         3 * ∫ x, ‖gradient g x‖ ^ 2 * mehlerAvg (fun t ↦ exp (-t) * exp (-t))
           (fun z ↦ ‖fderiv ℝ (gradient g) z‖) x ^ 2 ∂stdGaussian E := by
   have hgc : Continuous (gradient g) := hg.continuous_gradient (by norm_num)
-  have hHc : Continuous (fderiv ℝ (gradient g)) :=
-    (hg.gradient_right (m := 1) (by norm_num)).continuous_fderiv one_ne_zero
-  have haK (x : E) : |‖fderiv ℝ (gradient g) x‖| ≤ K * (1 + ‖x‖) ^ k := by
-    rw [abs_norm]; exact hH x
-  have hbK (x : E) : |‖gradient g x‖| ≤ K * (1 + ‖x‖) ^ k := by rw [abs_norm]; exact hG x
+  have hHc := continuous_fderiv_gradient_of_contDiff_two hg
+  have haK := abs_norm_le_of_norm_le hH
+  have hbK := abs_norm_le_of_norm_le hG
   have iaP := IsGaussian.integrable_pow_mul_pow_of_norm_le (μ := stdGaussian E)
     hHc.norm.aestronglyMeasurable
     (stronglyMeasurable_mehlerAvg (w := fun t ↦ exp (-t)) (by fun_prop)
@@ -537,9 +556,7 @@ private lemma integral_norm_fderiv_gaussianSteinFactor_sq_le_aux (hg : ContDiff 
     hgc.norm.aestronglyMeasurable
     (stronglyMeasurable_mehlerAvg (w := fun t ↦ exp (-t) * exp (-t)) (by fun_prop)
       hHc.norm.measurable).aestronglyMeasurable hbK
-    (abs_mehlerAvg_le (fun t ↦ (mul_pos (exp_pos _) (exp_pos _)).le)
-      (fun t ht ↦ mul_le_of_le_one_left (exp_pos _).le (exp_le_one_iff.2 (by linarith))) haK)
-    2 2
+    (abs_mehlerAvg_le exp_neg_mul_exp_neg_nonneg (fun _ ↦ exp_neg_mul_exp_neg_le) haK) 2 2
   have iT : Integrable (fun x ↦ ‖fderiv ℝ (gaussianSteinFactor g) x‖ ^ 2) (stdGaussian E) := by
     simpa using IsGaussian.integrable_pow_mul_pow_of_norm_le (μ := stdGaussian E)
       (v := fun _ ↦ (1 : ℝ)) (B := 1)
@@ -571,15 +588,13 @@ private lemma mehlerAvg_gradient_moments (hg : ContDiff ℝ 2 g) {K : ℝ} {k : 
         (fun z ↦ ‖fderiv ℝ (gradient g) z‖) x ^ 4 ∂stdGaussian E) ≤
         1 / 4 * √(∫ x, ‖fderiv ℝ (gradient g) x‖ ^ 4 ∂stdGaussian E) := by
   have hgc : Continuous (gradient g) := hg.continuous_gradient (by norm_num)
-  have hHc : Continuous (fderiv ℝ (gradient g)) :=
-    (hg.gradient_right (m := 1) (by norm_num)).continuous_fderiv one_ne_zero
+  have hHc := continuous_fderiv_gradient_of_contDiff_two hg
   obtain ⟨iP4, hP4⟩ := integral_mehlerAvg_pow_four_le (w := fun t ↦ exp (-t)) (by fun_prop)
     (fun t ↦ (exp_pos _).le) (fun _ _ ↦ le_rfl) hgc.norm.measurable (fun _ ↦ norm_nonneg _)
-    (fun x ↦ by rw [abs_norm]; exact hG x)
+    (abs_norm_le_of_norm_le hG)
   obtain ⟨iQ4, hQ4⟩ := integral_mehlerAvg_pow_four_le (w := fun t ↦ exp (-t) * exp (-t))
-    (by fun_prop) (fun t ↦ (mul_pos (exp_pos _) (exp_pos _)).le)
-    (fun t ht ↦ mul_le_of_le_one_left (exp_pos _).le (exp_le_one_iff.2 (by linarith)))
-    hHc.norm.measurable (fun _ ↦ norm_nonneg _) (fun x ↦ by rw [abs_norm]; exact hH x)
+    (by fun_prop) exp_neg_mul_exp_neg_nonneg (fun _ ↦ exp_neg_mul_exp_neg_le)
+    hHc.norm.measurable (fun _ ↦ norm_nonneg _) (abs_norm_le_of_norm_le hH)
   have hint₂ : ∫ t in Ioi 0, exp (-t) * exp (-t) = 1 / 2 := by
     simp_rw [← exp_add, show ∀ t : ℝ, -t + -t = -2 * t from fun t ↦ by ring]
     rw [integral_exp_mul_Ioi (by norm_num) 0]
@@ -601,11 +616,9 @@ theorem integral_norm_fderiv_gaussianSteinFactor_sq_le (hg : ContDiff ℝ 2 g)
   obtain ⟨C, m, hC⟩ := hg2
   obtain ⟨K, k, hG, hH⟩ := exists_norm_gradient_le hg hC
   have hgc : Continuous (gradient g) := hg.continuous_gradient (by norm_num)
-  have hHc : Continuous (fderiv ℝ (gradient g)) :=
-    (hg.gradient_right (m := 1) (by norm_num)).continuous_fderiv one_ne_zero
-  have haK (x : E) : |‖fderiv ℝ (gradient g) x‖| ≤ K * (1 + ‖x‖) ^ k := by
-    rw [abs_norm]; exact hH x
-  have hbK (x : E) : |‖gradient g x‖| ≤ K * (1 + ‖x‖) ^ k := by rw [abs_norm]; exact hG x
+  have hHc := continuous_fderiv_gradient_of_contDiff_two hg
+  have haK := abs_norm_le_of_norm_le hH
+  have hbK := abs_norm_le_of_norm_le hG
   have ia4 : Integrable (fun x ↦ ‖fderiv ℝ (gradient g) x‖ ^ 4) (stdGaussian E) := by
     simpa using IsGaussian.integrable_pow_mul_pow_of_norm_le (μ := stdGaussian E)
       hHc.norm.aestronglyMeasurable
@@ -619,21 +632,6 @@ theorem integral_norm_fderiv_gaussianSteinFactor_sq_le (hg : ContDiff ℝ 2 g)
       ∫ x, ‖iteratedFDeriv ℝ 2 g x‖ ^ 4 ∂stdGaussian E := by simp only [norm_fderiv_gradient]
   have hb4 : ∫ x, ‖gradient g x‖ ^ 4 ∂stdGaussian E =
       ∫ x, ‖fderiv ℝ g x‖ ^ 4 ∂stdGaussian E := by simp only [norm_gradient_eq_norm_fderiv]
-  -- The Cauchy–Schwarz inequality `E[u² v²] ≤ √E[u⁴] √E[v⁴]`.
-  have hcs {u v : E → ℝ} (hu : AEStronglyMeasurable u (stdGaussian E))
-      (hv : AEStronglyMeasurable v (stdGaussian E))
-      (hu4 : Integrable (fun x ↦ u x ^ 4) (stdGaussian E))
-      (hv4 : Integrable (fun x ↦ v x ^ 4) (stdGaussian E)) :
-      ∫ x, u x ^ 2 * v x ^ 2 ∂stdGaussian E ≤
-        √(∫ x, u x ^ 4 ∂stdGaussian E) * √(∫ x, v x ^ 4 ∂stdGaussian E) := by
-    have h := sq_integral_mul_le_integral_sq_mul_integral_sq
-      ((memLp_two_iff_integrable_sq (f := fun x ↦ u x ^ 2) (by fun_prop)).2
-        (by simpa only [← pow_mul] using hu4))
-      ((memLp_two_iff_integrable_sq (f := fun x ↦ v x ^ 2) (by fun_prop)).2
-        (by simpa only [← pow_mul] using hv4))
-    simp only [← pow_mul] at h
-    rw [← Real.sqrt_mul (integral_nonneg fun x ↦ by positivity)]
-    exact (le_abs_self _).trans (Real.abs_le_sqrt h)
   refine (integral_norm_fderiv_gaussianSteinFactor_sq_le_aux hg hG hH).trans ?_
   rw [← ha4, ← hb4]
   calc _ ≤ 3 / 2 * (√(∫ x, ‖fderiv ℝ (gradient g) x‖ ^ 4 ∂stdGaussian E) *
@@ -641,10 +639,10 @@ theorem integral_norm_fderiv_gaussianSteinFactor_sq_le (hg : ContDiff ℝ 2 g)
         3 * (√(∫ x, ‖gradient g x‖ ^ 4 ∂stdGaussian E) *
           (1 / 4 * √(∫ x, ‖fderiv ℝ (gradient g) x‖ ^ 4 ∂stdGaussian E))) := by
         gcongr
-        · exact (hcs hHc.norm.aestronglyMeasurable
+        · exact (integral_sq_mul_sq_le_sqrt_mul_sqrt hHc.norm.aestronglyMeasurable
             (stronglyMeasurable_mehlerAvg (by fun_prop)
               hgc.norm.measurable).aestronglyMeasurable ia4 iP4).trans (by gcongr)
-        · exact (hcs hgc.norm.aestronglyMeasurable
+        · exact (integral_sq_mul_sq_le_sqrt_mul_sqrt hgc.norm.aestronglyMeasurable
             (stronglyMeasurable_mehlerAvg (by fun_prop)
               hHc.norm.measurable).aestronglyMeasurable ib4 iQ4).trans (by gcongr)
     _ = _ := by ring
