@@ -23,10 +23,11 @@ has a kernel of dimension one, and the third derivative does not vanish on the n
 that kernel. A one-parameter family `f t` **passes transversally** through `x` at `t`
 (`TauCeti.IsManifoldTransverseBirthDeath I f t x`) when, in the same chart, the parameter
 derivative of the differential does not vanish on a nonzero vector of the kernel of the Hessian.
-On a boundaryless finite-dimensional manifold both conditions may be read in any chart of the `C³`
-maximal atlas (`TauCeti.isManifoldBirthDeathPoint_iff_of_mem_maximalAtlas` and
-`TauCeti.IsManifoldBirthDeathPoint.isManifoldTransverseBirthDeath_iff_of_mem_maximalAtlas`), so
-they are intrinsic.
+On a boundaryless manifold being a birth–death point may be read in any chart of the `C³` maximal
+atlas (`TauCeti.isManifoldBirthDeathPoint_iff_of_mem_maximalAtlas`), so it is intrinsic. On a
+boundaryless finite-dimensional manifold, transverse passage may also be read in any such chart at
+a birth–death point of `f t`, provided the family is jointly `C³` at `(t, x)`
+(`TauCeti.IsManifoldBirthDeathPoint.isManifoldTransverseBirthDeath_iff_of_mem_maximalAtlas`).
 
 These are the degenerate critical points that survive in a generic one-parameter family: for a
 jointly `C³` family and a critical point `x` of `f t`, the family has only birth–death degeneracies
@@ -37,8 +38,7 @@ With Cerf's genericity theorem `TauCeti.mem_residual_setOf_hasManifoldBirthDeath
 this says that for a residual set of `C^n` families, `n ≥ 4`, on a σ-compact boundaryless manifold,
 every critical point of every `f t` is nondegenerate or a transversally crossed birth–death point
 (`TauCeti.mem_residual_setOf_forall_isManifoldNondegenerateCriticalPoint_or`). These are the
-events at which the Morse complex of a generic family changes by the cancellation or creation of a
-pair of critical points of adjacent indices
+events at which a pair of critical points of adjacent Morse indices is born or dies
 (`TauCeti.HasManifoldBirthDeathCriticalPointsOn.exists_mem_nhds_criticalPoints_inter_eq_pair`).
 
 ## Main definitions
@@ -51,7 +51,7 @@ pair of critical points of adjacent indices
 
 * `TauCeti.isManifoldBirthDeathPoint_iff_of_mem_maximalAtlas` and
   `TauCeti.IsManifoldBirthDeathPoint.isManifoldTransverseBirthDeath_iff_of_mem_maximalAtlas`: both
-  conditions may be read in any chart.
+  conditions may be read in any chart, the second at a birth–death point of a jointly `C³` family.
 * `TauCeti.hasManifoldBirthDeathCriticalPointsOn_singleton_iff_of_mem_criticalPoints`: a family
   has only birth–death degeneracies at a critical point exactly when it is nondegenerate or a
   transversally crossed birth–death point.
@@ -165,7 +165,8 @@ variable (I) in
 /-- A one-parameter family `f t : M → ℝ` **passes transversally** through `x` at `t` when its
 expression in the preferred extended chart at `x` does (`TauCeti.IsTransverseBirthDeath`): the
 parameter derivative of the differential does not vanish on some nonzero vector of the kernel of
-the Hessian. At a birth–death point of `f t` this does not depend on the chart
+the Hessian. On a boundaryless finite-dimensional manifold, at a birth–death point of `f t` of a
+family jointly `C³` at `(t, x)`, this does not depend on the chart
 (`TauCeti.IsManifoldBirthDeathPoint.isManifoldTransverseBirthDeath_iff_of_mem_maximalAtlas`). -/
 def IsManifoldTransverseBirthDeath (f : ℝ → M → ℝ) (t : ℝ) (x : M) : Prop :=
   IsTransverseBirthDeath (fun s y ↦ f s ((extChartAt I x).symm y)) t (extChartAt I x x)
@@ -175,6 +176,14 @@ theorem isManifoldTransverseBirthDeath_iff :
     IsManifoldTransverseBirthDeath I f t x ↔
       IsTransverseBirthDeath (fun s y ↦ f s ((extChartAt I x).symm y)) t (extChartAt I x x) :=
   Iff.rfl
+
+/-- On a normed space, read with the identity chart, transverse passage in the manifold sense is
+transverse passage in the sense of `TauCeti.IsTransverseBirthDeath`. -/
+@[simp]
+theorem isManifoldTransverseBirthDeath_modelSpace_iff {f : ℝ → E → ℝ} {x : E} :
+    IsManifoldTransverseBirthDeath 𝓘(ℝ, E) f t x ↔ IsTransverseBirthDeath f t x := by
+  simp only [isManifoldTransverseBirthDeath_iff, extChartAt_model_space_eq_id,
+    PartialEquiv.refl_symm, PartialEquiv.refl_coe, id_eq]
 
 variable [FiniteDimensional ℝ E] [I.Boundaryless] [IsManifold I 3 M]
 

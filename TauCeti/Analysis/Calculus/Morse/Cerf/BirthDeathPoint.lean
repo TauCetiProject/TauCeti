@@ -149,7 +149,7 @@ kernel vector `v`. -/
 theorem exists_eq_smul (h : IsBirthDeathPoint f x) {v : E}
     (hv : fderiv ℝ (fderiv ℝ f) x v = 0) (hv0 : v ≠ 0) {u : E}
     (hu : fderiv ℝ (fderiv ℝ f) x u = 0) : ∃ c : ℝ, u = c • v := by
-  have huK : u ∈ (fderiv ℝ (fderiv ℝ f) x).ker := hu
+  have huK : u ∈ (fderiv ℝ (fderiv ℝ f) x).ker := LinearMap.mem_ker.2 hu
   rw [h.ker_eq_span_singleton hv hv0] at huK
   obtain ⟨c, hc⟩ := Submodule.mem_span_singleton.1 huK
   exact ⟨c, hc.symm⟩
@@ -242,9 +242,8 @@ theorem IsBirthDeathPoint.comp_fst_add_comp_snd
   have hker (v : E × F) : fderiv ℝ (fderiv ℝ (φ ∘ Prod.fst + ψ ∘ Prod.snd)) (a, b) v = 0 ↔
       fderiv ℝ (fderiv ℝ φ) a v.1 = 0 ∧ v.2 = 0 := by
     rw [fderiv_fderiv_comp_fst_add_comp_snd (hφ.contDiffAt.of_le (by norm_num))
-      (hψ.contDiffAt), ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe,
-      ContinuousLinearEquiv.map_eq_zero_iff, ← he, ContinuousLinearMap.coe_prodMap',
-      Prod.map_apply, Prod.mk_eq_zero, ContinuousLinearEquiv.coe_coe, e.map_eq_zero_iff]
+      (hψ.contDiffAt), ← he]
+    simp [Prod.ext_iff]
   have hK : (fderiv ℝ (fderiv ℝ (φ ∘ Prod.fst + ψ ∘ Prod.snd)) (a, b)).ker =
       ((fderiv ℝ (fderiv ℝ φ) a).ker).map (LinearMap.inl ℝ E F) := by
     ext ⟨v, w⟩
@@ -333,7 +332,7 @@ theorem hasBirthDeathCriticalPointsOn_singleton_iff_of_fderiv_eq_zero [FiniteDim
       simp at hmul
     have hv : fderiv ℝ (fderiv ℝ (f t)) x v = 0 := by
       have : v ∈ (fderiv ℝ (fderiv ℝ (f t)) x).ker := hker ▸ Submodule.mem_span_singleton_self v
-      exact this
+      exact LinearMap.mem_ker.1 this
     exact ⟨⟨hft, hc, by rw [hker, finrank_span_singleton hv0], h3⟩,
       v, hv, hv0, right_ne_zero_of_mul hmul⟩
   · rintro (hnd | ⟨hbd, htr⟩)
@@ -370,23 +369,6 @@ theorem HasBirthDeathCriticalPointsOn.isNondegenerateCriticalPoint_or [FiniteDim
 end Family
 
 /-! ### The birth–death model -/
-
-/-- The family `x³ / 3 - s x` has only birth–death degeneracies at `(0, 0)`: it is transverse
-there, and its third derivative there is `2`. -/
-theorem hasBirthDeathCriticalPointsOn_birthDeathPotential :
-    HasBirthDeathCriticalPointsOn birthDeathPotential {(0, 0)} := by
-  simp only [hasBirthDeathCriticalPointsOn_iff, mem_singleton_iff, forall_eq]
-  refine fun _ ↦ ⟨surjective_fderiv_fderiv_birthDeathPotential, fun v _ hv ↦ ?_⟩
-  rw [fderiv_fderiv_fderiv_apply_eq_smul_iteratedDeriv, iteratedDeriv_three_birthDeathPotential,
-    smul_eq_mul] at hv
-  simpa using hv
-
-/-- The Hessian of the model `x³ / 3` at its birth–death point `0` vanishes. -/
-theorem fderiv_fderiv_birthDeathPotential_zero_zero :
-    fderiv ℝ (fderiv ℝ (birthDeathPotential 0)) 0 = 0 := by
-  ext
-  rw [fderiv_fderiv_apply_eq_smul_iteratedDeriv, iteratedDeriv_two_birthDeathPotential]
-  simp
 
 /-- **The model `x³ / 3` has a birth–death point at `0`**, through which the family
 `x³ / 3 - s x` passes transversally at `s = 0`. -/

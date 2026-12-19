@@ -11,7 +11,6 @@ import Mathlib.Analysis.Calculus.Deriv.ZPow
 import TauCeti.Analysis.Calculus.Morse.OneDimensional
 import TauCeti.Analysis.Calculus.Morse.Prod
 import TauCeti.Analysis.Calculus.SecondDerivative
-import TauCeti.LinearAlgebra.QuadraticForm.Signature
 
 /-!
 # Examples of birth–death points
@@ -37,44 +36,28 @@ public section
 
 namespace TauCeti
 
-/-- `y ↦ -y²` has a nondegenerate critical point at `0`, a local maximum. -/
-theorem isNondegenerateCriticalPoint_neg_sq_zero :
-    IsNondegenerateCriticalPoint (fun y : ℝ ↦ -y ^ 2) 0 := by
-  rw [isNondegenerateCriticalPoint_real_iff (by fun_prop)]
-  exact ⟨by simp, by simp⟩
-
 /-! ### `x³ / 3` and `x³ / 3 - y²` -/
 
 example : IsBirthDeathPoint (birthDeathPotential 0) 0 :=
   isBirthDeathPoint_birthDeathPotential_zero
 
 /-- The birth–death point of `x³ / 3` has index `0`. -/
-example : morseIndex (birthDeathPotential 0) 0 = 0 := by
-  have h : hessianQuadraticForm (birthDeathPotential 0) 0 = 0 := by
-    ext v
-    rw [hessianQuadraticForm_real_apply, iteratedDeriv_two_birthDeathPotential]
-    simp
-  rw [morseIndex_def, h, QuadraticForm.sigNeg_zero]
+example : morseIndex (birthDeathPotential 0) 0 = 0 :=
+  morseIndex_birthDeathPotential_zero
 
 /-- `x³ / 3 - y²` has a birth–death point at the origin. -/
 example : IsBirthDeathPoint
     (birthDeathPotential 0 ∘ Prod.fst + (fun y : ℝ ↦ -y ^ 2) ∘ Prod.snd) (0, 0) :=
   isBirthDeathPoint_birthDeathPotential_zero.comp_fst_add_comp_snd
-    isNondegenerateCriticalPoint_neg_sq_zero (by fun_prop)
+    isNondegenerateCriticalPoint_sq.neg (by fun_prop)
 
 /-- The birth–death point of `x³ / 3 - y²` has index `0 + 1 = 1`. -/
 example : morseIndex (birthDeathPotential 0 ∘ Prod.fst + (fun y : ℝ ↦ -y ^ 2) ∘ Prod.snd)
     (0, 0) = 1 := by
-  have h₀ : morseIndex (birthDeathPotential 0) 0 = 0 := by
-    have h : hessianQuadraticForm (birthDeathPotential 0) 0 = 0 := by
-      ext v
-      rw [hessianQuadraticForm_real_apply, iteratedDeriv_two_birthDeathPotential]
-      simp
-    rw [morseIndex_def, h, QuadraticForm.sigNeg_zero]
   have h₁ : morseIndex (fun y : ℝ ↦ -y ^ 2) 0 = 1 :=
     morseIndex_real_of_neg (by simp)
   rw [morseIndex_comp_fst_add_comp_snd ((contDiff_birthDeathPotential 0).contDiffAt)
-    (by fun_prop), h₀, h₁, zero_add]
+    (by fun_prop), morseIndex_birthDeathPotential_zero, h₁, zero_add]
 
 /-! ### Non-examples -/
 
@@ -87,7 +70,7 @@ example : ¬ IsBirthDeathPoint (fun x : ℝ ↦ x ^ 4) 0 := fun h ↦ by
   have h₂ : fderiv ℝ (fderiv ℝ fun x : ℝ ↦ x ^ 4) 0 1 = 0 := by
     ext
     rw [fderiv_fderiv_apply_eq_smul_iteratedDeriv, hD 2 (by norm_num), smul_zero]
-    rfl
+    simp
   have h₃ : fderiv ℝ (fderiv ℝ (fderiv ℝ fun x : ℝ ↦ x ^ 4)) 0 1 1 1 = 0 := by
     rw [fderiv_fderiv_fderiv_apply_eq_smul_iteratedDeriv, hD 3 le_rfl, smul_zero]
   exact one_ne_zero (h.eq_zero_of_fderiv_fderiv_fderiv_apply_eq_zero 1 h₂ h₃)
