@@ -58,13 +58,14 @@ private theorem gaussianComplexify_schwartz_formula
         V → GaussianComplexification p X) =ᵐ[volume]
       𝓕⁻ (fun ξ ↦ m ξ • 𝓕 (fun x ↦ gaussianReal (p := p) (g x)) ξ))
     (f : 𝓢(V, GaussianComplexification p X)) :
-    let M : Submodule ℝ (Lp X p (volume : Measure V)) := ⊤
-    let B := A.comp M.subtypeL
-    (B.gaussianComplexify ⟨f.toLp p volume, by simp [M]⟩ :
+    ((A.comp (⊤ : Submodule ℝ (Lp X p (volume : Measure V))).subtypeL).gaussianComplexify
+      ⟨f.toLp p volume, by simp⟩ :
       V → GaussianComplexification p X) =ᵐ[volume]
       𝓕⁻ (fun ξ ↦ m ξ • 𝓕 (f : V → GaussianComplexification p X) ξ) := by
   let M : Submodule ℝ (Lp X p (volume : Measure V)) := ⊤
   let B := A.comp M.subtypeL
+  let realLp (g : 𝓢(V, X)) : M := ⟨g.toLp p volume, by simp [M]⟩
+  let F : M.gaussianLp := ⟨f.toLp p volume, by simp [M]⟩
   let u := f.postcompCLM (GaussianComplexification.reCLM (p := p))
   let v := f.postcompCLM (GaussianComplexification.imCLM (p := p))
   let R := u.postcompCLM (gaussianReal (p := p)).toContinuousLinearMap
@@ -72,11 +73,11 @@ private theorem gaussianComplexify_schwartz_formula
   have hdec : f = R + Complex.I • J := by
     ext x : 1
     exact (GaussianComplexification.re_add_I_smul_im (f x)).symm
-  have hinput : (⟨f.toLp p volume, by simp [M]⟩ : M.gaussianLp) =
-      M.gaussianLpOfRealLI ⟨u.toLp p volume, by simp [M]⟩ +
-        Complex.I • M.gaussianLpOfRealLI ⟨v.toLp p volume, by simp [M]⟩ := by
+  have hinput : F = M.gaussianLpOfRealLI (realLp u) +
+      Complex.I • M.gaussianLpOfRealLI (realLp v) := by
     apply Subtype.ext
-    simp only [Submodule.coe_add, Submodule.coe_smul, Submodule.coe_gaussianLpOfRealLI]
+    simp only [F, realLp, Submodule.coe_add, Submodule.coe_smul,
+      Submodule.coe_gaussianLpOfRealLI]
     rw [hdec, ← SchwartzMap.toLpCLM_apply (𝕜 := ℂ), map_add, map_smul]
     simp only [SchwartzMap.toLpCLM_apply, R, J, SchwartzMap.toLp_postcompCLM,
       LinearIsometry.toContinuousLinearMap_compLp]
@@ -91,14 +92,49 @@ private theorem gaussianComplexify_schwartz_formula
       Integrable (fun ξ ↦ m ξ • 𝓕 (g : V → GaussianComplexification p X) ξ) := by
     simpa only [smul_apply, ContinuousLinearMap.id_apply] using
       hm.integrable_apply (by simpa only [SchwartzMap.fourier_coe] using (𝓕 g).integrable)
-  dsimp only
+  have hreal (g : 𝓢(V, X)) :
+      ((gaussianReal (p := p)).compLpₗᵢ p volume (B (realLp g)) :
+        V → GaussianComplexification p X) =ᵐ[volume]
+      𝓕⁻ (fun ξ ↦ m ξ • 𝓕
+        (g.postcompCLM (gaussianReal (p := p)).toContinuousLinearMap :
+          V → GaussianComplexification p X) ξ) := by
+    simpa only [B, realLp, ContinuousLinearMap.comp_apply, Submodule.subtypeL_apply,
+      SchwartzMap.coe_postcompCLM, Function.comp_def, LinearIsometry.coe_toContinuousLinearMap]
+      using hA g
+  -- Name the full-space input so the decomposition rewrite sees the same subtype element.
+  change (B.gaussianComplexify F : V → GaussianComplexification p X) =ᵐ[volume] _
   rw [hinput, map_add, map_smul, B.gaussianComplexify_ofReal, B.gaussianComplexify_ofReal]
   rw [hfreq, (hi R).fourierInv_add ((hi J).smul Complex.I), Real.fourierInv_const_smul]
-  simpa only [R, J, SchwartzMap.coe_postcompCLM, Function.comp_def,
-    LinearIsometry.coe_toContinuousLinearMap, B, ContinuousLinearMap.comp_apply,
-    Submodule.subtypeL_apply] using
-    (Lp.coeFn_add _ _).trans ((hA u).add
-      ((Lp.coeFn_smul Complex.I _).trans ((hA v).const_smul Complex.I)))
+  exact (Lp.coeFn_add _ _).trans ((hreal u).add
+    ((Lp.coeFn_smul Complex.I _).trans ((hreal v).const_smul Complex.I)))
+
+omit [CompleteSpace X] in
+private theorem eLpNorm_fourierInv_le_of_real_schwartz
+    (A : Lp X p (volume : Measure V) →L[ℝ] Lp X p (volume : Measure V))
+    (hm : IsFourierSymbol volume
+      (fun ξ ↦ m ξ • ContinuousLinearMap.id ℂ (GaussianComplexification p X)))
+    (hA : ∀ g : 𝓢(V, X),
+      ((gaussianReal (p := p)).compLpₗᵢ p volume (A (g.toLp p volume)) :
+        V → GaussianComplexification p X) =ᵐ[volume]
+      𝓕⁻ (fun ξ ↦ m ξ • 𝓕 (fun x ↦ gaussianReal (p := p) (g x)) ξ))
+    (f : 𝓢(V, GaussianComplexification p X)) :
+    eLpNorm (𝓕⁻ (fun ξ ↦ m ξ • 𝓕 (f : V → GaussianComplexification p X) ξ)) p volume ≤
+      ‖A‖ₑ * eLpNorm (f : V → GaussianComplexification p X) p volume := by
+  let B := A.comp (⊤ : Submodule ℝ (Lp X p (volume : Measure V))).subtypeL
+  let F : (⊤ : Submodule ℝ (Lp X p (volume : Measure V))).gaussianLp :=
+    ⟨f.toLp p volume, by simp⟩
+  have hb : ‖B‖ ≤ ‖A‖ := (A.opNorm_comp_le _).trans
+    (mul_le_of_le_one_right (norm_nonneg A) (Submodule.norm_subtypeL_le _))
+  have hnorm : ‖B.gaussianComplexify F‖ ≤ ‖A‖ * ‖f.toLp p volume‖ :=
+    (B.gaussianComplexify.le_opNorm F).trans
+      (mul_le_mul_of_nonneg_right (by simpa using hb) (norm_nonneg (f.toLp p volume)))
+  have he := ENNReal.ofReal_le_ofReal hnorm
+  rw [ENNReal.ofReal_mul (norm_nonneg A)] at he
+  simp only [ofReal_norm, Lp.eNorm_def] at he
+  rw [eLpNorm_congr_ae (gaussianComplexify_schwartz_formula A hm hA f),
+    eLpNorm_congr_ae (f.coeFn_toLp
+      (zero_lt_one.trans_le (Fact.out : 1 ≤ p)).ne' volume)] at he
+  exact he
 
 end TauCeti
 
@@ -129,19 +165,7 @@ theorem fourierMultiplierBound_of_real_schwartz
   apply eLpNorm_fourierInv_clm_apply_le_of_forall_schwartzMap (Fact.out : p ≠ ∞) hm
     (fun s ↦ ?_) ha hap
   let f : 𝓢(V, GaussianComplexification p X) := 𝓕⁻ s
-  let M : Submodule ℝ (Lp X p (volume : Measure V)) := ⊤
-  let B := A.comp M.subtypeL
-  have hb : ‖B‖ ≤ ‖A‖ := (A.opNorm_comp_le M.subtypeL).trans
-    (mul_le_of_le_one_right (norm_nonneg A) M.norm_subtypeL_le)
-  have hnorm : ‖B.gaussianComplexify ⟨f.toLp p volume, by simp [M]⟩‖ ≤
-      ‖A‖ * ‖f.toLp p volume‖ := (B.gaussianComplexify.le_opNorm
-    ⟨f.toLp p volume, by simp [M]⟩).trans
-      (mul_le_mul_of_nonneg_right (by simpa using hb) (norm_nonneg (f.toLp p volume)))
-  have he := ENNReal.ofReal_le_ofReal hnorm
-  rw [ENNReal.ofReal_mul (norm_nonneg A)] at he
-  simp only [ofReal_norm, Lp.eNorm_def] at he
-  rw [eLpNorm_congr_ae (gaussianComplexify_schwartz_formula A hm hA f),
-    eLpNorm_congr_ae (f.coeFn_toLp hp0 volume)] at he
+  have he := eLpNorm_fourierInv_le_of_real_schwartz A hm hA f
   have hF : 𝓕 (f : V → GaussianComplexification p X) =
       (s : V → GaussianComplexification p X) := by
     rw [← SchwartzMap.fourier_coe]
