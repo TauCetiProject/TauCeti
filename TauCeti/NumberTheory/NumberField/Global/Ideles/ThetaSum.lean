@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.NumberField.Global.Ideles.Haar
+public import TauCeti.NumberTheory.NumberField.Global.Adeles.BorelSpace
 public import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.Basic
 import Mathlib.NumberTheory.NumberField.Discriminant.Basic
 import TauCeti.Algebra.Module.ZLattice.Covolume
@@ -77,9 +77,11 @@ holds with `i = 0`, as `Θ_{r/3} ≤ Θ_r`.
   radius `r/3` of two ideles of the same module `l` differ by at most `C · l ^ δ` times the sum of
   their theta sums of radius `r`.
 * `TauCeti.GlobalNumberFields.measurable_adelicTent`,
-  `TauCeti.GlobalNumberFields.measurable_thetaSum`, and
-  `TauCeti.GlobalNumberFields.tsum_principalSubgroup_adelicTent`: measurability of `adelicTent` and
-  `thetaSum`, and rewriting `thetaSum` as a sum over `IdeleGroup.principalSubgroup`.
+  `TauCeti.GlobalNumberFields.measurable_thetaSum`,
+  `TauCeti.GlobalNumberFields.tsum_principalSubgroup_adelicTent`, and
+  `TauCeti.GlobalNumberFields.thetaSum_principal_mul`: measurability of `adelicTent` and
+  `thetaSum`, rewriting `thetaSum` as a sum over `IdeleGroup.principalSubgroup`, and invariance
+  under `IdeleGroup.principalSubgroup`.
 
 ## References
 
@@ -636,5 +638,13 @@ theorem tsum_principalSubgroup_adelicTent (d : 𝔸ᶠ[K]ˣ) (r : ℝ) (b : 𝕀
   exact tsum_congr fun γ ↦
     congrArg (fun x ↦ adelicTent d r (x * b))
       (IdeleGroup.coe_principalSubgroupEquiv_apply (𝓞 K) K γ)
+
+/-- Left multiplication by an element of `IdeleGroup.principalSubgroup (𝓞 K) K` leaves `thetaSum`
+unchanged. -/
+@[simp]
+theorem thetaSum_principal_mul (d : 𝔸ᶠ[K]ˣ) (r : ℝ) (γ : IdeleGroup.principalSubgroup (𝓞 K) K)
+    (b : 𝕀) : thetaSum d r ((γ : 𝕀) * b) = thetaSum d r b := by
+  obtain ⟨γ₀, hγ₀⟩ := γ.property
+  rw [← hγ₀, thetaSum_unitEmbedding_mul]
 
 end TauCeti.GlobalNumberFields

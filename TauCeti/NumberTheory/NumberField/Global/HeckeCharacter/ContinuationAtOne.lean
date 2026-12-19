@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.ArithmeticDirichletSeries.DirichletDensity.BoundaryNonvanishing
-public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.NormOne.Basic
 public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.OfType
 public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.Restriction
 import TauCeti.Analysis.Complex.ParametricIntegralHolomorphy
@@ -110,8 +109,7 @@ private theorem finiteTateIntegral_levelFiniteIdele
       χ (QuotientGroup.mk (IdeleGroup.ofFiniteIdele (𝓞 K) K
         (IdeleGroup.toFiniteIdele (𝓞 K) K x))) = 1)
     {s : ℂ} (hs : 1 < s.re) :
-    let d := levelFiniteIdele ϖ 𝔪
-    let V : Set 𝔸ᶠ[K]ˣ := {x | (d : 𝔸ᶠ[K]) * ((x : 𝔸ᶠ[K]) - 1) ∈ integralAdeles (𝓞 K) K}
+    let V := levelSet (levelFiniteIdele ϖ 𝔪)
     Integrable (fun y : 𝔸ᶠ[K]ˣ ↦ V.indicator (fun _ ↦ (1 : ℂ)) y * (χ.finitePart y : ℂ) *
         ((distribHaarChar 𝔸ᶠ[K] y : ℝ) : ℂ) ^ s) (finiteIdeleHaar K) ∧
       ∫ y : 𝔸ᶠ[K]ˣ, V.indicator (fun _ ↦ (1 : ℂ)) y * (χ.finitePart y : ℂ) *
@@ -121,7 +119,7 @@ private theorem finiteTateIntegral_levelFiniteIdele
           (finiteIdeleHaar K).real ((integralUnits (𝓞 K) K : Set 𝔸ᶠ[K]ˣ) ∩ V) := by
   classical
   set d := levelFiniteIdele ϖ 𝔪
-  set V : Set 𝔸ᶠ[K]ˣ := {x | (d : 𝔸ᶠ[K]) * ((x : 𝔸ᶠ[K]) - 1) ∈ integralAdeles (𝓞 K) K}
+  set V := levelSet d
   have hψ : ∀ v ∉ (𝔪.support : Set (HeightOneSpectrum (𝓞 K))),
       ‖(χ.finitePart : 𝔸ᶠ[K]ˣ →* ℂˣ).heckeCoeff ϖ v‖ ≤ 1 := fun v _ ↦ by
     rw [heckeCoeff_finitePart, norm_finiteComponent_eq_one_of_shift_eq_zero hχ₀]
@@ -166,12 +164,10 @@ private theorem adelicTent_mul_hecke_mul_ideleNorm_prodUnits_symm
       ((max (ρ - dist (InfiniteAdeleRing.ringEquiv_mixedSpace K p.1) 1) 0 : ℝ) *
           (χ (QuotientGroup.mk (IdeleGroup.ofInfiniteIdele (𝓞 K) K p.1)) : ℂ) *
           (mixedEmbedding.norm (InfiniteAdeleRing.ringEquiv_mixedSpace K p.1) : ℂ) ^ s) *
-        ({x : 𝔸ᶠ[K]ˣ | (d : 𝔸ᶠ[K]) * ((x : 𝔸ᶠ[K]) - 1) ∈ integralAdeles (𝓞 K) K}.indicator
-            (fun _ ↦ (1 : ℂ)) p.2 *
+        ((levelSet d).indicator (fun _ ↦ (1 : ℂ)) p.2 *
           (χ.finitePart p.2 : ℂ) * ((distribHaarChar 𝔸ᶠ[K] p.2 : ℝ) : ℂ) ^ s) := by
   set e : (InfiniteAdeleRing K)ˣ × 𝔸ᶠ[K]ˣ ≃ₜ* 𝕀 :=
     (ContinuousMulEquiv.prodUnits (InfiniteAdeleRing K) 𝔸ᶠ[K]).symm
-  set V : Set 𝔸ᶠ[K]ˣ := {x | (d : 𝔸ᶠ[K]) * ((x : 𝔸ᶠ[K]) - 1) ∈ integralAdeles (𝓞 K) K}
   have he_val : (e p : 𝔸[K]) = ((p.1 : InfiniteAdeleRing K), (p.2 : 𝔸ᶠ[K])) :=
     ContinuousMulEquiv.val_prodUnits_symm_apply _ _ p
   have he : e p =
@@ -186,13 +182,13 @@ private theorem adelicTent_mul_hecke_mul_ideleNorm_prodUnits_symm
     rw [coe_ideleNorm_prodUnits_symm p, Complex.ofReal_mul,
       Complex.ofReal_mul_cpow (mixedEmbedding.norm_nonneg _)]
   rw [hχ_split, Units.val_mul, hnorm]
-  by_cases hp : p.2 ∈ V
+  by_cases hp : p.2 ∈ levelSet d
   · have hmem : (d : 𝔸ᶠ[K]) * ((e p : 𝔸[K]).2 - 1) ∈ integralAdeles (𝓞 K) K := by
-      rw [he_val]; simpa only [V, Set.mem_ofPred_eq] using hp
+      rw [he_val]; exact mem_levelSet_iff d p.2 |>.mp hp
     simp only [adelicTent_of_mem hmem, he_val, Set.indicator_of_mem hp, one_mul]
     ring
   · have hnot : (d : 𝔸ᶠ[K]) * ((e p : 𝔸[K]).2 - 1) ∉ integralAdeles (𝓞 K) K := by
-      rw [he_val]; simpa only [V, Set.mem_ofPred_eq] using hp
+      rw [he_val]; exact (mem_levelSet_iff d p.2).not.mp hp
     simp [adelicTent_of_notMem hnot, Set.indicator_of_notMem hp]
 
 open scoped Classical in
@@ -211,7 +207,6 @@ private theorem adelicTent_integrable_and_integral_eq
         (mixedEmbedding.norm (InfiniteAdeleRing.ringEquiv_mixedSpace K x) : ℂ) ^ s)
       (infiniteIdeleHaar K)) :
     let d := levelFiniteIdele ϖ 𝔪
-    let V : Set 𝔸ᶠ[K]ˣ := {x | (d : 𝔸ᶠ[K]) * ((x : 𝔸ᶠ[K]) - 1) ∈ integralAdeles (𝓞 K) K}
     Integrable (fun x : 𝕀 ↦ (adelicTent d ρ x : ℂ) * (χ (QuotientGroup.mk x) : ℂ) *
         (((ideleNorm x : ℝ≥0) : ℝ) : ℂ) ^ s) (ideleHaar K) ∧
       ∫ x : 𝕀, (adelicTent d ρ x : ℂ) * (χ (QuotientGroup.mk x) : ℂ) *
@@ -221,7 +216,7 @@ private theorem adelicTent_integrable_and_integral_eq
               (χ (QuotientGroup.mk (IdeleGroup.ofInfiniteIdele (𝓞 K) K x)) : ℂ)) ρ s *
           (primeEulerProduct ((𝔪.support : Set (HeightOneSpectrum (𝓞 K)))ᶜ.indicator
               fun v ↦ (χ.finiteComponent v (ϖ v) : ℂ)) s *
-            (finiteIdeleHaar K).real ((integralUnits (𝓞 K) K : Set 𝔸ᶠ[K]ˣ) ∩ V)) := by
+            (finiteIdeleHaar K).real ((integralUnits (𝓞 K) K : Set 𝔸ᶠ[K]ˣ) ∩ levelSet d)) := by
   set d := levelFiniteIdele ϖ 𝔪
   let e : (InfiniteAdeleRing K)ˣ × 𝔸ᶠ[K]ˣ ≃ₜ* 𝕀 :=
     (ContinuousMulEquiv.prodUnits (InfiniteAdeleRing K) 𝔸ᶠ[K]).symm
@@ -244,8 +239,7 @@ private theorem adelicTent_integrable_and_integral_eq
             (χ (QuotientGroup.mk (IdeleGroup.ofInfiniteIdele (𝓞 K) K x)) : ℂ) *
             (mixedEmbedding.norm (InfiniteAdeleRing.ringEquiv_mixedSpace K x) : ℂ) ^ s)
         (g := fun y : 𝔸ᶠ[K]ˣ ↦
-          {x : 𝔸ᶠ[K]ˣ | (d : 𝔸ᶠ[K]) * ((x : 𝔸ᶠ[K]) - 1) ∈ integralAdeles (𝓞 K) K}.indicator
-              (fun _ ↦ (1 : ℂ)) y *
+          (levelSet d).indicator (fun _ ↦ (1 : ℂ)) y *
             (χ.finitePart y : ℂ) * ((distribHaarChar 𝔸ᶠ[K] y : ℝ) : ℂ) ^ s),
       hfin.2, archimedeanTentZetaIntegral_def]
 
@@ -274,7 +268,7 @@ private theorem thetaSum_unfolding
             (((ideleNorm ((γ : 𝕀) * b) : ℝ≥0) : ℝ) : ℂ) ^ s =
           (adelicTent d ρ ((γ : 𝕀) * b) : ℂ) *
             ((χ (QuotientGroup.mk b) : ℂ) * (((ideleNorm b : ℝ≥0) : ℝ) : ℂ) ^ s) := by
-      rw [IdeleClassGroup.mk_principal_mul γ b, ideleNorm_principal_mul γ b, mul_assoc]
+      simp [mul_assoc]
     simp_rw [hγ]
     rw [tsum_mul_right, ← Complex.ofReal_tsum, tsum_principalSubgroup_adelicTent, mul_assoc]
   have hunf := Γ.integral_cutoffMeasure_tsum hint
@@ -312,8 +306,7 @@ private theorem integrable_thetaSum_diff_mul_rpow
   have hinv_r (γ : Γ) (b : 𝕀) :
       thetaSum d r ((γ : 𝕀) * b) * ((ideleNorm ((γ : 𝕀) * b) : ℝ≥0) : ℝ) ^ (σ + δ) =
         thetaSum d r b * ((ideleNorm b : ℝ≥0) : ℝ) ^ (σ + δ) := by
-    obtain ⟨γ₀, hγ₀⟩ := γ.property
-    rw [ideleNorm_principal_mul γ b, ← hγ₀, thetaSum_unitEmbedding_mul]
+    simp
   have hint_rc : Integrable (fun b : 𝕀 ↦
       thetaSum d r (b * c) * ((ideleNorm (b * c) : ℝ≥0) : ℝ) ^ (σ + δ)) ν :=
     (integrable_and_integral_mul_right_cutoffMeasure c hmeas_r hinv_r).1.mpr hint_r
@@ -328,7 +321,7 @@ private theorem integrable_thetaSum_diff_mul_rpow
     ((hH_meas.norm.mul
       ((continuous_coe_ideleNorm (K := K)).measurable.pow_const σ)).aestronglyMeasurable)
     (ae_of_all _ fun b ↦ ?_)
-  have hbn : ideleNorm b = ideleNorm (b * c) := by rw [map_mul, hcnorm, mul_one]
+  have hbn : ideleNorm b = ideleNorm (b * c) := by simp [hcnorm]
   have hbd := hdiff b (b * c) hbn
   rw [Real.norm_of_nonneg (mul_nonneg (norm_nonneg _)
         (Real.rpow_nonneg (coe_ideleNorm_pos b).le _)),
@@ -363,15 +356,13 @@ private theorem integral_thetaSum_diff_eq
       ((Complex.continuous_ofReal.measurable.comp
         (continuous_coe_ideleNorm (K := K)).measurable).pow_const s)
   have hF1_inv (γ : Γ) (b : 𝕀) : F₁ ((γ : 𝕀) * b) = F₁ b := by
-    obtain ⟨γ₀, hγ₀⟩ := γ.property
-    simp only [F₁, IdeleClassGroup.mk_principal_mul γ b, ideleNorm_principal_mul γ b]
-    rw [← hγ₀, thetaSum_unitEmbedding_mul]
+    simp [F₁]
   have htr := integrable_and_integral_mul_right_cutoffMeasure c hF1_meas hF1_inv
   have hsplit (b : 𝕀) :
       ((thetaSum d ρ b - thetaSum d ρ (b * c) : ℝ) : ℂ) * (χ (QuotientGroup.mk b) : ℂ) *
           (((ideleNorm b : ℝ≥0) : ℝ) : ℂ) ^ s =
         F₁ b - (χ (QuotientGroup.mk c) : ℂ)⁻¹ * F₁ (b * c) := by
-    have hbn : ideleNorm (b * c) = ideleNorm b := by rw [map_mul, hcnorm, mul_one]
+    have hbn : ideleNorm (b * c) = ideleNorm b := by simp [hcnorm]
     have hχb : (χ (QuotientGroup.mk c) : ℂ)⁻¹ * (χ (QuotientGroup.mk (b * c)) : ℂ) =
         (χ (QuotientGroup.mk b) : ℂ) := by
       rw [QuotientGroup.mk_mul, map_mul, Units.val_mul, mul_comm (χ (QuotientGroup.mk b) : ℂ),
@@ -424,12 +415,10 @@ private theorem exists_analyticAt_one_primeEulerProduct_of_modulus
     simpa [IdeleClassGroup.mem_normOne_iff, ideleClassNorm_mk] using hc₀
   set d := levelFiniteIdele ϖ 𝔪
   set ν := (IdeleGroup.principalSubgroup (𝓞 K) K).cutoffMeasure (ideleHaar K)
-  set V : Set 𝔸ᶠ[K]ˣ := {x | (d : 𝔸ᶠ[K]) * ((x : 𝔸ᶠ[K]) - 1) ∈ integralAdeles (𝓞 K) K}
   let χInf : (InfiniteAdeleRing K)ˣ → ℂ := fun x ↦
     (χ (QuotientGroup.mk (IdeleGroup.ofInfiniteIdele (𝓞 K) K x)) : ℂ)
   have hχInf_cont : Continuous χInf :=
-    Units.continuous_val.comp (χ.continuous.comp
-      (QuotientGroup.continuous_mk.comp (IdeleGroup.continuous_ofInfiniteIdele (𝓞 K) K)))
+    χ.continuous_coe_apply_mk.comp (IdeleGroup.continuous_ofInfiniteIdele (𝓞 K) K)
   obtain ⟨r, hr, hr₁, hrad⟩ := exists_radius_archimedeanTentZetaIntegral hχInf_cont (by simp [χInf])
   have hunf {ρ : ℝ} (hρ : ρ ≤ r) {s : ℂ} (hs : 1 < s.re) :=
     thetaSum_unfolding hχ₀ d ρ
@@ -441,7 +430,7 @@ private theorem exists_analyticAt_one_primeEulerProduct_of_modulus
     analyticAt_one_thetaSum_diff hχ₀ d hr₁.le hcnorm fun σ hσ ↦ by
       simpa using (hunf le_rfl (show 1 < (σ : ℂ).re by simpa using hσ)).2.2
   set κ : ℂ := (1 - (χ (QuotientGroup.mk c) : ℂ)⁻¹) *
-    ((finiteIdeleHaar K).real ((integralUnits (𝓞 K) K : Set 𝔸ᶠ[K]ˣ) ∩ V) : ℂ)
+    ((finiteIdeleHaar K).real ((integralUnits (𝓞 K) K : Set 𝔸ᶠ[K]ˣ) ∩ levelSet d) : ℂ)
   have hκ_ne : κ ≠ 0 := mul_ne_zero
     (by rw [sub_ne_zero, ne_comm]; exact fun h ↦ hχc₀ (Units.ext (inv_eq_one.mp h)))
     (Complex.ofReal_ne_zero.mpr (measureReal_integralUnits_inter_levelSet_ne_zero d))
@@ -456,7 +445,7 @@ private theorem exists_analyticAt_one_primeEulerProduct_of_modulus
     have hI := (hunf (by linarith) hs).2.1.trans
       (adelicTent_integrable_and_integral_eq hχ₀ hϖ h𝔪 hs ((hrad (r / 3) (by linarith)).1 s)).2
     rw [div_eq_iff (mul_ne_zero hκ_ne hZ)]
-    dsimp only [G, Z, κ]; rw [hG, hI]; dsimp only [χInf, V, d]; ring
+    dsimp only [G, Z, κ]; rw [hG, hI]; dsimp only [χInf, d]; ring
   refine ⟨fun s ↦ G s / (κ * Z s),
     hG_ana.div (analyticAt_const.mul hZ_ana) (mul_ne_zero hκ_ne (by simpa using hZ_ne_real 1)),
     ?_, fun s hs ↦ hF_eq (by simpa using hs) (hZ_ne_real s)⟩
