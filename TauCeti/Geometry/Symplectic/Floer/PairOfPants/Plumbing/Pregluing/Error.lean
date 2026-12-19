@@ -220,12 +220,13 @@ private theorem floerOperator_preglueComposition_eq_zero_of_add_one_lt (ω : Sym
     ((hu'.contDiffAt (isOpen_thricePuncturedSphereReal.mem_nhds hwS)).differentiableAt one_ne_zero)
     ((ω.floerOperator_eq_zero_iff _ _ _ u' w).1 (hu'F w hwS))
 
-/-- **The pre-gluing error of the composition, read in the band coordinates.** For `R ≥ T + 2` and
-`R ≥ 4`, almost everywhere on `S` the plumbed Floer operator of the pre-glued composition `w_R`
-is `λ⁻¹ 1_N Φ` read in the band coordinates of the end `q`, where `N = [R - 1, R + 1] × [0, 1]` is
-the neck and `Φ` is the scaled end error of the cylindrical Floer operator along `w_R ∘ φ'_q`.
+/-- **The pre-gluing error of the composition, read in the band coordinates.** For
+`R ≥ max T 2 + 2`, almost everywhere on `S` the plumbed Floer operator of the pre-glued composition
+`w_R` is `λ⁻¹ 1_N Φ` read in the band coordinates of the end `q`, where
+`N = [R - 1, R + 1] × [0, 1]` is the neck and `Φ` is the scaled end error of the cylindrical Floer
+operator along `w_R ∘ φ'_q`.
 The identity holds at every point of `S` other than `ψ(1)`. -/
-private theorem floerOperator_preglueComposition_ae_eq_inv_smul_indicator (ω : SymplecticForm V)
+theorem floerOperator_preglueComposition_ae_eq_inv_smul_indicator (ω : SymplecticForm V)
     (hq : q ≠ inf) (hab : Hb q = Ha inf) (hHa : ∀ r, Periodic (Ha r) 1)
     (hHas : ∀ r, ContDiff ℝ 1 (uncurry (Ha r))) (hHs : ContDiff ℝ 2 (uncurry (Hb q)))
     {J Ja Jb : ℝ × ℝ → V → AlmostComplexStructure V} {Je : ℝ → V → AlmostComplexStructure V}
@@ -285,6 +286,97 @@ private theorem floerOperator_preglueComposition_ae_eq_inv_smul_indicator (ω : 
   · refine floerOperator_preglueComposition_eq_zero_of_add_one_lt ω hq hab hHa hHas
       (by linarith) hJa hu' hu'F hz hz1 (hζ1 ▸ lt_of_not_ge fun h' ↦ hζN ⟨⟨h, h'⟩, ?_⟩)
     exact Ico_subset_Icc_self (endBandCoord_mem q z).2
+
+/-- **The scaled end error of the pre-glued composition on the neck.** Under the hypotheses of
+`exists_eventually_memLp_and_eLpNorm_floerOperator_preglueComposition_le` on the ends of `u` and
+`u'`, for every large `R` the scaled end error `Φ_R` of the cylindrical Floer operator of
+`(J_e, H_q(t) dt)` along the pre-glued composition read in the end chart, `w_R ∘ φ'_q`, is
+continuous on the neck `N = [R - 1, R + 1] × [0, 1]` and at most `C' e^{-κ R}` there. Together with
+`floerOperator_preglueComposition_ae_eq_inv_smul_indicator`, which reads the plumbed Floer operator
+of `w_R` as `λ⁻¹ 1_N Φ_R`, this bounds the pre-gluing error in every norm read through the end
+chart. -/
+theorem exists_eventually_continuousOn_and_norm_scaledEndError_preglueComposition_le
+    (ω : SymplecticForm V) (hq : q ≠ inf) (hab : Hb q = Ha inf) (hHa : Periodic (Ha inf) 1)
+    (hHs : ContDiff ℝ 2 (uncurry (Hb q))) {Ja Jb : ℝ × ℝ → V → AlmostComplexStructure V}
+    {Je : ℝ → V → AlmostComplexStructure V}
+    (hJe : Continuous (uncurry fun t y ↦ (Je t y).toLinearMap.toContinuousLinearMap))
+    {T : ℝ} (hJbe : ∀ ζ : ℝ × ℝ, T ≤ ζ.1 → Jb (positiveEndChart q ζ) = Je ζ.2)
+    (hJae : ∀ ζ : ℝ × ℝ, ζ.1 ≤ -T → Ja (endChart inf ζ) = Je ζ.2)
+    (hx : ∀ t, HasDerivAt x (ω.hamiltonianVectorField (Hb q t) (x t)) t) (hxp : Periodic x 1)
+    (hu : ContDiffOn ℝ 1 u thricePuncturedSphereReal)
+    (hu' : ContDiffOn ℝ 1 u' thricePuncturedSphereReal)
+    (huF : ∀ z ∈ thricePuncturedSphereReal,
+      ω.floerOperator (fun z y ↦ (Jb z y).toLinearMap.toContinuousLinearMap)
+        (fun z x ↦ pairOfPantsPerturbation Hb (Complex.equivRealProdCLM.symm z) x 1)
+        (fun z x ↦ pairOfPantsPerturbation Hb (Complex.equivRealProdCLM.symm z) x Complex.I)
+        u z = 0)
+    (hu'F : ∀ z ∈ thricePuncturedSphereReal,
+      ω.floerOperator (fun z y ↦ (Ja z y).toLinearMap.toContinuousLinearMap)
+        (fun z x ↦ pairOfPantsPerturbation Ha (Complex.equivRealProdCLM.symm z) x 1)
+        (fun z x ↦ pairOfPantsPerturbation Ha (Complex.equivRealProdCLM.symm z) x Complex.I)
+        u' z = 0)
+    {C κ : ℝ} (hκ : 0 < κ)
+    (hux : ∀ᶠ s in atTop, ∀ t ∈ Icc (0 : ℝ) 1,
+      ‖u (positiveEndChart q (s, t)) - x t‖ ≤ C * Real.exp (-(κ * s)))
+    (hdux : ∀ᶠ s in atTop, ∀ t ∈ Icc (0 : ℝ) 1,
+      ‖fderiv ℝ (u ∘ positiveEndChart q) (s, t) -
+          (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight (ω.hamiltonianVectorField (Hb q t) (x t))‖ ≤
+        C * Real.exp (-(κ * s)))
+    (hu'x : ∀ᶠ s in atBot, ∀ t ∈ Icc (0 : ℝ) 1,
+      ‖u' (endChart inf (s, t)) - x t‖ ≤ C * Real.exp (κ * s))
+    (hdu'x : ∀ᶠ s in atBot, ∀ t ∈ Icc (0 : ℝ) 1,
+      ‖fderiv ℝ (u' ∘ endChart inf) (s, t) -
+          (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight (ω.hamiltonianVectorField (Hb q t) (x t))‖ ≤
+        C * Real.exp (κ * s)) :
+    ∃ C', ∀ᶠ R in atTop,
+      ContinuousOn (scaledEndError ω q (fun t y ↦ (Je t y).toLinearMap.toContinuousLinearMap) (Hb q)
+          (preglueComposition q x u u' R ∘ positiveEndChart q))
+        (Icc (R - 1) (R + 1) ×ˢ Icc (0 : ℝ) 1) ∧
+      ∀ ζ ∈ Icc (R - 1) (R + 1) ×ˢ Icc (0 : ℝ) 1,
+        ‖scaledEndError ω q (fun t y ↦ (Je t y).toLinearMap.toContinuousLinearMap) (Hb q)
+          (preglueComposition q x u u' R ∘ positiveEndChart q) ζ‖ ≤ C' * Real.exp (-(κ * R)) := by
+  set Je' : ℝ → V → V →L[ℝ] V := fun t y ↦ (Je t y).toLinearMap.toContinuousLinearMap
+  have hx₁ : ContDiff ℝ 1 x :=
+    ω.contDiff_one_of_hasDerivAt_hamiltonianVectorField (hHs.of_le (by norm_num)) hx
+  have hT₂ : 2 ≤ max T 2 := le_max_right T 2
+  -- The cylindrical Floer operator of `(J_e, H_q(t) dt)` along the pre-glued composition, read in
+  -- the end chart, is at most `C' e^{-κ R}` on the neck, and the structures are bounded there.
+  obtain ⟨C', hC'⟩ := ω.exists_eventually_norm_floerOperator_preglueComposition_comp_le q
+    (J := Je') (T := max T 2) (T' := -max T 2) hHs hJe hx hxp hκ
+    ((eventually_gt_atTop 0).mono fun s hs t _ ↦ ((contDiffAt_positiveEndChart_of_contDiffOn hu
+      hs).comp _ (contDiff_positiveEndChart q 1).contDiffAt).differentiableAt one_ne_zero)
+    hux hdux
+    (fun ζ hζ ↦ by
+      have h := floerOperator_comp_positiveEndChart_eq_zero_of_le ω (hab ▸ hHa) hHs hJbe
+        (fun _ _ _ ↦ ⟨rfl, rfl⟩) hu huF hζ.1.le
+      rwa [positiveEndHamiltonian_of_endSign_eq_one Hb (endSign_eq_one hq)] at h)
+    ((eventually_lt_atBot 0).mono fun s hs t _ ↦ ((hu'.contDiffAt
+      (isOpen_thricePuncturedSphereReal.mem_nhds (endChart_mem_thricePuncturedSphereReal
+        (by rw [endSign_inf]; linarith)))).comp _
+          (contDiff_endChart inf 1).contDiffAt).differentiableAt one_ne_zero)
+    hu'x hdu'x
+    (fun ζ hζ ↦ floerOperator_comp_endChart_inf_eq_zero_of_lt_neg_max ω hab hHa hHs hJae
+      hu' hu'F hζ.1)
+  obtain ⟨M, hM⟩ := exists_eventually_norm_le_preglueEnd_comp hJe hx₁.continuous hxp
+    (periodic_comp_endChart inf u') hκ hux hu'x
+  refine ⟨(1 + max M 0) * C', ?_⟩
+  filter_upwards [hC', hM, eventually_ge_atTop (max T 2 + 2)] with R hR hMR hRT
+  have hNU : Icc (R - 1) (R + 1) ×ˢ Icc (0 : ℝ) 1 ⊆ {ζ : ℝ × ℝ | 0 < ζ.1 ∧ ζ.1 < 2 * R} :=
+    fun ζ hζ ↦ by
+      have h₁ : R - 1 ≤ ζ.1 := hζ.1.1
+      have h₂ : ζ.1 ≤ R + 1 := hζ.1.2
+      exact ⟨by linarith, by linarith⟩
+  refine ⟨(continuousOn_scaledEndError ω q hJe (hHs.of_le (by norm_num))
+      ((isOpen_lt continuous_const continuous_fst).inter
+        (isOpen_lt continuous_fst continuous_const))
+      (contDiffOn_preglueComposition_comp_positiveEndChart hx₁ hxp hu hu' (by linarith))).mono hNU,
+    fun ζ hζ ↦ ?_⟩
+  exact (norm_scaledEndError_le ω q Je' _ _ ((by
+      simpa only [preglueComposition_def] using hMR ζ hζ : ‖Je' ζ.2
+        ((preglueComposition q x u u' R ∘ positiveEndChart q) ζ)‖ ≤ M).trans
+          (le_max_left M 0))).trans
+    ((mul_le_mul_of_nonneg_left (hR ζ ⟨⟨by linarith [hζ.1.1], by linarith [hζ.1.2]⟩, hζ.2⟩)
+      (by positivity)).trans_eq (mul_assoc _ _ _).symm)
 
 /-- **The pre-gluing error of the pre-glued composition in `L²`.** Let `u` be `C¹` on
 `S = ℂ ∖ {0, 1}` and solve there the Floer equation of the pair-of-pants perturbation of `H_b` for
@@ -348,49 +440,15 @@ theorem exists_eventually_memLp_and_eLpNorm_floerOperator_preglueComposition_le
           (fun z x ↦ plumbedPerturbation Ha Hb q (2 * R) (Complex.equivRealProdCLM.symm z) x
             Complex.I) (preglueComposition q x u u' R))
         2 (volume.restrict thricePuncturedSphereReal)).toReal ≤ C' * Real.exp (-(κ * R)) := by
-  set Je' : ℝ → V → V →L[ℝ] V := fun t y ↦ (Je t y).toLinearMap.toContinuousLinearMap
   have hx₁ : ContDiff ℝ 1 x :=
     ω.contDiff_one_of_hasDerivAt_hamiltonianVectorField (hHs.of_le (by norm_num)) hx
-  have hT₂ : 2 ≤ max T 2 := le_max_right T 2
-  -- The cylindrical Floer operator of `(J_e, H_q(t) dt)` along the pre-glued composition, read in
-  -- the end chart, is at most `C' e^{-κ R}` on the neck, and the structures are bounded there.
-  obtain ⟨C', hC'⟩ := ω.exists_eventually_norm_floerOperator_preglueComposition_comp_le q
-    (J := Je') (T := max T 2) (T' := -max T 2) hHs hJe hx hxp hκ
-    ((eventually_gt_atTop 0).mono fun s hs t _ ↦ ((contDiffAt_positiveEndChart_of_contDiffOn hu
-      hs).comp _ (contDiff_positiveEndChart q 1).contDiffAt).differentiableAt one_ne_zero)
-    hux hdux
-    (fun ζ hζ ↦ by
-      have h := floerOperator_comp_positiveEndChart_eq_zero_of_le ω (hab ▸ hHa inf) hHs hJbe
-        (fun _ _ _ ↦ ⟨rfl, rfl⟩) hu huF hζ.1.le
-      rwa [positiveEndHamiltonian_of_endSign_eq_one Hb (endSign_eq_one hq)] at h)
-    ((eventually_lt_atBot 0).mono fun s hs t _ ↦ ((hu'.contDiffAt
-      (isOpen_thricePuncturedSphereReal.mem_nhds (endChart_mem_thricePuncturedSphereReal
-        (by rw [endSign_inf]; linarith)))).comp _
-          (contDiff_endChart inf 1).contDiffAt).differentiableAt one_ne_zero)
-    hu'x hdu'x
-    (fun ζ hζ ↦ floerOperator_comp_endChart_inf_eq_zero_of_lt_neg_max ω hab (hHa inf) hHs hJae
-      hu' hu'F hζ.1)
-  obtain ⟨M, hM⟩ := exists_eventually_norm_le_preglueEnd_comp hJe hx₁.continuous hxp
-    (periodic_comp_endChart inf u') hκ hux hu'x
-  refine ⟨2 * ((1 + max M 0) * C'), ?_⟩
-  filter_upwards [hC', hM, eventually_ge_atTop (max T 2 + 2)] with R hR hMR hRT
-  have hNU : Icc (R - 1) (R + 1) ×ˢ Icc (0 : ℝ) 1 ⊆ {ζ : ℝ × ℝ | 0 < ζ.1 ∧ ζ.1 < 2 * R} :=
-    fun ζ hζ ↦ by
-      have h₁ : R - 1 ≤ ζ.1 := hζ.1.1
-      have h₂ : ζ.1 ≤ R + 1 := hζ.1.2
-      exact ⟨by linarith, by linarith⟩
+  obtain ⟨C', hC'⟩ :=
+    ω.exists_eventually_continuousOn_and_norm_scaledEndError_preglueComposition_le hq hab
+      (hHa inf) hHs hJe hJbe hJae hx hxp hu hu' huF hu'F hκ hux hdux hu'x hdu'x
+  refine ⟨2 * C', ?_⟩
+  filter_upwards [hC', eventually_ge_atTop (max T 2 + 2)] with R ⟨hc, hR⟩ hRT
   -- Read back on `S`, the scaled end error on the neck has `L²` norm at most twice its bound.
-  obtain ⟨h₁, h₂⟩ := memLp_and_eLpNorm_le_of_ae_eq_inv_smul_indicator q (R := R)
-    ((continuousOn_scaledEndError ω q hJe (hHs.of_le (by norm_num))
-      ((isOpen_lt continuous_const continuous_fst).inter
-        (isOpen_lt continuous_fst continuous_const))
-      (contDiffOn_preglueComposition_comp_positiveEndChart hx₁ hxp hu hu' (by linarith))).mono hNU)
-    (fun ζ hζ ↦ (norm_scaledEndError_le ω q Je' _ _ ((by
-        simpa only [preglueComposition_def] using hMR ζ hζ : ‖Je' ζ.2
-          ((preglueComposition q x u u' R ∘ positiveEndChart q) ζ)‖ ≤ M).trans
-            (le_max_left M 0))).trans
-      (mul_le_mul_of_nonneg_left (hR ζ ⟨⟨by linarith [hζ.1.1], by linarith [hζ.1.2]⟩, hζ.2⟩)
-        (by positivity)))
+  obtain ⟨h₁, h₂⟩ := memLp_and_eLpNorm_le_of_ae_eq_inv_smul_indicator q (R := R) hc hR
     (floerOperator_preglueComposition_ae_eq_inv_smul_indicator ω hq hab hHa hHas hHs (hJb R)
       (hJa R) hJbe hx₁ hxp hu hu' huF hu'F hRT)
   exact ⟨h₁, h₂.trans_eq (by ring)⟩
