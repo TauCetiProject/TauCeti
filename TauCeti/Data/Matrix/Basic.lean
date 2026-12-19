@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Data.Matrix.Basic
 public import Mathlib.Order.Filter.Germ.Basic
+import Mathlib.Order.Filter.Finite
 
 /-!
 # Change of coefficients of scalar matrices, matrices over a product, and matrix subrings

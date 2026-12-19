@@ -82,7 +82,8 @@ private theorem exists_germ_representative {ι κ : Type*} [Fintype ι] [Fintype
   · filter_upwards [eventually_nhdsWithin_iff.1 hnear] with z hz i j
     rcases eq_or_ne z 0 with rfl | hz0
     exacts [hf₀ i j, (hz hz0 i j).meromorphicAt]
-  · filter_upwards [Matrix.eventually_map_evalRingHom_eq_of_map_coeRingHom_eq f (l * fq * r) heq] with z hz
+  · filter_upwards [Matrix.eventually_map_evalRingHom_eq_of_map_coeRingHom_eq f (l * fq * r) heq]
+      with z hz
     rw [Matrix.map_mul, Matrix.map_mul] at hz
     exact hz
 
