@@ -7,9 +7,7 @@ module
 
 public import TauCeti.GroupTheory.NormalSubgroup.PerfectProduct
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Symplectic.Simple
-public import TauCeti.LinearAlgebra.Eigenspace.Unipotent
-public import Mathlib.LinearAlgebra.FixedSubmodule
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Symplectic.Center
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Symplectic.RankOne
 
 /-!
 # Subdirect products of symplectic groups
@@ -35,50 +33,6 @@ open Function Module Subgroup Matrix.GeneralLinearGroup
 namespace TauCeti.GLSymplecticFin
 
 variable {K : Type*} [Field K] {G ι : Type*} [Group G]
-
-/-- A unipotent element of the symplectic group is central precisely when it is
-the identity. This also holds in characteristic two and in rank zero. -/
-theorem mem_center_iff_eq_one_of_isUnipotent {m : ℕ} {g : GLSymplecticFin m K}
-    (hu : (toLin g.val).IsUnipotent) : g ∈ center (GLSymplecticFin m K) ↔ g = 1 := by
-  refine ⟨fun h ↦ ?_, fun h ↦ h.symm ▸ (center _).one_mem⟩
-  obtain ⟨c, hc, -⟩ := (mem_center_iff g).mp h
-  apply Subtype.ext
-  apply toLin.injective
-  rw [Subgroup.coe_one, map_one]
-  refine Units.ext (LinearMap.ext fun v ↦ ?_)
-  by_cases hv : v = 0
-  · simp [hv]
-  have heig : (toLin g.val : End K (Fin (m + m) → K)) v = c • v := by
-    rw [coe_toLin, Matrix.mulVecLin_apply, hc, Matrix.scalar_apply]
-    exact funext fun i ↦ Matrix.mulVec_diagonal _ _ i
-  rw [heig, hu.eigenvalue_eq_one hv heig, one_smul, Units.val_one, one_apply_eq_self]
-
-/-- A nonidentity unipotent in a symplectic plane fixes exactly one line. -/
-theorem finrank_fixedSubmodule_eq_one_of_isUnipotent {g : GLSymplecticFin 1 K}
-    (hu : (toLin g.val).IsUnipotent) (hg : g ≠ 1) :
-    finrank K (toLin g.val : End K (Fin (1 + 1) → K)).fixedSubmodule = 1 := by
-  let T : End K (Fin (1 + 1) → K) := toLin g.val
-  have htop : T.fixedSubmodule ≠ ⊤ := by
-    intro ht
-    apply hg
-    apply Subtype.ext
-    apply toLin.injective
-    rw [Subgroup.coe_one, map_one]
-    exact Units.ext (LinearMap.fixedSubmodule_eq_top_iff.mp ht)
-  have hlt := Submodule.finrank_lt_finrank_of_lt (lt_top_iff_ne_top.mpr htop)
-  rw [finrank_top, finrank_pi, Fintype.card_fin] at hlt
-  refine le_antisymm (Nat.le_of_lt_succ hlt) (Submodule.one_le_finrank_iff.mpr ?_)
-  rw [LinearMap.GeneralLinearGroup.isUnipotent_def] at hu
-  obtain ⟨n, hn⟩ := hu
-  have hgen : T.HasGenEigenvalue 1 n := by
-    rw [End.hasGenEigenvalue_iff, End.genEigenspace_nat, one_smul]
-    dsimp only [T]
-    rw [hn, LinearMap.ker_zero]
-    exact top_ne_bot
-  have he := End.hasEigenvalue_iff.mp (End.hasEigenvalue_of_hasGenEigenvalue hgen)
-  rw [End.eigenspace_def, one_smul] at he
-  rw [LinearMap.fixedSubmodule_eq_ker]
-  exact he
 
 variable [Finite ι]
 

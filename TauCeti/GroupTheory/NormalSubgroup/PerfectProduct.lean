@@ -7,7 +7,6 @@ module
 
 
 public import TauCeti.GroupTheory.IsPerfect
-import Mathlib.Algebra.Group.Subgroup.Finite
 
 /-!
 # Pairwise surjectivity for products of perfect groups

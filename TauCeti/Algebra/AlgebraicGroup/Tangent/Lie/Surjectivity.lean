@@ -9,9 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Product
 public import TauCeti.Algebra.AlgebraicGroup.Product
 public import TauCeti.Algebra.AlgebraicGroup.Connected.CommHopfAlgCat
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Smooth.LieAlgebra
-import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.DominantPoints
 import TauCeti.Algebra.AlgebraicGroup.Connected.Product
-import TauCeti.Algebra.AlgebraicGroup.FiniteType.Product
 
 /-!
 # Surjectivity on geometric points from surjectivity of the differential
