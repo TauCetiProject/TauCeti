@@ -45,8 +45,6 @@ theorem smul (hℓ : W.IsShortPair S T g h ℓ Ψ d c x y t) (a : ℂ) :
     ℓ (W.dataHeisenbergRep (pairSigns s' s) ((S.hom T).frameCoords.symm u) f))).trans
     ((congrArg (a • ·) (hm f)).trans (smul_zero _))
 
-variable [Finite p]
-
 /-- A pair short for two forms is short for their sum with unchanged bounds. -/
 theorem add (hℓ : W.IsShortPair S T g h ℓ Ψ d c x y t)
     (hL : W.IsShortPair S T g h L Ψ d c x y t) :
@@ -62,6 +60,7 @@ theorem add (hℓ : W.IsShortPair S T g h ℓ Ψ d c x y t)
   let Z := Submodule.span E (Set.range fun ij : p × q ↦ S.rankOneMap (d ij.1) (c ij.2))
   have hZ : ∀ γ ∈ Z, ∀ η ∈ Z, (S.hom T).gramForm γ η = 0 := fun _ hγ _ hη ↦
     S.gramForm_hom_eq_zero_of_mem_span_rankOneMap T hℓ.isotropic hγ hη
+  -- Choose the Borel measurable structure locally so the BorelSpace equality is definitional.
   let _ : MeasurableSpace (Z.adelicPoints ⧸ Z.rationalPoints) := borel _
   have : BorelSpace (Z.adelicPoints ⧸ Z.rationalPoints) := ⟨rfl⟩
   let ν : Measure (Z.adelicPoints ⧸ Z.rationalPoints) := Measure.addHaarMeasure ⊤
@@ -69,10 +68,8 @@ theorem add (hℓ : W.IsShortPair S T g h ℓ Ψ d c x y t)
       (hl : W.IsShortPair S T g h l Ψ d c x y t) :=
     (S.hom T).integrable_apply_dataHeisenbergRep_out W hZ
       (ℓ := l) (fun _ hγ ↦ hl.apply_dataHeisenbergRep_of_mem_span hγ) ν f
-  have h₁ := (Z.rationalPoints.quotientMean_eq_integral_out ν _).symm.trans (hm f)
-  have h₂ := (Z.rationalPoints.quotientMean_eq_integral_out ν _).symm.trans (hn f)
-  rw [Z.rationalPoints.quotientMean_eq_integral_out ν]
-  exact (integral_add (hi hℓ) (hi hL)).trans ((congrArg₂ (· + ·) h₁ h₂).trans (add_zero _))
+  exact (Z.rationalPoints.quotientMean_add ν (hi hℓ) (hi hL)).trans
+    ((congrArg₂ (· + ·) (hm f) (hn f)).trans (add_zero _))
 
 /-- A common short pair for a nonempty set of forms works throughout its complex span. -/
 theorem of_mem_span {A : Set (W.spaceOfData (pairSigns s' s) →L[ℂ] ℂ)} (hne : A.Nonempty)
@@ -82,9 +79,7 @@ theorem of_mem_span {A : Set (W.spaceOfData (pairSigns s' s) →L[ℂ] ℂ)} (hn
   | mem l hl => exact hA l hl
   | zero =>
     obtain ⟨l, hl⟩ := hne
-    have hz := (hA l hl).smul 0
-    rw [show (0 : ℂ) • l = 0 from zero_smul ℂ l] at hz
-    exact hz
+    exact zero_smul ℂ l ▸ (hA l hl).smul 0
   | add _ _ _ _ h₁ h₂ => exact h₁.add h₂
   | smul a _ _ hl => exact hl.smul a
 
