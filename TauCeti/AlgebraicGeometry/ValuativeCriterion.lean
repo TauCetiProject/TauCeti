@@ -204,11 +204,11 @@ theorem ValuativeCriterion.Existence.of_openCover {X Y : Scheme.{u}} {f : X ⟶ 
     (𝒰 : X.OpenCover) (h : ∀ i, ValuativeCriterion.Existence (𝒰.f i ≫ f)) :
     ValuativeCriterion.Existence f := by
   intro S
-  obtain ⟨q⟩ : Nonempty (Spec (.of S.K)) := inferInstanceAs (Nonempty (PrimeSpectrum S.K))
+  let q : Spec (.of S.K) := default
   obtain ⟨i, y, hy⟩ := 𝒰.exists_eq (S.i₁ q)
   have hrange : Set.range S.i₁ ⊆ Set.range (𝒰.f i) := by
     rintro _ ⟨q', rfl⟩
-    rw [Subsingleton.elim (α := PrimeSpectrum S.K) q' q]
+    rw [Subsingleton.elim q' q]
     exact ⟨y, hy⟩
   -- The `K`-point factors through the member `𝒰.f i` of the cover.
   have hl := IsOpenImmersion.lift_fac (𝒰.f i) S.i₁ hrange
