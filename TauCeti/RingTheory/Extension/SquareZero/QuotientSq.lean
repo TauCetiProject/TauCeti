@@ -88,23 +88,26 @@ end TauCeti.SquareZeroExtension
 It suffices to check the two maps on representatives. Here the inclusion uses a generator
 scaled by an element whose image in the quotient is a unit. -/
 theorem RingHom.exact_ker_sq_of_ker_eq_span {R B : Type*} [CommRing R] [CommRing B]
-    {θ : R →+* B} (hθ : Function.Surjective θ) {ξ τ : R}
+    (θ : R →+* B) (hθ : Function.Surjective θ) {ξ τ : R}
     (hker : RingHom.ker θ = Ideal.span {ξ}) (hξ : IsLeftRegular ξ) (hτ : IsUnit (θ τ))
     {ι : B → R ⧸ RingHom.ker θ ^ 2} {π : R ⧸ RingHom.ker θ ^ 2 → B}
     (hι : ∀ x, ι (θ x) = Ideal.Quotient.mk _ (ξ * τ * x))
     (hπ : ∀ x, π (Ideal.Quotient.mk _ x) = θ x) :
     Function.Surjective π ∧ Function.Injective ι ∧ Function.Exact ι π := by
-  let f : R →ₐ[ℤ] B := { θ with commutes' := fun n ↦ by simp }
+  let f : R →ₐ[ℤ] B := θ.toIntAlgHom
+  have hreg := isLeftRegular_iff_isRegular.mp hξ
   let E := TauCeti.SquareZeroExtension.ofPrincipalKer f hθ hker
-    (isLeftRegular_iff_isRegular.mp hξ) (τ := τ) hτ
+    hreg (τ := τ) hτ
   have hi : ι = E.ι := by
     funext b
     obtain ⟨x, rfl⟩ := hθ b
     exact (hι x).trans (TauCeti.SquareZeroExtension.ofPrincipalKer_ι_apply f hθ hker
-      (isLeftRegular_iff_isRegular.mp hξ) (τ := τ) hτ x).symm
+      hreg (τ := τ) hτ x).symm
   have hp : π = E.π := by
     funext b
     obtain ⟨x, rfl⟩ := Ideal.Quotient.mk_surjective b
-    exact hπ x
+    have hproj := TauCeti.SquareZeroExtension.ofPrincipalKer_π f hθ hker hreg (τ := τ) hτ
+    exact (hπ x).trans ((congrArg (fun p ↦ p (Ideal.Quotient.mk _ x)) hproj).trans
+      (AlgHom.kerSquareLift_mk f x)).symm
   rw [hi, hp]
   exact ⟨E.π_surjective, E.ι_injective, E.exact⟩
