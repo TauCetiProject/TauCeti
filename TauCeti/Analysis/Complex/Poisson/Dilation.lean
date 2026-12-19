@@ -57,6 +57,14 @@ theorem poissonDilation_eq_convolution {ρ : ℝ} (hρ : ρ ≠ 1) (f : UnitAddC
         ⋆[lsmul ℝ ℝ, AddCircle.haarAddCircle] f := by
   simp [poissonDilation, hρ]
 
+/-- Away from radius one, Poisson dilation is the integral against the circle Poisson kernel. -/
+theorem poissonDilation_apply {ρ : ℝ} (hρ : ρ ≠ 1) (f : UnitAddCircle → E)
+    (x : UnitAddCircle) :
+    poissonDilation ρ f x =
+      ∫ t, poissonKernel 0 (ρ : ℂ) (AddCircle.toCircle t) • f (x - t)
+        ∂AddCircle.haarAddCircle := by
+  rw [poissonDilation_eq_convolution hρ, convolution_lsmul]
+
 /-- At radius one Poisson dilation is the identity, including on arbitrary representatives. -/
 @[simp] theorem poissonDilation_one (f : UnitAddCircle → E) : poissonDilation 1 f = f := by
   simp [poissonDilation]
@@ -64,9 +72,9 @@ theorem poissonDilation_eq_convolution {ρ : ℝ} (hρ : ρ ≠ 1) (f : UnitAddC
 /-- At radius zero Poisson dilation is the constant Haar average. -/
 @[simp] theorem poissonDilation_zero (f : UnitAddCircle → E) :
     poissonDilation 0 f = fun _ ↦ ∫ t, f t ∂AddCircle.haarAddCircle := by
-  rw [poissonDilation_eq_convolution (by norm_num)]
   ext x
-  simp [convolution_lsmul, poissonKernel_def, integral_sub_left_eq_self]
+  simp [poissonDilation_apply (by norm_num : (0 : ℝ) ≠ 1), poissonKernel_def,
+    integral_sub_left_eq_self]
 
 /-- Poisson dilation preserves zero. -/
 @[simp] theorem poissonDilation_zero_right (ρ : ℝ) :
@@ -85,11 +93,11 @@ theorem poissonDilation_smul_const [CompleteSpace E] (ρ : ℝ) (f : UnitAddCirc
   by_cases hρ : ρ = 1
   · simp [hρ]
   ext x
-  simp only [poissonDilation_eq_convolution hρ, convolution_lsmul, smul_smul,
+  simp only [poissonDilation_apply hρ, smul_smul,
     smul_eq_mul, integral_smul_const]
 
 /-- Changing a representative on a Haar null set changes the dilated function only on a
-null set. Below radius one the two outputs in fact agree everywhere. -/
+null set. -/
 theorem poissonDilation_congr_ae (ρ : ℝ) {f g : UnitAddCircle → E}
     (h : f =ᵐ[AddCircle.haarAddCircle] g) :
     poissonDilation ρ f =ᵐ[AddCircle.haarAddCircle] poissonDilation ρ g := by
@@ -104,11 +112,9 @@ theorem poissonDilation_congr_ae (ρ : ℝ) {f g : UnitAddCircle → E}
     poissonDilation ρ (fun _ : UnitAddCircle ↦ v) = fun _ ↦ v := by
   by_cases hρ : ρ = 1
   · simp [hρ]
-  have hr : ‖(ρ : ℂ)‖ < 1 := by
-    simpa [Complex.norm_real, abs_of_nonneg hρ0] using lt_of_le_of_ne hρ1 hρ
-  rw [poissonDilation_eq_convolution hρ]
+  have hr : ‖(ρ : ℂ)‖ < 1 := (Complex.norm_of_nonneg hρ0).trans_lt (lt_of_le_of_ne hρ1 hρ)
   ext x
-  simp only [convolution_lsmul, integral_smul_const, integral_poissonKernel_toCircle hr,
+  simp only [poissonDilation_apply hρ, integral_smul_const, integral_poissonKernel_toCircle hr,
     one_smul]
 
 /-- Poisson dilation is almost everywhere strongly measurable for radii in `[0, 1]`. -/
@@ -117,8 +123,7 @@ theorem aestronglyMeasurable_poissonDilation {ρ : ℝ} (hρ0 : 0 ≤ ρ) (hρ1 
     AEStronglyMeasurable (poissonDilation ρ f) AddCircle.haarAddCircle := by
   by_cases hρ : ρ = 1
   · simpa [hρ] using hf
-  have hr : ‖(ρ : ℂ)‖ < 1 := by
-    simpa [Complex.norm_real, abs_of_nonneg hρ0] using lt_of_le_of_ne hρ1 hρ
+  have hr : ‖(ρ : ℂ)‖ < 1 := (Complex.norm_of_nonneg hρ0).trans_lt (lt_of_le_of_ne hρ1 hρ)
   rw [poissonDilation_eq_convolution hρ]
   exact (continuous_poissonKernel_toCircle hr).aestronglyMeasurable.convolution (lsmul ℝ ℝ) hf
 
@@ -131,8 +136,7 @@ theorem eLpNorm_poissonDilation_le {ρ : ℝ} (hρ0 : 0 ≤ ρ) (hρ1 : ρ ≤ 1
       eLpNorm f p AddCircle.haarAddCircle := by
   by_cases hρ : ρ = 1
   · simp [hρ]
-  have hr : ‖(ρ : ℂ)‖ < 1 := by
-    simpa [Complex.norm_real, abs_of_nonneg hρ0] using lt_of_le_of_ne hρ1 hρ
+  have hr : ‖(ρ : ℂ)‖ < 1 := (Complex.norm_of_nonneg hρ0).trans_lt (lt_of_le_of_ne hρ1 hρ)
   let k : UnitAddCircle → ℝ :=
     fun t ↦ poissonKernel 0 (ρ : ℂ) (AddCircle.toCircle t)
   have hk : Integrable k AddCircle.haarAddCircle :=
@@ -141,9 +145,8 @@ theorem eLpNorm_poissonDilation_le {ρ : ℝ} (hρ0 : 0 ≤ ρ) (hρ1 : ρ ≤ 1
   have hmass : eLpNorm k 1 AddCircle.haarAddCircle = 1 := by
     rw [eLpNorm_one_eq_lintegral_eNorm hk.aestronglyMeasurable,
       ← ofReal_integral_norm_eq_lintegral_eNorm hk]
-    have hknorm (t : UnitAddCircle) : ‖k t‖ = k t :=
-      Real.norm_of_nonneg (poissonKernel_nonneg (by simpa using hr.le))
-    simp only [hknorm, k, integral_poissonKernel_toCircle hr, ENNReal.ofReal_one]
+    simp only [k, norm_poissonKernel_toCircle hr.le, integral_poissonKernel_toCircle hr,
+      ENNReal.ofReal_one]
   have hsmul : ‖(lsmul ℝ ℝ : ℝ →L[ℝ] E →L[ℝ] E)‖ₑ ≤ 1 := by
     rw [← ofReal_norm]
     exact_mod_cast (opNorm_lsmul_le (𝕜 := ℝ) (R := ℝ) (E := E))
@@ -164,8 +167,7 @@ theorem memLp_poissonDilation {ρ : ℝ} (hρ0 : 0 ≤ ρ) (hρ1 : ρ ≤ 1)
 theorem continuous_poissonDilation {ρ : ℝ} (hρ0 : 0 ≤ ρ) (hρ1 : ρ < 1)
     {f : UnitAddCircle → E} (hf : Integrable f AddCircle.haarAddCircle) :
     Continuous (poissonDilation ρ f) := by
-  have hr : ‖(ρ : ℂ)‖ < 1 := by
-    simpa [Complex.norm_real, abs_of_nonneg hρ0] using hρ1
+  have hr : ‖(ρ : ℂ)‖ < 1 := (Complex.norm_of_nonneg hρ0).trans_lt hρ1
   rw [poissonDilation_eq_convolution hρ1.ne]
   exact (HasCompactSupport.of_compactSpace _).continuous_convolution_left (lsmul ℝ ℝ)
     (continuous_poissonKernel_toCircle hr) hf.locallyIntegrable
@@ -177,8 +179,7 @@ theorem poissonDilation_add {ρ : ℝ} (hρ0 : 0 ≤ ρ) (hρ1 : ρ ≤ 1)
     poissonDilation ρ (f + g) = poissonDilation ρ f + poissonDilation ρ g := by
   by_cases hρ : ρ = 1
   · simp [hρ]
-  have hr : ‖(ρ : ℂ)‖ < 1 := by
-    simpa [Complex.norm_real, abs_of_nonneg hρ0] using lt_of_le_of_ne hρ1 hρ
+  have hr : ‖(ρ : ℂ)‖ < 1 := (Complex.norm_of_nonneg hρ0).trans_lt (lt_of_le_of_ne hρ1 hρ)
   let k : UnitAddCircle → ℝ :=
     fun t ↦ poissonKernel 0 (ρ : ℂ) (AddCircle.toCircle t)
   have hk : Continuous k := continuous_poissonKernel_toCircle hr
@@ -197,17 +198,12 @@ theorem norm_poissonDilation_le {ρ : ℝ} (hρ0 : 0 ≤ ρ) (hρ1 : ρ ≤ 1)
     ‖poissonDilation ρ f x‖ ≤ poissonDilation ρ (fun t ↦ ‖f t‖) x := by
   by_cases hρ : ρ = 1
   · simp [hρ]
-  rw [poissonDilation_eq_convolution hρ, poissonDilation_eq_convolution hρ,
-    convolution_lsmul, convolution_lsmul]
-  have hknorm (t : UnitAddCircle) :
-      ‖poissonKernel 0 (ρ : ℂ) (AddCircle.toCircle t)‖ =
-        poissonKernel 0 (ρ : ℂ) (AddCircle.toCircle t) :=
-    Real.norm_of_nonneg (poissonKernel_nonneg (by
-      simpa [Complex.norm_real, abs_of_nonneg hρ0] using hρ1))
+  rw [poissonDilation_apply hρ, poissonDilation_apply hρ]
   refine (norm_integral_le_integral_norm _).trans_eq ?_
   apply integral_congr_ae
   filter_upwards with t
-  rw [norm_smul, hknorm, smul_eq_mul]
+  rw [norm_smul, norm_poissonKernel_toCircle ((Complex.norm_of_nonneg hρ0).trans_le hρ1),
+    smul_eq_mul]
 
 /-- At radius zero, Poisson dilation contracts from every `Lᵖ`, `p ≥ 1`, into every
 positive moment space, including `L∞`. -/
