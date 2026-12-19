@@ -10,9 +10,9 @@ public import Mathlib.Algebra.Module.Submodule.Equiv
 /-!
 # Schur's lemma for semilinear representations
 
-Let a monoid `G` act by additive maps on two modules over a ring `R`. The kernel and the image of
-an equivariant `R`-linear map are invariant submodules. So an equivariant linear map between two
-irreducible representations is zero or bijective, and the inverse of a bijective one is equivariant.
+Let `G` act on two modules over a ring `R`. The kernel and the image of an equivariant `R`-linear
+map are invariant submodules. So an equivariant linear map between two irreducible representations
+is zero or bijective.
 The action does not need to commute with the scalars of `R`. In particular the results apply when
 `G` acts on `R` too and the action on the modules is semilinear. In that case an equivariant map is
 a morphism of semilinear representations.
@@ -24,8 +24,13 @@ take this condition as a hypothesis.
 
 * `LinearMap.smul_mem_ker_of_equivariant`, `LinearMap.smul_mem_range_of_equivariant`: the kernel
   and the image of an equivariant map are invariant.
+* `LinearMap.injective_or_eq_zero_of_equivariant`,
+  `LinearMap.surjective_or_eq_zero_of_equivariant`: the two halves of Schur's lemma.
 * `LinearMap.bijective_or_eq_zero_of_equivariant`: **Schur's lemma**.
-* `LinearEquiv.symm_smul_of_equivariant`: the inverse of an equivariant equivalence is equivariant.
+
+The last three results are the equivariant versions of Mathlib's `LinearMap.injective_or_eq_zero`,
+`LinearMap.surjective_or_eq_zero` and `LinearMap.bijective_or_eq_zero`, and the proofs follow the
+proofs there. Mathlib's results are for simple modules over one ring.
 
 ## References
 
@@ -35,25 +40,20 @@ take this condition as a hypothesis.
 
 public section
 
-variable {G R M N : Type*} [Monoid G] [Semiring R]
-  [AddCommMonoid M] [Module R M] [DistribMulAction G M]
-  [AddCommMonoid N] [Module R N] [DistribMulAction G N]
-
-/-- The inverse of an equivariant linear equivalence is equivariant. -/
-theorem LinearEquiv.symm_smul_of_equivariant {e : M ≃ₗ[R] N}
-    (he : ∀ (g : G) (x : M), e (g • x) = g • e x) (g : G) (y : N) :
-    e.symm (g • y) = g • e.symm y := by
-  rw [e.symm_apply_eq, he, e.apply_symm_apply]
-
 namespace LinearMap
 
-variable {f : M →ₗ[R] N} (hf : ∀ (g : G) (x : M), f (g • x) = g • f x)
-include hf
+variable {G R M N : Type*} [Semiring R] [AddCommMonoid M] [Module R M] [SMul G M]
+  [AddCommMonoid N] [Module R N] (f : M →ₗ[R] N)
 
 /-- The kernel of an equivariant linear map is invariant. -/
-theorem smul_mem_ker_of_equivariant (g : G) {x : M} (hx : x ∈ ker f) : g • x ∈ ker f := by
+theorem smul_mem_ker_of_equivariant [SMulZeroClass G N]
+    (hf : ∀ (g : G) (x : M), f (g • x) = g • f x) (g : G) {x : M}
+    (hx : x ∈ ker f) : g • x ∈ ker f := by
   rw [mem_ker] at hx ⊢
   rw [hf, hx, smul_zero]
+
+variable [SMul G N] (hf : ∀ (g : G) (x : M), f (g • x) = g • f x)
+include hf
 
 /-- The image of an equivariant linear map is invariant. -/
 theorem smul_mem_range_of_equivariant (g : G) {y : N} (hy : y ∈ range f) : g • y ∈ range f := by
@@ -65,16 +65,15 @@ theorem surjective_or_eq_zero_of_equivariant
     (hN : ∀ W : Submodule R N, (∀ (g : G), ∀ w ∈ W, g • w ∈ W) → W = ⊥ ∨ W = ⊤) :
     Function.Surjective f ∨ f = 0 := by
   rw [← range_eq_top, ← range_eq_bot]
-  exact (hN _ fun g _ ↦ smul_mem_range_of_equivariant hf g).symm
+  exact (hN _ fun g _ ↦ smul_mem_range_of_equivariant f hf g).symm
 
 end LinearMap
 
 namespace LinearMap
 
-variable {G R M N : Type*} [Monoid G] [Ring R]
-  [AddCommGroup M] [Module R M] [DistribMulAction G M]
-  [AddCommGroup N] [Module R N] [DistribMulAction G N]
-  {f : M →ₗ[R] N} (hf : ∀ (g : G) (x : M), f (g • x) = g • f x)
+variable {G R M N : Type*} [Ring R] [AddCommGroup M] [Module R M] [SMul G M]
+  [AddCommGroup N] [Module R N] [SMulZeroClass G N]
+  (f : M →ₗ[R] N) (hf : ∀ (g : G) (x : M), f (g • x) = g • f x)
 include hf
 
 /-- An equivariant linear map from an irreducible representation is zero or injective. -/
@@ -82,7 +81,7 @@ theorem injective_or_eq_zero_of_equivariant
     (hM : ∀ W : Submodule R M, (∀ (g : G), ∀ w ∈ W, g • w ∈ W) → W = ⊥ ∨ W = ⊤) :
     Function.Injective f ∨ f = 0 := by
   rw [← ker_eq_bot, ← ker_eq_top]
-  exact hM _ fun g _ ↦ smul_mem_ker_of_equivariant hf g
+  exact hM _ fun g _ ↦ smul_mem_ker_of_equivariant f hf g
 
 /-- **Schur's lemma for semilinear representations.** An equivariant linear map between two
 irreducible representations is zero or bijective. -/
@@ -90,8 +89,8 @@ theorem bijective_or_eq_zero_of_equivariant
     (hM : ∀ W : Submodule R M, (∀ (g : G), ∀ w ∈ W, g • w ∈ W) → W = ⊥ ∨ W = ⊤)
     (hN : ∀ W : Submodule R N, (∀ (g : G), ∀ w ∈ W, g • w ∈ W) → W = ⊥ ∨ W = ⊤) :
     Function.Bijective f ∨ f = 0 := by
-  obtain hinj | h := injective_or_eq_zero_of_equivariant hf hM
-  · exact (surjective_or_eq_zero_of_equivariant hf hN).imp_left fun hsurj ↦ ⟨hinj, hsurj⟩
+  obtain hinj | h := injective_or_eq_zero_of_equivariant f hf hM
+  · exact (surjective_or_eq_zero_of_equivariant f hf hN).imp_left fun hsurj ↦ ⟨hinj, hsurj⟩
   · exact .inr h
 
 end LinearMap
