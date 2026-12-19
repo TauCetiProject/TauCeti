@@ -165,8 +165,8 @@ def transportSeries {J L : Type*} [Fintype J] (P : Matrix L J ℂ)
     (h : J → LaurentGerm) (l : L) : LaurentSeries ℂ :=
   ∑ j, P l j • (HahnSeries.single (integerShift P r s hP l j) 1 * (h j).series)
 
-/-- The transported Laurent germ, including the analytic function represented by the formal
-coefficient transport. -/
+/-- The transported Laurent germ whose series is `transportSeries`, carrying convergence on a
+punctured disc and meromorphicity at zero. -/
 def transportGerm {J L : Type*} [Fintype J] (P : Matrix L J ℂ)
     (r : J → ℂ) (s : L → ℂ) (hP : Intertwines P r s)
     (h : J → LaurentGerm) (l : L) : LaurentGerm :=
