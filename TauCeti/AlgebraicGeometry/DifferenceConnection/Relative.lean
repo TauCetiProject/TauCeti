@@ -8,6 +8,7 @@ module
 public import Mathlib.CategoryTheory.Inserter.Basic
 public import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Basic
 public import TauCeti.AlgebraicGeometry.IdealSheaf.Comap
+public import TauCeti.AlgebraicGeometry.IdealSheaf.Product
 public import TauCeti.AlgebraicGeometry.VectorBundle.Functoriality
 public import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Section
 import TauCeti.CategoryTheory.Inserter.Limits
@@ -50,7 +51,7 @@ namespace TauCeti.AlgebraicGeometry
 
 open _root_.AlgebraicGeometry
 open FiniteLocallyFreeSheaf
-open Scheme.IdealSheafData (compl_support_monotone)
+open Scheme.IdealSheafData (compl_support_mul)
 
 universe u
 
@@ -296,12 +297,12 @@ def enlargeFullyFaithful {I' I : X.IdealSheafData} (h : I'.support.compl ≤ I.s
 /-- Enlargement to the common divisor `I * J` (representing `D₁ + D₂`) from `I`. -/
 abbrev enlargeMulLeft (I J : X.IdealSheafData) :
     RelativeDifferenceConnection σ I ⥤ RelativeDifferenceConnection σ (I * J) :=
-  enlarge σ (compl_support_monotone (mul_le_of_le_one_right bot_le le_top))
+  enlarge σ ((compl_support_mul I J).le.trans inf_le_left)
 
 /-- Enlargement to the common divisor `I * J` (representing `D₁ + D₂`) from `J`. -/
 abbrev enlargeMulRight (I J : X.IdealSheafData) :
     RelativeDifferenceConnection σ J ⥤ RelativeDifferenceConnection σ (I * J) :=
-  enlarge σ (compl_support_monotone (mul_le_of_le_one_left bot_le le_top))
+  enlarge σ ((compl_support_mul I J).le.trans inf_le_right)
 
 end Enlargement
 

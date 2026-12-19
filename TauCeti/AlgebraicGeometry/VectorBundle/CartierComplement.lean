@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Basic
-public import TauCeti.AlgebraicGeometry.IdealSheaf.Comap
 public import TauCeti.AlgebraicGeometry.VectorBundle.FiniteLocallyFree
 import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.SchematicDensity
 import TauCeti.AlgebraicGeometry.Morphisms.QuasiCompact
@@ -29,11 +28,11 @@ open _root_.AlgebraicGeometry
 
 universe u
 
-/-- If the support of `I` is contained in the effective Cartier divisor defined
-by `I'`, then restriction from the complement of `I` to the complement of `I'` is faithful. -/
+/-- Restriction from any open containing the complement of an effective Cartier divisor
+to that complement is faithful. -/
 theorem pullback_homOfLE_faithful_of_isEffectiveCartier {X : Scheme.{u}}
-    {I' I : X.IdealSheafData}
-    (h : I'.support.compl ≤ I.support.compl) (hI' : I'.IsEffectiveCartier) :
+    {I' : X.IdealSheafData} {V : X.Opens}
+    (h : I'.support.compl ≤ V) (hI' : I'.IsEffectiveCartier) :
     (pullback (X.homOfLE h)).Faithful := by
   have : IsAffineHom (Scheme.Opens.ι I'.support.compl) :=
     I'.isAffineHom_support_compl_ι_of_locallyPrincipal hI'.locallyPrincipal

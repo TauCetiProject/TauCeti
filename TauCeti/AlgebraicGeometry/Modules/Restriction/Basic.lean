@@ -389,6 +389,19 @@ theorem isZero_iff_of_iSup_eq_top {X : Scheme.{u}} {ι : Type*} (U : ι → X.Op
   · rw [map_zero]
     exact ((isZero_restrict_iff M (U i)).mp (h i) _ ((U i).ι_image_le _)).elim _ _
 
+/-- Equality after restriction persists after further restriction along a commuting square. -/
+theorem restrictFunctor_map_eq_of_commSq {V W U X : Scheme.{u}}
+    {j : U ⟶ X} {b : W ⟶ X} {a : V ⟶ U} {k : V ⟶ W}
+    [IsOpenImmersion j] [IsOpenImmersion b] [IsOpenImmersion a] [IsOpenImmersion k]
+    (sq : k ≫ b = a ≫ j) {M N : X.Modules} {φ₁ φ₂ : M ⟶ N}
+    (h : (restrictFunctor j).map φ₁ = (restrictFunctor j).map φ₂) :
+    (restrictFunctor k).map ((restrictFunctor b).map φ₁) =
+      (restrictFunctor k).map ((restrictFunctor b).map φ₂) := by
+  have e := (restrictFunctorComp k b).symm ≪≫
+    restrictFunctorCongr sq ≪≫ restrictFunctorComp a j
+  exact (NatIso.naturality_2 e φ₁).symm.trans <| (congrArg (fun ψ ↦
+    e.hom.app M ≫ (restrictFunctor a).map ψ ≫ e.inv.app N) h).trans (NatIso.naturality_2 e φ₂)
+
 /-- Two morphisms of sheaves of modules on a scheme agree when their restrictions to the members
 of an open cover agree. -/
 theorem hom_ext_of_iSup_eq_top {X : Scheme.{u}} {ι : Type*} (U : ι → X.Opens)

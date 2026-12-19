@@ -7,6 +7,7 @@ module
 
 public import Mathlib.AlgebraicGeometry.Morphisms.SchemeTheoreticallyDominant
 public import TauCeti.AlgebraicGeometry.VectorBundle.FiniteLocallyFree
+import TauCeti.AlgebraicGeometry.Modules.Restriction.Basic
 import TauCeti.AlgebraicGeometry.Modules.StructureSheafSequence
 import TauCeti.AlgebraicGeometry.VectorBundle.OpenCover
 
@@ -47,19 +48,6 @@ private theorem free_hom_ext_of_restrictFunctor_map_eq {U X : Scheme.{u}} (j : U
   intro i
   apply unit_hom_ext_of_restrictFunctor_map_eq j
   simp only [Functor.map_comp, h]
-
-/-- Equality after restriction persists after further restriction along a commuting square. -/
-theorem restrictFunctor_map_eq_of_commSq {V W U X : Scheme.{u}}
-    {j : U ⟶ X} {b : W ⟶ X} {a : V ⟶ U} {k : V ⟶ W}
-    [IsOpenImmersion j] [IsOpenImmersion b] [IsOpenImmersion a] [IsOpenImmersion k]
-    (sq : k ≫ b = a ≫ j) {M N : X.Modules} {φ₁ φ₂ : M ⟶ N}
-    (h : (restrictFunctor j).map φ₁ = (restrictFunctor j).map φ₂) :
-    (restrictFunctor k).map ((restrictFunctor b).map φ₁) =
-      (restrictFunctor k).map ((restrictFunctor b).map φ₂) := by
-  have e := (restrictFunctorComp k b).symm ≪≫
-    restrictFunctorCongr sq ≪≫ restrictFunctorComp a j
-  exact (NatIso.naturality_2 e φ₁).symm.trans <| (congrArg (fun ψ ↦
-    e.hom.app M ≫ (restrictFunctor a).map ψ ≫ e.inv.app N) h).trans (NatIso.naturality_2 e φ₂)
 
 /-- Morphisms into a finite locally free `𝒪_X`-module are uniquely determined by their restriction
 along a quasi-compact, scheme-theoretically dominant open immersion. -/
