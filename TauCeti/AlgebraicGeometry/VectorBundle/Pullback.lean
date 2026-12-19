@@ -90,7 +90,7 @@ universe u
 
 /-- Pullback of finite locally free sheaves along a quasi-compact, scheme-theoretically dominant
 open immersion is faithful. -/
-theorem pullback_faithful_of_isSchemeTheoreticallyDominant {U X : Scheme.{u}} (j : U ⟶ X)
+instance pullback_faithful_of_isSchemeTheoreticallyDominant {U X : Scheme.{u}} (j : U ⟶ X)
     [IsOpenImmersion j] [IsSchemeTheoreticallyDominant j] [QuasiCompact j] :
     (pullback j).Faithful where
   map_injective {E F} φ₁ φ₂ h := by
