@@ -652,7 +652,7 @@ diffeomorphisms of `M₁` and `M₂`, read on the fibres through linear isometri
 
 `A₁ ∘ a(h₁⁻¹ x, ξ ∘ dh₁) ∘ A₀⁻¹ = a(x, ξ)` and `C₁ ∘ b(h₂⁻¹ y, η ∘ dh₂) ∘ C₀⁻¹ = b(y, η)`,
 
-then so are their fibrewise adjoints (`TauCeti.apply_sectionSymbolAdjoint_symm_apply`), and
+then so are their fibrewise adjoints (`TauCeti.map_sectionSymbolAdjoint_map_symm`), and
 `A_χ(a, a†, b, b†)` is invariant under `h = (h₁, h₂)`:
 
 `((A₁ ⊗ C₀) × (A₀ ⊗ C₁)) ∘ A_χ(h⁻¹ p, ζ ∘ dh) ∘ ((A₀⁻¹ ⊗ C₀⁻¹) × (A₁⁻¹ ⊗ C₁⁻¹)) = A_χ(p, ζ)`. -/
@@ -704,12 +704,12 @@ theorem map_sectionExternalProductCotangentSymbol_adjoint_map_prodCongrProdEucli
       A₀ x (sectionSymbolAdjoint V₀ V₁ a (h₁.symm x)
         (ξ.comp (mfderiv 𝓘(ℝ, CoordinateSpace n₁) 𝓘(ℝ, CoordinateSpace n₁) h₁ (h₁.symm x)))
         ((A₁ x).symm u)) = sectionSymbolAdjoint V₀ V₁ a x ξ u :=
-    apply_sectionSymbolAdjoint_symm_apply (A₁ x) (A₀ x) (ha x ξ) u
+    map_sectionSymbolAdjoint_map_symm (A₁ x) (A₀ x) (ha x ξ) u
   have hb' (y : M₂) (η : TangentSpace 𝓘(ℝ, CoordinateSpace n₂) y →L[ℝ] ℝ) (w : F₁ y) :
       C₀ y (sectionSymbolAdjoint W₀ W₁ b (h₂.symm y)
         (η.comp (mfderiv 𝓘(ℝ, CoordinateSpace n₂) 𝓘(ℝ, CoordinateSpace n₂) h₂ (h₂.symm y)))
         ((C₁ y).symm w)) = sectionSymbolAdjoint W₀ W₁ b y η w :=
-    apply_sectionSymbolAdjoint_symm_apply (C₁ y) (C₀ y) (hb y η) w
+    map_sectionSymbolAdjoint_map_symm (C₁ y) (C₀ y) (hb y η) w
   exact map_sectionExternalProductCotangentSymbol_map_prodCongrProdEuclidean χ q₁ q₂ h₁ h₂
     (fun x ↦ (A₀ x : E₀ (h₁.symm x) →ₗ[ℂ] E₀ x))
     (fun x ↦ ((A₀ x).symm : E₀ x →ₗ[ℂ] E₀ (h₁.symm x)))

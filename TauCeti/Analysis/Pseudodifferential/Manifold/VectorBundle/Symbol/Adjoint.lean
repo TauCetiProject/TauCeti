@@ -30,7 +30,7 @@ products of elliptic symbols, and the modulus `|s| = (s† s) ^ (1/2)` of the po
 the base point, the fibrewise adjoints `s(x, ξ)† : F_x → E_x` (`TauCeti.sectionSymbolAdjoint`)
 reverse fibrewise composites and conjugate scalar factors
 (`TauCeti.sectionSymbolAdjoint_comp`, `TauCeti.sectionSymbolAdjoint_smul`), are carried along by
-linear isometries of the fibres that carry `s` (`TauCeti.apply_sectionSymbolAdjoint_symm_apply`),
+linear isometries of the fibres that carry `s` (`TauCeti.map_sectionSymbolAdjoint_map_symm`),
 so that adjoints of symbols invariant under isometric actions are invariant, and form a smooth
 homogeneous `Hom(F, E)`-valued symbol of degree `m`
 (`TauCeti.sectionSymbolAdjoint_mem_sectionHomogeneousCotangentSymbols`). Here the frames are not
@@ -177,7 +177,7 @@ omit [T2Space M] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] in
 at `x'` to `s` at a covector `ξ` at `x`: `A ∘ s(x', ξ') ∘ B⁻¹ = s(x, ξ)`. Then `B` and `A` carry
 the adjoint: `B ∘ s(x', ξ')† ∘ A⁻¹ = s(x, ξ)†`. This is the form in which a symbol invariant under
 an action by isometries of the fibres has an invariant adjoint. -/
-theorem apply_sectionSymbolAdjoint_symm_apply {x x' : M}
+theorem map_sectionSymbolAdjoint_map_symm {x x' : M}
     {ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ}
     {ξ' : TangentSpace 𝓘(ℝ, CoordinateSpace n) x' →L[ℝ] ℝ} (A : F x' ≃ₗᵢ[ℂ] F x)
     (B : E x' ≃ₗᵢ[ℂ] E x) (hs : ∀ u, A (s x' ξ' (B.symm u)) = s x ξ u) (w : F x) :
