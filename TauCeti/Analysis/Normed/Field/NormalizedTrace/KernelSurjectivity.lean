@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Normed.Field.NormalizedTrace.Basic
+import TauCeti.Analysis.Normed.Operator.ContinuousLinearEquiv
 
 /-!
 # Surjectivity on normalized trace kernels and their completions
@@ -128,14 +129,9 @@ theorem exists_continuousLinearEquiv_normalizedTraceCompletion_ker (hEF : E ≤ 
       E.normalizedTraceKerCompletionEquiv_coe F htrace hEF x
   refine ⟨(J.symm.trans e.completion).trans J, ?_, ?_⟩
   · intro x
-    rw [← hj x, ContinuousLinearEquiv.trans_apply, ContinuousLinearEquiv.trans_apply,
-      ContinuousLinearEquiv.symm_apply_apply, ContinuousLinearEquiv.completion_apply_coe, hj]
-  · intro y
-    have hJ : ⇑J = ⇑j := LinearIsometryEquiv.coe_toContinuousLinearEquiv j
-    have hJ_symm : ⇑J.symm = ⇑j.symm := LinearIsometryEquiv.coe_symm_toContinuousLinearEquiv j
-    rw [ContinuousLinearEquiv.symm_trans_apply, ContinuousLinearEquiv.symm_trans_apply,
-      ContinuousLinearEquiv.symm_symm, hJ_symm, hJ, LinearIsometryEquiv.norm_map]
-    simpa only [LinearIsometryEquiv.norm_map] using e.norm_completion_symm_apply_le hinv (j.symm y)
+    simp only [← hj, ContinuousLinearEquiv.trans_apply, ContinuousLinearEquiv.symm_apply_apply,
+      ContinuousLinearEquiv.completion_apply_coe]
+  · exact e.completion.norm_symm_conj_apply_le j (e.norm_completion_symm_apply_le hinv)
 
 end Completion
 
