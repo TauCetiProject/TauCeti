@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LowDimTopology.Heegaard.AddBasepoint
 public import TauCeti.LowDimTopology.Heegaard.Iso
+import TauCeti.GroupTheory.Perm.Cycle.Pair
 
 /-!
 # Removing a basepoint from a Heegaard diagram
@@ -172,44 +173,44 @@ theorem beta_discPoint (k : Fin 2) : H.beta (d.discPoint k) = Fin.last n :=
 theorem discRegion_ne_outerRegion (k : Fin 3) : d.discRegion k ≠ d.outerRegion :=
   fun h => d.outerRegion_notMem ⟨k, h⟩
 
-/-- A permutation which is one cycle on the two points of the disc exchanges them. -/
-private theorem apply_discPoint_eq {f : Equiv.Perm Point}
-    (hf : f.IsCycleOn (Set.range d.discPoint)) (k : Fin 2) :
-    f (d.discPoint k) = d.discPoint (Equiv.swap 0 1 k) := by
-  have hs : (Set.range d.discPoint).Nontrivial :=
-    ⟨d.discPoint 0, ⟨0, rfl⟩, d.discPoint 1, ⟨1, rfl⟩, d.discPoint.injective.ne (by decide)⟩
-  have hne := hf.apply_ne hs ⟨k, rfl⟩
-  obtain ⟨m, hm⟩ := hf.1.mapsTo ⟨k, rfl⟩
-  rw [← hm] at hne ⊢
-  have hmk : m ≠ k := fun h => hne (by rw [h])
-  congr 1
-  fin_cases k <;> fin_cases m <;> simp_all
+/-- The two points of the disc are its only points. -/
+private theorem range_discPoint : Set.range d.discPoint = {d.discPoint 0, d.discPoint 1} := by
+  ext p
+  simp [Fin.exists_fin_two, eq_comm]
 
-private theorem isCycleOn_alphaNext : H.alphaNext.IsCycleOn (Set.range d.discPoint) := by
-  simpa only [d.alpha_eq_last_iff, Set.ofPred_mem_eq] using H.alphaNext_isCycleOn (Fin.last n)
+/-- The two points of the disc are distinct. -/
+private theorem discPoint_zero_ne_one : d.discPoint 0 ≠ d.discPoint 1 :=
+  d.discPoint.injective.ne (by decide)
 
-private theorem isCycleOn_betaNext : H.betaNext.IsCycleOn (Set.range d.discPoint) := by
-  simpa only [d.beta_eq_last_iff, Set.ofPred_mem_eq] using H.betaNext_isCycleOn (Fin.last n)
+/-- The `α`-circle of the disc runs through its two points. -/
+private theorem isCycleOn_alphaNext : H.alphaNext.IsCycleOn {d.discPoint 0, d.discPoint 1} := by
+  simpa only [← d.range_discPoint, d.alpha_eq_last_iff, Set.ofPred_mem_eq] using
+    H.alphaNext_isCycleOn (Fin.last n)
+
+/-- The `β`-circle of the disc runs through its two points. -/
+private theorem isCycleOn_betaNext : H.betaNext.IsCycleOn {d.discPoint 0, d.discPoint 1} := by
+  simpa only [← d.range_discPoint, d.beta_eq_last_iff, Set.ofPred_mem_eq] using
+    H.betaNext_isCycleOn (Fin.last n)
 
 /-- The second point of the disc follows the first along the `α`-circle. -/
 @[simp]
 theorem alphaNext_discPoint_zero : H.alphaNext (d.discPoint 0) = d.discPoint 1 :=
-  d.apply_discPoint_eq d.isCycleOn_alphaNext 0
+  d.isCycleOn_alphaNext.apply_eq_of_pair d.discPoint_zero_ne_one
 
 /-- The first point of the disc follows the second along the `α`-circle. -/
 @[simp]
 theorem alphaNext_discPoint_one : H.alphaNext (d.discPoint 1) = d.discPoint 0 :=
-  d.apply_discPoint_eq d.isCycleOn_alphaNext 1
+  (Set.pair_comm _ _ ▸ d.isCycleOn_alphaNext).apply_eq_of_pair d.discPoint_zero_ne_one.symm
 
 /-- The second point of the disc follows the first along the `β`-circle. -/
 @[simp]
 theorem betaNext_discPoint_zero : H.betaNext (d.discPoint 0) = d.discPoint 1 :=
-  d.apply_discPoint_eq d.isCycleOn_betaNext 0
+  d.isCycleOn_betaNext.apply_eq_of_pair d.discPoint_zero_ne_one
 
 /-- The first point of the disc follows the second along the `β`-circle. -/
 @[simp]
 theorem betaNext_discPoint_one : H.betaNext (d.discPoint 1) = d.discPoint 0 :=
-  d.apply_discPoint_eq d.isCycleOn_betaNext 1
+  (Set.pair_comm _ _ ▸ d.isCycleOn_betaNext).apply_eq_of_pair d.discPoint_zero_ne_one.symm
 
 /-- The four sides of the `β`-arcs of the disc, read off the crossing at its first point. -/
 private theorem betaSides :

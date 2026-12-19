@@ -66,6 +66,7 @@ variable (H : HeegaardRegionSystem n Point Region Basepoint)
 points, of the regions and of the basepoints which keep the `α`- and `β`-curve through each point,
 the successors along both families of curves, the regions on the two sides of every arc and the
 regions containing the basepoints. -/
+@[ext]
 structure Iso where
   /-- The bijection of the intersection points. -/
   pointEquiv : Point ≃ Point'
@@ -116,6 +117,52 @@ theorem beta_pointEquiv_symm (p' : Point') :
     H.beta (e.pointEquiv.symm p') = H'.beta p' := by
   rw [← e.beta_pointEquiv, Equiv.apply_symm_apply]
 
+/-- The successor along an `α`-curve of the preimage of a point is the preimage of its successor. -/
+@[simp]
+theorem alphaNext_pointEquiv_symm (p' : Point') :
+    H.alphaNext (e.pointEquiv.symm p') = e.pointEquiv.symm (H'.alphaNext p') := by
+  rw [Equiv.eq_symm_apply, ← alphaNext_pointEquiv, Equiv.apply_symm_apply]
+
+/-- The successor along a `β`-curve of the preimage of a point is the preimage of its successor. -/
+@[simp]
+theorem betaNext_pointEquiv_symm (p' : Point') :
+    H.betaNext (e.pointEquiv.symm p') = e.pointEquiv.symm (H'.betaNext p') := by
+  rw [Equiv.eq_symm_apply, ← betaNext_pointEquiv, Equiv.apply_symm_apply]
+
+/-- The region to the left of the `α`-arc at the preimage of a point is the preimage of the region
+to the left of the `α`-arc at the point. -/
+@[simp]
+theorem alphaLeft_pointEquiv_symm (p' : Point') :
+    H.alphaLeft (e.pointEquiv.symm p') = e.regionEquiv.symm (H'.alphaLeft p') := by
+  rw [Equiv.eq_symm_apply, ← alphaLeft_pointEquiv, Equiv.apply_symm_apply]
+
+/-- The region to the right of the `α`-arc at the preimage of a point is the preimage of the region
+to the right of the `α`-arc at the point. -/
+@[simp]
+theorem alphaRight_pointEquiv_symm (p' : Point') :
+    H.alphaRight (e.pointEquiv.symm p') = e.regionEquiv.symm (H'.alphaRight p') := by
+  rw [Equiv.eq_symm_apply, ← alphaRight_pointEquiv, Equiv.apply_symm_apply]
+
+/-- The region to the left of the `β`-arc at the preimage of a point is the preimage of the region
+to the left of the `β`-arc at the point. -/
+@[simp]
+theorem betaLeft_pointEquiv_symm (p' : Point') :
+    H.betaLeft (e.pointEquiv.symm p') = e.regionEquiv.symm (H'.betaLeft p') := by
+  rw [Equiv.eq_symm_apply, ← betaLeft_pointEquiv, Equiv.apply_symm_apply]
+
+/-- The region to the right of the `β`-arc at the preimage of a point is the preimage of the region
+to the right of the `β`-arc at the point. -/
+@[simp]
+theorem betaRight_pointEquiv_symm (p' : Point') :
+    H.betaRight (e.pointEquiv.symm p') = e.regionEquiv.symm (H'.betaRight p') := by
+  rw [Equiv.eq_symm_apply, ← betaRight_pointEquiv, Equiv.apply_symm_apply]
+
+/-- The region of the preimage of a basepoint is the preimage of its region. -/
+@[simp]
+theorem basepoint_basepointEquiv_symm (z' : Basepoint') :
+    H.basepoint (e.basepointEquiv.symm z') = e.regionEquiv.symm (H'.basepoint z') := by
+  rw [Equiv.eq_symm_apply, ← basepoint_basepointEquiv, Equiv.apply_symm_apply]
+
 section Group
 
 variable (H) in
@@ -141,20 +188,13 @@ def symm : H'.Iso H where
   basepointEquiv := e.basepointEquiv.symm
   alpha_pointEquiv := e.alpha_pointEquiv_symm
   beta_pointEquiv := e.beta_pointEquiv_symm
-  alphaNext_pointEquiv p := by
-    rw [Equiv.eq_symm_apply, ← alphaNext_pointEquiv, Equiv.apply_symm_apply]
-  betaNext_pointEquiv p := by
-    rw [Equiv.eq_symm_apply, ← betaNext_pointEquiv, Equiv.apply_symm_apply]
-  alphaLeft_pointEquiv p := by
-    rw [Equiv.eq_symm_apply, ← alphaLeft_pointEquiv, Equiv.apply_symm_apply]
-  alphaRight_pointEquiv p := by
-    rw [Equiv.eq_symm_apply, ← alphaRight_pointEquiv, Equiv.apply_symm_apply]
-  betaLeft_pointEquiv p := by
-    rw [Equiv.eq_symm_apply, ← betaLeft_pointEquiv, Equiv.apply_symm_apply]
-  betaRight_pointEquiv p := by
-    rw [Equiv.eq_symm_apply, ← betaRight_pointEquiv, Equiv.apply_symm_apply]
-  basepoint_basepointEquiv z := by
-    rw [Equiv.eq_symm_apply, ← basepoint_basepointEquiv, Equiv.apply_symm_apply]
+  alphaNext_pointEquiv := e.alphaNext_pointEquiv_symm
+  betaNext_pointEquiv := e.betaNext_pointEquiv_symm
+  alphaLeft_pointEquiv := e.alphaLeft_pointEquiv_symm
+  alphaRight_pointEquiv := e.alphaRight_pointEquiv_symm
+  betaLeft_pointEquiv := e.betaLeft_pointEquiv_symm
+  betaRight_pointEquiv := e.betaRight_pointEquiv_symm
+  basepoint_basepointEquiv := e.basepoint_basepointEquiv_symm
 
 /-- The composite of two isomorphisms. -/
 def trans {H'' : HeegaardRegionSystem n Point'' Region'' Basepoint''} (e' : H'.Iso H'') :
@@ -236,6 +276,11 @@ def generatorEquiv : H.Generator ≃ H'.Generator where
   left_inv x := H.point_injective (funext fun i => by simp)
   right_inv x := H'.point_injective (funext fun i => by simp)
 
+/-- The image of a generator has the same matching of the curves. -/
+@[simp]
+theorem generatorEquiv_fst (x : H.Generator) : (e.generatorEquiv x).fst = x.fst :=
+  (rfl)
+
 /-- The point of the image of a generator on the `α`-curve `i` is the image of its point. -/
 @[simp]
 theorem coe_generatorEquiv_snd (x : H.Generator) (i : Fin n) :
@@ -256,6 +301,23 @@ theorem generatorChain_generatorEquiv (x : H.Generator) (p : Point) :
   classical
   simp only [HeegaardIntersectionSystem.generatorChain_apply, alpha_pointEquiv,
     point_generatorEquiv, e.pointEquiv.injective.eq_iff]
+
+variable (H) in
+/-- The identity isomorphism induces the identity of the generators. -/
+@[simp]
+theorem refl_generatorEquiv : (refl H).generatorEquiv = Equiv.refl H.Generator :=
+  (rfl)
+
+/-- The inverse isomorphism induces the inverse bijection of generators. -/
+@[simp]
+theorem symm_generatorEquiv : e.symm.generatorEquiv = e.generatorEquiv.symm :=
+  (rfl)
+
+/-- A composite isomorphism induces the composite bijection of generators. -/
+@[simp]
+theorem trans_generatorEquiv {H'' : HeegaardRegionSystem n Point'' Region'' Basepoint''}
+    (e' : H'.Iso H'') : (e.trans e').generatorEquiv = e.generatorEquiv.trans e'.generatorEquiv :=
+  (rfl)
 
 end Generator
 
@@ -359,6 +421,26 @@ generator in the chain. -/
 theorem chainEquiv_apply_generatorEquiv {R : Type*} [Semiring R] (c : H.Generator →₀ R)
     (x : H.Generator) : e.chainEquiv R c (e.generatorEquiv x) = c x := by
   simp [chainEquiv, Finsupp.domLCongr_apply]
+
+variable (H) in
+/-- The identity isomorphism induces the identity of the hat chain groups. -/
+@[simp]
+theorem refl_chainEquiv (R : Type*) [Semiring R] :
+    (refl H).chainEquiv R = LinearEquiv.refl R (H.Generator →₀ R) :=
+  Finsupp.domLCongr_refl
+
+/-- The inverse isomorphism induces the inverse identification of the hat chain groups. -/
+@[simp]
+theorem symm_chainEquiv (R : Type*) [Semiring R] :
+    e.symm.chainEquiv R = (e.chainEquiv R).symm :=
+  (Finsupp.domLCongr_symm e.generatorEquiv).symm
+
+/-- A composite isomorphism induces the composite identification of the hat chain groups. -/
+@[simp]
+theorem trans_chainEquiv {H'' : HeegaardRegionSystem n Point'' Region'' Basepoint''}
+    (e' : H'.Iso H'') (R : Type*) [Semiring R] :
+    (e.trans e').chainEquiv R = e.chainEquiv R ≪≫ₗ e'.chainEquiv R :=
+  (Finsupp.domLCongr_trans e.generatorEquiv e'.generatorEquiv).symm
 
 end Chain
 
