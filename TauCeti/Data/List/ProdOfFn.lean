@@ -50,6 +50,9 @@ backwards in the opposite monoid is the product in the reverse order
 In a group, conjugating the first `j` letters of a word by `x` conjugates the product of those
 letters by `x` (`List.prod_take_ofFn_conj`, `List.prod_ofFn_conj`).
 
+The product of `ofFn f` for `f : Fin (n + 1) → M` splits off its leading factor `f 0`
+(`List.prod_ofFn_succ`), and for `Fin.cons a f` splits off `a` (`List.prod_ofFn_cons`).
+
 For a natural-indexed family `b`, the product `b 0 ⋯ b (n - 1)` of its first `n` entries splits
 off its last entry (`List.prod_ofFn_val_succ`), only reads the entries below `n`
 (`List.prod_ofFn_val_congr`) and splits along a concatenation (`List.prod_ofFn_val_add`).
@@ -64,6 +67,16 @@ For an element `d` satisfying `d * x j = x j * d + c j` in a semiring, commuting
 public section
 
 namespace List
+
+/-- The product of `ofFn f` for `f : Fin (n + 1) → M` splits off its leading factor `f 0`. -/
+theorem prod_ofFn_succ {M : Type*} [Monoid M] {n : ℕ} (f : Fin (n + 1) → M) :
+    (ofFn f).prod = f 0 * (ofFn (f ∘ Fin.succ)).prod := by
+  rw [ofFn_succ, prod_cons, Function.comp_def]
+
+/-- The product of `ofFn (Fin.cons a f)` splits off the leading factor `a`. -/
+theorem prod_ofFn_cons {M : Type*} [Monoid M] {n : ℕ} (a : M) (f : Fin n → M) :
+    (ofFn (Fin.cons a f)).prod = a * (ofFn f).prod := by
+  rw [ofFn_cons, prod_cons]
 
 /-- Inserting two consecutive letters `d, e` into a word multiplies its product by `β d * β e` in
 a fixed position. -/
