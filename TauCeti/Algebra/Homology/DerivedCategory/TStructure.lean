@@ -33,9 +33,10 @@ truncation functors act on cohomology and identifies the objects of the heart wi
 * Combining the two, `Hᵠ(τ_{≥q} τ_{<q+1} X) ≅ Hᵠ(X)` (`DerivedCategory.homologyTruncGETruncLTIso`),
   and the truncation `τ_{≥q} τ_{<q+1} X` is `Hᵠ(X)` placed in degree `q`
   (`DerivedCategory.truncGETruncLTIsoSingleFunctor`), naturally in `X`
-  (`DerivedCategory.truncGETruncLTIsoSingleFunctor_hom_naturality`). This is the identification of
-  the `t`-cohomology objects of `X` with its cohomology, which computes the first page of the
-  spectral sequence of the truncations of `X`.
+  (`DerivedCategory.truncGETruncLTIsoSingleFunctor_hom_naturality`), which bundles into the natural
+  isomorphism `TauCeti.DerivedCategory.truncGETruncLTIsoHomologyFunctorCompSingleFunctor`. This is
+  the identification of the `t`-cohomology objects of `X` with its cohomology, which computes the
+  first page of the spectral sequence of the truncations of `X`.
 
 ## References
 
@@ -262,3 +263,30 @@ lemma truncGETruncLTIsoSingleFunctor_hom_naturality {X X' : DerivedCategory C} (
     homologyTruncGETruncLTIso_hom_naturality]
 
 end DerivedCategory
+
+open DerivedCategory DerivedCategory.TStructure
+
+namespace TauCeti.DerivedCategory
+
+variable {C : Type u} [Category.{v} C] [Abelian C] [HasDerivedCategory.{w} C]
+
+/-- The composite truncation `τ_{≥q} τ_{<q+1}` is the cohomology `Hᵠ` placed in degree `q`,
+naturally: the components are `truncGETruncLTIsoSingleFunctor`. -/
+noncomputable def truncGETruncLTIsoHomologyFunctorCompSingleFunctor (q : ℤ) :
+    t.truncLT (q + 1) ⋙ t.truncGE q ≅ homologyFunctor C q ⋙ singleFunctor C q :=
+  NatIso.ofComponents (fun X ↦ truncGETruncLTIsoSingleFunctor X q)
+    fun f ↦ truncGETruncLTIsoSingleFunctor_hom_naturality f q
+
+@[simp]
+lemma truncGETruncLTIsoHomologyFunctorCompSingleFunctor_hom_app (q : ℤ) (X : DerivedCategory C) :
+    (truncGETruncLTIsoHomologyFunctorCompSingleFunctor q).hom.app X =
+      (truncGETruncLTIsoSingleFunctor X q).hom :=
+  (rfl)
+
+@[simp]
+lemma truncGETruncLTIsoHomologyFunctorCompSingleFunctor_inv_app (q : ℤ) (X : DerivedCategory C) :
+    (truncGETruncLTIsoHomologyFunctorCompSingleFunctor q).inv.app X =
+      (truncGETruncLTIsoSingleFunctor X q).inv :=
+  (rfl)
+
+end TauCeti.DerivedCategory
