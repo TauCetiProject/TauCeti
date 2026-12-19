@@ -32,6 +32,10 @@ bound `‖k x‖ ^ q ≤ t ^ (q - p) ‖f x‖ ^ p` with `t = ‖f‖_p` integra
 divides the seminorm by `c`: `eLpNorm (‖f‖ₑ / c) p μ = eLpNorm f p μ / c`
 (`MeasureTheory.eLpNorm_enorm_div_const`).
 
+For `0 < p ≤ q < ∞`, the same identification turns a comparison `‖f‖_q ≤ K ‖f‖_p` of seminorms
+into the inequality `∫⁻ ‖f‖ₑ ^ q ≤ K ^ q (∫⁻ ‖f‖ₑ ^ p) ^ (q / p)` between lintegrals of powers
+(`MeasureTheory.eLpNorm_le_mul_eLpNorm_iff_lintegral_rpow`).
+
 Consequently a function in `Lᵖ` for `p ≠ 0` is finite almost everywhere
 (`MeasureTheory.MemLp.ae_enorm_lt_top`), including for `p = ∞`. For a real exponent `p > 0`, a
 function in `L^{ofReal p}` has finite `p`-th power integral `∫⁻ ‖f‖ₑ ^ p ∂μ`
@@ -222,6 +226,20 @@ theorem eLpNorm_le_liminf_of_ae_le_liminf {p : ℝ≥0∞} {h : ℕ → α → �
         simpa only [eNorm_eq_self] using iInf_le_of_le k (iInf_le_of_le hnk le_rfl))
   · exact le_iInf fun k ↦ le_iInf fun hbk ↦
       iInf_le_of_le k (iInf_le_of_le (hab.trans hbk) le_rfl)
+
+/-- For `0 < p ≤ q < ∞`, the comparison `‖f‖_q ≤ K ‖f‖_p` of extended `Lᵖ` seminorms is the
+inequality `∫⁻ ‖f‖ₑ ^ q ≤ K ^ q (∫⁻ ‖f‖ₑ ^ p) ^ (q / p)` between lintegrals of powers. -/
+theorem eLpNorm_le_mul_eLpNorm_iff_lintegral_rpow {f : α → ε} (hf : AEStronglyMeasurable f μ)
+    {p q : ℝ≥0∞} (hp : 0 < p) (hpq : p ≤ q) (hq : q ≠ ∞) (K : ℝ≥0∞) :
+    eLpNorm f q μ ≤ K * eLpNorm f p μ ↔
+      ∫⁻ a, ‖f a‖ₑ ^ q.toReal ∂μ ≤
+        K ^ q.toReal * (∫⁻ a, ‖f a‖ₑ ^ p.toReal ∂μ) ^ (q.toReal / p.toReal) := by
+  have hp' : p ≠ ∞ := ne_top_of_le_ne_top hq hpq
+  have hr : 0 < q.toReal := ENNReal.toReal_pos (hp.trans_le hpq).ne' hq
+  rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal hp.ne' hp' hf,
+    eLpNorm_eq_lintegral_rpow_eNorm_toReal (hp.trans_le hpq).ne' hq hf, one_div, one_div,
+    ENNReal.rpow_inv_le_iff hr, ENNReal.mul_rpow_of_nonneg _ _ hr.le, ← ENNReal.rpow_mul,
+    inv_mul_eq_div]
 
 /-- **Fatou's lemma for the `Lᵖ` seminorm.** If functions `h n` with values in `[0, ∞]` converge
 almost everywhere to `H`, then `‖H‖_q ≤ liminf ‖h n‖_q`, for every exponent `q`. -/
