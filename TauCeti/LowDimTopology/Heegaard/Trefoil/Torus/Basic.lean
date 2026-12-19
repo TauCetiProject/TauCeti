@@ -151,10 +151,12 @@ theorem add_circleTimesSphereHeight_neg_quarter_trefoilCrossing (a : Fin 3) :
     trefoilCrossing a + circleTimesSphereHeight (-1 / 4) (trefoilCrossing a) = ![0, 1, 0] a := by
   match a with
   | 0 =>
+    -- Rewrite the angle `2π · 1/4` as `π / 2`, the form `sin_pi_div_two` evaluates.
     rw [trefoilCrossing_zero, circleTimesSphereHeight_coe, show 2 * π * (1 / 4) = π / 2 by ring,
       sin_pi_div_two]
     norm_num
   | 1 =>
+    -- Rewrite the angle `2π · 3/4` as `π / 2 + π`, so that `sin_add_pi` reduces it to `π / 2`.
     rw [trefoilCrossing_one, circleTimesSphereHeight_coe, show 2 * π * (3 / 4) = π / 2 + π by ring,
       sin_add_pi, sin_pi_div_two]
     norm_num
@@ -219,9 +221,11 @@ theorem hasDerivAt_add_circleTimesSphereHeight_neg_quarter_trefoilCrossing (a : 
   convert h using 1
   match a with
   | 0 =>
+    -- Rewrite the angle `2π · 1/4` as `π / 2`, the form `cos_pi_div_two` evaluates.
     rw [trefoilCrossing_zero, show 2 * π * (1 / 4) = π / 2 by ring, cos_pi_div_two]
     simp
   | 1 =>
+    -- Rewrite the angle `2π · 3/4` as `π / 2 + π`, so that `cos_add_pi` reduces it to `π / 2`.
     rw [trefoilCrossing_one, show 2 * π * (3 / 4) = π / 2 + π by ring, cos_add_pi,
       cos_pi_div_two]
     simp
