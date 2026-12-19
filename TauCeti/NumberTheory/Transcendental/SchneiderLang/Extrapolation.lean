@@ -38,7 +38,8 @@ coordinate that Schwarz's lemma receives is `⌊‖σ‖ / n⌋`.
 
 Together with the auxiliary function and its first vanishing
 (`TauCeti.SchneiderLang.exists_ne_zero_int_mDeriv_eq_zero`) this proves that Waldschmidt's
-conditions (4.15), (4.17) and (4.18) on the parameters, together with a comparison condition
+conditions (4.15), (4.17) and (4.18) on the parameters, with the constants and the bounds
+`E ≥ e` and `L ≥ 6 ^ (2n + 2) n ^ (2n) c₁` of that step, together with a comparison condition
 replacing his (4.19), are incompatible with Liouville's lower bound (4.14)
 (`TauCeti.SchneiderLang.false_of_le_log_norm_mDeriv`). The comparison condition is not one of
 Waldschmidt's conditions: it asks directly that, for every possible first nonvanishing order
@@ -46,8 +47,12 @@ Waldschmidt's conditions: it asks directly that, for every possible first nonvan
 step 5, which is the inequality that (4.19) is meant to ensure. Meeting it is left to the choice
 of the parameters. In particular, if the coordinates of the `xᵢ`, the
 first `d₀` coordinates of the `yⱼ` and the numbers `exp (xᵢ · yⱼ)` all lie in a number field,
-then there is a constant `c₁ ≥ 1` for which no choice of the parameters satisfies these
-conditions (`TauCeti.SchneiderLang.exists_forall_false_auxiliaryExponent`).
+then there is a constant `c₁ ≥ 1` for which no choice of the parameters satisfies all the
+hypotheses of `TauCeti.SchneiderLang.false_of_le_log_norm_mDeriv` for the auxiliary family of the
+criterion: the relations between the constants `c₂, c₃, c₄, c₇, c₈` and `c₁`, `E ≥ e`, the lower
+bound `L ≥ 6 ^ (2n + 2) n ^ (2n) c₁` on the number `L` of members of the family, the definitions
+of `U` and `N`, the conditions (4.15), (4.17) and (4.18), and the comparison condition
+(`TauCeti.SchneiderLang.exists_forall_false_auxiliaryExponent`).
 
 ## Main results
 
@@ -57,7 +62,9 @@ conditions (`TauCeti.SchneiderLang.exists_forall_false_auxiliaryExponent`).
   and (4.18), together with the comparison condition in place of (4.19), are incompatible with
   Liouville's lower bound (§4.6, step 6).
 * `TauCeti.SchneiderLang.exists_forall_false_auxiliaryExponent`: for data in a number field, there
-  is a Liouville constant `c₁` for which no parameters satisfy these conditions.
+  is a Liouville constant `c₁` for which no parameters satisfy all the hypotheses of
+  `TauCeti.SchneiderLang.false_of_le_log_norm_mDeriv`, including the relations between the
+  constants, `E ≥ e` and the lower bound on `L`.
 
 ## References
 
@@ -323,10 +330,13 @@ theorem false_of_le_log_norm_mDeriv {n d₀ d₁ : ℕ} {Λ : Type*} [Fintype Λ
 `‖z‖ ≤ B ‖∑ⱼ zⱼ yⱼ‖`. Suppose that the coordinates of the `xᵢ`, the first `d₀` coordinates of the
 `yⱼ` and the numbers `exp (xᵢ · yⱼ)` are the images of elements of a number field under `φ`. Then
 there is `c₁ ≥ 1` such that no parameters `T₀`, `T₁ ≥ 2`, `S₀`, `S₁ ≥ 2` and
-`c₂, c₃, c₄, c₇, c₈, E, U, N` satisfy the conditions (4.15), (4.17), (4.18) and the comparison
-condition of `TauCeti.SchneiderLang.false_of_le_log_norm_mDeriv` for the auxiliary family of the
-criterion, indexed by `(Fin d₀ → Fin (T₀ + 1)) × (Fin d₁ → Fin (T₁ + 1))`, with
-`L = (T₀ + 1) ^ d₀ (T₁ + 1) ^ d₁` members. -/
+`c₂, c₃, c₄, c₇, c₈, E, U, N` satisfy all the hypotheses of
+`TauCeti.SchneiderLang.false_of_le_log_norm_mDeriv` for the auxiliary family of the criterion,
+indexed by `(Fin d₀ → Fin (T₀ + 1)) × (Fin d₁ → Fin (T₁ + 1))`, with
+`L = (T₀ + 1) ^ d₀ (T₁ + 1) ^ d₁` members. These hypotheses are: `c₂ ≥ ∑ⱼ ‖yⱼ‖ + 2`,
+`c₄ = 1 / (2 c₁)`, `c₃ = c₄ ^ (1 / n) 6 ^ (-1 - 1 / n)`, `c₇ ≥ (2 c₁ / c₃) (n + 1 + log (n + 1))`,
+`c₈ ≥ 2 n c₃`, `E ≥ e`, `L ≥ 6 ^ (2n + 2) n ^ (2n) c₁`, Waldschmidt's conditions (4.15), (4.17)
+and (4.18), `U = c₃ L ^ (1 / n) log E`, `N = c₄ U`, and the comparison condition. -/
 theorem exists_forall_false_auxiliaryExponent {K : Type*} [Field K] [NumberField K]
     (φ : K →+* ℂ) {n d₀ d₁ : ℕ} (h : d₀ ≤ n) {x : Fin d₁ → Fin n → ℂ}
     (hx : LinearIndependent ℚ x) {xK : Fin d₁ → Fin n → K} (hxK : ∀ i v, φ (xK i v) = x i v)
