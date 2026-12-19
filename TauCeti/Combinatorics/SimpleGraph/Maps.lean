@@ -48,6 +48,8 @@ automorphism (`SimpleGraph.Hom.isoOfBijective`).
   the common neighbours in the graph;
 * `SimpleGraph.map_sup` — pushing forward along any map commutes with joins;
 * `SimpleGraph.induce_compl` — inducing on a set of vertices commutes with complements;
+* `SimpleGraph.induce_eq_bot_of_subsingleton` — the subgraph induced on a set with at most one
+  vertex is the empty graph.
 * `SimpleGraph.comap_compl`: pulling back along an injective map commutes with complements;
 * `SimpleGraph.compl_comap_compl_adj`: adjacency in `(Gᶜ.comap f)ᶜ`, the graph that replaces
   each vertex of `G` by a clique on its fibre;
@@ -111,6 +113,12 @@ theorem comap_compl (G : SimpleGraph W) {f : V → W} (hf : f.Injective) :
 @[simp]
 theorem induce_compl (G : SimpleGraph V) (s : Set V) : Gᶜ.induce s = (G.induce s)ᶜ :=
   comap_compl G Subtype.val_injective
+
+/-- The subgraph induced on a set with at most one vertex is the empty graph. -/
+theorem induce_eq_bot_of_subsingleton (G : SimpleGraph V) {s : Set V} (hs : s.Subsingleton) :
+    G.induce s = ⊥ :=
+  have := hs.coe_sort
+  Subsingleton.elim _ _
 
 /-- Two vertices of `(Gᶜ.comap f)ᶜ` are adjacent exactly when they are distinct and their images
 are equal or adjacent in `G`: this graph replaces each vertex of `G` by a clique on its fibre.
