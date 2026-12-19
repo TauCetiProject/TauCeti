@@ -8,7 +8,6 @@ module
 public import TauCeti.AlgebraicTopology.DGNerve.InitialVertex
 public import TauCeti.AlgebraicTopology.DGNerve.TerminalVertex
 public import TauCeti.AlgebraicTopology.Quasicategory.ZeroVertex
-public import TauCeti.Algebra.Homology.Homotopy
 public import TauCeti.Algebra.Homology.LinearHomComplex.Homotopy
 public import TauCeti.Algebra.Homology.LinearHomComplex.Zero
 public import TauCeti.CategoryTheory.DG.CochainComplex.Basic
@@ -67,18 +66,12 @@ theorem isZeroVertex_cochainComplex_of_isZero {K : CochainComplex C ℤ} (hK : I
 theorem isZeroVertex_cochainComplex_of_homotopy_id_zero {K : CochainComplex C ℤ}
     (h : Homotopy (𝟙 K) 0) :
     (dgNerve R (CochainComplex C ℤ)).IsZeroVertex
-      ((dgNerveEquiv R (CochainComplex C ℤ)).symm K) := by
-  -- The Hom complexes into and out of `K` are contractible, hence exact.
-  refine (SSet.isZeroVertex_iff _).2
-    ⟨isInitialVertex_of_exactAt fun L d _ ↦ Homotopy.acyclic (K := linearHomComplex R K L) ?_ d,
+      ((dgNerveEquiv R (CochainComplex C ℤ)).symm K) :=
+  (SSet.isZeroVertex_iff _).2
+    ⟨isInitialVertex_of_exactAt fun L d _ ↦
+        acyclic_linearHomComplex_of_homotopy_id_zero_left R h L d,
       (isTerminalVertex_iff K).2 fun L d _ ↦
-        Homotopy.acyclic (K := linearHomComplex R L K) ?_ d⟩
-  · exact (Homotopy.ofEq (linearHomComplexPrecomp_id R K L).symm).trans
-      ((linearHomComplexPrecompHomotopy R h L).trans
-        (Homotopy.ofEq (linearHomComplexPrecomp_zero R K K L)))
-  · exact (Homotopy.ofEq (linearHomComplexPostcomp_id R L K).symm).trans
-      ((linearHomComplexPostcompHomotopy R L h).trans
-        (Homotopy.ofEq (linearHomComplexPostcomp_zero R L K K)))
+        acyclic_linearHomComplex_of_homotopy_id_zero_right R h L d⟩
 
 /-- The dg nerve of complexes in a linear category with a zero object has a zero vertex: it is
 pointed. -/

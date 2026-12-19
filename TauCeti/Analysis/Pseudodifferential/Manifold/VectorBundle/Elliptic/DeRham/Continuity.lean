@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Continuity
-public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Elliptic.DeRham.Hodge
+public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Elliptic.DeRham.Hodge.Green
 public import TauCeti.Geometry.Manifold.DifferentialForm.Flow.Family.FrameTopology
 public import TauCeti.Geometry.Manifold.DifferentialOperator.Complexification.Continuity
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.FiniteAtlas
