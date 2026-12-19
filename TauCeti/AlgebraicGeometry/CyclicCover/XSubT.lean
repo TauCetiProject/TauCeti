@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.CyclicCover.Norm
+public import TauCeti.AlgebraicGeometry.CyclicCover.Point
 public import TauCeti.Algebra.Group.PowerClassGroup.Basic
 public import TauCeti.RingTheory.Norm.Units
 import Mathlib.RingTheory.Ideal.MonicSpan
@@ -27,6 +28,9 @@ representative. The norm calculation in `TauCeti.AlgebraicGeometry.CyclicCover.N
 shows that the image has trivial norm on power classes
 (`powerClassMap_normUnits_xSubT_eq_one`). The divisor and branch formulas are
 `exists_xSubT_prod_mk0_zpow_eq` and `exists_xSubT_mk0_eq_powerClassHom_of_eq_span_pair`.
+
+For divisors supported on affine `K`-rational points away from `y = 0`,
+`exists_xSubT_prod_mk0_pointIdeal_zpow_eq` gives the factors `x(P) − T` in `K[T]/(f)` itself.
 
 See E. F. Schaefer, *Computing a Selmer group of a Jacobian using functions on the curve*,
 Math. Ann. 310 (1998), 447–471, Lemma 2.1 and Proposition 3.3.
@@ -184,6 +188,31 @@ theorem exists_xSubT_prod_mk0_zpow_eq (hn : Odd n) (hf : f.Monic) (hc : n.Coprim
     -- Evaluate the split monic polynomial r i at T as the product of T − x over these roots.
     rw [← AdjoinRoot.aeval_eq, aeval_def, AdjoinRoot.algebraMap_eq, hs'.eval₂_eq_prod_roots,
       ((hm i).map σ).leadingCoeff, map_one, one_mul, ha.roots_eq]
+
+/-- Suppose the coordinate ring is Dedekind, `f` is monic and `n` is odd and coprime to
+`f.natDegree`. For a finite family of `K`-rational points `(a i, b i)` on `y ^ n = f(x)`
+with `b i ≠ 0` and integer multiplicities `m i`, x − T sends the product of their ideal
+classes with these multiplicities to the class of `∏ i, (a i − T) ^ m i` modulo nth powers.
+Each `a i − T` is a unit in `K[T]/(f)`. -/
+theorem exists_xSubT_prod_mk0_pointIdeal_zpow_eq (hn : Odd n) (hf : f.Monic)
+    (hc : n.Coprime f.natDegree) {ι : Type*} [Fintype ι] {a b : ι → K}
+    (h : ∀ i, b i ^ n = f.eval (a i)) (hb : ∀ i, b i ≠ 0) (m : ι → ℤ) :
+    ∃ u : ι → (AdjoinRoot f)ˣ,
+      xSubT hn hf hc (∏ i, ClassGroup.mk0
+        ⟨pointIdeal (h i), pointIdeal_mem_nonZeroDivisors _⟩ ^ m i) =
+          powerClassHom _ n (∏ i, u i ^ m i) ∧
+      ∀ i, ↑(u i) = of f (a i) - root f := by
+  obtain ⟨u, hu, he⟩ := exists_xSubT_prod_mk0_zpow_eq hn hf hc
+    (fun i ↦ ⟨pointIdeal (h i), pointIdeal_mem_nonZeroDivisors _⟩)
+    (fun i ↦ inferInstance)
+    (fun i ↦ by simp [hb i])
+    (fun i ↦ X - C (a i)) (fun i ↦ by simp) m (RingHom.id K)
+    (fun i ↦ by simpa only [Polynomial.map_id] using Splits.X_sub_C (a i))
+  refine ⟨u, hu, fun i ↦ ?_⟩
+  -- Cancel the change of coefficients along the identity, whose target is indexed by f.map id.
+  apply (mapRingEquiv (RingEquiv.refl K) f _ (Associated.refl _)).injective
+  rw [coe_mapRingEquiv, RingEquiv.toRingHom_refl, he i]
+  simp
 
 end Ideals
 

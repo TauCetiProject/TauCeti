@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.FieldTheory.Finite.Polynomial
+public import Mathlib.LinearAlgebra.Basis.Defs
+public import Mathlib.LinearAlgebra.Matrix.Adjugate
 public import TauCeti.Algebra.MvPolynomial.Degrees
 public import TauCeti.RingTheory.MvPolynomial.RestrictTotalDegree
 
@@ -70,6 +72,18 @@ theorem _root_.MvPolynomial.eval_mem_polynomialsDegLEVia (p : MvPolynomial I �
 theorem const_mem_polynomialsDegLEVia (r : 𝕜) : (fun _ ↦ r) ∈ polynomialsDegLEVia c d :=
   mem_polynomialsDegLEVia_iff.mpr ⟨C r, by simp, fun _ ↦ eval_C _⟩
 
+/-- Over the zero semiring every function satisfies every degree bound. -/
+theorem mem_polynomialsDegLEVia_of_subsingleton [Subsingleton 𝕜] (f : G → 𝕜) :
+    f ∈ polynomialsDegLEVia c d :=
+  mem_polynomialsDegLEVia_iff.mpr ⟨0, by simp, fun _ ↦ Subsingleton.elim _ _⟩
+
+/-- A finite sum preserves a common degree bound. -/
+theorem sum_mem_polynomialsDegLEVia {a : J → G → 𝕜} (s : Finset J)
+    (h : ∀ i ∈ s, a i ∈ polynomialsDegLEVia c d) :
+    (fun g ↦ ∑ i ∈ s, a i g) ∈ polynomialsDegLEVia c d := by
+  rw [← Finset.sum_fn]
+  exact Submodule.sum_mem _ h
+
 /-- Every coordinate function has degree at most one. -/
 theorem coord_mem_polynomialsDegLEVia (i : I) : (fun g ↦ c g i) ∈ polynomialsDegLEVia c 1 :=
   mem_polynomialsDegLEVia_iff.mpr ⟨X i, totalDegree_X_le _, fun _ ↦ eval_X _⟩
@@ -128,5 +142,53 @@ theorem det_mem_polynomialsDegLEVia {K : Type*} [CommRing K] {c : G → I → K}
   congr 1
   ext i j
   rw [RingHom.mapMatrix_apply, Matrix.map_apply, Matrix.of_apply, he]
+
+section Adjugate
+
+variable {ι K : Type*} [Fintype ι] [DecidableEq ι] [CommRing K]
+
+/-- Each adjugate entry of `g` is a polynomial of degree at most `Fintype.card ι` in the
+entries of `g`. -/
+theorem adjugate_apply_mem_polynomialsDegLEVia
+    (M : G → Matrix ι ι K) (i j : ι) :
+    (fun g ↦ (M g).adjugate i j) ∈
+      polynomialsDegLEVia (fun g ↦ Function.uncurry (M g)) (Fintype.card ι) := by
+  simp only [Matrix.adjugate_apply]
+  rw [← Nat.mul_one (Fintype.card ι)]
+  apply det_mem_polynomialsDegLEVia
+  intro a b
+  by_cases ha : a = j
+  · simp only [Matrix.updateRow_apply, ha]
+    exact const_mem_polynomialsDegLEVia _
+  · simp only [Matrix.updateRow_apply, ha]
+    exact coord_mem_polynomialsDegLEVia (c := (fun g ↦ Function.uncurry (M g))) (a, b)
+
+/-- The entries of `M A adjugate(M)` have degree at most the matrix size plus one
+in the entries of `M`, even when `M` is singular. -/
+theorem mul_mul_adjugate_apply_mem_polynomialsDegLEVia
+    (M : G → Matrix ι ι K) (A : Matrix ι ι K) (i j : ι) :
+    (fun g ↦ (M g * A * (M g).adjugate) i j) ∈
+      polynomialsDegLEVia (fun g ↦ Function.uncurry (M g)) (1 + Fintype.card ι) := by
+  simp only [Matrix.mul_apply]
+  refine sum_mem_polynomialsDegLEVia _ fun k _ ↦ ?_
+  rw [← Pi.mul_def]
+  refine mul_mem_polynomialsDegLEVia ?_ (adjugate_apply_mem_polynomialsDegLEVia M k j)
+  refine sum_mem_polynomialsDegLEVia _ fun l _ ↦ ?_
+  simp_rw [mul_comm _ (A l k)]
+  exact Submodule.smul_mem _ (A l k)
+    (coord_mem_polynomialsDegLEVia (c := fun g ↦ Function.uncurry (M g)) (i, l))
+
+end Adjugate
+
+/-- A linear functional preserves a common degree bound on the basis coordinates. -/
+theorem linearMap_apply_mem_polynomialsDegLEVia_of_basis {M : Type*} [AddCommMonoid M]
+    [Module 𝕜 M] [Finite J] (b : Module.Basis J 𝕜 M) {F : G → M}
+    (h : ∀ i, (fun g ↦ b.repr (F g) i) ∈ polynomialsDegLEVia c d) (l : M →ₗ[𝕜] 𝕜) :
+    (fun g ↦ l (F g)) ∈ polynomialsDegLEVia c d := by
+  let _ := Fintype.ofFinite J
+  have he (g : G) : l (F g) = ∑ i, l (b i) * b.repr (F g) i := by
+    simpa only [map_sum, map_smul, smul_eq_mul, mul_comm] using congrArg l (b.sum_repr (F g)).symm
+  simp only [he]
+  exact sum_mem_polynomialsDegLEVia _ fun i _ ↦ Submodule.smul_mem _ (l (b i)) (h i)
 
 end TauCeti

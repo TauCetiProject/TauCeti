@@ -11,6 +11,7 @@ public import Mathlib.RingTheory.WittVector.Complete
 public import TauCeti.RingTheory.DeltaRing.Basic
 public import TauCeti.RingTheory.WittVector.Truncated.Ghost
 
+import TauCeti.RingTheory.WittVector.MapEquiv
 import TauCeti.RingTheory.WittVector.Units
 
 /-!
@@ -120,10 +121,8 @@ theorem map_coeff (n : ℕ) (f : A →+* B) (x : TruncatedWittVector p n A) (i :
 theorem ghostComponent_map {n : ℕ} (f : A →+* B) (i : Fin n) (x : TruncatedWittVector p n A) :
     ghostComponent i (map n f x) = f (ghostComponent i x) := by
   obtain ⟨x, rfl⟩ := WittVector.truncate_surjective p n A x
-  simp only [map_wittVector_truncate, ghostComponent_wittVector_truncate,
-    WittVector.ghostComponent_apply, funext (WittVector.map_coeff f x)]
-  simpa only [RingHom.toIntAlgHom_apply] using
-    (MvPolynomial.comp_aeval_apply x.coeff f.toIntAlgHom (wittPolynomial p ℤ i.val)).symm
+  rw [map_wittVector_truncate, ghostComponent_wittVector_truncate,
+    ghostComponent_wittVector_truncate, WittVector.ghostComponent_map]
 
 /-- Changing coefficients by the identity is the identity. -/
 @[simp]
