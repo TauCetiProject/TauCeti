@@ -9,8 +9,7 @@ public import Mathlib.Algebra.Group.Action.Defs
 public import Mathlib.Algebra.Group.Units.Defs
 public import Mathlib.Algebra.Module.Submodule.Range
 public import Mathlib.RingTheory.OrzechProperty
-import Mathlib.LinearAlgebra.DFinsupp
-import Mathlib.RingTheory.Finiteness.Basic
+import TauCeti.RingTheory.OrzechProperty
 
 /-!
 # Twisted graded actions are bijective
@@ -85,44 +84,15 @@ protected theorem bijective (hspan : ⨆ x, V x = ⊤)
     (hmul : ∀ g h x, ∀ v ∈ V x,
       T g (T h v) = ((b g h ((g * h) • x) : kˣ) : k) • T (g * h) v)
     (g : G) : Function.Bijective (T g) := by
-  have hsurj : Function.Surjective (T g) := by
-    rw [← LinearMap.range_eq_top, eq_top_iff, ← hspan]
-    exact iSup_le fun x v hv => ⟨_, apply_units_inv_smul hone hmul g hv⟩
-  refine ⟨fun w w' hw ↦ ?_, hsurj⟩
-  obtain ⟨f, hf, hfw⟩ := (Submodule.mem_iSup_iff_exists_finsupp V w).1 (hspan ▸ Submodule.mem_top)
-  obtain ⟨f', hf', hfw'⟩ :=
-    (Submodule.mem_iSup_iff_exists_finsupp V w').1 (hspan ▸ Submodule.mem_top)
-  -- On `V x`, the composite `T g⁻¹ ∘ T g` is the unit scalar `b g⁻¹ g x`.
-  have hS {x : X} {v : M} (hv : v ∈ V x) : T g⁻¹ (T g v) = ((b g⁻¹ g x : kˣ) : k) • v := by
-    simpa only [inv_inv] using apply_apply_inv hone hmul g⁻¹ hv
-  -- The submodule `N` is finitely generated, contains both elements, and the composite maps it onto
-  -- itself.
-  let s := Set.range f ∪ Set.range f'
-  have hs : ∀ v ∈ s, ∃ x, v ∈ V x := by
-    rintro _ (⟨x, rfl⟩ | ⟨x, rfl⟩)
-    exacts [⟨x, hf x⟩, ⟨x, hf' x⟩]
-  let N := Submodule.span k s
-  have : Module.Finite k N :=
-    Module.Finite.span_of_finite k (f.finite_range.union f'.finite_range)
-  have hmaps : ∀ v ∈ N, (T g⁻¹ ∘ₗ T g) v ∈ N := fun v hv ↦ by
-    refine (Submodule.span_le (p := N.comap (T g⁻¹ ∘ₗ T g))).2 (fun y hy ↦ ?_) hv
-    obtain ⟨x, hx⟩ := hs y hy
-    rw [SetLike.mem_coe, Submodule.mem_comap, LinearMap.comp_apply, hS hx]
-    exact N.smul_mem _ (Submodule.subset_span hy)
-  have hsurjN : Function.Surjective ((T g⁻¹ ∘ₗ T g).restrict hmaps) := by
-    rintro ⟨y, hy⟩
-    have hle : N ≤ N.map (T g⁻¹ ∘ₗ T g) := Submodule.span_le.2 fun y hy ↦ by
-      obtain ⟨x, hx⟩ := hs y hy
-      refine ⟨(((b g⁻¹ g x)⁻¹ : kˣ) : k) • y, N.smul_mem _ (Submodule.subset_span hy), ?_⟩
-      rw [LinearMap.comp_apply, map_smul, map_smul, hS hx, smul_smul, Units.inv_mul, one_smul]
-    obtain ⟨v, hv, hvy⟩ := hle hy
-    exact ⟨⟨v, hv⟩, Subtype.ext hvy⟩
-  have hwN : w ∈ N := hfw ▸ N.sum_mem fun x _ ↦ Submodule.subset_span (.inl ⟨x, rfl⟩)
-  have hwN' : w' ∈ N := hfw' ▸ N.sum_mem fun x _ ↦ Submodule.subset_span (.inr ⟨x, rfl⟩)
-  have heq : (T g⁻¹ ∘ₗ T g).restrict hmaps ⟨w, hwN⟩ = (T g⁻¹ ∘ₗ T g).restrict hmaps ⟨w', hwN'⟩ :=
-    Subtype.ext <| by simp [LinearMap.restrict_apply, hw]
-  exact congrArg Subtype.val <|
-    OrzechProperty.injective_of_surjective_endomorphism _ hsurjN heq
+  -- The composites of `T g` and `T g⁻¹` in both orders are unit scalars on each `V x`.
+  have hcomp (g : G) : Function.Bijective (T g ∘ₗ T g⁻¹) :=
+    LinearMap.bijective_of_forall_mem_eq_units_smul hspan fun x v hv ↦
+      (LinearMap.comp_apply ..).trans (apply_apply_inv hone hmul g hv)
+  have hleft := hcomp g⁻¹
+  have hright := hcomp g
+  rw [inv_inv, LinearMap.coe_comp] at hleft
+  rw [LinearMap.coe_comp] at hright
+  exact ⟨hleft.1.of_comp, hright.2.of_comp⟩
 
 /-- The preimage of `v ∈ V x` under the bijective map `T g` is `(b g g⁻¹ x)⁻¹ • T g⁻¹ v`. -/
 theorem eq_units_inv_smul_of_apply_eq (hspan : ⨆ x, V x = ⊤)
