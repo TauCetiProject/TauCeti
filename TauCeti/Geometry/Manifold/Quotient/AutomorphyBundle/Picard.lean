@@ -113,8 +113,9 @@ noncomputable def automorphyFiniteRankCoreDiffeomorph
       (ContinuousLinearMap.id 𝕜 (Fin r → 𝕜))
       fun b ⟨x, v⟩ ↦ by
         rw [hp.automorphyFiniteRankCoreHomeomorph_apply J hJ ⟨x, v⟩]
+        erw [ContinuousLinearMap.id_apply]
         simpa only [VectorBundleCore.trivializationAt, ← VectorBundleCore.localTrivAt_def,
-          (hp.automorphyFiniteRankCore J hJ).indexAt_eq, ContinuousLinearMap.id_apply] using
+          (hp.automorphyFiniteRankCore J hJ).indexAt_eq] using
           (hp.automorphyFiniteRankCore_trivializationAt_snd J hJ b x v).symm
   contMDiff_invFun :=
     (hp.automorphyFiniteRankCore J hJ).contMDiff_of_trivializationAt_snd
