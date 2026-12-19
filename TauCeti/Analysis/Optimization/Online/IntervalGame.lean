@@ -101,8 +101,8 @@ private theorem walkValue_zero (s : ℝ) : walkValue 0 s = |s| := by
 /-- The first of the `k + 1` remaining signs moves the sum to `s + 1` or to `s - 1`. -/
 private theorem walkValue_succ (k : ℕ) (s : ℝ) :
     walkValue (k + 1) s = (walkValue k (s + 1) + walkValue k (s - 1)) / 2 := by
-  simp only [walkValue, expect_fin_succ_units_comp_sum k fun S ↦ |s + S|, add_assoc,
-    add_sub_assoc', add_comm (1 : ℝ), sub_add_eq_add_sub]
+  rw [walkValue, expect_fin_succ_units_comp_sum k fun S ↦ |s + S|, walkValue, walkValue]
+  congr 2 <;> exact expect_congr rfl fun ε _ ↦ by ring_nf
 
 /-- At round `t`, after gradients with sum `s`, the minimax strategy plays
 `(V k (s - 1) - V k (s + 1)) / 2`, where `k = T - (t + 1)` rounds remain after this one. -/
@@ -130,8 +130,8 @@ the loss so far plus the value of the rest of the game. -/
 private theorem mul_add_walkValue_le (k : ℕ) (s : ℝ) {c : ℝ} (hc : |c| ≤ 1) :
     c * ((walkValue k (s - 1) - walkValue k (s + 1)) / 2) + walkValue k (s + c) ≤
       walkValue (k + 1) s := by
-  rw [walkValue_succ, walkValue, walkValue, walkValue, ← expect_sub_distrib, expect_div,
-    mul_expect, ← expect_add_distrib, ← expect_add_distrib, expect_div]
+  rw [walkValue_succ]
+  simp only [walkValue, ← expect_sub_distrib, ← expect_add_distrib, mul_expect, expect_div]
   exact expect_le_expect fun ε _ ↦ mul_abs_sub_abs_add_abs_le hc
 
 /-- Along the play of the minimax strategy, the loss of the first `t` rounds plus the value of the
