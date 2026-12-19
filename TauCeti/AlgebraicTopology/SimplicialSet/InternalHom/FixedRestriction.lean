@@ -218,8 +218,7 @@ noncomputable def compHom (f : P ⟶ fixedRestriction i a) (g : P ⟶ fixedRestr
       have hg := (homEquiv a.val b g).property.2
       rw [homEquiv_apply_coe] at hf hg
       have ha : lift (fst A P ≫ a.val) (snd A P) = a.val ▷ P := by ext <;> simp
-      rw [ihomOver.homEquiv_compHom_coe, ← Category.assoc, comp_lift, hf, whiskerRight_snd, ha,
-        hg]))
+      simp only [ihomOver.homEquiv_compHom_coe, comp_lift_assoc, hf, whiskerRight_snd, ha, hg]))
 
 /-- Forgetting the prescribed restrictions, the composite is the composite of relative
 families. -/
@@ -281,7 +280,6 @@ lemma comp_id :
       comp i a ⟨a.val, rfl⟩ = 𝟙 _ :=
   TauCeti.rightUnitor_inv_whiskerLeft_comp_eq_id_of_mono _ _ (id_ι a.val) (comp_ι i a ⟨a.val, rfl⟩)
     (ihomOver.comp_id p q)
-
 
 /-- Associativity of composition of relative functors with prescribed restrictions. -/
 @[reassoc]

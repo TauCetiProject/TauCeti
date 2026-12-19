@@ -128,10 +128,8 @@ lemma comp_underlying (i : A ⟶ X) (j : A ⟶ Y) (k : A ⟶ Z) (hj : j ≫ q = 
       (underlying i j hj ⊗ₘ underlying j k hk) ≫
         MonoidalClosed.comp (moduleFiber p : SSet) (moduleFiber q : SSet)
           (moduleFiber r : SSet) := by
-  rw [underlying, ihomOver.fixedRestriction.coCartesianFunctors.comp_toCoCartesianFunctors_assoc,
-    SSet.coCartesianFunctors.comp_ι_assoc, ihomOver.comp_evalFiber, underlying, underlying,
-    tensorHom_comp_tensorHom_assoc, tensorHom_comp_tensorHom_assoc]
-  simp only [Category.assoc]
+  rw [underlying, ihomOver.fixedRestriction.coCartesianFunctors.comp_toCoCartesianFunctors_assoc]
+  simp [underlying, ihomOver.comp_evalFiber]
 
 /-- **A linear functor is the identity on the common monoidal part.** When `i` and `j` exhibit `A`
 as the restrictions of `p` and of `q` to the algebra color, the map of fibres over the algebra
@@ -144,8 +142,9 @@ lemma fiberMap_color_a {pA : A ⟶ nerve Assoc.{u}} {i : A ⟶ X} {j : A ⟶ Y}
     (obj₀EquivCoCartesianFunctor i ⟨j, _⟩ v).val.fiberMap
         LM.Color.a.vertex =
       (algebraFiberIsoOfIsPullback sqX).inv ≫ (algebraFiberIsoOfIsPullback sqY).hom := by
-  rw [← cancel_epi (algebraFiberIsoOfIsPullback sqX).hom, Iso.hom_inv_id_assoc,
-    ← cancel_mono (fiber q LM.Color.a.vertex).ι, Category.assoc, fiber.map_ι,
+  rw [← cancel_epi (algebraFiberIsoOfIsPullback sqX).hom,
+    ← cancel_mono (fiber q LM.Color.a.vertex).ι]
+  simp only [Iso.hom_inv_id_assoc, Category.assoc, fiber.map_ι,
     algebraFiberIsoOfIsPullback_hom_ι_assoc, algebraFiberIsoOfIsPullback_hom_ι,
     (obj₀EquivCoCartesianFunctor i ⟨j, _⟩ v).property]
 

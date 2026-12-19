@@ -277,9 +277,7 @@ private lemma range_compHom_le :
       (snd _ _ ≫ (coCartesianFunctors a.val b).ι) ≫ (fixedRestriction i _).ι =
       (toCoCartesianFunctors i a ⊗ₘ toCoCartesianFunctors a.val b) ≫
         SSet.coCartesianFunctors.comp p q r ≫ (SSet.coCartesianFunctors p r).ι := by
-    rw [fixedRestriction.compHom_ι, SSet.coCartesianFunctors.comp_ι, ← ihomOver.lift_comp,
-      tensorHom_comp_tensorHom_assoc, toCoCartesianFunctors_ι, toCoCartesianFunctors_ι,
-      ← lift_fst_comp_snd_comp, Category.assoc, Category.assoc]
+    simp [← ihomOver.lift_comp]
   rw [range_le_iff_range_comp_ι_le, h]
   exact (Subfunctor.range_comp_le _ _).trans
     ((Subfunctor.range_comp_le _ _).trans (Subfunctor.range_ι _).le)
@@ -320,10 +318,13 @@ lemma obj₀EquivCoCartesianFunctor_comp_app (f : (coCartesianFunctors i a : SSe
   have h := congrArg (fun φ ↦ SSet.coCartesianFunctors.obj₀EquivCoCartesianFunctor
     (φ.app _ (f, g))) (comp_toCoCartesianFunctors i a b)
   simp only [NatTrans.comp_app, ConcreteCategory.comp_apply] at h
-  rw [obj₀EquivCoCartesianFunctor_coe, obj₀EquivCoCartesianFunctor_coe,
-    obj₀EquivCoCartesianFunctor_coe, h]
   -- The tensor product of two maps acts on a pair of vertices componentwise.
-  exact SSet.coCartesianFunctors.obj₀EquivCoCartesianFunctor_comp_app _ _
+  have e : (toCoCartesianFunctors i a ⊗ₘ toCoCartesianFunctors a.val b).app _ (f, g) =
+      ((toCoCartesianFunctors i a).app _ f, (toCoCartesianFunctors a.val b).app _ g) :=
+    tensorHom_app_apply _ _ _
+  rw [obj₀EquivCoCartesianFunctor_coe, obj₀EquivCoCartesianFunctor_coe,
+    obj₀EquivCoCartesianFunctor_coe, h, e,
+    SSet.coCartesianFunctors.obj₀EquivCoCartesianFunctor_comp_app]
 
 /-- Left unit law for coCartesian-preserving functors with prescribed restrictions. -/
 @[reassoc (attr := simp)]
