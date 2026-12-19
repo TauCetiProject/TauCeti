@@ -18,6 +18,7 @@ import TauCeti.Analysis.Convolution.Basic
 import TauCeti.Analysis.InnerProductSpace.Harmonic.MeanValue.Basic
 import TauCeti.Analysis.InnerProductSpace.Laplacian.Basic
 import TauCeti.Analysis.InnerProductSpace.Laplacian.MeanValueInequality
+import TauCeti.Analysis.Normed.Module.Ball
 import TauCeti.MeasureTheory.Function.Lp.ApproximateIdentity.Basic
 import TauCeti.MeasureTheory.Group.Integral
 import TauCeti.MeasureTheory.Measure.Haar.Unimodular
@@ -60,8 +61,6 @@ so their ball averages converge to those of `u`, and the inequality passes to th
 
 ## Main declarations
 
-* `TauCeti.laplacian_nonneg_of_frequently_le_setAverage`: a `C²` function with the sub-mean-value
-  inequality on arbitrarily small balls about `x` has nonnegative Laplacian at `x`.
 * `ContDiffBump.normed_convolution_le_setAverage_ball`: mollification preserves the
   sub-mean-value property.
 * `ContDiffBump.laplacian_normed_convolution_nonneg`: the mollification of a function with the
@@ -84,41 +83,6 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDim
   [MeasurableSpace E] [BorelSpace E] {μ : Measure E} [μ.IsAddHaarMeasure] {u : E → ℝ}
   {U : Set E}
 
-namespace TauCeti
-
-/-- **The Laplacian of a function with the sub-mean-value property is nonnegative.** If `f` is
-`C²` on a neighbourhood of `x` and `f x` is at most the average of `f` over `ball x r` for
-arbitrarily small radii `r > 0`, then `Δ f x ≥ 0`. -/
-theorem laplacian_nonneg_of_frequently_le_setAverage {f : E → ℝ} {x : E} {s : Set E}
-    (hs : s ∈ 𝓝 x) (hf : ContDiffOn ℝ 2 f s)
-    (h : ∃ᶠ r in 𝓝[>] 0, f x ≤ ⨍ y in ball x r, f y ∂μ) : 0 ≤ Δ f x := by
-  by_contra! hneg
-  -- Near `x`, `Δ f` stays below `Δ f x / 2 < 0`.
-  have hΔ : ∀ᶠ y in 𝓝 x, Δ f y < Δ f x / 2 :=
-    (hf.contDiffAt hs).continuousAt_laplacian.eventually (gt_mem_nhds (by linarith))
-  obtain ⟨δ, hδ, hδs⟩ := Metric.mem_nhds_iff.1 (inter_mem hs hΔ)
-  obtain ⟨r, hr, hrδ⟩ := (h.and_eventually (Ioo_mem_nhdsGT hδ)).exists
-  have hrs : closedBall x r ⊆ ball x δ := closedBall_subset_ball hrδ.2
-  -- The mean-value inequality for `-f`, whose Laplacian is at least `-Δ f x / 2 > 0`.
-  have hmv := mul_le_setIntegral_ball_add_of_neg_le_laplacian (μ := μ) (w := -f)
-    (K := Δ f x / 2) ((hf.mono fun y hy ↦ (hδs (ball_subset_ball hrδ.2.le hy)).1).neg)
-    (hf.continuousOn.neg.mono fun y hy ↦ (hδs (hrs hy)).1) fun y hy ↦ by
-      have hy' : Δ f y < Δ f x / 2 := (hδs (ball_subset_ball hrδ.2.le hy)).2
-      rw [laplacian_neg, Pi.neg_apply]
-      linarith
-  have hpos : 0 < μ.real (ball x r) := by
-    rw [measureReal_def]
-    exact ENNReal.toReal_pos (measure_ball_pos μ x hrδ.1).ne' measure_ball_lt_top.ne
-  rw [setAverage_eq, smul_eq_mul, le_inv_mul_iff₀ hpos] at hr
-  simp only [Pi.neg_apply, integral_neg] at hmv
-  have hn : 0 < 2 * ((Module.finrank ℝ E : ℝ) + 2) := by positivity
-  have hcorr : Δ f x / 2 * r ^ 2 / (2 * ((Module.finrank ℝ E : ℝ) + 2)) * μ.real (ball x r) < 0 :=
-    mul_neg_of_neg_of_pos (div_neg_of_neg_of_pos (mul_neg_of_neg_of_pos (by linarith)
-      (pow_pos hrδ.1 2)) hn) hpos
-  linarith
-
-end TauCeti
-
 namespace ContDiffBump
 
 /-- **Mollification preserves the sub-mean-value property.** Let `φ` be a smooth bump about the
@@ -138,15 +102,16 @@ theorem normed_convolution_le_setAverage_ball (φ : ContDiffBump (0 : E)) {y : E
   have hfu {x : E} (hx : ball x φ.rOut ⊆ K) :
       (φ.normed μ ⋆[lsmul ℝ ℝ, μ] u) x = (φ.normed μ ⋆[lsmul ℝ ℝ, μ] f) x :=
     φ.normed_convolution_eq_of_eqOn fun w hw ↦ (hfK (hx hw)).symm
-  have hKz : ∀ z ∈ ball y r, ball z φ.rOut ⊆ K := fun z hz w hw ↦ by
-    rw [mem_ball] at hz hw ⊢
-    linarith [dist_triangle w z y]
+  have hKz : ∀ z ∈ ball y r, ball z φ.rOut ⊆ K := fun z hz ↦
+    ball_subset_ball' (by rw [mem_ball] at hz; linarith)
   rw [hfu (ball_subset_ball (le_add_of_nonneg_right hr.le)),
     setAverage_congr_fun measurableSet_ball (ae_of_all _ fun z hz ↦ hfu (hKz z hz))]
   -- Fubini: the average of `φ.normed μ ⋆ f` over `ball y r` is the `φ.normed μ`-weighted
   -- integral of the averages of `f` over the balls `ball (y - t) r`, all of the same measure.
   have hball (x : E) : μ.real (ball x r) = μ.real (ball (0 : E) r) :=
     Measure.addHaar_real_ball_center μ x r
+  have hshift (t : E) : ∫ z in ball y r, f (z - t) ∂μ = ∫ z in ball (y - t) r, f z ∂μ := by
+    simpa [sub_eq_add_neg] using TauCeti.setIntegral_ball_comp_add_right f y (-t) r
   have havg (t : E) : φ.normed μ t * ⨍ z in ball (y - t) r, f z ∂μ =
       (μ.real (ball (0 : E) r))⁻¹ * (φ.normed μ t * ∫ z in ball (y - t) r, f z ∂μ) := by
     rw [setAverage_eq, hball, smul_eq_mul]
@@ -158,8 +123,9 @@ theorem normed_convolution_le_setAverage_ball (φ : ContDiffBump (0 : E)) {y : E
       φ.continuous_normed hf.locallyIntegrable) y
     simpa only [ConvolutionExistsAt, lsmul_apply, smul_eq_mul] using h
   have hB : Integrable (fun t ↦ φ.normed μ t * ⨍ z in ball (y - t) r, f z ∂μ) μ := by
-    simp only [havg]
-    exact (integrable_mul_setIntegral_ball_sub φ.integrable_normed hf y r).const_mul _
+    simp only [havg, ← hshift]
+    exact (integrable_mul_setIntegral_comp_sub φ.integrable_normed hf
+      measurableSet_ball).const_mul _
   have hae : ∀ᵐ t ∂μ, φ.normed μ t * f (y - t) ≤
       φ.normed μ t * ⨍ z in ball (y - t) r, f z ∂μ := by
     filter_upwards [(quasiMeasurePreserving_sub_left μ y).ae hsub] with t ht
@@ -168,17 +134,15 @@ theorem normed_convolution_le_setAverage_ball (φ : ContDiffBump (0 : E)) {y : E
     have hyt : y - t ∈ ball y φ.rOut := by
       have htb : t ∈ ball (0 : E) φ.rOut := φ.support_normed_eq (μ := μ) ▸ h0
       simpa [mem_ball, dist_eq_norm] using htb
-    have hsubK : ball (y - t) r ⊆ K := fun w hw ↦ by
-      rw [mem_ball] at hw hyt ⊢
-      linarith [dist_triangle w (y - t) y]
+    have hsubK : ball (y - t) r ⊆ K := ball_subset_ball' (by rw [mem_ball] at hyt; linarith)
     refine mul_le_mul_of_nonneg_left ?_ (φ.nonneg_normed t)
     rw [hfK (ball_subset_ball (le_add_of_nonneg_right hr.le) hyt),
       setAverage_congr_fun measurableSet_ball (ae_of_all _ fun z hz ↦ hfK (hsubK hz))]
     exact ht hyt
   rw [setAverage_eq, hball, smul_eq_mul,
-    setIntegral_ball_convolution_eq_integral_mul_setIntegral_ball φ.integrable_normed hf,
-    ← integral_const_mul, convolution_lsmul]
-  simp only [smul_eq_mul, ← havg]
+    setIntegral_convolution_eq_integral_mul_setIntegral_comp_sub φ.integrable_normed hf
+      measurableSet_ball, ← integral_const_mul, convolution_lsmul]
+  simp only [smul_eq_mul, hshift, ← havg]
   exact integral_mono_ae hA hB hae
 
 /-- **The mollification of a function with the sub-mean-value property has nonnegative
@@ -191,25 +155,16 @@ theorem laplacian_normed_convolution_nonneg (φ : ContDiffBump (0 : E)) (hU : Is
     (hsub : ∀ᵐ x ∂μ, x ∈ U → ∀ r, 0 < r → closedBall x r ⊆ U → u x ≤ ⨍ z in ball x r, u z ∂μ)
     {y : E} (hy : closedBall y φ.rOut ⊆ U) :
     0 ≤ Δ (φ.normed μ ⋆[lsmul ℝ ℝ, μ] u) y := by
-  obtain ⟨δ, hδ, hδU⟩ := (isCompact_closedBall y φ.rOut).exists_cthickening_subset_open hU hy
-  rw [cthickening_closedBall hδ.le φ.rOut_pos.le] at hδU
-  refine TauCeti.laplacian_nonneg_of_frequently_le_setAverage (μ := μ) (ball_mem_nhds y hδ)
-    (fun z hz ↦ (φ.contDiffAt_normed_convolution hU hu fun w hw ↦ hδU ?_).contDiffWithinAt) ?_
-  · rw [mem_ball] at hz
-    rw [mem_closedBall] at hw ⊢
-    linarith [dist_triangle w z y]
-  refine Eventually.frequently ?_
+  obtain ⟨δ, hδ, hδU⟩ := TauCeti.exists_pos_closedBall_add_subset hU φ.rOut_pos.le hy
+  refine TauCeti.laplacian_nonneg_of_frequently_le_setAverage (μ := μ)
+    (φ.contDiffAt_normed_convolution hU hu hy) (Eventually.frequently ?_)
   filter_upwards [Ioo_mem_nhdsGT hδ] with r hr
   -- Every ball of radius `r` about a point of `ball y φ.rOut` has its closure in `U`.
-  have hrU {x : E} (hx : x ∈ ball y φ.rOut) : closedBall x r ⊆ U := fun w hw ↦ hδU <| by
-    rw [mem_ball] at hx
-    rw [mem_closedBall] at hw ⊢
-    linarith [dist_triangle w x y, hr.2]
+  have hrU {x : E} (hx : x ∈ ball y φ.rOut) : closedBall x r ⊆ U :=
+    (closedBall_subset_closedBall' (by rw [mem_ball] at hx; linarith [hr.2])).trans hδU
   refine φ.normed_convolution_le_setAverage_ball hr.1
-    ((hu.integrableOn_compact_subset (fun w hw ↦ hδU ?_) (isCompact_closedBall y
-      (φ.rOut + r))).mono_set ball_subset_closedBall) ?_
-  · rw [mem_closedBall] at hw ⊢
-    linarith [hr.2]
+    ((hu.integrableOn_compact_subset ((closedBall_subset_closedBall (by linarith [hr.2])).trans hδU)
+      (isCompact_closedBall y (φ.rOut + r))).mono_set ball_subset_closedBall) ?_
   filter_upwards [hsub] with x hx hxy
   exact hx (hrU hxy (mem_closedBall_self hr.1.le)) r hr.1 (hrU hxy)
 
@@ -227,8 +182,7 @@ theorem setAverage_ball_le_setAverage_ball_of_ae_le_setAverage_ball (hU : IsOpen
     (hsub : ∀ᵐ x ∂μ, x ∈ U → ∀ r, 0 < r → closedBall x r ⊆ U → u x ≤ ⨍ z in ball x r, u z ∂μ)
     {y : E} {r R : ℝ} (hr : 0 < r) (hrR : r ≤ R) (hR : closedBall y R ⊆ U) :
     ⨍ z in ball y r, u z ∂μ ≤ ⨍ z in ball y R, u z ∂μ := by
-  obtain ⟨δ, hδ, hδU⟩ := (isCompact_closedBall y R).exists_cthickening_subset_open hU hR
-  rw [cthickening_closedBall hδ.le (hr.le.trans hrR)] at hδU
+  obtain ⟨δ, hδ, hδU⟩ := exists_pos_closedBall_add_subset hU (hr.le.trans hrR) hR
   set f := (closedBall y (δ + R)).indicator u
   have hf : Integrable f μ :=
     (hu.integrableOn_compact_subset hδU (isCompact_closedBall _ _)).integrable_indicator
@@ -238,9 +192,10 @@ theorem setAverage_ball_le_setAverage_ball_of_ae_le_setAverage_ball (hU : IsOpen
   -- On `closedBall y R` the mollifications of `u` only read `u` on `closedBall y (δ + R) ⊆ U`,
   -- where it agrees with `f`; there they are smooth with nonnegative Laplacian.
   have hK {n : ℕ} {z : E} (hz : z ∈ closedBall y R) :
-      closedBall z (φ n).rOut ⊆ closedBall y (δ + R) := fun w hw ↦ by
-    rw [mem_closedBall] at hz hw ⊢
-    linarith [dist_triangle w z y, ContDiffBump.rOut_shrinking_le (c := (0 : E)) hδ n]
+      closedBall z (φ n).rOut ⊆ closedBall y (δ + R) :=
+    closedBall_subset_closedBall' <| by
+      rw [mem_closedBall] at hz
+      linarith [ContDiffBump.rOut_shrinking_le (c := (0 : E)) hδ n]
   have hfu {n : ℕ} {z : E} (hz : z ∈ closedBall y R) :
       ((φ n).normed μ ⋆[lsmul ℝ ℝ, μ] u) z = ((φ n).normed μ ⋆[lsmul ℝ ℝ, μ] f) z :=
     (φ n).normed_convolution_eq_of_eqOn fun w hw ↦

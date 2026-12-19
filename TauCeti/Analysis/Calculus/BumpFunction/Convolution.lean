@@ -13,6 +13,7 @@ import TauCeti.Analysis.Calculus.BumpFunction.Normed
 import TauCeti.Analysis.Calculus.BumpFunction.Rescale
 import TauCeti.Analysis.Calculus.ContDiff.Convolution
 import TauCeti.Analysis.Convolution.Holder
+import TauCeti.Analysis.Normed.Module.Ball
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
 import TauCeti.MeasureTheory.Integral.Bochner.Convergence
 import TauCeti.MeasureTheory.Measure.Haar.Unimodular
@@ -269,17 +270,16 @@ theorem contDiffAt_normed_convolution [μ.IsAddLeftInvariant] (ρ : ContDiffBump
     {U : Set G} (hU : IsOpen U) (hg : LocallyIntegrableOn g U μ) {x : G}
     (hx : closedBall x ρ.rOut ⊆ U) {n : ℕ∞} :
     ContDiffAt ℝ n (ρ.normed μ ⋆[lsmul ℝ ℝ, μ] g) x := by
-  obtain ⟨δ, hδ, hδU⟩ := (isCompact_closedBall x ρ.rOut).exists_cthickening_subset_open hU hx
-  rw [cthickening_closedBall hδ.le ρ.rOut_pos.le] at hδU
+  obtain ⟨δ, hδ, hδU⟩ := TauCeti.exists_pos_closedBall_add_subset hU ρ.rOut_pos.le hx
   have hgK : Integrable ((closedBall x (δ + ρ.rOut)).indicator g) μ :=
     (hg.integrableOn_compact_subset hδU (isCompact_closedBall _ _)).integrable_indicator
       measurableSet_closedBall
   refine (ρ.contDiff_normed_convolution hgK.locallyIntegrable).contDiffAt.congr_of_eventuallyEq ?_
   filter_upwards [ball_mem_nhds x hδ] with y hy
   refine ρ.normed_convolution_eq_of_eqOn fun z hz ↦ (Set.indicator_of_mem ?_ g).symm
-  rw [mem_ball] at hy hz
-  rw [mem_closedBall]
-  linarith [dist_triangle z y x]
+  rw [mem_ball] at hy
+  exact ball_subset_closedBall <|
+    ball_subset_ball' (by linarith : ρ.rOut + dist y x ≤ δ + ρ.rOut) hz
 
 /-- On a product `X × G`, multiplying a function `H` that is continuous on `X × ball 0 δ` and
 vanishes there outside `k × G` (with `k` compact) by a normalized bump of outer radius below `δ` in
