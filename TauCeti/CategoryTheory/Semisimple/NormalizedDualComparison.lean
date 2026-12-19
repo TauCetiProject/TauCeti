@@ -140,7 +140,8 @@ variable {C : Type u} [Category.{v} C] [MonoidalCategory C] [Abelian C]
   [Linear k C] [MonoidalLinear k C]
   [∀ S : SimpleClasses C, FiniteDimensional k (S.repr ⟶ S.repr)]
 
-local instance normalizedDualTraceSimpleEndFiniteDimensional (X : C) [Simple X] : FiniteDimensional k (X ⟶ X) :=
+local instance normalizedDualTraceSimpleEndFiniteDimensional (X : C) [Simple X] :
+    FiniteDimensional k (X ⟶ X) :=
   (CategoryTheory.Linear.homCongr k (SimpleClasses.classOfReprIso X)
     (SimpleClasses.classOfReprIso X)).finiteDimensional
 
