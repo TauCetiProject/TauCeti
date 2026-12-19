@@ -35,9 +35,9 @@ breaking at the source along its backward reading, a broken trajectory of `-X₁
 The Moore path of a configuration read backwards is the reversal of its Moore path
 (`TauCeti.IsAdaptedPseudoGradient.morseContinuationPath_morseContinuationSpaceNegHomeomorph`).
 
-These are the identifications along which a continuation chain system of `(f₀, f₁)` gives one of
-`(-f₁, -f₀)`, whose continuation map is the transposed continuation map of `(f₀, f₁)`: the
-continuation maps on the cochain side of Poincaré duality for DG Morse homology.
+These identifications are used to build, from a continuation chain system of `(f₀, f₁)`, one of
+`(-f₁, -f₀)` (`TauCeti.IsAdaptedPseudoGradient.negContinuationChainSystem`), and to identify its
+continuation cocycle with the transposed continuation cocycle of `(f₀, f₁)`.
 
 ## Main definitions
 
@@ -75,17 +75,6 @@ open Function Set
 open scoped ContDiff Manifold
 
 namespace TauCeti
-
-/-- The levels of `-(-c)` below `-(-f) x` are the levels of `c` below `f x`. -/
-theorem neg_neg_preimage_Iio_neg_neg_apply {α ι : Type*} (f : α → ℝ) (c : ι → ℝ) (x : α) :
-    (-(-c)) ⁻¹' Iio ((-(-f)) x) = c ⁻¹' Iio (f x) := by
-  simp only [neg_neg]
-
-/-- The levels of `-(-c)` strictly between `-(-f) y` and `-(-f) x` are the levels of `c` strictly
-between `f y` and `f x`. -/
-theorem neg_neg_preimage_Ioo_neg_neg_apply {α ι : Type*} (f : α → ℝ) (c : ι → ℝ) (x y : α) :
-    (-(-c)) ⁻¹' Ioo ((-(-f)) y) ((-(-f)) x) = c ⁻¹' Ioo (f y) (f x) := by
-  simp only [neg_neg]
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   {M : Type*} [TopologicalSpace M] [ChartedSpace E M] [IsManifold 𝓘(ℝ, E) ∞ M]
@@ -151,17 +140,16 @@ private theorem coe_morseLatourCellComp_congr {f' : M → ℝ}
 
 /-- **The Latour cells of `-(-X)`.** For a Morse function `f`, the Latour cell of `x` for `X` on
 the levels `c` is homeomorphic to the Latour cell of `x` for `-(-X)`, adapted to `-(-f)`, on the
-levels `-(-c)`: the records are the same, indexed along the equality of the two sets of levels
-(`TauCeti.neg_neg_preimage_Iio_neg_neg_apply`). -/
+levels `-(-c)`: the records are the same, indexed along the equality of the two sets of levels,
+`(-(-c)) ⁻¹' Iio ((-(-f)) x) = c ⁻¹' Iio (f x)`. -/
 def morseLatourCellNegNegHomeomorph (x : M) :
     hX.morseLatourCell c x ≃ₜ ((hX.neg hf).neg hf.neg).morseLatourCell (-(-c)) x where
-  toFun yw := ⟨(yw.val.1, yw.val.2 ∘ Set.equivOfEq (neg_neg_preimage_Iio_neg_neg_apply f c x)),
+  toFun yw := ⟨(yw.val.1, yw.val.2 ∘ Set.equivOfEq (by simp only [neg_neg])),
     (mem_morseLatourCell_congr hX c ((hX.neg hf).neg hf.neg) (neg_neg f) (neg_neg X) (neg_neg c)
-      (neg_neg_preimage_Iio_neg_neg_apply f c x) yw.val).2 yw.property⟩
-  invFun yw := ⟨(yw.val.1,
-      yw.val.2 ∘ (Set.equivOfEq (neg_neg_preimage_Iio_neg_neg_apply f c x)).symm),
+      (by simp only [neg_neg]) yw.val).2 yw.property⟩
+  invFun yw := ⟨(yw.val.1, yw.val.2 ∘ (Set.equivOfEq (by simp only [neg_neg])).symm),
     (mem_morseLatourCell_congr hX c ((hX.neg hf).neg hf.neg) (neg_neg f) (neg_neg X) (neg_neg c)
-      (neg_neg_preimage_Iio_neg_neg_apply f c x) _).1 yw.property⟩
+      (by simp only [neg_neg]) _).1 yw.property⟩
   left_inv _ := rfl
   right_inv _ := rfl
   continuous_toFun := Continuous.subtype_mk (by fun_prop) _
@@ -175,8 +163,18 @@ move the recorded points: it only reindexes them along the equality of the two s
 theorem coe_morseLatourCellNegNegHomeomorph_apply {x : M} (yw : hX.morseLatourCell c x) :
     (hX.morseLatourCellNegNegHomeomorph hf c x yw : M × ((-(-c)) ⁻¹' Iio ((-(-f)) x) → M)) =
       ((yw : M × (c ⁻¹' Iio (f x) → M)).1,
-        (yw : M × (c ⁻¹' Iio (f x) → M)).2 ∘
-          Set.equivOfEq (neg_neg_preimage_Iio_neg_neg_apply f c x)) :=
+        (yw : M × (c ⁻¹' Iio (f x) → M)).2 ∘ Set.equivOfEq (by simp only [neg_neg])) :=
+  (rfl)
+
+/-- The inverse of `TauCeti.IsAdaptedPseudoGradient.morseLatourCellNegNegHomeomorph` does not move
+the recorded points either. -/
+@[simp]
+theorem coe_morseLatourCellNegNegHomeomorph_symm_apply {x : M}
+    (yw : ((hX.neg hf).neg hf.neg).morseLatourCell (-(-c)) x) :
+    ((hX.morseLatourCellNegNegHomeomorph hf c x).symm yw : M × (c ⁻¹' Iio (f x) → M)) =
+      ((yw : M × ((-(-c)) ⁻¹' Iio ((-(-f)) x) → M)).1,
+        (yw : M × ((-(-c)) ⁻¹' Iio ((-(-f)) x) → M)).2 ∘
+          (Set.equivOfEq (by simp only [neg_neg])).symm) :=
   (rfl)
 
 /-- The homeomorphism `TauCeti.IsAdaptedPseudoGradient.morseLatourCellNegNegHomeomorph` keeps the
@@ -190,21 +188,6 @@ theorem morseLatourCellNegNegHomeomorph_mem_morseLatourCellBoundary_iff {x : M}
     coe_morseLatourCellNegNegHomeomorph_apply]
   exact mem_morseUnstableRecords_congr hX c ((hX.neg hf).neg hf.neg) (neg_neg f) (neg_neg X)
     (neg_neg c) _ _
-
-variable (hX hf) in
-/-- A broken trajectory of `X` read backwards twice, a broken trajectory of `-(-X)` on the levels
-`-(-c)`, has the same records as the trajectory, indexed along the equality of the two sets of
-levels. -/
-theorem coe_morseBrokenTrajectorySpaceNegHomeomorph_morseBrokenTrajectorySpaceNegHomeomorph
-    {x y : M} (w : hX.morseBrokenTrajectorySpace c x y) :
-    ((hX.neg hf).morseBrokenTrajectorySpaceNegHomeomorph hf.neg (-c) y x
-        (hX.morseBrokenTrajectorySpaceNegHomeomorph hf c x y w) :
-        (-(-c)) ⁻¹' Ioo ((-(-f)) y) ((-(-f)) x) → M) =
-      (w : c ⁻¹' Ioo (f y) (f x) → M) ∘
-        Set.equivOfEq (neg_neg_preimage_Ioo_neg_neg_apply f c x y) := by
-  rw [coe_morseBrokenTrajectorySpaceNegHomeomorph_apply,
-    coe_morseBrokenTrajectorySpaceNegHomeomorph_apply]
-  rfl
 
 /-- **Reading backwards twice is compatible with the composition maps of the Latour cells.** The
 composite at `y` of a broken trajectory of `X` from `x` to `y` and of a broken half-trajectory
@@ -225,8 +208,7 @@ theorem morseLatourCellNegNegHomeomorph_morseLatourCellComp
     (coe_morseLatourCellComp_congr hX c _ (neg_neg f) (neg_neg X) (neg_neg c) hc _
       (x' := Set.equivOfEq criticalPoints_neg.symm (Set.equivOfEq criticalPoints_neg.symm x))
       (y' := Set.equivOfEq criticalPoints_neg.symm (Set.equivOfEq criticalPoints_neg.symm y)) rfl
-      rfl (neg_neg_preimage_Ioo_neg_neg_apply f c x y) (neg_neg_preimage_Iio_neg_neg_apply f c x)
-      (neg_neg_preimage_Iio_neg_neg_apply f c y) w.1 _
+      rfl (by simp) (by simp) (by simp) w.1 _
       (coe_morseBrokenTrajectorySpaceNegHomeomorph_morseBrokenTrajectorySpaceNegHomeomorph hX hf
         w.1) w.2 _ (coe_morseLatourCellNegNegHomeomorph_apply w.2)).symm
 
@@ -309,6 +291,23 @@ theorem morseContinuationSpaceNegHomeomorph_apply_snd {p r : M}
       hX₀.morseLatourCellNegNegHomeomorph hf₀ c₀ p uv.val.1 :=
   (rfl)
 
+/-- The first half-trajectory of the inverse reading of a continuation configuration of
+`(-X₁, -X₀)` is its second half-trajectory, read back in the Latour cell of `X₀`. -/
+@[simp]
+theorem morseContinuationSpaceNegHomeomorph_symm_apply_fst {p r : M}
+    (uv : (hX₁.neg hf₁).morseContinuationSpace (.id M) (hX₀.neg hf₀) hf₀.neg (-c₁) (-c₀) r p) :
+    ((hX₀.morseContinuationSpaceNegHomeomorph hX₁ hf₀ hf₁ c₀ c₁ p r).symm uv).val.1 =
+      (hX₀.morseLatourCellNegNegHomeomorph hf₀ c₀ p).symm uv.val.2 :=
+  (rfl)
+
+/-- The second half-trajectory of the inverse reading of a continuation configuration of
+`(-X₁, -X₀)` is its first half-trajectory. -/
+@[simp]
+theorem morseContinuationSpaceNegHomeomorph_symm_apply_snd {p r : M}
+    (uv : (hX₁.neg hf₁).morseContinuationSpace (.id M) (hX₀.neg hf₀) hf₀.neg (-c₁) (-c₀) r p) :
+    ((hX₀.morseContinuationSpaceNegHomeomorph hX₁ hf₀ hf₁ c₀ c₁ p r).symm uv).val.2 = uv.val.1 :=
+  (rfl)
+
 /-- **Reading backwards keeps the boundaries.** A continuation configuration of `(X₀, X₁)` is broken
 exactly when its backward reading, a continuation configuration of `(-X₁, -X₀)`, is broken. -/
 theorem morseContinuationSpaceNegHomeomorph_mem_morseContinuationSpaceBoundary_iff {p r : M}
@@ -342,6 +341,9 @@ theorem morseContinuationSpaceNegHomeomorph_morseContinuationSpaceSourceComp
   · rw [morseContinuationSpaceNegHomeomorph_apply_snd, coe_morseContinuationSpaceSourceComp_apply,
       coe_morseContinuationSpaceTargetComp_apply, morseContinuationSpaceNegHomeomorph_apply_snd,
       morseLatourCellNegNegHomeomorph_morseLatourCellComp]
+    -- The two sides differ only in the critical points `x` and `y` of `f₀` being read as critical
+    -- points of `-(-f₀)` through two `Set.equivOfEq criticalPoints_neg.symm` or through one; both
+    -- readings leave the underlying points of `M` unchanged, so they agree definitionally.
     rfl
 
 /-- **Reading backwards turns breaking at the target into breaking at the source.** A continuation
@@ -399,6 +401,9 @@ theorem morseContinuationPath_morseContinuationSpaceNegHomeomorph [Countable ι]
   rw [morseContinuationPath_apply, MoorePath.symm_trans]
   congr 1
   · rw [MoorePath.map_id, MoorePath.symm_symm]
+    -- The half-trajectory of `-(-X₁)` of the configuration read backwards is its half-trajectory of
+    -- `X₁`, and the critical point `r` of `f₁`, read as a critical point of `-(-f₁)` through
+    -- `Set.equivOfEq`, is the same point of `M`; `-(-X₁)` and `-(-f₁)` unfold to `X₁` and `f₁`.
     rfl
   · rw [MoorePath.map_id]
     exact congrArg MoorePath.symm

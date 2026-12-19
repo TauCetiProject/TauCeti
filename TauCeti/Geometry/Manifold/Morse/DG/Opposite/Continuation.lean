@@ -39,9 +39,10 @@ carried from the graded opposite of `C_*(Ω_{y₀} Y)` to `C_*(Ω_{y₀} Y)` by 
 (`TauCeti.IsAdaptedPseudoGradient.morseContinuationCocycle_negContinuationChainSystem_ν`). Its
 source and target are the Barraud–Cornea cocycles of `-f₁` and `-f₀`, which are the transposed
 cocycles of `f₁` and `f₀` read through the same reversal
-(`TauCeti.IsAdaptedPseudoGradient.barraudCorneaCocycle_negTwistingChainSystem_m`). On the cochain
-side of Poincaré duality for DG Morse homology, this says that the continuation map from `-f₁` to
-`-f₀` is the transposed continuation map from `f₀` to `f₁`.
+(`TauCeti.IsAdaptedPseudoGradient.barraudCorneaCocycle_negTwistingChainSystem_m`). This file
+proves this identity of cocycles only. It is meant to feed the comparison, on the cochain side of
+Poincaré duality for DG Morse homology, of the continuation map from `-f₁` to `-f₀` with the
+transposed continuation map from `f₀` to `f₁`, which is not proved here.
 
 ## Main definitions
 
@@ -274,14 +275,16 @@ theorem morseContinuationCocycle_negContinuationChainSystem_ν
   rw [morseContinuationCocycle_ν, ContinuationCocycle.transpose_ν, morseContinuationCocycle_ν,
     map_zsmul_unit, loopChainOpReversal_def, cubicalChainOpReverseDGAlgHom_op,
     unop_cubicalChainReverseDGAlgHom, ← cubicalChainSumMap_cubicalChainSumReverse]
-  -- Push-forwards compose, and the loop of a configuration read backwards is the reversed loop.
+  -- The loop of a configuration read backwards is the reversed loop.
   have key := morseContinuationEvaluation_neg_comp_morseContinuationSpaceNegHomeomorph hX₀ hX₁ h₀
     h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ hdense₁' hdense₀' hθ₀ hθ₁ hθ₁' hθ₀' x y
-  exact (congrArg _ hchain).trans <| (map_zsmul_unit _ _ _).trans <| congrArg (_ • ·) <|
-    ((LinearMap.congr_fun (cubicalChainSumMap_comp _ _) _).trans
-      (LinearMap.comp_apply _ _ _)).symm.trans <|
-    (congrArg (fun F ↦ cubicalChainSumMap R F _) key).trans <|
-    (LinearMap.congr_fun (cubicalChainSumMap_comp _ _) _).trans (LinearMap.comp_apply _ _ _)
+  -- Across this identification, `rw` finds no pattern for `map_zsmul_unit`, so the chain of
+  -- `negContinuationChainSystem T` is unfolded and its sign pulled out through `Eq.trans`.
+  refine (congrArg _ hchain).trans <| (map_zsmul_unit _ _ _).trans <| congrArg (_ • ·) ?_
+  -- Pushing forward along the backward reading and then along the loop map is pushing forward
+  -- along their composite.
+  refine (LinearMap.congr_fun (cubicalChainSumMap_comp _ _) _).symm.trans ?_
+  rw [key, cubicalChainSumMap_comp, LinearMap.comp_apply]
 
 end Cocycle
 
