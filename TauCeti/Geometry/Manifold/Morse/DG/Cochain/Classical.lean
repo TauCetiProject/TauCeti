@@ -8,7 +8,6 @@ module
 public import TauCeti.Geometry.Manifold.Morse.Boundary.LocalCoefficient.Cochain
 public import TauCeti.Geometry.Manifold.Morse.DG.Classical
 public import TauCeti.Geometry.Manifold.Morse.DG.Cochain
-import all TauCeti.Algebra.Module.GradedModule.Internal
 
 /-!
 # DG Morse cochains with coefficients in a classical local system
@@ -44,7 +43,7 @@ cochain complex of `f` with values in the pullback `θ^* L`
   So the transport of the fibres at the critical points
   (`TauCeti.criticalPointsFiberTransportEquiv`) carries the twisted differential of the cochain
   cocycle to minus the Morse coboundary
-  (`IsMorseSmale.criticalPointsFiberTransportEquiv_twistedDifferential_cochain_eq_neg`).
+  (`criticalPointsFiberTransportEquiv_twistedDifferential_eq_neg_twistedMorseCoboundary`).
 * **The complexes.** In the DG Morse cochain complex with classical coefficients, the generator `x`
   sits in degree `ind x`, so a cochain of degree `k` is a family supported on the critical points
   of index `k`, as in the Morse cochain complex. The transport of the fibres, multiplied in degree
@@ -77,8 +76,9 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient.IsMorseSmale`:
   `classicalAction_barraudCorneaCochainCocycle_m_eq_neg_twistedMorseCoboundaryMap_of_charTwo`:
   classical recovery, entry by entry, over any ring for the oriented chain system and in
   characteristic two.
-* `criticalPointsFiberTransportEquiv_twistedDifferential_cochain_eq_neg`: transport carries the
-  twisted differential of the cochain cocycle to minus the Morse coboundary with values in `θ^* L`.
+* `criticalPointsFiberTransportEquiv_twistedDifferential_eq_neg_twistedMorseCoboundary`: transport
+  carries the twisted differential of the cochain cocycle to minus the Morse coboundary with values
+  in `θ^* L`.
 * `twistedMorseCochainComplexXEquiv_dgMorseCochainComplexClassicalIso_hom_f`,
   `twistedCochainComplexXEquiv_dgMorseCochainComplexClassicalIso_inv_f`: the isomorphism and its
   inverse on the underlying families.
@@ -159,15 +159,13 @@ theorem classicalAction_barraudCorneaCochainCocycle_m {x y : criticalPoints 𝓘
     ext v
     rw [MooreLoopSpace.fundamentalGroupHom_apply, LocalCoefficientSystem.fiberRightAction_apply,
       unop_op, inv_inv, LocalCoefficientSystem.monodromyRepresentation_apply,
-      LinearEquiv.coe_toLinearMap, LocalCoefficientSystem.transport_apply]
-    rfl
+      LinearEquiv.coe_toLinearMap, LocalCoefficientSystem.transport_apply,
+      FundamentalGroup.inv_def]
   -- In index difference one the transpose sign `-(-1) ^ (1 choose 2)` is `-1`.
   have hq : (InternalGrading.quadraticExponent
       ((manifoldMorseIndex 𝓘(ℝ, E) f x : ℤ) - manifoldMorseIndex 𝓘(ℝ, E) f y)).negOnePow = 1 := by
-    rw [show (manifoldMorseIndex 𝓘(ℝ, E) f x : ℤ) - manifoldMorseIndex 𝓘(ℝ, E) f y = 1 by omega]
-    rw [InternalGrading.quadraticExponent, show (1 : ℤ) = ((1 : ℕ) : ℤ) from rfl,
-      Ring.choose_natCast]
-    simp
+    rw [show (manifoldMorseIndex 𝓘(ℝ, E) f x : ℤ) - manifoldMorseIndex 𝓘(ℝ, E) f y = 1 by omega,
+      InternalGrading.quadraticExponent_one, Int.negOnePow_zero]
   rw [barraudCorneaCochainCocycle_m, hq, one_smul, op_neg, map_neg, classicalAction_op_apply,
     loopChainToGroupAlgebra_unop_loopChainReversal, loopChainToGroupAlgebra_barraudCorneaCocycle_m,
     map_finsuppSum, map_finsuppSum]
@@ -304,7 +302,7 @@ transport of the fibres at the critical points (`TauCeti.criticalPointsFiberTran
 carries the twisted differential of the Barraud–Cornea cochain cocycle of `S` on the families
 `Crit f → L(y₀)` to minus the Morse coboundary of `f` with values in `θ^* L`
 (`TauCeti.IsAdaptedPseudoGradient.twistedMorseCoboundary`). -/
-theorem criticalPointsFiberTransportEquiv_twistedDifferential_cochain_eq_neg
+theorem criticalPointsFiberTransportEquiv_twistedDifferential_eq_neg_twistedMorseCoboundary
     (g : criticalPoints 𝓘(ℝ, E) f → L.obj (FundamentalGroupoid.mk y₀)) :
     criticalPointsFiberTransportEquiv hθ L
         (twistedDifferential (hX.barraudCorneaCochainCocycle hf hdense hθ hc S).m
@@ -339,7 +337,8 @@ omit [FiniteDimensional ℝ E] [IsManifold 𝓘(ℝ, E) ∞ M] [CompactSpace M] 
 carries the families of total degree `n` of the twisted complex of `L(y₀)` on the generators
 graded by minus the Morse index onto the families supported on the critical points of Morse
 index `n`, the cochains of degree `n` of the Morse cochain complex with values in `θ^* L`. -/
-private theorem map_twistedTotalGrading_criticalPointsFiberTransportEquiv_trans_eq
+private theorem
+    map_twistedTotalGrading_criticalPointsFiberTransportEquiv_trans_eq_twistedMorseCochainGrading
     (n : ℤ) (u : ℤˣ) :
     (twistedTotalGrading (trivialGrading R (L.obj (FundamentalGroupoid.mk y₀)))
         (fun x : criticalPoints 𝓘(ℝ, E) f ↦ -(manifoldMorseIndex 𝓘(ℝ, E) f x : ℤ)) n).map
@@ -376,8 +375,8 @@ private noncomputable def dgMorseCochainComplexClassicalXEquiv (n : ℤ) :
       (hX.barraudCorneaCochainCocycle hf hdense hθ hc S).twisting (isDGRightModule_fiber L) n).trans
     ((((criticalPointsFiberTransportEquiv hθ L).trans
         (DistribMulAction.toLinearEquiv R _ n.negOnePow)).ofSubmodules _ _
-      (map_twistedTotalGrading_criticalPointsFiberTransportEquiv_trans_eq hθ L n
-        n.negOnePow)).trans
+      (map_twistedTotalGrading_criticalPointsFiberTransportEquiv_trans_eq_twistedMorseCochainGrading
+        hθ L n n.negOnePow)).trans
         (twistedMorseCochainComplexXEquiv hf hδ n).symm)
 
 omit hS in
@@ -438,9 +437,10 @@ noncomputable def dgMorseCochainComplexClassicalIso :
       rw [twistedMorseCochainComplexXEquiv_d_of_add_one_eq hf hδ rfl,
         twistedMorseCochainComplexXEquiv_dgMorseCochainComplexClassicalXEquiv,
         twistedMorseCochainComplexXEquiv_dgMorseCochainComplexClassicalXEquiv, hd,
-        h.criticalPointsFiberTransportEquiv_twistedDifferential_cochain_eq_neg hf hdense hθ hc S
-          𝔬 hS L, Units.smul_def, Units.smul_def, map_zsmul, Int.negOnePow_succ, Units.val_neg,
-        neg_smul, smul_neg, neg_neg]
+        h.criticalPointsFiberTransportEquiv_twistedDifferential_eq_neg_twistedMorseCoboundary
+          hf hdense hθ hc S 𝔬 hS L,
+        Units.smul_def, Units.smul_def, map_zsmul, Int.negOnePow_succ, Units.val_neg, neg_smul,
+        smul_neg, neg_neg]
 
 /-- On the cochains of degree `n`, the isomorphism of the DG Morse cochain complex with
 coefficients in a classical local system with the Morse cochain complex with local coefficients is
