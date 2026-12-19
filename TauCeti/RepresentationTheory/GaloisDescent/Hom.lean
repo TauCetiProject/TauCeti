@@ -42,7 +42,7 @@ namespace TauCeti.GaloisDescent
 
 section Rep
 
-variable (G L M N : Type*) [Group G] [CommSemiring L] [MulAction G L]
+variable (G L M N : Type*) [Group G] [Semiring L] [MulAction G L]
   [AddCommMonoid M] [Module L M] [DistribMulAction G M] [SMulDistribClass G L M]
   [AddCommGroup N] [Module L N] [DistribMulAction G N] [SMulDistribClass G L N]
 
