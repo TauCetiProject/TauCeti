@@ -26,6 +26,12 @@ This file records small generic additions to Mathlib's `Setoid` API.
   saturation of a set described via `SetRel.preimage` and via the projections of the graph subtype.
 * `Setoid.preimage_image_quotientMk_setOfPred_rel`: every equivalence class `{y | r x y}` is
   saturated under `Quotient.mk r`.
+* `Setoid.correspondence_apply_mk`: the relation `Setoid.correspondence` attaches to `s ≥ r`
+  relates two classes exactly when `s` relates their representatives.
+* `Setoid.correspondence_symm_apply_rel`: the relation the inverse of `Setoid.correspondence`
+  attaches to `t` on `α ⧸ r` relates two points exactly when `t` relates their classes.
+* `Setoid.correspondence_self`, `Setoid.correspondence_top`, `Setoid.correspondence_symm_bot` and
+  `Setoid.correspondence_symm_top`: `Setoid.correspondence` matches `r` with `⊥` and `⊤` with `⊤`.
 * `Quotient.congrRight_mk`, `Quotient.rel_out_congrRight_out`: `Quotient.congrRight` sends the
   class of `a` to the class of `a`, so a representative and the representative of its image are
   related.
@@ -103,6 +109,51 @@ theorem preimage_image_quotientMk_setOfPred_rel {α : Type*} (r : Setoid α) (x 
   ext y
   simp only [Set.mem_preimage, Set.mem_image, Set.mem_ofPred_eq, Quotient.eq]
   exact ⟨fun ⟨z, hxz, hzy⟩ ↦ r.trans hxz hzy, fun hxy ↦ ⟨y, hxy, r.refl y⟩⟩
+
+/-- The relation `Setoid.correspondence` attaches to `s ≥ r` relates the classes of `x` and `y`
+exactly when `s` relates `x` and `y`. -/
+@[simp]
+theorem correspondence_apply_mk {α : Type*} (r : Setoid α) (s : {s // r ≤ s}) (x y : α) :
+    r.correspondence s (Quotient.mk r x) (Quotient.mk r y) ↔ (s : Setoid α) x y :=
+  -- The relation of `r.correspondence s` is `Quotient.lift₂ s`, which computes on classes.
+  Iff.rfl
+
+/-- `Setoid.correspondence` sends `r` itself to the bottom relation on `α ⧸ r`. -/
+@[simp]
+theorem correspondence_self {α : Type*} (r : Setoid α) : r.correspondence ⟨r, le_rfl⟩ = ⊥ :=
+  le_bot_iff.1 fun {x y} => Quotient.inductionOn₂ x y fun _ _ h => by
+    rw [correspondence_apply_mk] at h
+    rw [bot_def]
+    exact Quotient.sound h
+
+/-- `Setoid.correspondence` sends the top relation to the top relation. -/
+@[simp]
+theorem correspondence_top {α : Type*} (r : Setoid α) : r.correspondence ⟨⊤, le_top⟩ = ⊤ :=
+  eq_top_iff.2 fun x y => Quotient.inductionOn₂ x y fun _ _ => by
+    simp
+
+/-- The relation the inverse of `Setoid.correspondence` attaches to a relation `t` on `α ⧸ r`
+relates `x` and `y` exactly when `t` relates their classes. -/
+@[simp]
+theorem correspondence_symm_apply_rel {α : Type*} (r : Setoid α) (t : Setoid (Quotient r))
+    (x y : α) : (r.correspondence.symm t : Setoid α) x y ↔ t (Quotient.mk r x) (Quotient.mk r y) :=
+  -- The inverse of `r.correspondence` is `comap (Quotient.mk r)`, which computes on points.
+  Iff.rfl
+
+/-- The inverse of `Setoid.correspondence` sends the bottom relation on `α ⧸ r` to `r`. -/
+@[simp]
+theorem correspondence_symm_bot {α : Type*} (r : Setoid α) :
+    r.correspondence.symm ⊥ = ⟨r, le_rfl⟩ :=
+  Subtype.ext <| ext fun x y => by
+    rw [correspondence_symm_apply_rel, bot_def]
+    exact Quotient.eq
+
+/-- The inverse of `Setoid.correspondence` sends the top relation to the top relation. -/
+@[simp]
+theorem correspondence_symm_top {α : Type*} (r : Setoid α) :
+    r.correspondence.symm ⊤ = ⟨⊤, le_top⟩ :=
+  Subtype.ext <| ext fun x y => by
+    simp
 
 end Setoid
 
