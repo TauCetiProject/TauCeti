@@ -31,11 +31,8 @@ variable (q : ℂ) [Fact (q ≠ 0)]
 private theorem clebschGordanVector_one_eq_nativeChannelBasis :
     clebschGordanVector q 1 1 1 1 1 = nativeChannelBasis q (0, 1) +
       (-q * quantumInteger q 1 / quantumInteger q 1) • nativeChannelBasis q (1, 0) := by
-  have h0 : LadderModule.vec q 1 1 0 = LadderModule.basis q 1 1 0 :=
-    LadderModule.vec_coe (0 : Fin 2)
-  have h1 : LadderModule.vec q 1 1 1 = LadderModule.basis q 1 1 1 :=
-    LadderModule.vec_coe (1 : Fin 2)
-  rw [clebschGordanVector_one, nativeChannelBasis_apply, nativeChannelBasis_apply, h0, h1]
+  rw [clebschGordanVector_one, nativeChannelBasis_apply, nativeChannelBasis_apply,
+    LadderModule.vec_zero, LadderModule.vec_one (m := 0)]
   norm_num
 
 /-- For q² ≠ 1, the quantum-integer ratio is 1 and the CG vector equals the cup. -/

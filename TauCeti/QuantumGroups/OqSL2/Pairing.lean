@@ -119,27 +119,17 @@ private theorem tensorRep_apply (x : UqSl2 q) (i k j l : Fin 2) :
   | tmul y z => simp [coeff_apply]
   | add s t hs ht => simp_all
 
-/-- The coordinates of the invariant vector `v₀ ⊗ v₁ - q v₁ ⊗ v₀` of `ℂ² ⊗ ℂ²`. -/
-private noncomputable def cup (q : ℂ) [Fact (q ≠ 0)] : Fin 2 × Fin 2 → ℂ :=
-  (nativeChannelBasis q).equivFun (nativeChannelCup q)
-
-/-- The invariant cup has the prescribed two off-diagonal coordinates. -/
-private theorem cup_apply (p : Fin 2 × Fin 2) :
-    cup q p = !![0, 1; -q, 0] p.1 p.2 := by
-  simp [cup]
-
-attribute [local simp] cup_apply
-
 /-- `v₀ ⊗ v₁ - q v₁ ⊗ v₀` is an invariant vector of the tensor square. -/
 private theorem tensorRep_mulVec_cup (x : UqSl2 q) :
-    tensorRep hq β x *ᵥ cup q = Coalgebra.counit (R := ℂ) x • cup q := by
+    tensorRep hq β x *ᵥ (⇑((nativeChannelBasis q).repr (nativeChannelCup q))) =
+      Coalgebra.counit (R := ℂ) x • (⇑((nativeChannelBasis q).repr (nativeChannelCup q))) := by
   induction x using UqSl2.induction with
   | algebraMap c => simp [Algebra.algebraMap_eq_smul_one, Matrix.smul_mulVec]
   | generator g =>
     have hq0 : q ≠ 0 := Fact.out
     cases g <;> ext ⟨i, k⟩ <;> fin_cases i <;> fin_cases k <;>
       simp [Matrix.mulVec, dotProduct, Fintype.sum_prod_type, tensorRep_apply, coeff_apply,
-        cup_apply, hq0, mul_comm]
+        nativeChannelCup_coordinates, hq0, mul_comm]
   | mul x y hx hy =>
     rw [map_mul, ← Matrix.mulVec_mulVec, hy, Matrix.mulVec_smul, hx, smul_smul,
       Bialgebra.counit_mul,
@@ -149,14 +139,15 @@ private theorem tensorRep_mulVec_cup (x : UqSl2 q) :
 /-- The functional with the coordinates of `v₀ ⊗ v₁ - q v₁ ⊗ v₀` is invariant for the tensor
 square. -/
 private theorem cup_vecMul_tensorRep (x : UqSl2 q) :
-    cup q ᵥ* tensorRep hq β x = Coalgebra.counit (R := ℂ) x • cup q := by
+    (⇑((nativeChannelBasis q).repr (nativeChannelCup q))) ᵥ* tensorRep hq β x =
+      Coalgebra.counit (R := ℂ) x • (⇑((nativeChannelBasis q).repr (nativeChannelCup q))) := by
   induction x using UqSl2.induction with
   | algebraMap c => simp [Algebra.algebraMap_eq_smul_one, Matrix.vecMul_smul]
   | generator g =>
     have hq0 : q ≠ 0 := Fact.out
     cases g <;> ext ⟨i, k⟩ <;> fin_cases i <;> fin_cases k <;>
       simp [Matrix.vecMul, dotProduct, Fintype.sum_prod_type, tensorRep_apply, coeff_apply,
-        cup_apply, hq0, mul_comm]
+        nativeChannelCup_coordinates, hq0, mul_comm]
   | mul x y hx hy =>
     rw [map_mul, ← Matrix.vecMul_vecMul, hx, Matrix.smul_vecMul, hy, smul_smul,
       Bialgebra.counit_mul]
@@ -165,27 +156,27 @@ private theorem cup_vecMul_tensorRep (x : UqSl2 q) :
 /-- Invariance of the vector, as relations among coefficient functionals. -/
 private theorem coeff_relation_of_cup (i k : Fin 2) :
     coeff hq β i 0 * coeff hq β k 1 - q • (coeff hq β i 1 * coeff hq β k 0) =
-      algebraMap ℂ _ (cup q (i, k)) := by
+      algebraMap ℂ _ ((⇑((nativeChannelBasis q).repr (nativeChannelCup q))) (i, k)) := by
   ext x
   have h := congrFun (tensorRep_mulVec_cup hq β x) (i, k)
   simp only [Matrix.mulVec, dotProduct, Fintype.sum_prod_type, Fin.sum_univ_two,
-    cup_apply,
+    nativeChannelCup_coordinates,
     tensorRep_apply] at h
   simp only [WithConv.ofConv_sub, WithConv.ofConv_smul, LinearMap.sub_apply, LinearMap.smul_apply,
-    LinearMap.convAlgebraMap_apply, cup_apply]
+    LinearMap.convAlgebraMap_apply, nativeChannelCup_coordinates]
   fin_cases i <;> fin_cases k <;> simp at h ⊢ <;> linear_combination h
 
 /-- Invariance of the functional, as relations among coefficient functionals. -/
 private theorem coeff_relation_of_cap (j l : Fin 2) :
     coeff hq β 0 j * coeff hq β 1 l - q • (coeff hq β 1 j * coeff hq β 0 l) =
-      algebraMap ℂ _ (cup q (j, l)) := by
+      algebraMap ℂ _ ((⇑((nativeChannelBasis q).repr (nativeChannelCup q))) (j, l)) := by
   ext x
   have h := congrFun (cup_vecMul_tensorRep hq β x) (j, l)
   simp only [Matrix.vecMul, dotProduct, Fintype.sum_prod_type, Fin.sum_univ_two,
-    cup_apply,
+    nativeChannelCup_coordinates,
     tensorRep_apply] at h
   simp only [WithConv.ofConv_sub, WithConv.ofConv_smul, LinearMap.sub_apply, LinearMap.smul_apply,
-    LinearMap.convAlgebraMap_apply, cup_apply]
+    LinearMap.convAlgebraMap_apply, nativeChannelCup_coordinates]
   fin_cases j <;> fin_cases l <;> simp at h ⊢ <;> linear_combination h
 
 /-- The coefficient functionals of `b` and `c` commute. -/
@@ -202,16 +193,16 @@ private noncomputable def pairingTuple : OqSL2.GeneratorTuple q (WithConv (UqSl2
   c := coeff hq β 1 0
   d := coeff hq β 1 1
   a_mul_b := sub_eq_zero.mp (by
-    simpa [cup_apply] using
+    simpa [nativeChannelCup_coordinates] using
       coeff_relation_of_cup hq β 0 0)
   a_mul_c := sub_eq_zero.mp (by
-    simpa [cup_apply] using
+    simpa [nativeChannelCup_coordinates] using
       coeff_relation_of_cap hq β 0 0)
   b_mul_d := sub_eq_zero.mp (by
-    simpa [cup_apply] using
+    simpa [nativeChannelCup_coordinates] using
       coeff_relation_of_cap hq β 1 1)
   c_mul_d := sub_eq_zero.mp (by
-    simpa [cup_apply] using
+    simpa [nativeChannelCup_coordinates] using
       coeff_relation_of_cup hq β 1 1)
   b_mul_c := coeff_b_mul_coeff_c hq β
   a_mul_d_sub_d_mul_a := by
@@ -219,12 +210,12 @@ private noncomputable def pairingTuple : OqSL2.GeneratorTuple q (WithConv (UqSl2
     have h₁ := coeff_relation_of_cup hq β 0 1
     have h₂ := coeff_relation_of_cup hq β 1 0
     rw [← coeff_b_mul_coeff_c] at h₂
-    simp [cup_apply,
+    simp [nativeChannelCup_coordinates,
       Algebra.algebraMap_eq_smul_one] at h₁ h₂
     linear_combination (norm := skip) h₁ + q⁻¹ • h₂
     match_scalars <;> field_simp <;> ring
   a_mul_d_sub_b_mul_c := by
-    simpa [cup_apply] using
+    simpa [nativeChannelCup_coordinates] using
       coeff_relation_of_cup hq β 0 1
 
 /-- The algebra map `f ↦ ⟨·, f⟩` from `O_q(SL₂)` to the convolution algebra of functionals on
