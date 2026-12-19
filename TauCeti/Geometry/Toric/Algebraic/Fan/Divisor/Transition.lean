@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 import TauCeti.Algebra.MonoidAlgebra.MapDomain
+import TauCeti.Algebra.MonoidAlgebra.Units
 public import TauCeti.Geometry.Toric.Algebraic.BaseChange.AffineChart
 public import TauCeti.Geometry.Toric.Algebraic.Fan.Divisor.Sections
 
@@ -41,13 +42,10 @@ noncomputable def cartierTransitionUnit (R : Type*) [CommSemiring R] {σ τ : Φ
     {m n : N →+ ℤ} (hm : ∀ ρ : Φ.Ray, ρ.toCone ≤ σ → m ρ.primitiveGenerator = -a ρ)
     (hn : ∀ ρ : Φ.Ray, ρ.toCone ≤ τ → n ρ.primitiveGenerator = -a ρ) :
     (affineChartRing R Φ.lattice (σ ⊓ τ).val)ˣ :=
-  Units.mkOfMulEqOne (single ⟨m - n, sub_mem_dualSemigroup_inf hm hn⟩ 1)
-    (single ⟨n - m, inf_comm τ σ ▸ sub_mem_dualSemigroup_inf hn hm⟩ 1) (by
-      rw [AddMonoidAlgebra.single_mul_single, one_mul]
-      have h0 : (⟨m - n, sub_mem_dualSemigroup_inf hm hn⟩ :
-          dualSemigroup Φ.lattice (σ ⊓ τ).val) +
-          ⟨n - m, inf_comm τ σ ▸ sub_mem_dualSemigroup_inf hn hm⟩ = 0 := by ext x; simp
-      rw [h0, ← AddMonoidAlgebra.one_def])
+  let u : AddUnits (dualSemigroup Φ.lattice (σ ⊓ τ).val) :=
+    AddUnits.mkOfAddEqZero ⟨m - n, sub_mem_dualSemigroup_inf hm hn⟩
+      ⟨n - m, inf_comm τ σ ▸ sub_mem_dualSemigroup_inf hn hm⟩ (by ext x; simp)
+  AddMonoidAlgebra.unitsSingle (1, Multiplicative.ofAdd u)
 
 /-- The underlying monomial of `cartierTransitionUnit`. -/
 @[simp]
@@ -55,7 +53,8 @@ theorem val_cartierTransitionUnit {σ τ : Φ.cones} {a : Φ.Ray → ℤ} {m n :
     (hm : ∀ ρ : Φ.Ray, ρ.toCone ≤ σ → m ρ.primitiveGenerator = -a ρ)
     (hn : ∀ ρ : Φ.Ray, ρ.toCone ≤ τ → n ρ.primitiveGenerator = -a ρ) :
     ((cartierTransitionUnit R hm hn : affineChartRing R Φ.lattice (σ ⊓ τ).val)) =
-      single ⟨m - n, sub_mem_dualSemigroup_inf hm hn⟩ 1 := (rfl)
+      single ⟨m - n, sub_mem_dualSemigroup_inf hm hn⟩ 1 := by
+  simp [cartierTransitionUnit]
 
 /-- The underlying monomial of the inverse of `cartierTransitionUnit`. -/
 @[simp]
@@ -64,7 +63,9 @@ theorem val_inv_cartierTransitionUnit {σ τ : Φ.cones} {a : Φ.Ray → ℤ} {m
     (hn : ∀ ρ : Φ.Ray, ρ.toCone ≤ τ → n ρ.primitiveGenerator = -a ρ) :
     (((cartierTransitionUnit R hm hn)⁻¹ : (affineChartRing R Φ.lattice (σ ⊓ τ).val)ˣ) :
         affineChartRing R Φ.lattice (σ ⊓ τ).val) =
-      single ⟨n - m, inf_comm τ σ ▸ sub_mem_dualSemigroup_inf hn hm⟩ 1 := (rfl)
+      single ⟨n - m, inf_comm τ σ ▸ sub_mem_dualSemigroup_inf hn hm⟩ 1 := by
+  simp [cartierTransitionUnit]
+  rfl
 
 /-- Comparing a Cartier frame with itself yields the identity transition unit. -/
 @[simp]
