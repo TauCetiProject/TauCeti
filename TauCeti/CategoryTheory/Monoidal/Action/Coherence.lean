@@ -28,6 +28,27 @@ universe v₁ v₂ u₁ u₂
 variable {C : Type u₁} [Category.{v₁} C] [MonoidalCategory C]
   {M : Type u₂} [Category.{v₂} M] [MonoidalLeftAction C M]
 
+/-- The action associator identifies tensoring before the action with acting afterwards. -/
+noncomputable def actionTensorLeftIso (m : M) (Y : C) :
+    tensorLeft Y ⋙ actionRight C m ≅ actionRight C m ⋙ actionLeft M Y :=
+  NatIso.ofComponents (fun T => αₗ Y T m) (fun {T T'} f => by
+    -- Expand the two composed functor maps to action-associator naturality.
+    change (Y ◁ f) ⊵ₗ m ≫ (αₗ Y T' m).hom =
+      (αₗ Y T m).hom ≫ Y ⊴ₗ f ⊵ₗ m
+    simp only [whiskerLeft_actionHomLeft, Category.assoc, Iso.inv_hom_id, Category.comp_id])
+
+/-- The action/tensor comparison has the action associator as its component. -/
+@[simp] theorem actionTensorLeftIso_hom_app (m : M) (Y T : C) :
+    (actionTensorLeftIso m Y).hom.app T = (αₗ Y T m).hom := by
+  simp only [actionTensorLeftIso]
+  rfl
+
+/-- The inverse action/tensor comparison has the inverse action associator as its component. -/
+@[simp] theorem actionTensorLeftIso_inv_app (m : M) (Y T : C) :
+    (actionTensorLeftIso m Y).inv.app T = (αₗ Y T m).inv := by
+  simp only [actionTensorLeftIso]
+  rfl
+
 /-- The action pentagon with the first and last associators inverted. -/
 @[reassoc] theorem associator_actionHom_hom_inv (X Y Z : C) (m : M) :
     (αₗ (X ⊗ Y) Z m).inv ≫ (α_ X Y Z).hom ⊵ₗ m ≫ (αₗ X (Y ⊗ Z) m).hom =

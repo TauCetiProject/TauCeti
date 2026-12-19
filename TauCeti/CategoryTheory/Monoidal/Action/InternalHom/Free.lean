@@ -5,7 +5,9 @@ Authors: Jin-Cheng Guu
 -/
 module
 
-public import TauCeti.CategoryTheory.Monoidal.Action.InternalHom.RightModLinear
+public import TauCeti.CategoryTheory.Monoidal.Action.InternalHom.RightMod
+public import TauCeti.CategoryTheory.Monoidal.Action.InternalHom.TensorIso
+public import TauCeti.CategoryTheory.Monoidal.Mod.Basic
 public import TauCeti.CategoryTheory.Monoidal.Mod.Free.Basic
 
 /-!
@@ -45,13 +47,11 @@ noncomputable def internalHomFreeRightModHom (X : C) :
   exact Mod.Hom.mk' (internalHomTensorStrength adj X m).mop (by
     apply Quiver.Hom.unmop_inj
     rw [TauCeti.freeMod_smul, internalHomRightModFunctor_obj_smul]
-    simp only [unmop_comp, unmop_mop, selfLeftAction_actionHomRight,
-      unmop_whiskerRight, unmop_inv_associator, Category.assoc]
-    -- Identify the opposite-module map with its concrete unmopped tensor carrier.
-    change (α_ X (R.obj m) (R.obj m)).hom ≫ X ◁ (internalEndMonObj adj).mul ≫
+    -- The projection lemmas leave opposite carriers and a left-associated composite.
+    change ((α_ X (R.obj m) (R.obj m)).hom ≫ X ◁ (internalEndMonObj adj).mul) ≫
       internalHomTensorStrength adj X m =
         internalHomTensorStrength adj X m ▷ R.obj m ≫ internalHomComp adj adj (X ⊙ₗ m)
-    rw [internalEndMonObj_mul]
+    rw [Category.assoc, internalEndMonObj_mul]
     exact internalHomTensorStrength_rightAction adj X m)
 
 /-- The dual-free free-module comparison has tensor strength as its carrier map. -/
@@ -71,11 +71,13 @@ noncomputable def internalHomFreeRightModNatTrans :
           naturality := fun X Y f => by
             apply Mod.hom_ext
             apply Quiver.Hom.unmop_inj
-            -- These functor carriers are the underlying tensor module objects.
-            -- Identify the opposite-module map with its concrete unmopped tensor carrier.
+            simp only [Functor.comp_map]
+            -- The remaining free-module carrier is tensoring the generator morphism.
             change f ▷ R.obj m ≫ (internalHomFreeRightModHom adj Y).hom.unmop =
-              (internalHomFreeRightModHom adj X).hom.unmop ≫ R.map (f ⊵ₗ m)
-            rw [internalHomFreeRightModHom_hom, internalHomFreeRightModHom_hom]
+              (internalHomFreeRightModHom adj X).hom.unmop ≫
+                ((internalHomRightModFunctor adj).map (f ⊵ₗ m)).hom.unmop
+            rw [internalHomFreeRightModHom_hom, internalHomFreeRightModHom_hom,
+              internalHomRightModFunctor_map_hom]
             exact (internalHomTensorStrength_naturality_left adj f m).symm }
 
 /-- The natural dual-free comparison has tensor strength as its component. -/
@@ -93,11 +95,10 @@ theorem internalHomFreeRightModHom_generators (X : C) :
       (internalHomFreeRightModHom adj X).hom.unmop = adj.unit.app X := by
   let _ := internalEndMonObj adj
   rw [TauCeti.freeModι_def, internalHomFreeRightModHom_hom]
-  simp only [unmop_comp, Category.assoc]
-  -- Identify the opposite-module map with its concrete unmopped tensor carrier.
-  change (ρ_ X).inv ≫ X ◁ (internalEndMonObj adj).one ≫
+  -- The generator is the opposite unitor followed by the opposite monoid unit.
+  change ((ρ_ X).inv ≫ X ◁ (internalEndMonObj adj).one) ≫
     internalHomTensorStrength adj X m = adj.unit.app X
-  rw [internalEndMonObj_one]
+  rw [Category.assoc, internalEndMonObj_one]
   exact internalHomTensorStrength_one adj X
 
 /-- Applying represented evaluation after the free comparison is the free-module counit. -/
@@ -114,7 +115,7 @@ theorem internalHomFreeRightModHom_counit (n : M) :
   apply Quiver.Hom.unmop_inj
   rw [Mod.comp_hom', unmop_comp, internalHomFreeRightModHom_hom,
     internalHomRightModFunctor_map_hom, TauCeti.freeModDesc_hom]
-  simp only [whiskerLeft_id, Category.id_comp, unmop_mop]
+  simp only [whiskerLeft_id, Category.id_comp]
   -- Identify the opposite-module map with its concrete unmopped tensor carrier.
   change internalHomTensorStrength adj (R.obj n) m ≫ R.map (internalHomEval adj n) =
     internalHomComp adj adj n
@@ -134,7 +135,8 @@ instance internalHomFreeRightModHom_isIso (X : C) [HasRightDual X] :
     -- Expose the bundled module carrier to compare the underlying tensor morphisms.
     change IsIso (internalHomFreeRightModHom adj X).hom
     rw [h]
-    infer_instance
+    exact inferInstanceAs
+      (IsIso ((mopFunctor C).map (internalHomTensorStrength adj X m)))
   exact isIso_of_reflects_iso _ (Mod.forget (mop (R.obj m)))
 
 /-- Under right rigidity, the dual-free natural comparison is a natural isomorphism. -/
@@ -149,7 +151,7 @@ noncomputable def internalHomFreeRightModNatIso [RightRigidCategory C] :
   exact asIso (internalHomFreeRightModNatTrans adj)
 
 /-- The natural free right-module comparison has the tensor strength as its carrier. -/
-@[simp] theorem internalHomFreeRightModNatIso_hom [RightRigidCategory C] (X : C) :
+@[simp] theorem internalHomFreeRightModNatIso_hom_app_hom [RightRigidCategory C] (X : C) :
     letI := internalEndMonObj adj
     ((internalHomFreeRightModNatIso adj).hom.app X).hom.unmop =
       internalHomTensorStrength adj X m := by

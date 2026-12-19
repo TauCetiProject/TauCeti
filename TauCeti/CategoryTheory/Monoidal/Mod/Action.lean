@@ -32,7 +32,7 @@ universe v u
 variable {C : Type u} [Category.{v} C] [MonoidalCategory C] {A : C} [MonObj A]
 
 /-- The inverse associator is equivariant for the action on the first tensor factor. -/
-theorem tensorLeftAssoc_smul (M : Mod C A) (X Y : C) :
+theorem tensorLeftAssocIso_smul (M : Mod C A) (X Y : C) :
     ((tensorLeft M).obj (X ⊗ Y)).mod.smul ≫ (α_ M.X X Y).inv =
       A ◁ (α_ M.X X Y).inv ≫
         ((tensorLeft ((tensorLeft M).obj X)).obj Y).mod.smul := by
@@ -53,7 +53,7 @@ theorem tensorLeftAssoc_smul (M : Mod C A) (X Y : C) :
 /-- The inverse associator is an isomorphism of modules. -/
 def tensorLeftAssocIso (M : Mod C A) (X Y : C) :
     (tensorLeft M).obj (X ⊗ Y) ≅ (tensorLeft ((tensorLeft M).obj X)).obj Y :=
-  mkIso (α_ M.X X Y).symm (tensorLeftAssoc_smul M X Y)
+  mkIso (α_ M.X X Y).symm (tensorLeftAssocIso_smul M X Y)
 
 /-- The underlying forward map is the inverse associator. -/
 @[simp] theorem tensorLeftAssocIso_hom_hom (M : Mod C A) (X Y : C) :
@@ -181,13 +181,13 @@ abbrev tensorRightAction : MonoidalRightAction C (Mod C A) where
     (MonoidalRightAction.actionHomRight M f).hom = M.X ◁ f := rfl
 
 /-- The right tensor action's associator is the inverse ambient associator. -/
-@[simp] theorem tensorRightAction_actionAssocIso_hom (M : Mod C A) (X Y : C) :
+@[simp] theorem tensorRightAction_actionAssocIso_hom_hom (M : Mod C A) (X Y : C) :
     letI := tensorRightAction (C := C) (A := A)
     (MonoidalRightAction.actionAssocIso M X Y).hom.hom = (α_ M.X X Y).inv :=
   tensorLeftAssocIso_hom_hom M X Y
 
 /-- The right tensor action's unit is the right ambient unitor. -/
-@[simp] theorem tensorRightAction_actionUnitIso_hom (M : Mod C A) :
+@[simp] theorem tensorRightAction_actionUnitIso_hom_hom (M : Mod C A) :
     letI := tensorRightAction (C := C) (A := A)
     (MonoidalRightAction.actionUnitIso (C := C) M).hom.hom = (ρ_ M.X).hom :=
   tensorLeftUnitIso_hom_hom M
@@ -217,7 +217,7 @@ abbrev rightModLeftAction : MonoidalLeftAction C (Mod Cᴹᵒᵖ (mop A)) :=
     (MonoidalLeftAction.actionHomLeft f M).hom.unmop = f ▷ M.X.unmop := rfl
 
 /-- The canonical left action's underlying associator is the ambient associator. -/
-@[simp] theorem rightModLeftAction_actionAssocIso_hom (X Y : C) (M : Mod Cᴹᵒᵖ (mop A)) :
+@[simp] theorem rightModLeftAction_actionAssocIso_hom_hom (X Y : C) (M : Mod Cᴹᵒᵖ (mop A)) :
     letI := rightModLeftAction (C := C) (A := A)
     (MonoidalLeftAction.actionAssocIso X Y M).hom.hom.unmop =
       (α_ X Y M.X.unmop).hom := by
@@ -227,7 +227,7 @@ abbrev rightModLeftAction : MonoidalLeftAction C (Mod Cᴹᵒᵖ (mop A)) :=
   rfl
 
 /-- The canonical left action's underlying unit is the ambient left unitor. -/
-@[simp] theorem rightModLeftAction_actionUnitIso_hom (M : Mod Cᴹᵒᵖ (mop A)) :
+@[simp] theorem rightModLeftAction_actionUnitIso_hom_hom (M : Mod Cᴹᵒᵖ (mop A)) :
     letI := rightModLeftAction (C := C) (A := A)
     (MonoidalLeftAction.actionUnitIso (C := C) M).hom.hom.unmop = (λ_ M.X.unmop).hom := by
   -- Normalize the opposite right action to its concrete tensor module carrier.
@@ -236,7 +236,7 @@ abbrev rightModLeftAction : MonoidalLeftAction C (Mod Cᴹᵒᵖ (mop A)) :=
   rfl
 
 /-- Left tensoring a right module transports its action through the ambient associator. -/
-theorem rightModLeftAction_smul (X : C) (M : Mod Cᴹᵒᵖ (mop A)) :
+theorem rightModLeftAction_actionObj_smul (X : C) (M : Mod Cᴹᵒᵖ (mop A)) :
     letI := rightModLeftAction (C := C) (A := A)
     (MonoidalLeftAction.actionObj X M).mod.smul.unmop =
       (α_ X M.X.unmop A).hom ≫ X ◁ M.mod.smul.unmop := by

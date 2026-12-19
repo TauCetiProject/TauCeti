@@ -5,7 +5,7 @@ Authors: Jin-Cheng Guu
 -/
 module
 
-public import TauCeti.CategoryTheory.Monoidal.Action.InternalHom.End
+public import TauCeti.CategoryTheory.Monoidal.Action.InternalHom.Basic
 public import Mathlib.CategoryTheory.Adjunction.FullyFaithful
 public import Mathlib.CategoryTheory.Functor.EpiMono
 public import Mathlib.CategoryTheory.Functor.ReflectsIso.Balanced
@@ -46,16 +46,13 @@ variable {C : Type u₁} [Category.{v₁} C] [MonoidalCategory C]
 theorem internalHom_faithful_iff_quotients (adj : actionRight C m ⊣ R) :
     R.Faithful ↔ ∀ n : M, ∃ X : C, ∃ p : X ⊙ₗ m ⟶ n, Epi p := by
   constructor
-  · intro hR
-    let _ := hR
-    intro n
+  · intro hR n
     refine ⟨R.obj n, internalHomEval adj n, ?_⟩
     rw [internalHomEval_eq_counit_app]
     exact adj.counit_epi_of_R_faithful n
   · intro hgen
     let _ : ∀ n, Epi (adj.counit.app n) := fun n => by
       obtain ⟨X, p, hp⟩ := hgen n
-      let _ : Epi p := hp
       have h := (adj.homEquiv X n).symm_apply_apply p
       -- Expand the inverse adjunction Hom equivalence as action followed by the counit.
       change (adj.homEquiv X n p) ⊵ₗ m ≫ adj.counit.app n = p at h
@@ -87,9 +84,10 @@ theorem comparison_isEquivalence_of_quotients [Balanced M]
   let _ := internalHom_reflectsIsomorphisms_of_quotients adj hgen
   exact (Monad.monadicOfHasPreservesGSplitCoequalizersOfReflectsIsomorphisms adj).eqv
 
-/-- If internal Hom preserves coequalizers and action objects generate by quotients,
-its actual adjunction comparison is an equivalence. In an abelian module category,
-existence of coequalizers and balancedness are automatic; their preservation is
+/-- In a balanced acted-on category with coequalizers, preservation of coequalizers by
+internal Hom and quotient generation by action objects make the actual adjunction comparison
+an equivalence. In an abelian module category, coequalizers and balancedness are automatic;
+preservation of coequalizers is
 the right-exactness hypothesis. -/
 theorem comparison_isEquivalence_of_preservesCoequalizers [Balanced M]
     [CategoryTheory.Limits.HasCoequalizers M]

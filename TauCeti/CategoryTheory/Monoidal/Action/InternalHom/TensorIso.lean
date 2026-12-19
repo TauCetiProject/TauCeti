@@ -32,14 +32,6 @@ variable {C : Type u₁} [Category.{v₁} C] [MonoidalCategory C]
   {M : Type u₂} [Category.{v₂} M] [MonoidalLeftAction C M]
   {m : M} {R : M ⥤ C} (adj : actionRight C m ⊣ R)
 
-private noncomputable def actionTensorLeftIso (m : M) (Y : C) :
-    tensorLeft Y ⋙ actionRight C m ≅ actionRight C m ⋙ actionLeft M Y :=
-  NatIso.ofComponents (fun T => αₗ Y T m) (fun {T T'} f => by
-    -- Expand the two composed functor maps to action-associator naturality.
-    change (Y ◁ f) ⊵ₗ m ≫ (αₗ Y T' m).hom =
-      (αₗ Y T m).hom ≫ Y ⊴ₗ f ⊵ₗ m
-    simp only [whiskerLeft_actionHomLeft, Category.assoc, Iso.inv_hom_id, Category.comp_id])
-
 /-- The represented tensor adjunction obtained from an exact pairing. -/
 noncomputable def internalHomTensorAdjunctionOfExactPairing (X Y : C) [ExactPairing X Y] :
     actionRight C m ⋙ actionLeft M Y ⊣ R ⋙ tensorLeft X :=
@@ -55,7 +47,7 @@ lemma internalHomTensorAdjunctionOfExactPairing_counit_app (X Y : C)
   dsimp only [internalHomTensorAdjunctionOfExactPairing, Adjunction.ofNatIsoLeft,
     NatTrans.comp_app, Functor.whiskerLeft_app]
   rw [Adjunction.comp_counit_app, ← internalHomEval_eq_counit_app]
-  simp only [actionTensorLeftIso, Functor.comp_obj]
+  simp only [actionTensorLeftIso_inv_app, Functor.comp_obj]
   rfl
 
 /-- An exact pairing supplies a natural tensor isomorphism for represented internal Homs. -/

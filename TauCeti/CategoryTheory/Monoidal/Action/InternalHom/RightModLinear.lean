@@ -48,13 +48,10 @@ noncomputable def internalHomRightModStrength (X : C) (n : M) :
     change (X ⊙ₗ (internalHomRightModFunctor adj).obj n).mod.smul.unmop ≫
       internalHomTensorStrength adj X n = internalHomTensorStrength adj X n ▷ R.obj m ≫
         ((internalHomRightModFunctor adj).obj (X ⊙ₗ n)).mod.smul.unmop
-    rw [Mod.rightModLeftAction_smul, internalHomRightModFunctor_obj_smul,
+    rw [Mod.rightModLeftAction_actionObj_smul, internalHomRightModFunctor_obj_smul,
       internalHomRightModFunctor_obj_smul]
-    simp only [Category.assoc, unmop_mop]
-    -- Identify the opposite-module map with its concrete unmopped tensor carrier.
-    change (α_ X (R.obj n) (R.obj m)).hom ≫ X ◁ internalHomComp adj adj n ≫
-      internalHomTensorStrength adj X n = internalHomTensorStrength adj X n ▷ R.obj m ≫
-        internalHomComp adj adj (X ⊙ₗ n)
+    -- Projection rewrites leave semireducible module carriers in the associator endpoints.
+    erw [Category.assoc]
     exact internalHomTensorStrength_rightAction adj X n)
 
 /-- The lifted right-module comparison has the canonical tensor strength as its carrier. -/
@@ -76,36 +73,29 @@ noncomputable def internalHomRightModStrength (X : C) (n : M) :
       μₗ_naturality_left f n := by
         apply Mod.hom_ext
         apply Quiver.Hom.unmop_inj
-        -- Identify the opposite-module map with its concrete unmopped tensor carrier.
-        change f ▷ R.obj n ≫ (internalHomRightModStrength adj _ n).hom.unmop =
-          (internalHomRightModStrength adj _ n).hom.unmop ≫ R.map (f ⊵ₗ n)
-        rw [internalHomRightModStrength_hom, internalHomRightModStrength_hom]
+        simp only [Mod.comp_hom', unmop_comp,
+          Mod.rightModLeftAction_actionHomLeft_hom,
+          internalHomRightModFunctor_map_hom, internalHomRightModStrength_hom]
         exact (internalHomTensorStrength_naturality_left adj f n).symm
       μₗ_naturality_right X _ _ f := by
         apply Mod.hom_ext
         apply Quiver.Hom.unmop_inj
-        -- Identify the opposite-module map with its concrete unmopped tensor carrier.
-        change X ◁ R.map f ≫ (internalHomRightModStrength adj X _).hom.unmop =
-          (internalHomRightModStrength adj X _).hom.unmop ≫ R.map (X ⊴ₗ f)
-        rw [internalHomRightModStrength_hom, internalHomRightModStrength_hom]
+        simp only [Mod.comp_hom', unmop_comp,
+          Mod.rightModLeftAction_actionHomRight_hom, internalHomRightModFunctor_map_hom,
+          internalHomRightModStrength_hom]
         exact (internalHomTensorStrength_naturality adj X f).symm
       μₗ_associativity X Y n := by
         apply Mod.hom_ext
         apply Quiver.Hom.unmop_inj
-        simp only [Mod.comp_hom', unmop_comp, Mod.rightModLeftAction_actionAssocIso_hom,
-          Mod.rightModLeftAction_actionHomRight_hom, internalHomRightModStrength_hom]
-        -- Identify the opposite-module map with its concrete unmopped tensor carrier.
-        change internalHomTensorStrength adj (X ⊗ Y) n ≫ R.map (αₗ X Y n).hom =
-          (α_ X Y (R.obj n)).hom ≫ X ◁ internalHomTensorStrength adj Y n ≫
-            internalHomTensorStrength adj X (Y ⊙ₗ n)
+        simp only [Mod.comp_hom', unmop_comp, Mod.rightModLeftAction_actionAssocIso_hom_hom,
+          Mod.rightModLeftAction_actionHomRight_hom, internalHomRightModStrength_hom,
+          internalHomRightModFunctor_map_hom]
         exact internalHomTensorStrength_tensor adj X Y n
       μₗ_unitality n := by
         apply Mod.hom_ext
         apply Quiver.Hom.unmop_inj
-        simp only [Mod.comp_hom', unmop_comp, Mod.rightModLeftAction_actionUnitIso_hom,
-          internalHomRightModStrength_hom]
-        -- Identify the opposite-module map with its concrete unmopped tensor carrier.
-        change (λ_ (R.obj n)).hom = internalHomTensorStrength adj (𝟙_ C) n ≫ R.map (λₗ n).hom
+        simp only [Mod.comp_hom', Mod.rightModLeftAction_actionUnitIso_hom_hom,
+          internalHomRightModFunctor_map_hom]
         exact (internalHomTensorStrength_unit adj n).symm }
 
 /-- The lax right-module lineator is the canonical lifted tensor comparison. -/
@@ -128,7 +118,8 @@ instance internalHomRightModStrength_isIso (X : C) [HasRightDual X] (n : M) :
     exact internalHomRightModStrength_hom adj X n
   have : IsIso (internalHomRightModStrength adj X n).hom := by
     rw [h]
-    infer_instance
+    exact inferInstanceAs
+      (IsIso ((mopFunctor C).map (internalHomTensorStrength adj X n)))
   have : IsIso ((Mod.forget (mop (R.obj m))).map
       (internalHomRightModStrength adj X n)) := by
     -- The forgetful functor sends a module morphism to its underlying carrier.

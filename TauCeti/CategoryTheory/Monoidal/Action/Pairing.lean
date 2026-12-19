@@ -60,17 +60,14 @@ theorem actionPairing_left_triangle (m : M) :
     f ≫ actionPairingUnit X Y n = actionPairingUnit X Y m ≫ X ⊴ₗ Y ⊴ₗ f := by
   simp only [actionPairingUnit, Category.assoc]
   rw [← actionUnitIso_inv_naturality_assoc, action_exchange_assoc]
-  simp only [← id_actionHom, ← actionAssocIso_hom_naturality,
-    tensorHom_id, id_whiskerRight]
+  simp only [tensor_actionHomRight, Category.assoc, Iso.inv_hom_id, Category.comp_id]
 
 /-- The acted-on evaluation is natural in the acted-on object. -/
 @[reassoc] theorem actionPairingCounit_naturality {m n : M} (f : m ⟶ n) :
     Y ⊴ₗ X ⊴ₗ f ≫ actionPairingCounit X Y n = actionPairingCounit X Y m ≫ f := by
   simp only [actionPairingCounit, Category.assoc]
-  have h := actionAssocIso_inv_naturality_assoc (𝟙 Y) (𝟙 X) f
-    (ε_ X Y ⊵ₗ n ≫ (λₗ n).hom)
-  simp only [tensorHom_id, id_whiskerRight, id_actionHom] at h
-  rw [h, action_exchange_assoc, ← actionUnitIso_hom_naturality]
+  rw [actionUnitIso_hom_naturality, ← action_exchange_assoc]
+  simp only [tensor_actionHomRight, Category.assoc, Iso.inv_hom_id_assoc]
 
 /-- An exact pairing induces an adjunction on any category with a monoidal left action. -/
 noncomputable def actionLeftAdjunction : actionLeft M Y ⊣ actionLeft M X where

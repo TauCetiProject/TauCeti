@@ -15,8 +15,7 @@ public import TauCeti.CategoryTheory.Monoidal.Action.InternalHom.End
 The existing right internal-End action packages into Mathlib's module category in the monoidal
 opposite. Its objects and morphisms are the supplied representing right adjoint's values and
 maps, with the proved right action. No monoidal structure on the acted-on category is needed.
-The abbreviation makes the underlying objects and morphisms available without exposure
-attributes; public projections record them explicitly.
+Public projection lemmas describe its underlying objects, morphisms and forgetful comparison.
 
 ## References
 
@@ -39,7 +38,8 @@ variable {C : Type u₁} [Category.{v₁} C] [MonoidalCategory C]
 
 /-- The represented internal-Hom functor takes values in right modules over the internal End.
 The monoidal opposite preserves the order of the textbook right action without braiding. -/
-noncomputable abbrev internalHomRightModFunctor :
+-- Exposure is needed to state the public equations with concrete R.obj carrier endpoints.
+@[expose] noncomputable def internalHomRightModFunctor :
     letI := internalEndMonObj adj
     M ⥤ Mod Cᴹᵒᵖ (mop (R.obj m)) := by
   letI := internalEndMonObj adj
@@ -70,29 +70,29 @@ noncomputable abbrev internalHomRightModFunctor :
           internalHomComp_naturality adj adj f)
       map_id n := by
         apply Mod.hom_ext
-        -- Identify the opposite-module map with its unmopped internal Hom carrier.
+        -- The module morphism carrier is the mopped map of the representing functor.
         change (R.map (𝟙 n)).mop = (𝟙 (R.obj n)).mop
         rw [R.map_id]
       map_comp f g := by
         apply Mod.hom_ext
-        -- Identify the opposite-module map with its unmopped internal Hom carrier.
+        -- The module morphism carrier is the mopped map of the representing functor.
         change (R.map (f ≫ g)).mop = (R.map f ≫ R.map g).mop
         rw [R.map_comp] }
 
 /-- The underlying right-module object is the represented internal Hom. -/
 @[simp] theorem internalHomRightModFunctor_obj_X (n : M) :
     letI := internalEndMonObj adj
-    ((internalHomRightModFunctor adj).obj n).X = mop (R.obj n) := rfl
+    ((internalHomRightModFunctor adj).obj n).X = mop (R.obj n) := (rfl)
 
 /-- The right-module action is the canonical represented internal-End action. -/
 @[simp] theorem internalHomRightModFunctor_obj_smul (n : M) :
     letI := internalEndMonObj adj
-    ((internalHomRightModFunctor adj).obj n).mod.smul = (internalHomComp adj adj n).mop := rfl
+    ((internalHomRightModFunctor adj).obj n).mod.smul = (internalHomComp adj adj n).mop := (rfl)
 
 /-- The underlying right-module morphism is the representing right adjoint's map. -/
 @[simp] theorem internalHomRightModFunctor_map_hom {n p : M} (f : n ⟶ p) :
     letI := internalEndMonObj adj
-    ((internalHomRightModFunctor adj).map f).hom = (R.map f).mop := rfl
+    ((internalHomRightModFunctor adj).map f).hom = (R.map f).mop := (rfl)
 
 /-- Forgetting the right-module structure recovers the supplied representing functor. -/
 noncomputable def internalHomRightModFunctorForgetIso :
@@ -100,9 +100,19 @@ noncomputable def internalHomRightModFunctorForgetIso :
     (internalHomRightModFunctor adj) ⋙ Mod.forget (mop (R.obj m)) ⋙ unmopFunctor C ≅ R :=
   NatIso.ofComponents (fun _ => Iso.refl _) (by
     intro n p f
-    -- Identify the opposite-module map with its unmopped internal Hom carrier.
+    -- Unfold the composite forgetful functors to the representing functor's map.
     change R.map f ≫ 𝟙 (R.obj p) = 𝟙 (R.obj n) ≫ R.map f
     simp)
+
+/-- The forgetful comparison is the identity on each represented internal Hom. -/
+@[simp] theorem internalHomRightModFunctorForgetIso_hom_app (n : M) :
+    letI := internalEndMonObj adj
+    (internalHomRightModFunctorForgetIso adj).hom.app n = 𝟙 (R.obj n) := (rfl)
+
+/-- The inverse forgetful comparison is the identity on each represented internal Hom. -/
+@[simp] theorem internalHomRightModFunctorForgetIso_inv_app (n : M) :
+    letI := internalEndMonObj adj
+    (internalHomRightModFunctorForgetIso adj).inv.app n = 𝟙 (R.obj n) := (rfl)
 
 /-- Faithfulness of the representing functor implies faithfulness of its right-module lift. -/
 instance internalHomRightModFunctor_faithful [R.Faithful] :

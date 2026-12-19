@@ -81,7 +81,7 @@ noncomputable def internalHomComp (p : M) : S.obj p ⊗ R.obj n ⟶ R.obj p :=
     ← actionHomRight_comp_assoc, internalHomComp_eval]
   simp only [actionHomRight_comp, Category.assoc]
   rw [associator_actionHom_assoc]
-  simp only [← id_actionHom, ← actionAssocIso_hom_naturality_assoc, tensorHom_id, id_whiskerRight]
+  simp only [tensor_actionHomRight, Category.assoc, Iso.inv_hom_id_assoc]
 
 /-- Internal-Hom composition is natural in the final target. -/
 @[reassoc] theorem internalHomComp_naturality {p q : M} (f : p ⟶ q) :
