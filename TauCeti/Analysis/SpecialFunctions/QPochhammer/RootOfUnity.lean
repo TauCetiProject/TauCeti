@@ -51,10 +51,17 @@ namespace TauCeti
 
 variable {m : ℕ} {ζ : ℂ} {x : ℝ}
 
-/-- The power of `ζ x` at a multiple of the order of `ζ` is real. -/
-private theorem mul_ofReal_pow_mul (hζ : IsPrimitiveRoot ζ m) (k : ℕ) :
+/-- If `ζ ^ m = 1`, then the power of `ζ x` at a multiple of `m` is real. -/
+private theorem mul_ofReal_pow_mul (hζ : ζ ^ m = 1) (k : ℕ) :
     (ζ * (x : ℂ)) ^ (m * k) = ((x ^ (m * k) : ℝ) : ℂ) := by
-  rw [mul_pow, pow_mul ζ, hζ.pow_eq_one, one_pow, one_mul, Complex.ofReal_pow]
+  simp [mul_pow, pow_mul ζ, hζ]
+
+/-- The norm of the finite product at real parameters is its absolute value. -/
+private theorem norm_qPochhammer_ofReal (y : ℝ) (n : ℕ) :
+    ‖qPochhammer (y : ℂ) y n‖ = |qPochhammer y y n| := by
+  have h := map_qPochhammer Complex.ofRealHom y y n
+  rw [Complex.ofRealHom_eq_coe, Complex.ofRealHom_eq_coe] at h
+  rw [← h, Complex.norm_real, Real.norm_eq_abs]
 
 /-- The lower bound for one block of `m` consecutive factors. -/
 private theorem one_sub_pow_le_norm_qPochhammer_mul_exp (hζ : IsPrimitiveRoot ζ m)
@@ -73,7 +80,8 @@ private theorem one_sub_pow_le_norm_qPochhammer_mul_exp (hζ : IsPrimitiveRoot �
   have hexp : Real.exp (m ^ 2 * (u - u * x ^ m)) =
       ∏ _i ∈ range m, Real.exp (m * (u - u * x ^ m)) := by
     rw [prod_const, card_range, ← Real.exp_natCast_mul]
-    ring_nf
+    congr 1
+    ring
   calc 1 - (u * x ^ m) ^ m ≤ ‖((1 - (u * x ^ m) ^ m : ℝ) : ℂ)‖ := by
         rw [Complex.norm_real]
         exact Real.le_norm_self _
@@ -119,10 +127,11 @@ private theorem qPochhammer_le_norm_qPochhammer_mul_exp (hζ : IsPrimitiveRoot �
       sub_nonneg.2 (pow_le_one₀ (by positivity)
         ((mul_le_of_le_one_right hu₀ (pow_le_one₀ hx₀ hx₁)).trans hu₁))
     rw [qPochhammer_succ, hlast, mul_add_one, qPochhammer_add,
-      mul_ofReal_pow_mul hζ, norm_mul]
+      mul_ofReal_pow_mul hζ.pow_eq_one, norm_mul]
     refine (mul_le_mul ih hblock hnonneg (by positivity)).trans_eq ?_
     rw [mul_mul_mul_comm, ← Real.exp_add]
-    ring_nf
+    congr 2
+    ring
 
 /-- **The block lower bound for finite Euler products.** Let `ζ` be a primitive `m`-th root of unity
 and `x ∈ [0, 1]`. Then `(ζ x; ζ x)_n` is bounded below by `(x ^ m²; x ^ m²)_{⌊n / m⌋}`, up to the
@@ -163,7 +172,7 @@ theorem _root_.IsPrimitiveRoot.exp_neg_div_mul_qPochhammer_le_norm (hζ : IsPrim
         ‖qPochhammer (ζ * x * ((x ^ (m * (n / m)) : ℝ) : ℂ)) (ζ * x) (n % m)‖ := by
         gcongr
     _ = ‖qPochhammer (ζ * x) (ζ * x) n‖ := by
-        rw [← norm_mul, ← mul_ofReal_pow_mul hζ, ← qPochhammer_add, Nat.div_add_mod]
+        rw [← norm_mul, ← mul_ofReal_pow_mul hζ.pow_eq_one, ← qPochhammer_add, Nat.div_add_mod]
 
 /-- The lower bound for `ζ = -1`. Two consecutive factors have the product
 `(1 + a) (1 - b) ≥ 1 - b ^ 2` with `a = x ^ (2 k + 1)` and `b = x ^ (2 k + 2)`. -/
@@ -205,13 +214,10 @@ theorem _root_.IsPrimitiveRoot.qPochhammer_le_norm_of_le_two (hζ : IsPrimitiveR
     (hm : m ≠ 0) (hm₂ : m ≤ 2) (hx₀ : 0 ≤ x) (hx₁ : x ≤ 1) (n : ℕ) :
     qPochhammer (x ^ m ^ 2) (x ^ m ^ 2) (n / m) ≤ ‖qPochhammer (ζ * x) (ζ * x) n‖ := by
   obtain rfl | rfl : m = 1 ∨ m = 2 := by omega
-  · rw [IsPrimitiveRoot.one_right_iff.1 hζ, one_mul, one_pow, pow_one, Nat.div_one,
-      ← Complex.ofRealHom_eq_coe, ← map_qPochhammer, Complex.ofRealHom_eq_coe, Complex.norm_real]
-    exact Real.le_norm_self _
-  · have h : ζ * (x : ℂ) = Complex.ofRealHom (-x) := by
-      rw [hζ.eq_neg_one_of_two_right, Complex.ofRealHom_eq_coe, Complex.ofReal_neg, neg_one_mul]
-    rw [h, ← map_qPochhammer, Complex.ofRealHom_eq_coe, Complex.norm_real,
-      show 2 ^ 2 = 4 by norm_num]
-    exact (qPochhammer_pow_four_le hx₀ hx₁ n).trans (Real.le_norm_self _)
+  · simpa [IsPrimitiveRoot.one_right_iff.1 hζ, norm_qPochhammer_ofReal] using
+      le_abs_self (qPochhammer x x n)
+  · have h : ζ * (x : ℂ) = ((-x : ℝ) : ℂ) := by simp [hζ.eq_neg_one_of_two_right]
+    rw [h, norm_qPochhammer_ofReal, show 2 ^ 2 = 4 by norm_num]
+    exact (qPochhammer_pow_four_le hx₀ hx₁ n).trans (le_abs_self _)
 
 end TauCeti
