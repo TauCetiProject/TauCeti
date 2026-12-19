@@ -49,8 +49,9 @@ namespace TauCeti
 variable {G : Type*} [Group G] [TopologicalSpace G]
 
 /-- In a T₀ group whose open subgroups form a basis of neighbourhoods of `1`, the map to the
-product of the coset spaces `G ⧸ K` over all open subgroups `K` is a topological embedding. The
-cosets of the normal open subgroups only are not needed. -/
+product of the coset spaces `G ⧸ K` over all open subgroups `K` is a topological embedding. All open
+subgroups are used, not only the normal ones: without compactness, the normal open subgroups need
+not form a basis of neighbourhoods of `1`. -/
 theorem isEmbedding_pi_mk_openSubgroup [NonarchimedeanGroup G] [T0Space G] :
     IsEmbedding fun (g : G) (K : OpenSubgroup G) ↦ (g : G ⧸ K.toSubgroup) := by
   have hcont : Continuous fun (g : G) (K : OpenSubgroup G) ↦ (g : G ⧸ K.toSubgroup) :=
@@ -122,8 +123,8 @@ theorem existsUnique_forall_mk_eq_openSubgroup [NonarchimedeanGroup G] [T0Space 
     (funext fun K ↦ (hh K).trans (hg K).symm)⟩
 
 /-- The range of the map `G → ∀ K, G ⧸ K` over the open subgroups `K` is the set of compatible
-families, if some open subgroup is compact. With `isEmbedding_pi_mk_openSubgroup`, `G` is
-homeomorphic to this subspace. -/
+families, if some open subgroup is compact. If moreover `G` is T₀ and nonarchimedean, then `G` is
+homeomorphic to this subspace by `isEmbedding_pi_mk_openSubgroup`. -/
 theorem range_pi_mk_openSubgroup {K₀ : OpenSubgroup G} (hK₀ : IsCompact (K₀ : Set G)) :
     Set.range (fun (g : G) (K : OpenSubgroup G) ↦ (g : G ⧸ K.toSubgroup)) =
       {x : ∀ K : OpenSubgroup G, G ⧸ K.toSubgroup | ∀ K K' : OpenSubgroup G, K ≤ K' →
