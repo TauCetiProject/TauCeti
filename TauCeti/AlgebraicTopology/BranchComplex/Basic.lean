@@ -91,7 +91,11 @@ theorem restrict_equiv_restrict_equiv_symm {m n : ℕ} (e : Fin m ≃ Fin n) (c 
 @[instance_reducible] def permAction (B : BranchComplex.{u}) (n : ℕ) :
     MulAction (Equiv.Perm (Fin n)) (B.cell n) where
   smul σ c := B.restrict (σ⁻¹).toEmbedding c
-  one_smul c := B.restrict_id c
+  one_smul c := by
+    -- Unfold the action to identify the restriction along the identity permutation.
+    change B.restrict ((1 : Equiv.Perm (Fin n))⁻¹).toEmbedding c = c
+    rw [inv_one]
+    simp [Equiv.Perm.one_def]
   mul_smul σ τ c := by
     -- Unfold the action being defined so the two restrictions can be compared using composition.
     change B.restrict ((σ * τ)⁻¹ : Equiv.Perm (Fin n)).toEmbedding c =
@@ -179,7 +183,7 @@ theorem dualDim_eq_bot_iff_coneDim_nonpos : B.dualDim = ⊥ ↔ B.coneDim ≤ 0 
   rw [dualDim_eq_bot_iff, coneDim_le_iff]
   refine ⟨fun h n hn ↦ ?_, fun h n ↦ not_nonempty_iff.mp fun hn ↦ ?_⟩
   · cases n with
-    | zero => rfl
+    | zero => simp
     | succ k => exact absurd hn (not_nonempty_iff.mpr (h k))
   · have hle := h (n + 1) hn
     simp at hle
@@ -194,7 +198,7 @@ theorem coneDim_eq_zero_iff :
     exact (WithBot.bot_ne_zero : (⊥ : WithBot ℕ∞) ≠ 0) (hbot.symm.trans h)
   · exact dualDim_eq_bot_iff.mp (dualDim_eq_bot_iff_coneDim_nonpos.mpr h.le)
   · exact le_antisymm (dualDim_eq_bot_iff_coneDim_nonpos.mp (dualDim_eq_bot_iff.mpr hpos))
-      (le_coneDim h0)
+      (by simpa using le_coneDim h0)
 
 /-- `coneDim` is strictly positive iff `B` has a cell of positive rank. -/
 theorem coneDim_pos_iff : 0 < B.coneDim ↔ ∃ n, Nonempty (B.cell (n + 1)) := by
@@ -217,8 +221,9 @@ theorem dualDim_add_one_eq_coneDim_iff : B.dualDim + 1 = B.coneDim ↔ B.coneDim
   · cases m with
     | zero =>
       have hpos : 0 < B.coneDim := lt_of_le_of_ne (by simpa using le_coneDim hm) h.symm
+      rw [Nat.cast_zero]
       obtain ⟨n₀, hn₀⟩ := coneDim_pos_iff.mp hpos
-      have hle : (0 : WithBot ℕ∞) ≤ ((n₀ + 1 : ℕ) : WithBot ℕ∞) :=
+        by rw [← WithBot.coe_natCast]; exact WithBot.coe_nonneg.mpr zero_le
         WithBot.coe_nonneg.mpr zero_le
       exact hle.trans (le_iSup_of_le n₀ (by simp [hn₀, add_comm]))
     | succ k =>
@@ -234,8 +239,7 @@ dual complex is empty. In that case the successor of `⊥` (dimension minus one)
 theorem succ_dualDim_eq_coneDim (h : Nonempty (B.cell 0)) :
     Order.succ B.dualDim = B.coneDim := by
   by_cases hzero : B.coneDim = 0
-  · rw [dualDim_eq_bot_iff_coneDim_nonpos.mpr hzero.le, hzero, WithBot.orderSucc_bot]
-    rfl
+  · simp [dualDim_eq_bot_iff_coneDim_nonpos.mpr hzero.le, hzero]
   have he := dualDim_add_one_eq_coneDim_iff.mpr hzero
   cases hd : B.dualDim with
   | bot =>
@@ -243,7 +247,8 @@ theorem succ_dualDim_eq_coneDim (h : Nonempty (B.cell 0)) :
     exact (hzero (le_antisymm (dualDim_eq_bot_iff_coneDim_nonpos.mp hd) hle)).elim
   | coe x =>
     rw [hd] at he
-    rw [WithBot.orderSucc_coe, Order.succ_eq_add_one, WithBot.coe_add, WithBot.coe_one, he]
+    rw [← he]
+    simp
 
 end BranchComplex
 
