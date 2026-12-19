@@ -135,7 +135,8 @@ theorem ComplexCoefficientTailCertificate.all_integral {ι : Type*} {c : ι → 
 
 /-- Exact dictionary equality transports certificates without changing their indices. -/
 def ComplexCoefficientTailCertificate.transport {ι : Type*} {c d : ι → ℤ → ℂ}
-    (s : ComplexCoefficientTailCertificate c) (h : ∀ i n, d i n = c i n) : ComplexCoefficientTailCertificate d where
+    (s : ComplexCoefficientTailCertificate c) (h : ∀ i n, d i n = c i n) :
+    ComplexCoefficientTailCertificate d where
   lower := s.lower
   cutoff := s.cutoff
   main := s.main
