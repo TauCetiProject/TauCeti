@@ -48,7 +48,7 @@ the same namespace,
 solutions are integrable over the whole plane by the energy bound `A + B` of a PSS plane with
 bounded end action (in the same namespace,
 `integrable_and_integral_floerEnergyDensity_pssPlanePerturbation_le`, in
-`TauCeti.Geometry.Symplectic.Floer.Plane.Compactness.Regularity`).
+`TauCeti.Geometry.Symplectic.Floer.Plane.Compactness.Basic`).
 
 Trees at the bubbling points of the Floer cylinders breaking off the end, and the attachment of the
 trees to the limit, are not treated here.
