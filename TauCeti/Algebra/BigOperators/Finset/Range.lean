@@ -405,7 +405,8 @@ theorem sum_range_weighted_diag_flip {ι B : Type*} [AddCommMonoid B]
     simp only [Nat.sub_add_cancel hx, Nat.sub_add_cancel hy]
 
 /-- Nested-sum form of `sum_range_weighted_diag_flip`. When shifted terms outside the
-original rectangle vanish, the new sum runs over the full product of the three ranges. -/
+original rectangle vanish, the new sum runs over the full product `range N ×ˢ s ×ˢ range M`.
+The middle index runs over the arbitrary finite set `s`. -/
 theorem sum_range_weighted_diag_flip_of_eq_zero {ι B : Type*} [AddCommMonoid B]
     (s : Finset ι) (x y : ι → ℕ) {M N : ℕ} {I : ℕ → ℕ → Finset ι}
     (hI : ∀ m < M, ∀ n < N, ∀ i, i ∈ I m n ↔ i ∈ s ∧ x i ≤ m ∧ y i ≤ n)
@@ -423,7 +424,7 @@ theorem sum_range_weighted_diag_flip_of_eq_zero {ι B : Type*} [AddCommMonoid B]
     exact not_or.mp (mt (hzero a ha i hi q hq) hne) |>.imp Nat.lt_of_not_ge Nat.lt_of_not_ge
 
 /-- A coefficient-one normal-ordering identity for three sequences gives a factorization of their
-finite generating sums, provided the reordered terms outside the truncated triangle vanish.
+finite generating sums, provided the reordered terms vanish when `N ≤ p + k` or `N ≤ q + k`.
 The inner index `k` contributes one power of each parameter per step, giving the factor
 `(t * u) ^ k`. The scalar parameters only need a commutative monoid. The products of coefficients
 are left-associated, so their multiplication can be nonassociative. -/
