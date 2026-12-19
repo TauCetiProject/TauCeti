@@ -325,7 +325,7 @@ theorem HasCuspidalExpansionOver.add_lcm {K : Type*} [Field K] {n : ℕ}
 
 /-- A `K`-linear combination of expansions with unrelated periods is defined at their least
 common multiple.  This is the consumer-facing form of `add_lcm`. -/
-theorem HasCuspidalExpansionOver.linearCombination_lcm {K : Type*} [Field K] {n : ℕ}
+theorem HasCuspidalExpansionOver.smul_add_smul_lcm {K : Type*} [Field K] {n : ℕ}
     {iota : K →+* ℂ} {F G : ℍ → Fin n → ℂ} {h g : ℕ}
     {a b : Fin n → ℕ → K} (ha : HasCuspidalExpansionOver iota F h a)
     (hb : HasCuspidalExpansionOver iota G g b) (c d : K) :
@@ -475,7 +475,7 @@ theorem coordinateCuspForm_qExpansion_coeff {K : Type*} [Field K] {n : ℕ}
 
 /-- A nonzero native constant coefficient rules out a cuspidal expansion.  This is the boundary
 used by the Eisenstein-series test. -/
-theorem not_hasCuspidalExpansionOver_of_coeff_zero_ne {K : Type*} [Field K] {n : ℕ}
+theorem not_exists_hasCuspidalExpansionOver_of_coeff_zero_ne {K : Type*} [Field K] {n : ℕ}
     (iota : K →+* ℂ) (F : ℍ → Fin n → ℂ) (h : ℕ) (j : Fin n)
     (hj : (qExpansion (h : ℝ) (vectorComponent F j)).coeff 0 ≠ 0) :
     ¬ ∃ a, HasCuspidalExpansionOver iota F h a := by
@@ -484,7 +484,7 @@ theorem not_hasCuspidalExpansionOver_of_coeff_zero_ne {K : Type*} [Field K] {n :
 
 /-- Failure of boundedness at `i∞` rules out a cuspidal expansion.  This is the boundary used
 by the inverse-discriminant test. -/
-theorem not_hasCuspidalExpansionOver_of_not_bounded {K : Type*} [Field K] {n : ℕ}
+theorem not_exists_hasCuspidalExpansionOver_of_not_bounded {K : Type*} [Field K] {n : ℕ}
     (iota : K →+* ℂ) (F : ℍ → Fin n → ℂ) (h : ℕ) (j : Fin n)
     (hj : ¬ IsBoundedAtImInfty (vectorComponent F j)) :
     ¬ ∃ a, HasCuspidalExpansionOver iota F h a := by
@@ -493,7 +493,7 @@ theorem not_hasCuspidalExpansionOver_of_not_bounded {K : Type*} [Field K] {n : �
 
 /-- A native coefficient outside the image of `iota` rules out an expansion over `K`.  This is
 the field-of-definition boundary used by scalar multiples such as `√2 · Delta`. -/
-theorem not_hasCuspidalExpansionOver_of_coeff_not_mem_range {K : Type*} [Field K] {n : ℕ}
+theorem not_exists_hasCuspidalExpansionOver_of_coeff_not_mem_range {K : Type*} [Field K] {n : ℕ}
     (iota : K →+* ℂ) (F : ℍ → Fin n → ℂ) (h : ℕ) (j : Fin n) (m : ℕ)
     (hj : (qExpansion (h : ℝ) (vectorComponent F j)).coeff m ∉ Set.range iota) :
     ¬ ∃ a, HasCuspidalExpansionOver iota F h a := by
@@ -508,7 +508,7 @@ theorem not_exists_hasCuspidalExpansionOver_E4 {K : Type*} [Field K]
     (iota : K →+* ℂ) :
     ¬ ∃ a, HasCuspidalExpansionOver iota
       (fun tau (_ : Fin 1) ↦ ModularForm.E₄ tau) 1 a := by
-  apply not_hasCuspidalExpansionOver_of_coeff_zero_ne iota _ 1 0
+  apply not_exists_hasCuspidalExpansionOver_of_coeff_zero_ne iota _ 1 0
   rw [show vectorComponent (fun tau (_ : Fin 1) ↦ ModularForm.E₄ tau) 0 =
     (ModularForm.E₄ : ℍ → ℂ) by rfl]
   norm_num only [Nat.cast_one]
@@ -523,7 +523,7 @@ theorem not_exists_hasCuspidalExpansionOver_inv_discriminant {K : Type*} [Field 
     (iota : K →+* ℂ) (h : ℕ) :
     ¬ ∃ a, HasCuspidalExpansionOver iota
       (fun tau (_ : Fin 1) ↦ (ModularForm.discriminant tau)⁻¹) h a := by
-  apply not_hasCuspidalExpansionOver_of_not_bounded iota _ h 0
+  apply not_exists_hasCuspidalExpansionOver_of_not_bounded iota _ h 0
   rw [show vectorComponent
     (fun tau (_ : Fin 1) ↦ (ModularForm.discriminant tau)⁻¹) 0 =
       (ModularForm.discriminant⁻¹ : ℍ → ℂ) by rfl]
@@ -541,7 +541,7 @@ theorem not_exists_hasCuspidalExpansionOver_inv_discriminant {K : Type*} [Field 
 theorem not_exists_hasCuspidalExpansionOver_rat_sqrtTwo_discriminant :
     ¬ ∃ a, HasCuspidalExpansionOver (Rat.castHom ℂ)
       (fun tau (_ : Fin 1) ↦ (Real.sqrt 2 : ℂ) • ModularForm.discriminant tau) 1 a := by
-  apply not_hasCuspidalExpansionOver_of_coeff_not_mem_range (Rat.castHom ℂ) _ 1 0 1
+  apply not_exists_hasCuspidalExpansionOver_of_coeff_not_mem_range (Rat.castHom ℂ) _ 1 0 1
   have hDelta : AnalyticAt ℂ
       (cuspFunction 1 (ModularForm.discriminant : ℍ → ℂ)) 0 := by
     simpa only [CuspForm.coe_discriminant] using
@@ -620,7 +620,7 @@ def sqrtTwoInSubfield : sqrtTwoSubfield :=
 /-- The positive field-of-definition companion to
 `not_exists_hasCuspidalExpansionOver_rat_sqrtTwo_discriminant`: `√2 · Δ` has its native
 cuspidal expansion over the subfield `ℚ(√2) ⊆ ℂ`. -/
-theorem hasCuspidalExpansionOver_sqrtTwo_discriminant :
+theorem exists_hasCuspidalExpansionOver_sqrtTwo_discriminant :
     ∃ a, HasCuspidalExpansionOver sqrtTwoSubfield.subtype
       (fun tau (_ : Fin 1) ↦ (Real.sqrt 2 : ℂ) • ModularForm.discriminant tau) 1 a := by
   have hcompat : sqrtTwoSubfield.subtype.comp (algebraMap ℚ sqrtTwoSubfield) =
@@ -634,10 +634,10 @@ theorem hasCuspidalExpansionOver_sqrtTwo_discriminant :
   simpa [sqrtTwoInSubfield] using hmap.smul sqrtTwoInSubfield
 
 /-- The same `ℚ(√2)`-rational expansion at period two. -/
-theorem hasCuspidalExpansionOver_sqrtTwo_discriminant_period_two :
+theorem exists_hasCuspidalExpansionOver_sqrtTwo_discriminant_period_two :
     ∃ a, HasCuspidalExpansionOver sqrtTwoSubfield.subtype
       (fun tau (_ : Fin 1) ↦ (Real.sqrt 2 : ℂ) • ModularForm.discriminant tau) 2 a := by
-  obtain ⟨a, ha⟩ := hasCuspidalExpansionOver_sqrtTwo_discriminant
+  obtain ⟨a, ha⟩ := exists_hasCuspidalExpansionOver_sqrtTwo_discriminant
   exact ⟨_, ha.nat_mul (by norm_num : 0 < 2)⟩
 
 /-! ## Deficient-place witnesses -/
