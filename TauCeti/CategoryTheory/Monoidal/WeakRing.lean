@@ -7,6 +7,7 @@ module
 
 public import Mathlib.CategoryTheory.Monoidal.Mon
 public import TauCeti.CategoryTheory.Monoidal.TensorPow.SplitMono
+import TauCeti.CategoryTheory.Monoidal.Mono
 
 /-!
 # Weak rings in a monoidal category
@@ -99,13 +100,9 @@ theorem isZero_tensor_iff_whiskerLeft_one_eq_zero (A : WeakRing R) (X : C) :
     IsZero (X ⊗ R) ↔ X ◁ A.one = 0 := by
   refine ⟨fun h => h.eq_zero_of_tgt _, fun h => ?_⟩
   have := A.isSplitMono_one_whiskerRight
-  -- The maps of tensorLeft X and tensorRight R reduce to X ◁ - and - ▷ R respectively.
-  have hs : IsSplitMono (X ◁ (A.one ▷ R)) :=
-    inferInstanceAs (IsSplitMono ((tensorLeft X).map (A.one ▷ R)))
   apply IsZero.of_iso _ (whiskerLeftIso X (λ_ R).symm)
   apply IsZero.of_mono_eq_zero (X ◁ (A.one ▷ R))
-  have hz : (0 : X ⊗ 𝟙_ C ⟶ X ⊗ R) ▷ R = 0 := (tensorRight R).map_zero _ _
-  rw [whisker_assoc_symm, h, hz, zero_comp, comp_zero]
+  rw [whisker_assoc_symm, h, zero_whiskerRight_of_preservesZeroMorphisms, zero_comp, comp_zero]
 
 /-- A weak ring is zero exactly when its unit is tensor-nilpotent. -/
 theorem isZero_iff_exists_tensorPowMap_one_eq_zero (A : WeakRing R) :

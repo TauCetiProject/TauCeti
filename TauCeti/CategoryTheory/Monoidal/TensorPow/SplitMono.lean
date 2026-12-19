@@ -6,7 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.Monoidal.TensorPow.Basic
-public import Mathlib.CategoryTheory.Limits.Preserves.Shapes.Zero
+import TauCeti.CategoryTheory.Monoidal.Mono
+public import TauCeti.CategoryTheory.Monoidal.ZeroMorphisms
 
 /-!
 # Splittings after tensoring with a fixed object
@@ -36,7 +37,7 @@ theorem isSplitMono_tensorPowMap_whiskerRight {f : 𝟙_ C ⟶ R} (h : IsSplitMo
     rw [tensorPowMap_zero, id_whiskerRight]
     infer_instance
   | succ n ih =>
-    let e := whiskerRightIso (tensorPowUnitIso (C := C) n) X ≪≫ λ_ X
+    let e := tensorPowUnitTensorIso n X
     have hs : IsSplitMono (f ▷ (tensorPow (𝟙_ C) n ⊗ X)) := by
       have he : f ▷ (tensorPow (𝟙_ C) n ⊗ X) =
           (𝟙_ C) ◁ e.hom ≫ f ▷ X ≫ R ◁ e.inv := by
@@ -44,9 +45,6 @@ theorem isSplitMono_tensorPowMap_whiskerRight {f : 𝟙_ C ⟶ R} (h : IsSplitMo
           whiskerLeft_id, Category.comp_id]
       rw [he]
       infer_instance
-    -- The map of tensorLeft R is definitionally left whiskering by R.
-    have ht : IsSplitMono (R ◁ (tensorPowMap f n ▷ X)) :=
-      inferInstanceAs (IsSplitMono ((tensorLeft R).map (tensorPowMap f n ▷ X)))
     have step : tensorPowMap f (n + 1) ▷ X =
         (α_ (𝟙_ C) (tensorPow (𝟙_ C) n) X).hom ≫ f ▷ (tensorPow (𝟙_ C) n ⊗ X) ≫
           R ◁ (tensorPowMap f n ▷ X) ≫ (α_ R (tensorPow R n) X).inv := by
@@ -60,11 +58,9 @@ theorem isZero_of_tensorPowMap_eq_zero [HasZeroMorphisms C]
     [(tensorRight X).PreservesZeroMorphisms] {f : 𝟙_ C ⟶ R} (h : IsSplitMono (f ▷ X))
     {n : ℕ} (hn : tensorPowMap f n = 0) : IsZero X := by
   have := isSplitMono_tensorPowMap_whiskerRight h n
-  let e := whiskerRightIso (tensorPowUnitIso (C := C) n) X ≪≫ λ_ X
+  let e := tensorPowUnitTensorIso n X
   apply IsZero.of_iso _ e.symm
   apply IsZero.of_mono_eq_zero (tensorPowMap f n ▷ X)
-  rw [hn]
-  -- The map of tensorRight X is definitionally right whiskering by X.
-  exact (tensorRight X).map_zero _ _
+  rw [hn, zero_whiskerRight_of_preservesZeroMorphisms]
 
 end TauCeti
