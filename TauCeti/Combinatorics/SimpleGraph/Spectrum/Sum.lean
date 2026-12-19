@@ -8,6 +8,7 @@ module
 public import Mathlib.Combinatorics.SimpleGraph.Sum
 public import TauCeti.Combinatorics.SimpleGraph.Spectrum
 public import TauCeti.Combinatorics.SimpleGraph.Charpoly.Sum
+import TauCeti.Combinatorics.SimpleGraph.Maps
 import TauCeti.Combinatorics.SimpleGraph.Sum
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Roots
 

@@ -66,8 +66,6 @@ defined without further instances. The supremum of the two graphs is the join of
   `SimpleGraph.nonempty_iso_top_sum_induce_of_adj` — a graph splits as a disjoint sum along a
   vertex set with no edges leaving it, an empty summand can be dropped, and an edge whose ends
   have no other neighbours splits off as a copy of `K₂`.
-* `SimpleGraph.induce_eq_bot_of_subsingleton` — the subgraph induced on a set with at most one
-  vertex is the empty graph.
 -/
 
 public section
@@ -254,12 +252,6 @@ theorem Iso.sumInduceCompl_symm_apply (G : SimpleGraph V) (s : Set V) [Decidable
     (Iso.sumInduceCompl G s h).symm x = (Equiv.Set.sumCompl s).symm x :=
   by
   rfl
-
-/-- The subgraph induced on a set with at most one vertex is the empty graph. -/
-theorem induce_eq_bot_of_subsingleton (G : SimpleGraph V) {s : Set V} (hs : s.Subsingleton) :
-    G.induce s = ⊥ :=
-  have := hs.coe_sort
-  Subsingleton.elim _ _
 
 /-- A disjoint union with a graph on an empty vertex type is isomorphic to the first graph. -/
 def Iso.sumEmpty [IsEmpty W] (G : SimpleGraph V) (H : SimpleGraph W) : G ⊕g H ≃g G :=
