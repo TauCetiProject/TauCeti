@@ -33,6 +33,10 @@ open scoped ContDiff ENNReal Manifold
 
 namespace TauCeti.Manifold
 
+/-- The terminal time belongs to the backward parabolic time interval of nonzero radius. -/
+theorem mem_parabolicTime_Ioc {t r : ℝ} (hr : r ≠ 0) : t ∈ Ioc (t - r ^ 2) t :=
+  right_mem_Ioc.mpr (sub_lt_self _ (sq_pos_of_ne_zero hr))
+
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
   {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M]
@@ -164,7 +168,7 @@ theorem IsKappaNoncollapsedOn.congr {J : Set ℝ} {κ R : ℝ≥0∞}
     (hg : IsKappaNoncollapsedOn g J κ R) (h : EqOn g g' J) :
     IsKappaNoncollapsedOn g' J κ R := by
   intro t x r hr hR ht hcurv
-  have hterminal : t ∈ J := ht ⟨sub_lt_self _ (sq_pos_of_pos hr), le_rfl⟩
+  have hterminal : t ∈ J := ht (mem_parabolicTime_Ioc hr.ne')
   -- The terminal metric indexes WithMetric and its manifold instance.
   -- The predicate supplies a motive for transport across the metric equality.
   let VolumeBound (k : ContMDiffRiemannianMetric I ∞ E (fun y : M ↦ TangentSpace I y)) : Prop :=

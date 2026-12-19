@@ -49,7 +49,7 @@ theorem exists_pos_isKappaNoncollapsedOn_of_rescale_const
   refine ⟨κ, hκ, hκtop, ?_⟩
   apply (isKappaNoncollapsedOn_iff J κ ⊤).2
   intro t x r hr _ hJ hbound
-  have ht : t ∈ Ioc (t - r ^ 2) t := ⟨sub_lt_self _ (sq_pos_of_pos hr), le_rfl⟩
+  have ht : t ∈ Ioc (t - r ^ 2) t := mem_parabolicTime_Ioc hr.ne'
   have htJ := hJ ht
   have hself :
       riemannianEDist I (toWithMetric (g t) x) (toWithMetric (g t) x) < ENNReal.ofReal r := by
