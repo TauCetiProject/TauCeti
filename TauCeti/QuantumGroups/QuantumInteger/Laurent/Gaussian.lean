@@ -10,6 +10,7 @@ public import TauCeti.RingTheory.Polynomial.GaussianBinomial.Signed
 import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 import Mathlib.Tactic
 import TauCeti.Algebra.GroupWithZero.Basic
+import TauCeti.Algebra.Polynomial.Laurent.Detection
 import TauCeti.QuantumGroups.QuantumInteger.Gaussian
 import TauCeti.QuantumGroups.QuantumInteger.Laurent.Lucas
 
@@ -28,7 +29,8 @@ In the standard parameter there is no additional sign or power of `ζ`.
 
 ## Main results
 
-* `TauCeti.signedGaussianBinomial_sq`: the comparison of the two parameters.
+* `TauCeti.signedGaussianBinomial_sq`: the comparison of the two parameters, over a commutative
+  ring.
 * `TauCeti.signedGaussianBinomial_mul_add_mul_add`: the `q`-Lucas theorem.
 
 ## References
@@ -43,9 +45,8 @@ namespace TauCeti
 
 variable {K : Type*} [Field K]
 
-/-- **Comparison of the two parameters**: `[n k]_(v²) = v^(k(n-k)) [n choose k]_v` for every integer
-`n`, where the right side is the signed Laurent Gaussian at `v`. -/
-theorem signedGaussianBinomial_sq (v : Kˣ) (n : ℤ) (k : ℕ) :
+/-- The comparison of the two parameters in a field. -/
+private theorem signedGaussianBinomial_sq_of_field (v : Kˣ) (n : ℤ) (k : ℕ) :
     signedGaussianBinomial (v ^ 2) n k =
       (v : K) ^ (k * (n - k) : ℤ) * laurentEval v (signedLaurentQuantumBinomial n k) := by
   have hv := v.ne_zero
@@ -75,6 +76,29 @@ theorem signedGaussianBinomial_sq (v : Kˣ) (n : ℤ) (k : ℕ) :
       Units.val_pow_eq_pow_val, gaussianBinomial_sq hv, Nat.add_sub_cancel, hexp]
     ring
 
+/-- Evaluation at `v` sends the square of the Laurent variable to `v²`. -/
+private theorem units_map_laurentEval_genericUnit_sq {R : Type*} [CommRing R] (v : Rˣ) :
+    Units.map (laurentEval (R := ℤ) v : LaurentPolynomial ℤ →* R)
+      (LaurentPolynomial.genericUnit ℤ ^ 2) = v ^ 2 :=
+  Units.ext <| by
+    simp only [Units.coe_map, MonoidHom.coe_ofClass, Units.val_pow_eq_pow_val, map_pow,
+      LaurentPolynomial.genericUnit_val, laurentEval_T_one]
+
+/-- **Comparison of the two parameters**: for a unit `v` of a commutative ring and every integer
+`n`, `[n k]_(v²) = v^(k(n-k)) [n choose k]_v`, where the right side is the signed Laurent Gaussian
+at `v`. -/
+theorem signedGaussianBinomial_sq {R : Type*} [CommRing R] (v : Rˣ) (n : ℤ) (k : ℕ) :
+    signedGaussianBinomial (v ^ 2) n k =
+      ((v ^ (k * (n - k) : ℤ) : Rˣ) : R) * laurentEval v (signedLaurentQuantumBinomial n k) := by
+  -- The identity holds for the Laurent variable, because it holds at all units of fields.
+  have h : signedGaussianBinomial (LaurentPolynomial.genericUnit ℤ ^ 2) n k =
+      LaurentPolynomial.T (k * (n - k)) * signedLaurentQuantumBinomial n k :=
+    eq_of_forall_laurentEval_eq fun K _ u _ ↦ by
+      rw [map_signedGaussianBinomial, units_map_laurentEval_genericUnit_sq,
+        signedGaussianBinomial_sq_of_field, map_mul, laurentEval_T, Units.val_zpow_eq_zpow_val]
+  rw [← units_map_laurentEval_genericUnit_sq, ← map_signedGaussianBinomial, h, map_mul,
+    laurentEval_T]
+
 /-- **The `q`-Lucas theorem for an integer upper index.** Let `ζ` be a primitive `m`-th root of
 unity in a field, `n₀ < m` and `k₀ < m`. Then for every integer `n₁` and natural number `k₁`,
 `[n₁ m + n₀ k₁ m + k₀]_ζ = binom(n₁, k₁) [n₀ k₀]_ζ`. The factor `binom(n₁, k₁)` is the integer
@@ -98,7 +122,8 @@ theorem signedGaussianBinomial_mul_add_mul_add {ζ : Kˣ} {m : ℕ} (hζ : IsPri
     exact hζ.map_of_injective f.injective
   have hG := gaussianBinomial_sq v.ne_zero n₀ k₀
   rw [map_signedGaussianBinomial, map_mul, map_intCast, map_gaussianBinomial, ← hv,
-    signedGaussianBinomial_sq, laurentEval_signedLaurentQuantumBinomial_mul_add_mul_add hprim n₁ k₁
+    signedGaussianBinomial_sq, Units.val_zpow_eq_zpow_val,
+    laurentEval_signedLaurentQuantumBinomial_mul_add_mul_add hprim n₁ k₁
       hn₀ hk₀, ← hw', hG]
   rcases le_or_gt k₀ n₀ with h | h
   · obtain ⟨c, hc⟩ : ∃ c : ℤ, (k₁ : ℤ) * (1 - k₁) = 2 * c := by
