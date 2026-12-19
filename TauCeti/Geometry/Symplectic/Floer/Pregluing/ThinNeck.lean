@@ -8,7 +8,6 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.LowEnergyNeck.Basic
 public import TauCeti.Geometry.Symplectic.Floer.Pregluing.APriori
 import TauCeti.Analysis.SpecialFunctions.Exp.Limits
-import TauCeti.Geometry.Symplectic.Floer.Compactness.SmallEnergy
 
 /-!
 # Thin necks of Floer cylinders converging to a broken trajectory

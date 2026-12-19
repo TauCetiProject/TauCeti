@@ -91,23 +91,6 @@ theorem lintegral_ball_floerEnergyDensity_comp_add_le {H : ℝ → V → ℝ}
   exact (ω.floerEnergyDensity_cylindrical_comp_add_right H u s₀ w).trans
     (ω.floerEnergyDensity_comp_add_right _ _ u _ w).symm
 
-/-- The translate `(s, t) ↦ u(s + s₀, t)` of a map `u` solves the Floer equation of a Hamiltonian
-`H_t` for an almost complex structure `J_t(x)` at `w` when `u` solves it at `w + (s₀, 0)`. So a
-translate of a Floer cylinder is again one. -/
-theorem isComplexLinearMap_perturbedFDeriv_comp_add_right {H : ℝ → V → ℝ}
-    {J : ℝ → V → AlmostComplexStructure V} {u : ℝ × ℝ → V} (s₀ : ℝ) (w : ℝ × ℝ)
-    (hfl : IsComplexLinearMap (AlmostComplexStructure.product ℝ)
-      (J (w + (s₀, 0)).2 (u (w + (s₀, 0))))
-      (ω.perturbedFDeriv (fun _ _ ↦ 0) (fun w ↦ H w.2) u (w + (s₀, 0)) : ℝ × ℝ →ₗ[ℝ] V)) :
-    IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J w.2 (u (w + (s₀, 0))))
-      (ω.perturbedFDeriv (fun _ _ ↦ 0) (fun w ↦ H w.2) (fun w ↦ u (w + (s₀, 0))) w :
-        ℝ × ℝ →ₗ[ℝ] V) := by
-  have h := ω.perturbedFDeriv_comp_add_right (fun _ _ ↦ 0) (fun w ↦ H w.2) u (s₀, 0) w
-  simp only [Prod.snd_add, add_zero] at h
-  have h2 : (w + (s₀, (0 : ℝ))).2 = w.2 := by rw [Prod.snd_add, add_zero]
-  rw [h, ← h2]
-  exact hfl
-
 /-- The energy bound on the window `(-1, 1) × (-1/2, 3/2)` in the form that the compactness
 theorems take: if a Floer cylinder `u` of period one, of a Hamiltonian `H_t` of period one in `t`
 for an almost complex structure `J_t(x)` tamed by `ω` on `ℝ × K`, has image in `K` and energy at
