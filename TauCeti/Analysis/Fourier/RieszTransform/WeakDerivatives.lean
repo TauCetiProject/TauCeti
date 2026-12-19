@@ -19,6 +19,7 @@ and no intermediate first derivative is assumed.
 
 * T. Hytönen, J. van Neerven, M. Veraar and L. Weis, *Analysis in Banach Spaces I*,
   Springer, 2016, Proposition 5.5.4 and Lemma 5.5.5.
+* The same authors, [Erratum to Lemma 5.5.5](https://fa.ewi.tudelft.nl/~neerven/ABS/errata-vol1.pdf).
 -/
 
 public noncomputable section
