@@ -37,9 +37,9 @@ the base change `K ⊗[k] A` that restrict to the norm of `K`:
   pointwise convergence. If the values of a family of seminorms `y` at each `a : A` vary
   continuously, so do the values of their extensions at each `t : K ⊗[k] A`, and conversely for
   restrictions.
-* `MulRingSeminorm.baseChangeResidueFieldEquiv`: the completed residue fields agree. For a seminorm
-  `z` on `K ⊗[k] A` restricting to the norm of `K` and to `y` on `A`, the map `a ↦ 1 ⊗ₜ a` induces
-  an isometric isomorphism `ℋ(y) ≃+* ℋ(z)`.
+* `MulRingSeminorm.includeRightResidueFieldEquiv`: the completed residue fields agree. For a
+  seminorm `z` on `K ⊗[k] A` restricting to the norm of `K` and to `y` on `A`, the map
+  `a ↦ 1 ⊗ₜ a` induces an isometric isomorphism `ℋ(y) ≃+* ℋ(z)`.
 * `MulRingSeminorm.residueFieldBaseChangeEquiv`: the case `K = ℋ(p)` of a multiplicative seminorm
   `p` on `k`, for the seminorms `y` on `A` with `y (algebraMap k A c) = p c`. Its statement uses the
   `k`-algebra structure on `ℋ(p)` scoped to `MulRingSeminorm` (`open scoped MulRingSeminorm`).
@@ -380,10 +380,10 @@ omit [CompleteSpace K] in
 /-- **Completed residue fields along base change.** Let `K` be a normed `k`-algebra in which the
 quotients of the image of `k` are dense, and `z` a multiplicative seminorm on `K ⊗[k] A`
 restricting to the norm of `K` and to `y` along `a ↦ 1 ⊗ₜ a`. Then `a ↦ 1 ⊗ₜ a` induces an
-isometric (`MulRingSeminorm.norm_baseChangeResidueFieldEquiv`) isomorphism `ℋ(y) ≃+* ℋ(z)` of
+isometric (`MulRingSeminorm.norm_includeRightResidueFieldEquiv`) isomorphism `ℋ(y) ≃+* ℋ(z)` of
 completed residue fields. For instance `z` is the extension `MulRingSeminorm.baseChangeEquiv` of
 `y`. -/
-noncomputable def baseChangeResidueFieldEquiv (y : MulRingSeminorm A)
+noncomputable def includeRightResidueFieldEquiv (y : MulRingSeminorm A)
     (z : MulRingSeminorm (K ⊗[k] A)) (hz : ∀ h, z (h ⊗ₜ 1) = ‖h‖)
     (hzy : ∀ a, z (1 ⊗ₜ a) = y a) : y.ResidueField ≃+* z.ResidueField :=
   RingEquiv.ofBijective _
@@ -393,19 +393,19 @@ omit [CompleteSpace K] in
 /-- The identification of completed residue fields sends the value of `a` at `y` to the value
 of `1 ⊗ₜ a` at `z`. -/
 @[simp]
-theorem baseChangeResidueFieldEquiv_residueMap (y : MulRingSeminorm A)
+theorem includeRightResidueFieldEquiv_residueMap (y : MulRingSeminorm A)
     (z : MulRingSeminorm (K ⊗[k] A)) (hz : ∀ h, z (h ⊗ₜ 1) = ‖h‖)
     (hzy : ∀ a, z (1 ⊗ₜ a) = y a) (a : A) :
-    baseChangeResidueFieldEquiv hK y z hz hzy (y.residueMap a) = z.residueMap (1 ⊗ₜ a) :=
+    includeRightResidueFieldEquiv hK y z hz hzy (y.residueMap a) = z.residueMap (1 ⊗ₜ a) :=
   residueFieldMap_residueMap _ _ a
 
 omit [CompleteSpace K] in
 /-- The identification of completed residue fields along base change is isometric. -/
 @[simp]
-theorem norm_baseChangeResidueFieldEquiv (y : MulRingSeminorm A)
+theorem norm_includeRightResidueFieldEquiv (y : MulRingSeminorm A)
     (z : MulRingSeminorm (K ⊗[k] A)) (hz : ∀ h, z (h ⊗ₜ 1) = ‖h‖)
     (hzy : ∀ a, z (1 ⊗ₜ a) = y a) (w : y.ResidueField) :
-    ‖baseChangeResidueFieldEquiv hK y z hz hzy w‖ = ‖w‖ :=
+    ‖includeRightResidueFieldEquiv hK y z hz hzy w‖ = ‖w‖ :=
   norm_residueFieldMap _ _ w
 
 /-! ### Base change to the completed residue field -/

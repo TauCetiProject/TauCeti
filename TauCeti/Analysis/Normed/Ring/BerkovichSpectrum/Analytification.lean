@@ -583,12 +583,12 @@ theorem fiberHomeomorph_comap (f : A →ₐ[k] B)
 of the corresponding point `TauCeti.AffineAnalytification.fiberHomeomorph v x` of the base change
 with `ℋ(x)`, isometrically
 (`TauCeti.AffineAnalytification.norm_fiberResidueFieldEquiv`). This is
-`MulRingSeminorm.baseChangeResidueFieldEquiv` for `K = ℋ(v)`. -/
+`MulRingSeminorm.includeRightResidueFieldEquiv` for `K = ℋ(v)`. -/
 noncomputable def fiberResidueFieldEquiv
     (x : {x : AffineAnalytification k A // toSpectrum x = v}) :
     x.val.toMulRingSeminorm.ResidueField ≃+*
       (fiberHomeomorph v x).toMulRingSeminorm.ResidueField :=
-  MulRingSeminorm.baseChangeResidueFieldEquiv
+  MulRingSeminorm.includeRightResidueFieldEquiv
     v.toMulRingSeminorm.denseRange_algebraMap_residueField_div _ _
     (fun h => by simp) fun a => by simp
 
@@ -599,14 +599,14 @@ theorem fiberResidueFieldEquiv_residueMap
     (x : {x : AffineAnalytification k A // toSpectrum x = v}) (a : A) :
     fiberResidueFieldEquiv v x (x.val.toMulRingSeminorm.residueMap a) =
       (fiberHomeomorph v x).toMulRingSeminorm.residueMap (1 ⊗ₜ a) :=
-  MulRingSeminorm.baseChangeResidueFieldEquiv_residueMap _ _ _ _ _ a
+  MulRingSeminorm.includeRightResidueFieldEquiv_residueMap _ _ _ _ _ a
 
 /-- The identification of completed residue fields is isometric. -/
 @[simp]
 theorem norm_fiberResidueFieldEquiv (x : {x : AffineAnalytification k A // toSpectrum x = v})
     (w : x.val.toMulRingSeminorm.ResidueField) :
     ‖fiberResidueFieldEquiv v x w‖ = ‖w‖ :=
-  MulRingSeminorm.norm_baseChangeResidueFieldEquiv _ _ _ _ _ w
+  MulRingSeminorm.norm_includeRightResidueFieldEquiv _ _ _ _ _ w
 
 end Fiber
 
