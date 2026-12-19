@@ -413,6 +413,7 @@ square relating the two base-changed endomorphisms. -/
       eqToIso (congrArg (fun L ↦ R.obj ((FiniteLocallyFreeSheaf.pullback τ').obj L))
         (baseChange_obj_sheaf f s g σ hσ I E)).symm := by
   -- Outside the module baseChange is opaque, so its sheaf comparison must be explicit.
+  dsimp only
   erw [eqToIso_refl, eqToIso_refl, Iso.refl_trans, Iso.trans_refl]
   exact pullback_obj_iso _ _ I E
 
@@ -460,6 +461,7 @@ and the equality `σ ≫ π = π`. -/
       eqToIso (congrArg (fun M ↦ R.obj ((FiniteLocallyFreeSheaf.pullback σ).obj M))
         (ofPullbackInvariant_sheaf π hπ I L)).symm := by
   -- Both object comparisons reduce to reflexivity on the pullback sheaf.
+  dsimp only
   erw [eqToIso_refl, eqToIso_refl, Iso.refl_trans, Iso.trans_refl]
   rfl
 
