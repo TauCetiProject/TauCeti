@@ -8,6 +8,8 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.Rescaling.Level
 import Mathlib.Topology.Algebra.Module.Cardinality
 import TauCeti.Geometry.Symplectic.Floer.Manifold.Germ
+import TauCeti.Geometry.Symplectic.Floer.Tameness
+import TauCeti.Geometry.Symplectic.Hamiltonian.Manifold
 import TauCeti.Order.Filter.AtTopBot
 import TauCeti.Topology.Algebra.Module.AddSMul
 import TauCeti.Topology.Algebra.Order.Field
@@ -98,6 +100,9 @@ bubbling points.
   namespace `TauCeti.SmoothTwoForm`: the same at a bubbling point of the solutions themselves.
 * `TauCeti.SmoothTwoForm.IsNondegenerate.exists_strictMono_forall_mem_exists_isBubbleTree`: one
   subsequence carries a bubble tree at every point of a finite set of bubbling points.
+* `IsNondegenerate.exists_strictMono_forall_mem_exists_isBubbleTree_of_contMDiff`, in the
+  namespace `TauCeti.SmoothTwoForm`: the same for Floer data on the whole plane, whose uniform
+  tameness and bounds over compact sets of the domain are automatic on the compact manifold `M`.
 
 ## References
 
@@ -741,6 +746,56 @@ theorem exists_strictMono_forall_mem_exists_isBubbleTree (hω : ω.IsNondegenera
   · -- Bubble trees pass to subsequences.
     rintro ⟨J₀, hJ₀z, η, hη, hT⟩
     exact ⟨J₀, hJ₀z, η, hη, hT.comp_strictMono hψ'⟩
+
+/-- **Bubble trees at all the bubbling points at once, for Floer data on the whole plane.** Let `ω`
+be a nondegenerate two-form on a compact boundaryless manifold `M`, let `K = K_s ds + K_t dt` be a
+perturbation datum on the plane `ℝ × ℝ` with `C³` components, let `J(z, x)` be structures on the
+tangent spaces of `M`, tamed by `ω` and `C²` read in the chart at every point of `M`, and let
+`e : M → F` be an injective `C¹` map into a normed space. Then the conclusion of
+`exists_strictMono_forall_mem_exists_isBubbleTree` holds for Floer solutions on any open set `U` of
+the plane: on the compact manifold `M` the structures are uniformly tame with respect to `e`, and
+the pushforwards by `e` of the Hamiltonian vector fields are bounded, over every compact subset of
+the plane. -/
+theorem exists_strictMono_forall_mem_exists_isBubbleTree_of_contMDiff (hω : ω.IsNondegenerate)
+    (hKs : ContMDiff (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ, ℝ) 3 (uncurry Ks))
+    (hKt : ContMDiff (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ, ℝ) 3 (uncurry Kt))
+    (hJ : ∀ α, ContDiffOn ℝ 2 (Floer.almostComplexInChartAt I α J)
+      (univ ×ˢ (extChartAt I α).target))
+    (hJt : ∀ z x, (hω.symplecticFormAt x).Tames (J z x)) (he : ContMDiff I 𝓘(ℝ, F) 1 e)
+    (he_inj : Injective e) (hU : IsOpen U) {u : ℕ → ℝ × ℝ → M} {Z : Finset (ℝ × ℝ)}
+    {m f : ℝ × ℝ → ℝ} (hu : ∀ n, ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I (⊤ : ℕ∞) (u n) U)
+    (hfl : ∀ n, ∀ y ∈ U, IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J y (u n y))
+      (ω.perturbedMFDeriv Ks Kt (u n) y).toLinearMap)
+    (hint : ∀ n, IntegrableOn (ω.floerEnergyDensity Ks Kt (u n)) U) (hZU : ↑Z ⊆ U)
+    (hJ₀ : ∀ z ∈ Z, ∃ J₀ : SmoothAlmostComplexStructure I M, ∀ x v, J z x v = J₀ x v)
+    (hf : IntegrableOn f (U \ ↑Z))
+    (hm : ∀ z ∈ Z, ∀ᶠ r in 𝓝[>] 0, Tendsto (fun n ↦ ∫ y in ball z r,
+      ω.floerEnergyDensity Ks Kt (u n) y) atTop (𝓝 (m z + ∫ y in ball z r \ {z}, f y)))
+    (hm₀ : ∀ z ∈ Z, 0 < m z) :
+    ∃ φ : ℕ → ℕ, StrictMono φ ∧ ∀ z ∈ Z, ∃ J₀ : SmoothAlmostComplexStructure I M,
+      (∀ x v, J z x v = J₀ x v) ∧ ∃ η > 0,
+        IsBubbleTree ω Ks Kt J₀ e η (u ∘ φ) (fun _ ↦ 0) (fun _ ↦ 1) z (m z) := by
+  have hX {K : ℝ × ℝ → M → ℝ} (hK : ContMDiff (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ, ℝ) 3 (uncurry K))
+      (α : M) :
+      ContDiffOn ℝ 2 (ω.hamiltonianVectorFieldInChartAt α K) (U ×ˢ (extChartAt I α).target) :=
+    (hω.contDiffOn_hamiltonianVectorFieldInChartAt (n := 2) (fun _ _ _ ↦ hK.contMDiffAt) α).mono
+      (prod_mono (subset_univ _) subset_rfl)
+  refine hω.exists_strictMono_forall_mem_exists_isBubbleTree
+    (fun x ↦ he.mdifferentiableAt one_ne_zero) he_inj hU
+    (fun α ↦ (hJ α).mono (prod_mono (subset_univ _) subset_rfl)) (hX hKs) (hX hKt)
+    (fun z _ ↦ hJt z) (fun D hD _ ↦ ?_) (fun D hD _ ↦ ?_) hu hfl hint hZU hJ₀ hf hm hm₀
+  · -- Uniform tameness over the compact set `D` of the domain and the compact manifold `M`.
+    exact (hω.exists_pos_forall_mul_norm_mvfderiv_sq_le hD isCompact_univ
+      (fun α _ ↦ (hJ α).continuousOn.mono (prod_mono (subset_univ _) subset_rfl))
+      (fun z _ x _ ↦ hJt z x) he).imp
+      fun _ ⟨hc, hJc⟩ ↦ ⟨hc, fun z hz x ↦ hJc z hz x (mem_univ x)⟩
+  · -- Bounds on the pushforwards of the Hamiltonian vector fields over `D`.
+    obtain ⟨Bs, hBs⟩ := hω.exists_forall_norm_mvfderiv_hamiltonianVectorField_le_of_isCompact hD
+      he fun _ _ _ ↦ hKs.contMDiffAt.of_le (by norm_num)
+    obtain ⟨Bt, hBt⟩ := hω.exists_forall_norm_mvfderiv_hamiltonianVectorField_le_of_isCompact hD
+      he fun _ _ _ ↦ hKt.contMDiffAt.of_le (by norm_num)
+    exact ⟨max Bs Bt, fun z hz x ↦
+      ⟨(hBs z hz x).trans (le_max_left _ _), (hBt z hz x).trans (le_max_right _ _)⟩⟩
 
 end IsNondegenerate
 
