@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.SpecialFunctions.Complex.LogDeriv
 public import Mathlib.NumberTheory.ModularForms.CuspFormSubmodule
 public import Mathlib.NumberTheory.ModularForms.QExpansion
 public import TauCeti.Analysis.Analytic.TaylorSeries
@@ -592,6 +593,43 @@ theorem analyticAt_cuspFunction_iff_eventually_mdifferentiableAt {h : ℝ} (hh :
   · intro hf
     filter_upwards [hf] with τ hτ
     exact _root_.UpperHalfPlane.mdifferentiableAt_iff.mp hτ
+
+/-- Derivative of a cusp pullback of any positive width on the slit punctured unit disc. -/
+theorem hasDerivAt_cuspPullback {h : ℝ} (hh : 0 < h) {F : ℍ → ℂ} {q : ℂ}
+    (hF : MDifferentiableAt 𝓘(ℂ) 𝓘(ℂ, ℂ) F
+      (_root_.UpperHalfPlane.ofComplex (Function.Periodic.invQParam h q)))
+    (hq : q ∈ slitPlane) (hq1 : ‖q‖ < 1) :
+    HasDerivAt ((_root_.UpperHalfPlane.cuspFunction h) F)
+      (deriv (F ∘ _root_.UpperHalfPlane.ofComplex) (Function.Periodic.invQParam h q) *
+        ((h : ℂ) / (2 * π * I) * q⁻¹)) q := by
+  have hq0 : q ≠ 0 := slitPlane_ne_zero hq
+  have him : 0 < ((Function.Periodic.invQParam h) q).im :=
+    Function.Periodic.im_invQParam_pos_of_norm_lt_one hh hq1 hq0
+  have hdiff : DifferentiableAt ℂ (F ∘ _root_.UpperHalfPlane.ofComplex)
+      (Function.Periodic.invQParam h q) := by
+    have hdiff' := _root_.UpperHalfPlane.mdifferentiableAt_iff.mp hF
+    rw [_root_.UpperHalfPlane.ofComplex_apply_of_im_pos him] at hdiff'
+    exact hdiff'
+  have hinv : HasDerivAt (Function.Periodic.invQParam h) (((h : ℂ) / (2 * π * I)) * q⁻¹) q := by
+    have hfun : Function.Periodic.invQParam h =
+        fun z ↦ ((h : ℂ) / (2 * π * I)) * Complex.log z := by
+      funext z
+      simp only [Function.Periodic.invQParam, div_eq_mul_inv]
+    rw [hfun]
+    exact (Complex.hasDerivAt_log hq).const_mul (((h : ℂ) / (2 * π * I)))
+  apply (hdiff.hasDerivAt.comp q hinv).congr_of_eventuallyEq
+  filter_upwards [eventually_ne_nhds hq0] with z hz
+  simpa only [_root_.UpperHalfPlane.cuspFunction, Function.comp_apply] using
+    TauCeti.UpperHalfPlane.cuspFunction_of_ne_zero (h := h) hz F
+
+/-- A holomorphic upper-half-plane function has a differentiable cusp pullback on the slit
+punctured unit disc. -/
+theorem differentiableAt_cuspPullback {h : ℝ} (hh : 0 < h) {F : ℍ → ℂ} {q : ℂ}
+    (hF : MDifferentiableAt 𝓘(ℂ) 𝓘(ℂ, ℂ) F
+      (_root_.UpperHalfPlane.ofComplex (Function.Periodic.invQParam h q)))
+    (hq : q ∈ slitPlane) (hq1 : ‖q‖ < 1) :
+    DifferentiableAt ℂ (_root_.UpperHalfPlane.cuspFunction h F) q :=
+  (hasDerivAt_cuspPullback hh hF hq hq1).differentiableAt
 
 end UpperHalfPlane
 
