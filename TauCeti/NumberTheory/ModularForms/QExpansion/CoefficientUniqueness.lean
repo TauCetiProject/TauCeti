@@ -43,37 +43,18 @@ theorem UpperHalfPlane.coeff_eq_of_hasSum_qParam_atImInfty {w : ℝ} (hw : 0 < w
     (hb : ∀ᶠ τ : ℍ in atImInfty,
       HasSum (fun n ↦ b n * Function.Periodic.qParam w τ ^ n) (F τ)) :
     a = b := by
-  let p := FormalMultilinearSeries.ofScalars ℂ a
-  let q := FormalMultilinearSeries.ofScalars ℂ b
-  obtain ⟨τ, hτa, hτb⟩ := (ha.and hb).exists
-  have hp : 0 < p.radius :=
-    (ENNReal.coe_pos.mpr (nnNorm_pos.mpr
-      (Function.Periodic.qParam_ne_zero (h := w) (τ : ℂ)))).trans_le
-      (FormalMultilinearSeries.le_radius_ofScalars_of_summable_at hτa.summable)
-  have hq : 0 < q.radius :=
-    (ENNReal.coe_pos.mpr (nnNorm_pos.mpr
-      (Function.Periodic.qParam_ne_zero (h := w) (τ : ℂ)))).trans_le
-      (FormalMultilinearSeries.le_radius_ofScalars_of_summable_at hτb.summable)
-  have heq_comp :
-      (FormalMultilinearSeries.ofScalarsSum (E := ℂ) a ∘
-          fun τ : ℍ ↦ Function.Periodic.qParam w τ) =ᶠ[atImInfty]
-        (FormalMultilinearSeries.ofScalarsSum (E := ℂ) b ∘
-          fun τ : ℍ ↦ Function.Periodic.qParam w τ) := by
+  have key : ∀ᶠ z in 𝓝[≠] (0 : ℂ),
+      HasSum (fun n ↦ a n * z ^ n) (FormalMultilinearSeries.ofScalarsSum (E := ℂ) a z) ∧
+        HasSum (fun n ↦ b n * z ^ n) (FormalMultilinearSeries.ofScalarsSum (E := ℂ) a z) := by
+    rw [← UpperHalfPlane.map_qParam_atImInfty hw, Filter.eventually_map]
     filter_upwards [ha, hb] with τ hτa hτb
-    simpa only [Function.comp_apply, FormalMultilinearSeries.ofScalars_sum_eq, smul_eq_mul] using
-      hτa.tsum_eq.trans hτb.tsum_eq.symm
-  -- By definition, `ofScalarsSum c` is the sum of `ofScalars ℂ c`.
-  have hpq : p.sum = FormalMultilinearSeries.ofScalarsSum (E := ℂ) a := rfl
-  have hqq : q.sum = FormalMultilinearSeries.ofScalarsSum (E := ℂ) b := rfl
-  have heq_ne : p.sum =ᶠ[𝓝[≠] 0] q.sum := by
-    rw [← UpperHalfPlane.map_qParam_atImInfty hw]
-    simpa only [hpq, hqq, Filter.EventuallyEq, Filter.eventually_map, Function.comp_apply] using
-      heq_comp
-  have hpcont : ContinuousAt p.sum 0 := (p.hasFPowerSeriesOnBall hp).analyticAt.continuousAt
-  have hqcont : ContinuousAt q.sum 0 := (q.hasFPowerSeriesOnBall hq).analyticAt.continuousAt
-  have heq : p.sum =ᶠ[𝓝 (0 : ℂ)] q.sum :=
-    (hpcont.eventuallyEq_nhds_iff_eventuallyEq_nhdsNE hqcont).mp heq_ne
-  exact FormalMultilinearSeries.ofScalars_coeff_eq_of_sum_eventuallyEq hp hq heq
+    have hF : FormalMultilinearSeries.ofScalarsSum (E := ℂ) a (Function.Periodic.qParam w τ) =
+        F τ := by
+      simpa only [FormalMultilinearSeries.ofScalars_sum_eq, smul_eq_mul, mul_comm] using
+        hτa.tsum_eq
+    exact ⟨hF ▸ hτa, hF ▸ hτb⟩
+  exact FormalMultilinearSeries.ofScalars_coeff_eq_of_hasSum_nhdsNE
+    (key.mono fun _ h ↦ h.1) (key.mono fun _ h ↦ h.2)
 
 end TauCeti
 

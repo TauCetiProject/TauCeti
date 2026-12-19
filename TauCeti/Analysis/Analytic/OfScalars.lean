@@ -385,6 +385,14 @@ theorem _root_.HasFPowerSeriesOnBall.comp_pow_ofScalars {𝕂 A : Type*} [Nontri
       · exact zero_smul _ _
     · simp [Nat.mul_div_cancel_left _ hm, ← pow_mul]
 
+/-- **Convergence at a point bounds the radius below.** If the scalar series converges at `z`,
+then `‖z‖₊` is at most the radius of convergence. -/
+theorem le_radius_ofScalars_of_summable_at {𝕜 : Type*} [NontriviallyNormedField 𝕜]
+    {c : ℕ → 𝕜} {z : 𝕜} (h : Summable fun n ↦ c n * z ^ n) :
+    (‖z‖₊ : ℝ≥0∞) ≤ (ofScalars 𝕜 c).radius :=
+  (ofScalars 𝕜 c).le_radius_of_tendsto (r := ‖z‖₊) (l := 0)
+    (by simpa [ofScalars_norm] using h.tendsto_atTop_zero.norm)
+
 /-- **Convergence on a punctured disk bounds the radius.** Over a densely normed field, a scalar
 series that converges at every nonzero point of a disk about the origin has radius of convergence
 at least the radius of that disk. -/
@@ -397,17 +405,8 @@ theorem le_radius_ofScalars_of_summable {𝕜 : Type*} [DenselyNormedField 𝕜]
   have hz0 : z ≠ 0 := by
     rintro rfl
     simp at htz
-  have hsum := h z hz0 ((eNorm_lt_coe.mpr hzu).trans hur)
-  refine (ENNReal.coe_le_coe.mpr htz.le).trans (le_radius_of_tendsto _ (l := 0) ?_)
-  simpa [ofScalars_norm] using hsum.tendsto_atTop_zero.norm
-
-/-- **Convergence at a point bounds the radius below.** If the scalar series converges at `z`,
-then `‖z‖₊` is at most the radius of convergence. -/
-theorem le_radius_ofScalars_of_summable_at {𝕜 : Type*} [NontriviallyNormedField 𝕜]
-    {c : ℕ → 𝕜} {z : 𝕜} (h : Summable fun n ↦ c n * z ^ n) :
-    (‖z‖₊ : ℝ≥0∞) ≤ (ofScalars 𝕜 c).radius :=
-  (ofScalars 𝕜 c).le_radius_of_tendsto (r := ‖z‖₊) (l := 0)
-    (by simpa [ofScalars_norm] using h.tendsto_atTop_zero.norm)
+  exact (ENNReal.coe_le_coe.mpr htz.le).trans
+    (le_radius_ofScalars_of_summable_at (h z hz0 ((eNorm_lt_coe.mpr hzu).trans hur)))
 
 /-- **Zero-freeness of the analytic sum forces the disk into the disk of convergence.** Over a
 densely normed field, if the sum of a scalar series, which is `0` where the series does not
@@ -437,6 +436,30 @@ theorem ofScalars_coeff_eq_of_sum_eventuallyEq {𝕜 : Type*} [NontriviallyNorme
     HasFPowerSeriesAt.eq_formalMultilinearSeries_of_eventually
       ((ofScalars 𝕜 c).hasFPowerSeriesOnBall hc).hasFPowerSeriesAt
       ((ofScalars 𝕜 c').hasFPowerSeriesOnBall hc').hasFPowerSeriesAt h
+
+open scoped Topology in
+/-- **Coefficient uniqueness from a common punctured sum.** Over a complete nontrivially normed
+field, two scalar power series that both sum to the same function on a punctured neighbourhood of
+`0` have the same coefficients. -/
+theorem ofScalars_coeff_eq_of_hasSum_nhdsNE {𝕜 : Type*} [NontriviallyNormedField 𝕜]
+    [CompleteSpace 𝕜] {a b : ℕ → 𝕜} {f : 𝕜 → 𝕜}
+    (ha : ∀ᶠ z in 𝓝[≠] (0 : 𝕜), HasSum (fun n ↦ a n * z ^ n) (f z))
+    (hb : ∀ᶠ z in 𝓝[≠] (0 : 𝕜), HasSum (fun n ↦ b n * z ^ n) (f z)) :
+    a = b := by
+  obtain ⟨z, ⟨hza, hzb⟩, hz0⟩ := ((ha.and hb).and eventually_mem_nhdsWithin).exists
+  have hpos : (0 : ℝ≥0∞) < ‖z‖₊ := ENNReal.coe_pos.mpr (nnNorm_pos.mpr hz0)
+  have hp := hpos.trans_le (le_radius_ofScalars_of_summable_at hza.summable)
+  have hq := hpos.trans_le (le_radius_ofScalars_of_summable_at hzb.summable)
+  have heq_ne : (ofScalars 𝕜 a).sum =ᶠ[𝓝[≠] 0] (ofScalars 𝕜 b).sum := by
+    filter_upwards [ha, hb] with y hya hyb
+    -- `ofScalarsSum c` is by definition `(ofScalars 𝕜 c).sum`.
+    change ofScalarsSum a y = ofScalarsSum b y
+    simpa only [ofScalars_sum_eq, smul_eq_mul, mul_comm] using
+      hya.tsum_eq.trans hyb.tsum_eq.symm
+  have hpcont := ((ofScalars 𝕜 a).hasFPowerSeriesOnBall hp).analyticAt.continuousAt
+  have hqcont := ((ofScalars 𝕜 b).hasFPowerSeriesOnBall hq).analyticAt.continuousAt
+  exact ofScalars_coeff_eq_of_sum_eventuallyEq hp hq
+    ((hpcont.eventuallyEq_nhds_iff_eventuallyEq_nhdsNE hqcont).mp heq_ne)
 
 end FormalMultilinearSeries
 
