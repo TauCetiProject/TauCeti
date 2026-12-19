@@ -47,9 +47,8 @@ open scoped Topology
 namespace TauCeti
 
 private def halfIntegerApprox (s : ℂ) (N : ℕ) : ℂ :=
-  let a : ℝ := (N : ℝ) + 1 / 2
-  ∑ n ∈ Finset.Icc 1 N, (n : ℂ) ^ (-s) + (a : ℂ) ^ (1 - s) / (s - 1) +
-    dirichletCutoffCorrection s a
+  ∑ n ∈ Finset.Icc 1 N, (n : ℂ) ^ (-s) + ((N + 1 / 2 : ℝ) : ℂ) ^ (1 - s) / (s - 1) +
+    dirichletCutoffCorrection s (N + 1 / 2)
 
 -- proof-specific: the estimate at a finite upper cutoff `b = M + N + 1 / 2`, before `M → ∞`
 private theorem norm_riemannZeta_sub_halfIntegerApprox_le_add {s : ℂ} (hσ : 0 < s.re)
@@ -59,7 +58,7 @@ private theorem norm_riemannZeta_sub_halfIntegerApprox_le_add {s : ℂ} (hσ : 0
       ‖dirichletCutoffCorrection s (((M + N : ℕ) : ℝ) + 1 / 2)‖ +
       ‖s‖ * ((((M + N : ℕ) : ℝ) + 1 / 2) ^ (-s.re) / (2 * s.re)) := by
   have hζ := riemannZeta_eq_sum_add_integral_sawtooth_natCast_add_half (M + N) hσ hs₁
-  set a : ℝ := (N : ℝ) + 1 / 2
+  set a : ℝ := (N : ℝ) + 1 / 2 with ha_def
   set b : ℝ := ((M + N : ℕ) : ℝ) + 1 / 2
   have hab : a ≤ b := by simp only [a, b, Nat.cast_add]; linarith [M.cast_nonneg (α := ℝ)]
   have hfin := norm_dirichletSum_sub_cutoffApprox_le hσ.le hs₁ hab ⟨N, by simp [a]⟩
@@ -78,8 +77,8 @@ private theorem norm_riemannZeta_sub_halfIntegerApprox_le_add {s : ℂ} (hσ : 0
         s * ∫ x in Set.Ioi b, (bernoulliFun 1 (Int.fract x) : ℂ) * (x : ℂ) ^ (-(s + 1)) := by
     have hIcc (n : ℕ) : Finset.Icc 1 n = Finset.Ioc 0 n := Finset.Icc_add_one_left_eq_Ioc 0 n
     have hb : ((M + N : ℕ) : ℂ) + 1 / 2 = (b : ℂ) := by simp [b]
-    -- unfold `halfIntegerApprox`, naming its cutoff `a` so that `ring` sees one atom
-    change _ - (_ + (a : ℂ) ^ (1 - s) / (s - 1) + dirichletCutoffCorrection s a) = _
+    -- unfold `halfIntegerApprox` by its equation, naming its cutoff `a` so `ring` sees one atom
+    rw [halfIntegerApprox.eq_1, ← ha_def]
     rw [hζ, hb, hIcc, ← Finset.sum_Ioc_consecutive _ (Nat.zero_le N) (Nat.le_add_left N M), ← hIcc]
     field_simp [sub_ne_zero.mpr hs₁, sub_ne_zero.mpr hs₁.symm]
     ring
@@ -110,7 +109,7 @@ private theorem tendsto_norm_riemannZeta_sub_halfIntegerApprox {α : Type*} {l :
     (him : ∀ x, (f x).im = s.im) :
     Tendsto (fun x ↦ ‖riemannZeta (f x) - halfIntegerApprox (f x) N‖) l
       (𝓝 ‖riemannZeta s - halfIntegerApprox s N‖) := by
-  dsimp only [halfIntegerApprox]
+  simp only [halfIntegerApprox.eq_1]
   set a : ℝ := (N : ℝ) + 1 / 2
   have ha0 : (a : ℂ) ≠ 0 := ofReal_ne_zero.mpr (by positivity)
   have hpow {w : ℂ} (hw : w ≠ 0) (g : α → ℂ) (hg : Tendsto g l (𝓝 (-s))) :
@@ -140,11 +139,13 @@ private theorem tendsto_norm_riemannZeta_sub_halfIntegerApprox {α : Type*} {l :
 `a^(-s.re - 1) * dirichletCutoffErrorConstant s.re (s.im / (2π) / a)`. -/
 theorem norm_riemannZeta_sub_halfIntegerApprox_le {s : ℂ} (hσ : 0 ≤ s.re) (hs₁ : s ≠ 1) (N : ℕ)
     (ha : |s.im| / (2 * Real.pi) < (N : ℝ) + 1 / 2) :
-    let a : ℝ := (N : ℝ) + 1 / 2
-    ‖riemannZeta s - (∑ n ∈ Finset.Icc 1 N, (n : ℂ) ^ (-s) + (a : ℂ) ^ (1 - s) / (s - 1) +
-        dirichletCutoffCorrection s a)‖ ≤
-      a ^ (-s.re - 1) * dirichletCutoffErrorConstant s.re (s.im / (2 * Real.pi) / a) := by
-  intro a
+    ‖riemannZeta s - (∑ n ∈ Finset.Icc 1 N, (n : ℂ) ^ (-s) +
+        ((N + 1 / 2 : ℝ) : ℂ) ^ (1 - s) / (s - 1) + dirichletCutoffCorrection s (N + 1 / 2))‖ ≤
+      (N + 1 / 2 : ℝ) ^ (-s.re - 1) *
+        dirichletCutoffErrorConstant s.re (s.im / (2 * Real.pi) / (N + 1 / 2)) := by
+  -- fold the explicit sum back into `halfIntegerApprox` by its equation, as the helpers state it
+  rw [← halfIntegerApprox.eq_1]
+  set a : ℝ := (N : ℝ) + 1 / 2
   -- apply the case `0 < Re s` at `s + δ` and let `δ → 0⁺`; this also covers `Re s = 0`
   have hf : Tendsto (fun δ : ℝ ↦ s + δ) (𝓝[>] 0) (𝓝 s) :=
     ((by fun_prop : Continuous fun δ : ℝ ↦ s + δ).tendsto' 0 s (by simp)).mono_left
