@@ -13,6 +13,7 @@ import Mathlib.MeasureTheory.Function.LocallyIntegrable
 import Mathlib.MeasureTheory.Measure.Support
 import Mathlib.Topology.Order.IntermediateValue
 import TauCeti.Analysis.Calculus.HermiteInterpolation
+import TauCeti.Analysis.Calculus.IteratedDeriv.Within
 import TauCeti.Analysis.OrthogonalPolynomials.Zeros
 import TauCeti.LinearAlgebra.HermiteInterpolation
 
@@ -37,11 +38,8 @@ carried by a finite set. Derivatives are taken within `[a, b]`.
 
 ## Main results
 
-* `TauCeti.iteratedDerivWithin_subset`: iterated derivatives within a smaller set with unique
-  derivatives agree with those within the larger set.
-* `TauCeti.exists_degree_lt_eval_eq_and_eval_derivative_eq`: Hermite interpolation of values and
-  first derivatives at distinct nodes.
-* `TauCeti.exists_sub_eval_eq_mul_prod_sq`: the error formula of this interpolation, and
+* `TauCeti.exists_sub_eval_eq_mul_prod_sq`: the error formula of Hermite interpolation of values
+  and first derivatives at distinct nodes, and
   `TauCeti.exists_sub_eval_eq_mul_prod_sq_of_mem_Ioo`: with an interior intermediate point at
   interior points, for interior nodes.
 * `TauCeti.OrthogonalPolynomials.IsOrthogonalityMeasure.not_ae_mem_finset`: an orthogonality
@@ -66,28 +64,6 @@ open scoped Nat
 
 namespace TauCeti
 
-/-- Iterated derivatives within a smaller set with unique derivatives agree with those within the
-larger set, for a function of class `C^k` on the larger set. -/
-theorem iteratedDerivWithin_subset {f : ℝ → ℝ} {s t : Set ℝ} {k : ℕ} {x : ℝ} (hst : s ⊆ t)
-    (hs : UniqueDiffOn ℝ s) (ht : UniqueDiffOn ℝ t) (hf : ContDiffOn ℝ k f t) (hx : x ∈ s) :
-    iteratedDerivWithin k f s x = iteratedDerivWithin k f t x := by
-  rw [iteratedDerivWithin_eq_iteratedFDerivWithin, iteratedDerivWithin_eq_iteratedFDerivWithin,
-    iteratedFDerivWithin_subset hst hs ht hf hx]
-
-/-- **Hermite interpolation of values and first derivatives.** At `n` distinct nodes, values
-`f (x i)` and slopes `g (x i)` are matched by a polynomial of degree less than `2n`. -/
-theorem exists_degree_lt_eval_eq_and_eval_derivative_eq {n : ℕ} {x : Fin n → ℝ}
-    (hx : Function.Injective x) (f g : ℝ → ℝ) :
-    ∃ H : ℝ[X], H.degree < (2 * n : ℕ) ∧ (∀ i, H.eval (x i) = f (x i)) ∧
-      ∀ i, H.derivative.eval (x i) = g (x i) := by
-  obtain ⟨H, hH⟩ := (Polynomial.ordinaryHermiteJet_bijective hx (fun _ ↦ 2)
-    fun _ k _ ↦ isUnit_iff_ne_zero.2 (Nat.cast_ne_zero.2 (Nat.factorial_ne_zero k))).2
-    fun i k ↦ if (k : ℕ) = 0 then f (x i) else g (x i)
-  refine ⟨H, ?_, fun i ↦ ?_, fun i ↦ ?_⟩
-  · simpa [mul_comm] using mem_degreeLT.1 H.property
-  · simpa using congrFun (congrFun hH i) ⟨0, by decide⟩
-  · simpa using congrFun (congrFun hH i) ⟨1, by decide⟩
-
 /-- **The error of Hermite interpolation with double nodes.** Let `H` of degree less than `2n`
 match the values and first derivatives of `f` at `n` distinct nodes of `[c, d] ⊆ [a, b]`, with
 `f` of class `C^{2n}` on `[a, b]`. At every `t ∈ [c, d]`,
@@ -111,13 +87,13 @@ theorem exists_sub_eval_eq_mul_prod_sq {n : ℕ} {x : Fin n → ℝ} (hx : Funct
     interval_cases k
     · simp [hHv]
     · have hn : (1 : ℕ) ≤ 2 * n := by have := i.pos; omega
-      rw [iteratedDerivWithin_subset hsub hu hu' (hf.of_le (by exact_mod_cast hn)) (hxcd i),
+      rw [hf.iteratedDerivWithin_eq_of_subset (by exact_mod_cast hn) hsub hu hu' (hxcd i),
         ← hHd i]
       simp
   obtain ⟨ξ, hξ, he⟩ := exists_sub_eval_eq_hermite (s := Finset.univ) hx.injOn
     (fun _ ↦ 2) (fun i _ ↦ hxcd i) (f := f) (hsum ▸ hf.mono hsub) (p := H) (hsum ▸ hH) hfit ht
   refine ⟨ξ, hξ, ?_⟩
-  rw [he, hsum, iteratedDerivWithin_subset hsub hu hu' hf hξ, Finset.prod_pow]
+  rw [he, hsum, hf.iteratedDerivWithin_eq_of_subset le_rfl hsub hu hu' hξ, Finset.prod_pow]
 
 /-- **The error of Hermite interpolation with interior double nodes.** With the nodes in
 `(a, b)` and the hypotheses of `TauCeti.exists_sub_eval_eq_mul_prod_sq` on `[a, b]`, at every
@@ -245,8 +221,11 @@ theorem exists_gauss_remainder (hμ : IsOrthogonalityMeasure μ) {a b : ℝ}
   have hab' := hμ.lt_of_ae_mem_Icc hab
   have := hμ.isFiniteMeasure
   have hxIn (i : Fin n) : zeros μ n i ∈ Ioo a b := hμ.zeros_mem_Ioo hab n i
-  obtain ⟨H, hH, hHv, hHd⟩ := exists_degree_lt_eval_eq_and_eval_derivative_eq
-    (hμ.zeros_injective n) f (iteratedDerivWithin 1 f (Icc a b))
+  obtain ⟨H, hH, hHvd⟩ := Polynomial.exists_degree_lt_eval_eq_and_derivative_eval_eq f
+    (iteratedDerivWithin 1 f (Icc a b)) (zeros μ n)
+  rw [Fintype.card_fin] at hH
+  have hHv (i : Fin n) := (hHvd i).1
+  have hHd (i : Fin n) := (hHvd i).2
   let D (z : ℝ) : ℝ := iteratedDerivWithin (2 * n) f (Icc a b) z / (2 * n)!
   let W (t : ℝ) : ℝ := (monic μ n).eval t ^ 2
   let F (t : ℝ) : ℝ := f t - H.eval t

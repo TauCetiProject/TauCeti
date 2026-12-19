@@ -99,9 +99,9 @@ interpolation over arbitrary commutative rings and fields (`Polynomial.hermiteJe
   `Polynomial.ordinaryHermiteJet_bijective_of_pairwise_isUnit_sub`,
   `Polynomial.eval_iterate_derivative_smul_hermiteBasis`: the same interpolation and scaled basis
   Kronecker-delta formula with ordinary derivatives, when the required factorials are invertible.
-* `Polynomial.exists_eval_eq_and_derivative_eval_eq`: over a field of characteristic zero, a
-  polynomial with prescribed values and first derivatives at finitely many, possibly repeated,
-  nodes.
+* `Polynomial.exists_degree_lt_eval_eq_and_derivative_eval_eq`,
+  `Polynomial.exists_eval_eq_and_derivative_eval_eq`: over a field, a polynomial with prescribed
+  values and first derivatives at `n` possibly repeated nodes, of degree less than `2n`.
 * `Polynomial.toMatrix_hermiteJet`, `Polynomial.toLin_confluentVandermonde`,
   `Polynomial.toMatrix_hermiteJet_piBasis`,
   `Polynomial.toMatrix_hermiteJetEquiv_symm`, `Polynomial.hermiteBasis_toMatrix_degreeLT_basis`,
@@ -914,20 +914,36 @@ theorem ordinaryHermiteJet_bijective (ha : Injective a) (m : ι → ℕ)
   ordinaryHermiteJet_bijective_of_pairwise_isUnit_sub
     (fun _ _ hij => (sub_ne_zero.2 (ha.ne hij)).isUnit) m hm
 
-/-- **First-order Hermite interpolation** over a field of characteristic zero: at finitely many,
+/-- **First-order Hermite interpolation** over a field: at finitely many, possibly repeated,
+nodes `x : κ → K` there is a polynomial of degree less than `2 * card κ` with the values `f (x i)`
+and the derivatives `g (x i)`. -/
+theorem exists_degree_lt_eval_eq_and_derivative_eval_eq {κ : Type*} [Fintype κ] (f g : K → K)
+    (x : κ → K) :
+    ∃ p : K[X], p.degree < (2 * Fintype.card κ : ℕ) ∧
+      ∀ i, p.eval (x i) = f (x i) ∧ p.derivative.eval (x i) = g (x i) := by
+  classical
+  -- interpolate at the distinct nodes `Set.range x`; the factorials `0 !` and `1 !` are `1`
+  obtain ⟨q, hq⟩ := (ordinaryHermiteJet_bijective (a := ((↑) : Set.range x → K))
+    Subtype.val_injective (fun _ ↦ 2) (fun _ k hk ↦ by
+      rw [Nat.factorial_eq_one.2 (by omega), Nat.cast_one]
+      exact isUnit_one)).2
+    (fun y k ↦ if (k : ℕ) = 0 then f y else g y)
+  refine ⟨q, (mem_degreeLT.1 q.property).trans_le ?_, fun i ↦
+    ⟨by simpa using congr_fun (congr_fun hq ⟨_, i, rfl⟩) 0,
+      by simpa using congr_fun (congr_fun hq ⟨_, i, rfl⟩) 1⟩⟩
+  have hcard := Fintype.card_range_le x
+  simp only [Finset.sum_const, Finset.card_univ, smul_eq_mul]
+  exact_mod_cast (by omega : Fintype.card (Set.range x) * 2 ≤ 2 * Fintype.card κ)
+
+/-- **First-order Hermite interpolation without degree bound** over a field: at finitely many,
 possibly repeated, nodes `x i` there is a polynomial with the values `f (x i)` and the
 derivatives `g (x i)`. -/
-theorem exists_eval_eq_and_derivative_eval_eq [CharZero K] {κ : Type*} [Finite κ] (f g : K → K)
+theorem exists_eval_eq_and_derivative_eval_eq {κ : Type*} [Finite κ] (f g : K → K)
     (x : κ → K) :
     ∃ p : K[X], ∀ i, p.eval (x i) = f (x i) ∧ p.derivative.eval (x i) = g (x i) := by
-  classical
   have := Fintype.ofFinite κ
-  obtain ⟨q, hq⟩ := (ordinaryHermiteJet_bijective (a := ((↑) : Set.range x → K))
-    Subtype.val_injective (fun _ ↦ 2)
-    (fun _ k _ ↦ (Nat.cast_ne_zero.2 k.factorial_ne_zero).isUnit)).2
-    (fun y k ↦ if (k : ℕ) = 0 then f y else g y)
-  exact ⟨q, fun i ↦ ⟨by simpa using congr_fun (congr_fun hq ⟨_, i, rfl⟩) 0,
-    by simpa using congr_fun (congr_fun hq ⟨_, i, rfl⟩) 1⟩⟩
+  obtain ⟨p, -, hp⟩ := exists_degree_lt_eval_eq_and_derivative_eval_eq f g x
+  exact ⟨p, hp⟩
 
 end Field
 
