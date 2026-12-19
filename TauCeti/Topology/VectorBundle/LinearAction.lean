@@ -262,6 +262,19 @@ theorem proj_smul_totalSpace (g : G) (v : TotalSpace F E) :
   rw [totalSpaceMulAction_smul_def]
   exact congrArg (· • v.proj) (inv_inv g)
 
+/-- The action on the total space sends the zero vector over `y` to the zero vector over
+`g • y`. -/
+@[simp]
+theorem smul_zeroSection (g : G) (y : M) :
+    letI := Φ.totalSpaceMulAction
+    g • zeroSection F E y = zeroSection F E (g • y) := by
+  rw [totalSpaceMulAction_smul_def]
+  -- The fibre depends on the base point, so `zeroSection_proj` and `zeroSection_snd` cannot be
+  -- rewritten; state the moved vector over `g⁻¹⁻¹ • y` directly.
+  change TotalSpace.mk' F (g⁻¹⁻¹ • y) ((Φ g⁻¹ y).symm 0) = _
+  rw [map_zero]
+  exact congrArg (zeroSection F E) (congrArg (· • y) (inv_inv g))
+
 variable [TopologicalSpace M] [NormedAddCommGroup F] [NormedSpace 𝕜 F] [FiberBundle F E]
   [VectorBundle 𝕜 F E]
 
