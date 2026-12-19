@@ -12,6 +12,7 @@ import TauCeti.Geometry.Manifold.ContMDiff.Subtype
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Constructions
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Injective
 import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Basic
+import TauCeti.Topology.OpenPartialHomeomorph.Basic
 
 /-!
 # Partial diffeomorphisms and open subsets
@@ -205,6 +206,14 @@ theorem coe_toOpenPartialHomeomorph_symm :
   (rfl)
 
 end RestrOpen
+
+/-- For a partial diffeomorphism into a product, the second coordinates of the images of
+points in the intersection of its source with an open set form an open set. -/
+theorem isOpen_snd_image_source_inter {P Q : Type*} [TopologicalSpace P] [TopologicalSpace Q]
+    [ChartedSpace G (P × Q)] (e : PartialDiffeomorph I J M (P × Q) n) {s : Set M}
+    (hs : IsOpen s) : IsOpen ((Prod.snd ∘ e) '' (e.source ∩ s)) := by
+  simpa only [e.toOpenPartialHomeomorph_source, e.toFun'_toOpenPartialHomeomorph]
+    using e.toOpenPartialHomeomorph.isOpen_snd_image_source_inter hs
 
 section SubtypeRestr
 
