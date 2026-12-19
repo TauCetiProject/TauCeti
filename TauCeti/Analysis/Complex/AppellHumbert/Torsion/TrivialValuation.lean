@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Complex.AppellHumbert.Torsion.NormalGeneration
+public import TauCeti.Analysis.Complex.AppellHumbert.Torsion.NormBall
 import TauCeti.Algebra.Module.ZLattice.BilinFormDual
 import TauCeti.Analysis.Complex.NoZeroDivisors
 
