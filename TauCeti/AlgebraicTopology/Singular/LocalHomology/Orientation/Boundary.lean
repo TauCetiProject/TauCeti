@@ -43,14 +43,13 @@ transports the result to `y` along the collar ray `t ↦ c (y, (1 - t) / 2)`
 `TauCeti.IsCollar.orientationLocalSystemBoundaryIso_hom_app_apply`). The outward interval class
 comes first, followed by the boundary class: this is the outward-normal-first convention for
 boundary orientations. Since the depth increases with the normal coordinate `s`, the class of the
-outward normal in `H_1(ℝ, ℝ ∖ {0})` (`TauCeti.IsCollar.outwardNormalClass`) is the class of a path
-crossing `0` from right to left, which is the local orientation selected by the identity chart and
-the orientation of `ℝ` in which `1` is positive
-(`TauCeti.IsCollar.coe_outwardNormalClass_eq_pathPairHom`).
+outward normal in `H_1(ℝ, ℝ ∖ {0})` is the class of a path crossing `0` from right to left
+(`TauCeti.coe_realLocalOrientation_eq_pathPairHom`), which is the positive local orientation
+`TauCeti.realLocalOrientation 0` of `ℝ`, selected by the identity chart and the orientation of `ℝ`
+in which `1` is positive.
 
 ## Main definitions
 
-* `TauCeti.IsCollar.outwardNormalClass`: the outward normal class `[−∂r] ∈ H_1(ℝ, ℝ ∖ {0})`.
 * `TauCeti.IsCollar.orientationLocalSystemBoundaryIso`: the isomorphism `or_∂M ≅ (or_M)|_∂M`.
 
 ## Main results
@@ -88,24 +87,6 @@ namespace IsCollar
 
 variable {n : ℕ} {M : Type} [TopologicalSpace M] [ChartedSpace (EuclideanHalfSpace (n + 1)) M]
   {c : (𝓡∂ (n + 1)).boundary M × Ico (0 : ℝ) 1 → M}
-
-/-- **The outward normal class** `[−∂r] ∈ H_1(ℝ, ℝ ∖ {0})` of the product chart of a collar: the
-positive local orientation of `ℝ` at `0` (`TauCeti.realLocalOrientation`). Since the depth
-increases with the normal coordinate, it is the class of a path crossing `0` from right to left,
-towards the boundary (`TauCeti.IsCollar.coe_outwardNormalClass_eq_pathPairHom`). -/
-def outwardNormalClass : LocalOrientation ℝ 0 1 :=
-  realLocalOrientation 0
-
-/-- The outward normal class is the class in `H_1(ℝ, ℝ ∖ {0})` of any path `γ` with
-`γ 1 < 0 < γ 0`, crossing `0` from right to left, towards the boundary. -/
-theorem coe_outwardNormalClass_eq_pathPairHom (γ : C(unitInterval, ℝ)) (h₀ : 0 < γ 0)
-    (h₁ : γ 1 < 0) :
-    (outwardNormalClass : localHomology (A := ModuleCat.{0} ℤ) (ModuleCat.of ℤ (ULift.{0} ℤ))
-        ({0} : Set ℝ) 1) =
-      (cubeRelClass (ModuleCat.of ℤ (ULift.{0} ℤ)) ≫ TopPair.singularHomologyMap
-        (pathPairHom (X := TopCat.of ℝ) (B := {0}ᶜ) γ (mem_compl_singleton_iff.2 h₀.ne')
-          (mem_compl_singleton_iff.2 h₁.ne)) _ 1).hom (ULift.up 1) :=
-  coe_realLocalOrientation_eq_pathPairHom γ h₀ h₁
 
 /-- The product atlas of `ℝ × ∂M`, modelled on `ℝ × ℝⁿ`. -/
 private abbrev productAtlas :
@@ -187,7 +168,8 @@ Hausdorff manifold `M` modelled on `𝓡∂ (n + 1)`, the local homology system 
 `k` is isomorphic to the restriction to `∂M` of the orientation local system of `M` in degree
 `k + 1`, the local homology system of the interior transported to `M`. For `k = n` this is the
 isomorphism `or_∂M ≅ (or_M)|_∂M` of orientation local systems. At a boundary point it is the cross
-product with the outward normal class followed by transport along the collar ray
+product with the outward normal class `[−∂r] ∈ H_1(ℝ, ℝ ∖ {0})`, the positive local orientation
+`TauCeti.realLocalOrientation 0` of `ℝ`, followed by transport along the collar ray
 (`TauCeti.IsCollar.orientationLocalSystemBoundaryIso_hom_app_apply`). -/
 def orientationLocalSystemBoundaryIso (k : ℕ) :
     localHomologySystem (A := ModuleCat.{0} ℤ) (ModuleCat.of ℤ (ULift.{0} ℤ))
@@ -195,7 +177,7 @@ def orientationLocalSystemBoundaryIso (k : ℕ) :
       (LocalCoefficientSystem.pullback (X := TopCat.of ((𝓡∂ (n + 1)).boundary M))
         (Y := TopCat.of M) (ContinuousMap.subtypeVal _)).obj
         ((𝓡∂ (n + 1)).orientationLocalSystem M (k + 1)) :=
-  localHomologySystemSliceCrossIso (E := ℝ) (0 : ℝ) (by simp) outwardNormalClass.property k ≪≫
+  localHomologySystemSliceCrossIso (E := ℝ) (0 : ℝ) (by simp) (realLocalOrientation 0).property k ≪≫
     Functor.isoWhiskerLeft _ (cylinderIso hc k) ≪≫
     Functor.isoWhiskerLeft _ (Functor.isoWhiskerLeft _
       ((𝓡∂ (n + 1)).orientationLocalSystemInteriorIso M (k + 1)).symm) ≪≫ rayIso hc k
@@ -203,7 +185,9 @@ def orientationLocalSystemBoundaryIso (k : ℕ) :
 /-- **The isomorphism `or_∂M ≅ (or_M)|_∂M` at a boundary point.** At a boundary point `y`, the
 isomorphism sends a local class `a ∈ H_k(∂M, ∂M ∖ {y})` to the local cross product
 `[−∂r] × a ∈ H_{1 + k}(ℝ × ∂M, ℝ × ∂M ∖ {(0, y)})` with the outward normal class
-`[−∂r] ∈ H_1(ℝ, ℝ ∖ {0})` (`TauCeti.IsCollar.outwardNormalClass`); reads it in the interior
+`[−∂r] ∈ H_1(ℝ, ℝ ∖ {0})`, which is `TauCeti.realLocalOrientation 0`, the class of a path crossing
+`0` from right to left, towards the boundary (`TauCeti.coe_realLocalOrientation_eq_pathPairHom`);
+reads it in the interior
 through the open embedding of the product chart; and transports it in the orientation local
 system of `M` along the collar ray from `c (y, 1 / 2)` down to `y`. -/
 theorem orientationLocalSystemBoundaryIso_hom_app_apply (k : ℕ)
@@ -225,11 +209,11 @@ theorem orientationLocalSystemBoundaryIso_hom_app_apply (k : ℕ)
                 (localHomologyRestriction (ModuleCat.of ℤ (ULift.{0} ℤ))
                   singleton_prod_singleton.ge (1 + k)
                   (localHomologyCross {(0 : ℝ)} {y.as} 1 k
-                    (outwardNormalClass.val ⊗ₜ a))))))) := by
+                    ((realLocalOrientation 0).val ⊗ₜ a))))))) := by
   -- The first step is the slice cross product, and the others are the components of the
   -- remaining isomorphisms.
   have h := localHomologySystemSliceCross_app_apply (E := ℝ) (F := EuclideanSpace ℝ (Fin n))
-    (0 : ℝ) outwardNormalClass.val k y a
+    (0 : ℝ) (realLocalOrientation 0).val k y a
   -- `erw`: the fibre of the local homology system at `y` is the local homology at `y.as` only up to
   -- unfolding `localHomologySystem_obj`.
   erw [← h]
