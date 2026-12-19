@@ -269,11 +269,8 @@ theorem coe_zero : ⇑(0 : SimpleProcess E 𝓕) = 0 := by
 @[simp]
 theorem coe_add (V W : SimpleProcess E 𝓕) : ⇑(V + W) = ⇑V + ⇑W := by
   ext t ω
-  have hind (s : Set ι) (a b : E) :
-      s.indicator (fun _ ↦ a + b) t = s.indicator (fun _ ↦ a) t + s.indicator (fun _ ↦ b) t := by
-    by_cases h : t ∈ s <;> simp [h]
-  simp only [Pi.add_apply, toFun, valueBot_add, value_add, hind]
-  rw [Finsupp.sum_add_index' (fun _ ↦ by simp) fun _ _ _ ↦ hind _ _ _]
+  simp only [Pi.add_apply, toFun, valueBot_add, value_add, Set.indicator_add]
+  rw [Finsupp.sum_add_index' (fun _ ↦ by simp) fun _ _ _ ↦ congrFun (Set.indicator_add _ _ _) _]
   abel
 
 @[simp]
@@ -358,20 +355,24 @@ theorem integral_zero_left (X : ι → Ω → F) : ((0 : SimpleProcess E 𝓕) �
   ext t ω
   simp [integral_apply]
 
+@[simp]
 theorem integral_add_left (V W : SimpleProcess E 𝓕) (X : ι → Ω → F) :
     ((V + W) ●[B] X) = (V ●[B] X) + (W ●[B] X) := by
   ext t ω
   simp only [integral, Pi.add_apply, value_add]
   exact Finsupp.sum_add_index' (fun _ ↦ by simp) fun _ _ _ ↦ by simp
 
+@[simp]
 theorem integral_neg_left (V : SimpleProcess E 𝓕) (X : ι → Ω → F) :
     ((-V) ●[B] X) = -(V ●[B] X) := by
   rw [eq_neg_iff_add_eq_zero, ← integral_add_left, neg_add_cancel, integral_zero_left]
 
+@[simp]
 theorem integral_sub_left (V W : SimpleProcess E 𝓕) (X : ι → Ω → F) :
     ((V - W) ●[B] X) = (V ●[B] X) - (W ●[B] X) := by
   rw [sub_eq_add_neg, integral_add_left, integral_neg_left, sub_eq_add_neg]
 
+@[simp]
 theorem integral_smul_left (c : ℝ) (V : SimpleProcess E 𝓕) (X : ι → Ω → F) :
     ((c • V) ●[B] X) = c • (V ●[B] X) := by
   ext t ω
@@ -392,20 +393,24 @@ theorem integral_const_right (V : SimpleProcess E 𝓕) (C : Ω → F) :
 theorem integral_zero_right (V : SimpleProcess E 𝓕) : (V ●[B] (0 : ι → Ω → F)) = 0 :=
   integral_const_right V 0
 
+@[simp]
 theorem integral_add_right (V : SimpleProcess E 𝓕) (X Y : ι → Ω → F) :
     (V ●[B] (X + Y)) = (V ●[B] X) + (V ●[B] Y) := by
   ext t ω
   simp only [integral_apply, Pi.add_apply, ← Finset.sum_add_distrib, ← map_add]
   exact Finset.sum_congr rfl fun _ _ ↦ by abel_nf
 
+@[simp]
 theorem integral_neg_right (V : SimpleProcess E 𝓕) (X : ι → Ω → F) :
     (V ●[B] (-X)) = -(V ●[B] X) := by
   rw [eq_neg_iff_add_eq_zero, ← integral_add_right, neg_add_cancel, integral_zero_right]
 
+@[simp]
 theorem integral_sub_right (V : SimpleProcess E 𝓕) (X Y : ι → Ω → F) :
     (V ●[B] (X - Y)) = (V ●[B] X) - (V ●[B] Y) := by
   rw [sub_eq_add_neg, integral_add_right, integral_neg_right, sub_eq_add_neg]
 
+@[simp]
 theorem integral_smul_right (c : ℝ) (V : SimpleProcess E 𝓕) (X : ι → Ω → F) :
     (V ●[B] (c • X)) = c • (V ●[B] X) := by
   ext t ω
@@ -568,7 +573,7 @@ theorem ofNat_apply (t : ℕ) (ω : Ω) :
     ofNat W n hW0 hW hC t ω = if t ≤ n then W t ω else 0 := by
   rcases t with _ | j
   · simpa using apply_bot (ofNat W n hW0 hW hC) ω
-  rw [toFun, Set.indicator_of_notMem (Nat.succ_ne_zero j), zero_add, value_ofNat,
+  rw [toFun, Set.indicator_of_notMem (by simp), zero_add, value_ofNat,
     ← Finsupp.sum_finsetSum_index (fun _ ↦ by simp) fun _ _ _ ↦ by
       simp only [Pi.add_apply]; exact congrFun (Set.indicator_add _ _ _) _]
   have hsingle (k : ℕ) : (Finsupp.single (k, k + 1) (W (k + 1))).sum
