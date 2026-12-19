@@ -8,9 +8,10 @@ module
 public import Mathlib.Algebra.Category.ModuleCat.Presheaf.Sheafification
 public import TauCeti.Algebra.Category.ModuleCat.Differentials.Presheaf
 public import TauCeti.AlgebraicGeometry.Modules.AffineGlobalSections
+import TauCeti.AlgebraicGeometry.Modules.Sheaf
 
 /-!
-# The sheaf of relative differentials of a scheme over a ring
+# The sheaf of relative differentials
 
 Let `X` be a scheme over a commutative ring `R`, that is, over `Spec R`. The sheaf of relative
 Kähler differentials `Ω_{X/R}` is the sheaf of `𝒪_X`-modules associated to the presheaf
@@ -27,11 +28,18 @@ modules, the universal property of the presheaf of differentials passes to the s
 `Ω_{X/R} ⟶ M` to a sheaf of `𝒪_X`-modules correspond to `R`-derivations `𝒪_X ⟶ M`, by
 composition with `d`.
 
-The base is the affine scheme `Spec R`, which covers varieties over a field. Over a general base
-scheme `S` the constant presheaf `R` would be replaced by the inverse image of `𝒪_S`.
+The construction and universal property are stated for an arbitrary presheaf morphism
+`φ : S ⟶ 𝒪_X`, then specialised to the case of a base ring `R`. The version over a general
+base scheme uses `AlgebraicGeometry.Scheme.Hom.relativeDifferentials` in
+`TauCeti.AlgebraicGeometry.Modules.Differentials.Relative.Basic`, built from
+`Scheme.relativeDifferentialsOfPresheaf` using the inverse image of the base structure presheaf.
 
 ## Main declarations
 
+* `AlgebraicGeometry.Scheme.relativeDifferentialsOfPresheaf`: the sheaf of differentials
+  for a morphism of presheaves of rings on a scheme;
+* `AlgebraicGeometry.Scheme.universalDerivationOfPresheaf`: its universal derivation;
+* `AlgebraicGeometry.Scheme.relativeDifferentialsOfPresheafHomEquiv`: its universal property;
 * `AlgebraicGeometry.Scheme.Modules.Derivation R M`: the `R`-derivations of `𝒪_X` with values in
   a sheaf of `𝒪_X`-modules `M`;
 * `AlgebraicGeometry.Scheme.relativeDifferentials R X`: the sheaf `Ω_{X/R}` of relative
@@ -64,6 +72,169 @@ universe u
 
 noncomputable section
 
+open _root_.PresheafOfModulesOfCommRing.DifferentialsConstruction in
+/-- The sheaf of differentials relative to a morphism of presheaves of rings on `X`. -/
+def _root_.AlgebraicGeometry.Scheme.relativeDifferentialsOfPresheaf {X : Scheme.{u}}
+    {S : X.Opensᵒᵖ ⥤ CommRingCat.{u}} (φ : S ⟶ X.presheaf) : X.Modules :=
+  (PresheafOfModules.sheafification (R := X.ringCatSheaf) (𝟙 X.ringCatSheaf.obj)).obj
+    (relativeDifferentials' φ)
+
+open _root_.PresheafOfModulesOfCommRing.DifferentialsConstruction in
+/-- The universal derivation for the sheafification of presheaf differentials. -/
+def _root_.AlgebraicGeometry.Scheme.universalDerivationOfPresheaf {X : Scheme.{u}}
+    {S : X.Opensᵒᵖ ⥤ CommRingCat.{u}} (φ : S ⟶ X.presheaf) :
+    _root_.PresheafOfModulesOfCommRing.Derivation' (R := X.presheaf)
+      (X.relativeDifferentialsOfPresheaf φ).val φ :=
+  (derivation' φ).postcomp
+    ((PresheafOfModules.sheafificationAdjunction (𝟙 X.ringCatSheaf.obj)).unit.app
+      (relativeDifferentials' φ))
+
+open _root_.PresheafOfModulesOfCommRing.DifferentialsConstruction in
+/-- The universal property of sheafified differentials for a presheaf morphism. -/
+def _root_.AlgebraicGeometry.Scheme.relativeDifferentialsOfPresheafHomEquiv {X : Scheme.{u}}
+    {S : X.Opensᵒᵖ ⥤ CommRingCat.{u}} (φ : S ⟶ X.presheaf) (M : X.Modules) :
+    (X.relativeDifferentialsOfPresheaf φ ⟶ M) ≃
+      _root_.PresheafOfModulesOfCommRing.Derivation' (R := X.presheaf) M.val φ :=
+  ((PresheafOfModules.sheafificationAdjunction (𝟙 X.ringCatSheaf.obj)).homEquiv _ _).trans
+    ((isUniversal' φ).homEquiv _)
+
+/-- The universal property acts by postcomposition on the universal derivation. -/
+@[simp]
+lemma _root_.AlgebraicGeometry.Scheme.relativeDifferentialsOfPresheafHomEquiv_apply
+    {X : Scheme.{u}} {S : X.Opensᵒᵖ ⥤ CommRingCat.{u}} (φ : S ⟶ X.presheaf)
+    {M : X.Modules} (f : X.relativeDifferentialsOfPresheaf φ ⟶ M) :
+    X.relativeDifferentialsOfPresheafHomEquiv φ M f =
+      (X.universalDerivationOfPresheaf φ).postcomp f.val := by
+  unfold Scheme.relativeDifferentialsOfPresheafHomEquiv
+  -- Rewriting directly is not type-correct across the `TopCat.Sheaf` and `Sheaf` presentations.
+  refine (Equiv.trans_apply _ _ _).trans ?_
+  refine (_root_.PresheafOfModulesOfCommRing.Derivation.Universal.homEquiv_apply _ _).trans ?_
+  refine (congrArg _ (Adjunction.homEquiv_unit _ _ _ _)).trans ?_
+  -- Restriction of scalars along the identity morphism gives back `f.val`.
+  rfl
+
+open _root_.PresheafOfModulesOfCommRing in
+/-- The universal morphism sends the universal differential to the specified derivative. -/
+lemma _root_.AlgebraicGeometry.Scheme.relativeDifferentialsOfPresheafHomEquiv_symm_app_d
+    {X : Scheme.{u}} {S : X.Opensᵒᵖ ⥤ CommRingCat.{u}} (φ : S ⟶ X.presheaf)
+    {M : X.Modules} (D : Derivation' (R := X.presheaf) M.val φ)
+    {U : X.Opensᵒᵖ} (a : X.presheaf.obj U) :
+    ((X.relativeDifferentialsOfPresheafHomEquiv φ M).symm D).val.app U
+      ((X.universalDerivationOfPresheaf φ).d a) = D.d a := by
+  have h := (X.relativeDifferentialsOfPresheafHomEquiv φ M).apply_symm_apply D
+  rw [Scheme.relativeDifferentialsOfPresheafHomEquiv_apply] at h
+  exact Derivation.congr_d h a
+
+open _root_.PresheafOfModulesOfCommRing in
+/-- Mutually compatible universal derivations identify the two sheaves of differentials. -/
+def _root_.AlgebraicGeometry.Scheme.relativeDifferentialsOfPresheafIso
+    {X : Scheme.{u}} {S T : X.Opensᵒᵖ ⥤ CommRingCat.{u}}
+    {φ : S ⟶ X.presheaf} {ψ : T ⟶ X.presheaf}
+    (D : Derivation' (R := X.presheaf) (X.relativeDifferentialsOfPresheaf ψ).val φ)
+    (E : Derivation' (R := X.presheaf) (X.relativeDifferentialsOfPresheaf φ).val ψ)
+    (hD : ∀ (U : X.Opensᵒᵖ) (a : X.presheaf.obj U),
+      D.d a = (X.universalDerivationOfPresheaf ψ).d a)
+    (hE : ∀ (U : X.Opensᵒᵖ) (a : X.presheaf.obj U),
+      E.d a = (X.universalDerivationOfPresheaf φ).d a) :
+    X.relativeDifferentialsOfPresheaf φ ≅ X.relativeDifferentialsOfPresheaf ψ where
+  hom := (X.relativeDifferentialsOfPresheafHomEquiv φ _).symm D
+  inv := (X.relativeDifferentialsOfPresheafHomEquiv ψ _).symm E
+  hom_inv_id := by
+    apply (X.relativeDifferentialsOfPresheafHomEquiv φ _).injective
+    rw [Scheme.relativeDifferentialsOfPresheafHomEquiv_apply,
+      Scheme.relativeDifferentialsOfPresheafHomEquiv_apply]
+    ext U a
+    -- Postcomposition of derivations evaluates the sheaf morphism on the same open.
+    change (((X.relativeDifferentialsOfPresheafHomEquiv φ _).symm D) ≫
+      ((X.relativeDifferentialsOfPresheafHomEquiv ψ _).symm E)).val.app U
+      ((X.universalDerivationOfPresheaf φ).d a) =
+      (𝟙 _ : X.relativeDifferentialsOfPresheaf φ ⟶ X.relativeDifferentialsOfPresheaf φ).val.app U
+        ((X.universalDerivationOfPresheaf φ).d a)
+    rw [Scheme.Modules.Hom.comp_val_app_apply _ _ U.unop,
+      Scheme.relativeDifferentialsOfPresheafHomEquiv_symm_app_d, hD,
+      Scheme.relativeDifferentialsOfPresheafHomEquiv_symm_app_d, hE,
+      Scheme.Modules.Hom.id_val_app_apply]
+  inv_hom_id := by
+    apply (X.relativeDifferentialsOfPresheafHomEquiv ψ _).injective
+    rw [Scheme.relativeDifferentialsOfPresheafHomEquiv_apply,
+      Scheme.relativeDifferentialsOfPresheafHomEquiv_apply]
+    ext U a
+    -- Evaluate the postcomposition of derivations sectionwise in the opposite direction.
+    change (((X.relativeDifferentialsOfPresheafHomEquiv ψ _).symm E) ≫
+      ((X.relativeDifferentialsOfPresheafHomEquiv φ _).symm D)).val.app U
+      ((X.universalDerivationOfPresheaf ψ).d a) =
+      (𝟙 _ : X.relativeDifferentialsOfPresheaf ψ ⟶ X.relativeDifferentialsOfPresheaf ψ).val.app U
+        ((X.universalDerivationOfPresheaf ψ).d a)
+    rw [Scheme.Modules.Hom.comp_val_app_apply _ _ U.unop,
+      Scheme.relativeDifferentialsOfPresheafHomEquiv_symm_app_d, hE,
+      Scheme.relativeDifferentialsOfPresheafHomEquiv_symm_app_d, hD,
+      Scheme.Modules.Hom.id_val_app_apply]
+
+open _root_.PresheafOfModulesOfCommRing in
+/-- Evaluation of the comparison of compatible differential sheaves on a differential. -/
+lemma _root_.AlgebraicGeometry.Scheme.relativeDifferentialsOfPresheafIso_hom_app_d
+    {X : Scheme.{u}} {S T : X.Opensᵒᵖ ⥤ CommRingCat.{u}}
+    {φ : S ⟶ X.presheaf} {ψ : T ⟶ X.presheaf}
+    (D : Derivation' (R := X.presheaf) (X.relativeDifferentialsOfPresheaf ψ).val φ)
+    (E : Derivation' (R := X.presheaf) (X.relativeDifferentialsOfPresheaf φ).val ψ)
+    (hD : ∀ (U : X.Opensᵒᵖ) (a : X.presheaf.obj U), D.d a = (X.universalDerivationOfPresheaf ψ).d a)
+    (hE : ∀ (U : X.Opensᵒᵖ) (a : X.presheaf.obj U), E.d a = (X.universalDerivationOfPresheaf φ).d a)
+    {U : X.Opensᵒᵖ} (a : X.presheaf.obj U) :
+    (X.relativeDifferentialsOfPresheafIso D E hD hE).hom.val.app U
+      ((X.universalDerivationOfPresheaf φ).d a) = (X.universalDerivationOfPresheaf ψ).d a := by
+  unfold Scheme.relativeDifferentialsOfPresheafIso
+  exact (X.relativeDifferentialsOfPresheafHomEquiv_symm_app_d φ D a).trans (hD U a)
+
+open _root_.PresheafOfModulesOfCommRing in
+/-- Evaluation of the inverse comparison of compatible differential sheaves. -/
+lemma _root_.AlgebraicGeometry.Scheme.relativeDifferentialsOfPresheafIso_inv_app_d
+    {X : Scheme.{u}} {S T : X.Opensᵒᵖ ⥤ CommRingCat.{u}}
+    {φ : S ⟶ X.presheaf} {ψ : T ⟶ X.presheaf}
+    (D : Derivation' (R := X.presheaf) (X.relativeDifferentialsOfPresheaf ψ).val φ)
+    (E : Derivation' (R := X.presheaf) (X.relativeDifferentialsOfPresheaf φ).val ψ)
+    (hD : ∀ (U : X.Opensᵒᵖ) (a : X.presheaf.obj U), D.d a = (X.universalDerivationOfPresheaf ψ).d a)
+    (hE : ∀ (U : X.Opensᵒᵖ) (a : X.presheaf.obj U), E.d a = (X.universalDerivationOfPresheaf φ).d a)
+    {U : X.Opensᵒᵖ} (a : X.presheaf.obj U) :
+    (X.relativeDifferentialsOfPresheafIso D E hD hE).inv.val.app U
+      ((X.universalDerivationOfPresheaf ψ).d a) = (X.universalDerivationOfPresheaf φ).d a := by
+  unfold Scheme.relativeDifferentialsOfPresheafIso
+  exact (X.relativeDifferentialsOfPresheafHomEquiv_symm_app_d ψ E a).trans (hE U a)
+
+open _root_.PresheafOfModulesOfCommRing in
+/-- Pull back the argument of a derivation to obtain a derivation into a pushforward
+module, provided the chosen base sections have derivative zero. -/
+def _root_.AlgebraicGeometry.Scheme.Hom.pushforwardDerivationOfPresheaf
+    {X Y : Scheme.{u}} (f : X ⟶ Y) {S : X.Opensᵒᵖ ⥤ CommRingCat.{u}}
+    {T : Y.Opensᵒᵖ ⥤ CommRingCat.{u}} {φ : S ⟶ X.presheaf} (ψ : T ⟶ Y.presheaf)
+    {M : X.Modules} (D : Derivation' (R := X.presheaf) M.val φ)
+    (h : ∀ (U : Y.Opensᵒᵖ) (r : T.obj U), D.d (f.app U.unop (ψ.app U r)) = 0) :
+    Derivation' (R := Y.presheaf) ((Scheme.Modules.pushforward f).obj M).val ψ where
+  d {U} := D.d.comp (f.app U.unop).hom.toAddMonoidHom
+  d_mul a b := by
+    -- The scalar action on a pushforward is restricted along `f.app`.
+    change D.d (f.app _ (a * b)) = f.app _ a • D.d (f.app _ b) +
+      f.app _ b • D.d (f.app _ a)
+    rw [map_mul, D.d_mul]
+  d_map {U V} i a := by
+    -- The pushforward module restricts along preimages of the opens.
+    change D.d (f.app V.unop (Y.presheaf.map i a)) =
+      M.val.map ((TopologicalSpace.Opens.map f.base).map i.unop).op (D.d (f.app U.unop a))
+    rw [← ConcreteCategory.comp_apply, f.naturality i, ConcreteCategory.comp_apply, D.d_map]
+  d_app := h _
+
+open _root_.PresheafOfModulesOfCommRing in
+/-- The pushforward derivation differentiates the pullback of each section. -/
+@[simp]
+lemma _root_.AlgebraicGeometry.Scheme.Hom.pushforwardDerivationOfPresheaf_d
+    {X Y : Scheme.{u}} (f : X ⟶ Y) {S : X.Opensᵒᵖ ⥤ CommRingCat.{u}}
+    {T : Y.Opensᵒᵖ ⥤ CommRingCat.{u}} {φ : S ⟶ X.presheaf} (ψ : T ⟶ Y.presheaf)
+    {M : X.Modules} (D : Derivation' (R := X.presheaf) M.val φ)
+    (h : ∀ (U : Y.Opensᵒᵖ) (r : T.obj U), D.d (f.app U.unop (ψ.app U r)) = 0)
+    (U : Y.Opens) (a : Γ(Y, U)) :
+    (f.pushforwardDerivationOfPresheaf ψ D h).d a = D.d (f.app U a) := by
+  unfold Scheme.Hom.pushforwardDerivationOfPresheaf
+  rfl
+
 variable (R : Type u) [CommRing R] (X : Scheme.{u}) [X.Over (Spec (.of R))]
 
 variable {X} in
@@ -82,43 +253,29 @@ def _root_.AlgebraicGeometry.Scheme.presheafRelativeDifferentials :
 
 /-- The **sheaf of relative differentials** `Ω_{X/R}` of a scheme `X` over a commutative ring
 `R`: the sheafification of the presheaf `U ↦ Ω[Γ(X, U)⁄R]` of Kähler differentials. -/
-def _root_.AlgebraicGeometry.Scheme.relativeDifferentials : X.Modules :=
-  (PresheafOfModules.sheafification (R := X.ringCatSheaf) (𝟙 X.ringCatSheaf.obj)).obj
-    (X.presheafRelativeDifferentials R)
+@[expose] def _root_.AlgebraicGeometry.Scheme.relativeDifferentials : X.Modules :=
+  X.relativeDifferentialsOfPresheaf (X.baseRingToStructurePresheaf R)
 
 /-- The universal `R`-derivation `d : 𝒪_X ⟶ Ω_{X/R}`: on sections over `U`, the Kähler
 differential `Γ(X, U) → Ω[Γ(X, U)⁄R]` followed by the sheafification map. -/
-def _root_.AlgebraicGeometry.Scheme.universalDerivation :
+@[expose] def _root_.AlgebraicGeometry.Scheme.universalDerivation :
     (X.relativeDifferentials R).Derivation R :=
-  (PresheafOfModulesOfCommRing.DifferentialsConstruction.derivation'
-    (X.baseRingToStructurePresheaf R)).postcomp
-      ((PresheafOfModules.sheafificationAdjunction (𝟙 X.ringCatSheaf.obj)).unit.app
-        (X.presheafRelativeDifferentials R))
+  X.universalDerivationOfPresheaf (X.baseRingToStructurePresheaf R)
 
 /-- The **universal property of the sheaf of relative differentials**: morphisms
 `Ω_{X/R} ⟶ M` of sheaves of `𝒪_X`-modules correspond to `R`-derivations of `𝒪_X` with values
 in `M`, by composition with the universal derivation. -/
 def _root_.AlgebraicGeometry.Scheme.relativeDifferentialsHomEquiv (M : X.Modules) :
     (X.relativeDifferentials R ⟶ M) ≃ M.Derivation R :=
-  ((PresheafOfModules.sheafificationAdjunction (𝟙 X.ringCatSheaf.obj)).homEquiv _ _).trans
-    ((PresheafOfModulesOfCommRing.DifferentialsConstruction.isUniversal'
-      (X.baseRingToStructurePresheaf R)).homEquiv _)
+  X.relativeDifferentialsOfPresheafHomEquiv (X.baseRingToStructurePresheaf R) M
 
 /-- The derivation corresponding to a morphism `f : Ω_{X/R} ⟶ M` is the universal derivation
 followed by `f`. -/
 @[simp]
 lemma _root_.AlgebraicGeometry.Scheme.relativeDifferentialsHomEquiv_apply {M : X.Modules}
     (f : X.relativeDifferentials R ⟶ M) :
-    X.relativeDifferentialsHomEquiv R M f = (X.universalDerivation R).postcomp f.val := by
-  unfold Scheme.relativeDifferentialsHomEquiv
-  -- `rw` cannot be used here: the two presentations `TopCat.Sheaf` and `Sheaf` of the sheaf of
-  -- rings of `X` agree only up to unfolding, so the rewritten goal would not be type-correct.
-  refine (Equiv.trans_apply _ _ _).trans ?_
-  refine (PresheafOfModulesOfCommRing.Derivation.Universal.homEquiv_apply _ _).trans ?_
-  refine (congrArg _ (Adjunction.homEquiv_unit _ _ _ _)).trans ?_
-  -- The right adjoint `forget ⋙ restrictScalars (𝟙 _)` of sheafification sends `f` to `f.val`
-  -- with scalars restricted along the identity, which is `f.val` by definition.
-  rfl
+    X.relativeDifferentialsHomEquiv R M f = (X.universalDerivation R).postcomp f.val :=
+  X.relativeDifferentialsOfPresheafHomEquiv_apply (X.baseRingToStructurePresheaf R) f
 
 /-- Every `R`-derivation of `𝒪_X` with values in `M` is the universal derivation followed by
 the corresponding morphism `Ω_{X/R} ⟶ M`. -/
