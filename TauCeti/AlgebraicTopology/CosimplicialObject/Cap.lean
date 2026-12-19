@@ -188,45 +188,6 @@ private lemma term_comp_δ {k q m : ℕ} (j : Fin (q + 2)) (f : ⦋k⦌ ⟶ ⦋m
     term P f g ≫ D.δ j = term P f (SimplexCategory.δ j ≫ g) := by
   simp only [term, SimplicialObject.δ, Category.assoc, ← Functor.map_comp, ← op_comp]
 
-/-! ### Faces of the front and back faces -/
-
-/-- A positive face of the back face is the back face of a face omitting a later vertex. -/
-private lemma δ_succ_comp_subinterval {k q : ℕ} (j : Fin (q + 1)) :
-    SimplexCategory.δ j.succ ≫ SimplexCategory.subinterval k (q + 1) (by omega) =
-      SimplexCategory.subinterval k q (by omega) ≫
-        SimplexCategory.δ (Fin.cast (by omega : k + 1 + (q + 1) = k + q + 2)
-          (Fin.natAdd (k + 1) j)) :=
-  TauCeti.SimplexCategory.δ_comp_subinterval _ _
-    (by simp only [Fin.val_succ, Fin.val_cast, Fin.val_natAdd]; omega) _
-
-/-- A face omitting a vertex of the front `k`-face restricts it to a face of the front
-`(k + 1)`-face. -/
-private lemma subinterval_comp_δ_castAdd {k q : ℕ} (i : Fin (k + 1)) :
-    SimplexCategory.subinterval 0 k (by omega) ≫
-        SimplexCategory.δ (Fin.cast (by omega : k + 1 + (q + 1) = k + q + 2)
-          (Fin.castAdd (q + 1) i)) =
-      SimplexCategory.δ i.castSucc ≫ SimplexCategory.subinterval 0 (k + 1) (by omega) :=
-  (TauCeti.SimplexCategory.δ_comp_subinterval _ _
-    (by simp only [Fin.val_castSucc, Fin.val_cast, Fin.val_castAdd]; omega) _).symm
-
-/-- A face omitting a vertex of the front `k`-face shifts the back `q`-face. -/
-private lemma subinterval_comp_δ_castAdd' {k q : ℕ} (i : Fin (k + 1)) :
-    SimplexCategory.subinterval k q (by omega) ≫
-        SimplexCategory.δ (Fin.cast (by omega : k + 1 + (q + 1) = k + q + 2)
-          (Fin.castAdd (q + 1) i)) =
-      SimplexCategory.subinterval (k + 1) q (by omega) :=
-  TauCeti.SimplexCategory.subinterval_comp_δ_of_le _
-    (by simp only [Fin.val_cast, Fin.val_castAdd]; omega) _
-
-/-- A face omitting a vertex after the front `k`-face keeps it. -/
-private lemma subinterval_comp_δ_natAdd {k q : ℕ} (j : Fin (q + 1)) :
-    SimplexCategory.subinterval 0 k (by omega) ≫
-        SimplexCategory.δ (Fin.cast (by omega : k + 1 + (q + 1) = k + q + 2)
-          (Fin.natAdd (k + 1) j)) =
-      SimplexCategory.subinterval 0 k (by omega) :=
-  TauCeti.SimplexCategory.subinterval_comp_δ_of_lt _
-    (by simp only [Fin.val_cast, Fin.val_natAdd]; omega) _
-
 variable [Preadditive C] [MonoidalPreadditive C]
 
 /-- **The boundary formula for the cap product** of a cap pairing:
@@ -247,7 +208,7 @@ theorem cap_comp_objD (k q n : ℕ) (h : k + q = n) :
     term_comp_δ, whiskerLeft_δ_comp_term, δ_whiskerRight_comp_term]
   -- The output faces: the zeroth face of the back face, and the faces of the back face.
   rw [Fin.sum_univ_succ, TauCeti.SimplexCategory.δ_zero_comp_subinterval]
-  simp only [δ_succ_comp_subinterval]
+  simp only [TauCeti.SimplexCategory.δ_succ_comp_subinterval]
   -- The input faces split into those omitting a vertex of the front face, which are cofaces of
   -- the cochain, and the others, which keep the front face.
   have hsplit : ∀ F : Fin (k + q + 2) → (A.obj ⦋k⦌ ⊗ B _⦋k + q + 1⦌ ⟶ D _⦋q⦌),
@@ -255,8 +216,9 @@ theorem cap_comp_objD (k q n : ℕ) (h : k + q = n) :
         ∑ j : Fin (q + 1), F (Fin.cast (by omega) (Fin.natAdd (k + 1) j)) := fun F ↦ by
     rw [← Fin.sum_congr' F (show k + 1 + (q + 1) = k + q + 2 by omega), Fin.sum_univ_add]
   rw [hsplit]
-  simp only [subinterval_comp_δ_castAdd, subinterval_comp_δ_castAdd',
-    subinterval_comp_δ_natAdd]
+  simp only [TauCeti.SimplexCategory.subinterval_zero_comp_δ_castAdd,
+    TauCeti.SimplexCategory.subinterval_comp_δ_castAdd,
+    TauCeti.SimplexCategory.subinterval_zero_comp_δ_natAdd]
   -- The last coface of the cochain keeps the front `k`-face.
   rw [Fin.sum_univ_castSucc (n := k + 1), TauCeti.SimplexCategory.δ_last_comp_subinterval]
   -- What is left is sign bookkeeping: the cofaces of the front face cancel, and the last

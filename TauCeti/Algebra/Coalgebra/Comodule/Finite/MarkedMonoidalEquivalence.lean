@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Category.SemimoduleCat.Iso
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Symmetric
 public import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Tensor.Intertwiner
 public import TauCeti.CategoryTheory.Monoidal.Braided.Adjunction
@@ -227,6 +228,12 @@ theorem markedTensorIso_hom_hom (X Y : C) :
   -- The forgetful comparison is the identity, so both sides are the same composite.
   rfl
 
+/-- Over a bialgebra, the inverse marked tensor comparison is the inverse of the identification
+of underlying spaces prescribed by the marking. -/
+theorem markedTensorIso_inv_hom (X Y : C) :
+    (E.markedTensorIso ω θ X Y).inv.hom = (E.fiberTensorEquiv ω θ X Y).symm.toLinearMap :=
+  SemimoduleCat.inv_hom_eq_symm_toLinearMap _ (markedTensorIso_hom_hom E ω θ X Y)
+
 /-- The unit comparison specified by the same marking. -/
 noncomputable def markedUnitIso : (forget₂ (FGComoduleCat.{u, v, u} k B) (SemimoduleCat.{u} k)).obj
       (𝟙_ (FGComoduleCat.{u, v, u} k B)) ≅
@@ -241,6 +248,20 @@ theorem markedUnitIso_hom :
           (forget₂ (FGComoduleCat.{u, v, u} k B) (SemimoduleCat.{u} k)) ≫
         Functor.LaxMonoidal.ε ω ≫ θ.inv.app (𝟙_ C) :=
   (rfl)
+
+/-- Over a bialgebra, the marked unit comparison is the inverse of the unit identification
+prescribed by the marking. -/
+theorem markedUnitIso_hom_hom :
+    (E.markedUnitIso ω θ).hom.hom = (E.fiberUnitEquiv ω θ).symm.toLinearMap := by
+  rw [markedUnitIso_hom, FGComoduleCat.forget₂_semimoduleCat_η, Category.id_comp]
+  -- Both sides are the unit map of `ω` followed by the inverse marking.
+  rfl
+
+/-- Over a bialgebra, the inverse marked unit comparison is the unit identification prescribed by
+the marking. -/
+theorem markedUnitIso_inv_hom :
+    (E.markedUnitIso ω θ).inv.hom = (E.fiberUnitEquiv ω θ).toLinearMap :=
+  SemimoduleCat.inv_hom_eq_symm_toLinearMap _ (markedUnitIso_hom_hom E ω θ)
 
 /-- Tensor colinearity for the comparisons prescribed by the marking. -/
 def MarkedTensorColinear : Prop :=
@@ -742,8 +763,9 @@ variable (ω : C ⥤ SemimoduleCat.{u} k) [ω.Braided]
 variable (θ : E ⋙ forget₂ (FGComoduleCat.{u, v, u} k B) (SemimoduleCat.{u} k) ≅ ω)
 variable (h : MarkedTensorColinear E ω θ)
 
-/-- A braided fibre marking lifts to a braided functor when the bialgebra is commutative. -/
-@[instance_reducible]
+/-- A braided fibre marking lifts to a braided functor when the bialgebra is commutative. The
+body is exposed so that its monoidal structure is definitionally `markedMonoidal`. -/
+@[instance_reducible, expose]
 noncomputable def markedBraided : letI := markedMonoidal E ω θ h
     E.Braided := by
   letI := markedMonoidal E ω θ h
@@ -783,8 +805,9 @@ variable (θ : E.functor ⋙ forget₂ (FGComoduleCat.{u, v, u} k B) (Semimodule
 variable (h : E.functor.MarkedTensorColinear ω θ)
 
 /-- The strong monoidal structure on the inverse of `E` corresponding to
-`Functor.markedMonoidal` on `E.functor` for the colinear marking. -/
-@[instance_reducible]
+`Functor.markedMonoidal` on `E.functor` for the colinear marking. The body is exposed so that it
+is definitionally `Equivalence.inverseMonoidal`, as instance search for `E.IsMonoidal` requires. -/
+@[instance_reducible, expose]
 noncomputable def markedInverseMonoidal : E.inverse.Monoidal :=
   letI := E.functor.markedMonoidal ω θ h
   E.inverseMonoidal
@@ -839,8 +862,9 @@ variable (h : E.functor.MarkedTensorColinear ω θ)
 
 /-- For a commutative bialgebra, a braided fibre functor and a colinear marking, the inverse
 of `E` is braided for `markedInverseMonoidal`. The braiding is the one that
-`Adjunction.rightAdjointLaxBraided` gives the right adjoint in the adjunction of `E`. -/
-@[instance_reducible]
+`Adjunction.rightAdjointLaxBraided` gives the right adjoint in the adjunction of `E`. The body is
+exposed so that its monoidal structure is definitionally `markedInverseMonoidal`. -/
+@[instance_reducible, expose]
 noncomputable def markedInverseBraided : E.inverse.Braided :=
   letI := E.functor.markedBraided ω θ h
   letI := E.markedInverseMonoidal ω θ h

@@ -77,6 +77,7 @@ easy half of Sarason's characterization.
   seminorm.
 * `TauCeti.vmoModulus`, `TauCeti.MemVMO`: the VMO modulus and the space of functions of
   vanishing mean oscillation.
+* `TauCeti.vmoModulus_inv_smul_le`: a bound `η_f(r) ≤ λ e` gives `η_{f/λ}(r) ≤ e` for `λ > 0`.
 * `LipschitzWith.bmoSeminorm_comp_le`, `LipschitzWith.vmoModulus_comp_le`: Lipschitz
   postcomposition bounds for the BMO seminorm and VMO modulus, and
   `TauCeti.MemBMO.comp_lipschitz`, `TauCeti.MemVMO.comp_lipschitz`: preservation of BMO and VMO.
@@ -390,6 +391,19 @@ theorem vmoModulus_const_smul {𝕜 : Type*} [NormedDivisionRing 𝕜] [Module �
     vmoModulus (k • f) μ r = ‖k‖ₑ * vmoModulus f μ r := by
   simp only [vmoModulus, Pi.smul_apply, setLAverage_enorm_const_smul_sub_setAverage,
     ENNReal.mul_iSup]
+
+/-- If the VMO modulus of `f` is at most `λ e` at a radius, then that of `f / λ` is at most `e`
+there, for `λ > 0`. This normalizes a small-oscillation bound on coefficients with ellipticity
+constant `λ`. -/
+theorem vmoModulus_inv_smul_le {lam : ℝ} {e : ℝ≥0∞} (hlam : 0 < lam)
+    (h : vmoModulus f μ r ≤ ENNReal.ofReal lam * e) : vmoModulus (lam⁻¹ • f) μ r ≤ e := by
+  have hlam' : 0 ≤ lam⁻¹ := (inv_pos.2 hlam).le
+  rw [vmoModulus_const_smul, Real.eNorm_of_nonneg hlam']
+  calc ENNReal.ofReal lam⁻¹ * vmoModulus f μ r
+      ≤ ENNReal.ofReal lam⁻¹ * (ENNReal.ofReal lam * e) := by gcongr
+    _ = e := by
+      rw [← mul_assoc, ← ENNReal.ofReal_mul hlam', inv_mul_cancel₀ hlam.ne', ENNReal.ofReal_one,
+        one_mul]
 
 /-- The VMO modulus of `-f` is that of `f`. -/
 @[simp]

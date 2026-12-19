@@ -12,12 +12,14 @@ import Mathlib.Algebra.Polynomial.Degree.IsMonicOfDegree
 # Minimal polynomials of pure elements, nilpotent translates, quadratics and non-zero-divisors
 
 This file collects reusable facts about minimal polynomials of elements with a power in the base
-field, of elements differing from a base field element by a nilpotent, of quadratic elements, and
+ring, of elements differing from a base field element by a nilpotent, of quadratic elements, and
 of non-zero-divisors, and the fact that a minimal polynomial over a field has a non-root in the
 field.
 
 ## Main results
 
+* `TauCeti.Algebra.pow_eq_algebraMap_of_minpoly_eq_X_pow_sub_C` gives the relation `x ^ n = r`
+  in an algebra over a commutative ring when the minimal polynomial of `x` is `X ^ n - C r`.
 * `TauCeti.Algebra.minpoly_eq_X_pow_sub_C_of_pow_eq_of_natDegree_eq`: the minimal polynomial
   of an element `x` of an `F`-algebra with `x ^ n = r ∈ F` and minimal polynomial of degree `n`
   is `X ^ n - r`.
@@ -37,6 +39,14 @@ public section
 open Polynomial nonZeroDivisors
 
 namespace TauCeti.Algebra
+
+/-- An element with minimal polynomial `X ^ n - C r` has `n`th power equal to the image of `r`
+in the algebra. -/
+theorem pow_eq_algebraMap_of_minpoly_eq_X_pow_sub_C {R A : Type*} [CommRing R] [Ring A]
+    [Algebra R A] {x : A} {n : ℕ} {r : R} (hmin : minpoly R x = X ^ n - C r) :
+    x ^ n = algebraMap R A r := by
+  apply sub_eq_zero.mp
+  simpa only [hmin, map_sub, map_pow, aeval_X, aeval_C] using minpoly.aeval R x
 
 /-- If `x ^ n = r` for some `r` in the base field and the minimal polynomial of `x` has degree
 `n ≠ 0`, then this minimal polynomial is `X ^ n - r`.

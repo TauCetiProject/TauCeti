@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Spectrum.Prime.FreeLocus
-public import TauCeti.LinearAlgebra.TensorProduct.Homology
+public import TauCeti.LinearAlgebra.TensorProduct.Homology.Basic
 public import TauCeti.LinearAlgebra.TensorProduct.TensorKer
 import Mathlib.RingTheory.Flat.Localization
 import Mathlib.RingTheory.Localization.Free

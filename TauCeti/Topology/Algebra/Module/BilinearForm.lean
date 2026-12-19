@@ -72,6 +72,9 @@ use.
   continuous family of bilinear forms at a point holds on a neighbourhood of the point.
 * `ContinuousLinearMap.isInvertible_of_pos`: in finite dimensions, a map into the dual that is
   positive on nonzero diagonal vectors is invertible.
+* `ContinuousLinearMap.surjective_of_pullback_pos`: a continuous linear map between real
+  spaces of equal finite dimension is surjective if the pulled-back form has strictly positive
+  diagonal values on all nonzero vectors.
 * `ContinuousLinearMap.exists_pos_forall_le_neg_mul_sq`: a continuous bilinear form negative on
   the nonzero vectors of a finite-dimensional subspace is bounded there by a negative multiple of
   the squared norm.
@@ -382,6 +385,23 @@ theorem _root_.ContinuousLinearMap.norm_inverse_le_of_mul_norm_sq_le
   have hp : 0 < r := lt_of_le_of_ne hr (Ne.symm hz)
   have hmul : (r * a) * r ≤ ‖ξ‖ * r := by nlinarith only [hle]
   exact le_of_mul_le_mul_right hmul hp
+
+/-- Pullback of a bilinear form to a positive form makes the map surjective in equal dimension. -/
+theorem _root_.ContinuousLinearMap.surjective_of_pullback_pos
+    {E F : Type*} [AddCommGroup E] [Module ℝ E] [TopologicalSpace E] [FiniteDimensional ℝ E]
+    [AddCommGroup F] [Module ℝ F] [TopologicalSpace F] [FiniteDimensional ℝ F]
+    (D : E →L[ℝ] F)
+    {A : E →L[ℝ] E →L[ℝ] ℝ} {B : F →L[ℝ] F →L[ℝ] ℝ}
+    (hdim : Module.finrank ℝ E = Module.finrank ℝ F)
+    (hpos : ∀ v, v ≠ 0 → 0 < A v v) (hmetric : ∀ v, B (D v) (D v) = A v v) :
+    Function.Surjective D := by
+  apply (LinearMap.injective_iff_surjective_of_finrank_eq_finrank hdim
+    (f := D.toLinearMap)).mp
+  refine (injective_iff_map_eq_zero D).2 fun v hv ↦ ?_
+  by_contra hne
+  have ha := hpos v hne
+  rw [← hmetric, hv, map_zero] at ha
+  simp at ha
 
 section Convex
 

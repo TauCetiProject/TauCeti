@@ -159,6 +159,12 @@ variable [ContMDiffVectorBundle ∞ F V 𝓘(ℝ, ℂ)] (A : FiniteBundleAtlas �
   (hDs : ContMDiffCovariantDerivativeOn F ∞ D univ)
   {p : ℝ≥0∞} [Fact (1 ≤ p)]
 
+/- A few theorems below with large statements bind these variables themselves instead of using the
+section variables. For a theorem, Lean's `unusedSectionVars` linter searches the statement for each
+section variable it uses, and that search does not share work between repeated subterms; on these
+statements it took minutes. The binders are the same as the section variables, in the same order,
+so the statements are unchanged. -/
+
 namespace IsRealCauchyRiemannOperator
 
 /-! ### The complex-linear part as a reference -/
@@ -192,15 +198,22 @@ theorem isCompactOperator_sobolevL_sub_complexLinearPartSobolevL (hp_top : p ≠
 
 /-! ### The canonical orientation -/
 
+variable (p) in
+/-- The orientations of the determinant line of the realization `D : W^{1,p} → Lᵖ`. Naming this
+type keeps the type of `TauCeti.IsRealCauchyRiemannOperator.canonicalDetLineOrientation` small:
+unification computes dependency information of a function from its type, and that computation
+does not share work between repeated subterms of the unfolded type. -/
+abbrev DetLineRay : Type _ :=
+  Module.Ray ℝ (hD.sobolevL A hDs volume p :
+    SobolevSection A volume p 1 →ₗ[ℝ] zeroOneSobolevSections A volume p 0).detLine
+
 /-- The **canonical orientation** of the determinant line of the realization
 `D : W^{1,p} → Lᵖ` of a smooth real Cauchy–Riemann operator, `1 < p < ∞`: the complex
 orientation of the realization of the complex-linear part `D^ℂ = (D - i D i) / 2`, transported
 along the segment of Fredholm operators `D^ℂ + t (D - D^ℂ)`, `0 ≤ t ≤ 1`
 (`TauCeti.IsComplexLinearMap.canonicalDetLineOrientation`). Its sign (`Module.Ray.detLineSign`) is
 the determinant sign of `D`. -/
-def canonicalDetLineOrientation (hp : 1 < p) (hp_top : p ≠ ⊤) :
-    Module.Ray ℝ (hD.sobolevL A hDs volume p :
-      SobolevSection A volume p 1 →ₗ[ℝ] zeroOneSobolevSections A volume p 0).detLine :=
+def canonicalDetLineOrientation (hp : 1 < p) (hp_top : p ≠ ⊤) : hD.DetLineRay A hDs p :=
   (hD.isComplexLinearMap_complexLinearPartSobolevL A hDs p).canonicalDetLineOrientation
     (hD.isFredholm_complexLinearPartSobolevL A hDs (p := p) hp hp_top)
     (hD.isCompactOperator_sobolevL_sub_complexLinearPartSobolevL A hDs (p := p) hp_top)
@@ -460,6 +473,22 @@ their complex-linear parts, have the same realization
 determinant lines (`LinearMap.detLineCongrOfEq`) carries the canonical orientation of `D` to that of
 `D'`. -/
 theorem map_detLineCongrOfEq_canonicalDetLineOrientation_of_eq
+    -- binders spelled out instead of section variables, see the note after the variables
+    {M : Type u_1} [TopologicalSpace M] [ChartedSpace ℂ M] [IsManifold 𝓘(ℂ) ∞ M] [T2Space M]
+    {F : Type u_2} [NormedAddCommGroup F] [NormedSpace ℝ F] [NormedSpace ℂ F] [IsScalarTower ℝ ℂ F]
+    [FiniteDimensional ℝ F]
+    {V : M → Type u_3} [TopologicalSpace (TotalSpace F V)] [∀ x, AddCommGroup (V x)]
+    [∀ x, Module ℝ (V x)] [∀ x, Module ℂ (V x)] [∀ x, IsScalarTower ℝ ℂ (V x)]
+    [∀ x, TopologicalSpace (V x)] [∀ x, IsTopologicalAddGroup (V x)] [∀ x, ContinuousSMul ℝ (V x)]
+    [∀ x, ContinuousSMul ℂ (V x)] [FiberBundle F V] [VectorBundle ℂ F V]
+    [ContMDiffVectorBundle ∞ F V 𝓘(ℝ, ℂ)] (A : FiniteBundleAtlas ℂ M F V)
+    {D : (Π x : M, V x) → Π x : M, TangentSpace 𝓘(ℝ, ℂ) x →L[ℝ] V x}
+    (hD : IsRealCauchyRiemannOperator F (ofComplexManifold ℂ M) D)
+    (hDs : ContMDiffCovariantDerivativeOn F ∞ D univ)
+    {p : ℝ≥0∞} [Fact (1 ≤ p)]
+    {D' : (Π x : M, V x) → Π x : M, TangentSpace 𝓘(ℝ, ℂ) x →L[ℝ] V x}
+    (hD' : IsRealCauchyRiemannOperator F (ofComplexManifold ℂ M) D')
+    (hD's : ContMDiffCovariantDerivativeOn F ∞ D' univ)
     (hDD' : ∀ s : Cₛ^1⟮𝓘(ℝ, ℂ); F, V⟯, D' s = D s) (hp : 1 < p) (hp_top : p ≠ ⊤) :
     Module.Ray.map (LinearMap.detLineCongrOfEq
         (congrArg ((↑) : (SobolevSection A volume p 1 →L[ℝ] zeroOneSobolevSections A volume p 0) →
@@ -537,7 +566,21 @@ the exponent identifies the kernels and the cokernels of the realizations `W^{1,
 `W^{1,p} → Lᵖ` of `D`, and so their determinant lines
 (`ContinuousLinearMap.IsFredholm.detLineEquivOfRegularity`). This identification carries the
 canonical orientation at `p'` to the canonical orientation at `p`. -/
-theorem map_detLineEquivOfRegularity_canonicalDetLineOrientation {p' : ℝ≥0∞} [Fact (1 ≤ p')]
+theorem map_detLineEquivOfRegularity_canonicalDetLineOrientation
+    -- binders spelled out instead of section variables, see the note after the variables
+    {M : Type u_1} [TopologicalSpace M] [ChartedSpace ℂ M] [IsManifold 𝓘(ℂ) ∞ M] [T2Space M]
+    {F : Type u_2} [NormedAddCommGroup F] [NormedSpace ℝ F] [NormedSpace ℂ F] [IsScalarTower ℝ ℂ F]
+    [FiniteDimensional ℝ F]
+    {V : M → Type u_3} [TopologicalSpace (TotalSpace F V)] [∀ x, AddCommGroup (V x)]
+    [∀ x, Module ℝ (V x)] [∀ x, Module ℂ (V x)] [∀ x, IsScalarTower ℝ ℂ (V x)]
+    [∀ x, TopologicalSpace (V x)] [∀ x, IsTopologicalAddGroup (V x)] [∀ x, ContinuousSMul ℝ (V x)]
+    [∀ x, ContinuousSMul ℂ (V x)] [FiberBundle F V] [VectorBundle ℂ F V]
+    [ContMDiffVectorBundle ∞ F V 𝓘(ℝ, ℂ)] (A : FiniteBundleAtlas ℂ M F V)
+    {D : (Π x : M, V x) → Π x : M, TangentSpace 𝓘(ℝ, ℂ) x →L[ℝ] V x}
+    (hD : IsRealCauchyRiemannOperator F (ofComplexManifold ℂ M) D)
+    (hDs : ContMDiffCovariantDerivativeOn F ∞ D univ)
+    {p : ℝ≥0∞} [Fact (1 ≤ p)]
+    {p' : ℝ≥0∞} [Fact (1 ≤ p')]
     (hp : 1 < p) (hp'_top : p' ≠ ⊤) (hpp' : p ≤ p') :
     Module.Ray.map ((isFredholm_sobolevL A hD hDs hp
         (ne_top_of_le_ne_top hp'_top hpp')).detLineEquivOfRegularity
@@ -626,6 +669,30 @@ of `D` to that of its transport. Both isomorphisms commute with multiplication b
 complex-linear part of the transport is the transport of the complex-linear part
 (`TauCeti.sectionComplexLinearPart_sectionTransport`). -/
 theorem map_detLineCongr_canonicalDetLineOrientation_sectionTransport
+    -- binders spelled out instead of section variables, see the note after the variables
+    {M : Type u_1} [TopologicalSpace M] [ChartedSpace ℂ M] [IsManifold 𝓘(ℂ) ∞ M] [T2Space M]
+    {F : Type u_2} [NormedAddCommGroup F] [NormedSpace ℝ F] [NormedSpace ℂ F] [IsScalarTower ℝ ℂ F]
+    [FiniteDimensional ℝ F]
+    {V : M → Type u_3} [TopologicalSpace (TotalSpace F V)] [∀ x, AddCommGroup (V x)]
+    [∀ x, Module ℝ (V x)] [∀ x, Module ℂ (V x)] [∀ x, IsScalarTower ℝ ℂ (V x)]
+    [∀ x, TopologicalSpace (V x)] [∀ x, IsTopologicalAddGroup (V x)] [∀ x, ContinuousSMul ℝ (V x)]
+    [∀ x, ContinuousSMul ℂ (V x)] [FiberBundle F V] [VectorBundle ℂ F V]
+    [ContMDiffVectorBundle ∞ F V 𝓘(ℝ, ℂ)] (A : FiniteBundleAtlas ℂ M F V)
+    {D : (Π x : M, V x) → Π x : M, TangentSpace 𝓘(ℝ, ℂ) x →L[ℝ] V x}
+    (hD : IsRealCauchyRiemannOperator F (ofComplexManifold ℂ M) D)
+    (hDs : ContMDiffCovariantDerivativeOn F ∞ D univ)
+    {p : ℝ≥0∞} [Fact (1 ≤ p)]
+    {G : Type u_4} [NormedAddCommGroup G] [NormedSpace ℝ G] [NormedSpace ℂ G]
+    [IsScalarTower ℝ ℂ G] [FiniteDimensional ℝ G]
+    {W : M → Type u_5} [TopologicalSpace (TotalSpace G W)] [∀ x, AddCommGroup (W x)]
+    [∀ x, Module ℝ (W x)] [∀ x, Module ℂ (W x)] [∀ x, IsScalarTower ℝ ℂ (W x)]
+    [∀ x, TopologicalSpace (W x)] [∀ x, IsTopologicalAddGroup (W x)] [∀ x, ContinuousSMul ℝ (W x)]
+    [∀ x, ContinuousSMul ℂ (W x)] [FiberBundle G W] [VectorBundle ℂ G W]
+    [ContMDiffVectorBundle ∞ G W 𝓘(ℝ, ℂ)]
+    {Φ : ∀ x, V x ≃L[ℂ] W x}
+    (hΦ : ContMDiff 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, F →L[ℝ] G)) ∞ fun x ↦
+      TotalSpace.mk' (F →L[ℝ] G) (E := fun x ↦ V x →L[ℝ] W x) x
+        ((Φ x).restrictScalars' ℝ : V x →L[ℝ] W x))
     (h : ∀ i, closure (A.dom i) ⊆ (trivializationAt G W (A.center i)).baseSet) (hp : 1 < p)
     (hp_top : p ≠ ⊤) :
     Module.Ray.map ((hD.sobolevL A hDs volume p :

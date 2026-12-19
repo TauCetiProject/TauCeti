@@ -27,6 +27,7 @@ import Mathlib.Tactic.Algebraize
 import TauCeti.LinearAlgebra.TensorProduct.Basic
 import TauCeti.LinearAlgebra.TensorProduct.Quotient
 import TauCeti.LinearAlgebra.TensorProduct.Submodule
+import TauCeti.LinearAlgebra.TensorProduct.Tower
 import TauCeti.RingTheory.Flat.Extensions
 import TauCeti.RingTheory.Flat.TensorProduct
 import TauCeti.RingTheory.Ideal.ArtinRees
@@ -69,7 +70,11 @@ hypothesis in the identity-map case of the Stacks Project, Algebra §10.99,
 Lemma 10.99.1 (Tag 00ME). Lemma 10.128.4 (Tag 046Y) treats the non-Noetherian case with
 finite presentation hypotheses. Unlike
 `IsLocalRing.split_injective_iff_lTensor_residueField_injective`, this criterion does not require
-the target to be finite free or assert that the injection splits.
+the target to be finite free or assert that the injection splits. Over an arbitrary commutative
+ring, the same conclusions hold if the map is injective on the fibres at all maximal ideals
+(`LinearMap.injective_of_forall_lTensor_residueField_injective` and
+`LinearMap.flat_quotient_range_of_forall_lTensor_residueField_injective`), since both can be
+checked after localizing at the maximal ideals.
 
 Two special cases of the local criterion for flatness are derived.
 
@@ -145,6 +150,10 @@ For the infinitesimal form, step 3 is replaced by flatness of `M ⧸ Iⁿ M` ove
   injective, and has flat cokernel.
 * `LinearMap.mem_smul_top_of_lTensor_residueField_injective_of_apply_mem_smul_top`: such a map
   reflects membership in the ideal multiple of the module for every ideal.
+* `LinearMap.injective_of_forall_lTensor_residueField_injective` and
+  `LinearMap.flat_quotient_range_of_forall_lTensor_residueField_injective`: over any commutative
+  ring, a map from a finite module to a flat module that is injective on the fibres at all maximal
+  ideals is injective and has flat cokernel.
 
 * `Module.Flat.quotient_of_lTensor_injective`: test quotient flatness on modules killed by the
   ideal.
@@ -300,6 +309,41 @@ theorem LinearMap.flat_quotient_range_of_lTensor_residueField_injective (f : N �
   rwa [Submodule.map_smul'', Submodule.map_top] at hm
 
 end FibreInjection
+
+section FibreInjectionMaximal
+
+variable {R N P : Type*} [CommRing R] [AddCommGroup N] [Module R N] [Module.Finite R N]
+  [AddCommGroup P] [Module R P] [Module.Flat R P]
+
+/-- A map from a finite module to a flat module is injective if it is injective after tensoring
+with the residue field of every maximal ideal. -/
+theorem LinearMap.injective_of_forall_lTensor_residueField_injective (f : N →ₗ[R] P)
+    (hf : ∀ (I : Ideal R) [I.IsMaximal], Function.Injective (f.lTensor I.ResidueField)) :
+    Function.Injective f := by
+  intro x y hxy
+  refine Module.eq_of_localization_maximal (fun I _ ↦ Localization.AtPrime I ⊗[R] N)
+    (fun I _ ↦ TensorProduct.mk R (Localization.AtPrime I) N 1) x y fun I _ ↦ ?_
+  apply (f.baseChange (Localization.AtPrime I)).injective_of_lTensor_residueField_injective
+    ((f.injective_lTensor_baseChange_iff _ I.ResidueField).2 (hf I))
+  simp [hxy]
+
+/-- **Fibrewise criterion for a flat cokernel.** The cokernel of a map from a finite module to a
+flat module is flat if the map is injective after tensoring with the residue field of every
+maximal ideal. -/
+theorem LinearMap.flat_quotient_range_of_forall_lTensor_residueField_injective (f : N →ₗ[R] P)
+    (hf : ∀ (I : Ideal R) [I.IsMaximal], Function.Injective (f.lTensor I.ResidueField)) :
+    Module.Flat R (P ⧸ LinearMap.range f) := by
+  refine Module.flat_of_isLocalized_maximal R _
+    (fun I _ ↦ Localization.AtPrime I ⊗[R] (P ⧸ LinearMap.range f))
+    (fun I _ ↦ TensorProduct.mk R (Localization.AtPrime I) _ 1) fun I _ ↦ ?_
+  let A := Localization.AtPrime I
+  have := (f.baseChange A).flat_quotient_range_of_lTensor_residueField_injective
+    ((f.injective_lTensor_baseChange_iff A I.ResidueField).2 (hf I))
+  have : Module.Flat A (A ⊗[R] (P ⧸ LinearMap.range f)) :=
+    .of_linearEquiv (f.cokernelBaseChangeEquiv (S := A))
+  exact Module.Flat.trans R A _
+
+end FibreInjectionMaximal
 
 universe uTensorCriterion
 

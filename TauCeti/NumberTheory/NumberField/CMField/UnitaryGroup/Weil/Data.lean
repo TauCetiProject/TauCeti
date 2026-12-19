@@ -10,6 +10,7 @@ public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.Splitting.B
 public import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.CM
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.PiIntegralAdeles
 import TauCeti.LinearAlgebra.Matrix.DotProduct
+import TauCeti.NumberTheory.NumberField.CMField.Basic
 import TauCeti.NumberTheory.NumberField.FinitePlace.Basic
 import TauCeti.RingTheory.DedekindDomain.Different.Basic
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Place
@@ -407,6 +408,9 @@ theorem ofReal_realScale_ne_zero (w : InfinitePlace E) : (W.realScale w : ℂ) �
 
 /-- The Hecke character `χ_𝔸(x) = υ(x) |x|^{−1/2}`. -/
 def adelicChar : HeckeCharacter E := W.υ * HeckeCharacter.normPow E (-(2⁻¹ : ℂ))
+
+/-- The defining formula `χ_𝔸 = υ |·|^{−1/2}`. -/
+theorem adelicChar_def : W.adelicChar = W.υ * HeckeCharacter.normPow E (-(2⁻¹ : ℂ)) := (rfl)
 
 /-- The defining formula `χ_𝔸(x) = υ(x) |x|^{−1/2}`. -/
 @[simp]

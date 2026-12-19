@@ -62,6 +62,8 @@ continuous.
   complex line is multiplication by `a + i b`, where `(a, b) = F (1, 0)`; so `F (0, 1) = (-b, a)`
   and `det F = a² + b²`.
 * `TauCeti.IsComplexLinearMap.det_nonneg`: such an endomorphism preserves orientation.
+* `TauCeti.IsComplexLinearMap.sq_add_sq_ne_zero`: for such an endomorphism `F ≠ 0`,
+  `a² + b² ≠ 0`.
 * `TauCeti.IsConstStructureJHolomorphicAt.fderiv_stdComplexLineImag` and
   `TauCeti.IsConstStructureJHolomorphicAt.fderiv_stdComplexLine_apply`: the corresponding statements
   for Frechet derivatives of constant-structure `J`-holomorphic maps.
@@ -340,6 +342,14 @@ theorem det_nonneg
     0 ≤ LinearMap.det L := by
   rw [hL.det_eq_sq_add_sq]
   positivity
+
+/-- A nonzero complex-linear endomorphism of the standard complex line is multiplication by a
+nonzero complex number `a + i b`, where `(a, b)` is the image of `(1, 0)`, so `a² + b² ≠ 0`. -/
+lemma sq_add_sq_ne_zero
+    (hL : IsComplexLinearMap (AlmostComplexStructure.product ℝ)
+      (AlmostComplexStructure.product ℝ) L) (hL0 : L ≠ 0) :
+    (L stdComplexLineReal).1 ^ 2 + (L stdComplexLineReal).2 ^ 2 ≠ 0 := fun h ↦
+  hL.apply_stdComplexLineReal_ne_zero hL0 (Prod.ext_iff.2 (sq_add_sq_eq_zero.1 h))
 
 end IsComplexLinearMap
 
