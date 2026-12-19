@@ -398,6 +398,11 @@ theorem Gamma_add_natCast_eq_ascPochhammer_eval_mul {c : ℂ} (hc : ∀ m : ℕ,
     Gamma (c + k) = (ascPochhammer ℂ k).eval c * Gamma c := by
   rw [← Gamma_add_nat_div_Gamma_eq c hc, div_mul_cancel₀ _ (Gamma_ne_zero hc)]
 
+/-- `Γ(c) = (c - n)ₙ Γ(c - n)` where `c - n` is not a pole of `Γ`. -/
+theorem Gamma_eq_ascPochhammer_mul_Gamma_sub {c : ℂ} {n : ℕ} (hc : ∀ k : ℕ, c - n ≠ -k) :
+    Gamma c = (ascPochhammer ℂ n).eval (c - n) * Gamma (c - n) := by
+  rw [← Gamma_add_natCast_eq_ascPochhammer_eval_mul hc, sub_add_cancel]
+
 /-- A complex number with positive real part is not a nonpositive integer. -/
 theorem ne_neg_natCast_of_re_pos {b : ℂ} (hb : 0 < b.re) (n : ℕ) :
     b ≠ -(n : ℂ) := by
@@ -444,6 +449,13 @@ theorem inv_Gamma_eq_ascPochhammer_mul_inv_Gamma_add (s : ℂ) (n : ℕ) :
     rw [ih, one_div_Gamma_eq_self_mul_one_div_Gamma_add_one (s + n), ascPochhammer_succ_eval,
       Nat.cast_succ, ← add_assoc]
     ring
+
+/-- `Γ(c) = Γ(c + n) / (c)ₙ` for every `c`: at a pole `c = -k` of `Γ` the left side is `0`, and so
+is `Γ(c + n)` for `n ≤ k` and `(c)ₙ` for `n > k`. -/
+theorem Gamma_eq_Gamma_add_div_ascPochhammer (n : ℕ) (c : ℂ) :
+    Gamma c = Gamma (c + n) / (ascPochhammer ℂ n).eval c := by
+  apply inv_injective
+  rw [inv_Gamma_eq_ascPochhammer_mul_inv_Gamma_add c n, inv_div, div_eq_mul_inv]
 
 /-- A nonzero complex number with `Re z > -1` is not a nonpositive integer. -/
 theorem ne_neg_natCast_of_neg_one_lt_re_of_ne_zero {z : ℂ} (hz₀ : -1 < z.re) (hz : z ≠ 0)

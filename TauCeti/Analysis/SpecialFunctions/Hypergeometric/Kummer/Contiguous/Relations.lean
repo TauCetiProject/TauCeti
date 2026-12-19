@@ -10,6 +10,7 @@ public import Mathlib.Analysis.SpecialFunctions.Pow.Complex
 public import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
 import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 import TauCeti.Analysis.Calculus.IteratedDeriv.Basic
+import TauCeti.Analysis.Calculus.IteratedDeriv.Weighted
 import TauCeti.Analysis.SpecialFunctions.Pow.Complex
 import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Derivative
 
@@ -232,7 +233,7 @@ theorem iterate_mul_deriv_mul_cpow_mul_regularizedHGFun_singleton (n : ℕ) (a b
         fun z => z ^ (a - 1) * regularizedHGFun {a} {b} z)
       (fun z => (ascPochhammer ℂ n).eval a * z ^ (a + n - 1) * regularizedHGFun {a + n} {b} z)
       slitPlane := by
-  have h := TauCeti.iterate_smul_deriv_smul_eqOn_of_tower (n := n)
+  have h := TauCeti.iterate_weight_smul_deriv_smul_eqOn_of_tower (n := n) (fun t => t)
     (F := fun k z => (ascPochhammer ℂ k).eval a * z ^ (a + k - 1) *
       regularizedHGFun {a + k} {b} z) isOpen_slitPlane fun k _ x hx => by
     have hk := ((hasDerivAt_mul_cpow_mul_regularizedHGFun_singleton b (a + k) hx).const_mul
@@ -298,7 +299,7 @@ theorem iterate_mul_deriv_mul_cpow_mul_exp_neg_mul_regularizedHGFun_singleton (n
         fun z => z ^ (b - a - 1) * exp (-z) * regularizedHGFun {a} {b} z)
       (fun z => (ascPochhammer ℂ n).eval (b - a) * z ^ (b - a + n - 1) * exp (-z) *
         regularizedHGFun {a - n} {b} z) slitPlane := by
-  have h := TauCeti.iterate_smul_deriv_smul_eqOn_of_tower (n := n)
+  have h := TauCeti.iterate_weight_smul_deriv_smul_eqOn_of_tower (n := n) (fun t => t)
     (F := fun k z => (ascPochhammer ℂ k).eval (b - a) * z ^ (b - a + k - 1) * exp (-z) *
       regularizedHGFun {a - k} {b} z) isOpen_slitPlane fun k _ x hx => by
     have hk := ((hasDerivAt_mul_cpow_mul_exp_neg_mul_regularizedHGFun_singleton b (a - k)

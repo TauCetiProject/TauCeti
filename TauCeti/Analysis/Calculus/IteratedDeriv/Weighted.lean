@@ -15,12 +15,14 @@ For a weight `w : 𝕜 → 𝕜`, this file treats the iterates of the first-ord
 `g ↦ (x ↦ w x • (d/dx)(w x • g(x)))`. Classical derivative formulas for hypergeometric functions
 are stated with the weights `w x = x` and `w x = 1 - x`.
 
+The tower proof generalizes the identity-weight argument from
+`TauCeti.Analysis.Calculus.IteratedDeriv.Basic` (PR #53468).
+
 ## Main results
 
 * `TauCeti.iterate_weight_smul_deriv_smul_eqOn_of_tower`: if the operator sends each member of a
   sequence of functions to the next one on an open set, then its `n`-th iterate sends the zeroth
-  member to the `n`-th one there. The weight `w x = x` is
-  `TauCeti.iterate_smul_deriv_smul_eqOn_of_tower`.
+  member to the `n`-th one there.
 * `TauCeti.iterate_weight_smul_deriv_smul_const_smul`: the iterates commute with multiplication by
   a constant.
 -/

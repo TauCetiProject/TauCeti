@@ -14,7 +14,6 @@ import TauCeti.Analysis.Complex.SlitPlane
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
 import TauCeti.Analysis.SpecialFunctions.Pow.Complex
 import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Gauss
-import TauCeti.Data.Nat.Cast.Basic
 
 /-!
 # Derivatives of the Gauss hypergeometric function on the cut plane
@@ -123,23 +122,6 @@ theorem hasDerivAt_gaussHypergeometric (a b c : ℂ) (hz : 1 - z ∈ slitPlane) 
 The derivative of `𝐅(a, b; c; ·)` is `a b 𝐅(a + 1, b + 1; c + 1; ·)`. The following relations
 express it, after multiplication by `z`, `1 - z` or `z (1 - z)`, through `𝐅(a, b; c; z)` and one
 function with shifted parameters. -/
-
-/-- The shift relation in `a`, from that in `b` by symmetry (DLMF 15.5.16_5, regularized):
-`𝐅(a, b; c; z) = 𝐅(a + 1, b; c; z) - b z 𝐅(a + 1, b + 1; c + 1; z)`. -/
-theorem regularizedGaussHypergeometric_shift_a (a b c z : ℂ) :
-    regularizedGaussHypergeometric a b c z = regularizedGaussHypergeometric (a + 1) b c z -
-      b * z * regularizedGaussHypergeometric (a + 1) (b + 1) (c + 1) z := by
-  simpa only [regularizedGaussHypergeometric_comm b, regularizedGaussHypergeometric_comm (b + 1)]
-    using regularizedGaussHypergeometric_shift_b b a c z
-
-/-- The shift relation in `c` with `b` raised, from that with `a` raised by symmetry (DLMF 15.5.15,
-regularized): `𝐅(a, b; c; z) = (c - b) 𝐅(a, b; c + 1; z) + b 𝐅(a, b + 1; c + 1; z)`. -/
-theorem regularizedGaussHypergeometric_shift_c_right (a b c z : ℂ) :
-    regularizedGaussHypergeometric a b c z =
-      (c - b) * regularizedGaussHypergeometric a b (c + 1) z +
-        b * regularizedGaussHypergeometric a (b + 1) (c + 1) z := by
-  simpa only [regularizedGaussHypergeometric_comm b, regularizedGaussHypergeometric_comm (b + 1)]
-    using regularizedGaussHypergeometric_shift_c b a c z
 
 /-- Elimination of the derivative through `𝐅(a, b; c - 1; z)`. -/
 private theorem mul_shift_eq_c_sub_one (a b c z : ℂ) :
@@ -412,7 +394,7 @@ theorem iteratedDeriv_cpow_mul_regularizedGaussHypergeometric (n : ℕ) (a b c :
     (F := fun k t => t ^ (c - k - 1) * regularizedGaussHypergeometric a b (c - k) t)
     isOpen_inter_setOf_one_sub_mem (fun k _ x hx =>
       (hasDerivAt_cpow_mul_regularizedGaussHypergeometric a b (c - k) hx.1 hx.2).congr_deriv (by
-        push_cast; ring_nf)) ⟨hz, hz₁⟩
+        simp only [Nat.cast_succ, ← sub_sub, show c - k - 2 = c - k - 1 - 1 by ring])) ⟨hz, hz₁⟩
   simpa using h
 
 /-- **DLMF 15.5.5**, regularized: `(z d/dz z)ⁿ (z^{c - a - 1} (1 - z)^{a + b - c} 𝐅(a, b; c; z))
@@ -522,7 +504,8 @@ theorem iteratedDeriv_cpow_mul_one_sub_cpow_mul_regularizedGaussHypergeometric (
       have hk := hasDerivAt_cpow_mul_one_sub_cpow_mul_regularizedGaussHypergeometric
         (a - k) (b - k) (c - k) hx.1 hx.2
       rw [show a - k + (b - k) - (c - k) = a + b - c - k by ring] at hk
-      exact hk.congr_deriv (by push_cast; ring_nf)) ⟨hz, hz₁⟩
+      exact hk.congr_deriv (by
+        simp only [Nat.cast_succ, ← sub_sub, show c - k - 2 = c - k - 1 - 1 by ring])) ⟨hz, hz₁⟩
   simpa using h
 
 /-! ### Higher derivatives of `F`
@@ -536,35 +519,12 @@ private theorem mul_gaussHypergeometric_eq (g : ℂ → ℂ) (a b c : ℂ) :
   funext t
   rw [gaussHypergeometric_def, mul_left_comm]
 
-/-- `Γ(c) = (c - n)ₙ Γ(c - n)` where `c - n` is not a pole of `Γ`. -/
-private theorem Gamma_eq_ascPochhammer_mul_Gamma_sub {n : ℕ} (hc : ∀ k : ℕ, c - n ≠ -k) :
-    Gamma c = (ascPochhammer ℂ n).eval (c - n) * Gamma (c - n) := by
-  rw [← Gamma_add_natCast_eq_ascPochhammer_eval_mul hc, sub_add_cancel]
-
 /-- The iterates of `g ↦ (z ↦ w(z) (d/dz)(w(z) g(z)))` commute with multiplication by a
 constant. -/
 private theorem iterate_const_mul (w : ℂ → ℂ) (C : ℂ) (g : ℂ → ℂ) (n : ℕ) (z : ℂ) :
     (fun g : ℂ → ℂ => fun z => w z * deriv (fun t => w t * g t) z)^[n] (fun t => C * g t) z =
       C * (fun g : ℂ → ℂ => fun z => w z * deriv (fun t => w t * g t) z)^[n] g z :=
   congrFun (TauCeti.iterate_weight_smul_deriv_smul_const_smul w C g n) z
-
-/-- `Γ(c) = Γ(c + n) / (c)ₙ` for every `c`: at a pole `c = -k` of `Γ` the left side is `0`, and so
-is `Γ(c + n)` for `n ≤ k` and `(c)ₙ` for `n > k`. -/
-private theorem Gamma_eq_Gamma_add_div_ascPochhammer (n : ℕ) (c : ℂ) :
-    Gamma c = Gamma (c + n) / (ascPochhammer ℂ n).eval c := by
-  by_cases hc : ∀ k : ℕ, c ≠ -k
-  · have h := Gamma_add_natCast_eq_ascPochhammer_eval_mul hc n
-    have h0 : Gamma (c + n) ≠ 0 := Gamma_ne_zero (TauCeti.add_natCast_ne_neg_natCast hc n)
-    rw [h] at h0 ⊢
-    rw [mul_div_cancel_left₀ _ (left_ne_zero_of_mul h0)]
-  · push Not at hc
-    obtain ⟨k, rfl⟩ := hc
-    rcases lt_or_ge k n with hkn | hkn
-    · rw [ascPochhammer_eval_neg_natCast_of_lt hkn, div_zero, Gamma_neg_nat_eq_zero]
-    · have h : -(k : ℂ) + n = -((k - n : ℕ) : ℂ) := by
-        push_cast [hkn]
-        ring
-      rw [h, Gamma_neg_nat_eq_zero, Gamma_neg_nat_eq_zero, zero_div]
 
 /-- **DLMF 15.5.2**: `(d/dz)ⁿ F(a, b; c; z) = ((a)ₙ (b)ₙ / (c)ₙ) F(a + n, b + n; c + n; z)` on the
 cut plane. At `c ∈ {0, -1, -2, …}` both sides are `0`. -/

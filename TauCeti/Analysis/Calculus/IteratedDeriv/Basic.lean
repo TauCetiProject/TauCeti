@@ -45,10 +45,8 @@ This file collects general results about `iteratedDeriv`:
   `m + i ≤ n`.
 * `ContDiffOn.differentiableOn_iteratedDeriv`: on an open set, every iterated derivative of order
   `< n` of a `C^n` function is differentiable.
-* `TauCeti.iterate_smul_deriv_smul_eqOn_of_tower`: the same tower principle for the operator
-  `g ↦ (x ↦ x • (d/dx)(x • g(x)))` in place of `d/dx`.
-* `Set.EqOn.iterate_smul_deriv_smul_of_isOpen`: the iterates of that operator respect agreement on
-  an open set.
+* `Set.EqOn.iterate_smul_deriv_smul_of_isOpen`: the iterates of
+  `g ↦ (x ↦ x • (d/dx)(x • g(x)))` respect agreement on an open set.
 * `TauCeti.iterate_smul_deriv_smul_eqOn_pow_smul_iteratedDeriv`: the operator identity
   `(x d/dx x)ⁿ = xⁿ (d/dx)ⁿ xⁿ` on `Cⁿ` functions (DLMF 13.3.29), which converts the derivative
   formulas of the confluent hypergeometric functions stated with `(x d/dx x)ⁿ` into ordinary
@@ -274,25 +272,6 @@ theorem ContDiffOn.differentiableOn_iteratedDeriv {𝕜 E : Type*} [Nontrivially
     DifferentiableOn 𝕜 (iteratedDeriv m f) s :=
   (hf.differentiableOn_iteratedDerivWithin hmn hs.uniqueDiffOn).congr
     fun _ hz ↦ (iteratedDerivWithin_of_isOpen hs hz).symm
-
-/-- In a tower of functions linked on an open set `U` by the operator
-`g ↦ (x ↦ x • (d/dx)(x • g(x)))`, so that it sends each of the first `n` members to the next one
-on `U`, the `n`-th iterate of the operator applied to the zeroth function agrees with the `n`-th
-function on `U`. -/
-theorem TauCeti.iterate_smul_deriv_smul_eqOn_of_tower {𝕜 E : Type*} [NontriviallyNormedField 𝕜]
-    [NormedAddCommGroup E] [NormedSpace 𝕜 E] {F : ℕ → 𝕜 → E} {U : Set 𝕜} (hU : IsOpen U)
-    {n : ℕ} (hF : ∀ k < n, ∀ x ∈ U, x • deriv (fun t ↦ t • F k t) x = F (k + 1) x) :
-    Set.EqOn ((fun g x ↦ x • deriv (fun t ↦ t • g t) x)^[n] (F 0)) (F n) U := by
-  induction n with
-  | zero => exact fun x _ ↦ rfl
-  | succ n ih =>
-    intro x hx
-    have h : (fun t ↦ t • ((fun g x ↦ x • deriv (fun t ↦ t • g t) x)^[n] (F 0)) t) =ᶠ[𝓝 x]
-        fun t ↦ t • F n t :=
-      Filter.eventually_of_mem (hU.mem_nhds hx) fun t ht ↦
-        congrArg (t • ·) (ih (fun k hk ↦ hF k (Nat.lt_succ_of_lt hk)) ht)
-    rw [Function.iterate_succ_apply', h.deriv_eq]
-    exact hF n n.lt_succ_self x hx
 
 /-- The iterates of the operator `g ↦ (x ↦ x • (d/dx)(x • g(x)))` applied to two functions that
 agree on an open set `U` agree on `U`. -/
