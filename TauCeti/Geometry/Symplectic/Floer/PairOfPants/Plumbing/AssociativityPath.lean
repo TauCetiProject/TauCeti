@@ -826,7 +826,7 @@ namespace TauCeti.SmoothTwoForm
 open Floer
 
 variable {E G M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace G]
-  {I : ModelWithCorners ℝ E G} [TopologicalSpace M] [ChartedSpace G M] [IsManifold I ⊤ M]
+  {I : ModelWithCorners ℝ E G} [TopologicalSpace M] [ChartedSpace G M] [IsManifold I (⊤ : ℕ∞) M]
   {H : Fin 3 → ℝ → M → ℝ} {Hout : ℝ → M → ℝ} {f : ℝ}
 
 /-- **The curvature along the associativity path is bounded uniformly.** Let the inputs `a`, `b`,
