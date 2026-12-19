@@ -674,9 +674,3 @@ theorem det_endAlgEquivMatrix {n : ℕ} (hn : Module.finrank R M = n) (f : Modul
 end CommRing
 
 end TauCeti.Algebra
-
-/-- Commuting matrices induce commuting endomorphisms. -/
-theorem Matrix.commute_mulVecLin {R ι : Type*} [CommSemiring R] [Fintype ι]
-    {x y : Matrix ι ι R} (h : Commute x y) :
-    Commute x.mulVecLin y.mulVecLin := by
-  simp only [Commute, SemiconjBy, Module.End.mul_eq_comp, ← Matrix.mulVecLin_mul, h.eq]

@@ -12,10 +12,10 @@ import TauCeti.LinearAlgebra.Matrix.Idempotent.Projection
 /-!
 # Determinants on invariant subspaces
 
-Let `P` project onto a nonzero invariant subspace. Replace the action
-on a complement by the identity. The determinant of the resulting
-matrix is polynomial. On a subspace with a single weight, a contracting
-weight would force the powers of that determinant to approach zero.
+Let a polynomial matrix path `R` start at the identity. Suppose that `R t = a t * s t`,
+the powers of `a t` lie in a compact set, and `s t` commutes with `R t`.
+On a nonzero subspace invariant under `R`, let `s t` act by a positive scalar `r t`.
+Then `eventually_weight_ge_one` gives `1 ≤ r t` for all sufficiently large `t`.
 -/
 
 public section

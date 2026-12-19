@@ -9,7 +9,7 @@ public import TauCeti.LinearAlgebra.Matrix.PolynomialPath.Restriction
 public import TauCeti.LinearAlgebra.Eigenspace.JointEigenvector.Basic
 
 import TauCeti.LinearAlgebra.Eigenspace.DiagonalBasis
-import TauCeti.LinearAlgebra.Matrix.ToLin
+import Mathlib.LinearAlgebra.Matrix.ToLin
 
 /-!
 # Common weights of the positive factors
@@ -44,7 +44,7 @@ theorem eventually_eigenvalue_ge_one
     ∀ᶠ t in atTop, ∀ (r : ℝ) (v : ι → ℝ), v ≠ 0 → (s t).val *ᵥ v = r • v → 1 ≤ r := by
   let f : Ici T → End ℝ (ι → ℝ) := fun t ↦ (s t).val.mulVecLin
   have hcomm : Pairwise fun i j ↦ Commute (f i) (f j) := fun i j _ ↦
-    Matrix.commute_mulVecLin ((hs i i.property j j.property).map (Units.coeHom _))
+    ((hs i i.property j j.property).map (Units.coeHom _)).map Matrix.mulVecModuleEnd
   choose b d hpos hb using fun t : Ici T ↦ hd t t.property
   have hspan (i : Ici T) := End.iSup_eigenspace_eq_top_of_basis (f := f i) (b i)
     (d := d i) (hb i)
@@ -60,7 +60,7 @@ theorem eventually_eigenvalue_ge_one
     · intro t ht v hv
       exact End.mapsTo_iInf_eigenspace_of_comm
         (f := f) (g := (R t).val.mulVecLin)
-        (fun i ↦ Matrix.commute_mulVecLin ((hr i i.property t ht).map (Units.coeHom _))) χ hv
+        (fun i ↦ ((hr i i.property t ht).map (Units.coeHom _)).map Matrix.mulVecModuleEnd) χ hv
     · intro t ht v hv
       rw [hw χ t ht]
       exact End.mem_eigenspace_iff.mp ((Submodule.mem_iInf _).mp hv ⟨t, ht⟩)

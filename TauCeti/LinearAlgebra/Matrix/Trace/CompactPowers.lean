@@ -51,7 +51,8 @@ theorem norm_le_one_of_frequently_pow_mem_isCompact_of_mem_roots_charpoly {z : �
   have ht := hb _ hm
   have heq : (M ^ m).map ((↑) : ℝ → ℂ) *ᵥ v = z ^ m • v := by
     have hm : (M ^ m).map ((↑) : ℝ → ℂ) = M.map ((↑) : ℝ → ℂ) ^ m := by
-      simpa only [RingHom.mapMatrix_apply] using! map_pow Complex.ofRealHom.mapMatrix M m
+      simpa only [RingHom.mapMatrix_apply, funext Complex.ofRealHom_eq_coe] using
+        map_pow Complex.ofRealHom.mapMatrix M m
     rw [hm]
     exact Matrix.pow_mulVec_eq_pow_smul he m
   rw [heq, norm_smul, norm_pow] at ht
@@ -86,12 +87,13 @@ private theorem unipotent_of_trace (ht : M.trace = (Fintype.card ι : ℝ)) :
     simp
   have hinj : Function.Injective (Complex.ofRealHom.mapMatrix (m := ι)) :=
     fun _ _ h ↦ Matrix.map_injective Complex.ofReal_injective
-      (by simpa only [RingHom.mapMatrix_apply] using! h)
+      (by simpa only [RingHom.mapMatrix_apply, funext Complex.ofRealHom_eq_coe] using h)
   refine ⟨Fintype.card ι, hinj ?_⟩
-  rw [map_pow, map_sub, map_one, map_zero, RingHom.mapMatrix_apply]
+  rw [map_pow, map_sub, map_one, map_zero, RingHom.mapMatrix_apply,
+    funext Complex.ofRealHom_eq_coe]
   have h := Matrix.aeval_self_charpoly A
   rw [hp, map_pow, map_sub, aeval_X, map_one] at h
-  simpa only [A] using! h
+  simpa only [A] using h
 
 /-- Compact returns rule out generalized eigenvectors of rank two at one. -/
 theorem sub_one_mul_eq_zero_of_frequently_pow_mem_isCompact_of_sq_mul_eq_zero

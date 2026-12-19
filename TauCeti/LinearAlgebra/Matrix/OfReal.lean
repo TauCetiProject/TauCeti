@@ -95,7 +95,8 @@ variable {l m n : Type*}
 theorem map_ofReal_mul_transpose_map_ofReal_eq_one [Fintype n] [DecidableEq n] {O : Matrix n n ℝ}
     (hO : O ∈ orthogonalGroup n ℝ) : O.map ((↑) : ℝ → ℂ) * (O.map ((↑) : ℝ → ℂ))ᵀ = 1 := by
   rw [← transpose_map]
-  simpa only [map_mul, map_one, RingHom.mapMatrix_apply] using!
+  -- Express scalar extension by the entrywise coercion on both factors.
+  simpa only [map_mul, map_one, RingHom.mapMatrix_apply, funext Complex.ofRealHom_eq_coe] using
     congrArg Complex.ofRealHom.mapMatrix ((mem_orthogonalGroup_iff _ _).1 hO)
 
 /-- An orthogonal real matrix is unitary as a complex matrix. -/
