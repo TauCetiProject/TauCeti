@@ -239,11 +239,19 @@ section Segment
 
 include hr
 
+private theorem mem_normalPairs_iff_dist_lt (p : M × M) :
+    p ∈ NormalPairs[I, M, r] ↔ dist p.1 p.2 < r := by
+  constructor
+  · intro hp
+    have hy := hp.2
+    rw [(hr p.1).image_riemannianExp_ball_eq_ball subset_rfl] at hy
+    simpa only [mem_ball, dist_comm] using hy
+  · exact fun h ↦ ⟨hr p.1, (hr p.1).mem_image_riemannianExp_ball subset_rfl h⟩
+
 /-- The radial geodesic from `x` to `y` on the unit interval, as a continuous function of the
 pair `(x, y)` of points at distance less than `r`. -/
 def geodesicSegmentUnitPath : C({p : M × M // dist p.1 p.2 < r}, C(unitInterval, M)) :=
-  ⟨fun p ↦ normalPairPath ⟨p.val, hr p.val.1,
-      (hr p.val.1).mem_image_riemannianExp_ball subset_rfl p.property⟩,
+  ⟨fun p ↦ normalPairPath ⟨p.val, (mem_normalPairs_iff_dist_lt hr p.val).2 p.property⟩,
     continuous_normalPairPath.comp (continuous_subtypeVal.subtype_mk _)⟩
 
 theorem geodesicSegmentUnitPath_apply (p : {p : M × M // dist p.1 p.2 < r}) (s : unitInterval) :
@@ -290,14 +298,11 @@ theorem geodesicInterpolation_eq_normalInterpolation (p : M × M) :
     geodesicInterpolation hr p = normalInterpolation I r p := by
   by_cases h : dist p.1 p.2 < r
   · have hp : p ∈ NormalPairs[I, M, r] :=
-      ⟨hr p.1, (hr p.1).mem_image_riemannianExp_ball subset_rfl h⟩
+      (mem_normalPairs_iff_dist_lt hr p).2 h
     rw [geodesicInterpolation_of_dist_lt hr p h, normalInterpolation_of_mem hp,
       geodesicSegmentUnitPath_eq_normalPairPath hr ⟨p, h⟩ hp]
-  · have hp : p ∉ NormalPairs[I, M, r] := by
-      intro hp
-      have hy := hp.2
-      rw [(hr p.1).image_riemannianExp_ball_eq_ball subset_rfl] at hy
-      exact h (by simpa only [mem_ball, dist_comm] using hy)
+  · have hp : p ∉ NormalPairs[I, M, r] :=
+      fun hp ↦ h ((mem_normalPairs_iff_dist_lt hr p).1 hp)
     simp only [geodesicInterpolation, h, ↓reduceDIte, normalInterpolation_of_notMem hp]
 
 /-- **The radial geodesics interpolate** between the points at distance less than `r`. -/
@@ -311,15 +316,15 @@ theorem isPathInterpolation_geodesicInterpolation :
   apply_zero p hp := by
     rw [geodesicInterpolation_eq_normalInterpolation]
     exact (isPathInterpolation_normalInterpolation r).apply_zero p
-      ⟨hr p.1, (hr p.1).mem_image_riemannianExp_ball subset_rfl hp⟩
+      ((mem_normalPairs_iff_dist_lt hr p).2 hp)
   apply_one p hp := by
     rw [geodesicInterpolation_eq_normalInterpolation]
     exact (isPathInterpolation_normalInterpolation r).apply_one p
-      ⟨hr p.1, (hr p.1).mem_image_riemannianExp_ball subset_rfl hp⟩
+      ((mem_normalPairs_iff_dist_lt hr p).2 hp)
   apply_diag x hx := by
     rw [geodesicInterpolation_eq_normalInterpolation]
     exact (isPathInterpolation_normalInterpolation r).apply_diag x
-      ⟨hr x, (hr x).mem_image_riemannianExp_ball subset_rfl hx⟩
+      ((mem_normalPairs_iff_dist_lt hr (x, x)).2 hx)
 
 /-- **The geodesic segment** from `x` to `y`, for points at distance less than `r`: the Moore path
 of length `dist x y` running along the radial geodesic `s ↦ exp_x (s • log_x y)` at unit speed,

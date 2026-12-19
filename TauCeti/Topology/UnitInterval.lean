@@ -205,14 +205,6 @@ theorem dist_arcPoint {r i : ℕ} (hi : i < r) (a b : I) :
   congr 2
   ring
 
-/-- Dividing a real number into `⌊x / r⌋₊ + 1` equal parts gives a mesh smaller than `r`. -/
-theorem div_natFloor_div_add_one_lt {x r : ℝ} (hr : 0 < r) :
-    x / (⌊x / r⌋₊ + 1 : ℕ) < r := by
-  have hn : (0 : ℝ) < (⌊x / r⌋₊ + 1 : ℕ) := by positivity
-  exact (div_lt_iff₀ hn).2 (by
-    simpa only [mul_comm, Nat.cast_add, Nat.cast_one] using
-      (div_lt_iff₀ hr).1 (Nat.lt_floor_add_one (x / r)))
-
 section Lipschitz
 
 open scoped NNReal ENNReal BigOperators

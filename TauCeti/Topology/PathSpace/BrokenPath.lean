@@ -8,6 +8,7 @@ module
 public import TauCeti.Topology.UnitInterval
 public import Mathlib.Analysis.Convex.PathConnected
 public import Mathlib.Topology.CompactOpen
+public import Mathlib.Topology.Homotopy.Path
 
 /-!
 # Broken paths and the straightening of arcs
@@ -49,6 +50,8 @@ The Moore path version of the construction is in
   seen from its initial vertex.
 * `TauCeti.straightenArcs ρ r f`: the homotopy from `f` to its broken path.
 * `TauCeti.brokenPath ρ r f`: the broken path through the vertices of `f`.
+* `Path.brokenPath`, `Path.straightenArcsHomotopy`: the same constructions bundled with
+  fixed endpoints.
 
 ## Main results
 
@@ -335,3 +338,47 @@ theorem straightenArcs_mem (hr : 0 < r) {S : Set X}
 end Straighten
 
 end TauCeti
+
+namespace Path
+
+open TauCeti
+
+variable {X : Type*} [TopologicalSpace X] {x y : X}
+  {ρ : X × X → C(I, X)} {U : Set (X × X)} {n : ℕ}
+
+/-- The broken path through the sampled vertices, bundled with its fixed endpoints. -/
+def brokenPath (α : Path x y) (hρ : IsPathInterpolation ρ U) (hn : 0 < n)
+    (hU : ArcsWithin U n α.toContinuousMap) : Path x y where
+  toFun := TauCeti.brokenPath ρ n α.toContinuousMap
+  continuous_toFun := continuous_brokenPath hρ hn hU
+  source' := (straightenArcs_one ρ n α.toContinuousMap 0).symm.trans
+    ((straightenArcs_source hρ hn hU 1).trans α.source)
+  target' := (straightenArcs_one ρ n α.toContinuousMap 1).symm.trans
+    ((straightenArcs_target hρ hn hU 1).trans α.target)
+
+/-- Evaluation of the bundled broken path agrees with the unbundled construction. -/
+theorem brokenPath_apply (α : Path x y) (hρ : IsPathInterpolation ρ U) (hn : 0 < n)
+    (hU : ArcsWithin U n α.toContinuousMap) (s : I) :
+    α.brokenPath hρ hn hU s = TauCeti.brokenPath ρ n α.toContinuousMap s := (rfl)
+
+/-- Straightening the arcs gives a homotopy to the broken path, fixing both endpoints. -/
+def straightenArcsHomotopy (α : Path x y) (hρ : IsPathInterpolation ρ U) (hn : 0 < n)
+    (hU : ArcsWithin U n α.toContinuousMap) : α.Homotopy (α.brokenPath hρ hn hU) where
+  toFun p := straightenArcs ρ n α.toContinuousMap p.1 p.2
+  continuous_toFun := (continuous_straightenArcs (Y := Unit) hρ hn
+    (F := fun _ ↦ α.toContinuousMap) continuous_const (fun _ ↦ hU)).comp
+      (by fun_prop : Continuous fun p : I × I ↦ ((), p))
+  map_zero_left := straightenArcs_zero hρ hn hU
+  map_one_left := straightenArcs_one ρ n α.toContinuousMap
+  prop' t s hs := by
+    rcases hs with rfl | rfl
+    · exact straightenArcs_source hρ hn hU t
+    · exact straightenArcs_target hρ hn hU t
+
+/-- Evaluation of the bundled straightening homotopy. -/
+theorem straightenArcsHomotopy_apply (α : Path x y) (hρ : IsPathInterpolation ρ U)
+    (hn : 0 < n) (hU : ArcsWithin U n α.toContinuousMap) (t s : I) :
+    α.straightenArcsHomotopy hρ hn hU (t, s) =
+      straightenArcs ρ n α.toContinuousMap t s := (rfl)
+
+end Path
