@@ -167,11 +167,6 @@ theorem ComplexCoefficientTailCertificate.forall_exists_intCast_eq {ι : Type*}
   · obtain ⟨a, ha⟩ := s.prefix_exists_natCast i n (le_of_not_gt hl) hc
     exact ⟨(a : ℤ), by simpa using ha⟩
   exact s.tail_exists_intCast i n (lt_of_not_ge hc)
-/-- Every coefficient of `c` has nonnegative real part. -/
-theorem ComplexCoefficientTailCertificate.forall_re_nonneg {ι : Type*}
-    {c : ι → ℤ → ℂ} (s : ComplexCoefficientTailCertificate c) :
-    ∀ i n, 0 ≤ (c i n).re :=
-  s.toComplexCoefficientSignCertificate.forall_re_nonneg
 /-- Every coefficient of `c` is the cast of a natural number. -/
 theorem ComplexCoefficientTailCertificate.forall_exists_natCast_eq {ι : Type*}
     {c : ι → ℤ → ℂ} (s : ComplexCoefficientTailCertificate c) :
@@ -252,21 +247,10 @@ variable {ι κ : Type*} (c : ι → ℤ → ℂ) (lower cutoff : ι → ℤ)
       rfl
 variable {ι : Type*} {c d : ι → ℤ → ℂ}
   (s : ComplexCoefficientTailCertificate c) (h : ∀ i n, d i n = c i n)
-/-- Equality transport preserves the lower data. -/
-@[simp] theorem transport_lower : (s.transport h).lower = s.lower := by
-  rfl
-/-- Equality transport preserves the cutoff data. -/
-@[simp] theorem transport_cutoff : (s.transport h).cutoff = s.cutoff := by
-  rfl
-/-- Equality transport preserves the dependent main data on the tail. -/
-@[simp] theorem transport_main (i : ι) (n : ℤ) (hn : s.cutoff i < n) :
-    (s.transport h).main i n (by simpa only [transport_cutoff] using hn) =
-      s.main i n hn := by
-  rfl
-/-- Equality transport preserves the dependent error data on the tail. -/
-@[simp] theorem transport_error (i : ι) (n : ℤ) (hn : s.cutoff i < n) :
-    (s.transport h).error i n (by simpa only [transport_cutoff] using hn) =
-      s.error i n hn := by
+/-- Integral equality transport shares exactly the general sign transport. -/
+@[simp] theorem transport_toComplexCoefficientSignCertificate :
+    (s.transport h).toComplexCoefficientSignCertificate =
+      s.toComplexCoefficientSignCertificate.transport h := by
   rfl
 end ComplexCoefficientTailCertificate
 
