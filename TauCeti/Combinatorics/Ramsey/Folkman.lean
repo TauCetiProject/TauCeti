@@ -8,6 +8,8 @@ module
 public import TauCeti.Combinatorics.Ramsey.Deuber
 public import TauCeti.Combinatorics.VanDerWaerden
 
+import TauCeti.Algebra.BigOperators.Fin.StrictMono
+
 import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Algebra.BigOperators.Group.Finset.Piecewise
 import Mathlib.Algebra.BigOperators.Ring.Finset
@@ -41,7 +43,8 @@ hence distinct.
 * `TauCeti.isFolkmanBound_iff_folkmanNumber_le`, `TauCeti.folkmanNumber_le_mpcNumber`.
 * `TauCeti.exists_injective_finsetProd_mono`: the product form, with powers of `2`.
 * Checks: `TauCeti.folkmanNumber_one`, `TauCeti.folkmanNumber_two_fin_one`,
-  `TauCeti.mpcRowMonoNumber_two_one_one_fin_two_le`, `TauCeti.eq_two_of_one_lt_of_prod_le`.
+  `TauCeti.mpcRowMonoNumber_two_one_one_fin_two_le`,
+  `TauCeti.eq_two_of_one_lt_of_prod_le_two_pow_folkmanNumber_one`.
 
 ## References
 
@@ -88,15 +91,10 @@ theorem IsFolkmanBound.mono {M : ℕ} (h : IsFolkmanBound m κ n) (hnM : n ≤ M
   exact ⟨x, hx, hpos, hsum.trans hnM, hχ⟩
 
 /-- If some Folkman bound exists, the Folkman number is itself a Folkman bound. -/
-theorem IsFolkmanBound.folkmanNumber (h : IsFolkmanBound m κ n) :
+theorem IsFolkmanBound.isFolkmanBound_folkmanNumber (h : IsFolkmanBound m κ n) :
     IsFolkmanBound m κ (folkmanNumber m κ) := by
   rw [folkmanNumber_eq_sInf]
   exact Nat.sInf_mem (s := {n | IsFolkmanBound m κ n}) ⟨n, h⟩
-
-/-- Superincreasing families of naturals are strictly decreasing. -/
-private theorem strictAnti_of_sum_Ioi_lt {x : Fin m → ℕ} (hx : ∀ i, ∑ j ∈ Ioi i, x j < x i) :
-    StrictAnti x := fun i _ hij ↦
-  (single_le_sum (fun _ _ ↦ Nat.zero_le _) (mem_Ioi.2 hij)).trans_lt (hx i)
 
 /-- The generators of an `(m, 1, 1)`-set inside `[1, n]` are the casts of superincreasing positive
 integers with total at most `n`. -/
@@ -147,7 +145,7 @@ theorem IsMPCRowMonoBound.exists_superincreasing (h : IsMPCRowMonoBound m 1 1 κ
 /-- An `(m, 1, 1)` bound is a Folkman bound. -/
 theorem IsMPCBound.isFolkmanBound (h : IsMPCBound m 1 1 κ n) : IsFolkmanBound m κ n := fun χ ↦ by
   obtain ⟨x, hpos, hsup, hsum, hχ⟩ := h.exists_superincreasing χ
-  exact ⟨x, (strictAnti_of_sum_Ioi_lt hsup).injective, hpos, hsum, hχ⟩
+  exact ⟨x, (Fin.strictAnti_of_sum_Ioi_lt hsup).injective, hpos, hsum, hχ⟩
 
 /-- **Folkman's theorem, strong form**: every finite colouring has superincreasing positive
 `x : Fin m → ℕ` with `∑ i, x i ≤ mpcNumber m 1 1 κ` all of whose nonempty subset sums have one
@@ -177,7 +175,8 @@ exactly the naturals at least the Folkman number. -/
 theorem isFolkmanBound_iff_folkmanNumber_le [Finite κ] (m n : ℕ) :
     IsFolkmanBound m κ n ↔ folkmanNumber m κ ≤ n := by
   refine ⟨IsFolkmanBound.folkmanNumber_le, fun h ↦ ?_⟩
-  exact ((isMPCBound_iff_mpcNumber_le le_rfl).2 le_rfl).isFolkmanBound.folkmanNumber.mono h
+  exact ((isMPCBound_iff_mpcNumber_le le_rfl).2
+    le_rfl).isFolkmanBound.isFolkmanBound_folkmanNumber.mono h
 
 /-- **Finite products**: every finite colouring has distinct powers of `2`, each greater than `1`,
 with product at most `2 ^ folkmanNumber m κ`, all of whose nonempty subset products have one
@@ -196,7 +195,7 @@ theorem exists_injective_finsetProd_mono [Finite κ] (m : ℕ) (χ : ℕ → κ)
   · simp only [prod_pow_eq_pow_sum]
     exact hχ I J hI hJ
 
-/-- No Folkman bound for `m ≥ 1` is below `1`: the generators are positive. -/
+/-- For nonempty `κ`, no Folkman bound for `m ≥ 1` is below `1`: the generators are positive. -/
 theorem IsFolkmanBound.one_le [Nonempty κ] (h : IsFolkmanBound (m + 1) κ n) : 1 ≤ n := by
   obtain ⟨x, -, hpos, hsum, -⟩ := h fun _ ↦ Classical.arbitrary κ
   exact (hpos 0).trans_le ((single_le_sum (fun _ _ ↦ Nat.zero_le _) (mem_univ 0)).trans hsum)
@@ -206,7 +205,8 @@ theorem IsFolkmanBound.one_le [Nonempty κ] (h : IsFolkmanBound (m + 1) κ n) : 
 theorem folkmanNumber_one [Nonempty κ] : folkmanNumber 1 κ = 1 := by
   have hb : IsFolkmanBound 1 κ 1 := fun χ ↦ ⟨fun _ ↦ 1, fun _ _ _ ↦ Subsingleton.elim _ _,
     fun _ ↦ one_pos, by simp, fun I J hI hJ ↦ by rw [hI.eq_univ, hJ.eq_univ]⟩
-  exact le_antisymm hb.folkmanNumber_le (IsFolkmanBound.one_le (m := 0) hb.folkmanNumber)
+  exact le_antisymm hb.folkmanNumber_le
+    (IsFolkmanBound.one_le (m := 0) hb.isFolkmanBound_folkmanNumber)
 
 /-- Check: with one colour and `m = 2`, the Folkman number is `3`, attained by the generators
 `2, 1`. -/
@@ -215,7 +215,7 @@ theorem folkmanNumber_two_fin_one : folkmanNumber 2 (Fin 1) = 3 := by
     ⟨![2, 1], by decide, by decide, by simp [Fin.sum_univ_two], fun _ _ _ _ ↦ Subsingleton.elim _ _⟩
   refine le_antisymm hb.folkmanNumber_le ?_
   -- Two distinct positive integers have sum at least `3`.
-  obtain ⟨x, hinj, hpos, hsum, -⟩ := hb.folkmanNumber fun _ ↦ 0
+  obtain ⟨x, hinj, hpos, hsum, -⟩ := hb.isFolkmanBound_folkmanNumber fun _ ↦ 0
   have h01 : x 0 ≠ x 1 := fun h ↦ absurd (hinj h) (by decide)
   rw [Fin.sum_univ_two] at hsum
   have := hpos 0
