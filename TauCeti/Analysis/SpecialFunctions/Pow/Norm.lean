@@ -265,17 +265,45 @@ theorem prod_norm_sub_two_mul_natCast_le (z : ℂ) (k : ℕ) :
     _ ≤ ‖z‖ + ‖(2 : ℂ) * (j : ℕ)‖ := norm_sub_le _ _
     _ = _ := by simp
 
+/-- The coefficient bound `TauCeti.prod_norm_sub_two_mul_natCast_le` with the order replaced
+by any upper bound `d`; this is the form used when the order is the size of a subset of a
+`d`-element set. -/
+theorem prod_norm_sub_two_mul_natCast_le_of_le (z : ℂ) {k d : ℕ} (hkd : k ≤ d) :
+    (∏ j : Fin k, ‖z - 2 * (j : ℕ)‖) ≤ (‖z‖ + d - 1) ^ k := by
+  refine (prod_norm_sub_two_mul_natCast_le z k).trans ?_
+  rcases Nat.eq_zero_or_pos k with rfl | hk
+  · simp
+  have hk1 : (1 : ℝ) ≤ k := by exact_mod_cast hk
+  have hkd' : (k : ℝ) ≤ d := by exact_mod_cast hkd
+  gcongr
+  linarith [norm_nonneg z]
+
+/-- The coefficient bounds `TauCeti.prod_norm_sub_two_mul_natCast_le`, summed over all subsets
+of a finite type of size `d`, are at most `(‖z‖ + d) ^ d`. -/
+theorem sum_prod_range_norm_sub_two_mul_le {ι : Type*} [Fintype ι] (z : ℂ) :
+    ∑ A : Finset ι, ∏ k ∈ Finset.range A.card, ‖z - 2 * k‖ ≤
+      (‖z‖ + Fintype.card ι) ^ Fintype.card ι := by
+  classical
+  calc ∑ A : Finset ι, ∏ k ∈ Finset.range A.card, ‖z - 2 * k‖
+      ≤ ∑ A : Finset ι, (‖z‖ + Fintype.card ι - 1) ^ A.card := by
+        gcongr with A
+        rw [← Fin.prod_univ_eq_prod_range (fun k : ℕ ↦ ‖z - 2 * k‖)]
+        exact prod_norm_sub_two_mul_natCast_le_of_le z A.card_le_univ
+    _ = (‖z‖ + Fintype.card ι) ^ Fintype.card ι := by
+        simpa using Finset.sum_pow_mul_eq_add_pow (‖z‖ + Fintype.card ι - 1) (1 : ℝ)
+          (Finset.univ : Finset ι)
+
 /-- A polynomial bound for each orthogonal mixed derivative of a homogeneous imaginary
-power. Summing this bound over coordinate subsets gives the dimension-dependent Mihlin
-constant. -/
-theorem norm_pow_mul_norm_iteratedFDeriv_normCpow_mul_I_apply_le_pow (s : ℝ) {k : ℕ}
-    (v : Fin k → E) (hv : Pairwise fun i j ↦ ⟪v i, v j⟫ = 0)
+power, for any order `k ≤ d`. Summing this bound over coordinate subsets gives the
+dimension-dependent Mihlin constant. -/
+theorem norm_pow_mul_norm_iteratedFDeriv_normCpow_mul_I_apply_le_pow (s : ℝ) {k d : ℕ}
+    (hkd : k ≤ d) (v : Fin k → E) (hv : Pairwise fun i j ↦ ⟪v i, v j⟫ = 0)
     {x : E} (hx : x ≠ 0) :
     ‖x‖ ^ k * ‖iteratedFDeriv ℝ k (normCpow (s * I) : E → ℂ) x v‖ ≤
-      (|s| + k - 1) ^ k * ∏ j, ‖v j‖ := by
-  have hb : (∏ j : Fin k, ‖(s : ℂ) * I - 2 * (j : ℕ)‖) ≤ (|s| + k - 1) ^ k := by
+      (|s| + d - 1) ^ k * ∏ j, ‖v j‖ := by
+  have hb : (∏ j : Fin k, ‖(s : ℂ) * I - 2 * (j : ℕ)‖) ≤ (|s| + d - 1) ^ k := by
     simpa only [norm_mul, norm_real, norm_I, mul_one, Real.norm_eq_abs] using
-      prod_norm_sub_two_mul_natCast_le ((s : ℂ) * I) k
+      prod_norm_sub_two_mul_natCast_le_of_le ((s : ℂ) * I) hkd
   exact (norm_pow_mul_norm_iteratedFDeriv_normCpow_mul_I_apply_le s v hv hx).trans
     (mul_le_mul_of_nonneg_right hb (by positivity))
 
@@ -289,22 +317,12 @@ theorem norm_pow_mul_norm_iteratedFDeriv_normCpow_mul_I_apply_comp_le
   have hv : Pairwise fun i j : Fin k ↦ ⟪e (f i), e (f j)⟫ = 0 :=
     fun i j hij ↦ he.inner_eq_zero (fun h ↦ hij (hf h))
   have h := norm_pow_mul_norm_iteratedFDeriv_normCpow_mul_I_apply_le_pow s
-    (e ∘ f) hv hx
-  simp only [Function.comp_apply, he.norm_eq_one, Finset.prod_const_one, mul_one] at h
-  refine h.trans ?_
-  by_cases hk : k = 0
-  · simp [hk]
-  apply pow_le_pow_left₀
-  · have hpos : (1 : ℝ) ≤ k := by exact_mod_cast Nat.one_le_iff_ne_zero.mpr hk
-    linarith [abs_nonneg s]
-  · have hcard : (k : ℝ) ≤ Fintype.card ι := by
-      exact_mod_cast (Fintype.card_fin k ▸ Fintype.card_le_of_injective f hf)
-    linarith
+    (Fintype.card_fin k ▸ Fintype.card_le_of_injective f hf) (e ∘ f) hv hx
+  simpa only [Function.comp_apply, he.norm_eq_one, Finset.prod_const_one, mul_one] using h
 
 /-- The sum of the homogeneous mixed-derivative bounds over a finite orthonormal family
 is at most `(|s| + d)^d`, where `d` is the size of that family. Each subset is enumerated
-by `Finset.equivFin`; each summand is bounded for any injective coordinate enumeration.
-The empty subset contributes the modulus of the symbol itself. -/
+by `Finset.equivFin`. The empty subset contributes the modulus of the symbol itself. -/
 theorem sum_norm_pow_mul_norm_iteratedFDeriv_normCpow_mul_I_apply_le
     {ι : Type*} [Fintype ι]
     (s : ℝ) (e : ι → E) (he : Orthonormal ℝ e) {x : E} (hx : x ≠ 0) :
@@ -316,17 +334,15 @@ theorem sum_norm_pow_mul_norm_iteratedFDeriv_normCpow_mul_I_apply_le
   have hb (A : Finset ι) : ‖x‖ ^ A.card *
       ‖iteratedFDeriv ℝ A.card (normCpow (s * I) : E → ℂ) x
         (fun j ↦ e (A.equivFin.symm j))‖ ≤
-      (|s| + Fintype.card ι - 1) ^ A.card :=
-    norm_pow_mul_norm_iteratedFDeriv_normCpow_mul_I_apply_comp_le s e he
-      (fun j ↦ (A.equivFin.symm j : ι))
-      (Subtype.val_injective.comp A.equivFin.symm.injective) hx
-  calc
-    _ ≤ ∑ A : Finset ι, (|s| + Fintype.card ι - 1) ^ A.card :=
-      Finset.sum_le_sum fun A _ ↦ hb A
-    _ = (|s| + Fintype.card ι - 1 + 1) ^ Fintype.card ι := by
-      simpa using Finset.sum_pow_mul_eq_add_pow (|s| + Fintype.card ι - 1) (1 : ℝ)
-        (Finset.univ : Finset ι)
-    _ = _ := by ring
+      ∏ k ∈ Finset.range A.card, ‖(s : ℂ) * I - 2 * k‖ := by
+    have hv : Pairwise fun i j : Fin A.card ↦
+        ⟪e (A.equivFin.symm i), e (A.equivFin.symm j)⟫ = 0 := fun i j hij ↦
+      he.inner_eq_zero fun h ↦ hij (A.equivFin.symm.injective (Subtype.val_injective h))
+    have h := norm_pow_mul_norm_iteratedFDeriv_normCpow_mul_I_apply_le s _ hv hx
+    simp only [he.norm_eq_one, Finset.prod_const_one, mul_one] at h
+    rwa [Fin.prod_univ_eq_prod_range (fun k : ℕ ↦ ‖(s : ℂ) * I - 2 * k‖)] at h
+  refine (Finset.sum_le_sum fun A _ ↦ hb A).trans ?_
+  simpa using sum_prod_range_norm_sub_two_mul_le (ι := ι) ((s : ℂ) * I)
 
 /-- Euler's homogeneity identity for a complex norm power. -/
 theorem fderiv_normCpow_apply_self (z : ℂ) {x : E} (hx : x ≠ 0) :

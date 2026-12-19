@@ -26,6 +26,8 @@ with every family of maps between the fibres of two families (`TauCeti.apply_fib
 ## Main results
 
 * `TauCeti.mk_fiberCast`: `TauCeti.fiberCast` does not move points of the total space.
+* `TauCeti.fiberCast_apply`: `TauCeti.fiberCast` acts on a vector by transport along the
+  equality.
 -/
 
 public section
@@ -48,6 +50,11 @@ def fiberCast {a b : X} (h : a = b) : E a ≃L[R] E b :=
 @[simp]
 theorem mk_fiberCast {F : Type*} {a b : X} (h : a = b) (w : E a) :
     TotalSpace.mk' F b (fiberCast (R := R) h w) = TotalSpace.mk' F a w := by
+  subst h
+  rfl
+
+/-- `TauCeti.fiberCast` acts on a vector by transport along the equality of base points. -/
+theorem fiberCast_apply {a b : X} (h : a = b) (v : E a) : fiberCast (R := R) h v = h ▸ v := by
   subst h
   rfl
 

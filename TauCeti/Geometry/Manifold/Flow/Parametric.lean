@@ -74,6 +74,7 @@ orbits of bounded period in a compact window is an open condition on the vector 
 * `ContMDiff.apply_param`: the fields of a `C^n` family are `C^n`.
 * `ContMDiff.add_clm_apply_param`: a field perturbed by a linear family of fields, indexed by a
   finite-dimensional space, is a `C^n` family.
+* `ContMDiff.add_sum_param`: a field plus a finite sum of `C^n` families is a `C^n` family.
 * `ContMDiff.add_smul_param`: the fields `v + a • w`, `a ∈ ℝ`, form a `C^n` family.
 * `TauCeti.exists_pos_eventually_period_le_of_isCompact_param`: positive return times near a compact
   set where one field does not vanish have a uniform positive lower
@@ -232,6 +233,33 @@ theorem _root_.ContMDiff.add_clm_apply_param [IsManifold I 1 M] {n : ℕ∞ω} {
   -- It remains to expand `w` in the basis: `W z.2 z.1 = W z.2 (∑ i, b.repr z.1 i • b i)`.
   congr 2
   conv_lhs => rw [← b.sum_repr z.1]
+
+/-- **A field plus a finite sum of smooth families is a smooth family.** If `v` is a `C^n` vector
+field and the `w i`, `i ∈ s`, are jointly `C^n` families of vector fields indexed by `N`, then the
+fields `v + ∑ i ∈ s, w i a` form a jointly `C^n` family indexed by `N`. -/
+theorem _root_.ContMDiff.add_sum_param [IsManifold I 1 M] {n : ℕ∞ω} {ι : Type*} {s : Finset ι}
+    {v : (x : M) → TangentSpace I x} {w : ι → N → (x : M) → TangentSpace I x}
+    (hv : ContMDiff I I.tangent n (fun x ↦ (⟨x, v x⟩ : TangentBundle I M)))
+    (hw : ∀ i ∈ s, ContMDiff (J.prod I) I.tangent n
+      (fun z : N × M ↦ (⟨z.2, w i z.1 z.2⟩ : TangentBundle I M))) :
+    ContMDiff (J.prod I) I.tangent n
+      (fun z : N × M ↦ (⟨z.2, v z.2 + ∑ i ∈ s, w i z.1 z.2⟩ : TangentBundle I M)) := by
+  intro z₀
+  rw [Bundle.contMDiffAt_totalSpace_iff]
+  refine ⟨contMDiffAt_snd, ?_⟩
+  set e := trivializationAt E (TangentSpace I) z₀.2
+  have hv' : ContMDiffAt I 𝓘(ℝ, E) n (fun x ↦ (e ⟨x, v x⟩).2) z₀.2 :=
+    (Bundle.contMDiffAt_section_iff z₀.2).1 (hv z₀.2)
+  have hw' (i : ι) (hi : i ∈ s) :
+      ContMDiffAt (J.prod I) 𝓘(ℝ, E) n (fun z : N × M ↦ (e ⟨z.2, w i z.1 z.2⟩).2) z₀ :=
+    (Bundle.contMDiffAt_totalSpace_iff.1 (hw i hi z₀)).2
+  -- Read in a trivialization of the tangent bundle, the family is the sum of the readings of its
+  -- terms.
+  refine ((hv'.comp z₀ contMDiffAt_snd).add (contMDiffAt_finsetSum hw')).congr_of_eventuallyEq ?_
+  filter_upwards [continuous_snd.continuousAt.preimage_mem_nhds
+    (e.open_baseSet.mem_nhds (FiberBundle.mem_baseSet_trivializationAt' z₀.2))] with z hz
+  simp only [Pi.add_apply, comp_apply, ← e.continuousLinearMapAt_apply_of_mem (R := ℝ) hz,
+    map_add, map_sum]
 
 /-- **The line of fields through a field in the direction of another is a smooth family.** If `v`
 and `w` are `C^n` vector fields, then the fields `v + a • w`, `a ∈ ℝ`, form a jointly `C^n` family
