@@ -26,11 +26,11 @@ public section
 namespace Submodule
 
 variable {F R : Type*} [DivisionRing F] [AddCommGroup R] [Module F R] {ι : Type*}
-  {K : ι → Submodule F R} {E : Submodule F R}
+  {K : ι → Submodule F R}
 
 /-- For a cover with the pairwise intersection property below, one member
 of the cover contains any specified finite list of vectors. -/
-theorem exists_forall_list_mem_of_forall_exists_mem
+theorem exists_forall_list_mem_of_forall_exists_mem (E : Submodule F R)
     (hK : ∀ f : F → ι, ∃ i : F, ∀ v : R, (∀ j : F, j ≠ i →
       v ∈ K (f i) ⊔ K (f j)) → v ∈ K (f i))
     (hc : ∀ v ∈ E, ∃ i, v ∈ K i) (l : List R) (hl : ∀ v ∈ l, v ∈ E) :
@@ -44,7 +44,7 @@ theorem exists_forall_list_mem_of_forall_exists_mem
     simp only [List.forall_mem_cons] at hl ⊢
     have h (t : F) : ∃ i, v + t • w ∈ K i ∧ ∀ x ∈ l, x ∈ K i := by
       simpa only [List.forall_mem_cons] using
-        exists_forall_list_mem_of_forall_exists_mem hK hc ((v + t • w) :: l) (by
+        exists_forall_list_mem_of_forall_exists_mem E hK hc ((v + t • w) :: l) (by
           rw [List.forall_mem_cons]
           exact ⟨E.add_mem hl.1 (E.smul_mem t hl.2.1), hl.2.2⟩)
     choose f hf using h
@@ -77,7 +77,7 @@ theorem exists_direction_forall_le
   have hsub : ∀ v ∈ s, v ∈ E := by
     rw [← hs]
     exact fun v hv ↦ Submodule.subset_span hv
-  obtain ⟨i, hi⟩ := exists_forall_list_mem_of_forall_exists_mem (K := J)
+  obtain ⟨i, hi⟩ := E.exists_forall_list_mem_of_forall_exists_mem (K := J)
     (fun f ↦ hK fun t ↦ (f t).val) hc s.toList (by simpa only [Finset.mem_toList] using hsub)
   apply i.property
   rw [← hs, Submodule.span_le]

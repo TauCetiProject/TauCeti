@@ -26,21 +26,37 @@ gives `μ (g • s ∩ E) = μ (s ∩ (g • ·) ⁻¹' E)`, and `g ↦ (g • �
 measure in the same measure when `g` lies in the closure of the a.e. stabilizer, and σ-finiteness
 then makes them a.e. equal (`TauCeti.ae_eq_of_forall_measure_inter_eq`).
 
+Write `N A` for the normal core of the a.e. stabilizer of `A`. For an invariant measure and
+arbitrary sets `A` and `B`, each element of `N A ⊔ N B` moves `A` by at most `2 * μ (A ∆ B)`
+in the measure of the symmetric difference. The estimate extends to the closure of the join
+for a continuous action of a topological group on an R₁ space with a locally finite Borel
+measure that is inner regular on sets of finite measure. Here `A` must be null measurable with
+`μ A < ∞`. No measurability assumption on `B` or σ-finiteness of `μ` is needed.
+
+If `μ` is also separable, an uncountable family of null measurable events of finite measure
+has a member `A i` that is a limit in measure of events with other indices. The estimate shows
+that the intersection of the closed joins of `N (A i)` with all the other cores equals
+`N (A i)`. The flow selection argument uses this intersection property on tangent spaces to
+choose one direction that tests invariance of events under the group.
+
 ## Main results
 
-* `TauCeti.measure_smul_inter_eq_of_mem_closure_aestabilizer`: an element of the closure of the
-  a.e. stabilizer of `s` moves `s` without changing its intersections with sets of finite measure.
-* `TauCeti.isClosed_aestabilizer`, `TauCeti.isClosed_addAestabilizer`: the a.e. stabilizer of a
-  null measurable set is closed.
-* `TauCeti.exists_forall_mem_normalCore_of_mem_topologicalClosure_sup` detects membership in
-  one normal core from membership in its closed joins with the other cores in the family.
-
-The corresponding additive results use the same estimates.
-
-* `TauCeti.neg_mem_addAestabilizer_iff`
-* `TauCeti.measure_symmDiff_preimage_le_of_mem_sup_addNormalCore`
-* `TauCeti.measure_symmDiff_preimage_le_of_mem_topologicalClosure_sup_addNormalCore`
-* `TauCeti.exists_forall_mem_addNormalCore_of_mem_topologicalClosure_sup`
+* `TauCeti.measure_smul_inter_eq_of_mem_closure_aestabilizer` and
+  `TauCeti.measure_vadd_inter_eq_of_mem_closure_aestabilizer` preserve measures of intersections
+  with sets of finite measure for elements of the closure of the a.e. stabilizer.
+* `TauCeti.isClosed_aestabilizer` and `TauCeti.isClosed_addAestabilizer` give closedness of
+  the a.e. stabilizer of a null measurable set.
+* `TauCeti.inv_mem_aestabilizer_iff` and `TauCeti.neg_mem_addAestabilizer_iff` characterize
+  membership of an inverse or a negative by almost everywhere equality of preimages.
+* `TauCeti.measure_symmDiff_preimage_le_of_mem_sup_normalCore` and
+  `TauCeti.measure_symmDiff_preimage_le_of_mem_sup_addNormalCore` bound the change in `A`
+  for elements of the join of two normal cores.
+* `TauCeti.measure_symmDiff_preimage_le_of_mem_topologicalClosure_sup_normalCore` and
+  `TauCeti.measure_symmDiff_preimage_le_of_mem_topologicalClosure_sup_addNormalCore` extend
+  the bound to the closure of the join.
+* `TauCeti.exists_forall_mem_normalCore_of_mem_topologicalClosure_sup` and
+  `TauCeti.exists_forall_mem_addNormalCore_of_mem_topologicalClosure_sup` detect membership
+  in one normal core from membership in its closed joins with the other cores in the family.
 -/
 
 public section
@@ -135,21 +151,20 @@ theorem inv_mem_aestabilizer_iff {g : G} {A : Set X} :
     g⁻¹ ∈ aestabilizer G μ A ↔ (g • ·) ⁻¹' A =ᵐ[μ] A := by
   rw [mem_aestabilizer, preimage_smul]
 
-/-- An element of the join of two normal cores moves the first set by at most twice the
-measure of the symmetric difference. -/
+/-- For arbitrary sets `A` and `B`, each element of the join of the normal cores of their
+a.e. stabilizers moves `A` by at most `2 * μ (A ∆ B)` in symmetric difference. -/
 @[to_additive measure_symmDiff_preimage_le_of_mem_sup_addNormalCore
-  /-- An element of the join of two additive normal cores moves the first set by at most
-  twice the measure of the symmetric difference. -/]
-theorem measure_symmDiff_preimage_le_of_mem_sup_normalCore [MeasurableConstSMul G X]
-    {A B : Set X}
-    (hA : NullMeasurableSet A μ) (hB : NullMeasurableSet B μ) {g : G}
+  /-- For arbitrary sets `A` and `B`, each element of the join of the normal cores of their
+  additive a.e. stabilizers moves `A` by at most `2 * μ (A ∆ B)` in symmetric difference. -/]
+theorem measure_symmDiff_preimage_le_of_mem_sup_normalCore {A B : Set X} {g : G}
     (hg : g ∈ (aestabilizer G μ A).normalCore ⊔ (aestabilizer G μ B).normalCore) :
     μ (((g • ·) ⁻¹' A) ∆ A) ≤ μ (A ∆ B) + μ (A ∆ B) := by
   obtain ⟨a, ha, b, hb, rfl⟩ := Subgroup.mem_sup_of_normal_left.mp hg
   have hpre {x : G} {S : Set X} (hx : x ∈ (aestabilizer G μ S).normalCore) :
       (x • ·) ⁻¹' S =ᵐ[μ] S :=
     inv_mem_aestabilizer_iff.mp (Subgroup.inv_mem _ (Subgroup.normalCore_le _ hx))
-  have h := (measurePreserving_smul b μ).quasiMeasurePreserving.preimage_ae_eq (hpre ha)
+  have h : (b • ·) ⁻¹' ((a • ·) ⁻¹' A) =ᵐ[μ] (b • ·) ⁻¹' A :=
+    tendsto_smul_ae μ b (hpre ha)
   have he : ((a * b) • ·) ⁻¹' A = (b • ·) ⁻¹' ((a • ·) ⁻¹' A) := by
     ext x
     simp only [mem_preimage, mul_smul]
@@ -157,19 +172,21 @@ theorem measure_symmDiff_preimage_le_of_mem_sup_normalCore [MeasurableConstSMul 
   refine (measure_symmDiff_le _ B _).trans (add_le_add ?_ ?_)
   · rw [measure_congr (ae_eq_set_symmDiff (s := (b • ·) ⁻¹' A) .rfl (hpre hb).symm),
       ← preimage_symmDiff]
-    exact (measurePreserving_smul b μ).measure_preimage (hA.symmDiff hB) |>.le
+    exact (measure_preimage_smul μ b _).le
   · rw [symmDiff_comm]
 
 variable [TopologicalSpace G] [IsTopologicalGroup G] [TopologicalSpace X] [R1Space X]
   [BorelSpace X] [ContinuousSMul G X] [μ.InnerRegularCompactLTTop] [IsLocallyFiniteMeasure μ]
 
-/-- The same estimate holds on the closure of the join if the first set has finite measure. -/
+/-- Let `A` be null measurable with `μ A < ∞` and let `B` be any set. Each element of the
+closure of the join of the normal cores of their a.e. stabilizers moves `A` by at most
+`2 * μ (A ∆ B)` in symmetric difference. -/
 @[to_additive measure_symmDiff_preimage_le_of_mem_topologicalClosure_sup_addNormalCore
-  /-- The same bound holds on the closure of the join of two additive normal cores if the
-  first set has finite measure. -/]
+  /-- Let `A` be null measurable with `μ A < ∞` and let `B` be any set. Each element of the
+  closure of the join of the normal cores of their additive a.e. stabilizers moves `A`
+  by at most `2 * μ (A ∆ B)` in symmetric difference. -/]
 theorem measure_symmDiff_preimage_le_of_mem_topologicalClosure_sup_normalCore
-    {A B : Set X} (hfin : μ A ≠ ∞)
-    (hA : NullMeasurableSet A μ) (hB : NullMeasurableSet B μ) {g : G}
+    {A B : Set X} (hfin : μ A ≠ ∞) (hA : NullMeasurableSet A μ) {g : G}
     (hg : g ∈ ((aestabilizer G μ A).normalCore ⊔
       (aestabilizer G μ B).normalCore).topologicalClosure) :
     μ (((g • ·) ⁻¹' A) ∆ A) ≤ μ (A ∆ B) + μ (A ∆ B) := by
@@ -186,7 +203,7 @@ theorem measure_symmDiff_preimage_le_of_mem_topologicalClosure_sup_normalCore
   filter_upwards [self_mem_nhdsWithin] with b hb
   refine (measure_symmDiff_le _ ((b • ·) ⁻¹' A) _).trans ?_
   rw [symmDiff_comm _ ((b • ·) ⁻¹' A)]
-  exact add_le_add le_rfl (measure_symmDiff_preimage_le_of_mem_sup_normalCore hA hB hb)
+  exact add_le_add le_rfl (measure_symmDiff_preimage_le_of_mem_sup_normalCore hb)
 
 attribute [local instance] Subgroup.is_normal_topologicalClosure
 
@@ -213,7 +230,6 @@ theorem exists_forall_mem_normalCore_of_mem_topologicalClosure_sup
   apply ge_of_tendsto hs
   filter_upwards with n
   exact measure_symmDiff_preimage_le_of_mem_topologicalClosure_sup_normalCore
-    (hfin i) (hA i) (hA (j n))
-    (Subgroup.Normal.conj_mem _ (hg _ (hj n)) a)
+    (hfin i) (hA i) (Subgroup.Normal.conj_mem _ (hg _ (hj n)) a)
 
 end TauCeti
