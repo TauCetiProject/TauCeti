@@ -11,8 +11,9 @@ import TauCeti.LinearAlgebra.Matrix.Diagonal
 import TauCeti.LinearAlgebra.Matrix.Nonsingular.Inverse
 
 /-!
-# Explicit Sylvester solver and two-factor matrix swap
+# Swapping two linear matrix factors
 
+We use the solver from `TauCeti.LinearAlgebra.Matrix.SylvesterMap.Solution`.
 The determinant `Δ = Matrix.sylvesterDet Y X` and `Matrix.sylvesterAdj Y X` are polynomial in
 the entries of the matrices. The normalized solution
 `Λ = Matrix.sylvesterSol Y X = Δ⁻¹ • Matrix.sylvesterAdj Y X` solves `Y * Λ - Λ * X = 1`
