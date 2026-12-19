@@ -12,6 +12,7 @@ public import TauCeti.NumberTheory.Cyclotomic.PadicTower.Basic
 import TauCeti.Analysis.Normed.Field.NormalizedTrace.KernelInverse
 import TauCeti.Analysis.Normed.Field.Ultra
 import TauCeti.Analysis.Normed.Group.Ultra
+import TauCeti.FieldTheory.Galois.Trace
 import TauCeti.FieldTheory.Trace
 import TauCeti.NumberTheory.Padics.AlgebraicClosure.Basic
 import TauCeti.NumberTheory.Padics.NormedAlgebra
@@ -232,13 +233,44 @@ theorem norm_normalizedTrace_le_of_mem_cyclotomicTower (n : ℕ) {x : Ω}
 
 /-! ### The inverse of `σ - 1` on the trace kernel -/
 
-/-- A power `τ ^ N` of a `ℚ_p`-automorphism `τ` of `Ω` moves each point by at most as much as `τ`
-does. -/
-private theorem norm_pow_apply_sub_le (τ : Ω ≃ₐ[ℚ_[p]] Ω) (N : ℕ) (x : Ω) :
-    ‖(τ ^ N) x - x‖ ≤ ‖τ x - x‖ := by
-  rw [AlgEquiv.coe_pow]
-  exact IsUltrametricDist.norm_iterate_sub_le τ.toAddEquiv.toAddMonoidHom
-    (fun v ↦ (AlgEquiv.norm_apply τ v).le) N x
+/-- The restriction to `K (m + 1)` of an automorphism that fixes `K m` pointwise. -/
+private noncomputable def restrictSucc (m : ℕ) {τ : Ω ≃ₐ[ℚ_[p]] Ω}
+    (hfix : τ (compatibleCyclotomicRoot p Ω m) = compatibleCyclotomicRoot p Ω m) :
+    K (m + 1) ≃ₐ[K m] K (m + 1) :=
+  AlgEquiv.restrictNormalHom (K (m + 1))
+    (AlgEquiv.ofCommutes τ.toRingEquiv fun a : K m ↦ apply_eq_self_of_mem p Ω hfix a.property)
+
+/-- The restriction's powers agree with the ambient powers under the field inclusion. -/
+private theorem coe_restrictSucc_pow_apply (m : ℕ) {τ : Ω ≃ₐ[ℚ_[p]] Ω}
+    (hfix : τ (compatibleCyclotomicRoot p Ω m) = compatibleCyclotomicRoot p Ω m)
+    (i : ℕ) (y : K (m + 1)) :
+    (((restrictSucc p m hfix) ^ i) y : Ω) = (τ ^ i) (y : Ω) := by
+  let τ₀ : Ω ≃ₐ[K m] Ω := AlgEquiv.ofCommutes τ.toRingEquiv fun a : K m ↦
+    apply_eq_self_of_mem p Ω hfix a.property
+  calc
+    (((restrictSucc p m hfix) ^ i) y : Ω) =
+        (AlgEquiv.restrictNormalHom (K (m + 1)) (τ₀ ^ i) y : Ω) := by
+      rw [restrictSucc, map_pow]
+    _ = (τ₀ ^ i) (y : Ω) := AlgEquiv.restrictNormal_commutes _ _ y
+    _ = (τ ^ i) (y : Ω) := by
+      simp only [AlgEquiv.coe_pow, τ₀]
+      rfl
+
+/-- A nontrivial restriction to the next cyclotomic level generates its prime-order Galois group. -/
+private theorem orderOf_restrictSucc (m : ℕ) {τ : Ω ≃ₐ[ℚ_[p]] Ω}
+    (hfix : τ (compatibleCyclotomicRoot p Ω m) = compatibleCyclotomicRoot p Ω m)
+    (hmove : τ (compatibleCyclotomicRoot p Ω (m + 1)) ≠ compatibleCyclotomicRoot p Ω (m + 1)) :
+    orderOf (restrictSucc p m hfix) = Module.finrank (K m) (K (m + 1)) := by
+  rw [finrank_succ]
+  apply orderOf_eq_prime
+  · have hcard : Nat.card (K (m + 1) ≃ₐ[K m] K (m + 1)) = p := by
+      rw [IsGalois.card_aut_eq_finrank, finrank_succ]
+    rw [← hcard]
+    exact pow_card_eq_one'
+  · intro h
+    apply hmove
+    have hh := coe_restrictSucc_pow_apply p m hfix 1 (root p Ω (m + 1))
+    simpa [h] using hh.symm
 
 /-- If a `ℚ_p`-automorphism `τ` of `Ω` fixes `ρ m` but not `ρ (m + 1)`, then on
 `ℚ_p(ρ (m + 1))` the sum of its first `p` powers is `p` times the normalized trace to
@@ -248,42 +280,27 @@ theorem sum_pow_apply_eq_mul_normalizedTrace (m : ℕ) {τ : Ω ≃ₐ[ℚ_[p]] 
     (hmove : τ (compatibleCyclotomicRoot p Ω (m + 1)) ≠ compatibleCyclotomicRoot p Ω (m + 1))
     {x : Ω} (hx : x ∈ K (m + 1)) :
     ∑ i ∈ Finset.range p, (τ ^ i) x = p * normalizedTrace (K m) Ω x := by
-  classical
-  have hp := (Fact.out : p.Prime)
-  obtain ⟨b, rfl⟩ := exists_sum_mul_compatibleCyclotomicRoot_succ_pow_eq p Ω m hx
-  set ζ : Ω := compatibleCyclotomicRoot p Ω (m + 1)
-  obtain ⟨ω, hωm, hω, hτζ⟩ := exists_isPrimitiveRoot_apply_eq_mul p Ω m hfix hmove
-  have hτi (i : ℕ) {c : Ω} (hc : c ∈ K m) : (τ ^ i) c = c := by
-    rw [AlgEquiv.coe_pow]
-    exact Function.iterate_fixed (apply_eq_self_of_mem p Ω hfix hc) i
-  have hτζi (i j : ℕ) : (τ ^ i) (ζ ^ j) = (ω ^ j) ^ i * ζ ^ j := by
-    induction i with
-    | zero => simp
-    | succ i ih =>
-      rw [pow_succ', AlgEquiv.mul_apply, ih, map_mul, map_pow, map_pow, map_pow,
-        apply_eq_self_of_mem p Ω hfix hωm, hτζ]
-      ring
-  -- Both sides are `p b₀`: the powers `ζ ^ j`, `0 < j < p`, are eigenvectors for nontrivial
-  -- `p`-th roots of unity and have normalized trace zero.
-  have hR (j : ℕ) (hj : j ∈ Finset.range p) (hj0 : j ≠ 0) :
-      normalizedTrace (K m) Ω ((b j : Ω) * ζ ^ j) = 0 := by
-    rw [show (b j : Ω) * ζ ^ j = b j • ζ ^ j by
-      rw [Algebra.smul_def, IntermediateField.algebraMap_apply], map_smul,
-      normalizedTrace_compatibleCyclotomicRoot_succ_pow_eq_zero p m (Nat.pos_of_ne_zero hj0)
-        (Finset.mem_range.mp hj), smul_zero]
-  have hS (j : ℕ) (hj : j ∈ Finset.range p) (hj0 : j ≠ 0) :
-      ∑ i ∈ Finset.range p, (ω ^ j) ^ i = 0 :=
-    (hω.pow_of_coprime j ((hp.coprime_iff_not_dvd.mpr (Nat.not_dvd_of_pos_of_lt
-      (Nat.pos_of_ne_zero hj0) (Finset.mem_range.mp hj))).symm)).geom_sum_eq_zero hp.one_lt
-  have hτb (i j : ℕ) : (τ ^ i) (b j : Ω) = b j := hτi i (b j).property
-  simp_rw [map_sum, map_mul, hτb, hτζi]
-  rw [Finset.sum_comm, Finset.sum_eq_single 0 (fun j hj hj0 ↦ by
-      simp only [← mul_assoc, ← Finset.sum_mul, ← Finset.mul_sum, hS j hj hj0, mul_zero,
-        zero_mul]) (fun h ↦ absurd (Finset.mem_range.mpr hp.pos) h),
-    Finset.sum_eq_single 0 hR (fun h ↦ absurd (Finset.mem_range.mpr hp.pos) h)]
-  have h0 : normalizedTrace (K m) Ω (b 0 : Ω) = b 0 :=
-    normalizedTrace_algebraMap_apply_eq_self (K m) Ω (b 0)
-  simp [h0]
+  let y : K (m + 1) := ⟨x, hx⟩
+  let ρ := restrictSucc p m hfix
+  have hsum := ρ.algebraMap_trace_eq_sum_pow_of_orderOf_eq_finrank
+    (orderOf_restrictSucc p m hfix hmove) y
+  rw [finrank_succ] at hsum
+  have hR : normalizedTrace (K m) Ω x = normalizedTrace (K m) (K (m + 1)) y :=
+    normalizedTrace_map (K m) Ω (IsScalarTower.toAlgHom (K m) (K (m + 1)) Ω) y
+  have htr : Algebra.trace (K m) (K (m + 1)) y = (p : K m) * normalizedTrace (K m) Ω x := by
+    rw [hR, normalizedTrace_eq_of_finiteDimensional_apply, finrank_succ, smul_eq_mul]
+    field_simp [Nat.cast_ne_zero.mpr (Fact.out : p.Prime).ne_zero]
+  calc
+    ∑ i ∈ Finset.range p, (τ ^ i) x =
+        algebraMap (K (m + 1)) Ω (∑ i ∈ Finset.range p, (ρ ^ i) y) := by
+      rw [map_sum]
+      exact Finset.sum_congr rfl fun i _ ↦ (coe_restrictSucc_pow_apply p m hfix i y).symm
+    _ = algebraMap (K (m + 1)) Ω (algebraMap (K m) (K (m + 1))
+        (Algebra.trace (K m) (K (m + 1)) y)) := congrArg (algebraMap (K (m + 1)) Ω) hsum.symm
+    _ = algebraMap (K m) Ω (Algebra.trace (K m) (K (m + 1)) y) := by
+      rw [← IsScalarTower.algebraMap_apply]
+    _ = p * normalizedTrace (K m) Ω x := by
+      rw [htr, map_mul, map_natCast, IntermediateField.algebraMap_apply]
 
 /-- **Tate's estimate at one step.** If a `ℚ_p`-automorphism `τ` of `Ω` fixes `ρ m` but not
 `ρ (m + 1)`, then every `x ∈ ℚ_p(ρ (m + 1))` of normalized trace zero to `ℚ_p(ρ m)` satisfies
@@ -293,11 +310,30 @@ theorem norm_le_mul_norm_apply_sub_of_mem_succ (m : ℕ) {τ : Ω ≃ₐ[ℚ_[p]
     (hmove : τ (compatibleCyclotomicRoot p Ω (m + 1)) ≠ compatibleCyclotomicRoot p Ω (m + 1))
     {x : Ω} (hx : x ∈ K (m + 1)) (h0 : normalizedTrace (K m) Ω x = 0) :
     ‖x‖ ≤ p * ‖τ x - x‖ := by
-  have hsum := sum_pow_apply_eq_mul_normalizedTrace p m hfix hmove hx
-  rw [h0, ZeroMemClass.coe_zero, mul_zero] at hsum
-  have h := τ.norm_le_inv_norm_natCast_mul_norm_apply_sub_of_sum_pow_eq_zero
-    (fun y ↦ (AlgEquiv.norm_apply τ y).le) (Fact.out : p.Prime).ne_zero hsum
-  simpa only [Padic.norm_p, inv_inv] using h
+  let y : K (m + 1) := ⟨x, hx⟩
+  let ρ := restrictSucc p m hfix
+  have hnorm (z : K (m + 1)) : ‖ρ z‖ ≤ ‖z‖ := by
+    have hz := coe_restrictSucc_pow_apply p m hfix 1 z
+    rw [pow_one, pow_one] at hz
+    -- Pass from the induced norms to the norm on Ω using the restriction formula.
+    change ‖(ρ z : Ω)‖ ≤ ‖(z : Ω)‖
+    rw [hz]
+    exact (AlgEquiv.norm_apply τ (z : Ω)).le
+  have hR : normalizedTrace (K m) Ω x = normalizedTrace (K m) (K (m + 1)) y :=
+    normalizedTrace_map (K m) Ω (IsScalarTower.toAlgHom (K m) (K (m + 1)) Ω) y
+  have h := ρ.norm_le_inv_norm_finrank_mul_norm_apply_sub_of_normalizedTrace_eq_zero
+    (orderOf_restrictSucc p m hfix hmove) hnorm (hR.symm.trans h0)
+  rw [finrank_succ] at h
+  have hpnorm : ‖(p : K (m + 1))‖ = (p : ℝ)⁻¹ := by
+    -- The natural-number norm on the subfield is the ambient p-adic norm.
+    change ‖(p : Ω)‖ = _
+    rw [← map_natCast (algebraMap ℚ_[p] Ω), PadicAlgCl.norm_extends, Padic.norm_p]
+  have hy := coe_restrictSucc_pow_apply p m hfix 1 y
+  rw [pow_one, pow_one] at hy
+  -- Interpret the finite-extension estimate in the ambient field via its induced norm.
+  change ‖(y : Ω)‖ ≤ ‖(p : K (m + 1))‖⁻¹ * ‖(ρ y : Ω) - (y : Ω)‖ at h
+  rw [hpnorm, inv_inv, hy] at h
+  exact h
 
 /-- For `x ∈ ℚ_p(ρ (m + 1))`, `‖x - R_m x‖ ≤ p ^ (1 / p ^ (m + 1)) ‖x‖`, where `R_m` is the
 normalized trace to `ℚ_p(ρ m)`. -/
@@ -326,7 +362,7 @@ theorem norm_le_mul_norm_apply_sub_of_normalizedTrace_eq_zero (n : ℕ) {σ : Ω
   have hp : (1 : ℝ) < p := by exact_mod_cast (Fact.out : p.Prime).one_lt
   have hp0 : 0 < (p : ℝ) := zero_lt_one.trans hp
   have hmono : Monotone E := fun _ _ h ↦ monotone p Ω (Nat.add_le_add_left h n)
-  have hE (k : ℕ) : (E k).map σ.toAlgHom = E k := map_eq p Ω (n + k) σ
+  have hE (k : ℕ) : (E k).map σ.toAlgHom ≤ E k := (map_eq p Ω (n + k) σ).le
   have hδ (k : ℕ) : δ k = ((p : ℝ) ^ (n + 2))⁻¹ * ((p : ℝ)⁻¹) ^ k := by
     dsimp [δ]
     rw [show n + k + 2 = n + 2 + k by omega, pow_add, mul_inv, inv_pow]
@@ -341,12 +377,16 @@ theorem norm_le_mul_norm_apply_sub_of_normalizedTrace_eq_zero (n : ℕ) {σ : Ω
     field_simp [pow_succ, hp0.ne', sub_ne_zero.mpr hp.ne']
     ring
   have htrace (k : ℕ) (y : Ω) (hy : y ∈ E (k + 2)) :
-      ‖normalizedTrace (E (k + 1)) Ω y‖ ≤ (p : ℝ) ^ δ k * ‖y‖ :=
-    norm_normalizedTrace_le_of_mem_succ p (n + k + 1) hy
+      ‖normalizedTrace (E (k + 1)) Ω y‖ ≤ (p : ℝ) ^ δ k * ‖y‖ := by
+    have hy' : y ∈ K (n + k + 1 + 1) := by simpa only [E, ← Nat.add_assoc] using hy
+    simpa only [E, δ, ← Nat.add_assoc] using norm_normalizedTrace_le_of_mem_succ p (n + k + 1) hy'
   have hinv (k : ℕ) (y : Ω) (hy : y ∈ E (k + 1))
-      (hy0 : normalizedTrace (E k) Ω y = 0) : ‖y‖ ≤ (p : ℝ) * ‖σ y - y‖ :=
-    (norm_le_mul_norm_apply_sub_of_mem_succ p (n + k) (hσ k).1 (hσ k).2 hy hy0).trans
-      (mul_le_mul_of_nonneg_left (norm_pow_apply_sub_le p σ (p ^ k) y) hp0.le)
+      (hy0 : normalizedTrace (E k) Ω y = 0) : ‖y‖ ≤ (p : ℝ) * ‖σ y - y‖ := by
+    have hy' : y ∈ K (n + k + 1) := by simpa only [E, ← Nat.add_assoc] using hy
+    have hy0' : normalizedTrace (K (n + k)) Ω y = 0 := by simpa only [E] using hy0
+    exact (norm_le_mul_norm_apply_sub_of_mem_succ p (n + k) (hσ k).1 (hσ k).2 hy' hy0').trans
+      (mul_le_mul_of_nonneg_left
+        (σ.norm_pow_apply_sub_le (fun z ↦ (AlgEquiv.norm_apply σ z).le) (p ^ k) y) hp0.le)
   obtain ⟨m, hm⟩ := (mem_cyclotomicTower_iff_exists_mem p Ω).mp hx
   have hm' : x ∈ E m := monotone p Ω (Nat.le_add_left _ _) hm
   have h := norm_le_mul_rpow_mul_norm_apply_sub_of_normalizedTrace_eq_zero_of_summable

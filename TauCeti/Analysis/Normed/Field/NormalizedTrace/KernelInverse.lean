@@ -7,7 +7,6 @@ module
 
 public import Mathlib.FieldTheory.NormalizedTrace
 public import Mathlib.FieldTheory.Galois.Basic
-public import Mathlib.Analysis.Normed.Module.Basic
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.Topology.MetricSpace.Ultra.Basic
 
@@ -29,21 +28,30 @@ cost of the bound for the normalized trace at that step.
 With uniform inverse bound `c` on the successive kernels, the product of the one-step norm
 bounds after the first level multiplied by `c` controls the inverse on the whole trace kernel.
 A summable sequence of logarithmic trace losses gives a uniform bound as the levels increase.
-When the base is normed, the cyclic finite Galois case supplies the step inverse bound by
-summing the powers of a nonexpanding generator.
+The cyclic finite Galois case supplies the step inverse bound by summing the powers of a
+nonexpanding generator. The coefficient uses the norm of the degree in the extension field.
 
 ## Main results
 
-* `Algebra.normalizedTrace_eq_of_equiv_equiv` and
-  `IntermediateField.normalizedTrace_apply_of_map_eq`: the equivariance of normalized trace.
 * `AlgEquiv.norm_le_inv_norm_finrank_mul_norm_apply_sub_of_normalizedTrace_eq_zero`:
   the inverse bound in a cyclic finite Galois extension.
+* `IntermediateField.norm_le_mul_norm_apply_sub_of_normalizedTrace_eq_zero`:
+  the one-step propagation under forward stability.
 * `TauCeti.norm_le_mul_prod_mul_norm_apply_sub_of_normalizedTrace_eq_zero` and
   `TauCeti.norm_le_mul_rpow_mul_norm_apply_sub_of_normalizedTrace_eq_zero_of_summable`:
   propagation of the inverse bound along a tower.
 
-The tower argument generalizes the kernel estimate in the cyclotomic tower over `ℚ_p` in
-`TauCeti.NumberTheory.Cyclotomic.PadicTower.NormalizedTrace.Level`.
+The equivariance of normalized trace is developed in `TauCeti.FieldTheory.Trace`. The tower
+propagation follows Tate’s proof of the bounded inverse of `γ - 1`, generalizing the cyclotomic
+estimate over `ℚ_p` in `TauCeti.NumberTheory.Cyclotomic.PadicTower.NormalizedTrace.Level`.
+
+## References
+
+* J. Tate, *p-divisible groups*, Proceedings of a Conference on Local Fields (1967), §3.
+  [DOI](https://doi.org/10.1007/978-3-642-87942-5_12).
+* O. Brinon and B. Conrad, *CMI summer school notes on p-adic Hodge theory* (2009), §14.1,
+  Proposition 14.1.7.
+  [Notes](https://math.uchicago.edu/~drinfeld/p-adic_periods/Brinon%2BBrian_Conrad.pdf).
 -/
 
 open IntermediateField Algebra
@@ -52,8 +60,8 @@ public section
 
 namespace AlgEquiv
 
-variable {K L : Type*} [NormedField K] [NormedField L] [IsUltrametricDist L]
-  [NormedAlgebra K L] [CharZero K]
+variable {K L : Type*} [Field K] [NormedField L] [IsUltrametricDist L]
+  [Algebra K L] [CharZero K]
 
 /-- In a finite cyclic Galois extension, the normalized trace kernel has an inverse bound
 for the difference of a nonexpanding generator and the identity. -/
@@ -61,13 +69,16 @@ theorem norm_le_inv_norm_finrank_mul_norm_apply_sub_of_normalizedTrace_eq_zero
     [FiniteDimensional K L] [IsGalois K L] (σ : L ≃ₐ[K] L)
     (hσ : orderOf σ = Module.finrank K L) (hnorm : ∀ y, ‖σ y‖ ≤ ‖y‖) {x : L}
     (hx : normalizedTrace K L x = 0) :
-    ‖x‖ ≤ ‖(Module.finrank K L : K)‖⁻¹ * ‖σ x - x‖ := by
+    ‖x‖ ≤ ‖(Module.finrank K L : L)‖⁻¹ * ‖σ x - x‖ := by
   have hd : Module.finrank K L ≠ 0 := (Module.finrank_pos (R := K) (M := L)).ne'
-  apply σ.norm_le_inv_norm_natCast_mul_norm_apply_sub_of_sum_pow_eq_zero hnorm hd
-  rw [σ.sum_pow_apply_eq_trace_of_orderOf_eq_finrank hσ, ← map_zero (algebraMap K L)]
-  congr 1
-  rw [normalizedTrace_eq_of_finiteDimensional_apply, smul_eq_mul, mul_eq_zero] at hx
-  exact hx.resolve_left (inv_ne_zero (Nat.cast_ne_zero.mpr hd))
+  have hsum : ∑ i ∈ Finset.range (Module.finrank K L), (σ ^ i) x = 0 := by
+    rw [← σ.algebraMap_trace_eq_sum_pow_of_orderOf_eq_finrank hσ, ← map_zero (algebraMap K L)]
+    congr 1
+    rw [normalizedTrace_eq_of_finiteDimensional_apply, smul_eq_mul, mul_eq_zero] at hx
+    exact hx.resolve_left (inv_ne_zero (Nat.cast_ne_zero.mpr hd))
+  exact AddMonoidHom.norm_le_inv_norm_natCast_mul_norm_apply_sub_of_sum_iterate_eq_zero
+    σ.toAddEquiv.toAddMonoidHom hnorm (Nat.cast_ne_zero.mpr hd)
+    (by simpa only [AlgEquiv.coe_pow] using hsum)
 
 end AlgEquiv
 
@@ -79,11 +90,11 @@ variable {K L : Type*} [Field K] [NormedField L] [Algebra K L] [CharZero K]
 namespace IntermediateField
 
 /-- A normalized-trace kernel inverse estimate propagates across an invariant tower step.
-The step loss multiplies a common bound on the kernels below and above the step. The preceding
-field must be invariant; the next field only needs to be mapped into itself. -/
+The step loss multiplies a common bound on the kernels below and above the step. Both fields
+need only be mapped into themselves. -/
 theorem norm_le_mul_norm_apply_sub_of_normalizedTrace_eq_zero
     (F E M : IntermediateField K L) (hFE : F ≤ E) (hEM : E ≤ M)
-    (σ : L ≃ₐ[K] L) (hE : E.map σ.toAlgHom = E) (hM : M.map σ.toAlgHom ≤ M)
+    (σ : L ≃ₐ[K] L) (hE : E.map σ.toAlgHom ≤ E) (hM : M.map σ.toAlgHom ≤ M)
     {C c : ℝ} (hC : 1 ≤ C) (hc : 0 ≤ c)
     (htrace : ∀ x ∈ M, ‖normalizedTrace E L x‖ ≤ C * ‖x‖)
     (hbelow : ∀ w ∈ E, normalizedTrace F L w = 0 → ‖w‖ ≤ c * ‖σ w - w‖)
@@ -100,7 +111,8 @@ theorem norm_le_mul_norm_apply_sub_of_normalizedTrace_eq_zero
   have hy : y ∈ M := sub_mem hx (hEM (SetLike.coe_mem _))
   have hRy : normalizedTrace E L y = 0 := by simp only [y, map_sub, hRw, sub_self]
   have hσw : σ w - w = normalizedTrace E L z := by
-    simp only [w, z, map_sub, AddSubgroupClass.coe_sub, E.normalizedTrace_apply_of_map_eq σ hE]
+    simp only [w, z, map_sub, AddSubgroupClass.coe_sub,
+      E.normalizedTrace_algEquiv_apply_of_map_le σ hE]
   have hσy : σ y - y = z - normalizedTrace E L z := by
     rw [← hσw]
     simp only [y, z, map_sub]
@@ -131,7 +143,7 @@ controls the inverse on the kernel of the normalized trace to the initial level.
 step needs no trace norm bound: its kernel already has the assumed inverse bound. -/
 theorem norm_le_mul_prod_mul_norm_apply_sub_of_normalizedTrace_eq_zero
     (E : ℕ → IntermediateField K L) (hmono : Monotone E)
-    (σ : L ≃ₐ[K] L) (hE : ∀ n, (E n).map σ.toAlgHom = E n)
+    (σ : L ≃ₐ[K] L) (hE : ∀ n, (E n).map σ.toAlgHom ≤ E n)
     (C : ℕ → ℝ) (hC : ∀ n, 1 ≤ C n) {c : ℝ} (hc : 0 ≤ c)
     (htrace : ∀ n x, x ∈ E (n + 2) → ‖normalizedTrace (E (n + 1)) L x‖ ≤ C n * ‖x‖)
     (hinv : ∀ n x, x ∈ E (n + 1) → normalizedTrace (E n) L x = 0 →
@@ -150,7 +162,7 @@ theorem norm_le_mul_prod_mul_norm_apply_sub_of_normalizedTrace_eq_zero
     have hcP : c ≤ c * P := le_mul_of_one_le_right hc hP
     have hstep := (E 0).norm_le_mul_norm_apply_sub_of_normalizedTrace_eq_zero
       (E (n + 1)) (E (n + 2)) (hmono (n + 1).zero_le) (hmono (n + 1).le_succ)
-      σ (hE (n + 1)) (hE (n + 2)).le
+      σ (hE (n + 1)) (hE (n + 2))
       (hC n) (hc.trans hcP) (htrace n) ih (fun y hy hy0 ↦ (hinv (n + 1) y hy hy0).trans
         (mul_le_mul_of_nonneg_right hcP (norm_nonneg _))) hx h0
     refine hstep.trans_eq ?_
@@ -162,7 +174,7 @@ theorem norm_le_mul_prod_mul_norm_apply_sub_of_normalizedTrace_eq_zero
 estimate on the trace kernel of the union of an invariant tower. -/
 theorem norm_le_mul_norm_apply_sub_of_normalizedTrace_eq_zero_of_prod_le
     (E : ℕ → IntermediateField K L) (hmono : Monotone E)
-    (σ : L ≃ₐ[K] L) (hE : ∀ n, (E n).map σ.toAlgHom = E n)
+    (σ : L ≃ₐ[K] L) (hE : ∀ n, (E n).map σ.toAlgHom ≤ E n)
     (C : ℕ → ℝ) (hC : ∀ n, 1 ≤ C n) {c : ℝ} (hc : 0 ≤ c) {B : ℝ}
     (hB : ∀ n, (∏ j ∈ Finset.range n, C j) ≤ B)
     (htrace : ∀ n x, x ∈ E (n + 2) → ‖normalizedTrace (E (n + 1)) L x‖ ≤ C n * ‖x‖)
@@ -179,7 +191,7 @@ theorem norm_le_mul_norm_apply_sub_of_normalizedTrace_eq_zero_of_prod_le
 bounded inverse on the trace kernel, provided the step inverse bounds are uniformly bounded. -/
 theorem norm_le_mul_rpow_mul_norm_apply_sub_of_normalizedTrace_eq_zero_of_summable
     (E : ℕ → IntermediateField K L) (hmono : Monotone E)
-    (σ : L ≃ₐ[K] L) (hE : ∀ n, (E n).map σ.toAlgHom = E n)
+    (σ : L ≃ₐ[K] L) (hE : ∀ n, (E n).map σ.toAlgHom ≤ E n)
     {q : ℝ} (hq : 1 ≤ q) {c : ℝ} (hc : 0 ≤ c)
     (δ : ℕ → ℝ) (hδ : Summable δ) (hδ0 : ∀ n, 0 ≤ δ n)
     (htrace : ∀ n x, x ∈ E (n + 2) → ‖normalizedTrace (E (n + 1)) L x‖ ≤ q ^ δ n * ‖x‖)

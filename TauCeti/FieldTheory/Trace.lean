@@ -25,10 +25,6 @@ This file collects reusable trace facts for field extensions.
   trace-vanishing statement for any field extension.
 * `TauCeti.Algebra.discr_one_elem_eq_trace_sq_sub_four_mul_norm`: in a quadratic algebra, the
   trace-form discriminant of `{1, x}` is `tr(x)² - 4 N(x)`.
-* `Algebra.normalizedTrace_eq_of_equiv_equiv`: normalized trace equivariance for commuting field
-  isomorphisms.
-* `IntermediateField.normalizedTrace_apply_of_map_eq`: equivariance for automorphisms preserving
-  the target intermediate field.
 * `Module.Basis.discr_eq_trace_sq_sub_four_mul_norm`: the same formula for a basis `1, α`
   indexed by `Fin 2`.
 * `TauCeti.Algebra.discr_one_elem_eq_of_sq_algebraMap`: in a quadratic extension, the
@@ -36,6 +32,10 @@ This file collects reusable trace facts for field extensions.
   `x ∉ F`.
 * `TauCeti.Algebra.exists_trace_mul_ne_zero`: in a finite separable extension, a nonzero `x`
   has some `y` with `Tr (x * y) ≠ 0`.
+* `TauCeti.Algebra.normalizedTrace_eq_of_equiv_equiv`: normalized trace equivariance for commuting
+  field isomorphisms.
+* `IntermediateField.normalizedTrace_algEquiv_apply_of_map_le`: equivariance for automorphisms
+  preserving the target intermediate field.
 * `TauCeti.Algebra.normalizedTrace_normalizedTrace_of_le`: for intermediate fields `E ≤ F` of an
   algebraic extension, the normalized trace to `E` factors through the normalized trace to `F`.
 * `TauCeti.Algebra.normalizedTrace_eq_self_of_mem`: the normalized trace to an intermediate field
@@ -53,7 +53,9 @@ public section
 
 open Module Polynomial
 
-namespace Algebra
+namespace TauCeti.Algebra
+
+open _root_.Algebra
 
 variable {K K' L L' : Type*} [Field K] [Field K'] [Field L] [Field L']
   [Algebra K L] [Algebra K' L'] [CharZero K] [CharZero K']
@@ -67,7 +69,7 @@ theorem normalizedTrace_eq_of_equiv_equiv (f : K ≃+* K') (g : L ≃+* L')
     Polynomial.natDegree_map_eq_of_injective f.injective, Polynomial.nextCoeff_map_eq]
   simp [smul_eq_mul]
 
-end Algebra
+end TauCeti.Algebra
 
 namespace IntermediateField
 
@@ -75,18 +77,23 @@ open Algebra
 
 variable {K L : Type*} [Field K] [Field L] [Algebra K L] [CharZero K] [Algebra.IsAlgebraic K L]
 
-/-- The normalized trace to an intermediate field commutes with any automorphism preserving
-that intermediate field. -/
-theorem normalizedTrace_apply_of_map_eq (E : IntermediateField K L) (σ : L ≃ₐ[K] L)
-    (hE : E.map σ.toAlgHom = E) (x : L) :
+/-- The normalized trace to an algebraic intermediate field commutes with any automorphism
+mapping that field into itself, since its induced endomorphism is bijective. -/
+theorem normalizedTrace_algEquiv_apply_of_map_le (E : IntermediateField K L) (σ : L ≃ₐ[K] L)
+    (hE : E.map σ.toAlgHom ≤ E) (x : L) :
     (normalizedTrace E L (σ x) : L) = σ (normalizedTrace E L x : L) := by
-  let f : E ≃ₐ[K] E := (E.equivMap σ.toAlgHom).trans (equivOfEq hE)
+  let g : E →ₐ[K] E := (σ.toAlgHom.comp E.val).codRestrict E.toSubalgebra fun y ↦
+    hE ((IntermediateField.mem_map (S := E)).mpr ⟨y, y.property, rfl⟩)
+  let f : E ≃ₐ[K] E := AlgEquiv.ofBijective g (Algebra.IsAlgebraic.algHom_bijective g)
+  have hf (y : E) : (f y : L) = σ (y : L) := by
+    rw [AlgEquiv.ofBijective_apply]
+    simp [g]
   have hcomp : (algebraMap E L).comp f.toRingEquiv =
       (σ.toRingEquiv : L →+* L).comp (algebraMap E L) := by
     ext y
-    simp [f, coe_equivMap_apply, equivOfEq_apply]
-  have h := Algebra.normalizedTrace_eq_of_equiv_equiv f.toRingEquiv σ.toRingEquiv hcomp x
-  simpa [f, coe_equivMap_apply, equivOfEq_apply] using congrArg (fun y : E ↦ (y : L)) h
+    exact hf y
+  have h := TauCeti.Algebra.normalizedTrace_eq_of_equiv_equiv f.toRingEquiv σ.toRingEquiv hcomp x
+  simpa only [AlgEquiv.coe_toRingEquiv, hf] using congrArg (fun y : E ↦ (y : L)) h
 
 end IntermediateField
 
