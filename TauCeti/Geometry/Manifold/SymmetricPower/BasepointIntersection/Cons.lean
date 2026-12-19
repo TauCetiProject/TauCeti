@@ -352,7 +352,7 @@ theorem basepointIntersectionNumber_replicate_append_eq_zero {U : Set ℂ} (hzs 
     (hz : z ∉ g '' U) :
     basepointIntersectionNumber z (fun t => (Sym.replicate k (g t)).append s) U = 0 :=
   basepointIntersectionNumber_eq_zero_of_forall_notMem fun t ht hmem =>
-    hz ⟨t, ht, eq_of_mem_basepointDivisor_of_coe_eq coe_replicate_append hzs hmem⟩
+    hz ⟨t, ht, Sym.eq_of_replicate_append_mem_basepointDivisor hzs hmem⟩
 
 end ReplicateAppend
 
