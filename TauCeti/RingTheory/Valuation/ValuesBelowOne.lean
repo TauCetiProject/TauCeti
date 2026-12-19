@@ -25,6 +25,10 @@ infinite set.
   `n + 1` values of `v` lie in `[v a, 1)`.
 * `Valuation.encard_range_inter_Ico_le_iff`: `(Set.range v ∩ Set.Ico (v a) 1).encard ≤ n` if and
   only if `v t ^ n ≤ v a` for every `t` with `v t < 1`.
+* `Valuation.encard_range_inter_Ico_le_mul_iff`: if `v a = v b ^ m` with `m ≠ 0`, there are at most
+  `n * m` values in `[v a, 1)` exactly when there are at most `n` values in `[v b, 1)`.
+* `Valuation.IsEquiv.encard_range_inter_Ico_eq`: equivalent valuations have the same number of
+  values in `[v a, 1)`.
 -/
 
 public section
@@ -129,5 +133,22 @@ theorem encard_range_inter_Ico_le_iff :
     have := Finset.card_le_card hsub
     rw [Finset.card_singleton] at this
     omega
+
+/-- If `v a = v b ^ m` with `m ≠ 0`, then `v` has at most `n * m` values in `[v a, 1)` exactly when
+it has at most `n` values in `[v b, 1)`. -/
+theorem encard_range_inter_Ico_le_mul_iff {b : K} {m : ℕ} (hab : v a = v b ^ m) (hm : m ≠ 0) :
+    (Set.range v ∩ Set.Ico (v a) 1).encard ≤ (n * m : ℕ) ↔
+      (Set.range v ∩ Set.Ico (v b) 1).encard ≤ n := by
+  simp_rw [encard_range_inter_Ico_le_iff, hab, pow_mul, pow_le_pow_iff_left₀ zero_le zero_le hm]
+
+/-- The number of values of `v` in `[v a, 1)` depends only on the equivalence class of `v`. -/
+theorem IsEquiv.encard_range_inter_Ico_eq {Γ₀' : Type*} [LinearOrderedCommGroupWithZero Γ₀']
+    {v' : Valuation K Γ₀'} (h : v.IsEquiv v') (a : K) :
+    (Set.range v ∩ Set.Ico (v a) 1).encard = (Set.range v' ∩ Set.Ico (v' a) 1).encard := by
+  have key (n : ℕ) : (Set.range v ∩ Set.Ico (v a) 1).encard ≤ n ↔
+      (Set.range v' ∩ Set.Ico (v' a) 1).encard ≤ n := by
+    simp only [encard_range_inter_Ico_le_iff, ← map_pow, h.lt_one_iff_lt_one, h.le_iff_le]
+  -- `ℕ∞` is `WithTop ℕ`, whose coercion from `ℕ` is the cast.
+  exact WithTop.eq_of_forall_le_coe_iff key
 
 end Valuation
