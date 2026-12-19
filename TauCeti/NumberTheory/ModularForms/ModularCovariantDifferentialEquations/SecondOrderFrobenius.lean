@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.NumberTheory.ModularForms.Derivative
-public import Mathlib.NumberTheory.ModularForms.QExpansion
 public import Mathlib.NumberTheory.ModularForms.EisensteinSeries.E2.Transform
 public import Mathlib.Analysis.SpecialFunctions.Complex.LogDeriv
 public import TauCeti.Analysis.ODE.Complex.RegularSingularPoint
@@ -16,8 +15,9 @@ public import TauCeti.NumberTheory.ModularForms.QExpansion.Basic
 # Second-order modular equations in a cusp coordinate
 
 This file transports a second-order Serre differential operator to the Euler operator in the
-standard cusp coordinate.  It then reuses the regular-singular-point API to obtain the ordinary
-and logarithmic Frobenius solutions of the original modular equation.
+standard cusp coordinate. It verifies the Serre equation at cusp lifts for given functions whose
+pullbacks agree with ordinary or logarithmic Frobenius series, using the regular-singular-point
+API.
 
 The coefficient identity is the second-order case of the modular differential equations in
 T. Gannon, _The theory of vector-valued modular forms for the modular group_, arXiv:1310.4458,
@@ -119,16 +119,6 @@ private theorem mdifferentiableAt_of_analyticAt_lift {F : ℍ → ℂ} {z : ℂ}
   apply UpperHalfPlane.mdifferentiableAt_iff.mpr
   simpa only [UpperHalfPlane.ofComplex_apply_of_im_pos hz] using hF.differentiableAt
 
-private theorem analyticAt_invQParam {q : ℂ} (hq : q ∈ slitPlane) :
-    AnalyticAt ℂ (Function.Periodic.invQParam 1) q := by
-  have hd : DifferentiableOn ℂ Complex.log slitPlane := fun z hz ↦
-    (Complex.hasDerivAt_log hz).differentiableAt.differentiableWithinAt
-  have ha := (hd.analyticOnNhd isOpen_slitPlane) q hq
-  have hfun : Function.Periodic.invQParam 1 = fun z ↦ (2 * π * I)⁻¹ * Complex.log z := by
-    funext z
-    simp [Function.Periodic.invQParam, div_eq_mul_inv]
-  rw [hfun]
-  exact analyticAt_const.mul ha
 
 private theorem analyticAt_serreDerivative_lift (k : ℂ) {F : ℍ → ℂ} {z : ℂ}
     (hz : 0 < z.im) (hF : AnalyticAt ℂ (F ∘ UpperHalfPlane.ofComplex) z) :
@@ -144,13 +134,6 @@ private theorem analyticAt_serreDerivative_lift (k : ℂ) {F : ℍ → ℂ} {z :
   simp only [Function.comp_apply, serreDerivative, normalizedDerivOfComplex,
     UpperHalfPlane.ofComplex_apply_of_im_pos hw]
 
-private theorem analyticAt_cuspPullback_of_lift {F : ℍ → ℂ} {q : ℂ}
-    (hF : AnalyticAt ℂ (F ∘ UpperHalfPlane.ofComplex) (Function.Periodic.invQParam 1 q))
-    (hq : q ∈ slitPlane) : AnalyticAt ℂ (UpperHalfPlane.cuspFunction 1 F) q := by
-  apply (hF.comp (analyticAt_invQParam hq)).congr
-  filter_upwards [eventually_ne_nhds (slitPlane_ne_zero hq)] with z hz
-  simpa only [Function.comp_apply] using
-    (TauCeti.UpperHalfPlane.cuspFunction_of_ne_zero (h := 1) hz F).symm
 
 /-- The inner Serre derivative agrees as a germ with the cusp pullback of the native inner
 operator. -/
@@ -160,7 +143,8 @@ theorem serreEuler_eventuallyEq_cuspPullback (k : ℂ) {F : ℍ → ℂ} {q : �
     serreEuler k (UpperHalfPlane.cuspFunction 1 EisensteinSeries.E2) ((UpperHalfPlane.cuspFunction
       1) F) =ᶠ[𝓝 q]
       (UpperHalfPlane.cuspFunction 1) (serreDerivative k F) := by
-  filter_upwards [(analyticAt_invQParam hq).differentiableAt.continuousAt.tendsto.eventually
+  have hinv := TauCeti.Periodic.analyticAt_invQParam (h := 1) hq
+  filter_upwards [hinv.differentiableAt.continuousAt.tendsto.eventually
       hF.eventually_analyticAt, isOpen_slitPlane.mem_nhds hq,
     (Metric.isOpen_ball.mem_nhds (show q ∈ Metric.ball (0 : ℂ) 1 by simpa using hq1))]
     with z hFz hz hz1
@@ -259,7 +243,8 @@ theorem secondOrderSerreEuler_eq_sq_mul_ordinary (k : ℂ) {e b₁ b₀ y : ℂ 
   · unfold eulerDeriv
     exact differentiableAt_id.mul hy'
 
-/-- The actual second-order modular indicial polynomial in its roadmap product form. -/
+/-- The second-order modular indicial polynomial at Frobenius exponent `ρ`. Here `k` is the
+weight, and `b₁₀` and `b₀₀` are the cusp constants of the first and zeroth Serre coefficients. -/
 def modularIndicialPolynomial (k b₁₀ b₀₀ ρ : ℂ) : ℂ :=
   (ρ - k / 12) * (ρ - (k + 2) / 12) + b₁₀ * (ρ - k / 12) + b₀₀
 
@@ -362,22 +347,28 @@ private theorem e2_germ : AnalyticAt ℂ (cuspFunction 1 E2) 0 ∧ cuspFunction 
   rw [cuspFunction_apply_zero one_pos hA E2_periodic]
   exact tendsto_E2_atImInfty.limUnder_eq
 
+/-- Punctured-disc summability determines the scalar power series limit at the origin. -/
+private theorem tendsto_tsum_mul_pow_of_summable {r : ℝ} (hr : 0 < r) (a : ℕ → ℂ)
+    (ha : ∀ q : ℂ, 0 < ‖q‖ → ‖q‖ < r → Summable (fun n ↦ a n * q ^ n)) :
+    Tendsto (fun q : ℂ ↦ ∑' n, a n * q ^ n) (𝓝[≠] 0) (𝓝 (a 0)) := by
+  have hrad := TauCeti.le_radius_ofScalars_of_summable_sub (z₀ := (0 : ℂ)) a
+    (fun q hq hqr ↦ by
+      have hq' : 0 < ‖q‖ := by simpa only [sub_zero] using hq
+      have hqr' : ‖q‖ < r := by simpa only [sub_zero] using hqr
+      simpa only [sub_zero] using ha q hq' hqr')
+  have hS := TauCeti.hasFPowerSeriesOnBall_tsum_mul_pow a
+    (ENNReal.ofReal_pos.mpr hr) hrad
+  simpa [zero_pow_eq] using
+    hS.hasFPowerSeriesAt.continuousAt.tendsto.mono_left nhdsWithin_le_nhds
+
 /-- The original punctured ordinary coefficient contract determines the actual cusp constant. -/
 theorem modularOrdinaryFirstCoeff_constant {r : ℝ} (hr : 0 < r) (k : ℂ) (B₁ : ℍ → ℂ) (fs : ℕ → ℂ)
     (hf : ∀ q : ℂ, 0 < ‖q‖ → ‖q‖ < r →
       HasSum (fun n ↦ fs n * q ^ n) (q * modularOrdinaryFirstCoeff k B₁ q)) :
     fs 0 = 1 + cuspFunction 1 B₁ 0 - (k + 1) / 6 ∧
       Tendsto (cuspFunction 1 B₁) (𝓝[≠] 0) (𝓝 (cuspFunction 1 B₁ 0)) := by
-  have hS : Tendsto (fun q : ℂ ↦ ∑' n, fs n * q ^ n) (𝓝[≠] 0) (𝓝 (fs 0)) := by
-    have hrad := TauCeti.le_radius_ofScalars_of_summable_sub (z₀ := (0 : ℂ)) fs
-      (fun q hq hqr ↦ by simpa only [sub_zero] using (hf q
-        (by simpa only [sub_zero] using hq) (by simpa only [sub_zero] using hqr)).summable)
-    have hS := (FormalMultilinearSeries.ofScalars ℂ fs).hasFPowerSeriesOnBall
-      ((ENNReal.ofReal_pos.mpr hr).trans_le hrad)
-    rw [← FormalMultilinearSeries.ofScalarsSum,
-      FormalMultilinearSeries.ofScalarsSum_eq_tsum] at hS
-    simpa [smul_eq_mul, zero_pow_eq] using
-      hS.hasFPowerSeriesAt.continuousAt.tendsto.mono_left nhdsWithin_le_nhds
+  have hS := tendsto_tsum_mul_pow_of_summable hr fs
+    (fun q hq hqr ↦ (hf q hq hqr).summable)
   have hE : Tendsto (cuspFunction 1 E2) (𝓝[≠] 0) (𝓝 (1 : ℂ)) := by
     simpa only [e2_germ.2] using e2_germ.1.continuousAt.tendsto.mono_left
       nhdsWithin_le_nhds
@@ -396,7 +387,7 @@ theorem modularOrdinaryFirstCoeff_constant {r : ℝ} (hr : 0 < r) (k : ℂ) (B�
     simpa only [mul_one] using
       ((hS.sub tendsto_const_nhds).add (hE.const_mul ((k + 1) / 6))).congr' heq
   have hB : cuspFunction 1 B₁ 0 = fs 0 - 1 + (k + 1) / 6 := by
-    change Function.Periodic.cuspFunction 1 (B₁ ∘ UpperHalfPlane.ofComplex) 0 = _
+    unfold UpperHalfPlane.cuspFunction
     rw [Function.Periodic.cuspFunction_zero_eq_limUnder_nhds_ne]
     exact hlim.limUnder_eq
   constructor
@@ -406,10 +397,10 @@ theorem modularOrdinaryFirstCoeff_constant {r : ℝ} (hr : 0 < r) (k : ℂ) (B�
 /-- The actual Euler derivative of the E2 cusp function tends to zero at the cusp. -/
 private theorem euler_e2_tendsto_zero :
     Tendsto (eulerDeriv (cuspFunction 1 E2)) (𝓝[≠] 0) (𝓝 (0 : ℂ)) := by
-  change Tendsto (fun q ↦ q * deriv (cuspFunction 1 E2) q) (𝓝[≠] 0) (𝓝 (0 : ℂ))
+  unfold eulerDeriv
   simpa only [id_eq, zero_mul] using
     (continuousAt_id.tendsto.mul e2_germ.1.deriv.continuousAt.tendsto).mono_left
-      (show 𝓝[≠] (0 : ℂ) ≤ 𝓝 (0 : ℂ) from nhdsWithin_le_nhds)
+      (nhdsWithin_le_nhds : 𝓝[≠] (0 : ℂ) ≤ 𝓝 (0 : ℂ))
 
 /-- Both original punctured series contracts determine the actual zeroth coefficient. -/
 theorem modularOrdinaryZeroCoeff_constant {r : ℝ} (hr : 0 < r) (k : ℂ) (B₁ B₀ : ℍ → ℂ)
@@ -420,16 +411,8 @@ theorem modularOrdinaryZeroCoeff_constant {r : ℝ} (hr : 0 < r) (k : ℂ) (B₁
       HasSum (fun n ↦ gs n * q ^ n) (q ^ 2 * modularOrdinaryZeroCoeff k B₁ B₀ q)) :
     gs 0 = cuspFunction 1 B₀ 0 - k / 12 * cuspFunction 1 B₁ 0 +
       k * (k + 2) / 144 := by
-  have hS : Tendsto (fun q : ℂ ↦ ∑' n, gs n * q ^ n) (𝓝[≠] 0) (𝓝 (gs 0)) := by
-    have hrad := TauCeti.le_radius_ofScalars_of_summable_sub (z₀ := (0 : ℂ)) gs
-      (fun q hq hqr ↦ by simpa only [sub_zero] using (hg q
-        (by simpa only [sub_zero] using hq) (by simpa only [sub_zero] using hqr)).summable)
-    have hS := (FormalMultilinearSeries.ofScalars ℂ gs).hasFPowerSeriesOnBall
-      ((ENNReal.ofReal_pos.mpr hr).trans_le hrad)
-    rw [← FormalMultilinearSeries.ofScalarsSum,
-      FormalMultilinearSeries.ofScalarsSum_eq_tsum] at hS
-    simpa [smul_eq_mul, zero_pow_eq] using
-      hS.hasFPowerSeriesAt.continuousAt.tendsto.mono_left nhdsWithin_le_nhds
+  have hS := tendsto_tsum_mul_pow_of_summable hr gs
+    (fun q hq hqr ↦ (hg q hq hqr).summable)
   have hE : Tendsto (cuspFunction 1 E2) (𝓝[≠] 0) (𝓝 (1 : ℂ)) := by
     simpa only [e2_germ.2] using e2_germ.1.continuousAt.tendsto.mono_left
       nhdsWithin_le_nhds
@@ -454,7 +437,7 @@ theorem modularOrdinaryZeroCoeff_constant {r : ℝ} (hr : 0 < r) (k : ℂ) (B₁
         (euler_e2_tendsto_zero.const_mul (k / 12))).congr' heq
   have hB : cuspFunction 1 B₀ 0 =
       gs 0 + k / 12 * cuspFunction 1 B₁ 0 - k * (k + 2) / 144 := by
-    change Function.Periodic.cuspFunction 1 (B₀ ∘ UpperHalfPlane.ofComplex) 0 = _
+    unfold UpperHalfPlane.cuspFunction
     rw [Function.Periodic.cuspFunction_zero_eq_limUnder_nhds_ne]
     exact hlim.limUnder_eq
   linear_combination -hB
@@ -486,7 +469,7 @@ theorem secondOrderSerreOperator_eq_zero_of_ordinary (k : ℂ) {B₁ B₀ F : �
       modularOrdinaryZeroCoeff k B₁ B₀ q * (UpperHalfPlane.cuspFunction 1) F q = 0) :
     secondOrderSerreOperator k B₁ B₀ F
         (UpperHalfPlane.ofComplex ((Function.Periodic.invQParam 1) q)) = 0 := by
-  have hcusp := analyticAt_cuspPullback_of_lift hF hq
+  have hcusp := (TauCeti.UpperHalfPlane.analyticAt_cuspFunction_iff one_ne_zero hq).mpr hF
   have hy' := hcusp.deriv.differentiableAt
   have he : DifferentiableAt ℂ (UpperHalfPlane.cuspFunction 1 EisensteinSeries.E2) q :=
     differentiableAt_cuspPullback E2_mdifferentiable.mdifferentiableAt hq hq1
@@ -498,42 +481,6 @@ theorem secondOrderSerreOperator_eq_zero_of_ordinary (k : ℂ) {B₁ B₀ F : �
   simpa only [modularOrdinaryFirstCoeff, modularOrdinaryZeroCoeff] using h
 
 
-/-- The exponential cusp coordinate locally inverts its logarithmic lift on the slit plane. -/
-private theorem invQParam_qParam_eventuallyEq {q : ℂ} (hq : q ∈ slitPlane) :
-    (fun z ↦ Function.Periodic.invQParam 1 (Function.Periodic.qParam 1 z))
-      =ᶠ[𝓝 (Function.Periodic.invQParam 1 q)] id := by
-  have hmul : (2 * π * I) * Function.Periodic.invQParam 1 q = Complex.log q := by
-    simp only [Function.Periodic.invQParam, Complex.ofReal_one]
-    field_simp
-  have hlow : -π < ((2 * π * I) * Function.Periodic.invQParam 1 q).im := by
-    rw [hmul]
-    exact Complex.neg_pi_lt_log_im q
-  have hhigh : ((2 * π * I) * Function.Periodic.invQParam 1 q).im < π := by
-    rw [hmul, Complex.log_im]
-    apply Complex.arg_lt_pi_iff.mpr
-    exact (mem_slitPlane_iff.mp hq).imp le_of_lt id
-  have hc : Continuous (fun z : ℂ ↦ ((2 * π * I) * z).im) :=
-    Complex.continuous_im.comp (continuous_const.mul continuous_id)
-  have helow := continuousAt_const.eventually_lt hc.continuousAt hlow
-  have hehigh := hc.continuousAt.eventually_lt continuousAt_const hhigh
-  filter_upwards [helow, hehigh] with z hzlow hzhigh
-  simp only [Function.Periodic.invQParam, Function.Periodic.qParam, Complex.ofReal_one, div_one]
-  rw [Complex.log_exp hzlow hzhigh.le]
-  change 1 / (2 * ↑π * I) * (2 * ↑π * I * z) = z
-  field_simp
-
-/-- Analyticity of the logarithmic cusp pullback implies analyticity of the original germ. -/
-private theorem analyticAt_of_comp_invQParam {f : ℂ → ℂ} {q : ℂ} (hq : q ∈ slitPlane)
-    (hf : AnalyticAt ℂ (f ∘ Function.Periodic.invQParam 1) q) :
-    AnalyticAt ℂ f (Function.Periodic.invQParam 1 q) := by
-  have hqp : AnalyticAt ℂ (Function.Periodic.qParam 1) (Function.Periodic.invQParam 1 q) :=
-    Complex.analyticAt_iff_eventually_differentiableAt.mpr
-      (Eventually.of_forall (fun _ ↦ Function.Periodic.differentiable_qParam.differentiableAt))
-  have hcomp := hf.comp_of_eq hqp
-    (Function.Periodic.qParam_right_inv one_ne_zero (slitPlane_ne_zero hq))
-  apply hcomp.congr
-  filter_upwards [invQParam_qParam_eventuallyEq hq] with z hz
-  simp only [Function.comp_apply, hz, id_eq]
 
 
 /-- The supplied series identifies an analytic cusp germ on exactly the original open domain. -/
@@ -551,17 +498,6 @@ private theorem analyticAt_cusp_of_series {F : ℍ → ℂ} {w : ℂ → ℂ} {r
   exact (hdiff.congr heq).analyticOnNhd hopen q ⟨hq, hqr, hq1⟩
 
 
-/-- The local exponential inverse transfers a supplied analytic cusp germ back to its lift. -/
-private theorem analyticAt_lift_of_analyticAt_cuspPullback {F : ℍ → ℂ} {q : ℂ}
-    (hcusp : AnalyticAt ℂ (UpperHalfPlane.cuspFunction 1 F) q) (hq : q ∈ slitPlane) :
-    AnalyticAt ℂ (F ∘ UpperHalfPlane.ofComplex) (Function.Periodic.invQParam 1 q) := by
-  have hcomp : AnalyticAt ℂ ((F ∘ UpperHalfPlane.ofComplex) ∘
-      Function.Periodic.invQParam 1) q := by
-    apply hcusp.congr
-    filter_upwards [eventually_ne_nhds (slitPlane_ne_zero hq)] with z hz
-    simpa only [Function.comp_apply] using
-      TauCeti.UpperHalfPlane.cuspFunction_of_ne_zero (h := 1) hz F
-  exact analyticAt_of_comp_invQParam hq hcomp
 
 /-- A locally equal ordinary solution transfers both differentiability and its Serre equation. -/
 private theorem transfer_of_ordinary_germ (k : ℂ) {B₁ B₀ F : ℍ → ℂ} {w : ℂ → ℂ}
@@ -575,7 +511,8 @@ private theorem transfer_of_ordinary_germ (k : ℂ) {B₁ B₀ F : ℍ → ℂ} 
     DifferentiableAt ℂ (UpperHalfPlane.cuspFunction 1 F) q ∧
       secondOrderSerreOperator k B₁ B₀ F
         (UpperHalfPlane.ofComplex ((Function.Periodic.invQParam 1) q)) = 0 := by
-  refine ⟨(analyticAt_cuspPullback_of_lift hF hq).differentiableAt, ?_⟩
+  have hcusp := (TauCeti.UpperHalfPlane.analyticAt_cuspFunction_iff one_ne_zero hq).mpr hF
+  refine ⟨hcusp.differentiableAt, ?_⟩
   have hmem : q ∈ {z : ℂ | z ∈ slitPlane ∧ ‖z‖ < r ∧ ‖z‖ < 1} := ⟨hq, hqr, hq1⟩
   have hopen : IsOpen {z : ℂ | z ∈ slitPlane ∧ ‖z‖ < r ∧ ‖z‖ < 1} :=
     isOpen_slitPlane.inter ((isOpen_lt continuous_norm continuous_const).inter
@@ -585,57 +522,6 @@ private theorem transfer_of_ordinary_germ (k : ℂ) {B₁ B₀ F : ℍ → ℂ} 
   apply secondOrderSerreOperator_eq_zero_of_ordinary k hF hq hq1
   rw [hsecond hmem, hderiv hmem, heq hmem]
   exact hode
-
-/-- If the cusp pullback of a given `F` agrees with the Frobenius series
-on the slit disc of radius `min r 1`, then the coefficient series is summable
-for `‖q‖ < r` and `F` satisfies the Serre equation at the corresponding lifts
-near the cusp. -/
-theorem regularSingular_modular_solution (k ρ : ℂ) {B₁ B₀ F : ℍ → ℂ} {r : ℝ}
-    {fs gs a : ℕ → ℂ}
-    (hf : ∀ q, 0 < ‖q‖ → ‖q‖ < r →
-      HasSum (fun s ↦ fs s * q ^ s) (q * modularOrdinaryFirstCoeff k B₁ q))
-    (hg : ∀ q, 0 < ‖q‖ → ‖q‖ < r →
-      HasSum (fun s ↦ gs s * q ^ s) (q ^ 2 * modularOrdinaryZeroCoeff k B₁ B₀ q))
-    (hρ : 0 < r → modularIndicialPolynomial k
-      (cuspFunction 1 B₁ 0) (cuspFunction 1 B₀ 0) ρ = 0)
-    (ha : ∀ s : ℕ, 1 ≤ s →
-      ((ρ + s) * (ρ + s - 1) + fs 0 * (ρ + s) + gs 0) * a s =
-        -∑ j ∈ Finset.range s, ((ρ + j) * fs (s - j) + gs (s - j)) * a j)
-    (hseries : ∀ q, q ∈ slitPlane → ‖q‖ < r → ‖q‖ < 1 →
-      (UpperHalfPlane.cuspFunction 1) F q = q ^ ρ * ∑' s, a s * q ^ s) :
-    (∀ q, ‖q‖ < r → Summable fun s ↦ a s * q ^ s) ∧
-      DifferentiableOn ℂ ((UpperHalfPlane.cuspFunction 1) F) {q | q ∈ slitPlane ∧ ‖q‖ < r ∧ ‖q‖ <
-        1} ∧
-      ∀ q, q ∈ slitPlane → ‖q‖ < r → ‖q‖ < 1 →
-        secondOrderSerreOperator k B₁ B₀ F
-          (UpperHalfPlane.ofComplex ((Function.Periodic.invQParam 1) q)) = 0 := by
-  by_cases hr : 0 < r
-  · have hroot : ρ * (ρ - 1) + fs 0 * ρ + gs 0 = 0 := by
-      rw [regularSingular_indicial_eq_modular_of_coefficients hr k ρ B₁ B₀ fs gs hf hg]
-      exact hρ hr
-    have hreg := TauCeti.regularSingular_solution (z₀ := 0) (r := r) (fs := fs) (gs := gs)
-      (a := a) (f := modularOrdinaryFirstCoeff k B₁) (g := modularOrdinaryZeroCoeff k B₁ B₀)
-      (fun q hq hqr ↦ by simpa using hf q (by simpa using hq) (by simpa using hqr))
-      (fun q hq hqr ↦ by simpa using hg q (by simpa using hq) (by simpa using hqr))
-      hroot ha (w := fun q ↦ q ^ ρ * ∑' s, a s * q ^ s) (by simp)
-    have hcusp : ∀ q : ℂ, q ∈ slitPlane → ‖q‖ < r → ‖q‖ < 1 →
-        AnalyticAt ℂ (UpperHalfPlane.cuspFunction 1 F) q := by
-      intro q hq hqr hq1
-      apply analyticAt_cusp_of_series (by simpa using hreg.2.1)
-        (fun z hz ↦ hseries z hz.1 hz.2.1 hz.2.2) hq hqr hq1
-    refine ⟨by simpa using hreg.1, ?_, ?_⟩
-    · intro q hq
-      exact (hcusp q hq.1 hq.2.1 hq.2.2).differentiableAt.differentiableWithinAt
-    · intro q hq hqr hq1
-      apply (transfer_of_ordinary_germ k
-        (analyticAt_lift_of_analyticAt_cuspPullback (hcusp q hq hqr hq1) hq) hq hqr hq1
-        (fun z hz ↦ hseries z hz.1 hz.2.1 hz.2.2) ?_).2
-      simpa using hreg.2.2 q (by simpa using hq) (by simpa using hqr)
-  · have hnot : ∀ q : ℂ, ¬‖q‖ < r :=
-      fun q ↦ not_lt_of_ge ((le_of_not_gt hr).trans (norm_nonneg q))
-    exact ⟨fun q hqr ↦ False.elim (hnot q hqr),
-      fun q hq ↦ False.elim (hnot q hq.2.1),
-      fun q _ hqr _ ↦ False.elim (hnot q hqr)⟩
 
 /-- If the cusp pullback of a given `F` agrees with the resonant
 Frobenius expression on the slit disc of radius `min r 1`, then the `b` coefficient
@@ -688,7 +574,8 @@ theorem regularSingular_log_modular_solution (k α₁ α₂ c : ℂ) (N : ℕ)
       exact (hcusp q hq.1 hq.2.1 hq.2.2).differentiableAt.differentiableWithinAt
     · intro q hq hqr hq1
       apply (transfer_of_ordinary_germ k
-        (analyticAt_lift_of_analyticAt_cuspPullback (hcusp q hq hqr hq1) hq) hq hqr hq1
+        ((TauCeti.UpperHalfPlane.analyticAt_cuspFunction_iff one_ne_zero hq).mp
+          (hcusp q hq hqr hq1)) hq hqr hq1
         (fun z hz ↦ hseries z hz.1 hz.2.1 hz.2.2) ?_).2
       simpa using hreg.2.2 q (by simpa using hq) (by simpa using hqr)
   · have hnot : ∀ q : ℂ, ¬‖q‖ < r :=
@@ -697,5 +584,51 @@ theorem regularSingular_log_modular_solution (k α₁ α₂ c : ℂ) (N : ℕ)
       fun q hq ↦ False.elim (hnot q hq.2.1),
       fun q _ hqr _ ↦ False.elim (hnot q hqr)⟩
 
+
+/-- If the cusp pullback of a given `F` agrees with the Frobenius series
+on the slit disc of radius `min r 1`, then the coefficient series is summable
+for `‖q‖ < r` and `F` satisfies the Serre equation at the corresponding lifts
+near the cusp. -/
+theorem regularSingular_modular_solution (k ρ : ℂ) {B₁ B₀ F : ℍ → ℂ} {r : ℝ}
+    {fs gs a : ℕ → ℂ}
+    (hf : ∀ q, 0 < ‖q‖ → ‖q‖ < r →
+      HasSum (fun s ↦ fs s * q ^ s) (q * modularOrdinaryFirstCoeff k B₁ q))
+    (hg : ∀ q, 0 < ‖q‖ → ‖q‖ < r →
+      HasSum (fun s ↦ gs s * q ^ s) (q ^ 2 * modularOrdinaryZeroCoeff k B₁ B₀ q))
+    (hρ : 0 < r → modularIndicialPolynomial k
+      (cuspFunction 1 B₁ 0) (cuspFunction 1 B₀ 0) ρ = 0)
+    (ha : ∀ s : ℕ, 1 ≤ s →
+      ((ρ + s) * (ρ + s - 1) + fs 0 * (ρ + s) + gs 0) * a s =
+        -∑ j ∈ Finset.range s, ((ρ + j) * fs (s - j) + gs (s - j)) * a j)
+    (hseries : ∀ q, q ∈ slitPlane → ‖q‖ < r → ‖q‖ < 1 →
+      (UpperHalfPlane.cuspFunction 1) F q = q ^ ρ * ∑' s, a s * q ^ s) :
+    (∀ q, ‖q‖ < r → Summable fun s ↦ a s * q ^ s) ∧
+      DifferentiableOn ℂ ((UpperHalfPlane.cuspFunction 1) F) {q | q ∈ slitPlane ∧ ‖q‖ < r ∧ ‖q‖ <
+        1} ∧
+      ∀ q, q ∈ slitPlane → ‖q‖ < r → ‖q‖ < 1 →
+        secondOrderSerreOperator k B₁ B₀ F
+          (UpperHalfPlane.ofComplex ((Function.Periodic.invQParam 1) q)) = 0 := by
+  by_cases hr : 0 < r
+  · have hroot : ρ * (ρ - 1) + fs 0 * ρ + gs 0 = 0 := by
+      rw [regularSingular_indicial_eq_modular_of_coefficients hr k ρ B₁ B₀ fs gs hf hg]
+      exact hρ hr
+    have hb' : ∀ s : ℕ,
+        ((ρ + s) * (ρ + s - 1) + fs 0 * (ρ + s) + gs 0) * a (s + 0) =
+          -∑ j ∈ Finset.range (s + 0), ((ρ + j) * fs (s + 0 - j) + gs (s + 0 - j)) * a j -
+            (0 : ℂ) * ((2 * (ρ + s) - 1) * a s +
+              ∑ j ∈ Finset.range (s + 1), fs (s - j) * a j) := by
+      intro s
+      rcases Nat.eq_zero_or_pos s with rfl | hs
+      · simpa using congrArg (· * a 0) hroot
+      · simpa using ha s hs
+    simpa only [zero_mul, add_zero] using
+      regularSingular_log_modular_solution (a := a) (b := a) k ρ ρ 0 0 hf hg hρ (by simp) ha
+        (by intro s hs; exact False.elim (Nat.not_lt_zero s hs)) hb'
+        (fun q hq hqr hq1 ↦ by simpa using hseries q hq hqr hq1)
+  · have hnot : ∀ q : ℂ, ¬‖q‖ < r :=
+      fun q ↦ not_lt_of_ge ((le_of_not_gt hr).trans (norm_nonneg q))
+    exact ⟨fun q hqr ↦ False.elim (hnot q hqr),
+      fun q hq ↦ False.elim (hnot q hq.2.1),
+      fun q _ hqr _ ↦ False.elim (hnot q hqr)⟩
 
 end TauCeti.ModularCovariantDifferentialEquations

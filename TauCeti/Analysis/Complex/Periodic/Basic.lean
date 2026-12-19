@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Calculus.LogDeriv
 public import Mathlib.Analysis.Complex.Periodic
+public import Mathlib.Analysis.SpecialFunctions.Complex.Analytic
 public import Mathlib.RingTheory.RootsOfUnity.Complex
 import TauCeti.RingTheory.RootsOfUnity.Orthogonality
 
@@ -60,7 +61,7 @@ function of nonzero width `h` factors through its cusp function along the parame
 public section
 
 open Complex
-open scoped Real
+open scoped Real Topology
 
 namespace TauCeti.Periodic
 
@@ -221,6 +222,49 @@ theorem logDeriv_eq_logDeriv_cuspFunction_mul_deriv_qParam {g : ℂ → ℂ} (hh
       exact hc.comp z (hasDerivAt_qParam h z).differentiableAt
     rw [logDeriv_eq_zero_of_not_differentiableAt _ _ hd,
       logDeriv_eq_zero_of_not_differentiableAt _ _ hnc, zero_mul]
+
+/-- The logarithmic cusp coordinate is analytic off its branch cut. -/
+theorem analyticAt_invQParam {h : ℝ} {q : ℂ} (hq : q ∈ slitPlane) :
+    AnalyticAt ℂ (invQParam h) q := by
+  have ha : AnalyticAt ℂ ((fun _ : ℂ ↦ (h : ℂ) / (2 * π * I)) * Complex.log) q :=
+    analyticAt_const.mul (analyticAt_clog hq)
+  apply ha.congr
+  exact Filter.Eventually.of_forall (fun z ↦ by simp only [Pi.mul_apply, invQParam])
+
+/-- The exponential cusp coordinate locally inverts its logarithmic lift on the slit plane. -/
+theorem invQParam_qParam_eventuallyEq {h : ℝ} (hh : h ≠ 0) {q : ℂ}
+    (hq : q ∈ slitPlane) :
+    (fun z ↦ invQParam h (qParam h z)) =ᶠ[𝓝 (invQParam h q)] id := by
+  have hmul : (2 * π * I) * invQParam h q / h = Complex.log q := by
+    simp only [invQParam]
+    field_simp [Complex.ofReal_ne_zero.mpr hh]
+  have hlow : -π < ((2 * π * I) * invQParam h q / h).im := by
+    rw [hmul]
+    exact Complex.neg_pi_lt_log_im q
+  have hhigh : ((2 * π * I) * invQParam h q / h).im < π := by
+    rw [hmul, Complex.log_im]
+    apply Complex.arg_lt_pi_iff.mpr
+    exact (mem_slitPlane_iff.mp hq).imp le_of_lt id
+  have hc : Continuous (fun z : ℂ ↦ ((2 * π * I) * z / h).im) :=
+    Complex.continuous_im.comp ((continuous_const.mul continuous_id).div_const (h : ℂ))
+  have helow := continuousAt_const.eventually_lt hc.continuousAt hlow
+  have hehigh := hc.continuousAt.eventually_lt continuousAt_const hhigh
+  filter_upwards [helow, hehigh] with z hzlow hzhigh
+  simp only [invQParam, qParam]
+  rw [Complex.log_exp hzlow hzhigh.le]
+  simp only [id_eq]
+  field_simp [Complex.ofReal_ne_zero.mpr hh]
+
+/-- Analyticity of the logarithmic cusp pullback implies analyticity of the original germ. -/
+theorem analyticAt_of_comp_invQParam {h : ℝ} (hh : h ≠ 0) {f : ℂ → ℂ} {q : ℂ}
+    (hq : q ∈ slitPlane)
+    (hf : AnalyticAt ℂ (f ∘ invQParam h) q) : AnalyticAt ℂ f (invQParam h q) := by
+  have hqp : AnalyticAt ℂ (qParam h) (invQParam h q) :=
+    differentiable_qParam.analyticAt _
+  have hcomp := hf.comp_of_eq hqp (qParam_right_inv hh (slitPlane_ne_zero hq))
+  apply hcomp.congr
+  filter_upwards [invQParam_qParam_eventuallyEq hh hq] with z hz
+  simp only [Function.comp_apply, hz, id_eq]
 
 end TauCeti.Periodic
 

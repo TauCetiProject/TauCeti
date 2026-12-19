@@ -552,6 +552,49 @@ theorem smul_qParam_pow_shift_eq {d : ℕ} {c : ℕ → ℂ}
       (Complex.isPrimitiveRoot_exp d (NeZero.ne d)).pow_eq_one, one_pow, mul_one]
   · rw [hc n hdn, zero_smul, zero_smul]
 
+namespace UpperHalfPlane
+
+open Complex Filter Function Real
+open scoped Topology
+
+/-- Off the logarithmic branch cut, a cusp function is analytic exactly when its lift is. -/
+theorem analyticAt_cuspFunction_iff {h : ℝ} (hh : h ≠ 0) {f : ℍ → ℂ} {q : ℂ}
+    (hq : q ∈ slitPlane) :
+    AnalyticAt ℂ (_root_.UpperHalfPlane.cuspFunction h f) q ↔
+      AnalyticAt ℂ (f ∘ ofComplex) (Function.Periodic.invQParam h q) := by
+  have heq : _root_.UpperHalfPlane.cuspFunction h f =ᶠ[𝓝 q]
+      (f ∘ ofComplex) ∘ Function.Periodic.invQParam h := by
+    filter_upwards [eventually_ne_nhds (slitPlane_ne_zero hq)] with z hz
+    exact Function.Periodic.cuspFunction_eq_of_ne_zero h (f ∘ ofComplex) hz
+  constructor
+  · intro hf
+    exact TauCeti.Periodic.analyticAt_of_comp_invQParam hh hq (hf.congr heq)
+  · intro hf
+    exact (hf.comp (TauCeti.Periodic.analyticAt_invQParam hq)).congr heq.symm
+
+/-- A positive-width cusp germ detects holomorphy on a neighbourhood in the upper half plane. -/
+theorem analyticAt_cuspFunction_iff_eventually_mdifferentiableAt {h : ℝ} (hh : 0 < h)
+    {f : ℍ → ℂ} {q : ℂ} (hq : q ∈ slitPlane) (hq1 : ‖q‖ < 1) :
+    AnalyticAt ℂ (_root_.UpperHalfPlane.cuspFunction h f) q ↔
+      ∀ᶠ τ in 𝓝 (ofComplex (Function.Periodic.invQParam h q)),
+        MDifferentiableAt 𝓘(ℂ) 𝓘(ℂ, ℂ) f τ := by
+  rw [analyticAt_cuspFunction_iff hh.ne' hq,
+    Complex.analyticAt_iff_eventually_differentiableAt]
+  have him := Function.Periodic.im_invQParam_pos_of_norm_lt_one hh hq1 (slitPlane_ne_zero hq)
+  have hfilter : 𝓝 (Function.Periodic.invQParam h q) =
+      Filter.map ((↑) : ℍ → ℂ) (𝓝 (ofComplex (Function.Periodic.invQParam h q))) := by
+    rw [isOpenEmbedding_coe.map_nhds_eq, ofComplex_apply_of_im_pos him]
+  rw [hfilter, eventually_map]
+  constructor
+  · intro hf
+    filter_upwards [hf] with τ hτ
+    exact _root_.UpperHalfPlane.mdifferentiableAt_iff.mpr hτ
+  · intro hf
+    filter_upwards [hf] with τ hτ
+    exact _root_.UpperHalfPlane.mdifferentiableAt_iff.mp hτ
+
+end UpperHalfPlane
+
 end TauCeti
 
 end
