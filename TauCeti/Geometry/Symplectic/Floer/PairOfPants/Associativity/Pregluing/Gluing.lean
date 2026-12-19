@@ -43,8 +43,9 @@ supplies its inputs at the output end, uniformly in `R`, and the resulting gluin
   `TauCeti.Floer.movingEndsOutputBandChart_scale_mul_sqrt_movingEndsWeight_le`). Far out on the
   output end the associativity datum is `Hout(t) dt`
   (`TauCeti.Floer.associativityPerturbation_zero_add_one_mul_comp_mul_eq_smul_endAngularForm_inf`).
-  So the estimates at a translated end of a domain with a band chart
-  (`TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Pregluing.Error`) apply, with no translation.
+  So the estimates at a moved end of a domain with a band chart
+  (`TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Pregluing.Error`) apply, with the identity
+  `w ↦ 0 + 1 w`.
 * **A bounded `t`-derivative in the metric**: `ρ^(-1/2) ∂t w_R` is bounded on `U` independently of
   `R`, for any centers in the disc `|w| ≤ 3 / 2` (in the namespace `TauCeti.Floer`,
   `exists_eventually_forall_norm_inv_sqrt_smul_fderiv_preglueEnd_apply_le_of_movingEnds`).

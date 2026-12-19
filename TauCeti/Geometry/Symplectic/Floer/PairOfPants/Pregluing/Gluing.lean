@@ -70,11 +70,11 @@ cylinder to the end of a regular pair of pants gives classical Floer pairs of pa
 pre-glued ones (`exists_eventually_exists_floerOperator_eq_zero_preglueEnd_of_regular`, in the
 same namespace).
 
-**The bound on the derivative.** The end `q` is the end of the pair of pants translated by
-`(0, 0)`, with the band chart of `φ'_q`, along which `2π ≤ r √ρ ≤ 5π` beyond the height `0`
+**The bound on the derivative.** The end `q` is the end of the pair of pants moved by the identity
+`w ↦ 0 + 1 w`, with the band chart of `φ'_q`, along which `2π ≤ r √ρ ≤ 5π` beyond the height `0`
 (`TauCeti.Floer.two_mul_pi_le_positiveEndBandChart_scale_mul_sqrt_cylindricalWeight`,
 `TauCeti.Floer.positiveEndBandChart_scale_mul_sqrt_cylindricalWeight_le_five_mul_pi`). So the bound
-is the case `U = S`, `c = 0` of the bound at a translated end of a domain with a band chart (in
+is the case `U = S`, `c = 0`, `a = 1` of the bound at a moved end of a domain with a band chart (in
 the namespace `TauCeti.Floer`,
 `exists_eventually_forall_norm_inv_sqrt_smul_fderiv_preglueAffineEnd_apply_le_of_bandChart`):
 below the height `R - 1` the pre-glued map is `u`, whose derivative is bounded in the metric by

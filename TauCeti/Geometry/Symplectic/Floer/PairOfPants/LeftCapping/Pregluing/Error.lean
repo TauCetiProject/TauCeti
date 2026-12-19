@@ -52,7 +52,7 @@ capped surface, `TauCeti.Floer.cappedBandChart` (`c = 0`) and
 beyond the height `0`. Far out on them the capped datum is the cylindrical datum of the end
 (`TauCeti.Floer.cappedExchangePerturbation_zero_add_one_mul_comp_eq_smul_endAngularForm_one`,
 `TauCeti.Floer.cappedExchangePerturbation_add_one_mul_comp_eq_smul_endAngularForm`), so the
-estimates at a translated end of a domain with a band chart
+estimates at a moved end of a domain with a band chart, for the real translation `w ↦ c + 1 w`
 (`TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Pregluing.Error`) apply. The input end avoids
 its centre `1`, which is not in the capped surface; the centre `c` of the output end is not a
 puncture of it.

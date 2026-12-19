@@ -39,8 +39,9 @@ recentred output end, uniformly in `R`, and the resulting gluing theorems.
   `TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev.Restriction`), and far out on it the
   input-exchange datum is `H_∞(t) dt`
   (`TauCeti.Floer.exchangePerturbation_add_one_mul_comp_eq_smul_endAngularForm`). So the estimates
-  at a translated end of a domain with a band chart
-  (`TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Pregluing.Error`) apply with `U = S`.
+  at a moved end of a domain with a band chart
+  (`TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Pregluing.Error`) apply with `U = S` and the
+  real translation `w ↦ c + 1 w`.
 * **A bounded `t`-derivative in the metric**: `ρ^(-1/2) ∂t w_R` is bounded on `S` independently of
   `R` (in the namespace `TauCeti.Floer`,
   `exists_eventually_forall_norm_inv_sqrt_smul_fderiv_preglueAffineEnd_apply_le`).

@@ -45,7 +45,7 @@ supplies these transfers, at the output end and at every input end.
   center lies in the disc `|w| ≤ 3 / 2`, the chart misses the centers and the factor
   is at most `2π √(16 |ι| + 1)` (`TauCeti.Floer.movingEndsOutputBandChart_chart_mem`,
   `TauCeti.Floer.movingEndsOutputBandChart_scale_mul_sqrt_movingEndsWeight_le`). These are the
-  bounds under which the estimates at a translated end of a domain with a band chart apply to the
+  bounds under which the estimates at a moved end of a domain with a band chart apply to the
   output end.
 * **The cutoffs.** At the output end the cutoff is the end cutoff `endCutoff ∞ T` of the pair of
   pants; at the input end `i` it is the end cutoff `endCutoff 0 T` read at `(w - c i) / a i`
