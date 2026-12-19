@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.ODE.RungeKutta.Order
+public import TauCeti.Analysis.ODE.RungeKutta.Order.Basic
 public import TauCeti.Analysis.ODE.RungeKutta.TreeConditions
 import Mathlib.Analysis.Calculus.ContDiff.Operations
 import Mathlib.Analysis.Calculus.Deriv.Mul
