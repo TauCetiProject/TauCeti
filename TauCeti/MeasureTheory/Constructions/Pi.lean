@@ -128,6 +128,9 @@ the factors by `c i : ℝ≥0` scales the product measure by `∏ i, c i`. Toget
 enlarges the product measure, for arbitrary factors; with scaling, bounds `μ i ≤ c i • ν i` with
 finite `c i : ℝ≥0` and σ-finite `ν i` give `Measure.pi μ ≤ (∏ i, c i) • Measure.pi ν`.
 
+**Products of point masses.** The product of the Dirac measures at the coordinates `x i` is the
+Dirac measure at `x`: a product of deterministic coordinates is deterministic.
+
 **Restriction to a box.** The restriction of a product measure to a box with measurable sides is
 the product of the restrictions, for arbitrary factors. Mathlib's
 `MeasureTheory.Measure.restrict_pi_pi` allows arbitrary sides but asks for σ-finite factors.
@@ -198,6 +201,8 @@ product volumes `volume ⊗ volume` on the factors `α i × β i`, combining Mat
 * `MeasureTheory.Measure.pi_smul` — scaling the factors scales the product measure;
 * `MeasureTheory.Measure.pi_mono` — the product measure is monotone in its factors, with no
   σ-finiteness assumption;
+* `MeasureTheory.Measure.pi_dirac` — the product of the Dirac measures at the coordinates of `x`
+  is the Dirac measure at `x`;
 * `MeasureTheory.Measure.restrict_pi_pi_of_measurableSet` — the restriction of a product measure
   to a box with measurable sides is the product of the restrictions, with no σ-finiteness
   assumption;
@@ -959,6 +964,16 @@ theorem pi_mono {ι : Type*} [Fintype ι] {α : ι → Type*} [∀ i, Measurable
   rw [Measure.pi, Measure.pi, toMeasure_apply _ _ hs, toMeasure_apply _ _ hs]
   refine OuterMeasure.le_pi.2 (fun t _ ↦ ?_) s
   exact (OuterMeasure.pi_pi_le _ t).trans (Finset.prod_le_prod fun i _ ↦ h i (t i))
+
+/-- **Products of point masses.** The product of the Dirac measures at the coordinates `x i` of
+`x` is the Dirac measure at `x`. -/
+@[simp]
+theorem pi_dirac {ι : Type*} [Fintype ι] {α : ι → Type*} [∀ i, MeasurableSpace (α i)]
+    (x : ∀ i, α i) : Measure.pi (fun i ↦ dirac (x i)) = dirac x :=
+  pi_eq fun s hs ↦ by
+    classical
+    simp only [dirac_apply' _ (MeasurableSet.univ_pi hs), dirac_apply' _ (hs _), indicator_apply,
+      mem_univ_pi, Pi.one_apply, Finset.prod_boole, Finset.mem_univ, true_implies]
 
 /-- **Restricting a product measure to a box.** For arbitrary factors and measurable sides `s i`,
 the restriction of `Measure.pi μ` to the box `univ.pi s` is the product of the restrictions of the

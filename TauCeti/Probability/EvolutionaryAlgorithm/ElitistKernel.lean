@@ -6,11 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.InformationTheory.Hamming
-public import Mathlib.MeasureTheory.Constructions.Pi
 public import Mathlib.Order.Interval.Finset.Fin
 public import Mathlib.Probability.Distributions.Bernoulli
 public import Mathlib.Probability.Kernel.Basic
 public import Mathlib.Probability.UniformOn
+public import TauCeti.MeasureTheory.Constructions.Pi
 
 /-!
 # Bit strings, mutation masks and the elitist mutation chain
@@ -199,7 +199,7 @@ theorem elitistKernel_apply_of_notMem (f : (Fin n → Bool) → α) (M : Measure
 /-- With a deterministic mask `m` the elitist chain moves deterministically to
 `elitistStep f x m`. -/
 @[simp]
-theorem elitistKernel_dirac (f : (Fin n → Bool) → α) (m x : Fin n → Bool) :
+theorem elitistKernel_dirac_apply (f : (Fin n → Bool) → α) (m x : Fin n → Bool) :
     elitistKernel f (Measure.dirac m) x = Measure.dirac (elitistStep f x m) := by
   rw [elitistKernel_apply, Measure.map_dirac]
 
@@ -263,28 +263,12 @@ theorem bitFlipMask_real_apply_singleton (p : I) (m : Fin n → Bool) :
 /-- With rate `1` every bit is flipped. -/
 @[simp]
 theorem bitFlipMask_one (n : ℕ) : bitFlipMask n 1 = Measure.dirac fun _ => true := by
-  refine Measure.ext_of_singleton fun m => ?_
-  rw [bitFlipMask_apply_singleton]
-  by_cases hm : m = fun _ => true
-  · subst hm
-    simp
-  · obtain ⟨i, hi⟩ : ∃ i, m i = false := by simpa [funext_iff] using hm
-    rw [Measure.dirac_apply, Set.indicator_of_notMem (Ne.symm hm)]
-    exact mul_eq_zero_of_right _
-      (pow_eq_zero_of_le (card_pos.2 ⟨i, by simpa using hi⟩) (by simp))
+  rw [bitFlipMask, bernoulliMeasure_one, Measure.pi_dirac]
 
 /-- With rate `0` no bit is flipped. -/
 @[simp]
 theorem bitFlipMask_zero (n : ℕ) : bitFlipMask n 0 = Measure.dirac fun _ => false := by
-  refine Measure.ext_of_singleton fun m => ?_
-  rw [bitFlipMask_apply_singleton]
-  by_cases hm : m = fun _ => false
-  · subst hm
-    simp
-  · obtain ⟨i, hi⟩ : ∃ i, m i = true := by simpa [funext_iff] using hm
-    rw [Measure.dirac_apply, Set.indicator_of_notMem (Ne.symm hm)]
-    exact mul_eq_zero_of_left
-      (pow_eq_zero_of_le (card_pos.2 ⟨i, by simpa using hi⟩) (by simp)) _
+  rw [bitFlipMask, bernoulliMeasure_zero, Measure.pi_dirac]
 
 /-- Random local search: the law of the mask that flips exactly one bit, chosen uniformly. It is a
 probability measure for `n ≥ 1`. -/
@@ -325,7 +309,7 @@ example : leadingOnes ![false, true, true, true] = 0 := by decide
 `00` to `11` in one step. -/
 example :
     elitistKernel oneMax (bitFlipMask 2 1) (fun _ => false) = Measure.dirac fun _ => true := by
-  rw [bitFlipMask_one, elitistKernel_dirac, elitistStep_of_le (by decide),
+  rw [bitFlipMask_one, elitistKernel_dirac_apply, elitistStep_of_le (by decide),
     show ((fun _ => false) ∆ fun _ => true : Fin 2 → Bool) = fun _ => true by decide]
 
 end TauCeti
