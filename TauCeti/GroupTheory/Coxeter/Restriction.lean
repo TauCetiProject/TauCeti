@@ -72,10 +72,8 @@ theorem simple_mem_parabolic_iff (cs : CoxeterSystem M W) {J : Set B} {i : B} :
   -- indices give distinct simple reflections.
   refine ⟨fun h ↦ ?_, cs.simple_mem_parabolic⟩
   obtain ⟨ω, hred, hωJ, hω⟩ := cs.exists_isReduced_wordProd_eq_of_mem_parabolic h
-  have hlen : ω.length = 1 := by rw [← hred.eq, hω, length_simple]
-  obtain ⟨j, rfl⟩ := List.length_eq_one_iff.mp hlen
-  rw [wordProd_singleton] at hω
-  exact cs.simple_injective hω ▸ hωJ j (List.mem_singleton_self j)
+  obtain rfl := hred.eq_singleton_of_wordProd_eq_simple hω
+  exact hωJ i (List.mem_singleton_self i)
 
 /-- Every left descent of an element of `cs.parabolic J` has its index in `J`. -/
 theorem mem_of_isLeftDescent_of_mem_parabolic (cs : CoxeterSystem M W) {J : Set B} {w : W}

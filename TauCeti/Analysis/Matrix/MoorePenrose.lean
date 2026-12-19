@@ -37,6 +37,7 @@ inverse-Wishart matrix.
 * `Matrix.mul_moorePenroseInverse_mul_self`, `Matrix.moorePenroseInverse_mul_self_mul`,
   `Matrix.isHermitian_mul_moorePenroseInverse`, `Matrix.isHermitian_moorePenroseInverse_mul`:
   the four Penrose equations.
+* `Matrix.moorePenroseInverse_mulVec_eq_zero_iff`: `A⁺ v = 0` iff `Aᴴ v = 0`.
 * `Matrix.eq_moorePenroseInverse_of_penrose`: the Penrose equations characterize it.
 * `Matrix.moorePenroseInverse_moorePenroseInverse`, `Matrix.moorePenroseInverse_conjTranspose`
   and `Matrix.moorePenroseInverse_eq_inv`: it is involutive, commutes with the conjugate
@@ -111,6 +112,20 @@ theorem isHermitian_moorePenroseInverse_mul (A : Matrix m n 𝕜) :
     (A.moorePenroseInverse * A).IsHermitian := by
   rw [← isSymmetric_toEuclideanLin_iff, toLpLin_mul_same]
   exact (isMoorePenroseInverse_toEuclideanLin_moorePenroseInverse A).isSymmetric_comp'
+
+/-- The bilinear form of `A⁺` at `v ᵥ* A` and `A *ᵥ w` reduces to `v ⬝ᵥ (A *ᵥ w)` by the
+first Penrose equation `A A⁺ A = A`. -/
+theorem dotProduct_mulVec_moorePenroseInverse_mulVec (A : Matrix m n 𝕜) (v : m → 𝕜) (w : n → 𝕜) :
+    (v ᵥ* A) ⬝ᵥ (A.moorePenroseInverse *ᵥ (A *ᵥ w)) = v ⬝ᵥ (A *ᵥ w) := by
+  rw [← dotProduct_mulVec, mulVec_mulVec, mulVec_mulVec, mul_moorePenroseInverse_mul_self]
+
+/-- The kernel of `A⁺` is the kernel of the conjugate transpose: `A⁺ v = 0` iff `Aᴴ v = 0`.
+This is `LinearMap.moorePenroseInverse_apply_eq_zero_iff` read through `Matrix.toEuclideanLin`. -/
+theorem moorePenroseInverse_mulVec_eq_zero_iff {A : Matrix m n 𝕜} {v : m → 𝕜} :
+    A.moorePenroseInverse *ᵥ v = 0 ↔ Aᴴ *ᵥ v = 0 := by
+  have h := (toEuclideanLin A).moorePenroseInverse_apply_eq_zero_iff (y := WithLp.toLp 2 v)
+  simpa only [← toEuclideanLin_moorePenroseInverse, ← toEuclideanLin_conjTranspose_eq_adjoint,
+    toLpLin_apply, WithLp.ofLp_toLp, WithLp.toLp_eq_zero] using h
 
 /-- **The Penrose equations characterize the Moore–Penrose inverse**: a matrix `D` with
 `A D A = A`, `D A D = D` and `A D`, `D A` Hermitian is `A⁺`. -/
