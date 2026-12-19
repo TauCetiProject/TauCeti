@@ -42,8 +42,11 @@ private abbrev A := ∀ n : ℕ, ZMod (p ^ n)
 
 private abbrev G := Multiplicative (A p)
 
-private local instance (n : ℕ) : DistribMulAction (G p) (ZMod n) :=
-  .compHom (ZMod n) (Representation.trivial ℤ (G p) (ZMod n))
+/-- The trivial action used to present the coefficient modules. -/
+local instance instDistribMulActionZMod (n : ℕ) :
+    DistribMulAction (Multiplicative (∀ j : ℕ, ZMod (p ^ j))) (ZMod n) :=
+  .compHom (ZMod n)
+    (Representation.trivial ℤ (Multiplicative (∀ j : ℕ, ZMod (p ^ j))) (ZMod n))
 
 private local instance (n : ℕ) : ContinuousSMul (G p) (ZMod n) := ⟨continuous_snd⟩
 
@@ -53,20 +56,40 @@ private def reduction (n : ℕ) : ZMod (p ^ (n + 1)) →+[(G p)] ZMod (p ^ n) :=
 
 /-- The tower of trivial discrete coefficients on the product of cyclic groups,
 with reduction modulo successive powers of `p` as transition maps. -/
-def coefficients : ℕᵒᵖ ⥤ TopRep ℤ (Multiplicative (∀ n : ℕ, ZMod (p ^ n))) :=
-  Functor.ofOpSequence (X := fun n ↦ ofDiscreteModule ℤ (G p) (ZMod (p ^ n))) fun n ↦
-    ofDiscreteModuleMap (reduction p n).toAddMonoidHom.toIntLinearMap fun _ _ ↦ rfl
+@[expose] def coefficients : ℕᵒᵖ ⥤ TopRep ℤ (Multiplicative (∀ n : ℕ, ZMod (p ^ n))) :=
+  Functor.ofOpSequence (X := fun n ↦
+    ofDiscreteModule ℤ (Multiplicative (∀ j : ℕ, ZMod (p ^ j))) (ZMod (p ^ n))) fun n ↦
+      ofDiscreteModuleMap (ZMod.castHom (pow_dvd_pow p (Nat.le_succ n))
+        (ZMod (p ^ n))).toAddMonoidHom.toIntLinearMap fun _ _ ↦ rfl
 
-/-- The coefficients are the trivial representations on the residue rings, with
-the canonical reduction maps. -/
-theorem coefficients_def :
-    let H := Multiplicative (∀ n : ℕ, ZMod (p ^ n))
-    letI : ∀ m, DistribMulAction H (ZMod m) := fun m ↦
-      .compHom (ZMod m) (Representation.trivial ℤ H (ZMod m))
-    coefficients p = Functor.ofOpSequence
-      (X := fun n ↦ ofDiscreteModule ℤ H (ZMod (p ^ n))) fun n ↦
-        ofDiscreteModuleMap (ZMod.castHom (pow_dvd_pow p (Nat.le_succ n))
-          (ZMod (p ^ n))).toAddMonoidHom.toIntLinearMap fun _ _ ↦ rfl := (rfl)
+/-- The coefficient module at level `n` is the residue ring modulo `p ^ n`. -/
+@[simp] theorem coefficients_obj_V (n : ℕ) :
+    ((coefficients p).obj (op n)).V = ZMod (p ^ n) := (rfl)
+
+/-- Each coefficient module carries the discrete topology. -/
+instance (i : ℕᵒᵖ) : DiscreteTopology ((coefficients p).obj i).V :=
+  inferInstanceAs (DiscreteTopology (ZMod (p ^ i.unop)))
+
+/-- The action at each level is trivial. -/
+@[simp] theorem coefficients_obj_ρ_apply (i : ℕᵒᵖ) (g : Multiplicative (∀ n : ℕ, ZMod (p ^ n)))
+    (x : ((coefficients p).obj i).V) : ((coefficients p).obj i).ρ g x = x := (rfl)
+
+/-- The transition from level `n + 1` to level `n` is reduction modulo `p ^ n`. -/
+@[simp] theorem coefficients_map_homOfLE_succ (n : ℕ) :
+    (coefficients p).map (homOfLE (Nat.le_succ n)).op =
+      ofDiscreteModuleMap (G := Multiplicative (∀ j : ℕ, ZMod (p ^ j)))
+        (ZMod.castHom (pow_dvd_pow p (Nat.le_succ n))
+          (ZMod (p ^ n))).toAddMonoidHom.toIntLinearMap fun _ _ ↦ rfl := by
+  unfold coefficients
+  rw [Functor.ofOpSequence_map_homOfLE_succ]
+
+/-- All successive coefficient transitions are surjective. -/
+theorem coefficients_map_surjective (n : ℕ) :
+    Function.Surjective ((coefficients p).map (homOfLE (Nat.le_succ n)).op).hom := by
+  rw [coefficients_map_homOfLE_succ]
+  intro y
+  obtain ⟨x, hx⟩ := ZMod.castHom_surjective (pow_dvd_pow p (Nat.le_succ n)) y
+  exact ⟨x, (ofDiscreteModuleMap_hom_apply _ _ x).trans hx⟩
 
 private abbrev T := cohomologyTower (coefficients p) 1
 
@@ -83,10 +106,9 @@ private theorem character_transition (n : ℕ) (x : (T p).obj (op (n + 1))) (a :
   obtain ⟨y, rfl⟩ :=
     (explicitH1AddEquivContinuousCohomology (G p) (ZMod (p ^ (n + 1)))).surjective x
   have h := explicitH1AddEquivContinuousCohomology_coeffMap (G p) _ _ (reduction p n) y
-  rw [ModuleTower.transition_def]
-  unfold T cohomologyTower coefficients
-  rw [Functor.comp_map, Functor.ofOpSequence_map_homOfLE_succ]
-  -- The forgotten map of the cohomology functor acts by the coefficient map.
+  -- The comparison lands in the discrete module, definitionally the forgotten tower object.
+  erw [cohomologyTower_transition_apply (coefficients p) 1 n, coefficients_map_homOfLE_succ]
+  -- Naturality uses the equivariant reduction, whose underlying map is the cast above.
   erw [h]
   unfold character
   -- The tower carries the additive instances of the forgotten modules. Use default
@@ -96,10 +118,13 @@ private theorem character_transition (n : ℕ) (x : (T p).obj (op (n + 1))) (a :
   induction y using QuotientAddGroup.induction_on with
   | H z =>
     rw [explicitCoeff1_mk]
+    -- The quotient representatives use the additive instances of the discrete modules.
     erw [AddEquiv.trans_apply, H1EquivOfSmulEqSelf_mk, H1EquivOfSmulEqSelf_mk]
     simp only [ContinuousAddMonoidHom.toMultiplicativeAddEquiv_symm_apply,
       ContinuousAddMonoidHom.toMultiplicative_symm_apply_apply]
+    -- Evaluation passes through the Multiplicative type tag on the source.
     erw [Z1EquivOfSmulEqSelf_apply, Z1EquivOfSmulEqSelf_apply, cocyclesMap1_apply]
+    -- The equivariant reduction evaluates by the underlying ring homomorphism.
     rfl
 
 private def diagonal : (T p).Product := fun n ↦
@@ -172,23 +197,9 @@ finite coefficient projection. -/
 theorem exists_ne_zero_coeffMap_eq_zero (hp : 1 < p) :
     ∃ c : continuousCohomology 2 (Limits.limit (coefficients p)), c ≠ 0 ∧
       ∀ n : ℕ, coeffMap (Limits.limit.π (coefficients p) (op n)) 2 c = 0 := by
-  let X := coefficients p
-  let : ∀ i, DiscreteTopology (X.obj i).V := fun i ↦
-    inferInstanceAs (DiscreteTopology (ZMod (p ^ i.unop)))
-  have hX : ∀ i, Continuous fun a : G p × (X.obj i).V ↦ (X.obj i).ρ a.1 a.2 :=
-    fun _ ↦ continuous_snd
-  have hs : ∀ n : ℕ, Function.Surjective (X.map (homOfLE (Nat.le_succ n)).op).hom := by
-    intro n
-    unfold X coefficients
-    rw [Functor.ofOpSequence_map_homOfLE_succ]
-    exact ZMod.castHom_surjective (pow_dvd_pow p (Nat.le_succ n))
   have := nontrivial_limOne p hp
-  obtain ⟨y, hy⟩ := exists_ne (0 : (cohomologyTower (coefficients p) 1).limOne)
-  refine ⟨limOneToCohomology X hX hs 1 y, ?_, fun n ↦ ?_⟩
-  · exact fun h ↦ hy (limOneToCohomology_injective X hX hs 1
-      (h.trans (_root_.map_zero _).symm))
-  · have h := (exact_limOneToCohomology_cohomologyToLim X hX hs 1).apply_apply_eq_zero y
-    rw [← cohomologyToLim_apply]
-    exact congrArg (fun z ↦ z.val n) h
+  exact exists_ne_zero_coeffMap_eq_zero_of_nontrivial_limOne (coefficients p)
+    (fun i ↦ by simp only [coefficients_obj_ρ_apply]; exact continuous_snd)
+    (coefficients_map_surjective p) 1
 
 end TauCeti.ContinuousCohomology.TateLimit
