@@ -187,15 +187,10 @@ theorem secondOrderSerreEuler_eq (k : ℂ) {e b₁ b₀ y : ℂ → ℂ} {q : �
         secondOrderZeroCoeff k e b₁ b₀ q * y q := by
   have hserre : deriv (serreEuler k e y) q = deriv (eulerDeriv y) q -
       k / 12 * (deriv e q * y q + e q * deriv y q) := by
-    change deriv (fun z ↦ eulerDeriv y z - k / 12 * e z * y z) q = _
-    have hfun : (fun z ↦ eulerDeriv y z - k / 12 * e z * y z) =
-        eulerDeriv y - fun z ↦ k / 12 * (e * y) z := by
-      funext z
-      simp only [Pi.sub_apply, Pi.mul_apply]
-      ring
-    rw [hfun]
-    exact (hθy.hasDerivAt.sub
-      ((he.hasDerivAt.mul hy.hasDerivAt).const_mul (k / 12))).deriv
+    unfold serreEuler
+    simpa only [Pi.sub_def, Pi.mul_def, mul_add, mul_assoc] using
+      (hθy.hasDerivAt.sub
+        ((he.hasDerivAt.const_mul (k / 12)).mul hy.hasDerivAt)).deriv
   rw [secondOrderSerreEuler, serreEuler, serreEuler, eulerDeriv, hserre]
   simp only [eulerDeriv, secondOrderFirstCoeff, secondOrderZeroCoeff]
   ring
@@ -210,16 +205,13 @@ theorem secondOrderSerreEuler_eq_sq_mul_ordinary (k : ℂ) {e b₁ b₀ y : ℂ 
         secondOrderZeroCoeff k e b₁ b₀ q / q ^ 2 * y q) := by
   rw [secondOrderSerreEuler_eq k he hy]
   · have hEuler : deriv (eulerDeriv y) q = deriv y q + q * deriv (deriv y) q := by
-      change deriv (fun z ↦ z * deriv y z) q = _
-      have hfun : (fun z ↦ z * deriv y z) = id * deriv y := by
-        funext z
-        rfl
-      rw [hfun]
-      simpa only [id_eq, one_mul] using ((hasDerivAt_id q).mul hy'.hasDerivAt).deriv
+      unfold eulerDeriv
+      simpa only [Pi.mul_def, one_mul] using
+        ((hasDerivAt_id' q).mul hy'.hasDerivAt).deriv
     simp only [eulerDeriv, hEuler]
     field_simp [hq]
     ring
-  · change DifferentiableAt ℂ ((fun z : ℂ ↦ z) * deriv y) q
+  · unfold eulerDeriv
     exact differentiableAt_id.mul hy'
 
 /-- The actual second-order modular indicial polynomial in its roadmap product form. -/
