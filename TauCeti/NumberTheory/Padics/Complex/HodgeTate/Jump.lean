@@ -73,6 +73,8 @@ Hodge–Tate maps of weights `k i` computes the jumps: they form the multiset of
 * `PadicComplex.hodgeTateJump_of_linearEquiv`, `PadicComplex.hasHodgeTateJumps_of_linearEquiv`:
   invariance of `hodgeTateJump` and `HasHodgeTateJumps` under an eventually equivariant `R`-linear
   equivalence.
+* `PadicComplex.hodgeTateMaps_comp`, `PadicComplex.hodgeTateJump_comp`: invariance under a change
+  of group `ψ : Γ' →* Γ` whose image contains every `g` near `1`, reading `ρ ∘ ψ` along `j ∘ ψ`.
 * `PadicComplex.disjoint_hodgeTateMaps`: Hodge–Tate maps of different weights meet only in `0`.
 * `PadicComplex.linearIndependent_sigma_of_hodgeTateMaps`: `PadicAlgCl p`-linearly independent
   families in distinct weight spaces remain jointly `ℂ_p`-linearly independent.
@@ -115,6 +117,9 @@ The definitions and the argument follow `New.Period.hodgeTateMaps`, `New.Period.
 (`grh/src/Lib/PadicHodge/Crystalline/HodgeTateJumps.lean`), and `New.Period.jump_extensionRep_le`
 (`src/Lib/PadicHodge/BlochKato.lean`, commit `72fead102f663d5c7a407964a13dc0cf9d977207`) of grh-lean
 (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic, PBC).
+`PadicComplex.hodgeTateMaps_comp` is the change-of-group step of the private
+`New.GaloisRep.PadicPlaceEmbedding.jump_decompRep_comap`
+(`grh/src/Lib/GaloisRep/Main/LocalConditions.lean`, same commit).
 -/
 
 public section
@@ -317,6 +322,28 @@ theorem hasHodgeTateJumps_of_linearEquiv (e : T' ≃ₗ[R] T)
   simp only [hasHodgeTateJumps_iff, hodgeTateJump_of_linearEquiv _ e he]
 
 end Equiv
+
+section Comp
+
+variable {Γ' : Type*} [Monoid Γ'] (ψ : Γ' →* Γ)
+
+/-- **Hodge–Tate maps under a change of group.** If `ψ : Γ' →* Γ` has image containing all `g`
+near `1`, then the Hodge–Tate maps of `ρ ∘ ψ`, read along `j ∘ ψ`, are those of `ρ`. -/
+theorem hodgeTateMaps_comp (hψ : Set.range ψ ∈ comap j (𝓝 1)) (u : ℤ) :
+    hodgeTateMaps (j.comp ψ) (ρ.comp ψ) γ u = hodgeTateMaps j ρ γ u := by
+  ext f
+  simp only [mem_hodgeTateMaps, MonoidHom.coe_comp, ← comap_comap, Function.comp_apply]
+  refine forall_congr' fun x ↦ ?_
+  conv_rhs => rw [← map_comap_of_mem hψ]
+  exact Iff.rfl
+
+/-- **Hodge–Tate jumps under a change of group.** If `ψ : Γ' →* Γ` has image containing all `g`
+near `1`, then `ρ ∘ ψ`, read along `j ∘ ψ`, has the Hodge–Tate jumps of `ρ`. -/
+theorem hodgeTateJump_comp (hψ : Set.range ψ ∈ comap j (𝓝 1)) (u : ℤ) :
+    hodgeTateJump (j.comp ψ) (ρ.comp ψ) γ u = hodgeTateJump j ρ γ u := by
+  rw [hodgeTateJump_def, hodgeTateJump_def, hodgeTateMaps_comp j ρ γ ψ hψ]
+
+end Comp
 
 variable {j ρ γ} in
 /-- A multiset `J : Multiset ℤ` recording the jump function `hodgeTateJump j ρ γ` exists iff
