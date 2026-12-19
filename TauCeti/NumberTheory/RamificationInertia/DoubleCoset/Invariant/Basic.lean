@@ -174,7 +174,7 @@ end Equivalence
 
 section LocalDegree
 
-variable (Q : Ideal B) [Q.IsMaximal] (H : Subgroup G) (C : Type*) [CommRing C]
+variable (Q : Ideal B) [Q.IsPrime] (H : Subgroup G) (C : Type*) [CommRing C]
   [Algebra A C] [Algebra C B] [IsScalarTower A C B]
   [IsDomain A] [IsDomain B] [IsDomain C]
   [Module.Finite A B] [Module.Flat A B] [Module.Flat C B]

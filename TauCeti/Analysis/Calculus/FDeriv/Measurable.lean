@@ -56,6 +56,8 @@ differentiable at that point: its values on a basis are such derivatives in a pa
   `f⁻¹(I) ∩ {Df ≠ 0}` of the preimage of a measurable set is measurable.
 * `TauCeti.aestronglyMeasurable_deriv_of_ae_differentiableAt`: the derivative in a parameter of
   an almost everywhere differentiable family of measurable functions is measurable.
+* `TauCeti.aestronglyMeasurable_of_hasDerivAt_Ioi` gives the corresponding result on moving
+  open rays, assuming measurability only for nearby parameter values on their own rays.
 * `TauCeti.aestronglyMeasurable_fderiv_of_ae_differentiableAt`: the derivative at a fixed point
   of a family of functions on a finite-dimensional space, measurable in the parameter, is
   measurable in the parameter when almost every member is differentiable at that point.
@@ -87,6 +89,34 @@ theorem aestronglyMeasurable_deriv_of_ae_differentiableAt {𝕜 α F : Type*}
     (fun n ↦ ((hf _).sub (hf θ)).const_smul _) ?_
   filter_upwards [hd] with x hx
   exact (hasDerivAt_iff_tendsto_slope_zero.1 hx.hasDerivAt).comp hr
+
+open Filter Set in
+open scoped Topology in
+/-- A derivative in the parameter at `x` is almost everywhere strongly measurable on
+`(x, ∞)` if, for `s` near `x`, the slice `f s` is almost everywhere strongly
+measurable on `(s, ∞)`. Extend each slice by zero. For fixed `v > x` this leaves a whole
+neighbourhood of `x` unchanged. -/
+theorem aestronglyMeasurable_of_hasDerivAt_Ioi {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] {μ : Measure ℝ} {x : ℝ} {f : ℝ → ℝ → E} {g : ℝ → E}
+    (hm : ∀ᶠ s in 𝓝 x, AEStronglyMeasurable (f s) (μ.restrict (Ioi s)))
+    (hd : ∀ᵐ v ∂μ.restrict (Ioi x), HasDerivAt (fun y ↦ f y v) (g v) x) :
+    AEStronglyMeasurable g (μ.restrict (Ioi x)) := by
+  obtain ⟨t, ht, htm⟩ := eventually_iff_exists_mem.1 hm
+  let G := t.indicator fun s ↦ (Ioi s).indicator (f s)
+  have hG (s : ℝ) : AEStronglyMeasurable (G s) μ := by
+    by_cases hs : s ∈ t
+    · simp only [G, indicator_of_mem hs]
+      exact (aestronglyMeasurable_indicator_iff measurableSet_Ioi).2 (htm s hs)
+    · simp only [G, indicator_of_notMem hs]
+      exact aestronglyMeasurable_zero
+  have hD : ∀ᵐ v ∂μ.restrict (Ioi x), HasDerivAt (fun y ↦ G y v) (g v) x := by
+    filter_upwards [ae_restrict_mem measurableSet_Ioi, hd] with v hv hdv
+    refine hdv.congr_of_eventuallyEq ?_
+    filter_upwards [ht, gt_mem_nhds hv] with s hs hsv
+    simp only [G, indicator_of_mem hs, indicator_of_mem (mem_Ioi.2 hsv)]
+  refine (aestronglyMeasurable_deriv_of_ae_differentiableAt (f := G)
+    (fun s ↦ (hG s).restrict) (hD.mono fun _ h ↦ h.differentiableAt)).congr ?_
+  exact hD.mono fun _ h ↦ h.deriv
 
 /-- The derivative `t ↦ fderiv 𝕜 (f t) x` at a fixed point `x` of a family of functions on a
 finite-dimensional space is almost everywhere strongly measurable in the parameter, when every

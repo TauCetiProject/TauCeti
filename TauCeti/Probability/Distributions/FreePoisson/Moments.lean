@@ -32,6 +32,8 @@ a centred semicircular variable of variance `v` has the law `π_{1, v}`.
   linear order, `∫ x ^ #s dπ_{r, c} = ∑_{π ∈ NC(s)} ∏_{B ∈ π} r c ^ #B`.
 * `TauCeti.Probability.integral_pow_freePoisson`: the moments
   `∫ x ^ n dπ_{r, c} = c ^ n * ∑_{π ∈ NC(n)} r ^ |π|`.
+* `TauCeti.Probability.integral_sq_freePoisson`: the second moment `r c ^ 2 + (r c) ^ 2`, so the
+  variance of `π_{r, c}` is `r c ^ 2`.
 * `TauCeti.Probability.map_sq_semicircleReal_zero`: the square of a centred semicircle law of
   variance `v` is `π_{1, v}`.
 
@@ -76,6 +78,18 @@ theorem integral_pow_freePoisson (r : ℝ≥0) (c : ℝ) (n : ℕ) :
   refine sum_congr rfl fun P _ ↦ ?_
   rw [prod_mul_distrib, prod_const, prod_pow_eq_pow_sum, P.val.sum_card_parts, card_univ,
     Fintype.card_fin, mul_comm]
+
+/-- The free Poisson law `π_{r, c}` has second moment `r c ^ 2 + (r c) ^ 2`, so its variance is
+`r c ^ 2`. -/
+@[simp]
+theorem integral_sq_freePoisson (r : ℝ≥0) (c : ℝ) :
+    ∫ x, x ^ 2 ∂freePoisson r c = r * c ^ 2 + (r * c) ^ 2 := by
+  rw [freePoisson_def, integral_map (by fun_prop) (by fun_prop)]
+  simp_rw [mul_pow (_ * c)]
+  rw [integral_const_mul, integral_sq_marchenkoPastur, NNReal.coe_inv]
+  have h := pow_mul_inv_pow_sub_one (r : ℝ) two_ne_zero
+  rw [Nat.add_one_sub_one, pow_one] at h
+  linear_combination c ^ 2 * h
 
 /-- **The square of a semicircular variable is free Poisson.** The pushforward of the centred
 semicircle law of variance `v` under `x ↦ x ^ 2` is the free Poisson law of rate `1` and jump

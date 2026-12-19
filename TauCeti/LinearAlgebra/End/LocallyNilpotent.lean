@@ -48,6 +48,9 @@ a grading by `ℕ`, such as divided differences on a polynomial ring, form local
 * `Algebra.lsmul_smul_pow_apply_eq_zero`, `Algebra.exists_pow_lsmul_smul_apply_eq_zero`: if `t`
   acts locally nilpotently on a module over `K`, so does each multiple `y • t` by a scalar `y` of a
   `K`-algebra structure, through `Algebra.lsmul`.
+* `Module.End.eq_zero_of_apply_eq_zero_of_forall_smul_eq_zero`: if `t ∈ K` acts locally
+  nilpotently, a `K`-linear endomorphism acting by a unit scalar on the vectors killed by `t` is
+  injective.
 * `Module.End.sum_range_smul_pow_apply_eq_of_le`: at a vector killed by `f ^ k`, a power series in
   `f` may be truncated at any length beyond `k`.
 * `Module.End.locallyNilpotentSeries_apply_eq_sum`: when `f` is locally nilpotent, the power series
@@ -148,6 +151,22 @@ theorem exists_pow_lsmul_smul_apply_eq_zero (ht : ∀ v : X, ∃ n, t ^ n • v 
   (ht v).imp fun _ hn ↦ lsmul_smul_pow_apply_eq_zero hn y
 
 end Algebra
+
+/-- **Injectivity from the kernel of a locally nilpotent element.** Let `t ∈ K` act locally
+nilpotently on `X`. A `K`-linear endomorphism of `X` acting on the vectors killed by `t` by a unit
+scalar `c` kills no nonzero vector. -/
+theorem Module.End.eq_zero_of_apply_eq_zero_of_forall_smul_eq_zero {K X : Type*}
+    [CommSemiring K] [AddCommMonoid X] [Module K X] {t : K} (ht : ∀ v : X, ∃ n, t ^ n • v = 0)
+    (f : Module.End K X) {c : K} (hc : IsUnit c) (hf : ∀ w : X, t • w = 0 → f w = c • w) {v : X}
+    (hv : f v = 0) : v = 0 := by
+  obtain ⟨k, hk⟩ := ht v
+  induction k generalizing v with
+  | zero => rwa [pow_zero, one_smul] at hk
+  | succ k ih =>
+    -- `t v` is again in the kernel and is killed by `t ^ k`, so `t v = 0`, and then `f` acts on
+    -- `v` by the unit `c`.
+    have htv : t • v = 0 := ih (by rw [map_smul, hv, smul_zero]) (by rwa [smul_smul, ← pow_succ])
+    exact hc.smul_left_cancel.1 ((hf v htv).symm.trans (hv.trans (smul_zero _).symm))
 
 /-- A power series in `f` applied to a vector killed by `f ^ k` does not change when it is
 truncated at any length beyond `k`, whatever its coefficients. -/

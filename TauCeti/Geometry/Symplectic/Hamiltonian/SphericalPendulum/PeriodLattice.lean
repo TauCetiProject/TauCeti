@@ -38,7 +38,7 @@ equilibria (`j ≠ 0` and `h` above the minimum of the effective potential). The
   (`TauCeti.exists_eq_mul_two_pi_of_sphericalPendulumFlowAction_single_one_apply_eq`); along the
   energy flow the pair `(z, p₃)` returns to its initial value only at the multiples of `T(h, j)`.
   So the stabilizer of every point of the fibre is the lattice spanned by `(T(h, j), -Θ(h, j))`
-  and `(0, 2π)` (`TauCeti.hamiltonianFlowStabilizer_sphericalPendulumEnergyMomentum_eq_closure`).
+  and `(0, 2π)` (`TauCeti.hamiltonianFlowStabilizer_sphericalPendulumEnergyMomentumMap_eq_closure`).
 
 The second basis vector does not depend on `(h, j)`, while the first one varies with `(h, j)`
 through the period and the rotation angle. Continuing the first one around the focus–focus value
@@ -59,7 +59,7 @@ the period lattices is derived in
   fibre the time-`T(h, j)` map of the energy flow is the rotation by `Θ(h, j)`.
 * `TauCeti.mem_hamiltonianFlowStabilizer_sphericalPendulum_rotation`: `(0, 2π)` fixes every
   state.
-* `TauCeti.hamiltonianFlowStabilizer_sphericalPendulumEnergyMomentum_eq_closure`: the period
+* `TauCeti.hamiltonianFlowStabilizer_sphericalPendulumEnergyMomentumMap_eq_closure`: the period
   lattice of a regular fibre with `j ≠ 0` is spanned by `(T(h, j), -Θ(h, j))` and `(0, 2π)`.
 * `TauCeti.mem_hamiltonianFlowStabilizer_sphericalPendulum_period`: `(T(h, j), -Θ(h, j))` fixes
   every state over `(h, j)`.
@@ -96,9 +96,9 @@ noncomputable abbrev sphericalPendulumFlowAction :
     (Fin 2 → ℝ) →+ Additive (sphericalPendulumPhaseSpace ≃ₘ^∞⟮𝓘(ℝ, Fin 4 → ℝ), 𝓘(ℝ, Fin 4 → ℝ)⟯
       sphericalPendulumPhaseSpace) :=
   isSymplectic_sphericalPendulumSymplecticForm.hamiltonianFlowAction
-    isIntegrableSystem_sphericalPendulumEnergyMomentumVec.contMDiff
-    isIntegrableSystem_sphericalPendulumEnergyMomentumVec.poissonBracket_eq_zero
-    isCompleteVectorField_hamiltonianVectorField_sphericalPendulumEnergyMomentumVec
+    isIntegrableSystem_sphericalPendulumEnergyMomentumMapVec.contMDiff
+    isIntegrableSystem_sphericalPendulumEnergyMomentumMapVec.poissonBracket_eq_zero
+    isCompleteVectorField_hamiltonianVectorField_sphericalPendulumEnergyMomentumMapVec
 
 /-- The vector `(s, t)` acts by the time-`s` map of the energy flow after the time-`t` map of the
 rotation flow. -/
@@ -113,14 +113,14 @@ theorem sphericalPendulumFlowAction_apply (v : Fin 2 → ℝ) (x : sphericalPend
 
 /-- The flow action preserves the energy–momentum map. -/
 @[simp]
-theorem sphericalPendulumEnergyMomentum_sphericalPendulumFlowAction (v : Fin 2 → ℝ)
+theorem sphericalPendulumEnergyMomentumMap_sphericalPendulumFlowAction (v : Fin 2 → ℝ)
     (x : sphericalPendulumPhaseSpace) :
-    sphericalPendulumEnergyMomentum ((sphericalPendulumFlowAction v).toMul x) =
-      sphericalPendulumEnergyMomentum x := by
+    sphericalPendulumEnergyMomentumMap ((sphericalPendulumFlowAction v).toMul x) =
+      sphericalPendulumEnergyMomentumMap x := by
   have h := isSymplectic_sphericalPendulumSymplecticForm.apply_hamiltonianFlowAction
-    isIntegrableSystem_sphericalPendulumEnergyMomentumVec.contMDiff
-    isIntegrableSystem_sphericalPendulumEnergyMomentumVec.poissonBracket_eq_zero
-    isCompleteVectorField_hamiltonianVectorField_sphericalPendulumEnergyMomentumVec v x
+    isIntegrableSystem_sphericalPendulumEnergyMomentumMapVec.contMDiff
+    isIntegrableSystem_sphericalPendulumEnergyMomentumMapVec.poissonBracket_eq_zero
+    isCompleteVectorField_hamiltonianVectorField_sphericalPendulumEnergyMomentumMapVec v x
   exact Prod.ext (by simpa using congrFun h 0) (by simpa using congrFun h 1)
 
 /-- The first axis of the flow action is the flow of the energy: `t ↦ (t, 0) • x` is a motion of the
@@ -131,7 +131,7 @@ theorem isMIntegralCurve_sphericalPendulumFlowAction_single_zero (x : sphericalP
         fun y ↦ sphericalPendulumHamiltonian y) := by
   simpa [← Pi.single_smul'] using
     isSymplectic_sphericalPendulumSymplecticForm.isMIntegralCurve_hamiltonianFlowAction_smul
-      _ _ isCompleteVectorField_hamiltonianVectorField_sphericalPendulumEnergyMomentumVec
+      _ _ isCompleteVectorField_hamiltonianVectorField_sphericalPendulumEnergyMomentumMapVec
       (Pi.single 0 1) x
 
 /-- The second axis of the flow action is the flow of the vertical angular momentum, the rotation
@@ -143,7 +143,7 @@ theorem isMIntegralCurve_sphericalPendulumFlowAction_single_one (x : sphericalPe
           (y : EuclideanSpace ℝ (Fin 3) × EuclideanSpace ℝ (Fin 3))) := by
   simpa [← Pi.single_smul'] using
     isSymplectic_sphericalPendulumSymplecticForm.isMIntegralCurve_hamiltonianFlowAction_smul
-      _ _ isCompleteVectorField_hamiltonianVectorField_sphericalPendulumEnergyMomentumVec
+      _ _ isCompleteVectorField_hamiltonianVectorField_sphericalPendulumEnergyMomentumMapVec
       (Pi.single 1 1) x
 
 /-- The vector `0` acts as the identity. -/
@@ -154,9 +154,9 @@ private theorem flowAction_single_zero_apply (i : Fin 2) (x : sphericalPendulumP
 
 /-- The flow action preserves each fibre `F⁻¹(h, j)` of the energy–momentum map. -/
 private theorem energyMomentum_flowAction_eq {h j : ℝ} {x : sphericalPendulumPhaseSpace}
-    (hx : sphericalPendulumEnergyMomentum x = (h, j)) (v : Fin 2 → ℝ) :
-    sphericalPendulumEnergyMomentum ((sphericalPendulumFlowAction v).toMul x) = (h, j) := by
-  rw [sphericalPendulumEnergyMomentum_sphericalPendulumFlowAction, hx]
+    (hx : sphericalPendulumEnergyMomentumMap x = (h, j)) (v : Fin 2 → ℝ) :
+    sphericalPendulumEnergyMomentumMap ((sphericalPendulumFlowAction v).toMul x) = (h, j) := by
+  rw [sphericalPendulumEnergyMomentumMap_sphericalPendulumFlowAction, hx]
 
 /-- The rotation flow multiplies the horizontal coordinates `x₁ + x₂ i` of positions and momenta
 by `exp (t i)` and fixes their vertical coordinates. -/
@@ -219,7 +219,7 @@ theorem sphericalPendulumFlowAction_single_one_two_mul_pi_apply (x : sphericalPe
 fixes it only at the multiples of `2π`. -/
 theorem exists_eq_mul_two_pi_of_sphericalPendulumFlowAction_single_one_apply_eq {t : ℝ}
     {x : sphericalPendulumPhaseSpace}
-    (hJ : (sphericalPendulumEnergyMomentum x).2 ≠ 0)
+    (hJ : (sphericalPendulumEnergyMomentumMap x).2 ≠ 0)
     (hx : (sphericalPendulumFlowAction (Pi.single 1 t)).toMul x = x) :
     ∃ n : ℤ, t = n * (2 * π) := by
   have h := (horizontal_eq_exp_mul_and_apply_two_eq_sphericalPendulumFlowAction_single_one t x).1.1
@@ -233,7 +233,7 @@ theorem exists_eq_mul_two_pi_of_sphericalPendulumFlowAction_single_one_apply_eq 
       simpa using congrArg im hQ
     apply hJ
     rw [← Prod.mk.eta (p := (x : EuclideanSpace ℝ (Fin 3) × EuclideanSpace ℝ (Fin 3))),
-      sphericalPendulumEnergyMomentum_apply, h₀, h₁]
+      sphericalPendulumEnergyMomentumMap_apply, h₀, h₁]
     ring
   have hexp : exp ((t : ℂ) * I) = 1 := by
     have : (exp ((t : ℂ) * I) - 1) *
@@ -252,7 +252,7 @@ curve of relative equilibria, the time-`T(h, j)` map of the energy flow agrees o
 theorem sphericalPendulumFlowAction_single_zero_sphericalPendulumPeriod_apply {h j z₀ : ℝ}
     (hj : j ≠ 0) (hz₀ : z₀ ∈ Ioo (-1) 1)
     (hV : sphericalPendulumEffectivePotential j z₀ < h) {x : sphericalPendulumPhaseSpace}
-    (hx : sphericalPendulumEnergyMomentum x = (h, j)) :
+    (hx : sphericalPendulumEnergyMomentumMap x = (h, j)) :
     (sphericalPendulumFlowAction (Pi.single 0 (sphericalPendulumPeriod h j))).toMul x =
       (sphericalPendulumFlowAction (Pi.single 1 (sphericalPendulumRotationAngle h j))).toMul x := by
   have hγ := isMIntegralCurve_sphericalPendulumFlowAction_single_zero x
@@ -288,7 +288,7 @@ theorem sphericalPendulumFlowAction_single_zero_sphericalPendulumPeriod_apply {h
 are periodic with period `T(h, j)`: the first return is a rotation, which fixes them. -/
 private theorem periodic_heightMomentum {h j z₀ : ℝ} (hj : j ≠ 0) (hz₀ : z₀ ∈ Ioo (-1) 1)
     (hV : sphericalPendulumEffectivePotential j z₀ < h) {x : sphericalPendulumPhaseSpace}
-    (hx : sphericalPendulumEnergyMomentum x = (h, j)) :
+    (hx : sphericalPendulumEnergyMomentumMap x = (h, j)) :
     Periodic (fun u ↦ (((sphericalPendulumFlowAction (Pi.single 0 u)).toMul x :
         EuclideanSpace ℝ (Fin 3) × EuclideanSpace ℝ (Fin 3)).1 2,
       ((sphericalPendulumFlowAction (Pi.single 0 u)).toMul x :
@@ -306,7 +306,7 @@ through a point of a regular fibre takes no value of the height and the vertical
 the height increases while `p₃ > 0` and decreases while `p₃ < 0`. -/
 private theorem injOn_heightMomentum {h j z₀ : ℝ} (hj : j ≠ 0) (hz₀ : z₀ ∈ Ioo (-1) 1)
     (hV : sphericalPendulumEffectivePotential j z₀ < h) {x : sphericalPendulumPhaseSpace}
-    (hx : sphericalPendulumEnergyMomentum x = (h, j)) {t₁ : ℝ}
+    (hx : sphericalPendulumEnergyMomentumMap x = (h, j)) {t₁ : ℝ}
     (h₁ : ((sphericalPendulumFlowAction (Pi.single 0 t₁)).toMul x :
       EuclideanSpace ℝ (Fin 3) × EuclideanSpace ℝ (Fin 3)).1 2 =
         sphericalPendulumLowerTurningPoint h j) :
@@ -358,7 +358,7 @@ private theorem injOn_heightMomentum {h j z₀ : ℝ} (hj : j ≠ 0) (hz₀ : z�
 return to their initial values only at the multiples of the period `T(h, j)`. -/
 private theorem exists_eq_mul_period {h j z₀ : ℝ} (hj : j ≠ 0) (hz₀ : z₀ ∈ Ioo (-1) 1)
     (hV : sphericalPendulumEffectivePotential j z₀ < h) {x : sphericalPendulumPhaseSpace}
-    (hx : sphericalPendulumEnergyMomentum x = (h, j)) {u : ℝ}
+    (hx : sphericalPendulumEnergyMomentumMap x = (h, j)) {u : ℝ}
     (hu : (((sphericalPendulumFlowAction (Pi.single 0 u)).toMul x :
         EuclideanSpace ℝ (Fin 3) × EuclideanSpace ℝ (Fin 3)).1 2,
       ((sphericalPendulumFlowAction (Pi.single 0 u)).toMul x :
@@ -385,9 +385,9 @@ every state of the spherical pendulum. -/
 theorem mem_hamiltonianFlowStabilizer_sphericalPendulum_rotation
     (x : sphericalPendulumPhaseSpace) :
     ![0, 2 * π] ∈ isSymplectic_sphericalPendulumSymplecticForm.hamiltonianFlowStabilizer
-      isIntegrableSystem_sphericalPendulumEnergyMomentumVec.contMDiff
-      isIntegrableSystem_sphericalPendulumEnergyMomentumVec.poissonBracket_eq_zero
-      isCompleteVectorField_hamiltonianVectorField_sphericalPendulumEnergyMomentumVec x := by
+      isIntegrableSystem_sphericalPendulumEnergyMomentumMapVec.contMDiff
+      isIntegrableSystem_sphericalPendulumEnergyMomentumMapVec.poissonBracket_eq_zero
+      isCompleteVectorField_hamiltonianVectorField_sphericalPendulumEnergyMomentumMapVec x := by
   rw [isSymplectic_sphericalPendulumSymplecticForm.mem_hamiltonianFlowStabilizer _ _ _,
     sphericalPendulumFlowAction_apply]
   simp only [Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_fin_one]
@@ -403,19 +403,19 @@ the lattice of `ℝ²` spanned by
 
 Equivalently, `(s, t)` fixes `x` exactly when `(s, t) = m (T, -Θ) + n (0, 2π)` for integers `m`
 and `n` (`AddSubgroup.mem_closure_pair`). -/
-theorem hamiltonianFlowStabilizer_sphericalPendulumEnergyMomentum_eq_closure {h j z₀ : ℝ}
+theorem hamiltonianFlowStabilizer_sphericalPendulumEnergyMomentumMap_eq_closure {h j z₀ : ℝ}
     (hj : j ≠ 0) (hz₀ : z₀ ∈ Ioo (-1) 1) (hV : sphericalPendulumEffectivePotential j z₀ < h)
-    {x : sphericalPendulumPhaseSpace} (hx : sphericalPendulumEnergyMomentum x = (h, j)) :
+    {x : sphericalPendulumPhaseSpace} (hx : sphericalPendulumEnergyMomentumMap x = (h, j)) :
     isSymplectic_sphericalPendulumSymplecticForm.hamiltonianFlowStabilizer
-        isIntegrableSystem_sphericalPendulumEnergyMomentumVec.contMDiff
-        isIntegrableSystem_sphericalPendulumEnergyMomentumVec.poissonBracket_eq_zero
-        isCompleteVectorField_hamiltonianVectorField_sphericalPendulumEnergyMomentumVec x =
+        isIntegrableSystem_sphericalPendulumEnergyMomentumMapVec.contMDiff
+        isIntegrableSystem_sphericalPendulumEnergyMomentumMapVec.poissonBracket_eq_zero
+        isCompleteVectorField_hamiltonianVectorField_sphericalPendulumEnergyMomentumMapVec x =
       AddSubgroup.closure
         {![sphericalPendulumPeriod h j, -sphericalPendulumRotationAngle h j], ![0, 2 * π]} := by
   set Λ := isSymplectic_sphericalPendulumSymplecticForm.hamiltonianFlowStabilizer
-    isIntegrableSystem_sphericalPendulumEnergyMomentumVec.contMDiff
-    isIntegrableSystem_sphericalPendulumEnergyMomentumVec.poissonBracket_eq_zero
-    isCompleteVectorField_hamiltonianVectorField_sphericalPendulumEnergyMomentumVec x
+    isIntegrableSystem_sphericalPendulumEnergyMomentumMapVec.contMDiff
+    isIntegrableSystem_sphericalPendulumEnergyMomentumMapVec.poissonBracket_eq_zero
+    isCompleteVectorField_hamiltonianVectorField_sphericalPendulumEnergyMomentumMapVec x
   have hmem (v : Fin 2 → ℝ) : v ∈ Λ ↔ (sphericalPendulumFlowAction v).toMul x = x :=
     isSymplectic_sphericalPendulumSymplecticForm.mem_hamiltonianFlowStabilizer _ _ _
   have h₁ : ![sphericalPendulumPeriod h j, -sphericalPendulumRotationAngle h j] ∈ Λ := by
@@ -455,19 +455,19 @@ theorem hamiltonianFlowStabilizer_sphericalPendulumEnergyMomentum_eq_closure {h 
     simp [hv₁]
 
 /-- **The period lattice of the spherical pendulum** on the domain of distinct nonpolar turning
-points: `TauCeti.hamiltonianFlowStabilizer_sphericalPendulumEnergyMomentum_eq_closure` for a value
-`(h, j)` in `TauCeti.sphericalPendulumTurningPointDomain`. -/
-theorem hamiltonianFlowStabilizer_sphericalPendulumEnergyMomentum_eq_closure_of_mem {h j : ℝ}
+points: `TauCeti.hamiltonianFlowStabilizer_sphericalPendulumEnergyMomentumMap_eq_closure` for a
+value `(h, j)` in `TauCeti.sphericalPendulumTurningPointDomain`. -/
+theorem hamiltonianFlowStabilizer_sphericalPendulumEnergyMomentumMap_eq_closure_of_mem {h j : ℝ}
     (hc : (h, j) ∈ sphericalPendulumTurningPointDomain)
-    {x : sphericalPendulumPhaseSpace} (hx : sphericalPendulumEnergyMomentum x = (h, j)) :
+    {x : sphericalPendulumPhaseSpace} (hx : sphericalPendulumEnergyMomentumMap x = (h, j)) :
     isSymplectic_sphericalPendulumSymplecticForm.hamiltonianFlowStabilizer
-        isIntegrableSystem_sphericalPendulumEnergyMomentumVec.contMDiff
-        isIntegrableSystem_sphericalPendulumEnergyMomentumVec.poissonBracket_eq_zero
-        isCompleteVectorField_hamiltonianVectorField_sphericalPendulumEnergyMomentumVec x =
+        isIntegrableSystem_sphericalPendulumEnergyMomentumMapVec.contMDiff
+        isIntegrableSystem_sphericalPendulumEnergyMomentumMapVec.poissonBracket_eq_zero
+        isCompleteVectorField_hamiltonianVectorField_sphericalPendulumEnergyMomentumMapVec x =
       AddSubgroup.closure
         {![sphericalPendulumPeriod h j, -sphericalPendulumRotationAngle h j], ![0, 2 * π]} :=
   let ⟨hj, _, hz₀, hV⟩ := mem_sphericalPendulumTurningPointDomain_iff.1 hc
-  hamiltonianFlowStabilizer_sphericalPendulumEnergyMomentum_eq_closure hj hz₀ hV hx
+  hamiltonianFlowStabilizer_sphericalPendulumEnergyMomentumMap_eq_closure hj hz₀ hV hx
 
 /-- **`(T, -Θ)` is a period.** For `j ≠ 0` above the curve of relative equilibria, that is for
 `(h, j)` in `sphericalPendulumTurningPointDomain`, flowing along the energy flow for the period
@@ -475,13 +475,13 @@ theorem hamiltonianFlowStabilizer_sphericalPendulumEnergyMomentum_eq_closure_of_
 state over `(h, j)`. -/
 theorem mem_hamiltonianFlowStabilizer_sphericalPendulum_period {h j : ℝ}
     (hc : (h, j) ∈ sphericalPendulumTurningPointDomain) {x : sphericalPendulumPhaseSpace}
-    (hx : sphericalPendulumEnergyMomentum x = (h, j)) :
+    (hx : sphericalPendulumEnergyMomentumMap x = (h, j)) :
     ![sphericalPendulumPeriod h j, -sphericalPendulumRotationAngle h j] ∈
       isSymplectic_sphericalPendulumSymplecticForm.hamiltonianFlowStabilizer
-        isIntegrableSystem_sphericalPendulumEnergyMomentumVec.contMDiff
-        isIntegrableSystem_sphericalPendulumEnergyMomentumVec.poissonBracket_eq_zero
-        isCompleteVectorField_hamiltonianVectorField_sphericalPendulumEnergyMomentumVec x := by
-  rw [hamiltonianFlowStabilizer_sphericalPendulumEnergyMomentum_eq_closure_of_mem hc hx]
+        isIntegrableSystem_sphericalPendulumEnergyMomentumMapVec.contMDiff
+        isIntegrableSystem_sphericalPendulumEnergyMomentumMapVec.poissonBracket_eq_zero
+        isCompleteVectorField_hamiltonianVectorField_sphericalPendulumEnergyMomentumMapVec x := by
+  rw [hamiltonianFlowStabilizer_sphericalPendulumEnergyMomentumMap_eq_closure_of_mem hc hx]
   exact AddSubgroup.subset_closure (mem_insert _ _)
 
 /-- **A basis of the period lattice.** For `(h, j)` with `j ≠ 0` above the curve of relative
@@ -490,11 +490,11 @@ equilibria, the stabilizer of every state `x` over `(h, j)` is free over `ℤ` w
 `sphericalPendulumStabilizerBasis_one`). -/
 noncomputable def sphericalPendulumStabilizerBasis {h j : ℝ}
     (hc : (h, j) ∈ sphericalPendulumTurningPointDomain) {x : sphericalPendulumPhaseSpace}
-    (hx : sphericalPendulumEnergyMomentum x = (h, j)) :
+    (hx : sphericalPendulumEnergyMomentumMap x = (h, j)) :
     Module.Basis (Fin 2) ℤ (isSymplectic_sphericalPendulumSymplecticForm.hamiltonianFlowStabilizer
-      isIntegrableSystem_sphericalPendulumEnergyMomentumVec.contMDiff
-      isIntegrableSystem_sphericalPendulumEnergyMomentumVec.poissonBracket_eq_zero
-      isCompleteVectorField_hamiltonianVectorField_sphericalPendulumEnergyMomentumVec x) :=
+      isIntegrableSystem_sphericalPendulumEnergyMomentumMapVec.contMDiff
+      isIntegrableSystem_sphericalPendulumEnergyMomentumMapVec.poissonBracket_eq_zero
+      isCompleteVectorField_hamiltonianVectorField_sphericalPendulumEnergyMomentumMapVec x) :=
   Module.Basis.mk (v := ![⟨_, mem_hamiltonianFlowStabilizer_sphericalPendulum_period hc hx⟩,
       ⟨_, mem_hamiltonianFlowStabilizer_sphericalPendulum_rotation x⟩])
     -- The two vectors are independent over `ℤ` since `T > 0` and `2π ≠ 0`.
@@ -510,7 +510,7 @@ noncomputable def sphericalPendulumStabilizerBasis {h j : ℝ}
     (fun w _ ↦ by
       obtain ⟨m, n, hw⟩ :=
         AddSubgroup.mem_closure_pair.1
-          ((hamiltonianFlowStabilizer_sphericalPendulumEnergyMomentum_eq_closure_of_mem hc hx).le
+          ((hamiltonianFlowStabilizer_sphericalPendulumEnergyMomentumMap_eq_closure_of_mem hc hx).le
             w.property)
       rw [show w = m • ⟨_, mem_hamiltonianFlowStabilizer_sphericalPendulum_period hc hx⟩ +
           n • ⟨_, mem_hamiltonianFlowStabilizer_sphericalPendulum_rotation x⟩ from
@@ -522,7 +522,7 @@ noncomputable def sphericalPendulumStabilizerBasis {h j : ℝ}
 @[simp]
 theorem sphericalPendulumStabilizerBasis_zero {h j : ℝ}
     (hc : (h, j) ∈ sphericalPendulumTurningPointDomain) {x : sphericalPendulumPhaseSpace}
-    (hx : sphericalPendulumEnergyMomentum x = (h, j)) :
+    (hx : sphericalPendulumEnergyMomentumMap x = (h, j)) :
     sphericalPendulumStabilizerBasis hc hx 0 =
       ⟨_, mem_hamiltonianFlowStabilizer_sphericalPendulum_period hc hx⟩ := by
   simp [sphericalPendulumStabilizerBasis]
@@ -531,7 +531,7 @@ theorem sphericalPendulumStabilizerBasis_zero {h j : ℝ}
 @[simp]
 theorem sphericalPendulumStabilizerBasis_one {h j : ℝ}
     (hc : (h, j) ∈ sphericalPendulumTurningPointDomain) {x : sphericalPendulumPhaseSpace}
-    (hx : sphericalPendulumEnergyMomentum x = (h, j)) :
+    (hx : sphericalPendulumEnergyMomentumMap x = (h, j)) :
     sphericalPendulumStabilizerBasis hc hx 1 =
       ⟨_, mem_hamiltonianFlowStabilizer_sphericalPendulum_rotation x⟩ := by
   simp [sphericalPendulumStabilizerBasis]

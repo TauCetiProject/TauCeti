@@ -47,6 +47,8 @@ Baker--Campbell--Hausdorff expansion.
 * `NormedSpace.exp_real_smul_one`: the exponential of a real scalar multiple of the unit.
 * `NormedSpace.contDiff_exp`: the exponential is smooth of every order, including analytic.
 * `NormedSpace.tendsto_exp_nhds_zero_nhds_one`: the exponential tends to `1` at the origin.
+* `Topology.IsInducing.exists_mem_nhds_preimage_image_exp_subset` controls the preimage of the
+  exponential image of a small neighborhood under an inducing map that sends one to one.
 * `NormedSpace.expSeries_partialSum_three`: the third partial sum of the exponential series is
   `1 + x + 2⁻¹ • x ^ 2`.
 * `NormedSpace.isBigO_exp_comp_sub_sum_range`: if `f → 0` along a filter, then `exp (f x)` agrees
@@ -202,6 +204,18 @@ theorem exp_add_real_smul_one {A : Type*} [NormedRing A] [NormedAlgebra ℝ A] [
   let +nondep : NormedAlgebra ℚ A := .restrictScalars ℚ ℝ A
   rw [exp_add_of_commute ((Commute.one_right a).smul_right c), exp_real_smul_one, mul_smul_comm,
     mul_one]
+
+/-- If a map preserves one and induces the topology, every neighborhood of one
+contains the preimage of the exponential image of some neighborhood of zero. -/
+theorem _root_.Topology.IsInducing.exists_mem_nhds_preimage_image_exp_subset
+    {A : Type*} [NormedRing A] [NormedAlgebra ℚ A] [CompleteSpace A]
+    {G : Type*} [One G] [TopologicalSpace G] {f : G → A}
+    (hf : Topology.IsInducing f) (h1 : f 1 = 1) {V : Set G} (hV : V ∈ 𝓝 1) :
+    ∃ U ∈ 𝓝 (0 : A), f ⁻¹' (exp '' U) ⊆ V := by
+  rw [hf.nhds_eq_comap, h1] at hV
+  obtain ⟨W, hw, hs⟩ := mem_comap.mp hV
+  have ht := tendsto_exp_nhds_zero_nhds_one ℚ (A := A)
+  exact ⟨exp ⁻¹' W, ht hw, (Set.preimage_mono (Set.image_preimage_subset exp W)).trans hs⟩
 
 end NormedSpace
 

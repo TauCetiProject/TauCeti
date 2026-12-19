@@ -237,7 +237,7 @@ namespace TauCeti.SmoothTwoForm.IsNondegenerate
 open Floer
 
 variable {E E' M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace E']
-  {I : ModelWithCorners ℝ E E'} [TopologicalSpace M] [ChartedSpace E' M] [IsManifold I ⊤ M]
+  {I : ModelWithCorners ℝ E E'} [TopologicalSpace M] [ChartedSpace E' M] [IsManifold I (⊤ : ℕ∞) M]
   [FiniteDimensional ℝ E] {ω : SmoothTwoForm I M} {H : Fin 3 → ℝ → M → ℝ}
   {Hout G G' : ℝ → M → ℝ} {L : ℝ}
 

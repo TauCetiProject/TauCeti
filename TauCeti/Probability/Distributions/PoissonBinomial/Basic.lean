@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Distributions.Binomial.Basic
+import TauCeti.Algebra.BigOperators.Finset.Powerset
 import TauCeti.Probability.Distributions.Bernoulli.Basic
 import TauCeti.MeasureTheory.Measure.Measurability
 
@@ -23,7 +24,9 @@ distributed real random variables.
 ## Main results
 
 * `poissonBinomialMeasure` is the native law on `ℕ`;
-* `poissonBinomialMeasure_singleton` gives its singleton masses as a sum over subsets, and
+* `poissonBinomialMeasure_singleton` gives its singleton masses as a sum over subsets,
+  `poissonBinomialMeasure_real_singleton_one` gives the probability `∑ i, p i * ∏ j ≠ i, (1 - p j)`
+  of exactly one success, and
   `poissonBinomialMeasure_real_Ioi_zero` and `poissonBinomialMeasure_real_Ioi_card_sub_one` give
   the endpoint upper tails `1 - ∏ i, (1 - p i)` and `∏ i, p i`;
 * `integral_poissonBinomialMeasure` writes integration as a finite sum over success sets;
@@ -250,6 +253,15 @@ theorem poissonBinomialMeasure_real_singleton_zero (p : ι → unitInterval) :
     (poissonBinomialMeasure p).real {0} = ∏ i, (1 - (p i : ℝ)) := by
   rw [poissonBinomialMeasure_real_singleton]
   simp [NNReal.coe_prod]
+
+/-- The real singleton mass of a Poisson-binomial law at one, the probability of exactly one
+success, is `∑ i, p i * ∏ j ≠ i, (1 - p j)`. -/
+theorem poissonBinomialMeasure_real_singleton_one [DecidableEq ι] (p : ι → unitInterval) :
+    (poissonBinomialMeasure p).real {1} =
+      ∑ i, (p i : ℝ) * ∏ j ∈ Finset.univ.erase i, (1 - (p j : ℝ)) := by
+  rw [poissonBinomialMeasure_real_singleton, Finset.sum_powersetCard_one]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  simp [poissonBinomialWeight_def, NNReal.coe_prod, Finset.compl_singleton]
 
 /-- The mass of a Poisson-binomial law at `Fintype.card ι` is the product of the success
 probabilities. -/

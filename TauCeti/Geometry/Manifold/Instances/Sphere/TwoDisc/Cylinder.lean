@@ -9,7 +9,7 @@ public import TauCeti.Geometry.Manifold.Instances.Sphere.TwoDisc.Complement
 import TauCeti.Data.Set.Pairwise
 import TauCeti.Geometry.Diffeomorphism.Diffeotopy.DiscConfiguration
 import TauCeti.Geometry.Diffeomorphism.Sphere.Homogeneity
-import TauCeti.Geometry.Manifold.Orientation.Sphere
+import TauCeti.Geometry.Manifold.Orientation.Sphere.Basic
 import TauCeti.Geometry.Sphere.Connected
 
 /-!

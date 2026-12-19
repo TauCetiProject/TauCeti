@@ -15,6 +15,7 @@ import TauCeti.MeasureTheory.Function.Lp.IntermediateExponent
 import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Group.Measure
 import TauCeti.MeasureTheory.Group.Convolution.IdempotentKernel.SchurBound
+import TauCeti.MeasureTheory.Integral.Bochner.Basic
 
 /-!
 # Schur's bound on a quotient
@@ -36,6 +37,9 @@ products `ψ (a⁻¹ * b) / ψ 1 * ∫ ‖F‖² ∂ν` in `L²(ν)`, and Schur'
 
 * `TauCeti.IsIdempotentKernel.integral_cutoffMeasure_inner_mul_right_eq`: the inner products of the
   right translates of `F` in `L²(ν)`.
+* `TauCeti.IsIdempotentKernel.lintegral_eNorm_sq_integral_cutoffMeasure_inner_mul_right`: the
+  `L²(G)` norm squared of the matrix coefficient `g ↦ ∫ ⟪F y, F (y * g)⟫ ∂ν` is
+  `‖ψ 1‖⁻¹ * (∫⁻ ‖F‖ₑ² ∂ν)²`.
 * `TauCeti.IsIdempotentKernel.lintegral_cutoffMeasure_eNorm_sq_le`: Schur's bound in `L²(H \ G)`.
 
 ## References
@@ -49,8 +53,12 @@ products `ψ (a⁻¹ * b) / ψ 1 * ∫ ‖F‖² ∂ν` in `L²(ν)`, and Schur'
   `New.IsBoundedMeasurable.integral_inner_convolve`; `integral_cutoffMeasure_inner_mul_right_eq`
   adapts `New.IsBoundedMeasurable.integral_inner_translate` (its minimality step is
   `TauCeti.IsIdempotentKernel.eq_div_mul_of_integral_mul_eq` here, and the continuity of the
-  autocorrelation is `TauCeti.continuous_of_eq_integral_mul`); the main theorem follows the pairing
-  argument of `New.IsBoundedMeasurable.lintegral_sq_convolve_convolve_le`.
+  autocorrelation is `TauCeti.continuous_integral_smul_apply_mul`); the main theorem follows the
+  pairing argument of `New.IsBoundedMeasurable.lintegral_sq_convolve_convolve_le`.
+  `TauCeti.IsIdempotentKernel.lintegral_eNorm_sq_integral_cutoffMeasure_inner_mul_right` adapts
+  `New.IsBesselFunction.lintegral_enorm_sq_integral_inner_translate` in
+  `grh/src/New/Spanning/Bessel/SchurBound.lean` (revision `72fead1`), generalized from the
+  discrete-series kernel to any idempotent kernel `ψ`.
 -/
 
 public section
@@ -186,10 +194,12 @@ theorem integral_cutoffMeasure_inner_mul_right_eq (hψ : IsIdempotentKernel ψ �
     rw [← integral_inv_eq_self, ← Complex.conj_conj (k g), ← hkinv, hR, ← integral_conj]
     refine integral_congr_ae (Eventually.of_forall fun t => ?_)
     simp only [e, map_mul, ← hkinv, mul_inv_rev, inv_inv, hψ.apply_inv]
-  have hkc : Continuous k := continuous_of_eq_integral_mul he.integrable
-    (StronglyMeasurable.integral_prod_right' (f := fun p : G × G => ⟪F p.2, F (p.2 * p.1)⟫_ℂ)
+  have hkc : Continuous k := (continuous_integral_smul_apply_mul he.integrable
+    (memLp_top_of_bound (StronglyMeasurable.integral_prod_right'
+      (f := fun p : G × G => ⟪F p.2, F (p.2 * p.1)⟫_ℂ)
       ((hF.comp_measurable measurable_snd).inner
-        (hF.comp_measurable (measurable_snd.mul measurable_fst)))) hkb hR
+        (hF.comp_measurable (measurable_snd.mul measurable_fst)))).aestronglyMeasurable
+      _ (ae_of_all _ hkb))).congr fun g => (hR g).symm
   have he1 : e 1 = ψ 1 := by
     simpa only [e, inv_one] using (hψ.apply_inv 1).symm
   have hk1 : k 1 = ((∫ y, ‖F y‖ ^ 2 ∂ρ.cutoffMeasure μ : ℝ) : ℂ) := by
@@ -198,11 +208,39 @@ theorem integral_cutoffMeasure_inner_mul_right_eq (hψ : IsIdempotentKernel ψ �
   rw [shift, he.eq_div_mul_of_integral_mul_eq hkc hkb hL hR, he1, hk1]
   simp only [e, hψ.apply_inv, Complex.conj_conj]
 
+omit [SFinite μ] [CompleteSpace E] in
+/-- **The squared `L²(G)` norm of the matrix coefficient of `F` in `L²(H \ G)`.** Under the
+hypotheses of `TauCeti.IsIdempotentKernel.integral_cutoffMeasure_inner_mul_right_eq`,
+`∫⁻ g, ‖∫ y, ⟪F y, F (y * g)⟫ ∂ν‖ₑ² ∂μ = ‖ψ 1‖⁻¹ * (∫⁻ y, ‖F y‖ₑ² ∂ν)²`. -/
+theorem lintegral_eNorm_sq_integral_cutoffMeasure_inner_mul_right (hψ : IsIdempotentKernel ψ μ)
+    {C : ℝ} (hFb : ∀ y, ‖F y‖ ≤ C) (hFψ : ∀ y, ∫ a, ψ a⁻¹ • F (y * a) ∂μ = F y) :
+    ∫⁻ g, ‖∫ y, ⟪F y, F (y * g)⟫_ℂ ∂ρ.cutoffMeasure μ‖ₑ ^ 2 ∂μ =
+      ENNReal.ofReal ‖ψ 1‖⁻¹ * (∫⁻ y, ‖F y‖ₑ ^ 2 ∂ρ.cutoffMeasure μ) ^ 2 := by
+  by_cases hE : CompleteSpace E
+  swap
+  · have hF0 : ∀ y, F y = 0 := fun y => by rw [← hFψ y, integral_of_not_completeSpace hE]
+    simp [hF0]
+  set ν := ρ.cutoffMeasure μ
+  have hF2 : MemLp F 2 ν :=
+    (memLp_one_iff_integrable.2 hFν).of_le_of_le
+      (memLp_top_of_bound hFν.1 C (ae_of_all _ hFb)) one_ne_zero one_le_two le_top
+  set q : ℝ := ∫ y, ‖F y‖ ^ 2 ∂ν
+  have hq_nonneg : 0 ≤ q := integral_nonneg fun _ => sq_nonneg _
+  have hcoeff : (fun g => ∫ y, ⟪F y, F (y * g)⟫_ℂ ∂ν) =ᵐ[μ] fun g => ψ g / ψ 1 * (q : ℂ) :=
+    .of_forall fun g => by
+      simpa only [mul_one, inv_one, one_mul] using
+        integral_cutoffMeasure_inner_mul_right_eq hc hF hFν hFc hψ hFb hFψ 1 g
+  rw [lintegral_eNorm_sq_of_ae_eq_div_mul hψ.apply_one_ne_zero hcoeff
+    hψ.memLp_two.norm.integrable_sq hψ.norm_apply_one_eq_integral_norm_sq.symm,
+    Complex.norm_of_nonneg hq_nonneg, div_eq_inv_mul,
+    ENNReal.ofReal_mul (inv_nonneg.2 (norm_nonneg _)), ENNReal.ofReal_pow hq_nonneg,
+    hF2.ofReal_integral_norm_sq_eq_lintegral_enorm]
+
 omit [IsLocallyFiniteMeasure μ] [μ.InnerRegularCompactLTTop] in
 /-- For `w a` in `L²(ν)` representing `F (· * a)` with `⟪w a, w b⟫ = ψ (a⁻¹ * b) / ψ 1 * q`, the
 function `Φ = (F ⋆ x) ⋆ z (·⁻¹)` is in `L²(ν)` and `⟪Φ, Φ⟫ = ⟪Φ, ∫ b, z b • (w ⋆ x) b⟫`. -/
 private theorem exists_memLp_inner_eq (hψ : IsIdempotentKernel ψ μ) {C : ℝ}
-    (hFb : ∀ y, ‖F y‖ ≤ C) (hx : Integrable x μ) (hxψ : ∀ y, ∫ a, x a⁻¹ * ψ (y * a) ∂μ = x y)
+    (hFb : ∀ y, ‖F y‖ ≤ C) (hx : Integrable x μ)
     {z : G → ℂ} (hz : Integrable z μ) {w : G → Lp E 2 (ρ.cutoffMeasure μ)}
     (hwF : ∀ a, w a =ᵐ[ρ.cutoffMeasure μ] fun y => F (y * a)) {q : ℝ}
     (hw : ∀ a b, ⟪w a, w b⟫_ℂ = ψ (a⁻¹ * b) / ψ 1 * q) :
@@ -211,21 +249,15 @@ private theorem exists_memLp_inner_eq (hψ : IsIdempotentKernel ψ μ) {C : ℝ}
   -- `Ψ = F ⋆ x` and `Φ = Ψ ⋆ z (·⁻¹)` are bounded, strongly measurable and `ν`-integrable, and two
   -- applications of the Fubini lemma compute `⟪Φ, Φ⟫`.
   set Ψ : G → E := fun y => ∫ a, x a⁻¹ • F (y * a) ∂μ
-  have hΨm : StronglyMeasurable Ψ := StronglyMeasurable.integral_prod_right'
-    (f := fun p : G × G => x p.2⁻¹ • F (p.1 * p.2))
-    (((hψ.continuous_of_convolution_eq hx hxψ).comp
-      (continuous_inv.comp continuous_snd)).stronglyMeasurable.smul
-      (hF.comp_measurable measurable_mul))
-  have hΨb (y : G) : ‖Ψ y‖ ≤ ∫ a, ‖x a⁻¹‖ * C ∂μ :=
-    norm_integral_le_of_norm_le (hx.comp_inv.norm.mul_const C) (Eventually.of_forall fun a => by
-      rw [norm_smul]; exact mul_le_mul_of_nonneg_left (hFb _) (norm_nonneg _))
+  have hΨm : StronglyMeasurable Ψ := stronglyMeasurable_integral_smul_apply_mul hx.comp_inv hF
+  have hΨb (y : G) : ‖Ψ y‖ ≤ (∫ a, ‖x a⁻¹‖ ∂μ) * C :=
+    MeasureTheory.norm_integral_smul_le hx.comp_inv (Eventually.of_forall fun a => hFb _)
   have hΨc (h : H) (y : G) : Ψ (h • y) = c h • Ψ y := by
     simp only [Ψ, smul_mul_assoc, hFc, smul_comm (x _) (c h), integral_smul]
   have hΨν : Integrable Ψ (ρ.cutoffMeasure μ) := integrable_integral_smul_mul hc hF hFν hFc hx
   set Φ : G → E := fun y => ∫ b, z b • Ψ (y * b) ∂μ
-  obtain ⟨D, hD⟩ : ∃ D, ∀ y, ‖Φ y‖ ≤ D := ⟨_, fun y => norm_integral_le_of_norm_le
-    (hz.norm.mul_const _) (Eventually.of_forall fun b => by
-      rw [norm_smul]; exact mul_le_mul_of_nonneg_left (hΨb (y * b)) (norm_nonneg _))⟩
+  obtain ⟨D, hD⟩ : ∃ D, ∀ y, ‖Φ y‖ ≤ D :=
+    ⟨_, fun y => MeasureTheory.norm_integral_smul_le hz (Eventually.of_forall fun b => hΨb _)⟩
   have hΦν : Integrable Φ (ρ.cutoffMeasure μ) := by
     simpa only [inv_inv] using integrable_integral_smul_mul hc hΨm hΨν hΨc hz.comp_inv
   have hΦ2 : MemLp Φ 2 (ρ.cutoffMeasure μ) := (memLp_one_iff_integrable.2 hΦν).of_le_of_le
@@ -266,7 +298,7 @@ theorem lintegral_cutoffMeasure_eNorm_sq_le (hψ : IsIdempotentKernel ψ μ) {C 
   have hw (a b : G) : ⟪w a, w b⟫_ℂ = ψ (a⁻¹ * b) / ψ 1 * ((∫ y, ‖F y‖ ^ 2 ∂ν : ℝ) : ℂ) :=
     (L2.toLp_inner_of_ae_eq (hw0 a) (hw0 b).coeFn_toLp).trans
       (integral_cutoffMeasure_inner_mul_right_eq hc hF hFν hFc hψ hFb hFψ a b)
-  obtain ⟨hΦ2, hΦV⟩ := exists_memLp_inner_eq hc hF hFν hFc hψ hFb hx hxψ hz
+  obtain ⟨hΦ2, hΦV⟩ := exists_memLp_inner_eq hc hF hFν hFc hψ hFb hx hz
     (fun a => (hw0 a).coeFn_toLp) hw
   set Φ : G → E := fun y => ∫ b, z b • ∫ a, x a⁻¹ • F (y * b * a) ∂μ ∂μ
   set V := ∫ b, z b • ∫ a, x a⁻¹ • w (b * a) ∂μ ∂μ

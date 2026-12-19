@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Data.List.Zip
 public import TauCeti.Data.Fintype.Fiber
 public import Mathlib.Algebra.BigOperators.Fin
 public import Mathlib.Data.List.GetD
@@ -113,10 +114,6 @@ A word can equally be presented as a list, read through `List.getD`; its transit
 occurrences among the list `List.consecutivePairs` of consecutive pairs supplied by Mathlib.
 -/
 
-theorem consecutivePairs_cons_cons (a b : α) (l : List α) :
-    (a :: b :: l).consecutivePairs = (a, b) :: (b :: l).consecutivePairs :=
-  rfl
-
 /-- Splitting a word at a letter `y` splits its consecutive pairs: those of the part up to and
 including `y`, followed by those of the part from `y` on. -/
 theorem consecutivePairs_append_cons (l : List α) (y : α) (m : List α) :
@@ -129,7 +126,7 @@ theorem consecutivePairs_append_cons (l : List α) (y : α) (m : List α) :
     | cons z l =>
       have key : ((z :: l) ++ y :: m).consecutivePairs =
           ((z :: l) ++ [y]).consecutivePairs ++ (y :: m).consecutivePairs := ih
-      simp only [List.cons_append, consecutivePairs_cons_cons] at key ⊢
+      simp only [List.cons_append, List.consecutivePairs_cons_cons] at key ⊢
       rw [key]
 
 /-- **Transition counts count consecutive pairs.** Reading a list of length `n + 1` as a word
@@ -154,7 +151,7 @@ theorem transitionCount_getD [DecidableEq α] (d a b : α) :
       simp only [Function.comp_apply, Fin.val_succ, List.getD_cons_succ]
     rw [htail] at hstep
     rw [← hstep, transitionCount_getD d a b t.length (y :: t) rfl,
-      consecutivePairs_cons_cons, List.count_cons]
+      List.consecutivePairs_cons_cons, List.count_cons]
     simp only [Fin.val_zero, Fin.val_one, List.getD_cons_zero, List.getD_cons_succ, beq_iff_eq,
       Prod.mk.injEq]
 
@@ -172,7 +169,7 @@ theorem prod_consecutivePairs_getD {M : Type*} [CommMonoid M] (p : α → α →
     simp [List.consecutivePairs]
   | n, x :: y :: t, hl => by
     obtain rfl : n = t.length + 1 := by simp only [List.length_cons] at hl; omega
-    rw [Fin.prod_univ_succ, consecutivePairs_cons_cons]
+    rw [Fin.prod_univ_succ, List.consecutivePairs_cons_cons]
     have htail : ∀ i : Fin t.length,
         p ((x :: y :: t).getD i.succ.val d) ((x :: y :: t).getD (i.succ.val + 1) d) =
           p ((y :: t).getD i.val d) ((y :: t).getD (i.val + 1) d) := fun i => by simp

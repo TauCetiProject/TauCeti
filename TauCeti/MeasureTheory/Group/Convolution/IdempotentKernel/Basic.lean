@@ -8,6 +8,7 @@ module
 public import TauCeti.MeasureTheory.Group.Convolution.RightRegularIntegral
 import Mathlib.MeasureTheory.Function.L2Space
 import Mathlib.MeasureTheory.Group.Integral
+import TauCeti.MeasureTheory.Integral.Bochner.Basic
 
 /-!
 # Idempotent kernels
@@ -279,8 +280,10 @@ variable [MeasurableMul G] [MeasurableInv G] [μ.IsMulLeftInvariant] [μ.IsInvIn
 theorem norm_le_of_convolution_eq (he : IsIdempotentKernel e μ) (hx : Integrable x μ)
     (hex : ∀ y, ∫ a, x a⁻¹ * e (y * a) ∂μ = x y) (y : G) :
     ‖x y‖ ≤ ‖e 1‖ * ∫ a, ‖x a‖ ∂μ := by
-  have h := norm_integral_mul_apply_mul_le hx.comp_inv he.toBCF.norm_coe_le_norm y
-  rw [coe_toBCF, hex, integral_inv_eq_self (fun a => ‖x a‖) μ] at h
+  have h := norm_integral_smul_le hx.comp_inv (Eventually.of_forall fun a =>
+    he.toBCF.norm_coe_le_norm (y * a))
+  simp only [smul_eq_mul, coe_toBCF, hex] at h
+  rw [integral_inv_eq_self (fun a => ‖x a‖) μ] at h
   rw [mul_comm]
   exact h.trans (mul_le_mul_of_nonneg_left he.norm_toBCF_eq.le
     (integral_nonneg fun _ => norm_nonneg _))

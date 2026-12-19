@@ -132,29 +132,21 @@ theorem exists_contMDiff_homotopyRel (e : SmoothEmbedding J 𝓘(ℝ, V) ∞ M V
   let F : N → V := e ∘ f
   have hF : Continuous F := e.contMDiff.continuous.comp f.continuous
   have hrc : ContinuousOn r W := hr.continuousOn
-  -- The pairs `(x, v)` with `v ∈ W` and `(r v, f x)` in the interior of `D` form an open set
-  -- containing the graph of `F`. A continuous positive radius `ε` around that graph stays in it.
-  let Ω : Set (N × V) := (univ ×ˢ W) ∩ (fun p ↦ (r p.2, f p.1)) ⁻¹' interior D
-  have hΩ : IsOpen Ω := ContinuousOn.isOpen_inter_preimage
-    ((hrc.comp continuousOn_snd fun (_ : N × V) hp ↦ (mem_prod.1 hp).2).prodMk
-      (f.continuous.comp continuous_fst).continuousOn)
-    (isOpen_univ.prod hW) isOpen_interior
-  have hFΩ (x : N) : (x, F x) ∈ Ω :=
-    ⟨⟨mem_univ x, heW (mem_range_self (f x))⟩,
-      subset_interior_iff_mem_nhdsSet.2 hD (by simp [F, hre])⟩
+  -- A continuous positive radius `ε` around `F` keeps points in `W` and `D`-close to `f`.
   have : LocallyCompactSpace N := Manifold.locallyCompact_of_finiteDimensional I
-  obtain ⟨ε, hεpos, hεΩ⟩ := hΩ.exists_continuous_pos_forall_dist_lt hF hFΩ
+  obtain ⟨ε, hεpos, hεD⟩ := hW.exists_continuous_pos_forall_dist_lt_retraction hrc hF
+    (fun x ↦ heW (mem_range_self (f x))) (fun x ↦ hre (f x)) hD
   obtain ⟨G, hGF, hGS, -⟩ := hF.exists_contMDiff_approx_and_eqOn I n ε.continuous hεpos hS hU
     (e.contMDiff.of_le (WithTop.coe_le_coe.2 le_top) |>.comp_contMDiffOn hfU)
-  -- The segment from `F x` to `G x` stays in the slice of `Ω` over `x`.
+  -- The segment from `F x` to `G x` stays within `ε x` of `F x`.
   let φ : unitInterval × N → V := fun p ↦ F p.2 + (p.1 : ℝ) • (G p.2 - F p.2)
   have hφ : Continuous φ := by fun_prop
-  have hφΩ (p : unitInterval × N) : (p.2, φ p) ∈ Ω := by
-    refine hεΩ p.2 _ ?_
+  have hφD (p : unitInterval × N) : φ p ∈ W ∧ (r (φ p), f p.2) ∈ D := by
+    refine hεD p.2 _ ?_
     rw [dist_eq_norm, add_sub_cancel_left, norm_smul, Real.norm_of_nonneg p.1.property.1,
         ← dist_eq_norm]
     exact (mul_le_of_le_one_left dist_nonneg p.1.property.2).trans_lt (hGF p.2)
-  have hφW (p : unitInterval × N) : φ p ∈ W := (hφΩ p).1.2
+  have hφW (p : unitInterval × N) : φ p ∈ W := (hφD p).1
   have hGW (x : N) : G x ∈ W := by simpa [φ] using hφW (1, x)
   let g : C(N, M) := ⟨r ∘ G, hrc.comp_continuous G.contMDiff.continuous hGW⟩
   refine ⟨g, (hr.of_le (WithTop.coe_le_coe.2 le_top)).comp_contMDiff G.contMDiff hGW,
@@ -163,7 +155,7 @@ theorem exists_contMDiff_homotopyRel (e : SmoothEmbedding J 𝓘(ℝ, V) ∞ M V
       map_zero_left := fun x ↦ by simp [φ, F, hre]
       map_one_left := fun x ↦ by simp [φ, g]
       prop' := fun t x hx ↦ by simp [φ, F, hGS hx, hre] },
-    fun t x ↦ interior_subset (hφΩ (t, x)).2⟩
+    fun t x ↦ (hφD (t, x)).2⟩
 
 /-- **Relative Whitney approximation into an embedded manifold.** Let `M` be a manifold with a
 boundaryless model and a smooth embedding `e` into a finite-dimensional real normed space, and let

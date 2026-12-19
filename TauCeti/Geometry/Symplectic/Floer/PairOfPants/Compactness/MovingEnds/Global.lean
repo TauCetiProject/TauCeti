@@ -107,7 +107,7 @@ open Floer
 
 variable {E G M F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [TopologicalSpace G] {I : ModelWithCorners ℝ E G} [I.Boundaryless] [TopologicalSpace M]
-  [ChartedSpace G M] [IsManifold I ⊤ M] [CompactSpace M] [NormedAddCommGroup F]
+  [ChartedSpace G M] [IsManifold I (⊤ : ℕ∞) M] [CompactSpace M] [NormedAddCommGroup F]
   [NormedSpace ℝ F] {ω : SmoothTwoForm I M} {e : M → F}
 
 omit [FiniteDimensional ℝ E] [I.Boundaryless] [CompactSpace M] [NormedSpace ℝ F] in
@@ -823,20 +823,13 @@ private theorem comp_mul_eq_smul_endAngularForm_endPuncture {K : ℂ → M → �
     (K (movingEndCenter c j + endScale a j * w) x).comp
         (ContinuousLinearMap.mul ℝ ℂ (endScale a j)) =
       j.elim Hout H ((endPuncture j).endCoord w).im x • (endPuncture j).endAngularForm w := by
-  have hw0 : w ≠ (endPuncture j).endCenter := by
-    rintro rfl
-    rw [Puncture.re_endCoord_endCenter, mul_zero] at hw
-    linarith
   rcases j with _ | i
-  · exact comp_mul_eq_smul_endAngularForm (fun z x v hz ↦ by
-      simpa using hKH' z x v (by
-        simp only [endPuncture_none, Puncture.endSign_inf] at hz; linarith))
-      hw0 (hT₀.trans hw) x
+  · rw [movingEndCenter_none]
+    exact comp_mul_eq_smul_endAngularForm_of_cylindricalEndLift_inf hKH' hT hT₀ hw x
   · rw [movingEndCenter_some]
-    exact comp_mul_eq_smul_endAngularForm (fun z x v hz ↦ hKH i z x v
-      (by simpa using hz)) hw0 (hT₀.trans hw) x
+    exact comp_mul_eq_smul_endAngularForm_of_cylindricalEndLift_zero (hKH i) hT hT₀ hw x
 
-omit [FiniteDimensional ℝ E] [I.Boundaryless] [IsManifold I ⊤ M] [CompactSpace M] in
+omit [FiniteDimensional ℝ E] [I.Boundaryless] [IsManifold I (⊤ : ℕ∞) M] [CompactSpace M] in
 /-- **The structures on the ends, read through their affine maps.** If `J` is `J_i(t)` beyond
 `T₀` on the input end `i`, read through its end lift `z ↦ c i + a i φ₀(z)`, and `J_∞(t)` beyond
 `T₀` on the output end, read through `φ_∞`, then beyond every `T ≥ T₀` it is `J_j(t)` on every end

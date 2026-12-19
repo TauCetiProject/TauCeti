@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.PDE.EnergyForm.Sobolev
 import TauCeti.Analysis.Calculus.GraphFlattening.Volume
 import TauCeti.Analysis.Calculus.MeanValue
+import TauCeti.Analysis.PDE.Ellipticity.Perturbation
 import TauCeti.Analysis.PDE.Regularity.Boundary.GraphGradientLp.Coefficients
 import TauCeti.Analysis.PDE.Regularity.Boundary.GraphGradientLp.Flattening
 import TauCeti.Analysis.PDE.Regularity.Boundary.VanishingMeanOscillation
@@ -44,6 +45,12 @@ side. The global `W^{1,p}` estimate on a bounded domain with `C¹` boundary, wit
 assumptions, is
 `TauCeti.PDE.exists_memLp_gradient_and_eLpNorm_le_of_vmoModulus_le_of_contDiff_graph`, read from
 the theorem of Byun and Wang on Reifenberg-flat domains.
+
+Dividing `a` and `G` by `λ` does not change the solutions, turns the ellipticity constants of the
+frozen matrices into `1, Λ / λ` and a mean deviation `δ λ` into `δ`. So the estimate also holds
+with `C`, `θ` and `δ` depending on `λ` and `Λ` only through a bound `ratio` for `Λ / λ`, once the
+mean deviation is measured as `⨍_B ‖a - A‖ ≤ δ λ` and the datum enters as `‖G‖_{Lᵖ} / λ`
+(`TauCeti.PDE.exists_eLpNorm_gradient_inter_ball_le_of_setAverage_le_of_graph_of_le_mul`).
 
 ## The argument
 
@@ -315,6 +322,73 @@ theorem exists_eLpNorm_gradient_inter_ball_le_of_setAverage_le_of_graph {p : ℝ
     (s := R / 2) hθ1 (hθR.trans_eq (by rw [one_div, inv_mul_eq_div])) hv_grad p
   -- The norms carried back, with the volume factor of `B(y₀, R)`.
   exact Internal.le_mul_add_mul_of_le_ball_div hc₄1 hρ x₀ y₀ hX hmain hG' hgv₂
+
+/-- **The `W^{1,p}` estimate near a curved boundary portion for coefficients of small mean
+oscillation below a radius, normalized by the ellipticity constant.** Let `2 < p < ∞`, fix `ratio`
+and `K ≥ 0`. There are constants `C`, `δ > 0` and `θ > 0`, depending only on `n`, `p`, `ratio` and
+`K`, with the following property. Let `a` be a measurable coefficient matrix on `ℝ^{n+1}`, bounded
+by `Λ ≤ ratio · λ`, such that on every ball `B` of radius at most `r₀` some constant matrix `A`,
+uniformly elliptic with constants `λ, Λ`, has mean deviation `⨍_B ‖a - A‖ ≤ δ λ` from `a`. Let `ν`
+be a unit vector, let `γ` be differentiable, invariant under translation along `ν`, with
+`‖Dγ‖ ≤ K`, and let `x₀` lie on its graph. Let `Ω` be open and agree inside `B(x₀, ρ)`, `ρ ≤ r₀`,
+with the region `{γ x < ⟪x, ν⟫}` above the graph, and let `Dγ` be within `δ` of `Dγ(x₀)` on
+`B(x₀, ρ)`. Let `u ∈ H¹(Ω)` solve `-∂ᵢ(aⁱʲ ∂ⱼu) = -div G` weakly in `Ω`, tested against test
+functions, and vanish on the curved boundary portion: `χ u ∈ H¹₀(Ω)` for every smooth `χ`
+compactly supported in `B(x₀, ρ)`. If `u`, `∇u` and `G` lie in `Lᵖ(Ω ∩ B(x₀, ρ))`, then
+
+`‖∇u‖_{Lᵖ(Ω ∩ B(x₀, θρ))} ≤`
+`  C (‖G‖_{Lᵖ(Ω ∩ B(x₀, ρ))} / λ + |B(x₀, ρ)|^(1/p - 1/2) ‖∇u‖_{L²(Ω ∩ B(x₀, ρ))})`.
+
+Compare `TauCeti.PDE.exists_eLpNorm_gradient_inter_ball_le_of_setAverage_le_of_graph`, whose
+constants depend on `λ` and `Λ` separately. -/
+theorem exists_eLpNorm_gradient_inter_ball_le_of_setAverage_le_of_graph_of_le_mul {p : ℝ≥0∞}
+    (hp : 2 < p) (hp_top : p ≠ ⊤) (ratio : ℝ) (K : ℝ≥0) :
+    ∃ C : ℝ≥0, ∃ δ θ : ℝ, 0 < δ ∧ 0 < θ ∧
+      ∀ {a : E → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ} {r₀ lam Lam : ℝ},
+        AEStronglyMeasurable a volume → (∀ x, ‖matrixBilinearForm (a x)‖ ≤ Lam) →
+        Lam ≤ ratio * lam →
+        (∀ (c : E) (r : ℝ), 0 < r → r ≤ r₀ →
+          ∃ A : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ,
+            UniformlyEllipticOn (ball c r) (fun _ => A) lam Lam ∧
+              ⨍ x in ball c r, ‖matrixBilinearForm (a x) - matrixBilinearForm A‖ ≤ δ * lam) →
+        ∀ {Ω : Opens E} {ν x₀ : E} {γ : E → ℝ} {ρ : ℝ},
+          ‖ν‖ = 1 → Differentiable ℝ γ → (∀ x (t : ℝ), γ (x + t • ν) = γ x) →
+          (∀ x, ‖fderiv ℝ γ x‖ ≤ K) → γ x₀ = ⟪x₀, ν⟫_ℝ → 0 < ρ → ρ ≤ r₀ →
+          (∀ x ∈ ball x₀ ρ, x ∈ Ω ↔ γ x < ⟪x, ν⟫_ℝ) →
+          (∀ x ∈ ball x₀ ρ, ‖fderiv ℝ γ x - fderiv ℝ γ x₀‖ ≤ δ) →
+        ∀ (u : W1p volume Ω 2) (G : E → E),
+          (∀ φ : 𝓓(Ω, ℝ), energyFormH1 a 0 0 u (W1p.ofTestFunctionₗ volume Ω 2 φ) =
+            ∫ x in Ω, ⟪G x, ∇ (φ : E → ℝ) x⟫_ℝ) →
+          (∀ χ : E → ℝ, ContDiff ℝ (⊤ : ℕ∞) χ → HasCompactSupport χ →
+            tsupport χ ⊆ ball x₀ ρ → ∃ v : W1p0 volume Ω 2,
+              W1p.value (v : W1p volume Ω 2) =ᵐ[volume.restrict Ω]
+                fun x => χ x * W1p.value u x) →
+          MemLp (W1p.value u) p (volume.restrict ((Ω : Set E) ∩ ball x₀ ρ)) →
+          MemLp (W1p.gradient u) p (volume.restrict ((Ω : Set E) ∩ ball x₀ ρ)) →
+          MemLp G p (volume.restrict ((Ω : Set E) ∩ ball x₀ ρ)) →
+          eLpNorm (W1p.gradient u) p (volume.restrict ((Ω : Set E) ∩ ball x₀ (θ * ρ))) ≤
+            C * (ENNReal.ofReal lam⁻¹ *
+                eLpNorm G p (volume.restrict ((Ω : Set E) ∩ ball x₀ ρ)) +
+              volume (ball x₀ ρ) ^ (p.toReal⁻¹ - 2⁻¹) *
+                eLpNorm (W1p.gradient u) 2 (volume.restrict ((Ω : Set E) ∩ ball x₀ ρ))) := by
+  obtain ⟨C, δ, θ, hδ, hθ, h⟩ :=
+    exists_eLpNorm_gradient_inter_ball_le_of_setAverage_le_of_graph (n := n) hp hp_top 1 ratio K
+  refine ⟨C, δ, θ, hδ, hθ, fun {a r₀ lam Lam} ham hbd hratio hosc {Ω ν x₀ γ ρ} hν hγd hγν hK hx₀
+    hρ hρr₀ hΩ hγs u G hu hu0 hvp hgp hGp => ?_⟩
+  -- `λ > 0`: a frozen matrix exists on a ball of radius `r₀ ≥ ρ > 0`.
+  obtain ⟨A, hA, -⟩ := hosc x₀ r₀ (hρ.trans_le hρr₀) le_rfl
+  have hlam := hA.pos
+  -- The estimate at the constants `1, ratio`, applied to `λ⁻¹ a` and `λ⁻¹ G`.
+  have key := h (ham.const_smul lam⁻¹)
+    (fun x => norm_matrixBilinearForm_inv_smul_le_of_le_mul hlam ((hbd x).trans hratio))
+    (fun c r hr hrr₀ => (hosc c r hr hrr₀).imp' (lam⁻¹ • ·) fun _ =>
+      uniformlyEllipticOn_inv_smul_and_setAverage_le_of_le_mul hratio)
+    hν hγd hγν hK hx₀ hρ hρr₀ hΩ hγs u (lam⁻¹ • G)
+    (fun φ => by
+      simpa only [smul_zero] using
+        energyFormH1_smul_coefficients_eq_integral_inner_of_eq lam⁻¹ (hu φ))
+    hu0 hvp hgp (hGp.const_smul lam⁻¹)
+  rwa [eLpNorm_const_smul, Real.eNorm_of_nonneg (inv_nonneg.2 hlam.le)] at key
 
 end PDE
 

@@ -51,6 +51,8 @@ the Poisson integral of its boundary values.
   a positive linear operator preserving constants.
 * `TauCeti.tendsto_ballPoissonIntegral_of_tendsto_lintegral`: at a point off the sphere the
   Poisson integral is continuous for `L¹` convergence of the boundary data.
+* `TauCeti.tendsto_ballPoissonIntegral_of_dominated`: the same for dominated almost-everywhere
+  convergence of the boundary data.
 * `TauCeti.tendsto_ballPoissonIntegral`: the Poisson integral of continuous boundary data attains
   the boundary values.
 * `TauCeti.harmonicOnNhd_ballPoissonIntegral`: the Poisson integral is harmonic off the sphere.
@@ -254,6 +256,34 @@ theorem tendsto_ballPoissonIntegral_of_tendsto_lintegral {ι : Type*} {l : Filte
   gcongr
   rw [← ofReal_norm]
   exact ENNReal.ofReal_le_ofReal (hC y (mem_univ y))
+
+/-- **Dominated convergence for the Poisson integral.** If the boundary data converge almost
+everywhere on the unit sphere and are dominated there by an integrable function, then
+`P[gᵢ](x) → P[g](x)` at every `x`: the Poisson kernel `K(x, ·)` is bounded on the sphere. This
+covers monotone approximation of upper semicontinuous boundary data by continuous ones. -/
+theorem tendsto_ballPoissonIntegral_of_dominated {ι : Type*} {l : Filter ι}
+    [l.IsCountablyGenerated] {g : ι → sphere (0 : EuclideanSpace ℝ (Fin n)) 1 → ℝ}
+    {g₀ bound : sphere (0 : EuclideanSpace ℝ (Fin n)) 1 → ℝ}
+    (hmeas : ∀ᶠ i in l, AEStronglyMeasurable (g i) volume.toSphere)
+    (hbound : ∀ᶠ i in l, ∀ᵐ y ∂volume.toSphere, ‖g i y‖ ≤ bound y)
+    (hint : Integrable bound volume.toSphere)
+    (hlim : ∀ᵐ y ∂volume.toSphere, Tendsto (fun i ↦ g i y) l (𝓝 (g₀ y)))
+    (x : EuclideanSpace ℝ (Fin n)) :
+    Tendsto (fun i ↦ ballPoissonIntegral (g i) x) l (𝓝 (ballPoissonIntegral g₀ x)) := by
+  simp only [ballPoissonIntegral_def]
+  obtain ⟨C, hC⟩ := isCompact_univ.exists_bound_of_continuousOn
+    (continuous_ballPoissonKernel_on_sphere x).continuousOn
+  refine tendsto_integral_filter_of_dominated_convergence (fun y ↦ C * bound y) ?_ ?_
+    (hint.const_mul C) ?_
+  · filter_upwards [hmeas] with i hi
+    exact (continuous_ballPoissonKernel_on_sphere _).aestronglyMeasurable.mul hi
+  · filter_upwards [hbound] with i hi
+    filter_upwards [hi] with y hy
+    rw [norm_mul]
+    exact mul_le_mul (hC y (mem_univ y)) hy (norm_nonneg _)
+      ((norm_nonneg _).trans (hC y (mem_univ y)))
+  · filter_upwards [hlim] with y hy
+    exact hy.const_mul _
 
 /-- The Poisson integral preserves constant boundary data at every point of the open unit
 ball. -/

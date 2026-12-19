@@ -24,8 +24,9 @@ import TauCeti.MeasureTheory.Group.Arithmetic
 `(0, ∞)` with density `t⁻¹`. It is the image of Lebesgue measure under `Real.exp`
 (`TauCeti.map_volume_exp`, and `TauCeti.lintegral_multHaar_eq_lintegral_exp` for lower
 integrals and `TauCeti.eLpNorm_comp_log_multHaar` for `Lᵖ` seminorms) and under `u ↦ e ^ (-u)`
-(`TauCeti.map_volume_exp_neg`); in particular `Real.exp` is quasi-measure-preserving from Lebesgue
-measure to Lebesgue measure on `(0, ∞)` (`TauCeti.quasiMeasurePreserving_exp`). It is invariant
+(`TauCeti.map_volume_exp_neg`, `TauCeti.measurePreserving_exp_neg`); in particular `Real.exp` is
+quasi-measure-preserving from Lebesgue measure to Lebesgue measure on `(0, ∞)`
+(`TauCeti.quasiMeasurePreserving_exp`). It is invariant
 under every dilation `t ↦ c t` with `c > 0` (`TauCeti.map_multHaar_mul_left`,
 `TauCeti.eLpNorm_comp_mul_left_multHaar`), is invariant under
 inversion (`TauCeti.map_multHaar_inv`), and gives the interval `[1, e]` mass one. The power map
@@ -152,6 +153,11 @@ invariant under `u ↦ -u`. -/
 theorem map_volume_exp_neg : volume.map (fun u : ℝ ↦ Real.exp (-u)) = multHaar := by
   rw [← map_volume_exp, ← Function.comp_def Real.exp Neg.neg,
     ← map_map Real.measurable_exp measurable_neg, map_neg_eq_self]
+
+/-- The map `u ↦ e ^ (-u)` is measure-preserving from Lebesgue measure to `dt / t`. -/
+theorem measurePreserving_exp_neg :
+    MeasurePreserving (fun u : ℝ ↦ Real.exp (-u)) volume multHaar :=
+  ⟨Real.measurable_exp.comp measurable_neg, map_volume_exp_neg⟩
 
 /-- The substitution `t = e ^ u`: a lower integral against `dt / t` is the Lebesgue lower integral
 of the integrand composed with the exponential. -/

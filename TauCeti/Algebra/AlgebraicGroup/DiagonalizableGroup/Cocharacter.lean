@@ -139,6 +139,17 @@ theorem pointsHom_cocharacter_mul (ψ ψ' : X →* Multiplicative ℤ) (u : Aˣ)
   simp only [map_mul, MonoidHom.mul_apply, DiagonalizableGroup.pointsMulEquiv_cocharPoints,
     toAdd_mul, zpow_add]
 
+/-- The trivial cocharacter of `D(X)` sends every unit to the identity point. -/
+@[simp]
+theorem pointsHom_cocharacter_one (u : Aˣ) :
+    Cocharacter.pointsHom A (π.cocharacter (1 : X →* Multiplicative ℤ)) u = 1 := by
+  rw [pointsHom_cocharacter, ← map_one (BialgHom.mapDomain π)]
+  congr 1
+  apply (DiagonalizableGroup.pointsMulEquiv (R := R) (A := A)).injective
+  refine MonoidHom.ext fun χ ↦ ?_
+  rw [DiagonalizableGroup.pointsMulEquiv_cocharPoints, map_one DiagonalizableGroup.pointsMulEquiv]
+  simp
+
 end Points
 
 /-- The `n`-th power of a cocharacter of `D(X)` gives the `n`-th power `t ↦ λ(tⁿ)` of its

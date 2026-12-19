@@ -198,19 +198,14 @@ theorem tensorProductEquiv_map_id_right [TensorProduct.CompatibleSMul A R M' N]
 
 section LTensor
 
-variable [Module R A] [IsScalarTower R A N] [IsScalarTower R A N']
-  [TensorProduct.CompatibleSMul A R M N']
+variable [TensorProduct.CompatibleSMul A R M N']
 
 /-- The comparison commutes with tensoring a linear map on the left with a fixed module. -/
 @[simp]
 theorem tensorProductEquiv_lTensor (g : N →ₗ[A] N') (z : BalancedTensorProduct R A M N) :
     tensorProductEquiv R A M N' (lTensor R M g z) =
       g.lTensor M (tensorProductEquiv R A M N z) := by
-  have h : lTensor R M g =
-      map LinearMap.id (g.restrictScalars R) (fun _ _ ↦ rfl) (fun a n ↦ by
-        rw [LinearMap.coe_restrictScalars, map_smul]) :=
-    hom_ext fun _ _ ↦ by simp
-  rw [h, LinearMap.lTensor_def, tensorProductEquiv_map_id_left]
+  rw [lTensor_eq_map, LinearMap.lTensor_def, tensorProductEquiv_map_id_left]
 
 /-- The inverse comparison commutes with tensoring a linear map on the left. -/
 @[simp]

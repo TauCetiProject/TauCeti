@@ -65,10 +65,11 @@ symplectic matrices of `TauCeti.LinearAlgebra.BilinearForm.Isometry.Charpoly` gi
 For the orientation-preserving monodromy `φ` of a surface mapping torus, the coefficients of
 `ζ_φ` from degree `2 g - 1` on are thus `det (1 - P) (a + 1 - g)`, and for `g ≤ a ≤ 2 g - 2` the
 coefficient of degree `a` is the one of degree `2 g - 2 - a` plus `det (1 - P) (a + 1 - g)`. When
-every iterate of `φ` has only nondegenerate fixed points, the Lefschetz fixed point theorem, which
-is not proved here, identifies `ζ_φ` with the dynamical zeta function that counts the periodic
-points of `φ` weighted by their fixed-point indices `±1`, rather than the unweighted Artin–Mazur
-zeta function.
+every iterate of `φ` has only nondegenerate fixed points, the Lefschetz fixed point theorem
+(`TauCeti.intCast_finsum_sign_det_id_sub_fixedPointDerivative_eq_lefschetzNumber`, and
+`ContinuousMap.fixedPointIndexZeta_eq_lefschetzZeta`) identifies `ζ_φ` with the dynamical zeta
+function that counts the periodic points of `φ` weighted by their fixed-point indices `±1`, rather
+than the unweighted Artin–Mazur zeta function.
 
 ## Main results
 

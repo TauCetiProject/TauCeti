@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.Algebra.SMul
+public import TauCeti.Geometry.Manifold.Algebra.SMul.Basic
 public import TauCeti.Geometry.Manifold.Diffeomorph.Basic
 public import TauCeti.Geometry.Manifold.MFDeriv.Curve.Lift
 import TauCeti.Geometry.Manifold.ContMDiff.MFDeriv
@@ -35,6 +35,7 @@ The underlying function is Mathlib's `tangentMap`; no parallel tangent-map API i
 * `TangentBundle.instMulAction`: the tangent lift `g • v = dg_x v` of an action of a group by
   smooth maps, again an action by smooth maps (`TangentBundle.instContMDiffConstSMul`), and jointly
   smooth when the action is (`TangentBundle.instContMDiffSMul`).
+* `TangentBundle.smul_mk`: the tangent-lifted action sends `v` at `x` to `dg_x v` at `g • x`.
 * `Diffeomorph.tangent_constSmul`: the tangent lift of `x ↦ g • x` is `v ↦ g • v`.
 -/
 
@@ -175,6 +176,13 @@ theorem proj_smul (g : G) (v : TangentBundle I M) : (g • v).proj = g • v.pro
 @[simp]
 theorem snd_smul (g : G) (v : TangentBundle I M) :
     (g • v).snd = mfderiv I I (fun x : M ↦ g • x) v.proj v.snd := by
+  rw [smul_eq_tangentMap, tangentMap]
+
+/-- The tangent-lifted action sends the tangent vector `v` at `x` to the tangent vector `dg_x v` at
+`g • x`. -/
+@[simp]
+theorem smul_mk (g : G) (x : M) (v : TangentSpace I x) :
+    g • (⟨x, v⟩ : TangentBundle I M) = ⟨g • x, mfderiv I I (fun y : M ↦ g • y) x v⟩ := by
   rw [smul_eq_tangentMap, tangentMap]
 
 /-- The tangent lift of a smooth group action is a group action. -/

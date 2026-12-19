@@ -140,7 +140,10 @@ essentially small abelian `K`-linear category `C` and a `K`-linear, exact and fa
 `ω` from `C` to finite-dimensional vector spaces, `C` is equivalent to the category of finite
 comodules over the coalgebra `ω.ReconstructionCoalgebra`. The functor of the equivalence is
 `ω.toReconstructionComodule`, whose underlying vector spaces are the values of `ω`
-(`CategoryTheory.Functor.toReconstructionComoduleCompForget₂Iso`). -/
+(`CategoryTheory.Functor.toReconstructionComoduleCompForget₂Iso`). The body is exposed so that
+the functor of the equivalence is definitionally `ω.toReconstructionComodule`, as the structures
+transported along the equivalence require. -/
+@[expose]
 noncomputable def reconstructionEquivalence :
     C ≌ FGComoduleCat.{u, u, u} K ω.ReconstructionCoalgebra :=
   ω.toReconstructionComodule.asEquivalence

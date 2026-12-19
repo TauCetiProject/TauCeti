@@ -12,7 +12,6 @@ import TauCeti.Analysis.Matrix.LDL
 import TauCeti.Analysis.Matrix.Triangular
 import TauCeti.Data.Matrix.Mul
 import TauCeti.LinearAlgebra.Matrix.Cholesky.Equiv
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Unitary.Basic
 import TauCeti.LinearAlgebra.Matrix.Rank
 import TauCeti.LinearAlgebra.Matrix.Triangular
 
@@ -197,29 +196,13 @@ theorem IsReducedQR.eq_of_pos {A Q Q' : Matrix m (Fin n) 𝕜} {R R' : Matrix (F
     (hp' : ∀ i, 0 < R' i i) : Q' = Q ∧ R' = R := by
   have hd : IsUnit R.det :=
     isUnit_iff_ne_zero.mpr (h.isUpperTriangular.det_ne_zero_iff.mpr fun i ↦ (hp i).ne')
-  -- The change of factor `W = R' R⁻¹` is unitary and upper triangular with positive diagonal.
-  set W := R' * R⁻¹ with hW
-  have hWq : Q' * W = Q := by
-    calc
-      Q' * W = A * R⁻¹ := by rw [hW, ← Matrix.mul_assoc, ← h'.eq_mul]
-      _ = Q := by rw [h.eq_mul]; simp [Matrix.mul_assoc, mul_nonsing_inv _ hd]
-  have hWu : W ∈ unitaryGroup (Fin n) 𝕜 := by
-    rw [mem_unitaryGroup_iff', star_eq_conjTranspose]
-    have hgram := h.conjTranspose_mul_self_eq_one
-    rw [← hWq] at hgram
-    simpa [conjTranspose_mul, Matrix.mul_assoc,
-      ← Matrix.mul_assoc Q'ᴴ, h'.conjTranspose_mul_self_eq_one] using hgram
-  let := invertibleOfIsUnitDet R hd
-  have hir : R⁻¹.IsUpperTriangular := blockTriangular_inv_of_blockTriangular h.isUpperTriangular
-  have hwp (i : Fin n) : 0 < W i i := by
-    rw [hW, mul_apply_diag_of_isUpperTriangular h'.isUpperTriangular hir,
-      eq_inv_of_mul_eq_one_left (inv_apply_diag_mul_of_isUpperTriangular h.isUpperTriangular i)]
-    exact mul_pos (hp' i) (RCLike.inv_pos_of_pos (hp i))
-  have hw : W = 1 :=
-    IsUpperTriangular.eq_one_of_mem_unitaryGroup (h'.isUpperTriangular.mul hir) hWu hwp
-  refine ⟨by rw [← hWq, hw, Matrix.mul_one], ?_⟩
-  have hWR : W * R = R' := by simp [hW, Matrix.mul_assoc, nonsing_inv_mul _ hd]
-  simpa only [hw, Matrix.one_mul] using hWR.symm
+  -- Both triangular factors are Cholesky factors of `Aᴴ * A`.
+  have hR : R' = R := h'.isUpperTriangular.eq_of_conjTranspose_mul_self_eq h.isUpperTriangular hp'
+    hp (h'.conjTranspose_mul_self.trans h.conjTranspose_mul_self.symm)
+  refine ⟨?_, hR⟩
+  have hQ : Q' * R = Q * R := by rw [← h.eq_mul, ← hR, ← h'.eq_mul]
+  let _ : Invertible R := invertibleOfIsUnitDet R hd
+  exact (mul_left_inj_of_invertible R).1 hQ
 
 /-- **Uniqueness of the reduced QR factorization.** At full column rank the reduced QR
 factorization with positive real diagonal of `R` exists and is unique. -/
@@ -304,13 +287,8 @@ theorem exists_phase_of_mul_eq_mul {M Q₁ Q₂ R₁ R₂ : Matrix n n 𝕜} (hM
     have hQ : Q₂ = M * R₂⁻¹ := by rw [h₂, Matrix.mul_assoc, mul_nonsing_inv _ hd, Matrix.mul_one]
     rw [hW, hQ, ← Matrix.mul_assoc, h₁']
     exact hR₁.mul (blockTriangular_inv_of_blockTriangular hR₂)
-  have hWd : diagonal W.diag = W := by
-    refine ((mem_comap_toUnits_upperTriangularGroup_iff (U := ⟨W, hWu⟩)).1 ?_).diagonal_diag
-    rw [Subgroup.mem_comap, UpperTriangularGroup.mem_iff, Unitary.val_toUnits_apply]
-    exact hWt
-  refine ⟨W.diag, fun i ↦ ?_, ?_, ?_⟩
-  · rw [← hWd, diagonal_mem_unitary, Pi.mem_unitary_iff] at hWu
-    exact CStarRing.norm_of_mem_unitary (hWu i)
+  obtain ⟨hWd, hWn⟩ := diagonal_diag_eq_and_norm_eq_one_of_mem_unitary_of_isUpperTriangular hWu hWt
+  refine ⟨W.diag, hWn, ?_, ?_⟩
   · rw [hWd, hW, (cancel hQ₁ _).2]
   · rw [hWd, hW, conjTranspose_mul, conjTranspose_conjTranspose, Matrix.mul_assoc, ← h₁',
       (cancel hQ₁ _).2, h₂']

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.ModelTheory.Infinitary.Semantics
 public import TauCeti.ModelTheory.Term.Substitution
+import TauCeti.ModelTheory.Semantics
 
 /-!
 # Substitution and free-variable relabelling of infinitary formulas
@@ -135,17 +136,10 @@ substituted term. The bound-variable valuation is unchanged. -/
 theorem realize_subst {M : Type w} [L.Structure M] (φ : L.BoundedFormulaInf ι α n)
     (f : α → L.Term β) (v : β → M) (xs : Fin n → M) :
     (subst φ f).Realize v xs ↔ φ.Realize (fun a => (f a).realize v) xs := by
-  have hterm {k : ℕ} (t : L.Term (α ⊕ Fin k)) (ys : Fin k → M) :
-      (t.subst (Sum.elim (Term.relabel Sum.inl ∘ f) (Term.var ∘ Sum.inr))).realize
-        (Sum.elim v ys) = t.realize (Sum.elim (fun a => (f a).realize v) ys) := by
-    rw [Term.realize_subst]
-    congr 1
-    funext a
-    cases a <;> simp
   induction φ with
   | falsum => simp
-  | equal t₁ t₂ => simp [hterm]
-  | rel R ts => simp [hterm]
+  | equal t₁ t₂ => simp [Term.realize_sumElim_relabel_inl]
+  | rel R ts => simp [Term.realize_sumElim_relabel_inl]
   | imp φ ψ ihφ ihψ => simp only [subst_imp, Language.BoundedFormulaInf.realize_imp, ihφ, ihψ]
   | all φ ih => simp only [subst_all, Language.BoundedFormulaInf.realize_all, ih]
   | iSup φs ih => simp only [subst_iSup, Language.BoundedFormulaInf.realize_iSup, ih]

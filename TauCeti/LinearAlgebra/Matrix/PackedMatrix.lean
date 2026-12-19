@@ -470,6 +470,20 @@ theorem toMatrix_inj [AddMonoidWithOne R] [IsRightCancelAdd R] [CharP R m]
     {A B : PackedMatrix m n} : toMatrix R A = toMatrix R B ↔ A = B :=
   toMatrix_injective.eq_iff
 
+/-- Swapping the two indices of the entry function of a packed matrix transposes its matrix, in
+characteristic `m`. -/
+theorem toMatrix_ofFn_swap [AddMonoidWithOne R] [CharP R m] (f : ℕ → ℕ → ℕ) :
+    toMatrix R (ofFn m n fun i k ↦ f k i) = (toMatrix R (ofFn m n f)).transpose := by
+  ext i k
+  rw [Matrix.transpose_apply, toMatrix_ofFn_apply, toMatrix_ofFn_apply]
+
+/-- A packed matrix with a packed left inverse is invertible over a commutative ring of
+characteristic `m`. -/
+theorem isUnit_toMatrix_of_mul_eq_one [CommRing R] [CharP R m] {g B : PackedMatrix m n}
+    (h : g * B = 1) : IsUnit (toMatrix R B) :=
+  (Matrix.isUnit_iff_isUnit_det _).2 (Matrix.isUnit_det_of_left_inverse (B := toMatrix R g) (by
+    rw [← toMatrix_mul, h, toMatrix_one]))
+
 /-! ### The monoid of packed matrices -/
 
 /-- Packed matrices modulo `m ≠ 0` form a monoid under the packed product. The laws are those of

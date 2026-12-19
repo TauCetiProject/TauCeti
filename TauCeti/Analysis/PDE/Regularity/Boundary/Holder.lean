@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.PDE.EnergyForm.HyperplaneReflection
 public import TauCeti.Analysis.PDE.Regularity.HolderContinuity
-import TauCeti.Analysis.PDE.Regularity.LowerOrder
+import TauCeti.Analysis.PDE.Regularity.InverseCoercive.LowerOrder
 
 /-!
 # De Giorgi's Hölder estimate up to a flat boundary
@@ -21,12 +21,15 @@ in the closed half-space, and let `u ∈ H¹(U)` vanish on `U ∖ H` and solve
 
 weakly. So `u` is a weak solution on `U ∩ H` with zero boundary values on the flat part
 `U ∩ ∂H` of the boundary. This file proves that `u` is Hölder continuous up to that flat part,
-with De Giorgi's exponent `α` and constants depending only on `λ`, `Λ`, the dimension and the
-normalization of the Haar measure
+with De Giorgi's exponent `α` and constants depending only on a bound `ratio` for the ellipticity
+ratio `Λ / λ`, the dimension and the normalization of the Haar measure
 (`TauCeti.PDE.exists_holderOnWith_preciseRepresentative_sub_compHyperplaneReflectionL`). The same
 holds for `-∂ᵢ(aⁱʲ ∂ⱼu) + bⁱ ∂ᵢu = 0` with a bounded measurable drift `‖b‖ ≤ β`, on scales `R`
 with `βR/λ` bounded
 (`TauCeti.PDE.exists_holderOnWith_preciseRepresentative_sub_compHyperplaneReflectionL_drift`).
+Every estimate in this file is uniform over all `λ > 0` with `Λ ≤ ratio · λ`: the equations are
+invariant under dividing the coefficients and the data by `λ`, and the lower-order coefficients
+and the data enter only through `βR/λ`, `γR²/λ` and the data norms divided by `λ`.
 
 With data, the Hölder exponent is limited only by De Giorgi's exponent `α₀` of the homogeneous
 equation and by the Morrey gains of the data, as in the interior. For
@@ -62,10 +65,13 @@ By the reflection principle for divergence-form equations
 solution on all of `U` of `-∂ᵢ(a'ⁱʲ ∂ⱼw) = 0` with the reflected coefficient `a'`, which is
 measurable and uniformly elliptic with the same constants `λ, Λ`
 (`TauCeti.PDE.UniformlyEllipticOn.reflectPrincipal`). A drift `b` is reflected to `R b(ρ x)`
-below the hyperplane, which keeps the bound `‖b‖ ≤ β` (`TauCeti.PDE.norm_reflectDrift_le`). De
-Giorgi's interior theorem (`TauCeti.PDE.exists_holderOnWith_preciseRepresentative_drift`) applies
-to `w` on `U`, and the reflected coefficients are merely measurable and bounded, which is all that
-theorem needs.
+below the hyperplane, which keeps the bound `‖b‖ ≤ β` (`TauCeti.PDE.norm_reflectDrift_le`). The
+reflected coefficient is also uniformly elliptic in the inverse-coercive sense, with constants
+`λ, Λ²/λ` (`TauCeti.PDE.UniformlyEllipticOn.isUniformlyEllipticAE`), whose ratio is at most
+`ratio²`. So De Giorgi's interior theorem under inverse-coercive ellipticity
+(`TauCeti.PDE.IsUniformlyEllipticAE.exists_holderOnWith_preciseRepresentative_lowerOrder`), whose
+constants depend only on a bound for that ratio, applies to `w` on `U`. The reflected coefficients
+are merely measurable and bounded, which is all that theorem needs.
 
 The data are reflected too. A zeroth-order coefficient `c` is reflected to `c(ρ x)` below the
 hyperplane, which keeps the bound `|c| ≤ γ` and the sign `c ≥ 0`
@@ -80,9 +86,10 @@ is testing this field against the gradient of `φ` on `U`
 (`TauCeti.W1p0.setIntegral_inner_gradient_restrictSubCompHyperplaneReflectionL`). Its `L^q(U)`
 norm is at most `2 ‖F‖_{L^q(U ∩ H)}`, since `R` is an isometry
 (`TauCeti.memLp_indicator_sub_indicator_linearIsometry_comp_hyperplaneReflection`).
-De Giorgi's interior theorem with lower-order terms and the datum `f + ∂ᵢFⁱ`
-(`TauCeti.PDE.exists_holderOnWith_preciseRepresentative_lowerOrder_of_memLp_add_divergence`)
-then applies to `w` on `U`, with the same exponents.
+De Giorgi's interior theorem with lower-order terms and the datum `f + ∂ᵢFⁱ` under
+inverse-coercive ellipticity (in the `TauCeti.PDE.IsUniformlyEllipticAE` namespace,
+`exists_holderOnWith_preciseRepresentative_lowerOrder_of_memLp_add_divergence`) then applies to `w`
+on `U`, with the same exponents.
 
 The theorems without lower-order terms are its cases `b = 0`, `c = 0`. Among them, the theorem
 with a right-hand side `f` alone is the case `F = 0` for a divergence exponent `q` large enough
@@ -109,27 +116,28 @@ namespace TauCeti
 namespace PDE
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι] {mu : Measure (EuclideanSpace ℝ ι)}
-  [mu.IsAddHaarMeasure] {lam Lam : ℝ}
+  [mu.IsAddHaarMeasure]
 
-/-- **De Giorgi's theorem with a drift up to a flat boundary.** Let `n ≥ 1` be the dimension,
-and fix a bound `σ` for `βR/λ`. There are `α ∈ (0, 1]` and `C > 0`, depending only on `λ`, `Λ`,
-`σ`, the dimension and the normalization of the additive Haar measure `mu`, such that the
-following holds. Let `H = {x | c₀ < ⟪x, ν⟫}` with `ν ≠ 0`, let `ρ` be the reflection in the
-hyperplane `∂H` and let `U` be open with `ρ U ⊆ U`. Let `a` and `b` be measurable on `U ∩ H`, with
-`a` uniformly elliptic with constants `λ, Λ` and `‖b‖ ≤ β` on the part of `U` in the closed
-half-space `{x | c₀ ≤ ⟪x, ν⟫}`. Let `u ∈ H¹(U)` vanish on `U ∖ H` and let its restriction to
-`U ∩ H` be a weak solution of `-∂ᵢ(aⁱʲ ∂ⱼu) + bⁱ ∂ᵢu = 0`. If the closed `R`-thickening of a set
-`K` lies in `U` and `βR ≤ σλ`, then the precise representative of the odd reflection
-`w = u - u ∘ ρ`, which agrees with `u` on `U ∩ H`, is Hölder continuous on `K` with exponent `α`
-and constant `C R^(-α - n/2) ‖w‖_{L²(U)}`. -/
+/-- **De Giorgi's theorem with a drift up to a flat boundary.** Let `n ≥ 1` be the dimension, fix
+a bound `ratio` for the ellipticity ratio and a bound `σ` for `βR/λ`. There are `α ∈ (0, 1]` and
+`C > 0`, depending only on `ratio`, `σ`, the dimension and the normalization of the additive Haar
+measure `mu`, such that the following holds. Let `H = {x | c₀ < ⟪x, ν⟫}` with `ν ≠ 0`, let `ρ` be
+the reflection in the hyperplane `∂H` and let `U` be open with `ρ U ⊆ U`. Let `a` and `b` be
+measurable on `U ∩ H`, with `a` uniformly elliptic with constants `λ, Λ`, `Λ ≤ ratio · λ`, and
+`‖b‖ ≤ β` on the part of `U` in the closed half-space `{x | c₀ ≤ ⟪x, ν⟫}`. Let `u ∈ H¹(U)` vanish
+on `U ∖ H` and let its restriction to `U ∩ H` be a weak solution of `-∂ᵢ(aⁱʲ ∂ⱼu) + bⁱ ∂ᵢu = 0`.
+If the closed `R`-thickening of a set `K` lies in `U` and `βR ≤ σλ`, then the precise
+representative of the odd reflection `w = u - u ∘ ρ`, which agrees with `u` on `U ∩ H`, is
+Hölder continuous on `K` with exponent `α` and constant `C R^(-α - n/2) ‖w‖_{L²(U)}`. -/
 theorem exists_holderOnWith_preciseRepresentative_sub_compHyperplaneReflectionL_drift
-    [Nonempty ι] (σ : ℝ) :
-    ∃ (α : ℝ≥0) (C : ℝ), 0 < α ∧ α ≤ 1 ∧ 0 < C ∧ ∀ {U H : Opens (EuclideanSpace ℝ ι)}
-      {ν : EuclideanSpace ℝ ι} {c₀ : ℝ} {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ}
+    [Nonempty ι] (ratio σ : ℝ) :
+    ∃ (α : ℝ≥0) (C : ℝ), 0 < α ∧ α ≤ 1 ∧ 0 < C ∧ ∀ {lam Lam : ℝ}
+      {U H : Opens (EuclideanSpace ℝ ι)} {ν : EuclideanSpace ℝ ι} {c₀ : ℝ}
+      {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ}
       {b : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι} {beta : ℝ}
       {u : W1p mu U 2} {K : Set (EuclideanSpace ℝ ι)} {R : ℝ}, ν ≠ 0 →
       (∀ x, x ∈ H ↔ c₀ < ⟪x, ν⟫_ℝ) → ∀ hU : MapsTo (hyperplaneReflection ν c₀) U U,
-      UniformlyEllipticOn {x | x ∈ U ∧ c₀ ≤ ⟪x, ν⟫_ℝ} a lam Lam →
+      UniformlyEllipticOn {x | x ∈ U ∧ c₀ ≤ ⟪x, ν⟫_ℝ} a lam Lam → Lam ≤ ratio * lam →
       AEStronglyMeasurable a (mu.restrict (U ⊓ H)) →
       AEStronglyMeasurable b (mu.restrict (U ⊓ H)) →
       (∀ x ∈ {x | x ∈ U ∧ c₀ ≤ ⟪x, ν⟫_ℝ}, ‖b x‖ ≤ beta) →
@@ -144,39 +152,50 @@ theorem exists_holderOnWith_preciseRepresentative_sub_compHyperplaneReflectionL_
           (preciseRepresentative mu
             (W1p.value (u - W1p.compHyperplaneReflectionL ENNReal.ofNat_ne_top ν c₀ hU u))) K := by
   obtain ⟨α, C, hα, hα1, hC, hhol⟩ :=
-    exists_holderOnWith_preciseRepresentative_drift (mu := mu) (lam := lam) (Lam := Lam) (ι := ι) σ
+    IsUniformlyEllipticAE.exists_holderOnWith_preciseRepresentative_lowerOrder (mu := mu)
+      (ratio ^ 2) σ
   refine ⟨α, C, hα, hα1, hC,
-    fun {U H ν c₀ a b beta u K R} hν hH hU ha ham hbm hb hu0 hu hR hRK hβR => ?_⟩
+    fun {lam Lam U H ν c₀ a b beta u K R} hν hH hU ha hratio ham hbm hb hu0 hu hR hRK hβR => ?_⟩
   have ha' : UniformlyEllipticOn (U : Set (EuclideanSpace ℝ ι)) (reflectPrincipal ν c₀ a) lam
       Lam := ha.reflectPrincipal hν hU
+  have hae := ha'.isUniformlyEllipticAE (mu := mu) U.isOpen.measurableSet.nullMeasurableSet
   have ham' := aestronglyMeasurable_reflectPrincipal hν hH hU ham
   have hbm' := aestronglyMeasurable_reflectDrift hν hH hU hbm
   have hb' : ∀ x ∈ (U : Set (EuclideanSpace ℝ ι)), ‖reflectDrift ν c₀ b x‖ ≤ beta :=
     fun x hx => norm_reflectDrift_le hν hb hU hx
-  refine hhol ha' ham' hbm' hb' (fun φ => ?_) hR hRK hβR
-  have h := energyFormH1_reflectPrincipal_sub_compHyperplaneReflectionL hν hH hU
-    (memLp_energyIntegrand_reflectPrincipal (c := 0) (gamma := 0) hν hH hU ha ham hbm
-      aestronglyMeasurable_const hb (fun _ _ => by simp)) hu0
-    (ℓ := 0) (fun v => by rw [zero_apply]; exact hu v) φ
-  rwa [reflectDensity_zero] at h
+  -- The odd reflection solves the reflected equation on all of `U`.
+  have hw : ∀ φ : W1p0 mu U 2, energyFormH1 (reflectPrincipal ν c₀ a) (reflectDrift ν c₀ b) 0
+      (u - W1p.compHyperplaneReflectionL ENNReal.ofNat_ne_top ν c₀ hU u) (φ : W1p mu U 2) = 0 := by
+    intro φ
+    have h := energyFormH1_reflectPrincipal_sub_compHyperplaneReflectionL hν hH hU
+      (memLp_energyIntegrand_reflectPrincipal (c := 0) (gamma := 0) hν hH hU ha ham hbm
+        aestronglyMeasurable_const hb (fun _ _ => by simp)) hu0
+      (ℓ := 0) (fun v => by rw [zero_apply]; exact hu v) φ
+    rwa [reflectDensity_zero] at h
+  simpa only [zero_mul, zero_div, add_zero, mul_one] using
+    hhol (gamma := 0) hae (ha'.sq_div_le_sq_mul_of_le_mul hratio) ham' hbm'
+      aestronglyMeasurable_const hb' (fun _ _ => by simp) (fun _ _ => le_rfl) hw hR hRK hβR
 
-/-- **De Giorgi's theorem up to a flat boundary.** Let `n ≥ 1` be the dimension. There are
-`α ∈ (0, 1]` and `C > 0`, depending only on `λ`, `Λ`, the dimension and the normalization of the
-additive Haar measure `mu`, such that the following holds. Let `H = {x | c₀ < ⟪x, ν⟫}` with
-`ν ≠ 0`, let `ρ` be the reflection in the hyperplane `∂H` and let `U` be open with `ρ U ⊆ U`. Let
-`a` be measurable on `U ∩ H` and uniformly elliptic with constants `λ, Λ` on the part of `U` in
-the closed half-space `{x | c₀ ≤ ⟪x, ν⟫}`. Let `u ∈ H¹(U)` vanish on `U ∖ H` and let its
-restriction to `U ∩ H` be a weak solution of `-∂ᵢ(aⁱʲ ∂ⱼu) = 0`. If the closed `R`-thickening of
-a set `K` lies in `U`, then the precise representative of the odd reflection `w = u - u ∘ ρ`,
-which agrees with `u` on `U ∩ H`, is Hölder continuous on `K` with exponent `α` and constant
-`C R^(-α - n/2) ‖w‖_{L²(U)}`. This is the case `b = 0` of
+/-- **De Giorgi's theorem up to a flat boundary.** Let `n ≥ 1` be the dimension and fix a bound
+`ratio` for the ellipticity ratio. There are `α ∈ (0, 1]` and `C > 0`, depending only on `ratio`,
+the dimension and the normalization of the additive Haar measure `mu`, such that the following
+holds. Let `H = {x | c₀ < ⟪x, ν⟫}` with `ν ≠ 0`, let `ρ` be the reflection in the hyperplane `∂H`
+and let `U` be open with `ρ U ⊆ U`. Let `a` be measurable on `U ∩ H` and uniformly elliptic with
+constants `λ, Λ`, `Λ ≤ ratio · λ`, on the part of `U` in the closed half-space
+`{x | c₀ ≤ ⟪x, ν⟫}`. Let `u ∈ H¹(U)` vanish on `U ∖ H` and let its restriction to `U ∩ H` be a
+weak solution of `-∂ᵢ(aⁱʲ ∂ⱼu) = 0`. If the closed `R`-thickening of a set `K` lies in `U`, then
+the precise representative of the odd reflection `w = u - u ∘ ρ`, which agrees with `u` on
+`U ∩ H`, is Hölder continuous on `K` with exponent `α` and constant `C R^(-α - n/2) ‖w‖_{L²(U)}`.
+This is the case `b = 0` of
 `TauCeti.PDE.exists_holderOnWith_preciseRepresentative_sub_compHyperplaneReflectionL_drift`. -/
-theorem exists_holderOnWith_preciseRepresentative_sub_compHyperplaneReflectionL [Nonempty ι] :
-    ∃ (α : ℝ≥0) (C : ℝ), 0 < α ∧ α ≤ 1 ∧ 0 < C ∧ ∀ {U H : Opens (EuclideanSpace ℝ ι)}
-      {ν : EuclideanSpace ℝ ι} {c₀ : ℝ} {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ}
+theorem exists_holderOnWith_preciseRepresentative_sub_compHyperplaneReflectionL [Nonempty ι]
+    (ratio : ℝ) :
+    ∃ (α : ℝ≥0) (C : ℝ), 0 < α ∧ α ≤ 1 ∧ 0 < C ∧ ∀ {lam Lam : ℝ}
+      {U H : Opens (EuclideanSpace ℝ ι)} {ν : EuclideanSpace ℝ ι} {c₀ : ℝ}
+      {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ}
       {u : W1p mu U 2} {K : Set (EuclideanSpace ℝ ι)} {R : ℝ}, ν ≠ 0 →
       (∀ x, x ∈ H ↔ c₀ < ⟪x, ν⟫_ℝ) → ∀ hU : MapsTo (hyperplaneReflection ν c₀) U U,
-      UniformlyEllipticOn {x | x ∈ U ∧ c₀ ≤ ⟪x, ν⟫_ℝ} a lam Lam →
+      UniformlyEllipticOn {x | x ∈ U ∧ c₀ ≤ ⟪x, ν⟫_ℝ} a lam Lam → Lam ≤ ratio * lam →
       AEStronglyMeasurable a (mu.restrict (U ⊓ H)) →
       (∀ᵐ x ∂mu.restrict U, x ∉ H → W1p.value u x = 0) →
       (∀ v : W1p0 mu (U ⊓ H) 2,
@@ -190,10 +209,10 @@ theorem exists_holderOnWith_preciseRepresentative_sub_compHyperplaneReflectionL 
             (W1p.value (u - W1p.compHyperplaneReflectionL ENNReal.ofNat_ne_top ν c₀ hU u))) K := by
   obtain ⟨α, C, hα, hα1, hC, hhol⟩ :=
     exists_holderOnWith_preciseRepresentative_sub_compHyperplaneReflectionL_drift (mu := mu)
-      (lam := lam) (Lam := Lam) (ι := ι) 0
-  exact ⟨α, C, hα, hα1, hC, fun hν hH hU ha ham hu0 hu hR hRK =>
-    hhol (beta := 0) hν hH hU ha ham aestronglyMeasurable_const (fun _ _ => by simp) hu0 hu hR hRK
-      (by simp)⟩
+      (ι := ι) ratio 0
+  exact ⟨α, C, hα, hα1, hC, fun hν hH hU ha hratio ham hu0 hu hR hRK =>
+    hhol (beta := 0) hν hH hU ha hratio ham aestronglyMeasurable_const (fun _ _ => by simp) hu0 hu
+      hR hRK (by simp)⟩
 
 omit [DecidableEq ι] in
 /-- The data of the reflected equation, as real numbers: if `‖g‖_{Lᵖ(U ∩ H)} = ‖f‖_{Lᵖ(U ∩ H)}`
@@ -225,18 +244,18 @@ private theorem mul_mul_mul_add_div_le_two_mul_mul_mul_mul_add_div {K L M A s s'
     _ = 2 * K * L * M * (A + s' / lam) := by ring
 
 /-- **De Giorgi's theorem with lower-order terms and a right-hand side `f + ∂ᵢFⁱ` up to a flat
-boundary.** Let `n ≥ 1` be the dimension. There is an exponent `α₀ ∈ (0, 1]`, depending only on
-`λ`, `Λ`, `n` and the normalization of the additive Haar measure `mu`, with the following
-property. Let `r > 1` with `r > n/2`, let `q > 2` with `q > n`, fix a bound `σ` for `βR/λ`, and
-let `0 < α < α₀` with `α ≤ 2 - n/r` and `α ≤ 1 - n/q`. There is `C > 0`, depending only on these
-quantities, such that the following holds. Let `H = {x | c₀ < ⟪x, ν⟫}` with `ν ≠ 0`, let `ρ` be
-the reflection in the hyperplane `∂H` and let `U` be open with `ρ U ⊆ U`. Let `a`, `b` and `c` be
-measurable on `U ∩ H`, with `a` uniformly elliptic with constants `λ, Λ`, `‖b‖ ≤ β`, `|c| ≤ γ` and
-`0 ≤ c` on the part of `U` in the closed half-space `{x | c₀ ≤ ⟪x, ν⟫}`, and let
-`f ∈ L²(U ∩ H) ∩ Lʳ(U ∩ H)` and `F ∈ L²(U ∩ H; ℝⁿ) ∩ L^q(U ∩ H; ℝⁿ)`. Let `u ∈ H¹(U)` vanish on
-`U ∖ H` and let its restriction to `U ∩ H` be a weak solution of
-`-∂ᵢ(aⁱʲ ∂ⱼu) + bⁱ ∂ᵢu + c u = f + ∂ᵢFⁱ`, that is `a(u, v) = ∫_{U ∩ H} f v - ∫_{U ∩ H} ⟪F, ∇v⟫`
-for every `v ∈ H¹₀(U ∩ H)`, where `a(·, ·)` is the energy form of `a`, `b` and `c`. If the closed
+boundary.** Let `n ≥ 1` be the dimension and fix a bound `ratio` for the ellipticity ratio. There is
+an exponent `α₀ ∈ (0, 1]`, depending only on `ratio`, `n` and the normalization of the additive Haar
+measure `mu`, with the following property. Let `r > 1` with `r > n/2`, let `q > 2` with `q > n`, fix
+a bound `σ` for `βR/λ`, and let `0 < α < α₀` with `α ≤ 2 - n/r` and `α ≤ 1 - n/q`. There is `C > 0`,
+depending only on these quantities, such that the following holds. Let `H = {x | c₀ < ⟪x, ν⟫}` with
+`ν ≠ 0`, let `ρ` be the reflection in the hyperplane `∂H` and let `U` be open with `ρ U ⊆ U`. Let
+`a`, `b` and `c` be measurable on `U ∩ H`, with `a` uniformly elliptic with constants `λ, Λ`,
+`Λ ≤ ratio · λ`, `‖b‖ ≤ β`, `|c| ≤ γ` and `0 ≤ c` on the part of `U` in the closed half-space
+`{x | c₀ ≤ ⟪x, ν⟫}`, and let `f ∈ L²(U ∩ H) ∩ Lʳ(U ∩ H)` and `F ∈ L²(U ∩ H; ℝⁿ) ∩ L^q(U ∩ H; ℝⁿ)`.
+Let `u ∈ H¹(U)` vanish on `U ∖ H` and let its restriction to `U ∩ H` be a weak solution of
+`-∂ᵢ(aⁱʲ ∂ⱼu) + bⁱ ∂ᵢu + c u = f + ∂ᵢFⁱ`, that is `a(u, v) = ∫_{U ∩ H} f v - ∫_{U ∩ H} ⟪F, ∇v⟫` for
+every `v ∈ H¹₀(U ∩ H)`, where `a(·, ·)` is the energy form of `a`, `b` and `c`. If the closed
 `R`-thickening of a set `K` lies in `U` and `βR ≤ σλ`, then the precise representative of the odd
 reflection `w = u - u ∘ ρ`, which agrees with `u` on `U ∩ H`, is Hölder continuous on `K` with
 exponent `α` and constant
@@ -250,21 +269,22 @@ of `U ∩ H`, on which `u` vanishes. The lower-order coefficients enter only thr
 dimensionless `βR/λ` and `γR²/λ`, each datum enters with its own Morrey gain, and these gains and
 De Giorgi's exponent `α₀`, which depends neither on `r`, `q` nor `σ`, are the only limits on the
 Hölder exponent, exactly as in the interior theorem
-`TauCeti.PDE.exists_holderOnWith_preciseRepresentative_lowerOrder_of_memLp_add_divergence`. -/
+`TauCeti.PDE.exists_holderOnWith_preciseRepresentative_lowerOrder_of_memLp_add_divergence`. The
+constants are uniform over all `λ > 0` with `Λ ≤ ratio · λ`. -/
 theorem
   exists_holderOnWith_preciseRepresentative_sub_compHyperplaneReflectionL_lowerOrder_add_divergence
-    [Nonempty ι] {lam Lam : ℝ} :
+    [Nonempty ι] (ratio : ℝ) :
     ∃ α₀ : ℝ, 0 < α₀ ∧ α₀ ≤ 1 ∧ ∀ {r q : ℝ≥0}, 1 < r → (Fintype.card ι : ℝ) < 2 * r →
     2 < (q : ℝ) → (Fintype.card ι : ℝ) < q → ∀ (σ : ℝ) {α : ℝ≥0}, 0 < α → (α : ℝ) < α₀ →
     (α : ℝ) ≤ 2 - (Fintype.card ι : ℝ) / r → (α : ℝ) ≤ 1 - (Fintype.card ι : ℝ) / q →
-    ∃ C : ℝ, 0 < C ∧ ∀ {U H : Opens (EuclideanSpace ℝ ι)}
+    ∃ C : ℝ, 0 < C ∧ ∀ {lam Lam : ℝ} {U H : Opens (EuclideanSpace ℝ ι)}
       {ν : EuclideanSpace ℝ ι} {c₀ : ℝ} {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ}
       {b : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι} {c : EuclideanSpace ℝ ι → ℝ}
       {beta gamma : ℝ} {f : EuclideanSpace ℝ ι → ℝ}
       {F : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι} {u : W1p mu U 2}
       {K : Set (EuclideanSpace ℝ ι)} {R : ℝ},
       ν ≠ 0 → (∀ x, x ∈ H ↔ c₀ < ⟪x, ν⟫_ℝ) → ∀ hU : MapsTo (hyperplaneReflection ν c₀) U U,
-      UniformlyEllipticOn {x | x ∈ U ∧ c₀ ≤ ⟪x, ν⟫_ℝ} a lam Lam →
+      UniformlyEllipticOn {x | x ∈ U ∧ c₀ ≤ ⟪x, ν⟫_ℝ} a lam Lam → Lam ≤ ratio * lam →
       AEStronglyMeasurable a (mu.restrict (U ⊓ H)) →
       AEStronglyMeasurable b (mu.restrict (U ⊓ H)) →
       AEStronglyMeasurable c (mu.restrict (U ⊓ H)) →
@@ -288,16 +308,18 @@ theorem
                   (eLpNorm F q (mu.restrict (U ⊓ H))).toReal) / lam)).toNNReal α
           (preciseRepresentative mu
             (W1p.value (u - W1p.compHyperplaneReflectionL ENNReal.ofNat_ne_top ν c₀ hU u))) K := by
+  -- De Giorgi's interior theorem under inverse-coercive ellipticity, at the ratio `ratio ^ 2`.
   obtain ⟨α₀, hα₀, hα₀1, hhol⟩ :=
-    exists_holderOnWith_preciseRepresentative_lowerOrder_of_memLp_add_divergence (mu := mu)
-      (lam := lam) (Lam := Lam)
+  IsUniformlyEllipticAE.exists_holderOnWith_preciseRepresentative_lowerOrder_of_memLp_add_divergence
+    (mu := mu) (ratio ^ 2)
   refine ⟨α₀, hα₀, hα₀1, fun {r q} hr hrn hq hqn σ {α} hα hαα₀ hαr hαq => ?_⟩
   obtain ⟨C, hC, hhol⟩ := hhol hr hrn hq hqn σ hα hαα₀ hαr hαq
-  refine ⟨2 * C, by positivity, fun {U H ν c₀ a b c beta gamma f F u K R} hν hH hU ha ham hbm hcm
-    hb hc hc0 hf2 hfr hF2 hFq hu0 hu hR hRK hβR => ?_⟩
+  refine ⟨2 * C, by positivity, fun {lam Lam U H ν c₀ a b c beta gamma f F u K R} hν hH hU ha
+    hratio ham hbm hcm hb hc hc0 hf2 hfr hF2 hFq hu0 hu hR hRK hβR => ?_⟩
   rcases K.eq_empty_or_nonempty with rfl | ⟨x₁, hx₁⟩
   · exact holderOnWith_empty _ _ _
-  have hlam := (ha.reflectPrincipal hν hU).pos
+  have ha' := ha.reflectPrincipal hν hU
+  have hlam := ha'.pos
   -- The bound `γ` is nonnegative, since it bounds the reflected coefficient at a point of `K`.
   have hgamma : 0 ≤ gamma := (norm_nonneg _).trans
     (norm_reflectDensity_le hν hc hU (hRK (Metric.self_subset_cthickening K hx₁)))
@@ -326,7 +348,8 @@ theorem
       hν hH hU (memLp_energyIntegrand_reflectPrincipal hν hH hU ha ham hbm hcm hb hc) hu0 hf2
       hF2 hu
   -- The constant: the reflected data have at most twice the norms of `f` and `F`.
-  refine (hhol (ha.reflectPrincipal hν hU) (aestronglyMeasurable_reflectPrincipal hν hH hU ham)
+  refine (hhol (ha'.isUniformlyEllipticAE U.isOpen.measurableSet.nullMeasurableSet)
+    (ha'.sq_div_le_sq_mul_of_le_mul hratio) (aestronglyMeasurable_reflectPrincipal hν hH hU ham)
     (aestronglyMeasurable_reflectDrift hν hH hU hbm)
     (aestronglyMeasurable_reflectDensity hν hH hU hcm)
     (fun x hx => norm_reflectDrift_le hν hb hU hx) (fun x hx => norm_reflectDensity_le hν hc hU hx)
@@ -339,20 +362,20 @@ theorem
   have hq0 : 0 ≤ R ^ (1 - (Fintype.card ι : ℝ) / q) := by positivity
   linarith [mul_le_mul_of_nonneg_left hgf hr0, mul_le_mul_of_nonneg_left hGF hq0]
 
-/-- **De Giorgi's theorem with a right-hand side `f + ∂ᵢFⁱ` up to a flat boundary.** Let `n ≥ 1`
-be the dimension. There is an exponent `α₀ ∈ (0, 1]`, depending only on `λ`, `Λ`, `n` and the
-normalization of the additive Haar measure `mu`, with the following property. Let `r > 1` with
-`r > n/2`, let `q > 2` with `q > n`, and let `0 < α < α₀` with `α ≤ 2 - n/r` and `α ≤ 1 - n/q`.
-There is `C > 0`, depending only on these quantities, such that the following holds. Let
-`H = {x | c₀ < ⟪x, ν⟫}` with `ν ≠ 0`, let `ρ` be the reflection in the hyperplane `∂H` and let `U`
-be open with `ρ U ⊆ U`. Let `a` be measurable on `U ∩ H` and uniformly elliptic with constants
-`λ, Λ` on the part of `U` in the closed half-space `{x | c₀ ≤ ⟪x, ν⟫}`, and let
-`f ∈ L²(U ∩ H) ∩ Lʳ(U ∩ H)` and `F ∈ L²(U ∩ H; ℝⁿ) ∩ L^q(U ∩ H; ℝⁿ)`. Let `u ∈ H¹(U)` vanish on
-`U ∖ H` and let its restriction to `U ∩ H` be a weak solution of `-∂ᵢ(aⁱʲ ∂ⱼu) = f + ∂ᵢFⁱ`, that
-is `a(u, v) = ∫_{U ∩ H} f v - ∫_{U ∩ H} ⟪F, ∇v⟫` for every `v ∈ H¹₀(U ∩ H)`. If the closed
-`R`-thickening of a set `K` lies in `U`, then the precise representative of the odd reflection
-`w = u - u ∘ ρ`, which agrees with `u` on `U ∩ H`, is Hölder continuous on `K` with exponent `α`
-and constant
+/-- **De Giorgi's theorem with a right-hand side `f + ∂ᵢFⁱ` up to a flat boundary.** Let `n ≥ 1` be
+the dimension and fix a bound `ratio` for the ellipticity ratio. There is an exponent `α₀ ∈ (0, 1]`,
+depending only on `ratio`, `n` and the normalization of the additive Haar measure `mu`, with the
+following property. Let `r > 1` with `r > n/2`, let `q > 2` with `q > n`, and let `0 < α < α₀` with
+`α ≤ 2 - n/r` and `α ≤ 1 - n/q`. There is `C > 0`, depending only on these quantities, such that the
+following holds. Let `H = {x | c₀ < ⟪x, ν⟫}` with `ν ≠ 0`, let `ρ` be the reflection in the
+hyperplane `∂H` and let `U` be open with `ρ U ⊆ U`. Let `a` be measurable on `U ∩ H` and uniformly
+elliptic with constants `λ, Λ`, `Λ ≤ ratio · λ`, on the part of `U` in the closed half-space
+`{x | c₀ ≤ ⟪x, ν⟫}`, and let `f ∈ L²(U ∩ H) ∩ Lʳ(U ∩ H)` and `F ∈ L²(U ∩ H; ℝⁿ) ∩ L^q(U ∩ H; ℝⁿ)`.
+Let `u ∈ H¹(U)` vanish on `U ∖ H` and let its restriction to `U ∩ H` be a weak solution of
+`-∂ᵢ(aⁱʲ ∂ⱼu) = f + ∂ᵢFⁱ`, that is `a(u, v) = ∫_{U ∩ H} f v - ∫_{U ∩ H} ⟪F, ∇v⟫` for every
+`v ∈ H¹₀(U ∩ H)`. If the closed `R`-thickening of a set `K` lies in `U`, then the precise
+representative of the odd reflection `w = u - u ∘ ρ`, which agrees with `u` on `U ∩ H`, is Hölder
+continuous on `K` with exponent `α` and constant
 
 `C R^(-α) (R^(-n/2) ‖w‖_{L²(U)} + (R^(2 - n/r) ‖f‖_{Lʳ(U ∩ H)} + R^(1 - n/q) ‖F‖_{L^q}) / λ)`,
 
@@ -366,16 +389,16 @@ exponent. This is the case `b = 0`, `c = 0` of
 -/
 theorem
     exists_holderOnWith_preciseRepresentative_sub_compHyperplaneReflectionL_of_memLp_add_divergence
-    [Nonempty ι] {lam Lam : ℝ} :
+    [Nonempty ι] (ratio : ℝ) :
     ∃ α₀ : ℝ, 0 < α₀ ∧ α₀ ≤ 1 ∧ ∀ {r q : ℝ≥0}, 1 < r → (Fintype.card ι : ℝ) < 2 * r →
     2 < (q : ℝ) → (Fintype.card ι : ℝ) < q → ∀ {α : ℝ≥0}, 0 < α → (α : ℝ) < α₀ →
     (α : ℝ) ≤ 2 - (Fintype.card ι : ℝ) / r → (α : ℝ) ≤ 1 - (Fintype.card ι : ℝ) / q →
-    ∃ C : ℝ, 0 < C ∧ ∀ {U H : Opens (EuclideanSpace ℝ ι)}
+    ∃ C : ℝ, 0 < C ∧ ∀ {lam Lam : ℝ} {U H : Opens (EuclideanSpace ℝ ι)}
       {ν : EuclideanSpace ℝ ι} {c₀ : ℝ} {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ}
       {f : EuclideanSpace ℝ ι → ℝ} {F : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι}
       {u : W1p mu U 2} {K : Set (EuclideanSpace ℝ ι)} {R : ℝ},
       ν ≠ 0 → (∀ x, x ∈ H ↔ c₀ < ⟪x, ν⟫_ℝ) → ∀ hU : MapsTo (hyperplaneReflection ν c₀) U U,
-      UniformlyEllipticOn {x | x ∈ U ∧ c₀ ≤ ⟪x, ν⟫_ℝ} a lam Lam →
+      UniformlyEllipticOn {x | x ∈ U ∧ c₀ ≤ ⟪x, ν⟫_ℝ} a lam Lam → Lam ≤ ratio * lam →
       AEStronglyMeasurable a (mu.restrict (U ⊓ H)) →
       MemLp f 2 (mu.restrict (U ⊓ H)) → MemLp f r (mu.restrict (U ⊓ H)) →
       MemLp F 2 (mu.restrict (U ⊓ H)) → MemLp F q (mu.restrict (U ⊓ H)) →
@@ -394,28 +417,29 @@ theorem
           (preciseRepresentative mu
             (W1p.value (u - W1p.compHyperplaneReflectionL ENNReal.ofNat_ne_top ν c₀ hU u))) K :=
   (exists_holderOnWith_preciseRepresentative_sub_compHyperplaneReflectionL_lowerOrder_add_divergence
-    (mu := mu) (lam := lam) (Lam := Lam)).imp fun _ ⟨hα₀, hα₀1, hhol⟩ => by
+    (mu := mu) ratio).imp fun _ ⟨hα₀, hα₀1, hhol⟩ => by
       refine ⟨hα₀, hα₀1, fun {r q} hr hrn hq hqn {α} hα hαα₀ hαr hαq => ?_⟩
       obtain ⟨C, hC, hhol⟩ := hhol hr hrn hq hqn 0 hα hαα₀ hαr hαq
-      refine ⟨C, hC, fun hν hH hU ha ham hf2 hfr hF2 hFq hu0 hu hR hRK => ?_⟩
-      have h := hhol (b := 0) (c := 0) (beta := 0) (gamma := 0) hν hH hU ha ham
+      refine ⟨C, hC, fun hν hH hU ha hratio ham hf2 hfr hF2 hFq hu0 hu hR hRK => ?_⟩
+      have h := hhol (b := 0) (c := 0) (beta := 0) (gamma := 0) hν hH hU ha hratio ham
         aestronglyMeasurable_const aestronglyMeasurable_const (fun _ _ => by simp)
         (fun _ _ => by simp) (fun _ _ => le_rfl) hf2 hfr hF2 hFq hu0 hu hR hRK (by simp)
       simp only [zero_mul, zero_div, add_zero, mul_one] at h
       exact h
 
 /-- **De Giorgi's theorem with a right-hand side up to a flat boundary.** Let `n ≥ 1` be the
-dimension. There is an exponent `α₀ ∈ (0, 1]`, depending only on `λ`, `Λ`, `n` and the
-normalization of the additive Haar measure `mu`, with the following property. Let `r > 1` with
-`r > n/2`, and let `0 < α < α₀` with `α ≤ 2 - n/r`. There is `C > 0`, depending only on these
-quantities, such that the following holds. Let `H = {x | c₀ < ⟪x, ν⟫}` with `ν ≠ 0`, let `ρ` be
-the reflection in the hyperplane `∂H` and let `U` be open with `ρ U ⊆ U`. Let `a` be measurable on
-`U ∩ H` and uniformly elliptic with constants `λ, Λ` on the part of `U` in the closed half-space
-`{x | c₀ ≤ ⟪x, ν⟫}`, and let `f ∈ L²(U ∩ H) ∩ Lʳ(U ∩ H)`. Let `u ∈ H¹(U)` vanish on `U ∖ H` and
-let its restriction to `U ∩ H` be a weak solution of `-∂ᵢ(aⁱʲ ∂ⱼu) = f`, that is
-`a(u, v) = ∫_{U ∩ H} f v` for every `v ∈ H¹₀(U ∩ H)`. If the closed `R`-thickening of a set `K`
-lies in `U`, then the precise representative of the odd reflection `w = u - u ∘ ρ`, which agrees
-with `u` on `U ∩ H`, is Hölder continuous on `K` with exponent `α` and constant
+dimension and fix a bound `ratio` for the ellipticity ratio. There is an exponent `α₀ ∈ (0, 1]`,
+depending only on `ratio`, `n` and the normalization of the additive Haar measure `mu`, with the
+following property. Let `r > 1` with `r > n/2`, and let `0 < α < α₀` with `α ≤ 2 - n/r`. There is
+`C > 0`, depending only on these quantities, such that the following holds. Let
+`H = {x | c₀ < ⟪x, ν⟫}` with `ν ≠ 0`, let `ρ` be the reflection in the hyperplane `∂H` and let `U`
+be open with `ρ U ⊆ U`. Let `a` be measurable on `U ∩ H` and uniformly elliptic with constants
+`λ, Λ`, `Λ ≤ ratio · λ`, on the part of `U` in the closed half-space `{x | c₀ ≤ ⟪x, ν⟫}`, and let
+`f ∈ L²(U ∩ H) ∩ Lʳ(U ∩ H)`. Let `u ∈ H¹(U)` vanish on `U ∖ H` and let its restriction to `U ∩ H` be
+a weak solution of `-∂ᵢ(aⁱʲ ∂ⱼu) = f`, that is `a(u, v) = ∫_{U ∩ H} f v` for every `v ∈ H¹₀(U ∩ H)`.
+If the closed `R`-thickening of a set `K` lies in `U`, then the precise representative of the odd
+reflection `w = u - u ∘ ρ`, which agrees with `u` on `U ∩ H`, is Hölder continuous on `K` with
+exponent `α` and constant
 
 `C R^(-α) (R^(-n/2) ‖w‖_{L²(U)} + R^(2 - n/r) ‖f‖_{Lʳ(U ∩ H)} / λ)`.
 
@@ -425,14 +449,14 @@ of `U ∩ H`, on which `u` vanishes. The Hölder exponent is limited only by De 
 `exists_holderOnWith_preciseRepresentative_sub_compHyperplaneReflectionL_of_memLp_add_divergence`.
 -/
 theorem exists_holderOnWith_preciseRepresentative_sub_compHyperplaneReflectionL_of_memLp
-    [Nonempty ι] {lam Lam : ℝ} :
+    [Nonempty ι] (ratio : ℝ) :
     ∃ α₀ : ℝ, 0 < α₀ ∧ α₀ ≤ 1 ∧ ∀ {r : ℝ≥0}, 1 < r → (Fintype.card ι : ℝ) < 2 * r →
     ∀ {α : ℝ≥0}, 0 < α → (α : ℝ) < α₀ → (α : ℝ) ≤ 2 - (Fintype.card ι : ℝ) / r →
-    ∃ C : ℝ, 0 < C ∧ ∀ {U H : Opens (EuclideanSpace ℝ ι)}
+    ∃ C : ℝ, 0 < C ∧ ∀ {lam Lam : ℝ} {U H : Opens (EuclideanSpace ℝ ι)}
       {ν : EuclideanSpace ℝ ι} {c₀ : ℝ} {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ}
       {f : EuclideanSpace ℝ ι → ℝ} {u : W1p mu U 2} {K : Set (EuclideanSpace ℝ ι)} {R : ℝ},
       ν ≠ 0 → (∀ x, x ∈ H ↔ c₀ < ⟪x, ν⟫_ℝ) → ∀ hU : MapsTo (hyperplaneReflection ν c₀) U U,
-      UniformlyEllipticOn {x | x ∈ U ∧ c₀ ≤ ⟪x, ν⟫_ℝ} a lam Lam →
+      UniformlyEllipticOn {x | x ∈ U ∧ c₀ ≤ ⟪x, ν⟫_ℝ} a lam Lam → Lam ≤ ratio * lam →
       AEStronglyMeasurable a (mu.restrict (U ⊓ H)) →
       MemLp f 2 (mu.restrict (U ⊓ H)) → MemLp f r (mu.restrict (U ⊓ H)) →
       (∀ᵐ x ∂mu.restrict U, x ∉ H → W1p.value u x = 0) →
@@ -449,31 +473,32 @@ theorem exists_holderOnWith_preciseRepresentative_sub_compHyperplaneReflectionL_
             (W1p.value (u - W1p.compHyperplaneReflectionL ENNReal.ofNat_ne_top ν c₀ hU u))) K := by
   obtain ⟨α₀, hα₀, hα₀1, hhol⟩ :=
     exists_holderOnWith_preciseRepresentative_sub_compHyperplaneReflectionL_of_memLp_add_divergence
-      (mu := mu) (lam := lam) (Lam := Lam)
+      (mu := mu) ratio
   refine ⟨α₀, hα₀, hα₀1, fun {r} hr hrn {α} hα hαα₀ hαr => ?_⟩
   -- The case `F = 0` of the theorem with both data, for a divergence exponent `q` whose Morrey
   -- gain `1 - n/q` is at least `α`, which exists since `α < 1`.
   obtain ⟨q, hq2, hqn, hαq⟩ := exists_le_one_sub_div (Nat.cast_nonneg (Fintype.card ι))
     (NNReal.coe_pos.2 hα) (by linarith)
   obtain ⟨C, hC, hhol⟩ := hhol hr hrn hq2 hqn hα hαα₀ hαr hαq
-  refine ⟨C, hC, fun hν hH hU ha ham hf2 hfr hu0 hu hR hRK => ?_⟩
+  refine ⟨C, hC, fun hν hH hU ha hratio ham hf2 hfr hu0 hu hR hRK => ?_⟩
   simpa only [eLpNorm_zero, ENNReal.toReal_zero, mul_zero, add_zero] using
-    hhol (F := 0) hν hH hU ha ham hf2 hfr MemLp.zero MemLp.zero hu0
+    hhol (F := 0) hν hH hU ha hratio ham hf2 hfr MemLp.zero MemLp.zero hu0
       (fun v => by rw [hu v]; simp only [Pi.zero_apply, inner_zero_left, integral_zero, sub_zero])
       hR hRK
 
 /-- **De Giorgi's theorem with a right-hand side in divergence form up to a flat boundary.** Let
-`n ≥ 1` be the dimension. There is an exponent `α₀ ∈ (0, 1]`, depending only on `λ`, `Λ`, `n` and
-the normalization of the additive Haar measure `mu`, with the following property. Let `q > 2` with
-`q > n`, and let `0 < α < α₀` with `α ≤ 1 - n/q`. There is `C > 0`, depending only on these
-quantities, such that the following holds. Let `H = {x | c₀ < ⟪x, ν⟫}` with `ν ≠ 0`, let `ρ` be
-the reflection in the hyperplane `∂H` and let `U` be open with `ρ U ⊆ U`. Let `a` be measurable on
-`U ∩ H` and uniformly elliptic with constants `λ, Λ` on the part of `U` in the closed half-space
-`{x | c₀ ≤ ⟪x, ν⟫}`, and let `F ∈ L²(U ∩ H; ℝⁿ) ∩ L^q(U ∩ H; ℝⁿ)`. Let `u ∈ H¹(U)` vanish on
-`U ∖ H` and let its restriction to `U ∩ H` be a weak solution of `-∂ᵢ(aⁱʲ ∂ⱼu) = ∂ᵢFⁱ`, that is
-`a(u, v) = -∫_{U ∩ H} ⟪F, ∇v⟫` for every `v ∈ H¹₀(U ∩ H)`. If the closed `R`-thickening of a set
-`K` lies in `U`, then the precise representative of the odd reflection `w = u - u ∘ ρ`, which
-agrees with `u` on `U ∩ H`, is Hölder continuous on `K` with exponent `α` and constant
+`n ≥ 1` be the dimension and fix a bound `ratio` for the ellipticity ratio. There is an exponent
+`α₀ ∈ (0, 1]`, depending only on `ratio`, `n` and the normalization of the additive Haar measure
+`mu`, with the following property. Let `q > 2` with `q > n`, and let `0 < α < α₀` with
+`α ≤ 1 - n/q`. There is `C > 0`, depending only on these quantities, such that the following holds.
+Let `H = {x | c₀ < ⟪x, ν⟫}` with `ν ≠ 0`, let `ρ` be the reflection in the hyperplane `∂H` and let
+`U` be open with `ρ U ⊆ U`. Let `a` be measurable on `U ∩ H` and uniformly elliptic with constants
+`λ, Λ`, `Λ ≤ ratio · λ`, on the part of `U` in the closed half-space `{x | c₀ ≤ ⟪x, ν⟫}`, and let
+`F ∈ L²(U ∩ H; ℝⁿ) ∩ L^q(U ∩ H; ℝⁿ)`. Let `u ∈ H¹(U)` vanish on `U ∖ H` and let its restriction to
+`U ∩ H` be a weak solution of `-∂ᵢ(aⁱʲ ∂ⱼu) = ∂ᵢFⁱ`, that is `a(u, v) = -∫_{U ∩ H} ⟪F, ∇v⟫` for
+every `v ∈ H¹₀(U ∩ H)`. If the closed `R`-thickening of a set `K` lies in `U`, then the precise
+representative of the odd reflection `w = u - u ∘ ρ`, which agrees with `u` on `U ∩ H`, is Hölder
+continuous on `K` with exponent `α` and constant
 
 `C R^(-α) (R^(-n/2) ‖w‖_{L²(U)} + R^(1 - n/q) ‖F‖_{L^q(U ∩ H)} / λ)`.
 
@@ -483,15 +508,15 @@ of `U ∩ H`, on which `u` vanishes. The Hölder exponent is limited only by De 
 `exists_holderOnWith_preciseRepresentative_sub_compHyperplaneReflectionL_of_memLp_add_divergence`.
 -/
 theorem exists_holderOnWith_preciseRepresentative_sub_compHyperplaneReflectionL_of_memLp_divergence
-    [Nonempty ι] {lam Lam : ℝ} :
+    [Nonempty ι] (ratio : ℝ) :
     ∃ α₀ : ℝ, 0 < α₀ ∧ α₀ ≤ 1 ∧ ∀ {q : ℝ≥0}, 2 < (q : ℝ) → (Fintype.card ι : ℝ) < q →
     ∀ {α : ℝ≥0}, 0 < α → (α : ℝ) < α₀ → (α : ℝ) ≤ 1 - (Fintype.card ι : ℝ) / q →
-    ∃ C : ℝ, 0 < C ∧ ∀ {U H : Opens (EuclideanSpace ℝ ι)}
+    ∃ C : ℝ, 0 < C ∧ ∀ {lam Lam : ℝ} {U H : Opens (EuclideanSpace ℝ ι)}
       {ν : EuclideanSpace ℝ ι} {c₀ : ℝ} {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ}
       {F : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι} {u : W1p mu U 2}
       {K : Set (EuclideanSpace ℝ ι)} {R : ℝ},
       ν ≠ 0 → (∀ x, x ∈ H ↔ c₀ < ⟪x, ν⟫_ℝ) → ∀ hU : MapsTo (hyperplaneReflection ν c₀) U U,
-      UniformlyEllipticOn {x | x ∈ U ∧ c₀ ≤ ⟪x, ν⟫_ℝ} a lam Lam →
+      UniformlyEllipticOn {x | x ∈ U ∧ c₀ ≤ ⟪x, ν⟫_ℝ} a lam Lam → Lam ≤ ratio * lam →
       AEStronglyMeasurable a (mu.restrict (U ⊓ H)) →
       MemLp F 2 (mu.restrict (U ⊓ H)) → MemLp F q (mu.restrict (U ⊓ H)) →
       (∀ᵐ x ∂mu.restrict U, x ∉ H → W1p.value u x = 0) →
@@ -508,14 +533,14 @@ theorem exists_holderOnWith_preciseRepresentative_sub_compHyperplaneReflectionL_
             (W1p.value (u - W1p.compHyperplaneReflectionL ENNReal.ofNat_ne_top ν c₀ hU u))) K := by
   obtain ⟨α₀, hα₀, hα₀1, hhol⟩ :=
     exists_holderOnWith_preciseRepresentative_sub_compHyperplaneReflectionL_of_memLp_add_divergence
-      (mu := mu) (lam := lam) (Lam := Lam)
+      (mu := mu) ratio
   refine ⟨α₀, hα₀, hα₀1, fun {q} hq hqn {α} hα hαα₀ hαq => ?_⟩
   -- The case `f = 0`, `r = q` of the theorem with both data.
   obtain ⟨C, hC, hhol⟩ := hhol (r := q) (by exact_mod_cast one_lt_two.trans hq) (by linarith) hq
     hqn hα hαα₀ (by linarith) hαq
-  refine ⟨C, hC, fun hν hH hU ha ham hF2 hFq hu0 hu hR hRK => ?_⟩
+  refine ⟨C, hC, fun hν hH hU ha hratio ham hF2 hFq hu0 hu hR hRK => ?_⟩
   simpa only [eLpNorm_zero, ENNReal.toReal_zero, mul_zero, zero_add] using
-    hhol (f := 0) hν hH hU ha ham MemLp.zero MemLp.zero hF2 hFq hu0
+    hhol (f := 0) hν hH hU ha hratio ham MemLp.zero MemLp.zero hF2 hFq hu0
       (fun v => by rw [hu v]; simp only [Pi.zero_apply, zero_mul, integral_zero, zero_sub]) hR hRK
 
 end PDE

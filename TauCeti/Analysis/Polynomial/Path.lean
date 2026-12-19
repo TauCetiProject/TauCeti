@@ -28,6 +28,10 @@ structure IsPolynomialPath (d : ℕ) (Q : ℝ → ι → ℝ) : Prop where
   /-- Each coordinate agrees with a polynomial of degree at most `d`. -/
   exists_polynomial (i : ι) : ∃ p : ℝ[X], p.natDegree ≤ d ∧ ∀ t, p.eval t = Q t i
 
+/-- Constant coordinates have degree zero. -/
+theorem IsPolynomialPath.const (v : ι → ℝ) : IsPolynomialPath 0 (fun _ ↦ v) :=
+  ⟨fun i ↦ ⟨C (v i), (natDegree_C _).le, fun _ ↦ eval_C⟩⟩
+
 /-- A polynomial path also satisfies any larger degree bound. -/
 theorem IsPolynomialPath.mono {d' : ℕ} (hp : IsPolynomialPath d P) (h : d ≤ d') :
     IsPolynomialPath d' P := by

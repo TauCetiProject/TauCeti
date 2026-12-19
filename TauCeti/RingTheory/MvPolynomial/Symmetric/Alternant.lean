@@ -82,6 +82,8 @@ sign appears: that is the dual Pieri rule.
   the same identities evaluated at a point `x : σ → R`.
 * `MvPolynomial.rename_vandermonde` and `MvPolynomial.vandermonde_ne_zero`: the Vandermonde
   product is antisymmetric, and nonzero over a nontrivial ring.
+* `MvPolynomial.X_sub_X_dvd_vandermonde`: the difference of two distinct variables divides the
+  Vandermonde product.
 * `TauCeti.prodVandermonde`: the product of the Vandermonde polynomials of the label fibres.
 * `TauCeti.psum_mul_alternant`: the power-sum multiplication rule `p_r · a_α = ∑_j a_{α + r e_j}`.
 * `TauCeti.psum_mul_alternant_eq_sum_filter`: for `r > 0`, only the exponent moves onto a free
@@ -592,6 +594,18 @@ theorem vandermonde_ne_zero [Nontrivial R] :
   rw [← TauCeti.alternant_fin_val_eq_vandermonde]
   exact TauCeti.alternant_ne_zero_of_injective Fin.val_injective
 
+/-- The difference of any two distinct variables divides the Vandermonde product. -/
+theorem X_sub_X_dvd_vandermonde {i j : Fin n} (h : i ≠ j) :
+    X i - X j ∣ ∏ a : Fin n, ∏ b ∈ Ioi a, (X b - X a : MvPolynomial (Fin n) R) := by
+  have ordered (a b : Fin n) (hab : a < b) :
+      X b - X a ∣ ∏ u : Fin n, ∏ v ∈ Ioi u, (X v - X u : MvPolynomial (Fin n) R) :=
+    (dvd_prod_of_mem (fun v ↦ X v - X a) (mem_Ioi.2 hab)).trans
+      (dvd_prod_of_mem (fun u ↦ ∏ v ∈ Ioi u, (X v - X u)) (mem_univ a))
+  rcases h.lt_or_gt with h | h
+  · rw [← neg_sub, neg_dvd]
+    exact ordered i j h
+  · exact ordered j i h
+
 end MvPolynomial
 
 namespace TauCeti
@@ -614,15 +628,10 @@ theorem prodVandermonde_eq_prod :
 Vandermonde product. -/
 theorem X_sub_X_dvd_prodVandermonde (τ : Φ) {i j : Fin N} (hij : i ≠ j) :
     X (τ, j) - X (τ, i) ∣ prodVandermonde Φ N R := by
-  have ordered (a b : Fin N) (hab : a < b) :
-      X (τ, b) - X (τ, a) ∣ prodVandermonde Φ N R := by
-    rw [prodVandermonde_eq_prod]
-    exact (dvd_prod_of_mem (fun v ↦ X (τ, v) - X (τ, a)) (mem_Ioi.2 hab)).trans <|
-      (dvd_prod_of_mem (fun u ↦ ∏ v ∈ Ioi u, (X (τ, v) - X (τ, u))) (mem_univ a)).trans <|
-        dvd_prod_of_mem _ (mem_univ τ)
-  rcases hij.lt_or_gt with h | h
-  · exact ordered i j h
-  · simpa only [← neg_sub (X (τ, i)) (X (τ, j)), neg_dvd] using ordered j i h
+  have h := map_dvd (rename (Prod.mk τ)) (X_sub_X_dvd_vandermonde (R := R) hij.symm)
+  simp only [map_sub, rename_X, map_prod] at h
+  rw [prodVandermonde_eq_prod]
+  exact h.trans (dvd_prod_of_mem _ (mem_univ τ))
 
 open scoped Classical in
 /-- Renaming the variables along a label-preserving permutation multiplies the labelwise

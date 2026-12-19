@@ -41,8 +41,12 @@ form of that computation: every element of `H ⊔ K` is a product `x * t` with `
 * `Subgroup.conjAct_inv_smul_inf_conjAct_smul`, `Subgroup.conjAct_inv_smul_inf_conjAct_smul_le`:
   the intersection `U ∩ gUg⁻¹`, conjugated back by `g⁻¹`, is `g⁻¹Ug ∩ U`, so it lies in `U`.
 * `Subgroup.subset_mul_inf_of_subset_mul`: if `V ≤ U` and `U ⊆ V K`, then `U ⊆ V (U ∩ K)`.
+* `Subgroup.equivSMul_conj_symm_apply_coe`: pulling an element of `sHs⁻¹` back to `H` along
+  `Subgroup.equivSMul (MulAut.conj s) H` is conjugation by `s⁻¹`.
 * `Subgroup.mem_sup_of_right_le_normalizer_left`: if `K` normalizes `H`, an element of `H ⊔ K` is
   a product of an element of `H` followed by an element of `K`.
+* `Subgroup.exists_mul_eq_of_mul_eq_univ`: if `G = H K`, every element of `G` is a product of an
+  element of `H` followed by an element of `K`.
 * `Subgroup.conj_smul_eq_of_conj_smul_subgroupOf_eq`: subgroups of `L` that are conjugate inside
   `L` are conjugate in `G`.
 * `Subgroup.conj_smul_sup_eq_sup_of_map_mk'`, `Subgroup.exists_conj_smul_eq_of_map_mk'`: if the
@@ -125,6 +129,13 @@ end TauCeti
 
 namespace Subgroup
 
+/-- Pulling an element of `gHg⁻¹` back to `H` along `equivSMul (MulAut.conj g) H` is conjugation
+by `g⁻¹`. -/
+theorem equivSMul_conj_symm_apply_coe {G : Type*} [Group G] (H : Subgroup G) (g : G)
+    (x : ↥(MulAut.conj g • H)) :
+    ((equivSMul (MulAut.conj g) H).symm x : G) = g⁻¹ * x * g :=
+  (equivSMul_symm_apply_coe _ _ _).trans (MulAut.conj_inv_apply g x)
+
 variable {G : Type*} [Group G] {H K : Subgroup G}
 
 /-- An element of `H ⊔ K` is a product of an element of `H` followed by an element of `K`, as soon
@@ -153,6 +164,15 @@ theorem subset_mul_inf_of_subset_mul {U V : Subgroup G} (hle : V ≤ U)
     (h : (U : Set G) ⊆ V * K) : (U : Set G) ⊆ V * (U ⊓ K : Subgroup G) := by
   rw [inf_comm, mul_inf_assoc V K U hle]
   exact Set.subset_inter h subset_rfl
+
+/-- If `G = H K`, every element of `G` is a product of an element of `H` followed by an element of
+`K`. -/
+@[to_additive /-- If `G = H + K`, every element of `G` is a sum of an element of `H` followed by an
+element of `K`. -/]
+theorem exists_mul_eq_of_mul_eq_univ (hHK : (H : Set G) * (K : Set G) = Set.univ) (g : G) :
+    ∃ (h : H) (k : K), (h * k : G) = g := by
+  obtain ⟨h, hh, k, hk, rfl⟩ := Set.mem_mul.1 (by rw [hHK]; exact Set.mem_univ g)
+  exact ⟨⟨h, hh⟩, ⟨k, hk⟩, rfl⟩
 
 /-- A point lies in the translate `H • t` of a set `t` by a subgroup `H` exactly when some element
 of `H` moves it into `t`. -/

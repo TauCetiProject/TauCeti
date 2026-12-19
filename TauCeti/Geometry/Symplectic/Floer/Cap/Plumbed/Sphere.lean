@@ -94,8 +94,10 @@ the associativity family of the constancy of the class of a pair of pants,
 pants capped by a plane,
 `TauCeti.Floer.SphericalCapClass.glue_plumbedPlaneHomLeft_eq_of_continuous`.
 
-The area of the glued cap classes, which relates the class of `u` to its energy, is not treated
-here.
+A map `C^n` on `Σ_L` has `C^n` halves (`TauCeti.Floer.contMDiffOn_plumbedReceivingMap`,
+`TauCeti.Floer.contMDiffOn_plumbedInsertedMap`). The area of the glued cap classes, which relates
+the class of `u` to its energy, is computed in
+`TauCeti.Geometry.Symplectic.Floer.Cap.Plumbed.Area`.
 
 ## Main definitions
 
@@ -110,6 +112,15 @@ here.
 * `TauCeti.Floer.SphericalCapClass.glue₃_plumbedSphereHomLeft`,
   `TauCeti.Floer.SphericalCapClass.glue₃_plumbedSphereHomRight`: gluing caps along the seamed
   four-holed sphere is gluing them along the two halves.
+* `TauCeti.Floer.contMDiffOn_plumbedReceivingMap`, `TauCeti.Floer.contMDiffOn_plumbedInsertedMap`:
+  the halves of a smooth map are smooth.
+* `TauCeti.Floer.endChart_mem_plumbedSphere`: the neck, the circles of the end `q` at the heights
+  `0 ≤ s ≤ L`, lies in `Σ_L`.
+* `TauCeti.Floer.plumbedInsertedMap_endChart_of_nonneg`: on the part `s ≥ 0` of its input ends the
+  inserted half is `u ∘ ψ`.
+* `TauCeti.Floer.plumbedReceivingMap_endChart_self`,
+  `TauCeti.Floer.plumbedInsertedMap_endChart_inf`: along the neck the two halves are `u` with the
+  height reparametrized by the clamp height.
 * `TauCeti.Floer.plumbedReceivingMap_eq_of_le`, `TauCeti.Floer.plumbedInsertedMap_eq_of_le`,
   `TauCeti.Floer.plumbedReceivingMap_endChart_of_le`,
   `TauCeti.Floer.plumbedInsertedMap_endChart_of_le`: the two halves are `u` and `u ∘ ψ` off the
@@ -203,6 +214,16 @@ theorem plumbedReceivingMap_eq_of_le {z : ℝ × ℝ}
     ContinuousLinearEquiv.apply_symm_apply]
 
 omit [TopologicalSpace X] in
+/-- **The receiving half along the end `q`.** Read in the end chart of `q`, the receiving half is
+`u` with the height reparametrized by the clamp height. -/
+theorem plumbedReceivingMap_endChart_self (q : Puncture) (L : ℝ) (u : ℝ × ℝ → X) (z : ℝ × ℝ) :
+    plumbedReceivingMap q L u (endChart q z) =
+      u (endChart q (q.clampHeight (q.endRadius (L / 2)) (q.endRadius (L / 2 - 1)) z.1, z.2)) := by
+  rw [plumbedReceivingMap_apply, TauCeti.Complex.realChart_apply, equivRealProdCLM_symm_endChart,
+    radialClamp_cylindricalEndLift_clampHeight (q.endRadius_pos _), endChart_mk]
+  simp [Complex.equivRealProdCLM_symm_apply]
+
+omit [TopologicalSpace X] in
 /-- **The receiving half is `u` off the end `q`**: it agrees with `u` at every point lying at height
 at most `0` on the end `q`, such as the points of the core, of the output end and of the other
 input end of the pair of pants. -/
@@ -224,12 +245,7 @@ omit [TopologicalSpace X] in
 takes the value of `u` at the height `L/2`, at the same angle. -/
 theorem plumbedReceivingMap_endChart_of_le {s : ℝ} (hs : L / 2 ≤ s) (t : ℝ) :
     plumbedReceivingMap q L u (endChart q (s, t)) = u (endChart q (L / 2, t)) := by
-  rw [plumbedReceivingMap_apply, endChart_mk, endChart_mk, TauCeti.Complex.realChart_apply,
-    ContinuousLinearEquiv.symm_apply_apply, radialClamp_cylindricalEndLift]
-  · simp
-  · refine div_nonpos_of_nonpos_of_nonneg (sub_nonpos.2 ((q.endRadius_le_endRadius_iff).2 ?_))
-      (sub_nonneg.2 ((q.endRadius_le_endRadius_iff).2 (by linarith)))
-    simpa using hs
+  rw [plumbedReceivingMap_endChart_self, clampHeight_eq_of_ge (by linarith) hs]
 
 omit [TopologicalSpace X] in
 /-- **The inserted half is `u ∘ ψ` off the clamp annulus**: it agrees with `u` read through the
@@ -242,6 +258,19 @@ theorem plumbedInsertedMap_eq_of_le {z : ℝ × ℝ}
   have hab := (q.endRadius_lt_endRadius_iff (x := L / 2 + 1) (y := L / 2)).2 (by linarith)
   rw [plumbedInsertedMap_apply, TauCeti.Complex.realChart_apply, TauCeti.Complex.realChart_apply,
     Function.comp_apply, radialClamp_of_one_le ((one_le_div_of_neg (by linarith)).2 (by linarith))]
+
+omit [TopologicalSpace X] in
+/-- **The inserted half along its output end.** Read in the end chart of the output end with its
+height reversed, the inserted half is `u` read in the end chart of `q`, with the height `s` sent to
+`L - s` and then reparametrized by the clamp height. -/
+theorem plumbedInsertedMap_endChart_inf (q : Puncture) (L : ℝ) (u : ℝ × ℝ → X) (z : ℝ × ℝ) :
+    plumbedInsertedMap q L u (endChart inf (-z.1, z.2)) =
+      u (endChart q
+        (q.clampHeight (q.endRadius (L / 2)) (q.endRadius (L / 2 + 1)) (L - z.1), z.2)) := by
+  rw [plumbedInsertedMap_apply, TauCeti.Complex.realChart_apply, Function.comp_apply,
+    equivRealProdCLM_symm_endChart, ← cylindricalEndLift_add_ofReal,
+    radialClamp_cylindricalEndLift_clampHeight (q.endRadius_pos _), endChart_mk]
+  simp [Complex.equivRealProdCLM_symm_apply, neg_add_eq_sub]
 
 omit [TopologicalSpace X] in
 /-- The inserted half of a map is the map composed with the clamped plumbing map, the inserted half
@@ -276,13 +305,9 @@ the inserted pair of pants it takes the value of `u` at the height `L/2` of the 
 same angle, since the plumbing map carries the circle `s_∞ = s` onto the circle `s_q = s + L`. -/
 theorem plumbedInsertedMap_endChart_of_le {s : ℝ} (hs : s ≤ -(L / 2)) (t : ℝ) :
     plumbedInsertedMap q L u (endChart inf (s, t)) = u (endChart q (L / 2, t)) := by
-  simp only [plumbedInsertedMap_apply, endChart_mk, TauCeti.Complex.realChart_apply,
-    ContinuousLinearEquiv.symm_apply_apply, Function.comp_apply, ← cylindricalEndLift_add_ofReal]
-  rw [radialClamp_cylindricalEndLift]
-  · simp
-  · refine div_nonpos_of_nonneg_of_nonpos (sub_nonneg.2 ((q.endRadius_le_endRadius_iff).2 ?_))
-      (sub_nonpos.2 ((q.endRadius_le_endRadius_iff).2 (by linarith)))
-    simpa using (by linarith : s + L ≤ L / 2)
+  have h := plumbedInsertedMap_endChart_inf q L u (-s, t)
+  rw [neg_neg, clampHeight_eq_of_le (by linarith) (by linarith)] at h
+  exact h
 
 /-- The radial clamp of the receiving half is continuous on the pair of pants. -/
 private theorem continuousOn_realChart_radialClamp_receiving (q : Puncture) (L : ℝ) :
@@ -315,15 +340,35 @@ private theorem mapsTo_realChart_radialClamp_inserted (hq : q ≠ inf) (hL : 4 <
     ((q.endRadius_lt_endRadius_iff).2 (by linarith)) (endRadius_lt_half hq (by linarith))
     (mem_thricePuncturedSphereReal_iff.1 hz)
 
-/-- The point of the end `q` at height `L/2` and angle `t` lies in the plumbed sphere. -/
-private theorem endChart_mem_plumbedSphere (hq : q ≠ inf) (hL : 0 < L) (t : ℝ) :
-    (Complex.equivRealProdCLM.symm (endChart q (L / 2, t)) ≠ 0 ∧
-      Complex.equivRealProdCLM.symm (endChart q (L / 2, t)) ≠ 1) ∧
-      Complex.equivRealProdCLM.symm (endChart q (L / 2, t)) ≠ q.plumbingMap L 1 :=
-  mem_plumbedSphere_of_endSign_mul_re_endCoord_le hq hL
-    (mem_thricePuncturedSphereReal_iff.1 (endChart_mem_thricePuncturedSphereReal
-      (by rw [endSign_eq_one hq, one_mul]; linarith)))
-    (by rw [re_endCoord_endChart, endSign_eq_one hq, one_mul])
+omit [TopologicalSpace X] in
+/-- **The neck lies in the plumbed sphere**: the circles of the end `q` at the heights
+`0 ≤ ρ ≤ L` lie in the plumbed sphere `Σ_L`. -/
+theorem endChart_mem_plumbedSphere (hq : q ≠ inf) (hL : 0 < L) {ρ : ℝ}
+    (hρ : ρ ∈ Icc 0 L) (t : ℝ) :
+    endChart q (ρ, t) ∈ {z : ℝ × ℝ | (Complex.equivRealProdCLM.symm z ≠ 0 ∧
+      Complex.equivRealProdCLM.symm z ≠ 1) ∧
+      Complex.equivRealProdCLM.symm z ≠ q.plumbingMap L 1} := by
+  rcases le_total ρ (L / 2) with h | h
+  · exact mem_plumbedSphere_of_endSign_mul_re_endCoord_le hq hL
+      (mem_thricePuncturedSphereReal_iff.1 (endChart_mem_thricePuncturedSphereReal
+        (by rw [endSign_eq_one hq, one_mul]; exact hρ.1)))
+      (by rw [re_endCoord_endChart, endSign_eq_one hq, one_mul]; exact h)
+  -- Beyond the middle circle the neck is the image under the plumbing map of the output end of
+  -- the inserted pair of pants.
+  · have hw : endChart inf (ρ - L, t) ∈ thricePuncturedSphereReal :=
+      endChart_mem_thricePuncturedSphereReal (by rw [endSign_inf]; linarith [hρ.2])
+    have he : Complex.equivRealProdCLM.symm (endChart q (ρ, t)) =
+        q.plumbingMap L (Complex.equivRealProdCLM.symm (endChart inf (ρ - L, t))) := by
+      rw [equivRealProdCLM_symm_endChart, equivRealProdCLM_symm_endChart,
+        ← cylindricalEndLift_add_ofReal]
+      congr 1
+      simp only [Complex.equivRealProdCLM_symm_apply, Complex.ofReal_sub]
+      ring
+    simp only [mem_ofPred_eq, he]
+    exact plumbingMap_mem_plumbedSphere_of_endSign_mul_re_endCoord_le hq hL
+      (mem_thricePuncturedSphereReal_iff.1 hw)
+      (by rw [re_endCoord_endChart, endSign_inf]; linarith)
+
 
 /-- A map continuous on the pair of pants is continuous on the plumbed four-punctured sphere
 `ℂ ∖ {0, 1, ψ(1)}`, so it has the two halves, the neck loop and the seamed pairs of pants of this
@@ -342,7 +387,7 @@ include hu
 private theorem continuous_apply_endChart_half (hq : q ≠ inf) (hL : 0 < L) :
     Continuous fun t : ℝ ↦ u (endChart q (L / 2, t)) :=
   hu.comp_continuous ((contDiff_endChart q 0).continuous.comp (by fun_prop))
-    (endChart_mem_plumbedSphere hq hL)
+    fun t ↦ endChart_mem_plumbedSphere hq hL ⟨by linarith, by linarith⟩ t
 
 /-- The **neck loop** of a map `u` of the plumbed four-punctured sphere: the loop
 `t ↦ u(φ_q(L/2, t))` of `u` along the middle circle `s_q = L/2` of the neck, which the plumbing map
@@ -432,6 +477,21 @@ theorem plumbedReceivingMap_endChart_inf {z : ℝ × ℝ} (hz : z.1 ≤ min 0 (L
   nlinarith [mul_nonneg (sub_nonneg.2 h₅) (by linarith [norm_nonneg q.endCenter] :
     0 ≤ 2 - ‖q.endScale‖)]
 
+omit hu [TopologicalSpace X] in
+/-- **The inserted half along an input end is `u ∘ ψ`**: on the part `s ≥ 0` of an input end `p`
+of the inserted pair of pants the inserted half is `u` read through the plumbing map, since the
+plumbing map carries that part inside the circle `s_q = L/2 + 1`. -/
+theorem plumbedInsertedMap_endChart_of_nonneg (hq : q ≠ inf) (hL : 2 < L) {p : Puncture}
+    (hp : p ≠ inf) {z : ℝ × ℝ} (hz : 0 ≤ z.1) :
+    plumbedInsertedMap q L u (endChart p z) = u (realChart (q.plumbingMap L) (endChart p z)) := by
+  rw [plumbedInsertedMap_eq_of_le (u := u)]
+  set w := p.cylindricalEndLift (Complex.equivRealProdCLM.symm z)
+  have hw : ‖w‖ ≤ 2 := by
+    simpa using norm_cylindricalEndLift_sub_le hp (c := 0) le_rfl zero_le_one
+      (z := Complex.equivRealProdCLM.symm z) (by simpa using hz)
+  rw [equivRealProdCLM_symm_endChart]
+  exact (norm_plumbingMap_sub_endCenter_lt hq hL hw).le
+
 omit hu in
 /-- **The receiving half along the output end.** If the loops of `u` along the output end converge
 to `γ`, so do those of the receiving half: on the part `s ≤ min 0 (L/2 - 1)` of that end it is
@@ -442,23 +502,6 @@ theorem tendsto_plumbedReceivingMap_endChart_inf {y : X} {γ : Path y y} {t : I}
   refine hγ.congr' ?_
   filter_upwards [(eventually_le_atBot (min 0 (L / 2 - 1))).prod_inl (𝓝 (t : ℝ))] with z hz
   rw [Function.comp_apply, Function.comp_apply, plumbedReceivingMap_endChart_inf hz]
-
-omit hu [TopologicalSpace X] in
-/-- **The inserted half on an input end**: on the part `s ≥ 0` of the input end `p` of the inserted
-pair of pants it is `u ∘ ψ`, since the plumbing map carries it inside the circle `s_q = L/2 + 1`. -/
-theorem plumbedInsertedMap_endChart_of_nonneg (hq : q ≠ inf) (hL : 2 < L) {p : Puncture}
-    (hp : p ≠ inf) {z : ℝ × ℝ} (hz : 0 ≤ z.1) :
-    plumbedInsertedMap q L u (endChart p z) = u (realChart (q.plumbingMap L) (endChart p z)) := by
-  rw [plumbedInsertedMap_eq_of_le (u := u)]
-  set w := p.cylindricalEndLift (Complex.equivRealProdCLM.symm z)
-  have hw : ‖w‖ ≤ 2 := by
-    simpa using norm_cylindricalEndLift_sub_le hp (c := 0) le_rfl zero_le_one
-      (z := Complex.equivRealProdCLM.symm z) (by simpa using hz)
-  rw [equivRealProdCLM_symm_endChart, plumbingMap_apply, add_sub_cancel_left, norm_mul,
-    norm_plumbingFactor_of_ne_inf hq, endRadius_of_ne_inf hq]
-  have : Real.exp (-(2 * π * L)) ≤ Real.exp (-(2 * π * (L / 2 + 1))) :=
-    Real.exp_le_exp.2 (by nlinarith [Real.pi_pos])
-  nlinarith [Real.exp_pos (-(2 * π * L)), norm_nonneg w]
 
 omit hu in
 /-- **The inserted half along an input end.** If the loops of `u ∘ ψ` along the input end `p` of
@@ -484,6 +527,36 @@ theorem tendsto_plumbedInsertedMap_endChart_inf (hq : q ≠ inf) (hL : 0 < L) (t
   rw [Function.comp_apply, Function.comp_apply, plumbedInsertedMap_endChart_of_le (u := u) hz]
 
 end Halves
+
+section Smooth
+
+open scoped _root_.Manifold
+
+-- `I` is the unit interval here, so the model of `M` is `IM`.
+
+variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H]
+  {IM : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M] {n : ℕ∞} {q : Puncture}
+  {L : ℝ} {u : ℝ × ℝ → M}
+  (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) IM n u {z : ℝ × ℝ | (Complex.equivRealProdCLM.symm z ≠ 0 ∧
+    Complex.equivRealProdCLM.symm z ≠ 1) ∧ Complex.equivRealProdCLM.symm z ≠ q.plumbingMap L 1})
+include hu
+
+/-- The receiving half of a map `C^n` on the plumbed sphere is `C^n` on the pair of pants. -/
+theorem contMDiffOn_plumbedReceivingMap (hq : q ≠ inf) (hL : 2 < L) :
+    ContMDiffOn 𝓘(ℝ, ℝ × ℝ) IM n (plumbedReceivingMap q L u) thricePuncturedSphereReal :=
+  hu.comp (fun _ hz ↦ (contDiffAt_realChart_of_real (contDiffAt_radialClamp _ _ _
+      (ne_endCenter (mem_thricePuncturedSphereReal_iff.1 hz) q))).contMDiffAt.contMDiffWithinAt)
+    (mapsTo_realChart_radialClamp_receiving hq hL)
+
+/-- The inserted half of a map `C^n` on the plumbed sphere is `C^n` on the pair of pants. -/
+theorem contMDiffOn_plumbedInsertedMap (hq : q ≠ inf) (hL : 4 < L) :
+    ContMDiffOn 𝓘(ℝ, ℝ × ℝ) IM n (plumbedInsertedMap q L u) thricePuncturedSphereReal :=
+  hu.comp (fun _ hz ↦ (contDiffAt_realChart_of_real ((contDiffAt_radialClamp _ _ _
+      (q.plumbingMap_ne_endCenter L (mem_thricePuncturedSphereReal_iff.1 hz).1)).comp _
+      ((q.contDiff_plumbingMap L).restrict_scalars ℝ).contDiffAt)).contMDiffAt.contMDiffWithinAt)
+    (mapsTo_realChart_radialClamp_inserted hq hL)
+
+end Smooth
 
 /-! ### Continuous families of maps of the plumbed sphere
 
@@ -518,7 +591,8 @@ theorem continuous_apply_endChart_half_family
         Complex.equivRealProdCLM.symm z ≠ q.plumbingMap L 1}))
     (hq : q ≠ inf) (hL : 0 < L) : Continuous fun w : Λ × ℝ ↦ u w.1 (endChart q (L / 2, w.2)) :=
   hU.comp_continuous (continuous_fst.prodMk ((contDiff_endChart q 0).continuous.comp
-    (by fun_prop))) fun w ↦ ⟨mem_univ _, endChart_mem_plumbedSphere hq hL w.2⟩
+    (by fun_prop))) fun w ↦
+      ⟨mem_univ _, endChart_mem_plumbedSphere hq hL ⟨by linarith, by linarith⟩ w.2⟩
 
 /-- **The neck loops of a continuous family of maps** of the plumbed sphere form a continuous
 family of loops. -/

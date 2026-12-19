@@ -20,6 +20,9 @@ in points with the same image (`TauCeti.exists_pos_image_closedBall_subset`). Ev
 neighbourhood contains the spheres about it of all small enough positive radii
 (`TauCeti.eventually_sphere_subset`).
 
+Every positive-radius ball about a point in the closure of the interior of a set contains
+a positive-radius ball lying in that set (`TauCeti.exists_ball_subset_inter_ball`).
+
 For finitely many points with prescribed neighbourhoods, a single radius works for all the
 points. When the radius tends to zero along a filter, the parameter can be chosen from any set
 that meets every member of the filter (`Filter.Tendsto.exists_mem_forall_closedBall_subset`).
@@ -48,6 +51,14 @@ variable {X : Type*} [PseudoMetricSpace X]
 /-- Open balls in a locally compact pseudometric space are locally compact. -/
 instance instLocallyCompactSpaceBall [LocallyCompactSpace X] (c : X) (r : ℝ) :
     LocallyCompactSpace (Metric.ball c r) := Metric.isOpen_ball.locallyCompactSpace
+
+/-- Near a point in the closure of the interior of `s`, every ball of positive radius
+contains a ball of positive radius lying in `s`. -/
+theorem exists_ball_subset_inter_ball {s : Set X} {x : X} (hx : x ∈ closure (interior s))
+    {ρ : ℝ} (hρ : 0 < ρ) : ∃ b : X, ∃ r > 0, ball b r ⊆ s ∩ ball x ρ := by
+  obtain ⟨b, hb, hbs⟩ := mem_closure_iff.1 hx _ isOpen_ball (mem_ball_self hρ)
+  exact ⟨b, Metric.mem_nhds_iff.1
+    (inter_mem (mem_interior_iff_mem_nhds.1 hbs) (isOpen_ball.mem_nhds hb))⟩
 
 /-- Every neighbourhood of `x` contains a closed ball about `x` of positive radius less than any
 given `ε > 0`. -/

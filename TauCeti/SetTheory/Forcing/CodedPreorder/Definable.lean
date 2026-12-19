@@ -47,8 +47,7 @@ definable over `M`, with the set of conditions as a parameter. -/
 theorem definable_mem_carrier (i : α) :
     (Set.univ : Set M).Definable Language.set
       {v : α → M | (v i : ZFSet.{u}) ∈ (P.carrier : ZFSet.{u})} :=
-  Set.Definable.ofPred_const (L := Language.set) (p := fun (v : α → M) (C : M) ↦
-    (v i : ZFSet.{u}) ∈ (C : ZFSet.{u})) (definable_mem _ _ _) (Set.mem_univ P.carrier)
+  definable_mem_const P.carrier.prop i
 
 /-- Over a transitive set `M`, the condition `⟨x, y⟩ ∈ R` for the code `R` of the order of a
 preorder coded in `M`, between entries of a tuple of elements of `M`, is definable over `M`, with
@@ -56,8 +55,6 @@ the code of the order as a parameter. -/
 theorem definable_pair_mem_rel (hM : M.IsTransitive) (i j : α) :
     (Set.univ : Set M).Definable Language.set
       {v : α → M | pair (v i : ZFSet.{u}) (v j : ZFSet.{u}) ∈ (P.rel : ZFSet.{u})} :=
-  Set.Definable.ofPred_const (L := Language.set) (p := fun (v : α → M) (R : M) ↦
-    pair (v i : ZFSet.{u}) (v j : ZFSet.{u}) ∈ (R : ZFSet.{u}))
-    (hM.definable_pair_mem _ _ _ _) (Set.mem_univ P.rel)
+  hM.definable_pair_mem_const P.rel.prop i j
 
 end TauCeti.Forcing.CodedPreorder
