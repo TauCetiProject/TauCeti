@@ -204,6 +204,40 @@ lemma directCohomology_exact_subspace (n m : ℕ) (h : n + 1 = m := by lia) :
   exact ShortComplex.isoMk (Iso.refl _) (Iso.refl _) (Iso.refl _)
     (by simp [cohomologyPullback_eq]) (by simp)
 
+/-- **The relative cochains of `(X, X)` vanish**: a cochain vanishing on every simplex of a subset
+`S = X` is zero, so the inclusion of the relative cochains of `(X, S)` is zero. -/
+theorem directCochainComplexι_ofSubset_eq_zero_of_eq_univ {X : TopCat.{v}}
+    (L : LocalCoefficientSystem.{u, v, max v w} R X) {S : Set X} (hS : S = Set.univ) :
+    (ofSubset S).directCochainComplexι L = 0 := by
+  ext n c : 3
+  refine cochainComplex_ext _ fun σ ↦ ?_
+  obtain ⟨τ, rfl⟩ := ((ofSubset S).isEmbedding_map.isInducing.mem_range_toSSet_map_app_iff _ σ).2
+    (by rw [range_ofSubset_map, hS]; exact Set.subset_univ _)
+  rw [HomologicalComplex.zero_f, ModuleCat.hom_zero, LinearMap.zero_apply, map_zero]
+  exact ((ofSubset S).exists_directCochainComplexι_f_apply_eq_iff L n _).1 ⟨c, rfl⟩ τ
+
+/-- **The map from the relative cohomology of `(X, X)` to absolute cohomology is zero**, for a
+subset `S = X`. -/
+theorem directCohomologyπ_ofSubset_eq_zero_of_eq_univ {X : TopCat.{v}}
+    (L : LocalCoefficientSystem.{u, v, max v w} R X) {S : Set X} (hS : S = Set.univ) (n : ℕ) :
+    (ofSubset S).directCohomologyπ L n = 0 := by
+  rw [directCohomologyπ, directCochainComplexι_ofSubset_eq_zero_of_eq_univ L hS,
+    HomologicalComplex.homologyMap_zero]
+
+/-- A cochain of `X` restricting to zero on `W` restricts to zero on the points of `S` lying in `W`,
+read as a subset of `S`. -/
+theorem cochainComplexPullback_f_cochainComplexPullback_f_eq_zero {X : TopCat.{v}}
+    (L : LocalCoefficientSystem.{u, v, max v w} R X) (S W : Set X) {n : ℕ}
+    (c : L.cochainComplex.X n) (hc : (cochainComplexPullback (ofSubset W).map L).f n c = 0) :
+    (cochainComplexPullback (TopCat.ofHom (ContinuousMap.subtypeVal ((↑) ⁻¹' W : Set ↥S)))
+        ((ofSubset S).subspaceSystem L)).f n
+      ((cochainComplexPullback (ofSubset S).map L).f n c) = 0 := by
+  -- The inclusion of the points of `S` lying in `W` into `X` factors through `W`.
+  rw [← cochainComplexPullback_comp_f_apply, cochainComplexPullback_comp_f_eq_zero
+    (f := TopCat.ofHom (Y := TopCat.of ↥W)
+      ⟨fun x : (Subtype.val ⁻¹' W : Set ↥S) ↦ ⟨x.val.val, x.property⟩, by fun_prop⟩)
+    (by ext; rfl) L hc, map_zero]
+
 /-- The map from relative to absolute cohomology is a monomorphism in degree zero. -/
 instance mono_directCohomologyπ_zero : Mono (P.directCohomologyπ L 0) := by
   let _ : Mono ((P.directCochainComplexι L).f 0) :=
