@@ -13,7 +13,7 @@ public import TauCeti.GroupTheory.Perm.SwapFactors
 import Mathlib.Data.Finite.Perm
 import Mathlib.GroupTheory.Perm.Finite
 import Mathlib.Tactic.Abel
-import TauCeti.Data.Fin.Basic
+import TauCeti.Logic.Equiv.Fin.Rotate
 import TauCeti.GroupTheory.Perm.Splice
 import TauCeti.GroupTheory.Perm.WreathProduct.Basic
 

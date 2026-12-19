@@ -13,6 +13,7 @@ public import TauCeti.AlgebraicTopology.Singular.Cubical.Comparison.Relative.Cub
 public import TauCeti.AlgebraicTopology.Singular.Cubical.Kunneth.Excisive
 public import TauCeti.LinearAlgebra.Orientation.Prod
 import TauCeti.Algebra.Ring.NegOnePow
+import TauCeti.Data.Fin.Basic
 
 /-!
 # The oriented generators of cubes and their cross products

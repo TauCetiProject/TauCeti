@@ -9,7 +9,7 @@ public import TauCeti.Dynamics.Flow.Transitive
 public import Mathlib.Order.Interval.Finset.Fin
 public import Mathlib.Topology.MetricSpace.Basic
 
-import TauCeti.Data.Fin.Basic
+import TauCeti.Data.Fin.PartialProd
 
 /-!
 # Weak and strong specification
