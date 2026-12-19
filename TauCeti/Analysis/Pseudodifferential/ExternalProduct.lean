@@ -125,6 +125,8 @@ In finite dimensions, positivity relative to the invertible `A` implies invertib
 
 * `TauCeti.ConicCutoff`: smooth cutoffs `ℝ → [0, 1]` vanishing on `t ≤ 1/4` and equal to `1` on
   `t ≥ 1/2`; `TauCeti.ConicCutoff.ofSmoothTransition` shows they exist.
+* `TauCeti.ConicCutoff.apply_div_add_eq_one_or`: one of `χ(a / (a + b))` and `χ(b / (a + b))` is
+  `1`.
 * `TauCeti.ConicCutoff.add_le_two_mul` and `TauCeti.ConicCutoff.sq_mul_add_sq_mul_le`: the
   scalar `χ(a / (a + b))² a + χ(b / (a + b))² b` lies between `(a + b) / 2` and `a + b`.
 * `TauCeti.ConicCutoff.le_abs_mul_sqrt_of_apply_ne_one` and
@@ -304,6 +306,15 @@ theorem ofSmoothTransition_apply (t : ℝ) :
 
 instance : Inhabited ConicCutoff :=
   ⟨ofSmoothTransition⟩
+
+/-- Since `a / (a + b) + b / (a + b) = 1`, one of the two cutoffs `χ(a / (a + b))` and
+`χ(b / (a + b))` is `1`. -/
+theorem apply_div_add_eq_one_or {a b : ℝ} (hab : a + b ≠ 0) :
+    χ (a / (a + b)) = 1 ∨ χ (b / (a + b)) = 1 := by
+  have h : a / (a + b) + b / (a + b) = 1 := by rw [← add_div, div_self hab]
+  rcases le_total (1 / 2) (a / (a + b)) with h' | h'
+  · exact .inl (χ.apply_eq_one_of_one_div_two_le h')
+  · exact .inr (χ.apply_eq_one_of_one_div_two_le (by linarith))
 
 /-- Since `a / (a + b) + b / (a + b) = 1`, one of the two cutoffs is `1`, so the weighted sum
 `χ(a / (a + b))² a + χ(b / (a + b))² b` is at least `(a + b) / 2`. -/
