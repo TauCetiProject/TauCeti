@@ -36,7 +36,8 @@ theorem eq_of_forall_im_gt_eq {E : Type*} [NormedAddCommGroup E] [NormedSpace �
     filter_upwards [hopen.mem_nhds hmem] with z hz
     have hzpos : 0 < z.im := lt_of_le_of_lt (le_max_right R 0) hz
     have hzR : R < z.im := lt_of_le_of_lt (le_max_left R 0) hz
-    simpa only [Function.comp_apply, UpperHalfPlane.ofComplex_apply_of_im_pos hzpos] using hc ⟨z, hzpos⟩ hzR
+    simpa only [Function.comp_apply, UpperHalfPlane.ofComplex_apply_of_im_pos hzpos] using
+      hc ⟨z, hzpos⟩ hzR
   have hconn : IsPreconnected UpperHalfPlane.upperHalfPlaneSet := by
     exact (Complex.isConnected_of_upperHalfPlane subset_rfl (by grind)).isPreconnected
   have hall := hf.eqOn_of_preconnected_of_eventuallyEq hg hconn hz₀ heq
