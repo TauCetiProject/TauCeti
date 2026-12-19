@@ -15,8 +15,8 @@ import Mathlib.Probability.ProductMeasure
 import TauCeti.MeasureTheory.Function.AEStronglyMeasurable
 import TauCeti.MeasureTheory.Function.ConvergenceInMeasure.BoundedInProbability
 import TauCeti.Probability.Independence.DisjointBlocks
+import TauCeti.Probability.Independence.Sign
 import TauCeti.Probability.IndependentSeries.LevyEquivalence
-import TauCeti.Probability.RandomSums.Symmetry
 
 /-!
 # Bounded symmetric series in spaces without a copy of `c₀`

@@ -10,7 +10,7 @@ public import Mathlib.Probability.IdentDistribIndep
 public import TauCeti.MeasureTheory.Function.ConvergenceInMeasure
 public import TauCeti.Probability.IdentDistrib.Dual
 public import TauCeti.Probability.IndependentSeries.PartialSum
-import TauCeti.Probability.RandomSums.Symmetry
+import TauCeti.Probability.Independence.Sign
 
 /-!
 # Reflected limits of independent symmetric series
