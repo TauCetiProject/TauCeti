@@ -5,11 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.CategoryTheory.Triangulated.TStructure.Heart
-public import Mathlib.CategoryTheory.Triangulated.TStructure.TruncLTGE
-public import TauCeti.CategoryTheory.Triangulated.Slicing.Basic
-import Mathlib.Tactic.Linarith
-import TauCeti.CategoryTheory.Triangulated.TStructure.Bounds
+public import TauCeti.CategoryTheory.Triangulated.Slicing.TStructure
 
 /-!
 # The slicing of a bounded t-structure
@@ -28,6 +24,12 @@ bounded heart, and it needs no octahedral axiom. The stability condition attache
 heart and a stability function on it has a slicing that refines this one, splitting each slice
 `A⟦n - 1⟧` by phase into `(n - 1, n]`.
 
+For `t` bounded, the objects of `t.slicing ht` with phases in a set `I` containing exactly one
+integer `n` form the slice `t.slice n`. When `C` is triangulated, so that the slicing has
+t-structures `(t.slicing ht).tStructure a`, these come back to `t` with its degrees moved by `⌊a⌋`:
+the heart at `a` is the slice of the one integer phase `⌊a⌋ + 1` in `(a, a + 1]`, the t-structure
+at any `a ∈ [0, 1)` is `t` itself, and `a ↦ (t.slicing ht).tStructure a` is not injective.
+
 ## Main definitions
 
 * `CategoryTheory.Triangulated.TStructure.slice`: the phase slices of a t-structure.
@@ -41,6 +43,15 @@ heart and a stability function on it has a slicing that refines this one, splitt
   heart shifted by `n - 1`, and the slice of phase `1` is the heart.
 * `CategoryTheory.Triangulated.TStructure.exists_hnFiltration_slice`: an object `X` with
   `X ≥ a` and `X ≤ b` has a Harder–Narasimhan filtration with phases in `[1 - b, 1 - a]`.
+* `CategoryTheory.Triangulated.TStructure.interval_slicing_eq_slice`: the objects of `t.slicing ht`
+  with phases in a set whose one integer is `n` form `t.slice n`.
+* `CategoryTheory.Triangulated.TStructure.heart_tStructure_slicing`: the heart of the t-structure
+  at `a` of `t.slicing ht` is `t.slice (⌊a⌋ + 1)`.
+* `CategoryTheory.Triangulated.TStructure.tStructure_slicing_le`,
+  `CategoryTheory.Triangulated.TStructure.tStructure_slicing_ge`: that t-structure is `t` with its
+  degrees moved by `⌊a⌋`; `CategoryTheory.Triangulated.TStructure.tStructure_slicing_of_mem_Ico`:
+  for `a ∈ [0, 1)` it is `t`;
+  `CategoryTheory.Triangulated.TStructure.not_injective_tStructure_slicing`.
 
 ## References
 
@@ -101,6 +112,12 @@ lemma slice_iff_isZero {φ : ℝ} (hφ : ∀ n : ℤ, (n : ℝ) ≠ φ) (X : C) 
   rintro (hX | ⟨n, hn, -⟩)
   · exact hX
   · exact absurd hn (hφ n)
+
+/-- A slice of `t` which holds a nonzero object has integer phase. -/
+lemma exists_intCast_eq_of_slice {φ : ℝ} {X : C} (h : t.slice φ X) (hX : ¬ IsZero X) :
+    ∃ n : ℤ, (n : ℝ) = φ := by
+  by_contra! hφ
+  exact hX ((t.slice_iff_isZero hφ _).1 h)
 
 instance (φ : ℝ) : (t.slice φ).IsClosedUnderIsomorphisms where
   of_iso e := by
@@ -202,5 +219,72 @@ def slicing (ht : ∀ X, t.bounded X) : Slicing C where
 /-- The slices of the slicing of a bounded t-structure are its slices `t.slice`. -/
 @[simp]
 lemma slicing_P (ht : ∀ X, t.bounded X) : (t.slicing ht).P = t.slice := (rfl)
+
+/-- For the slicing of a bounded t-structure `t`, the objects with phases in a set `I` whose one
+integer is `n` form the slice `t.slice n`. -/
+theorem interval_slicing_eq_slice (ht : ∀ X, t.bounded X) {I : Set ℝ} {n : ℤ} (hn : (n : ℝ) ∈ I)
+    (hI : ∀ m : ℤ, (m : ℝ) ∈ I → m = n) : (t.slicing ht).interval I = t.slice n := by
+  rw [← slicing_P t ht, ← Slicing.interval_singleton]
+  refine le_antisymm (fun X hX ↦ ?_)
+    ((t.slicing ht).interval_mono (Set.singleton_subset_iff.2 hn))
+  obtain ⟨F, hF⟩ := (t.slicing ht).interval_iff.1 hX
+  refine (t.slicing ht).interval_iff.2 ⟨F, fun i ↦ ?_⟩
+  obtain ⟨m, hm⟩ := t.exists_intCast_eq_of_slice
+    (by simpa only [slicing_P] using F.mem_factor i) (F.not_isZero_factor i)
+  have hmI := hF i
+  rw [← hm] at hmI
+  rw [Set.mem_singleton_iff, ← hm, hI m hmI]
+
+section TStructure
+
+variable [IsTriangulated C] (ht : ∀ X, t.bounded X)
+
+/-- For the slicing of a bounded t-structure `t`, the heart of its t-structure at `a` is the
+slice `t.slice (⌊a⌋ + 1)`, the shifted heart of `t` in the one integer phase of `(a, a + 1]`. -/
+theorem heart_tStructure_slicing (a : ℝ) :
+    ((t.slicing ht).tStructure a).heart = t.slice ((⌊a⌋ + 1 : ℤ) : ℝ) := by
+  rw [Slicing.heart_tStructure]
+  refine t.interval_slicing_eq_slice ht ⟨?_, ?_⟩ fun m hm ↦ ?_
+  · exact_mod_cast Int.lt_floor_add_one a
+  · exact_mod_cast add_le_add_left (Int.floor_le a) 1
+  · have h : ⌊a⌋ = m - 1 := Int.floor_eq_iff.2 ⟨by push_cast; linarith [hm.2], by
+      push_cast; linarith [hm.1]⟩
+    lia
+
+/-- For the slicing of a bounded t-structure `t`, the t-structure at any `a ∈ [0, 1)` is `t`
+itself. -/
+theorem tStructure_slicing_of_mem_Ico {a : ℝ} (ha : a ∈ Set.Ico 0 1) :
+    (t.slicing ht).tStructure a = t :=
+  eq_of_heart_le _ ((t.slicing ht).bounded_tStructure a) (by
+    rw [heart_tStructure_slicing, Int.floor_eq_zero_iff.2 ha, zero_add, Int.cast_one, slice_one])
+
+/-- For the slicing of a bounded t-structure `t`, the t-structure at the fractional part of any
+`a` is `t`. -/
+theorem tStructure_slicing_fract (a : ℝ) : (t.slicing ht).tStructure (Int.fract a) = t :=
+  t.tStructure_slicing_of_mem_Ico ht ⟨Int.fract_nonneg a, Int.fract_lt_one a⟩
+
+/-- The t-structure at `a` of the slicing of a bounded t-structure `t` has the aisles of `t` with
+their degrees moved by `⌊a⌋`. -/
+theorem tStructure_slicing_le (a : ℝ) (n : ℤ) :
+    ((t.slicing ht).tStructure a).le n = t.le (n - ⌊a⌋) := by
+  conv_lhs => rw [← Int.fract_add_floor a]
+  rw [Slicing.tStructure_add_intCast_le, tStructure_slicing_fract]
+
+/-- The t-structure at `a` of the slicing of a bounded t-structure `t` has the coaisles of `t`
+with their degrees moved by `⌊a⌋`. -/
+theorem tStructure_slicing_ge (a : ℝ) (n : ℤ) :
+    ((t.slicing ht).tStructure a).ge n = t.ge (n - ⌊a⌋) := by
+  conv_lhs => rw [← Int.fract_add_floor a]
+  rw [Slicing.tStructure_add_intCast_ge, tStructure_slicing_fract]
+
+/-- For the slicing of a bounded t-structure `t`, `a ↦ (t.slicing ht).tStructure a` is not
+injective: the t-structures at `0` and at `1 / 2` are both `t`. -/
+theorem not_injective_tStructure_slicing : ¬ Function.Injective (t.slicing ht).tStructure :=
+  fun h ↦ by
+    have := h ((t.tStructure_slicing_of_mem_Ico ht (a := 0) (by norm_num)).trans
+      (t.tStructure_slicing_of_mem_Ico ht (a := 1 / 2) (by norm_num)).symm)
+    norm_num at this
+
+end TStructure
 
 end CategoryTheory.Triangulated.TStructure
