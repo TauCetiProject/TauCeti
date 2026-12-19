@@ -7,6 +7,11 @@ module
 
 public import TauCeti.RepresentationTheory.Continuous.IntegralModel.Basic
 public import Mathlib.LinearAlgebra.Isomorphisms
+public import Mathlib.RingTheory.Flat.TorsionFree
+
+import Mathlib.RingTheory.Flat.EquationalCriterion
+import TauCeti.LinearAlgebra.Exact
+import TauCeti.LinearAlgebra.Quotient.Basic
 
 /-!
 # Integral models of subrepresentations and quotients
@@ -15,7 +20,9 @@ Subquotient integral models pass integral structures across invariant subspaces,
 and short exact sequences of representations. The subspace lattice is the intersection with
 the original lattice; the quotient lattice is its image in the quotient vector space. The
 inclusion and projection form an exact sequence, and the quotient of the original lattice
-by this intersection is isomorphic to its image.
+by this intersection is isomorphic to its image. The intersection is saturated. Over a
+Dedekind domain the intersection admits a module complement inside the lattice
+even when the subspace has no invariant complement in the representation.
 
 The restriction requires a Noetherian coefficient ring with the given total ring of fractions.
 The quotient construction requires the scalar field to be the fraction field of the coefficient
@@ -33,6 +40,8 @@ compactness of the acting group.
 * `TauCeti.GaloisLattice.IntegralModel.quotientLatticeEquiv`: the lattice quotient isomorphism.
 * `TauCeti.GaloisLattice.IntegralModel.range_submodelInclusion_eq_ker_quotientProjection`:
   exactness of the lattice inclusion and projection.
+* `TauCeti.GaloisLattice.IntegralModel.exists_linearEquiv_submodel_prod_quotientModel`:
+  a splitting over a Dedekind domain compatible with both maps.
 
 ## References
 
@@ -196,6 +205,34 @@ theorem range_submodelInclusion_eq_ker_quotientProjection
     LinearMap.range (Λ.submodelInclusion W hW) =
       LinearMap.ker (Λ.quotientProjection W hW) := by
   rw [range_submodelInclusion, ker_quotientProjection]
+
+omit [ContinuousAdd V] in
+/-- The intersection of an integral model with an invariant subspace is saturated in the
+original lattice. This holds independently of continuity of addition on the ambient space. -/
+instance isTorsionFree_quotient_range_submodelInclusion [IsFractionRing O E] [IsNoetherianRing O] :
+    Module.IsTorsionFree O (Λ.lattice ⧸ LinearMap.range (Λ.submodelInclusion W hW)) := by
+  have := IsDomain.of_faithfulSMul O E
+  have := Module.IsTorsionFree.trans_faithfulSMul O E (V ⧸ W)
+  have : Module.IsTorsionFree O (V ⧸ W.restrictScalars O) :=
+    (Submodule.Quotient.restrictScalarsEquiv O W).injective.moduleIsTorsionFree _ (map_smul _)
+  rw [range_submodelInclusion]
+  exact Submodule.isTorsionFree_quotient_comap _ _
+
+/-- Over a Dedekind domain the submodel and quotient model give a product decomposition
+of the original lattice, identifying the inclusion and projection with the standard maps.
+The splitting is only linear over the coefficient ring and need not be equivariant. -/
+theorem exists_linearEquiv_submodel_prod_quotientModel [IsFractionRing O E] [IsDedekindDomain O] :
+    ∃ e : Λ.lattice ≃ₗ[O] (Λ.submodel W hW).lattice × (Λ.quotientModel W hW).lattice,
+      Λ.submodelInclusion W hW = e.symm.toLinearMap ∘ₗ LinearMap.inl O _ _ ∧
+      Λ.quotientProjection W hW = LinearMap.snd O _ _ ∘ₗ e.toLinearMap := by
+  have := Module.IsTorsionFree.trans_faithfulSMul O E (V ⧸ W)
+  have := Module.finitePresentation_of_finite O (Λ.quotientModel W hW).lattice
+  have : Module.Projective O (Λ.quotientModel W hW).lattice :=
+    Module.Flat.projective_of_finitePresentation
+  have hex : Function.Exact (Λ.submodelInclusion W hW) (Λ.quotientProjection W hW) :=
+    LinearMap.exact_iff.mpr (Λ.range_submodelInclusion_eq_ker_quotientProjection W hW).symm
+  exact hex.exists_linearEquiv_prod_of_projective (Λ.submodelInclusion_injective W hW)
+    (Λ.quotientProjection_surjective W hW)
 
 end Exactness
 
