@@ -507,7 +507,8 @@ theorem secondOrderSerreOperator_eq_zero_of_ordinary (k : ℂ) {B₁ B₀ F : �
 
 /-- A locally equal ordinary solution transfers both differentiability and its Serre equation. -/
 private theorem transfer_of_ordinary_germ (k : ℂ) {B₁ B₀ F : ℍ → ℂ} {w : ℂ → ℂ}
-    (hF : MDiff F) {q : ℂ} {r : ℝ} (hq : q ∈ slitPlane) (hqr : ‖q‖ < r)
+    {q : ℂ} (hF : AnalyticAt ℂ (F ∘ UpperHalfPlane.ofComplex)
+      (Function.Periodic.invQParam 1 q)) {r : ℝ} (hq : q ∈ slitPlane) (hqr : ‖q‖ < r)
     (hq1 : ‖q‖ < 1)
     (heq : Set.EqOn (UpperHalfPlane.cuspFunction 1 F) w
       {z | z ∈ slitPlane ∧ ‖z‖ < r ∧ ‖z‖ < 1})
@@ -516,15 +517,14 @@ private theorem transfer_of_ordinary_germ (k : ℂ) {B₁ B₀ F : ℍ → ℂ} 
     DifferentiableAt ℂ (UpperHalfPlane.cuspFunction 1 F) q ∧
       secondOrderSerreOperator k B₁ B₀ F
         (UpperHalfPlane.ofComplex ((Function.Periodic.invQParam 1) q)) = 0 := by
-  refine ⟨differentiableAt_cuspPullback hF.mdifferentiableAt hq hq1, ?_⟩
+  refine ⟨(analyticAt_cuspPullback_of_lift hF hq).differentiableAt, ?_⟩
   have hmem : q ∈ {z : ℂ | z ∈ slitPlane ∧ ‖z‖ < r ∧ ‖z‖ < 1} := ⟨hq, hqr, hq1⟩
   have hopen : IsOpen {z : ℂ | z ∈ slitPlane ∧ ‖z‖ < r ∧ ‖z‖ < 1} :=
     isOpen_slitPlane.inter ((isOpen_lt continuous_norm continuous_const).inter
       (isOpen_lt continuous_norm continuous_const))
   have hderiv := heq.deriv hopen
   have hsecond := hderiv.deriv hopen
-  apply secondOrderSerreOperator_eq_zero_of_ordinary k
-    (analyticAt_lift_of_mdifferentiable hF hq hq1) hq hq1
+  apply secondOrderSerreOperator_eq_zero_of_ordinary k hF hq hq1
   rw [hsecond hmem, hderiv hmem, heq hmem]
   exact hode
 
@@ -533,7 +533,8 @@ on the slit disc of radius `min r 1`, then the coefficient series is summable
 for `‖q‖ < r` and `F` satisfies the Serre equation at the corresponding lifts
 near the cusp. -/
 theorem regularSingular_modular_solution (k ρ : ℂ) {B₁ B₀ F : ℍ → ℂ} {r : ℝ}
-    {fs gs a : ℕ → ℂ} (hF : MDiff F)
+    {fs gs a : ℕ → ℂ} (hF : ∀ q : ℂ, q ∈ slitPlane → ‖q‖ < r → ‖q‖ < 1 →
+      AnalyticAt ℂ (F ∘ UpperHalfPlane.ofComplex) (Function.Periodic.invQParam 1 q))
     (hf : ∀ q, 0 < ‖q‖ → ‖q‖ < r →
       HasSum (fun s ↦ fs s * q ^ s) (q * modularOrdinaryFirstCoeff k B₁ q))
     (hg : ∀ q, 0 < ‖q‖ → ‖q‖ < r →
@@ -562,9 +563,10 @@ theorem regularSingular_modular_solution (k ρ : ℂ) {B₁ B₀ F : ℍ → ℂ
       hroot ha (w := fun q ↦ q ^ ρ * ∑' s, a s * q ^ s) (by simp)
     refine ⟨by simpa using hreg.1, ?_, ?_⟩
     · intro q hq
-      exact (differentiableAt_cuspPullback hF.mdifferentiableAt hq.1 hq.2.2).differentiableWithinAt
+      exact (analyticAt_cuspPullback_of_lift
+        (hF q hq.1 hq.2.1 hq.2.2) hq.1).differentiableAt.differentiableWithinAt
     · intro q hq hqr hq1
-      apply (transfer_of_ordinary_germ k hF hq hqr hq1
+      apply (transfer_of_ordinary_germ k (hF q hq hqr hq1) hq hqr hq1
         (fun z hz ↦ hseries z hz.1 hz.2.1 hz.2.2) ?_).2
       simpa using hreg.2.2 q (by simpa using hq) (by simpa using hqr)
   · have hnot : ∀ q : ℂ, ¬‖q‖ < r :=
@@ -578,7 +580,8 @@ Frobenius expression on the slit disc of radius `min r 1`, then the `b` coeffici
 series is summable for `‖q‖ < r` and `F` satisfies the Serre equation at the
 corresponding lifts near the cusp. -/
 theorem regularSingular_log_modular_solution (k α₁ α₂ c : ℂ) (N : ℕ)
-    {B₁ B₀ F : ℍ → ℂ} {r : ℝ} {fs gs a b : ℕ → ℂ} (hF : MDiff F)
+    {B₁ B₀ F : ℍ → ℂ} {r : ℝ} {fs gs a b : ℕ → ℂ} (hF : ∀ q : ℂ, q ∈ slitPlane → ‖q‖ < r → ‖q‖ < 1 →
+      AnalyticAt ℂ (F ∘ UpperHalfPlane.ofComplex) (Function.Periodic.invQParam 1 q))
     (hf : ∀ q, 0 < ‖q‖ → ‖q‖ < r →
       HasSum (fun s ↦ fs s * q ^ s) (q * modularOrdinaryFirstCoeff k B₁ q))
     (hg : ∀ q, 0 < ‖q‖ → ‖q‖ < r →
@@ -616,9 +619,10 @@ theorem regularSingular_log_modular_solution (k α₁ α₂ c : ℂ) (N : ℕ)
         c * (q ^ α₁ * (∑' s, a s * q ^ s) * log q)) (by simp)
     refine ⟨by simpa using hreg.1, ?_, ?_⟩
     · intro q hq
-      exact (differentiableAt_cuspPullback hF.mdifferentiableAt hq.1 hq.2.2).differentiableWithinAt
+      exact (analyticAt_cuspPullback_of_lift
+        (hF q hq.1 hq.2.1 hq.2.2) hq.1).differentiableAt.differentiableWithinAt
     · intro q hq hqr hq1
-      apply (transfer_of_ordinary_germ k hF hq hqr hq1
+      apply (transfer_of_ordinary_germ k (hF q hq hqr hq1) hq hqr hq1
         (fun z hz ↦ hseries z hz.1 hz.2.1 hz.2.2) ?_).2
       simpa using hreg.2.2 q (by simpa using hq) (by simpa using hqr)
   · have hnot : ∀ q : ℂ, ¬‖q‖ < r :=
