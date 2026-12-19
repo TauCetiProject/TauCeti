@@ -47,10 +47,6 @@ inside the geodesic's parameter domain. Restarting at `τ` locally identifies th
   `TauCeti.Manifold.IsGeodesicCurve.exists_parallel_inner_eq` and
   `TauCeti.Manifold.IsGeodesicCurve.exists_parallel_orthonormalBasis`: the corresponding
   results on the whole real line for an all-time geodesic.
-* `TauCeti.Manifold.inner_eq_of_parallel`: the inner product of two parallel fields
-  with differentiable lifts along an all-time geodesic is constant.
-* `TauCeti.Manifold.IsGeodesicCurve.contMDiffAt_curveVelocity_and_alongCurve_eq_zero`: the velocity
-  field of a geodesic is smooth and parallel.
 
 ## References
 
@@ -345,20 +341,6 @@ theorem IsGeodesicCurve.exists_parallel {γ : ℝ → M} (hγ : IsGeodesicCurve 
     (heq.mono fun u ↦ congrArg (TotalSpace.mk' E (γ u))), ?_⟩
   rw [alongCurve_congr (leviCivitaConnection I M) γ G heq]
   exact (hP (n t) t (Ioo_subset_Icc_self (hcover t))).2
-
-omit [I.Boundaryless] [T2Space M] in
-/-- A geodesic velocity field is smooth and parallel. -/
-theorem IsGeodesicCurve.contMDiffAt_curveVelocity_and_alongCurve_eq_zero {γ : ℝ → M}
-    (hγ : IsGeodesicCurve I γ) :
-    ∀ t, ContMDiffAt 𝓘(ℝ) I.tangent ∞
-        (fun t ↦ TotalSpace.mk' E (γ t) (curveVelocity I γ t)) t ∧
-      alongCurve (leviCivitaConnection I M) γ (curveVelocity I γ) t = 0 := by
-  intro t
-  refine ⟨?_, ?_⟩
-  · exact ((hγ.contMDiff_infty.contMDiff_curveVelocityLift (m := ∞) (by simp)).congr
-      fun t ↦ (curveVelocityLift_apply (I := I) γ t).symm).contMDiffAt
-  · simpa only [acceleration_def] using hγ.acceleration_eq_zero t
-
 
 /-- Any indexed family at one point of an all-time geodesic extends to smooth parallel fields
 on the whole line, preserving pairwise inner products. -/

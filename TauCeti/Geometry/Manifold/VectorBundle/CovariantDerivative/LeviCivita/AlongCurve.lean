@@ -36,14 +36,30 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
 
 omit [I.Boundaryless] [T2Space M] in
-/-- On a set with a unique derivative, a globally parallel field is parallel within the set. -/
+/-- On a set with a unique derivative, a globally parallel field is parallel within the set. The
+base curve and the section-coordinate reading are differentiated internally from the
+differentiability of the field lift, so callers do not unfold trivialization coordinates. -/
 theorem alongCurveWithin_eq_zero_of_alongCurve_eq_zero {s : Set ℝ} {t : ℝ}
-    (hs : UniqueDiffWithinAt ℝ s t) {γ : ℝ → M} (hγ : MDifferentiableAt 𝓘(ℝ) I γ t)
+    (hs : UniqueDiffWithinAt ℝ s t) {γ : ℝ → M}
     {V : ∀ t, TangentSpace I (γ t)}
-    (hV : DifferentiableAt ℝ (TauCeti.Manifold.sectionCoord ℝ (F := E) γ V (γ t)) t)
+    (hVlift : MDifferentiableAt 𝓘(ℝ) I.tangent
+      (fun t ↦ TotalSpace.mk' E (γ t) (V t)) t)
     (hpar : alongCurve (leviCivitaConnection I M) γ V t = 0) :
     alongCurveWithin (leviCivitaConnection I M) γ V s t = 0 := by
-  rw [alongCurveWithin_eq_alongCurve (leviCivitaConnection I M) γ V hs hγ hV, hpar]
+  have hproj : MDifferentiableAt (I.prod 𝓘(ℝ, E)) I
+      (fun v : TotalSpace E (TangentSpace I) => v.proj)
+      (TotalSpace.mk' E (γ t) (V t)) :=
+    ((Bundle.contMDiff_proj (F := E) (fun x : M ↦ TangentSpace I x) (IB := I) (n := ∞))
+      (TotalSpace.mk' E (γ t) (V t))).mdifferentiableAt (by simp)
+  have hγ : MDifferentiableAt 𝓘(ℝ) I γ t := by
+    have h := hproj.comp t hVlift
+    have hfun : ((fun v : TotalSpace E (TangentSpace I) => v.proj) ∘
+        (fun u ↦ TotalSpace.mk' E (γ u) (V u))) = γ := rfl
+    rwa [hfun] at h
+  have hVcoord : DifferentiableAt ℝ (TauCeti.Manifold.sectionCoord ℝ (F := E) γ V (γ t)) t :=
+    TauCeti.Manifold.differentiableAt_sectionCoord γ V hVlift
+      (FiberBundle.mem_baseSet_trivializationAt E (TangentSpace I) (γ t))
+  rw [alongCurveWithin_eq_alongCurve (leviCivitaConnection I M) γ V hs hγ hVcoord, hpar]
 
 omit [I.Boundaryless] [T2Space M] in
 /-- The inner product of two fields with lifts differentiable on a preconnected parameter set and

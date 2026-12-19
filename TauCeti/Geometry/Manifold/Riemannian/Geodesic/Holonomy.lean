@@ -159,10 +159,7 @@ theorem IsGeodesicCurve.holonomy_apply_eq_parallel (hγ : IsGeodesicCurve I γ) 
       hP.2
       (fun t ht ↦ alongCurveWithin_eq_zero_of_alongCurve_eq_zero
         (uniqueDiffOn_Icc (by norm_num : (0 : ℝ) < 1) t ht)
-        (hγ.contMDiff_infty.mdifferentiable (by simp) t)
-        (TauCeti.Manifold.differentiableAt_sectionCoord γ _
-          ((hγ.parallelFrameAt_smooth i t).mdifferentiableAt (by simp))
-          (FiberBundle.mem_baseSet_trivializationAt E (TangentSpace I) (γ t)))
+        ((hγ.parallelFrameAt_smooth i t).mdifferentiableAt (by simp))
         (hγ.parallelFrameAt_parallel i t))
       (left_mem_Icc.mpr (by norm_num : (0 : ℝ) ≤ 1))
       (right_mem_Icc.mpr (by norm_num : (0 : ℝ) ≤ 1))
@@ -200,10 +197,7 @@ theorem IsGeodesicCurve.holonomy_curveVelocity_of_endpoint (hγ : IsGeodesicCurv
       alongCurveWithin (leviCivitaConnection I M) γ (curveVelocity I γ) (Icc (0 : ℝ) 1) t = 0 :=
     fun t ht ↦ alongCurveWithin_eq_zero_of_alongCurve_eq_zero
       (uniqueDiffOn_Icc (by norm_num : (0 : ℝ) < 1) t ht)
-      (hγ.contMDiff_infty.mdifferentiable (by simp) t)
-      (TauCeti.Manifold.differentiableAt_sectionCoord γ _
-        ((hγ.contMDiffAt_curveVelocity_and_alongCurve_eq_zero t).1.mdifferentiableAt (by simp))
-        (FiberBundle.mem_baseSet_trivializationAt E (TangentSpace I) (γ t)))
+      ((hγ.contMDiffAt_curveVelocity_and_alongCurve_eq_zero t).1.mdifferentiableAt (by simp))
       (hγ.contMDiffAt_curveVelocity_and_alongCurve_eq_zero t).2
   have h := hγ.holonomy_apply_eq_parallel hper (P := curveVelocity I γ) ⟨hvelmd, hvelpar⟩
   rw [h, hvel]

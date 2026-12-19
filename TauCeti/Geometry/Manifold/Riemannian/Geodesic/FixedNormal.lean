@@ -83,10 +83,7 @@ theorem exists_parallel_normal_field_of_holonomy
       ⟨fun t _ ↦ ((hVpar t).1.mdifferentiableAt (by simp)).mdifferentiableWithinAt,
        fun t ht ↦ alongCurveWithin_eq_zero_of_alongCurve_eq_zero
          (uniqueDiffOn_Icc (by norm_num : (0 : ℝ) < 1) t ht)
-         (hγ.contMDiff_infty.mdifferentiable (by simp) t)
-         (TauCeti.Manifold.differentiableAt_sectionCoord γ V
-           ((hVpar t).1.mdifferentiableAt (by simp))
-           (FiberBundle.mem_baseSet_trivializationAt E (TangentSpace I) (γ t)))
+         ((hVpar t).1.mdifferentiableAt (by simp))
          (hVpar t).2⟩
   -- `V` is the parallel extension of `v`; its norm and its inner product with the velocity are
   -- constant, and `H v = v` gives the endpoint condition.
