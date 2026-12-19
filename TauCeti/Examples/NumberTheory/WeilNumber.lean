@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.WeilNumber.Prime
-import Mathlib.Analysis.Complex.Basic
 
 /-!
 # The `5`-Weil number `(2 + i) / (2 - i)`
@@ -30,19 +29,15 @@ namespace TauCeti
 /-- A root of `X ^ 2 - 4 * X + 5` is a `5`-Weil number of weight `1`. -/
 private theorem isPrimeWeilNumber_of_sq_sub {z : ℂ} (hz : z ^ 2 - 4 * z + 5 = 0) :
     IsPrimeWeilNumber 5 1 z := by
+  have hmonic : (X ^ 2 - 4 * X + 5 : ℚ[X]).Monic := by monicity!
   refine IsWeilNumber.isPrimeWeilNumber ?_ ⟨X ^ 2 - 4 * X + 5, by monicity!, by
     simpa [map_ofNat] using hz⟩
-  refine IsWeilNumber.of_aeval_eq_zero (P := X ^ 2 - 4 * X + 5) (by norm_num) ?_
+  refine IsWeilNumber.of_aeval_eq_zero (P := X ^ 2 - 4 * X + 5) (by norm_num) hmonic.ne_zero
     (by simpa [map_ofNat] using hz) fun w hw ↦ ?_
-  · exact (show (X ^ 2 - 4 * X + 5 : ℚ[X]).Monic by monicity!).ne_zero
   have hw' : w ^ 2 - 4 * w + 5 = 0 := by
     simpa [map_ofNat] using (mem_aroots.1 hw).2
-  have hfac : (w - (2 + Complex.I)) * (w - (2 - Complex.I)) = 0 := by
-    linear_combination hw' - Complex.I_sq
-  have hnorm : ‖w‖ = √5 := by
-    rw [Complex.norm_def]
-    rcases mul_eq_zero.1 hfac with h | h <;> rw [sub_eq_zero.1 h] <;>
-      norm_num [Complex.normSq_apply]
+  have hnorm : ‖w‖ = √5 :=
+    norm_eq_sqrt_of_sq_sub_mul_add_eq_zero (t := 4) (by norm_num) (by simpa using hw')
   rw [hnorm, Real.sqrt_eq_rpow]
   norm_num
 
