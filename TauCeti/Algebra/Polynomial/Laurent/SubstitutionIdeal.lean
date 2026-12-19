@@ -46,12 +46,12 @@ theorem exists_coeff_mul_mapDomainRingHom_mulRight (f : LaurentPolynomial R) (i 
   refine ⟨a, fun g j ↦ ?_⟩
   have hexp : g = ∑ k ∈ g.coeff.support, single k (g.coeff k) := (sum_coeff_single g).symm
   conv_lhs => rw [hexp]
-  rw [map_sum, Finset.mul_sum, coeff_sum, sum_apply, Finset.sum_eq_single j]
-  · rw [mapDomainRingHom_apply, mapDomain_single, AddMonoidHom.mulRight_apply,
-      coeff_mul_single_apply, add_neg_cancel_right]
+  rw [map_sum, Finset.mul_sum, coeff_sum, sum_apply]
+  simp only [mapDomainRingHom_apply, mapDomain_single, AddMonoidHom.mulRight_apply,
+    coeff_mul_single_apply]
+  rw [Finset.sum_eq_single j]
+  · rw [add_neg_cancel_right]
   · intro k _ hkj
-    rw [mapDomainRingHom_apply, mapDomain_single, AddMonoidHom.mulRight_apply,
-      coeff_mul_single_apply]
     apply mul_eq_zero_of_left
     by_contra h
     have hb := Finset.mem_range.mp (hn (Finset.mem_image_of_mem _ (Finsupp.mem_support_iff.mpr h)))
@@ -162,8 +162,8 @@ theorem laurentSubstStableIdeal_le_map_laurentCoeffIdeal :
 theorem comap_C_le_laurentCoeffIdeal : I.comap C ≤ I.laurentCoeffIdeal := by
   intro r hr
   have h : C r ∈ I.laurentSubstStableIdeal := I.mem_laurentSubstStableIdeal_iff.mpr fun a ↦ by
-    rw [← single_eq_C, mapDomainRingHom_apply, mapDomain_single, AddMonoidHom.mulRight_apply,
-      zero_mul, single_eq_C]
+    rw [C_eq_algebraMap, ← RingHom.comp_apply, mapDomainRingHom_comp_algebraMap,
+      ← C_eq_algebraMap]
     exact hr
   simpa using I.coeff_mem_laurentCoeffIdeal h 0
 
