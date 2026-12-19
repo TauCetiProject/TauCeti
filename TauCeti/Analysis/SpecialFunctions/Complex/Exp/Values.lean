@@ -47,6 +47,8 @@ Weber's equation and its oscillatory form.
   = cos ((2k − 1) π / 3)`;
 * `Complex.half_exp_mul_exp_add_add_half_exp_mul_exp_add`: the same weights combine
   `exp (a + w exp (∓2 π i / 3))` into `−exp (a − w / 2) cos (√3 w / 2 + 2 π / 3)`.
+* `Complex.exp_two_pi_mul_I_mul_natCast_div_two`: `exp (2 π i (a / 2)) = (-1) ^ a` for natural
+  `a`.
 -/
 
 public section
@@ -231,5 +233,13 @@ theorem half_exp_mul_exp_add_add_half_exp_mul_exp_add (a w : ℂ) :
         rw [cos, exp_add, exp_add]
         ring
     _ = _ := by rw [hcos, mul_neg]
+
+/-- At half-integer multiples of `2 π i` the exponential is a sign:
+`exp (2 π i (a / 2)) = (-1) ^ a` for a natural number `a`. -/
+theorem exp_two_pi_mul_I_mul_natCast_div_two (a : ℕ) :
+    cexp (2 * π * I * (a / 2)) = (-1) ^ a := by
+  rw [← exp_pi_mul_I, ← exp_natCast_mul]
+  congr 1
+  ring
 
 end Complex
