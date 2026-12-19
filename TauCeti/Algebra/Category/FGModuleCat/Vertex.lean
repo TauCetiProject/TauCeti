@@ -28,10 +28,10 @@ open CategoryTheory Limits ZeroObject
 
 universe u v w z
 
-namespace FGModuleCat
+open FGModuleCat
 
 /-- The regular module at the sink is indecomposable over a local ring. -/
-theorem indecomposable_atSink {A : Type*} [Category* A] [Preadditive A]
+theorem CategoryTheory.Functor.indecomposable_atSink {A : Type*} [Category* A] [Preadditive A]
     [HasZeroObject A] {E : Type u} [Ring E] [IsLocalRing E]
     (F : A ⥤ FGModuleCat.{u} E) [F.Additive]
     [HasBinaryBiproducts (Comma F (𝟭 _))] :
@@ -55,13 +55,13 @@ variable {D : Type v} [Ring D] [Nontrivial D] {E : Type u} [Ring E] [StrongRankC
 
 /-- The regular module at the sink has dimension vector `(0, 1)`. -/
 @[simp]
-theorem dimensionVector_atSink :
+theorem CategoryTheory.Functor.dimensionVector_atSink :
     (Comma.atSink F (of E E)).dimensionVector = (0, 1) := by
   simp [Prod.ext_iff]
 
 /-- The regular module at the source has dimension vector `(1, 0)`. -/
 @[simp]
-theorem dimensionVector_atSource :
+theorem CategoryTheory.Functor.dimensionVector_atSource :
     (Comma.atSource F (of E E)).dimensionVector = (1, 0) := by
   simp [Prod.ext_iff]
 
@@ -73,7 +73,8 @@ variable {D : Type v} [DivisionRing D] {E : Type u} [DivisionRing E]
     (F : FGModuleCat.{w} D ⥤ FGModuleCat.{u} E)
 
 /-- A representation with dimension vector `(0, 1)` is the sink simple. -/
-theorem nonempty_iso_atSink_of_dimensionVector_eq [F.PreservesZeroMorphisms]
+theorem CategoryTheory.Functor.nonempty_iso_atSink_of_dimensionVector_eq
+    [F.PreservesZeroMorphisms]
     (X : Comma F (𝟭 _)) (h : X.dimensionVector = (0, 1)) :
     Nonempty (X ≅ Comma.atSink F (of E E)) := by
   simp only [Prod.ext_iff, Comma.dimensionVector_fst, Comma.dimensionVector_snd,
@@ -84,16 +85,17 @@ theorem nonempty_iso_atSink_of_dimensionVector_eq [F.PreservesZeroMorphisms]
   exact ⟨Comma.isoMk hz.isoZero e.toFGModuleCatIso ((F.map_isZero hz).eq_of_src _ _)⟩
 
 /-- Any two representations with the dimension of the sink simple are isomorphic. -/
-theorem nonempty_iso_of_dimensionVector_eq_sink {F : FGModuleCat.{w} D ⥤ FGModuleCat.{u} E}
+theorem FGModuleCat.nonempty_iso_of_dimensionVector_eq_sink
+    {F : FGModuleCat.{w} D ⥤ FGModuleCat.{u} E}
     [F.PreservesZeroMorphisms] {X Y : Comma F (𝟭 _)}
     (hX : X.dimensionVector = (0, 1)) (hY : Y.dimensionVector = (0, 1)) :
     Nonempty (X ≅ Y) := by
-  obtain ⟨e⟩ := nonempty_iso_atSink_of_dimensionVector_eq F X hX
-  obtain ⟨f⟩ := nonempty_iso_atSink_of_dimensionVector_eq F Y hY
+  obtain ⟨e⟩ := F.nonempty_iso_atSink_of_dimensionVector_eq X hX
+  obtain ⟨f⟩ := F.nonempty_iso_atSink_of_dimensionVector_eq Y hY
   exact ⟨e ≪≫ f.symm⟩
 
 /-- An indecomposable representation has nonzero dimension vector. -/
-theorem dimensionVector_ne_zero [F.Additive]
+theorem CategoryTheory.Functor.dimensionVector_ne_zero [F.Additive]
     {X : Comma F (𝟭 _)} (hX : Indecomposable X) :
     X.dimensionVector ≠ 0 := by
   intro h
@@ -113,14 +115,14 @@ variable {D : Type u} [Ring D] {E : Type v} [Ring E]
 
 /-- Transposing a structure map across an adjunction preserves both vertex dimensions. -/
 @[simp]
-theorem dimensionVector_commaEquivalence_functor_obj (X : Comma (𝟭 _) F) :
+theorem CategoryTheory.Adjunction.dimensionVector_commaEquivalence_functor_obj (X : Comma (𝟭 _) F) :
     (adj.commaEquivalence.functor.obj X).dimensionVector = X.dimensionVector := by
   rw [Adjunction.commaEquivalence_functor_obj]
   ext <;> simp
 
 /-- Transposing back preserves both vertex dimensions. -/
 @[simp]
-theorem dimensionVector_commaEquivalence_inverse_obj (Y : Comma G (𝟭 _)) :
+theorem CategoryTheory.Adjunction.dimensionVector_commaEquivalence_inverse_obj (Y : Comma G (𝟭 _)) :
     (adj.commaEquivalence.inverse.obj Y).dimensionVector = Y.dimensionVector := by
   rw [Adjunction.commaEquivalence_inverse_obj]
   ext <;> simp
@@ -135,19 +137,22 @@ variable {D : Type u} [DivisionRing D] {E : Type v} [DivisionRing E]
 
 /-- An indecomposable whose dimension vector differs from the sink simple has epic
 structure map. -/
-theorem epi_of_dimensionVector_ne {X : Comma F (𝟭 _)} (hX : Indecomposable X)
+theorem CategoryTheory.Indecomposable.epi_of_dimensionVector_ne
+    {X : Comma F (𝟭 _)} (hX : Indecomposable X)
     (hne : X.dimensionVector ≠ (0, 1)) : Epi X.hom := by
-  apply (epi_iff_not_iso_atSink F hX).mpr
+  apply (FGModuleCat.epi_iff_not_iso_atSink F hX).mpr
   rintro ⟨e⟩
-  exact hne ((dimensionVector_eq_of_iso e).trans (dimensionVector_atSink F))
+  exact hne ((dimensionVector_eq_of_iso e).trans F.dimensionVector_atSink)
 
 /-- The transpose is monic off the source simple among indecomposables. -/
-theorem mono_transpose_of_dimensionVector_ne {Y : Comma G (𝟭 _)} (hY : Indecomposable Y)
+theorem CategoryTheory.Adjunction.mono_transpose_of_dimensionVector_ne
+    {Y : Comma G (𝟭 _)} (hY : Indecomposable Y)
     (hne : Y.dimensionVector ≠ (1, 0)) : Mono (adj.commaEquivalence.inverse.obj Y).hom := by
-  apply (mono_iff_not_iso_atSource F (adj.commaEquivalence.symm.indecomposable_functor_obj hY)).mpr
+  apply (FGModuleCat.mono_iff_not_iso_atSource F
+    (adj.commaEquivalence.symm.indecomposable_functor_obj hY)).mpr
   rintro ⟨e⟩
-  exact hne ((dimensionVector_commaEquivalence_inverse_obj adj Y).symm.trans
-    ((dimensionVector_eq_of_iso e).trans (dimensionVector_atSource F)))
+  exact hne ((adj.dimensionVector_commaEquivalence_inverse_obj Y).symm.trans
+    ((dimensionVector_eq_of_iso e).trans F.dimensionVector_atSource))
 
 end
 
@@ -156,7 +161,8 @@ variable {D : Type v} [Ring D] {E : Type u} [Ring E] [IsNoetherianRing E]
 
 /-- At an epimorphism, kernel reflection subtracts the old sink dimension
 from the dimension of the image of the source space under `F`. -/
-theorem dimensionVector_kernelFunctor_obj (X : Comma F (𝟭 _)) [Epi X.hom] :
+theorem CategoryTheory.Functor.dimensionVector_kernelFunctor_obj
+    (X : Comma F (𝟭 _)) [Epi X.hom] :
     dimensionVector ((kernelFunctor F).obj X) =
       (Module.finrank E (F.obj X.left) - X.dimensionVector.2, X.dimensionVector.1) := by
   have he := (AbelianK0.AdditiveInvariant.finrank E).map_shortExact
@@ -169,7 +175,8 @@ theorem dimensionVector_kernelFunctor_obj (X : Comma F (𝟭 _)) [Epi X.hom] :
 
 /-- At a monomorphism, cokernel reflection subtracts the old source dimension
 from the dimension of the image of the sink space under `F`. -/
-theorem dimensionVector_cokernelFunctor_obj (Y : Comma (𝟭 _) F) [Mono Y.hom] :
+theorem CategoryTheory.Functor.dimensionVector_cokernelFunctor_obj
+    (Y : Comma (𝟭 _) F) [Mono Y.hom] :
     dimensionVector ((cokernelFunctor F).obj Y) =
       (Y.dimensionVector.2, Module.finrank E (F.obj Y.right) - Y.dimensionVector.1) := by
   have he := (AbelianK0.AdditiveInvariant.finrank E).map_shortExact
@@ -179,5 +186,3 @@ theorem dimensionVector_cokernelFunctor_obj (Y : Comma (𝟭 _) F) [Mono Y.hom] 
   simp only [AbelianK0.AdditiveInvariant.finrank_obj, ShortComplex.cokernelSequence_X₁,
     ShortComplex.cokernelSequence_X₂, ShortComplex.cokernelSequence_X₃] at he
   exact eq_sub_of_add_eq' he.symm
-
-end FGModuleCat

@@ -170,6 +170,20 @@ variable [HasKernels B] [HasCokernels B]
 
 open CategoryTheory.MorphismProperty (epimorphisms monomorphisms)
 
+/-- Two normal epimorphisms are isomorphic as comma objects exactly when their
+sink reflections are isomorphic. -/
+theorem nonempty_iso_commaSinkReflection_obj_iff {X Y : Comma F (𝟭 _)}
+    [NormalEpi X.hom] [NormalEpi Y.hom] :
+    Nonempty (adj.commaSinkReflection.obj X ≅ adj.commaSinkReflection.obj Y) ↔
+      Nonempty (X ≅ Y) := by
+  rw [commaSinkReflection_obj, commaSinkReflection_obj,
+    ← adj.commaEquivalence.fullyFaithfulFunctor.isoEquiv.nonempty_congr]
+  constructor
+  · rintro ⟨e⟩
+    exact ⟨(asIso ((cokernelKernelAdjunction F).counit.app X)).symm ≪≫
+      (cokernelFunctor F).mapIso e ≪≫ asIso ((cokernelKernelAdjunction F).counit.app Y)⟩
+  · exact Nonempty.map (kernelFunctor F).mapIso
+
 variable [IsNormalEpiCategory B] [IsNormalMonoCategory B]
 
 /-- Reflection restricts to an equivalence from epic arrows to arrows with monic transpose. -/
@@ -212,41 +226,24 @@ theorem commaReflectionEquivalence_inverse_obj_obj
     (adj.commaReflectionEquivalence.inverse.obj Y).obj = adj.commaSourceReflection.obj Y.obj :=
   Functor.congr_obj adj.commaReflectionEquivalence_inverse_comp_ι Y
 
-/-- Two epic arrows are isomorphic exactly when their reflections are. -/
-theorem nonempty_iso_commaSinkReflection_obj_iff {X Y : Comma F (𝟭 _)}
-    [hX : Epi X.hom] [hY : Epi Y.hom] :
-    Nonempty (adj.commaSinkReflection.obj X ≅ adj.commaSinkReflection.obj Y) ↔
-      Nonempty (X ≅ Y) := by
-  let P := (epimorphisms B).commaObj F (𝟭 B)
-  let Q := ((monomorphisms B).commaObj (𝟭 B) F).inverseImage adj.commaEquivalence.inverse
-  rw [← adj.commaReflectionEquivalence_functor_obj_obj ⟨X, hX⟩,
-    ← adj.commaReflectionEquivalence_functor_obj_obj ⟨Y, hY⟩]
-  let e := adj.commaReflectionEquivalence
-  exact (Q.fullyFaithfulι.isoEquiv (X := e.functor.obj ⟨X, hX⟩)
-    (Y := e.functor.obj ⟨Y, hY⟩)).nonempty_congr.symm.trans
-      (e.fullyFaithfulFunctor.isoEquiv.nonempty_congr.symm.trans
-        P.fullyFaithfulι.isoEquiv.nonempty_congr)
-
 end
 
 variable {A B : Type*} [Category* A] [Category* B] [Preadditive A] [Preadditive B]
     [HasBinaryProducts A] [HasBinaryProducts B] {G : B ⥤ A} {F : A ⥤ B}
     [F.Additive] [G.Additive] (adj : G ⊣ F)
 
-/-- Sink reflection preserves indecomposability at epimorphisms when all are normal. -/
-theorem indecomposable_commaSinkReflection_obj [HasKernels B] [IsNormalEpiCategory B]
+/-- Sink reflection preserves indecomposability at normal epimorphisms. -/
+theorem indecomposable_commaSinkReflection_obj [HasKernels B]
     {X : Comma F (𝟭 _)} (hX : Indecomposable X)
-    [Epi X.hom] : Indecomposable (adj.commaSinkReflection.obj X) := by
-  let := normalEpiOfEpi X.hom
-  exact adj.commaEquivalence.indecomposable_functor_obj (indecomposable_kernelFunctor_obj F X hX)
+    [NormalEpi X.hom] : Indecomposable (adj.commaSinkReflection.obj X) :=
+  adj.commaEquivalence.indecomposable_functor_obj (indecomposable_kernelFunctor_obj F X hX)
 
-/-- Reflection at the source preserves indecomposability when the transpose is monic. -/
-theorem indecomposable_commaSourceReflection_obj [HasCokernels B] [IsNormalMonoCategory B]
+/-- Reflection at the source preserves indecomposability at a normal monic transpose. -/
+theorem indecomposable_commaSourceReflection_obj [HasCokernels B]
     {Y : Comma G (𝟭 _)} (hY : Indecomposable Y)
-    [Mono (adj.commaEquivalence.inverse.obj Y).hom] :
-    Indecomposable (adj.commaSourceReflection.obj Y) := by
-  let := normalMonoOfMono (adj.commaEquivalence.inverse.obj Y).hom
-  exact indecomposable_cokernelFunctor_obj F _
+    [NormalMono (adj.commaEquivalence.inverse.obj Y).hom] :
+    Indecomposable (adj.commaSourceReflection.obj Y) :=
+  indecomposable_cokernelFunctor_obj F _
     (adj.commaEquivalence.symm.indecomposable_functor_obj hY)
 
 variable [HasKernels B] [HasCokernels B] [IsNormalEpiCategory B] [IsNormalMonoCategory B]
@@ -267,6 +264,7 @@ noncomputable def indecomposableCommaReflectionEquivalence :
     ⟨fun i h ↦ h.of_iso ((Q).ι.mapIso i)⟩
   refine adj.commaReflectionEquivalence.congrFullSubcategory (funext fun X ↦ propext ?_)
   have : Epi X.obj.hom := X.property
+  let := normalEpiOfEpi X.obj.hom
   -- Unfold the inverse image supplied by congrFullSubcategory. Both predicates are
   -- lambdas on the underlying objects, so evaluating them needs only beta reduction.
   change Indecomposable (adj.commaReflectionEquivalence.functor.obj X).obj ↔ Indecomposable X.obj
@@ -275,6 +273,8 @@ noncomputable def indecomposableCommaReflectionEquivalence :
   have e := (P).ι.mapIso (adj.commaReflectionEquivalence.unitIso.app X).symm
   simp only [ObjectProperty.ι_obj, Functor.comp_obj, commaReflectionEquivalence_inverse_obj_obj,
     commaReflectionEquivalence_functor_obj_obj] at e
+  let := normalMonoOfMono
+    (adj.commaEquivalence.inverse.obj (adj.commaSinkReflection.obj X.obj)).hom
   exact (adj.indecomposable_commaSourceReflection_obj h).of_iso e
 
 /-- The equivalence on indecomposables acts by sink reflection in the ambient category. -/
@@ -311,6 +311,7 @@ noncomputable def indecomposableCommaReflectionEquiv :
         adj.mono_transpose_commaSinkReflection_obj X.obj.obj⟩,
         by
           have : Epi X.obj.obj.hom := X.obj.property
+          let := normalEpiOfEpi X.obj.obj.hom
           exact adj.indecomposable_commaSinkReflection_obj X.property⟩ :=
   -- Each inclusion forgets a property proof, so the two nested lifts have
   -- precisely the displayed sink reflection as their underlying object.
@@ -324,6 +325,7 @@ noncomputable def indecomposableCommaReflectionEquiv :
         adj.epi_commaSourceReflection_obj Y.obj.obj⟩,
         by
           have : Mono (adj.commaEquivalence.inverse.obj Y.obj.obj).hom := Y.obj.property
+          let := normalMonoOfMono (adj.commaEquivalence.inverse.obj Y.obj.obj).hom
           exact adj.indecomposable_commaSourceReflection_obj Y.property⟩ := by
   rw [Equiv.symm_apply_eq]
   rw [indecomposableCommaReflectionEquiv_apply]

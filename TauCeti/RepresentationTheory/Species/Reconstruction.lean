@@ -70,16 +70,17 @@ theorem mem_branchSystem_of_not_nonneg (h : IsReflectionSequence F l)
     refine ⟨0, by simp, ?_⟩
     simp only [List.take_zero, sinkReflections_nil]
     by_contra hn
-    have := epi_of_dimensionVector_ne hX hn
+    have := hX.epi_of_dimensionVector_ne hn
     apply hout
     rw [sinkReflections_cons, sinkReflections_nil,
-      ← dimensionVector_kernelFunctor_obj_eq_sinkReflection X (rank X.left)]
+      ← X.dimensionVector_kernelFunctor_obj_eq_sinkReflection (rank X.left)]
     exact ⟨by simp, by simp⟩
   | cons rank adj _ ih =>
     by_cases hn : X.dimensionVector = (0, 1)
     · exact ⟨0, by simp, by simpa using hn⟩
-    have := epi_of_dimensionVector_ne hX hn
-    have he := dimensionVector_commaSinkReflection_obj adj X (rank _)
+    have := hX.epi_of_dimensionVector_ne hn
+    let := normalEpiOfEpi X.hom
+    have he := adj.dimensionVector_commaSinkReflection_obj X (rank _)
     rw [sinkReflections_cons, ← he] at hout
     obtain ⟨i, hi, hit⟩ := ih (adj.indecomposable_commaSinkReflection_obj hX) hout
     exact ⟨i + 1, by simpa using hi, by simpa [he] using hit⟩
@@ -100,18 +101,20 @@ theorem nonempty_iso_of_mem_branchSystem (h : IsReflectionSequence F l)
   | cons rank adj _ ih =>
     by_cases hn : X.dimensionVector = (0, 1)
     · exact nonempty_iso_of_dimensionVector_eq_sink hn (he.symm.trans hn)
-    have := epi_of_dimensionVector_ne hX hn
-    have := epi_of_dimensionVector_ne hY (he ▸ hn)
+    have := hX.epi_of_dimensionVector_ne hn
+    have := hY.epi_of_dimensionVector_ne (he ▸ hn)
+    let := normalEpiOfEpi X.hom
+    let := normalEpiOfEpi Y.hom
     apply adj.nonempty_iso_commaSinkReflection_obj_iff.mp
     cases i with
     | zero => exact (hn (by simpa using hit)).elim
     | succ i =>
       have hi' := Nat.lt_of_succ_lt_succ hi
-      have hx := dimensionVector_commaSinkReflection_obj adj X (rank _)
+      have hx := adj.dimensionVector_commaSinkReflection_obj X (rank _)
       rw [List.take_succ_cons, sinkReflections_cons, ← hx] at hit
       exact ih (adj.indecomposable_commaSinkReflection_obj hX)
         (adj.indecomposable_commaSinkReflection_obj hY)
-        (by rw [hx, dimensionVector_commaSinkReflection_obj adj Y (rank _), he])
+        (by rw [hx, adj.dimensionVector_commaSinkReflection_obj Y (rank _), he])
         i hi' hit
 
 /-- Reconstruct an indecomposable by reversing a path to the sink simple.
@@ -125,12 +128,12 @@ theorem exists_indecomposable_of_sinkReflections_take_eq (h : IsReflectionSequen
   | @single D E _ _ F _ a _ =>
     have : i = 0 := by simpa using hi
     simp only [this, List.take_zero, sinkReflections_nil] at hit
-    exact ⟨_, indecomposable_atSink F, (dimensionVector_atSink F).trans hit.symm⟩
+    exact ⟨_, F.indecomposable_atSink, (F.dimensionVector_atSink).trans hit.symm⟩
   | @cons D E _ _ F G _ _ a l rank adj _ ih =>
     cases i with
     | zero =>
       simp only [List.take_zero, sinkReflections_nil] at hit
-      exact ⟨_, indecomposable_atSink F, (dimensionVector_atSink F).trans hit.symm⟩
+      exact ⟨_, F.indecomposable_atSink, (F.dimensionVector_atSink).trans hit.symm⟩
     | succ i =>
       have hp : 0 ≤ v := by simpa using hpos 0 (Nat.zero_le _)
       simp only [List.take_succ_cons, sinkReflections_cons] at hit
@@ -141,9 +144,10 @@ theorem exists_indecomposable_of_sinkReflections_take_eq (h : IsReflectionSequen
         have hv : v = (0, -1) := sinkReflection_injective a (by rw [← he, e]; simp [sinkReflection])
         rw [hv] at hp
         exact (by decide : ¬ (0 : ℤ) ≤ -1) hp.2
-      have := mono_transpose_of_dimensionVector_ne adj hY hn
+      have := adj.mono_transpose_of_dimensionVector_ne hY hn
+      let := normalMonoOfMono (adj.commaEquivalence.inverse.obj Y).hom
       refine ⟨_, adj.indecomposable_commaSourceReflection_obj hY, ?_⟩
-      rw [dimensionVector_commaSourceReflection_obj adj Y (rank _), he]
+      rw [adj.dimensionVector_commaSourceReflection_obj Y (rank _), he]
       simp
 
 /-- All indecomposables occur in the branch system of a dimension sequence. -/
@@ -151,7 +155,7 @@ theorem dimensionVector_mem_branchSystem (h : IsReflectionSequence F l)
     (hl : IsDimensionSequence l) {X : Comma F (𝟭 _)} (hX : Indecomposable X) :
     X.dimensionVector ∈ branchSystem l :=
   h.mem_branchSystem_of_not_nonneg hX
-    (hl.not_nonneg_sinkReflections ⟨by simp, by simp⟩ (dimensionVector_ne_zero F hX))
+    (hl.not_nonneg_sinkReflections ⟨by simp, by simp⟩ (F.dimensionVector_ne_zero hX))
 
 /-- Each branch is the dimension vector of an indecomposable. -/
 theorem exists_indecomposable (h : IsReflectionSequence F l) (hl : IsDimensionSequence l)

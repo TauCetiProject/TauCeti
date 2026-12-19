@@ -51,16 +51,16 @@ theorem dimensionVector_kernelFunctor_obj (X : Comma (M.tensorFunctor h) (𝟭 _
     dimensionVector ((kernelFunctor (M.tensorFunctor h)).obj X) =
       (Module.finrank M.left M.carrier * X.dimensionVector.1 - X.dimensionVector.2,
         X.dimensionVector.1) := by
-  rw [FGModuleCat.dimensionVector_kernelFunctor_obj, finrank_tensorFunctor_obj, Nat.cast_mul,
-    dimensionVector_fst]
+  rw [(M.tensorFunctor h).dimensionVector_kernelFunctor_obj, finrank_tensorFunctor_obj,
+    Nat.cast_mul, dimensionVector_fst]
 
 /-- Cokernel reflection recovers the original dimension vector from a monic outgoing map. -/
 theorem dimensionVector_cokernelFunctor_obj (Y : Comma (𝟭 _) (M.tensorFunctor h)) [Mono Y.hom] :
     dimensionVector ((cokernelFunctor (M.tensorFunctor h)).obj Y) =
       (Y.dimensionVector.2,
         Module.finrank M.left M.carrier * Y.dimensionVector.2 - Y.dimensionVector.1) := by
-  rw [FGModuleCat.dimensionVector_cokernelFunctor_obj, finrank_tensorFunctor_obj, Nat.cast_mul,
-    dimensionVector_snd]
+  rw [(M.tensorFunctor h).dimensionVector_cokernelFunctor_obj, finrank_tensorFunctor_obj,
+    Nat.cast_mul, dimensionVector_snd]
 
 /-- On indecomposables, the formally transformed coordinate is nonnegative exactly
 when the representation survives kernel reflection as an indecomposable. -/
