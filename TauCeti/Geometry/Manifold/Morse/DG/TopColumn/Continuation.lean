@@ -56,8 +56,8 @@ one preimage under `φ`, as for the identity, then `N(x₀, x₁)` is a single p
 so a `0`-chain on it with unit coefficients is a unit multiple of that point
 (`dgMorseMaxComponent_homologyMap_dgMorseComplexContinuationHom_eq_zero_iff_of_existsUnique`).
 For a general `φ` the element need not be a unit: for fundamental chains its augmentation counts,
-with signs, the configurations from `x₀` to `x₁`, which for a transverse `φ` is the degree of `φ`;
-this remark is not formalized here.
+with signs, the configurations from `x₀` to `x₁`, which for a transverse `φ` is the degree of `φ`.
+Modulo two this is `TauCeti.Geometry.Manifold.Morse.DG.TopColumn.Degree`.
 
 If `M` has smaller dimension than `M'`, every critical point of `f₀` has index less than the index
 `n'` of the maximum of `f₁`, and the continuation map kills the component at the maximum

@@ -8,6 +8,8 @@ module
 public import TauCeti.AlgebraicGeometry.Curves.NodalGluing.ContractedMarks
 public import TauCeti.Geometry.Manifold.Instances.ComplexProjectiveSpace.Line.SphereModuli
 public import TauCeti.Geometry.Manifold.Instances.ComplexProjectiveSpace.Line.ThreePointed
+import TauCeti.Geometry.Manifold.Projectivization.MarkedLine.Embedding
+import TauCeti.Topology.Constructions.Pi
 import TauCeti.Topology.Perfect
 
 /-!
@@ -46,6 +48,14 @@ the line class gives a point of it: the plane of its line, with the images of it
   This stratum is dense: the incidence correspondence is the closure of the space of
   three-pointed lines (`TauCeti.ComplexProjectiveSpace.closure_range_markedLinePoint`), since
   three points of a line can be moved apart along it.
+* **The stratum is an open subspace.** The map from the space of three-pointed lines is a
+  topological embedding (`TauCeti.ComplexProjectiveSpace.isEmbedding_markedLinePoint`), because
+  a marked line depends continuously on its marked points
+  (`TauCeti.isEmbedding_domRestrict_markedLineEval`), and its image, cut out by the open condition
+  that the three points are distinct, is open. So it is an open embedding into the incidence
+  correspondence (`TauCeti.ComplexProjectiveSpace.isOpenEmbedding_codRestrict_markedLinePoint`):
+  on the stratum the topology of the compact incidence correspondence is that of the open subset
+  `TauCeti.markedLineSpace ℂ (n + 1)` of `ℂℙ²ⁿ⁺³`, a complex manifold of dimension `2n + 3`.
 * **The evaluation fibre.** Let `H = ℙ(ker φ)` be a hyperplane and `p ≠ q` two points off `H`.
   The points of the incidence correspondence whose three points lie in `H`, at `p` and at `q` are
   the images of the three-pointed lines which the evaluation sends into `H × {p} × {q}`
@@ -54,7 +64,8 @@ the line class gives a point of it: the plane of its line, with the images of it
   (`TauCeti.ComplexProjectiveSpace.existsUnique_mem_pointedLineIncidence`). So the evaluation of
   the compact space meets `H × {p} × {q}` only at the marked line, a three-pointed line, where it is
   transverse with sign `+1` (`TauCeti.range_mfderiv_markedLineEval_sup_eq_top`,
-  `TauCeti.map_orientationAt_complexManifoldOrientation_markedLineEvalNormalEquiv`).
+  `TauCeti.map_orientationAt_complexManifoldOrientation_markedLineEvalNormalEquiv`). Since the
+  stratum is open, these are statements about a neighbourhood of that point in the compact space.
 
 The incidence correspondence is a compactification of the space of three-pointed lines, but a
 different one from the moduli space of three-pointed stable maps of degree one. Sending a stable
@@ -64,7 +75,7 @@ form a family parametrized by the moduli space of stable four-pointed genus-zero
 projective line, all sent to the point `(W, (x, x, x))`. The stable map space is the blow-up of
 the incidence correspondence along the locus of these points. The smooth structure of the whole
 incidence correspondence, a bundle of products of projective lines over the Grassmannian, and its
-orientation are not treated here.
+orientation are not treated here; only that of its open stratum of three-pointed lines is.
 
 ## Main definitions
 
@@ -86,6 +97,9 @@ orientation are not treated here.
   `TauCeti.ComplexProjectiveSpace.markedLinePoint_injective`: the map from the space of
   three-pointed lines is a continuous injection.
 * `TauCeti.ComplexProjectiveSpace.closure_range_markedLinePoint`: its image is dense.
+* `TauCeti.ComplexProjectiveSpace.isEmbedding_markedLinePoint`,
+  `TauCeti.ComplexProjectiveSpace.isOpenEmbedding_codRestrict_markedLinePoint`: it is a topological
+  embedding, and an open embedding into the incidence correspondence.
 * `TauCeti.ComplexProjectiveSpace.existsUnique_mem_pointedLineIncidence`: the evaluation meets
   `H × {p} × {q}` in one point.
 
@@ -504,6 +518,48 @@ theorem existsUnique_mem_pointedLineIncidence {φ : Module.Dual ℂ (Fin (n + 2)
       hset.ge (mem_image_of_mem markedLinePoint (x := ⟨_, hx₀⟩) hev₀)
   · obtain ⟨x, hx, rfl⟩ := hset.le hy
     exact congrArg markedLinePoint (Subtype.ext (mem_singleton_iff.1 (hS.le ⟨x.property, hx⟩)))
+
+/-- **A three-pointed line depends continuously on its point of the incidence correspondence**:
+the map `TauCeti.ComplexProjectiveSpace.markedLinePoint` from the space of three-pointed lines is
+a topological embedding. Its three points, read in `ℙ ℂ (Fin (n + 2) → ℂ)`, are the evaluation at
+the marked points, which is an embedding (`TauCeti.isEmbedding_domRestrict_markedLineEval`). -/
+theorem isEmbedding_markedLinePoint : IsEmbedding (markedLinePoint (n := n)) := by
+  set e := homeomorphProjectivization (n + 1)
+  set g : finiteGrassmannian ℂ 2 (n + 2) × (Fin 3 → ComplexProjectiveSpace (n + 1)) →
+      ℙ ℂ (Fin (n + 2) → ℂ) × ℙ ℂ (Fin (n + 2) → ℂ) × ℙ ℂ (Fin (n + 2) → ℂ) :=
+    fun y ↦ (e (y.2 0), e (y.2 1), e (y.2 2))
+  have hg : Continuous g := by
+    have h (i : Fin 3) : Continuous fun y : finiteGrassmannian ℂ 2 (n + 2) ×
+        (Fin 3 → ComplexProjectiveSpace (n + 1)) ↦ e (y.2 i) :=
+      e.continuous.comp ((continuous_apply i).comp continuous_snd)
+    exact (h 0).prodMk ((h 1).prodMk (h 2))
+  have hgf : g ∘ markedLinePoint =
+      (markedLineSpace ℂ (n + 1)).domRestrict (markedLineEval ℂ (n + 1)) := by
+    funext x
+    simp [g, e]
+  refine ⟨IsInducing.of_comp continuous_markedLinePoint hg ?_, markedLinePoint_injective⟩
+  rw [hgf]
+  exact isEmbedding_domRestrict_markedLineEval.isInducing
+
+/-- **The three-pointed lines are an open subspace of the incidence correspondence.** The map from
+the space of three-pointed lines into the incidence correspondence is an open embedding: it is a
+homeomorphism onto the open subset of points whose three points are pairwise distinct
+(`TauCeti.ComplexProjectiveSpace.range_markedLinePoint`). So near such a point, in particular near
+the one point that the evaluation sends to `H × {p} × {q}`
+(`TauCeti.ComplexProjectiveSpace.existsUnique_mem_pointedLineIncidence`), the compact incidence
+correspondence is the open subset `TauCeti.markedLineSpace ℂ (n + 1)` of a complex projective
+space, on which the evaluation is `TauCeti.markedLineEval`. -/
+theorem isOpenEmbedding_codRestrict_markedLinePoint :
+    IsOpenEmbedding (codRestrict markedLinePoint (pointedLineIncidence n (Fin 3))
+      markedLinePoint_mem_pointedLineIncidence) := by
+  refine ⟨isEmbedding_markedLinePoint.codRestrict _ _, ?_⟩
+  -- In the incidence correspondence, the condition is that the three points are distinct.
+  have h : Subtype.val ⁻¹' {y | y ∈ pointedLineIncidence n (Fin 3) ∧ Injective y.2} =
+      (fun y : pointedLineIncidence n (Fin 3) ↦ y.val.2) ⁻¹' {t | Injective t} := by
+    ext y
+    exact and_iff_right y.property
+  rw [range_codRestrict, range_markedLinePoint, h]
+  exact TauCeti.isOpen_setOf_injective.preimage (continuous_snd.comp continuous_subtypeVal)
 
 end MarkedLine
 

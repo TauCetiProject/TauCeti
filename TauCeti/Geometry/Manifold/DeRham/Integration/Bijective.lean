@@ -47,6 +47,8 @@ Preconnectedness cannot be dropped from injectivity: on a disjoint union of two 
   connected manifold.
 * `TauCeti.finrank_deRhamCohomology_top`: the top de Rham cohomology `H^n_dR(M)` is
   one-dimensional on a compact connected manifold.
+* `TauCeti.finiteDimensional_deRhamCohomology_top`: the top de Rham cohomology `H^n_dR(M)` is
+  finite-dimensional on a compact connected manifold.
 * `TauCeti.mem_exactCompactlySupportedForms_iff_integralTopForm_eq_zero`: on a preconnected
   manifold, including the empty manifold, a compactly supported top form has a compactly
   supported primitive exactly when its integral vanishes.
@@ -158,6 +160,14 @@ theorem finrank_deRhamCohomology_top [CompactSpace M] [ConnectedSpace M]
   (LinearEquiv.ofBijective _
     (compactlySupportedDeRhamCohomology.toDeRhamCohomology_bijective (I := I) (M := M) n)
     ).finrank_eq.symm.trans (finrank_compactlySupportedDeRhamCohomology_top o)
+
+/-- On a compact connected oriented boundaryless Hausdorff finite-dimensional smooth manifold of
+dimension `n`, the top de Rham cohomology `H^n_dR(M)` is finite-dimensional, being a line
+(`TauCeti.finrank_deRhamCohomology_top`). -/
+theorem finiteDimensional_deRhamCohomology_top [CompactSpace M] [ConnectedSpace M]
+    (o : Manifold.Orientation I M (Fin n)) :
+    FiniteDimensional ℝ (deRhamCohomology I M n) :=
+  Module.finite_of_finrank_eq_succ (finrank_deRhamCohomology_top o)
 
 /-- **The compactly supported Poincaré lemma in top degree, on a preconnected manifold.** On a
 preconnected, oriented, boundaryless, Hausdorff, σ-compact finite-dimensional smooth manifold of
