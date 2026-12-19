@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.Symplectic.Similitude.Antidiagonal
+public import TauCeti.LinearAlgebra.RootSystem.Weyl.DotAction
 public import TauCeti.NumberTheory.HigherColeman.SiegelThreefold
 public import TauCeti.NumberTheory.HigherColeman.Slope
 import TauCeti.NumberTheory.HigherColeman.BundleWeight
@@ -101,6 +102,8 @@ unless `p² = 1`.
   `TauCeti.SiegelThreefold.forall_add_three_lt_siegelSlope_iff`: the strict slope conditions from
   the bounds `A_w`, and `TauCeti.SiegelThreefold.forall_lt_or_lt_siegelSlope_iff`: the condition
   from the bounds `a_w` and `a_w + w⁻¹ 2ρ_nc`.
+* `TauCeti.SiegelThreefold.siegelSlope_shortReflection_smul_dotAction_shortReflection`: the value
+  `-m - k₁ - k₂` on `t₂` of the bound `a_1(s₀ · κ)` at the dot translate `s₀ · κ`.
 * `TauCeti.SiegelThreefold.mem_plusSmallSlopeRegion_of_siegelSlope_lt` and
   `TauCeti.SiegelThreefold.mem_plusStronglySmallSlopeRegion_of_siegelSlope_lt`: the `t₂`-slope
   tests for the small-slope regions.
@@ -498,6 +501,16 @@ theorem siegelSlope_inv_kostantRep_smul_twoParabolicWeylVector (r : Fin 4) :
   rw [inv_kostantRep_smul_twoParabolicWeylVector, siegelSlope_tmul, one_mul]
   congr 1
   fin_cases r <;> simp
+
+/-- **The threshold `a_1(s₀ · κ)` on `t₂`**: for `κ = (m, (k₁, k₂))`, the weight `s₀ (s₀ · κ)`,
+the algebraic bound at the dot translate `s₀ · κ` on the stratum of length `0`, takes the value
+`-m - k₁ - k₂` on `t₂`, the same as `κ`: it differs from `κ` by the root `e₁ - e₂` of the Siegel
+Levi, which pairs trivially with `t₂`. -/
+theorem siegelSlope_shortReflection_smul_dotAction_shortReflection (m k₁ k₂ : ℤ) :
+    siegelSlope (shortReflection • dotAction rootPairing base shortReflection
+        ((1 : ℚ) ⊗ₜ[ℤ] toGspCharacterLattice 2 (m, ![k₁, k₂]))) = (-m - k₁ - k₂ : ℤ) := by
+  rw [dotAction_def, smul_sub, smul_smul, shortReflection_mul_self]
+  simp [weylVector_base, shortReflection_smul_tmul]
 
 /-- **The slope condition from the bounds `a_w` and `a_w + w⁻¹ 2ρ_nc`**: for `κ = (m, (k₁, k₂))`
 with `k₁ + 1 ≥ k₂ > 2`, a `t₂`-slope `s` lies strictly below the value on `t₂` of one of `a_w`
