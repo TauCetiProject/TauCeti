@@ -84,9 +84,9 @@ variable {E : Type*} [TopologicalSpace E] {g : E → Circle} {s : Set E}
 is continuous on `s`. -/
 theorem continuousOn_rotation_comp (hg : ContinuousOn (fun p ↦ (g p : ℂ)) s) :
     ContinuousOn (fun p ↦ ((rotation (g p)).toContinuousLinearEquiv : ℂ →L[ℝ] ℂ)) s :=
-  -- `rotation (g p) z` and `ContinuousLinearMap.mul ℝ ℂ (g p) z` are both `g p * z` by definition.
+  -- `rotation (g p) z` and `ContinuousLinearMap.mul ℝ ℂ (g p) z` both simplify to `g p * z`.
   ((ContinuousLinearMap.mul ℝ ℂ).continuous.comp_continuousOn hg).congr fun _ _ ↦
-    ContinuousLinearMap.ext fun _ ↦ rfl
+    ContinuousLinearMap.ext fun _ ↦ by simp
 
 /-- The **normal rotation** of the tube `s ×ˢ ball 0 ε` by a field `g` of unit complex numbers,
 continuous on the open set `s`: the open partial homeomorphism `(p, w) ↦ (p, g(p) w)` of the tube
@@ -102,8 +102,9 @@ def normalRotation (g : E → Circle) (hs : IsOpen s) (hg : ContinuousOn (fun p 
   OpenPartialHomeomorph.IsImage.restr
     (e := FiberwiseLinear.openPartialHomeomorph (fun p ↦ (rotation (g p)).toContinuousLinearEquiv)
       hs (continuousOn_rotation_comp hg)
-      -- The inverse of `rotation (g p)` is `rotation (g p)⁻¹` by definition.
-      ((continuousOn_rotation_comp hgi).congr fun _ _ ↦ ContinuousLinearMap.ext fun _ ↦ rfl))
+      ((continuousOn_rotation_comp hgi).congr fun _ _ ↦ by
+        simp only [Pi.inv_apply, ← rotation_symm,
+          LinearIsometryEquiv.toContinuousLinearEquiv_symm]))
     (s := univ ×ˢ ball 0 ε) (t := univ ×ˢ ball 0 ε)
     -- The rotation preserves the tube because `|g(p)| = 1`.
     (fun q _ ↦ by simp [FiberwiseLinear.openPartialHomeomorph])
@@ -112,13 +113,16 @@ def normalRotation (g : E → Circle) (hs : IsOpen s) (hg : ContinuousOn (fun p 
 variable (hs : IsOpen s) (hg : ContinuousOn (fun p ↦ (g p : ℂ)) s) (ε : ℝ)
 
 @[simp]
-theorem normalRotation_apply (q : E × ℂ) : normalRotation g hs hg ε q = (q.1, g q.1 * q.2) :=
-  (rfl)
+theorem normalRotation_apply (q : E × ℂ) : normalRotation g hs hg ε q = (q.1, g q.1 * q.2) := by
+  simp [normalRotation, FiberwiseLinear.openPartialHomeomorph, rotation_apply]
 
 @[simp]
 theorem normalRotation_symm_apply (q : E × ℂ) :
-    (normalRotation g hs hg ε).symm q = (q.1, ↑(g q.1)⁻¹ * q.2) :=
-  (rfl)
+    (normalRotation g hs hg ε).symm q = (q.1, ↑(g q.1)⁻¹ * q.2) := by
+  simp only [normalRotation, FiberwiseLinear.openPartialHomeomorph,
+    OpenPartialHomeomorph.IsImage.restr_symm_apply, OpenPartialHomeomorph.coe_mk_symm,
+    PartialEquiv.coe_symm_mk, LinearIsometryEquiv.coe_symm_toContinuousLinearEquiv]
+  rw [rotation_symm, rotation_apply, Circle.coe_inv]
 
 @[simp]
 theorem normalRotation_source : (normalRotation g hs hg ε).source = s ×ˢ ball 0 ε := by
@@ -154,7 +158,7 @@ theorem normalRotation_symm :
       normalRotation g⁻¹ hs
         (by simp only [Pi.inv_apply, Circle.coe_inv]; exact hg.inv₀ fun p _ ↦ Circle.coe_ne_zero _)
         ε :=
-  OpenPartialHomeomorph.ext _ _ (fun q ↦ by simp) (fun q ↦ by simp) rfl
+  OpenPartialHomeomorph.ext _ _ (fun q ↦ by simp) (fun q ↦ by simp) (by simp)
 
 theorem normalRotation_trans_apply (q : E × ℂ) :
     (normalRotation g hs hg ε).trans e q = e (q.1, g q.1 * q.2) :=
@@ -280,11 +284,12 @@ theorem cauchyRiemann_comp_mul_left {u : ℂ → F} {A : F →L[ℝ] F} {c w : �
     (hA : ∀ v, A (A v) = -v) (hCR : fderiv ℝ u (c * w) 1 + A (fderiv ℝ u (c * w) I) = 0) :
     fderiv ℝ (fun z ↦ u (c * z)) w 1 + A (fderiv ℝ (fun z ↦ u (c * z)) w I) = 0 := by
   -- The derivative of `u` at `c w` commutes with `i` and `A`.
-  have hD := ((fderiv ℝ u (c * w) : ℂ →ₗ[ℝ] F).forall_apply_I_mul_eq_iff hA).2 hCR (c * 1)
+  have hD := ((fderiv ℝ u (c * w) : ℂ →ₗ[ℝ] F).forall_apply_I_mul_eq_iff hA).2 hCR c
   simp only [ContinuousLinearMap.coe_coe] at hD
+  -- The derivative of `z ↦ u (c z)` at `w` is `ζ ↦ Du(c w) (c ζ)`.
   have h := fderiv_comp_smul_apply (𝕜 := ℝ) u c w
   simp only [smul_eq_mul] at h
-  rw [h, h, mul_comm c I, ← mul_one (I * c), mul_assoc, hD, hA, add_neg_cancel]
+  rw [h, h, mul_one, mul_comm c I, hD, hA, add_neg_cancel]
 
 variable {E : Type*} [TopologicalSpace E] {g : E → Circle} {s : Set E} (hs : IsOpen s)
   (hg : ContinuousOn (fun p ↦ (g p : ℂ)) s) {ε : ℝ} {e : OpenPartialHomeomorph (E × ℂ) F}
