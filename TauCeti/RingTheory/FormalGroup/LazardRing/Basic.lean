@@ -13,6 +13,7 @@ public import TauCeti.RingTheory.FormalGroup.BaseChange
 public import TauCeti.RingTheory.FormalGroup.Rescale.Basic
 public import TauCeti.RingTheory.GradedAlgebra.Homogeneous.Quotient
 public import TauCeti.RingTheory.MvPolynomial.WeightedHomogeneous
+import TauCeti.Algebra.GradedMonoid
 import TauCeti.RingTheory.FormalGroup.Basic
 
 /-!
@@ -431,9 +432,7 @@ theorem lift_mem_iff {ι : Type*} [AddMonoid ι] {𝒜 : ι → σ} [SetLike.Gra
     exact h (coeff_formalGroup_mem_grading d)
   · obtain ⟨p, hp, rfl⟩ := mem_grading_iff.1 hx
     -- Pull the grading back along `e`, so that it is indexed by the commutative monoid `ℕ`.
-    have : SetLike.GradedMonoid (𝒜 ∘ e) :=
-      { one_mem := by simpa using SetLike.GradedOne.one_mem (A := 𝒜)
-        mul_mem := fun _ _ _ _ ha hb ↦ by simpa using SetLike.GradedMul.mul_mem (A := 𝒜) ha hb }
+    have := SetLike.GradedMonoid.comp 𝒜 e
     rw [← RingHom.comp_apply]
     apply (MvPolynomial.WeightedHomogeneousSubmodule.map_mem_iff degree (𝒜 ∘ e) (.id ℕ)
       ((lift F).comp mk)).mpr ?_ hp
