@@ -31,9 +31,20 @@ Brown's comparison of spectral sequences intertwines the two actions:
   (`TauCeti.brownModelFibrationSerreSpectralSequenceIso_hom_naturality`).
 
 So the action of a map over `B` on the Serre spectral sequence, on every page from the first one
-on, is read off from its action on the DG local systems of fibre chains. On the second page this
-is the step towards identifying the action of `h` with the change of coefficients
-`H_n(C; H_q(F)) → H_n(C; H_q(F''))` in every row `q`, which for the row `q = 0` is
+on, is read off from its action on the DG local systems of fibre chains. On the second page:
+
+* the identifications `TauCeti.brownModelSerreSecondPageXIso` of the second pages with the homology
+  of the classical complexes of Brown's cocycle on the cohomology of the fibre chains carry the
+  action of `h` to the map that applies `H_q(F'_b) → H_q(F''_b)`, induced by `h`, to every value of
+  a family (`TauCeti.brownModelSerreSecondPageXIso_hom_naturality`).
+
+Together with the naturality of the identification of the homology of these classical complexes
+with cellular homology with local coefficients
+(`TauCeti.brownModelTwistedCellularHomologyIso_hom_naturality`), this identifies the action of `h`
+on `E²_{n,q}`, read through Brown's model, with the change of coefficients
+`H_n(C; H_q(F)) → H_n(C; H_q(F''))` along any morphism of local systems which is, at `b`, the map of
+fibre homology induced by `h`. For the row `q = 0` of the Serre spectral sequence of a Serre
+fibration on singular chains, the corresponding statement is
 `TauCeti.TopCat.serreSpectralSequenceSecondPageXRowZeroIsoTwistedHomology_hom_naturality`.
 
 ## References
@@ -149,6 +160,47 @@ theorem brownModelFibrationSerreSpectralSequenceIso_hom_naturality {p : C(E, B)}
     brownModelFibrationSerreSpectralSequenceIso_hom_comp,
     ← filteredSpaceCubicalSpectralSequenceIso_hom_naturality,
     BrownModel.serreSpectralSequenceMap_comp_cubicalSerreSpectralSequenceMapOver_assoc]
+
+open RowFiniteTwistingCocycle in
+/-- **The second page through Brown's model is natural in maps over `B`.** Let `h : E → E''` be a
+map over `B`, from `p` to `p''`. The identifications `TauCeti.brownModelSerreSecondPageXIso` of the
+second pages of the Serre spectral sequences on cubical chains of the Moore-path replacements of `p`
+and `p''` with the homology of the classical complexes of Brown's cocycle on the cohomology of the
+fibre chains `C_*(F'_b)` and `C_*(F''_b)` carry the morphism induced by the map
+`TauCeti.MooreReplacement.mapOver h hh` of the replacements to the map induced on homology by
+`TauCeti.RowFiniteTwistingCocycle.indexCohomologyComplexMap`, which applies the map
+`H_q(F'_b) → H_q(F''_b)` induced by the map of DG local systems `TauCeti.fibrationLocalSystemMap` to
+every value of a family. -/
+@[reassoc]
+theorem brownModelSerreSecondPageXIso_hom_naturality {p : C(E, B)} {p'' : C(E'', B)}
+    (h : C(E, E'')) (hh : p''.comp h = p) (i j : ℤ) :
+    ((TopCat.cubicalSerreSpectralSequenceMapOver C R (p := TopCat.ofHom (endpoint p))
+          (p' := TopCat.ofHom (endpoint p'')) (f := TopCat.ofHom (mapOver h hh))
+          (TopCat.hom_ext (endpoint_comp_mapOver h hh))).hom 3).f (i, j) ≫
+        (brownModelSerreSecondPageXIso (H := H) (R := R) τ hC p'' i j).hom =
+      (brownModelSerreSecondPageXIso (H := H) (R := R) τ hC p i j).hom ≫
+        HomologicalComplex.homologyMap ((brownModel H R τ hC).cocycle.indexCohomologyComplexMap _ _
+          (fun _ _ hle ↦ (brownModel H R τ hC).cocycle_m_eq_zero_of_le hle) (i + 2 * j + 1)
+          (fibrationLocalSystemMap R h hh)) (j + 1) := by
+  -- Brown's isomorphisms of spectral sequences, read backwards, intertwine the two morphisms.
+  have key : TopCat.cubicalSerreSpectralSequenceMapOver C R (p := TopCat.ofHom (endpoint p))
+        (p' := TopCat.ofHom (endpoint p'')) (f := TopCat.ofHom (mapOver h hh))
+        (TopCat.hom_ext (endpoint_comp_mapOver h hh)) ≫
+        (brownModelSerreSpectralSequenceIso (H := H) (R := R) τ hC p'').inv =
+      (brownModelSerreSpectralSequenceIso (H := H) (R := R) τ hC p).inv ≫
+        (brownModel H R τ hC).cocycle.indexSpectralSequenceCoefficientMap _ _
+          (fun _ _ hle ↦ (brownModel H R τ hC).cocycle_m_eq_zero_of_le hle)
+          (fibrationLocalSystemMap R h hh) := by
+    rw [Iso.comp_inv_eq, Category.assoc, Iso.eq_inv_comp, brownModelSerreSpectralSequenceIso_hom,
+      brownModelSerreSpectralSequenceIso_hom]
+    exact BrownModel.serreSpectralSequenceMap_comp_cubicalSerreSpectralSequenceMapOver _ _ _ h hh
+  have key' := congrArg (fun φ ↦ (φ.hom 3).f (i, j)) key
+  simp only [SpectralSequence.comp_hom, HomologicalComplex.comp_f] at key'
+  rw [brownModelSerreSecondPageXIso_eq, brownModelSerreSecondPageXIso_eq]
+  simp only [Iso.trans_hom, Functor.mapIso_hom, Iso.symm_hom, Functor.comp_map,
+    SpectralSequence.pageFunctor_map, HomologicalComplex.eval_map, Category.assoc]
+  rw [reassoc_of% key',
+    indexSpectralSequenceCoefficientMap_hom_three_f_comp_secondPageXIsoCohomology_hom]
 
 end Brown
 
