@@ -7,7 +7,14 @@ module
 
 public import TauCeti.Analysis.PDE.SeibergWitten.NormalModel.MovingVortex
 public import TauCeti.Analysis.PDE.SeibergWitten.NormalModel.Residual
+import TauCeti.Analysis.Calculus.ContDiff.Bounds
+import TauCeti.Analysis.Calculus.ContDiff.CoordinateDecay
+import TauCeti.Analysis.Calculus.FDeriv.Prod
+import TauCeti.Analysis.Calculus.IteratedFDeriv.Basic
+import TauCeti.Analysis.Calculus.IteratedFDeriv.CompLinear
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Postcomposition
+import TauCeti.Analysis.PDE.SeibergWitten.NormalModel.VolumeFactor
+import TauCeti.Analysis.PDE.Vortex.Divisor.Velocity.Decay
 import TauCeti.Analysis.PDE.Vortex.FramedGauge.GaugeLaplacian
 
 /-!
@@ -88,6 +95,24 @@ are `C^(s-1)`, and only the square-integrability of their derivatives remains to
 (`TauCeti.SeibergWitten.`
 `sqrt_rescaledTargetNormSq_flatPhysicalSection_gaugeVelocityCorrection_le_of_contDiff`).
 
+**Square-integrability.** The slow defect `K` is linear in `∂_s σ + i ∂_t σ` and the correction `Η`
+is linear in `Dσ`, so both vanish where these do. Over a compact part of the base the divisor
+coordinates and directions stay in a bounded window, where the kernel fields and the gauge velocity
+decay like `exp (-|z| / 4)` with all their joint derivatives
+(`TauCeti.Vortex.exists_norm_iteratedFDeriv_uncurry_normalizedVortexKernelEquiv_symm_le_mul_exp`,
+`TauCeti.Vortex.exists_norm_iteratedFDeriv_uncurry_gaugeVelocity_le_mul_exp`). By the Faà di Bruno
+bound the same holds for `K` and `N` over that part of the base, and such fields are in `L²`
+(`TauCeti.SeibergWitten.memLp_two_of_norm_le_mul_exp_normalCoord`). So the derivatives of `K`
+through order `s` are square-integrable when `σ` is holomorphic outside a compact set
+(`TauCeti.SeibergWitten.`
+`memLp_iteratedFDeriv_normalizedVortexKernelEquiv_symm_of_hasCompactSupport`),
+those of `N` through order `s - 1` when `σ` is constant outside a compact set
+(`TauCeti.SeibergWitten.`
+`memLp_iteratedFDeriv_normalBaseCoupling_gaugeVelocityCorrection_of_hasCompactSupport`), and in the
+latter case the bound on the residual holds with no further hypothesis
+(`TauCeti.SeibergWitten.`
+`sqrt_rescaledTargetNormSq_flatPhysicalSection_gaugeVelocityCorrection_le_of_hasCompactSupport`).
+
 The statements are in a flat chart; the curvature of the normal tube, the background connection
 and the cutoffs are not treated here. In particular a global `O(h³)` bound is not stated: over the
 whole flat base, holomorphy of `σ` everywhere and square-integrability of `N` together force `σ` to
@@ -110,6 +135,15 @@ be constant, so the order `h³` along a holomorphic divisor is a statement for t
 * `TauCeti.SeibergWitten.`
   `sqrt_rescaledTargetNormSq_flatPhysicalSection_gaugeVelocityCorrection_le_of_contDiff`: the same
   bound for a `C^(s+1)` divisor, with the regularity of `Η`, `K` and `N` derived.
+* `TauCeti.SeibergWitten.`
+  `memLp_iteratedFDeriv_normalizedVortexKernelEquiv_symm_of_hasCompactSupport` and
+  `TauCeti.SeibergWitten.`
+  `memLp_iteratedFDeriv_normalBaseCoupling_gaugeVelocityCorrection_of_hasCompactSupport`: the
+  square-integrability of `K` and `N` for a divisor holomorphic, respectively constant, outside a
+  compact set.
+* `TauCeti.SeibergWitten.`
+  `sqrt_rescaledTargetNormSq_flatPhysicalSection_gaugeVelocityCorrection_le_of_hasCompactSupport`:
+  the bound for a `C^(s+1)` divisor constant outside a compact set, with no further hypothesis.
 
 ## References
 
@@ -300,6 +334,244 @@ theorem flatPhysicalSection_one_normalizedVortex_correction
     rw [flatDirac_familyNormalModel_normalizedVortex_eq hQ h₀ h₂ hu₀ hm hσ hΗ hΗσ]
 
 end UnitScale
+
+/-! ### Square-integrability for a divisor holomorphic outside a compact set -/
+
+section CompactSupport
+
+open scoped ContDiff
+
+/-- The coupling `D ↦ normalBaseCoupling (D ∘ inl)` of a derivative on `ℂ × ℂ` through its base
+directions. -/
+private def baseSliceCoupling :
+    (ℂ × ℂ →L[ℝ] EuclideanSpace ℝ (Fin 4)) →L[ℝ] EuclideanSpace ℝ (Fin 4) :=
+  (LinearMap.toContinuousLinearMap normalBaseCoupling).comp
+    ((ContinuousLinearMap.compL ℝ ℂ (ℂ × ℂ) (EuclideanSpace ℝ (Fin 4))).flip
+      (ContinuousLinearMap.inl ℝ ℂ ℂ))
+
+private theorem baseSliceCoupling_apply (D : ℂ × ℂ →L[ℝ] EuclideanSpace ℝ (Fin 4)) :
+    baseSliceCoupling D = normalBaseCoupling (D.comp (ContinuousLinearMap.inl ℝ ℂ ℂ)) :=
+  rfl
+
+/-- The normal base coupling of the base derivative of a differentiable paired family `Η`, read at
+the coordinates of `y`, is the base-slice coupling of the joint derivative of `Η` there. -/
+private theorem normalBaseCoupling_fderiv_slice_eq {Η : ℂ × ℂ → EuclideanSpace ℝ (Fin 4)}
+    (hΗ : Differentiable ℝ Η) :
+    (fun y ↦ normalBaseCoupling (fderiv ℝ (fun w ↦ Η (w, normalCoord e y)) (baseCoord e y))) =
+      fun y ↦ baseSliceCoupling (fderiv ℝ Η ((baseCoord e).prod (normalCoord e) y)) := by
+  funext y
+  rw [(hΗ (baseCoord e y, normalCoord e y)).hasFDerivAt_slice_fst.fderiv, baseSliceCoupling_apply,
+    ContinuousLinearMap.prod_apply]
+
+variable {m : ℕ} {σ : ℂ → Fin m → ℂ} [Fact (finrank ℝ V = 4)] [MeasurableSpace V] [BorelSpace V]
+
+/-- **The slow defect is square-integrable when the divisor is holomorphic outside a compact
+set.** Let `m ≥ 1` and let `σ : ℂ → ℂᵐ` be `C^(s+1)` with `∂_s σ + i ∂_t σ` compactly supported.
+Then every derivative of order `j ≤ s` of the slow defect `K = E⁻¹ (∂_s σ + i ∂_t σ)`, read at the
+coordinates `(w, z)`, is square-integrable on `V`. Indeed `K` vanishes wherever
+`∂_s σ + i ∂_t σ = 0`, and over the compact support of `∂_s σ + i ∂_t σ` the divisor coordinates and
+directions stay in a bounded window, where the kernel fields decay like `exp (-|z| / 4)` with all
+their joint derivatives
+(`TauCeti.Vortex.exists_norm_iteratedFDeriv_uncurry_normalizedVortexKernelEquiv_symm_le_mul_exp`).
+This is the hypothesis on `K` of
+`sqrt_rescaledTargetNormSq_flatPhysicalSection_gaugeVelocityCorrection_le_of_contDiff`. -/
+theorem memLp_iteratedFDeriv_normalizedVortexKernelEquiv_symm_of_hasCompactSupport (hm : 0 < m)
+    {s : ℕ} (hσ : ContDiff ℝ (s + 1) σ)
+    (hσc : HasCompactSupport fun w ↦ fderiv ℝ σ w 1 + I • fderiv ℝ σ w I) {j : ℕ} (hj : j ≤ s) :
+    MeasureTheory.MemLp (iteratedFDeriv ℝ j fun y ↦
+      ((Vortex.normalizedVortexKernelEquiv hm (σ (baseCoord e y))).symm
+        (fderiv ℝ σ (baseCoord e y) 1 + I • fderiv ℝ σ (baseCoord e y) I) :
+          ℂ → EuclideanSpace ℝ (Fin 4)) (normalCoord e y)) 2 := by
+  set δ : ℂ → Fin m → ℂ := fun w ↦ fderiv ℝ σ w 1 + I • fderiv ℝ σ w I
+  have hdσ : ContDiff ℝ s (fderiv ℝ σ) := hσ.fderiv_right le_rfl
+  -- The divisor coordinates and the slow defect, `P w = (σ w, ∂_s σ w + i ∂_t σ w)`.
+  set P : ℂ → (Fin m → ℂ) × (Fin m → ℂ) := fun w ↦ (σ w, δ w)
+  have hP : ContDiff ℝ s P := (hσ.of_le (by exact_mod_cast le_self_add)).prodMk
+    ((hdσ.clm_apply contDiff_const).add ((hdσ.clm_apply contDiff_const).const_smul I))
+  -- The kernel fields as a function of `((c, v), z)`.
+  set g : ((Fin m → ℂ) × (Fin m → ℂ)) × ℂ → EuclideanSpace ℝ (Fin 4) := fun w ↦
+    ((Vortex.normalizedVortexKernelEquiv hm w.1.1).symm w.1.2 : ℂ → EuclideanSpace ℝ (Fin 4)) w.2
+  have hg : ContDiff ℝ ∞ g := (Vortex.contDiff_normalizedVortexKernelEquiv_symm_uncurry hm).comp
+    (contDiff_fst.fst.prodMk (contDiff_fst.snd.prodMk contDiff_snd))
+  have hgc : ContDiff ℝ s fun y ↦ g (P (baseCoord e y), normalCoord e y) :=
+    (hg.of_le (by exact_mod_cast le_top)).comp
+      ((hP.comp (baseCoord e).contDiff).prodMk (normalCoord e).contDiff)
+  obtain ⟨K, hK⟩ := hg.exists_forall_norm_iteratedFDeriv_comp_le_mul_exp (fun r i ↦
+      Vortex.exists_norm_iteratedFDeriv_uncurry_normalizedVortexKernelEquiv_symm_le_mul_exp hm r i
+        (κ := 1 / 4) (by norm_num)) hP (baseCoord e) (normalCoord e) hσc
+  -- `K` vanishes wherever the slow defect does.
+  have hzero (y : V) (hy : baseCoord e y ∉ tsupport δ) :
+      g (P (baseCoord e y), normalCoord e y) = 0 := by
+    simp [g, P, image_eq_zero_of_notMem_tsupport hy]
+  exact memLp_two_of_norm_le_mul_exp_normalCoord
+    (hgc.continuous_iteratedFDeriv (by exact_mod_cast hj)).aestronglyMeasurable hσc
+    (by norm_num) (fun y ↦ (baseCoord e).continuous.iteratedFDeriv_eq_zero_of_forall_notMem
+      (isClosed_tsupport δ) hzero j) (hK j hj)
+
+/-- Precomposing the gauge velocity `((c, v), z) ↦ u_c(v)(z)` with a continuous linear map `π`
+that does not increase the norm of the parameters and keeps the point keeps its decay: over
+`‖x.1‖ ≤ r`, the derivatives of order `i` of `x ↦ u (π x)` are `O(exp (-|x.2| / 4))`. -/
+private theorem isBigO_iteratedFDeriv_gaugeVelocity_comp {X : Type*} [NormedAddCommGroup X]
+    [NormedSpace ℝ X] (hm : 0 < m) (π : X × ℂ →L[ℝ] ((Fin m → ℂ) × (Fin m → ℂ)) × ℂ)
+    (h₁ : ∀ x, ‖(π x).1‖ ≤ ‖x.1‖) (h₂ : ∀ x, (π x).2 = x.2) (r : ℝ) (i : ℕ) :
+    iteratedFDeriv ℝ i (fun x ↦ Vortex.gaugeVelocity hm (π x).1.1 (π x).1.2 (π x).2)
+      =O[Filter.principal {x | ‖x.1‖ ≤ r}] fun x ↦ Real.exp (-(1 / 4 * ‖x.2‖)) := by
+  set u := fun w : ((Fin m → ℂ) × (Fin m → ℂ)) × ℂ ↦ Vortex.gaugeVelocity hm w.1.1 w.1.2 w.2
+  -- `π` maps the window `‖x.1‖ ≤ r` into the window `‖w.1‖ ≤ r` and keeps the point.
+  have hO := (Vortex.isBigO_iteratedFDeriv_uncurry_gaugeVelocity hm r (κ := 1 / 4) (by norm_num)
+    i).comp_tendsto (Filter.tendsto_principal_principal (s := {x : X × ℂ | ‖x.1‖ ≤ r}).2
+      fun x hx ↦ (h₁ x).trans hx)
+  have hπ : iteratedFDeriv ℝ i (fun x ↦ u (π x)) =O[Filter.principal {x | ‖x.1‖ ≤ r}]
+      (iteratedFDeriv ℝ i u ∘ π) :=
+    Asymptotics.isBigO_of_le' _ fun x ↦ (π.norm_iteratedFDeriv_comp_right_le
+      (Vortex.contDiff_uncurry_gaugeVelocity hm) x (by exact_mod_cast le_top)).trans_eq
+        (mul_comm _ _)
+  exact hπ.trans (hO.congr_right fun x ↦ by simp [h₂])
+
+/-- The gauge-velocity correction as a function of `((c, v₁, v₂), z)`: the field
+`(-u_c(v₁)(z), u_c(v₂)(z), 0, 0)`, so that `Η (w, z)` is its value at
+`((σ w, ∂_s σ w, ∂_t σ w), z)` (`gaugeVelocityCorrection_eq_correctionProfile`). -/
+private def correctionProfile (hm : 0 < m)
+    (x : ((Fin m → ℂ) × (Fin m → ℂ) × (Fin m → ℂ)) × ℂ) : EuclideanSpace ℝ (Fin 4) :=
+  (-Vortex.gaugeVelocity hm x.1.1 x.1.2.1 x.2) • EuclideanSpace.single 0 1 +
+    Vortex.gaugeVelocity hm x.1.1 x.1.2.2 x.2 • EuclideanSpace.single 1 1
+
+/-- The projection `((c, v₁, v₂), z) ↦ ((c, v₁), z)`. -/
+private def correctionProj₁ (m : ℕ) :
+    ((Fin m → ℂ) × (Fin m → ℂ) × (Fin m → ℂ)) × ℂ →L[ℝ] ((Fin m → ℂ) × (Fin m → ℂ)) × ℂ :=
+  (((ContinuousLinearMap.fst ℝ _ _).comp (ContinuousLinearMap.fst ℝ _ _)).prod
+    (((ContinuousLinearMap.fst ℝ _ _).comp (ContinuousLinearMap.snd ℝ _ _)).comp
+      (ContinuousLinearMap.fst ℝ _ _))).prod (ContinuousLinearMap.snd ℝ _ _)
+
+/-- The projection `((c, v₁, v₂), z) ↦ ((c, v₂), z)`. -/
+private def correctionProj₂ (m : ℕ) :
+    ((Fin m → ℂ) × (Fin m → ℂ) × (Fin m → ℂ)) × ℂ →L[ℝ] ((Fin m → ℂ) × (Fin m → ℂ)) × ℂ :=
+  (((ContinuousLinearMap.fst ℝ _ _).comp (ContinuousLinearMap.fst ℝ _ _)).prod
+    (((ContinuousLinearMap.snd ℝ _ _).comp (ContinuousLinearMap.snd ℝ _ _)).comp
+      (ContinuousLinearMap.fst ℝ _ _))).prod (ContinuousLinearMap.snd ℝ _ _)
+
+private theorem correctionProj₁_apply (x : ((Fin m → ℂ) × (Fin m → ℂ) × (Fin m → ℂ)) × ℂ) :
+    correctionProj₁ m x = ((x.1.1, x.1.2.1), x.2) :=
+  rfl
+
+private theorem correctionProj₂_apply (x : ((Fin m → ℂ) × (Fin m → ℂ) × (Fin m → ℂ)) × ℂ) :
+    correctionProj₂ m x = ((x.1.1, x.1.2.2), x.2) :=
+  rfl
+
+private theorem contDiff_correctionProfile (hm : 0 < m) : ContDiff ℝ ∞ (correctionProfile hm) := by
+  have hU := Vortex.contDiff_uncurry_gaugeVelocity hm
+  exact ((hU.comp (correctionProj₁ m).contDiff).neg.smul contDiff_const).add
+    ((hU.comp (correctionProj₂ m).contDiff).smul contDiff_const)
+
+private theorem gaugeVelocityCorrection_eq_correctionProfile (hm : 0 < m) (σ : ℂ → Fin m → ℂ) :
+    gaugeVelocityCorrection hm σ = fun p ↦ correctionProfile hm
+      ((σ (ContinuousLinearMap.fst ℝ ℂ ℂ p), fderiv ℝ σ (ContinuousLinearMap.fst ℝ ℂ ℂ p) 1,
+        fderiv ℝ σ (ContinuousLinearMap.fst ℝ ℂ ℂ p) I), ContinuousLinearMap.snd ℝ ℂ ℂ p) := by
+  funext p
+  ext i
+  fin_cases i <;> simp [correctionProfile]
+
+/-- **The correction profile decays.** Over every bounded window of `(c, v₁, v₂)`, every
+derivative of the correction profile is at most a constant times `exp (-|z| / 4)`, by the decay of
+the gauge velocity
+(`TauCeti.Vortex.exists_norm_iteratedFDeriv_uncurry_gaugeVelocity_le_mul_exp`). -/
+private theorem exists_norm_iteratedFDeriv_correctionProfile_le_mul_exp (hm : 0 < m) (r : ℝ)
+    (i : ℕ) : ∃ K, ∀ p : (Fin m → ℂ) × (Fin m → ℂ) × (Fin m → ℂ), ‖p‖ ≤ r → ∀ z : ℂ,
+      ‖iteratedFDeriv ℝ i (correctionProfile hm) (p, z)‖ ≤ K * Real.exp (-(1 / 4 * ‖z‖)) := by
+  set l : Filter (((Fin m → ℂ) × (Fin m → ℂ) × (Fin m → ℂ)) × ℂ) :=
+    Filter.principal {x | ‖x.1‖ ≤ r}
+  set ρ : ((Fin m → ℂ) × (Fin m → ℂ) × (Fin m → ℂ)) × ℂ → ℝ := fun x ↦
+    Real.exp (-(1 / 4 * ‖x.2‖))
+  have hU := Vortex.contDiff_uncurry_gaugeVelocity hm
+  have hU₁ := hU.comp (correctionProj₁ m).contDiff
+  have hU₂ := hU.comp (correctionProj₂ m).contDiff
+  have h₁ : iteratedFDeriv ℝ i (fun x ↦ -Vortex.gaugeVelocity hm x.1.1 x.1.2.1 x.2) =O[l] ρ := by
+    have hneg : (fun x : ((Fin m → ℂ) × (Fin m → ℂ) × (Fin m → ℂ)) × ℂ ↦
+        -Vortex.gaugeVelocity hm x.1.1 x.1.2.1 x.2) =
+        -fun x ↦ Vortex.gaugeVelocity hm (correctionProj₁ m x).1.1 (correctionProj₁ m x).1.2
+          (correctionProj₁ m x).2 := by
+      funext x
+      simp [correctionProj₁_apply]
+    refine (Asymptotics.isBigO_of_le _ fun x ↦ le_of_eq ?_).trans
+      (isBigO_iteratedFDeriv_gaugeVelocity_comp hm (correctionProj₁ m)
+        (fun x ↦ max_le (norm_fst_le x.1) ((norm_fst_le x.1.2).trans (norm_snd_le x.1)))
+        (fun x ↦ by rw [correctionProj₁_apply]) r i)
+    rw [hneg, iteratedFDeriv_neg_apply, norm_neg]
+  have h₂ := isBigO_iteratedFDeriv_gaugeVelocity_comp hm (correctionProj₂ m)
+    (fun x ↦ max_le (norm_fst_le x.1) ((norm_snd_le x.1.2).trans (norm_snd_le x.1)))
+    (fun x ↦ by rw [correctionProj₂_apply]) r i
+  exact isBigO_principal_norm_fst_le_exp_iff.1
+    ((hU₁.neg.smul contDiff_const).isBigO_iteratedFDeriv_add (hU₂.smul contDiff_const)
+      (mod_cast le_top) (hU₁.neg.isBigO_iteratedFDeriv_smul_const (mod_cast le_top) h₁ _)
+      (hU₂.isBigO_iteratedFDeriv_smul_const (mod_cast le_top) h₂ _))
+
+/-- **The base derivative of the gauge-velocity correction is square-integrable when the divisor
+is constant outside a compact set.** Let `m ≥ 1` and let `σ : ℂ → ℂᵐ` be `C^(s+1)` with compactly
+supported derivative. Then every derivative of order `j < s` of
+`N = normalBaseCoupling (D_w Η)`, `Η` the gauge-velocity correction (`gaugeVelocityCorrection`),
+read at the coordinates `(w, z)`, is square-integrable on `V`. Indeed `Η` vanishes where `Dσ` does,
+and over the compact support of `Dσ` its derivatives of order at most `s` decay like
+`exp (-|z| / 4)`, because the gauge velocity decays with all its joint derivatives
+(`TauCeti.Vortex.exists_norm_iteratedFDeriv_uncurry_gaugeVelocity_le_mul_exp`). This is the
+hypothesis on `N` of
+`sqrt_rescaledTargetNormSq_flatPhysicalSection_gaugeVelocityCorrection_le_of_contDiff`. -/
+theorem memLp_iteratedFDeriv_normalBaseCoupling_gaugeVelocityCorrection_of_hasCompactSupport
+    (hm : 0 < m) {s : ℕ} (hσ : ContDiff ℝ (s + 1) σ) (hσc : HasCompactSupport (fderiv ℝ σ))
+    {j : ℕ} (hj : j < s) :
+    MeasureTheory.MemLp (iteratedFDeriv ℝ j fun y ↦ normalBaseCoupling
+      (fderiv ℝ (fun w ↦ gaugeVelocityCorrection hm σ (w, normalCoord e y)) (baseCoord e y)))
+        2 := by
+  set Η := gaugeVelocityCorrection hm σ
+  have hdσ : ContDiff ℝ s (fderiv ℝ σ) := hσ.fderiv_right le_rfl
+  have hjs : ((j : ℕ) : WithTop ℕ∞) ≤ (s - 1 : ℕ) := by exact_mod_cast (by omega : j ≤ s - 1)
+  have hΗc : ContDiff ℝ s Η := contDiff_gaugeVelocityCorrection hm (n := s) (by exact_mod_cast hσ)
+  have hDΗ : ContDiff ℝ (s - 1 : ℕ) (fderiv ℝ Η) :=
+    hΗc.fderiv_right (by exact_mod_cast (Nat.sub_add_cancel (by omega)).le)
+  -- Over the support of `Dσ`, the derivatives of `Η` of order at most `s` decay.
+  obtain ⟨K, hK⟩ :=
+    (contDiff_correctionProfile hm).exists_forall_norm_iteratedFDeriv_comp_le_mul_exp
+    (exists_norm_iteratedFDeriv_correctionProfile_le_mul_exp hm)
+    ((hσ.of_le (by exact_mod_cast le_self_add)).prodMk
+      ((hdσ.clm_apply contDiff_const).prodMk (hdσ.clm_apply contDiff_const)))
+    (ContinuousLinearMap.fst ℝ ℂ ℂ) (ContinuousLinearMap.snd ℝ ℂ ℂ) hσc
+  rw [← gaugeVelocityCorrection_eq_correctionProfile] at hK
+  -- `N = Lin (DΗ (w, z))` with `Lin D = normalBaseCoupling (D ∘ inl)`.
+  set Lin := baseSliceCoupling
+  set Lc : V →L[ℝ] ℂ × ℂ := (baseCoord e).prod (normalCoord e)
+  rw [normalBaseCoupling_fderiv_slice_eq (hΗc.differentiable
+    (by exact_mod_cast (show s ≠ 0 by omega)))]
+  -- `Η`, hence `DΗ` and `N`, vanish where `Dσ` does.
+  have hΗ0 (p : ℂ × ℂ) (hp : p.1 ∉ tsupport (fderiv ℝ σ)) : Η p = 0 := by
+    ext i
+    fin_cases i <;> simp [Η, image_eq_zero_of_notMem_tsupport hp]
+  have hN0 (y : V) (hy : baseCoord e y ∉ tsupport (fderiv ℝ σ)) : Lin (fderiv ℝ Η (Lc y)) = 0 := by
+    have h := continuous_fst.iteratedFDeriv_eq_zero_of_forall_notMem (isClosed_tsupport _) hΗ0 1
+      (𝕜 := ℝ) (y := Lc y) hy
+    rw [← norm_eq_zero, norm_iteratedFDeriv_one, norm_eq_zero] at h
+    rw [h, map_zero]
+  refine memLp_two_of_norm_le_mul_exp_normalCoord (K := ‖Lin‖ * (K * max 1 ‖Lc‖ ^ s))
+    ((Lin.contDiff.comp (hDΗ.comp Lc.contDiff)).continuous_iteratedFDeriv hjs).aestronglyMeasurable
+    hσc (κ := 1 / 4) (by norm_num) (fun y ↦
+      (baseCoord e).continuous.iteratedFDeriv_eq_zero_of_forall_notMem (isClosed_tsupport _) hN0 j)
+    fun y hy ↦ ?_
+  have hΗK : ‖iteratedFDeriv ℝ (j + 1) Η (Lc y)‖ ≤
+      K * Real.exp (-(1 / 4 * ‖normalCoord e y‖)) := by
+    simpa [Lc] using hK (j + 1) (by omega) (Lc y) hy
+  calc ‖iteratedFDeriv ℝ j (fun y ↦ Lin (fderiv ℝ Η (Lc y))) y‖
+      ≤ ‖Lin‖ * ‖iteratedFDeriv ℝ j (fun y ↦ fderiv ℝ Η (Lc y)) y‖ :=
+        Lin.norm_iteratedFDeriv_comp_left (hDΗ.comp Lc.contDiff).contDiffAt hjs
+    _ ≤ ‖Lin‖ * (‖iteratedFDeriv ℝ (j + 1) Η (Lc y)‖ * ‖Lc‖ ^ j) := by
+        gcongr
+        rw [← norm_iteratedFDeriv_fderiv]
+        exact Lc.norm_iteratedFDeriv_comp_right_le hDΗ y hjs
+    _ ≤ ‖Lin‖ * (K * Real.exp (-(1 / 4 * ‖normalCoord e y‖)) * max 1 ‖Lc‖ ^ s) := by
+        gcongr
+        · exact (norm_nonneg _).trans hΗK
+        exact (pow_le_pow_left₀ (norm_nonneg _) (le_max_right 1 _) _).trans
+          (pow_le_pow_right₀ (le_max_left 1 _) (by omega))
+    _ = ‖Lin‖ * (K * max 1 ‖Lc‖ ^ s) * Real.exp (-(1 / 4 * ‖normalCoord e y‖)) := by ring
+
+end CompactSupport
 
 /-! ### The residual of the corrected moving vortices at scale `h` -/
 
@@ -559,6 +831,43 @@ theorem sqrt_rescaledTargetNormSq_flatPhysicalSection_gaugeVelocityCorrection_le
     hkl he h₀ h₂ hρ hu₀ hm s hh hh₁ hW hu₀₁ (hσ.differentiable (by simp))
     (hΗ.differentiable (by exact_mod_cast (by omega : s ≠ 0))) hK hKm hN hNm
 
+include hQ hkl he h₀ h₂ hρ hu₀ in
+/-- **The rescaled target norms of the residual of the corrected moving vortices, for a divisor
+constant outside a compact set.** Let `s ≥ 1`, `0 < h ≤ 1` and `m ≥ 1`, and let `σ : ℂ → ℂᵐ` be
+`C^(s+1)` with compactly supported derivative. Then the slow defect `K = E⁻¹ (∂_s σ + i ∂_t σ)`
+and the base derivative `N = normalBaseCoupling (D_w Η)` of the gauge-velocity correction are
+square-integrable with their derivatives through order `s - 1`
+(`memLp_iteratedFDeriv_normalizedVortexKernelEquiv_symm_of_hasCompactSupport`,
+`memLp_iteratedFDeriv_normalBaseCoupling_gaugeVelocityCorrection_of_hasCompactSupport`), and the
+physical section at scale `h` at the pair of the moving normalized vortices and the increments
+`(b_Η, 0)` satisfies `‖S_h(b_Η, 0)‖_(F_(r,s-1)) ≤ 2 h² (‖K‖_(F_(1,s-1)) + h ‖N‖_(F_(1,s-1)))`. -/
+theorem
+    sqrt_rescaledTargetNormSq_flatPhysicalSection_gaugeVelocityCorrection_le_of_hasCompactSupport
+    (s : ℕ) (hs : 1 ≤ s) (hh : 0 < h) (hh₁ : h ≤ 1) (hW : finrank ℂ (positiveHalfSpinors o ρ) = 2)
+    (hu₀₁ : ‖u₀‖ = 1) (hσ : ContDiff ℝ (s + 1) σ) (hσc : HasCompactSupport (fderiv ℝ σ)) :
+    √(rescaledTargetNormSq s h (fun y ↦ flatPhysicalSection o ρ e hkl h J.kahlerForm 0
+        (scaledFamilyConnection e h fun p ↦ Vortex.normalizedVortex (σ p.1) p.2)
+        (scaledFamilySpinor e u₀ h fun p ↦ Vortex.normalizedVortex (σ p.1) p.2)
+        (scaledPairedConnection e h (gaugeVelocityCorrection hm σ)) 0 y)) ≤
+      2 * h ^ 2 * (√(rescaledTargetNormSq s 1 fun y ↦
+          ((Vortex.normalizedVortexKernelEquiv hm (σ (baseCoord e y))).symm
+            (fderiv ℝ σ (baseCoord e y) 1 + I • fderiv ℝ σ (baseCoord e y) I) :
+              ℂ → EuclideanSpace ℝ (Fin 4)) (normalCoord e y)) +
+        h * √(rescaledTargetNormSq s 1 fun y ↦ normalBaseCoupling
+          (fderiv ℝ (fun w ↦ gaugeVelocityCorrection hm σ (w, normalCoord e y))
+            (baseCoord e y)))) := by
+  -- The slow defect vanishes wherever `Dσ` does.
+  have hδc : HasCompactSupport fun w ↦ fderiv ℝ σ w 1 + I • fderiv ℝ σ w I :=
+    hσc.mono fun w hw h0 ↦ hw (by simp [h0])
+  exact sqrt_rescaledTargetNormSq_flatPhysicalSection_gaugeVelocityCorrection_le_of_contDiff hQ hkl
+    he h₀ h₂ hρ hu₀ hm s hs hh hh₁ hW hu₀₁ hσ
+    (fun j hj ↦ memLp_iteratedFDeriv_normalizedVortexKernelEquiv_symm_of_hasCompactSupport hm hσ
+      hδc hj.le)
+    (fun j hj ↦
+      memLp_iteratedFDeriv_normalBaseCoupling_gaugeVelocityCorrection_of_hasCompactSupport hm hσ
+        hσc hj)
+
 end Scaled
+
 
 end TauCeti.SeibergWitten
