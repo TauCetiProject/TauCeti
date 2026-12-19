@@ -11,8 +11,9 @@ import Mathlib.Analysis.SpecificLimits.Basic
 /-!
 # Fourth moments and sharpness of Rademacher comparison
 
-The fourth moment of a real scalar Rademacher sum is three times the square of its
-second moment, minus twice the sum of the fourth powers of its coefficients.
+The fourth power of the fourth moment of a real scalar Rademacher sum with coefficients
+`aᵢ` is `3 (∑ aᵢ²)² - 2 ∑ aᵢ⁴`, that is, three times the fourth power of its second
+moment minus twice the sum of the fourth powers of its coefficients.
 For equal coefficients normalized by the square root of their number, this gives
 fourth moment `3 - 2 / n` and second moment one.
 
@@ -40,28 +41,19 @@ namespace TauCeti
 theorem rademacherMoment_four_pow {ι : Type*} [Fintype ι] [DecidableEq ι] (a : ι → ℝ) :
     rademacherMoment 4 a ^ 4 = 3 * (∑ i, a i ^ 2) ^ 2 - 2 * ∑ i, a i ^ 4 := by
   have h := sum_sum_units_smul_mul_self_mul_mul_self a
-  have hpair : (∑ i, a i * a i) * (∑ i, a i * a i) +
-      ∑ i, a i * (∑ j, a j * a j) * a i +
-      ∑ i, ∑ j, a i * a j * (a i * a j) - 2 • ∑ i, a i * a i * (a i * a i) =
-      3 * (∑ i, a i ^ 2) ^ 2 - 2 * ∑ i, a i ^ 4 := by
-    simp only [nsmul_eq_mul]
-    simp_rw [show ∀ i, a i * a i = a i ^ 2 from fun i ↦ by ring,
-      show ∀ i, a i * (∑ j, a j ^ 2) * a i = a i ^ 2 * (∑ j, a j ^ 2)
-        from fun i ↦ by ring,
-      show ∀ i j, a i * a j * (a i * a j) = a i ^ 2 * a j ^ 2
-        from fun i j ↦ by ring,
-      show ∀ i, a i ^ 2 * a i ^ 2 = a i ^ 4 from fun i ↦ by ring,
-      ← mul_sum, ← sum_mul]
-    ring
-  rw [hpair] at h
+  have hmid : ∑ i, a i * (∑ j, a j * a j) * a i = (∑ i, a i * a i) * ∑ j, a j * a j := by
+    rw [sum_mul]; exact sum_congr rfl fun i _ ↦ by ring
+  have hcross : ∑ i, ∑ j, a i * a j * (a i * a j) = (∑ i, a i * a i) * ∑ j, a j * a j := by
+    rw [sum_mul_sum]; exact sum_congr rfl fun i _ ↦ sum_congr rfl fun j _ ↦ by ring
   have hpow (z : ℝ) : z * z * (z * z) = ‖z‖ ^ 4 := by
-    rw [Real.norm_eq_abs, show (4 : ℕ) = 2 * 2 by norm_num, pow_mul, sq_abs]
-    ring
+    rw [Real.norm_eq_abs, (by decide : Even 4).pow_abs]; ring
+  rw [hmid, hcross] at h
   simp_rw [hpow] at h
   have hm := rademacherMoment_rpow 4 a
   norm_num only [Real.rpow_ofNat] at hm
   rw [hm, expect_eq_sum_div_card, h]
-  simp [nsmul_eq_mul]
+  simp [nsmul_eq_mul, ← sq, (by decide : Even 4).pow_abs]
+  ring
 
 /-- Equal vector coefficients have an exact fourth moment depending only on their number
 and the norm of the common vector. -/
@@ -76,12 +68,12 @@ theorem rademacherMoment_four_const_pow {ι E : Type*} [Fintype ι] [DecidableEq
 
 /-- The fourth moment of `n` equal coefficients divided by `√n` is `3 - 2/n`,
 multiplied by the fourth power of the vector's norm. -/
-theorem rademacherMoment_four_inv_sqrt_const_pow {E : Type*}
+theorem rademacherMoment_four_inv_sqrt_smul_const_pow {E : Type*}
     [SeminormedAddCommGroup E] [NormedSpace ℝ E] (x : E) {n : ℕ} (hn : 0 < n) :
     rademacherMoment 4 (fun _ : Fin n ↦ (Real.sqrt n)⁻¹ • x) ^ 4 =
       (3 - 2 / n) * ‖x‖ ^ 4 := by
-  rw [rademacherMoment_four_const_pow, Fintype.card_fin, norm_smul,
-    Real.norm_eq_abs, abs_of_nonneg (inv_nonneg.mpr (Real.sqrt_nonneg _)), mul_pow, inv_pow]
+  rw [rademacherMoment_four_const_pow, Fintype.card_fin, norm_smul, norm_inv,
+    Real.norm_of_nonneg (Real.sqrt_nonneg _), mul_pow, inv_pow]
   have hs : Real.sqrt (n : ℝ) ^ 2 = n := Real.sq_sqrt (Nat.cast_nonneg n)
   have hn' : (n : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr hn.ne'
   have hs4 : Real.sqrt (n : ℝ) ^ 4 = (n : ℝ) ^ 2 := by
@@ -91,9 +83,17 @@ theorem rademacherMoment_four_inv_sqrt_const_pow {E : Type*}
   rw [hs4]
   field_simp [hn']
 
+/-- The second moment of `n` equal coefficients divided by `√n` is the norm of the
+common vector. -/
+theorem rademacherMoment_two_inv_sqrt_smul_const {E : Type*}
+    [SeminormedAddCommGroup E] [NormedSpace ℝ E] (x : E) {n : ℕ} (hn : 0 < n) :
+    rademacherMoment 2 (fun _ : Fin n ↦ (Real.sqrt n)⁻¹ • x) = ‖x‖ := by
+  rw [rademacherMoment_two, rademacherSecondMoment_const, Fintype.card_fin, norm_smul, norm_inv,
+    Real.norm_of_nonneg (Real.sqrt_nonneg _), mul_inv_cancel_left₀ (by positivity)]
+
 /-- The fourth moments of normalized equal-coefficient sign sums converge to the scalar
 Gaussian fourth moment, times the fourth power of the vector's norm. -/
-theorem tendsto_rademacherMoment_four_inv_sqrt_const_pow {E : Type*}
+theorem tendsto_rademacherMoment_four_inv_sqrt_smul_const_pow {E : Type*}
     [SeminormedAddCommGroup E] [NormedSpace ℝ E] (x : E) :
     Tendsto (fun n : ℕ ↦
       rademacherMoment 4 (fun _ : Fin (n + 1) ↦ (Real.sqrt (n + 1 : ℕ))⁻¹ • x) ^ 4)
@@ -103,7 +103,7 @@ theorem tendsto_rademacherMoment_four_inv_sqrt_const_pow {E : Type*}
   have h : Tendsto (fun n : ℕ ↦ (3 - 2 * ((n : ℝ) + 1)⁻¹) * ‖x‖ ^ 4)
       atTop (𝓝 ((3 - 2 * 0) * ‖x‖ ^ 4)) :=
     (tendsto_const_nhds.sub (hinv.const_mul 2)).mul_const _
-  simp_rw [rademacherMoment_four_inv_sqrt_const_pow x (Nat.succ_pos _)]
+  simp_rw [rademacherMoment_four_inv_sqrt_smul_const_pow x (Nat.succ_pos _)]
   simpa only [Nat.cast_succ, div_eq_mul_inv, mul_zero, sub_zero] using h
 
 /-- Every fourth-to-second Rademacher comparison valid for all finite families in a fixed
@@ -114,16 +114,10 @@ theorem three_le_pow_four_of_rademacherMoment_four_le_mul {E : Type*}
       rademacherMoment 4 x ≤ C * rademacherMoment 2 x) :
     3 ≤ C ^ 4 := by
   obtain ⟨x, hx⟩ := exists_norm_eq E (by norm_num : (0 : ℝ) ≤ 1)
-  have htwo (n : ℕ) :
-      rademacherMoment 2
-        (fun _ : Fin (n + 1) ↦ (Real.sqrt (n + 1 : ℕ))⁻¹ • x) = 1 := by
-    rw [rademacherMoment_two, rademacherSecondMoment_const, Fintype.card_fin,
-      norm_smul, Real.norm_eq_abs, abs_of_nonneg (inv_nonneg.mpr (Real.sqrt_nonneg _)), hx,
-      mul_one, mul_inv_cancel₀ (by positivity)]
   have hbound (n : ℕ) := hC (n + 1)
     (fun _ : Fin (n + 1) ↦ (Real.sqrt (n + 1 : ℕ))⁻¹ • x)
-  simp only [htwo, mul_one] at hbound
-  have hlim := tendsto_rademacherMoment_four_inv_sqrt_const_pow x
+  simp only [rademacherMoment_two_inv_sqrt_smul_const x (Nat.succ_pos _), hx, mul_one] at hbound
+  have hlim := tendsto_rademacherMoment_four_inv_sqrt_smul_const_pow x
   rw [hx] at hlim
   norm_num only [one_pow, mul_one] at hlim
   exact le_of_tendsto hlim (.of_forall fun n ↦
