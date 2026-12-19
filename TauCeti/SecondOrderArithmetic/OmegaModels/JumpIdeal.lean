@@ -16,11 +16,11 @@ import TauCeti.Computability.KleeneBasis
 
 This file defines **jump ideals** (`TauCeti.SecondOrderArithmetic.IsJumpIdeal`) as Turing ideals
 closed under the Turing jump, proves that every jump ideal is a Scott set (via Kleene's basis
-theorem for the leftmost branch of an infinite binary tree) and is closed under arbitrary
-intersections, defines the collection `ARITH` of arithmetical sets (and `arithModel`), shows that
-`ARITH` is the least jump ideal, characterizes `ARITH` via Post's theorem (`IsDelta`, `IsSigma`,
-`IsPi`), and proves the standard separations `REC ⊂ ARITH ⊂ Set.univ` (via `(∅ : Set ℕ).omegaJump`)
-and `¬IsJumpIdeal (principalTuringIdeal A)`.
+theorem for the leftmost branch of an infinite binary tree) and that arbitrary intersections of
+jump ideals are jump ideals, defines the collection `ARITH` of arithmetical sets (and
+`arithModel`), shows that `ARITH` is the least jump ideal, characterizes `ARITH` via Post's theorem
+(`IsDelta`, `IsSigma`, `IsPi`), and proves the standard separations `REC ⊂ ARITH ⊂ Set.univ` (via
+`(∅ : Set ℕ).omegaJump`) and `¬IsJumpIdeal A.principalTuringIdeal`.
 
 ## Main definitions
 
@@ -32,8 +32,7 @@ and `¬IsJumpIdeal (principalTuringIdeal A)`.
 ## Main results
 
 * `TauCeti.SecondOrderArithmetic.IsJumpIdeal.isScottSet`: every jump ideal is a Scott set.
-* `TauCeti.SecondOrderArithmetic.not_isJumpIdeal_principalTuringIdeal`: no principal Turing ideal
-  is a jump ideal.
+* `Set.not_isJumpIdeal_principalTuringIdeal`: no principal Turing ideal is a jump ideal.
 * `TauCeti.SecondOrderArithmetic.isJumpIdeal_ARITH`,
   `TauCeti.SecondOrderArithmetic.ARITH_subset_of_isJumpIdeal`,
   `TauCeti.SecondOrderArithmetic.isLeast_ARITH_isJumpIdeal`: `ARITH` is the least jump ideal.
@@ -86,7 +85,7 @@ infinite binary tree [DM, 2.8.17, 5.6.3]. -/
 theorem isScottSet : IsScottSet S :=
   ⟨hS.toIsTuringIdeal, fun T hT hTS =>
     ⟨Descriptive.Tree.leftmostBranch T, Descriptive.Tree.isBranch_leftmostBranch hT,
-      hS.downward (hS.jump_mem hTS) (TauCeti.turingReducible_leftmostBranch_jump T)⟩⟩
+      hS.downward (hS.jump_mem hTS) (Descriptive.Tree.turingReducible_leftmostBranch_jump T)⟩⟩
 
 end IsJumpIdeal
 
@@ -106,11 +105,21 @@ theorem isJumpIdeal_iInter {ι : Type*} {S : ι → Set (Set ℕ)}
     (hS : ∀ i, IsJumpIdeal (S i)) : IsJumpIdeal (⋂ i, S i) :=
   Set.sInter_range S ▸ isJumpIdeal_sInter (Set.forall_mem_range.2 hS)
 
+end TauCeti.SecondOrderArithmetic
+
+namespace Set
+
+open TauCeti.SecondOrderArithmetic
+
 /-- No principal Turing ideal `{Y | Y ≤_T A}` is a jump ideal. -/
 theorem not_isJumpIdeal_principalTuringIdeal (A : Set ℕ) :
-    ¬IsJumpIdeal (principalTuringIdeal A) := fun h =>
+    ¬IsJumpIdeal A.principalTuringIdeal := fun h =>
   Set.not_jump_turingReducible A
-    (mem_principalTuringIdeal.1 (h.jump_mem (self_mem_principalTuringIdeal A)))
+    (Set.mem_principalTuringIdeal.1 (h.jump_mem A.self_mem_principalTuringIdeal))
+
+end Set
+
+namespace TauCeti.SecondOrderArithmetic
 
 /-! ### The minimum jump ideal `ARITH` and `arithModel` -/
 
@@ -126,7 +135,7 @@ theorem mem_ARITH {X : Set ℕ} :
 
 /-- `ARITH` is the union of the principal Turing ideals of finite iterated jumps of `∅`. -/
 theorem ARITH_eq_iUnion_principalTuringIdeal :
-    ARITH = ⋃ n : ℕ, principalTuringIdeal (Set.jump^[n] ∅) := by
+    ARITH = ⋃ n : ℕ, (Set.jump^[n] ∅).principalTuringIdeal := by
   ext X
   simp
 
@@ -201,13 +210,13 @@ theorem ARITH_ssubset_univ : ARITH ⊂ Set.univ :=
 def arithModel : SecondOrder.Model ℕ :=
   omegaModel ARITH isJumpIdeal_ARITH.nonempty
 
+/-- Unfolding lemma for `arithModel`. -/
+theorem arithModel_def : arithModel = omegaModel ARITH isJumpIdeal_ARITH.nonempty :=
+  (rfl)
+
 /-- The second-order universe of `arithModel` is `ARITH`. -/
 @[simp]
 theorem sets_arithModel : arithModel.sets = ARITH :=
   sets_omegaModel ARITH isJumpIdeal_ARITH.nonempty
-
-/-- Membership in `arithModel.sets` is membership in `ARITH`. -/
-theorem mem_sets_arithModel {X : Set ℕ} : X ∈ arithModel.sets ↔ X ∈ ARITH :=
-  mem_sets_omegaModel ARITH isJumpIdeal_ARITH.nonempty
 
 end TauCeti.SecondOrderArithmetic

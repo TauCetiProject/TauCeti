@@ -12,10 +12,10 @@ import TauCeti.SetTheory.Descriptive.Tree.LeftmostBranch
 /-!
 # Scott sets
 
-This file defines **Scott sets** (`TauCeti.SecondOrderArithmetic.IsScottSet`) as Turing ideals
-closed under infinite branches through coded infinite binary trees `T : Descriptive.tree Bool`, and
-establishes the witness `isScottSet_univ` alongside closure under paths through `X`-computable
-binary trees for any `X ∈ S`.
+This file defines **Scott sets** (`TauCeti.SecondOrderArithmetic.IsScottSet`) as Turing ideals in
+which every coded infinite binary tree `T : Descriptive.tree Bool` has at least one infinite branch
+coded in the ideal, and establishes the witness `isScottSet_univ` together with the existence of a
+coded infinite branch in `S` for every infinite binary tree computable relative to any `X ∈ S`.
 
 ## Main definitions
 

@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Computability.Jump.Low
-import Mathlib.Computability.Primrec.Basic
 
 /-!
 # Finite iterates of the Turing jump
@@ -157,11 +156,6 @@ def omegaJump (Z : Set ℕ) : Set ℕ :=
 theorem mem_omegaJump {Z : Set ℕ} {p : ℕ} :
     p ∈ Z.omegaJump ↔ p.unpair.2 ∈ jump^[p.unpair.1] Z :=
   (Iff.rfl)
-
-/-- Membership of `Nat.pair n x` in `Z.omegaJump` is membership of `x` in `Z⁽ⁿ⁾`. -/
-theorem pair_mem_omegaJump {Z : Set ℕ} {n x : ℕ} :
-    Nat.pair n x ∈ Z.omegaJump ↔ x ∈ jump^[n] Z := by
-  simp
 
 /-- Every finite iterated jump `Z⁽ⁿ⁾` reduces one-one to the ω-jump of `Z`. -/
 theorem oneOneReducible_iterate_jump_omegaJump (Z : Set ℕ) (n : ℕ) :

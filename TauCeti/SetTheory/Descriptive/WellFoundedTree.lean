@@ -112,6 +112,17 @@ def body (T : tree A) : Set (ℕ → A) :=
 lemma nil_mem_of_isBranch {x : ℕ → A} (hx : IsBranch T x) : [] ∈ T := by
   simpa using hx 0
 
+/-- Every initial segment of an infinite branch `x` of `T` has an infinite residual subtree. -/
+theorem infinite_subAt_initialSegment_of_isBranch {x : ℕ → A} (hx : IsBranch T x) (n : ℕ) :
+    (subAt T (initialSegment x n) : Set (List A)).Infinite := by
+  let tail (k : ℕ) : List A := List.ofFn fun i : Fin k => x (n + i)
+  have happ (k : ℕ) : initialSegment x n ++ tail k = initialSegment x (n + k) := by
+    simp [initialSegment, tail, List.ofFn_add]
+  refine Set.infinite_of_injective_forall_mem (f := tail) (fun j k hjk => ?_) fun k => ?_
+  · simpa [tail] using congrArg List.length hjk
+  · rw [SetLike.mem_coe, mem_subAt, happ k]
+    exact isBranch_iff.1 hx (n + k)
+
 /-- Inclusion of trees induces inclusion of their bodies. -/
 @[gcongr] lemma body_mono (h : S ≤ T) : body S ⊆ body T := by
   intro x hx n

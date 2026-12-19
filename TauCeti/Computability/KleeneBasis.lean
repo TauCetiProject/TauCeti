@@ -18,24 +18,32 @@ import TauCeti.Data.List.Sections
 
 For any binary descriptive tree `T : Descriptive.tree Bool`, testing whether the residual subtree
 `Descriptive.Tree.subAt T σ` is infinite is `Π⁰₁` relative to the encoded node set
-`Encodable.encode '' (T : Set (List Bool))` (`TauCeti.isPi_one_infinite_subAt`). Consequently,
-by Post's theorem, the infiniteness test is computable in `(Encodable.encode '' T).jump`, and the
-leftmost infinite branch `Descriptive.Tree.leftmostBranch T` is computable in
-`(Encodable.encode '' T).jump` (`TauCeti.turingReducible_leftmostBranch_jump`) and hence in `X.jump`
-whenever `T` is `X`-computable (`TauCeti.turingReducible_leftmostBranch_jump_of_turingReducible`).
+`Encodable.encode '' (T : Set (List Bool))` (`Descriptive.Tree.isPi_one_infinite_subAt`).
+Consequently, by Post's theorem, the infiniteness test admits a Boolean decider computable in
+`(Encodable.encode '' T).jump` (`Descriptive.Tree.exists_computableIn_infinite_subAt_jump`), and
+the greedy leftmost sequence `Descriptive.Tree.leftmostBranch T` is computable in
+`(Encodable.encode '' T).jump` (`Descriptive.Tree.turingReducible_leftmostBranch_jump`) and hence
+in `X.jump` whenever `T` is `X`-computable
+(`Descriptive.Tree.turingReducible_leftmostBranch_jump_of_turingReducible`). When `T` is infinite,
+`leftmostBranch T` is an infinite branch of `T` (`Descriptive.Tree.isBranch_leftmostBranch`),
+yielding Kleene's basis theorem for infinite binary trees.
 
 ## Main results
 
-* `TauCeti.isPi_one_infinite_subAt`: infiniteness of `Descriptive.Tree.subAt T σ` is `Π⁰₁` in
-  `Encodable.encode '' (T : Set (List Bool))`.
-* `TauCeti.computableIn_leftmostPrefix_jump` and `TauCeti.computableIn_leftmostBranch_jump`:
+* `Descriptive.Tree.isPi_one_infinite_subAt`: infiniteness of `Descriptive.Tree.subAt T σ` is `Π⁰₁`
+  in `Encodable.encode '' (T : Set (List Bool))`.
+* `Descriptive.Tree.exists_computableIn_infinite_subAt_jump`: infiniteness of
+  `Descriptive.Tree.subAt T σ` admits a Boolean decider computable in
+  `(Encodable.encode '' (T : Set (List Bool))).jump`.
+* `Descriptive.Tree.computableIn_leftmostPrefix_jump` and
+  `Descriptive.Tree.computableIn_leftmostBranch_jump`: the greedy leftmost sequence
   `Descriptive.Tree.leftmostPrefix T` and `Descriptive.Tree.leftmostBranch T` are computable in
   `(Encodable.encode '' (T : Set (List Bool))).jump`.
-* `TauCeti.turingReducible_leftmostBranch_jump`: the coded path
+* `Descriptive.Tree.turingReducible_leftmostBranch_jump`: the coded greedy leftmost sequence
   `{n | Descriptive.Tree.leftmostBranch T n = true}` reduces to `(Encodable.encode '' T).jump`.
-* `TauCeti.turingReducible_leftmostBranch_jump_of_turingReducible`: **Kleene's basis theorem**:
-  if `Encodable.encode '' (T : Set (List Bool))` reduces to `X`, then the coded leftmost branch
-  reduces to `X.jump`.
+* `Descriptive.Tree.turingReducible_leftmostBranch_jump_of_turingReducible`: **Kleene's basis
+  theorem**: if `Encodable.encode '' (T : Set (List Bool))` reduces to `X`, then the coded greedy
+  leftmost sequence reduces to `X.jump` (and is a coded infinite branch when `T` is infinite).
 
 ## References
 
@@ -47,14 +55,14 @@ whenever `T` is `X`-computable (`TauCeti.turingReducible_leftmostBranch_jump_of_
 
 public section
 
-open Encodable
+open Encodable TauCeti
 
-namespace TauCeti
+namespace Descriptive.Tree
 
 /-- Infiniteness of the residual binary tree `subAt T σ` holds iff for every length `n`, some
 binary list in `(List.replicate n [false, true]).sections` extends `σ` inside `T`. -/
-private theorem infinite_subAt_iff_forall_exists_getD (T : Descriptive.tree Bool) (σ : List Bool) :
-    (Descriptive.Tree.subAt T σ : Set (List Bool)).Infinite ↔
+private theorem infinite_subAt_iff_forall_exists_getD (T : tree Bool) (σ : List Bool) :
+    (subAt T σ : Set (List Bool)).Infinite ↔
       ∀ n : ℕ, ∃ k < ((List.replicate n [false, true]).sections).length,
         encode (σ ++ ((List.replicate n [false, true]).sections).getD k []) ∈
           encode '' (T : Set (List Bool)) := by
@@ -64,15 +72,15 @@ private theorem infinite_subAt_iff_forall_exists_getD (T : Descriptive.tree Bool
     simp
   constructor
   · intro hinf n
-    have hnot : ¬(Descriptive.Tree.subAt T σ : Set (List Bool)) ⊆ {τ | τ.length < n} :=
+    have hnot : ¬(subAt T σ : Set (List Bool)) ⊆ {τ | τ.length < n} :=
       fun hsub => hinf ((List.finite_length_lt Bool n).subset hsub)
     obtain ⟨τ, hτ, hlen⟩ := Set.not_subset.1 hnot
-    have htake : τ.take n ∈ Descriptive.Tree.subAt T σ :=
-      Descriptive.Tree.mem_of_prefix (τ.take_prefix n) hτ
+    have htake : τ.take n ∈ subAt T σ :=
+      mem_of_prefix (τ.take_prefix n) hτ
     have hlen_take : (τ.take n).length = n :=
       List.length_take_of_le (Nat.le_of_not_lt (by simpa using hlen))
     obtain ⟨k, hk, hget⟩ := List.mem_iff_getElem.1 (hsec.2 hlen_take)
-    refine ⟨k, hk, σ ++ τ.take n, (Descriptive.Tree.mem_subAt T σ _).1 htake, ?_⟩
+    refine ⟨k, hk, σ ++ τ.take n, (mem_subAt T σ _).1 htake, ?_⟩
     simp [List.getD_eq_getElem?_getD, hk, hget]
   · intro h
     let τ (n : ℕ) : List Bool :=
@@ -84,14 +92,14 @@ private theorem infinite_subAt_iff_forall_exists_getD (T : Descriptive.tree Bool
       exact hsec.1 (List.getElem_mem hk)
     refine Set.infinite_of_injective_forall_mem (f := τ) (fun m n hmn => ?_) fun n => ?_
     · simpa [hτ_len m, hτ_len n] using congrArg List.length hmn
-    · exact (Descriptive.Tree.mem_subAt T σ _).2
+    · exact (mem_subAt T σ _).2
         (encode_injective.mem_set_image.1 (h n).choose_spec.2)
 
 /-- Testing whether the residual subtree `Descriptive.Tree.subAt T σ` is infinite is `Π⁰₁`
 relative to `Encodable.encode '' (T : Set (List Bool))`. -/
-theorem isPi_one_infinite_subAt (T : Descriptive.tree Bool) :
+theorem isPi_one_infinite_subAt (T : tree Bool) :
     ArithmeticalHierarchy.IsPi (encode '' (T : Set (List Bool))) 1 fun σ : List Bool =>
-      (Descriptive.Tree.subAt T σ : Set (List Bool)).Infinite := by
+      (subAt T σ : Set (List Bool)).Infinite := by
   let binLists : ℕ → List (List Bool) := fun n => (List.replicate n [false, true]).sections
   have hbin : Primrec binLists :=
     Primrec.list_sections.comp
@@ -116,14 +124,21 @@ theorem isPi_one_infinite_subAt (T : Descriptive.tree Bool) :
   intro σ
   rfl
 
-/-- The leftmost-prefix sequence `Descriptive.Tree.leftmostPrefix T` is computable in
+/-- Infiniteness of residual subtrees of a binary tree `T` admits a Boolean decider computable in
 `(Encodable.encode '' (T : Set (List Bool))).jump`. -/
-theorem computableIn_leftmostPrefix_jump (T : Descriptive.tree Bool) :
+theorem exists_computableIn_infinite_subAt_jump (T : tree Bool) :
+    ∃ dec : List Bool → Bool,
+      ComputableIn {(encode '' (T : Set (List Bool))).jump.oracle} dec ∧
+        ∀ σ, dec σ = true ↔ (subAt T σ : Set (List Bool)).Infinite :=
+  (ArithmeticalHierarchy.isDelta_succ_iff_exists_computableIn (n := 1)).1
+    (isPi_one_infinite_subAt T).delta_succ
+
+/-- The greedy leftmost prefix sequence `Descriptive.Tree.leftmostPrefix T` is computable in
+`(Encodable.encode '' (T : Set (List Bool))).jump`. -/
+theorem computableIn_leftmostPrefix_jump (T : tree Bool) :
     ComputableIn {(encode '' (T : Set (List Bool))).jump.oracle}
-      (Descriptive.Tree.leftmostPrefix T) := by
-  obtain ⟨dec, hdec_comp, hdec⟩ := ArithmeticalHierarchy.isSigma_zero_iff.1
-    (ArithmeticalHierarchy.isDelta_two_iff_isSigma_zero_jump.1
-      (isPi_one_infinite_subAt T).delta_succ)
+      (leftmostPrefix T) := by
+  obtain ⟨dec, hdec_comp, hdec⟩ := exists_computableIn_infinite_subAt_jump T
   have hcond : Primrec fun q : Bool × List Bool × List Bool => cond q.1 q.2.1 q.2.2 :=
     Primrec.cond Primrec.fst (Primrec.fst.comp Primrec.snd) (Primrec.snd.comp Primrec.snd)
   have hstep : ComputableIn₂ {(encode '' (T : Set (List Bool))).jump.oracle}
@@ -141,39 +156,40 @@ theorem computableIn_leftmostPrefix_jump (T : Descriptive.tree Bool) :
     exact hcond.computableIn.comp ((hdec_comp.comp hfalse).pair (hfalse.pair htrue))
   exact (ComputableIn.nat_rec ComputableIn.id (ComputableIn.const ([] : List Bool))
     hstep).of_eq fun n => congrArg Part.some
-      (Descriptive.Tree.leftmostPrefix_eq_natRec hdec n).symm
+      (leftmostPrefix_eq_natRec hdec n).symm
 
-/-- The leftmost infinite branch `Descriptive.Tree.leftmostBranch T` is computable in
-`(Encodable.encode '' (T : Set (List Bool))).jump`. -/
-theorem computableIn_leftmostBranch_jump (T : Descriptive.tree Bool) :
+/-- The greedy leftmost sequence `Descriptive.Tree.leftmostBranch T` is computable in
+`(Encodable.encode '' (T : Set (List Bool))).jump` (and is the leftmost infinite branch when `T` is
+infinite, by `isBranch_leftmostBranch`). -/
+theorem computableIn_leftmostBranch_jump (T : tree Bool) :
     ComputableIn {(encode '' (T : Set (List Bool))).jump.oracle}
-      (Descriptive.Tree.leftmostBranch T) := by
-  obtain ⟨dec, hdec_comp, hdec⟩ := ArithmeticalHierarchy.isSigma_zero_iff.1
-    (ArithmeticalHierarchy.isDelta_two_iff_isSigma_zero_jump.1
-      (isPi_one_infinite_subAt T).delta_succ)
+      (leftmostBranch T) := by
+  obtain ⟨dec, hdec_comp, hdec⟩ := exists_computableIn_infinite_subAt_jump T
   have hcomp : ComputableIn {(encode '' (T : Set (List Bool))).jump.oracle}
-      (fun n => !dec (Descriptive.Tree.leftmostPrefix T n ++ [false])) :=
+      (fun n => !dec (leftmostPrefix T n ++ [false])) :=
     Primrec.not.computableIn.comp (hdec_comp.comp
       (Primrec.list_append.computableIn.comp
         ((computableIn_leftmostPrefix_jump T).pair (ComputableIn.const [false]))))
   exact hcomp.of_eq fun n => congrArg Part.some
-    (Descriptive.Tree.leftmostBranch_eq_not_dec hdec n).symm
+    (leftmostBranch_eq_not_dec hdec n).symm
 
-/-- The coded leftmost branch `{n | Descriptive.Tree.leftmostBranch T n = true}` is Turing
-reducible to `(Encodable.encode '' (T : Set (List Bool))).jump`. -/
-theorem turingReducible_leftmostBranch_jump (T : Descriptive.tree Bool) :
-    TuringReducible {n | Descriptive.Tree.leftmostBranch T n = true}.oracle
+/-- The coded greedy leftmost sequence `{n | Descriptive.Tree.leftmostBranch T n = true}` is
+Turing reducible to `(Encodable.encode '' (T : Set (List Bool))).jump` (and is a coded infinite
+branch when `T` is infinite, by `isBranch_leftmostBranch`). -/
+theorem turingReducible_leftmostBranch_jump (T : tree Bool) :
+    TuringReducible {n | leftmostBranch T n = true}.oracle
       (encode '' (T : Set (List Bool))).jump.oracle :=
   ArithmeticalHierarchy.isSigma_zero_mem_iff_turingReducible.1
     (ArithmeticalHierarchy.isSigma_zero_iff.2
-      ⟨Descriptive.Tree.leftmostBranch T, computableIn_leftmostBranch_jump T, fun _ => Iff.rfl⟩)
+      ⟨leftmostBranch T, computableIn_leftmostBranch_jump T, fun _ => Iff.rfl⟩)
 
 /-- **Kleene's basis theorem** for binary trees: if `Encodable.encode '' (T : Set (List Bool))` is
 Turing reducible to `X`, then `{n | Descriptive.Tree.leftmostBranch T n = true}` is Turing
-reducible to `X.jump` [DM, 2.8.17]. -/
-theorem turingReducible_leftmostBranch_jump_of_turingReducible {T : Descriptive.tree Bool}
+reducible to `X.jump` [DM, 2.8.17]. When `T` is infinite, `leftmostBranch T` is an infinite branch
+of `T` (`isBranch_leftmostBranch`). -/
+theorem turingReducible_leftmostBranch_jump_of_turingReducible {T : tree Bool}
     {X : Set ℕ} (hTX : TuringReducible (encode '' (T : Set (List Bool))).oracle X.oracle) :
-    TuringReducible {n | Descriptive.Tree.leftmostBranch T n = true}.oracle X.jump.oracle :=
+    TuringReducible {n | leftmostBranch T n = true}.oracle X.jump.oracle :=
   (turingReducible_leftmostBranch_jump T).trans (Set.turingReducible_jump_jump hTX)
 
-end TauCeti
+end Descriptive.Tree

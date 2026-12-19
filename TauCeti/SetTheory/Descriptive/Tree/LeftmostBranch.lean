@@ -10,15 +10,19 @@ public import TauCeti.SetTheory.Descriptive.WellFoundedTree
 /-!
 # Leftmost infinite branch of a binary descriptive tree
 
-For an infinite binary tree `T : Descriptive.tree Bool`, the **leftmost infinite branch**
-`Descriptive.Tree.leftmostBranch T : ℕ → Bool` is built greedily from its finite prefixes
+For a binary tree `T : Descriptive.tree Bool`, the greedy leftmost sequence
+`Descriptive.Tree.leftmostBranch T : ℕ → Bool` is built from its finite prefixes
 `Descriptive.Tree.leftmostPrefix T : ℕ → List Bool`, choosing `false` at each step whenever the
-residual subtree `Descriptive.Tree.subAt T (σ ++ [false])` is infinite, and `true` otherwise.
+residual subtree `Descriptive.Tree.subAt T (σ ++ [false])` is infinite, and `true` otherwise. When
+`T` is infinite, `leftmostBranch T` is an infinite branch of `T` (`isBranch_leftmostBranch`), and
+it is the leftmost such branch (`leftmostBranch_eq_false_of_isBranch`).
 
 ## Main definitions
 
-* `Descriptive.Tree.leftmostPrefix`: the `n`-th prefix along the leftmost infinite branch of `T`.
-* `Descriptive.Tree.leftmostBranch`: the leftmost infinite branch of `T`.
+* `Descriptive.Tree.leftmostPrefix`: the `n`-th prefix of the greedy leftmost sequence of `T`
+  (and of its leftmost infinite branch when `T` is infinite).
+* `Descriptive.Tree.leftmostBranch`: the greedy leftmost sequence of `T` (its leftmost infinite
+  branch when `T` is infinite).
 
 ## Main results
 
@@ -43,8 +47,9 @@ public section
 namespace Descriptive.Tree
 
 open scoped Classical in
-/-- The `n`-th prefix along the leftmost infinite branch of a binary tree `T`, greedily
-preferring `false` whenever the residual subtree at `σ ++ [false]` is infinite. -/
+/-- The `n`-th prefix of the greedy leftmost sequence of a binary tree `T`, preferring `false`
+whenever the residual subtree at `σ ++ [false]` is infinite. When `T` is infinite, these are the
+prefixes of the leftmost infinite branch `leftmostBranch T` (`isBranch_leftmostBranch`). -/
 noncomputable def leftmostPrefix (T : tree Bool) : ℕ → List Bool
   | 0 => []
   | n + 1 =>
@@ -52,9 +57,9 @@ noncomputable def leftmostPrefix (T : tree Bool) : ℕ → List Bool
     if (subAt T (σ ++ [false]) : Set (List Bool)).Infinite then σ ++ [false] else σ ++ [true]
 
 open scoped Classical in
-/-- The **leftmost infinite branch** of a binary tree `T`: the `n`-th bit is `false` when the
-residual subtree at `leftmostPrefix T n ++ [false]` is infinite, and `true` otherwise
-[DM, 2.8.17]. -/
+/-- The greedy leftmost sequence of a binary tree `T`: the `n`-th bit is `false` when the residual
+subtree at `leftmostPrefix T n ++ [false]` is infinite, and `true` otherwise [DM, 2.8.17]. When
+`T` is infinite, this is the **leftmost infinite branch** of `T` (`isBranch_leftmostBranch`). -/
 noncomputable def leftmostBranch (T : tree Bool) (n : ℕ) : Bool :=
   if (subAt T (leftmostPrefix T n ++ [false]) : Set (List Bool)).Infinite then false else true
 
@@ -133,22 +138,6 @@ theorem isBranch_leftmostBranch {T : tree Bool} (hT : (T : Set (List Bool)).Infi
     obtain ⟨τ, hτ⟩ := (infinite_subAt_leftmostPrefix hT n).nonempty
     rw [← leftmostPrefix_eq_initialSegment]
     exact mem_of_append ((mem_subAt _ _ _).1 hτ)
-
-/-- Every initial segment of an infinite branch `g` of `T` has an infinite residual subtree. -/
-theorem infinite_subAt_initialSegment_of_isBranch {T : tree Bool} {g : ℕ → Bool}
-    (hg : IsBranch T g) (n : ℕ) :
-    (subAt T (initialSegment g n) : Set (List Bool)).Infinite := by
-  let tail (k : ℕ) : List Bool := List.ofFn fun i : Fin k => g (n + i)
-  have happ (k : ℕ) : initialSegment g n ++ tail k = initialSegment g (n + k) := by
-    induction k with
-    | zero => simp [tail]
-    | succ k ih =>
-      simp only [tail, List.ofFn_succ', Fin.val_castSucc, Fin.val_last, List.concat_eq_append,
-        ← List.append_assoc, ih, ← Nat.add_assoc, initialSegment_succ]
-  refine Set.infinite_of_injective_forall_mem (f := tail) (fun j k hjk => ?_) fun k => ?_
-  · simpa [tail] using congrArg List.length hjk
-  · rw [SetLike.mem_coe, mem_subAt, happ k]
-    exact isBranch_iff.1 hg (n + k)
 
 /-- At the first coordinate where `leftmostBranch T` could differ from another branch `g`, if
 `g n = false` then `leftmostBranch T n = false`. -/

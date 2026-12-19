@@ -23,7 +23,7 @@ computable sets is the least Turing ideal (`recModel`).
 ## Main definitions
 
 * `TauCeti.SecondOrderArithmetic.IsTuringIdeal`: Turing ideal on `Set (Set ℕ)`.
-* `TauCeti.SecondOrderArithmetic.principalTuringIdeal`: the principal ideal `{Y | Y ≤_T A}`.
+* `Set.principalTuringIdeal`: the principal ideal `{Y | Y ≤_T A}`.
 * `TauCeti.SecondOrderArithmetic.REC`: the collection `{X : Set ℕ | ComputablePred (· ∈ X)}`.
 * `TauCeti.SecondOrderArithmetic.recModel`: the `ω`-model `(ℕ, REC)`.
 
@@ -31,14 +31,16 @@ computable sets is the least Turing ideal (`recModel`).
 
 * `TauCeti.SecondOrderArithmetic.IsTuringIdeal.join_mem_iff`, `compl_mem_iff`, `union_mem`,
   `inter_mem`, `sdiff_mem`, `symmDiff_mem`, `mem_iff_of_finite_symmDiff`, `preimage_mem`,
-  `foldr_join_mem_iff`, `exists_upperBound_finset`: closure properties of Turing ideals.
-* `TauCeti.SecondOrderArithmetic.isTuringIdeal_principalTuringIdeal`,
+  `foldr_join_mem_iff`, `exists_upperBound_finset`, `principalTuringIdeal_subset_iff`: closure
+  properties and universal property of principal ideals in Turing ideals.
+* `Set.isTuringIdeal_principalTuringIdeal`,
   `TauCeti.SecondOrderArithmetic.isTuringIdeal_iUnion_principalTuringIdeal`,
   `TauCeti.SecondOrderArithmetic.isTuringIdeal_sInter`,
   `TauCeti.SecondOrderArithmetic.isTuringIdeal_iInter`: constructions of Turing ideals.
 * `TauCeti.SecondOrderArithmetic.isTuringIdeal_REC`,
   `TauCeti.SecondOrderArithmetic.REC_subset_of_isTuringIdeal`,
-  `TauCeti.SecondOrderArithmetic.isLeast_REC_isTuringIdeal`: `REC` is the least Turing ideal.
+  `TauCeti.SecondOrderArithmetic.isLeast_REC_isTuringIdeal`,
+  `TauCeti.SecondOrderArithmetic.recModel_def`: `REC` is the least Turing ideal.
 
 ## References
 
@@ -161,14 +163,11 @@ theorem exists_upperBound_finset {ι : Type*} (s : Finset ι) {A : ι → Set �
     (hA : ∀ i ∈ s, A i ∈ S) :
     ∃ U ∈ S, ∀ i ∈ s, TuringReducible (A i).oracle U.oracle := by
   classical
-  let _ : IsTrans S (fun X Y : S => TuringReducible X.val.oracle Y.val.oracle) :=
+  let _ : IsTrans (Set ℕ) (fun X Y : Set ℕ => TuringReducible X.oracle Y.oracle) :=
     ⟨fun _ _ _ h₁ h₂ => h₁.trans h₂⟩
-  have : Nonempty S := let ⟨X, hX⟩ := hS.nonempty; ⟨⟨X, hX⟩⟩
-  have hdir : Directed (fun X Y : S => TuringReducible X.val.oracle Y.val.oracle) id :=
-    fun X Y => ⟨⟨X.val.join Y.val, hS.join_mem X.property Y.property⟩,
-      Set.turingReducible_join_left, Set.turingReducible_join_right⟩
+  have : Nonempty S := hS.nonempty.coe_sort
   let t : Finset S := s.attach.image fun i => ⟨A i.val, hA i.val i.property⟩
-  obtain ⟨U, hU⟩ := hdir.finset_le t
+  obtain ⟨U, hU⟩ := hS.directedOn.directed_val.finset_le t
   exact ⟨U.val, U.property, fun i hi =>
     hU ⟨A i, hA i hi⟩ (Finset.mem_image.2 ⟨⟨i, hi⟩, Finset.mem_attach _ _, rfl⟩)⟩
 
@@ -180,33 +179,50 @@ end IsTuringIdeal
 theorem isTuringIdeal_univ : IsTuringIdeal Set.univ :=
   ⟨⟨∅, Set.mem_univ _⟩, fun _ _ => Set.mem_univ _, fun _ _ => Set.mem_univ _⟩
 
+end TauCeti.SecondOrderArithmetic
+
+namespace Set
+
+open TauCeti.SecondOrderArithmetic
+
 /-- The **principal Turing ideal** `{Y | Y ≤_T A}` below a set `A : Set ℕ` [DM, 4.6.5(2)]. -/
 def principalTuringIdeal (A : Set ℕ) : Set (Set ℕ) :=
   {Y : Set ℕ | TuringReducible Y.oracle A.oracle}
 
-/-- Membership in `principalTuringIdeal A` is Turing reducibility to `A`. -/
+/-- Membership in `A.principalTuringIdeal` is Turing reducibility to `A`. -/
 @[simp]
 theorem mem_principalTuringIdeal {A Y : Set ℕ} :
-    Y ∈ principalTuringIdeal A ↔ TuringReducible Y.oracle A.oracle :=
+    Y ∈ A.principalTuringIdeal ↔ TuringReducible Y.oracle A.oracle :=
   Iff.rfl
 
 /-- Every set belongs to its own principal Turing ideal. -/
-theorem self_mem_principalTuringIdeal (A : Set ℕ) : A ∈ principalTuringIdeal A :=
+theorem self_mem_principalTuringIdeal (A : Set ℕ) : A ∈ A.principalTuringIdeal :=
   TuringReducible.refl _
 
 /-- For any `A : Set ℕ`, `{Y | Y ≤_T A}` is a Turing ideal [DM, 4.6.5(2)]. -/
 theorem isTuringIdeal_principalTuringIdeal (A : Set ℕ) :
-    IsTuringIdeal (principalTuringIdeal A) :=
-  ⟨⟨A, self_mem_principalTuringIdeal A⟩, fun hX hY => Set.join_turingReducible hX hY,
+    IsTuringIdeal A.principalTuringIdeal :=
+  ⟨⟨A, A.self_mem_principalTuringIdeal⟩, fun hX hY => Set.join_turingReducible hX hY,
     fun hY hXY => hXY.trans hY⟩
+
+end Set
+
+namespace TauCeti.SecondOrderArithmetic
+
+/-- A Turing ideal contains `A.principalTuringIdeal` iff it contains `A`. -/
+@[simp]
+theorem IsTuringIdeal.principalTuringIdeal_subset_iff {S : Set (Set ℕ)} (hS : IsTuringIdeal S)
+    {A : Set ℕ} : A.principalTuringIdeal ⊆ S ↔ A ∈ S :=
+  ⟨fun h => h A.self_mem_principalTuringIdeal,
+    fun hA _ hY => hS.downward hA (Set.mem_principalTuringIdeal.1 hY)⟩
 
 /-- The union of a nonempty directed family of principal Turing ideals is a Turing ideal. -/
 theorem isTuringIdeal_iUnion_principalTuringIdeal {ι : Type*} [Nonempty ι] {A : ι → Set ℕ}
     (hdir : Directed (fun X Y : Set ℕ => TuringReducible X.oracle Y.oracle) A) :
-    IsTuringIdeal (⋃ i, principalTuringIdeal (A i)) := by
+    IsTuringIdeal (⋃ i, (A i).principalTuringIdeal) := by
   refine ⟨?_, ?_, ?_⟩
   · let ⟨i₀⟩ := ‹Nonempty ι›
-    exact ⟨A i₀, Set.mem_iUnion.2 ⟨i₀, self_mem_principalTuringIdeal (A i₀)⟩⟩
+    exact ⟨A i₀, Set.mem_iUnion.2 ⟨i₀, (A i₀).self_mem_principalTuringIdeal⟩⟩
   · rintro X Y hX hY
     obtain ⟨i, hi⟩ := Set.mem_iUnion.1 hX
     obtain ⟨j, hj⟩ := Set.mem_iUnion.1 hY
@@ -220,7 +236,7 @@ theorem isTuringIdeal_iUnion_principalTuringIdeal {ι : Type*} [Nonempty ι] {A 
 `A 0 ≤_T A 1 ≤_T ⋯` is a Turing ideal [DM, 4.6.5(3)]. -/
 theorem isTuringIdeal_iUnion_principalTuringIdeal_of_step {A : ℕ → Set ℕ}
     (hstep : ∀ i, TuringReducible (A i).oracle (A (i + 1)).oracle) :
-    IsTuringIdeal (⋃ i, principalTuringIdeal (A i)) := by
+    IsTuringIdeal (⋃ i, (A i).principalTuringIdeal) := by
   have hmono : Monotone fun i => toAntisymmetrization TuringReducible (A i).oracle :=
     monotone_nat_of_le_succ fun i => TauCeti.turingDegree_le_iff.2 (hstep i)
   refine isTuringIdeal_iUnion_principalTuringIdeal fun i j =>
@@ -253,12 +269,12 @@ theorem mem_REC {X : Set ℕ} : X ∈ REC ↔ ComputablePred (· ∈ X) :=
   Iff.rfl
 
 /-- `REC` coincides with the principal Turing ideal below `∅`. -/
-theorem REC_eq_principalTuringIdeal_empty : REC = principalTuringIdeal ∅ :=
+theorem REC_eq_principalTuringIdeal_empty : REC = (∅ : Set ℕ).principalTuringIdeal :=
   Set.ext fun X => (Set.turingReducible_empty_iff X).symm
 
 /-- The computable sets `REC` form a Turing ideal [S, II.1.8; DM, 4.6.6]. -/
 theorem isTuringIdeal_REC : IsTuringIdeal REC :=
-  REC_eq_principalTuringIdeal_empty ▸ isTuringIdeal_principalTuringIdeal ∅
+  REC_eq_principalTuringIdeal_empty ▸ (∅ : Set ℕ).isTuringIdeal_principalTuringIdeal
 
 /-- `REC` is contained in every Turing ideal [S, II.1.8; DM, 4.6.6]. -/
 theorem REC_subset_of_isTuringIdeal {S : Set (Set ℕ)} (hS : IsTuringIdeal S) : REC ⊆ S :=
@@ -272,13 +288,13 @@ theorem isLeast_REC_isTuringIdeal : IsLeast {S : Set (Set ℕ) | IsTuringIdeal S
 def recModel : SecondOrder.Model ℕ :=
   omegaModel REC isTuringIdeal_REC.nonempty
 
+/-- Unfolding lemma for `recModel`. -/
+theorem recModel_def : recModel = omegaModel REC isTuringIdeal_REC.nonempty :=
+  (rfl)
+
 /-- The second-order universe of `recModel` is `REC`. -/
 @[simp]
 theorem sets_recModel : recModel.sets = REC :=
   sets_omegaModel REC isTuringIdeal_REC.nonempty
-
-/-- Membership in `recModel.sets` is computability of membership. -/
-theorem mem_sets_recModel {X : Set ℕ} : X ∈ recModel.sets ↔ ComputablePred (· ∈ X) :=
-  mem_sets_omegaModel REC isTuringIdeal_REC.nonempty
 
 end TauCeti.SecondOrderArithmetic
