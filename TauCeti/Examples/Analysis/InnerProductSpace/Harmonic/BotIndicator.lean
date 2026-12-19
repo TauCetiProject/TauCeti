@@ -67,12 +67,12 @@ theorem erealIntegral_toSphere_indicator_bot (hV : IsOpen V) {x : E} {r : ℝ} (
   exact (hV.preimage hφ).measure_ne_zero _ ⟨θ, hθV⟩
 
 /-- A function `u` equal to `-∞` on a set `V` and to `0` off `V` is not subharmonic on any
-neighbourhood `U` of a frontier point `x` of `V`. No openness of `V` is assumed. If `u` were
-subharmonic on `U`, it would be upper semicontinuous there, which makes `V = {u < 0}` relatively
-open in `U`. Then `x ∉ V`, so `u x = 0`, while the mean of `u` over a small sphere about `x`
-meeting `V` is `-∞`. -/
+neighbourhood `U` of a frontier point `x` of `V`. No openness of `V` is assumed. -/
 theorem not_eSubharmonicOn_indicator_bot {x : E} (hx : x ∈ frontier V) (hU : U ∈ 𝓝 x) :
     ¬ESubharmonicOn (V.indicator fun _ ↦ (⊥ : EReal)) U := by
+  -- If `u` were subharmonic on `U`, it would be upper semicontinuous there, which makes
+  -- `V = {u < 0}` relatively open in `U`. Then `x ∉ V`, so `u x = 0`, while the mean of `u` over
+  -- a small sphere about `x` meeting `V` is `-∞`.
   intro hu
   obtain ⟨ε, hε, hεU⟩ := nhds_basis_ball.mem_iff.1 hU
   -- Upper semicontinuity on `U` makes `V = {u < 0}` agree on `U` with an open set `O`, so on
