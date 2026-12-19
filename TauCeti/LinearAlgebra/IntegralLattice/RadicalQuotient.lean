@@ -312,7 +312,7 @@ theorem signature_radicalQuotient :
   simp only [signature, L.sigPos_radicalQuotient, L.sigNeg_radicalQuotient, hnull]
 
 /-- The restricted pairing on a lattice vector and a pure tensor. -/
-@[simp↓] theorem form_restrictCarrierEquiv_tmul (L : IntegralLattice V) (S : Submodule ℤ L)
+theorem form_restrictCarrierEquiv_tmul (L : IntegralLattice V) (S : Submodule ℤ L)
     (x y : S) (q : ℚ) :
     (L.restrict S).form (L.restrictCarrierEquiv S x) (q ⊗ₜ[ℤ] y) = q * L.integralForm x y := by
   rw [coe_restrictCarrierEquiv_apply, ← L.form_restrictMap, restrictMap_tmul,
@@ -320,11 +320,11 @@ theorem signature_radicalQuotient :
 
 /-- A vector of a restricted integral lattice belongs to the radical if and only if it is
 orthogonal to every vector of the submodule. -/
-theorem coe_restrictCarrierEquiv_mem_radical_iff (L : IntegralLattice V) (S : Submodule ℤ L)
+theorem one_tmul_mem_radical_restrict_iff (L : IntegralLattice V) (S : Submodule ℤ L)
     (x : S) :
-    ((L.restrictCarrierEquiv S x : L.restrict S) : ℚ ⊗[ℤ] S) ∈ (L.restrict S).radical ↔
+    (1 : ℚ) ⊗ₜ[ℤ] x ∈ (L.restrict S).radical ↔
       ∀ y : S, L.integralForm x y = 0 := by
-  rw [mem_radical_iff]
+  rw [← coe_restrictCarrierEquiv_apply, mem_radical_iff]
   constructor
   · intro hx y
     have h := hx (1 ⊗ₜ[ℤ] y)
@@ -396,8 +396,7 @@ theorem restrictRadicalQuotientMap_apply (x : S) :
 of `S`. -/
 theorem restrictRadicalQuotientMap_eq_zero_iff_forall (x : S) :
     L.restrictRadicalQuotientMap S x = 0 ↔ ∀ y : S, L.integralForm x y = 0 := by
-  rw [restrictRadicalQuotientMap_apply, radicalQuotientMap_eq_zero_iff,
-    coe_restrictCarrierEquiv_mem_radical_iff]
+  rw [restrictRadicalQuotientMap_eq_zero_iff, one_tmul_mem_radical_restrict_iff]
 
 variable {L S} {P : Submodule ℤ L} (hle : P ≤ S)
   (hP : IsCompl (P.comap S.subtype) (LinearMap.ker (L.restrictRadicalQuotientMap S)))
@@ -415,12 +414,11 @@ private theorem bijective_restrictRadicalQuotientMap_comp_inclusion :
       rw [Submodule.mem_comap, Submodule.coe_subtype, Submodule.coe_inclusion]
       exact y.property
     have hy0 := Submodule.disjoint_def.mp hP.disjoint _ hy (LinearMap.mem_ker.mpr hx)
-    rw [show y = 0 from Submodule.inclusion_injective hle (hy0.trans (map_zero _).symm),
-      map_zero]
+    rw [(map_eq_zero_iff _ (Submodule.inclusion_injective hle)).mp hy0, map_zero]
   · obtain ⟨x, rfl⟩ := L.restrictRadicalQuotientMap_surjective S z
     obtain ⟨a, ha, b, hb, rfl⟩ := Submodule.mem_sup.mp (hP.sup_eq_top ▸ Submodule.mem_top :
       x ∈ P.comap S.subtype ⊔ LinearMap.ker (L.restrictRadicalQuotientMap S))
-    refine ⟨L.restrictCarrierEquiv P ⟨a, ha⟩, ?_⟩
+    refine ⟨L.restrictCarrierEquiv P ⟨a, by simpa using ha⟩, ?_⟩
     rw [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.symm_apply_apply,
       LinearMap.comp_apply, map_add, LinearMap.mem_ker.mp hb, add_zero]
     exact congrArg _ (Subtype.ext (Submodule.coe_inclusion hle _))
@@ -464,13 +462,13 @@ theorem isCompl_comap_ker_restrictRadicalQuotientMap (L : IntegralLattice V)
     IsCompl (P.comap S.subtype) (LinearMap.ker (L.restrictRadicalQuotientMap S)) := by
   refine ⟨Submodule.disjoint_def.mpr fun x hx hx0 ↦ ?_, codisjoint_iff.mpr ?_⟩
   · obtain ⟨k, hk⟩ := Submodule.mem_span_singleton.mp ((hz x).mp (LinearMap.mem_ker.mp hx0))
-    have h0 : φ (x : L) = 0 := hker hx
+    have h0 : φ (x : L) = 0 := LinearMap.mem_ker.mp (hker (by simpa using hx))
     rw [← hk, map_zsmul, smul_eq_mul, hφ, mul_one] at h0
     rw [h0, zero_smul] at hk
     exact Subtype.ext hk.symm
   · refine eq_top_iff.mpr fun u _ ↦ Submodule.mem_sup.mpr
-      ⟨u - φ u • ⟨v, hv⟩, hproj u, φ u • ⟨v, hv⟩, ?_, sub_add_cancel _ _⟩
-    exact LinearMap.mem_ker.mpr ((hz _).mpr (Submodule.mem_span_singleton.mpr ⟨φ u, rfl⟩))
+      ⟨u - φ u • ⟨v, hv⟩, by simpa using hproj u, φ u • ⟨v, hv⟩, ?_, sub_add_cancel _ _⟩
+    exact LinearMap.mem_ker.mpr ((hz _).mpr (Submodule.mem_span_singleton.mpr ⟨φ u, by simp⟩))
 
 end Restrict
 

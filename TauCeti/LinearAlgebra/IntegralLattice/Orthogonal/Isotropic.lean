@@ -123,7 +123,7 @@ private theorem linearIndependent_pair : LinearIndependent ℤ ![v, w] :=
 
 /-- The integral form restricted to the plane spanned by an isotropic vector and a partner is
 bijective onto the dual, since its Gram matrix is invertible over `ℤ`. -/
-theorem bijective_restrict_span_pair :
+private theorem bijective_restrict_span_pair :
     Function.Bijective (L.integralForm.restrict (span ℤ (Set.range ![v, w]))) :=
   (LinearMap.BilinForm.isModular_one_iff.mp (LinearMap.BilinForm.isModular_restrict_span_range
     (one_mem _) (L.integralForm_pair hv hvw) L.isUnit_det_pair)).bijective_left
@@ -181,7 +181,7 @@ end IsotropicPair
 section RadicalQuotient
 
 /-- A lattice vector proportional over ℚ to a primitive vector is an integral multiple. -/
-theorem _root_.TauCeti.IsPrimitive.mem_span_singleton_of_coe_eq_smul
+private theorem mem_span_singleton_of_coe_eq_smul
     {L : IntegralLattice V} {v x : L}
     (hprim : IsPrimitive v) {q : ℚ} (hxq : (x : V) = q • (v : V)) : x ∈ ℤ ∙ v := by
   have hclear : (q.den : ℤ) • (x : L) = q.num • v := Subtype.ext <| by
@@ -189,16 +189,8 @@ theorem _root_.TauCeti.IsPrimitive.mem_span_singleton_of_coe_eq_smul
       ← Int.cast_smul_eq_zsmul ℚ, hxq, smul_smul]
     congr 1
     rw [Int.cast_natCast, mul_comm, Rat.mul_den_eq_num]
-  obtain ⟨f, hf⟩ := isPrimitive_def.mp hprim
-  have hnum : q.num = (q.den : ℤ) * f x := by
-    have hf' := congrArg f hclear
-    simpa only [map_zsmul, smul_eq_mul, hf, mul_one] using hf'.symm
-  rw [hnum, mul_smul] at hclear
-  refine mem_span_singleton.mpr ⟨f x, Subtype.ext ?_⟩
-  have hV : ((q.den : ℤ) : ℚ) • ((x : L) : V) = ((q.den : ℤ) : ℚ) • ((f x • v : L) : V) := by
-    simpa only [Submodule.coe_smul, Int.cast_smul_eq_zsmul] using congrArg Subtype.val hclear
-  exact (smul_right_injective V
-    (Int.cast_ne_zero.mpr (by exact_mod_cast q.pos.ne')) hV).symm
+  exact hprim.mem_span_singleton_of_zsmul_mem (Int.natCast_ne_zero.mpr q.den_nz)
+    (mem_span_singleton.mpr ⟨q.num, hclear.symm⟩)
 
 /-- For a primitive vector `v` in a nondegenerate integral lattice `L`, the kernel of the
 radical-quotient projection on `v^⊥` is `v^⊥ ∩ ℤv`. If `v` is isotropic, the kernel is `ℤv`. -/
@@ -219,10 +211,10 @@ theorem restrictRadicalQuotientMap_orthogonal_eq_zero_iff [L.IsNondegenerate]
       Submodule.mem_span_singleton.mp (Module.Dual.mem_span_singleton_of_ker_le_ker hker)
     have hxq : (x : V) = q • (v : V) := sub_eq_zero.mp (L.form_nondegenerate.1 _ fun w ↦ by
       simpa [map_sub, map_smul, sub_eq_zero] using (DFunLike.congr_fun hq w).symm)
-    exact hprim.mem_span_singleton_of_coe_eq_smul (x := (x : L)) hxq
+    exact mem_span_singleton_of_coe_eq_smul hprim (x := (x : L)) hxq
   · intro hx
     obtain ⟨k, hk⟩ := mem_span_singleton.mp hx
-    rw [coe_restrictCarrierEquiv_mem_radical_iff]
+    rw [coe_restrictCarrierEquiv_apply, one_tmul_mem_radical_restrict_iff]
     intro y
     rw [← hk, map_zsmul, LinearMap.smul_apply, smul_eq_mul,
       LinearMap.BilinForm.mem_orthogonal_span_singleton_iff.mp y.property, mul_zero]
@@ -269,7 +261,7 @@ private theorem isCompl_comap_orthogonal_span_pair_ker [L.IsNondegenerate]
     (L.restrictRadicalQuotientMap_orthogonal_eq_zero_iff hprim) _ (L.integralForm w)
     ((L.isSymm_integralForm.eq w v).trans hvw) ?_ ?_
   · intro x hx
-    exact (LinearMap.BilinForm.mem_orthogonal_span_pair_iff.mp hx).2
+    exact LinearMap.mem_ker.mpr (LinearMap.BilinForm.mem_orthogonal_span_pair_iff.mp hx).2
   · intro x
     rw [LinearMap.BilinForm.mem_orthogonal_span_pair_iff]
     have hx := LinearMap.BilinForm.mem_orthogonal_span_singleton_iff.mp x.property
