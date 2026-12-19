@@ -101,6 +101,9 @@ theorem coproduct_homEquiv_symm_apply [HasCoproduct X] {A : C} (x : ∀ i, (F i)
   apply Sigma.hom_ext
   intro i
   rw [Sigma.ι_comp_desc]
+  -- `coproduct e` is `cofan e c _` for the cofan `c = Cofan.mk _ (Sigma.ι X)`. By definition its
+  -- injection `c.inj i` is `Sigma.ι X i`, and the inverse of the bijection of `cofan` is
+  -- `Cofan.IsColimit.desc`. So the goal is the factorization of the `i`-th injection.
   exact Cofan.IsColimit.fac (coproductIsCoproduct X) _ i
 
 end CorepresentableBy
