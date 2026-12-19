@@ -13,12 +13,9 @@ public import TauCeti.CategoryTheory.GrothendieckGroup.EulerCharacteristic
 
 Let `F : C ⥤ A` be a homological functor from a pretriangulated category to an essentially small
 abelian category, equipped with a shift sequence, so that `F.shift n` is its cohomology in degree
-`n`. A distinguished triangle `X ⟶ Y ⟶ Z ⟶ X⟦1⟧` then has a long exact sequence
-`⋯ ⟶ Fⁿ X ⟶ Fⁿ Y ⟶ Fⁿ Z ⟶ Fⁿ⁺¹ X ⟶ ⋯` (Mathlib's `Functor.homologySequence_exact₁`,
-`Functor.homologySequence_exact₂` and `Functor.homologySequence_exact₃`). Cutting it at the kernels
-of the maps `Fⁿ X ⟶ Fⁿ Y` and telescoping shows that the alternating class `∑ₙ (-1)ⁿ [Fⁿ X]` in
-abelian `K₀` is additive on distinguished triangles, provided the vertices have cohomology in only
-finitely many degrees.
+`n`. For an object `X` with cohomology in only finitely many degrees, the alternating class
+`∑ₙ (-1)ⁿ [Fⁿ X]` in abelian `K₀` does not depend on the finite range of summation, and it is
+additive on distinguished triangles whose vertices have cohomology in only finitely many degrees.
 
 This is the triangle additivity behind the comparisons of triangulated `K₀` with abelian `K₀`
 through cohomology: the cohomology of the bounded derived category
@@ -44,12 +41,6 @@ universe w
 variable {C A : Type*} [Category* C] [Category* A] [Abelian A] [EssentiallySmall.{w} A]
 
 namespace AbelianK0
-
-/-- In an exact sequence `X₁ ⟶ X₂ ⟶ X₃`, the class of `X₁` is the sum of the classes of the two
-kernels. -/
-private lemma of_kernel_add_of_kernel_of_exact {S : ShortComplex A} (hS : S.Exact) :
-    (of (kernel S.g) : AbelianK0 A) + of (kernel S.f) = of S.X₁ := by
-  rw [of_kernel_add_of_kernel, of_eq_zero_of_isZero (S.exact_iff_isZero_homology.1 hS), zero_add]
 
 variable [HasShift C ℤ] (F : C ⥤ A) [F.ShiftSequence ℤ]
 

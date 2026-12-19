@@ -21,12 +21,9 @@ the heart induces a homomorphism `TauCeti.AbelianK0 A →+ TauCeti.TriangulatedK
 When `t` is bounded, this homomorphism is an isomorphism (Bridgeland, *Stability conditions on
 triangulated categories*, proof of Proposition 5.3). Its inverse sends the class of an object `E`
 to the alternating sum `∑ᵢ (-1)ⁱ [Hⁱ(E)]` of the classes of its heart-valued cohomology objects
-`Hⁱ(E) = (t.homologyZero.shift i).obj E`. That sum is additive on distinguished triangles by the
-long exact cohomology sequence (`TauCeti.AbelianK0.sum_negOnePow_of_shift_obj_of_distTriang`). It
-is a left inverse because an object of the heart has its only cohomology in degree zero, and a right
-inverse because the homomorphism sends the alternating sum for a bounded object `E` back to `[E]`:
-a bounded object is an iterated extension of shifted objects of the heart, through the truncation
-triangles of `t`. That last identity holds for every bounded object, whether or not `t` is bounded.
+`Hⁱ(E) = (t.homologyZero.shift i).obj E`. For every bounded object `E`, whether or not `t` is
+bounded, the homomorphism sends that alternating sum to `[E]`; so in triangulated `K₀` the class of
+a bounded object is the alternating sum of the classes of its cohomology objects.
 
 ## Main definitions
 
@@ -40,8 +37,9 @@ triangles of `t`. That last identity holds for every bounded object, whether or 
 * `CategoryTheory.Triangulated.TStructure.heartToTriangulatedK0_sum_negOnePow`: the homomorphism
   sends the alternating sum of the classes of the cohomology objects of a bounded object to its
   class.
-* `CategoryTheory.Triangulated.TStructure.of_eq_sum_homologyZero_shift`: in triangulated `K₀`, the
-  class of a bounded object is the alternating sum of the classes of its cohomology objects.
+* `CategoryTheory.Triangulated.TStructure.triangulatedK0_of_eq_sum_homologyZero_shift`: in
+  triangulated `K₀`, the class of a bounded object is the alternating sum of the classes of its
+  cohomology objects.
 * `CategoryTheory.Triangulated.TStructure.heartK0Equiv_symm_of`: the inverse isomorphism sends the
   class of an object to the alternating sum of the classes of its cohomology objects.
 
@@ -93,8 +91,7 @@ lemma heartToTriangulatedK0_of (X : t.heart.FullSubcategory) :
   rw [heartToTriangulatedK0_def, AbelianK0.lift_of]
 
 omit [IsTriangulated C] [EssentiallySmall.{w} C] in
-/-- An object of the heart has the class of its cohomology in degree zero, by
-`CategoryTheory.Triangulated.TStructure.heartιCompHomologyZeroIso`. -/
+/-- An object of the heart has the class of its cohomology in degree zero. -/
 private lemma abelianK0_of_homologyZero_obj [Abelian t.heart.FullSubcategory]
     [EssentiallySmall.{w} t.heart.FullSubcategory] (X : t.heart.FullSubcategory) :
     AbelianK0.of (t.homologyZero.obj X.obj) = AbelianK0.of X := by
@@ -102,8 +99,7 @@ private lemma abelianK0_of_homologyZero_obj [Abelian t.heart.FullSubcategory]
   rwa [Functor.comp_obj, ObjectProperty.ι_obj, Functor.id_obj] at e
 
 /-- For an object `X` which is both `≤ n` and `≥ n`, the inclusion of the heart sends the
-alternating class of its cohomology to `[X]`: its only cohomology object is `Hⁿ(X) ≅ X⟦n⟧`, in
-degree `n`, and `[X] = (-1)ⁿ [X⟦n⟧]`. -/
+alternating class of its cohomology to `[X]`. -/
 private lemma heartToTriangulatedK0_sum_negOnePow_of_isLE_of_isGE (X : C) (n : ℤ) [t.IsLE X n]
     [t.IsGE X n] {s : Finset ℤ} (hs : ∀ m ∉ s, IsZero ((t.homologyZero.shift m).obj X)) :
     t.heartToTriangulatedK0
@@ -129,7 +125,7 @@ theorem heartToTriangulatedK0_sum_negOnePow (X : C) (hX : t.bounded X) {s : Fins
         (∑ n ∈ s, (n.negOnePow : ℤ) • AbelianK0.of ((t.homologyZero.shift n).obj X)) =
       TriangulatedK0.of X := by
   -- Induction on the length `k` of an interval `[a, a + k]` of t-bounds of `X`, splitting off the
-  -- top cohomology of `X` by a truncation triangle `A → X → B → A⟦1⟧`.
+  -- top cohomology of `X` by the truncation triangle `τ_{< a + k + 1} X → X → τ_{≥ a + k + 1} X`.
   obtain ⟨⟨a, hXa⟩, ⟨b, hb⟩⟩ := hX
   obtain ⟨k, hXk⟩ : ∃ k : ℕ, t.IsLE X (a + k) := ⟨(b - a).toNat, t.isLE_of_le X b _ (by omega)⟩
   clear hb
@@ -138,27 +134,22 @@ theorem heartToTriangulatedK0_sum_negOnePow (X : C) (hX : t.bounded X) {s : Fins
     have : t.IsLE X a := t.isLE_of_le X (a + (0 : ℕ)) a (by simp)
     exact t.heartToTriangulatedK0_sum_negOnePow_of_isLE_of_isGE X a hs
   | succ k ih =>
-    obtain ⟨A, B, hA, hB, f, g, δ, hT⟩ := t.exists_triangle X (a + k) (a + k + 1) rfl
-    rw [t.le_iff_isLE] at hA
-    rw [t.ge_iff_isGE] at hB
-    have hA₁ : t.IsLE (A⟦(1 : ℤ)⟧) (a + k + 1) :=
-      have := t.isLE_shift A (a + k) 1 (a + k - 1)
-      t.isLE_of_le _ (a + k - 1) _
-    have hX₁ : t.IsLE X (a + k + 1) := t.isLE_of_le X (a + (k + 1 : ℕ)) _ (by push_cast; omega)
-    have : t.IsLE B (a + k + 1) := t.isLE₂ _ (rot_of_distTriang _ hT) _ hX₁ hA₁
-    have hAa : t.IsGE A a := t.isGE₁ _ hT a hXa (t.isGE_of_ge B (a - 1) (a + k + 1))
-    obtain ⟨sA, hsA⟩ := t.exists_finset_isZero_homologyZero_shift_obj A ⟨⟨a, hAa⟩, ⟨_, hA⟩⟩
-    obtain ⟨sB, hsB⟩ := t.exists_finset_isZero_homologyZero_shift_obj B ⟨⟨_, hB⟩, ⟨_, this⟩⟩
+    have : t.IsLE X (a + k + 1) := t.isLE_of_le X (a + (k + 1 : ℕ)) _ (by push_cast; omega)
+    have hT := t.triangleLTGE_distinguished (a + k + 1) X
+    obtain ⟨sA, hsA⟩ := t.exists_finset_isZero_homologyZero_shift_obj
+      ((t.truncLT (a + k + 1)).obj X) ⟨⟨a, inferInstance⟩, ⟨a + k, inferInstance⟩⟩
+    obtain ⟨sB, hsB⟩ := t.exists_finset_isZero_homologyZero_shift_obj
+      ((t.truncGE (a + k + 1)).obj X) ⟨⟨a + k + 1, inferInstance⟩, ⟨a + k + 1, inferInstance⟩⟩
     have hsum := AbelianK0.sum_negOnePow_of_shift_obj_of_distTriang t.homologyZero hT hsA hs hsB
-    simp only [Triangle.mk_obj₁, Triangle.mk_obj₂, Triangle.mk_obj₃] at hsum
-    rw [hsum, map_add, ih A (hXa := hAa) (hs := hsA) (hXk := hA),
-      t.heartToTriangulatedK0_sum_negOnePow_of_isLE_of_isGE B (a + k + 1) hsB,
-      TriangulatedK0.of_eq_add_of_distTriang hT]
+    have hK := TriangulatedK0.of_distTriang hT
+    simp only [triangleLTGE_obj_obj₁, triangleLTGE_obj_obj₂, triangleLTGE_obj_obj₃] at hsum hK
+    rw [hsum, map_add, ih _ (hXa := inferInstance) (hs := hsA) (hXk := inferInstance),
+      t.heartToTriangulatedK0_sum_negOnePow_of_isLE_of_isGE _ (a + k + 1) hsB, hK]
 
 /-- **The class of a bounded object** in triangulated `K₀` is the alternating sum of the classes of
 its cohomology objects, summed over any finite set of degrees outside which the cohomology
 vanishes. The t-structure need not be bounded. -/
-theorem of_eq_sum_homologyZero_shift (X : C) (hX : t.bounded X) {s : Finset ℤ}
+theorem triangulatedK0_of_eq_sum_homologyZero_shift (X : C) (hX : t.bounded X) {s : Finset ℤ}
     (hs : ∀ n ∉ s, IsZero ((t.homologyZero.shift n).obj X)) :
     TriangulatedK0.of X =
       ∑ n ∈ s, (n.negOnePow : ℤ) • TriangulatedK0.of ((t.homologyZero.shift n).obj X).obj := by
@@ -186,8 +177,7 @@ private lemma heartEulerChar_obj (ht : ∀ X, t.bounded X) (X : C) {s : Finset �
   AbelianK0.sum_negOnePow_of_shift_obj_eq_of_isZero _ X
     (t.exists_finset_isZero_homologyZero_shift_obj X (ht X)).choose_spec hs
 
-/-- The alternating class of the cohomology is a left inverse of the inclusion: an object of the
-heart has its only cohomology in degree zero, where it is the object itself. -/
+/-- The alternating class of the cohomology is a left inverse of the inclusion. -/
 private lemma lift_heartEulerChar_comp_heartToTriangulatedK0 (ht : ∀ X, t.bounded X) :
     (TriangulatedK0.lift (heartEulerChar ht)).comp t.heartToTriangulatedK0 = AddMonoidHom.id _ :=
   AbelianK0.hom_ext fun X ↦ by
@@ -199,8 +189,7 @@ private lemma lift_heartEulerChar_comp_heartToTriangulatedK0 (ht : ∀ X, t.boun
     simpa [AbelianK0.of_congr ((t.homologyZero.isoShiftZero ℤ).app X.obj)] using
       t.abelianK0_of_homologyZero_obj X
 
-/-- The alternating class of the cohomology is a right inverse of the inclusion, by
-`CategoryTheory.Triangulated.TStructure.heartToTriangulatedK0_sum_negOnePow`. -/
+/-- The alternating class of the cohomology is a right inverse of the inclusion. -/
 private lemma heartToTriangulatedK0_comp_lift_heartEulerChar (ht : ∀ X, t.bounded X) :
     t.heartToTriangulatedK0.comp (TriangulatedK0.lift (heartEulerChar ht)) = AddMonoidHom.id _ :=
   TriangulatedK0.hom_ext fun X ↦ by

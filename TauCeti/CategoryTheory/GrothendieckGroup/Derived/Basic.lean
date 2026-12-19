@@ -59,9 +59,10 @@ its cohomology classes. Consequently, the comparison identifies a bounded comple
 ## Mathlib infrastructure
 
 The degree-zero embedding `DerivedCategory.singleFunctor`, the distinguished triangle
-`ShortComplex.ShortExact.singleTriangle`, the long exact cohomology sequence
-`DerivedCategory.HomologySequence` and the representation of bounded objects by bounded complexes
-`DerivedCategory.exists_iso_Q_obj_of_isGE_of_isLE` are from Mathlib's derived-category API. The
+`ShortComplex.ShortExact.singleTriangle`, the homological functor `homologyFunctor A 0` with its
+shift sequence (`DerivedCategory.shift_homologyFunctor`) and the representation of bounded objects
+by bounded complexes `DerivedCategory.exists_iso_Q_obj_of_isGE_of_isLE` are from Mathlib's
+derived-category API. The
 latter is used through the essential surjectivity of the localization functor
 `TauCeti.DerivedCategory.Bounded.Qh` from the bounded homotopy category.
 
@@ -133,17 +134,6 @@ namespace AbelianK0
 
 variable [HasDerivedCategory.{w'} A]
 
-/-- Enlarging a finite range of degrees beyond the cohomological support of an object of the
-derived category does not change the alternating class of its cohomology. -/
-private lemma sum_negOnePow_of_homology_eq_of_isZero (X : DerivedCategory A) {s t : Finset ℤ}
-    (hs : ∀ n ∉ s, IsZero ((homologyFunctor A n).obj X))
-    (ht : ∀ n ∉ t, IsZero ((homologyFunctor A n).obj X)) :
-    ∑ n ∈ s, (n.negOnePow : ℤ) • of ((homologyFunctor A n).obj X) =
-      ∑ n ∈ t, (n.negOnePow : ℤ) • of ((homologyFunctor A n).obj X) := by
-  have := sum_negOnePow_of_shift_obj_eq_of_isZero (homologyFunctor A 0) X (s := s) (t := t)
-  simp only [DerivedCategory.shift_homologyFunctor] at this
-  exact this hs ht
-
 /-- **The alternating class of the cohomology is additive on distinguished triangles.** For a
 distinguished triangle `X ⟶ Y ⟶ Z ⟶ X⟦1⟧` in the derived category and finite sets `s₁`, `s₂`,
 `s₃` of degrees outside which the cohomology of `X`, `Y` and `Z` vanishes,
@@ -178,8 +168,11 @@ cohomology. -/
 private lemma boundedDerivedHomologyEulerChar_obj (X : DerivedCategory.Bounded A) {s : Finset ℤ}
     (hs : ∀ n ∉ s, IsZero ((homologyFunctor A n).obj X.obj)) :
     boundedDerivedHomologyEulerChar.obj X =
-      ∑ n ∈ s, (n.negOnePow : ℤ) • of ((homologyFunctor A n).obj X.obj) :=
-  sum_negOnePow_of_homology_eq_of_isZero X.obj (exists_finset_isZero_homology X).choose_spec hs
+      ∑ n ∈ s, (n.negOnePow : ℤ) • of ((homologyFunctor A n).obj X.obj) := by
+  have := sum_negOnePow_of_shift_obj_eq_of_isZero (homologyFunctor A 0) X.obj
+    (s := (exists_finset_isZero_homology X).choose) (t := s)
+  simp only [DerivedCategory.shift_homologyFunctor] at this
+  exact this (exists_finset_isZero_homology X).choose_spec hs
 
 end AbelianK0
 
