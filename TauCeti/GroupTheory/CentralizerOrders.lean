@@ -115,7 +115,8 @@ theorem mem_centralizerOrders_iff {G : Type*} [Group G] [Finite G] {d : ℕ} :
   classical
   simp [centralizerOrders, unsortedCentralizerOrders, eq_comm]
 
-/-- Membership can be tested using ordinary group elements, without choosing class representatives. -/
+/-- Membership can be tested using ordinary group elements, without choosing class
+      representatives. -/
 theorem mem_centralizerOrders_iff_exists {G : Type*} [Group G] [Finite G] {d : ℕ} :
     d ∈ centralizerOrders G ↔ ∃ g : G, d = Nat.card (Subgroup.centralizer {g}) := by
   constructor
