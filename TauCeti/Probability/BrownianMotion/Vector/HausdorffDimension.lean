@@ -46,7 +46,7 @@ open scoped NNReal ENNReal
 namespace TauCeti.Probability
 
 variable {Ω E : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω} [NormedAddCommGroup E]
-  [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
+  [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [OpensMeasurableSpace E]
   {W : ℝ≥0 → Ω → E}
 
 /-- **Uniform dimension bound for Brownian images.** Almost surely, simultaneously for every set

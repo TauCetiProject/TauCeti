@@ -10,6 +10,7 @@ public import TauCeti.Probability.BrownianMotion.Vector.InnerProduct
 
 import Mathlib.Analysis.InnerProductSpace.PiL2
 import TauCeti.Probability.BrownianMotion.Regularity
+import TauCeti.Topology.MetricSpace.Holder
 
 /-!
 # Hölder regularity of Brownian paths in a finite-dimensional inner-product space
@@ -36,12 +37,12 @@ constants is a Hölder constant for `W`.
 public section
 
 open MeasureTheory ProbabilityTheory Set
-open scoped NNReal ENNReal RealInnerProductSpace
+open scoped NNReal ENNReal
 
 namespace TauCeti.Probability
 
 variable {Ω E : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω} [NormedAddCommGroup E]
-  [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
+  [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [OpensMeasurableSpace E]
   {W : ℝ≥0 → Ω → E}
 
 /-- **Hölder regularity of Brownian paths in `E`.** Almost every path of a Brownian motion in a
@@ -51,17 +52,11 @@ theorem IsBrownian.ae_exists_holderOnWith (hW : IsBrownian W P) :
     ∀ᵐ ω ∂P, ∀ (γ : ℝ≥0), (γ : ℝ) < 1 / 2 → ∀ T : ℝ≥0,
       ∃ C : ℝ≥0, HolderOnWith C γ (W · ω) (Iic T) := by
   let b := stdOrthonormalBasis ℝ E
-  have hB := hW.isBrownianVector_orthonormalBasis b
-  filter_upwards [ae_all_iff.2 fun i ↦ (hB.isBrownianReal i).ae_exists_holderOnWith]
+  filter_upwards [ae_all_iff.2 fun i ↦
+    (hW.isBrownianReal_inner_of_norm_eq_one (b.norm_eq_one i)).ae_exists_holderOnWith]
     with ω hω γ hγ T
   choose C hC using fun i ↦ hω i γ hγ T
-  refine ⟨∑ i, C i, fun s hs t ht ↦ ?_⟩
-  calc edist (W s ω) (W t ω) = ‖∑ i, ⟪b i, W s ω - W t ω⟫ • b i‖ₑ := by
-        rw [b.sum_repr', eDist_eq_eNorm_sub]
-    _ ≤ ∑ i, ‖⟪b i, W s ω - W t ω⟫ • b i‖ₑ := eNorm_sum_le _ _
-    _ = ∑ i, edist ⟪b i, W s ω⟫ ⟪b i, W t ω⟫ := by
-        simp [eNorm_smul, inner_sub_right, eDist_eq_eNorm_sub]
-    _ ≤ ∑ i, C i * edist s t ^ (γ : ℝ) := Finset.sum_le_sum fun i _ ↦ (hC i).edist_le hs ht
-    _ = ↑(∑ i, C i) * edist s t ^ (γ : ℝ) := by push_cast; rw [Finset.sum_mul]
+  exact ⟨_, by simpa [b.sum_repr', b.norm_eq_one] using
+    HolderOnWith.sum (s := Finset.univ) fun i _ ↦ (hC i).smul_const (b i)⟩
 
 end TauCeti.Probability
