@@ -29,14 +29,10 @@ Maslov gradings.
   (`TauCeti.HeegaardRegionSystem.bijective_hatTriangleMap_pushOffTriple_iff`), and its diagonal
   coefficients, those of `x'` in `F̂(x ⊗ Θ)`, are `1`, counting the small triangle of `x`
   (`TauCeti.HeegaardRegionSystem.hatTriangleCoefficient_pushOffTriple_pushOffTheta_zero`).
-* **Triangle domains with two common corners.** Two triangle domains of the push-off triple with
-  corners `x`, `y`, `w` and `x`, `y`, `w'` differ by a domain of `(α, γ)` from `w'` to `w` plus a
-  periodic domain of `(β, γ)`
-  (`exists_isAlphaGammaDomainBetween_of_isTriangleDomain_pushOffTriple`):
-  the `β`-boundary of their difference is a sum of whole `β`-curves, which a sum of thin annuli
-  between the `β`- and the `γ`-curves removes, since the thin annulus along `βⱼ` has boundary
-  `βⱼ - γⱼ` (`pushOffTriple_betaBoundary_sum_smul_pushOffStrip_sub_pushOffBigon`).
-* **Gradings.** Comparing with the small triangle, of Maslov index zero, this shows that for
+* **Gradings.** Two triangle domains of the push-off triple with corners `x`, `y`, `w` and `x`,
+  `y`, `w'` differ by a domain of `(α, γ)` from `w'` to `w` plus a periodic domain of `(β, γ)`
+  (`exists_isAlphaGammaDomainBetween_of_isTriangleDomain_pushOffTriple`).
+  Comparing with the small triangle, of Maslov index zero, this shows that for
   Maslov gradings `gr` of `(β, γ)` and of `(α, γ)` every triangle domain `E` with corners `x`, `Θ`,
   `w` has `μ(E) - 2 n_z(E) = gr(x') - gr(w)`
   (`maslovIndex_sub_two_mul_eq_of_isTriangleDomain_pushOffTriple`). So
@@ -55,8 +51,6 @@ In the namespace `TauCeti.HeegaardRegionSystem`:
 
 * `bijective_hatTriangleMap_pushOffTriple_pushOffTheta_zero`: the hat triangle map of the push-off
   triple at `Θ` is an isomorphism.
-* `exists_isAlphaGammaDomainBetween_of_isTriangleDomain_pushOffTriple`: two triangle domains with
-  the same corners `x` and `y` differ by a domain of `(α, γ)` up to a periodic domain of `(β, γ)`.
 * `maslovIndex_sub_two_mul_eq_of_isTriangleDomain_pushOffTriple`: the quantity `μ(E) - 2 n_z(E)`
   of a triangle domain `E` at `Θ` is fixed by the gradings of its corners.
 * `eq_of_hatTriangleCoefficient_pushOffTriple_pushOffTheta_zero_ne_zero`: the hat triangle map at
@@ -104,48 +98,6 @@ theorem bijective_hatTriangleMap_pushOffTriple_pushOffTheta_zero (hH : H.WeaklyA
     exact one_ne_zero
 
 end Isomorphism
-
-/-! ### Triangle domains with two common corners -/
-
-section Domain
-
-variable {x : (H.pushOffTriple p hp).alphaBeta.Generator}
-  {y : (H.pushOffTriple p hp).betaGamma.Generator}
-  {w w' : (H.pushOffTriple p hp).alphaGamma.Generator} {E E' : Region ⊕ (Point ⊕ Fin n × Fin 2) → ℤ}
-
-/-- **Triangle domains with the same corners `x` and `y`.** If `E` and `E'` are triangle domains of
-the push-off triple with corners `x`, `y`, `w` and `x`, `y`, `w'`, then `E - E'` is a domain `D` of
-`(α, γ)` from `w'` to `w` plus a periodic domain of `(β, γ)`. -/
-theorem exists_isAlphaGammaDomainBetween_of_isTriangleDomain_pushOffTriple
-    (hE : (H.pushOffTriple p hp).IsTriangleDomain x y w E)
-    (hE' : (H.pushOffTriple p hp).IsTriangleDomain x y w' E') :
-    ∃ D, (H.pushOffTriple p hp).IsAlphaGammaDomainBetween w' w D ∧
-      E - (E' + D) ∈ (H.pushOffTriple p hp).betaGammaPeriodicDomains := by
-  -- The `β`-boundary of `E - E'` is a sum `∑ⱼ bⱼ βⱼ` of whole curves; adding `bⱼ` copies of the
-  -- thin annulus along `βⱼ`, whose boundary is `βⱼ - γⱼ`, removes it.
-  obtain ⟨hEα, hEβ, hEγ⟩ := HeegaardTripleRegionSystem.isTriangleDomain_iff.1 hE
-  obtain ⟨hE'α, hE'β, hE'γ⟩ := HeegaardTripleRegionSystem.isTriangleDomain_iff.1 hE'
-  obtain ⟨b, hb⟩ := (HeegaardTripleRegionSystem.betaArcBoundary_eq_zero_iff _ _).1
-    (show (H.pushOffTriple p hp).betaArcBoundary
-        ((H.pushOffTriple p hp).betaBoundary (E - E')) = 0 by
-      rw [map_sub, map_sub, hEβ, hE'β, sub_self])
-  have hA : ∑ j, b j • (H.pushOffStrip j - pushOffBigon Point Region j) ∈
-      (H.pushOffTriple p hp).betaGammaPeriodicDomains :=
-    sum_mem fun j _ => zsmul_mem (pushOffStrip_sub_pushOffBigon_mem_betaGammaPeriodicDomains j) _
-  obtain ⟨-, hAα, -, hAγ⟩ := HeegaardTripleRegionSystem.mem_betaGammaPeriodicDomains_iff.1 hA
-  refine ⟨E - E' + ∑ j, b j • (H.pushOffStrip j - pushOffBigon Point Region j),
-    HeegaardTripleRegionSystem.isAlphaGammaDomainBetween_iff.2 ⟨?_, funext fun y => ?_, ?_⟩, ?_⟩
-  · rw [map_add, hAα, add_zero, map_sub, map_sub, hEα, hE'α]
-    ext (q | q) <;> simp
-  · rw [map_add, Pi.add_apply, hb y,
-      pushOffTriple_betaBoundary_sum_smul_pushOffStrip_sub_pushOffBigon]
-    rcases y with q | q <;> simp
-  · rw [map_add, map_add, hAγ, add_zero, map_sub, map_sub, hEγ, hE'γ]
-    ext (q | q) <;> simp [neg_add_eq_sub]
-  · convert neg_mem hA using 1
-    abel
-
-end Domain
 
 /-! ### Gradings -/
 
