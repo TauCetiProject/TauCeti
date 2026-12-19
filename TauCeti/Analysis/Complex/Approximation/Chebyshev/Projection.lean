@@ -9,16 +9,16 @@ public import Mathlib.Analysis.Calculus.FDeriv.Defs
 public import TauCeti.Analysis.Complex.Approximation.BernsteinEllipse
 public import TauCeti.Analysis.SpecialFunctions.Trigonometric.Chebyshev.ExtremaInterpolation
 public import TauCeti.Analysis.SpecialFunctions.Trigonometric.Chebyshev.Series.Basic
-import Mathlib.Analysis.Normed.Module.Completion
 import TauCeti.Analysis.Complex.Approximation.Chebyshev.Coeff
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Chebyshev.Series.Convergence
+import TauCeti.Analysis.SpecificLimits.Basic
 
 /-!
 # Geometric convergence of Chebyshev projections and interpolants
 
 Let `f` be complex differentiable and bounded by `M` on the Bernstein ellipse of parameter `ρ > 1`.
-Its Chebyshev coefficients are at most `2 M ρ⁻ᵏ` for `k ≥ 1`, so its Chebyshev series converges
-absolutely on `[-1, 1]`, and the sum of the coefficients of degree greater than `n` is at most
+Its Chebyshev coefficients have norm at most `2 M ρ⁻ᵏ` for `k ≥ 1`, so its series converges
+absolutely on `[-1, 1]`, and the sum of the coefficient norms for degrees above `n` is at most
 `2 M / (ρⁿ (ρ - 1))`. This number bounds the error of the Chebyshev projection `f_n` on `[-1, 1]`,
 and twice this number bounds the error of the interpolant `p_n` in the Chebyshev points
 `cos (jπ/n)`, for every `n`, including `n = 0`, where `p₀` is the constant `f 1`.
@@ -51,21 +51,8 @@ private theorem continuousOn_ofReal_of_differentiableOn (hρ : 1 < ρ)
   hf.continuousOn.comp Complex.continuous_ofReal.continuousOn
     fun _ hx ↦ ofReal_mem_bernsteinEllipse_of_mem_Icc hρ hx
 
-/-- The geometric series of the coefficient bounds of degree greater than `n`. -/
-private theorem hasSum_two_mul_div_pow (hρ : 1 < ρ) (M : ℝ) (n : ℕ) :
-    HasSum (fun k : ℕ ↦ 2 * M / ρ ^ (k + (n + 1))) (2 * M / (ρ ^ n * (ρ - 1))) := by
-  have hρ₀ : 0 < ρ := zero_lt_one.trans hρ
-  have : 0 < ρ - 1 := sub_pos.2 hρ
-  convert (hasSum_geometric_of_lt_one (inv_nonneg.2 hρ₀.le) (inv_lt_one_of_one_lt₀ hρ)).mul_left
-    (2 * M / ρ ^ (n + 1)) using 1
-  · funext k
-    rw [pow_add, inv_pow]
-    field_simp
-  · rw [pow_succ]
-    field_simp
-
 /-- The Chebyshev coefficients of a function differentiable and bounded on a Bernstein ellipse are
-absolutely summable, and those of degree greater than `n` have sum at most
+absolutely summable, and the sum of their norms for degrees above `n` is at most
 `2 M / (ρⁿ (ρ - 1))`. -/
 private theorem summable_and_tsum_norm_chebyshevCoeff_le (hρ : 1 < ρ)
     (hf : DifferentiableOn ℂ f (bernsteinEllipse ρ)) (hM : ∀ z ∈ bernsteinEllipse ρ, ‖f z‖ ≤ M)
@@ -75,8 +62,8 @@ private theorem summable_and_tsum_norm_chebyshevCoeff_le (hρ : 1 < ρ)
       ‖chebyshevCoeff (fun x : ℝ ↦ f x) (k + (m + 1))‖ ≤ 2 * M / ρ ^ (k + (m + 1)) := by
     simpa using norm_chebyshevCoeff_le_of_differentiableOn_bernsteinEllipse hρ hf hM (k + (m + 1))
   have hs (m : ℕ) : Summable fun k ↦ ‖chebyshevCoeff (fun x : ℝ ↦ f x) (k + (m + 1))‖ :=
-    .of_nonneg_of_le (fun _ ↦ norm_nonneg _) (hle m) (hasSum_two_mul_div_pow hρ M m).summable
-  have h := hasSum_two_mul_div_pow hρ M n
+    .of_nonneg_of_le (fun _ ↦ norm_nonneg _) (hle m) (hasSum_div_pow_add_one hρ (2 * M) m).summable
+  have h := hasSum_div_pow_add_one hρ (2 * M) n
   exact ⟨(summable_nat_add_iff 1).1 (hs 0),
     ((hs n).tsum_le_tsum (hle n) h.summable).trans_eq h.tsum_eq⟩
 

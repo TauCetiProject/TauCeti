@@ -467,12 +467,13 @@ theorem fourierCoeffOn_comp_cos {g : ℝ → E}
       π⁻¹ • ∫ θ in (0 : ℝ)..π, Real.cos (n * θ) • g (Real.cos θ) := by
   let G (θ : ℝ) := AddCircle.fourier (-n) (θ : AddCircle (2 * π)) • g (Real.cos θ)
   have hG : IntervalIntegrable G volume 0 π := hg.fourier_smul _ _
+  have hπ : 2 * π - π = π := by ring
   have hreflect : IntervalIntegrable G volume π (2 * π) := by
     have h := (hg.comp_sub_left (2 * π)).symm
-    simp only [Real.cos_two_pi_sub, sub_zero, show 2 * π - π = π by ring] at h
+    simp only [Real.cos_two_pi_sub, sub_zero, hπ] at h
     exact h.fourier_smul _ _
   have hsub : ∫ θ in π..2 * π, G θ = ∫ θ in (0 : ℝ)..π, G (2 * π - θ) := by
-    rw [intervalIntegral.integral_comp_sub_left, sub_zero, show 2 * π - π = π by ring]
+    rw [intervalIntegral.integral_comp_sub_left, sub_zero, hπ]
   have hpair (θ : ℝ) : G θ + G (2 * π - θ) =
       (2 : ℝ) • (Real.cos (n * θ) • g (Real.cos θ)) := by
     simp only [G, Real.cos_two_pi_sub, AddCircle.coe_sub, coe_period, zero_sub]
@@ -482,7 +483,7 @@ theorem fourierCoeffOn_comp_cos {g : ℝ → E}
     rw [hneg, ← add_smul, add_comm, fourier_add_neg_two_pi, smul_smul, ← Complex.coe_smul]
     simp
   have hi : IntervalIntegrable (fun θ ↦ G (2 * π - θ)) volume 0 π := by
-    simpa only [sub_self, show 2 * π - π = π by ring] using
+    simpa only [sub_self, hπ] using
       (hreflect.comp_sub_left (2 * π)).symm
   rw [AddCircle.fourierCoeffOn_eq_integral, sub_zero,
     ← intervalIntegral.integral_add_adjacent_intervals hG hreflect, hsub,

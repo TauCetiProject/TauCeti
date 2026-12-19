@@ -52,6 +52,7 @@ from above for `0 < C`.
 * `TauCeti.limsup_le_div_one_sub_of_le_mul_add`: a sequence with eventual `aᵢ₊₁ ≤ q aᵢ + c`
   and `0 ≤ q < 1` has `limsup aᵢ ≤ c / (1 - q)` if some real `L` satisfies `L ≤ aᵢ` for
   arbitrarily large `i`.
+* `TauCeti.hasSum_div_pow_add_one`: the sum of `C / ρ ^ k` over `k > n` for `1 < ρ`.
 * `TauCeti.summable_of_le_div_pow`: a nonnegative series with terms at most `b / x ^ e`, where
   `1 < x`, is summable.
 * `TauCeti.tsum_nat_add_le_of_le_div_pow`: its tail from `n` is at most
@@ -246,6 +247,19 @@ theorem limsup_le_div_one_sub_of_le_mul_add {a : ℕ → ℝ}
     filter_upwards [eventually_ge_atTop N] with i hNi
     simpa only [Nat.add_sub_of_le hNi] using hbound (i - N)
   exact (limsup_le_limsup hcmp ha hlim.isBoundedUnder_le).trans_eq hlim.limsup_eq
+
+/-- The tail of the geometric series `C / ρ ^ k` after index `n` sums to `C / (ρ ^ n * (ρ - 1))`. -/
+theorem hasSum_div_pow_add_one {ρ : ℝ} (hρ : 1 < ρ) (C : ℝ) (n : ℕ) :
+    HasSum (fun k : ℕ ↦ C / ρ ^ (k + (n + 1))) (C / (ρ ^ n * (ρ - 1))) := by
+  have hρ₀ : 0 < ρ := zero_lt_one.trans hρ
+  have : 0 < ρ - 1 := sub_pos.2 hρ
+  convert (hasSum_geometric_of_lt_one (inv_nonneg.2 hρ₀.le) (inv_lt_one_of_one_lt₀ hρ)).mul_left
+    (C / ρ ^ (n + 1)) using 1
+  · funext k
+    rw [pow_add, inv_pow]
+    field_simp
+  · rw [pow_succ]
+    field_simp
 
 /-- A nonnegative series whose terms are at most `b / x ^ e`, where `x > 1`, is summable. -/
 theorem summable_of_le_div_pow {x b : ℝ} (hx : 1 < x) {t : ℕ → ℝ} (ht : ∀ e, 0 ≤ t e)

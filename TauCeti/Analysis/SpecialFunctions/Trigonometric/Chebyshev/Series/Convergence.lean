@@ -10,7 +10,6 @@ public import TauCeti.Analysis.SpecialFunctions.Trigonometric.Chebyshev.Series.B
 import TauCeti.Analysis.Fourier.FourierCoeffOn
 import TauCeti.Analysis.Fourier.Monomial
 import Mathlib.Analysis.Normed.Module.HahnBanach
-import Mathlib.Analysis.SpecialFunctions.Trigonometric.Angle
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Chebyshev.RootsExtrema
 
 /-!
@@ -21,10 +20,11 @@ Chebyshev coefficients `a_k`. Then the Chebyshev series `∑ a_k T_k` converges 
 and the errors of the Chebyshev projection `f_n` and of the interpolant `p_n` in the Chebyshev
 points `cos (jπ/n)` are given by the coefficients of degree greater than `n`:
 
-`f - f_n = ∑_{k > n} a_k T_k` and `f - p_n = ∑_{k > n} a_k (T_k - T_m)`,
+`f - f_n = ∑_{k > n} a_k T_k` and `f - p_n = ∑_{k > n} a_k (T_k - q_k)`,
 
-where `T_m`, `m = chebyshevAlias n k`, is the interpolant of `T_k`. As `|T_k| ≤ 1` on `[-1, 1]`, the
-errors are at most `∑_{k > n} ‖a_k‖` and `2 ∑_{k > n} ‖a_k‖`.
+where `q_k` is the interpolant of `T_k`. For `n > 0` it is `T_m` with `m = chebyshevAlias n k`,
+and for `n = 0` it is the constant `1`. Since both have norm at most `1` on `[-1, 1]`, the errors
+are at most `∑_{k > n} ‖a_k‖` and `2 ∑_{k > n} ‖a_k‖`.
 
 ## Main results
 
