@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Complex.Isometry
 public import Mathlib.Geometry.Manifold.VectorBundle.FiberwiseLinear
+public import TauCeti.Analysis.Complex.Circle.Basic
 public import TauCeti.Analysis.Complex.Circle.RotationField
 public import TauCeti.Geometry.Symplectic.JHolomorphic.Disc.TubeChart
 import TauCeti.Analysis.Complex.CauchyRiemann.Rescaling
