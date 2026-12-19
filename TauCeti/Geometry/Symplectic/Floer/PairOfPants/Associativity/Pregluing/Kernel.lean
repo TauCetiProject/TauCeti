@@ -240,6 +240,6 @@ theorem exists_forall_eventually_ker_preglueEnd_eq_span_singleton_of_associativi
     (fun ζ hζ ↦ hFout ζ (by linarith)) hv hvp (by simpa only [hE] using hvF)
     (by simpa only [hE] using hvB) hκ hux' (by simpa only [hE] using hdux') hvx'
     (by simpa only [hE] using hdvx') hM hQu (by simpa only [hE] using hQv) hDu hj hne
-    (by rw [funext fun p : ℝ × ℝ ↦ hE p.2]; exact hdim)
+    (by rw [funext fun p : ℝ × ℝ ↦ congrFun hE p.2]; exact hdim)
 
 end TauCeti.SymplecticForm
