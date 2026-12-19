@@ -52,6 +52,8 @@ nonzero element `a` with `a ^ 2 ≠ σ a`.
 * `TauCeti.FiniteField.neg_pow_natCard`: the `q`-power map commutes with negation.
 * `TauCeti.FiniteField.add_mul_pow_natCard`: the `q`-power map fixes coefficients from `K`,
   `(m + n * e) ^ q = m + n * e ^ q` for `m n : K`.
+* `TauCeti.FiniteField.pow_natCard_sq_eq_self_of_sq_eq_algebraMap`: in a ring without zero
+  divisors, a square root of an element of `K` is fixed by the `q ^ 2`-power map.
 * `TauCeti.FiniteField.mem_frobeniusFixedSubalgebra`: membership in the fixed subalgebra is the
   equation `a ^ q ^ n = a`.
 * `TauCeti.FiniteField.finite_frobeniusFixedSubalgebra`: in a domain, a positive iterate fixes
@@ -127,6 +129,22 @@ theorem add_mul_pow_natCard {K L : Type*} [Field K] [Finite K] [CommRing L] [Alg
   simpa only [map_mul, _root_.FiniteField.coe_frobeniusAlgHom, Nat.card_eq_fintype_card,
     AlgHom.commutes] using
     map_add (_root_.FiniteField.frobeniusAlgHom K L) (algebraMap K L m) (algebraMap K L n * e)
+
+/-- In a ring `L` without zero divisors over a finite field `K` of cardinality `q`, a square root
+of an element of `K` is fixed by the `q ^ 2`-power map: `r ^ q = r` or `r ^ q = -r`. -/
+theorem pow_natCard_sq_eq_self_of_sq_eq_algebraMap {K L : Type*} [Field K] [Finite K]
+    [Ring L] [NoZeroDivisors L] [Algebra K L] {r : L} {c : K} (hr : r ^ 2 = algebraMap K L c) :
+    r ^ Nat.card K ^ 2 = r := by
+  let _ := Fintype.ofFinite K
+  have hK (a : K) : a ^ Nat.card K = a := by
+    rw [Nat.card_eq_fintype_card, _root_.FiniteField.pow_card]
+  have hrq : (r ^ Nat.card K) ^ 2 = r ^ 2 := by
+    rw [← pow_mul, mul_comm, pow_mul, hr, ← map_pow, hK]
+  rw [sq, pow_mul]
+  rcases ((Commute.refl r).pow_left _).sq_eq_sq_iff_eq_or_eq_neg.mp hrq with h | h
+  · rw [h, h]
+  · rw [h, neg_pow, ← map_one (algebraMap K L), ← map_neg, ← map_pow, hK, h, map_neg, map_one,
+      neg_one_mul, neg_neg]
 
 variable (K A : Type*) [Field K] [Fintype K] [CommRing A] [Algebra K A]
 
