@@ -303,7 +303,7 @@ theorem mixedComponent_vadd_width
   rfl
 
 /-- The actual character gauge is periodic with the original translation width. -/
-theorem characterGauge_periodic_of_vadd
+theorem periodic_characterGauge_comp_ofComplex_of_vadd
     {d : ℕ} (w : ℕ+) (r : Fin d → ℝ) (P : GL (Fin d) ℂ)
     (F : ℍ → Fin d → ℂ)
     (hshift : ∀ (j : Fin d) (τ : ℍ), mixedComponent P F j ((w : ℝ) +ᵥ τ) =
@@ -325,7 +325,7 @@ theorem characterGauge_periodic_of_vadd
   congr 2
   simpa only [Complex.ofReal_div] using harg τ
 
-private theorem characterGauge_mdifferentiable
+private theorem mdifferentiable_characterGauge
     {d : ℕ} (w : ℕ+) (r : ℝ) (P : GL (Fin d) ℂ)
     (F : ℍ → Fin d → ℂ) (j : Fin d)
     (hF : MDiff (mixedComponent P F j)) :
@@ -335,7 +335,7 @@ private theorem characterGauge_mdifferentiable
   exact mdifferentiable_const.mul mdifferentiable_const |>.mul mdifferentiable_const |>.mul
     mdifferentiable_coe
 
-private theorem characterGauge_isBigO_exp
+private theorem isBigO_characterGauge_exp
     {d : ℕ} (w : ℕ+) (r C : ℝ) (P : GL (Fin d) ℂ)
     (F : ℍ → Fin d → ℂ) (j : Fin d)
     (hF : mixedComponent P F j =O[atImInfty]
@@ -360,7 +360,7 @@ private theorem characterGauge_isBigO_exp
 
 /-- Exponential growth of the actual mixed coordinate makes its periodic character gauge
 meromorphic in the native width-`w` local parameter. -/
-theorem characterGauge_meromorphic
+theorem meromorphicAt_cuspFunction_characterGauge
     {d : ℕ} {N : ℕ} {k : ℤ}
     (w : ℕ+) (r : ℝ) (P : GL (Fin d) ℂ)
     (F : ℍ → Fin d → ℂ) (j : Fin d)
@@ -373,8 +373,8 @@ theorem characterGauge_meromorphic
     simpa only [SlashAction.slash_one] using hC
   exact TauCeti.UpperHalfPlane.meromorphicAt_cuspFunction_of_isBigO_exp
     (by exact_mod_cast w.pos) hper
-    (.of_forall fun τ ↦ characterGauge_mdifferentiable w r P F j hF.mdifferentiable τ)
-    (characterGauge_isBigO_exp w r C P F j hmix)
+    (.of_forall fun τ ↦ mdifferentiable_characterGauge w r P F j hF.mdifferentiable τ)
+    (isBigO_characterGauge_exp w r C P F j hmix)
 
 /-- The native width-`w` Laurent series of an actual character gauge. -/
 def characterGaugeSeries {d : ℕ} (w : ℕ+) (r : ℝ) (P : GL (Fin d) ℂ)
@@ -449,7 +449,7 @@ theorem laurentQExpansion_mixedComponent_eq_shifted_expand
 
 /-- Independent congruence-kernel containment turns each actual coordinate into a native scalar
 weak form.  In particular, finite image or finite order of translation is not used. -/
-private theorem coordinate_isWeakForm_of_kernel
+private theorem isWeakForm_coordinate_of_kernel
     {d : ℕ} {Γ : Subgroup SL(2, ℤ)} {N : ℕ} {k : ℤ}
     (ρ : Γ →* GL (Fin d) ℂ) (hΓ : Gamma N ≤ Γ)
     (hker : ∀ γ : Γ, (γ : SL(2, ℤ)) ∈ Gamma N → ρ γ = 1)
@@ -469,7 +469,7 @@ private theorem coordinate_isWeakForm_of_kernel
   simpa [γΓ, hker γΓ hγ] using haut γΓ τ j
 
 /-- A constant finite change of coordinates preserves the native scalar weak-form predicate. -/
-private theorem mixedComponent_isWeakForm
+private theorem isWeakForm_mixedComponent
     {d N : ℕ} {k : ℤ} (P : GL (Fin d) ℂ)
     (F : ℍ → Fin d → ℂ)
     (hF : ∀ i, IsWeakForm (Gamma N) k (fun τ ↦ F τ i)) (j : Fin d) :
@@ -489,7 +489,7 @@ private theorem mixedComponent_isWeakForm
 
 /-- The exact Laurent pole bounds imply all-cusp boundedness after multiplying by the supplied
 power of the discriminant.  This is the analytic clearing stage of the shifted comparison. -/
-private theorem discriminant_pow_mul_bounded_of_pole_bounds
+private theorem isBoundedAtImInfty_discriminant_pow_mul_of_pole_bounds
     {N : ℕ} [NeZero N] (k : ℤ) (m : ℕ) (f g : ℍ → ℂ)
     (hfg : IsWeakForm (Gamma N) k (f - g))
     (p : SL(2, ℤ) → ℕ)
@@ -602,7 +602,7 @@ theorem eq_of_character_shifted_coefficients
     have hfg : IsWeakForm (Gamma N) k (f - g) := hf.sub hg
     have hbounded : ∀ γ : SL(2, ℤ), IsBoundedAtImInfty
         ((((f - g) * discriminant ^ m : ℍ → ℂ) ∣[k + 12 * (m : ℤ)] γ)) := by
-      exact discriminant_pow_mul_bounded_of_pole_bounds k m f g hfg (p j)
+      exact isBoundedAtImInfty_discriminant_pow_mul_of_pole_bounds k m f g hfg (p j)
         (hpole j) (hclear j)
     have hΔw : IsWeakForm (Gamma N) 12 discriminant :=
       isWeakForm_discriminant.mono le_top
@@ -793,11 +793,11 @@ theorem eq_of_actual_character_shifted_coefficients
         (aF j).coeff n = (aG j).coeff n) :
     F = G := by
   have hFw : ∀ i, IsWeakForm (Gamma N) k (fun τ ↦ F τ i) :=
-    coordinate_isWeakForm_of_kernel ρ hΓ hker F hFhol hFaut hFgrowth
+    isWeakForm_coordinate_of_kernel ρ hΓ hker F hFhol hFaut hFgrowth
   have hGw : ∀ i, IsWeakForm (Gamma N) k (fun τ ↦ G τ i) :=
-    coordinate_isWeakForm_of_kernel ρ hΓ hker G hGhol hGaut hGgrowth
+    isWeakForm_coordinate_of_kernel ρ hΓ hker G hGhol hGaut hGgrowth
   exact eq_of_character_shifted_coefficients k m B hB t u P F G aF aG
-    (mixedComponent_isWeakForm P F hFw) (mixedComponent_isWeakForm P G hGw)
+    (isWeakForm_mixedComponent P F hFw) (isWeakForm_mixedComponent P G hGw)
     hFtransport hGtransport p hpole hclear hcoeff
 
 /-- Fully actual character-shifted comparison.  Periodicity, meromorphy, residue transport, and
@@ -847,25 +847,25 @@ theorem eq_of_actual_character_gauge_coefficients
   have hu : ∀ j, ((t : ℕ) : ℝ) * r j = normalizedShift t (r j) := fun j ↦
     (normalizedShift_spec_of_kernel ρ hΓ hker t Tw hTwPow P r hdiag hr0 hr1 j).1
   have hFw : ∀ i, IsWeakForm (Gamma N) k (fun τ ↦ F τ i) :=
-    coordinate_isWeakForm_of_kernel ρ hΓ hker F hFhol hFaut hFgrowth
+    isWeakForm_coordinate_of_kernel ρ hΓ hker F hFhol hFaut hFgrowth
   have hGw : ∀ i, IsWeakForm (Gamma N) k (fun τ ↦ G τ i) :=
-    coordinate_isWeakForm_of_kernel ρ hΓ hker G hGhol hGaut hGgrowth
+    isWeakForm_coordinate_of_kernel ρ hΓ hker G hGhol hGaut hGgrowth
   have hFmixed : ∀ j, IsWeakForm (Gamma N) k (mixedComponent P F j) :=
-    mixedComponent_isWeakForm P F hFw
+    isWeakForm_mixedComponent P F hFw
   have hGmixed : ∀ j, IsWeakForm (Gamma N) k (mixedComponent P G j) :=
-    mixedComponent_isWeakForm P G hGw
+    isWeakForm_mixedComponent P G hGw
   have hFshift := mixedComponent_vadd_width ρ w Tw hTw P r hdiag F hFaut
   have hGshift := mixedComponent_vadd_width ρ w Tw hTw P r hdiag G hGaut
   have hFper : ∀ j, Periodic (characterGauge w (r j) P F j ∘ ofComplex) (w : ℝ) :=
-    characterGauge_periodic_of_vadd w r P F hFshift
+    periodic_characterGauge_comp_ofComplex_of_vadd w r P F hFshift
   have hGper : ∀ j, Periodic (characterGauge w (r j) P G j ∘ ofComplex) (w : ℝ) :=
-    characterGauge_periodic_of_vadd w r P G hGshift
+    periodic_characterGauge_comp_ofComplex_of_vadd w r P G hGshift
   have hFmer : ∀ j, MeromorphicAt
       (cuspFunction (w : ℝ) (characterGauge w (r j) P F j)) 0 := fun j ↦
-    characterGauge_meromorphic w (r j) P F j (hFmixed j) (hFper j)
+    meromorphicAt_cuspFunction_characterGauge w (r j) P F j (hFmixed j) (hFper j)
   have hGmer : ∀ j, MeromorphicAt
       (cuspFunction (w : ℝ) (characterGauge w (r j) P G j)) 0 := fun j ↦
-    characterGauge_meromorphic w (r j) P G j (hGmixed j) (hGper j)
+    meromorphicAt_cuspFunction_characterGauge w (r j) P G j (hGmixed j) (hGper j)
   refine eq_of_actual_character_shifted_coefficients k m B hB ρ hΓ hker t
     (fun j ↦ normalizedShift t (r j)) P F G hFhol hGhol hFaut hGaut hFgrowth hGgrowth
     (fun j ↦ characterGaugeSeries w (r j) P F j)
