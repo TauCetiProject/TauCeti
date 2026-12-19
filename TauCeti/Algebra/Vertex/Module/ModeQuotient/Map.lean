@@ -16,6 +16,11 @@ coefficient of the finitely supported mode space therefore respects the derivati
 and induces a linear map on the canonical mode quotient. These maps preserve identity and
 composition, and intertwine pullback of every full weak-module action.
 
+Surjectivity on states gives surjectivity of the quotient map. A representative lies in its kernel
+exactly when its image is a target derivative relation, and the quotient map is injective exactly
+when the morphism reflects every target derivative relation. State injectivity alone does not
+suffice.
+
 The derivative and quotient descent follow the mode-space construction in Popov's Lean_VOA,
 `VOA/Modules/ZhuVermaAnArchVhat.lean` and its ModeData and RepMU companions, revision
 faedf8eb9e3fe275d3ac09e645aac694e496e965. The varying-vertex-algebra morphism is a derived
