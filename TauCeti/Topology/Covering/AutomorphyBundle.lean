@@ -56,7 +56,7 @@ theorem TauCeti.AutomorphicBundles.AutomorphyFactor.continuous_val_ofMonoidHom
     [NontriviallyNormedField 𝕜] [NormedAddCommGroup F] [NormedSpace 𝕜 F]
     (ρ : G →* (F →L[𝕜] F)ˣ) (g : G) :
     Continuous fun y : E ↦ (AutomorphyFactor.ofMonoidHom ρ g y).val :=
-  (continuous_ofMonoidHom ρ g).units_val
+  Units.continuous_val.comp (continuous_ofMonoidHom (E := E) ρ g)
 
 namespace IsQuotientCoveringMap
 
