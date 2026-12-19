@@ -293,8 +293,9 @@ private theorem sum_upper_finRotate_succ {n : ℕ} (ω : LinearMap.BilinForm R N
       ω (-(x 0 • v 0)) (y 0 • v 0) := by
   let w (i : Fin (n + 1)) := (v i, x i, y i)
   let f (a b : N × R × R) := a.2.1 * b.2.2 * ω a.1 b.1
-  have h := TauCeti.sum_sum_Ioi_snoc f (fun i : Fin n ↦ w i.succ) (w 0)
+  have h := TauCeti.sum_sum_Ioi_snoc f (Fin.tail w) (w 0)
   rw [Fin.snoc_eq_cons_rotate, Fin.cons_self_tail] at h
+  dsimp only [Fin.tail, w, f] at h
   simp only [Finset.filter_lt_eq_Ioi]
   refine h.trans ?_
   congr 1
