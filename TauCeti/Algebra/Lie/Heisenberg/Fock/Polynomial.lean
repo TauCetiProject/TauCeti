@@ -13,6 +13,13 @@ public import Mathlib.LinearAlgebra.Finsupp.VectorSpace
 
 The standard basis of ℕ →₀ R identifies the canonical symmetric-algebra carrier with
 MvPolynomial ℕ R. All oscillator modes intertwine on every state, at every scalar level.
+
+## References
+
+* E. Frenkel and D. Ben-Zvi, *Vertex Algebras and Algebraic Curves*, 2nd ed., American
+  Mathematical Society (2004), §2.1, for the Fock representation.
+* V. G. Kac, *Vertex Algebras for Beginners*, 2nd ed., American Mathematical Society (1998),
+  §3.5, for the free boson.
 -/
 
 public section
