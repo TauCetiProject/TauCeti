@@ -122,7 +122,7 @@ theorem nahmGaussFactor_eq_sum_exp {D : ℕ} [NeZero D] (hden : IsQuadraticDenom
   refine Finset.sum_congr rfl fun r _ ↦ ?_
   have hk : (((D * quadraticExponent A B C fun i ↦ ((r i).val : ℚ)).num : ℤ) : ℂ) =
       D * ((quadraticExponent A B C fun i ↦ ((r i).val : ℚ) : ℚ) : ℂ) := by
-    have h := hden.coe_num_mul_quadraticExponent fun i ↦ ((r i).val : ℤ)
+    have h := hden.intCast_num_mul_quadraticExponent fun i ↦ ((r i).val : ℤ)
     simp only [Function.comp_def, Int.cast_natCast] at h
     exact_mod_cast congrArg (Rat.cast : ℚ → ℂ) h
   have hD : (D : ℂ) ≠ 0 := Nat.cast_ne_zero.2 (NeZero.ne D)
