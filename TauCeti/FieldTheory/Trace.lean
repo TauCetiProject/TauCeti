@@ -42,8 +42,8 @@ This file collects reusable trace facts for field extensions.
 * `IntermediateField.normalizedTraceKerSub`: the endomorphism `σ - 1` of an invariant trace kernel.
 * `IntermediateField.exists_sub_eq_of_mem_of_normalizedTrace_eq_zero_of_injective`: injectivity
   of `σ - 1` on a finite-dimensional trace kernel implies surjectivity.
-* `IntermediateField.exists_sub_eq_of_mem_of_normalizedTrace_eq_zero_of_finite_cover`: the same
-  conclusion under a finite-dimensional invariant cover.
+* `IntermediateField.exists_sub_eq_of_mem_of_normalizedTrace_eq_zero_of_finiteDimensional_cover`:
+  the same conclusion under a finite-dimensional invariant cover.
 
 ## Provenance
 
@@ -251,7 +251,7 @@ theorem exists_sub_eq_of_mem_of_normalizedTrace_eq_zero_of_injective
 
 /-- An injective difference on the trace kernel of a union of invariant finite-dimensional
 subfields is surjective on the kernel of that union. -/
-theorem exists_sub_eq_of_mem_of_normalizedTrace_eq_zero_of_finite_cover {ι : Sort*}
+theorem exists_sub_eq_of_mem_of_normalizedTrace_eq_zero_of_finiteDimensional_cover {ι : Sort*}
     (E F : IntermediateField K L) (σ : L ≃ₐ[K] L) (hfix : ∀ a : E, σ (a : L) = a)
     (A : ι → IntermediateField K L) [∀ n, FiniteDimensional K (A n)]
     (hAF : ∀ n, A n ≤ F) (hcover : ∀ x ∈ F, ∃ n, x ∈ A n)

@@ -16,7 +16,7 @@ and `σ` a `K`-automorphism of `L` fixing `E` pointwise. If `F` is a union of fi
 invariant subfields, injectivity of `σ - 1` on the kernel of the normalized trace to `E` implies
 surjectivity on that kernel. Indeed the restriction to each finite-dimensional kernel is an
 injective endomorphism, hence surjective, by
-`IntermediateField.exists_sub_eq_of_mem_of_normalizedTrace_eq_zero_of_finite_cover`.
+`IntermediateField.exists_sub_eq_of_mem_of_normalizedTrace_eq_zero_of_finiteDimensional_cover`.
 
 For normed fields, a uniform inverse bound and nonexpansion of `σ` give a continuous linear
 equivalence of the algebraic trace kernel. When `E ≤ F`, `E` is complete and the normalized
@@ -84,7 +84,7 @@ theorem exists_continuousLinearEquiv_normalizedTraceKer_sub {ι : Sort*}
     intro x
     have hx := (E.mem_normalizedTraceKer F).mp x.property
     obtain ⟨y, hy, hy0, he⟩ :=
-      E.exists_sub_eq_of_mem_of_normalizedTrace_eq_zero_of_finite_cover F σ hfix
+      E.exists_sub_eq_of_mem_of_normalizedTrace_eq_zero_of_finiteDimensional_cover F σ hfix
         A hAF hcover hA hinj' hx.1 hx.2
     exact ⟨⟨y, (E.mem_normalizedTraceKer F).mpr ⟨hy, hy0⟩⟩,
       Subtype.ext (by rw [hD]; exact he)⟩
