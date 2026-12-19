@@ -26,6 +26,16 @@ public section
 
 open AlgebraicGeometry CategoryTheory Limits MonoidalCategory CartesianMonoidalCategory
 
+open TauCeti in
+/-- The base and coordinate projections jointly detect maps into a fibre power. -/
+theorem TauCeti.tensorPow.left_hom_ext {S T : Scheme} {X : Over S} {m : ℕ}
+    {a b : T ⟶ (tensorPow X m).left} (hb : a ≫ (tensorPow X m).hom = b ≫ (tensorPow X m).hom)
+    (hp : ∀ i, a ≫ (tensorPow.π X m i).left = b ≫ (tensorPow.π X m i).left) : a = b := by
+  let a' : Over.mk (a ≫ (tensorPow X m).hom) ⟶ tensorPow X m := Over.homMk a
+  let b' : Over.mk (a ≫ (tensorPow X m).hom) ⟶ tensorPow X m := Over.homMk b hb.symm
+  exact congrArg CommaMorphism.left (tensorPow.hom_ext m a' b' fun i ↦
+    Over.OverMorphism.ext (hp i))
+
 namespace TauCeti.AlgebraicGeometry
 
 universe u

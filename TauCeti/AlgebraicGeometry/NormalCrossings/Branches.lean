@@ -72,7 +72,7 @@ instance unramified_branchMap : Unramified C.branchMap where
 /-- Each component `C.comp (a k)` lies in the stratum indexed by the image of `a`. -/
 lemma comp_le_stratum_map {m : ℕ} (a : Fin m ↪ C.ι) (k : Fin m) :
     C.comp (a k) ≤ C.stratum (Finset.univ.map a) :=
-  stratum_def C _ ▸ le_biSup C.comp (Finset.mem_map_of_mem a (Finset.mem_univ k))
+  C.comp_le_stratum (Finset.mem_map_of_mem a (Finset.mem_univ k))
 
 section Decomposition
 
@@ -82,11 +82,7 @@ private noncomputable abbrev ιSub (i : C.ι) : (C.comp i).subscheme ⟶ C.branc
 private abbrev tStr {m : ℕ} (a : Fin m → C.ι) : X.IdealSheafData := ⨆ k : Fin m, C.comp (a k)
 
 private lemma tStr_eq_stratum_map {m : ℕ} (a : Fin m ↪ C.ι) :
-    C.tStr a = C.stratum (Finset.univ.map a) := by
-  refine le_antisymm (iSup_le fun k ↦ C.comp_le_stratum_map a k) ?_
-  rw [stratum_def, iSup₂_le_iff]
-  rintro i hi; obtain ⟨k, -, rfl⟩ := Finset.mem_map.mp hi
-  exact le_iSup (fun j ↦ C.comp (a j)) k
+    C.tStr a = C.stratum (Finset.univ.map a) := (C.stratum_univ_map a).symm
 
 private lemma eqToHom_comp_inclusion {m : ℕ} (a : Fin m ↪ C.ι) (k : Fin m) :
     eqToHom (congrArg IdealSheafData.subscheme (C.tStr_eq_stratum_map a).symm) ≫
@@ -162,20 +158,16 @@ private lemma tupleOpenToStratum_subschemeι {m : ℕ} (a : Fin m → C.ι) :
 
 private lemma tupleOpenToStratum_comp_stratumToFP {m : ℕ} (a : Fin m → C.ι) :
     C.tupleOpenToStratum a ≫ C.stratumToFP a = (C.tupleOpen a).ι := by
-  let g := (C.tupleOpen a).ι ≫ (tensorPow (Over.mk C.branchMap) m).hom
-  let lhs : Over.mk g ⟶ tensorPow (Over.mk C.branchMap) m :=
-    Over.homMk (C.tupleOpenToStratum a ≫ C.stratumToFP a) (by
-      rw [Category.assoc, C.stratumToFP_hom, C.tupleOpenToStratum_subschemeι]; rfl)
-  let rhs : Over.mk g ⟶ tensorPow (Over.mk C.branchMap) m := Over.homMk (C.tupleOpen a).ι
-  exact congrArg CommaMorphism.left (tensorPow.hom_ext m lhs rhs fun k ↦ by
-    apply Over.OverMorphism.ext
+  apply tensorPow.left_hom_ext
+  · rw [Category.assoc, C.stratumToFP_hom, C.tupleOpenToStratum_subschemeι]
+  · intro k
     have heq : C.tupleOpenToStratum a ≫ IdealSheafData.inclusion (le_iSup (fun j ↦ C.comp (a j)) k)
         = IsOpenImmersion.lift (C.ιSub (a k)) _ (C.range_tupleOpen_π a k) := by
       rw [← cancel_mono (C.comp (a k)).subschemeι, Category.assoc,
         IdealSheafData.inclusion_subschemeι, C.tupleOpenToStratum_subschemeι,
         C.lift_tupleOpen_π_subschemeι a k]
     have h := congrArg (C.tupleOpenToStratum a ≫ ·) (C.stratumToFP_π a k)
-    rw [← Category.assoc, ← Category.assoc, heq, IsOpenImmersion.lift_fac] at h; exact h)
+    rw [← Category.assoc, ← Category.assoc, heq, IsOpenImmersion.lift_fac] at h; exact h
 
 private lemma inclusion_ιSub_eq_of_eq {I : X.IdealSheafData} {i j : C.ι} (h : i = j)
     (hi : C.comp i ≤ I) (hj : C.comp j ≤ I) :
@@ -259,23 +251,24 @@ private lemma stratumToDistinctFiberPower_ι {m : ℕ} (a : Fin m ↪ C.ι) :
       eqToHom (congrArg IdealSheafData.subscheme (C.tStr_eq_stratum_map a).symm) ≫
         C.stratumToFP a := by
   let e := eqToHom (congrArg IdealSheafData.subscheme (C.tStr_eq_stratum_map a).symm)
-  let lhs : Over.mk (C.stratum (Finset.univ.map a)).subschemeι ⟶
-      tensorPow (Over.mk C.branchMap) m :=
-    Over.homMk (C.stratumToDistinctFiberPower a ≫ distinctFiberPower.ι C.branchMap m)
-      (by rw [Category.assoc, ← distinctFiberPower.toBase_def]
-          exact C.stratumToDistinctFiberPower_toBase a)
-  let rhs : Over.mk (C.stratum (Finset.univ.map a)).subschemeι ⟶
-      tensorPow (Over.mk C.branchMap) m :=
-    Over.homMk (e ≫ C.stratumToFP a)
-      (by rw [Category.assoc, C.stratumToFP_hom]
-          exact IdealSheafData.eqToHom_subschemeι (C.tStr_eq_stratum_map a).symm)
-  exact congrArg CommaMorphism.left (tensorPow.hom_ext m lhs rhs fun k ↦ by
-    apply Over.OverMorphism.ext; rw [Over.comp_left, Over.comp_left]
-    simp only [lhs, rhs, Over.homMk_left, Category.assoc, C.stratumToFP_π]
+  apply tensorPow.left_hom_ext
+  · rw [Category.assoc, ← distinctFiberPower.toBase_def, C.stratumToDistinctFiberPower_toBase,
+      Category.assoc, C.stratumToFP_hom,
+      IdealSheafData.eqToHom_subschemeι (C.tStr_eq_stratum_map a).symm]
+  · intro k
+    simp only [Category.assoc, C.stratumToFP_π]
     rw [← Category.assoc e, C.eqToHom_comp_inclusion a k, ← distinctFiberPower.proj_def]
-    exact C.stratumToDistinctFiberPower_proj a k)
+    exact C.stratumToDistinctFiberPower_proj a k
 
-private instance isOpenImmersion_stratumToDistinctFiberPower {m : ℕ} (a : Fin m ↪ C.ι) :
+instance isClosedImmersion_stratumToDistinctFiberPower {m : ℕ} (a : Fin m ↪ C.ι) :
+    IsClosedImmersion (C.stratumToDistinctFiberPower a) := by
+  have : IsClosedImmersion (C.stratumToDistinctFiberPower a ≫
+      distinctFiberPower.toBase C.branchMap m) := by
+    rw [C.stratumToDistinctFiberPower_toBase]
+    infer_instance
+  exact IsClosedImmersion.of_comp _ (distinctFiberPower.toBase C.branchMap m)
+
+instance isOpenImmersion_stratumToDistinctFiberPower {m : ℕ} (a : Fin m ↪ C.ι) :
     IsOpenImmersion (C.stratumToDistinctFiberPower a) := by
   have hr : Set.range (C.stratumToFP a) ⊆ Set.range (C.tupleOpen a).ι := by
     rintro _ ⟨y, rfl⟩; rw [Scheme.Opens.range_ι, SetLike.mem_coe, C.mem_tupleOpen_iff]
@@ -322,9 +315,15 @@ private lemma surjective_sigmaDesc_stratumToDistinctFiberPower (m : ℕ) :
       distinctFiberPower.ι C.branchMap m =
       eqToHom (congrArg IdealSheafData.subscheme (C.tStr_eq_stratum_map a).symm) ≫
         C.stratumToFP a := by rw [Sigma.ι_comp_desc, C.stratumToDistinctFiberPower_ι]
-  rw [← Scheme.Hom.comp_apply, ← Scheme.Hom.comp_apply, ← Category.assoc, hcomp,
-    ← Scheme.Hom.comp_apply, ← Category.assoc, he, Category.id_comp,
-    ← Scheme.Hom.comp_apply, C.tupleOpenToStratum_comp_stratumToFP]; rfl⟩
+  have hfac : C.tupleOpenToStratum a ≫ e ≫ Sigma.ι fam a ≫
+      Sigma.desc (C.stratumToDistinctFiberPower (m := m)) ≫ distinctFiberPower.ι C.branchMap m =
+      (C.tupleOpen a).ι := by
+    rw [← Category.assoc (Sigma.ι fam a), hcomp, ← Category.assoc e, he, Category.id_comp,
+      C.tupleOpenToStratum_comp_stratumToFP]
+  have hz := congrArg (fun k : (C.tupleOpen a).toScheme ⟶
+      (tensorPow (Over.mk C.branchMap) m).left ↦ k z) hfac
+  simp only [Scheme.Hom.comp_apply] at hz
+  exact hz.trans (by simp only [z, Scheme.Opens.ι_apply])⟩
 
 /-- **Decomposition of ordered distinct branches of a strict normal crossings datum.** The scheme
 `distinctFiberPower C.branchMap m` is canonically isomorphic over `X` to the disjoint union, over
@@ -389,9 +388,9 @@ theorem IsRelativeTransverse.smooth_distinctFiberPower (hC : C.IsRelativeTransve
   | succ m => exact hC.smooth_stratum (Finset.univ.map_nonempty.mpr ⟨0, Finset.mem_univ _⟩)
 
 /-- For a relatively transverse datum on a scheme smooth of relative dimension `n` over `S`,
-`distinctFiberPower C.branchMap m` is smooth of relative dimension `n - m` over `S` for `m ≤ n`. -/
+`distinctFiberPower C.branchMap m` is smooth of relative dimension `n - m` over `S` for all `m`. -/
 theorem IsRelativeTransverse.smoothOfRelativeDimension_distinctFiberPower
-    (hC : C.IsRelativeTransverse f) (n m : ℕ) [SmoothOfRelativeDimension n f] (hm : m ≤ n) :
+    (hC : C.IsRelativeTransverse f) (n m : ℕ) [SmoothOfRelativeDimension n f] :
     SmoothOfRelativeDimension (n - m) (distinctFiberPower.toBase C.branchMap m ≫ f) := by
   rw [← MorphismProperty.cancel_left_of_respectsIso (@SmoothOfRelativeDimension (n - m))
     (C.distinctFiberPowerIsoSigma m).inv, C.isoSigma_inv_comp_toBase_comp m]
@@ -464,6 +463,6 @@ theorem card_distinctFiberPower_coordAxes_two (k : Type u) [Field k] :
   simp only [hpt, Finset.sum_const, smul_eq_mul, mul_one, Finset.card_univ]
   have hce : C.ι ≃ Fin 2 := (Equiv.subtypeUnivEquiv Finset.mem_univ).trans Equiv.ulift
   rw [Fintype.card_congr (Equiv.embeddingCongr (Equiv.refl (Fin 2)) hce),
-    Fintype.card_embedding_eq, Fintype.card_fin]; rfl
+    Fintype.card_embedding_eq, Fintype.card_fin]; decide
 
 end AlgebraicGeometry.Scheme.SNCData

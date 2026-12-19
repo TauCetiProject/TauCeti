@@ -169,13 +169,14 @@ instance isClosedImmersion_ι [FormallyUnramified f] [LocallyOfFiniteType f] (m 
   .of_isPreimmersion _ (by rw [range_ι]; exact isClosed_distinctFiberPowerOpens f m)
 
 /-- No point of `distinctFiberPower f m` maps to the diagonal under distinct projections. -/
-theorem pairProj_notMem_range_diagonal (m : ℕ) (x : distinctFiberPower f m) {i j : Fin m}
+theorem fiberPowerPairProj_notMem_range_diagonal (m : ℕ) (x : distinctFiberPower f m) {i j : Fin m}
     (hij : i ≠ j) :
     fiberPowerPairProj f m i j (ι f m x) ∉ Set.range (pullback.diagonal f) :=
   (mem_distinctFiberPowerOpens_iff f m (ι f m x)).mp
     (by rw [← SetLike.mem_coe, ← range_ι]; exact ⟨x, rfl⟩) i j hij
 
-private lemma lift_proj_pair_eq (m : ℕ) (i j : Fin m) :
+/-- Pairing the coordinate projections gives the ambient pair map after inclusion. -/
+@[reassoc] lemma lift_proj_pair_eq (m : ℕ) (i j : Fin m) :
     pullback.lift (proj f m i) (proj f m j) (by rw [proj_comp, proj_comp]) =
       ι f m ≫ fiberPowerPairProj f m i j := by apply pullback.hom_ext <;> simp [proj]
 
@@ -184,14 +185,10 @@ theorem hom_ext {T : Scheme.{u}} (m : ℕ) {a b : T ⟶ distinctFiberPower f m}
     (hbase : a ≫ toBase f m = b ≫ toBase f m)
     (hproj : ∀ i : Fin m, a ≫ proj f m i = b ≫ proj f m i) : a = b := by
   rw [← cancel_mono (ι f m)]
-  let a' : Over.mk (a ≫ toBase f m) ⟶ tensorPow (Over.mk f) m :=
-    Over.homMk (a ≫ ι f m) (by rw [Category.assoc]; rfl)
-  let b' : Over.mk (a ≫ toBase f m) ⟶ tensorPow (Over.mk f) m :=
-    Over.homMk (b ≫ ι f m) (by rw [Category.assoc]; exact hbase.symm)
-  exact congrArg CommaMorphism.left (tensorPow.hom_ext m a' b' fun i ↦ by
-    apply Over.OverMorphism.ext
-    simpa only [a', b', Over.comp_left, Over.homMk_left, Category.assoc] using
-      (by simpa only [proj] using hproj i))
+  apply tensorPow.left_hom_ext
+  · simpa only [Category.assoc, ← toBase_def] using hbase
+  · intro i
+    simpa only [Category.assoc, ← proj_def] using hproj i
 
 /-- For `m ≥ 1`, morphisms into `distinctFiberPower f m` are determined by their projections. -/
 theorem hom_ext_of_neZero {T : Scheme.{u}} (m : ℕ) [NeZero m] {a b : T ⟶ distinctFiberPower f m}
@@ -271,7 +268,7 @@ noncomputable def mapEmb {k m : ℕ} (a : Fin k ↪ Fin m) :
     distinctFiberPower f m ⟶ distinctFiberPower f k :=
   lift f k (toBase f m) (fun i ↦ proj f m (a i)) (fun i ↦ proj_comp f m (a i)) fun t i j hij ↦ by
     rw [lift_proj_pair_eq, Scheme.Hom.comp_apply]
-    exact pairProj_notMem_range_diagonal f m t (a.injective.ne hij)
+    exact fiberPowerPairProj_notMem_range_diagonal f m t (a.injective.ne hij)
 
 /-- The `i`-th coordinate of `mapEmb f a` is `proj f m (a i)`. -/
 @[reassoc (attr := simp)] theorem mapEmb_proj {k m : ℕ} (a : Fin k ↪ Fin m) (i : Fin k) :
@@ -288,18 +285,14 @@ theorem mapEmb_ι {k m : ℕ} (a : Fin k ↪ Fin m) :
       ι f m ≫ (tensorPow.lift k fun i ↦ tensorPow.π (Over.mk f) m (a i)).left := by
   let reindex : tensorPow (Over.mk f) m ⟶ tensorPow (Over.mk f) k :=
     tensorPow.lift k fun i ↦ tensorPow.π (Over.mk f) m (a i)
-  let lhs : Over.mk (toBase f m) ⟶ tensorPow (Over.mk f) k :=
-    Over.homMk (mapEmb f a ≫ ι f k) (by rw [Category.assoc]; exact mapEmb_toBase f a)
-  let rhs : Over.mk (toBase f m) ⟶ tensorPow (Over.mk f) k :=
-    Over.homMk (ι f m ≫ reindex.left) (by rw [Category.assoc, Over.w reindex]; rfl)
-  exact congrArg CommaMorphism.left (tensorPow.hom_ext k lhs rhs fun i ↦ by
-    apply Over.OverMorphism.ext
+  apply tensorPow.left_hom_ext
+  · rw [Category.assoc, Category.assoc, Over.w reindex, ← toBase_def, ← toBase_def, mapEmb_toBase]
+  · intro i
     have hr : reindex.left ≫ (tensorPow.π (Over.mk f) k i).left =
         (tensorPow.π (Over.mk f) m (a i)).left :=
       congrArg CommaMorphism.left (tensorPow.lift_comp_π k
         (fun j ↦ tensorPow.π (Over.mk f) m (a j)) i)
-    simp only [lhs, rhs, Over.comp_left, Over.homMk_left, Category.assoc, hr]
-    exact mapEmb_proj f a i)
+    rw [Category.assoc, Category.assoc, hr, ← proj_def, ← proj_def, mapEmb_proj]
 
 /-- The identity embedding induces the identity morphism on `distinctFiberPower`. -/
 @[simp] theorem mapEmb_refl (m : ℕ) : mapEmb f (Function.Embedding.refl (Fin m)) = 𝟙 _ :=
@@ -316,6 +309,24 @@ noncomputable def forgetLast (m : ℕ) : distinctFiberPower f (m + 1) ⟶ distin
 /-- Forgetting the `i`-th branch maps `distinctFiberPower f (m + 1)` to `distinctFiberPower f m`. -/
 noncomputable def forgetAt {m : ℕ} (i : Fin (m + 1)) :
     distinctFiberPower f (m + 1) ⟶ distinctFiberPower f m := mapEmb f (Fin.succAboveEmb i)
+
+/-- Forgetting the last coordinate preserves all earlier coordinates. -/
+@[reassoc (attr := simp)] theorem forgetLast_proj (m : ℕ) (k : Fin m) :
+    forgetLast f m ≫ proj f m k = proj f (m + 1) k.castSucc :=
+  mapEmb_proj f _ k
+
+/-- Deleting the last coordinate preserves the base point. -/
+@[reassoc (attr := simp)] theorem forgetLast_toBase (m : ℕ) :
+    forgetLast f m ≫ toBase f m = toBase f (m + 1) := mapEmb_toBase f _
+
+/-- Coordinates after deleting the specified position skip that position. -/
+@[reassoc (attr := simp)] theorem forgetAt_proj {m : ℕ} (i : Fin (m + 1)) (k : Fin m) :
+    forgetAt f i ≫ proj f m k = proj f (m + 1) (i.succAbove k) :=
+  mapEmb_proj f _ k
+
+/-- Deleting a specified coordinate preserves the base point. -/
+@[reassoc (attr := simp)] theorem forgetAt_toBase {m : ℕ} (i : Fin (m + 1)) :
+    forgetAt f i ≫ toBase f m = toBase f (m + 1) := mapEmb_toBase f _
 
 /-- For `m = 0`, forgetting the last branch recovers `f : Y ⟶ X` via `zeroIso` and `oneIso`. -/
 @[reassoc]
@@ -342,7 +353,10 @@ noncomputable def permAction (m : ℕ) : Equiv.Perm (Fin m) →* Aut (distinctFi
     simpa only [Aut.one_asIso, Iso.refl_hom, h1] using mapEmb_refl f m
   map_mul' σ τ := by
     apply Aut.ext; apply Iso.ext
-    simp only [Aut.mul_asIso, Iso.trans_hom, mapEmb_trans, mul_inv_rev]; rfl
+    have h : σ⁻¹.toEmbedding.trans τ⁻¹.toEmbedding = (τ⁻¹ * σ⁻¹).toEmbedding := by
+      ext i
+      simp
+    simp only [Aut.mul_asIso, Iso.trans_hom, mapEmb_trans, mul_inv_rev, h]
 
 /-- The underlying morphism of `permAction f m σ` is `mapEmb f σ⁻¹.toEmbedding`. -/
 @[simp] theorem permAction_asIso_hom (m : ℕ) (σ : Equiv.Perm (Fin m)) :
@@ -375,7 +389,7 @@ theorem isEmpty_of_comp_permAction_eq {T : Scheme.{u}} (m : ℕ) {σ : Equiv.Per
     · simpa only [Category.assoc, fiberPowerPairProj_fst, pullback.diagonal_fst, Category.comp_id,
         proj] using heq
     · simp [proj]
-  exact pairProj_notMem_range_diagonal f m (g t) hi ⟨(g ≫ proj f m i) t, by
+  exact fiberPowerPairProj_notMem_range_diagonal f m (g t) hi ⟨(g ≫ proj f m i) t, by
     simpa only [← Scheme.Hom.comp_apply] using congrArg (fun k : T ⟶ pullback f f ↦ k t) hdiag.symm⟩
 
 /-- For every nontrivial permutation `σ`, the fixed-point equalizer is empty. -/
@@ -386,29 +400,34 @@ theorem isEmpty_equalizer_permAction (m : ℕ) {σ : Equiv.Perm (Fin m)} (hσ : 
 
 section FiniteUnramified
 
-variable [IsFinite f] [FormallyUnramified f]
+variable [FormallyUnramified f]
 
 /-- For a finite unramified morphism `f`, `distinctFiberPower.toBase f m` is finite. -/
-instance isFinite_toBase (m : ℕ) : IsFinite (toBase f m) :=
+instance isFinite_toBase [IsFinite f] (m : ℕ) : IsFinite (toBase f m) :=
   MorphismProperty.comp_mem @IsFinite _ _ (inferInstance : IsFinite (ι f m))
     (tensorPow_hom_of_hom (P := @IsFinite) (X := Over.mk f) (by simpa only [Over.mk_hom]) m)
 
-/-- For a finite unramified morphism `f`, `distinctFiberPower.toBase f m` is formally unramified. -/
+/-- Formal unramifiedness passes to distinct fibre powers. -/
 instance formallyUnramified_toBase (m : ℕ) : FormallyUnramified (toBase f m) :=
   MorphismProperty.comp_mem @FormallyUnramified _ _ (inferInstance : FormallyUnramified (ι f m))
     (tensorPow_hom_of_hom (P := @FormallyUnramified) (X := Over.mk f)
       (by simpa only [Over.mk_hom]) m)
 
-/-- For a finite unramified morphism `f`, `distinctFiberPower.toBase f m` is unramified. -/
-instance unramified_toBase (m : ℕ) : Unramified (toBase f m) where
+/-- For an unramified morphism `f`, `distinctFiberPower.toBase f m` is unramified. -/
+instance unramified_toBase [LocallyOfFiniteType f] (m : ℕ) : Unramified (toBase f m) where
+  toLocallyOfFiniteType := MorphismProperty.comp_mem @LocallyOfFiniteType _ _
+    (inferInstance : LocallyOfFiniteType (ι f m))
+    (tensorPow_hom_of_hom (P := @LocallyOfFiniteType) (X := Over.mk f)
+      (by simpa only [Over.mk_hom]) m)
 
 /-- For a finite unramified morphism `f`, every `mapEmb f a` is finite. -/
-instance isFinite_mapEmb {k m : ℕ} (a : Fin k ↪ Fin m) : IsFinite (mapEmb f a) :=
+instance isFinite_mapEmb [IsFinite f] {k m : ℕ} (a : Fin k ↪ Fin m) : IsFinite (mapEmb f a) :=
   MorphismProperty.of_postcomp (W := @IsFinite) (W' := @IsSeparated) (mapEmb f a) (toBase f k)
     (inferInstanceAs (IsSeparated (toBase f k))) (by rw [mapEmb_toBase]; infer_instance)
 
-/-- For a finite unramified morphism `f`, every `mapEmb f a` is unramified. -/
-instance unramified_mapEmb {k m : ℕ} (a : Fin k ↪ Fin m) : Unramified (mapEmb f a) :=
+/-- For an unramified morphism `f`, every `mapEmb f a` is unramified. -/
+instance unramified_mapEmb [LocallyOfFiniteType f] {k m : ℕ} (a : Fin k ↪ Fin m) :
+    Unramified (mapEmb f a) :=
   have : Unramified (mapEmb f a ≫ toBase f k) := by rw [mapEmb_toBase]; infer_instance
   Unramified.of_comp (mapEmb f a) (toBase f k)
 
@@ -418,46 +437,6 @@ section BaseChange
 
 variable {X' : Scheme.{u}} (g : X' ⟶ X)
 
-omit [IsSeparated f] in
-private lemma isPullback_diagonal_baseChange :
-    IsPullback (pullback.diagonal (pullback.snd f g)) (pullback.fst f g)
-      (pullback.map (pullback.snd f g) (pullback.snd f g) f f (pullback.fst f g) (pullback.fst f g)
-        g pullback.condition.symm pullback.condition.symm) (pullback.diagonal f) := by
-  refine IsPullback.of_isLimit' ⟨by apply pullback.hom_ext <;> simp⟩ ?_
-  refine PullbackCone.IsLimit.mk _ (fun s ↦ s.fst ≫ pullback.fst _ _) ?_ ?_ ?_
-  · intro s; apply pullback.hom_ext
-    · simp
-    · simp only [Category.assoc, pullback.diagonal_snd, Category.comp_id]
-      apply pullback.hom_ext
-      · have h1 := congrArg (· ≫ pullback.fst f f) s.condition
-        have h2 := congrArg (· ≫ pullback.snd f f) s.condition
-        simp only [Category.assoc, pullback.lift_fst, pullback.lift_snd,
-          pullback.diagonal_fst, pullback.diagonal_snd, Category.comp_id] at h1 h2
-        simpa only [Category.assoc] using h1.trans h2.symm
-      · simpa only [Category.assoc] using congrArg (s.fst ≫ ·)
-          (pullback.condition (f := pullback.snd f g) (g := pullback.snd f g))
-  · intro s; simpa only [Category.assoc, pullback.lift_fst, pullback.diagonal_fst, Category.comp_id]
-      using congrArg (· ≫ pullback.fst f f) s.condition
-  · intro s m hm _; simpa only [Category.assoc, pullback.diagonal_fst, Category.comp_id]
-      using congrArg (· ≫ pullback.fst _ _) hm
-
-omit [IsSeparated f] in
-private lemma mem_range_diagonal_baseChange_iff {T : Scheme.{u}} {g₀ : T ⟶ X'}
-    (a b : T ⟶ pullback f g) (ha : a ≫ pullback.snd f g = g₀) (hb : b ≫ pullback.snd f g = g₀)
-    (t : T) :
-    pullback.lift a b (by rw [ha, hb]) t ∈ Set.range (pullback.diagonal (pullback.snd f g)) ↔
-      pullback.lift (a ≫ pullback.fst f g) (b ≫ pullback.fst f g)
-        (by rw [Category.assoc, pullback.condition, Category.assoc, pullback.condition,
-          ← Category.assoc, ← Category.assoc, ha, hb]) t ∈ Set.range (pullback.diagonal f) := by
-  let φ := pullback.map (pullback.snd f g) (pullback.snd f g) f f
-    (pullback.fst f g) (pullback.fst f g) g pullback.condition.symm pullback.condition.symm
-  have hcomp : pullback.lift a b (by rw [ha, hb]) ≫ φ =
-      pullback.lift (a ≫ pullback.fst f g) (b ≫ pullback.fst f g)
-        (by rw [Category.assoc, pullback.condition, Category.assoc, pullback.condition,
-          ← Category.assoc, ← Category.assoc, ha, hb]) := by apply pullback.hom_ext <;> simp [φ]
-  rw [Scheme.Pullback.range_fst_of_isPullback (isPullback_diagonal_baseChange f g),
-    Set.mem_preimage, ← Scheme.Hom.comp_apply, hcomp]
-
 private lemma baseChangeIso_hom_disj (m : ℕ) (t : distinctFiberPower (pullback.snd f g) m)
     (i j : Fin m) (hij : i ≠ j) :
     pullback.lift (proj (pullback.snd f g) m i ≫ pullback.fst f g)
@@ -465,10 +444,10 @@ private lemma baseChangeIso_hom_disj (m : ℕ) (t : distinctFiberPower (pullback
       (by rw [Category.assoc, pullback.condition, ← Category.assoc, proj_comp,
         Category.assoc, pullback.condition, ← Category.assoc, proj_comp]) t ∉
       Set.range (pullback.diagonal f) := fun hmem ↦ by
-  have hdiag := (mem_range_diagonal_baseChange_iff f g (proj (pullback.snd f g) m i)
+  have hdiag := (Scheme.Pullback.mem_range_diagonal_baseChange_iff f g (proj (pullback.snd f g) m i)
     (proj (pullback.snd f g) m j) (proj_comp _ m i) (proj_comp _ m j) t).mpr hmem
   rw [lift_proj_pair_eq, Scheme.Hom.comp_apply] at hdiag
-  exact pairProj_notMem_range_diagonal (pullback.snd f g) m t hij hdiag
+  exact fiberPowerPairProj_notMem_range_diagonal (pullback.snd f g) m t hij hdiag
 
 private lemma baseChangeIso_inv_disj (m : ℕ) (t : ↑(pullback (toBase f m) g))
     (i j : Fin m) (hij : i ≠ j) :
@@ -479,7 +458,7 @@ private lemma baseChangeIso_inv_disj (m : ℕ) (t : ↑(pullback (toBase f m) g)
         (by rw [Category.assoc, proj_comp, pullback.condition]))
       (by simp only [pullback.lift_snd]) t ∉
       Set.range (pullback.diagonal (pullback.snd f g)) := fun hmem ↦ by
-  have hmem' := (mem_range_diagonal_baseChange_iff f g _ _
+  have hmem' := (Scheme.Pullback.mem_range_diagonal_baseChange_iff f g _ _
     (pullback.lift_snd _ _ _) (pullback.lift_snd _ _ _) t).mp hmem
   have hfac : pullback.lift
       (pullback.lift (pullback.fst (toBase f m) g ≫ proj f m i) (pullback.snd (toBase f m) g)
@@ -490,7 +469,7 @@ private lemma baseChangeIso_inv_disj (m : ℕ) (t : ↑(pullback (toBase f m) g)
       pullback.fst (toBase f m) g ≫ ι f m ≫ fiberPowerPairProj f m i j := by
     apply pullback.hom_ext <;> simp [proj]
   rw [hfac, Scheme.Hom.comp_apply] at hmem'
-  exact pairProj_notMem_range_diagonal f m (pullback.fst (toBase f m) g t) hij hmem'
+  exact fiberPowerPairProj_notMem_range_diagonal f m (pullback.fst (toBase f m) g t) hij hmem'
 
 /-- **Base change of distinct fibre powers.** Formation of `distinctFiberPower f m` commutes with
 arbitrary base change `g : X' ⟶ X`. -/
@@ -522,6 +501,18 @@ noncomputable def baseChangeIso (m : ℕ) :
     (baseChangeIso f g m).hom ≫ pullback.fst (toBase f m) g ≫ proj f m i =
       proj (pullback.snd f g) m i ≫ pullback.fst f g := by
   rw [baseChangeIso, ← Category.assoc, pullback.lift_fst, lift_proj]
+
+/-- The inverse base change comparison is over the changed base. -/
+@[reassoc (attr := simp)] theorem baseChangeIso_inv_toBase (m : ℕ) :
+    (baseChangeIso f g m).inv ≫ toBase (pullback.snd f g) m = pullback.snd (toBase f m) g :=
+  by rw [baseChangeIso, lift_toBase]
+
+/-- Each coordinate of the inverse comparison is the pullback of that coordinate. -/
+@[reassoc (attr := simp)] theorem baseChangeIso_inv_proj (m : ℕ) (i : Fin m) :
+    (baseChangeIso f g m).inv ≫ proj (pullback.snd f g) m i =
+      pullback.lift (pullback.fst (toBase f m) g ≫ proj f m i) (pullback.snd (toBase f m) g)
+        (by rw [Category.assoc, proj_comp, pullback.condition]) :=
+  by rw [baseChangeIso, lift_proj]
 
 end BaseChange
 
