@@ -42,20 +42,6 @@ open Bundle CategoryTheory Filter Set Topology VectorBundleCore
 open TauCeti (FiniteRankBundleCore)
 open TauCeti.AutomorphicBundles (AutomorphyFactor)
 
-namespace ContinuousLinearMap
-
-variable {𝕜 F : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup F] [NormedSpace 𝕜 F]
-
-theorem units_inv_comp_val (u : (F →L[𝕜] F)ˣ) :
-    (u⁻¹).val.comp u.val = ContinuousLinearMap.id 𝕜 F := by
-  rw [← ContinuousLinearMap.mul_def, Units.inv_mul, ContinuousLinearMap.one_def]
-
-theorem units_val_comp_inv (u : (F →L[𝕜] F)ˣ) :
-    u.val.comp (u⁻¹).val = ContinuousLinearMap.id 𝕜 F := by
-  rw [← ContinuousLinearMap.mul_def, Units.mul_inv, ContinuousLinearMap.one_def]
-
-end ContinuousLinearMap
-
 namespace IsQuotientCoveringMap
 
 variable {E X G : Type*} [TopologicalSpace E] [TopologicalSpace X] [Group G] [MulAction G E]
@@ -77,7 +63,6 @@ variable {𝕜 F : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup F] 
 /-- The vector bundle attached to a continuous automorphy factor `J` on a normed fibre `F`.
 The transition from the chart through `e` to the chart through `e'` over `x` evaluates `J`
 at the deck transformation and the point of the section through `e` over `x`. -/
-@[expose]
 noncomputable def automorphyCore : VectorBundleCore 𝕜 X F E where
   baseSet e := (hp.isLocalHomeomorph.localInverseAt e).source
   isOpen_baseSet e := (hp.isLocalHomeomorph.localInverseAt e).open_source

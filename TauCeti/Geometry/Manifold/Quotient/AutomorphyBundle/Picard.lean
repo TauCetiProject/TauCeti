@@ -374,7 +374,7 @@ noncomputable def automorphyChangeFrameIso
     have := hp.contMDiffConstSMul hp_diff
     hp.automorphyContMDiffCore IB n J hp_diff hJ ≅
       hp.automorphyContMDiffCore IB n (J.changeFrame u) hp_diff
-        (J.contMDiff_changeFrame hJ u hu) := by
+        (J.contMDiff_changeFrame hJ u hu) :=
   have : ContMDiffConstSMul IE n G E := hp.contMDiffConstSMul hp_diff
   have hJu := J.contMDiff_changeFrame hJ u hu
   let e := hp.automorphyContMDiffHomEquiv IB n J (J.changeFrame u) hp_diff hJ hJu
@@ -382,17 +382,17 @@ noncomputable def automorphyChangeFrameIso
   let a := e.symm ⟨fun y ↦ (u y).val, hu, changeFrame_operator_intertwines J u⟩
   let b := e'.symm ⟨fun y ↦ (u y)⁻¹.val, hu.units_inv_pi,
     changeFrame_inverse_operator_intertwines J u⟩
-  refine ⟨a, b, ?_, ?_⟩
-  · apply (automorphyContMDiffHomEquiv_comp_eq_id hp IB n J (J.changeFrame u) hp_diff hJ hJu a b).2
+  ⟨a, b, by
+    apply (automorphyContMDiffHomEquiv_comp_eq_id hp IB n J (J.changeFrame u) hp_diff hJ hJu a b).2
     intro y
     dsimp only [a, b, e, e']
     rw [Equiv.apply_symm_apply, Equiv.apply_symm_apply]
-    exact ContinuousLinearMap.units_inv_comp_val (u y)
-  · apply (automorphyContMDiffHomEquiv_comp_eq_id hp IB n (J.changeFrame u) J hp_diff hJu hJ b a).2
+    exact ContinuousLinearMap.units_inv_comp_val (u y), by
+    apply (automorphyContMDiffHomEquiv_comp_eq_id hp IB n (J.changeFrame u) J hp_diff hJu hJ b a).2
     intro y
     dsimp only [a, b, e, e']
     rw [Equiv.apply_symm_apply, Equiv.apply_symm_apply]
-    exact ContinuousLinearMap.units_val_comp_inv (u y)
+    exact ContinuousLinearMap.units_val_comp_inv (u y)⟩
 
 /-- The upstairs operator of the frame-change hom is the given frame. -/
 @[simp] theorem automorphyChangeFrameIso_hom {r : ℕ}

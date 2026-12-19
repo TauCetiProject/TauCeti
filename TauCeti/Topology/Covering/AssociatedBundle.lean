@@ -226,7 +226,6 @@ theorem associatedSectionEquiv_apply_coe (σ : ∀ x, (hp.associatedCore ρ).Fib
       (AutomorphyFactor.continuous_ofMonoidHom ρ) σ y
 
 /-- Inverting the section correspondence amounts to using the constant automorphy factor. -/
-@[simp]
 theorem associatedSectionEquiv_symm
     (f : {f : E → F // ∀ (g : G) (y : E), f (g • y) = (ρ g : F →L[𝕜] F) (f y)}) :
     (hp.associatedSectionEquiv ρ).symm f =

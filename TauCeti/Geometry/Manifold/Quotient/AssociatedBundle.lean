@@ -280,14 +280,10 @@ theorem contMDiff_section_associatedCore_iff (hpd : IsLocalDiffeomorph I IB n p)
     {σ : ∀ x, (hp.associatedCore ρ).Fiber x} :
     ContMDiff IB (IB.prod 𝓘(𝕜, F)) m (fun x ↦ TotalSpace.mk' F x (σ x)) ↔
       ContMDiff I 𝓘(𝕜, F) m (hp.associatedSectionEquiv ρ σ : E → F) := by
-  have hcore := hp.isContMDiff_associatedCore (IB := IB) (n := m) ρ
-  rw [hp.associatedCore_eq_automorphyCore ρ] at hcore
-  rw [hp.associatedSectionEquiv_coe ρ σ]
-  refine Iff.trans ?_ (hp.contMDiff_section_automorphyCore_iff (AutomorphyFactor.ofMonoidHom ρ)
-    (AutomorphyFactor.continuous_ofMonoidHom ρ) hpd hm (σ := σ))
-  exact iff_of_eq (congrArg (fun c : VectorBundleCore 𝕜 X F E ↦
-    ContMDiff IB (IB.prod 𝓘(𝕜, F)) m (fun x ↦ (⟨x, σ x⟩ : c.TotalSpace)))
-      (hp.associatedCore_eq_automorphyCore ρ))
+  refine ⟨fun h y ↦ (hp.contMDiffAt_section_associatedCore_iff ρ (hpd y) hm).1 (h (p y)),
+    fun h x ↦ ?_⟩
+  obtain ⟨y, rfl⟩ := hp.surjective x
+  exact (hp.contMDiffAt_section_associatedCore_iff ρ (hpd y) hm).2 (h y)
 
 /-- If `p` is a `C^n` local diffeomorphism at `y` with `n ≠ 0`, a section of the associated bundle
 is differentiable at `p y` exactly when its equivariant function is differentiable at `y`. -/
