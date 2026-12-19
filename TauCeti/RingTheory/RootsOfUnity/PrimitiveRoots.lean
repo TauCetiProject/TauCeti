@@ -15,6 +15,7 @@ import Mathlib.FieldTheory.Minpoly.IsConjRoot
 import Mathlib.Algebra.Module.Torsion.Free
 import TauCeti.Algebra.Group.Action.Pow
 import Mathlib.NumberTheory.Cyclotomic.PrimitiveRoots
+import Mathlib.RingTheory.Polynomial.Cyclotomic.Roots
 import TauCeti.RingTheory.Polynomial.Cyclotomic.RootEvaluation
 
 /-!
@@ -65,6 +66,9 @@ A product over the `n`-th roots of unity is a product over the powers of a primi
 the factorization of `X ^ n - a ^ n`. Applied once per root, it turns the product over the
 `n`-th roots of unity of `∏_{α ∈ s} (X - α)` evaluated at `μ X` into
 `∏_{α ∈ s} (X ^ n - α ^ n)`, up to sign.
+
+Over a field `K` in which `(n : K) ≠ 0`, `K` contains a primitive `n`-th root of unity if and only
+if `X ^ n - 1` splits over `K`.
 
 ## Main results
 
@@ -124,6 +128,8 @@ the factorization of `X ^ n - a ^ n`. Applied once per root, it turns the produc
   `∏_{μ ^ n = 1} (C μ * X - C a) = (-1) ^ (n - 1) * (X ^ n - C (a ^ n))` in `R[X]`.
 * `IsPrimitiveRoot.prod_nthRootsFinset_multiset_prod_comp`: for `0 < n` and a multiset `s`,
   `∏_{μ ^ n = 1} (∏_{α ∈ s} (X - α))(μ X) = (-1) ^ ((n - 1) |s|) ∏_{α ∈ s} (X ^ n - α ^ n)`.
+* `IsPrimitiveRoot.exists_iff_splits_X_pow_sub_one`: over a field `K` with `(n : K) ≠ 0`, `K`
+  contains a primitive `n`-th root of unity iff `X ^ n - 1` splits over `K`.
 
 ## References
 
@@ -486,5 +492,17 @@ theorem _root_.IsPrimitiveRoot.prod_nthRootsFinset_multiset_prod_comp {n : ℕ} 
     simp only [Multiset.map_cons, Multiset.prod_cons, mul_comp, sub_comp, X_comp, C_comp,
       Finset.prod_mul_distrib, hζ.prod_nthRootsFinset_C_mul_X_sub_C hn, ih, Multiset.card_cons]
     ring
+
+open Polynomial in
+/-- Over a field `K` in which `(n : K) ≠ 0`, `K` contains a primitive `n`-th root of unity if and
+only if `X ^ n - 1` splits over `K`. -/
+theorem _root_.IsPrimitiveRoot.exists_iff_splits_X_pow_sub_one {K : Type*} [Field K] {n : ℕ}
+    [NeZero (n : K)] : (∃ ζ : K, IsPrimitiveRoot ζ n) ↔ (X ^ n - 1 : K[X]).Splits := by
+  refine ⟨fun ⟨ζ, hζ⟩ ↦ by simpa only [map_one] using X_pow_sub_one_splits hζ, fun hsplits ↦ ?_⟩
+  have hn : 0 < n := Nat.pos_of_ne_zero (NeZero.of_neZero_natCast K).out
+  have hcyc_deg : (cyclotomic n K).degree ≠ 0 := (degree_cyclotomic_pos n K hn).ne'
+  obtain ⟨ζ, hζ⟩ := (hsplits.of_dvd (by simpa only [map_one] using X_pow_sub_C_ne_zero hn (1 : K))
+    (cyclotomic.dvd_X_pow_sub_one n K)).exists_eval_eq_zero hcyc_deg
+  exact ⟨ζ, (isRoot_cyclotomic_iff (n := n)).mp hζ⟩
 
 end TauCeti

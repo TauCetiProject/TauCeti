@@ -34,6 +34,9 @@ smooth differential forms:
 
 * `TauCeti.SmoothAlmostComplexStructure.kahlerTwoForm`: the smooth Kähler two-form
   `ω_x(u, w) = ⟪J_x u, w⟫` of an orthogonal smooth almost complex structure `J`.
+* `TauCeti.SmoothAlmostComplexStructure.tangentLinearIsometryEquiv`: an orthogonal `J` as
+  fibrewise linear isometries, continuous on the tangent bundle
+  (`TauCeti.SmoothAlmostComplexStructure.continuous_totalSpaceMk_tangentLinearIsometryEquiv`).
 * `TauCeti.SmoothAlmostComplexStructure.IsCompatibleOrientation`: existence at every point of an
   oriented Riemannian four-manifold `(M, g, o)` of a positively oriented unitary orthonormal tangent
   frame `(e₀, e₁, e₂, e₃)` with `J_x e₀ = e₁` and `J_x e₂ = e₃`.
@@ -259,6 +262,44 @@ theorem kahlerTwoForm_apply_two (J : SmoothAlmostComplexStructure I M)
     AlmostComplexStructure.inner_kahlerForm_ιMulti hJ', almostComplexStructureAt_apply]
 
 end SmoothKahler
+
+section Isometry
+
+omit [FiniteDimensional ℝ E] in
+/-- A fibrewise orthogonal smooth almost complex structure, as linear isometries of the tangent
+spaces. -/
+def tangentLinearIsometryEquiv (J : SmoothAlmostComplexStructure I M)
+    (hJ : ∀ (x : M) (u v : TangentSpace I x), ⟪J x u, J x v⟫ = ⟪u, v⟫) (x : M) :
+    TangentSpace I x ≃ₗᵢ[ℝ] TangentSpace I x :=
+  (J.tangentEquiv x).toLinearEquiv.isometryOfInner fun u v ↦ by simpa using hJ x u v
+
+omit [FiniteDimensional ℝ E] in
+/-- The isometry `tangentLinearIsometryEquiv` at `x` acts as `J x`. -/
+@[simp]
+theorem tangentLinearIsometryEquiv_apply (J : SmoothAlmostComplexStructure I M)
+    (hJ : ∀ (x : M) (u v : TangentSpace I x), ⟪J x u, J x v⟫ = ⟪u, v⟫) (x : M)
+    (v : TangentSpace I x) : J.tangentLinearIsometryEquiv hJ x v = J x v := by
+  simp [tangentLinearIsometryEquiv]
+
+omit [FiniteDimensional ℝ E] in
+/-- The isometries of an orthogonal almost complex structure square to `-1`. -/
+theorem tangentLinearIsometryEquiv_apply_apply (J : SmoothAlmostComplexStructure I M)
+    (hJ : ∀ (x : M) (u v : TangentSpace I x), ⟪J x u, J x v⟫ = ⟪u, v⟫) (x : M)
+    (v : TangentSpace I x) :
+    J.tangentLinearIsometryEquiv hJ x (J.tangentLinearIsometryEquiv hJ x v) = -v := by
+  rw [tangentLinearIsometryEquiv_apply, tangentLinearIsometryEquiv_apply, apply_apply]
+
+/-- The isometries of a fibrewise orthogonal smooth almost complex structure are continuous on the
+tangent bundle: `v ↦ (v.proj, J v)` is continuous. -/
+theorem continuous_totalSpaceMk_tangentLinearIsometryEquiv (J : SmoothAlmostComplexStructure I M)
+    (hJ : ∀ (x : M) (u v : TangentSpace I x), ⟪J x u, J x v⟫ = ⟪u, v⟫) :
+    Continuous fun v : TangentBundle I M ↦
+      (⟨v.proj, J.tangentLinearIsometryEquiv hJ v.proj v.snd⟩ : TangentBundle I M) :=
+  ((continuous_hom_bundle_iff (fun x ↦ J.toEndomorphism x)).1
+    J.toEndomorphism.contMDiff.continuous).congr fun v ↦ by
+      rw [tangentLinearIsometryEquiv_apply]
+
+end Isometry
 
 section FourManifolds
 

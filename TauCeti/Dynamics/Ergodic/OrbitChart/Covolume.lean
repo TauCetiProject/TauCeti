@@ -65,7 +65,7 @@ theorem le_chartCovolume :
     (hs.trans (closedBall_subset_closedBall
       h.le_mul)))
   have hp := (pos_iff_ne_zero.mpr hz).trans_le hd
-  apply (ENNReal.div_le_div_iff_mul_le_mul (mul_ne_zero (pow_ne_zero _ hK.ne') hp.ne')
+  apply (ENNReal.div_le_div_iff (mul_ne_zero (pow_ne_zero _ hK.ne') hp.ne')
     (ENNReal.mul_ne_top (by finiteness) ht) hz (ne_top_of_le_ne_top ht hd)).mpr
   exact le_trans (le_of_eq (mul_comm _ _))
     ((h.measure_image_mul_volume_closedBall_le hf hμ hi hs).trans_eq (by ac_rfl))
@@ -102,7 +102,7 @@ theorem chartCovolume_le :
     rw [he, ENNReal.mul_top (volume.measure_pos_of_mem_nhds hn).ne'] at htop
     exact ENNReal.mul_ne_top (by finiteness)
       (ENNReal.mul_ne_top ht (isCompact_closedBall _ _).measure_lt_top.ne) (top_unique htop)
-  apply (ENNReal.div_le_div_iff_mul_le_mul hp.ne' ht hz hfin).mpr
+  apply (ENNReal.div_le_div_iff hp.ne' ht hz hfin).mpr
   exact hb.trans_eq (by ac_rfl)
 
 include hi in
