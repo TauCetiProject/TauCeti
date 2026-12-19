@@ -60,6 +60,9 @@ type, a diagonal entry `adj A i i` is the principal minor of `A` away from `i`
 (`Matrix.adjugate_apply_eq_adjugate_apply_self_of_sum_eq_zero`); this is how the adjugate of a
 Laplacian is computed from its principal minors.
 
+For a singular matrix, `A * adj A = 0` says that the image of `adj A` lies in the kernel of `A`
+(`Matrix.range_adjugate_mulVecLin_le_ker`).
+
 Transporting the determinant trick along a ring homomorphism `ψ : S →+* T` shows that if `ψ` kills
 every entry of `M *ᵥ s` and maps some coordinate `s ν` into `nonZeroDivisors T`, then `ψ M.det = 0`
 (`RingHom.map_det_eq_zero_of_map_mulVec_eq_zero`).
@@ -371,6 +374,13 @@ theorem exists_mul_eq_iff_forall_vecMul_eq_smul_dvd {d n : Type*} [Fintype d] [D
       hdvd (Q.adjugate i) ((1 : Matrix d d R) i)
         (funext fun k ↦ by
           rw [← Matrix.mul_apply_eq_vecMul, adjugate_mul, Matrix.smul_apply, Pi.smul_apply]) j
+
+/-- The image of the adjugate of a singular matrix lies in its kernel, since
+`A * adj A = det A • 1 = 0`. -/
+theorem range_adjugate_mulVecLin_le_ker {n : Type*} [Fintype n] [DecidableEq n]
+    {A : Matrix n n R} (hdet : A.det = 0) :
+    LinearMap.range (adjugate A).mulVecLin ≤ LinearMap.ker A.mulVecLin := by
+  rw [LinearMap.range_le_ker_iff, ← mulVecLin_mul, mul_adjugate, hdet, zero_smul, mulVecLin_zero]
 
 end Matrix
 
