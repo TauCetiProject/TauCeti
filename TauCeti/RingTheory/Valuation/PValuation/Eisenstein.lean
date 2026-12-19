@@ -219,44 +219,9 @@ section Expansion
 variable (hres : ∀ y : L, W.valuation y ≤ 1 → ∃ x : K, W.valuation (y - algebraMap K L x) < 1)
 include hres
 
-/-- One digit: an element `y` of `W` is congruent modulo the maximal ideal to the image of some
-`x ∈ K` that is `0` or a unit. -/
-private theorem exists_digit {y : L} (hy : W.valuation y ≤ 1) :
-    ∃ x : K, (algebraMap K L x = 0 ∨ W.valuation (algebraMap K L x) = 1) ∧
-      W.valuation (y - algebraMap K L x) < 1 := by
-  rcases hy.lt_or_eq with hy | hy
-  · exact ⟨0, by simp, by simpa using hy⟩
-  · obtain ⟨x, hx⟩ := hres y hy.le
-    refine ⟨x, Or.inr ?_, hx⟩
-    rw [← hy, ← sub_sub_cancel y (algebraMap K L x)]
-    exact W.valuation.map_sub_eq_of_lt_left (hx.trans_eq hy.symm)
-
 variable {ϖ : L} (hϖ0 : ϖ ≠ 0)
   (hgap : ∀ y : L, W.valuation y < 1 → W.valuation y ≤ W.valuation ϖ)
 include hϖ0 hgap
-
-/-- The first `n` digits of the `ϖ`-adic expansion of `y ∈ W`, with digits from `K` that are `0`
-or units. -/
-private theorem exists_eq_sum_add_pow_mul (n : ℕ) {y : L} (hy : W.valuation y ≤ 1) :
-    ∃ a : ℕ → K, (∀ i, algebraMap K L (a i) = 0 ∨ W.valuation (algebraMap K L (a i)) = 1) ∧
-      ∃ z, W.valuation z ≤ 1 ∧
-        y = ∑ i ∈ Finset.range n, algebraMap K L (a i) * ϖ ^ i + ϖ ^ n * z := by
-  induction n with
-  | zero => exact ⟨0, by simp, y, hy, by simp⟩
-  | succ n ih =>
-    obtain ⟨a, ha, z, hz, hyz⟩ := ih
-    obtain ⟨x, hx, hzx⟩ := exists_digit hres hz
-    refine ⟨Function.update a n x, fun i ↦ ?_, (z - algebraMap K L x) / ϖ, ?_, ?_⟩
-    · rcases eq_or_ne i n with rfl | hi
-      · simpa using hx
-      · simpa [hi] using ha i
-    · rw [map_div₀]
-      exact div_le_one_of_le₀ (hgap _ hzx) zero_le
-    · rw [Finset.sum_range_succ, Function.update_self,
-        Finset.sum_congr rfl fun i hi ↦ by
-          rw [Function.update_of_ne (Finset.mem_range.mp hi).ne], hyz]
-      field_simp
-      ring
 
 /-- Every `y ∈ W` is congruent modulo `p ^ M` to `∑_{i < e} bᵢ ϖ ^ i` with `bᵢ ∈ K`, each `bᵢ` zero
 or of value a power of `|p|`, where `|p| = |ϖ| ^ e`. -/
@@ -273,7 +238,7 @@ private theorem exists_eq_sum_fin_add_pow_mul {e : ℕ}
   induction M generalizing y with
   | zero => exact ⟨0, fun _ ↦ by simp, y, hy, by simp⟩
   | succ M ih =>
-    obtain ⟨a, ha, z, hz, hyz⟩ := exists_eq_sum_add_pow_mul hres hϖ0 hgap e hy
+    obtain ⟨a, ha, z, hz, hyz⟩ := W.exists_eq_sum_add_pow_mul hres hϖ0 hgap e hy
     -- The tail `ϖ ^ e z` is `p` times an element of `W`.
     have hz' : W.valuation (ϖ ^ e * z / p) ≤ 1 := by
       rw [map_div₀, map_mul, map_pow, ← hpe,

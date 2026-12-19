@@ -34,6 +34,9 @@ discreteness of `v` is assumed: the value group may have higher rank.
   in `[v z, 1)`, then `v z = v ϖ ^ e` with `e` the number of these values.
 * `ValuationSubring.span_eq_maximalIdeal_of_valuation_le`: conversely, an element of a valuation
   subring whose value is the largest value below `1` generates the maximal ideal.
+* `ValuationSubring.exists_eq_sum_add_pow_mul`: if the residues of `A` are represented by a ring
+  `K` and `ϖ ≠ 0` has the largest value below `1`, every element of `A` has a `ϖ`-adic expansion
+  `∑_{i < n} aᵢ ϖ ^ i + ϖ ^ n z` with digits `aᵢ` from `K`.
 -/
 
 public section
@@ -183,5 +186,53 @@ theorem span_eq_maximalIdeal_of_valuation_le {π : A} (hπ1 : A.valuation (π : 
   refine Ideal.mem_span_singleton'.mpr ⟨⟨x / π, ?_⟩, Subtype.ext (div_mul_cancel₀ _ hπ0)⟩
   rw [← A.valuation_le_one_iff, map_div₀]
   exact div_le_one_of_le₀ hx1 zero_le
+
+section Expansion
+
+variable {K : Type*} [CommSemiring K] [Algebra K F] (A)
+  (hres : ∀ y : F, A.valuation y ≤ 1 → ∃ x : K, A.valuation (y - algebraMap K F x) < 1)
+include hres
+
+/-- If every element of `A` is congruent modulo the maximal ideal to the image of an element of
+`K`, then an element `y` of `A` is congruent modulo the maximal ideal to the image of some `x ∈ K`
+whose image is `0` or a unit. -/
+theorem exists_valuation_sub_algebraMap_lt_one {y : F} (hy : A.valuation y ≤ 1) :
+    ∃ x : K, (algebraMap K F x = 0 ∨ A.valuation (algebraMap K F x) = 1) ∧
+      A.valuation (y - algebraMap K F x) < 1 := by
+  rcases hy.lt_or_eq with hy | hy
+  · exact ⟨0, by simp, by simpa using hy⟩
+  · obtain ⟨x, hx⟩ := hres y hy.le
+    refine ⟨x, Or.inr ?_, hx⟩
+    rw [← hy, ← sub_sub_cancel y (algebraMap K F x)]
+    exact A.valuation.map_sub_eq_of_lt_left (hx.trans_eq hy.symm)
+
+/-- **The `ϖ`-adic expansion.** If every element of `A` is congruent modulo the maximal ideal to
+the image of an element of `K`, and `ϖ ≠ 0` has the largest value of `A` below `1`, then every
+`y ∈ A` is `∑_{i < n} aᵢ ϖ ^ i + ϖ ^ n z` with `z ∈ A` and digits `aᵢ ∈ K` whose images are `0` or
+units. -/
+theorem exists_eq_sum_add_pow_mul {ϖ : F} (hϖ0 : ϖ ≠ 0)
+    (hgap : ∀ y : F, A.valuation y < 1 → A.valuation y ≤ A.valuation ϖ) (n : ℕ) {y : F}
+    (hy : A.valuation y ≤ 1) :
+    ∃ a : ℕ → K, (∀ i, algebraMap K F (a i) = 0 ∨ A.valuation (algebraMap K F (a i)) = 1) ∧
+      ∃ z, A.valuation z ≤ 1 ∧
+        y = ∑ i ∈ Finset.range n, algebraMap K F (a i) * ϖ ^ i + ϖ ^ n * z := by
+  induction n with
+  | zero => exact ⟨0, by simp, y, hy, by simp⟩
+  | succ n ih =>
+    obtain ⟨a, ha, z, hz, hyz⟩ := ih
+    obtain ⟨x, hx, hzx⟩ := A.exists_valuation_sub_algebraMap_lt_one hres hz
+    refine ⟨Function.update a n x, fun i ↦ ?_, (z - algebraMap K F x) / ϖ, ?_, ?_⟩
+    · rcases eq_or_ne i n with rfl | hi
+      · simpa using hx
+      · simpa [hi] using ha i
+    · rw [map_div₀]
+      exact div_le_one_of_le₀ (hgap _ hzx) zero_le
+    · rw [Finset.sum_range_succ, Function.update_self,
+        Finset.sum_congr rfl fun i hi ↦ by
+          rw [Function.update_of_ne (Finset.mem_range.mp hi).ne], hyz]
+      field_simp
+      ring
+
+end Expansion
 
 end ValuationSubring
