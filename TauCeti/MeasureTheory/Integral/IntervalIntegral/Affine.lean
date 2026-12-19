@@ -93,10 +93,18 @@ theorem integral_eq_smul_setIntegral_Icc_ite {E : Type*} [NormedAddCommGroup E]
       (Iic ((x - a) / c)).indicator (fun s ↦ g (a + c * s)) := by
     ext s
     simp only [indicator_apply, mem_Iic, hiff]
-  rw [hind, setIntegral_indicator measurableSet_Iic, ← Ici_inter_Iic, inter_assoc,
-    Iic_inter_Iic, inf_eq_right.2 hu₁, Ici_inter_Iic, integral_Icc_eq_integral_Ioc,
-    ← integral_of_le hu₀, integral_comp_add_mul _ hc.ne', smul_smul, mul_inv_cancel₀ hc.ne',
-    one_smul, mul_zero, add_zero, mul_div_cancel₀ _ hc.ne', add_sub_cancel]
+  -- The cut-off restricts `[0, 1]` to `[0, (x - a) / c]`.
+  have hset : Icc 0 1 ∩ Iic ((x - a) / c) = Icc 0 ((x - a) / c) := by
+    ext s
+    simp only [mem_inter_iff, mem_Icc, mem_Iic]
+    constructor
+    · exact fun h ↦ ⟨h.1.1, h.2⟩
+    · exact fun h ↦ ⟨⟨h.1, h.2.trans hu₁⟩, h.2⟩
+  rw [hind, setIntegral_indicator measurableSet_Iic, hset, integral_Icc_eq_integral_Ioc,
+    ← integral_of_le hu₀]
+  -- Substitute `y = a + c * s`.
+  rw [integral_comp_add_mul _ hc.ne']
+  simp [hc.ne', smul_smul, mul_div_cancel₀]
 
 /-- The substitution `x = 2t - 1` carries `[0, 1]` onto `[-1, 1]`: an integral over `[-1, 1]` is
 twice the integral of the composite over `[0, 1]`. -/

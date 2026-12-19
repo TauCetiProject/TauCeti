@@ -32,9 +32,9 @@ cut-off. For a symbol on a frequency cube this writes the localized symbol as an
 rectangular indicators weighted by its mixed derivatives, which is how mixed-derivative
 (Mihlin) conditions are turned into multiplier bounds through rectangular projections.
 
-The derivatives need only be measurable and bounded on the box. The fundamental theorem of
-calculus is assumed along coordinate segments in the box, so the derivatives may jump across
-coordinate hyperplanes.
+The derivatives need only be strongly measurable (on `ι → ℝ`) and bounded on the box. The
+fundamental theorem of calculus is assumed along coordinate segments in the box, so the
+derivatives may jump across coordinate hyperplanes.
 
 ## Main statements
 
@@ -112,8 +112,7 @@ private theorem facePoint_insert_of_notMem {S A : Finset ι} {j : ι} (hjA : j �
     simp [facePoint, hjA]
   · by_cases hA : i ∈ A <;> simp [facePoint, hA, hij, Finset.piecewise_insert]
 
-private theorem facePoint_insert_insert_update {S A : Finset ι} {j : ι} (hjS : j ∉ S)
-    (hjA : j ∉ A) (t : ι → ℝ) (s : ℝ) :
+private theorem facePoint_insert_insert_update {S A : Finset ι} {j : ι} (t : ι → ℝ) (s : ℝ) :
     facePoint a b ξ (insert j S) (insert j A) (update t j s) =
       update (facePoint a b ξ S A t) j (a j + (b j - a j) * s) := by
   ext i
@@ -123,8 +122,8 @@ private theorem facePoint_insert_insert_update {S A : Finset ι} {j : ι} (hjS :
   · by_cases hA : i ∈ A <;> simp [facePoint, hA, hij, Finset.piecewise_insert]
 
 /-- Along a new coordinate `j`, the cut-off for `insert j A` splits off the cut-off for `A`. -/
-private theorem faceIntegrand_insert_insert_update {S A : Finset ι} {j : ι} (hjS : j ∉ S)
-    (hjA : j ∉ A) (t : ι → ℝ) (s : ℝ) :
+private theorem faceIntegrand_insert_insert_update {S A : Finset ι} {j : ι} (hjA : j ∉ A)
+    (t : ι → ℝ) (s : ℝ) :
     faceIntegrand D a b ξ (insert j S) (insert j A) (update t j s) =
       if (∀ i ∈ A, a i + (b i - a i) * t i ≤ ξ i) ∧ a j + (b j - a j) * s ≤ ξ j then
         D (insert j A) (update (facePoint a b ξ S A t) j (a j + (b j - a j) * s)) else 0 := by
@@ -133,7 +132,7 @@ private theorem faceIntegrand_insert_insert_update {S A : Finset ι} {j : ι} (h
     rw [Finset.forall_mem_insert, update_self, and_comm]
     refine and_congr_left' (forall₂_congr fun i hi ↦ ?_)
     rw [update_of_ne (ne_of_mem_of_not_mem hi hjA)]
-  simp only [faceIntegrand, facePoint_insert_insert_update hjS hjA, hcond]
+  simp only [faceIntegrand, facePoint_insert_insert_update, hcond]
 
 section Fintype
 
@@ -180,7 +179,7 @@ private theorem integral_faceIntegrand_eq_add (hξ : ξ ∈ Icc a b)
       faceIntegrand D a b ξ S A t = faceIntegrand D a b ξ (insert j S) A t +
         (b j - a j) • ∫ s, faceIntegrand D a b ξ (insert j S) (insert j A) (update t j s) ∂ν := by
     filter_upwards [ae_restrict_mem measurableSet_Icc] with t ht
-    simp only [faceIntegrand_insert_insert_update hjS hjA]
+    simp only [faceIntegrand_insert_insert_update hjA]
     by_cases hA : ∀ i ∈ A, a i + (b i - a i) * t i ≤ ξ i
     · have hj : facePoint a b ξ S A t j = ξ j := by
         simp [facePoint, hjA, hjS]
@@ -226,8 +225,8 @@ lower corner `a` spanned by the coordinates in `A`, cut off at `ξ`.
 Each face is parametrized by the unit cube: its points have the coordinates
 `a i + (b i - a i) * t i` for `i ∈ A` and `a i` otherwise, the coordinates of `t` outside `A`
 are integrated out, and `ξ` enters only through the cut-off `a i + (b i - a i) * t i ≤ ξ i`
-for `i ∈ A`. The derivatives need only be measurable and bounded on the box, and `hFTC` is
-only assumed along coordinate segments in the box, so they may jump across coordinate
+for `i ∈ A`. The derivatives need only be strongly measurable and bounded on the box, and
+`hFTC` is only assumed along coordinate segments in the box, so they may jump across coordinate
 hyperplanes. -/
 theorem eq_sum_smul_setIntegral_Icc_of_eq_add_intervalIntegral (hξ : ξ ∈ Icc a b)
     (hD : ∀ A, StronglyMeasurable (D A)) (hbdd : ∀ A, ∃ M, ∀ x ∈ Icc a b, ‖D A x‖ ≤ M)
