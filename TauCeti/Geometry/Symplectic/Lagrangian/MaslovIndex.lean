@@ -136,6 +136,10 @@ theorem symm_apply (Λ : ω.LagrangianPath) (t : I) : Λ.symm t = Λ (σ t) :=
 theorem symm_symm (Λ : ω.LagrangianPath) : Λ.symm.symm = Λ :=
   ext fun t ↦ by simp
 
+@[simp]
+theorem symm_const {L : Submodule ℝ V} (hL : ω.IsLagrangian L) : (const ω hL).symm = const ω hL :=
+  ext fun t ↦ by simp
+
 end LagrangianPath
 
 end Path
@@ -170,6 +174,19 @@ omit [FiniteDimensional ℝ W] in
 theorem map_apply (Λ : ω.LagrangianPath) (e : V ≃ₗ[ℝ] W) (he : IsSymplectomorphism ω ω' e)
     (t : I) : Λ.map e he t = (Λ t).map (e : V →ₗ[ℝ] W) :=
   (rfl)
+
+omit [FiniteDimensional ℝ W] in
+@[simp]
+theorem map_const {L : Submodule ℝ V} (hL : ω.IsLagrangian L) (e : V ≃ₗ[ℝ] W)
+    (he : IsSymplectomorphism ω ω' e) :
+    (const ω hL).map e he = const ω' (he.isLagrangian_map_iff.2 hL) :=
+  ext fun t ↦ by simp
+
+omit [FiniteDimensional ℝ W] in
+@[simp]
+theorem map_symm (Λ : ω.LagrangianPath) (e : V ≃ₗ[ℝ] W) (he : IsSymplectomorphism ω ω' e) :
+    Λ.symm.map e he = (Λ.map e he).symm :=
+  ext fun t ↦ by simp
 
 /-- Each subspace of a path of Lagrangian subspaces is Lagrangian. -/
 theorem isLagrangian (Λ : ω.LagrangianPath) (t : I) : ω.IsLagrangian (Λ t) := by
