@@ -421,9 +421,11 @@ theorem _root_.InnerProductSpace.HarmonicOnNhd.holderOnWith_ball_of_norm_le {x :
     (edist_le_ofReal (by positivity)).2
       (by linarith [dist_triangle_right y z x, mem_ball.1 hy, mem_ball.1 hz])
   refine ((hu.lipschitzOnWith_ball_of_norm_le hM).holderOnWith.of_le hD hα).mono_const ?_
-  rw [← NNReal.coe_le_coe, NNReal.coe_mul, NNReal.coe_rpow, NNReal.coe_one,
-    Real.coe_toNNReal _ (by positivity), Real.coe_toNNReal _ (by positivity),
-    Real.coe_toNNReal _ (by positivity)]
+  have hL : 0 ≤ 2 ^ finrank ℝ E * finrank ℝ E * M / r := by positivity
+  have hC : 0 ≤ 2 ^ (finrank ℝ E + 1) * finrank ℝ E * M * r ^ (-(α : ℝ)) := by positivity
+  have h2r : 0 ≤ 2 * r := by positivity
+  rw [← NNReal.coe_le_coe]
+  push_cast [Real.coe_toNNReal _ hL, Real.coe_toNNReal _ hC, Real.coe_toNNReal _ h2r]
   -- `(2 r)^(1-α) / r = 2^(1-α) r^(-α)`, and `2^(1-α) ≤ 2`.
   have hpow : (2 * r) ^ (1 - (α : ℝ)) / r = 2 ^ (1 - (α : ℝ)) * r ^ (-(α : ℝ)) := by
     rw [Real.mul_rpow zero_le_two hr.le, sub_eq_add_neg, Real.rpow_add hr, Real.rpow_one]
