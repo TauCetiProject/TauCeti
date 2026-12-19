@@ -177,25 +177,32 @@ theorem telegraphPosition_eq_add_telegraphPosition_sub {ω : Ω}
     telegraphPosition c σ T t ω =
       c * σ ω * T 0 ω + telegraphPosition (-c) σ (fun n ↦ T (n + 1)) (t - T 0 ω) ω := by
   have h₀ : (0 : ℝ) ≤ T 0 ω := (T 0 ω).coe_nonneg
-  have hV : EqOn (fun s ↦ telegraphVelocity c σ T (s + T 0 ω) ω)
-      (fun s ↦ telegraphVelocity (-c) σ (fun n ↦ T (n + 1)) s ω) (uIcc 0 (t - T 0 ω)) := by
+  -- After the first switch, the velocity is that of the process driven by `T 1, T 2, …`.
+  have hV : ∀ s ∈ uIcc 0 (t - T 0 ω), telegraphVelocity c σ T (s + T 0 ω) ω =
+      telegraphVelocity (-c) σ (fun n ↦ T (n + 1)) s ω := by
     intro s hs
     rw [uIcc_of_le (sub_nonneg.2 ht)] at hs
     have hle : T 0 ω ≤ (s + T 0 ω).toNNReal := by
       rw [Real.toNNReal_add hs.1 h₀, Real.toNNReal_coe]
       exact le_add_self
-    beta_reduce
     rw [telegraphVelocity_def, telegraphVelocity_def,
       renewalCountNat_eq_renewalCountNat_sub_add_one hω hle, Real.toNNReal_add hs.1 h₀,
       Real.toNNReal_coe, add_tsub_cancel_right, pow_succ]
     ring
-  rw [telegraphPosition_def, ← intervalIntegral.integral_add_adjacent_intervals
-    (intervalIntegrable_telegraphVelocity c σ T ω 0 (T 0 ω))
-    (intervalIntegrable_telegraphVelocity c σ T ω (T 0 ω) t), ← telegraphPosition_def,
-    telegraphPosition_of_nonneg_of_le c σ T h₀ le_rfl, telegraphPosition_def,
-    ← intervalIntegral.integral_congr hV,
-    intervalIntegral.integral_comp_add_right (fun s ↦ telegraphVelocity c σ T s ω)]
-  simp
+  -- Split the integral of the velocity at the first switch.
+  have hsplit : telegraphPosition c σ T t ω = telegraphPosition c σ T (T 0 ω) ω +
+      ∫ s in (T 0 ω : ℝ)..t, telegraphVelocity c σ T s ω := by
+    rw [telegraphPosition_def, telegraphPosition_def,
+      intervalIntegral.integral_add_adjacent_intervals
+        (intervalIntegrable_telegraphVelocity c σ T ω 0 (T 0 ω))
+        (intervalIntegrable_telegraphVelocity c σ T ω (T 0 ω) t)]
+  -- Shift the second interval back to start at time `0`.
+  have htail : ∫ s in (T 0 ω : ℝ)..t, telegraphVelocity c σ T s ω =
+      telegraphPosition (-c) σ (fun n ↦ T (n + 1)) (t - T 0 ω) ω := by
+    rw [telegraphPosition_def, ← intervalIntegral.integral_congr hV,
+      intervalIntegral.integral_comp_add_right (fun s ↦ telegraphVelocity c σ T s ω), zero_add,
+      sub_add_cancel]
+  rw [hsplit, telegraphPosition_of_nonneg_of_le c σ T h₀ le_rfl, htail]
 
 /-! ### Measurability -/
 

@@ -150,20 +150,24 @@ theorem integral_comp_telegraphPosition_eq (hT : ∀ n, Measurable (T n)) (hinde
       (ae_of_all _ fun y ↦ by
         simpa using norm_integral_le_of_norm_le_const (μ := P.map (fun ω n ↦ T n ω))
           (ae_of_all _ fun w ↦ norm_firstSwitchValue_le hM c x t (y, w)))
-  -- Split according to whether the first switch happens after time `t`.
+  -- If the first switch happens after time `t`, the particle has moved at velocity `c`.
+  have hIoi : ∫ y in Ioi t, ∫ w, firstSwitchValue f c x t (y, w) ∂P.map (fun ω n ↦ T n ω)
+      ∂expMeasure a = Real.exp (-(a * t)) * f (x + c * t) := by
+    rw [setIntegral_congr_fun measurableSet_Ioi (g := fun _ ↦ f (x + c * t))
+        fun y hy ↦ by simp [integral_firstSwitchValue hT hf, mem_Ioi.1 hy],
+      setIntegral_const, measureReal_Ioi_expMeasure ha, ite_eq_left ht, smul_eq_mul]
+  -- If it happens at time `s ≤ t`, average the restarted process against the density of `T 0`.
+  have hIic : ∫ y in Iic t, ∫ w, firstSwitchValue f c x t (y, w) ∂P.map (fun ω n ↦ T n ω)
+      ∂expMeasure a = ∫ s in (0 : ℝ)..t, a * Real.exp (-(a * s)) *
+        ∫ ω, f (x + c * s + telegraphPosition (-c) (fun _ ↦ 1) T (t - s) ω) ∂P := by
+    rw [setIntegral_congr_fun measurableSet_Iic
+        (g := fun y ↦ ∫ ω, f (x + c * y + telegraphPosition (-c) (fun _ ↦ 1) T (t - y) ω) ∂P)
+        fun y hy ↦ by simp [integral_firstSwitchValue hT hf, not_lt.2 (mem_Iic.1 hy)],
+      ← integral_indicator measurableSet_Iic, integral_expMeasure_eq_integral_Ioi ha]
+    simp_rw [← indicator_smul_apply _ fun s ↦ (a : ℝ) * Real.exp (-(a * s)), smul_eq_mul]
+    rw [setIntegral_indicator measurableSet_Iic, Ioi_inter_Iic,
+      ← intervalIntegral.integral_of_le ht]
   rw [integral_comp_telegraphPosition_eq_integral_integral hT hindep hlaw hf hM c x ht,
-    ← integral_add_compl (measurableSet_Ioi (a := t)) hK, compl_Ioi,
-    setIntegral_congr_fun measurableSet_Ioi (g := fun _ ↦ f (x + c * t))
-      fun y hy ↦ by simp [integral_firstSwitchValue hT hf, mem_Ioi.1 hy],
-    setIntegral_congr_fun measurableSet_Iic
-      (g := fun y ↦ ∫ ω, f (x + c * y + telegraphPosition (-c) (fun _ ↦ 1) T (t - y) ω) ∂P)
-      fun y hy ↦ by simp [integral_firstSwitchValue hT hf, not_lt.2 (mem_Iic.1 hy)],
-    setIntegral_const, measureReal_Ioi_expMeasure ha, smul_eq_mul,
-    ← integral_indicator measurableSet_Iic, integral_expMeasure_eq_integral_Ioi ha,
-    intervalIntegral.integral_of_le ht, ← Ioi_inter_Iic, ← setIntegral_indicator measurableSet_Iic]
-  simp only [ht, ↓reduceIte]
-  congr 1
-  refine setIntegral_congr_fun measurableSet_Ioi fun y _ ↦ ?_
-  by_cases hy : y ∈ Iic t <;> simp [hy]
+    ← integral_add_compl (measurableSet_Ioi (a := t)) hK, compl_Ioi, hIoi, hIic]
 
 end TauCeti.Probability
