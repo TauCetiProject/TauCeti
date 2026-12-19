@@ -112,6 +112,12 @@ noncomputable def tensorEvalPair (hA : IsDGAlgebra 𝒜 dA) (a b : K) :
     DGAlgHom (isDGAlgebra_gradedTensorGrading hA (isDGAlgebra K)) (hA.prod hA) :=
   (tensorEval hA a).prod (tensorEval hA b)
 
+/-- Simultaneous evaluation is the pair of the two evaluations. -/
+@[simp]
+theorem tensorEvalPair_apply (hA : IsDGAlgebra 𝒜 dA) (a b : K) (x) :
+    tensorEvalPair hA a b x = (tensorEval hA a x, tensorEval hA b x) := by
+  simp only [tensorEvalPair, DGAlgHom.prod_apply]
+
 /-- Simultaneous evaluation is surjective at distinct points, in arbitrary characteristic,
 by the two Lagrange basis polynomials. -/
 theorem tensorEvalPair_surjective (hA : IsDGAlgebra 𝒜 dA) {a b : K} (hab : a ≠ b) :
@@ -120,12 +126,12 @@ theorem tensorEvalPair_surjective (hA : IsDGAlgebra 𝒜 dA) {a b : K} (hab : a 
   refine ⟨x ᵍ⊗ₜ[K] TrivSqZeroExt.inl (Lagrange.basisDivisor a b) +
     y ᵍ⊗ₜ[K] TrivSqZeroExt.inl (Lagrange.basisDivisor b a), ?_⟩
   apply Prod.ext
-  · simp only [map_add, tensorEvalPair, DGAlgHom.prod_apply, Prod.fst_add, tensorEval_tmul,
+  · simp only [map_add, tensorEvalPair_apply, Prod.fst_add, tensorEval_tmul,
       eval_apply,
       TrivSqZeroExt.fst_inl, Lagrange.eval_basisDivisor_right,
       Lagrange.eval_basisDivisor_left_of_ne hab,
       one_smul, zero_smul, add_zero]
-  · simp only [map_add, tensorEvalPair, DGAlgHom.prod_apply, Prod.snd_add, tensorEval_tmul,
+  · simp only [map_add, tensorEvalPair_apply, Prod.snd_add, tensorEval_tmul,
       eval_apply,
       TrivSqZeroExt.fst_inl, Lagrange.eval_basisDivisor_right,
       Lagrange.eval_basisDivisor_left_of_ne hab.symm, one_smul, zero_smul, zero_add]
