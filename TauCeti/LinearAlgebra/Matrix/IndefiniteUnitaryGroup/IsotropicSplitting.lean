@@ -587,6 +587,12 @@ theorem levi_mul_l :
     ((D.levi x : GL n R) : Matrix n n R) * D.l = D.l * (x.1 : Matrix p p R)⁻¹ᴴ :=
   D.val_levi_eq_leviMatrix x ▸ D.leviMatrix_mul_l x.1 _
 
+/-- The Levi element of `(a, g₀)` acts on the coordinate along `k` by `a`:
+`kCoord m(a, g₀) = a kCoord`. -/
+theorem kCoord_mul_levi :
+    D.kCoord * ((D.levi x : GL n R) : Matrix n n R) = (x.1 : Matrix p p R) * D.kCoord := by
+  simp [val_levi, Matrix.mul_add, ← Matrix.mul_assoc]
+
 end LeviAction
 
 /-- The Levi homomorphism is injective. -/
