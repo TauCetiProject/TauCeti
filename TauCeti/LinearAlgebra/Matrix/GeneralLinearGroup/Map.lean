@@ -87,7 +87,8 @@ theorem unitsMap_mapMatrix_symm_apply_apply {A B : Type*} [Semiring A] [Semiring
       (Units.map (RingHom.mapMatrix (m := n) (σ : A →+* B) : Matrix n n A →* Matrix n n B) G) =
         G :=
   (Units.mapEquiv (σ.mapMatrix (m := n)).toMulEquiv).symm_apply_apply G
-89a/-- Forward transport cancels inverse transport on invertible matrices. -/
+
+/-- Forward transport cancels inverse transport on invertible matrices. -/
 @[simp]
 theorem unitsMap_mapMatrix_apply_symm_apply {A B : Type*} [Semiring A] [Semiring B]
     (σ : A ≃+* B) (G : GL n B) :
