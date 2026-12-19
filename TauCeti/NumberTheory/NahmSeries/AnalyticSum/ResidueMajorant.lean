@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.NahmSeries.AnalyticSum.Basic
-import Mathlib.Analysis.Complex.UpperHalfPlane.Exp
 import Mathlib.Topology.Algebra.InfiniteSum.Real
 import TauCeti.Analysis.SpecialFunctions.QPochhammer.Bounds
 import TauCeti.Logic.Equiv.Fin.Basic
@@ -39,6 +38,7 @@ point.
 * `TauCeti.summable_residueMajorantSummand`, `TauCeti.residueMajorant_pos`: convergence and
   positivity.
 * `TauCeti.residueMajorant_mk_add`: a shift of `C` by `u` multiplies the majorant by `exp(-t u)`.
+* `TauCeti.nahmSummand_I_mul_ofReal_div`: the terms of a Nahm sum on the imaginary axis.
 * `TauCeti.hasSum_ofReal_residueMajorantSummand`, `TauCeti.ofReal_residueMajorant`: the split
   along the residue classes modulo `m`.
 * `TauCeti.ofReal_residueMajorant_one`: the case `m = 1`.
@@ -103,14 +103,23 @@ theorem residueMajorantSummand_pos (D : NahmDatum ℝ ι) (m : ℕ) (n : ι → 
 
 /-! ### The split along residue classes -/
 
-/-- The exponent of the Nahm summand at the point `i a / (2π)` of the imaginary axis is real. -/
-private theorem two_pi_I_mul_mul_I_mul (a x : ℝ) :
-    2 * π * I * (x : ℂ) * (I * ((a / (2 * π) : ℝ) : ℂ)) = ((-a * x : ℝ) : ℂ) := by
-  have hπ : (π : ℂ) ≠ 0 := ofReal_ne_zero.2 Real.pi_ne_zero
-  push_cast
-  field_simp
-  rw [I_sq]
-  ring
+/-- On the imaginary axis the terms of a Nahm sum are real: at `i a / (2π)`, the term of index `n`
+is `exp(-a Q(n)) / ∏ i, (q; q)_{n i}` with `q = exp(-a)`. -/
+theorem nahmSummand_I_mul_ofReal_div (D : NahmDatum ℝ ι) (n : ι → ℕ) (a : ℝ) :
+    nahmSummand D n (I * ((a / (2 * π) : ℝ) : ℂ)) =
+      ((Real.exp (-a * quadraticExponent D.A D.B D.C fun i ↦ (n i : ℝ)) /
+        ∏ i, qPochhammer (Real.exp (-a)) (Real.exp (-a)) (n i) : ℝ) : ℂ) := by
+  have hτ : 2 * π * I * (I * ((a / (2 * π) : ℝ) : ℂ)) = ((-a : ℝ) : ℂ) := by
+    have hπ : (π : ℂ) ≠ 0 := ofReal_ne_zero.2 Real.pi_ne_zero
+    push_cast
+    field_simp
+    rw [I_sq]
+    ring
+  have hexp (x : ℝ) : cexp (2 * π * I * (x : ℂ) * (I * ((a / (2 * π) : ℝ) : ℂ))) =
+      (Real.exp (-a * x) : ℂ) := by
+    rw [mul_right_comm _ (x : ℂ), hτ, ← ofReal_mul, ofReal_exp]
+  rw [nahmSummand_def, hexp, hτ, ← ofReal_exp, ofReal_div, ofReal_prod]
+  simp only [← ofRealHom_eq_coe, map_qPochhammer]
 
 /-- On the residue class of `s` modulo `m`, the terms of the residue majorant are the terms of the
 Nahm sum of `D.residue m s` at `i m² t / (2π)`, up to the factor `exp(-t Q(s))`. -/
@@ -128,22 +137,16 @@ theorem ofReal_residueMajorantSummand_mul_add (D : NahmDatum ℝ ι) {m : ℕ} (
       (m : ℝ) • (fun i ↦ (l i : ℝ)) + fun i ↦ ((s i : ℕ) : ℝ) := by
     ext i
     simp [mul_comm]
-  have hq : cexp (2 * π * I * (I * ((m ^ 2 * t / (2 * π) : ℝ) : ℂ))) =
-      (Real.exp (-(m ^ 2 * t)) : ℂ) := by
-    have h := two_pi_I_mul_mul_I_mul (m ^ 2 * t) 1
-    rw [ofReal_one, mul_one, mul_one] at h
-    rw [h, ofReal_exp]
-  have hP (k : ℕ) :
-      ((qPochhammer (Real.exp (-(m ^ 2 * t))) (Real.exp (-(m ^ 2 * t))) k : ℝ) : ℂ) =
-        qPochhammer (Real.exp (-(m ^ 2 * t)) : ℂ) (Real.exp (-(m ^ 2 * t)) : ℂ) k :=
-    map_qPochhammer ofRealHom _ _ k
-  rw [residueMajorantSummand_def, nahmSummand_def, hq, two_pi_I_mul_mul_I_mul, hcast,
-    quadraticExponent_smul_add D.B D.C D.isSymm, ← mul_div_assoc, ← ofReal_exp, ← ofReal_mul,
-    ← Real.exp_add]
-  simp only [hfloor, ofReal_div, ofReal_prod, hP, NahmDatum.residue_A, NahmDatum.residue_B,
-    NahmDatum.residue_C]
-  congr 3
-  ring
+  have hexp : -t * quadraticExponent D.A D.B D.C (fun i ↦ ((l i * m + s i : ℕ) : ℝ)) =
+      -t * quadraticExponent D.A D.B D.C (fun i ↦ ((s i : ℕ) : ℝ)) +
+        -(m ^ 2 * t) * quadraticExponent (D.residue m fun i ↦ s i).A (D.residue m fun i ↦ s i).B
+          (D.residue m fun i ↦ s i).C fun i ↦ (l i : ℝ) := by
+    rw [hcast, quadraticExponent_smul_add D.B D.C D.isSymm]
+    simp only [NahmDatum.residue_A, NahmDatum.residue_B, NahmDatum.residue_C]
+    ring
+  rw [nahmSummand_I_mul_ofReal_div, ← ofReal_mul, residueMajorantSummand_def, hexp, Real.exp_add,
+    mul_div_assoc]
+  simp only [hfloor]
 
 private theorem im_I_mul_pos {m : ℕ} [NeZero m] {t : ℝ} (ht : 0 < t) :
     0 < (I * ((m ^ 2 * t / (2 * π) : ℝ) : ℂ)).im := by
@@ -232,13 +235,8 @@ theorem ofReal_residueMajorant_one (D : NahmDatum ℝ ι) (t : ℝ) :
     (residueMajorant D 1 t : ℂ) = analyticNahmSum D (I * ((t / (2 * π) : ℝ) : ℂ)) := by
   rw [residueMajorant_def, analyticNahmSum_def, ofReal_tsum]
   refine tsum_congr fun n ↦ ?_
-  have h := ofReal_residueMajorantSummand_mul_add D n (fun _ ↦ (0 : Fin 1)) t
-  have hres : D.residue 1 (fun _ ↦ 0) = ⟨D.A, D.B, 0, D.posDef⟩ := by
-    ext <;> simp [NahmDatum.residue, mulVec, dotProduct]
-  have h0 : (fun _ : ι ↦ (0 : ℝ)) = 0 := Pi.zero_def.symm
-  simp only [mul_one, one_mul, Fin.val_zero, add_zero, Nat.cast_one, one_pow, Nat.cast_zero, hres,
-    h0, quadraticExponent_zero] at h
-  rw [h, nahmSummand_mk_eq_cexp_mul D.A D.B D.C D.posDef, two_pi_I_mul_mul_I_mul, ofReal_exp]
+  rw [nahmSummand_I_mul_ofReal_div, residueMajorantSummand_def]
+  simp
 
 /-- **The Nahm sum on a horizontal line** is bounded by its value on the imaginary axis, which is
 the residue majorant for `m = 1`: `‖f(x + i y)‖ ≤ f(i y)`. -/
