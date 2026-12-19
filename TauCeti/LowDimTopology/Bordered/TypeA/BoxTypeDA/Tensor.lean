@@ -188,22 +188,15 @@ omit [DecidableEq S] in
 /-- The block matrix of the identity bimodule vanishes off the superdiagonal: its only operation
 `δ¹₂` takes one input. -/
 theorem blockMatrix_identity_apply_eq_zero {n : ℕ} (a : Fin n → A) {x x' : Fin (n + 1)}
-    (h : (x' : ℕ) ≠ x + 1) : (identity ι hd hι hιι hsum).blockMatrix a x x' = 0 := by
-  rw [blockMatrix_apply]
-  split_ifs
-  · rw [identity_coeff_eq_zero hd hι hιι hsum (by omega), zero_apply]
-  · rfl
+    (h : (x' : ℕ) ≠ x + 1) : (identity ι hd hι hιι hsum).blockMatrix a x x' = 0 :=
+  Matrix.ext fun s t => by simp [blockMatrix_identity_apply, h]
 
 omit [DecidableEq S] in
 /-- The entry of the block matrix of the identity bimodule from `x` to `x + 1` is `δ¹₂(aₓ₊₁)`. -/
 theorem blockMatrix_identity_castSucc_succ {n : ℕ} (a : Fin n → A) (x : Fin n) :
     (identity ι hd hι hιι hsum).blockMatrix a x.castSucc x.succ =
-      (identity ι hd hι hιι hsum).coeff 1 fun _ => a x := by
-  rw [blockMatrix_apply_of_le _ a (by simp)]
-  exact coeff_congr _ (by simp) fun l => congrArg a (Fin.ext (by
-    have := l.isLt
-    simp only [Fin.val_castSucc, Fin.val_succ] at this ⊢
-    omega))
+      (identity ι hd hι hιι hsum).coeff 1 fun _ => a x :=
+  Matrix.ext fun s t => by simp [blockMatrix_identity_apply]
 
 /-- **The operations of `M ⊠ [I]`.** The block matrix of the identity bimodule only has entries
 from `x` to `x + 1`, the matrices `δ¹₂(aₓ₊₁) = (ι s * aₓ₊₁ * ι t)_{s, t}`, so the only cut of

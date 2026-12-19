@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.LowDimTopology.Bordered.TypeA.BoxTypeDA
 public import TauCeti.LowDimTopology.Bordered.TypeDA.Basic
 import TauCeti.RingTheory.Idempotents.Corner.Peirce
 
@@ -13,7 +14,9 @@ import TauCeti.RingTheory.Idempotents.Corner.Peirce
 
 When the idempotents `ι s` of `A` are cycles summing to `1`, the
 identity bimodule `[I]` (`TauCeti.TypeDAStructure.identity`) has one generator at each
-idempotent and the single operation `δ¹₂(s, a) = ∑ t, ι s * a * ι t ⊗ t`. If the idempotents are
+idempotent and the single operation `δ¹₂(s, a) = ∑ t, ι s * a * ι t ⊗ t`, so that its block matrix
+only has the entries `ι s * aₓ₊₁ * ι t` from `x` to `x + 1`
+(`TauCeti.TypeDAStructure.blockMatrix_identity_apply`). If the idempotents are
 moreover orthogonal, the coefficients of `[I] ⊠ N` restricted to the generators `(idem x, x)` are
 those of `N`, and the other generators carry zero coefficients
 (`TauCeti.TypeDAStructure.boxCoeff_identity`). The identity bimodule is compatible with the
@@ -169,6 +172,25 @@ theorem exists_forall_ge_identity_coeff_eq_zero (hd : IsUngradedDGAlgebra d)
     (hι : ∀ s, d (ι s) = 0) (hιι : ∀ s, ι s * ι s = ι s) (hsum : ∑ s, ι s = 1) :
     ∃ K, ∀ k, K ≤ k → (identity ι hd hι hιι hsum).coeff k = 0 :=
   ⟨2, fun _ hk => identity_coeff_eq_zero hd hι hιι hsum (by omega)⟩
+
+/-- The entries of the block matrix (`TauCeti.TypeDAStructure.blockMatrix`) of the identity
+bimodule: only a block of a single input `aₓ₊₁` carries a nonzero matrix, with entry
+`ι s * aₓ₊₁ * ι t` from `s` to `t`. -/
+theorem blockMatrix_identity_apply (hd : IsUngradedDGAlgebra d) (hι : ∀ s, d (ι s) = 0)
+    (hιι : ∀ s, ι s * ι s = ι s) (hsum : ∑ s, ι s = 1) {n : ℕ} (a : Fin n → A)
+    (x x' : Fin (n + 1)) (s t : S) :
+    (identity ι hd hι hιι hsum).blockMatrix a x x' s t =
+      if h : (x' : ℕ) = x + 1 then ι s * a ⟨x, by omega⟩ * ι t else 0 := by
+  rw [blockMatrix_apply]
+  split_ifs with hle h h
+  · rw [(identity ι hd hι hιι hsum).coeff_congr (show (x' : ℕ) - x = 1 by omega)
+      (a := fun _ => a ⟨x, by omega⟩) fun l => congrArg a (Fin.ext (by
+        have := l.isLt
+        dsimp only
+        omega)), identity_coeff_one_apply]
+  · rw [identity_coeff_eq_zero hd hι hιι hsum (by omega), zero_apply, Matrix.zero_apply]
+  · omega
+  · rw [Matrix.zero_apply]
 
 /-- **The coefficients of `[I] ⊠ N`.** If moreover the idempotents are orthogonal, the coefficient
 of `[I] ⊠ N` from `(s, x)` to `(t, x')` is the coefficient of `N` from `x` to `x'` when `s` and `t`

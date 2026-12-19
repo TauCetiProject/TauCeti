@@ -155,9 +155,9 @@ theorem IsStrictlyUnital.act_act_one [CharP R 2] (hMm : Mm.IsStrictlyUnital ι) 
     · refine congrArg₂ (fun f x => f x)
         (multilinearFamily_congr Mm.act (by simp) fun l => ?_)
         (congrArg (fun c => Mm.act 1 c m) (funext fun l => ?_))
-      · simp only [hb, Fin.val_one]
-        rw [show (⟨1 + l, _⟩ : Fin (n + 2)) = l.succ from Fin.ext (by simp; omega)]
-        rfl
+      · -- The index `⟨l + 1, _⟩` is `(Fin.cast _ l).succ` by definition.
+        simp only [hb, Fin.val_one, add_comm 1]
+        exact Fin.cons_succ _ _ (Fin.cast (by simp) l)
       · rw [Fin.fin_one_eq_zero l]
         rfl
     · intro k _ hk
@@ -196,9 +196,10 @@ theorem IsStrictlyUnital.act_update_castSucc_mul [CharP R 2] (hMm : Mm.IsStrictl
   -- The inputs `a₁, …, aᵢ, ι s, aᵢ₊₁, …, aₙ₊₂`, with `ι s` at position `i + 1`.
   have h := hMm.act_contractNth_castSucc_castSucc hs
     (Fin.insertNth (α := fun _ => A) i.succ.castSucc (ι s) a) i (Fin.insertNth_apply_same _ _ _) m
-  rwa [Fin.contractNth_castSucc_insertNth_castSucc,
-    Fin.contractNth_castSucc_eq_update_removeNth_succ, Fin.succ_castSucc, Fin.removeNth_insertNth,
-    Fin.insertNth_apply_same, ← Fin.succ_castSucc, Fin.insertNth_succ_apply_castSucc] at h
+  -- Contract `ι s` with its right and its left neighbour; `simp` then removes it again.
+  rw [Fin.contractNth_castSucc_insertNth_castSucc,
+    Fin.contractNth_castSucc_eq_update_removeNth_succ] at h
+  simpa using h
 
 /-- **Units on the left of the inputs are absorbed.** For a strictly unital module over a ring of
 characteristic two, whose units `ι s` are cycles, if `m₂(m, ι (u 0)) = m` and
