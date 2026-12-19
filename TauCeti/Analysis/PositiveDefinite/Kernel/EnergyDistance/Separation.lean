@@ -5,11 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.PositiveDefinite.Kernel.EnergyDistance
+public import TauCeti.Analysis.PositiveDefinite.Kernel.EnergyDistance.Basic
 
-import TauCeti.Analysis.Bochner.Gaussian.Basic
+import TauCeti.Analysis.PositiveDefinite.Kernel.Gaussian
 import TauCeti.Analysis.SpecialFunctions.Integrals.ExpPower
-import TauCeti.Probability.Moments.LaplaceDeterminacy.InnerProduct
 
 /-!
 # The energy distance separates measures
@@ -59,13 +58,13 @@ namespace TauCeti
 
 /-- The weight `u⁻² (1 - exp (-(s u)²))` in the Gaussian mixture representation of `s`. -/
 private def gaussianMixtureWeight (s u : ℝ) : ℝ :=
-  u ^ (-(1 + 1) : ℝ) * (1 - exp (-(s * u) ^ (2 : ℝ)))
+  u ^ (-2 : ℝ) * (1 - exp (-(s * u) ^ (2 : ℝ)))
 
 /-- The constant `∫_{u > 0} u⁻² (1 - exp (-u²)) du` of the Gaussian mixture representation. -/
-private def gaussianMixtureConst : ℝ := Gamma (1 - 1 / 2) / 1
+private def gaussianMixtureConst : ℝ := Gamma (1 / 2)
 
 private theorem gaussianMixtureConst_pos : 0 < gaussianMixtureConst :=
-  div_pos (Gamma_pos_of_pos (by norm_num)) one_pos
+  Gamma_pos_of_pos (by norm_num)
 
 private theorem gaussianMixtureWeight_nonneg (s : ℝ) {u : ℝ} (hu : 0 < u) :
     0 ≤ gaussianMixtureWeight s u := by
@@ -84,7 +83,9 @@ private theorem integrableOn_and_integral_gaussianMixtureWeight {s : ℝ} (hs : 
       simp [gaussianMixtureWeight]
     simp [h, Pi.zero_def]
   have h := integral_Ioi_rpow_neg_mul_one_sub_exp_neg_mul_rpow hs one_pos one_lt_two
-  rw [rpow_one] at h
+  rw [rpow_one, div_one, show (1 : ℝ) - 1 / 2 = 1 / 2 by norm_num] at h
+  simp only [one_add_one_eq_two] at h
+  unfold gaussianMixtureWeight gaussianMixtureConst
   exact ⟨Integrable.of_integral_ne_zero (h ▸ (mul_pos hs gaussianMixtureConst_pos).ne'), h⟩
 
 /-- **Gaussian mixture representation of a mean.** For a nonnegative integrable function `g`, the
@@ -124,7 +125,7 @@ is `u⁻²` times the product of the masses minus the double integral of the Gau
 private theorem integral_gaussianMixtureWeight_prod [IsFiniteMeasure μ] [IsFiniteMeasure ν]
     (u : ℝ) :
     ∫ z, gaussianMixtureWeight ‖z.1 - z.2‖ u ∂μ.prod ν =
-      u ^ (-(1 + 1) : ℝ) * (μ.real univ * ν.real univ -
+      u ^ (-2 : ℝ) * (μ.real univ * ν.real univ -
         ∫ y, ∫ x, exp (-(u ^ 2 * ‖x - y‖ ^ 2)) ∂μ ∂ν) := by
   have hexp : Integrable (fun z : E × E ↦ exp (-(u ^ 2 * ‖z.1 - z.2‖ ^ 2))) (μ.prod ν) := by
     refine Integrable.of_bound (by fun_prop) 1 (ae_of_all _ fun z ↦ ?_)
@@ -134,12 +135,6 @@ private theorem integral_gaussianMixtureWeight_prod [IsFiniteMeasure μ] [IsFini
   rw [integral_const_mul, integral_sub (integrable_const _) hexp, integral_prod_symm _ hexp]
   simp [← univ_prod_univ, measureReal_prod_prod]
 
-/-- The canonical feature map of the Gaussian kernel `exp (-u² ‖x - y‖²)` is integrable for every
-finite measure. -/
-private theorem integrable_kolmogorovFeature_gaussian (u : ℝ) (μ : Measure E) [IsFiniteMeasure μ] :
-    Integrable (posSemidef_exp_neg_mul_sq_norm (V := E) (sq_nonneg u)).kolmogorovFeature μ :=
-  Matrix.PosSemidef.integrable_kolmogorovFeature_of_le _ (by fun_prop) (C := 1) (by simp) μ
-
 /-- For finite measures of equal total mass, the averages of the weights over the products
 `μ ⊗ ν`, `μ ⊗ μ`, `ν ⊗ ν` combine to `u⁻²` times the squared maximum mean discrepancy of the
 Gaussian kernel `exp (-u² ‖x - y‖²)`. -/
@@ -148,10 +143,11 @@ private theorem integral_gaussianMixtureWeight_eq_mul_mmd_sq [IsFiniteMeasure μ
     2 * ∫ z, gaussianMixtureWeight ‖z.1 - z.2‖ u ∂μ.prod ν -
         ∫ z, gaussianMixtureWeight ‖z.1 - z.2‖ u ∂μ.prod μ -
         ∫ z, gaussianMixtureWeight ‖z.1 - z.2‖ u ∂ν.prod ν =
-      u ^ (-(1 + 1) : ℝ) * (posSemidef_exp_neg_mul_sq_norm (V := E) (sq_nonneg u)).mmd μ ν ^ 2 := by
+      u ^ (-2 : ℝ) * (posSemidef_exp_neg_mul_sq_norm (V := E) (sq_nonneg u)).mmd μ ν ^ 2 := by
   have hreal : μ.real univ = ν.real univ := congrArg ENNReal.toReal h
   rw [Matrix.PosSemidef.mmd_def, Matrix.PosSemidef.norm_kernelMeanEmbedding_sub_sq _
-      (integrable_kolmogorovFeature_gaussian u μ) (integrable_kolmogorovFeature_gaussian u ν),
+      (integrable_kolmogorovFeature_exp_neg_mul_sq_norm (sq_nonneg u) μ)
+      (integrable_kolmogorovFeature_exp_neg_mul_sq_norm (sq_nonneg u) ν),
     integral_gaussianMixtureWeight_prod, integral_gaussianMixtureWeight_prod,
     integral_gaussianMixtureWeight_prod, hreal]
   ring
@@ -162,9 +158,9 @@ the squared maximum mean discrepancy of the Gaussian kernel `exp (-u² ‖x - y�
 private theorem integrableOn_and_energyDist_mul_eq_integral_mmd_sq [IsFiniteMeasure μ]
     [IsFiniteMeasure ν] (h : μ univ = ν univ) (hμ : Integrable (fun x ↦ ‖x‖) μ)
     (hν : Integrable (fun x ↦ ‖x‖) ν) :
-    IntegrableOn (fun u : ℝ ↦ u ^ (-(1 + 1) : ℝ) *
+    IntegrableOn (fun u : ℝ ↦ u ^ (-2 : ℝ) *
         (posSemidef_exp_neg_mul_sq_norm (V := E) (sq_nonneg u)).mmd μ ν ^ 2) (Ioi 0) ∧
-      energyDist μ ν * gaussianMixtureConst = ∫ u in Ioi 0, u ^ (-(1 + 1) : ℝ) *
+      energyDist μ ν * gaussianMixtureConst = ∫ u in Ioi 0, u ^ (-2 : ℝ) *
         (posSemidef_exp_neg_mul_sq_norm (V := E) (sq_nonneg u)).mmd μ ν ^ 2 := by
   have hdist {ρ σ : Measure E} [IsFiniteMeasure ρ] [IsFiniteMeasure σ]
       (hρ : Integrable (fun x ↦ ‖x‖) ρ) (hσ : Integrable (fun x ↦ ‖x‖) σ) :
@@ -207,11 +203,7 @@ theorem energyDist_eq_zero_iff [IsFiniteMeasure μ] (h : μ univ = ν univ)
   have hmmd := (pow_eq_zero_iff two_ne_zero).1
     ((mul_eq_zero.1 hu).resolve_left (rpow_pos_of_pos hu0 _).ne')
   rw [Matrix.PosSemidef.mmd_eq_zero_iff] at hmmd
-  refine Measure.ext_of_integral_exp_neg_mul_norm_sub_sq_eq (pow_pos hu0 2) (.of_forall fun x ↦ ?_)
-  rw [← Matrix.PosSemidef.inner_kolmogorovFeature_kernelMeanEmbedding _
-      (integrable_kolmogorovFeature_gaussian u μ), hmmd,
-    Matrix.PosSemidef.inner_kolmogorovFeature_kernelMeanEmbedding _
-      (integrable_kolmogorovFeature_gaussian u ν)]
+  exact (kernelMeanEmbedding_exp_neg_mul_sq_norm_inj (pow_pos hu0 2)).1 hmmd
 
 /-- The mean embedding for the distance-induced kernel of a second-countable real inner product
 space is injective on finite measures of equal total mass with finite first moments. -/

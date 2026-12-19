@@ -8,7 +8,10 @@ module
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
 public import Mathlib.LinearAlgebra.Matrix.PosDef
+public import TauCeti.Analysis.Bochner.Gaussian.Basic
+public import TauCeti.Analysis.PositiveDefinite.Kernel.MeanEmbedding
 import TauCeti.Analysis.Bochner.Gaussian.Measure
+import TauCeti.Probability.Moments.LaplaceDeterminacy.InnerProduct
 
 /-!
 # Gaussian, Laplace and inverse multiquadric kernels
@@ -44,6 +47,9 @@ kernel `(c² + ‖x - y‖²) ^ |β|`, which is `imqKernel c β` for `β < 0`; a
 
 * `TauCeti.posSemidef_gaussianKernel`: the Gaussian kernel is positive semidefinite.
 * `TauCeti.posDef_gaussianKernel`: for `σ ≠ 0` the Gaussian kernel is strictly positive definite.
+* `TauCeti.integrable_kolmogorovFeature_exp_neg_mul_sq_norm` and
+  `TauCeti.kernelMeanEmbedding_exp_neg_mul_sq_norm_inj` give integrability and injectivity of
+  Gaussian mean embeddings for finite measures on second-countable real inner product spaces.
 * `TauCeti.gaussianKernel_self`, `TauCeti.laplaceKernel_self`, `TauCeti.imqKernel_self`: the
   values on the diagonal.
 * `TauCeti.gaussianKernel_comm`, `TauCeti.laplaceKernel_comm`, `TauCeti.imqKernel_comm`: the
@@ -121,6 +127,35 @@ For `σ = 0` it is the constant kernel `1`, which is not strictly positive defin
 theorem posDef_gaussianKernel {σ : ℝ} (hσ : σ ≠ 0) : Matrix.PosDef (gaussianKernel (d := d) σ) := by
   simpa only [← gaussianKernel_eq_exp_neg_mul] using posDef_exp_neg_mul_sq_norm
     (V := EuclideanSpace ℝ (Fin d)) (inv_pos.2 (by positivity : (0 : ℝ) < 2 * σ ^ 2))
+
+section MeanEmbedding
+
+open MeasureTheory
+
+variable {E : Type*} [SeminormedAddCommGroup E] [InnerProductSpace ℝ E] [MeasurableSpace E]
+  [SecondCountableTopology E] {c : ℝ}
+
+/-- For `c ≥ 0`, the canonical feature map of `exp (-c ‖x - y‖²)` is integrable for every
+finite measure. -/
+theorem integrable_kolmogorovFeature_exp_neg_mul_sq_norm [OpensMeasurableSpace E]
+    (hc : 0 ≤ c) (μ : Measure E) [IsFiniteMeasure μ] :
+    Integrable (posSemidef_exp_neg_mul_sq_norm (V := E) hc).kolmogorovFeature μ :=
+  Matrix.PosSemidef.integrable_kolmogorovFeature_of_le _ (by fun_prop) (C := 1) (by simp) μ
+
+/-- For `c > 0`, the Gaussian kernel `exp (-c ‖x - y‖²)` has an injective mean embedding on
+finite Borel measures. -/
+theorem kernelMeanEmbedding_exp_neg_mul_sq_norm_inj [BorelSpace E] {μ ν : Measure E}
+    [IsFiniteMeasure μ] [IsFiniteMeasure ν] (hc : 0 < c) :
+    (posSemidef_exp_neg_mul_sq_norm (V := E) hc.le).kernelMeanEmbedding μ =
+      (posSemidef_exp_neg_mul_sq_norm (V := E) hc.le).kernelMeanEmbedding ν ↔ μ = ν := by
+  refine ⟨fun h ↦ ?_, fun h ↦ h ▸ rfl⟩
+  refine Measure.ext_of_integral_exp_neg_mul_norm_sub_sq_eq hc (.of_forall fun x ↦ ?_)
+  rw [← Matrix.PosSemidef.inner_kolmogorovFeature_kernelMeanEmbedding _
+      (integrable_kolmogorovFeature_exp_neg_mul_sq_norm hc.le μ), h,
+    Matrix.PosSemidef.inner_kolmogorovFeature_kernelMeanEmbedding _
+      (integrable_kolmogorovFeature_exp_neg_mul_sq_norm hc.le ν)]
+
+end MeanEmbedding
 
 /-! ### The Laplace kernel -/
 

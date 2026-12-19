@@ -30,11 +30,10 @@ standard Gaussian measure on `V` to be `t ↦ exp (-‖t‖²/2)`, and
 `TauCeti.posSemidef_charFun` (the finite-measure Fourier-transform correspondence)
 already records that a characteristic function has a positive-definite kernel. Rescaling the
 argument by `√(2c)` turns `exp (-‖·‖²/2)` into `exp (-c‖·‖²)`. The standard Gaussian measure
-needs a finite-dimensional space, but the kernel form transfers to an arbitrary real
-inner-product space: positive definiteness constrains only finite families of points, and those
-span a finite-dimensional subspace on which the norm — hence the kernel — restricts. The function
-form then follows on that same generality through
-`isPositiveDefinite_iff_posSemidef_sub`.
+needs a finite-dimensional space. The kernel result holds even on seminormed real inner-product
+spaces. For each finite family of points, their images in the separation quotient span a
+finite-dimensional subspace, and the quotient map preserves all pairwise distances. The function
+form follows through `isPositiveDefinite_iff_posSemidef_sub`.
 
 ## Main declarations
 

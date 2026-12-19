@@ -122,8 +122,7 @@ theorem ae_eq_zero_of_integral_exp_inner_mul_eq_zero {h : E → ℝ}
   simpa [hmax] using (max_zero_sub_eq_self (h x)).symm
 
 /-- For a fixed `c > 0`, a finite measure is determined by its integrals against the Gaussians
-`y ↦ exp (-c ‖x - y‖²)` with centre `x` near zero: weighted by `exp (-c ‖y‖²)`, the measures have
-the same Laplace transform near zero. -/
+`y ↦ exp (-c ‖x - y‖²)` with centre `x` near zero. -/
 theorem Measure.ext_of_integral_exp_neg_mul_norm_sub_sq_eq [IsFiniteMeasure μ]
     [IsFiniteMeasure ν] {c : ℝ} (hc : 0 < c)
     (h : ∀ᶠ x in 𝓝 (0 : E),
