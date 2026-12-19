@@ -43,6 +43,8 @@ roots are positive (`TauCeti.isRosatiPositive_iff_isSelfAdjoint_and_forall_mem_r
 
 ## Main results
 
+* `IsLeftRegular.isRosatiPositive_star_mul_self`: for a cyclic trace, `star f * f` is
+  Rosati-positive for every left regular `f`, in particular for every unit.
 * `TauCeti.IsRosatiPositive.isUnit`: a Rosati-positive element integral over `ℝ` is a unit; no
   invertibility hypothesis is needed.
 * `TauCeti.IsRosatiPositive.exists_sqrt`: for a cyclic trace, a Rosati-positive `s` integral over
@@ -145,17 +147,24 @@ theorem isUnit {s : E} (hs : IsRosatiPositive t s) (hsi : IsIntegral ℝ s) : Is
 
 end IsRosatiPositive
 
+/-- For a cyclic positive functional, `star f * f` is Rosati-positive for every left regular `f`,
+in particular for every unit `f`. -/
+theorem _root_.IsLeftRegular.isRosatiPositive_star_mul_self
+    (hcyc : ∀ x y : E, t (x * y) = t (y * x)) (hpos : ∀ x : E, x ≠ 0 → 0 < t (x * star x)) {f : E}
+    (hf : IsLeftRegular f) : IsRosatiPositive t (star f * f) := by
+  refine ⟨.star_mul_self f, fun x hx ↦ ?_⟩
+  have hfx : f * x ≠ 0 := fun h ↦ hx (hf (h.trans (mul_zero f).symm))
+  -- Cycling `star f` to the end turns the form into `t ((f * x) * star (f * x))`.
+  have heq : t (star f * f * x * star x) = t ((f * x) * star (f * x)) := by
+    rw [star_mul, mul_assoc, mul_assoc, hcyc]
+    simp only [mul_assoc]
+  exact heq ▸ hpos _ hfx
+
 /-- For a cyclic positive functional, the square of a self-adjoint unit is Rosati-positive. -/
 theorem _root_.IsSelfAdjoint.isRosatiPositive_mul_self (hcyc : ∀ x y : E, t (x * y) = t (y * x))
     (hpos : ∀ x : E, x ≠ 0 → 0 < t (x * star x)) {c : E} (hc : IsSelfAdjoint c)
     (hu : IsUnit c) : IsRosatiPositive t (c * c) := by
-  refine ⟨by simpa [sq] using hc.pow 2, fun x hx ↦ ?_⟩
-  have hcx : c * x ≠ 0 := fun h ↦ hx (hu.mul_right_eq_zero.mp h)
-  -- `t (c * c * x * star x) = t ((c * x) * star (c * x))` by cyclicity.
-  have heq : t (c * c * x * star x) = t ((c * x) * star (c * x)) := by
-    rw [star_mul, hc.star_eq]
-    simpa only [mul_assoc] using hcyc c (c * x * star x)
-  exact heq ▸ hpos _ hcx
+  simpa only [hc.star_eq] using hu.isRegular.left.isRosatiPositive_star_mul_self hcyc hpos
 
 section Spectral
 
