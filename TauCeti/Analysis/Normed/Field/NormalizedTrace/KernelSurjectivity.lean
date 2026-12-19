@@ -123,15 +123,19 @@ theorem exists_continuousLinearEquiv_normalizedTraceCompletion_ker (hEF : E ≤ 
       ∀ y, ‖e'.symm y‖ ≤ C * ‖y‖ := by
   let j := E.normalizedTraceKerCompletionEquiv F htrace hEF
   let J := j.toContinuousLinearEquiv
+  let eC : Completion (E.normalizedTraceKer F) ≃L[K] Completion (E.normalizedTraceKer F) :=
+    e.completion
   have hj (x : E.normalizedTraceKer F) :
       J x = E.normalizedTraceKerToCompletion F htrace x := by
     simpa only [J, LinearIsometryEquiv.coe_toContinuousLinearEquiv, j] using
       E.normalizedTraceKerCompletionEquiv_coe F htrace hEF x
-  refine ⟨(J.symm.trans e.completion).trans J, ?_, ?_⟩
+  refine ⟨(J.symm.trans eC).trans J, ?_, ?_⟩
   · intro x
     simp only [← hj, ContinuousLinearEquiv.trans_apply, ContinuousLinearEquiv.symm_apply_apply,
-      ContinuousLinearEquiv.completion_apply_coe]
-  · exact e.completion.norm_symm_conj_apply_le j (e.norm_completion_symm_apply_le hinv)
+      eC, ContinuousLinearEquiv.completion_apply_coe]
+  · have hc : ∀ y, ‖eC.symm y‖ ≤ C * ‖y‖ := e.norm_completion_symm_apply_le hinv
+    have hconj := ContinuousLinearEquiv.norm_symm_conj_apply_le (𝕜 := K) eC j hc
+    exact hconj
 
 end Completion
 
