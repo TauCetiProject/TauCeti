@@ -249,6 +249,11 @@ theorem wordProd_reducedWord (w : W) : cs.wordProd (cs.reducedWord w) = w :=
 theorem length_reducedWord (w : W) : (cs.reducedWord w).length = cs.length w := by
   rw [← (cs.isReduced_reducedWord w).eq, wordProd_reducedWord]
 
+/-- The chosen reduced word of the identity is empty. -/
+@[simp]
+theorem reducedWord_one : cs.reducedWord 1 = [] := by
+  rw [← List.length_eq_zero_iff, cs.length_reducedWord, cs.length_one]
+
 /-! ### Transport along a reindexing or a group isomorphism -/
 
 section Transport

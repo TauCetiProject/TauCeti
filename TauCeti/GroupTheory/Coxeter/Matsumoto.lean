@@ -220,3 +220,22 @@ theorem existsUnique_reducedWordLift {G : Type*} [Monoid G] (f : B → G)
   exact (hF' ω hω).trans (hF ω hω).symm
 
 end TauCeti
+
+namespace CoxeterSystem
+
+variable {B W : Type*} [Group W] {M : CoxeterMatrix B} (cs : CoxeterSystem M W)
+
+/-- The only reduced expression for a simple reflection is its one-letter word. -/
+theorem IsReduced.eq_singleton_of_wordProd_eq_simple {ω : List B} (h : cs.IsReduced ω)
+    {i : B} (he : cs.wordProd ω = cs.simple i) : ω = [i] := by
+  have hl : ω.length = 1 := by rw [← h.eq, he, cs.length_simple]
+  obtain ⟨j, rfl⟩ := List.length_eq_one_iff.mp hl
+  rw [cs.wordProd_singleton] at he
+  rw [cs.simple_injective he]
+
+/-- The chosen reduced word for a simple reflection is its one-letter word. -/
+@[simp]
+theorem reducedWord_simple (i : B) : cs.reducedWord (cs.simple i) = [i] :=
+  (cs.isReduced_reducedWord _).eq_singleton_of_wordProd_eq_simple cs (cs.wordProd_reducedWord _)
+
+end CoxeterSystem
