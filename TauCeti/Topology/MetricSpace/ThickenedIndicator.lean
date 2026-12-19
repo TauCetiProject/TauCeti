@@ -15,9 +15,9 @@ Multiplying a thickened indicator by its radius gives a `1`-Lipschitz real funct
 is bounded by that radius. These functions let bounded Lipschitz test functions determine finite
 Borel measures by approximation of closed-set indicators.
 
-In a proper space, the thickened indicator of a compact set `K` is a Lipschitz cutoff for `K`:
-equal to one on `K`, with values in `[0, 1]` and compact support in a closed neighbourhood of `K`
-(`IsCompact.exists_lipschitzWith_cutoff`).
+In a proper space, the thickened indicator of a compact set `K` at radius `η` is an
+`η⁻¹`-Lipschitz cutoff for `K`: equal to one on `K`, with values in `[0, 1]` and compact support
+in the closed `η`-neighbourhood of `K` (`IsCompact.exists_lipschitzWith_cutoff`).
 -/
 
 public section
@@ -46,12 +46,12 @@ theorem norm_mul_thickenedIndicator_le (hδ : 0 < δ) (F : Set X) (x : X) :
 end TauCeti
 
 open Metric Set in
-/-- **A Lipschitz cutoff for a compact set**, built from a thickened indicator: equal to one on
-`K`, with values in `[0, 1]`, compactly supported in the closed `η`-neighbourhood of `K`, and
-`η⁻¹`-Lipschitz. -/
+/-- **A Lipschitz cutoff for a compact set**: an `η⁻¹`-Lipschitz function equal to one on `K`,
+with values in `[0, 1]`, compactly supported in the closed `η`-neighbourhood of `K`. The proof
+takes the thickened indicator of `K`. -/
 theorem IsCompact.exists_lipschitzWith_cutoff {X : Type*} [PseudoMetricSpace X] [ProperSpace X]
     {K : Set X} (hK : IsCompact K) {η : ℝ} (hη : 0 < η) :
-    ∃ (χ : X → ℝ) (L : NNReal), LipschitzWith L χ ∧ HasCompactSupport χ ∧
+    ∃ χ : X → ℝ, LipschitzWith η.toNNReal⁻¹ χ ∧ HasCompactSupport χ ∧
       (∀ x, χ x ∈ Icc (0 : ℝ) 1) ∧ (∀ x ∈ K, χ x = 1) ∧ tsupport χ ⊆ cthickening η K := by
   set χ : X → ℝ := fun x ↦ (thickenedIndicator hη K x : ℝ) with hχ_def
   have hK₀ : tsupport χ ⊆ cthickening η K := by
@@ -60,7 +60,7 @@ theorem IsCompact.exists_lipschitzWith_cutoff {X : Type*} [PseudoMetricSpace X] 
     refine hx ?_
     simp only [hχ_def, thickenedIndicator_zero hη K fun h ↦ hxK
       (thickening_subset_cthickening η K h), NNReal.coe_zero]
-  refine ⟨χ, η.toNNReal⁻¹, LipschitzWith.of_dist_le_mul fun x y ↦ ?_,
+  refine ⟨χ, LipschitzWith.of_dist_le_mul fun x y ↦ ?_,
     (hK.cthickening (r := η)).of_isClosed_subset (isClosed_tsupport χ) hK₀,
     fun x ↦ ⟨NNReal.coe_nonneg _, by exact_mod_cast thickenedIndicator_le_one hη K x⟩,
     fun x hx ↦ ?_, hK₀⟩

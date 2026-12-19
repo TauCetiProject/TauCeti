@@ -10,6 +10,7 @@ public import TauCeti.MeasureTheory.Function.Lp.BallAverage
 import TauCeti.MeasureTheory.Function.Lp.FrechetKolmogorov
 import TauCeti.MeasureTheory.Function.Lp.Restriction
 import TauCeti.MeasureTheory.Function.Lp.Subsequence
+import TauCeti.MeasureTheory.Measure.Lebesgue.EqHaar
 import TauCeti.Topology.MetricSpace.ThickenedIndicator
 
 /-!
@@ -33,7 +34,7 @@ compactness half of Hartogs' lemma on sequences of subharmonic functions.
 
 Write `A_r u` for the ball average of `u` at scale `r` (`TauCeti.ballAverage`). The sub-mean-value
 property says `A_r u - u ≥ 0`, so its `L¹` norm against a nonnegative weight `ψ` is the pairing
-`∫ ψ (A_r u - u)`. For an `L`-Lipschitz `ψ` this pairing is at most `L r ∫ |u|`
+`∫ ψ (A_r u - u)`. For a bounded `L`-Lipschitz `ψ` this pairing is at most `L r ∫ |u|`
 (`TauCeti.abs_integral_mul_ballAverage_sub_integral_mul_le`), so `u` lies within `O(r)` of its
 ball averages in `L¹`, uniformly over a family bounded in `L¹`
 (`TauCeti.integral_mul_abs_ballAverage_sub_le`). The ball averages themselves have a translation
@@ -81,19 +82,16 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   [MeasurableSpace E] [BorelSpace E] {μ : Measure E} [μ.IsAddHaarMeasure]
 
 /-- **A function with the sub-mean-value property is close to its ball averages.** Let `g` be
-integrable with `g x ≤ A_r g x` at almost every point of the support of an `L`-Lipschitz weight
-`ψ` with compact support, where `A_r g` is the ball average of `g` at scale `r > 0`. Then
+integrable with `g x ≤ A_r g x` at almost every point of the support of a bounded `L`-Lipschitz
+weight `ψ`, where `A_r g` is the ball average of `g` at scale `r > 0`. Then
 `∫ ψ |A_r g - g| ≤ L r ∫ |g|`. For a nonnegative `ψ` this bounds the `L¹` distance from `g` to its
 ball averages, weighted by `ψ`. -/
-theorem integral_mul_abs_ballAverage_sub_le {ψ g : E → ℝ} {L : ℝ≥0} {r : ℝ}
-    (hψ : LipschitzWith L ψ) (hψc : HasCompactSupport ψ) (hg : Integrable g μ) (hr : 0 < r)
+theorem integral_mul_abs_ballAverage_sub_le {ψ g : E → ℝ} {L : ℝ≥0} {C r : ℝ}
+    (hψ : LipschitzWith L ψ) (hC : ∀ x, ‖ψ x‖ ≤ C) (hg : Integrable g μ) (hr : 0 < r)
     (hsub : ∀ᵐ x ∂μ, x ∈ tsupport ψ → g x ≤ ballAverage μ r g x) :
     ∫ x, ψ x * |ballAverage μ r g x - g x| ∂μ ≤ L * r * ∫ x, |g x| ∂μ := by
-  obtain ⟨C, hC⟩ := hψc.exists_bound_of_continuous hψ.continuous
-  have hA : Integrable (ballAverage μ r g) μ := memLp_one_iff_integrable.1
-    (memLp_ballAverage (memLp_one_iff_integrable.2 hg) le_rfl ENNReal.one_ne_top)
   have hψA : Integrable (fun x ↦ ψ x * ballAverage μ r g x) μ :=
-    hA.bdd_mul hψ.continuous.aestronglyMeasurable (ae_of_all _ hC)
+    (integrable_ballAverage hg).bdd_mul hψ.continuous.aestronglyMeasurable (ae_of_all _ hC)
   have hψg : Integrable (fun x ↦ ψ x * g x) μ :=
     hg.bdd_mul hψ.continuous.aestronglyMeasurable (ae_of_all _ hC)
   -- On the support of `ψ` the difference `A_r g - g` is nonnegative.
@@ -106,25 +104,23 @@ theorem integral_mul_abs_ballAverage_sub_le {ψ g : E → ℝ} {L : ℝ≥0} {r 
     · rw [abs_of_nonneg (sub_nonneg.2 (hx hxs)), mul_sub]
     · simp [image_eq_zero_of_notMem_tsupport hxs]
   rw [heq]
-  exact (le_abs_self _).trans (abs_integral_mul_ballAverage_sub_integral_mul_le hψ hψc hg hr)
+  exact (le_abs_self _).trans (abs_integral_mul_ballAverage_sub_integral_mul_le hψ hC hg hr)
 
 /-- The `L¹` distance from `g` to its ball averages against a weight `ψ ≥ 0`, as a lower integral:
 the form in which `TauCeti.integral_mul_abs_ballAverage_sub_le` enters the translation
 estimate. -/
-private theorem lintegral_ofReal_mul_abs_ballAverage_sub_le {ψ g : E → ℝ} {L : ℝ≥0} {r : ℝ}
-    (hψ : LipschitzWith L ψ) (hψc : HasCompactSupport ψ) (hψ0 : ∀ x, 0 ≤ ψ x)
+private theorem lintegral_ofReal_mul_abs_ballAverage_sub_le {ψ g : E → ℝ} {L : ℝ≥0} {C r : ℝ}
+    (hψ : LipschitzWith L ψ) (hC : ∀ x, ‖ψ x‖ ≤ C) (hψ0 : ∀ x, 0 ≤ ψ x)
     (hg : Integrable g μ) (hr : 0 < r)
     (hsub : ∀ᵐ x ∂μ, x ∈ tsupport ψ → g x ≤ ballAverage μ r g x) :
     ∫⁻ x, ENNReal.ofReal (ψ x * |ballAverage μ r g x - g x|) ∂μ ≤
       ENNReal.ofReal (L * r * ∫ x, |g x| ∂μ) := by
-  obtain ⟨C, hC⟩ := hψc.exists_bound_of_continuous hψ.continuous
-  have hA : Integrable (ballAverage μ r g) μ := memLp_one_iff_integrable.1
-    (memLp_ballAverage (memLp_one_iff_integrable.2 hg) le_rfl ENNReal.one_ne_top)
   have hint : Integrable (fun x ↦ ψ x * |ballAverage μ r g x - g x|) μ :=
-    (hA.sub hg).abs.bdd_mul hψ.continuous.aestronglyMeasurable (ae_of_all _ hC)
+    ((integrable_ballAverage hg).sub hg).abs.bdd_mul hψ.continuous.aestronglyMeasurable
+      (ae_of_all _ hC)
   rw [← ofReal_integral_eq_lintegral_ofReal hint
     (ae_of_all _ fun x ↦ mul_nonneg (hψ0 x) (abs_nonneg _))]
-  exact ENNReal.ofReal_le_ofReal (integral_mul_abs_ballAverage_sub_le hψ hψc hg hr hsub)
+  exact ENNReal.ofReal_le_ofReal (integral_mul_abs_ballAverage_sub_le hψ hC hg hr hsub)
 
 /-- The pointwise splitting behind the translation estimate: with `a = χ (x + h)`, `b = χ x`,
 `g' = g (x + h)` and `A`, `A'` the ball averages at `x` and `x + h`, the increment of `χ g` is
@@ -136,24 +132,29 @@ private theorem enorm_mul_sub_mul_le {a b g g' A A' c : ℝ} (ha : a ∈ Icc (0 
       (‖A' - A‖ₑ + ENNReal.ofReal (c * |g|)) := by
   have h0 (y : ℝ) : 0 ≤ a * |y| := mul_nonneg ha.1 (abs_nonneg y)
   have hc : 0 ≤ c * |g| := mul_nonneg ((abs_nonneg _).trans hab) (abs_nonneg _)
-  rw [← ofReal_norm, Real.norm_eq_abs, ← ofReal_norm, Real.norm_eq_abs,
-    ← ENNReal.ofReal_add (h0 _) (h0 _), ← ENNReal.ofReal_add (abs_nonneg _) hc,
-    ← ENNReal.ofReal_add (add_nonneg (h0 _) (h0 _)) (add_nonneg (abs_nonneg _) hc)]
-  refine ENNReal.ofReal_le_ofReal ?_
-  have t1 : |a * (g' - A')| = a * |A' - g'| := by rw [abs_mul, abs_of_nonneg ha.1, abs_sub_comm]
-  have t2 : |a * (A - g)| = a * |A - g| := by rw [abs_mul, abs_of_nonneg ha.1]
-  have t3 : |a * (A' - A)| ≤ |A' - A| := by
-    rw [abs_mul, abs_of_nonneg ha.1]
-    exact mul_le_of_le_one_left (abs_nonneg _) ha.2
-  have t4 : |(a - b) * g| ≤ c * |g| := by
-    rw [abs_mul]
-    exact mul_le_mul_of_nonneg_right hab (abs_nonneg _)
-  have hsplit : a * g' - b * g = a * (g' - A') + a * (A - g) + a * (A' - A) + (a - b) * g := by
-    ring
-  rw [hsplit]
-  linarith [abs_add_le (a * (g' - A') + a * (A - g) + a * (A' - A)) ((a - b) * g),
-    abs_add_le (a * (g' - A') + a * (A - g)) (a * (A' - A)),
-    abs_add_le (a * (g' - A')) (a * (A - g))]
+  -- The content is the triangle inequality for the splitting, in `ℝ`.
+  have hreal : |a * g' - b * g| ≤ (a * |A' - g'| + a * |A - g|) + (|A' - A| + c * |g|) := by
+    have t1 : |a * (g' - A')| = a * |A' - g'| := by
+      rw [abs_mul, abs_of_nonneg ha.1, abs_sub_comm]
+    have t2 : |a * (A - g)| = a * |A - g| := by rw [abs_mul, abs_of_nonneg ha.1]
+    have t3 : |a * (A' - A)| ≤ |A' - A| := by
+      rw [abs_mul, abs_of_nonneg ha.1]
+      exact mul_le_of_le_one_left (abs_nonneg _) ha.2
+    have t4 : |(a - b) * g| ≤ c * |g| := by
+      rw [abs_mul]
+      exact mul_le_mul_of_nonneg_right hab (abs_nonneg _)
+    have hsplit : a * g' - b * g =
+        a * (g' - A') + a * (A - g) + a * (A' - A) + (a - b) * g := by
+      ring
+    rw [hsplit]
+    linarith [abs_add_le (a * (g' - A') + a * (A - g) + a * (A' - A)) ((a - b) * g),
+      abs_add_le (a * (g' - A') + a * (A - g)) (a * (A' - A)),
+      abs_add_le (a * (g' - A')) (a * (A - g))]
+  calc ‖a * g' - b * g‖ₑ = ENNReal.ofReal |a * g' - b * g| := Real.eNorm_eq_ofReal_abs _
+    _ ≤ ENNReal.ofReal ((a * |A' - g'| + a * |A - g|) + (|A' - A| + c * |g|)) :=
+      ENNReal.ofReal_le_ofReal hreal
+    _ = _ := by
+      simp only [ENNReal.ofReal_add, add_nonneg, h0, hc, abs_nonneg, Real.eNorm_eq_ofReal_abs]
 
 /-- The translation estimate behind the compactness theorem: for a cutoff `χ` with values in
 `[0, 1]` and an integrable `g` with the sub-mean-value property at scale `r` on the supports of
@@ -161,7 +162,7 @@ private theorem enorm_mul_sub_mul_le {a b g g' A A' c : ℝ} (ha : a ∈ Icc (0 
 `2 L r ∫ |g|` (the distance from `g` to its ball averages, at both ends), plus the translation
 modulus of the ball averages, plus `L ‖h‖ ∫ |g|` (the increment of `χ`). -/
 private theorem lintegral_enorm_mul_comp_add_sub_le {χ g : E → ℝ} {L : ℝ≥0} {r : ℝ}
-    (hχ : LipschitzWith L χ) (hχc : HasCompactSupport χ) (hχ01 : ∀ x, χ x ∈ Icc (0 : ℝ) 1)
+    (hχ : LipschitzWith L χ) (hχ01 : ∀ x, χ x ∈ Icc (0 : ℝ) 1)
     (hg : Integrable g μ) (hr : 0 < r) (h : E)
     (hsub : ∀ᵐ x ∂μ, (x ∈ tsupport χ ∨ x + h ∈ tsupport χ) → g x ≤ ballAverage μ r g x) :
     ∫⁻ x, ‖χ (x + h) * g (x + h) - χ x * g x‖ₑ ∂μ ≤
@@ -169,24 +170,24 @@ private theorem lintegral_enorm_mul_comp_add_sub_le {χ g : E → ℝ} {L : ℝ�
         (μ (ball h r ∆ ball (0 : E) r) / μ (ball (0 : E) r) * ∫⁻ x, ‖g x‖ₑ ∂μ +
           ENNReal.ofReal (L * ‖h‖ * ∫ x, |g x| ∂μ)) := by
   set A := ballAverage μ r g
+  have hχ1 (x : E) : ‖χ x‖ ≤ 1 := by simpa [abs_of_nonneg (hχ01 x).1] using (hχ01 x).2
   have hgm : AEMeasurable g μ := hg.aestronglyMeasurable.aemeasurable
   have hAm : Measurable A :=
     (continuous_ballAverage le_rfl ENNReal.one_ne_top (memLp_one_iff_integrable.2 hg)).measurable
   have hχm : Measurable χ := hχ.continuous.measurable
-  have hτ : MeasurePreserving (· + h) μ μ := measurePreserving_add_right μ h
   -- The two ends: `g` is within `L r ∫ |g|` of its ball averages against `χ` and its translate,
   -- which is again an `L`-Lipschitz cutoff.
   have h1 : ∫⁻ x, ENNReal.ofReal (χ (x + h) * |A (x + h) - g (x + h)|) ∂μ ≤
       ENNReal.ofReal (L * r * ∫ x, |g x| ∂μ) := by
     rw [lintegral_add_right_eq_self (fun y ↦ ENNReal.ofReal (χ y * |A y - g y|)) h]
-    exact lintegral_ofReal_mul_abs_ballAverage_sub_le hχ hχc (fun x ↦ (hχ01 x).1) hg hr
+    exact lintegral_ofReal_mul_abs_ballAverage_sub_le hχ hχ1 (fun x ↦ (hχ01 x).1) hg hr
       (hsub.mono fun x hx hxs ↦ hx (Or.inl hxs))
   have h3 : ∫⁻ x, ENNReal.ofReal (χ (x + h) * |A x - g x|) ∂μ ≤
       ENNReal.ofReal (L * r * ∫ x, |g x| ∂μ) := by
     refine lintegral_ofReal_mul_abs_ballAverage_sub_le
       (LipschitzWith.of_dist_le_mul fun x y ↦ by
         simpa only [dist_add_right] using hχ.dist_le_mul (x + h) (y + h))
-      (hχc.comp_homeomorph (Homeomorph.addRight h)) (fun x ↦ (hχ01 _).1) hg hr ?_
+      (fun x ↦ hχ1 (x + h)) (fun x ↦ (hχ01 _).1) hg hr ?_
     filter_upwards [hsub] with x hx hxs
     exact hx (Or.inr (tsupport_comp_subset_preimage χ (continuous_id.add continuous_const) hxs))
   have h4 : ∫⁻ x, ENNReal.ofReal (L * ‖h‖ * |g x|) ∂μ =
@@ -196,7 +197,7 @@ private theorem lintegral_enorm_mul_comp_add_sub_le {χ g : E → ℝ} {L : ℝ�
   -- Integrate the pointwise splitting term by term.
   have hT1 : AEMeasurable (fun x ↦ ENNReal.ofReal (χ (x + h) * |A (x + h) - g (x + h)|)) μ := by
     have hF : AEMeasurable (fun y ↦ ENNReal.ofReal (χ y * |A y - g y|)) μ := by fun_prop
-    exact hF.comp_quasiMeasurePreserving hτ.quasiMeasurePreserving
+    exact hF.comp_quasiMeasurePreserving (measurePreserving_add_right μ h).quasiMeasurePreserving
   have hT13 : AEMeasurable (fun x ↦ ENNReal.ofReal (χ (x + h) * |A (x + h) - g (x + h)|) +
       ENNReal.ofReal (χ (x + h) * |A x - g x|)) μ := hT1.add (by fun_prop)
   calc ∫⁻ x, ‖χ (x + h) * g (x + h) - χ x * g x‖ₑ ∂μ
@@ -224,7 +225,7 @@ private theorem lintegral_enorm_mul_comp_add_sub_le {χ g : E → ℝ} {L : ℝ�
 sub-mean-value property at every scale `r ≤ η` near the support of `χ`. Then the translation
 increments of the functions `χ g`, `g ∈ G`, are uniformly small in `L¹`. -/
 private theorem exists_forall_lintegral_enorm_mul_comp_add_sub_le {χ : E → ℝ} {L : ℝ≥0}
-    (hχ : LipschitzWith L χ) (hχc : HasCompactSupport χ) (hχ01 : ∀ x, χ x ∈ Icc (0 : ℝ) 1)
+    (hχ : LipschitzWith L χ) (hχ01 : ∀ x, χ x ∈ Icc (0 : ℝ) 1)
     {η M : ℝ} (hη : 0 < η) (hM : 0 ≤ M) {G : Set (E → ℝ)} (hG : ∀ g ∈ G, Integrable g μ)
     (hGM : ∀ g ∈ G, ∫ x, |g x| ∂μ ≤ M)
     (hGsub : ∀ g ∈ G, ∀ r, 0 < r → r ≤ η →
@@ -245,7 +246,7 @@ private theorem exists_forall_lintegral_enorm_mul_comp_add_sub_le {χ : E → �
   have hlim : Tendsto (fun h : E ↦ μ (ball h r ∆ ball (0 : E) r) / μ (ball (0 : E) r) *
       ENNReal.ofReal M) (𝓝 0) (𝓝 0) := by
     simpa using ENNReal.Tendsto.mul_const (ENNReal.Tendsto.div_const
-      (tendsto_measure_ball_symmDiff_ball (mu := μ) r) (Or.inr (measure_ball_pos μ 0 hr).ne'))
+      (Measure.tendsto_addHaar_ball_symmDiff_ball μ r) (Or.inr (measure_ball_pos μ 0 hr).ne'))
       (Or.inr ENNReal.ofReal_ne_top)
   obtain ⟨δ₁, hδ₁, hδ₁lim⟩ := Metric.eventually_nhds_iff.1
     (hlim.eventually (gt_mem_nhds (ENNReal.ofReal_pos.2 (by positivity : 0 < ε' / 3))))
@@ -266,7 +267,7 @@ private theorem exists_forall_lintegral_enorm_mul_comp_add_sub_le {χ : E → �
       ≤ ENNReal.ofReal (2 * (L * r * ∫ x, |g x| ∂μ)) +
           (μ (ball h r ∆ ball (0 : E) r) / μ (ball (0 : E) r) * ∫⁻ x, ‖g x‖ₑ ∂μ +
             ENNReal.ofReal (L * ‖h‖ * ∫ x, |g x| ∂μ)) :=
-        lintegral_enorm_mul_comp_add_sub_le hχ hχc hχ01 (hG g hg) hr h hsubh
+        lintegral_enorm_mul_comp_add_sub_le hχ hχ01 (hG g hg) hr h hsubh
     _ ≤ ENNReal.ofReal (ε' / 3) + (ENNReal.ofReal (ε' / 3) + ENNReal.ofReal (ε' / 3)) := by
         gcongr
         · exact hrM.trans' (by gcongr; exact hGM g hg)
@@ -306,7 +307,7 @@ private theorem totallyBounded_setOf_ae_eq_mul {χ : E → ℝ} {L : ℝ≥0}
     rw [← ofReal_norm, Real.norm_eq_abs, abs_of_nonneg (hχ01 x).1]
     exact ENNReal.ofReal_le_one.2 (hχ01 x).2
   obtain ⟨δ, hδ, hδε⟩ :=
-    exists_forall_lintegral_enorm_mul_comp_add_sub_le hχ hχc hχ01 hη hM hG hGM hGsub hε
+    exists_forall_lintegral_enorm_mul_comp_add_sub_le hχ hχ01 hη hM hG hGM hGsub hε
   refine ⟨δ, hδ, fun f ⟨g, hg, hf⟩ h hh ↦ ?_⟩
   have hτ : MeasurePreserving (· + h) μ μ := measurePreserving_add_right μ h
   have hfh : (fun x ↦ f (x + h) - f x) =ᵐ[μ] fun x ↦ χ (x + h) * g (x + h) - χ x * g x :=
@@ -332,7 +333,7 @@ theorem totallyBounded_of_ae_le_setAverage_ball {U K : Set E} (hU : IsOpen U) {S
   -- A Lipschitz cutoff `χ`, equal to one on `K` and supported in `K₀ ⊆ cthickening (ε / 3) K`,
   -- whose closed `2ε / 3`-neighbourhood `W` is a compact subset of `U`.
   obtain ⟨ε, hε, hεU⟩ := hK.exists_cthickening_subset_open hU hKU
-  obtain ⟨χ, L, hχ, hχc, hχ01, hχK, hK₀⟩ := hK.exists_lipschitzWith_cutoff (η := ε / 3)
+  obtain ⟨χ, hχ, hχc, hχ01, hχK, hK₀⟩ := hK.exists_lipschitzWith_cutoff (η := ε / 3)
     (by positivity)
   set K₀ := tsupport χ
   set W := cthickening (2 * (ε / 3)) K₀
@@ -371,9 +372,10 @@ theorem totallyBounded_of_ae_le_setAverage_ball {U K : Set E} (hU : IsOpen U) {S
     (by rintro _ ⟨u, hu', rfl⟩; exact hgM u hu') (by rintro _ ⟨u, hu', rfl⟩; exact hgsub u hu')
   refine totallyBounded_restrict_of_forall_eqOn (g := fun u x ↦ χ x * W.indicator u x)
     hK.measurableSet (fun u hu' ↦ ?_) (fun u _ x hx ↦ ?_) (by simpa using hT)
-  · obtain ⟨C, hC⟩ := hχc.exists_bound_of_continuous hχ.continuous
-    exact memLp_one_iff_integrable.2 ((hgi u hu').bdd_mul hχ.continuous.aestronglyMeasurable
-      (ae_of_all _ hC))
+  · refine memLp_one_iff_integrable.2 ((hgi u hu').bdd_mul (c := 1)
+      hχ.continuous.aestronglyMeasurable (ae_of_all _ fun x ↦ ?_))
+    rw [Real.norm_of_nonneg (hχ01 x).1]
+    exact (hχ01 x).2
   · simp [hχK x hx, indicator_of_mem (hKW hx)]
 
 /-- **Sequential compactness of functions with the sub-mean-value property in `L¹_loc`.** Let
