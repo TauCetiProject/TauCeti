@@ -84,8 +84,9 @@ def toContentCyclotomicPolynomial :
   letI := polynomialModule P Λ 0 n (n + 1) (by omega)
       (b := n) (by omega) (.inl (by omega))
   letI := CyclotomicQuiverHeckeAlgebra.inductionPolynomialModule P Λ n
-  exact (toCyclotomicPolynomial P Λ n).restrict fun x hx =>
-    Submodule.mem_map.mpr ⟨x, hx, rfl⟩
+  exact (toCyclotomicPolynomial P Λ n).submoduleMap
+    (polynomialContentSummand P Λ 0 n (n + 1) (by omega) β
+      (b := n) (by omega) (.inl (by omega)) ν)
 
 /-- The restricted projection sends a partial cyclotomic class to its full class. -/
 @[simp]
@@ -100,9 +101,8 @@ theorem coe_toContentCyclotomicPolynomial
   let _ := polynomialModule P Λ 0 n (n + 1) (by omega)
       (b := n) (by omega) (.inl (by omega))
   let _ := CyclotomicQuiverHeckeAlgebra.inductionPolynomialModule P Λ n
-  -- Domain and codomain restriction preserve values; evaluate the ambient projection.
-  unfold toContentCyclotomicPolynomial
-  exact toCyclotomicPolynomial_apply P Λ n x.val
+  exact (LinearMap.submoduleMap_coe_apply (toCyclotomicPolynomial P Λ n) x).trans
+    (toCyclotomicPolynomial_apply P Λ n x.val)
 
 /-- Every element of the cyclotomic induction module lifts to the target content summand. -/
 theorem toContentCyclotomicPolynomial_surjective :
@@ -113,9 +113,7 @@ theorem toContentCyclotomicPolynomial_surjective :
   let _ := polynomialModule P Λ 0 n (n + 1) (by omega)
       (b := n) (by omega) (.inl (by omega))
   let _ := CyclotomicQuiverHeckeAlgebra.inductionPolynomialModule P Λ n
-  rintro ⟨z, hz⟩
-  obtain ⟨x, hx, h⟩ := Submodule.mem_map.mp hz
-  exact ⟨⟨x, hx⟩, Subtype.ext h⟩
+  exact LinearMap.submoduleMap_surjective _ _
 
 /-- The fixed-content cyclotomic presentation is exact over polynomial scalars. -/
 theorem range_contentResolutionDifferential :
@@ -133,7 +131,6 @@ theorem range_contentResolutionDifferential :
   let _ := CyclotomicQuiverHeckeAlgebra.inductionPolynomialModule P Λ n
   ext x
   rw [mem_range_contentResolutionDifferential, LinearMap.mem_ker, Subtype.ext_iff,
-    coe_toContentCyclotomicPolynomial]
-  rfl
+    coe_toContentCyclotomicPolynomial, Submodule.coe_zero]
 
 end TauCeti.KLR.BlockCyclotomicModule
