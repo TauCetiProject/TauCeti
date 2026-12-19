@@ -172,12 +172,18 @@ theorem restrictScalars_eq_pow_inertiaDeg [Algebra.IsUnramifiedAt (𝓞 K) Q]
   have : NumberField K := NumberField.of_tower ℚ L K
   have : CharZero M := RingHom.charZero (algebraMap M L)
   have : NumberField M := NumberField.of_tower ℚ L M
-  -- This is the case `H = L`, `F = K`, `K = M` of the change of base field formula. Contracting
-  -- `Q` along the identity `𝓞 L → 𝓞 L` is `Q` itself up to unfolding `Ideal.comap`, so `hσ` and
-  -- the unramifiedness of `Q` are passed as they are; instance search does not unfold
-  -- `Ideal.under`, which is why the arguments are given explicitly.
-  have h := @restrictRestrictAlgEquivMapHom_eq_pow_inertiaDeg K M L L _ _ _ _ _ _ _ _ _ _ _ _ _ _
-    _ _ _ Q _ ‹Algebra.IsUnramifiedAt (𝓞 K) Q› τ hτ σ hσ
+  -- This is the case `H = L`, `F = K`, `K = M` of the change of base field formula. There `Q` is
+  -- contracted along the map `𝓞 L → 𝓞 L` that `Algebra L L` induces, which is the identity.
+  have hQ : @Ideal.under (𝓞 L) _ (𝓞 L) _ (inst_ringOfIntegersAlgebra L L) Q = Q := by
+    -- Mathlib notes that `inst_ringOfIntegersAlgebra L L` is `Algebra.id (𝓞 L)` by `rfl`.
+    change Q.under (𝓞 L) = Q
+    rw [Ideal.under, Algebra.algebraMap_self, Ideal.comap_id]
+  have : Algebra.IsUnramifiedAt (𝓞 K)
+      (@Ideal.under (𝓞 L) _ (𝓞 L) _ (inst_ringOfIntegersAlgebra L L) Q) := by
+    simp only [hQ]
+    infer_instance
+  have h := restrictRestrictAlgEquivMapHom_eq_pow_inertiaDeg (F := K) (K := M) (H := L) (L := L)
+    hτ (hQ ▸ hσ)
   -- Restricting to `L` itself only restricts scalars.
   rw [IntermediateField.restrictRestrictAlgEquivMapHom_eq_restrictNormal] at h
   rw [← h]

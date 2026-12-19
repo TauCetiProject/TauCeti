@@ -312,10 +312,8 @@ theorem IntermediateField.restrictRestrictAlgEquivMapHom_eq_restrictNormal (σ :
     IntermediateField.restrictRestrictAlgEquivMapHom F H K L σ =
       (σ.restrictScalars F).restrictNormal H :=
   AlgEquiv.ext fun x ↦ (algebraMap H L).injective <| by
-    rw [AlgEquiv.restrictNormal_commutes, AlgEquiv.restrictScalars_apply,
-      IntermediateField.restrictRestrictAlgEquivMapHom, MonoidHom.comp_apply,
-      AlgEquiv.restrictNormalHom_apply_eq_restrictNormal, AlgEquiv.restrictNormal_commutes,
-      MulSemiringAction.toAlgAut_apply, MulSemiringAction.toAlgEquiv_apply, AlgEquiv.smul_def]
+    simp [IntermediateField.restrictRestrictAlgEquivMapHom, AlgEquiv.restrictNormal_commutes,
+      AlgEquiv.restrictNormalHom_apply_eq_restrictNormal, AlgEquiv.smul_def]
 
 end RestrictRestrict
 
