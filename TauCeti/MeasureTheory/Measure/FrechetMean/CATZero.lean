@@ -167,7 +167,7 @@ theorem exists_isFrechetBarycenter_two [CompleteSpace X] (μ : Measure X) [IsFin
     ENNReal.ofNat_ne_top]
   have hfin := frechetPower_ne_top_of_ne_top one_le_two ENNReal.ofNat_ne_top μ h₀
   rcases eq_zero_or_neZero μ with rfl | hμ
-  · exact ⟨x₀, h₀, fun z ↦ by simp [frechetPower_def]⟩
+  · exact ⟨x₀, h₀, fun z ↦ by simp⟩
   have hc : 0 < (μ univ).toReal :=
     ENNReal.toReal_pos (NeZero.ne (μ univ)) (measure_ne_top μ univ)
   obtain ⟨b, -, hb⟩ := exists_isMinOn_of_midpoint isComplete_univ ⟨x₀, mem_univ _⟩

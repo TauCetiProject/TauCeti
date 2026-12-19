@@ -105,6 +105,12 @@ theorem frechetPower_smul_measure {R : Type*} [SMul R ℝ≥0∞] [IsScalarTower
     frechetPower p (c • μ) x = c • frechetPower p μ x := by
   simp only [frechetPower_def, lintegral_smul_measure]
 
+/-- The Fréchet power functional of the zero measure vanishes. -/
+@[simp]
+theorem frechetPower_zero_measure (p : ℝ≥0∞) (x : X) :
+    frechetPower p (0 : Measure X) x = 0 := by
+  simp [frechetPower_def]
+
 /-- For a finite positive exponent, the Fréchet power functional is infinite exactly where the
 Fréchet radius is. -/
 theorem frechetPower_eq_top_iff {p : ℝ≥0∞} (hp₀ : p ≠ 0) (hp_top : p ≠ ⊤) {x : X}
@@ -378,7 +384,7 @@ at one point, it is finite everywhere. -/
 theorem frechetPower_ne_top_of_ne_top {x₀ : Y} (h₀ : frechetPower p μ x₀ ≠ ⊤) (x : Y) :
     frechetPower p μ x ≠ ⊤ := by
   rcases eq_zero_or_neZero μ with rfl | hμ
-  · simp [frechetPower_def]
+  · simp
   rw [frechetPower_ne_top_iff_frechetRadius_ne_top hp hp_top μ] at h₀ ⊢
   exact frechetRadius_ne_top_of_ne_top hp _ h₀ x
 
@@ -387,8 +393,7 @@ at one point, its real value is continuous. -/
 theorem continuous_toReal_frechetPower {x₀ : Y} (h₀ : frechetPower p μ x₀ ≠ ⊤) :
     Continuous fun x ↦ (frechetPower p μ x).toReal := by
   rcases eq_zero_or_neZero μ with rfl | hμ
-  · simp only [frechetPower_def, lintegral_zero_measure, ENNReal.toReal_zero]
-    exact continuous_const
+  · simpa using continuous_const
   have hpos : 0 < p.toReal := ENNReal.toReal_pos (zero_lt_one.trans_le hp).ne' hp_top
   have hR₀ := (frechetPower_ne_top_iff_frechetRadius_ne_top hp hp_top μ x₀).1 h₀
   have hfun : (fun x ↦ (frechetPower p μ x).toReal) =
