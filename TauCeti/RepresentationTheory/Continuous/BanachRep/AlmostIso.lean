@@ -7,7 +7,9 @@ module
 
 public import Mathlib.Topology.Algebra.Module.FiniteDimension
 public import TauCeti.RepresentationTheory.Continuous.BanachRep.Basic
+import TauCeti.LinearAlgebra.Dimension.Prod
 import TauCeti.LinearAlgebra.Dimension.Submodule
+import TauCeti.LinearAlgebra.Prod
 
 /-!
 # Almost isomorphisms of Banach representations
@@ -49,6 +51,8 @@ heights add up.
 
 * `TauCeti.BanachRep.AlmostIso.height_symm` and `TauCeti.BanachRep.AlmostIso.height_trans`: the
   height changes sign under inversion and is additive under composition.
+* `TauCeti.BanachRep.AlmostIso.prod` and `TauCeti.BanachRep.AlmostIso.height_prod` give the
+  product of two almost isomorphisms and show that their heights add.
 * `TauCeti.BanachRep.AlmostIso.equivalence`: being almost isomorphic is an equivalence relation.
 
 ## References
@@ -453,6 +457,78 @@ theorem equivalence :
   refl X := ⟨refl X⟩
   symm := fun ⟨e⟩ => ⟨e.symm⟩
   trans := fun ⟨e⟩ ⟨f⟩ => ⟨e.trans f⟩
+
+/-! ### Products -/
+
+section Prod
+
+variable {T : BanachRep.{w} 𝕜 G} (e : AlmostIso X Y) (d : AlmostIso Z T)
+
+/-- The product of two almost isomorphisms, obtained by mapping both products onto
+the common target `(Y ⧸ e.right) × (T ⧸ d.right)`. -/
+noncomputable def prod : AlmostIso (BanachRep.prod X Z) (BanachRep.prod Y T) :=
+  let l := prodMap e.proj d.proj
+  let r := prodMap (quotientπ Y _ e.right_invariant e.right.isClosed_of_finiteDimensional)
+    (quotientπ T _ d.right_invariant d.right.isClosed_of_finiteDimensional)
+  have := isIso_quotientDesc_ker l (prodMap_surjective e.proj_surjective d.proj_surjective)
+  have := isIso_quotientDesc_ker r
+    (prodMap_surjective (quotientπ_surjective _ _ _ _) (quotientπ_surjective _ _ _ _))
+  { left := LinearMap.ker l.hom.toLinearMap
+    right := LinearMap.ker r.hom.toLinearMap
+    finiteDimensional_left := by
+      rw [prodMap_hom, ContinuousLinearMap.coe_prodMap]
+      infer_instance
+    finiteDimensional_right := by
+      rw [prodMap_hom, ContinuousLinearMap.coe_prodMap]
+      infer_instance
+    left_invariant := ker_invariant l
+    right_invariant := ker_invariant r
+    iso := asIso (quotientDesc _ _ (ker_invariant l) l.hom.isClosed_ker l fun _ hx => hx) ≪≫
+      (asIso (quotientDesc _ _ (ker_invariant r) r.hom.isClosed_ker r fun _ hx => hx)).symm }
+
+@[simp]
+theorem prod_left : (e.prod d).left = e.left.prod d.left := by
+  simp only [prod, prodMap_hom, ContinuousLinearMap.coe_prodMap, LinearMap.ker_prodMap]
+  rw [ker_proj, ker_proj]
+
+@[simp]
+theorem prod_right : (e.prod d).right = e.right.prod d.right := by
+  simp only [prod, prodMap_hom, ContinuousLinearMap.coe_prodMap, LinearMap.ker_prodMap]
+  rw [ker_quotientπ, ker_quotientπ]
+
+/-- A pair represents the image under the product projection precisely when each
+coordinate represents the image under the corresponding projection. -/
+@[simp]
+theorem prod_proj_hom_apply_eq_iff (x : X × Z) (y : Y × T) :
+    (e.prod d).proj.hom x = Submodule.Quotient.mk y ↔
+      e.proj.hom x.1 = Submodule.Quotient.mk y.1 ∧ d.proj.hom x.2 = Submodule.Quotient.mk y.2 := by
+  let r := prodMap (quotientπ Y _ e.right_invariant e.right.isClosed_of_finiteDimensional)
+    (quotientπ T _ d.right_invariant d.right.isClosed_of_finiteDimensional)
+  have := isIso_quotientDesc_ker r
+    (prodMap_surjective (quotientπ_surjective _ _ _ _) (quotientπ_surjective _ _ _ _))
+  let f := quotientDesc _ _ (ker_invariant r) r.hom.isClosed_ker r fun _ hx => hx
+  have h : (e.prod d).proj ≫ f = prodMap e.proj d.proj := by
+    rw [proj_def]
+    simp only [prod, f, r, Iso.trans_hom, Iso.symm_hom, Category.assoc, asIso_inv,
+      IsIso.inv_hom_id, Category.comp_id]
+    exact quotientπ_comp_quotientDesc _ _ (ker_invariant _) _ _ (fun _ hx => hx)
+  have hx : f.hom ((e.prod d).proj.hom x) = (prodMap e.proj d.proj).hom x := congr(($h).hom x)
+  have hy : f.hom (Submodule.Quotient.mk y) = r.hom y := by
+    rw [← quotientπ_hom_apply _ _ (ker_invariant r) r.hom.isClosed_ker]
+    exact quotientDesc_hom_quotientπ_hom _ _ _ _ r (fun _ hy => hy) y
+  refine Iff.trans (bijective_of_isIso f).1.eq_iff.symm ?_
+  refine (Iff.of_eq (congrArg₂ Eq hx hy)).trans ?_
+  simp only [r, prodMap_hom, ContinuousLinearMap.coe_prodMap', Prod.map, Prod.mk.injEq]
+  rw [quotientπ_hom_apply, quotientπ_hom_apply]
+
+/-- Heights add under binary products. -/
+@[simp]
+theorem height_prod : (e.prod d).height = e.height + d.height := by
+  rw [height_def, prod_left, prod_right]
+  simp only [height_def, Submodule.finrank_prod, Nat.cast_add]
+  ring
+
+end Prod
 
 end AlmostIso
 

@@ -9,7 +9,6 @@ public import TauCeti.RepresentationTheory.Continuous.BanachRep.AlmostIso
 import TauCeti.LinearAlgebra.Dimension.Prod
 import TauCeti.LinearAlgebra.Dimension.Submodule
 import TauCeti.LinearAlgebra.LinearMap.Comp
-import TauCeti.LinearAlgebra.Prod
 
 /-!
 # Almost-split extensions of Banach representations
@@ -40,66 +39,7 @@ open CategoryTheory Module
 namespace TauCeti.BanachRep
 
 variable {𝕜 : Type u} [NontriviallyNormedField 𝕜] [CompleteSpace 𝕜]
-  {G : Type v} [Monoid G] [TopologicalSpace G] {X Y Z T : BanachRep.{w} 𝕜 G}
-
-/-! ### Products of almost isomorphisms -/
-
-/-- A surjection with finite-dimensional kernel gives an almost isomorphism of height
-equal to the dimension of its kernel. -/
-theorem exists_almostIso_of_surjective (f : X ⟶ Y) (hf : Function.Surjective f.hom)
-    [FiniteDimensional 𝕜 (LinearMap.ker f.hom.toLinearMap)] :
-    ∃ e : AlmostIso X Y, e.height = finrank 𝕜 (LinearMap.ker f.hom.toLinearMap) := by
-  have := isIso_quotientDesc_ker f hf
-  let i := asIso (quotientDesc X _ (ker_invariant f) f.hom.isClosed_ker f fun _ hx => hx)
-  exact ⟨(AlmostIso.toQuotient X _ (ker_invariant f)).trans (.ofIso i), by simp⟩
-
-/-- Products of surjections with finite-dimensional kernels give almost isomorphisms of
-height the sum of the two kernel dimensions. -/
-private theorem exists_almostIso_prod_of_surjective (f : X ⟶ Y) (g : Z ⟶ T)
-    (hf : Function.Surjective f.hom) (hg : Function.Surjective g.hom)
-    [FiniteDimensional 𝕜 (LinearMap.ker f.hom.toLinearMap)]
-    [FiniteDimensional 𝕜 (LinearMap.ker g.hom.toLinearMap)] :
-    ∃ e : AlmostIso (prod X Z) (prod Y T),
-      e.height = (finrank 𝕜 (LinearMap.ker f.hom.toLinearMap) : ℤ) +
-        finrank 𝕜 (LinearMap.ker g.hom.toLinearMap) := by
-  let F : prod X Z ⟶ prod Y T :=
-    ⟨f.hom.prodMap g.hom, by
-      rintro σ ⟨x, z⟩
-      simp only [ContinuousRep.prod_apply, ContinuousLinearMap.coe_prodMap', Prod.map_apply,
-        Hom.hom_comm_apply]⟩
-  have hF : F.hom.toLinearMap = f.hom.toLinearMap.prodMap g.hom.toLinearMap :=
-    ContinuousLinearMap.coe_prodMap _ _
-  have : FiniteDimensional 𝕜 (LinearMap.ker F.hom.toLinearMap) := by
-    rw [hF]
-    infer_instance
-  obtain ⟨e, he⟩ := exists_almostIso_of_surjective F (hf.prodMap hg)
-  exact ⟨e, by rw [he, hF, LinearMap.finrank_ker_prodMap, Nat.cast_add]⟩
-
-/-- Almost isomorphisms are compatible with binary products, adding their heights. -/
-theorem AlmostIso.exists_prod (e : AlmostIso X Y) (d : AlmostIso Z T) :
-    ∃ a : AlmostIso (prod X Z) (prod Y T), a.height = e.height + d.height := by
-  -- Both products map onto the product of the two target quotients.
-  obtain ⟨l, hl⟩ := exists_almostIso_prod_of_surjective e.proj d.proj
-    e.proj_surjective d.proj_surjective
-  have hπ {U : BanachRep.{w} 𝕜 G} (W : Submodule 𝕜 U) [FiniteDimensional 𝕜 W]
-      (hW : ∀ g, ∀ x ∈ W, U.ρ g x ∈ W) :
-      let k := LinearMap.ker (quotientπ U W hW W.isClosed_of_finiteDimensional).hom.toLinearMap
-      k = W ∧ FiniteDimensional 𝕜 k := by
-    dsimp only
-    rw [quotientπ_hom, Submodule.toLinearMap_mkQL, Submodule.ker_mkQ]
-    exact ⟨rfl, inferInstance⟩
-  obtain ⟨hY, _hYfin⟩ := hπ _ e.right_invariant
-  obtain ⟨hT, _hTfin⟩ := hπ _ d.right_invariant
-  obtain ⟨r, hr⟩ := exists_almostIso_prod_of_surjective
-    (quotientπ Y _ e.right_invariant e.right.isClosed_of_finiteDimensional)
-    (quotientπ T _ d.right_invariant d.right.isClosed_of_finiteDimensional)
-    (quotientπ_surjective _ _ _ _) (quotientπ_surjective _ _ _ _)
-  refine ⟨l.trans r.symm, ?_⟩
-  rw [height_trans, height_symm, hl, hr, e.height_def, d.height_def]
-  rw [e.ker_proj, d.ker_proj, hY, hT]
-  ring
-
-/-! ### Splittings modulo a finite-dimensional subspace -/
+  {G : Type v} [Monoid G] [TopologicalSpace G] {X Y Z : BanachRep.{w} 𝕜 G}
 
 /-- A morphism is **almost split** in Fontaine's sense if it admits a continuous equivariant
 section after quotienting its source by a finite-dimensional invariant subspace of its kernel. -/
@@ -176,8 +116,7 @@ theorem IsAlmostSplit.exists_almostIso_prod (hq : IsAlmostSplit q) {i : X ⟶ Y}
     range_eq_top.mp ((range_coprod j.hom.toLinearMap s.hom.toLinearMap).trans hc.sup_eq_top)
   have hk : ker F.hom.toLinearMap = (W.comap i.hom.toLinearMap).prod (⊥ : Submodule 𝕜 Z) := by
     have hj : ker j.hom.toLinearMap = W.comap i.hom.toLinearMap := by
-      ext x
-      exact quotientπ_hom_apply_eq_zero_iff Y W hW W.isClosed_of_finiteDimensional (i.hom x)
+      rw [hom_comp, ContinuousLinearMap.toLinearMap_comp, ker_comp, ker_quotientπ]
     refine (ker_coprod_of_disjoint_range _ _ hc.disjoint).trans ?_
     rw [hj, ker_eq_bot.mpr hleft.injective]
   have hi' : ker i.hom.toLinearMap = ⊥ := ker_eq_bot.mpr hi
