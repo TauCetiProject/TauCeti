@@ -16,22 +16,23 @@ import TauCeti.NumberTheory.Padics.Measure.Smoothing.UnitRestriction
 
 For a unit `u` of `ℤ_p`, let `μ_u = Units.padicSmoothedMeasure u` be the smoothed Bernoulli
 measure, the integral measure on `ℤ_p` whose Amice transform `F_u` solves `T q_u F_u = q_u - u` for
-`q_u = ((1 + T) ^ u - 1) / T`. This file shows that `ψ μ_u = μ_u`, and defines the two numerators
-obtained from `μ_u` on the units:
+`q_u = ((1 + T) ^ u - 1) / T`. This file defines the two numerators obtained from `μ_u` on the
+units:
 
 * `ν_u = Units.padicSmoothedNumerator u = J μ_u`, the restriction of `μ_u` to `ℤ_pˣ` weighted by
   `x⁻¹`, a measure on `ℤ_p` supported on `ℤ_pˣ`;
 * `λ_u = Units.padicIntrinsicNumerator u`, the same measure on the unit group `ℤ_pˣ` itself, whose
   extension by zero is `ν_u`.
 
-Because `ψ μ_u = μ_u`, the unit restriction of `μ_u` is `μ_u - φ μ_u`, so its moments acquire the
-Euler factor at `p`, and the positive moments of the numerators are
+Because `ψ μ_u = μ_u`, the unit restriction of `μ_u` is `μ_u - φ μ_u`
+(`Units.unitRestriction_padicSmoothedMeasure`), so its moments acquire the Euler factor at `p`, and
+the positive moments of the numerators are
 
 `λ_u (x ^ (k + 1)) = ν_u (x ^ (k + 1)) = (1 - p ^ k) (1 - u ^ (k + 1)) B_(k+1) / (k + 1)`.
 
-Up to the smoothing factor `1 - u ^ (k + 1)` these are the values `(1 - p ^ k) ζ(-k)` that the
-Kubota–Leopoldt zeta function interpolates: `λ_u` is the numerator of the zeta pseudomeasure in its
-presentation with denominator `δ_u - 1`.
+Up to the smoothing factor `1 - u ^ (k + 1)` and the sign `(-1) ^ k`, these are the values
+`(1 - p ^ k) ζ(-k)` that the Kubota–Leopoldt zeta function interpolates: `λ_u` is the numerator
+of the zeta pseudomeasure in its presentation with denominator `δ_u - 1`.
 
 The numerators satisfy the cocycle relations
 
@@ -49,9 +50,6 @@ the measure cocycle `μ_(u v) = μ_u + u σ_u μ_v`, since weighting by `x⁻¹`
 
 ## Main results
 
-* `Units.psiMeasure_padicSmoothedMeasure`: `ψ μ_u = μ_u`.
-* `Units.unitRestriction_padicSmoothedMeasure`: the unit restriction of `μ_u` is `μ_u - φ μ_u`.
-* `Units.ordinaryMoment_unitRestriction_padicSmoothedMeasure`: its moments.
 * `Units.weight_id_padicSmoothedNumerator`: `x ν_u` is the unit restriction of `μ_u`.
 * `Units.ordinaryMoment_padicSmoothedNumerator`, `Units.ordinaryMoment_padicIntrinsicNumerator`:
   the positive moments of `ν_u` and `λ_u`.
@@ -75,47 +73,6 @@ variable {p : ℕ} [Fact p.Prime]
 namespace Units
 
 open AbstractMeasure TauCeti
-
-/-! ### The smoothed Bernoulli measure on the units -/
-
-/-- **`ψ` fixes the smoothed Bernoulli measure of a `p`-adic unit**: `ψ μ_u = μ_u`. -/
-@[simp]
-theorem psiMeasure_padicSmoothedMeasure (u : ℤ_[p]ˣ) :
-    psiMeasure (padicSmoothedMeasure u) = padicSmoothedMeasure u := by
-  refine injective_amiceTransform ?_
-  rw [← psiSeries_amiceTransform, amiceTransform_padicSmoothedMeasure,
-    psiSeries_binomialSmoothingSeries]
-
-/-- The unit restriction of the smoothed Bernoulli measure of `u` is `μ_u - φ μ_u`. -/
-theorem unitRestriction_padicSmoothedMeasure (u : ℤ_[p]ˣ) :
-    unitRestriction (padicSmoothedMeasure u) =
-      padicSmoothedMeasure u - phiMeasure (padicSmoothedMeasure u) := by
-  rw [unitRestriction_eq_id_sub_phiMeasure_comp_psiMeasure, LinearMap.sub_apply,
-    LinearMap.id_apply, LinearMap.comp_apply, psiMeasure_padicSmoothedMeasure]
-
-/-- The unit restriction of the smoothed Bernoulli measure of `u` integrates `f` to
-`μ_u f - (φ μ_u) f`. -/
-theorem unitRestriction_padicSmoothedMeasure_apply (u : ℤ_[p]ˣ) (f : C(ℤ_[p], ℤ_[p])) :
-    unitRestriction (padicSmoothedMeasure u) f =
-      padicSmoothedMeasure u f - phiMeasure (padicSmoothedMeasure u) f := by
-  rw [eq_sub_iff_add_eq, ← add_apply, unitRestriction_padicSmoothedMeasure, sub_add_cancel]
-
-/-- The unit restriction of the smoothed Bernoulli measure of `u` has total mass zero. -/
-theorem unitRestriction_padicSmoothedMeasure_apply_one (u : ℤ_[p]ˣ) :
-    unitRestriction (padicSmoothedMeasure u) 1 = 0 := by
-  rw [unitRestriction_padicSmoothedMeasure_apply, phiMeasure_apply_one, sub_self]
-
-/-- **Moments of the smoothed Bernoulli measure of `u` on the units**: in `ℚ_p`, the unit
-restriction of `μ_u` has moments `(1 - p ^ k) (1 - u ^ (k + 1)) B_(k+1) / (k + 1)`, with Mathlib's
-`bernoulli` (so `B₁ = -1/2`). -/
-theorem ordinaryMoment_unitRestriction_padicSmoothedMeasure (u : ℤ_[p]ˣ) (k : ℕ) :
-    (unitRestriction (padicSmoothedMeasure u) (ContinuousMap.id ℤ_[p] ^ k) : ℚ_[p]) =
-      (1 - (p : ℚ_[p]) ^ k) * (1 - ((u : ℤ_[p]) : ℚ_[p]) ^ (k + 1)) *
-        ((bernoulli (k + 1) / (k + 1) : ℚ) : ℚ_[p]) := by
-  rw [unitRestriction_padicSmoothedMeasure_apply, phiMeasure_apply_id_pow, PadicInt.coe_sub,
-    PadicInt.coe_mul, ordinaryMoment_padicSmoothedMeasure]
-  push_cast
-  ring
 
 /-! ### The inverse-weight numerator on `ℤ_p` -/
 
@@ -192,8 +149,9 @@ theorem padicSmoothedNumerator_mul (u v : ℤ_[p]ˣ) :
     padicSmoothedNumerator (u * v) = padicSmoothedNumerator u +
       AbstractMeasure.map (ContinuousMap.mulLeft (u : ℤ_[p])) (padicSmoothedNumerator v) := by
   rw [padicSmoothedNumerator_def, padicSmoothedMeasure_mul, map_add, map_smul,
-    inverseWeight_map_mulLeft_unit, Algebra.algebraMap_self, RingHom.id_apply, smul_smul,
-    Units.mul_inv, one_smul, padicSmoothedNumerator_def, padicSmoothedNumerator_def]
+    inverseWeight_map_mulLeft_unit]
+  -- the scalar `u` cancels the factor `u⁻¹` from weighting by `x⁻¹`
+  simp [smul_smul, padicSmoothedNumerator_def]
 
 /-! ### The intrinsic numerator on `ℤ_pˣ` -/
 

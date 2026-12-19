@@ -91,7 +91,7 @@ theorem dirac_mul (g : G) (μ : D(G, R)) : dirac R g * μ = map (ContinuousMap.m
   ext f
   simp only [mul_apply, dirac_apply, convolveFunRight_apply, map_apply]
   -- both sides integrate `y ↦ f (g * y)`
-  congr 1
+  exact congrArg μ (ContinuousMap.ext fun y ↦ by simp)
 
 end AbstractMeasure
 
