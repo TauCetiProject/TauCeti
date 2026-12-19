@@ -10,6 +10,8 @@ public import Mathlib.AlgebraicGeometry.Morphisms.Flat
 public import Mathlib.AlgebraicGeometry.Morphisms.FlatRank
 public import Mathlib.AlgebraicGeometry.Pullbacks
 import Mathlib.AlgebraicGeometry.Morphisms.RingHomProperties
+public import Mathlib.AlgebraicGeometry.Geometrically.Reduced
+import TauCeti.AlgebraicGeometry.IdealSheaf.Reduced
 import TauCeti.AlgebraicGeometry.IdealSheaf.SubschemeMap
 public import TauCeti.AlgebraicGeometry.IdealSheaf.Comap
 public import TauCeti.AlgebraicGeometry.IdealSheaf.Section
@@ -18,6 +20,10 @@ public import TauCeti.CategoryTheory.Limits.Shapes.Pullback.SplitEpi
 
 /-!
 # Base change of ideal sheaves
+
+If the reduced closed subscheme on a closed set is geometrically reduced, its formation
+commutes with extension of the ground field. See
+`AlgebraicGeometry.Scheme.IdealSheafData.comap_vanishingIdeal_of_geometricallyReduced`.
 
 This file identifies the closed subscheme of an ideal sheaf pulled back along a fibre-product
 projection with the corresponding base change. It also records the resulting preservation of
@@ -383,7 +389,7 @@ end AlgebraicGeometry.Scheme.IdealSheafData
 
 namespace TauCeti
 
-open AlgebraicGeometry AlgebraicGeometry.Scheme.IdealSheafData
+open _root_.AlgebraicGeometry _root_.AlgebraicGeometry.Scheme.IdealSheafData
 
 variable {S X : Scheme.{u}}
 
@@ -443,3 +449,28 @@ theorem _root_.AlgebraicGeometry.Scheme.IdealSheafData.flat_subschemeι_comp_of_
   exact hflat
 
 end TauCeti
+
+namespace AlgebraicGeometry.Scheme.IdealSheafData
+
+open AlgebraicGeometry
+
+variable {L : Type u} [Field L] {S X Y : Scheme.{u}} {f : X ⟶ S}
+  {h : Spec (.of L) ⟶ S} {g : Y ⟶ Spec (.of L)} {π : Y ⟶ X}
+
+/-- The reduced structure on a closed set commutes with pullback to a field-valued point
+when the reduced subscheme is geometrically reduced over the base. -/
+theorem comap_vanishingIdeal_of_geometricallyReduced
+    (H : IsPullback π g f h)
+    (Z : TopologicalSpace.Closeds X) [GeometricallyReduced ((vanishingIdeal Z).subschemeι ≫ f)] :
+    (vanishingIdeal Z).comap π =
+      vanishingIdeal (Z.preimage π.continuous) := by
+  let I := vanishingIdeal Z
+  have hp := I.isPullback_subschemeMap_comap f H
+  have : AlgebraicGeometry.IsReduced (I.comap π).subscheme :=
+    GeometricallyReduced.geometrically_isReduced (f := I.subschemeι ≫ f) h _ _ hp
+  have hsupport : (I.comap π).support = Z.preimage π.continuous := by
+    rw [support_comap, show I = vanishingIdeal Z from rfl, support_vanishingIdeal]
+  rw [← hsupport]
+  exact ((I.comap π).vanishingIdeal_support_of_isReduced).symm
+
+end AlgebraicGeometry.Scheme.IdealSheafData
