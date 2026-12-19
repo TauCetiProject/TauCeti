@@ -86,17 +86,17 @@ theorem ContinuousLinearMap.mem_commutatorSubmodule_iff_trace_eq_zero (x : H →
   · simp [commutatorSubmodule_continuousLinearMap_eq_top (Or.inr h),
       TauCeti.LinearMap.trace_eq_zero_of_not_finite h]
 
-/-- The algebraic tracial functionals on bounded operators are exactly the scalar
-multiples of the linear trace, including when that trace is zero. -/
-theorem LinearMap.forall_map_mul_comm_iff_exists_eq_mul_trace_continuousLinearMap
-    (τ : (H →L[𝕜] H) →ₗ[𝕜] 𝕜) :
+/-- Tracial linear maps on bounded operators scale a fixed vector by the linear
+trace, and conversely. This includes the case when the trace is zero. -/
+theorem LinearMap.forall_map_mul_comm_iff_exists_eq_trace_smul_continuousLinearMap
+    {V : Type*} [AddCommMonoid V] [Module 𝕜 V] (τ : (H →L[𝕜] H) →ₗ[𝕜] V) :
     (∀ x y, τ (x * y) = τ (y * x)) ↔
-      ∃ c : 𝕜, ∀ x, τ x = c * LinearMap.trace 𝕜 H x.toLinearMap := by
+      ∃ c : V, ∀ x, τ x = LinearMap.trace 𝕜 H x.toLinearMap • c := by
   constructor
   · intro hτ
     by_cases h : FiniteDimensional 𝕜 H
     · let e := Module.End.toContinuousLinearMap (𝕜 := 𝕜) H
-      obtain ⟨c, hc⟩ := (τ.comp e.toLinearMap).forall_map_mul_comm_iff_exists_eq_mul_trace_end.mp
+      obtain ⟨c, hc⟩ := (τ.comp e.toLinearMap).forall_map_mul_comm_iff_exists_eq_trace_smul_end.mp
         (by
           intro x y
           simpa only [LinearMap.comp_apply, AlgEquiv.toLinearMap_apply, map_mul]
