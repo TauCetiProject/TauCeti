@@ -241,7 +241,8 @@ variable {k G V : Type*} [CommRing k] [Group G] [AddCommGroup V] [Module k V]
   (hact : ∀ g v, p (ρ g v) = p v) (hdual : ∀ ψ ∈ ρ.dual.invariants, ∀ v, ψ (p v) = ψ v)
 
 include hact hdual in
-/-- The invariant functionals are those that precomposition with the projection fixes. -/
+/-- The invariant functionals are those that precomposition with the projection fixes. Every
+invariant functional is fixed by `hdual`. A fixed functional is invariant by `hact`. -/
 private theorem invariants_dual_eq_fixedSubmodule :
     ρ.dual.invariants = (LinearMap.lcomp k k p).fixedSubmodule := by
   ext ψ
