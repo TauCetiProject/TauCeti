@@ -68,6 +68,15 @@ instance instSeparatingDualOfLocallyConvexSpace {𝕜 E : Type*} [RCLike 𝕜] [
 
 end RCLike
 
+/-- If `u` and `-v` lie on different rays, then both `u` and `v` are nonzero. -/
+theorem ne_zero_and_ne_zero_of_not_sameRay_neg {E : Type*} [AddCommGroup E] [Module ℝ E]
+    {u v : E} (h : ¬ SameRay ℝ u (-v)) : u ≠ 0 ∧ v ≠ 0 := by
+  constructor
+  · rintro rfl
+    exact h (SameRay.zero_left _)
+  · rintro rfl
+    exact h (by simpa only [neg_zero] using SameRay.zero_right u)
+
 variable {E : Type*} [AddCommGroup E] [Module ℝ E] [TopologicalSpace E] [IsTopologicalAddGroup E]
   [ContinuousSMul ℝ E] [LocallyConvexSpace ℝ E] [T2Space E]
 
@@ -100,7 +109,7 @@ theorem exists_strongDual_pos_of_not_sameRay_neg {u v : E} (h : ¬SameRay ℝ u 
     ∃ L : StrongDual ℝ E, 0 < L u ∧ 0 < L v := by
   obtain ⟨L, hu, hv, -⟩ := exists_strongDual_neg_pos_ne_zero (d₁ := -u) (d₂ := v)
     (by rwa [neg_neg, mem_segment_iff_sameRay, zero_sub, sub_zero, sameRay_neg_swap])
-    (u := u) (by rintro rfl; exact h (SameRay.zero_left _))
+    (u := u) (ne_zero_and_ne_zero_of_not_sameRay_neg h).1
   exact ⟨L, by simpa using hu, hv⟩
 
 section
