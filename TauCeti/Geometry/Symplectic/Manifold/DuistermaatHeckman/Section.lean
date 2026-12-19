@@ -12,6 +12,7 @@ import TauCeti.Analysis.LocallyConvex.SeparatingDual
 import TauCeti.Data.Fin.Tuple.Basic
 import TauCeti.Geometry.Lie.Exponential.CommutativeGroup.TangentLattice
 import TauCeti.Geometry.Manifold.Measure.Differentiable
+import TauCeti.MeasureTheory.Constructions.BorelSpace.Basic
 import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.LocallyFree
 import TauCeti.GroupTheory.GroupAction.Free
 import TauCeti.Geometry.Manifold.DifferentialForm.Pullback.Smooth
@@ -94,6 +95,8 @@ reduced volume.
   measure on the box, weighted by the fibre volume density.
 * `TauCeti.SmoothTwoForm.HamiltonianTorusData.map_liouvilleMeasure_restrict_eq`: the
   Duistermaat–Heckman measure of the saturation of the section.
+* `TauCeti.SmoothTwoForm.HamiltonianTorusData.map_liouvilleMeasure_restrict_inter_eq`: the same
+  for the part of the saturation in a measurable invariant set.
 
 ## References
 
@@ -700,6 +703,137 @@ theorem SmoothTwoForm.HamiltonianTorusData.liouvilleMeasure_restrict_eq_map_with
     obtain ⟨⟨⟨θ, a, b⟩, ⟨-, hp⟩, rfl⟩, hx⟩ := hx
     exact (hx ⟨_, _, hp, rfl⟩).elim
 
+/-- **The Liouville measure of an invariant part of the saturation of a section in angle
+coordinates.** In the setting of
+`TauCeti.SmoothTwoForm.HamiltonianTorusData.liouvilleMeasure_restrict_eq_map_withDensity`, let `D`
+be a measurable `G`-invariant set. The Liouville measure of the part of the saturation
+`{g • s p | p ∈ U}` in `D` is the image under the angle map of the weighted Lebesgue measure on the
+angle coordinates `(θ, a, b)` with `θ ∈ (0, 2π)ⁿ`, `(∑ⱼ aⱼ Bⱼ, b) ∈ U` and `s (∑ⱼ aⱼ Bⱼ, b) ∈ D`. -/
+theorem SmoothTwoForm.HamiltonianTorusData.liouvilleMeasure_restrict_inter_eq_map_withDensity
+    [T2Space M] [MeasurableSpace M] [BorelSpace M] [LindelofSpace M]
+    {N : ℕ} [Fact (finrank ℝ E' = 2 * N)] {σ : SmoothTwoForm 𝓘(ℝ, E') M}
+    {μ : M → Module.Dual ℝ (GroupLieAlgebra I G)} (h : σ.HamiltonianTorusData μ)
+    (B : Basis (Fin n) ℝ (StrongDual ℝ E))
+    {s : StrongDual ℝ E × (Fin (2 * r) → ℝ) → M} (hU : IsOpen U)
+    (hs : ContMDiffOn 𝓘(ℝ, StrongDual ℝ E × (Fin (2 * r) → ℝ)) 𝓘(ℝ, E') ∞ s U)
+    (hμs : ∀ p ∈ U, (LinearMap.toContinuousLinearMap (μ (s p)) : StrongDual ℝ E) = p.1)
+    (hfree : ∀ p ∈ U, MulAction.stabilizer G (s p) = ⊥)
+    (hinj : ∀ p ∈ U, ∀ p' ∈ U, ∀ g : G, g • s p = s p' → p = p')
+    (hexp : ∀ g : G, ∃ ξ : E, mulInvariantExp (I := I) (G := G) ξ = g)
+    (hRB : ∀ i j, B j (R i) = if i = j then 1 else 0)
+    (hper : ∀ i, mulInvariantExp (I := I) (G := G) ((2 * Real.pi) • R i : E) = 1)
+    (hlat : ∀ v : E, mulInvariantExp (I := I) (G := G) ((2 * Real.pi) • v : E) = 1 →
+      ∀ j, ∃ k : ℤ, B j v = k) (hN : r + n = N) {D : Set M} (hD : MeasurableSet D)
+    (hDG : ∀ (g : G) (x : M), g • x ∈ D ↔ x ∈ D) :
+    (σ.liouvilleMeasure N).restrict ({x | ∃ g : G, ∃ p ∈ U, g • s p = x} ∩ D) =
+      ((volume.restrict
+          {w | w.1 ∈ univ.pi (fun _ ↦ Ioo 0 (2 * Real.pi)) ∧
+            (∑ j, w.2.1 j • B j, w.2.2) ∈ U ∧ s (∑ j, w.2.1 j • B j, w.2.2) ∈ D}).withDensity
+        fun w ↦ ENNReal.ofReal |σ.fiberVolumeDensity r s (∑ j, w.2.1 j • B j, w.2.2)|).map
+        (sectionAngleMap I G R B s) := by
+  set W := {w : (Fin n → ℝ) × (Fin n → ℝ) × (Fin (2 * r) → ℝ) |
+    w.1 ∈ univ.pi (fun _ ↦ Ioo 0 (2 * Real.pi)) ∧ (∑ j, w.2.1 j • B j, w.2.2) ∈ U}
+  have hWo : IsOpen W := ((isOpen_set_pi finite_univ fun _ _ ↦ isOpen_Ioo).preimage
+    continuous_fst).inter (hU.preimage (by fun_prop))
+  have hΦ : AEMeasurable (sectionAngleMap I G R B s) ((volume.restrict W).withDensity
+      fun w ↦ ENNReal.ofReal |σ.fiberVolumeDensity r s (∑ j, w.2.1 j • B j, w.2.2)|) :=
+    (((contMDiffOn_sectionAngleMap hs).continuousOn.mono fun w (hw : w ∈ W) ↦ hw.2).aemeasurable
+      hWo.measurableSet).mono_ac (withDensity_absolutelyContinuous _ _)
+  -- Over `W`, the angle map lands in `D` exactly when the section does, since `D` is invariant.
+  have hpre : sectionAngleMap I G R B s ⁻¹' D ∩ W =
+      {w | w.1 ∈ univ.pi (fun _ ↦ Ioo 0 (2 * Real.pi)) ∧
+        (∑ j, w.2.1 j • B j, w.2.2) ∈ U ∧ s (∑ j, w.2.1 j • B j, w.2.2) ∈ D} := by
+    ext w
+    simp only [mem_inter_iff, mem_preimage, sectionAngleMap, hDG, W, mem_ofPred_eq]
+    tauto
+  rw [inter_comm, ← Measure.restrict_restrict hD,
+    liouvilleMeasure_restrict_eq_map_withDensity h B hU hs hμs hfree hinj hexp hRB hper hlat hN,
+    Measure.restrict_map_of_aemeasurable hΦ hD, restrict_withDensity' _ _,
+    Measure.restrict_restrict' hWo.measurableSet, hpre]
+
+/-- **The Duistermaat–Heckman measure of an invariant part of the saturation of a section.** In
+the setting of
+`TauCeti.SmoothTwoForm.HamiltonianTorusData.liouvilleMeasure_restrict_eq_map_withDensity`, let `D`
+be a measurable `G`-invariant set. The pushforward along the moment map of the Liouville measure of
+the part of the saturation `{g • s p | p ∈ U}` in `D` is `(2π)ⁿ` times the image under
+`(a, b) ↦ ∑ⱼ aⱼ Bⱼ` of Lebesgue measure on `{(a, b) | (∑ⱼ aⱼ Bⱼ, b) ∈ U, s (∑ⱼ aⱼ Bⱼ, b) ∈ D}`
+weighted by the absolute value of the fibre volume density. -/
+theorem SmoothTwoForm.HamiltonianTorusData.map_liouvilleMeasure_restrict_inter_eq
+    [T2Space M] [MeasurableSpace M] [BorelSpace M] [LindelofSpace M]
+    {N : ℕ} [Fact (finrank ℝ E' = 2 * N)] [MeasurableSpace (StrongDual ℝ E)]
+    [BorelSpace (StrongDual ℝ E)] {σ : SmoothTwoForm 𝓘(ℝ, E') M}
+    {μ : M → Module.Dual ℝ (GroupLieAlgebra I G)} (h : σ.HamiltonianTorusData μ)
+    (B : Basis (Fin n) ℝ (StrongDual ℝ E))
+    {s : StrongDual ℝ E × (Fin (2 * r) → ℝ) → M} (hU : IsOpen U)
+    (hs : ContMDiffOn 𝓘(ℝ, StrongDual ℝ E × (Fin (2 * r) → ℝ)) 𝓘(ℝ, E') ∞ s U)
+    (hμs : ∀ p ∈ U, (LinearMap.toContinuousLinearMap (μ (s p)) : StrongDual ℝ E) = p.1)
+    (hfree : ∀ p ∈ U, MulAction.stabilizer G (s p) = ⊥)
+    (hinj : ∀ p ∈ U, ∀ p' ∈ U, ∀ g : G, g • s p = s p' → p = p')
+    (hexp : ∀ g : G, ∃ ξ : E, mulInvariantExp (I := I) (G := G) ξ = g)
+    (hRB : ∀ i j, B j (R i) = if i = j then 1 else 0)
+    (hper : ∀ i, mulInvariantExp (I := I) (G := G) ((2 * Real.pi) • R i : E) = 1)
+    (hlat : ∀ v : E, mulInvariantExp (I := I) (G := G) ((2 * Real.pi) • v : E) = 1 →
+      ∀ j, ∃ k : ℤ, B j v = k) (hN : r + n = N) {D : Set M} (hD : MeasurableSet D)
+    (hDG : ∀ (g : G) (x : M), g • x ∈ D ↔ x ∈ D) :
+    ((σ.liouvilleMeasure N).restrict ({x | ∃ g : G, ∃ p ∈ U, g • s p = x} ∩ D)).map
+        (fun x ↦ (LinearMap.toContinuousLinearMap (μ x) : StrongDual ℝ E)) =
+      ENNReal.ofReal (2 * Real.pi) ^ n •
+        ((volume.restrict
+          {q : (Fin n → ℝ) × (Fin (2 * r) → ℝ) |
+            (∑ j, q.1 j • B j, q.2) ∈ U ∧ s (∑ j, q.1 j • B j, q.2) ∈ D}).withDensity
+          fun q ↦ ENNReal.ofReal |σ.fiberVolumeDensity r s (∑ j, q.1 j • B j, q.2)|).map
+          fun q ↦ ∑ j, q.1 j • B j := by
+  set box : Set (Fin n → ℝ) := univ.pi fun _ ↦ Ioo 0 (2 * Real.pi)
+  set K : (Fin n → ℝ) × (Fin (2 * r) → ℝ) → StrongDual ℝ E × (Fin (2 * r) → ℝ) :=
+    fun q ↦ (∑ j, q.1 j • B j, q.2)
+  have hK : Continuous K := by fun_prop
+  have hL : Continuous fun q : (Fin n → ℝ) × (Fin (2 * r) → ℝ) ↦ ∑ j, q.1 j • B j := by fun_prop
+  set V' := {q : (Fin n → ℝ) × (Fin (2 * r) → ℝ) | K q ∈ U ∧ s (K q) ∈ D}
+  set f : (Fin n → ℝ) × (Fin (2 * r) → ℝ) → ENNReal :=
+    fun q ↦ ENNReal.ofReal |σ.fiberVolumeDensity r s (K q)|
+  -- `V'` is the part of the open set `K⁻¹(U)` where the continuous map `s ∘ K` lands in `D`.
+  have hV' : MeasurableSet V' := by
+    convert (hs.continuousOn.comp hK.continuousOn fun _ hq ↦ hq).measurableSet_preimage_inter
+      (hU.preimage hK).measurableSet hD using 1
+    ext q
+    exact and_comm
+  have hf : AEMeasurable f (volume.restrict V') :=
+    (ENNReal.measurable_ofReal.comp continuous_abs.measurable).comp_aemeasurable
+      (((σ.continuousOn_fiberVolumeDensity hU (hs.of_le (by simp))).comp hK.continuousOn
+        fun _ hq ↦ hq).aemeasurable (hU.preimage hK).measurableSet |>.mono_measure
+          (Measure.restrict_mono (fun q (hq : q ∈ V') ↦ hq.1) le_rfl))
+  have hμ : Measurable fun x ↦ (LinearMap.toContinuousLinearMap (μ x) : StrongDual ℝ E) :=
+    h.toIsMomentMap.contMDiff_toContinuousLinearMap.continuous.measurable
+  have hW : {w : (Fin n → ℝ) × (Fin n → ℝ) × (Fin (2 * r) → ℝ) |
+      w.1 ∈ box ∧ (∑ j, w.2.1 j • B j, w.2.2) ∈ U ∧ s (∑ j, w.2.1 j • B j, w.2.2) ∈ D} =
+      box ×ˢ V' := Set.ext fun w ↦ by simp only [mem_ofPred_eq, mem_prod, V', K]
+  -- The weighted Lebesgue measure on the box is a product.
+  have hprod : (volume.restrict (box ×ˢ V')).withDensity (fun w ↦ f w.2) =
+      (volume.restrict box).prod ((volume.restrict V').withDensity f) := by
+    rw [Measure.volume_eq_prod, ← Measure.prod_restrict, prod_withDensity_right₀ hf]
+  rw [h.liouvilleMeasure_restrict_inter_eq_map_withDensity B hU hs hμs hfree hinj hexp hRB hper
+    hlat hN hD hDG, hW, hprod]
+  have hΦ' : AEMeasurable (sectionAngleMap I G R B s)
+      ((volume.restrict box).prod ((volume.restrict V').withDensity f)) := by
+    rw [← hprod]
+    exact (((contMDiffOn_sectionAngleMap hs).continuousOn.mono fun w (hw : w ∈ box ×ˢ V') ↦
+      hw.2.1).aemeasurable ((isOpen_set_pi finite_univ fun _ _ ↦ isOpen_Ioo).measurableSet.prod
+        hV')).mono_ac (withDensity_absolutelyContinuous _ _)
+  -- On the box, the moment map reads off the action coordinates.
+  have hcoord : (fun x ↦ (LinearMap.toContinuousLinearMap (μ x) : StrongDual ℝ E)) ∘
+      sectionAngleMap I G R B s =ᵐ[(volume.restrict box).prod ((volume.restrict V').withDensity f)]
+      (fun q ↦ ∑ j, q.1 j • B j) ∘ Prod.snd := by
+    rw [← hprod]
+    refine (ae_restrict_iff' ((isOpen_set_pi finite_univ fun _ _ ↦ isOpen_Ioo).measurableSet.prod
+      hV')).2 (Filter.Eventually.of_forall fun w (hw : w ∈ box ×ˢ V') ↦ ?_) |>.filter_mono
+      (withDensity_absolutelyContinuous _ _).ae_le
+    simpa [sectionAngleMap, h.apply_smul_eq] using hμs _ hw.2.1
+  rw [AEMeasurable.map_map_of_aemeasurable hμ.aemeasurable hΦ', Measure.map_congr hcoord,
+    ← Measure.map_map hL.measurable measurable_snd, Measure.map_snd_prod, Measure.map_smul,
+    Measure.restrict_apply_univ, Real.volume_pi_Ioo]
+  · simp [Finset.prod_const]
+  · exact hL.measurable.aemeasurable
+
 /-- **The Duistermaat–Heckman measure of the saturation of a section.** In the setting of
 `TauCeti.SmoothTwoForm.HamiltonianTorusData.liouvilleMeasure_restrict_eq_map_withDensity`, the
 pushforward along the moment map of the Liouville measure of the saturation `{g • s p | p ∈ U}` is
@@ -730,52 +864,7 @@ theorem SmoothTwoForm.HamiltonianTorusData.map_liouvilleMeasure_restrict_eq
           {q : (Fin n → ℝ) × (Fin (2 * r) → ℝ) | (∑ j, q.1 j • B j, q.2) ∈ U}).withDensity
           fun q ↦ ENNReal.ofReal |σ.fiberVolumeDensity r s (∑ j, q.1 j • B j, q.2)|).map
           fun q ↦ ∑ j, q.1 j • B j := by
-  subst hN
-  set V := {q : (Fin n → ℝ) × (Fin (2 * r) → ℝ) | (∑ j, q.1 j • B j, q.2) ∈ U}
-  set box : Set (Fin n → ℝ) := univ.pi fun _ ↦ Ioo 0 (2 * Real.pi)
-  set K : (Fin n → ℝ) × (Fin (2 * r) → ℝ) → StrongDual ℝ E × (Fin (2 * r) → ℝ) :=
-    fun q ↦ (∑ j, q.1 j • B j, q.2)
-  have hK : Continuous K := by fun_prop
-  have hL : Continuous fun q : (Fin n → ℝ) × (Fin (2 * r) → ℝ) ↦ ∑ j, q.1 j • B j := by fun_prop
-  set f : (Fin n → ℝ) × (Fin (2 * r) → ℝ) → ENNReal :=
-    fun q ↦ ENNReal.ofReal |σ.fiberVolumeDensity r s (K q)|
-  have hV : MeasurableSet V := (hU.preimage hK).measurableSet
-  have hf : AEMeasurable f (volume.restrict V) :=
-    (ENNReal.measurable_ofReal.comp continuous_abs.measurable).comp_aemeasurable
-      (((σ.continuousOn_fiberVolumeDensity hU (hs.of_le (by simp))).comp hK.continuousOn
-        fun _ hq ↦ hq).aemeasurable hV)
-  have hμ : Measurable fun x ↦ (LinearMap.toContinuousLinearMap (μ x) : StrongDual ℝ E) :=
-    h.toIsMomentMap.contMDiff_toContinuousLinearMap.continuous.measurable
-  have hW : {w : (Fin n → ℝ) × (Fin n → ℝ) × (Fin (2 * r) → ℝ) |
-      w.1 ∈ box ∧ (∑ j, w.2.1 j • B j, w.2.2) ∈ U} = box ×ˢ V := by
-    ext w
-    simp only [mem_ofPred_eq, mem_prod, V]
-  have hWo : IsOpen (box ×ˢ V) := (isOpen_set_pi finite_univ fun _ _ ↦ isOpen_Ioo).prod
-    (hU.preimage hK)
-  -- The weighted Lebesgue measure on the box is a product.
-  have hprod : (volume.restrict (box ×ˢ V)).withDensity (fun w ↦ f w.2) =
-      (volume.restrict box).prod ((volume.restrict V).withDensity f) := by
-    rw [Measure.volume_eq_prod, ← Measure.prod_restrict, prod_withDensity_right₀ hf]
-  rw [liouvilleMeasure_restrict_eq_map_withDensity h B hU hs hμs hfree hinj hexp hRB hper hlat rfl,
-    hW, hprod]
-  have hΦ : AEMeasurable (sectionAngleMap I G R B s)
-      ((volume.restrict box).prod ((volume.restrict V).withDensity f)) := by
-    rw [← hprod]
-    exact (((contMDiffOn_sectionAngleMap hs).mono
-      fun w (hw : w ∈ box ×ˢ V) ↦ hw.2).continuousOn.aemeasurable
-      hWo.measurableSet).mono_ac (withDensity_absolutelyContinuous _ _)
-  -- On the box, the moment map reads off the action coordinates.
-  have hcoord : (fun x ↦ (LinearMap.toContinuousLinearMap (μ x) : StrongDual ℝ E)) ∘
-      sectionAngleMap I G R B s =ᵐ[(volume.restrict box).prod ((volume.restrict V).withDensity f)]
-      (fun q ↦ ∑ j, q.1 j • B j) ∘ Prod.snd := by
-    rw [← hprod]
-    refine (ae_restrict_iff' hWo.measurableSet).2 (Filter.Eventually.of_forall
-      fun w (hw : w ∈ box ×ˢ V) ↦ ?_) |>.filter_mono (withDensity_absolutelyContinuous _ _).ae_le
-    simp [sectionAngleMap, h.apply_smul_eq, hμs _ hw.2]
-  rw [AEMeasurable.map_map_of_aemeasurable hμ.aemeasurable hΦ, Measure.map_congr hcoord,
-    ← Measure.map_map hL.measurable measurable_snd, Measure.map_snd_prod, Measure.map_smul,
-    Measure.restrict_apply_univ, Real.volume_pi_Ioo]
-  · simp [Finset.prod_const]
-  · exact hL.measurable.aemeasurable
+  simpa using h.map_liouvilleMeasure_restrict_inter_eq B hU hs hμs hfree hinj hexp hRB hper hlat
+    hN MeasurableSet.univ fun _ _ ↦ Iff.rfl
 
 end TauCeti
