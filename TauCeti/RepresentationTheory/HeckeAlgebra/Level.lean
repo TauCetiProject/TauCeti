@@ -12,7 +12,6 @@ public import TauCeti.RepresentationTheory.OfMulAction.Hecke.Transpose
 import TauCeti.GroupTheory.Coset.Basic
 import TauCeti.GroupTheory.DoubleCoset.Basic
 import TauCeti.GroupTheory.DoubleCoset.Orbits
-import TauCeti.GroupTheory.QuotientGroup.Basic
 
 /-!
 # Hecke functions and the Hecke algebra of a level
@@ -31,8 +30,7 @@ instance for `GL_n(O)` in `GL_n(F)` over a nonarchimedean local field `F` with r
 * the Hecke algebra of level `K`, `H(G, K; A) = Fun_G(G/K × G/K, A)`
   (`TauCeti.HeckeAlgebraLevel G K A`), multiplied as matrices.
 
-Under this finiteness, `K ∩ g K g⁻¹` has finite index in `K` for every `g`
-(`Subgroup.isFiniteRelIndex_conjAct_of_finiteStabilizerOrbits`), the Hecke functions are exactly
+Under this finiteness, the Hecke functions are exactly
 the `K`-bi-invariant functions supported on finitely many double cosets
 (`Subgroup.isHeckeFunction_iff_finite_doubleCoset`), and `x ↦ f x⁻¹` is a Hecke function for every
 Hecke function `f` (`Subgroup.IsHeckeFunction.comp_inv`), which gives an `A`-linear involution
@@ -72,26 +70,8 @@ public section
 noncomputable section
 
 open MulAction TauCeti DoubleCoset
-open scoped Pointwise
 
 variable {G : Type*} [Group G] {K : Subgroup G}
-
-/-- When every point stabilizer of `G ⧸ K` has finite orbits, `K ∩ g K g⁻¹` has finite index in `K`
-for every `g : G`. -/
-instance Subgroup.isFiniteRelIndex_conjAct_of_finiteStabilizerOrbits
-    [FiniteStabilizerOrbits G (G ⧸ K)] (g : G) :
-    (ConjAct.toConjAct g • K).IsFiniteRelIndex K where
-  relIndex_ne_zero := by
-    have hfin : (orbit K ((g : G) : G ⧸ K)).Finite := by
-      have h := FiniteStabilizerOrbits.finite_orbit (G := G) ((1 : G) : G ⧸ K) (g : G ⧸ K)
-      rwa [MulAction.stabilizer_quotient] at h
-    have hconj : ConjAct.toConjAct g • K = MulAut.conj g • K := by
-      ext x
-      simp [Subgroup.mem_pointwise_smul_iff_inv_smul_mem, ConjAct.smul_def]
-    rw [← Subgroup.inf_relIndex_right, inf_comm, hconj,
-      ← Subgroup.card_orbit_quotientGroup_mk_eq_relIndex_inf]
-    have : Finite (orbit K ((g : G) : G ⧸ K)) := hfin.to_subtype
-    exact Nat.card_ne_zero.2 ⟨⟨⟨_, mem_orbit_self _⟩⟩, this⟩
 
 /-! ### Hecke functions supported on finitely many double cosets -/
 
