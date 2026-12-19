@@ -12,6 +12,7 @@ public import TauCeti.Combinatorics.Enumerative.Eulerian
 import Mathlib.Analysis.Calculus.LocalExtr.Polynomial
 import TauCeti.Algebra.Polynomial.Homogenize.Evaluation
 import TauCeti.Algebra.Polynomial.Derivative
+import TauCeti.Algebra.Polynomial.Eval.Monotone
 import TauCeti.Algebra.Polynomial.Roots
 import Mathlib.Tactic.Ring
 
@@ -247,11 +248,12 @@ theorem neg_of_mem_roots_map_eulerianPolynomial {n : ℕ} {x : ℝ}
     (hx : x ∈ ((eulerianPolynomial n).map (Int.castRingHom ℝ)).roots) : x < 0 := by
   by_contra! hx0
   have hle : (1 : ℝ) ≤ ((eulerianPolynomial n).map (Int.castRingHom ℝ)).eval x := by
-    rw [eval_eq_sum_range]
-    refine le_trans ?_ (single_le_sum (fun q _ => ?_) (mem_range.2 (Nat.succ_pos _)))
-    · simp [eulerianNumber_zero_right]
-    · simp only [coeff_map, coeff_eulerianPolynomial, eq_intCast, Int.cast_natCast]
-      positivity
+    have h := eval_le_eval_of_coeff_nonneg ((eulerianPolynomial n).map (Int.castRingHom ℝ))
+      (fun i _ => by
+        simp only [coeff_map, coeff_eulerianPolynomial, eq_intCast, Int.cast_natCast]
+        positivity) le_rfl hx0
+    rwa [eval_map, eval₂_at_zero, coeff_eulerianPolynomial, eulerianNumber_zero_right,
+      Nat.cast_one, map_one] at h
   have hroot := (mem_roots'.1 hx).2
   rw [IsRoot.def] at hroot
   linarith
