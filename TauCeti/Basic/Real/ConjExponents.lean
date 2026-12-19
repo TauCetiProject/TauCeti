@@ -26,7 +26,8 @@ Hölder conjugate exponents are greater than one (`Real.HolderConjugate.two_le_o
 the Sobolev exponent `n / (n - 1)` of the Gagliardo–Nirenberg–Sobolev inequality.
 
 Finally, an exponent `p` in `ℝ≥0∞` with `1 / 2 < 1 / p < 1` has `1 < p` and Hölder conjugate
-exponent `2 < q` (`ENNReal.one_lt_toNNReal_and_two_lt_conjExponent`).
+exponent `2 < q` (`ENNReal.one_lt_toNNReal_and_two_lt_conjExponent`), and the conjugate exponent
+`1 + (p - 1)⁻¹` of every `p` in `ℝ≥0∞` is at least one (`ENNReal.one_le_conjExponent`).
 -/
 
 public section
@@ -104,3 +105,8 @@ theorem ENNReal.one_lt_toNNReal_and_two_lt_conjExponent {p : ℝ≥0∞} (hp₁ 
   have hq_pos : (0 : ℝ) < (p.toNNReal.conjExponent : ℝ) := by exact_mod_cast hconj.symm.pos
   have : ((p.toNNReal.conjExponent : ℝ≥0) : ℝ)⁻¹ < 2⁻¹ := by rw [hq_inv]; linarith
   exact ⟨hp₀, by exact_mod_cast (inv_lt_inv₀ hq_pos (by norm_num)).mp this⟩
+
+/-- The conjugate exponent `1 + (p - 1)⁻¹` of every `p` in `ℝ≥0∞` is at least one. -/
+theorem ENNReal.one_le_conjExponent (p : ℝ≥0∞) : 1 ≤ p.conjExponent := by
+  rw [ENNReal.conjExponent]
+  exact le_self_add

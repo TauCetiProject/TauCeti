@@ -9,23 +9,23 @@ public import Mathlib.Analysis.Normed.Lp.PiLp
 public import Mathlib.Analysis.Normed.Order.Lattice
 public import Mathlib.Topology.ContinuousMap.Lattice
 public import Mathlib.Topology.Algebra.Module.Basic
-import Mathlib.Algebra.Order.Module.Basic
 import Mathlib.Topology.ContinuousMap.Algebra
-import Mathlib.Topology.MetricSpace.ProperSpace.Real
 import TauCeti.Algebra.Order.Module.Lattice
+import TauCeti.Basic.Real.ConjExponents
 import TauCeti.Analysis.Normed.Lp.PiLp.Basic
 import TauCeti.Analysis.Normed.Lp.PiLp.Holder
 import TauCeti.Analysis.Normed.Order.Lattice.Supremum
+import TauCeti.Topology.Order.OrderClosed
 
 /-!
 # Lattice `ℓᵖ` sums of finitely many vectors
 
-In a vector lattice, the expression `(∑ i, |xᵢ| ^ p) ^ (1 / p)` of finitely many vectors has no
-pointwise meaning. It is defined instead through the duality between `ℓᵖ` and `ℓ^q` for the
-conjugate exponent `q = p.conjExponent`: `TauCeti.LatticePower p x y` says that `y` is the least
-upper bound of the combinations `∑ i, b i • x i` over real coefficients `b` in the unit ball of
-`ℓ^q`. In `ℝ`, or pointwise in a space of functions, this least upper bound is the `ℓᵖ` norm of the
-coefficients, by Hölder's inequality and its norming form.
+For `1 ≤ p < ∞`, the expression `(∑ i, |xᵢ| ^ p) ^ (1 / p)` of finitely many vectors of a vector
+lattice has no pointwise meaning. It is defined instead through the duality between `ℓᵖ` and
+`ℓ^q` for the conjugate exponent `q = p.conjExponent`: `TauCeti.LatticePower p x y` says that `y`
+is the least upper bound of the combinations `∑ i, b i • x i` over real coefficients `b` in the
+unit ball of `ℓ^q`. In `ℝ`, or pointwise in a space of functions, this least upper bound is the
+`ℓᵖ` norm `‖(xᵢ)ᵢ‖ₚ` of the family `x` itself, by Hölder's inequality and its norming form.
 
 ## Main results
 
@@ -36,9 +36,11 @@ coefficients, by Hölder's inequality and its norming form.
   `C(S, ℝ)` sends the pointwise `ℓᵖ` norm `t ↦ ‖(fᵢ t)ᵢ‖ₚ` to the lattice `ℓᵖ` sum of the images
   `J fᵢ`.
 
-The exponent enters only through the coefficient ball. For `p ≤ 1` the conjugate exponent is `∞`,
-so `LatticePower p` agrees with `LatticePower 1`; at `p = ∞` the coefficient ball is the `ℓ¹`
-ball.
+The exponent enters only through the coefficient ball, so the predicate is defined for every `p`
+but is the power expression above only for `1 ≤ p < ∞`. For `p ≤ 1` the conjugate exponent is `∞`,
+so `LatticePower p` agrees with `LatticePower 1`: below one we use the `ℓ¹` sum `∑ i, |xᵢ|` as a
+convention, not the quasi-norm expression. At `p = ∞` the coefficient ball is the `ℓ¹` ball, and
+the lattice `ℓ^∞` sum is the finite supremum `⨆ i, |xᵢ|`.
 
 ## References
 
@@ -57,18 +59,15 @@ namespace TauCeti
 
 variable {ι E : Type*} [Fintype ι]
 
-/-- The conjugate exponent `1 + (p - 1)⁻¹` is at least one. -/
-private theorem one_le_conjExponent (p : ℝ≥0∞) : 1 ≤ p.conjExponent := by
-  rw [ENNReal.conjExponent]
-  exact le_self_add
-
 section Defs
 
 variable [AddCommMonoid E] [Module ℝ E] [PartialOrder E]
 
-/-- `LatticePower p x y` says that `y` is the lattice `ℓᵖ` sum `(∑ i, |xᵢ| ^ p) ^ (1 / p)` of the
-finite family `x`: the least upper bound of the combinations `∑ i, b i • x i` over real coefficients
-`b` in the closed unit ball of `ℓ^q`, for the conjugate exponent `q = p.conjExponent`. -/
+/-- `LatticePower p x y` says that `y` is the lattice `ℓᵖ` sum of the finite family `x`: the least
+upper bound of the combinations `∑ i, b i • x i` over real coefficients `b` in the closed unit ball
+of `ℓ^q`, for the conjugate exponent `q = p.conjExponent`. For `1 ≤ p < ∞` this is the lattice
+expression `(∑ i, |xᵢ| ^ p) ^ (1 / p)`; at `p = ∞` it is `⨆ i, |xᵢ|`, and for `p < 1` it is, by
+convention, the `ℓ¹` sum `∑ i, |xᵢ|`. -/
 def LatticePower (p : ℝ≥0∞) (x : ι → E) (y : E) : Prop :=
   IsLUB ((fun b : ι → ℝ ↦ ∑ i, b i • x i) '' {b | ‖WithLp.toLp p.conjExponent b‖ ≤ 1}) y
 
@@ -95,7 +94,7 @@ theorem LatticePower.le_of_forall_sum_smul_le (h : LatticePower p x y) {u : E}
 
 /-- A lattice `ℓᵖ` sum is nonnegative. -/
 theorem LatticePower.nonneg (h : LatticePower p x y) : 0 ≤ y := by
-  have : Fact (1 ≤ p.conjExponent) := ⟨one_le_conjExponent p⟩
+  have : Fact (1 ≤ p.conjExponent) := ⟨ENNReal.one_le_conjExponent p⟩
   simpa using h.sum_smul_le (b := 0) (by simp)
 
 /-- A finite family has at most one lattice `ℓᵖ` sum. -/
@@ -105,36 +104,18 @@ theorem LatticePower.unique {y' : E} (h : LatticePower p x y) (h' : LatticePower
 
 end Defs
 
-/-- Finite nets of the unit ball of `ℓ^q` for the coordinatewise distance. -/
-private theorem exists_finset_forall_abs_sub_le (q : ℝ≥0∞) [Fact (1 ≤ q)] {δ : ℝ}
-    (hδ : 0 < δ) : ∃ T : Finset (ι → ℝ), T.Nonempty ∧ (∀ c ∈ T, ‖WithLp.toLp q c‖ ≤ 1) ∧
-      ∀ b : ι → ℝ, ‖WithLp.toLp q b‖ ≤ 1 → ∃ c ∈ T, ∀ i, |b i - c i| ≤ δ := by
-  set B : Set (ι → ℝ) := {b | ‖WithLp.toLp q b‖ ≤ 1}
-  have hB : B ⊆ Metric.closedBall 0 1 := fun b hb ↦ by
-    simpa [B] using (PiLp.norm_ofLp_le (WithLp.toLp q b)).trans hb
-  obtain ⟨t, htB, htfin, hcover⟩ := Metric.finite_approx_of_totallyBounded
-    ((isCompact_closedBall _ _).totallyBounded.subset hB) δ hδ
-  have hcover' (b : ι → ℝ) (hb : b ∈ B) : ∃ c ∈ t, ∀ i, |b i - c i| ≤ δ := by
-    obtain ⟨c, hc, hbc⟩ := Set.mem_iUnion₂.1 (hcover hb)
-    refine ⟨c, hc, fun i ↦ ?_⟩
-    rw [Metric.mem_ball, dist_eq_norm] at hbc
-    simpa [Real.norm_eq_abs] using ((norm_le_pi_norm (b - c) i).trans hbc.le)
-  obtain ⟨c₀, hc₀, -⟩ := hcover' 0 (by simp [B])
-  exact ⟨htfin.toFinset, ⟨c₀, htfin.mem_toFinset.2 hc₀⟩,
-    fun c hc ↦ htB (htfin.mem_toFinset.1 hc),
-    fun b hb ↦ (hcover' b hb).imp fun c hc ↦ ⟨htfin.mem_toFinset.2 hc.1, hc.2⟩⟩
-
 /-- **Existence of lattice `ℓᵖ` sums.** In a real Banach lattice every finite family `x` has a
-unique lattice `ℓᵖ` sum `(∑ i, |xᵢ| ^ p) ^ (1 / p)`. -/
+unique lattice `ℓᵖ` sum, for every exponent `p`; for `1 ≤ p < ∞` this is the lattice expression
+`(∑ i, |xᵢ| ^ p) ^ (1 / p)`. -/
 theorem existsUnique_latticePower [NormedAddCommGroup E] [Lattice E] [IsOrderedAddMonoid E]
     [HasSolidNorm E] [NormedSpace ℝ E] [IsOrderedModule ℝ E] [CompleteSpace E]
     (p : ℝ≥0∞) (x : ι → E) : ∃! y, LatticePower p x y := by
-  have : Fact (1 ≤ p.conjExponent) := ⟨one_le_conjExponent p⟩
+  have : Fact (1 ≤ p.conjExponent) := ⟨ENNReal.one_le_conjExponent p⟩
   obtain ⟨y, hy⟩ := exists_isLUB_of_forall_exists_finset_le_add_smul
       (S := (fun b : ι → ℝ ↦ ∑ i, b i • x i) '' {b | ‖WithLp.toLp p.conjExponent b‖ ≤ 1})
       (∑ i, |x i|) fun δ hδ ↦ by
     classical
-    obtain ⟨T, hTne, hTB, hT⟩ := exists_finset_forall_abs_sub_le (ι := ι) p.conjExponent hδ
+    obtain ⟨T, hTne, hTB, hT⟩ := PiLp.exists_finset_forall_abs_sub_le (ι := ι) p.conjExponent hδ
     refine ⟨T.image fun c ↦ ∑ i, c i • x i, hTne.image _, ?_, ?_⟩
     · intro v hv
       obtain ⟨c, hc, rfl⟩ := Finset.mem_image.1 hv
@@ -142,7 +123,7 @@ theorem existsUnique_latticePower [NormedAddCommGroup E] [Lattice E] [IsOrderedA
     · rintro _ ⟨b, hb, rfl⟩
       obtain ⟨c, hc, hbc⟩ := hT b hb
       exact ⟨_, Finset.mem_image_of_mem _ hc,
-        sum_smul_le_sum_smul_add_smul_sum_abs _ (fun i _ ↦ hbc i) x⟩
+        Finset.sum_smul_le_sum_smul_add_smul_sum_abs _ (fun i _ ↦ hbc i) x⟩
   exact ⟨y, hy, fun y' hy' ↦ hy'.unique hy⟩
 
 section ContinuousMap
@@ -150,13 +131,8 @@ section ContinuousMap
 variable {S : Type*} [TopologicalSpace S] [AddCommGroup E] [Lattice E] [IsOrderedAddMonoid E]
   [Module ℝ E]
 
-/-- A linear map commuting with absolute values commutes with binary suprema. -/
-private theorem map_sup_of_map_abs (J : C(S, ℝ) →ₗ[ℝ] E) (hJ : ∀ f, J |f| = |J f|)
-    (f g : C(S, ℝ)) : J (f ⊔ g) = J f ⊔ J g := by
-  rw [sup_eq_half_smul_add_add_abs_sub' ℝ f g, sup_eq_half_smul_add_add_abs_sub' ℝ (J f) (J g),
-    map_smul, map_add, map_add, hJ, map_sub]
-
-variable [TopologicalSpace E] [ContinuousAdd E] [ContinuousSMul ℝ E] [ClosedIciTopology E]
+variable [TopologicalSpace E] [SeparatelyContinuousAdd E] [ContinuousSMul ℝ E]
+  [ClosedIciTopology E]
 
 /-- **Lattice `ℓᵖ` sums under lattice homomorphisms from `C(S, ℝ)`.** For `1 ≤ p`, a linear map
 `J` from `C(S, ℝ)` that commutes with absolute values sends the pointwise `ℓᵖ` norm
@@ -167,8 +143,8 @@ theorem continuousMap_latticePower {p : ℝ≥0∞} (hp : 1 ≤ p) (J : C(S, ℝ
     LatticePower p (fun i ↦ J (f i)) (J g) := by
   classical
   have : Fact (1 ≤ p) := ⟨hp⟩
-  have : Fact (1 ≤ p.conjExponent) := ⟨one_le_conjExponent p⟩
-  have hsup := map_sup_of_map_abs J hJ
+  have : Fact (1 ≤ p.conjExponent) := ⟨ENNReal.one_le_conjExponent p⟩
+  have hsup := J.map_sup_of_map_abs hJ
   have hmono : Monotone J := fun a b hab ↦ by
     rw [← sup_eq_right.2 hab, hsup]
     exact le_sup_left
@@ -188,8 +164,8 @@ theorem continuousMap_latticePower {p : ℝ≥0∞} (hp : 1 ≤ p) (J : C(S, ℝ
   · /- For a finite net `T` of the coefficient ball, the pointwise norming coefficients show
     `g ≤ s + δ • Z` for the finite supremum `s` of the combinations indexed by `T` and
     `Z = ∑ i, |f i|`. Apply `J` and let `δ` tend to zero. -/
-    refine le_of_forall_pos_le_add_smul (z := J (∑ i, |f i|)) fun δ hδ ↦ ?_
-    obtain ⟨T, hTne, hTB, hT⟩ := exists_finset_forall_abs_sub_le (ι := ι) p.conjExponent hδ
+    refine le_of_forall_pos_le_add_smul (𝕜 := ℝ) (z := J (∑ i, |f i|)) fun δ hδ ↦ ?_
+    obtain ⟨T, hTne, hTB, hT⟩ := PiLp.exists_finset_forall_abs_sub_le (ι := ι) p.conjExponent hδ
     let s : C(S, ℝ) := T.sup' hTne fun c ↦ ∑ i, c i • f i
     have hJs : J s ≤ u := by
       rw [Finset.apply_sup'_eq_sup'_comp hTne J hsup]
@@ -205,7 +181,7 @@ theorem continuousMap_latticePower {p : ℝ≥0∞} (hp : 1 ≤ p) (J : C(S, ℝ
       calc g t = ∑ i, y i * f i t := by rw [hg t, ← hyt]; simp_rw [mul_comm (f _ t)]
         _ ≤ ∑ i, c i * f i t + δ * ∑ i, |f i t| := by
           simpa [abs_mul] using
-            sum_smul_le_sum_smul_add_smul_sum_abs Finset.univ (fun i _ ↦ hbc i) fun i ↦ f i t
+            Finset.univ.sum_smul_le_sum_smul_add_smul_sum_abs (fun i _ ↦ hbc i) fun i ↦ f i t
         _ ≤ s t + δ * ∑ i, |f i t| := by gcongr
         _ = (s + δ • ∑ i, |f i|) t := by simp
     calc J g ≤ J (s + δ • ∑ i, |f i|) := hmono hgs

@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Normed.Lp.PiLp
 public import Mathlib.Analysis.Normed.Operator.Basic
 import Mathlib.Analysis.Normed.Group.Indicator
 import Mathlib.Topology.UniformSpace.UniformConvergenceTopology
+import Mathlib.Topology.MetricSpace.ProperSpace.Real
 import TauCeti.Algebra.BigOperators.Finset.WeightedCauchySchwarz
 import TauCeti.Analysis.MeanInequalities
 import TauCeti.Topology.UniformSpace.Pi
@@ -36,8 +37,9 @@ coordinate of positive norm has positive `Lᵖ` norm for every `p`
 (`PiLp.norm_toLp_mul_div_rpow`).
 
 For `p ≥ 1`, the `Lᵖ` distance dominates the sup distance, and the `Lᵖ` norm the sup norm
-(`PiLp.norm_ofLp_le`). In the other direction, the `L²`
-distance is at most the square root of the number of coordinates times the sup distance.
+(`PiLp.norm_ofLp_le`); hence the closed unit ball of the real space `ℓᵖ(ι)` has finite nets for
+the coordinatewise distance (`PiLp.exists_finset_forall_abs_sub_le`). In the other direction,
+the `L²` distance is at most the square root of the number of coordinates times the sup distance.
 These estimates give inclusions between balls in the two metrics. The corresponding
 Cauchy–Schwarz estimate bounds the sum of coordinate norms by `√(card ι)` times the `L²` norm;
 conversely, for `p ≥ 1` the `Lᵖ` norm is at most the sum of coordinate norms
@@ -641,6 +643,26 @@ theorem norm_coordIndicator_le [Fintype ι'] [SeminormedAddGroup α] (s : Set α
   PiLp.norm_mono fun i ↦ norm_indicator_le_norm_self (f := id) (s := s) (a := g i)
 
 end coordIndicator
+
+/-- For `1 ≤ q`, the closed unit ball of the real space `ℓ^q(ι)` has, for every `δ > 0`, a finite
+nonempty net inside the ball for the coordinatewise distance `δ`. -/
+theorem exists_finset_forall_abs_sub_le (q : ℝ≥0∞) [Fact (1 ≤ q)] {δ : ℝ}
+    (hδ : 0 < δ) : ∃ T : Finset (ι → ℝ), T.Nonempty ∧ (∀ c ∈ T, ‖WithLp.toLp q c‖ ≤ 1) ∧
+      ∀ b : ι → ℝ, ‖WithLp.toLp q b‖ ≤ 1 → ∃ c ∈ T, ∀ i, |b i - c i| ≤ δ := by
+  set B : Set (ι → ℝ) := {b | ‖WithLp.toLp q b‖ ≤ 1}
+  have hB : B ⊆ Metric.closedBall 0 1 := fun b hb ↦ by
+    simpa [B] using (PiLp.norm_ofLp_le (WithLp.toLp q b)).trans hb
+  obtain ⟨t, htB, htfin, hcover⟩ := Metric.finite_approx_of_totallyBounded
+    ((isCompact_closedBall _ _).totallyBounded.subset hB) δ hδ
+  have hcover' (b : ι → ℝ) (hb : b ∈ B) : ∃ c ∈ t, ∀ i, |b i - c i| ≤ δ := by
+    obtain ⟨c, hc, hbc⟩ := Set.mem_iUnion₂.1 (hcover hb)
+    refine ⟨c, hc, fun i ↦ ?_⟩
+    rw [Metric.mem_ball, dist_eq_norm] at hbc
+    simpa [Real.norm_eq_abs] using ((norm_le_pi_norm (b - c) i).trans hbc.le)
+  obtain ⟨c₀, hc₀, -⟩ := hcover' 0 (by simp [B])
+  exact ⟨htfin.toFinset, ⟨c₀, htfin.mem_toFinset.2 hc₀⟩,
+    fun c hc ↦ htB (htfin.mem_toFinset.1 hc),
+    fun b hb ↦ (hcover' b hb).imp fun c hc ↦ ⟨htfin.mem_toFinset.2 hc.1, hc.2⟩⟩
 
 end PiLp
 

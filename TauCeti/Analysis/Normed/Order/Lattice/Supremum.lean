@@ -11,7 +11,6 @@ public import Mathlib.Algebra.Order.Module.Defs
 public import Mathlib.Order.Bounds.Defs
 public import Mathlib.Data.Finset.Lattice.Fold
 import Mathlib.Analysis.SpecificLimits.Basic
-import Mathlib.Topology.Algebra.Module.Basic
 import Mathlib.Topology.Order.OrderClosed
 
 /-!
@@ -21,12 +20,11 @@ A set `S` in a real Banach lattice has a least upper bound as soon as, for every
 finite nonempty subset `F ⊆ S` dominates `S` up to `δ • z` for one fixed vector `z`
 (`TauCeti.exists_isLUB_of_forall_exists_finset_le_add_smul`). The suprema of finite subsets for
 `δ = 1 / (n + 1)` then form a Cauchy sequence, whose limit is the least upper bound because the
-order is closed. The archimedean form of closedness used here is
-`TauCeti.le_of_forall_pos_le_add_smul`: `a ≤ u + δ • z` for every `δ > 0` forces `a ≤ u`.
+order is closed.
 
-This produces the lattice expressions `(∑ i, |xᵢ| ^ p) ^ (1 / p)` of finitely many vectors as
-suprema of their combinations with coefficients in a compact ball, which finite nets of
-coefficients approximate in this sense.
+This produces the lattice `ℓᵖ` sums of finitely many vectors (for `1 ≤ p < ∞` the expressions
+`(∑ i, |xᵢ| ^ p) ^ (1 / p)`) as suprema of their combinations with coefficients in a compact ball,
+which finite nets of coefficients approximate in this sense.
 
 ## References
 
@@ -40,19 +38,10 @@ open Filter Topology
 
 namespace TauCeti
 
-/-- In an ordered topological module, `a ≤ u + δ • z` for every `δ > 0` forces `a ≤ u`. -/
-theorem le_of_forall_pos_le_add_smul {E : Type*} [AddCommGroup E] [Module ℝ E]
-    [TopologicalSpace E] [ContinuousAdd E] [ContinuousSMul ℝ E] [Preorder E]
-    [ClosedIciTopology E] {a u z : E} (h : ∀ δ : ℝ, 0 < δ → a ≤ u + δ • z) : a ≤ u := by
-  have hlim : Tendsto (fun δ : ℝ ↦ u + δ • z) (𝓝[>] 0) (𝓝 u) := by
-    have hcont : Continuous fun δ : ℝ ↦ u + δ • z := by fun_prop
-    simpa using (hcont.tendsto 0).mono_left nhdsWithin_le_nhds
-  exact ge_of_tendsto hlim (eventually_nhdsWithin_of_forall fun δ hδ ↦ h δ hδ)
-
 variable {E : Type*} [NormedAddCommGroup E] [Lattice E] [IsOrderedAddMonoid E] [HasSolidNorm E]
   [NormedSpace ℝ E] [IsOrderedModule ℝ E]
 
-/-- In a real Banach lattice, a set that finite subsets dominate up to arbitrarily small
+/-- In a real Banach lattice, a set that nonempty finite subsets dominate up to arbitrarily small
 multiples `δ • z` of one vector has a least upper bound. -/
 theorem exists_isLUB_of_forall_exists_finset_le_add_smul [CompleteSpace E] {S : Set E} (z : E)
     (hS : ∀ δ : ℝ, 0 < δ → ∃ F : Finset E, F.Nonempty ∧ (F : Set E) ⊆ S ∧
