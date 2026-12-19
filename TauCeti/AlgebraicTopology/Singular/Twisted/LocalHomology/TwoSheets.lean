@@ -142,9 +142,9 @@ theorem twistedLocalHomologyMap_eq_add_of_preimage_subset_pair (hπ : IsLocalHom
   set ε' := ((pullback π.hom).obj L).twistedLocalHomologyIsoOfIsOpenEmbedding
     (j := incl U') hU'.isOpenEmbedding_subtypeVal ⟨x', hx'U'⟩ k
   set r := ((pullback π.hom).obj L).twistedHomologyComplRestriction
-    (singleton_subset_iff.2 (mem_insert x {x'}) : ({x} : Set M) ⊆ {x, x'}) k
+    (singleton_subset_iff.2 (mem_insert x {x'}) : ({x} : Set M) ⊆ {x, x'}) k with hr
   set r' := ((pullback π.hom).obj L).twistedHomologyComplRestriction
-    (subset_insert x {x'} : ({x'} : Set M) ⊆ {x, x'}) k
+    (subset_insert x {x'} : ({x'} : Set M) ⊆ {x, x'}) k with hr'
   -- Every class along `{x, x'}` is the sum of a class supported near `x` and one supported near
   -- `x'`, by the Mayer–Vietoris sequence of the two points.
   have hsplit : 𝟙 _ = r ≫ ε.inv ≫ J + r' ≫ ε'.inv ≫ J' := by
@@ -152,22 +152,18 @@ theorem twistedLocalHomologyMap_eq_add_of_preimage_subset_pair (hπ : IsLocalHom
         ((pullback π.hom).obj L) (k + 1)) :=
       (singleton_inter_eq_empty.2 fun h : x ∈ ({x'} : Set M) ↦ hxx' h).symm ▸
         isZero_twistedHomology_ofSubset_compl_empty _ _
-    refine twistedLocalHomology_hom_ext_of_union _ isClosed_singleton isClosed_singleton hzero
-      ?_ ?_
-    -- The extensionality lemma is stated along `{x} ∪ {x'}`, which is `{x, x'}` only up to
-    -- unfolding, so the rewrites are `erw`; what is left is `r` (respectively `r'`) by definition.
-    · erw [Category.id_comp, Preadditive.add_comp, Category.assoc, Category.assoc,
-        Category.assoc, Category.assoc, hJx, hJ'x, Iso.inv_hom_id, comp_zero, add_zero,
-        Category.comp_id]
-      rfl
-    · erw [Category.id_comp, Preadditive.add_comp, Category.assoc, Category.assoc,
-        Category.assoc, Category.assoc, hJx', hJ'x', Iso.inv_hom_id, comp_zero, zero_add,
-        Category.comp_id]
-      rfl
-  refine ((Category.id_comp _).symm.trans (hsplit =≫ _)).trans ?_
-  -- As above, the composites are formed along `{x, x'}` and along `{x} ∪ {x'}`, so `erw`.
-  erw [Preadditive.add_comp, Category.assoc, Category.assoc, Category.assoc, Category.assoc, hJπ,
-    hJ'π, Iso.inv_hom_id_assoc, Iso.inv_hom_id_assoc, twistedHomologyComplRestriction_refl,
+    refine twistedLocalHomology_hom_ext_of_eq_union _ isClosed_singleton isClosed_singleton
+      (insert_eq x {x'}) (singleton_subset_iff.2 (mem_insert x {x'})) (subset_insert x {x'})
+      hzero ?_ ?_
+    · rw [← hr]
+      simp only [Category.id_comp, Preadditive.add_comp, Category.assoc, hJx, hJ'x,
+        Iso.inv_hom_id, Category.comp_id, comp_zero, add_zero]
+    · rw [← hr']
+      simp only [Category.id_comp, Preadditive.add_comp, Category.assoc, hJx', hJ'x',
+        Iso.inv_hom_id, Category.comp_id, comp_zero, zero_add]
+  rw [← Category.id_comp (L.twistedLocalHomologyMap π hfib k), hsplit, Preadditive.add_comp,
+    Category.assoc, Category.assoc, hJπ, Category.assoc, Category.assoc, hJ'π,
+    Iso.inv_hom_id_assoc, Iso.inv_hom_id_assoc, twistedHomologyComplRestriction_refl,
     Category.comp_id]
 
 end TauCeti.LocalCoefficientSystem
