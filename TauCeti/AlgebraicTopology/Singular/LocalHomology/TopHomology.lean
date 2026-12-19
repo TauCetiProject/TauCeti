@@ -77,6 +77,10 @@ coefficient theorem needs for the vanishing of the cohomology of `M` above its d
 * `TauCeti.isIso_localHomologySystemCone_π_app` and
   `TauCeti.singularHomologyIsoOfSimplyConnectedSpace`: for compact simply connected `M`,
   `Hₙ(M) ≅ Hₙ(M, M ∖ {x}) ≅ N`.
+* `TauCeti.singularHomologyTopAddEquivOfBijective` identifies `Hₙ(M; ℤ)` with `ℤ` via the
+  chart at `z` whenever restriction to local homology at `z` is bijective.
+  `TauCeti.singularHomologyTopAddEquivOfSimplyConnectedSpace` gives this integer coordinate
+  for every compact simply connected `M`.
 * `TauCeti.exists_finset_hom_ext_localHomologySystemCone`: for compact `M`, restrictions to
   finitely many points detect the top homology.
 * `TauCeti.projective_localHomology_univ` and `TauCeti.projective_singularHomology_of_compactSpace`:

@@ -389,14 +389,15 @@ def localHomologySingletonLinearEquiv [T1Space M] {E : Type w} [NormedAddCommGro
   ((hn ▸ singularHomologyComplSingletonFinrankIso N (chartAt E x) (mem_chart_source E x) :
     localHomology N ({x} : Set M) n ≅ N).toLinearEquiv).trans eN
 
-/-- The chart at `z` gives an integer coordinate on the local homology of a manifold of
-dimension `d`. We transport the chart to a real coordinate space in the universe of `M` to
-apply `TauCeti.localHomologySingletonLinearEquiv` with lifted integral coefficients. -/
+/-- On a manifold of dimension `d`, the chart at `z` identifies the local homology
+`H_d(M, M ∖ {z}; ℤ)` with `ℤ` and fixes the sign of the integer coordinate. -/
 def localHomologySingletonIntAddEquiv [T1Space M] {E : Type*} [NormedAddCommGroup E]
     [NormedSpace ℝ E] [FiniteDimensional ℝ E] [ChartedSpace E M] {d : ℕ}
     (hd : Module.finrank ℝ E = d) (z : M) :
     (localHomology (ModuleCat.of (ULift.{w} ℤ) (ULift.{w} ℤ)) {z} d :
       ModuleCat.{w} (ULift.{w} ℤ)) ≃+ ℤ :=
+  -- Transport the chart to the universe of M to apply localHomologySingletonLinearEquiv
+  -- with lifted integral coefficients.
   let F := ULift.{w} (Fin d) → ℝ
   letI : ChartedSpace F M := ChartedSpace.ofFinrankEq (𝕜 := ℝ) (E := E) M (by simp [F, hd])
   (localHomologySingletonLinearEquiv (ModuleCat.of (ULift.{w} ℤ) (ULift.{w} ℤ))

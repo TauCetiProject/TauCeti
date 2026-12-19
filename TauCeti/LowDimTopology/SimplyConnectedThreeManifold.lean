@@ -14,11 +14,17 @@ import TauCeti.Topology.Instances.Shrink
 /-!
 # The first homotopy groups of a closed simply connected three-manifold
 
-For a closed simply connected topological three-manifold, Poincaré duality gives
-`H₂(M; ℤ) = 0`. The degree-two Hurewicz comparison
-`TauCeti.subsingleton_homotopyGroup_of_isZero_singularHomologyFunctor_ulift_of_le` then gives
-2-connectedness. In degree three the integer coordinate of a based class is determined by
-its Hurewicz image in top homology and the chart at a fixed reference point.
+A closed simply connected topological three-manifold `M` is 2-connected and has infinite
+cyclic third homotopy group. Poincaré duality gives `H₂(M; ℤ) = 0`, so the Hurewicz theorem
+applies first in degree two and then in degree three.
+
+## Main results
+
+* `TauCeti.subsingleton_homotopyGroup_threeManifold_of_lt` gives trivial homotopy groups
+  in degrees below three at every basepoint `x`. In particular, `π₂(M, x) = 0`.
+* `TauCeti.homotopyGroupThreeManifoldAddEquiv` gives `π₃(M, x) ≃+ ℤ` by taking the
+  Hurewicz image in top homology and reading its integer coordinate in the chart at a
+  fixed reference point `z`.
 
 ## References
 
