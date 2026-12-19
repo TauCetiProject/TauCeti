@@ -213,7 +213,7 @@ theorem sectionIndex_eq_localIndex_symm_comp_fiberCoord [FiniteDimensional ℝ F
     HomologicalOrientation.ofSimplyConnectedSpace_apply_self _ _
   -- The fibre coordinate is `L` applied to its reading in `F'`, and `L` has local index `1` at the
   -- origin, since it carries the local orientation selected by `ω` to that selected by `L ω`.
-  let Lc : C(F', F) := ⟨L, L.continuous⟩
+  let Lc : C(F', F) := ContinuousMap.ofClass (L : F' →L[ℝ] F)
   have hLg : Lc.comp ((⟨L.symm, L.symm.continuous⟩ : C(F, F')).comp (fiberCoord hs e hUe)) =
       fiberCoord hs e hUe :=
     ContinuousMap.ext fun x ↦ L.apply_symm_apply _
@@ -222,7 +222,6 @@ theorem sectionIndex_eq_localIndex_symm_comp_fiberCoord [FiniteDimensional ℝ F
     rw [oF'.localIndex_eq_iff_of_preimage_subset oF hF Lc (map_zero L) hL0, one_smul, hoF', hoF,
       Orientation.localOrientation_map L ω hF' hF, LocalOrientation.coe_map,
       L.singularHomologyMap_complZeroPairIso_hom_eq_localHomologyMap]
-    rfl
   have hg0 : ((⟨L.symm, L.symm.continuous⟩ : C(F, F')).comp (fiberCoord hs e hUe)) ⟨z, hz⟩ = 0 := by
     simp only [ContinuousMap.comp_apply, ContinuousMap.coe_mk]
     rw [(fiberCoord_eq_zero_iff hs e hUe _).2 hsz, map_zero]

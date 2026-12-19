@@ -286,8 +286,8 @@ theorem sectionIndex_eq_analyticOrderNatAt_of_eventually_eq_apply_mul {F : Type}
   exact HomologicalOrientation.localIndex_comap_eq_analyticOrderNatAt_of_eventually_eq_mul oℂ hj
     IsOpenEmbedding.id (φ := f)
     (.of_forall fun x ↦ (hfφ x.val (hUφ x.property)).trans (by
-      simp only [ContinuousMap.comp_apply, ContinuousMap.coe_mk, fiberCoord_apply hs' e' hUe x]
-      rfl))
+      simp only [ContinuousMap.comp_apply, ContinuousMap.coe_mk, fiberCoord_apply hs' e' hUe x,
+        id_eq]))
     hv hv₀ hσ hσ₀ hfac'
 
 /-- **The local index of a section at a zero which is holomorphic up to a nonvanishing factor.**

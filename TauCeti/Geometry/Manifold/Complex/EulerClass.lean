@@ -140,11 +140,21 @@ open scoped TauCeti.ComplexManifold
 variable (M) in
 /-- The canonical orientation of the tangent bundle of the Riemann surface `M`, as a real plane
 bundle, indexed by `Fin 2`. -/
-abbrev riemannSurfaceTangentOrientation :
+def riemannSurfaceTangentOrientation :
     VectorBundleOrientation ℂ (TangentSpace 𝓘(ℝ, ℂ) : M → Type) (Fin (1 + 1)) :=
   ((complexManifoldOrientation ℂ M).reindex
     (finCongr ((finrank_real_of_complex ℂ).symm.trans Complex.finrank_real_complex))
     ).toVectorBundleOrientation
+
+variable (M) in
+/-- The canonical orientation of the tangent bundle of a Riemann surface is the canonical
+orientation of the complex manifold `M`, reindexed by `Fin 2`. -/
+theorem riemannSurfaceTangentOrientation_def :
+    riemannSurfaceTangentOrientation M =
+      ((complexManifoldOrientation ℂ M).reindex
+        (finCongr ((finrank_real_of_complex ℂ).symm.trans Complex.finrank_real_complex))
+        ).toVectorBundleOrientation :=
+  (rfl)
 
 /-- The tangent trivialization at `z` reads the canonical orientation of `M` at `z` as the
 standard orientation of `ℂ`. -/
@@ -165,7 +175,8 @@ theorem mapOrientation_trivializationAt_riemannSurfaceTangentOrientation_self (z
   -- Transporting along the identity of the tangent space at `z`, read as `ℂ`, does nothing.
   refine congr($(Orientation.map_refl (R := ℝ) (M := TangentSpace 𝓘(ℝ, ℂ) z) (Fin (1 + 1)))
     (riemannSurfaceTangentOrientation M z)).trans ?_
-  rw [Equiv.refl_apply, Manifold.Orientation.toVectorBundleOrientation_apply,
+  rw [Equiv.refl_apply, riemannSurfaceTangentOrientation_def,
+    Manifold.Orientation.toVectorBundleOrientation_apply,
     orientationAt_reindex_complexManifoldOrientation_complex]
 
 variable [T2Space M] [CompactSpace M]
@@ -180,7 +191,7 @@ theorem evalFundamentalClass_eulerClass_riemannSurfaceTangentOrientation :
       ((riemannSurfaceTangentOrientation M).eulerClass Complex.finrank_real_complex)).down =
       eulerChar M := by
   have : IsManifold 𝓘(ℝ, ℂ) ∞ M := IsManifold.restrictScalars_of_ne_zero ∞ one_ne_zero ‹_›
-  rw [complexHomologicalOrientation_def]
+  rw [complexHomologicalOrientation_def, riemannSurfaceTangentOrientation_def]
   exact Manifold.Orientation.evalFundamentalClass_eulerClass_eq_eulerChar
     Complex.finrank_real_complex _
 

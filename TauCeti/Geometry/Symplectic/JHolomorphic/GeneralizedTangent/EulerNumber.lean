@@ -70,10 +70,11 @@ local indices of `du (s)` are
   (`TauCeti.sectionIndex_generalizedTangentSection_eq_criticalPointOrder`): its coordinate is
   `(y - a) ^ k` times a nonvanishing function.
 
-Summing the local indices (`TauCeti.VectorBundleOrientation.`
-`evalFundamentalClass_eulerClass_eq_sum_sectionIndex`), the indices of `s` add up to
-`e(TS)[S] = χ(S)` (`TauCeti.evalFundamentalClass_eulerClass_riemannSurfaceTangentOrientation`) and
-the orders to `Z(du)`.
+Summing the local indices
+(`TauCeti.VectorBundleOrientation.evalFundamentalClass_eulerClass_eq_sum_sectionIndex`), the
+indices of `s` add up to `e(TS)[S] = χ(S)`
+(`TauCeti.evalFundamentalClass_eulerClass_riemannSurfaceTangentOrientation`) and the orders to
+`Z(du)`.
 
 ## Main definitions
 
@@ -522,7 +523,8 @@ theorem eventually_trivialization_generalizedTangentSection_snd_eq (hr : 0 < r)
   let := subbundleTopology E (F' := Fin 2 → ℝ) (generalizedTangentSubbundle I u)
   set φ := chartAt ℂ x₀
   -- The extended chart of the Riemann surface is its chart.
-  have hext (x : S) : extChartAt 𝓘(ℝ, ℂ) x₀ x = φ x := rfl
+  have hext (x : S) : extChartAt 𝓘(ℝ, ℂ) x₀ x = φ x := by
+    rw [extChartAt_coe, modelWithCornersSelf_coe, Function.id_comp]
   filter_upwards [φ.open_target.mem_nhds (φ.map_source (mem_chart_source ℂ x₀)),
     ball_mem_nhds (φ x₀) hr] with y hyφ hyr
   have hx : φ.symm y ∈ (extChartAt 𝓘(ℝ, ℂ) x₀).source ∩
@@ -607,8 +609,9 @@ pseudoholomorphic curve `u : S → N` on a compact connected Riemann surface, th
 generalized tangent bundle `T_u`, a real plane bundle with the complex orientation given by `J`,
 evaluated on the fundamental class of `S`, is the Euler characteristic of `S` plus the total order
 `Z(du)` of the critical points of `u`: `e(T_u)[S] = χ(S) + Z(du)`. Since the first Chern class of
-a complex line bundle is the Euler class of its complex orientation (`TauCeti.lineFirstChernClass`),
-this is the first Chern number `c₁(T_u)[S]`. -/
+a complex line bundle is the Euler class of its complex orientation, this is informally the first
+Chern number `c₁(T_u)[S]`; here `T_u` is only a real plane bundle with the complex orientation, and
+`TauCeti.lineFirstChernClass`, which needs a complex vector bundle, is not applied to it. -/
 theorem evalFundamentalClass_eulerClass_generalizedTangentOrientation :
     letI := subbundleTopology E (F' := Fin 2 → ℝ) (generalizedTangentSubbundle I u)
     letI := (hasLocalContMDiffSubbundleFrames_generalizedTangentSpace u hJu hne).fiberBundle
