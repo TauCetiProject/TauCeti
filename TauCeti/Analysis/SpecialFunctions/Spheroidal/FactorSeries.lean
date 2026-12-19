@@ -1,0 +1,374 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Analysis.Analytic.Basic
+public import Mathlib.Analysis.Analytic.OfScalars
+public import Mathlib.Analysis.Calculus.Deriv.Basic
+public import Mathlib.Analysis.Complex.Basic
+import TauCeti.Analysis.Analytic.OfScalars
+import TauCeti.Analysis.Complex.CauchyIntegralPolydisc
+import TauCeti.Analysis.Normed.Group.Basic
+
+/-!
+# The power series solutions of the spheroidal factor equation
+
+The substitution `w = (1 - z²) ^ (m / 2) g` in the spheroidal wave equation of order `m`, with
+eigenvalue parameter `λ` and `γ² = c2`, gives the factor equation
+
+`(1 - z²) g'' - 2 (m + 1) z g' + (λ - m (m + 1) + γ² (1 - z²)) g = 0`.
+
+Its solutions analytic at `0` are the power series `∑ g_k z ^ k` with
+`(k + 1) (k + 2) g_{k+2} = ((m + k) (m + k + 1) - γ² - λ) g_k + γ² g_{k-2}`. This file defines the
+even solution with `g₀ = 1`, `g₁ = 0` (parity `j = 0`) and the odd one with `g₀ = 0`, `g₁ = 1`
+(parity `j = 1`). For `j ≥ 2` all the coefficients are zero, and the results below hold trivially.
+
+The coefficients grow at most polynomially: for a natural number `K ≥ m` with
+`‖λ‖ + 2 ‖γ²‖ ≤ K` one has `‖g_k‖ ≤ choose (k + K) K`. This bound is uniform on bounded sets of
+parameters, so the series converges on the unit disc and is analytic there jointly in
+`(λ, γ², z)`.
+
+## Main definitions
+
+* `TauCeti.factorCoeff`: the coefficients `g_k`.
+* `TauCeti.factorSeries`: the sum of the power series.
+
+## Main results
+
+* `TauCeti.factorCoeff_add_two`: the recurrence, for every `k`.
+* `TauCeti.norm_factorCoeff_le`: the bound of the coefficients.
+* `TauCeti.hasFPowerSeriesOnBall_factorSeries`: the power series converges on the unit disc.
+* `TauCeti.analyticOnNhd_factorSeries`: joint analyticity in `(λ, γ², z)`.
+* `TauCeti.factorSeries_ode`: the factor equation on the unit disc.
+* `TauCeti.factorSeries_neg`: the series of parity `j` is even for `j = 0` and odd for `j = 1`.
+* `TauCeti.factorSeries_spec`: convergence, joint analyticity, the equation and the initial values
+  together.
+
+## References
+
+* NIST Digital Library of Mathematical Functions, <https://dlmf.nist.gov/>, §30.3, (30.3.6), and
+  §30.4, (30.4.5).
+-/
+
+public section
+
+open Metric Set
+
+namespace TauCeti
+
+/-! ### The coefficients -/
+
+/-- The coefficients `g_k` of the power series solution `∑ g_k z ^ k` of the spheroidal factor
+equation `(1 - z²) g'' - 2 (m + 1) z g' + (λ - m (m + 1) + γ² (1 - z²)) g = 0`, with `lam = λ` and
+`c2 = γ²`:
+`(k + 1) (k + 2) g_{k+2} = ((m + k) (m + k + 1) - γ² - λ) g_k + γ² g_{k-2}`, with `g_{-2} = 0` and
+`g_{-1} = 0`. The initial values are `g₀ = 1`, `g₁ = 0` for `j = 0`, the even solution, and
+`g₀ = 0`, `g₁ = 1` for `j = 1`, the odd one. For `j ≥ 2` all coefficients are `0`. -/
+noncomputable def factorCoeff (m : ℕ) (lam c2 : ℂ) (j : ℕ) : ℕ → ℂ
+  | 0 => if j = 0 then 1 else 0
+  | 1 => if j = 1 then 1 else 0
+  | 2 => ((m : ℂ) * ((m : ℂ) + 1) - c2 - lam) * factorCoeff m lam c2 j 0 / 2
+  | 3 => (((m : ℂ) + 1) * ((m : ℂ) + 2) - c2 - lam) * factorCoeff m lam c2 j 1 / 6
+  | k + 4 => ((((m : ℂ) + k + 2) * ((m : ℂ) + k + 3) - c2 - lam) * factorCoeff m lam c2 j (k + 2) +
+      c2 * factorCoeff m lam c2 j k) / (((k : ℂ) + 3) * ((k : ℂ) + 4))
+
+variable (m : ℕ) (lam c2 : ℂ) (j : ℕ)
+
+/-- The coefficient of index `0` is `1` for the even solution and `0` otherwise. -/
+@[simp]
+theorem factorCoeff_zero : factorCoeff m lam c2 j 0 = if j = 0 then 1 else 0 := by
+  rw [factorCoeff]
+
+/-- The coefficient of index `1` is `1` for the odd solution and `0` otherwise. -/
+@[simp]
+theorem factorCoeff_one : factorCoeff m lam c2 j 1 = if j = 1 then 1 else 0 := by
+  rw [factorCoeff]
+
+/-- **The recurrence of the coefficients**, with the term `γ² g_{k-2}` absent for `k < 2`. -/
+theorem factorCoeff_add_two (k : ℕ) :
+    ((k : ℂ) + 1) * (k + 2) * factorCoeff m lam c2 j (k + 2) =
+      (((m : ℂ) + k) * (m + k + 1) - c2 - lam) * factorCoeff m lam c2 j k +
+        if 2 ≤ k then c2 * factorCoeff m lam c2 j (k - 2) else 0 := by
+  match k with
+  | 0 =>
+    have h : factorCoeff m lam c2 j (0 + 2) =
+        ((m : ℂ) * (m + 1) - c2 - lam) * factorCoeff m lam c2 j 0 / 2 := rfl
+    rw [h, ite_eq_right (by lia)]
+    push_cast
+    ring
+  | 1 =>
+    have h : factorCoeff m lam c2 j (1 + 2) =
+        (((m : ℂ) + 1) * (m + 2) - c2 - lam) * factorCoeff m lam c2 j 1 / 6 := rfl
+    rw [h, ite_eq_right (by lia)]
+    push_cast
+    ring
+  | k + 2 =>
+    have h3 : (k : ℂ) + 3 ≠ 0 := by exact_mod_cast (k + 2).succ_ne_zero
+    have h4 : (k : ℂ) + 4 ≠ 0 := by exact_mod_cast (k + 3).succ_ne_zero
+    rw [factorCoeff, ite_eq_left (by lia), Nat.add_sub_cancel]
+    push_cast
+    field_simp
+    ring
+
+/-- The first even step of the recurrence: `2 g₂ = (m (m + 1) - γ² - λ) g₀`. -/
+theorem factorCoeff_two :
+    factorCoeff m lam c2 0 2 = ((m : ℂ) * (m + 1) - c2 - lam) / 2 := by
+  simp [factorCoeff]
+
+/-- The first odd step of the recurrence: `6 g₃ = ((m + 1) (m + 2) - γ² - λ) g₁`. -/
+theorem factorCoeff_three :
+    factorCoeff m lam c2 1 3 = (((m : ℂ) + 1) * (m + 2) - c2 - lam) / 6 := by
+  simp [factorCoeff]
+
+variable {m lam c2 j} in
+/-- The coefficients of the wrong parity vanish. -/
+theorem factorCoeff_eq_zero_of_odd_add {k : ℕ} (hk : Odd (k + j)) :
+    factorCoeff m lam c2 j k = 0 := by
+  induction k using Nat.strong_induction_on with
+  | _ k ih =>
+    match k with
+    | 0 => rw [factorCoeff_zero, ite_eq_right (by rintro rfl; simp at hk)]
+    | 1 => rw [factorCoeff_one, ite_eq_right (by rintro rfl; exact absurd hk (by decide))]
+    | k + 2 =>
+      have h := factorCoeff_add_two m lam c2 j k
+      have hk' : Odd (k + j) := by grind
+      rw [ih k (by lia) hk', mul_zero, zero_add, ite_eq_right_iff.2 fun h2 ↦ ?_] at h
+      · refine (mul_eq_zero.1 h).resolve_left (mul_ne_zero ?_ ?_)
+        · exact_mod_cast k.succ_ne_zero
+        · exact_mod_cast (k + 1).succ_ne_zero
+      · rw [ih (k - 2) (by lia) (by grind), mul_zero]
+
+/-- The recurrence of the binomial coefficients `choose (i + K) K` in `i`. -/
+private theorem add_one_mul_choose_add (K i : ℕ) :
+    ((i : ℝ) + 1) * ((i + 1 + K).choose K : ℝ) = (i + 1 + K) * ((i + K).choose K : ℝ) := by
+  have h := Nat.add_one_mul_choose_eq (i + K) i
+  rw [Nat.choose_symm_add, add_right_comm, Nat.choose_symm_add] at h
+  have h' := congrArg (Nat.cast (R := ℝ)) h
+  push_cast at h'
+  linarith
+
+/-- The norm of the right side of the recurrence, when `g_k` and `g_{k-2}` are bounded by `B`. -/
+private theorem norm_recurrence_le {k : ℕ} {B : ℝ} (hk : ‖factorCoeff m lam c2 j k‖ ≤ B)
+    (hk2 : 2 ≤ k → ‖factorCoeff m lam c2 j (k - 2)‖ ≤ B) :
+    ((k : ℝ) + 1) * (k + 2) * ‖factorCoeff m lam c2 j (k + 2)‖ ≤
+      (((m : ℝ) + k) * (m + k + 1) + (‖lam‖ + 2 * ‖c2‖)) * B := by
+  have hB : 0 ≤ B := (norm_nonneg _).trans hk
+  have hleft : ‖((k : ℂ) + 1) * (k + 2)‖ = ((k : ℝ) + 1) * (k + 2) := by
+    exact_mod_cast Complex.norm_natCast ((k + 1) * (k + 2))
+  have hcoef : ‖((m : ℂ) + k) * (m + k + 1)‖ = ((m : ℝ) + k) * (m + k + 1) := by
+    exact_mod_cast Complex.norm_natCast ((m + k) * (m + k + 1))
+  have hold : ‖if 2 ≤ k then c2 * factorCoeff m lam c2 j (k - 2) else 0‖ ≤ ‖c2‖ * B := by
+    split
+    · rename_i h
+      rw [norm_mul]
+      exact mul_le_mul_of_nonneg_left (hk2 h) (norm_nonneg _)
+    · rw [norm_zero]
+      positivity
+  rw [← hleft, ← norm_mul, factorCoeff_add_two]
+  calc _ ≤ (((m : ℝ) + k) * (m + k + 1) + ‖c2‖ + ‖lam‖) * B + ‖c2‖ * B := by
+        refine (norm_add_le _ _).trans (add_le_add ?_ hold)
+        rw [norm_mul]
+        refine mul_le_mul ?_ hk (norm_nonneg _) (by positivity)
+        rw [← hcoef]
+        exact (norm_sub_le _ _).trans (add_le_add_left (norm_sub_le _ _) _)
+    _ = _ := by ring
+
+variable {m lam c2} in
+/-- **The coefficients grow at most polynomially.** If `K ≥ m` is a natural number with
+`‖λ‖ + 2 ‖γ²‖ ≤ K`, then `‖g_k‖ ≤ choose (k + K) K` for all `k`. -/
+theorem norm_factorCoeff_le {K : ℕ} (hm : m ≤ K) (hK : ‖lam‖ + 2 * ‖c2‖ ≤ K) (k : ℕ) :
+    ‖factorCoeff m lam c2 j k‖ ≤ ((k + K).choose K : ℝ) := by
+  induction k using Nat.strong_induction_on with
+  | _ k ih =>
+    match k with
+    | 0 => rw [factorCoeff_zero]; split <;> simp
+    | 1 =>
+      have h1 : (1 : ℝ) ≤ ((1 + K).choose K : ℝ) :=
+        Nat.one_le_cast.2 (Nat.choose_pos (Nat.le_add_left K 1))
+      rw [factorCoeff_one]
+      split
+      · rwa [norm_one]
+      · rw [norm_zero]
+        exact zero_le_one.trans h1
+    | k + 2 =>
+      have hmK : (m : ℝ) ≤ K := by exact_mod_cast hm
+      refine le_of_mul_le_mul_left ((norm_recurrence_le m lam c2 j (ih k (by lia)) fun _ ↦
+        (ih (k - 2) (by lia)).trans ?_).trans ?_) (by positivity : (0 : ℝ) < (k + 1) * (k + 2))
+      · exact_mod_cast Nat.choose_le_choose K (by lia)
+      calc _ ≤ ((k + 1 + K) * (k + 2 + K)) * ((k + K).choose K : ℝ) := by
+            gcongr
+            nlinarith [mul_le_mul hmK hmK m.cast_nonneg K.cast_nonneg,
+              mul_le_mul_of_nonneg_left hmK (k.cast_nonneg (α := ℝ))]
+        _ = ((k : ℝ) + 1) * (k + 2) * ((k + 2 + K).choose K : ℝ) := by
+            have h1 := add_one_mul_choose_add K k
+            have h2 := add_one_mul_choose_add K (k + 1)
+            push_cast at h2
+            linear_combination (-(k + 2 + K : ℝ)) * h1 - ((k : ℝ) + 1) * h2
+
+/-! ### The power series -/
+
+/-- The sum of the power series `∑ g_k z ^ k` with the coefficients `TauCeti.factorCoeff`. It
+converges for `‖z‖ < 1`. For `j ≥ 2` it is the zero function. -/
+noncomputable def factorSeries (m : ℕ) (lam c2 : ℂ) (j : ℕ) (z : ℂ) : ℂ :=
+  ∑' k, factorCoeff m lam c2 j k * z ^ k
+
+/-- The defining formula of `TauCeti.factorSeries`. -/
+theorem factorSeries_def (z : ℂ) :
+    factorSeries m lam c2 j z = ∑' k, factorCoeff m lam c2 j k * z ^ k := by
+  rw [factorSeries]
+
+/-- The power series `∑ g_k z ^ k` represents `TauCeti.factorSeries` on the unit disc. -/
+theorem hasFPowerSeriesOnBall_factorSeries :
+    HasFPowerSeriesOnBall (factorSeries m lam c2 j)
+      (.ofScalars ℂ (factorCoeff m lam c2 j)) 0 1 := by
+  obtain ⟨K, hK⟩ := exists_nat_ge (max (m : ℝ) (‖lam‖ + 2 * ‖c2‖))
+  have hle := norm_factorCoeff_le (m := m) (lam := lam) (c2 := c2) j
+    (by exact_mod_cast (le_max_left _ _).trans hK) ((le_max_right _ _).trans hK)
+  have hrad : 1 ≤ (FormalMultilinearSeries.ofScalars ℂ (factorCoeff m lam c2 j)).radius := by
+    refine FormalMultilinearSeries.le_radius_ofScalars_of_summable _ fun z _ hz ↦ ?_
+    have hz' : ‖z‖ < 1 := by simpa using (eNorm_lt_ofReal_iff (r := 1)).1 (by simpa using hz)
+    refine .of_norm_bounded (g := fun k ↦ ((k + K).choose K : ℝ) * ‖z‖ ^ k)
+      (summable_choose_mul_geometric_of_norm_lt_one K (by simpa using hz')) fun k ↦ ?_
+    rw [norm_mul, norm_pow]
+    gcongr
+    exact hle k
+  convert (FormalMultilinearSeries.hasFPowerSeriesOnBall _ (one_pos.trans_le hrad)).mono one_pos
+    hrad using 1
+  ext z
+  simp [factorSeries_def, FormalMultilinearSeries.sum, mul_comm]
+
+variable {m lam c2 j} in
+/-- The power series `∑ g_k z ^ k` converges to `TauCeti.factorSeries` for `‖z‖ < 1`. -/
+theorem hasSum_factorSeries {z : ℂ} (hz : ‖z‖ < 1) :
+    HasSum (fun k ↦ factorCoeff m lam c2 j k * z ^ k) (factorSeries m lam c2 j z) :=
+  (hasFPowerSeriesOnBall_factorSeries m lam c2 j).hasSum_ofScalars
+    (by simpa using eNorm_lt_ofReal_iff.2 hz)
+
+/-- The value at `0`: `1` for the even solution, and `0` otherwise. -/
+@[simp]
+theorem factorSeries_zero : factorSeries m lam c2 j 0 = if j = 0 then 1 else 0 := by
+  rw [factorSeries_def, tsum_eq_single 0 fun k hk ↦ by simp [hk]]
+  simp
+
+/-- The derivative at `0`: `1` for the odd solution, and `0` otherwise. -/
+@[simp]
+theorem deriv_factorSeries_zero :
+    deriv (factorSeries m lam c2 j) 0 = if j = 1 then 1 else 0 := by
+  rw [(hasFPowerSeriesOnBall_factorSeries m lam c2 j).hasFPowerSeriesAt.deriv]
+  simp
+
+/-- **Parity.** The solution is even for `j = 0` and odd for `j = 1`. -/
+theorem factorSeries_neg (z : ℂ) :
+    factorSeries m lam c2 j (-z) = (-1) ^ j * factorSeries m lam c2 j z := by
+  simp only [factorSeries_def, ← tsum_mul_left]
+  refine tsum_congr fun k ↦ ?_
+  rcases Nat.even_or_odd (k + j) with h | h
+  · rw [neg_pow, neg_one_pow_congr (Nat.even_add.1 h)]
+    ring
+  · simp [factorCoeff_eq_zero_of_odd_add h]
+
+variable {m lam c2 j} in
+/-- **The factor equation.** On the unit disc the power series solves
+`(1 - z²) g'' - 2 (m + 1) z g' + (λ - m (m + 1) + γ² (1 - z²)) g = 0`. -/
+theorem factorSeries_ode {z : ℂ} (hz : ‖z‖ < 1) :
+    (1 - z ^ 2) * deriv (deriv (factorSeries m lam c2 j)) z -
+        2 * (m + 1) * z * deriv (factorSeries m lam c2 j) z +
+      (lam - m * (m + 1) + c2 * (1 - z ^ 2)) * factorSeries m lam c2 j z = 0 := by
+  have hf := hasFPowerSeriesOnBall_factorSeries m lam c2 j
+  have hz' : ‖z‖ₑ < 1 := by simpa using eNorm_lt_ofReal_iff.2 hz
+  have h0 := hasSum_factorSeries (m := m) (lam := lam) (c2 := c2) (j := j) hz
+  have h1 := hf.hasSum_mul_deriv_ofScalars hz'
+  have h2 := hf.hasSum_sq_mul_deriv_deriv_ofScalars hz'
+  have h3 := hf.deriv_ofScalars.deriv_ofScalars.hasSum_ofScalars hz'
+  -- the series of `γ² z² g`
+  have h4 : HasSum (fun k ↦ (if 2 ≤ k then c2 * factorCoeff m lam c2 j (k - 2) else 0) * z ^ k)
+      (c2 * z ^ 2 * factorSeries m lam c2 j z) := by
+    refine (hasSum_nat_add_iff' 2).1 ?_
+    convert h0.mul_left (c2 * z ^ 2) using 1
+    · ext k
+      simp only [Nat.le_add_left, ite_true, Nat.add_sub_cancel]
+      ring
+    · simp [Finset.sum_range_succ]
+  have h := ((h3.sub h2).sub (h1.mul_left (2 * ((m : ℂ) + 1)))).add
+    ((h0.mul_left (lam - m * (m + 1) + c2)).sub h4)
+  have hzero := h.unique ((hasSum_zero (α := ℂ) (β := ℕ)).congr_fun fun k ↦ ?_)
+  · linear_combination hzero
+  · have hrec := factorCoeff_add_two m lam c2 j k
+    push_cast
+    linear_combination z ^ k * hrec
+
+/-! ### Joint analyticity -/
+
+/-- The coefficients are polynomials in `(λ, γ²)`, so they are differentiable. -/
+theorem differentiable_factorCoeff (k : ℕ) :
+    Differentiable ℂ fun p : ℂ × ℂ ↦ factorCoeff m p.1 p.2 j k := by
+  induction k using Nat.strong_induction_on with
+  | _ k ih =>
+    match k with
+    | 0 => simp
+    | 1 => simp
+    | 2 =>
+      simp only [factorCoeff]
+      fun_prop
+    | 3 =>
+      simp only [factorCoeff]
+      fun_prop
+    | k + 4 =>
+      have h := ih k (by lia)
+      have h' := ih (k + 2) (by lia)
+      rw [funext fun p : ℂ × ℂ ↦ factorCoeff.eq_5 m p.1 p.2 j k]
+      fun_prop
+
+/-- **Joint analyticity.** The power series is analytic in `(λ, γ², z)` for `‖z‖ < 1`. -/
+theorem analyticOnNhd_factorSeries :
+    AnalyticOnNhd ℂ (fun p : ℂ × ℂ × ℂ ↦ factorSeries m p.1 p.2.1 j p.2.2)
+      (univ ×ˢ univ ×ˢ ball 0 1) := by
+  rintro ⟨lam₀, c₀, z₀⟩ ⟨-, -, hz₀⟩
+  have hz₀' : ‖z₀‖ < 1 := by simpa using hz₀
+  obtain ⟨r, hzr, hr⟩ := exists_between hz₀'
+  have hr0 : 0 ≤ r := (norm_nonneg _).trans hzr.le
+  obtain ⟨K, hK⟩ := exists_nat_ge (max (m : ℝ) (‖lam₀‖ + 1 + 2 * (‖c₀‖ + 1)))
+  have hmK : m ≤ K := by exact_mod_cast (le_max_left _ _).trans hK
+  have hopen : IsOpen {p : ℂ × ℂ × ℂ | ‖p.1‖ < ‖lam₀‖ + 1 ∧ ‖p.2.1‖ < ‖c₀‖ + 1 ∧ ‖p.2.2‖ < r} :=
+    (isOpen_lt continuous_fst.norm continuous_const).inter
+      ((isOpen_lt continuous_snd.fst.norm continuous_const).inter
+        (isOpen_lt continuous_snd.snd.norm continuous_const))
+  refine (analyticOnNhd_tsum_of_summable_norm_of_finiteDimensional
+    (F := fun k (p : ℂ × ℂ × ℂ) ↦ factorCoeff m p.1 p.2.1 j k * p.2.2 ^ k)
+    (u := fun k ↦ ((k + K).choose K : ℝ) * r ^ k)
+    (summable_choose_mul_geometric_of_norm_lt_one K (by rwa [Real.norm_of_nonneg hr0]))
+    (fun k ↦ ?_) hopen ?_ (lam₀, c₀, z₀) ⟨by simp, by simp, hzr⟩).congr
+    (.of_forall fun p ↦ (factorSeries_def m p.1 p.2.1 j p.2.2).symm)
+  · have h : Differentiable ℂ fun p : ℂ × ℂ × ℂ ↦ factorCoeff m p.1 p.2.1 j k :=
+      (differentiable_factorCoeff m j k).comp (by fun_prop : Differentiable ℂ fun p : ℂ × ℂ × ℂ ↦
+        (p.1, p.2.1))
+    exact (h.mul (by fun_prop)).differentiableOn
+  · rintro k ⟨lam, c2, z⟩ ⟨hlam, hc2, hz⟩
+    rw [norm_mul, norm_pow]
+    have h := (le_max_right _ _).trans hK
+    dsimp only at hlam hc2 hz ⊢
+    gcongr
+    exact norm_factorCoeff_le j hmK (by linarith) k
+
+/-- **The power series solutions of the factor equation.** The series `TauCeti.factorSeries`
+converges on the unit disc, is analytic there jointly in `(λ, γ², z)`, solves the factor equation,
+and has the initial values of its parity. For `j ≥ 2` it is the zero function. -/
+theorem factorSeries_spec :
+    AnalyticOnNhd ℂ (fun p : ℂ × ℂ × ℂ ↦ factorSeries m p.1 p.2.1 j p.2.2)
+        (univ ×ˢ univ ×ˢ ball 0 1) ∧
+      ∀ lam c2 : ℂ, ∀ z ∈ ball (0 : ℂ) 1,
+        HasSum (fun k ↦ factorCoeff m lam c2 j k * z ^ k) (factorSeries m lam c2 j z) ∧
+        (1 - z ^ 2) * deriv (deriv (factorSeries m lam c2 j)) z -
+            2 * (m + 1) * z * deriv (factorSeries m lam c2 j) z +
+          (lam - m * (m + 1) + c2 * (1 - z ^ 2)) * factorSeries m lam c2 j z = 0 ∧
+        factorSeries m lam c2 j 0 = (if j = 0 then 1 else 0) ∧
+        deriv (factorSeries m lam c2 j) 0 = (if j = 1 then 1 else 0) :=
+  ⟨analyticOnNhd_factorSeries m j, fun lam c2 _ hz ↦
+    have hz := mem_ball_zero_iff.1 hz
+    ⟨hasSum_factorSeries hz, factorSeries_ode hz, factorSeries_zero m lam c2 j,
+      deriv_factorSeries_zero m lam c2 j⟩⟩
+
+end TauCeti
