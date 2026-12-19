@@ -43,7 +43,7 @@ theorem isUnit_arithmeticSquare_iff (x : arithmeticSquare) :
   refine ⟨?_, by rintro (rfl | rfl) <;> simp⟩
   obtain ⟨⟨a, b⟩, h⟩ := x
   rw [RingHom.isUnit_pullback_mk_iff, Int.isUnit_iff, Int.isUnit_iff]
-  have hab : π₅ a = π₅ b := h
+  have hab : π₅ a = π₅ b := by simpa using RingHom.mem_eqLocus.mp h
   rintro ⟨rfl | rfl, rfl | rfl⟩
   · exact Or.inl rfl
   · exact absurd hab (by decide)
