@@ -20,15 +20,16 @@ import TauCeti.RingTheory.RingHom.PreIndSpreads
 
 Let `S = lim Dᵢ` be a cofiltered limit of schemes with affine transition maps and let
 `p : X ⟶ D_{i₀}` be quasi-compact and locally of finite presentation over a quasi-compact member.
-This file shows that a property `P` of morphisms of schemes, local on the source and the target
-and given by a property `Q` of ring maps that spreads out of filtered colimits
+This file shows that a property `P` of morphisms of schemes, local on the source and the target,
+stable under base change, satisfying `P ≤ LocallyOfFinitePresentation`, and given by a property
+`Q` of ring maps that spreads out of filtered colimits
 (`CategoryTheory.MorphismProperty.PreIndSpreads`), holds for the base change of `p` to some
 `Dⱼ` as soon as it holds for the base change of `p` to `S`
 (`CategoryTheory.Limits.IsLimit.exists_pullback_snd_of_hasRingHomProperty`). This applies to
 smooth and to étale morphisms (Stacks, Lemmas 32.8.9 (0C0C) and 32.8.10 (07RP)).
 
-The relative form, for a morphism `g : X ⟶ Y` of schemes over a member, follows by applying this
-to the diagram `Dⱼ ×_{D_{i₀}} Y`
+The relative form, under the same assumptions on `P` and `Q`, for a morphism `g : X ⟶ Y` of
+schemes over a member, follows by applying this to the diagram `Dⱼ ×_{D_{i₀}} Y`
 (`CategoryTheory.Limits.IsLimit.exists_pullbackMap_of_hasRingHomProperty`).
 
 The argument has three steps, each a general statement.
@@ -238,9 +239,10 @@ private theorem exists_pullback_snd_of_hasRingHomProperty_of_forall_isAffine
 
 /-- Let `S = lim Dᵢ` be a cofiltered limit of schemes with affine transition maps, and let
 `p : X ⟶ D_{i₀}` be quasi-compact and locally of finite presentation over a quasi-compact member.
-Let `P` be a property of morphisms of finite presentation given by a property of ring maps that
-spreads out of filtered colimits. If the base change of `p` to `S` has `P`, then so does its base
-change to some `Dⱼ`. -/
+Let `P` be a property of morphisms locally of finite presentation
+(`P ≤ LocallyOfFinitePresentation`), stable under base change and given by a property of ring maps
+that spreads out of filtered colimits. If the base change of `p` to `S` has `P`, then so does its
+base change to some `Dⱼ`. -/
 theorem exists_pullback_snd_of_hasRingHomProperty (hPfp : P ≤ @LocallyOfFinitePresentation)
     (hc : IsLimit c) {i₀ : I} [CompactSpace (D.obj i₀)] {X : Scheme.{u}} (p : X ⟶ D.obj i₀)
     [QuasiCompact p] [LocallyOfFinitePresentation p] (hP : P (pullback.snd p (c.π.app i₀))) :
@@ -254,7 +256,9 @@ theorem exists_pullback_snd_of_hasRingHomProperty (hPfp : P ≤ @LocallyOfFinite
   exact exists_pullback_snd_of_hasRingHomProperty_of_forall_isAffine P hPfp hd p hP
 
 /-- The relative form of `CategoryTheory.Limits.IsLimit.exists_pullback_snd_of_hasRingHomProperty`:
-let `g : X ⟶ Y` be a quasi-compact morphism, locally of finite presentation, of schemes over a
+assume `P` is stable under base change, satisfies `P ≤ LocallyOfFinitePresentation`, and is given
+by a property of ring maps that spreads out of filtered colimits. Let `g : X ⟶ Y` be a
+quasi-compact morphism, locally of finite presentation, of schemes over a
 member `Dᵢ`, with `Y` quasi-compact. If the base change `X ×_{Dᵢ} S ⟶ Y ×_{Dᵢ} S` of `g` to the
 limit `S` has `P`, then so does its base change `X ×_{Dᵢ} Dⱼ ⟶ Y ×_{Dᵢ} Dⱼ` to some `Dⱼ`. -/
 theorem exists_pullbackMap_of_hasRingHomProperty (hPfp : P ≤ @LocallyOfFinitePresentation)
