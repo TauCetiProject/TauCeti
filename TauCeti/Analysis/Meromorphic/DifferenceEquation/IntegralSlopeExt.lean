@@ -99,16 +99,6 @@ theorem val_inv_systemMatrix :
     ← zpow_add₀ (coordinate_ne_zero (0 : 𝕜)), add_neg_cancel, zpow_zero, one_smul, Matrix.map_one,
     map_zero, map_one]
 
-omit hσ hN hM in
-/-- The normalized positive-slope operator in matrix form. -/
-private theorem monomialMulRescaleSub_eq_mulVec {m : Type*} [Fintype m] (d : ℕ)
-    (D : Matrix m m 𝕜) (x : m → K) :
-    monomialMulRescaleSub q d D x =
-      coordinate (0 : 𝕜) ^ d • (D.map (algebraMap 𝕜 K)).mulVec (rescale q ∘ x) - x := by
-  funext i
-  rw [Pi.sub_apply, Pi.smul_apply, monomialMulRescaleSub_apply, smul_eq_mul]
-  simp [Matrix.mulVec, dotProduct, Algebra.smul_def]
-
 /-- When the source has the smaller slope, the vectorized difference operator on `N →ₗ M` is the
 normalized positive-slope operator of the gap `μ - ν`. -/
 private theorem vec_toMatrix_homFrobeniusSubOne (hνμ : ν < μ) (f : N.carrier →ₗ[K] M.carrier) :
@@ -289,7 +279,7 @@ def blockLaurentPolyAddEquivExtOne [CompleteSpace 𝕜] (hq : ‖(q : 𝕜)‖ <
 /-- Under `extOneAddEquivCokerHom`, a Laurent polynomial tuple `U` goes to the class of the map with
 matrix `A_M⁻¹ ∑_{-ν ≤ ℓ < -μ} U_ℓ z^ℓ`. -/
 theorem extOneAddEquivCokerHom_blockLaurentPolyAddEquivExtOne [CompleteSpace 𝕜]
-    [Module.Projective (meromorphicGerms 𝕜 0) N.carrier] (hq : ‖(q : 𝕜)‖ < 1) (hμν : μ < ν)
+    (hq : ‖(q : 𝕜)‖ < 1) (hμν : μ < ν)
     (u : Fin (ν - μ).toNat → Matrix κ ι 𝕜) :
     extOneAddEquivCokerHom N M (blockLaurentPolyAddEquivExtOne hτ hN hM hq hμν u) =
       Submodule.Quotient.mk (Matrix.toLin b c
@@ -301,7 +291,7 @@ theorem extOneAddEquivCokerHom_blockLaurentPolyAddEquivExtOne [CompleteSpace �
 class of `A_M X_f` in the cokernel of the block operator, where `X_f` is the matrix of `f`. -/
 @[simp]
 theorem blockLaurentPolyAddEquivExtOne_symm_extOneAddEquivCokerHom_symm_mk [CompleteSpace 𝕜]
-    [Module.Projective (meromorphicGerms 𝕜 0) N.carrier] (hq : ‖(q : 𝕜)‖ < 1) (hμν : μ < ν)
+    (hq : ‖(q : 𝕜)‖ < 1) (hμν : μ < ν)
     (f : N.carrier →ₗ[meromorphicGerms 𝕜 0] M.carrier) :
     (blockLaurentPolyAddEquivExtOne hτ hN hM hq hμν).symm
         ((extOneAddEquivCokerHom N M).symm (Submodule.Quotient.mk f)) =
