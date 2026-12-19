@@ -50,17 +50,24 @@ local instance instDistribMulActionZMod (n : ℕ) :
 
 private local instance (n : ℕ) : ContinuousSMul (G p) (ZMod n) := ⟨continuous_snd⟩
 
-private def reduction (n : ℕ) : ZMod (p ^ (n + 1)) →+[(G p)] ZMod (p ^ n) :=
+/-- Reduction modulo `p ^ n` as an equivariant additive homomorphism for the trivial actions. -/
+def reduction (n : ℕ) :
+    ZMod (p ^ (n + 1)) →+[Multiplicative (∀ j : ℕ, ZMod (p ^ j))] ZMod (p ^ n) :=
   { (ZMod.castHom (pow_dvd_pow p (Nat.le_succ n)) (ZMod (p ^ n))).toAddMonoidHom with
     map_smul' := fun _ _ ↦ rfl }
 
+/-- Evaluation of the equivariant reduction is the canonical residue ring map. -/
+@[simp] theorem reduction_apply (n : ℕ) (x : ZMod (p ^ (n + 1))) :
+    reduction p n x = ZMod.castHom (pow_dvd_pow p (Nat.le_succ n)) (ZMod (p ^ n)) x := (rfl)
+
+-- The public transition equality identifies both endpoints with discrete modules by reduction.
 /-- The tower of trivial discrete coefficients on the product of cyclic groups,
 with reduction modulo successive powers of `p` as transition maps. -/
 @[expose] def coefficients : ℕᵒᵖ ⥤ TopRep ℤ (Multiplicative (∀ n : ℕ, ZMod (p ^ n))) :=
   Functor.ofOpSequence (X := fun n ↦
     ofDiscreteModule ℤ (Multiplicative (∀ j : ℕ, ZMod (p ^ j))) (ZMod (p ^ n))) fun n ↦
-      ofDiscreteModuleMap (ZMod.castHom (pow_dvd_pow p (Nat.le_succ n))
-        (ZMod (p ^ n))).toAddMonoidHom.toIntLinearMap fun _ _ ↦ rfl
+      ofDiscreteModuleMap (reduction p n).toAddMonoidHom.toIntLinearMap
+        (fun g m ↦ (reduction p n).map_smul g m)
 
 /-- The coefficient module at level `n` is the residue ring modulo `p ^ n`. -/
 @[simp] theorem coefficients_obj_V (n : ℕ) :
@@ -77,9 +84,8 @@ instance (i : ℕᵒᵖ) : DiscreteTopology ((coefficients p).obj i).V :=
 /-- The transition from level `n + 1` to level `n` is reduction modulo `p ^ n`. -/
 @[simp] theorem coefficients_map_homOfLE_succ (n : ℕ) :
     (coefficients p).map (homOfLE (Nat.le_succ n)).op =
-      ofDiscreteModuleMap (G := Multiplicative (∀ j : ℕ, ZMod (p ^ j)))
-        (ZMod.castHom (pow_dvd_pow p (Nat.le_succ n))
-          (ZMod (p ^ n))).toAddMonoidHom.toIntLinearMap fun _ _ ↦ rfl := by
+      ofDiscreteModuleMap (reduction p n).toAddMonoidHom.toIntLinearMap
+        (fun g m ↦ (reduction p n).map_smul g m) := by
   unfold coefficients
   rw [Functor.ofOpSequence_map_homOfLE_succ]
 
@@ -99,33 +105,31 @@ private def character (n : ℕ) :
     ((H1EquivOfSmulEqSelf (G := G p) (M := ZMod (p ^ n)) fun _ _ ↦ rfl).trans
       ContinuousAddMonoidHom.toMultiplicativeAddEquiv.symm)
 
+private theorem character_comparison (n : ℕ) (y : H1 (G p) (ZMod (p ^ n))) (a : A p) :
+    character p n (explicitH1AddEquivContinuousCohomology (G p) (ZMod (p ^ n)) y) a =
+      (Additive.toMul (H1EquivOfSmulEqSelf (fun _ _ ↦ rfl) y) (Multiplicative.ofAdd a)).toAdd := by
+  -- The forgotten tower instances prevent simp from matching the discrete comparison.
+  change ContinuousAddMonoidHom.toMultiplicativeAddEquiv.symm
+    (H1EquivOfSmulEqSelf (fun _ _ ↦ rfl)
+      ((explicitH1AddEquivContinuousCohomology (G p) (ZMod (p ^ n))).symm
+        (explicitH1AddEquivContinuousCohomology (G p) (ZMod (p ^ n)) y))) a = _
+  simp only [AddEquiv.symm_apply_apply,
+    ContinuousAddMonoidHom.toMultiplicativeAddEquiv_symm_apply,
+    ContinuousAddMonoidHom.toMultiplicative_symm_apply_apply]
+
 private theorem character_transition (n : ℕ) (x : (T p).obj (op (n + 1))) (a : A p) :
     character p n ((T p).transition n x) a =
       ZMod.castHom (pow_dvd_pow p (Nat.le_succ n)) (ZMod (p ^ n))
         (character p (n + 1) x a) := by
   obtain ⟨y, rfl⟩ :=
     (explicitH1AddEquivContinuousCohomology (G p) (ZMod (p ^ (n + 1)))).surjective x
-  have h := explicitH1AddEquivContinuousCohomology_coeffMap (G p) _ _ (reduction p n) y
-  -- The comparison lands in the discrete module, definitionally the forgotten tower object.
-  erw [cohomologyTower_transition_apply (coefficients p) 1 n, coefficients_map_homOfLE_succ]
-  -- Naturality uses the equivariant reduction, whose underlying map is the cast above.
-  erw [h]
-  unfold character
-  -- The tower carries the additive instances of the forgotten modules. Use default
-  -- transparency to cancel the comparison equivalences with these instances.
-  erw [AddEquiv.trans_apply, AddEquiv.symm_apply_apply,
-    AddEquiv.trans_apply, AddEquiv.trans_apply, AddEquiv.symm_apply_apply]
-  induction y using QuotientAddGroup.induction_on with
-  | H z =>
-    rw [explicitCoeff1_mk]
-    -- The quotient representatives use the additive instances of the discrete modules.
-    erw [AddEquiv.trans_apply, H1EquivOfSmulEqSelf_mk, H1EquivOfSmulEqSelf_mk]
-    simp only [ContinuousAddMonoidHom.toMultiplicativeAddEquiv_symm_apply,
-      ContinuousAddMonoidHom.toMultiplicative_symm_apply_apply]
-    -- Evaluation passes through the Multiplicative type tag on the source.
-    erw [Z1EquivOfSmulEqSelf_apply, Z1EquivOfSmulEqSelf_apply, cocyclesMap1_apply]
-    -- The equivariant reduction evaluates by the underlying ring homomorphism.
-    rfl
+  -- The forgotten tower objects and discrete modules agree at default transparency.
+  erw [cohomologyTower_transition_apply (coefficients p) 1 n, coefficients_map_homOfLE_succ,
+    explicitH1AddEquivContinuousCohomology_coeffMap (G p) _ _ (reduction p n)]
+  simp only [character_comparison]
+  rw [← reduction_apply]
+  exact H1EquivOfSmulEqSelf_explicitCoeff1 (fun _ _ ↦ rfl) (fun _ _ ↦ rfl)
+    (reduction p n) continuous_of_discreteTopology y (Multiplicative.ofAdd a)
 
 private def diagonal : (T p).Product := fun n ↦
   (character p n).symm ⟨Pi.evalAddMonoidHom _ n, continuous_apply n⟩
