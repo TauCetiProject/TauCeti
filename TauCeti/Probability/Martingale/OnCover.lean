@@ -117,8 +117,7 @@ theorem neg (hf : MartingaleOnCover f ℱ μ) : MartingaleOnCover (-f) ℱ μ :=
 filtration, and σ-integrable at every level is a constant martingale on a cover. -/
 theorem const {c : Ω → E} (hc : StronglyMeasurable[⨅ i, ℱ i] c)
     (hcσ : ∀ i, SigmaIntegrable (ℱ i) c μ) : MartingaleOnCover (fun _ : ι ↦ c) ℱ μ :=
-  ⟨fun i ↦ hc.mono (iInf_le _ i), fun i _ _ ↦ hcσ i,
-    fun i _ _ ↦ (hcσ i).isRelativeCondExp_self (hc.mono (iInf_le _ i)).aestronglyMeasurable⟩
+  martingaleOnCover_const_fun (fun i ↦ hc.mono (iInf_le _ i)) hcσ
 
 /-- Constant scalar multiples of martingales on a cover are martingales on a cover. -/
 theorem smul {𝕜 : Type*} [NormedDivisionRing 𝕜] [Module 𝕜 E] [NormSMulClass 𝕜 E]
