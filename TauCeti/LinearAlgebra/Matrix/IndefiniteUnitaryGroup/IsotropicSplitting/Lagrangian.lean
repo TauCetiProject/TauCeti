@@ -14,7 +14,7 @@ import TauCeti.LinearAlgebra.Matrix.Range
 # The Lagrangians of complete splittings
 
 Let `A` be a hermitian matrix on `n`, the Gram matrix of the form `⟨x, y⟩ = star x ⬝ᵥ A *ᵥ y`. The
-span of the frame `k` of a complete splitting of `A` (`TauCeti.CompleteSplitting A p`) is a
+span of the frame `k` of a complete splitting of `A` (`Matrix.CompleteSplitting A p`) is a
 Lagrangian of `A` (`Matrix.IsLagrangian`), the *Lagrangian* of the splitting.
 
 Conversely, for `A` invertible and hermitian over a nontrivial commutative ring with involution in
@@ -29,13 +29,13 @@ is a Lagrangian of the identity matrix on `𝔽₂²`, but no isotropic vector i
 
 ## Main definitions
 
-* `TauCeti.CompleteSplitting.lagrangian`: the Lagrangian of a complete splitting, the span of `k`.
+* `Matrix.CompleteSplitting.lagrangian`: the Lagrangian of a complete splitting, the span of `k`.
 * `Matrix.IsLagrangian.chosenSplitting`: for an invertible hermitian `A` over a field in which `2`
   is invertible, a complete splitting whose Lagrangian is a given Lagrangian.
 
 ## Main results
 
-* `TauCeti.CompleteSplitting.isLagrangian_lagrangian`: the Lagrangian of a complete splitting is a
+* `Matrix.CompleteSplitting.isLagrangian_lagrangian`: the Lagrangian of a complete splitting is a
   Lagrangian.
 * `Matrix.IsLagrangian.exists_completeSplitting_k_eq`: a left-invertible frame spanning a Lagrangian
   is the frame `k` of a complete splitting, for an invertible hermitian `A` over a nontrivial
@@ -65,29 +65,29 @@ open Matrix
 variable {R : Type*} [CommRing R] [StarRing R] {n p : Type*} [Fintype n] [Fintype p]
   [DecidableEq p] {A : Matrix n n R}
 
-namespace TauCeti.CompleteSplitting
+namespace Matrix.CompleteSplitting
 
 variable (P : CompleteSplitting A p)
 
 /-- The **Lagrangian** of a complete splitting: the span of its frame `k`. -/
-@[expose]
 def lagrangian : Submodule R (n → R) :=
   LinearMap.range P.k.mulVecLin
 
 theorem lagrangian_def : P.lagrangian = LinearMap.range P.k.mulVecLin :=
-  rfl
+  (rfl)
 
 /-- The Lagrangian of a complete splitting is a Lagrangian: a vector orthogonal to `k` has no
 component along `l`, and there is no core. -/
 theorem isLagrangian_lagrangian : A.IsLagrangian P.lagrangian := by
   classical
+  rw [isLagrangian_def, lagrangian_def]
   refine (orthogonalBilin_range_mulVecLin A P.k).trans (le_antisymm (fun y hy ↦ ?_) ?_)
   · have hl : P.lCoord *ᵥ y = 0 := by rw [P.lCoord_def]; exact hy
     refine ⟨P.kCoord *ᵥ y, ?_⟩
     simpa [add_mulVec, ← mulVec_mulVec, hl] using congrArg (· *ᵥ y) P.k_mul_kCoord_add_l_mul_lCoord
-  · rw [lagrangian_def, ← mul_eq_zero_iff_range_mulVecLin_le_ker, P.gram_kk]
+  · rw [← mul_eq_zero_iff_range_mulVecLin_le_ker, P.gram_kk]
 
-end TauCeti.CompleteSplitting
+end Matrix.CompleteSplitting
 
 namespace Matrix.IsLagrangian
 
@@ -97,9 +97,9 @@ matrix `A` over a nontrivial commutative ring in which `2` is invertible, a left
 theorem exists_completeSplitting_k_eq [Nontrivial R] [Invertible (2 : R)] [DecidableEq n]
     {k : Matrix n p R} (hL : A.IsLagrangian (LinearMap.range k.mulVecLin)) (hA : A.IsHermitian)
     (huA : IsUnit A) (hk : ∃ k' : Matrix p n R, k' * k = 1) :
-    ∃ P : TauCeti.CompleteSplitting A p, P.k = k := by
+    ∃ P : Matrix.CompleteSplitting A p, P.k = k := by
   -- The orthogonal of `k`, the kernel of `kᴴ A`, is the span of `k`.
-  have hker := (orthogonalBilin_range_mulVecLin A k).symm.trans hL
+  have hker := (orthogonalBilin_range_mulVecLin A k).symm.trans (isLagrangian_def.1 hL)
   obtain ⟨P, hPk, -⟩ := TauCeti.IsotropicSplitting.exists_of_perp_eq (A₀ := 1)
     (ι := (0 : Matrix n Empty R)) hA huA isUnit_one hk
     (mul_eq_zero_iff_range_mulVecLin_le_ker.2 hker.ge) (Subsingleton.elim _ _) fun y ↦ by
@@ -115,7 +115,7 @@ matrix `A` over a field in which `2` is invertible, a Lagrangian `L` of `A` is t
 complete splitting of `A` into `dim L` hyperbolic planes. -/
 theorem exists_completeSplitting_lagrangian_eq (hL : A.IsLagrangian L) (hA : A.IsHermitian)
     (huA : IsUnit A) :
-    ∃ P : TauCeti.CompleteSplitting A (Fin (Module.finrank K L)), P.lagrangian = L := by
+    ∃ P : Matrix.CompleteSplitting A (Fin (Module.finrank K L)), P.lagrangian = L := by
   -- Take a left-invertible basis `k` of `L` and extend it.
   obtain ⟨k, k', hk'k, hrange⟩ := L.exists_matrix_mul_eq_one_range_mulVecLin_eq
   obtain ⟨P, rfl⟩ :=
@@ -126,7 +126,7 @@ theorem exists_completeSplitting_lagrangian_eq (hL : A.IsLagrangian L) (hA : A.I
 splitting of `A` into `dim L` hyperbolic planes whose Lagrangian is the Lagrangian `L`, chosen
 once. -/
 def chosenSplitting (hL : A.IsLagrangian L) (hA : A.IsHermitian) (huA : IsUnit A) :
-    TauCeti.CompleteSplitting A (Fin (Module.finrank K L)) :=
+    Matrix.CompleteSplitting A (Fin (Module.finrank K L)) :=
   (hL.exists_completeSplitting_lagrangian_eq hA huA).choose
 
 /-- The Lagrangian of the chosen splitting is the given Lagrangian. -/

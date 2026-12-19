@@ -7,14 +7,14 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.SesquilinearForm
 public import Mathlib.LinearAlgebra.SesquilinearForm.Orthogonal
-import TauCeti.Algebra.Star.Pi
 import TauCeti.LinearAlgebra.Matrix.DotProduct
 import TauCeti.LinearAlgebra.Matrix.SesquilinearForm
+import TauCeti.LinearAlgebra.SesquilinearForm.Orthogonal
 
 /-!
 # Lagrangians of a matrix
 
-Let `A` be a square matrix on `n` over a commutative ring with involution, and consider the
+Let `A` be a square matrix on `n` over a commutative semiring with involution, and consider the
 sesquilinear form `⟨x, y⟩ = star x ⬝ᵥ A *ᵥ y` (`Matrix.toLinearMap₂'Aux (starRingEnd R)
 (RingHom.id R) A`). A **Lagrangian** of `A` (`Matrix.IsLagrangian A L`) is a submodule `L` of
 `R^n` equal to its orthogonal for this form.
@@ -44,16 +44,9 @@ public section
 
 open Matrix
 
-variable {R : Type*} [CommRing R] [StarRing R] {n p : Type*} [Fintype n] [Fintype p]
+variable {R : Type*} [CommSemiring R] [StarRing R] {n p : Type*} [Fintype n] [Fintype p]
 
 namespace Matrix
-
-/-- The form of `A` is `⟨x, y⟩ = star x ⬝ᵥ A *ᵥ y`. -/
-@[simp]
-theorem toLinearMap₂'Aux_star_apply (A : Matrix n n R) (x y : n → R) :
-    toLinearMap₂'Aux (S₁ := R) (starRingEnd R) (RingHom.id R) A x y = star x ⬝ᵥ A *ᵥ y := by
-  classical
-  rw [toLinearMapₛₗ₂'_aux_eq (R := R), toLinearMapₛₗ₂'_apply', TauCeti.starRingEnd_comp_eq_star]
 
 /-- **The orthogonal of the column span of a frame**: a vector `y` is orthogonal to the columns of
 `k` for the form of `A` exactly when `kᴴ A y = 0`. -/
@@ -61,8 +54,7 @@ theorem orthogonalBilin_range_mulVecLin (A : Matrix n n R) (k : Matrix n p R) :
     (LinearMap.range k.mulVecLin).orthogonalBilin (toLinearMap₂'Aux (S₁ := R) (starRingEnd R)
       (RingHom.id R) A) = LinearMap.ker (kᴴ * A).mulVecLin := by
   ext y
-  simp only [Submodule.mem_orthogonalBilin, LinearMap.mem_range, forall_exists_index,
-    forall_apply_eq_imp_iff, mulVecLin_apply,
+  simp only [Submodule.mem_orthogonalBilin_range, mulVecLin_apply,
     toLinearMap₂'Aux_star_apply, star_mulVec_dotProduct, mulVec_mulVec, LinearMap.mem_ker]
   -- Test against `star w` for every `w`.
   exact ⟨fun h ↦ dotProduct_eq_zero_iff.1 fun w ↦ by rw [dotProduct_comm, ← h (star w), star_star],
@@ -70,16 +62,21 @@ theorem orthogonalBilin_range_mulVecLin (A : Matrix n n R) (k : Matrix n p R) :
 
 /-- A **Lagrangian** of the matrix `A`: a submodule `L` of `R^n` equal to its orthogonal for the
 form `⟨x, y⟩ = star x ⬝ᵥ A *ᵥ y`. -/
-@[expose]
 def IsLagrangian (A : Matrix n n R) (L : Submodule R (n → R)) : Prop :=
   L.orthogonalBilin (toLinearMap₂'Aux (S₁ := R) (starRingEnd R) (RingHom.id R) A) = L
 
 variable {A : Matrix n n R} {L : Submodule R (n → R)}
 
+/-- The defining self-orthogonality condition for a Lagrangian. -/
+theorem isLagrangian_def :
+    A.IsLagrangian L ↔
+      L.orthogonalBilin (toLinearMap₂'Aux (S₁ := R) (starRingEnd R) (RingHom.id R) A) = L :=
+  Iff.rfl
+
 /-- `L` is a Lagrangian of `A` when `y ∈ L` exactly if `star x ⬝ᵥ A *ᵥ y = 0` for all `x ∈ L`. -/
 theorem isLagrangian_iff :
     A.IsLagrangian L ↔ ∀ y, y ∈ L ↔ ∀ x ∈ L, star x ⬝ᵥ A *ᵥ y = 0 := by
-  simp only [IsLagrangian, SetLike.ext_iff, Submodule.mem_orthogonalBilin,
+  simp only [isLagrangian_def, SetLike.ext_iff, Submodule.mem_orthogonalBilin,
     toLinearMap₂'Aux_star_apply]
   exact forall_congr' fun _ ↦ Iff.comm
 

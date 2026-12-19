@@ -200,10 +200,9 @@ end Field
 
 /-- For a hermitian, left-separating matrix `A`, the Lagrangians of the hermitian space `ofMatrix A`
 are the Lagrangians of the matrix `A`. -/
-theorem isLagrangian_ofMatrix_iff {K n : Type*} [CommRing K] [StarRing K] [Fintype n]
-    [DecidableEq n] {A : Matrix n n K} (hA : A.IsHermitian) (hSep : A.SeparatingLeft)
+theorem _root_.Matrix.IsHermitian.isLagrangian_ofMatrix_iff {K n : Type*} [CommRing K] [StarRing K]
+    [Fintype n] [DecidableEq n] {A : Matrix n n K} (hA : A.IsHermitian) (hSep : A.SeparatingLeft)
     {L : Submodule K (n → K)} : (ofMatrix A hA hSep).IsLagrangian L ↔ A.IsLagrangian L := by
-  rw [isLagrangian_iff, ofMatrix_form, ← Matrix.toLinearMapₛₗ₂'_aux_eq]
-  rfl
+  rw [isLagrangian_iff, Matrix.isLagrangian_def, ofMatrix_form, ← Matrix.toLinearMapₛₗ₂'_aux_eq]
 
 end TauCeti.SignedHermitianSpace
