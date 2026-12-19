@@ -76,10 +76,13 @@ theorem failureCount_pos_iff {s : α} :
     0 < failureCount T C s ↔ ∃ i, T i ≤ C i ∧ T i = s := by
   simp [failureCount_def, card_pos, Finset.Nonempty]
 
+theorem atRiskCount_pos_of_failure {s : α} (h : ∃ i, T i ≤ C i ∧ T i = s) :
+    0 < atRiskCount T C s :=
+  lt_of_lt_of_le ((failureCount_pos_iff T C).2 h) (failureCount_le_atRiskCount T C s)
+
 theorem atRiskCount_pos_of_mem_failureTimes {s t : α} (hs : s ∈ failureTimes T C t) :
     0 < atRiskCount T C s :=
-  lt_of_lt_of_le ((failureCount_pos_iff T C).2 ((mem_failureTimes T C).1 hs).2)
-    (failureCount_le_atRiskCount T C s)
+  atRiskCount_pos_of_failure T C ((mem_failureTimes T C).1 hs).2
 
 /-- The empirical hazard increment at `s`. It vanishes when nobody is at risk. -/
 def hazardIncrement (s : α) : ℝ := (failureCount T C s : ℝ) / atRiskCount T C s
@@ -95,6 +98,12 @@ theorem hazardIncrement_le_one (s : α) : hazardIncrement T C s ≤ 1 := by
   rw [hazardIncrement_def]
   exact div_le_one_of_le₀ (Nat.cast_le.mpr (failureCount_le_atRiskCount T C s))
     (Nat.cast_nonneg _)
+
+theorem one_sub_hazardIncrement_nonneg (s : α) : 0 ≤ 1 - hazardIncrement T C s :=
+  sub_nonneg.mpr (hazardIncrement_le_one T C s)
+
+theorem one_sub_hazardIncrement_le_one (s : α) : 1 - hazardIncrement T C s ≤ 1 :=
+  sub_le_self _ (hazardIncrement_nonneg T C s)
 
 /-- The Nelson–Aalen estimate of cumulative hazard through time `t`. -/
 def nelsonAalen (t : α) : ℝ := ∑ s ∈ failureTimes T C t, hazardIncrement T C s
@@ -116,23 +125,23 @@ theorem monotone_nelsonAalen : Monotone (nelsonAalen T C) :=
     fun s _ _ ↦ hazardIncrement_nonneg T C s
 
 theorem kaplanMeier_nonneg (t : α) : 0 ≤ kaplanMeier T C t :=
-  prod_nonneg fun s _ ↦ sub_nonneg.mpr (hazardIncrement_le_one T C s)
+  prod_nonneg fun s _ ↦ one_sub_hazardIncrement_nonneg T C s
 
 theorem kaplanMeier_le_one (t : α) : kaplanMeier T C t ≤ 1 :=
-  prod_le_one₀ (fun s _ ↦ sub_nonneg.mpr (hazardIncrement_le_one T C s))
-    fun s _ ↦ sub_le_self _ (hazardIncrement_nonneg T C s)
+  prod_le_one₀ (fun s _ ↦ one_sub_hazardIncrement_nonneg T C s)
+    fun s _ ↦ one_sub_hazardIncrement_le_one T C s
 
 theorem antitone_kaplanMeier : Antitone (kaplanMeier T C) :=
   (prod_anti_set_of_le_one₀ (f := fun s ↦ 1 - hazardIncrement T C s)
-    (fun s ↦ sub_nonneg.mpr (hazardIncrement_le_one T C s))
-    (fun s ↦ sub_le_self _ (hazardIncrement_nonneg T C s))).comp_monotone
+    (one_sub_hazardIncrement_nonneg T C)
+    (one_sub_hazardIncrement_le_one T C)).comp_monotone
       (monotone_failureTimes T C)
 
 /-- The product estimate of survival is bounded by the exponential estimate. -/
 theorem kaplanMeier_le_exp_neg_nelsonAalen (t : α) :
     kaplanMeier T C t ≤ Real.exp (-nelsonAalen T C t) := by
   rw [kaplanMeier_def, nelsonAalen_def, ← sum_neg_distrib, Real.exp_sum]
-  exact prod_le_prod₀ (fun s _ ↦ sub_nonneg.mpr (hazardIncrement_le_one T C s))
+  exact prod_le_prod₀ (fun s _ ↦ one_sub_hazardIncrement_nonneg T C s)
     fun _ _ ↦ Real.one_sub_le_exp_neg _
 
 section Distinct
@@ -209,8 +218,7 @@ private theorem prod_survival_mul_card (h : ∀ i, T i ≤ C i) (A : Finset α)
       grind
     obtain ⟨i, hi⟩ := hA s (mem_insert_self ..)
     have hy : (atRiskCount T C s : ℝ) ≠ 0 := by
-      have hp := lt_of_lt_of_le ((failureCount_pos_iff T C).2 ⟨i, h i, hi⟩)
-        (failureCount_le_atRiskCount T C s)
+      have hp := atRiskCount_pos_of_failure T C ⟨i, h i, hi⟩
       positivity
     rw [prod_insert hs, mul_assoc, ih', hrisk, hsurv, hazardIncrement_def]
     field_simp
