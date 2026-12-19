@@ -41,6 +41,9 @@ file constructs the homomorphism and identifies its image.
 
 ## Main results
 
+* `TauCeti.ExactStructure.pi1MulEquivFundamentalGroup_loopClass_eq_map_comp_inv`: in the
+  fundamental groupoid, the loop class of `X` is the arrow of `0 ↣ X` followed by the inverse of
+  the arrow of `X ↠ 0`.
 * `TauCeti.ExactStructure.loopClass_of_isZero`: a zero object has trivial loop class.
 * `TauCeti.ExactStructure.loopClass_conflation`: loop classes are multiplicative on conflations.
 * `TauCeti.ExactStructure.commute_loopClass`: any two loop classes commute.
@@ -81,6 +84,14 @@ noncomputable def objLoop (X : C) : E.KTheorySpace :=
   (edge (QConstruction.ofInflation (0 : (0 : C) ⟶ X) (E.isInflation_zero X))).trans
     (edge (QConstruction.ofDeflation (0 : X ⟶ (0 : C)) (E.isDeflation_zero X))).symm
 
+/-- The loop of `X` is the edge of the inflation `0 ↣ X` followed by the reverse of the edge of the
+reversed deflation `X ↠ 0`. -/
+theorem objLoop_def (X : C) :
+    E.objLoop X =
+      (edge (QConstruction.ofInflation (0 : (0 : C) ⟶ X) (E.isInflation_zero X))).trans
+        (edge (QConstruction.ofDeflation (0 : X ⟶ (0 : C)) (E.isDeflation_zero X))).symm :=
+  (rfl)
+
 /-- **The loop class of an object** `X`: the class in `K₀(E) = π₁(BQ(E), 0)` of the loop of `X`. -/
 noncomputable def loopClass (X : C) : E.KGroup 0 :=
   E.zerothHomotopyKTheorySpaceEquiv ⟦E.objLoop X⟧
@@ -98,6 +109,21 @@ theorem pi1MulEquivFundamentalGroup_loopClass (X : C) :
       FundamentalGroup.fromPath (.mk (E.objLoop X)) := by
   rw [loopClass_def, zerothHomotopyKTheorySpaceEquiv_mk, MulEquiv.apply_symm_apply]
 
+/-- Read in the fundamental group of `BQ(E)`, the loop class of `X` is the arrow of the inflation
+`0 ↣ X` in the fundamental groupoid followed by the inverse of the arrow of the reversed deflation
+`X ↠ 0`. -/
+theorem pi1MulEquivFundamentalGroup_loopClass_eq_map_comp_inv (X : C) :
+    HomotopyGroup.pi1MulEquivFundamentalGroup (E.loopClass X) =
+      End.of ((toFundamentalGroupoid E.QConstruction).map
+          (QConstruction.ofInflation (0 : (0 : C) ⟶ X) (E.isInflation_zero X)) ≫
+        Groupoid.inv ((toFundamentalGroupoid E.QConstruction).map
+          (QConstruction.ofDeflation (0 : X ⟶ (0 : C)) (E.isDeflation_zero X)))) := by
+  rw [pi1MulEquivFundamentalGroup_loopClass, objLoop_def, Path.Homotopic.Quotient.mk_trans,
+    Path.Homotopic.Quotient.mk_symm, FundamentalGroupoid.comp_eq]
+  -- In Mathlib's fundamental groupoid the groupoid inverse is `Path.Homotopic.Quotient.symm` by
+  -- definition (a `Quotient.lift` of `Path.symm`), with no rewriting lemma.
+  rfl
+
 /-- The loop of `X` in the fundamental groupoid of `BQ(E)`: the arrow of the inflation `0 ↣ X`
 followed by the inverse of the arrow of the reversed deflation `X ↠ 0`. -/
 private noncomputable def groupoidLoop (X : C) :
@@ -110,12 +136,8 @@ private noncomputable def groupoidLoop (X : C) :
 /-- The loop class of `X`, read in the fundamental group, is the loop of `X` in the fundamental
 groupoid. -/
 private theorem pi1MulEquivFundamentalGroup_loopClass_eq_groupoidLoop (X : C) :
-    HomotopyGroup.pi1MulEquivFundamentalGroup (E.loopClass X) = E.groupoidLoop X := by
-  rw [pi1MulEquivFundamentalGroup_loopClass, objLoop, Path.Homotopic.Quotient.mk_trans,
-    Path.Homotopic.Quotient.mk_symm, groupoidLoop, FundamentalGroupoid.comp_eq]
-  -- In Mathlib's fundamental groupoid the groupoid inverse is `Path.Homotopic.Quotient.symm` by
-  -- definition (a `Quotient.lift` of `Path.symm`), with no rewriting lemma.
-  rfl
+    HomotopyGroup.pi1MulEquivFundamentalGroup (E.loopClass X) = E.groupoidLoop X :=
+  E.pi1MulEquivFundamentalGroup_loopClass_eq_map_comp_inv X
 
 /-- **A zero object has trivial loop class**: its two Q-morphisms out of `0` coincide. -/
 theorem loopClass_of_isZero {X : C} (hX : IsZero X) : E.loopClass X = 1 := by
