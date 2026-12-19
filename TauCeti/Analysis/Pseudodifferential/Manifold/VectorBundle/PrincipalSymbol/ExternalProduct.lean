@@ -44,8 +44,10 @@ of `a`, `b` and of their fibrewise adjoints (`TauCeti.sectionSymbolAdjoint`). Th
 * If `a` and `b` are invertible at nonzero covectors, so is `A_χ`
   (`TauCeti.bijective_sectionConicCutoffExternalProductSymbol`). At a nonzero covector one of the
   two ratios is at least `1/2`, say the first, so `c₁ = 1` and `ξ ≠ 0`. Then `A_χ` is the external
-  product block of the invertible `a(x, ξ)` and of `c₂ b(y, η)`, and in finite dimensions such a
-  block is invertible (`LinearMap.bijective_prod_coprod_rTensor_lTensor_of_left`).
+  product block of the invertible `a(x, ξ)` and of `c₂ b(y, η)`
+  (`TauCeti.sectionConicCutoffExternalProductSymbol_of_le`, and
+  `TauCeti.sectionConicCutoffExternalProductSymbol_of_ge` on the other cone), and in finite
+  dimensions such a block is invertible (`LinearMap.bijective_prod_coprod_rTensor_lTensor_of_left`).
 * On a compact product, `A_χ` is therefore the principal symbol of an elliptic classical operator
   of order `m` between the direct sums
   (`TauCeti.exists_sectionClassicalPrincipalSymbol_eq_sectionConicCutoffExternalProductSymbol`),
@@ -128,64 +130,52 @@ theorem sectionConicCutoffExternalProductSymbol_apply (p : M₁ × M₂)
             w.2) := by
   simp [sectionConicCutoffExternalProductSymbol, sub_eq_add_neg]
 
-/-- On the cone `q₂(y, η) ≤ q₁(x, ξ)` with `q₁(x, ξ) > 0` and `q₂(y, η) ≥ 0`, the first cutoff
-is `1`, and the cut-off external product is the block of `a(x, ξ)` and `c₂ b(y, η)`. -/
-private theorem sectionConicCutoffExternalProductSymbol_eq_of_le {p : M₁ × M₂}
-    {ζ : TangentSpace 𝓘(ℝ, CoordinateSpace (n₁ + n₂)) p →L[ℝ] ℝ}
+/-- On the cone `0 ≤ q₂(y, η) ≤ q₁(x, ξ)` with `q₁(x, ξ) > 0`, the first cutoff is `1`, and the
+cut-off external product is the block of `a(x, ξ)` and `c₂ b(y, η)`. -/
+theorem sectionConicCutoffExternalProductSymbol_of_le {p : M₁ × M₂}
+    {ζ : TangentSpace 𝓘(ℝ, CoordinateSpace (n₁ + n₂)) p →L[ℝ] ℝ} [FiniteDimensional ℂ (E₀ p.1)]
+    [FiniteDimensional ℂ (E₁ p.1)] [FiniteDimensional ℂ (F₀ p.2)] [FiniteDimensional ℂ (F₁ p.2)]
     (hpos : 0 < q₁ p.1 (prodCotangentFst p ζ)) (hnonneg : 0 ≤ q₂ p.2 (prodCotangentSnd p ζ))
     (hle : q₂ p.2 (prodCotangentSnd p ζ) ≤ q₁ p.1 (prodCotangentFst p ζ)) :
-    haveI := VectorBundle.finiteDimensional ℂ V₀ E₀ p.1
-    haveI := VectorBundle.finiteDimensional ℂ V₁ E₁ p.1
-    haveI := VectorBundle.finiteDimensional ℂ W₀ F₀ p.2
-    haveI := VectorBundle.finiteDimensional ℂ W₁ F₁ p.2
-    let c : ℂ := χ (q₂ p.2 (prodCotangentSnd p ζ) /
-      (q₁ p.1 (prodCotangentFst p ζ) + q₂ p.2 (prodCotangentSnd p ζ)))
     sectionConicCutoffExternalProductSymbol V₀ V₁ W₀ W₁ χ q₁ q₂ a b p ζ =
       (((a p.1 (prodCotangentFst p ζ)).rTensor (F₀ p.2)).coprod
-          (-(LinearMap.adjoint (c • b p.2 (prodCotangentSnd p ζ))).lTensor (E₁ p.1))).prod
-        (((c • b p.2 (prodCotangentSnd p ζ)).lTensor (E₀ p.1)).coprod
+          (-(LinearMap.adjoint ((χ (q₂ p.2 (prodCotangentSnd p ζ) /
+            (q₁ p.1 (prodCotangentFst p ζ) + q₂ p.2 (prodCotangentSnd p ζ))) : ℂ) •
+              b p.2 (prodCotangentSnd p ζ))).lTensor (E₁ p.1))).prod
+        ((((χ (q₂ p.2 (prodCotangentSnd p ζ) /
+            (q₁ p.1 (prodCotangentFst p ζ) + q₂ p.2 (prodCotangentSnd p ζ))) : ℂ) •
+              b p.2 (prodCotangentSnd p ζ)).lTensor (E₀ p.1)).coprod
           ((LinearMap.adjoint (a p.1 (prodCotangentFst p ζ))).rTensor (F₁ p.2))) := by
-  intro c
-  have := VectorBundle.finiteDimensional ℂ V₀ E₀ p.1
-  have := VectorBundle.finiteDimensional ℂ V₁ E₁ p.1
-  have := VectorBundle.finiteDimensional ℂ W₀ F₀ p.2
-  have := VectorBundle.finiteDimensional ℂ W₁ F₁ p.2
-  rw [sectionConicCutoffExternalProductSymbol, sectionConicCutoffFstCotangentSymbol_of_le χ q₁ q₂ a
-    hpos hnonneg hle, sectionConicCutoffFstCotangentSymbol_of_le χ q₁ q₂ _ hpos hnonneg hle,
-    sectionConicCutoffSndCotangentSymbol_def, sectionConicCutoffSndCotangentSymbol_def,
-    sectionSymbolAdjoint_eq, sectionSymbolAdjoint_eq, map_smulₛₗ, Complex.conj_ofReal,
-    LinearMap.lTensor_smul, LinearMap.lTensor_smul]
-  -- Both sides agree once the abbreviation `c` is unfolded.
+  simp only [sectionConicCutoffExternalProductSymbol,
+    sectionConicCutoffFstCotangentSymbol_of_le χ q₁ q₂ _ hpos hnonneg hle,
+    sectionConicCutoffSndCotangentSymbol_def, sectionSymbolAdjoint_eq, map_smulₛₗ,
+    Complex.conj_ofReal, LinearMap.lTensor_smul]
+  -- The sides differ only in whether the fibres are written `ExternalTensor ℂ E F p` or
+  -- `E p.1 ⊗[ℂ] F p.2`, which `rfl` unfolds.
   rfl
 
-/-- On the cone `q₁(x, ξ) ≤ q₂(y, η)` with `q₂(y, η) > 0` and `q₁(x, ξ) ≥ 0`, the second cutoff
-is `1`, and the cut-off external product is the block of `c₁ a(x, ξ)` and `b(y, η)`. -/
-private theorem sectionConicCutoffExternalProductSymbol_eq_of_ge {p : M₁ × M₂}
-    {ζ : TangentSpace 𝓘(ℝ, CoordinateSpace (n₁ + n₂)) p →L[ℝ] ℝ}
+/-- On the cone `0 ≤ q₁(x, ξ) ≤ q₂(y, η)` with `q₂(y, η) > 0`, the second cutoff is `1`, and the
+cut-off external product is the block of `c₁ a(x, ξ)` and `b(y, η)`. -/
+theorem sectionConicCutoffExternalProductSymbol_of_ge {p : M₁ × M₂}
+    {ζ : TangentSpace 𝓘(ℝ, CoordinateSpace (n₁ + n₂)) p →L[ℝ] ℝ} [FiniteDimensional ℂ (E₀ p.1)]
+    [FiniteDimensional ℂ (E₁ p.1)] [FiniteDimensional ℂ (F₀ p.2)] [FiniteDimensional ℂ (F₁ p.2)]
     (hpos : 0 < q₂ p.2 (prodCotangentSnd p ζ)) (hnonneg : 0 ≤ q₁ p.1 (prodCotangentFst p ζ))
     (hle : q₁ p.1 (prodCotangentFst p ζ) ≤ q₂ p.2 (prodCotangentSnd p ζ)) :
-    haveI := VectorBundle.finiteDimensional ℂ V₀ E₀ p.1
-    haveI := VectorBundle.finiteDimensional ℂ V₁ E₁ p.1
-    haveI := VectorBundle.finiteDimensional ℂ W₀ F₀ p.2
-    haveI := VectorBundle.finiteDimensional ℂ W₁ F₁ p.2
-    let c : ℂ := χ (q₁ p.1 (prodCotangentFst p ζ) /
-      (q₁ p.1 (prodCotangentFst p ζ) + q₂ p.2 (prodCotangentSnd p ζ)))
     sectionConicCutoffExternalProductSymbol V₀ V₁ W₀ W₁ χ q₁ q₂ a b p ζ =
-      (((c • a p.1 (prodCotangentFst p ζ)).rTensor (F₀ p.2)).coprod
+      ((((χ (q₁ p.1 (prodCotangentFst p ζ) /
+            (q₁ p.1 (prodCotangentFst p ζ) + q₂ p.2 (prodCotangentSnd p ζ))) : ℂ) •
+              a p.1 (prodCotangentFst p ζ)).rTensor (F₀ p.2)).coprod
           (-(LinearMap.adjoint (b p.2 (prodCotangentSnd p ζ))).lTensor (E₁ p.1))).prod
         (((b p.2 (prodCotangentSnd p ζ)).lTensor (E₀ p.1)).coprod
-          ((LinearMap.adjoint (c • a p.1 (prodCotangentFst p ζ))).rTensor (F₁ p.2))) := by
-  intro c
-  have := VectorBundle.finiteDimensional ℂ V₀ E₀ p.1
-  have := VectorBundle.finiteDimensional ℂ V₁ E₁ p.1
-  have := VectorBundle.finiteDimensional ℂ W₀ F₀ p.2
-  have := VectorBundle.finiteDimensional ℂ W₁ F₁ p.2
-  rw [sectionConicCutoffExternalProductSymbol, sectionConicCutoffSndCotangentSymbol_of_le χ q₁ q₂ b
-    hpos hnonneg hle, sectionConicCutoffSndCotangentSymbol_of_le χ q₁ q₂ _ hpos hnonneg hle,
-    sectionConicCutoffFstCotangentSymbol_def, sectionConicCutoffFstCotangentSymbol_def,
-    sectionSymbolAdjoint_eq, sectionSymbolAdjoint_eq, map_smulₛₗ, Complex.conj_ofReal,
-    LinearMap.rTensor_smul, LinearMap.rTensor_smul]
-  -- Both sides agree once the abbreviation `c` is unfolded.
+          ((LinearMap.adjoint ((χ (q₁ p.1 (prodCotangentFst p ζ) /
+            (q₁ p.1 (prodCotangentFst p ζ) + q₂ p.2 (prodCotangentSnd p ζ))) : ℂ) •
+              a p.1 (prodCotangentFst p ζ))).rTensor (F₁ p.2))) := by
+  simp only [sectionConicCutoffExternalProductSymbol,
+    sectionConicCutoffSndCotangentSymbol_of_le χ q₁ q₂ _ hpos hnonneg hle,
+    sectionConicCutoffFstCotangentSymbol_def, sectionSymbolAdjoint_eq, map_smulₛₗ,
+    Complex.conj_ofReal, LinearMap.rTensor_smul]
+  -- The sides differ only in whether the fibres are written `ExternalTensor ℂ E F p` or
+  -- `E p.1 ⊗[ℂ] F p.2`, which `rfl` unfolds.
   rfl
 
 /-- **The cut-off external product of elliptic symbols is elliptic.** Let `q₁` and `q₂` vanish at
@@ -221,13 +211,13 @@ theorem bijective_sectionConicCutoffExternalProductSymbol
       have hη := hq₂pos _ _ (hne.resolve_left (not_not.2 h))
       rw [h, hq₁0] at hle
       linarith
-    rw [sectionConicCutoffExternalProductSymbol_eq_of_le χ q₁ q₂ a b (hq₁pos _ _ hξ) hq₂nonneg hle]
+    rw [sectionConicCutoffExternalProductSymbol_of_le χ q₁ q₂ a b (hq₁pos _ _ hξ) hq₂nonneg hle]
     exact LinearMap.bijective_prod_coprod_rTensor_lTensor_of_left (ha _ _ hξ) _
   · have hη : prodCotangentSnd p ζ ≠ 0 := fun h ↦ by
       have hξ := hq₁pos _ _ (hne.resolve_right (not_not.2 h))
       rw [h, hq₂0] at hle
       linarith
-    rw [sectionConicCutoffExternalProductSymbol_eq_of_ge χ q₁ q₂ a b (hq₂pos _ _ hη) hq₁nonneg hle]
+    rw [sectionConicCutoffExternalProductSymbol_of_ge χ q₁ q₂ a b (hq₂pos _ _ hη) hq₁nonneg hle]
     exact LinearMap.bijective_prod_coprod_rTensor_lTensor_of_right _ (hb _ _ hη)
 
 section Smooth
