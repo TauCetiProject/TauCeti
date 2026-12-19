@@ -262,7 +262,7 @@ theorem finrank_homology_torusRho₂Rho₁TypeA_typeD_staircase_of_gt (n : ℤ)
     (hn : 2 * ∑ i, ((s i : ℕ) : ℤ) < n) :
     Module.finrank R (LinearMap.homology _
       (typeABoxTensorDifferential_torusRho₂Rho₁TypeA_typeD_comp_self_eq_zero
-        (staircase R s) n (by simp; omega))) = n.natAbs := by
+        (staircase R s) n)) = n.natAbs := by
   have hD : (staircase R s).surgeryMatrix n = 0 := by
     ext (r | r) (c | c)
     · simp [Matrix.one_apply_ne (staircase_horizTarget_ne_vertSource R s r c)]
@@ -286,7 +286,7 @@ theorem finrank_homology_torusRho₂Rho₁TypeA_typeD_staircase_of_lt [NeZero m]
     (hn : n < 2 * ∑ i, ((s i : ℕ) : ℤ)) :
     Module.finrank R (LinearMap.homology _
       (typeABoxTensorDifferential_torusRho₂Rho₁TypeA_typeD_comp_self_eq_zero
-        (staircase R s) n (by simp; omega))) = (4 * ∑ i, ((s i : ℕ) : ℤ) - 2 - n).natAbs := by
+        (staircase R s) n)) = (4 * ∑ i, ((s i : ℕ) : ℤ) - 2 - n).natAbs := by
   have hD : (staircase R s).surgeryMatrix n =
       Matrix.vecMulVec (Pi.single (.inl 0) 1) (Pi.single (.inr ()) 1) := by
     ext (r | r) (c | c)
@@ -349,7 +349,7 @@ theorem finrank_homology_torusRho₂Rho₁TypeA_typeD_rightHandedTrefoil_of_two_
     (hn : 2 < n) :
     Module.finrank R (LinearMap.homology _
       (typeABoxTensorDifferential_torusRho₂Rho₁TypeA_typeD_comp_self_eq_zero
-        (rightHandedTrefoil R) n (by simp; omega))) = n.natAbs :=
+        (rightHandedTrefoil R) n)) = n.natAbs :=
   finrank_homology_torusRho₂Rho₁TypeA_typeD_staircase_of_gt _ n (by simpa using hn)
 
 variable (R) in
@@ -360,7 +360,7 @@ theorem finrank_homology_torusRho₂Rho₁TypeA_typeD_rightHandedTrefoil_of_lt_t
     (hn : n < 2) :
     Module.finrank R (LinearMap.homology _
       (typeABoxTensorDifferential_torusRho₂Rho₁TypeA_typeD_comp_self_eq_zero
-        (rightHandedTrefoil R) n (by simp; omega))) = (2 - n).natAbs := by
+        (rightHandedTrefoil R) n)) = (2 - n).natAbs := by
   simpa using finrank_homology_torusRho₂Rho₁TypeA_typeD_staircase_of_lt (R := R)
     (fun _ : Fin 1 ↦ 1) n (by simpa using hn)
 

@@ -11,6 +11,7 @@ import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import TauCeti.Analysis.InnerProductSpace.Orthonormal.Basic
 import TauCeti.Analysis.OperatorIdeal.Family.TraceClass.Positive
 import TauCeti.MeasureTheory.Integral.Bochner.Basic
+import TauCeti.MeasureTheory.Function.RankOne
 
 /-!
 # The centered covariance operator of a random element of a Hilbert space
@@ -45,6 +46,7 @@ All but `TauCeti.isPositive_centeredCovariance` are for a separable `H`.
 * `TauCeti.centeredCovariance_add_const`, `TauCeti.centeredCovariance_const_smul`: invariance under
   translation, and scaling by `a²`.
 * `TauCeti.centeredCovariance_apply`: `C x = E ⟪X - m, x⟫ (X - m)`.
+* `TauCeti.integral_rankOne_sub_integral`: `C = E (X - m) ⊗ (X - m)`.
 * `TauCeti.centeredCovariance_const`: a constant random element has covariance `0`.
 * `TauCeti.centeredCovariance_of_not_memLp`: an almost everywhere measurable random element
   with infinite second moment has centered covariance `0`.
@@ -148,6 +150,19 @@ theorem centeredCovariance_apply {X : Ω → H} (hX : MemLp X 2 μ) (x : H) :
   rw [centeredCovariance_def, covarianceOperator_apply (memLp_id_map_sub_integral μ hX),
     integral_map hY (by fun_prop)]
   simp_rw [real_inner_comm x]
+
+/-- The centered covariance operator is the integral of the rank-one operators
+`(X - m) ⊗ (X - m)`, that is `x ↦ ⟪X - m, x⟫ • (X - m)`. -/
+theorem integral_rankOne_sub_integral {X : Ω → H} (hX : MemLp X 2 μ) :
+    ∫ ω, InnerProductSpace.rankOne ℝ (X ω - ∫ ω', X ω' ∂μ) (X ω - ∫ ω', X ω' ∂μ) ∂μ =
+      centeredCovariance μ X := by
+  have hY := hX.sub_integral
+  have hint : Integrable (fun ω ↦
+      InnerProductSpace.rankOne ℝ (X ω - ∫ ω', X ω' ∂μ) (X ω - ∫ ω', X ω' ∂μ)) μ :=
+    hY.aestronglyMeasurable.integrable_rankOne_self_iff.2 (hY.integrable_norm_pow two_ne_zero)
+  ext1 x
+  rw [ContinuousLinearMap.integral_apply hint, centeredCovariance_apply μ hX]
+  simp only [InnerProductSpace.rankOne_apply]
 
 /-- Scaling a random element by `a` scales its centered covariance operator by `a²`. -/
 theorem centeredCovariance_const_smul {X : Ω → H} (hm : AEMeasurable X μ) (a : ℝ) :

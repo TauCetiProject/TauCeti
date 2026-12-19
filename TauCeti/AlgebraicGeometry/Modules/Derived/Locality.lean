@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 import TauCeti.Algebra.Homology.DerivedCategory.ExactFunctor
+import TauCeti.Algebra.Homology.DerivedCategory.TStructure
 public import TauCeti.AlgebraicGeometry.Modules.Derived.Restrict
 
 /-!
@@ -42,9 +43,7 @@ theorem isZero_derivedCategory_iff_of_iSup_eq_top (K : DerivedCategory X.Modules
     (isZero_iff_of_iSup_eq_top U hU _).2 fun i ↦
       ((homologyFunctor (U i).toScheme.Modules n).map_isZero (h i)).of_iso
         (((restrictFunctor (U i).ι).mapDerivedCategoryCompHomologyFunctorIso n).app K).symm
-  have : IsIso (0 : K ⟶ 0) := (DerivedCategory.isIso_iff X.Modules _).2 fun n ↦
-    (hz n).isIso ((homologyFunctor X.Modules n).map_isZero (isZero_zero _)) _
-  exact (isZero_zero _).of_iso (asIso (0 : K ⟶ 0))
+  exact (isZero_iff_forall_isZero_homologyFunctor_obj K).2 hz
 
 include hU in
 /-- A morphism in the derived category of module sheaves is invertible if and only if its

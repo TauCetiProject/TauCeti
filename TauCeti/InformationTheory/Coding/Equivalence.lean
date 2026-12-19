@@ -11,6 +11,7 @@ public import Mathlib.Data.Int.Order.Units
 public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import TauCeti.InformationTheory.Hamming
 public import TauCeti.InformationTheory.Coding.MinimumDistance.Basic
+public import TauCeti.GroupTheory.Perm.WreathProduct.Basic
 
 /-!
 # Monomial and permutation equivalences of linear codes
@@ -41,6 +42,8 @@ actions on codes.
 * `TauCeti.hammingNorm_monomialEquiv`, `TauCeti.hammingDist_monomialEquiv`: a monomial
   equivalence preserves Hamming weight and Hamming distance.
 * `TauCeti.hammingNorm_signedEquiv`: so does a signed coordinate change, for Hamming weight.
+* `TauCeti.WreathProduct.smul_eq_signedEquiv`: a signed permutation in `WreathProduct ℤˣ ι` acts
+  on coordinates as the signed coordinate change `TauCeti.signedEquiv`.
 * `TauCeti.IsMonomialEquivalent.finrank_eq`, `TauCeti.IsMonomialEquivalent.card_eq`:
   monomially equivalent codes have the same dimension and the same number of codewords.
 * `TauCeti.IsPermutationEquivalent.finrank_eq`, `TauCeti.IsPermutationEquivalent.card_eq`: the
@@ -167,6 +170,13 @@ underlying function. -/
 @[simp]
 theorem signedEquiv_restrictScalars_apply (u : ι → ℤˣ) (e : ι ≃ κ) (x : ι → ℚ) :
     (signedEquiv (R := ℚ) u e).restrictScalars ℤ x = signedEquiv u e x := rfl
+
+/-- A signed permutation acts on the coordinates of `ι → R` as the signed coordinate change which
+relabels by its top permutation and carries its signs along it. -/
+theorem WreathProduct.smul_eq_signedEquiv (w : WreathProduct ℤˣ ι) (x : ι → R) :
+    w • x = signedEquiv (w.left ∘ w.right) w.right x := by
+  funext k
+  simp [Units.smul_def, zsmul_eq_mul]
 
 /-- A monomial coordinate change agrees with a signed coordinate change when its
 coordinate units are images of integer units. -/

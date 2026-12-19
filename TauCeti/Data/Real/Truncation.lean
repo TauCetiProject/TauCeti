@@ -22,7 +22,9 @@ by truncation to `[-n, n]` as `n → ∞` (`Real.eventually_max_neg_min_eq`).
 
 The closed-interval cutoff `Real.truncate c` is `x` on `[-c, c]` and `0` outside. Its branch
 simp lemmas, absolute-value bounds, measurability and continuity away from `|x| = c` support
-truncated moments, the three-series theorem and (at level one) Lévy–Khintchine triplets.
+truncated moments, the three-series theorem and (at level one) Lévy–Khintchine triplets. At
+level one it differs from the continuous truncation `max (-1) (min x 1)` by at most
+`min 1 (x ^ 2)` (`Real.abs_max_neg_min_sub_truncate_one_le`).
 
 ## References
 
@@ -109,5 +111,17 @@ theorem continuousAt_truncate {c x : ℝ} (hx : |x| ≠ c) : ContinuousAt (trunc
   rw [truncate_def, hIcc]
   apply continuous_id.continuousOn.continuousAt_indicator
   exact fun h ↦ hx (frontier_le_subset_eq continuous_abs continuous_const h)
+
+/-- The continuous truncation `max (-1) (min x 1)` agrees with `truncate 1` on `[-1, 1]` and has
+modulus `1` outside, so the two differ by at most `min 1 (x ^ 2)`. -/
+theorem abs_max_neg_min_sub_truncate_one_le (x : ℝ) :
+    |max (-1) (min x 1) - truncate 1 x| ≤ min 1 (x ^ 2) := by
+  rcases le_or_gt |x| 1 with hx | hx
+  · rw [truncate_of_abs_le hx, min_eq_left (abs_le.1 hx).2, max_eq_right (abs_le.1 hx).1,
+      sub_self, abs_zero]
+    positivity
+  · have h1 : min 1 (x ^ 2) = 1 := min_eq_left (by nlinarith [sq_abs x, abs_nonneg x])
+    rw [truncate_of_lt_abs hx, sub_zero, h1]
+    exact abs_le.2 ⟨le_max_left _ _, max_le (by norm_num) (min_le_right _ _)⟩
 
 end Real
