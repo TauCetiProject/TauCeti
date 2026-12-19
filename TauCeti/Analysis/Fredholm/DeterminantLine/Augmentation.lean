@@ -8,6 +8,8 @@ module
 public import TauCeti.Analysis.Fredholm.DeterminantLine.AlmostComplex
 public import TauCeti.Analysis.Fredholm.DeterminantLine.Comp.Family
 public import TauCeti.Analysis.Fredholm.DeterminantLine.Crossing
+public import TauCeti.Analysis.Fredholm.Pi
+public import TauCeti.Geometry.Symplectic.AlmostComplex.Pi
 public import TauCeti.LinearAlgebra.Determinant.Complex.Augmentation
 import TauCeti.Analysis.Calculus.Deriv.ContinuousLinearMap
 import TauCeti.Analysis.Fredholm.Constraint
@@ -86,6 +88,19 @@ regular crossing with a one-dimensional kernel.
   with the direct sum of those of its components, each augmented by the evaluation at the points
   it carries, this says that the sign of the configuration is the product of the signs of its
   components; that identification is not made here.
+* **Finite direct sums.** The same holds for a finite family: the complex sign of the canonical
+  orientation of `⨁ᵢ B i`, built from `⨁ᵢ A i` with the coordinatewise almost complex structures
+  (`TauCeti.AlmostComplexStructure.pi`), relative to `⨁ᵢ g i`, is the product of the complex signs
+  of the canonical orientations of the `B i` relative to the `g i`
+  (`TauCeti.IsComplexLinearMap.complexAugmentationSign_canonicalDetLineOrientation_piMap`), and
+  `1` for the empty family. For `Fin (n + 1)` the splitting `Fin.consEquivL` conjugates the
+  direct sum to the binary direct sum of the first factor and the others, along which canonical
+  orientations (`TauCeti.IsComplexLinearMap.map_detLineCongr_canonicalDetLineOrientation`) and
+  complex signs (`Module.Ray.complexAugmentationSign_map_detLineCongr`) are natural; a general
+  finite index type is reindexed by `Fin n`. On zero spaces, the case of the empty family, the
+  canonical orientation has complex sign `1` (`TauCeti.IsComplexLinearMap.`
+  `complexAugmentationSign_canonicalDetLineOrientation_of_subsingleton`): its sign `s` is `±1`
+  and satisfies `s = s * s`, by the binary formula for `B ⊕ B`.
 
 ## Main results
 
@@ -96,6 +111,10 @@ regular crossing with a one-dimensional kernel.
   the complex sign of an orientation relative to the conditions.
 * `TauCeti.IsComplexLinearMap.complexAugmentationSign_canonicalDetLineOrientation_prodMap`: the
   complex signs of canonical orientations multiply over direct sums.
+* `TauCeti.IsComplexLinearMap.complexAugmentationSign_canonicalDetLineOrientation_piMap`: the
+  complex signs of canonical orientations multiply over finite direct sums.
+* `TauCeti.IsComplexLinearMap.complexAugmentationSign_canonicalDetLineOrientation_of_subsingleton`:
+  on zero spaces the complex sign of the canonical orientation is `1`.
 * `detLineOrientationTransport_rayOfNeZero_detLineEquivOfBijectiveProd_symm_eq_neg_one_pow_smul`,
   `TauCeti.complexAugmentationSign_detLineOrientationTransport_eq_neg_one_pow_mul`: across a regular
   crossing of the augmented operators with a kernel of dimension `k`, transport multiplies these
@@ -500,5 +519,147 @@ theorem IsComplexLinearMap.complexAugmentationSign_canonicalDetLineOrientation_p
     · rw [Module.Ray.complexAugmentationSign_of_not_bijective h, mul_zero]
 
 end DirectSum
+
+/-! ### Finite direct sums -/
+
+section Pi
+
+/-- **On zero spaces the canonical orientation has complex sign `1`.** If the source and target of
+an operator `B`, and the space of values of the conditions `g`, are zero, then the complex sign of
+the canonical orientation of `B` relative to `g` is `1`. This is the sign of the direct sum of an
+empty family, such as the empty configuration of curves through no points. -/
+theorem IsComplexLinearMap.complexAugmentationSign_canonicalDetLineOrientation_of_subsingleton
+    {E F W : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
+    [NormedAddCommGroup F] [NormedSpace ℝ F] [CompleteSpace F] [AddCommGroup W] [Module ℝ W]
+    [Module ℂ W] [IsScalarTower ℝ ℂ W] [FiniteDimensional ℝ W] [Subsingleton E] [Subsingleton F]
+    [Subsingleton W] {J : AlmostComplexStructure E} {J' : AlmostComplexStructure F}
+    {A B : E →L[ℝ] F} (hA : IsComplexLinearMap J J' (A : E →ₗ[ℝ] F)) (hAF : A.IsFredholm)
+    (hK : IsCompactOperator ⇑(B - A)) (g : E →ₗ[ℝ] W) :
+    (hA.canonicalDetLineOrientation hAF hK).complexAugmentationSign g = 1 := by
+  have := hAF.finite_ker
+  have := hAF.finite_coker
+  have : Unique E := uniqueOfSubsingleton 0
+  have : Unique F := uniqueOfSubsingleton 0
+  -- Every augmented map between zero spaces is bijective, so the sign `s` is `1` or `-1`, and the
+  -- binary product formula for `B ⊕ B` gives `s = s * s`.
+  set s := (hA.canonicalDetLineOrientation hAF hK).complexAugmentationSign g
+  have hbij : Function.Bijective ((B : E →ₗ[ℝ] F).prod g) :=
+    ⟨fun _ _ _ ↦ Subsingleton.elim _ _, fun _ ↦ ⟨0, Subsingleton.elim _ _⟩⟩
+  -- The projections conjugate `B ⊕ B` to `B` and carry canonical orientations to each other.
+  have hnat := (hA.prodMap hA).map_detLineCongr_canonicalDetLineOrientation
+    (hAF.prodMap hAF) (hK.prodMap_sub_prodMap hK) hA hAF hK (ContinuousLinearEquiv.prodUnique ℝ E E)
+    (ContinuousLinearEquiv.prodUnique ℝ F F) (fun _ ↦ Subsingleton.elim _ _)
+    (fun _ ↦ Subsingleton.elim _ _) (ContinuousLinearMap.ext fun _ ↦ Subsingleton.elim _ _)
+    (ContinuousLinearMap.ext fun _ ↦ Subsingleton.elim _ _)
+  -- Read the conditions `g ⊕ g` on `E` through the projection and a complex isomorphism.
+  let ψ : W ≃ₗ[ℂ] W × W := LinearEquiv.ofSubsingleton W (W × W)
+  have hss : s = s * s := by
+    rw [← IsComplexLinearMap.complexAugmentationSign_canonicalDetLineOrientation_prodMap,
+      ← Module.Ray.complexAugmentationSign_map_detLineCongr
+        (ContinuousLinearEquiv.prodUnique ℝ E E).toLinearEquiv
+        (ContinuousLinearEquiv.prodUnique ℝ F F).toLinearEquiv
+        (g' := (ψ.toLinearMap.restrictScalars ℝ) ∘ₗ g) (LinearMap.ext fun _ ↦ Subsingleton.elim _ _)
+        (fun _ ↦ Subsingleton.elim _ _), hnat,
+      Module.Ray.complexAugmentationSign_restrictScalars_comp]
+  rcases (show s = 1 ∨ s = -1 from
+      Module.Ray.complexAugmentationSign_eq_one_or_eq_neg_one hbij _) with h | h
+  · exact h
+  · rw [h] at hss
+    exact absurd hss (by decide)
+
+/-- The product formula for families indexed by `Fin n`, by splitting off the first factor. -/
+private theorem IsComplexLinearMap.complexAugmentationSign_canonicalDetLineOrientation_piMap_fin
+    {n : ℕ} {E F W : Fin n → Type*} [∀ i, NormedAddCommGroup (E i)] [∀ i, NormedSpace ℝ (E i)]
+    [∀ i, CompleteSpace (E i)] [∀ i, NormedAddCommGroup (F i)] [∀ i, NormedSpace ℝ (F i)]
+    [∀ i, CompleteSpace (F i)] [∀ i, AddCommGroup (W i)] [∀ i, Module ℝ (W i)]
+    [∀ i, Module ℂ (W i)] [∀ i, IsScalarTower ℝ ℂ (W i)] [∀ i, FiniteDimensional ℝ (W i)]
+    {J : ∀ i, AlmostComplexStructure (E i)} {J' : ∀ i, AlmostComplexStructure (F i)}
+    {A B : ∀ i, E i →L[ℝ] F i} (hA : ∀ i, IsComplexLinearMap (J i) (J' i) (A i : E i →ₗ[ℝ] F i))
+    (hAF : ∀ i, (A i).IsFredholm) (hK : ∀ i, IsCompactOperator ⇑(B i - A i))
+    (g : ∀ i, E i →ₗ[ℝ] W i) :
+    ((AlmostComplexStructure.isComplexLinearMap_piMap hA).canonicalDetLineOrientation
+        (A := ContinuousLinearMap.piMap A) (IsFredholm.piMap hAF)
+        (IsCompactOperator.piMap_sub_piMap hK)).complexAugmentationSign (LinearMap.piMap g) =
+      ∏ i, ((hA i).canonicalDetLineOrientation (hAF i) (hK i)).complexAugmentationSign (g i) := by
+  induction n with
+  | zero =>
+    rw [Fin.prod_univ_zero]
+    exact IsComplexLinearMap.complexAugmentationSign_canonicalDetLineOrientation_of_subsingleton _
+      _ _ _
+  | succ n ih =>
+    -- Split off the first coordinate: `Fin.consEquivL` conjugates the product over `Fin (n + 1)`
+    -- to the direct sum of the first factor and the product of the others.
+    have hA' := AlmostComplexStructure.isComplexLinearMap_piMap fun i : Fin n ↦ hA i.succ
+    have hnat := IsComplexLinearMap.map_detLineCongr_canonicalDetLineOrientation
+      (AlmostComplexStructure.isComplexLinearMap_piMap hA) (A := ContinuousLinearMap.piMap A)
+      (IsFredholm.piMap hAF) (IsCompactOperator.piMap_sub_piMap hK) ((hA 0).prodMap hA')
+      (A' := (A 0).prodMap (ContinuousLinearMap.piMap fun i : Fin n ↦ A i.succ))
+      ((hAF 0).prodMap (IsFredholm.piMap fun i : Fin n ↦ hAF i.succ))
+      ((hK 0).prodMap_sub_prodMap (IsCompactOperator.piMap_sub_piMap fun i : Fin n ↦ hK i.succ))
+      (Fin.consEquivL ℝ E).symm (Fin.consEquivL ℝ F).symm (fun _ ↦ by ext <;> simp [Fin.tail])
+      (fun _ ↦ by ext <;> simp [Fin.tail])
+      (ContinuousLinearMap.consEquivL_symm_comp_piMap A).symm
+      (ContinuousLinearMap.consEquivL_symm_comp_piMap B).symm
+    rw [← Module.Ray.complexAugmentationSign_restrictScalars_comp (Fin.consLinearEquiv ℂ W).symm,
+      ← Module.Ray.complexAugmentationSign_map_detLineCongr (Fin.consEquivL ℝ E).symm.toLinearEquiv
+        (Fin.consEquivL ℝ F).symm.toLinearEquiv
+        (g' := (g 0).prodMap (LinearMap.piMap fun i : Fin n ↦ g i.succ))
+        (LinearMap.ext fun x ↦ DFunLike.congr_fun
+          (ContinuousLinearMap.consEquivL_symm_comp_piMap B).symm x)
+        -- `Fin.consEquivL` splits a vector into its head and tail by definition
+        (fun _ ↦ rfl), hnat,
+      IsComplexLinearMap.complexAugmentationSign_canonicalDetLineOrientation_prodMap (hA 0) (hAF 0)
+        (hK 0) hA' (IsFredholm.piMap fun i : Fin n ↦ hAF i.succ)
+        (IsCompactOperator.piMap_sub_piMap fun i : Fin n ↦ hK i.succ), ih, Fin.prod_univ_succ]
+
+variable {ι : Type*} {E F W : ι → Type*} [∀ i, NormedAddCommGroup (E i)] [∀ i, NormedSpace ℝ (E i)]
+  [∀ i, CompleteSpace (E i)] [∀ i, NormedAddCommGroup (F i)] [∀ i, NormedSpace ℝ (F i)]
+  [∀ i, CompleteSpace (F i)] [∀ i, AddCommGroup (W i)] [∀ i, Module ℝ (W i)]
+  [∀ i, Module ℂ (W i)] [∀ i, IsScalarTower ℝ ℂ (W i)] [∀ i, FiniteDimensional ℝ (W i)]
+  {J : ∀ i, AlmostComplexStructure (E i)} {J' : ∀ i, AlmostComplexStructure (F i)}
+  {A B : ∀ i, E i →L[ℝ] F i}
+
+/-- **Complex signs of canonical orientations multiply over finite direct sums.** Let `A i` be a
+finite family of Fredholm operators intertwining almost complex structures, `B i` operators with
+`B i - A i` compact, and `g i` finitely many conditions on their sources with values in complex
+spaces. The complex sign (`Module.Ray.complexAugmentationSign`) of the canonical orientation of
+the direct sum `⨁ᵢ B i`, built from `⨁ᵢ A i` with the coordinatewise almost complex structures,
+relative to the conditions `⨁ᵢ g i`, is the product of the complex signs of the canonical
+orientations of the `B i` relative to the `g i`. For the empty family both sides are `1`. -/
+theorem IsComplexLinearMap.complexAugmentationSign_canonicalDetLineOrientation_piMap [Fintype ι]
+    (hA : ∀ i, IsComplexLinearMap (J i) (J' i) (A i : E i →ₗ[ℝ] F i))
+    (hAF : ∀ i, (A i).IsFredholm) (hK : ∀ i, IsCompactOperator ⇑(B i - A i))
+    (g : ∀ i, E i →ₗ[ℝ] W i) :
+    ((AlmostComplexStructure.isComplexLinearMap_piMap hA).canonicalDetLineOrientation
+        (A := ContinuousLinearMap.piMap A) (IsFredholm.piMap hAF)
+        (IsCompactOperator.piMap_sub_piMap hK)).complexAugmentationSign (LinearMap.piMap g) =
+      ∏ i, ((hA i).canonicalDetLineOrientation (hAF i) (hK i)).complexAugmentationSign (g i) := by
+  -- Reindex by `Fin n`: `piCongrLeft` conjugates the product over `ι` to the product over `Fin n`.
+  set e : Fin (Fintype.card ι) ≃ ι := (Fintype.equivFin ι).symm
+  have hnat := IsComplexLinearMap.map_detLineCongr_canonicalDetLineOrientation
+    (AlmostComplexStructure.isComplexLinearMap_piMap hA) (A := ContinuousLinearMap.piMap A)
+    (IsFredholm.piMap hAF) (IsCompactOperator.piMap_sub_piMap hK)
+    (AlmostComplexStructure.isComplexLinearMap_piMap fun k ↦ hA (e k))
+    (A' := ContinuousLinearMap.piMap fun k ↦ A (e k)) (IsFredholm.piMap fun k ↦ hAF (e k))
+    (IsCompactOperator.piMap_sub_piMap fun k ↦ hK (e k))
+    (ContinuousLinearEquiv.piCongrLeft ℝ E e).symm (ContinuousLinearEquiv.piCongrLeft ℝ F e).symm
+    (fun _ ↦ by ext; simp) (fun _ ↦ by ext; simp)
+    (ContinuousLinearMap.piCongrLeft_symm_comp_piMap e A).symm
+    (ContinuousLinearMap.piCongrLeft_symm_comp_piMap e B).symm
+  rw [← Module.Ray.complexAugmentationSign_restrictScalars_comp
+      (LinearEquiv.piCongrLeft ℂ W e).symm,
+    ← Module.Ray.complexAugmentationSign_map_detLineCongr
+      (ContinuousLinearEquiv.piCongrLeft ℝ E e).symm.toLinearEquiv
+      (ContinuousLinearEquiv.piCongrLeft ℝ F e).symm.toLinearEquiv
+      (g' := LinearMap.piMap fun k ↦ g (e k))
+      (LinearMap.ext fun x ↦ DFunLike.congr_fun
+        (ContinuousLinearMap.piCongrLeft_symm_comp_piMap e B).symm x)
+      -- the inverse of `piCongrLeft` reads the coordinate `k` at `e k` by definition
+      (fun _ ↦ rfl), hnat,
+    IsComplexLinearMap.complexAugmentationSign_canonicalDetLineOrientation_piMap_fin]
+  exact e.prod_comp fun i ↦
+    ((hA i).canonicalDetLineOrientation (hAF i) (hK i)).complexAugmentationSign (g i)
+
+end Pi
 
 end TauCeti
