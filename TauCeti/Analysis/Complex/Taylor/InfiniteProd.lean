@@ -62,10 +62,16 @@ variable {K : Subring ℂ} {c : ℕ → ℂ} {e : ℕ → ℕ} {B : ℝ}
 private noncomputable def partialProd (hcK : ∀ n, c n ∈ K) (e : ℕ → ℕ) (M : ℕ) : K[X] :=
   ∏ i ∈ Finset.range M, (1 - C ⟨c i, hcK i⟩ * X ^ e i)
 
+private theorem map_partialProd (hcK : ∀ n, c n ∈ K) (M : ℕ) :
+    (partialProd hcK e M).map K.subtype =
+      ∏ i ∈ Finset.range M, (1 - C (c i) * X ^ e i) := by
+  simp [partialProd, Polynomial.map_prod]
+
 private theorem eval_map_partialProd (hcK : ∀ n, c n ∈ K) (M : ℕ) (x : ℂ) :
     ((partialProd hcK e M).map K.subtype).eval x =
       ∏ i ∈ Finset.range M, (1 - c i * x ^ e i) := by
-  simp [partialProd, Polynomial.map_prod, Polynomial.eval_prod]
+  rw [map_partialProd]
+  simp [Polynomial.eval_prod]
 
 /-- Once the factors have degree greater than `k`, the coefficient of `Xᵏ` of the partial
 products stops changing. -/
@@ -145,10 +151,8 @@ theorem iteratedDeriv_tprod_one_sub_mul_pow_div_factorial_eq_coeff_prod
     iteratedDeriv k (fun x ↦ ∏' n, (1 - c n * x ^ e n)) 0 / k ! =
       (∏ n ∈ Finset.range (k + 1), (1 - C (c n) * X ^ e n) : ℂ[X]).coeff k := by
   rw [iteratedDeriv_tprod_div_factorial_eq_partialProd (K := ⊤)
-    (fun _ ↦ Subring.mem_top _) hc he]
-  simpa [partialProd, Polynomial.map_prod] using
-    (coeff_map (p := partialProd (K := ⊤)
-      (fun n ↦ Subring.mem_top (c n)) e (k + 1)) (⊤ : Subring ℂ).subtype k).symm
+    (fun _ ↦ Subring.mem_top _) hc he, ← Subring.coe_subtype (⊤ : Subring ℂ),
+    ← coeff_map, map_partialProd]
 
 /-- **The Taylor coefficients of `∏ (1 - c n * x ^ e n)` at `0` lie in `K`** when every `c n`
 lies in the subring `K` of `ℂ`, `c` is bounded and `n ≤ e n`. The `k`-th coefficient is that of

@@ -175,9 +175,8 @@ private theorem analyticAt_cuspFunction_tprod_and_mem [NeZero N] {S : Subring �
       (qExpansion N (fun τ : ℍ ↦ ∏' n : ℕ, (1 - cexp (2 * π * I / N) ^ m * 𝕢 N τ ^ e n)) :
           LaurentSeries ℂ) ∈ TauCeti.LaurentSeries.coeffSubring S := by
   have hN : (0 : ℝ) < N := Nat.cast_pos.mpr (NeZero.pos N)
-  have hζ := Complex.isPrimitiveRoot_exp N (NeZero.ne N)
   have hc (_ : ℕ) : ‖cexp (2 * π * I / N) ^ m‖ ≤ 1 := by
-    rw [norm_zpow, hζ.norm'_eq_one (NeZero.ne N), one_zpow]
+    simp [norm_zpow, Complex.norm_exp]
   exact ⟨UpperHalfPlane.analyticAt_cuspFunction_tprod_one_sub_mul_qParam_pow hN hc he,
     TauCeti.LaurentSeries.coe_mem_coeffSubring.mpr <|
       UpperHalfPlane.qExpansion_tprod_one_sub_mul_qParam_pow_coeff_mem (K := S) hN
@@ -202,15 +201,12 @@ private theorem laurentQExpansion_siegelFunction_div_pow_eq [NeZero N]
   set ζ := cexp (2 * π * I / N)
   have hN : (0 : ℝ) < N := Nat.cast_pos.mpr (NeZero.pos N)
   -- Each infinite product has an analytic cusp function.
-  obtain ⟨hP₁, _⟩ := analyticAt_cuspFunction_tprod_and_mem (N := N)
-    (S := ⊤) (fun _ _ ↦ Subring.mem_top _) β (e := fun n ↦ N * n + α)
-    fun n ↦ Nat.le_add_right_of_le (Nat.le_mul_of_pos_left n (NeZero.pos N))
-  obtain ⟨hP₂, _⟩ := analyticAt_cuspFunction_tprod_and_mem (N := N)
-    (S := ⊤) (fun _ _ ↦ Subring.mem_top _) (-β)
-    (e := fun n ↦ N * (n + 1) - α) fun n ↦ by
-      have h₁ : n ≤ N * n := Nat.le_mul_of_pos_left n (NeZero.pos N)
-      have h₂ : N * (n + 1) = N * n + N := by ring
-      omega
+  have hP₁ := UpperHalfPlane.analyticAt_cuspFunction_tprod_one_sub_mul_qParam_pow
+    (c := fun _ ↦ ζ ^ β) (B := 1) hN (fun _ ↦ by simp [ζ, norm_zpow, Complex.norm_exp])
+    (e := fun n ↦ N * n + α) (fun n ↦ by nlinarith [NeZero.pos N])
+  have hP₂ := UpperHalfPlane.analyticAt_cuspFunction_tprod_one_sub_mul_qParam_pow
+    (c := fun _ ↦ ζ ^ (-β)) (B := 1) hN (fun _ ↦ by simp [ζ, norm_zpow, Complex.norm_exp])
+    (e := fun n ↦ N * (n + 1) - α) (fun n ↦ Nat.le_sub_of_add_le (by nlinarith))
   set P₁ : ℍ → ℂ := fun τ ↦ ∏' n : ℕ, (1 - ζ ^ β * 𝕢 N τ ^ (N * n + α))
   set P₂ : ℍ → ℂ := fun τ ↦ ∏' n : ℕ, (1 - ζ ^ (-β) * 𝕢 N τ ^ (N * (n + 1) - α))
   have hφ := UpperHalfPlane.analyticAt_cuspFunction_qParam (N : ℝ)
@@ -247,8 +243,7 @@ private theorem map_laurentQExpansion_siegelFunction_div_pow [NeZero N] {σ : �
       UpperHalfPlane.laurentQExpansion N
         (fun τ : ℍ ↦ siegelFunction ![(α / N : ℝ), (((d * β : ℤ) : ℝ) / N)] τ ^ (12 * k)) := by
   have hζ (j : ℤ) : ‖cexp (2 * π * I / N) ^ j‖ ≤ 1 := by
-    rw [norm_zpow, (Complex.isPrimitiveRoot_exp N (NeZero.ne N)).norm'_eq_one (NeZero.ne N),
-      one_zpow]
+    simp [norm_zpow, Complex.norm_exp]
   have hmap (j : ℤ) : σ (cexp (2 * π * I / N) ^ j) =
       cexp (2 * π * I / N) ^ (d * j) := by rw [map_zpow₀, hσ, ← zpow_mul]
   have hprod (m : ℤ) {e : ℕ → ℕ} (he : ∀ n, n ≤ e n) :
@@ -263,12 +258,8 @@ private theorem map_laurentQExpansion_siegelFunction_div_pow [NeZero N] {σ : �
     simp only [hmap] at h
     simpa only [HahnSeries.mapRingHom_apply, HahnSeries.map_ofPowerSeries] using
       congrArg (fun P : PowerSeries ℂ ↦ (P : LaurentSeries ℂ)) h
-  have he₁ (n : ℕ) : n ≤ N * n + α :=
-    Nat.le_add_right_of_le (Nat.le_mul_of_pos_left n (NeZero.pos N))
-  have he₂ (n : ℕ) : n ≤ N * (n + 1) - α := by
-    have := Nat.le_mul_of_pos_left n (NeZero.pos N)
-    have : N * (n + 1) = N * n + N := by ring
-    omega
+  have he₁ (n : ℕ) : n ≤ N * n + α := by nlinarith [NeZero.pos N]
+  have he₂ (n : ℕ) : n ≤ N * (n + 1) - α := Nat.le_sub_of_add_le (by nlinarith)
   have hX : HahnSeries.mapRingHom σ ((PowerSeries.X : PowerSeries ℂ) : LaurentSeries ℂ) =
       ((PowerSeries.X : PowerSeries ℂ) : LaurentSeries ℂ) := by
     rw [PowerSeries.coe_X, HahnSeries.mapRingHom_single, map_one]
@@ -295,13 +286,9 @@ private theorem laurentQExpansion_siegelFunction_div_pow_mem [NeZero N] {S : Sub
   refine ⟨hmer, ?_⟩
   rw [hL]
   have hP₁ := (analyticAt_cuspFunction_tprod_and_mem (N := N) hS β
-    (e := fun n ↦ N * n + α) fun n ↦
-      Nat.le_add_right_of_le (Nat.le_mul_of_pos_left n (NeZero.pos N))).2
+    (e := fun n ↦ N * n + α) (fun n ↦ by nlinarith [NeZero.pos N])).2
   have hP₂ := (analyticAt_cuspFunction_tprod_and_mem (N := N) hS (-β)
-    (e := fun n ↦ N * (n + 1) - α) fun n ↦ by
-      have := Nat.le_mul_of_pos_left n (NeZero.pos N)
-      have : N * (n + 1) = N * n + N := by ring
-      omega).2
+    (e := fun n ↦ N * (n + 1) - α) (fun n ↦ Nat.le_sub_of_add_le (by nlinarith))).2
   have hXS : ((PowerSeries.X : PowerSeries ℂ) : LaurentSeries ℂ) ^
       (t * α ^ 2 - 6 * k * α + k * N : ℤ) ∈ TauCeti.LaurentSeries.coeffSubring S := by
     rw [PowerSeries.coe_X, ← RatFunc.single_zpow,
