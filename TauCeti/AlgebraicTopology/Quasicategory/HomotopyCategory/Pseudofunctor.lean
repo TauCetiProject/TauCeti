@@ -33,6 +33,9 @@ equivalence, so the `2`-functor is fully faithful on these hom-categories.
   in the bicategory of quasicategories into whiskering of functors.
 * `SSet.QCat.homotopyCategoryMap₂`: the natural transformation `ho f ⟶ ho g` given by a
   `2`-morphism `f ⟶ g`.
+* `SSet.QCat.exists_homotopy_app_eq_homMk`: for a `2`-morphism of quasicategories there is a
+  homotopy whose edges represent the components of the induced natural transformation of
+  homotopy categories.
 * `SSet.QCat.homotopyCategoryPseudofunctor`: the homotopy category `2`-functor, a strict
   pseudofunctor from quasicategories to categories.
 * `SSet.QCat.fullyFaithfulMapFunctorHomotopyCategoryPseudofunctor`: it is fully faithful on the
@@ -62,7 +65,6 @@ private lemma exists_base_eq {f f' : X ⟶ Y} (α : f ⟶ f') :
     ∃ e : Edge (SSet.unitHomEquiv ((ihom X.obj).obj Y.obj) (eHomEquiv SSet f.hom))
       (SSet.unitHomEquiv ((ihom X.obj).obj Y.obj) (eHomEquiv SSet f'.hom)),
       α.base = eqToHom rfl ≫ HomotopyCategory.homMk e ≫ eqToHom rfl := by
-  have := Y.property
   obtain ⟨e, he⟩ := HomotopyCategory.homMk_surjective (X := (ihom X.obj).obj Y.obj) α.base
   exact ⟨e, he.symm.trans ((Category.id_comp _).trans (Category.comp_id _)).symm⟩
 
@@ -276,6 +278,51 @@ lemma homotopyCategoryMap₂_toNatTrans {f g : X ⟶ Y} (α : f ⟶ g) :
       eqToHom (homotopyCategoryFunctor_obj f).symm ≫ (homotopyCategoryFunctor X Y).map α ≫
         eqToHom (homotopyCategoryFunctor_obj g) :=
   (rfl)
+
+open CartesianMonoidalCategory in
+/-- **The components of a `2`-morphism of quasicategories come from a homotopy.** For a
+`2`-morphism `α : f ⟶ f'` of the bicategory of quasicategories there is a homotopy from `f` to `f'`
+whose edge at each vertex `x` represents the component at `x` of the natural transformation
+`homotopyCategoryMap₂ α` of homotopy categories. The statement only concerns these evaluated
+components, not the class of the homotopy in `ho Fun(X, Y)`. -/
+lemma exists_homotopy_app_eq_homMk {f f' : X ⟶ Y} (α : f ⟶ f') :
+    ∃ H : Homotopy f.hom f'.hom, ∀ x : X.obj _⦋0⦌,
+      ∃ e : Edge (f.hom.app _ x) (f'.hom.app _ x),
+        e.edge = yonedaEquiv (lift (const x) (𝟙 Δ[1]) ≫ H.h) ∧
+        (homotopyCategoryMap₂ α).toNatTrans.app (HomotopyCategory.mk x) =
+          HomotopyCategory.homMk e := by
+  obtain ⟨e, he⟩ := HomotopyCategory.homMk_surjective (X := (ihom X.obj).obj Y.obj)
+    (eqToHom (homEquiv_eq_mk f).symm ≫ α.base ≫ eqToHom (homEquiv_eq_mk f'))
+  have hα : α.base = (eqToHom (homEquiv_eq_mk f) ≫ HomotopyCategory.homMk e) ≫
+      eqToHom (homEquiv_eq_mk f').symm :=
+    (comp_eqToHom_iff _ _ _).1 ((eqToHom_comp_iff _ _ _).1 he.symm)
+  refine ⟨ihomEdgeEquiv _ _ e, fun x ↦ ?_⟩
+  let e' := (e.map (evalAt x Y.obj)).ofEq (evalAt_app_ihomObj₀Equiv_symm x f.hom)
+    (evalAt_app_ihomObj₀Equiv_symm x f'.hom)
+  have he' : e'.edge = yonedaEquiv (lift (const x) (𝟙 Δ[1]) ≫ (ihomEdgeEquiv _ _ e).h) := by
+    rw [← ihomEdgeEquiv_symm_map_evalAt_edge, Equiv.symm_apply_apply]
+    -- `Edge.ofEq` and `Edge.map` leave the underlying `1`-simplex unchanged.
+    rfl
+  refine ⟨e', he', ?_⟩
+  rw [homotopyCategoryMap₂_toNatTrans, homotopyCategoryFunctor_map, hα]
+  -- The quiver instances of the bicategory and of `Cat` differ syntactically.
+  erw [Functor.map_comp, Functor.map_comp, eqToHom_map, eqToHom_map]
+  simp only [NatTrans.comp_app, eqToHom_app, Category.assoc]
+  rw [ihomHoFunctor_map_homMk_app]
+  simp only [Category.assoc, eqToHom_trans, eqToHom_trans_assoc]
+  refine (HomotopyCategory.congr_eqToHom_comp_homMk_comp_eqToHom _ e' ?_ _ _ rfl rfl).trans
+    (by simp)
+  have hc : (const x : (ihom X.obj).obj Y.obj ⟶ X.obj).app _ e.edge = X.obj.σ 0 x := by
+    rw [const_app_one, Edge.id_edge]
+  -- The edge from `ihomHoFunctor_map_homMk_app` is the evaluation of the pair `(σ 0 x, e)`:
+  -- `Edge.mk` and `Edge.map` only wrap that `1`-simplex.
+  calc _ = ((ihom.ev X.obj).app Y.obj).app _ (X.obj.σ 0 x, e.edge) := rfl
+    _ = ((ihom.ev X.obj).app Y.obj).app _
+        ((const x : (ihom X.obj).obj Y.obj ⟶ X.obj).app _ e.edge, e.edge) := by rw [hc]
+    -- Simplices of a product are pairs, and `lift` is the pairing of its components.
+    _ = (lift (const x) (𝟙 _) ≫ (ihom.ev X.obj).app Y.obj).app _ e.edge := rfl
+    -- `Edge.ofEq` and `Edge.map` leave the underlying `1`-simplex unchanged.
+    _ = e'.edge := by rw [← evalAt_eq]; rfl
 
 /-- The `2`-morphisms whose image under `homotopyCategoryFunctor` is an identity. -/
 private lemma map₂_eq_id {f : X ⟶ Y} (β : f ⟶ f) (hβ : (homotopyCategoryFunctor X Y).map β = 𝟙 _) :

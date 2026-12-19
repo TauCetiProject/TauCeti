@@ -7,7 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 public import Mathlib.LinearAlgebra.Matrix.Trace
-public import Mathlib.Topology.Algebra.Polynomial
+public import TauCeti.Analysis.Polynomial.Path
 
 /-!
 # Polynomial matrix paths on a half-line
@@ -31,6 +31,18 @@ def IsPolynomialOnTail (T : ℝ) (f : ℝ → ℝ) : Prop := ∃ p : ℝ[X], ∀
 /-- A scalar path is polynomial on the specified closed half-line. -/
 theorem isPolynomialOnTail_iff {f : ℝ → ℝ} :
     IsPolynomialOnTail T f ↔ ∃ p : ℝ[X], ∀ t ≥ T, f t = p.eval t := Iff.rfl
+
+/-- Each coordinate of a polynomial path is polynomial on every tail. -/
+theorem IsPolynomialPath.isPolynomialOnTail {d : ℕ} {P : ℝ → ι → ℝ}
+    (h : IsPolynomialPath d P) (T : ℝ) (i : ι) : IsPolynomialOnTail T (fun t ↦ P t i) := by
+  obtain ⟨p, _, he⟩ := h.exists_polynomial i
+  exact ⟨p, fun t _ ↦ (he t).symm⟩
+
+/-- A polynomial path of matrix entries gives the entry hypotheses on any tail. -/
+theorem IsPolynomialPath.isPolynomialOnTail_entry {d : ℕ} {M : ℝ → Matrix ι κ ℝ}
+    (h : IsPolynomialPath d (fun t ↦ Function.uncurry (M t))) (T : ℝ) (i : ι) (j : κ) :
+    IsPolynomialOnTail T (fun t ↦ M t i j) :=
+  h.isPolynomialOnTail T (i, j)
 
 namespace IsPolynomialOnTail
 
