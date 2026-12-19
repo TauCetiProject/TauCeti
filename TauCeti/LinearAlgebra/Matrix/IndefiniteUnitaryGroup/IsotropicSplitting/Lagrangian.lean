@@ -76,13 +76,15 @@ def lagrangian : Submodule R (n → R) :=
 theorem lagrangian_def : P.lagrangian = LinearMap.range P.k.mulVecLin :=
   (rfl)
 
-/-- The Lagrangian of a complete splitting is a Lagrangian: a vector orthogonal to `k` has no
-component along `l`, and there is no core. -/
+/-- The Lagrangian of a complete splitting is a Lagrangian of `A`. -/
 theorem isLagrangian_lagrangian : A.IsLagrangian P.lagrangian := by
   classical
+  -- A vector orthogonal to `k` has no component along `l`, and there is no core.
   rw [isLagrangian_def, lagrangian_def]
   refine (orthogonalBilin_range_mulVecLin A P.k).trans (le_antisymm (fun y hy ↦ ?_) ?_)
-  · have hl : P.lCoord *ᵥ y = 0 := by rw [P.lCoord_def]; exact hy
+  · have hl : P.lCoord *ᵥ y = 0 := by
+      rw [P.lCoord_def, ← mulVecLin_apply, ← LinearMap.mem_ker]
+      exact hy
     refine ⟨P.kCoord *ᵥ y, ?_⟩
     simpa [add_mulVec, ← mulVec_mulVec, hl] using congrArg (· *ᵥ y) P.k_mul_kCoord_add_l_mul_lCoord
   · rw [← mul_eq_zero_iff_range_mulVecLin_le_ker, P.gram_kk]
