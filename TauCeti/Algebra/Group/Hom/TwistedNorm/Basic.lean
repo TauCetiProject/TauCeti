@@ -107,8 +107,10 @@ theorem iterate_smul_apply_eq_twistedNorm_smul {V : Type*} [MulAction M V]
 /-- The iterates of the twisted multiplication `x ↦ c * τ x` are given by the twisted norms of
 `c`: `(x ↦ c * τ x)^[i] v = twistedNorm τ i c * τ^[i] v`. -/
 theorem iterate_mul_map_eq_twistedNorm_mul (τ : M →* M) (c : M) (i : ℕ) (v : M) :
-    (fun x ↦ c * τ x)^[i] v = twistedNorm τ i c * τ^[i] v :=
-  τ.iterate_smul_apply_eq_twistedNorm_smul (φ := τ) (map_mul τ) c i v
+    (fun x ↦ c * τ x)^[i] v = twistedNorm τ i c * τ^[i] v := by
+  simpa only [smul_eq_mul, Pi.smul_def] using
+    τ.iterate_smul_apply_eq_twistedNorm_smul (φ := τ)
+      (fun a b ↦ by rw [smul_eq_mul, smul_eq_mul, map_mul]) c i v
 
 /-- A monoid homomorphism `f : M →* N` intertwining `τ : M →* M` and `τ' : N →* N` carries
 `twistedNorm τ` to `twistedNorm τ'`. -/
