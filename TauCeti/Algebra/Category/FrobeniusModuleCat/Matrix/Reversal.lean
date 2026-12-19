@@ -172,7 +172,8 @@ def reverseReverseNatIso : reverse σ ⋙ reverse σ.symm ≅ 𝟭 _ :=
     change (fun x y : Matrix (Fin A.size) (Fin A.size) R ↦ x * y)
       (reverseReverseIso σ.symm ((reverse σ).obj A)).hom.val
       (reverseReverseIso σ A).inv.val = 1
-    simp)
+    simp only [reverseReverseIso_hom_val, reverseReverseIso_inv_val]
+    exact Matrix.one_mul (1 : Matrix (Fin A.size) (Fin A.size) R))
 
 instance : (reverse σ).IsEquivalence := (reverseEquivalence σ).isEquivalence_functor
 
