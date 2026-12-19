@@ -38,7 +38,7 @@ the arbitrary-scale form of `HolderWith.enorm_le_add_eLpNorm`.
 
 The last section records how the principal part and the bounds on its coefficients scale when the
 coefficients are divided by the ellipticity constant `λ`
-(`TauCeti.PDE.sum_smul_fderiv_fderiv_smul_coefficients`,
+(`TauCeti.sum_smul_fderiv_fderiv_smul_coefficients`,
 `TauCeti.PDE.inv_smul_coefficients_of_le_mul`), the step that normalizes the Schauder estimates so
 that they depend on the ellipticity constants only through their ratio.
 
@@ -206,18 +206,6 @@ theorem exists_holderWith_iteratedFDeriv_two_of_sum_smul_fderiv_fderiv_of_abs_su
   linarith
 
 /-! ### Normalization by the ellipticity constant -/
-
-/-- **Homogeneity of the principal part in its coefficients.** Multiplying the coefficients `a` of
-`L u = ∑ᵢⱼ aᵢⱼ ∂ᵢⱼu` by a scalar `t` multiplies `L u` by `t`. Dividing the coefficients by the
-ellipticity constant `λ` in this way normalizes it to `1`. -/
-theorem sum_smul_fderiv_fderiv_smul_coefficients (t : ℝ)
-    (a : E → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ) (u : E → ℝ) :
-    (fun z => ∑ i, ∑ j, (t • a) z i j • fderiv ℝ (fderiv ℝ u) z (EuclideanSpace.single i 1)
-        (EuclideanSpace.single j 1)) =
-      t • fun z => ∑ i, ∑ j, a z i j • fderiv ℝ (fderiv ℝ u) z (EuclideanSpace.single i 1)
-        (EuclideanSpace.single j 1) := by
-  ext z
-  simp only [Pi.smul_apply, Matrix.smul_apply, smul_eq_mul, Finset.mul_sum, mul_assoc]
 
 /-- **Dividing the principal coefficients by `λ`.** If `a` has ellipticity bounds `λ, ratio · λ`
 on `s`, entries `α`-Hölder with constant `L λ` on `t` and bounded by `M λ` on `v`, then `λ⁻¹ • a`
