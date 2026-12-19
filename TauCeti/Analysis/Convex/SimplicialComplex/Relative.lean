@@ -71,6 +71,19 @@ theorem IsSubdivision.space_restrict (h : L.IsSubdivision K) (hs : s ∈ K.faces
   rw [h.space_restrict_of_le le_rfl hs, h.space_eq,
     inter_eq_right.mpr (convexHull_subset_space hs)]
 
+/-- Every vertex of a complex remains a vertex of each subdivision. -/
+theorem IsSubdivision.vertices_subset (h : L.IsSubdivision K) : K.vertices ⊆ L.vertices := by
+  classical
+  intro x hx
+  have hspace := h.space_restrict (mem_vertices.mp hx)
+  simp only [Finset.coe_singleton, convexHull_singleton] at hspace
+  have hxL : x ∈ (L.restrict {x}).space := hspace.symm ▸ mem_singleton x
+  obtain ⟨s, hs, -⟩ := mem_space_iff.mp hxL
+  obtain ⟨hsL, hsx⟩ := mem_restrict_faces.mp hs
+  have heq : s = {x} := Finset.eq_singleton_iff_nonempty_unique_mem.mpr
+    ⟨L.nonempty_of_mem_faces hsL, fun y hy => mem_singleton_iff.mp (hsx hy)⟩
+  exact mem_vertices.mpr (heq ▸ hsL)
+
 /-- A subdivision induces a subdivision of every original subcomplex, by retaining the
 closed simplices contained in its underlying space. This holds over an ordered field,
 without a topology or a finite-dimensionality assumption. -/
