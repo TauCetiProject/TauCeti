@@ -26,7 +26,7 @@ trivial centre is simple, so a simple group is quasisimple exactly when it is no
 normal subgroup of a quasisimple group other than the whole group is central
 (`TauCeti.IsQuasisimple.le_center_of_normal`); more generally, in a perfect group with a simple
 quotient by a solvable normal subgroup `N`, every proper normal subgroup lies in `N`
-(`TauCeti.le_of_normal_of_isSimpleGroup_quotient`). The class is closed under surjective
+(`Subgroup.Normal.le_of_isSimpleGroup_quotient`). The class is closed under surjective
 homomorphisms onto nontrivial groups (`TauCeti.IsQuasisimple.of_surjective`), in particular under
 quotients by central subgroups and under isomorphism.
 
@@ -76,22 +76,6 @@ structure IsQuasisimple : Prop where
   /-- The quotient of a quasisimple group by its centre is simple. -/
   isSimpleGroup_quotient_center : IsSimpleGroup (G ⧸ center G)
 
-/-- In a perfect group `G` whose quotient by a solvable normal subgroup `N` is simple, every proper
-normal subgroup is contained in `N`. -/
-theorem le_of_normal_of_isSimpleGroup_quotient [Group.IsPerfect G] {N : Subgroup G} [N.Normal]
-    [Group.IsSolvable N] [IsSimpleGroup (G ⧸ N)] {K : Subgroup G} (hK : K.Normal) (hK' : K ≠ ⊤) :
-    K ≤ N := by
-  let π := QuotientGroup.mk' N
-  rcases (hK.map π (QuotientGroup.mk'_surjective _)).eq_bot_or_eq_top with hb | ht
-  · rw [← QuotientGroup.ker_mk' N]
-    exact (Subgroup.map_eq_bot_iff K).1 hb
-  · -- Otherwise `G = K N`, and a normal subgroup supplemented by a solvable subgroup of a
-    -- perfect group is the whole group.
-    have hsup := comap_map_eq π K
-    rw [ht, comap_top, QuotientGroup.ker_mk'] at hsup
-    have := hK
-    exact absurd (Normal.eq_top_of_self_sup_eq_top_of_isSolvable hsup.symm) hK'
-
 namespace IsQuasisimple
 
 /-- A quasisimple group is nontrivial. -/
@@ -114,7 +98,7 @@ theorem le_center_of_normal (h : IsQuasisimple G) {N : Subgroup G} (hN : N.Norma
     (hN' : N ≠ ⊤) : N ≤ center G := by
   have := h.isSimpleGroup_quotient_center
   have := h.isPerfect
-  exact le_of_normal_of_isSimpleGroup_quotient hN hN'
+  exact hN.le_of_isSimpleGroup_quotient hN'
 
 /-- **Every nontrivial homomorphic image of a quasisimple group is quasisimple.** -/
 theorem of_surjective (h : IsQuasisimple G) (f : G →* H) (hf : Function.Surjective f)
@@ -183,7 +167,7 @@ theorem isQuasisimple_iff_exists_le_center : IsQuasisimple G ↔ Group.IsPerfect
   -- `Z(G)` is a proper normal subgroup, since `G` is perfect and nontrivial, so `Z(G) ≤ N`.
   have : Nontrivial G := (QuotientGroup.mk'_surjective N).nontrivial
   have : IsMulCommutative N := .of_comm fun a b ↦ Subtype.ext (mem_center_iff.1 (hN b.property) a)
-  have hZ : center G ≤ N := le_of_normal_of_isSimpleGroup_quotient inferInstance
+  have hZ : center G ≤ N := instNormalCenter.le_of_isSimpleGroup_quotient
     fun h ↦ Group.IsPerfect.not_isMulCommutative G (center_eq_top_iff.1 h)
   exact ⟨hP, (QuotientGroup.quotientMulEquivOfEq (le_antisymm hZ hN)).isSimpleGroup⟩
 
