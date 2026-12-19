@@ -25,7 +25,8 @@ frequencies `aᵢ ∈ V`. If each `aᵢ` is a Lebesgue point of `ξ ↦ m ξ x�
 (`TauCeti.FourierMultiplierBound.le_mul_of_forall_enorm_sum_fourierChar_smul_le`). This is a
 deterministic transference principle: no independence of the frequencies is required, and they
 may be rationally dependent. It applies whenever `‖g‖` and `‖f‖` are constant in `y`, as for the
-two-sided unitary orbits `y ↦ U(y) A V(y)*` of an operator under two commuting unitary groups.
+two-sided orbits `y ↦ U(y) A V(y)*` of an operator under two families of partial isometries
+`U(y) = ∑ᵢ e(⟪aᵢ, y⟫) Pᵢ` and `V(y) = ∑ⱼ e(⟪bⱼ, y⟫) Qⱼ` built from orthogonal projections.
 
 ## The argument
 
@@ -123,24 +124,6 @@ private theorem eLpNorm_sum_fourierChar_smul_packet_le (h : FourierMultiplierBou
   rw [← hout]
   exact ((hdil.memLp_and_eLpNorm_le hG hGp).2).trans (by gcongr)
 
-omit [CompleteSpace Y] in
-/-- Pointwise lower envelope of a modulated sum of packets: if the modulated sum of the limits
-`ψ • u i` has norm at least `|ψ| β`, then the modulated sum of the packets `T i` has norm at least
-`|ψ| β` minus the total error `∑ᵢ ‖T i - ψ • u i‖`. -/
-private theorem norm_mul_toReal_sub_le_norm_sum_smul (s : Finset ι) (c : ι → Circle) (u T : ι → Y)
-    (ψ : ℂ) {β : ℝ≥0∞} (hβ : β ≤ ‖∑ i ∈ s, (c i : ℂ) • u i‖ₑ) :
-    ‖ψ‖ * β.toReal - ∑ i ∈ s, ‖T i - ψ • u i‖ ≤ ‖∑ i ∈ s, (c i : ℂ) • T i‖ := by
-  have hlow : ‖ψ‖ * β.toReal ≤ ‖∑ i ∈ s, (c i : ℂ) • (ψ • u i)‖ := by
-    simp_rw [smul_comm _ ψ, ← Finset.smul_sum, norm_smul]
-    gcongr
-    exact ENNReal.toReal_le_of_le_ofReal (norm_nonneg _) (hβ.trans_eq (ofReal_norm _).symm)
-  have hdiff : ‖∑ i ∈ s, (c i : ℂ) • (ψ • u i) - ∑ i ∈ s, (c i : ℂ) • T i‖ ≤
-      ∑ i ∈ s, ‖T i - ψ • u i‖ := by
-    rw [← Finset.sum_sub_distrib]
-    refine (norm_sum_le _ _).trans (Finset.sum_le_sum fun i _ ↦ ?_)
-    rw [← smul_sub, norm_smul, Circle.norm_coe, one_mul, norm_sub_rev]
-  linarith [norm_sub_norm_le (∑ i ∈ s, (c i : ℂ) • (ψ • u i)) (∑ i ∈ s, (c i : ℂ) • T i)]
-
 /-- The limiting estimate for one window: as the dilation tends to zero, the packets concentrate at
 the Lebesgue points, and Fatou's lemma bounds `|𝓕⁻ φ| β` by the window bound of the inputs. -/
 private theorem eLpNorm_norm_fourierInv_mul_toReal_le (h : FourierMultiplierBound p m C)
@@ -154,22 +137,15 @@ private theorem eLpNorm_norm_fourierInv_mul_toReal_le (h : FourierMultiplierBoun
       C * (α * eLpNorm (𝓕⁻ (φ : V → ℂ)) p volume) := by
   set ψ : V → ℂ := 𝓕⁻ (φ : V → ℂ) with hψ
   have hψc : Continuous ψ := φ.integrable.continuous_fourierInv
-  obtain ⟨⟨B, hB⟩, hmeas⟩ := isFourierSymbol_iff.mp h.isFourierSymbol
-  have hlocal (i : ι) : LocallyIntegrable (fun ξ ↦ m ξ (x i)) volume :=
-    (memLp_top_of_bound (hmeas (x i)) (B * ‖x i‖) (hB.mono fun ξ hξ ↦
-      (m ξ).le_of_opNorm_le hξ (x i))).locallyIntegrable le_top
   -- The frequency packets, and the total error against their limiting values.
   let T : ℝ → ι → V → Y := fun ε i ↦ 𝓕⁻ (fun ξ ↦ φ ξ • m (a i + ε • ξ) (x i))
-  have hTc (ε : ℝ) (i : ι) : Continuous (T ε i) := by
-    by_cases hi : Integrable (fun ξ ↦ φ ξ • m (a i + ε • ξ) (x i))
-    · exact hi.continuous_fourierInv
-    · simp only [T, Real.fourierInv_eq_zero_of_not_integrable hi]
-      exact continuous_const
+  have hTc (ε : ℝ) (i : ι) : Continuous (T ε i) := Real.continuous_fourierInv _
   let err : ℝ → V → ℝ := fun ε z ↦ ∑ i ∈ s, ‖T ε i z - ψ z • m (a i) (x i)‖
   have herr (z : V) : Tendsto (fun ε ↦ err ε z) (𝓝[>] 0) (𝓝 0) := by
     have := tendsto_finsetSum s fun i hi ↦
       ((tendsto_fourierInv_smul_comp_add_smul_of_tendsto_average_norm_sub φ.continuous hφc
-        (hlocal i (a i)) (ha i hi) z).sub_const (ψ z • m (a i) (x i))).norm
+        (h.isFourierSymbol.locallyIntegrable_apply (x i) (a i)) (ha i hi) z).sub_const
+          (ψ z • m (a i) (x i))).norm
     simpa only [err, T, ← hψ, sub_self, norm_zero, Finset.sum_const_zero] using this
   -- The truncated lower envelope of the output tends to `|ψ| β`.
   let Ψ : ℝ → V → ℝ := fun ε z ↦ max (‖ψ z‖ * β.toReal - err ε z) 0
@@ -179,7 +155,20 @@ private theorem eLpNorm_norm_fourierInv_mul_toReal_le (h : FourierMultiplierBoun
     simpa only [sub_zero, max_eq_left (by positivity : (0 : ℝ) ≤ ‖ψ z‖ * β.toReal)] using this
   have hΨle (ε : ℝ) (z : V) : ‖Ψ ε z‖ ≤ ‖∑ i ∈ s, (𝐞 ⟪a i, ε⁻¹ • z⟫ : ℂ) • T ε i z‖ := by
     rw [Real.norm_of_nonneg (le_max_right _ _)]
-    exact max_le (norm_mul_toReal_sub_le_norm_sum_smul s _ _ _ _ (hβ _)) (norm_nonneg _)
+    refine max_le ?_ (norm_nonneg _)
+    -- The modulated limits have norm at least `|ψ| β` and lie within `err` of the output.
+    have hlow : ‖ψ z‖ * β.toReal ≤
+        ‖∑ i ∈ s, (𝐞 ⟪a i, ε⁻¹ • z⟫ : ℂ) • (ψ z • m (a i) (x i))‖ := by
+      simp_rw [smul_comm _ (ψ z), ← Finset.smul_sum, norm_smul]
+      gcongr
+      exact ENNReal.toReal_le_of_le_ofReal (norm_nonneg _) ((hβ _).trans_eq (ofReal_norm _).symm)
+    have hdist : ‖∑ i ∈ s, (𝐞 ⟪a i, ε⁻¹ • z⟫ : ℂ) • (ψ z • m (a i) (x i)) -
+        ∑ i ∈ s, (𝐞 ⟪a i, ε⁻¹ • z⟫ : ℂ) • T ε i z‖ ≤ err ε z := by
+      rw [← dist_eq_norm]
+      exact dist_sum_sum_le_of_le s fun i _ ↦ by
+        rw [dist_smul₀, Circle.norm_coe, one_mul, dist_comm, dist_eq_norm]
+    linarith [norm_sub_norm_le (∑ i ∈ s, (𝐞 ⟪a i, ε⁻¹ • z⟫ : ℂ) • (ψ z • m (a i) (x i)))
+      (∑ i ∈ s, (𝐞 ⟪a i, ε⁻¹ • z⟫ : ℂ) • T ε i z)]
   have hΨc (ε : ℝ) : Continuous (Ψ ε) := by
     have : Continuous (err ε) := continuous_finsetSum _ fun i _ ↦
       ((hTc ε i).sub (hψc.smul continuous_const)).norm
@@ -203,7 +192,7 @@ theorem FourierMultiplierBound.le_mul_of_forall_enorm_sum_fourierChar_smul_le
     (hβ : ∀ y : V, β ≤ ‖∑ i ∈ s, (𝐞 ⟪a i, y⟫ : ℂ) • m (a i) (x i)‖ₑ) :
     β ≤ C * α := by
   obtain ⟨φ, hφc, hφ0⟩ :=
-    SchwartzMap.exists_hasCompactSupport_and_eLpNorm_fourierInv_ne_zero (E := V) hp
+    exists_schwartzMap_hasCompactSupport_and_eLpNorm_fourierInv_ne_zero (E := V) hp
   have hψc : Continuous (𝓕⁻ (φ : V → ℂ)) := φ.integrable.continuous_fourierInv
   have hψtop : eLpNorm (𝓕⁻ (φ : V → ℂ)) p volume ≠ ∞ := by
     simpa only [← SchwartzMap.fourierInv_coe] using

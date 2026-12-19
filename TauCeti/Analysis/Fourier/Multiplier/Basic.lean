@@ -99,6 +99,14 @@ theorem IsFourierSymbol.integrable_apply (hm : IsFourierSymbol μ m) {a : V → 
   obtain ⟨B, hB⟩ := (isFourierSymbol_iff.mp hm).1
   exact ha.clm_apply_of_forall (isFourierSymbol_iff.mp hm).2 hB
 
+/-- Each fixed-vector orbit `ξ ↦ m ξ x` of a symbol is essentially bounded, hence locally integrable
+for a locally finite measure. -/
+theorem IsFourierSymbol.locallyIntegrable_apply [TopologicalSpace V] [IsLocallyFiniteMeasure μ]
+    (hm : IsFourierSymbol μ m) (x : X) : LocallyIntegrable (fun ξ ↦ m ξ x) μ := by
+  obtain ⟨⟨B, hB⟩, hmeas⟩ := isFourierSymbol_iff.mp hm
+  exact (memLp_top_of_bound (hmeas x) (B * ‖x‖) (hB.mono fun ξ hξ ↦
+    (m ξ).le_of_opNorm_le hξ x)).locallyIntegrable le_top
+
 /-- Almost-everywhere equal symbols have the same boundedness and measurability properties. -/
 theorem IsFourierSymbol.congr (hm : IsFourierSymbol μ m) (hmn : m =ᵐ[μ] n) :
     IsFourierSymbol μ n := by

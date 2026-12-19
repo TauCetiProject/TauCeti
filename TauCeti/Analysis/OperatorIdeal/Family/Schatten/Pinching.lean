@@ -9,7 +9,7 @@ public import TauCeti.Analysis.OperatorIdeal.Family.Schatten.Invariance
 public import Mathlib.Algebra.Star.Orthogonal
 import Mathlib.Analysis.CStarAlgebra.ContinuousLinearMap
 import TauCeti.Analysis.CStarAlgebra.Projection.Orthogonal
-import TauCeti.GroupTheory.FiniteAbelian.CharacterOrthogonality
+import TauCeti.Analysis.Normed.Module.RademacherSum.Signs
 
 /-!
 # Block compressions by orthogonal projections on Schatten classes
@@ -24,9 +24,10 @@ operators assembled from these blocks.
   (`TauCeti.schattenGauge_sum_sum_mul_smul_comp_comp_le`): the new operator is
   `(∑ᵢ cᵢ Pᵢ) (∑ᵢ ∑ⱼ wᵢⱼ Pᵢ A Qⱼ) (∑ⱼ dⱼ Qⱼ)`, and both outer factors are contractions
   (`TauCeti.norm_sum_smul_le_of_isStarProjection`). With unimodular phases `cᵢ = e(aᵢ y)` and
-  `dⱼ = e(-bⱼ y)` the outer factors are partial isometries, the restrictions of the unitary groups
-  with spectral values `aᵢ` and `bⱼ` to the ranges of `∑ᵢ Pᵢ` and `∑ⱼ Qⱼ`, and their two-sided
-  action does not increase the gauge. Applying the bound with the conjugate phases gives equality
+  `dⱼ = e(-bⱼ y)` the outer factors are partial isometries (unitary only when `∑ᵢ Pᵢ = 1` and
+  `∑ⱼ Qⱼ = 1`; in general their restrictions to the ranges of `∑ᵢ Pᵢ` and `∑ⱼ Qⱼ` form unitary
+  groups with spectral values `aᵢ` and `bⱼ`), and their two-sided action does not increase the
+  gauge. Applying the bound with the conjugate phases gives equality
   (`TauCeti.schattenGauge_sum_sum_fourierChar_mul_smul_comp_comp`).
 * **Pinching.** Keeping only the blocks whose labels agree is a contraction:
   `‖∑_{a i = b j} Pᵢ A Qⱼ‖_p ≤ ‖A‖_p` for arbitrary labels `a : ι → γ` and `b : κ → γ`
@@ -143,6 +144,9 @@ theorem schattenGauge_sum_sum_ite_eq_comp_comp_le {γ : Type*} [DecidableEq γ] 
     · simp [sg, hv]
   set N : ℕ := Fintype.card (U → ℤˣ) with hN
   have hN0 : (N : ℝ≥0∞) ≠ 0 := by simp [hN]
+  -- The signs are orthogonal: `∑_σ σ(v) σ(w) = [v = w] N`.
+  have hsign (v w : U) : ∑ σ : U → ℤˣ, (σ v : ℤ) * σ w = if v = w then (N : ℤ) else 0 := by
+    simpa [Units.smul_def, hN] using sum_units_smul_units_smul v w (1 : ℤ)
   -- Averaging the signed compressions over all sign functions keeps the matching blocks.
   have havg : (N : ℂ) • (∑ i ∈ s, ∑ j ∈ t, if a i = b j then P i ∘L A ∘L Q j else 0) =
       ∑ σ : U → ℤˣ, ∑ i ∈ s, ∑ j ∈ t, (sg σ (a i) * sg σ (b j)) • P i ∘L A ∘L Q j := by
@@ -153,7 +157,7 @@ theorem schattenGauge_sum_sum_ite_eq_comp_comp_le {γ : Type*} [DecidableEq γ] 
     refine Finset.sum_congr rfl fun j hj ↦ ?_
     rw [← Finset.sum_smul]
     simp only [sg, haU i hi, hbU j hj, ↓reduceDIte, ← Int.cast_mul, ← Int.cast_sum,
-      sum_sign_mul_sign_eq_ite, Subtype.mk.injEq]
+      hsign, Subtype.mk.injEq]
     split_ifs <;> simp [hN]
   have hle := Finset.le_sum_of_subadditive (schattenGauge p) (by simp)
     (schattenGauge_add_le p) Finset.univ

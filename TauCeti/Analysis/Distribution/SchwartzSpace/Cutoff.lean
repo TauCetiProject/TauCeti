@@ -533,13 +533,15 @@ section FourierWindow
 
 open FourierTransform
 
+namespace TauCeti
+
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E]
 
 /-- There is a compactly supported complex Schwartz function whose inverse Fourier transform has
 nonzero `Lᵖ` seminorm, for any exponent `p ≠ 0`. Such frequency windows concentrate wave packets at
 prescribed frequencies without losing their spatial norm. -/
-theorem SchwartzMap.exists_hasCompactSupport_and_eLpNorm_fourierInv_ne_zero {p : ENNReal}
+theorem exists_schwartzMap_hasCompactSupport_and_eLpNorm_fourierInv_ne_zero {p : ENNReal}
     (hp : p ≠ 0) :
     ∃ φ : 𝓢(E, ℂ), HasCompactSupport (φ : E → ℂ) ∧
       MeasureTheory.eLpNorm (𝓕⁻ (φ : E → ℂ)) p MeasureTheory.volume ≠ 0 := by
@@ -552,6 +554,8 @@ theorem SchwartzMap.exists_hasCompactSupport_and_eLpNorm_fourierInv_ne_zero {p :
     exact b.hasCompactSupport.comp_left Complex.ofReal_zero
   · rw [hb]
     exact b.eLpNorm_fourierInv_ne_zero hp
+
+end TauCeti
 
 end FourierWindow
 

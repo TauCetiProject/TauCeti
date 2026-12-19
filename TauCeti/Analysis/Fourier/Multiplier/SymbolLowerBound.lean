@@ -139,10 +139,7 @@ private theorem packet_limit_bound
       (packet_bound h hp hm φ hφc a hε x).2)
     (fun ε ↦ ?_) (φ.integrable.continuous_fourierInv.smul continuous_const).aestronglyMeasurable
     (ae_of_all _ fun z ↦ ?_)
-  · by_cases hi : Integrable (fun ξ ↦ φ ξ • m (a + ε • ξ) x)
-    · exact hi.continuous_fourierInv.aestronglyMeasurable
-    · rw [Real.fourierInv_eq_zero_of_not_integrable hi]
-      exact aestronglyMeasurable_zero
+  · exact (Real.continuous_fourierInv _).aestronglyMeasurable
   · exact (((ContinuousLinearMap.apply ℂ F x).continuous.tendsto _).comp (hlim z)).congr'
       (eventually_nhdsWithin_of_forall fun ε hε ↦ heval hε z)
 
@@ -157,7 +154,7 @@ theorem norm_symbol_le_of_fourierInv_bound_of_tendsto_average_norm_sub
     {a : V} (ha : Tendsto (fun r ↦ ⨍ ξ in ball a r, ‖m ξ - m a‖)
       (𝓝[>] 0) (𝓝 0)) : ‖m a‖ ≤ C := by
   obtain ⟨φ, hφc, hφnorm⟩ :=
-    SchwartzMap.exists_hasCompactSupport_and_eLpNorm_fourierInv_ne_zero (E := V) hp
+    exists_schwartzMap_hasCompactSupport_and_eLpNorm_fourierInv_ne_zero (E := V) hp
   refine (m a).opNorm_le_bound C.coe_nonneg fun x ↦ ?_
   have hb := packet_limit_bound h hp hm φ hφc ha x
   rw [eLpNorm_smul_const] at hb

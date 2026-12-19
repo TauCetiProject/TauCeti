@@ -20,18 +20,19 @@ self-adjoint contraction acting as `1` on the range of `p`, as `-1` on the range
 on the orthogonal complement of both.
 
 More generally, in a C⋆-algebra a combination `∑ᵢ cᵢ • pᵢ` of pairwise star-orthogonal star
-projections has norm at most `M` whenever `‖cᵢ‖ ≤ M` for every `i`
+projections has norm at most `M` whenever `0 ≤ M` and `‖cᵢ‖ ≤ M` for every `i`
 (`TauCeti.norm_sum_smul_le_of_isStarProjection`): the summands are pairwise star-orthogonal, so
 the norm of the sum is the largest norm of a summand (`IsStarOrtho.nnNorm_sum`). On a Hilbert space
 the combination acts as multiplication by `cᵢ` on the range of `pᵢ`; with unimodular coefficients
-it is a partial isometry, such as the restriction of a unitary group `t ↦ ∑ᵢ e^{2πi λᵢ t} pᵢ` to
-the range of `∑ᵢ pᵢ`.
+it is a partial isometry. For instance `t ↦ ∑ᵢ e^{2πi λᵢ t} pᵢ` is a family of partial isometries
+whose restrictions to the range of `∑ᵢ pᵢ` form a unitary group there; it is a unitary group on the
+whole space only when `∑ᵢ pᵢ = 1`.
 
 ## Main results
 
 * `IsStarProjection.norm_sub_le_one`: `‖p - q‖ ≤ 1` for star-orthogonal star projections.
-* `TauCeti.norm_sum_smul_le_of_isStarProjection`: `‖∑ᵢ cᵢ • pᵢ‖ ≤ M` when `‖cᵢ‖ ≤ M`, for pairwise
-  star-orthogonal star projections.
+* `TauCeti.norm_sum_smul_le_of_isStarProjection`: `‖∑ᵢ cᵢ • pᵢ‖ ≤ M` when `0 ≤ M` and `‖cᵢ‖ ≤ M`,
+  for pairwise star-orthogonal star projections.
 * `TauCeti.sum_smul_mul_eq_smul_of_isStarProjection`,
   `TauCeti.mul_sum_smul_eq_smul_of_isStarProjection`:
   `(∑ₖ cₖ • pₖ) pᵢ = cᵢ • pᵢ = pᵢ (∑ₖ cₖ • pₖ)`, so these combinations act on the range of `pᵢ`
@@ -60,7 +61,7 @@ theorem IsStarProjection.norm_sub_le_one {E : Type*} [NonUnitalNormedRing E] [St
 namespace TauCeti
 
 /-- **Combinations of orthogonal projections.** If the `p i`, `i ∈ s`, are pairwise star-orthogonal
-star projections of a C⋆-algebra and every coefficient satisfies `‖c i‖ ≤ M`, then
+star projections of a C⋆-algebra, `0 ≤ M`, and every coefficient satisfies `‖c i‖ ≤ M`, then
 `‖∑ i ∈ s, c i • p i‖ ≤ M`. -/
 theorem norm_sum_smul_le_of_isStarProjection {A ι : Type*} [NonUnitalCStarAlgebra A]
     {s : Finset ι} {p : ι → A} (hp : ∀ i ∈ s, IsStarProjection (p i))

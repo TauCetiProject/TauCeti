@@ -210,21 +210,14 @@ private theorem randomized_packet_limit_bound (h : FourierMultiplierBound p m C)
     apply (memLp_iff_eLpNorm_of_ne_zero hp).2
     rw [eLpNorm_smul_const]
     exact ENNReal.mul_lt_top ((𝓕⁻ φ : 𝓢(V, ℂ)).eLpNorm_lt_top p volume) (by finiteness)
-  obtain ⟨⟨B, hB⟩, hmeas⟩ := isFourierSymbol_iff.mp h.isFourierSymbol
-  have hlocal (i : ι) : LocallyIntegrable (fun ξ ↦ m ξ (x i)) volume :=
-    (memLp_top_of_bound (hmeas (x i)) (B * ‖x i‖) (hB.mono fun ξ hξ ↦
-      (m ξ).le_of_opNorm_le hξ (x i))).locallyIntegrable le_top
-  have hc (ε : ℝ) (i : ι) : Continuous (𝓕⁻ fun ξ ↦ m (a i + ε • ξ) (φ ξ • x i)) := by
-    by_cases hi : Integrable (fun ξ ↦ m (a i + ε • ξ) (φ ξ • x i))
-    · exact hi.continuous_fourierInv
-    · rw [Real.fourierInv_eq_zero_of_not_integrable hi]
-      exact continuous_const
+  have hc (ε : ℝ) (i : ι) : Continuous (𝓕⁻ fun ξ ↦ m (a i + ε • ξ) (φ ξ • x i)) :=
+    Real.continuous_fourierInv _
   have hlim (z : V × (ι → Circle)) (i : ι) :
       Tendsto (fun ε : ℝ ↦ (z.2 i : ℂ) • 𝓕⁻ (fun ξ ↦ m (a i + ε • ξ) (φ ξ • x i)) z.1)
         (𝓝[>] 0) (𝓝 ((z.2 i : ℂ) • (𝓕⁻ (φ : V → ℂ) z.1 • m (a i) (x i)))) := by
     simpa only [map_smul] using
       (tendsto_fourierInv_smul_comp_add_smul_of_tendsto_average_norm_sub φ.continuous hφ
-        (hlocal i (a i)) (ha i) z.1).const_smul (z.2 i : ℂ)
+        (h.isFourierSymbol.locallyIntegrable_apply (x i) (a i)) (ha i) z.1).const_smul (z.2 i : ℂ)
   have hcont : Continuous (fun z : V × (ι → Circle) ↦
       ∑ i, (z.2 i : ℂ) • (𝓕⁻ (φ : V → ℂ) z.1 • m (a i) (x i))) := by
     have hφinv := φ.integrable.continuous_fourierInv
@@ -256,7 +249,7 @@ theorem FourierMultiplierBound.eLpNorm_sum_symbol_le
     rw [eLpNorm_exponent_zero hc.aestronglyMeasurable]
     exact zero_le
   obtain ⟨φ, hφc, hφnorm⟩ :=
-    SchwartzMap.exists_hasCompactSupport_and_eLpNorm_fourierInv_ne_zero (E := V) hp
+    exists_schwartzMap_hasCompactSupport_and_eLpNorm_fourierInv_ne_zero (E := V) hp
   have hxcont : Continuous (fun ω : ι → Circle ↦ ∑ i, (ω i : ℂ) • x i) := by fun_prop
   have hycont : Continuous (fun ω : ι → Circle ↦ ∑ i, (ω i : ℂ) • m (a i) (x i)) := by fun_prop
   have hnormX := eLpNorm_prod_smul (p := p) (μ := (volume : Measure V))

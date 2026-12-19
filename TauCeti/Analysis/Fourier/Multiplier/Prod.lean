@@ -151,7 +151,7 @@ theorem FourierMultiplierBound.of_prod_fst
   apply FourierMultiplierBound.of_eLpNorm_le hp hm
   intro a ha hap
   obtain ⟨φ, -, hφ0⟩ :=
-    SchwartzMap.exists_hasCompactSupport_and_eLpNorm_fourierInv_ne_zero (E := D) hp
+    exists_schwartzMap_hasCompactSupport_and_eLpNorm_fourierInv_ne_zero (E := D) hp
   exact prod_fst_tensor_bound h hm hp φ hφ0 ha hap
 
 /-- Adjoining unused Euclidean frequencies preserves exactly the finite multiplier bounds. -/

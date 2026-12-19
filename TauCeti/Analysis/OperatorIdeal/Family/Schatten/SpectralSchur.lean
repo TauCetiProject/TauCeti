@@ -19,8 +19,9 @@ labelled by `bⱼ`. A scalar function `m : ℝ → ℂ` defines the spectral Sch
 
 `A ↦ ∑_{aᵢ ≠ bⱼ} m(aᵢ - bⱼ) Pᵢ A Qⱼ`
 
-on operators `A : K → H`. If `m` is continuous off zero and its Fourier multiplier has bound `C`
-on the Bochner space `L^q(ℝ; S_p(K, H))` for some exponent `q ≠ 0`, then this Schur multiplier has
+on operators `A : K → H`. Fix a Schatten exponent `1 ≤ p ≤ ∞`. If `m` is continuous off zero and
+its Fourier multiplier has bound `C` on the Bochner space `L^q(ℝ; S_p(K, H))` for some exponent
+`q ≠ 0` (`q = ∞` allowed), then this Schur multiplier has
 norm at most `2C` on the Schatten class `S_p(K, H)`
 (`TauCeti.FourierMultiplierBound.schattenGauge_sum_sum_ite_ne_smul_comp_comp_le`).
 The bound is uniform in the projections and in the finite sets `s` and `t`.
@@ -29,14 +30,15 @@ The bound is uniform in the projections and in the finite sets `s` and `t`.
 
 Write `λᵢⱼ = aᵢ - bⱼ` and `A'` for the off-diagonal part `∑_{aᵢ ≠ bⱼ} Pᵢ A Qⱼ` of `A`. The orbit
 `y ↦ ∑_{aᵢ ≠ bⱼ} e(λᵢⱼ y) Pᵢ A Qⱼ = U(y) A' V(y)*` of `A'` under the partial isometries
-`U(y) = ∑ᵢ e(aᵢ y) Pᵢ` and `V(y) = ∑ⱼ e(bⱼ y) Qⱼ`, the restrictions of unitary groups to the ranges
-of `∑ᵢ Pᵢ` and `∑ⱼ Qⱼ`, has constant Schatten norm, and so does the orbit of the Schur image of
+`U(y) = ∑ᵢ e(aᵢ y) Pᵢ` and `V(y) = ∑ⱼ e(bⱼ y) Qⱼ` (unitary only when `∑ᵢ Pᵢ = 1` and
+`∑ⱼ Qⱼ = 1`; in general their restrictions to the ranges of `∑ᵢ Pᵢ` and `∑ⱼ Qⱼ` form unitary
+groups) has constant Schatten norm, and so does the orbit of the Schur image of
 `A` (`TauCeti.schattenGauge_sum_sum_fourierChar_mul_smul_comp_comp`). Every nonzero frequency
 `λᵢⱼ` is a point of continuity of `m`, so deterministic transference
 (`TauCeti.FourierMultiplierBound.le_mul_of_forall_enorm_sum_fourierChar_smul_le`) bounds the Schur
 image of `A` by `C ‖A'‖_p`. Deleting the blocks with `aᵢ = bⱼ` costs one pinching, so
 `‖A'‖_p ≤ 2 ‖A‖_p` (`TauCeti.schattenGauge_sum_sum_ite_ne_comp_comp_le`). No Hilbert structure of
-the Schatten class is used, so `p` and `q` are arbitrary.
+the Schatten class is used, so the result holds for every `1 ≤ p ≤ ∞` and every `q ≠ 0`.
 
 ## References
 
@@ -81,11 +83,10 @@ variable (hP : ∀ i ∈ s, IsStarProjection (P i)) (hPo : (s : Set ι).Pairwise
 include hP hPo hQ hQo
 
 variable (p) in
-/-- **Two-sided unitary orbits preserve the Schatten gauge.** Modulating each block `wᵢⱼ Pᵢ A Qⱼ`
-by the phase `e((aᵢ - bⱼ) y)` does not change the extended Schatten gauge: the modulated operator
-is `U(y) (∑ᵢ ∑ⱼ wᵢⱼ Pᵢ A Qⱼ) V(y)*` for the partial isometries `U(y) = ∑ᵢ e(aᵢ y) Pᵢ` and
-`V(y) = ∑ⱼ e(bⱼ y) Qⱼ`, the restrictions of the unitary groups with spectral values `aᵢ` and `bⱼ`
-to the ranges of `∑ᵢ Pᵢ` and `∑ⱼ Qⱼ`. -/
+/-- **Two-sided orbits preserve the Schatten gauge.** Modulating each block `wᵢⱼ Pᵢ A Qⱼ` by the
+phase `e((aᵢ - bⱼ) y)` does not change the extended Schatten gauge: the modulated operator is
+`U(y) (∑ᵢ ∑ⱼ wᵢⱼ Pᵢ A Qⱼ) V(y)*` for the partial isometries `U(y) = ∑ᵢ e(aᵢ y) Pᵢ` and
+`V(y) = ∑ⱼ e(bⱼ y) Qⱼ`, which are unitary only when `∑ᵢ Pᵢ = 1` and `∑ⱼ Qⱼ = 1`. -/
 theorem schattenGauge_sum_sum_fourierChar_mul_smul_comp_comp (a : ι → ℝ) (b : κ → ℝ) (y : ℝ)
     (w : ι → κ → ℂ) (A : K →L[ℂ] H) :
     schattenGauge p (∑ i ∈ s, ∑ j ∈ t, ((𝐞 ((a i - b j) * y) : ℂ) * w i j) • P i ∘L A ∘L Q j) =
@@ -173,7 +174,8 @@ private theorem schattenGauge_sum_sum_ite_ne_smul_comp_comp_le_mul {q : ℝ≥0�
     ((s ×ˢ t).filter (fun ij ↦ a ij.1 ≠ b ij.2)) (fun ij ↦ a ij.1 - b ij.2) x hcont hα hβ
 
 /-- **Spectral Schur multipliers from Fourier multipliers.** Let `m : ℝ → ℂ` be continuous off
-zero, with Fourier multiplier bound `C` on `L^q(ℝ; S_p(K, H))` for an exponent `q ≠ 0`. For
+zero, and let `1 ≤ p ≤ ∞`. Suppose `m` has Fourier multiplier bound `C` on `L^q(ℝ; S_p(K, H))` for
+an exponent `q ≠ 0` (`q = ∞` allowed). For
 pairwise orthogonal projections `Pᵢ` on `H` and `Qⱼ` on `K`, labelled by real numbers `aᵢ` and
 `bⱼ`, and every `A` in the Schatten class `S_p(K, H)`,
 `‖∑_{aᵢ ≠ bⱼ} m(aᵢ - bⱼ) Pᵢ A Qⱼ‖_p ≤ 2 C ‖A‖_p`. -/

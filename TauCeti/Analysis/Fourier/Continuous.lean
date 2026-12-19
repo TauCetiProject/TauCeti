@@ -39,6 +39,7 @@ under the integral sign under the usual domination hypothesis.
 * `Real.fourier_apply_zero`, `Real.fourierInv_apply_zero`: `𝓕 f 0 = ∫ f` and `𝓕⁻ f 0 = ∫ f`.
 * `Real.fourier_eq_zero_of_not_integrable`, `Real.fourierInv_eq_zero_of_not_integrable`: the
   Fourier integral and the inverse Fourier integral of a non-integrable function are `0`.
+* `Real.continuous_fourierInv`: `𝓕⁻ f` is continuous for every `f`, integrable or not.
 * `Real.enorm_fourierInv_le_lintegral_enorm`: `‖𝓕⁻ f w‖ₑ ≤ ∫⁻ ‖f‖ₑ`, for every `f`.
 * `MeasureTheory.Integrable.fourier_add`, `MeasureTheory.Integrable.fourier_sub`: the Fourier
   integral is additive on integrable functions; `MeasureTheory.Integrable.fourierInv_add`,
@@ -142,6 +143,14 @@ theorem fourierInv_eq_zero_of_not_integrable {f : V → E} (hf : ¬Integrable f)
   ext w
   rw [fourierInv_eq_fourier_neg, fourier_eq_zero_of_not_integrable hf, Pi.zero_apply,
     Pi.zero_apply]
+
+/-- The inverse Fourier integral of every function is continuous: it is continuous for an integrable
+function (`MeasureTheory.Integrable.continuous_fourierInv`) and zero otherwise. -/
+theorem continuous_fourierInv (f : V → E) : Continuous (𝓕⁻ f) := by
+  by_cases hf : Integrable f
+  · exact hf.continuous_fourierInv
+  · rw [fourierInv_eq_zero_of_not_integrable hf]
+    exact continuous_const
 
 /-- Every value of the inverse Fourier integral is bounded by the lower integral of the norm:
 `‖𝓕⁻ f w‖ₑ ≤ ∫⁻ v, ‖f v‖ₑ`. No measurability or integrability of `f` is assumed. -/
@@ -298,10 +307,7 @@ theorem _root_.ContinuousAt.enorm_sub_fourierInv_apply_le_eLpNorm_sub {u v : V �
       ((memLp_iff_eLpNorm_of_ne_zero one_ne_zero).2 (lt_top_iff_ne_top.2 hvg))
   -- `𝓕⁻ v` is continuous, so it agrees with `u` at the continuity point `x`: otherwise they
   -- would differ on a neighbourhood of `x`, which has positive measure.
-  have hcont : Continuous (𝓕⁻ v) := by
-    by_cases hv : Integrable v
-    · exact hv.continuous_fourierInv
-    · simpa [Real.fourierInv_eq_zero_of_not_integrable hv] using continuous_zero
+  have hcont : Continuous (𝓕⁻ v) := Real.continuous_fourierInv v
   have hux : u x = 𝓕⁻ v x := by
     by_contra hne
     refine (volume.measure_pos_of_mem_nhds ((hu.sub hcont.continuousAt).eventually_ne
