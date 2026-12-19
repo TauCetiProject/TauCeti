@@ -45,7 +45,7 @@ with an amplitude `a`, an origin `s₁` and a second-order coefficient `h`. Its 
   (`TauCeti.isBigO_residual_foldReferenceGerm`), and, when `ι e ≠ 0`, only when `a = 0` or
   `κ a = 1` (`TauCeti.isBigO_residual_foldReferenceGerm_iff`). This is the cancellation needed
   for the leading `s⁻¹` term: a germ whose amplitude is not matched to the fold coefficient leaves
-  a residual of order `s⁻²`.
+  a nonzero `s⁻²` term in its residual.
 * **The residual lies in the target.** The target `L_u` of a degenerate end weights a section `η`
   by `σ^{1/2}` and its longitudinal part by `σ`, where `σ = O(s²)` is the tail weight of the
   trajectory (`TauCeti.isBigO_tailWeight`). For a matched germ, `σ r = O(s⁻¹)` and
@@ -55,7 +55,7 @@ with an amplitude `a`, an origin `s₁` and a second-order coefficient `h`. Its 
   projections have norm at most one, `σ Π_L r` is bounded pointwise by `σ r`.
 * **The amplitude is a separate parameter.** The variation of the germ in the amplitude `a` is
   `(s - s₁)⁻¹ e + (2 a / (s - s₁)²) h` (`TauCeti.hasDerivAt_foldReferenceGerm_amplitude`), which
-  decays only like `s⁻¹` when `e ≠ 0`. So `σ^{1/2}` times it lies in no `L^q` on a far tail
+  decays only like `s⁻¹` when `e ≠ 0`. So `σ^{1/2}` times it lies in no `L^q` on any tail
   (`TauCeti.not_memLp_sqrt_tailWeight_smul_deriv_foldReferenceGerm_amplitude`): the leading
   coefficient is not represented by the weighted difference space, and an affine chart around the
   germ has to carry it as a finite-dimensional parameter. Variations of the origin `s₁` are
@@ -160,6 +160,12 @@ theorem foldReferenceGerm_def :
     foldReferenceGerm a s₁ e h s = (a / (s - s₁)) • e + (a / (s - s₁)) ^ 2 • h :=
   (rfl)
 
+/-- The fold reference germ of amplitude zero vanishes. -/
+@[simp]
+theorem foldReferenceGerm_zero : foldReferenceGerm 0 s₁ e h = 0 := by
+  funext s
+  simp [foldReferenceGerm_def]
+
 /-- **The velocity of the fold reference germ.** Off its origin, `U' = β' e + 2 β β' h` with
 `β = a / (s - s₁)` and `β' = -a / (s - s₁)²`. -/
 theorem hasDerivAt_foldReferenceGerm (hs : s ≠ s₁) :
@@ -182,6 +188,15 @@ theorem deriv_foldReferenceGerm (hs : s ≠ s₁) :
       (-(a / (s - s₁) ^ 2)) • e + (2 * (a / (s - s₁)) * -(a / (s - s₁) ^ 2)) • h :=
   (hasDerivAt_foldReferenceGerm hs).deriv
 
+/-- The fold reference germ is differentiable off its origin. -/
+theorem differentiableOn_foldReferenceGerm :
+    DifferentiableOn ℝ (foldReferenceGerm a s₁ e h) {s₁}ᶜ :=
+  fun _ hs ↦ (hasDerivAt_foldReferenceGerm hs).differentiableAt.differentiableWithinAt
+
+/-- The fold reference germ is continuous off its origin. -/
+theorem continuousOn_foldReferenceGerm : ContinuousOn (foldReferenceGerm a s₁ e h) {s₁}ᶜ :=
+  differentiableOn_foldReferenceGerm.continuousOn
+
 /-- **The variation of the germ in its amplitude.** The derivative of `a ↦ U` is
 `(s - s₁)⁻¹ e + (2 a / (s - s₁)²) h`. -/
 theorem hasDerivAt_foldReferenceGerm_amplitude :
@@ -198,6 +213,11 @@ theorem hasDerivAt_foldReferenceGerm_amplitude :
     ring
 
 /-! ### The residual of the fold reference germ -/
+
+/-- Shifting the variable does not change the order of `s⁻ᵏ` at `+∞`. -/
+private lemma isTheta_inv_sub_pow (s₁ : ℝ) (k : ℕ) :
+    (fun s : ℝ ↦ ((s - s₁) ^ k)⁻¹) =Θ[atTop] fun s ↦ (s ^ k)⁻¹ :=
+  ((IsEquivalent.refl.sub_isLittleO (isLittleO_const_id_atTop s₁)).pow k).inv.isTheta
 
 section GermResidual
 
@@ -260,7 +280,8 @@ theorem isBigO_residual_foldReferenceGerm (hAe : A e = 0) (hAh : A h + Q e e = �
 
 /-- **The leading coefficient of the germ is forced.** If `ι e ≠ 0`, the residual of the fold
 reference germ is `O(s⁻³)` exactly when its amplitude vanishes or is matched to the fold
-coefficient, `κ a = 1`. Otherwise it is of exact order `s⁻²`. -/
+coefficient, `κ a = 1`. Otherwise the leading term `(a (κ a - 1) / (s - s₁)²) ι e` of
+`TauCeti.isBigO_residual_foldReferenceGerm_sub_smul` is not `O(s⁻³)`. -/
 theorem isBigO_residual_foldReferenceGerm_iff (hAe : A e = 0) (hAh : A h + Q e e = κ • ι e)
     (hn : (fun x ↦ n x - Q x x) =O[𝓝 0] fun x ↦ ‖x‖ ^ 3) (he : ι e ≠ 0) (s₁ : ℝ) :
     (fun s ↦ ι (deriv (foldReferenceGerm a s₁ e h) s) + A (foldReferenceGerm a s₁ e h s) +
@@ -289,10 +310,11 @@ theorem isBigO_residual_foldReferenceGerm_iff (hAe : A e = 0) (hAh : A h + Q e e
       · filter_upwards [eventually_ne_atTop 0] with s hs
         field_simp
       · exact Eventually.of_forall fun s ↦ one_mul _
-    refine isLittleO_irrefl (Eventually.frequently ((eventually_ne_atTop 0).mono
-      fun s hs ↦ inv_ne_zero (pow_ne_zero 2 hs))) (l := atTop)
-      (((((IsEquivalent.refl.sub_isLittleO
-        (isLittleO_const_id_atTop s₁)).pow 2).inv).isTheta.2.trans hscalar).trans_isLittleO hsmall)
+    -- `s⁻²` is of the order of `(s - s₁)⁻²`, so it would be `O(s⁻³)` as well.
+    have hsq : (fun s : ℝ ↦ (s ^ 2)⁻¹) =O[atTop] fun s ↦ (s ^ 3)⁻¹ :=
+      (isTheta_inv_sub_pow s₁ 2).2.trans hscalar
+    exact isLittleO_irrefl (Eventually.frequently ((eventually_ne_atTop 0).mono
+      fun s hs ↦ inv_ne_zero (pow_ne_zero 2 hs))) (l := atTop) (hsq.trans_isLittleO hsmall)
   · have : a * (κ * a - 1) = 0 := by
       rcases h0 with h0 | h0 <;> simp [h0]
     simp [this]
@@ -305,11 +327,6 @@ section Weighted
 
 variable {G : Type*} [NormedAddCommGroup G] {γ : ℝ → G} {c₀ a₀ : ℝ} {q : ℝ≥0∞}
   {ι : E →L[ℝ] F} {A : E →ₗ[ℝ] F} {n : E → F} {Q : E →L[ℝ] E →L[ℝ] F} {κ : ℝ}
-
-/-- The fold reference germ is continuous off its origin. -/
-private lemma continuousOn_foldReferenceGerm :
-    ContinuousOn (foldReferenceGerm a s₁ e h) (Ioi s₁) :=
-  fun _ hs ↦ (hasDerivAt_foldReferenceGerm (ne_of_gt hs)).continuousAt.continuousWithinAt
 
 /-- The residual of the fold reference germ is continuous off its origin. -/
 private lemma continuousOn_residual_foldReferenceGerm (hAe : A e = 0) (hnc : Continuous n) :
@@ -329,7 +346,7 @@ private lemma continuousOn_residual_foldReferenceGerm (hAe : A e = 0) (hnc : Con
     ((h₁.pow 2).smul (continuousOn_const (c := A h))).congr fun s _ ↦ by
       simp [foldReferenceGerm_def, map_add, map_smul, hAe]
   exact ((ι.continuous.comp_continuousOn hderiv).add hA).add
-    (hnc.comp_continuousOn continuousOn_foldReferenceGerm)
+    (hnc.comp_continuousOn (continuousOn_foldReferenceGerm.mono fun _ hs ↦ ne_of_gt hs))
 
 /-- **The residual lies in the weighted target, longitudinal weight.** Let `σ` be the tail weight
 of a curve `γ` with `s⁻² = O(‖γ‖)`, such as the velocity of a trajectory with a degenerate end, so
@@ -342,18 +359,10 @@ theorem memLp_tailWeight_smul_residual_foldReferenceGerm (hAe : A e = 0)
     {s₀ : ℝ} (hs₀ : s₁ < s₀) :
     MemLp (fun s ↦ tailWeight γ c₀ a₀ s • (ι (deriv (foldReferenceGerm a s₁ e h) s) +
       A (foldReferenceGerm a s₁ e h s) + n (foldReferenceGerm a s₁ e h s))) q
-        (volume.restrict (Ioi s₀)) := by
-  refine ((continuous_tailWeight hγc hne).continuousOn.smul
-    ((continuousOn_residual_foldReferenceGerm hAe hnc).mono
-      fun s hs ↦ hs₀.trans_le hs)).memLp_Ioi_of_isBigO_rpow (r := -1) ?_ ?_
-  · refine ((isBigO_tailWeight hγ).smul (isBigO_residual_foldReferenceGerm hAe hAh hn hκa s₁)
-      ).trans_eventuallyEq ?_
-    filter_upwards [eventually_gt_atTop 0] with s hs
-    rw [smul_eq_mul, Real.rpow_neg_one]
-    field_simp
-  · have : 1 < q.toReal := by
-      simpa using (ENNReal.toReal_lt_toReal ENNReal.one_ne_top hq').2 hq
-    linarith
+        (volume.restrict (Ioi s₀)) :=
+  memLp_tailWeight_smul_of_isBigO hγc hne
+    ((continuousOn_residual_foldReferenceGerm hAe hnc).mono fun _ hs ↦ hs₀.trans_le hs) hγ
+    (isBigO_residual_foldReferenceGerm hAe hAh hn hκa s₁) hq hq'
 
 /-- **The residual lies in the weighted target, transverse weight.** Under the hypotheses of
 `TauCeti.memLp_tailWeight_smul_residual_foldReferenceGerm`, `σ^{1/2}` times the residual of a
@@ -383,24 +392,26 @@ theorem memLp_sqrt_tailWeight_smul_residual_foldReferenceGerm (hAe : A e = 0)
 
 /-- **The amplitude of the germ is not a weighted difference.** Let `σ` be the tail weight of a
 curve `γ` with `‖γ‖ = O(s⁻²)`, eventually nonzero, such as the velocity of a trajectory on its
-polynomial branch. If `e ≠ 0`, the variation `(s - s₁)⁻¹ e + (2 a / (s - s₁)²) h` of the fold
-reference germ in its amplitude decays only like `s⁻¹`, so `σ^{1/2}` times it lies in `L^q` on no
-far tail, `0 < q < ∞`. An affine chart around the germ therefore carries the leading coefficient
-as a separate finite-dimensional parameter. -/
+polynomial branch. If `e ≠ 0`, the derivative `(s - s₁)⁻¹ e + (2 a / (s - s₁)²) h` of the fold
+reference germ in its amplitude (`TauCeti.hasDerivAt_foldReferenceGerm_amplitude`) decays only
+like `s⁻¹`, so `σ^{1/2}` times it lies in `L^q` on no tail `(s₀, ∞)`, `0 < q < ∞`. An affine chart
+around the germ therefore carries the leading coefficient as a separate finite-dimensional
+parameter. -/
 theorem not_memLp_sqrt_tailWeight_smul_deriv_foldReferenceGerm_amplitude {γ : ℝ → E}
     (he : e ≠ 0) (hne : ∀ᶠ s in atTop, γ s ≠ 0)
     (hγ : (fun s ↦ ‖γ s‖) =O[atTop] fun s : ℝ ↦ (s ^ 2)⁻¹) (hq : q ≠ 0) (hq' : q ≠ ∞)
     (s₀ : ℝ) :
-    ¬MemLp (fun s ↦ √(tailWeight γ c₀ a₀ s) • ((s - s₁)⁻¹ • e + (2 * a / (s - s₁) ^ 2) • h)) q
+    ¬MemLp (fun s ↦ √(tailWeight γ c₀ a₀ s) • deriv (fun a ↦ foldReferenceGerm a s₁ e h s) a) q
       (volume.restrict (Ioi s₀)) := by
+  simp only [hasDerivAt_foldReferenceGerm_amplitude.deriv]
   refine not_memLp_sqrt_tailWeight_smul hne hγ (IsBigO.norm_right ?_) hq hq' s₀
   have hw : Tendsto (fun s ↦ e + (2 * a / (s - s₁)) • h) atTop (𝓝 e) := by
     have : Tendsto (fun s : ℝ ↦ 2 * a / (s - s₁)) atTop (𝓝 0) :=
       tendsto_const_nhds.div_atTop ((tendsto_atTop_add_const_right _ (-s₁) tendsto_id).congr
         fun _ ↦ (sub_eq_add_neg _ _).symm)
     simpa using tendsto_const_nhds.add (this.smul_const h)
-  have h₁ : (fun s : ℝ ↦ s⁻¹) =O[atTop] fun s ↦ (s - s₁)⁻¹ :=
-    (IsEquivalent.refl.sub_isLittleO (isLittleO_const_id_atTop s₁)).inv.isTheta.2
+  have h₁ : (fun s : ℝ ↦ s⁻¹) =O[atTop] fun s ↦ (s - s₁)⁻¹ := by
+    simpa using (isTheta_inv_sub_pow s₁ 1).2
   refine h₁.trans ((hw.isTheta_smul he).2.congr_right fun s ↦ ?_)
   rw [smul_add, smul_smul]
   congr 2
@@ -408,6 +419,5 @@ theorem not_memLp_sqrt_tailWeight_smul_deriv_foldReferenceGerm_amplitude {γ : �
   ring
 
 end Weighted
-
 
 end TauCeti
