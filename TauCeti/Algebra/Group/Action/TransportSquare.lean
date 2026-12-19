@@ -38,7 +38,6 @@ theorem transportSquare_gauge_iff {τ : Type*} [Group H] (γ : τ → H)
         (γ (Tᵢ (Tⱼ t)) * Bᵢ (Tⱼ t) * (γ (Tⱼ t))⁻¹) ↔
       TransportSquare (Bᵢ t) (Bⱼ t) (Bⱼ (Tᵢ t)) (Bᵢ (Tⱼ t)) := by
   simp only [transportSquare_iff, mul_assoc, inv_mul_cancel_left, hcomm]
-  refine ⟨fun h ↦ by simpa [mul_assoc] using congrArg (fun M ↦ (γ (Tⱼ (Tᵢ t)))⁻¹ * M * γ t) h,
-    fun h ↦ by rw [← mul_assoc _ _ (γ t)⁻¹, h, mul_assoc]⟩
+  rw [mul_left_cancel_iff, ← mul_assoc, ← mul_assoc, mul_right_cancel_iff]
 
 end TauCeti
