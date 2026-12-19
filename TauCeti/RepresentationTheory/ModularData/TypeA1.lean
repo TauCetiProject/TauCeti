@@ -177,6 +177,7 @@ theorem star_normalizedS_apply (k : ℕ) (a b : Labels k) :
   Complex.conj_eq_iff_im.2 (normalizedS_im k a b)
 
 /-- The normalized sine matrix is self-adjoint, `(normalizedS k)ᴴ = normalizedS k`. -/
+@[simp]
 theorem conjTranspose_normalizedS (k : ℕ) : (normalizedS k)ᴴ = normalizedS k :=
   Matrix.ext fun a b ↦ by
     rw [Matrix.conjTranspose_apply, star_normalizedS_apply, (isSymm_normalizedS k).apply a b]
