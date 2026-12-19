@@ -66,9 +66,9 @@ this nonnegative functional (`Distribution.exists_regular_eq_integral_of_nonneg`
   locally integrable function with the sub-mean-value property is nonnegative.
 * `TauCeti.exists_regular_forall_integral_laplacian_smul_eq`: it is a regular measure on `Ω`, the
   Riesz measure.
-* `TauCeti.measureReal_le_integral_laplacian_smul`,
-  `TauCeti.integral_laplacian_smul_le_mul_setIntegral_abs`: the mass bound of the Riesz measure on
-  a compact set by the pairing with a cutoff, and the bound of that pairing by `∫ |u|`.
+* `TauCeti.measureReal_le_integral_laplacian_smul`: the mass bound of the Riesz measure on a
+  compact set by the pairing with a cutoff, which
+  `TestFunction.norm_integral_laplacian_smul_le_mul_setIntegral_norm` bounds by `∫ |u|`.
 
 ## References
 
@@ -236,24 +236,16 @@ theorem exists_regular_forall_integral_laplacian_smul_eq {Ω : Opens E} {u : E �
     (hsub : ∀ᵐ x ∂μ, x ∈ Ω → ∀ r, 0 < r → closedBall x r ⊆ Ω → u x ≤ ⨍ y in ball x r, u y ∂μ) :
     ∃ ν : Measure Ω, ν.Regular ∧
       ∀ φ : 𝓓(Ω, ℝ), ∫ x, Δ (φ : E → ℝ) x • u x ∂μ = ∫ x, φ x ∂ν := by
-  -- The pairing with the Laplacians of test functions, as a linear functional.
-  let T : 𝓓(Ω, ℝ) →ₗ[ℝ] ℝ :=
-    { toFun φ := ∫ x, Δ (φ : E → ℝ) x • u x ∂μ
-      map_add' φ ψ := by
-        have h (x : E) : Δ ((φ + ψ : 𝓓(Ω, ℝ)) : E → ℝ) x = Δ (φ : E → ℝ) x + Δ (ψ : E → ℝ) x := by
-          rw [← TestFunction.laplacianCLM_apply, map_add, FunLike.coe_add, Pi.add_apply,
-            TestFunction.laplacianCLM_apply, TestFunction.laplacianCLM_apply]
-        simp only [h, add_smul]
-        exact integral_add (φ.integrable_laplacian_smul le_top hu)
-          (ψ.integrable_laplacian_smul le_top hu)
-      map_smul' c φ := by
-        have h (x : E) : Δ ((c • φ : 𝓓(Ω, ℝ)) : E → ℝ) x = c * Δ (φ : E → ℝ) x := by
-          rw [← TestFunction.laplacianCLM_apply, map_smul, FunLike.coe_smul, Pi.smul_apply,
-            TestFunction.laplacianCLM_apply, smul_eq_mul]
-        simp only [h, smul_eq_mul, mul_assoc, RingHom.id_apply]
-        exact integral_const_mul c _ }
-  exact Distribution.exists_regular_eq_integral_of_nonneg T fun φ hφ ↦
-    integral_laplacian_smul_nonneg_of_le_setAverage_ball hu hsub hφ
+  -- The pairing with the Laplacians of test functions: the distribution of `u` composed with the
+  -- Laplacian.
+  have hT (φ : 𝓓(Ω, ℝ)) : ((Distribution.ofFun Ω u μ ⊤ : 𝓓(Ω, ℝ) →ₗ[ℝ] ℝ) ∘ₗ
+      (LineDeriv.laplacianCLM ℝ E 𝓓(Ω, ℝ) : 𝓓(Ω, ℝ) →ₗ[ℝ] 𝓓(Ω, ℝ))) φ =
+      ∫ x, Δ (φ : E → ℝ) x • u x ∂μ := by
+    simp [Distribution.ofFun_apply hu]
+  obtain ⟨ν, hν, h⟩ := Distribution.exists_regular_eq_integral_of_nonneg _ fun φ hφ ↦ by
+    rw [hT]
+    exact integral_laplacian_smul_nonneg_of_le_setAverage_ball hu hsub hφ
+  exact ⟨ν, hν, fun φ ↦ (hT φ).symm.trans (h φ)⟩
 
 omit [μ.IsAddHaarMeasure] in
 /-- **The mass bound of the Riesz measure.** If the distributional Laplacian of `u` on `Ω` is the
@@ -274,25 +266,5 @@ theorem measureReal_le_integral_laplacian_smul {Ω : Opens E} {u : E → ℝ} {�
   by_cases hx : x ∈ K
   · simp [hx, hψK x hx]
   · simp [hx, hψ]
-
-omit [μ.IsAddHaarMeasure] in
-/-- The pairing of `u` with the Laplacian of a test function `ψ` is at most a bound for `|Δψ|`
-times the integral of `|u|` over the support of `ψ`. -/
-theorem integral_laplacian_smul_le_mul_setIntegral_abs {Ω : Opens E} {u : E → ℝ}
-    (hu : LocallyIntegrableOn u Ω μ) (ψ : 𝓓(Ω, ℝ)) {C : ℝ} (hC : ∀ x, |Δ (ψ : E → ℝ) x| ≤ C) :
-    ∫ x, Δ (ψ : E → ℝ) x • u x ∂μ ≤ C * ∫ x in tsupport (ψ : E → ℝ), |u x| ∂μ := by
-  have hK : IsCompact (tsupport (ψ : E → ℝ)) := ψ.hasCompactSupport.isCompact
-  have hui : IntegrableOn u (tsupport (ψ : E → ℝ)) μ :=
-    hu.integrableOn_compact_subset ψ.tsupport_subset hK
-  have hCu : IntegrableOn (fun x ↦ C * |u x|) (tsupport (ψ : E → ℝ)) μ := hui.abs.const_mul C
-  rw [← integral_const_mul, ← integral_indicator hK.measurableSet]
-  refine (le_abs_self _).trans ?_
-  rw [← Real.norm_eq_abs]
-  refine norm_integral_le_of_norm_le (hCu.integrable_indicator hK.measurableSet)
-    (.of_forall fun x ↦ ?_)
-  by_cases hx : x ∈ tsupport (ψ : E → ℝ)
-  · rw [indicator_of_mem hx, norm_smul, Real.norm_eq_abs, Real.norm_eq_abs]
-    exact mul_le_mul_of_nonneg_right (hC x) (abs_nonneg _)
-  · rw [indicator_of_notMem hx, laplacian_of_notMem_tsupport hx, zero_smul, norm_zero]
 
 end TauCeti

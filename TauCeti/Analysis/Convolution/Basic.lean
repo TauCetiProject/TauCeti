@@ -636,16 +636,17 @@ end Fubini
 
 section BallIntegral
 
-variable {G : Type*} [NormedAddCommGroup G] [MeasurableSpace G] [BorelSpace G] {μ : Measure G}
+variable {G F : Type*} [NormedAddCommGroup G] [MeasurableSpace G] [BorelSpace G] {μ : Measure G}
+  [NormedAddCommGroup F] [NormedSpace ℝ F]
 
 open Set
 
 /-- The integral of `f` over `ball x r` is the convolution of `f` with the indicator of
 `ball 0 r`, evaluated at `x`. -/
-theorem setIntegral_ball_eq_convolution (f : G → ℝ) (x : G) (r : ℝ) :
+theorem setIntegral_ball_eq_convolution (f : G → F) (x : G) (r : ℝ) :
     ∫ y in ball x r, f y ∂μ =
-      (f ⋆[lsmul ℝ ℝ, μ] (ball (0 : G) r).indicator fun _ ↦ (1 : ℝ)) x := by
-  rw [convolution_lsmul, ← integral_indicator measurableSet_ball]
+      (f ⋆[(lsmul ℝ ℝ).flip, μ] (ball (0 : G) r).indicator fun _ ↦ (1 : ℝ)) x := by
+  rw [convolution_def, ← integral_indicator measurableSet_ball]
   refine integral_congr_ae (.of_forall fun t ↦ ?_)
   by_cases ht : t ∈ ball x r
   · have ht' : x - t ∈ ball (0 : G) r := by
@@ -665,7 +666,11 @@ theorem integral_mul_setIntegral_ball_eq [SecondCountableTopology G] [IsLocallyF
   set k := (ball (0 : G) r).indicator fun _ ↦ (1 : ℝ)
   have hkloc : LocallyIntegrableOn k univ μ :=
     ((locallyIntegrable_const 1).indicator measurableSet_ball).locallyIntegrableOn _
-  simp only [setIntegral_ball_eq_convolution (μ := μ) g, setIntegral_ball_eq_convolution φ]
+  -- For real functions, the flipped scalar multiplication is multiplication.
+  have hflip : ((lsmul ℝ ℝ).flip : ℝ →L[ℝ] ℝ →L[ℝ] ℝ) = lsmul ℝ ℝ := by
+    ext
+    simp
+  simp only [setIntegral_ball_eq_convolution (μ := μ) g, setIntegral_ball_eq_convolution φ, hflip]
   rw [integral_mul_convolution_eq_integral_mul_integral_comp_sub hφ hφc hg hgc hkloc
     fun _ _ _ _ ↦ mem_univ _]
   -- The indicator of `ball 0 r` is even, so `∫ φ(x) k(x - t) dx = (φ ⋆ k)(t)`.
@@ -678,7 +683,7 @@ theorem integral_mul_setIntegral_ball_eq [SecondCountableTopology G] [IsLocallyF
 /-- The ball integrals of a continuous compactly supported function form a continuous function of
 the centre. -/
 theorem continuous_setIntegral_ball [μ.IsAddLeftInvariant] [μ.IsNegInvariant]
-    [IsLocallyFiniteMeasure μ] {φ : G → ℝ} (hφ : Continuous φ) (hφc : HasCompactSupport φ)
+    [IsLocallyFiniteMeasure μ] {φ : G → F} (hφ : Continuous φ) (hφc : HasCompactSupport φ)
     (r : ℝ) : Continuous fun t ↦ ∫ x in ball t r, φ x ∂μ := by
   simp only [setIntegral_ball_eq_convolution (μ := μ) φ]
   exact hφc.continuous_convolution_left _ hφ
@@ -686,7 +691,7 @@ theorem continuous_setIntegral_ball [μ.IsAddLeftInvariant] [μ.IsNegInvariant]
 
 /-- The ball integrals of a compactly supported function form a compactly supported function of
 the centre. -/
-theorem hasCompactSupport_setIntegral_ball [ProperSpace G] {φ : G → ℝ}
+theorem hasCompactSupport_setIntegral_ball [ProperSpace G] {φ : G → F}
     (hφc : HasCompactSupport φ) (r : ℝ) :
     HasCompactSupport fun t ↦ ∫ x in ball t r, φ x ∂μ := by
   have hkc : HasCompactSupport ((ball (0 : G) r).indicator fun _ ↦ (1 : ℝ)) :=
@@ -697,7 +702,7 @@ theorem hasCompactSupport_setIntegral_ball [ProperSpace G] {φ : G → ℝ}
 
 /-- The ball integrals of an integrable function form an integrable function of the centre. -/
 theorem integrable_setIntegral_ball [SFinite μ] [μ.IsAddRightInvariant]
-    [IsFiniteMeasureOnCompacts μ] [ProperSpace G] {g : G → ℝ} (hg : Integrable g μ) (r : ℝ) :
+    [IsFiniteMeasureOnCompacts μ] [ProperSpace G] {g : G → F} (hg : Integrable g μ) (r : ℝ) :
     Integrable (fun x ↦ ∫ y in ball x r, g y ∂μ) μ := by
   simp only [setIntegral_ball_eq_convolution (μ := μ) g]
   exact hg.integrable_convolution _

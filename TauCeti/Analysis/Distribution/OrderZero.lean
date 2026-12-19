@@ -281,9 +281,7 @@ theorem hasLocallyFiniteMass_iff_exists_regular [MeasurableSpace E] [BorelSpace 
   by_cases hE : FiniteDimensional ℝ E
   swap
   · -- In an infinite-dimensional space every test function vanishes.
-    have h0 (φ : 𝓓(Ω, ℝ)) : φ = 0 :=
-      TestFunction.ext <| congrFun <|
-        (φ.hasCompactSupport.eq_zero_or_finiteDimensional ℝ φ.contDiff.continuous).resolve_right hE
+    have h0 (φ : 𝓓(Ω, ℝ)) : φ = 0 := φ.eq_zero_of_not_finiteDimensional hE
     exact iff_of_true
       (hasLocallyFiniteMass_def.2 fun K _ _ => ⟨0, le_rfl, fun φ _ => by simp [h0 φ]⟩)
       ⟨0, 0, inferInstance, inferInstance, fun φ => by simp [h0 φ]⟩
@@ -319,9 +317,7 @@ theorem hasLocallyFiniteMass_of_nonneg (hpos : ∀ φ : 𝓓(Ω, ℝ), (∀ x, 0
   by_cases hE : FiniteDimensional ℝ E
   swap
   · -- In an infinite-dimensional space every test function vanishes.
-    have h0 (φ : 𝓓(Ω, ℝ)) : φ = 0 :=
-      TestFunction.ext <| congrFun <|
-        (φ.hasCompactSupport.eq_zero_or_finiteDimensional ℝ φ.contDiff.continuous).resolve_right hE
+    have h0 (φ : 𝓓(Ω, ℝ)) : φ = 0 := φ.eq_zero_of_not_finiteDimensional hE
     exact hasLocallyFiniteMass_def.2 fun K _ _ => ⟨0, le_rfl, fun φ _ => by simp [h0 φ]⟩
   refine hasLocallyFiniteMass_def.2 fun K hK hKΩ => ?_
   obtain ⟨χ, hχ1, hχ01⟩ := TestFunction.exists_eventually_eq_one (n := ⊤) hK hKΩ
@@ -387,9 +383,7 @@ theorem exists_regular_eq_integral_of_nonneg [MeasurableSpace E] [BorelSpace E] 
   by_cases hE : FiniteDimensional ℝ E
   swap
   · -- In an infinite-dimensional space every test function vanishes.
-    have h0 (φ : 𝓓(Ω, ℝ)) : φ = 0 :=
-      TestFunction.ext <| congrFun <|
-        (φ.hasCompactSupport.eq_zero_or_finiteDimensional ℝ φ.contDiff.continuous).resolve_right hE
+    have h0 (φ : 𝓓(Ω, ℝ)) : φ = 0 := φ.eq_zero_of_not_finiteDimensional hE
     exact ⟨0, inferInstance, fun φ => by simp [h0 φ]⟩
   have hT := hasLocallyFiniteMass_of_nonneg hpos
   have := Ω.isOpen.locallyCompactSpace
