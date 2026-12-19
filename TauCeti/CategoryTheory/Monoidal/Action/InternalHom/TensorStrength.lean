@@ -148,7 +148,6 @@ theorem internalHomLaxLeftLinear_μₗ (X : C) (n : M) :
       internalHomTensorStrength adjS X p ▷ R.obj n ≫
         internalHomComp adj adjS (X ⊙ₗ p) := by
   apply internalHom_hom_ext adj
-
   simp only [comp_actionHomLeft, Category.assoc, internalHomTensorStrength_eval,
     internalHomComp_eval, whiskerLeft_actionHomLeft, whiskerRight_actionHomLeft,
     Iso.inv_hom_id_assoc]
@@ -172,7 +171,6 @@ theorem internalHomComp_self_eq_strength_counit (n : M) :
       internalHomTensorStrength adj (R.obj n) m ≫ R.map (adj.counit.app n) := by
   rw [← internalHomEval_eq_counit_app]
   apply internalHom_hom_ext adj
-
   simp only [comp_actionHomLeft, Category.assoc, internalHomEval_naturality]
   rw [← Category.assoc, internalHomTensorStrength_eval, internalHomComp_eval]
   simp only [Category.assoc]
