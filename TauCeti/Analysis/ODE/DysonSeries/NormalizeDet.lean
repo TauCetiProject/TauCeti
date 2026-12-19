@@ -17,8 +17,9 @@ On an `n`-dimensional real inner product space, a path `Γ` of positive determin
 determinant one by `(det Γ)^(-1/n)` (`ContinuousLinearMap.normalizeDet`), and the normalized path
 `G` solves the linear equation `G' = Y G` for the trace-free part `Y` of the logarithmic derivative
 `Γ' Γ⁻¹` (`HasDerivAt.normalizeDet`). So when `Γ` starts at `1`, the normalized path is the left
-Dyson series of `Y`: every path of positive determinant from `1` is, up to a positive scalar
-factor, the propagator of a trace-free linear equation.
+Dyson series of `Y`: every differentiable path of positive determinant from `1` whose trace-free
+logarithmic derivative is continuous is, up to a positive scalar factor, the propagator of a
+trace-free linear equation.
 
 ## Main results
 

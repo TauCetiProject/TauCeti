@@ -62,9 +62,9 @@ The construction, for a fine mesh `t_r = r d / N` of `[0, d]`:
   real-linear map `S` of `ℂ` is symmetric exactly when `i S` has trace zero
   (`ContinuousLinearMap.isSymmetric_iff_trace_I_smul_comp_eq_zero`).
 
-The family does not start at a prescribed loop: its members at the ends of `X` are smoothings of
-the paths `F(s, ·)`. Joining an actual orbit-torus loop to the smoothing of its own propagator,
-through loops with the same return map, is a separate step.
+The family does not start at a prescribed loop: each loop `S s` is built from a smoothing of the
+path `F(s, ·)`, not from a given orbit-torus loop. Joining an actual orbit-torus loop to the
+smoothing of its own propagator, through loops with the same return map, is a separate step.
 
 ## Main results
 
