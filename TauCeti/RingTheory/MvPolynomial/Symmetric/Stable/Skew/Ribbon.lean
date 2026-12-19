@@ -434,8 +434,8 @@ theorem omega_ribbonSchur (α : Composition n) :
         Nat.add_sub_cancel]
     have hmul' := ribbonSchur_mul_ribbonSchur (R := R) γ.complement
       (Composition.single b b'.succ_pos).complement hm hb
-    rw [← Composition.complement_append _ _ hm hb,
-      ← Composition.complement_nearAppend _ _ hm hb] at hmul'
+    rw [← Composition.complement_append,
+      ← Composition.complement_nearAppend] at hmul'
     calc omega R (ribbonSchur R (γ.append (Composition.single b b'.succ_pos)))
         = omega R (ribbonSchur R γ * ribbonSchur R (Composition.single b b'.succ_pos) -
             ribbonSchur R (γ.nearAppend (Composition.single b b'.succ_pos))) := by
