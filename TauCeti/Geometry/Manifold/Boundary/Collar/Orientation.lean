@@ -199,16 +199,16 @@ private theorem isOrientationPreservingAt_zero (x : ↥((𝓡∂ (n + 1)).bounda
   let B'' : Module.Basis (Fin (n + 1)) ℝ (TangentSpace (𝓡∂ (n + 1)) (x : M)) := B'.consNegLast
   have hB'' : ⇑B'' = Fin.cons (-w) fun i ↦ mfderiv (𝓡 n) (𝓡∂ (n + 1))
       (Subtype.val : (𝓡∂ (n + 1)).boundary M → M) x (b i) := by
-    have hB := Module.Basis.coe_prod_reindex_finSumFinEquiv b e
     refine B'.coe_consNegLast.trans (congrArg₂ Fin.cons ?_ (funext fun i ↦ ?_))
-    · have h : B (Fin.last n) = (0, EuclideanSpace.single 0 1) :=
-        (congrFun hB (Fin.natAdd n 0)).trans <| (Fin.append_right _ _ 0).trans <| Prod.ext rfl
+    · -- `e 0` is read in `TangentSpace (𝓡∂ 1) _`; its value is the model vector `single 0 1`.
+      have h : B (Fin.last n) = (0, EuclideanSpace.single 0 1) :=
+        (b.prod_reindex_finSumFinEquiv_last e).trans <| Prod.ext rfl
           (show (EuclideanSpace.basisFun (Fin 1) ℝ).toBasis 0 = EuclideanSpace.single 0 1 by
             rw [OrthonormalBasis.coe_toBasis, EuclideanSpace.basisFun_apply])
       rw [Module.Basis.map_apply, h, ContinuousLinearEquiv.coe_toLinearEquiv]
+      -- `w` is `D (0, single 0 1)`, read in `TangentSpace I₂ p₀` rather than the model.
       exact rfl
-    · have h : B i.castSucc = (b i, 0) :=
-        (congrFun hB i.castSucc).trans (Fin.append_left _ _ i)
+    · have h : B i.castSucc = (b i, 0) := b.prod_reindex_finSumFinEquiv_castAdd e i
       rw [Function.comp_apply, Module.Basis.map_apply, h, ← c.mfderiv_apply_inl hk x (b i), ← hD,
         ContinuousLinearEquiv.coe_toLinearEquiv, ContinuousLinearEquiv.coe_coe]
       -- The two sides differ only in reading `(b i, 0)` in `TangentSpace I₂ p₀` or the model.
