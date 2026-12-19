@@ -15,6 +15,7 @@ import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Ring
 import Mathlib.Topology.MetricSpace.Pseudo.Lemmas
 import TauCeti.Order.Interval.Finset.Basic
+import TauCeti.Topology.Order.Interval.Basic
 
 /-!
 # Functions on the line that are affine off a finite set
@@ -131,24 +132,15 @@ private theorem injOn_card_filter_lt_signChanges (hg : AffineOffFinset g s) :
   wlog hlt : z₁ < z₂ generalizing z₁ z₂
   · exact this hz₂ hz₁ (uIcc_comm z₁ z₂ ▸ hseg) (Ne.symm hne)
       (lt_of_le_of_ne (not_lt.1 hlt) (Ne.symm hne))
-  obtain ⟨hz₁s, hgz₁, hz₁⟩ := hz₁
-  obtain ⟨hz₂s, hgz₂, -⟩ := hz₂
-  have hIcc : ∀ w ∈ s, w ∉ Icc z₁ z₂ := fun w hw hwI =>
-    hseg (by rwa [uIcc_of_le hlt.le]) (Finset.mem_coe.2 hw)
+  obtain ⟨-, hgz₁, hz₁⟩ := hz₁
+  obtain ⟨-, hgz₂, -⟩ := hz₂
   -- Enlarge `[z₁, z₂]` to an open interval `(a, b)` avoiding `s`.
   have hopen : IsOpen (↑s : Set ℝ)ᶜ := s.finite_toSet.isClosed.isOpen_compl
-  obtain ⟨a, b₁, hz₁ab, hsub₁⟩ := mem_nhds_iff_exists_Ioo_subset.1 (hopen.mem_nhds hz₁s)
-  obtain ⟨a₂, b, hz₂ab, hsub₂⟩ := mem_nhds_iff_exists_Ioo_subset.1 (hopen.mem_nhds hz₂s)
-  have hab : ∀ w ∈ s, w ∉ Ioo a b := by
-    intro w hw hwab
-    rcases le_or_gt w z₁ with h₁ | h₁
-    · exact hsub₁ ⟨hwab.1, h₁.trans_lt hz₁ab.2⟩ (Finset.mem_coe.2 hw)
-    rcases le_or_gt z₂ w with h₂ | h₂
-    · exact hsub₂ ⟨hz₂ab.1.trans_le h₂, hwab.2⟩ (Finset.mem_coe.2 hw)
-    · exact hIcc w hw ⟨h₁.le, h₂.le⟩
+  obtain ⟨a, b, hinterval, hcomplement⟩ := hopen.exists_Ioo_subset_of_uIcc_subset hseg
+  have hab : ∀ w ∈ s, w ∉ Ioo a b := fun w hw hwab => hcomplement hwab (Finset.mem_coe.2 hw)
   obtain ⟨c, e, hce⟩ := hg.exists_eq_mul_add hab
-  have hm₁ : z₁ ∈ Ioo a b := ⟨hz₁ab.1, hlt.trans hz₂ab.2⟩
-  have hm₂ : z₂ ∈ Ioo a b := ⟨hz₁ab.1.trans hlt, hz₂ab.2⟩
+  have hm₁ : z₁ ∈ Ioo a b := hinterval left_mem_uIcc
+  have hm₂ : z₂ ∈ Ioo a b := hinterval right_mem_uIcc
   have h₁ : c * z₁ + e = 0 := (hce z₁ hm₁).symm.trans hgz₁
   have h₂ : c * z₂ + e = 0 := (hce z₂ hm₂).symm.trans hgz₂
   have hc : c = 0 := by
