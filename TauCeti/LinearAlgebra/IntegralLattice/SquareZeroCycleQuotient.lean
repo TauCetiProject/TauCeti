@@ -47,22 +47,8 @@ noncomputable abbrev quotientLattice :
   L.isotropicQuotient C.nullClass
 
 /-- The canonical projection `δ^⊥ →ₗ[ℤ] E`, whose kernel is `ℤδ` when `L` is nondegenerate. -/
-noncomputable def quotientMap : C.nullOrthogonal →ₗ[ℤ] C.quotientLattice :=
-  L.isotropicQuotientMap C.nullClass
-
-/-- The cycle projection is the isotropic quotient map of the null vector. -/
-theorem quotientMap_eq : C.quotientMap = L.isotropicQuotientMap C.nullClass := (rfl)
-
-theorem quotientMap_surjective : Function.Surjective C.quotientMap :=
-  L.isotropicQuotientMap_surjective C.nullClass
-
-@[simp] theorem integralForm_quotientMap (x y : C.nullOrthogonal) :
-    C.quotientLattice.integralForm (C.quotientMap x) (C.quotientMap y) = L.integralForm x y :=
-  L.integralForm_isotropicQuotientMap C.nullClass x y
-
-@[simp] theorem integralNorm_quotientMap (x : C.nullOrthogonal) :
-    C.quotientLattice.integralNorm (C.quotientMap x) = L.integralNorm x :=
-  L.integralNorm_isotropicQuotientMap C.nullClass x
+noncomputable abbrev quotientMap : C.nullOrthogonal →ₗ[ℤ] C.quotientLattice :=
+  L.restrictRadicalQuotientMap C.nullOrthogonal
 
 @[simp] theorem quotientMap_nullClass :
     C.quotientMap ⟨C.nullClass, C.spanSubmodule_le_nullOrthogonal C.nullClass_mem_spanSubmodule⟩ =
@@ -80,7 +66,6 @@ theorem isEven_quotientLattice (heven : ∀ x ∈ C.nullOrthogonal, Even (L.inte
 /-- When `L` is nondegenerate, the kernel of `quotientMap : δ^⊥ → E` is `ℤ δ`. -/
 theorem ker_quotientMap [L.IsNondegenerate] :
     LinearMap.ker C.quotientMap = (ℤ ∙ C.nullClass).comap C.nullOrthogonal.subtype := by
-  rw [C.quotientMap_eq]
   exact L.ker_isotropicQuotientMap C.isPrimitive_nullClass
 
 /-- In a nondegenerate lattice, a vector of `δ^⊥` maps to zero in `E` if and only if it is an
@@ -118,7 +103,7 @@ theorem quotientComp_def (i : ZMod n) :
 
 @[simp] theorem integralForm_quotientComp (i j : ZMod n) :
     C.quotientLattice.integralForm (C.quotientComp i) (C.quotientComp j) =
-      L.integralForm (C.comp i) (C.comp j) := C.integralForm_quotientMap _ _
+      L.integralForm (C.comp i) (C.comp j) := L.integralForm_restrictRadicalQuotientMap C.nullOrthogonal _ _
 
 /-- The sublattice `Mbar = ∑ ℤ Dbar_i` inside `E`. -/
 noncomputable def quotientCycle : Submodule ℤ C.quotientLattice :=
@@ -180,7 +165,7 @@ instance instIsNondegenerateRestrictQuotientCycle :
   have hm : w.val ∈ C.quotientCycle := w.property
   rw [C.quotientCycle_eq_map] at hm
   obtain ⟨x, hx, he⟩ := hm
-  rw [← he, C.integralForm_quotientMap] at hw
+  rw [← he, L.integralForm_restrictRadicalQuotientMap C.nullOrthogonal] at hw
   exact he.symm.trans (C.quotientMap_eq_zero_of_self_pairing hx hw)
 
 /-- The image `R` of `K = M^⊥` in `E`. When `L` is nondegenerate, `R` identifies with `K / ℤδ`. -/
@@ -199,13 +184,13 @@ theorem quotientOrthogonal_eq_orthogonal :
   ext w; rw [C.quotientOrthogonal_eq_map, LinearMap.BilinForm.mem_orthogonal_iff]; constructor
   · rintro ⟨⟨x, hx⟩, hxk, rfl⟩ m hm
     rw [quotientCycle_eq_map] at hm; obtain ⟨⟨y, hy⟩, hym, rfl⟩ := hm
-    rw [C.quotientLattice.isSymm_integralForm.eq, C.integralForm_quotientMap]
+    rw [C.quotientLattice.isSymm_integralForm.eq, L.integralForm_restrictRadicalQuotientMap C.nullOrthogonal]
     have hxk' : x ∈ C.cycleOrthogonal := hxk
     rw [C.cycleOrthogonal_def] at hxk'
     exact (L.isSymm_integralForm.eq x y).trans (hxk' y hym)
-  · intro hw; obtain ⟨⟨x, hx⟩, rfl⟩ := C.quotientMap_surjective w
+  · intro hw; obtain ⟨⟨x, hx⟩, rfl⟩ := L.restrictRadicalQuotientMap_surjective C.nullOrthogonal w
     refine ⟨⟨x, hx⟩, (C.mem_cycleOrthogonal_iff x).mpr fun i ↦ ?_, rfl⟩
-    rw [← C.integralForm_quotientMap ⟨C.comp i, C.comp_mem_nullOrthogonal i⟩ ⟨x, hx⟩]
+    rw [← L.integralForm_restrictRadicalQuotientMap C.nullOrthogonal ⟨C.comp i, C.comp_mem_nullOrthogonal i⟩ ⟨x, hx⟩]
     exact hw (C.quotientComp i) (C.quotientComp_mem_quotientCycle i)
 
 @[simp] theorem mem_quotientOrthogonal_iff (w : C.quotientLattice) :
@@ -230,7 +215,7 @@ instance instIsNondegenerateRestrictQuotientOrthogonal :
 /-- Projecting the cycle to the ambient quotient preserves the saturation index. -/
 theorem natCard_torsion_quotientCycle [L.IsNondegenerate] :
     Nat.card (Submodule.torsion ℤ (C.quotientLattice ⧸ C.quotientCycle)) = C.saturationIndex := by
-  rw [C.quotientCycle_eq_map, C.quotientMap_eq, C.saturationIndex_def]
+  rw [C.quotientCycle_eq_map, C.saturationIndex_def]
   exact L.natCard_torsion_quotient_isotropicQuotient C.isPrimitive_nullClass C.spanSubmodule
     C.nullClass_mem_spanSubmodule C.spanSubmodule_le_nullOrthogonal
 

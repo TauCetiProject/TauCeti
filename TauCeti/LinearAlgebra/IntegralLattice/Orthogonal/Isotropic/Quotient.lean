@@ -77,44 +77,17 @@ noncomputable abbrev isotropicQuotient (L : IntegralLattice V) (δ : L) :
   (L.restrict (L.integralForm.orthogonal (ℤ ∙ δ))).radicalQuotient
 
 /-- The canonical projection `δ^⊥ →ₗ[ℤ] L.isotropicQuotient δ`. -/
-noncomputable def isotropicQuotientMap (L : IntegralLattice V) (δ : L) :
+noncomputable abbrev isotropicQuotientMap (L : IntegralLattice V) (δ : L) :
     L.integralForm.orthogonal (ℤ ∙ δ) →ₗ[ℤ] L.isotropicQuotient δ :=
-  (L.restrict (L.integralForm.orthogonal (ℤ ∙ δ))).radicalQuotientMap.comp
-    (L.restrictCarrierEquiv (L.integralForm.orthogonal (ℤ ∙ δ))).toLinearMap
-
-/-- The isotropic quotient map sends a lattice vector to the class of its unit pure tensor. -/
-@[simp] theorem isotropicQuotientMap_apply (L : IntegralLattice V) (δ : L)
-    (x : L.integralForm.orthogonal (ℤ ∙ δ)) :
-    (L.isotropicQuotientMap δ x :
-      (ℚ ⊗[ℤ] L.integralForm.orthogonal (ℤ ∙ δ)) ⧸
-        (L.restrict (L.integralForm.orthogonal (ℤ ∙ δ))).radical) =
-      Submodule.Quotient.mk (1 ⊗ₜ[ℤ] x) := by
-  simp [isotropicQuotientMap]
-
-theorem isotropicQuotientMap_surjective (L : IntegralLattice V) (δ : L) :
-    Function.Surjective (L.isotropicQuotientMap δ) :=
-  (L.restrict (L.integralForm.orthogonal (ℤ ∙ δ))).radicalQuotientMap_surjective.comp
-    (L.restrictCarrierEquiv (L.integralForm.orthogonal (ℤ ∙ δ))).surjective
-
-@[simp] theorem integralForm_isotropicQuotientMap (L : IntegralLattice V) (δ : L)
-    (x y : L.integralForm.orthogonal (ℤ ∙ δ)) :
-    (L.isotropicQuotient δ).integralForm
-        (L.isotropicQuotientMap δ x) (L.isotropicQuotientMap δ y) =
-      L.integralForm x y := by
-  simp [isotropicQuotientMap]
-
-@[simp] theorem integralNorm_isotropicQuotientMap (L : IntegralLattice V) (δ : L)
-    (x : L.integralForm.orthogonal (ℤ ∙ δ)) :
-    (L.isotropicQuotient δ).integralNorm (L.isotropicQuotientMap δ x) = L.integralNorm x := by
-  simp only [integralNorm_apply, integralForm_isotropicQuotientMap]
+  L.restrictRadicalQuotientMap (L.integralForm.orthogonal (ℤ ∙ δ))
 
 /-- A vector in `δ^⊥` has zero image exactly when it pairs trivially with all of `δ^⊥`. -/
 theorem isotropicQuotientMap_eq_zero_iff_forall_integralForm (L : IntegralLattice V) (δ : L)
     (x : L.integralForm.orthogonal (ℤ ∙ δ)) :
     L.isotropicQuotientMap δ x = 0 ↔
       ∀ y : L.integralForm.orthogonal (ℤ ∙ δ), L.integralForm x y = 0 := by
-  rw [isotropicQuotientMap, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
-    radicalQuotientMap_eq_zero_iff, mem_radical_iff_forall_integralForm]
+  rw [isotropicQuotientMap, restrictRadicalQuotientMap_eq_zero_iff,
+    ← coe_restrictCarrierEquiv_apply, mem_radical_iff_forall_integralForm]
   refine ((L.restrictCarrierEquiv _).toEquiv.forall_congr fun y ↦ ?_).symm
   simp only [LinearEquiv.coe_toEquiv, integralForm_restrictCarrierEquiv]
 
@@ -273,7 +246,7 @@ noncomputable def perpIsotropicQuotientEquiv (L : IntegralLattice V) [L.IsNondeg
     ((L.isotropicQuotientMap δ).comp
       (Submodule.inclusion (L.orthogonal_span_pair_le_orthogonal_span_singleton δ e)))
     ⟨L.injective_isotropicQuotientMap_perp he, fun q ↦ by
-      obtain ⟨⟨x, hx⟩, rfl⟩ := L.isotropicQuotientMap_surjective δ q
+      obtain ⟨⟨x, hx⟩, rfl⟩ := L.restrictRadicalQuotientMap_surjective _ q
       refine ⟨⟨_, L.sub_smul_mem_orthogonal_pair h0 he hx⟩, ?_⟩
       rw [LinearMap.comp_apply, Submodule.inclusion_apply]
       exact L.isotropicQuotientMap_sub_smul h0 ⟨x, hx⟩⟩
@@ -305,7 +278,7 @@ noncomputable def perpIsotropicQuotientIsometry (L : IntegralLattice V) [L.IsNon
   rw [ofIntegralForm.integralForm_carrierEquiv, LinearMap.BilinForm.restrict_apply,
     LinearMap.domRestrict_apply]
   simp only [LinearEquiv.trans_apply, LinearEquiv.symm_apply_apply,
-    perpIsotropicQuotientEquiv_apply, integralForm_isotropicQuotientMap]
+    perpIsotropicQuotientEquiv_apply, integralForm_restrictRadicalQuotientMap]
 
 /-- On the lattice carrier, the isometry identifies the rationalized restriction with
 `⟨δ, e⟩^⊥` and then applies the quotient equivalence. -/
@@ -329,14 +302,14 @@ private theorem isUnimodular_isotropicQuotient_zero (L : IntegralLattice V) (hL 
     exact (L.isotropicQuotientMap_eq_zero_iff_forall_integralForm 0 x).mp hx
       ⟨y, htop.symm ▸ Submodule.mem_top⟩
   have hf : Function.Bijective (L.isotropicQuotientMap 0) :=
-    ⟨hinj, L.isotropicQuotientMap_surjective 0⟩
+    ⟨hinj, L.restrictRadicalQuotientMap_surjective _⟩
   let f := LinearEquiv.ofBijective (L.isotropicQuotientMap 0) hf
   let g : Isometry L (L.isotropicQuotient 0) := Isometry.ofCarrierEquiv (e.symm.trans f) (by
     intro x y
     dsimp only [f, LinearEquiv.trans_apply]
     rw [LinearEquiv.ofBijective_apply _ (hf := hf) (e.symm x),
       LinearEquiv.ofBijective_apply _ (hf := hf) (e.symm y),
-      L.integralForm_isotropicQuotientMap]
+      L.integralForm_restrictRadicalQuotientMap]
     simp [e])
   exact g.isUnimodular_iff.mp hL
 
@@ -384,7 +357,7 @@ noncomputable def isotropicQuotientQuotEquiv (L : IntegralLattice V) [L.IsNondeg
       rw [Submodule.comap_map_eq_self hker_le]
   LinearEquiv.ofBijective (Submodule.mapQ M_in_P Mbar (L.isotropicQuotientMap δ) hle)
     ⟨hinj, Submodule.mapQ_surjective M_in_P Mbar (L.isotropicQuotientMap δ) hle
-      (L.isotropicQuotientMap_surjective δ)⟩
+      (L.restrictRadicalQuotientMap_surjective _)⟩
 
 /-- The equivalence on the further quotient sends a class to the class of its image under
 `isotropicQuotientMap`. -/
