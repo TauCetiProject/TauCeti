@@ -18,6 +18,10 @@ import Mathlib.Topology.MetricSpace.ProperSpace.Real
 construction gives an apex even when `X` is empty. Maps out of the cone are determined by
 their values on the apex and the rays.
 
+The pushout has the quotient topology. For compact `X`, every neighbourhood of the apex
+contains all rays up to some common positive height, as in the uniform cone topology.
+For noncompact `X`, a common height need not exist.
+
 See Ayala, Francis and Tanaka, *Local structures on stratified spaces*, Definition 2.1.14.
 -/
 
@@ -122,7 +126,8 @@ def lift {Z : Sort*} (z₀ : Z) (g : X → NNReal → Z) (hg : ∀ q, g q 0 = z�
 @[simp] theorem mk_eq_apex_iff (q : X) (r : NNReal) : mk q r = apex X ↔ r = 0 := by
   refine (Pushout.inl_eq_inr_iff (openConeZeroSection X) (openConeApexMap X)
     (q, r) PUnit.unit).trans ?_
-  exact ⟨fun ⟨_, h, _⟩ ↦ (congrArg Prod.snd h).symm, fun h ↦ ⟨q, by simp [h], rfl⟩⟩
+  exact ⟨fun ⟨_, h, _⟩ ↦ by simpa using (congrArg Prod.snd h).symm,
+    fun h ↦ ⟨q, by simp [h], rfl⟩⟩
 
 @[simp] theorem apex_eq_mk_iff (q : X) (r : NNReal) : apex X = mk q r ↔ r = 0 :=
   eq_comm.trans (mk_eq_apex_iff q r)
