@@ -569,10 +569,12 @@ private theorem branchSummand_injective (z : distinctFiberProduct (desc D f) J) 
       Set.range m := by
     rw [Scheme.Pullback.range_map]
     refine ⟨⟨y₁, ?_⟩, ⟨y₂, ?_⟩⟩
-    · rw [← Scheme.Hom.comp_apply, ← Scheme.Hom.comp_apply, toTuple_sectionTuplePair,
+    · rw [← Scheme.Hom.comp_apply, ← Scheme.Hom.comp_apply,
+        distinctFiberProduct.toTuple_sectionTuplePair_assoc,
         pullback.lift_fst]
       exact hy₁
-    · rw [← Scheme.Hom.comp_apply, ← Scheme.Hom.comp_apply, toTuple_sectionTuplePair,
+    · rw [← Scheme.Hom.comp_apply, ← Scheme.Hom.comp_apply,
+        distinctFiberProduct.toTuple_sectionTuplePair_assoc,
         pullback.lift_snd]
       exact hy₂
   obtain ⟨w, hw⟩ := hm
