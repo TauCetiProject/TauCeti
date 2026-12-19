@@ -334,6 +334,7 @@ theorem image_realizationMap_ofPred_support {α β : Type*} [DecidableEq β]
 
 /-- A point of the realization of `L` lies in the image of the relabelling of `K` along an
 injective vertex map `f` exactly when its support is the image of a face of `K`. -/
+@[simp 1100]
 theorem mem_range_realizationMap_ofMapLE_iff {α β : Type*} [DecidableEq β]
     {K : AbstractSimplicialComplex α} {L : AbstractSimplicialComplex β} {f : α ↪ β}
     (h : K.toPreAbstractSimplicialComplex.map f ≤ L.toPreAbstractSimplicialComplex)

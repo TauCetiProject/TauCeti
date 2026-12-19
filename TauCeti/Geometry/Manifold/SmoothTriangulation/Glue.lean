@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.Map
 public import TauCeti.Geometry.Manifold.SmoothTriangulation.Geometric
 
 /-!
@@ -124,8 +123,8 @@ private theorem isSimplexImmersion_image {h : Realization K → E} {G : Realizat
 
 omit hf
 
-/-- **Gluing two embedded complexes along common faces.** Let `K` be a complex whose faces are
-the faces of two subcomplexes, the relabellings of complexes `A` and `B` along injective vertex
+/-- **Gluing two embedded complexes along common faces.** Let `K` contain two subcomplexes,
+the relabellings of complexes `A` and `B` along injective vertex
 maps `fA` and `fB`. Let `GA : |A| → E` and `GB : |B| → E` be injective `Cⁿ` star immersions which
 agree exactly on the common part: a point of `|A|` and a point of `|B|` have the same image in
 `|K|` if and only if they have the same image in `E`. Suppose that the closed star of every point
@@ -137,8 +136,6 @@ of its own, can be tangent at that vertex. -/
 theorem exists_isStarImmersion_injective_comp_realizationMap_eq {fA : α ↪ V} {fB : β ↪ V}
     (hA : A.toPreAbstractSimplicialComplex.map fA ≤ K.toPreAbstractSimplicialComplex)
     (hB : B.toPreAbstractSimplicialComplex.map fB ≤ K.toPreAbstractSimplicialComplex)
-    (hK : ∀ σ ∈ K, σ ∈ A.toPreAbstractSimplicialComplex.map fA ∨
-      σ ∈ B.toPreAbstractSimplicialComplex.map fB)
     {GA : Realization A → E} {GB : Realization B → E}
     (hGA : IsStarImmersion n GA) (hGB : IsStarImmersion n GB)
     (hGAi : Injective GA) (hGBi : Injective GB)
@@ -151,6 +148,13 @@ theorem exists_isStarImmersion_injective_comp_realizationMap_eq {fA : α ↪ V} 
       h ∘ (SimplicialMap.ofMapLE fA hA).realizationMap = GA ∧
       h ∘ (SimplicialMap.ofMapLE fB hB).realizationMap = GB := by
   classical
+  have hK (σ : Finset V) (hσ : σ ∈ K) :
+      σ ∈ A.toPreAbstractSimplicialComplex.map fA ∨
+        σ ∈ B.toPreAbstractSimplicialComplex.map fB := by
+    obtain ⟨v, hv⟩ := (K.isRelLowerSet_faces hσ).1
+    have hs : (vertex K v).val.support ⊆ σ := by
+      simpa only [support_vertex, Finset.singleton_subset_iff] using hv
+    exact (hstar (vertex K v)).imp (fun h => h σ hσ hs) (fun h => h σ hσ hs)
   set iA := (SimplicialMap.ofMapLE fA hA).realizationMap
   set iB := (SimplicialMap.ofMapLE fB hB).realizationMap
   have hiA : Injective iA := (SimplicialMap.realizationMap_injective_iff _).mpr <| by
@@ -163,20 +167,16 @@ theorem exists_isStarImmersion_injective_comp_realizationMap_eq {fA : α ↪ V} 
     (hK _ (support_mem K y)).imp (mem_range_realizationMap_ofMapLE_iff hA).mpr
       (mem_range_realizationMap_ofMapLE_iff hB).mpr
   -- Read a point of `|K|` in `|B|` when it comes from there, and in `|A|` otherwise.
-  let h : Realization K → E := fun y =>
-    if hy : y ∈ range iB then GB hy.choose else if hy' : y ∈ range iA then GA hy'.choose else 0
+  let h : Realization K → E := Function.extend iB GB (Function.extend iA GA (fun _ => 0))
   have hhB (z : Realization B) : h (iB z) = GB z := by
-    have hz : iB z ∈ range iB := mem_range_self z
-    simp only [h, hz, ↓reduceDIte]
-    exact congrArg GB (hiB hz.choose_spec)
+    exact hiB.extend_apply _ _ z
   have hhA (x : Realization A) : h (iA x) = GA x := by
     by_cases hx : iA x ∈ range iB
     · obtain ⟨z, hz⟩ := hx
       rw [← hz, hhB]
       exact ((hAB x z).mp hz.symm).symm
-    · have hx' : iA x ∈ range iA := mem_range_self x
-      simp only [h, hx, hx', ↓reduceDIte]
-      exact congrArg GA (hiA hx'.choose_spec)
+    · dsimp only [h]
+      rw [Function.extend_apply' _ _ _ hx, hiA.extend_apply]
   have hcA : h ∘ iA = GA := funext hhA
   have hcB : h ∘ iB = GB := funext hhB
   refine ⟨h, isStarImmersion_iff.mpr ⟨fun σ => ?_, fun σ τ b x b' y u hb hx hy => ?_⟩,
@@ -374,7 +374,7 @@ theorem exists_isStarImmersion_injective_range_eq_union (hG : IsStarImmersion n 
       exact ((A.toPreAbstractSimplicialComplex.map fA).isRelLowerSet_faces hσA).2 hyσ
         (support_nonempty K y)
   obtain ⟨h, hsi, hinj, hcA, hcB⟩ := exists_isStarImmersion_injective_comp_realizationMap_eq hA hB
-    hK hG Geometry.SimplicialComplex.isStarImmersion_realizationToAmbient hGi
+    hG Geometry.SimplicialComplex.isStarImmersion_realizationToAmbient hGi
     Geometry.SimplicialComplex.realizationToAmbient_injective hAB hst
   refine ⟨K, SimplicialMap.ofMapLE fA hA, SimplicialMap.ofMapLE fN hB, h,
     fun a => by rw [SimplicialMap.coe_ofMapLE]; rfl,
