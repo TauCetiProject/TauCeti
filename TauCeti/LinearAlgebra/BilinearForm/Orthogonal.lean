@@ -219,6 +219,12 @@ theorem apply_eq_zero_of_mem_span {B : LinearMap.BilinForm K V} {s t : Set V}
   (Submodule.span_le.mpr fun y hy ↦ Submodule.mem_orthogonalBilin_span.mpr fun x hx ↦
     h x hx y hy : Submodule.span K t ≤ (Submodule.span K s).orthogonalBilin B) hy x hx
 
+/-- Orthogonality to the span of a family can be tested on its generators. -/
+theorem mem_orthogonal_span_range_iff {ι : Type*} {B : LinearMap.BilinForm K V}
+    {f : ι → V} {u : V} :
+    u ∈ B.orthogonal (Submodule.span K (Set.range f)) ↔ ∀ i, B (f i) u = 0 := by
+  rw [orthogonal, Submodule.mem_orthogonalBilin_span, Set.forall_mem_range]
+
 /-- A vector is orthogonal to the span of `x` and `y` exactly when it is orthogonal to `x` and to
 `y`. -/
 theorem mem_orthogonal_span_pair_iff {B : LinearMap.BilinForm K V} {x y u : V} :

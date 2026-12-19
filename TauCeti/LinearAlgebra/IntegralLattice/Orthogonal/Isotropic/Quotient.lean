@@ -193,8 +193,7 @@ private theorem sub_smul_mem_orthogonal_pair (L : IntegralLattice V) {δ e : L}
     (h0 : L.integralForm δ δ = 0) (he : L.integralForm δ e = 1)
     {x : L} (hx : x ∈ L.integralForm.orthogonal (ℤ ∙ δ)) :
     x - L.integralForm e x • δ ∈ L.integralForm.orthogonal (span ℤ (Set.range ![δ, e])) := by
-  rw [LinearMap.BilinForm.orthogonal, Submodule.mem_orthogonalBilin_span, Set.forall_mem_range,
-    Fin.forall_fin_two]
+  rw [LinearMap.BilinForm.mem_orthogonal_span_range_iff, Fin.forall_fin_two]
   have hxδ := (LinearMap.BilinForm.mem_orthogonal_iff.mp hx) δ (mem_span_singleton_self δ)
   exact ⟨by simp [hxδ, h0],
     by simp [L.isSymm_integralForm.eq e δ, he]⟩

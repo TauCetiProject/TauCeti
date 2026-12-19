@@ -188,17 +188,11 @@ theorem quotientOrthogonal_eq_orthogonal :
       ⟨C.comp i, C.nullOrthogonal_def ▸ C.comp_mem_nullOrthogonal i⟩ ⟨x, hx⟩]
     exact hw (C.quotientComp i) (C.quotientComp_mem_quotientCycle i)
 
-private theorem mem_orthogonal_range {ι : Type*} {W : Type u} [AddCommGroup W] [Module ℚ W]
-    (M : IntegralLattice W) (f : ι → M) (x : M) :
-    x ∈ M.integralForm.orthogonal (Submodule.span ℤ (Set.range f)) ↔
-      ∀ i, M.integralForm (f i) x = 0 := by
-  rw [LinearMap.BilinForm.orthogonal, Submodule.mem_orthogonalBilin_span, Set.forall_mem_range]
-
 @[simp] theorem mem_quotientOrthogonal_iff (w : C.quotientLattice) :
     w ∈ C.quotientOrthogonal ↔
       ∀ i : ZMod n, C.quotientLattice.integralForm (C.quotientComp i) w = 0 := by
   rw [C.quotientOrthogonal_eq_orthogonal, quotientCycle]
-  exact mem_orthogonal_range C.quotientLattice C.quotientComp w
+  exact LinearMap.BilinForm.mem_orthogonal_span_range_iff
 
 /-- `Mbar` and `R` are disjoint in `E` because `Mbar` is negative definite. -/
 theorem disjoint_quotientCycle_quotientOrthogonal :
