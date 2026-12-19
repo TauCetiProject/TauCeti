@@ -26,7 +26,10 @@ import TauCeti.AlgebraicGeometry.Scheme.DiscreteValuationStalk
 import TauCeti.AlgebraicGeometry.VectorBundle.Pushforward
 import TauCeti.AlgebraicGeometry.Cohomology.Proper.Basic
 import TauCeti.AlgebraicGeometry.Curves.Cohomology.VectorBundle
+import TauCeti.AlgebraicGeometry.Birational.TopologicalDegree.Birationality
 import TauCeti.AlgebraicGeometry.Curves.Normalization
+import TauCeti.AlgebraicGeometry.Normalization.Basic
+import TauCeti.AlgebraicGeometry.Normalization.Integral
 
 /-!
 # The degree of a vector bundle on a curve
@@ -103,11 +106,23 @@ shows that `χ(Y, f^* E)` and `r · χ(Y, 𝒪_Y)` exceed `χ(X, E)` and `r · �
 amount `r · dim_k Γ(Q, ⊤)`
 (`FiniteLocallyFreeSheaf.FixedRank.eulerCharBelow_pullback_eq_add_of_isModification`).
 
+Invariance under finite modifications removes the regularity hypothesis on the target of a
+nonconstant morphism `f : X ⟶ Y` of curves. The normalization `X'` of `X` in `K(X)` is also the
+normalization of `Y` in `K(X)`, as `f` is finite, so `f` lifts to a morphism `g : X' ⟶ Y'` into
+the normalization `Y'` of `Y` in `K(Y)`, which is a regular curve. Both normalizations are finite
+modifications, which change neither the degree of a vector bundle nor the degree of the extension
+of function fields (`TauCeti.AlgebraicGeometry.IsModification.topologicalDegree_toRationalMap`), so
+the formula for `f` follows from the formula for `g`. Thus `deg f^* E = [K(X) : f^* K(Y)] · deg E`
+for every nonconstant morphism of proper integral curves over `k`, both possibly singular (Stacks,
+Lemma 0AYZ).
+
 ## Main declarations
 
 * `FiniteLocallyFreeSheaf.FixedRank.vectorBundleDegree k E`: the degree
   `χ(X, E) - r · χ(X, 𝒪_X)` of a finite locally free sheaf of constant rank `r`;
 * `FixedRank.vectorBundleDegree_congr`: the degree is an isomorphism invariant;
+* `FixedRank.vectorBundleDegree_pullback_comp`: pulling back along a composite is pulling back
+  successively;
 * `FixedRank.vectorBundleDegree_free`: the trivial bundle `𝒪_X^r` has degree zero;
 * `FixedRank.vectorBundleDegree_eq_eulerDegree_toInvertible` and
   `FixedRank.vectorBundleDegree_toFixedRankOne_obj`: in rank one the degree is
@@ -159,9 +174,9 @@ amount `r · dim_k Γ(Q, ⊤)`
   for a finite dominant morphism from an integral scheme when the codimension-one local rings of
   `Y` are discrete valuation rings;
 * `FixedRank.vectorBundleDegree_pullback`: `deg f^* E = [K(X) : f^* K(Y)] · deg E` for a
-  nonconstant morphism `f : X ⟶ Y` of curves over `k`, where the codimension-one local rings of
-  `Y` are discrete valuation rings, and a vector bundle `E` of constant rank on `Y`; such a
-  morphism is finite (`AlgebraicGeometry.Scheme.Hom.isFinite_of_isDominant_of_isCurveOver`);
+  nonconstant morphism `f : X ⟶ Y` of proper integral curves over `k`, both possibly singular,
+  and a vector bundle `E` of constant rank on `Y`; such a morphism is finite
+  (`AlgebraicGeometry.Scheme.Hom.isFinite_of_isDominant_of_isCurveOver`);
 * `FixedRank.vectorBundleDegree_pullback_of_isModification` and
   `FixedRank.vectorBundleDegree_pullback_of_isModification_of_isCurveOver`: `deg f^* E = deg E`
   for a finite modification `f : Y ⟶ X` of a proper scheme of dimension at most one, for instance
@@ -226,6 +241,15 @@ lemma vectorBundleDegree_eq_finrank_sub (E : FixedRank X r) :
 lemma vectorBundleDegree_congr {E F : FixedRank X r} (e : E.obj.obj ≅ F.obj.obj) :
     vectorBundleDegree k E = vectorBundleDegree k F := by
   rw [vectorBundleDegree_def, vectorBundleDegree_def, eulerCharBelow_congr k e]
+
+/-- The degree of the pullback of a vector bundle along a composite `a ≫ b` is the degree of its
+successive pullback along `b` and then `a`. -/
+lemma vectorBundleDegree_pullback_comp {Y Z : Scheme.{u}} (a : X ⟶ Y) (b : Y ⟶ Z)
+    (E : FixedRank Z r) :
+    vectorBundleDegree k ((pullback (a ≫ b)).obj E) =
+      vectorBundleDegree k ((pullback a).obj ((pullback b).obj E)) :=
+  (vectorBundleDegree_congr k ((ObjectProperty.ι _).mapIso
+    ((ObjectProperty.ι _).mapIso ((pullbackComp a b).app E)))).symm
 
 variable (X r) in
 /-- **The trivial vector bundle has degree zero**: `deg 𝒪_X^r = 0`. No finiteness hypothesis is
@@ -856,21 +880,64 @@ end PullbackOfModification
 
 section PullbackOfCurve
 
-variable {Y : Scheme.{u}} [Y.Over (Spec (.of k))] [X.IsCurveOver k] [Y.IsCurveOver k]
-  [∀ y : CodimensionOnePoint Y, IsDiscreteValuationRing (Y.presheaf.stalk (y : Y))]
-
+open Scheme.Hom in
 /-- **The degree of a vector bundle under pullback along a nonconstant morphism of curves**
 (Stacks, Lemma 0AYZ). Let `f : X ⟶ Y` be a dominant, equivalently nonconstant
-(`AlgebraicGeometry.Scheme.Hom.isDominant_iff_nontrivial_range`), morphism over `k` of curves over
-`k`, where the codimension-one local rings of `Y` are discrete valuation rings. Then
-`deg f^* E = [K(X) : f^* K(Y)] · deg E` for every vector bundle `E` of constant rank on `Y`. The
-curve `X` may be singular. -/
-theorem vectorBundleDegree_pullback (f : X ⟶ Y) [f.IsOver (Spec (.of k))] [IsDominant f]
+(`AlgebraicGeometry.Scheme.Hom.isDominant_iff_nontrivial_range`), morphism over `k` of proper
+integral curves over `k`. Then `deg f^* E = [K(X) : f^* K(Y)] · deg E` for every vector bundle `E`
+of constant rank on `Y`. Both curves may be singular. -/
+theorem vectorBundleDegree_pullback {Y : Scheme.{u}} [Y.Over (Spec (.of k))] [X.IsCurveOver k]
+    [Y.IsCurveOver k] (f : X ⟶ Y) [f.IsOver (Spec (.of k))] [IsDominant f]
     (E : FixedRank Y r) :
     vectorBundleDegree k ((pullback f).obj E) =
-      Module.finrank f.functionFieldMap.hom.fieldRange X.functionField * vectorBundleDegree k E :=
+      Module.finrank f.functionFieldMap.hom.fieldRange X.functionField *
+        vectorBundleDegree k E := by
   have := f.isFinite_of_isDominant_of_isCurveOver (k := k)
-  vectorBundleDegree_pullback_eq_finrank_functionField_mul_of_isCurveOver k E
+  -- The normalizations `νX : X' ⟶ X` and `νY : Y' ⟶ Y` in the function fields are finite
+  -- modifications from regular curves.
+  let ηX := X.fromSpecStalk (genericPoint X)
+  let ηY := Y.fromSpecStalk (genericPoint Y)
+  let νX := ηX.fromNormalization
+  let νY := ηY.fromNormalization
+  have := isFinite_fromNormalization_fromSpecStalk_genericPoint_of_locallyOfFiniteType
+    (X ↘ Spec (.of k))
+  have := isFinite_fromNormalization_fromSpecStalk_genericPoint_of_locallyOfFiniteType
+    (Y ↘ Spec (.of k))
+  have : ηX.normalization.IsCurveOver k := Scheme.IsCurveOver.isCurveOver_normalization k
+  have : ηY.normalization.IsCurveOver k := Scheme.IsCurveOver.isCurveOver_normalization k
+  have : IsRegular ηY.normalization := Scheme.IsCurveOver.isRegular_normalization k
+  have : IsNoetherian ηY.normalization := Scheme.IsCurveOver.isNoetherian k _
+  have (y : CodimensionOnePoint ηY.normalization) :
+      IsDiscreteValuationRing (ηY.normalization.presheaf.stalk (y : ηY.normalization)) :=
+    CodimensionOnePoint.isDiscreteValuationRing_stalk y
+  -- `f` lifts to `g : X' ⟶ Y'`, since `X'` is also the normalization of `Y` in `K(X)`.
+  let g : ηX.normalization ⟶ ηY.normalization := ηX.normalizationCompIntegralHom f ≫
+    (ηX ≫ f).normalizationMap ηY (Spec.map f.functionFieldMap)
+      f.SpecMap_functionFieldMap_fromSpecStalk
+  have hg : g ≫ νY = νX ≫ f := by simp [g, νX, νY]
+  have : g.IsOver (Spec (.of k)) := ⟨by
+    rw [← comp_over νY (Spec (.of k)), reassoc_of% hg, comp_over f, comp_over νX]⟩
+  -- `g` is dominant: precomposed with `Spec K(X) ⟶ X'` it is the dominant
+  -- `Spec K(X) ⟶ Spec K(Y) ⟶ Y'`.
+  have : IsDominant g := by
+    have : IsDominant (ηX.toNormalization ≫ g) := by
+      simpa [g] using
+        (inferInstance : IsDominant (Spec.map f.functionFieldMap ≫ ηY.toNormalization))
+    exact .of_comp ηX.toNormalization g
+  have := g.isFinite_of_isDominant_of_isCurveOver (k := k)
+  -- The modifications `νX` and `νY` have degree one, so `f` and `g` have the same degree.
+  have hdeg : g.toRationalMap.topologicalDegree = f.toRationalMap.topologicalDegree := by
+    have h := topologicalDegree_comp g νY
+    rw [Scheme.RationalMap.topologicalDegree_congr (congrArg toRationalMap hg),
+      topologicalDegree_comp,
+      IsModification.topologicalDegree_toRationalMap νX,
+      IsModification.topologicalDegree_toRationalMap νY] at h
+    simpa using h.symm
+  rw [← vectorBundleDegree_pullback_of_isModification_of_isCurveOver k νX,
+    ← vectorBundleDegree_pullback_comp, ← hg, vectorBundleDegree_pullback_comp,
+    vectorBundleDegree_pullback_eq_finrank_functionField_mul_of_isCurveOver k,
+    vectorBundleDegree_pullback_of_isModification_of_isCurveOver k νY,
+    ← topologicalDegree_toRationalMap, ← topologicalDegree_toRationalMap, hdeg]
 
 end PullbackOfCurve
 

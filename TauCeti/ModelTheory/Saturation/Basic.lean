@@ -18,7 +18,9 @@ equivalence of structures.
 Every complete type in finitely many variables over the complete theory of a nonempty
 structure `M` is finitely realized in `M`
 (`FirstOrder.Language.Theory.CompleteType.exists_forall_mem_typeOf`); saturation asks for the
-whole type to be realized.
+whole type to be realized. Complete types are maximal
+(`FirstOrder.Language.Theory.CompleteType.eq_of_subset`), so a complete type contained in the
+type of a tuple is that type.
 -/
 
 public section
@@ -93,6 +95,13 @@ theorem Equiv.isSaturated_iff {L : Language} {κ : Cardinal.{w}} {M N : Type*}
     [L.Structure M] [L.Structure N] (e : M ≃[L] N) :
     L.IsSaturated κ M ↔ L.IsSaturated κ N :=
   ⟨(·.of_equiv e), (·.of_equiv e.symm)⟩
+
+/-- Complete types are maximal: a complete type contained in another is equal to it. -/
+theorem Theory.CompleteType.eq_of_subset.{u, v, w₁} {L : Language.{u, v}} {T : L.Theory}
+    {α : Type w₁} {p q : T.CompleteType α} (h : (p : Set L[[α]].Sentence) ⊆ q) : p = q := by
+  refine SetLike.ext fun σ => ⟨fun hσ => h hσ, fun hσ => ?_⟩
+  by_contra hn
+  exact (q.not_mem_iff σ).1 (h ((p.not_mem_iff σ).2 hn)) hσ
 
 /-- Finitely many sentences of a complete type in finitely many variables, over the complete
 theory of a nonempty structure `M`, are realized together in `M`: the type is realized in a model

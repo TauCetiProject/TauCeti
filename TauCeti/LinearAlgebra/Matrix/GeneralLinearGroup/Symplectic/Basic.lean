@@ -15,6 +15,7 @@ public import Mathlib.LinearAlgebra.Matrix.Nondegenerate
 -- `GLSymplectic.upperUnipotent` is built from `Matrix.upperBlockGL`, which its compiled body uses.
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Elementary
 
+import TauCeti.LinearAlgebra.Matrix.Alternating.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 
 /-!
@@ -424,8 +425,7 @@ theorem JFin_mul_self : JFin m R * JFin m R = -1 := by
 through the reindexing. -/
 @[simp]
 theorem JFin_transpose : (JFin m R)ᵀ = -JFin m R := by
-  rw [JFin, Matrix.transpose_submatrix, Matrix.J_transpose, Matrix.submatrix_neg, Pi.neg_apply,
-    Pi.neg_apply]
+  exact Matrix.transpose_submatrix_of_transpose_eq_neg (Matrix.J_transpose (Fin m) R) _
 
 /-- The transported alternating form is orthogonal: `J Jᵀ = -J J = 1`. -/
 theorem JFin_mem_orthogonalGroup : JFin m R ∈ orthogonalGroup (Fin (m + m)) R := by
@@ -527,6 +527,11 @@ namespace GLSymplecticFin
 
 variable {m R}
 
+/-- The symplectic group in rank zero is trivial over every commutative ring. -/
+theorem subsingleton_zero (R : Type u) [CommRing R] : Subsingleton (GLSymplecticFin 0 R) := by
+  have : Subsingleton (Matrix.GeneralLinearGroup (Fin 0) R) := Units.val_injective.subsingleton
+  exact Subtype.val_injective.subsingleton (α := GLSymplecticFin 0 R)
+
 /-- Membership in the `Fin`-indexed symplectic subgroup is membership of the reindexed matrix in
 `GLSymplectic`. -/
 theorem mem_iff_reindexGL {M : GL (Fin (m + m)) R} :
@@ -566,6 +571,50 @@ theorem mem_iff' {M : GL (Fin (m + m)) R} :
     simpa [Matrix.submatrix_submatrix, JFin] using this
   · intro h
     rw [h]
+
+/-- The upper basis row times `JFin` is the negative of its paired lower basis row. -/
+@[simp↓] theorem single_inl_vecMul_JFin (i : Fin m) :
+    Pi.single (finSumFinEquiv (Sum.inl i)) (1 : R) ᵥ* JFin m R =
+      -Pi.single (finSumFinEquiv (Sum.inr i)) 1 := by
+  ext b
+  obtain ⟨b, rfl⟩ := finSumFinEquiv.surjective b
+  rw [single_one_vecMul, row_apply, JFin_eq_submatrix m R, submatrix_apply, Equiv.symm_apply_apply,
+    Equiv.symm_apply_apply, Pi.neg_apply, Pi.single_apply]
+  simp only [EmbeddingLike.apply_eq_iff_eq]
+  cases b <;> simp [J, Matrix.one_apply, eq_comm]
+
+/-- The lower basis row times `JFin` is its paired upper basis row. -/
+@[simp↓] theorem single_inr_vecMul_JFin (i : Fin m) :
+    Pi.single (finSumFinEquiv (Sum.inr i)) (1 : R) ᵥ* JFin m R =
+      Pi.single (finSumFinEquiv (Sum.inl i)) 1 := by
+  ext b
+  obtain ⟨b, rfl⟩ := finSumFinEquiv.surjective b
+  rw [single_one_vecMul, row_apply, JFin_eq_submatrix m R, submatrix_apply, Equiv.symm_apply_apply,
+    Equiv.symm_apply_apply, Pi.single_apply]
+  simp only [EmbeddingLike.apply_eq_iff_eq]
+  cases b <;> simp [J, Matrix.one_apply, eq_comm]
+
+/-- A symplectic matrix fixing a standard column fixes the paired standard row. -/
+theorem row_finAddFlip_eq_of_column_eq {g : GLSymplecticFin m R} {i : Fin (m + m)}
+    (hi : ∀ j, g.val.val j i = (1 : Matrix (Fin (m + m)) (Fin (m + m)) R) j i) (j : Fin (m + m)) :
+    g.val.val (finAddFlip i) j = (1 : Matrix (Fin (m + m)) (Fin (m + m)) R) (finAddFlip i) j := by
+  have he : (g.val.val)ᵀ * JFin m R * g.val.val = JFin m R := mem_iff'.mp g.property
+  have hc : (g.val.val).col i = Pi.single i 1 := by
+    rw [show (g.val.val).col i = (1 : Matrix (Fin (m + m)) (Fin (m + m)) R).col i from funext hi,
+      ← Matrix.mulVec_single_one, Matrix.one_mulVec]
+  have h := congrArg (fun M ↦ Pi.single i 1 ᵥ* M) he
+  rw [← Matrix.vecMul_vecMul, ← Matrix.vecMul_vecMul, Matrix.vecMul_transpose,
+    Matrix.mulVec_single_one, hc] at h
+  obtain ⟨i, rfl⟩ := finSumFinEquiv.surjective i
+  cases i with
+  | inl k =>
+    rw [single_inl_vecMul_JFin, Matrix.neg_vecMul, neg_inj, Matrix.single_one_vecMul] at h
+    simpa only [Matrix.row_apply, Pi.single_apply, Matrix.one_apply, finSumFinEquiv_apply_left,
+      finSumFinEquiv_apply_right, finAddFlip_apply_castAdd, eq_comm] using congrFun h j
+  | inr k =>
+    rw [single_inr_vecMul_JFin, Matrix.single_one_vecMul] at h
+    simpa only [Matrix.row_apply, Pi.single_apply, Matrix.one_apply, finSumFinEquiv_apply_left,
+      finSumFinEquiv_apply_right, finAddFlip_apply_natAdd, eq_comm] using congrFun h j
 
 variable (m R)
 

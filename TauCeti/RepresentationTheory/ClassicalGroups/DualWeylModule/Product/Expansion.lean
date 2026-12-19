@@ -33,6 +33,9 @@ over any commutative ring `R`:
 * `TauCeti.DualWeylModule.prodMvPolynomialMulLeft_prod_rename_bideterminant`: expansion of
   `Matrix.prodMvPolynomialMulLeft z` on multi-place standard bideterminants via
   `prodSchurMatrix μ z`.
+* `TauCeti.DualWeylModule.prodMvPolynomialMulLeft_multiStandardBasis_equivFun_symm`: in
+  `multiStandardBasis` coordinates, `Matrix.prodMvPolynomialMulLeft z` acts as right multiplication
+  `w ↦ w ᵥ* prodSchurMatrix μ z`.
 * `TauCeti.DualWeylModule.prodSchurMatrix_apply_eq_repr`: the entries of `prodSchurMatrix μ z`
   are coordinates in `multiStandardBasis`.
 * `TauCeti.DualWeylModule.prodSchurMatrix_eq_iff`: uniqueness characterization of
@@ -214,6 +217,21 @@ theorem prodMvPolynomialMulLeft_prod_rename_bideterminant_eq_prod_pow_mul {Φ : 
           ∏ τ : Φ, rename (Sigma.mk τ)
             (bideterminant R (μ τ) ((hμ τ).trans (hN τ)) (ssytFilling (U τ))) := by
   simpa only [submatrix_apply, id] using (submatrix_prodSchurMatrix_eq_iff hμ hν h hN).mp rfl T
+
+/-- In `multiStandardBasis` coordinates, left matrix multiplication `prodMvPolynomialMulLeft z`
+acts on a coordinate vector `w` by right multiplication `w ↦ w ᵥ* prodSchurMatrix μ z`. -/
+theorem prodMvPolynomialMulLeft_multiStandardBasis_equivFun_symm {Φ : Type*} [Fintype Φ]
+    [DecidableEq Φ] {N N' n : Φ → ℕ} {μ : Φ → YoungDiagram} (hμ : ∀ τ, (μ τ).colLen 0 ≤ n τ)
+    (z : ∀ τ : Φ, Matrix (Fin (N' τ)) (Fin (N τ)) R)
+    (w : (∀ τ, BoundedSSYT (N' τ) (μ τ)) → R) :
+    prodMvPolynomialMulLeft z ((multiStandardBasis R N' hμ).equivFun.symm w).val =
+      ((multiStandardBasis R N hμ).equivFun.symm (w ᵥ* prodSchurMatrix μ z)).val := by
+  simp only [Module.Basis.equivFun_symm_apply, Submodule.coe_sum, Submodule.coe_smul,
+    coe_multiStandardBasis, map_sum, map_smul, prodMvPolynomialMulLeft_prod_rename_bideterminant,
+    Finset.smul_sum, smul_smul]
+  rw [Finset.sum_comm]
+  refine Finset.sum_congr rfl fun V _ ↦ ?_
+  simp only [← Finset.sum_smul, vecMul, dotProduct]
 
 end Expansion
 

@@ -22,6 +22,7 @@ import Mathlib.RingTheory.Localization.BaseChange
 -- `AlgHom.projectiveCharpolyRev_lmul_rTensor`.
 import TauCeti.Algebra.TensorProduct.BaseChange
 import TauCeti.Algebra.Polynomial.QDerivative
+import TauCeti.LinearAlgebra.Matrix.ToLin
 
 /-!
 # The reversed characteristic polynomial on a finite projective module
@@ -273,13 +274,11 @@ statement in a basis. -/
 private theorem aeval_projectiveCharpolyRev_eq_zero_of_mul_eq_one_of_free [Module.Free R M]
     {f g : Module.End R M} (h : g * f = 1) : aeval g (projectiveCharpolyRev f) = 0 := by
   let b := Module.Free.chooseBasis R M
-  have hT (φ : Module.End R M) : toMatrixAlgEquiv b φ = toMatrix b b φ :=
-    Matrix.ext fun i j ↦ by rw [toMatrixAlgEquiv_apply, toMatrix_apply]
   have hmap : toMatrixAlgEquiv b (aeval g (projectiveCharpolyRev f)) =
       aeval (toMatrixAlgEquiv b g) (projectiveCharpolyRev f) :=
     (aeval_algHom_apply (toMatrixAlgEquiv b).toAlgHom g _).symm
   apply (toMatrixAlgEquiv b).injective
-  rw [map_zero, hmap, hT, projectiveCharpolyRev_eq_charpolyRev b]
+  rw [map_zero, hmap, toMatrixAlgEquiv_eq_toMatrix, projectiveCharpolyRev_eq_charpolyRev b]
   exact Matrix.aeval_charpolyRev_eq_zero_of_mul_eq_one (by rw [← toMatrix_mul, h, toMatrix_one])
 
 open scoped TensorProduct in

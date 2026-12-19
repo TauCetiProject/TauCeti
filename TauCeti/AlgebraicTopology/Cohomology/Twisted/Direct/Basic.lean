@@ -196,6 +196,14 @@ lemma cochainComplex_ext {n : ℕ} {c d : (cochainComplex L).X n}
     (h : ∀ σ, cochainComplexEval L n σ c = cochainComplexEval L n σ d) : c = d :=
   funext h
 
+/-- The values of a cochain on two equal simplices correspond under the identification of the
+fibres over their initial vertices. -/
+lemma eqToHom_cochainComplexEval {n : ℕ} {σ τ : (TopCat.toSSet.obj X) _⦋n⦌} (h : σ = τ)
+    (h' : L.obj (initialVertex σ) = L.obj (initialVertex τ)) (c : (cochainComplex L).X n) :
+    eqToHom h' (cochainComplexEval L n σ c) = cochainComplexEval L n τ c := by
+  subst h
+  simp
+
 /-- The differential is the alternating sum of the face values, transported back to the
 initial vertex of the original simplex. -/
 lemma cochainComplex_d_eval (n : ℕ) (c : (cochainComplex L).X n)
@@ -402,6 +410,10 @@ instance : (cochainComplexFunctor.{u, v, w} R X).Additive where
       LinearMap.add_apply, map_add, cochainComplexCoefficientMap_eval.{u, v, w}, NatTrans.app_add]
 
 variable {R X}
+
+/-- An isomorphism of local coefficient systems induces an isomorphism of direct cochains. -/
+instance (η : L ⟶ K) [IsIso η] : IsIso (cochainComplexCoefficientMap η) :=
+  (cochainComplexFunctor R X).map_isIso η
 
 variable (L)
 

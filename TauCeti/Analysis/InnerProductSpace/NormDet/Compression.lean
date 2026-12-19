@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.InnerProductSpace.NormDet
 public import TauCeti.Analysis.InnerProductSpace.Compression
+import TauCeti.Topology.Algebra.Module.Determinant
 
 /-!
 # The Jacobian `normDet` and compressions to a range
@@ -36,6 +37,8 @@ If `u` has a kernel, both sides vanish.
 -/
 
 public section
+
+open scoped InnerProductSpace
 
 namespace ContinuousLinearMap
 
@@ -96,5 +99,30 @@ theorem normDet_sq_mul_det_compression_range (T : V →L[𝕜] V) (u : U →L[�
     have hnorm : u.normDet = 0 :=
       LinearMap.normDet_eq_zero_iff_ker_ne_bot.mpr fun h ↦ hu (LinearMap.ker_eq_bot.mp h)
     simp [hdet, hnorm]
+
+/-- If the pullback pairing of `T` along `u` is the pairing of a scalar multiple of `S`, the
+range-compression determinant times the squared Jacobian of `u` is `det S` times that scalar
+to the dimension of the domain.
+
+This is the determinant step of
+[`New.Data.IsComparisonOperator.exists_normDet_sq_mul_det_eq`][comparison] in the RH formalization.
+
+[comparison]: https://github.com/leanprover-community/riemann-hypothesis/blob/aeeb0836a93e06a2641d55f346b9cc43c66b1f58/src/New/OneLift/LiftVolumeHeight.lean#L613-L630 -/
+theorem normDet_sq_mul_det_compression_range_of_inner_eq_smul
+    (T : V →L[𝕜] V) (u : U →L[𝕜] V) (S : U →L[𝕜] U) (c : 𝕜)
+    (h : ∀ x y : U, ⟪u x, T (u y)⟫_𝕜 = c * ⟪x, S y⟫_𝕜) :
+    haveI : CompleteSpace U := FiniteDimensional.completeSpace 𝕜 U
+    haveI : CompleteSpace u.range := FiniteDimensional.completeSpace 𝕜 u.range
+    ((u.normDet ^ 2 : ℝ) : 𝕜) * (T.compression u.range.subtypeL).det =
+      c ^ Module.finrank 𝕜 U * S.det := by
+  have : CompleteSpace U := FiniteDimensional.completeSpace 𝕜 U
+  have : CompleteSpace u.range := FiniteDimensional.completeSpace 𝕜 u.range
+  have hcomp : T.compression u = c • S := by
+    ext y
+    apply ext_inner_left 𝕜
+    intro x
+    rw [T.inner_compression_apply u, smul_apply, inner_smul_right]
+    exact h x y
+  rw [T.normDet_sq_mul_det_compression_range u, hcomp, ContinuousLinearMap.det_smul]
 
 end ContinuousLinearMap

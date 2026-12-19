@@ -25,6 +25,7 @@ is everything exactly when the module is semisimple.
 ## Main results
 
 * `TauCeti.le_socle` and `TauCeti.socle_le`: the defining supremum property.
+* `TauCeti.socle_le_ker_of_forall_not_injective`: test vanishing on simple submodules.
 * `TauCeti.socle_ne_bot_iff_exists_isAtom`: the socle is nonzero exactly when the module has a
   simple submodule, that is, an atom of its submodule lattice.
 * `TauCeti.isSemisimpleModule_socle`: the socle is a semisimple module.
@@ -87,5 +88,16 @@ theorem socle_eq_top_iff : socle R M = ⊤ ↔ IsSemisimpleModule R M :=
 @[simp]
 theorem socle_eq_top [IsSemisimpleModule R M] : socle R M = ⊤ :=
   socle_eq_top_iff.2 ‹_›
+
+/-- A linear map kills the socle if its restriction to each simple submodule
+fails to be injective. -/
+theorem socle_le_ker_of_forall_not_injective {P : Type*} [AddCommGroup P] [Module R P]
+    (f : P →ₗ[R] M)
+    (h : ∀ S : Submodule R P, IsSimpleModule R S → ¬ Function.Injective (f ∘ₗ S.subtype)) :
+    socle R P ≤ LinearMap.ker f := by
+  refine socle_le fun S hS ↦ ?_
+  have hz := (f ∘ₗ S.subtype).injective_or_eq_zero.resolve_left (h S hS)
+  intro x hx
+  exact LinearMap.mem_ker.mpr (LinearMap.congr_fun hz ⟨x, hx⟩)
 
 end TauCeti

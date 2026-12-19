@@ -474,8 +474,8 @@ private theorem kostantTorusPoints_mul_chevalleyRootSubgroup (γ : Fin t.numRoot
         ⟨D.weight x, D.weight_mem_weightLattice x⟩ + n • ⟨_, D.root_mem_weightLattice γ⟩ :=
       rfl
     rw [hsum, map_add, map_nsmul]
-  rw [D.kostantTorusPoints_coordinateWeight_tmul A hμ hw, hcoord, Finsupp.coe_add,
-    Finsupp.coe_smul, torusCharacter_add, torusCharacter_nsmul, ← coordinateWeight_def,
+  rw [D.kostantTorusPoints_coordinateWeight_tmul A hμ hw, hcoord, FunLike.coe_add,
+    FunLike.coe_smul, torusCharacter_add, torusCharacter_nsmul, ← coordinateWeight_def,
     ← coordinateRoot_def]
   push_cast
   ring_nf

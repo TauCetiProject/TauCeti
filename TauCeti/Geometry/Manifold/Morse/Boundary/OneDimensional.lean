@@ -283,7 +283,7 @@ theorem exists_ne_morseBoundary_single_of_finrank_eq_one (hE : finrank ℝ E = 1
       manifoldMorseIndex 𝓘(ℝ, E) f p = manifoldMorseIndex 𝓘(ℝ, E) f q + 1 := by omega
   refine ⟨q₀, q₁, hQ, hq₀, hq₁, ?_⟩
   ext q
-  rw [morseBoundary_single_apply, one_mul, Finsupp.add_apply]
+  rw [morseBoundary_single_apply, one_mul, add_apply]
   by_cases h₀ : q = q₀
   · rw [h₀, h.morseBoundaryCoeff_eq_ncard hf (hind _ hq₀), hy₀]
     simp [hQ]

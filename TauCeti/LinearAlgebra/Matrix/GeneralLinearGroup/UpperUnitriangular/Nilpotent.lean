@@ -39,6 +39,8 @@ subtraction when `n = 0`), and is therefore solvable, over every ring.
 * `TauCeti.UpperUnitriangularGroup.commutator_superdiagonalSubgroup_le`: the central-series
   estimate `[U^r, U^s] ≤ U^(r+s)`.
 * `TauCeti.UpperUnitriangularGroup.superdiagonalSubgroup_normal`: every `U^r` is normal.
+* `TauCeti.UpperUnitriangularGroup.conj_apply_of_le_add`: conjugation by `Uₙ(R)` does not change
+  the entries of `Q ∈ U^r` up to the `r`-th superdiagonal.
 * `TauCeti.UpperUnitriangularGroup.superdiagonalSubgroup_le_comap_map`: base change preserves
   every `U^r`.
 * `TauCeti.UpperUnitriangularGroup.lowerCentralSeries_le_superdiagonalSubgroup`: the `r`-th
@@ -249,6 +251,31 @@ instance superdiagonalSubgroup_normal (r : ℕ) :
     rw [← superdiagonalSubgroup_one (R := R) (n := n)]
     exact (commutator_superdiagonalSubgroup_le 1 r).trans
       (superdiagonalSubgroup_antitone (Nat.le_add_left r 1))
+
+/-- Conjugation by any `g ∈ Uₙ(R)` does not change the entries of `Q ∈ U^r` up to the `r`-th
+superdiagonal: `(g Q g⁻¹)_{ij} = Q_{ij}` whenever `j ≤ i + r`. -/
+theorem conj_apply_of_le_add (g : upperUnitriangularGroup (Fin n) R) {r : ℕ}
+    {Q : upperUnitriangularGroup (Fin n) R} (hQ : Q ∈ superdiagonalSubgroup r) {i j : Fin n}
+    (hij : (j : ℕ) ≤ i + r) :
+    ((g * Q * g⁻¹ : upperUnitriangularGroup (Fin n) R) : GL (Fin n) R) i j =
+      (Q : GL (Fin n) R) i j := by
+  let G : Matrix (Fin n) (Fin n) R := (g : GL (Fin n) R)
+  let Y : Matrix (Fin n) (Fin n) R := (Q : GL (Fin n) R)
+  let Z : Matrix (Fin n) (Fin n) R :=
+    ((g * Q * g⁻¹ : upperUnitriangularGroup (Fin n) R) : GL (Fin n) R)
+  have hZ : VanishesBelow r (Z - 1) := (superdiagonalSubgroup_normal r).conj_mem Q hQ g
+  have hZG : Z * G = G * Y := by
+    simp only [Z, G, Y]
+    rw [← coe_mul, ← coe_mul, inv_mul_cancel_right]
+  -- From `Z G = G Y`, the difference `Z - Y` is `(G - 1) (Y - 1) - (Z - 1) (G - 1)`, which
+  -- vanishes below the `(r + 1)`-th superdiagonal.
+  have heq : Z - Y = (G - 1) * (Y - 1) - (Z - 1) * (G - 1) + (Z * G - G * Y) := by
+    noncomm_ring
+  rw [hZG, sub_self, add_zero] at heq
+  have hdiff : VanishesBelow (1 + r) (Z - Y) :=
+    heq ▸ ((vanishesBelow_one_sub_one g).mul hQ).sub (by
+      simpa only [Nat.add_comm] using hZ.mul (vanishesBelow_one_sub_one g))
+  exact sub_eq_zero.1 (hdiff.apply_eq_zero (by omega))
 
 /-- The `r`-th lower central subgroup has zero entries on the first `r` superdiagonals.
 Mathlib numbers the lower central series starting with the whole group at `r = 0`. -/

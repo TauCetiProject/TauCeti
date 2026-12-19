@@ -20,7 +20,8 @@ disjointness questions for such a family to questions about its labels.
 `Pairwise.disjoint_fin_cons` prepends to a pairwise disjoint family an element disjoint from all
 its members, and `Pairwise.disjoint_uncurry` combines pairwise disjoint families below the
 members of a pairwise disjoint family into one family indexed by pairs. Together they build
-partitions by subdividing the cells of a coarser partition.
+partitions by subdividing the cells of a coarser partition. `Pairwise.exists_preimage_singleton_eq`
+labels the points of a pairwise disjoint cover of a type by the index of their member.
 
 `Finset.SupIndep.map_finset_sup` and `Set.PairwiseDisjoint.map_finset_sup` show that any map
 sending `⊥` to `0` and disjoint binary suprema to sums sends supremum-independent (and in a
@@ -59,6 +60,15 @@ theorem disjoint_uncurry {α κ ι : Type*} [PartialOrder α] [OrderBot α] {g :
   rcases eq_or_ne i i' with rfl | hii'
   · exact hf i fun hjj' ↦ hne (Prod.ext rfl hjj')
   · exact (hg hii').mono (hfg i j) (hfg i' j')
+
+/-- A pairwise disjoint family of sets covering the whole type is the family of fibres of a map
+to its index type: each point is sent to the index of the member containing it. -/
+theorem exists_preimage_singleton_eq {α ι : Type*} {s : ι → Set α}
+    (h : Pairwise (Function.onFun Disjoint s)) (hcover : ⋃ i, s i = Set.univ) :
+    ∃ f : α → ι, ∀ i, f ⁻¹' {i} = s i := by
+  choose f hf using fun x ↦ Set.mem_iUnion.mp (hcover.symm ▸ Set.mem_univ x)
+  refine ⟨f, fun i ↦ Set.ext fun x ↦ ⟨fun hx ↦ Set.mem_singleton_iff.mp hx ▸ hf x,
+    fun hx ↦ by_contra fun hne ↦ Set.disjoint_left.mp (h hne) (hf x) hx⟩⟩
 
 end Pairwise
 
