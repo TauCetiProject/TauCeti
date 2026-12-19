@@ -151,19 +151,38 @@ noncomputable def companionPullback [Nontrivial R] :
   aeval fun p ↦ companionSection R n p.1 p.2
 
 omit [DecidableEq n] in
+/-- The companion section `TauCeti.Matrix.companionSection` is the companion matrix of the free
+monic polynomial `Polynomial.freeMonic`, indexed by `n` along `Fintype.equivFin n`. -/
+theorem companionSection_eq_reindex [Nontrivial R] :
+    companionSection R n =
+      Matrix.reindex
+        ((finCongr (Polynomial.natDegree_freeMonic R _)).trans (Fintype.equivFin n).symm)
+        ((finCongr (Polynomial.natDegree_freeMonic R _)).trans (Fintype.equivFin n).symm)
+        (Polynomial.freeMonic R (Fintype.card n)).companion := by
+  rw [companionSection]
+
+omit [DecidableEq n] in
+/-- `TauCeti.Matrix.companionPullback` sends the variable `X (a, b)` to the `(a, b)` entry of the
+companion section. -/
+@[simp]
+theorem companionPullback_X [Nontrivial R] (p : n × n) :
+    companionPullback R n (X p) = companionSection R n p.1 p.2 :=
+  aeval_X _ _
+
+omit [DecidableEq n] in
 /-- `TauCeti.Matrix.companionPullback` sends the generic matrix to the companion section. -/
 @[simp]
 theorem mvPolynomialX_map_companionPullback [Nontrivial R] :
     (Matrix.mvPolynomialX n n R).map (companionPullback R n) = companionSection R n := by
   ext a b
-  simp [companionPullback]
+  simp
 
 /-- The characteristic polynomial of the companion section `TauCeti.Matrix.companionSection` is the
 free monic polynomial `Polynomial.freeMonic`. -/
 @[simp]
 theorem charpoly_companionSection [Nontrivial R] :
     (companionSection R n).charpoly = Polynomial.freeMonic R (Fintype.card n) := by
-  rw [companionSection, Matrix.charpoly_reindex,
+  rw [companionSection_eq_reindex, Matrix.charpoly_reindex,
     Polynomial.charpoly_companion (Polynomial.monic_freeMonic R _)]
 
 omit [DecidableEq n] in
@@ -178,7 +197,7 @@ theorem eval_coeff_companionPullback [Nontrivial R] (q : R[X])
   simp only [companionPullback, map_aeval]
   congr 1
   refine MvPolynomial.ringHom_ext (fun r ↦ by simp) fun p ↦ ?_
-  simp [companionSection, Polynomial.coeff_freeMonic, Polynomial.natDegree_freeMonic, hq,
+  simp [companionSection_eq_reindex, Polynomial.coeff_freeMonic, Polynomial.natDegree_freeMonic, hq,
     apply_ite (eval _)]
 
 /-- The companion section is a section of the characteristic polynomial coefficients, so
