@@ -92,11 +92,8 @@ theorem secondOrderSerreEuler_cuspFunction (k : ℂ) {B₁ B₀ F : ℍ → ℂ}
     TauCeti.UpperHalfPlane.cuspFunction_of_ne_zero (h := 1) hq0 _
   rw [secondOrderSerreEuler, TauCeti.serreEuler_apply, htheta, hinner.self_of_nhds,
     TauCeti.UpperHalfPlane.eulerDeriv_cuspFunction one_pos.le
-      (fun _ ↦ by
-      have him := Function.Periodic.im_invQParam_pos_of_norm_lt_one one_pos hq1 hq0
-      apply UpperHalfPlane.mdifferentiableAt_iff.mpr
-      simpa only [UpperHalfPlane.ofComplex_apply_of_im_pos him] using
-        hserre.differentiableAt)
+      (fun _ ↦ (TauCeti.UpperHalfPlane.mdifferentiableAt_ofComplex_invQParam_iff
+        one_pos hq0 hq1).mpr hserre.differentiableAt)
       hq hq1,
     secondOrderSerreOperator, he2, hB₁, hB₀, hFq, hDF]
   simp only [serreDerivative, div_eq_mul_inv, Complex.ofReal_one, one_mul]

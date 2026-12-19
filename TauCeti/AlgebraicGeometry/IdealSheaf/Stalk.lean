@@ -433,6 +433,19 @@ noncomputable def stalkOrder (I : X.IdealSheafData) (x : X) : ℕ∞ :=
 theorem stalkOrder_def (I : X.IdealSheafData) (x : X) :
     I.stalkOrder x = (I.stalkIdeal x).localOrder := (rfl)
 
+/-- Multiplication by an ideal sheaf whose stalk is the unit ideal preserves stalk order. -/
+theorem stalkOrder_mul_of_stalkIdeal_eq_top (I : X.IdealSheafData) {J : X.IdealSheafData}
+    {x : X} (hJ : J.stalkIdeal x = ⊤) : (I * J).stalkOrder x = I.stalkOrder x := by
+  simp only [stalkOrder_def, stalkIdeal_mul, hJ, Ideal.mul_top]
+
+/-- If the associated graded ring of the stalk has no zero divisors, as at a regular point,
+the order of a power is the exponent times the order. -/
+@[simp]
+theorem stalkOrder_pow (I : X.IdealSheafData) (n : ℕ) (x : X)
+    [NoZeroDivisors (IsLocalRing.maximalIdeal (X.presheaf.stalk x)).AssociatedGraded] :
+    (I ^ n).stalkOrder x = n • I.stalkOrder x := by
+  simp only [stalkOrder_def, stalkIdeal_pow, Ideal.localOrder_pow]
+
 /-- Inclusion of ideal sheaves reverses stalk orders. -/
 theorem stalkOrder_anti {I J : X.IdealSheafData} (h : I ≤ J) (x : X) :
     J.stalkOrder x ≤ I.stalkOrder x :=

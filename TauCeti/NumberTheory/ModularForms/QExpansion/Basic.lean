@@ -591,6 +591,17 @@ theorem analyticAt_cuspFunction_iff_eventually_mdifferentiableAt {h : ℝ} (hh :
     filter_upwards [hf] with τ hτ
     exact _root_.UpperHalfPlane.mdifferentiableAt_iff.mp hτ
 
+/-- Differentiability of a cusp lift agrees with complex differentiability of its pullback. -/
+theorem mdifferentiableAt_ofComplex_invQParam_iff {h : ℝ} {F : ℍ → ℂ} {q : ℂ}
+    (hh : 0 < h) (hq0 : q ≠ 0) (hq1 : ‖q‖ < 1) :
+    MDifferentiableAt 𝓘(ℂ) 𝓘(ℂ, ℂ) F
+      (_root_.UpperHalfPlane.ofComplex (Function.Periodic.invQParam h q)) ↔
+      DifferentiableAt ℂ (F ∘ _root_.UpperHalfPlane.ofComplex)
+        (Function.Periodic.invQParam h q) := by
+  have him := Function.Periodic.im_invQParam_pos_of_norm_lt_one hh hq1 hq0
+  rw [_root_.UpperHalfPlane.mdifferentiableAt_iff,
+    _root_.UpperHalfPlane.ofComplex_apply_of_im_pos him]
+
 /-- Derivative of a raw cusp pullback. Only positive widths require differentiability
 at the upper-half-plane lift; nonpositive widths give a locally constant pullback. -/
 theorem hasDerivAt_cuspFunction_of_mem_slitPlane {h : ℝ} {F : ℍ → ℂ} {q : ℂ}
@@ -603,13 +614,7 @@ theorem hasDerivAt_cuspFunction_of_mem_slitPlane {h : ℝ} {F : ℍ → ℂ} {q 
   by_cases hh : 0 < h
   · have hF := hF hh
     have hq0 : q ≠ 0 := slitPlane_ne_zero hq
-    have him : 0 < ((Function.Periodic.invQParam h) q).im :=
-      Function.Periodic.im_invQParam_pos_of_norm_lt_one hh hq1 hq0
-    have hdiff : DifferentiableAt ℂ (F ∘ _root_.UpperHalfPlane.ofComplex)
-        (Function.Periodic.invQParam h q) := by
-      have hdiff' := _root_.UpperHalfPlane.mdifferentiableAt_iff.mp hF
-      rw [_root_.UpperHalfPlane.ofComplex_apply_of_im_pos him] at hdiff'
-      exact hdiff'
+    have hdiff := (mdifferentiableAt_ofComplex_invQParam_iff hh hq0 hq1).mp hF
     have hinv : HasDerivAt (Function.Periodic.invQParam h) (((h : ℂ) / (2 * π * I)) * q⁻¹) q := by
       have hfun : Function.Periodic.invQParam h =
           fun z ↦ ((h : ℂ) / (2 * π * I)) * Complex.log z := by

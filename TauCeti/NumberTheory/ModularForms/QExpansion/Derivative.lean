@@ -95,8 +95,8 @@ theorem cuspFunction_serreDerivative (k : ℂ) {F : ℍ → ℂ} {q : ℂ}
 
 end UpperHalfPlane
 
-/-- The inner Serre derivative agrees as a germ with the cusp pullback of the native inner
-operator. -/
+/-- Near a point of the slit unit disc, `serreEuler k` applied to the width-one cusp function
+of `F` agrees as a germ with the width-one cusp function of `serreDerivative k F`. -/
 theorem serreEuler_eventuallyEq_cuspFunction_serreDerivative (k : ℂ) {F : ℍ → ℂ} {q : ℂ}
     (hF : AnalyticAt ℂ (F ∘ UpperHalfPlane.ofComplex) (Function.Periodic.invQParam 1 q))
     (hq : q ∈ slitPlane) (hq1 : ‖q‖ < 1) :
@@ -109,11 +109,8 @@ theorem serreEuler_eventuallyEq_cuspFunction_serreDerivative (k : ℂ) {F : ℍ 
     continuous_norm.continuousAt.eventually_lt continuousAt_const hq1]
     with z hFz hz hz1
   exact (TauCeti.UpperHalfPlane.cuspFunction_serreDerivative k
-    (by
-      have him := Function.Periodic.im_invQParam_pos_of_norm_lt_one one_pos
-        (by simpa using hz1) (slitPlane_ne_zero hz)
-      apply UpperHalfPlane.mdifferentiableAt_iff.mpr
-      simpa only [UpperHalfPlane.ofComplex_apply_of_im_pos him] using
-        hFz.differentiableAt) hz (by simpa using hz1)).symm
+    ((TauCeti.UpperHalfPlane.mdifferentiableAt_ofComplex_invQParam_iff one_pos
+      (slitPlane_ne_zero hz) (by simpa using hz1)).mpr hFz.differentiableAt)
+    hz (by simpa using hz1)).symm
 
 end TauCeti

@@ -20,6 +20,8 @@ the embedded Lie-subgroup chart.
 
 * The local characterization theorem below: a closed subgroup is locally the
   exponential image of its Lie algebra.
+* `TauCeti.Lie.exists_tendsto_lieExp_mul_mem_of_isClosed`: near the identity, every element is
+  `exp (-X) * k` with `k` in the closed subgroup and `X` small in a complement of its Lie algebra.
 * `TauCeti.Lie.isOpen_subgroupOf_of_lieSubalgebraOfSubgroup_le`: a closed subgroup of a closed
   subgroup `K` whose Lie algebra contains that of `K` is open in `K`.
 
@@ -71,6 +73,39 @@ theorem exists_complement_data_of_isClosed_subgroup {K : Subgroup G}
   let hf := Submodule.isLocalDiffeomorphAt_lieExpMulLieExp_zero_of_isCompl
     (I := I) (G := G) p q hpq
   exact ⟨q, ε, hpq, hε, hsep, hf⟩
+
+/-- **A local cross-section of a closed subgroup.** For a closed subgroup `K`, there are a
+complement `𝔠` of the Lie algebra of `K` and a coordinate `X : G → 𝔠`, tending to `0` at `1`, such
+that every `g` near `1` is `exp (-X g) * k` with `k ∈ K`: this is the exponential-product chart
+`(X₁, X₂) ↦ exp X₁ * exp X₂` of `K`, applied to `g⁻¹`. -/
+theorem exists_tendsto_lieExp_mul_mem_of_isClosed [T2Space G] {K : Subgroup G}
+    (hK : IsClosed (K : Set G)) :
+    ∃ 𝔠 : Submodule ℝ (LeftInvariantDerivation I G),
+      IsCompl (lieSubalgebraOfSubgroup (I := I) K).toSubmodule 𝔠 ∧
+      ∃ X : G → LeftInvariantDerivation I G, Tendsto X (𝓝 1) (𝓝 0) ∧ (∀ g, X g ∈ 𝔠) ∧
+        ∀ᶠ g in 𝓝 (1 : G), lieExp (I := I) (X g) * g ∈ K := by
+  have := topologicalGroup_of_lieGroup I ∞ (G := G)
+  obtain ⟨𝔠, -, h𝔤𝔠, -, -, hf⟩ := exists_complement_data_of_isClosed_subgroup (I := I) hK
+  set ψ := hf.localInverse
+  -- For `g` near `1`, write `g⁻¹ = exp X₁ * exp X₂` through the local inverse `ψ` of the chart.
+  have hinv : Tendsto (fun g : G ↦ g⁻¹) (𝓝 1) (𝓝 (Submodule.lieExpMulLieExp
+      (lieSubalgebraOfSubgroup (I := I) K).toSubmodule 𝔠 0)) := by
+    rw [Submodule.lieExpMulLieExp_zero]
+    exact continuous_inv.tendsto' (1 : G) 1 inv_one
+  have hsource : ∀ᶠ g in 𝓝 (1 : G), g⁻¹ ∈ ψ.source :=
+    hinv.eventually (hf.localInverse_open_source.mem_nhds hf.localInverse_mem_source)
+  have hψ : Tendsto (fun g : G ↦ ψ g⁻¹) (𝓝 1) (𝓝 0) := by
+    have h := hf.continuousAt_localInverse.tendsto.comp hinv
+    rwa [hf.localInverse_left_inv hf.localInverse_mem_target] at h
+  refine ⟨𝔠, h𝔤𝔠, fun g ↦ (ψ g⁻¹).2, ?_, fun g ↦ (ψ g⁻¹).2.property, ?_⟩
+  · simpa [Function.comp_def] using ((continuous_subtypeVal.comp continuous_snd).tendsto _).comp hψ
+  filter_upwards [hsource] with g hg
+  -- `g⁻¹ = exp X₁ * exp X₂` with `exp X₁ ∈ K`, so `exp X₂ * g = (exp X₁)⁻¹ ∈ K`.
+  have hz : lieExp (I := I) ((ψ g⁻¹).1 : LeftInvariantDerivation I G) *
+      lieExp (I := I) ((ψ g⁻¹).2 : LeftInvariantDerivation I G) = g⁻¹ := by
+    rw [← Submodule.lieExpMulLieExp_apply, hf.localInverse_right_inv hg]
+  rw [eq_inv_mul_iff_mul_eq.2 hz, mul_assoc, inv_mul_cancel, mul_one]
+  exact inv_mem (lieExp_mem_of_mem_lieSubalgebraOfSubgroup hK (ψ g⁻¹).1.property)
 
 /-- If a product `exp X₁ * exp X₂` of a Lie-subalgebra exponential and a small transverse
 exponential lies in the closed subgroup `K`, then `exp X₂` is trivial, so the product equals
