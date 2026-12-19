@@ -37,6 +37,8 @@ of `X`; the two notions agree locally on `X` (Stacks Tag 0BCJ).
 * `isStrictlyPerfect_mappingCone`: the mapping cone of a morphism of strictly perfect complexes is
   strictly perfect (Stacks Tag 08C5);
 * `isStrictlyPerfect_restrict`: closure under restriction along open immersions;
+* `exists_restrict_free_of_isStrictlyPerfect`: near each point, a strictly perfect complex has
+  finite free terms (Stacks Tag 0BCJ);
 * `isStrictlyPerfect_tilde`: the termwise tilde of a bounded complex of finitely generated
   projective modules is strictly perfect;
 * `isStrictlyPerfect_spec_iff` and `isStrictlyPerfect_spec_iff_exists_tilde`: conversely, on
@@ -203,6 +205,29 @@ theorem isStrictlyPerfect_restrict {X U : Scheme.{u}} (j : U ⟶ X) [IsOpenImmer
     isStrictlyPerfect U (((restrictFunctor j).mapHomologicalComplex (.up ℤ)).obj E) :=
   ⟨(restrictFunctor j).bounded_mapHomologicalComplex hE.1,
     fun i ↦ isFiniteLocallyFree_restrict j (hE.2 i)⟩
+
+/-- Every point has an open neighbourhood on which a strictly perfect complex has finite free
+terms: the terms are locally free, and only finitely many of them are nonzero (Stacks, Lemma
+20.49.3, Tag 0BCJ). -/
+theorem exists_restrict_free_of_isStrictlyPerfect {X : Scheme.{u}} {E : CochainComplex X.Modules ℤ}
+    (hE : isStrictlyPerfect X E) (x : X) :
+    ∃ V : X.Opens, x ∈ V ∧ ∀ i : ℤ, ∃ I : Type u, Finite I ∧
+      Nonempty ((((restrictFunctor V.ι).mapHomologicalComplex (.up ℤ)).obj E).X i ≅
+        SheafOfModules.free I) := by
+  obtain ⟨s, hs⟩ := (CochainComplex.bounded_iff_exists_finset_isZero_X _ E).1 hE.1
+  choose W hxW I hI e using fun i ↦
+    (isFiniteLocallyFree_iff_forall_exists_iso_free (E.X i)).1 (hE.2 i) x
+  refine ⟨s.inf W, Finset.inf_induction (p := (x ∈ ·)) trivial (fun _ h₁ _ h₂ ↦ ⟨h₁, h₂⟩)
+    fun i _ ↦ hxW i,
+    fun i ↦ ?_⟩
+  by_cases hi : i ∈ s
+  · -- On `s.inf W ≤ W i`, the term `E.X i` is the restriction of a free sheaf on `W i`.
+    have hle : s.inf W ≤ W i := Finset.inf_le hi
+    exact ⟨I i, hI i, ⟨((restrictFunctorCongr (X.homOfLE_ι hle)).symm ≪≫
+      restrictFunctorComp (X.homOfLE hle) (W i).ι).app (E.X i) ≪≫
+        (restrictFunctor (X.homOfLE hle)).mapIso (e i).some ≪≫ restrictFreeIso _ (I i)⟩⟩
+  · exact ⟨PEmpty, inferInstance, ⟨((restrictFunctor _).map_isZero (hs i hi)).iso
+      (TauCeti.SheafOfModules.isZero_free PEmpty)⟩⟩
 
 end Functoriality
 

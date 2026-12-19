@@ -76,7 +76,8 @@ theorem equidistributes_of_return [T2Space X] [HasOuterApproxClosed X] [FirstCou
     intro l
     simp only [Subgroup.smul_def]
     exact (Measure.mem_smulStabilizer (g := (l : G))).mp
-      (Measure.topologicalClosure_le_smulStabilizer hsub l.property)
+      (H.topologicalClosure_minimal hsub
+        ((flowEmpiricalMeasure q p).isClosed_smulStabilizer G) l.property)
   · intro f hf _
     rw [integral_flowEmpiricalMeasure hq.measurable hp.le hf.measurable]
     have h := ((hper.comp f).tendstoUniformly_intervalAverage hp.ne').tendsto_at 0

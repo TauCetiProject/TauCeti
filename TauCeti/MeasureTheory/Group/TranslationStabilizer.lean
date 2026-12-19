@@ -204,14 +204,6 @@ theorem isClosed_smulStabilizer [TopologicalSpace G] [FirstCountableTopology G]
   rw [coe_smulStabilizer]
   exact μ.isClosed_setOf_map_smul_eq_self
 
-/-- If a subgroup preserves a finite measure, its closure also preserves that measure. -/
-@[to_additive]
-theorem topologicalClosure_le_smulStabilizer [TopologicalSpace G] [IsTopologicalGroup G]
-    [FirstCountableTopology G] [TopologicalSpace X] [BorelSpace X] [ContinuousSMul G X]
-    [HasOuterApproxClosed X] [IsFiniteMeasure μ] {H : Subgroup G} (h : H ≤ μ.smulStabilizer G) :
-    H.topologicalClosure ≤ μ.smulStabilizer G :=
-  H.topologicalClosure_minimal h (μ.isClosed_smulStabilizer G)
-
 variable (G μ) in
 /-- The identity component of the stabilizer of a finite measure is closed. -/
 @[to_additive]
