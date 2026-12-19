@@ -10,6 +10,7 @@ public import TauCeti.Algebra.Polynomial.Cubic.BinaryForm
 public import TauCeti.Algebra.Polynomial.Cubic.ProjectiveZeros.Basic
 import TauCeti.Algebra.Polynomial.Cubic.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Coprime
+import TauCeti.LinearAlgebra.Projectivization.ZMod
 
 /-!
 # Projective zeros of an integral binary cubic form modulo `p²`
@@ -34,8 +35,6 @@ zero of `p x³ + x y²` modulo `p`, but the lift `(1, 0)` gives the value `p`.
 
 ## Main results
 
-* `Projectivization.exists_dvd_sub_mul_of_mk_eq_mk`: integral vectors whose reductions modulo `p`
-  span the same line are congruent modulo `p` up to an integer multiple.
 * `Cubic.mk_row_mem_projectiveZerosModSq_iff`: the reduction of the first row of `g ∈ GL₂(ℤ)` is a
   zero modulo `p²` exactly when `p² ∣ (g • P).a` and `p ∣ (g • P).b`.
 * `Cubic.mem_projectiveZerosModSq_iff_exists`: a point is a zero modulo `p²` exactly when some
@@ -52,24 +51,6 @@ public section
 
 open MvPolynomial Matrix
 open scoped LinearAlgebra.Projectivization
-
-namespace Projectivization
-
-/-- If the reductions modulo a prime `p` of two integral vectors `v` and `w` span the same line,
-then `v ≡ m w (mod p)` for some integer `m`. -/
-theorem exists_dvd_sub_mul_of_mk_eq_mk {ι : Type*} {p : ℕ} [Fact p.Prime] {v w : ι → ℤ}
-    (hv : (Int.cast ∘ v : ι → ZMod p) ≠ 0) (hw : (Int.cast ∘ w : ι → ZMod p) ≠ 0)
-    (h : mk (ZMod p) _ hv = mk (ZMod p) _ hw) : ∃ m : ℤ, ∀ j, (p : ℤ) ∣ v j - m * w j := by
-  obtain ⟨l, hl⟩ := (mk_eq_mk_iff' _ _ _ hv hw).1 h
-  obtain ⟨m, rfl⟩ := ZMod.intCast_surjective l
-  refine ⟨m, fun j ↦ ?_⟩
-  rw [← ZMod.intCast_zmod_eq_zero_iff_dvd]
-  have := congr_fun hl j
-  simp only [Pi.smul_apply, Function.comp_apply, smul_eq_mul] at this
-  push_cast
-  rw [← this, sub_self]
-
-end Projectivization
 
 namespace Cubic
 

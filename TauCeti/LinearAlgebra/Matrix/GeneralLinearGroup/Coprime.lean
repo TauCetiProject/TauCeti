@@ -34,7 +34,7 @@ coordinate curves to simple closed curves.
   nonzero modulo an irreducible `p` is, up to a scalar, congruent modulo `p` to the first row of an
   invertible matrix.
 * `Matrix.GeneralLinearGroup.intCast_comp_row_ne_zero`: a row of `g ∈ GL₂(ℤ)` is nonzero modulo
-  every prime.
+  every `p ≠ 1`.
 * `Matrix.GeneralLinearGroup.exists_mk_row_eq`: every point of `ℙ¹(𝔽_p)` is the reduction of the
   first row of some `g ∈ GL₂(ℤ)`.
 -/
@@ -91,15 +91,18 @@ theorem exists_dvd_mul_sub_row_zero [IsBezout R] {p : R} (hp : Irreducible p) {z
     · simp
 
 open scoped LinearAlgebra.Projectivization in
-/-- The reduction modulo a prime `p` of a row of `g ∈ GL₂(ℤ)` is nonzero, as the row is
+/-- The reduction modulo `p ≠ 1` of a row of `g ∈ GL₂(ℤ)` is nonzero, as the row is
 primitive. -/
-theorem intCast_comp_row_ne_zero {p : ℕ} [Fact p.Prime] (g : GL (Fin 2) ℤ) (i : Fin 2) :
+theorem intCast_comp_row_ne_zero {p : ℕ} [Nontrivial (ZMod p)] (g : GL (Fin 2) ℤ) (i : Fin 2) :
     (Int.cast ∘ (g : Matrix (Fin 2) (Fin 2) ℤ) i : Fin 2 → ZMod p) ≠ 0 := by
   intro h
   have h0 := congr_fun h 0
   have h1 := congr_fun h 1
   simp only [Function.comp_apply, Pi.zero_apply, ZMod.intCast_zmod_eq_zero_iff_dvd] at h0 h1
-  exact (Nat.prime_iff_prime_int.1 Fact.out).not_isUnit ((isCoprime_row g i).isUnit_of_dvd' h0 h1)
+  have hp : p = 1 := by
+    simpa using Int.isUnit_iff_natAbs_eq.1 ((isCoprime_row g i).isUnit_of_dvd' h0 h1)
+  subst hp
+  exact not_subsingleton (ZMod 1) inferInstance
 
 open scoped LinearAlgebra.Projectivization in
 /-- Every point of `ℙ¹(𝔽_p)` is the reduction of the first row of some `g ∈ GL₂(ℤ)`. -/

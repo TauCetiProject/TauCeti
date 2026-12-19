@@ -5,13 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.CubicAlgebra.IndexForm
+public import TauCeti.Algebra.CubicAlgebra.Index.Form
 public import TauCeti.Algebra.Polynomial.Cubic.ProjectiveZeros.ModSq
 public import TauCeti.RingTheory.IntegralOrder.OverringIdeal
 import Mathlib.Data.Nat.Prime.Int
 import TauCeti.Algebra.Group.Subgroup.ZPowers
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Coprime
 import TauCeti.LinearAlgebra.Basis.ExtendedIdeal
+import TauCeti.LinearAlgebra.Projectivization.ZMod
 
 /-!
 # Overrings of prime index of the cubic ring of a binary cubic form
@@ -23,7 +24,7 @@ which `R(f)` has index `p`; here `R(f) ⊗ ℚ` is the cubic algebra of `f` over
 the points `α` of `ℙ¹(𝔽_p)` with `f(α') ≡ 0 (mod p²)` for every integral lift `α'` of `α`
 (`Cubic.projectiveZerosModSq`), the double zeros of `f` modulo `p` satisfying the extra condition
 of Bhargava–Shankar–Tsimerman, Proposition 16. This is the companion of the count of the subrings
-of index `p` by the zeros of `f` modulo `p` in `TauCeti.Algebra.CubicAlgebra.IndexSubring`.
+of index `p` by the zeros of `f` modulo `p` in `TauCeti.Algebra.CubicAlgebra.Index.Subring`.
 
 An overring `S` of index `p` satisfies `p S ⊆ R(f)`, so it is `p⁻¹ J` for the ideal
 `J = p S ∩ R(f)`, which has `p R(f) ⊆ J`, `J * J ⊆ p J` and `[J : p R(f)] = p`
@@ -76,20 +77,6 @@ variable {A : Type*} [CommRing A]
 variable {c : Basis (Fin 3) ℤ A} (hc : c 0 = 1) {p : ℕ}
 include hc
 
-/-- The coordinates of `r + x c 1 + y c 2` are `(r, x, y)`. -/
-private theorem repr_algebraMap_add_smul_add_smul (r x y : ℤ) (i : Fin 3) :
-    c.repr (algebraMap ℤ A r + x • c 1 + y • c 2) i = ![r, x, y] i := by
-  simp only [map_add, map_zsmul, repr_algebraMap hc, repr_self]
-  fin_cases i <;> simp
-
-omit hc in
-/-- An ideal of relative index `p > 1` over `p A` is not contained in `p A`. -/
-private theorem exists_mem_notMem (hp : p.Prime) {J : Ideal A}
-    (hrel : (Ideal.span {(p : A)}).toAddSubgroup.relIndex J.toAddSubgroup = p) :
-    ∃ u ∈ J, u ∉ Ideal.span {(p : A)} := by
-  by_contra! h
-  exact hp.one_lt.ne' (hrel ▸ AddSubgroup.relIndex_eq_one.2 fun x hx ↦ h x hx)
-
 /-- The reduction modulo `p` of `(u₁, u₂)` for `u` as in
 `Module.Basis.not_dvd_and_dvd_of_notMem`. -/
 private theorem intCast_comp_ne_zero (hp : p.Prime) {J : Ideal A}
@@ -134,7 +121,7 @@ private theorem mk_eq_mk_iff_exists [Fact p.Prime] {J : Ideal A} (hJ : Ideal.spa
     have h₁ := hk 1
     have h₂ := hk 2
     simp only [map_sub, map_zsmul, sub_apply, smul_apply,
-      smul_eq_mul, repr_algebraMap_add_smul_add_smul hc] at h₁ h₂
+      smul_eq_mul, c.repr_algebraMap_add_smul_add_smul hc] at h₁ h₂
     fin_cases j
     · exact Eq.symm (by simpa [sub_eq_zero] using (ZMod.intCast_zmod_eq_zero_iff_dvd _ p).2 h₁)
     · exact Eq.symm (by simpa [sub_eq_zero] using (ZMod.intCast_zmod_eq_zero_iff_dvd _ p).2 h₂)
@@ -173,89 +160,6 @@ private theorem sq_dvd_indexForm_a_and_dvd_b [Fact p.Prime] {J : Ideal A}
   obtain ⟨k, hk⟩ := h2 hw
   exact ⟨⟨k, by rw [hk]; ring⟩, dvd_neg.2 ((dvd_mul_right _ _).sub (h12.mul_left 2))⟩
 
-omit hc in
-/-- An ideal `J ∋ d 1` all of whose elements have `d 0`- and `d 2`-coordinates divisible by `p`
-has index `p` over `p A`: the `d 1`-coordinate modulo `p` identifies `J / p A` with `ZMod p`. -/
-private theorem relIndex_eq_of_forall_dvd [Fact p.Prime] {d : Basis (Fin 3) ℤ A} {J : Ideal A}
-    (h1 : d 1 ∈ J) (hcoord : ∀ x ∈ J, (p : ℤ) ∣ d.repr x 0 ∧ (p : ℤ) ∣ d.repr x 2) :
-    (Ideal.span {(p : A)}).toAddSubgroup.relIndex J.toAddSubgroup = p := by
-  let ψ : J.toAddSubgroup →+ ZMod p :=
-    ((Int.castAddHom (ZMod p)).comp (d.coord 1).toAddMonoidHom).comp J.toAddSubgroup.subtype
-  have hker : ψ.ker = (Ideal.span {(p : A)}).toAddSubgroup.addSubgroupOf J.toAddSubgroup := by
-    ext ⟨x, hx⟩
-    simp only [AddMonoidHom.mem_ker, AddSubgroup.mem_addSubgroupOf, Submodule.mem_toAddSubgroup,
-      ψ, AddMonoidHom.coe_comp, Function.comp_apply, AddSubgroup.coe_subtype,
-      LinearMap.toAddMonoidHom_coe, coord_apply, Int.coe_castAddHom,
-      ZMod.intCast_zmod_eq_zero_iff_dvd, mem_span_natCast_iff d]
-    refine ⟨fun h i ↦ ?_, fun h ↦ h 1⟩
-    fin_cases i
-    exacts [(hcoord x hx).1, h, (hcoord x hx).2]
-  have hsurj : Function.Surjective ψ := fun z ↦ by
-    obtain ⟨n, rfl⟩ := ZMod.intCast_surjective z
-    refine ⟨⟨n • d 1, zsmul_mem ((Submodule.mem_toAddSubgroup J).2 h1) n⟩, ?_⟩
-    simp only [ψ, AddMonoidHom.coe_comp, Function.comp_apply, AddSubgroup.coe_subtype,
-      LinearMap.toAddMonoidHom_coe, map_zsmul, coord_apply, repr_self, Finsupp.single_eq_same,
-      smul_eq_mul, mul_one, Int.coe_castAddHom]
-  rw [AddSubgroup.relIndex, ← hker, AddSubgroup.index_ker, AddMonoidHom.range_eq_top.2 hsurj,
-    AddSubgroup.card_top, Nat.card_zmod]
-
-omit hc in
-/-- In a basis `d` with `d 0 = 1` and `d 1 * d 2` a scalar, if `p ∣ a` for the form
-`d.cubicForm`, every element of `(p, d 1)` has `d 0`- and `d 2`-coordinates divisible by `p`. -/
-private theorem dvd_repr_of_mem_span_pair {d : Basis (Fin 3) ℤ A} (hd₀ : d 0 = 1) {r₀ : ℤ}
-    (hd : d 1 * d 2 = algebraMap ℤ A r₀) (ha : (p : ℤ) ∣ d.cubicForm.a) {x : A}
-    (hx : x ∈ Ideal.span {(p : A), d 1}) : (p : ℤ) ∣ d.repr x 0 ∧ (p : ℤ) ∣ d.repr x 2 := by
-  have h11 := d.apply_one_mul_apply_one_cubicForm hd₀ hd
-  have h12 := d.apply_one_mul_apply_two_cubicForm hd₀ hd
-  simp only [algebraMap_int_eq, eq_intCast, zsmul_eq_mul] at h11 h12
-  set F := d.cubicForm
-  obtain ⟨a, b, rfl⟩ := Ideal.mem_span_pair.1 hx
-  have key : a * p + b * d 1 = algebraMap ℤ A (p * d.repr a 0 - d.repr b 1 * F.a * F.c -
-      d.repr b 2 * F.a * F.d) + (p * d.repr a 1 + d.repr b 0 + d.repr b 1 * F.b) • d 1 +
-      (p * d.repr a 2 - d.repr b 1 * F.a) • d 2 := by
-    rw [algebraMap_int_eq, eq_intCast, zsmul_eq_mul, zsmul_eq_mul]
-    linear_combination (norm := (push_cast; ring1)) (p : A) * d.eq_intCast_add_mul hd₀ a +
-      d 1 * d.eq_intCast_add_mul hd₀ b + (d.repr b 1 : A) * h11 + (d.repr b 2 : A) * h12
-  rw [key, repr_algebraMap_add_smul_add_smul hd₀, repr_algebraMap_add_smul_add_smul hd₀]
-  simp only [Matrix.cons_val_zero, Matrix.cons_val_two, Matrix.tail_cons, Matrix.head_cons]
-  exact ⟨((dvd_mul_right _ _).sub ((ha.mul_left _).mul_right _)).sub
-    ((ha.mul_left _).mul_right _), (dvd_mul_right _ _).sub (ha.mul_left _)⟩
-
-omit hc in
-/-- **The ideal of a normalized basis.** Let `d` be a basis with `d 0 = 1` and `d 1 * d 2` a
-scalar, whose form `d.cubicForm` has `p² ∣ a` and `p ∣ b`. Then `J = (p, d 1)` has
-`p A ⊆ J`, `J * J ⊆ p J` and `[J : p A] = p`. -/
-private theorem exists_ideal_of_sq_dvd_a_of_dvd_b [Fact p.Prime] {d : Basis (Fin 3) ℤ A}
-    (hd₀ : d 0 = 1) {r₀ : ℤ} (hd : d 1 * d 2 = algebraMap ℤ A r₀)
-    (ha : (p : ℤ) ^ 2 ∣ d.cubicForm.a) (hb : (p : ℤ) ∣ d.cubicForm.b) :
-    ∃ J : Ideal A, d 1 ∈ J ∧ Ideal.span {(p : A)} ≤ J ∧ J * J ≤ Ideal.span {(p : A)} * J ∧
-      (Ideal.span {(p : A)}).toAddSubgroup.relIndex J.toAddSubgroup = p := by
-  have h11 := d.apply_one_mul_apply_one_cubicForm hd₀ hd
-  simp only [algebraMap_int_eq, eq_intCast, zsmul_eq_mul] at h11
-  set F := d.cubicForm
-  set J := Ideal.span {(p : A), d 1}
-  have hmem (x y : A) : x * p + y * d 1 ∈ J := Ideal.mem_span_pair.2 ⟨x, y, rfl⟩
-  have h1 : d 1 ∈ J := Ideal.subset_span (by simp)
-  refine ⟨J, h1, Ideal.span_mono (by simp), ?_, relIndex_eq_of_forall_dvd h1 fun x hx ↦
-    dvd_repr_of_mem_span_pair hd₀ hd ((dvd_pow_self _ two_ne_zero).trans ha) hx⟩
-  obtain ⟨a', ha'⟩ := ha
-  obtain ⟨b', hb'⟩ := hb
-  rw [Ideal.span_mul_span]
-  refine Ideal.span_le.2 ?_
-  rintro _ ⟨x, hx, y, hy, rfl⟩
-  simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hx hy
-  refine Ideal.mem_span_singleton_mul.2 ?_
-  -- each product of two generators is `p` times an element of `J`
-  rcases hx with rfl | rfl <;> rcases hy with rfl | rfl
-  · exact ⟨_, by simpa using hmem 1 0, rfl⟩
-  · exact ⟨_, by simpa using hmem 0 1, rfl⟩
-  · exact ⟨_, by simpa using hmem 0 1, mul_comm _ _⟩
-  · refine ⟨_, hmem (-((a' * F.c : ℤ) : A) - (a' : A) * d 2) b', ?_⟩
-    beta_reduce
-    rw [h11, ha', hb']
-    push_cast
-    ring
-
 variable (p) in
 /-- The point of `ℙ¹(𝔽_p)` attached to an ideal `J` with `p A ⊆ J`, `J * J ⊆ p J` and
 `[J : p A] = p`: the class of `(u₁, u₂)` for some `u ∈ J` outside `p A`. -/
@@ -263,9 +167,10 @@ private noncomputable def point [Fact p.Prime]
     (J : {J : Ideal A // Ideal.span {(p : A)} ≤ J ∧ J * J ≤ Ideal.span {(p : A)} * J ∧
       (Ideal.span {(p : A)}).toAddSubgroup.relIndex J.toAddSubgroup = p}) :
     ℙ (ZMod p) (Fin 2 → ZMod p) :=
-  Projectivization.mk (ZMod p) _ (intCast_comp_ne_zero hc Fact.out J.property.2.1
-    (exists_mem_notMem Fact.out J.property.2.2).choose_spec.1
-    (exists_mem_notMem Fact.out J.property.2.2).choose_spec.2)
+  have hu : ∃ u ∈ J.val, u ∉ Ideal.span {(p : A)} := not_le_iff_exists_mem_notMem.1 fun h ↦
+    (Fact.out : p.Prime).one_lt.ne' (J.property.2.2 ▸ AddSubgroup.relIndex_eq_one.2 h)
+  Projectivization.mk (ZMod p) _
+    (intCast_comp_ne_zero hc Fact.out J.property.2.1 hu.choose_spec.1 hu.choose_spec.2)
 
 private theorem point_eq_mk_iff [Fact p.Prime]
     (J : {J : Ideal A // Ideal.span {(p : A)} ≤ J ∧ J * J ≤ Ideal.span {(p : A)} * J ∧
@@ -273,9 +178,10 @@ private theorem point_eq_mk_iff [Fact p.Prime]
     (v : Fin 2 → ℤ) (hv : (Int.cast ∘ v : Fin 2 → ZMod p) ≠ 0) :
     point hc p J = Projectivization.mk (ZMod p) _ hv ↔
       ∃ r : ℤ, algebraMap ℤ A r + v 0 • c 1 + v 1 • c 2 ∈ J.val :=
-  mk_eq_mk_iff_exists hc J.property.1 J.property.2.1 J.property.2.2
-    (exists_mem_notMem Fact.out J.property.2.2).choose_spec.1
-    (exists_mem_notMem Fact.out J.property.2.2).choose_spec.2 v hv
+  have hu : ∃ u ∈ J.val, u ∉ Ideal.span {(p : A)} := not_le_iff_exists_mem_notMem.1 fun h ↦
+    (Fact.out : p.Prime).one_lt.ne' (J.property.2.2 ▸ AddSubgroup.relIndex_eq_one.2 h)
+  mk_eq_mk_iff_exists hc J.property.1 J.property.2.1 J.property.2.2 hu.choose_spec.1
+    hu.choose_spec.2 v hv
 
 /-- The point attached to `J` is the class of `(u₁, u₂)` for every `u ∈ J` outside `p A`. -/
 private theorem point_eq_mk [Fact p.Prime]
@@ -294,7 +200,8 @@ private theorem point_mem [Fact p.Prime]
     point hc p J ∈ c.indexForm.projectiveZerosModSq p := by
   obtain ⟨J, hJ, hmul, hrel⟩ := J
   have hp : p.Prime := Fact.out
-  obtain ⟨u, hu, hu'⟩ := exists_mem_notMem hp hrel
+  obtain ⟨u, hu, hu'⟩ := not_le_iff_exists_mem_notMem.1 fun h ↦
+    hp.one_lt.ne' (hrel ▸ AddSubgroup.relIndex_eq_one.2 h)
   rw [point_eq_mk hc _ hu hu']
   -- move `u` to the second vector `c' 1` of a basis, through the first row of some `g ∈ GL₂(ℤ)`
   obtain ⟨g, c', r, hc'0, hc'1, h1, hI⟩ :=
@@ -340,7 +247,7 @@ private theorem le_of_point_eq [Fact p.Prime]
   have h₀ := hdiff 0
   have h₁ := hdiff 1
   have h₂ := hdiff 2
-  simp only [repr_algebraMap_add_smul_add_smul hc, Matrix.cons_val_zero, Matrix.cons_val_one,
+  simp only [c.repr_algebraMap_add_smul_add_smul hc, Matrix.cons_val_zero, Matrix.cons_val_one,
     Matrix.cons_val_two, Matrix.tail_cons, Matrix.head_cons] at h₀ h₁ h₂
   have hpz := Nat.prime_iff_prime_int.1 hp
   -- `p ∣ 2 k`, since `p` does not divide both `x₁` and `x₂`

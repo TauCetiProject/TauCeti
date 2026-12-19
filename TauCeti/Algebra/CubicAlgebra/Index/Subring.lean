@@ -11,7 +11,7 @@ public import TauCeti.Algebra.CubicAlgebra.Basic
 public import TauCeti.Algebra.Polynomial.Cubic.ProjectiveZeros.Basic
 import Mathlib.FieldTheory.Finiteness
 import TauCeti.Algebra.Algebra.Subalgebra.ZMod
-import TauCeti.Algebra.CubicAlgebra.IndexForm
+import TauCeti.Algebra.CubicAlgebra.Index.Form
 import TauCeti.Algebra.Polynomial.Cubic.Basic
 import TauCeti.RingTheory.CubicRing.Subalgebra
 

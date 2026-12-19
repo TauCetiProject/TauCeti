@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.CubicAlgebra.IndexForm
+public import TauCeti.Algebra.CubicAlgebra.Index.Form
 public import TauCeti.NumberTheory.ArithmeticStatistics.DavenportHeilbronn.Basic
 public import TauCeti.RingTheory.IntegralOrder.LocalMaximality
 import TauCeti.LinearAlgebra.Basis.ExtendedIdeal
@@ -157,29 +157,11 @@ theorem exists_ideal_mul_self_le_span_mul_of_sq_dvd_a_of_dvd_b (Q : Cubic ℤ) (
     (ha : (p : ℤ) ^ 2 ∣ Q.a) (hb : (p : ℤ) ∣ Q.b) :
     ∃ J : Ideal Q.CubicAlgebra, Ideal.span {(p : Q.CubicAlgebra)} ≤ J ∧
       J * J ≤ Ideal.span {(p : Q.CubicAlgebra)} * J ∧ J ≠ Ideal.span {(p : Q.CubicAlgebra)} := by
-  obtain ⟨a, ha⟩ := ha
-  obtain ⟨b, hb⟩ := hb
-  set J := Ideal.span {(p : Q.CubicAlgebra), ω Q}
-  have hmem (x y : Q.CubicAlgebra) : x * p + y * ω Q ∈ J := Ideal.mem_span_pair.2 ⟨x, y, rfl⟩
-  refine ⟨J, Ideal.span_mono (by simp), ?_, fun h ↦ ?_⟩
-  · rw [Ideal.span_mul_span]
-    refine Ideal.span_le.2 ?_
-    rintro _ ⟨x, hx, y, hy, rfl⟩
-    simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hx hy
-    refine Ideal.mem_span_singleton_mul.2 ?_
-    rcases hx with rfl | rfl <;> rcases hy with rfl | rfl <;> beta_reduce
-    · exact ⟨_, by simpa using hmem 1 0, by ring⟩
-    · exact ⟨_, by simpa using hmem 0 1, by ring⟩
-    · exact ⟨_, by simpa using hmem 0 1, by ring⟩
-    · refine ⟨_, hmem (-(a * Q.c : ℤ) - a * θ Q) b, ?_⟩
-      rw [omega_mul_omega, ha, hb]
-      simp only [algebraMap_int_eq, eq_intCast, zsmul_eq_mul]
-      push_cast
-      ring
-  · refine (basis Q).notMem_span_algebraMap_of_repr_eq_one (Nat.prime_iff_prime_int.1 hp).not_isUnit
-      (x := ω Q) (i := 1) (by simp [basis_repr]) ?_
-    rw [map_natCast, ← h]
-    exact Ideal.subset_span (by simp)
+  obtain ⟨J, -, hJ, hmul, hrel⟩ := exists_ideal_of_sq_dvd_a_of_dvd_b (p := p) (d := basis Q)
+    basis_zero (by rw [basis_one, basis_two, omega_mul_theta]) (by rwa [cubicForm_basis])
+    (by rwa [cubicForm_basis])
+  refine ⟨J, hJ, hmul, fun h ↦ hp.one_lt.ne' ?_⟩
+  rw [← hrel, h, AddSubgroup.relIndex_self]
 
 open Module.Basis in
 /-- If `p` divides every coefficient, the ideal `(p, ω, θ)` of `R(f)` lies strictly above `p R(f)`
