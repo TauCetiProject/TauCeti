@@ -232,6 +232,10 @@ theorem _root_.HeckeRing.GL2.Newform.qExpansion_coeff_mem_range_ringOfIntegers
     let a : CoefficientField f := ⟨_, coeff_mem_CoefficientField f ⟨n + 1, by omega⟩⟩
     have ha : IsIntegral ℤ a :=
       (isIntegral_algebraMap_iff (B := ℂ)).mp (f.isIntegral_qExpansion_coeff (n + 1))
-    exact ⟨⟨a, ha⟩, rfl⟩
+    refine ⟨⟨a, ha⟩, ?_⟩
+    refine (IsScalarTower.algebraMap_apply (𝓞 (CoefficientField f)) (CoefficientField f) ℂ
+      ⟨a, ha⟩).trans ?_
+    exact (congrArg (algebraMap (CoefficientField f) ℂ)
+      (NumberField.RingOfIntegers.map_mk a ha)).trans (IntermediateField.algebraMap_apply _ a)
 
 end TauCeti
