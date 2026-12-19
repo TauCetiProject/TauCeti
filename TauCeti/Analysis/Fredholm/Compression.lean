@@ -585,14 +585,13 @@ theorem norm_inverse_compress_self_le (hp : IsIdempotentElem p) {S T : E →L[�
     _ = ‖p‖ ^ 2 * ‖S‖ := by ring
 
 open Filter Topology in
-/-- **Invertible compressions persist when the idempotents and the operator move.** Let the
-compression of `T` by idempotents `p` and `q` be inverted by the compression of `R`, in that
-`R q T p = p` and `T p R q = q`. Then for all idempotents `p'` and `q'` and operators `T'` close
-enough to `p`, `q` and `T`, the compression of `T'`, from the range of `p'` to the range of `q'`,
-is invertible, with inverse of norm at most `2 (‖p R q‖ + 1)`. -/
-theorem eventually_isInvertible_compress_and_norm_inverse_le (hp : IsIdempotentElem p)
-    (hq : IsIdempotentElem q) {R T : E →L[𝕜] E} (hpq : R * q * T * p = p)
-    (hqp : T * p * R * q = q) :
+/-- **Invertible compressions persist when the idempotents and the operator move.** Let
+`p R q T p = p` and `q T p R q = q`; for idempotents `p` and `q`, this says that the compression
+of `R` inverts the compression of `T`. Then for all idempotents `p'` and `q'` and operators `T'`
+close enough to `p`, `q` and `T`, the compression of `T'`, from the range of `p'` to the range of
+`q'`, is invertible, with inverse of norm at most `2 (‖p R q‖ + 1)`. -/
+theorem eventually_isInvertible_compress_and_norm_inverse_le {R T : E →L[𝕜] E}
+    (hpq : p * R * q * T * p = p) (hqp : q * T * p * R * q = q) :
     ∀ᶠ x : (E →L[𝕜] E) × (E →L[𝕜] E) × (E →L[𝕜] E) in 𝓝 (p, q, T),
       IsIdempotentElem x.1 → IsIdempotentElem x.2.1 →
         (compress x.1 x.2.1 x.2.2).IsInvertible ∧
@@ -602,21 +601,15 @@ theorem eventually_isInvertible_compress_and_norm_inverse_le (hp : IsIdempotentE
       ‖x.1 * R * x.2.1 * x.2.2 * x.1 - x.1‖ < 1 / 2 := by
     have hc : Continuous fun x : (E →L[𝕜] E) × (E →L[𝕜] E) × (E →L[𝕜] E) ↦
         x.1 * R * x.2.1 * x.2.2 * x.1 - x.1 := by fun_prop
-    have h0 : p * R * q * T * p - p = 0 := by
-      rw [show p * R * q * T * p = p * (R * q * T * p) by simp only [mul_assoc], hpq, hp.eq,
-        sub_self]
     have := (hc.tendsto (p, q, T)).norm
-    rw [h0, norm_zero] at this
+    rw [hpq, sub_self, norm_zero] at this
     exact this.eventually (gt_mem_nhds (by norm_num))
   have h₂ : ∀ᶠ x : (E →L[𝕜] E) × (E →L[𝕜] E) × (E →L[𝕜] E) in 𝓝 (p, q, T),
       ‖x.2.1 * x.2.2 * x.1 * R * x.2.1 - x.2.1‖ < 1 / 2 := by
     have hc : Continuous fun x : (E →L[𝕜] E) × (E →L[𝕜] E) × (E →L[𝕜] E) ↦
         x.2.1 * x.2.2 * x.1 * R * x.2.1 - x.2.1 := by fun_prop
-    have h0 : q * T * p * R * q - q = 0 := by
-      rw [show q * T * p * R * q = q * (T * p * R * q) by simp only [mul_assoc], hqp, hq.eq,
-        sub_self]
     have := (hc.tendsto (p, q, T)).norm
-    rw [h0, norm_zero] at this
+    rw [hqp, sub_self, norm_zero] at this
     exact this.eventually (gt_mem_nhds (by norm_num))
   have h₃ : ∀ᶠ x : (E →L[𝕜] E) × (E →L[𝕜] E) × (E →L[𝕜] E) in 𝓝 (p, q, T),
       ‖x.1 * R * x.2.1‖ < ‖p * R * q‖ + 1 := by
