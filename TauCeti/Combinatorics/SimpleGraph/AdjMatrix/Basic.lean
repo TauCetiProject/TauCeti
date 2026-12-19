@@ -88,6 +88,8 @@ The disjoint-union matrix identities are adapted from B. Braams, `lean-ASGT`
   neither complete nor edgeless is not a linear combination of the identity and `J`.
 * `SimpleGraph.submatrix_adjMatrix_induce`: a principal submatrix of the adjacency matrix is the
   adjacency matrix of the induced graph.
+* `SimpleGraph.toBlock_adjMatrix_eq_induce`: the principal block of the adjacency matrix on a
+  finite set of vertices is the adjacency matrix of the induced graph.
 * `SimpleGraph.det_submatrix_adjMatrix_fin_two`, `SimpleGraph.det_submatrix_adjMatrix_fin_three`:
   the minors of the adjacency matrix along a family of two or three vertices.
 * `SimpleGraph.det_submatrix_adjMatrix_of_card_eq_one`,
@@ -434,6 +436,14 @@ vertices, is the adjacency matrix of the graph induced on `s`. -/
 theorem submatrix_adjMatrix_induce [Zero R] [One R] (s : Set V) [DecidableRel (G.induce s).Adj] :
     (G.adjMatrix R).submatrix ((↑) : s → V) (↑) = (G.induce s).adjMatrix R :=
   (Embedding.induce s).submatrix_adjMatrix R
+
+/-- The principal block `Matrix.toBlock` of the adjacency matrix on a finite set `s` of vertices
+is the adjacency matrix of the graph induced on `s`. -/
+theorem toBlock_adjMatrix_eq_induce [Zero R] [One R] (s : Finset V)
+    [DecidableRel (G.induce (s : Set V)).Adj] :
+    (G.adjMatrix R).toBlock (· ∈ s) (· ∈ s) = (G.induce (s : Set V)).adjMatrix R := by
+  ext x y
+  simp
 
 section Minors
 
