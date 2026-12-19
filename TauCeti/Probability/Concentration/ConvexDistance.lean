@@ -115,12 +115,6 @@ private theorem sum_ite_eq_ofReal_inner [∀ i, DecidableEq (α i)] (a : ι → 
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   by_cases h : x i = y i <;> simp [h]
 
-/-- The constraint on the weights says that they form a vector in the Euclidean unit ball. -/
-private theorem norm_toLp_coe_le_one_iff (a : ι → ℝ≥0) :
-    ‖toLp 2 fun i ↦ (a i : ℝ)‖ ≤ 1 ↔ ∑ i, a i ^ 2 ≤ 1 := by
-  rw [← sq_le_one_iff₀ (norm_nonneg _), EuclideanSpace.real_norm_sq_eq]
-  simp [← NNReal.coe_le_coe]
-
 /-- **The convex-hull form of the convex distance.** For nonempty `A`, the convex distance from `x`
 to `A` is the Euclidean distance from the origin to the convex hull of the disagreement patterns
 `(1{x i ≠ y i})ᵢ`, `y ∈ A`. For `A = ∅` the convex distance is `∞`, and the right-hand side is the
@@ -147,7 +141,11 @@ theorem convexDistance_eq_infDist_convexHull [∀ i, DecidableEq (α i)] {A : Se
       exists_margin_eq_inner ((↑) : S → EuclideanSpace ℝ ι) (toLp 2 fun i ↦ (a i : ℝ))
     refine (iInf₂_le y hy).trans ?_
     rw [sum_ite_eq_ofReal_inner, ← hmargin]
-    have hle := margin_le_infDist ((↑) : S → EuclideanSpace ℝ ι) ((norm_toLp_coe_le_one_iff a).2 ha)
+    -- The constraint on the weights says that they form a vector in the Euclidean unit ball.
+    have hball : toLp 2 (fun i ↦ (a i : ℝ)) ∈ closedBall (0 : EuclideanSpace ℝ ι) 1 := by
+      rw [EuclideanSpace.closedBall_zero_eq 1 zero_le_one]
+      simpa [← NNReal.coe_le_coe] using ha
+    have hle := margin_le_infDist ((↑) : S → EuclideanSpace ℝ ι) (mem_closedBall_zero_iff.1 hball)
     rw [hrange] at hle
     exact ENNReal.ofReal_le_ofReal hle
   · -- The nearest point `c` of the hull has nonnegative coordinates; normalize it.
@@ -165,8 +163,9 @@ theorem convexDistance_eq_infDist_convexHull [∀ i, DecidableEq (α i)] {A : Se
       simpa [hw_def] using
         Real.coe_toNNReal _ (mul_nonneg (inv_nonneg.2 (norm_nonneg c)) (hnonneg i))
     have hsum : ∑ i, (w i).toNNReal ^ 2 ≤ 1 := by
-      rw [← norm_toLp_coe_le_one_iff, hw]
-      exact mem_closedBall_zero_iff.1 (inv_norm_smul_mem_unitClosedBall c)
+      have hball : w ∈ closedBall (0 : EuclideanSpace ℝ ι) 1 := inv_norm_smul_mem_unitClosedBall c
+      rw [← hw, EuclideanSpace.closedBall_zero_eq 1 zero_le_one] at hball
+      simpa [← NNReal.coe_le_coe] using hball
     refine le_trans (le_iInf₂ fun y hy ↦ ?_) (iInf_sum_le_convexDistance A x hsum)
     rw [sum_ite_eq_ofReal_inner, hw, hdist,
       ← margin_inv_norm_smul_eq ((↑) : S → EuclideanSpace ℝ ι) (by rwa [hrange])
