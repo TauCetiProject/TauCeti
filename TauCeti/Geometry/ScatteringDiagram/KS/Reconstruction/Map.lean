@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Lie.Heisenberg.Grading
 public import TauCeti.Geometry.ScatteringDiagram.KS.Map
 public import TauCeti.Geometry.ScatteringDiagram.KS.Reconstruction.Equiv
 
@@ -24,14 +23,6 @@ induced actions `TauCeti.KSComplex.mapClass` and `TauCeti.CompletedDiagram.mapCl
 the classification bijections `TauCeti.PositiveDegrees.finiteReconstructionEquiv` and
 `TauCeti.PositiveDegrees.reconstructionEquiv` with the induced finite and completed BCH group
 homomorphisms.
-
-Finally, the three-dimensional Heisenberg Lie algebra graded with `X` and `Y` in degree one and
-`Z` in degree two shows that `CompletedDiagram.mapDiagram` preserves equivalence without
-reflecting it: over any nontrivial commutative rational algebra, the reconstructed diagrams of
-`exp X * exp Y` and `exp Y * exp X` are inequivalent
-(`TauCeti.not_equivalent_reconstruct_heisenberg`), whereas quotienting by the center (truncation
-to order one) sends them to the same completed diagram
-(`TauCeti.mapDiagram_truncation_reconstruct_heisenberg`).
 
 ## References
 
@@ -79,25 +70,7 @@ theorem map_signFactor (s : KSSpace h) (f : GradedLieHom (PositiveDegreeMap.id d
         (BCHGroup.map
           ((f.truncatedMap k (PositiveDegreeMap.id_modulus k).le).restrictScalars ℚ) g)
         x t := by
-  let F := BCHGroup.map ((f.truncatedMap k (PositiveDegreeMap.id_modulus k).le).restrictScalars ℚ)
-  let a := (d.signFactorizationEquiv ℒ (s.evaluation x) k).symm g
-  have hf (n) (y) (hy : y ∈ d.truncatedGrading ℒ k n) :
-      f.truncatedMap k (PositiveDegreeMap.id_modulus k).le y ∈ d.truncatedGrading ℳ k n := by
-    simpa only [PositiveDegreeMap.id_apply] using
-      f.truncatedMap_mem k (PositiveDegreeMap.id_modulus k).le hy
-  let b (u : SignType) : d.truncatedSignSubgroup ℳ (s.evaluation x) k u :=
-    ⟨F (a u), (d.mem_truncatedSignSubgroup ℳ (s.evaluation x)).mpr <| by
-      rw [BCHGroup.log_map, LieHom.restrictScalars_apply]
-      exact map_mem_signSubalgebra (d.truncatedGrading ℒ k) (s.evaluation x)
-        (d.truncatedGrading ℳ k)
-        (f.truncatedMap k (PositiveDegreeMap.id_modulus k).le).toLinearMap.toAddMonoidHom hf
-        ((d.mem_truncatedSignSubgroup ℒ (s.evaluation x)).mp (a u).property)⟩
-  have hb : b = (d.signFactorizationEquiv ℳ (s.evaluation x) k).symm (F g) := by
-    apply (d.signFactorizationEquiv ℳ (s.evaluation x) k).eq_symm_apply.mpr
-    have ha := congrArg F ((d.signFactorizationEquiv ℒ (s.evaluation x) k).apply_symm_apply g)
-    simpa only [PositiveDegrees.signFactorizationEquiv_apply, b, a, map_mul] using ha
-  rw [signFactor_def, signFactor_def]
-  exact congrArg (fun c => (c t : BCHGroup (d.truncatedLie ℳ k))) hb
+  simp [signFactor_def]
 
 end KSSpace
 
@@ -202,13 +175,9 @@ theorem map_reconstructFinite
       d.reconstructFinite s ℳ
         (BCHGroup.map
           ((f.truncatedMap k (PositiveDegreeMap.id_modulus k).le).restrictScalars ℚ) g) := by
-  let := h.finiteDimensional
   ext P
   · rw [KSComplex.map_degree, d.reconstructFinite_degree_eq s ℒ ℳ g _]
-  · have hP := (FinitePolyhedralComplex.mem_cellsOfCodimension.mp P.property).1
-    obtain ⟨x, hx⟩ := (intrinsicInterior_nonempty
-      ((d.arrangementComplex h k).isConvexPolyhedron hP).convex).mpr
-        ((d.arrangementComplex h k).nonempty P hP)
+  · obtain ⟨x, hx⟩ := d.arrangementWall_intrinsicInterior_nonempty P
     rw [KSComplex.map_label, d.reconstructFinite_label s ℒ g P hx,
       d.reconstructFinite_label s ℳ _ P hx, s.map_signFactor]
 
@@ -225,11 +194,8 @@ theorem mapDiagram_reconstruct
   apply CompletedDiagram.ext hcomp
   refine Function.hfunext rfl fun k₁ k₂ hk => ?_
   subst hk
-  have hL : HEq ((d.reconstruct s ℒ g).level k₁) (d.reconstructFinite s ℒ (projection k₁ g)) :=
-    (cast_heq _ _).symm.trans (heq_of_eq (d.reconstruct_level s ℒ g k₁))
-  have hR : HEq ((d.reconstruct s ℳ (f.completedMap g)).level k₁)
-      (d.reconstructFinite s ℳ (projection k₁ (f.completedMap g))) :=
-    (cast_heq _ _).symm.trans (heq_of_eq (d.reconstruct_level s ℳ (f.completedMap g) k₁))
+  have hL := d.reconstruct_level_heq s ℒ g k₁
+  have hR := d.reconstruct_level_heq s ℳ (f.completedMap g) k₁
   have hmap : ∀ {C₁ C₂ : FinitePolyhedralComplex h} {D₁ : KSComplex s d ℒ C₁ k₁}
       {D₂ : KSComplex s d ℒ C₂ k₁}, C₁ = C₂ → HEq D₁ D₂ → HEq (D₁.map f) (D₂.map f) := by
     rintro C _ D₁ D₂ rfl hD
@@ -289,69 +255,5 @@ theorem mapClass_reconstructionEquiv_symm
 end PositiveDegrees
 
 end Naturality
-
-section Heisenberg
-
-attribute [local instance 100] LieRing.ofAssociativeRing
-
-open PositiveDegrees
-
-variable (R : Type*) [CommRing R] [Algebra ℚ R]
-  {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
-  {i : (ℤ →+ ℤ) →+ V} {h : Toric.IsIntegralLattice i} (s : KSSpace h)
-
-/-- The reconstructed diagrams of `exp X * exp Y` and `exp Y * exp X` in the completed Heisenberg
-BCH group are inequivalent over a nontrivial commutative rational algebra. -/
-theorem not_equivalent_reconstruct_heisenberg [Nontrivial R] :
-    ¬ (nonnegIntegers.reconstruct s (heisenbergGrading R)
-        (nonnegIntegers.expToCompletion (heisenbergGrading R) (heisenbergX R) *
-          nonnegIntegers.expToCompletion (heisenbergGrading R) (heisenbergY R))).Equivalent
-      (nonnegIntegers.reconstruct s (heisenbergGrading R)
-        (nonnegIntegers.expToCompletion (heisenbergGrading R) (heisenbergY R) *
-          nonnegIntegers.expToCompletion (heisenbergGrading R) (heisenbergX R))) := by
-  intro hE
-  have heq :=
-    ((nonnegIntegers.isConsistent_reconstruct s (heisenbergGrading R)
-        _).equivalent_iff_transport_degreePoint_eq
-      (nonnegIntegers.isConsistent_reconstruct s (heisenbergGrading R) _)).mp hE
-  rw [nonnegIntegers.transport_reconstruct, nonnegIntegers.transport_reconstruct] at heq
-  have h2 := congrArg (projection 2) heq
-  rw [map_mul, map_mul, projection_expToCompletion, projection_expToCompletion] at h2
-  have hlie : ⁅(nonnegIntegers.degreeIdeal (heisenbergGrading R) 2).mkQ (heisenbergX R),
-      (nonnegIntegers.degreeIdeal (heisenbergGrading R) 2).mkQ (heisenbergY R)⁆ = 0 := by
-    simpa only [BCHGroup.log_exp] using BCHGroup.commute_iff_lie_log_eq_zero.mp h2
-  rw [← LieHom.map_lie, lie_heisenbergX_heisenbergY, LieIdeal.mkQ_eq_zero,
-    degreeIdeal_heisenbergGrading_eq_bot R le_rfl, LieSubmodule.mem_bot] at hlie
-  exact heisenbergZ_ne_zero hlie
-
-/-- After quotienting the Heisenberg Lie algebra by its center (truncation to order one), the
-reconstructed diagrams of `exp X * exp Y` and `exp Y * exp X` coincide. Together with
-`not_equivalent_reconstruct_heisenberg`, this shows that `CompletedDiagram.mapDiagram` does not
-reflect equivalence. -/
-theorem mapDiagram_truncation_reconstruct_heisenberg :
-    (nonnegIntegers.reconstruct s (heisenbergGrading R)
-        (nonnegIntegers.expToCompletion (heisenbergGrading R) (heisenbergX R) *
-          nonnegIntegers.expToCompletion (heisenbergGrading R) (heisenbergY R))).mapDiagram
-        (GradedLieHom.truncation nonnegIntegers (heisenbergGrading R) 1) =
-      (nonnegIntegers.reconstruct s (heisenbergGrading R)
-        (nonnegIntegers.expToCompletion (heisenbergGrading R) (heisenbergY R) *
-          nonnegIntegers.expToCompletion (heisenbergGrading R) (heisenbergX R))).mapDiagram
-        (GradedLieHom.truncation nonnegIntegers (heisenbergGrading R) 1) := by
-  rw [nonnegIntegers.mapDiagram_reconstruct, nonnegIntegers.mapDiagram_reconstruct,
-    map_mul, map_mul, GradedLieHom.completedMap_expToCompletion,
-    GradedLieHom.completedMap_expToCompletion]
-  congr 1
-  apply CompletedGroup.ext
-  intro k
-  rw [map_mul, map_mul, projection_expToCompletion, projection_expToCompletion]
-  apply (BCHGroup.commute_exp_of_lie_eq_zero _).eq
-  have hzero : (nonnegIntegers.degreeIdeal (heisenbergGrading R) 1).mkQ
-      ⁅heisenbergX R, heisenbergY R⁆ = 0 := by
-    rw [LieIdeal.mkQ_eq_zero, degreeIdeal_heisenbergGrading_one]
-    exact lie_mem_center_heisenberg (heisenbergX R) (heisenbergY R)
-  rw [← LieHom.map_lie, GradedLieHom.truncation_apply, GradedLieHom.truncation_apply,
-    ← LieHom.map_lie, hzero, map_zero]
-
-end Heisenberg
 
 end TauCeti

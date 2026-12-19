@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Lie.Graded.BCHGroup
+public import TauCeti.Algebra.Lie.Graded.PositiveDegreeHom
 public import TauCeti.Algebra.Lie.Graded.Sign
 import TauCeti.Data.SignType.Finite
 import TauCeti.GroupTheory.GroupExtension.Factorization
@@ -239,5 +240,36 @@ theorem truncationMap_signFactorizationEquiv_symm {k l : ℕ} (h : k ≤ l)
       ((d.signFactorizationEquiv ℒ θ l).apply_symm_apply a)
     simpa only [signFactorizationEquiv_apply, c, b, map_mul] using hb
   exact congrArg (fun x => (x s : BCHGroup (d.truncatedLie ℒ k))) he
+
+/-- Degree-preserving graded Lie maps commute with the finite sign factors. -/
+@[simp]
+theorem map_signFactorizationEquiv_symm {L' : Type*} [LieRing L'] [LieAlgebra R L']
+    [LieAlgebra ℚ L'] [IsScalarTower ℚ R L'] {ℳ : N → Submodule R L'}
+    [GradedLieAlgebra ℳ] [IsPositiveGrading d ℳ]
+    (f : GradedLieHom (PositiveDegreeMap.id d) ℒ ℳ)
+    {k : ℕ} (g : BCHGroup (d.truncatedLie ℒ k)) (t : SignType) :
+    BCHGroup.map ((f.truncatedMap k (PositiveDegreeMap.id_modulus k).le).restrictScalars ℚ)
+        ((d.signFactorizationEquiv ℒ θ k).symm g t : BCHGroup (d.truncatedLie ℒ k)) =
+      ((d.signFactorizationEquiv ℳ θ k).symm
+        (BCHGroup.map ((f.truncatedMap k (PositiveDegreeMap.id_modulus k).le).restrictScalars ℚ)
+          g) t : BCHGroup (d.truncatedLie ℳ k)) := by
+  let F := BCHGroup.map ((f.truncatedMap k (PositiveDegreeMap.id_modulus k).le).restrictScalars ℚ)
+  let a := (d.signFactorizationEquiv ℒ θ k).symm g
+  have hf (n) (y) (hy : y ∈ d.truncatedGrading ℒ k n) :
+      f.truncatedMap k (PositiveDegreeMap.id_modulus k).le y ∈ d.truncatedGrading ℳ k n := by
+    simpa only [PositiveDegreeMap.id_apply] using
+      f.truncatedMap_mem k (PositiveDegreeMap.id_modulus k).le hy
+  let b (u : SignType) : d.truncatedSignSubgroup ℳ θ k u :=
+    ⟨F (a u), (d.mem_truncatedSignSubgroup ℳ θ).mpr <| by
+      rw [BCHGroup.log_map, LieHom.restrictScalars_apply]
+      exact map_mem_signSubalgebra (d.truncatedGrading ℒ k) θ
+        (d.truncatedGrading ℳ k)
+        (f.truncatedMap k (PositiveDegreeMap.id_modulus k).le).toLinearMap.toAddMonoidHom hf
+        ((d.mem_truncatedSignSubgroup ℒ θ).mp (a u).property)⟩
+  have hb : b = (d.signFactorizationEquiv ℳ θ k).symm (F g) := by
+    apply (d.signFactorizationEquiv ℳ θ k).eq_symm_apply.mpr
+    have ha := congrArg F ((d.signFactorizationEquiv ℒ θ k).apply_symm_apply g)
+    simpa only [PositiveDegrees.signFactorizationEquiv_apply, b, a, map_mul] using ha
+  exact congrArg (fun c => (c t : BCHGroup (d.truncatedLie ℳ k))) hb
 
 end TauCeti.PositiveDegrees

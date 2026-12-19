@@ -154,7 +154,8 @@ private theorem arrangementWall_subset_ker (P : (d.arrangementComplex h k).walls
   exact (d.exists_subset_ker_of_mem_arrangementComplex_walls h P.property).choose_spec.2
 
 omit [DecidableEq N] in
-private theorem arrangementWall_intrinsicInterior_nonempty
+/-- Each wall of the finite arrangement has nonempty intrinsic interior. -/
+theorem arrangementWall_intrinsicInterior_nonempty
     (P : (d.arrangementComplex h k).walls) : (intrinsicInterior ℝ (P : Set V)).Nonempty := by
   let := h.finiteDimensional
   have hP := (FinitePolyhedralComplex.mem_cellsOfCodimension.mp P.property).1

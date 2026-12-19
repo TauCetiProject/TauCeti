@@ -70,6 +70,11 @@ theorem reconstruct_level (g : d.completedBCHGroup ℒ) (k : ℕ) :
     cast (congrArg (fun C => KSComplex s d ℒ C k) (d.reconstruct_complex s ℒ g k))
       ((d.reconstruct s ℒ g).level k) = d.reconstructFinite s ℒ (projection k g) := (rfl)
 
+/-- Level identification without a cast on the reconstructed diagram. -/
+theorem reconstruct_level_heq (g : d.completedBCHGroup ℒ) (k : ℕ) :
+    HEq ((d.reconstruct s ℒ g).level k) (d.reconstructFinite s ℒ (projection k g)) :=
+  (cast_heq _ _).symm.trans (heq_of_eq (d.reconstruct_level s ℒ g k))
+
 /-- The reconstructed diagram is consistent at every order. -/
 theorem isConsistent_reconstruct (g : d.completedBCHGroup ℒ) :
     (d.reconstruct s ℒ g).IsConsistent := by
