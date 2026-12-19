@@ -5,9 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Pseudodifferential.Manifold.ChartQuantization
 public import TauCeti.Analysis.Pseudodifferential.Manifold.Power.Remainder
-public import TauCeti.Analysis.Pseudodifferential.Manifold.Sobolev.ChartQuantization.Basic
+public import TauCeti.Analysis.Pseudodifferential.Manifold.Sobolev.ChartQuantization.Classical
 
 /-!
 # Negative powers that are chart quantizations modulo remainders are classical
@@ -35,9 +34,6 @@ for that operator.
 
 ## Main results
 
-* `TauCeti.chartSobolevQuantization_toChartSobolevSpace_eq_sum_chartQuantization`: on smooth
-  functions, the chart quantization of classical symbols on the Sobolev scale is the sum of their
-  chart quantizations.
 * `exists_mem_classicalPseudodifferentialOperators_negPow_of_eq_chartSobolevQuantization_sub`
   in the namespace `TauCeti.IsClassicalElliptic`: a negative power that is a chart quantization of
   classical symbols of order `-m σ` modulo remainders gaining every order from `L²` is classical of
@@ -65,22 +61,7 @@ variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpa
   {he : ∀ i, e i ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M}
   {φ : ∀ i, 𝓓(⟨(e i).target, (e i).open_target⟩, ℝ)}
   {hφ : ∀ x, ∑ i, (e i).cutoffPullback (he i) (φ i) 1 x = 1}
-
-/-- On smooth functions, the chart quantization `∑ᵢ θᵢ Op(cᵢ) ψᵢ` of classical symbols `cᵢ` on the
-Sobolev scale is the sum of the chart quantizations of the `cᵢ`. -/
-theorem chartSobolevQuantization_toChartSobolevSpace_eq_sum_chartQuantization
-    (hφ : ∀ x, ∑ i, (e i).cutoffPullback (he i) (φ i) 1 x = 1) {m : ℝ}
-    {θ ψ : ∀ i, 𝓓(⟨(e i).target, (e i).open_target⟩, ℝ)} (c : ι → ClassicalSymbol n ℂ ℂ m)
-    (hc : ∀ i, (c i).toSymbol.HasCompactSpatialSupport) (r : ℝ)
-    (u : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯) :
-    chartSobolevQuantization he φ θ ψ (fun i ↦ (c i).toSymbol) hc r (toChartSobolevSpace he φ r u) =
-      toChartSobolevSpace he φ (r - m)
-        ((∑ i, (e i).chartQuantization (he i) (θ i) (ψ i) (c i)) u) := by
-  rw [chartSobolevQuantization_toChartSobolevSpace he θ ψ hφ]
-  simp only [patchedSymbolQuantization_apply, LinearMap.sum_apply,
-    chartQuantization_eq_complexCutoffPullback]
-
-variable [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [CompactSpace M] [MeasurableSpace M]
+  [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [CompactSpace M] [MeasurableSpace M]
   [BorelSpace M] {μ : Measure M} [IsFiniteMeasure μ]
   {hμ : HasSmoothPositiveDensity (CoordinateSpace n) μ}
   {P : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯ →ₗ[ℂ]
