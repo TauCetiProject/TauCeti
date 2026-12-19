@@ -326,8 +326,8 @@ private noncomputable def rawReesSum (A σ : Type*) [CommRing A] :
 
 private lemma coeff_rawReesSum {A σ : Type*} [CommRing A] (f : (MvPolynomial σ A)[X]) (n : ℕ) :
     (rawReesSum A σ f).coeff n = idealOfVarsTruncPow A σ n (f.coeff n) := by
-  -- Evaluate Polynomial.lsum before restricting the codomain to the Rees algebra.
-  change (f.sum fun m c ↦ Polynomial.monomial m (idealOfVarsTruncPow A σ m c)).coeff n = _
+  rw [rawReesSum, Polynomial.lsum_apply]
+  simp only [LinearMap.comp_apply, LinearMap.restrictScalars_apply]
   rw [Polynomial.coeff_sum, Polynomial.sum_def]
   simp only [Polynomial.coeff_monomial, Finsupp.single_apply, Finset.sum_ite_eq]
   split_ifs with hn
