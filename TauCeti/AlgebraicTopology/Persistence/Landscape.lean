@@ -1,0 +1,215 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.AlgebraicTopology.Persistence.Bottleneck
+public import TauCeti.Analysis.SpecialFunctions.BarTent
+public import TauCeti.Data.List.GetD
+public import Mathlib.Data.Multiset.Sort
+
+/-!
+# Persistence landscapes
+
+A bar `(b, d)` of a finite barcode has the tent function (`TauCeti.barTent`)
+`barTent (b, d) t = max 0 (min (t - b) (d - t))`, a hat of height `(d - b) / 2` over `[b, d]`, and
+zero for `d ≤ b`. The `k`-th landscape function of a finite multiset `D` of real bars is
+`λ_k(D, t)`, the `k`-th largest of the tent values at `t` (counted from `k = 0`, with
+multiplicity), and `0` when `D` has at most `k` bars (`TauCeti.landscape`). The diagram of `D` is
+the persistence diagram whose multiplicity at a point `(b, d)` with `b < d` is the number of bars
+equal to `(b, d)` (`TauCeti.Diagram.ofMultiset`); bars with `d ≤ b` do not appear in it, and
+their tents vanish, so dropping them changes neither the diagram nor the landscape functions
+(`TauCeti.Diagram.ofMultiset_filter_lt`, `TauCeti.landscape_filter_lt`).
+
+Landscapes are stable for the bottleneck distance:
+`|λ_k(D, t) - λ_k(D', t)| ≤ d_B(D, D')` (`TauCeti.abs_landscape_sub_le`). A matching of cost at
+most `η` moves every bar whose tent at `t` exceeds `η` to a bar within `η`, whose tent value
+differs by at most `η`; counting the bars whose tent value is at least `r`
+(`TauCeti.le_landscape_iff`) then compares the `k`-th largest values. In `t`, every landscape
+function is `1`-Lipschitz and nonnegative, and it is at most `c ≥ 0` when every bar has length at
+most `2 c` (`TauCeti.landscape_lipschitz_bounded`).
+
+## Main definitions
+
+* `TauCeti.landscape D k t`: the `k`-th landscape function of the multiset of bars `D`.
+
+## Main results
+
+* `TauCeti.le_landscape_iff`: for `r > 0`, `r ≤ λ_k(D, t)` exactly when more than `k` bars have
+  tent value at least `r` at `t`.
+* `TauCeti.abs_landscape_sub_le`: stability of landscapes for the bottleneck distance.
+* `TauCeti.landscape_lipschitz_bounded`: landscapes are `1`-Lipschitz, nonnegative, and at most
+  `c ≥ 0` when every bar has length at most `2 c`.
+
+## References
+
+* T. K. Dey and Y. Wang, *Computational Topology for Data Analysis*, Cambridge University Press,
+  2022, Definition 13.1 (p. 391) and Theorem 13.1 (p. 393).
+* P. Bubenik, *Statistical topological data analysis using persistence landscapes*, J. Mach.
+  Learn. Res. **16** (2015), 77–102.
+-/
+
+public section
+
+noncomputable section
+
+open scoped ENNReal
+
+namespace TauCeti
+
+/-! ### Landscape functions -/
+
+/-- The `k`-th landscape function of a finite multiset of bars (from `k = 0`): the `k`-th
+largest tent value at `t`, counted with multiplicity, and `0` when there are at most `k` bars. -/
+def landscape (D : Multiset (ℝ × ℝ)) (k : ℕ) (t : ℝ) : ℝ :=
+  (Multiset.sort (D.map fun p => barTent p t)).reverse.getD k 0
+
+/-- Unfolding `TauCeti.landscape`. -/
+theorem landscape_def (D : Multiset (ℝ × ℝ)) (k : ℕ) (t : ℝ) :
+    landscape D k t = (Multiset.sort (D.map fun p => barTent p t)).reverse.getD k 0 :=
+  (rfl)
+
+/-- The `k`-th landscape function of a multiset of at most `k` bars vanishes. -/
+theorem landscape_eq_zero_of_card_le {D : Multiset (ℝ × ℝ)} {k : ℕ} (h : Multiset.card D ≤ k)
+    (t : ℝ) : landscape D k t = 0 := by
+  rw [landscape_def, List.getD_eq_default]
+  simpa using h
+
+/-- The landscape functions of the empty multiset of bars vanish. -/
+@[simp]
+theorem landscape_zero (k : ℕ) (t : ℝ) : landscape 0 k t = 0 :=
+  landscape_eq_zero_of_card_le (by simp) t
+
+/-- A landscape value is `0` or the tent value of one of the bars. -/
+theorem landscape_eq_zero_or_exists (D : Multiset (ℝ × ℝ)) (k : ℕ) (t : ℝ) :
+    landscape D k t = 0 ∨ ∃ p ∈ D, landscape D k t = barTent p t := by
+  rw [landscape_def, List.getD_eq_getElem?_getD]
+  rcases h : (Multiset.sort (D.map fun p => barTent p t)).reverse[k]? with _ | x
+  · exact Or.inl (by rw [h, Option.getD_none])
+  · obtain ⟨p, hp, rfl⟩ := Multiset.mem_map.1 <| (Multiset.mem_sort _).1 <|
+      List.mem_reverse.1 (List.mem_of_getElem? h)
+    exact Or.inr ⟨p, hp, by rw [h, Option.getD_some]⟩
+
+/-- Landscape functions are nonnegative. -/
+theorem landscape_nonneg (D : Multiset (ℝ × ℝ)) (k : ℕ) (t : ℝ) : 0 ≤ landscape D k t := by
+  rcases landscape_eq_zero_or_exists D k t with h | ⟨p, -, h⟩ <;> rw [h]
+  exact barTent_nonneg p t
+
+/-- For `r > 0`, the `k`-th landscape value at `t` is at least `r` exactly when more than `k`
+bars, counted with multiplicity, have tent value at least `r` at `t`. -/
+theorem le_landscape_iff {D : Multiset (ℝ × ℝ)} {k : ℕ} {t r : ℝ} (hr : 0 < r) :
+    r ≤ landscape D k t ↔ k < (D.filter fun p => r ≤ barTent p t).card := by
+  rw [landscape_def, List.le_getD_iff_lt_length_filter
+    (List.pairwise_reverse.2 (Multiset.pairwise_sort _ _)) hr.not_ge]
+  have hcard (s : Multiset ℝ) :
+      ((Multiset.sort s).filter (r ≤ ·)).length = (s.filter (r ≤ ·)).card := by
+    rw [← Multiset.coe_card, ← Multiset.filter_coe, Multiset.sort_eq]
+  simp only [List.filter_reverse, List.length_reverse, hcard, Multiset.filter_map,
+    Multiset.card_map, Function.comp_def]
+
+/-- For `δ ≥ 0`, if at every level `r > δ` the bars of `D` with tent value at least `r` at `t`
+are at most as many as the bars of `D'` with tent value at least `r - δ` at `s`, then
+`λ_k(D, t) ≤ λ_k(D', s) + δ`. -/
+theorem landscape_le_landscape_add {D D' : Multiset (ℝ × ℝ)} {k : ℕ} {s t δ : ℝ} (hδ : 0 ≤ δ)
+    (h : ∀ r, δ < r → (D.filter fun p => r ≤ barTent p t).card ≤
+      (D'.filter fun p => r - δ ≤ barTent p s).card) :
+    landscape D k t ≤ landscape D' k s + δ := by
+  rcases le_or_gt (landscape D k t) δ with ha | ha
+  · linarith [landscape_nonneg D' k s]
+  · have hk := (le_landscape_iff (hδ.trans_lt ha)).1 le_rfl
+    linarith [(le_landscape_iff (sub_pos.2 ha)).2 (hk.trans_le (h _ ha))]
+
+/-- Reversed or empty bars, with `q.2 ≤ q.1`, do not change the landscape functions: their tents
+vanish. -/
+@[simp]
+theorem landscape_filter_lt (D : Multiset (ℝ × ℝ)) (k : ℕ) (t : ℝ) :
+    landscape (D.filter fun q => q.1 < q.2) k t = landscape D k t := by
+  have h : ∀ r, 0 < r → ((D.filter fun q => q.1 < q.2).filter fun p => r ≤ barTent p t) =
+      D.filter fun p => r ≤ barTent p t := fun r hr => by
+    rw [Multiset.filter_filter]
+    exact Multiset.filter_congr fun p _ => and_iff_left_of_imp fun hp =>
+      fst_lt_snd_of_barTent_pos (hr.trans_le hp)
+  apply le_antisymm <;> simpa using landscape_le_landscape_add le_rfl fun r hr => by
+    rw [sub_zero, h r hr]
+
+/-- **Landscapes are `1`-Lipschitz and bounded**: `t ↦ λ_k(D, t)` is `1`-Lipschitz and
+nonnegative, and it is at most `c ≥ 0` when every bar has length at most `2 c`. -/
+theorem landscape_lipschitz_bounded (D : Multiset (ℝ × ℝ)) (k : ℕ) (s t : ℝ) {c : ℝ}
+    (hc : 0 ≤ c) (hD : ∀ p ∈ D, p.2 - p.1 ≤ 2 * c) :
+    |landscape D k t - landscape D k s| ≤ |t - s| ∧ 0 ≤ landscape D k t ∧
+      landscape D k t ≤ c := by
+  have hlip : ∀ s t, landscape D k t ≤ landscape D k s + |t - s| := fun s t ↦
+    landscape_le_landscape_add (abs_nonneg _) fun r _ ↦ Multiset.card_le_card <|
+      Multiset.monotone_filter_right D fun p hp ↦ by
+        linarith [barTent_le_barTent_add_abs_sub p s t]
+  refine ⟨abs_sub_le_iff.2 ⟨by linarith [hlip s t], by linarith [hlip t s, abs_sub_comm t s]⟩,
+    landscape_nonneg D k t, ?_⟩
+  rcases landscape_eq_zero_or_exists D k t with h | ⟨p, hp, h⟩ <;> rw [h]
+  exacts [hc, barTent_le hc (hD p hp) t]
+
+/-! ### Stability -/
+
+/-- A matching of cost at most `η ≥ 0` between the diagrams of `D` and `D'` does not decrease,
+up to `η`, the number of bars above each level `r > η`: the bars of `D` with tent value at least
+`r` at `t` are at most as many as the bars of `D'` with tent value at least `r - η` at `t`. -/
+theorem card_filter_barTent_le_card_filter_of_cost_le {D D' : Multiset (ℝ × ℝ)}
+    (M : Matching (Diagram.ofMultiset D) (Diagram.ofMultiset D')) {η r t : ℝ} (hη : 0 ≤ η)
+    (hM : M.cost ≤ ENNReal.ofReal η) (hr : η < r) :
+    (D.filter fun p => r ≤ barTent p t).card ≤ (D'.filter fun p => r - η ≤ barTent p t).card := by
+  have hP : ∀ (B : Multiset (ℝ × ℝ)) (ρ : ℝ), 0 < ρ →
+      ∀ q ∈ B.filter (fun p ↦ ρ ≤ barTent p t), q.1 < q.2 := fun _ _ hρ _ hq ↦
+    fst_lt_snd_of_barTent_pos (hρ.trans_le (Multiset.mem_filter.1 hq).2)
+  set S := {x : (Diagram.ofMultiset D).Pt | ∃ q ∈ D.filter fun p => r ≤ barTent p t,
+    x.point.val = ((q.1 : EReal), (q.2 : EReal))}
+  set S' := {y : (Diagram.ofMultiset D').Pt | ∃ q ∈ D'.filter fun p => r - η ≤ barTent p t,
+    y.point.val = ((q.1 : EReal), (q.2 : EReal))}
+  have hmaps : Set.MapsTo (fun x ↦ M x) S (Option.some '' S') := by
+    rintro x ⟨q, hq, hxq⟩
+    have hqr := (Multiset.mem_filter.1 hq).2
+    rcases hMx : M x with _ | y
+    · -- An unmatched point is within `η` of the diagonal, but its tent value exceeds `η`.
+      have h := (Matching.diagDist_le_cost_left hMx).trans hM
+      rw [diagDist_eq_ofReal (congrArg Prod.fst hxq) (congrArg Prod.snd hxq),
+        ENNReal.ofReal_le_ofReal_iff hη] at h
+      linarith [barTent_le_half_sub (hP D r (hη.trans_lt hr) q hq).le t]
+    · obtain ⟨q', hq'D, hyq'⟩ := Diagram.exists_mem_of_ofMultiset_pt y
+      have h := (Matching.pointDist_le_cost hMx).trans hM
+      rw [pointDist_eq_ofReal hxq hyq', ENNReal.ofReal_le_ofReal_iff hη] at h
+      exact ⟨y, ⟨q', Multiset.mem_filter.2 ⟨hq'D, by linarith [barTent_le_barTent_add_max q q' t]⟩,
+        hyq'⟩, hMx.symm⟩
+  rw [← ENat.natCast_le_natCast,
+    ← Diagram.encard_setOf_exists_mem_filter_point_eq D _ (hP D r (hη.trans_lt hr)),
+    ← Diagram.encard_setOf_exists_mem_filter_point_eq D' _ (hP D' _ (sub_pos.2 hr))]
+  calc S.encard ≤ (Option.some '' S').encard :=
+        Set.encard_le_encard_of_injOn hmaps fun x hx x' _ h ↦ by
+          obtain ⟨y, -, hy⟩ := hmaps hx
+          exact M.inj (Option.mem_def.2 hy.symm) (Option.mem_def.2 (h ▸ hy.symm))
+    _ = S'.encard := (Option.some_injective _).encard_image _
+
+/-- A matching of cost at most `η ≥ 0` between the diagrams of `D` and `D'` gives
+`λ_k(D, t) ≤ λ_k(D', t) + η`. -/
+theorem landscape_le_landscape_add_of_cost_le {D D' : Multiset (ℝ × ℝ)}
+    (M : Matching (Diagram.ofMultiset D) (Diagram.ofMultiset D')) {η : ℝ} (hη : 0 ≤ η)
+    (hM : M.cost ≤ ENNReal.ofReal η) (k : ℕ) (t : ℝ) :
+    landscape D k t ≤ landscape D' k t + η :=
+  landscape_le_landscape_add hη fun _ hr ↦ card_filter_barTent_le_card_filter_of_cost_le M hη hM hr
+
+/-- **Stability of persistence landscapes**: the landscape functions of two finite multisets of
+bars differ by at most the bottleneck distance of their diagrams. -/
+theorem abs_landscape_sub_le (D D' : Multiset (ℝ × ℝ)) (k : ℕ) (t : ℝ) :
+    ENNReal.ofReal |landscape D k t - landscape D' k t| ≤
+      bottleneckDist (Diagram.ofMultiset D) (Diagram.ofMultiset D') := by
+  by_contra! h
+  obtain ⟨M, hM⟩ := bottleneckDist_lt_iff.1 h
+  have hfin : M.cost ≠ ⊤ := ne_top_of_lt hM
+  have hM' : M.cost ≤ ENNReal.ofReal M.cost.toReal := (ENNReal.ofReal_toReal hfin).ge
+  have h₁ := landscape_le_landscape_add_of_cost_le M ENNReal.toReal_nonneg hM' k t
+  have h₂ := landscape_le_landscape_add_of_cost_le M.symm ENNReal.toReal_nonneg
+    (by rwa [Matching.cost_symm]) k t
+  have habs : |landscape D k t - landscape D' k t| ≤ M.cost.toReal :=
+    abs_sub_le_iff.2 ⟨by linarith, by linarith⟩
+  exact hM.not_ge ((ENNReal.ofReal_le_ofReal habs).trans_eq (ENNReal.ofReal_toReal hfin))
+
+end TauCeti
