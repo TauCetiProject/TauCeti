@@ -396,6 +396,7 @@ theorem eventually_forall_norm_floerConformalJetCoeff_preglueEnd_comp_sub_le
   have hEu := norm_floerConformalJetCoeff_comp_sub_le_of_end ω hH hHs' (hT₀.trans hsT)
     (hJeq (s, t) hsT) (hK (s, t) hsT).1 (hK (s, t) hsT).2 (hud (s, t) hsT)
   rw [hUF (s, t) hsT, norm_zero, mul_zero, norm_sub_rev] at hEu
+  rw [endModelRotation_eq] at hEw hEu
   dsimp only at hEw hEu
   -- The coefficient field of the end datum along `w_R` is that of the pre-glued cylinder at
   -- `(s - R, t)`, which is `ε₁`-close to the glued coefficient field.
@@ -410,52 +411,26 @@ theorem eventually_forall_norm_floerConformalJetCoeff_preglueEnd_comp_sub_le
       (positiveEndHamiltonian H q) _ R s t
   have hcl' := hRcl (s - R, t)
   rw [← hFW, uncurry_apply_pair] at hcl'
-  have hFw : ω.floerJetCoeff (fun p y ↦ (Jq p.2 y).toLinearMap.toContinuousLinearMap)
-      (fun _ _ ↦ 0) (fun p ↦ positiveEndHamiltonian H q p.2)
-      (preglueEnd q x u v R ∘ positiveEndChart q) (s, t) =
-      firstOrderJetCoeff (Jq t (preglueEnd q x u v R
-        (positiveEndChart q (s, t)))).toLinearMap.toContinuousLinearMap
-        (ω.floerLinearizationCoeff (fun p y ↦ (Jq p.2 y).toLinearMap.toContinuousLinearMap)
-          (fun _ _ ↦ 0) (fun p ↦ positiveEndHamiltonian H q p.2)
-          (preglueEnd q x u v R ∘ positiveEndChart q) (s, t)) :=
-    ω.floerJetCoeff_def _ _ _ _ _
+  have hτ := fst_endUnitTangent_sq_add_snd_sq q (s, t)
   refine ⟨fun hsR ↦ ?_, fun hsR ↦ ?_⟩
   · -- Below the height `R` the glued coefficient field is that along `U`, which is close to the
     -- bounded stationary model.
     rw [gluedCoeff_of_neg _ _ _ (by linarith : s - R < 0), curry_apply, sub_add_cancel] at hcl'
-    have hF' : ‖ω.floerJetCoeff (fun p y ↦ (Jq p.2 y).toLinearMap.toContinuousLinearMap)
-        (fun _ _ ↦ 0) (fun p ↦ positiveEndHamiltonian H q p.2) (u ∘ positiveEndChart q)
-        (s, t)‖ ≤ BF :=
-      (hs₀ s hss₀ t ht).trans (by linarith [le_abs_self BU, abs_nonneg Bv])
-    have hFu : ω.floerJetCoeff (fun p y ↦ (Jq p.2 y).toLinearMap.toContinuousLinearMap)
-        (fun _ _ ↦ 0) (fun p ↦ positiveEndHamiltonian H q p.2) (u ∘ positiveEndChart q) (s, t) =
-        firstOrderJetCoeff (Jq t (u (positiveEndChart q (s, t)))).toLinearMap.toContinuousLinearMap
-          (ω.floerLinearizationCoeff (fun p y ↦ (Jq p.2 y).toLinearMap.toContinuousLinearMap)
-            (fun _ _ ↦ 0) (fun p ↦ positiveEndHamiltonian H q p.2) (u ∘ positiveEndChart q)
-            (s, t)) :=
-      ω.floerJetCoeff_def _ _ _ _ _
-    have h := norm_sub_le_of_comp_firstOrderJetCoeff hFw hFu
-      (norm_endModelRotation_comp_sub_comp_le q
-        (fun t' ↦ Jq t' (preglueEnd q x u v R (positiveEndChart q (s, t'))))
-        (fun t' ↦ Jq t' (u (positiveEndChart q (s, t')))) (s, t) _ _) hEw hEu hcl' hε₁1 hF'
+    have h := ω.norm_sub_le_of_rotation_comp_floerJetCoeff
+      (w := preglueEnd q x u v R ∘ positiveEndChart q) (w' := u ∘ positiveEndChart q)
+      (ζ := (s, t)) (ζ' := (s, t)) rfl hτ hEw hEu hcl' hε₁1 (B := BF)
+      ((hs₀ s hss₀ t ht).trans (by linarith [le_abs_self BU, abs_nonneg Bv]))
     linarith
   · -- Beyond the height `R` it is the translate of the coefficient field along `v`.
     rw [gluedCoeff_of_nonneg _ _ _ (by linarith : 0 ≤ s - R), curry_apply,
       show s - R - R = s - 2 * R by ring] at hcl'
-    rw [endModelRotation_eq_of_snd_eq q _ (show (s - 2 * R, t).2 = (s, t).2 from rfl)]
-    have hF' := (hvB (s - 2 * R, t) (by dsimp only; linarith)).trans
-      (by linarith [le_abs_self Bv, abs_nonneg BU] : Bv ≤ BF)
-    have hFv : ω.floerJetCoeff (fun p y ↦ (Jq p.2 y).toLinearMap.toContinuousLinearMap)
-        (fun _ _ ↦ 0) (fun p ↦ positiveEndHamiltonian H q p.2) v (s - 2 * R, t) =
-        firstOrderJetCoeff (Jq t (v (s - 2 * R, t))).toLinearMap.toContinuousLinearMap
-          (ω.floerLinearizationCoeff (fun p y ↦ (Jq p.2 y).toLinearMap.toContinuousLinearMap)
-            (fun _ _ ↦ 0) (fun p ↦ positiveEndHamiltonian H q p.2) v (s - 2 * R, t)) :=
-      ω.floerJetCoeff_def _ _ _ _ _
-    have h := norm_sub_le_of_comp_firstOrderJetCoeff hFw hFv
-      (norm_endModelRotation_comp_sub_comp_le q
-        (fun t' ↦ Jq t' (preglueEnd q x u v R (positiveEndChart q (s, t'))))
-        (fun t' ↦ Jq t' (v (s - 2 * R, t'))) (s, t) _ _) hEw (by rw [sub_self, norm_zero]) hcl'
-      hε₁1 hF'
+    rw [endModelRotation_eq_of_snd_eq q _ (show (s - 2 * R, t).2 = (s, t).2 from rfl),
+      endModelRotation_eq]
+    have h := ω.norm_sub_le_of_rotation_comp_floerJetCoeff
+      (w := preglueEnd q x u v R ∘ positiveEndChart q) (w' := v)
+      (ζ := (s, t)) (ζ' := (s - 2 * R, t)) rfl hτ hEw (by rw [sub_self, norm_zero]) hcl' hε₁1
+      (B := BF) ((hvB (s - 2 * R, t) (by dsimp only; linarith)).trans
+        (by linarith [le_abs_self Bv, abs_nonneg BU]))
     linarith
 
 /-- **The rotated cylinder field is essentially bounded.** Let `v` be a `C¹` map of the cylinder,

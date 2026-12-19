@@ -150,10 +150,8 @@ theorem inv_scale_smul_fderiv_movingEndBandChart_chart {ι : Type*} [Finite ι] 
       Complex.equivRealProdCLM
         (a i * Complex.equivRealProdCLM.symm (fderiv ℝ (positiveEndChart zero) ζ (1, 0))) := by
     rw [movingEndBandChart_chart, movingEndChart_some,
-      ← realChart_add_mul_comp_positiveEndChart_zero,
-      fderiv_realChart_add_mul_comp_positiveEndChart,
-      ContinuousLinearMap.comp_apply,
-      TauCeti.Complex.fderiv_realChart_apply ((hasDerivAt_const_mul (a i)).const_add (c i))]
+      ← realChart_add_mul_comp_positiveEndChart_zero]
+    exact fderiv_realChart_add_mul_comp_positiveEndChart_one_zero zero (c i) (a i) ζ
   rw [hs, hd, movingEndsInputUnitTangent_def, endUnitTangent_def]
   simp only [smul_apply, map_smul, mul_smul_comm, smul_smul, mul_inv]
 
@@ -272,7 +270,7 @@ private theorem floerOperator_comp_movingEndChart_some_eq_zero (ω : SymplecticF
     positiveEndHamiltonian_of_endSign_eq_one _ endSign_zero
   have hHd (t : ℝ) : Differentiable ℝ (H t) :=
     (hHs.differentiable two_ne_zero).comp ((differentiable_const t).prodMk differentiable_id)
-  rw [movingEndChart_some_apply_eq] at hJeq hu hF
+  rw [movingEndChart_some, ← realChart_add_mul_positiveEndChart_zero] at hJeq hu hF
   have h := ω.floerOperator_comp_realChart_add_mul_comp_positiveEndChart_eq_zero (ha i)
     (H := fun _ ↦ H) hKH hH hHd hζ hJeq hu hF
   rwa [hHe, realChart_add_mul_comp_positiveEndChart_zero, ← movingEndChart_some] at h
@@ -393,10 +391,17 @@ private theorem eventually_forall_norm_floerConformalJetCoeff_preglueAffineEnd_c
   -- The pre-gluing error read in the moved end chart is exponentially small beyond `T₀`.
   obtain ⟨C', hC'⟩ := ω.exists_eventually_norm_floerOperator_preglueAffineEnd_comp_le_of_floer
     (q := zero) (ha i) (H := fun _ ↦ H) (J := J) (Jq := Ji) hKH hH hHs
-    (fun ζ hζ ↦ by rw [← movingEndChart_some_apply_eq]; exact hJeq ζ hζ) hJi.continuous
-    (fun ζ hζ ↦ by rw [← movingEndChart_some_apply_eq]; exact hud ζ hζ.le)
-    (fun ζ hζ ↦ by rw [← movingEndChart_some_apply_eq]; exact hF ζ hζ.le)
-    (by rw [hHe]; exact hx) hxp hκ (by simpa only [movingEndChart_some_apply_eq] using hux)
+    (fun ζ hζ ↦ by
+      rw [realChart_add_mul_positiveEndChart_zero, ← movingEndChart_some c a i]
+      exact hJeq ζ hζ) hJi.continuous
+    (fun ζ hζ ↦ by
+      rw [realChart_add_mul_positiveEndChart_zero, ← movingEndChart_some c a i]
+      exact hud ζ hζ.le)
+    (fun ζ hζ ↦ by
+      rw [realChart_add_mul_positiveEndChart_zero, ← movingEndChart_some c a i]
+      exact hF ζ hζ.le)
+    (by rw [hHe]; exact hx) hxp hκ
+    (by simpa only [movingEndChart_some, realChart_add_mul_positiveEndChart_zero] using hux)
     (by rw [hHe, realChart_add_mul_comp_positiveEndChart_zero, ← movingEndChart_some]; exact hdux)
     (.of_forall fun s t _ ↦ hv.differentiable one_ne_zero _) hvx (by rw [hHe]; exact hdvx) hvp
     (fun z _ ↦ by rw [hHe]; exact hvF z)
@@ -607,7 +612,8 @@ private theorem norm_floerConformalJetCoeff_preglueAffineEnd_le_of_movingEndChar
     exact div_ne_zero (sub_ne_zero.2 hzc) (ha i)
   set ζ := endBandCoord zero z' with hζdef
   have hζz : movingEndChart c a (some i) ζ = z := by
-    rw [movingEndChart_some_apply_eq, positiveEndChart_endBandCoord zero hz',
+    rw [movingEndChart_some, ← realChart_add_mul_positiveEndChart_zero,
+      positiveEndChart_endBandCoord zero hz',
       TauCeti.Complex.realChart_add_mul_realChart_sub_div (ha i)]
   have hζ1 : ζ.1 = movingEndCoord c a (some i) z := by
     rw [hζdef, endBandCoord_apply, movingEndCoord_some_eq_fst_positiveEndCoord]
@@ -785,7 +791,7 @@ private theorem floerConformalJetCoeff_preglueAffineEnd_comp_eq_of_add_one_lt
   -- The structures along `w_R` there are those along the translate of `v`.
   have hwv : preglueAffineEnd (c i) (a i) zero x u v R (movingEndChart c a (some i) ζ) =
       v (ζ.1 - 2 * R, ζ.2) := by
-    rw [movingEndChart_some_apply_eq]
+    rw [movingEndChart_some, ← realChart_add_mul_positiveEndChart_zero]
     exact preglueAffineEnd_realChart_add_mul_positiveEndChart_of_add_one_le (ha i) hxp hvp
       (by linarith) hζN.le ζ.2
   rw [hwv, movingEndsInputUnitTangent_eq_of_snd_eq (a i)
