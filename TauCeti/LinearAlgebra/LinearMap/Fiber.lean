@@ -26,14 +26,14 @@ public section
 
 namespace LinearMap
 
-variable {R M N : Type*} [Semiring R] [AddCommGroup M] [AddCommMonoid N]
-  [Module R M] [Module R N]
+variable {R S M N : Type*} [Semiring R] [Semiring S] [AddCommGroup M] [AddCommMonoid N]
+  [Module R M] [Module S N] {σ : R →+* S}
 
 /-- A target in the range of a linear map has a unique preimage exactly when the kernel is
 trivial. The range hypothesis supplies existence; no surjectivity assumption is required.
 Only the domain needs additive inverses. -/
-theorem existsUnique_preimage_iff_ker_eq_bot (f : M →ₗ[R] N) {y : N}
-    (hy : y ∈ LinearMap.range f) : (∃! x, f x = y) ↔ LinearMap.ker f = ⊥ := by
+theorem existsUnique_preimage_iff_ker_eq_bot (f : M →ₛₗ[σ] N) {y : N}
+    (hy : y ∈ Set.range f) : (∃! x, f x = y) ↔ LinearMap.ker f = ⊥ := by
   refine (f.toAddMonoidHom.existsUnique_preimage_iff_ker_eq_bot hy).trans ?_
   constructor
   · intro hker

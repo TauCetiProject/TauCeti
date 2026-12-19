@@ -141,9 +141,7 @@ theorem existsUnique_preimage_iff_ker_eq_bot
       ⟨fun x z ↦ Subtype.ext (h.unique x.property z.property)⟩
     have hKer : Subsingleton f.ker :=
       (f.subtypeFiberEquivKer ha).subsingleton_congr.mp hFiber
-    apply bot_unique
-    intro z hz
-    exact congrArg Subtype.val (@Subsingleton.elim f.ker hKer ⟨z, hz⟩ 1)
+    exact @Subgroup.eq_bot_of_subsingleton _ _ f.ker hKer
   · intro hker
     exact (f.ker_eq_bot_iff.mp hker).existsUnique_iff_exists.mpr ⟨a, ha⟩
 
