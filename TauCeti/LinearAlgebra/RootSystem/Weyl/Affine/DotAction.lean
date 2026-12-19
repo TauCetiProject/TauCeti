@@ -96,7 +96,7 @@ side with `AffineEquiv.dotAction_apply` first. -/
 theorem affineDotAction_weightHom_toAffineEquiv (w : P.weylGroup) (x : M) :
     AffineEquiv.dotAction (weylVector P b) (Equiv.weightHom P w).toAffineEquiv x =
       dotAction P b w x := by
-  rw [AffineEquiv.dotAction_apply, dotAction_def]
-  rfl
+  rw [AffineEquiv.dotAction_apply, dotAction_def, LinearEquiv.coe_toAffineEquiv,
+    Equiv.weightHom_apply_eq_smul, Subgroup.smul_def]
 
 end TauCeti
