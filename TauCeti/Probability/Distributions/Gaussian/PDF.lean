@@ -41,6 +41,19 @@ theorem pdf_eq_gaussianPDF_of_hasLaw_gaussianReal {m : ℝ} {v : ℝ≥0}
     (hX : HasLaw X (gaussianReal m v) P) : pdf X P =ᵐ[volume] gaussianPDF m v := by
   rw [pdf_def, hX.map_eq]
   exact rnDeriv_gaussianReal m v
+
+/-- For two nondegenerate Gaussian laws on the real line, the Radon–Nikodym derivative
+is the quotient of their Gaussian densities, almost everywhere under the denominator law. -/
+theorem rnDeriv_gaussianReal_eq_div_gaussianPDF (a b : ℝ) {u v : ℝ≥0}
+    (hu : u ≠ 0) (hv : v ≠ 0) :
+    (gaussianReal a u).rnDeriv (gaussianReal b v) =ᵐ[gaussianReal b v]
+      fun x ↦ gaussianPDF a u x / gaussianPDF b v x := by
+  have ha := gaussianReal_absolutelyContinuous a hu
+  have hb := gaussianReal_absolutelyContinuous b hv
+  filter_upwards [Measure.rnDeriv_eq_div ha hb, hb.ae_le (rnDeriv_gaussianReal a u),
+    hb.ae_le (rnDeriv_gaussianReal b v)] with x he hax hbx
+  exact he.trans (congrArg₂ (· / ·) hax hbx)
+
 /-- The logarithm of the Gaussian density is
 `log (gaussianPDFReal m w y) = -log (2πw) / 2 - (y - m)² / (2w)`. At `w = 0` both sides are `0`,
 since `Real.log 0 = 0` and division by `0` gives `0`. -/

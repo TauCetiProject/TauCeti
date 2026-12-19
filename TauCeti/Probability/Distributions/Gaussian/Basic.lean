@@ -85,6 +85,13 @@ namespace TauCeti.Probability
 open Filter ProbabilityTheory Real
 open scoped Topology NNReal
 
+open MeasureTheory in
+/-- A nondegenerate Gaussian law is absolutely continuous with respect to any other
+nondegenerate Gaussian law on the real line. -/
+theorem gaussianReal_absolutelyContinuous_gaussianReal (a b : ℝ) {u v : ℝ≥0}
+    (hu : u ≠ 0) (hv : v ≠ 0) : gaussianReal a u ≪ gaussianReal b v :=
+  (gaussianReal_absolutelyContinuous a hu).trans (gaussianReal_absolutelyContinuous' b hv)
+
 /-- The probability-density form of the standard Gaussian weight:
 `gaussianPDFReal 0 1 x = (√(2π))⁻¹ · e^{-x²/2}`. -/
 theorem gaussianPDFReal_zero_one (x : ℝ) :

@@ -283,6 +283,22 @@ theorem integral_mul_isWeight_sq [SigmaFinite p] [p.HaveLebesgueDecomposition q]
   congr 1 with x
   ring
 
+/-- The proposal variance of one weighted draw is its target-side second moment
+minus the square of the target integral. -/
+theorem variance_mul_isWeight [SigmaFinite p] [IsProbabilityMeasure q]
+    (hf : AEStronglyMeasurable f p) (hfq : p.withDensity (‖f ·‖ₑ) ≪ q)
+    (hfw : MemLp (fun x ↦ f x * isWeight p q x) 2 q) :
+    Var[fun x ↦ f x * isWeight p q x; q] =
+      (∫ x, f x ^ 2 * isWeight p q x ∂p) - (∫ x, f x ∂p) ^ 2 := by
+  have hint : Integrable f p :=
+    (integrable_mul_isWeight_iff hf hfq).1 (hfw.integrable one_le_two)
+  calc
+    _ = (∫ x, (f x * isWeight p q x) ^ 2 ∂q) - (∫ x, f x * isWeight p q x ∂q) ^ 2 :=
+      variance_eq_sub hfw
+    _ = _ := by
+      rw [integral_mul_isWeight_sq hf hfq hfw,
+        integral_mul_isWeight_of_withDensity_absolutelyContinuous hint hfq]
+
 /-- **The variance of importance sampling.** Under the support condition, for `f w ∈ L²(q)` and
 pairwise independent samples of law `q`, the importance sampling estimate from `n` samples has
 variance `(∫ f² w dp - (∫ f dp)²) / n`. For `n = 0` both sides are `0`. -/
@@ -292,12 +308,8 @@ theorem variance_isEstimator [SigmaFinite p] [IsProbabilityMeasure q] {P : Measu
     (hfw : MemLp (fun x ↦ f x * isWeight p q x) 2 q) (n : ℕ) :
     Var[isEstimator p q f X n; P] = (∫ x, f x ^ 2 * isWeight p q x ∂p - (∫ x, f x ∂p) ^ 2) / n := by
   set g : α → ℝ := fun x ↦ f x * isWeight p q x
-  have hint : Integrable f p :=
-    (integrable_mul_isWeight_iff hf hfq).1 (hfw.integrable one_le_two)
-  have hvar_g : Var[g; q] = ∫ x, f x ^ 2 * isWeight p q x ∂p - (∫ x, f x ∂p) ^ 2 := by
-    rw [variance_eq_sub hfw, ← integral_mul_isWeight_sq hf hfq hfw,
-      ← integral_mul_isWeight_of_withDensity_absolutelyContinuous hint hfq]
-    simp only [g, Pi.pow_apply]
+  have hvar_g : Var[g; q] = (∫ x, f x ^ 2 * isWeight p q x ∂p) - (∫ x, f x ∂p) ^ 2 :=
+    variance_mul_isWeight hf hfq hfw
   have hgm (i : ℕ) : AEMeasurable g (P.map (X i)) := by
     rw [(hX i).map_eq]
     exact hfw.aemeasurable
@@ -366,10 +378,8 @@ theorem variance_mul_isWeight_le_of_le [IsProbabilityMeasure p] [IsProbabilityMe
     ring
   have hsecond : (∫ x, f x ^ 2 * isWeight p q x ∂p) ≤ c * (∫ x, f x ^ 2 ∂p) := by
     simpa only [integral_const_mul] using integral_mono_ae hsq hbound hsq_le
-  rw [variance_eq_sub hfw, variance_eq_sub hf]
-  simp only [Pi.pow_apply]
-  rw [integral_mul_isWeight_sq hf.aestronglyMeasurable hsupport hfw,
-    integral_mul_isWeight_of_withDensity_absolutelyContinuous (hf.integrable one_le_two) hsupport]
+  have htarget : Var[f; p] = (∫ x, f x ^ 2 ∂p) - (∫ x, f x ∂p) ^ 2 := variance_eq_sub hf
+  rw [variance_mul_isWeight hf.aestronglyMeasurable hsupport hfw, htarget]
   linarith only [hsecond]
 
 
