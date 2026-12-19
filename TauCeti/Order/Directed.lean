@@ -25,12 +25,13 @@ it does not directly cover an arbitrary directed family — a chain is directed 
 and a directed family is what a descending filtration supplies.
 
 A downward-directed family of sets need not attain its intersection, but it does as soon as one
-member is finite: a member with the fewest elements lies inside every other member.
+member is finite. In fact, one member need only have finitely many points outside the intersection.
 
 ## Main results
 
 * `Directed.exists_eq_iInf`: a nonempty downward-directed family in a partial order with
   `WellFoundedLT` and an `OrderInfSet` structure attains its infimum.
+* `Directed.exists_eq_iInter_of_finite_sdiff`: finite excess over the intersection suffices.
 * `Directed.exists_eq_iInter_of_finite`: a downward-directed family of sets with a finite member
   has a member equal to its intersection.
 -/
@@ -52,23 +53,35 @@ theorem Directed.exists_eq_iInf {α : Type*} [PartialOrder α] [OrderInfSet α] 
   -- By directedness, a minimal member of the range is its least element, hence its infimum.
   exact ⟨i, (hf.directedOn_range.minimal_iff_isLeast.mp hmin).isGLB.iInf_eq.symm⟩
 
+/-- A downward-directed family attains its intersection if a member has only finitely
+many points outside the intersection. The common part can be infinite. -/
+theorem Directed.exists_eq_iInter_of_finite_sdiff {ι : Sort*} {α : Type*} {S : ι → Set α}
+    (hS : Directed (· ⊇ ·) S) {i₀ : ι} (h₀ : (S i₀ \ ⋂ j, S j).Finite) :
+    ∃ i, S i = ⋂ j, S j := by
+  let T := fun i ↦ S i \ ⋂ j, S j
+  have hT : Directed (· ⊇ ·) T := fun i j ↦ by
+    obtain ⟨k, hi, hj⟩ := hS i j
+    exact ⟨k, fun _ h ↦ ⟨hi h.1, h.2⟩, fun _ h ↦ ⟨hj h.1, h.2⟩⟩
+  have : Nonempty ι := ⟨i₀⟩
+  have hdir : Directed (· ≥ ·) fun j ↦ (T j).encard := fun j k ↦
+    (hT j k).imp fun _ h ↦ ⟨Set.encard_le_encard h.1, Set.encard_le_encard h.2⟩
+  obtain ⟨i, hi⟩ := hdir.exists_eq_iInf
+  have hle : ∀ j, (T i).encard ≤ (T j).encard := fun j ↦ hi.trans_le (iInf_le _ j)
+  have hfin : (T i).Finite := Set.encard_lt_top_iff.1 ((hle i₀).trans_lt h₀.encard_lt_top)
+  refine ⟨i, Set.Subset.antisymm (fun x hx ↦ ?_) (Set.iInter_subset _ i)⟩
+  by_contra hn
+  have hxi : x ∈ T i := ⟨hx, hn⟩
+  apply hn
+  refine Set.mem_iInter.mpr fun j ↦ ?_
+  obtain ⟨k, hik, hjk⟩ := hT i j
+  rw [← (hfin.subset hik).eq_of_subset_of_encard_le hik (hle k)] at hxi
+  exact (hjk hxi).1
+
 /-- **A downward-directed family of sets with a finite member attains its intersection**: some
 member equals the intersection of all members.
 
-The finite member is needed: the sets `Set.Ici n` of natural numbers form a downward-directed
-family with empty intersection and no empty member. -/
+Without a finiteness condition the conclusion can fail. The sets `Set.Ici n` of natural numbers
+form a downward-directed family with empty intersection and no empty member. -/
 theorem Directed.exists_eq_iInter_of_finite {ι α : Type*} {S : ι → Set α}
-    (hS : Directed (· ⊇ ·) S) {i₀ : ι} (h₀ : (S i₀).Finite) : ∃ i, S i = ⋂ j, S j := by
-  -- A member with the fewest elements is finite, and directedness puts a member inside both it
-  -- and any other member; having no fewer elements, that member equals it, so it lies inside
-  -- every member.
-  have : Nonempty ι := ⟨i₀⟩
-  have hdir : Directed (· ≥ ·) fun j ↦ (S j).encard := fun j k ↦
-    (hS j k).imp fun _ h ↦ ⟨Set.encard_le_encard h.1, Set.encard_le_encard h.2⟩
-  obtain ⟨i, hi⟩ := hdir.exists_eq_iInf
-  have hle : ∀ j, (S i).encard ≤ (S j).encard := fun j ↦ hi.trans_le (iInf_le _ j)
-  have hfin : (S i).Finite := Set.encard_lt_top_iff.1 ((hle i₀).trans_lt h₀.encard_lt_top)
-  refine ⟨i, Set.Subset.antisymm (Set.subset_iInter fun j ↦ ?_) (Set.iInter_subset _ i)⟩
-  obtain ⟨k, hik, hjk⟩ := hS i j
-  rw [← (hfin.subset hik).eq_of_subset_of_encard_le hik (hle k)]
-  exact hjk
+    (hS : Directed (· ⊇ ·) S) {i₀ : ι} (h₀ : (S i₀).Finite) : ∃ i, S i = ⋂ j, S j :=
+  hS.exists_eq_iInter_of_finite_sdiff (h₀.subset Set.sdiff_subset)
