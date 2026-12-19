@@ -56,7 +56,9 @@ centres are computed from the coordinates of `α` and one integer `b`.
 
 ## Main results
 
-* `TauCeti.PadicEmbeddingDatum.norm_aeval_lt_sq`: the Hensel check is `‖f(a)‖ < ‖f′(a)‖²`.
+* `TauCeti.PadicEmbeddingDatum.norm_aeval_lt_sq_iff`: an integer `a` passes the Hensel check
+  exactly when `‖f(a)‖ < ‖f′(a)‖²`; `TauCeti.PadicEmbeddingDatum.norm_aeval_lt_sq` applies it to
+  the point of a datum.
 * `TauCeti.PadicEmbeddingDatum.eq_embedding_iff`: an embedding `σ : K →+* ℚ_[p]` is `σ_a` exactly
   when `‖σ θ - a‖ < ‖f′(a)‖`.
 * `TauCeti.PadicEmbeddingDatum.exists_embedding_eq`: every embedding `K →+* ℚ_[p]` is pinned by a
@@ -115,9 +117,18 @@ variable {pb : PowerBasis ℚ K} {p : ℕ} [hp : Fact p.Prime] (c c' : PadicEmbe
 
 /-! ### Integer checks and `p`-adic norms -/
 
-private theorem norm_intCast_lt_sq_iff {m n : ℤ} :
-    ‖(m : ℤ_[p])‖ < ‖(n : ℤ_[p])‖ ^ 2 ↔
-      n ≠ 0 ∧ (m = 0 ∨ 2 * padicValInt p n < padicValInt p m) := by
+/-- **The Hensel check.** An integer `a` satisfies the hypothesis `‖f(a)‖ < ‖f′(a)‖²` of Hensel's
+lemma in `ℤ_[p]` exactly when `f′(a) ≠ 0` and either `f(a) = 0` or
+`2 · v_p(f′(a)) < v_p(f(a))`. -/
+theorem norm_aeval_lt_sq_iff (a : ℤ) :
+    ‖aeval (a : ℤ_[p]) (minpoly ℤ pb.gen)‖ <
+        ‖aeval (a : ℤ_[p]) (minpoly ℤ pb.gen).derivative‖ ^ 2 ↔
+      (minpoly ℤ pb.gen).derivative.eval a ≠ 0 ∧ ((minpoly ℤ pb.gen).eval a = 0 ∨
+        2 * padicValInt p ((minpoly ℤ pb.gen).derivative.eval a) <
+          padicValInt p ((minpoly ℤ pb.gen).eval a)) := by
+  simp only [aeval_intCast, eq_intCast, Int.cast_id]
+  generalize (minpoly ℤ pb.gen).derivative.eval a = n
+  generalize (minpoly ℤ pb.gen).eval a = m
   have h := padicValRat.pow (p := p) (n : ℚ) (k := 2)
   rw [← Int.cast_pow, padicValRat.of_int, padicValRat.of_int] at h
   rw [← norm_pow, ← Int.cast_pow, PadicInt.norm_intCast_lt_norm_intCast_iff,
@@ -128,9 +139,8 @@ private theorem norm_intCast_lt_sq_iff {m n : ℤ} :
 `ℤ_[p]`. -/
 theorem norm_aeval_lt_sq :
     ‖aeval (c.point : ℤ_[p]) (minpoly ℤ pb.gen)‖ <
-      ‖aeval (c.point : ℤ_[p]) (minpoly ℤ pb.gen).derivative‖ ^ 2 := by
-  rw [aeval_intCast_eq_intCast_eval, aeval_intCast_eq_intCast_eval, norm_intCast_lt_sq_iff]
-  exact ⟨c.eval_derivative_ne_zero, c.eval_eq_zero_or_lt⟩
+      ‖aeval (c.point : ℤ_[p]) (minpoly ℤ pb.gen).derivative‖ ^ 2 :=
+  (norm_aeval_lt_sq_iff c.point).mpr ⟨c.eval_derivative_ne_zero, c.eval_eq_zero_or_lt⟩
 
 /-- The datum given by an integer `a` satisfying the Hensel hypothesis `‖f(a)‖ < ‖f′(a)‖²`. -/
 def ofNormAevalLtSq (a : ℤ)
@@ -138,14 +148,8 @@ def ofNormAevalLtSq (a : ℤ)
       ‖aeval (a : ℤ_[p]) (minpoly ℤ pb.gen).derivative‖ ^ 2) :
     PadicEmbeddingDatum pb p where
   point := a
-  eval_derivative_ne_zero := by
-    rw [aeval_intCast_eq_intCast_eval, aeval_intCast_eq_intCast_eval, norm_intCast_lt_sq_iff]
-      at h
-    exact h.1
-  eval_eq_zero_or_lt := by
-    rw [aeval_intCast_eq_intCast_eval, aeval_intCast_eq_intCast_eval, norm_intCast_lt_sq_iff]
-      at h
-    exact h.2
+  eval_derivative_ne_zero := ((norm_aeval_lt_sq_iff a).mp h).1
+  eval_eq_zero_or_lt := ((norm_aeval_lt_sq_iff a).mp h).2
 
 @[simp]
 theorem ofNormAevalLtSq_point (a : ℤ)
@@ -227,7 +231,7 @@ theorem norm_root_sub_eq {b : ℤ_[p]}
 private theorem norm_aeval_derivative_point :
     ‖aeval (c.point : ℤ_[p]) (minpoly ℤ pb.gen).derivative‖ =
       (p : ℝ) ^ (-(padicValInt p ((minpoly ℤ pb.gen).derivative.eval c.point) : ℤ)) := by
-  rw [aeval_intCast_eq_intCast_eval, PadicInt.norm_intCast_eq_padic_norm,
+  rw [aeval_intCast, eq_intCast, Int.cast_id, PadicInt.norm_intCast_eq_padic_norm,
     Padic.norm_eq_zpow_neg_valuation (Int.cast_ne_zero.mpr c.eval_derivative_ne_zero),
     Padic.valuation_intCast]
 
@@ -242,7 +246,7 @@ theorem norm_root_sub_intCast_le_iff {b N : ℤ}
     (norm_nonneg _).trans_lt c.norm_root_sub_lt
   rw [c.norm_root_sub_eq hb, div_le_iff₀ hpos, c.norm_aeval_derivative_point,
     ← zpow_add₀ (Nat.cast_ne_zero.mpr hp.out.ne_zero), ← neg_add,
-    aeval_intCast_eq_intCast_eval, PadicInt.norm_intCast_le_zpow_neg_iff]
+    aeval_intCast, eq_intCast, Int.cast_id, PadicInt.norm_intCast_le_zpow_neg_iff]
 
 /-- **Certified integer approximations.** If an integer `b` lies in the open Hensel disc and
 either `f(b) = 0` or `N + v_p(f′(a)) ≤ v_p(f(b))`, then `‖z - b‖ ≤ p ^ (-N)`, that is,
@@ -277,24 +281,13 @@ theorem exists_intCast_approx (N : ℤ) :
 
 /-! ### The embedding -/
 
-/-- The distance in `ℚ_[p]` from an element of `ℤ_[p]` to an integer is its distance in
-`ℤ_[p]`. -/
-private theorem norm_coe_sub_intCast (x : ℤ_[p]) (a : ℤ) : ‖(x : ℚ_[p]) - a‖ = ‖x - a‖ := by
-  rw [← PadicInt.coe_intCast, ← PadicInt.coe_sub, ← PadicInt.norm_def]
-
-/-- Evaluating an integer polynomial, with coefficients cast to `ℚ`, at an element of `ℤ_[p]`
-viewed in `ℚ_[p]` is the evaluation in `ℤ_[p]` viewed in `ℚ_[p]`. -/
-private theorem aeval_coe_map (F : ℤ[X]) (z : ℤ_[p]) :
-    aeval (z : ℚ_[p]) (F.map (algebraMap ℤ ℚ)) = (aeval z F : ℚ_[p]) := by
-  rw [aeval_map_algebraMap, ← PadicInt.algebraMap_apply, aeval_algebraMap_apply,
-    PadicInt.algebraMap_apply]
-
 /-- For `pb.gen` integral over `ℤ`, an element of `ℤ_[p]` is a root of a polynomial with integer
 coefficients in `ℚ_[p]` exactly when it is one in `ℤ_[p]`; applied to the rational minimal
 polynomial, which is the integral one with coefficients cast to `ℚ`. -/
 private theorem aeval_coe_eq_zero_iff (hθ : IsIntegral ℤ pb.gen) (z : ℤ_[p]) :
     aeval (z : ℚ_[p]) (minpoly ℚ pb.gen) = 0 ↔ aeval z (minpoly ℤ pb.gen) = 0 := by
-  rw [minpoly.isIntegrallyClosed_eq_field_fractions' ℚ hθ, aeval_coe_map, PadicInt.coe_eq_zero]
+  rw [minpoly.isIntegrallyClosed_eq_field_fractions' ℚ hθ, PadicInt.aeval_coe_map,
+    PadicInt.coe_eq_zero]
 
 /-- For `pb.gen` integral over `ℤ` and `σ : K →+* ℚ_[p]` with `‖σ pb.gen‖ ≤ 1`, the element
 `σ pb.gen` of `ℤ_[p]` is a root of `minpoly ℤ pb.gen`. -/
@@ -328,7 +321,7 @@ theorem eq_embedding_iff {σ : K →+* ℚ_[p]} :
     σ = c.embedding ↔
       ‖σ pb.gen - c.point‖ < ‖aeval (c.point : ℤ_[p]) (minpoly ℤ pb.gen).derivative‖ := by
   refine ⟨fun h => ?_, fun h => ?_⟩
-  · rw [h, embedding_gen, norm_coe_sub_intCast]
+  · rw [h, embedding_gen, PadicInt.norm_coe_sub_intCast]
     exact c.norm_root_sub_lt
   · have hle : ‖σ pb.gen‖ ≤ 1 :=
       calc ‖σ pb.gen‖ = ‖(σ pb.gen - c.point) + ((c.point : ℤ_[p]) : ℚ_[p])‖ := by simp
@@ -338,7 +331,7 @@ theorem eq_embedding_iff {σ : K →+* ℚ_[p]} :
     -- `ℤ_[p]` is the subtype of `ℚ_[p]` cut out by `‖x‖ ≤ 1`, so `z` coerces back to `σ pb.gen`
     have hz : (z : ℚ_[p]) = σ pb.gen := rfl
     have hzr : z = c.root := c.eq_root_of_norm_sub_lt (aeval_mk_gen c.isIntegral_gen σ hle) (by
-      rw [← norm_coe_sub_intCast, hz]
+      rw [← PadicInt.norm_coe_sub_intCast, hz]
       exact h)
     refine (RingHom.equivRatAlgHom K ℚ_[p]).injective (pb.algHom_ext ?_)
     simp [← hz, hzr]
@@ -379,8 +372,8 @@ theorem exists_embedding_eq (hθ : IsIntegral ℤ pb.gen) (σ : K →+* ℚ_[p])
   have hderiv : aeval z (minpoly ℤ pb.gen).derivative ≠ 0 := by
     have hsep := (minpoly.irreducible pb.isIntegral_gen).separable.aeval_derivative_ne_zero
       ((aeval_coe_eq_zero_iff hθ z).mpr hroot)
-    rwa [minpoly.isIntegrallyClosed_eq_field_fractions' ℚ hθ, derivative_map, aeval_coe_map, Ne,
-      PadicInt.coe_eq_zero] at hsep
+    rwa [minpoly.isIntegrallyClosed_eq_field_fractions' ℚ hθ, derivative_map,
+      PadicInt.aeval_coe_map, Ne, PadicInt.coe_eq_zero] at hsep
   have hpos : 0 < ‖aeval z (minpoly ℤ pb.gen).derivative‖ := norm_pos_iff.mpr hderiv
   -- Any integer `a` with `‖a - z‖ < ‖f′(z)‖` passes the Hensel check.
   obtain ⟨a, ha⟩ := PadicInt.denseRange_intCast.exists_dist_lt z hpos
@@ -398,7 +391,7 @@ theorem exists_embedding_eq (hθ : IsIntegral ℤ pb.gen) (σ : K →+* ℚ_[p])
     rw [hda, hfa, sq]
     exact mul_lt_mul_of_pos_left ha hpos)
   refine ⟨c, (c.eq_embedding_iff.mpr ?_).symm⟩
-  rw [ofNormAevalLtSq_point, hda, ← hz, norm_coe_sub_intCast, norm_sub_rev]
+  rw [ofNormAevalLtSq_point, hda, ← hz, PadicInt.norm_coe_sub_intCast, norm_sub_rev]
   exact ha
 
 /-! ### Enclosures of the embedded values -/
@@ -420,7 +413,7 @@ theorem norm_embedding_sub_sum_le (α : K) {b N e : ℤ} (hb : ‖c.root - b‖ 
     exact he j
   · refine (norm_pow_sub_pow_le_norm_sub (by rw [← PadicInt.norm_def]; exact c.root.norm_le_one)
       (Padic.norm_int_le_one b) _).trans ?_
-    rwa [norm_coe_sub_intCast]
+    rwa [PadicInt.norm_coe_sub_intCast]
 
 /-- The enclosure `(Σ_j a_j b^j, N - e)` of `σ_a α`, for an integer `b` with `‖z - b‖ ≤ p ^ (-N)`
 (certified by `TauCeti.PadicEmbeddingDatum.norm_root_sub_intCast_le`) and an integer `e` with
@@ -513,40 +506,34 @@ example : datumThree.embedding ≠ datumFour.embedding := by
   simp only [datumThree, datumFour, ofDvd_point, Int.cast_ofNat]
   rw [show (3 : ℤ_[7]) - 4 = -1 by ring, norm_neg, norm_one]
 
-/-- The root pinned by `3` is `≡ 10 (mod 49)`. -/
-example : ‖datumThree.embedding pbSqrtTwo.gen - 10‖ ≤ (7 : ℝ) ^ (-2 : ℤ) := by
-  have h := datumThree.norm_root_sub_intCast_le (b := 10) (N := 2) ?_ ?_
-  · rw [embedding_gen]
-    rw [PadicInt.norm_def] at h
-    push_cast at h
-    exact h
-  · have h7 := (padicValInt_dvd_iff (p := 7) 1 7).mp (by norm_num)
-    rw [datumThree, ofDvd_point, aeval_intCast_eq_intCast_eval, ← Int.cast_sub,
+/-- The root pinned by `3` is `≡ b (mod 7 ^ N)` for every integer `b` with `7 ∣ b - 3` and
+`7 ^ N ∣ b² - 2`, since `f′(3) = 6` is prime to `7`. -/
+private theorem norm_datumThree_embedding_gen_sub_le {b : ℤ} {N : ℕ} (h7 : (7 : ℤ) ∣ b - 3)
+    (hN : (7 : ℤ) ^ N ∣ b ^ 2 - 2) :
+    ‖datumThree.embedding pbSqrtTwo.gen - b‖ ≤ (7 : ℝ) ^ (-(N : ℤ)) := by
+  rw [embedding_gen, PadicInt.norm_coe_sub_intCast]
+  have h := datumThree.norm_root_sub_intCast_le (b := b) (N := N) ?_ ?_
+  · exact_mod_cast h
+  · have h7' := (padicValInt_dvd_iff (p := 7) 1 (b - 3)).mp (by simpa using h7)
+    rw [datumThree, ofDvd_point, aeval_intCast, eq_intCast, Int.cast_id, ← Int.cast_sub,
       PadicInt.norm_intCast_lt_norm_intCast_iff, minpoly_int_pbSqrtTwo_gen]
     norm_num [padicValInt.eq_zero_of_not_dvd]
     omega
-  · have h98 := (padicValInt_dvd_iff (p := 7) 2 98).mp (by norm_num)
+  · have hN' := (padicValInt_dvd_iff (p := 7) N (b ^ 2 - 2)).mp (by simpa using hN)
     rw [datumThree, ofDvd_point, minpoly_int_pbSqrtTwo_gen]
     norm_num [padicValInt.eq_zero_of_not_dvd]
     omega
 
+/-- The root pinned by `3` is `≡ 10 (mod 49)`. -/
+example : ‖datumThree.embedding pbSqrtTwo.gen - 10‖ ≤ (7 : ℝ) ^ (-2 : ℤ) := by
+  exact_mod_cast norm_datumThree_embedding_gen_sub_le (b := 10) (N := 2) (by norm_num)
+    (by norm_num)
+
 /-- The root pinned by `3` is `≡ 108 (mod 343)`: `108 ≡ 3 (mod 7)` and
 `f(108) = 11662 = 34 · 7³`. -/
 example : ‖datumThree.embedding pbSqrtTwo.gen - 108‖ ≤ (7 : ℝ) ^ (-3 : ℤ) := by
-  have h := datumThree.norm_root_sub_intCast_le (b := 108) (N := 3) ?_ ?_
-  · rw [embedding_gen]
-    rw [PadicInt.norm_def] at h
-    push_cast at h
-    exact h
-  · have h105 := (padicValInt_dvd_iff (p := 7) 1 105).mp (by norm_num)
-    rw [datumThree, ofDvd_point, aeval_intCast_eq_intCast_eval, ← Int.cast_sub,
-      PadicInt.norm_intCast_lt_norm_intCast_iff, minpoly_int_pbSqrtTwo_gen]
-    norm_num [padicValInt.eq_zero_of_not_dvd]
-    omega
-  · have h11662 := (padicValInt_dvd_iff (p := 7) 3 11662).mp (by norm_num)
-    rw [datumThree, ofDvd_point, minpoly_int_pbSqrtTwo_gen]
-    norm_num [padicValInt.eq_zero_of_not_dvd]
-    omega
+  exact_mod_cast norm_datumThree_embedding_gen_sub_le (b := 108) (N := 3) (by norm_num)
+    (by norm_num)
 
 /-- The embedding pinned by a datum restricts to the canonical map `ℚ → ℚ_[7]`. -/
 example (q : ℚ) : datumThree.embedding (algebraMap ℚ _ q) = q := by
@@ -559,7 +546,6 @@ example : IsEmpty (PadicEmbeddingDatum pbSqrtTwo 5) := by
   rw [minpoly_int_pbSqrtTwo_gen] at h
   have hndvd : ¬(5 : ℤ) ∣ c.point ^ 2 - 2 := by
     rw [Int.dvd_iff_emod_eq_zero]
-    have := Int.emod_emod_of_dvd c.point (by norm_num : (5 : ℤ) ∣ 5)
     rcases (by omega : c.point % 5 = 0 ∨ c.point % 5 = 1 ∨ c.point % 5 = 2 ∨ c.point % 5 = 3 ∨
       c.point % 5 = 4) with h5 | h5 | h5 | h5 | h5 <;>
       simp [pow_two, Int.sub_emod, Int.mul_emod, h5]

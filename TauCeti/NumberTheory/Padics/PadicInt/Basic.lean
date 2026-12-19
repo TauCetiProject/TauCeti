@@ -118,6 +118,10 @@ The ring `ℤ_[p]` is also profinite in the sequence-ultralimit sense
   `r ≠ 0` and either `q = 0` or `v_p(r) < v_p(q)`.
 * `PadicInt.norm_intCast_le_zpow_neg_iff`, `PadicInt.norm_intCast_lt_norm_intCast_iff`: the
   same comparisons for integers in `ℤ_[p]`, read off from `padicValInt`.
+* `PadicInt.norm_coe_sub_intCast`: the distance in `ℚ_[p]` from `x : ℤ_[p]` to an integer is its
+  distance in `ℤ_[p]`.
+* `PadicInt.aeval_coe_map`: evaluating an integer polynomial, with coefficients cast to `ℚ`, at
+  `x : ℤ_[p]` in `ℚ_[p]` is the evaluation in `ℤ_[p]`.
 * `Padic.zpow_neg_le_norm_natCast_iff`: `p ^ (-k) ≤ ‖m‖` exactly when `p ^ (k + 1) ∤ m`.
 * `Padic.exists_forall_norm_pow_mul_le_one`: a single power of `p` carries a finite family of
   `p`-adic numbers into `ℤ_[p]`.
@@ -647,6 +651,19 @@ theorem norm_intCast_lt_norm_intCast_iff {m n : ℤ} :
   rw [norm_intCast_eq_padic_norm, norm_intCast_eq_padic_norm, ← Rat.cast_intCast (n := m),
     ← Rat.cast_intCast (n := n), Padic.norm_ratCast_lt_norm_ratCast_iff]
   simp only [padicValRat.of_int, ne_eq, Int.cast_eq_zero, Nat.cast_lt]
+
+/-- The distance in `ℚ_[p]` from an element of `ℤ_[p]` to an integer is its distance in
+`ℤ_[p]`. -/
+theorem norm_coe_sub_intCast (x : ℤ_[p]) (a : ℤ) : ‖(x : ℚ_[p]) - a‖ = ‖x - a‖ := by
+  rw [← PadicInt.coe_intCast, ← PadicInt.coe_sub, ← PadicInt.norm_def]
+
+open Polynomial in
+/-- Evaluating an integer polynomial, with coefficients cast to `ℚ`, at an element of `ℤ_[p]`
+viewed in `ℚ_[p]` is the evaluation in `ℤ_[p]` viewed in `ℚ_[p]`. -/
+theorem aeval_coe_map (F : ℤ[X]) (x : ℤ_[p]) :
+    aeval (x : ℚ_[p]) (F.map (algebraMap ℤ ℚ)) = (aeval x F : ℚ_[p]) := by
+  rw [aeval_map_algebraMap, ← PadicInt.algebraMap_apply, aeval_algebraMap_apply,
+    PadicInt.algebraMap_apply]
 
 end PadicInt
 
