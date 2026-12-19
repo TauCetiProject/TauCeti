@@ -207,6 +207,8 @@ instance instContMDiffSMul [ContMDiffSMul J I ∞ (stabilizer G x) G] :
       ((InfinitesimalAction.fundamental I G I' M).orbitTangent x)
     set q := Submodule.mkQ (LinearMap.ker ((hσ.symplecticFormAt x).toBilinForm.restrict U))
     -- A linear lift `s` of the slice to `W^σ`, and an extension `r` of the quotient map to `T_x M`.
+    -- The `show`s below read the quotient of `W^σ` by the kernel of `σ` on it as its synonym
+    -- `SymplecticSliceModule`, and the tangent space `T_x M` as its model space `E'`.
     obtain ⟨s, hs⟩ := q.exists_rightInverse_of_surjective (Submodule.range_mkQ _)
     obtain ⟨r, hr⟩ := LinearMap.exists_extend (K := ℝ) (V := TangentSpace I' x)
       (show U →ₗ[ℝ] SymplecticSliceModule I G hσ x from q)

@@ -130,28 +130,41 @@ theorem coe_adjointModelSubmodule_apply (k : K) (ξ : modelSubmodule (I := I) �
   rw [adjointModelSubmodule_apply, coe_modelSubmoduleEquiv_symm_apply,
     coe_toRepresentation_apply_eq_adjointContinuousLinearMap, coe_modelSubmoduleEquiv_apply]
 
+/-- `Ad_1` is the identity on `𝔪`. -/
+@[simp]
+theorem adjointModelSubmodule_one :
+    adjointModelSubmodule 𝔪 1 = ContinuousLinearMap.id ℝ (modelSubmodule (I := I) 𝔪.toSubmodule) :=
+  ContinuousLinearMap.ext fun ξ ↦ by
+    rw [adjointModelSubmodule_apply, map_one, one_apply_eq_self, LinearEquiv.symm_apply_apply,
+      ContinuousLinearMap.id_apply]
+
+/-- On `𝔪`, `Ad_{kl} = Ad_k ∘ Ad_l`. -/
+theorem adjointModelSubmodule_mul (k l : K) :
+    adjointModelSubmodule 𝔪 (k * l) = adjointModelSubmodule 𝔪 k ∘L adjointModelSubmodule 𝔪 l :=
+  ContinuousLinearMap.ext fun ξ ↦ by
+    rw [ContinuousLinearMap.comp_apply, adjointModelSubmodule_apply, adjointModelSubmodule_apply,
+      adjointModelSubmodule_apply, map_mul, mul_apply_eq_comp, LinearEquiv.apply_symm_apply]
+
 /-- The **coadjoint action on the dual of an invariant subspace**: `K` acts on the continuous dual
 of an `Ad(K)`-invariant subspace `𝔪` of the Lie algebra by `k • a = a ∘ Ad_{k⁻¹}`. -/
-abbrev strongDualAdjointAction
+@[instance_reducible]
+def strongDualAdjointAction
     (𝔪 : Subrepresentation ((adjointRepresentation ℝ I G).comp K.subtype)) :
     DistribMulAction K (StrongDual ℝ (modelSubmodule (I := I) 𝔪.toSubmodule)) where
   smul k a := a ∘L adjointModelSubmodule 𝔪 k⁻¹
-  -- In `one_smul` and `mul_smul`, `change` unfolds the `smul` field above, and the final `rfl`
-  -- applies the identity or a product of `Module.End` to `v : modelSubmodule 𝔪`, a vector of the
-  -- synonym `𝔪` on which the representation acts.
-  one_smul a := ContinuousLinearMap.ext fun v ↦ by
-    change a (adjointModelSubmodule 𝔪 1⁻¹ v) = a v
-    simp only [adjointModelSubmodule, inv_one, map_one]
-    rfl
-  mul_smul k l a := ContinuousLinearMap.ext fun v ↦ by
-    change a (adjointModelSubmodule 𝔪 (k * l)⁻¹ v) =
-      a (adjointModelSubmodule 𝔪 l⁻¹ (adjointModelSubmodule 𝔪 k⁻¹ v))
-    simp only [adjointModelSubmodule, mul_inv_rev, map_mul]
-    rfl
+  -- In `one_smul` and `mul_smul`, `change` unfolds the `smul` field above.
+  one_smul a := by
+    change a ∘L adjointModelSubmodule 𝔪 1⁻¹ = a
+    rw [inv_one, adjointModelSubmodule_one, ContinuousLinearMap.comp_id]
+  mul_smul k l a := by
+    change a ∘L adjointModelSubmodule 𝔪 (k * l)⁻¹ =
+      (a ∘L adjointModelSubmodule 𝔪 l⁻¹) ∘L adjointModelSubmodule 𝔪 k⁻¹
+    rw [mul_inv_rev, adjointModelSubmodule_mul, ContinuousLinearMap.comp_assoc]
   smul_zero k := ContinuousLinearMap.ext fun v ↦ rfl
   smul_add k a b := ContinuousLinearMap.ext fun v ↦ rfl
 
 /-- The coadjoint action on the dual of `𝔪`: `(k • a) ξ = a (Ad_{k⁻¹} ξ)`. -/
+@[simp]
 theorem strongDualAdjointAction_smul_apply (k : K)
     (a : StrongDual ℝ (modelSubmodule (I := I) 𝔪.toSubmodule))
     (ξ : modelSubmodule (I := I) 𝔪.toSubmodule) :

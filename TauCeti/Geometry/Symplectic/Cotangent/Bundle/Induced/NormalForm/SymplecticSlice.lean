@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Symplectic.Cotangent.Bundle.Induced.NormalForm
+public import TauCeti.Geometry.Symplectic.Cotangent.Bundle.Induced.NormalForm.Basic
 public import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.LinearNormalForm
 public import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.Slice.Module
 public import TauCeti.Geometry.Lie.Adjoint.Representation.Subrepresentation
@@ -105,6 +105,8 @@ open Lie (modelSubmodule modelSubmoduleEquiv coe_modelSubmoduleEquiv_apply
   coe_modelSubmoduleEquiv_symm_apply adjointModelSubmodule)
 open SmoothTwoForm.IsNondegenerate (SymplecticSliceModule)
 
+section Splitting
+
 variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
   {G : Type*} [TopologicalSpace G] [ChartedSpace H G] [Group G] [LieGroup I ∞ G]
@@ -126,8 +128,6 @@ private theorem toContinuousLinearMap_comp_adjointContinuousLinearMap
   simp only [MulAction.mem_stabilizer_iff.1 k.property, Lie.coadjointRepresentation_apply] at h
   -- Read through `toContinuousLinearMap`, both sides are values of `μ p`.
   exact h.symm
-
-section Splitting
 
 variable (h𝔪 : Disjoint ((InfinitesimalAction.fundamental I G IM M).isotropy p).toSubmodule
     𝔪.toSubmodule)
@@ -154,6 +154,7 @@ theorem isCompl_isotropy_sup :
 the normed space `𝔪`. -/
 def sliceComplementProjection : E →L[ℝ] modelSubmodule (I := I) 𝔪.toSubmodule :=
   LinearMap.toContinuousLinearMap ((modelSubmoduleEquiv 𝔪.toSubmodule).symm.toLinearMap ∘ₗ
+    -- `show` reads the Lie algebra `GroupLieAlgebra I G` as its model space `E`.
     (show E →ₗ[ℝ] 𝔪.toSubmodule from
       (𝔪.toSubmodule.projectionOnto _ (isCompl_complement_isotropy_sup h𝔪 h𝔪' h𝔮) :
         GroupLieAlgebra I G →ₗ[ℝ] 𝔪.toSubmodule)))
@@ -178,9 +179,9 @@ theorem sliceComplementProjection_apply_eq_zero {ξ : GroupLieAlgebra I G}
       𝔮.toSubmodule) :
     sliceComplementProjection h𝔪 h𝔪' h𝔮 ξ = 0 := by
   rw [← Subtype.coe_inj, coe_sliceComplementProjection_apply,
-    Submodule.projection_apply_of_mem_right _ hξ, ZeroMemClass.coe_zero]
-  -- The zero of the Lie algebra is that of the model space `E`, of which it is a synonym.
-  rfl
+    Submodule.projection_apply_of_mem_right _ hξ,
+    ← map_zero (modelSubmoduleEquiv 𝔪.toSubmodule).symm, coe_modelSubmoduleEquiv_symm_apply,
+    ZeroMemClass.coe_zero]
 
 /-- **`P` is equivariant** for the adjoint action of the stabilizer of `p`: the summands `𝔪` and
 `𝔤_p ⊕ 𝔮` are invariant. -/
@@ -209,6 +210,7 @@ variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [ChartedSpace F 
 `G_p` along `𝔪 ⊕ 𝔮`, for a smooth structure on `G_p` whose inclusion has injective differential
 `ι : Lie(G_p) → 𝔤` with image the isotropy algebra `𝔤_p`. -/
 def sliceIsotropyProjection : E →L[ℝ] GroupLieAlgebra 𝓘(ℝ, F) (stabilizer G p) :=
+  -- `show` reads the Lie algebra `GroupLieAlgebra I G` as its model space `E`.
   LinearMap.toContinuousLinearMap (show E →ₗ[ℝ] GroupLieAlgebra 𝓘(ℝ, F) (stabilizer G p) from
     (LinearMap.linearProjOfIsCompl _ _ hι (hrange ▸ isCompl_isotropy_sup h𝔪 h𝔪' h𝔮) :
       GroupLieAlgebra I G →ₗ[ℝ] GroupLieAlgebra 𝓘(ℝ, F) (stabilizer G p)))
@@ -233,17 +235,8 @@ theorem groupLieAlgebraMap_sliceIsotropyProjection (ξ : GroupLieAlgebra I G) :
       Submodule.projection
         (LinearMap.range ((stabilizer G p).subtype.groupLieAlgebraMap 𝓘(ℝ, F) I).toLinearMap)
         _ (hrange ▸ isCompl_isotropy_sup h𝔪 h𝔪' h𝔮) ξ := by
-  -- `h : ↑y = ι ((ofInjective ι hι).symm y)` for `y` the `projectionOnto` of `ξ` onto `range ι`.
-  have h := LinearEquiv.ofInjective_apply
-    (f := ((stabilizer G p).subtype.groupLieAlgebraMap 𝓘(ℝ, F) I).toLinearMap) (h := hι)
-    ((LinearEquiv.ofInjective _ hι).symm
-      ((LinearMap.range _).projectionOnto _ (hrange ▸ isCompl_isotropy_sup h𝔪 h𝔪' h𝔮) ξ))
-  rw [LinearEquiv.apply_symm_apply] at h
-  -- Closes by definitional unfolding: `sliceIsotropyProjection` is the continuous linear map of
-  -- `LinearMap.linearProjOfIsCompl`, whose body is `(ofInjective ι hι).symm ∘ₗ projectionOnto`,
-  -- and `Submodule.projection` is `subtype ∘ₗ projectionOnto` (`Submodule.projection_apply`).
-  -- The left side of `h.symm` is thus `ι (R ξ)` and its right side is `projection ξ`.
-  exact h.symm
+  rw [sliceIsotropyProjection, LinearMap.coe_toContinuousLinearMap']
+  exact LinearMap.apply_linearProjOfIsCompl _ hι _ ξ
 
 include hrange in
 /-- `P` vanishes on the Lie algebra of the stabilizer, whose image under `ι` is `𝔤_p`. -/
@@ -257,7 +250,7 @@ theorem sliceComplementProjection_groupLieAlgebraMap
 
 /-- **`a ↦ a ∘ P` is equivariant** from the coadjoint action of the stabilizer on `𝔪*` to its
 coadjoint action on `𝔤*`. -/
-theorem sliceComplementProjection_smul_comp :
+theorem smul_comp_sliceComplementProjection :
     letI := Lie.strongDualAdjointAction 𝔪
     ∀ (k : stabilizer G p) (a : StrongDual ℝ (modelSubmodule (I := I) 𝔪.toSubmodule)),
       (k • a).comp (sliceComplementProjection h𝔪 h𝔪' h𝔮) =
@@ -265,6 +258,7 @@ theorem sliceComplementProjection_smul_comp :
           (Lie.adjointContinuousLinearMap (I := I) (k : G)⁻¹) := by
   intro k a
   ext ξ
+  simp only [ContinuousLinearMap.comp_apply, Lie.strongDualAdjointAction_smul_apply]
   exact congrArg a (sliceComplementProjection_adjointContinuousLinearMap h𝔪 h𝔪' h𝔮 k⁻¹ ξ).symm
 
 omit h𝔪 h𝔮 in
@@ -304,23 +298,51 @@ theorem sliceIsotropyProjection_adjointContinuousLinearMap (k : stabilizer G p)
     exact Submodule.add_mem_sup (Lie.adjointContinuousLinearMap_mem_toSubmodule k hy)
       (Lie.adjointContinuousLinearMap_mem_toSubmodule k hz)
 
+end Splitting
+
 /-! ### The local normal form -/
 
-variable [I.Boundaryless] [ProperSMul G M] [FiniteDimensional ℝ EM] [IM.Boundaryless] [T2Space M]
+section NormalForm
+
+-- `[FiniteDimensional ℝ EM]` gives the completeness of `EM` assumed above.
+variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
+  {G : Type*} [TopologicalSpace G] [ChartedSpace H G] [Group G] [LieGroup I ∞ G]
+  {EM HM : Type*} [NormedAddCommGroup EM] [NormedSpace ℝ EM] [FiniteDimensional ℝ EM]
+  [TopologicalSpace HM] {IM : ModelWithCorners ℝ EM HM}
+  {M : Type*} [TopologicalSpace M] [ChartedSpace HM M] [IsManifold IM ∞ M] [MulAction G M]
+  [hGM : ContMDiffSMul I IM ∞ G M] {μ : M → Dual ℝ (GroupLieAlgebra I G)} {p : M}
+  {𝔪 𝔮 : Subrepresentation ((Lie.adjointRepresentation ℝ I G).comp (stabilizer G p).subtype)}
+
+variable (h𝔪 : Disjoint ((InfinitesimalAction.fundamental I G IM M).isotropy p).toSubmodule
+    𝔪.toSubmodule)
+  (h𝔪' : ((InfinitesimalAction.fundamental I G IM M).isotropy p).toSubmodule ⊔ 𝔪.toSubmodule =
+    (lieAnnihilator ℝ (GroupLieAlgebra I G) (μ p)).toSubmodule)
+  (h𝔮 : IsCompl (lieAnnihilator ℝ (GroupLieAlgebra I G) (μ p)).toSubmodule 𝔮.toSubmodule)
+include h𝔪 h𝔪' h𝔮
+
+variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [ChartedSpace F (stabilizer G p)]
+  (hι : Injective ((stabilizer G p).subtype.groupLieAlgebraMap 𝓘(ℝ, F) I))
+  (hrange : LinearMap.range ((stabilizer G p).subtype.groupLieAlgebraMap 𝓘(ℝ, F) I).toLinearMap =
+    ((InfinitesimalAction.fundamental I G IM M).isotropy p).toSubmodule)
+
+variable [LieGroup 𝓘(ℝ, F) ∞ (stabilizer G p)]
+
+variable [I.Boundaryless] [ProperSMul G M] [IM.Boundaryless] [T2Space M]
   [FiniteDimensional ℝ F] [ContMDiffSMul 𝓘(ℝ, F) I ∞ (stabilizer G p) G]
   {σ : SmoothTwoForm IM M} (hσ : σ.IsNondegenerate)
   (hσG : ∀ g : G, SmoothForm.mpullback (fun x : M ↦ g • x)
     (ContMDiffSMul.contMDiff_const_smul (I := I) g) σ = σ)
   (hμ : σ.IsEquivariantMomentMap μ)
 
-omit h𝔪 h𝔪' h𝔮 [FiniteDimensional ℝ E] [LieGroup I ∞ G] [CompleteSpace EM] [IsManifold IM ∞ M]
+omit h𝔪 h𝔪' h𝔮 [FiniteDimensional ℝ E] [LieGroup I ∞ G] [IsManifold IM ∞ M]
   [I.Boundaryless] [ProperSMul G M] [FiniteDimensional ℝ EM] [IM.Boundaryless] in
 include hGM in
 /-- The stabilizer of `p` is closed: its orbit map is continuous and points of `M` are closed. -/
 private theorem isClosed_stabilizer_self : IsClosed (stabilizer G p : Set G) :=
   isClosed_stabilizer (ContMDiffSMul.contMDiff_smul_const (I := I) (I' := IM) (n := ∞) p).continuous
 
-omit h𝔪 h𝔪' h𝔮 [FiniteDimensional ℝ E] [LieGroup I ∞ G] [CompleteSpace EM] [I.Boundaryless]
+omit h𝔪 h𝔪' h𝔮 [FiniteDimensional ℝ E] [LieGroup I ∞ G] [I.Boundaryless]
   [ProperSMul G M] [FiniteDimensional ℝ EM] [IM.Boundaryless] [T2Space M] in
 include hσG in
 /-- A two-form preserved by `G` is preserved by the stabilizer of `p`, as the `Fact` taken by the
@@ -428,7 +450,7 @@ theorem localModelMap_smul_symplecticSlice :
   have := fact_mpullback_smul_stabilizer (I := I) (p := p) hσG
   let := Lie.strongDualAdjointAction 𝔪
   exact localModelMap_smul _ _ _ _ (toContinuousLinearMap_comp_adjointContinuousLinearMap hμ)
-    (sliceComplementProjection_smul_comp h𝔪 h𝔪' h𝔮)
+    (smul_comp_sliceComplementProjection h𝔪 h𝔪' h𝔮)
     (fun k ξ ↦ sliceIsotropyProjection_adjointContinuousLinearMap h𝔪 h𝔪' h𝔮 hι hrange k⁻¹ ξ)
     (SymplecticSliceModule.symplecticForm_smul_smul hσ)
 
@@ -518,7 +540,7 @@ theorem exists_partialDiffeomorph_balancedProductInducedMomentMap_eq_symplecticS
       e he he𝔪 he𝔮 heK
   exact ⟨Φ, hp, hΦp, hΦG, hΦσ, hΦμ⟩
 
-end Splitting
+end NormalForm
 
 end CotangentBundle
 

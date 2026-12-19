@@ -61,6 +61,8 @@ remains injective.
   linear form `f` gives `c • r` with `f w = c * f r`.
 * `Submodule.comap_subtype_le_map_projectionOnto`: the part of a submodule `N` lying in `F₀` lies
   in the projection of `N` onto `F₀`.
+* `LinearMap.apply_linearProjOfIsCompl`: composed with the injection `i`, the projection
+  `LinearMap.linearProjOfIsCompl` onto the domain of `i` is the projection onto the range of `i`.
 * `TauCeti.injective_sub_smul`: `x ↦ f x - a x • d` is injective when no secant of `f` is a
   multiple of `d`.
 
@@ -276,3 +278,21 @@ theorem comap_subtype_le_map_projectionOnto {S : Type*} [Semiring S] [Module S R
   fun z hz ↦ ⟨z, hz, by simp⟩
 
 end Submodule
+
+namespace LinearMap
+
+variable {R : Type u} {V : Type v} {F : Type w} [Ring R] [AddCommGroup V] [Module R V]
+  [AddCommGroup F] [Module R F]
+
+/-- Composed with the injection `i`, the projection `linearProjOfIsCompl q i` onto the domain of
+`i` along `q` is the projection onto the range of `i` along `q`. -/
+theorem apply_linearProjOfIsCompl {q : Submodule R V} (i : F →ₗ[R] V) (hi : Function.Injective i)
+    (h : IsCompl (range i) q) (x : V) :
+    i (linearProjOfIsCompl q i hi h x) = (range i).projection q h x := by
+  obtain ⟨y, hy⟩ := Submodule.projection_apply_mem h x
+  conv_lhs => rw [← Submodule.projection_add_projection_eq_self h x, ← hy]
+  rw [map_add, linearProjOfIsCompl_apply_left,
+    linearProjOfIsCompl_apply_right' _ _ _ _ _ (Submodule.projection_apply_mem h.symm x), add_zero,
+    hy]
+
+end LinearMap

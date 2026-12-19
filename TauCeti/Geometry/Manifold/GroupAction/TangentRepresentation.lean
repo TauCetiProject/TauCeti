@@ -259,6 +259,7 @@ theorem contMDiff_tangentRepresentation
     (hd : ∀ g ∈ stabilizer G x, MDifferentiableAt I I (fun y : M ↦ g • y) x)
     (hsub : ContMDiff J IG ∞ (Subtype.val : stabilizer G x → G)) :
     ContMDiff J 𝓘(𝕜, E →L[𝕜] E) ∞
+      -- `show` reads the endomorphisms of the tangent space `T_x M` as those of its model `E`.
       (fun g : stabilizer G x ↦ show E →L[𝕜] E from tangentRepresentation hd g) := by
   intro g₀
   -- The derivative of `g • ·` at `x`, read in the tangent coordinates of the base points `x` and
