@@ -7,7 +7,6 @@ module
 
 public import TauCeti.RepresentationTheory.KLR.Projectives
 public import TauCeti.RingTheory.Idempotents.Hom
-public import Mathlib.RingTheory.GradedAlgebra.AlgHom
 
 /-!
 # Swapping disconnected colours in sequence projectives
@@ -37,11 +36,10 @@ namespace TauCeti.KLR.QuiverHeckeAlgebra
 variable {I k : Type*} [Fintype I] [DecidableEq I] [CommRing k]
   {A : SymmetrizableDatum I} (P : Parameters A k) {n : ℕ}
   (r : Fin (n - 1)) (i : Fin n → I)
-  (hij : i (strand r) ≠ i (strandSucc r))
   (ha : A.cartan (i (strand r)) (i (strandSucc r)) = 0)
 
 local notation "s" => Equiv.swap (strand r) (strandSucc r)
-local notation "t" => P.t _ _ hij
+local notation "t" => P.t _ _ (A.ne_of_cartan_eq_zero ha)
 
 include ha
 
@@ -52,7 +50,7 @@ theorem psi_mul_e_mul_smul_psi_mul_e_of_cartan_eq_zero :
   have hs := e_mul_psi_mul_e (P := P) r i
   simp only [mk_eq_strand, mk_eq_strandSucc] at hs
   have hq := psi_mul_self_mul_e_of_cartan_eq_zero (P := P) r i
-    (by simpa only [mk_eq_strand, mk_eq_strandSucc] using hij)
+    (by simpa only [mk_eq_strand, mk_eq_strandSucc] using A.ne_of_cartan_eq_zero ha)
     (by simpa only [mk_eq_strand, mk_eq_strandSucc] using ha)
   simp only [mk_eq_strand, mk_eq_strandSucc] at hq
   rw [mul_smul_comm, mul_assoc, hs, ← mul_assoc, hq, ← Algebra.smul_def, smul_smul]
@@ -65,10 +63,9 @@ theorem smul_psi_mul_e_mul_psi_mul_e_of_cartan_eq_zero :
   have hswap : (i ∘ s) (strand r) = i (strandSucc r) := by simp
   have hswap' : (i ∘ s) (strandSucc r) = i (strand r) := by simp
   have h := psi_mul_e_mul_smul_psi_mul_e_of_cartan_eq_zero P r (i ∘ s)
-    (by simpa only [hswap, hswap'] using hij.symm)
     (by simpa only [hswap, hswap'] using (A.isGeneralizedCartan.zero_comm _ _).mp ha)
   have hi : (i ∘ s) ∘ s = i := funext fun a => by simp
-  simpa only [hi, hswap, hswap', ← P.t_symm _ _ hij ha,
+  simpa only [hi, hswap, hswap', ← P.t_symm _ _ (A.ne_of_cartan_eq_zero ha) ha,
     smul_mul_assoc, mul_smul_comm] using h
 
 variable {S : Type*} [Ring S] [Algebra k S]
@@ -81,14 +78,14 @@ def disconnectedSequenceEquiv (f : QuiverHeckeAlgebra P n →ₐ[k] S) :
   ((isIdempotentElem_e P n i).map f).spanSingletonLinearEquivOfMulEq
     ((isIdempotentElem_e P n (i ∘ s)).map f)
     (a := f (psi r * e (i ∘ s))) (b := f ((↑t⁻¹ : k) • (psi r * e i)))
-    (by rw [← map_mul, psi_mul_e_mul_smul_psi_mul_e_of_cartan_eq_zero P r i hij ha])
-    (by rw [← map_mul, smul_psi_mul_e_mul_psi_mul_e_of_cartan_eq_zero P r i hij ha])
+    (by rw [← map_mul, psi_mul_e_mul_smul_psi_mul_e_of_cartan_eq_zero P r i ha])
+    (by rw [← map_mul, smul_psi_mul_e_mul_psi_mul_e_of_cartan_eq_zero P r i ha])
 
 /-- The disconnected-colour equivalence multiplies by the target-supported crossing. -/
 @[simp]
 theorem coe_disconnectedSequenceEquiv_apply (f : QuiverHeckeAlgebra P n →ₐ[k] S)
     (x : (Ideal.span {f (e i)} : Ideal S)) :
-    (disconnectedSequenceEquiv P r i hij ha f x : S) =
+    (disconnectedSequenceEquiv P r i ha f x : S) =
       (x : S) * f (psi r * e (i ∘ s)) := by
   rw [disconnectedSequenceEquiv, IsIdempotentElem.coe_spanSingletonLinearEquivOfMulEq_apply]
 
@@ -96,7 +93,7 @@ theorem coe_disconnectedSequenceEquiv_apply (f : QuiverHeckeAlgebra P n →ₐ[k
 @[simp]
 theorem coe_disconnectedSequenceEquiv_symm_apply (f : QuiverHeckeAlgebra P n →ₐ[k] S)
     (x : (Ideal.span {f (e (i ∘ s))} : Ideal S)) :
-    ((disconnectedSequenceEquiv P r i hij ha f).symm x : S) =
+    ((disconnectedSequenceEquiv P r i ha f).symm x : S) =
       (x : S) * f ((↑t⁻¹ : k) • (psi r * e i)) := by
   rw [disconnectedSequenceEquiv, IsIdempotentElem.symm_spanSingletonLinearEquivOfMulEq,
     IsIdempotentElem.coe_spanSingletonLinearEquivOfMulEq_apply]
@@ -110,7 +107,7 @@ variable [Fact P.IsHomogeneous] {ℬ : ℤ → Submodule k S} [GradedAlgebra ℬ
 image of the quiver Hecke algebra. In particular this applies to cyclotomic quotients. -/
 theorem disconnectedSequenceEquiv_mem_iff (d : ℤ)
     (x : (Ideal.span {f (e i)} : Ideal S)) :
-    (disconnectedSequenceEquiv P r i hij ha f.toAlgHom x : S) ∈ ℬ d ↔ (x : S) ∈ ℬ d := by
+    (disconnectedSequenceEquiv P r i ha f.toAlgHom x : S) ∈ ℬ d ↔ (x : S) ∈ ℬ d := by
   have hi : A.crossingDegree (i (strand r)) (i (strandSucc r)) = 0 := by
     rw [SymmetrizableDatum.crossingDegree_eq_neg_symmetrizer_mul_cartan, ha, mul_zero, neg_zero]
   have hs : A.crossingDegree ((i ∘ s) (strand r)) ((i ∘ s) (strandSucc r)) = 0 := by
@@ -127,8 +124,8 @@ theorem disconnectedSequenceEquiv_mem_iff (d : ℤ)
   constructor
   · intro hx
     have hh := SetLike.mul_mem_graded hx hback
-    have he := coe_disconnectedSequenceEquiv_symm_apply P r i hij ha f.toAlgHom
-      (disconnectedSequenceEquiv P r i hij ha f.toAlgHom x)
+    have he := coe_disconnectedSequenceEquiv_symm_apply P r i ha f.toAlgHom
+      (disconnectedSequenceEquiv P r i ha f.toAlgHom x)
     simp only [GradedAlgHom.coe_toAlgHom, LinearEquiv.symm_apply_apply] at he
     simpa only [add_zero, ← he] using hh
   · intro hx
@@ -142,26 +139,30 @@ def disconnectedSequenceGradedIso :
         (Ideal.isHomogeneous_span_singleton _ ⟨0, f.map_mem (e_mem_gradedPiece P i)⟩) ≅
       GradedModuleCat.ofIdeal ℬ (Ideal.span {f (e (i ∘ s))})
         (Ideal.isHomogeneous_span_singleton _ ⟨0, f.map_mem (e_mem_gradedPiece P (i ∘ s))⟩) :=
-  GradedModuleCat.isoMk (disconnectedSequenceEquiv P r i hij ha f.toAlgHom) (by
+  GradedModuleCat.isoMk (disconnectedSequenceEquiv P r i ha f.toAlgHom) (by
     intro d x
     rw [GradedModuleCat.mem_ofIdeal_piece_iff, GradedModuleCat.mem_ofIdeal_piece_iff]
-    exact (disconnectedSequenceEquiv_mem_iff P r i hij ha f d x).symm)
+    exact (disconnectedSequenceEquiv_mem_iff P r i ha f d x).symm)
 
 /-- The graded isomorphism has the same crossing formula as the ungraded equivalence. -/
 @[simp]
 theorem coe_disconnectedSequenceGradedIso_hom_apply
     (x : (Ideal.span {f (e i)} : Ideal S)) :
-    ((disconnectedSequenceGradedIso P r i hij ha f).hom.hom x : S) =
-      (x : S) * f (psi r * e (i ∘ s)) :=
-  coe_disconnectedSequenceEquiv_apply P r i hij ha f.toAlgHom x
+    ((disconnectedSequenceGradedIso P r i ha f).hom.hom x : S) =
+      (x : S) * f (psi r * e (i ∘ s)) := by
+  simpa only [disconnectedSequenceGradedIso, GradedModuleCat.isoMk_hom_hom,
+    LinearEquiv.coe_toLinearMap, GradedAlgHom.coe_toAlgHom] using
+    coe_disconnectedSequenceEquiv_apply P r i ha f.toAlgHom x
 
 /-- The inverse graded isomorphism uses the normalized reverse crossing. -/
 @[simp]
 theorem coe_disconnectedSequenceGradedIso_inv_apply
     (x : (Ideal.span {f (e (i ∘ s))} : Ideal S)) :
-    ((disconnectedSequenceGradedIso P r i hij ha f).inv.hom x : S) =
-      (x : S) * f ((↑t⁻¹ : k) • (psi r * e i)) :=
-  coe_disconnectedSequenceEquiv_symm_apply P r i hij ha f.toAlgHom x
+    ((disconnectedSequenceGradedIso P r i ha f).inv.hom x : S) =
+      (x : S) * f ((↑t⁻¹ : k) • (psi r * e i)) := by
+  simpa only [disconnectedSequenceGradedIso, GradedModuleCat.isoMk_inv_hom,
+    LinearEquiv.coe_toLinearMap, GradedAlgHom.coe_toAlgHom] using
+    coe_disconnectedSequenceEquiv_symm_apply P r i ha f.toAlgHom x
 
 end Graded
 
