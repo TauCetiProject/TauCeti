@@ -59,6 +59,7 @@ is finite, by the class number theorem and Dirichlet's unit theorem.
 * `TauCeti.SquareClassGroup.height_eq_one_iff`: a class has height one iff its odd support is
   empty, and `TauCeti.SquareClassGroup.height_squareClass_eq_one_iff_mk_mem_selmerGroup` reads this
   as membership in `K(∅, 2)`.
+* `TauCeti.SquareClassGroup.height_add_le`: the height is submultiplicative.
 * `TauCeti.SquareClassGroup.northcott_height`: if `R` has finite quotients and `K(∅, 2)` is
   finite, the height is Northcott.
 * `TauCeti.SquareClassGroup.instNorthcottHeightRingOfIntegers`: the height on the square classes
@@ -303,6 +304,12 @@ variable [Ring.HasFiniteQuotients R]
 theorem height_pos (t : SquareClassGroup K) : 0 < height R t := by
   rw [height_eq_prod]
   exact Finset.prod_pos fun v _ ↦ (NumberField.HeightOneSpectrum.one_lt_absNorm v).trans' one_pos
+
+/-- **The height is submultiplicative**: `H(s + t) ≤ H(s) · H(t)`. -/
+theorem height_add_le (s t : SquareClassGroup K) : height R (s + t) ≤ height R s * height R t := by
+  rw [← height_add_mul_sq s t]
+  exact Nat.le_mul_of_pos_right _ (pow_pos (one_le_finprod' fun v ↦ one_le_finprod' fun _ ↦
+    (NumberField.HeightOneSpectrum.one_lt_absNorm v).le) 2)
 
 /-- The absolute norm of every prime of the odd support is at most the height. -/
 theorem absNorm_le_height {t : SquareClassGroup K} {v : HeightOneSpectrum R}
