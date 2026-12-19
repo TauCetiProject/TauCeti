@@ -17,9 +17,9 @@ For a primitive `m`-th root of unity `ζ`, the product of the quadratic Gauss su
 
 `a_m = 1` for `m` odd, `a_m = 0` for `m ≡ 2 (mod 4)`, `a_m = 2` for `4 ∣ m`.
 
-The numbers `a_m` do not depend on `ζ`, and `a_(pm) = a_m` for every odd `p`. So the constant power
-series `a_m` at the roots of unity satisfy the gluing equations of the Habiro ring at every odd
-prime; they fail at `p = 2`, where `a_1 = 1` and `a_2 = 0`.
+The numbers `a_m` do not depend on `ζ`, and `a_(pm) = a_m` for every odd `p`
+(`TauCeti.rationalGaussTaylor_odd_mul`). The second statement fails for `p = 2`, where `a_1 = 1` and
+`a_2 = 0`.
 
 The three values of the product are computed in
 `TauCeti/NumberTheory/ExponentialSum/Quadratic.lean`, for a primitive additive character of
@@ -28,8 +28,8 @@ The three values of the product are computed in
 
 ## Main definitions
 
-* `TauCeti.rationalGaussTaylor m`: the number `a_m`, which is the constant Taylor series of the
-  family at the `m`-th roots of unity.
+* `TauCeti.rationalGaussTaylor m`: the number `a_m`. In the source it is the value of the family
+  at the primitive `m`-th roots of unity.
 
 ## Main results
 
