@@ -20,6 +20,10 @@ and insertion of the source idempotent in the inverse direction.
 All results hold over arbitrary commutative coefficient rings, including zero cyclotomic
 blocks. No exactness or projectivity of the induction bimodule is assumed.
 
+The divided-power comparisons follow the ordinary sequence-induction models
+`inductionSequenceEquiv` and `gradedInductionSequenceIso` in
+`TauCeti.RepresentationTheory.KLR.Cyclotomic.Content.Induction.Basic`.
+
 ## References
 
 * S.-J. Kang and M. Kashiwara, *Categorification of highest weight modules via
