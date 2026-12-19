@@ -9,7 +9,6 @@ public import TauCeti.Geometry.Manifold.Morse.Boundary.Continuation.Transverse
 public import TauCeti.Geometry.Manifold.Morse.Stable.Continuation.OrderedFlow
 import TauCeti.Analysis.SpecialFunctions.SmoothTransition
 import TauCeti.Geometry.Manifold.Flow.TimeDependent.Window
-import TauCeti.Geometry.Manifold.TangentCone.Diffeomorph
 import TauCeti.Geometry.Manifold.VectorField.Prod
 
 /-!
@@ -59,8 +58,6 @@ hypotheses under which they are defined
 
 ## Main results
 
-* `TauCeti.IsAdaptedPseudoGradient.isMorseSmalePair_mpullback_iff_of_apply_eq_flow`: the
-  Morse–Smale condition for `(X₀, Φ^* X₁)` is invariant under the end flows.
 * `TauCeti.IsAdaptedPseudoGradient.exists_isTransverseContinuation`: between pseudo-gradients
   adapted to Morse functions on a compact manifold, there is a smooth transverse continuation
   field at every rate `C > 0`.
@@ -84,58 +81,6 @@ namespace TauCeti
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {M : Type*} [TopologicalSpace M] [ChartedSpace E M]
   {f₀ f₁ : M → ℝ} {X₀ X₁ : (x : M) → TangentSpace 𝓘(ℝ, E) x}
-
-/-! ### Invariance of the Morse–Smale condition under the end flows -/
-
-section EndFlows
-
-variable [FiniteDimensional ℝ E] [IsManifold 𝓘(ℝ, E) ∞ M] [CompactSpace M] [T2Space M]
-
-namespace IsAdaptedPseudoGradient
-
-/-- **The Morse–Smale condition is invariant under the end flows.** If `Ψ` is the diffeomorphism
-`Φ` preceded by the time-`s` map of the flow of `X₀` and followed by the time-`t` map of the flow of
-`X₁`, then `(X₀, Ψ^* X₁)` is a Morse–Smale pair exactly when `(X₀, Φ^* X₁)` is. -/
-theorem isMorseSmalePair_mpullback_iff_of_apply_eq_flow (hX₀ : IsAdaptedPseudoGradient f₀ X₀)
-    (hX₁ : IsAdaptedPseudoGradient f₁ X₁) {Φ Ψ : M ≃ₘ^∞⟮𝓘(ℝ, E), 𝓘(ℝ, E)⟯ M} {s t : ℝ}
-    (h : ∀ x, Ψ x = hX₁.flow t (Φ (hX₀.flow s x))) :
-    IsMorseSmalePair hX₀ (hX₁.mpullback Ψ) ↔ IsMorseSmalePair hX₀ (hX₁.mpullback Φ) := by
-  rw [isMorseSmalePair_mpullback_iff hX₁, isMorseSmalePair_mpullback_iff hX₁]
-  set σ := hX₀.flowDiffeomorph s
-  have hσ (x : M) : σ x = hX₀.flow s x := hX₀.flowDiffeomorph_apply s x
-  -- The time map `σ` preserves the unstable manifolds of `X₀`, and `Ψ⁻¹` is `σ⁻¹ ∘ Φ⁻¹` on the
-  -- stable manifolds of `X₁`.
-  have hU (a : M) : σ ⁻¹' hX₀.flow.unstableSet a = hX₀.flow.unstableSet a := by
-    ext y
-    rw [mem_preimage, hσ]
-    exact Flow.apply_mem_unstableSet_iff _ _
-  have hS (b : M) : Ψ ⁻¹' hX₁.flow.stableSet b = σ ⁻¹' (Φ ⁻¹' hX₁.flow.stableSet b) := by
-    ext y
-    rw [mem_preimage, h, Flow.apply_mem_stableSet_iff, mem_preimage, mem_preimage, hσ]
-  -- The differential of `σ` carries the tangent spaces at `y` to those at `σ y`.
-  have key (a b y : M) :
-      Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) (hX₀.flow.unstableSet a) y) ⊔
-          Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) (Ψ ⁻¹' hX₁.flow.stableSet b) y) = ⊤ ↔
-        Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) (hX₀.flow.unstableSet a) (σ y)) ⊔
-          Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) (Φ ⁻¹' hX₁.flow.stableSet b) (σ y)) = ⊤ := by
-    have hmap := σ.map_span_mtangentConeAt_preimage (by simp) (hX₀.flow.unstableSet a) y
-    rw [hU a] at hmap
-    rw [hS, ← σ.map_span_mtangentConeAt_sup_eq_top_iff (by simp)]
-    -- The two lemmas type the differential with the model space and with the tangent space.
-    erw [hmap]
-  have hmem (a b y : M) : y ∈ hX₀.flow.unstableSet a ∩ Ψ ⁻¹' hX₁.flow.stableSet b ↔
-      σ y ∈ hX₀.flow.unstableSet a ∩ Φ ⁻¹' hX₁.flow.stableSet b := by
-    rw [hS]
-    conv_lhs => rw [← hU a]
-    rfl
-  refine ⟨fun hΨ a b z hz ↦ ?_, fun hΦ a b y hy ↦ (key a b y).2 (hΦ ((hmem a b y).1 hy))⟩
-  have hz' : σ (σ.symm z) = z := σ.apply_symm_apply z
-  rw [← hz'] at hz ⊢
-  exact (key a b _).1 (hΨ ((hmem a b _).2 hz))
-
-end IsAdaptedPseudoGradient
-
-end EndFlows
 
 /-! ### The windows of the slab -/
 
@@ -500,7 +445,7 @@ private theorem exists_continuationTransition_windowField_eq
     (by linarith)
   have hσ₀ : σ 0 < b₀ := lt_of_mul_intervalBaseOrbit_lt hC hL (by rw [hσ, hb₀]; norm_num)
   have hσ₁ : a₁ < σ (Fin.last k) :=
-    lt_of_mul_intervalBaseOrbit_lt hC hL (by rw [hσ, ha₁]; simp; linarith)
+    lt_of_mul_intervalBaseOrbit_lt hC hL (by rw [hσ, ha₁, Fin.val_last]; linarith)
   refine ⟨σ 0, σ (Fin.last k), fun a ha b hb ↦ ?_⟩
   obtain ⟨T₀, hT₀⟩ := exists_timeDependentFlowOf_windowField_eq_flow_left hVs hX₀ hC
     (by rw [hb₀]; norm_num) ha hσ₀
