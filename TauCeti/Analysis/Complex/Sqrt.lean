@@ -233,12 +233,12 @@ theorem sq_ofReal_sqrt_two : (√2 : ℂ) ^ 2 = 2 := by
   rw [sq_ofReal_sqrt zero_le_two, ofReal_ofNat]
 
 /-- Scaling by `√2` cancels the denominator in a quadratic exponent. -/
-theorem sq_sqrt_two_mul_div_two (z : ℂ) : (√2 * z) ^ 2 / 2 = z ^ 2 := by
+theorem sq_ofReal_sqrt_two_mul_div_two (z : ℂ) : (√2 * z) ^ 2 / 2 = z ^ 2 := by
   rw [mul_pow, sq_ofReal_sqrt_two, mul_div_cancel_left₀ _ two_ne_zero]
 
 /-- Scaling by `√2` halves the denominator in a quadratic exponent. -/
-theorem sq_sqrt_two_mul_div_four (z : ℂ) : (√2 * z) ^ 2 / 4 = z ^ 2 / 2 := by
-  rw [← sq_sqrt_two_mul_div_two z, div_div]
+theorem sq_ofReal_sqrt_two_mul_div_four (z : ℂ) : (√2 * z) ^ 2 / 4 = z ^ 2 / 2 := by
+  rw [← sq_ofReal_sqrt_two_mul_div_two z, div_div]
   norm_num
 
 /-- `(√3)² = 3` in `ℂ`. -/
