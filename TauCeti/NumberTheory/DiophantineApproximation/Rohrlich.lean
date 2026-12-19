@@ -174,12 +174,6 @@ private theorem onePointApprox_target_le {p : ℕ} [Fact p.Prime] {a b : ℚ_[p]
     rw [hline, div_mul_eq_mul_div, mul_div_assoc, mul_div_cancel_left₀ _ (norm_ne_zero_iff.mpr hb)]
     exact Rat.min_one_norm_sub_le x (a / b)
 
-/-- If `q Y ≤ q ^ c` with `q, Y > 0`, then `q ^ (1 - c) ≤ Y⁻¹`. -/
-private theorem rpow_one_sub_le_inv {q Y c : ℝ} (hq : 0 < q) (hY : 0 < Y) (h : q * Y ≤ q ^ c) :
-    q ^ (1 - c) ≤ Y⁻¹ := by
-  rw [Real.rpow_sub hq, Real.rpow_one, le_inv_comm₀ (by positivity) hY]
-  simpa only [inv_div] using (le_div_iff₀ hq).mpr (by simpa only [mul_comm] using h)
-
 variable {c : ℝ}
 
 /-- Along a fixed direction: if a pair counted by `M(q, q ^ c)`, for `q` supported on a nonempty
@@ -197,8 +191,10 @@ private theorem rpow_one_sub_le_inv_prod_norm (hq : q ≠ 0)
     exact (hx p₀ hp₀).2 (by rw [hy p₀ hp₀, Int.cast_zero, zero_mul])
   have hY : 0 < ∏ p ∈ P, ‖y p‖ := prod_pos fun p hp ↦ norm_pos_iff.mpr fun h0 ↦
     (hx p hp).2 (by rw [hy p hp, h0, mul_zero])
-  have := natCast_mul_prod_norm_le hqP hm0 y fun p hp ↦ hy p hp ▸ (hx p hp).1
-  exact rpow_one_sub_le_inv (by exact_mod_cast Nat.pos_of_ne_zero hq) hY (this.trans hm)
+  have hq0 : (0 : ℝ) < q := by exact_mod_cast Nat.pos_of_ne_zero hq
+  have h := (natCast_mul_prod_norm_le hqP hm0 y fun p hp ↦ hy p hp ▸ (hx p hp).1).trans hm
+  rw [Real.rpow_sub hq0, Real.rpow_one, le_inv_comm₀ (by positivity) hY]
+  simpa only [inv_div] using (le_div_iff₀ hq0).mpr (by simpa only [mul_comm] using h)
 
 /-- Decompose an integer pair along its reduced rational slope, with a nonzero scalar
 bounded by the denominator coordinate and a factorization of every local linear form. -/
