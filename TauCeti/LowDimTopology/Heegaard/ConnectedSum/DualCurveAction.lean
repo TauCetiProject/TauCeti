@@ -54,7 +54,9 @@ new `α`-circles act by exterior multiplication.
   (`homologyMap_hatCurveAction_iterateSumCircleTimesSphere_lensSpace_comp_self`,
   `homologyMap_hatCurveAction_iterateSumCircleTimesSphere_lensSpace_comm`), and through them the
   exterior algebra acts on `HF̂(#ᵏ (S¹ × S²))` as on itself, freely on the class `1 = e_∅` of the
-  top generator.
+  top generator. For every Maslov grading each dual curve lowers the degree by one, so the degree
+  shift of a class below the top generator is its exterior degree
+  (`IsMaslovGrading.homologyMap_hatCurveAction_iterateSumCircleTimesSphere_lensSpace_mem_piece`).
 
 Identifying `v` with the class `∑ᵢ v i [γᵢ]` of `H₁(#ᵏ (S¹ × S²); 𝔽₂) ≅ 𝔽₂ᵏ`, and these
 counts with those of holomorphic disks, are not formalized here.
@@ -72,6 +74,8 @@ counts with those of holomorphic disks, are not formalized here.
   action of the dual curves on the generators of the `k`-fold connected sum.
 * `hatHomologyIterateSumCircleTimesSphereLensSpaceEquiv_homologyMap_hatCurveAction`: on
   `HF̂(#ᵏ (S¹ × S²)) ≅ Λ^* 𝔽₂ᵏ` the dual curves act by exterior multiplication.
+* `IsMaslovGrading.homologyMap_hatCurveAction_iterateSumCircleTimesSphere_lensSpace_mem_piece`:
+  the dual curves lower the degree of `HF̂(#ᵏ (S¹ × S²))` by one.
 
 ## References
 
@@ -496,6 +500,30 @@ theorem homologyMap_hatCurveAction_iterateSumCircleTimesSphere_lensSpace_comm
     hatHomologyIterateSumCircleTimesSphereLensSpaceEquiv_homologyMap_hatCurveAction, ← mul_assoc]
   rw [eq_neg_of_add_eq_zero_left (ExteriorAlgebra.ι_add_mul_swap v w), neg_mul,
     ZModModule.neg_eq_self]
+
+variable {gr : ((lensSpace 1 1 0).iterateSumCircleTimesSphere 0 k).Generator → ℚ}
+
+/-- **The dual curves lower the degree of `HF̂(#ᵏ (S¹ × S²))` by one.** For every Maslov grading
+`gr`, the map induced by `γ_v` sends a class of degree `gr(∅) - i`, of exterior degree `i`, to one
+of degree `gr(∅) - (i + 1)`. So the exterior degree of a class, and with it its degree shift below
+the top generator, is the number of dual curves needed to reach it from that generator. -/
+theorem IsMaslovGrading.homologyMap_hatCurveAction_iterateSumCircleTimesSphere_lensSpace_mem_piece
+    (h : ((lensSpace 1 1 0).iterateSumCircleTimesSphere 0 k).IsMaslovGrading
+      (iterateSumCircleTimesSphereEuler 1 0 k) gr) (v : Fin k → ZMod 2) (i : ℕ)
+    {y : ((lensSpace 1 1 0).iterateSumCircleTimesSphere 0 k).hatHomology
+      (iterateSumCircleTimesSphereEuler 1 0 k) hd}
+    (hy : y ∈ (h.hatHomologyGrading hd).piece
+      (gr (iterateSumCircleTimesSphereLensSpaceGenerator k ∅) - i)) :
+    LinearMap.homologyMap
+        (((lensSpace 1 1 0).iterateSumCircleTimesSphere 0 k).hatCurveAction
+          (iterateSumCircleTimesSphereEuler 1 0 k) (iterateSumCircleTimesSphereDualWeight k v))
+        hd hd (hatCurveAction_comp_hatDifferential_iterateSumCircleTimesSphere_lensSpace _) y ∈
+      (h.hatHomologyGrading hd).piece
+        (gr (iterateSumCircleTimesSphereLensSpaceGenerator k ∅) - (i + 1)) := by
+  rw [← Nat.cast_add_one, h.mem_hatHomologyGrading_piece_iterateSumCircleTimesSphere_lensSpace_iff,
+    hatHomologyIterateSumCircleTimesSphereLensSpaceEquiv_homologyMap_hatCurveAction]
+  exact TauCeti.ExteriorAlgebra.ι_mul_mem_exteriorPower v
+    ((h.mem_hatHomologyGrading_piece_iterateSumCircleTimesSphere_lensSpace_iff i).mp hy)
 
 end LensSpace
 
