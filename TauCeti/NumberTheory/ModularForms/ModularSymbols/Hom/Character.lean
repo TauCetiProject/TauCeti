@@ -168,11 +168,14 @@ theorem sub_neg_one_pow_smul_eq_zero_of_mem_symbCharSpace {k : ℕ}
   rw [Submodule.coe_smul, AddMonoidHom.smul_apply, sub_smul, hD, sub_self,
     Submodule.coe_zero, AddMonoidHom.zero_apply]
 
-/-- When the parity difference is a unit, the entire character space vanishes. -/
+/-- The character space vanishes if the parity difference acts injectively on symbols,
+for instance if it is a unit. -/
 theorem symbCharSpace_vkRep_eq_bot {k : ℕ}
-    (h : IsUnit ((χ (-1) : R) - (-1) ^ k)) :
+    (h : IsSMulRegular
+      (symb ((vkRep R (Gamma0 N) k).comp (Subgroup.inclusion (Gamma1_le_Gamma0 N))))
+      ((χ (-1) : R) - (-1) ^ k)) :
     symbCharSpace (vkRep R (Gamma0 N) k) χ = ⊥ :=
   (Submodule.eq_bot_iff _).mpr fun _ hφ ↦
-    h.smul_eq_zero.mp (sub_neg_one_pow_smul_eq_zero_of_mem_symbCharSpace χ hφ)
+    h ((sub_neg_one_pow_smul_eq_zero_of_mem_symbCharSpace χ hφ).trans (smul_zero _).symm)
 
 end TauCeti.ModularSymbol
