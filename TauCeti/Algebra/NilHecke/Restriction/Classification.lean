@@ -341,16 +341,14 @@ theorem exists_iso_shiftObj_outerCoinvariantModule
   obtain ⟨e, he, hlow⟩ := GradedModuleCat.exists_least_piece_ne_bot M hc
   obtain ⟨v, hv, hv₀⟩ := Submodule.exists_mem_ne_zero_of_ne_bot he
   -- A lowest-degree vector is killed by the crossings of both blocks, which lower degrees.
-  have hd₁ (r : Fin (n - 1)) : (d (R := K) r ⊗ₜ[K] (1 : NilHeckeAlgebra K m)) • v = 0 := by
-    have h := SetLike.GradedSMul.smul_mem (B := M.grading.piece)
+  have hd₁ (r : Fin (n - 1)) : (d (R := K) r ⊗ₜ[K] (1 : NilHeckeAlgebra K m)) • v = 0 :=
+    GradedModuleCat.smul_eq_zero_of_add_lt hlow
       (InternalGrading.tmul_mem_tensorProduct_ofDecomposition _ _ (d_mem_gradedPiece r)
-        (SetLike.one_mem_graded (gradedPiece K m))) hv
-    rwa [vadd_eq_add, hlow _ (by omega), Submodule.mem_bot] at h
-  have hd₂ (r : Fin (m - 1)) : ((1 : NilHeckeAlgebra K n) ⊗ₜ[K] d (R := K) r) • v = 0 := by
-    have h := SetLike.GradedSMul.smul_mem (B := M.grading.piece)
+        (SetLike.one_mem_graded (gradedPiece K m))) hv (by omega)
+  have hd₂ (r : Fin (m - 1)) : ((1 : NilHeckeAlgebra K n) ⊗ₜ[K] d (R := K) r) • v = 0 :=
+    GradedModuleCat.smul_eq_zero_of_add_lt hlow
       (InternalGrading.tmul_mem_tensorProduct_ofDecomposition _ _
-        (SetLike.one_mem_graded (gradedPiece K n)) (d_mem_gradedPiece r)) hv
-    rwa [vadd_eq_add, hlow _ (by omega), Submodule.mem_bot] at h
+        (SetLike.one_mem_graded (gradedPiece K n)) (d_mem_gradedPiece r)) hv (by omega)
   let φ := outerCoinvariantLift n m v hd₁ hd₂
     (fun _ hs h₀ ↦ polynomialMap_tmul_one_smul_eq_zero_of_simple M hs h₀ v)
     (fun _ hs h₀ ↦ one_tmul_polynomialMap_smul_eq_zero_of_simple M hs h₀ v)

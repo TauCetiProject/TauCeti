@@ -190,9 +190,8 @@ theorem exists_iso_shiftObj_coinvariantModule (M : GradedModuleCat.{u} (gradedPi
   obtain ⟨e, he, hlow⟩ := exists_lowest_piece (M := M)
   obtain ⟨m, hm, hm₀⟩ := Submodule.exists_mem_ne_zero_of_ne_bot he
   -- A lowest-degree vector is killed by the crossings and the positive symmetric polynomials.
-  have hd (r : Fin (n - 1)) : d (R := K) r • m = 0 := by
-    have h := SetLike.GradedSMul.smul_mem (B := M.grading.piece) (d_mem_gradedPiece (R := K) r) hm
-    rwa [vadd_eq_add, hlow _ (by omega), Submodule.mem_bot] at h
+  have hd (r : Fin (n - 1)) : d (R := K) r • m = 0 :=
+    GradedModuleCat.smul_eq_zero_of_add_lt hlow (d_mem_gradedPiece r) hm (by omega)
   have hs (s : MvPolynomial (Fin n) K) (hs : s.IsSymmetric)
       (hs₀ : constantCoeff s = 0) : polynomialMap K n s • m = 0 := by
     simpa only [AlgHom.id_apply] using

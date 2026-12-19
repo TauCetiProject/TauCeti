@@ -126,17 +126,14 @@ theorem GradedModuleCat.smul_eq_zero_of_mem_center [DirectSum.Decomposition 𝒜
   -- forcing a nonzero vector below it. It suffices to treat homogeneous elements.
   have key (p : ℤ) (y : M) (hy : y ∈ M.grading.piece p) : z • y = 0 := by
     rcases hj.lt_or_gt with hj | hj
-    · have hzm : z • m = 0 := by
-        have h := SetLike.GradedSMul.smul_mem (B := M.grading.piece) hzj hm
-        rwa [vadd_eq_add, hlow _ (by omega), Submodule.mem_bot] at h
+    · have hzm : z • m = 0 := smul_eq_zero_of_add_lt hlow hzj hm (by omega)
       obtain ⟨a, -, rfl⟩ := exists_mem_smul_eq hm hm₀ hy
       rw [← mul_smul, ← hc, mul_smul, hzm, smul_zero]
     · by_contra hzy
       have hzy' := SetLike.GradedSMul.smul_mem (B := M.grading.piece) hzj hy
       rw [vadd_eq_add] at hzy'
       obtain ⟨a, ha, hm'⟩ := exists_mem_smul_eq hzy' hzy hm
-      have hay := SetLike.GradedSMul.smul_mem (B := M.grading.piece) ha hy
-      rw [vadd_eq_add, hlow _ (by omega), Submodule.mem_bot] at hay
+      have hay := smul_eq_zero_of_add_lt hlow ha hy (by omega)
       rw [← mul_smul, hc, mul_smul, hay, smul_zero] at hm'
       exact hm₀ hm'.symm
   exact DirectSum.Decomposition.inductionOn M.grading.piece (motive := fun x : M ↦ z • x = 0)
