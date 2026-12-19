@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.Cap.Cylinder
 public import TauCeti.Geometry.Symplectic.Floer.Cap.Grading
-public import TauCeti.Geometry.Symplectic.Floer.Cap.RelativeChern
+public import TauCeti.Geometry.Symplectic.Floer.Cap.RelativeChern.Basic
 
 /-!
 # The relative first Chern number of a capped cylinder or pair of pants at cap classes
@@ -33,7 +33,7 @@ classes, when the frames extend over smooth based caps of the ends.
   (`TauCeti.Floer.IsSmoothBasedHomotopy.chern_cylinderClass_glue_mk_eq_neg_cylinderClutchingNumber`,
   `TauCeti.Floer.IsSmoothBasedHomotopy.chern_productClass_pantsGlue_mk_eq_neg_cylinderClutchingNumber`).
   This is the identity for raw caps of
-  `TauCeti.Geometry.Symplectic.Floer.Cap.RelativeChern` read at cap classes: the class is
+  `TauCeti.Geometry.Symplectic.Floer.Cap.RelativeChern.Basic` read at cap classes: the class is
   `q₀ -ᵥ pantsGlue P q₁ q₂`, the opposite of the sphere `pantsGlue P D₁ D₂ -ᵥ D₀` of the raw
   identity.
 * **The index in frames over the caps.** When the frames over the caps are moreover symplectic
