@@ -442,22 +442,11 @@ theorem le_average_toSphere_of_laplacian_nonneg [Nontrivial E] {x₀ : E}
 private lemma mul_le_setIntegral_ball_of_laplacian_nonneg_zero [Nontrivial E]
     (hf : ContDiffOn ℝ 2 f (ball (0 : E) R)) (hfc : ContinuousOn f (closedBall (0 : E) R))
     (hΔ : ∀ x ∈ ball (0 : E) R, 0 ≤ Δ f x) :
-    μ.real (ball (0 : E) R) * f 0 ≤ ∫ x in ball (0 : E) R, f x ∂μ := by
-  have hcont : ContinuousOn (fun s : ℝ ↦ s ^ (Module.finrank ℝ E - 1) *
-      ∫ θ : sphere (0 : E) 1, f (s • (θ : E)) ∂μ.toSphere) (Icc 0 R) :=
-    (continuousOn_pow _).mul hfc.integral_toSphere_smul
-  rw [setIntegral_ball_zero_eq_integral_Ioo ((hfc.integrableOn_compact
-      (isCompact_closedBall _ _)).mono_set ball_subset_closedBall),
-    ← integral_Ioo_pow_mul_toSphere_real_univ,
-    mul_assoc, ← integral_mul_const]
-  have hpow : IntegrableOn (fun s : ℝ ↦ s ^ (Module.finrank ℝ E - 1)) (Ioo 0 R) :=
-    (continuous_pow _).integrableOn_Icc.mono_set Ioo_subset_Icc_self
-  refine setIntegral_mono_on (hpow.mul_const _)
-    ((hcont.integrableOn_compact isCompact_Icc).mono_set Ioo_subset_Icc_self) measurableSet_Ioo
-    fun s hs ↦ mul_le_mul_of_nonneg_left ?_ (pow_nonneg hs.1.le _)
-  exact mul_le_integral_toSphere_of_laplacian_nonneg_zero
-    (hf.mono (ball_subset_ball hs.2.le)) (hfc.mono (closedBall_subset_closedBall hs.2.le))
-    (fun x hx ↦ hΔ x (ball_subset_ball hs.2.le hx)) hs.1.le
+    μ.real (ball (0 : E) R) * f 0 ≤ ∫ x in ball (0 : E) R, f x ∂μ :=
+  mul_le_setIntegral_ball_zero_of_forall_mul_le_integral_toSphere hfc fun _ hs ↦
+    mul_le_integral_toSphere_of_laplacian_nonneg_zero
+      (hf.mono (ball_subset_ball hs.2.le)) (hfc.mono (closedBall_subset_closedBall hs.2.le))
+      (fun x hx ↦ hΔ x (ball_subset_ball hs.2.le hx)) hs.1.le
 
 /-- **The sub-mean-value inequality on balls.** If `f` is `C²` on the ball `ball x₀ R`,
 continuous on its closure, and has nonnegative Laplacian on the ball, then the measure of the ball
