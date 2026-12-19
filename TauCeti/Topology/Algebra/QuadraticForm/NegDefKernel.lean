@@ -20,7 +20,10 @@ which `Q` is negative definite on the kernel of `L x` form an open set
 (`QuadraticMap.isOpen_setOf_negDef_on_ker`).
 
 Negative definiteness on `ker (L x)` says that `L x` does not vanish on the compact set of unit
-vectors `v` with `Q v ≥ 0`; nonvanishing on a fixed compact set is an open condition on `x`.
+vectors `v` with `Q v ≥ 0`; nonvanishing on a fixed compact set is an open condition on `x`. For a
+linear equivalence `e : V ≃ₗ[ℝ] W` onto a finite-dimensional normed space, the unit vectors `y` of
+`W` with `Q (e.symm y) ≥ 0` form a compact set (`QuadraticMap.isCompact_sphere_inter`), and every
+nonzero `v` with `Q v ≥ 0` rescales to one of them (`QuadraticMap.norm_inv_smul_mem_sphere_inter`).
 
 This is the openness of the set of central charges with negative definite kernel in the theory of
 Bridgeland stability conditions with the support property, where `V = ℝ ⊗[ℤ] Λ` for a lattice `Λ`
@@ -28,13 +31,13 @@ and `L` is the real-linear extension of a central charge `Λ →+ ℂ` (Bayer–
 Appendix A; Bayer, §2).
 
 For a fixed linear map `T : V →ₗ[ℝ] F` from a finite-dimensional real seminormed space, negative
-definiteness on `ker T` is the same as a norm bound on the cone where `Q` is nonnegative: if `Q` is
-negative definite on `ker T` and `F` is normed, then `‖x‖ ≤ C ‖T x‖` whenever `Q x ≥ 0`, for some
-`C > 0` (`QuadraticMap.exists_norm_le_of_negDef_on_ker`); conversely, if `V` is normed, then for
-every `C` some quadratic form is negative definite on `ker T` and nonnegative wherever
-`‖x‖ ≤ C ‖T x‖` (`QuadraticMap.exists_negDef_on_ker_nonneg_of_norm_le`). For stability conditions
-this is the equivalence of the quadratic-form and the norm forms of the support property
-(Bayer–Macrì–Stellari, Definitions A.2 and A.3, Lemma A.4).
+definiteness on `ker T` gives a norm bound on the cone where `Q` is nonnegative: if `Q` is negative
+definite on `ker T` and `F` is normed, then `‖x‖ ≤ C ‖T x‖` whenever `Q x ≥ 0`, for some `C > 0`
+(`QuadraticMap.exists_norm_le_of_negDef_on_ker`). Conversely, if `V` is normed, every such bound
+comes from a quadratic form: for every `C`, some quadratic form is negative definite on `ker T` and
+nonnegative wherever `‖x‖ ≤ C ‖T x‖` (`LinearMap.exists_negDef_on_ker_nonneg_of_norm_le`). For
+stability conditions these two lemmas give the equivalence of the quadratic-form and the norm forms
+of the support property (Bayer–Macrì–Stellari, Definitions A.2 and A.3, Lemma A.4).
 
 ## References
 
@@ -45,9 +48,12 @@ this is the equivalence of the quadratic-form and the norm forms of the support 
 * `derived-alg-geo-lean`, https://github.com/chris-dare-dev/derived-alg-geo-lean, at commit
   `0f72cbc2`, file `Basic.lean` of the folder
   `DerivedAlgGeo/CategoryTheory/Triangulated/StabilityCondition/Weak/Support/Predicate/`
-  (MIT licence), for `hasSupportProperty_of_isCompatible`, the compactness argument of
-  `QuadraticMap.exists_norm_le_of_negDef_on_ker`, there for continuous functions homogeneous of
-  degree two.
+  (MIT licence). Its `isCompact_slice` and `norm_inv_smul_mem_slice` are followed by
+  `QuadraticMap.isCompact_sphere_inter` and `QuadraticMap.norm_inv_smul_mem_sphere_inter`, and its
+  `hasSupportProperty_of_isCompatible` and `exists_isCompatible_of_hasSupportProperty` by
+  `QuadraticMap.exists_norm_le_of_negDef_on_ker` and
+  `LinearMap.exists_negDef_on_ker_nonneg_of_norm_le`. There they are stated for continuous
+  functions homogeneous of degree two.
 -/
 
 public section
@@ -55,6 +61,26 @@ public section
 open Topology Filter
 
 namespace QuadraticMap
+
+/-- In coordinates `e : V ≃ₗ[ℝ] W`, a nonzero `x` with `Q x ≥ 0` rescales to the unit vector
+`‖e x‖⁻¹ • e x`, at which `Q ∘ e.symm` is still nonnegative. -/
+theorem norm_inv_smul_mem_sphere_inter {V W : Type*} [AddCommGroup V] [Module ℝ V]
+    [NormedAddCommGroup W] [NormedSpace ℝ W] (Q : QuadraticForm ℝ V) (e : V ≃ₗ[ℝ] W) {x : V}
+    (hx : x ≠ 0) (hQ : 0 ≤ Q x) :
+    ‖e x‖⁻¹ • e x ∈ Metric.sphere 0 1 ∩ {y | 0 ≤ Q (e.symm y)} := by
+  have hx' : ‖e x‖ ≠ 0 := norm_ne_zero_iff.2 (e.map_ne_zero_iff.2 hx)
+  refine ⟨by simp [norm_smul, hx'], ?_⟩
+  simpa [QuadraticMap.map_smul] using mul_nonneg (mul_self_nonneg ‖e x‖⁻¹) hQ
+
+/-- In coordinates `e : V ≃ₗ[ℝ] W` with `W` finite-dimensional, the unit vectors `y` with
+`Q (e.symm y) ≥ 0` form a compact set. -/
+theorem isCompact_sphere_inter {V W : Type*} [AddCommGroup V] [Module ℝ V]
+    [NormedAddCommGroup W] [NormedSpace ℝ W] [FiniteDimensional ℝ W] (Q : QuadraticForm ℝ V)
+    (e : V ≃ₗ[ℝ] W) : IsCompact (Metric.sphere 0 1 ∩ {y | 0 ≤ Q (e.symm y)}) := by
+  have : IsModuleTopology ℝ W := isModuleTopologyOfFiniteDimensional
+  have : FiniteDimensional ℝ V := e.symm.finiteDimensional
+  exact (isCompact_sphere 0 1).inter_right (isClosed_le continuous_const
+    ((Q.comp e.symm.toLinearMap).continuous.congr fun y ↦ Q.comp_apply _ y))
 
 section Openness
 
@@ -72,14 +98,13 @@ theorem isOpen_setOf_negDef_on_ker (Q : QuadraticForm ℝ V) {L : X → V →ₗ
   -- Work in coordinates `e : V ≃ₗ[ℝ] ℝⁿ`, where the unit sphere is compact.
   let b := Module.finBasis ℝ V
   let e := b.equivFun
-  have hq : Continuous fun c ↦ Q (e.symm c) := (Q.comp e.symm.toLinearMap).continuous
   have hG : Continuous fun p : X × (Fin (Module.finrank ℝ V) → ℝ) ↦ L p.1 (e.symm p.2) := by
     simp_rw [e, b.equivFun_symm_apply, map_sum, map_smul]
     exact continuous_finsetSum _ fun i _ ↦
       ((continuous_apply i).comp continuous_snd).smul ((hL (b i)).comp continuous_fst)
   -- The unit vectors on which `Q` is nonnegative.
   let K := Metric.sphere 0 1 ∩ {c | 0 ≤ Q (e.symm c)}
-  have hK : IsCompact K := (isCompact_sphere 0 1).inter_right (isClosed_le continuous_const hq)
+  have hK : IsCompact K := isCompact_sphere_inter Q e
   have key : {x | ∀ v, L x v = 0 → v ≠ 0 → Q v < 0} = {x | ∀ c ∈ K, L x (e.symm c) ≠ 0} := by
     ext x
     refine ⟨fun h c ⟨hc₁, hc₂⟩ h₀ ↦ ?_, fun h v hv hv₀ ↦ ?_⟩
@@ -88,11 +113,7 @@ theorem isOpen_setOf_negDef_on_ker (Q : QuadraticForm ℝ V) {L : X → V →ₗ
         simp [e.symm.map_eq_zero_iff.1 hc] at hc₁
       exact (h _ h₀ hc).not_ge hc₂
     · by_contra! hQ
-      have hev : ‖e v‖ ≠ 0 := norm_ne_zero_iff.2 (e.map_ne_zero_iff.2 hv₀)
-      refine h (‖e v‖⁻¹ • e v) ⟨?_, ?_⟩ ?_
-      · simp [norm_smul, hev]
-      · simpa [QuadraticMap.map_smul] using mul_nonneg (mul_self_nonneg ‖e v‖⁻¹) hQ
-      · simp [hv]
+      exact h _ (norm_inv_smul_mem_sphere_inter Q e hv₀ hQ) (by simp [hv])
   rw [key, isOpen_iff_mem_nhds]
   exact fun x hx ↦ hK.eventually_forall_of_forall_eventually fun c hc ↦
     hG.continuousAt.eventually_ne (hx c hc)
@@ -110,16 +131,11 @@ theorem exists_norm_le_of_negDef_on_ker {V F : Type*} [SeminormedAddCommGroup V]
   -- Work in Euclidean coordinates `g`, where the unit sphere is compact.
   let g : V ≃ₗ[ℝ] EuclideanSpace ℝ (Fin (Module.finrank ℝ V)) :=
     .ofFinrankEq _ _ finrank_euclideanSpace_fin.symm
-  have : IsModuleTopology ℝ (EuclideanSpace ℝ (Fin (Module.finrank ℝ V))) :=
-    isModuleTopologyOfFiniteDimensional
   -- `‖T ·‖` is positive on the compact set of unit vectors on which `Q` is nonnegative.
-  have hK : IsCompact (Metric.sphere 0 1 ∩ {y | 0 ≤ Q (g.symm y)}) :=
-    (isCompact_sphere 0 1).inter_right
-      (isClosed_le continuous_const (Q.comp g.symm.toLinearMap).continuous)
-  obtain ⟨m, hm, hmK⟩ := hK.exists_forall_le'
+  obtain ⟨m, hm, hmK⟩ := (isCompact_sphere_inter Q g).exists_forall_le'
     (T ∘ₗ g.symm.toLinearMap).continuous_of_finiteDimensional.norm.continuousOn (a := 0)
-    fun y ⟨hy₁, hy₂⟩ ↦ norm_pos_iff.2 fun h ↦
-      (hT _ h (by simpa using ne_zero_of_mem_unit_sphere ⟨y, hy₁⟩)).not_ge hy₂
+    fun y ⟨hy₁, hy₂⟩ ↦ norm_pos_iff.2 fun h ↦ (hT (g.symm y) (by simpa using h)
+      (by simpa using ne_zero_of_mem_unit_sphere ⟨y, hy₁⟩)).not_ge hy₂
   -- The inverse of `g` is continuous.
   let G := LinearMap.toContinuousLinearMap g.symm.toLinearMap
   refine ⟨(‖G‖ + 1) * m⁻¹, by positivity, fun x hx ↦ ?_⟩
@@ -127,8 +143,7 @@ theorem exists_norm_le_of_negDef_on_ker {V F : Type*} [SeminormedAddCommGroup V]
   · simp
   have hx' : 0 < ‖g x‖ := norm_pos_iff.2 (g.map_ne_zero_iff.2 hx₀)
   have h : m ≤ ‖g x‖⁻¹ * ‖T x‖ := by
-    simpa [norm_smul] using hmK (‖g x‖⁻¹ • g x) ⟨by simp [norm_smul, hx'.ne'],
-      by simpa [QuadraticMap.map_smul] using mul_nonneg (mul_self_nonneg ‖g x‖⁻¹) hx⟩
+    simpa [norm_smul] using hmK _ (norm_inv_smul_mem_sphere_inter Q g hx₀ hx)
   rw [le_inv_mul_iff₀ hx', mul_comm, ← le_inv_mul_iff₀ hm] at h
   calc ‖x‖ = ‖G (g x)‖ := by
         simp only [G, LinearMap.coe_toContinuousLinearMap', LinearEquiv.coe_toLinearMap,
@@ -136,11 +151,13 @@ theorem exists_norm_le_of_negDef_on_ker {V F : Type*} [SeminormedAddCommGroup V]
     _ ≤ (‖G‖ + 1) * ‖g x‖ := (G.le_opNorm _).trans (by gcongr; linarith)
     _ ≤ (‖G‖ + 1) * m⁻¹ * ‖T x‖ := by rw [mul_assoc]; gcongr
 
-/-- **A norm bound gives a quadratic form negative definite on the kernel.** For a linear map
-`T : V →ₗ[ℝ] F` from a finite-dimensional real normed space into a seminormed space and any `C`,
-some quadratic form on `V` is negative definite on the kernel of `T` and nonnegative at every `x`
-with `‖x‖ ≤ C ‖T x‖`. -/
-theorem exists_negDef_on_ker_nonneg_of_norm_le {V F : Type*} [NormedAddCommGroup V]
+end QuadraticMap
+
+/-- **A norm bound gives a quadratic form negative definite on the kernel** (Bayer–Macrì–Stellari,
+proof of Lemma A.4). For a linear map `T : V →ₗ[ℝ] F` from a finite-dimensional real normed space
+into a seminormed space and any `C`, some quadratic form on `V` is negative definite on the kernel
+of `T` and nonnegative at every `x` with `‖x‖ ≤ C ‖T x‖`. -/
+theorem LinearMap.exists_negDef_on_ker_nonneg_of_norm_le {V F : Type*} [NormedAddCommGroup V]
     [NormedSpace ℝ V] [FiniteDimensional ℝ V] [SeminormedAddCommGroup F] [NormedSpace ℝ F]
     (T : V →ₗ[ℝ] F) (C : ℝ) :
     ∃ Q : QuadraticForm ℝ V,
@@ -167,10 +184,8 @@ theorem exists_negDef_on_ker_nonneg_of_norm_le {V F : Type*} [NormedAddCommGroup
       simpa [mul_assoc] using (g.toContinuousLinearMap.le_opNorm x).trans
         (mul_le_mul_of_nonneg_left hx (norm_nonneg _))
     have := mul_le_mul_of_nonneg_left (hT x) (mul_nonneg (norm_nonneg g.toContinuousLinearMap) hC)
-    simp only [sub_apply, smul_apply, comp_apply, LinearMap.coe_comp, Function.comp_apply,
-      LinearMap.BilinMap.toQuadraticMap_apply, innerₗ_apply_apply, real_inner_self_eq_norm_sq,
-      LinearEquiv.coe_toLinearMap, ContinuousLinearEquiv.coe_toLinearEquiv, smul_eq_mul, sub_nonneg,
-      ← mul_pow]
+    simp only [_root_.sub_apply, _root_.smul_apply, QuadraticMap.comp_apply, LinearMap.coe_comp,
+      Function.comp_apply, LinearMap.BilinMap.toQuadraticMap_apply, innerₗ_apply_apply,
+      real_inner_self_eq_norm_sq, LinearEquiv.coe_toLinearMap,
+      ContinuousLinearEquiv.coe_toLinearEquiv, smul_eq_mul, sub_nonneg, ← mul_pow]
     exact pow_le_pow_left₀ (norm_nonneg _) (by linarith) 2
-
-end QuadraticMap

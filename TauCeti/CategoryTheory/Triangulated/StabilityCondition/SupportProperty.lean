@@ -118,17 +118,19 @@ theorem exists_supportProperty_iff_exists_norm_le [FiniteDimensional ℝ (ℝ �
   let T := σ.realCharge ∘ₗ e.symm.toLinearMap
   have he (x : ℝ ⊗[ℤ] Λ) : ‖e x‖ = ‖L x‖ := by simp [e]
   have hT (x : ℝ ⊗[ℤ] Λ) : T (e x) = σ.realCharge x := by simp [T]
+  have hT₁ (x : Λ) : T (e ((1 : ℝ) ⊗ₜ x)) = σ.Z x := by simp [hT]
   refine ⟨fun ⟨Q, hQ⟩ ↦ ?_, fun ⟨K, _, hK⟩ ↦ ?_⟩
   · obtain ⟨hneg, hnonneg⟩ := supportProperty_iff.1 hQ
     obtain ⟨K, hK, h⟩ := (Q.comp e.symm.toLinearMap).exists_norm_le_of_negDef_on_ker (T := T)
-      fun y hy hy₀ ↦ hneg (e.symm y) hy (by simpa using hy₀)
+      fun y hy hy₀ ↦ by
+        simpa using hneg (e.symm y) (by simpa [T] using hy) (by simpa using hy₀)
     refine ⟨K, hK, fun hE ↦ ?_⟩
     have := h (e ((1 : ℝ) ⊗ₜ _)) (by simpa using hnonneg hE)
-    rwa [he, hT, realCharge_tmul, one_smul] at this
-  · obtain ⟨Q, hQ, hQ'⟩ := QuadraticMap.exists_negDef_on_ker_nonneg_of_norm_le T K
+    rwa [he, hT₁] at this
+  · obtain ⟨Q, hQ, hQ'⟩ := T.exists_negDef_on_ker_nonneg_of_norm_le K
     refine ⟨Q.comp e.toLinearMap, supportProperty_iff.2
-      ⟨fun x hx hx₀ ↦ hQ (e x) (by rwa [hT]) (by simpa using hx₀), fun hE ↦ ?_⟩⟩
-    simpa using hQ' (e _) (by rw [he, hT, realCharge_tmul, one_smul]; exact hK hE)
+      ⟨fun x hx hx₀ ↦ by simpa using hQ (e x) (by rwa [hT]) (by simpa using hx₀), fun hE ↦ ?_⟩⟩
+    simpa using hQ' (e _) (by rw [he, hT₁]; exact hK hE)
 
 /-- For a quadratic form `Q₀ ≥ 0` on `ℂ`, such as `z ↦ |z|²`, a pre-stability condition has the
 support property with respect to `Q₀ ∘ Z_ℝ`, for `Z_ℝ` the real-linear extension of its central
@@ -137,7 +139,7 @@ theorem supportProperty_comp_iff_injective {Q₀ : QuadraticForm ℝ ℂ} (hQ₀
     σ.SupportProperty (Q₀.comp σ.realCharge) ↔ Function.Injective σ.realCharge := by
   refine ⟨fun h ↦ (injective_iff_map_eq_zero _).2 fun x hx ↦ ?_,
     fun h ↦ ⟨mem_negDefKernelCharges_of_injective _ (by rwa [realCharge_def] at h),
-      fun _ ↦ hQ₀ _⟩⟩
+      fun _ ↦ by rw [QuadraticMap.comp_apply]; exact hQ₀ _⟩⟩
   by_contra hx₀
   simpa [hx] using (supportProperty_iff.1 h).1 x hx hx₀
 
