@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Combinatorics.SimpleGraph.SArc
 import Mathlib.Data.Fin.VecNotation
+import Mathlib.GroupTheory.Subgroup.Simple
 import Mathlib.GroupTheory.Index
 
 /-!
@@ -213,7 +214,7 @@ theorem exists_sArc_from [G.LocallyFinite] (h3 : G.IsRegularOfDegree 3) (v : V) 
     have hnt : (G.neighborSet (a (Fin.last s))).Nontrivial := by
       have : 1 < (G.neighborSet (a (Fin.last s))).ncard := by
         rw [← Set.fintypeCard_eq_ncard, card_neighborSet_eq_degree, h3]; omega
-      exact (Set.one_lt_ncard (G.neighborFinset _).finite_toSet).1 this
+      exact (Set.one_lt_ncard (Set.toFinite _)).1 this
     obtain ⟨w, hw⟩ := ha.exists_isSArc_snoc hnt
     exact ⟨Fin.snoc a w, hw, by rw [Fin.snoc_apply_zero]; exact h0⟩
 
@@ -222,8 +223,8 @@ theorem exists_sArc_from [G.LocallyFinite] (h3 : G.IsRegularOfDegree 3) (v : V) 
 theorem exists_maximal_isSArcTransitive [Finite V] [G.LocallyFinite]
     (hG : G.Connected) (h3 : G.IsRegularOfDegree 3) {s : ℕ} (hs : G.IsSArcTransitive s) :
     ∃ t, s ≤ t ∧ G.IsSArcTransitive t ∧ ¬ G.IsSArcTransitive (t + 1) := by
-  haveI : Finite (G ≃g G) := Finite.of_injective RelIso.toEquiv RelIso.toEquiv_injective
-  haveI : Nonempty V := hG.nonempty
+  have : Finite (G ≃g G) := Finite.of_injective RelIso.toEquiv RelIso.toEquiv_injective
+  have : Nonempty V := hG.nonempty
   have hbound : ∀ t, G.IsSArcTransitive t → t ≤ Nat.card (G ≃g G) + 1 := by
     intro t ht
     by_cases ht1 : 1 ≤ t
@@ -312,12 +313,13 @@ private theorem step_arc_fixed [G.LocallyFinite] (h3 : G.IsRegularOfDegree 3) {s
     have hnt : (G.neighborSet (b 0)).Nontrivial := by
       have : 1 < (G.neighborSet (b 0)).ncard := by
         rw [← Set.fintypeCard_eq_ncard, card_neighborSet_eq_degree, h3]; omega
-      exact (Set.one_lt_ncard (G.neighborFinset _).finite_toSet).1 this
+      exact (Set.one_lt_ncard (Set.toFinite _)).1 this
     obtain ⟨z, hz⟩ := hrev.exists_isSArc_snoc (by simpa [Fin.rev_last] using hnt)
     have hz_adj : G.Adj (b 0) z := by simpa [Fin.rev_last] using (isSArc_snoc_iff.1 hz).2.1
     have hφz : φ z = z := fixes_neighbor_last_of_not_succ h3 hs1 hs hns hrev hφrev
       (by simpa [Fin.rev_last] using hz_adj)
-    let c : Fin (s + 1) → V := fun i => (Fin.snoc (fun j => b j.rev) z) i.succ.rev
+    let c : Fin (s + 1) → V := fun i =>
+      Fin.snoc (α := fun _ => V) (fun j => b j.rev) z i.succ.rev
     refine ⟨c, ?_, ?_, ?_⟩
     · convert hz.rev.init using 1
       funext i; simp [c, Fin.init, Fin.rev]; congr 1; ext; simp [Fin.rev]; omega
@@ -336,7 +338,8 @@ private theorem step_arc_fixed [G.LocallyFinite] (h3 : G.IsRegularOfDegree 3) {s
       have : i = ⟨s - 1, by omega⟩ := Fin.ext (by simp; omega)
       rw [this]; exact fun h => hv h.symm
     have hφv : φ v = v := fixes_neighbor_last_of_not_succ h3 hs1 hs hns hb hφb (hbu.symm ▸ huv)
-    refine ⟨fun i => Fin.snoc b v i.succ, hv_ext.tail, by rw [Fin.succ_last, Fin.snoc_last], fun i => ?_⟩
+    refine ⟨fun i => Fin.snoc (α := fun _ => V) b v i.succ, hv_ext.tail,
+      by simp [Fin.succ_last, Fin.snoc_last], fun i => ?_⟩
     refine Fin.lastCases ?_ (fun j => ?_) i.succ
     · simp [hφv]
     · simp [hφb]
@@ -371,8 +374,8 @@ theorem sArcStabilizer_eq_bot [G.LocallyFinite] (hG : G.Connected)
 theorem eq_of_lt_of_card_eq_prime_mul {Γ : Type*} [Group Γ] {H M K : Subgroup Γ}
     [Finite K] {p : ℕ} (hp : p.Prime) (hHM : H < M) (hMK : M ≤ K)
     (hcard : Nat.card K = p * Nat.card H) : M = K := by
-  haveI : Finite M := Finite.Set.subset (K : Set Γ) hMK
-  haveI : Finite H := Finite.Set.subset (K : Set Γ) (hHM.le.trans hMK)
+  have : Finite M := Finite.Set.subset (K : Set Γ) hMK
+  have : Finite H := Finite.Set.subset (K : Set Γ) (hHM.le.trans hMK)
   obtain ⟨d, hd⟩ := Subgroup.card_dvd_of_le hHM.le
   obtain ⟨e, he⟩ := Subgroup.card_dvd_of_le hMK
   have hHpos : 0 < Nat.card H := Nat.card_pos
@@ -390,25 +393,49 @@ theorem eq_of_lt_of_card_eq_prime_mul {Γ : Type*} [Group Γ] {H M K : Subgroup 
     have hne : (H : Set Γ) ≠ (M : Set Γ) := fun h => hHM.ne (SetLike.coe_injective h)
     have hlt := Set.ncard_lt_ncard (Set.ssubset_iff_subset_ne.2 ⟨hHM.le, hne⟩) (Set.toFinite _)
     simp only [← Nat.card_coe_set_eq] at hlt
+    change Nat.card H < Nat.card M at hlt
     omega
   · have he1 : e = 1 := Nat.eq_of_mul_eq_mul_left hp.pos (by simpa using hde)
     have hEq : Nat.card M = Nat.card K := by rw [he, he1, mul_one]
-    exact SetLike.coe_injective <| Set.eq_of_subset_of_ncard_le hMK
-      (by simpa [Nat.card_coe_set_eq] using hEq.ge) (Set.toFinite _)
+    refine SetLike.coe_injective <| Set.eq_of_subset_of_ncard_le hMK ?_ (Set.toFinite _)
+    rw [← Nat.card_coe_set_eq, ← Nat.card_coe_set_eq]
+    exact hEq.ge
 
 /-- A subgroup of index `2` inside a subgroup `K` is normalized by `K`. -/
 theorem conj_mem_of_card_eq_two_mul {Γ : Type*} [Group Γ] {H K : Subgroup Γ}
     [Finite K] (hHK : H ≤ K) (hcard : Nat.card K = 2 * Nat.card H)
     {k h : Γ} (hk : k ∈ K) (hh : h ∈ H) : k * h * k⁻¹ ∈ H := by
   let H' : Subgroup K := H.subgroupOf K
-  haveI : Finite H := Finite.Set.subset (K : Set Γ) hHK
+  have : Finite H := Finite.Set.subset (K : Set Γ) hHK
   have hH' : Nat.card H' = Nat.card H := Nat.card_congr (Subgroup.subgroupOfEquivOfLe hHK)
   have hidx : H'.index = 2 := by
     have hmul := Subgroup.card_mul_index H'
     rw [hH', hcard] at hmul
     have hpos : 0 < Nat.card H := Nat.card_pos
     exact Nat.eq_of_mul_eq_mul_left hpos (by rw [hmul, mul_comm])
-  haveI : H'.Normal := Subgroup.normal_of_index_eq_two hidx
-  exact Subgroup.Normal.conj_mem ‹_› ⟨h, hHK hh⟩ hh ⟨k, hk⟩
+  have hnorm : H'.Normal := by
+    refine ⟨fun x hx y => ?_⟩
+    by_cases hy : y ∈ H'
+    · exact H'.mul_mem (H'.mul_mem hy hx) (H'.inv_mem hy)
+    · by_contra hconj
+      have hdisj : Disjoint (H' : Set K) ((fun z => y * z) '' (H' : Set K)) := by
+        rw [Set.disjoint_left]
+        rintro _ hu ⟨v, hv, rfl⟩
+        exact hy (by simpa using H'.mul_mem hu (H'.inv_mem hv))
+      have hunion : (H' : Set K) ∪ (fun z => y * z) '' (H' : Set K) = Set.univ := by
+        refine Set.eq_univ_of_ncard _ ?_
+        rw [Set.ncard_union_eq hdisj (Set.toFinite _) (Set.toFinite _),
+          Set.ncard_image_of_injective _ (mul_right_injective y), ← Nat.card_coe_set_eq, hH',
+          ← two_mul, ← hcard]
+      have hmem : y * x * y⁻¹ ∈ (H' : Set K) ∪ (fun z => y * z) '' (H' : Set K) := by
+        rw [hunion]; trivial
+      rcases hmem with h1 | ⟨v, hv, hv_eq⟩
+      · exact hconj h1
+      · have h2 : x * y⁻¹ = v := mul_left_cancel (by simpa [mul_assoc] using hv_eq.symm)
+        have hyinv : y⁻¹ ∈ H' := by
+          have := H'.mul_mem (H'.inv_mem hx) (h2 ▸ hv)
+          simpa [mul_assoc] using this
+        exact hy (by simpa using H'.inv_mem hyinv)
+  exact hnorm.conj_mem ⟨h, hHK hh⟩ hh ⟨k, hk⟩
 
 end SimpleGraph
