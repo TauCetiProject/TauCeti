@@ -472,6 +472,7 @@ variable {R : Type u} [CommRing R] {n : ℕ} {A : Type*} [CommRing A] [Algebra R
 /-- Over a domain, two algebra maps out of the conjugation invariants of `GLₙ` agree as soon as they
 agree on the characteristic polynomial coefficients `c₀, …, c_{n-1}`, which generate the
 invariants. -/
+@[ext]
 theorem algHom_ext_conjugationInvariants [IsDomain R]
     {φ ψ : HopfAlgebra.conjugationInvariants R (coordinateHopfAlgebra R n) →ₐ[R] A}
     (h : ∀ i : Fin n, φ (charpolyCoeffInvariant R n i) = ψ (charpolyCoeffInvariant R n i)) :
