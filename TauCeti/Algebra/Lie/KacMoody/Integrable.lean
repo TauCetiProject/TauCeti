@@ -61,17 +61,30 @@ theorem isIntegrable_iff : IsIntegrable R M ↔
       (∀ i m, ∃ n : ℕ, (toEnd K (PresentedLieAlgebra R) M (negativeGenerator R i) ^ n) m = 0) :=
   Iff.rfl
 
+variable {N : Type*} [AddCommGroup N] [Module K N]
+  [LieRingModule (PresentedLieAlgebra R) N] [LieModule K (PresentedLieAlgebra R) N]
+
+/-- Integrability pulls back along injective module homomorphisms. -/
+theorem IsIntegrable.of_injective (hM : IsIntegrable R M)
+    {f : N →ₗ⁅K,PresentedLieAlgebra R⁆ M} (hf : Function.Injective f) :
+    IsIntegrable R N := by
+  refine ⟨f.iSup_kacMoodyWeightSpace_eq_top_of_injective hf hM.1, ?_, ?_⟩
+  · intro i m
+    obtain ⟨n, hn⟩ := hM.2.1 i (f m)
+    exact ⟨n, hf (by rw [← toEnd_pow_apply_map, hn, map_zero])⟩
+  · intro i m
+    obtain ⟨n, hn⟩ := hM.2.2 i (f m)
+    exact ⟨n, hf (by rw [← toEnd_pow_apply_map, hn, map_zero])⟩
+
+/-- Integrability is invariant under module equivalence. -/
+theorem _root_.LieModuleEquiv.isIntegrable_iff
+    (e : M ≃ₗ⁅K,PresentedLieAlgebra R⁆ N) : IsIntegrable R M ↔ IsIntegrable R N :=
+  ⟨fun h => h.of_injective e.symm.injective, fun h => h.of_injective e.injective⟩
+
 /-- Lie submodules of integrable modules are integrable. -/
 theorem IsIntegrable.lieSubmodule (hM : IsIntegrable R M)
-    (N : LieSubmodule K (PresentedLieAlgebra R) M) : IsIntegrable R N := by
-  rw [isIntegrable_iff] at hM ⊢
-  refine ⟨N.iSup_kacMoodyWeightSpace_eq_top hM.1, ?_, ?_⟩
-  · intro i m
-    obtain ⟨n, hn⟩ := hM.2.1 i (m : M)
-    exact ⟨n, Subtype.ext (by rw [LieSubmodule.coe_toEnd_pow]; exact hn)⟩
-  · intro i m
-    obtain ⟨n, hn⟩ := hM.2.2 i (m : M)
-    exact ⟨n, Subtype.ext (by rw [LieSubmodule.coe_toEnd_pow]; exact hn)⟩
+    (N : LieSubmodule K (PresentedLieAlgebra R) M) : IsIntegrable R N :=
+  hM.of_injective N.injective_incl
 
 variable {lam : Module.Dual K H} {v : M}
 

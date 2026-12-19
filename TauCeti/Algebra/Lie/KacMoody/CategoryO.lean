@@ -45,7 +45,7 @@ structure IsCategoryO (R : CartanRealization (A.map (Int.cast : ℤ → K)) H) (
     [LieModule K (PresentedLieAlgebra R) M] : Prop where
   iSup_weightSpace_eq_top : (⨆ μ, weightSpace R M μ) = ⊤
   finiteDimensional_weightSpace : ∀ μ, FiniteDimensional K (weightSpace R M μ)
-  exists_finite_upperBounds : ∃ S : Set (Module.Dual K H), S.Finite ∧
+  exists_finite_forall_rootLE : ∃ S : Set (Module.Dual K H), S.Finite ∧
     ∀ μ, weightSpace R M μ ≠ ⊥ → ∃ lam ∈ S, R.RootLE μ lam
 
 /-- The three defining conditions of Kac's category `O`. -/
@@ -55,29 +55,44 @@ theorem isCategoryO_iff : IsCategoryO R M ↔
     ∃ S : Set (Module.Dual K H), S.Finite ∧
       ∀ μ, weightSpace R M μ ≠ ⊥ → ∃ lam ∈ S, R.RootLE μ lam :=
   ⟨fun h => ⟨h.iSup_weightSpace_eq_top, h.finiteDimensional_weightSpace,
-    h.exists_finite_upperBounds⟩, fun h => ⟨h.1, h.2.1, h.2.2⟩⟩
+    h.exists_finite_forall_rootLE⟩, fun h => ⟨h.1, h.2.1, h.2.2⟩⟩
+
+variable {N : Type*} [AddCommGroup N] [Module K N]
+  [LieRingModule (PresentedLieAlgebra R) N] [LieModule K (PresentedLieAlgebra R) N]
 
 namespace IsCategoryO
 
-/-- Submodules of an object of `O` belong to `O`. -/
-theorem lieSubmodule (hM : IsCategoryO R M) (N : LieSubmodule K (PresentedLieAlgebra R) M) :
+/-- Membership in `O` pulls back along injective module homomorphisms. -/
+theorem of_injective (hM : IsCategoryO R M)
+    {f : N →ₗ⁅K,PresentedLieAlgebra R⁆ M} (hf : Function.Injective f) :
     IsCategoryO R N := by
-  refine ⟨N.iSup_kacMoodyWeightSpace_eq_top hM.iSup_weightSpace_eq_top, ?_, ?_⟩
+  refine ⟨f.iSup_kacMoodyWeightSpace_eq_top_of_injective hf hM.iSup_weightSpace_eq_top,
+    ?_, ?_⟩
   · intro μ
-    let f : weightSpace R N μ →ₗ[K] weightSpace R M μ :=
-      (N.toSubmodule.subtype.comp (weightSpace R N μ).subtype).codRestrict _
-        (fun n => (N.coe_mem_kacMoodyWeightSpace_iff).2 n.property)
     let := hM.finiteDimensional_weightSpace μ
-    exact FiniteDimensional.of_injective f fun a b h =>
-      Subtype.ext (Subtype.ext (congrArg (fun n : weightSpace R M μ => (n : M)) h))
-  · obtain ⟨S, hS, hbound⟩ := hM.exists_finite_upperBounds
+    have : FiniteDimensional K ((weightSpace R N μ).map (f : N →ₗ[K] M)) := by
+      rw [f.map_kacMoodyWeightSpace_of_injective hf]
+      exact Submodule.finiteDimensional_inf_right _ _
+    exact (Submodule.equivMapOfInjective (f : N →ₗ[K] M) hf
+      (weightSpace R N μ)).symm.finiteDimensional
+  · obtain ⟨S, hS, hbound⟩ := hM.exists_finite_forall_rootLE
     refine ⟨S, hS, fun μ hμ => hbound μ ?_⟩
     intro hbot
     apply hμ
-    apply Submodule.map_injective_of_injective N.toSubmodule.injective_subtype
-    simp [N.map_kacMoodyWeightSpace, hbot]
+    apply Submodule.map_injective_of_injective hf
+    simp [f.map_kacMoodyWeightSpace_of_injective hf, hbot]
+
+/-- Submodules of an object of `O` belong to `O`. -/
+theorem lieSubmodule (hM : IsCategoryO R M) (N : LieSubmodule K (PresentedLieAlgebra R) M) :
+    IsCategoryO R N :=
+  hM.of_injective N.injective_incl
 
 end IsCategoryO
+
+/-- Membership in `O` is invariant under module equivalence. -/
+theorem _root_.LieModuleEquiv.isCategoryO_iff
+    (e : M ≃ₗ⁅K,PresentedLieAlgebra R⁆ N) : IsCategoryO R M ↔ IsCategoryO R N :=
+  ⟨fun h => h.of_injective e.symm.injective, fun h => h.of_injective e.injective⟩
 
 /-- Every cyclic highest-weight module belongs to `O` in characteristic zero. The generator
 may be zero, so the zero module is included. -/
@@ -87,9 +102,10 @@ theorem isCategoryO_of_highestWeight [CharZero K] {lam : Module.Dual K H} {v : M
     IsCategoryO R M where
   iSup_weightSpace_eq_top := iSup_weightSpace_eq_top hv hgen
   finiteDimensional_weightSpace := finiteDimensional_weightSpace hv hpos hgen
-  exists_finite_upperBounds := ⟨{lam}, Set.finite_singleton lam, fun _ hμ =>
+  exists_finite_forall_rootLE := ⟨{lam}, Set.finite_singleton lam, fun _ hμ =>
     ⟨lam, Set.mem_singleton lam, rootLE_of_weightSpace_ne_bot hv hpos hgen hμ⟩⟩
 
+variable (R) in
 /-- Every Verma module belongs to Kac's category `O` in characteristic zero. -/
 theorem isCategoryO_vermaModule [CharZero K] (lam : Module.Dual K H) :
     IsCategoryO R (VermaModule R lam) :=
@@ -97,6 +113,7 @@ theorem isCategoryO_vermaModule [CharZero K] (lam : Module.Dual K H) :
     (lie_positiveGenerator_vermaGenerator R lam)
     (UniversalEnvelopingAlgebra.lieSpan_cyclicGenerator_eq_top _)
 
+variable (R) in
 /-- The canonical quotient `L(λ)` belongs to `O`. For generalized Cartan matrices this
 is the simple highest-weight module; membership in `O` does not require simplicity. -/
 theorem isCategoryO_irreducibleModule [CharZero K] (lam : Module.Dual K H) :
@@ -114,10 +131,34 @@ structure IsIntegrableO (R : CartanRealization (A.map (Int.cast : ℤ → K)) H)
 theorem isIntegrableO_iff : IsIntegrableO R M ↔ IsCategoryO R M ∧ IsIntegrable R M :=
   ⟨fun h => ⟨h.toIsCategoryO, h.isIntegrable⟩, fun h => ⟨h.1, h.2⟩⟩
 
+/-- Membership in integrable `O` pulls back along injective module homomorphisms. -/
+theorem IsIntegrableO.of_injective (hM : IsIntegrableO R M)
+    {f : N →ₗ⁅K,PresentedLieAlgebra R⁆ M} (hf : Function.Injective f) :
+    IsIntegrableO R N :=
+  ⟨hM.toIsCategoryO.of_injective hf, hM.isIntegrable.of_injective hf⟩
+
+/-- Membership in integrable `O` is invariant under module equivalence. -/
+theorem _root_.LieModuleEquiv.isIntegrableO_iff
+    (e : M ≃ₗ⁅K,PresentedLieAlgebra R⁆ N) : IsIntegrableO R M ↔ IsIntegrableO R N :=
+  ⟨fun h => h.of_injective e.symm.injective, fun h => h.of_injective e.injective⟩
+
 /-- Submodules of integrable objects of `O` remain integrable objects of `O`. -/
 theorem IsIntegrableO.lieSubmodule (hM : IsIntegrableO R M)
     (N : LieSubmodule K (PresentedLieAlgebra R) M) : IsIntegrableO R N :=
-  ⟨hM.toIsCategoryO.lieSubmodule N, hM.isIntegrable.lieSubmodule N⟩
+  hM.of_injective N.injective_incl
+
+/-- An irreducible highest-weight module lies in integrable `O` exactly when its highest
+weight takes nonnegative integral values on every simple coroot. -/
+theorem isIntegrableO_iff_of_isIrreducible [CharZero K]
+    [LieModule.IsIrreducible K (PresentedLieAlgebra R) M]
+    (hdiag : ∀ i, A i i = 2) {lam : Module.Dual K H} {v : M}
+    (hv0 : v ≠ 0) (hv : v ∈ weightSpace R M lam)
+    (hpos : ∀ i, ⁅positiveGenerator R i, v⁆ = 0) :
+    IsIntegrableO R M ↔ ∀ i, ∃ n : ℕ, lam (R.coroot i) = (n : K) := by
+  have hO := isCategoryO_of_highestWeight hv hpos
+    (lieSpan_singleton_eq_top_of_ne_zero (R := K) (L := PresentedLieAlgebra R) hv0)
+  rw [isIntegrableO_iff, and_iff_right hO]
+  exact isIntegrable_iff_of_isIrreducible hdiag hv0 hv hpos
 
 /-- For a generalized Cartan matrix, `L(λ)` belongs to integrable `O` exactly when
 `λ` takes nonnegative integral values on every simple coroot. -/
@@ -125,7 +166,9 @@ theorem isIntegrableO_irreducibleModule_iff [CharZero K] (lam : Module.Dual K H)
     (hdiag : ∀ i, A i i = 2) (hneg : ∀ i j, i ≠ j → A i j ≤ 0)
     (hzero : ∀ i j, A i j = 0 → A j i = 0) :
     IsIntegrableO R (IrreducibleModule R lam) ↔ ∀ i, ∃ n : ℕ, lam (R.coroot i) = (n : K) := by
-  rw [isIntegrableO_iff, and_iff_right (isCategoryO_irreducibleModule lam)]
-  exact isIntegrable_irreducibleModule_iff lam hdiag hneg hzero
+  let := isIrreducible_irreducibleModule (R := R) lam hdiag hneg hzero
+  exact isIntegrableO_iff_of_isIrreducible hdiag
+    (irreducibleGenerator_ne_zero lam hdiag hneg hzero)
+    (irreducibleGenerator_mem_weightSpace R lam) (lie_positiveGenerator_irreducibleGenerator R lam)
 
 end TauCeti.KacMoody
