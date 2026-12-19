@@ -181,6 +181,11 @@ def nullVector : L := ∑ i : ZMod n, C.comp i
 -- Keep `C.nullVector` as the `simp` normal form used by the `nullVector` simp lemmas below.
 theorem nullVector_eq_sum : C.nullVector = ∑ i : ZMod n, C.comp i := by rw [nullVector]
 
+/-- The null vector is primitive by the defining hypothesis on the component sum. -/
+theorem isPrimitive_nullVector : IsPrimitive C.nullVector := by
+  rw [C.nullVector_eq_sum]
+  exact C.isPrimitive_sum
+
 /-- The sublattice `M = ∑ ℤ D_i` spanned by the cycle components. -/
 def cycleSubmodule : Submodule ℤ L := Submodule.span ℤ (Set.range C.comp)
 
@@ -202,9 +207,12 @@ theorem orthogonalSubmodule_eq_orthogonal : C.orthogonalSubmodule =
 @[expose] noncomputable def nullOrthogonal : Submodule ℤ L :=
   L.integralForm.orthogonal (ℤ ∙ C.nullVector)
 
+theorem nullOrthogonal_eq :
+    C.nullOrthogonal = L.integralForm.orthogonal (ℤ ∙ C.nullVector) := (rfl)
+
 @[simp] theorem mem_nullOrthogonal_iff (x : L) :
     x ∈ C.nullOrthogonal ↔ L.integralForm C.nullVector x = 0 := by
-  simp [nullOrthogonal, LinearMap.BilinForm.orthogonal]
+  simp [nullOrthogonal_eq, LinearMap.BilinForm.orthogonal]
 
 @[simp] theorem mem_orthogonalSubmodule_iff (x : L) :
     x ∈ C.orthogonalSubmodule ↔ ∀ i : ZMod n, L.integralForm (C.comp i) x = 0 := by
@@ -287,8 +295,9 @@ theorem quotientMap_surjective : Function.Surjective C.quotientMap :=
   L.integralNorm_isotropicQuotientMap C.nullVector x
 
 @[simp] theorem quotientMap_nullVector :
-    C.quotientMap ⟨C.nullVector, C.nullVector_mem_nullOrthogonal⟩ = 0 :=
-  L.isotropicQuotientMap_self C.integralForm_nullVector_self
+    C.quotientMap ⟨C.nullVector, C.nullVector_mem_nullOrthogonal⟩ = 0 := by
+  rw [C.quotientMap_eq]
+  exact L.isotropicQuotientMap_self C.integralForm_nullVector_self
 
 instance instIsNondegenerateQuotientLattice : C.quotientLattice.IsNondegenerate :=
   L.instIsNondegenerateIsotropicQuotient C.nullVector
@@ -300,8 +309,9 @@ theorem isEven_quotientLattice (heven : ∀ x ∈ C.nullOrthogonal, Even (L.inte
 
 /-- When `L` is nondegenerate, the kernel of `quotientMap : δ^⊥ → E` is `ℤ δ`. -/
 theorem ker_quotientMap [L.IsNondegenerate] :
-    LinearMap.ker C.quotientMap = (ℤ ∙ C.nullVector).comap C.nullOrthogonal.subtype :=
-  L.ker_isotropicQuotientMap C.isPrimitive_sum
+    LinearMap.ker C.quotientMap = (ℤ ∙ C.nullVector).comap C.nullOrthogonal.subtype := by
+  rw [C.quotientMap_eq]
+  exact L.ker_isotropicQuotientMap C.isPrimitive_nullVector
 
 /-- In a nondegenerate lattice, a vector of `δ^⊥` maps to zero in `E` if and only if it is an
 integer multiple of `δ`. -/
@@ -577,8 +587,8 @@ theorem saturationIndex_eq_natCard_torsion [L.IsNondegenerate] :
     C.saturationIndex = Nat.card (Submodule.torsion ℤ (L ⧸ C.cycleSubmodule)) := by
   rw [saturationIndex, saturation, C.quotientOrthogonal_eq_orthogonal,
     C.quotientLattice.natCard_orthogonal_orthogonal_quotient_eq_natCard_torsion C.quotientCycle,
-    C.quotientCycle_eq_map]
-  exact L.natCard_torsion_quotient_isotropicQuotient C.isPrimitive_sum C.cycleSubmodule
+    C.quotientCycle_eq_map, C.quotientMap_eq]
+  exact L.natCard_torsion_quotient_isotropicQuotient C.isPrimitive_nullVector C.cycleSubmodule
     C.nullVector_mem_cycleSubmodule C.cycleSubmodule_le_nullOrthogonal
 
 private theorem mem_cycleSubmodule_of_quotientMap_eq_zero (x : C.nullOrthogonal)
@@ -592,9 +602,9 @@ private theorem mem_cycleSubmodule_of_quotientMap_eq_zero (x : C.nullOrthogonal)
     rw [C.nullVector_eq_sum]
     exact (L.integralForm.eq_at_zero_and_sum_of_cycle_sq_eq_zero C.integralForm_comp c
       (by rw [hc, hnorm])).2.symm.trans hc
-  have hprim : IsPrimitive C.nullVector := C.isPrimitive_sum
   obtain ⟨a, ha⟩ := Submodule.mem_span_singleton.mp
-    (hprim.mem_span_of_smul_mem hk (Submodule.mem_span_singleton.mpr ⟨c 0, hline⟩))
+    (C.isPrimitive_nullVector.mem_span_of_smul_mem hk
+      (Submodule.mem_span_singleton.mpr ⟨c 0, hline⟩))
   rw [← ha]
   exact C.cycleSubmodule.smul_mem a C.nullVector_mem_cycleSubmodule
 
@@ -640,7 +650,7 @@ theorem natCard_torsion_dvd_saturationIndex :
   rw [saturationIndex_def, saturation, C.quotientOrthogonal_eq_orthogonal,
     C.quotientLattice.natCard_orthogonal_orthogonal_quotient_eq_natCard_torsion,
     Nat.card_congr
-      ((L.integralForm.orthogonal (ℤ ∙ C.nullVector)).torsionQuotientEquivOfIsTorsionFree
+      (C.nullOrthogonal.torsionQuotientEquivOfIsTorsionFree
       C.cycleSubmodule C.cycleSubmodule_le_nullOrthogonal).toEquiv]
   exact AddSubgroup.card_dvd_of_injective g.toAddMonoidHom hg
 
