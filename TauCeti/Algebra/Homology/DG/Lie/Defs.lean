@@ -11,7 +11,6 @@ public import Mathlib.Algebra.Ring.NegOnePow
 public import TauCeti.Algebra.CharP.Invertible
 public import TauCeti.Algebra.Module.GradedModule.Trivial
 import Mathlib.Tactic.Abel
-import Mathlib.Tactic.NormNum
 
 /-!
 # Koszul-signed differential graded Lie algebras
