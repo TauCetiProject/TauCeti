@@ -609,8 +609,9 @@ private theorem complexAugmentationSign_canonicalDetLineOrientation_piMap_fin (n
           (AlmostComplexStructure.consEquivL_symm_pi_apply J')
           (consEquivL_symm_comp_piMap A).symm (consEquivL_symm_comp_piMap B).symm
           (g' := (g 0).prodMap (LinearMap.piMap fun i ↦ g i.succ))
-          (Fin.consLinearEquiv ℂ W).symm
-          fun x ↦ (LinearMap.consLinearEquiv_symm_piMap_apply g x).symm).symm
+          (Fin.consLinearEquiv ℂ W).symm fun x ↦ by
+            rw [← ContinuousLinearEquiv.coe_symm_toLinearEquiv, Fin.toLinearEquiv_consEquivL]
+            exact (LinearMap.consLinearEquiv_symm_piMap_apply g x).symm).symm
       _ = _ := IsComplexLinearMap.complexAugmentationSign_canonicalDetLineOrientation_prodMap
           (hA 0) (hAF 0) (hK 0) (AlmostComplexStructure.isComplexLinearMap_piMap fun i ↦ hA i.succ)
           (IsFredholm.piMap fun i ↦ hAF i.succ) (IsCompactOperator.piMap_sub_piMap
@@ -657,8 +658,10 @@ theorem IsComplexLinearMap.complexAugmentationSign_canonicalDetLineOrientation_p
         (AlmostComplexStructure.piCongrLeft_symm_pi_apply e J)
         (AlmostComplexStructure.piCongrLeft_symm_pi_apply e J')
         (piCongrLeft_symm_comp_piMap e A).symm (piCongrLeft_symm_comp_piMap e B).symm
-        (g' := LinearMap.piMap fun k ↦ g (e k)) (LinearEquiv.piCongrLeft ℂ W e).symm
-        fun x ↦ (LinearMap.piCongrLeft_symm_piMap_apply e g x).symm).symm
+        (g' := LinearMap.piMap fun k ↦ g (e k)) (LinearEquiv.piCongrLeft ℂ W e).symm fun x ↦ by
+          rw [← ContinuousLinearEquiv.coe_symm_toLinearEquiv,
+            ContinuousLinearEquiv.toLinearEquiv_piCongrLeft]
+          exact (LinearMap.piCongrLeft_symm_piMap_apply e g x).symm).symm
     _ = _ := complexAugmentationSign_canonicalDetLineOrientation_piMap_fin _ _ _ _ _
     _ = _ := e.prod_comp fun i ↦
       ((hA i).canonicalDetLineOrientation (hAF i) (hK i)).complexAugmentationSign (g i)
