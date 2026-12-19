@@ -263,11 +263,13 @@ theorem EffectiveQuotient.objHomeomorph_symm_apply (x : EffectiveQuotient C) :
   (rfl)
 
 /-- The homeomorphism of objects is the object map of the projection to the effective quotient. -/
+@[simp]
 theorem EffectiveQuotient.coe_objHomeomorph :
     ⇑(EffectiveQuotient.objHomeomorph C) = (toEffectiveQuotient C).obj :=
   (rfl)
 
 /-- The inverse homeomorphism of objects is the inverse identification of the objects. -/
+@[simp]
 theorem EffectiveQuotient.coe_objHomeomorph_symm :
     ⇑(EffectiveQuotient.objHomeomorph C).symm = (EffectiveQuotient.objEquiv C).symm :=
   (rfl)
